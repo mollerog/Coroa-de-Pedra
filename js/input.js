@@ -189,8 +189,9 @@ function onUp(e) {
   if (G.placing) {
     if (d.button === 2) { G.placing = null; G.placeAt = false; }
     else if (d.touch) { G.hover = screenToWorld(x, y); G.placeAt = true; }   // celular: mostra a prévia e espera confirmar
-    // Mouse: põe uma e sai do modo; com Shift segurado continua pondo
-    else if (placeBuilding(...screenToWorld(x, y)) && !e.shiftKey) { G.placing = null; G.placeAt = false; }
+    // Mouse: cada clique esquerdo põe uma (continua no modo enquanto der
+    // para pagar); clique direito ou Esc para de construir
+    else placeBuilding(...screenToWorld(x, y));
     refreshActions(); updateUI();
     return;
   }

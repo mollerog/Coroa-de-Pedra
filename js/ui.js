@@ -93,7 +93,7 @@ function placingActions() {
   const name = BUILDINGS[G.placing].name;
   const cancel = { id: 'cancel', icon: 'cancel', label: 'Cancelar', sub: name };
   if (!G.placeAt) return [{ id: 'hint', icon: G.placing, label: isTouch() ? 'Toque no mapa' : 'Clique no mapa',
-    sub: isTouch() ? (G.placedOne ? 'para outra ' + name : 'onde construir ' + name) : 'Shift: várias', inert: true }, cancel];
+    sub: isTouch() ? 'onde construir ' + name : 'direito/Esc: parar', inert: true }, cancel];
   const [x, y] = ghostPosition(...G.hover);
   const why = placeProblem(G.placing, x, y);
   return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: why ? 'lugar ruim' : name, cls: 'main',
@@ -180,9 +180,9 @@ function onActionClick(e) {
       if (isTouch()) { previewAtCenter(); toast('Toque no mapa para mudar o lugar'); }   // celular: a prévia já aparece no meio da tela
       break;
     case 'confirm':
-      // No celular, depois de confirmar continua no modo de construção
-      // (para pôr outra igual ao lado); Cancelar sai.
-      if (placeBuilding(...G.hover) || !G.placing) { G.placeAt = false; if (isTouch() && G.placing) previewAtCenter(G.hover); }
+      // Celular: confirmou, construiu e sai do modo de construção
+      // (no computador cada clique já constrói; ver input.js)
+      if (placeBuilding(...G.hover)) { G.placing = null; G.placeAt = false; G.hover = null; }
       break;
     case 'age': if (!startAge(G.selection[0])) toast(missingText(nextAge(0).cost) || 'Não dá para avançar agora'); break;
     case 'unage': cancelAge(G.selection[0]); break;
@@ -516,14 +516,14 @@ const CONTROLS_HTML = `
   <li>H: castelo · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
-  <li>Ao construir, segure Shift para pôr várias · + / −: velocidade do jogo</li>
+  <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); clique direito ou Esc para · + / −: velocidade do jogo</li>
   <li>Mouse na borda da tela move a câmera</li></ul>
   <p><b>No celular</b></p>
   <ul><li>Toque numa unidade para selecionar (toque duplo seleciona todas do mesmo tipo)</li>
   <li>Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem</li>
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
-  <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme (dá para pôr várias seguidas; Cancelar sai)</li>
+  <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme (depois de confirmar, sai do modo de construção)</li>
   <li>Bandeira (com prédio selecionado): ponto de reunião das unidades novas</li>
   <li>Arraste um dedo para mover a câmera; use pinça para zoom</li></ul>`;
 
