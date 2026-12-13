@@ -275,3 +275,14 @@ img.qx { width: 16px; height: 16px; top: -5px; right: -5px; }
 #actions button.qitem { flex: none; }
 @media (max-width: 380px) { button.tile .n { font-size: 10px; } }
 #actions button.tile.rtile { flex: 0 1 76px; }
+
+/* v0.13: botão "apagado" (toque explica o motivo), fila esperando casa,
+   vida em número, aviso de ataque chegando, 7 itens de construção */
+#actions button.off { opacity: .55; cursor: help; }
+#actions button.off small { opacity: 1; }
+#actions button.qitem.wait { border-color: #e0574a; }
+.qitem .qw { position: absolute; left: 0; right: 0; top: 1px; font-size: 8px; line-height: 1; color: #fff; background: #b3372b; border-radius: 3px; padding: 1px 0; text-align: center; }
+.hpn { font-size: 10px; opacity: .8; margin-left: 4px; }
+#wave.soon { color: #ffd36a; }
+#actions button.tile { min-width: 44px; }
+@media (max-width: 380px) { button.tile small { font-size: 9px; } button.tile .cost img.ic-r { width: 10px; height: 10px; } }

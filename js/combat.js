@@ -66,7 +66,7 @@ export function damage(target, amount, source) {
     // Guarda onde foi o ataque (para o botão "Ir até o ataque" e o minimapa)
     const x = target.size ? target.x + target.size / 2 : target.x, y = target.size ? target.y + target.size / 2 : target.y;
     G.alertAt = { x, y, time: G.time };
-    if (G.time - G.lastAlert > 10) { G.lastAlert = G.time; toast('Você está sendo atacado!'); }
+    if (G.time - G.lastAlert > 10) { G.lastAlert = G.time; toast('Você está sendo atacado!', 1); }
   }
   if (target.hp <= 0) kill(target);
 }

@@ -70,6 +70,9 @@ js/
 - Combate (`combat.js`): militares parados socorrem aliados atacados por perto. Quem "marcha para lutar" (atacantes da IA e o **⚔ Atacar**/tecla Q do jogador) enfrenta as unidades que encontra no caminho.
 - Tropas (`config.js` → `UNITS`): **Lanceiro** (Quartel) ganha do **Cavaleiro** (Estábulo), que ganha do **Arqueiro** (Quartel), que ganha do Lanceiro. Isso vem do campo `bonus` (dano extra contra um tipo).
 - **Ferreiro** (`TECHS`): Forja (+ataque corpo a corpo), Flechas de ferro (+ataque à distância) e Cota de malha (-dano recebido), 2 níveis cada. O dano final está em `attackOf()` no `combat.js`.
+- **Torre** (`BUILDINGS.tower`): defesa barata que atira sozinha como o Castelo (`rng`, `dmg`, `cd`; usa `updateBuildingDefense`).
+- 1º ataque: aviso com contagem regressiva no último minuto; tamanho limitado a `firstAttackSize + 1` unidades.
+- Obra pode ser cancelada (botão ou Delete) e devolve a parte do custo que falta construir.
 - IA: no Normal e no Difícil ela olha o seu exército e treina o que vence o tipo mais comum (`counter` em `DIFFICULTY`); também pesquisa no Ferreiro até `maxTech`.
 - Construção: vários aldeões constroem mais rápido, com retorno decrescente; ao terminar, cada um vai para a próxima fundação a até 8 casas.
 

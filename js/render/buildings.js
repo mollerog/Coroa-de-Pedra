@@ -17,7 +17,7 @@ const SHADOW = 'rgba(0,0,0,.2)';
 export function drawBuilding(b) {
   if (b.type === 'farm') return drawFarm(b);
   if (b.progress < 1) return drawConstruction(b);
-  const draw = { keep: drawCastle, camp: drawCastle, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith }[b.type];
+  const draw = { keep: drawCastle, camp: drawCastle, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower }[b.type];
   draw(b);
 }
 
@@ -95,7 +95,25 @@ function drawHouse(b) {
   floor(x, y, 2, 2, SHADOW);
   box(x + 0.3, y + 0.3, 1.4, 1.4, 17, PLASTER);
   pyramid(x + 0.2, y + 0.2, 1.6, 1.6, 17, 18, '#b88d45', '#8c6a33');   // telhado de palha
-  doorway([x + 0.75, y + 1.7], [x + 1.15, y + 1.7], 11, '#5a3d24');
+  // faixa colorida do time em cima da porta
+  doorway([x + 0.62, y + 1.71], [x + 1.28, y + 1.71], 15, TEAM_COLORS[b.team]);
+  doorway([x + 0.75, y + 1.72], [x + 1.15, y + 1.72], 11, '#5a3d24');
+  const [cx, cy] = worldToScreen(x + 1, y + 1);
+  flag([cx, cy - 34 * cam.zoom], 9, TEAM_COLORS[b.team], G.time + b.id);
+}
+
+// Torre de vigia: fuste de pedra, ameias, telhado com a cor do time
+function drawTower(b) {
+  const { x, y, team } = b;
+  floor(x, y, 1, 1, SHADOW);
+  box(x + 0.15, y + 0.15, 0.7, 0.7, 40, STONE);
+  box(x + 0.08, y + 0.08, 0.84, 0.84, 6, STONE, 40);               // plataforma
+  for (const [i, j] of [[0.08, 0.08], [0.72, 0.08], [0.08, 0.72], [0.72, 0.72]])
+    box(x + i, y + j, 0.2, 0.2, 5, STONE, 46);                      // ameias
+  doorway([x + 0.35, y + 0.86], [x + 0.62, y + 0.86], 7, '#2a221c');   // seteira/porta
+  pyramid(x + 0.05, y + 0.05, 0.9, 0.9, 51, 14, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
+  const [cx, cy] = worldToScreen(x + 0.5, y + 0.5);
+  flag([cx, cy - 66 * cam.zoom], 10, TEAM_COLORS[team], G.time + b.id);
 }
 
 function drawStore(b) {

@@ -407,10 +407,12 @@ function maybeAttack(ctx) {
   const restless = bigEnough && G.time - Math.max(ai.lastAttackAt, d.firstAttackAt) > 240;
 
   if ((bigEnough && strongEnough) || capped || restless) {
+    // 1º ataque é limitado (no Fácil, no máximo 4 unidades); o resto fica em casa
+    if (!ai.attacks) ready.splice(d.firstAttackSize + 1);
     ready.forEach(u => { u.raider = true; raid(u); });
     ai.attacks++;
     ai.lastAttackAt = G.time;
     ai.nextAttackSize += d.attackGrowth;
-    toast(`O inimigo está atacando com ${ready.length} unidades!`);
+    toast(`O inimigo está atacando com ${ready.length} unidades!`, 2);
   }
 }

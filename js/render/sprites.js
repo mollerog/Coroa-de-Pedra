@@ -47,10 +47,16 @@ function drawTree(r) {
 }
 
 function drawGoldMine() {
+  // Rocha marrom-quente com veios e pepitas grandes e brilhantes
+  // (antes era cinza com pontinhos e parecia pedra comum)
   ellipse(0, 2, 15, 6, 'rgba(0,0,0,.25)');
-  poly([[-14, 0], [-10, -11], [-2, -15], [6, -9], [13, 0], [0, 4]], '#6f6b63');
-  poly([[-2, -15], [6, -9], [13, 0], [3, -4]], '#58554f');
-  [[-7, -6], [-1, -10], [4, -3], [8, -6], [-4, -1]].forEach(([x, y]) => circle(x, y, 1.9, '#f2c230'));
+  poly([[-14, 0], [-10, -11], [-2, -15], [6, -9], [13, 0], [0, 4]], '#7d6a4c');
+  poly([[-2, -15], [6, -9], [13, 0], [3, -4]], '#5f5038');
+  poly([[-9, -8], [-3, -12], [2, -7], [-4, -4]], '#c99a22');            // veio de ouro
+  [[-7, -6, 2.8], [-1, -10, 2.4], [4, -3, 3], [8, -6, 2.3], [-3, -1, 2.6]].forEach(([x, y, r]) => {
+    circle(x, y, r, '#f5c623');
+    circle(x - r * 0.35, y - r * 0.35, r * 0.4, '#fff3b0');              // brilho
+  });
 }
 
 function drawBerryBush(r) {

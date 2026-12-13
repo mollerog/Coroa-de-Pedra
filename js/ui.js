@@ -7,6 +7,7 @@ import { G, app, canAfford, resourcesOf } from './state.js';
 import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
+import { kill } from './entities.js';
 import { popUsed, popCap, trainUnit, placeBuilding, canPlace, ghostPosition, nextTechLevel, startResearch, cancelResearch } from './buildings.js';
 
 const $ = id => document.getElementById(id);
@@ -24,13 +25,25 @@ function costHtml(cost) {
 const hpBar = f => `<span class="hp"><i style="width:${Math.max(0, Math.min(1, f)) * 100}%"></i></span>`;
 
 // ---------- avisos rápidos ----------
-let toastTimer = 0;
-export function toast(text) {
+// prio: 0 = comum, 2 = urgente (ataque). Um aviso comum não apaga um
+// urgente que ainda está na tela. toast(null) esconde o aviso atual.
+let toastTimer = 0, toastPrio = -1;
+export function toast(text, prio = 0) {
   const el = $('toast');
+  if (text == null) { if (toastPrio < 2) { el.style.opacity = 0; toastPrio = -1; clearTimeout(toastTimer); } return; }
+  if (prio < toastPrio) return;
   el.textContent = text;
   el.style.opacity = 1;
+  toastPrio = prio;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.style.opacity = 0; }, 2400);
+  toastTimer = setTimeout(() => { el.style.opacity = 0; toastPrio = -1; }, prio >= 2 ? 4000 : 2400);
+}
+
+// O que falta para pagar um custo (texto curto para aviso)
+export function missingText(cost, team = 0) {
+  const res = resourcesOf(team);
+  const miss = Object.entries(cost).filter(([k, v]) => res[k] < v).map(([k, v]) => `${Math.ceil(v - res[k])} de ${RESOURCE_NAMES[k]}`);
+  return miss.length ? 'Falta ' + miss.join(' e ') : '';
 }
 
 // ---------- botões de ação ----------
@@ -52,7 +65,8 @@ function currentActions() {
 function placingActions() {
   const name = BUILDINGS[G.placing].name;
   const cancel = { id: 'cancel', icon: 'cancel', label: 'Cancelar', sub: name };
-  if (!G.placeAt) return [{ id: 'hint', icon: G.placing, label: isTouch() ? 'Toque no mapa' : 'Clique no mapa', sub: 'onde construir ' + name, inert: true }, cancel];
+  if (!G.placeAt) return [{ id: 'hint', icon: G.placing, label: isTouch() ? 'Toque no mapa' : 'Clique no mapa',
+    sub: isTouch() ? (G.placedOne ? 'para outra ' + name : 'onde construir ' + name) : 'Shift: várias', inert: true }, cancel];
   const [x, y] = ghostPosition(...G.hover);
   return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: name, cls: 'main', disabled: !canPlace(G.placing, x, y) }, cancel];
 }
@@ -63,15 +77,16 @@ function mainActions() {
   // Um prédio pronto que treina unidades: botões de treino + fila
   if (own.length === 1 && own[0].kind === 'b') {
     const b = own[0];
-    if (b.progress < 1) return [];
+    if (b.progress < 1) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Cancelar obra', sub: `devolve ${Math.round((1 - b.progress) * 100)}%`, title: 'Desmancha a fundação e devolve parte do custo (tecla Delete)' }];
     if (BUILDINGS[b.type].research) return researchActions(b);
     if (!BUILDINGS[b.type].train) return [];
-    const list = BUILDINGS[b.type].train.map(t => ({ id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, sub: costHtml(UNITS[t].cost), cost: UNITS[t].cost, title: UNITS[t].strong }));
+    const list = BUILDINGS[b.type].train.map(t => ({ id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, sub: costHtml(UNITS[t].cost), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].strong }));
     // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
+    const waiting = b.queue.length && popUsed() >= popCap();
     b.queue.forEach((t, i) => list.push({
-      id: 'unqueue:' + i, cls: 'qitem' + (i === 0 ? ' active' : ''), raw: true,
-      label: `${icon(t)}${icon('remove', 'qx')}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
-      title: UNITS[t].name + (i === 0 ? ' (treinando)' : ' (na fila)') + ' — toque para cancelar',
+      id: 'unqueue:' + i, cls: 'qitem' + (i === 0 ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
+      label: `${icon(t)}${icon('remove', 'qx')}${i === 0 && waiting ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
+      title: UNITS[t].name + (i === 0 ? (waiting ? ' (parado: população cheia, construa Casas)' : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
     }));
     return list;
   }
@@ -113,19 +128,23 @@ function onActionClick(e) {
   const btn = e.target.closest('button');
   if (!btn || btn.disabled) return;
   const [action, arg] = btn.dataset.action.split(':');
+  // Botão apagado (falta recurso / fila cheia): explica em vez de não fazer nada
+  if (btn.classList.contains('off')) { toast(btn.dataset.why || 'Indisponível'); return; }
   switch (action) {
     case 'cancel': G.placing = null; G.placeAt = false; break;
     case 'amove': G.attackMove = true; break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
       if (!canAfford(BUILDINGS[arg].cost)) { toast('Recursos insuficientes'); return; }
-      G.placing = arg; G.placeAt = false;
+      G.placing = arg; G.placeAt = false; G.placedOne = false;
       if (isTouch()) G.hover = null;   // no celular a prévia só aparece depois do toque
       break;
     case 'confirm':
-      // Depois de confirmar continua no modo de construção (para pôr outra ao lado)
+      // No celular, depois de confirmar continua no modo de construção
+      // (para pôr outra igual ao lado); Cancelar sai.
       if (placeBuilding(...G.hover) || !G.placing) { G.placeAt = false; if (isTouch()) G.hover = null; }
       break;
+    case 'demolish': demolish(G.selection[0]); break;
     case 'train': trainUnit(G.selection[0], arg); break;
     case 'unqueue': cancelQueued(G.selection[0], Number(arg)); break;
     case 'research': if (!startResearch(G.selection[0], arg)) toast('Recursos insuficientes'); break;
@@ -160,7 +179,12 @@ function renderActions() {
       : a.tile ? `${icon(a.icon)}<span class="n">${a.label}</span>${a.sub ? `<small>${a.sub}</small>` : ''}`
       : a.icon ? `${icon(a.icon)}<span class="t">${text}</span>` : text;
     if (btn.innerHTML !== html) btn.innerHTML = html;
-    btn.disabled = !!a.disabled || (!!a.cost && !canAfford(a.cost));
+    // disabled de verdade só quando não há o que explicar; senão fica "apagado"
+    // e o toque mostra o motivo (o que falta, fila cheia)
+    btn.disabled = !!a.disabled;
+    const why = a.disabled ? '' : a.full ? 'Fila cheia (máximo 5)' : a.cost ? missingText(a.cost) : '';
+    btn.classList.toggle('off', !!why);
+    if (why) btn.dataset.why = why; else delete btn.dataset.why;
     btn.classList.toggle('inert', !!a.inert);
   });
 }
@@ -194,11 +218,16 @@ function singleSelectionHtml(e) {
   if (!e) return `<span class="dim">${isTouch() ? 'Toque numa unidade ou prédio' : 'Clique numa unidade ou prédio'}</span>`;
   if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}</small>`;
   const name = DEF[e.type].name + (e.team && !/inimig/i.test(DEF[e.type].name) ? ' (inimigo)' : '');
-  const head = `${icon(e.team === 0 ? e.type : '', 'ic-h')}${name} ${hpBar(e.hp / e.maxHp)}`;
+  const head = `${icon(e.team === 0 ? e.type : '', 'ic-h')}${name} ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span>`;
   if (e.kind === 'u') {
-    const carry = e.carry ? ` · levando ${e.carry} de ${RESOURCE_NAMES[e.carryType]}` : '';
-    const strong = UNITS[e.type].strong ? ' · ' + UNITS[e.type].strong.split(' · ')[0] : '';
-    return `${head}<small>${STATE_NAMES[e.state]}${carry}${strong}</small>`;
+    const carry = e.carry && e.phase !== 'drop' ? ` · ${e.carry} de ${RESOURCE_NAMES[e.carryType]}` : '';
+    const u = UNITS[e.type];
+    // Tropas: ataque (com bônus do Ferreiro) e alcance
+    const t = G.tech[e.team];
+    const atk = u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
+    const stats = e.type !== 'villager' ? ` · ataque ${atk} · alcance ${u.rng}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
+    const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
+    return `${head}<small>${stateText(e)}${carry}${stats}${strong}</small>`;
   }
   if (e.progress < 1) return `${head}<small>em construção ${Math.floor(e.progress * 100)}%</small>`;
   if (e.type === 'farm') {
@@ -206,6 +235,26 @@ function singleSelectionHtml(e) {
     return `${head}<small>restam ${e.amount} de comida · ${worker ? 'com fazendeiro' : 'sem fazendeiro'}</small>`;
   }
   return head;
+}
+
+// Estado da unidade em palavras, separando as fases da coleta/obra
+function stateText(u) {
+  if (u.state === 'gather') {
+    if (u.phase === 'drop') return `Levando ${u.carry} de ${RESOURCE_NAMES[u.carryType]}`;
+    if (u.phase !== 'work') return 'Indo coletar';
+  }
+  if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) > u.target.size / 2 + 1.2) return 'Indo construir';
+  return STATE_NAMES[u.state];
+}
+
+// Cancela uma obra (fundação) e devolve a parte do custo ainda não "gasta"
+export function demolish(b) {
+  if (!b || b.kind !== 'b' || b.team !== 0 || b.progress >= 1) return;
+  const res = resourcesOf(0), back = 1 - b.progress;
+  for (const [k, v] of Object.entries(BUILDINGS[b.type].cost)) res[k] += Math.floor(v * back);
+  kill(b);
+  toast(`${BUILDINGS[b.type].name} cancelada: devolvidos ${Math.round(back * 100)}% do custo`);
+  refreshActions(); updateUI();
 }
 
 function onSelectionClick(e) {
@@ -227,8 +276,15 @@ export function updateUI() {
   $('popBox').classList.toggle('full', used >= cap);
 
   const attacking = G.units.some(u => u.team === 1 && u.raider);
-  $('wave').textContent = attacking ? 'Inimigo atacando!' : `${DIFFICULTY[G.ai.level].name} · ${formatTime(G.time)}`;
+  // Aviso antes do 1º ataque: contagem regressiva no último minuto
+  const d = DIFFICULTY[G.ai.level], left = d.firstAttackAt - G.time;
+  const soon = !G.ai.attacks && left > 0 && left <= 60;
+  $('wave').textContent = attacking ? `Inimigo atacando! · ${formatTime(G.time)}`
+    : soon ? `1º ataque em ~${formatTime(left)} · ${formatTime(G.time)}`
+    : `${d.name} · ${formatTime(G.time)}`;
   $('wave').classList.toggle('alert', attacking);
+  $('wave').classList.toggle('soon', soon);
+  if (soon && !G.waveWarned) { G.waveWarned = true; toast('O inimigo vai atacar em ~1 minuto: treine tropas ou faça uma Torre', 1); }
 
   // Botões rápidos
   $('idleCount').textContent = G.units.filter(u => u.team === 0 && u.type === 'villager' && u.state === 'idle').length;
@@ -286,12 +342,14 @@ function popFullShortcut() {
   if (!vs.length) { toast('Você não tem aldeões'); return; }
   const score = u => (u.state === 'idle' ? 0 : u.state === 'build' ? 1000 : 50) + (keep ? Math.hypot(u.x - keep.x - 1.5, u.y - keep.y - 1.5) : 0);
   const v = vs.reduce((a, b) => score(b) < score(a) ? b : a);
+  // Sem aldeão parado: avisa de onde ele foi tirado (e se perdeu carga)
+  const from = v.state === 'idle' ? '' : v.state === 'build' ? 'construindo' : v.state === 'gather' ? 'coletando' + (v.carry ? ` (levava ${v.carry} de ${RESOURCE_NAMES[v.carryType]})` : '') : 'ocupado';
   G.selection = [v];
   centerOn(v.x, v.y);
   if (!canAfford(BUILDINGS.house.cost)) { toast('Falta madeira para a casa (30)'); refreshActions(); updateUI(); return; }
-  G.placing = 'house'; G.placeAt = false; G.attackMove = false;
+  G.placing = 'house'; G.placeAt = false; G.attackMove = false; G.placedOne = false;
   if (isTouch()) G.hover = null;
-  toast(isTouch() ? 'Toque no mapa onde construir a casa' : 'Clique onde construir a casa');
+  toast((from ? `Nenhum aldeão parado: chamei um que estava ${from}. ` : '') + (isTouch() ? 'Toque no mapa onde construir a casa' : 'Clique onde construir a casa'));
   refreshActions(); updateUI();
 }
 

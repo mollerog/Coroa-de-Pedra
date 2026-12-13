@@ -26,7 +26,8 @@ export const RESOURCE_SEARCH_RADIUS = 10;
 //   barracksAt       = com quantos aldeões ele constrói o quartel
 //   armyAt           = com quantos aldeões ele começa a treinar exército
 //   firstAttackAt    = antes disso (segundos) ele não ataca
-//   firstAttackSize  = tamanho mínimo do exército no 1º ataque
+//   firstAttackSize  = tamanho mínimo do exército no 1º ataque (o 1º ataque
+//                      leva no máximo esse número + 1 unidades)
 //   attackGrowth     = quanto o exército mínimo cresce a cada ataque
 //   courage          = só ataca se o exército dele for X vezes o seu
 //                      (1.5 = precisa ser 50% maior; 1.0 = basta empatar)
@@ -37,7 +38,7 @@ export const RESOURCE_SEARCH_RADIUS = 10;
 //   maxTech          = até que nível pesquisa no Ferreiro (0 = não pesquisa)
 // ---------------------------------------------------------------------
 export const DIFFICULTY = {
-  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 420, firstAttackSize: 4, attackGrowth: 2, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0 },
+  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 2, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0 },
   normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 3, courage: 1.2, secondBarracksAt: 99, maxArmy: 10, counter: 0.6, maxTech: 1 },
   hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 2 },
 };
@@ -91,6 +92,8 @@ export const BUILDINGS = {
   barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer'] },
   stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry'] },
   blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true },
+  // Torre: defesa barata, atira flechas sozinha (como o castelo)
+  tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 60, gold: 20 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6 },
   // A fortaleza é o castelo do inimigo: mesmos números do seu castelo
   camp:     { name: 'Fortaleza inimiga', hp: 1200, size: 3, pop: 5, drop: true, train: ['villager'], rng: 6, dmg: 6, cd: 1.5 },
   // Fazenda: dá para andar por cima (walkable), 1 fazendeiro por vez.
@@ -100,7 +103,7 @@ export const BUILDINGS = {
 };
 
 // Quais construções aparecem no menu do aldeão
-export const BUILD_MENU = ['house', 'farm', 'store', 'barracks', 'stable', 'blacksmith'];
+export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 
 // ---------------------------------------------------------------------
 // Recursos do mapa

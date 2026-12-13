@@ -152,9 +152,27 @@ const ACTION_ICONS = {
 
 export function buildIcons() {
   for (const t of ['villager', 'soldier', 'archer', 'cavalry']) ICONS[t] = unitIcon(t);
-  for (const t of ['keep', 'house', 'farm', 'store', 'barracks', 'stable', 'blacksmith']) ICONS[t] = buildingIcon(t);
+  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith']) ICONS[t] = buildingIcon(t);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
-  ICONS.gold = resourceIcon('gold');
-  ICONS.food = resourceIcon('berry');
+  // Ouro: pilha de moedas (não confunde com pedra)
+  ICONS.gold = drawn(g => {
+    const coin = (x, y) => {
+      g.fillStyle = '#a8740f'; g.beginPath(); g.ellipse(x, y + 7, 34, 13, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#f5c623'; g.beginPath(); g.ellipse(x, y, 34, 13, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#c8901a'; g.lineWidth = 4; g.beginPath(); g.ellipse(x, y, 23, 8, 0, 0, Math.PI * 2); g.stroke();
+    };
+    [[44, 100], [44, 86], [44, 72], [84, 102], [84, 88], [62, 56], [62, 42]].forEach(([x, y]) => coin(x, y));
+    g.fillStyle = '#fff6c4'; g.beginPath(); g.ellipse(52, 38, 9, 3.5, -0.3, 0, Math.PI * 2); g.fill();
+  });
+  // Comida: cacho de frutas vermelhas grandes com folha
+  ICONS.food = drawn(g => {
+    g.fillStyle = '#3d8340'; g.beginPath(); g.ellipse(70, 26, 26, 12, -0.5, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#5a3d24'; g.lineWidth = 6; g.beginPath(); g.moveTo(62, 22); g.lineTo(60, 44); g.stroke();
+    [[40, 70], [84, 70], [62, 96], [62, 56]].forEach(([x, y]) => {
+      g.fillStyle = '#9e1f26'; g.beginPath(); g.arc(x + 3, y + 3, 24, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d8323a'; g.beginPath(); g.arc(x, y, 22, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffb3b0'; g.beginPath(); g.arc(x - 8, y - 8, 6, 0, Math.PI * 2); g.fill();
+    });
+  });
   for (const [name, paint] of Object.entries(ACTION_ICONS)) ICONS[name] = drawn(paint);
 }

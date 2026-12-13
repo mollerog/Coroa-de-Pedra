@@ -46,10 +46,31 @@ export function render() {
     else drawResource(e);
   }
 
+  drawSilhouettes(list);
   drawPlacementGhost();
   drawEffects();
   drawHealthBars(list);
   drawSelectionBox();
+}
+
+// Suas unidades escondidas atrás de árvores/prédios aparecem por
+// transparência (senão somem dentro da floresta)
+function drawSilhouettes(list) {
+  const covers = list.filter(([, e]) => e.kind !== 'u' && !e.walkable);
+  if (!covers.length) return;
+  ctx.globalAlpha = 0.5;
+  for (const [d, u] of list) {
+    if (u.kind !== 'u' || u.team !== 0) continue;
+    const ux = u.x - u.y;
+    // algo desenhado depois (mais à frente), na mesma coluna da tela e alto o bastante para cobrir
+    const hidden = covers.some(([k, e]) => {
+      if (k <= d || k - d > e.size + 3.5) return false;
+      const ex = e.x + e.size / 2 - (e.y + e.size / 2);
+      return Math.abs(ex - ux) < e.size * 0.5 + 0.9;
+    });
+    if (hidden) drawUnit(u);
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawSelectedBuildingOutlines() {

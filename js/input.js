@@ -22,13 +22,14 @@ import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt, attackMoveAt } from './commands.js';
 import { placeBuilding } from './buildings.js';
-import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI } from './ui.js';
+import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish } from './ui.js';
 
 export const keysDown = new Set();
 
 const pointers = new Map();   // dedos/mouse pressionados
 let drag = null;              // arrasto em andamento
 let pinch = null;             // pinça em andamento
+let mouseAt = null;           // posição do mouse sobre o mapa (borda move câmera)
 const DRAG_THRESHOLD = 8;     // px antes de contar como arrasto
 
 const localPos = e => {
@@ -42,10 +43,14 @@ export function setupInput() {
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); drag = null; pinch = null; selectionBox.active = false; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerleave', () => { mouseAt = null; });
+  addEventListener('blur', () => { mouseAt = null; });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     const [x, y] = localPos(e);
-    zoomAt(x, y, cam.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
+    // Passo pequeno e proporcional ao giro (touchpad gira pouco, roda gira muito)
+    const step = Math.min(0.08, Math.abs(e.deltaY) / 1200 + 0.02);
+    zoomAt(x, y, cam.zoom * (e.deltaY < 0 ? 1 + step : 1 / (1 + step)));
   }, { passive: false });
 
   addEventListener('keydown', e => {
@@ -59,6 +64,8 @@ export function setupInput() {
       else showPauseMenu();
       refreshActions();
     }
+    // Delete: cancela a obra selecionada (fundação)
+    if ((e.key === 'Delete' || e.key === 'Backspace') && app.running && !app.paused && G.selection.length === 1) demolish(G.selection[0]);
     if (k === 'p' && app.running) { if (app.paused) resumeGame(); else showPauseMenu(); }
     if (k === 'h' && app.running && !app.paused) goHome(true);
     // Q = atacar movendo (depois clique no destino). A é câmera (WASD).
@@ -78,6 +85,12 @@ export function setupInput() {
 // Câmera pelo teclado (chamado a cada quadro pelo main.js)
 export function updateKeyboardCamera(dt) {
   const speed = 600 / cam.zoom * dt;
+  // Mouse encostado na borda da tela move a câmera (só no computador)
+  if (mouseAt && !drag && app.running && !app.paused) {
+    const E = 14, [mx, my] = mouseAt;
+    if (mx < E) cam.x -= speed; else if (mx > canvas.clientWidth - E) cam.x += speed;
+    if (my < E) cam.y -= speed; else if (my > canvas.clientHeight - E) cam.y += speed;
+  }
   if (keysDown.has('a') || keysDown.has('arrowleft')) cam.x -= speed;
   if (keysDown.has('d') || keysDown.has('arrowright')) cam.x += speed;
   if (keysDown.has('w') || keysDown.has('arrowup')) cam.y -= speed;
@@ -104,6 +117,7 @@ function onMove(e) {
   const [x, y] = localPos(e);
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [x, y]);
   if (G && e.pointerType === 'mouse') G.hover = screenToWorld(x, y);   // no celular, só no toque
+  mouseAt = e.pointerType === 'mouse' ? [x, y] : null;
 
   if (pinch && pointers.size >= 2) {
     const [a, b] = [...pointers.values()];
@@ -158,7 +172,8 @@ function onUp(e) {
   if (G.placing) {
     if (d.button === 2) { G.placing = null; G.placeAt = false; }
     else if (d.touch) { G.hover = screenToWorld(x, y); G.placeAt = true; }   // celular: mostra a prévia e espera confirmar
-    else placeBuilding(...screenToWorld(x, y));
+    // Mouse: põe uma e sai do modo; com Shift segurado continua pondo
+    else if (placeBuilding(...screenToWorld(x, y)) && !e.shiftKey) { G.placing = null; G.placeAt = false; }
     refreshActions(); updateUI();
     return;
   }

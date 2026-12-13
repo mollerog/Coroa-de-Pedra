@@ -6,7 +6,7 @@ import { G, tileIndex, inBounds, canAfford, pay, resourcesOf } from './state.js'
 import { addBuilding, addUnit } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild } from './units.js';
-import { toast, refreshActions } from './ui.js';
+import { toast, refreshActions, missingText } from './ui.js';
 import { redrawMinimapBase } from './render/minimap.js';
 
 export const popUsed = (team = 0) => G.units.filter(u => u.team === team).length;
@@ -101,16 +101,25 @@ export function queueUnit(b, type) {
 
 // Botão de treinar do jogador (com avisos)
 export function trainUnit(b, type) {
-  if (b.queue.length >= 5) { toast('Fila cheia'); return; }
-  if (!queueUnit(b, type)) toast('Recursos insuficientes');
+  if (b.queue.length >= 5) { toast('Fila cheia (máximo 5)'); return; }
+  if (!queueUnit(b, type)) toast(missingText(UNITS[type].cost) || 'Recursos insuficientes');
 }
 
 // ---------- posicionar nova construção ----------
-export function canPlace(type, x, y) {
+export function canPlace(type, x, y) { return !placeProblem(type, x, y); }
+
+// Por que não dá para construir aqui ('' = dá)
+export function placeProblem(type, x, y) {
   const s = DEF[type].size;
-  for (let j = y; j < y + s; j++) for (let i = x; i < x + s; i++)
-    if (!inBounds(i, j) || G.blocked[tileIndex(i, j)] || G.objectAt[tileIndex(i, j)]) return false;
-  return true;
+  for (let j = y; j < y + s; j++) for (let i = x; i < x + s; i++) {
+    if (!inBounds(i, j)) return 'fora do mapa';
+    const o = G.objectAt[tileIndex(i, j)];
+    if (o && o.kind === 'r') return o.type === 'tree' ? 'tem árvore no caminho' : 'tem recurso no caminho';
+    if (o) return 'tem construção no caminho';
+    if (G.tile[tileIndex(i, j)] === 1) return 'tem água no caminho';
+    if (G.blocked[tileIndex(i, j)]) return 'terreno ocupado';
+  }
+  return '';
 }
 
 // Canto da construção centrada no ponto (wx, wy) do mundo
@@ -121,12 +130,15 @@ export function ghostPosition(wx, wy) {
 
 export function placeBuilding(wx, wy) {
   const type = G.placing, [x, y] = ghostPosition(wx, wy);
-  if (!canPlace(type, x, y)) { toast('Não dá para construir aí'); return; }
-  if (!canAfford(DEF[type].cost)) { toast('Recursos insuficientes'); G.placing = null; return; }
+  const why = placeProblem(type, x, y);
+  if (why) { toast(`Não dá para construir aí: ${why} (${DEF[type].size}×${DEF[type].size} casas)`); return; }
+  if (!canAfford(DEF[type].cost)) { toast(missingText(DEF[type].cost) || 'Recursos insuficientes'); G.placing = null; return; }
   pay(DEF[type].cost);
   const b = createFoundation(type, x, y, 0);
   G.selection.filter(e => e.type === 'villager').forEach(u => startBuild(u, b));
-  // Continua no modo de construção para pôr outra igual ao lado (se der para pagar)
+  toast(null);   // some o aviso velho ("Não dá para construir aí" etc.)
+  G.placedOne = true;
+  // Quem chama decide se continua no modo de construção (celular / Shift)
   if (!canAfford(DEF[type].cost)) G.placing = null;
   refreshActions();
   return true;

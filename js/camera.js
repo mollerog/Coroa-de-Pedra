@@ -23,9 +23,15 @@ export function screenToWorld(sx, sy) {
   return [(ix / HW + iy / HH) / 2, (iy / HH - ix / HW) / 2];
 }
 
+// Mantém o centro da tela dentro do losango do mapa (com uma pequena folga),
+// para nunca mostrar só o vazio fora do mapa
 export function clampCamera() {
-  cam.x = Math.max(-MAP_SIZE * HW, Math.min(MAP_SIZE * HW, cam.x));
-  cam.y = Math.max(0, Math.min(MAP_SIZE * HH * 2, cam.y));
+  const M = 2;
+  let tx = (cam.x / HW + cam.y / HH) / 2, ty = (cam.y / HH - cam.x / HW) / 2;
+  tx = Math.max(-M, Math.min(MAP_SIZE + M, tx));
+  ty = Math.max(-M, Math.min(MAP_SIZE + M, ty));
+  cam.x = (tx - ty) * HW;
+  cam.y = (tx + ty) * HH;
 }
 
 export function centerOn(tx, ty) {
