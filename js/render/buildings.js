@@ -53,7 +53,7 @@ const TILE_ROOF = ['#a5473a', '#7d3329'];
 
 function drawBase(b) {
   const era = b.era || (G.age ? G.age[b.team] : 1);
-  [drawCamp, drawVillage, drawTown, b => drawCastle(b, false), b => drawCastle(b, true)][era - 1](b);
+  [drawCamp, drawVillage, drawTown, b => drawCastle(b, false), drawGrandCastle][era - 1](b);
 }
 
 // Estacas nos cantos do lote (mostram que o 4x4 é da base)
@@ -182,6 +182,59 @@ function drawCastle(b, grand) {
     const [fx, fy] = worldToScreen(x + P(i) + T / 2, y + P(j) + T / 2);
     flag([fx, fy - (44 * H + 18) * cam.zoom], 10, TEAM_COLORS[team], G.time + i + j);
   }
+}
+
+// Era V: Castelo de verdade. Fosso com ponte, muralha nos 4 lados,
+// torres de canto altas, guarita no portão e torre de menagem de dois
+// andares com coroa. Tudo dentro do mesmo lote 4x4 (cresce para cima).
+const GOLD = ['#f5c623', '#c99a22', '#a8740f'];
+function drawGrandCastle(b) {
+  const { x, y, team } = b;
+  const stone = b.type === 'camp' ? DARK_STONE : STONE;
+  const W = 30;                                                         // altura da muralha
+  floor(x, y, 4, 4, '#2f6f9a');                                         // fosso
+  floor(x + 0.22, y + 0.22, 3.56, 3.56, 'rgba(170,160,140,1)');          // pátio de pedra
+  floor(x + 1.62, y + 3.72, 0.76, 0.32, WOOD[1]);                        // ponte
+  const merlons = (x0, y0, alongX, len, base) => {
+    for (let t = 0.1; t < len - 0.1; t += 0.4)
+      alongX ? box(x0 + t, y0, 0.2, 0.42, 6, stone, base) : box(x0, y0 + t, 0.42, 0.2, 6, stone, base);
+  };
+  const bigTower = (i, j, h, w = 0.85) => {
+    box(x + i, y + j, w, w, h, stone);
+    box(x + i - 0.04, y + j - 0.04, w + 0.08, w + 0.08, 4, GOLD, h - 10);        // faixa dourada
+    box(x + i - 0.06, y + j - 0.06, w + 0.12, w + 0.12, 6, stone, h);           // plataforma
+    pyramid(x + i - 0.02, y + j - 0.02, w + 0.04, w + 0.04, h + 6, 24, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
+    const [fx, fy] = worldToScreen(x + i + w / 2, y + j + w / 2);
+    flag([fx, fy - (h + 30) * cam.zoom], 12, TEAM_COLORS[team], G.time + i * 3 + j);
+  };
+  // fundo: torre de trás e as duas muralhas de trás
+  bigTower(0.2, 0.2, 62);
+  box(x + 1.2, y + 0.4, 1.6, 0.42, W, stone); merlons(x + 1.2, y + 0.4, true, 1.6, W);
+  box(x + 0.4, y + 1.2, 0.42, 1.6, W, stone); merlons(x + 0.4, y + 1.2, false, 1.6, W);
+  bigTower(2.95, 0.2, 58);
+  bigTower(0.2, 2.95, 58);
+  // torre de menagem: dois andares
+  box(x + 1.25, y + 1.25, 1.5, 1.5, 58, stone);
+  for (const [i, j] of [[1.25, 1.25], [2.5, 1.25], [1.25, 2.5], [2.5, 2.5]]) box(x + i, y + j, 0.25, 0.25, 8, stone, 58);
+  box(x + 1.45, y + 1.45, 1.1, 1.1, 30, stone, 58);
+  box(x + 1.41, y + 1.41, 1.18, 1.18, 5, GOLD, 82);
+  pyramid(x + 1.38, y + 1.38, 1.24, 1.24, 88, 30, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
+  doorway([x + 1.7, y + 2.76], [x + 2.3, y + 2.76], 16, '#2a221c');
+  const [cx, cy] = worldToScreen(x + 2, y + 2);
+  const z = cam.zoom, top = cy - 120 * z;
+  ctx.fillStyle = '#f5c623';                                            // coroa
+  ctx.beginPath(); ctx.moveTo(cx - 8 * z, top); ctx.lineTo(cx - 8 * z, top - 8 * z); ctx.lineTo(cx - 4 * z, top - 3.5 * z);
+  ctx.lineTo(cx, top - 10 * z); ctx.lineTo(cx + 4 * z, top - 3.5 * z); ctx.lineTo(cx + 8 * z, top - 8 * z); ctx.lineTo(cx + 8 * z, top); ctx.fill();
+  flag([cx, top - 12 * z], 20, TEAM_COLORS[team], G.time);
+  // frente: muralhas da frente com guarita no portão, torre da frente
+  box(x + 3.18, y + 1.2, 0.42, 1.6, W, stone); merlons(x + 3.18, y + 1.2, false, 1.6, W);
+  box(x + 1.2, y + 3.18, 0.3, 0.42, W, stone);
+  box(x + 2.5, y + 3.18, 0.3, 0.42, W, stone);
+  box(x + 1.45, y + 3.05, 0.35, 0.68, 42, stone); pyramid(x + 1.42, y + 3.02, 0.41, 0.74, 42, 10, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
+  box(x + 2.2, y + 3.05, 0.35, 0.68, 42, stone); pyramid(x + 2.17, y + 3.02, 0.41, 0.74, 42, 10, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
+  box(x + 1.8, y + 3.18, 0.4, 0.42, 10, stone, 22);                    // arco do portão
+  doorway([x + 1.82, y + 3.6], [x + 2.18, y + 3.6], 20, '#3a2a1c');
+  bigTower(2.95, 2.95, 46, 0.8);
 }
 
 // Fazenda: terra arada com fileiras de plantação. A plantação fica mais

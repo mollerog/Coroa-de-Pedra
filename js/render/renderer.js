@@ -174,7 +174,7 @@ function drawEffects() {
   }
 }
 
-const BASE_BAR = [48, 52, 80, 92, 118];   // altura da barra da Base em cada era
+const BASE_BAR = [48, 52, 80, 92, 142];   // altura da barra da Base em cada era
 function drawHealthBars(list) {
   const z = cam.zoom;
   for (const [, e] of list) {
