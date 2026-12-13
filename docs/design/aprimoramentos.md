@@ -1,6 +1,6 @@
 # Aprimoramentos por construção — proposta para avaliação
 
-Status: **proposta**. Nada disto está no jogo ainda. Marque o que quer, o que corta, o que muda.
+Status: **Pacote A no jogo (v0.20.0)**: Mina na jazida, Mercado, Carrinho de mão, Machado duplo, Mineração e Arado, com a IA usando tudo. Pacotes B e C ainda são proposta.
 
 ## Números de referência
 

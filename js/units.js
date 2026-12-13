@@ -3,8 +3,8 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
-import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARRY_CAPACITY } from './config.js';
-import { G, canAfford, pay, resourcesOf, tileIndex, inBounds } from './state.js';
+import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE } from './config.js';
+import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight, isFighter } from './combat.js';
@@ -199,7 +199,7 @@ function farmExhausted(farm) {
   const cost = BUILDINGS.farm.cost, mine = farm.team === 0;
   if (canAfford(cost, farm.team)) {
     pay(cost, farm.team);
-    farm.amount = BUILDINGS.farm.food;
+    farm.amount = farmFood(farm.team);
     if (mine) toast('Fazenda replantada (−' + cost.wood + ' madeira)');
   } else {
     if (mine) toast('Fazenda esgotada e sem madeira para replantar');
@@ -215,6 +215,23 @@ function stopNoResources(u) {
     toast(`Aldeão parado: acabou ${what} por perto`);
   }
 }
+
+// Carga e ritmo de coleta (pesquisas da cidade e Mina na jazida)
+export const carryCap = team => CARRY_CAPACITY + (cityOn(team, 'wheelbarrow') ? WHEELBARROW.carry : 0);
+export function gatherSpeed(u, r, info) {
+  let k = 1;
+  const t = GATHER_TECH[info.gives];
+  if (t && cityOn(u.team, t[0]) && !isFarm(r)) k *= t[1];
+  const m = r.kind === 'r' && mineOn(r);
+  if (m && m.team === u.team) k *= MINE.speed;
+  return k;
+}
+// Mina pronta em cima da jazida (ou null)
+export function mineOn(r) {
+  const b = r.mineId && G.buildings.find(o => o.id === r.mineId && !o.dead);
+  return b && b.progress >= 1 ? b : null;
+}
+export const farmFood = team => BUILDINGS.farm.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0);
 
 function updateGather(u, dt) {
   // Entregando
@@ -264,12 +281,12 @@ function updateGather(u, dt) {
   u.working = true;
   u.workTimer += dt;
   const info = gatherInfo(r);
-  if (u.workTimer < info.gatherTime) return;
+  if (u.workTimer < info.gatherTime / gatherSpeed(u, r, info)) return;
   u.workTimer = 0;
   if (u.carryType !== info.gives) { u.carry = 0; u.carryType = info.gives; }
   r.amount--; u.carry++;
   if (r.amount <= 0) { if (isFarm(r)) farmExhausted(r); else removeResource(r); }
-  if (u.carry >= CARRY_CAPACITY) { u.phase = 'drop'; u.dropOff = null; u.path = null; }
+  if (u.carry >= carryCap(u.team)) { u.phase = 'drop'; u.dropOff = null; u.path = null; }
 }
 
 // ---------------------------------------------------------------------
@@ -439,6 +456,8 @@ function nextFoundation(u) {
 }
 
 function finishBuilding(b) {
+  // Mina pronta: a jazida rende +50% (o que sobrou)
+  if (DEF[b.type].onOre) { const r = oreOf(b); if (r) r.amount = Math.round(r.amount * MINE.amount); }
   for (const u of G.units) {
     if (u.state !== 'build' || u.target !== b) continue;
     const prio = priorityOf(u.team);   // obra prioritária primeiro, depois a fila

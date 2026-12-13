@@ -3,10 +3,10 @@
 // Três tipos de "entidade":
 //   kind 'u' = unidade, kind 'b' = construção, kind 'r' = recurso
 // =====================================================================
-import { DEF, RESOURCES } from './config.js';
-import { G, tileIndex } from './state.js';
+import { DEF, RESOURCES, PLOW_FOOD } from './config.js';
+import { G, tileIndex, cityOn } from './state.js';
 import { redrawMinimapBase } from './render/minimap.js';
-import { showEndScreen } from './ui.js';
+import { showEndScreen, toast } from './ui.js';
 
 // Marca (ou desmarca, com value = null) as casas ocupadas por e.
 // Construções "walkable" (fazenda) ocupam a casa mas não bloqueiam a passagem.
@@ -24,11 +24,12 @@ export function addBuilding(type, x, y, team, progress) {
   const d = DEF[type];
   const b = {
     id: G.nextId++, kind: 'b', type, team, x, y, size: d.size, walkable: !!d.walkable, gate: !!d.gate, wall: !!d.wall,
-    amount: d.food || 0,   // só a fazenda usa: comida restante
+    amount: d.food ? d.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) : 0,   // só a fazenda usa: comida restante (Arado: +100)
     maxHp: d.hp, hp: progress ? d.hp : d.hp * 0.1, progress,
     queue: [], queueTime: 0, cooldown: 0,
   };
-  markTiles(b, b);
+  if (!d.onOre) markTiles(b, b);   // a mina fica em cima da jazida: a casa continua sendo da jazida
+  else { const r = G.objectAt[tileIndex(x, y)]; if (r && r.kind === 'r') { b.oreId = r.id; r.mineId = b.id; } }
   G.buildings.push(b);
   return b;
 }
@@ -62,7 +63,8 @@ export function kill(e) {
     G.units = G.units.filter(o => o !== e);
   } else if (e.kind === 'b') {
     G.buildings = G.buildings.filter(o => o !== e);
-    markTiles(e, null);
+    if (!DEF[e.type].onOre) markTiles(e, null);
+    else { const r = G.resources.find(o => o.id === e.oreId); if (r) delete r.mineId; }
     G.effects.push({ kind: 'dust', x: e.x + e.size / 2, y: e.y + e.size / 2, t: 0, duration: 0.8 });
     redrawMinimapBase();
     if (e.type === 'keep') showEndScreen(false);
@@ -73,6 +75,9 @@ export function kill(e) {
 
 export function removeResource(r) {
   r.dead = true;
+  // jazida acabou: a mina em cima dela vai junto
+  const m = r.mineId && G.buildings.find(b => b.id === r.mineId && !b.dead);
+  if (m) { if (m.team === 0) toast('Jazida esgotada: a mina fechou'); kill(m); }
   G.resources = G.resources.filter(o => o !== r);
   markTiles(r, null);
   G.selection = G.selection.filter(o => o !== r);

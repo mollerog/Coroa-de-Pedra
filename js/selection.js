@@ -1,7 +1,7 @@
 // =====================================================================
 // SELEÇÃO: descobrir o que está embaixo do dedo/mouse e selecionar
 // =====================================================================
-import { G, cam, view, tileIndex, inBounds } from './state.js';
+import { G, cam, view, tileIndex, inBounds, mineAt } from './state.js';
 import { worldToScreen, screenToWorld } from './camera.js';
 import { canSee } from './fog.js';
 
@@ -25,7 +25,8 @@ export function objectAtScreen(sx, sy) {
     const [wx, wy] = screenToWorld(sx, sy + k * 12 * cam.zoom);
     const x = Math.floor(wx), y = Math.floor(wy);
     if (!inBounds(x, y)) continue;
-    const o = G.objectAt[tileIndex(x, y)];
+    let o = G.objectAt[tileIndex(x, y)];
+    if (o && o.kind === 'r' && mineAt(o)) o = mineAt(o);   // jazida com mina: a mina (mostra o ouro que resta)
     if (o && !canSee(o)) continue;
     if (o && ((o.kind === 'b' && !o.walkable) || k < 3)) return o;   // fazenda é plana
   }

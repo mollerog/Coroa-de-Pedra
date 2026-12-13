@@ -10,6 +10,7 @@ import { STONE, DARK_STONE, PLASTER, WOOD, SCAFFOLD, WOOD_DARK, CANVAS, THATCH, 
 import { seedOf } from './materials.js';
 import { drawCached } from './cache.js';
 import { loneLinks } from './shadows.js';
+import { drawResource } from './sprites.js';
 const SHADOW = 'rgba(0,0,0,.2)';   // oclusão sob o lote (a sombra projetada vem do passe de sombras)
 const SHINGLE = roof('#6e5034', '#56402a', 'wood');
 const BARRACKS_STONE = faces('#c3bba9', 'stone');
@@ -29,7 +30,7 @@ export function drawBuilding(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket }[b.type];
   draw(b);
 }
 
@@ -39,7 +40,7 @@ export function buildingSig(b) {
   if (b.progress < 1 || b.walkable || b.upgradeFrom || b.wallH) return null;
   if (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0) return null;
   let sig = b.type + '|' + b.team;
-  if (BUILDINGS[b.type].base) sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));
+  if (BUILDINGS[b.type].base || b.type === 'mine' || b.type === 'market') sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   return sig;
@@ -326,6 +327,53 @@ function drawStore(b) {
   box(x + 1.75, y + 1.15, 0.22, 0.22, 7, SCAFFOLD);                    // caixotes
   box(x + 1.75, y + 1.45, 0.22, 0.22, 7, SCAFFOLD);
   doorway([x + 0.6, y + 1.75], [x + 1.3, y + 1.75], 10, '#3a2818');
+}
+
+// Mina na jazida: morro de pedra com a boca do túnel escorada em madeira
+// (pedra a partir da Era IV), a jazida na frente e um carrinho com ouro.
+const ROCK = faces('#9a8466', 'stone'), ORE_CART = faces('#7a5634', 'wood');
+function drawMine(b) {
+  const { x, y, team } = b, era = G.age ? G.age[team] : 1, frame = era >= 4 ? STONE : WOOD_DARK;
+  floor(x + 0.02, y + 0.02, 0.96, 0.96, SHADOW);
+  box(x + 0.04, y + 0.04, 0.56, 0.5, 15, ROCK);                                // morro
+  pyramid(x + 0.04, y + 0.04, 0.56, 0.5, 15, 9, '#7d6e58', '#66584a');
+  doorway([x + 0.6, y + 0.14], [x + 0.6, y + 0.44], 9, '#1c140c');             // boca do túnel
+  box(x + 0.58, y + 0.1, 0.07, 0.06, 11, frame);                               // escoras
+  box(x + 0.58, y + 0.44, 0.07, 0.06, 11, frame);
+  box(x + 0.57, y + 0.08, 0.09, 0.44, 2, frame, 10);                           // viga
+  drawResource({ type: 'gold', x: x + 0.12, y: y + 0.22, amount: 1, id: b.id }); // a jazida
+  // trilho e carrinho com ouro
+  box(x + 0.66, y + 0.2, 0.3, 0.03, 0.6, WOOD_DARK); box(x + 0.66, y + 0.38, 0.3, 0.03, 0.6, WOOD_DARK);
+  box(x + 0.7, y + 0.6, 0.24, 0.22, 4, ORE_CART);
+  const c = worldToScreen(x + 0.82, y + 0.71), z = cam.zoom;
+  ctx.fillStyle = '#f5c623'; ctx.beginPath(); ctx.ellipse(c[0], c[1] - 4.5 * z, 5 * z, 2.4 * z, 0, Math.PI, 0); ctx.fill();
+  flag(worldToScreen(x + 0.32, y + 0.27), 26, TEAM_COLORS[team], G.time + b.id);
+}
+
+// Mercado: praça com três barracas de toldo listrado, caixotes e sacos.
+// Era IV em diante: piso de pedra e barracas com telhado de telha.
+function drawMarket(b) {
+  const { x, y, team } = b, era = G.age ? G.age[team] : 1, rich = era >= 4;
+  floor(x, y, 3, 3, SHADOW);
+  if (rich) floor(x + 0.15, y + 0.15, 2.7, 2.7, 'rgba(176,166,146,.85)');   // praça de pedra (Era IV+)
+  const stall = (sx, sy, a, c) => {
+    box(sx, sy, 0.9, 0.55, 5, rich ? STONE : WOOD);                            // balcão
+    box(sx + 0.04, sy + 0.04, 0.07, 0.07, 14, WOOD_DARK); box(sx + 0.79, sy + 0.04, 0.07, 0.07, 14, WOOD_DARK);
+    box(sx + 0.04, sy + 0.44, 0.07, 0.07, 14, WOOD_DARK); box(sx + 0.79, sy + 0.44, 0.07, 0.07, 14, WOOD_DARK);
+    if (rich) pyramid(sx - 0.05, sy - 0.05, 1, 0.65, 14, 8, TILE_ROOF[0], TILE_ROOF[1]);
+    else pyramid(sx - 0.05, sy - 0.05, 1, 0.65, 14, 6, a, c);                  // toldo
+    // mercadoria em cima do balcão
+    const m = worldToScreen(sx + 0.45, sy + 0.28), z = cam.zoom;
+    [['#d8323a', -6], ['#f5c623', 0], ['#7fbf4a', 6]].forEach(([col, dx]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(m[0] + dx * z, m[1] - 6.5 * z, 2.2 * z, 0, Math.PI * 2); ctx.fill(); });
+  };
+  stall(x + 0.25, y + 0.3, '#d8c07a', '#b39a52');
+  stall(x + 1.7, y + 0.3, '#c9504a', '#9e3a35');
+  stall(x + 0.3, y + 1.7, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
+  box(x + 1.85, y + 1.9, 0.3, 0.3, 6, SCAFFOLD); box(x + 2.25, y + 1.95, 0.25, 0.25, 5, SCAFFOLD);   // caixotes
+  box(x + 1.9, y + 2.35, 0.25, 0.25, 4, SCAFFOLD);
+  const sack = worldToScreen(x + 2.45, y + 2.45), z = cam.zoom;
+  ellipse(sack[0], sack[1] - 3 * z, 5 * z, 4 * z, '#d9c49a');
+  flag(worldToScreen(x + 2.8, y + 0.25), 30, TEAM_COLORS[team], G.time + b.id);
 }
 
 function drawBarracks(b) {

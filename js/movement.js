@@ -4,11 +4,13 @@
 // - movimento em formação (grupo)
 // - colisão suave entre unidades
 // =====================================================================
-import { DEF } from './config.js';
-import { G, tileIndex, inBounds, isBlocked } from './state.js';
+import { DEF, WHEELBARROW } from './config.js';
+import { G, tileIndex, inBounds, isBlocked, cityOn } from './state.js';
 import { findPath, distanceTo } from './pathfinding.js';
 
-const speedOf = u => (u.state === 'move' && u.groupSpeed) || DEF[u.type].spd;
+// Velocidade base (aldeão com Carrinho de mão anda 10% mais rápido)
+export const baseSpeed = u => DEF[u.type].spd * (u.type === 'villager' && cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.speed : 1);
+const speedOf = u => (u.state === 'move' && u.groupSpeed) || baseSpeed(u);
 
 function faceTowards(u, dx, dy) {
   // Na tela, "direita" é quando (dx - dy) é positivo
@@ -58,7 +60,7 @@ export function reach(u, target, range, dt) {
 export function stepTowards(u, tx, ty, dt) {
   const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
   if (d < 0.01) return;
-  const s = Math.min(d, DEF[u.type].spd * dt);
+  const s = Math.min(d, baseSpeed(u) * dt);
   const nx = u.x + dx / d * s, ny = u.y + dy / d * s;
   faceTowards(u, dx, dy);
   if (isBlocked(Math.floor(nx), Math.floor(ny), u.team)) return false;
@@ -102,7 +104,7 @@ export function moveUnits(units, tx, ty) {
   const ordered = [...units].sort((a, b) => FORMATION_RANK[a.type] - FORMATION_RANK[b.type]);
   const cols = n < 3 ? n : Math.ceil(Math.sqrt(n * 2.5));   // mais larga do que funda
   const used = new Set();
-  const groupSpeed = Math.min(...units.map(u => DEF[u.type].spd));
+  const groupSpeed = Math.min(...units.map(baseSpeed));
 
   for (let row = 0; row * cols < n; row++) {
     const line = ordered.slice(row * cols, row * cols + cols);

@@ -139,6 +139,12 @@ export const BUILDINGS = {
   gate:     { name: 'Portão de madeira', hp: 500,  size: 1, cost: { wood: 40 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade' },
   wall:     { name: 'Muralha de pedra',  hp: 700,  size: 1, cost: { wood: 4, gold: 6 }, buildTime: 8, wall: true, stone: true, age: 3 },
   stonegate:{ name: 'Portão de pedra',   hp: 1000, size: 1, cost: { wood: 30, gold: 40 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall' },
+  // Mercado: troca comida/madeira por ouro e vice-versa (ver MARKET)
+  market:   { name: 'Mercado',           hp: 500,  size: 3, cost: { wood: 175 }, buildTime: 30, age: 2, market: true },
+  // Mina: vai EM CIMA de uma jazida de ouro (onOre); não ocupa a casa (a jazida continua lá).
+  // Pronta: a jazida rende +50% e o seu time tira ouro 25% mais rápido (ver MINE).
+  // Acaba junto com a jazida.
+  mine:     { name: 'Mina',              hp: 300,  size: 1, cost: { wood: 75 }, buildTime: 15, age: 2, onOre: 'gold' },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -148,8 +154,20 @@ export const UPGRADE = { palisade: 'wall', gate: 'stonegate' };
 // Pesquisas da cidade (feitas na Base; ela para de treinar enquanto isso).
 // stonewalls: toda paliçada e portão de madeira vira pedra de uma vez, sem
 // aldeões. Custo = fixo + diferença por peça existente (UPGRADE).
+// at = onde se pesquisa ('base' ou o tipo do prédio); icon = ícone do botão.
+// Os efeitos ficam no código (cityOn em state.js): Carrinho de mão = carga +5 e
+// aldeão 10% mais rápido; Machado duplo = madeira +15%; Mineração = ouro +15%;
+// Arado = fazenda rende +100 por plantio.
 export const CITY_TECHS = {
-  stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', age: 3, time: 40, cost: { wood: 150, gold: 100 },
+  wheelbarrow: { name: 'Carrinho de mão', short: 'Carrinho', at: 'base', icon: 'wheelbarrow', age: 2, time: 30, cost: { food: 150, wood: 50 },
+    desc: 'Aldeões carregam 15 em vez de 10 e andam 10% mais rápido.' },
+  axe:     { name: 'Machado duplo', short: 'Machado', at: 'store', icon: 'axe', age: 2, time: 25, cost: { food: 100, wood: 50 },
+    desc: 'Aldeões cortam madeira 15% mais rápido.' },
+  mining:  { name: 'Mineração', short: 'Mineração', at: 'store', icon: 'pick', age: 2, time: 25, cost: { food: 100, wood: 75 },
+    desc: 'Aldeões tiram ouro 15% mais rápido.' },
+  plow:    { name: 'Arado', short: 'Arado', at: 'store', icon: 'plow', age: 2, time: 25, cost: { wood: 125 },
+    desc: 'Cada plantio da fazenda rende 400 de comida em vez de 300 (vale para as próximas plantações).' },
+  stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', at: 'base', icon: 'wall', age: 3, time: 40, cost: { wood: 150, gold: 100 },
     desc: 'Toda a paliçada e os portões de madeira viram pedra de uma vez, sem aldeões. Depois disso só se constrói muralha de pedra.' },
 };
 
@@ -179,7 +197,7 @@ export const SIGHT = { stonetower: 9, catapult: 6, bombard: 6, arquebus: 7, heal
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
-  eco: { label: 'Economia', items: ['house', 'farm', 'store'] },
+  eco: { label: 'Economia', items: ['house', 'farm', 'store', 'mine', 'market'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'wall', 'stonegate', 'tower', 'stonetower'] },
   mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'chapel', 'siege'] },
 };
@@ -191,10 +209,19 @@ export const BUILD_TABS = {
 // ---------------------------------------------------------------------
 export const RESOURCES = {
   tree:  { name: 'Árvore',            amount: 100, gives: 'wood', gatherTime: 0.7 },
-  gold:  { name: 'Mina de ouro',      amount: 400, gives: 'gold', gatherTime: 0.9 },
+  gold:  { name: 'Jazida de ouro',      amount: 400, gives: 'gold', gatherTime: 0.9 },
   berry: { name: 'Arbusto de frutas', amount: 150, gives: 'food', gatherTime: 0.6 },
 };
-export const CARRY_CAPACITY = 10;   // quanto o aldeão carrega antes de entregar
+export const CARRY_CAPACITY = 10;   // quanto o aldeão carrega antes de entregar (Carrinho de mão: +5)
+export const WHEELBARROW = { carry: 5, speed: 1.1 };
+export const GATHER_TECH = { wood: ['axe', 1.15], gold: ['mining', 1.15] };   // pesquisa e quanto acelera
+export const PLOW_FOOD = 100;
+// Mercado: lote de 100. Vender rende "sell" de ouro (começa 70, cai 4 por venda, mínimo 25);
+// comprar custa "buy" de ouro (começa 100, sobe 4 por compra, máximo 250).
+// Os preços voltam ao normal aos poucos (1 ponto a cada "recover" segundos). Por time.
+export const MARKET = { lot: 100, sell: 70, buy: 100, step: 4, minSell: 25, maxBuy: 250, recover: 6 };
+// Mina na jazida: a jazida rende +50% (só uma vez) e quem é do time da mina tira ouro 25% mais rápido
+export const MINE = { amount: 1.5, speed: 1.25 };
 
 // Textos
 export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro' };

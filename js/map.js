@@ -25,6 +25,7 @@ function newGameState(level) {
     ai: createAIState(level),            // estado do inimigo
     tech: [{ melee: 0, ranged: 0, armor: 0 }, { melee: 0, ranged: 0, armor: 0 }],  // pesquisas do Ferreiro por time
     cityTech: [{}, {}],                  // pesquisas da Base por time
+    market: null,                        // preços do Mercado por time (ver marketPrice)
     age: [1, 1],                         // era de cada time (1 = Era da Aldeia)
     groups: {},                          // grupos de controle (Ctrl+1..9)
     over: false, nextId: 1,

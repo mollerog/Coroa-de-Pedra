@@ -16,10 +16,10 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS } from './config.js';
-import { G, canAfford, pay, tileIndex, inBounds } from './state.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF } from './config.js';
+import { G, canAfford, pay, tileIndex, inBounds, mineAt } from './state.js';
 import { distanceTo } from './pathfinding.js';
-import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf } from './buildings.js';
+import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter } from './combat.js';
 import { startGather, startBuild, findFreeFarm } from './units.js';
 import { moveUnits } from './movement.js';
@@ -108,6 +108,7 @@ export function updateAI(dt) {
   const underAttack = defend(ctx);
   manageBuildings(ctx);
   ctx.wantAge = advanceAge(ctx, underAttack);
+  if (!underAttack) economy(ctx);
   assignIdleVillagers(ctx);
   rebalanceVillagers(ctx);
   trainUnits(ctx, underAttack);
@@ -300,6 +301,56 @@ function manageBuildings(ctx) {
   // Segundo quartel (só no Difícil)
   if (count('barracks') === 1 && villagers.length >= d.secondBarracksAt && canAfford(BUILDINGS.barracks.cost, 1) && !unfinished('barracks')) {
     build('barracks', pickBuilders(villagers, 2), ctx);
+  }
+}
+
+// ---------------------------------------------------------------------
+// 3b. ECONOMIA DA ERA II: pesquisas (Carrinho, Machado, Mineração, Arado),
+// Mina nas jazidas que ele usa e Mercado (vende o que sobra por ouro).
+// Fácil: só o Arado e sem Mercado.
+// ---------------------------------------------------------------------
+const ECO_TECHS = ['wheelbarrow', 'plow', 'axe', 'mining'];
+function economy(ctx) {
+  const { d, villagers, buildings, center } = ctx, ai = G.ai;
+  if (ageOf(1) < 2 || !villagers.length) return;
+  const easy = !d.maxTech, R = ai.res;
+  const done = t => buildings.some(b => b.type === t && b.progress >= 1);
+  const unfinished = t => buildings.some(b => b.type === t && b.progress < 1);
+  // Guardando para a próxima era: só gasta o que sobra acima do custo dela
+  const reserve = ctx.wantAge ? 250 : 60;
+  const spare = cost => Object.entries(cost).every(([k, v]) => R[k] >= v + reserve);
+
+  // Pesquisas (uma de cada vez)
+  for (const t of easy ? ['plow'] : ECO_TECHS) {
+    if (cityDone(1, t) || cityBusy(1, t)) continue;
+    const info = CITY_TECHS[t];
+    if (ageOf(1) < info.age || !spare(info.cost)) continue;
+    const where = buildings.find(b => b.progress >= 1 && cityAt(b, t) && !b.cityResearch && !b.advancing && !(b.queue && b.queue.length && DEF[b.type].base && villagers.length < d.maxVillagers));
+    if (where && startCity(where, t)) break;
+  }
+  // Depósito na base para pesquisar (se ainda não tem nenhum)
+  if (!easy && !buildings.some(b => b.type === 'store') && spare(BUILDINGS.store.cost)) build('store', pickBuilders(villagers, 1), ctx);
+
+  // Mina: na jazida de ouro que mais aldeões dele estão usando
+  if (!unfinished('mine') && spare(BUILDINGS.mine.cost)) {
+    const use = new Map();
+    for (const u of villagers) if (u.state === 'gather' && u.target && u.target.kind === 'r' && u.target.type === 'gold' && !mineAt(u.target)) use.set(u.target, (use.get(u.target) || 0) + 1);
+    const best = [...use.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (best && best[0].amount > 150) {
+      const r = best[0], u = villagers.find(v => v.target === r);
+      pay(BUILDINGS.mine.cost, 1);
+      startBuild(u, createFoundation('mine', r.x, r.y, 1));
+    }
+  }
+
+  // Mercado: Normal/Difícil, com a economia já de pé
+  if (!easy && !buildings.some(b => b.type === 'market') && villagers.length >= d.barracksAt + 5 && spare(BUILDINGS.market.cost))
+    build('market', pickBuilders(villagers, 1), ctx);
+  if (done('market')) {
+    // vende o que sobra quando falta ouro; compra comida se faltar muito e ouro sobrar
+    const rich = R.food > R.wood ? 'food' : 'wood';
+    if (R.gold < 150 && R[rich] > 600 && marketPrice(1, rich).sell >= 40) marketTrade(1, rich, 'sell');
+    else if (R.food < 80 && R.gold > 500 && marketPrice(1, 'food').buy <= 140) marketTrade(1, 'food', 'buy');
   }
 }
 

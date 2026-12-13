@@ -33,7 +33,7 @@ export function saveGame() {
   if (!G || G.over || !G.units.length) return false;
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(),
-    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, age: G.age, nextId: G.nextId,
+    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, nextId: G.nextId,
     lastAlert: G.lastAlert, seen: G.seen || {}, waveWarned: !!G.waveWarned,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
     tile: Array.from(G.tile), shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
@@ -63,7 +63,7 @@ export function loadGame() {
   if (!d || d.v !== SAVE_VERSION) return false;
 
   const g = {
-    time: d.time, res: d.res, ai: d.ai, tech: d.tech, cityTech: d.cityTech || [{}, {}], age: d.age || [1, 1], nextId: d.nextId,
+    time: d.time, res: d.res, ai: d.ai, tech: d.tech, cityTech: d.cityTech || [{}, {}], market: d.market || null, age: d.age || [1, 1], nextId: d.nextId,
     tile: Uint8Array.from(d.tile), shade: Float32Array.from(d.shade),
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, buildings: d.buildings, resources: d.resources, effects: [], selection: [],

@@ -2,15 +2,15 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS } from './config.js';
-import { G, app, prefs, cam, view, canAfford, resourcesOf } from './state.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET } from './config.js';
+import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf } from './state.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
 import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
-import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, canRotate, rotateWall } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, rotateWall } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
 
@@ -146,6 +146,38 @@ function repairAction(b) {
     title: `Chama aldeões (os mais perto, até 3) para consertar: gasta até ${wood} de madeira aos poucos. Também dá para ${isTouch() ? 'tocar no prédio com aldeões selecionados' : 'selecionar aldeões e clicar com o botão direito no prédio'}.` };
 }
 
+// Pesquisas da cidade deste prédio (Base: Carrinho, Muralhas; Depósito:
+// Machado, Mineração, Arado). Prévia a partir da era anterior.
+function cityTiles(b) {
+  const list = [], isBase = !!BUILDINGS[b.type].base;
+  for (const [t, info] of Object.entries(CITY_TECHS)) {
+    if (!cityAt(b, t) || cityDone(0, t) || ageOf(0) < info.age - 1 || b.cityResearch) continue;
+    const busy = cityBusy(0, t), locked = ageLock(0, info.age), cost = cityCost(0, t);
+    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: 'rtile', label: info.short, locked, cost, disabled: !!b.advancing || busy,
+      sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : busy ? 'em outro prédio' : costHtml(cost),
+      title: `${info.name} (${info.time} s): ${info.desc}${isBase ? ' A base para de treinar enquanto isso.' : ''}` });
+  }
+  if (b.cityResearch) {
+    const r = b.cityResearch, info = CITY_TECHS[r.tech];
+    list.push({ id: 'uncity', cls: 'qitem active', raw: true, title: `Pesquisando ${info.name} — toque para cancelar (devolve tudo)`,
+      label: `${icon(info.icon || 'wall')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(r.time / info.time * 100)}%"></i></span>` });
+  }
+  return list;
+}
+
+// Mercado: vender/comprar 100 de comida ou madeira por ouro
+function marketTiles() {
+  const list = [];
+  for (const res of ['food', 'wood']) {
+    const pr = marketPrice(0, res), name = RESOURCE_NAMES[res];
+    list.push({ id: 'trade:sell:' + res, icon: res, tile: true, label: 'Vender', disabled: G.res[res] < MARKET.lot,
+      sub: `${icon('gold', 'ic-r')}+${pr.sell}`, title: `Vende ${MARKET.lot} de ${name} por ${pr.sell} de ouro (o preço cai a cada venda e volta aos poucos)` });
+    list.push({ id: 'trade:buy:' + res, icon: res, tile: true, label: 'Comprar', disabled: G.res.gold < pr.buy,
+      sub: costHtml({ gold: pr.buy }), title: `Compra ${MARKET.lot} de ${name} por ${pr.buy} de ouro (o preço sobe a cada compra e volta aos poucos)` });
+  }
+  return list;
+}
+
 function mainActions() {
   const own = G.selection.filter(e => e.team === 0);
 
@@ -170,7 +202,9 @@ function mainActions() {
       return list;
     }
     if (BUILDINGS[b.type].research) return fix ? [fix, ...researchActions(b)] : researchActions(b);
-    if (!BUILDINGS[b.type].train) return [];
+    if (b.type === 'store') return fix ? [fix, ...cityTiles(b)] : cityTiles(b);
+    if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
+    if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
     // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
     const list = BUILDINGS[b.type].train.filter(t => !UNITS[t].age || ageOf(0) >= UNITS[t].age - 1).map(t => {
       const locked = ageLock(0, UNITS[t].age);
@@ -181,19 +215,7 @@ function mainActions() {
     const next = BUILDINGS[b.type].drop && nextAge(0);
     if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost, disabled: !!b.cityResearch,
       title: `Avançar para a ${next.name} (${next.time} s): a base vira ${next.base.name} (mais vida e flechas) e libera ${next.unlocks}. A base para de treinar enquanto isso.` });
-    // Pesquisas da cidade (prévia a partir da era anterior)
-    if (BUILDINGS[b.type].drop) for (const [t, info] of Object.entries(CITY_TECHS)) {
-      if (cityDone(0, t) || ageOf(0) < info.age - 1 || b.cityResearch) continue;
-      const locked = ageLock(0, info.age), cost = cityCost(0, t);
-      list.push({ id: 'city:' + t, icon: 'wall', tile: true, cls: 'rtile', label: info.short, locked, cost, disabled: !!b.advancing,
-        sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : costHtml(cost),
-        title: `${info.name} (${info.time} s): ${info.desc} A base para de treinar enquanto isso.` });
-    }
-    if (b.cityResearch) {
-      const r = b.cityResearch, info = CITY_TECHS[r.tech];
-      list.push({ id: 'uncity', cls: 'qitem active', raw: true, title: `Pesquisando ${info.name} — toque para cancelar (devolve tudo)`,
-        label: `${icon('wall')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(r.time / info.time * 100)}%"></i></span>` });
-    }
+    list.push(...cityTiles(b));
     if (b.advancing) list.push({ id: 'unage', cls: 'qitem active', raw: true, title: `Avançando para a ${next.name} — toque para cancelar`,
       label: `${icon('age')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(b.advancing.time / next.time * 100)}%"></i></span>` });
     // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
@@ -255,7 +277,7 @@ function researchActions(b) {
 function onActionClick(e) {
   const btn = e.target.closest('button');
   if (!btn || btn.disabled) return;
-  const [action, arg] = btn.dataset.action.split(':');
+  const [action, ...rest] = btn.dataset.action.split(':'), arg = rest.join(':');   // arg pode ter ':' (trade:sell:food)
   // Botão apagado (falta recurso / fila cheia): explica em vez de não fazer nada
   if (btn.classList.contains('off')) { toast(btn.dataset.why || 'Indisponível'); sfx('error'); return; }
   sfx('click');
@@ -286,6 +308,11 @@ function onActionClick(e) {
     case 'age': if (!startAge(G.selection[0])) toast(missingText(nextAge(0).cost) || 'Não dá para avançar agora'); break;
     case 'unage': cancelAge(G.selection[0]); break;
     case 'demolish': demolish(G.selection[0]); break;
+    case 'trade': {
+      const [action, res] = arg.split(':'), why = marketTrade(0, res, action);
+      if (why) toast(why); else sfx('place');
+      break;
+    }
     case 'priority': {
       const b = G.selection[0];
       if (!b || b.progress >= 1) break;
@@ -402,6 +429,11 @@ function singleSelectionHtml(e) {
     return `${head}<small>${e.builder ? 'Encarregado · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }
   if (e.progress < 1) return `${head}<small>em construção ${Math.floor(e.progress * 100)}%</small>`;
+  if (e.type === 'mine') {
+    const r = oreOf(e), n = r ? G.units.filter(u => u.state === 'gather' && u.target === r).length : 0;
+    return `${head}<small>restam ${r ? r.amount : 0} de ouro · ${n} minerando · ouro 25% mais rápido</small>`;
+  }
+  if (e.type === 'market') return `${head}<small>troca em lotes de ${MARKET.lot}; o preço piora a cada troca e volta aos poucos</small>`;
   if (e.type === 'farm') {
     const worker = G.units.some(u => u.state === 'gather' && u.target === e);
     return `${head}<small>restam ${e.amount} de comida · ${worker ? 'com fazendeiro' : 'sem fazendeiro'}</small>`;
@@ -757,6 +789,7 @@ const CONTROLS_HTML = `
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); clique direito ou Esc para · + / −: velocidade do jogo</li>
+  <li>Era II: Mina (em cima de uma jazida de ouro: rende +50% e mais rápido), Mercado (troca comida/madeira por ouro) e pesquisas de coleta na Base e no Depósito</li>
   <li>Obra prioritária: selecione a fundação e use Prioridade (os construtores vão para ela primeiro)</li>
   <li>Prédio danificado: selecione e use Consertar (chama até 3 aldeões; gasta madeira), ou clique direito nele com aldeões selecionados</li>
   <li>Muralha: clique onde começa e depois onde termina (R gira uma peça solta ou o portão) · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Era III: a pesquisa Muralhas de pedra, na Base, transforma toda a paliçada em pedra</li>
@@ -768,6 +801,7 @@ const CONTROLS_HTML = `
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme (depois de confirmar, sai do modo de construção)</li>
+  <li>Era II: Mina (toque numa jazida de ouro), Mercado e pesquisas de coleta na Base e no Depósito</li>
   <li>Obra prioritária: toque na fundação e use Prioridade</li>
   <li>Prédio danificado: toque nele e use Consertar, ou selecione aldeões e toque no prédio</li>
   <li>Muralha: toque onde começa, toque onde termina e confirme (Girar muda a direção de uma peça solta ou do portão)</li>

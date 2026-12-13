@@ -13,6 +13,16 @@ import { drawUnit, drawResource } from './sprites.js';
 import { drawBuilding } from './buildings.js';
 
 const SIZE = 128;
+// Moeda de ouro com seta (vender: seta para fora; comprar: seta para dentro)
+function coinArrow(g, out) {
+  g.fillStyle = '#e7b53c'; g.strokeStyle = '#7a5a12'; g.lineWidth = 6;
+  g.beginPath(); g.arc(out ? 80 : 48, 70, 34, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = '#7a5a12'; g.font = 'bold 40px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', out ? 80 : 48, 72);
+  g.fillStyle = out ? '#7fe07a' : '#ff8a5a'; g.strokeStyle = '#1b2a14'; g.lineWidth = 4;
+  const x = out ? 8 : 86, d = out ? 1 : -1;
+  g.beginPath(); g.moveTo(x, 26); g.lineTo(x + 26 * d, 26); g.lineTo(x + 26 * d, 14); g.lineTo(x + 44 * d, 34); g.lineTo(x + 26 * d, 54); g.lineTo(x + 26 * d, 42); g.lineTo(x, 42); g.closePath();
+  g.fill(); g.stroke();
+}
 export const ICONS = {};
 
 // <img> pronto para colocar no HTML
@@ -146,6 +156,47 @@ const ACTION_ICONS = {
     g.fillStyle = '#e7b53c'; g.beginPath(); g.arc(35, 12, 7, 0, Math.PI * 2); g.fill();
     g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(35, 116, 22, 7, 0, 0, Math.PI * 2); g.fill();
   },
+  // Carrinho de mão: caixa de madeira, roda e cabos
+  wheelbarrow: g => {
+    g.lineCap = 'round';
+    g.strokeStyle = '#5a3a1c'; g.lineWidth = 9; g.beginPath(); g.moveTo(30, 66); g.lineTo(112, 48); g.stroke();   // cabos
+    g.fillStyle = '#a8743c'; g.strokeStyle = '#5a3a1c'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(14, 46); g.lineTo(84, 46); g.lineTo(74, 82); g.lineTo(28, 82); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#e7b53c'; g.beginPath(); g.ellipse(48, 46, 30, 8, 0, Math.PI, 0); g.fill();                  // carga de ouro
+    g.fillStyle = '#3b2a1a'; g.beginPath(); g.arc(40, 96, 17, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#9aa0a6'; g.beginPath(); g.arc(40, 96, 7, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#5a3a1c'; g.lineWidth = 7; g.beginPath(); g.moveTo(66, 82); g.lineTo(72, 108); g.stroke();   // pé
+  },
+  // Machado duplo: cabo e lâmina dos dois lados
+  axe: g => {
+    g.save(); g.translate(64, 64); g.rotate(-Math.PI / 5);
+    g.fillStyle = '#8a5a2b'; g.fillRect(-6, -40, 12, 96);
+    g.fillStyle = '#c9ced4'; g.strokeStyle = '#4a4f55'; g.lineWidth = 4;
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, -38); g.quadraticCurveTo(s * 50, -50, s * 46, -8); g.quadraticCurveTo(s * 26, -16, 0, -10); g.closePath(); g.fill(); g.stroke(); }
+    g.restore();
+  },
+  // Picareta (Mineração) com uma pepita
+  pick: g => {
+    g.fillStyle = '#e7b53c'; g.strokeStyle = '#7a5a12'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(80, 104); g.lineTo(98, 86); g.lineTo(118, 96); g.lineTo(112, 116); g.lineTo(88, 118); g.closePath(); g.fill(); g.stroke();
+    g.save(); g.translate(56, 60); g.rotate(Math.PI / 4);
+    g.fillStyle = '#8a5a2b'; g.fillRect(-6, -18, 12, 78);
+    g.fillStyle = '#9aa0a6'; g.strokeStyle = '#4a4f55'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(-52, -6); g.quadraticCurveTo(0, -40, 52, -6); g.quadraticCurveTo(0, -24, -52, -6); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  },
+  // Arado: lâmina de ferro puxando um sulco na terra
+  plow: g => {
+    g.fillStyle = '#7a5634'; g.beginPath(); g.ellipse(64, 104, 54, 14, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#5a3a1c'; g.lineWidth = 4; [80, 100].forEach(y => { g.beginPath(); g.moveTo(20, y + 8); g.lineTo(108, y); g.stroke(); });
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(20, 26); g.lineTo(70, 76); g.stroke();
+    g.beginPath(); g.moveTo(14, 40); g.lineTo(34, 20); g.stroke();
+    g.fillStyle = '#c9ced4'; g.strokeStyle = '#4a4f55'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(62, 70); g.lineTo(104, 76); g.lineTo(82, 98); g.closePath(); g.fill(); g.stroke();
+  },
+  // Mercado: vender (moeda saindo) e comprar (moeda entrando)
+  sell: g => coinArrow(g, true),
+  buy: g => coinArrow(g, false),
   // Encarregado de obras: martelo
   builder: g => {
     g.save(); g.translate(64, 64); g.rotate(-Math.PI / 4);
@@ -209,7 +260,7 @@ const ACTION_ICONS = {
 export function buildIcons() {
   for (const t of ['villager', 'soldier', 'archer', 'cavalry', 'healer', 'catapult', 'bombard', 'arquebus']) ICONS[t] = unitIcon(t);
   for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
-  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege']) ICONS[t] = buildingIcon(t);
+  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market']) ICONS[t] = buildingIcon(t);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
   // Ouro: pilha de moedas (não confunde com pedra)
   ICONS.gold = drawn(g => {

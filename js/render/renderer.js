@@ -35,9 +35,10 @@ export function render() {
     return sx > -margin && sx < view.w + margin && sy > -margin / 2 && sy < view.h + margin * 1.5;
   };
   const list = [];
-  for (const r of G.resources) if (visible(r.x + 0.5, r.y + 0.5) && canSee(r)) list.push([r.x + r.y + 1, r]);
+  // jazida com mina pronta: a mina desenha a jazida junto
+  for (const r of G.resources) if (visible(r.x + 0.5, r.y + 0.5) && canSee(r) && !(r.mineId && mineDone(r))) list.push([r.x + r.y + 1, r]);
   // Fazenda é plana: fica atrás de tudo que está em cima dela
-  for (const b of G.buildings) if (visible(b.x + b.size / 2, b.y + b.size / 2) && canSee(b)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size, b]);
+  for (const b of G.buildings) if (visible(b.x + b.size / 2, b.y + b.size / 2) && canSee(b)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size + (b.type === 'mine' ? 0.01 : 0), b]);
   for (const u of G.units) if (visible(u.x, u.y) && canSee(u)) list.push([u.x + u.y, u]);
 
   drawGround();
@@ -257,4 +258,9 @@ function drawPriorityMarks() {
     ctx.fillStyle = '#1b1408'; ctx.font = `800 ${Math.round(r * 1.5)}px "Alegreya Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('!', x, y + r * 0.08);
   }
+}
+
+function mineDone(r) {
+  const m = G.buildings.find(b => b.id === r.mineId && !b.dead);
+  return !!m && m.progress >= 1;
 }

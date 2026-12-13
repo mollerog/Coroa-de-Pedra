@@ -1,8 +1,8 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS } from './config.js';
-import { G, tileIndex, inBounds, canAfford, pay, resourcesOf } from './state.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES } from './config.js';
+import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild } from './units.js';
@@ -194,6 +194,14 @@ export function canPlace(type, x, y) { return !placeProblem(type, x, y); }
 // Por que não dá para construir aqui ('' = dá)
 export function placeProblem(type, x, y) {
   const s = DEF[type].size;
+  // Mina: só em cima de uma jazida de ouro sem mina
+  if (DEF[type].onOre) {
+    if (!inBounds(x, y)) return 'fora do mapa';
+    const o = G.objectAt[tileIndex(x, y)];
+    if (!o || o.kind !== 'r' || o.type !== DEF[type].onOre) return 'a mina vai em cima de uma jazida de ouro';
+    if (mineAt(o)) return 'essa jazida já tem mina';
+    return '';
+  }
   // Portão: só em cima de uma peça pronta da muralha certa (ela vira o portão)
   if (DEF[type].onWall) {
     if (!inBounds(x, y)) return 'fora do mapa';
@@ -364,9 +372,13 @@ export function cityCost(team, t) {
   return cost;
 }
 
+// Onde se pesquisa: 'base' (Base/acampamento) ou o tipo do prédio (ex.: 'store')
+export const cityAt = (b, t) => CITY_TECHS[t].at === 'base' ? !!DEF[b.type].base : b.type === CITY_TECHS[t].at;
+// Já está sendo pesquisada em algum prédio do time?
+export const cityBusy = (team, t) => G.buildings.some(o => o.team === team && !o.dead && o.cityResearch && o.cityResearch.tech === t);
 export function startCity(b, t) {
   const info = CITY_TECHS[t];
-  if (!info || !DEF[b.type].base || b.progress < 1 || b.advancing || b.cityResearch || cityDone(b.team, t)) return false;
+  if (!info || !cityAt(b, t) || b.progress < 1 || b.advancing || b.cityResearch || cityDone(b.team, t) || cityBusy(b.team, t)) return false;
   if (ageLock(b.team, info.age)) return false;
   const cost = cityCost(b.team, t);
   if (!canAfford(cost, b.team)) return false;
@@ -426,4 +438,39 @@ export function cancelUpgrade(b) {
   b.maxHp = DEF[from].hp;
   b.hp = Math.min(b.hp, b.maxHp);
   delete b.upgradeFrom;
+}
+
+// ---------------------------------------------------------------------
+// MERCADO: troca em lotes de 100 (ver MARKET). Cada troca piora o preço
+// daquele recurso para o time; ele volta ao normal 1 ponto a cada
+// MARKET.recover segundos (calculado na hora, sem relógio separado).
+// ---------------------------------------------------------------------
+const hasMarket = team => G.buildings.some(b => b.team === team && !b.dead && b.type === 'market' && b.progress >= 1);
+function marketState(team, res) {
+  G.market ||= [{}, {}];
+  const m = G.market[team][res] ||= { sell: MARKET.sell, buy: MARKET.buy, t: G.time };
+  const back = Math.floor((G.time - m.t) / MARKET.recover);
+  if (back > 0) {
+    m.sell = Math.min(MARKET.sell, m.sell + back); m.buy = Math.max(MARKET.buy, m.buy - back);
+    m.t += back * MARKET.recover;
+  }
+  if (m.sell >= MARKET.sell && m.buy <= MARKET.buy) m.t = G.time;
+  return m;
+}
+// Quanto ouro rende vender 100 / custa comprar 100
+export const marketPrice = (team, res) => { const m = marketState(team, res); return { sell: m.sell, buy: m.buy }; };
+export function marketTrade(team, res, action) {
+  if (!hasMarket(team)) return 'Precisa de um Mercado pronto';
+  const m = marketState(team, res), R = resourcesOf(team);
+  if (action === 'sell') {
+    if (R[res] < MARKET.lot) return `Precisa de ${MARKET.lot} de ${RESOURCE_NAMES[res]}`;
+    R[res] -= MARKET.lot; R.gold += m.sell;
+    m.sell = Math.max(MARKET.minSell, m.sell - MARKET.step);
+  } else {
+    if (R.gold < m.buy) return `Precisa de ${m.buy} de ouro`;
+    R.gold -= m.buy; R[res] += MARKET.lot;
+    m.buy = Math.min(MARKET.maxBuy, m.buy + MARKET.step);
+  }
+  m.t = G.time;
+  return '';
 }

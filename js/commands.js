@@ -3,7 +3,7 @@
 // para algum lugar (clique direito no PC, toque no chão no celular)
 // =====================================================================
 import { BUILDINGS, DEF } from './config.js';
-import { G, inBounds } from './state.js';
+import { G, inBounds, oreOf } from './state.js';
 import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen } from './selection.js';
 import { moveUnits } from './movement.js';
@@ -65,6 +65,7 @@ export function commandAt(sx, sy) {
     for (const u of villagers) {
       if (target.progress < 1) startBuild(u, target);                // ajudar na obra
       else if (target.type !== 'farm' && target.hp < target.maxHp) startBuild(u, target);   // consertar (se carrega algo e é Base/Depósito, entrega ao chegar)
+      else if (target.type === 'mine' && oreOf(target)) startGather(u, oreOf(target));   // minerar
       else if (target.type === 'farm') {                             // trabalhar na fazenda
         // 1 fazendeiro por fazenda: os outros vão para fazendas livres por perto
         const farm = !farmerOf(target, u) ? target : findFreeFarm({ x: target.x + 1, y: target.y + 1 }, u);

@@ -53,3 +53,10 @@ export function seededRandom(seed) {
 export const resourcesOf = team => team === 0 ? G.res : G.ai.res;
 export const canAfford = (cost, team = 0) => Object.entries(cost).every(([k, v]) => resourcesOf(team)[k] >= v);
 export function pay(cost, team = 0) { const r = resourcesOf(team); for (const [k, v] of Object.entries(cost)) r[k] -= v; }
+
+// Pesquisa da cidade concluída (Carrinho de mão, Machado, Mineração, Arado, Muralhas)
+export const cityOn = (team, t) => !!(G.cityTech && G.cityTech[team] && G.cityTech[team][t]);
+
+// Mina em cima de uma jazida (pronta ou em obra) e a jazida de uma mina
+export const mineAt = r => (r && r.mineId && G.buildings.find(b => b.id === r.mineId && !b.dead)) || null;
+export const oreOf = b => (b && b.oreId && G.resources.find(r => r.id === b.oreId && !r.dead)) || null;
