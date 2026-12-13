@@ -4,12 +4,14 @@
 // - movimento em formação (grupo)
 // - colisão suave entre unidades
 // =====================================================================
-import { DEF, WHEELBARROW } from './config.js';
+import { DEF, WHEELBARROW, TECH_B } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, cityOn } from './state.js';
 import { findPath, distanceTo } from './pathfinding.js';
 
 // Velocidade base (aldeão com Carrinho de mão anda 10% mais rápido)
-export const baseSpeed = u => DEF[u.type].spd * (u.type === 'villager' && cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.speed : 1);
+export const baseSpeed = u => DEF[u.type].spd *
+  (u.type === 'villager' ? (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.speed : 1) * (cityOn(u.team, 'cart') ? WHEELBARROW.speed : 1)
+    : u.type === 'cavalry' && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : 1);
 const speedOf = u => (u.state === 'move' && u.groupSpeed) || baseSpeed(u);
 
 function faceTowards(u, dx, dy) {

@@ -167,6 +167,23 @@ export const CITY_TECHS = {
     desc: 'Aldeões tiram ouro 15% mais rápido.' },
   plow:    { name: 'Arado', short: 'Arado', at: 'store', icon: 'plow', age: 2, time: 25, cost: { wood: 125 },
     desc: 'Cada plantio da fazenda rende 400 de comida em vez de 300 (vale para as próximas plantações).' },
+  // Pacote B (needs = precisa da pesquisa anterior)
+  cart:    { name: 'Carroça', short: 'Carroça', at: 'base', icon: 'cart', age: 4, time: 45, cost: { food: 300, wood: 150 }, needs: 'wheelbarrow',
+    desc: 'Mais +5 de carga (20) e aldeões mais 10% rápidos.' },
+  arrowslits: { name: 'Seteiras', short: 'Seteiras', at: 'base', icon: 'arrowslits', age: 3, time: 30, cost: { wood: 100, gold: 100 },
+    desc: 'Torres e Base atiram 1 casa mais longe.' },
+  bowsaw:  { name: 'Serra de arco', short: 'Serra', at: 'store', icon: 'saw', age: 3, time: 35, cost: { food: 150, wood: 100 }, needs: 'axe',
+    desc: 'Madeira mais 15% rápida.' },
+  shaft:   { name: 'Poço escorado', short: 'Poço', at: 'store', icon: 'shaft', age: 3, time: 35, cost: { food: 200, wood: 100 }, needs: 'mining',
+    desc: 'Ouro mais 15% rápido.' },
+  drill:   { name: 'Treino de recrutas', short: 'Recrutas', at: 'barracks', icon: 'drill', age: 3, time: 35, cost: { food: 150, gold: 100 },
+    desc: 'O Quartel treina 25% mais rápido.' },
+  longbow: { name: 'Arco longo', short: 'Arco longo', at: 'barracks', icon: 'longbow', age: 4, time: 45, cost: { wood: 200, gold: 150 },
+    desc: 'Arqueiros atiram 1 casa mais longe.' },
+  horseshoe: { name: 'Ferraduras', short: 'Ferraduras', at: 'stable', icon: 'horseshoe', age: 3, time: 35, cost: { food: 150, gold: 100 },
+    desc: 'Cavaleiros 15% mais rápidos.' },
+  herbs:   { name: 'Ervas medicinais', short: 'Ervas', at: 'chapel', icon: 'herbs', age: 3, time: 30, cost: { food: 100, gold: 100 },
+    desc: 'Curandeiro e Capela curam 50% mais.' },
   stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', at: 'base', icon: 'wall', age: 3, time: 40, cost: { wood: 150, gold: 100 },
     desc: 'Toda a paliçada e os portões de madeira viram pedra de uma vez, sem aldeões. Depois disso só se constrói muralha de pedra.' },
 };
@@ -214,7 +231,8 @@ export const RESOURCES = {
 };
 export const CARRY_CAPACITY = 10;   // quanto o aldeão carrega antes de entregar (Carrinho de mão: +5)
 export const WHEELBARROW = { carry: 5, speed: 1.1 };
-export const GATHER_TECH = { wood: ['axe', 1.15], gold: ['mining', 1.15] };   // pesquisa e quanto acelera
+export const GATHER_TECH = { wood: [['axe', 1.15], ['bowsaw', 1.15]], gold: [['mining', 1.15], ['shaft', 1.15]] };   // pesquisas e quanto aceleram
+export const TECH_B = { drill: 1.25, horseshoe: 1.15, herbs: 1.5 };
 export const PLOW_FOOD = 100;
 // Mercado: lote de 100. Vender rende "sell" de ouro (começa 70, cai 4 por venda, mínimo 25);
 // comprar custa "buy" de ouro (começa 100, sobe 4 por compra, máximo 250).

@@ -310,6 +310,8 @@ function manageBuildings(ctx) {
 // Fácil: só o Arado e sem Mercado.
 // ---------------------------------------------------------------------
 const ECO_TECHS = ['wheelbarrow', 'plow', 'axe', 'mining'];
+// Pacote B: Normal faz as da Era III; Difícil também Carroça e Arco longo
+const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs'], B_LATE = ['cart', 'longbow'];
 function economy(ctx) {
   const { d, villagers, buildings, center } = ctx, ai = G.ai;
   if (ageOf(1) < 2 || !villagers.length) return;
@@ -321,10 +323,11 @@ function economy(ctx) {
   const spare = cost => Object.entries(cost).every(([k, v]) => R[k] >= v + reserve);
 
   // Pesquisas (uma de cada vez)
-  for (const t of easy ? ['plow'] : ECO_TECHS) {
+  const list = easy ? ['plow'] : [...ECO_TECHS, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : [])];
+  for (const t of list) {
     if (cityDone(1, t) || cityBusy(1, t)) continue;
     const info = CITY_TECHS[t];
-    if (ageOf(1) < info.age || !spare(info.cost)) continue;
+    if (ageOf(1) < info.age || !spare(info.cost) || (info.needs && !cityDone(1, info.needs))) continue;
     const where = buildings.find(b => b.progress >= 1 && cityAt(b, t) && !b.cityResearch && !b.advancing && !(b.queue && b.queue.length && DEF[b.type].base && villagers.length < d.maxVillagers));
     if (where && startCity(where, t)) break;
   }

@@ -13,6 +13,7 @@ import { kill } from './entities.js';
 import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, rotateWall } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
+import { rangeOf } from './combat.js';
 
 const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -151,7 +152,7 @@ function repairAction(b) {
 function cityTiles(b) {
   const list = [], isBase = !!BUILDINGS[b.type].base;
   for (const [t, info] of Object.entries(CITY_TECHS)) {
-    if (!cityAt(b, t) || cityDone(0, t) || ageOf(0) < info.age - 1 || b.cityResearch) continue;
+    if (!cityAt(b, t) || cityDone(0, t) || ageOf(0) < info.age - 1 || b.cityResearch || (info.needs && !cityDone(0, info.needs))) continue;
     const busy = cityBusy(0, t), locked = ageLock(0, info.age), cost = cityCost(0, t);
     list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: 'rtile', label: info.short, locked, cost, disabled: !!b.advancing || busy,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : busy ? 'em outro prédio' : costHtml(cost),
@@ -424,7 +425,7 @@ function singleSelectionHtml(e) {
     // Tropas: ataque (com bônus do Ferreiro) e alcance
     const t = G.tech[e.team];
     const atk = u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
-    const stats = u.siege ? ` · ataque ${u.dmg} (+${u.vsBuilding} em prédios) · alcance ${u.rng}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.rng}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${u.rng}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
+    const stats = u.siege ? ` · ataque ${u.dmg} (+${u.vsBuilding} em prédios) · alcance ${u.rng}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.rng}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
     return `${head}<small>${e.builder ? 'Encarregado · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }

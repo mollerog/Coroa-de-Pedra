@@ -3,7 +3,7 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
-import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE } from './config.js';
+import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B } from './config.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
@@ -87,7 +87,7 @@ function updateHeal(u, dt) {
   if (k !== 1) return;
   faceTarget(u, t.x, t.y);
   u.working = true;
-  t.hp = Math.min(t.maxHp, t.hp + DEF[u.type].heal * dt);
+  t.hp = Math.min(t.maxHp, t.hp + DEF[u.type].heal * (cityOn(u.team, 'herbs') ? TECH_B.herbs : 1) * dt);
   u.healFx = (u.healFx || 0) - dt;
   if (u.healFx <= 0) { u.healFx = 0.6; G.effects.push({ kind: 'heal', x: t.x, y: t.y, t: 0, duration: 0.9 }); }
 }
@@ -217,11 +217,10 @@ function stopNoResources(u) {
 }
 
 // Carga e ritmo de coleta (pesquisas da cidade e Mina na jazida)
-export const carryCap = team => CARRY_CAPACITY + (cityOn(team, 'wheelbarrow') ? WHEELBARROW.carry : 0);
+export const carryCap = team => CARRY_CAPACITY + (cityOn(team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cityOn(team, 'cart') ? WHEELBARROW.carry : 0);
 export function gatherSpeed(u, r, info) {
   let k = 1;
-  const t = GATHER_TECH[info.gives];
-  if (t && cityOn(u.team, t[0]) && !isFarm(r)) k *= t[1];
+  if (!isFarm(r)) for (const [t, f] of GATHER_TECH[info.gives] || []) if (cityOn(u.team, t)) k *= f;
   const m = r.kind === 'r' && mineOn(r);
   if (m && m.team === u.team) k *= MINE.speed;
   return k;

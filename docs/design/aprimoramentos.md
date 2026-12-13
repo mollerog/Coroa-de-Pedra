@@ -1,6 +1,6 @@
 # Aprimoramentos por construção — proposta para avaliação
 
-Status: **Pacote A no jogo (v0.20.0)**: Mina na jazida, Mercado, Carrinho de mão, Machado duplo, Mineração e Arado, com a IA usando tudo. Pacotes B e C ainda são proposta.
+Status: **Pacotes A (v0.20.0) e B (v0.21.0) no jogo**, com a IA usando tudo. Pacote C (Mina profunda, Rotação de culturas, Lança longa, Barda, Contrapeso) ainda é proposta.
 
 ## Números de referência
 

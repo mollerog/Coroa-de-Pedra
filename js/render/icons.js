@@ -194,6 +194,65 @@ const ACTION_ICONS = {
     g.fillStyle = '#c9ced4'; g.strokeStyle = '#4a4f55'; g.lineWidth = 4;
     g.beginPath(); g.moveTo(62, 70); g.lineTo(104, 76); g.lineTo(82, 98); g.closePath(); g.fill(); g.stroke();
   },
+  // Carroça: caixa maior com duas rodas
+  cart: g => {
+    g.fillStyle = '#a8743c'; g.strokeStyle = '#5a3a1c'; g.lineWidth = 5;
+    g.beginPath(); g.roundRect(14, 40, 92, 40, 4); g.fill(); g.stroke();
+    g.fillStyle = '#c99a5e'; g.fillRect(14, 40, 92, 10);
+    g.fillStyle = '#e7b53c'; g.beginPath(); g.ellipse(46, 40, 24, 9, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#7fbf4a'; g.beginPath(); g.ellipse(80, 40, 18, 8, 0, Math.PI, 0); g.fill();
+    g.strokeStyle = '#5a3a1c'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(106, 70); g.lineTo(124, 78); g.stroke();
+    for (const x of [36, 84]) { g.fillStyle = '#3b2a1a'; g.beginPath(); g.arc(x, 92, 17, 0, Math.PI * 2); g.fill(); g.fillStyle = '#9aa0a6'; g.beginPath(); g.arc(x, 92, 6, 0, Math.PI * 2); g.fill(); }
+  },
+  // Seteiras: muro de pedra com fenda e flecha saindo
+  arrowslits: g => {
+    g.fillStyle = '#cbc5b6'; g.strokeStyle = '#6f6a60'; g.lineWidth = 4; g.beginPath(); g.roundRect(18, 20, 64, 96, 4); g.fill(); g.stroke();
+    [[18, 44], [18, 70], [18, 96]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 64, y); g.stroke(); });
+    g.fillStyle = '#1c140c'; g.fillRect(44, 34, 10, 54);
+    g.strokeStyle = '#5a3a1c'; g.lineWidth = 6; g.beginPath(); g.moveTo(50, 60); g.lineTo(118, 40); g.stroke();
+    g.fillStyle = '#c9ced4'; g.beginPath(); g.moveTo(124, 38); g.lineTo(106, 36); g.lineTo(112, 50); g.closePath(); g.fill();
+  },
+  // Serra de arco
+  saw: g => {
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(20, 84); g.quadraticCurveTo(64, 10, 108, 84); g.stroke();
+    g.fillStyle = '#c9ced4'; g.strokeStyle = '#4a4f55'; g.lineWidth = 3; g.beginPath(); g.moveTo(20, 84);
+    for (let x = 20; x <= 108; x += 8) { g.lineTo(x + 4, 96); g.lineTo(x + 8, 88); }
+    g.lineTo(108, 84); g.closePath(); g.fill(); g.stroke();
+  },
+  // Poço escorado: boca de túnel com vigas e ouro
+  shaft: g => {
+    g.fillStyle = '#7d6a4c'; g.beginPath(); g.moveTo(8, 116); g.lineTo(30, 30); g.lineTo(98, 30); g.lineTo(120, 116); g.closePath(); g.fill();
+    g.fillStyle = '#1c140c'; g.beginPath(); g.moveTo(36, 116); g.lineTo(44, 56); g.lineTo(84, 56); g.lineTo(92, 116); g.closePath(); g.fill();
+    g.fillStyle = '#8a5a2b'; g.fillRect(34, 50, 12, 66); g.fillRect(82, 50, 12, 66); g.fillRect(28, 42, 72, 14);
+    g.fillStyle = '#f5c623'; [[56, 104], [70, 98], [64, 110]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fill(); });
+  },
+  // Treino de recrutas: lança e escudo cruzados com uma estrela de velocidade
+  drill: g => {
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(22, 112); g.lineTo(104, 20); g.stroke();
+    g.fillStyle = '#c9ced4'; g.beginPath(); g.moveTo(112, 10); g.lineTo(94, 22); g.lineTo(106, 32); g.closePath(); g.fill();
+    g.fillStyle = '#2f5fd0'; g.strokeStyle = '#e9e2cf'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(44, 46); g.lineTo(80, 58); g.quadraticCurveTo(78, 100, 44, 118); g.quadraticCurveTo(12, 100, 10, 58); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#f5c623'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('»', 44, 84);
+  },
+  // Arco longo
+  longbow: g => {
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(38, 8); g.quadraticCurveTo(110, 64, 38, 120); g.stroke();
+    g.strokeStyle = '#e9e2cf'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(38, 8); g.lineTo(38, 120); g.stroke();
+    g.strokeStyle = '#5a3a1c'; g.lineWidth = 5; g.beginPath(); g.moveTo(14, 64); g.lineTo(118, 64); g.stroke();
+    g.fillStyle = '#c9ced4'; g.beginPath(); g.moveTo(124, 64); g.lineTo(106, 56); g.lineTo(106, 72); g.closePath(); g.fill();
+  },
+  // Ferradura
+  horseshoe: g => {
+    g.strokeStyle = '#4a4f55'; g.lineWidth = 26; g.lineCap = 'butt'; g.beginPath(); g.arc(64, 60, 34, Math.PI * 0.85, Math.PI * 2.15); g.stroke();
+    g.strokeStyle = '#c9ced4'; g.lineWidth = 18; g.beginPath(); g.arc(64, 60, 34, Math.PI * 0.85, Math.PI * 2.15); g.stroke();
+    g.fillStyle = '#4a4f55'; for (let k = 0; k < 6; k++) { const a = Math.PI * (0.95 + k * 0.22); g.beginPath(); g.arc(64 + Math.cos(a) * 34, 60 + Math.sin(a) * 34, 3, 0, Math.PI * 2); g.fill(); }
+  },
+  // Ervas medicinais: raminho verde e uma cruz
+  herbs: g => {
+    g.strokeStyle = '#3d7a34'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(40, 118); g.quadraticCurveTo(50, 70, 76, 30); g.stroke();
+    g.fillStyle = '#6fbf4a'; [[52, 86, -0.6], [66, 62, 0.7], [58, 52, -0.8], [76, 36, 0.4], [46, 100, 0.8]].forEach(([x, y, a]) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 16, 7, 0, 0, Math.PI * 2); g.fill(); g.restore(); });
+    g.fillStyle = '#e9e2cf'; g.fillRect(92, 66, 10, 36); g.fillRect(79, 79, 36, 10);
+  },
   // Mercado: vender (moeda saindo) e comprar (moeda entrando)
   sell: g => coinArrow(g, true),
   buy: g => coinArrow(g, false),

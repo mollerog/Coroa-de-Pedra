@@ -2,7 +2,7 @@
 // COMBATE
 // =====================================================================
 import { DEF, AGES } from './config.js';
-import { G, tileIndex } from './state.js';
+import { G, tileIndex, cityOn } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
@@ -124,16 +124,19 @@ function splashAround(u, t, tx, ty, r) {
   }
 }
 
+// Alcance com pesquisas (Arco longo: arqueiro +1)
+export const rangeOf = u => DEF[u.type].rng + (u.type === 'archer' && cityOn(u.team, 'longbow') ? 1 : 0);
+
 // Atualiza uma unidade no estado 'attack'
 export function updateAttack(u, dt) {
   if (DEF[u.type].support) { u.state = 'idle'; u.target = null; u.path = null; return; }   // curandeiro não ataca
   const t = u.target;
   if (!t || t.dead) { endFight(u); return; }
-  const d = DEF[u.type], dist = distanceTo(u, t);
+  const d = DEF[u.type], dist = distanceTo(u, t), rng = rangeOf(u);
   const tx = t.size ? t.x + t.size / 2 : t.x, ty = t.size ? t.y + t.size / 2 : t.y;
 
   // No alcance: ataca
-  if (dist <= d.rng + (t.size ? 0 : 0.2)) {
+  if (dist <= rng + (t.size ? 0 : 0.2)) {
     u.path = null;
     faceTarget(u, tx, ty);
     if (u.cooldown <= 0) {
@@ -185,7 +188,7 @@ export function updateBuildingDefense(b, dt) {
   b.cooldown -= dt;
   if (b.cooldown > 0) return;
   const center = { x: b.x + b.size / 2, y: b.y + b.size / 2 };
-  const e = nearestEnemy(center, b.team, d.rng + 1.5);
+  const e = nearestEnemy(center, b.team, d.rng + (cityOn(b.team, 'arrowslits') ? 1 : 0) + 1.5);   // Seteiras: +1
   if (!e) return;
   b.cooldown = d.cd;
   shootArrow(center.x, center.y, e.x, e.y, 40);

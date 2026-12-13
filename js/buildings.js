@@ -1,8 +1,8 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES } from './config.js';
-import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt } from './state.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B } from './config.js';
+import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt, cityOn } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild } from './units.js';
@@ -45,7 +45,7 @@ export function updateBuilding(b, dt) {
     b.popWarned = true;
     return;
   }
-  b.queueTime += dt;
+  b.queueTime += dt * (b.type === 'barracks' && cityOn(b.team, 'drill') ? TECH_B.drill : 1);   // Treino de recrutas
   if (b.queueTime < unit.time) return;
   b.queueTime = 0; b.popWarned = false;
   const type = b.queue.shift();
@@ -69,7 +69,7 @@ function updateAura(b, dt) {
   for (const u of G.units) {
     if (u.team !== b.team || u.hp >= u.maxHp || G.time - (u.lastHit ?? -99) < calm) continue;
     if (Math.hypot(u.x - cx, u.y - cy) > r + b.size / 2) continue;
-    u.hp = Math.min(u.maxHp, u.hp + hp);
+    u.hp = Math.min(u.maxHp, u.hp + hp * (cityOn(b.team, 'herbs') ? TECH_B.herbs : 1));
     if (Math.random() < 0.35) G.effects.push({ kind: 'heal', x: u.x, y: u.y, t: 0, duration: 0.9 });
   }
 }
@@ -380,6 +380,7 @@ export function startCity(b, t) {
   const info = CITY_TECHS[t];
   if (!info || !cityAt(b, t) || b.progress < 1 || b.advancing || b.cityResearch || cityDone(b.team, t) || cityBusy(b.team, t)) return false;
   if (ageLock(b.team, info.age)) return false;
+  if (info.needs && !cityDone(b.team, info.needs)) return false;
   const cost = cityCost(b.team, t);
   if (!canAfford(cost, b.team)) return false;
   pay(cost, b.team);
