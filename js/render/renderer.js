@@ -10,7 +10,7 @@ import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_
 import { fogOn, canSee } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds } from '../state.js';
 import { worldToScreen } from '../camera.js';
-import { canPlace, ghostPosition, isLine, plannedLine } from '../buildings.js';
+import { canPlace, ghostPosition, isLine, plannedLine, overMax } from '../buildings.js';
 import { ctx, ellipse, floor, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
@@ -104,7 +104,10 @@ function drawPlacementTiles() {
   }
   const s = DEF[G.placing].size, [gx, gy] = ghostPosition(...G.hover);
   for (let j = gy; j < gy + s; j++) for (let i = gx; i < gx + s; i++) {
-    const ok = DEF[G.placing].onWall ? canPlace(G.placing, i, j) : inBounds(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
+    // Mina (vai na jazida), portão (vai na muralha) e limite por jogador seguem a regra inteira
+    const d = DEF[G.placing];
+    const ok = d.onWall || d.onOre ? canPlace(G.placing, i, j)
+      : !overMax(0, G.placing) && inBounds(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
     floor(i, j, 1, 1, ok ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
   }
 }
