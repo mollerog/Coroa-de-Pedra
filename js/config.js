@@ -46,6 +46,9 @@ export const DIFFICULTY = {
   easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, attackGap: 150, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0, maxAge: 3, healers: 1, siege: 0 },
   normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 2, attackGap: 110, courage: 1.2, secondBarracksAt: 99, maxArmy: 10, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, siege: 2 },
   hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3 },
+  // Debug: evolui como o Difícil (até a Era V, exército grande), mas nunca
+  // sai para atacar; só defende a própria base. Para testar o jogo.
+  debug:  { name: 'Debug',   gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 1e9, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, noAttack: true },
 };
 
 // ---------------------------------------------------------------------

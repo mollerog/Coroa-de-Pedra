@@ -117,7 +117,11 @@ export function updateAI(dt) {
 // ---------------------------------------------------------------------
 // 1. DEFESA
 // ---------------------------------------------------------------------
-function defend({ center, buildings, homeArmy }) {
+function defend({ d, center, buildings, homeArmy }) {
+  // Debug: quem perseguiu longe demais volta (defender não é invadir)
+  if (d.noAttack) for (const u of homeArmy) {
+    if (Math.hypot(u.x - center.x, u.y - center.y) > DEFENSE_RADIUS * 1.5 && !(u.state === 'move')) moveUnits([u], Math.floor(center.x), Math.floor(center.y));
+  }
   const intruders = G.units.filter(u => u.team === 0 && (
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
     buildings.some(b => distanceTo(u, b) < 4)));
@@ -488,6 +492,7 @@ function armyCap(d) {
 
 function maybeAttack(ctx) {
   const { d, homeArmy } = ctx;
+  if (d.noAttack) return;     // modo Debug: só se defende
   if (ageOf(1) < 2) return;   // ninguém ataca antes de chegar à Era II
   const ai = G.ai;
   const ready = homeArmy.filter(u => u.state === 'idle' || u.state === 'move');

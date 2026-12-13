@@ -354,6 +354,7 @@ small img.ic-r[src] { vertical-align: -2px; }
 .levelcard .lvpips { display: flex; gap: 3px; flex: none; }
 .levelcard .lvpips i { width: 9px; height: 12px; background: #3a4f40; clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
 .levelcard .lvpips i.on { background: #c9c2a8; }
+.levelcard .lvdbg { font: 700 10px/1 "Alegreya Sans", sans-serif; letter-spacing: .05em; color: #9fd2ff; border: 1px solid #4b6e8a; border-radius: 4px; padding: 3px 4px; }
 .levelcard .lvtext { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .levelcard .lvname { font: 700 18px/1.15 Cinzel, serif; color: #f3e9cf; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .levelcard .lvinfo { font-size: 14px; font-weight: 400; line-height: 1.25; color: #cfc8b2; }
