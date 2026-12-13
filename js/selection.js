@@ -24,7 +24,7 @@ export function objectAtScreen(sx, sy) {
     const x = Math.floor(wx), y = Math.floor(wy);
     if (!inBounds(x, y)) continue;
     const o = G.objectAt[tileIndex(x, y)];
-    if (o && (o.kind === 'b' || k < 3)) return o;
+    if (o && ((o.kind === 'b' && !o.walkable) || k < 3)) return o;   // fazenda é plana
   }
   return null;
 }

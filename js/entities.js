@@ -8,11 +8,13 @@ import { G, tileIndex } from './state.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { showEndScreen } from './ui.js';
 
+// Marca (ou desmarca, com value = null) as casas ocupadas por e.
+// Construções "walkable" (fazenda) ocupam a casa mas não bloqueiam a passagem.
 function markTiles(e, value) {
   for (let y = e.y; y < e.y + e.size; y++)
     for (let x = e.x; x < e.x + e.size; x++) {
       const i = tileIndex(x, y);
-      G.blocked[i] = value ? 1 : (G.tile[i] === 1 ? 1 : 0); // água continua bloqueada
+      G.blocked[i] = value && !e.walkable ? 1 : (G.tile[i] === 1 ? 1 : 0); // água continua bloqueada
       G.objectAt[i] = value;
     }
 }
@@ -21,7 +23,8 @@ function markTiles(e, value) {
 export function addBuilding(type, x, y, team, progress) {
   const d = DEF[type];
   const b = {
-    id: G.nextId++, kind: 'b', type, team, x, y, size: d.size,
+    id: G.nextId++, kind: 'b', type, team, x, y, size: d.size, walkable: !!d.walkable,
+    amount: d.food || 0,   // só a fazenda usa: comida restante
     maxHp: d.hp, hp: progress ? d.hp : d.hp * 0.1, progress,
     queue: [], queueTime: 0, cooldown: 0,
   };

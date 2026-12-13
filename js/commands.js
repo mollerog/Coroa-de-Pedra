@@ -7,7 +7,7 @@ import { G, inBounds } from './state.js';
 import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen } from './selection.js';
 import { moveUnits } from './movement.js';
-import { startGather, startBuild } from './units.js';
+import { startGather, startBuild, farmerOf, findFreeFarm } from './units.js';
 
 const GATHER_TYPE_BY_RESOURCE = { wood: 'tree', gold: 'gold', food: 'berry' };
 
@@ -41,6 +41,11 @@ export function commandAt(sx, sy) {
     const others = [];
     for (const u of villagers) {
       if (target.progress < 1) startBuild(u, target);                // ajudar na obra
+      else if (target.type === 'farm') {                             // trabalhar na fazenda
+        // 1 fazendeiro por fazenda: os outros vão para fazendas livres por perto
+        const farm = !farmerOf(target, u) ? target : findFreeFarm({ x: target.x + 1, y: target.y + 1 }, u);
+        if (farm) startGather(u, farm); else others.push(u);
+      }
       else if (BUILDINGS[target.type].drop && u.carry) {            // entregar o que carrega
         u.state = 'gather'; u.phase = 'drop'; u.dropOff = target; u.path = null;
         u.gatherType ||= GATHER_TYPE_BY_RESOURCE[u.carryType];

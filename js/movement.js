@@ -41,7 +41,10 @@ export function reach(u, target, range, dt) {
   if (distanceTo(u, target) <= range) { u.path = null; u.pathTarget = null; return 1; }
   if (!u.path || u.pathTarget !== target) {
     u.pathTarget = target;
-    u.path = findPath(u.x, u.y, target);
+    // Construção "walkable" (fazenda): entra nela. Senão: para ao lado.
+    u.path = target.walkable && range === 0
+      ? findPath(u.x, u.y, { x: target.x + Math.floor(target.size / 2), y: target.y + Math.floor(target.size / 2) }, true)
+      : findPath(u.x, u.y, target);
     if (!u.path) { u.pathTarget = null; return -1; }
   }
   if (followPath(u, dt)) {

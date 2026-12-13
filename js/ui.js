@@ -77,6 +77,10 @@ function selectionText() {
       return `${name} <small>— ${STATE_NAMES[e.state]} · ${hp}${carry}</small>`;
     }
     if (e.progress < 1) return `${name} <small>— em construção ${Math.floor(e.progress * 100)}% · ${hp}</small>`;
+    if (e.type === 'farm') {
+      const worker = G.units.some(u => u.state === 'gather' && u.target === e);
+      return `${name} <small>— restam ${e.amount} de comida · ${worker ? 'com fazendeiro' : 'sem fazendeiro'} · ${hp}</small>`;
+    }
     let queue = '';
     if (e.queue.length) {
       const pct = Math.floor(e.queueTime / UNITS[e.queue[0]].time * 100);

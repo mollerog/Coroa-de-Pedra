@@ -45,10 +45,14 @@ export const BUILDINGS = {
   store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
   barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer'] },
   camp:     { name: 'Fortaleza inimiga', hp: 1500, size: 3, rng: 6, dmg: 6, cd: 1.5 },
+  // Fazenda: dá para andar por cima (walkable), 1 fazendeiro por vez.
+  // food = comida por plantio, gatherTime = segundos por 1 de comida.
+  // Quando acaba, é replantada automaticamente se houver madeira (mesmo custo).
+  farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
 // Quais construções aparecem no menu do aldeão
-export const BUILD_MENU = ['house', 'store', 'barracks'];
+export const BUILD_MENU = ['house', 'farm', 'store', 'barracks'];
 
 // ---------------------------------------------------------------------
 // Recursos do mapa

@@ -56,7 +56,7 @@ export function trainUnit(b, type) {
 export function canPlace(type, x, y) {
   const s = DEF[type].size;
   for (let j = y; j < y + s; j++) for (let i = x; i < x + s; i++)
-    if (!inBounds(i, j) || G.blocked[tileIndex(i, j)]) return false;
+    if (!inBounds(i, j) || G.blocked[tileIndex(i, j)] || G.objectAt[tileIndex(i, j)]) return false;
   return true;
 }
 
@@ -72,8 +72,8 @@ export function placeBuilding(wx, wy) {
   if (!canAfford(DEF[type].cost)) { toast('Recursos insuficientes'); G.placing = null; return; }
   pay(DEF[type].cost);
   const b = addBuilding(type, x, y, 0, 0);
-  // Tira de dentro quem estiver em cima da fundação
-  for (const u of G.units) {
+  // Tira de dentro quem estiver em cima da fundação (fazenda não precisa)
+  if (!b.walkable) for (const u of G.units) {
     if (u.x >= x && u.x < x + b.size && u.y >= y && u.y < y + b.size) {
       const [sx, sy] = spawnTileNear(b);
       u.x = sx + 0.5; u.y = sy + 0.5; u.path = null;

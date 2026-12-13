@@ -36,7 +36,8 @@ export function render() {
   };
   const list = [];
   for (const r of G.resources) if (visible(r.x + 0.5, r.y + 0.5)) list.push([r.x + r.y + 1, r]);
-  for (const b of G.buildings) if (visible(b.x + b.size / 2, b.y + b.size / 2)) list.push([b.x + b.y + b.size, b]);
+  // Fazenda é plana: fica atrás de tudo que está em cima dela
+  for (const b of G.buildings) if (visible(b.x + b.size / 2, b.y + b.size / 2)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size, b]);
   for (const u of G.units) if (visible(u.x, u.y)) list.push([u.x + u.y, u]);
   list.sort((a, b) => a[0] - b[0]);
   for (const [, e] of list) {
@@ -67,7 +68,7 @@ function drawPlacementTiles() {
   if (!G.placing || !G.hover) return;
   const s = DEF[G.placing].size, [gx, gy] = ghostPosition(...G.hover);
   for (let j = gy; j < gy + s; j++) for (let i = gx; i < gx + s; i++) {
-    const ok = inBounds(i, j) && !G.blocked[tileIndex(i, j)];
+    const ok = inBounds(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
     floor(i, j, 1, 1, ok ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
   }
 }
@@ -77,7 +78,8 @@ function drawPlacementGhost() {
   if (!G.placing || !G.hover) return;
   const [gx, gy] = ghostPosition(...G.hover);
   ctx.globalAlpha = canPlace(G.placing, gx, gy) ? 0.6 : 0.35;
-  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: BUILDINGS[G.placing].size, progress: 1 });
+  const d = BUILDINGS[G.placing];
+  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable });
   ctx.globalAlpha = 1;
 }
 
@@ -115,7 +117,7 @@ function drawHealthBars(list) {
     }
     if (e.kind === 'b' && (selected || e.hp < e.maxHp || e.progress < 1)) {
       const [x, y] = worldToScreen(e.x + e.size / 2, e.y + e.size / 2);
-      const h = (e.type === 'keep' || e.type === 'camp' ? 95 : e.size * 24) * z;
+      const h = (e.type === 'keep' || e.type === 'camp' ? 95 : e.walkable ? 22 : e.size * 24) * z;
       bar(x, y - h, 44 * z, e.hp / e.maxHp, color);
       if (e.progress < 1) bar(x, y - h + 6, 44 * z, e.progress, '#e7b53c');
       else if (e.queue.length) bar(x, y - h + 6, 44 * z, e.queueTime / DEF[e.queue[0]].time, '#e7b53c');

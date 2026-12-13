@@ -2,7 +2,7 @@
 // DESENHO DAS CONSTRUÇÕES
 // Cada construção é montada com caixas (box) e telhados (pyramid).
 // =====================================================================
-import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS } from '../config.js';
 import { G, cam } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, box, pyramid, floor, flag, doorway } from './draw.js';
@@ -15,6 +15,7 @@ const SCAFFOLD = ['#c9a46e', '#9a7448', '#7e5d39'];
 const SHADOW = 'rgba(0,0,0,.2)';
 
 export function drawBuilding(b) {
+  if (b.type === 'farm') return drawFarm(b);
   if (b.progress < 1) return drawConstruction(b);
   const draw = { keep: drawCastle, camp: drawCastle, house: drawHouse, store: drawStore, barracks: drawBarracks }[b.type];
   draw(b);
@@ -58,6 +59,35 @@ function drawCastle(b) {
   tower(x + 0.1, y + 2.15, 44, stone, team);                       // torres da frente
   tower(x + 2.15, y + 0.1, 44, stone, team);
   tower(x + 2.15, y + 2.15, 44, stone, team);
+}
+
+// Fazenda: terra arada com fileiras de plantação. A plantação fica mais
+// baixa e amarelada conforme a comida acaba. Em obra, só aparece a terra.
+function drawFarm(b) {
+  const { x, y } = b, z = cam.zoom;
+  const building = b.progress < 1;
+  floor(x + 0.05, y + 0.05, 1.9, 1.9, building ? 'rgba(122,88,52,.75)' : '#7a5634');
+  // cerquinha de madeira nas bordas
+  ctx.strokeStyle = '#5b3f22'; ctx.lineWidth = 1.5 * z;
+  const c = [worldToScreen(x + 0.05, y + 0.05), worldToScreen(x + 1.95, y + 0.05), worldToScreen(x + 1.95, y + 1.95), worldToScreen(x + 0.05, y + 1.95)];
+  ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] - 3 * z) : ctx.moveTo(p[0], p[1] - 3 * z)); ctx.closePath(); ctx.stroke();
+  // fileiras
+  const rows = 6, grow = building ? b.progress : b.amount / BUILDINGS.farm.food;
+  for (let r = 0; r < rows; r++) {
+    const fy = y + 0.25 + r * 0.3;
+    const a = worldToScreen(x + 0.2, fy), e = worldToScreen(x + 1.8, fy);
+    ctx.strokeStyle = '#5e4128'; ctx.lineWidth = 2 * z;                    // sulco
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+    if (grow <= 0.02) continue;
+    const h = (2 + grow * 6) * z;                                         // pés de trigo
+    ctx.strokeStyle = grow > 0.35 ? '#c9b347' : '#a89a4a'; ctx.lineWidth = 1.3 * z;
+    ctx.beginPath();
+    for (let k = 0; k <= 8; k++) {
+      const p = worldToScreen(x + 0.2 + k * 0.2, fy);
+      ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + Math.sin(G.time * 2 + k + r) * 0.6 * z, p[1] - h);
+    }
+    ctx.stroke();
+  }
 }
 
 function drawHouse(b) {

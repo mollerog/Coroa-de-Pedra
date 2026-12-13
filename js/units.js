@@ -4,11 +4,11 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARRY_CAPACITY } from './config.js';
-import { G } from './state.js';
+import { G, canAfford, pay } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestEnemy } from './combat.js';
-import { removeResource } from './entities.js';
+import { removeResource, kill } from './entities.js';
 import { raid } from './enemy.js';
 import { toast } from './ui.js';
 
@@ -44,10 +44,25 @@ export function updateUnit(u, dt) {
 // COLETA
 // Fases: 'go' (indo até o recurso) -> 'work' (coletando)
 //        -> 'drop' (levando ao Castelo/Depósito) -> volta para 'go'
+// O alvo pode ser um recurso do mapa (árvore, ouro, frutas) ou uma Fazenda.
 // ---------------------------------------------------------------------
+
+// O que se coleta de um alvo e quanto tempo leva
+function gatherInfo(target) {
+  if (target.kind === 'b') return { gives: 'food', gatherTime: BUILDINGS.farm.gatherTime };
+  return RESOURCES[target.type];
+}
+const isFarm = t => t && t.kind === 'b' && t.type === 'farm';
+
+// Quem está trabalhando nessa fazenda (fora "u")?
+export function farmerOf(farm, except) {
+  return G.units.find(v => v !== except && v.state === 'gather' && v.target === farm) || null;
+}
+const farmIsFree = (farm, u) => farm.progress >= 1 && !farm.dead && !farmerOf(farm, u);
+
 export function startGather(u, resource) {
   u.state = 'gather';
-  u.gatherType = resource.type;
+  u.gatherType = resource.type;   // 'tree', 'gold', 'berry' ou 'farm'
   u.target = resource;
   u.phase = 'go';
   u.path = null;
@@ -68,8 +83,9 @@ function nearestDropOff(u) {
 
 // Procura outro recurso do mesmo tipo perto de onde o aldeão estava
 // coletando (u.home), preferindo os que têm menos gente trabalhando.
-function findNextResource(u, type) {
+export function findNextResource(u, type) {
   const home = u.home || u;
+  if (type === 'farm') return findFreeFarm(home, u);
   let best = null, bestScore = 1e9;
   for (const r of G.resources) {
     if (r.type !== type || (u.skip && u.skip.has(r))) continue;
@@ -80,14 +96,44 @@ function findNextResource(u, type) {
     const score = d + busy * 1.5;
     if (score < bestScore) { bestScore = score; best = r; }
   }
+  // Acabaram as frutas? Vai para uma fazenda livre.
+  if (!best && type === 'berry') {
+    best = findFreeFarm(home, u);
+    if (best) u.gatherType = 'farm';
+  }
   return best;
+}
+
+// Fazenda pronta e sem fazendeiro mais próxima de "pos"
+export function findFreeFarm(pos, u) {
+  let best = null, bestD = RESOURCE_SEARCH_RADIUS;
+  for (const b of G.buildings) {
+    if (b.type !== 'farm' || b.team !== 0 || !farmIsFree(b, u)) continue;
+    const d = Math.hypot(b.x + 1 - pos.x, b.y + 1 - pos.y);
+    if (d < bestD) { bestD = d; best = b; }
+  }
+  return best;
+}
+
+// Fazenda esgotada: replanta se tiver madeira, senão ela some
+function farmExhausted(farm) {
+  const cost = BUILDINGS.farm.cost;
+  if (canAfford(cost)) {
+    pay(cost);
+    farm.amount = BUILDINGS.farm.food;
+    toast('Fazenda replantada (−' + cost.wood + ' madeira)');
+  } else {
+    toast('Fazenda esgotada e sem madeira para replantar');
+    kill(farm);
+  }
 }
 
 function stopNoResources(u) {
   u.state = 'idle';
   if (G.time - (G.noResourceToastAt ?? -99) > 6) {
     G.noResourceToastAt = G.time;
-    toast(`Aldeão parado: acabou ${RESOURCE_NAMES[RESOURCES[u.gatherType].gives]} por perto`);
+    const what = u.gatherType === 'farm' ? 'fazenda livre' : RESOURCE_NAMES[RESOURCES[u.gatherType].gives];
+    toast(`Aldeão parado: acabou ${what} por perto`);
   }
 }
 
@@ -116,25 +162,33 @@ function updateGather(u, dt) {
     if (!r) { if (u.carry) u.phase = 'drop'; else stopNoResources(u); return; }
   }
 
-  // Indo até o recurso
+  // Fazenda já tem outro fazendeiro? Procura outra livre.
+  if (isFarm(r) && farmerOf(r, u) && farmerOf(r, u).phase === 'work') { u.target = null; return; }
+
+  // Indo até o recurso (na fazenda, vai até o meio dela)
   if (u.phase !== 'work') {
-    const k = reach(u, r, WORK_RANGE, dt);
-    if (k === 1) { u.phase = 'work'; u.workTimer = 0; u.skip = null; u.home = { x: r.x + 0.5, y: r.y + 0.5 }; }
+    const k = reach(u, r, isFarm(r) ? 0 : WORK_RANGE, dt);
+    if (k === 1) { u.phase = 'work'; u.workTimer = 0; u.skip = null; u.home = { x: r.x + r.size / 2, y: r.y + r.size / 2 }; }
     else if (k < 0) { (u.skip ||= new Set()).add(r); u.target = null; } // inalcançável: tenta outro
     return;
   }
 
   // Coletando
   if (distanceTo(u, r) > 1) { u.phase = 'go'; return; }
-  faceTarget(u, r.x + 0.5, r.y + 0.5);
+  if (isFarm(r)) {
+    // Fazendeiro anda devagar pela plantação enquanto trabalha
+    const t = G.time * 0.35 + u.id;
+    u.x = r.x + 1 + Math.sin(t) * 0.55; u.y = r.y + 1 + Math.cos(t * 1.3) * 0.35;
+    u.face = Math.cos(t) >= 0 ? 1 : -1;
+  } else faceTarget(u, r.x + 0.5, r.y + 0.5);
   u.working = true;
   u.workTimer += dt;
-  if (u.workTimer < RESOURCES[r.type].gatherTime) return;
+  const info = gatherInfo(r);
+  if (u.workTimer < info.gatherTime) return;
   u.workTimer = 0;
-  const kind = RESOURCES[r.type].gives;
-  if (u.carryType !== kind) { u.carry = 0; u.carryType = kind; }
+  if (u.carryType !== info.gives) { u.carry = 0; u.carryType = info.gives; }
   r.amount--; u.carry++;
-  if (r.amount <= 0) removeResource(r);
+  if (r.amount <= 0) { if (isFarm(r)) farmExhausted(r); else removeResource(r); }
   if (u.carry >= CARRY_CAPACITY) { u.phase = 'drop'; u.dropOff = null; u.path = null; }
 }
 
@@ -166,12 +220,14 @@ function updateBuild(u, dt) {
   const bt = DEF[b.type].buildTime;
   b.progress = Math.min(1, b.progress + dt / bt);
   b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * dt / bt);
-  if (b.progress >= 1) { toast(DEF[b.type].name + ' concluído'); finishBuilding(b); }
+  if (b.progress >= 1) { toast('Construção concluída: ' + DEF[b.type].name); finishBuilding(b); }
 }
 
 function finishBuilding(b) {
   for (const u of G.units) {
     if (u.state !== 'build' || u.target !== b) continue;
+    // Fazenda: o primeiro construtor livre vira fazendeiro
+    if (b.type === 'farm' && !farmerOf(b, u)) { startGather(u, b); continue; }
     if (u.job) { resumeJob(u); continue; }
     u.state = 'idle';
     // Quem construiu um Depósito já começa a coletar o recurso mais próximo dele

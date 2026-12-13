@@ -55,6 +55,7 @@ js/
 | adicionar uma construção nova             | `js/config.js` (dados) + `js/render/buildings.js` (desenho) |
 | adicionar uma unidade nova                | `js/config.js` (dados) + `js/render/sprites.js` (desenho) + `FORMATION_RANK` em `js/movement.js` |
 | mudar o mapa                              | `js/map.js`                   |
+| mudar a fazenda (comida, custo, replantio)| `js/config.js` (`farm`) e `farmExhausted` em `js/units.js` |
 | mudar os botões e textos                  | `js/ui.js`                    |
 
 ## Como o jogo funciona (resumo)
