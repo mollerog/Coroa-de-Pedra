@@ -16,7 +16,11 @@ const SIZE = 128;
 export const ICONS = {};
 
 // <img> pronto para colocar no HTML
-export const icon = (name, cls = 'ic') => ICONS[name] ? `<img class="${cls}" src="${ICONS[name]}" alt="" draggable="false">` : '';
+// 'keep' vira o desenho da Base na sua era atual (keep1..keep5)
+export const icon = (name, cls = 'ic') => {
+  if (name === 'keep' && G && G.age) name = 'keep' + G.age[0];
+  return ICONS[name] ? `<img class="${cls}" src="${ICONS[name]}" alt="" draggable="false">` : '';
+};
 
 // Desenha "draw" numa tela grande, acha onde ficou o desenho e
 // recorta/centraliza num quadrado de 128×128
@@ -60,10 +64,10 @@ const unitIcon = type => fromSprite(() => drawUnit({
   id: 1, type, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
   walking: false, working: false, hitFlash: 0, attackAnim: 0, carry: 0,
 }), 4);
-const buildingIcon = type => {
+const buildingIcon = (type, era) => {
   const d = DEF[type];
   return fromSprite(() => drawBuilding({
-    id: 1, type, team: 0, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
+    id: 1, type, team: 0, era, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
     walkable: !!d.walkable, amount: d.food || 0, hp: 1, maxHp: 1, queue: [],
   }), 1.6);
 };
@@ -140,6 +144,14 @@ const ACTION_ICONS = {
     g.fillStyle = '#e7b53c'; g.beginPath(); g.arc(35, 12, 7, 0, Math.PI * 2); g.fill();
     g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(35, 116, 22, 7, 0, 0, Math.PI * 2); g.fill();
   },
+  // Encarregado de obras: martelo
+  builder: g => {
+    g.save(); g.translate(64, 64); g.rotate(-Math.PI / 4);
+    g.fillStyle = '#8a5a2b'; g.fillRect(-6, -10, 12, 66);
+    g.fillStyle = '#9aa0a6'; g.beginPath(); g.roundRect(-30, -36, 60, 28, 5); g.fill();
+    g.fillStyle = '#c9ced4'; g.fillRect(-30, -36, 60, 9);
+    g.restore();
+  },
   // Cadeado (item bloqueado pela era)
   lock: g => {
     g.strokeStyle = '#c9ced4'; g.lineWidth = 14; g.beginPath(); g.arc(64, 54, 26, Math.PI, 0); g.lineTo(90, 64); g.moveTo(38, 54); g.lineTo(38, 64); g.stroke();
@@ -175,6 +187,7 @@ const ACTION_ICONS = {
 
 export function buildIcons() {
   for (const t of ['villager', 'soldier', 'archer', 'cavalry']) ICONS[t] = unitIcon(t);
+  for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
   for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith']) ICONS[t] = buildingIcon(t);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
   // Ouro: pilha de moedas (não confunde com pedra)

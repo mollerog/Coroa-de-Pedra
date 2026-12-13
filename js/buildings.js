@@ -70,10 +70,14 @@ function sendToRally(u, rally) {
 // ---------------------------------------------------------------------
 export const ageOf = team => G.age ? G.age[team] : 1;
 export const nextAge = team => AGES[ageOf(team)] || null;   // AGES[1] = Era II
+// Dados da Base (nome, vida, flechas) na era atual do time
+export const baseInfo = team => AGES[ageOf(team) - 1].base;
+// Nome para mostrar: a Base usa o nome da era (Acampamento, Vila...)
+export const nameOf = e => DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type].name;
 
 export function startAge(b) {
   const next = nextAge(b.team);
-  if (!next || b.advancing || b.progress < 1 || !DEF[b.type].drop || !DEF[b.type].train) return false;
+  if (!next || b.advancing || b.progress < 1 || !DEF[b.type].base) return false;
   if (!canAfford(next.cost, b.team)) return false;
   pay(next.cost, b.team);
   b.advancing = { time: 0 };
@@ -93,7 +97,11 @@ function updateAge(b, dt) {
   if (b.advancing.time < next.time) return;
   b.advancing = null;
   G.age[b.team]++;
-  if (b.team === 0) { toast(`Você chegou à ${next.name}! Estábulo e nível 2 do Ferreiro liberados`, 1); sfx('age'); refreshActions(); }
+  // A Base cresce: mais vida (a vida perdida continua perdida) e flechas melhores
+  const grow = next.base.hp - b.maxHp;
+  b.maxHp = next.base.hp; b.hp += grow;
+  G.effects.push({ kind: 'dust', x: b.x + b.size / 2, y: b.y + b.size / 2, t: 0, duration: 1 });
+  if (b.team === 0) { toast(`${next.name}! Sua base virou ${next.base.name}. Liberado: ${next.unlocks}`, 1); sfx('age'); refreshActions(); }
   else toast(`O inimigo chegou à ${next.name}`, 1);
 }
 

@@ -11,7 +11,7 @@ import { findPath } from './pathfinding.js';
 import { spawnTileNear } from './buildings.js';
 import { createAIState } from './enemy.js';
 
-const PLAYER_KEEP = [7, 7], ENEMY_KEEP = [38, 38];
+const PLAYER_KEEP = [7, 7], ENEMY_KEEP = [37, 37];   // Base: 4x4 casas
 
 function newGameState(level) {
   return {
@@ -55,7 +55,7 @@ export function generateMap(seed, level = 'normal') {
   const waterNoise = makeNoise(rnd, 6);
   const forestNoise = makeNoise(rnd, 10);
   const shadeNoise = makeNoise(rnd, 14);
-  const bases = [[PLAYER_KEEP[0] + 1.5, PLAYER_KEEP[1] + 1.5], [ENEMY_KEEP[0] + 1.5, ENEMY_KEEP[1] + 1.5]];
+  const bases = [[PLAYER_KEEP[0] + 2, PLAYER_KEEP[1] + 2], [ENEMY_KEEP[0] + 2, ENEMY_KEEP[1] + 2]];
   const distToBase = (x, y) => Math.min(...bases.map(b => Math.hypot(x + 0.5 - b[0], y + 0.5 - b[1])));
 
   // Água (longe das bases)
@@ -76,7 +76,7 @@ export function generateMap(seed, level = 'normal') {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     if (G.blocked[tileIndex(x, y)]) continue;
     const f = forestNoise(x, y);
-    if (distToBase(x, y) > 6.5 && ((f > 0.63 && rnd() < 0.82) || rnd() < 0.014)) addResource('tree', x, y);
+    if (distToBase(x, y) > 7 && ((f > 0.63 && rnd() < 0.82) || rnd() < 0.014)) addResource('tree', x, y);
   }
 
   // Grupo de recursos perto de (cx, cy)
@@ -89,7 +89,7 @@ export function generateMap(seed, level = 'normal') {
     for (const [x, y] of spots) {
       if (placed >= count) break;
       const i = tileIndex(x, y);
-      if (G.blocked[i] || G.tile[i] === 1 || distToBase(x, y) < 4.6) continue;
+      if (G.blocked[i] || G.tile[i] === 1 || distToBase(x, y) < 5.1) continue;
       addResource(type, x, y);
       placed++;
     }
@@ -106,10 +106,10 @@ export function generateMap(seed, level = 'normal') {
 
   addBuilding('keep', ...PLAYER_KEEP, 0, 1);
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
-  if (!findPath(PLAYER_KEEP[0] + 3, PLAYER_KEEP[1] + 2, camp)) return false;
+  if (!findPath(PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2, camp)) return false;
 
   // Unidades iniciais: 3 aldeões para cada lado (começo igual para os dois)
-  [[10.5, 7.5], [10.5, 8.5], [10.5, 9.5]].forEach(([x, y]) => addUnit('villager', x, y, 0));
+  [[11.5, 8.5], [11.5, 9.5], [11.5, 10.5]].forEach(([x, y]) => addUnit('villager', x, y, 0));
   for (let i = 0; i < 3; i++) { const [x, y] = spawnTileNear(camp); addUnit('villager', x + 0.5, y + 0.5, 1); }
   return true;
 }

@@ -8,8 +8,8 @@
 import { MAP_SIZE as N } from './config.js';
 import { G, setGame, tileIndex } from './state.js';
 
-const KEY = 'cp_save_v1';
-const SAVE_VERSION = 1;
+const KEY = 'cp_save';
+const SAVE_VERSION = 2;   // 2: base 4x4 e 5 eras (salvos antigos não servem)
 
 // Campos que apontam para outra entidade
 const REF_FIELDS = ['target', 'dropOff'];

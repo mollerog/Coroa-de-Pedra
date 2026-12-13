@@ -92,6 +92,11 @@ export function drawUnit(u) {
   if (u.type === 'villager') drawVillager(u, color);
   else if (u.type === 'soldier') drawSoldier(u, color);
   else drawArcher(u, color);
+  // Encarregado de obras: martelinho em cima da cabeça
+  if (u.builder && u.team === 0) {
+    line(-3, -33, 3, -27, '#8a5a2b', 1.6);
+    ctx.fillStyle = '#c9ced4'; ctx.save(); ctx.translate(-3, -33); ctx.rotate(Math.PI / 4); ctx.fillRect(-4, -2, 8, 4); ctx.restore();
+  }
   ctx.restore();
 }
 

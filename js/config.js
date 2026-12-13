@@ -38,9 +38,9 @@ export const RESOURCE_SEARCH_RADIUS = 10;
 //   maxTech          = até que nível pesquisa no Ferreiro (0 = não pesquisa)
 // ---------------------------------------------------------------------
 export const DIFFICULTY = {
-  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 2, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0 },
-  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 3, courage: 1.2, secondBarracksAt: 99, maxArmy: 10, counter: 0.6, maxTech: 1 },
-  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 2 },
+  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 2, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0 , maxAge: 3 },
+  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 3, courage: 1.2, secondBarracksAt: 99, maxArmy: 10, counter: 0.6, maxTech: 1 , maxAge: 4 },
+  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 2 , maxAge: 5 },
 };
 
 // ---------------------------------------------------------------------
@@ -86,16 +86,17 @@ export const TECHS = {
 //   rng/dmg/cd = se atira flechas
 // ---------------------------------------------------------------------
 export const BUILDINGS = {
-  keep:     { name: 'Castelo',           hp: 1200, size: 3, pop: 5, drop: true, train: ['villager'], rng: 6, dmg: 5, cd: 1.5 },
+  // Base (prédio principal): nome, vida e flechas mudam com a era (ver AGES)
+  keep:     { name: 'Base',              hp: 800,  size: 4, pop: 5, drop: true, train: ['villager'], base: true },
   house:    { name: 'Casa',              hp: 300,  size: 2, pop: 5, cost: { wood: 30 },  buildTime: 12 },
   store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
-  barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer'] },
-  stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry'], age: 2 },
-  blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true },
+  barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer'], age: 2 },
+  stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry'], age: 3 },
+  blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true, age: 2 },
   // Torre: defesa barata, atira flechas sozinha (como o castelo)
-  tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 60, gold: 20 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6 },
+  tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 60, gold: 20 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6, age: 2 },
   // A fortaleza é o castelo do inimigo: mesmos números do seu castelo
-  camp:     { name: 'Fortaleza inimiga', hp: 1200, size: 3, pop: 5, drop: true, train: ['villager'], rng: 6, dmg: 6, cd: 1.5 },
+  camp:     { name: 'Base inimiga',      hp: 800,  size: 4, pop: 5, drop: true, train: ['villager'], base: true },
   // Fazenda: dá para andar por cima (walkable), 1 fazendeiro por vez.
   // food = comida por plantio, gatherTime = segundos por 1 de comida.
   // Quando acaba, é replantada automaticamente se houver madeira (mesmo custo).
@@ -104,17 +105,26 @@ export const BUILDINGS = {
 
 // Quais construções aparecem no menu do aldeão
 // ---------------------------------------------------------------------
-// Eras. Avança no Castelo (o castelo para de treinar enquanto isso).
-// Era 2 libera: Estábulo/Cavaleiro e o nível 2 das pesquisas do Ferreiro.
+// Eras. Avança na Base (ela para de treinar enquanto isso).
+// A Base muda de visual, nome, vida e flechas a cada era:
+//   base.hp = vida máxima; rng/dmg/cd = flechas (sem rng: não atira)
+// O terreno da Base é sempre 4x4; o desenho vai ocupando o lote.
 // ---------------------------------------------------------------------
 export const AGES = [
-  { name: 'Era da Aldeia', short: 'Era I' },
-  { name: 'Era do Castelo', short: 'Era II', cost: { food: 300, gold: 100 }, time: 40 },
+  { name: 'Era do Acampamento', short: 'Era I',   base: { name: 'Acampamento', hp: 800 } },
+  { name: 'Era da Vila',        short: 'Era II',  cost: { food: 200 },                        time: 25,
+    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Torre e Ferreiro' },
+  { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, gold: 150 },             time: 40,
+    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro e nível 2 do Ferreiro' },
+  { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, gold: 300 },  time: 55,
+    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Base mais forte' },
+  { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, gold: 500 },  time: 70,
+    base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Castelo: a base mais forte' },
 ];
-export const TECH_LEVEL_AGE = [1, 2];   // nível 1 das pesquisas: Era I; nível 2: Era II
+export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { villager: 5, soldier: 5, archer: 7, cavalry: 6, keep: 9, camp: 9, tower: 8, default: 4 };
+export const SIGHT = { villager: 5, soldier: 5, archer: 7, cavalry: 6, keep: 9.5, camp: 9.5, tower: 8, default: 4 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 

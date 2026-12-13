@@ -40,6 +40,16 @@ export function updateUnit(u, dt) {
     case 'build':  updateBuild(u, dt); break;
     case 'attack': updateAttack(u, dt); break;
   }
+  // Encarregado de obras: procura obra/conserto a cada 1 s quando está
+  // coletando ou parado (não interrompe uma ordem de andar sua)
+  if (u.builder && (u.state === 'idle' || u.state === 'gather')) {
+    u.builderTimer = (u.builderTimer || 0) - dt;
+    if (u.builderTimer <= 0) {
+      u.builderTimer = 1;
+      const job = builderJob(u);
+      if (job) startBuild(u, job);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -172,7 +182,7 @@ function updateGather(u, dt) {
     if (!b || b.dead) {
       b = u.dropOff = nearestDropOff(u);
       u.path = null;
-      if (!b) { u.state = 'idle'; if (u.team === 0) toast('Sem Castelo ou Depósito para entregar recursos'); return; }
+      if (!b) { u.state = 'idle'; if (u.team === 0) toast('Sem Base ou Depósito para entregar recursos'); return; }
     }
     const k = reach(u, b, WORK_RANGE, dt);
     if (k === 1) {
@@ -240,12 +250,17 @@ function resumeJob(u) {
 
 function updateBuild(u, dt) {
   const b = u.target;
-  if (!b || b.dead || b.progress >= 1) { resumeJob(u); return; }
+  if (!b || b.dead || (b.progress >= 1 && b.hp >= b.maxHp)) { afterWork(u); return; }
   const k = reach(u, b, WORK_RANGE, dt);
   if (k < 0) { resumeJob(u); return; }
   if (k !== 1) return;
   u.working = true;
   faceTarget(u, b.x + b.size / 2, b.y + b.size / 2);
+  if (b.progress >= 1) {
+    // Encarregado larga o conserto se o inimigo chegar perto
+    if (u.builder && enemyNear(b, u.team)) { resumeJob(u); return; }
+    repair(u, b, dt); return;
+  }
   // Retorno decrescente: cada ajudante a mais rende menos
   // (1 aldeão = tempo normal, 2 = ~67%, 3 = ~56%, 4 = 50%)
   const n = buildersAt(b);
@@ -253,6 +268,62 @@ function updateBuild(u, dt) {
   b.progress = Math.min(1, b.progress + rate * dt);
   b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * rate * dt);
   if (b.progress >= 1) { if (b.team === 0) { toast('Construção concluída: ' + DEF[b.type].name); sfx('done'); } finishBuilding(b); }
+}
+
+// ---------------------------------------------------------------------
+// REPARO: aldeão conserta prédio danificado gastando madeira
+// (consertar do zero custaria metade do preço do prédio em madeira)
+// ---------------------------------------------------------------------
+const REPAIR_TIME_FACTOR = 1.5;   // consertar tudo leva 1,5x o tempo de obra (1 aldeão)
+export function repairCostPerHp(b) {
+  const c = DEF[b.type].cost || {};
+  const value = (c.wood || 0) + (c.gold || 0) + (c.food || 0) || 300;   // castelo não tem custo: vale como 300
+  return value * 0.5 / b.maxHp;
+}
+
+function repair(u, b, dt) {
+  const n = buildersAt(b);
+  const time = (DEF[b.type].buildTime || 40) * REPAIR_TIME_FACTOR;
+  const hp = Math.min(b.maxHp - b.hp, b.maxHp / time * (3 / (n + 2)) * dt);
+  const wood = hp * repairCostPerHp(b), res = resourcesOf(u.team);
+  if (res.wood < wood) {
+    if (u.team === 0 && G.time - (G.repairToastAt ?? -99) > 6) { G.repairToastAt = G.time; toast('Sem madeira para consertar'); }
+    afterWork(u);
+    return;
+  }
+  res.wood -= wood;
+  b.hp += hp;
+  if (b.hp >= b.maxHp) { b.hp = b.maxHp; afterWork(u); }
+}
+
+// Terminou (obra ou conserto): procura outra por perto, senão volta ao que fazia
+function afterWork(u) {
+  const next = nextFoundation(u) || (u.builder ? builderJob(u) : null);
+  if (next) { u.target = next; u.path = null; return; }
+  resumeJob(u);
+}
+
+// Trabalho para o encarregado de obras:
+// 1º fundações suas, 2º prédios danificados (só depois do ataque acabar).
+// Só perto das suas construções; evita o que outro encarregado já pegou.
+const BUILDER_AREA = 10, SAFE_TIME = 10, SAFE_RADIUS = 8;
+const enemyNear = (b, team) => G.units.some(e => e.team !== team && Math.hypot(e.x - b.x - b.size / 2, e.y - b.y - b.size / 2) < SAFE_RADIUS);
+export function builderJob(u) {
+  const mine = G.buildings.filter(b => b.team === u.team && !b.dead);
+  const homes = mine.filter(b => b.progress >= 1 && b.type !== 'farm');
+  const inArea = b => homes.some(h => h !== b && distanceTo(h, b) <= BUILDER_AREA) || homes.includes(b);
+  const taken = b => G.units.some(v => v !== u && v.builder && v.state === 'build' && v.target === b);
+  const safe = b => G.time - (b.lastHit ?? -99) > SAFE_TIME && !enemyNear(b, u.team);
+  let best = null, bestScore = 1e9;
+  for (const b of mine) {
+    const found = b.progress < 1, hurt = b.progress >= 1 && b.hp < b.maxHp * 0.98;
+    if (!found && !hurt) continue;
+    if (!inArea(b) || !safe(b)) continue;
+    if (hurt && !canAfford({ wood: 1 }, u.team)) continue;
+    const score = distanceTo(u, b) + (taken(b) ? 30 : 0) + (hurt ? 5 : 0);
+    if (score < bestScore) { bestScore = score; best = b; }
+  }
+  return best;
 }
 
 // Quantos aldeões estão de fato trabalhando nesta obra agora
@@ -280,7 +351,7 @@ function finishBuilding(b) {
     // Fazenda: o primeiro construtor livre vira fazendeiro
     if (b.type === 'farm' && !farmerOf(b, u)) { startGather(u, b); continue; }
     // Tem outra obra por perto? Vai para ela (mantém o trabalho antigo guardado)
-    const next = nextFoundation(u);
+    const next = nextFoundation(u) || (u.builder ? builderJob(u) : null);
     if (next) { u.target = next; u.path = null; continue; }
     if (u.job) { resumeJob(u); continue; }
     u.state = 'idle';

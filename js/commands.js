@@ -55,6 +55,7 @@ export function commandAt(sx, sy) {
     let farmFull = false;
     for (const u of villagers) {
       if (target.progress < 1) startBuild(u, target);                // ajudar na obra
+      else if (target.type !== 'farm' && target.hp < target.maxHp && !(BUILDINGS[target.type].drop && u.carry)) startBuild(u, target);   // consertar
       else if (target.type === 'farm') {                             // trabalhar na fazenda
         // 1 fazendeiro por fazenda: os outros vão para fazendas livres por perto
         const farm = !farmerOf(target, u) ? target : findFreeFarm({ x: target.x + 1, y: target.y + 1 }, u);

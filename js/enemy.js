@@ -205,6 +205,15 @@ function manageBuildings(ctx) {
     if (helper) startBuild(helper, b);
   }
 
+  // Conserta prédio danificado depois que o ataque acabou (1 aldeão por prédio)
+  for (const b of buildings) {
+    if (b.progress < 1 || b.type === 'farm' || b.hp >= b.maxHp * 0.9 || G.time - (b.lastHit ?? -99) < 10) continue;
+    if (G.units.some(u => u.state === 'build' && u.target === b) || ctx.d.repairs === false) continue;
+    if (G.ai.res.wood < 40) break;
+    const helper = closest(villagers.filter(u => u.state !== 'build'), b);
+    if (helper) startBuild(helper, b);
+  }
+
   const unfinished = type => buildings.some(b => b.type === type && b.progress < 1);
   const count = type => buildings.filter(b => b.type === type).length;
 
@@ -225,13 +234,13 @@ function manageBuildings(ctx) {
   }
   // Seu exército é de arqueiros? Quem reage (Normal/Difícil) corre para o
   // Estábulo, guardando madeira para ele
-  const age2 = ageOf(1) >= 2;
-  if (d.counter && age2 && count('barracks') >= 1 && count('stable') === 0 && playerMostly('archer')) {
+  const stableOk = ageOf(1) >= BUILDINGS.stable.age;
+  if (d.counter && stableOk && count('barracks') >= 1 && count('stable') === 0 && playerMostly('archer')) {
     if (!canAfford(BUILDINGS.stable.cost, 1)) return;
     build('stable', pickBuilders(villagers, 2), ctx);
   }
   // Estábulo (depois do quartel) e Ferreiro (se a dificuldade pesquisa)
-  if (age2 && count('barracks') >= 1 && count('stable') === 0 && villagers.length >= d.barracksAt + 3 && canAfford(BUILDINGS.stable.cost, 1) && !unfinished('barracks')) {
+  if (stableOk && count('barracks') >= 1 && count('stable') === 0 && villagers.length >= d.barracksAt + 3 && canAfford(BUILDINGS.stable.cost, 1) && !unfinished('barracks')) {
     build('stable', pickBuilders(villagers, 2), ctx);
   }
   if (d.maxTech > 0 && count('stable') >= 1 && count('blacksmith') === 0 && villagers.length >= d.barracksAt + 5 && canAfford(BUILDINGS.blacksmith.cost, 1)) {
@@ -259,6 +268,7 @@ function pickBuilders(villagers, n) {
 // Paga, escolhe o lugar e manda os construtores. Devolve true se conseguiu.
 function build(type, builders, ctx) {
   if (!builders.length || !canAfford(BUILDINGS[type].cost, 1)) return false;
+  if (BUILDINGS[type].age && ageOf(1) < BUILDINGS[type].age) return false;   // ainda não tem a era
   const spot = findBuildSpot(type, ctx.center);
   if (!spot) return false;
   pay(BUILDINGS[type].cost, 1);
@@ -298,10 +308,16 @@ function hasBreathingRoom(x, y, s) {
 // estiver de arqueiros (precisa da Era II para o Estábulo/Cavaleiro).
 // Devolve true enquanto está juntando recurso para isso.
 function advanceAge({ d, camp, villagers, buildings }, underAttack) {
-  if (ageOf(1) >= 2 || camp.advancing) return false;
-  const hasBarracks = buildings.some(b => b.type === 'barracks' && b.progress >= 1);
-  const ready = hasBarracks && (villagers.length >= d.barracksAt + 3 || (d.counter && playerMostly('archer') && villagers.length >= d.barracksAt));
-  if (!ready || underAttack) return false;
+  const a = ageOf(1);
+  if (a >= (d.maxAge || 5) || camp.advancing || underAttack) return false;
+  const has = t => buildings.some(b => b.type === t && b.progress >= 1);
+  const v = villagers.length;
+  // Quando avançar para cada era (a dificuldade limita até onde ele vai: maxAge)
+  const ready = a === 1 ? v >= 4
+    : a === 2 ? has('barracks') && (v >= d.barracksAt + 3 || (d.counter && playerMostly('archer') && v >= d.barracksAt))
+    : a === 3 ? v >= d.maxVillagers - 2 && G.time > 540
+    : v >= d.maxVillagers && G.time > 840;
+  if (!ready) return false;
   startAge(camp);
   return !camp.advancing;
 }
@@ -413,6 +429,7 @@ function armyCap(d) {
 
 function maybeAttack(ctx) {
   const { d, homeArmy } = ctx;
+  if (ageOf(1) < 2) return;   // ninguém ataca antes de chegar à Era II
   const ai = G.ai;
   const ready = homeArmy.filter(u => u.state === 'idle' || u.state === 'move');
   if (G.time < d.firstAttackAt || !ready.length) return;

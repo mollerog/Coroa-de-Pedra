@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF } from './config.js';
+import { DEF, AGES } from './config.js';
 import { G } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -61,6 +61,7 @@ export function damage(target, amount, source) {
   if (target.dead) return;
   target.hp -= amount;
   target.hitFlash = 0.15;
+  if (target.kind === 'b') target.lastHit = G.time;   // para o reparo esperar o ataque acabar
   // Revide: soldados parados revidam. Quem marcha para lutar também
   // (mesmo andando ou atacando um prédio): unidade que bate tem prioridade.
   if (target.kind === 'u' && source && !source.dead && source.kind === 'u' && target.type !== 'villager') {
@@ -129,7 +130,8 @@ export function updateAttack(u, dt) {
 
 // Construções com defesa (castelo, fortaleza) atiram sozinhas
 export function updateBuildingDefense(b, dt) {
-  const d = DEF[b.type];
+  // A Base atira conforme a era (a tenda da Era I não atira)
+  const d = DEF[b.type].base ? AGES[(G.age ? G.age[b.team] : 1) - 1].base : DEF[b.type];
   if (!d.rng) return;
   b.cooldown -= dt;
   if (b.cooldown > 0) return;

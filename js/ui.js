@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES } from './config.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf } from './state.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave } from './save.js';
@@ -10,7 +10,7 @@ import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
-import { popUsed, popCap, trainUnit, placeBuilding, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf } from './buildings.js';
 import { screenToWorld } from './camera.js';
 
 const $ = id => document.getElementById(id);
@@ -110,10 +110,10 @@ function mainActions() {
     if (BUILDINGS[b.type].research) return researchActions(b);
     if (!BUILDINGS[b.type].train) return [];
     const list = BUILDINGS[b.type].train.map(t => ({ id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, sub: costHtml(UNITS[t].cost), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].strong }));
-    // Castelo: avançar de era (enquanto avança, não treina)
+    // Base: avançar de era (enquanto avança, não treina)
     const next = BUILDINGS[b.type].drop && nextAge(0);
     if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost,
-      title: `Avançar para a ${next.name} (${next.time} s): libera Estábulo/Cavaleiro e nível 2 do Ferreiro. O castelo para de treinar enquanto isso.` });
+      title: `Avançar para a ${next.name} (${next.time} s): a base vira ${next.base.name} (mais vida e flechas) e libera ${next.unlocks}. A base para de treinar enquanto isso.` });
     if (b.advancing) list.push({ id: 'unage', cls: 'qitem active', raw: true, title: `Avançando para a ${next.name} — toque para cancelar`,
       label: `${icon('age')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(b.advancing.time / next.time * 100)}%"></i></span>` });
     // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
@@ -149,7 +149,7 @@ function researchActions(b) {
       locked, 
       id: 'research:' + t, icon: 'tech_' + t, tile: true, cls: 'rtile',
       label: `${info.short || info.name} ${done ? '✓' : lvl || G.tech[0][t] + 1}`,
-      sub: done ? 'completo' : locked ? `${icon('lock', 'ic-r')}Era II` : cost ? costHtml(cost) : 'em curso',
+      sub: done ? 'completo' : locked ? `${icon('lock', 'ic-r')}${AGES[TECH_LEVEL_AGE[nextTechLevel(0, t) - 1] - 1].short}` : cost ? costHtml(cost) : 'em curso',
       cost: cost || undefined, disabled: !lvl || !!b.research, title: `${info.name}: ${info.desc}`,
     };
   });
@@ -276,7 +276,7 @@ function renderSelection() {
 function singleSelectionHtml(e) {
   if (!e) return `<span class="dim">${isTouch() ? 'Toque numa unidade ou prédio' : 'Clique numa unidade ou prédio'}</span>`;
   if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}</small>`;
-  const name = DEF[e.type].name + (e.team && !/inimig/i.test(DEF[e.type].name) ? ' (inimigo)' : '');
+  const name = nameOf(e) + (e.team ? ' (inimigo)' : '');
   const head = `${icon(e.team === 0 ? e.type : '', 'ic-h')}${name} ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span>`;
   if (e.kind === 'u') {
     const carry = e.carry && e.phase !== 'drop' ? ` · ${e.carry} de ${RESOURCE_NAMES[e.carryType]}` : '';
@@ -286,7 +286,7 @@ function singleSelectionHtml(e) {
     const atk = u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
     const stats = e.type !== 'villager' ? ` · ataque ${atk} · alcance ${u.rng}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
-    return `${head}<small>${stateText(e)}${carry}${stats}${strong}</small>`;
+    return `${head}<small>${e.builder ? 'Encarregado · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }
   if (e.progress < 1) return `${head}<small>em construção ${Math.floor(e.progress * 100)}%</small>`;
   if (e.type === 'farm') {
@@ -302,6 +302,7 @@ function stateText(u) {
     if (u.phase === 'drop') return `Levando ${u.carry} de ${RESOURCE_NAMES[u.carryType]}`;
     if (u.phase !== 'work') return 'Indo coletar';
   }
+  if (u.state === 'build' && u.target && u.target.progress >= 1) return 'Consertando';
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) > u.target.size / 2 + 1.2) return 'Indo construir';
   return STATE_NAMES[u.state];
 }
@@ -397,18 +398,23 @@ export function updateUI() {
   // Botões rápidos
   $('idleCount').textContent = G.units.filter(u => u.team === 0 && u.type === 'villager' && u.state === 'idle').length;
   const keep = G.buildings.find(b => b.type === 'keep');
-  const keepIdle = keep && !keep.queue.length && used < cap && G.time > 10;
+  const keepIdle = keep && !keep.queue.length && !keep.advancing && used < cap && G.time > 10;
   $('btnHome').classList.toggle('warn', !!keepIdle);
   // População cheia e nenhuma casa sendo feita: atalho para construir casa
   const houseOnTheWay = G.buildings.some(b => b.team === 0 && b.type === 'house' && b.progress < 1);
   $('btnPop').hidden = !(used >= cap && cap < MAX_POP && !houseOnTheWay);
-  $('btnHome').title = keepIdle ? 'O castelo está parado: treine aldeões! (H)' : 'Ir até o castelo e selecioná-lo (H)';
+  $('btnHome').title = keepIdle ? 'A base está parada: treine aldeões! (H)' : 'Ir até a base e selecioná-la (H)';
+  // Ícone do botão Base acompanha a era
+  if ($('btnHome').dataset.era !== String(ageOf(0))) { $('btnHome').dataset.era = ageOf(0); $('btnHome').querySelector('img')?.replaceWith(document.createRange().createContextualFragment(icon('keep'))); }
   $('btnAlert').hidden = !(G.alertAt && G.time - G.alertAt.time < ALERT_SECONDS);
   $('btnSelect').classList.toggle('on', app.selectMode);
   $('btnClear').hidden = !G.selection.length;
   $('btnStop').hidden = !G.selection.some(e => e.kind === 'u' && e.team === 0);
   const trainer = G.selection.length === 1 && G.selection[0].kind === 'b' && G.selection[0].team === 0 && G.selection[0].progress >= 1 && BUILDINGS[G.selection[0].type].train;
   $('btnRally').hidden = !trainer;
+  const vsel = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
+  $('btnBuilder').hidden = !vsel.length;
+  $('btnBuilder').classList.toggle('on', vsel.length > 0 && vsel.every(v => v.builder));
   $('btnRally').classList.toggle('on', !!G.rallyMode);
   $('btnSpeed').querySelector('span').textContent = app.speed + 'x';
 
@@ -421,13 +427,14 @@ export function decorateStatic() {
   const put = (id, name, text) => { const el = $(id); if (el) el.innerHTML = icon(name) + (text ? `<span>${text}</span>` : ''); };
   put('btnIdle', 'villager', 'Parados <small id="idleCount">0</small>');
   put('btnArmy', 'soldier', 'Exército');
-  put('btnHome', 'keep', 'Castelo');
+  put('btnHome', 'keep', 'Base');
   put('btnSelect', 'area', 'Área');
   put('btnAlert', 'attack', 'Ir até o ataque');
   put('btnPop', 'house', 'Pop. cheia');
   put('btnMenu', 'menu', '');
   put('btnStop', 'stop', '');
   put('btnRally', 'rally', '');
+  put('btnBuilder', 'builder', '');
   put('btnClear', 'clear', '');
   for (const k of ['food', 'wood', 'gold']) {
     const i = document.querySelector(`.res i.${k}`);
@@ -443,7 +450,7 @@ export function decorateStatic() {
 export function goHome(select = false) {
   const keep = G.buildings.find(b => b.type === 'keep');
   if (!keep) return;
-  centerOn(keep.x + 1.5, keep.y + 2);
+  centerOn(keep.x + 2, keep.y + 2.5);
   if (select) { G.selection = [keep]; G.placing = null; G.attackMove = false; refreshActions(); updateUI(); }
 }
 
@@ -453,7 +460,7 @@ function popFullShortcut() {
   const keep = G.buildings.find(b => b.type === 'keep');
   const vs = G.units.filter(u => u.team === 0 && u.type === 'villager');
   if (!vs.length) { toast('Você não tem aldeões'); return; }
-  const score = u => (u.state === 'idle' ? 0 : u.state === 'build' ? 1000 : 50) + (keep ? Math.hypot(u.x - keep.x - 1.5, u.y - keep.y - 1.5) : 0);
+  const score = u => (u.state === 'idle' ? 0 : u.state === 'build' ? 1000 : 50) + (keep ? Math.hypot(u.x - keep.x - 2, u.y - keep.y - 2) : 0);
   const v = vs.reduce((a, b) => score(b) < score(a) ? b : a);
   // Sem aldeão parado: avisa de onde ele foi tirado (e se perdeu carga)
   const from = v.state === 'idle' ? '' : v.state === 'build' ? 'construindo' : v.state === 'gather' ? 'coletando' + (v.carry ? ` (levava ${v.carry} de ${RESOURCE_NAMES[v.carryType]})` : '') : 'ocupado';
@@ -489,6 +496,13 @@ function setupQuickButtons() {
   };
   $('btnMenu').onclick = showPauseMenu;
   $('btnSpeed').onclick = () => { cycleSpeed(1); };
+  $('btnBuilder').onclick = () => {
+    const vs = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
+    const on = !vs.every(v => v.builder);
+    vs.forEach(v => { v.builder = on; v.builderTimer = 0; });
+    toast(on ? `${vs.length > 1 ? vs.length + ' aldeões agora são encarregados' : 'Aldeão agora é encarregado'} de obras: constroem e consertam sozinhos (depois do ataque acabar)` : 'Deixou de ser encarregado de obras');
+    sfx('click'); updateUI();
+  };
   $('btnRally').onclick = () => {
     G.rallyMode = !G.rallyMode;
     if (G.rallyMode) toast(isTouch() ? 'Toque no mapa onde as unidades novas vão se reunir (num recurso: aldeões já vão coletar)' : 'Clique no mapa onde as unidades novas vão se reunir (num recurso: aldeões já vão coletar)');
@@ -513,7 +527,7 @@ const CONTROLS_HTML = `
   <li>Clique direito para mover, coletar, construir ou atacar</li>
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
   <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
-  <li>H: castelo · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra</li>
+  <li>H: base · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); clique direito ou Esc para · + / −: velocidade do jogo</li>
@@ -618,7 +632,7 @@ export const isPaused = () => app.paused;
 
 export function showIntro() {
   showOverlay(`<h2>Coroa de Pedra</h2>
-  <p>Seu reino começa com um <b>castelo</b> e três <b>aldeões</b>. No canto oposto do mapa, o reino vermelho começa igual: ele coleta, constrói, treina tropas e ataca quando se sentir forte. Derrube a <b>fortaleza vermelha</b> antes que ele derrube o seu castelo.</p>
+  <p>Seu reino começa com um <b>acampamento</b> e três <b>aldeões</b>. Avance pelas 5 eras até transformar o acampamento num <b>castelo</b>. No canto oposto do mapa, o reino vermelho começa igual: ele coleta, constrói, avança de era, treina tropas e ataca quando se sentir forte. Derrube a <b>base vermelha</b> antes que ele derrube a sua.</p>
   ${continueHtml()}
   <p><b>${savedInfo() ? 'Ou comece uma nova partida' : 'Escolha a dificuldade para começar'}</b></p>
   ${levelButtons()}
@@ -635,7 +649,7 @@ export function showEndScreen(won) {
   clearSave();
   sfx(won ? 'win' : 'lose');
   showOverlay(`<h2>${won ? 'Vitória!' : 'Derrota'}</h2>
-  <p>${won ? 'A fortaleza inimiga caiu. O reino é seu.' : 'Seu castelo foi destruído.'}</p>
+  <p>${won ? 'A base inimiga caiu. O reino é seu.' : 'Sua base foi destruída.'}</p>
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)} · ataques inimigos: ${G.ai.attacks}</p>
   <p><b>Jogar de novo</b></p>
   ${levelButtons()}

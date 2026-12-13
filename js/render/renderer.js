@@ -6,7 +6,7 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS } from '../config.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS } from '../config.js';
 import { fogOn, canSee } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds } from '../state.js';
 import { worldToScreen } from '../camera.js';
@@ -157,6 +157,7 @@ function drawEffects() {
   }
 }
 
+const BASE_BAR = [48, 52, 80, 92, 118];   // altura da barra da Base em cada era
 function drawHealthBars(list) {
   const z = cam.zoom;
   for (const [, e] of list) {
@@ -171,11 +172,12 @@ function drawHealthBars(list) {
     //  pronto   -> verde só se estiver danificado; amarela se estiver treinando
     if (e.kind === 'b') {
       const [x, y] = worldToScreen(e.x + e.size / 2, e.y + e.size / 2);
-      const h = (e.type === 'keep' || e.type === 'camp' ? 95 : e.walkable ? 22 : e.size * 24) * z;
+      const h = (DEF[e.type].base ? BASE_BAR[(G.age ? G.age[e.team] : 1) - 1] : e.walkable ? 22 : e.size * 24) * z;
       if (e.progress < 1) bar(x, y - h, 44 * z, e.progress, '#e7b53c');
       else {
         let row = 0;
         if (e.hp < e.maxHp) bar(x, y - h + 6 * row++, 44 * z, e.hp / e.maxHp, color);
+        if (e.advancing) bar(x, y - h + 6 * row++, 44 * z, e.advancing.time / AGES[G.age[e.team]].time, '#f5c623');
         if (e.queue.length) bar(x, y - h + 6 * row, 44 * z, e.queueTime / DEF[e.queue[0]].time, '#e7b53c');
       }
     }
