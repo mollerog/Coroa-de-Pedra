@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE } from './config.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf } from './state.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave } from './save.js';
@@ -130,11 +130,16 @@ function mainActions() {
   if (!units.length) return [];
   const list = [];
   // Menu de construção só com aldeões (com tropas junto, o botão é Atacar)
-  if (units.some(u => u.type === 'villager') && !units.some(u => u.type !== 'villager'))
-    BUILD_MENU.forEach(t => {
+  if (units.some(u => u.type === 'villager') && !units.some(u => u.type !== 'villager')) {
+    const tab = BUILD_TABS[G.buildTab] ? G.buildTab : 'eco';
+    // Coluna de abas: um botão com 3 partes (data-tab)
+    list.push({ id: 'tabs', cls: 'tabs', raw: true, title: 'Tipo de construção',
+      label: Object.entries(BUILD_TABS).map(([k, t]) => `<span data-tab="${k}" class="${k === tab ? 'on' : ''}">${t.label}</span>`).join('') });
+    BUILD_TABS[tab].items.forEach(t => {
       const locked = ageLock(0, BUILDINGS[t].age);
       list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].name, sub: locked ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : costHtml(BUILDINGS[t].cost), cost: BUILDINGS[t].cost, locked });
     });
+  }
   if (units.some(u => u.type !== 'villager')) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
   return list;
 }
@@ -171,6 +176,11 @@ function onActionClick(e) {
   if (btn.classList.contains('off')) { toast(btn.dataset.why || 'Indisponível'); sfx('error'); return; }
   sfx('click');
   switch (action) {
+    case 'tabs': {
+      const t = e.target.closest('[data-tab]');
+      if (t) G.buildTab = t.dataset.tab;
+      break;
+    }
     case 'cancel': G.placing = null; G.placeAt = false; break;
     case 'amove': G.attackMove = true; break;
     case 'cancelamove': G.attackMove = false; break;

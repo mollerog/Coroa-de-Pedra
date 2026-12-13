@@ -127,6 +127,12 @@ export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; n�
 export const SIGHT = { villager: 5, soldier: 5, archer: 7, cavalry: 6, keep: 9.5, camp: 9.5, tower: 8, default: 4 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
+// Menu de construção em abas (no celular não cabe tudo numa linha)
+export const BUILD_TABS = {
+  eco: { label: 'Economia', items: ['house', 'farm', 'store'] },
+  def: { label: 'Defesa',   items: ['tower'] },
+  mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith'] },
+};
 
 // ---------------------------------------------------------------------
 // Recursos do mapa
