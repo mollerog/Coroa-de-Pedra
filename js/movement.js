@@ -82,7 +82,7 @@ function freeSpot(x, y, used) {
 // as unidades mantêm a ordem lateral que já tinham, então os caminhos
 // não se cruzam. O grupo anda na velocidade do mais lento.
 // ---------------------------------------------------------------------
-const FORMATION_RANK = { soldier: 0, villager: 1, archer: 2 };
+const FORMATION_RANK = { soldier: 0, cavalry: 1, villager: 2, archer: 3 };
 const SPACING = 1.05;
 
 export function moveUnits(units, tx, ty) {

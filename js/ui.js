@@ -2,17 +2,17 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP } from './config.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS } from './config.js';
 import { G, app, canAfford, resourcesOf } from './state.js';
 import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
-import { popUsed, popCap, trainUnit, placeBuilding, canPlace, ghostPosition } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, canPlace, ghostPosition, nextTechLevel, startResearch, cancelResearch } from './buildings.js';
 
 const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const isTouch = () => matchMedia('(pointer:coarse)').matches;
-const PLURAL = { villager: 'Aldeões', soldier: 'Soldados', archer: 'Arqueiros' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', archer: 'Arqueiros', cavalry: 'Cavaleiros' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -63,8 +63,10 @@ function mainActions() {
   // Um prédio pronto que treina unidades: botões de treino + fila
   if (own.length === 1 && own[0].kind === 'b') {
     const b = own[0];
-    if (b.progress < 1 || !BUILDINGS[b.type].train) return [];
-    const list = BUILDINGS[b.type].train.map(t => ({ id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, sub: costHtml(UNITS[t].cost), cost: UNITS[t].cost }));
+    if (b.progress < 1) return [];
+    if (BUILDINGS[b.type].research) return researchActions(b);
+    if (!BUILDINGS[b.type].train) return [];
+    const list = BUILDINGS[b.type].train.map(t => ({ id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, sub: costHtml(UNITS[t].cost), cost: UNITS[t].cost, title: UNITS[t].strong }));
     // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
     b.queue.forEach((t, i) => list.push({
       id: 'unqueue:' + i, cls: 'qitem' + (i === 0 ? ' active' : ''), raw: true,
@@ -77,9 +79,33 @@ function mainActions() {
   const units = own.filter(e => e.kind === 'u');
   if (!units.length) return [];
   const list = [];
-  if (units.some(u => u.type === 'villager'))
+  // Menu de construção só com aldeões (com tropas junto, o botão é Atacar)
+  if (units.some(u => u.type === 'villager') && !units.some(u => u.type !== 'villager'))
     BUILD_MENU.forEach(t => list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].name, sub: costHtml(BUILDINGS[t].cost), cost: BUILDINGS[t].cost }));
   if (units.some(u => u.type !== 'villager')) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
+  return list;
+}
+
+// Ferreiro: uma peça por pesquisa (próximo nível) e, se estiver pesquisando,
+// a pesquisa atual com barra de progresso (toque cancela e devolve)
+function researchActions(b) {
+  const list = Object.entries(TECHS).map(([t, info]) => {
+    const lvl = nextTechLevel(0, t), done = G.tech[0][t] >= info.levels.length;
+    const cost = lvl ? info.levels[lvl - 1].cost : null;
+    return {
+      id: 'research:' + t, icon: 'tech_' + t, tile: true, cls: 'rtile',
+      label: `${info.short || info.name} ${done ? '✓' : lvl || G.tech[0][t] + 1}`,
+      sub: done ? 'completo' : cost ? costHtml(cost) : 'em curso',
+      cost: cost || undefined, disabled: !lvl || !!b.research, title: `${info.name}: ${info.desc}`,
+    };
+  });
+  if (b.research) {
+    const r = b.research, info = TECHS[r.tech].levels[r.level - 1];
+    list.push({
+      id: 'unresearch', cls: 'qitem active', raw: true, title: 'Pesquisando ' + TECHS[r.tech].name + ' — toque para cancelar',
+      label: `${icon('tech_' + r.tech)}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(r.time / info.time * 100)}%"></i></span>`,
+    });
+  }
   return list;
 }
 
@@ -102,6 +128,8 @@ function onActionClick(e) {
       break;
     case 'train': trainUnit(G.selection[0], arg); break;
     case 'unqueue': cancelQueued(G.selection[0], Number(arg)); break;
+    case 'research': if (!startResearch(G.selection[0], arg)) toast('Recursos insuficientes'); break;
+    case 'unresearch': cancelResearch(G.selection[0]); break;
   }
   refreshActions();
   updateUI();
@@ -169,7 +197,8 @@ function singleSelectionHtml(e) {
   const head = `${icon(e.team === 0 ? e.type : '', 'ic-h')}${name} ${hpBar(e.hp / e.maxHp)}`;
   if (e.kind === 'u') {
     const carry = e.carry ? ` · levando ${e.carry} de ${RESOURCE_NAMES[e.carryType]}` : '';
-    return `${head}<small>${STATE_NAMES[e.state]}${carry}</small>`;
+    const strong = UNITS[e.type].strong ? ' · ' + UNITS[e.type].strong.split(' · ')[0] : '';
+    return `${head}<small>${STATE_NAMES[e.state]}${carry}${strong}</small>`;
   }
   if (e.progress < 1) return `${head}<small>em construção ${Math.floor(e.progress * 100)}%</small>`;
   if (e.type === 'farm') {

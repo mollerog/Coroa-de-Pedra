@@ -1,8 +1,8 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP } from './config.js';
-import { G, tileIndex, inBounds, canAfford, pay } from './state.js';
+import { DEF, UNITS, MAX_POP, TECHS } from './config.js';
+import { G, tileIndex, inBounds, canAfford, pay, resourcesOf } from './state.js';
 import { addBuilding, addUnit } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild } from './units.js';
@@ -29,6 +29,7 @@ export function updateBuilding(b, dt) {
   if (b.hitFlash > 0) b.hitFlash -= dt;
   if (b.progress < 1) return;
   updateBuildingDefense(b, dt);
+  if (b.research) updateResearch(b, dt);
 
   // Fila de treino
   if (!b.queue.length) return;
@@ -44,6 +45,49 @@ export function updateBuilding(b, dt) {
   const type = b.queue.shift();
   const [x, y] = spawnTileNear(b);
   addUnit(type, x + 0.5, y + 0.5, b.team);
+  // Primeira vez que você treina cada tropa: explica contra quem ela é forte
+  if (b.team === 0 && UNITS[type].strong && !(G.seen ||= {})[type]) {
+    G.seen[type] = true;
+    toast(`${UNITS[type].name}: ${UNITS[type].strong}`);
+  }
+}
+
+// ---------------------------------------------------------------------
+// PESQUISAS (Ferreiro): uma por vez em cada ferreiro
+// ---------------------------------------------------------------------
+// Próximo nível de uma pesquisa para o time (0 = já no máximo).
+// Conta também o que já está sendo pesquisado em algum ferreiro.
+export function nextTechLevel(team, tech) {
+  if (G.buildings.some(b => b.team === team && b.research && b.research.tech === tech)) return 0;
+  const lvl = G.tech[team][tech] + 1;
+  return lvl <= TECHS[tech].levels.length ? lvl : 0;
+}
+
+export function startResearch(b, tech) {
+  if (b.research || b.progress < 1) return false;
+  const lvl = nextTechLevel(b.team, tech);
+  if (!lvl) return false;
+  const { cost } = TECHS[tech].levels[lvl - 1];
+  if (!canAfford(cost, b.team)) return false;
+  pay(cost, b.team);
+  b.research = { tech, level: lvl, time: 0 };
+  return true;
+}
+
+export function cancelResearch(b) {
+  if (!b.research) return;
+  const res = resourcesOf(b.team);
+  for (const [k, v] of Object.entries(TECHS[b.research.tech].levels[b.research.level - 1].cost)) res[k] += v;
+  b.research = null;
+}
+
+function updateResearch(b, dt) {
+  const r = b.research, info = TECHS[r.tech].levels[r.level - 1];
+  r.time += dt;
+  if (r.time < info.time) return;
+  G.tech[b.team][r.tech] = r.level;
+  b.research = null;
+  if (b.team === 0) toast(`Pesquisa concluída: ${TECHS[r.tech].name} ${r.level}`);
 }
 
 // Coloca uma unidade na fila (paga com os recursos do time do prédio).

@@ -17,7 +17,7 @@ const SHADOW = 'rgba(0,0,0,.2)';
 export function drawBuilding(b) {
   if (b.type === 'farm') return drawFarm(b);
   if (b.progress < 1) return drawConstruction(b);
-  const draw = { keep: drawCastle, camp: drawCastle, house: drawHouse, store: drawStore, barracks: drawBarracks }[b.type];
+  const draw = { keep: drawCastle, camp: drawCastle, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith }[b.type];
   draw(b);
 }
 
@@ -120,4 +120,45 @@ function drawBarracks(b) {
   ctx.fillStyle = TEAM_COLORS[team];
   ctx.beginPath(); ctx.moveTo(a[0], a[1] - 4 * z); ctx.lineTo(c[0], c[1] - 4 * z);
   ctx.lineTo(c[0], c[1] - 18 * z); ctx.lineTo(a[0], a[1] - 18 * z); ctx.fill();
+}
+
+// Estábulo: celeiro de madeira com portão largo, fardos de feno e cerca
+function drawStable(b) {
+  const { x, y, team } = b, z = cam.zoom;
+  floor(x, y, 3, 3, SHADOW);
+  box(x + 0.35, y + 0.35, 2.3, 2.1, 18, ['#b06a3c', '#8e5130', '#723f25']);      // celeiro vermelho
+  pyramid(x + 0.25, y + 0.25, 2.5, 2.3, 18, 16, '#6e4a2c', '#553822');
+  doorway([x + 1.0, y + 2.45], [x + 2.0, y + 2.45], 14, '#2a1c12');            // portão largo
+  // X branco do portão
+  const a = worldToScreen(x + 1.0, y + 2.45), c = worldToScreen(x + 2.0, y + 2.45);
+  ctx.strokeStyle = '#e9e2cf'; ctx.lineWidth = 1.4 * z;
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1] - 14 * z); ctx.moveTo(c[0], c[1]); ctx.lineTo(a[0], a[1] - 14 * z); ctx.stroke();
+  // fardos de feno na frente
+  box(x + 2.65, y + 1.0, 0.3, 0.45, 6, ['#e2c55a', '#c4a43c', '#a68a2e']);
+  box(x + 2.65, y + 1.55, 0.3, 0.45, 6, ['#e2c55a', '#c4a43c', '#a68a2e']);
+  box(x + 2.65, y + 1.25, 0.3, 0.45, 6, ['#e2c55a', '#c4a43c', '#a68a2e'], 6);
+  flag(worldToScreen(x + 0.35, y + 2.45), 30, TEAM_COLORS[team], G.time);
+}
+
+// Ferreiro: oficina de pedra escura, chaminé com fumaça e bigorna na frente
+function drawBlacksmith(b) {
+  const { x, y, team } = b, z = cam.zoom;
+  floor(x, y, 2, 2, SHADOW);
+  box(x + 0.25, y + 0.25, 1.5, 1.5, 14, ['#8f8a82', '#6f6a63', '#59554f']);
+  pyramid(x + 0.15, y + 0.15, 1.7, 1.7, 14, 10, '#4a4f57', '#3a3e45');
+  box(x + 0.3, y + 0.3, 0.35, 0.35, 30, ['#7a5a48', '#5e4436', '#4a352a']);    // chaminé
+  // fumaça subindo
+  const [sx, sy] = worldToScreen(x + 0.47, y + 0.47);
+  for (let i = 0; i < 3; i++) {
+    const t = (G.time * 0.6 + i / 3) % 1;
+    ctx.fillStyle = `rgba(200,200,200,${0.45 * (1 - t)})`;
+    ctx.beginPath(); ctx.arc(sx + Math.sin(t * 6 + i) * 3 * z, sy - (34 + t * 22) * z, (3 + t * 4) * z, 0, Math.PI * 2); ctx.fill();
+  }
+  doorway([x + 0.7, y + 1.75], [x + 1.2, y + 1.75], 10, '#ff8a3a');            // brilho da forja
+  // bigorna
+  box(x + 1.82, y + 1.2, 0.14, 0.3, 4, ['#3c3f44', '#2c2e32', '#222427']);
+  box(x + 1.78, y + 1.1, 0.22, 0.5, 2.5, ['#55595f', '#3c3f44', '#2c2e32'], 4);
+  ctx.fillStyle = TEAM_COLORS[team];
+  const p = worldToScreen(x + 1.75, y + 0.5);
+  ctx.fillRect(p[0] - 1 * z, p[1] - 12 * z, 5 * z, 7 * z);                     // placa na cor do time
 }

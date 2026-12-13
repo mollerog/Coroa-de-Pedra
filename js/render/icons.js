@@ -94,7 +94,34 @@ function sword(g, angle) {
   g.restore();
 }
 
+// Flecha inclinada com ponta de ferro e penas
+function arrow(g) {
+  g.save(); g.translate(64, 64); g.rotate(-Math.PI / 4);
+  g.fillStyle = '#8a5a2b'; g.fillRect(-50, -4, 84, 8);                                   // haste
+  g.fillStyle = '#c9ced4'; g.beginPath(); g.moveTo(54, 0); g.lineTo(30, -16); g.lineTo(34, 0); g.lineTo(30, 16); g.closePath(); g.fill();
+  g.fillStyle = '#7d848c'; g.beginPath(); g.moveTo(54, 0); g.lineTo(34, 0); g.lineTo(30, 16); g.closePath(); g.fill();
+  g.fillStyle = '#e9e2cf'; g.beginPath(); g.moveTo(-54, 0); g.lineTo(-40, -16); g.lineTo(-30, -16); g.lineTo(-40, 0); g.lineTo(-30, 16); g.lineTo(-40, 16); g.closePath(); g.fill();
+  g.restore();
+}
+// "+" dourado no canto: indica melhoria
+function plus(g) {
+  g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(100, 100, 24, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#e7b53c'; g.fillRect(86, 95, 28, 10); g.fillRect(95, 86, 10, 28);
+}
+
 const ACTION_ICONS = {
+  // Pesquisas do Ferreiro
+  tech_melee: g => { sword(g, Math.PI / 5); plus(g); },
+  tech_ranged: g => { arrow(g); plus(g); },
+  tech_armor: g => {                          // cota de malha
+    g.fillStyle = '#8c9196';
+    g.beginPath(); g.moveTo(40, 14); g.lineTo(88, 14); g.lineTo(116, 40); g.lineTo(100, 56); g.lineTo(92, 48); g.lineTo(92, 114);
+    g.lineTo(36, 114); g.lineTo(36, 48); g.lineTo(28, 56); g.lineTo(12, 40); g.closePath(); g.fill();
+    g.fillStyle = '#6f757b';
+    for (let y = 26; y < 112; y += 10) for (let x = 40 + (y % 20 ? 5 : 0); x < 90; x += 10) { g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#16261b'; g.beginPath(); g.arc(64, 14, 13, 0, Math.PI); g.fill();     // gola
+    plus(g);
+  },
   attack: g => { sword(g, -Math.PI / 4); sword(g, Math.PI / 4); },
   // Parar: escudo com uma barra (a tropa "segura" posição)
   stop: g => {
@@ -124,8 +151,8 @@ const ACTION_ICONS = {
 };
 
 export function buildIcons() {
-  for (const t of ['villager', 'soldier', 'archer']) ICONS[t] = unitIcon(t);
-  for (const t of ['keep', 'house', 'farm', 'store', 'barracks']) ICONS[t] = buildingIcon(t);
+  for (const t of ['villager', 'soldier', 'archer', 'cavalry']) ICONS[t] = unitIcon(t);
+  for (const t of ['keep', 'house', 'farm', 'store', 'barracks', 'stable', 'blacksmith']) ICONS[t] = buildingIcon(t);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
   ICONS.gold = resourceIcon('gold');
   ICONS.food = resourceIcon('berry');

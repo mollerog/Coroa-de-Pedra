@@ -31,6 +31,19 @@ export function nearestThreat(pos, team, radius) {
   return best;
 }
 
+// ---------- dano: base + pesquisa + bônus do triângulo - armadura ----------
+const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';
+export function armorOf(target) {
+  return isTroop(target) ? G.tech[target.team].armor : 0;
+}
+export function attackOf(u, target) {
+  const d = DEF[u.type], tech = G.tech[u.team];
+  let dmg = d.dmg;
+  if (u.type !== 'villager') dmg += d.melee ? tech.melee * 2 : tech.ranged;
+  if (target && target.kind === 'u' && d.bonus && d.bonus[target.type]) dmg += d.bonus[target.type];
+  return Math.max(1, dmg - armorOf(target));
+}
+
 // Está marchando para lutar? (atacante da IA ou "atacar movendo" do jogador)
 export const isAggressive = u => !!(u.raider || u.amove);
 
@@ -86,7 +99,7 @@ export function updateAttack(u, dt) {
     if (u.cooldown <= 0) {
       u.cooldown = d.cd; u.attackAnim = 0.3;
       if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty);
-      damage(t, d.dmg, u);
+      damage(t, attackOf(u, t), u);
     }
     return;
   }
@@ -113,7 +126,7 @@ export function updateBuildingDefense(b, dt) {
   if (!e) return;
   b.cooldown = d.cd;
   shootArrow(center.x, center.y, e.x, e.y, 40);
-  damage(e, d.dmg, b);
+  damage(e, Math.max(1, d.dmg + G.tech[b.team].ranged - armorOf(e)), b);
 }
 
 // Acabou a luta (alvo morreu ou ficou inalcançável): atacante da IA escolhe

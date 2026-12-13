@@ -269,3 +269,9 @@ img.qx { width: 16px; height: 16px; top: -5px; right: -5px; }
 .chip img.ic { width: 24px; height: 24px; }
 .chip .cn { font-size: 15px; }
 .chip .hp { width: 20px; }
+
+/* peças encolhem um pouco se não couberem (6 construções em 360 px) */
+#actions button.tile { flex: 0 1 56px; min-width: 47px; }
+#actions button.qitem { flex: none; }
+@media (max-width: 380px) { button.tile .n { font-size: 10px; } }
+#actions button.tile.rtile { flex: 0 1 76px; }

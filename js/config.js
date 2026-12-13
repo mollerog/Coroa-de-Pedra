@@ -31,22 +31,51 @@ export const RESOURCE_SEARCH_RADIUS = 10;
 //   courage          = só ataca se o exército dele for X vezes o seu
 //                      (1.5 = precisa ser 50% maior; 1.0 = basta empatar)
 //   secondBarracksAt = com quantos aldeões constrói um 2º quartel
+//   maxArmy          = maior exército que ele junta para atacar
+//   counter          = chance de treinar a unidade que vence o seu exército
+//                      (0 = treina sem pensar, 0.9 = quase sempre reage)
+//   maxTech          = até que nível pesquisa no Ferreiro (0 = não pesquisa)
 // ---------------------------------------------------------------------
 export const DIFFICULTY = {
-  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 420, firstAttackSize: 4, attackGrowth: 2, courage: 1.0, secondBarracksAt: 99, maxArmy: 6 },
-  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 3, courage: 1.2, secondBarracksAt: 99, maxArmy: 10 },
-  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, courage: 1.0, secondBarracksAt: 14, maxArmy: 30 },
+  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 420, firstAttackSize: 4, attackGrowth: 2, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0 },
+  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 3, courage: 1.2, secondBarracksAt: 99, maxArmy: 10, counter: 0.6, maxTech: 1 },
+  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 2 },
 };
 
 // ---------------------------------------------------------------------
 // Unidades
 //   hp = vida, spd = velocidade (casas/seg), dmg = dano, rng = alcance,
 //   cd = tempo entre ataques (seg), cost = custo, time = tempo de treino
+//   bonus = dano extra contra um tipo (o "triângulo"):
+//     Lanceiro ganha do Cavaleiro, Cavaleiro ganha do Arqueiro,
+//     Arqueiro ganha do Lanceiro.
+//   melee = luta corpo a corpo (pesquisa "Forja"); senão é à distância
+//   strong = texto de ajuda mostrado no jogo
 // ---------------------------------------------------------------------
 export const UNITS = {
-  villager: { name: 'Aldeão',   hp: 25, spd: 1.6,  dmg: 3, rng: 1, cd: 1.2, cost: { food: 50 },            time: 10 },
-  soldier:  { name: 'Soldado',  hp: 70, spd: 1.45, dmg: 8, rng: 1, cd: 1.0, cost: { food: 60, gold: 20 },  time: 14 },
-  archer:   { name: 'Arqueiro', hp: 35, spd: 1.5,  dmg: 6, rng: 5, cd: 1.6, cost: { food: 30, wood: 40 },  time: 12 },
+  villager: { name: 'Aldeão',    hp: 25, spd: 1.6,  dmg: 3, rng: 1, cd: 1.2, cost: { food: 50 },            time: 10 },
+  // O tipo interno continua "soldier"; no jogo ele se chama Lanceiro
+  soldier:  { name: 'Lanceiro',  hp: 70, spd: 1.45, dmg: 6, rng: 1, cd: 1.0, cost: { food: 60, gold: 20 },  time: 14,
+              melee: true, bonus: { cavalry: 14 }, strong: 'Forte contra Cavaleiro · fraco contra Arqueiro' },
+  archer:   { name: 'Arqueiro',  hp: 35, spd: 1.5,  dmg: 6, rng: 5, cd: 1.4, cost: { food: 30, wood: 40 },  time: 12,
+              bonus: { soldier: 6 }, strong: 'Forte contra Lanceiro · fraco contra Cavaleiro' },
+  cavalry:  { name: 'Cavaleiro', hp: 90, spd: 2.3,  dmg: 7, rng: 1, cd: 1.1, cost: { food: 60, gold: 50 },  time: 18,
+              melee: true, bonus: { archer: 6 }, strong: 'Forte contra Arqueiro · fraco contra Lanceiro' },
+};
+
+// ---------------------------------------------------------------------
+// Pesquisas do Ferreiro (2 níveis cada). Valem só para o time que pesquisou.
+//   melee  = +2 de ataque por nível para Lanceiro e Cavaleiro
+//   ranged = +1 de ataque por nível para Arqueiro (flechas do castelo também)
+//   armor  = -1 de dano recebido por nível nas tropas (nunca menos que 1)
+// ---------------------------------------------------------------------
+export const TECHS = {
+  melee:  { name: 'Forja',       desc: '+2 de ataque para Lanceiro e Cavaleiro',
+            levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 200, gold: 150 }, time: 40 }] },
+  ranged: { name: 'Flechas de ferro', short: 'Flechas', desc: '+1 de ataque para Arqueiros e flechas do castelo',
+            levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 150, gold: 125 }, time: 40 }] },
+  armor:  { name: 'Cota de malha', short: 'Armadura', desc: '-1 de dano recebido pelas tropas',
+            levels: [{ cost: { food: 100, gold: 75 }, time: 30 }, { cost: { food: 200, gold: 175 }, time: 45 }] },
 };
 
 // ---------------------------------------------------------------------
@@ -60,6 +89,8 @@ export const BUILDINGS = {
   house:    { name: 'Casa',              hp: 300,  size: 2, pop: 5, cost: { wood: 30 },  buildTime: 12 },
   store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
   barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer'] },
+  stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry'] },
+  blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true },
   // A fortaleza é o castelo do inimigo: mesmos números do seu castelo
   camp:     { name: 'Fortaleza inimiga', hp: 1200, size: 3, pop: 5, drop: true, train: ['villager'], rng: 6, dmg: 6, cd: 1.5 },
   // Fazenda: dá para andar por cima (walkable), 1 fazendeiro por vez.
@@ -69,7 +100,7 @@ export const BUILDINGS = {
 };
 
 // Quais construções aparecem no menu do aldeão
-export const BUILD_MENU = ['house', 'farm', 'store', 'barracks'];
+export const BUILD_MENU = ['house', 'farm', 'store', 'barracks', 'stable', 'blacksmith'];
 
 // ---------------------------------------------------------------------
 // Recursos do mapa

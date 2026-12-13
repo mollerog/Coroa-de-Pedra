@@ -75,6 +75,7 @@ export function drawUnit(u) {
   if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda
 
   const color = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team];
+  if (u.type === 'cavalry') { drawCavalry(u, color); ctx.restore(); return; }
   const legSwing = u.walking ? Math.sin(G.time * 13 + u.id) * 2.6 : 0;
   ctx.strokeStyle = '#3b2c20'; ctx.lineWidth = 2.3;
   ctx.beginPath();
@@ -128,4 +129,37 @@ function drawArcher(u, color) {
   const bx = 4 + 7 * Math.cos(1.25), by = 7 * Math.sin(1.25);                              // corda
   ctx.strokeStyle = '#ddd'; ctx.lineWidth = 0.7;
   ctx.beginPath(); ctx.moveTo(bx, -14 - by); ctx.lineTo(u.attackAnim > 0 ? bx : bx - 3, -14); ctx.lineTo(bx, -14 + by); ctx.stroke();
+}
+
+// Cavaleiro: cavalo marrom com manta na cor do time, cavaleiro de elmo e espada
+function drawCavalry(u, color) {
+  const gallop = u.walking ? Math.sin(G.time * 16 + u.id) * 3 : 0;
+  ellipse(0, 0, 12, 4, 'rgba(0,0,0,.22)');
+  // pernas (as de trás mais escuras)
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = '#4e3420';
+  ctx.beginPath(); ctx.moveTo(-6, -9); ctx.lineTo(-7 - gallop, 0); ctx.moveTo(6, -9); ctx.lineTo(7 + gallop, 0); ctx.stroke();
+  ctx.strokeStyle = '#6b4728';
+  ctx.beginPath(); ctx.moveTo(-4, -9); ctx.lineTo(-3 + gallop, 0); ctx.moveTo(8, -9); ctx.lineTo(9 - gallop, 0); ctx.stroke();
+  // rabo
+  line(-11, -14, -14, -6, '#3b2716', 2.5);
+  // corpo, pescoço e cabeça
+  ellipse(0, -12, 11.5, 5.2, '#8a5a32');
+  poly([[6, -15], [9, -24], [13, -24], [11, -12]], '#8a5a32');
+  ellipse(13.5, -23, 4.6, 2.6, '#8a5a32');
+  poly([[7, -16], [9, -25], [11, -25], [9, -15]], '#3b2716');            // crina
+  circle(14.5, -24, 0.8, '#1a1a1a');                                    // olho
+  // manta na cor do time
+  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-5, -17, 10, 7, 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-5, -11.5, 10, 1.2);
+  // cavaleiro
+  ctx.fillStyle = '#8c9196'; ctx.beginPath(); ctx.roundRect(-3.8, -27, 7.6, 10, 2); ctx.fill();
+  ctx.fillStyle = color; ctx.fillRect(-2, -27, 4, 10);
+  circle(0, -30, 3.3, SKIN);
+  ctx.fillStyle = '#a7adb3'; ctx.beginPath(); ctx.arc(0, -31, 3.8, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = color; ctx.fillRect(-0.8, -36.5, 1.6, 3);               // pluma
+  // espada (desce quando ataca)
+  ctx.save(); ctx.translate(3, -24); ctx.rotate(u.attackAnim > 0 ? 0.9 : -0.5);
+  line(0, 0, 0, -11, '#dfe3e8', 2); line(-2.5, 0, 2.5, 0, '#c9a24a', 1.6);
+  ctx.restore();
 }

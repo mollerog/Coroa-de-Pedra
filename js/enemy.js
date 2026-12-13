@@ -8,16 +8,18 @@
 //   1. Defesa     - se você chegou perto da base dele, o exército reage
 //   2. Economia   - treina aldeões e manda os parados coletarem
 //   3. Construção - casas quando falta população, quartel, fazendas
-//   4. Exército   - treina soldados e arqueiros e junta perto da base
+//   4. Exército   - treina lanceiros, arqueiros e cavaleiros (no Normal e
+//                   Difícil, escolhe o que vence o seu exército) e pesquisa
+//                   no Ferreiro; junta as tropas perto da base
 //   5. Ataque     - ataca quando o exército é grande o bastante e
 //                   mais forte do que o seu (não tem mais relógio fixo)
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, START_RESOURCES, MAP_SIZE, MAX_POP } from './config.js';
+import { DIFFICULTY, BUILDINGS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS } from './config.js';
 import { G, canAfford, pay, tileIndex, inBounds } from './state.js';
 import { distanceTo } from './pathfinding.js';
-import { createFoundation, popUsed, popCap, canPlace, queueUnit } from './buildings.js';
+import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel } from './buildings.js';
 import { nearestEnemy, nearestThreat } from './combat.js';
 import { startGather, startBuild, findFreeFarm } from './units.js';
 import { moveUnits } from './movement.js';
@@ -42,7 +44,7 @@ export function createAIState(level) {
 }
 
 // Força aproximada de um grupo (aldeão não conta)
-const POWER = { soldier: 1, archer: 0.8, villager: 0 };
+const POWER = { soldier: 1, archer: 0.8, cavalry: 1.2, villager: 0 };
 const armyPower = units => units.reduce((s, u) => s + POWER[u.type], 0);
 
 // ---------------------------------------------------------------------
@@ -126,7 +128,9 @@ function assignIdleVillagers(ctx) {
 
   // Proporção desejada: sem quartel não precisa de ouro
   const hasBarracks = buildings.some(b => b.type === 'barracks');
-  const want = hasBarracks ? { food: 0.4, wood: 0.35, gold: 0.25 } : { food: 0.5, wood: 0.5, gold: 0 };
+  const goldHungry = buildings.some(b => b.type === 'stable' || b.type === 'blacksmith');
+  const want = !hasBarracks ? { food: 0.5, wood: 0.5, gold: 0 }
+    : goldHungry ? { food: 0.4, wood: 0.3, gold: 0.3 } : { food: 0.4, wood: 0.35, gold: 0.25 };
   const count = { food: 0, wood: 0, gold: 0 };
   for (const u of villagers) if (u.state === 'gather' || u.job) count[GIVES[u.gatherType || u.job?.gatherType]]++;
 
@@ -138,9 +142,9 @@ function assignIdleVillagers(ctx) {
   }
 }
 
-// A cada 10 s: se um recurso está sobrando (> 400) e outro faltando (< 150),
-// tira 2 aldeões do que sobra e manda para o que falta.
-const STOCK_HIGH = 400, STOCK_LOW = 150;
+// A cada 10 s: se um recurso está sobrando (> 300) e outro está bem abaixo
+// (menos da metade, e < 250), tira 3 aldeões do que sobra e manda para o que falta.
+const STOCK_HIGH = 300, STOCK_LOW = 250;
 function rebalanceVillagers(ctx) {
   const ai = G.ai;
   ai.rebalanceTimer -= THINK_INTERVAL;
@@ -150,8 +154,8 @@ function rebalanceVillagers(ctx) {
   const kinds = hasBarracks ? ['food', 'wood', 'gold'] : ['food', 'wood'];
   const rich = kinds.reduce((a, b) => ai.res[a] > ai.res[b] ? a : b);
   const poor = kinds.reduce((a, b) => ai.res[a] < ai.res[b] ? a : b);
-  if (ai.res[rich] < STOCK_HIGH || ai.res[poor] > STOCK_LOW) return;
-  const movers = ctx.villagers.filter(u => u.state === 'gather' && GIVES[u.gatherType] === rich && u.carry < 5).slice(0, 2);
+  if (ai.res[rich] < STOCK_HIGH || ai.res[poor] > Math.min(STOCK_LOW, ai.res[rich] / 2)) return;
+  const movers = ctx.villagers.filter(u => u.state === 'gather' && GIVES[u.gatherType] === rich && u.carry < 5).slice(0, 3);
   for (const u of movers) sendToGather(u, poor, ctx);
 }
 
@@ -206,9 +210,29 @@ function manageBuildings(ctx) {
   if (popCap(1) - popUsed(1) <= 2 && popCap(1) < MAX_POP && !unfinished('house') && canAfford(BUILDINGS.house.cost, 1)) {
     build('house', pickBuilders(villagers, 1), ctx);
   }
+  // Fazendas: quando as frutas perto da base estão acabando, faz fazendas
+  // antes de gastar madeira com outras coisas (comida é o que mais falta)
+  const berriesNear = G.resources.filter(r => r.type === 'berry' && Math.hypot(r.x - ctx.center.x, r.y - ctx.center.y) < 12).length;
+  if (berriesNear < 3 && count('farm') < Math.ceil(villagers.length * 0.4) && !unfinished('farm')) {
+    if (!canAfford(BUILDINGS.farm.cost, 1)) return;   // guarda madeira para a fazenda
+    build('farm', pickBuilders(villagers, 1), ctx);
+  }
   // Quartel
   if (count('barracks') === 0 && villagers.length >= d.barracksAt && canAfford(BUILDINGS.barracks.cost, 1)) {
     build('barracks', pickBuilders(villagers, 2), ctx);
+  }
+  // Seu exército é de arqueiros? Quem reage (Normal/Difícil) corre para o
+  // Estábulo, guardando madeira para ele
+  if (d.counter && count('barracks') >= 1 && count('stable') === 0 && playerMostly('archer')) {
+    if (!canAfford(BUILDINGS.stable.cost, 1)) return;
+    build('stable', pickBuilders(villagers, 2), ctx);
+  }
+  // Estábulo (depois do quartel) e Ferreiro (se a dificuldade pesquisa)
+  if (count('barracks') >= 1 && count('stable') === 0 && villagers.length >= d.barracksAt + 3 && canAfford(BUILDINGS.stable.cost, 1) && !unfinished('barracks')) {
+    build('stable', pickBuilders(villagers, 2), ctx);
+  }
+  if (d.maxTech > 0 && count('stable') >= 1 && count('blacksmith') === 0 && villagers.length >= d.barracksAt + 5 && canAfford(BUILDINGS.blacksmith.cost, 1)) {
+    build('blacksmith', pickBuilders(villagers, 1), ctx);
   }
   // Segundo quartel (só no Difícil)
   if (count('barracks') === 1 && villagers.length >= d.secondBarracksAt && canAfford(BUILDINGS.barracks.cost, 1) && !unfinished('barracks')) {
@@ -283,13 +307,66 @@ function trainUnits(ctx, underAttack) {
   // Teto do exército em casa: o próximo ataque + 2, ou um pouco mais que o
   // seu exército. Sem isso ele junta tropas sem limite enquanto espera.
   if (!underAttack && ctx.homeArmy.length >= armyCap(d)) return;
-  const archers = army.filter(u => u.type === 'archer').length;
+  const wanted = counterPick(d);
   for (const b of buildings) {
-    if (b.type !== 'barracks' || b.progress < 1 || b.queue.length >= 1) continue;
-    // Pelo menos 1 arqueiro para cada 2 soldados; com madeira sobrando, mais arqueiros
-    const res = G.ai.res;
-    const type = archers < army.length / 3 || res.wood > res.gold * 1.5 + 100 ? 'archer' : 'soldier';
-    queueUnit(b, type) || queueUnit(b, type === 'archer' ? 'soldier' : 'archer');
+    if (b.progress < 1 || b.queue.length >= 1 || !['barracks', 'stable'].includes(b.type)) continue;
+    const list = BUILDINGS[b.type].train;
+    // Quer outra unidade que este prédio não faz? Às vezes espera (guarda recurso)
+    // (a chance de reagir já foi sorteada em counterPick)
+    if (wanted && !list.includes(wanted) && buildings.some(o => o !== b && o.progress >= 1 && BUILDINGS[o.type].train?.includes(wanted))) continue;
+    // Quer uma unidade específica (para vencer o seu exército)? Espera juntar
+    // recurso para ela em vez de treinar outra coisa.
+    if (wanted && list.includes(wanted)) { queueUnit(b, wanted); continue; }
+    const type = defaultUnit(b, army);
+    queueUnit(b, type) || list.some(t => t !== type && queueUnit(b, t));
+  }
+  research(ctx);
+}
+
+// Triângulo: Lanceiro > Cavaleiro > Arqueiro > Lanceiro.
+// A cada 20 s sorteia (com chance "counter") se vai treinar o que vence o
+// tipo mais comum do seu exército. A decisão vale pelos 20 s inteiros.
+const COUNTER = { soldier: 'archer', archer: 'cavalry', cavalry: 'soldier' };
+const COUNTER_PERIOD = 20;
+function counterPick(d) {
+  const ai = G.ai;
+  if (G.time >= (ai.counterUntil || 0)) {
+    ai.counterUntil = G.time + COUNTER_PERIOD;
+    ai.reacting = !!d.counter && Math.random() < d.counter;
+  }
+  if (!ai.reacting) return null;
+  const count = { soldier: 0, archer: 0, cavalry: 0 };
+  for (const u of G.units) if (u.team === 0 && count[u.type] !== undefined) count[u.type]++;
+  const [top, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+  return n ? COUNTER[top] : null;
+}
+
+// O seu exército tem pelo menos 3 deste tipo e ele é o mais comum?
+function playerMostly(type) {
+  const count = { soldier: 0, archer: 0, cavalry: 0 };
+  for (const u of G.units) if (u.team === 0 && count[u.type] !== undefined) count[u.type]++;
+  return count[type] >= 3 && Object.values(count).every(n => n <= count[type]);
+}
+
+// Sem pensar no seu exército: mistura conforme os recursos
+function defaultUnit(b, army) {
+  if (b.type === 'stable') return 'cavalry';
+  const res = G.ai.res;
+  const archers = army.filter(u => u.type === 'archer').length;
+  return archers < army.length / 3 || res.wood > res.gold * 1.5 + 100 ? 'archer' : 'soldier';
+}
+
+// Ferreiro: pesquisa até o nível da dificuldade, sem gastar o ouro todo
+function research({ d, buildings }) {
+  if (!d.maxTech) return;
+  const smith = buildings.find(b => b.type === 'blacksmith' && b.progress >= 1 && !b.research);
+  if (!smith) return;
+  for (const tech of ['armor', 'melee', 'ranged']) {
+    const lvl = nextTechLevel(1, tech);
+    if (!lvl || lvl > d.maxTech) continue;
+    const cost = TECHS[tech].levels[lvl - 1].cost, res = G.ai.res;
+    if ((res.gold || 0) < (cost.gold || 0) + 40 || (res.food || 0) < (cost.food || 0) + 60) continue;
+    if (startResearch(smith, tech)) return;
   }
 }
 
