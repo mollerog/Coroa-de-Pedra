@@ -60,7 +60,8 @@ export const BUILDINGS = {
   house:    { name: 'Casa',              hp: 300,  size: 2, pop: 5, cost: { wood: 30 },  buildTime: 12 },
   store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
   barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer'] },
-  camp:     { name: 'Fortaleza inimiga', hp: 1500, size: 3, pop: 5, drop: true, train: ['villager'], rng: 6, dmg: 6, cd: 1.5 },
+  // A fortaleza é o castelo do inimigo: mesmos números do seu castelo
+  camp:     { name: 'Fortaleza inimiga', hp: 1200, size: 3, pop: 5, drop: true, train: ['villager'], rng: 6, dmg: 6, cd: 1.5 },
   // Fazenda: dá para andar por cima (walkable), 1 fazendeiro por vez.
   // food = comida por plantio, gatherTime = segundos por 1 de comida.
   // Quando acaba, é replantada automaticamente se houver madeira (mesmo custo).

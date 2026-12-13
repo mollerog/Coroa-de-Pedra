@@ -105,10 +105,8 @@ export function generateMap(seed, level = 'normal') {
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
   if (!findPath(PLAYER_KEEP[0] + 3, PLAYER_KEEP[1] + 2, camp)) return false;
 
-  // Unidades iniciais: 3 aldeões para cada lado e 1 guarda para o inimigo
+  // Unidades iniciais: 3 aldeões para cada lado (começo igual para os dois)
   [[10.5, 7.5], [10.5, 8.5], [10.5, 9.5]].forEach(([x, y]) => addUnit('villager', x, y, 0));
   for (let i = 0; i < 3; i++) { const [x, y] = spawnTileNear(camp); addUnit('villager', x + 0.5, y + 0.5, 1); }
-  const [gx, gy] = spawnTileNear(camp);
-  addUnit('soldier', gx + 0.5, gy + 0.5, 1);
   return true;
 }
