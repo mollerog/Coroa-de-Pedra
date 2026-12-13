@@ -9,7 +9,7 @@ import { kill } from './entities.js';
 import { toast } from './ui.js';
 import { raid } from './enemy.js';
 import { sfx } from './audio.js';
-import { tileVisible } from './fog.js';
+import { tileVisible, canSee } from './fog.js';
 import { worldToScreen } from './camera.js';
 import { view } from './state.js';
 
@@ -39,6 +39,21 @@ export function nearestThreat(pos, team, radius) {
     if (d < bestD) { bestD = d; best = o; }
   }
   return best;
+}
+
+// Máquina de cerco parada: próximo alvo AO ALCANCE (não sai andando atrás de nada).
+// Prédio primeiro (é para isso que ela serve), senão a tropa mais perto.
+export function siegeTarget(u) {
+  const rng = rangeOf(u);
+  let best = null, bestD = rng + 0.01;
+  for (const b of G.buildings) {
+    if (b.team === u.team || b.dead || !canSee(b)) continue;
+    const d = distanceTo(u, b);
+    if (d < bestD) { bestD = d; best = b; }
+  }
+  if (best) return best;
+  const e = nearestThreat(u, u.team, rng + 0.2);
+  return e && canSee(e) ? e : null;
 }
 
 // Unidade que luta (aldeão e curandeiro não)

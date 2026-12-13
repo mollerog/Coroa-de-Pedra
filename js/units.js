@@ -7,7 +7,7 @@ import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARR
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
-import { updateAttack, nearestThreat, lookForFight, isFighter } from './combat.js';
+import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget } from './combat.js';
 import { removeResource, kill } from './entities.js';
 import { raid } from './enemy.js';
 import { toast } from './ui.js';
@@ -29,7 +29,8 @@ export function updateUnit(u, dt) {
     u.thinkTimer = 0.5;
     if (DEF[u.type].heal) healerThink(u);
     else if (u.state === 'idle' && isFighter(u)) {
-      const e = nearestThreat(u, u.team, u.team === 1 ? 7 : 6);
+      // sua máquina de cerco: o que estiver ao alcance, prédio primeiro
+      const e = u.team === 0 && DEF[u.type].siege ? siegeTarget(u) : nearestThreat(u, u.team, u.team === 1 ? 7 : 6);
       if (e) { u.state = 'attack'; u.target = e; u.path = null; }
       else if (u.raider) raid(u);
     } else if (isFighter(u)) lookForFight(u);
