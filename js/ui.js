@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET } from './config.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf } from './state.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
@@ -10,7 +10,7 @@ import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
-import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, rotateWall } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, rotateWall, overMax, countOf } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
 import { rangeOf } from './combat.js';
@@ -243,8 +243,10 @@ function mainActions() {
     list.push({ id: 'tabs', cls: 'tabs', raw: true, title: 'Tipo de construção',
       label: Object.entries(BUILD_TABS).map(([k, t]) => `<span data-tab="${k}" class="${k === tab ? 'on' : ''}">${t.label}</span>`).join('') });
     BUILD_TABS[tab].items.filter(t => !(UPGRADE[t] && woodWallsGone(0))).forEach(t => {
-      const locked = ageLock(0, BUILDINGS[t].age);
-      list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].name, sub: locked ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : costHtml(BUILDINGS[t].cost), cost: BUILDINGS[t].cost, locked });
+      const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '');
+      const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
+      // botão estreito: nome curto (o nome inteiro fica no title)
+      list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].short || BUILDINGS[t].name, title: BUILDINGS[t].name, sub, cost: BUILDINGS[t].cost, locked });
     });
   }
   if (units.some(u => u.type !== 'villager' && !UNITS[u.type].support)) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
@@ -295,6 +297,7 @@ function onActionClick(e) {
     case 'amove': G.attackMove = true; break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
+      if (overMax(0, arg)) { toast(`Limite de ${BUILDINGS[arg].max} ${BUILDINGS[arg].name} por jogador`); return; }
       if (!canAfford(BUILDINGS[arg].cost)) { toast('Recursos insuficientes'); return; }
       G.placing = arg; G.placeAt = false; G.placedOne = false; G.lineStart = null;
       if (isLine(arg)) { toast(isTouch() ? 'Toque onde a muralha começa' : 'Clique onde a muralha começa e depois onde termina'); break; }
@@ -425,7 +428,7 @@ function singleSelectionHtml(e) {
     // Tropas: ataque (com bônus do Ferreiro) e alcance
     const t = G.tech[e.team];
     const atk = u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
-    const stats = u.siege ? ` · ataque ${u.dmg} (+${u.vsBuilding} em prédios) · alcance ${u.rng}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.rng}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
+    const stats = u.siege ? ` · ataque ${u.dmg} (+${u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.rng}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
     return `${head}<small>${e.builder ? 'Encarregado · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }
@@ -433,6 +436,10 @@ function singleSelectionHtml(e) {
   if (e.type === 'mine') {
     const r = oreOf(e), n = r ? G.units.filter(u => u.state === 'gather' && u.target === r).length : 0;
     return `${head}<small>restam ${r ? r.amount : 0} de ouro · ${n} minerando · ouro 25% mais rápido</small>`;
+  }
+  if (e.type === 'deepmine') {
+    const n = G.units.filter(u => u.state === 'gather' && u.target === e).length;
+    return `${head}<small>ouro sem fim · ${n} de ${DEEP_MINE.workers} aldeões · cada um tira 1 de ouro a cada ${String(DEEP_MINE.gatherTime).replace('.', ',')} s</small>`;
   }
   if (e.type === 'market') return `${head}<small>troca em lotes de ${MARKET.lot}; o preço piora a cada troca e volta aos poucos</small>`;
   if (e.type === 'farm') {
@@ -683,7 +690,7 @@ const VILLAGER_ROWS = [
 export function villagerJob(u) {
   if (u.state === 'idle') return 'idle';
   if (u.state === 'build') return u.target && u.target.progress >= 1 ? 'repair' : 'build';
-  if (u.state === 'gather' && u.gatherType) return { tree: 'wood', gold: 'gold', berry: 'food', farm: 'food' }[u.gatherType] || 'other';
+  if (u.state === 'gather' && u.gatherType) return { tree: 'wood', gold: 'gold', berry: 'food', farm: 'food', deepmine: 'gold' }[u.gatherType] || 'other';
   return 'other';
 }
 const myVillagers = () => G.units.filter(u => u.team === 0 && u.type === 'villager');
@@ -790,7 +797,8 @@ const CONTROLS_HTML = `
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); clique direito ou Esc para · + / −: velocidade do jogo</li>
-  <li>Era II: Mina (em cima de uma jazida de ouro: rende +50% e mais rápido), Mercado (troca comida/madeira por ouro) e pesquisas de coleta na Base e no Depósito</li>
+  <li>Era II: Mina (em cima de uma jazida de ouro: rende +50% e mais rápido), Mercado (troca comida/madeira por ouro, 1 por jogador) e pesquisas de coleta na Base e no Depósito</li>
+  <li>Era IV: Mina profunda (em qualquer lugar livre; ouro sem fim, mas pela metade do ritmo; até 3 aldeões cada, no máximo 2)</li>
   <li>Obra prioritária: selecione a fundação e use Prioridade (os construtores vão para ela primeiro)</li>
   <li>Prédio danificado: selecione e use Consertar (chama até 3 aldeões; gasta madeira), ou clique direito nele com aldeões selecionados</li>
   <li>Muralha: clique onde começa e depois onde termina (R gira uma peça solta ou o portão) · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Era III: a pesquisa Muralhas de pedra, na Base, transforma toda a paliçada em pedra</li>
@@ -803,6 +811,7 @@ const CONTROLS_HTML = `
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme (depois de confirmar, sai do modo de construção)</li>
   <li>Era II: Mina (toque numa jazida de ouro), Mercado e pesquisas de coleta na Base e no Depósito</li>
+  <li>Era IV: Mina profunda: ouro sem fim, mais devagar (até 3 aldeões, no máximo 2 minas)</li>
   <li>Obra prioritária: toque na fundação e use Prioridade</li>
   <li>Prédio danificado: toque nele e use Consertar, ou selecione aldeões e toque no prédio</li>
   <li>Muralha: toque onde começa, toque onde termina e confirme (Girar muda a direção de uma peça solta ou do portão)</li>

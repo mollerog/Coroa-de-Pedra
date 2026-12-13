@@ -235,7 +235,7 @@ function onTap(x, y) {
   const buildingIsOrder = hasUnits && ownBuilding &&
     (ownBuilding.progress < 1 || (BUILDINGS[ownBuilding.type].drop && G.selection.some(o => o.carry)) ||
      (ownBuilding.hp < ownBuilding.maxHp && ownBuilding.type !== 'farm' && G.selection.some(o => o.type === 'villager')) ||
-     (ownBuilding.type === 'mine' && G.selection.some(o => o.type === 'villager')));
+     ((ownBuilding.type === 'mine' || ownBuilding.type === 'deepmine') && G.selection.some(o => o.type === 'villager')));
 
   if (ownUnit || (ownBuilding && !buildingIsOrder)) { selectAt(x, y, false, true); refreshActions(); return; }
   if (hasUnits) { if (commandAt(x, y)) sfx('order'); return; }

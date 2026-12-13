@@ -3,7 +3,7 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
-import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B } from './config.js';
+import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B, DEEP_MINE } from './config.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
@@ -101,10 +101,25 @@ function updateHeal(u, dt) {
 
 // O que se coleta de um alvo e quanto tempo leva
 function gatherInfo(target) {
+  if (isDeep(target)) return { gives: 'gold', gatherTime: DEEP_MINE.gatherTime };
   if (target.kind === 'b') return { gives: 'food', gatherTime: BUILDINGS.farm.gatherTime };
   return RESOURCES[target.type];
 }
 const isFarm = t => t && t.kind === 'b' && t.type === 'farm';
+const isDeep = t => t && t.kind === 'b' && t.type === 'deepmine';
+
+// Mina profunda: até 3 aldeões trabalhando (fora "u")
+export const minersAt = (b, except) => G.units.filter(v => v !== except && v.state === 'gather' && v.target === b).length;
+const deepIsFree = (b, u) => b.progress >= 1 && !b.dead && minersAt(b, u) < DEEP_MINE.workers;
+export function findFreeDeep(pos, u, radius = RESOURCE_SEARCH_RADIUS) {
+  let best = null, bestD = radius;
+  for (const b of G.buildings) {
+    if (b.type !== 'deepmine' || b.team !== u.team || !deepIsFree(b, u)) continue;
+    const d = Math.hypot(b.x + 1 - pos.x, b.y + 1 - pos.y);
+    if (d < bestD) { bestD = d; best = b; }
+  }
+  return best;
+}
 
 // Quem está trabalhando nessa fazenda (fora "u")?
 export function farmerOf(farm, except) {
@@ -165,6 +180,11 @@ function nearestDropOff(u) {
 export function findNextResource(u, type) {
   const home = u.home || u;
   if (type === 'farm') return findFreeFarm(home, u);
+  if (type === 'deepmine') {   // mina lotada ou destruída: outra mina profunda, senão ouro do mapa
+    const d = findFreeDeep(home, u);
+    if (d) return d;
+    u.gatherType = type = 'gold';
+  }
   let best = null, bestScore = 1e9;
   for (const r of G.resources) {
     if (r.type !== type || (u.skip && u.skip.has(r))) continue;
@@ -230,7 +250,7 @@ export function mineOn(r) {
   const b = r.mineId && G.buildings.find(o => o.id === r.mineId && !o.dead);
   return b && b.progress >= 1 ? b : null;
 }
-export const farmFood = team => BUILDINGS.farm.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0);
+export const farmFood = team => BUILDINGS.farm.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) + (cityOn(team, 'rotation') ? PLOW_FOOD : 0);
 
 function updateGather(u, dt) {
   // Entregando
@@ -260,6 +280,9 @@ function updateGather(u, dt) {
 
   // Fazenda já tem outro fazendeiro? Procura outra livre.
   if (isFarm(r) && farmerOf(r, u) && farmerOf(r, u).phase === 'work') { u.target = null; return; }
+  // Mina profunda lotada (3 trabalhando)? Procura outra.
+  // (quem chegou depois e ainda está a caminho cede a vaga: menor id fica)
+  if (isDeep(r) && u.phase === 'go' && G.units.filter(v => v !== u && v.state === 'gather' && v.target === r && (v.phase !== 'go' || v.id < u.id)).length >= DEEP_MINE.workers) { u.target = null; return; }
 
   // Indo até o recurso (na fazenda, vai até o meio dela)
   if (u.phase !== 'work') {
@@ -276,15 +299,16 @@ function updateGather(u, dt) {
     const t = G.time * 0.35 + u.id;
     u.x = r.x + 1 + Math.sin(t) * 0.55; u.y = r.y + 1 + Math.cos(t * 1.3) * 0.35;
     u.face = Math.cos(t) >= 0 ? 1 : -1;
-  } else faceTarget(u, r.x + 0.5, r.y + 0.5);
+  } else faceTarget(u, r.x + r.size / 2, r.y + r.size / 2);
   u.working = true;
   u.workTimer += dt;
   const info = gatherInfo(r);
   if (u.workTimer < info.gatherTime / gatherSpeed(u, r, info)) return;
   u.workTimer = 0;
   if (u.carryType !== info.gives) { u.carry = 0; u.carryType = info.gives; }
-  r.amount--; u.carry++;
-  if (r.amount <= 0) { if (isFarm(r)) farmExhausted(r); else removeResource(r); }
+  u.carry++;
+  if (!isDeep(r)) r.amount--;   // a mina profunda nunca acaba
+  if (r.amount <= 0 && !isDeep(r)) { if (isFarm(r)) farmExhausted(r); else removeResource(r); }
   if (u.carry >= carryCap(u.team)) { u.phase = 'drop'; u.dropOff = null; u.path = null; }
 }
 
@@ -465,6 +489,8 @@ function finishBuilding(b) {
     if (queued) { u.target = queued; u.path = null; continue; }
     // Fazenda: o primeiro construtor livre vira fazendeiro
     if (b.type === 'farm' && !farmerOf(b, u)) { startGather(u, b); continue; }
+    // Mina profunda: os 3 primeiros construtores livres viram mineiros
+    if (b.type === 'deepmine' && deepIsFree(b, u)) { startGather(u, b); continue; }
     // Tem outra obra por perto? Vai para ela (mantém o trabalho antigo guardado)
     const next = nextFoundation(u) || (u.builder ? builderJob(u) : null);
     if (next) { u.target = next; u.path = null; continue; }

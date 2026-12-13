@@ -1,7 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH } from './config.js';
 import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt, cityOn } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
@@ -189,11 +189,12 @@ export function trainUnit(b, type) {
 }
 
 // ---------- posicionar nova construção ----------
-export function canPlace(type, x, y) { return !placeProblem(type, x, y); }
+export function canPlace(type, x, y, team = 0) { return !placeProblem(type, x, y, team); }
 
 // Por que não dá para construir aqui ('' = dá)
-export function placeProblem(type, x, y) {
+export function placeProblem(type, x, y, team = 0) {
   const s = DEF[type].size;
+  if (overMax(team, type)) return `limite de ${DEF[type].max} por jogador`;
   // Mina: só em cima de uma jazida de ouro sem mina
   if (DEF[type].onOre) {
     if (!inBounds(x, y)) return 'fora do mapa';
@@ -220,6 +221,10 @@ export function placeProblem(type, x, y) {
   }
   return '';
 }
+
+// Limite por jogador (Mercado 1, Mina profunda 2); conta as obras também
+export const countOf = (team, type) => G.buildings.filter(b => b.team === team && !b.dead && b.type === type).length;
+export const overMax = (team, type) => !!DEF[type].max && countOf(team, type) >= DEF[type].max;
 
 // Canto da construção centrada no ponto (wx, wy) do mundo
 export function ghostPosition(wx, wy) {
@@ -407,6 +412,8 @@ function updateCity(b, dt) {
   b.cityResearch = null;
   (G.cityTech ||= [{}, {}])[b.team][r.tech] = true;
   if (r.tech === 'stonewalls') { stoneWalls(b.team); G.wallRise[b.team] = 0; }
+  // Lança longa / Barda: a vida extra vale também para quem já existe
+  if (HP_TECH[r.tech]) { const [type, v] = HP_TECH[r.tech]; for (const u of G.units) if (u.team === b.team && u.type === type) { u.maxHp += v; u.hp += v; } }
   if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }
 }
 

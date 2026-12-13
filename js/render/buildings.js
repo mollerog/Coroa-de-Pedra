@@ -30,7 +30,7 @@ export function drawBuilding(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, deepmine: drawDeepMine }[b.type];
   draw(b);
 }
 
@@ -40,7 +40,7 @@ export function buildingSig(b) {
   if (b.progress < 1 || b.walkable || b.upgradeFrom || b.wallH) return null;
   if (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0) return null;
   let sig = b.type + '|' + b.team;
-  if (BUILDINGS[b.type].base || b.type === 'mine' || b.type === 'market') sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));
+  if (BUILDINGS[b.type].base || b.type === 'mine' || b.type === 'market' || b.type === 'deepmine') sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   return sig;
@@ -348,6 +348,39 @@ function drawMine(b) {
   const c = worldToScreen(x + 0.82, y + 0.71), z = cam.zoom;
   ctx.fillStyle = '#f5c623'; ctx.beginPath(); ctx.ellipse(c[0], c[1] - 4.5 * z, 5 * z, 2.4 * z, 0, Math.PI, 0); ctx.fill();
   flag(worldToScreen(x + 0.32, y + 0.27), 26, TEAM_COLORS[team], G.time + b.id);
+}
+
+// Mina profunda: poço com castelete de madeira (roda no alto), monte de
+// rocha tirada, casinha do guincho e carrinho com ouro. Era V: casinha de pedra.
+function drawDeepMine(b) {
+  const { x, y, team } = b, era = G.age ? G.age[team] : 4, rich = era >= 5, z = cam.zoom;
+  floor(x, y, 2, 2, SHADOW);
+  // monte de rocha tirada do poço (camadas, com pedras soltas)
+  const h = worldToScreen(x + 0.45, y + 0.45);
+  [[24, 11, -3, '#6c5e4c'], [19, 9, -8, '#7d6e58'], [13, 7, -13, '#8a7a62'], [7, 4, -17, '#9a8a70']]
+    .forEach(([rx, ry, dy, c]) => ellipse(h[0], h[1] + dy * z, rx * z, ry * z, c));
+  [[-14, -4], [9, -2], [-4, -11]].forEach(([dx, dy]) => ellipse(h[0] + dx * z, h[1] + dy * z, 2.6 * z, 1.8 * z, '#5a4e40'));
+  box(x + 1.5, y + 0.2, 0.34, 0.26, 4, ORE_CART);                                 // carrinho com ouro
+  const c = worldToScreen(x + 1.67, y + 0.33);
+  ctx.fillStyle = '#f5c623'; ctx.beginPath(); ctx.ellipse(c[0], c[1] - 4.5 * z, 6 * z, 2.6 * z, 0, Math.PI, 0); ctx.fill();
+  box(x + 0.15, y + 1.2, 0.55, 0.6, 11, rich ? STONE : WOOD);                     // casinha do guincho
+  if (rich) pyramid(x + 0.1, y + 1.15, 0.65, 0.7, 11, 8, TILE_ROOF[0], TILE_ROOF[1]);
+  else pyramid(x + 0.1, y + 1.15, 0.65, 0.7, 11, 8, SHINGLE[0], SHINGLE[1]);
+  box(x + 0.75, y + 0.75, 0.7, 0.7, 5, STONE);                                    // boca do poço
+  const m = worldToScreen(x + 1.1, y + 1.1);
+  ctx.fillStyle = '#140e08'; ctx.beginPath(); ctx.ellipse(m[0], m[1] - 5 * z, 13 * z, 6.5 * z, 0, 0, Math.PI * 2); ctx.fill();
+  const post = (px, py) => box(px, py, 0.07, 0.07, 34, WOOD_DARK);
+  post(x + 0.74, y + 0.74); post(x + 1.39, y + 0.74); post(x + 0.74, y + 1.39);  // castelete (fundo)
+  box(x + 0.74, y + 1.05, 0.72, 0.08, 3, WOOD_DARK, 33);                         // travessa
+  // roda do guincho no alto, com raios
+  const w = [m[0], m[1] - 40 * z], r = 9 * z;
+  ctx.strokeStyle = '#4a3320'; ctx.lineWidth = 2.4 * z; ctx.beginPath(); ctx.arc(w[0], w[1], r, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 1.2 * z; ctx.beginPath();
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4; ctx.moveTo(w[0] - Math.cos(a) * r, w[1] - Math.sin(a) * r); ctx.lineTo(w[0] + Math.cos(a) * r, w[1] + Math.sin(a) * r); }
+  ctx.stroke();
+  ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1 * z; ctx.beginPath(); ctx.moveTo(w[0], w[1] + r); ctx.lineTo(m[0], m[1] - 6 * z); ctx.stroke();   // corda
+  post(x + 1.39, y + 1.39);                                                       // poste da frente
+  flag(worldToScreen(x + 1.9, y + 0.12), 30, TEAM_COLORS[team], G.time + b.id);
 }
 
 // Mercado: praça com três barracas de toldo listrado, caixotes e sacos.

@@ -119,7 +119,7 @@ export const BUILDINGS = {
   // Torre: defesa barata, atira flechas sozinha (como o castelo)
   tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 60, gold: 20 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6, age: 2 },
   // Torre de pedra (Era IV): mais vida, alcance e dano
-  stonetower: { name: 'Torre de pedra',  hp: 1100, size: 1, cost: { wood: 80, gold: 90 }, buildTime: 30, rng: 7, dmg: 9, cd: 1.4, age: 4 },
+  stonetower: { name: 'Torre de pedra', short: 'Torre',  hp: 1100, size: 1, cost: { wood: 80, gold: 90 }, buildTime: 30, rng: 7, dmg: 9, cd: 1.4, age: 4 },
   // Oficina de cerco (Era IV): catapulta; na Era V, bombarda
   siege:    { name: 'Oficina de cerco',  hp: 650,  size: 3, cost: { wood: 220, gold: 80 }, buildTime: 35, train: ['catapult', 'bombard'], age: 4 },
   // A fortaleza é o castelo do inimigo: mesmos números do seu castelo
@@ -134,17 +134,20 @@ export const BUILDINGS = {
   // Muralhas: peças de 1 casa, colocadas em linha (clique no começo e no fim).
   // wall = peça de muralha (o inimigo quebra se não tiver caminho)
   // gate = portão: suas unidades passam, as do inimigo não
-  palisade: { name: 'Paliçada',          hp: 150,  size: 1, cost: { wood: 4 }, buildTime: 4, wall: true },
+  palisade: { name: 'Paliçada', short: 'Paliçada',          hp: 150,  size: 1, cost: { wood: 4 }, buildTime: 4, wall: true },
   // Portões vão EM CIMA de uma peça de muralha já existente (onWall): a peça vira portão
-  gate:     { name: 'Portão de madeira', hp: 500,  size: 1, cost: { wood: 40 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade' },
-  wall:     { name: 'Muralha de pedra',  hp: 700,  size: 1, cost: { wood: 4, gold: 6 }, buildTime: 8, wall: true, stone: true, age: 3 },
-  stonegate:{ name: 'Portão de pedra',   hp: 1000, size: 1, cost: { wood: 30, gold: 40 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall' },
+  gate:     { name: 'Portão de madeira', short: 'Portão', hp: 500,  size: 1, cost: { wood: 40 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade' },
+  wall:     { name: 'Muralha de pedra', short: 'Muralha',  hp: 700,  size: 1, cost: { wood: 4, gold: 6 }, buildTime: 8, wall: true, stone: true, age: 3 },
+  stonegate:{ name: 'Portão de pedra', short: 'Portão',   hp: 1000, size: 1, cost: { wood: 30, gold: 40 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall' },
   // Mercado: troca comida/madeira por ouro e vice-versa (ver MARKET)
-  market:   { name: 'Mercado',           hp: 500,  size: 3, cost: { wood: 175 }, buildTime: 30, age: 2, market: true },
+  market:   { name: 'Mercado',           hp: 500,  size: 3, cost: { wood: 175 }, buildTime: 30, age: 2, market: true, max: 1 },
   // Mina: vai EM CIMA de uma jazida de ouro (onOre); não ocupa a casa (a jazida continua lá).
   // Pronta: a jazida rende +50% e o seu time tira ouro 25% mais rápido (ver MINE).
   // Acaba junto com a jazida.
   mine:     { name: 'Mina',              hp: 300,  size: 1, cost: { wood: 75 }, buildTime: 15, age: 2, onOre: 'gold' },
+  // Mina profunda (Era IV): poço em qualquer lugar livre. Ouro sem fim, mas cada aldeão
+  // tira na metade do ritmo (ver DEEP_MINE). Até 3 aldeões por mina, no máximo 2 por jogador.
+  deepmine: { name: 'Mina profunda', short: 'Poço',     hp: 600,  size: 2, cost: { wood: 250, gold: 150 }, buildTime: 35, age: 4, deep: true, max: 2 },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -184,6 +187,14 @@ export const CITY_TECHS = {
     desc: 'Cavaleiros 15% mais rápidos.' },
   herbs:   { name: 'Ervas medicinais', short: 'Ervas', at: 'chapel', icon: 'herbs', age: 3, time: 30, cost: { food: 100, gold: 100 },
     desc: 'Curandeiro e Capela curam 50% mais.' },
+  rotation: { name: 'Rotação de culturas', short: 'Rotação', at: 'store', icon: 'rotation', age: 4, time: 40, cost: { wood: 250, gold: 100 }, needs: 'plow',
+    desc: 'Fazendas rendem mais +100 de comida (Arado + Rotação: 300 → 500).' },
+  longspear: { name: 'Lança longa', short: 'Lança longa', at: 'barracks', icon: 'longspear', age: 3, time: 30, cost: { food: 150, gold: 75 },
+    desc: 'Lanceiros com +15 de vida (os que já existem também).' },
+  barding: { name: 'Barda', short: 'Barda', at: 'stable', icon: 'barding', age: 4, time: 45, cost: { food: 250, gold: 150 },
+    desc: 'Cavaleiros com +20 de vida (os que já existem também).' },
+  counterweight: { name: 'Contrapeso', short: 'Contrapeso', at: 'siege', icon: 'counterweight', age: 5, time: 50, cost: { wood: 200, gold: 200 },
+    desc: 'Catapulta atira 1 casa mais longe (7 → 8).' },
   stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', at: 'base', icon: 'wall', age: 3, time: 40, cost: { wood: 150, gold: 100 },
     desc: 'Toda a paliçada e os portões de madeira viram pedra de uma vez, sem aldeões. Depois disso só se constrói muralha de pedra.' },
 };
@@ -214,7 +225,7 @@ export const SIGHT = { stonetower: 9, catapult: 6, bombard: 6, arquebus: 7, heal
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
-  eco: { label: 'Economia', items: ['house', 'farm', 'store', 'mine', 'market'] },
+  eco: { label: 'Economia', items: ['house', 'farm', 'store', 'mine', 'market', 'deepmine'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'wall', 'stonegate', 'tower', 'stonetower'] },
   mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'chapel', 'siege'] },
 };
@@ -233,7 +244,11 @@ export const CARRY_CAPACITY = 10;   // quanto o aldeão carrega antes de entrega
 export const WHEELBARROW = { carry: 5, speed: 1.1 };
 export const GATHER_TECH = { wood: [['axe', 1.15], ['bowsaw', 1.15]], gold: [['mining', 1.15], ['shaft', 1.15]] };   // pesquisas e quanto aceleram
 export const TECH_B = { drill: 1.25, horseshoe: 1.15, herbs: 1.5 };
-export const PLOW_FOOD = 100;
+export const PLOW_FOOD = 100;   // Arado; a Rotação de culturas soma mais o mesmo
+// Pesquisas que dão vida a um tipo de tropa (vale também para as que já existem)
+export const HP_TECH = { longspear: ['soldier', 15], barding: ['cavalry', 20] };
+// Mina profunda: 1 de ouro a cada 1,8 s por aldeão (metade da jazida), até 3 aldeões
+export const DEEP_MINE = { gatherTime: 1.8, workers: 3 };
 // Mercado: lote de 100. Vender rende "sell" de ouro (começa 70, cai 4 por venda, mínimo 25);
 // comprar custa "buy" de ouro (começa 100, sobe 4 por compra, máximo 250).
 // Os preços voltam ao normal aos poucos (1 ponto a cada "recover" segundos). Por time.

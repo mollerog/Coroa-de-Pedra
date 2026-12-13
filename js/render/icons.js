@@ -120,6 +120,11 @@ function arrow(g) {
   g.restore();
 }
 // "+" dourado no canto: indica melhoria
+// Coração vermelho (pesquisas que dão vida)
+function heart(g, x, y) {
+  g.fillStyle = '#d8323a'; g.strokeStyle = '#f3e9cf'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(x, y + 22); g.bezierCurveTo(x - 30, y + 2, x - 18, y - 22, x, y - 8); g.bezierCurveTo(x + 18, y - 22, x + 30, y + 2, x, y + 22); g.closePath(); g.fill(); g.stroke();
+}
 function plus(g) {
   g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(100, 100, 24, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#e7b53c'; g.fillRect(86, 95, 28, 10); g.fillRect(95, 86, 10, 28);
@@ -253,6 +258,38 @@ const ACTION_ICONS = {
     g.fillStyle = '#6fbf4a'; [[52, 86, -0.6], [66, 62, 0.7], [58, 52, -0.8], [76, 36, 0.4], [46, 100, 0.8]].forEach(([x, y, a]) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 16, 7, 0, 0, Math.PI * 2); g.fill(); g.restore(); });
     g.fillStyle = '#e9e2cf'; g.fillRect(92, 66, 10, 36); g.fillRect(79, 79, 36, 10);
   },
+  // Rotação de culturas: dois canteiros (trigo e verde) com seta circular
+  rotation: g => {
+    g.fillStyle = '#d9b44a'; g.beginPath(); g.roundRect(10, 62, 52, 54, 6); g.fill();
+    g.fillStyle = '#6fbf4a'; g.beginPath(); g.roundRect(66, 62, 52, 54, 6); g.fill();
+    g.strokeStyle = 'rgba(60,40,10,.45)'; g.lineWidth = 4;
+    for (const x of [22, 36, 50]) { g.beginPath(); g.moveTo(x, 70); g.lineTo(x, 108); g.stroke(); }
+    for (const x of [78, 92, 106]) { g.beginPath(); g.moveTo(x, 70); g.lineTo(x, 108); g.stroke(); }
+    g.strokeStyle = '#f3e9cf'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.arc(64, 46, 30, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+    g.fillStyle = '#f3e9cf'; g.beginPath(); g.moveTo(104, 40); g.lineTo(84, 34); g.lineTo(98, 58); g.closePath(); g.fill();
+  },
+  // Lança longa: lança comprida com coração (vida)
+  longspear: g => {
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(14, 118); g.lineTo(108, 16); g.stroke();
+    g.fillStyle = '#c9ced4'; g.strokeStyle = '#4a4f55'; g.lineWidth = 3; g.beginPath(); g.moveTo(122, 4); g.lineTo(98, 16); g.lineTo(110, 28); g.closePath(); g.fill(); g.stroke();
+    heart(g, 88, 88);
+  },
+  // Barda: manta do cavalo (pano com franja) e coração
+  barding: g => {
+    g.fillStyle = '#2f5fd0'; g.strokeStyle = '#e9e2cf'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(10, 30); g.lineTo(96, 30); g.lineTo(104, 92); g.lineTo(14, 92); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#f5c623'; for (let x = 18; x < 100; x += 14) { g.beginPath(); g.moveTo(x, 92); g.lineTo(x + 7, 106); g.lineTo(x + 14, 92); g.fill(); }
+    g.fillStyle = '#9aa0a6'; g.fillRect(10, 30, 86, 12);
+    heart(g, 96, 92);
+  },
+  // Contrapeso: braço de catapulta com o peso e seta de alcance
+  counterweight: g => {
+    g.fillStyle = '#7a5634'; g.fillRect(16, 100, 70, 12); g.fillRect(44, 66, 12, 40);
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(22, 88); g.lineTo(96, 22); g.stroke();
+    g.fillStyle = '#5c6066'; g.strokeStyle = '#33373c'; g.lineWidth = 4; g.beginPath(); g.roundRect(8, 78, 30, 26, 3); g.fill(); g.stroke();
+    g.strokeStyle = '#f3e9cf'; g.lineWidth = 6; g.beginPath(); g.moveTo(84, 70); g.lineTo(118, 70); g.stroke();
+    g.fillStyle = '#f3e9cf'; g.beginPath(); g.moveTo(126, 70); g.lineTo(110, 60); g.lineTo(110, 80); g.closePath(); g.fill();
+  },
   // Mercado: vender (moeda saindo) e comprar (moeda entrando)
   sell: g => coinArrow(g, true),
   buy: g => coinArrow(g, false),
@@ -319,7 +356,7 @@ const ACTION_ICONS = {
 export function buildIcons() {
   for (const t of ['villager', 'soldier', 'archer', 'cavalry', 'healer', 'catapult', 'bombard', 'arquebus']) ICONS[t] = unitIcon(t);
   for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
-  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market']) ICONS[t] = buildingIcon(t);
+  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market', 'deepmine']) ICONS[t] = buildingIcon(t);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
   // Ouro: pilha de moedas (não confunde com pedra)
   ICONS.gold = drawn(g => {

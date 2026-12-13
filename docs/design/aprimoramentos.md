@@ -1,6 +1,6 @@
 # Aprimoramentos por construção — proposta para avaliação
 
-Status: **Pacotes A (v0.20.0) e B (v0.21.0) no jogo**, com a IA usando tudo. Pacote C (Mina profunda, Rotação de culturas, Lança longa, Barda, Contrapeso) ainda é proposta.
+Status: **Pacotes A (v0.20.0), B (v0.21.0) e C (v0.22.0) no jogo**, com a IA usando tudo. Diferenças do C em relação à proposta: a Mina profunda é 2×2 em qualquer lugar livre, os aldeões levam o ouro até a Base/Depósito (como na fazenda), e as pesquisas de Mineração/Poço escorado também valem nela. O Mercado agora tem limite de 1 por jogador, como a proposta já dizia.
 
 ## Números de referência
 

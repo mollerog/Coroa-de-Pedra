@@ -225,10 +225,12 @@ img.qx { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; 
 /* "peça" de ação: ícone em cima, nome e custo embaixo */
 #actions button.tile { width: 66px; min-height: 0; padding: 4px 2px 3px; gap: 1px; justify-content: flex-start; }
 button.tile img.ic { width: 32px; height: 32px; }
-button.tile .n { font-size: 12px; line-height: 1.1; white-space: nowrap; }
+button.tile .n { font-size: 12px; line-height: 1.1; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 button.tile small { font-size: 11px; display: flex; flex-wrap: wrap; justify-content: center; line-height: 1.1; }
 button.tile .cost { margin-right: 2px; }
 button.tile .cost img.ic-r { width: 12px; height: 12px; margin-right: 1px; }
+button.tile small > img.ic-r { width: 12px; height: 12px; margin-right: 2px; }   /* cadeado da era */
+button.tile small { white-space: nowrap; }
 
 @media (max-width: 560px) {
   /* botões rápidos: ícone em cima, texto pequeno embaixo (cabe tudo numa linha) */

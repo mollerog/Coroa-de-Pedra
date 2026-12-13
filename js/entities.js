@@ -3,7 +3,7 @@
 // Três tipos de "entidade":
 //   kind 'u' = unidade, kind 'b' = construção, kind 'r' = recurso
 // =====================================================================
-import { DEF, RESOURCES, PLOW_FOOD } from './config.js';
+import { DEF, RESOURCES, PLOW_FOOD, HP_TECH } from './config.js';
 import { G, tileIndex, cityOn } from './state.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { showEndScreen, toast } from './ui.js';
@@ -24,7 +24,7 @@ export function addBuilding(type, x, y, team, progress) {
   const d = DEF[type];
   const b = {
     id: G.nextId++, kind: 'b', type, team, x, y, size: d.size, walkable: !!d.walkable, gate: !!d.gate, wall: !!d.wall,
-    amount: d.food ? d.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) : 0,   // só a fazenda usa: comida restante (Arado: +100)
+    amount: d.food ? d.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) + (cityOn(team, 'rotation') ? PLOW_FOOD : 0) : 0,   // só a fazenda usa: comida restante (Arado e Rotação: +100 cada)
     maxHp: d.hp, hp: progress ? d.hp : d.hp * 0.1, progress,
     queue: [], queueTime: 0, cooldown: 0,
   };
@@ -43,8 +43,10 @@ export function addResource(type, x, y) {
 
 export function addUnit(type, x, y, team) {
   const d = DEF[type];
+  let hp = d.hp;   // Lança longa / Barda
+  for (const [t, [ut, v]] of Object.entries(HP_TECH)) if (ut === type && cityOn(team, t)) hp += v;
   const u = {
-    id: G.nextId++, kind: 'u', type, team, x, y, hp: d.hp, maxHp: d.hp,
+    id: G.nextId++, kind: 'u', type, team, x, y, hp, maxHp: hp,
     state: 'idle',      // idle | move | gather | build | attack
     path: null,         // lista de casas a percorrer
     target: null,       // alvo atual (recurso, construção ou inimigo)

@@ -17,7 +17,7 @@ import { SUN, SHADOW_FILL } from './palette.js';
 // contorno dela dentro do lote
 const MASS = {
   house: [24, 0.25], store: [18, 0.2], barracks: [32, 0.25], stable: [26, 0.3], blacksmith: [20, 0.2],
-  tower: [44, 0.12], stonetower: [62, 0.1], siege: [28, 0.25], chapel: [30, 0.2], mine: [12, 0.1], market: [16, 0.3],
+  tower: [44, 0.12], stonetower: [62, 0.1], siege: [28, 0.25], chapel: [30, 0.2], mine: [12, 0.1], market: [16, 0.3], deepmine: [30, 0.15],
 };
 const BASE_MASS = [[16, 1.3], [24, 0.6], [32, 0.4], [44, 0.25], [52, 0.2]];   // por era
 

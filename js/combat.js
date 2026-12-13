@@ -125,7 +125,7 @@ function splashAround(u, t, tx, ty, r) {
 }
 
 // Alcance com pesquisas (Arco longo: arqueiro +1)
-export const rangeOf = u => DEF[u.type].rng + (u.type === 'archer' && cityOn(u.team, 'longbow') ? 1 : 0);
+export const rangeOf = u => DEF[u.type].rng + ((u.type === 'archer' && cityOn(u.team, 'longbow')) || (u.type === 'catapult' && cityOn(u.team, 'counterweight')) ? 1 : 0);
 
 // Atualiza uma unidade no estado 'attack'
 export function updateAttack(u, dt) {

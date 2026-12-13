@@ -21,7 +21,7 @@ import { G, canAfford, pay, tileIndex, inBounds, mineAt } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter } from './combat.js';
-import { startGather, startBuild, findFreeFarm } from './units.js';
+import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
 import { sfx } from './audio.js';
@@ -143,7 +143,7 @@ function defend({ d, center, buildings, homeArmy }) {
 // ---------------------------------------------------------------------
 // 2. ECONOMIA: aldeões parados vão coletar o que está mais em falta
 // ---------------------------------------------------------------------
-const GIVES = { tree: 'wood', gold: 'gold', berry: 'food', farm: 'food' };
+const GIVES = { tree: 'wood', gold: 'gold', berry: 'food', farm: 'food', deepmine: 'gold' };
 
 function assignIdleVillagers(ctx) {
   const { villagers, buildings, center } = ctx;
@@ -215,6 +215,11 @@ function sendToGather(u, kind, ctx) {
     kind = 'wood';   // sem comida por perto: vai cortar madeira
   }
   const want = kind === 'wood' ? 'tree' : 'gold';
+  // Ouro: jazida perto primeiro (rende mais); senão a mina profunda (sem fim); senão longe
+  if (want === 'gold' && !nearestResource('gold', ctx.center)) {
+    const deep = findFreeDeep(ctx.center, u, 99);
+    if (deep) { startGather(u, deep); return true; }
+  }
   const r = nearestResource(want, ctx.center) || nearestResource(want, ctx.center, FAR_RESOURCE_RADIUS) || nearestResource('tree', ctx.center);
   if (!r) return false;
   startGather(u, r);
@@ -311,7 +316,7 @@ function manageBuildings(ctx) {
 // ---------------------------------------------------------------------
 const ECO_TECHS = ['wheelbarrow', 'plow', 'axe', 'mining'];
 // Pacote B: Normal faz as da Era III; Difícil também Carroça e Arco longo
-const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs'], B_LATE = ['cart', 'longbow'];
+const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'rotation'], B_LATE = ['cart', 'longbow', 'barding', 'counterweight'];
 function economy(ctx) {
   const { d, villagers, buildings, center } = ctx, ai = G.ai;
   if (ageOf(1) < 2 || !villagers.length) return;
@@ -344,6 +349,13 @@ function economy(ctx) {
       pay(BUILDINGS.mine.cost, 1);
       startBuild(u, createFoundation('mine', r.x, r.y, 1));
     }
+  }
+
+  // Mina profunda (Era IV): quando o ouro do mapa perto da Base está acabando
+  if (ageOf(1) >= BUILDINGS.deepmine.age && !unfinished('deepmine') && buildings.filter(b => b.type === 'deepmine').length < BUILDINGS.deepmine.max && spare(BUILDINGS.deepmine.cost)) {
+    let left = 0;
+    for (const r of G.resources) if (r.type === 'gold' && Math.hypot(r.x - center.x, r.y - center.y) < RESOURCE_RADIUS) left += r.amount;
+    if (left < 1200) build('deepmine', pickBuilders(villagers, 2), ctx);
   }
 
   // Mercado: Normal/Difícil, com a economia já de pé
@@ -394,7 +406,7 @@ function findBuildSpot(type, center) {
       for (let x = cx - r; x <= cx + r; x++)
         if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
     ring.sort(() => Math.random() - 0.5);
-    for (const [x, y] of ring) if (canPlace(type, x, y) && (!roomy || hasBreathingRoom(x, y, s))) return [x, y];
+    for (const [x, y] of ring) if (canPlace(type, x, y, 1) && (!roomy || hasBreathingRoom(x, y, s))) return [x, y];
   }
   return null;
 }
