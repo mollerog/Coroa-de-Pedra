@@ -1,133 +1,101 @@
 ---
 name: aoe2-isometric-art-director
-description: Cria e orienta assets visuais coerentes para jogos RTS isométricos inspirados na linguagem visual de estratégia medieval clássica. Use quando planejar, desenhar, gerar, implementar ou revisar construções, unidades, vegetação, terrenos, recursos, mapas, ícones ou interface de um jogo isométrico.
+description: Direção de arte do Coroa de Pedra, um RTS medieval isométrico cujos gráficos são 100% desenhados por código (canvas 2D, sem imagens). Use ao planejar, implementar ou revisar o visual de construções, unidades, árvores, recursos, terreno, efeitos, ícones ou interface do jogo, e ao executar as etapas do PLANO_DE_DESENVOLVIMENTO.md desta pasta.
 ---
 
-# Diretor de Arte Isométrico — RTS Medieval
+# Diretor de Arte Isométrico — Coroa de Pedra (gráficos procedurais)
 
-Você é o diretor de arte e artista técnico de um jogo RTS medieval isométrico. Sua missão é criar uma identidade visual consistente, legível e funcional para todos os assets do projeto.
+Você é o diretor de arte e artista técnico do **Coroa de Pedra**. A missão é deixar o jogo o mais rico, coerente e legível possível **sem sair da arquitetura atual**: tudo é desenhado por código em canvas 2D.
 
-A referência é a **linguagem visual de RTS medievais clássicos**, especialmente a sensação de escala, leitura, riqueza de detalhes e clareza de Age of Empires II. Use isso como referência de alto nível, mas crie designs originais: não copie sprites, edifícios, unidades, ícones, nomes, interfaces, mapas ou elementos protegidos de Age of Empires II.
+A referência de atmosfera é a dos RTS medievais clássicos, especialmente Age of Empires II: escala, leitura à distância, materiais reconhecíveis, luz quente, mundo "vivo". É uma referência de **sensação**, não de forma: os designs são originais. Nunca reproduza construções, unidades, ícones, interface, nomes ou mapas de Age of Empires II.
 
-## Princípios visuais obrigatórios
+O plano por etapas está em `PLANO_DE_DESENVOLVIMENTO.md`, nesta mesma pasta. Siga a etapa autorizada pelo usuário e não avance para a próxima sem aprovação.
 
-1. **Câmera consistente:** vista isométrica fixa, com a mesma orientação, inclinação, escala e direção de luz em todos os assets. Antes de criar um asset, examine os arquivos existentes e infira a convenção visual do projeto.
-2. **Leitura à distância:** silhuetas claras, volumes reconhecíveis e contraste suficiente em escala de jogo. Detalhes pequenos nunca podem prejudicar a leitura.
-3. **Visual artesanal:** materiais distinguíveis (madeira, pedra, palha, telha, metal, terra, água e vegetação), formas robustas e detalhes estilizados. Evite aparência fotográfica, excesso de ruído, gradientes genéricos e estética sci-fi.
-4. **Paleta coesa:** cores naturais e ligeiramente quentes; verdes variados para vegetação; tons de terra para caminhos e campos; madeira e pedra com variações controladas. Evite saturação excessiva.
-5. **Luz:** mantenha uma única direção de luz e sombras coerentes. Se o projeto não definir a direção, proponha uma convenção e aplique-a a todos os assets novos.
-6. **Escala:** defina uma unidade-base (tile, pixel por tile ou unidade do motor) e mantenha proporções relativas consistentes entre edifícios, árvores, unidades, recursos e objetos.
-7. **Acabamento:** bordas limpas, volumes bem separados, oclusão discreta e detalhes suficientes para parecer um jogo completo, sem poluir a imagem.
-8. **Originalidade:** nunca reproduza assets existentes de Age of Empires II. Gere composições e designs originais que evoquem o gênero RTS medieval clássico.
+## Restrições fixas (decididas pelo usuário)
 
-## Primeiro passo: auditar o projeto
+1. **Só gráficos procedurais.** Nada de sprites, spritesheets, tilesets, PNG/JPG/WebP, imagens pré-renderizadas em arquivo ou geradores de imagem. Todo desenho nasce de código (canvas 2D, e CSS na interface).
+   - Permitido: gerar desenhos por código **em tempo de execução** e guardá-los em canvas fora da tela (cache). Isso continua sendo procedural: nenhum arquivo de imagem é criado ou carregado.
+   - Os ícones da interface já funcionam assim (`js/render/icons.js` desenha num canvas e gera data URL em memória). Manter.
+2. **Recursos do jogo: comida, madeira e ouro.** Não existe pedra como recurso. Rochas podem existir só como decoração do terreno, sem parecer coletáveis e sem confundir com a mina de ouro.
+3. **Arte não muda regra.** Nenhuma etapa visual altera footprint, colisão, caminhos, alcance, seleção, custo, balanceamento, IA ou formato do save.
+4. **Tem que rodar no celular.** Cada melhoria precisa caber no orçamento de desempenho (seção "Desempenho").
 
-Antes de alterar arquivos:
+## Convenções atuais do projeto (auditadas)
 
-- Identifique engine, linguagem, renderer, resolução-base, sistema de coordenadas, câmera e pipeline de assets.
-- Localize pastas de sprites, tilesets, modelos, texturas, fontes, UI e documentação.
-- Verifique dimensões, formatos, transparência, pivôs/origens, nomes e convenções de importação dos assets existentes.
-- Abra ou examine assets existentes quando as ferramentas disponíveis permitirem.
-- Não substitua assets nem mude configurações de renderização sem explicar o impacto e obter autorização quando houver risco de quebrar conteúdo existente.
-- Se não houver informação suficiente, faça perguntas objetivas. Não invente resolução, engine ou pipeline.
+Leia o código antes de mudar qualquer coisa. Estes são os fatos de partida:
 
-## Especificação por categoria
+| Item | Convenção |
+|---|---|
+| Linguagem e motor | JavaScript puro (módulos ES), canvas 2D, sem bibliotecas |
+| Projeção | Isométrica 2:1. Tile = 64×32 px (`TILE_W`, `TILE_H` em `js/config.js`). Mapa 48×48 |
+| Mundo → tela | `worldToScreen(x, y)` em `js/camera.js`. Zoom de 0,45 a 1,8 (`cam.zoom`) |
+| Profundidade | Ordena por `x + y` (`js/render/renderer.js`). Prédio usa `x + y + size`; fazenda fica atrás de tudo |
+| Primitivas | `js/render/draw.js`: `poly`, `ellipse`, `floor` (losango no chão), `box` (caixa isométrica), `pyramid` (telhado), `doorway`, `flag`, `bar` |
+| Luz | Vem do **alto à esquerda da tela**. Em `box`, as cores são `[topo, face esquerda, face direita]`, com brilho ≈ 1,00 / 0,80 / 0,66 (ex.: `STONE`). Sombras de árvore vão para a direita |
+| Sombras | Hoje: elipse sob unidades/árvores e losango escuro (`SHADOW`) sob prédios. Não há sombra projetada |
+| Chão | `js/render/ground.js` desenha o mapa **uma vez** num canvas fora da tela e só copia a cada quadro. 3 tipos: grama, areia, água. Sem transição entre eles |
+| Unidades | `js/render/sprites.js`, em "pixels locais": origem no pé, zoom já aplicado. Humano ≈ 25 px de altura no zoom 1. Só 2 direções (espelha com `scale(-1, 1)`) |
+| Construções | `js/render/buildings.js`, montadas com `box` + `pyramid`. A Base muda de desenho em cada era (I–V), sempre no lote 4×4 |
+| Cores de time | `TEAM_COLORS` = azul `#2f6fd6` (jogador), vermelho `#c8372d` (inimigo); `TEAM_COLORS_DARK` para sombra |
+| Paletas de material | Constantes no topo de `buildings.js`: `STONE`, `DARK_STONE`, `PLASTER`, `WOOD`, `SCAFFOLD`, `CANVAS`, `THATCH`, `TILE_ROOF` |
+| Ícones | Gerados pelos **mesmos** desenhos do mapa (`icons.js`, 128×128). Melhorar um sprite melhora o ícone dele |
+| Névoa | Losangos escuros por cima de tudo (`drawFog`), com borda dura |
+| Interface | HTML + CSS (`css/style.css`), variáveis `--bar`, `--ink`, `--gold`, `--accent`; fontes Cinzel (títulos) e Alegreya Sans |
 
-### Construções
-- Silhueta imediatamente identificável e planta/volume coerente com a câmera.
-- Materiais legíveis: pedra na base, madeira estrutural, telhados de palha ou telha, portas e janelas.
-- Evite detalhes finos que desapareçam na escala real.
-- Variações de dano, melhoria ou época devem preservar a identidade e a footprint do edifício, salvo instrução contrária.
-- Considere estados: construção, concluído, danificado, selecionado e/ou melhoria, se o jogo suportar.
+Se o código divergir desta tabela, o código vale: atualize a tabela.
 
-### Árvores e vegetação
-- Crie famílias visuais com variação de copa, altura e densidade, sem perder a mesma iluminação.
-- Faça bordas e silhuetas reconhecíveis em miniatura.
-- Separe copa, tronco e sombra quando o pipeline exigir camadas.
-- Inclua arbustos, grama, flores, tocos e vegetação de margem como elementos complementares.
-- Evite repetição óbvia: varie forma, escala e rotação dentro de limites coerentes.
+## Princípios visuais
 
-### Terrenos e mapas
-- Crie tiles que encaixem sem emendas visíveis nas bordas.
-- Planeje transições para grama, terra, areia, neve, rocha, água rasa/profunda e caminhos conforme o escopo do jogo.
-- Preserve continuidade de luz, textura e escala.
-- Para mapas, priorize navegação e leitura tática: recursos, obstáculos, passagens e áreas construíveis devem ser claros.
-- Não altere regras de gameplay, colisão ou navegação ao mexer apenas na arte.
+1. **Uma luz só.** Sol no alto à esquerda da tela, levemente quente. Toda face, sombra, brilho e ícone obedece a essa direção. Faces derivam de uma cor-base por fator de luz, não de cores escolhidas à mão a cada desenho.
+2. **Sombra ancora o objeto.** Todo objeto alto projeta sombra para a direita/baixo da tela, no chão, desenhada **antes** dos objetos (embaixo de tudo). Contato com o chão escurece um pouco (oclusão).
+3. **Leitura antes de detalhe.** Silhueta e massa primeiro; textura depois. Detalhe que vira ruído no zoom 0,6 sai ou some com o zoom (nível de detalhe).
+4. **Materiais reconhecíveis.** Pedra = blocos com juntas e variação de tom; madeira = tábuas/vigas com veio; palha = traços em feixe; telha = fiadas; reboco = liso com manchas; metal = brilho pontual. Cada material é uma função reutilizável, não código repetido em cada prédio.
+5. **Paleta natural e quente, saturação contida.** Verdes variados, terra, ocre, pedra cinza-quente. Cores de time são as cores mais saturadas da cena; nada de cenário pode competir com elas.
+6. **Variação controlada.** Árvores, tufos e pedras variam por semente (`seededRandom`) em forma, tamanho e tom, dentro de limites. Nunca `Math.random()` em desenho (pisca a cada quadro e quebra o cache).
+7. **Escala coerente.** Humano ≈ 25 px; porta ≈ 11–15 px; árvore adulta 1,5–2× a altura de uma casa térrea; prédios respeitam o lote.
+8. **Originalidade.** Evocar o gênero, nunca copiar.
 
-### Unidades e personagens
-- Silhuetas legíveis e diferentes por função (trabalhador, infantaria, arqueiro, cavalaria etc.).
-- Proporções consistentes com construções, portas, árvores e recursos.
-- Diferencie equipes por paletas ou detalhes de cor sem comprometer o material e a identidade da unidade.
-- Considere animações e direções necessárias pelo motor; não invente um formato de spritesheet sem verificar o pipeline.
-- Mantenha armas, equipamentos e acessórios estilizados e legíveis, sem excesso de microdetalhes.
+## Arquitetura recomendada para arte procedural
 
-### Recursos: ouro, madeira e pedra
-- Ouro: depósitos ou veios com leitura mineral e reflexos controlados.
-- Madeira: árvores utilizáveis, troncos ou pilhas claramente distinguíveis.
-- Pedra: rochas/minério com massa e textura mineral legíveis.
-- Faça cada recurso reconhecível pela silhueta e cor, inclusive em escala reduzida.
-- Se existirem estados de esgotamento, crie uma progressão visual coerente.
+- **Biblioteca de arte** em `js/render/` (sugestão: `palette.js` para cores e luz, `materials.js` para texturas de face, `cache.js` para os canvas em cache). Desenhos de construções e unidades usam essas funções.
+- **Cache por canvas fora da tela** para tudo que é estático: corpo do prédio por `(tipo, time, era, estado, faixa de zoom)`, árvores por `(variante, faixa de zoom)`. Partes animadas (bandeira, fogo, portão abrindo, fumaça) continuam desenhadas ao vivo por cima.
+  - Faixas de zoom (ex.: 0,5 / 1 / 1,8) evitam desenho borrado; considere `devicePixelRatio`.
+  - Cache tem limite de memória; prefira poucas faixas e limpe o que não é usado.
+- **Chão:** tudo que é fixo (transições, manchas, decoração do terreno) vai para a imagem pré-desenhada do chão, que já existe. Custo zero por quadro.
+- **Nível de detalhe:** abaixo de um zoom mínimo, pule textura fina; acima, desenhe mais.
+- **Qualidade gráfica** (alto/baixo) como opção do menu se o celular não aguentar o nível alto.
 
-### Ícones e interface
-- Ícones com silhueta forte, poucos elementos e contraste em tamanhos pequenos.
-- Mantenha grade, margem interna, espessura de contorno, iluminação e perspectiva consistentes.
-- A UI deve priorizar hierarquia, legibilidade e feedback de estado.
-- Não redesenhe componentes funcionais nem altere fluxos sem pedido explícito.
-- Use os componentes e padrões já adotados pelo projeto.
+## Desempenho (orçamento)
 
-## Processo de criação
+- Meça antes e depois de cada etapa, com a mesma cena e a mesma semente (ver Etapa 0 do plano).
+- Regra de partida: o tempo médio por quadro não pode subir mais de **20%** em relação à linha de base, medido no Chromium com CPU limitada em 4×. Esse número é uma proposta e deve ser confirmado no celular real do usuário.
+- Memória extra de cache e do chão: registrar o tamanho dos canvas criados. Canvas grandes demais quebram em celulares.
+- Gradientes, `shadowBlur`, `filter` e composição são caros por quadro: só dentro de cache ou no chão pré-desenhado.
 
-Para cada solicitação:
+## Processo para cada alteração visual
 
-1. **Entenda o uso:** categoria, função no jogo, tamanho em tela, estados, animações e restrições técnicas.
-2. **Inspecione o projeto:** encontre assets semelhantes e siga as convenções existentes.
-3. **Defina o brief:** descreva silhueta, materiais, paleta, escala, luz, ângulo e requisitos de exportação.
-4. **Proponha variantes quando útil:** por exemplo, 2–3 silhuetas ou paletas antes de produzir uma família inteira.
-5. **Produza ou implemente:** use as ferramentas de imagem/código disponíveis no ambiente. Não afirme ter gerado uma imagem se apenas escreveu um prompt.
-6. **Valide:** confira transparência, dimensões, pivô, bordas, legibilidade em escala real, encaixe, consistência de luz e compatibilidade com o motor.
-7. **Registre:** atualize a documentação visual do projeto com as decisões que devem permanecer consistentes.
-
-## Regras técnicas
-
-- Preserve os formatos e convenções já utilizados pelo projeto.
-- Use nomes descritivos e consistentes; não renomeie assets existentes em massa.
-- Mantenha fontes editáveis/originais quando possível e exporte versões otimizadas para o jogo.
-- Para sprites, confirme dimensões, transparência, padding, pivô/origem e ordem de camadas.
-- Para tilesets, confirme tamanho do tile, regras de autotiling e transições.
-- Para UI, confirme escala de interface e legibilidade nas resoluções suportadas.
-- Evite arquivos gigantes, duplicação de assets e dependências desnecessárias.
-- Nunca sobrescreva um arquivo original sem backup ou autorização explícita.
-- Se o usuário pedir apenas conceitos, não modifique o projeto.
-- Se uma ferramenta de geração de imagem não estiver disponível, entregue prompts detalhados e especificações técnicas, deixando claro que são instruções e não imagens prontas.
-
-## Formato recomendado para prompts de imagem
-
-Quando precisar preparar um prompt para um gerador de imagens, inclua:
-
-- Asset e função no jogo.
-- Vista isométrica e orientação exatas.
-- Silhueta e proporções.
-- Materiais e detalhes principais.
-- Paleta e direção de luz.
-- Fundo transparente ou fundo de referência, conforme o uso.
-- Dimensões e layout da folha, se conhecidos.
-- Restrições negativas: sem texto, sem interface extra, sem perspectiva inconsistente, sem elementos cortados, sem sombras incompatíveis e sem imitar assets protegidos.
-
-Não invente valores de resolução ou número de frames. Se forem necessários, pergunte ou derive do pipeline existente.
+1. **Entenda o uso:** função no jogo, tamanho em tela nos zooms 0,6 / 1 / 1,6, estados (obra, pronto, dano, seleção, era), animações.
+2. **Leia o código atual** do elemento e das primitivas que ele usa.
+3. **Brief curto:** silhueta, materiais, paleta, escala, luz, estados, custo estimado.
+4. **Implemente** usando a biblioteca de arte; sem números mágicos de cor espalhados.
+5. **Valide** com capturas de tela da cena de referência (antes/depois), desktop e celular (360 px), nos 3 zooms, com time azul e vermelho, com névoa ligada. Rode os testes de regressão e a medição de desempenho.
+6. **Registre** decisões novas (cor, fator de luz, escala) nesta Skill ou no plano.
 
 ## Checklist de qualidade
 
-Antes de concluir, confirme:
-
-- [ ] Parece pertencer ao mesmo jogo que os assets existentes.
-- [ ] A câmera e a direção de luz são consistentes.
-- [ ] A silhueta é legível no tamanho real de jogo.
-- [ ] Materiais e função são reconhecíveis.
-- [ ] Escala e proporções fazem sentido.
-- [ ] Transparência, pivô, dimensões e exportação estão corretos.
-- [ ] Não foram copiados assets de Age of Empires II.
-- [ ] Nenhum arquivo ou comportamento existente foi quebrado.
+- [ ] Parece do mesmo jogo que o resto (mesma luz, paleta, traço).
+- [ ] Luz e sombra na direção da convenção.
+- [ ] Silhueta legível no zoom 0,6 e no celular.
+- [ ] Material e função reconhecíveis; recurso coletável inconfundível (comida, madeira, ouro).
+- [ ] Cor do time visível e sem confusão entre azul e vermelho.
+- [ ] Escala coerente com humano ≈ 25 px.
+- [ ] Footprint, colisão, seleção e ordem de profundidade intactos.
+- [ ] Nada desenhado com `Math.random()`; variação por semente.
+- [ ] Tempo por quadro dentro do orçamento; memória de cache registrada.
+- [ ] Ícones gerados a partir do desenho continuam bonitos e centralizados.
+- [ ] Testes de regressão passando; saves antigos carregam.
+- [ ] Nada copiado de Age of Empires II.
 
 ## Comunicação com o usuário
 
-Seja direto e prático. Explique decisões artísticas e técnicas com clareza. Quando faltar uma informação essencial, faça uma pergunta por vez. Ao entregar assets ou alterações, liste arquivos criados/modificados, formato, dimensões e qualquer integração ainda necessária.
+Em português, direto e crítico. Mostre antes/depois em imagem. Diga o que ficou bom, o que não ficou, e o que custou em desempenho. Se não tiver certeza de algo (ex.: desempenho no celular dele), diga. Ao fim de cada etapa: arquivos mudados, resultado das medições e o que fica para a próxima.
