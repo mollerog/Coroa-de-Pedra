@@ -152,7 +152,7 @@ function drawPlacementGhost() {
     for (const [i, j] of tiles.sort((a, b) => a[0] + a[1] - b[0] - b[1])) {
       if (!canPlace(G.placing, i, j)) continue;
       const links = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => has.has((i + dx) + ',' + (j + dy)));
-      drawBuilding({ type: G.placing, team: 0, x: i, y: j, size: 1, progress: 1, wall: true, links });
+      drawBuilding({ type: G.placing, team: 0, x: i, y: j, size: 1, progress: 1, wall: true, links, dir: G.wallDir });
     }
     ctx.globalAlpha = 1;
     return;
@@ -160,7 +160,7 @@ function drawPlacementGhost() {
   const [gx, gy] = ghostPosition(...G.hover);
   ctx.globalAlpha = canPlace(G.placing, gx, gy) ? 0.6 : 0.35;
   const d = BUILDINGS[G.placing];
-  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable });
+  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir });
   ctx.globalAlpha = 1;
 }
 

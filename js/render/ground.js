@@ -55,7 +55,7 @@ const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[
 // ---------------------------------------------------------------------
 const C = {
   grassWarm: [82, 128, 50], grassCool: [58, 114, 54], grassDry: [124, 132, 62],
-  dirt: [128, 102, 66], dirtDark: [100, 80, 52],
+  dirt: [128, 102, 66], dirtDark: [100, 80, 52], packed: [142, 124, 88], trodden: [112, 122, 64],
   sand: [216, 198, 142], sandWet: [180, 160, 110],
   shallow: [66, 146, 164], deep: [30, 78, 126], foam: [226, 238, 236],
 };
@@ -96,9 +96,24 @@ function sample(x, y) {
   // terra: manchas naturais + terra batida (bases, trilhas, minas)
   const patch = smooth(0.74, 0.84, noise(x * 0.21, y * 0.21, SEED + 19) * 0.7 + noise(x * 0.6, y * 0.6, SEED + 20) * 0.3) * 0.65;
   const m = bilM(x, y);
-  const worn = m > 0.01 ? smooth(0.25, 0.75, m + (noise(x * 1.1, y * 1.1, SEED + 23) - 0.5) * 0.35) : 0;
+  let worn = 0;
+  if (m > 0.01) {
+    // contorno irregular (ruído grosso + fino), faixa de grama pisada antes da terra
+    // e ilhas de grama dentro, para o chão batido nascer do gramado e não parecer adesivo
+    const shape = (fbm(x * 0.42, y * 0.42, SEED + 23) - 0.5) * 0.55 + (noise(x * 1.5, y * 1.5, SEED + 24) - 0.5) * 0.22;
+    const trod = smooth(0.04, 0.4, m + shape * 0.8);
+    if (trod > 0) c = mix(c, C.trodden, trod * 0.55);
+    worn = smooth(0.32, 0.78, m + shape);
+    const islands = smooth(0.62, 0.8, noise(x * 0.85, y * 0.85, SEED + 25)) * (1 - smooth(0.7, 0.95, m));
+    worn *= 1 - islands * 0.75;
+  }
   const dirt = Math.max(patch, worn);
-  if (dirt > 0) c = mix(c, mix(C.dirt, C.dirtDark, noise(x * 1.8, y * 1.8, SEED + 29)), dirt);
+  if (dirt > 0) {
+    const t = noise(x * 1.8, y * 1.8, SEED + 29);
+    // terra batida é mais clara e menos saturada que a mancha natural; varia por dentro
+    const soil = mix(mix(C.dirt, C.dirtDark, t), C.packed, worn > patch ? 0.45 * (1 - t) : 0);
+    c = mix(c, soil, dirt * 0.92);
+  }
   // areia em volta da água (molhada perto da margem)
   let sand = 0;
   if (nearShore) {
@@ -156,8 +171,8 @@ function buildWear() {
       if (v > M[o]) M[o] = v;
     }
   };
-  for (const [bx, by] of bases) paint(bx - 4.3, by - 4.3, bx + 4.3, by + 4.3, (x, y) => 0.85 * (1 - smooth(2.3, 4.2, Math.hypot(x - bx, y - by))));
-  for (const [gx, gy] of golds) paint(gx - 1.7, gy - 1.7, gx + 1.7, gy + 1.7, (x, y) => 0.75 * (1 - smooth(0.6, 1.6, Math.hypot(x - gx, y - gy))));
+  for (const [bx, by] of bases) paint(bx - 4.3, by - 4.3, bx + 4.3, by + 4.3, (x, y) => 0.9 * (1 - smooth(1.4, 4.3, Math.hypot(x - bx, y - by))));
+  for (const [gx, gy] of golds) paint(gx - 1.7, gy - 1.7, gx + 1.7, gy + 1.7, (x, y) => 0.7 * (1 - smooth(0.4, 1.7, Math.hypot(x - gx, y - gy))));
   for (const [ax, ay, bx2, by2] of segs) {
     const dx = bx2 - ax, dy = by2 - ay, L = dx * dx + dy * dy || 1;
     paint(Math.min(ax, bx2) - 0.6, Math.min(ay, by2) - 0.6, Math.max(ax, bx2) + 0.6, Math.max(ay, by2) + 0.6, (x, y) => {

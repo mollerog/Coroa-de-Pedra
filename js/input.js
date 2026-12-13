@@ -22,7 +22,7 @@ import { selectionBox } from './render/renderer.js';
 import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt, attackMoveAt } from './commands.js';
-import { placeBuilding, placeWall, isLine } from './buildings.js';
+import { placeBuilding, placeWall, isLine, canRotate, rotateWall } from './buildings.js';
 import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, vmgrOpen, closeVillagerPanel } from './ui.js';
 import { sfx } from './audio.js';
 
@@ -82,6 +82,7 @@ export function setupInput() {
     if ((e.key === '-' || e.key === '_') && app.running && !app.paused) cycleSpeed(-1);
     if (k === 'p' && app.running) { if (app.paused) resumeGame(); else showPauseMenu(); }
     if (k === 'h' && app.running && !app.paused) goHome(true);
+    if (k === 'r' && app.running && !app.paused && canRotate(G.placing) && !e.ctrlKey && !e.metaKey) { rotateWall(); refreshActions(); }
     if (k === 'c' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) selectBuilder();   // encarregado de obras
     // Q = atacar movendo (depois clique no destino). A é câmera (WASD).
     if (k === 'q' && app.running && !app.paused && G.selection.some(u => u.kind === 'u' && u.team === 0 && u.type !== 'villager' && u.type !== 'healer')) {

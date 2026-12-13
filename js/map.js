@@ -28,7 +28,7 @@ function newGameState(level) {
     age: [1, 1],                         // era de cada time (1 = Era da Aldeia)
     groups: {},                          // grupos de controle (Ctrl+1..9)
     over: false, nextId: 1,
-    lastAlert: -99, placing: null, hover: null,
+    lastAlert: -99, placing: null, hover: null, wallDir: 0,
   };
 }
 

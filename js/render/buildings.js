@@ -9,6 +9,7 @@ import { ctx, box, pyramid, floor, flag, doorway, ellipse, animated, style } fro
 import { STONE, DARK_STONE, PLASTER, WOOD, SCAFFOLD, WOOD_DARK, CANVAS, THATCH, TILE_ROOF, SLATE_ROOF, STAKE_TIP, faces, roof } from './palette.js';
 import { seedOf } from './materials.js';
 import { drawCached } from './cache.js';
+import { loneLinks } from './shadows.js';
 const SHADOW = 'rgba(0,0,0,.2)';   // oclusão sob o lote (a sombra projetada vem do passe de sombras)
 const SHINGLE = roof('#6e5034', '#56402a', 'wood');
 const BARRACKS_STONE = faces('#c3bba9', 'stone');
@@ -101,7 +102,6 @@ function fire(cx, cy) {
 // Era I: tenda de lona no meio de um acampamento
 function drawCamp(b) {
   const { x, y, team } = b;
-  floor(x + 0.1, y + 0.1, 3.8, 3.8, 'rgba(128,96,60,.75)');
   cornerStakes(x, y);
   box(x + 0.4, y + 0.5, 1, 0.35, 5, WOOD);                                   // lenha empilhada
   box(x + 0.45, y + 0.55, 0.9, 0.3, 4, WOOD, 5);
@@ -133,7 +133,6 @@ function palisade(x, y, front) {
 // Era II: salão comprido de madeira com telhado de palha, cercado
 function drawVillage(b) {
   const { x, y, team } = b;
-  floor(x + 0.1, y + 0.1, 3.8, 3.8, 'rgba(128,96,60,.7)');
   palisade(x, y, false);
   box(x + 0.5, y + 0.5, 0.8, 0.6, 6, WOOD);                                  // lenha
   box(x + 1, y + 1.1, 2, 1.8, 15, WOOD);
@@ -395,13 +394,13 @@ function drawBlacksmith(b) {
 // b.links (ícones e prévia) = vizinhos já definidos: [x-1, x+1, y-1, y+1]
 // ---------------------------------------------------------------------
 function wallLinks(b) {
-  if (b.links) return b.links;
-  return [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
+  const L = b.links || [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
     const x = b.x + dx, y = b.y + dy;
     if (!inBounds(x, y)) return false;
     const o = G.objectAt[tileIndex(x, y)];
     return !!o && o.kind === 'b' && o.team === b.team && (o.wall || o.gate);
   });
+  return loneLinks(L, b.dir);
 }
 
 function drawWall(b) {

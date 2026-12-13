@@ -75,15 +75,19 @@ function building(path, b) {
 }
 
 function wallLinksOf(b) {
-  if (b.links) return b.links;
+  if (b.links) return loneLinks(b.links, b.dir);
   const N = G.objectAt.length ** 0.5;
-  return [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
+  const L = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
     const x = b.x + dx, y = b.y + dy;
     if (x < 0 || y < 0 || x >= N || y >= N) return false;
     const o = G.objectAt[y * N + x];
     return !!o && o.kind === 'b' && o.team === b.team && (o.wall || o.gate);
   });
+  return loneLinks(L, b.dir);
 }
+// Peça de muralha solta (sem vizinha): ocupa a casa inteira na direção
+// escolhida (b.dir: 0 = eixo x, 1 = eixo y; tecla R / botão Girar ao posicionar)
+export const loneLinks = (L, dir) => L.some(Boolean) ? L : dir === 1 ? [false, false, true, true] : [true, true, false, false];
 
 function tree(path, r) {
   const [sx, sy] = P(r.x + 0.5, r.y + 0.5);

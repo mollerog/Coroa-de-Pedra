@@ -10,7 +10,7 @@ import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
-import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, canRotate, rotateWall } from './buildings.js';
 import { screenToWorld } from './camera.js';
 
 const $ = id => document.getElementById(id);
@@ -117,18 +117,21 @@ function placingActions() {
     sub: cost, title: isTouch() ? 'Toque onde construir ' + name : 'Clique onde construir ' + name + ' (botão direito ou Esc: parar)', inert: true }, cancel];
   const [x, y] = ghostPosition(...G.hover);
   const why = placeProblem(G.placing, x, y);
-  return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: why ? 'lugar ruim' : cost, cls: 'main', title: name,
+  return [...(canRotate(G.placing) ? [rotateBtn()] : []), { id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: why ? 'lugar ruim' : cost, cls: 'main', title: name,
     locked: why ? `Não dá aqui: ${why}. Toque no mapa para mudar o lugar` : '' }, cancel];
 }
+
+// Girar a peça solta de muralha/portão (R no computador)
+const rotateBtn = () => ({ id: 'rotate', icon: 'rotate', label: 'Girar', sub: isTouch() ? 'peça solta' : 'tecla R', title: 'Girar a peça (vale para peça solta; numa linha ela segue a linha)' });
 
 // Muralha: começo -> fim -> (celular) confirmar
 function lineActions(name, cancel, perPiece) {
   const touch = isTouch();
-  if (!G.lineStart) return [{ id: 'hint', icon: G.placing, label: touch ? 'Toque no começo' : 'Clique no começo',
+  if (!G.lineStart) return [rotateBtn(), { id: 'hint', icon: G.placing, label: touch ? 'Toque no começo' : 'Clique no começo',
     sub: perPiece + ' /peça', title: touch ? 'Toque no começo da ' + name : 'Clique no começo, depois no fim (Esc: parar)', inert: true }, cancel];
-  if (!touch) return [{ id: 'hint', icon: G.placing, label: 'Clique no fim', sub: perPiece + ' /peça', title: 'Botão direito: recomeçar', inert: true }, cancel];
+  if (!touch) return [rotateBtn(), { id: 'hint', icon: G.placing, label: 'Clique no fim', sub: perPiece + ' /peça', title: 'Botão direito: recomeçar', inert: true }, cancel];
   const { ok, cost } = lineInfo(G.placing, plannedLine(...G.hover));
-  return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: ok.length ? costHtml(cost) : 'lugar ruim', cls: 'main',
+  return [...(ok.length === 1 ? [rotateBtn()] : []), { id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: ok.length ? costHtml(cost) : 'lugar ruim', cls: 'main',
     title: `${ok.length} peça${ok.length > 1 ? 's' : ''} de ${name}`, locked: ok.length ? '' : 'Não dá aqui: caminho ocupado. Toque no mapa para mudar o fim' },
     { id: 'hint', icon: G.placing, label: 'Toque no fim', sub: `${ok.length} peça${ok.length === 1 ? '' : 's'} · muda o fim`, inert: true }, cancel];
 }
@@ -247,6 +250,7 @@ function onActionClick(e) {
     }
     case 'setgroup': controlGroup(arg, true); G.groupMode = false; sfx('click'); break;
     case 'cancelgroup': G.groupMode = false; break;
+    case 'rotate': rotateWall(); break;
     case 'cancel': G.placing = null; G.placeAt = false; G.lineStart = null; break;
     case 'amove': G.attackMove = true; break;
     case 'cancelamove': G.attackMove = false; break;
@@ -724,7 +728,7 @@ const CONTROLS_HTML = `
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); clique direito ou Esc para · + / −: velocidade do jogo</li>
-  <li>Muralha: clique onde começa e depois onde termina · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Era III: a pesquisa Muralhas de pedra, na Base, transforma toda a paliçada em pedra</li>
+  <li>Muralha: clique onde começa e depois onde termina (R gira uma peça solta ou o portão) · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Era III: a pesquisa Muralhas de pedra, na Base, transforma toda a paliçada em pedra</li>
   <li>Curandeiro selecionado + clique direito numa tropa ferida: ele cura</li>
   <li>Mouse na borda da tela move a câmera</li></ul>
   <p><b>No celular</b></p>
@@ -733,7 +737,7 @@ const CONTROLS_HTML = `
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme (depois de confirmar, sai do modo de construção)</li>
-  <li>Muralha: toque onde começa, toque onde termina e confirme</li>
+  <li>Muralha: toque onde começa, toque onde termina e confirme (Girar muda a direção de uma peça solta ou do portão)</li>
   <li>Bandeira (com prédio selecionado): ponto de reunião das unidades novas</li>
   <li>Grupos: selecione unidades, toque em Grupo e escolha a vaga · os atalhos ficam no alto da tela (dois toques: vai até o grupo)</li>
   <li>Arraste um dedo para mover a câmera; use pinça para zoom</li></ul>`;

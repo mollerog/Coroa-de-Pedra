@@ -227,8 +227,10 @@ export function placeBuilding(wx, wy) {
   if (why) { toast(`Não dá para construir aí: ${why} (${DEF[type].size}×${DEF[type].size} casas)`); return; }
   if (!canAfford(DEF[type].cost)) { toast(missingText(DEF[type].cost) || 'Recursos insuficientes'); G.placing = null; return; }
   pay(DEF[type].cost);
-  if (DEF[type].onWall) kill(G.objectAt[tileIndex(x, y)]);   // a peça de muralha dá lugar ao portão
+  const under = DEF[type].onWall && G.objectAt[tileIndex(x, y)];
+  if (under) kill(under);   // a peça de muralha dá lugar ao portão
   const b = createFoundation(type, x, y, 0);
+  if (DEF[type].gate) b.dir = G.wallDir || 0;   // só aparece se o portão ficar solto
   toast(null);   // some o aviso velho ("Não dá para construir aí" etc.)
   assignBuilders(G.selection.filter(e => e.type === 'villager'), () => b);
   sfx('place');
@@ -271,6 +273,10 @@ export function lineTiles(x0, y0, x1, y1) {
 }
 
 // Peças da linha que está sendo desenhada (começo até o ponto wx, wy)
+// Muralha/portão: girar a peça solta (R no computador, Girar no celular)
+export const canRotate = type => !!type && (isLine(type) || !!DEF[type].gate);
+export function rotateWall() { G.wallDir = G.wallDir ? 0 : 1; }
+
 export function plannedLine(wx, wy) {
   const [ex, ey] = [Math.floor(wx), Math.floor(wy)];
   const [sx, sy] = G.lineStart || [ex, ey];
@@ -297,7 +303,9 @@ export function placeWall(wx, wy) {
   for (const [x, y] of ok) {
     if (!canAfford(DEF[type].cost)) break;
     pay(DEF[type].cost);
-    made.push(createFoundation(type, x, y, 0));
+    const b = createFoundation(type, x, y, 0);
+    b.dir = G.wallDir || 0;   // só aparece se a peça ficar solta
+    made.push(b);
   }
   if (!made.length) { toast(missingText(DEF[type].cost) || 'Recursos insuficientes'); G.placing = null; return 0; }
   if (made.length < ok.length) toast(`Recursos para só ${made.length} de ${ok.length} peças`);

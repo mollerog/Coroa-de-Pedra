@@ -180,6 +180,13 @@ const ACTION_ICONS = {
   },
   cancel: g => { stroke(g, '#8a1d14', 26, [[30, 30], [98, 98]]); stroke(g, '#8a1d14', 26, [[98, 30], [30, 98]]);
                  stroke(g, '#ff6a55', 16, [[30, 30], [98, 98]]); stroke(g, '#ff6a55', 16, [[98, 30], [30, 98]]); },
+  // Girar: seta em arco
+  rotate: g => {
+    g.lineCap = 'round';
+    for (const [c, w] of [['#1d3b5a', 22], ['#9fd2ff', 12]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(64, 68, 36, Math.PI * 0.95, Math.PI * 2.3); g.stroke(); }
+    g.fillStyle = '#9fd2ff'; g.strokeStyle = '#1d3b5a'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(8, 60); g.lineTo(52, 60); g.lineTo(30, 96); g.closePath(); g.stroke(); g.fill();
+  },
   confirm: g => { stroke(g, '#1f5a2a', 26, [[24, 66], [52, 94], [106, 34]]); stroke(g, '#7fe07a', 16, [[24, 66], [52, 94], [106, 34]]); },
   // Desselecionar: o anel de seleção do jogo, cortado
   clear: g => {
