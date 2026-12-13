@@ -14,20 +14,23 @@
 <div id="app">
   <header id="top">
     <h1>Coroa de Pedra</h1>
-    <span class="res"><i class="food"></i>Comida <span id="food">0</span></span>
-    <span class="res"><i class="wood"></i>Madeira <span id="wood">0</span></span>
-    <span class="res"><i class="gold"></i>Ouro <span id="gold">0</span></span>
-    <span class="res">Pop <span id="pop">0/0</span></span>
+    <span class="res" title="Comida"><i class="food"></i><span class="lbl">Comida</span> <span id="food">0</span></span>
+    <span class="res" title="Madeira"><i class="wood"></i><span class="lbl">Madeira</span> <span id="wood">0</span></span>
+    <span class="res" title="Ouro"><i class="gold"></i><span class="lbl">Ouro</span> <span id="gold">0</span></span>
+    <span class="res" id="popBox" title="População (unidades / limite)">Pop <span id="pop">0/0</span></span>
     <span id="wave"></span>
   </header>
 
   <main id="view">
     <canvas id="game"></canvas>
     <div id="quick">
-      <button id="btnIdle" title="Próximo aldeão parado">Aldeão parado <small id="idleCount">0</small></button>
+      <button id="btnIdle" title="Próximo aldeão parado">Parados <small id="idleCount">0</small></button>
       <button id="btnArmy" title="Selecionar exército">Exército</button>
       <button id="btnHome" title="Ir até o castelo e selecioná-lo (H)">Castelo</button>
+      <button id="btnSelect" class="touch-only" title="Selecionar área com o dedo">▢ Área</button>
+      <button id="btnAlert" class="alert" hidden title="Levar a câmera até o ataque">⚔ Ir até o ataque</button>
     </div>
+    <button id="btnMenu" title="Pausar e menu (P)">☰</button>
     <div id="toast"></div>
     <div id="overlay"><div id="overlayContent"></div></div>
   </main>

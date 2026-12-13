@@ -51,6 +51,12 @@ export function drawMinimap() {
     const [x, y] = toMini(u.x, u.y);
     mctx.fillStyle = u.team ? '#ff6a55' : '#7fb2ff'; mctx.fillRect(x - 2, y - 2, 4, 4);
   }
+  // Ataque recente: círculo vermelho piscando no local
+  if (G.alertAt && G.time - G.alertAt.time < 12) {
+    const [x, y] = toMini(G.alertAt.x, G.alertAt.y), pulse = 6 + (G.time * 2 % 1) * 10;
+    mctx.strokeStyle = '#ff3b2f'; mctx.lineWidth = 2.5;
+    mctx.beginPath(); mctx.arc(x, y, pulse, 0, Math.PI * 2); mctx.stroke();
+  }
   // Retângulo do que a câmera está vendo
   mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.beginPath();
   [[0, 0], [view.w, 0], [view.w, view.h], [0, view.h]].forEach(([sx, sy], i) => {

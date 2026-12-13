@@ -30,6 +30,8 @@ function startGame(level) {
   refreshActions();
   hideOverlay();
   app.running = true;
+  app.paused = false;
+  app.selectMode = false;
   updateUI();
 }
 
@@ -57,8 +59,8 @@ function loop(now) {
   lastTime = now;
   if (G) {
     updateKeyboardCamera(dt);
-    if (app.running) updateGame(dt);
-    if (app.running && (uiTimer -= dt) <= 0) { uiTimer = 0.2; updateUI(); }
+    if (app.running && !app.paused) updateGame(dt);
+    if (app.running && !app.paused && (uiTimer -= dt) <= 0) { uiTimer = 0.2; updateUI(); }
     if ((minimapTimer -= dt) <= 0) { minimapTimer = 0.25; drawMinimap(); }
   }
   render();

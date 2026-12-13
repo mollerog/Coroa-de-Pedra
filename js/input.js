@@ -9,7 +9,9 @@
 // Celular:
 //   toque em unidade/prédio seu -> seleciona
 //   toque em outro lugar com unidades selecionadas -> dá a ordem
-//   arrastar um dedo -> move a câmera,  pinça -> zoom
+//   arrastar um dedo -> move a câmera (ou seleciona área no modo ▢ Área)
+//   pinça -> zoom
+//   construir: escolhe no menu, toca no mapa e confirma no painel
 // =====================================================================
 import { BUILDINGS } from './config.js';
 import { G, cam, app } from './state.js';
@@ -20,7 +22,7 @@ import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt } from './commands.js';
 import { placeBuilding } from './buildings.js';
-import { refreshActions, goHome } from './ui.js';
+import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI } from './ui.js';
 
 export const keysDown = new Set();
 
@@ -49,8 +51,15 @@ export function setupInput() {
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     keysDown.add(k);
-    if (e.key === 'Escape' && G) { if (G.placing) G.placing = null; else G.selection = []; refreshActions(); }
-    if (k === 'h' && app.running) goHome(true);
+    if (e.key === 'Escape' && G) {
+      if (app.paused) resumeGame();
+      else if (G.placing) { G.placing = null; G.placeAt = false; }
+      else if (G.selection.length) G.selection = [];
+      else showPauseMenu();
+      refreshActions();
+    }
+    if (k === 'p' && app.running) { if (app.paused) resumeGame(); else showPauseMenu(); }
+    if (k === 'h' && app.running && !app.paused) goHome(true);
   });
   addEventListener('keyup', e => keysDown.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keysDown.clear());
@@ -84,13 +93,12 @@ function onDown(e) {
     return;
   }
   drag = { x0: x, y0: y, button: e.button, touch: e.pointerType !== 'mouse', moved: false, cam: [cam.x, cam.y], shift: e.shiftKey };
-  if (drag.touch && G.placing) G.hover = screenToWorld(x, y);
 }
 
 function onMove(e) {
   const [x, y] = localPos(e);
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [x, y]);
-  if (G && (e.pointerType === 'mouse' || G.placing)) G.hover = screenToWorld(x, y);
+  if (G && e.pointerType === 'mouse') G.hover = screenToWorld(x, y);   // no celular, só no toque
 
   if (pinch && pointers.size >= 2) {
     const [a, b] = [...pointers.values()];
@@ -106,12 +114,12 @@ function onMove(e) {
   if (Math.hypot(dx, dy) > DRAG_THRESHOLD) drag.moved = true;
   if (!drag.moved) return;
 
-  const pans = drag.touch ? !G.placing : drag.button !== 0;
-  if (pans) {
+  const boxSelect = drag.touch ? app.selectMode && !G.placing : drag.button === 0;
+  if (!boxSelect) {
     cam.x = drag.cam[0] - dx / cam.zoom;
     cam.y = drag.cam[1] - dy / cam.zoom;
     clampCamera();
-  } else if (!drag.touch) {
+  } else {
     Object.assign(selectionBox, { active: true, x0: drag.x0, y0: drag.y0, x1: x, y1: y });
   }
 }
@@ -128,15 +136,18 @@ function onUp(e) {
   if (selectionBox.active) {
     selectionBox.active = false;
     selectInBox(Math.min(d.x0, x), Math.min(d.y0, y), Math.max(d.x0, x), Math.max(d.y0, y), d.shift);
-    refreshActions();
+    if (d.touch) app.selectMode = false;   // no celular o modo área vale para uma seleção
+    refreshActions(); updateUI();
     return;
   }
-  if (d.moved && !(d.touch && G.placing)) return;   // foi só arrasto de câmera
+  if (d.moved) return;   // foi só arrasto de câmera
 
   // Posicionando construção
   if (G.placing) {
-    if (d.button === 2) { G.placing = null; refreshActions(); }
+    if (d.button === 2) { G.placing = null; G.placeAt = false; }
+    else if (d.touch) { G.hover = screenToWorld(x, y); G.placeAt = true; }   // celular: mostra a prévia e espera confirmar
     else placeBuilding(...screenToWorld(x, y));
+    refreshActions(); updateUI();
     return;
   }
   if (d.button === 2) { commandAt(x, y); return; }   // clique direito = ordem

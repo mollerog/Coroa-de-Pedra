@@ -29,7 +29,12 @@ export function damage(target, amount, source) {
       (target.state === 'idle' || (target.state === 'move' && target.team === 1))) {
     target.state = 'attack'; target.target = source; target.path = null;
   }
-  if (target.team === 0 && G.time - G.lastAlert > 10) { G.lastAlert = G.time; toast('Você está sendo atacado!'); }
+  if (target.team === 0 && source && source.team === 1) {
+    // Guarda onde foi o ataque (para o botão "Ir até o ataque" e o minimapa)
+    const x = target.size ? target.x + target.size / 2 : target.x, y = target.size ? target.y + target.size / 2 : target.y;
+    G.alertAt = { x, y, time: G.time };
+    if (G.time - G.lastAlert > 10) { G.lastAlert = G.time; toast('Você está sendo atacado!'); }
+  }
   if (target.hp <= 0) kill(target);
 }
 

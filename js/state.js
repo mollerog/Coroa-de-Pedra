@@ -15,8 +15,10 @@ export const cam = { x: 0, y: 0, zoom: 1 };
 // Tamanho da área de jogo na tela
 export const view = { w: 0, h: 0, dpr: 1 };
 
-// O jogo está rodando? (falso na tela inicial e na tela de fim)
-export const app = { running: false };
+// running: partida em andamento (falso na tela inicial e na de fim)
+// paused: menu de pausa aberto
+// selectMode: no celular, arrastar o dedo seleciona área em vez de mover a câmera
+export const app = { running: false, paused: false, selectMode: false };
 
 // ---------- utilidades do grid ----------
 export const tileIndex = (x, y) => y * MAP_SIZE + x;
