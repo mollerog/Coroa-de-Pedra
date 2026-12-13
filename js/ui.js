@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE } from './config.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf } from './state.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
@@ -10,7 +10,7 @@ import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
-import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, wallRun, runCost, reinforce, cancelUpgrade } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone } from './buildings.js';
 import { screenToWorld } from './camera.js';
 
 const $ = id => document.getElementById(id);
@@ -143,13 +143,10 @@ function mainActions() {
     if (b.progress < 1) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Cancelar obra', sub: `devolve ${Math.round((1 - b.progress) * 100)}%`, title: 'Desmancha a fundação e devolve parte do custo (tecla Delete)' }];
     if (b.wall || b.gate) {
       const list = [];
-      // Paliçada/portão de madeira: reforça o trecho inteiro com pedra, sem derrubar
-      if (UPGRADE[b.type]) {
-        const run = wallRun(b), cost = runCost(run), locked = ageLock(0, BUILDINGS.wall.age);
-        list.push({ id: 'reinforce', icon: UPGRADE[b.type], tile: true, label: 'Reforçar', locked, cost,
-          sub: locked ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS.wall.age - 1].short}` : costHtml(cost),
-          title: `Troca a madeira por pedra em ${run.length} peça${run.length > 1 ? 's' : ''} ligada${run.length > 1 ? 's' : ''} (paga só a diferença; a muralha continua de pé durante a obra)` });
-      }
+      // Madeira vira pedra pela pesquisa da Base (Muralhas de pedra), não peça por peça
+      if (UPGRADE[b.type] && !cityDone(0, 'stonewalls') && ageOf(0) >= CITY_TECHS.stonewalls.age - 1)
+        list.push({ id: 'wallhint', icon: UPGRADE[b.type], tile: true, inert: true, label: 'Virar pedra', sub: 'na Base',
+          title: 'Pesquise "Muralhas de pedra" na Base (Era III): toda a paliçada vira pedra de uma vez' });
       list.push({ id: 'demolish', icon: 'cancel', tile: true, label: 'Derrubar', sub: 'abre passagem', title: 'Derruba esta peça (não devolve o custo) — tecla Delete' });
       return list;
     }
@@ -163,16 +160,29 @@ function mainActions() {
     });
     // Base: avançar de era (enquanto avança, não treina)
     const next = BUILDINGS[b.type].drop && nextAge(0);
-    if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost,
+    if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost, disabled: !!b.cityResearch,
       title: `Avançar para a ${next.name} (${next.time} s): a base vira ${next.base.name} (mais vida e flechas) e libera ${next.unlocks}. A base para de treinar enquanto isso.` });
+    // Pesquisas da cidade (prévia a partir da era anterior)
+    if (BUILDINGS[b.type].drop) for (const [t, info] of Object.entries(CITY_TECHS)) {
+      if (cityDone(0, t) || ageOf(0) < info.age - 1 || b.cityResearch) continue;
+      const locked = ageLock(0, info.age), cost = cityCost(0, t);
+      list.push({ id: 'city:' + t, icon: 'wall', tile: true, cls: 'rtile', label: info.short, locked, cost, disabled: !!b.advancing,
+        sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : costHtml(cost),
+        title: `${info.name} (${info.time} s): ${info.desc} A base para de treinar enquanto isso.` });
+    }
+    if (b.cityResearch) {
+      const r = b.cityResearch, info = CITY_TECHS[r.tech];
+      list.push({ id: 'uncity', cls: 'qitem active', raw: true, title: `Pesquisando ${info.name} — toque para cancelar (devolve tudo)`,
+        label: `${icon('wall')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(r.time / info.time * 100)}%"></i></span>` });
+    }
     if (b.advancing) list.push({ id: 'unage', cls: 'qitem active', raw: true, title: `Avançando para a ${next.name} — toque para cancelar`,
       label: `${icon('age')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(b.advancing.time / next.time * 100)}%"></i></span>` });
     // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
-    const waiting = b.queue.length && popUsed() >= popCap() && !b.advancing;
+    const waiting = b.queue.length && popUsed() >= popCap() && !b.advancing && !b.cityResearch;
     // Tela estreita com muitos botões: mostra só o começo da fila e um "+N"
     const room = view.w < 420 && list.length >= 3 ? 3 : 5;
     b.queue.slice(0, b.queue.length > room ? room - 1 : 5).forEach((t, i) => list.push({
-      id: 'unqueue:' + i, cls: 'qitem' + (i === 0 ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
+      id: 'unqueue:' + i, cls: 'qitem' + (i === 0 && !b.advancing && !b.cityResearch ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
       label: `${icon(t)}${icon('remove', 'qx')}${i === 0 && waiting ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
       title: UNITS[t].name + (i === 0 ? (waiting ? ' (parado: população cheia, construa Casas)' : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
     }));
@@ -189,7 +199,7 @@ function mainActions() {
     // Coluna de abas: um botão com 3 partes (data-tab)
     list.push({ id: 'tabs', cls: 'tabs', raw: true, title: 'Tipo de construção',
       label: Object.entries(BUILD_TABS).map(([k, t]) => `<span data-tab="${k}" class="${k === tab ? 'on' : ''}">${t.label}</span>`).join('') });
-    BUILD_TABS[tab].items.forEach(t => {
+    BUILD_TABS[tab].items.filter(t => !(UPGRADE[t] && woodWallsGone(0))).forEach(t => {
       const locked = ageLock(0, BUILDINGS[t].age);
       list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].name, sub: locked ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : costHtml(BUILDINGS[t].cost), cost: BUILDINGS[t].cost, locked });
     });
@@ -255,7 +265,8 @@ function onActionClick(e) {
     case 'age': if (!startAge(G.selection[0])) toast(missingText(nextAge(0).cost) || 'Não dá para avançar agora'); break;
     case 'unage': cancelAge(G.selection[0]); break;
     case 'demolish': demolish(G.selection[0]); break;
-    case 'reinforce': reinforce(G.selection[0]); break;
+    case 'city': if (!startCity(G.selection[0], arg)) toast(ageLock(0, CITY_TECHS[arg].age) || missingText(cityCost(0, arg)) || 'Não dá para pesquisar agora'); break;
+    case 'uncity': cancelCity(G.selection[0]); break;
     case 'train': trainUnit(G.selection[0], arg); break;
     case 'unqueue': cancelQueued(G.selection[0], Number(arg)); break;
     case 'research': if (!startResearch(G.selection[0], arg)) toast(techAgeLock(0, arg) || 'Recursos insuficientes'); break;
@@ -501,7 +512,7 @@ export function updateUI() {
   $('btnIdle').classList.toggle('idle', idleN > 0);
   if (vmgrOpen()) renderVillagerPanel();
   const keep = G.buildings.find(b => b.type === 'keep');
-  const keepIdle = keep && !keep.queue.length && !keep.advancing && used < cap && G.time > 10;
+  const keepIdle = keep && !keep.queue.length && !keep.advancing && !keep.cityResearch && used < cap && G.time > 10;
   $('btnHome').classList.toggle('warn', !!keepIdle);
   // População cheia e nenhuma casa sendo feita: atalho para construir casa
   const houseOnTheWay = G.buildings.some(b => b.team === 0 && b.type === 'house' && b.progress < 1);
@@ -713,7 +724,7 @@ const CONTROLS_HTML = `
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); clique direito ou Esc para · + / −: velocidade do jogo</li>
-  <li>Muralha: clique onde começa e depois onde termina · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Era III: selecione a paliçada e use Reforçar para virar pedra</li>
+  <li>Muralha: clique onde começa e depois onde termina · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Era III: a pesquisa Muralhas de pedra, na Base, transforma toda a paliçada em pedra</li>
   <li>Curandeiro selecionado + clique direito numa tropa ferida: ele cura</li>
   <li>Mouse na borda da tela move a câmera</li></ul>
   <p><b>No celular</b></p>

@@ -142,6 +142,14 @@ export const BUILDINGS = {
 // Reforço sem derrubar: a peça de madeira vira de pedra (paga só a diferença)
 export const UPGRADE = { palisade: 'wall', gate: 'stonegate' };
 
+// Pesquisas da cidade (feitas na Base; ela para de treinar enquanto isso).
+// stonewalls: toda paliçada e portão de madeira vira pedra de uma vez, sem
+// aldeões. Custo = fixo + diferença por peça existente (UPGRADE).
+export const CITY_TECHS = {
+  stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', age: 3, time: 40, cost: { wood: 150, gold: 100 },
+    desc: 'Toda a paliçada e os portões de madeira viram pedra de uma vez, sem aldeões. Depois disso só se constrói muralha de pedra.' },
+};
+
 // Quais construções aparecem no menu do aldeão
 // ---------------------------------------------------------------------
 // Eras. Avança na Base (ela para de treinar enquanto isso).
@@ -154,7 +162,7 @@ export const AGES = [
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 200 },                        time: 25,
     base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Torre, Portão de madeira e Ferreiro' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, gold: 150 },             time: 40,
-    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro, Capela/Curandeiro, Muralha e Portão de pedra, reforço da paliçada e nível 2 do Ferreiro' },
+    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro, Capela/Curandeiro, Muralha e Portão de pedra, pesquisa Muralhas de pedra e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, gold: 300 },  time: 55,
     base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Oficina de cerco/Catapulta, Torre de pedra e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, gold: 500 },  time: 70,

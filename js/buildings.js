@@ -1,7 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS } from './config.js';
 import { G, tileIndex, inBounds, canAfford, pay, resourcesOf } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
@@ -35,6 +35,7 @@ export function updateBuilding(b, dt) {
   if (DEF[b.type].aura) updateAura(b, dt);
   // Avançando de era: o castelo não treina nada até terminar
   if (b.advancing) { updateAge(b, dt); return; }
+  if (b.cityResearch) { updateCity(b, dt); return; }
 
   // Fila de treino
   if (!b.queue.length) return;
@@ -92,7 +93,7 @@ export const nameOf = e => DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type
 
 export function startAge(b) {
   const next = nextAge(b.team);
-  if (!next || b.advancing || b.progress < 1 || !DEF[b.type].base) return false;
+  if (!next || b.advancing || b.cityResearch || b.progress < 1 || !DEF[b.type].base) return false;
   if (!canAfford(next.cost, b.team)) return false;
   pay(next.cost, b.team);
   b.advancing = { time: 0 };
@@ -338,55 +339,72 @@ export function upgradeCost(b) {
   return cost;
 }
 
-// O trecho ligado à peça (vizinhas em cruz, do mesmo time, prontas e reforçáveis),
-// da mais perto para a mais longe
-export function wallRun(b, max = 80) {
-  const run = [b], seen = new Set([b]);
-  for (let k = 0; k < run.length && run.length < max; k++) {
-    const p = run[k];
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      const x = p.x + dx, y = p.y + dy;
-      if (!inBounds(x, y)) continue;
-      const o = G.objectAt[tileIndex(x, y)];
-      if (!o || seen.has(o) || o.kind !== 'b' || o.team !== b.team || !UPGRADE[o.type] || o.progress < 1) continue;
-      seen.add(o); run.push(o);
+// ---------------------------------------------------------------------
+// PESQUISAS DA CIDADE (na Base, sem aldeões; a Base não treina enquanto isso)
+// ---------------------------------------------------------------------
+export const cityDone = (team, t) => !!(G.cityTech && G.cityTech[team] && G.cityTech[team][t]);
+const woodPieces = team => G.buildings.filter(o => !o.dead && o.team === team && UPGRADE[o.type]);
+// Paliçada/portão de madeira saem do menu durante e depois da pesquisa
+export const woodWallsGone = team => cityDone(team, 'stonewalls') ||
+  G.buildings.some(o => o.team === team && !o.dead && o.cityResearch && o.cityResearch.tech === 'stonewalls');
+
+// Custo fixo + a diferença de cada peça de madeira que existe agora
+export function cityCost(team, t) {
+  const cost = { ...CITY_TECHS[t].cost };
+  if (t === 'stonewalls') for (const p of woodPieces(team))
+    for (const [k, v] of Object.entries(upgradeCost(p))) cost[k] = (cost[k] || 0) + v;
+  return cost;
+}
+
+export function startCity(b, t) {
+  const info = CITY_TECHS[t];
+  if (!info || !DEF[b.type].base || b.progress < 1 || b.advancing || b.cityResearch || cityDone(b.team, t)) return false;
+  if (ageLock(b.team, info.age)) return false;
+  const cost = cityCost(b.team, t);
+  if (!canAfford(cost, b.team)) return false;
+  pay(cost, b.team);
+  b.cityResearch = { tech: t, time: 0, cost };
+  if (b.team === 0) { sfx('place'); refreshActions(); }
+  return true;
+}
+
+export function cancelCity(b) {
+  if (!b.cityResearch) return;
+  const res = resourcesOf(b.team);
+  for (const [k, v] of Object.entries(b.cityResearch.cost)) res[k] += v;
+  b.cityResearch = null;
+  if (G.wallRise) G.wallRise[b.team] = 0;
+  if (b.team === 0) refreshActions();
+}
+
+function updateCity(b, dt) {
+  const r = b.cityResearch, info = CITY_TECHS[r.tech];
+  r.time += dt;
+  // Só para o desenho: a pedra vai subindo nas peças de madeira
+  if (r.tech === 'stonewalls') (G.wallRise ||= [0, 0])[b.team] = Math.min(1, r.time / info.time);
+  if (r.time < info.time) return;
+  b.cityResearch = null;
+  (G.cityTech ||= [{}, {}])[b.team][r.tech] = true;
+  if (r.tech === 'stonewalls') { stoneWalls(b.team); G.wallRise[b.team] = 0; }
+  if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }
+}
+
+// Toda peça de madeira vira pedra: a vida perdida continua perdida
+function stoneWalls(team) {
+  for (const p of G.buildings) {
+    if (p.dead || p.team !== team) continue;
+    if (p.upgradeFrom && p.progress < 1) {          // reforço antigo pela metade (save velho): termina
+      p.hp = Math.min(p.maxHp, p.hp + (1 - p.progress) * p.maxHp);
+      p.progress = 1; delete p.upgradeFrom;
+      continue;
     }
+    const to = UPGRADE[p.type];
+    if (!to) continue;
+    const old = p.maxHp;
+    p.type = to; p.maxHp = DEF[to].hp;
+    if (p.progress >= 1) p.hp += p.maxHp - old;     // pronta: ganha a diferença
+    else p.hp *= p.maxHp / old;                     // fundação: mesma proporção
   }
-  return run;
-}
-
-export function runCost(run) {
-  const total = {};
-  for (const p of run) for (const [k, v] of Object.entries(upgradeCost(p))) total[k] = (total[k] || 0) + v;
-  return total;
-}
-
-function startUpgrade(b) {
-  const to = UPGRADE[b.type];
-  b.upgradeFrom = b.type;
-  b.type = to;
-  b.progress = 0;
-  b.maxHp = DEF[to].hp;
-}
-
-// Reforça o trecho inteiro (até onde der para pagar). Devolve quantas peças.
-export function reinforce(b) {
-  const locked = ageLock(0, DEF.wall.age);
-  if (locked) { toast(locked); return 0; }
-  let n = 0;
-  for (const p of wallRun(b)) {
-    const cost = upgradeCost(p);
-    if (!canAfford(cost)) break;
-    pay(cost);
-    startUpgrade(p);
-    n++;
-  }
-  if (!n) { toast(missingText(upgradeCost(b)) || 'Recursos insuficientes'); return 0; }
-  const builders = G.units.some(u => u.team === 0 && u.builder);
-  toast(`${n} peça${n > 1 ? 's' : ''} para reforçar. ` + (builders ? 'O encarregado vai cuidar disso.' : 'Selecione aldeões e clique na muralha.'));
-  sfx('place');
-  refreshActions();
-  return n;
 }
 
 // Desiste do reforço: volta a ser madeira e devolve a parte não gasta

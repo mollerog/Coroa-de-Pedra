@@ -6,7 +6,7 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS } from '../config.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS } from '../config.js';
 import { fogOn, canSee } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds } from '../state.js';
 import { worldToScreen } from '../camera.js';
@@ -215,6 +215,7 @@ function drawHealthBars(list) {
       else {
         let row = 0;
         if (e.hp < e.maxHp) bar(x, y - h + 6 * row++, 44 * z, e.hp / e.maxHp, color);
+        if (e.cityResearch) bar(x, y - h + 6 * row++, 44 * z, e.cityResearch.time / CITY_TECHS[e.cityResearch.tech].time, '#9fc4e8');
         if (e.advancing) bar(x, y - h + 6 * row++, 44 * z, e.advancing.time / AGES[G.age[e.team]].time, '#f5c623');
         if (e.queue.length) bar(x, y - h + 6 * row, 44 * z, e.queueTime / DEF[e.queue[0]].time, '#e7b53c');
       }

@@ -2,7 +2,7 @@
 // DESENHO DAS CONSTRUÇÕES
 // Cada construção é montada com caixas (box) e telhados (pyramid).
 // =====================================================================
-import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS } from '../config.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE } from '../config.js';
 import { G, cam, tileIndex, inBounds } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, box, pyramid, floor, flag, doorway, ellipse } from './draw.js';
@@ -19,6 +19,9 @@ export function drawBuilding(b) {
   if (b.type === 'farm') return drawFarm(b);
   if (b.progress < 1 && b.upgradeFrom) return drawUpgrade(b);
   if (b.progress < 1) return drawConstruction(b);
+  // Pesquisa "Muralhas de pedra" em andamento: a pedra sobe em toda a madeira
+  const rise = UPGRADE[b.type] && G.wallRise && G.wallRise[b.team];
+  if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop }[b.type];
