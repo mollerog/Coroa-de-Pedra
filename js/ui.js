@@ -109,23 +109,24 @@ function groupIconType(g) {
 
 // Posicionando construção. No celular: toca no mapa -> confirma.
 function placingActions() {
-  const name = BUILDINGS[G.placing].name;
+  const name = BUILDINGS[G.placing].name, cost = costHtml(BUILDINGS[G.placing].cost);
   const cancel = { id: 'cancel', icon: 'cancel', label: 'Cancelar', sub: name };
-  if (isLine(G.placing)) return lineActions(name, cancel);
+  if (isLine(G.placing)) return lineActions(name, cancel, cost);
+  // O custo continua à vista enquanto se escolhe o lugar
   if (!G.placeAt) return [{ id: 'hint', icon: G.placing, label: isTouch() ? 'Toque no mapa' : 'Clique no mapa',
-    sub: isTouch() ? 'onde construir ' + name : 'direito/Esc: parar', inert: true }, cancel];
+    sub: cost, title: isTouch() ? 'Toque onde construir ' + name : 'Clique onde construir ' + name + ' (botão direito ou Esc: parar)', inert: true }, cancel];
   const [x, y] = ghostPosition(...G.hover);
   const why = placeProblem(G.placing, x, y);
-  return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: why ? 'lugar ruim' : name, cls: 'main',
+  return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: why ? 'lugar ruim' : cost, cls: 'main', title: name,
     locked: why ? `Não dá aqui: ${why}. Toque no mapa para mudar o lugar` : '' }, cancel];
 }
 
 // Muralha: começo -> fim -> (celular) confirmar
-function lineActions(name, cancel) {
+function lineActions(name, cancel, perPiece) {
   const touch = isTouch();
   if (!G.lineStart) return [{ id: 'hint', icon: G.placing, label: touch ? 'Toque no começo' : 'Clique no começo',
-    sub: touch ? 'da ' + name : 'depois no fim · Esc: parar', inert: true }, cancel];
-  if (!touch) return [{ id: 'hint', icon: G.placing, label: 'Clique no fim', sub: 'direito: recomeçar', inert: true }, cancel];
+    sub: perPiece + ' /peça', title: touch ? 'Toque no começo da ' + name : 'Clique no começo, depois no fim (Esc: parar)', inert: true }, cancel];
+  if (!touch) return [{ id: 'hint', icon: G.placing, label: 'Clique no fim', sub: perPiece + ' /peça', title: 'Botão direito: recomeçar', inert: true }, cancel];
   const { ok, cost } = lineInfo(G.placing, plannedLine(...G.hover));
   return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: ok.length ? costHtml(cost) : 'lugar ruim', cls: 'main',
     title: `${ok.length} peça${ok.length > 1 ? 's' : ''} de ${name}`, locked: ok.length ? '' : 'Não dá aqui: caminho ocupado. Toque no mapa para mudar o fim' },
