@@ -60,6 +60,7 @@ export function setupInput() {
     keysDown.add(k);
     if (e.key === 'Escape' && G) {
       if (app.paused) resumeGame();
+      else if (G.groupMode) G.groupMode = false;
       else if (G.rallyMode) G.rallyMode = false;
       else if (G.lineStart) { G.lineStart = null; G.placeAt = false; }
       else if (G.placing) { G.placing = null; G.placeAt = false; }

@@ -154,6 +154,18 @@ const ACTION_ICONS = {
     g.fillStyle = '#c9ced4'; g.fillRect(-30, -36, 60, 9);
     g.restore();
   },
+  // Grupo: três pessoinhas (a da frente maior) com um "1" dourado
+  group: g => { ACTION_ICONS.groupslot(g);
+    g.fillStyle = '#f5c623'; g.beginPath(); g.arc(100, 26, 20, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#3a2a08'; g.font = 'bold 28px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', 100, 28);
+  },
+  groupslot: g => {
+    const person = (x, y, s, fill) => {
+      g.fillStyle = fill; g.beginPath(); g.arc(x, y - 26 * s, 11 * s, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.roundRect(x - 17 * s, y - 12 * s, 34 * s, 36 * s, 12 * s); g.fill();
+    };
+    person(34, 70, 0.85, '#1d4b9a'); person(94, 70, 0.85, '#1d4b9a'); person(64, 84, 1.05, '#4b86ea');
+  },
   // Cadeado (item bloqueado pela era)
   lock: g => {
     g.strokeStyle = '#c9ced4'; g.lineWidth = 14; g.beginPath(); g.arc(64, 54, 26, Math.PI, 0); g.lineTo(90, 64); g.moveTo(38, 54); g.lineTo(38, 64); g.stroke();

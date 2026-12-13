@@ -82,10 +82,29 @@ export function refreshActions() { actionsKey = null; }   // null: força redese
 
 function currentActions() {
   if (G.placing) return placingActions();
+  if (G.groupMode) return groupActions();
   if (G.attackMove) return [
     { id: 'hint', icon: 'attack', label: isTouch() ? 'Toque no destino' : 'Clique no destino', sub: 'o exército luta no caminho', inert: true },
     { id: 'cancelamove', icon: 'cancel', label: 'Cancelar', sub: 'ataque' }];
   return mainActions();
+}
+
+// Salvar a seleção num grupo: uma peça por vaga (mostra o que já tem)
+const GROUP_SLOTS = 5;
+function groupActions() {
+  const list = [];
+  for (let n = 1; n <= GROUP_SLOTS; n++) {
+    const g = (G.groups?.[n] || []).filter(e => !e.dead);
+    list.push({ id: 'setgroup:' + n, icon: g.length ? groupIconType(g) : 'groupslot', tile: true, label: 'Grupo ' + n, sub: g.length ? `trocar (${g.length})` : 'vazio' });
+  }
+  list.push({ id: 'cancelgroup', icon: 'cancel', label: 'Cancelar', sub: 'grupo' });
+  return list;
+}
+// Tipo mais comum do grupo (para o ícone)
+function groupIconType(g) {
+  const count = {};
+  for (const e of g) count[e.type] = (count[e.type] || 0) + 1;
+  return Object.entries(count).sort((a, b) => b[1] - a[1])[0][0];
 }
 
 // Posicionando construção. No celular: toca no mapa -> confirma.
@@ -199,6 +218,8 @@ function onActionClick(e) {
       if (t) G.buildTab = t.dataset.tab;
       break;
     }
+    case 'setgroup': controlGroup(arg, true); G.groupMode = false; sfx('click'); break;
+    case 'cancelgroup': G.groupMode = false; break;
     case 'cancel': G.placing = null; G.placeAt = false; G.lineStart = null; break;
     case 'amove': G.attackMove = true; break;
     case 'cancelamove': G.attackMove = false; break;
@@ -348,18 +369,34 @@ export function cycleSpeed(dir) {
 // Grupos de controle: Ctrl+número guarda a seleção; número seleciona;
 // número duas vezes seguidas leva a câmera até o grupo
 let lastGroupKey = { n: null, t: 0 };
+// Atalhos dos grupos (no alto da tela): toque seleciona, dois toques vão até lá
+let groupsKey = '';
+function renderGroups() {
+  const items = [];
+  for (const [n, list] of Object.entries(G.groups || {})) {
+    const alive = list.filter(e => !e.dead);
+    if (alive.length) items.push([n, alive]);
+  }
+  const key = items.map(([n, g]) => n + ':' + g.length + ':' + groupIconType(g)).join('|');
+  if (key === groupsKey) return;
+  groupsKey = key;
+  $('groups').innerHTML = items.map(([n, g]) =>
+    `<button class="grp" data-g="${n}" title="Grupo ${n}: toque seleciona, dois toques vão até ele${isTouch() ? '' : ' (tecla ' + n + ')'}"><b>${n}</b>${icon(groupIconType(g))}<small>${g.length}</small></button>`).join('');
+}
+
 export function controlGroup(n, assign) {
   if (!G.groups) G.groups = {};
   if (assign) {
     const own = G.selection.filter(e => e.team === 0 && !e.dead);
     if (!own.length) { toast('Selecione unidades antes de criar um grupo'); return; }
     G.groups[n] = own;
-    toast(`Grupo ${n}: ${own.length} ${own.length > 1 ? 'selecionados' : 'selecionado'}`);
+    toast(isTouch() ? `Grupo ${n} salvo (${own.length}) · atalho no alto da tela` : `Grupo ${n}: ${own.length} ${own.length > 1 ? 'selecionados' : 'selecionado'} (tecla ${n})`);
+    refreshActions(); updateUI();
     return;
   }
   const list = (G.groups[n] || []).filter(e => !e.dead);
   G.groups[n] = list;
-  if (!list.length) { toast(`Grupo ${n} vazio (crie com Shift+${n})`); return; }
+  if (!list.length) { toast(isTouch() ? `Grupo ${n} vazio: selecione unidades e toque em Grupo` : `Grupo ${n} vazio (crie com Shift+${n})`); return; }
   G.selection = [...list]; G.placing = null; G.attackMove = false;
   const now = performance.now();
   if (lastGroupKey.n === n && now - lastGroupKey.t < 400) {
@@ -448,6 +485,9 @@ export function updateUI() {
   $('btnStop').hidden = !G.selection.some(e => e.kind === 'u' && e.team === 0);
   const trainer = G.selection.length === 1 && G.selection[0].kind === 'b' && G.selection[0].team === 0 && G.selection[0].progress >= 1 && BUILDINGS[G.selection[0].type].train;
   $('btnRally').hidden = !trainer;
+  $('btnGroup').hidden = !G.selection.some(e => e.team === 0 && e.kind === 'u');
+  $('btnGroup').classList.toggle('on', !!G.groupMode);
+  renderGroups();
   const vsel = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
   $('btnBuilder').hidden = !vsel.length;
   $('btnBuilder').classList.toggle('on', vsel.length > 0 && vsel.every(v => v.builder));
@@ -470,6 +510,7 @@ export function decorateStatic() {
   put('btnMenu', 'menu', '');
   put('btnStop', 'stop', '');
   put('btnRally', 'rally', '');
+  put('btnGroup', 'group', '');
   put('btnBuilder', 'builder', '');
   put('btnClear', 'clear', '');
   for (const k of ['food', 'wood', 'gold']) {
@@ -539,6 +580,11 @@ function setupQuickButtons() {
     toast(on ? `${vs.length > 1 ? vs.length + ' aldeões agora são encarregados' : 'Aldeão agora é encarregado'} de obras: constroem e consertam sozinhos (depois do ataque acabar)` : 'Deixou de ser encarregado de obras');
     sfx('click'); updateUI();
   };
+  $('btnGroup').onclick = () => { G.groupMode = !G.groupMode; G.placing = null; sfx('click'); refreshActions(); updateUI(); };
+  $('groups').addEventListener('click', e => {
+    const b = e.target.closest('[data-g]');
+    if (b) { controlGroup(b.dataset.g, false); sfx('select'); }
+  });
   $('btnRally').onclick = () => {
     G.rallyMode = !G.rallyMode;
     if (G.rallyMode) toast(isTouch() ? 'Toque no mapa onde as unidades novas vão se reunir (num recurso: aldeões já vão coletar)' : 'Clique no mapa onde as unidades novas vão se reunir (num recurso: aldeões já vão coletar)');
@@ -579,6 +625,7 @@ const CONTROLS_HTML = `
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme (depois de confirmar, sai do modo de construção)</li>
   <li>Muralha: toque onde começa, toque onde termina e confirme</li>
   <li>Bandeira (com prédio selecionado): ponto de reunião das unidades novas</li>
+  <li>Grupos: selecione unidades, toque em Grupo e escolha a vaga · os atalhos ficam no alto da tela (dois toques: vai até o grupo)</li>
   <li>Arraste um dedo para mover a câmera; use pinça para zoom</li></ul>`;
 
 export function setupUI(startGame, toTitle) {

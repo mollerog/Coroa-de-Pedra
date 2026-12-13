@@ -348,3 +348,10 @@ small img.ic-r[src] { vertical-align: -2px; }
 .levelcard.main small { color: #3a2a08; opacity: 1; }
 .menu-card label.opts { display: flex; gap: 10px; align-items: center; text-align: left; justify-content: flex-start; }
 .menu-card label.opts input { flex: none; width: 20px; height: 20px; }
+/* atalhos dos grupos de controle */
+#groups { display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+#groups:empty { display: none; }
+#groups button.grp { pointer-events: auto; background: rgba(22, 38, 27, .9); flex-direction: row; gap: 3px; padding: 0 8px; min-width: 0; }
+#groups button.grp b { color: var(--gold); font-size: 15px; }
+#groups button.grp img { width: 22px; height: 22px; }
+#groups button.grp small { color: #e8ecdf; font-size: 12px; }
