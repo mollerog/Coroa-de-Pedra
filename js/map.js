@@ -1,0 +1,107 @@
+// =====================================================================
+// GERAÇÃO DO MAPA
+// Cria lagos, florestas e recursos usando "ruído" (valores aleatórios
+// suavizados), coloca os castelos e as unidades iniciais.
+// Tipos de casa (G.tile): 0 = grama, 1 = água, 2 = areia
+// =====================================================================
+import { MAP_SIZE as N, START_RESOURCES, FIRST_WAVE_AT } from './config.js';
+import { setGame, G, tileIndex, inBounds, seededRandom } from './state.js';
+import { addBuilding, addResource, addUnit } from './entities.js';
+import { findPath } from './pathfinding.js';
+
+const PLAYER_KEEP = [7, 7], ENEMY_KEEP = [38, 38];
+
+function newGameState() {
+  return {
+    time: 0,
+    res: { ...START_RESOURCES },
+    tile: new Uint8Array(N * N),        // tipo de terreno
+    shade: new Float32Array(N * N),     // variação de cor da grama
+    blocked: new Uint8Array(N * N),     // 1 = ninguém passa
+    objectAt: new Array(N * N).fill(null), // construção/recurso em cada casa
+    units: [], buildings: [], resources: [], effects: [], selection: [],
+    wave: 0, nextWave: FIRST_WAVE_AT, over: false, nextId: 1,
+    lastAlert: -99, placing: null, hover: null,
+  };
+}
+
+// Ruído de valor: grade de números aleatórios interpolada suavemente
+function makeNoise(rnd, gridSize) {
+  const grid = [];
+  for (let i = 0; i < (gridSize + 1) ** 2; i++) grid.push(rnd());
+  const smooth = t => t * t * (3 - 2 * t);
+  const at = (i, j) => grid[j * (gridSize + 1) + i];
+  return (x, y) => {
+    const fx = x / N * gridSize, fy = y / N * gridSize;
+    const ix = Math.floor(fx), iy = Math.floor(fy);
+    const u = smooth(fx - ix), v = smooth(fy - iy);
+    return (at(ix, iy) * (1 - u) + at(ix + 1, iy) * u) * (1 - v) +
+           (at(ix, iy + 1) * (1 - u) + at(ix + 1, iy + 1) * u) * v;
+  };
+}
+
+// Tenta gerar um mapa. Devolve false se os dois castelos ficaram
+// sem caminho entre si (aí o main.js tenta outra semente).
+export function generateMap(seed) {
+  const rnd = seededRandom(seed);
+  setGame(newGameState());
+
+  const waterNoise = makeNoise(rnd, 6);
+  const forestNoise = makeNoise(rnd, 10);
+  const shadeNoise = makeNoise(rnd, 14);
+  const bases = [[PLAYER_KEEP[0] + 1.5, PLAYER_KEEP[1] + 1.5], [ENEMY_KEEP[0] + 1.5, ENEMY_KEEP[1] + 1.5]];
+  const distToBase = (x, y) => Math.min(...bases.map(b => Math.hypot(x + 0.5 - b[0], y + 0.5 - b[1])));
+
+  // Água (longe das bases)
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = tileIndex(x, y);
+    G.shade[i] = shadeNoise(x, y);
+    if (waterNoise(x, y) < 0.3 && distToBase(x, y) > 10) { G.tile[i] = 1; G.blocked[i] = 1; }
+  }
+  // Areia em volta da água
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = tileIndex(x, y);
+    if (G.tile[i]) continue;
+    const nearWater = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+      .some(([dx, dy]) => inBounds(x + dx, y + dy) && G.tile[tileIndex(x + dx, y + dy)] === 1);
+    if (nearWater) G.tile[i] = 2;
+  }
+  // Florestas + árvores soltas
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (G.blocked[tileIndex(x, y)]) continue;
+    const f = forestNoise(x, y);
+    if (distToBase(x, y) > 6.5 && ((f > 0.63 && rnd() < 0.82) || rnd() < 0.014)) addResource('tree', x, y);
+  }
+
+  // Grupo de recursos perto de (cx, cy)
+  const cluster = (type, cx, cy, count) => {
+    const spots = [];
+    for (let y = cy - 4; y <= cy + 4; y++) for (let x = cx - 4; x <= cx + 4; x++)
+      if (inBounds(x, y)) spots.push([x, y, Math.hypot(x - cx, y - cy) + rnd() * 1.2]);
+    spots.sort((a, b) => a[2] - b[2]);
+    let placed = 0;
+    for (const [x, y] of spots) {
+      if (placed >= count) break;
+      const i = tileIndex(x, y);
+      if (G.blocked[i] || G.tile[i] === 1 || distToBase(x, y) < 4.6) continue;
+      addResource(type, x, y);
+      placed++;
+    }
+  };
+  // Perto do jogador
+  cluster('berry', 13, 7, 6); cluster('gold', 6, 14, 5); cluster('tree', 15, 14, 16); cluster('tree', 3, 16, 8);
+  // Perto do inimigo
+  cluster('gold', 34, 41, 5); cluster('berry', 41, 34, 5);
+  // No meio do mapa
+  cluster('gold', 24, 23, 6); cluster('gold', 10, 37, 5); cluster('gold', 37, 10, 5);
+  cluster('berry', 22, 30, 5); cluster('berry', 30, 20, 5);
+
+  addBuilding('keep', ...PLAYER_KEEP, 0, 1);
+  const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
+  if (!findPath(PLAYER_KEEP[0] + 3, PLAYER_KEEP[1] + 2, camp)) return false;
+
+  // Unidades iniciais
+  [[10.5, 7.5], [10.5, 8.5], [10.5, 9.5]].forEach(([x, y]) => addUnit('villager', x, y, 0));
+  [[37.5, 39.5], [39.5, 37.5]].forEach(([x, y]) => addUnit('soldier', x, y, 1));
+  return true;
+}

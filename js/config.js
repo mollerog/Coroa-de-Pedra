@@ -1,0 +1,70 @@
+// =====================================================================
+// CONFIGURAÇÃO E BALANCEAMENTO
+// Quase todos os números do jogo ficam aqui. Quer um soldado mais forte,
+// uma casa mais barata ou ataques mais cedo? Mude aqui e teste.
+// =====================================================================
+
+export const MAP_SIZE = 48;            // o mapa tem MAP_SIZE x MAP_SIZE casas
+export const TILE_W = 64;              // largura de uma casa isométrica (px)
+export const TILE_H = 32;              // altura de uma casa isométrica (px)
+
+export const TEAM_COLORS = ['#2f6fd6', '#c8372d'];       // 0 = jogador, 1 = inimigo
+export const TEAM_COLORS_DARK = ['#1d4b9a', '#86241b'];
+
+export const START_RESOURCES = { food: 200, wood: 200, gold: 100 };
+export const MAX_POP = 50;
+
+// Raio (em casas) em que o aldeão procura outro recurso do mesmo tipo
+// quando o que ele estava coletando acaba.
+export const RESOURCE_SEARCH_RADIUS = 10;
+
+// Ondas de ataque inimigo (em segundos)
+export const FIRST_WAVE_AT = 240;
+export const WAVE_INTERVAL = 110;
+
+// ---------------------------------------------------------------------
+// Unidades
+//   hp = vida, spd = velocidade (casas/seg), dmg = dano, rng = alcance,
+//   cd = tempo entre ataques (seg), cost = custo, time = tempo de treino
+// ---------------------------------------------------------------------
+export const UNITS = {
+  villager: { name: 'Aldeão',   hp: 25, spd: 1.6,  dmg: 3, rng: 1, cd: 1.2, cost: { food: 50 },            time: 10 },
+  soldier:  { name: 'Soldado',  hp: 70, spd: 1.45, dmg: 8, rng: 1, cd: 1.0, cost: { food: 60, gold: 20 },  time: 14 },
+  archer:   { name: 'Arqueiro', hp: 35, spd: 1.5,  dmg: 6, rng: 5, cd: 1.6, cost: { food: 30, wood: 40 },  time: 12 },
+};
+
+// ---------------------------------------------------------------------
+// Construções
+//   size = tamanho em casas, pop = população que libera, drop = aceita
+//   entrega de recursos, train = o que treina, buildTime = tempo de obra
+//   rng/dmg/cd = se atira flechas
+// ---------------------------------------------------------------------
+export const BUILDINGS = {
+  keep:     { name: 'Castelo',           hp: 1200, size: 3, pop: 5, drop: true, train: ['villager'], rng: 6, dmg: 5, cd: 1.5 },
+  house:    { name: 'Casa',              hp: 300,  size: 2, pop: 5, cost: { wood: 30 },  buildTime: 12 },
+  store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
+  barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer'] },
+  camp:     { name: 'Fortaleza inimiga', hp: 1500, size: 3, rng: 6, dmg: 6, cd: 1.5 },
+};
+
+// Quais construções aparecem no menu do aldeão
+export const BUILD_MENU = ['house', 'store', 'barracks'];
+
+// ---------------------------------------------------------------------
+// Recursos do mapa
+//   amount = quanto tem, gives = tipo de recurso, gatherTime = segundos
+//   para coletar 1 unidade
+// ---------------------------------------------------------------------
+export const RESOURCES = {
+  tree:  { name: 'Árvore',            amount: 100, gives: 'wood', gatherTime: 0.7 },
+  gold:  { name: 'Mina de ouro',      amount: 400, gives: 'gold', gatherTime: 0.9 },
+  berry: { name: 'Arbusto de frutas', amount: 150, gives: 'food', gatherTime: 0.6 },
+};
+export const CARRY_CAPACITY = 10;   // quanto o aldeão carrega antes de entregar
+
+// Textos
+export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro' };
+export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando' };
+
+// Atalho: definição de qualquer unidade ou construção pelo tipo
+export const DEF = { ...UNITS, ...BUILDINGS };

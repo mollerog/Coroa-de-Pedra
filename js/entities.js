@@ -1,0 +1,77 @@
+// =====================================================================
+// CRIAR E REMOVER COISAS DO MAPA
+// Três tipos de "entidade":
+//   kind 'u' = unidade, kind 'b' = construção, kind 'r' = recurso
+// =====================================================================
+import { DEF, RESOURCES } from './config.js';
+import { G, tileIndex } from './state.js';
+import { redrawMinimapBase } from './render/minimap.js';
+import { showEndScreen } from './ui.js';
+
+function markTiles(e, value) {
+  for (let y = e.y; y < e.y + e.size; y++)
+    for (let x = e.x; x < e.x + e.size; x++) {
+      const i = tileIndex(x, y);
+      G.blocked[i] = value ? 1 : (G.tile[i] === 1 ? 1 : 0); // água continua bloqueada
+      G.objectAt[i] = value;
+    }
+}
+
+// progress: 0 = fundação recém-colocada, 1 = pronta
+export function addBuilding(type, x, y, team, progress) {
+  const d = DEF[type];
+  const b = {
+    id: G.nextId++, kind: 'b', type, team, x, y, size: d.size,
+    maxHp: d.hp, hp: progress ? d.hp : d.hp * 0.1, progress,
+    queue: [], queueTime: 0, cooldown: 0,
+  };
+  markTiles(b, b);
+  G.buildings.push(b);
+  return b;
+}
+
+export function addResource(type, x, y) {
+  const r = { id: G.nextId++, kind: 'r', type, x, y, size: 1, amount: RESOURCES[type].amount };
+  markTiles(r, r);
+  G.resources.push(r);
+  return r;
+}
+
+export function addUnit(type, x, y, team) {
+  const d = DEF[type];
+  const u = {
+    id: G.nextId++, kind: 'u', type, team, x, y, hp: d.hp, maxHp: d.hp,
+    state: 'idle',      // idle | move | gather | build | attack
+    path: null,         // lista de casas a percorrer
+    target: null,       // alvo atual (recurso, construção ou inimigo)
+    cooldown: 0, face: 1,
+    carry: 0, carryType: null,   // o que o aldeão está carregando
+    repathTimer: 0, checkTimer: 0, stuckCount: 0,
+    thinkTimer: Math.random() * 0.5,
+  };
+  G.units.push(u);
+  return u;
+}
+
+export function kill(e) {
+  e.dead = true;
+  if (e.kind === 'u') {
+    G.units = G.units.filter(o => o !== e);
+  } else if (e.kind === 'b') {
+    G.buildings = G.buildings.filter(o => o !== e);
+    markTiles(e, null);
+    G.effects.push({ kind: 'dust', x: e.x + e.size / 2, y: e.y + e.size / 2, t: 0, duration: 0.8 });
+    redrawMinimapBase();
+    if (e.type === 'keep') showEndScreen(false);
+    if (e.type === 'camp') showEndScreen(true);
+  }
+  G.selection = G.selection.filter(o => o !== e);
+}
+
+export function removeResource(r) {
+  r.dead = true;
+  G.resources = G.resources.filter(o => o !== r);
+  markTiles(r, null);
+  G.selection = G.selection.filter(o => o !== r);
+  redrawMinimapBase();
+}

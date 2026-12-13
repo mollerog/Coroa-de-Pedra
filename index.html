@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Coroa de Pedra</title>
+<meta name="description" content="Jogo de estratégia em tempo real medieval, isométrico, para navegador e celular.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <h1>Coroa de Pedra</h1>
+    <span class="res"><i class="food"></i>Comida <span id="food">0</span></span>
+    <span class="res"><i class="wood"></i>Madeira <span id="wood">0</span></span>
+    <span class="res"><i class="gold"></i>Ouro <span id="gold">0</span></span>
+    <span class="res">Pop <span id="pop">0/0</span></span>
+    <span id="wave"></span>
+  </header>
+
+  <main id="view">
+    <canvas id="game"></canvas>
+    <div id="quick">
+      <button id="btnIdle" title="Próximo aldeão parado">Aldeão parado <small id="idleCount">0</small></button>
+      <button id="btnArmy" title="Selecionar exército">Exército</button>
+      <button id="btnHome" title="Centralizar no castelo (H)">Castelo</button>
+    </div>
+    <div id="toast"></div>
+    <div id="overlay"><div id="overlayContent"></div></div>
+  </main>
+
+  <footer id="bottom">
+    <div id="info">
+      <div id="selection"></div>
+      <div id="actions"></div>
+    </div>
+    <canvas id="minimap" width="264" height="200"></canvas>
+  </footer>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

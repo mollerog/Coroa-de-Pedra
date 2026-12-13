@@ -1,0 +1,132 @@
+// =====================================================================
+// RENDERIZADOR PRINCIPAL
+// Ordem de desenho de cada quadro:
+//   1. chão  2. marcações no chão  3. objetos ordenados por profundidade
+//   4. efeitos (flechas, marcas de clique)  5. barras de vida  6. caixa de seleção
+// "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
+// mais perto da câmera e é desenhado por cima.
+// =====================================================================
+import { DEF, BUILDINGS } from '../config.js';
+import { G, cam, view, tileIndex, inBounds } from '../state.js';
+import { worldToScreen } from '../camera.js';
+import { canPlace, ghostPosition } from '../buildings.js';
+import { ctx, ellipse, floor, bar } from './draw.js';
+import { drawGround } from './ground.js';
+import { drawUnit, drawResource } from './sprites.js';
+import { drawBuilding } from './buildings.js';
+
+export const selectionBox = { active: false, x0: 0, y0: 0, x1: 0, y1: 0 };
+
+export function render() {
+  const z = cam.zoom;
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  ctx.fillStyle = '#0d1810';
+  ctx.fillRect(0, 0, view.w, view.h);
+  if (!G) return;
+
+  drawGround();
+  drawSelectedBuildingOutlines();
+  drawPlacementTiles();
+
+  // Só desenha o que aparece na tela
+  const margin = 140 * z;
+  const visible = (x, y) => {
+    const [sx, sy] = worldToScreen(x, y);
+    return sx > -margin && sx < view.w + margin && sy > -margin / 2 && sy < view.h + margin * 1.5;
+  };
+  const list = [];
+  for (const r of G.resources) if (visible(r.x + 0.5, r.y + 0.5)) list.push([r.x + r.y + 1, r]);
+  for (const b of G.buildings) if (visible(b.x + b.size / 2, b.y + b.size / 2)) list.push([b.x + b.y + b.size, b]);
+  for (const u of G.units) if (visible(u.x, u.y)) list.push([u.x + u.y, u]);
+  list.sort((a, b) => a[0] - b[0]);
+  for (const [, e] of list) {
+    if (e.kind === 'u') drawUnit(e);
+    else if (e.kind === 'b') drawBuilding(e);
+    else drawResource(e);
+  }
+
+  drawPlacementGhost();
+  drawEffects();
+  drawHealthBars(list);
+  drawSelectionBox();
+}
+
+function drawSelectedBuildingOutlines() {
+  for (const b of G.selection) {
+    if (b.kind !== 'b') continue;
+    ctx.strokeStyle = b.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    [worldToScreen(b.x, b.y), worldToScreen(b.x + b.size, b.y), worldToScreen(b.x + b.size, b.y + b.size), worldToScreen(b.x, b.y + b.size)]
+      .forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p));
+    ctx.closePath(); ctx.stroke();
+  }
+}
+
+// Casas verdes/vermelhas mostrando onde dá para construir
+function drawPlacementTiles() {
+  if (!G.placing || !G.hover) return;
+  const s = DEF[G.placing].size, [gx, gy] = ghostPosition(...G.hover);
+  for (let j = gy; j < gy + s; j++) for (let i = gx; i < gx + s; i++) {
+    const ok = inBounds(i, j) && !G.blocked[tileIndex(i, j)];
+    floor(i, j, 1, 1, ok ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
+  }
+}
+
+// Construção semitransparente seguindo o mouse
+function drawPlacementGhost() {
+  if (!G.placing || !G.hover) return;
+  const [gx, gy] = ghostPosition(...G.hover);
+  ctx.globalAlpha = canPlace(G.placing, gx, gy) ? 0.6 : 0.35;
+  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: BUILDINGS[G.placing].size, progress: 1 });
+  ctx.globalAlpha = 1;
+}
+
+function drawEffects() {
+  const z = cam.zoom;
+  for (const f of G.effects) {
+    const k = f.t / f.duration;
+    if (f.kind === 'arrow') {
+      const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k;
+      const p = worldToScreen(x, y), q = worldToScreen(x - (f.x1 - f.x0) * 0.08, y - (f.y1 - f.y0) * 0.08);
+      const lift = (f.height * (1 - k) + Math.sin(k * Math.PI) * 16) * z;   // arco da flecha
+      ctx.strokeStyle = '#2b1d10'; ctx.lineWidth = 1.6 * z;
+      ctx.beginPath(); ctx.moveTo(p[0], p[1] - lift); ctx.lineTo(q[0], q[1] - lift); ctx.stroke();
+    }
+    if (f.kind === 'marker') {
+      const [x, y] = worldToScreen(f.x, f.y), r = (1 - k) * 12 * z;
+      ctx.strokeStyle = f.color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, y - r / 2); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r / 2); ctx.lineTo(x - r, y); ctx.closePath(); ctx.stroke();
+    }
+    if (f.kind === 'dust') {
+      const [x, y] = worldToScreen(f.x, f.y);
+      ellipse(x, y - 20 * z * k, 40 * z * (0.5 + k), 20 * z * (0.5 + k), `rgba(90,80,70,${0.6 * (1 - k)})`);
+    }
+  }
+}
+
+function drawHealthBars(list) {
+  const z = cam.zoom;
+  for (const [, e] of list) {
+    const selected = G.selection.includes(e);
+    const color = e.team ? '#ff5a48' : '#6fdc6a';
+    if (e.kind === 'u' && (selected || e.hp < e.maxHp)) {
+      const [x, y] = worldToScreen(e.x, e.y);
+      bar(x, y - 33 * z, 20 * z, e.hp / e.maxHp, color);
+    }
+    if (e.kind === 'b' && (selected || e.hp < e.maxHp || e.progress < 1)) {
+      const [x, y] = worldToScreen(e.x + e.size / 2, e.y + e.size / 2);
+      const h = (e.type === 'keep' || e.type === 'camp' ? 95 : e.size * 24) * z;
+      bar(x, y - h, 44 * z, e.hp / e.maxHp, color);
+      if (e.progress < 1) bar(x, y - h + 6, 44 * z, e.progress, '#e7b53c');
+      else if (e.queue.length) bar(x, y - h + 6, 44 * z, e.queueTime / DEF[e.queue[0]].time, '#e7b53c');
+    }
+  }
+}
+
+function drawSelectionBox() {
+  if (!selectionBox.active) return;
+  const { x0, y0, x1, y1 } = selectionBox;
+  const r = [Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)];
+  ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(...r);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(...r);
+}

@@ -1,0 +1,131 @@
+// =====================================================================
+// SPRITES DE UNIDADES E RECURSOS
+// Tudo é desenhado com formas simples, em "pixels locais": a origem
+// (0, 0) é o pé da unidade e a escala do zoom já está aplicada.
+// Para trocar por imagens no futuro, é aqui que se mexe.
+// =====================================================================
+import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
+import { G, cam } from '../state.js';
+import { worldToScreen } from '../camera.js';
+import { ctx, ellipse, poly } from './draw.js';
+
+const SKIN = '#e3b98f';
+const CARRY_COLORS = { wood: '#8a5a2b', gold: '#f0c23a', food: '#cc3b35' };
+
+function circle(x, y, r, fill) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+}
+function line(x0, y0, x1, y1, color, width) {
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+}
+
+// ---------------------------------------------------------------------
+// RECURSOS
+// ---------------------------------------------------------------------
+export function drawResource(r) {
+  const [sx, sy] = worldToScreen(r.x + 0.5, r.y + 0.5);
+  ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
+  if (r.type === 'tree') drawTree(r);
+  if (r.type === 'gold') drawGoldMine();
+  if (r.type === 'berry') drawBerryBush(r);
+  ctx.restore();
+}
+
+function drawTree(r) {
+  ellipse(4, 2, 12, 5, 'rgba(0,0,0,.25)');
+  ctx.fillStyle = '#5a3b22'; ctx.fillRect(-2, -14, 4, 14);
+  if (r.id % 3 === 0) {
+    // pinheiro
+    [['#1d4a26', -12, 13], ['#24592d', -21, 11], ['#2e6a35', -29, 8]].forEach(([c, y, w]) => {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-w, y); ctx.lineTo(w, y); ctx.lineTo(0, y - 15); ctx.fill();
+    });
+  } else {
+    // árvore redonda
+    ellipse(0, -21, 11, 10, '#1f5a2a'); ellipse(-4, -26, 8, 7, '#2b6f35'); ellipse(3, -30, 6, 5, '#3a8742');
+  }
+}
+
+function drawGoldMine() {
+  ellipse(0, 2, 15, 6, 'rgba(0,0,0,.25)');
+  poly([[-14, 0], [-10, -11], [-2, -15], [6, -9], [13, 0], [0, 4]], '#6f6b63');
+  poly([[-2, -15], [6, -9], [13, 0], [3, -4]], '#58554f');
+  [[-7, -6], [-1, -10], [4, -3], [8, -6], [-4, -1]].forEach(([x, y]) => circle(x, y, 1.9, '#f2c230'));
+}
+
+function drawBerryBush(r) {
+  ellipse(0, 2, 11, 5, 'rgba(0,0,0,.22)');
+  ellipse(0, -6, 10, 7, '#2f6b32'); ellipse(-3, -9, 6, 5, '#3d8340');
+  const berries = Math.ceil(r.amount / 25);   // menos frutinhas conforme acaba
+  for (let i = 0; i < berries; i++) circle(-6 + (i * 5) % 12, -10 + (i * 7) % 9, 1.7, '#d8323a');
+}
+
+// ---------------------------------------------------------------------
+// UNIDADES
+// ---------------------------------------------------------------------
+export function drawUnit(u) {
+  const [sx, sy] = worldToScreen(u.x, u.y);
+  ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
+
+  if (G.selection.includes(u)) {
+    ctx.strokeStyle = u.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 5, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ellipse(0, 0, 7, 3.5, 'rgba(0,0,0,.3)');
+  if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda
+
+  const color = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team];
+  const legSwing = u.walking ? Math.sin(G.time * 13 + u.id) * 2.6 : 0;
+  ctx.strokeStyle = '#3b2c20'; ctx.lineWidth = 2.3;
+  ctx.beginPath();
+  ctx.moveTo(-2, -8); ctx.lineTo(-2 + legSwing, 0);
+  ctx.moveTo(2, -8); ctx.lineTo(2 - legSwing, 0);
+  ctx.stroke();
+
+  if (u.type === 'villager') drawVillager(u, color);
+  else if (u.type === 'soldier') drawSoldier(u, color);
+  else drawArcher(u, color);
+  ctx.restore();
+}
+
+function drawVillager(u, color) {
+  if (u.carry) { ctx.fillStyle = CARRY_COLORS[u.carryType]; ctx.fillRect(-8, -17, 4, 7); }  // trouxa nas costas
+  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-4.5, -17, 9, 10, 2); ctx.fill();
+  ctx.fillStyle = '#5a3b22'; ctx.fillRect(-4.5, -10.5, 9, 1.6);
+  circle(0, -20.5, 3.6, SKIN);
+  ellipse(0, -23.3, 5.5, 1.7, '#c9a85a'); ellipse(0, -24.5, 3, 1.8, '#c9a85a');   // chapéu de palha
+  if (u.working) {
+    // ferramenta balançando
+    ctx.save(); ctx.translate(3, -13); ctx.rotate(Math.sin(G.time * 11) * 0.9 - 0.3);
+    line(0, 0, 7, -5, '#6b4a2b', 1.6);
+    ctx.fillStyle = '#9aa0a6'; ctx.fillRect(5, -8, 3, 4);
+    ctx.restore();
+  }
+}
+
+function drawSoldier(u, color) {
+  const thrust = u.attackAnim > 0 ? 4 : 0;
+  line(-4 + thrust, -4, -1 + thrust, -32, '#6b4a2b', 1.6);                               // lança
+  poly([[-1 + thrust, -32], [-3 + thrust, -28], [1 + thrust, -28]], '#c6cbd0');
+  ctx.fillStyle = '#8c9196'; ctx.beginPath(); ctx.roundRect(-5, -18, 10, 11, 2); ctx.fill(); // cota de malha
+  ctx.fillStyle = color; ctx.fillRect(-2.5, -18, 5, 11);                                   // tabardo
+  circle(0, -21, 3.6, SKIN);
+  ctx.fillStyle = '#a7adb3'; ctx.beginPath(); ctx.arc(0, -22, 4, Math.PI, 0); ctx.fill();   // elmo
+  ctx.fillRect(0.6, -22, 1.2, 4);
+  ctx.fillStyle = color; ctx.strokeStyle = '#e9e2cf'; ctx.lineWidth = 1.2;                 // escudo
+  ctx.beginPath(); ctx.ellipse(5.5, -12, 3.6, 5.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+}
+
+function drawArcher(u, color) {
+  ctx.fillStyle = '#6b4a2b'; ctx.fillRect(-7, -19, 3, 9);                                  // aljava
+  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-4.5, -17, 9, 10, 2); ctx.fill();
+  ctx.fillStyle = '#4b3a26'; ctx.fillRect(-4.5, -10.5, 9, 1.6);
+  circle(0, -20.5, 3.4, SKIN);
+  ctx.fillStyle = TEAM_COLORS_DARK[u.team];                                                // capuz
+  ctx.beginPath(); ctx.moveTo(-4.5, -19); ctx.lineTo(0, -27); ctx.lineTo(3.5, -21); ctx.lineTo(-1, -18); ctx.fill();
+  ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 1.6;                                        // arco
+  ctx.beginPath(); ctx.arc(4, -14, 7, -1.25, 1.25); ctx.stroke();
+  const bx = 4 + 7 * Math.cos(1.25), by = 7 * Math.sin(1.25);                              // corda
+  ctx.strokeStyle = '#ddd'; ctx.lineWidth = 0.7;
+  ctx.beginPath(); ctx.moveTo(bx, -14 - by); ctx.lineTo(u.attackAnim > 0 ? bx : bx - 3, -14); ctx.lineTo(bx, -14 + by); ctx.stroke();
+}

@@ -1,0 +1,93 @@
+// =====================================================================
+// DESENHO DAS CONSTRUÇÕES
+// Cada construção é montada com caixas (box) e telhados (pyramid).
+// =====================================================================
+import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
+import { G, cam } from '../state.js';
+import { worldToScreen } from '../camera.js';
+import { ctx, box, pyramid, floor, flag, doorway } from './draw.js';
+
+const STONE = ['#cbc5b6', '#a39d90', '#878175'];
+const DARK_STONE = ['#a99a8d', '#7d6f63', '#665a50'];
+const PLASTER = ['#e6dcc4', '#cdbf9f', '#ac9c7c'];
+const WOOD = ['#b98a55', '#9a6c3c', '#7a5530'];
+const SCAFFOLD = ['#c9a46e', '#9a7448', '#7e5d39'];
+const SHADOW = 'rgba(0,0,0,.2)';
+
+export function drawBuilding(b) {
+  if (b.progress < 1) return drawConstruction(b);
+  const draw = { keep: drawCastle, camp: drawCastle, house: drawHouse, store: drawStore, barracks: drawBarracks }[b.type];
+  draw(b);
+}
+
+function drawConstruction(b) {
+  const { x, y, size } = b;
+  floor(x, y, size, size, 'rgba(120,92,58,.75)');
+  const h = 4 + b.progress * (size > 2 ? 24 : 16);
+  box(x + 0.3, y + 0.3, size - 0.6, size - 0.6, h * b.progress, SCAFFOLD);
+  // postes de andaime
+  ctx.strokeStyle = '#5b3f22'; ctx.lineWidth = 2 * cam.zoom;
+  [[x + 0.25, y + 0.25], [x + size - 0.25, y + 0.25], [x + 0.25, y + size - 0.25], [x + size - 0.25, y + size - 0.25]].forEach(p => {
+    const [sx, sy] = worldToScreen(...p);
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - (h + 8) * cam.zoom); ctx.stroke();
+  });
+}
+
+function tower(x, y, height, stone, team) {
+  box(x, y, 0.75, 0.75, height, stone);
+  pyramid(x - 0.05, y - 0.05, 0.85, 0.85, height, 16, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
+}
+
+// Castelo (jogador) e Fortaleza (inimigo): muralha, torre central e 4 torres de canto.
+// A ordem importa: desenha o que está atrás primeiro.
+function drawCastle(b) {
+  const { x, y, team } = b;
+  const stone = b.type === 'camp' ? DARK_STONE : STONE;
+  floor(x, y, 3, 3, SHADOW);
+  tower(x + 0.1, y + 0.1, 44, stone, team);                        // torre do fundo
+  box(x + 0.25, y + 0.25, 2.5, 2.5, 26, stone);                    // muralha
+  for (let i = 0; i < 5; i++) {                                     // ameias
+    box(x + 0.3 + i * 0.5, y + 2.55, 0.22, 0.2, 5, stone, 26);
+    box(x + 2.55, y + 0.3 + i * 0.5, 0.2, 0.22, 5, stone, 26);
+  }
+  box(x + 1, y + 1, 1, 1, 54, stone);                              // torre central
+  pyramid(x + 0.95, y + 0.95, 1.1, 1.1, 54, 20, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
+  const [cx, cy] = worldToScreen(x + 1.5, y + 1.5);
+  flag([cx, cy - 74 * cam.zoom], 16, TEAM_COLORS[team], G.time);
+  doorway([x + 1.15, y + 2.75], [x + 1.85, y + 2.75], 14, '#2a221c'); // portão
+  tower(x + 0.1, y + 2.15, 44, stone, team);                       // torres da frente
+  tower(x + 2.15, y + 0.1, 44, stone, team);
+  tower(x + 2.15, y + 2.15, 44, stone, team);
+}
+
+function drawHouse(b) {
+  const { x, y } = b;
+  floor(x, y, 2, 2, SHADOW);
+  box(x + 0.3, y + 0.3, 1.4, 1.4, 17, PLASTER);
+  pyramid(x + 0.2, y + 0.2, 1.6, 1.6, 17, 18, '#b88d45', '#8c6a33');   // telhado de palha
+  doorway([x + 0.75, y + 1.7], [x + 1.15, y + 1.7], 11, '#5a3d24');
+}
+
+function drawStore(b) {
+  const { x, y } = b;
+  floor(x, y, 2, 2, SHADOW);
+  box(x + 0.25, y + 0.25, 1.5, 1.5, 13, WOOD);
+  pyramid(x + 0.15, y + 0.15, 1.7, 1.7, 13, 10, '#6e5034', '#56402a');
+  box(x + 1.75, y + 1.15, 0.22, 0.22, 7, SCAFFOLD);                    // caixotes
+  box(x + 1.75, y + 1.45, 0.22, 0.22, 7, SCAFFOLD);
+  doorway([x + 0.6, y + 1.75], [x + 1.3, y + 1.75], 10, '#3a2818');
+}
+
+function drawBarracks(b) {
+  const { x, y, team } = b;
+  floor(x, y, 3, 3, SHADOW);
+  box(x + 0.3, y + 0.3, 2.4, 2.4, 22, ['#c3bba9', '#9e9684', '#7f7868']);
+  pyramid(x + 0.2, y + 0.2, 2.6, 2.6, 22, 22, '#5d6876', '#47505c');
+  doorway([x + 1.1, y + 2.7], [x + 1.9, y + 2.7], 15, '#2a221c');
+  flag(worldToScreen(x + 2.85, y + 2.85), 34, TEAM_COLORS[team], G.time);
+  // estandarte na parede
+  const a = worldToScreen(x + 2.7, y + 1.2), c = worldToScreen(x + 2.7, y + 2), z = cam.zoom;
+  ctx.fillStyle = TEAM_COLORS[team];
+  ctx.beginPath(); ctx.moveTo(a[0], a[1] - 4 * z); ctx.lineTo(c[0], c[1] - 4 * z);
+  ctx.lineTo(c[0], c[1] - 18 * z); ctx.lineTo(a[0], a[1] - 18 * z); ctx.fill();
+}

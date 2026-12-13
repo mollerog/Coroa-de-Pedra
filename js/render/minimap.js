@@ -1,0 +1,69 @@
+// =====================================================================
+// MINIMAPA
+// O fundo (terreno + recursos) é desenhado numa imagem separada e só é
+// refeito quando algo muda (recurso acaba, construção nova).
+// =====================================================================
+import { MAP_SIZE as N, TEAM_COLORS } from '../config.js';
+import { G, view, tileIndex } from '../state.js';
+import { screenToWorld, centerOn } from '../camera.js';
+import { tileColor } from './ground.js';
+
+export const minimap = document.getElementById('minimap');
+const mctx = minimap.getContext('2d');
+let base = null;
+
+const RESOURCE_COLORS = { tree: '#174a22', gold: '#e9bf32', berry: '#c2453a' };
+
+// Mundo -> pixel do minimapa (também isométrico)
+function toMini(x, y) {
+  const k = minimap.width / (2 * N);
+  return [(x - y) * k + minimap.width / 2, (x + y) * k / 2 + (minimap.height - N * k) / 2];
+}
+function fromMini(px, py) {
+  const k = minimap.width / (2 * N);
+  const a = (px - minimap.width / 2) / k, b = (py - (minimap.height - N * k) / 2) * 2 / k;
+  return [(a + b) / 2, (b - a) / 2];
+}
+
+export function redrawMinimapBase() {
+  if (!G) return;
+  if (!base) { base = document.createElement('canvas'); base.width = minimap.width; base.height = minimap.height; }
+  const g = base.getContext('2d');
+  g.clearRect(0, 0, base.width, base.height);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = tileIndex(x, y), o = G.objectAt[i];
+    g.fillStyle = o && o.kind === 'r' ? RESOURCE_COLORS[o.type] : tileColor(i);
+    const a = toMini(x, y), b = toMini(x + 1, y), c = toMini(x + 1, y + 1), d = toMini(x, y + 1);
+    g.beginPath();
+    g.moveTo(a[0], a[1] - 0.3); g.lineTo(b[0] + 0.3, b[1]); g.lineTo(c[0], c[1] + 0.3); g.lineTo(d[0] - 0.3, d[1]);
+    g.fill();
+  }
+}
+
+export function drawMinimap() {
+  mctx.clearRect(0, 0, minimap.width, minimap.height);
+  if (base) mctx.drawImage(base, 0, 0);
+  for (const b of G.buildings) {
+    const [x, y] = toMini(b.x + b.size / 2, b.y + b.size / 2);
+    mctx.fillStyle = TEAM_COLORS[b.team]; mctx.fillRect(x - 5, y - 3, 10, 6);
+  }
+  for (const u of G.units) {
+    const [x, y] = toMini(u.x, u.y);
+    mctx.fillStyle = u.team ? '#ff6a55' : '#7fb2ff'; mctx.fillRect(x - 2, y - 2, 4, 4);
+  }
+  // Retângulo do que a câmera está vendo
+  mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.beginPath();
+  [[0, 0], [view.w, 0], [view.w, view.h], [0, view.h]].forEach(([sx, sy], i) => {
+    const [x, y] = toMini(...screenToWorld(sx, sy));
+    i ? mctx.lineTo(x, y) : mctx.moveTo(x, y);
+  });
+  mctx.closePath(); mctx.stroke();
+}
+
+// Clicar/arrastar no minimapa move a câmera
+export function minimapJump(e) {
+  const r = minimap.getBoundingClientRect();
+  const px = (e.clientX - r.left) * minimap.width / r.width;
+  const py = (e.clientY - r.top) * minimap.height / r.height;
+  centerOn(...fromMini(px, py));
+}

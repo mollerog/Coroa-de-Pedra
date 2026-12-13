@@ -1,0 +1,78 @@
+// =====================================================================
+// PONTO DE ENTRADA
+// Cria a partida, liga os controles e roda o "game loop":
+// a cada quadro (~60 por segundo) atualiza a lógica e redesenha a tela.
+// =====================================================================
+import { G, cam, view, app } from './state.js';
+import { generateMap } from './map.js';
+import { updateUnit } from './units.js';
+import { separateUnits } from './movement.js';
+import { updateBuilding } from './buildings.js';
+import { updateWaves } from './enemy.js';
+import { canvas } from './render/draw.js';
+import { buildGround } from './render/ground.js';
+import { render } from './render/renderer.js';
+import { drawMinimap, redrawMinimapBase } from './render/minimap.js';
+import { setupInput, updateKeyboardCamera } from './input.js';
+import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions } from './ui.js';
+
+// Gera um mapa válido (tenta outras sementes se os castelos ficarem isolados)
+function newMap() {
+  for (let i = 0; i < 40; i++) if (generateMap(Math.random() * 1e9 | 0)) break;
+  buildGround();
+  redrawMinimapBase();
+}
+
+function startGame() {
+  newMap();
+  cam.zoom = view.w < 700 ? 0.85 : 1;
+  goHome();
+  refreshActions();
+  hideOverlay();
+  app.running = true;
+  updateUI();
+}
+
+// Uma "batida" da lógica do jogo
+function updateGame(dt) {
+  G.time += dt;
+  for (const b of [...G.buildings]) if (!b.dead) updateBuilding(b, dt);
+  for (const u of [...G.units]) if (!u.dead) updateUnit(u, dt);
+  separateUnits(dt);
+  G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
+  updateWaves();
+}
+
+function resize() {
+  const r = document.getElementById('view').getBoundingClientRect();
+  view.dpr = Math.min(2, devicePixelRatio || 1);
+  view.w = r.width; view.h = r.height;
+  canvas.width = view.w * view.dpr;
+  canvas.height = view.h * view.dpr;
+}
+
+let lastTime = performance.now(), uiTimer = 0, minimapTimer = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);   // limita para não "pular" se a aba travar
+  lastTime = now;
+  if (G) {
+    updateKeyboardCamera(dt);
+    if (app.running) updateGame(dt);
+    if (app.running && (uiTimer -= dt) <= 0) { uiTimer = 0.2; updateUI(); }
+    if ((minimapTimer -= dt) <= 0) { minimapTimer = 0.25; drawMinimap(); }
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+
+new ResizeObserver(resize).observe(document.getElementById('view'));
+resize();
+setupInput();
+setupUI(startGame);
+newMap();          // mapa de fundo atrás da tela inicial
+goHome();
+showIntro();
+requestAnimationFrame(loop);
+
+// Acesso para testes e depuração pelo console do navegador: window.game.G
+window.game = { get G() { return G; }, updateGame, startGame };

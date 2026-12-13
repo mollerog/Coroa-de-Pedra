@@ -1,0 +1,164 @@
+// =====================================================================
+// CONTROLES (mouse, toque e teclado)
+//
+// Computador:
+//   botão esquerdo  -> clique seleciona, arrastar faz caixa de seleção
+//   botão direito   -> clique dá ordem, arrastar move a câmera
+//   roda            -> zoom
+//   WASD / setas    -> move a câmera,  Esc -> cancela,  H -> castelo
+// Celular:
+//   toque em unidade/prédio seu -> seleciona
+//   toque em outro lugar com unidades selecionadas -> dá a ordem
+//   arrastar um dedo -> move a câmera,  pinça -> zoom
+// =====================================================================
+import { BUILDINGS } from './config.js';
+import { G, cam, app } from './state.js';
+import { screenToWorld, clampCamera, zoomAt } from './camera.js';
+import { canvas } from './render/draw.js';
+import { selectionBox } from './render/renderer.js';
+import { minimap, minimapJump } from './render/minimap.js';
+import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
+import { commandAt } from './commands.js';
+import { placeBuilding } from './buildings.js';
+import { refreshActions, goHome } from './ui.js';
+
+export const keysDown = new Set();
+
+const pointers = new Map();   // dedos/mouse pressionados
+let drag = null;              // arrasto em andamento
+let pinch = null;             // pinça em andamento
+const DRAG_THRESHOLD = 8;     // px antes de contar como arrasto
+
+const localPos = e => {
+  const r = canvas.getBoundingClientRect();
+  return [e.clientX - r.left, e.clientY - r.top];
+};
+
+export function setupInput() {
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); drag = null; pinch = null; selectionBox.active = false; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const [x, y] = localPos(e);
+    zoomAt(x, y, cam.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
+  }, { passive: false });
+
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    keysDown.add(k);
+    if (e.key === 'Escape' && G) { if (G.placing) G.placing = null; else G.selection = []; refreshActions(); }
+    if (k === 'h' && app.running) goHome();
+  });
+  addEventListener('keyup', e => keysDown.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => keysDown.clear());
+
+  let miniDown = false;
+  minimap.addEventListener('pointerdown', e => { if (!app.running) return; miniDown = true; minimap.setPointerCapture(e.pointerId); minimapJump(e); });
+  minimap.addEventListener('pointermove', e => { if (miniDown) minimapJump(e); });
+  minimap.addEventListener('pointerup', () => { miniDown = false; });
+}
+
+// Câmera pelo teclado (chamado a cada quadro pelo main.js)
+export function updateKeyboardCamera(dt) {
+  const speed = 600 / cam.zoom * dt;
+  if (keysDown.has('a') || keysDown.has('arrowleft')) cam.x -= speed;
+  if (keysDown.has('d') || keysDown.has('arrowright')) cam.x += speed;
+  if (keysDown.has('w') || keysDown.has('arrowup')) cam.y -= speed;
+  if (keysDown.has('s') || keysDown.has('arrowdown')) cam.y += speed;
+  clampCamera();
+}
+
+function onDown(e) {
+  if (!app.running) return;
+  canvas.setPointerCapture(e.pointerId);
+  const [x, y] = localPos(e);
+  pointers.set(e.pointerId, [x, y]);
+
+  if (pointers.size === 2) {   // segundo dedo: começa a pinça
+    const [a, b] = [...pointers.values()];
+    pinch = { dist: Math.hypot(a[0] - b[0], a[1] - b[1]), zoom: cam.zoom, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], cam: [cam.x, cam.y] };
+    drag = null; selectionBox.active = false;
+    return;
+  }
+  drag = { x0: x, y0: y, button: e.button, touch: e.pointerType !== 'mouse', moved: false, cam: [cam.x, cam.y], shift: e.shiftKey };
+  if (drag.touch && G.placing) G.hover = screenToWorld(x, y);
+}
+
+function onMove(e) {
+  const [x, y] = localPos(e);
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [x, y]);
+  if (G && (e.pointerType === 'mouse' || G.placing)) G.hover = screenToWorld(x, y);
+
+  if (pinch && pointers.size >= 2) {
+    const [a, b] = [...pointers.values()];
+    cam.zoom = Math.max(0.45, Math.min(1.8, pinch.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.dist));
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    cam.x = pinch.cam[0] - (mid[0] - pinch.mid[0]) / cam.zoom;
+    cam.y = pinch.cam[1] - (mid[1] - pinch.mid[1]) / cam.zoom;
+    clampCamera();
+    return;
+  }
+  if (!drag) return;
+  const dx = x - drag.x0, dy = y - drag.y0;
+  if (Math.hypot(dx, dy) > DRAG_THRESHOLD) drag.moved = true;
+  if (!drag.moved) return;
+
+  const pans = drag.touch ? !G.placing : drag.button !== 0;
+  if (pans) {
+    cam.x = drag.cam[0] - dx / cam.zoom;
+    cam.y = drag.cam[1] - dy / cam.zoom;
+    clampCamera();
+  } else if (!drag.touch) {
+    Object.assign(selectionBox, { active: true, x0: drag.x0, y0: drag.y0, x1: x, y1: y });
+  }
+}
+
+function onUp(e) {
+  const [x, y] = localPos(e);
+  pointers.delete(e.pointerId);
+  if (pinch) { if (pointers.size < 2) pinch = null; drag = null; return; }
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+
+  // Fim da caixa de seleção
+  if (selectionBox.active) {
+    selectionBox.active = false;
+    selectInBox(Math.min(d.x0, x), Math.min(d.y0, y), Math.max(d.x0, x), Math.max(d.y0, y), d.shift);
+    refreshActions();
+    return;
+  }
+  if (d.moved && !(d.touch && G.placing)) return;   // foi só arrasto de câmera
+
+  // Posicionando construção
+  if (G.placing) {
+    if (d.button === 2) { G.placing = null; refreshActions(); }
+    else placeBuilding(...screenToWorld(x, y));
+    return;
+  }
+  if (d.button === 2) { commandAt(x, y); return; }   // clique direito = ordem
+  if (d.touch) { onTap(x, y); return; }
+  selectAt(x, y, d.shift, false);
+  refreshActions();
+}
+
+// No celular o mesmo toque serve para selecionar e para dar ordem
+function onTap(x, y) {
+  const hasUnits = G.selection.some(o => o.kind === 'u' && o.team === 0);
+  const ownUnit = unitAtScreen(x, y, 0, 28);
+  const obj = objectAtScreen(x, y);
+  const ownBuilding = obj && obj.kind === 'b' && obj.team === 0 ? obj : null;
+
+  // Tocar num prédio próprio com unidades selecionadas pode ser ordem
+  // (ajudar na obra / entregar recurso) em vez de selecionar o prédio
+  const buildingIsOrder = hasUnits && ownBuilding &&
+    (ownBuilding.progress < 1 || (BUILDINGS[ownBuilding.type].drop && G.selection.some(o => o.carry)));
+
+  if (ownUnit || (ownBuilding && !buildingIsOrder)) { selectAt(x, y, false, true); refreshActions(); return; }
+  if (hasUnits) { commandAt(x, y); return; }
+  selectAt(x, y, false, true);
+  refreshActions();
+}
