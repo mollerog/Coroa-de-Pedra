@@ -58,7 +58,8 @@ export function raid(u) {
     let bestD = 1e9;
     for (const b of G.buildings) {
       if (b.team !== 0) continue;
-      const d = distanceTo(u, b);
+      // Muralha não é alvo por si: só é quebrada se estiver no caminho
+      const d = distanceTo(u, b) + (b.wall || b.gate ? 40 : 0);
       if (d < bestD) { bestD = d; target = b; }
     }
   }

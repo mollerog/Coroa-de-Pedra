@@ -23,7 +23,7 @@ function markTiles(e, value) {
 export function addBuilding(type, x, y, team, progress) {
   const d = DEF[type];
   const b = {
-    id: G.nextId++, kind: 'b', type, team, x, y, size: d.size, walkable: !!d.walkable,
+    id: G.nextId++, kind: 'b', type, team, x, y, size: d.size, walkable: !!d.walkable, gate: !!d.gate, wall: !!d.wall,
     amount: d.food || 0,   // só a fazenda usa: comida restante
     maxHp: d.hp, hp: progress ? d.hp : d.hp * 0.1, progress,
     queue: [], queueTime: 0, cooldown: 0,

@@ -12,6 +12,7 @@
 //   arrastar um dedo -> move a câmera (ou seleciona área no modo ▢ Área)
 //   pinça -> zoom
 //   construir: escolhe no menu, toca no mapa e confirma no painel
+//   muralha: toca no começo, toca no fim (pode tocar de novo) e confirma
 // =====================================================================
 import { BUILDINGS } from './config.js';
 import { G, cam, app } from './state.js';
@@ -21,7 +22,7 @@ import { selectionBox } from './render/renderer.js';
 import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt, attackMoveAt } from './commands.js';
-import { placeBuilding } from './buildings.js';
+import { placeBuilding, placeWall, isLine } from './buildings.js';
 import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt } from './ui.js';
 import { sfx } from './audio.js';
 
@@ -60,6 +61,7 @@ export function setupInput() {
     if (e.key === 'Escape' && G) {
       if (app.paused) resumeGame();
       else if (G.rallyMode) G.rallyMode = false;
+      else if (G.lineStart) { G.lineStart = null; G.placeAt = false; }
       else if (G.placing) { G.placing = null; G.placeAt = false; }
       else if (G.attackMove) G.attackMove = false;
       else if (G.selection.length) G.selection = [];
@@ -187,7 +189,18 @@ function onUp(e) {
   }
   // Posicionando construção
   if (G.placing) {
-    if (d.button === 2) { G.placing = null; G.placeAt = false; }
+    if (d.button === 2) {
+      if (G.lineStart) G.lineStart = null;   // muralha: botão direito recomeça a linha
+      else { G.placing = null; G.placeAt = false; }
+    }
+    else if (isLine(G.placing)) {
+      // Muralha: 1º clique/toque = começo; no computador o 2º clique constrói,
+      // no celular os toques seguintes mudam o fim e o Confirmar constrói
+      const p = screenToWorld(x, y);
+      if (!G.lineStart) { G.lineStart = [Math.floor(p[0]), Math.floor(p[1])]; G.hover = p; G.placeAt = d.touch; }
+      else if (d.touch) { G.hover = p; G.placeAt = true; }
+      else placeWall(...p);
+    }
     else if (d.touch) { G.hover = screenToWorld(x, y); G.placeAt = true; }   // celular: mostra a prévia e espera confirmar
     // Mouse: cada clique esquerdo põe uma (continua no modo enquanto der
     // para pagar); clique direito ou Esc para de construir

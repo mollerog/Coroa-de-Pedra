@@ -21,7 +21,7 @@ export function followPath(u, dt) {
   if (!u.path || !u.path.length) return true;
   const [nx, ny] = u.path[0];
   // Alguém construiu na frente? Cancela para recalcular.
-  if (isBlocked(nx, ny) && !(Math.floor(u.x) === nx && Math.floor(u.y) === ny)) { u.path = null; return true; }
+  if (isBlocked(nx, ny, u.team) && !(Math.floor(u.x) === nx && Math.floor(u.y) === ny)) { u.path = null; return true; }
 
   let step = speedOf(u) * dt;
   while (step > 0 && u.path.length) {
@@ -43,8 +43,8 @@ export function reach(u, target, range, dt) {
     u.pathTarget = target;
     // Construção "walkable" (fazenda): entra nela. Senão: para ao lado.
     u.path = target.walkable && range === 0
-      ? findPath(u.x, u.y, { x: target.x + Math.floor(target.size / 2), y: target.y + Math.floor(target.size / 2) }, true)
-      : findPath(u.x, u.y, target);
+      ? findPath(u.x, u.y, { x: target.x + Math.floor(target.size / 2), y: target.y + Math.floor(target.size / 2) }, true, false, u.team)
+      : findPath(u.x, u.y, target, false, false, u.team);
     if (!u.path) { u.pathTarget = null; return -1; }
   }
   if (followPath(u, dt)) {
@@ -61,7 +61,9 @@ export function stepTowards(u, tx, ty, dt) {
   const s = Math.min(d, DEF[u.type].spd * dt);
   const nx = u.x + dx / d * s, ny = u.y + dy / d * s;
   faceTowards(u, dx, dy);
-  if (!isBlocked(Math.floor(nx), Math.floor(ny))) { u.x = nx; u.y = ny; u.walking = true; }
+  if (isBlocked(Math.floor(nx), Math.floor(ny), u.team)) return false;
+  u.x = nx; u.y = ny; u.walking = true;
+  return true;
 }
 
 // Casa livre mais próxima de (x, y) que ainda não foi usada
@@ -115,9 +117,9 @@ export function moveUnits(units, tx, ty) {
       u.state = 'move'; u.target = null; u.job = null; u.amove = null;
       u.groupSpeed = n > 1 ? groupSpeed : 0;
       u.stuckCount = 0; u.checkTimer = 0;
-      u.path = findPath(u.x, u.y, { x: sx, y: sy }, true)
-            || findPath(u.x, u.y, { x: sx, y: sy, size: 1 })
-            || findPath(u.x, u.y, { x: tx, y: ty, size: 1 }, false, true);   // inalcançável: vai o mais perto possível
+      u.path = findPath(u.x, u.y, { x: sx, y: sy }, true, false, u.team)
+            || findPath(u.x, u.y, { x: sx, y: sy, size: 1 }, false, false, u.team)
+            || findPath(u.x, u.y, { x: tx, y: ty, size: 1 }, false, true, u.team);   // inalcançável: vai o mais perto possível
       if (!u.path) u.state = 'idle';
     });
   }
@@ -149,7 +151,7 @@ const UNIT_RADIUS = 0.45;
 function shove(u, x, y) {
   if (!x && !y) return;
   const nx = u.x + x, ny = u.y + y;
-  if (!isBlocked(Math.floor(nx), Math.floor(ny))) { u.x = nx; u.y = ny; }
+  if (!isBlocked(Math.floor(nx), Math.floor(ny), u.team)) { u.x = nx; u.y = ny; }
 }
 
 export function separateUnits(dt) {

@@ -2,7 +2,7 @@
 // COMBATE
 // =====================================================================
 import { DEF, AGES } from './config.js';
-import { G } from './state.js';
+import { G, tileIndex } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
@@ -117,15 +117,33 @@ export function updateAttack(u, dt) {
     return;
   }
   // Inimigo perto: persegue em linha reta
-  if (!t.size && dist < 2.6) { stepTowards(u, t.x, t.y, dt); return; }
+  // (se tem muralha no meio, não dá: cai no caminho, que acha a peça a quebrar)
+  if (!t.size && dist < 2.6 && stepTowards(u, t.x, t.y, dt)) return;
   // Longe: usa caminho, recalculando a cada 1 s (o alvo pode se mexer)
   u.repathTimer -= dt;
   if (!u.path || u.repathTimer <= 0) {
     u.repathTimer = 1;
-    u.path = findPath(u.x, u.y, t.size ? t : { x: Math.floor(t.x), y: Math.floor(t.y), size: 1 });
-    if (!u.path) { endFight(u); return; }
+    const goal = t.size ? t : { x: Math.floor(t.x), y: Math.floor(t.y), size: 1 };
+    u.path = findPath(u.x, u.y, goal, false, false, u.team);
+    if (!u.path) {
+      // Sem caminho: se for por causa de muralha, quebra a peça que fica no caminho
+      const wall = wallInTheWay(u, goal);
+      if (wall) { u.target = wall; u.path = null; u.repathTimer = 0; return; }
+      endFight(u); return;
+    }
   }
   followPath(u, dt);
+}
+
+// Primeira muralha/portão inimigo no caminho mais barato até o objetivo
+function wallInTheWay(u, goal) {
+  const path = findPath(u.x, u.y, goal, false, false, u.team, true);
+  if (!path) return null;
+  for (const [x, y] of path) {
+    const o = G.objectAt[tileIndex(x, y)];
+    if (o && o.kind === 'b' && (o.wall || o.gate) && o.team !== u.team && !o.dead) return o;
+  }
+  return null;
 }
 
 // Construções com defesa (castelo, fortaleza) atiram sozinhas
@@ -150,7 +168,7 @@ export function endFight(u) {
   if (u.raider) { raid(u); return; }
   if (u.amove) {
     const dest = u.amove;
-    u.path = findPath(u.x, u.y, { x: dest[0], y: dest[1] }, true) || findPath(u.x, u.y, { x: dest[0], y: dest[1], size: 1 }, false, true);
+    u.path = findPath(u.x, u.y, { x: dest[0], y: dest[1] }, true, false, u.team) || findPath(u.x, u.y, { x: dest[0], y: dest[1], size: 1 }, false, true, u.team);
     if (u.path && u.path.length) { u.state = 'move'; u.amove = dest; u.checkTimer = 0; u.stuckCount = 0; }
     else u.amove = null;
   }

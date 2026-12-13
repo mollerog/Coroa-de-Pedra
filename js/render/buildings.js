@@ -3,7 +3,7 @@
 // Cada construção é montada com caixas (box) e telhados (pyramid).
 // =====================================================================
 import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS } from '../config.js';
-import { G, cam } from '../state.js';
+import { G, cam, tileIndex, inBounds } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, box, pyramid, floor, flag, doorway, ellipse } from './draw.js';
 
@@ -17,12 +17,18 @@ const SHADOW = 'rgba(0,0,0,.2)';
 export function drawBuilding(b) {
   if (b.type === 'farm') return drawFarm(b);
   if (b.progress < 1) return drawConstruction(b);
-  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower }[b.type];
+  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
+    palisade: drawWall, wall: drawWall, gate: drawGate }[b.type];
   draw(b);
 }
 
 function drawConstruction(b) {
   const { x, y, size } = b;
+  if (size === 1 && (b.wall || b.gate)) {   // peça de muralha em obra: só a base subindo
+    floor(x + 0.1, y + 0.1, 0.8, 0.8, 'rgba(120,92,58,.6)');
+    box(x + 0.3, y + 0.3, 0.4, 0.4, 3 + 9 * b.progress, SCAFFOLD);
+    return;
+  }
   floor(x, y, size, size, 'rgba(120,92,58,.75)');
   const h = 4 + b.progress * (size > 2 ? 24 : 16);
   box(x + 0.3, y + 0.3, size - 0.6, size - 0.6, h * b.progress, SCAFFOLD);
@@ -296,4 +302,79 @@ function drawBlacksmith(b) {
   ctx.fillStyle = TEAM_COLORS[team];
   const p = worldToScreen(x + 1.75, y + 0.5);
   ctx.fillRect(p[0] - 1 * z, p[1] - 12 * z, 5 * z, 7 * z);                     // placa na cor do time
+}
+
+
+// ---------------------------------------------------------------------
+// MURALHAS: cada peça liga nas vizinhas (muralha ou portão do mesmo time).
+// b.links (ícones e prévia) = vizinhos já definidos: [x-1, x+1, y-1, y+1]
+// ---------------------------------------------------------------------
+function wallLinks(b) {
+  if (b.links) return b.links;
+  return [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
+    const x = b.x + dx, y = b.y + dy;
+    if (!inBounds(x, y)) return false;
+    const o = G.objectAt[tileIndex(x, y)];
+    return !!o && o.kind === 'b' && o.team === b.team && (o.wall || o.gate);
+  });
+}
+
+function drawWall(b) {
+  const { x, y } = b, [xm, xp, ym, yp] = wallLinks(b);
+  const stone = BUILDINGS[b.type].stone;
+  if (!stone) {
+    // Paliçada: estacas pontudas em fila
+    const stake = (i, j) => { box(x + i - 0.07, y + j - 0.07, 0.14, 0.14, 15, WOOD); pyramid(x + i - 0.07, y + j - 0.07, 0.14, 0.14, 15, 5, WOOD[1], WOOD[2]); };
+    const arms = [];
+    if (xm) arms.push([0.1, 0.5], [0.3, 0.5]);
+    if (ym) arms.push([0.5, 0.1], [0.5, 0.3]);
+    arms.push([0.5, 0.5]);
+    if (xp) arms.push([0.7, 0.5], [0.9, 0.5]);
+    if (yp) arms.push([0.5, 0.7], [0.5, 0.9]);
+    if (!xm && !xp && !ym && !yp) arms.push([0.3, 0.5], [0.7, 0.5]);
+    arms.sort((a, c) => (a[0] + a[1]) - (c[0] + c[1]));
+    floor(x + 0.2, y + 0.2, 0.6, 0.6, SHADOW);
+    box(x + 0.1, y + 0.45, 0.8, 0.1, 6, WOOD, 6);   // travessa
+    arms.forEach(([i, j]) => stake(i, j));
+    return;
+  }
+  // Muralha de pedra: bloco grosso com ameias
+  const H = 24, T = 0.27;
+  floor(x, y, 1, 1, SHADOW);
+  const seg = (i, j, w, d) => {
+    box(x + i, y + j, w, d, H, STONE);
+    box(x + i, y + j, Math.min(w, 0.18), Math.min(d, 0.18), 5, STONE, H);   // ameia
+  };
+  if (xm) seg(0, 0.5 - T, 0.5 - T, 2 * T);
+  if (ym) seg(0.5 - T, 0, 2 * T, 0.5 - T);
+  box(x + 0.5 - T, y + 0.5 - T, 2 * T, 2 * T, H + 3, STONE);                 // pilar do meio
+  box(x + 0.5 - T, y + 0.5 - T, 0.2, 0.2, 6, STONE, H + 3);
+  box(x + 0.5 + T - 0.2, y + 0.5 + T - 0.2, 0.2, 0.2, 6, STONE, H + 3);
+  if (xp) seg(0.5 + T, 0.5 - T, 0.5 - T, 2 * T);
+  if (yp) seg(0.5 - T, 0.5 + T, 2 * T, 0.5 - T);
+}
+
+// Portão: dois pilares e a porta de madeira; abre quando uma unidade sua
+// está perto (as do inimigo não passam)
+function drawGate(b) {
+  const { x, y, team } = b, [xm, xp, ym, yp] = wallLinks(b);
+  const alongY = (ym || yp) && !(xm || xp);   // a muralha corre no eixo y
+  const open = G.units && G.units.some(u => u.team === team && Math.abs(u.x - x - 0.5) < 1.6 && Math.abs(u.y - y - 0.5) < 1.6);
+  floor(x, y, 1, 1, SHADOW);
+  const H = 28;
+  if (!alongY) {
+    box(x, y + 0.3, 0.22, 0.4, H, STONE);
+    if (!open) box(x + 0.22, y + 0.44, 0.56, 0.12, 20, WOOD);
+    else box(x + 0.22, y + 0.44, 0.56, 0.12, 4, WOOD, 20);     // porta levantada
+    box(x + 0.22, y + 0.3, 0.56, 0.4, 6, STONE, H - 6);          // arco de cima
+    box(x + 0.78, y + 0.3, 0.22, 0.4, H, STONE);
+  } else {
+    box(x + 0.3, y, 0.4, 0.22, H, STONE);
+    if (!open) box(x + 0.44, y + 0.22, 0.12, 0.56, 20, WOOD);
+    else box(x + 0.44, y + 0.22, 0.12, 0.56, 4, WOOD, 20);
+    box(x + 0.3, y + 0.22, 0.4, 0.56, 6, STONE, H - 6);
+    box(x + 0.3, y + 0.78, 0.4, 0.22, H, STONE);
+  }
+  const [cx, cy] = worldToScreen(x + 0.5, y + 0.5);
+  flag([cx, cy - (H + 4) * cam.zoom], 9, TEAM_COLORS[team], G.time + (b.id || 0));
 }

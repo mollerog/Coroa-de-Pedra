@@ -13,6 +13,7 @@ export const TEAM_COLORS_DARK = ['#1d4b9a', '#86241b'];
 
 export const START_RESOURCES = { food: 200, wood: 200, gold: 100 };
 export const MAX_POP = 50;
+export const MAX_WALL_LINE = 24;      // máximo de peças de muralha num só traço
 
 // Raio (em casas) em que o aldeão procura outro recurso do mesmo tipo
 // quando o que ele estava coletando acaba.
@@ -100,6 +101,12 @@ export const BUILDINGS = {
   // Fazenda: dá para andar por cima (walkable), 1 fazendeiro por vez.
   // food = comida por plantio, gatherTime = segundos por 1 de comida.
   // Quando acaba, é replantada automaticamente se houver madeira (mesmo custo).
+  // Muralhas: peças de 1 casa, colocadas em linha (clique no começo e no fim).
+  // wall = peça de muralha (o inimigo quebra se não tiver caminho)
+  // gate = portão: suas unidades passam, as do inimigo não
+  palisade: { name: 'Paliçada',          hp: 150,  size: 1, cost: { wood: 4 }, buildTime: 4, wall: true },
+  gate:     { name: 'Portão',            hp: 500,  size: 1, cost: { wood: 40 }, buildTime: 14, gate: true, age: 2 },
+  wall:     { name: 'Muralha de pedra',  hp: 700,  size: 1, cost: { wood: 4, gold: 6 }, buildTime: 8, wall: true, stone: true, age: 3 },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -113,9 +120,9 @@ export const BUILDINGS = {
 export const AGES = [
   { name: 'Era do Acampamento', short: 'Era I',   base: { name: 'Acampamento', hp: 800 } },
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 200 },                        time: 25,
-    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Torre e Ferreiro' },
+    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Torre, Portão e Ferreiro' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, gold: 150 },             time: 40,
-    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro e nível 2 do Ferreiro' },
+    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro, Muralha de pedra e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, gold: 300 },  time: 55,
     base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Base mais forte' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, gold: 500 },  time: 70,
@@ -130,7 +137,7 @@ export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stabl
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'store'] },
-  def: { label: 'Defesa',   items: ['tower'] },
+  def: { label: 'Defesa',   items: ['palisade', 'gate', 'wall', 'tower'] },
   mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith'] },
 };
 

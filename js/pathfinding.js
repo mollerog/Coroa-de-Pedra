@@ -6,10 +6,13 @@
 //                    (para coletar, construir ou atacar algo)
 //   nearest = true -> se não der para chegar, vai até a casa alcançável
 //                     mais perto do objetivo (em vez de não andar)
+//   team   = time de quem anda (o próprio portão deixa passar)
+//   breach = true -> muralhas/portões do inimigo contam como passáveis,
+//                    mas caras (para achar qual peça quebrar)
 // Devolve uma lista de [x, y] ou null se não houver caminho.
 // =====================================================================
 import { MAP_SIZE } from './config.js';
-import { G, tileIndex, inBounds } from './state.js';
+import { G, tileIndex, inBounds, canWalk } from './state.js';
 
 const MAX_NODES = 6000;
 
@@ -17,9 +20,11 @@ const MAX_NODES = 6000;
 // recursos que só se tocam pela quina há um vão de verdade, e dá para passar.
 // Entre prédios ou água, não.
 const thin = i => { const o = G.objectAt[i]; return !!o && o.kind === 'r'; };
-const sideOk = i => !G.blocked[i] || thin(i);
+const sideOk = (i, team) => canWalk(i, team) || thin(i);
+// Peça de muralha/portão de outro time (pode ser quebrada)
+const breakable = (i, team) => { const o = G.objectAt[i]; return !!o && o.kind === 'b' && (o.wall || o.gate) && o.team !== team; };
 
-export function findPath(sx, sy, goal, exact = false, nearest = false) {
+export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1, breach = false) {
   sx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sx)));
   sy = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sy)));
   const size = goal.size || 1;
@@ -65,10 +70,15 @@ export function findPath(sx, sy, goal, exact = false, nearest = false) {
       const nx = x + dx, ny = y + dy;
       if (!inBounds(nx, ny)) continue;
       const ni = tileIndex(nx, ny);
-      if (G.blocked[ni] || closed[ni]) continue;
+      if (closed[ni]) continue;
+      let extra = 0;
+      if (!canWalk(ni, team)) {
+        if (!breach || !breakable(ni, team)) continue;
+        extra = 6 + G.objectAt[ni].hp / 40;   // quebrar custa tempo: prefere a peça mais fraca
+      }
       // Diagonal: não corta quina de prédio nem de água (recurso pode)
-      if (dx && dy && !(sideOk(tileIndex(x + dx, y)) && sideOk(tileIndex(x, y + dy)))) continue;
-      const newCost = cost[i] + (dx && dy ? 1.414 : 1);
+      if (dx && dy && !(sideOk(tileIndex(x + dx, y), team) && sideOk(tileIndex(x, y + dy), team))) continue;
+      const newCost = cost[i] + (dx && dy ? 1.414 : 1) + extra;
       if (newCost < cost[ni]) {
         cost[ni] = newCost;
         cameFrom[ni] = i;

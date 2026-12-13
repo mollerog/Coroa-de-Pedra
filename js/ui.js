@@ -10,7 +10,7 @@ import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
-import { popUsed, popCap, trainUnit, placeBuilding, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf } from './buildings.js';
 import { screenToWorld } from './camera.js';
 
 const $ = id => document.getElementById(id);
@@ -92,12 +92,25 @@ function currentActions() {
 function placingActions() {
   const name = BUILDINGS[G.placing].name;
   const cancel = { id: 'cancel', icon: 'cancel', label: 'Cancelar', sub: name };
+  if (isLine(G.placing)) return lineActions(name, cancel);
   if (!G.placeAt) return [{ id: 'hint', icon: G.placing, label: isTouch() ? 'Toque no mapa' : 'Clique no mapa',
     sub: isTouch() ? 'onde construir ' + name : 'direito/Esc: parar', inert: true }, cancel];
   const [x, y] = ghostPosition(...G.hover);
   const why = placeProblem(G.placing, x, y);
   return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: why ? 'lugar ruim' : name, cls: 'main',
     locked: why ? `Não dá aqui: ${why}. Toque no mapa para mudar o lugar` : '' }, cancel];
+}
+
+// Muralha: começo -> fim -> (celular) confirmar
+function lineActions(name, cancel) {
+  const touch = isTouch();
+  if (!G.lineStart) return [{ id: 'hint', icon: G.placing, label: touch ? 'Toque no começo' : 'Clique no começo',
+    sub: touch ? 'da ' + name : 'depois no fim · Esc: parar', inert: true }, cancel];
+  if (!touch) return [{ id: 'hint', icon: G.placing, label: 'Clique no fim', sub: 'direito: recomeçar', inert: true }, cancel];
+  const { ok, cost } = lineInfo(G.placing, plannedLine(...G.hover));
+  return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: ok.length ? costHtml(cost) : 'lugar ruim', cls: 'main',
+    title: `${ok.length} peça${ok.length > 1 ? 's' : ''} de ${name}`, locked: ok.length ? '' : 'Não dá aqui: caminho ocupado. Toque no mapa para mudar o fim' },
+    { id: 'hint', icon: G.placing, label: 'Toque no fim', sub: `${ok.length} peça${ok.length === 1 ? '' : 's'} · muda o fim`, inert: true }, cancel];
 }
 
 function mainActions() {
@@ -107,6 +120,7 @@ function mainActions() {
   if (own.length === 1 && own[0].kind === 'b') {
     const b = own[0];
     if (b.progress < 1) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Cancelar obra', sub: `devolve ${Math.round((1 - b.progress) * 100)}%`, title: 'Desmancha a fundação e devolve parte do custo (tecla Delete)' }];
+    if (b.wall || b.gate) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Derrubar', sub: 'abre passagem', title: 'Derruba esta peça (não devolve o custo) — tecla Delete' }];
     if (BUILDINGS[b.type].research) return researchActions(b);
     if (!BUILDINGS[b.type].train) return [];
     const list = BUILDINGS[b.type].train.map(t => ({ id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, sub: costHtml(UNITS[t].cost), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].strong }));
@@ -181,18 +195,19 @@ function onActionClick(e) {
       if (t) G.buildTab = t.dataset.tab;
       break;
     }
-    case 'cancel': G.placing = null; G.placeAt = false; break;
+    case 'cancel': G.placing = null; G.placeAt = false; G.lineStart = null; break;
     case 'amove': G.attackMove = true; break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
       if (!canAfford(BUILDINGS[arg].cost)) { toast('Recursos insuficientes'); return; }
-      G.placing = arg; G.placeAt = false; G.placedOne = false;
+      G.placing = arg; G.placeAt = false; G.placedOne = false; G.lineStart = null;
+      if (isLine(arg)) { toast(isTouch() ? 'Toque onde a muralha começa' : 'Clique onde a muralha começa e depois onde termina'); break; }
       if (isTouch()) { previewAtCenter(); toast('Toque no mapa para mudar o lugar'); }   // celular: a prévia já aparece no meio da tela
       break;
     case 'confirm':
       // Celular: confirmou, construiu e sai do modo de construção
       // (no computador cada clique já constrói; ver input.js)
-      if (placeBuilding(...G.hover)) { G.placing = null; G.placeAt = false; G.hover = null; }
+      if (isLine(G.placing) ? placeWall(...G.hover) : placeBuilding(...G.hover)) { G.placing = null; G.placeAt = false; G.hover = null; }
       break;
     case 'age': if (!startAge(G.selection[0])) toast(missingText(nextAge(0).cost) || 'Não dá para avançar agora'); break;
     case 'unage': cancelAge(G.selection[0]); break;
@@ -367,7 +382,14 @@ export function setRallyAt(sx, sy, target) {
 
 // Cancela uma obra (fundação) e devolve a parte do custo ainda não "gasta"
 export function demolish(b) {
-  if (!b || b.kind !== 'b' || b.team !== 0 || b.progress >= 1) return;
+  if (!b || b.kind !== 'b' || b.team !== 0) return;
+  if (b.progress >= 1) {   // pronta: só peça de muralha pode ser derrubada
+    if (!b.wall && !b.gate) return;
+    kill(b);
+    toast(`${BUILDINGS[b.type].name} derrubada`);
+    refreshActions(); updateUI();
+    return;
+  }
   const res = resourcesOf(0), back = 1 - b.progress;
   for (const [k, v] of Object.entries(BUILDINGS[b.type].cost)) res[k] += Math.floor(v * back);
   kill(b);

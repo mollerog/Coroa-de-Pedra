@@ -66,8 +66,10 @@ const unitIcon = type => fromSprite(() => drawUnit({
 }), 4);
 const buildingIcon = (type, era) => {
   const d = DEF[type];
+  // Muralha/portão: o ícone mostra um trecho ligado dos dois lados
+  const links = d.wall || d.gate ? [true, true, false, false] : undefined;
   return fromSprite(() => drawBuilding({
-    id: 1, type, team: 0, era, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
+    id: 1, type, team: 0, era, links, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
     walkable: !!d.walkable, amount: d.food || 0, hp: 1, maxHp: 1, queue: [],
   }), 1.6);
 };
@@ -188,7 +190,7 @@ const ACTION_ICONS = {
 export function buildIcons() {
   for (const t of ['villager', 'soldier', 'archer', 'cavalry']) ICONS[t] = unitIcon(t);
   for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
-  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith']) ICONS[t] = buildingIcon(t);
+  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'palisade', 'gate', 'wall']) ICONS[t] = buildingIcon(t);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
   // Ouro: pilha de moedas (não confunde com pedra)
   ICONS.gold = drawn(g => {

@@ -30,7 +30,11 @@ export const prefs = {
 // ---------- utilidades do grid ----------
 export const tileIndex = (x, y) => y * MAP_SIZE + x;
 export const inBounds = (x, y) => x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE;
-export const isBlocked = (x, y) => !inBounds(x, y) || G.blocked[tileIndex(x, y)] === 1;
+// Portão pronto deixa passar só o time dono
+export const openGate = (o, team) => !!o && o.gate && o.team === team && o.progress >= 1;
+// A casa i é andável para o time? (sem time: portão bloqueia)
+export const canWalk = (i, team) => !G.blocked[i] || openGate(G.objectAt[i], team);
+export const isBlocked = (x, y, team) => !inBounds(x, y) || !canWalk(tileIndex(x, y), team);
 
 // Gerador de números aleatórios com "semente": a mesma semente gera o mesmo mapa
 export function seededRandom(seed) {

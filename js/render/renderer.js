@@ -10,7 +10,7 @@ import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS } from
 import { fogOn, canSee } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds } from '../state.js';
 import { worldToScreen } from '../camera.js';
-import { canPlace, ghostPosition } from '../buildings.js';
+import { canPlace, ghostPosition, isLine, plannedLine } from '../buildings.js';
 import { ctx, ellipse, floor, bar, flag } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResource } from './sprites.js';
@@ -90,6 +90,11 @@ function drawSelectedBuildingOutlines() {
 // Casas verdes/vermelhas mostrando onde dá para construir
 function drawPlacementTiles() {
   if (!G.placing || !G.hover) return;
+  if (isLine(G.placing)) {
+    for (const [i, j] of plannedLine(...G.hover))
+      floor(i, j, 1, 1, canPlace(G.placing, i, j) ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
+    return;
+  }
   const s = DEF[G.placing].size, [gx, gy] = ghostPosition(...G.hover);
   for (let j = gy; j < gy + s; j++) for (let i = gx; i < gx + s; i++) {
     const ok = inBounds(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
@@ -127,6 +132,18 @@ function drawRally() {
 // Construção semitransparente seguindo o mouse
 function drawPlacementGhost() {
   if (!G.placing || !G.hover) return;
+  if (isLine(G.placing)) {
+    // Muralha: uma peça por casa, já ligadas entre si
+    const tiles = plannedLine(...G.hover), has = new Set(tiles.map(([i, j]) => i + ',' + j));
+    ctx.globalAlpha = 0.6;
+    for (const [i, j] of tiles.sort((a, b) => a[0] + a[1] - b[0] - b[1])) {
+      if (!canPlace(G.placing, i, j)) continue;
+      const links = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => has.has((i + dx) + ',' + (j + dy)));
+      drawBuilding({ type: G.placing, team: 0, x: i, y: j, size: 1, progress: 1, wall: true, links });
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
   const [gx, gy] = ghostPosition(...G.hover);
   ctx.globalAlpha = canPlace(G.placing, gx, gy) ? 0.6 : 0.35;
   const d = BUILDINGS[G.placing];
@@ -172,7 +189,7 @@ function drawHealthBars(list) {
     //  pronto   -> verde só se estiver danificado; amarela se estiver treinando
     if (e.kind === 'b') {
       const [x, y] = worldToScreen(e.x + e.size / 2, e.y + e.size / 2);
-      const h = (DEF[e.type].base ? BASE_BAR[(G.age ? G.age[e.team] : 1) - 1] : e.walkable ? 22 : e.size * 24) * z;
+      const h = (DEF[e.type].base ? BASE_BAR[(G.age ? G.age[e.team] : 1) - 1] : e.walkable ? 22 : e.wall || e.gate ? 38 : e.size * 24) * z;
       if (e.progress < 1) bar(x, y - h, 44 * z, e.progress, '#e7b53c');
       else {
         let row = 0;

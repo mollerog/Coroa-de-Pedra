@@ -1,7 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE } from './config.js';
 import { G, tileIndex, inBounds, canAfford, pay, resourcesOf } from './state.js';
 import { addBuilding, addUnit } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
@@ -209,6 +209,70 @@ export function placeBuilding(wx, wy) {
   if (!canAfford(DEF[type].cost)) G.placing = null;
   refreshActions();
   return true;
+}
+
+// ---------- muralhas: colocadas em linha ----------
+// Paliçada e muralha de pedra: 1º clique/toque marca o começo, o 2º o fim.
+export const isLine = type => !!(type && DEF[type].wall);
+
+// Casas de (x0,y0) até (x1,y1) em "escada" (sem diagonal: a muralha fica
+// sem frestas e o desenho, contínuo). No máximo MAX_WALL_LINE peças.
+export function lineTiles(x0, y0, x1, y1) {
+  const tiles = [[x0, y0]];
+  let x = x0, y = y0;
+  const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0);
+  while ((x !== x1 || y !== y1) && tiles.length < MAX_WALL_LINE) {
+    // anda no eixo que está mais "atrasado" em relação à reta
+    const ex = dx ? Math.abs(x + sx - x0) / dx : 2, ey = dy ? Math.abs(y + sy - y0) / dy : 2;
+    if (x !== x1 && (y === y1 || ex <= ey)) x += sx; else y += sy;
+    tiles.push([x, y]);
+  }
+  return tiles;
+}
+
+// Peças da linha que está sendo desenhada (começo até o ponto wx, wy)
+export function plannedLine(wx, wy) {
+  const [ex, ey] = [Math.floor(wx), Math.floor(wy)];
+  const [sx, sy] = G.lineStart || [ex, ey];
+  return lineTiles(sx, sy, ex, ey);
+}
+
+// Resumo da linha: quantas peças dá para pôr e quanto custa
+export function lineInfo(type, tiles) {
+  const ok = tiles.filter(([x, y]) => !placeProblem(type, x, y));
+  const cost = {};
+  for (const [k, v] of Object.entries(DEF[type].cost)) cost[k] = v * ok.length;
+  return { ok, cost };
+}
+
+// Constrói a linha até onde der para pagar. Devolve quantas peças pôs.
+export function placeWall(wx, wy) {
+  const type = G.placing;
+  const locked = ageLock(0, DEF[type].age);
+  if (locked) { toast(locked); G.placing = null; G.lineStart = null; return 0; }
+  const { ok } = lineInfo(type, plannedLine(wx, wy));
+  G.lineStart = null;
+  if (!ok.length) { toast('Não dá para construir aí: o caminho está ocupado'); return 0; }
+  const made = [];
+  for (const [x, y] of ok) {
+    if (!canAfford(DEF[type].cost)) break;
+    pay(DEF[type].cost);
+    made.push(createFoundation(type, x, y, 0));
+  }
+  if (!made.length) { toast(missingText(DEF[type].cost) || 'Recursos insuficientes'); G.placing = null; return 0; }
+  if (made.length < ok.length) toast(`Recursos para só ${made.length} de ${ok.length} peças`);
+  else toast(null);
+  // Cada aldeão começa pela peça mais perto dele; depois segue a linha sozinho
+  for (const u of G.selection.filter(e => e.type === 'villager')) {
+    let best = made[0], bestD = 1e9;
+    for (const b of made) { const d = Math.hypot(b.x + 0.5 - u.x, b.y + 0.5 - u.y); if (d < bestD) { bestD = d; best = b; } }
+    startBuild(u, best);
+  }
+  sfx('place');
+  G.placedOne = true;
+  if (!canAfford(DEF[type].cost)) G.placing = null;
+  refreshActions();
+  return made.length;
 }
 
 // Cria a fundação de uma construção (usado pelo jogador e pelo inimigo).
