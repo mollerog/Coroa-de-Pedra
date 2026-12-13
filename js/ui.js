@@ -5,7 +5,7 @@
 import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf } from './state.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
-import { savedInfo, clearSave } from './save.js';
+import { savedInfo, clearSave, saveGame } from './save.js';
 import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
@@ -553,6 +553,7 @@ function setupQuickButtons() {
 
 // ---------- telas: início, pausa, fim ----------
 let onStart = () => {};
+let onTitle = () => {};   // volta para a tela de início (monta a cena de fundo)
 let lastLevel = 'normal';
 const levelButtons = () => `<div class="levels">${Object.entries(DIFFICULTY).map(([id, d]) =>
   `<button class="${id === lastLevel ? 'main' : ''}" data-level="${id}">${d.name}</button>`).join('')}</div>`;
@@ -580,8 +581,9 @@ const CONTROLS_HTML = `
   <li>Bandeira (com prédio selecionado): ponto de reunião das unidades novas</li>
   <li>Arraste um dedo para mover a câmera; use pinça para zoom</li></ul>`;
 
-export function setupUI(startGame) {
+export function setupUI(startGame, toTitle) {
   onStart = startGame;
+  onTitle = toTitle;
   $('actions').addEventListener('click', onActionClick);
   $('selection').addEventListener('click', onSelectionClick);
   setupQuickButtons();
@@ -628,10 +630,13 @@ function showOverlay(html) {
   $('overlayContent').querySelectorAll('[data-speed]').forEach(btn => {
     btn.onclick = () => { app.speed = Number(btn.dataset.speed); $('overlayContent').querySelectorAll('[data-speed]').forEach(o => o.classList.toggle('main', o === btn)); updateUI(); };
   });
+  $('overlayContent').querySelectorAll('[data-panel]').forEach(btn => { btn.onclick = () => { sfx('click'); showIntro(btn.dataset.panel); }; });
+  const home = $('overlayContent').querySelector('#toTitle');
+  if (home) home.onclick = () => { if (app.running) saveGame(); app.running = false; app.paused = false; onTitle(); };
   const resume = $('overlayContent').querySelector('#resume');
   if (resume) resume.onclick = resumeGame;
 }
-export function hideOverlay() { $('overlay').style.display = 'none'; }
+export function hideOverlay() { $('overlay').style.display = 'none'; $('app').classList.remove('titlemode'); }
 function syncMute() { const m = $('optMute'); if (m) m.textContent = audio.muted ? 'Ligar som' : 'Sem som'; }
 
 // Som e velocidade (no menu de pausa) e névoa (na tela inicial)
@@ -660,6 +665,7 @@ export function showPauseMenu() {
   ${levelButtons()}
   ${fogHtml()}
   <details><summary>Controles</summary>${CONTROLS_HTML}</details>
+  <button class="wide" id="toTitle">Menu inicial <small>(a partida fica salva)</small></button>
   ${versionHtml()}`);
 }
 
@@ -669,16 +675,37 @@ export function resumeGame() {
 }
 export const isPaused = () => app.paused;
 
-export function showIntro() {
-  showOverlay(`<h2>Coroa de Pedra</h2>
-  <p>Seu reino começa com um <b>acampamento</b> e três <b>aldeões</b>. Avance pelas 5 eras até transformar o acampamento num <b>castelo</b>. No canto oposto do mapa, o reino vermelho começa igual: ele coleta, constrói, avança de era, treina tropas e ataca quando se sentir forte. Derrube a <b>base vermelha</b> antes que ele derrube a sua.</p>
-  ${continueHtml()}
-  <p><b>${savedInfo() ? 'Ou comece uma nova partida' : 'Escolha a dificuldade para começar'}</b></p>
-  ${levelButtons()}
-  ${fogHtml()}
-  ${soundHtml()}
-  <details><summary>Controles</summary>${CONTROLS_HTML}</details>
-  ${versionHtml()}`);
+// Tela de início: logo grande sobre a cena de fundo e menus separados
+//   main = Continuar / Nova partida / Opções
+//   new  = dificuldade + névoa      opts = som e controles
+const LEVEL_INFO = {
+  easy: 'o inimigo cresce devagar e dá tempo entre os ataques',
+  normal: 'equilibrado: ele reage ao seu exército',
+  hard: 'coleta mais rápido, ataca cedo e vai até a Era V',
+};
+export function showIntro(panel = 'main') {
+  $('app').classList.add('titlemode');
+  const logo = `<div class="logo">${icon('age', 'crown')}<h1>Coroa de Pedra</h1><p class="tagline">Erga um reino. Derrube o outro.</p></div>`;
+  let body;
+  if (panel === 'new') body = `<div class="menu-card">
+    <h2>Nova partida</h2>
+    <p class="dim">Você começa com um acampamento e três aldeões. Avance pelas 5 eras até o castelo. O reino vermelho faz o mesmo no outro canto do mapa: derrube a base dele antes que ele derrube a sua.</p>
+    <div class="levelcards">${Object.entries(DIFFICULTY).map(([id, d]) =>
+      `<button class="levelcard${id === lastLevel ? ' main' : ''}" data-level="${id}"><b>${d.name}</b><small>${LEVEL_INFO[id]}</small></button>`).join('')}</div>
+    ${fogHtml()}
+    ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva.</small></p>' : ''}
+    <button class="wide" data-panel="main">Voltar</button></div>`;
+  else if (panel === 'opts') body = `<div class="menu-card">
+    <h2>Opções</h2>
+    ${soundHtml()}
+    <details open><summary>Controles</summary>${CONTROLS_HTML}</details>
+    <button class="wide" data-panel="main">Voltar</button></div>`;
+  else body = `<div class="menu-main">
+    ${continueHtml()}
+    <button class="wide ${savedInfo() ? '' : 'main'}" data-panel="new">Nova partida</button>
+    <button class="wide" data-panel="opts">Opções</button>
+    ${versionHtml()}</div>`;
+  showOverlay(`<div class="title">${panel === 'main' ? logo : ''}${body}</div>`);
 }
 
 export function showEndScreen(won) {
@@ -692,5 +719,6 @@ export function showEndScreen(won) {
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)} · ataques inimigos: ${G.ai.attacks}</p>
   <p><b>Jogar de novo</b></p>
   ${levelButtons()}
-  ${fogHtml()}`);
+  ${fogHtml()}
+  <button class="wide" id="toTitle">Menu inicial</button>`);
 }

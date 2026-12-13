@@ -19,6 +19,7 @@ import { drawMinimap, redrawMinimapBase } from './render/minimap.js';
 import { setupInput, updateKeyboardCamera } from './input.js';
 import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic } from './ui.js';
 import { buildIcons } from './render/icons.js';
+import { setupTitleScene, updateTitle } from './title.js';
 
 // Gera um mapa válido (tenta outras sementes se os castelos ficarem isolados)
 function newMap(level) {
@@ -45,7 +46,7 @@ function startGame(level) {
 
 // Continua a partida salva no aparelho
 function continueGame() {
-  if (!loadGame()) { showIntro(); return; }
+  if (!loadGame()) { toTitle(); return; }
   buildGround();
   redrawMinimapBase();
   updateFog(0, true);
@@ -82,7 +83,8 @@ let lastTime = performance.now(), uiTimer = 0, minimapTimer = 0, saveTimer = 20;
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);   // limita para não "pular" se a aba travar
   lastTime = now;
-  if (G) {
+  if (G && G.title) updateTitle(dt);   // tela de início: só a cena de fundo
+  else if (G) {
     updateKeyboardCamera(dt);
     if (app.running && !app.paused) {
       // Velocidade 1,5x/2x: mais passos pequenos (não um passo grande)
@@ -107,11 +109,17 @@ addEventListener('keydown', unlockAudio);
 new ResizeObserver(resize).observe(document.getElementById('view'));
 resize();
 setupInput();
-setupUI(startGame);
-newMap();          // mapa de fundo atrás da tela inicial
+// Volta para a tela de início (monta a cena de fundo de novo)
+function toTitle() {
+  app.running = false; app.paused = false;
+  setupTitleScene();
+  showIntro();
+}
+
+setupUI(startGame, toTitle);
+setupTitleScene(); // cena de fundo da tela inicial
 buildIcons();      // gera os ícones da interface a partir dos desenhos do jogo
 decorateStatic();
-goHome();
 showIntro();
 requestAnimationFrame(loop);
 
