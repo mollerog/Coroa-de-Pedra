@@ -50,7 +50,7 @@ export function setupInput() {
     const k = e.key.toLowerCase();
     keysDown.add(k);
     if (e.key === 'Escape' && G) { if (G.placing) G.placing = null; else G.selection = []; refreshActions(); }
-    if (k === 'h' && app.running) goHome();
+    if (k === 'h' && app.running) goHome(true);
   });
   addEventListener('keyup', e => keysDown.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keysDown.clear());

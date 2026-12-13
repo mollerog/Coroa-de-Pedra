@@ -27,8 +27,16 @@ export function toast(text) {
 let actionsKey = '';
 export function refreshActions() { actionsKey = ''; }
 
+// Botão "Desselecionar" aparece no fim sempre que houver algo selecionado
+const CLEAR = { id: 'clear', label: '✖ Desselecionar' };
 function currentActions() {
   if (G.placing) return [{ id: 'cancel', label: 'Cancelar construção', sub: BUILDINGS[G.placing].name }];
+  const list = mainActions();
+  if (G.selection.length) list.push(CLEAR);
+  return list;
+}
+
+function mainActions() {
   const own = G.selection.filter(e => e.team === 0);
 
   // Um prédio pronto que treina unidades
@@ -52,6 +60,7 @@ function onActionClick(e) {
   if (!btn || btn.disabled) return;
   const [action, type] = btn.dataset.action.split(':');
   if (action === 'cancel') G.placing = null;
+  if (action === 'clear') G.selection = [];
   if (action === 'stop') G.selection.forEach(u => { if (u.kind === 'u') { u.state = 'idle'; u.path = null; u.target = null; } });
   if (action === 'build') {
     if (!canAfford(BUILDINGS[type].cost)) { toast('Recursos insuficientes'); return; }
@@ -116,9 +125,13 @@ export function updateUI() {
 }
 
 // ---------- botões rápidos ----------
-export function goHome() {
+// Centraliza a câmera no castelo. Com select = true, também seleciona
+// o castelo (para treinar aldeões rápido).
+export function goHome(select = false) {
   const keep = G.buildings.find(b => b.type === 'keep');
-  if (keep) centerOn(keep.x + 1.5, keep.y + 2);
+  if (!keep) return;
+  centerOn(keep.x + 1.5, keep.y + 2);
+  if (select) { G.selection = [keep]; G.placing = null; refreshActions(); updateUI(); }
 }
 
 let idleIndex = 0;
@@ -134,7 +147,7 @@ function setupQuickButtons() {
     if (!army.length) { toast('Você ainda não tem exército'); return; }
     G.selection = army; refreshActions();
   };
-  $('btnHome').onclick = goHome;
+  $('btnHome').onclick = () => goHome(true);
 }
 
 // ---------- telas de início e fim ----------
