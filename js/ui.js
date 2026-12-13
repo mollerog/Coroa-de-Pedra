@@ -5,6 +5,7 @@
 import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY } from './config.js';
 import { G, app, canAfford, resourcesOf } from './state.js';
 import { centerOn } from './camera.js';
+import { VERSION, VERSION_DATE } from './version.js';
 import { popUsed, popCap, trainUnit, placeBuilding, canPlace, ghostPosition } from './buildings.js';
 
 const $ = id => document.getElementById(id);
@@ -264,7 +265,29 @@ export function setupUI(startGame) {
   $('selection').addEventListener('click', onSelectionClick);
   setupQuickButtons();
   // Pausa sozinho quando você sai do app/aba
-  document.addEventListener('visibilitychange', () => { if (document.hidden && app.running && !app.paused) showPauseMenu(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && app.running && !app.paused) showPauseMenu();
+    if (!document.hidden) checkForUpdate();
+  });
+  checkForUpdate();
+}
+
+// ---------- Versão / atualização ----------
+const versionHtml = () => `<p class="version">Versão ${VERSION} · ${VERSION_DATE}</p>`;
+
+// Pergunta ao servidor qual é a versão publicada (sem cache) e compara com a que está rodando.
+export async function checkForUpdate() {
+  try {
+    const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const { version } = await r.json();
+    if (!version || version === VERSION || document.getElementById('updateBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'updateBar';
+    bar.innerHTML = `<span>Nova versão ${version}</span><button>Atualizar</button>`;
+    bar.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(bar);
+  } catch { /* offline ou abrindo direto do arquivo: ignora */ }
 }
 
 function showOverlay(html) {
@@ -286,7 +309,8 @@ export function showPauseMenu() {
   <button class="main wide" id="resume">Continuar</button>
   <p style="margin-top:16px"><b>Recomeçar do zero</b> <small class="dim">(a partida atual é perdida)</small></p>
   ${levelButtons()}
-  <details><summary>Controles</summary>${CONTROLS_HTML}</details>`);
+  <details><summary>Controles</summary>${CONTROLS_HTML}</details>
+  ${versionHtml()}`);
 }
 
 export function resumeGame() {
@@ -300,7 +324,8 @@ export function showIntro() {
   <p>Seu reino começa com um <b>castelo</b> e três <b>aldeões</b>. No canto oposto do mapa, o reino vermelho começa igual: ele coleta, constrói, treina tropas e ataca quando se sentir forte. Derrube a <b>fortaleza vermelha</b> antes que ele derrube o seu castelo.</p>
   <p><b>Escolha a dificuldade para começar</b></p>
   ${levelButtons()}
-  <details><summary>Controles</summary>${CONTROLS_HTML}</details>`);
+  <details><summary>Controles</summary>${CONTROLS_HTML}</details>
+  ${versionHtml()}`);
 }
 
 export function showEndScreen(won) {

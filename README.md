@@ -77,3 +77,11 @@ game.G.ai.res.food += 1000   // dá comida para o inimigo
 game.G.ai.nextAttackSize = 1 // inimigo ataca com qualquer exército
 game.G.units                 // lista de unidades
 ```
+
+## Versão
+
+O número da versão aparece na tela inicial e no menu de pausa (☰). Ele fica em `js/version.js` e em `version.json`.
+**A cada mudança publicada, aumente o número nos dois arquivos** (ex.: 0.8 → 0.9).
+
+Se o celular estiver rodando uma versão antiga guardada no cache, o jogo percebe a diferença com o `version.json` do site
+e mostra uma faixa amarela "Nova versão X · Atualizar". O GitHub Pages leva ~1 min para publicar e o cache dele dura até 10 min.
