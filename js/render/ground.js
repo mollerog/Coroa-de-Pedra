@@ -1,110 +1,406 @@
 // =====================================================================
 // CHÃO
-// O chão não muda durante a partida, então é desenhado UMA vez numa
-// imagem fora da tela e depois só copiado a cada quadro (bem mais rápido).
+// Três camadas, todas feitas uma vez (ou quando algo parado muda):
+//   1. CAMPO DE CORES (field): calculado ponto a ponto em meia resolução,
+//      com ruído fixo do mapa. Mistura grama, areia e água sem o "tabuleiro"
+//      de losangos: margens irregulares, água rasa e funda, espuma, manchas
+//      de grama, terra exposta, terra batida em volta das bases e trilhas.
+//   2. DETALHES (vetoriais, nítidos): tufos, flores, pedrinhas, gravetos,
+//      marcas na areia e ondinhas. Nada amarelo nem vermelho (não parecer
+//      ouro ou frutinha).
+//   3. SOMBRAS das coisas paradas (árvores, prédios prontos seus).
+// O chão é cortado em BLOCOS retangulares (na projeção isométrica), cada um
+// desenhado no zoom atual e guardado: de perto fica nítido e, de longe,
+// copiar blocos pequenos custa bem menos que esticar uma imagem gigante.
+// Enquanto o zoom muda, o bloco antigo é esticado; quando o zoom para, os
+// blocos são refeitos aos poucos (orçamento de tempo por quadro).
+// A água ganha um brilho animado, leve, por cima.
 // =====================================================================
-import { MAP_SIZE as N, TILE_W, TILE_H } from '../config.js';
-import { G, tileIndex, seededRandom, cam } from '../state.js';
+import { MAP_SIZE as N, TILE_W, TILE_H, BUILDINGS } from '../config.js';
+import { G, cam, view, tileIndex } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, style } from './draw.js';
 import { isStatic, shadowRect, bakeShadows } from './shadows.js';
+import { rng } from './materials.js';
 
-let groundImage = null;
-// Chão com as sombras assadas das coisas paradas (árvores, seus prédios
-// prontos). Quando uma delas some/aparece, só aquele pedaço é refeito.
-let litImage = null, litKey = '', litCasters = new Map(), litShadows = null;
+const HW = TILE_W / 2, HH = TILE_H / 2;
+const GW = N * TILE_W, GH = N * TILE_H, OX = GW / 2;     // imagem do chão no zoom 1
+const RES = 0.5;                                         // resolução do campo de cores
+const CW = 512, CH = 256;                                // tamanho de um bloco (zoom 1)
+const COLS = Math.ceil(GW / CW), ROWS = Math.ceil(GH / CH);
+const BUDGET_PX = 16e6, REBUILD_MS = 6, SETTLE_MS = 160;
 
-export function tileColor(i) {
-  const v = G.shade[i];
-  if (G.tile[i] === 1) return `hsl(${203 + v * 8},${50 + v * 10}%,${30 + v * 10}%)`;   // água
-  if (G.tile[i] === 2) return `hsl(44,${40 + v * 10}%,${62 + v * 6}%)`;               // areia
-  return `hsl(${88 + v * 22},${36 + v * 12}%,${30 + v * 12}%)`;                        // grama
+// ---------------------------------------------------------------------
+// Ruído determinístico (por mapa)
+// ---------------------------------------------------------------------
+let SEED = 1;
+function hash(ix, iy, s) {
+  let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(s, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function noise(x, y, s) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy, s), b = hash(ix + 1, iy, s), c = hash(ix, iy + 1, s), d = hash(ix + 1, iy + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const fbm = (x, y, s) => noise(x, y, s) * 0.65 + noise(x * 2.3, y * 2.3, s + 7) * 0.35;
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+
+// ---------------------------------------------------------------------
+// Paleta do terreno (rgb)
+// ---------------------------------------------------------------------
+const C = {
+  grassWarm: [82, 128, 50], grassCool: [58, 114, 54], grassDry: [124, 132, 62],
+  dirt: [128, 102, 66], dirtDark: [100, 80, 52],
+  sand: [216, 198, 142], sandWet: [180, 160, 110],
+  shallow: [66, 146, 164], deep: [30, 78, 126], foam: [226, 238, 236],
+};
+
+// Grades por casa (valor no centro da casa) e máscara de terra batida
+let W, S, D, M, MR = 4;
+const idx = (x, y) => (y < 0 ? 0 : y >= N ? N - 1 : y) * N + (x < 0 ? 0 : x >= N ? N - 1 : x);
+// Interpolação bilinear entre centros de casa
+function bil(A, x, y) {
+  const fx = x - 0.5, fy = y - 0.5, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy;
+  const a = A[idx(ix, iy)], b = A[idx(ix + 1, iy)], c = A[idx(ix, iy + 1)], d = A[idx(ix + 1, iy + 1)];
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function bilM(x, y) {
+  const n = N * MR, fx = x * MR - 0.5, fy = y * MR - 0.5, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy;
+  const at = (i, j) => M[(j < 0 ? 0 : j >= n ? n - 1 : j) * n + (i < 0 ? 0 : i >= n ? n - 1 : i)];
+  const a = at(ix, iy), b = at(ix + 1, iy), c = at(ix, iy + 1), d = at(ix + 1, iy + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
+// O que existe num ponto do mundo: tipo e cor (usado no campo, nos
+// detalhes e no minimapa, para tudo concordar)
+function sample(x, y) {
+  // longe de água/areia (a maior parte do mapa) pula as contas da margem
+  const nearShore = bil(S, x, y) > 0.04;
+  const wv = nearShore ? bil(W, x, y) + (fbm(x * 0.9, y * 0.9, SEED) - 0.5) * 0.34 : 0;
+  if (wv > 0.5) {
+    const depth = smooth(0.35, 0.95, bil(D, x, y) + (noise(x * 0.5, y * 0.5, SEED + 3) - 0.5) * 0.2);
+    let c = mix(C.shallow, C.deep, depth);
+    c = mix(c, C.foam, (1 - clamp01((wv - 0.5) / 0.06)) * 0.5);
+    return { kind: 'water', c, edge: wv - 0.5 };
+  }
+  const big = noise(x * 0.11, y * 0.11, SEED + 11), mid = noise(x * 0.32, y * 0.32, SEED + 13);
+  let c = mix(C.grassCool, C.grassWarm, smooth(0.2, 0.8, big));
+  c = mix(c, C.grassDry, smooth(0.6, 0.86, mid) * 0.55);
+  const lum = 0.9 + 0.2 * noise(x * 1.4, y * 1.4, SEED + 17);
+  c = [c[0] * lum, c[1] * lum, c[2] * lum];
+  // terra: manchas naturais + terra batida (bases, trilhas, minas)
+  const patch = smooth(0.74, 0.84, noise(x * 0.21, y * 0.21, SEED + 19) * 0.7 + noise(x * 0.6, y * 0.6, SEED + 20) * 0.3) * 0.65;
+  const m = bilM(x, y);
+  const worn = m > 0.01 ? smooth(0.25, 0.75, m + (noise(x * 1.1, y * 1.1, SEED + 23) - 0.5) * 0.35) : 0;
+  const dirt = Math.max(patch, worn);
+  if (dirt > 0) c = mix(c, mix(C.dirt, C.dirtDark, noise(x * 1.8, y * 1.8, SEED + 29)), dirt);
+  // areia em volta da água (molhada perto da margem)
+  let sand = 0;
+  if (nearShore) {
+    const sv = bil(S, x, y) + (fbm(x * 0.8 + 9, y * 0.8, SEED + 31) - 0.5) * 0.34;
+    sand = smooth(0.42, 0.56, sv);
+    if (sand > 0) c = mix(c, mix(C.sand, C.sandWet, smooth(0.36, 0.5, wv)), sand);
+  }
+  return { kind: sand > 0.5 ? 'sand' : dirt > 0.5 ? 'dirt' : 'grass', c, edge: 0 };
+}
+
+// ---------------------------------------------------------------------
+// Construção do chão (no começo da partida, ao carregar, na tela inicial)
+// ---------------------------------------------------------------------
+let field = null;                 // campo de cores (meia resolução)
+let waterSpots = [];              // brilhos animados da água
+const chunks = new Map();         // índice do bloco -> imagem guardada
+let chunkPx = 0, frame = 0, lastZoom = 0, zoomAt = -1e9, casters = new Map(), castKey = '';
+
+function mapSeed() {
+  let h = 2166136261;
+  for (let i = 0; i < G.tile.length; i += 7) { h ^= G.tile[i] + i; h = Math.imul(h, 16777619); }
+  for (const r of G.resources.slice(0, 40)) { h ^= r.x * 31 + r.y; h = Math.imul(h, 16777619); }
+  return (h >>> 0) % 100000;
+}
+
+// Máscara de terra batida: bases, trilhas saindo delas e chão das minas
+function buildWear() {
+  const n = N * MR;
+  M = new Float32Array(n * n);
+  const bases = G.buildings.filter(b => BUILDINGS[b.type] && BUILDINGS[b.type].base).map(b => [b.x + b.size / 2, b.y + b.size / 2]);
+  const segs = [];
+  const r = rng(SEED * 7 + 1);
+  for (const [bx, by] of bases) {
+    // trilha até o centro do mapa e até o ouro mais perto
+    const gold = G.resources.filter(o => o.type === 'gold').sort((a, b) => Math.hypot(a.x - bx, a.y - by) - Math.hypot(b.x - bx, b.y - by))[0];
+    const goals = [[N / 2 + (bx < N / 2 ? -6 : 6), N / 2 + (by < N / 2 ? -6 : 6)]];
+    if (gold) goals.push([gold.x + 0.5, gold.y + 0.5]);
+    for (const [gx, gy] of goals) {
+      let px = bx, py = by;
+      const steps = Math.max(2, Math.round(Math.hypot(gx - bx, gy - by) / 1.6));
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps, side = (r() - 0.5) * 1.1 * Math.sin(t * Math.PI);
+        const nx = bx + (gx - bx) * t + side, ny = by + (gy - by) * t - side;
+        segs.push([px, py, nx, ny]); px = nx; py = ny;
+      }
+    }
+  }
+  const golds = G.resources.filter(o => o.type === 'gold').map(o => [o.x + 0.5, o.y + 0.5]);
+  // cada forma só mexe nas células em volta dela
+  const paint = (x0, y0, x1, y1, f) => {
+    const i0 = Math.max(0, Math.floor(x0 * MR)), i1 = Math.min(n - 1, Math.ceil(x1 * MR));
+    const j0 = Math.max(0, Math.floor(y0 * MR)), j1 = Math.min(n - 1, Math.ceil(y1 * MR));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const v = f((i + 0.5) / MR, (j + 0.5) / MR), o = j * n + i;
+      if (v > M[o]) M[o] = v;
+    }
+  };
+  for (const [bx, by] of bases) paint(bx - 4.3, by - 4.3, bx + 4.3, by + 4.3, (x, y) => 0.85 * (1 - smooth(2.3, 4.2, Math.hypot(x - bx, y - by))));
+  for (const [gx, gy] of golds) paint(gx - 1.7, gy - 1.7, gx + 1.7, gy + 1.7, (x, y) => 0.75 * (1 - smooth(0.6, 1.6, Math.hypot(x - gx, y - gy))));
+  for (const [ax, ay, bx2, by2] of segs) {
+    const dx = bx2 - ax, dy = by2 - ay, L = dx * dx + dy * dy || 1;
+    paint(Math.min(ax, bx2) - 0.6, Math.min(ay, by2) - 0.6, Math.max(ax, bx2) + 0.6, Math.max(ay, by2) + 0.6, (x, y) => {
+      const t = clamp01(((x - ax) * dx + (y - ay) * dy) / L), d = Math.hypot(x - ax - dx * t, y - ay - dy * t);
+      return 0.62 * (1 - smooth(0.12, 0.5, d));
+    });
+  }
+}
+
+export const groundStats = {};
 export function buildGround() {
-  const HW = TILE_W / 2, HH = TILE_H / 2;
-  groundImage = document.createElement('canvas');
-  litImage = null; litKey = ''; litCasters = new Map();
-  groundImage.width = N * TILE_W;
-  groundImage.height = N * TILE_H;
-  const g = groundImage.getContext('2d'), ox = N * HW;
-
+  let t = performance.now();
+  SEED = mapSeed();
+  W = new Float32Array(N * N); S = new Float32Array(N * N); D = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) { W[i] = G.tile[i] === 1 ? 1 : 0; S[i] = G.tile[i] ? 1 : 0; }
+  // profundidade: média da água em volta (5x5)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = tileIndex(x, y), cx = (x - y) * HW + ox, cy = (x + y) * HH;
-    // losango (um pouco maior para não sobrar frestas)
-    g.beginPath();
-    g.moveTo(cx, cy - 0.6); g.lineTo(cx + HW + 0.6, cy + HH);
-    g.lineTo(cx, cy + TILE_H + 0.6); g.lineTo(cx - HW - 0.6, cy + HH);
-    g.closePath(); g.fillStyle = tileColor(i); g.fill();
+    let s = 0;
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) s += W[idx(x + i, y + j)];
+    D[y * N + x] = s / 25;
+  }
+  buildWear();
+  groundStats.wear = performance.now() - t; t = performance.now();
 
-    const r = seededRandom(i * 7919 + 13);
-    if (G.tile[i] === 0) {
-      // tufos de grama e florzinhas
-      g.strokeStyle = 'rgba(20,50,15,.35)'; g.lineWidth = 1.2;
-      for (let k = 0; k < 4; k++) {
-        const px = cx + (r() - 0.5) * 36, py = cy + HH + (r() - 0.5) * 14;
-        g.beginPath(); g.moveTo(px, py); g.lineTo(px + 1, py - 4); g.stroke();
+  // Campo de cores, ponto a ponto, em meia resolução
+  const fw = Math.ceil(GW * RES), fh = Math.ceil(GH * RES);
+  field = document.createElement('canvas');
+  field.width = fw; field.height = fh;
+  const g = field.getContext('2d'), img = g.createImageData(fw, fh), px = img.data;
+  for (let py = 0; py < fh; py++) {
+    const b = (py + 0.5) / RES / HH;
+    for (let qx = 0; qx < fw; qx++) {
+      const a = ((qx + 0.5) / RES - OX) / HW, x = (a + b) / 2, y = (b - a) / 2;
+      if (x < -0.6 || y < -0.6 || x > N + 0.6 || y > N + 0.6) continue;   // passa da borda: o bloco recorta certinho
+      const c = sample(Math.min(N - 0.01, Math.max(0.01, x)), Math.min(N - 0.01, Math.max(0.01, y))).c, j = (hash(qx, py, SEED + 41) - 0.5) * 6, o = (py * fw + qx) * 4;
+      px[o] = c[0] + j; px[o + 1] = c[1] + j; px[o + 2] = c[2] + j; px[o + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  groundStats.field = performance.now() - t; t = performance.now();
+
+  // brilhos da água: um ou dois por casa de água
+  waterSpots = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (G.tile[tileIndex(x, y)] !== 1) continue;
+    const r = rng(SEED + x * 131 + y * 977);
+    for (let k = 0; k < 2; k++) {
+      const wx = x + 0.15 + r() * 0.7, wy = y + 0.15 + r() * 0.7;
+      if (sample(wx, wy).kind === 'water') waterSpots.push([wx, wy, r() * 6.28, 0.6 + r() * 0.8]);
+    }
+  }
+  groundStats.water = performance.now() - t;
+  chunks.clear(); chunkPx = 0; casters = new Map(); castKey = '';
+}
+
+// Cor de uma casa para o minimapa (mesma paleta do chão)
+export function tileColor(i) {
+  if (!field) return '#3a6b34';
+  const x = i % N + 0.5, y = Math.floor(i / N) + 0.5, c = sample(x, y).c;
+  return `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+}
+
+// ---------------------------------------------------------------------
+// Detalhes vetoriais de um bloco (coordenadas da imagem do chão, zoom 1)
+// ---------------------------------------------------------------------
+const toG = (x, y) => [(x - y) * HW + OX, (x + y) * HH];
+
+function drawDetails(g, rect, z) {
+  const far = z < 0.62;
+  const P = { tuftD: new Path2D(), tuftL: new Path2D(), sand: new Path2D(), wave: new Path2D(), stick: new Path2D() };
+  const dots = [];   // [x, y, r, cor]
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const [cx, cy] = toG(x + 0.5, y + 0.5);
+    if (cx < rect[0] - 40 || cx > rect[2] + 40 || cy < rect[1] - 30 || cy > rect[3] + 30) continue;
+    const t = G.tile[tileIndex(x, y)], r = rng(SEED * 31 + x * 7919 + y * 104729);
+    const pt = () => { const wx = x + 0.1 + r() * 0.8, wy = y + 0.1 + r() * 0.8; return [wx, wy, ...toG(wx, wy)]; };
+    if (t === 1) {                                   // água: ondinhas paradas
+      if (r() < 0.55) {
+        const [wx, wy, gx, gy] = pt();
+        if (sample(wx, wy).kind === 'water') { P.wave.moveTo(gx - 6, gy); P.wave.quadraticCurveTo(gx, gy - 3, gx + 6, gy); }
       }
-      if (r() < 0.08) {
-        g.fillStyle = r() < 0.5 ? '#e9d36a' : '#e8e3d6';
-        g.beginPath(); g.arc(cx + (r() - 0.5) * 30, cy + HH + (r() - 0.5) * 10, 1.6, 0, 7); g.fill();
+      continue;
+    }
+    const tufts = far ? 2 : 6;
+    for (let k = 0; k < tufts; k++) {
+      const [wx, wy, gx, gy] = pt(), s = sample(wx, wy);
+      if (s.kind === 'grass') {
+        const p = r() < 0.6 ? P.tuftD : P.tuftL, h = 3 + r() * 3;
+        p.moveTo(gx - 2, gy); p.lineTo(gx - 3, gy - h * 0.8);
+        p.moveTo(gx, gy); p.lineTo(gx + 0.5, gy - h);
+        p.moveTo(gx + 2, gy); p.lineTo(gx + 3.2, gy - h * 0.7);
+      } else if (s.kind === 'sand' && !far && r() < 0.35) {
+        P.sand.moveTo(gx - 4, gy); P.sand.quadraticCurveTo(gx, gy - 1.5, gx + 4, gy);
+      } else if (s.kind === 'dirt' && !far && r() < 0.4) {
+        dots.push([gx, gy, 0.9 + r() * 0.8, 'rgba(70,54,34,.55)']);
       }
     }
-    if (G.tile[i] === 1 && r() < 0.5) {
-      // ondinhas
-      g.strokeStyle = 'rgba(200,230,255,.28)'; g.lineWidth = 1.2;
-      const px = cx + (r() - 0.5) * 26, py = cy + HH + (r() - 0.5) * 10;
-      g.beginPath(); g.moveTo(px - 6, py); g.quadraticCurveTo(px, py - 3, px + 6, py); g.stroke();
+    if (far) continue;
+    // flores (brancas, lilás, azuis), pedrinhas e gravetos: raros
+    const roll = r();
+    if (roll < 0.06) {
+      const [wx, wy, gx, gy] = pt();
+      if (sample(wx, wy).kind === 'grass') {
+        const col = ['#f1efe6', '#c9b3e6', '#9cc3ef'][Math.floor(r() * 3)];
+        for (let k = 0; k < 3; k++) dots.push([gx + (r() - 0.5) * 7, gy + (r() - 0.5) * 3, 1.15, col]);
+      }
+    } else if (roll < 0.1) {
+      const [, , gx, gy] = pt();
+      for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) {
+        const ox = (r() - 0.5) * 8, oy = (r() - 0.5) * 3, rr = 1.2 + r() * 1.3;
+        dots.push([gx + ox + 0.4, gy + oy + 0.5, rr, 'rgba(40,36,30,.35)']);
+        dots.push([gx + ox, gy + oy, rr, '#9c978c']);
+        dots.push([gx + ox - rr * 0.3, gy + oy - rr * 0.35, rr * 0.4, '#c8c3b6']);
+      }
+    } else if (roll < 0.125) {
+      const [wx, wy, gx, gy] = pt();
+      if (sample(wx, wy).kind !== 'water') { const a = r() * 3.1; P.stick.moveTo(gx - Math.cos(a) * 4, gy - Math.sin(a) * 2); P.stick.lineTo(gx + Math.cos(a) * 4, gy + Math.sin(a) * 2); }
     }
+  }
+  g.lineCap = 'round';
+  g.lineWidth = 1.1; g.strokeStyle = 'rgba(22,52,16,.42)'; g.stroke(P.tuftD);
+  g.strokeStyle = 'rgba(150,190,90,.35)'; g.stroke(P.tuftL);
+  g.strokeStyle = 'rgba(150,126,80,.35)'; g.stroke(P.sand);
+  g.lineWidth = 1.1; g.strokeStyle = 'rgba(210,235,255,.18)'; g.stroke(P.wave);
+  g.lineWidth = 1.3; g.strokeStyle = 'rgba(92,66,38,.8)'; g.stroke(P.stick);
+  for (const [x, y, rr, col] of dots) { g.fillStyle = col; g.beginPath(); g.arc(x, y, rr, 0, 6.283); g.fill(); }
+}
+
+// ---------------------------------------------------------------------
+// Blocos
+// ---------------------------------------------------------------------
+function chunkRect(i, j) { return [i * CW, j * CH, Math.min(GW, (i + 1) * CW), Math.min(GH, (j + 1) * CH)]; }
+
+function buildChunk(i, j, k, old) {
+  const z = cam.zoom, s = z * view.dpr, R = chunkRect(i, j);
+  const U0 = Math.floor(R[0] * s), V0 = Math.floor(R[1] * s), U1 = Math.floor(R[2] * s), V1 = Math.floor(R[3] * s);
+  const w = Math.max(1, U1 - U0), h = Math.max(1, V1 - V0);
+  const canvas = old && old.canvas.width === w && old.canvas.height === h ? old.canvas : document.createElement('canvas');
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const g = canvas.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+  g.setTransform(s, 0, 0, s, -U0, -V0);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  // recorte no losango do mapa: borda lisa (o campo passa um pouco dela)
+  g.beginPath(); g.moveTo(OX, 0); g.lineTo(GW, GH / 2); g.lineTo(OX, GH); g.lineTo(0, GH / 2); g.closePath(); g.clip();
+  const pad = 2;
+  const sx = Math.max(0, R[0] * RES - pad), sy = Math.max(0, R[1] * RES - pad);
+  const sw = Math.min(field.width - sx, (R[2] - R[0]) * RES + 2 * pad), sh = Math.min(field.height - sy, (R[3] - R[1]) * RES + 2 * pad);
+  g.drawImage(field, sx, sy, sw, sh, sx / RES, sy / RES, sw / RES, sh / RES);
+  if (style.detail) drawDetails(g, R, z);
+  if (style.shadows) bakeShadows(g, OX, casters.values(), R);
+  if (old) chunkPx -= old.px;
+  const e = { canvas, zoom: z, dpr: view.dpr, U0, V0, used: frame, px: w * h, dirty: false };
+  chunks.set(k, e); chunkPx += e.px;
+  return e;
+}
+
+function evictChunks() {
+  if (chunkPx <= BUDGET_PX) return;
+  for (const [k, e] of [...chunks].sort((a, b) => a[1].used - b[1].used)) {
+    if (chunkPx <= BUDGET_PX * 0.8 || e.used >= frame) break;
+    chunks.delete(k); chunkPx -= e.px;
   }
 }
 
-function casterKey(e) {
-  return e.kind === 'r' ? 'r' + e.id : 'b' + e.id + e.type + (e.era || (G.age ? G.age[e.team] : 1));
-}
-
-function updateLit() {
-  const rise = G.wallRise && (G.wallRise[0] > 0 ? 'r' : '');
-  const key = G.resources.length + '|' + G.buildings.length + '|' + G.buildings.reduce((a, b) => a + (b.progress >= 1 ? 1 : 0), 0) + '|' + (G.age ? G.age[0] : 1) + rise + '|' + style.shadows;
-  if (litImage && key === litKey && litShadows === style.shadows) return;
-  litKey = key;
-  const ox = N * TILE_W / 2;
+// Sombras assadas: quando algo parado aparece/some, marca os blocos tocados
+function updateCasters() {
+  const rise = G.wallRise && G.wallRise[0] > 0 ? 'r' : '';
+  const key = G.resources.length + '|' + G.buildings.length + '|' + G.buildings.reduce((a, b) => a + (b.progress >= 1 ? 1 : 0), 0) + '|' + (G.age ? G.age[0] : 1) + rise + style.shadows + style.detail;
+  if (key === castKey) return;
+  const first = !castKey;
+  castKey = key;
   const now = new Map();
-  if (style.shadows) {
-    for (const r of G.resources) if (!r.dead && isStatic(r)) now.set(casterKey(r), r);
-    for (const b of G.buildings) if (!b.dead && isStatic(b)) now.set(casterKey(b), b);
+  for (const r of G.resources) if (!r.dead && isStatic(r)) now.set('r' + r.id, r);
+  for (const b of G.buildings) if (!b.dead && isStatic(b)) now.set('b' + b.id + b.type + (b.era || (G.age ? G.age[b.team] : 1)), b);
+  const touched = [];
+  for (const [k, e] of casters) if (!now.has(k)) touched.push(shadowRect(e, OX));
+  for (const [k, e] of now) if (!casters.has(k)) touched.push(shadowRect(e, OX));
+  casters = now;
+  if (first) return;
+  for (const [k, e] of chunks) {
+    const [i, j] = k.split(',').map(Number), R = chunkRect(i, j);
+    if (touched.some(t => t[2] >= R[0] && t[0] <= R[2] && t[3] >= R[1] && t[1] <= R[3])) e.dirty = true;
   }
-  const full = !litImage || litShadows !== style.shadows;
-  if (!litImage) {
-    litImage = document.createElement('canvas');
-    litImage.width = groundImage.width; litImage.height = groundImage.height;
-  }
-  const g = litImage.getContext('2d');
-  let rect = null;
-  if (!full) {
-    const grow = (e) => {
-      const r = shadowRect(e, ox);
-      rect = rect ? [Math.min(rect[0], r[0]), Math.min(rect[1], r[1]), Math.max(rect[2], r[2]), Math.max(rect[3], r[3])] : r;
-    };
-    for (const [k, e] of litCasters) if (!now.has(k)) grow(e);
-    for (const [k, e] of now) if (!litCasters.has(k)) grow(e);
-  }
-  litCasters = now; litShadows = style.shadows;
-  if (!full && !rect) return;
-  const R = full ? [0, 0, litImage.width, litImage.height] : rect.map((v, i) => i < 2 ? Math.floor(v) : Math.ceil(v));
-  const w = R[2] - R[0], h = R[3] - R[1];
-  if (w <= 0 || h <= 0) return;
-  g.save();
-  g.beginPath(); g.rect(R[0], R[1], w, h); g.clip();
-  g.clearRect(R[0], R[1], w, h);
-  g.drawImage(groundImage, R[0], R[1], w, h, R[0], R[1], w, h);
-  if (style.shadows) bakeShadows(g, ox, now.values(), full ? null : R);
-  g.restore();
 }
 
 export function drawGround() {
-  if (!groundImage) return;
-  updateLit();
-  const [ox, oy] = worldToScreen(0, 0), z = cam.zoom;
-  ctx.drawImage(litImage, ox - N * TILE_W / 2 * z, oy, N * TILE_W * z, N * TILE_H * z);
+  if (!field) return;
+  const now = performance.now(), z = cam.zoom, dpr = view.dpr;
+  frame++;
+  if (z !== lastZoom) { lastZoom = z; zoomAt = now; }
+  const settling = now - zoomAt < SETTLE_MS;
+  updateCasters();
+  const [ox, oy] = worldToScreen(0, 0);
+  const Ox = Math.round((ox - OX * z) * dpr), Oy = Math.round(oy * dpr);   // canto da imagem do chão, em pixel físico
+  const s = z * dpr, W0 = view.w * dpr, H0 = view.h * dpr;
+  let spent = 0;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+    const R = chunkRect(i, j);
+    const x0 = Ox + R[0] * s, y0 = Oy + R[1] * s, x1 = Ox + R[2] * s, y1 = Oy + R[3] * s;
+    if (x1 < 0 || y1 < 0 || x0 > W0 || y0 > H0) continue;
+    const k = i + ',' + j;
+    let e = chunks.get(k);
+    const ok = e && e.zoom === z && e.dpr === dpr;
+    if ((!ok || e.dirty) && !settling && spent < REBUILD_MS) {
+      const t0 = performance.now();
+      e = buildChunk(i, j, k, e);
+      spent += performance.now() - t0;
+    }
+    if (e && e.dpr === dpr) {
+      e.used = frame;
+      if (e.zoom === z) ctx.drawImage(e.canvas, Ox + e.U0, Oy + e.V0);
+      else { const q = z / e.zoom; ctx.drawImage(e.canvas, Ox + e.U0 * q, Oy + e.V0 * q, e.canvas.width * q, e.canvas.height * q); }
+    } else {
+      // ainda sem bloco: o campo de cores esticado (sem detalhes)
+      ctx.drawImage(field, R[0] * RES, R[1] * RES, (R[2] - R[0]) * RES, (R[3] - R[1]) * RES, x0, y0, x1 - x0, y1 - y0);
+    }
+  }
+  ctx.restore();
+  evictChunks();
+  groundStats.px = chunkPx; groundStats.chunks = chunks.size;
+  drawWaterGlints();
+}
+
+// Brilho da água: traços claros que acendem e apagam devagar
+function drawWaterGlints() {
+  const z = cam.zoom;
+  if (z < 0.55 || !waterSpots.length) return;
+  const t = G.time, m = 30 * z;
+  ctx.lineWidth = 1.4 * z; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(235,248,255,.42)';
+  ctx.beginPath();
+  let any = false;
+  for (const [wx, wy, ph, sp] of waterSpots) {
+    const a = Math.sin(t * sp + ph);
+    if (a < 0.8) continue;
+    const [sx, sy] = worldToScreen(wx, wy);
+    if (sx < -m || sy < -m || sx > view.w + m || sy > view.h + m) continue;
+    const L = (a - 0.8) * 22 * z;
+    ctx.moveTo(sx - L, sy); ctx.lineTo(sx + L, sy);
+    any = true;
+  }
+  if (any) ctx.stroke();
 }

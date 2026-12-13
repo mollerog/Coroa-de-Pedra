@@ -107,21 +107,29 @@ function drawPlacementTiles() {
   }
 }
 
-// Névoa: losangos pretos (nunca visto) e escurecidos (visto, mas fora da visão)
+// Névoa: uma imagem pequena (1 pixel por casa, com borda) esticada sobre o
+// mapa na projeção isométrica. A suavização da imagem deixa as bordas
+// macias de graça. Nunca visto = escuro opaco; visto = escurecido.
+let fogCanvas = null, fogImg = null;
 function drawFog() {
   if (!fogOn()) return;
-  const { seen, vis } = G.fog, z = cam.zoom, hw = TILE_W / 2 * z + 0.6, hh = TILE_H / 2 * z, e = 0.6;
-  const dark = new Path2D(), dim = new Path2D();
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = y * N + x;
-    if (vis[i]) continue;
-    const [sx, sy] = worldToScreen(x, y);
-    if (sx < -hw || sx > view.w + hw || sy > view.h || sy + hh * 2 < -60 * z) continue;
-    const p = seen[i] ? dim : dark;
-    p.moveTo(sx, sy - e); p.lineTo(sx + hw, sy + hh); p.lineTo(sx, sy + hh * 2 + e); p.lineTo(sx - hw, sy + hh); p.closePath();
+  const n = N + 2;
+  if (!fogCanvas) { fogCanvas = document.createElement('canvas'); fogCanvas.width = fogCanvas.height = n; fogImg = fogCanvas.getContext('2d').createImageData(n, n); }
+  const { seen, vis } = G.fog, d = fogImg.data;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const o = (y * n + x) * 4, i = (y - 1) * N + (x - 1), inside = x > 0 && y > 0 && x <= N && y <= N;
+    if (inside && vis[i]) { d[o + 3] = 0; continue; }
+    if (inside && seen[i]) { d[o] = 6; d[o + 1] = 12; d[o + 2] = 8; d[o + 3] = 128; }
+    else { d[o] = 13; d[o + 1] = 24; d[o + 2] = 16; d[o + 3] = 255; }
   }
-  ctx.fillStyle = 'rgba(6,12,8,.5)'; ctx.fill(dim);
-  ctx.fillStyle = '#0d1810'; ctx.fill(dark);
+  fogCanvas.getContext('2d').putImageData(fogImg, 0, 0);
+  const z = cam.zoom, dpr = view.dpr, [ox, oy] = worldToScreen(-1, -1);
+  ctx.save();
+  // casa (x, y) -> tela: x * (32z, 16z) + y * (-32z, 16z)
+  ctx.setTransform(dpr * TILE_W / 2 * z, dpr * TILE_H / 2 * z, -dpr * TILE_W / 2 * z, dpr * TILE_H / 2 * z, ox * dpr, oy * dpr);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(fogCanvas, 0, 0);
+  ctx.restore();
 }
 
 // Ponto de reunião do prédio selecionado: linha tracejada + bandeira
