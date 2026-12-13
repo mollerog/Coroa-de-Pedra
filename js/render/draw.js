@@ -87,6 +87,32 @@ export function pyramid(x, y, w, d, base, height, colorLeft, colorRight) {
   }
 }
 
+// Telhado de duas águas: cumeeira ao longo de x (oitão na face direita) ou
+// de y (oitão na face esquerda). end = cor da parede do oitão.
+export function gable(x, y, w, d, base, height, colorLeft, colorRight, end, axis = 'x') {
+  const B = base * cam.zoom, H = (base + height) * cam.zoom;
+  const P = (wx, wy, k) => raise(worldToScreen(wx, wy), k);
+  let back, front, tri, eave;
+  if (axis === 'x') {
+    const ym = y + d / 2, r0 = P(x, ym, H), r1 = P(x + w, ym, H);
+    back = [P(x, y, B), P(x + w, y, B), r1, r0];
+    front = [P(x, y + d, B), P(x + w, y + d, B), r1, r0]; eave = colorLeft;
+    tri = [P(x + w, y, B), P(x + w, y + d, B), r1];
+  } else {
+    const xm = x + w / 2, r0 = P(xm, y, H), r1 = P(xm, y + d, H);
+    back = [P(x, y, B), P(x, y + d, B), r1, r0];
+    front = [P(x + w, y, B), P(x + w, y + d, B), r1, r0]; eave = colorRight;
+    tri = [P(x, y + d, B), P(x + w, y + d, B), r1];
+  }
+  poly(back, eave); poly(front, eave);
+  const mat = style.detail && matOf(colorLeft);
+  if (mat) roofTexture(ctx, front[0], front[1], front[2], front[3], mat, cam.zoom, seedOf(x, y, w, d, base, height) ^ style.seed);
+  poly(tri, end);
+  // beiral escuro marcando a borda do oitão
+  ctx.strokeStyle = 'rgba(30,20,12,.55)'; ctx.lineWidth = Math.max(0.8, 1.1 * cam.zoom);
+  ctx.beginPath(); ctx.moveTo(tri[0][0], tri[0][1]); ctx.lineTo(tri[2][0], tri[2][1]); ctx.lineTo(tri[1][0], tri[1][1]); ctx.stroke();
+}
+
 // Porta/abertura numa face frontal, entre os pontos do chão a e b
 export function doorway(a, b, height, fill) {
   const pa = worldToScreen(...a), pb = worldToScreen(...b);

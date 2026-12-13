@@ -5,8 +5,8 @@
 import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE } from '../config.js';
 import { G, cam, tileIndex, inBounds } from '../state.js';
 import { worldToScreen } from '../camera.js';
-import { ctx, box, pyramid, floor, flag, doorway, ellipse, animated, style } from './draw.js';
-import { STONE, DARK_STONE, PLASTER, WOOD, SCAFFOLD, WOOD_DARK, CANVAS, THATCH, TILE_ROOF, SLATE_ROOF, STAKE_TIP, faces, roof } from './palette.js';
+import { ctx, box, pyramid, gable, floor, flag, doorway, ellipse, animated, style, poly } from './draw.js';
+import { STONE, DARK_STONE, PLASTER, WOOD, SCAFFOLD, WOOD_DARK, CANVAS, THATCH, TILE_ROOF, SLATE_ROOF, STAKE_TIP, LOG, TIMBER, SOCLE, GILT, faces, roof } from './palette.js';
 import { seedOf } from './materials.js';
 import { drawCached } from './cache.js';
 import { loneLinks } from './shadows.js';
@@ -40,7 +40,7 @@ export function buildingSig(b) {
   if (b.progress < 1 || b.walkable || b.upgradeFrom || b.wallH) return null;
   if (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0) return null;
   let sig = b.type + '|' + b.team;
-  if (BUILDINGS[b.type].base || b.type === 'mine' || b.type === 'market' || b.type === 'deepmine') sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));
+  if (BUILDINGS[b.type].base || ['mine', 'market', 'deepmine', 'house', 'store'].includes(b.type)) sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   return sig;
@@ -293,16 +293,102 @@ function drawFarm(b) {
   }
 }
 
+// ---------------------------------------------------------------------
+// GUIA DAS ERAS (Etapa 4, docs/arte/etapa-4-guia.md): a mesma civilização
+// mudando de material. I troncos e palha · II tábuas, palha aparada, soco de
+// pedra · III enxaimel (reboco + vigas) e telha · IV térreo de pedra,
+// ardósia, estandarte · V pedra lavrada, dois andares, remate dourado.
+// ---------------------------------------------------------------------
+const eraOf = b => b.era || (G.age ? G.age[b.team] : 1);
+const lift = (wx, wy, h) => { const p = worldToScreen(wx, wy); return [p[0], p[1] - h * cam.zoom]; };
+// Retângulo numa face: frente-esquerda (y fixo, de x0 a x1) ou frente-direita (x fixo, de y0 a y1)
+const panelL = (x0, x1, yf, h0, h1, fill) => poly([lift(x0, yf, h0), lift(x1, yf, h0), lift(x1, yf, h1), lift(x0, yf, h1)], fill);
+const panelR = (xf, y0, y1, h0, h1, fill) => poly([lift(xf, y0, h0), lift(xf, y1, h0), lift(xf, y1, h1), lift(xf, y0, h1)], fill);
+// Enxaimel: vigas nos cantos, no meio e uma travessa, nas duas faces da frente
+function halfTimber(x, y, w, d, h0, h1) {
+  const t = 0.06, xm = x + w / 2, ym = y + d / 2, hm = (h0 + h1) / 2;
+  for (const xx of [x, xm - t / 2, x + w - t]) panelL(xx, xx + t, y + d, h0, h1, TIMBER);
+  for (const yy of [y + t, ym + t / 2, y + d]) panelR(x + w, yy - t, yy, h0, h1, TIMBER);
+  panelL(x, x + w, y + d, hm - 0.6, hm + 0.6, TIMBER); panelR(x + w, y, y + d, hm - 0.6, hm + 0.6, TIMBER);
+  panelL(x, x + w, y + d, h1 - 1.2, h1, TIMBER); panelR(x + w, y, y + d, h1 - 1.2, h1, TIMBER);
+}
+// Janela com moldura numa face (L ou R), centro em c, largura w
+function windowL(c, yf, h0, h1, w = 0.16) { panelL(c - w / 2 - 0.03, c + w / 2 + 0.03, yf, h0 - 0.8, h1 + 0.8, TIMBER); panelL(c - w / 2, c + w / 2, yf, h0, h1, '#2d3a44'); panelL(c - w / 2, c - w / 2 + 0.05, yf, h1 - 1.6, h1, '#6f8696'); }
+function windowR(xf, c, h0, h1, w = 0.16) { panelR(xf, c - w / 2 - 0.03, c + w / 2 + 0.03, h0 - 0.8, h1 + 0.8, TIMBER); panelR(xf, c - w / 2, c + w / 2, h0, h1, '#26323b'); }
+// Estandarte do time pendurado numa face esquerda, com barra dourada na Era V
+function banner(cx, yf, top, len, team, gold) {
+  panelL(cx - 0.09, cx + 0.09, yf, top - len, top, TEAM_COLORS[team]);
+  poly([lift(cx - 0.09, yf, top - len), lift(cx + 0.09, yf, top - len), lift(cx, yf, top - len - 3)], TEAM_COLORS[team]);
+  panelL(cx - 0.11, cx + 0.11, yf, top - 1, top + 0.6, gold ? GILT[0] : TIMBER);
+}
+// Remate no alto do telhado (Era V): bola dourada
+function finial(wx, wy, h) { const p = lift(wx, wy, h), z = cam.zoom; ellipse(p[0], p[1] - 1.5 * z, 1.8 * z, 1.8 * z, GILT[0]); }
+
+// Casa (2x2): corpo estreito com o oitão (e a porta) virado para a frente.
+// Cresce de cabana a sobrado de pedra.
 function drawHouse(b) {
-  const { x, y } = b;
+  const { x, y, team } = b, era = eraOf(b);
   floor(x, y, 2, 2, SHADOW);
-  box(x + 0.3, y + 0.3, 1.4, 1.4, 17, PLASTER);
-  pyramid(x + 0.2, y + 0.2, 1.6, 1.6, 17, 18, THATCH[1], THATCH[2]);   // telhado de palha
-  // faixa colorida do time em cima da porta
-  doorway([x + 0.62, y + 1.71], [x + 1.28, y + 1.71], 15, TEAM_COLORS[b.team]);
-  doorway([x + 0.75, y + 1.72], [x + 1.15, y + 1.72], 11, '#5a3d24');
-  const [cx, cy] = worldToScreen(x + 1, y + 1);
-  flag([cx, cy - 34 * cam.zoom], 9, TEAM_COLORS[b.team], G.time + b.id);
+  const X = x + 0.45, Y = y + 0.3, W = 1.1, D = 1.4, F = Y + D, R = X + W, C = X + W / 2;
+  const door = (h, fill, trim) => { panelL(C - 0.24, C + 0.24, F + 0.001, 0, h + 1.3, trim); panelL(C - 0.18, C + 0.18, F + 0.002, 0, h, fill); };
+  const kingPost = (h0, h1) => panelL(C - 0.03, C + 0.03, F + 0.002, h0, h1, TIMBER);
+  let top;
+  if (era === 1) {
+    // cabana de troncos, palha funda, lenha encostada
+    box(R + 0.08, Y + 0.25, 0.22, 0.8, 4, LOG); box(R + 0.1, Y + 0.3, 0.18, 0.7, 3, LOG, 4);
+    box(X + 0.05, Y + 0.1, W - 0.1, D - 0.2, 8, LOG);
+    gable(X - 0.08, Y - 0.05, W + 0.16, D + 0.1, 7, 15, THATCH[0], THATCH[1], THATCH[1], 'y');
+    door(7, '#3f2a18', TEAM_COLORS[team]);
+    top = 22;
+  } else if (era === 2) {
+    // tábuas sobre soco de pedra, palha aparada, banco ao lado da porta
+    box(X, Y, W, D, 3, SOCLE);
+    box(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, 10, WOOD, 3);
+    gable(X - 0.1, Y - 0.08, W + 0.2, D + 0.16, 13, 14, THATCH[0], THATCH[1], WOOD[1], 'y');
+    door(9, '#3f2a18', TEAM_COLORS[team]);
+    windowR(R, Y + 0.45, 7, 10.5); windowR(R, Y + 1.0, 7, 10.5);
+    box(R + 0.05, Y + 0.3, 0.14, 0.45, 2.5, WOOD_DARK);
+    top = 27;
+  } else if (era === 3) {
+    // enxaimel: reboco com vigas escuras, telha cerâmica, chaminé de pedra
+    box(X, Y, W, D, 4, SOCLE);
+    box(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, 12, PLASTER, 4);
+    halfTimber(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, 4, 16);
+    box(X + 0.12, Y + 0.25, 0.22, 0.22, 33, DARK_STONE);
+    gable(X - 0.1, Y - 0.08, W + 0.2, D + 0.16, 16, 14, TILE_ROOF[0], TILE_ROOF[1], PLASTER[1], 'y');
+    kingPost(16, 28);
+    door(9.5, '#3f2a18', TEAM_COLORS[team]);
+    windowL(C, F + 0.003, 19, 23, 0.14);
+    windowR(R, Y + 0.45, 8, 12); windowR(R, Y + 1.0, 8, 12);
+    top = 30;
+  } else if (era === 4) {
+    // térreo de pedra, andar de enxaimel saliente, ardósia, estandarte
+    box(X, Y, W, D, 11, STONE);
+    box(X - 0.04, Y - 0.04, W + 0.08, D + 0.08, 10, PLASTER, 11);
+    halfTimber(X - 0.04, Y - 0.04, W + 0.08, D + 0.08, 11, 21);
+    box(X + 0.1, Y + 0.22, 0.24, 0.24, 38, DARK_STONE);
+    gable(X - 0.14, Y - 0.12, W + 0.28, D + 0.24, 21, 15, SLATE_ROOF[0], SLATE_ROOF[1], PLASTER[1], 'y');
+    kingPost(21, 34);
+    door(9.5, '#33231a', TIMBER);
+    windowL(C, F + 0.043, 14, 18.5, 0.14);
+    windowR(R + 0.04, Y + 0.4, 14, 18); windowR(R + 0.04, Y + 1.0, 14, 18); windowR(R, Y + 0.7, 4, 8);
+    banner(C + 0.36, F + 0.045, 20.5, 9, team, false);
+    top = 36;
+  } else {
+    // sobrado de pedra lavrada: dois andares, cornija, friso e remate dourados
+    box(X, Y, W, D, 24, STONE);
+    box(X - 0.03, Y - 0.03, W + 0.06, D + 0.06, 1.4, STONE, 11.5);
+    panelL(X, R, F + 0.002, 21.2, 22.4, GILT[1]); panelR(R + 0.002, Y, F, 21.2, 22.4, GILT[2]);      // friso dourado sob o beiral
+    box(X + 0.1, Y + 0.22, 0.24, 0.24, 42, DARK_STONE);
+    gable(X - 0.14, Y - 0.12, W + 0.28, D + 0.24, 25.4, 16, SLATE_ROOF[0], SLATE_ROOF[1], STONE[1], 'y');
+    finial(C, F + 0.12, 41.4); finial(C, Y - 0.12, 41.4);
+    door(10, '#33231a', GILT[0]);
+    windowL(C, F + 0.003, 15, 21, 0.18);
+    for (const c of [0.4, 1.0]) { windowR(R, Y + c, 4, 9); windowR(R, Y + c, 15, 21); }
+    banner(C + 0.38, F + 0.003, 22, 10, team, true);
+    top = 42;
+  }
+  if (era < 4) { const [cx, cy] = worldToScreen(C, Y + D / 2); flag([cx, cy - top * cam.zoom], 9, TEAM_COLORS[team], G.time + b.id); }
 }
 
 // Torre de vigia: fuste de pedra, ameias, telhado com a cor do time
@@ -319,14 +405,70 @@ function drawTower(b) {
   flag([cx, cy - 66 * cam.zoom], 10, TEAM_COLORS[team], G.time + b.id);
 }
 
+
+// Depósito (2x2): galpão largo e baixo, de lado para a frente, oitão à
+// direita. De alpendre aberto a armazém de pedra com guincho.
 function drawStore(b) {
-  const { x, y } = b;
+  const { x, y, team } = b, era = eraOf(b), z = cam.zoom;
   floor(x, y, 2, 2, SHADOW);
-  box(x + 0.25, y + 0.25, 1.5, 1.5, 13, WOOD);
-  pyramid(x + 0.15, y + 0.15, 1.7, 1.7, 13, 10, SHINGLE[0], SHINGLE[1]);
-  box(x + 1.75, y + 1.15, 0.22, 0.22, 7, SCAFFOLD);                    // caixotes
-  box(x + 1.75, y + 1.45, 0.22, 0.22, 7, SCAFFOLD);
-  doorway([x + 0.6, y + 1.75], [x + 1.3, y + 1.75], 10, '#3a2818');
+  const X = x + 0.2, Y = y + 0.35, W = 1.5, D = 1.2, F = Y + D, R = X + W;
+  const sack = (wx, wy, c = '#d9c49a') => { const p = worldToScreen(wx, wy); ellipse(p[0], p[1] - 3 * z, 4.5 * z, 3.6 * z, c); ellipse(p[0] - 1 * z, p[1] - 4.5 * z, 2 * z, 1.2 * z, '#efe0bd'); };
+  const barrel = (wx, wy) => { box(wx, wy, 0.22, 0.22, 6, WOOD_DARK); box(wx - 0.01, wy - 0.01, 0.24, 0.24, 0.8, ['#6b6f73', '#55595c', '#45484b'], 4.5); };
+  const crate = (wx, wy, h = 6) => box(wx, wy, 0.26, 0.26, h, SCAFFOLD);
+  const gate = (x0, x1, h, fill, trim) => { panelL(x0 - 0.05, x1 + 0.05, F + 0.001, 0, h + 1.5, trim); panelL(x0, x1, F + 0.002, 0, h, fill); panelL((x0 + x1) / 2 - 0.015, (x0 + x1) / 2 + 0.015, F + 0.003, 0, h, 'rgba(0,0,0,.35)'); };
+  if (era === 1) {
+    // alpendre aberto: esteios de tronco, palha por cima, a carga à vista
+    for (const [i, j] of [[X, Y], [R - 0.12, Y]]) box(i, j, 0.12, 0.12, 11, LOG);
+    box(X + 0.25, Y + 0.15, 0.95, 0.28, 3.5, LOG); box(X + 0.3, Y + 0.2, 0.85, 0.22, 3, LOG, 3.5);
+    crate(X + 0.35, Y + 0.6); crate(X + 0.65, Y + 0.7, 5); sack(X + 1.05, Y + 0.85); sack(X + 1.25, Y + 0.7);
+    for (const [i, j] of [[X, F - 0.12], [R - 0.12, F - 0.12]]) box(i, j, 0.12, 0.12, 11, LOG);
+    gable(X - 0.1, Y - 0.1, W + 0.2, D + 0.2, 11, 9, THATCH[0], THATCH[1], THATCH[1], 'x');
+    panelL(R - 0.12, R, F, 4, 10, TEAM_COLORS[team]);                         // fita do time no esteio
+    sack(x + 0.55, y + 1.85); crate(x + 0.15, y + 1.62, 5);
+    flag(worldToScreen(R - 0.06, F - 0.06), 24, TEAM_COLORS[team], G.time + b.id);
+    return;
+  }
+  if (era === 2) {
+    // barracão de tábuas sobre soco, telhado de tabuinhas, portão largo
+    box(X, Y, W, D, 2.5, SOCLE);
+    box(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, 10, WOOD, 2.5);
+    gable(X - 0.1, Y - 0.1, W + 0.2, D + 0.2, 12.5, 11, SHINGLE[0], SHINGLE[1], WOOD[2], 'x');
+    gate(X + 0.45, X + 1.05, 9.5, '#3a2818', TEAM_COLORS[team]);
+    crate(R + 0.03, Y + 0.2, 6); crate(R + 0.03, Y + 0.55, 6); sack(x + 0.45, y + 1.85); crate(x + 1.35, y + 1.68, 5);
+    return;
+  }
+  if (era === 3) {
+    // armazém de enxaimel com telha, portão largo, barris
+    box(X, Y, W, D, 4, SOCLE);
+    box(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, 11, PLASTER, 4);
+    halfTimber(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, 4, 15);
+    gable(X - 0.1, Y - 0.1, W + 0.2, D + 0.2, 15, 12, TILE_ROOF[0], TILE_ROOF[1], PLASTER[2], 'x');
+    gate(X + 0.5, X + 1.0, 10, '#3a2818', TEAM_COLORS[team]);
+    windowR(R - 0.02 + 0.001, Y + 0.6, 17, 21, 0.14);                          // no oitão
+    barrel(R + 0.05, Y + 0.15); barrel(R + 0.05, Y + 0.45); crate(R + 0.03, Y + 0.85, 6);
+    sack(x + 0.4, y + 1.85); barrel(x + 1.4, y + 1.68);
+    return;
+  }
+  // Era IV e V: armazém de pedra com porta de sótão e guincho no oitão
+  const rich = era === 5, H = rich ? 18 : 14;
+  box(X, Y, W, D, H, STONE);
+  if (rich) { box(X - 0.03, Y - 0.03, W + 0.06, D + 0.06, 1.3, STONE, 8.5); panelL(X, R, F + 0.002, H - 3.2, H - 2, GILT[1]); panelR(R + 0.002, Y, F, H - 3.2, H - 2, GILT[2]); }
+  const rb = H + (rich ? 1.3 : 0);
+  gable(X - 0.12, Y - 0.12, W + 0.24, D + 0.24, rb, 13, SLATE_ROOF[0], SLATE_ROOF[1], STONE[2], 'x');
+  if (rich) { finial(R + 0.12, Y + D / 2, rb + 13); finial(X - 0.12, Y + D / 2, rb + 13); }
+  gate(X + 0.5, X + 1.0, 10.5, '#2f2217', rich ? GILT[0] : TIMBER);
+  windowL(X + 0.25, F, 6, 10); windowL(X + 1.25, F, 6, 10);
+  // oitão: porta do sótão, viga do guincho, corda e saco
+  const cy = Y + D / 2;
+  panelR(R, cy - 0.15, cy + 0.15, H + 1, H + 7, '#2f2217');
+  box(R, cy - 0.04, 0.32, 0.08, 1.6, WOOD_DARK, H + 8);
+  const r0 = lift(R + 0.28, cy, H + 8), r1 = lift(R + 0.28, cy, H - 1);
+  ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 0.8 * z; ctx.beginPath(); ctx.moveTo(r0[0], r0[1]); ctx.lineTo(r1[0], r1[1]); ctx.stroke();
+  ellipse(r1[0], r1[1] + 2.4 * z, 3.2 * z, 3.6 * z, '#d9c49a');
+  banner(X + 0.12 + 0.02, F + 0.003, H - 1, 8, team, rich);
+  barrel(R + 0.05, Y + 0.05); sack(x + 0.4, y + 1.86, '#cdb78c');
+  if (rich) { box(x + 1.25, y + 1.68, 0.42, 0.22, 4, WOOD); sack(x + 1.42, y + 1.8); }   // carroça pequena
+  else crate(x + 1.35, y + 1.68, 6);
 }
 
 // Mina na jazida: morro de pedra com a boca do túnel escorada em madeira

@@ -49,3 +49,9 @@ export const THATCH = faces('#c79a4e', 'thatch');
 export const TILE_ROOF = roof('#a5473a', '#7d3329', 'tiles');
 export const SLATE_ROOF = roof('#4a4f57', '#3a3e45', 'slate');
 export const STAKE_TIP = roof('#8a6236', '#6a4a28', 'wood');
+// Etapa 4 (guia das eras): troncos crus (Era I), vigas escuras do enxaimel,
+// pedra de embasamento e dourado de remate (Era V)
+export const LOG = faces('#94704a', 'wood');
+export const TIMBER = '#4b3420';
+export const SOCLE = faces('#9c9184', 'stone');
+export const GILT = faces('#e9b93a');

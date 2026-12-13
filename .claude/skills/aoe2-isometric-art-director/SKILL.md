@@ -72,6 +72,21 @@ Se o código divergir desta tabela, o código vale: atualize a tabela.
 - **Nível de detalhe:** abaixo de um zoom mínimo, pule textura fina; acima, desenhe mais.
 - **Qualidade gráfica** (alto/baixo) como opção do menu se o celular não aguentar o nível alto.
 
+## Prédios por era (Etapa 4, guia em docs/arte/etapa-4-guia.md)
+
+- Silhueta pela função, material pela era. Casa: estreita, com o oitão e a porta para a frente (`gable(..., 'y')`). Depósito: largo e baixo, de lado, com portão duplo (`gable(..., 'x')`).
+- Materiais por era:
+  - I: troncos (`LOG`) e palha.
+  - II: tábuas sobre soco (`SOCLE`).
+  - III: enxaimel (`PLASTER` + `halfTimber`/`TIMBER`) e telha.
+  - IV: térreo de pedra, ardósia e estandarte.
+  - V: pedra lavrada em dois andares, com dourado (`GILT`) só em remate, friso e moldura.
+- Cor do time: na moldura da porta e na bandeirinha (I–III), no estandarte (IV–V).
+- O tipo entra na lista de era da `buildingSig`, senão o cache não troca.
+- Ajudantes em buildings.js: `eraOf`, `panelL`/`panelR` (retângulo numa face, alturas em px no zoom 1), `windowL`/`windowR`, `banner`, `finial`.
+- O ícone do menu usa uma era fixa (Casa e Depósito: Era II).
+- Amostra em v0.24.0. Desempenho dentro do ruído, porque os prédios ficam em cache.
+
 ## Desempenho (orçamento)
 
 - Ferramentas: `tools/arte/cena.js` (cena de referência fixa, sem sorteio) e `node tools/arte/linha-de-base.cjs galeria|medir|tudo <pasta>`. Para refazer o "antes" de uma versão antiga, rode o script num `git worktree` daquele commit.
