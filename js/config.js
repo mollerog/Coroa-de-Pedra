@@ -18,9 +18,25 @@ export const MAX_POP = 50;
 // quando o que ele estava coletando acaba.
 export const RESOURCE_SEARCH_RADIUS = 10;
 
-// Ondas de ataque inimigo (em segundos)
-export const FIRST_WAVE_AT = 240;
-export const WAVE_INTERVAL = 110;
+// ---------------------------------------------------------------------
+// Dificuldade do inimigo
+//   gatherBonus      = multiplicador do que os aldeões dele coletam
+//                      (no Difícil ele "trapaceia" um pouco; no Fácil é mais lento)
+//   maxVillagers     = quantos aldeões ele treina no máximo
+//   barracksAt       = com quantos aldeões ele constrói o quartel
+//   armyAt           = com quantos aldeões ele começa a treinar exército
+//   firstAttackAt    = antes disso (segundos) ele não ataca
+//   firstAttackSize  = tamanho mínimo do exército no 1º ataque
+//   attackGrowth     = quanto o exército mínimo cresce a cada ataque
+//   courage          = só ataca se o exército dele for X vezes o seu
+//                      (1.5 = precisa ser 50% maior; 1.0 = basta empatar)
+//   secondBarracksAt = com quantos aldeões constrói um 2º quartel
+// ---------------------------------------------------------------------
+export const DIFFICULTY = {
+  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 420, firstAttackSize: 4, attackGrowth: 2, courage: 1.5, secondBarracksAt: 99 },
+  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 3, courage: 1.2, secondBarracksAt: 99 },
+  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, courage: 1.0, secondBarracksAt: 14 },
+};
 
 // ---------------------------------------------------------------------
 // Unidades
@@ -44,7 +60,7 @@ export const BUILDINGS = {
   house:    { name: 'Casa',              hp: 300,  size: 2, pop: 5, cost: { wood: 30 },  buildTime: 12 },
   store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
   barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer'] },
-  camp:     { name: 'Fortaleza inimiga', hp: 1500, size: 3, rng: 6, dmg: 6, cd: 1.5 },
+  camp:     { name: 'Fortaleza inimiga', hp: 1500, size: 3, pop: 5, drop: true, train: ['villager'], rng: 6, dmg: 6, cd: 1.5 },
   // Fazenda: dá para andar por cima (walkable), 1 fazendeiro por vez.
   // food = comida por plantio, gatherTime = segundos por 1 de comida.
   // Quando acaba, é replantada automaticamente se houver madeira (mesmo custo).

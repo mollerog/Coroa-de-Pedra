@@ -76,7 +76,10 @@ button small { font-weight: 400; color: var(--dim); font-size: 12px; }
 button:hover:not(:disabled) { background: #2b4834; }
 button:disabled { opacity: .42; cursor: not-allowed; }
 button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-button.main { background: var(--accent); border-color: #f07a6c; font-size: 16px; padding: 8px 22px; margin: 14px auto 0; }
+button.main { background: var(--accent); border-color: #f07a6c; }
+.levels { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.levels button { flex: 1; font-size: 16px; padding: 8px 14px; }
+#wave.alert { color: #ff6a55; }
 
 /* ---------- telas de início/fim ---------- */
 #overlay { position: absolute; inset: 0; display: none; place-items: center; background: rgba(5, 10, 6, .72); padding: 16px; }

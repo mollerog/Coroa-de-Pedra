@@ -8,7 +8,7 @@ import { generateMap } from './map.js';
 import { updateUnit } from './units.js';
 import { separateUnits } from './movement.js';
 import { updateBuilding } from './buildings.js';
-import { updateWaves } from './enemy.js';
+import { updateAI } from './enemy.js';
 import { canvas } from './render/draw.js';
 import { buildGround } from './render/ground.js';
 import { render } from './render/renderer.js';
@@ -17,14 +17,14 @@ import { setupInput, updateKeyboardCamera } from './input.js';
 import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions } from './ui.js';
 
 // Gera um mapa válido (tenta outras sementes se os castelos ficarem isolados)
-function newMap() {
-  for (let i = 0; i < 40; i++) if (generateMap(Math.random() * 1e9 | 0)) break;
+function newMap(level) {
+  for (let i = 0; i < 40; i++) if (generateMap(Math.random() * 1e9 | 0, level)) break;
   buildGround();
   redrawMinimapBase();
 }
 
-function startGame() {
-  newMap();
+function startGame(level) {
+  newMap(level);
   cam.zoom = view.w < 700 ? 0.85 : 1;
   goHome();
   refreshActions();
@@ -40,7 +40,7 @@ function updateGame(dt) {
   for (const u of [...G.units]) if (!u.dead) updateUnit(u, dt);
   separateUnits(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
-  updateWaves();
+  updateAI(dt);
 }
 
 function resize() {

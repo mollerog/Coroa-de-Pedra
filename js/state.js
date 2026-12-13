@@ -34,6 +34,8 @@ export function seededRandom(seed) {
   };
 }
 
-// ---------- recursos do jogador ----------
-export const canAfford = cost => Object.entries(cost).every(([k, v]) => G.res[k] >= v);
-export function pay(cost) { for (const [k, v] of Object.entries(cost)) G.res[k] -= v; }
+// ---------- recursos ----------
+// Time 0 = jogador (G.res), time 1 = inimigo (G.ai.res)
+export const resourcesOf = team => team === 0 ? G.res : G.ai.res;
+export const canAfford = (cost, team = 0) => Object.entries(cost).every(([k, v]) => resourcesOf(team)[k] >= v);
+export function pay(cost, team = 0) { const r = resourcesOf(team); for (const [k, v] of Object.entries(cost)) r[k] -= v; }

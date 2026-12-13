@@ -30,7 +30,7 @@ js/
   units.js            comportamento: coletar, construir, voltar ao trabalho
   combat.js           ataque, dano, defesa do castelo
   buildings.js        produção de unidades, população, posicionar construções
-  enemy.js            ondas de ataque inimigo
+  enemy.js            inteligência do inimigo (economia, construção, ataque)
   selection.js        o que está embaixo do clique/toque, seleção
   commands.js         ordens (clique direito / toque no chão)
   input.js            mouse, toque e teclado
@@ -49,7 +49,8 @@ js/
 | Quero...                                  | Arquivo                       |
 |-------------------------------------------|-------------------------------|
 | mudar custo, vida, dano, velocidade       | `js/config.js`                |
-| mudar quando/quantos inimigos atacam      | `js/config.js` e `js/enemy.js`|
+| mudar a dificuldade do inimigo            | `DIFFICULTY` em `js/config.js`|
+| mudar como o inimigo pensa                | `js/enemy.js`                 |
 | mudar o desenho de uma unidade            | `js/render/sprites.js`        |
 | mudar o desenho de uma construção         | `js/render/buildings.js`      |
 | adicionar uma construção nova             | `js/config.js` (dados) + `js/render/buildings.js` (desenho) |
@@ -72,6 +73,7 @@ Com o jogo aberto, no console do navegador (F12):
 
 ```js
 game.G.res.wood += 1000      // madeira infinita para testar
-game.G.nextWave = game.G.time + 5   // força um ataque em 5 segundos
+game.G.ai.res.food += 1000   // dá comida para o inimigo
+game.G.ai.nextAttackSize = 1 // inimigo ataca com qualquer exército
 game.G.units                 // lista de unidades
 ```

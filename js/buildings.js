@@ -9,9 +9,9 @@ import { startBuild } from './units.js';
 import { toast, refreshActions } from './ui.js';
 import { redrawMinimapBase } from './render/minimap.js';
 
-export const popUsed = () => G.units.filter(u => u.team === 0).length;
-export const popCap = () => Math.min(MAX_POP,
-  G.buildings.reduce((sum, b) => sum + (b.team === 0 && b.progress >= 1 ? DEF[b.type].pop || 0 : 0), 0));
+export const popUsed = (team = 0) => G.units.filter(u => u.team === team).length;
+export const popCap = (team = 0) => Math.min(MAX_POP,
+  G.buildings.reduce((sum, b) => sum + (b.team === team && b.progress >= 1 ? DEF[b.type].pop || 0 : 0), 0));
 
 // Uma casa livre ao redor da construção (para nascer unidade)
 export function spawnTileNear(b) {
@@ -33,8 +33,9 @@ export function updateBuilding(b, dt) {
   // Fila de treino
   if (!b.queue.length) return;
   const unit = UNITS[b.queue[0]];
-  if (b.team === 0 && popUsed() >= popCap()) {
-    if (!b.popWarned) { b.popWarned = true; toast('Limite de população: construa Casas'); }
+  if (popUsed(b.team) >= popCap(b.team)) {
+    if (!b.popWarned && b.team === 0) toast('Limite de população: construa Casas');
+    b.popWarned = true;
     return;
   }
   b.queueTime += dt;
@@ -45,11 +46,19 @@ export function updateBuilding(b, dt) {
   addUnit(type, x + 0.5, y + 0.5, b.team);
 }
 
+// Coloca uma unidade na fila (paga com os recursos do time do prédio).
+// Devolve true se conseguiu.
+export function queueUnit(b, type) {
+  if (b.queue.length >= 5 || !canAfford(UNITS[type].cost, b.team)) return false;
+  pay(UNITS[type].cost, b.team);
+  b.queue.push(type);
+  return true;
+}
+
+// Botão de treinar do jogador (com avisos)
 export function trainUnit(b, type) {
   if (b.queue.length >= 5) { toast('Fila cheia'); return; }
-  if (!canAfford(UNITS[type].cost)) { toast('Recursos insuficientes'); return; }
-  pay(UNITS[type].cost);
-  b.queue.push(type);
+  if (!queueUnit(b, type)) toast('Recursos insuficientes');
 }
 
 // ---------- posicionar nova construção ----------
@@ -71,7 +80,16 @@ export function placeBuilding(wx, wy) {
   if (!canPlace(type, x, y)) { toast('Não dá para construir aí'); return; }
   if (!canAfford(DEF[type].cost)) { toast('Recursos insuficientes'); G.placing = null; return; }
   pay(DEF[type].cost);
-  const b = addBuilding(type, x, y, 0, 0);
+  const b = createFoundation(type, x, y, 0);
+  G.selection.filter(e => e.type === 'villager').forEach(u => startBuild(u, b));
+  G.placing = null;
+  refreshActions();
+}
+
+// Cria a fundação de uma construção (usado pelo jogador e pelo inimigo).
+// Não cobra: quem chama já pagou.
+export function createFoundation(type, x, y, team) {
+  const b = addBuilding(type, x, y, team, 0);
   // Tira de dentro quem estiver em cima da fundação (fazenda não precisa)
   if (!b.walkable) for (const u of G.units) {
     if (u.x >= x && u.x < x + b.size && u.y >= y && u.y < y + b.size) {
@@ -79,8 +97,6 @@ export function placeBuilding(wx, wy) {
       u.x = sx + 0.5; u.y = sy + 0.5; u.path = null;
     }
   }
-  G.selection.filter(e => e.type === 'villager').forEach(u => startBuild(u, b));
-  G.placing = null;
   redrawMinimapBase();
-  refreshActions();
+  return b;
 }

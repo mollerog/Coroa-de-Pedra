@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU } from './config.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY } from './config.js';
 import { G, app, canAfford } from './state.js';
 import { centerOn } from './camera.js';
 import { popUsed, popCap, trainUnit } from './buildings.js';
@@ -100,8 +100,9 @@ export function updateUI() {
   $('wood').textContent = Math.floor(G.res.wood);
   $('gold').textContent = Math.floor(G.res.gold);
   $('pop').textContent = popUsed() + '/' + popCap();
-  const campAlive = G.buildings.some(b => b.type === 'camp');
-  $('wave').textContent = campAlive ? `Ataque inimigo em ${formatTime(Math.max(0, G.nextWave - G.time))}` : '';
+  const attacking = G.units.some(u => u.team === 1 && u.raider);
+  $('wave').textContent = attacking ? 'Inimigo atacando!' : `${DIFFICULTY[G.ai.level].name} · ${formatTime(G.time)}`;
+  $('wave').classList.toggle('alert', attacking);
   $('idleCount').textContent = G.units.filter(u => u.team === 0 && u.type === 'villager' && u.state === 'idle').length;
   $('selection').innerHTML = selectionText();
 
@@ -138,6 +139,9 @@ function setupQuickButtons() {
 
 // ---------- telas de início e fim ----------
 let onStart = () => {};
+let lastLevel = 'normal';
+const levelButtons = () => `<div class="levels">${Object.entries(DIFFICULTY).map(([id, d]) =>
+  `<button class="${id === lastLevel ? 'main' : ''}" data-level="${id}">${d.name}</button>`).join('')}</div>`;
 export function setupUI(startGame) {
   onStart = startGame;
   $('actions').addEventListener('click', onActionClick);
@@ -147,14 +151,18 @@ export function setupUI(startGame) {
 function showOverlay(html) {
   $('overlayContent').innerHTML = html;
   $('overlay').style.display = 'grid';
-  $('overlayButton').onclick = onStart;
+  $('overlayContent').querySelectorAll('[data-level]').forEach(btn => {
+    btn.onclick = () => { lastLevel = btn.dataset.level; onStart(lastLevel); };
+  });
 }
 export function hideOverlay() { $('overlay').style.display = 'none'; }
 
 export function showIntro() {
   showOverlay(`<h2>Coroa de Pedra</h2>
-  <p>Seu reino começa com um <b>castelo</b> e três <b>aldeões</b>. Junte recursos, construa e treine um exército para derrubar a <b>fortaleza vermelha</b> no canto oposto do mapa. Os inimigos atacam a cada 2 minutos, e o primeiro ataque vem aos 4 minutos.</p>
-  <p><b>No computador</b></p>
+  <p>Seu reino começa com um <b>castelo</b> e três <b>aldeões</b>. No canto oposto do mapa, o reino vermelho começa igual: ele coleta, constrói, treina tropas e ataca quando se sentir forte. Derrube a <b>fortaleza vermelha</b> antes que ele derrube o seu castelo.</p>
+  <p><b>Escolha a dificuldade para começar</b></p>
+  ${levelButtons()}
+  <p style="margin-top:16px"><b>No computador</b></p>
   <ul><li>Arraste com o botão esquerdo para selecionar unidades (clique duplo seleciona todas do mesmo tipo)</li>
   <li>Clique direito para mover, coletar, construir ou atacar</li>
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li></ul>
@@ -162,7 +170,7 @@ export function showIntro() {
   <ul><li>Toque numa unidade para selecionar (toque duplo seleciona todas do mesmo tipo)</li>
   <li>Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem</li>
   <li>Arraste um dedo para mover a câmera; use pinça para zoom</li></ul>
-  <button class="main" id="overlayButton">Começar</button>`);
+  `);
 }
 
 export function showEndScreen(won) {
@@ -171,6 +179,7 @@ export function showEndScreen(won) {
   app.running = false;
   showOverlay(`<h2>${won ? 'Vitória!' : 'Derrota'}</h2>
   <p>${won ? 'A fortaleza inimiga caiu. O reino é seu.' : 'Seu castelo foi destruído.'}</p>
-  <p>Tempo de jogo: ${formatTime(G.time)} · ondas enfrentadas: ${G.wave}</p>
-  <button class="main" id="overlayButton">Jogar de novo</button>`);
+  <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)} · ataques inimigos: ${G.ai.attacks}</p>
+  <p><b>Jogar de novo</b></p>
+  ${levelButtons()}`);
 }

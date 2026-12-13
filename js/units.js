@@ -4,7 +4,7 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARRY_CAPACITY } from './config.js';
-import { G, canAfford, pay } from './state.js';
+import { G, canAfford, pay, resourcesOf } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestEnemy } from './combat.js';
@@ -25,7 +25,7 @@ export function updateUnit(u, dt) {
   u.thinkTimer -= dt;
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
-    if (u.state === 'idle' && (u.type !== 'villager' || u.team === 1)) {
+    if (u.state === 'idle' && u.type !== 'villager') {
       const e = nearestEnemy(u, u.team, u.team === 1 ? 7 : 6);
       if (e) { u.state = 'attack'; u.target = e; u.path = null; }
       else if (u.raider) raid(u);
@@ -74,7 +74,7 @@ export function startGather(u, resource) {
 function nearestDropOff(u) {
   let best = null, bestD = 1e9;
   for (const b of G.buildings) {
-    if (b.team !== 0 || b.progress < 1 || !BUILDINGS[b.type].drop) continue;
+    if (b.team !== u.team || b.progress < 1 || !BUILDINGS[b.type].drop) continue;
     const d = distanceTo(u, b);
     if (d < bestD) { bestD = d; best = b; }
   }
@@ -108,7 +108,7 @@ export function findNextResource(u, type) {
 export function findFreeFarm(pos, u) {
   let best = null, bestD = RESOURCE_SEARCH_RADIUS;
   for (const b of G.buildings) {
-    if (b.type !== 'farm' || b.team !== 0 || !farmIsFree(b, u)) continue;
+    if (b.type !== 'farm' || b.team !== u.team || !farmIsFree(b, u)) continue;
     const d = Math.hypot(b.x + 1 - pos.x, b.y + 1 - pos.y);
     if (d < bestD) { bestD = d; best = b; }
   }
@@ -117,20 +117,20 @@ export function findFreeFarm(pos, u) {
 
 // Fazenda esgotada: replanta se tiver madeira, senão ela some
 function farmExhausted(farm) {
-  const cost = BUILDINGS.farm.cost;
-  if (canAfford(cost)) {
-    pay(cost);
+  const cost = BUILDINGS.farm.cost, mine = farm.team === 0;
+  if (canAfford(cost, farm.team)) {
+    pay(cost, farm.team);
     farm.amount = BUILDINGS.farm.food;
-    toast('Fazenda replantada (−' + cost.wood + ' madeira)');
+    if (mine) toast('Fazenda replantada (−' + cost.wood + ' madeira)');
   } else {
-    toast('Fazenda esgotada e sem madeira para replantar');
+    if (mine) toast('Fazenda esgotada e sem madeira para replantar');
     kill(farm);
   }
 }
 
 function stopNoResources(u) {
   u.state = 'idle';
-  if (G.time - (G.noResourceToastAt ?? -99) > 6) {
+  if (u.team === 0 && G.time - (G.noResourceToastAt ?? -99) > 6) {
     G.noResourceToastAt = G.time;
     const what = u.gatherType === 'farm' ? 'fazenda livre' : RESOURCE_NAMES[RESOURCES[u.gatherType].gives];
     toast(`Aldeão parado: acabou ${what} por perto`);
@@ -144,11 +144,12 @@ function updateGather(u, dt) {
     if (!b || b.dead) {
       b = u.dropOff = nearestDropOff(u);
       u.path = null;
-      if (!b) { u.state = 'idle'; toast('Sem Castelo ou Depósito para entregar recursos'); return; }
+      if (!b) { u.state = 'idle'; if (u.team === 0) toast('Sem Castelo ou Depósito para entregar recursos'); return; }
     }
     const k = reach(u, b, WORK_RANGE, dt);
     if (k === 1) {
-      if (u.carry) G.res[u.carryType] += u.carry;
+      // O inimigo recebe o bônus/penalidade da dificuldade
+      if (u.carry) resourcesOf(u.team)[u.carryType] += u.carry * (u.team === 1 ? G.ai.gatherBonus : 1);
       u.carry = 0; u.phase = 'go'; u.dropOff = null;
     } else if (k < 0) u.state = 'idle';
     return;
@@ -220,7 +221,7 @@ function updateBuild(u, dt) {
   const bt = DEF[b.type].buildTime;
   b.progress = Math.min(1, b.progress + dt / bt);
   b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * dt / bt);
-  if (b.progress >= 1) { toast('Construção concluída: ' + DEF[b.type].name); finishBuilding(b); }
+  if (b.progress >= 1) { if (b.team === 0) toast('Construção concluída: ' + DEF[b.type].name); finishBuilding(b); }
 }
 
 function finishBuilding(b) {

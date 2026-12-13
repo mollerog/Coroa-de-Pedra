@@ -4,14 +4,16 @@
 // suavizados), coloca os castelos e as unidades iniciais.
 // Tipos de casa (G.tile): 0 = grama, 1 = água, 2 = areia
 // =====================================================================
-import { MAP_SIZE as N, START_RESOURCES, FIRST_WAVE_AT } from './config.js';
+import { MAP_SIZE as N, START_RESOURCES } from './config.js';
 import { setGame, G, tileIndex, inBounds, seededRandom } from './state.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
 import { findPath } from './pathfinding.js';
+import { spawnTileNear } from './buildings.js';
+import { createAIState } from './enemy.js';
 
 const PLAYER_KEEP = [7, 7], ENEMY_KEEP = [38, 38];
 
-function newGameState() {
+function newGameState(level) {
   return {
     time: 0,
     res: { ...START_RESOURCES },
@@ -20,7 +22,8 @@ function newGameState() {
     blocked: new Uint8Array(N * N),     // 1 = ninguém passa
     objectAt: new Array(N * N).fill(null), // construção/recurso em cada casa
     units: [], buildings: [], resources: [], effects: [], selection: [],
-    wave: 0, nextWave: FIRST_WAVE_AT, over: false, nextId: 1,
+    ai: createAIState(level),            // estado do inimigo
+    over: false, nextId: 1,
     lastAlert: -99, placing: null, hover: null,
   };
 }
@@ -42,9 +45,9 @@ function makeNoise(rnd, gridSize) {
 
 // Tenta gerar um mapa. Devolve false se os dois castelos ficaram
 // sem caminho entre si (aí o main.js tenta outra semente).
-export function generateMap(seed) {
+export function generateMap(seed, level = 'normal') {
   const rnd = seededRandom(seed);
-  setGame(newGameState());
+  setGame(newGameState(level));
 
   const waterNoise = makeNoise(rnd, 6);
   const forestNoise = makeNoise(rnd, 10);
@@ -88,10 +91,12 @@ export function generateMap(seed) {
       placed++;
     }
   };
-  // Perto do jogador
-  cluster('berry', 13, 7, 6); cluster('gold', 6, 14, 5); cluster('tree', 15, 14, 16); cluster('tree', 3, 16, 8);
-  // Perto do inimigo
-  cluster('gold', 34, 41, 5); cluster('berry', 41, 34, 5);
+  // Perto do jogador e, espelhado, perto do inimigo (o mesmo para os dois: justo)
+  const mirror = v => N - 1 - v;
+  for (const [type, x, y, n] of [['berry', 13, 7, 6], ['gold', 6, 14, 5], ['tree', 15, 14, 16], ['tree', 3, 16, 8]]) {
+    cluster(type, x, y, n);
+    cluster(type, mirror(x), mirror(y), n);
+  }
   // No meio do mapa
   cluster('gold', 24, 23, 6); cluster('gold', 10, 37, 5); cluster('gold', 37, 10, 5);
   cluster('berry', 22, 30, 5); cluster('berry', 30, 20, 5);
@@ -100,8 +105,10 @@ export function generateMap(seed) {
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
   if (!findPath(PLAYER_KEEP[0] + 3, PLAYER_KEEP[1] + 2, camp)) return false;
 
-  // Unidades iniciais
+  // Unidades iniciais: 3 aldeões para cada lado e 1 guarda para o inimigo
   [[10.5, 7.5], [10.5, 8.5], [10.5, 9.5]].forEach(([x, y]) => addUnit('villager', x, y, 0));
-  [[37.5, 39.5], [39.5, 37.5]].forEach(([x, y]) => addUnit('soldier', x, y, 1));
+  for (let i = 0; i < 3; i++) { const [x, y] = spawnTileNear(camp); addUnit('villager', x + 0.5, y + 0.5, 1); }
+  const [gx, gy] = spawnTileNear(camp);
+  addUnit('soldier', gx + 0.5, gy + 0.5, 1);
   return true;
 }
