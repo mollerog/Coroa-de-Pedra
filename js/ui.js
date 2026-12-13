@@ -142,7 +142,8 @@ function mainActions() {
     if (b.wall || b.gate) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Derrubar', sub: 'abre passagem', title: 'Derruba esta peça (não devolve o custo) — tecla Delete' }];
     if (BUILDINGS[b.type].research) return researchActions(b);
     if (!BUILDINGS[b.type].train) return [];
-    const list = BUILDINGS[b.type].train.map(t => {
+    // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
+    const list = BUILDINGS[b.type].train.filter(t => !UNITS[t].age || ageOf(0) >= UNITS[t].age - 1).map(t => {
       const locked = ageLock(0, UNITS[t].age);
       return { id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, locked, cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].strong,
         sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
@@ -155,11 +156,14 @@ function mainActions() {
       label: `${icon('age')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(b.advancing.time / next.time * 100)}%"></i></span>` });
     // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
     const waiting = b.queue.length && popUsed() >= popCap() && !b.advancing;
-    b.queue.forEach((t, i) => list.push({
+    // Tela estreita com muitos botões: mostra só o começo da fila e um "+N"
+    const room = view.w < 420 && list.length >= 3 ? 3 : 5;
+    b.queue.slice(0, b.queue.length > room ? room - 1 : 5).forEach((t, i) => list.push({
       id: 'unqueue:' + i, cls: 'qitem' + (i === 0 ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
       label: `${icon(t)}${icon('remove', 'qx')}${i === 0 && waiting ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
       title: UNITS[t].name + (i === 0 ? (waiting ? ' (parado: população cheia, construa Casas)' : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
     }));
+    if (b.queue.length > room) list.push({ id: 'qmore', cls: 'qitem', inert: true, label: `+${b.queue.length - room + 1}`, title: `Mais ${b.queue.length - room + 1} na fila` });
     return list;
   }
   // Unidades

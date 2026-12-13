@@ -63,6 +63,7 @@ function healTarget(u) {
   let best = null, bestScore = 1e9;
   for (const o of G.units) {
     if (o === u || o.team !== u.team || o.dead || o.hp >= o.maxHp) continue;
+    if (u.healSkip && u.healSkip.id === o.id && G.time < u.healSkip.until) continue;   // não deu para chegar há pouco
     const d = Math.hypot(o.x - u.x, o.y - u.y);
     if (d > HEAL_LOOK) continue;
     const score = d - (1 - o.hp / o.maxHp) * 8 - (isFighter(o) ? 2 : 0);   // mais ferido e tropa primeiro
@@ -82,7 +83,7 @@ function updateHeal(u, dt) {
   const t = u.target;
   if (!t || t.dead || t.hp >= t.maxHp) { u.state = 'idle'; u.target = null; u.path = null; return; }
   const k = reach(u, t, DEF[u.type].rng, dt);
-  if (k === -1) { u.state = 'idle'; u.target = null; return; }
+  if (k === -1) { u.healSkip = { id: t.id, until: G.time + 5 }; u.state = 'idle'; u.target = null; return; }
   if (k !== 1) return;
   faceTarget(u, t.x, t.y);
   u.working = true;

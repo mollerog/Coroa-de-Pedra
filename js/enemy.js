@@ -29,6 +29,7 @@ import { sfx } from './audio.js';
 const THINK_INTERVAL = 1;          // segundos entre decisões
 const DEFENSE_RADIUS = 12;         // quão perto da fortaleza conta como invasão
 const RESOURCE_RADIUS = 18;        // até onde os aldeões dele vão buscar recursos
+const FAR_RESOURCE_RADIUS = 34;    // se acabou perto, vai buscar longe (e faz um Depósito lá)
 
 export function createAIState(level) {
   const d = DIFFICULTY[level];
@@ -184,8 +185,8 @@ function rebalanceVillagers(ctx) {
   for (const u of movers) sendToGather(u, poor, ctx);
 }
 
-function nearestResource(type, pos) {
-  let best = null, bestD = RESOURCE_RADIUS;
+function nearestResource(type, pos, radius = RESOURCE_RADIUS) {
+  let best = null, bestD = radius;
   for (const r of G.resources) {
     if (r.type !== type) continue;
     const d = Math.hypot(r.x + 0.5 - pos.x, r.y + 0.5 - pos.y);
@@ -208,7 +209,8 @@ function sendToGather(u, kind, ctx) {
     }
     kind = 'wood';   // sem comida por perto: vai cortar madeira
   }
-  const r = nearestResource(kind === 'wood' ? 'tree' : 'gold', ctx.center) || nearestResource('tree', ctx.center);
+  const want = kind === 'wood' ? 'tree' : 'gold';
+  const r = nearestResource(want, ctx.center) || nearestResource(want, ctx.center, FAR_RESOURCE_RADIUS) || nearestResource('tree', ctx.center);
   if (!r) return false;
   startGather(u, r);
   return true;
@@ -268,6 +270,19 @@ function manageBuildings(ctx) {
   }
   if (d.maxTech > 0 && count('stable') >= 1 && count('blacksmith') === 0 && villagers.length >= d.barracksAt + 5 && canAfford(BUILDINGS.blacksmith.cost, 1)) {
     build('blacksmith', pickBuilders(villagers, 1), ctx);
+  }
+  // Depósito perto de mina/floresta distante (senão o vai e vem leva uma eternidade)
+  if (!unfinished('store') && canAfford(BUILDINGS.store.cost, 1)) {
+    const drops = buildings.filter(b => BUILDINGS[b.type].drop);
+    const far = villagers.find(u => u.state === 'gather' && u.target && u.target.kind === 'r' &&
+      drops.every(b => distanceTo(u.target, b) > 9));
+    if (far) {
+      const spot = findBuildSpot('store', { x: far.target.x, y: far.target.y });
+      if (spot && Math.hypot(spot[0] - far.target.x, spot[1] - far.target.y) < 7) {
+        pay(BUILDINGS.store.cost, 1);
+        startBuild(far, createFoundation('store', spot[0], spot[1], 1));
+      }
+    }
   }
   // Capela (Era III): depois do quartel, com a economia de pé
   if (ageOf(1) >= BUILDINGS.chapel.age && d.healers && count('chapel') === 0 && count('barracks') >= 1 &&
@@ -431,7 +446,7 @@ function defaultUnit(b, army) {
   if (b.type === 'stable') return 'cavalry';
   const res = G.ai.res;
   // Era V: parte do quartel vira arcabuzeiro (unidade de elite)
-  if (ageOf(1) >= UNITS.arquebus.age && res.gold > 120 && Math.random() < 0.4) return 'arquebus';
+  if (ageOf(1) >= UNITS.arquebus.age && res.gold >= 70 && Math.random() < 0.5) return 'arquebus';
   const archers = army.filter(u => u.type === 'archer').length;
   return archers < army.length / 3 || res.wood > res.gold * 1.5 + 100 ? 'archer' : 'soldier';
 }
