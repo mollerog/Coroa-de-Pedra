@@ -2,7 +2,7 @@
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH } from './config.js';
-import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt, cityOn } from './state.js';
+import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt, cityOn, turbo } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild } from './units.js';
@@ -45,7 +45,7 @@ export function updateBuilding(b, dt) {
     b.popWarned = true;
     return;
   }
-  b.queueTime += dt * (b.type === 'barracks' && cityOn(b.team, 'drill') ? TECH_B.drill : 1);   // Treino de recrutas
+  b.queueTime += dt * turbo(b.team) * (b.type === 'barracks' && cityOn(b.team, 'drill') ? TECH_B.drill : 1);   // Treino de recrutas
   if (b.queueTime < unit.time) return;
   b.queueTime = 0; b.popWarned = false;
   const type = b.queue.shift();
@@ -109,7 +109,7 @@ export function cancelAge(b) {
 
 function updateAge(b, dt) {
   const next = nextAge(b.team);
-  b.advancing.time += dt;
+  b.advancing.time += dt * turbo(b.team);
   if (b.advancing.time < next.time) return;
   b.advancing = null;
   G.age[b.team]++;
@@ -163,7 +163,7 @@ export function cancelResearch(b) {
 
 function updateResearch(b, dt) {
   const r = b.research, info = TECHS[r.tech].levels[r.level - 1];
-  r.time += dt;
+  r.time += dt * turbo(b.team);
   if (r.time < info.time) return;
   G.tech[b.team][r.tech] = r.level;
   b.research = null;
@@ -405,7 +405,7 @@ export function cancelCity(b) {
 
 function updateCity(b, dt) {
   const r = b.cityResearch, info = CITY_TECHS[r.tech];
-  r.time += dt;
+  r.time += dt * turbo(b.team);
   // Só para o desenho: a pedra vai subindo nas peças de madeira
   if (r.tech === 'stonewalls') (G.wallRise ||= [0, 0])[b.team] = Math.min(1, r.time / info.time);
   if (r.time < info.time) return;

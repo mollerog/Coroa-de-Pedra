@@ -3,7 +3,7 @@
 // Cria a partida, liga os controles e roda o "game loop":
 // a cada quadro (~60 por segundo) atualiza a lógica e redesenha a tela.
 // =====================================================================
-import { G, cam, view, app, prefs } from './state.js';
+import { G, cam, view, app, prefs, infinite } from './state.js';
 import { initFog, updateFog } from './fog.js';
 import { saveGame, loadGame, clearSave } from './save.js';
 import { unlockAudio } from './audio.js';
@@ -61,6 +61,7 @@ function continueGame() {
 // Uma "batida" da lógica do jogo
 function updateGame(dt) {
   G.time += dt;
+  if (infinite()) for (const k of ['food', 'wood', 'gold']) G.res[k] = 99999;   // Debug Infinity
   updateFog(dt);
   for (const b of [...G.buildings]) if (!b.dead) updateBuilding(b, dt);
   for (const u of [...G.units]) if (!u.dead) updateUnit(u, dt);

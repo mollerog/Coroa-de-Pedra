@@ -931,12 +931,13 @@ const LEVEL_INFO = {
   normal: 'equilibrado: ele reage ao seu exército',
   hard: 'coleta mais rápido, ataca cedo e vai até a Era V',
   debug: 'evolui como o Difícil, mas nunca ataca: só se defende. Para testar',
+  infinity: 'como o Debug, e você tem recursos sem fim e faz tudo 10× mais rápido',
 };
 // cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
 let levelPicked = false;
 const levelCard = (id, d, i) => {
   const sel = id === lastLevel;
-  const pips = id === 'debug' ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+  const pips = DIFFICULTY[id].noAttack ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
   const tag = sel ? `<em class="lvtag">${levelPicked ? 'Última escolha' : 'Recomendado'}</em>` : '';
   return `<button class="levelcard${sel ? ' sel' : ''}" data-level="${id}" aria-label="${d.name}: ${LEVEL_INFO[id]}">
     <span class="lvpips" aria-hidden="true">${pips}</span>

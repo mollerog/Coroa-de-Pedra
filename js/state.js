@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { MAP_SIZE } from './config.js';
+import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -55,6 +55,9 @@ export const canAfford = (cost, team = 0) => Object.entries(cost).every(([k, v])
 export function pay(cost, team = 0) { const r = resourcesOf(team); for (const [k, v] of Object.entries(cost)) r[k] -= v; }
 
 // Pesquisa da cidade concluída (Carrinho de mão, Machado, Mineração, Arado, Muralhas)
+// Debug Infinity: o jogador (time 0) tem recursos sem fim e tudo anda DEBUG_SPEED× mais rápido
+export const infinite = () => !!(G && G.ai && DIFFICULTY[G.ai.level] && DIFFICULTY[G.ai.level].infinite);
+export const turbo = team => team === 0 && infinite() ? DEBUG_SPEED : 1;
 export const cityOn = (team, t) => !!(G.cityTech && G.cityTech[team] && G.cityTech[team][t]);
 
 // Mina em cima de uma jazida (pronta ou em obra) e a jazida de uma mina

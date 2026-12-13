@@ -4,7 +4,7 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B, DEEP_MINE } from './config.js';
-import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf } from './state.js';
+import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight, isFighter } from './combat.js';
@@ -377,8 +377,8 @@ function updateBuild(u, dt) {
   // (1 aldeão = tempo normal, 2 = ~67%, 3 = ~56%, 4 = 50%)
   const n = buildersAt(b);
   const rate = 3 / (n + 2) / DEF[b.type].buildTime;
-  b.progress = Math.min(1, b.progress + rate * dt);
-  b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * rate * dt);
+  b.progress = Math.min(1, b.progress + rate * dt * turbo(b.team));
+  b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * rate * dt * turbo(b.team));
   if (b.progress >= 1) {
     const upgraded = b.upgradeFrom; delete b.upgradeFrom; delete b.priority;
     if (b.team === 0) { toast((upgraded ? 'Reforçada: ' : 'Construção concluída: ') + DEF[b.type].name); sfx('done'); }
