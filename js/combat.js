@@ -41,6 +41,9 @@ export function nearestThreat(pos, team, radius) {
   return best;
 }
 
+// Unidade que luta (aldeão e curandeiro não)
+export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && !DEF[u.type].support;
+
 // ---------- dano: base + pesquisa + bônus do triângulo - armadura ----------
 const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';
 export function armorOf(target) {
@@ -61,10 +64,10 @@ export function damage(target, amount, source) {
   if (target.dead) return;
   target.hp -= amount;
   target.hitFlash = 0.15;
-  if (target.kind === 'b') target.lastHit = G.time;   // para o reparo esperar o ataque acabar
+  target.lastHit = G.time;   // reparo e cura da Capela esperam o combate acabar
   // Revide: soldados parados revidam. Quem marcha para lutar também
   // (mesmo andando ou atacando um prédio): unidade que bate tem prioridade.
-  if (target.kind === 'u' && source && !source.dead && source.kind === 'u' && target.type !== 'villager') {
+  if (isFighter(target) && source && !source.dead && source.kind === 'u') {
     const aggressive = isAggressive(target) || target.team === 1;
     const busyWithBuilding = target.state === 'attack' && target.target && target.target.kind === 'b';
     if (target.state === 'idle' || (aggressive && (target.state === 'move' || busyWithBuilding))) {
@@ -86,7 +89,7 @@ const HELP_RADIUS = 7;
 function callForHelp(victim, attacker) {
   const vx = victim.size ? victim.x + victim.size / 2 : victim.x, vy = victim.size ? victim.y + victim.size / 2 : victim.y;
   for (const o of G.units) {
-    if (o.team !== victim.team || o.type === 'villager' || o.state !== 'idle' || o === victim) continue;
+    if (o.team !== victim.team || !isFighter(o) || o.state !== 'idle' || o === victim) continue;
     if (Math.hypot(o.x - vx, o.y - vy) > HELP_RADIUS) continue;
     o.state = 'attack'; o.target = attacker; o.path = null; o.repathTimer = 0;
   }
@@ -99,6 +102,7 @@ function shootArrow(x0, y0, x1, y1, height = 14) {
 
 // Atualiza uma unidade no estado 'attack'
 export function updateAttack(u, dt) {
+  if (DEF[u.type].support) { u.state = 'idle'; u.target = null; u.path = null; return; }   // curandeiro não ataca
   const t = u.target;
   if (!t || t.dead) { endFight(u); return; }
   const d = DEF[u.type], dist = distanceTo(u, t);
@@ -177,7 +181,7 @@ export function endFight(u) {
 // Enquanto marcha ou bate num prédio, quem é agressivo olha em volta
 // (chamado a cada 0,5 s): se aparece uma unidade inimiga perto, vai lutar.
 export function lookForFight(u) {
-  if (!isAggressive(u)) return;
+  if (!isAggressive(u) || !isFighter(u)) return;
   const busyWithBuilding = u.state === 'attack' && u.target && u.target.kind === 'b';
   if (u.state !== 'move' && !busyWithBuilding) return;
   const e = nearestThreat(u, u.team, 6);

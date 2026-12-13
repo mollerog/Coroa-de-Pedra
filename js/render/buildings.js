@@ -18,7 +18,7 @@ export function drawBuilding(b) {
   if (b.type === 'farm') return drawFarm(b);
   if (b.progress < 1) return drawConstruction(b);
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
-    palisade: drawWall, wall: drawWall, gate: drawGate }[b.type];
+    palisade: drawWall, wall: drawWall, gate: drawGate, chapel: drawChapel }[b.type];
   draw(b);
 }
 
@@ -430,4 +430,22 @@ function drawGate(b) {
   }
   const [cx, cy] = worldToScreen(x + 0.5, y + 0.5);
   flag([cx, cy - (H + 4) * cam.zoom], 9, TEAM_COLORS[team], G.time + (b.id || 0));
+}
+
+// Capela: nave de pedra clara com telhado, torre do sino com cruz e um
+// vitral; em volta, um brilho suave mostra a área de cura
+function drawChapel(b) {
+  const { x, y, team } = b;
+  floor(x, y, 2, 2, SHADOW);
+  floor(x + 0.1, y + 0.1, 1.8, 1.8, 'rgba(190,230,170,.35)');
+  box(x + 0.2, y + 0.55, 1.6, 1.2, 20, PLASTER);                           // nave
+  pyramid(x + 0.12, y + 0.47, 1.76, 1.36, 20, 18, TILE_ROOF[0], TILE_ROOF[1]);
+  doorway([x + 0.8, y + 1.75], [x + 1.2, y + 1.75], 12, '#4a3522');
+  const [wx, wy] = worldToScreen(x + 1.8, y + 1.15);                       // vitral redondo
+  ctx.fillStyle = '#8fd0ff'; ctx.beginPath(); ctx.arc(wx, wy - 13 * cam.zoom, 3.2 * cam.zoom, 0, Math.PI * 2); ctx.fill();
+  box(x + 0.25, y + 0.1, 0.55, 0.55, 38, STONE);                           // torre do sino
+  pyramid(x + 0.2, y + 0.05, 0.65, 0.65, 38, 16, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
+  const [cx, cy] = worldToScreen(x + 0.525, y + 0.375), z = cam.zoom, top = cy - 56 * z;
+  ctx.strokeStyle = '#e9d9a6'; ctx.lineWidth = 1.8 * z;                     // cruz
+  ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, top - 10 * z); ctx.moveTo(cx - 3.5 * z, top - 7 * z); ctx.lineTo(cx + 3.5 * z, top - 7 * z); ctx.stroke();
 }

@@ -30,6 +30,7 @@ export const RESOURCE_SEARCH_RADIUS = 10;
 //   firstAttackSize  = tamanho mínimo do exército no 1º ataque (o 1º ataque
 //                      leva no máximo esse número + 1 unidades)
 //   attackGrowth     = quanto o exército mínimo cresce a cada ataque
+//   attackGap        = segundos mínimos entre uma onda e a próxima
 //   courage          = só ataca se o exército dele for X vezes o seu
 //                      (1.5 = precisa ser 50% maior; 1.0 = basta empatar)
 //   secondBarracksAt = com quantos aldeões constrói um 2º quartel
@@ -37,11 +38,13 @@ export const RESOURCE_SEARCH_RADIUS = 10;
 //   counter          = chance de treinar a unidade que vence o seu exército
 //                      (0 = treina sem pensar, 0.9 = quase sempre reage)
 //   maxTech          = até que nível pesquisa no Ferreiro (0 = não pesquisa)
+//   maxAge           = até que era ele avança
+//   healers          = quantos curandeiros ele mantém (precisa de Capela)
 // ---------------------------------------------------------------------
 export const DIFFICULTY = {
-  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 2, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0 , maxAge: 3 },
-  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 3, courage: 1.2, secondBarracksAt: 99, maxArmy: 10, counter: 0.6, maxTech: 1 , maxAge: 4 },
-  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 2 , maxAge: 5 },
+  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, attackGap: 150, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0, maxAge: 3, healers: 1 },
+  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 2, attackGap: 110, courage: 1.2, secondBarracksAt: 99, maxArmy: 10, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2 },
+  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 2, maxAge: 5, healers: 3 },
 };
 
 // ---------------------------------------------------------------------
@@ -63,6 +66,10 @@ export const UNITS = {
               bonus: { soldier: 6 }, strong: 'Forte contra Lanceiro · fraco contra Cavaleiro' },
   cavalry:  { name: 'Cavaleiro', hp: 90, spd: 2.3,  dmg: 7, rng: 1, cd: 1.1, cost: { food: 60, gold: 50 },  time: 18,
               melee: true, bonus: { archer: 6 }, strong: 'Forte contra Arqueiro · fraco contra Lanceiro' },
+  // Curandeiro: não luta. heal = vida que devolve por segundo a UMA unidade
+  // por vez, a até "rng" casas. support = não é tropa de combate.
+  healer:   { name: 'Curandeiro', hp: 30, spd: 1.5,  dmg: 0, rng: 2.5, cd: 1,   cost: { food: 40, gold: 60 },  time: 16,
+              heal: 4, support: true, strong: 'Cura uma tropa por vez · não luta: proteja-o atrás do exército' },
 };
 
 // ---------------------------------------------------------------------
@@ -98,6 +105,10 @@ export const BUILDINGS = {
   tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 60, gold: 20 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6, age: 2 },
   // A fortaleza é o castelo do inimigo: mesmos números do seu castelo
   camp:     { name: 'Base inimiga',      hp: 800,  size: 4, pop: 5, drop: true, train: ['villager'], base: true },
+  // Capela: cura +hp/s quem está a até r casas e fora de combate (não
+  // apanhou nos últimos "calm" segundos). Treina o Curandeiro.
+  chapel:   { name: 'Capela',            hp: 500,  size: 2, cost: { wood: 120, gold: 60 }, buildTime: 25, train: ['healer'], age: 3,
+              aura: { r: 4, hp: 1, calm: 5 } },
   // Fazenda: dá para andar por cima (walkable), 1 fazendeiro por vez.
   // food = comida por plantio, gatherTime = segundos por 1 de comida.
   // Quando acaba, é replantada automaticamente se houver madeira (mesmo custo).
@@ -122,7 +133,7 @@ export const AGES = [
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 200 },                        time: 25,
     base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Torre, Portão e Ferreiro' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, gold: 150 },             time: 40,
-    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro, Muralha de pedra e nível 2 do Ferreiro' },
+    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro, Capela/Curandeiro, Muralha de pedra e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, gold: 300 },  time: 55,
     base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Base mais forte' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, gold: 500 },  time: 70,
@@ -131,14 +142,14 @@ export const AGES = [
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { villager: 5, soldier: 5, archer: 7, cavalry: 6, keep: 9.5, camp: 9.5, tower: 8, default: 4 };
+export const SIGHT = { healer: 6, chapel: 6, villager: 5, soldier: 5, archer: 7, cavalry: 6, keep: 9.5, camp: 9.5, tower: 8, default: 4 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'store'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'wall', 'tower'] },
-  mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith'] },
+  mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'chapel'] },
 };
 
 // ---------------------------------------------------------------------
@@ -155,7 +166,7 @@ export const CARRY_CAPACITY = 10;   // quanto o aldeão carrega antes de entrega
 
 // Textos
 export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro' };
-export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando' };
+export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando' };
 
 // Atalho: definição de qualquer unidade ou construção pelo tipo
 export const DEF = { ...UNITS, ...BUILDINGS };

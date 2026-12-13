@@ -81,7 +81,7 @@ export function setupInput() {
     if (k === 'p' && app.running) { if (app.paused) resumeGame(); else showPauseMenu(); }
     if (k === 'h' && app.running && !app.paused) goHome(true);
     // Q = atacar movendo (depois clique no destino). A é câmera (WASD).
-    if (k === 'q' && app.running && !app.paused && G.selection.some(u => u.kind === 'u' && u.team === 0 && u.type !== 'villager')) {
+    if (k === 'q' && app.running && !app.paused && G.selection.some(u => u.kind === 'u' && u.team === 0 && u.type !== 'villager' && u.type !== 'healer')) {
       G.attackMove = true; refreshActions();
     }
   });

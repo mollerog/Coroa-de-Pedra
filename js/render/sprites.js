@@ -91,6 +91,7 @@ export function drawUnit(u) {
 
   if (u.type === 'villager') drawVillager(u, color);
   else if (u.type === 'soldier') drawSoldier(u, color);
+  else if (u.type === 'healer') drawHealer(u, color);
   else drawArcher(u, color);
   // Encarregado de obras: martelinho em cima da cabeça
   if (u.builder && u.team === 0) {
@@ -113,6 +114,20 @@ function drawVillager(u, color) {
     ctx.fillStyle = '#9aa0a6'; ctx.fillRect(5, -8, 3, 4);
     ctx.restore();
   }
+}
+
+// Curandeiro: túnica clara com a cor do time, capuz, cajado com luz verde
+function drawHealer(u, color) {
+  ctx.fillStyle = '#ece6d6'; ctx.beginPath(); ctx.roundRect(-5, -18, 10, 13, 2.5); ctx.fill();   // túnica comprida
+  ctx.fillStyle = color; ctx.fillRect(-1.2, -18, 2.4, 13);                                    // faixa do time
+  ctx.fillStyle = '#c9a24a'; ctx.fillRect(-5, -11, 10, 1.4);                                   // cordão
+  circle(0, -21, 3.4, SKIN);
+  ctx.fillStyle = '#ece6d6';                                                                   // capuz
+  ctx.beginPath(); ctx.arc(0, -21.5, 4.3, Math.PI * 1.05, Math.PI * 1.95); ctx.lineTo(3.8, -18); ctx.lineTo(-3.8, -18); ctx.fill();
+  line(6, -2, 6, -29, '#7a5530', 1.6);                                                         // cajado
+  const glow = u.working ? 3.2 + Math.sin(G.time * 10) * 0.8 : 2;
+  circle(6, -30, glow + 1.5, 'rgba(120,255,140,.35)');
+  circle(6, -30, glow, '#8dffa0');
 }
 
 function drawSoldier(u, color) {

@@ -20,7 +20,7 @@ import { DIFFICULTY, BUILDINGS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS } from
 import { G, canAfford, pay, tileIndex, inBounds } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf } from './buildings.js';
-import { nearestEnemy, nearestThreat } from './combat.js';
+import { nearestEnemy, nearestThreat, isFighter } from './combat.js';
 import { startGather, startBuild, findFreeFarm } from './units.js';
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
@@ -53,6 +53,18 @@ const armyPower = units => units.reduce((s, u) => s + POWER[u.type], 0);
 // depois a construção sua mais próxima.
 // ---------------------------------------------------------------------
 export function raid(u) {
+  // Curandeiro não ataca: anda junto da tropa atacante mais perto
+  if (!isFighter(u)) {
+    let best = null, bestD = 1e9;
+    for (const o of G.units) {
+      if (o.team !== u.team || !o.raider || !isFighter(o)) continue;
+      const d = Math.hypot(o.x - u.x, o.y - u.y);
+      if (d < bestD) { bestD = d; best = o; }
+    }
+    if (!best) { u.raider = false; return; }
+    if (bestD > 2.5) moveUnits([u], Math.floor(best.x), Math.floor(best.y));
+    return;
+  }
   let target = nearestThreat(u, 1, 8);
   if (!target) {
     let bestD = 1e9;
@@ -84,7 +96,8 @@ export function updateAI(dt) {
     d, camp,
     center: { x: camp.x + camp.size / 2, y: camp.y + camp.size / 2 },
     villagers: mine.filter(u => u.type === 'villager'),
-    army: mine.filter(u => u.type !== 'villager'),
+    army: mine.filter(isFighter),
+    healers: mine.filter(u => u.type === 'healer'),
     buildings: G.buildings.filter(b => b.team === 1),
   };
   ctx.homeArmy = ctx.army.filter(u => !u.raider);   // quem não saiu para atacar
@@ -146,8 +159,9 @@ function assignIdleVillagers(ctx) {
 }
 
 // A cada 10 s: se um recurso está sobrando (> 300) e outro está bem abaixo
-// (menos da metade, e < 250), tira 3 aldeões do que sobra e manda para o que falta.
-const STOCK_HIGH = 300, STOCK_LOW = 250;
+// (menos de 1/3 dele, e < 450), tira 3 aldeões do que sobra e manda para o que falta.
+// Fazenda pronta e sem fazendeiro também puxa aldeões da madeira.
+const STOCK_HIGH = 300, STOCK_LOW = 450;
 function rebalanceVillagers(ctx) {
   const ai = G.ai;
   ai.rebalanceTimer -= THINK_INTERVAL;
@@ -157,7 +171,13 @@ function rebalanceVillagers(ctx) {
   const kinds = hasBarracks ? ['food', 'wood', 'gold'] : ['food', 'wood'];
   const rich = kinds.reduce((a, b) => ai.res[a] > ai.res[b] ? a : b);
   const poor = kinds.reduce((a, b) => ai.res[a] < ai.res[b] ? a : b);
-  if (ai.res[rich] < STOCK_HIGH || ai.res[poor] > Math.min(STOCK_LOW, ai.res[rich] / 2)) return;
+  const freeFarms = ctx.buildings.filter(b => b.type === 'farm' && b.progress >= 1 && !G.units.some(u => u.state === 'gather' && u.target === b)).length;
+  if (freeFarms && ai.res.wood > 150) {
+    const lumber = ctx.villagers.filter(u => u.state === 'gather' && u.gatherType === 'tree' && u.carry < 5).slice(0, Math.min(2, freeFarms));
+    for (const u of lumber) sendToGather(u, 'food', ctx);
+    if (lumber.length) return;
+  }
+  if (ai.res[rich] < STOCK_HIGH || ai.res[poor] > Math.min(STOCK_LOW, ai.res[rich] / 3)) return;
   const movers = ctx.villagers.filter(u => u.state === 'gather' && GIVES[u.gatherType] === rich && u.carry < 5).slice(0, 3);
   for (const u of movers) sendToGather(u, poor, ctx);
 }
@@ -246,6 +266,11 @@ function manageBuildings(ctx) {
   }
   if (d.maxTech > 0 && count('stable') >= 1 && count('blacksmith') === 0 && villagers.length >= d.barracksAt + 5 && canAfford(BUILDINGS.blacksmith.cost, 1)) {
     build('blacksmith', pickBuilders(villagers, 1), ctx);
+  }
+  // Capela (Era III): depois do quartel, com a economia de pé
+  if (ageOf(1) >= BUILDINGS.chapel.age && d.healers && count('chapel') === 0 && count('barracks') >= 1 &&
+      villagers.length >= d.barracksAt + 4 && canAfford(BUILDINGS.chapel.cost, 1)) {
+    build('chapel', pickBuilders(villagers, 1), ctx);
   }
   // Segundo quartel (só no Difícil)
   if (count('barracks') === 1 && villagers.length >= d.secondBarracksAt && canAfford(BUILDINGS.barracks.cost, 1) && !unfinished('barracks')) {
@@ -355,6 +380,10 @@ function trainUnits(ctx, underAttack) {
     const type = defaultUnit(b, army);
     queueUnit(b, type) || list.some(t => t !== type && queueUnit(b, t));
   }
+  // Curandeiros: 1 para cada 5 tropas, até o limite da dificuldade
+  const chapel = buildings.find(b => b.type === 'chapel' && b.progress >= 1);
+  const wantHealers = Math.min(d.healers, Math.floor(army.length / 5));
+  if (chapel && !chapel.queue.length && ctx.healers.length < wantHealers) queueUnit(chapel, 'healer');
   research(ctx);
 }
 
@@ -416,9 +445,9 @@ function rallyPoint(center) {
   return [Math.floor(center.x + dx / len * 4), Math.floor(center.y + dy / len * 4)];
 }
 
-function gatherArmy({ center, homeArmy }) {
+function gatherArmy({ center, homeArmy, healers }) {
   const [rx, ry] = rallyPoint(center);
-  const strays = homeArmy.filter(u => u.state === 'idle' && Math.hypot(u.x - rx, u.y - ry) > 4);
+  const strays = [...homeArmy, ...healers.filter(h => !h.raider)].filter(u => u.state === 'idle' && Math.hypot(u.x - rx, u.y - ry) > 4);
   if (strays.length) moveUnits(strays, rx, ry);
 }
 
@@ -434,6 +463,7 @@ function maybeAttack(ctx) {
   const ai = G.ai;
   const ready = homeArmy.filter(u => u.state === 'idle' || u.state === 'move');
   if (G.time < d.firstAttackAt || !ready.length) return;
+  if (ai.attacks && G.time - ai.lastAttackAt < d.attackGap) return;   // respiro entre ondas
 
   const playerArmy = G.units.filter(u => u.team === 0 && u.type !== 'villager');
   const mine = armyPower(ready), theirs = armyPower(playerArmy);
@@ -448,6 +478,8 @@ function maybeAttack(ctx) {
     // 1º ataque é limitado (no Fácil, no máximo 4 unidades); o resto fica em casa
     if (!ai.attacks) ready.splice(d.firstAttackSize + 1);
     ready.forEach(u => { u.raider = true; raid(u); });
+    // curandeiros de casa acompanham o ataque
+    ctx.healers.filter(h => !h.raider && h.state === 'idle').forEach(h => { h.raider = true; });
     ai.attacks++;
     ai.lastAttackAt = G.time;
     ai.nextAttackSize += d.attackGrowth;

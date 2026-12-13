@@ -40,7 +40,7 @@ function morph(el, src, deep = true) {
   }
   while (a.length > b.length) el.removeChild(el.lastChild);
 }
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', archer: 'Arqueiros', cavalry: 'Cavaleiros' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', archer: 'Arqueiros', cavalry: 'Cavaleiros', healer: 'Curandeiros' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -154,7 +154,7 @@ function mainActions() {
       list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].name, sub: locked ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : costHtml(BUILDINGS[t].cost), cost: BUILDINGS[t].cost, locked });
     });
   }
-  if (units.some(u => u.type !== 'villager')) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
+  if (units.some(u => u.type !== 'villager' && !UNITS[u.type].support)) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
   return list;
 }
 
@@ -309,7 +309,7 @@ function singleSelectionHtml(e) {
     // Tropas: ataque (com bônus do Ferreiro) e alcance
     const t = G.tech[e.team];
     const atk = u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
-    const stats = e.type !== 'villager' ? ` · ataque ${atk} · alcance ${u.rng}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
+    const stats = u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.rng}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${u.rng}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
     return `${head}<small>${e.builder ? 'Encarregado · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }

@@ -2,7 +2,7 @@
 // ORDENS: o que acontece quando o jogador manda as unidades selecionadas
 // para algum lugar (clique direito no PC, toque no chão no celular)
 // =====================================================================
-import { BUILDINGS } from './config.js';
+import { BUILDINGS, DEF } from './config.js';
 import { G, inBounds } from './state.js';
 import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen } from './selection.js';
@@ -32,20 +32,29 @@ export function commandAt(sx, sy) {
   if (!inBounds(tx, ty)) return true;
 
   const target = unitAtScreen(sx, sy, 1) || objectAtScreen(sx, sy);
+  const healers = units.filter(u => DEF[u.type].heal);
   const villagers = units.filter(u => u.type === 'villager');
-  const military = units.filter(u => u.type !== 'villager');
+  const military = units.filter(u => u.type !== 'villager' && !DEF[u.type].heal);
   G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: target && target.team === 1 ? '#ff5a48' : '#fff' });
 
-  // Inimigo: todos atacam
+  // Curandeiro + unidade sua ferida: vai curar
+  const hurt = healers.length && unitAtScreen(sx, sy, 0);
+  if (hurt && hurt.hp < hurt.maxHp && !healers.includes(hurt)) {
+    healers.forEach(u => { u.state = 'heal'; u.target = hurt; u.path = null; u.amove = null; });
+    if (healers.length === units.length) return true;
+  }
+
+  // Inimigo: todos atacam (curandeiro só vai junto)
   if (target && target.team === 1) {
-    units.forEach(u => { u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
+    units.filter(u => !DEF[u.type].heal).forEach(u => { u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
+    if (healers.length) moveUnits(healers, tx, ty);
     return true;
   }
 
   // Recurso: aldeões coletam, militares só andam até lá
   if (target && target.kind === 'r') {
     villagers.forEach(u => startGather(u, target));
-    moveUnits(military, tx, ty);
+    moveUnits([...military, ...healers], tx, ty);
     return true;
   }
 
@@ -73,7 +82,7 @@ export function commandAt(sx, sy) {
       } else others.push(u);
     }
     if (farmFull) toast('Cada fazenda tem 1 fazendeiro: os outros foram colher frutas ou esperar');
-    moveUnits([...others, ...military], tx, ty);
+    moveUnits([...others, ...military, ...healers.filter(u => u.state !== 'heal')], tx, ty);
     return true;
   }
 

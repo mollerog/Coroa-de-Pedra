@@ -7,7 +7,7 @@ import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARR
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
-import { updateAttack, nearestThreat, lookForFight } from './combat.js';
+import { updateAttack, nearestThreat, lookForFight, isFighter } from './combat.js';
 import { removeResource, kill } from './entities.js';
 import { raid } from './enemy.js';
 import { toast } from './ui.js';
@@ -27,11 +27,12 @@ export function updateUnit(u, dt) {
   u.thinkTimer -= dt;
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
-    if (u.state === 'idle' && u.type !== 'villager') {
+    if (DEF[u.type].heal) healerThink(u);
+    else if (u.state === 'idle' && isFighter(u)) {
       const e = nearestThreat(u, u.team, u.team === 1 ? 7 : 6);
       if (e) { u.state = 'attack'; u.target = e; u.path = null; }
       else if (u.raider) raid(u);
-    } else if (u.type !== 'villager') lookForFight(u);
+    } else if (isFighter(u)) lookForFight(u);
   }
 
   switch (u.state) {
@@ -39,6 +40,7 @@ export function updateUnit(u, dt) {
     case 'gather': updateGather(u, dt); break;
     case 'build':  updateBuild(u, dt); break;
     case 'attack': updateAttack(u, dt); break;
+    case 'heal':   updateHeal(u, dt); break;
   }
   // Encarregado de obras: procura obra/conserto a cada 1 s quando está
   // coletando ou parado (não interrompe uma ordem de andar sua)
@@ -50,6 +52,43 @@ export function updateUnit(u, dt) {
       if (job) startBuild(u, job);
     }
   }
+}
+
+// ---------------------------------------------------------------------
+// CURANDEIRO: cura uma unidade por vez (a mais ferida por perto).
+// Só procura sozinho quando está parado: uma ordem sua de andar vale.
+// ---------------------------------------------------------------------
+const HEAL_LOOK = 7;
+function healTarget(u) {
+  let best = null, bestScore = 1e9;
+  for (const o of G.units) {
+    if (o === u || o.team !== u.team || o.dead || o.hp >= o.maxHp) continue;
+    const d = Math.hypot(o.x - u.x, o.y - u.y);
+    if (d > HEAL_LOOK) continue;
+    const score = d - (1 - o.hp / o.maxHp) * 8 - (isFighter(o) ? 2 : 0);   // mais ferido e tropa primeiro
+    if (score < bestScore) { bestScore = score; best = o; }
+  }
+  return best;
+}
+
+function healerThink(u) {
+  if (u.state !== 'idle') return;
+  const t = healTarget(u);
+  if (t) { u.state = 'heal'; u.target = t; u.path = null; return; }
+  if (u.raider) raid(u);   // inimigo: acompanha o ataque
+}
+
+function updateHeal(u, dt) {
+  const t = u.target;
+  if (!t || t.dead || t.hp >= t.maxHp) { u.state = 'idle'; u.target = null; u.path = null; return; }
+  const k = reach(u, t, DEF[u.type].rng, dt);
+  if (k === -1) { u.state = 'idle'; u.target = null; return; }
+  if (k !== 1) return;
+  faceTarget(u, t.x, t.y);
+  u.working = true;
+  t.hp = Math.min(t.maxHp, t.hp + DEF[u.type].heal * dt);
+  u.healFx = (u.healFx || 0) - dt;
+  if (u.healFx <= 0) { u.healFx = 0.6; G.effects.push({ kind: 'heal', x: t.x, y: t.y, t: 0, duration: 0.9 }); }
 }
 
 // ---------------------------------------------------------------------

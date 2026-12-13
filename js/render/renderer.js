@@ -167,6 +167,12 @@ function drawEffects() {
       ctx.strokeStyle = f.color; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x, y - r / 2); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r / 2); ctx.lineTo(x - r, y); ctx.closePath(); ctx.stroke();
     }
+    if (f.kind === 'heal') {   // cruzinha verde subindo
+      const [x, y] = worldToScreen(f.x, f.y), r = 3.5 * z, h = (26 + k * 16) * z;
+      ctx.globalAlpha = 1 - k; ctx.fillStyle = '#7dff8e';
+      ctx.fillRect(x - r, y - h - r / 3, r * 2, r * 0.66); ctx.fillRect(x - r / 3, y - h - r, r * 0.66, r * 2);
+      ctx.globalAlpha = 1;
+    }
     if (f.kind === 'dust') {
       const [x, y] = worldToScreen(f.x, f.y);
       ellipse(x, y - 20 * z * k, 40 * z * (0.5 + k), 20 * z * (0.5 + k), `rgba(90,80,70,${0.6 * (1 - k)})`);

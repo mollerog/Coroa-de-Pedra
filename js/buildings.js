@@ -32,6 +32,7 @@ export function updateBuilding(b, dt) {
   if (b.progress < 1) return;
   updateBuildingDefense(b, dt);
   if (b.research) updateResearch(b, dt);
+  if (DEF[b.type].aura) updateAura(b, dt);
   // Avançando de era: o castelo não treina nada até terminar
   if (b.advancing) { updateAge(b, dt); return; }
 
@@ -55,6 +56,20 @@ export function updateBuilding(b, dt) {
   if (b.team === 0 && UNITS[type].strong && !(G.seen ||= {})[type]) {
     G.seen[type] = true;
     toast(`${UNITS[type].name}: ${UNITS[type].strong}`);
+  }
+}
+
+// Capela: a cada 1 s, +hp em quem está perto e fora de combate
+function updateAura(b, dt) {
+  b.auraTime = (b.auraTime || 0) + dt;
+  if (b.auraTime < 1) return;
+  b.auraTime -= 1;
+  const { r, hp, calm } = DEF[b.type].aura, cx = b.x + b.size / 2, cy = b.y + b.size / 2;
+  for (const u of G.units) {
+    if (u.team !== b.team || u.hp >= u.maxHp || G.time - (u.lastHit ?? -99) < calm) continue;
+    if (Math.hypot(u.x - cx, u.y - cy) > r + b.size / 2) continue;
+    u.hp = Math.min(u.maxHp, u.hp + hp);
+    if (Math.random() < 0.35) G.effects.push({ kind: 'heal', x: u.x, y: u.y, t: 0, duration: 0.9 });
   }
 }
 

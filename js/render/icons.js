@@ -188,9 +188,9 @@ const ACTION_ICONS = {
 };
 
 export function buildIcons() {
-  for (const t of ['villager', 'soldier', 'archer', 'cavalry']) ICONS[t] = unitIcon(t);
+  for (const t of ['villager', 'soldier', 'archer', 'cavalry', 'healer']) ICONS[t] = unitIcon(t);
   for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
-  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'palisade', 'gate', 'wall']) ICONS[t] = buildingIcon(t);
+  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'palisade', 'gate', 'wall', 'chapel']) ICONS[t] = buildingIcon(t);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
   // Ouro: pilha de moedas (não confunde com pedra)
   ICONS.gold = drawn(g => {
