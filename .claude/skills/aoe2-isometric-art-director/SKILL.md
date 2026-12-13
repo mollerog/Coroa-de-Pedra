@@ -19,6 +19,7 @@ O plano por etapas está em `PLANO_DE_DESENVOLVIMENTO.md`, nesta mesma pasta. Si
 2. **Recursos do jogo: comida, madeira e ouro.** Não existe pedra como recurso. Rochas podem existir só como decoração do terreno, sem parecer coletáveis e sem confundir com a mina de ouro.
 3. **Arte não muda regra.** Nenhuma etapa visual altera footprint, colisão, caminhos, alcance, seleção, custo, balanceamento, IA ou formato do save.
 4. **Tem que rodar no celular.** Cada melhoria precisa caber no orçamento de desempenho (seção "Desempenho").
+5. **Todas as construções evoluem nas cinco eras** (plano, seção 4), nas eras em que existem. A maioria evolui de forma gradual; algumas mudam de arquitetura. A aparência acompanha a era do time **na hora de desenhar** (como `drawBase` já faz com `G.age[b.team]`): nada de recriar entidades nem mexer em vida, obra ou seleção.
 
 ## Convenções atuais do projeto (auditadas)
 
@@ -67,7 +68,8 @@ Se o código divergir desta tabela, o código vale: atualize a tabela.
 
 ## Desempenho (orçamento)
 
-- Meça antes e depois de cada etapa, com a mesma cena e a mesma semente (ver Etapa 0 do plano).
+- Ferramentas: `tools/arte/cena.js` (cena de referência fixa, sem sorteio) e `node tools/arte/linha-de-base.cjs galeria|medir|tudo <pasta>`. Para refazer o "antes" de uma versão antiga, rode o script num `git worktree` daquele commit.
+- Linha de base (v0.17, CPU 4× mais lenta, mediana de 3 rodadas; detalhes em `docs/arte/etapa-0-auditoria.md`): visão geral 0,45 = 39,1 ms; construções 1,0 = 19,8 ms; multidão (182 unidades) 0,8 = 42,1 ms por quadro. Maiores custos: chão redimensionado pelo zoom, construções (~0,4 ms cada), unidades (~0,11 ms cada). O ruído entre rodadas chega a ~12%.
 - Regra de partida: o tempo médio por quadro não pode subir mais de **20%** em relação à linha de base, medido no Chromium com CPU limitada em 4×. Esse número é uma proposta e deve ser confirmado no celular real do usuário.
 - Memória extra de cache e do chão: registrar o tamanho dos canvas criados. Canvas grandes demais quebram em celulares.
 - Gradientes, `shadowBlur`, `filter` e composição são caros por quadro: só dentro de cache ou no chão pré-desenhado.
