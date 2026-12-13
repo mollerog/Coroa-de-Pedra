@@ -18,7 +18,14 @@ export const view = { w: 0, h: 0, dpr: 1 };
 // running: partida em andamento (falso na tela inicial e na de fim)
 // paused: menu de pausa aberto
 // selectMode: no celular, arrastar o dedo seleciona área em vez de mover a câmera
-export const app = { running: false, paused: false, selectMode: false };
+// speed: velocidade do jogo (1, 1.5 ou 2)
+export const app = { running: false, paused: false, selectMode: false, speed: 1 };
+
+// Preferências salvas no aparelho
+export const prefs = {
+  get fog() { return localStorage.getItem('cp_fog') !== '0'; },
+  set fog(v) { localStorage.setItem('cp_fog', v ? '1' : '0'); },
+};
 
 // ---------- utilidades do grid ----------
 export const tileIndex = (x, y) => y * MAP_SIZE + x;

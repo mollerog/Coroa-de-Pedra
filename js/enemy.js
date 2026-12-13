@@ -19,11 +19,12 @@
 import { DIFFICULTY, BUILDINGS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS } from './config.js';
 import { G, canAfford, pay, tileIndex, inBounds } from './state.js';
 import { distanceTo } from './pathfinding.js';
-import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel } from './buildings.js';
+import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf } from './buildings.js';
 import { nearestEnemy, nearestThreat } from './combat.js';
 import { startGather, startBuild, findFreeFarm } from './units.js';
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
+import { sfx } from './audio.js';
 
 const THINK_INTERVAL = 1;          // segundos entre decisões
 const DEFENSE_RADIUS = 12;         // quão perto da fortaleza conta como invasão
@@ -89,6 +90,7 @@ export function updateAI(dt) {
 
   const underAttack = defend(ctx);
   manageBuildings(ctx);
+  ctx.wantAge = advanceAge(ctx, underAttack);
   assignIdleVillagers(ctx);
   rebalanceVillagers(ctx);
   trainUnits(ctx, underAttack);
@@ -128,7 +130,7 @@ function assignIdleVillagers(ctx) {
 
   // Proporção desejada: sem quartel não precisa de ouro
   const hasBarracks = buildings.some(b => b.type === 'barracks');
-  const goldHungry = buildings.some(b => b.type === 'stable' || b.type === 'blacksmith');
+  const goldHungry = buildings.some(b => b.type === 'stable' || b.type === 'blacksmith') || ctx.wantAge;
   const want = !hasBarracks ? { food: 0.5, wood: 0.5, gold: 0 }
     : goldHungry ? { food: 0.4, wood: 0.3, gold: 0.3 } : { food: 0.4, wood: 0.35, gold: 0.25 };
   const count = { food: 0, wood: 0, gold: 0 };
@@ -223,12 +225,13 @@ function manageBuildings(ctx) {
   }
   // Seu exército é de arqueiros? Quem reage (Normal/Difícil) corre para o
   // Estábulo, guardando madeira para ele
-  if (d.counter && count('barracks') >= 1 && count('stable') === 0 && playerMostly('archer')) {
+  const age2 = ageOf(1) >= 2;
+  if (d.counter && age2 && count('barracks') >= 1 && count('stable') === 0 && playerMostly('archer')) {
     if (!canAfford(BUILDINGS.stable.cost, 1)) return;
     build('stable', pickBuilders(villagers, 2), ctx);
   }
   // Estábulo (depois do quartel) e Ferreiro (se a dificuldade pesquisa)
-  if (count('barracks') >= 1 && count('stable') === 0 && villagers.length >= d.barracksAt + 3 && canAfford(BUILDINGS.stable.cost, 1) && !unfinished('barracks')) {
+  if (age2 && count('barracks') >= 1 && count('stable') === 0 && villagers.length >= d.barracksAt + 3 && canAfford(BUILDINGS.stable.cost, 1) && !unfinished('barracks')) {
     build('stable', pickBuilders(villagers, 2), ctx);
   }
   if (d.maxTech > 0 && count('stable') >= 1 && count('blacksmith') === 0 && villagers.length >= d.barracksAt + 5 && canAfford(BUILDINGS.blacksmith.cost, 1)) {
@@ -269,13 +272,14 @@ function build(type, builders, ctx) {
 function findBuildSpot(type, center) {
   const s = BUILDINGS[type].size;
   const cx = Math.floor(center.x - s / 2), cy = Math.floor(center.y - s / 2);
-  for (let r = 2; r <= 12; r++) {
+  // 1ª tentativa: com folga em volta; se a base lotou, aceita sem folga
+  for (const roomy of [true, false]) for (let r = 2; r <= 18; r++) {
     const ring = [];
     for (let y = cy - r; y <= cy + r; y++)
       for (let x = cx - r; x <= cx + r; x++)
         if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
     ring.sort(() => Math.random() - 0.5);
-    for (const [x, y] of ring) if (canPlace(type, x, y) && hasBreathingRoom(x, y, s)) return [x, y];
+    for (const [x, y] of ring) if (canPlace(type, x, y) && (!roomy || hasBreathingRoom(x, y, s))) return [x, y];
   }
   return null;
 }
@@ -288,6 +292,18 @@ function hasBreathingRoom(x, y, s) {
       if (o && o.kind === 'b') return false;
     }
   return true;
+}
+
+// Era II: depois do quartel e de alguns aldeões. Mais cedo se você
+// estiver de arqueiros (precisa da Era II para o Estábulo/Cavaleiro).
+// Devolve true enquanto está juntando recurso para isso.
+function advanceAge({ d, camp, villagers, buildings }, underAttack) {
+  if (ageOf(1) >= 2 || camp.advancing) return false;
+  const hasBarracks = buildings.some(b => b.type === 'barracks' && b.progress >= 1);
+  const ready = hasBarracks && (villagers.length >= d.barracksAt + 3 || (d.counter && playerMostly('archer') && villagers.length >= d.barracksAt));
+  if (!ready || underAttack) return false;
+  startAge(camp);
+  return !camp.advancing;
 }
 
 // ---------------------------------------------------------------------
@@ -307,6 +323,8 @@ function trainUnits(ctx, underAttack) {
   // Teto do exército em casa: o próximo ataque + 2, ou um pouco mais que o
   // seu exército. Sem isso ele junta tropas sem limite enquanto espera.
   if (!underAttack && ctx.homeArmy.length >= armyCap(d)) return;
+  // Juntando comida/ouro para a Era II: segura o exército (se já tiver um pouco)
+  if (ctx.wantAge && !underAttack && ctx.homeArmy.length >= 2) return;
   const wanted = counterPick(d);
   for (const b of buildings) {
     if (b.progress < 1 || b.queue.length >= 1 || !['barracks', 'stable'].includes(b.type)) continue;
@@ -338,7 +356,9 @@ function counterPick(d) {
   const count = { soldier: 0, archer: 0, cavalry: 0 };
   for (const u of G.units) if (u.team === 0 && count[u.type] !== undefined) count[u.type]++;
   const [top, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
-  return n ? COUNTER[top] : null;
+  if (!n) return null;
+  // Cavaleiro só na Era II: antes disso, sem preferência
+  return COUNTER[top] === 'cavalry' && ageOf(1) < 2 ? null : COUNTER[top];
 }
 
 // O seu exército tem pelo menos 3 deste tipo e ele é o mais comum?
@@ -414,5 +434,6 @@ function maybeAttack(ctx) {
     ai.lastAttackAt = G.time;
     ai.nextAttackSize += d.attackGrowth;
     toast(`O inimigo está atacando com ${ready.length} unidades!`, 2);
+    sfx('alert');
   }
 }

@@ -1,11 +1,13 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE } from './config.js';
 import { G, tileIndex, inBounds, canAfford, pay, resourcesOf } from './state.js';
 import { addBuilding, addUnit } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
-import { startBuild } from './units.js';
+import { startBuild, startGather } from './units.js';
+import { moveUnits } from './movement.js';
+import { sfx } from './audio.js';
 import { toast, refreshActions, missingText } from './ui.js';
 import { redrawMinimapBase } from './render/minimap.js';
 
@@ -30,6 +32,8 @@ export function updateBuilding(b, dt) {
   if (b.progress < 1) return;
   updateBuildingDefense(b, dt);
   if (b.research) updateResearch(b, dt);
+  // Avançando de era: o castelo não treina nada até terminar
+  if (b.advancing) { updateAge(b, dt); return; }
 
   // Fila de treino
   if (!b.queue.length) return;
@@ -44,12 +48,58 @@ export function updateBuilding(b, dt) {
   b.queueTime = 0; b.popWarned = false;
   const type = b.queue.shift();
   const [x, y] = spawnTileNear(b);
-  addUnit(type, x + 0.5, y + 0.5, b.team);
+  const u = addUnit(type, x + 0.5, y + 0.5, b.team);
+  if (b.rally) sendToRally(u, b.rally);
+  if (b.team === 0) sfx('train');
   // Primeira vez que você treina cada tropa: explica contra quem ela é forte
   if (b.team === 0 && UNITS[type].strong && !(G.seen ||= {})[type]) {
     G.seen[type] = true;
     toast(`${UNITS[type].name}: ${UNITS[type].strong}`);
   }
+}
+
+// Ponto de reunião: tropa anda até lá; aldeão coleta se for recurso
+function sendToRally(u, rally) {
+  const r = rally.target;
+  if (r && !r.dead && u.type === 'villager' && (r.kind === 'r' || r.type === 'farm')) { startGather(u, r); return; }
+  moveUnits([u], Math.floor(rally.x), Math.floor(rally.y));
+}
+
+// ---------------------------------------------------------------------
+// ERAS (no Castelo / Fortaleza)
+// ---------------------------------------------------------------------
+export const ageOf = team => G.age ? G.age[team] : 1;
+export const nextAge = team => AGES[ageOf(team)] || null;   // AGES[1] = Era II
+
+export function startAge(b) {
+  const next = nextAge(b.team);
+  if (!next || b.advancing || b.progress < 1 || !DEF[b.type].drop || !DEF[b.type].train) return false;
+  if (!canAfford(next.cost, b.team)) return false;
+  pay(next.cost, b.team);
+  b.advancing = { time: 0 };
+  return true;
+}
+
+export function cancelAge(b) {
+  if (!b.advancing) return;
+  const res = resourcesOf(b.team);
+  for (const [k, v] of Object.entries(nextAge(b.team).cost)) res[k] += v;
+  b.advancing = null;
+}
+
+function updateAge(b, dt) {
+  const next = nextAge(b.team);
+  b.advancing.time += dt;
+  if (b.advancing.time < next.time) return;
+  b.advancing = null;
+  G.age[b.team]++;
+  if (b.team === 0) { toast(`Você chegou à ${next.name}! Estábulo e nível 2 do Ferreiro liberados`, 1); sfx('age'); refreshActions(); }
+  else toast(`O inimigo chegou à ${next.name}`, 1);
+}
+
+// Requisito de era de uma construção/pesquisa ('' = liberado)
+export function ageLock(team, needed) {
+  return needed && ageOf(team) < needed ? `Requer ${AGES[needed - 1].name}` : '';
 }
 
 // ---------------------------------------------------------------------
@@ -63,10 +113,16 @@ export function nextTechLevel(team, tech) {
   return lvl <= TECHS[tech].levels.length ? lvl : 0;
 }
 
+// Nível seguinte existe mas a era ainda não deixa?
+export function techAgeLock(team, tech) {
+  const lvl = nextTechLevel(team, tech);
+  return lvl ? ageLock(team, TECH_LEVEL_AGE[lvl - 1]) : '';
+}
+
 export function startResearch(b, tech) {
   if (b.research || b.progress < 1) return false;
   const lvl = nextTechLevel(b.team, tech);
-  if (!lvl) return false;
+  if (!lvl || techAgeLock(b.team, tech)) return false;
   const { cost } = TECHS[tech].levels[lvl - 1];
   if (!canAfford(cost, b.team)) return false;
   pay(cost, b.team);
@@ -87,7 +143,7 @@ function updateResearch(b, dt) {
   if (r.time < info.time) return;
   G.tech[b.team][r.tech] = r.level;
   b.research = null;
-  if (b.team === 0) toast(`Pesquisa concluída: ${TECHS[r.tech].name} ${r.level}`);
+  if (b.team === 0) { toast(`Pesquisa concluída: ${TECHS[r.tech].name} ${r.level}`); sfx('done'); }
 }
 
 // Coloca uma unidade na fila (paga com os recursos do time do prédio).
@@ -130,12 +186,15 @@ export function ghostPosition(wx, wy) {
 
 export function placeBuilding(wx, wy) {
   const type = G.placing, [x, y] = ghostPosition(wx, wy);
+  const locked = ageLock(0, DEF[type].age);
+  if (locked) { toast(locked); G.placing = null; return; }
   const why = placeProblem(type, x, y);
   if (why) { toast(`Não dá para construir aí: ${why} (${DEF[type].size}×${DEF[type].size} casas)`); return; }
   if (!canAfford(DEF[type].cost)) { toast(missingText(DEF[type].cost) || 'Recursos insuficientes'); G.placing = null; return; }
   pay(DEF[type].cost);
   const b = createFoundation(type, x, y, 0);
   G.selection.filter(e => e.type === 'villager').forEach(u => startBuild(u, b));
+  sfx('place');
   toast(null);   // some o aviso velho ("Não dá para construir aí" etc.)
   G.placedOne = true;
   // Quem chama decide se continua no modo de construção (celular / Shift)

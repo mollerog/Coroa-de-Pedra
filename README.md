@@ -70,6 +70,11 @@ js/
 - Combate (`combat.js`): militares parados socorrem aliados atacados por perto. Quem "marcha para lutar" (atacantes da IA e o **⚔ Atacar**/tecla Q do jogador) enfrenta as unidades que encontra no caminho.
 - Tropas (`config.js` → `UNITS`): **Lanceiro** (Quartel) ganha do **Cavaleiro** (Estábulo), que ganha do **Arqueiro** (Quartel), que ganha do Lanceiro. Isso vem do campo `bonus` (dano extra contra um tipo).
 - **Ferreiro** (`TECHS`): Forja (+ataque corpo a corpo), Flechas de ferro (+ataque à distância) e Cota de malha (-dano recebido), 2 níveis cada. O dano final está em `attackOf()` no `combat.js`.
+- **Eras** (`AGES` no `config.js`): avança no Castelo (o castelo para de treinar enquanto isso). A Era II libera Estábulo/Cavaleiro (`age: 2`) e o nível 2 do Ferreiro (`TECH_LEVEL_AGE`). A IA também avança (`advanceAge` no `enemy.js`).
+- **Névoa de guerra** (`fog.js`): `seen` (já visto) e `vis` (vendo agora), alcance de visão em `SIGHT`. Só vale para o jogador; pode ser desligada na tela inicial.
+- **Salvar/continuar** (`save.js`): salva sozinho a cada 20 s e ao sair; ligações entre objetos viram `{$ref: id}`.
+- **Som** (`audio.js`): todos os sons são sintetizados com Web Audio, sem arquivos. Volume no menu de pausa.
+- Grupos de controle (Shift/Ctrl + 1…9), ponto de reunião (bandeira / clique direito com prédio selecionado), velocidade 1x/1,5x/2x (+ / −).
 - **Torre** (`BUILDINGS.tower`): defesa barata que atira sozinha como o Castelo (`rng`, `dmg`, `cd`; usa `updateBuildingDefense`).
 - 1º ataque: aviso com contagem regressiva no último minuto; tamanho limitado a `firstAttackSize + 1` unidades.
 - Obra pode ser cancelada (botão ou Delete) e devolve a parte do custo que falta construir.

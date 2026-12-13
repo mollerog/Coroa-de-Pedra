@@ -24,6 +24,8 @@ function newGameState(level) {
     units: [], buildings: [], resources: [], effects: [], selection: [],
     ai: createAIState(level),            // estado do inimigo
     tech: [{ melee: 0, ranged: 0, armor: 0 }, { melee: 0, ranged: 0, armor: 0 }],  // pesquisas do Ferreiro por time
+    age: [1, 1],                         // era de cada time (1 = Era da Aldeia)
+    groups: {},                          // grupos de controle (Ctrl+1..9)
     over: false, nextId: 1,
     lastAlert: -99, placing: null, hover: null,
   };

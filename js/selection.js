@@ -3,12 +3,14 @@
 // =====================================================================
 import { G, cam, view, tileIndex, inBounds } from './state.js';
 import { worldToScreen, screenToWorld } from './camera.js';
+import { canSee } from './fog.js';
 
 // Unidade mais próxima do ponto da tela (team opcional)
 export function unitAtScreen(sx, sy, team, radius = 20) {
   let best = null, bestD = radius * Math.max(cam.zoom, 0.8);
   for (const u of G.units) {
     if (team !== undefined && u.team !== team) continue;
+    if (!canSee(u)) continue;
     const [px, py] = worldToScreen(u.x, u.y);
     const d = Math.hypot(px - sx, py - 12 * cam.zoom - sy); // mira no corpo, não no pé
     if (d < bestD) { bestD = d; best = u; }
@@ -24,6 +26,7 @@ export function objectAtScreen(sx, sy) {
     const x = Math.floor(wx), y = Math.floor(wy);
     if (!inBounds(x, y)) continue;
     const o = G.objectAt[tileIndex(x, y)];
+    if (o && !canSee(o)) continue;
     if (o && ((o.kind === 'b' && !o.walkable) || k < 3)) return o;   // fazenda é plana
   }
   return null;

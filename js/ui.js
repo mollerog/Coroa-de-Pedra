@@ -2,17 +2,44 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS } from './config.js';
-import { G, app, canAfford, resourcesOf } from './state.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES } from './config.js';
+import { G, app, prefs, cam, view, canAfford, resourcesOf } from './state.js';
+import { sfx, audio, setVolume, setMuted } from './audio.js';
+import { savedInfo, clearSave } from './save.js';
 import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
-import { popUsed, popCap, trainUnit, placeBuilding, canPlace, ghostPosition, nextTechLevel, startResearch, cancelResearch } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock } from './buildings.js';
+import { screenToWorld } from './camera.js';
 
 const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const isTouch = () => matchMedia('(pointer:coarse)').matches;
+
+// Atualiza o HTML de um elemento mexendo só no que mudou.
+// Trocar innerHTML inteiro recria as imagens dos ícones, e isso fazia a
+// barra de baixo dar "piscadinhas" 5 vezes por segundo.
+const tpl = document.createElement('template');
+// deep = false: só os elementos de primeiro nível e seus atributos
+function patch(el, html, deep = true) {
+  tpl.innerHTML = html;
+  morph(el, tpl.content, deep);
+}
+function morph(el, src, deep = true) {
+  const a = el.childNodes, b = src.childNodes;
+  for (let i = 0; i < b.length; i++) {
+    const n = b[i], o = a[i];
+    if (!o) { el.appendChild(n.cloneNode(true)); continue; }
+    if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) { el.replaceChild(n.cloneNode(true), o); continue; }
+    if (n.nodeType === 3) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; continue; }
+    if (n.nodeType !== 1) continue;
+    for (const at of [...o.attributes]) if (!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+    for (const at of n.attributes) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+    if (deep) morph(o, n);
+  }
+  while (a.length > b.length) el.removeChild(el.lastChild);
+}
 const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', archer: 'Arqueiros', cavalry: 'Cavaleiros' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
@@ -68,7 +95,9 @@ function placingActions() {
   if (!G.placeAt) return [{ id: 'hint', icon: G.placing, label: isTouch() ? 'Toque no mapa' : 'Clique no mapa',
     sub: isTouch() ? (G.placedOne ? 'para outra ' + name : 'onde construir ' + name) : 'Shift: várias', inert: true }, cancel];
   const [x, y] = ghostPosition(...G.hover);
-  return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: name, cls: 'main', disabled: !canPlace(G.placing, x, y) }, cancel];
+  const why = placeProblem(G.placing, x, y);
+  return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: why ? 'lugar ruim' : name, cls: 'main',
+    locked: why ? `Não dá aqui: ${why}. Toque no mapa para mudar o lugar` : '' }, cancel];
 }
 
 function mainActions() {
@@ -81,8 +110,14 @@ function mainActions() {
     if (BUILDINGS[b.type].research) return researchActions(b);
     if (!BUILDINGS[b.type].train) return [];
     const list = BUILDINGS[b.type].train.map(t => ({ id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, sub: costHtml(UNITS[t].cost), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].strong }));
+    // Castelo: avançar de era (enquanto avança, não treina)
+    const next = BUILDINGS[b.type].drop && nextAge(0);
+    if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost,
+      title: `Avançar para a ${next.name} (${next.time} s): libera Estábulo/Cavaleiro e nível 2 do Ferreiro. O castelo para de treinar enquanto isso.` });
+    if (b.advancing) list.push({ id: 'unage', cls: 'qitem active', raw: true, title: `Avançando para a ${next.name} — toque para cancelar`,
+      label: `${icon('age')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(b.advancing.time / next.time * 100)}%"></i></span>` });
     // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
-    const waiting = b.queue.length && popUsed() >= popCap();
+    const waiting = b.queue.length && popUsed() >= popCap() && !b.advancing;
     b.queue.forEach((t, i) => list.push({
       id: 'unqueue:' + i, cls: 'qitem' + (i === 0 ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
       label: `${icon(t)}${icon('remove', 'qx')}${i === 0 && waiting ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
@@ -96,7 +131,10 @@ function mainActions() {
   const list = [];
   // Menu de construção só com aldeões (com tropas junto, o botão é Atacar)
   if (units.some(u => u.type === 'villager') && !units.some(u => u.type !== 'villager'))
-    BUILD_MENU.forEach(t => list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].name, sub: costHtml(BUILDINGS[t].cost), cost: BUILDINGS[t].cost }));
+    BUILD_MENU.forEach(t => {
+      const locked = ageLock(0, BUILDINGS[t].age);
+      list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].name, sub: locked ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : costHtml(BUILDINGS[t].cost), cost: BUILDINGS[t].cost, locked });
+    });
   if (units.some(u => u.type !== 'villager')) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
   return list;
 }
@@ -106,11 +144,12 @@ function mainActions() {
 function researchActions(b) {
   const list = Object.entries(TECHS).map(([t, info]) => {
     const lvl = nextTechLevel(0, t), done = G.tech[0][t] >= info.levels.length;
-    const cost = lvl ? info.levels[lvl - 1].cost : null;
+    const cost = lvl ? info.levels[lvl - 1].cost : null, locked = techAgeLock(0, t);
     return {
+      locked, 
       id: 'research:' + t, icon: 'tech_' + t, tile: true, cls: 'rtile',
       label: `${info.short || info.name} ${done ? '✓' : lvl || G.tech[0][t] + 1}`,
-      sub: done ? 'completo' : cost ? costHtml(cost) : 'em curso',
+      sub: done ? 'completo' : locked ? `${icon('lock', 'ic-r')}Era II` : cost ? costHtml(cost) : 'em curso',
       cost: cost || undefined, disabled: !lvl || !!b.research, title: `${info.name}: ${info.desc}`,
     };
   });
@@ -129,7 +168,8 @@ function onActionClick(e) {
   if (!btn || btn.disabled) return;
   const [action, arg] = btn.dataset.action.split(':');
   // Botão apagado (falta recurso / fila cheia): explica em vez de não fazer nada
-  if (btn.classList.contains('off')) { toast(btn.dataset.why || 'Indisponível'); return; }
+  if (btn.classList.contains('off')) { toast(btn.dataset.why || 'Indisponível'); sfx('error'); return; }
+  sfx('click');
   switch (action) {
     case 'cancel': G.placing = null; G.placeAt = false; break;
     case 'amove': G.attackMove = true; break;
@@ -137,21 +177,39 @@ function onActionClick(e) {
     case 'build':
       if (!canAfford(BUILDINGS[arg].cost)) { toast('Recursos insuficientes'); return; }
       G.placing = arg; G.placeAt = false; G.placedOne = false;
-      if (isTouch()) G.hover = null;   // no celular a prévia só aparece depois do toque
+      if (isTouch()) { previewAtCenter(); toast('Toque no mapa para mudar o lugar'); }   // celular: a prévia já aparece no meio da tela
       break;
     case 'confirm':
       // No celular, depois de confirmar continua no modo de construção
       // (para pôr outra igual ao lado); Cancelar sai.
-      if (placeBuilding(...G.hover) || !G.placing) { G.placeAt = false; if (isTouch()) G.hover = null; }
+      if (placeBuilding(...G.hover) || !G.placing) { G.placeAt = false; if (isTouch() && G.placing) previewAtCenter(G.hover); }
       break;
+    case 'age': if (!startAge(G.selection[0])) toast(missingText(nextAge(0).cost) || 'Não dá para avançar agora'); break;
+    case 'unage': cancelAge(G.selection[0]); break;
     case 'demolish': demolish(G.selection[0]); break;
     case 'train': trainUnit(G.selection[0], arg); break;
     case 'unqueue': cancelQueued(G.selection[0], Number(arg)); break;
-    case 'research': if (!startResearch(G.selection[0], arg)) toast('Recursos insuficientes'); break;
+    case 'research': if (!startResearch(G.selection[0], arg)) toast(techAgeLock(0, arg) || 'Recursos insuficientes'); break;
     case 'unresearch': cancelResearch(G.selection[0]); break;
   }
   refreshActions();
   updateUI();
+}
+
+// Celular: põe a prévia da construção (com o tamanho real) no meio da tela,
+// ou do lado da anterior, e mostra Confirmar. Tocar no mapa muda o lugar.
+function previewAtCenter(near) {
+  const s = BUILDINGS[G.placing].size;
+  const [cx, cy] = near ? [near[0] + s, near[1]] : screenToWorld(view.w / 2, view.h / 2);
+  // Procura, em anéis, o lugar livre mais perto do ponto (senão a prévia
+  // podia nascer em cima do castelo, já vermelha)
+  G.hover = [cx, cy];
+  for (let r = 0; r <= 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const [gx, gy] = ghostPosition(cx + dx, cy + dy);
+    if (canPlace(G.placing, gx, gy)) { G.hover = [cx + dx, cy + dy]; G.placeAt = true; return; }
+  }
+  G.placeAt = true;
 }
 
 // Cancela um item da fila e devolve o que foi pago
@@ -169,7 +227,8 @@ function renderActions() {
   const box = $('actions');
   if (key !== actionsKey) {
     actionsKey = key;
-    box.innerHTML = actions.map(a => `<button data-action="${a.id}" class="${a.cls || ''}${a.tile ? ' tile' : a.icon ? ' wi' : ''}"${a.inert ? ' tabindex="-1"' : ''}${a.title ? ` title="${a.title}"` : ''}></button>`).join('');
+    // patch (e não innerHTML): reaproveita os botões que já existem, sem piscar
+    patch(box, actions.map(a => `<button data-action="${a.id}" class="${a.cls || ''}${a.tile ? ' tile' : a.icon ? ' wi' : ''}"${a.inert ? ' tabindex="-1"' : ''}${a.title ? ` title="${a.title}"` : ''}></button>`).join(''), false);
   }
   [...box.children].forEach((btn, i) => {
     const a = actions[i];
@@ -178,11 +237,11 @@ function renderActions() {
     const html = a.raw ? a.label
       : a.tile ? `${icon(a.icon)}<span class="n">${a.label}</span>${a.sub ? `<small>${a.sub}</small>` : ''}`
       : a.icon ? `${icon(a.icon)}<span class="t">${text}</span>` : text;
-    if (btn.innerHTML !== html) btn.innerHTML = html;
+    patch(btn, html);
     // disabled de verdade só quando não há o que explicar; senão fica "apagado"
     // e o toque mostra o motivo (o que falta, fila cheia)
     btn.disabled = !!a.disabled;
-    const why = a.disabled ? '' : a.full ? 'Fila cheia (máximo 5)' : a.cost ? missingText(a.cost) : '';
+    const why = a.disabled ? '' : a.locked || (a.full ? 'Fila cheia (máximo 5)' : a.cost ? missingText(a.cost) : '');
     btn.classList.toggle('off', !!why);
     if (why) btn.dataset.why = why; else delete btn.dataset.why;
     btn.classList.toggle('inert', !!a.inert);
@@ -211,7 +270,7 @@ function renderSelection() {
     return;
   }
   selectionKey = '';
-  box.innerHTML = singleSelectionHtml(sel[0]);
+  patch(box, singleSelectionHtml(sel[0]));
 }
 
 function singleSelectionHtml(e) {
@@ -247,6 +306,54 @@ function stateText(u) {
   return STATE_NAMES[u.state];
 }
 
+// Velocidade do jogo: 1x -> 1,5x -> 2x -> 1x (dir = -1 volta)
+const SPEEDS = [1, 1.5, 2];
+export function cycleSpeed(dir) {
+  const i = SPEEDS.indexOf(app.speed);
+  app.speed = SPEEDS[(i + dir + SPEEDS.length) % SPEEDS.length];
+  toast(`Velocidade ${String(app.speed).replace('.', ',')}x`);
+  updateUI();
+}
+
+// Grupos de controle: Ctrl+número guarda a seleção; número seleciona;
+// número duas vezes seguidas leva a câmera até o grupo
+let lastGroupKey = { n: null, t: 0 };
+export function controlGroup(n, assign) {
+  if (!G.groups) G.groups = {};
+  if (assign) {
+    const own = G.selection.filter(e => e.team === 0 && !e.dead);
+    if (!own.length) { toast('Selecione unidades antes de criar um grupo'); return; }
+    G.groups[n] = own;
+    toast(`Grupo ${n}: ${own.length} ${own.length > 1 ? 'selecionados' : 'selecionado'}`);
+    return;
+  }
+  const list = (G.groups[n] || []).filter(e => !e.dead);
+  G.groups[n] = list;
+  if (!list.length) { toast(`Grupo ${n} vazio (crie com Shift+${n})`); return; }
+  G.selection = [...list]; G.placing = null; G.attackMove = false;
+  const now = performance.now();
+  if (lastGroupKey.n === n && now - lastGroupKey.t < 400) {
+    const cx = list.reduce((s, e) => s + e.x + (e.size || 0) / 2, 0) / list.length;
+    const cy = list.reduce((s, e) => s + e.y + (e.size || 0) / 2, 0) / list.length;
+    centerOn(cx, cy);
+  }
+  lastGroupKey = { n, t: now };
+  refreshActions(); updateUI();
+}
+
+// Define o ponto de reunião do prédio selecionado no ponto (sx, sy) da tela
+export function setRallyAt(sx, sy, target) {
+  const b = G.selection[0];
+  G.rallyMode = false;
+  if (!b || b.kind !== 'b' || b.team !== 0) return;
+  const [wx, wy] = screenToWorld(sx, sy);
+  b.rally = { x: wx, y: wy, target: target && (target.kind === 'r' || target.type === 'farm') ? target : null };
+  G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: '#7fb2ff' });
+  toast(b.rally.target ? 'Ponto de reunião no recurso: aldeões novos já vão coletar' : 'Ponto de reunião definido');
+  sfx('order');
+  updateUI();
+}
+
 // Cancela uma obra (fundação) e devolve a parte do custo ainda não "gasta"
 export function demolish(b) {
   if (!b || b.kind !== 'b' || b.team !== 0 || b.progress >= 1) return;
@@ -279,9 +386,10 @@ export function updateUI() {
   // Aviso antes do 1º ataque: contagem regressiva no último minuto
   const d = DIFFICULTY[G.ai.level], left = d.firstAttackAt - G.time;
   const soon = !G.ai.attacks && left > 0 && left <= 60;
-  $('wave').textContent = attacking ? `Inimigo atacando! · ${formatTime(G.time)}`
-    : soon ? `1º ataque em ~${formatTime(left)} · ${formatTime(G.time)}`
-    : `${d.name} · ${formatTime(G.time)}`;
+  const narrow = view.w < 600;
+  $('wave').textContent = attacking ? `${narrow ? 'Ataque!' : 'Inimigo atacando!'} · ${formatTime(G.time)}`
+    : soon ? `${narrow ? 'Ataque' : '1º ataque em'} ~${formatTime(left)}${narrow ? '' : ' · ' + formatTime(G.time)}`
+    : `${AGES[ageOf(0) - 1].short}${view.w < 600 ? '' : ' · ' + d.name} · ${formatTime(G.time)}`;
   $('wave').classList.toggle('alert', attacking);
   $('wave').classList.toggle('soon', soon);
   if (soon && !G.waveWarned) { G.waveWarned = true; toast('O inimigo vai atacar em ~1 minuto: treine tropas ou faça uma Torre', 1); }
@@ -299,6 +407,10 @@ export function updateUI() {
   $('btnSelect').classList.toggle('on', app.selectMode);
   $('btnClear').hidden = !G.selection.length;
   $('btnStop').hidden = !G.selection.some(e => e.kind === 'u' && e.team === 0);
+  const trainer = G.selection.length === 1 && G.selection[0].kind === 'b' && G.selection[0].team === 0 && G.selection[0].progress >= 1 && BUILDINGS[G.selection[0].type].train;
+  $('btnRally').hidden = !trainer;
+  $('btnRally').classList.toggle('on', !!G.rallyMode);
+  $('btnSpeed').querySelector('span').textContent = app.speed + 'x';
 
   renderSelection();
   renderActions();
@@ -315,6 +427,7 @@ export function decorateStatic() {
   put('btnPop', 'house', 'Pop. cheia');
   put('btnMenu', 'menu', '');
   put('btnStop', 'stop', '');
+  put('btnRally', 'rally', '');
   put('btnClear', 'clear', '');
   for (const k of ['food', 'wood', 'gold']) {
     const i = document.querySelector(`.res i.${k}`);
@@ -348,7 +461,7 @@ function popFullShortcut() {
   centerOn(v.x, v.y);
   if (!canAfford(BUILDINGS.house.cost)) { toast('Falta madeira para a casa (30)'); refreshActions(); updateUI(); return; }
   G.placing = 'house'; G.placeAt = false; G.attackMove = false; G.placedOne = false;
-  if (isTouch()) G.hover = null;
+  if (isTouch()) previewAtCenter();
   toast((from ? `Nenhum aldeão parado: chamei um que estava ${from}. ` : '') + (isTouch() ? 'Toque no mapa onde construir a casa' : 'Clique onde construir a casa'));
   refreshActions(); updateUI();
 }
@@ -375,6 +488,12 @@ function setupQuickButtons() {
     updateUI();
   };
   $('btnMenu').onclick = showPauseMenu;
+  $('btnSpeed').onclick = () => { cycleSpeed(1); };
+  $('btnRally').onclick = () => {
+    G.rallyMode = !G.rallyMode;
+    if (G.rallyMode) toast(isTouch() ? 'Toque no mapa onde as unidades novas vão se reunir (num recurso: aldeões já vão coletar)' : 'Clique no mapa onde as unidades novas vão se reunir (num recurso: aldeões já vão coletar)');
+    updateUI();
+  };
   $('btnClear').onclick = () => { G.selection = []; G.attackMove = false; refreshActions(); updateUI(); };
   $('btnStop').onclick = () => {
     G.selection.forEach(u => { if (u.kind === 'u' && u.team === 0) { u.state = 'idle'; u.path = null; u.target = null; u.amove = null; } });
@@ -394,13 +513,18 @@ const CONTROLS_HTML = `
   <li>Clique direito para mover, coletar, construir ou atacar</li>
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
   <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
-  <li>H: castelo · Esc: cancelar/desselecionar · P: pausar</li></ul>
+  <li>H: castelo · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra</li>
+  <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
+  <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
+  <li>Ao construir, segure Shift para pôr várias · + / −: velocidade do jogo</li>
+  <li>Mouse na borda da tela move a câmera</li></ul>
   <p><b>No celular</b></p>
   <ul><li>Toque numa unidade para selecionar (toque duplo seleciona todas do mesmo tipo)</li>
   <li>Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem</li>
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
-  <li>Para construir: escolha a construção, toque no mapa e confirme (dá para pôr várias seguidas; Cancelar sai)</li>
+  <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme (dá para pôr várias seguidas; Cancelar sai)</li>
+  <li>Bandeira (com prédio selecionado): ponto de reunião das unidades novas</li>
   <li>Arraste um dedo para mover a câmera; use pinça para zoom</li></ul>`;
 
 export function setupUI(startGame) {
@@ -440,10 +564,35 @@ function showOverlay(html) {
   $('overlayContent').querySelectorAll('[data-level]').forEach(btn => {
     btn.onclick = () => { lastLevel = btn.dataset.level; app.paused = false; onStart(lastLevel); };
   });
+  const cont = $('overlayContent').querySelector('#continue');
+  if (cont) cont.onclick = () => { app.paused = false; onStart('continue'); };
+  const fog = $('overlayContent').querySelector('#optFog');
+  if (fog) fog.onchange = () => { prefs.fog = fog.checked; };
+  const vol = $('overlayContent').querySelector('#optVol');
+  if (vol) vol.oninput = () => { setVolume(vol.value / 100); if (audio.muted && vol.value > 0) setMuted(false); sfx('click'); syncMute(); };
+  const mute = $('overlayContent').querySelector('#optMute');
+  if (mute) mute.onclick = () => { setMuted(!audio.muted); syncMute(); };
+  $('overlayContent').querySelectorAll('[data-speed]').forEach(btn => {
+    btn.onclick = () => { app.speed = Number(btn.dataset.speed); $('overlayContent').querySelectorAll('[data-speed]').forEach(o => o.classList.toggle('main', o === btn)); updateUI(); };
+  });
   const resume = $('overlayContent').querySelector('#resume');
   if (resume) resume.onclick = resumeGame;
 }
 export function hideOverlay() { $('overlay').style.display = 'none'; }
+function syncMute() { const m = $('optMute'); if (m) m.textContent = audio.muted ? 'Ligar som' : 'Sem som'; }
+
+// Som e velocidade (no menu de pausa) e névoa (na tela inicial)
+const soundHtml = () => `<div class="opts"><label>Volume <input type="range" id="optVol" min="0" max="100" value="${Math.round(audio.volume * 100)}"></label>
+  <button id="optMute">${audio.muted ? 'Ligar som' : 'Sem som'}</button></div>`;
+const speedHtml = () => `<div class="opts">Velocidade ${[1, 1.5, 2].map(v => `<button data-speed="${v}" class="${app.speed === v ? 'main' : ''}">${String(v).replace('.', ',')}x</button>`).join('')}</div>`;
+const fogHtml = () => `<label class="opts"><input type="checkbox" id="optFog" ${prefs.fog ? 'checked' : ''}> Névoa de guerra (só vê o que suas unidades enxergam)</label>`;
+function continueHtml() {
+  const s = savedInfo();
+  if (!s) return '';
+  const ago = Math.max(1, Math.round((Date.now() - s.savedAt) / 60000));
+  return `<button class="main wide" id="continue">Continuar partida (${DIFFICULTY[s.level]?.name || ''} · ${formatTime(s.time)})</button>
+  <p class="dim" style="margin-top:4px"><small>salva há ${ago < 60 ? ago + ' min' : Math.round(ago / 60) + ' h'}</small></p>`;
+}
 
 export function showPauseMenu() {
   if (!app.running) return;
@@ -451,8 +600,12 @@ export function showPauseMenu() {
   showOverlay(`<h2>Pausado</h2>
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)}</p>
   <button class="main wide" id="resume">Continuar</button>
+  ${speedHtml()}
+  ${soundHtml()}
+  <p class="dim"><small>A partida é salva sozinha neste aparelho (a cada 20 s e ao sair).</small></p>
   <p style="margin-top:16px"><b>Recomeçar do zero</b> <small class="dim">(a partida atual é perdida)</small></p>
   ${levelButtons()}
+  ${fogHtml()}
   <details><summary>Controles</summary>${CONTROLS_HTML}</details>
   ${versionHtml()}`);
 }
@@ -466,8 +619,11 @@ export const isPaused = () => app.paused;
 export function showIntro() {
   showOverlay(`<h2>Coroa de Pedra</h2>
   <p>Seu reino começa com um <b>castelo</b> e três <b>aldeões</b>. No canto oposto do mapa, o reino vermelho começa igual: ele coleta, constrói, treina tropas e ataca quando se sentir forte. Derrube a <b>fortaleza vermelha</b> antes que ele derrube o seu castelo.</p>
-  <p><b>Escolha a dificuldade para começar</b></p>
+  ${continueHtml()}
+  <p><b>${savedInfo() ? 'Ou comece uma nova partida' : 'Escolha a dificuldade para começar'}</b></p>
   ${levelButtons()}
+  ${fogHtml()}
+  ${soundHtml()}
   <details><summary>Controles</summary>${CONTROLS_HTML}</details>
   ${versionHtml()}`);
 }
@@ -476,9 +632,12 @@ export function showEndScreen(won) {
   if (G.over) return;
   G.over = true;
   app.running = false;
+  clearSave();
+  sfx(won ? 'win' : 'lose');
   showOverlay(`<h2>${won ? 'Vitória!' : 'Derrota'}</h2>
   <p>${won ? 'A fortaleza inimiga caiu. O reino é seu.' : 'Seu castelo foi destruído.'}</p>
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)} · ataques inimigos: ${G.ai.attacks}</p>
   <p><b>Jogar de novo</b></p>
-  ${levelButtons()}`);
+  ${levelButtons()}
+  ${fogHtml()}`);
 }

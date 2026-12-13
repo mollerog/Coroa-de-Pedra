@@ -8,6 +8,16 @@ import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
 import { toast } from './ui.js';
 import { raid } from './enemy.js';
+import { sfx } from './audio.js';
+import { tileVisible } from './fog.js';
+import { worldToScreen } from './camera.js';
+import { view } from './state.js';
+
+// Som só do que está na tela (e fora da névoa)
+function audible(x, y) {
+  const [sx, sy] = worldToScreen(x, y);
+  return sx > -40 && sx < view.w + 40 && sy > -40 && sy < view.h + 40 && tileVisible(x, y);
+}
 
 // Unidade inimiga mais próxima de "pos" dentro de "radius"
 export function nearestEnemy(pos, team, radius) {
@@ -66,7 +76,7 @@ export function damage(target, amount, source) {
     // Guarda onde foi o ataque (para o botão "Ir até o ataque" e o minimapa)
     const x = target.size ? target.x + target.size / 2 : target.x, y = target.size ? target.y + target.size / 2 : target.y;
     G.alertAt = { x, y, time: G.time };
-    if (G.time - G.lastAlert > 10) { G.lastAlert = G.time; toast('Você está sendo atacado!', 1); }
+    if (G.time - G.lastAlert > 10) { G.lastAlert = G.time; toast('Você está sendo atacado!', 1); sfx('alert'); }
   }
   if (target.hp <= 0) kill(target);
 }
@@ -83,6 +93,7 @@ function callForHelp(victim, attacker) {
 
 function shootArrow(x0, y0, x1, y1, height = 14) {
   G.effects.push({ kind: 'arrow', x0, y0, x1, y1, height, t: 0, duration: 0.3 });
+  if (audible(x0, y0) || audible(x1, y1)) sfx('arrow');
 }
 
 // Atualiza uma unidade no estado 'attack'
@@ -99,6 +110,7 @@ export function updateAttack(u, dt) {
     if (u.cooldown <= 0) {
       u.cooldown = d.cd; u.attackAnim = 0.3;
       if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty);
+      else if (audible(u.x, u.y)) sfx('hit');
       damage(t, attackOf(u, t), u);
     }
     return;

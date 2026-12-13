@@ -22,7 +22,8 @@ import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt, attackMoveAt } from './commands.js';
 import { placeBuilding } from './buildings.js';
-import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish } from './ui.js';
+import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt } from './ui.js';
+import { sfx } from './audio.js';
 
 export const keysDown = new Set();
 
@@ -58,6 +59,7 @@ export function setupInput() {
     keysDown.add(k);
     if (e.key === 'Escape' && G) {
       if (app.paused) resumeGame();
+      else if (G.rallyMode) G.rallyMode = false;
       else if (G.placing) { G.placing = null; G.placeAt = false; }
       else if (G.attackMove) G.attackMove = false;
       else if (G.selection.length) G.selection = [];
@@ -66,6 +68,14 @@ export function setupInput() {
     }
     // Delete: cancela a obra selecionada (fundação)
     if ((e.key === 'Delete' || e.key === 'Backspace') && app.running && !app.paused && G.selection.length === 1) demolish(G.selection[0]);
+    // Grupos de controle (e.code: funciona em qualquer layout de teclado)
+    const digit = /^Digit([1-9])$/.exec(e.code);
+    if (digit && app.running && !app.paused) {
+      e.preventDefault();
+      controlGroup(digit[1], e.ctrlKey || e.metaKey || e.shiftKey);   // Ctrl+1 às vezes é do navegador (troca de aba): Shift+1 também cria
+    }
+    if ((e.key === '+' || e.key === '=') && app.running && !app.paused) cycleSpeed(1);
+    if ((e.key === '-' || e.key === '_') && app.running && !app.paused) cycleSpeed(-1);
     if (k === 'p' && app.running) { if (app.paused) resumeGame(); else showPauseMenu(); }
     if (k === 'h' && app.running && !app.paused) goHome(true);
     // Q = atacar movendo (depois clique no destino). A é câmera (WASD).
@@ -168,6 +178,13 @@ function onUp(e) {
     refreshActions(); updateUI();
     return;
   }
+  // Escolhendo o ponto de reunião (botão bandeira)
+  if (G.rallyMode) {
+    if (d.button === 2) G.rallyMode = false;
+    else setRallyAt(x, y, objectAtScreen(x, y));
+    refreshActions(); updateUI();
+    return;
+  }
   // Posicionando construção
   if (G.placing) {
     if (d.button === 2) { G.placing = null; G.placeAt = false; }
@@ -177,7 +194,12 @@ function onUp(e) {
     refreshActions(); updateUI();
     return;
   }
-  if (d.button === 2) { commandAt(x, y); return; }   // clique direito = ordem
+  if (d.button === 2) {   // clique direito = ordem (ou ponto de reunião, com prédio selecionado)
+    const b = G.selection.length === 1 && G.selection[0];
+    if (b && b.kind === 'b' && b.team === 0 && BUILDINGS[b.type].train && b.progress >= 1) { setRallyAt(x, y, objectAtScreen(x, y)); return; }
+    if (commandAt(x, y)) sfx('order');
+    return;
+  }
   if (d.touch) { onTap(x, y); return; }
   selectAt(x, y, d.shift, false);
   refreshActions();
@@ -196,7 +218,7 @@ function onTap(x, y) {
     (ownBuilding.progress < 1 || (BUILDINGS[ownBuilding.type].drop && G.selection.some(o => o.carry)));
 
   if (ownUnit || (ownBuilding && !buildingIsOrder)) { selectAt(x, y, false, true); refreshActions(); return; }
-  if (hasUnits) { commandAt(x, y); return; }
+  if (hasUnits) { if (commandAt(x, y)) sfx('order'); return; }
   selectAt(x, y, false, true);
   refreshActions();
 }

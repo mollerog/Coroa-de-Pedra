@@ -4,13 +4,14 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARRY_CAPACITY } from './config.js';
-import { G, canAfford, pay, resourcesOf } from './state.js';
+import { G, canAfford, pay, resourcesOf, tileIndex, inBounds } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight } from './combat.js';
 import { removeResource, kill } from './entities.js';
 import { raid } from './enemy.js';
 import { toast } from './ui.js';
+import { sfx } from './audio.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
@@ -61,7 +62,33 @@ export function farmerOf(farm, except) {
 }
 const farmIsFree = (farm, u) => farm.progress >= 1 && !farm.dead && !farmerOf(farm, u);
 
+// Recurso com pelo menos uma casa livre em volta (dá para chegar nele).
+// Árvore no miolo da floresta não tem: o aldeão ficaria rodeando.
+export function exposed(r) {
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const x = r.x + dx, y = r.y + dy;
+    if ((dx || dy) && inBounds(x, y) && !G.blocked[tileIndex(x, y)]) return true;
+  }
+  return false;
+}
+
+// Clicou numa árvore do miolo? Usa a árvore acessível mais perto dela
+// (e, entre as parecidas, a mais perto do aldeão)
+function accessibleNear(u, r) {
+  if (r.kind !== 'r' || exposed(r)) return r;
+  let best = null, bestScore = 1e9;
+  for (const o of G.resources) {
+    if (o.type !== r.type || !exposed(o)) continue;
+    const d = Math.hypot(o.x - r.x, o.y - r.y);
+    if (d > 6) continue;
+    const score = d * 2 + Math.hypot(o.x + 0.5 - u.x, o.y + 0.5 - u.y) * 0.5;
+    if (score < bestScore) { bestScore = score; best = o; }
+  }
+  return best || r;
+}
+
 export function startGather(u, resource) {
+  resource = accessibleNear(u, resource);
   u.state = 'gather';
   u.gatherType = resource.type;   // 'tree', 'gold', 'berry' ou 'farm'
   u.target = resource;
@@ -94,7 +121,7 @@ export function findNextResource(u, type) {
     if (d > RESOURCE_SEARCH_RADIUS) continue;
     let busy = 0;
     for (const v of G.units) if (v !== u && v.state === 'gather' && v.target === r) busy++;
-    const score = d + busy * 1.5;
+    const score = d + busy * 1.5 + (exposed(r) ? 0 : 4);   // prefere as da borda
     if (score < bestScore) { bestScore = score; best = r; }
   }
   // Acabaram as frutas? Vai para uma fazenda livre.
@@ -225,7 +252,7 @@ function updateBuild(u, dt) {
   const rate = 3 / (n + 2) / DEF[b.type].buildTime;
   b.progress = Math.min(1, b.progress + rate * dt);
   b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * rate * dt);
-  if (b.progress >= 1) { if (b.team === 0) toast('Construção concluída: ' + DEF[b.type].name); finishBuilding(b); }
+  if (b.progress >= 1) { if (b.team === 0) { toast('Construção concluída: ' + DEF[b.type].name); sfx('done'); } finishBuilding(b); }
 }
 
 // Quantos aldeões estão de fato trabalhando nesta obra agora

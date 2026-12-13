@@ -90,7 +90,7 @@ export const BUILDINGS = {
   house:    { name: 'Casa',              hp: 300,  size: 2, pop: 5, cost: { wood: 30 },  buildTime: 12 },
   store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
   barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer'] },
-  stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry'] },
+  stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry'], age: 2 },
   blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true },
   // Torre: defesa barata, atira flechas sozinha (como o castelo)
   tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 60, gold: 20 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6 },
@@ -103,6 +103,19 @@ export const BUILDINGS = {
 };
 
 // Quais construções aparecem no menu do aldeão
+// ---------------------------------------------------------------------
+// Eras. Avança no Castelo (o castelo para de treinar enquanto isso).
+// Era 2 libera: Estábulo/Cavaleiro e o nível 2 das pesquisas do Ferreiro.
+// ---------------------------------------------------------------------
+export const AGES = [
+  { name: 'Era da Aldeia', short: 'Era I' },
+  { name: 'Era do Castelo', short: 'Era II', cost: { food: 300, gold: 100 }, time: 40 },
+];
+export const TECH_LEVEL_AGE = [1, 2];   // nível 1 das pesquisas: Era I; nível 2: Era II
+
+// Visão (névoa de guerra): quantas casas cada um enxerga
+export const SIGHT = { villager: 5, soldier: 5, archer: 7, cavalry: 6, keep: 9, camp: 9, tower: 8, default: 4 };
+
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 
 // ---------------------------------------------------------------------

@@ -6,11 +6,12 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS } from '../config.js';
+import { DEF, BUILDINGS, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS } from '../config.js';
+import { fogOn, canSee } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { canPlace, ghostPosition } from '../buildings.js';
-import { ctx, ellipse, floor, bar } from './draw.js';
+import { ctx, ellipse, floor, bar, flag } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResource } from './sprites.js';
 import { drawBuilding } from './buildings.js';
@@ -35,10 +36,10 @@ export function render() {
     return sx > -margin && sx < view.w + margin && sy > -margin / 2 && sy < view.h + margin * 1.5;
   };
   const list = [];
-  for (const r of G.resources) if (visible(r.x + 0.5, r.y + 0.5)) list.push([r.x + r.y + 1, r]);
+  for (const r of G.resources) if (visible(r.x + 0.5, r.y + 0.5) && canSee(r)) list.push([r.x + r.y + 1, r]);
   // Fazenda é plana: fica atrás de tudo que está em cima dela
-  for (const b of G.buildings) if (visible(b.x + b.size / 2, b.y + b.size / 2)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size, b]);
-  for (const u of G.units) if (visible(u.x, u.y)) list.push([u.x + u.y, u]);
+  for (const b of G.buildings) if (visible(b.x + b.size / 2, b.y + b.size / 2) && canSee(b)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size, b]);
+  for (const u of G.units) if (visible(u.x, u.y) && canSee(u)) list.push([u.x + u.y, u]);
   list.sort((a, b) => a[0] - b[0]);
   for (const [, e] of list) {
     if (e.kind === 'u') drawUnit(e);
@@ -47,6 +48,8 @@ export function render() {
   }
 
   drawSilhouettes(list);
+  drawFog();
+  drawRally();
   drawPlacementGhost();
   drawEffects();
   drawHealthBars(list);
@@ -92,6 +95,33 @@ function drawPlacementTiles() {
     const ok = inBounds(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
     floor(i, j, 1, 1, ok ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
   }
+}
+
+// Névoa: losangos pretos (nunca visto) e escurecidos (visto, mas fora da visão)
+function drawFog() {
+  if (!fogOn()) return;
+  const { seen, vis } = G.fog, z = cam.zoom, hw = TILE_W / 2 * z + 0.6, hh = TILE_H / 2 * z, e = 0.6;
+  const dark = new Path2D(), dim = new Path2D();
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x;
+    if (vis[i]) continue;
+    const [sx, sy] = worldToScreen(x, y);
+    if (sx < -hw || sx > view.w + hw || sy > view.h || sy + hh * 2 < -60 * z) continue;
+    const p = seen[i] ? dim : dark;
+    p.moveTo(sx, sy - e); p.lineTo(sx + hw, sy + hh); p.lineTo(sx, sy + hh * 2 + e); p.lineTo(sx - hw, sy + hh); p.closePath();
+  }
+  ctx.fillStyle = 'rgba(6,12,8,.5)'; ctx.fill(dim);
+  ctx.fillStyle = '#0d1810'; ctx.fill(dark);
+}
+
+// Ponto de reunião do prédio selecionado: linha tracejada + bandeira
+function drawRally() {
+  const b = G.selection.length === 1 && G.selection[0];
+  if (!b || b.kind !== 'b' || b.team !== 0 || !b.rally) return;
+  const [ax, ay] = worldToScreen(b.x + b.size / 2, b.y + b.size / 2), [rx, ry] = worldToScreen(b.rally.x, b.rally.y);
+  ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(rx, ry); ctx.stroke(); ctx.setLineDash([]);
+  flag([rx, ry], 22, TEAM_COLORS[0], G.time);
 }
 
 // Construção semitransparente seguindo o mouse

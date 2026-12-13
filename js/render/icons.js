@@ -123,6 +123,29 @@ const ACTION_ICONS = {
     plus(g);
   },
   attack: g => { sword(g, -Math.PI / 4); sword(g, Math.PI / 4); },
+  // Avançar de era: coroa dourada com pedras
+  age: g => {
+    g.fillStyle = '#b8860b';
+    g.beginPath(); g.moveTo(14, 96); g.lineTo(20, 34); g.lineTo(44, 62); g.lineTo(64, 22); g.lineTo(84, 62); g.lineTo(108, 34); g.lineTo(114, 96); g.closePath(); g.fill();
+    g.fillStyle = '#f5c623';
+    g.beginPath(); g.moveTo(20, 92); g.lineTo(25, 44); g.lineTo(45, 68); g.lineTo(64, 32); g.lineTo(83, 68); g.lineTo(103, 44); g.lineTo(108, 92); g.closePath(); g.fill();
+    g.fillStyle = '#c99a22'; g.fillRect(14, 92, 100, 16);
+    [[20, 34], [64, 22], [108, 34]].forEach(([x, y]) => { g.fillStyle = '#f5c623'; g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.fill(); });
+    [[40, 100, '#c8372d'], [64, 100, '#2f6fd6'], [88, 100, '#c8372d']].forEach(([x, y, c]) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill(); });
+  },
+  // Ponto de reunião: bandeira azul num mastro
+  rally: g => {
+    g.fillStyle = '#6b4a2b'; g.fillRect(30, 12, 10, 104);
+    g.fillStyle = '#2f6fd6'; g.beginPath(); g.moveTo(40, 16); g.quadraticCurveTo(76, 6, 112, 26); g.lineTo(112, 66); g.quadraticCurveTo(76, 48, 40, 60); g.closePath(); g.fill();
+    g.fillStyle = '#e7b53c'; g.beginPath(); g.arc(35, 12, 7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(35, 116, 22, 7, 0, 0, Math.PI * 2); g.fill();
+  },
+  // Cadeado (item bloqueado pela era)
+  lock: g => {
+    g.strokeStyle = '#c9ced4'; g.lineWidth = 14; g.beginPath(); g.arc(64, 54, 26, Math.PI, 0); g.lineTo(90, 64); g.moveTo(38, 54); g.lineTo(38, 64); g.stroke();
+    g.fillStyle = '#e7b53c'; g.beginPath(); g.roundRect(24, 60, 80, 58, 10); g.fill();
+    g.fillStyle = '#4a3410'; g.beginPath(); g.arc(64, 84, 8, 0, Math.PI * 2); g.fill(); g.fillRect(60, 84, 8, 18);
+  },
   // Parar: escudo com uma barra (a tropa "segura" posição)
   stop: g => {
     g.fillStyle = '#2f5fd0'; g.strokeStyle = '#e9e2cf'; g.lineWidth = 7;

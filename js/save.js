@@ -1,0 +1,95 @@
+// =====================================================================
+// SALVAR / CONTINUAR
+// A partida é salva sozinha no aparelho (localStorage) a cada 20 s e
+// quando você sai do app/aba. Na tela inicial aparece "Continuar".
+// Ligações entre objetos (alvo de uma unidade, depósito...) viram
+// {$ref: id} no arquivo e são religadas ao carregar.
+// =====================================================================
+import { MAP_SIZE as N } from './config.js';
+import { G, setGame, tileIndex } from './state.js';
+
+const KEY = 'cp_save_v1';
+const SAVE_VERSION = 1;
+
+// Campos que apontam para outra entidade
+const REF_FIELDS = ['target', 'dropOff'];
+// Campos que não vale a pena salvar (são recalculados)
+const SKIP_FIELDS = ['skip', 'dead'];
+
+const ref = e => (e && typeof e === 'object' && e.id && e.kind) ? { $ref: e.id } : e;
+
+function packEntity(e) {
+  const o = {};
+  for (const [k, v] of Object.entries(e)) {
+    if (SKIP_FIELDS.includes(k)) continue;
+    if (REF_FIELDS.includes(k)) o[k] = ref(v);
+    else if (k === 'rally' && v) o[k] = { x: v.x, y: v.y, target: ref(v.target) };
+    else o[k] = v;
+  }
+  return o;
+}
+
+export function saveGame() {
+  if (!G || G.over || !G.units.length) return false;
+  const data = {
+    v: SAVE_VERSION, savedAt: Date.now(),
+    time: G.time, res: G.res, ai: G.ai, tech: G.tech, age: G.age, nextId: G.nextId,
+    lastAlert: G.lastAlert, seen: G.seen || {}, waveWarned: !!G.waveWarned,
+    groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
+    tile: Array.from(G.tile), shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
+    fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join('') } : null,
+    units: G.units.map(packEntity), buildings: G.buildings.map(packEntity), resources: G.resources.map(packEntity),
+  };
+  try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
+  catch { return false; }   // sem espaço / modo privado: ignora
+}
+
+export function savedInfo() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (d.v !== SAVE_VERSION) return null;
+    return { level: d.ai.level, time: d.time, savedAt: d.savedAt };
+  } catch { return null; }
+}
+
+export function clearSave() { localStorage.removeItem(KEY); }
+
+// Recria G a partir do salvo. Devolve false se não deu.
+export function loadGame() {
+  let d;
+  try { d = JSON.parse(localStorage.getItem(KEY)); } catch { return false; }
+  if (!d || d.v !== SAVE_VERSION) return false;
+
+  const g = {
+    time: d.time, res: d.res, ai: d.ai, tech: d.tech, age: d.age || [1, 1], nextId: d.nextId,
+    tile: Uint8Array.from(d.tile), shade: Float32Array.from(d.shade),
+    blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
+    units: d.units, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
+    over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, waveWarned: d.waveWarned,
+    groups: {},
+  };
+  // água bloqueia; construções (menos fazenda) e recursos ocupam as casas
+  for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 ? 1 : 0;
+  const byId = new Map();
+  for (const e of [...g.units, ...g.buildings, ...g.resources]) byId.set(e.id, e);
+  for (const e of [...g.buildings, ...g.resources]) {
+    for (let y = e.y; y < e.y + e.size; y++) for (let x = e.x; x < e.x + e.size; x++) {
+      const i = tileIndex(x, y);
+      g.objectAt[i] = e;
+      if (!e.walkable) g.blocked[i] = 1;
+    }
+  }
+  const unref = v => (v && v.$ref) ? byId.get(v.$ref) || null : v;
+  for (const e of [...g.units, ...g.buildings]) {
+    for (const k of REF_FIELDS) if (k in e) e[k] = unref(e[k]);
+    if (e.rally) e.rally.target = unref(e.rally.target);
+  }
+  for (const [k, ids] of Object.entries(d.groups || {})) g.groups[k] = ids.map(id => byId.get(id)).filter(Boolean);
+  if (d.fog) {
+    g.fog = { on: d.fog.on, seen: Uint8Array.from(d.fog.seen, c => c === '1' ? 1 : 0), vis: new Uint8Array(N * N), timer: 0, dirty: true };
+  }
+  setGame(g);
+  return true;
+}

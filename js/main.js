@@ -3,7 +3,10 @@
 // Cria a partida, liga os controles e roda o "game loop":
 // a cada quadro (~60 por segundo) atualiza a lógica e redesenha a tela.
 // =====================================================================
-import { G, cam, view, app } from './state.js';
+import { G, cam, view, app, prefs } from './state.js';
+import { initFog, updateFog } from './fog.js';
+import { saveGame, loadGame, clearSave } from './save.js';
+import { unlockAudio } from './audio.js';
 import { generateMap } from './map.js';
 import { updateUnit } from './units.js';
 import { separateUnits } from './movement.js';
@@ -25,7 +28,11 @@ function newMap(level) {
 }
 
 function startGame(level) {
+  if (level === 'continue') return continueGame();
   newMap(level);
+  initFog(prefs.fog);
+  clearSave();
+  app.speed = 1;
   cam.zoom = view.w < 700 ? 0.85 : 1;
   goHome();
   refreshActions();
@@ -36,9 +43,24 @@ function startGame(level) {
   updateUI();
 }
 
+// Continua a partida salva no aparelho
+function continueGame() {
+  if (!loadGame()) { showIntro(); return; }
+  buildGround();
+  redrawMinimapBase();
+  updateFog(0, true);
+  cam.zoom = view.w < 700 ? 0.85 : 1;
+  goHome();
+  refreshActions();
+  hideOverlay();
+  app.running = true; app.paused = false; app.selectMode = false; app.speed = 1;
+  updateUI();
+}
+
 // Uma "batida" da lógica do jogo
 function updateGame(dt) {
   G.time += dt;
+  updateFog(dt);
   for (const b of [...G.buildings]) if (!b.dead) updateBuilding(b, dt);
   for (const u of [...G.units]) if (!u.dead) updateUnit(u, dt);
   separateUnits(dt);
@@ -56,19 +78,31 @@ function resize() {
   if (G) render();
 }
 
-let lastTime = performance.now(), uiTimer = 0, minimapTimer = 0;
+let lastTime = performance.now(), uiTimer = 0, minimapTimer = 0, saveTimer = 20;
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);   // limita para não "pular" se a aba travar
   lastTime = now;
   if (G) {
     updateKeyboardCamera(dt);
-    if (app.running && !app.paused) updateGame(dt);
+    if (app.running && !app.paused) {
+      // Velocidade 1,5x/2x: mais passos pequenos (não um passo grande)
+      const steps = Math.ceil(app.speed), step = dt * app.speed / steps;
+      for (let i = 0; i < steps && app.running; i++) updateGame(step);
+      if ((saveTimer -= dt) <= 0) { saveTimer = 20; saveGame(); }
+    }
     if (app.running && !app.paused && (uiTimer -= dt) <= 0) { uiTimer = 0.2; updateUI(); }
     if ((minimapTimer -= dt) <= 0) { minimapTimer = 0.25; drawMinimap(); }
   }
   render();
   requestAnimationFrame(loop);
 }
+
+// Salva ao sair do app/aba (no celular o sistema pode fechar a aba depois)
+addEventListener('pagehide', () => { if (app.running) saveGame(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && app.running) saveGame(); });
+// Som só pode começar depois de um toque/clique
+addEventListener('pointerdown', unlockAudio);
+addEventListener('keydown', unlockAudio);
 
 new ResizeObserver(resize).observe(document.getElementById('view'));
 resize();
@@ -82,4 +116,4 @@ showIntro();
 requestAnimationFrame(loop);
 
 // Acesso para testes e depuração pelo console do navegador: window.game.G
-window.game = { get G() { return G; }, updateGame, startGame };
+window.game = { get G() { return G; }, updateGame, startGame, saveGame, app };

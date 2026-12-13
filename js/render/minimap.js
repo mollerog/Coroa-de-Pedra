@@ -7,6 +7,7 @@ import { MAP_SIZE as N, TEAM_COLORS } from '../config.js';
 import { G, view, tileIndex } from '../state.js';
 import { screenToWorld, centerOn } from '../camera.js';
 import { tileColor } from './ground.js';
+import { fogOn, canSee } from '../fog.js';
 
 export const minimap = document.getElementById('minimap');
 const mctx = minimap.getContext('2d');
@@ -32,6 +33,7 @@ export function redrawMinimapBase() {
   g.clearRect(0, 0, base.width, base.height);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = tileIndex(x, y), o = G.objectAt[i];
+    if (fogOn() && !G.fog.seen[i]) continue;   // nunca visto: fica preto
     g.fillStyle = o && o.kind === 'r' ? RESOURCE_COLORS[o.type] : tileColor(i);
     const a = toMini(x, y), b = toMini(x + 1, y), c = toMini(x + 1, y + 1), d = toMini(x, y + 1);
     g.beginPath();
@@ -41,13 +43,16 @@ export function redrawMinimapBase() {
 }
 
 export function drawMinimap() {
+  if (fogOn() && G.fog.dirty) { G.fog.dirty = false; redrawMinimapBase(); }
   mctx.clearRect(0, 0, minimap.width, minimap.height);
   if (base) mctx.drawImage(base, 0, 0);
   for (const b of G.buildings) {
+    if (!canSee(b)) continue;
     const [x, y] = toMini(b.x + b.size / 2, b.y + b.size / 2);
     mctx.fillStyle = TEAM_COLORS[b.team]; mctx.fillRect(x - 5, y - 3, 10, 6);
   }
   for (const u of G.units) {
+    if (!canSee(u)) continue;
     const [x, y] = toMini(u.x, u.y);
     mctx.fillStyle = u.team ? '#ff6a55' : '#7fb2ff'; mctx.fillRect(x - 2, y - 2, 4, 4);
   }
