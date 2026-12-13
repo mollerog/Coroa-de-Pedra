@@ -28,7 +28,7 @@ const GW = N * TILE_W, GH = N * TILE_H, OX = GW / 2;     // imagem do chão no z
 const RES = 0.5;                                         // resolução do campo de cores
 const CW = 512, CH = 256;                                // tamanho de um bloco (zoom 1)
 const COLS = Math.ceil(GW / CW), ROWS = Math.ceil(GH / CH);
-const BUDGET_PX = 16e6, REBUILD_MS = 6, SETTLE_MS = 160;
+const BUDGET_PX = 16e6, REBUILD_MS = 6, SETTLE_MS = 160, MARGIN = 2;
 
 // ---------------------------------------------------------------------
 // Ruído determinístico (por mapa)
@@ -294,23 +294,26 @@ function chunkRect(i, j) { return [i * CW, j * CH, Math.min(GW, (i + 1) * CW), M
 function buildChunk(i, j, k, old) {
   const z = cam.zoom, s = z * view.dpr, R = chunkRect(i, j);
   const U0 = Math.floor(R[0] * s), V0 = Math.floor(R[1] * s), U1 = Math.floor(R[2] * s), V1 = Math.floor(R[3] * s);
-  const w = Math.max(1, U1 - U0), h = Math.max(1, V1 - V0);
-  const canvas = old && old.canvas.width === w && old.canvas.height === h ? old.canvas : document.createElement('canvas');
-  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  // MARGIN px de chão de verdade em volta: ao esticar o bloco, a placa de
+  // vídeo mistura a borda com essa margem, e não com transparente (linhas)
+  const w = Math.max(1, U1 - U0), h = Math.max(1, V1 - V0), cw = w + 2 * MARGIN, ch = h + 2 * MARGIN;
+  const canvas = old && old.canvas.width === cw && old.canvas.height === ch ? old.canvas : document.createElement('canvas');
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   const g = canvas.getContext('2d');
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
-  g.setTransform(s, 0, 0, s, -U0, -V0);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
+  g.setTransform(s, 0, 0, s, MARGIN - U0, MARGIN - V0);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   // recorte no losango do mapa: borda lisa (o campo passa um pouco dela)
   g.beginPath(); g.moveTo(OX, 0); g.lineTo(GW, GH / 2); g.lineTo(OX, GH); g.lineTo(0, GH / 2); g.closePath(); g.clip();
-  const pad = 2;
+  const pad = 2 + Math.ceil(MARGIN / s * RES);
   const sx = Math.max(0, R[0] * RES - pad), sy = Math.max(0, R[1] * RES - pad);
   const sw = Math.min(field.width - sx, (R[2] - R[0]) * RES + 2 * pad), sh = Math.min(field.height - sy, (R[3] - R[1]) * RES + 2 * pad);
   g.drawImage(field, sx, sy, sw, sh, sx / RES, sy / RES, sw / RES, sh / RES);
-  if (style.detail) drawDetails(g, R, z);
-  if (style.shadows) bakeShadows(g, OX, casters.values(), R);
+  const M = MARGIN / s, RM = [R[0] - M, R[1] - M, R[2] + M, R[3] + M];
+  if (style.detail) drawDetails(g, RM, z);
+  if (style.shadows) bakeShadows(g, OX, casters.values(), RM);
   if (old) chunkPx -= old.px;
-  const e = { canvas, zoom: z, dpr: view.dpr, U0, V0, used: frame, px: w * h, dirty: false };
+  const e = { canvas, zoom: z, dpr: view.dpr, U0, V0, w, h, used: frame, px: cw * ch, dirty: false };
   chunks.set(k, e); chunkPx += e.px;
   return e;
 }
@@ -359,7 +362,8 @@ export function drawGround() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
     const R = chunkRect(i, j);
-    const x0 = Ox + R[0] * s, y0 = Oy + R[1] * s, x1 = Ox + R[2] * s, y1 = Oy + R[3] * s;
+    // bordas em pixel físico inteiro, iguais para os vizinhos (sem frestas)
+    const x0 = Ox + Math.floor(R[0] * s), y0 = Oy + Math.floor(R[1] * s), x1 = Ox + Math.floor(R[2] * s), y1 = Oy + Math.floor(R[3] * s);
     if (x1 < 0 || y1 < 0 || x0 > W0 || y0 > H0) continue;
     const k = i + ',' + j;
     let e = chunks.get(k);
@@ -369,13 +373,17 @@ export function drawGround() {
       e = buildChunk(i, j, k, e);
       spent += performance.now() - t0;
     }
-    if (e && e.dpr === dpr) {
+    if (e && e.dpr === dpr && e.zoom === z) {
       e.used = frame;
-      if (e.zoom === z) ctx.drawImage(e.canvas, Ox + e.U0, Oy + e.V0);
-      else { const q = z / e.zoom; ctx.drawImage(e.canvas, Ox + e.U0 * q, Oy + e.V0 * q, e.canvas.width * q, e.canvas.height * q); }
+      ctx.drawImage(e.canvas, MARGIN, MARGIN, e.w, e.h, x0, y0, e.w, e.h);
+    } else if (e && e.dpr === dpr) {
+      // zoom mudando: o bloco antigo esticado no lugar exato do novo,
+      // com 1 px a mais para cobrir o arredondamento da borda
+      e.used = frame;
+      ctx.drawImage(e.canvas, MARGIN, MARGIN, e.w, e.h, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
     } else {
       // ainda sem bloco: o campo de cores esticado (sem detalhes)
-      ctx.drawImage(field, R[0] * RES, R[1] * RES, (R[2] - R[0]) * RES, (R[3] - R[1]) * RES, x0, y0, x1 - x0, y1 - y0);
+      ctx.drawImage(field, R[0] * RES, R[1] * RES, (R[2] - R[0]) * RES, (R[3] - R[1]) * RES, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
     }
   }
   ctx.restore();
