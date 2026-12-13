@@ -775,7 +775,7 @@ function showOverlay(html) {
   $('overlayContent').innerHTML = html;
   $('overlay').style.display = 'grid';
   $('overlayContent').querySelectorAll('[data-level]').forEach(btn => {
-    btn.onclick = () => { lastLevel = btn.dataset.level; app.paused = false; onStart(lastLevel); };
+    btn.onclick = () => { lastLevel = btn.dataset.level; levelPicked = true; app.paused = false; onStart(lastLevel); };
   });
   const cont = $('overlayContent').querySelector('#continue');
   if (cont) cont.onclick = () => { app.paused = false; onStart('continue'); };
@@ -812,7 +812,7 @@ function syncMute() { const m = $('optMute'); if (m) m.textContent = audio.muted
 const soundHtml = () => `<div class="opts"><label>Volume <input type="range" id="optVol" min="0" max="100" value="${Math.round(audio.volume * 100)}"></label>
   <button id="optMute">${audio.muted ? 'Ligar som' : 'Sem som'}</button></div>`;
 const speedHtml = () => `<div class="opts">Velocidade ${[1, 1.5, 2].map(v => `<button data-speed="${v}" class="${app.speed === v ? 'main' : ''}">${String(v).replace('.', ',')}x</button>`).join('')}</div>`;
-const fogHtml = () => `<label class="opts"><input type="checkbox" id="optFog" ${prefs.fog ? 'checked' : ''}> Névoa de guerra (só vê o que suas unidades enxergam)</label>`;
+const fogHtml = () => `<label class="opts"><input type="checkbox" id="optFog" ${prefs.fog ? 'checked' : ''}><span>Névoa de guerra (só vê o que suas unidades enxergam)</span></label>`;
 function continueHtml() {
   const s = savedInfo();
   if (!s) return '';
@@ -850,6 +850,17 @@ const LEVEL_INFO = {
   normal: 'equilibrado: ele reage ao seu exército',
   hard: 'coleta mais rápido, ataca cedo e vai até a Era V',
 };
+// cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
+let levelPicked = false;
+const levelCard = (id, d, i) => {
+  const sel = id === lastLevel;
+  const pips = [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+  const tag = sel ? `<em class="lvtag">${levelPicked ? 'Última escolha' : 'Recomendado'}</em>` : '';
+  return `<button class="levelcard${sel ? ' sel' : ''}" data-level="${id}" aria-label="${d.name}: ${LEVEL_INFO[id]}">
+    <span class="lvpips" aria-hidden="true">${pips}</span>
+    <span class="lvtext"><span class="lvname">${d.name}${tag}</span><span class="lvinfo">${LEVEL_INFO[id]}</span></span>
+    <span class="lvgo" aria-hidden="true">›</span></button>`;
+};
 export function showIntro(panel = 'main') {
   $('app').classList.add('titlemode');
   const logo = `<div class="logo">${icon('age', 'crown')}<h1>Coroa de Pedra</h1><p class="tagline">Erga um reino. Derrube o outro.</p></div>`;
@@ -857,8 +868,8 @@ export function showIntro(panel = 'main') {
   if (panel === 'new') body = `<div class="menu-card">
     <h2>Nova partida</h2>
     <p class="dim">Você começa com um acampamento e três aldeões. Avance pelas 5 eras até o castelo. O reino vermelho faz o mesmo no outro canto do mapa: derrube a base dele antes que ele derrube a sua.</p>
-    <div class="levelcards">${Object.entries(DIFFICULTY).map(([id, d]) =>
-      `<button class="levelcard${id === lastLevel ? ' main' : ''}" data-level="${id}"><b>${d.name}</b><small>${LEVEL_INFO[id]}</small></button>`).join('')}</div>
+    <div class="levelcards">${Object.entries(DIFFICULTY).map(([id, d], i) =>
+      levelCard(id, d, i)).join('')}</div>
     ${fogHtml()}
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva.</small></p>' : ''}
     <button class="wide" data-panel="main">Voltar</button></div>`;

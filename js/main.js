@@ -122,6 +122,13 @@ buildIcons();      // gera os ícones da interface a partir dos desenhos do jogo
 decorateStatic();
 showIntro();
 requestAnimationFrame(loop);
+// Tudo pronto: some a tela de carregamento (depois do primeiro desenho)
+requestAnimationFrame(() => {
+  const boot = document.getElementById('boot');
+  if (!boot) return;
+  boot.classList.add('out');
+  setTimeout(() => boot.remove(), 400);
+});
 
 // Acesso para testes e depuração pelo console do navegador: window.game.G
 window.game = { get G() { return G; }, updateGame, startGame, saveGame, app };

@@ -338,16 +338,31 @@ small img.ic-r[src] { vertical-align: -2px; }
 .title .tagline { margin: 6px 0 0; font-size: 16px; color: #e8dfc8; text-shadow: 0 2px 6px rgba(0,0,0,.9); }
 .menu-main { width: min(320px, 100%); display: flex; flex-direction: column; gap: 4px; }
 .menu-main button.wide { min-height: 50px; font-size: 18px; background: rgba(22,38,27,.92); box-shadow: 0 4px 14px rgba(0,0,0,.45); }
-.menu-main button.wide.main { background: var(--gold); color: #1b1408; }
+.menu-main button.wide.main { background: var(--gold); border-color: #f5d27a; color: #1b1408; }
 .menu-main .dim { text-shadow: 0 1px 4px #000; }
 .menu-main .version { margin-top: 10px; color: #cfd8c4; text-shadow: 0 1px 4px #000; }
 .menu-card { width: 100%; background: rgba(16,28,20,.94); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; text-align: left; box-shadow: 0 10px 30px rgba(0,0,0,.5); max-height: calc(100dvh - 40px); overflow: auto; }
 .menu-card h2 { font: 700 26px/1.1 Cinzel, serif; margin: 0 0 8px; color: var(--gold); }
 .levelcards { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
-.levelcard { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; text-align: left; min-height: 56px; }
-.levelcard b { font-size: 17px; }
-.levelcard.main b { color: #1b1408; }
-.levelcard small { font-size: 13px; opacity: .85; }
+/* v0.19.2: cartões de dificuldade — fundo escuro sempre, texto claro sempre; o escolhido ganha borda e brilho dourados */
+.levelcard {
+  flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px;
+  padding: 10px 12px 10px 14px; min-height: 64px; text-align: left; width: 100%;
+  background: rgba(22,38,27,.95); border: 1px solid var(--line); border-radius: 10px;
+}
+.levelcard:hover:not(:disabled) { background: #24402d; border-color: #5d8a68; }
+.levelcard .lvpips { display: flex; gap: 3px; flex: none; }
+.levelcard .lvpips i { width: 9px; height: 12px; background: #3a4f40; clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
+.levelcard .lvpips i.on { background: #c9c2a8; }
+.levelcard .lvtext { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.levelcard .lvname { font: 700 18px/1.15 Cinzel, serif; color: #f3e9cf; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.levelcard .lvinfo { font-size: 14px; font-weight: 400; line-height: 1.25; color: #cfc8b2; }
+.levelcard .lvgo { flex: none; font-size: 26px; line-height: 1; color: #8fa894; }
+.levelcard .lvtag { font: 700 11px/1 "Alegreya Sans", sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .06em;
+  color: #1b1408; background: var(--gold); padding: 3px 6px; border-radius: 4px; }
+.levelcard.sel { border: 2px solid var(--gold); padding: 9px 11px 9px 13px; background: linear-gradient(90deg, rgba(231,181,60,.20), rgba(22,38,27,.95) 70%); box-shadow: 0 0 0 3px rgba(231,181,60,.15); }
+.levelcard.sel .lvpips i.on { background: var(--gold); }
+.levelcard.sel .lvgo { color: var(--gold); }
 .warn { color: #ffb08a; }
 /* computador: menu à esquerda, cena à direita */
 @media (min-width: 800px) {
@@ -361,11 +376,9 @@ small img.ic-r[src] { vertical-align: -2px; }
   .title .logo .crown { width: 64px; height: 64px; }
   .title:has(.menu-card) { justify-content: center; }
 }
-.levelcard.main { background: var(--gold); border-color: var(--gold); color: #1b1408; }
-.levelcard.main b { color: #1b1408; }
-.levelcard.main small { color: #3a2a08; opacity: 1; }
-.menu-card label.opts { display: flex; gap: 10px; align-items: center; text-align: left; justify-content: flex-start; }
+.menu-card label.opts { display: flex; flex-wrap: nowrap; gap: 10px; align-items: center; text-align: left; justify-content: flex-start; }
 .menu-card label.opts input { flex: none; width: 20px; height: 20px; }
+.menu-card label.opts span { flex: 1; }
 /* atalhos dos grupos de controle */
 #groups { display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
 #groups:empty { display: none; }
