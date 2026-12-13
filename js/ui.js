@@ -563,6 +563,8 @@ const CONTROLS_HTML = `
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); clique direito ou Esc para · + / −: velocidade do jogo</li>
+  <li>Muralha: clique onde começa e depois onde termina · Portão: suas tropas passam, as do inimigo não</li>
+  <li>Curandeiro selecionado + clique direito numa tropa ferida: ele cura</li>
   <li>Mouse na borda da tela move a câmera</li></ul>
   <p><b>No celular</b></p>
   <ul><li>Toque numa unidade para selecionar (toque duplo seleciona todas do mesmo tipo)</li>
@@ -570,6 +572,7 @@ const CONTROLS_HTML = `
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme (depois de confirmar, sai do modo de construção)</li>
+  <li>Muralha: toque onde começa, toque onde termina e confirme</li>
   <li>Bandeira (com prédio selecionado): ponto de reunião das unidades novas</li>
   <li>Arraste um dedo para mover a câmera; use pinça para zoom</li></ul>`;
 
