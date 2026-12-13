@@ -3,8 +3,10 @@
 // Formas básicas usadas por todo o resto: polígono, caixa isométrica,
 // telhado em pirâmide, elipse, bandeira e barra de vida.
 // =====================================================================
-import { cam } from '../state.js';
+import { cam, G } from '../state.js';
 import { worldToScreen } from '../camera.js';
+import { matOf } from './palette.js';
+import { wallTexture, roofTexture, contactShade, seedOf } from './materials.js';
 
 export const canvas = document.getElementById('game');
 export let ctx = canvas.getContext('2d');
@@ -12,6 +14,19 @@ export let ctx = canvas.getContext('2d');
 export function setContext(c) { ctx = c; }
 
 const raise = (p, k) => [p[0], p[1] - k];
+
+// detail: desenha texturas e oclusão (desligado só em testes de custo)
+// seed: semente da construção que está sendo desenhada (variação)
+export const style = { detail: true, seed: 0, shadows: true, cache: true };
+
+// Partes animadas (bandeira, fogo, fumaça) de um desenho guardado em cache:
+// enquanto live.rec existe, em vez de desenhar, guarda a chamada para
+// repetir a cada quadro por cima da imagem guardada.
+export const live = { rec: null };
+export function animated(fn, ...args) {
+  if (live.rec) { live.rec.push([fn, args]); return; }
+  fn(...args);
+}
 
 export function poly(points, fill) {
   ctx.beginPath();
@@ -37,11 +52,22 @@ export function floor(x, y, w, d, fill) {
 // colors = [topo, face esquerda, face direita]. base = altura onde começa.
 export function box(x, y, w, d, h, colors, base = 0) {
   const [top, left, right] = colors;
-  const H = h * cam.zoom, B = base * cam.zoom;
+  const z = cam.zoom, H = h * z, B = base * z;
   const n = worldToScreen(x, y), e = worldToScreen(x + w, y);
   const s = worldToScreen(x + w, y + d), wv = worldToScreen(x, y + d);
-  poly([raise(wv, B), raise(s, B), raise(s, B + H), raise(wv, B + H)], left);
-  poly([raise(s, B), raise(e, B), raise(e, B + H), raise(s, B + H)], right);
+  const fl = [raise(wv, B), raise(s, B), raise(s, B + H), raise(wv, B + H)];
+  const fr = [raise(s, B), raise(e, B), raise(e, B + H), raise(s, B + H)];
+  poly(fl, left);
+  poly(fr, right);
+  if (style.detail && H >= 3) {
+    const mat = colors.mat || matOf(top);
+    if (mat) {
+      const seed = seedOf(x, y, w, d, base, h) ^ style.seed;
+      wallTexture(ctx, fl, mat, z, seed);
+      wallTexture(ctx, fr, mat, z, seed + 7);
+    }
+    if (!base) { contactShade(ctx, fl, z); contactShade(ctx, fr, z); }
+  }
   poly([raise(n, B + H), raise(e, B + H), raise(s, B + H), raise(wv, B + H)], top);
 }
 
@@ -53,6 +79,12 @@ export function pyramid(x, y, w, d, base, height, colorLeft, colorRight) {
   const c = worldToScreen(x + w / 2, y + d / 2), apex = [c[0], c[1] - B - height * cam.zoom];
   poly([n, e, apex], colorRight); poly([wv, n, apex], colorLeft);
   poly([wv, s, apex], colorLeft); poly([s, e, apex], colorRight);
+  const mat = style.detail && matOf(colorLeft);
+  if (mat) {   // só as duas águas da frente aparecem
+    const seed = seedOf(x, y, w, d, base, height) ^ style.seed;
+    roofTexture(ctx, wv, s, apex, null, mat, cam.zoom, seed);
+    roofTexture(ctx, s, e, apex, null, mat, cam.zoom, seed + 3);
+  }
 }
 
 // Porta/abertura numa face frontal, entre os pontos do chão a e b
@@ -62,6 +94,7 @@ export function doorway(a, b, height, fill) {
 }
 
 export function flag(point, height, color, time) {
+  if (live.rec) { live.rec.push([flagAt, [point, height, color, time - (G ? G.time : 0)]]); return; }
   const z = cam.zoom, [x, y] = point;
   ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 1.5 * z;
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - height * z); ctx.stroke();
@@ -73,6 +106,9 @@ export function flag(point, height, color, time) {
   ctx.lineTo(x, y - height * z + 7 * z);
   ctx.fill();
 }
+
+// Bandeira guardada no cache: o tempo é relativo ao relógio atual
+function flagAt(point, height, color, dt) { flag(point, height, color, (G ? G.time : 0) + dt); }
 
 export function bar(cx, y, width, fraction, color) {
   ctx.fillStyle = 'rgba(0,0,0,.6)';

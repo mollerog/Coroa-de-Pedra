@@ -43,7 +43,7 @@ async function abrir(browser, opcoes) {
 const montar = (page, opcoes) => page.evaluate(async o => (await import('/tools/arte/cena.js')).montarCena(o), opcoes);
 const olhar = (page, vista, zoom) => page.evaluate(async ([v, z]) => (await import('/tools/arte/cena.js')).olhar(v, z), [vista, zoom]);
 const foto = async (page, nome, lista) => {
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(500);   // zoom parado: o cache de desenhos fica nítido
   const arquivo = nome + '.jpg';
   await page.screenshot({ path: path.join(saida, arquivo), type: 'jpeg', quality: 85 });
   lista.push(arquivo);

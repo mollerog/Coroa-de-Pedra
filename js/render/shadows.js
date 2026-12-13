@@ -1,0 +1,146 @@
+// =====================================================================
+// SOMBRAS PROJETADAS
+// Um passe só, desenhado no chão antes de qualquer objeto: o sol fica no
+// alto à esquerda (ver palette.js), então toda sombra cai para a direita
+// e um pouco para baixo, com comprimento proporcional à altura.
+// Todas as formas vão num único caminho preenchido de uma vez: onde duas
+// sombras se cruzam o chão não fica duas vezes mais escuro.
+// Como é desenhada antes, a sombra nunca cobre unidades nem prédios.
+// =====================================================================
+import { BUILDINGS, UPGRADE, TILE_W, TILE_H } from '../config.js';
+import { G, cam } from '../state.js';
+import { worldToScreen } from '../camera.js';
+import { ctx } from './draw.js';
+import { SUN, SHADOW_FILL } from './palette.js';
+
+// Altura (px do mundo) da massa principal de cada construção e recuo do
+// contorno dela dentro do lote
+const MASS = {
+  house: [24, 0.25], store: [18, 0.2], barracks: [32, 0.25], stable: [26, 0.3], blacksmith: [20, 0.2],
+  tower: [44, 0.12], stonetower: [62, 0.1], siege: [28, 0.25], chapel: [30, 0.2],
+};
+const BASE_MASS = [[16, 1.3], [24, 0.6], [32, 0.4], [44, 0.25], [52, 0.2]];   // por era
+
+// Projeção usada agora: a tela (por quadro) ou a imagem do chão (zoom 1)
+let P = worldToScreen, Z = () => cam.zoom;
+const HW = TILE_W / 2, HH = TILE_H / 2;
+
+// Envoltória convexa (cadeia monótona), no sentido positivo
+function hull(pts) {
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of pts) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
+// Sombra de um bloco (x, y, w, d) de altura h: o pé + o topo deslocado
+function block(path, x, y, w, d, h) {
+  const z = Z(), ox = SUN.dx * h * z, oy = SUN.dy * h * z;
+  const c = [P(x, y), P(x + w, y), P(x + w, y + d), P(x, y + d)];
+  const p = hull(c.concat(c.map(q => [q[0] + ox, q[1] + oy])));
+  // sentido igual ao das elipses (ângulo crescente), para o preenchimento unir
+  let area = 0;
+  for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; area += a[0] * b[1] - b[0] * a[1]; }
+  if (area < 0) p.reverse();
+  p.forEach((q, i) => i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1]));
+  path.closePath();
+}
+
+function blob(path, sx, sy, h, rx, ry) {
+  const z = Z();
+  path.moveTo(sx + SUN.dx * h * z + rx * z, sy + SUN.dy * h * z);
+  path.ellipse(sx + SUN.dx * h * z, sy + SUN.dy * h * z, rx * z, ry * z, 0, 0, Math.PI * 2);
+}
+
+function building(path, b) {
+  const { x, y, size } = b;
+  if (b.walkable) return;
+  const def = BUILDINGS[b.type];
+  if (b.progress < 1) { block(path, x + 0.3, y + 0.3, size - 0.6, size - 0.6, (4 + b.progress * 12) * b.progress); return; }
+  if (b.wall || b.gate) {
+    const stone = def.stone || (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0.5);
+    const h = b.gate ? (stone ? 28 : 22) : stone ? 26 : 14, T = stone ? 0.27 : 0.08;
+    const L = wallLinksOf(b);
+    block(path, x + 0.5 - T, y + 0.5 - T, 2 * T, 2 * T, h);
+    if (L[0]) block(path, x, y + 0.5 - T, 0.5, 2 * T, h);
+    if (L[1]) block(path, x + 0.5, y + 0.5 - T, 0.5, 2 * T, h);
+    if (L[2]) block(path, x + 0.5 - T, y, 2 * T, 0.5, h);
+    if (L[3]) block(path, x + 0.5 - T, y + 0.5, 2 * T, 0.5, h);
+    return;
+  }
+  const [h, inset] = def.base ? BASE_MASS[(b.era || (G.age ? G.age[b.team] : 1)) - 1] : MASS[b.type] || [20, 0.25];
+  block(path, x + inset, y + inset, size - 2 * inset, size - 2 * inset, h);
+}
+
+function wallLinksOf(b) {
+  if (b.links) return b.links;
+  const N = G.objectAt.length ** 0.5;
+  return [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
+    const x = b.x + dx, y = b.y + dy;
+    if (x < 0 || y < 0 || x >= N || y >= N) return false;
+    const o = G.objectAt[y * N + x];
+    return !!o && o.kind === 'b' && o.team === b.team && (o.wall || o.gate);
+  });
+}
+
+function tree(path, r) {
+  const [sx, sy] = P(r.x + 0.5, r.y + 0.5);
+  blob(path, sx, sy, 22, 12, 5.5);      // copa
+  blob(path, sx, sy, 6, 4, 2.2);        // tronco
+}
+
+// Fica parado a partida toda (até ser cortado/derrubado): vai assado no chão.
+// Prédio inimigo nunca: a sombra assada apareceria mesmo sob a névoa.
+export function isStatic(e) {
+  if (e.kind === 'r') return e.type === 'tree';
+  if (e.kind !== 'b' || e.team !== 0 || e.walkable || e.progress < 1 || e.upgradeFrom) return false;
+  return !(UPGRADE[e.type] && G.wallRise && G.wallRise[e.team] > 0);
+}
+
+function caster(path, e) {
+  if (e.kind === 'r') tree(path, e);
+  else building(path, e);
+}
+
+// Retângulo (na imagem do chão, zoom 1) que a sombra de e pode ocupar
+export function shadowRect(e, ox) {
+  const s = e.size || 1, cx = (e.x - e.y) * HW + ox, top = (e.x + e.y) * HH;
+  if (e.kind === 'r') return [cx - 10, top + HH - 8, cx + 34, top + HH + 14];
+  // muralha: as vizinhas mudam de desenho (ligação) quando esta aparece/some
+  if (e.wall || e.gate) return [cx - 2 * TILE_W, top - TILE_H, cx + 2 * TILE_W + 30, top + 2 * TILE_H + 12];
+  return [cx - s * HW - 2, top - 2, cx + s * HW + 60 * SUN.dx + 4, top + s * TILE_H + 60 * SUN.dy + 4];
+}
+
+// Desenha as sombras assadas na imagem do chão g (origem ox), só dentro do retângulo
+export function bakeShadows(g, ox, casters, rect) {
+  P = (x, y) => [(x - y) * HW + ox, (x + y) * HH]; Z = () => 1;
+  try {
+    const path = new Path2D();
+    for (const e of casters) {
+      const r = shadowRect(e, ox);
+      if (rect && (r[2] < rect[0] || r[0] > rect[2] || r[3] < rect[1] || r[1] > rect[3])) continue;
+      caster(path, e);
+    }
+    g.fillStyle = SHADOW_FILL;
+    g.fill(path);
+  } finally { P = worldToScreen; Z = () => cam.zoom; }
+}
+
+// Por quadro: só o que se mexe ou muda (unidades, obras, prédio inimigo)
+export function drawShadows(list) {
+  const path = new Path2D();
+  for (const [, e] of list) {
+    if (e.kind === 'u') {
+      const [sx, sy] = worldToScreen(e.x, e.y);
+      const big = e.type === 'cavalry' || e.type === 'catapult' || e.type === 'bombard' ? 1.5 : 1;
+      blob(path, sx, sy, 11 * big, 6 * big, 2.6 * big);
+    } else if (!isStatic(e)) {
+      if (e.kind === 'b') building(path, e);
+      else if (e.type === 'tree') tree(path, e);
+    }
+  }
+  ctx.fillStyle = SHADOW_FILL;
+  ctx.fill(path);
+}

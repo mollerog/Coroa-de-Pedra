@@ -7,7 +7,8 @@
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { G, cam } from '../state.js';
 import { worldToScreen } from '../camera.js';
-import { ctx, ellipse, poly } from './draw.js';
+import { ctx, ellipse, poly, style } from './draw.js';
+import { drawCached } from './cache.js';
 
 const SKIN = '#e3b98f';
 const CARRY_COLORS = { wood: '#8a5a2b', gold: '#f0c23a', food: '#cc3b35' };
@@ -32,8 +33,15 @@ export function drawResource(r) {
   ctx.restore();
 }
 
+// Com cache: todas as árvores do mesmo tipo usam a mesma imagem guardada
+export function drawResourceCached(r) {
+  if (!style.cache) return drawResource(r);
+  const v = r.type === 'tree' ? (r.id % 3 === 0 ? 'pine' : 'round') : r.type === 'berry' ? Math.ceil(r.amount / 25) : '';
+  drawCached('res|' + r.type + v, 'r', worldToScreen(r.x + 0.5, r.y + 0.5), [22, 44, 22, 12], () => drawResource(r));
+}
+
 function drawTree(r) {
-  ellipse(4, 2, 12, 5, 'rgba(0,0,0,.25)');
+  ellipse(1, 1, 6, 2.6, 'rgba(0,0,0,.28)');   // contato; a sombra projetada vem do passe de sombras
   ctx.fillStyle = '#5a3b22'; ctx.fillRect(-2, -14, 4, 14);
   if (r.id % 3 === 0) {
     // pinheiro

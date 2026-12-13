@@ -11,10 +11,12 @@ import { fogOn, canSee } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { canPlace, ghostPosition, isLine, plannedLine } from '../buildings.js';
-import { ctx, ellipse, floor, bar, flag } from './draw.js';
+import { ctx, ellipse, floor, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
-import { drawUnit, drawResource } from './sprites.js';
-import { drawBuilding } from './buildings.js';
+import { drawUnit, drawResourceCached } from './sprites.js';
+import { drawBuilding, drawBuildingCached } from './buildings.js';
+import { beginFrame } from './cache.js';
+import { drawShadows } from './shadows.js';
 
 export const selectionBox = { active: false, x0: 0, y0: 0, x1: 0, y1: 0 };
 
@@ -25,10 +27,7 @@ export function render() {
   ctx.fillRect(0, 0, view.w, view.h);
   if (!G) return;
 
-  drawGround();
-  drawSelectedBuildingOutlines();
-  drawPlacementTiles();
-
+  beginFrame();
   // Só desenha o que aparece na tela
   const margin = 140 * z;
   const visible = (x, y) => {
@@ -40,11 +39,17 @@ export function render() {
   // Fazenda é plana: fica atrás de tudo que está em cima dela
   for (const b of G.buildings) if (visible(b.x + b.size / 2, b.y + b.size / 2) && canSee(b)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size, b]);
   for (const u of G.units) if (visible(u.x, u.y) && canSee(u)) list.push([u.x + u.y, u]);
+
+  drawGround();
+  if (style.shadows) drawShadows(list);   // sombras projetadas: no chão, antes de tudo
+  drawSelectedBuildingOutlines();
+  drawPlacementTiles();
+
   list.sort((a, b) => a[0] - b[0]);
   for (const [, e] of list) {
     if (e.kind === 'u') drawUnit(e);
-    else if (e.kind === 'b') drawBuilding(e);
-    else drawResource(e);
+    else if (e.kind === 'b') drawBuildingCached(e);
+    else drawResourceCached(e);
   }
 
   drawSilhouettes(list);

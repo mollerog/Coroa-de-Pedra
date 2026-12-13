@@ -58,10 +58,14 @@ Se o código divergir desta tabela, o código vale: atualize a tabela.
 
 ## Arquitetura recomendada para arte procedural
 
-- **Biblioteca de arte** em `js/render/` (sugestão: `palette.js` para cores e luz, `materials.js` para texturas de face, `cache.js` para os canvas em cache). Desenhos de construções e unidades usam essas funções.
-- **Cache por canvas fora da tela** para tudo que é estático: corpo do prédio por `(tipo, time, era, estado, faixa de zoom)`, árvores por `(variante, faixa de zoom)`. Partes animadas (bandeira, fogo, portão abrindo, fumaça) continuam desenhadas ao vivo por cima.
-  - Faixas de zoom (ex.: 0,5 / 1 / 1,8) evitam desenho borrado; considere `devicePixelRatio`.
-  - Cache tem limite de memória; prefira poucas faixas e limpe o que não é usado.
+- **Biblioteca de arte (feita na Etapa 1)** em `js/render/`:
+  - `palette.js`: luz única (`LIGHT`: topo 1,00 · esquerda 0,82 · direita 0,67), direção do sol para sombras (`SUN`: dx 0,72, dy 0,24 por px de altura), `faces(corDoTopo, material)` e `roof(esq, dir, material)`. **Toda cor de material nova nasce aqui**, nunca como array solto no desenho. A cor registra o material: `box`/`pyramid` descobrem sozinhos qual textura desenhar.
+  - `materials.js`: texturas recortadas na face (stone, wood, plaster, canvas, thatch, tiles, slate), oclusão de contato na base das paredes e `rng`/`seedOf` (semente pela posição no MUNDO, nunca pela tela). Detalhe menor que ~2,2 px na tela não é desenhado.
+  - `cache.js`: `drawCached(chave, assinatura, âncora, caixa, desenho)`. Construções prontas (chave = o objeto) e recursos (chave = variante, uma imagem para todas as árvores iguais). Refaz quando muda a assinatura, o zoom ou o DPR; durante a pinça estica a imagem velha e refaz nítido quando o zoom para (160 ms), com orçamento de 4 ms por quadro; limite de 14 Mpx com descarte do menos usado.
+  - Partes animadas dentro de um desenho em cache: chame `animated(fn, ...args)` (fogo, fumaça) ou `flag(...)`; elas são gravadas e redesenhadas todo quadro por cima. **Qualquer coisa que dependa de `G.time` dentro de um desenho de construção precisa passar por `animated`.**
+  - Assinatura (`buildingSig`): inclui tudo que muda a aparência (era, ligações da muralha, portão aberto). Estado visual novo (dano, aprimoramento) = acrescentar à assinatura, senão o cache mostra o desenho velho.
+  - `shadows.js`: sombras projetadas. As de coisas paradas (árvores, prédios prontos do jogador) ficam assadas na imagem do chão (`ground.js`, só o pedaço que mudou é refeito); as que mudam (unidades, obras, prédios inimigos, por causa da névoa) são desenhadas por quadro num único caminho. Altura de sombra de cada prédio: tabela `MASS`/`BASE_MASS` (atualizar quando o desenho crescer).
+  - Chaves de teste em `style` (draw.js): `detail`, `shadows`, `cache`.
 - **Chão:** tudo que é fixo (transições, manchas, decoração do terreno) vai para a imagem pré-desenhada do chão, que já existe. Custo zero por quadro.
 - **Nível de detalhe:** abaixo de um zoom mínimo, pule textura fina; acima, desenhe mais.
 - **Qualidade gráfica** (alto/baixo) como opção do menu se o celular não aguentar o nível alto.
@@ -70,6 +74,7 @@ Se o código divergir desta tabela, o código vale: atualize a tabela.
 
 - Ferramentas: `tools/arte/cena.js` (cena de referência fixa, sem sorteio) e `node tools/arte/linha-de-base.cjs galeria|medir|tudo <pasta>`. Para refazer o "antes" de uma versão antiga, rode o script num `git worktree` daquele commit.
 - Linha de base (v0.17, CPU 4× mais lenta, mediana de 3 rodadas; detalhes em `docs/arte/etapa-0-auditoria.md`): visão geral 0,45 = 39,1 ms; construções 1,0 = 19,8 ms; multidão (182 unidades) 0,8 = 42,1 ms por quadro. Maiores custos: chão redimensionado pelo zoom, construções (~0,4 ms cada), unidades (~0,11 ms cada). O ruído entre rodadas chega a ~12%.
+- Depois da Etapa 1 (v0.18.0, mesma medição): visão geral 26,7 ms; construções 16,2 ms; multidão 39,9 ms. Cache e sombras assadas pagaram as texturas e as sombras com folga. O p95 da multidão oscila entre ~41 e ~58 ms de uma rodada para outra (ruído, com ou sem sombras).
 - Regra de partida: o tempo médio por quadro não pode subir mais de **20%** em relação à linha de base, medido no Chromium com CPU limitada em 4×. Esse número é uma proposta e deve ser confirmado no celular real do usuário.
 - Memória extra de cache e do chão: registrar o tamanho dos canvas criados. Canvas grandes demais quebram em celulares.
 - Gradientes, `shadowBlur`, `filter` e composição são caros por quadro: só dentro de cache ou no chão pré-desenhado.
