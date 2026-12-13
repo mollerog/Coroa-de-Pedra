@@ -66,6 +66,9 @@ js/
 - Cada unidade tem um `state`: `idle`, `move`, `gather`, `build` ou `attack`. O arquivo `units.js` decide o que ela faz em cada um.
 - A tela é isométrica: `camera.js` converte coordenadas do mundo em pixels e vice-versa.
 - Os objetos são desenhados do fundo para a frente, ordenados por `x + y`.
+- Caminhos (`pathfinding.js`): dá para passar na diagonal entre dois recursos (árvore, ouro, frutas), mas não entre prédios ou água. Destino inalcançável: a unidade vai o mais perto possível.
+- Combate (`combat.js`): militares parados socorrem aliados atacados por perto. Quem "marcha para lutar" (atacantes da IA e o **⚔ Atacar**/tecla Q do jogador) enfrenta as unidades que encontra no caminho.
+- Construção: vários aldeões constroem mais rápido, com retorno decrescente; ao terminar, cada um vai para a próxima fundação a até 8 casas.
 
 ## Depuração
 
