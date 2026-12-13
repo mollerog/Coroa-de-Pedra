@@ -33,9 +33,9 @@ export const RESOURCE_SEARCH_RADIUS = 10;
 //   secondBarracksAt = com quantos aldeões constrói um 2º quartel
 // ---------------------------------------------------------------------
 export const DIFFICULTY = {
-  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 420, firstAttackSize: 4, attackGrowth: 2, courage: 1.5, secondBarracksAt: 99 },
-  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 3, courage: 1.2, secondBarracksAt: 99 },
-  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, courage: 1.0, secondBarracksAt: 14 },
+  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 420, firstAttackSize: 4, attackGrowth: 2, courage: 1.0, secondBarracksAt: 99, maxArmy: 6 },
+  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 3, courage: 1.2, secondBarracksAt: 99, maxArmy: 10 },
+  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, courage: 1.0, secondBarracksAt: 14, maxArmy: 30 },
 };
 
 // ---------------------------------------------------------------------

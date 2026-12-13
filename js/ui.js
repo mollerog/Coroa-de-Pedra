@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY } from './config.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP } from './config.js';
 import { G, app, canAfford, resourcesOf } from './state.js';
 import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
@@ -12,6 +12,7 @@ const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const isTouch = () => matchMedia('(pointer:coarse)').matches;
 const PLURAL = { villager: 'Aldeões', soldier: 'Soldados', archer: 'Arqueiros' };
+const SHORT = { villager: 'Ald', soldier: 'Sol', archer: 'Arq' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -43,6 +44,9 @@ const CLEAR = { id: 'clear', label: '✖ Desselecionar' };
 
 function currentActions() {
   if (G.placing) return placingActions();
+  if (G.attackMove) return [
+    { id: 'hint', label: isTouch() ? 'Toque no destino' : 'Clique no destino', sub: 'o exército luta no caminho', inert: true },
+    { id: 'cancelamove', label: '✖ Cancelar', sub: 'ataque' }];
   const list = mainActions();
   if (G.selection.length) list.push(CLEAR);
   return list;
@@ -65,9 +69,11 @@ function mainActions() {
     const b = own[0];
     if (b.progress < 1 || !BUILDINGS[b.type].train) return [];
     const list = BUILDINGS[b.type].train.map(t => ({ id: 'train:' + t, label: UNITS[t].name, sub: costHtml(UNITS[t].cost), cost: UNITS[t].cost }));
+    // Fila compacta: quadradinho com a sigla, barra de progresso e ✖ (toque cancela)
     b.queue.forEach((t, i) => list.push({
-      id: 'unqueue:' + i, cls: 'queued', label: UNITS[t].name + ' ✖',
-      sub: i === 0 ? `treinando ${Math.floor(b.queueTime / UNITS[t].time * 100)}%` : 'na fila',
+      id: 'unqueue:' + i, cls: 'qitem', label: `${SHORT[t]}<b>✖</b>`,
+      sub: `<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
+      title: UNITS[t].name + (i === 0 ? ' (treinando)' : ' (na fila)') + ' — toque para cancelar',
     }));
     return list;
   }
@@ -77,6 +83,7 @@ function mainActions() {
   const list = [];
   if (units.some(u => u.type === 'villager'))
     BUILD_MENU.forEach(t => list.push({ id: 'build:' + t, label: BUILDINGS[t].name, sub: costHtml(BUILDINGS[t].cost), cost: BUILDINGS[t].cost }));
+  if (units.some(u => u.type !== 'villager')) list.push({ id: 'amove', label: '⚔ Atacar', sub: 'luta no caminho' });
   list.push({ id: 'stop', label: 'Parar' });
   return list;
 }
@@ -88,13 +95,18 @@ function onActionClick(e) {
   switch (action) {
     case 'cancel': G.placing = null; G.placeAt = false; break;
     case 'clear': G.selection = []; break;
-    case 'stop': G.selection.forEach(u => { if (u.kind === 'u') { u.state = 'idle'; u.path = null; u.target = null; } }); break;
+    case 'stop': G.selection.forEach(u => { if (u.kind === 'u') { u.state = 'idle'; u.path = null; u.target = null; u.amove = null; } }); break;
+    case 'amove': G.attackMove = true; break;
+    case 'cancelamove': G.attackMove = false; break;
     case 'build':
       if (!canAfford(BUILDINGS[arg].cost)) { toast('Recursos insuficientes'); return; }
       G.placing = arg; G.placeAt = false;
       if (isTouch()) G.hover = null;   // no celular a prévia só aparece depois do toque
       break;
-    case 'confirm': placeBuilding(...G.hover); if (!G.placing) G.placeAt = false; break;
+    case 'confirm':
+      // Depois de confirmar continua no modo de construção (para pôr outra ao lado)
+      if (placeBuilding(...G.hover) || !G.placing) { G.placeAt = false; if (isTouch()) G.hover = null; }
+      break;
     case 'train': trainUnit(G.selection[0], arg); break;
     case 'unqueue': cancelQueued(G.selection[0], Number(arg)); break;
   }
@@ -117,7 +129,7 @@ function renderActions() {
   const box = $('actions');
   if (key !== actionsKey) {
     actionsKey = key;
-    box.innerHTML = actions.map(a => `<button data-action="${a.id}" class="${a.cls || ''}"${a.inert ? ' tabindex="-1"' : ''}></button>`).join('');
+    box.innerHTML = actions.map(a => `<button data-action="${a.id}" class="${a.cls || ''}"${a.inert ? ' tabindex="-1"' : ''}${a.title ? ` title="${a.title}"` : ''}></button>`).join('');
   }
   [...box.children].forEach((btn, i) => {
     const a = actions[i];
@@ -168,7 +180,6 @@ function singleSelectionHtml(e) {
     const worker = G.units.some(u => u.state === 'gather' && u.target === e);
     return `${head}<small>restam ${e.amount} de comida · ${worker ? 'com fazendeiro' : 'sem fazendeiro'}</small>`;
   }
-  if (e.queue.length) return `${head}<small>toque num item da fila para cancelar</small>`;
   return head;
 }
 
@@ -199,6 +210,9 @@ export function updateUI() {
   const keep = G.buildings.find(b => b.type === 'keep');
   const keepIdle = keep && !keep.queue.length && used < cap && G.time > 10;
   $('btnHome').classList.toggle('warn', !!keepIdle);
+  // População cheia e nenhuma casa sendo feita: atalho para construir casa
+  const houseOnTheWay = G.buildings.some(b => b.team === 0 && b.type === 'house' && b.progress < 1);
+  $('btnPop').hidden = !(used >= cap && cap < MAX_POP && !houseOnTheWay);
   $('btnHome').title = keepIdle ? 'O castelo está parado: treine aldeões! (H)' : 'Ir até o castelo e selecioná-lo (H)';
   $('btnAlert').hidden = !(G.alertAt && G.time - G.alertAt.time < ALERT_SECONDS);
   $('btnSelect').classList.toggle('on', app.selectMode);
@@ -214,7 +228,24 @@ export function goHome(select = false) {
   const keep = G.buildings.find(b => b.type === 'keep');
   if (!keep) return;
   centerOn(keep.x + 1.5, keep.y + 2);
-  if (select) { G.selection = [keep]; G.placing = null; refreshActions(); updateUI(); }
+  if (select) { G.selection = [keep]; G.placing = null; G.attackMove = false; refreshActions(); updateUI(); }
+}
+
+// Pop. cheia: escolhe um aldeão (de preferência parado e perto do castelo)
+// e já abre a construção de Casa
+function popFullShortcut() {
+  const keep = G.buildings.find(b => b.type === 'keep');
+  const vs = G.units.filter(u => u.team === 0 && u.type === 'villager');
+  if (!vs.length) { toast('Você não tem aldeões'); return; }
+  const score = u => (u.state === 'idle' ? 0 : u.state === 'build' ? 1000 : 50) + (keep ? Math.hypot(u.x - keep.x - 1.5, u.y - keep.y - 1.5) : 0);
+  const v = vs.reduce((a, b) => score(b) < score(a) ? b : a);
+  G.selection = [v];
+  centerOn(v.x, v.y);
+  if (!canAfford(BUILDINGS.house.cost)) { toast('Falta madeira para a casa (30)'); refreshActions(); updateUI(); return; }
+  G.placing = 'house'; G.placeAt = false; G.attackMove = false;
+  if (isTouch()) G.hover = null;
+  toast(isTouch() ? 'Toque no mapa onde construir a casa' : 'Clique onde construir a casa');
+  refreshActions(); updateUI();
 }
 
 let idleIndex = 0;
@@ -232,6 +263,7 @@ function setupQuickButtons() {
   };
   $('btnHome').onclick = () => goHome(true);
   $('btnAlert').onclick = () => { if (G.alertAt) centerOn(G.alertAt.x, G.alertAt.y); };
+  $('btnPop').onclick = popFullShortcut;
   $('btnSelect').onclick = () => {
     app.selectMode = !app.selectMode;
     if (app.selectMode) toast('Arraste o dedo para selecionar uma área');
@@ -251,12 +283,14 @@ const CONTROLS_HTML = `
   <ul><li>Arraste com o botão esquerdo para selecionar unidades (clique duplo seleciona todas do mesmo tipo)</li>
   <li>Clique direito para mover, coletar, construir ou atacar</li>
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
+  <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
   <li>H: castelo · Esc: cancelar/desselecionar · P: pausar</li></ul>
   <p><b>No celular</b></p>
   <ul><li>Toque numa unidade para selecionar (toque duplo seleciona todas do mesmo tipo)</li>
   <li>Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem</li>
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
-  <li>Para construir: escolha a construção, toque no mapa e confirme</li>
+  <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
+  <li>Para construir: escolha a construção, toque no mapa e confirme (dá para pôr várias seguidas; Cancelar sai)</li>
   <li>Arraste um dedo para mover a câmera; use pinça para zoom</li></ul>`;
 
 export function setupUI(startGame) {

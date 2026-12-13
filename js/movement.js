@@ -112,12 +112,12 @@ export function moveUnits(units, tx, ty) {
         Math.floor(ty + 0.5 + py * side - fy * back), used);
       used.add(tileIndex(sx, sy));
 
-      u.state = 'move'; u.target = null; u.job = null;
+      u.state = 'move'; u.target = null; u.job = null; u.amove = null;
       u.groupSpeed = n > 1 ? groupSpeed : 0;
       u.stuckCount = 0; u.checkTimer = 0;
       u.path = findPath(u.x, u.y, { x: sx, y: sy }, true)
             || findPath(u.x, u.y, { x: sx, y: sy, size: 1 })
-            || findPath(u.x, u.y, { x: tx, y: ty, size: 1 });
+            || findPath(u.x, u.y, { x: tx, y: ty, size: 1 }, false, true);   // inalcançável: vai o mais perto possível
       if (!u.path) u.state = 'idle';
     });
   }
@@ -136,7 +136,7 @@ export function updateMove(u, dt) {
     if (u.stuckCount >= 3 && u.path && u.path.length <= 3) stopMoving(u);
   }
 }
-function stopMoving(u) { u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; }
+function stopMoving(u) { u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; u.amove = null; }
 
 // ---------------------------------------------------------------------
 // COLISÃO SUAVE ENTRE UNIDADES

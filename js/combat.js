@@ -20,15 +20,35 @@ export function nearestEnemy(pos, team, radius) {
   return best;
 }
 
+// Alvo para quem está em combate: soldados/arqueiros primeiro, aldeões depois
+export function nearestThreat(pos, team, radius) {
+  let best = null, bestD = radius;
+  for (const o of G.units) {
+    if (o.team === team || o.dead) continue;
+    const d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
+    if (d < bestD) { bestD = d; best = o; }
+  }
+  return best;
+}
+
+// Está marchando para lutar? (atacante da IA ou "atacar movendo" do jogador)
+export const isAggressive = u => !!(u.raider || u.amove);
+
 export function damage(target, amount, source) {
   if (target.dead) return;
   target.hp -= amount;
   target.hitFlash = 0.15;
-  // Soldados parados (ou inimigos andando) revidam
-  if (target.kind === 'u' && source && !source.dead && target.type !== 'villager' &&
-      (target.state === 'idle' || (target.state === 'move' && target.team === 1))) {
-    target.state = 'attack'; target.target = source; target.path = null;
+  // Revide: soldados parados revidam. Quem marcha para lutar também
+  // (mesmo andando ou atacando um prédio): unidade que bate tem prioridade.
+  if (target.kind === 'u' && source && !source.dead && source.kind === 'u' && target.type !== 'villager') {
+    const aggressive = isAggressive(target) || target.team === 1;
+    const busyWithBuilding = target.state === 'attack' && target.target && target.target.kind === 'b';
+    if (target.state === 'idle' || (aggressive && (target.state === 'move' || busyWithBuilding))) {
+      target.state = 'attack'; target.target = source; target.path = null;
+    }
   }
+  // Pedido de ajuda: militares parados perto de quem apanhou vão socorrer
+  if (source && !source.dead && source.kind === 'u' && source.team !== target.team) callForHelp(target, source);
   if (target.team === 0 && source && source.team === 1) {
     // Guarda onde foi o ataque (para o botão "Ir até o ataque" e o minimapa)
     const x = target.size ? target.x + target.size / 2 : target.x, y = target.size ? target.y + target.size / 2 : target.y;
@@ -38,6 +58,16 @@ export function damage(target, amount, source) {
   if (target.hp <= 0) kill(target);
 }
 
+const HELP_RADIUS = 7;
+function callForHelp(victim, attacker) {
+  const vx = victim.size ? victim.x + victim.size / 2 : victim.x, vy = victim.size ? victim.y + victim.size / 2 : victim.y;
+  for (const o of G.units) {
+    if (o.team !== victim.team || o.type === 'villager' || o.state !== 'idle' || o === victim) continue;
+    if (Math.hypot(o.x - vx, o.y - vy) > HELP_RADIUS) continue;
+    o.state = 'attack'; o.target = attacker; o.path = null; o.repathTimer = 0;
+  }
+}
+
 function shootArrow(x0, y0, x1, y1, height = 14) {
   G.effects.push({ kind: 'arrow', x0, y0, x1, y1, height, t: 0, duration: 0.3 });
 }
@@ -45,11 +75,7 @@ function shootArrow(x0, y0, x1, y1, height = 14) {
 // Atualiza uma unidade no estado 'attack'
 export function updateAttack(u, dt) {
   const t = u.target;
-  if (!t || t.dead) {
-    u.target = null; u.state = 'idle'; u.path = null;
-    if (u.raider) raid(u);
-    return;
-  }
+  if (!t || t.dead) { endFight(u); return; }
   const d = DEF[u.type], dist = distanceTo(u, t);
   const tx = t.size ? t.x + t.size / 2 : t.x, ty = t.size ? t.y + t.size / 2 : t.y;
 
@@ -71,7 +97,7 @@ export function updateAttack(u, dt) {
   if (!u.path || u.repathTimer <= 0) {
     u.repathTimer = 1;
     u.path = findPath(u.x, u.y, t.size ? t : { x: Math.floor(t.x), y: Math.floor(t.y), size: 1 });
-    if (!u.path) { u.state = 'idle'; u.target = null; return; }
+    if (!u.path) { endFight(u); return; }
   }
   followPath(u, dt);
 }
@@ -88,4 +114,27 @@ export function updateBuildingDefense(b, dt) {
   b.cooldown = d.cd;
   shootArrow(center.x, center.y, e.x, e.y, 40);
   damage(e, d.dmg, b);
+}
+
+// Acabou a luta (alvo morreu ou ficou inalcançável): atacante da IA escolhe
+// o próximo alvo; "atacar movendo" continua até o destino.
+export function endFight(u) {
+  u.target = null; u.state = 'idle'; u.path = null;
+  if (u.raider) { raid(u); return; }
+  if (u.amove) {
+    const dest = u.amove;
+    u.path = findPath(u.x, u.y, { x: dest[0], y: dest[1] }, true) || findPath(u.x, u.y, { x: dest[0], y: dest[1], size: 1 }, false, true);
+    if (u.path && u.path.length) { u.state = 'move'; u.amove = dest; u.checkTimer = 0; u.stuckCount = 0; }
+    else u.amove = null;
+  }
+}
+
+// Enquanto marcha ou bate num prédio, quem é agressivo olha em volta
+// (chamado a cada 0,5 s): se aparece uma unidade inimiga perto, vai lutar.
+export function lookForFight(u) {
+  if (!isAggressive(u)) return;
+  const busyWithBuilding = u.state === 'attack' && u.target && u.target.kind === 'b';
+  if (u.state !== 'move' && !busyWithBuilding) return;
+  const e = nearestThreat(u, u.team, 6);
+  if (e) { u.state = 'attack'; u.target = e; u.path = null; u.repathTimer = 0; }
 }

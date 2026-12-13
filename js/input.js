@@ -20,7 +20,7 @@ import { canvas } from './render/draw.js';
 import { selectionBox } from './render/renderer.js';
 import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
-import { commandAt } from './commands.js';
+import { commandAt, attackMoveAt } from './commands.js';
 import { placeBuilding } from './buildings.js';
 import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI } from './ui.js';
 
@@ -54,12 +54,17 @@ export function setupInput() {
     if (e.key === 'Escape' && G) {
       if (app.paused) resumeGame();
       else if (G.placing) { G.placing = null; G.placeAt = false; }
+      else if (G.attackMove) G.attackMove = false;
       else if (G.selection.length) G.selection = [];
       else showPauseMenu();
       refreshActions();
     }
     if (k === 'p' && app.running) { if (app.paused) resumeGame(); else showPauseMenu(); }
     if (k === 'h' && app.running && !app.paused) goHome(true);
+    // Q = atacar movendo (depois clique no destino). A é câmera (WASD).
+    if (k === 'q' && app.running && !app.paused && G.selection.some(u => u.kind === 'u' && u.team === 0 && u.type !== 'villager')) {
+      G.attackMove = true; refreshActions();
+    }
   });
   addEventListener('keyup', e => keysDown.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keysDown.clear());
@@ -142,6 +147,13 @@ function onUp(e) {
   }
   if (d.moved) return;   // foi só arrasto de câmera
 
+  // Atacar movendo: o próximo toque/clique é o destino (botão direito cancela)
+  if (G.attackMove) {
+    G.attackMove = false;
+    if (d.button !== 2) attackMoveAt(x, y);
+    refreshActions(); updateUI();
+    return;
+  }
   // Posicionando construção
   if (G.placing) {
     if (d.button === 2) { G.placing = null; G.placeAt = false; }

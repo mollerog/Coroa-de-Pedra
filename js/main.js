@@ -51,6 +51,8 @@ function resize() {
   view.w = r.width; view.h = r.height;
   canvas.width = view.w * view.dpr;
   canvas.height = view.h * view.dpr;
+  // Mudar o tamanho do canvas apaga o desenho: redesenha na hora para não piscar
+  if (G) render();
 }
 
 let lastTime = performance.now(), uiTimer = 0, minimapTimer = 0;

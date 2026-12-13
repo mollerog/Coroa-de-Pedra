@@ -7,7 +7,7 @@ import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARR
 import { G, canAfford, pay, resourcesOf } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
-import { updateAttack, nearestEnemy } from './combat.js';
+import { updateAttack, nearestThreat, lookForFight } from './combat.js';
 import { removeResource, kill } from './entities.js';
 import { raid } from './enemy.js';
 import { toast } from './ui.js';
@@ -21,15 +21,16 @@ export function updateUnit(u, dt) {
   if (u.hitFlash > 0) u.hitFlash -= dt;
   if (u.attackAnim > 0) u.attackAnim -= dt;
 
-  // A cada 0,5 s, unidades militares paradas procuram inimigos por perto
+  // A cada 0,5 s, unidades militares paradas procuram inimigos por perto;
+  // as que marcham para lutar também olham em volta
   u.thinkTimer -= dt;
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
     if (u.state === 'idle' && u.type !== 'villager') {
-      const e = nearestEnemy(u, u.team, u.team === 1 ? 7 : 6);
+      const e = nearestThreat(u, u.team, u.team === 1 ? 7 : 6);
       if (e) { u.state = 'attack'; u.target = e; u.path = null; }
       else if (u.raider) raid(u);
-    }
+    } else if (u.type !== 'villager') lookForFight(u);
   }
 
   switch (u.state) {
@@ -218,10 +219,32 @@ function updateBuild(u, dt) {
   if (k !== 1) return;
   u.working = true;
   faceTarget(u, b.x + b.size / 2, b.y + b.size / 2);
-  const bt = DEF[b.type].buildTime;
-  b.progress = Math.min(1, b.progress + dt / bt);
-  b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * dt / bt);
+  // Retorno decrescente: cada ajudante a mais rende menos
+  // (1 aldeão = tempo normal, 2 = ~67%, 3 = ~56%, 4 = 50%)
+  const n = buildersAt(b);
+  const rate = 3 / (n + 2) / DEF[b.type].buildTime;
+  b.progress = Math.min(1, b.progress + rate * dt);
+  b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * rate * dt);
   if (b.progress >= 1) { if (b.team === 0) toast('Construção concluída: ' + DEF[b.type].name); finishBuilding(b); }
+}
+
+// Quantos aldeões estão de fato trabalhando nesta obra agora
+function buildersAt(b) {
+  let n = 0;
+  for (const v of G.units) if (v.state === 'build' && v.target === b && distanceTo(v, b) <= WORK_RANGE) n++;
+  return Math.max(1, n);
+}
+
+// Obra inacabada do mesmo time mais perto (até 8 casas)
+const NEXT_BUILD_RADIUS = 8;
+function nextFoundation(u) {
+  let best = null, bestD = NEXT_BUILD_RADIUS;
+  for (const b of G.buildings) {
+    if (b.team !== u.team || b.progress >= 1 || b.dead) continue;
+    const d = distanceTo(u, b);
+    if (d < bestD) { bestD = d; best = b; }
+  }
+  return best;
 }
 
 function finishBuilding(b) {
@@ -229,6 +252,9 @@ function finishBuilding(b) {
     if (u.state !== 'build' || u.target !== b) continue;
     // Fazenda: o primeiro construtor livre vira fazendeiro
     if (b.type === 'farm' && !farmerOf(b, u)) { startGather(u, b); continue; }
+    // Tem outra obra por perto? Vai para ela (mantém o trabalho antigo guardado)
+    const next = nextFoundation(u);
+    if (next) { u.target = next; u.path = null; continue; }
     if (u.job) { resumeJob(u); continue; }
     u.state = 'idle';
     // Quem construiu um Depósito já começa a coletar o recurso mais próximo dele

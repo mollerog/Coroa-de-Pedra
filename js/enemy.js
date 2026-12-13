@@ -18,7 +18,7 @@ import { DIFFICULTY, BUILDINGS, START_RESOURCES, MAP_SIZE, MAX_POP } from './con
 import { G, canAfford, pay, tileIndex, inBounds } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit } from './buildings.js';
-import { nearestEnemy } from './combat.js';
+import { nearestEnemy, nearestThreat } from './combat.js';
 import { startGather, startBuild, findFreeFarm } from './units.js';
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
@@ -50,7 +50,7 @@ const armyPower = units => units.reduce((s, u) => s + POWER[u.type], 0);
 // depois a construção sua mais próxima.
 // ---------------------------------------------------------------------
 export function raid(u) {
-  let target = nearestEnemy(u, 1, 8);
+  let target = nearestThreat(u, 1, 8);
   if (!target) {
     let bestD = 1e9;
     for (const b of G.buildings) {
@@ -310,7 +310,8 @@ function gatherArmy({ center, homeArmy }) {
 
 function armyCap(d) {
   const playerArmy = G.units.filter(u => u.team === 0 && u.type !== 'villager');
-  return Math.max(G.ai.nextAttackSize + 2, Math.ceil(armyPower(playerArmy) * d.courage) + 2);
+  // maxArmy: teto por dificuldade (no Fácil o inimigo nunca junta um exército enorme)
+  return Math.min(d.maxArmy, Math.max(G.ai.nextAttackSize + 2, Math.ceil(armyPower(playerArmy) * d.courage) + 2));
 }
 
 function maybeAttack(ctx) {
@@ -325,7 +326,7 @@ function maybeAttack(ctx) {
   const strongEnough = mine >= theirs * d.courage;
   // Também ataca se está no limite de população, ou se ficou 4 minutos
   // sem atacar (para não ficar parado para sempre se você se armar muito)
-  const capped = popUsed(1) >= MAX_POP - 1 && ready.length >= 4;
+  const capped = (popUsed(1) >= MAX_POP - 1 && ready.length >= 4) || ready.length >= d.maxArmy;
   const restless = bigEnough && G.time - Math.max(ai.lastAttackAt, d.firstAttackAt) > 240;
 
   if ((bigEnough && strongEnough) || capped || restless) {

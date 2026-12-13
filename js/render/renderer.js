@@ -115,12 +115,18 @@ function drawHealthBars(list) {
       const [x, y] = worldToScreen(e.x, e.y);
       bar(x, y - 33 * z, 20 * z, e.hp / e.maxHp, color);
     }
-    if (e.kind === 'b' && (selected || e.hp < e.maxHp || e.progress < 1)) {
+    // Prédios: uma barra por vez sempre que possível.
+    //  em obra  -> só a amarela (progresso; a vida sobe junto)
+    //  pronto   -> verde só se estiver danificado; amarela se estiver treinando
+    if (e.kind === 'b') {
       const [x, y] = worldToScreen(e.x + e.size / 2, e.y + e.size / 2);
       const h = (e.type === 'keep' || e.type === 'camp' ? 95 : e.walkable ? 22 : e.size * 24) * z;
-      bar(x, y - h, 44 * z, e.hp / e.maxHp, color);
-      if (e.progress < 1) bar(x, y - h + 6, 44 * z, e.progress, '#e7b53c');
-      else if (e.queue.length) bar(x, y - h + 6, 44 * z, e.queueTime / DEF[e.queue[0]].time, '#e7b53c');
+      if (e.progress < 1) bar(x, y - h, 44 * z, e.progress, '#e7b53c');
+      else {
+        let row = 0;
+        if (e.hp < e.maxHp) bar(x, y - h + 6 * row++, 44 * z, e.hp / e.maxHp, color);
+        if (e.queue.length) bar(x, y - h + 6 * row, 44 * z, e.queueTime / DEF[e.queue[0]].time, '#e7b53c');
+      }
     }
   }
 }

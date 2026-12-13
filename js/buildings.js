@@ -82,8 +82,10 @@ export function placeBuilding(wx, wy) {
   pay(DEF[type].cost);
   const b = createFoundation(type, x, y, 0);
   G.selection.filter(e => e.type === 'villager').forEach(u => startBuild(u, b));
-  G.placing = null;
+  // Continua no modo de construção para pôr outra igual ao lado (se der para pagar)
+  if (!canAfford(DEF[type].cost)) G.placing = null;
   refreshActions();
+  return true;
 }
 
 // Cria a fundação de uma construção (usado pelo jogador e pelo inimigo).

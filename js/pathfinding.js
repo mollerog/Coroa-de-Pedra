@@ -4,14 +4,22 @@
 //   exact = true  -> chegar exatamente na casa goal.x, goal.y
 //   exact = false -> chegar numa casa VIZINHA do retângulo goal
 //                    (para coletar, construir ou atacar algo)
+//   nearest = true -> se não der para chegar, vai até a casa alcançável
+//                     mais perto do objetivo (em vez de não andar)
 // Devolve uma lista de [x, y] ou null se não houver caminho.
 // =====================================================================
 import { MAP_SIZE } from './config.js';
 import { G, tileIndex, inBounds } from './state.js';
 
-const MAX_NODES = 3000;
+const MAX_NODES = 6000;
 
-export function findPath(sx, sy, goal, exact = false) {
+// Recurso (árvore, ouro, frutas) é desenhado menor que a casa: entre dois
+// recursos que só se tocam pela quina há um vão de verdade, e dá para passar.
+// Entre prédios ou água, não.
+const thin = i => { const o = G.objectAt[i]; return !!o && o.kind === 'r'; };
+const sideOk = i => !G.blocked[i] || thin(i);
+
+export function findPath(sx, sy, goal, exact = false, nearest = false) {
   sx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sx)));
   sy = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sy)));
   const size = goal.size || 1;
@@ -41,18 +49,16 @@ export function findPath(sx, sy, goal, exact = false) {
   cost[start] = 0;
   heap.push(h(sx, sy), start);
 
-  let visited = 0;
+  let visited = 0, best = start, bestH = h(sx, sy);
   while (heap.size && visited++ < MAX_NODES) {
     const i = heap.pop();
     if (closed[i]) continue;
     closed[i] = 1;
     const x = i % MAP_SIZE, y = (i / MAP_SIZE) | 0;
 
-    if (isGoal(x, y)) {
-      const path = [];
-      for (let c = i; c !== start; c = cameFrom[c]) path.push([c % MAP_SIZE, (c / MAP_SIZE) | 0]);
-      return path.reverse();
-    }
+    if (isGoal(x, y)) return buildPath(cameFrom, start, i);
+    const hi = h(x, y);
+    if (hi < bestH) { bestH = hi; best = i; }
 
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue;
@@ -60,8 +66,8 @@ export function findPath(sx, sy, goal, exact = false) {
       if (!inBounds(nx, ny)) continue;
       const ni = tileIndex(nx, ny);
       if (G.blocked[ni] || closed[ni]) continue;
-      // Diagonal só se as duas casas ao lado estiverem livres (não corta quina)
-      if (dx && dy && (G.blocked[tileIndex(x + dx, y)] || G.blocked[tileIndex(x, y + dy)])) continue;
+      // Diagonal: não corta quina de prédio nem de água (recurso pode)
+      if (dx && dy && !(sideOk(tileIndex(x + dx, y)) && sideOk(tileIndex(x, y + dy)))) continue;
       const newCost = cost[i] + (dx && dy ? 1.414 : 1);
       if (newCost < cost[ni]) {
         cost[ni] = newCost;
@@ -70,7 +76,14 @@ export function findPath(sx, sy, goal, exact = false) {
       }
     }
   }
+  if (nearest && best !== start) return buildPath(cameFrom, start, best);
   return null;
+}
+
+function buildPath(cameFrom, start, end) {
+  const path = [];
+  for (let c = end; c !== start; c = cameFrom[c]) path.push([c % MAP_SIZE, (c / MAP_SIZE) | 0]);
+  return path.reverse();
 }
 
 // Distância de uma unidade até algo: retângulo (construção/recurso) ou outra unidade

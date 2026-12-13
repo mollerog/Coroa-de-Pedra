@@ -9,6 +9,19 @@ import { unitAtScreen, objectAtScreen } from './selection.js';
 import { moveUnits } from './movement.js';
 import { startGather, startBuild, farmerOf, findFreeFarm } from './units.js';
 
+import { RESOURCE_SEARCH_RADIUS } from './config.js';
+import { toast } from './ui.js';
+
+function nearestBerry(near) {
+  let best = null, bestD = RESOURCE_SEARCH_RADIUS;
+  for (const r of G.resources) {
+    if (r.type !== 'berry') continue;
+    const d = Math.hypot(r.x - near.x, r.y - near.y);
+    if (d < bestD) { bestD = d; best = r; }
+  }
+  return best;
+}
+
 const GATHER_TYPE_BY_RESOURCE = { wood: 'tree', gold: 'gold', food: 'berry' };
 
 export function commandAt(sx, sy) {
@@ -25,7 +38,7 @@ export function commandAt(sx, sy) {
 
   // Inimigo: todos atacam
   if (target && target.team === 1) {
-    units.forEach(u => { u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; });
+    units.forEach(u => { u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
     return true;
   }
 
@@ -39,18 +52,26 @@ export function commandAt(sx, sy) {
   // Construção nossa
   if (target && target.kind === 'b' && target.team === 0) {
     const others = [];
+    let farmFull = false;
     for (const u of villagers) {
       if (target.progress < 1) startBuild(u, target);                // ajudar na obra
       else if (target.type === 'farm') {                             // trabalhar na fazenda
         // 1 fazendeiro por fazenda: os outros vão para fazendas livres por perto
         const farm = !farmerOf(target, u) ? target : findFreeFarm({ x: target.x + 1, y: target.y + 1 }, u);
-        if (farm) startGather(u, farm); else others.push(u);
+        if (farm) startGather(u, farm);
+        else {
+          // Nenhuma fazenda livre: vai colher frutas por perto, se houver
+          const berry = nearestBerry(target);
+          if (berry) startGather(u, berry); else others.push(u);
+          farmFull = true;
+        }
       }
       else if (BUILDINGS[target.type].drop && u.carry) {            // entregar o que carrega
         u.state = 'gather'; u.phase = 'drop'; u.dropOff = target; u.path = null;
         u.gatherType ||= GATHER_TYPE_BY_RESOURCE[u.carryType];
       } else others.push(u);
     }
+    if (farmFull) toast('Cada fazenda tem 1 fazendeiro: os outros foram colher frutas ou esperar');
     moveUnits([...others, ...military], tx, ty);
     return true;
   }
@@ -59,3 +80,25 @@ export function commandAt(sx, sy) {
   return true;
 }
 
+
+// "Atacar movendo": o exército anda até o lugar e luta com tudo que
+// encontrar no caminho. Aldeões selecionados só andam.
+export function attackMoveAt(sx, sy) {
+  const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
+  const military = units.filter(u => u.type !== 'villager');
+  if (!military.length) return;
+  const [wx, wy] = screenToWorld(sx, sy);
+  const tx = Math.floor(wx), ty = Math.floor(wy);
+  if (!inBounds(tx, ty)) return;
+  const target = unitAtScreen(sx, sy, 1) || objectAtScreen(sx, sy);
+  G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: '#ff5a48' });
+  if (target && target.team === 1) {
+    units.forEach(u => { u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
+    return;
+  }
+  moveUnits(units, tx, ty);
+  for (const u of military) {
+    if (u.state !== 'move' || !u.path || !u.path.length) continue;
+    u.amove = u.path[u.path.length - 1];   // destino de cada um na formação
+  }
+}
