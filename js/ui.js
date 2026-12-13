@@ -6,18 +6,18 @@ import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_ME
 import { G, app, canAfford, resourcesOf } from './state.js';
 import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
+import { icon } from './render/icons.js';
 import { popUsed, popCap, trainUnit, placeBuilding, canPlace, ghostPosition } from './buildings.js';
 
 const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const isTouch = () => matchMedia('(pointer:coarse)').matches;
 const PLURAL = { villager: 'Aldeões', soldier: 'Soldados', archer: 'Arqueiros' };
-const SHORT = { villager: 'Ald', soldier: 'Sol', archer: 'Arq' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
   return Object.entries(cost).map(([k, v]) =>
-    `<span class="cost${G.res[k] < v ? ' short' : ''}"><i class="${k}"></i>${v}</span>`).join(' ');
+    `<span class="cost${G.res[k] < v ? ' short' : ''}">${icon(k, 'ic-r')}${v}</span>`).join(' ');
 }
 
 // Barra de vida em HTML
@@ -40,25 +40,21 @@ export function toast(text) {
 let actionsKey = '';
 export function refreshActions() { actionsKey = ''; }
 
-const CLEAR = { id: 'clear', label: '✖ Desselecionar' };
-
 function currentActions() {
   if (G.placing) return placingActions();
   if (G.attackMove) return [
-    { id: 'hint', label: isTouch() ? 'Toque no destino' : 'Clique no destino', sub: 'o exército luta no caminho', inert: true },
-    { id: 'cancelamove', label: '✖ Cancelar', sub: 'ataque' }];
-  const list = mainActions();
-  if (G.selection.length) list.push(CLEAR);
-  return list;
+    { id: 'hint', icon: 'attack', label: isTouch() ? 'Toque no destino' : 'Clique no destino', sub: 'o exército luta no caminho', inert: true },
+    { id: 'cancelamove', icon: 'cancel', label: 'Cancelar', sub: 'ataque' }];
+  return mainActions();
 }
 
 // Posicionando construção. No celular: toca no mapa -> confirma.
 function placingActions() {
   const name = BUILDINGS[G.placing].name;
-  const cancel = { id: 'cancel', label: '✖ Cancelar', sub: name };
-  if (!G.placeAt) return [{ id: 'hint', label: isTouch() ? 'Toque no mapa' : 'Clique no mapa', sub: 'onde construir ' + name, inert: true }, cancel];
+  const cancel = { id: 'cancel', icon: 'cancel', label: 'Cancelar', sub: name };
+  if (!G.placeAt) return [{ id: 'hint', icon: G.placing, label: isTouch() ? 'Toque no mapa' : 'Clique no mapa', sub: 'onde construir ' + name, inert: true }, cancel];
   const [x, y] = ghostPosition(...G.hover);
-  return [{ id: 'confirm', label: '✔ Confirmar', sub: name, cls: 'main', disabled: !canPlace(G.placing, x, y) }, cancel];
+  return [{ id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: name, cls: 'main', disabled: !canPlace(G.placing, x, y) }, cancel];
 }
 
 function mainActions() {
@@ -68,11 +64,11 @@ function mainActions() {
   if (own.length === 1 && own[0].kind === 'b') {
     const b = own[0];
     if (b.progress < 1 || !BUILDINGS[b.type].train) return [];
-    const list = BUILDINGS[b.type].train.map(t => ({ id: 'train:' + t, label: UNITS[t].name, sub: costHtml(UNITS[t].cost), cost: UNITS[t].cost }));
-    // Fila compacta: quadradinho com a sigla, barra de progresso e ✖ (toque cancela)
+    const list = BUILDINGS[b.type].train.map(t => ({ id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, sub: costHtml(UNITS[t].cost), cost: UNITS[t].cost }));
+    // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
     b.queue.forEach((t, i) => list.push({
-      id: 'unqueue:' + i, cls: 'qitem', label: `${SHORT[t]}<b>✖</b>`,
-      sub: `<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
+      id: 'unqueue:' + i, cls: 'qitem' + (i === 0 ? ' active' : ''), raw: true,
+      label: `${icon(t)}${icon('remove', 'qx')}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
       title: UNITS[t].name + (i === 0 ? ' (treinando)' : ' (na fila)') + ' — toque para cancelar',
     }));
     return list;
@@ -82,9 +78,8 @@ function mainActions() {
   if (!units.length) return [];
   const list = [];
   if (units.some(u => u.type === 'villager'))
-    BUILD_MENU.forEach(t => list.push({ id: 'build:' + t, label: BUILDINGS[t].name, sub: costHtml(BUILDINGS[t].cost), cost: BUILDINGS[t].cost }));
-  if (units.some(u => u.type !== 'villager')) list.push({ id: 'amove', label: '⚔ Atacar', sub: 'luta no caminho' });
-  list.push({ id: 'stop', label: 'Parar' });
+    BUILD_MENU.forEach(t => list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].name, sub: costHtml(BUILDINGS[t].cost), cost: BUILDINGS[t].cost }));
+  if (units.some(u => u.type !== 'villager')) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
   return list;
 }
 
@@ -94,8 +89,6 @@ function onActionClick(e) {
   const [action, arg] = btn.dataset.action.split(':');
   switch (action) {
     case 'cancel': G.placing = null; G.placeAt = false; break;
-    case 'clear': G.selection = []; break;
-    case 'stop': G.selection.forEach(u => { if (u.kind === 'u') { u.state = 'idle'; u.path = null; u.target = null; u.amove = null; } }); break;
     case 'amove': G.attackMove = true; break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
@@ -129,12 +122,15 @@ function renderActions() {
   const box = $('actions');
   if (key !== actionsKey) {
     actionsKey = key;
-    box.innerHTML = actions.map(a => `<button data-action="${a.id}" class="${a.cls || ''}"${a.inert ? ' tabindex="-1"' : ''}${a.title ? ` title="${a.title}"` : ''}></button>`).join('');
+    box.innerHTML = actions.map(a => `<button data-action="${a.id}" class="${a.cls || ''}${a.tile ? ' tile' : a.icon ? ' wi' : ''}"${a.inert ? ' tabindex="-1"' : ''}${a.title ? ` title="${a.title}"` : ''}></button>`).join('');
   }
   [...box.children].forEach((btn, i) => {
     const a = actions[i];
     if (!a) return;
-    const html = `${a.label}${a.sub ? `<small>${a.sub}</small>` : ''}`;
+    const text = `${a.label}${a.sub ? `<small>${a.sub}</small>` : ''}`;
+    const html = a.raw ? a.label
+      : a.tile ? `${icon(a.icon)}<span class="n">${a.label}</span>${a.sub ? `<small>${a.sub}</small>` : ''}`
+      : a.icon ? `${icon(a.icon)}<span class="t">${text}</span>` : text;
     if (btn.innerHTML !== html) btn.innerHTML = html;
     btn.disabled = !!a.disabled || (!!a.cost && !canAfford(a.cost));
     btn.classList.toggle('inert', !!a.inert);
@@ -153,7 +149,7 @@ function renderSelection() {
     if (key !== selectionKey) {
       selectionKey = key;
       box.innerHTML = Object.entries(groups).map(([t, l]) =>
-        `<button class="chip" data-type="${t}">${l.length} ${l.length > 1 ? PLURAL[t] || DEF[t].name : DEF[t].name}<span class="hp"><i></i></span></button>`).join('');
+        `<button class="chip" data-type="${t}" title="${l.length} ${l.length > 1 ? PLURAL[t] || DEF[t].name : DEF[t].name} (toque para selecionar só estes)">${icon(t)}<span class="cn">${l.length}</span><span class="hp"><i></i></span></button>`).join('');
     }
     for (const [t, l] of Object.entries(groups)) {
       const avg = l.reduce((s, e) => s + e.hp / e.maxHp, 0) / l.length;
@@ -168,9 +164,9 @@ function renderSelection() {
 
 function singleSelectionHtml(e) {
   if (!e) return `<span class="dim">${isTouch() ? 'Toque numa unidade ou prédio' : 'Clique numa unidade ou prédio'}</span>`;
-  if (e.kind === 'r') return `${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}</small>`;
+  if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}</small>`;
   const name = DEF[e.type].name + (e.team ? ' (inimigo)' : '');
-  const head = `${name} ${hpBar(e.hp / e.maxHp)}`;
+  const head = `${icon(e.team === 0 ? e.type : '', 'ic-h')}${name} ${hpBar(e.hp / e.maxHp)}`;
   if (e.kind === 'u') {
     const carry = e.carry ? ` · levando ${e.carry} de ${RESOURCE_NAMES[e.carryType]}` : '';
     return `${head}<small>${STATE_NAMES[e.state]}${carry}</small>`;
@@ -216,9 +212,31 @@ export function updateUI() {
   $('btnHome').title = keepIdle ? 'O castelo está parado: treine aldeões! (H)' : 'Ir até o castelo e selecioná-lo (H)';
   $('btnAlert').hidden = !(G.alertAt && G.time - G.alertAt.time < ALERT_SECONDS);
   $('btnSelect').classList.toggle('on', app.selectMode);
+  $('btnClear').hidden = !G.selection.length;
+  $('btnStop').hidden = !G.selection.some(e => e.kind === 'u' && e.team === 0);
 
   renderSelection();
   renderActions();
+}
+
+// ---------- ícones nos elementos fixos do HTML ----------
+export function decorateStatic() {
+  const put = (id, name, text) => { const el = $(id); if (el) el.innerHTML = icon(name) + (text ? `<span>${text}</span>` : ''); };
+  put('btnIdle', 'villager', 'Parados <small id="idleCount">0</small>');
+  put('btnArmy', 'soldier', 'Exército');
+  put('btnHome', 'keep', 'Castelo');
+  put('btnSelect', 'area', 'Área');
+  put('btnAlert', 'attack', 'Ir até o ataque');
+  put('btnPop', 'house', 'Pop. cheia');
+  put('btnMenu', 'menu', '');
+  put('btnStop', 'stop', '');
+  put('btnClear', 'clear', '');
+  for (const k of ['food', 'wood', 'gold']) {
+    const i = document.querySelector(`.res i.${k}`);
+    if (i) i.outerHTML = icon(k, 'ic-r');
+  }
+  const pop = $('popBox');
+  if (pop) pop.firstChild.replaceWith(document.createRange().createContextualFragment(icon('villager', 'ic-r')));
 }
 
 // ---------- botões rápidos ----------
@@ -270,6 +288,11 @@ function setupQuickButtons() {
     updateUI();
   };
   $('btnMenu').onclick = showPauseMenu;
+  $('btnClear').onclick = () => { G.selection = []; G.attackMove = false; refreshActions(); updateUI(); };
+  $('btnStop').onclick = () => {
+    G.selection.forEach(u => { if (u.kind === 'u' && u.team === 0) { u.state = 'idle'; u.path = null; u.target = null; u.amove = null; } });
+    refreshActions(); updateUI();
+  };
 }
 
 // ---------- telas: início, pausa, fim ----------

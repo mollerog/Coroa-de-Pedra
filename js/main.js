@@ -14,7 +14,8 @@ import { buildGround } from './render/ground.js';
 import { render } from './render/renderer.js';
 import { drawMinimap, redrawMinimapBase } from './render/minimap.js';
 import { setupInput, updateKeyboardCamera } from './input.js';
-import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions } from './ui.js';
+import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic } from './ui.js';
+import { buildIcons } from './render/icons.js';
 
 // Gera um mapa válido (tenta outras sementes se os castelos ficarem isolados)
 function newMap(level) {
@@ -74,6 +75,8 @@ resize();
 setupInput();
 setupUI(startGame);
 newMap();          // mapa de fundo atrás da tela inicial
+buildIcons();      // gera os ícones da interface a partir dos desenhos do jogo
+decorateStatic();
 goHome();
 showIntro();
 requestAnimationFrame(loop);

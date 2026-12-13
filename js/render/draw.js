@@ -7,7 +7,9 @@ import { cam } from '../state.js';
 import { worldToScreen } from '../camera.js';
 
 export const canvas = document.getElementById('game');
-export const ctx = canvas.getContext('2d');
+export let ctx = canvas.getContext('2d');
+// Troca temporariamente onde se desenha (usado para gerar os ícones da interface)
+export function setContext(c) { ctx = c; }
 
 const raise = (p, k) => [p[0], p[1] - k];
 

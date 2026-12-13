@@ -158,3 +158,70 @@ summary { cursor: pointer; font-weight: 700; color: var(--gold); padding: 6px 0;
 }
 #updateBar span { white-space: nowrap; }
 #updateBar button { flex: none; min-height: 34px; padding: 0 12px; background: #1a1a1a; color: var(--gold); border-color: #1a1a1a; }
+
+/* ---------- ícones ---------- */
+img.ic, img.ic-r, img.ic-h, img.qx { display: inline-block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+img.ic { width: 30px; height: 30px; flex: none; }
+img.ic-r { width: 18px; height: 18px; vertical-align: -4px; margin-right: 3px; }
+img.ic-h { width: 26px; height: 26px; vertical-align: middle; margin-right: 4px; }
+.res img.ic-r { width: 20px; height: 20px; }
+
+/* botão com ícone: ícone à esquerda, nome e custo à direita */
+button.wi { flex-direction: row; gap: 6px; text-align: left; padding-left: 6px; }
+button.wi .t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+button.wi .t small { display: flex; align-items: center; }
+.cost img.ic-r { width: 15px; height: 15px; margin-right: 2px; vertical-align: -3px; }
+.cost { margin-right: 6px; }
+
+/* item da fila: ícone grande, X no canto e barra que cresce embaixo */
+#actions button.qitem { position: relative; min-width: 0; width: 48px; height: 52px; padding: 4px 3px 9px; border-style: dashed; }
+#actions button.qitem.active { border-style: solid; border-color: var(--gold); }
+.qitem img.ic { width: 34px; height: 34px; }
+.qitem:not(.active) img.ic { opacity: .6; }
+img.qx { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; }
+.qitem .qbar { position: absolute; left: 5px; right: 5px; bottom: 4px; width: auto; height: 5px; }
+
+/* botões rápidos e chips com ícone */
+#quick button img.ic { width: 24px; height: 24px; }
+#quick button span { display: inline-flex; align-items: center; gap: 4px; }
+#btnMenu img.ic { width: 24px; height: 24px; }
+.chip img.ic { width: 26px; height: 26px; margin-right: -2px; }
+
+@media (max-width: 560px) {
+  img.ic { width: 26px; height: 26px; }
+  #quick button { gap: 4px; padding: 3px 7px; }
+  #quick button img.ic { width: 22px; height: 22px; }
+  button.wi { padding: 3px 7px 3px 4px; gap: 4px; }
+  .res img.ic-r { width: 17px; height: 17px; margin-right: 2px; }
+}
+
+/* linha da seleção: nome/chips à esquerda, Parar e Desselecionar (só ícone) à direita */
+#info > * { flex: none; }
+#selRow { display: flex; align-items: flex-start; gap: 6px; }
+#selRow #selection { flex: 1; min-width: 0; }
+#selTools { display: flex; gap: 6px; flex: none; }
+#selTools button { width: 40px; min-height: 36px; height: 36px; padding: 0; }
+#selTools button[hidden] { display: none; }
+#selTools img.ic { width: 26px; height: 26px; }
+
+/* "peça" de ação: ícone em cima, nome e custo embaixo */
+#actions button.tile { width: 66px; min-height: 0; padding: 4px 2px 3px; gap: 1px; justify-content: flex-start; }
+button.tile img.ic { width: 32px; height: 32px; }
+button.tile .n { font-size: 12px; line-height: 1.1; white-space: nowrap; }
+button.tile small { font-size: 11px; display: flex; flex-wrap: wrap; justify-content: center; line-height: 1.1; }
+button.tile .cost { margin-right: 2px; }
+button.tile .cost img.ic-r { width: 12px; height: 12px; margin-right: 1px; }
+
+@media (max-width: 560px) {
+  /* botões rápidos: ícone em cima, texto pequeno embaixo (cabe tudo numa linha) */
+  #quick button { flex-direction: column; gap: 0; min-height: 0; padding: 3px 5px 2px; font-size: 11px; min-width: 54px; }
+  #quick button span { gap: 2px; }
+  #quick button small { font-size: 11px; }
+  #quick button img.ic { width: 24px; height: 24px; }
+  #actions button.tile { width: 62px; }
+}
+
+/* chip de grupo compacto: ícone + quantidade + vida (o ícone já diz o tipo) */
+.chip { position: relative; flex-direction: row; gap: 4px; padding: 2px 8px 2px 4px; min-height: 40px; }
+.chip .cn { font-size: 16px; font-weight: 800; }
+.chip .hp { width: 30px; }

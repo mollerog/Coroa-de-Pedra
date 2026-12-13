@@ -1,0 +1,133 @@
+// =====================================================================
+// ÍCONES DA INTERFACE
+// Os ícones de unidades, construções e recursos são gerados com os
+// MESMOS desenhos do mapa (sprites.js / buildings.js), então o botão
+// mostra exatamente o que aparece no jogo, na cor do seu time.
+// Os ícones de ação (atacar, parar, cancelar...) são desenhados aqui.
+// Cada ícone vira uma imagem PNG (data URL) de 128×128, gerada uma vez.
+// =====================================================================
+import { DEF, RESOURCES } from '../config.js';
+import { G, cam, view } from '../state.js';
+import { ctx, setContext } from './draw.js';
+import { drawUnit, drawResource } from './sprites.js';
+import { drawBuilding } from './buildings.js';
+
+const SIZE = 128;
+export const ICONS = {};
+
+// <img> pronto para colocar no HTML
+export const icon = (name, cls = 'ic') => ICONS[name] ? `<img class="${cls}" src="${ICONS[name]}" alt="" draggable="false">` : '';
+
+// Desenha "draw" numa tela grande, acha onde ficou o desenho e
+// recorta/centraliza num quadrado de 128×128
+function fromSprite(draw, zoom) {
+  const big = document.createElement('canvas');
+  big.width = big.height = 512;
+  const c = big.getContext('2d');
+  // "ctx" é uma ligação viva: guarda o valor atual antes de trocar
+  const saved = { ctx, cx: cam.x, cy: cam.y, z: cam.zoom, w: view.w, h: view.h, time: G.time, sel: G.selection };
+  try {
+    setContext(c);
+    view.w = 512; view.h = 640;                  // centro do mundo cai em (256, 320)
+    cam.x = 0; cam.y = 0; cam.zoom = zoom;
+    G.time = 0.3; G.selection = [];
+    draw();
+  } finally {
+    setContext(saved.ctx);
+    cam.x = saved.cx; cam.y = saved.cy; cam.zoom = saved.z;
+    view.w = saved.w; view.h = saved.h; G.time = saved.time; G.selection = saved.sel;
+  }
+  // caixa do que foi desenhado
+  const data = c.getImageData(0, 0, 512, 512).data;
+  let x0 = 512, y0 = 512, x1 = 0, y1 = 0;
+  for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) {
+    if (data[(y * 512 + x) * 4 + 3] < 40) continue;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  const out = document.createElement('canvas');
+  out.width = out.height = SIZE;
+  if (x1 <= x0) return out.toDataURL();
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, pad = SIZE * 0.06;
+  const k = Math.min((SIZE - pad * 2) / w, (SIZE - pad * 2) / h);
+  const oc = out.getContext('2d');
+  oc.imageSmoothingQuality = 'high';
+  oc.drawImage(big, x0, y0, w, h, (SIZE - w * k) / 2, (SIZE - h * k) / 2, w * k, h * k);
+  return out.toDataURL();
+}
+
+// O mundo (0,0) fica no centro; estas posições caem perto do meio da tela grande
+const unitIcon = type => fromSprite(() => drawUnit({
+  id: 1, type, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
+  walking: false, working: false, hitFlash: 0, attackAnim: 0, carry: 0,
+}), 4);
+const buildingIcon = type => {
+  const d = DEF[type];
+  return fromSprite(() => drawBuilding({
+    id: 1, type, team: 0, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
+    walkable: !!d.walkable, amount: d.food || 0, hp: 1, maxHp: 1, queue: [],
+  }), 1.6);
+};
+const resourceIcon = (type, id = 1) => fromSprite(() => drawResource({ id, type, x: 0, y: 0, size: 1, amount: RESOURCES[type].amount }), 4);
+
+// ---------- ícones de ação (desenhados à mão, em 128×128) ----------
+function drawn(paint) {
+  const c = document.createElement('canvas');
+  c.width = c.height = SIZE;
+  const g = c.getContext('2d');
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  paint(g);
+  return c.toDataURL();
+}
+function stroke(g, color, width, pts) {
+  g.strokeStyle = color; g.lineWidth = width;
+  g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+}
+
+// Espada inclinada (lâmina, guarda, cabo, pomo). angle em radianos.
+function sword(g, angle) {
+  g.save(); g.translate(64, 64); g.rotate(angle);
+  g.fillStyle = '#dfe3e8'; g.beginPath(); g.moveTo(0, -54); g.lineTo(7, -44); g.lineTo(7, 14); g.lineTo(-7, 14); g.lineTo(-7, -44); g.closePath(); g.fill();
+  g.fillStyle = '#a9b0b8'; g.fillRect(0, -46, 7, 60);                 // lado sombreado da lâmina
+  g.fillStyle = '#c9a24a'; g.beginPath(); g.roundRect(-20, 14, 40, 9, 4); g.fill();   // guarda
+  g.fillStyle = '#6b4a2b'; g.fillRect(-5, 23, 10, 22);                 // cabo
+  g.fillStyle = '#c9a24a'; g.beginPath(); g.arc(0, 50, 7, 0, Math.PI * 2); g.fill();  // pomo
+  g.restore();
+}
+
+const ACTION_ICONS = {
+  attack: g => { sword(g, -Math.PI / 4); sword(g, Math.PI / 4); },
+  // Parar: escudo com uma barra (a tropa "segura" posição)
+  stop: g => {
+    g.fillStyle = '#2f5fd0'; g.strokeStyle = '#e9e2cf'; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(64, 10); g.lineTo(110, 26); g.quadraticCurveTo(108, 88, 64, 118); g.quadraticCurveTo(20, 88, 18, 26); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#e9e2cf'; g.beginPath(); g.roundRect(38, 56, 52, 14, 5); g.fill();
+  },
+  cancel: g => { stroke(g, '#8a1d14', 26, [[30, 30], [98, 98]]); stroke(g, '#8a1d14', 26, [[98, 30], [30, 98]]);
+                 stroke(g, '#ff6a55', 16, [[30, 30], [98, 98]]); stroke(g, '#ff6a55', 16, [[98, 30], [30, 98]]); },
+  confirm: g => { stroke(g, '#1f5a2a', 26, [[24, 66], [52, 94], [106, 34]]); stroke(g, '#7fe07a', 16, [[24, 66], [52, 94], [106, 34]]); },
+  // Desselecionar: o anel de seleção do jogo, cortado
+  clear: g => {
+    g.strokeStyle = '#ffffff'; g.lineWidth = 9; g.beginPath(); g.ellipse(64, 70, 50, 28, 0, 0, Math.PI * 2); g.stroke();
+    stroke(g, '#8a1d14', 20, [[22, 108], [106, 24]]); stroke(g, '#ff6a55', 11, [[22, 108], [106, 24]]);
+  },
+  // Selecionar área: retângulo tracejado com cantos marcados
+  area: g => {
+    g.strokeStyle = '#ffffff'; g.lineWidth = 7; g.setLineDash([14, 10]); g.strokeRect(18, 24, 92, 80); g.setLineDash([]);
+    g.fillStyle = '#e7b53c'; [[18, 24], [110, 24], [18, 104], [110, 104]].forEach(([x, y]) => g.fillRect(x - 8, y - 8, 16, 16));
+  },
+  menu: g => { g.fillStyle = '#e8ecdf'; [34, 60, 86].forEach(y => { g.beginPath(); g.roundRect(20, y - 6, 88, 13, 6); g.fill(); }); },
+  // Fila: X pequeno usado em cima dos itens da fila
+  remove: g => {
+    g.fillStyle = '#c0392b'; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
+    stroke(g, '#ffffff', 18, [[40, 40], [88, 88]]); stroke(g, '#ffffff', 18, [[88, 40], [40, 88]]);
+  },
+};
+
+export function buildIcons() {
+  for (const t of ['villager', 'soldier', 'archer']) ICONS[t] = unitIcon(t);
+  for (const t of ['keep', 'house', 'farm', 'store', 'barracks']) ICONS[t] = buildingIcon(t);
+  ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
+  ICONS.gold = resourceIcon('gold');
+  ICONS.food = resourceIcon('berry');
+  for (const [name, paint] of Object.entries(ACTION_ICONS)) ICONS[name] = drawn(paint);
+}
