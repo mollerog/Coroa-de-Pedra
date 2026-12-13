@@ -5,7 +5,7 @@
 //   botão esquerdo  -> clique seleciona, arrastar faz caixa de seleção
 //   botão direito   -> clique dá ordem, arrastar move a câmera
 //   roda            -> zoom
-//   WASD / setas    -> move a câmera,  Esc -> cancela,  H -> castelo
+//   WASD / setas    -> move a câmera,  Esc -> cancela,  H -> castelo,  C -> encarregado
 // Celular:
 //   toque em unidade/prédio seu -> seleciona
 //   toque em outro lugar com unidades selecionadas -> dá a ordem
@@ -23,7 +23,7 @@ import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt, attackMoveAt } from './commands.js';
 import { placeBuilding, placeWall, isLine } from './buildings.js';
-import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt } from './ui.js';
+import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder } from './ui.js';
 import { sfx } from './audio.js';
 
 export const keysDown = new Set();
@@ -81,6 +81,7 @@ export function setupInput() {
     if ((e.key === '-' || e.key === '_') && app.running && !app.paused) cycleSpeed(-1);
     if (k === 'p' && app.running) { if (app.paused) resumeGame(); else showPauseMenu(); }
     if (k === 'h' && app.running && !app.paused) goHome(true);
+    if (k === 'c' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) selectBuilder();   // encarregado de obras
     // Q = atacar movendo (depois clique no destino). A é câmera (WASD).
     if (k === 'q' && app.running && !app.paused && G.selection.some(u => u.kind === 'u' && u.team === 0 && u.type !== 'villager' && u.type !== 'healer')) {
       G.attackMove = true; refreshActions();

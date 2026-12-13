@@ -154,6 +154,18 @@ function shove(u, x, y) {
   if (!isBlocked(Math.floor(nx), Math.floor(ny), u.team)) { u.x = nx; u.y = ny; }
 }
 
+// Quem está trabalhando (coletando, construindo, curando) também abre espaço,
+// mas só se continuar perto do alvo: assim os aldeões se espalham em volta
+// do recurso em vez de ficarem um dentro do outro.
+const WORK_REACH = 0.85;   // um pouco menos que o alcance de trabalho (0,9)
+function shoveWorker(u, x, y) {
+  const t = u.target;
+  if (!t || t.dead) return;
+  const ox = u.x, oy = u.y, before = distanceTo(u, t);
+  shove(u, x, y);
+  if (distanceTo(u, t) > Math.max(before, WORK_REACH)) { u.x = ox; u.y = oy; }
+}
+
 export function separateUnits(dt) {
   const us = G.units;
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
@@ -169,13 +181,13 @@ export function separateUnits(dt) {
       shove(b, sx + nx * s * 0.3, sy + ny * s * 0.3);
     } else if (a.walking || b.walking) {
       const still = a.walking ? b : a;
-      if (still.working) continue;
+      if (still.working) continue;   // quem chega passa; ao começar a trabalhar, os dois se afastam
       const s = Math.min(overlap * 2, dt * 2.5);
       if (a.walking) shove(b, nx * s, ny * s); else shove(a, -nx * s, -ny * s);
     } else {
       const s = Math.min(overlap, dt * 1.5);
-      if (!a.working) shove(a, -nx * s, -ny * s);
-      if (!b.working) shove(b, nx * s, ny * s);
+      if (a.working) shoveWorker(a, -nx * s, -ny * s); else shove(a, -nx * s, -ny * s);
+      if (b.working) shoveWorker(b, nx * s, ny * s); else shove(b, nx * s, ny * s);
     }
   }
 }
