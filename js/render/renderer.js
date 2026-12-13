@@ -97,7 +97,7 @@ function drawPlacementTiles() {
   }
   const s = DEF[G.placing].size, [gx, gy] = ghostPosition(...G.hover);
   for (let j = gy; j < gy + s; j++) for (let i = gx; i < gx + s; i++) {
-    const ok = inBounds(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
+    const ok = DEF[G.placing].onWall ? canPlace(G.placing, i, j) : inBounds(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
     floor(i, j, 1, 1, ok ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
   }
 }

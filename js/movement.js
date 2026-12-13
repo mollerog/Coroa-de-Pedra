@@ -90,6 +90,7 @@ const SPACING = 1.05;
 export function moveUnits(units, tx, ty) {
   const n = units.length;
   if (!n) return;
+  for (const u of units) u.buildQueue = null;   // ordem de andar: esquece a fila de obras
   const cx = units.reduce((a, u) => a + u.x, 0) / n;
   const cy = units.reduce((a, u) => a + u.y, 0) / n;
   // Direção "para frente" (fx, fy) e "para o lado" (px, py)

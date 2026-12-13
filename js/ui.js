@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS } from './config.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf } from './state.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
@@ -10,7 +10,7 @@ import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
-import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, wallRun, runCost, reinforce, cancelUpgrade } from './buildings.js';
 import { screenToWorld } from './camera.js';
 
 const $ = id => document.getElementById(id);
@@ -139,8 +139,20 @@ function mainActions() {
   // Um prédio pronto que treina unidades: botões de treino + fila
   if (own.length === 1 && own[0].kind === 'b') {
     const b = own[0];
+    if (b.progress < 1 && b.upgradeFrom) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Cancelar reforço', sub: `devolve ${Math.round((1 - b.progress) * 100)}%`, title: 'Volta a ser de madeira e devolve parte do ouro (tecla Delete)' }];
     if (b.progress < 1) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Cancelar obra', sub: `devolve ${Math.round((1 - b.progress) * 100)}%`, title: 'Desmancha a fundação e devolve parte do custo (tecla Delete)' }];
-    if (b.wall || b.gate) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Derrubar', sub: 'abre passagem', title: 'Derruba esta peça (não devolve o custo) — tecla Delete' }];
+    if (b.wall || b.gate) {
+      const list = [];
+      // Paliçada/portão de madeira: reforça o trecho inteiro com pedra, sem derrubar
+      if (UPGRADE[b.type]) {
+        const run = wallRun(b), cost = runCost(run), locked = ageLock(0, BUILDINGS.wall.age);
+        list.push({ id: 'reinforce', icon: UPGRADE[b.type], tile: true, label: 'Reforçar', locked, cost,
+          sub: locked ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS.wall.age - 1].short}` : costHtml(cost),
+          title: `Troca a madeira por pedra em ${run.length} peça${run.length > 1 ? 's' : ''} ligada${run.length > 1 ? 's' : ''} (paga só a diferença; a muralha continua de pé durante a obra)` });
+      }
+      list.push({ id: 'demolish', icon: 'cancel', tile: true, label: 'Derrubar', sub: 'abre passagem', title: 'Derruba esta peça (não devolve o custo) — tecla Delete' });
+      return list;
+    }
     if (BUILDINGS[b.type].research) return researchActions(b);
     if (!BUILDINGS[b.type].train) return [];
     // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
@@ -232,6 +244,7 @@ function onActionClick(e) {
       if (!canAfford(BUILDINGS[arg].cost)) { toast('Recursos insuficientes'); return; }
       G.placing = arg; G.placeAt = false; G.placedOne = false; G.lineStart = null;
       if (isLine(arg)) { toast(isTouch() ? 'Toque onde a muralha começa' : 'Clique onde a muralha começa e depois onde termina'); break; }
+      if (BUILDINGS[arg].onWall) { toast(`${isTouch() ? 'Toque' : 'Clique'} numa peça de ${BUILDINGS[BUILDINGS[arg].onWall].name.toLowerCase()} para virar portão`); break; }
       if (isTouch()) { previewAtCenter(); toast('Toque no mapa para mudar o lugar'); }   // celular: a prévia já aparece no meio da tela
       break;
     case 'confirm':
@@ -242,6 +255,7 @@ function onActionClick(e) {
     case 'age': if (!startAge(G.selection[0])) toast(missingText(nextAge(0).cost) || 'Não dá para avançar agora'); break;
     case 'unage': cancelAge(G.selection[0]); break;
     case 'demolish': demolish(G.selection[0]); break;
+    case 'reinforce': reinforce(G.selection[0]); break;
     case 'train': trainUnit(G.selection[0], arg); break;
     case 'unqueue': cancelQueued(G.selection[0], Number(arg)); break;
     case 'research': if (!startResearch(G.selection[0], arg)) toast(techAgeLock(0, arg) || 'Recursos insuficientes'); break;
@@ -357,7 +371,9 @@ function stateText(u) {
     if (u.phase === 'drop') return `Levando ${u.carry} de ${RESOURCE_NAMES[u.carryType]}`;
     if (u.phase !== 'work') return 'Indo coletar';
   }
-  if (u.state === 'build' && u.target && u.target.progress >= 1) return 'Consertando';
+  const fila = u.buildQueue && u.buildQueue.length ? ` (+${u.buildQueue.length} na fila)` : '';
+  if (u.state === 'build' && u.target && u.target.progress >= 1) return 'Consertando' + fila;
+  if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) <= u.target.size / 2 + 1.2) return 'Construindo' + fila;
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) > u.target.size / 2 + 1.2) return 'Indo construir';
   return STATE_NAMES[u.state];
 }
@@ -429,6 +445,12 @@ export function setRallyAt(sx, sy, target) {
 // Cancela uma obra (fundação) e devolve a parte do custo ainda não "gasta"
 export function demolish(b) {
   if (!b || b.kind !== 'b' || b.team !== 0) return;
+  if (b.upgradeFrom && b.progress < 1) {   // reforço em andamento: volta a ser de madeira
+    cancelUpgrade(b);
+    toast(`Reforço cancelado: ${BUILDINGS[b.type].name} de volta`);
+    refreshActions(); updateUI();
+    return;
+  }
   if (b.progress >= 1) {   // pronta: só peça de muralha pode ser derrubada
     if (!b.wall && !b.gate) return;
     kill(b);
@@ -474,7 +496,10 @@ export function updateUI() {
   if (soon && !G.waveWarned) { G.waveWarned = true; toast('O inimigo vai atacar em ~1 minuto: treine tropas ou faça uma Torre', 1); }
 
   // Botões rápidos
-  $('idleCount').textContent = G.units.filter(u => u.team === 0 && u.type === 'villager' && u.state === 'idle').length;
+  const idleN = G.units.filter(u => u.team === 0 && u.type === 'villager' && u.state === 'idle').length;
+  $('idleCount').textContent = idleN;
+  $('btnIdle').classList.toggle('idle', idleN > 0);
+  if (vmgrOpen()) renderVillagerPanel();
   const keep = G.buildings.find(b => b.type === 'keep');
   const keepIdle = keep && !keep.queue.length && !keep.advancing && used < cap && G.time > 10;
   $('btnHome').classList.toggle('warn', !!keepIdle);
@@ -506,7 +531,7 @@ export function updateUI() {
 // ---------- ícones nos elementos fixos do HTML ----------
 export function decorateStatic() {
   const put = (id, name, text) => { const el = $(id); if (el) el.innerHTML = icon(name) + (text ? `<span>${text}</span>` : ''); };
-  put('btnIdle', 'villager', 'Parados <small id="idleCount">0</small>');
+  put('btnIdle', 'villager', 'Aldeões <small id="idleCount">0</small>');
   put('btnArmy', 'soldier', 'Exército');
   put('btnHome', 'keep', 'Base');
   put('btnSelect', 'area', 'Área');
@@ -565,14 +590,73 @@ export function selectBuilder() {
   centerOn(u.x, u.y); refreshActions(); updateUI();
 }
 
+// ---------- gerenciador de aldeões ----------
+// O botão "Aldeões" abre um painel: quantos coletam cada recurso, quantos
+// constroem/consertam, quem é encarregado e quem está parado. Tocar numa
+// linha seleciona aquele grupo; "Próximo parado" vai de um em um.
+const VILLAGER_ROWS = [
+  ['idle', 'villager', 'Parados'],
+  ['food', 'food', 'Comida'],
+  ['wood', 'wood', 'Madeira'],
+  ['gold', 'gold', 'Ouro'],
+  ['build', 'builder', 'Construindo'],
+  ['repair', 'builder', 'Consertando'],
+  ['other', 'attack', 'Andando ou lutando'],
+];
+export function villagerJob(u) {
+  if (u.state === 'idle') return 'idle';
+  if (u.state === 'build') return u.target && u.target.progress >= 1 ? 'repair' : 'build';
+  if (u.state === 'gather' && u.gatherType) return { tree: 'wood', gold: 'gold', berry: 'food', farm: 'food' }[u.gatherType] || 'other';
+  return 'other';
+}
+const myVillagers = () => G.units.filter(u => u.team === 0 && u.type === 'villager');
+export const vmgrOpen = () => !$('vmgr').hidden;
+export function closeVillagerPanel() { $('vmgr').hidden = true; $('btnIdle').classList.remove('on'); }
+
+function renderVillagerPanel() {
+  const vs = myVillagers(), count = {};
+  for (const u of vs) { const j = villagerJob(u); count[j] = (count[j] || 0) + 1; }
+  const builders = vs.filter(u => u.builder).length;
+  const row = (id, ic, label, n, cls = '') => `<button data-vm="${id}" class="${cls}${n ? '' : ' none'}"${n ? '' : ' disabled'}>${icon(ic)}<span>${label}</span><b>${n}</b></button>`;
+  const html = `<div class="vmhead"><b>Aldeões: ${vs.length}</b><button data-vm="next"${count.idle ? '' : ' disabled'}>Próximo parado</button></div>`
+    + VILLAGER_ROWS.map(([id, ic, label]) => row(id, ic, label, count[id] || 0, id === 'idle' && count.idle ? 'warn' : '')).join('')
+    + row('builder', 'builder', 'Encarregados de obras', builders, 'sep')
+    + `<p class="dim"><small>Toque numa linha para selecionar o grupo</small></p>`;
+  patch($('vmgr'), html);
+}
+
 let idleIndex = 0;
+function nextIdle() {
+  const idle = myVillagers().filter(u => u.state === 'idle');
+  if (!idle.length) { toast('Nenhum aldeão parado'); return; }
+  const u = idle[idleIndex++ % idle.length];
+  G.selection = [u]; G.placing = null; G.attackMove = false; centerOn(u.x, u.y); refreshActions(); updateUI();
+}
+
+function onVillagerPanel(e) {
+  const b = e.target.closest('[data-vm]');
+  if (!b || b.disabled) return;
+  sfx('click');
+  const id = b.dataset.vm;
+  if (id === 'next') { nextIdle(); return; }   // o painel fica aberto para ir ao próximo
+  const vs = myVillagers().filter(u => id === 'builder' ? u.builder : villagerJob(u) === id);
+  if (!vs.length) return;
+  G.selection = vs; G.placing = null; G.attackMove = false;
+  if (vs.length === 1) centerOn(vs[0].x, vs[0].y);
+  closeVillagerPanel(); refreshActions(); updateUI();
+}
+
 function setupQuickButtons() {
   $('btnIdle').onclick = () => {
-    const idle = G.units.filter(u => u.team === 0 && u.type === 'villager' && u.state === 'idle');
-    if (!idle.length) { toast('Nenhum aldeão parado'); return; }
-    const u = idle[idleIndex++ % idle.length];
-    G.selection = [u]; centerOn(u.x, u.y); refreshActions(); updateUI();
+    if (vmgrOpen()) { closeVillagerPanel(); return; }
+    const btn = $('btnIdle'), panel = $('vmgr');
+    panel.style.top = (btn.offsetTop + btn.offsetHeight + 14) + 'px';
+    panel.hidden = false; btn.classList.add('on');
+    renderVillagerPanel();
   };
+  $('vmgr').onclick = onVillagerPanel;
+  // Toque fora do painel fecha
+  addEventListener('pointerdown', e => { if (vmgrOpen() && !e.target.closest('#vmgr, #btnIdle')) closeVillagerPanel(); });
   $('btnArmy').onclick = () => {
     const army = G.units.filter(u => u.team === 0 && u.type !== 'villager');
     if (!army.length) { toast('Você ainda não tem exército'); return; }
@@ -629,7 +713,7 @@ const CONTROLS_HTML = `
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); clique direito ou Esc para · + / −: velocidade do jogo</li>
-  <li>Muralha: clique onde começa e depois onde termina · Portão: suas tropas passam, as do inimigo não</li>
+  <li>Muralha: clique onde começa e depois onde termina · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Era III: selecione a paliçada e use Reforçar para virar pedra</li>
   <li>Curandeiro selecionado + clique direito numa tropa ferida: ele cura</li>
   <li>Mouse na borda da tela move a câmera</li></ul>
   <p><b>No celular</b></p>
@@ -676,6 +760,7 @@ export async function checkForUpdate() {
 }
 
 function showOverlay(html) {
+  closeVillagerPanel();
   $('overlayContent').innerHTML = html;
   $('overlay').style.display = 'grid';
   $('overlayContent').querySelectorAll('[data-level]').forEach(btn => {
@@ -695,6 +780,17 @@ function showOverlay(html) {
   $('overlayContent').querySelectorAll('[data-panel]').forEach(btn => { btn.onclick = () => { sfx('click'); showIntro(btn.dataset.panel); }; });
   const home = $('overlayContent').querySelector('#toTitle');
   if (home) home.onclick = () => { if (app.running) saveGame(); app.running = false; app.paused = false; onTitle(); };
+  // Recomeçar: mesma dificuldade e mesma névoa; pede um 2º toque para confirmar
+  const restart = $('overlayContent').querySelector('#restart');
+  if (restart) restart.onclick = () => {
+    if (!restart.classList.contains('armed')) {
+      restart.classList.add('armed', 'main');
+      restart.innerHTML = 'Toque de novo para recomeçar <small>(a partida atual será perdida)</small>';
+      return;
+    }
+    prefs.fog = !!(G.fog && G.fog.on);
+    lastLevel = G.ai.level; app.paused = false; onStart(lastLevel);
+  };
   const resume = $('overlayContent').querySelector('#resume');
   if (resume) resume.onclick = resumeGame;
 }
@@ -723,11 +819,9 @@ export function showPauseMenu() {
   ${speedHtml()}
   ${soundHtml()}
   <p class="dim"><small>A partida é salva sozinha neste aparelho (a cada 20 s e ao sair).</small></p>
-  <p style="margin-top:16px"><b>Recomeçar do zero</b> <small class="dim">(a partida atual é perdida)</small></p>
-  ${levelButtons()}
-  ${fogHtml()}
   <details><summary>Controles</summary>${CONTROLS_HTML}</details>
-  <button class="wide" id="toTitle">Menu inicial <small>(a partida fica salva)</small></button>
+  <button class="wide" id="restart">Recomeçar <small>(${DIFFICULTY[G.ai.level].name}; a partida atual é perdida)</small></button>
+  <button class="wide" id="toTitle">Menu inicial <small>(outra dificuldade; esta partida fica salva)</small></button>
   ${versionHtml()}`);
 }
 

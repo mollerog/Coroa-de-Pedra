@@ -12,13 +12,15 @@ const DARK_STONE = ['#a99a8d', '#7d6f63', '#665a50'];
 const PLASTER = ['#e6dcc4', '#cdbf9f', '#ac9c7c'];
 const WOOD = ['#b98a55', '#9a6c3c', '#7a5530'];
 const SCAFFOLD = ['#c9a46e', '#9a7448', '#7e5d39'];
+const WOOD_DARK = ['#8a6236', '#6f4d2a', '#56391e'];
 const SHADOW = 'rgba(0,0,0,.2)';
 
 export function drawBuilding(b) {
   if (b.type === 'farm') return drawFarm(b);
+  if (b.progress < 1 && b.upgradeFrom) return drawUpgrade(b);
   if (b.progress < 1) return drawConstruction(b);
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
-    palisade: drawWall, wall: drawWall, gate: drawGate, chapel: drawChapel,
+    palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop }[b.type];
   draw(b);
 }
@@ -377,23 +379,33 @@ function drawWall(b) {
   const { x, y } = b, [xm, xp, ym, yp] = wallLinks(b);
   const stone = BUILDINGS[b.type].stone;
   if (!stone) {
-    // Paliçada: estacas pontudas em fila
-    const stake = (i, j) => { box(x + i - 0.07, y + j - 0.07, 0.14, 0.14, 15, WOOD); pyramid(x + i - 0.07, y + j - 0.07, 0.14, 0.14, 15, 5, WOOD[1], WOOD[2]); };
-    const arms = [];
-    if (xm) arms.push([0.1, 0.5], [0.3, 0.5]);
-    if (ym) arms.push([0.5, 0.1], [0.5, 0.3]);
-    arms.push([0.5, 0.5]);
-    if (xp) arms.push([0.7, 0.5], [0.9, 0.5]);
-    if (yp) arms.push([0.5, 0.7], [0.5, 0.9]);
-    if (!xm && !xp && !ym && !yp) arms.push([0.3, 0.5], [0.7, 0.5]);
-    arms.sort((a, c) => (a[0] + a[1]) - (c[0] + c[1]));
-    floor(x + 0.2, y + 0.2, 0.6, 0.6, SHADOW);
-    box(x + 0.1, y + 0.45, 0.8, 0.1, 6, WOOD, 6);   // travessa
-    arms.forEach(([i, j]) => stake(i, j));
+    // Paliçada: estacas pontudas de alturas um pouco diferentes, presas por
+    // duas travessas que seguem a direção da linha (eixo x e/ou eixo y)
+    const alongX = xm || xp || !(ym || yp), alongY = ym || yp;
+    const h = (i, j) => 13 + ((Math.floor((x + i) * 10) * 7 + Math.floor((y + j) * 10) * 13) % 4);
+    const stake = (i, j) => {
+      const H = h(i, j);
+      box(x + i - 0.08, y + j - 0.08, 0.16, 0.16, H, WOOD);
+      pyramid(x + i - 0.08, y + j - 0.08, 0.16, 0.16, H, 5, '#8a6236', '#6a4a28');
+    };
+    const pts = [[0.5, 0.5]];
+    if (xm) pts.push([0.1, 0.5], [0.3, 0.5]);
+    if (xp) pts.push([0.7, 0.5], [0.9, 0.5]);
+    if (ym) pts.push([0.5, 0.1], [0.5, 0.3]);
+    if (yp) pts.push([0.5, 0.7], [0.5, 0.9]);
+    if (!xm && !xp && !ym && !yp) pts.push([0.3, 0.5], [0.7, 0.5]);
+    pts.sort((a, c) => (a[0] + a[1]) - (c[0] + c[1]));
+    floor(x + 0.15, y + 0.15, 0.7, 0.7, SHADOW);
+    const rail = base => {
+      if (alongX) box(x + (xm ? 0 : 0.3), y + 0.47, (xm ? 0.5 : 0.2) + (xp ? 0.5 : 0.2), 0.06, 2, WOOD_DARK, base);
+      if (alongY) box(x + 0.47, y + (ym ? 0 : 0.3), 0.06, (ym ? 0.5 : 0.2) + (yp ? 0.5 : 0.2), 2, WOOD_DARK, base);
+    };
+    rail(4); rail(10);
+    pts.forEach(([i, j]) => stake(i, j));
     return;
   }
   // Muralha de pedra: bloco grosso com ameias
-  const H = 24, T = 0.27;
+  const H = b.wallH || 24, T = 0.27;   // wallH: muralha subindo (reforço)
   floor(x, y, 1, 1, SHADOW);
   const seg = (i, j, w, d) => {
     box(x + i, y + j, w, d, H, STONE);
@@ -414,23 +426,39 @@ function drawGate(b) {
   const { x, y, team } = b, [xm, xp, ym, yp] = wallLinks(b);
   const alongY = (ym || yp) && !(xm || xp);   // a muralha corre no eixo y
   const open = G.units && G.units.some(u => u.team === team && Math.abs(u.x - x - 0.5) < 1.6 && Math.abs(u.y - y - 0.5) < 1.6);
+  const stone = BUILDINGS[b.type].stone;
   floor(x, y, 1, 1, SHADOW);
-  const H = 28;
+  // Pilares: de pedra (com arco) ou troncos grossos pontudos (madeira)
+  const H = b.wallH || (stone ? 28 : 22), P = stone ? STONE : WOOD, door = stone ? WOOD : WOOD_DARK;
+  const post = (px, py, w, d) => {
+    box(px, py, w, d, H, P);
+    if (!stone) pyramid(px, py, w, d, H, 7, '#8a6236', '#6a4a28');
+  };
+  // a porta: fechada vai até o chão; aberta fica levantada lá em cima
+  const leaf = (px, py, w, d) => open ? box(px, py, w, d, 4, door, H - 8) : box(px, py, w, d, H - 6, door);
   if (!alongY) {
-    box(x, y + 0.3, 0.22, 0.4, H, STONE);
-    if (!open) box(x + 0.22, y + 0.44, 0.56, 0.12, 20, WOOD);
-    else box(x + 0.22, y + 0.44, 0.56, 0.12, 4, WOOD, 20);     // porta levantada
-    box(x + 0.22, y + 0.3, 0.56, 0.4, 6, STONE, H - 6);          // arco de cima
-    box(x + 0.78, y + 0.3, 0.22, 0.4, H, STONE);
+    post(x, y + 0.32, 0.24, 0.36);
+    leaf(x + 0.24, y + 0.45, 0.52, 0.1);
+    if (stone) box(x + 0.24, y + 0.32, 0.52, 0.36, 6, STONE, H - 6);   // arco
+    else box(x + 0.2, y + 0.45, 0.6, 0.1, 3, WOOD_DARK, H - 5);      // viga
+    post(x + 0.76, y + 0.32, 0.24, 0.36);
   } else {
-    box(x + 0.3, y, 0.4, 0.22, H, STONE);
-    if (!open) box(x + 0.44, y + 0.22, 0.12, 0.56, 20, WOOD);
-    else box(x + 0.44, y + 0.22, 0.12, 0.56, 4, WOOD, 20);
-    box(x + 0.3, y + 0.22, 0.4, 0.56, 6, STONE, H - 6);
-    box(x + 0.3, y + 0.78, 0.4, 0.22, H, STONE);
+    post(x + 0.32, y, 0.36, 0.24);
+    leaf(x + 0.45, y + 0.24, 0.1, 0.52);
+    if (stone) box(x + 0.32, y + 0.24, 0.36, 0.52, 6, STONE, H - 6);
+    else box(x + 0.45, y + 0.2, 0.1, 0.6, 3, WOOD_DARK, H - 5);
+    post(x + 0.32, y + 0.76, 0.36, 0.24);
   }
   const [cx, cy] = worldToScreen(x + 0.5, y + 0.5);
   flag([cx, cy - (H + 4) * cam.zoom], 9, TEAM_COLORS[team], G.time + (b.id || 0));
+}
+
+// Reforço em andamento: a peça de madeira continua lá e a pedra vai subindo
+function drawUpgrade(b) {
+  const old = { ...b, type: b.upgradeFrom, progress: 1 };
+  if (b.gate) drawGate(old); else drawWall(old);
+  const rising = { ...b, progress: 1, wallH: Math.max(6, (b.gate ? 28 : 24) * b.progress) };
+  if (b.gate) drawGate(rising); else drawWall(rising);
 }
 
 // Capela: nave de pedra clara com telhado, torre do sino com cruz e um

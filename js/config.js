@@ -132,10 +132,15 @@ export const BUILDINGS = {
   // wall = peça de muralha (o inimigo quebra se não tiver caminho)
   // gate = portão: suas unidades passam, as do inimigo não
   palisade: { name: 'Paliçada',          hp: 150,  size: 1, cost: { wood: 4 }, buildTime: 4, wall: true },
-  gate:     { name: 'Portão',            hp: 500,  size: 1, cost: { wood: 40 }, buildTime: 14, gate: true, age: 2 },
+  // Portões vão EM CIMA de uma peça de muralha já existente (onWall): a peça vira portão
+  gate:     { name: 'Portão de madeira', hp: 500,  size: 1, cost: { wood: 40 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade' },
   wall:     { name: 'Muralha de pedra',  hp: 700,  size: 1, cost: { wood: 4, gold: 6 }, buildTime: 8, wall: true, stone: true, age: 3 },
+  stonegate:{ name: 'Portão de pedra',   hp: 1000, size: 1, cost: { wood: 30, gold: 40 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall' },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
+
+// Reforço sem derrubar: a peça de madeira vira de pedra (paga só a diferença)
+export const UPGRADE = { palisade: 'wall', gate: 'stonegate' };
 
 // Quais construções aparecem no menu do aldeão
 // ---------------------------------------------------------------------
@@ -147,9 +152,9 @@ export const BUILDINGS = {
 export const AGES = [
   { name: 'Era do Acampamento', short: 'Era I',   base: { name: 'Acampamento', hp: 800 } },
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 200 },                        time: 25,
-    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Torre, Portão e Ferreiro' },
+    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Torre, Portão de madeira e Ferreiro' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, gold: 150 },             time: 40,
-    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro, Capela/Curandeiro, Muralha de pedra e nível 2 do Ferreiro' },
+    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro, Capela/Curandeiro, Muralha e Portão de pedra, reforço da paliçada e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, gold: 300 },  time: 55,
     base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Oficina de cerco/Catapulta, Torre de pedra e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, gold: 500 },  time: 70,
@@ -164,7 +169,7 @@ export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stabl
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'store'] },
-  def: { label: 'Defesa',   items: ['palisade', 'gate', 'wall', 'tower', 'stonetower'] },
+  def: { label: 'Defesa',   items: ['palisade', 'gate', 'wall', 'stonegate', 'tower', 'stonetower'] },
   mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'chapel', 'siege'] },
 };
 

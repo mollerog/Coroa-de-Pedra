@@ -1,11 +1,11 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE } from './config.js';
 import { G, tileIndex, inBounds, canAfford, pay, resourcesOf } from './state.js';
-import { addBuilding, addUnit } from './entities.js';
+import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
-import { startBuild, startGather } from './units.js';
+import { startBuild, startGather, busyBuilding, queueBuild } from './units.js';
 import { moveUnits } from './movement.js';
 import { sfx } from './audio.js';
 import { toast, refreshActions, missingText } from './ui.js';
@@ -193,6 +193,14 @@ export function canPlace(type, x, y) { return !placeProblem(type, x, y); }
 // Por que não dá para construir aqui ('' = dá)
 export function placeProblem(type, x, y) {
   const s = DEF[type].size;
+  // Portão: só em cima de uma peça pronta da muralha certa (ela vira o portão)
+  if (DEF[type].onWall) {
+    if (!inBounds(x, y)) return 'fora do mapa';
+    const o = G.objectAt[tileIndex(x, y)], need = DEF[type].onWall;
+    if (!o || o.kind !== 'b' || o.team !== 0 || o.type !== need || o.progress < 1 || o.upgradeFrom)
+      return `o portão vai em cima de uma ${DEF[need].name.toLowerCase()} pronta`;
+    return '';
+  }
   for (let j = y; j < y + s; j++) for (let i = x; i < x + s; i++) {
     if (!inBounds(i, j)) return 'fora do mapa';
     const o = G.objectAt[tileIndex(i, j)];
@@ -218,16 +226,29 @@ export function placeBuilding(wx, wy) {
   if (why) { toast(`Não dá para construir aí: ${why} (${DEF[type].size}×${DEF[type].size} casas)`); return; }
   if (!canAfford(DEF[type].cost)) { toast(missingText(DEF[type].cost) || 'Recursos insuficientes'); G.placing = null; return; }
   pay(DEF[type].cost);
+  if (DEF[type].onWall) kill(G.objectAt[tileIndex(x, y)]);   // a peça de muralha dá lugar ao portão
   const b = createFoundation(type, x, y, 0);
-  G.selection.filter(e => e.type === 'villager').forEach(u => startBuild(u, b));
-  sfx('place');
   toast(null);   // some o aviso velho ("Não dá para construir aí" etc.)
+  assignBuilders(G.selection.filter(e => e.type === 'villager'), () => b);
+  sfx('place');
   G.placedOne = true;
   // Quem chama decide se continua no modo de construção (celular / Shift)
   if (!canAfford(DEF[type].cost)) G.placing = null;
   refreshActions();
   return true;
 }
+
+// Quem já está numa obra termina ela primeiro: a nova entra na fila dele
+function assignBuilders(villagers, pick) {
+  let queued = 0;
+  for (const u of villagers) {
+    const b = pick(u);
+    if (busyBuilding(u) && u.target !== b) { queueBuild(u, b); queued++; }
+    else startBuild(u, b);
+  }
+  if (queued) toast(`Na fila: ${queued > 1 ? 'os aldeões terminam' : 'o aldeão termina'} a obra atual primeiro. Para fazer já, ${isTouchDevice() ? 'toque' : 'clique com o botão direito'} na obra nova.`);
+}
+const isTouchDevice = () => matchMedia('(pointer: coarse)').matches;
 
 // ---------- muralhas: colocadas em linha ----------
 // Paliçada e muralha de pedra: 1º clique/toque marca o começo, o 2º o fim.
@@ -281,11 +302,11 @@ export function placeWall(wx, wy) {
   if (made.length < ok.length) toast(`Recursos para só ${made.length} de ${ok.length} peças`);
   else toast(null);
   // Cada aldeão começa pela peça mais perto dele; depois segue a linha sozinho
-  for (const u of G.selection.filter(e => e.type === 'villager')) {
+  assignBuilders(G.selection.filter(e => e.type === 'villager'), u => {
     let best = made[0], bestD = 1e9;
     for (const b of made) { const d = Math.hypot(b.x + 0.5 - u.x, b.y + 0.5 - u.y); if (d < bestD) { bestD = d; best = b; } }
-    startBuild(u, best);
-  }
+    return best;
+  });
   sfx('place');
   G.placedOne = true;
   if (!canAfford(DEF[type].cost)) G.placing = null;
@@ -306,4 +327,77 @@ export function createFoundation(type, x, y, team) {
   }
   redrawMinimapBase();
   return b;
+}
+
+// ---------- reforço: paliçada -> muralha de pedra, portão de madeira -> de pedra ----------
+// A peça continua no lugar e bloqueando; vira uma "obra" que um aldeão termina.
+// Paga só a diferença de custo. A vida que ela tinha continua (e sobe com a obra).
+export function upgradeCost(b) {
+  const from = DEF[b.type].cost, to = DEF[UPGRADE[b.type]].cost, cost = {};
+  for (const [k, v] of Object.entries(to)) if (v - (from[k] || 0) > 0) cost[k] = v - (from[k] || 0);
+  return cost;
+}
+
+// O trecho ligado à peça (vizinhas em cruz, do mesmo time, prontas e reforçáveis),
+// da mais perto para a mais longe
+export function wallRun(b, max = 80) {
+  const run = [b], seen = new Set([b]);
+  for (let k = 0; k < run.length && run.length < max; k++) {
+    const p = run[k];
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const x = p.x + dx, y = p.y + dy;
+      if (!inBounds(x, y)) continue;
+      const o = G.objectAt[tileIndex(x, y)];
+      if (!o || seen.has(o) || o.kind !== 'b' || o.team !== b.team || !UPGRADE[o.type] || o.progress < 1) continue;
+      seen.add(o); run.push(o);
+    }
+  }
+  return run;
+}
+
+export function runCost(run) {
+  const total = {};
+  for (const p of run) for (const [k, v] of Object.entries(upgradeCost(p))) total[k] = (total[k] || 0) + v;
+  return total;
+}
+
+function startUpgrade(b) {
+  const to = UPGRADE[b.type];
+  b.upgradeFrom = b.type;
+  b.type = to;
+  b.progress = 0;
+  b.maxHp = DEF[to].hp;
+}
+
+// Reforça o trecho inteiro (até onde der para pagar). Devolve quantas peças.
+export function reinforce(b) {
+  const locked = ageLock(0, DEF.wall.age);
+  if (locked) { toast(locked); return 0; }
+  let n = 0;
+  for (const p of wallRun(b)) {
+    const cost = upgradeCost(p);
+    if (!canAfford(cost)) break;
+    pay(cost);
+    startUpgrade(p);
+    n++;
+  }
+  if (!n) { toast(missingText(upgradeCost(b)) || 'Recursos insuficientes'); return 0; }
+  const builders = G.units.some(u => u.team === 0 && u.builder);
+  toast(`${n} peça${n > 1 ? 's' : ''} para reforçar. ` + (builders ? 'O encarregado vai cuidar disso.' : 'Selecione aldeões e clique na muralha.'));
+  sfx('place');
+  refreshActions();
+  return n;
+}
+
+// Desiste do reforço: volta a ser madeira e devolve a parte não gasta
+export function cancelUpgrade(b) {
+  if (!b.upgradeFrom) return;
+  const back = 1 - b.progress, from = b.upgradeFrom;
+  b.type = from;   // upgradeCost precisa do tipo de origem
+  const res = resourcesOf(b.team);
+  for (const [k, v] of Object.entries(upgradeCost(b))) res[k] += Math.floor(v * back);
+  b.progress = 1;
+  b.maxHp = DEF[from].hp;
+  b.hp = Math.min(b.hp, b.maxHp);
+  delete b.upgradeFrom;
 }

@@ -140,6 +140,7 @@ function accessibleNear(u, r) {
 export function startGather(u, resource) {
   resource = accessibleNear(u, resource);
   u.state = 'gather';
+  u.buildQueue = null;            // ordem nova: esquece a fila de obras
   u.gatherType = resource.type;   // 'tree', 'gold', 'berry' ou 'farm'
   u.target = resource;
   u.phase = 'go';
@@ -276,7 +277,22 @@ function updateGather(u, dt) {
 // Se o aldeão estava coletando, ele guarda essa tarefa em u.job e volta
 // para ela quando a obra termina.
 // ---------------------------------------------------------------------
+// FILA DE OBRAS: aldeão do jogador já numa obra não larga ela por uma obra
+// nova; guarda a nova (ids) e vai depois. Ordem direta numa obra (clique
+// direito/toque nela) passa na frente e a obra antiga volta para a fila.
+export const busyBuilding = u => u.state === 'build' && !!u.target && !u.target.dead && u.target.progress < 1;
+export function queueBuild(u, b) { (u.buildQueue ||= []).push(b.id); }
+function queuedBuild(u) {
+  while (u.buildQueue && u.buildQueue.length) {
+    const id = u.buildQueue.shift(), b = G.buildings.find(o => o.id === id && !o.dead && o.progress < 1);
+    if (b) return b;
+  }
+  u.buildQueue = null;
+  return null;
+}
+
 export function startBuild(u, building) {
+  if (u.team === 0 && busyBuilding(u) && u.target !== building) (u.buildQueue ||= []).unshift(u.target.id);   // prioridade: a antiga espera
   if (u.state === 'gather' && u.gatherType) u.job = { gatherType: u.gatherType, home: u.home };
   else if (u.state !== 'build') u.job = null;
   u.state = 'build'; u.target = building; u.path = null;
@@ -307,7 +323,11 @@ function updateBuild(u, dt) {
   const rate = 3 / (n + 2) / DEF[b.type].buildTime;
   b.progress = Math.min(1, b.progress + rate * dt);
   b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * rate * dt);
-  if (b.progress >= 1) { if (b.team === 0) { toast('Construção concluída: ' + DEF[b.type].name); sfx('done'); } finishBuilding(b); }
+  if (b.progress >= 1) {
+    const upgraded = b.upgradeFrom; delete b.upgradeFrom;
+    if (b.team === 0) { toast((upgraded ? 'Reforçada: ' : 'Construção concluída: ') + DEF[b.type].name); sfx('done'); }
+    finishBuilding(b);
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -338,7 +358,7 @@ function repair(u, b, dt) {
 
 // Terminou (obra ou conserto): procura outra por perto, senão volta ao que fazia
 function afterWork(u) {
-  const next = nextFoundation(u) || (u.builder ? builderJob(u) : null);
+  const next = queuedBuild(u) || nextFoundation(u) || (u.builder ? builderJob(u) : null);
   if (next) { u.target = next; u.path = null; return; }
   resumeJob(u);
 }
@@ -388,6 +408,8 @@ function nextFoundation(u) {
 function finishBuilding(b) {
   for (const u of G.units) {
     if (u.state !== 'build' || u.target !== b) continue;
+    const queued = queuedBuild(u);   // fila de obras primeiro
+    if (queued) { u.target = queued; u.path = null; continue; }
     // Fazenda: o primeiro construtor livre vira fazendeiro
     if (b.type === 'farm' && !farmerOf(b, u)) { startGather(u, b); continue; }
     // Tem outra obra por perto? Vai para ela (mantém o trabalho antigo guardado)

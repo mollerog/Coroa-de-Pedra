@@ -23,7 +23,7 @@ import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt, attackMoveAt } from './commands.js';
 import { placeBuilding, placeWall, isLine } from './buildings.js';
-import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder } from './ui.js';
+import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, vmgrOpen, closeVillagerPanel } from './ui.js';
 import { sfx } from './audio.js';
 
 export const keysDown = new Set();
@@ -60,6 +60,7 @@ export function setupInput() {
     keysDown.add(k);
     if (e.key === 'Escape' && G) {
       if (app.paused) resumeGame();
+      else if (vmgrOpen()) closeVillagerPanel();
       else if (G.groupMode) G.groupMode = false;
       else if (G.rallyMode) G.rallyMode = false;
       else if (G.lineStart) { G.lineStart = null; G.placeAt = false; }

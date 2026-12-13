@@ -54,6 +54,24 @@ html, body {
 #btnSelect.on { background: var(--gold); color: #1a1a1a; border-color: var(--gold); }
 #quick button.alert { background: #a3261b; border-color: #ff7a6a; animation: pulse 1s infinite; }
 #quick button.pop { background: #7a5212; border-color: var(--gold); }
+#btnIdle.idle small { color: var(--gold); font-weight: 800; }
+#btnIdle.on { border-color: var(--gold); }
+/* Gerenciador de aldeões (abre embaixo do botão Aldeões) */
+#vmgr { position: absolute; left: 8px; z-index: 5; width: min(300px, calc(100% - 16px)); max-height: calc(100% - 80px); overflow-y: auto;
+  background: rgba(16, 29, 20, .97); border: 1px solid var(--line); border-radius: 10px; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+#vmgr[hidden] { display: none; }
+#vmgr .vmhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 6px; }
+#vmgr .vmhead button { min-height: 36px; padding: 4px 10px; font-size: 14px; }
+#vmgr > button { display: flex; flex-direction: row; width: 100%; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; margin: 2px 0;
+  background: transparent; border: 1px solid transparent; justify-content: flex-start; text-align: left; }
+#vmgr > button:hover:not(:disabled), #vmgr > button:focus-visible { background: var(--bar2); border-color: var(--line); }
+#vmgr > button img.ic { width: 26px; height: 26px; }
+#vmgr > button span { flex: 1; }
+#vmgr > button b { font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+#vmgr > button.none { opacity: .45; }
+#vmgr > button.warn b { color: var(--gold); }
+#vmgr > button.sep { border-top: 1px solid var(--line); border-radius: 0; margin-top: 6px; padding-top: 8px; }
+#vmgr p { margin: 6px 4px 0; }
 /* Castelo parado: bolinha vermelha com "!" no canto (cara de notificação, não de seleção) */
 #btnHome { position: relative; overflow: visible; }
 #btnHome.warn::after {

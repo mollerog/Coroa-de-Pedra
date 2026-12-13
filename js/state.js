@@ -31,7 +31,8 @@ export const prefs = {
 export const tileIndex = (x, y) => y * MAP_SIZE + x;
 export const inBounds = (x, y) => x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE;
 // Portão pronto deixa passar só o time dono
-export const openGate = (o, team) => !!o && o.gate && o.team === team && o.progress >= 1;
+// Portão sendo reforçado (upgradeFrom) continua abrindo para o dono
+export const openGate = (o, team) => !!o && o.gate && o.team === team && (o.progress >= 1 || !!o.upgradeFrom);
 // A casa i é andável para o time? (sem time: portão bloqueia)
 export const canWalk = (i, team) => !G.blocked[i] || openGate(G.objectAt[i], team);
 export const isBlocked = (x, y, team) => !inBounds(x, y) || !canWalk(tileIndex(x, y), team);

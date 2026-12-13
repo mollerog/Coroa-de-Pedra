@@ -55,7 +55,7 @@ export function setupTitleScene() {
   addBuilding('keep', 22, 22, 0, 1);
   // Muralha com portões e torres na frente do castelo
   put('stonetower', 20, 20);
-  for (let k = 21; k <= 26; k++) { put(k === 23 ? 'gate' : 'wall', k, 20); put(k === 23 ? 'gate' : 'wall', 20, k); }
+  for (let k = 21; k <= 26; k++) { put(k === 23 ? 'stonegate' : 'wall', k, 20); put(k === 23 ? 'stonegate' : 'wall', 20, k); }
   put('stonetower', 27, 20); put('stonetower', 20, 27);
   put('house', 27, 23); put('house', 23, 27); put('chapel', 27, 26);
   // Exército em formação, de frente para o inimigo (diagonal para cima)
