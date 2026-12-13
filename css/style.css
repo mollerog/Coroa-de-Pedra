@@ -225,3 +225,47 @@ button.tile .cost img.ic-r { width: 12px; height: 12px; margin-right: 1px; }
 .chip { position: relative; flex-direction: row; gap: 4px; padding: 2px 8px 2px 4px; min-height: 40px; }
 .chip .cn { font-size: 16px; font-weight: 800; }
 .chip .hp { width: 30px; }
+
+/* =====================================================================
+   PAINEL DE BAIXO: ORÇAMENTO FIXO, SEM ROLAGEM
+   Linha 1: seleção (nome/chips) + Parar/Desselecionar
+   Linha 2: ações numa fileira só (construir, treinar, fila, atacar)
+   Tudo foi dimensionado para caber em 360 px de largura.
+   ===================================================================== */
+#info { overflow: hidden; gap: 6px; }
+#selRow { height: 36px; align-items: center; }
+#selection { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; min-height: 0; height: 36px; align-items: center; }
+#selection small { flex-basis: auto; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.chip { flex: none; min-height: 34px; height: 34px; }
+#actions { flex-wrap: nowrap; overflow: hidden; gap: 5px; }
+
+/* peça de ação compacta: ícone, nome, custo */
+#actions button.tile { width: 56px; height: 58px; padding: 3px 1px 2px; }
+button.tile img.ic { width: 28px; height: 28px; }
+button.tile .n { font-size: 11px; }
+button.tile small { font-size: 10px; flex-wrap: nowrap; }
+button.tile .cost img.ic-r { width: 11px; height: 11px; }
+
+/* item da fila compacto */
+#actions button.qitem { width: 40px; height: 58px; padding: 4px 2px 10px; }
+.qitem img.ic { width: 30px; height: 30px; }
+img.qx { width: 16px; height: 16px; top: -5px; right: -5px; }
+#actions { padding-top: 5px; margin-top: -5px; padding-right: 5px; }   /* espaço para o X da fila não ser cortado */
+
+/* dicas (posicionar construção, atacar movendo) em linha */
+#actions button.wi { height: 58px; }
+
+#bottom { height: 120px; }
+@media (max-width: 560px) {
+  /* Minimapa vai para o canto do mapa: o painel fica com a largura toda */
+  #bottom { display: block; height: 114px; padding: 6px 8px; }
+  #info { height: 100%; }
+  #minimap { position: fixed; right: 8px; bottom: 122px; width: 104px; height: 79px; z-index: 5; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  #toast { bottom: 96px; }
+}
+
+/* chips menores para caberem 3 tipos + ferramentas em 360 px */
+.chip { padding: 2px 6px 2px 2px; gap: 3px; }
+.chip img.ic { width: 24px; height: 24px; }
+.chip .cn { font-size: 15px; }
+.chip .hp { width: 20px; }

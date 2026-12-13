@@ -38,7 +38,7 @@ export function toast(text) {
 // "cair" num botão que acabou de ser substituído). Entre uma recriação e
 // outra, só o conteúdo de dentro de cada botão é atualizado.
 let actionsKey = '';
-export function refreshActions() { actionsKey = ''; }
+export function refreshActions() { actionsKey = null; }   // null: força redesenhar até lista vazia
 
 function currentActions() {
   if (G.placing) return placingActions();
@@ -165,7 +165,7 @@ function renderSelection() {
 function singleSelectionHtml(e) {
   if (!e) return `<span class="dim">${isTouch() ? 'Toque numa unidade ou prédio' : 'Clique numa unidade ou prédio'}</span>`;
   if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}</small>`;
-  const name = DEF[e.type].name + (e.team ? ' (inimigo)' : '');
+  const name = DEF[e.type].name + (e.team && !/inimig/i.test(DEF[e.type].name) ? ' (inimigo)' : '');
   const head = `${icon(e.team === 0 ? e.type : '', 'ic-h')}${name} ${hpBar(e.hp / e.maxHp)}`;
   if (e.kind === 'u') {
     const carry = e.carry ? ` · levando ${e.carry} de ${RESOURCE_NAMES[e.carryType]}` : '';
