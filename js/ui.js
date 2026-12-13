@@ -12,7 +12,7 @@ import { icon } from './render/icons.js';
 import { kill } from './entities.js';
 import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, canRotate, rotateWall } from './buildings.js';
 import { screenToWorld } from './camera.js';
-import { sendRepair, repairersOf, repairCostPerHp } from './units.js';
+import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
 
 const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -155,7 +155,10 @@ function mainActions() {
     if (b.progress < 1 && b.upgradeFrom) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Cancelar reforço', sub: `devolve ${Math.round((1 - b.progress) * 100)}%`, title: 'Volta a ser de madeira e devolve parte do ouro (tecla Delete)' }];
     const fix = repairAction(b);
     if (fix && !b.wall && !b.gate && !BUILDINGS[b.type].research && !BUILDINGS[b.type].train) return [fix];
-    if (b.progress < 1) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Cancelar obra', sub: `devolve ${Math.round((1 - b.progress) * 100)}%`, title: 'Desmancha a fundação e devolve parte do custo (tecla Delete)' }];
+    if (b.progress < 1) return [{ id: 'priority', icon: 'builder', tile: true, cls: b.priority ? 'main' : '', label: b.priority ? 'Prioritária' : 'Prioridade',
+      sub: b.priority ? 'toque: tirar' : 'fazer primeiro', title: b.priority ? 'Esta obra é a primeira da fila. Toque para tirar a prioridade.'
+        : 'Faz esta obra primeiro: quem está em outra obra vem para cá (a outra espera) e, se ninguém estiver construindo, chama até 3 aldeões' },
+      { id: 'demolish', icon: 'cancel', tile: true, label: 'Cancelar obra', sub: `devolve ${Math.round((1 - b.progress) * 100)}%`, title: 'Desmancha a fundação e devolve parte do custo (tecla Delete)' }];
     if (b.wall || b.gate) {
       const list = [];
       // Madeira vira pedra pela pesquisa da Base (Muralhas de pedra), não peça por peça
@@ -283,6 +286,13 @@ function onActionClick(e) {
     case 'age': if (!startAge(G.selection[0])) toast(missingText(nextAge(0).cost) || 'Não dá para avançar agora'); break;
     case 'unage': cancelAge(G.selection[0]); break;
     case 'demolish': demolish(G.selection[0]); break;
+    case 'priority': {
+      const b = G.selection[0];
+      if (!b || b.progress >= 1) break;
+      const on = !b.priority, n = setPriority(b, on);
+      toast(on ? `Obra prioritária: ${BUILDINGS[b.type].name}${n ? ` (${n > 1 ? n + ' aldeões' : '1 aldeão'} a caminho)` : ''}` : 'Prioridade retirada');
+      break;
+    }
     case 'repair': {
       const b = G.selection[0], n = b && sendRepair(b);
       toast(n ? `${n > 1 ? n + ' aldeões' : '1 aldeão'} a caminho para consertar` : 'Nenhum aldeão disponível para consertar');
@@ -747,6 +757,7 @@ const CONTROLS_HTML = `
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); clique direito ou Esc para · + / −: velocidade do jogo</li>
+  <li>Obra prioritária: selecione a fundação e use Prioridade (os construtores vão para ela primeiro)</li>
   <li>Prédio danificado: selecione e use Consertar (chama até 3 aldeões; gasta madeira), ou clique direito nele com aldeões selecionados</li>
   <li>Muralha: clique onde começa e depois onde termina (R gira uma peça solta ou o portão) · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Era III: a pesquisa Muralhas de pedra, na Base, transforma toda a paliçada em pedra</li>
   <li>Curandeiro selecionado + clique direito numa tropa ferida: ele cura</li>
@@ -757,6 +768,7 @@ const CONTROLS_HTML = `
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme (depois de confirmar, sai do modo de construção)</li>
+  <li>Obra prioritária: toque na fundação e use Prioridade</li>
   <li>Prédio danificado: toque nele e use Consertar, ou selecione aldeões e toque no prédio</li>
   <li>Muralha: toque onde começa, toque onde termina e confirme (Girar muda a direção de uma peça solta ou do portão)</li>
   <li>Bandeira (com prédio selecionado): ponto de reunião das unidades novas</li>

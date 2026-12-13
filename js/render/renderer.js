@@ -53,6 +53,7 @@ export function render() {
   }
 
   drawSilhouettes(list);
+  drawPriorityMarks();
   drawFog();
   drawRally();
   drawPlacementGhost();
@@ -242,4 +243,18 @@ function drawSelectionBox() {
   const r = [Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)];
   ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(...r);
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(...r);
+}
+
+// Obra prioritária: selo dourado com "!" em cima da fundação
+function drawPriorityMarks() {
+  const z = cam.zoom;
+  for (const b of G.buildings) {
+    if (!b.priority || b.progress >= 1 || b.team !== 0 || b.dead) continue;
+    const [x, y0] = worldToScreen(b.x + b.size / 2, b.y + b.size / 2);
+    const y = y0 - (18 + b.size * 6) * z - Math.sin(G.time * 3) * 2 * z, r = Math.max(7, 9 * z);
+    ctx.fillStyle = '#e7b53c'; ctx.strokeStyle = '#3a2a08'; ctx.lineWidth = Math.max(1.5, 2 * z);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1b1408'; ctx.font = `800 ${Math.round(r * 1.5)}px "Alegreya Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('!', x, y + r * 0.08);
+  }
 }

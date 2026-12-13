@@ -340,7 +340,7 @@ function updateBuild(u, dt) {
   b.progress = Math.min(1, b.progress + rate * dt);
   b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * rate * dt);
   if (b.progress >= 1) {
-    const upgraded = b.upgradeFrom; delete b.upgradeFrom;
+    const upgraded = b.upgradeFrom; delete b.upgradeFrom; delete b.priority;
     if (b.team === 0) { toast((upgraded ? 'Reforçada: ' : 'Construção concluída: ') + DEF[b.type].name); sfx('done'); }
     finishBuilding(b);
   }
@@ -374,7 +374,7 @@ function repair(u, b, dt) {
 
 // Terminou (obra ou conserto): procura outra por perto, senão volta ao que fazia
 function afterWork(u) {
-  const next = queuedBuild(u) || nextFoundation(u) || (u.builder ? builderJob(u) : null);
+  const next = priorityOf(u.team) || queuedBuild(u) || nextFoundation(u) || (u.builder ? builderJob(u) : null);
   if (next) { u.target = next; u.path = null; return; }
   resumeJob(u);
 }
@@ -396,7 +396,7 @@ export function builderJob(u) {
     if (!found && !hurt) continue;
     if (!inArea(b) || !safe(b)) continue;
     if (hurt && !canAfford({ wood: 1 }, u.team)) continue;
-    const score = distanceTo(u, b) + (taken(b) ? 30 : 0) + (hurt ? 5 : 0);
+    const score = distanceTo(u, b) + (taken(b) ? 30 : 0) + (hurt ? 5 : 0) - (b.priority && found ? 100 : 0);
     if (score < bestScore) { bestScore = score; best = b; }
   }
   return best;
@@ -411,7 +411,24 @@ function buildersAt(b) {
 
 // Obra inacabada do mesmo time mais perto (até 8 casas)
 const NEXT_BUILD_RADIUS = 8;
+// Obra prioritária (botão Prioridade na fundação): uma por time; quem fica
+// livre de obra vai para ela antes da fila e da obra mais perto
+export const priorityOf = team => G.buildings.find(b => b.priority && b.team === team && !b.dead && b.progress < 1) || null;
+export function setPriority(b, on) {
+  for (const o of G.buildings) if (o.team === b.team) delete o.priority;
+  if (!on) return 0;
+  b.priority = true;
+  // quem está em outra obra (não conserto) vem agora; a antiga volta para a fila dele
+  const movers = G.units.filter(u => u.team === b.team && u.type === 'villager' && u.state === 'build' && u.target !== b && u.target && u.target.progress < 1);
+  movers.forEach(u => startBuild(u, b));
+  const already = G.units.filter(u => u.team === b.team && u.state === 'build' && u.target === b).length;
+  // ninguém construindo: chama até 3 aldeões (os mais perto)
+  return movers.length + (already ? 0 : sendRepair(b, 3));
+}
+
 function nextFoundation(u) {
+  const p = priorityOf(u.team);
+  if (p) return p;
   let best = null, bestD = NEXT_BUILD_RADIUS;
   for (const b of G.buildings) {
     if (b.team !== u.team || b.progress >= 1 || b.dead) continue;
@@ -424,7 +441,9 @@ function nextFoundation(u) {
 function finishBuilding(b) {
   for (const u of G.units) {
     if (u.state !== 'build' || u.target !== b) continue;
-    const queued = queuedBuild(u);   // fila de obras primeiro
+    const prio = priorityOf(u.team);   // obra prioritária primeiro, depois a fila
+    if (prio) { u.target = prio; u.path = null; continue; }
+    const queued = queuedBuild(u);
     if (queued) { u.target = queued; u.path = null; continue; }
     // Fazenda: o primeiro construtor livre vira fazendeiro
     if (b.type === 'farm' && !farmerOf(b, u)) { startGather(u, b); continue; }
