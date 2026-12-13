@@ -83,7 +83,7 @@ const buildingIcon = (type, era) => {
     walkable: !!d.walkable, amount: d.food || 0, hp: 1, maxHp: 1, queue: [],
   }), 1.6);
 };
-const resourceIcon = (type, id = 1) => fromSprite(() => drawResource({ id, type, x: 0, y: 0, size: 1, amount: RESOURCES[type].amount }), 4);
+const resourceIcon = (type, id = 1) => fromSprite(() => drawResource({ id, type, x: 0, y: 0, size: 1, amount: RESOURCES[type].amount, species: 'oak' }), 4);
 
 // ---------- ícones de ação (desenhados à mão, em 128×128) ----------
 function drawn(paint) {

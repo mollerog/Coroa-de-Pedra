@@ -28,7 +28,8 @@ export function addBuilding(type, x, y, team, progress) {
     maxHp: d.hp, hp: progress ? d.hp : d.hp * 0.1, progress,
     queue: [], queueTime: 0, cooldown: 0,
   };
-  if (!d.onOre) markTiles(b, b);   // a mina fica em cima da jazida: a casa continua sendo da jazida
+  if (!d.onOre) markTiles(b, b);
+  if (G.stumps) G.stumps = G.stumps.filter(([sx, sy]) => sx < x || sy < y || sx >= x + d.size || sy >= y + d.size);   // obra em cima do toco: ele some   // a mina fica em cima da jazida: a casa continua sendo da jazida
   else { const r = G.objectAt[tileIndex(x, y)]; if (r && r.kind === 'r') { b.oreId = r.id; r.mineId = b.id; } }
   G.buildings.push(b);
   return b;
@@ -77,6 +78,7 @@ export function kill(e) {
 
 export function removeResource(r) {
   r.dead = true;
+  if (r.type === 'tree') (G.stumps ||= []).push([r.x, r.y]);   // só desenho: o toco fica no chão (não é salvo)
   // jazida acabou: a mina em cima dela vai junto
   const m = r.mineId && G.buildings.find(b => b.id === r.mineId && !b.dead);
   if (m) { if (m.team === 0) toast('Jazida esgotada: a mina fechou'); kill(m); }

@@ -9,6 +9,9 @@ import { G, cam } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, ellipse, poly, style } from './draw.js';
 import { drawCached } from './cache.js';
+import { shade } from './palette.js';
+import { rng } from './materials.js';
+import { treeKind, treeShape, goldStage } from './flora.js';
 
 const SKIN = '#e3b98f';
 const CARRY_COLORS = { wood: '#8a5a2b', gold: '#f0c23a', food: '#cc3b35' };
@@ -23,55 +26,132 @@ function line(x0, y0, x1, y1, color, width) {
 
 // ---------------------------------------------------------------------
 // RECURSOS
+// Luz do alto à esquerda: o lado esquerdo/de cima das copas e rochas é
+// mais claro, o direito/de baixo mais escuro. Variação por semente
+// (flora.js), nunca Math.random().
 // ---------------------------------------------------------------------
 export function drawResource(r) {
   const [sx, sy] = worldToScreen(r.x + 0.5, r.y + 0.5);
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
   if (r.type === 'tree') drawTree(r);
-  if (r.type === 'gold') drawGoldMine();
+  if (r.type === 'gold') drawGoldMine(r);
   if (r.type === 'berry') drawBerryBush(r);
   ctx.restore();
 }
 
-// Com cache: todas as árvores do mesmo tipo usam a mesma imagem guardada
+// Com cache: uma imagem por variação (árvore: espécie × 4; ouro: forma × estágio;
+// frutas: quantos cachos sobram). Todas as árvores iguais usam a mesma imagem.
+const RES_BOX = { tree: [28, 64, 28, 12], gold: [22, 30, 22, 10], berry: [18, 24, 18, 9] };
 export function drawResourceCached(r) {
   if (!style.cache) return drawResource(r);
-  const v = r.type === 'tree' ? (r.id % 3 === 0 ? 'pine' : 'round') : r.type === 'berry' ? Math.ceil(r.amount / 25) : '';
-  drawCached('res|' + r.type + v, 'r', worldToScreen(r.x + 0.5, r.y + 0.5), [22, 44, 22, 12], () => drawResource(r));
+  let v = '';
+  if (r.type === 'tree') { const k = treeKind(r); v = k.species + k.v; }
+  else if (r.type === 'gold') v = ((r.x + r.y) & 1) + '' + goldStage(r.amount);
+  else if (r.type === 'berry') v = berryClusters(r) + '' + ((r.x * 3 + r.y) % 2);
+  drawCached('res|' + r.type + v, 'r', worldToScreen(r.x + 0.5, r.y + 0.5), RES_BOX[r.type], () => drawResource(r));
+}
+
+// Bolhas de folhagem: sombra embaixo/direita, corpo, luz em cima/esquerda
+function foliage(blobs, base, k = 1, shine = true) {
+  const dark = shade(base, 0.72 * k), mid = shade(base, k), light = shade(base, (shine ? 1.25 : 1.18) * k), hi = shade(base, 1.5 * k);
+  for (const [x, y, rad] of blobs) circle(x + rad * 0.22, y + rad * 0.2, rad, dark);
+  for (const [x, y, rad] of blobs) circle(x - rad * 0.08, y - rad * 0.1, rad * 0.86, mid);
+  for (const [x, y, rad] of blobs) circle(x - rad * 0.32, y - rad * 0.36, rad * 0.5, light);
+  if (shine) for (const [x, y, rad] of blobs) if (rad > 4) circle(x - rad * 0.45, y - rad * 0.5, rad * 0.2, hi);
 }
 
 function drawTree(r) {
-  ellipse(1, 1, 6, 2.6, 'rgba(0,0,0,.28)');   // contato; a sombra projetada vem do passe de sombras
-  ctx.fillStyle = '#5a3b22'; ctx.fillRect(-2, -14, 4, 14);
-  if (r.id % 3 === 0) {
-    // pinheiro
-    [['#1d4a26', -12, 13], ['#24592d', -21, 11], ['#2e6a35', -29, 8]].forEach(([c, y, w]) => {
-      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-w, y); ctx.lineTo(w, y); ctx.lineTo(0, y - 15); ctx.fill();
-    });
+  const { species, v } = treeKind(r), t = treeShape(species, v), rr = rng(t.seed);
+  ellipse(1, 1, t.rx * 0.55, 2.6, 'rgba(0,0,0,.28)');   // contato; a sombra projetada vem do passe de sombras
+  const top = -t.h, L = t.lean;
+  if (species === 'pine') {
+    // tronco curto, 4 andares de galhos (metade esquerda clara, direita escura)
+    ctx.fillStyle = '#4e331d'; ctx.fillRect(-2, -10, 4, 10);
+    const tiers = 4;
+    for (let i = 0; i < tiers; i++) {
+      const f = i / tiers, y0 = -8 - f * (t.h - 14), w = t.rx * (1 - f * 0.62), hgt = (t.h - 6) / tiers + 7, x = L * f;
+      const g = shade('#25573a', t.tone * (0.9 + f * 0.14));
+      poly([[x - w, y0], [x, y0 + 3], [x + L * 0.2, y0 - hgt]], shade(g, 1.12));
+      poly([[x, y0 + 3], [x + w, y0], [x + L * 0.2, y0 - hgt]], shade(g, 0.74));
+      line(x - w * 0.7, y0 - 1, x - w * 0.15, y0 - hgt * 0.45, shade(g, 1.35), 1);   // brilho num galho
+    }
+  } else if (species === 'birch') {
+    // bétula: tronco claro com marcas escuras, copa alta e estreita
+    ctx.fillStyle = '#ded8c8'; ctx.fillRect(-1.6 + L * 0.1, -22, 3.2, 22);
+    ctx.fillStyle = '#a9a291'; ctx.fillRect(0.6 + L * 0.1, -22, 1, 22);          // lado na sombra
+    ctx.fillStyle = '#3a342c';
+    for (let k = 0; k < 4; k++) ctx.fillRect(-1.6 + L * 0.1, -4 - k * 5 - rr() * 2, 1.4 + rr() * 1.2, 0.9);
+    const blobs = [];
+    for (let k = 0; k < 6; k++) {
+      const f = k / 5, y = -21 - f * (t.h - 28), w = t.rx * Math.sin(Math.PI * (0.25 + f * 0.7));
+      blobs.push([L * f + (rr() - 0.5) * w * 0.7, y, 4.5 + w * 0.62]);
+    }
+    foliage(blobs, '#3f7633', t.tone, false);
   } else {
-    // árvore redonda
-    ellipse(0, -21, 11, 10, '#1f5a2a'); ellipse(-4, -26, 8, 7, '#2b6f35'); ellipse(3, -30, 6, 5, '#3a8742');
+    // copa larga (carvalho): tronco grosso com raiz, copa em cúpula de várias bolhas
+    ctx.fillStyle = '#5a3b22'; poly([[-3.2, 0], [3.2, 0], [1.9, -15], [-1.9, -15]], '#5a3b22');
+    poly([[0.5, 0], [3.2, 0], [1.9, -15], [0.5, -15]], '#45301c');
+    const cy = top + t.rx * 0.9, blobs = [];
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + rr() * 0.5, d = t.rx * (0.45 + rr() * 0.25);
+      blobs.push([L + Math.cos(a) * d, cy + Math.sin(a) * d * 0.7, t.rx * (0.42 + rr() * 0.14)]);
+    }
+    blobs.push([L, cy - t.rx * 0.2, t.rx * 0.55]);
+    blobs.sort((a, b) => a[1] - b[1]);   // as de trás primeiro
+    foliage(blobs, '#2f6a31', t.tone);
   }
 }
 
-function drawGoldMine() {
-  // Rocha marrom-quente com veios e pepitas grandes e brilhantes
-  // (antes era cinza com pontinhos e parecia pedra comum)
-  ellipse(0, 2, 15, 6, 'rgba(0,0,0,.25)');
-  poly([[-14, 0], [-10, -11], [-2, -15], [6, -9], [13, 0], [0, 4]], '#7d6a4c');
-  poly([[-2, -15], [6, -9], [13, 0], [3, -4]], '#5f5038');
-  poly([[-9, -8], [-3, -12], [2, -7], [-4, -4]], '#c99a22');            // veio de ouro
-  [[-7, -6, 2.8], [-1, -10, 2.4], [4, -3, 3], [8, -6, 2.3], [-3, -1, 2.6]].forEach(([x, y, r]) => {
-    circle(x, y, r, '#f5c623');
-    circle(x - r * 0.35, y - r * 0.35, r * 0.4, '#fff3b0');              // brilho
-  });
+// Toco que fica quando a árvore acaba (decoração do chão; ver ground.js)
+export function drawStump(g, x, y, k = 1) {
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x + 1, y + 1, 5 * k, 2.2 * k, 0, 0, 6.283); g.fill();
+  g.fillStyle = '#5a3b22'; g.fillRect(x - 3.4 * k, y - 4 * k, 6.8 * k, 4 * k);
+  g.fillStyle = '#45301c'; g.fillRect(x + 0.6 * k, y - 4 * k, 2.8 * k, 4 * k);
+  g.fillStyle = '#c9a36a'; g.beginPath(); g.ellipse(x, y - 4 * k, 3.4 * k, 1.5 * k, 0, 0, 6.283); g.fill();
+  g.strokeStyle = 'rgba(110,74,38,.8)'; g.lineWidth = 0.6 * k; g.beginPath(); g.ellipse(x, y - 4 * k, 1.8 * k, 0.8 * k, 0, 0, 6.283); g.stroke();
 }
 
+// Jazida de ouro: rocha quente (ocre-marrom, nunca o cinza das pedras de enfeite)
+// com faces, veios e pepitas. Vai diminuindo com o estágio (flora.goldStage).
+function drawGoldMine(r) {
+  const stage = goldStage(r.amount), alt = (r.x + r.y) & 1, k = 0.72 + stage * 0.1;
+  ellipse(0, 2, 16 * k, 6 * k, 'rgba(0,0,0,.25)');
+  const P = alt ? [[-15, 0], [-12, -10], [-4, -16], [5, -13], [12, -6], [14, 0], [0, 4]]
+                : [[-14, 0], [-9, -13], [0, -17], [8, -10], [14, -2], [11, 2], [-2, 4]];
+  const S = P.map(([x, y]) => [x * k, y * k]);
+  poly(S, '#8a7150');                                                  // corpo
+  poly([S[2], S[3], S[4], S[5], [2 * k, -2 * k]], '#665238');            // face à direita (sombra)
+  poly([S[0], S[1], S[2], [-3 * k, -6 * k]], '#a68a62');                // face à esquerda (luz)
+  // veios dourados
+  ctx.strokeStyle = '#d9a72a'; ctx.lineWidth = 1.6 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-10 * k, -4 * k); ctx.lineTo(-4 * k, -9 * k); ctx.lineTo(1 * k, -7 * k); ctx.lineTo(6 * k, -11 * k);
+  ctx.moveTo(-2 * k, -2 * k); ctx.lineTo(4 * k, -4 * k); ctx.stroke();
+  // pepitas: menos conforme acaba
+  const N = [[-7, -6, 2.8], [-1, -11, 2.4], [5, -4, 3], [9, -7, 2.3], [-4, -1, 2.6], [2, 0, 2.2], [-10, -2, 2]].slice(0, 2 + stage * 2);
+  for (const [x, y, rad] of N) {
+    circle(x * k + 0.5, y * k + 0.6, rad * k, '#8a6410');
+    circle(x * k, y * k, rad * k, '#f5c623');
+    circle(x * k - rad * 0.35 * k, y * k - rad * 0.35 * k, rad * 0.42 * k, '#fff3b0');   // brilho
+  }
+  if (stage >= 2) { circle(13 * k, 2 * k, 2.2, '#f0c23a'); circle(15.5 * k, 1 * k, 1.6, '#f5c623'); }   // pepitas soltas no chão
+}
+
+// Arbusto de frutas: folhagem cheia e cachos vermelhos (um cacho a cada 25 de comida)
+const berryClusters = r => Math.max(0, Math.min(6, Math.ceil(r.amount / 25)));
 function drawBerryBush(r) {
-  ellipse(0, 2, 11, 5, 'rgba(0,0,0,.22)');
-  ellipse(0, -6, 10, 7, '#2f6b32'); ellipse(-3, -9, 6, 5, '#3d8340');
-  const berries = Math.ceil(r.amount / 25);   // menos frutinhas conforme acaba
-  for (let i = 0; i < berries; i++) circle(-6 + (i * 5) % 12, -10 + (i * 7) % 9, 1.7, '#d8323a');
+  const alt = (r.x * 3 + r.y) % 2;
+  ellipse(0, 2, 12, 5, 'rgba(0,0,0,.22)');
+  foliage(alt ? [[-6, -5, 6], [5, -5, 6], [0, -9, 7], [-3, -13, 4.5], [4, -12, 4.5]]
+              : [[-7, -4, 5.5], [6, -4, 5.5], [-1, -8, 7.5], [4, -13, 4.5], [-5, -12, 4]], '#2f6b32');
+  const spots = [[-7, -7], [5, -9], [-1, -12], [7, -4], [-4, -3], [2, -5]];
+  for (let i = 0; i < berryClusters(r); i++) {
+    const [x, y] = spots[i];
+    for (const [dx, dy] of [[0, 0], [2.2, 0.8], [0.9, 2.1]]) {
+      circle(x + dx + 0.4, y + dy + 0.4, 1.7, '#7e1418');
+      circle(x + dx, y + dy, 1.7, '#d8323a');
+      circle(x + dx - 0.6, y + dy - 0.6, 0.6, '#ffb3a8');
+    }
+  }
 }
 
 // ---------------------------------------------------------------------

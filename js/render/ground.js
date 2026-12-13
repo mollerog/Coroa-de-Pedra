@@ -16,6 +16,7 @@
 // blocos são refeitos aos poucos (orçamento de tempo por quadro).
 // A água ganha um brilho animado, leve, por cima.
 // =====================================================================
+import { drawStump } from './sprites.js';
 import { MAP_SIZE as N, TILE_W, TILE_H, BUILDINGS } from '../config.js';
 import { G, cam, view, tileIndex } from '../state.js';
 import { worldToScreen } from '../camera.js';
@@ -129,6 +130,7 @@ function sample(x, y) {
 // ---------------------------------------------------------------------
 let field = null;                 // campo de cores (meia resolução)
 let waterSpots = [];              // brilhos animados da água
+let FOREST = null, FREE = null;   // FREE = casa vazia no começo (pedra de enfeite só aí)                // 1 = tinha árvore no começo da partida
 const chunks = new Map();         // índice do bloco -> imagem guardada
 let chunkPx = 0, frame = 0, lastZoom = 0, zoomAt = -1e9, casters = new Map(), castKey = '';
 
@@ -194,6 +196,10 @@ export function buildGround() {
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) s += W[idx(x + i, y + j)];
     D[y * N + x] = s / 25;
   }
+  // floresta do começo da partida (para a vegetação baixa nas bordas)
+  FOREST = new Uint8Array(N * N); FREE = new Uint8Array(N * N);
+  for (let i = 0; i < N * N; i++) FREE[i] = G.objectAt[i] ? 0 : 1;
+  for (const r of G.resources) if (r.type === 'tree') FOREST[r.y * N + r.x] = 1;
   buildWear();
   groundStats.wear = performance.now() - t; t = performance.now();
 
@@ -244,6 +250,7 @@ function drawDetails(g, rect, z) {
   const far = z < 0.62;
   const P = { tuftD: new Path2D(), tuftL: new Path2D(), sand: new Path2D(), wave: new Path2D(), stick: new Path2D() };
   const dots = [];   // [x, y, r, cor]
+  const shrubs = [], ferns = [], rocks = [];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const [cx, cy] = toG(x + 0.5, y + 0.5);
     if (cx < rect[0] - 40 || cx > rect[2] + 40 || cy < rect[1] - 30 || cy > rect[3] + 30) continue;
@@ -271,6 +278,16 @@ function drawDetails(g, rect, z) {
       }
     }
     if (far) continue;
+    // borda da floresta: arbustos baixos e samambaias (verdes, sem fruto: não parecem recurso)
+    if (FOREST && !FOREST[y * N + x]) {
+      let n = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) n += FOREST[idx(x + i, y + j)];
+      if (n >= 2 && r() < 0.35 + n * 0.08) {
+        const [wx, wy, gx, gy] = pt();
+        if (sample(wx, wy).kind === 'grass') shrubs.push([gx, gy, 2.6 + r() * 2.2, r()]);
+        if (r() < 0.5) { const [, , fx, fy] = pt(); ferns.push([fx, fy, r()]); }
+      }
+    }
     // flores (brancas, lilás, azuis), pedrinhas e gravetos: raros
     const roll = r();
     if (roll < 0.06) {
@@ -287,6 +304,10 @@ function drawDetails(g, rect, z) {
         dots.push([gx + ox, gy + oy, rr, '#9c978c']);
         dots.push([gx + ox - rr * 0.3, gy + oy - rr * 0.35, rr * 0.4, '#c8c3b6']);
       }
+    } else if (roll < 0.112) {
+      // pedra de enfeite maior: cinza-fria com musgo (o ouro é ocre e tem brilho amarelo)
+      const [wx, wy, gx, gy] = pt();
+      if (sample(wx, wy).kind === 'grass' && FREE && FREE[y * N + x]) rocks.push([gx, gy, 3 + r() * 2.5, r()]);
     } else if (roll < 0.125) {
       const [wx, wy, gx, gy] = pt();
       if (sample(wx, wy).kind !== 'water') { const a = r() * 3.1; P.stick.moveTo(gx - Math.cos(a) * 4, gy - Math.sin(a) * 2); P.stick.lineTo(gx + Math.cos(a) * 4, gy + Math.sin(a) * 2); }
@@ -299,6 +320,35 @@ function drawDetails(g, rect, z) {
   g.lineWidth = 1.1; g.strokeStyle = 'rgba(210,235,255,.18)'; g.stroke(P.wave);
   g.lineWidth = 1.3; g.strokeStyle = 'rgba(92,66,38,.8)'; g.stroke(P.stick);
   for (const [x, y, rr, col] of dots) { g.fillStyle = col; g.beginPath(); g.arc(x, y, rr, 0, 6.283); g.fill(); }
+  // samambaias: leque de traços verdes
+  g.lineWidth = 1; g.strokeStyle = 'rgba(40,92,36,.85)'; g.beginPath();
+  for (const [x, y, a] of ferns) for (let k = -2; k <= 2; k++) { const t = k * 0.42 + (a - 0.5) * 0.3; g.moveTo(x, y); g.quadraticCurveTo(x + Math.sin(t) * 4, y - 4, x + Math.sin(t) * 7, y - 3 + Math.abs(k)); }
+  g.stroke();
+  // arbustos baixos: corpo escuro, luz em cima à esquerda
+  for (const [x, y, s, a] of shrubs) {
+    const c = a < 0.5 ? [48, 98, 44] : [58, 108, 48];
+    g.fillStyle = 'rgba(16,26,10,.28)'; g.beginPath(); g.ellipse(x + s * 0.6, y + 0.6, s * 1.3, s * 0.5, 0, 0, 6.283); g.fill();
+    g.fillStyle = `rgb(${c[0] * 0.75},${c[1] * 0.75},${c[2] * 0.75})`; g.beginPath(); g.ellipse(x + 0.6, y - s * 0.45, s * 1.1, s * 0.7, 0, 0, 6.283); g.fill();
+    g.fillStyle = `rgb(${c})`; g.beginPath(); g.ellipse(x - 0.3, y - s * 0.7, s * 0.85, s * 0.55, 0, 0, 6.283); g.fill();
+    g.fillStyle = `rgb(${c[0] * 1.35},${c[1] * 1.3},${c[2] * 1.3})`; g.beginPath(); g.ellipse(x - s * 0.4, y - s * 0.95, s * 0.4, s * 0.26, 0, 0, 6.283); g.fill();
+  }
+  // pedras de enfeite: duas faces (luz à esquerda) e um pouco de musgo
+  for (const [x, y, s, a] of rocks) {
+    g.fillStyle = 'rgba(16,26,10,.3)'; g.beginPath(); g.ellipse(x + s * 0.7, y + 0.5, s * 1.4, s * 0.45, 0, 0, 6.283); g.fill();
+    const top = y - s * (1.1 + a * 0.4);
+    g.fillStyle = '#7d817f'; g.beginPath(); g.moveTo(x - s, y); g.lineTo(x - s * 0.7, top + s * 0.3); g.lineTo(x + s * 0.1, top); g.lineTo(x + s, y - s * 0.3); g.lineTo(x + s * 0.6, y + s * 0.2); g.closePath(); g.fill();
+    g.fillStyle = '#a3a7a3'; g.beginPath(); g.moveTo(x - s, y); g.lineTo(x - s * 0.7, top + s * 0.3); g.lineTo(x + s * 0.1, top); g.lineTo(x - s * 0.05, y - s * 0.25); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(70,110,50,.7)'; g.beginPath(); g.ellipse(x - s * 0.25, top + s * 0.35, s * 0.4, s * 0.18, -0.3, 0, 6.283); g.fill();
+  }
+}
+
+// Tocos das árvores cortadas (só desenho; somem ao carregar um jogo salvo)
+function drawStumps(g, rect) {
+  for (const [x, y] of G.stumps || []) {
+    const [gx, gy] = toG(x + 0.5, y + 0.5);
+    if (gx < rect[0] - 10 || gx > rect[2] + 10 || gy < rect[1] - 10 || gy > rect[3] + 10) continue;
+    drawStump(g, gx, gy);
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -326,6 +376,7 @@ function buildChunk(i, j, k, old) {
   g.drawImage(field, sx, sy, sw, sh, sx / RES, sy / RES, sw / RES, sh / RES);
   const M = MARGIN / s, RM = [R[0] - M, R[1] - M, R[2] + M, R[3] + M];
   if (style.detail) drawDetails(g, RM, z);
+  drawStumps(g, RM);
   if (style.shadows) bakeShadows(g, OX, casters.values(), RM);
   if (old) chunkPx -= old.px;
   const e = { canvas, zoom: z, dpr: view.dpr, U0, V0, w, h, used: frame, px: cw * ch, dirty: false };

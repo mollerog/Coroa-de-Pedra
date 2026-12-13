@@ -7,6 +7,7 @@
 // sombras se cruzam o chão não fica duas vezes mais escuro.
 // Como é desenhada antes, a sombra nunca cobre unidades nem prédios.
 // =====================================================================
+import { treeKind, treeShape } from './flora.js';
 import { BUILDINGS, UPGRADE, TILE_W, TILE_H } from '../config.js';
 import { G, cam } from '../state.js';
 import { worldToScreen } from '../camera.js';
@@ -90,9 +91,9 @@ function wallLinksOf(b) {
 export const loneLinks = (L, dir) => L.some(Boolean) ? L : dir === 1 ? [false, false, true, true] : [true, true, false, false];
 
 function tree(path, r) {
-  const [sx, sy] = P(r.x + 0.5, r.y + 0.5);
-  blob(path, sx, sy, 22, 12, 5.5);      // copa
-  blob(path, sx, sy, 6, 4, 2.2);        // tronco
+  const [sx, sy] = P(r.x + 0.5, r.y + 0.5), k = treeKind(r), t = treeShape(k.species, k.v);
+  blob(path, sx, sy, t.h * 0.62, t.rx * 0.95, t.rx * 0.45);   // copa (altura e largura da espécie)
+  blob(path, sx, sy, 6, 4, 2.2);                             // tronco
 }
 
 // Fica parado a partida toda (até ser cortado/derrubado): vai assado no chão.
@@ -111,7 +112,7 @@ function caster(path, e) {
 // Retângulo (na imagem do chão, zoom 1) que a sombra de e pode ocupar
 export function shadowRect(e, ox) {
   const s = e.size || 1, cx = (e.x - e.y) * HW + ox, top = (e.x + e.y) * HH;
-  if (e.kind === 'r') return [cx - 10, top + HH - 8, cx + 34, top + HH + 14];
+  if (e.kind === 'r') return [cx - 14, top + HH - 10, cx + 48, top + HH + 18];
   // muralha: as vizinhas mudam de desenho (ligação) quando esta aparece/some
   if (e.wall || e.gate) return [cx - 2 * TILE_W, top - TILE_H, cx + 2 * TILE_W + 30, top + 2 * TILE_H + 12];
   return [cx - s * HW - 2, top - 2, cx + s * HW + 60 * SUN.dx + 4, top + s * TILE_H + 60 * SUN.dy + 4];
