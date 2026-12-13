@@ -298,6 +298,18 @@ export function startBuild(u, building) {
   u.state = 'build'; u.target = building; u.path = null;
 }
 
+// Botão Consertar (prédio selecionado): chama até 3 aldeões, os mais perto;
+// prefere quem está parado ou coletando a quem está em outra obra
+export function sendRepair(b, max = 3) {
+  const busy = G.units.filter(u => u.team === b.team && u.type === 'villager' && u.state === 'build' && u.target === b).length;
+  const free = G.units.filter(u => u.team === b.team && u.type === 'villager' && !u.dead && !(u.state === 'build' && u.target === b))
+    .map(u => [u, Math.hypot(u.x - b.x - b.size / 2, u.y - b.y - b.size / 2) + (u.state === 'build' ? 30 : 0)])
+    .sort((p, q) => p[1] - q[1]).slice(0, Math.max(0, max - busy)).map(p => p[0]);
+  free.forEach(u => startBuild(u, b));
+  return free.length;
+}
+export const repairersOf = b => G.units.filter(u => u.team === b.team && u.state === 'build' && u.target === b).length;
+
 function resumeJob(u) {
   if (!u.job) { u.state = 'idle'; return; }
   u.state = 'gather'; u.gatherType = u.job.gatherType; u.home = u.job.home;
@@ -312,6 +324,10 @@ function updateBuild(u, dt) {
   if (k !== 1) return;
   u.working = true;
   faceTarget(u, b.x + b.size / 2, b.y + b.size / 2);
+  if (u.carry && b.progress >= 1 && DEF[b.type].drop) {   // chegou na Base/Depósito carregando: entrega antes de consertar
+    resourcesOf(u.team)[u.carryType] += u.carry * (u.team === 1 ? G.ai.gatherBonus : 1);
+    u.carry = 0;
+  }
   if (b.progress >= 1) {
     // Encarregado larga o conserto se o inimigo chegar perto
     if (u.builder && enemyNear(b, u.team)) { resumeJob(u); return; }
