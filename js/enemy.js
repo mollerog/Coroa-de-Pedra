@@ -16,7 +16,7 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS } from './config.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS } from './config.js';
 import { G, canAfford, pay, tileIndex, inBounds } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf } from './buildings.js';
@@ -65,13 +65,15 @@ export function raid(u) {
     if (bestD > 2.5) moveUnits([u], Math.floor(best.x), Math.floor(best.y));
     return;
   }
-  let target = nearestThreat(u, 1, 8);
+  // Máquina de cerco mira prédios (torres primeiro); tropa mira tropa por perto
+  const siege = UNITS[u.type].siege;
+  let target = siege ? null : nearestThreat(u, 1, 8);
   if (!target) {
     let bestD = 1e9;
     for (const b of G.buildings) {
       if (b.team !== 0) continue;
       // Muralha não é alvo por si: só é quebrada se estiver no caminho
-      const d = distanceTo(u, b) + (b.wall || b.gate ? 40 : 0);
+      const d = distanceTo(u, b) + (b.wall || b.gate ? 40 : 0) - (siege && BUILDINGS[b.type].rng ? 6 : 0);
       if (d < bestD) { bestD = d; target = b; }
     }
   }
@@ -272,6 +274,10 @@ function manageBuildings(ctx) {
       villagers.length >= d.barracksAt + 4 && canAfford(BUILDINGS.chapel.cost, 1)) {
     build('chapel', pickBuilders(villagers, 1), ctx);
   }
+  // Oficina de cerco (Era IV)
+  if (ageOf(1) >= BUILDINGS.siege.age && d.siege && count('siege') === 0 && count('barracks') >= 1 && canAfford(BUILDINGS.siege.cost, 1)) {
+    build('siege', pickBuilders(villagers, 2), ctx);
+  }
   // Segundo quartel (só no Difícil)
   if (count('barracks') === 1 && villagers.length >= d.secondBarracksAt && canAfford(BUILDINGS.barracks.cost, 1) && !unfinished('barracks')) {
     build('barracks', pickBuilders(villagers, 2), ctx);
@@ -380,6 +386,12 @@ function trainUnits(ctx, underAttack) {
     const type = defaultUnit(b, army);
     queueUnit(b, type) || list.some(t => t !== type && queueUnit(b, t));
   }
+  // Máquinas de cerco: até o limite da dificuldade (bombarda na Era V)
+  const shop = buildings.find(b => b.type === 'siege' && b.progress >= 1);
+  const machines = army.filter(u => UNITS[u.type].siege).length;
+  if (shop && !shop.queue.length && machines < d.siege && army.length >= 4) {
+    queueUnit(shop, ageOf(1) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || queueUnit(shop, 'catapult');
+  }
   // Curandeiros: 1 para cada 5 tropas, até o limite da dificuldade
   const chapel = buildings.find(b => b.type === 'chapel' && b.progress >= 1);
   const wantHealers = Math.min(d.healers, Math.floor(army.length / 5));
@@ -418,6 +430,8 @@ function playerMostly(type) {
 function defaultUnit(b, army) {
   if (b.type === 'stable') return 'cavalry';
   const res = G.ai.res;
+  // Era V: parte do quartel vira arcabuzeiro (unidade de elite)
+  if (ageOf(1) >= UNITS.arquebus.age && res.gold > 120 && Math.random() < 0.4) return 'arquebus';
   const archers = army.filter(u => u.type === 'archer').length;
   return archers < army.length / 3 || res.wood > res.gold * 1.5 + 100 ? 'archer' : 'soldier';
 }

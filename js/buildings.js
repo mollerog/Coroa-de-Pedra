@@ -173,6 +173,7 @@ function updateResearch(b, dt) {
 // Devolve true se conseguiu.
 export function queueUnit(b, type) {
   if (b.queue.length >= 5 || !canAfford(UNITS[type].cost, b.team)) return false;
+  if (UNITS[type].age && ageOf(b.team) < UNITS[type].age) return false;   // ainda não tem a era
   pay(UNITS[type].cost, b.team);
   b.queue.push(type);
   return true;
@@ -180,6 +181,8 @@ export function queueUnit(b, type) {
 
 // Botão de treinar do jogador (com avisos)
 export function trainUnit(b, type) {
+  const locked = ageLock(0, UNITS[type].age);
+  if (locked) { toast(locked); return; }
   if (b.queue.length >= 5) { toast('Fila cheia (máximo 5)'); return; }
   if (!queueUnit(b, type)) toast(missingText(UNITS[type].cost) || 'Recursos insuficientes');
 }

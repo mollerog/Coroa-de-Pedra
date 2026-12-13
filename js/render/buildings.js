@@ -18,7 +18,8 @@ export function drawBuilding(b) {
   if (b.type === 'farm') return drawFarm(b);
   if (b.progress < 1) return drawConstruction(b);
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
-    palisade: drawWall, wall: drawWall, gate: drawGate, chapel: drawChapel }[b.type];
+    palisade: drawWall, wall: drawWall, gate: drawGate, chapel: drawChapel,
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop }[b.type];
   draw(b);
 }
 
@@ -448,4 +449,41 @@ function drawChapel(b) {
   const [cx, cy] = worldToScreen(x + 0.525, y + 0.375), z = cam.zoom, top = cy - 56 * z;
   ctx.strokeStyle = '#e9d9a6'; ctx.lineWidth = 1.8 * z;                     // cruz
   ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, top - 10 * z); ctx.moveTo(cx - 3.5 * z, top - 7 * z); ctx.lineTo(cx + 3.5 * z, top - 7 * z); ctx.stroke();
+}
+
+// Torre de pedra (Era IV): mais larga e alta, topo com ameias e estandarte
+function drawStoneTower(b) {
+  const { x, y, team } = b;
+  floor(x, y, 1, 1, SHADOW);
+  box(x + 0.06, y + 0.06, 0.88, 0.88, 12, DARK_STONE);              // base mais larga
+  box(x + 0.12, y + 0.12, 0.76, 0.76, 56, STONE);
+  box(x + 0.02, y + 0.02, 0.96, 0.96, 6, STONE, 56);                 // plataforma
+  for (const [i, j] of [[0.02, 0.02], [0.4, 0.02], [0.78, 0.02], [0.02, 0.4], [0.02, 0.78], [0.78, 0.4], [0.4, 0.78], [0.78, 0.78]])
+    box(x + i, y + j, 0.2, 0.2, 7, STONE, 62);                       // ameias
+  doorway([x + 0.36, y + 0.88], [x + 0.64, y + 0.88], 9, '#2a221c');
+  const [sx, sy] = worldToScreen(x + 0.94, y + 0.5), z = cam.zoom;   // estandarte pendurado
+  ctx.fillStyle = TEAM_COLORS[team];
+  ctx.beginPath(); ctx.moveTo(sx - 4 * z, sy - 50 * z); ctx.lineTo(sx + 4 * z, sy - 54 * z); ctx.lineTo(sx + 4 * z, sy - 36 * z); ctx.lineTo(sx, sy - 31 * z); ctx.lineTo(sx - 4 * z, sy - 32 * z); ctx.fill();
+  const [cx, cy] = worldToScreen(x + 0.5, y + 0.5);
+  flag([cx, cy - 70 * z], 12, TEAM_COLORS[team], G.time + b.id);
+}
+
+// Oficina de cerco: galpão aberto de madeira com uma máquina em obra
+function drawSiegeWorkshop(b) {
+  const { x, y, team } = b;
+  floor(x, y, 3, 3, SHADOW);
+  floor(x + 0.15, y + 0.15, 2.7, 2.7, 'rgba(120,92,58,.55)');
+  box(x + 0.2, y + 0.2, 2.6, 0.25, 18, WOOD);                         // parede de trás
+  box(x + 0.2, y + 0.45, 0.25, 2.35, 18, WOOD);
+  box(x + 2.1, y + 2.3, 0.6, 0.35, 6, SCAFFOLD);                     // toras
+  box(x + 2.15, y + 2.32, 0.5, 0.3, 5, SCAFFOLD, 6);
+  box(x + 1.35, y + 0.45, 0.15, 0.15, 24, WOOD); box(x + 0.45, y + 1.35, 0.15, 0.15, 24, WOOD);   // pilares
+  pyramid(x + 0.05, y + 0.05, 1.6, 1.6, 24, 16, THATCH[0], THATCH[2]);   // telhado só no canto de trás
+  box(x + 1.3, y + 1.6, 1.3, 0.35, 5, WOOD);                          // catapulta em obra no pátio
+  box(x + 1.85, y + 1.6, 0.2, 0.35, 18, WOOD, 5);
+  box(x + 1.1, y + 1.72, 1.7, 0.12, 3, ['#6b4a2b', '#5a3b22', '#4a3018'], 21);
+  box(x + 1.15, y + 1.66, 0.3, 0.25, 4, STONE, 24);
+  box(x + 0.5, y + 2.4, 0.9, 0.3, 5, DARK_STONE); box(x + 0.6, y + 2.42, 0.7, 0.26, 4, DARK_STONE, 5);   // pedras de munição
+  const [cx, cy] = worldToScreen(x + 1.5, y + 1.5);
+  flag([cx, cy - 50 * cam.zoom], 12, TEAM_COLORS[team], G.time + b.id);
 }

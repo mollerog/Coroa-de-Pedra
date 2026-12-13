@@ -40,7 +40,7 @@ function morph(el, src, deep = true) {
   }
   while (a.length > b.length) el.removeChild(el.lastChild);
 }
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', archer: 'Arqueiros', cavalry: 'Cavaleiros', healer: 'Curandeiros' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', archer: 'Arqueiros', cavalry: 'Cavaleiros', healer: 'Curandeiros', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -123,7 +123,11 @@ function mainActions() {
     if (b.wall || b.gate) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Derrubar', sub: 'abre passagem', title: 'Derruba esta peça (não devolve o custo) — tecla Delete' }];
     if (BUILDINGS[b.type].research) return researchActions(b);
     if (!BUILDINGS[b.type].train) return [];
-    const list = BUILDINGS[b.type].train.map(t => ({ id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, sub: costHtml(UNITS[t].cost), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].strong }));
+    const list = BUILDINGS[b.type].train.map(t => {
+      const locked = ageLock(0, UNITS[t].age);
+      return { id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, locked, cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].strong,
+        sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
+    });
     // Base: avançar de era (enquanto avança, não treina)
     const next = BUILDINGS[b.type].drop && nextAge(0);
     if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost,
@@ -309,7 +313,7 @@ function singleSelectionHtml(e) {
     // Tropas: ataque (com bônus do Ferreiro) e alcance
     const t = G.tech[e.team];
     const atk = u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
-    const stats = u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.rng}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${u.rng}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
+    const stats = u.siege ? ` · ataque ${u.dmg} (+${u.vsBuilding} em prédios) · alcance ${u.rng}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.rng}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${u.rng}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
     return `${head}<small>${e.builder ? 'Encarregado · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }

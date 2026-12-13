@@ -82,6 +82,7 @@ export function drawUnit(u) {
 
   const color = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team];
   if (u.type === 'cavalry') { drawCavalry(u, color); ctx.restore(); return; }
+  if (u.type === 'catapult' || u.type === 'bombard') { drawSiege(u, color); ctx.restore(); return; }
   const legSwing = u.walking ? Math.sin(G.time * 13 + u.id) * 2.6 : 0;
   ctx.strokeStyle = '#3b2c20'; ctx.lineWidth = 2.3;
   ctx.beginPath();
@@ -92,6 +93,7 @@ export function drawUnit(u) {
   if (u.type === 'villager') drawVillager(u, color);
   else if (u.type === 'soldier') drawSoldier(u, color);
   else if (u.type === 'healer') drawHealer(u, color);
+  else if (u.type === 'arquebus') drawArquebus(u, color);
   else drawArcher(u, color);
   // Encarregado de obras: martelinho em cima da cabeça
   if (u.builder && u.team === 0) {
@@ -114,6 +116,58 @@ function drawVillager(u, color) {
     ctx.fillStyle = '#9aa0a6'; ctx.fillRect(5, -8, 3, 4);
     ctx.restore();
   }
+}
+
+// Máquinas de cerco: rodas, chassi de madeira, pano do time
+function wheel(x, y, r) {
+  circle(x, y, r, '#4a3320'); circle(x, y, r * 0.45, '#8a6a42');
+  ctx.strokeStyle = '#2f2014'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+}
+function drawSiege(u, color) {
+  ctx.scale(1.3, 1.3);   // máquina é maior que um soldado
+  ellipse(0, 0, 14, 4.5, 'rgba(0,0,0,.25)');
+  const roll = u.walking ? Math.sin(G.time * 8 + u.id) * 0.4 : 0;
+  if (u.type === 'catapult') {
+    ctx.fillStyle = '#8a5f36'; ctx.fillRect(-12, -9, 24, 4);                      // chassi
+    ctx.fillStyle = color; ctx.fillRect(-12, -7, 24, 1.6);
+    poly([[-3, -9], [1, -22], [5, -9]], '#7a5530');                             // cavalete
+    const lift = u.attackAnim > 0 ? -1.9 : u.cooldown > 1 ? -0.25 : -0.55;      // braço: solta e volta
+    ctx.save(); ctx.translate(1, -18); ctx.rotate(lift);
+    line(-13, 0, 6, 0, '#6b4a2b', 2.4);
+    ellipse(-13, -1.5, 3.2, 2, '#5a3b22');                                     // concha
+    if (u.attackAnim <= 0) circle(-13, -3, 2, '#8d857a');                      // pedra pronta
+    ctx.restore();
+    ctx.fillStyle = '#5b4030'; ctx.fillRect(4, -13, 5, 4);                       // contrapeso
+    wheel(-8, -3, 4 + roll * 0); wheel(8, -3, 4);
+  } else {
+    ctx.fillStyle = '#7a5530'; ctx.beginPath(); ctx.roundRect(-11, -11, 18, 5, 1.5); ctx.fill();   // carreta
+    ctx.fillStyle = color; ctx.fillRect(-11, -8, 18, 1.6);
+    const recoil = u.attackAnim > 0 ? -3 : 0;
+    ctx.save(); ctx.translate(recoil, 0); ctx.rotate(-0.12);
+    ctx.fillStyle = '#3a3d42'; ctx.beginPath(); ctx.roundRect(-9, -18, 24, 7.5, 3); ctx.fill();   // cano de ferro
+    ctx.fillStyle = '#5c6168'; [-4, 3, 10].forEach(x => ctx.fillRect(x, -18.5, 2, 8.5));        // aros
+    circle(15, -14.2, 3, '#16181a');                                                            // boca
+    if (u.attackAnim > 0.15) circle(19, -14.5, 4, '#ffb347');                                   // clarão
+    ctx.restore();
+    wheel(-7, -3, 4.5); wheel(4, -3, 4.5);
+  }
+}
+
+// Arcabuzeiro: chapéu de aba (morrião), colete, arcabuz longo e fumaça ao atirar
+function drawArquebus(u, color) {
+  ctx.fillStyle = '#5b4a3a'; ctx.beginPath(); ctx.roundRect(-4.5, -18, 9, 11, 2); ctx.fill();  // gibão
+  ctx.fillStyle = color; ctx.fillRect(-4.5, -18, 9, 4);                                       // ombros na cor do time
+  ctx.fillStyle = '#3b2c20'; ctx.fillRect(-4.5, -10.5, 9, 1.6);
+  circle(0, -21, 3.4, SKIN);
+  ctx.fillStyle = '#b9bec4'; ctx.beginPath(); ctx.ellipse(0, -23.2, 6, 1.6, 0, 0, Math.PI * 2); ctx.fill();   // aba
+  ctx.beginPath(); ctx.arc(0, -23.5, 3.4, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#d7dbe0'; ctx.fillRect(-0.6, -28.5, 1.2, 3);                               // crista
+  const aim = u.attackAnim > 0 || u.state === 'attack';
+  ctx.save(); ctx.translate(-2, -13); ctx.rotate(aim ? -0.08 : -0.9);
+  line(0, 0, 18, 0, '#6b4a2b', 2.2);                                                          // coronha
+  line(6, -0.6, 20, -0.6, '#4b4f55', 1.3);                                                    // cano
+  if (u.attackAnim > 0.2) circle(21, -0.6, 2.4, '#ffcf6a');
+  ctx.restore();
 }
 
 // Curandeiro: túnica clara com a cor do time, capuz, cajado com luz verde

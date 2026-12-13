@@ -6,7 +6,7 @@
 // =====================================================================
 let ac = null, master = null, noiseBuf = null;
 const last = {};                 // último horário de cada som (evita "metralhadora")
-const MIN_GAP = { hit: 0.07, arrow: 0.09, click: 0.03 };
+const MIN_GAP = { hit: 0.07, arrow: 0.09, click: 0.03, shot: 0.08, boom: 0.15, thud: 0.12 };
 
 export const audio = {
   volume: Number(localStorage.getItem('cp_volume') ?? 0.6),
@@ -72,6 +72,9 @@ const SOUNDS = {
   train:  t => { tone(t, 392, 392, 0.1, 0.08, 'triangle'); tone(t + 0.1, 523, 523, 0.16, 0.08, 'triangle'); },
   hit:    t => { noise(t, 0.08, 0.25, 1800, 2); tone(t, 260, 120, 0.06, 0.06, 'square'); },
   arrow:  t => noise(t, 0.12, 0.12, 3500, 3, 'highpass'),
+  thud:   t => { noise(t + 0.75, 0.25, 0.4, 400, 1, 'lowpass'); tone(t, 140, 90, 0.12, 0.08, 'triangle'); },
+  boom:   t => { noise(t, 0.5, 0.6, 500, 0.7, 'lowpass'); tone(t, 80, 35, 0.45, 0.35); },
+  shot:   t => { noise(t, 0.16, 0.45, 2200, 1.2); tone(t, 180, 60, 0.08, 0.12, 'square'); },
   // Corneta de alerta: duas notas graves
   alert:  t => { tone(t, 196, 196, 0.35, 0.18, 'sawtooth'); tone(t + 0.38, 147, 147, 0.5, 0.18, 'sawtooth'); },
   age:    t => { [392, 494, 587, 784].forEach((f, i) => tone(t + i * 0.14, f, f, 0.35, 0.13, 'triangle')); },

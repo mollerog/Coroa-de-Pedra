@@ -40,11 +40,12 @@ export const RESOURCE_SEARCH_RADIUS = 10;
 //   maxTech          = até que nível pesquisa no Ferreiro (0 = não pesquisa)
 //   maxAge           = até que era ele avança
 //   healers          = quantos curandeiros ele mantém (precisa de Capela)
+//   siege            = quantas máquinas de cerco ele mantém
 // ---------------------------------------------------------------------
 export const DIFFICULTY = {
-  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, attackGap: 150, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0, maxAge: 3, healers: 1 },
-  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 2, attackGap: 110, courage: 1.2, secondBarracksAt: 99, maxArmy: 10, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2 },
-  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 2, maxAge: 5, healers: 3 },
+  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, attackGap: 150, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0, maxAge: 3, healers: 1, siege: 0 },
+  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 2, attackGap: 110, courage: 1.2, secondBarracksAt: 99, maxArmy: 10, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, siege: 2 },
+  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3 },
 };
 
 // ---------------------------------------------------------------------
@@ -66,6 +67,17 @@ export const UNITS = {
               bonus: { soldier: 6 }, strong: 'Forte contra Lanceiro · fraco contra Cavaleiro' },
   cavalry:  { name: 'Cavaleiro', hp: 90, spd: 2.3,  dmg: 7, rng: 1, cd: 1.1, cost: { food: 60, gold: 50 },  time: 18,
               melee: true, bonus: { archer: 6 }, strong: 'Forte contra Arqueiro · fraco contra Lanceiro' },
+  // Artilharia (Oficina de cerco). siege = máquina: não usa pesquisas do
+  // Ferreiro; vsBuilding = dano extra em construções; splash = raio (casas)
+  // em que o tiro também acerta outras unidades (metade do dano).
+  // Tropas corpo a corpo dão +12 de dano em máquinas (ver combat.js).
+  catapult: { name: 'Catapulta', hp: 90,  spd: 0.85, dmg: 9,  rng: 7, cd: 4.5, cost: { wood: 180, gold: 90 },  time: 30, age: 4,
+              siege: true, vsBuilding: 55, splash: 1.2, strong: 'Destrói prédios e atinge grupos · indefesa de perto' },
+  bombard:  { name: 'Bombarda',  hp: 130, spd: 0.7,  dmg: 12, rng: 8, cd: 5.5, cost: { wood: 160, gold: 220 }, time: 36, age: 5,
+              siege: true, vsBuilding: 140, strong: 'Arrasa muralhas e castelos · lenta e indefesa de perto' },
+  // Unidade de elite (Era V, no Quartel): tiro forte e lento
+  arquebus: { name: 'Arcabuzeiro', hp: 60, spd: 1.35, dmg: 17, rng: 6, cd: 2.8, cost: { food: 70, gold: 70 },  time: 20, age: 5,
+              bonus: { cavalry: 6 }, strong: 'Tiro fortíssimo contra qualquer tropa · recarrega devagar' },
   // Curandeiro: não luta. heal = vida que devolve por segundo a UMA unidade
   // por vez, a até "rng" casas. support = não é tropa de combate.
   healer:   { name: 'Curandeiro', hp: 30, spd: 1.5,  dmg: 0, rng: 2.5, cd: 1,   cost: { food: 40, gold: 60 },  time: 16,
@@ -73,18 +85,18 @@ export const UNITS = {
 };
 
 // ---------------------------------------------------------------------
-// Pesquisas do Ferreiro (2 níveis cada). Valem só para o time que pesquisou.
+// Pesquisas do Ferreiro (3 níveis cada; o 3º na Era IV). Valem só para o time que pesquisou.
 //   melee  = +2 de ataque por nível para Lanceiro e Cavaleiro
 //   ranged = +1 de ataque por nível para Arqueiro (flechas do castelo também)
 //   armor  = -1 de dano recebido por nível nas tropas (nunca menos que 1)
 // ---------------------------------------------------------------------
 export const TECHS = {
   melee:  { name: 'Forja',       desc: '+2 de ataque para Lanceiro e Cavaleiro',
-            levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 200, gold: 150 }, time: 40 }] },
+            levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 200, gold: 150 }, time: 40 }, { cost: { food: 300, gold: 250 }, time: 55 }] },
   ranged: { name: 'Flechas de ferro', short: 'Flechas', desc: '+1 de ataque para Arqueiros e flechas do castelo',
-            levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 150, gold: 125 }, time: 40 }] },
+            levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 150, gold: 125 }, time: 40 }, { cost: { food: 250, gold: 225 }, time: 55 }] },
   armor:  { name: 'Cota de malha', short: 'Armadura', desc: '-1 de dano recebido pelas tropas',
-            levels: [{ cost: { food: 100, gold: 75 }, time: 30 }, { cost: { food: 200, gold: 175 }, time: 45 }] },
+            levels: [{ cost: { food: 100, gold: 75 }, time: 30 }, { cost: { food: 200, gold: 175 }, time: 45 }, { cost: { food: 300, gold: 275 }, time: 60 }] },
 };
 
 // ---------------------------------------------------------------------
@@ -98,11 +110,15 @@ export const BUILDINGS = {
   keep:     { name: 'Base',              hp: 800,  size: 4, pop: 5, drop: true, train: ['villager'], base: true },
   house:    { name: 'Casa',              hp: 300,  size: 2, pop: 5, cost: { wood: 30 },  buildTime: 12 },
   store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
-  barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer'], age: 2 },
+  barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer', 'arquebus'], age: 2 },
   stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry'], age: 3 },
   blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true, age: 2 },
   // Torre: defesa barata, atira flechas sozinha (como o castelo)
   tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 60, gold: 20 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6, age: 2 },
+  // Torre de pedra (Era IV): mais vida, alcance e dano
+  stonetower: { name: 'Torre de pedra',  hp: 1100, size: 1, cost: { wood: 80, gold: 90 }, buildTime: 30, rng: 7, dmg: 9, cd: 1.4, age: 4 },
+  // Oficina de cerco (Era IV): catapulta; na Era V, bombarda
+  siege:    { name: 'Oficina de cerco',  hp: 650,  size: 3, cost: { wood: 220, gold: 80 }, buildTime: 35, train: ['catapult', 'bombard'], age: 4 },
   // A fortaleza é o castelo do inimigo: mesmos números do seu castelo
   camp:     { name: 'Base inimiga',      hp: 800,  size: 4, pop: 5, drop: true, train: ['villager'], base: true },
   // Capela: cura +hp/s quem está a até r casas e fora de combate (não
@@ -135,21 +151,21 @@ export const AGES = [
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, gold: 150 },             time: 40,
     base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro, Capela/Curandeiro, Muralha de pedra e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, gold: 300 },  time: 55,
-    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Base mais forte' },
+    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Oficina de cerco/Catapulta, Torre de pedra e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, gold: 500 },  time: 70,
-    base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Castelo: a base mais forte' },
+    base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda e Arcabuzeiro' },
 ];
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { healer: 6, chapel: 6, villager: 5, soldier: 5, archer: 7, cavalry: 6, keep: 9.5, camp: 9.5, tower: 8, default: 4 };
+export const SIGHT = { stonetower: 9, catapult: 6, bombard: 6, arquebus: 7, healer: 6, chapel: 6, villager: 5, soldier: 5, archer: 7, cavalry: 6, keep: 9.5, camp: 9.5, tower: 8, default: 4 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'store'] },
-  def: { label: 'Defesa',   items: ['palisade', 'gate', 'wall', 'tower'] },
-  mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'chapel'] },
+  def: { label: 'Defesa',   items: ['palisade', 'gate', 'wall', 'tower', 'stonetower'] },
+  mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'chapel', 'siege'] },
 };
 
 // ---------------------------------------------------------------------

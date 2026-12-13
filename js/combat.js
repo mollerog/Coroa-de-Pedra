@@ -49,11 +49,14 @@ const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';
 export function armorOf(target) {
   return isTroop(target) ? G.tech[target.team].armor : 0;
 }
+const SIEGE_MELEE_BONUS = 12;   // corpo a corpo desmonta máquina de cerco rápido
 export function attackOf(u, target) {
   const d = DEF[u.type], tech = G.tech[u.team];
   let dmg = d.dmg;
-  if (u.type !== 'villager') dmg += d.melee ? tech.melee * 2 : tech.ranged;
+  if (u.type !== 'villager' && !d.siege) dmg += d.melee ? tech.melee * 2 : tech.ranged;
   if (target && target.kind === 'u' && d.bonus && d.bonus[target.type]) dmg += d.bonus[target.type];
+  if (target && target.kind === 'b' && d.vsBuilding) dmg += d.vsBuilding;
+  if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   return Math.max(1, dmg - armorOf(target));
 }
 
@@ -100,6 +103,27 @@ function shootArrow(x0, y0, x1, y1, height = 14) {
   if (audible(x0, y0) || audible(x1, y1)) sfx('arrow');
 }
 
+// Pedra da catapulta (arco alto) ou bala da bombarda (rasante, com fumaça)
+function shootSiege(u, tx, ty) {
+  const ball = u.type === 'bombard';
+  G.effects.push({ kind: ball ? 'ball' : 'rock', x0: u.x, y0: u.y, x1: tx, y1: ty, t: 0, duration: ball ? 0.35 : 0.8 });
+  if (ball) G.effects.push({ kind: 'smoke', x: u.x + (u.face || 1) * 0.4, y: u.y - (u.face || 1) * 0.4, t: 0, duration: 0.9 });
+  G.effects.push({ kind: 'dust', x: tx, y: ty, t: -(ball ? 0.35 : 0.8), duration: 0.6 });
+  if (audible(u.x, u.y) || audible(tx, ty)) sfx(ball ? 'boom' : 'thud');
+}
+function shootGun(u, tx, ty) {
+  G.effects.push({ kind: 'smoke', x: u.x + (u.face || 1) * 0.35, y: u.y - (u.face || 1) * 0.35, t: 0, duration: 0.7, small: true });
+  G.effects.push({ kind: 'tracer', x0: u.x, y0: u.y, x1: tx, y1: ty, t: 0, duration: 0.12 });
+  if (audible(u.x, u.y)) sfx('shot');
+}
+// Catapulta: quem está perto do alvo também leva metade do dano
+function splashAround(u, t, tx, ty, r) {
+  for (const o of [...G.units]) {
+    if (o === t || o.team === u.team || o.dead) continue;
+    if (Math.hypot(o.x - tx, o.y - ty) <= r) damage(o, Math.max(1, Math.round(attackOf(u, o) / 2)), u);
+  }
+}
+
 // Atualiza uma unidade no estado 'attack'
 export function updateAttack(u, dt) {
   if (DEF[u.type].support) { u.state = 'idle'; u.target = null; u.path = null; return; }   // curandeiro não ataca
@@ -114,9 +138,12 @@ export function updateAttack(u, dt) {
     faceTarget(u, tx, ty);
     if (u.cooldown <= 0) {
       u.cooldown = d.cd; u.attackAnim = 0.3;
-      if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty);
+      if (d.siege) shootSiege(u, tx, ty);
+      else if (u.type === 'arquebus') shootGun(u, tx, ty);
+      else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty);
       else if (audible(u.x, u.y)) sfx('hit');
       damage(t, attackOf(u, t), u);
+      if (d.splash) splashAround(u, t, tx, ty, d.splash);
     }
     return;
   }
@@ -181,7 +208,7 @@ export function endFight(u) {
 // Enquanto marcha ou bate num prédio, quem é agressivo olha em volta
 // (chamado a cada 0,5 s): se aparece uma unidade inimiga perto, vai lutar.
 export function lookForFight(u) {
-  if (!isAggressive(u) || !isFighter(u)) return;
+  if (!isAggressive(u) || !isFighter(u) || DEF[u.type].siege) return;   // máquina segue no prédio
   const busyWithBuilding = u.state === 'attack' && u.target && u.target.kind === 'b';
   if (u.state !== 'move' && !busyWithBuilding) return;
   const e = nearestThreat(u, u.team, 6);
