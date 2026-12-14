@@ -48,7 +48,9 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 | 4A Econômicas e residenciais (fazenda, muralhas, paliçadas, portões, mina, mina profunda, mercado) | ✅ aprovada, v0.26.0 (`docs/arte/etapa-4a.md`) |
 | 4B Militares e de apoio (quartel, estábulo, ferreiro, capela, oficina, torres) | ✅ aprovada, v0.27.0 (`docs/arte/etapa-4b.md`) |
 | 4C Base nas 5 eras + Seteiras | ✅ aprovada, v0.28.0 (`docs/arte/etapa-4c.md`) |
-| 5 Unidades · 6 Efeitos · 7 Interface · 8 Polimento | ⏸️ |
+| 5A Aldeão e base comum das unidades | 🔍 aguardando aprovação (`docs/arte/etapa-5a.md`) |
+| 5B Militares e cerco (Arco longo, Lança longa, Barda, Contrapeso) | ⏸️ |
+| 6 Efeitos · 7 Interface · 8 Polimento | ⏸️ |
 
 O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que ficou de fora, testes, desempenho comparado à linha de base, riscos, a confirmação de que a mecânica não mudou, versão/commit/artefato e a atualização da Skill.
 
@@ -76,11 +78,12 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
   - Já têm: Carrinho e Carroça (`drawHaul`).
   - Arado e Rotação: na fazenda (4A).
   - Seteiras: fendas na Base, Eras III a V (4C); entra na `buildingSig` como `|s`.
-  - Planejadas para a Etapa 5: Machado, Serra, Mineração, Arco longo, Lança longa, Barda, Contrapeso.
+  - Machado, Serra e Mineração: na ferramenta do aldeão (5A). Planejadas para a 5B: Arco longo, Lança longa, Barda e Contrapeso.
 - **Espelho de prédio (v0.29.0, tecla R / botão Espelhar ao construir):**
   - Só o desenho: `b.flip` (salvo sozinho). Área, colisão e caminho não mudam, porque todo prédio é quadrado. Muralhas, portões e fazendas não espelham.
   - Como funciona: `mirror.ax` em `camera.js` espelha `worldToScreen`, e `style.flip` faz `poly` trocar as cores dos pares esquerda/direita (`sidePair`, registrado por `faces()`/`roof()`).
   - **Regra para arte nova:** uma cor de face escolhida à mão com par claro/escuro precisa de `sidePair(esq, dir)`, senão a luz inverte no espelho.
+- **Unidades (5A):** a era vem de `u.era` ou `G.age[time]`. A túnica fica na cor do time, e as mangas também a partir da Era III. A ferramenta segue `u.state`/`u.gatherType`. Nada de cor ou estado derivado guardado na unidade (o save copia todos os campos).
 - **Debug Infinity:** recursos infinitos e tudo acelerado, só para o jogador.
 - **Ondas (v0.25.1):** `waveCap` (só no Fácil) limita toda onda a mínimo + 1, até 6; Fácil com `attackGap` 270 s (ondas ~8:00, ~12:30, ~17:00). Atacante travado `RAID_STUCK` s recebe nova ordem e, se travar de novo, volta para casa. O banner mostra o cronômetro da próxima onda (`nextWaveIn`, é o mínimo) nos últimos 3 min.
 - **Avisos (v0.25.1):** fila curta, tempo contado pelo laço (`tickToasts`), prio 2 = urgente em vermelho; `resetToasts` ao iniciar/continuar.

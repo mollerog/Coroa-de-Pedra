@@ -171,14 +171,16 @@ export function drawUnit(u) {
   const color = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team];
   if (u.type === 'cavalry') { drawCavalry(u, color); ctx.restore(); return; }
   if (u.type === 'catapult' || u.type === 'bombard') { drawSiege(u, color); ctx.restore(); return; }
-  const legSwing = u.walking ? Math.sin(G.time * 13 + u.id) * 2.6 : 0;
-  ctx.strokeStyle = '#3b2c20'; ctx.lineWidth = 2.3;
+  const step = Math.sin(G.time * 13 + u.id), legSwing = u.walking ? step * 2.6 : 0;
+  const era = u.era || (G.age ? G.age[u.team] : 1);
+  ctx.strokeStyle = u.type === 'villager' && era === 1 ? '#7d6a4f' : '#3b2c20'; ctx.lineWidth = 2.3;
   ctx.beginPath();
   ctx.moveTo(-2, -8); ctx.lineTo(-2 + legSwing, 0);
   ctx.moveTo(2, -8); ctx.lineTo(2 - legSwing, 0);
   ctx.stroke();
+  if (u.walking) ctx.translate(0, -Math.abs(step) * 0.9);   // o corpo sobe a cada passo
 
-  if (u.type === 'villager') drawVillager(u, color);
+  if (u.type === 'villager') drawVillager(u, color, era, u.walking ? step : 0);
   else if (u.type === 'soldier') drawSoldier(u, color);
   else if (u.type === 'healer') drawHealer(u, color);
   else if (u.type === 'arquebus') drawArquebus(u, color);
@@ -222,22 +224,89 @@ function drawHaul(u, front) {
   }
 }
 
-function drawVillager(u, color) {
-  const haul = u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || cityOn(u.team, 'cart'));
-  if (haul) drawHaul(u, false);
-  else if (u.carry) { ctx.fillStyle = CARRY_COLORS[u.carryType]; ctx.fillRect(-8, -17, 4, 7); }  // trouxa nas costas
-  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-4.5, -17, 9, 10, 2); ctx.fill();
-  ctx.fillStyle = '#5a3b22'; ctx.fillRect(-4.5, -10.5, 9, 1.6);
-  circle(0, -20.5, 3.6, SKIN);
-  ellipse(0, -23.3, 5.5, 1.7, '#c9a85a'); ellipse(0, -24.5, 3, 1.8, '#c9a85a');   // chapéu de palha
-  if (haul) drawHaul(u, true);
-  if (u.working) {
-    // ferramenta balançando
-    ctx.save(); ctx.translate(3, -13); ctx.rotate(Math.sin(G.time * 11) * 0.9 - 0.3);
-    line(0, 0, 7, -5, '#6b4a2b', 1.6);
-    ctx.fillStyle = '#9aa0a6'; ctx.fillRect(5, -8, 3, 4);
-    ctx.restore();
+// Aldeão (Etapa 5A): túnica do time; mangas cruas nas Eras I–II e tingidas
+// da III em diante; cinto, chapéu e acabamento mudam com a era. Ferramenta
+// conforme o trabalho: machado (madeira), picareta (ouro), foice (fazenda),
+// cesto (frutinhas) e martelo (obra). Machado duplo, Serra e Mineração
+// aparecem na ferramenta.
+const STEEL = '#b4bac1', IRON = '#6d7176', HAFT = '#6b4a2b';
+function toolOf(u) {
+  if (u.state === 'build') return 'hammer';
+  if (u.state !== 'gather') return null;
+  return { tree: 'axe', gold: 'pick', farm: 'sickle', berry: 'basket' }[u.gatherType] || null;
+}
+function bowsaw(x, y) {          // serra de arco pendurada nas costas: arco de madeira e lâmina dentada
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.55);
+  ctx.strokeStyle = '#5a3b22'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(-5, 0); ctx.quadraticCurveTo(0, -6.5, 5, 0); ctx.stroke();
+  ctx.fillStyle = '#dfe3e8'; ctx.fillRect(-5, -0.4, 10, 1.2);
+  ctx.beginPath(); for (let i = -5; i < 5; i += 1.4) { ctx.moveTo(i, 0.8); ctx.lineTo(i + 0.7, 2); ctx.lineTo(i + 1.4, 0.8); } ctx.fill();
+  ctx.restore();
+}
+function tool(u, kind, sleeve) {
+  const t = G.time + u.id * 0.37;
+  const a = kind === 'axe' ? 0.55 + Math.sin(t * 11) * 0.85
+    : kind === 'pick' ? 0.35 + Math.sin(t * 7) * 1.05
+    : kind === 'hammer' ? 0.65 + Math.sin(t * 13) * 0.7
+    : kind === 'sickle' ? 1.55 + Math.sin(t * 9) * 0.55
+    : 1.25 + Math.sin(t * 6) * 0.3;
+  ctx.save(); ctx.translate(2.5, -15); ctx.rotate(a);
+  ctx.strokeStyle = sleeve; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -3.5); ctx.stroke();   // braço
+  if (kind !== 'basket') line(0, -2, 0, kind === 'pick' && cityOn(u.team, 'mining') ? -12.5 : -11, HAFT, 1.5);     // cabo
+  if (kind === 'axe') {
+    const dbl = cityOn(u.team, 'axe');
+    poly([[0, -11.5], [3.8, -13.6], [3.8, -8.2], [0, -9.6]], dbl ? STEEL : '#9aa0a6');
+    if (dbl) poly([[0, -11.5], [-3.8, -13.6], [-3.8, -8.2], [0, -9.6]], STEEL);
+  } else if (kind === 'pick') {
+    const big = cityOn(u.team, 'mining'), w = big ? 5.8 : 4.2, y = big ? -12.5 : -11;
+    ctx.strokeStyle = big ? STEEL : IRON; ctx.lineWidth = big ? 1.7 : 1.5;
+    ctx.beginPath(); ctx.moveTo(-w, y + 2.2); ctx.quadraticCurveTo(0, y - 1.6, w, y + 2.2); ctx.stroke();
+  } else if (kind === 'hammer') {
+    ctx.fillStyle = '#8d9399'; ctx.fillRect(-2.6, -12.4, 5.2, 2.8);
+  } else if (kind === 'sickle') {
+    ctx.strokeStyle = STEEL; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(2.6, -11, 2.8, Math.PI, Math.PI * 2.1); ctx.stroke();
   }
+  circle(0, -3.6, 1.2, SKIN);                                                                      // mão
+  ctx.restore();
+  if (kind === 'basket') {                                                                           // cesto no quadril
+    ellipse(-1, -9.5, 3.6, 2.4, '#a8834e'); ellipse(-1, -10.6, 3.2, 1.1, '#7a5a32');
+    circle(-2, -11, 0.9, '#cc3b35'); circle(0, -11.2, 0.9, '#cc3b35');
+  }
+}
+function drawVillager(u, color, era, step) {
+  const haul = u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || cityOn(u.team, 'cart'));
+  const kind = u.working ? toolOf(u) : null;
+  const sleeve = u.hitFlash > 0 ? '#fff' : era >= 3 ? TEAM_COLORS_DARK[u.team] : '#cdbb94';
+  if (u.gatherType === 'tree' && u.state === 'gather' && cityOn(u.team, 'bowsaw') && !haul && !u.carry) bowsaw(-5.5, -13);
+  if (haul) drawHaul(u, false);
+  else if (u.carry && u.carryType === 'wood' && cityOn(u.team, 'bowsaw')) {                        // Serra: tábuas serradas
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? '#b98a55' : '#d0a46c'; ctx.fillRect(-8.5 + i * 0.4, -18 + i * 2.6, 4.6, 2.2); }
+  }
+  else if (u.carry) { ctx.fillStyle = CARRY_COLORS[u.carryType]; ctx.fillRect(-8, -17, 4, 7); }  // trouxa nas costas
+  if (!haul && !kind) line(-2.5, -15, -2.5 - step * 1.8, -9.5, sleeve, 2);                      // braço de trás
+  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-4.5, -17, 9, 10, 2); ctx.fill();
+  if (era === 1) { ctx.fillStyle = '#c9b07a'; ctx.fillRect(-4.5, -10.2, 9, 1); }                   // corda
+  else {
+    ctx.fillStyle = '#5a3b22'; ctx.fillRect(-4.5, -10.5, 9, 1.6);                                 // cinto de couro
+    if (era >= 3) { ctx.fillStyle = '#c9a24a'; ctx.fillRect(0.6, -10.6, 1.6, 1.8); }             // fivela
+    if (era >= 2) { ctx.fillStyle = '#6b4a2b'; ctx.fillRect(-4, -9, 2.4, 2.6); }                   // bolsa
+  }
+  if (era >= 5) { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-4.5, -7.9, 9, 0.8); }                   // barra dourada
+  if (era === 3) {                                                                                  // capuz cru, atrás do rosto
+    ctx.fillStyle = '#8c7556';
+    ctx.beginPath(); ctx.arc(-1.2, -21, 4.4, Math.PI * 0.55, Math.PI * 2.05); ctx.lineTo(2.5, -17.3); ctx.lineTo(-5, -17.3); ctx.fill();
+  }
+  circle(era === 3 ? 0.6 : 0, -20.5, era === 3 ? 3.2 : 3.6, SKIN);
+  if (era <= 2) { ellipse(0, -23.3, 5.5, 1.7, '#c9a85a'); ellipse(0, -24.5, 3, 1.8, '#c9a85a'); }   // chapéu de palha
+  else if (era === 3) { ctx.fillStyle = '#8c7556'; ctx.beginPath(); ctx.arc(-0.4, -21.6, 3.9, Math.PI * 1.02, Math.PI * 1.85); ctx.fill(); }   // borda do capuz
+  else {                                                                                          // chapéu de feltro
+    ellipse(0, -23.4, 5.2, 1.4, '#5a4632'); ctx.fillStyle = '#5a4632'; ctx.beginPath(); ctx.arc(0, -23.6, 3.2, Math.PI, 0); ctx.fill();
+    if (era >= 5) { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-3.2, -24.4, 6.4, 0.8); }
+  }
+  if (haul) drawHaul(u, true);
+  if (kind) tool(u, kind, sleeve);
+  else if (!haul) line(2.5, -15, 2.5 + step * 1.8, -9.5, sleeve, 2);   // braço da frente
 }
 
 // Máquinas de cerco: rodas, chassi de madeira, pano do time

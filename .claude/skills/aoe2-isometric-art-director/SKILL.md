@@ -35,7 +35,7 @@ Leia o código antes de mudar qualquer coisa. Estes são os fatos de partida:
 | Luz | Vem do **alto à esquerda da tela**. Em `box`, as cores são `[topo, face esquerda, face direita]`, com brilho ≈ 1,00 / 0,80 / 0,66 (ex.: `STONE`). Sombras de árvore vão para a direita |
 | Sombras | Hoje: elipse sob unidades/árvores e losango escuro (`SHADOW`) sob prédios. Não há sombra projetada |
 | Chão | `js/render/ground.js` desenha o mapa **uma vez** num canvas fora da tela e só copia a cada quadro. 3 tipos: grama, areia, água. Sem transição entre eles |
-| Unidades | `js/render/sprites.js`, em "pixels locais": origem no pé, zoom já aplicado. Humano ≈ 25 px de altura no zoom 1. Só 2 direções (espelha com `scale(-1, 1)`) |
+| Unidades | `js/render/sprites.js`, em "pixels locais": origem no pé, zoom já aplicado. Humano ≈ 25 px de altura no zoom 1. Só 2 direções (espelha com `scale(-1, 1)`) · Etapa 5A: aldeão com ferramenta por trabalho e roupa por era; custo ~0,08–0,10 ms por aldeão (CPU 4×) |
 | Construções | `js/render/buildings.js`, montadas com `box` + `pyramid`. A Base muda de desenho em cada era (I–V), sempre no lote 4×4 |
 | Cores de time | `TEAM_COLORS` = azul `#2f6fd6` (jogador), vermelho `#c8372d` (inimigo); `TEAM_COLORS_DARK` para sombra |
 | Paletas de material | Constantes no topo de `buildings.js`: `STONE`, `DARK_STONE`, `PLASTER`, `WOOD`, `SCAFFOLD`, `CANVAS`, `THATCH`, `TILE_ROOF` |
