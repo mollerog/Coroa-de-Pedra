@@ -92,6 +92,9 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - O terreno precisa estar livre: sem árvore, recurso, água, outra construção ou fora do mapa. Quando não dá, a prévia fica vermelha e escreve o motivo.
 - Exceções: Mina (só em cima de jazida sem mina), portões (só em cima de peça pronta da muralha certa), portão largo (3 peças prontas em linha).
 - Limites por jogador: Mercado 1, Mina profunda 2, Pedreira profunda 2.
+- **Terreno explorado:** todas as casas do lote precisam já ter sido vistas (sem névoa, vale tudo). A IA usa a própria névoa. A prévia não revela o que há numa casa nunca vista.
+- **Longe da Base inimiga:** no mínimo **8 casas** livres entre o lote e o da Base inimiga, contadas de borda a borda, na direção em que estão mais longe (`BASE_GAP`). Vale para os dois lados e para todo tipo de construção, menos portão (que vai sobre muralha já sua).
+- **Unidades no lote:** unidade inimiga impede a colocação. As suas saem andando para a casa livre mais perto que alcançam sem atravessar muralha, prédio, água ou portão alheio (até 4 casas do lote). Sem casa assim, a colocação é recusada. Recusa não gasta nada. Na Fazenda, que dá para pisar, ninguém sai do lugar.
 - **R / Espelhar:** espelha só o desenho do prédio (área, colisão e caminho não mudam). Muralhas, portões e Fazendas não espelham; nelas, R gira a peça solta ou o portão.
 
 ## Como o desenho muda com a era

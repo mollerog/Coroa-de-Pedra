@@ -10,7 +10,7 @@ import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_
 import { fogOn, canSee } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
-import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles } from '../buildings.js';
+import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, lotProblem, exploredByPlayer } from '../buildings.js';
 import { ctx, ellipse, floor, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
@@ -109,11 +109,13 @@ function drawPlacementTiles() {
       floor(i, j, 1, 1, t ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
     return;
   }
+  const lotBad = !!lotProblem(G.placing, gx, gy);   // perto da Base inimiga / unidades: o lote todo fica vermelho
   for (let j = gy; j < gy + s; j++) for (let i = gx; i < gx + s; i++) {
     // Mina (vai na jazida), portão (vai na muralha) e limite por jogador seguem a regra inteira
+    // Casa não explorada fica vermelha sem olhar o que tem nela (não revela a névoa)
     const d = DEF[G.placing];
     const ok = d.onWall || d.onOre ? canPlace(G.placing, i, j)
-      : !overMax(0, G.placing) && inBounds(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
+      : !lotBad && !overMax(0, G.placing) && inBounds(i, j) && exploredByPlayer(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
     floor(i, j, 1, 1, ok ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
   }
 }

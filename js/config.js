@@ -36,6 +36,9 @@ export const FORMATIONS = {
   box:    { name: 'Caixa',     tip: 'corpo a corpo por fora; arqueiros, cerco e curandeiros protegidos no meio' },
   spread: { name: 'Espalhada', tip: 'vãos entre as unidades: a catapulta acerta menos gente' },
 };
+// Colocação: nenhuma construção (menos portão) a menos de 8 casas da Base inimiga,
+// contadas entre as bordas dos lotes (casas livres entre os dois, na maior direção)
+export const BASE_GAP = 8;
 export const DEMOLISH = { refund: 0.5, calm: 10, confirm: 3 };   // derrubar pronto: devolve 50% × vida, não sob ataque (s sem dano), 2º toque em até 3 s
 export let ZOOM_FLOOR = 0.45;          // zoom mais afastado possível; depende do mapa (setMapSize)
 export const FAR_ZOOM = 0.4;           // abaixo disto (só cabe nos mapas médio e grande) as unidades viram bonecos simples

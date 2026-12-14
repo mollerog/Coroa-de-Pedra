@@ -1,8 +1,8 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH } from './config.js';
-import { G, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, cityOn, turbo, cheat, TEAM_NAME } from './state.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP } from './config.js';
+import { G, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, cityOn, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild } from './units.js';
@@ -196,14 +196,6 @@ export function canPlace(type, x, y, team = 0) { return !placeProblem(type, x, y
 export function placeProblem(type, x, y, team = 0) {
   const s = DEF[type].size;
   if (overMax(team, type)) return `limite de ${DEF[type].max} por jogador`;
-  // Mina: só em cima de uma jazida de ouro ou de pedra sem mina
-  if (DEF[type].onOre) {
-    if (!inBounds(x, y)) return 'fora do mapa';
-    const o = G.objectAt[tileIndex(x, y)];
-    if (!o || o.kind !== 'r' || !DEF[type].onOre.includes(o.type)) return 'a mina vai em cima de uma jazida de ouro ou de pedra';
-    if (mineAt(o)) return 'essa jazida já tem mina';
-    return '';
-  }
   // Portão largo: as 3 casas em linha precisam ser muralha pronta
   if (DEF[type].wide) return wideTiles(type, x, y) ? '' : `o portão largo vai em cima de 3 peças de ${DEF[DEF[type].onWall].name.toLowerCase()} prontas em linha`;
   // Portão: só em cima de uma peça pronta da muralha certa (ela vira o portão)
@@ -214,15 +206,94 @@ export function placeProblem(type, x, y, team = 0) {
       return `o portão vai em cima de uma ${DEF[need].name.toLowerCase()} pronta`;
     return '';
   }
+  // Todo o resto: lote dentro do mapa, já explorado e longe da Base inimiga
+  // (vem antes do resto para a prévia não revelar o que há na névoa)
   for (let j = y; j < y + s; j++) for (let i = x; i < x + s; i++) {
     if (!inBounds(i, j)) return 'fora do mapa';
+    if (!explored(team, i, j)) return 'área ainda não explorada';
+  }
+  if (nearEnemyBase(team, x, y, s)) return baseGapText;
+  // Mina: só em cima de uma jazida de ouro ou de pedra sem mina
+  if (DEF[type].onOre) {
+    const o = G.objectAt[tileIndex(x, y)];
+    if (!o || o.kind !== 'r' || !DEF[type].onOre.includes(o.type)) return 'a mina vai em cima de uma jazida de ouro ou de pedra';
+    if (mineAt(o)) return 'essa jazida já tem mina';
+    return '';
+  }
+  for (let j = y; j < y + s; j++) for (let i = x; i < x + s; i++) {
     const o = G.objectAt[tileIndex(i, j)];
     if (o && o.kind === 'r') return o.type === 'tree' ? 'tem árvore no caminho' : 'tem recurso no caminho';
     if (o) return 'tem construção no caminho';
     if (G.tile[tileIndex(i, j)] === 1) return 'tem água no caminho';
     if (G.blocked[tileIndex(i, j)]) return 'terreno ocupado';
   }
+  return unitProblem(type, x, y, team);
+}
+const baseGapText = `perto demais da Base inimiga (mínimo ${BASE_GAP} casas)`;
+
+// Unidades no lote: inimigo impede; aliado precisa de uma casa segura para sair
+function unitProblem(type, x, y, team) {
+  const s = DEF[type].size;
+  let ally = false;
+  for (const u of G.units) {
+    if (u.x < x || u.x >= x + s || u.y < y || u.y >= y + s) continue;
+    if (u.team !== team) return 'tem unidade inimiga no lugar';
+    ally = true;
+  }
+  if (ally && !DEF[type].walkable && !exitTiles(x, y, s, team).length) return 'suas unidades não têm para onde sair';
   return '';
+}
+
+// Para a prévia casa a casa: problema que vale para o lote inteiro
+// (distância da Base inimiga ou unidades) e casa explorada pelo jogador
+export const lotProblem = (type, x, y) => (nearEnemyBase(0, x, y, DEF[type].size) ? baseGapText : '') || unitProblem(type, x, y, 0);
+export const exploredByPlayer = (x, y) => explored(0, x, y);
+
+// Casa já explorada por este time? Jogador: a névoa dele (sem névoa, tudo).
+// IA: a névoa própria (G.aiSeen do Vermelho; G.aiSeen0 do Azul no Debug IAs).
+function explored(team, x, y) {
+  const i = tileIndex(x, y);
+  if (!aiTeam(team)) return !G.fog || !G.fog.on || G.fog.seen[i] === 1;
+  const seen = team === 1 ? G.aiSeen : G.aiSeen0;
+  return !seen || seen[i] === 1;
+}
+
+// Algum lote de Base inimiga a menos de BASE_GAP casas (borda a borda)?
+function nearEnemyBase(team, x, y, s) {
+  for (const b of G.buildings) {
+    if (b.team === team || b.dead || !DEF[b.type].base) continue;
+    const gx = Math.max(b.x - (x + s), x - (b.x + b.size), 0), gy = Math.max(b.y - (y + s), y - (b.y + b.size), 0);
+    if (Math.max(gx, gy) < BASE_GAP) return true;
+  }
+  return false;
+}
+
+// Casas para onde quem está no lote pode sair andando: busca em largura a
+// partir do próprio lote (que ainda está livre), só por casas que o time
+// pisa (portão do próprio time conta; muralha, água, prédio e portão alheio
+// não), sem diagonal. Devolve as casas livres mais perto do lote (até 4 casas).
+const EXIT_DEPTH = 4;
+function exitTiles(x, y, s, team) {
+  const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const inLot = (i, j) => i >= x && i < x + s && j >= y && j < y + s;
+  const seen = new Set(), out = [];
+  let front = [];
+  for (let j = y; j < y + s; j++) for (let i = x; i < x + s; i++) front.push([i, j]);
+  for (let d = 1; d <= EXIT_DEPTH && !out.length; d++) {
+    const next = [];
+    for (const [i, j] of front) for (const [di, dj] of N4) {
+      const ni = i + di, nj = j + dj, k = nj * 100000 + ni;
+      if (inLot(ni, nj) || seen.has(k)) continue;
+      seen.add(k);
+      if (isBlocked(ni, nj, team)) continue;
+      next.push([ni, nj]);
+      // casa de portão serve de passagem, não de parada
+      const o = G.objectAt[tileIndex(ni, nj)];
+      if (!(o && o.gate)) out.push([ni, nj]);
+    }
+    front = next;
+  }
+  return out;
 }
 
 // Portão largo: a casa clicada é o meio; as vizinhas vão no eixo em que a
@@ -404,34 +475,35 @@ export function placeWall(wx, wy) {
 }
 
 // Cria a fundação de uma construção (usado pelo jogador e pelo inimigo).
-// Não cobra: quem chama já pagou.
+// Não cobra: quem chama já pagou. Quem chama já conferiu placeProblem (Mina
+// e portões não têm unidades no lote).
 export function createFoundation(type, x, y, team) {
+  const s = DEF[type].size;
+  // Tira de dentro quem estiver em cima da fundação (fazenda não precisa).
+  // As casas de saída são calculadas antes de o lote virar obstáculo.
+  const inside = DEF[type].walkable ? [] : G.units.filter(u => u.x >= x && u.x < x + s && u.y >= y && u.y < y + s);
+  const exits = inside.length ? exitTiles(x, y, s, team) : [];
   const b = addBuilding(type, x, y, team, 0);
-  // Tira de dentro quem estiver em cima da fundação (fazenda não precisa)
-  if (!b.walkable) for (const u of G.units) {
-    if (u.x >= x && u.x < x + b.size && u.y >= y && u.y < y + b.size) {
-      const [sx, sy] = pushOutTile(b, u);
-      u.x = sx + 0.5; u.y = sy + 0.5; u.path = null;
-    }
+  for (const u of inside) {
+    const [sx, sy] = pushOutTile(b, u, exits);
+    u.x = sx + 0.5; u.y = sy + 0.5; u.path = null;
   }
   redrawMinimapBase();
   return b;
 }
 
-// Casa livre para quem estava em cima da fundação: a mais perto dele (assim
-// ninguém atravessa uma muralha sendo empurrado); no empate, a do lado da
-// própria Base. Antes era uma casa qualquer em volta, de preferência a da frente.
-function pushOutTile(b, u) {
+// Casa de saída para quem estava em cima da fundação: entre as casas
+// alcançáveis a pé (exitTiles), a mais perto dele; no empate, a do lado da
+// própria Base. Só sem nenhuma (não deveria acontecer: placeProblem recusa)
+// cai na casa livre em volta, como antes.
+function pushOutTile(b, u, exits) {
   const home = G.buildings.find(o => o.team === u.team && DEF[o.type].base && !o.dead);
   const hx = home ? home.x + home.size / 2 : u.x, hy = home ? home.y + home.size / 2 : u.y;
   let best = null, bestScore = 1e9;
-  for (let r = 1; r < 5 && !best; r++)
-    for (let ty = b.y - r; ty < b.y + b.size + r; ty++)
-      for (let tx = b.x - r; tx < b.x + b.size + r; tx++) {
-        if (isBlocked(tx, ty, u.team)) continue;
-        const score = Math.hypot(tx + 0.5 - u.x, ty + 0.5 - u.y) + 0.1 * Math.hypot(tx + 0.5 - hx, ty + 0.5 - hy);
-        if (score < bestScore) { bestScore = score; best = [tx, ty]; }
-      }
+  for (const [tx, ty] of exits) {
+    const score = Math.hypot(tx + 0.5 - u.x, ty + 0.5 - u.y) + 0.1 * Math.hypot(tx + 0.5 - hx, ty + 0.5 - hy);
+    if (score < bestScore) { bestScore = score; best = [tx, ty]; }
+  }
   return best || spawnTileNear(b);
 }
 

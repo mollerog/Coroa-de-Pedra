@@ -62,7 +62,7 @@
 - **Fila de obras:** aldeão numa obra guarda a obra nova para depois. Ordem direta numa obra passa na frente.
 - **Obra prioritária:** uma por time. Quem fica livre vai para ela antes de qualquer outra; se ninguém estiver construindo, chama até 3 aldeões.
 - **Cancelar obra** (botão ou Delete): devolve a parte do custo que falta construir. Num portão em obra, a peça de muralha que estava embaixo volta, com a vida que tinha (de pedra, se Muralhas de pedra terminou nesse meio tempo).
-- Quem estiver em cima de uma fundação nova (de qualquer time) vai para a casa livre mais perto dele; no empate, para o lado da própria Base. Assim ninguém atravessa uma muralha ao ser empurrado.
+- Unidade inimiga no lote impede a fundação. As suas, se estiverem em cima, saem para a casa livre mais perto que alcançam a pé (sem atravessar muralha, prédio, água ou portão alheio); no empate, para o lado da própria Base. Sem casa alcançável, a colocação é recusada sem gastar nada. Ver também as regras de colocação em `02-construcoes.md` (terreno explorado e 8 casas da Base inimiga).
 - **Encarregado de obras:** aldeão marcado (botão do martelo) que constrói fundações e conserta prédios sozinho, a até 10 casas das suas construções, só quando não houve dano há 10 s e não tem inimigo a menos de 8 casas. Ele larga o conserto se o inimigo chegar. Não posiciona prédios.
 
 ## Conserto

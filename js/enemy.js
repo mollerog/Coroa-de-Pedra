@@ -443,7 +443,7 @@ function economy(ctx) {
     const use = new Map();
     for (const u of villagers) if (u.state === 'gather' && u.target && u.target.kind === 'r' && (u.target.type === 'gold' || u.target.type === 'stone') && !mineAt(u.target)) use.set(u.target, (use.get(u.target) || 0) + 1);
     const best = [...use.entries()].sort((a, b) => b[1] - a[1])[0];
-    if (best && best[0].amount > 150) {
+    if (best && best[0].amount > 150 && canPlace('mine', best[0].x, best[0].y, ME)) {   // mesmas regras do jogador (distância da Base etc.)
       const r = best[0], u = villagers.find(v => v.target === r);
       pay(BUILDINGS.mine.cost, ME);
       startBuild(u, createFoundation('mine', r.x, r.y, ME));
