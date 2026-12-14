@@ -18,7 +18,7 @@ const raise = (p, k) => [p[0], p[1] - k];
 // detail: desenha texturas e oclusão (desligado só em testes de custo)
 // seed: semente da construção que está sendo desenhada (variação)
 // flip: desenhando uma construção espelhada (poly troca as cores de face)
-export const style = { detail: true, seed: 0, shadows: true, cache: true, flip: false };
+export const style = { detail: true, seed: 0, shadows: true, cache: true, flip: false, ridge: null };
 
 // Partes animadas (bandeira, fogo, fumaça) de um desenho guardado em cache:
 // enquanto live.rec existe, em vez de desenhar, guarda a chamada para
@@ -111,6 +111,12 @@ export function gable(x, y, w, d, base, height, colorLeft, colorRight, end, axis
   const mat = style.detail && matOf(colorLeft);
   if (mat) roofTexture(ctx, front[0], front[1], front[2], front[3], mat, cam.zoom, seedOf(x, y, w, d, base, height) ^ style.seed);
   poly(tri, end, axis === 'x');   // oitão: no espelho, a face direita (x) vira esquerda e já tem a cor clara
+  if (style.ridge) {   // cor do time: faixa na cumeeira (só no telhado de duas águas)
+    const r0 = front[3], r1 = front[2];
+    ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(r0[0], r0[1]); ctx.lineTo(r1[0], r1[1]);
+    ctx.strokeStyle = 'rgba(20,14,8,.7)'; ctx.lineWidth = Math.max(2, 4.4 * cam.zoom); ctx.stroke();   // contorno: lê até na telha vermelha
+    ctx.strokeStyle = style.ridge; ctx.lineWidth = Math.max(1.2, 2.8 * cam.zoom); ctx.stroke();
+  }
   // beiral escuro marcando a borda do oitão
   ctx.strokeStyle = 'rgba(30,20,12,.55)'; ctx.lineWidth = Math.max(0.8, 1.1 * cam.zoom);
   ctx.beginPath(); ctx.moveTo(tri[0][0], tri[0][1]); ctx.lineTo(tri[2][0], tri[2][1]); ctx.lineTo(tri[1][0], tri[1][1]); ctx.stroke();
@@ -127,13 +133,15 @@ export function flag(point, height, color, time) {
   const z = cam.zoom, [x, y] = point;
   ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 1.5 * z;
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - height * z); ctx.stroke();
-  const wave = Math.sin(time * 4 + x) * 1.5 * z;
+  // Cor do time: flâmula 1,5× maior (antes 12×7) e com contorno, para ler de longe
+  const wave = Math.sin(time * 4 + x) * 2 * z;
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(x, y - height * z);
-  ctx.lineTo(x + 12 * z, y - height * z + 3 * z + wave);
-  ctx.lineTo(x, y - height * z + 7 * z);
-  ctx.fill();
+  ctx.lineTo(x + 18 * z, y - height * z + 5 * z + wave);
+  ctx.lineTo(x, y - height * z + 10.5 * z);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(20,14,8,.55)'; ctx.lineWidth = Math.max(0.7, 0.9 * z); ctx.stroke();
 }
 
 // Bandeira guardada no cache: o tempo é relativo ao relógio atual

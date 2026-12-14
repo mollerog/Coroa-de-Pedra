@@ -67,7 +67,7 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
     - IV: pedra, ardósia e estandarte.
     - V: pedra lavrada em dois andares, com dourado discreto.
   - A era vem de `eraOf(b)` = `b.era` ou `G.age[time]`. Os ícones do menu usam uma era fixa.
-- **Cor do time:** na porta e na bandeirinha (Eras I–III), no estandarte (Eras IV–V). Exceção (4C): o telhado principal da Base (torre na III, menagem na IV e V) fica na cor do time.
+- **Cor do time:** na porta e na bandeirinha (Eras I–III), no estandarte (Eras IV–V). Exceção (4C): o telhado principal da Base (torre na III, menagem na IV e V) fica na cor do time. Reforço (pedido do Gabriel; telhado inteiro descartado por estética): flâmula de `flag` 1,5× maior com contorno, estandarte `BANNER` (0,13 de largura, 1,6× o comprimento) e faixa na cumeeira de todo telhado de duas águas (`style.ridge`, posto em `drawPlain`, com contorno escuro para ler na telha vermelha); telhado de quatro águas não ganha faixa.
 - **Pedras por era:** `STONE` na III, `BLOCK` (cinza) na IV, `ASHLAR` (cor de mel) na V. A muralha não leva dourado.
 - **Fazenda:** fica fora do cache. Nada de `box` na cerca de madeira, só traçados.
 - **`buildingSig`:** inclui a era em todos os prédios. Os ajudantes `eraBody`, `eraRoof`, `eraEnd` e `eraDoor` montam corpo, telhado e porta por era (4B).
