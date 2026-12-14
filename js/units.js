@@ -103,20 +103,20 @@ function updateHeal(u, dt) {
 
 // O que se coleta de um alvo e quanto tempo leva
 function gatherInfo(target) {
-  if (isDeep(target)) return { gives: 'gold', gatherTime: DEEP_MINE.gatherTime };
+  if (isDeep(target)) return { gives: BUILDINGS[target.type].gives, gatherTime: DEEP_MINE.gatherTime };
   if (target.kind === 'b') return { gives: 'food', gatherTime: BUILDINGS.farm.gatherTime };
   return RESOURCES[target.type];
 }
 const isFarm = t => t && t.kind === 'b' && t.type === 'farm';
-const isDeep = t => t && t.kind === 'b' && t.type === 'deepmine';
+const isDeep = t => t && t.kind === 'b' && !!BUILDINGS[t.type].deep;
 
 // Mina profunda: até 3 aldeões trabalhando (fora "u")
 export const minersAt = (b, except) => G.units.filter(v => v !== except && v.state === 'gather' && v.target === b).length;
 const deepIsFree = (b, u) => b.progress >= 1 && !b.dead && minersAt(b, u) < DEEP_MINE.workers;
-export function findFreeDeep(pos, u, radius = RESOURCE_SEARCH_RADIUS) {
+export function findFreeDeep(pos, u, radius = RESOURCE_SEARCH_RADIUS, type = 'deepmine') {
   let best = null, bestD = radius;
   for (const b of G.buildings) {
-    if (b.type !== 'deepmine' || b.team !== u.team || !deepIsFree(b, u)) continue;
+    if (b.type !== type || b.team !== u.team || !deepIsFree(b, u)) continue;
     const d = Math.hypot(b.x + 1 - pos.x, b.y + 1 - pos.y);
     if (d < bestD) { bestD = d; best = b; }
   }
@@ -182,10 +182,10 @@ function nearestDropOff(u) {
 export function findNextResource(u, type) {
   const home = u.home || u;
   if (type === 'farm') return findFreeFarm(home, u);
-  if (type === 'deepmine') {   // mina lotada ou destruída: outra mina profunda, senão ouro do mapa
-    const d = findFreeDeep(home, u);
+  if (BUILDINGS[type] && BUILDINGS[type].deep) {   // mina/pedreira lotada ou destruída: outra igual, senão a jazida do mapa
+    const d = findFreeDeep(home, u, RESOURCE_SEARCH_RADIUS, type);
     if (d) return d;
-    u.gatherType = type = 'gold';
+    u.gatherType = type = BUILDINGS[type].gives;
   }
   let best = null, bestScore = 1e9;
   for (const r of G.resources) {
@@ -509,7 +509,7 @@ function finishBuilding(b) {
     // Fazenda: o primeiro construtor livre vira fazendeiro
     if (b.type === 'farm' && !farmerOf(b, u)) { startGather(u, b); continue; }
     // Mina profunda: os 3 primeiros construtores livres viram mineiros
-    if (b.type === 'deepmine' && deepIsFree(b, u)) { startGather(u, b); continue; }
+    if (isDeep(b) && deepIsFree(b, u)) { startGather(u, b); continue; }
     // Tem outra obra por perto? Vai para ela (mantém o trabalho antigo guardado)
     const next = nextFoundation(u) || (u.builder ? builderJob(u) : null);
     if (next) { u.target = next; u.path = null; continue; }

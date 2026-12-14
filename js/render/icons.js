@@ -374,9 +374,9 @@ const ACTION_ICONS = {
 export function buildIcons() {
   for (const t of ['villager', 'scout', 'soldier', 'archer', 'cavalry', 'healer', 'catapult', 'bombard', 'arquebus']) ICONS[t] = unitIcon(t);
   // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
-  const ICON_ERA = { house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, barracks: 2, blacksmith: 2, tower: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, deepmine: 4, siege: 4, stonetower: 4 };
+  const ICON_ERA = { house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, barracks: 2, blacksmith: 2, tower: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
   for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
-  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market', 'deepmine', 'widegate', 'widestonegate']) ICONS[t] = buildingIcon(t, ICON_ERA[t]);
+  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market', 'deepmine', 'deepquarry', 'widegate', 'widestonegate']) ICONS[t] = buildingIcon(t, ICON_ERA[t]);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
   ICONS.stone = resourceIcon('stone', 1);   // bloco de pedreira (cinza-areia)
   // Ouro: pilha de moedas (não confunde com pedra)

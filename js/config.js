@@ -222,7 +222,9 @@ export const BUILDINGS = {
   mine:     { name: 'Mina',              hp: 300,  size: 1, cost: { wood: 75 }, buildTime: 15, age: 2, onOre: ['gold', 'stone'] },
   // Mina profunda (Era IV): poço em qualquer lugar livre. Ouro sem fim, mas cada aldeão
   // tira na metade do ritmo (ver DEEP_MINE). Até 3 aldeões por mina, no máximo 2 por jogador.
-  deepmine: { name: 'Mina profunda', short: 'Poço',     hp: 600,  size: 2, cost: { wood: 200, stone: 150 }, buildTime: 35, age: 4, deep: true, max: 2 },
+  deepmine: { name: 'Mina profunda', short: 'Poço',     hp: 600,  size: 2, cost: { wood: 200, stone: 150 }, buildTime: 35, age: 4, deep: true, gives: 'gold', max: 2 },
+  // Pedreira profunda: o mesmo da Mina profunda, mas dá pedra sem fim (pedido do usuário).
+  deepquarry: { name: 'Pedreira profunda', short: 'Pedreira', hp: 600, size: 2, cost: { wood: 250, gold: 100 }, buildTime: 35, age: 4, deep: true, gives: 'stone', max: 2 },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -300,7 +302,7 @@ export const SIGHT = { scout: 10, stonetower: 9, catapult: 6, bombard: 6, arqueb
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
-  eco: { label: 'Economia', items: ['house', 'farm', 'store', 'mine', 'market', 'deepmine'] },
+  eco: { label: 'Economia', items: ['house', 'farm', 'store', 'mine', 'market', 'deepmine', 'deepquarry'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower'] },
   mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'chapel', 'siege'] },
 };
@@ -323,7 +325,7 @@ export const TECH_B = { drill: 1.25, horseshoe: 1.15, herbs: 1.5 };
 export const PLOW_FOOD = 100;   // Arado; a Rotação de culturas soma mais o mesmo
 // Pesquisas que dão vida a um tipo de tropa (vale também para as que já existem)
 export const HP_TECH = { longspear: ['soldier', 15], barding: ['cavalry', 20] };
-// Mina profunda: 1 de ouro a cada 1,8 s por aldeão (metade da jazida), até 3 aldeões
+// Mina/Pedreira profunda: 1 de ouro/pedra a cada 1,8 s por aldeão (metade da jazida), até 3 aldeões
 export const DEEP_MINE = { gatherTime: 1.8, workers: 3 };
 // Mercado: lote de 100. Vender rende "sell" de ouro (começa 70, cai 4 por venda, mínimo 25);
 // comprar custa "buy" de ouro (começa 100, sobe 4 por compra, máximo 250).

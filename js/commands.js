@@ -66,8 +66,8 @@ export function commandAt(sx, sy) {
       if (target.progress < 1) startBuild(u, target);                // ajudar na obra
       else if (target.type !== 'farm' && target.hp < target.maxHp) startBuild(u, target);   // consertar (se carrega algo e é Base/Depósito, entrega ao chegar)
       else if (target.type === 'mine' && oreOf(target)) startGather(u, oreOf(target));   // minerar
-      else if (target.type === 'deepmine') {                          // mina profunda: até 3; os outros vão para outra
-        const m = minersAt(target, u) < DEEP_MINE.workers ? target : findFreeDeep({ x: target.x + 1, y: target.y + 1 }, u);
+      else if (DEF[target.type].deep) {                               // mina/pedreira profunda: até 3; os outros vão para outra
+        const m = minersAt(target, u) < DEEP_MINE.workers ? target : findFreeDeep({ x: target.x + 1, y: target.y + 1 }, u, RESOURCE_SEARCH_RADIUS, target.type);
         if (m) startGather(u, m); else { others.push(u); deepFull = true; }
       }
       else if (target.type === 'farm') {                             // trabalhar na fazenda
@@ -86,7 +86,7 @@ export function commandAt(sx, sy) {
         u.gatherType ||= GATHER_TYPE_BY_RESOURCE[u.carryType];
       } else others.push(u);
     }
-    if (deepFull) toast(`Cada mina profunda tem até ${DEEP_MINE.workers} aldeões`);
+    if (deepFull) toast(`Cada mina ou pedreira profunda tem até ${DEEP_MINE.workers} aldeões`);
     if (farmFull) toast('Cada fazenda tem 1 fazendeiro: os outros foram colher frutas ou esperar');
     moveUnits([...others, ...military, ...healers.filter(u => u.state !== 'heal')], tx, ty, prefs.formation);
     return true;

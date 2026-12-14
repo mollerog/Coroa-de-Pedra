@@ -177,7 +177,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
 // ---------------------------------------------------------------------
 // 2. ECONOMIA: aldeões parados vão coletar o que está mais em falta
 // ---------------------------------------------------------------------
-const GIVES = { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm: 'food', deepmine: 'gold' };
+const GIVES = { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm: 'food', deepmine: 'gold', deepquarry: 'stone' };
 
 // Pedra que ainda falta juntar para o que ele vai fazer em breve:
 // a próxima era, a Capela e a Mina profunda (o resto não usa pedra)
@@ -274,9 +274,9 @@ function sendToGather(u, kind, ctx) {
     kind = 'wood';   // sem comida por perto: vai cortar madeira
   }
   const want = kind === 'wood' ? 'tree' : kind;   // 'gold' ou 'stone'
-  // Ouro: jazida perto primeiro (rende mais); senão a mina profunda (sem fim); senão longe
-  if (want === 'gold' && !nearestResource('gold', ctx.center)) {
-    const deep = findFreeDeep(ctx.center, u, 99);
+  // Ouro/pedra: jazida perto primeiro (rende mais); senão a mina/pedreira profunda (sem fim); senão longe
+  if (want !== 'tree' && !nearestResource(want, ctx.center)) {
+    const deep = findFreeDeep(ctx.center, u, 99, want === 'gold' ? 'deepmine' : 'deepquarry');
     if (deep) { startGather(u, deep); return true; }
   }
   const r = nearestResource(want, ctx.center) || nearestResource(want, ctx.center, FAR_RESOURCE_RADIUS) || nearestResource('tree', ctx.center);
@@ -415,6 +415,12 @@ function economy(ctx) {
     let left = 0;
     for (const r of G.resources) if (r.type === 'gold' && aiSeenTile(r.x, r.y) && Math.hypot(r.x - center.x, r.y - center.y) < RESOURCE_RADIUS) left += r.amount;
     if (left < 1200) build('deepmine', pickBuilders(villagers, 2), ctx);
+  }
+  // Pedreira profunda (Era IV): só uma, quando falta pedra e a do mapa perto está acabando
+  if (ageOf(1) >= BUILDINGS.deepquarry.age && !buildings.some(b => b.type === 'deepquarry') && stoneShort(ctx) > 0 && spare(BUILDINGS.deepquarry.cost)) {
+    let left = 0;
+    for (const r of G.resources) if (r.type === 'stone' && aiSeenTile(r.x, r.y) && Math.hypot(r.x - center.x, r.y - center.y) < RESOURCE_RADIUS) left += r.amount;
+    if (left < 400) build('deepquarry', pickBuilders(villagers, 2), ctx);
   }
 
   // Mercado: Normal/Difícil, com a economia já de pé

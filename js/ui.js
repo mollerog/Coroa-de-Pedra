@@ -503,9 +503,9 @@ function singleSelectionHtml(e) {
     const what = RESOURCE_NAMES[e.ore || 'gold'];
     return `${head}<small>restam ${r ? r.amount : 0} de ${what} · ${n} minerando · ${what} 25% mais rápido</small>`;
   }
-  if (e.type === 'deepmine') {
-    const n = G.units.filter(u => u.state === 'gather' && u.target === e).length;
-    return `${head}<small>ouro sem fim · ${n} de ${DEEP_MINE.workers} aldeões · cada um tira 1 de ouro a cada ${String(DEEP_MINE.gatherTime).replace('.', ',')} s</small>`;
+  if (BUILDINGS[e.type].deep) {
+    const n = G.units.filter(u => u.state === 'gather' && u.target === e).length, what = RESOURCE_NAMES[BUILDINGS[e.type].gives];
+    return `${head}<small>${what} sem fim · ${n} de ${DEEP_MINE.workers} aldeões · cada um tira 1 de ${what} a cada ${String(DEEP_MINE.gatherTime).replace('.', ',')} s</small>`;
   }
   if (e.type === 'market') return `${head}<small>troca em lotes de ${MARKET.lot}; o preço piora a cada troca e volta aos poucos</small>`;
   if (e.type === 'farm') {
@@ -808,7 +808,7 @@ const VILLAGER_ROWS = [
 export function villagerJob(u) {
   if (u.state === 'idle') return 'idle';
   if (u.state === 'build') return u.target && u.target.progress >= 1 ? 'repair' : 'build';
-  if (u.state === 'gather' && u.gatherType) return { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm: 'food', deepmine: 'gold' }[u.gatherType] || 'other';
+  if (u.state === 'gather' && u.gatherType) return { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm: 'food', deepmine: 'gold', deepquarry: 'stone' }[u.gatherType] || 'other';
   return 'other';
 }
 const myVillagers = () => G.units.filter(u => u.team === 0 && u.type === 'villager');
@@ -917,7 +917,7 @@ const CONTROLS_HTML = `
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); R espelha o prédio (só o desenho) · clique direito ou Esc para · + / −: velocidade do jogo</li>
   <li>Era II: Mina (em cima de uma jazida de ouro ou de pedra: rende +50% e mais rápido), Mercado (troca comida/madeira/pedra por ouro, 1 por jogador) e pesquisas de coleta na Base e no Depósito</li>
-  <li>Era IV: Mina profunda (em qualquer lugar livre; ouro sem fim, mas pela metade do ritmo; até 3 aldeões cada, no máximo 2)</li>
+  <li>Era IV: Mina profunda e Pedreira profunda (em qualquer lugar livre; ouro ou pedra sem fim, mas pela metade do ritmo; até 3 aldeões cada, no máximo 2 de cada)</li>
   <li>Obra prioritária: selecione a fundação e use Prioridade (os construtores vão para ela primeiro)</li>
   <li>Prédio danificado: selecione e use Consertar (chama até 3 aldeões; gasta madeira), ou clique direito nele com aldeões selecionados</li>
   <li>Muralha: clique onde começa e depois onde termina (R gira uma peça solta ou o portão) · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Portão largo: vai no meio de 3 peças em linha, abre as 3 juntas · Era III: a pesquisa Muralhas de pedra, na Base, transforma toda a paliçada em pedra</li>
@@ -931,7 +931,7 @@ const CONTROLS_HTML = `
   <li>Formação (com 2 ou mais unidades): troca entre Retângulo, Linha, Coluna, Caixa e Espalhada; vale para a próxima ordem</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme; Espelhar vira o desenho do prédio (depois de confirmar, sai do modo de construção)</li>
   <li>Era II: Mina (toque numa jazida de ouro ou de pedra), Mercado e pesquisas de coleta na Base e no Depósito</li>
-  <li>Era IV: Mina profunda: ouro sem fim, mais devagar (até 3 aldeões, no máximo 2 minas)</li>
+  <li>Era IV: Mina profunda e Pedreira profunda: ouro ou pedra sem fim, mais devagar (até 3 aldeões, no máximo 2 de cada)</li>
   <li>Obra prioritária: toque na fundação e use Prioridade</li>
   <li>Prédio danificado: toque nele e use Consertar, ou selecione aldeões e toque no prédio</li>
   <li>Muralha: toque onde começa, toque onde termina e confirme (Girar muda a direção de uma peça solta ou do portão)</li>

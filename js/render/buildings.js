@@ -49,7 +49,7 @@ function drawPlain(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, deepmine: drawDeepMine, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   draw(b);
 }
 
@@ -607,6 +607,54 @@ function drawDeepMine(b) {
   ctx.stroke();
   ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1 * z; ctx.beginPath(); ctx.moveTo(w[0], w[1] + r); ctx.lineTo(m[0], m[1] - 6 * z); ctx.stroke();   // corda
   post(x + 1.39, y + 1.39);                                                       // poste da frente
+}
+
+// Pedreira profunda (Era IV+): cava em degraus na pedra clara, guindaste de
+// madeira com um bloco pendurado, blocos talhados empilhados e a casinha do
+// guincho (IV blocos com ardósia · V pedra lavrada, cornija e remate dourado).
+const QUARRY = faces('#b3ab9b', 'stone'), HOIST = faces('#ddd6c6', 'stone');
+function drawDeepQuarry(b) {
+  const { x, y, team } = b, rich = eraOf(b) >= 5, z = cam.zoom;
+  floor(x, y, 2, 2, SHADOW);
+  // cava em degraus: cada degrau desce, com as paredes do fundo à mostra
+  floor(x + 0.08, y + 0.08, 1.3, 1.3, QUARRY[0]);                                // borda
+  const P = (u, v, d) => { const p = worldToScreen(x + u, y + v); return [p[0], p[1] + d * z]; };
+  let prev = 0;
+  [[0.2, 1.06, 5, '#a59d8e'], [0.34, 0.78, 10, '#8f8778'], [0.48, 0.5, 15, '#776f62']].forEach(([a, w, d, c]) => {
+    const e = a + w;
+    poly([P(a, a, prev), P(e, a, prev), P(e, a, d), P(a, a, d)], QUARRY[2]);    // parede do fundo (direita)
+    poly([P(a, a, prev), P(a, e, prev), P(a, e, d), P(a, a, d)], QUARRY[1]);    // parede do fundo (esquerda)
+    poly([P(a, a, d), P(e, a, d), P(e, e, d), P(a, e, d)], c);                  // chão do degrau
+    prev = d;
+  });
+  // blocos talhados empilhados
+  box(x + 0.95, y + 1.5, 0.42, 0.3, 5, QUARRY);
+  box(x + 1.45, y + 1.5, 0.42, 0.3, 5, QUARRY);
+  box(x + 1.1, y + 1.52, 0.4, 0.26, 4.5, QUARRY, 5);
+  // casinha do guincho
+  const HH = rich ? 14 : 11;
+  box(x + 0.15, y + 1.45, 0.55, 0.45, HH, rich ? ASHLAR : BLOCK);
+  if (rich) box(x + 0.13, y + 1.43, 0.59, 0.49, 1.3, ASHLAR, HH - 1.3);          // cornija
+  pyramid(x + 0.1, y + 1.4, 0.65, 0.55, HH, 8, SLATE_ROOF[0], SLATE_ROOF[1]);
+  if (rich) finial(x + 0.425, y + 1.67, HH + 8);
+  panelR(x + 0.7 + 0.002, y + 1.58, y + 1.76, 0, 7, '#2f2217');                   // porta
+  banner(x + 0.42, y + 1.9 + 0.003, HH - 1, 7, team, rich);
+  // guindaste: mastro, braço sobre a cava, corda e um bloco pendurado
+  if (rich) box(x + 1.68, y + 0.88, 0.15, 0.15, 5, ASHLAR);
+  box(x + 1.71, y + 0.91, 0.09, 0.09, 40, WOOD_DARK);
+  const top = worldToScreen(x + 1.755, y + 0.955), tip = worldToScreen(x + 0.62, y + 0.82);
+  const tipY = tip[1] - 44 * z, topY = top[1] - 40 * z;
+  ctx.strokeStyle = '#4a3320'; ctx.lineWidth = 2.6 * z; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(top[0], topY); ctx.lineTo(tip[0], tipY);                         // braço
+  ctx.moveTo(top[0], top[1] - 16 * z); ctx.lineTo((top[0] + tip[0]) / 2, (topY + tipY) / 2);    // escora
+  ctx.stroke();
+  const hang = tip[1] - 30 * z;
+  ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1 * z; ctx.beginPath(); ctx.moveTo(tip[0], tipY); ctx.lineTo(tip[0], hang); ctx.stroke();   // corda
+  const bw = 6 * z, bh = 4.5 * z;                                                    // bloco no ar
+  const [X, Y] = tip;
+  poly([[X - bw, hang + bh * 0.5], [X, hang], [X + bw, hang + bh * 0.5], [X, hang + bh]], HOIST[0]);
+  poly([[X - bw, hang + bh * 0.5], [X, hang + bh], [X, hang + bh * 2], [X - bw, hang + bh * 1.5]], HOIST[1]);   // pares do espelho: faces()
+  poly([[X + bw, hang + bh * 0.5], [X, hang + bh], [X, hang + bh * 2], [X + bw, hang + bh * 1.5]], HOIST[2]);
 }
 
 // Mercado (Era II+): praça com três barracas, caixotes e sacos.
