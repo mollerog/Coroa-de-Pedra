@@ -203,6 +203,8 @@ export function placeProblem(type, x, y, team = 0) {
     if (mineAt(o)) return 'essa jazida já tem mina';
     return '';
   }
+  // Portão largo: as 3 casas em linha precisam ser muralha pronta
+  if (DEF[type].wide) return wideTiles(type, x, y) ? '' : `o portão largo vai em cima de 3 peças de ${DEF[DEF[type].onWall].name.toLowerCase()} prontas em linha`;
   // Portão: só em cima de uma peça pronta da muralha certa (ela vira o portão)
   if (DEF[type].onWall) {
     if (!inBounds(x, y)) return 'fora do mapa';
@@ -220,6 +222,21 @@ export function placeProblem(type, x, y, team = 0) {
     if (G.blocked[tileIndex(i, j)]) return 'terreno ocupado';
   }
   return '';
+}
+
+// Portão largo: a casa clicada é o meio; as vizinhas vão no eixo em que a
+// muralha corre (se correr nos dois, vale o giro: R / Girar)
+const wallOk = (type, x, y) => {
+  if (!inBounds(x, y)) return false;
+  const o = G.objectAt[tileIndex(x, y)];
+  return !!o && o.kind === 'b' && o.team === 0 && o.type === DEF[type].onWall && o.progress >= 1 && !o.upgradeFrom;
+};
+export function wideTiles(type, x, y) {
+  if (!wallOk(type, x, y)) return null;
+  const ax = wallOk(type, x - 1, y) && wallOk(type, x + 1, y), ay = wallOk(type, x, y - 1) && wallOk(type, x, y + 1);
+  if (ax && (!ay || !G.wallDir)) return [[x - 1, y], [x, y], [x + 1, y]];
+  if (ay) return [[x, y - 1], [x, y], [x, y + 1]];
+  return null;
 }
 
 // Limite por jogador (Mercado 1, Mina profunda 2); conta as obras também
@@ -240,6 +257,7 @@ export function placeBuilding(wx, wy) {
   if (why) { toast(`Não dá para construir aí: ${why} (${DEF[type].size}×${DEF[type].size} casas)`); return; }
   if (!canAfford(DEF[type].cost)) { toast(missingText(DEF[type].cost) || 'Recursos insuficientes'); G.placing = null; return; }
   pay(DEF[type].cost);
+  if (DEF[type].wide) return placeWide(type, x, y);
   const under = DEF[type].onWall && G.objectAt[tileIndex(x, y)];
   if (under) kill(under);   // a peça de muralha dá lugar ao portão
   const b = createFoundation(type, x, y, 0);
@@ -249,6 +267,25 @@ export function placeBuilding(wx, wy) {
   sfx('place');
   G.placedOne = true;
   // Quem chama decide se continua no modo de construção (celular / Shift)
+  if (!canAfford(DEF[type].cost)) G.placing = null;
+  refreshActions();
+  return true;
+}
+
+// As 3 peças: tipo normal de portão, marcadas com o grupo (wg = id do meio),
+// a posição (wi = -1, 0, 1), o eixo (wax) e o meio (wcx, wcy)
+function placeWide(type, x, y) {
+  const tiles = wideTiles(type, x, y), ax = tiles[0][1] === y ? 'x' : 'y';
+  const made = tiles.map(([tx, ty]) => { kill(G.objectAt[tileIndex(tx, ty)]); return createFoundation(DEF[type].wide, tx, ty, 0); });
+  made.forEach((b, i) => Object.assign(b, { wg: made[1].id, wi: i - 1, wax: ax, wcx: x, wcy: y, dir: ax === 'x' ? 0 : 1 }));
+  toast(null);
+  assignBuilders(G.selection.filter(e => e.type === 'villager'), u => {
+    let best = made[1], bestD = 1e9;
+    for (const b of made) { const d = Math.hypot(b.x + 0.5 - u.x, b.y + 0.5 - u.y); if (d < bestD) { bestD = d; best = b; } }
+    return best;
+  });
+  sfx('place');
+  G.placedOne = true;
   if (!canAfford(DEF[type].cost)) G.placing = null;
   refreshActions();
   return true;

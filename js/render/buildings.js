@@ -30,7 +30,7 @@ export function drawBuilding(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, deepmine: drawDeepMine }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, deepmine: drawDeepMine, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   draw(b);
 }
 
@@ -43,6 +43,7 @@ export function buildingSig(b) {
   if (BUILDINGS[b.type].base || ['mine', 'market', 'deepmine', 'house', 'store'].includes(b.type)) sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
+  if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
   return sig;
 }
 
@@ -336,15 +337,17 @@ function drawHouse(b) {
   if (era === 1) {
     // cabana de troncos, palha funda, lenha encostada
     box(R + 0.08, Y + 0.25, 0.22, 0.8, 4, LOG); box(R + 0.1, Y + 0.3, 0.18, 0.7, 3, LOG, 4);
-    box(X + 0.05, Y + 0.1, W - 0.1, D - 0.2, 8, LOG);
-    gable(X - 0.08, Y - 0.05, W + 0.16, D + 0.1, 7, 15, THATCH[0], THATCH[1], THATCH[1], 'y');
+    box(X + 0.05, Y + 0.1, W - 0.1, D - 0.2, 9, LOG);
+    for (const h of [2.2, 4.4, 6.6]) { panelL(X + 0.05, R - 0.05, F - 0.1 + 0.002, h - 0.35, h + 0.35, '#5e4228'); panelR(R - 0.05 + 0.002, Y + 0.1, F - 0.1, h - 0.35, h + 0.35, '#4f3620'); }   // juntas dos troncos
+    for (const h of [1.1, 3.3, 5.5, 7.7]) { const p = lift(R - 0.05, F - 0.1, h); ellipse(p[0], p[1], 1.6 * cam.zoom, 1.1 * cam.zoom, '#c99a62'); }   // pontas dos troncos no canto
+    gable(X - 0.05, Y - 0.02, W + 0.1, D + 0.04, 9, 13, THATCH[1], THATCH[2], THATCH[2], 'y');
     door(7, '#3f2a18', TEAM_COLORS[team]);
     top = 22;
   } else if (era === 2) {
     // tábuas sobre soco de pedra, palha aparada, banco ao lado da porta
     box(X, Y, W, D, 3, SOCLE);
     box(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, 10, WOOD, 3);
-    gable(X - 0.1, Y - 0.08, W + 0.2, D + 0.16, 13, 14, THATCH[0], THATCH[1], WOOD[1], 'y');
+    gable(X - 0.1, Y - 0.08, W + 0.2, D + 0.16, 13, 14, SHINGLE[0], SHINGLE[1], WOOD[1], 'y');
     door(9, '#3f2a18', TEAM_COLORS[team]);
     windowR(R, Y + 0.45, 7, 10.5); windowR(R, Y + 1.0, 7, 10.5);
     box(R + 0.05, Y + 0.3, 0.14, 0.45, 2.5, WOOD_DARK);
@@ -450,14 +453,15 @@ function drawStore(b) {
     return;
   }
   // Era IV e V: armazém de pedra com porta de sótão e guincho no oitão
-  const rich = era === 5, H = rich ? 18 : 14;
+  const rich = era === 5, H = rich ? 23 : 14;
   box(X, Y, W, D, H, STONE);
-  if (rich) { box(X - 0.03, Y - 0.03, W + 0.06, D + 0.06, 1.3, STONE, 8.5); panelL(X, R, F + 0.002, H - 3.2, H - 2, GILT[1]); panelR(R + 0.002, Y, F, H - 3.2, H - 2, GILT[2]); }
+  if (rich) { box(X - 0.03, Y - 0.03, W + 0.06, D + 0.06, 1.3, STONE, 12); panelL(X, R, F + 0.002, H - 3.2, H - 2, GILT[1]); panelR(R + 0.002, Y, F, H - 3.2, H - 2, GILT[2]); }
   const rb = H + (rich ? 1.3 : 0);
   gable(X - 0.12, Y - 0.12, W + 0.24, D + 0.24, rb, 13, SLATE_ROOF[0], SLATE_ROOF[1], STONE[2], 'x');
   if (rich) { finial(R + 0.12, Y + D / 2, rb + 13); finial(X - 0.12, Y + D / 2, rb + 13); }
   gate(X + 0.5, X + 1.0, 10.5, '#2f2217', rich ? GILT[0] : TIMBER);
   windowL(X + 0.25, F, 6, 10); windowL(X + 1.25, F, 6, 10);
+  if (rich) { windowL(X + 0.55, F, 15, 20); windowL(X + 0.95, F, 15, 20); windowL(X + 1.32, F, 15, 20); windowR(R, Y + 0.3, 15, 20); }   // segundo andar
   // oitão: porta do sótão, viga do guincho, corda e saco
   const cy = Y + D / 2;
   panelR(R, cy - 0.15, cy + 0.15, H + 1, H + 7, '#2f2217');
@@ -671,11 +675,25 @@ function drawWall(b) {
   if (yp) seg(0.5 - T, 0.5 + T, 2 * T, 0.5 - T);
 }
 
-const gateOpen = b => !!G.units && G.units.some(u => u.team === b.team && Math.abs(u.x - b.x - 0.5) < 1.6 && Math.abs(u.y - b.y - 0.5) < 1.6);
+// Portão largo: as 3 peças olham o meio (wcx, wcy) e abrem juntas
+const gateOpen = b => {
+  if (!G.units) return false;
+  const cx = (b.wg ? b.wcx : b.x) + 0.5, cy = (b.wg ? b.wcy : b.y) + 0.5;
+  const rx = b.wg && b.wax === 'x' ? 2.6 : 1.6, ry = b.wg && b.wax === 'y' ? 2.6 : 1.6;
+  return G.units.some(u => u.team === b.team && Math.abs(u.x - cx) < rx && Math.abs(u.y - cy) < ry);
+};
+// Vizinha do mesmo portão largo (para não pôr pilar entre as peças)
+function mate(b, d) {
+  if (b.mates) return b.mates[d < 0 ? 0 : 1];                 // prévia/ícone
+  const x = b.x + (b.wax === 'x' ? d : 0), y = b.y + (b.wax === 'y' ? d : 0);
+  const o = inBounds(x, y) && G.objectAt[tileIndex(x, y)];
+  return !!o && o.wg === b.wg;
+}
 
 // Portão: dois pilares e a porta de madeira; abre quando uma unidade sua
 // está perto (as do inimigo não passam)
 function drawGate(b) {
+  if (b.wg) return drawWideGate(b);
   const { x, y, team } = b, [xm, xp, ym, yp] = wallLinks(b);
   const alongY = (ym || yp) && !(xm || xp);   // a muralha corre no eixo y
   const open = gateOpen(b);
@@ -704,6 +722,39 @@ function drawGate(b) {
   }
   const [cx, cy] = worldToScreen(x + 0.5, y + 0.5);
   flag([cx, cy - (H + 4) * cam.zoom], 9, TEAM_COLORS[team], G.time + (b.id || 0));
+}
+
+// Portão largo (3 peças): pilares só nas pontas (pedra: torrinhas mais
+// altas), folha e viga/arco contínuos; a bandeira fica na peça do meio
+function drawWideGate(b) {
+  const { x, y, team } = b, alongY = b.wax === 'y', open = gateOpen(b), stone = BUILDINGS[b.type].stone;
+  floor(x, y, 1, 1, SHADOW);
+  const H = b.wallH || (stone ? 28 : 22), P = stone ? STONE : WOOD, door = stone ? WOOD : WOOD_DARK;
+  const lo = !mate(b, -1), hi = !mate(b, 1), PH = H + (stone ? 8 : 4);
+  // u = posição ao longo do eixo do portão (0..1 na casa), w = largura
+  const at = (u, w, v, d) => alongY ? [x + v, y + u, d, w] : [x + u, y + v, w, d];
+  const post = u => {
+    const [px, py, pw, pd] = at(u, 0.3, 0.28, 0.44);
+    box(px, py, pw, pd, PH, P);
+    if (stone) { box(px, py, Math.min(pw, 0.12), Math.min(pd, 0.12), 5, STONE, PH); box(px + pw - Math.min(pw, 0.12), py + pd - Math.min(pd, 0.12), Math.min(pw, 0.12), Math.min(pd, 0.12), 5, STONE, PH); }
+    else pyramid(px, py, pw, pd, PH, 8, STAKE_TIP[0], STAKE_TIP[1]);
+  };
+  const u0 = lo ? 0.3 : 0, u1 = hi ? 0.7 : 1;
+  if (lo) post(0);
+  const [lx, ly, lw, ld] = at(u0, u1 - u0, 0.45, 0.1);
+  if (open) box(lx, ly, lw, ld, 4, door, H - 8); else box(lx, ly, lw, ld, H - 6, door);
+  if (!open && b.wi === 0) { const [tx, ty, tw, td] = at(0.47, 0.06, 0.44, 0.12); box(tx, ty, tw, td, H - 6, alongY ? [door[0], door[1], TEAM_COLORS[team]] : [door[0], TEAM_COLORS[team], door[2]]); }   // faixa do time no meio
+  const [ax, ay, aw, ad] = stone ? at(u0, u1 - u0, 0.28, 0.44) : at(u0, u1 - u0, 0.45, 0.1);
+  box(ax, ay, aw, ad, stone ? 6 : 3, stone ? STONE : WOOD_DARK, H - (stone ? 6 : 5));
+  if (hi) post(0.7);
+  if (b.wi === 0) { const [cx, cy] = worldToScreen(x + 0.5, y + 0.5); flag([cx, cy - (H + 4) * cam.zoom], 11, TEAM_COLORS[team], G.time + (b.id || 0)); }
+}
+
+// Prévia e ícone do portão largo: as 3 peças em volta da casa (b.x, b.y)
+function drawWidePreview(b) {
+  const ax = b.dir === 1 ? 'y' : 'x', type = BUILDINGS[b.type].wide;
+  for (const i of [-1, 0, 1]) drawWideGate({ ...b, type, gate: true, wg: 1, wi: i, wax: ax, wcx: b.x, wcy: b.y, mates: [i > -1, i < 1],
+    x: b.x + (ax === 'x' ? i : 0), y: b.y + (ax === 'y' ? i : 0) });
 }
 
 // Reforço em andamento: a peça de madeira continua lá e a pedra vai subindo

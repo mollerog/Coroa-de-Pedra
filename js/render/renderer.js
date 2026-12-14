@@ -10,7 +10,7 @@ import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_
 import { fogOn, canSee } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds } from '../state.js';
 import { worldToScreen } from '../camera.js';
-import { canPlace, ghostPosition, isLine, plannedLine, overMax } from '../buildings.js';
+import { canPlace, ghostPosition, isLine, plannedLine, overMax, wideTiles } from '../buildings.js';
 import { ctx, ellipse, floor, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
@@ -103,6 +103,12 @@ function drawPlacementTiles() {
     return;
   }
   const s = DEF[G.placing].size, [gx, gy] = ghostPosition(...G.hover);
+  if (DEF[G.placing].wide) {   // portão largo: as 3 casas (ou só a clicada, se não couber)
+    const t = wideTiles(G.placing, gx, gy);
+    for (const [i, j] of t || [[gx, gy], ...(G.wallDir ? [[gx, gy - 1], [gx, gy + 1]] : [[gx - 1, gy], [gx + 1, gy]])])
+      floor(i, j, 1, 1, t ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
+    return;
+  }
   for (let j = gy; j < gy + s; j++) for (let i = gx; i < gx + s; i++) {
     // Mina (vai na jazida), portão (vai na muralha) e limite por jogador seguem a regra inteira
     const d = DEF[G.placing];
@@ -165,6 +171,12 @@ function drawPlacementGhost() {
   const [gx, gy] = ghostPosition(...G.hover);
   ctx.globalAlpha = canPlace(G.placing, gx, gy) ? 0.6 : 0.35;
   const d = BUILDINGS[G.placing];
+  if (d.wide) {   // portão largo: a prévia segue o eixo da muralha
+    const t = wideTiles(G.placing, gx, gy);
+    drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: 1, progress: 1, gate: true, dir: t ? (t[0][1] === gy ? 0 : 1) : G.wallDir });
+    ctx.globalAlpha = 1;
+    return;
+  }
   drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir });
   ctx.globalAlpha = 1;
 }

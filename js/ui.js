@@ -242,7 +242,7 @@ function mainActions() {
     // Coluna de abas: um botão com 3 partes (data-tab)
     list.push({ id: 'tabs', cls: 'tabs', raw: true, title: 'Tipo de construção',
       label: Object.entries(BUILD_TABS).map(([k, t]) => `<span data-tab="${k}" class="${k === tab ? 'on' : ''}">${t.label}</span>`).join('') });
-    BUILD_TABS[tab].items.filter(t => !(UPGRADE[t] && woodWallsGone(0))).forEach(t => {
+    BUILD_TABS[tab].items.filter(t => !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0))).forEach(t => {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '');
       const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
       // botão estreito: nome curto (o nome inteiro fica no title)
@@ -301,6 +301,7 @@ function onActionClick(e) {
       if (!canAfford(BUILDINGS[arg].cost)) { toast('Recursos insuficientes'); return; }
       G.placing = arg; G.placeAt = false; G.placedOne = false; G.lineStart = null;
       if (isLine(arg)) { toast(isTouch() ? 'Toque onde a muralha começa' : 'Clique onde a muralha começa e depois onde termina'); break; }
+      if (BUILDINGS[arg].wide) { toast(`${isTouch() ? 'Toque' : 'Clique'} no meio de 3 peças de ${BUILDINGS[BUILDINGS[arg].onWall].name.toLowerCase()} em linha`); break; }
       if (BUILDINGS[arg].onWall) { toast(`${isTouch() ? 'Toque' : 'Clique'} numa peça de ${BUILDINGS[BUILDINGS[arg].onWall].name.toLowerCase()} para virar portão`); break; }
       if (isTouch()) { previewAtCenter(); toast('Toque no mapa para mudar o lugar'); }   // celular: a prévia já aparece no meio da tela
       break;
@@ -801,7 +802,7 @@ const CONTROLS_HTML = `
   <li>Era IV: Mina profunda (em qualquer lugar livre; ouro sem fim, mas pela metade do ritmo; até 3 aldeões cada, no máximo 2)</li>
   <li>Obra prioritária: selecione a fundação e use Prioridade (os construtores vão para ela primeiro)</li>
   <li>Prédio danificado: selecione e use Consertar (chama até 3 aldeões; gasta madeira), ou clique direito nele com aldeões selecionados</li>
-  <li>Muralha: clique onde começa e depois onde termina (R gira uma peça solta ou o portão) · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Era III: a pesquisa Muralhas de pedra, na Base, transforma toda a paliçada em pedra</li>
+  <li>Muralha: clique onde começa e depois onde termina (R gira uma peça solta ou o portão) · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Portão largo: vai no meio de 3 peças em linha, abre as 3 juntas · Era III: a pesquisa Muralhas de pedra, na Base, transforma toda a paliçada em pedra</li>
   <li>Curandeiro selecionado + clique direito numa tropa ferida: ele cura</li>
   <li>Mouse na borda da tela move a câmera</li></ul>
   <p><b>No celular</b></p>

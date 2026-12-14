@@ -143,6 +143,10 @@ export const BUILDINGS = {
   gate:     { name: 'Portão de madeira', short: 'Portão', hp: 500,  size: 1, cost: { wood: 40 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade' },
   wall:     { name: 'Muralha de pedra', short: 'Muralha',  hp: 700,  size: 1, cost: { wood: 4, gold: 6 }, buildTime: 8, wall: true, stone: true, age: 3 },
   stonegate:{ name: 'Portão de pedra', short: 'Portão',   hp: 1000, size: 1, cost: { wood: 30, gold: 40 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall' },
+  // Portão largo (1x3): três peças de portão lado a lado, que abrem juntas.
+  // Não existe prédio desse tipo: ao construir, vira 3 peças do tipo em "wide".
+  widegate: { name: 'Portão largo de madeira', short: 'Portão largo', hp: 500, size: 1, cost: { wood: 120 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade', wide: 'gate' },
+  widestonegate: { name: 'Portão largo de pedra', short: 'Portão largo', hp: 1000, size: 1, cost: { wood: 90, gold: 120 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall', wide: 'stonegate' },
   // Mercado: troca comida/madeira por ouro e vice-versa (ver MARKET)
   market:   { name: 'Mercado',           hp: 500,  size: 3, cost: { wood: 175 }, buildTime: 30, age: 2, market: true, max: 1 },
   // Mina: vai EM CIMA de uma jazida de ouro (onOre); não ocupa a casa (a jazida continua lá).
@@ -230,7 +234,7 @@ export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stabl
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'store', 'mine', 'market', 'deepmine'] },
-  def: { label: 'Defesa',   items: ['palisade', 'gate', 'wall', 'stonegate', 'tower', 'stonetower'] },
+  def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower'] },
   mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'chapel', 'siege'] },
 };
 

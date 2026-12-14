@@ -4,8 +4,8 @@
 // (0, 0) é o pé da unidade e a escala do zoom já está aplicada.
 // Para trocar por imagens no futuro, é aqui que se mexe.
 // =====================================================================
-import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
-import { G, cam } from '../state.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK, CARRY_CAPACITY, WHEELBARROW } from '../config.js';
+import { G, cam, cityOn } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, ellipse, poly, style } from './draw.js';
 import { drawCached } from './cache.js';
@@ -191,12 +191,46 @@ export function drawUnit(u) {
   ctx.restore();
 }
 
+// Carga visível das pesquisas da base: Carrinho de mão (empurrado na
+// frente, 1 roda) e Carroça (puxada atrás, rodas grandes, faixa do time).
+// O monte cresce com o quanto o aldeão já carrega.
+function load(x0, x1, top, k, type) {
+  const n = Math.max(1, Math.round(k * 4)), w = (x1 - x0) / 4;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + w * (i + 0.5), y = top - (i % 2) * 1.6 - (i > 1 ? 1.2 : 0);
+    if (type === 'wood') { ctx.fillStyle = '#7a4f26'; ctx.beginPath(); ctx.roundRect(x - w * 0.6, y - 2.2, w * 1.3, 2.6, 1.2); ctx.fill(); circle(x + w * 0.65, y - 0.9, 1.3, '#c99a62'); }
+    else if (type === 'gold') { circle(x, y - 1, 1.9, '#a8740f'); circle(x - 0.3, y - 1.4, 1.6, '#f5c623'); circle(x - 0.8, y - 2, 0.6, '#fff3b0'); }
+    else { circle(x, y - 1.2, 2.1, '#c7a876'); circle(x + 0.8, y - 2.6, 1.2, '#d8323a'); }
+  }
+}
+function drawHaul(u, front) {
+  const cap = CARRY_CAPACITY + (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cityOn(u.team, 'cart') ? WHEELBARROW.carry : 0);
+  const k = Math.min(1, u.carry / cap), cart = cityOn(u.team, 'cart'), spin = u.walking ? G.time * 9 : 0;
+  if (cart && !front) {
+    line(-6, -10.5, 3.5, -12, '#5a3b22', 1.4);                                   // varais até as mãos
+    ctx.fillStyle = '#8a6238'; ctx.fillRect(-25, -15, 19, 7);                     // caixa
+    ctx.fillStyle = '#6b4a2b'; ctx.fillRect(-25, -15, 19, 1.4); ctx.fillRect(-25, -9.4, 19, 1.4);
+    ctx.fillStyle = TEAM_COLORS[u.team]; ctx.fillRect(-22, -12.6, 13, 1.6);
+    load(-24, -7, -15, k, u.carryType);
+    wheel(-15.5, -4.5, 5); line(-15.5 + Math.cos(spin) * 4, -4.5 + Math.sin(spin) * 4, -15.5 - Math.cos(spin) * 4, -4.5 - Math.sin(spin) * 4, '#2f2014', 1);
+  } else if (!cart && front && cityOn(u.team, 'wheelbarrow')) {
+    poly([[6, -11.5], [17, -11], [15, -5.5], [8.5, -6]], '#8a6238');               // caçamba
+    poly([[6, -11.5], [17, -11], [16.6, -10], [6.4, -10.4]], '#a7794a');
+    load(7, 16.5, -11.3, k, u.carryType);
+    line(3, -12, 7, -9.5, '#5a3b22', 1.4); line(9, -6, 8, -1, '#5a3b22', 1.2);    // braço e pé
+    wheel(16, -3, 3); line(16 + Math.cos(spin) * 2.6, -3 + Math.sin(spin) * 2.6, 16 - Math.cos(spin) * 2.6, -3 - Math.sin(spin) * 2.6, '#2f2014', 0.9);
+  }
+}
+
 function drawVillager(u, color) {
-  if (u.carry) { ctx.fillStyle = CARRY_COLORS[u.carryType]; ctx.fillRect(-8, -17, 4, 7); }  // trouxa nas costas
+  const haul = u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || cityOn(u.team, 'cart'));
+  if (haul) drawHaul(u, false);
+  else if (u.carry) { ctx.fillStyle = CARRY_COLORS[u.carryType]; ctx.fillRect(-8, -17, 4, 7); }  // trouxa nas costas
   ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-4.5, -17, 9, 10, 2); ctx.fill();
   ctx.fillStyle = '#5a3b22'; ctx.fillRect(-4.5, -10.5, 9, 1.6);
   circle(0, -20.5, 3.6, SKIN);
   ellipse(0, -23.3, 5.5, 1.7, '#c9a85a'); ellipse(0, -24.5, 3, 1.8, '#c9a85a');   // chapéu de palha
+  if (haul) drawHaul(u, true);
   if (u.working) {
     // ferramenta balançando
     ctx.save(); ctx.translate(3, -13); ctx.rotate(Math.sin(G.time * 11) * 0.9 - 0.3);

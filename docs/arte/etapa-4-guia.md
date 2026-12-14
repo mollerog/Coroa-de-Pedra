@@ -11,7 +11,7 @@ A era usada é a atual do dono (`G.age[time]`). Quando você avança de era, tod
 | Era | Nome no jogo | Paredes | Telhado | Detalhes |
 |---|---|---|---|---|
 | I | Acampamento | troncos crus, esteios | palha funda, quase até o chão | lenha, caixotes soltos, pano do time na porta, bandeirinha |
-| II | Vila | tábuas sobre **soco de pedra** baixo | palha aparada (casa) ou tabuinhas de madeira (depósito) | janelas pequenas, banco, portão largo, bandeirinha |
+| II | Vila | tábuas sobre **soco de pedra** baixo | **tabuinhas de madeira** (casa e depósito) | janelas pequenas, banco, portão largo, bandeirinha |
 | III | Cidade | **enxaimel**: reboco claro com vigas escuras, soco de pedra mais alto | **telha cerâmica** vermelha | chaminé de pedra escura, janela no oitão, barris |
 | IV | Fortaleza | **térreo de pedra** e andar de enxaimel saliente (casa) ou pedra toda (depósito) | **ardósia** | **estandarte do time** pendurado na parede, guincho no depósito |
 | V | Castelo | **pedra lavrada**, dois andares, cornija entre eles | ardósia | **dourado**: friso sob o beiral, moldura da porta, remates no telhado, barra do estandarte |
@@ -42,9 +42,23 @@ As regras para todos os prédios que vierem depois (grupos 4A, 4B e 4C):
 - `etapa-4/eras-longe.jpg`: as 5 eras no zoom 1,0.
 - `etapa-4/eras-celular.jpg`: celular de 390 px.
 
-## Pontos fracos conhecidos (para você julgar)
+## Ajustes depois da primeira revisão (v0.25.0)
 
-- **Eras I e II da casa se parecem.** As duas têm palha. A diferença está no soco de pedra, nas janelas e na altura, e de longe some.
-- **Eras IV e V do depósito** diferem pouco: dourado, cornija, um pouco mais de altura e a carroça. Também é sutil de longe.
-- **As paredes de troncos da Era I quase não aparecem**, porque o telhado de palha cobre. Foi de propósito (parecer acampamento), mas o "tronco" quase não se lê.
-- **Mudança instantânea.** Ao avançar de era, todas as casas mudam no mesmo quadro. É barato e claro, mas não tem transição.
+- **Casa I × II:** a Era II trocou a palha por tabuinhas de madeira, e a Era I ganhou juntas e pontas de tronco visíveis. Agora a cor do telhado já separa as duas.
+- **Depósito IV × V:** a Era V virou armazém de dois andares, com fileira de janelas em cima, cornija entre os andares e friso dourado.
+
+## Também nesta versão (fora da Etapa 4)
+
+- **Carga das pesquisas da base:**
+  - Com Carrinho de mão, o aldeão que está carregando empurra um carrinho de uma roda.
+  - Com Carroça, ele puxa uma carroça de duas rodas, com a faixa do time.
+  - O monte (toras, pepitas ou sacos com frutas) cresce com a carga. Vale para a IA também.
+- **Portão largo (1×3), de madeira (Era II) e de pedra (Era III):**
+  - Vai no meio de 3 peças de muralha em linha e vira 3 peças de portão que abrem juntas.
+  - Tem pilares só nas pontas (na pedra, torrinhas) e bandeira no meio.
+  - Custa 3 portões. Cada peça tem a vida de um portão normal.
+
+## Pontos fracos que continuam
+
+- A parede de troncos da Casa Era I ainda aparece pouco debaixo da palha.
+- Ao avançar de era, todas as casas mudam no mesmo instante.
