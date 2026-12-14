@@ -1,0 +1,149 @@
+# 01 · Mecânicas
+
+## Objetivo, vitória e derrota
+
+- Cada lado começa com uma **Base** (4×4), **3 aldeões** e **1 Explorador**. O Azul começa no canto de cima do mapa e o Vermelho no canto oposto, em posição espelhada.
+- **Vitória:** derrubar a Base inimiga (`camp`). **Derrota:** perder a sua Base (`keep`). Não existe outra condição de fim (nem tempo, nem pontos).
+- A Base não pode ser derrubada pelo próprio dono.
+
+## Recursos
+
+| Recurso | Começa com | De onde vem |
+|---|---|---|
+| Comida | 200 | Arbustos de frutas, Fazendas; Mercado |
+| Madeira | 200 | Árvores; Mercado |
+| Ouro | 100 | Jazidas de ouro, Mina na jazida, Mina profunda; venda no Mercado |
+| Pedra | 0 | Jazidas de pedra, Mina na jazida, Pedreira profunda; Mercado |
+
+### Fontes no mapa
+
+| Fonte | Quanto tem | Segundos por 1 unidade (aldeão sem pesquisa) |
+|---|---|---|
+| Árvore | 100 madeira | 0,8 |
+| Arbusto de frutas | 150 comida | 0,6 |
+| Jazida de ouro | 400 ouro | 1,2 |
+| Jazida de pedra | 350 pedra | 1,0 |
+| Fazenda (por plantio) | 300 comida (400 com Arado, 500 com Arado + Rotação) | 0,75 |
+| Mina / Pedreira profunda | sem fim | 1,8 |
+
+### Como a coleta funciona
+
+- O aldeão carrega **10** de cada vez (**15** com Carrinho de mão, **20** com Carroça) e leva até a **Base** ou um **Depósito** (os únicos prédios que recebem recursos). Se ele troca de tipo de recurso carregando outro, o que carregava se perde.
+- Quando a fonte acaba, ele procura outra igual a até **10 casas**. Seu aldeão (só o Azul na partida normal) ainda tenta até **26 casas**, só no que você já viu e longe da base inimiga (a menos de 10 casas dela ele não vai).
+- Acabaram as frutas: vai para uma Fazenda livre. Sem Fazenda livre: ajuda a levantar uma Fazenda em obra por perto (no máximo 2 ajudantes por obra) e depois trabalha nela. Sem nada: fica parado e aparece o aviso.
+- Ritmo multiplicado pelas pesquisas (cada uma ×1,15, acumulando): Machado duplo e Serra de arco na madeira; Mineração e Poço escorado no ouro e na pedra (inclusive na Mina/Pedreira profunda). Fazenda e frutas não têm pesquisa de ritmo.
+- **Mina na jazida** pronta: a jazida rende **+50%** do que sobrou (uma vez) e quem é do time da Mina tira dela **25% mais rápido**. A Mina fecha quando a jazida acaba.
+- **Fazenda:** 1 fazendeiro por vez; dá para andar por cima. Quando o plantio acaba, ela é **replantada sozinha por 60 de madeira** (o mesmo custo); sem madeira, a Fazenda some.
+- **Mina profunda / Pedreira profunda:** até **3 aldeões** cada, nunca acaba, mas rende na metade do ritmo de uma jazida (1,8 s por unidade). Máximo **2 de cada** por jogador.
+
+### Mercado
+
+- Troca em lotes de **100**: comida, madeira ou pedra por ouro (vender) e ouro por eles (comprar). Só **1 Mercado** por jogador.
+- Vender 100 rende **70 de ouro** no começo e cai **4** a cada venda (mínimo 25). Comprar 100 custa **100 de ouro** e sobe **4** a cada compra (máximo 250).
+- O preço volta ao normal 1 ponto a cada **6 s**. Os preços são **por time** e **por recurso** (vender madeira não piora o preço da pedra, e o seu Mercado não mexe no do inimigo).
+
+## População
+
+- Cada **Casa** dá **5** e a **Base** dá **5**. O teto é do tamanho do mapa: **70** (Pequeno), **120** (Médio), **200** (Grande), igual para os dois lados.
+- Toda unidade ocupa 1 (aldeão, Explorador, máquina de cerco e Curandeiro também). Com a população cheia, a fila do prédio espera.
+- Derrubar uma Casa baixa o teto na hora; ninguém morre.
+
+## Treino
+
+- Cada prédio tem uma fila de até **5** unidades. O custo é pago ao pôr na fila.
+- A unidade nasce ao lado do prédio, de preferência na frente. Com ponto de reunião, a tropa anda até lá e o aldeão já começa a coletar se o ponto for um recurso ou uma Fazenda.
+- A Base para de treinar enquanto avança de era ou faz uma pesquisa da cidade.
+
+## Construção
+
+- O aldeão põe a fundação e constrói. Cada aldeão a mais rende menos: o ritmo é `3 / (n + 2)` do tempo de obra, ou seja, 1 aldeão = tempo normal, 2 = ~67% do tempo, 3 = ~56%, 4 = 50%.
+- A vida da construção sobe junto com a obra.
+- Ao terminar, o aldeão vai para a próxima fundação a até **8 casas**; quem construiu um Depósito começa a coletar o recurso mais perto dele; quem construiu uma Fazenda vira fazendeiro; os 3 primeiros de uma Mina/Pedreira profunda viram mineiros.
+- **Fila de obras:** aldeão numa obra guarda a obra nova para depois. Ordem direta numa obra passa na frente.
+- **Obra prioritária:** uma por time. Quem fica livre vai para ela antes de qualquer outra; se ninguém estiver construindo, chama até 3 aldeões.
+- **Cancelar obra** (botão ou Delete): devolve a parte do custo que falta construir.
+- **Encarregado de obras:** aldeão marcado (botão do martelo) que constrói fundações e conserta prédios sozinho, a até 10 casas das suas construções, só quando não houve dano há 10 s e não tem inimigo a menos de 8 casas. Ele larga o conserto se o inimigo chegar. Não posiciona prédios.
+
+## Conserto
+
+- Aldeão conserta prédio danificado gastando **madeira**. Botão Consertar chama até 3 aldeões.
+- Consertar do zero levaria **1,5×** o tempo de obra com 1 aldeão (mesmo retorno decrescente da obra) e custaria **metade do valor** do prédio em madeira. O valor conta só comida, madeira e ouro do custo (a pedra não entra); prédio sem custo vale 300. Ver [09-divergencias.md](09-divergencias.md).
+- Sem madeira, o conserto para.
+
+## Derrubar prédio pronto
+
+- Todo prédio pronto do jogador, **menos a Base**. Devolve **50% do custo × fração de vida** que ele tem.
+- Bloqueado por **10 s** depois de levar dano. Dois toques (ou Delete duas vezes) em até **3 s**; muralha e portão caem num toque.
+- Antes de derrubar, fila de treino e pesquisa em curso são devolvidas 100%.
+
+## Combate
+
+### Dano de um golpe ou tiro de unidade
+
+```
+dano = dano base
+     + pesquisa (Forja ×2 para quem é corpo a corpo; Flechas de ferro +1 por nível para o resto; aldeão e cerco não ganham)
+     + bônus contra o tipo do alvo (o bônus "contra Cavaleiro" vale contra qualquer montado)
+     + bônus contra construção (só cerco)
+     + 12 se quem bate é corpo a corpo e o alvo é máquina de cerco
+     − armadura do alvo (Cota de malha: 1 por nível; só tropas, aldeão não tem)
+mínimo 1
+```
+
+- **Carga do Lanceiro a cavalo:** o 1º golpe depois de correr **3 casas** sem ter batido há **8 s** dá **+18**.
+- **Catapulta:** quem está a até **1,2 casa** do alvo também leva metade do dano. A Bombarda não tem área.
+- **Arqueiro a cavalo:** recarregando e com inimigo corpo a corpo a até **1,8 casa**, recua (para trás ou de lado) em vez de ficar parado.
+
+### Construções que atiram
+
+- Base (a partir da Era II), Torre e Balista atiram sozinhas no inimigo mais perto (a Balista prefere cerco, depois montados, depois o mais perto).
+- Dano = dano do prédio + bônus contra o alvo + nível de Flechas de ferro − armadura do alvo (mínimo 1).
+- O alcance é medido do centro do prédio e soma **1,5** ao alcance da tabela (+1 com Seteiras).
+
+### Quem luta sozinho
+
+- A cada 0,5 s, tropa parada procura inimigo por perto e ataca; tropa que leva dano parada revida.
+- Tropas paradas a até **7 casas** de um aliado atacado vão socorrer.
+- "Atacar movendo" (Q / ⚔ Atacar) e os atacantes da IA enfrentam o que acharem no caminho (até 6 casas).
+- Sem caminho até o alvo por causa de muralha, a tropa ataca a peça de muralha ou portão que fica no caminho.
+- Na escolha de alvo, tropa tem preferência: o aldeão conta como se estivesse 3 casas mais longe.
+
+## Cura
+
+- **Curandeiro:** cura **4 de vida por segundo** em uma tropa por vez, a até 2,5 casas (×1,5 com Ervas medicinais). Não luta.
+- **Capela:** a cada 1 s, **+1 de vida** em toda unidade aliada a até 4 casas da borda dela que não levou dano há 5 s (×1,5 com Ervas medicinais).
+
+## Muralhas e portões
+
+- Paliçada e Muralha de pedra são peças de 1 casa, postas em linha (clique no começo e no fim). Máximo por traço: **24 / 40 / 64** peças (Pequeno / Médio / Grande). A prévia mostra peças e custo total.
+- Portão vai **em cima** de uma peça pronta da muralha certa (madeira na Paliçada, pedra na Muralha). Suas unidades passam, as do inimigo não.
+- Portão largo vai no meio de **3 peças** prontas em linha e vira 3 portões que abrem juntos (a vida é de cada peça).
+- A pesquisa **Muralhas de pedra** (Base, Era III) transforma toda paliçada e portão de madeira em pedra sem aldeões; depois disso a madeira some do menu.
+
+## Névoa de guerra
+
+- Você só vê o que suas unidades e prédios enxergam (visão em casas em [03-unidades.md](03-unidades.md) e [02-construcoes.md](02-construcoes.md)). O que já foi visto fica no mapa, mas sem as unidades.
+- A névoa do jogador pode ser desligada na tela inicial. A IA sempre joga com névoa própria (ver [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md)).
+
+## Formações (grupo de 2 ou mais)
+
+| Formação | Como fica |
+|---|---|
+| Retângulo | corpo a corpo na frente, quem atira atrás (padrão; a IA usa sempre esta) |
+| Linha | larga e rasa: todos na frente |
+| Coluna | 2 de largura, em fila, seguindo o rastro do líder: boa para ponte e portão |
+| Caixa | corpo a corpo por fora; arqueiros, cerco e curandeiros no meio |
+| Espalhada | vãos entre as unidades: a catapulta acerta menos gente |
+
+O grupo anda por um caminho só, a 90% da velocidade do mais lento, e espera até 8 s para se arrumar.
+
+## Mapas
+
+| Tamanho | Casas | População máx. | Traço de muralha | Zoom mais afastado |
+|---|---|---|---|---|
+| Pequeno | 48×48 | 70 | 24 | 0,45 |
+| Médio | 96×96 | 120 | 40 | 0,32 |
+| Grande | 192×192 | 200 | 64 | 0,25 |
+
+- O mapa é gerado aleatoriamente (lagos, matas), mas **espelhado**: perto de cada Base há os mesmos frutos, ouro, matas e pedra (4 blocos atrás de cada Base). No meio, ouro, frutas e pedra se repetem por blocos de 48 e também são espelhados. Ou seja, os dois lados têm exatamente os mesmos recursos.
+- Abaixo do zoom 0,4 (só no Médio e no Grande) as unidades viram bonecos simples para o jogo ficar leve.

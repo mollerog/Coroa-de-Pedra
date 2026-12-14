@@ -1,0 +1,37 @@
+# 04 · Eras
+
+Avança-se de era **na Base**. O custo é pago ao começar; cancelar devolve tudo. Enquanto avança, a Base não treina nem pesquisa. Cada time tem a sua era (um pode estar na III e o outro na I).
+
+## Tabela
+
+| Era | Nome | Custo para chegar | Tempo (s) | A Base vira | Vida da Base | Flechas da Base (dano / alcance / recarga) |
+|---|---|---|---|---|---|---|
+| I | Era do Acampamento | — (começo) | — | Acampamento (tenda) | 800 | não atira |
+| II | Era da Vila | 200 comida | 25 | Vila | 1100 | 4 / 6 / 1,8 s |
+| III | Era da Cidade | 400 comida + 100 pedra + 100 ouro | 40 | Cidade | 1400 | 5 / 6 / 1,5 s |
+| IV | Era da Fortaleza | 600 comida + 200 madeira + 200 pedra + 200 ouro | 55 | Fortaleza | 1800 | 6 / 7 / 1,3 s |
+| V | Era do Castelo | 800 comida + 300 madeira + 300 pedra + 400 ouro | 70 | Castelo | 2400 | 8 / 7 / 1,1 s |
+
+Total da Era I à V: 2000 comida, 500 madeira, 600 pedra, 700 ouro e 190 s de pesquisa.
+
+O alcance da Base é medido do centro dela e ganha +1,5 (e +1 com Seteiras), como toda construção que atira.
+
+## O que cada era libera (pelo código)
+
+| Era | Construções | Unidades | Pesquisas |
+|---|---|---|---|
+| I | Casa, Fazenda, Depósito, Paliçada | Aldeão, Explorador | — |
+| II | Quartel, Ferreiro, Torre, Portão de madeira, Portão largo de madeira, Mina, Mercado | Lanceiro, Arqueiro | Ferreiro nível 1; Carrinho de mão, Machado duplo, Mineração, Arado |
+| III | Estábulo, Capela, Muralha de pedra, Portão de pedra, Portão largo de pedra | Cavaleiro, Arqueiro a cavalo, Curandeiro | Ferreiro nível 2; Seteiras, Muralhas de pedra, Serra de arco, Poço escorado, Treino de recrutas, Ferraduras, Ervas medicinais, Lança longa |
+| IV | Oficina de cerco, Balista, Mina profunda, Pedreira profunda | Lanceiro a cavalo, Catapulta | Ferreiro nível 3; Carroça, Arco longo, Rotação de culturas, Barda |
+| V | — | Arcabuzeiro, Bombarda | Contrapeso |
+
+O aviso que o jogo mostra ao subir de era (campo `unlocks`) resume isso, mas deixa coisas de fora (ver [09-divergencias.md](09-divergencias.md)).
+
+## Visual
+
+A Base cresce a cada era (tenda → salão de madeira → cidade com torre → fortaleza com menagem → castelo), sempre no mesmo lote 4×4. Todos os outros prédios do time também trocam de material (tabela em [02-construcoes.md](02-construcoes.md#como-o-desenho-muda-com-a-era)), e as unidades trocam de proteção.
+
+## Até onde a IA vai
+
+A dificuldade limita a era do Vermelho: **Fácil até a III**, **Normal até a IV**, **Difícil até a V**. Você sempre pode ir até a V.

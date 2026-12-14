@@ -1,0 +1,124 @@
+# 07 · IA e dificuldades
+
+A IA joga com as **mesmas regras** do jogador (paga custos, respeita população e eras), com as diferenças listadas em [06-azul-e-vermelho.md](06-azul-e-vermelho.md). Ela decide **a cada 1 segundo**, nesta ordem: defesa → obras e conserto → subir de era → economia e pesquisas → aldeões parados → treino → exploração → ataque.
+
+## O que ela sabe
+
+- Tem **névoa própria** e só usa o que viu, inclusive recursos. Guarda onde fica a sua Base e as suas unidades vistas; uma tropa vista é esquecida depois de **240 s**.
+- O **Explorador** dela procura a sua Base pelo que ainda não viu e depois volta a espiar de tempos em tempos (`rescout`). Não luta e foge. Perdido, ela treina outro depois de `scoutRebuy` s.
+
+## Economia
+
+- Treina aldeões até `maxVillagers` (para de treinar se estiver sob ataque e já tiver 4).
+- Faz Casa quando faltam 2 de população; Fazendas quando há menos de 3 arbustos por perto (cerca de 0,4 a 0,45 Fazenda por aldeão).
+- Quartel com `barracksAt` aldeões; Estábulo depois (ou antes, se você estiver cheio de arqueiros e ela reage); Ferreiro (só se `maxTech` > 0); 2º Quartel com `secondBarracksAt` aldeões; Capela e Oficina de cerco quando a era e a dificuldade permitem.
+- Faz Depósito longe quando o recurso perto acaba, Mina em jazida, Mina profunda quando o ouro do mapa perto fica abaixo de 1200, Pedreira profunda quando falta pedra e a do mapa perto tem menos de 400, e Mercado (menos no Fácil). No Mercado vende o que sobra por ouro, compra comida e compra pedra quando falta.
+- Guardando para a próxima era, só gasta o que passar de 250 acima do custo (senão, 60).
+- Manda aldeões para a pedra (15%) só quando falta pedra para a próxima era, a Capela ou a Mina profunda.
+- Conserta prédio com menos de 90% de vida, 1 aldeão por prédio, 10 s depois do último dano, se tiver pelo menos 40 de madeira.
+
+## Eras
+
+| Para chegar à | Quando ela tenta |
+|---|---|
+| II | com 4 aldeões |
+| III | com Quartel e `barracksAt + 3` aldeões (ou antes, se você estiver cheio de arqueiros) |
+| IV | com `maxVillagers − 2` aldeões e depois de 9 min de jogo |
+| V | com `maxVillagers` aldeões e depois de 14 min de jogo |
+
+Nunca passa de `maxAge` e não avança sob ataque.
+
+## Pesquisas por dificuldade
+
+| | Fácil | Normal | Difícil |
+|---|---|---|---|
+| Ferreiro | não usa | até nível 1 | até nível 3 |
+| Cidade | só Arado | Carrinho, Arado, Machado, Mineração, Seteiras, Serra, Poço escorado, Treino de recrutas, Ferraduras, Ervas, Lança longa, Rotação | tudo do Normal + Carroça, Arco longo, Barda, Contrapeso |
+
+No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gastar o ouro todo. Nunca pesquisa Muralhas de pedra.
+
+## Exército
+
+- Começa a treinar tropas com `armyAt` aldeões (ou na hora, se atacada). Teto em casa: o suficiente para o próximo ataque mais quem fica, até `maxArmy`.
+- **Reação (`counter`):** a cada 20 s sorteia se vai treinar o que vence o tipo mais comum do seu exército (pelo que ela viu): contra Lanceiro → Arqueiro; contra Arqueiro → Cavaleiro; contra Cavaleiro, Arqueiro a cavalo → Cavaleiro; contra Lanceiro a cavalo → Lanceiro.
+- Sem reagir: no Quartel mistura Arqueiro e Lanceiro (cerca de 1/3 de arqueiros; na Era V, metade vira Arcabuzeiro). No Estábulo: Fácil só Cavaleiro; Normal e Difícil sorteiam Lanceiro a cavalo (30%, Era IV+) e Arqueiro a cavalo (35%, Era III+), senão Cavaleiro.
+- Curandeiros: 1 a cada 5 tropas, até `healers`. Cerco: até `siege` máquinas (na Era V, metade Bombarda), com pelo menos 4 tropas.
+
+## Ataque (sem hora marcada)
+
+- Nunca ataca antes da Era II nem antes de `firstAttackAt` segundos, e precisa ter achado a sua Base.
+- Sempre deixa `keepFrac` do exército em casa.
+- **Incursão (`harass`):** com aldeões seus vistos sem proteção, manda as tropas mais rápidas (`harass` unidades) contra eles, no máximo a cada `harassGap` s.
+- **Ataque grande:** quando a força que pode mandar é pelo menos `courage` × a sua força estimada e tem pelo menos `nextAttackSize` tropas (começa em `firstAttackSize` e cresce `attackGrowth` a cada ataque, até `sendMax`). Viu seu exército longe da sua base: a coragem exigida cai para `opportunist` × a normal. Os curandeiros de casa vão junto.
+- **Sondagem:** grupo pequeno (`probeSize`) quando não vê seu exército há `probeAfter` s e está sem Explorador, ou quando está parada há `restless` s.
+- O grupo recua se a força dele cair abaixo de `retreatAt` × a sua naquele ponto. Atacante travado 25 s recebe nova ordem; se travar de novo, volta para casa.
+- Intervalo entre ataques: `rest` × um sorteio entre 0,8 e 1,5.
+- **Fácil:** toca "tambores de guerra" 30 s antes de cada ataque (`warn`).
+- **Defesa:** inimigo a menos de 12 casas da Base dela, ou a menos de 4 de um prédio, faz o exército de casa ir para cima. Invasor fraco (Explorador, aldeão) sem tropa para defender é enfrentado por até 3 aldeões e não trava a economia.
+
+## Tabela completa das dificuldades
+
+Valores de `DIFFICULTY` em `js/config.js`. Os modos Debug, Debug Infinity e Debug mestre usam os números do Difícil (Debug e Debug Infinity com 1 Explorador em vez de 2, e nunca atacam). No Debug IAs, cada lado usa a dificuldade escolhida para ele (Fácil, Normal ou Difícil); com qualquer trapaça de aceleração, os tetos do lado sobem para 30 aldeões, exército 60, Era V, Ferreiro 3, 2º Quartel com 14, 3 curandeiros e 3 máquinas.
+
+| Campo | Fácil | Normal | Difícil |
+|---|---|---|---|
+| `gatherBonus` | 0,75 | 0,95 | 1,25 |
+| `maxVillagers` | 10 | 16 | 22 |
+| `barracksAt` | 6 | 5 | 5 |
+| `armyAt` | 7 | 6 | 6 |
+| `firstAttackAt` | 480 | 300 | 240 |
+| `firstAttackSize` | 3 | 4 | 5 |
+| `attackGrowth` | 1 | 2 | 3 |
+| `courage` | 1,6 | 1,2 | 1 |
+| `rest` | 300 | 180 | 60 |
+| `sendMax` | 5 | 12 | 30 |
+| `keepFrac` | 0,4 | 0,3 | 0,35 |
+| `probeSize` | 2 | 3 | 3 |
+| `probeAfter` | 240 | 150 | 100 |
+| `restless` | 360 | 300 | 240 |
+| `harass` | 0 | 3 | 4 |
+| `harassGap` | 999 | 240 | 150 |
+| `opportunist` | 0 | 0,8 | 0,7 |
+| `retreatAt` | 0,7 | 0,6 | 0,5 |
+| `scouts` | 1 | 1 | 2 |
+| `rescout` | 150 | 100 | 60 |
+| `scoutRebuy` | 240 | 120 | 60 |
+| `secondBarracksAt` | 99 | 99 | 14 |
+| `maxArmy` | 8 | 14 | 34 |
+| `counter` | 0 | 0,6 | 0,9 |
+| `maxTech` | 0 | 1 | 3 |
+| `maxAge` | 3 | 4 | 5 |
+| `healers` | 1 | 2 | 3 |
+| `siege` | 0 | 2 | 3 |
+| `warn` | 30 | — | — |
+
+O que cada campo quer dizer:
+
+| Campo | Significado |
+|---|---|
+| `gatherBonus` | multiplica o que os aldeões dela entregam |
+| `maxVillagers` | aldeões no máximo |
+| `barracksAt` / `armyAt` | com quantos aldeões faz o Quartel / começa o exército |
+| `firstAttackAt` | antes disso (s) não ataca |
+| `firstAttackSize` / `attackGrowth` | tamanho mínimo do 1º ataque grande / quanto cresce a cada um |
+| `courage` | força que ela precisa ter em relação à sua (pelo que viu) para o ataque grande |
+| `rest` | intervalo mínimo entre ataques (s) |
+| `sendMax` | maior grupo de uma vez |
+| `keepFrac` | parte do exército que fica em casa |
+| `probeSize` / `probeAfter` | tamanho da sondagem / sem ver seu exército há X s, sonda |
+| `restless` | X s sem atacar: sonda mesmo assim |
+| `harass` / `harassGap` | tamanho da incursão contra aldeões (0 = não faz) / intervalo mínimo |
+| `opportunist` | seu exército longe de casa: coragem exigida vira X × a normal (0 = não aproveita) |
+| `retreatAt` | recua abaixo de X × a sua força ali |
+| `warn` | avisa X s antes de atacar (só Fácil) |
+| `scouts` / `rescout` / `scoutRebuy` | Exploradores mantidos / intervalo para espiar de novo / espera para repor |
+| `secondBarracksAt` | aldeões para o 2º Quartel (99 = nunca) |
+| `maxArmy` | maior exército que junta |
+| `counter` | chance de treinar o contra do seu exército |
+| `maxTech` | nível máximo no Ferreiro |
+| `maxAge` | era máxima |
+| `healers` / `siege` | curandeiros / máquinas de cerco mantidos |
+
+## Referência de força (simulação)
+
+Medida com o robô-jogador da pasta do projeto, não com partidas humanas: no Fácil o robô fraco quase não perde (2 derrotas em 72); no Normal o robô médio/bom vence ~69%; no Difícil o robô bom vence ~1 em 12. São números de simulação e podem não refletir uma partida real.

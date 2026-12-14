@@ -1,0 +1,56 @@
+# 08 · Modos de jogo e controles
+
+## Tela inicial
+
+Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192) e se a **névoa** do jogador fica ligada. Também dá para **continuar** a partida salva.
+
+## Modos
+
+| Modo | O que é |
+|---|---|
+| Fácil | IA lenta (coleta ×0,75), até Era III, ataques pequenos com aviso de 30 s ("tambores de guerra") |
+| Normal | IA equilibrada (×0,95), até Era IV, reage ao seu exército em 60% das vezes |
+| Difícil | IA forte (×1,25), até Era V, ataques grandes e frequentes, reage em 90% |
+| Debug | IA evolui como no Difícil, mas **nunca ataca**: só defende. Para testar |
+| Debug Infinity | igual ao Debug, e você tem recursos sem fim e faz tudo **10× mais rápido** (era, pesquisa, treino, obra) |
+| Debug mestre | IA joga como no Difícil; ao começar, você marca as trapaças que valem para você |
+| Debug IAs | duas IAs jogam entre si e você só assiste |
+
+### Trapaças do Debug mestre
+
+Recursos infinitos · treino imediato · construção imediata (quando o aldeão começa) · pesquisas e eras imediatas · coleta 10× mais rápida · árvores, frutas, jazidas de ouro, jazidas de pedra ou Fazendas acabam no primeiro golpe · inimigo não ataca · população sem casas (vale o teto do mapa). Ficam salvas com a partida e só valem para você. A última escolha é lembrada.
+
+### Debug IAs
+
+- Cada lado (Azul e Vermelho) tem dificuldade (Fácil, Normal ou Difícil) e trapaças próprias.
+- Com qualquer trapaça de aceleração (recursos infinitos, treino, construção, pesquisa, coleta ou população), o lado sobe os tetos: 30 aldeões, exército 60, Era V, Ferreiro 3.
+- Névoa: nenhuma, a do Azul ou a do Vermelho. Velocidade 1×, 2×, 4× ou 8×. Placar no alto.
+- Você não dá ordens; os avisos falam em "Azul" e "Vermelho". Esse modo **não salva** e não apaga o save que existe.
+
+## Controles no computador
+
+- Arrastar com o botão esquerdo seleciona; clique duplo seleciona todas do mesmo tipo na tela.
+- Clique direito: mover, coletar, construir, consertar ou atacar. Com prédio selecionado: ponto de reunião.
+- Câmera: WASD ou setas, clique direito e arrastar, ou mouse na borda da tela. Roda do mouse: zoom.
+- **Q** + clique: atacar movendo (o grupo luta com tudo no caminho).
+- **F**: troca a formação (vale para a próxima ordem).
+- **H**: volta para a Base. **C**: seleciona os encarregados de obras (dois toques vão até um deles e alternam).
+- **Esc**: sai do modo atual, fecha painel ou desseleciona; sem nada, abre a pausa. **P**: pausa.
+- **Delete**: cancela a obra selecionada ou derruba o prédio pronto (duas vezes).
+- **Shift+1…9** (ou Ctrl): cria grupo. **1…9**: seleciona o grupo (duas vezes: vai até ele).
+- Construindo: cada clique põe uma; **R** espelha o prédio (ou gira a peça de muralha/portão); clique direito ou Esc para.
+- **+ / −**: velocidade do jogo (1×, 1,5×, 2×).
+
+## Controles no celular
+
+- Toque seleciona (toque duplo: todas do mesmo tipo). Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem.
+- **▢ Área**: arrasta o dedo para selecionar várias. **⚔ Atacar** + toque no destino: atacar movendo.
+- **Formação** (com 2 ou mais unidades). **Bandeira** (com prédio selecionado): ponto de reunião.
+- Construir: escolhe, toca no mapa e confirma; **Espelhar** vira o desenho. Muralha: toca no começo, no fim e confirma (**Girar** muda a peça solta ou o portão).
+- **Grupo**: escolhe a vaga; os atalhos ficam no alto da tela.
+- Um dedo move a câmera; pinça dá zoom.
+
+## Salvar e versão
+
+- A partida salva sozinha a cada **20 s**, ao sair da página e ao esconder a aba. "Continuar" na tela inicial retoma de onde parou. Começar uma partida nova apaga o save.
+- A versão aparece na tela inicial e na pausa. Se o aparelho estiver com código antigo no cache, aparece a faixa "Nova versão · Atualizar".

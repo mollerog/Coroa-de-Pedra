@@ -1,0 +1,51 @@
+# 05 · Pesquisas e melhorias
+
+Toda pesquisa vale **só para o time que pesquisou**, paga o custo ao começar e devolve tudo se cancelada. Um prédio faz uma pesquisa por vez.
+
+## Ferreiro (3 níveis cada)
+
+O nível 1 abre na Era II, o 2 na Era III e o 3 na Era IV.
+
+| Pesquisa (tipo) | Efeito por nível | Nível 1 | Nível 2 | Nível 3 |
+|---|---|---|---|---|
+| Forja (`melee`) | +2 de dano para quem luta de perto (Lanceiro, Cavaleiro, Lanceiro a cavalo, Explorador) | 100 comida + 50 ouro · 25 s | 200 comida + 150 ouro · 40 s | 300 comida + 250 ouro · 55 s |
+| Flechas de ferro (`ranged`) | +1 de dano para quem atira (Arqueiro, Arqueiro a cavalo, Arcabuzeiro) e para as flechas da Base, Torre e Balista | 100 comida + 50 ouro · 25 s | 150 comida + 125 ouro · 40 s | 250 comida + 225 ouro · 55 s |
+| Cota de malha (`armor`) | −1 de dano recebido por toda unidade que não é aldeão (o dano nunca fica abaixo de 1) | 100 comida + 75 ouro · 30 s | 200 comida + 175 ouro · 45 s | 300 comida + 275 ouro · 60 s |
+
+No nível 3: Forja +6, Flechas +3, Cota −3.
+
+## Pesquisas da cidade
+
+Feitas em prédios diferentes; na Base, ela para de treinar enquanto pesquisa. "Precisa de" = a pesquisa anterior tem que estar pronta.
+
+| Pesquisa (tipo) | Onde | Era | Custo | Tempo (s) | Precisa de | Efeito |
+|---|---|---|---|---|---|---|
+| Carrinho de mão (`wheelbarrow`) | Base | II | 150 comida + 50 madeira | 30 | — | Aldeão carrega 15 em vez de 10 e anda 10% mais rápido |
+| Machado duplo (`axe`) | Depósito | II | 100 comida + 50 madeira | 25 | — | Madeira 15% mais rápida |
+| Mineração (`mining`) | Depósito | II | 100 comida + 75 madeira | 25 | — | Ouro e pedra 15% mais rápidos |
+| Arado (`plow`) | Depósito | II | 125 madeira | 25 | — | Plantio da Fazenda rende 400 em vez de 300 (nos próximos plantios) |
+| Seteiras (`arrowslits`) | Base | III | 100 madeira + 100 pedra | 30 | — | Base, Torre e Balista atiram 1 casa mais longe |
+| Muralhas de pedra (`stonewalls`) | Base | III | 150 madeira + 100 pedra **+ a diferença de cada peça de madeira que existir** | 40 | — | Toda paliçada e portão de madeira vira pedra de uma vez, sem aldeões |
+| Serra de arco (`bowsaw`) | Depósito | III | 150 comida + 100 madeira | 35 | Machado duplo | Madeira mais 15% rápida |
+| Poço escorado (`shaft`) | Depósito | III | 200 comida + 100 madeira | 35 | Mineração | Ouro e pedra mais 15% rápidos |
+| Treino de recrutas (`drill`) | Quartel | III | 150 comida + 100 ouro | 35 | — | Quartel treina 25% mais rápido |
+| Lança longa (`longspear`) | Quartel | III | 150 comida + 75 ouro | 30 | — | Lanceiro +15 de vida (os que já existem também) |
+| Ferraduras (`horseshoe`) | Estábulo | III | 150 comida + 100 ouro | 35 | — | Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo 15% mais rápidos |
+| Ervas medicinais (`herbs`) | Capela | III | 100 comida + 100 ouro | 30 | — | Curandeiro e Capela curam 50% mais |
+| Carroça (`cart`) | Base | IV | 300 comida + 150 madeira | 45 | Carrinho de mão | Carga +5 (20) e aldeão mais 10% rápido |
+| Arco longo (`longbow`) | Quartel | IV | 200 madeira + 150 ouro | 45 | — | Arqueiro (a pé) +1 de alcance |
+| Rotação de culturas (`rotation`) | Depósito | IV | 250 madeira + 100 ouro | 40 | Arado | Fazenda +100 por plantio (Arado + Rotação: 300 → 500) |
+| Barda (`barding`) | Estábulo | IV | 250 comida + 150 ouro | 45 | — | Cavaleiro +20 de vida (os que já existem também) |
+| Contrapeso (`counterweight`) | Oficina de cerco | V | 200 madeira + 200 ouro | 50 | — | Catapulta 7 → 8 de alcance |
+
+### Como os bônus se somam
+
+- Ritmo de coleta: as pesquisas multiplicam (Machado + Serra = ×1,15 × 1,15 ≈ ×1,32). Na jazida com a sua Mina, multiplica mais ×1,25.
+- Velocidade do aldeão: Carrinho ×1,1 e Carroça ×1,1 (≈ ×1,21).
+- Arado e Rotação valem a partir do próximo plantio de cada Fazenda.
+
+## Muralhas de pedra em detalhe
+
+- Custo = 150 madeira + 100 pedra fixos, mais, para cada paliçada, portão ou portão largo de madeira que existir na hora, a diferença até a versão de pedra (paliçada → muralha: +8 de pedra; portão de madeira → de pedra: +50 de pedra; a madeira não é cobrada de novo porque a peça já a pagou).
+- Enquanto a pesquisa corre, o desenho mostra a pedra subindo nas peças. No fim, cada peça pronta ganha a diferença de vida (paliçada 150 → 700; portão 500 → 1000); a vida perdida continua perdida. Fundações ainda em obra mantêm a proporção.
+- Depois dela, Paliçada, Portão de madeira e Portão largo de madeira saem do menu.

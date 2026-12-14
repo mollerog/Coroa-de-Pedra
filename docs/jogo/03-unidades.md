@@ -1,0 +1,87 @@
+# 03 · Unidades
+
+"Era" = a partir de qual era dá para treinar (a do prédio ou a da própria unidade, a que for maior). Velocidade em casas por segundo; alcance e visão em casas; recarga em segundos entre ataques.
+
+## Tabela geral
+
+| Unidade (tipo interno) | Onde | Era | Custo | Treino (s) | Vida | Vel. | Dano | Alcance | Recarga | Visão | Bônus de dano |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Aldeão (`villager`) | Base | I | 50 comida | 10 | 25 | 1,6 | 3 | 1 | 1,2 | 5 | — |
+| Explorador (`scout`) | Base | I | 60 comida | 14 | 50 | 2,7 | 3 | 1 | 1,2 | 10 | — |
+| Lanceiro (`soldier`) | Quartel | II | 60 comida + 20 ouro | 14 | 70 | 1,45 | 6 | 1 | 1,0 | 5 | +14 vs montados |
+| Arqueiro (`archer`) | Quartel | II | 30 comida + 40 madeira | 12 | 35 | 1,5 | 6 | 5 | 1,4 | 7 | +6 vs Lanceiro, +4 vs Arqueiro a cavalo |
+| Arcabuzeiro (`arquebus`) | Quartel | V | 70 comida + 70 ouro | 20 | 60 | 1,35 | 17 | 6 | 2,8 | 7 | +6 vs montados |
+| Cavaleiro (`cavalry`) | Estábulo | III | 60 comida + 50 ouro | 18 | 90 | 2,3 | 7 | 1 | 1,1 | 6 | +6 vs Arqueiro, +6 vs Arqueiro a cavalo |
+| Arqueiro a cavalo (`horsearcher`) | Estábulo | III | 50 madeira + 70 ouro | 22 | 60 | 2,0 | 4 | 4 | 1,6 | 7 | — |
+| Lanceiro a cavalo (`lancer`) | Estábulo | IV | 70 comida + 60 ouro | 22 | 100 | 2,4 | 6 (+18 na carga) | 1 | 1,3 | 6 | — |
+| Curandeiro (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
+| Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 6 | área 1,2 casa (metade do dano) |
+| Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 6 | — |
+
+Todas ocupam **1 de população**.
+
+## O triângulo e os contras
+
+- **Lanceiro** vence **Cavaleiro** (e todo montado: o bônus "contra Cavaleiro" vale para Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo).
+- **Cavaleiro** vence **Arqueiro** e **Arqueiro a cavalo**.
+- **Arqueiro** vence **Lanceiro** e **Arqueiro a cavalo**.
+- Duelos 5 contra 5 medidos quando a cavalaria nova entrou (v0.43.0): Arqueiro e Cavaleiro vencem o Arqueiro a cavalo, que vence o Lanceiro; o Lanceiro vence o Lanceiro a cavalo, que vence Arqueiro e cerco e empata com o Cavaleiro.
+- Tropa **corpo a corpo** tira **+12** de dano em máquinas de cerco.
+- O texto curto que o jogo mostra na primeira vez que você treina cada tropa vem do campo `strong` de cada unidade.
+
+## Uma por uma
+
+### Aldeão
+Coleta, constrói, conserta. Pode atacar (dano 3), mas não recebe nenhuma pesquisa de combate e não tem armadura. Fica mais rápido com Carrinho de mão (+10%) e Carroça (+10% de novo). Pode virar **encarregado de obras**.
+
+### Explorador
+Cavaleiro leve: o mais rápido do jogo (2,7) e a maior visão (10). Os dois lados começam com 1. Quase não luta. **Não conta como montado** (não leva o bônus contra montados e não ganha Ferraduras). O do Vermelho nunca luta e foge; o seu luta se mandado (ver [06-azul-e-vermelho.md](06-azul-e-vermelho.md)).
+
+### Lanceiro (`soldier`)
+Infantaria barata contra montados (+14). Lança longa dá +15 de vida (também para os que já existem).
+
+### Arqueiro
+Tiro a 5 casas, forte contra Lanceiro. Arco longo: +1 de alcance.
+
+### Arcabuzeiro
+Elite da Era V: tiro fortíssimo (17) e lento (2,8 s), +6 contra montados.
+
+### Cavaleiro
+Rápido e resistente, forte contra arqueiros. Barda dá +20 de vida (só ao Cavaleiro). Ferraduras: +15% de velocidade.
+
+### Arqueiro a cavalo
+Atira a 4 casas e **recua** de quem luta de perto enquanto recarrega. Forte contra Lanceiro e infantaria lenta; fraco contra Arqueiro, Cavaleiro e Catapulta.
+
+### Lanceiro a cavalo
+**Carga:** depois de correr 3 casas sem ter batido há 8 s, o primeiro golpe dá +18. O desenho abaixa a lança quando a carga está pronta. Bom contra arqueiros, cerco e aldeões; fraco contra Lanceiro e em luta parada.
+
+### Curandeiro
+Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais). Com o Curandeiro selecionado, clique direito numa tropa ferida para mandar curar.
+
+### Catapulta
+Destrói prédios (+55) e acerta grupos (metade do dano a até 1,2 casa do alvo). Indefesa de perto. Contrapeso: alcance 7 → 8. A sua, parada, só atira no que está ao alcance, prédio primeiro.
+
+### Bombarda
+Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de perto.
+
+## Quais pesquisas valem para cada unidade
+
+| Unidade | Forja (+2/nível) | Flechas de ferro (+1/nível) | Cota de malha (−1/nível) | Outras |
+|---|---|---|---|---|
+| Aldeão | — | — | — | Carrinho de mão, Carroça (velocidade e carga) |
+| Explorador | ✔ (é corpo a corpo) | — | ✔ | — |
+| Lanceiro | ✔ | — | ✔ | Lança longa (+15 vida), Treino de recrutas |
+| Arqueiro | — | ✔ | ✔ | Arco longo (+1 alcance), Treino de recrutas |
+| Arcabuzeiro | — | ✔ | ✔ | Treino de recrutas |
+| Cavaleiro | ✔ | — | ✔ | Ferraduras (+15% vel.), Barda (+20 vida) |
+| Arqueiro a cavalo | — | ✔ | ✔ | Ferraduras |
+| Lanceiro a cavalo | ✔ | — | ✔ | Ferraduras |
+| Curandeiro | — | — (não ataca) | ✔ | Ervas medicinais (cura ×1,5) |
+| Catapulta | — | — | ✔ | Contrapeso (+1 alcance) |
+| Bombarda | — | — | ✔ | — |
+
+A regra no código é: Forja vale para todo corpo a corpo que não é aldeão nem cerco; Flechas de ferro vale para todo o resto que não é aldeão nem cerco; Cota de malha vale para toda unidade que não é aldeão. Por isso o Explorador ganha Forja e o Arcabuzeiro ganha Flechas de ferro, embora os textos do jogo não digam (ver [09-divergencias.md](09-divergencias.md)).
+
+## Aparência por era
+
+A túnica fica na cor do time; a partir da Era III, as mangas também. A ferramenta do aldeão segue o que ele está fazendo (machado, picareta etc.) e muda com Machado duplo, Serra de arco e Mineração. A proteção dos militares muda com a era: couro → malha → placa → friso dourado. Pesquisas visíveis: Lança longa (lança maior e flâmula), Arco longo (arco maior), Barda (placas no cavalo), Contrapeso (caixa na catapulta).
