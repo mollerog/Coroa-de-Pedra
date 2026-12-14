@@ -6,6 +6,7 @@
 // {$ref: id} no arquivo e são religadas ao carregar.
 // =====================================================================
 import { initIntel } from './intel.js';
+import { packMemory, unpackMemory, seedMemory } from './fog.js';
 import { addStoneToOldMap } from './map.js';
 import { MAP_SIZE as N, setMapSize } from './config.js';
 import { G, setGame, tileIndex } from './state.js';
@@ -39,7 +40,7 @@ export function saveGame() {
     lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
     tile: Array.from(G.tile), shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
-    fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join('') } : null,
+    fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join(''), mem: packMemory() } : null,
     aiSeen: G.aiSeen ? Array.from(G.aiSeen).join('') : null,
     units: G.units.map(packEntity), buildings: G.buildings.map(packEntity), resources: G.resources.map(packEntity),
   };
@@ -95,6 +96,8 @@ export function loadGame() {
     g.fog = { on: d.fog.on, seen: Uint8Array.from(d.fog.seen, c => c === '1' ? 1 : 0), vis: new Uint8Array(N * N), timer: 0, dirty: true };
   }
   setGame(g);
+  // Lembrança dos prédios inimigos (save antigo: lembra como estão agora os já vistos)
+  if (g.fog) { if (d.fog.mem) unpackMemory(d.fog.mem); else seedMemory(); }
   // Save de antes da pedra: 0 de pedra e jazidas nas casas livres
   if (!('stone' in g.res)) { g.res.stone = 0; g.ai.res.stone = 0; addStoneToOldMap(); }
   // Névoa do inimigo. Save antigo (antes dela): ele já conhecia o mapa todo.

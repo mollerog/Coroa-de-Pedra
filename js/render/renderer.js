@@ -7,7 +7,7 @@
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
 import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES } from '../config.js';
-import { fogOn, canSee } from '../fog.js';
+import { fogOn, canSee, memories } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, lotProblem, exploredByPlayer } from '../buildings.js';
@@ -38,7 +38,7 @@ export function render() {
   // jazida com mina pronta: a mina desenha a jazida junto
   for (const r of G.resources) if (visible(r.x + 0.5, r.y + 0.5) && canSee(r) && !(r.mineId && mineDone(r))) list.push([r.x + r.y + 1, r]);
   // Fazenda é plana: fica atrás de tudo que está em cima dela
-  for (const b of G.buildings) if (visible(b.x + b.size / 2, b.y + b.size / 2) && canSee(b)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size + (b.type === 'mine' ? 0.01 : 0), b]);
+  for (const b of [...G.buildings, ...memories()]) if (visible(b.x + b.size / 2, b.y + b.size / 2) && canSee(b)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size + (b.type === 'mine' ? 0.01 : 0), b]);   // prédio inimigo fora da vista: a lembrança
   for (const u of G.units) if (visible(u.x, u.y) && canSee(u)) list.push([u.x + u.y, u]);
 
   drawGround();

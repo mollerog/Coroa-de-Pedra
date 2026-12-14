@@ -125,6 +125,7 @@ mínimo 1
 
 - Você só vê o que suas unidades e prédios enxergam (visão em casas em [03-unidades.md](03-unidades.md) e [02-construcoes.md](02-construcoes.md)). O que já foi visto fica no mapa, mas sem as unidades.
 - A névoa do jogador pode ser desligada na tela inicial. A IA sempre joga com névoa própria (ver [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md)).
+- **Prédio inimigo fora da vista** aparece como foi visto da última vez: vida, obra e era daquele momento. Se for destruído na névoa, continua aparecendo até você ver o lugar. Prédio feito na névoa só aparece quando for visto. Dá para clicar nele (para atacar), e o painel mostra o que você viu. A lembrança vai no save.
 - **Defesas só atiram no que o dono vê agora:** Torre, Balista e Base escolhem alvo só entre as unidades em casas visíveis para o time (a visão de qualquer unidade ou prédio dele conta). Na prática, isso pesa na Balista com Seteiras (alcance 10,5 contra 9,5 de visão própria). A IA usa a visão dela, refeita a cada ~1 s. Sem névoa, vale tudo.
 
 ## Formações (grupo de 2 ou mais)

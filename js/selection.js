@@ -3,7 +3,7 @@
 // =====================================================================
 import { G, cam, view, tileIndex, inBounds, mineAt } from './state.js';
 import { worldToScreen, screenToWorld } from './camera.js';
-import { canSee } from './fog.js';
+import { canSee, fogView } from './fog.js';
 
 // Unidade mais próxima do ponto da tela (team opcional)
 export function unitAtScreen(sx, sy, team, radius = 20) {
@@ -27,7 +27,7 @@ export function objectAtScreen(sx, sy) {
     if (!inBounds(x, y)) continue;
     let o = G.objectAt[tileIndex(x, y)];
     if (o && o.kind === 'r' && mineAt(o)) o = mineAt(o);   // jazida com mina: a mina (mostra o ouro que resta)
-    if (o && !canSee(o)) continue;
+    if (o && !canSee(o) && !(o.kind === 'b' && fogView(o) !== o)) continue;   // prédio lembrado na névoa: dá para clicar (atacar), o painel mostra a lembrança
     if (o && ((o.kind === 'b' && !o.walkable) || k < 3)) return o;   // fazenda é plana
   }
   return null;

@@ -7,7 +7,7 @@ import { MAP_SIZE as N, TEAM_COLORS } from '../config.js';
 import { G, view, tileIndex } from '../state.js';
 import { screenToWorld, centerOn } from '../camera.js';
 import { tileColor } from './ground.js';
-import { fogOn, canSee } from '../fog.js';
+import { fogOn, canSee, memories } from '../fog.js';
 
 export const minimap = document.getElementById('minimap');
 const mctx = minimap.getContext('2d');
@@ -65,7 +65,7 @@ export function drawMinimap() {
   if (fogOn() && G.fog.dirty) { G.fog.dirty = false; redrawMinimapBase(); }
   mctx.clearRect(0, 0, minimap.width, minimap.height);
   if (base) mctx.drawImage(base, 0, 0);
-  for (const b of G.buildings) {
+  for (const b of [...G.buildings, ...memories()]) {
     if (!canSee(b)) continue;
     const [x, y] = toMini(b.x + b.size / 2, b.y + b.size / 2);
     mctx.fillStyle = TEAM_COLORS[b.team]; mctx.fillRect(x - 5, y - 3, 10, 6);
