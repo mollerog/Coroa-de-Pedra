@@ -478,3 +478,11 @@ small img.ic-r[src] { vertical-align: -2px; }
   #app.tutorial #toast { top: 104px; white-space: normal; }
 }
 .menu-card.offer p { margin: 6px 0 10px; }
+/* Fim do tutorial: cobre a janela inteira (não só o mapa) e cabe sem rolagem */
+#overlay.full { position: fixed; z-index: 50; }
+#overlay.full #overlayContent { max-width: 620px; padding: 18px 22px; }
+#overlay.full h2 { margin: 0 0 6px; }
+#overlay.full p { margin: 6px 0; }
+.tutlearn { columns: 2; column-gap: 22px; margin: 4px 0 8px !important; }
+.tutlearn li { break-inside: avoid; margin-bottom: 2px; }
+@media (max-width: 560px) { .tutlearn { columns: 1; font-size: 14px; } #overlay.full #overlayContent { padding: 14px 16px; } }

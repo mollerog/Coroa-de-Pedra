@@ -1049,6 +1049,7 @@ function showOverlay(html) {
   closeVillagerPanel();
   $('overlayContent').innerHTML = html;
   $('overlay').style.display = 'grid';
+  $('overlay').classList.toggle('full', !!$('overlayContent').querySelector('.tutend'));   // fim do tutorial: janela toda, sem rolagem
   $('overlayContent').querySelectorAll('[data-level]').forEach(btn => {
     btn.onclick = () => {
       lastLevel = btn.dataset.level; levelPicked = true;
@@ -1126,7 +1127,7 @@ function showOverlay(html) {
   const tutSkip = $('overlayContent').querySelector('#tutSkipP');
   if (tutSkip) tutSkip.onclick = () => { skipStep(); resumeGame(); };
 }
-export function hideOverlay() { $('overlay').style.display = 'none'; $('app').classList.remove('titlemode'); }
+export function hideOverlay() { $('overlay').style.display = 'none'; $('overlay').classList.remove('full'); $('app').classList.remove('titlemode'); }
 function syncMute() { const m = $('optMute'); if (m) m.textContent = audio.muted ? 'Ligar som' : 'Sem som'; }
 
 // Som e velocidade (no menu de pausa) e névoa (na tela inicial)
@@ -1374,8 +1375,8 @@ export function showEndScreen(won) {
     if (!won) return showOverlay(`<h2>A sua base caiu</h2><p>Acontece! Quer tentar o tutorial de novo?</p>
       <button class="main wide" id="tutRetry">Tentar de novo</button><button class="wide" id="toTitle">Menu inicial</button>`);
     markTutorial('done');
-    return showOverlay(`<h2>Tutorial concluído!</h2>
-    <p>Você aprendeu:</p><ul>${TUTORIAL_SUMMARY.map(s => `<li>${s}</li>`).join('')}</ul>
+    return showOverlay(`<h2 class="tutend">Tutorial concluído!</h2>
+    <p>Você aprendeu:</p><ul class="tutlearn">${TUTORIAL_SUMMARY.map(s => `<li>${s}</li>`).join('')}</ul>
     <p><b>Pronto para a primeira partida de verdade?</b> Comece no Fácil.</p>
     <button class="main wide" data-level="easy">Jogar no Fácil</button>
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva. Para continuar a sua, use Menu inicial → Continuar.</small></p>' : ''}
