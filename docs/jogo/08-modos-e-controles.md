@@ -15,6 +15,7 @@ Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 9
 | Debug Infinity | igual ao Debug, e você tem recursos sem fim e faz tudo **10× mais rápido** (era, pesquisa, treino, obra) |
 | Debug mestre | IA joga como no Difícil; ao começar, você marca as trapaças que valem para você |
 | Debug IAs | duas IAs jogam entre si e você só assiste |
+| Tutorial | botão no menu (e oferta na primeira abertura): partida guiada em 10 passos no mapa pequeno fixo, sem IA de verdade; não salva e não apaga o save |
 
 ### Trapaças do Debug mestre
 

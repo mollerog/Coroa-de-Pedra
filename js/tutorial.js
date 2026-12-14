@@ -15,10 +15,11 @@ import { moveUnits } from './movement.js';
 import { findPath } from './pathfinding.js';
 import { worldToScreen, centerOn } from './camera.js';
 import { savedInfo } from './save.js';
-import { canSee } from './fog.js';
+import { tileSeen } from './fog.js';
 import { sfx } from './audio.js';
 
 export const TUTORIAL_MAP = 'P-J-1234';
+const AMOVE_MARK = '#ff5a48';   // cor da marca que attackMoveAt (commands.js) põe no chão
 const HINT_AFTER = 20;     // s parado no mesmo passo: dica mais direta
 const OK_SECONDS = 2.6;    // confirmação curta antes do próximo passo
 const touch = () => matchMedia('(pointer:coarse)').matches;
@@ -35,6 +36,8 @@ export function markTutorial(main) { const p = prefs.tutorial; p.main = main; p.
 const mine = (pred = () => true) => G.units.filter(u => u.team === 0 && pred(u));
 const villagers = () => mine(u => u.type === 'villager');
 const army = () => mine(u => isFighter(u) && u.type !== 'scout');
+// Alguma casa do prédio já foi vista (não precisa estar à vista agora)
+const seenLot = b => { for (let y = b.y; y < b.y + b.size; y++) for (let x = b.x; x < b.x + b.size; x++) if (tileSeen(x, y)) return true; return false; };
 const scout = () => mine(u => u.type === 'scout')[0];
 const keep = () => G.buildings.find(b => b.type === 'keep' && !b.dead);
 const camp = () => G.buildings.find(b => b.type === 'camp' && !b.dead);
@@ -118,7 +121,8 @@ const STEPS = [
   { n: 7, title: 'Ataque movendo', text: () => t('Clique em Exército (no alto), aperte Q e clique num ponto do mapa: eles lutam com o que acharem no caminho.', 'Toque em Exército (no alto), depois em ⚔ Atacar e no destino: eles lutam no caminho.'),
     hint: () => t('Botão Exército → tecla Q → clique no chão.', 'Botão Exército → ⚔ Atacar (embaixo) → toque no chão.'),
     hi: () => ({ el: !selected(isFighter).length ? '#btnArmy' : G.attackMove ? null : touch() ? '[data-action="amove"]' : null }),
-    done: s => s.moved || (s.moved = army().some(u => u.amove)), ok: 'Assim o exército não passa reto por inimigos.' },
+    done: s => s.moved || (s.moved = army().some(u => u.amove) || G.effects.some(f => f.kind === 'marker' && f.color === AMOVE_MARK)),
+    ok: 'Assim o exército não passa reto por inimigos.' },   // a marca vermelha do atacar-movendo conta mesmo se já estavam no destino
   { n: 8, title: 'Defenda a base!', text: () => 'Invasores chegando. Quando aparecer ⚔ Ir até o ataque (no alto), toque nele e mande o exército.',
     hint: () => t('Selecione o Exército e clique direito nos invasores vermelhos.', 'Toque em Exército e depois nos invasores vermelhos.'),
     enter: s => { s.raid = raid(); }, focus: () => s0().raid?.find(u => !u.dead),
@@ -128,7 +132,7 @@ const STEPS = [
   { n: 9, title: 'Explore e ache a base vermelha', text: () => `O preto é o que você nunca viu. Mande ${scout() ? 'o Explorador' : 'um soldado'} para baixo, rumo ao canto escuro.`,
     hint: () => t(`Selecione ${scout() ? 'o Explorador (cavaleiro leve)' : 'um soldado'} e clique direito longe. Clicar no minimapa (canto) leva a câmera.`, `Toque ${scout() ? 'no Explorador' : 'num soldado'} e depois longe, embaixo. Tocar no minimapa leva a câmera até lá.`),
     focus: () => scout() || army()[0], hi: () => ({ el: '#minimap', at: scout() || army()[0] }),
-    done: () => { const c = camp(); return !c || canSee(c); },   // alguma casa da base já vista
+    done: () => { const c = camp(); return !c || seenLot(c); },
     skip: () => { const c = camp(); if (c) reveal(c.x + 2, c.y + 2, 7); }, ok: 'Achou! Escurecido = já visto, mas sem ninguém olhando agora.' },
   { n: 10, title: 'Derrube a base vermelha', text: () => 'Ataque movendo até a base inimiga: o exército derruba o guarda no caminho. Precisa de mais gente? Treine no Quartel.',
     hint: () => t('Exército → Q → clique na base vermelha (ou clique direito nela).', 'Exército → ⚔ Atacar → toque na base vermelha.'),
