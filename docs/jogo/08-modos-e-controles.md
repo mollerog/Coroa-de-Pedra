@@ -22,7 +22,9 @@ Recursos infinitos · treino imediato · construção imediata (quando o aldeão
 
 ### Debug IAs
 
-- Cada lado (Azul e Vermelho) tem dificuldade (Fácil, Normal ou Difícil) e trapaças próprias.
+- Cada lado (Azul e Vermelho) tem dificuldade (Fácil, Normal ou Difícil), jeito de jogar e trapaças próprias.
+- Jeito de jogar (`AI_STYLES`): **Equilibrada** (a IA de sempre) ou **Agressiva** (até 20 aldeões, ataca a partir de 3 min com quase todo o exército numa leva só, a cada 30–60 s, procura tropa e aldeões mais longe e recua tarde).
+- Neste modo as IAs fazem torres (`AI_TOWER`): depois de ver perigo perto ou a partir da Era III, perto da Base e das minas/depósitos em uso. Equilibrada: 3 Torres + 1 Balista (Era IV); Agressiva: 1 Torre. Na partida normal a IA ainda não faz torres.
 - Com qualquer trapaça de aceleração (recursos infinitos, treino, construção, pesquisa, coleta ou população), o lado sobe os tetos: 30 aldeões, exército 60, Era V, Ferreiro 3.
 - Névoa: nenhuma, a do Azul ou a do Vermelho. Velocidade 1×, 2×, 4× ou 8×. Placar no alto.
 - Você não dá ordens; os avisos falam em "Azul" e "Vermelho". Esse modo **não salva** e não apaga o save que existe.
