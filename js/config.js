@@ -32,6 +32,7 @@ export let MAX_POP = 70;
 export const FORMATIONS = {
   rect:   { name: 'Retângulo', tip: 'corpo a corpo na frente, quem atira atrás' },
   line:   { name: 'Linha',     tip: 'larga e rasa: todos na frente ao mesmo tempo' },
+  column: { name: 'Coluna',    tip: '2 de largura, em fila: boa para passagem estreita, ponte e portão' },
   box:    { name: 'Caixa',     tip: 'corpo a corpo por fora; arqueiros, cerco e curandeiros protegidos no meio' },
   spread: { name: 'Espalhada', tip: 'vãos entre as unidades: a catapulta acerta menos gente' },
 };

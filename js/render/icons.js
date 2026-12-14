@@ -143,6 +143,7 @@ const grid = (cols, rows, x0, y0, gap, row = r => r) => {
 const ACTION_ICONS = {
   form_rect: g => formationIcon(g, grid(5, 3, 24, 40, 20, r => Math.min(r, 2))),
   form_line: g => formationIcon(g, grid(6, 2, 14, 54, 20)),
+  form_column: g => formationIcon(g, grid(2, 5, 54, 24, 20, r => r < 2 ? 0 : r < 4 ? 1 : 2)),
   form_box: g => formationIcon(g, grid(5, 5, 24, 24, 20).map(([x, y]) => {
     const ring = Math.max(Math.abs(x - 64), Math.abs(y - 64));
     return [x, y, ring > 30 ? 0 : ring > 0 ? 1 : 2];

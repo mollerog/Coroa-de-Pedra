@@ -117,7 +117,8 @@ function formationSlots(form, n) {
     return out.slice(0, n);
   }
   const gap = form === 'spread' ? SPACING * 2 : SPACING;
-  const cols = form === 'line' ? Math.ceil(n / Math.max(1, Math.ceil(n / 40)))
+  const cols = form === 'column' ? Math.min(2, n)
+    : form === 'line' ? Math.ceil(n / Math.max(1, Math.ceil(n / 40)))
     : n < 3 ? n : Math.ceil(Math.sqrt(n * 2.5));   // mais larga do que funda
   for (let row = 0; row * cols < n; row++) {
     const k = Math.min(cols, n - row * cols);
@@ -189,11 +190,16 @@ export function moveUnits(units, tx, ty, form = 'rect') {
   }
   const maxBack = Math.max(0, ...slots.map(s => s[1]));
   const half = Math.max(1, ...slots.map(s => Math.abs(s[0])));
+  // Rastro do líder. Na Coluna as vagas seguem o rastro (a fila faz as
+  // curvas do caminho como uma cobra); começa como uma reta para trás.
+  const trailMax = Math.ceil((maxBack + half) / CRUMB) + 4, trail = [];
+  if (form === 'column') for (let i = trailMax - 1; i > 0; i--) trail.push([lx + 0.5 - hx * CRUMB * i, ly + 0.5 - hy * CRUMB * i]);
+  trail.push([lx + 0.5, ly + 0.5]);
   marches.set(id, {
     id, team, path: lpath, x: lx + 0.5, y: ly + 0.5, hx, hy,
     speed: groupSpeed, formed: false, turn: Math.min(TURN, groupSpeed * 1.2 / half), pace: 1, done: !path.length, t: -1, lagT: 0, age: 0,
     limit: path.length * 1.5 / groupSpeed * 2 + 20,
-    trail: [[lx + 0.5, ly + 0.5]], trailMax: Math.ceil((maxBack + half) / CRUMB) + 4, half, maxBack,
+    trail, trailMax, half, maxBack, snake: form === 'column',
     members: new Set(units),
   });
 }
@@ -222,9 +228,23 @@ function sendTo(u, sx, sy, tx, ty, groupSpeed) {
   if (!u.path) u.state = 'idle';
 }
 
+// Ponto do rastro a "back" casas atrás do líder, deslocado "side" para o lado (Coluna)
+function snakePoint(m, side, back) {
+  const t = m.trail, k = Math.max(0, t.length - 1 - Math.round(Math.max(0, back) / CRUMB));
+  const [x, y] = t[k], [nx, ny] = k + 1 < t.length ? t[k + 1] : [x + m.hx, y + m.hy];
+  const d = Math.hypot(nx - x, ny - y) || 1, fx = (nx - x) / d, fy = (ny - y) / d;
+  return [x - fy * side, y + fx * side];
+}
+
 // Para onde a unidade deve ir agora
 function aimOf(m, u) {
   if (m.done) return [u.goal[0] + 0.5, u.goal[1] + 0.5];
+  if (m.snake) {
+    const p = snakePoint(m, u.slot[0], u.slot[1]);
+    if (tileFree(p[0], p[1], m.team)) return p;
+    const c = snakePoint(m, 0, u.slot[1]);
+    return tileFree(c[0], c[1], m.team) ? c : [u.x, u.y];   // a fila ainda não chegou ali: espera
+  }
   // Vaga no obstáculo: chega para o meio só o necessário e, quanto mais
   // chega, mais fica para trás (o grupo vira um funil numa passagem estreita
   // em vez de embolar); se não houver lugar livre, segue o rastro do líder
@@ -306,7 +326,8 @@ function settle(m) {
   const list = [...m.members].sort((a, b) => a.slot[1] - b.slot[1] || Math.abs(a.slot[0]) - Math.abs(b.slot[0]));
   for (const u of list) {
     const [ox, oy] = rotate(m.hx, m.hy, u.slot[0], u.slot[1]);
-    const g = freeSpot(Math.floor(m.x + ox), Math.floor(m.y + oy), used, reach);
+    const [px, py] = m.snake ? snakePoint(m, u.slot[0], u.slot[1]) : [m.x + ox, m.y + oy];
+    const g = freeSpot(Math.floor(px), Math.floor(py), used, reach);
     used.add(tileIndex(g[0], g[1]));
     u.goal = g; u.path = null;
   }
