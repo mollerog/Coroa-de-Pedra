@@ -4,7 +4,7 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B, DEEP_MINE } from './config.js';
-import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo } from './state.js';
+import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget } from './combat.js';
@@ -260,6 +260,7 @@ export function gatherSpeed(u, r, info) {
   if (!isFarm(r)) for (const [t, f] of GATHER_TECH[info.gives] || []) if (cityOn(u.team, t)) k *= f;
   const m = r.kind === 'r' && mineOn(r);
   if (m && m.team === u.team) k *= MINE.speed;
+  if (u.team === 0 && cheat('gather')) k *= 10;   // Debug mestre
   return k;
 }
 // Mina pronta em cima da jazida (ou null)
@@ -325,6 +326,7 @@ function updateGather(u, dt) {
   if (u.carryType !== info.gives) { u.carry = 0; u.carryType = info.gives; }
   u.carry++;
   if (!isDeep(r)) r.amount--;   // a mina profunda nunca acaba
+  if (u.team === 0 && !isDeep(r) && cheat(isFarm(r) ? 'farm' : r.type)) r.amount = 0;   // Debug mestre: acaba no 1º golpe
   if (r.amount <= 0 && !isDeep(r)) { if (isFarm(r)) farmExhausted(r); else removeResource(r); }
   if (u.carry >= carryCap(u.team)) { u.phase = 'drop'; u.dropOff = null; u.path = null; }
 }
@@ -394,8 +396,8 @@ function updateBuild(u, dt) {
   // (1 aldeão = tempo normal, 2 = ~67%, 3 = ~56%, 4 = 50%)
   const n = buildersAt(b);
   const rate = 3 / (n + 2) / DEF[b.type].buildTime;
-  b.progress = Math.min(1, b.progress + rate * dt * turbo(b.team));
-  b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * rate * dt * turbo(b.team));
+  b.progress = Math.min(1, b.progress + rate * dt * turbo(b.team, 'build'));
+  b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * rate * dt * turbo(b.team, 'build'));
   if (b.progress >= 1) {
     const upgraded = b.upgradeFrom; delete b.upgradeFrom; delete b.priority;
     if (b.team === 0) { toast((upgraded ? 'Reforçada: ' : 'Construção concluída: ') + DEF[b.type].name); sfx('done'); }

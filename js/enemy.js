@@ -17,7 +17,7 @@
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
 import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK } from './config.js';
-import { G, canAfford, pay, tileIndex, inBounds, mineAt } from './state.js';
+import { G, canAfford, pay, tileIndex, inBounds, mineAt, cheat } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter } from './combat.js';
@@ -30,6 +30,9 @@ const THINK_INTERVAL = 1;          // segundos entre decisões
 const DEFENSE_RADIUS = 12;         // quão perto da fortaleza conta como invasão
 const RESOURCE_RADIUS = 18;        // até onde os aldeões dele vão buscar recursos
 const FAR_RESOURCE_RADIUS = 34;    // se acabou perto, vai buscar longe (e faz um Depósito lá)
+
+// Debug, Debug Infinity ou Debug mestre com "Inimigo não ataca"
+const noAttack = d => !!d.noAttack || cheat('noAttack');
 
 export function createAIState(level) {
   const d = DIFFICULTY[level];
@@ -121,7 +124,7 @@ export function updateAI(dt) {
 // ---------------------------------------------------------------------
 function defend({ d, center, buildings, homeArmy }) {
   // Debug: quem perseguiu longe demais volta (defender não é invadir)
-  if (d.noAttack) for (const u of homeArmy) {
+  if (noAttack(d)) for (const u of homeArmy) {
     if (Math.hypot(u.x - center.x, u.y - center.y) > DEFENSE_RADIUS * 1.5 && !(u.state === 'move')) moveUnits([u], Math.floor(center.x), Math.floor(center.y));
   }
   const intruders = G.units.filter(u => u.team === 0 && (
@@ -559,7 +562,7 @@ function armyCap(d) {
 
 function maybeAttack(ctx) {
   const { d, homeArmy } = ctx;
-  if (d.noAttack) return;     // modo Debug: só se defende
+  if (noAttack(d)) return;     // modo Debug: só se defende
   if (ageOf(1) < 2) return;   // ninguém ataca antes de chegar à Era II
   const ai = G.ai;
   const ready = homeArmy.filter(u => u.state === 'idle' || u.state === 'move');
@@ -628,6 +631,6 @@ function watchRaiders({ center }) {
 // É o mínimo: a onda só sai quando o exército dele estiver pronto.
 export function nextWaveIn() {
   const d = DIFFICULTY[G.ai.level];
-  if (d.noAttack) return null;
+  if (noAttack(d)) return null;
   return (G.ai.attacks ? G.ai.lastAttackAt + d.attackGap : d.firstAttackAt) - G.time;
 }

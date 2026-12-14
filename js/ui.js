@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH } from './config.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf } from './state.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
@@ -978,8 +978,18 @@ function showOverlay(html) {
   $('overlayContent').innerHTML = html;
   $('overlay').style.display = 'grid';
   $('overlayContent').querySelectorAll('[data-level]').forEach(btn => {
-    btn.onclick = () => { lastLevel = btn.dataset.level; levelPicked = true; app.paused = false; onStart(lastLevel); };
+    btn.onclick = () => {
+      lastLevel = btn.dataset.level; levelPicked = true;
+      if (lastLevel === 'master' && btn.classList.contains('levelcard')) { sfx('click'); showIntro('master'); return; }   // escolher as trapaças antes
+      app.paused = false; onStart(lastLevel);
+    };
   });
+  // Debug mestre: cada caixa liga/desliga uma trapaça (fica lembrado no aparelho)
+  $('overlayContent').querySelectorAll('[data-cheat]').forEach(box => {
+    box.onchange = () => { const c = prefs.cheats; c[box.dataset.cheat] = box.checked; prefs.cheats = c; };
+  });
+  const startMaster = $('overlayContent').querySelector('#startMaster');
+  if (startMaster) startMaster.onclick = () => { app.paused = false; onStart('master'); };
   const cont = $('overlayContent').querySelector('#continue');
   if (cont) cont.onclick = () => { app.paused = false; onStart('continue'); };
   $('overlayContent').querySelectorAll('[data-mapsize]').forEach(btn => {
@@ -1007,6 +1017,7 @@ function showOverlay(html) {
     }
     prefs.fog = !!(G.fog && G.fog.on);
     prefs.mapSize = sizeKey(MAP_SIZE);
+    if (G.ai.level === 'master') prefs.cheats = G.ai.cheats || {};   // recomeça com as mesmas trapaças
     lastLevel = G.ai.level; app.paused = false; onStart(lastLevel);
   };
   const resume = $('overlayContent').querySelector('#resume');
@@ -1037,6 +1048,7 @@ export function showPauseMenu() {
   app.paused = true;
   showOverlay(`<h2>Pausado</h2>
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)}</p>
+  ${cheatsOn()}
   <button class="main wide" id="resume">Continuar</button>
   ${speedHtml()}
   ${soundHtml()}
@@ -1062,12 +1074,18 @@ const LEVEL_INFO = {
   hard: 'coleta mais rápido, ataca cedo e vai até a Era V',
   debug: 'evolui como o Difícil, mas nunca ataca: só se defende. Para testar',
   infinity: 'como o Debug, e você tem recursos sem fim e faz tudo 10× mais rápido',
+  master: 'o inimigo joga como no Difícil, e você escolhe quais trapaças valem nesta partida',
 };
+// Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
+const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>
+  `<label class="opts"><input type="checkbox" data-cheat="${k}" ${on[k] ? 'checked' : ''}><span>${name}</span></label>`).join(''); };
+const cheatsOn = () => { const c = G.ai.cheats || {}; const l = CHEATS.filter(([k]) => c[k]).map(([, n]) => n);
+  return G.ai.level === 'master' ? `<p class="dim"><small>Trapaças: ${l.length ? l.join(' · ') : 'nenhuma'}</small></p>` : ''; };
 // cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
 let levelPicked = false;
 const levelCard = (id, d, i) => {
   const sel = id === lastLevel;
-  const pips = DIFFICULTY[id].noAttack ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
   const tag = sel ? `<em class="lvtag">${levelPicked ? 'Última escolha' : 'Recomendado'}</em>` : '';
   return `<button class="levelcard${sel ? ' sel' : ''}" data-level="${id}" aria-label="${d.name}: ${LEVEL_INFO[id]}">
     <span class="lvpips" aria-hidden="true">${pips}</span>
@@ -1087,6 +1105,12 @@ export function showIntro(panel = 'main') {
     ${fogHtml()}
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva.</small></p>' : ''}
     <button class="wide" data-panel="main">Voltar</button></div>`;
+  else if (panel === 'master') body = `<div class="menu-card">
+    <h2>Debug mestre</h2>
+    <p class="dim">Marque o que vale nesta partida. Só você recebe as trapaças; o inimigo joga como no Difícil.</p>
+    ${cheatsHtml()}
+    <button class="main wide" id="startMaster">Começar</button>
+    <button class="wide" data-panel="new">Voltar</button></div>`;
   else if (panel === 'opts') body = `<div class="menu-card">
     <h2>Opções</h2>
     ${soundHtml()}

@@ -74,7 +74,22 @@ export const DIFFICULTY = {
   // Debug Infinity: igual ao Debug, e o jogador tem recursos sem fim e faz tudo 10× mais rápido
   // (era, pesquisas, treino e obras). Só para testar.
   infinity: { name: 'Debug Infinity', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 1e9, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, noAttack: true, infinite: true },
+  // Debug mestre: a IA joga como no Difícil, e o jogador escolhe ao começar quais trapaças valem (CHEATS)
+  master: { name: 'Debug mestre', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, master: true },
 };
+// Trapaças do Debug mestre (só para o jogador). Ficam em G.ai.cheats e só valem quando a partida é 'master'.
+export const CHEATS = [
+  ['infinite', 'Recursos infinitos'],
+  ['train', 'Treino de unidades imediato'],
+  ['build', 'Construção imediata (quando o aldeão começa a obra)'],
+  ['research', 'Pesquisas e mudança de era imediatas'],
+  ['gather', 'Coleta 10× mais rápida'],
+  ['tree', 'Árvores acabam no primeiro golpe'],
+  ['berry', 'Frutas acabam no primeiro golpe'],
+  ['gold', 'Jazidas de ouro acabam no primeiro golpe (a mina profunda continua sem fim)'],
+  ['farm', 'Fazendas acabam na hora'],
+  ['noAttack', 'Inimigo não ataca'],
+];
 
 // ---------------------------------------------------------------------
 // Unidades

@@ -27,6 +27,9 @@ export const prefs = {
   set fog(v) { localStorage.setItem('cp_fog', v ? '1' : '0'); },
   get mapSize() { const v = localStorage.getItem('cp_map'); return v === 'medium' || v === 'large' ? v : 'small'; },
   set mapSize(v) { localStorage.setItem('cp_map', v); },
+  // Última escolha de trapaças do Debug mestre
+  get cheats() { try { return JSON.parse(localStorage.getItem('cp_cheats')) || {}; } catch { return {}; } },
+  set cheats(v) { localStorage.setItem('cp_cheats', JSON.stringify(v)); },
 };
 
 // ---------- utilidades do grid ----------
@@ -58,8 +61,12 @@ export function pay(cost, team = 0) { const r = resourcesOf(team); for (const [k
 
 // Pesquisa da cidade concluída (Carrinho de mão, Machado, Mineração, Arado, Muralhas)
 // Debug Infinity: o jogador (time 0) tem recursos sem fim e tudo anda DEBUG_SPEED× mais rápido
-export const infinite = () => !!(G && G.ai && DIFFICULTY[G.ai.level] && DIFFICULTY[G.ai.level].infinite);
-export const turbo = team => team === 0 && infinite() ? DEBUG_SPEED : 1;
+// Debug mestre: cheat(k) só vale na partida 'master' (nada vaza para as outras nem para saves antigos)
+export const cheat = k => !!(G && G.ai && G.ai.level === 'master' && G.ai.cheats && G.ai.cheats[k]);
+const infinityLevel = () => !!(G && G.ai && DIFFICULTY[G.ai.level] && DIFFICULTY[G.ai.level].infinite);
+export const infinite = () => infinityLevel() || cheat('infinite');
+// kind = 'train' | 'build' | 'research': ligado no Debug mestre, termina no quadro seguinte
+export const turbo = (team, kind) => team !== 0 ? 1 : kind && cheat(kind) ? 1e9 : infinityLevel() ? DEBUG_SPEED : 1;
 export const cityOn = (team, t) => !!(G.cityTech && G.cityTech[team] && G.cityTech[team][t]);
 
 // Mina em cima de uma jazida (pronta ou em obra) e a jazida de uma mina

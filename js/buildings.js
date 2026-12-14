@@ -45,7 +45,7 @@ export function updateBuilding(b, dt) {
     b.popWarned = true;
     return;
   }
-  b.queueTime += dt * turbo(b.team) * (b.type === 'barracks' && cityOn(b.team, 'drill') ? TECH_B.drill : 1);   // Treino de recrutas
+  b.queueTime += dt * turbo(b.team, 'train') * (b.type === 'barracks' && cityOn(b.team, 'drill') ? TECH_B.drill : 1);   // Treino de recrutas
   if (b.queueTime < unit.time) return;
   b.queueTime = 0; b.popWarned = false;
   const type = b.queue.shift();
@@ -109,7 +109,7 @@ export function cancelAge(b) {
 
 function updateAge(b, dt) {
   const next = nextAge(b.team);
-  b.advancing.time += dt * turbo(b.team);
+  b.advancing.time += dt * turbo(b.team, 'research');
   if (b.advancing.time < next.time) return;
   b.advancing = null;
   G.age[b.team]++;
@@ -163,7 +163,7 @@ export function cancelResearch(b) {
 
 function updateResearch(b, dt) {
   const r = b.research, info = TECHS[r.tech].levels[r.level - 1];
-  r.time += dt * turbo(b.team);
+  r.time += dt * turbo(b.team, 'research');
   if (r.time < info.time) return;
   G.tech[b.team][r.tech] = r.level;
   b.research = null;
@@ -448,7 +448,7 @@ export function cancelCity(b) {
 
 function updateCity(b, dt) {
   const r = b.cityResearch, info = CITY_TECHS[r.tech];
-  r.time += dt * turbo(b.team);
+  r.time += dt * turbo(b.team, 'research');
   // Só para o desenho: a pedra vai subindo nas peças de madeira
   if (r.tech === 'stonewalls') (G.wallRise ||= [0, 0])[b.team] = Math.min(1, r.time / info.time);
   if (r.time < info.time) return;

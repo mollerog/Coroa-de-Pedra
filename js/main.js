@@ -33,6 +33,7 @@ function newMap(level) {
 function startGame(level) {
   if (level === 'continue') return continueGame();
   newMap(level);
+  if (level === 'master') G.ai.cheats = { ...prefs.cheats };   // Debug mestre: trapaças desta partida (vão no save)
   initFog(prefs.fog);
   clearSave();
   resetToasts();
