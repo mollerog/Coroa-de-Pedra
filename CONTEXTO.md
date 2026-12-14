@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.26.0** (Etapa 4A) (`js/version.js` e `version.json`, que precisam ser iguais).
+- Versão atual: **v0.26.1** (Etapa 4A + limite da câmera corrigido) (`js/version.js` e `version.json`, que precisam ser iguais).
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -77,7 +77,7 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
 - **Debug Infinity:** recursos infinitos e tudo acelerado, só para o jogador.
 - **Ondas (v0.25.1):** `waveCap` (só no Fácil) limita toda onda a mínimo + 1, até 6; Fácil com `attackGap` 270 s (ondas ~8:00, ~12:30, ~17:00). Atacante travado `RAID_STUCK` s recebe nova ordem e, se travar de novo, volta para casa. O banner mostra o cronômetro da próxima onda (`nextWaveIn`, é o mínimo) nos últimos 3 min.
 - **Avisos (v0.25.1):** fila curta, tempo contado pelo laço (`tickToasts`), prio 2 = urgente em vermelho; `resetToasts` ao iniciar/continuar.
-- **Câmera (v0.25.1):** a margem do `clampCamera` cresce com a área visível; zoom mínimo = o mapa ocupar a tela; roda em passos de 12% (no máximo 1 a cada 70 ms).
+- **Câmera (v0.26.1):** `clampCamera` = centro dentro do losango + tela dentro do retângulo do losango (dá para chegar às 4 pontas; a v0.25.1 cortava o topo e a base em tela larga); zoom mínimo = o mapa ocupar a tela; roda em passos de 12% (no máximo 1 a cada 70 ms).
 - **Economia (v0.25.1):** ouro 1,2 s e madeira 0,8 s por unidade (antes 0,9 e 0,7); seu aldeão sem recurso igual por perto vai até `FAR_GATHER_RADIUS` (só no que já viu, longe da base inimiga); dica de Fazenda quando frutas/comida acabam.
 - **Atualizar versão:** o botão baixa de novo página e módulos com `cache: 'reload'` antes do reload; se a versão não mudar, o aviso não volta na sessão.
 

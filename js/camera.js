@@ -32,18 +32,21 @@ export function zoomMin() {
 }
 export const clampZoom = z => Math.max(zoomMin(), Math.min(ZOOM_MAX, z));
 
-// Mantém o centro da tela dentro do losango do mapa, afastado das bordas
-// por uma margem que cresce com a área visível: no canto do mapa (minimapa,
-// teclado ou arrasto) a tela fica quase toda no mapa, sem o preto de fora.
-const EDGE_PX = 2 * HW * HH / Math.hypot(HW, HH);   // distância na tela de 1 casa até a borda
+// Limita a câmera ao mapa:
+// 1) o centro da tela fica dentro do losango (clique no canto do minimapa não
+//    leva para o vazio);
+// 2) a tela não passa do retângulo em volta do losango, mas consegue chegar
+//    até a ponta de cima, de baixo e dos lados (cada borda da tela encosta na ponta).
 export function clampCamera() {
-  const ext = (view.w / 2 * HH + view.h / 2 * HW) / Math.hypot(HW, HH) / cam.zoom;   // meia tela na direção da borda
-  const M = Math.min(MAP_SIZE * 0.3, Math.max(2, ext * 0.6 / EDGE_PX));
   let tx = (cam.x / HW + cam.y / HH) / 2, ty = (cam.y / HH - cam.x / HW) / 2;
-  tx = Math.max(M, Math.min(MAP_SIZE - M, tx));
-  ty = Math.max(M, Math.min(MAP_SIZE - M, ty));
+  tx = Math.max(0, Math.min(MAP_SIZE, tx));
+  ty = Math.max(0, Math.min(MAP_SIZE, ty));
   cam.x = (tx - ty) * HW;
   cam.y = (tx + ty) * HH;
+  const hw = view.w / 2 / cam.zoom, hh = view.h / 2 / cam.zoom;
+  const W = MAP_SIZE * HW, H = MAP_SIZE * TILE_H;   // meia largura e altura do losango
+  cam.x = hw >= W ? 0 : Math.max(-W + hw, Math.min(W - hw, cam.x));
+  cam.y = hh * 2 >= H ? H / 2 : Math.max(hh, Math.min(H - hh, cam.y));
 }
 
 export function centerOn(tx, ty) {
