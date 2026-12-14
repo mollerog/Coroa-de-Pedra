@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.28.0** (Etapa 4C) (`js/version.js` e `version.json`, que precisam ser iguais).
+- Versão atual: **v0.29.0** (espelho de prédio; a v0.28.0 foi a Etapa 4C) (`js/version.js` e `version.json`, que precisam ser iguais).
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -76,6 +76,10 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
   - Arado e Rotação: na fazenda (4A).
   - Seteiras: fendas na Base, Eras III a V (4C); entra na `buildingSig` como `|s`.
   - Planejadas para a Etapa 5: Machado, Serra, Mineração, Arco longo, Lança longa, Barda, Contrapeso.
+- **Espelho de prédio (v0.29.0, tecla R / botão Espelhar ao construir):**
+  - Só o desenho: `b.flip` (salvo sozinho). Área, colisão e caminho não mudam, porque todo prédio é quadrado. Muralhas, portões e fazendas não espelham.
+  - Como funciona: `mirror.ax` em `camera.js` espelha `worldToScreen`, e `style.flip` faz `poly` trocar as cores dos pares esquerda/direita (`sidePair`, registrado por `faces()`/`roof()`).
+  - **Regra para arte nova:** uma cor de face escolhida à mão com par claro/escuro precisa de `sidePair(esq, dir)`, senão a luz inverte no espelho.
 - **Debug Infinity:** recursos infinitos e tudo acelerado, só para o jogador.
 - **Ondas (v0.25.1):** `waveCap` (só no Fácil) limita toda onda a mínimo + 1, até 6; Fácil com `attackGap` 270 s (ondas ~8:00, ~12:30, ~17:00). Atacante travado `RAID_STUCK` s recebe nova ordem e, se travar de novo, volta para casa. O banner mostra o cronômetro da próxima onda (`nextWaveIn`, é o mínimo) nos últimos 3 min.
 - **Avisos (v0.25.1):** fila curta, tempo contado pelo laço (`tickToasts`), prio 2 = urgente em vermelho; `resetToasts` ao iniciar/continuar.

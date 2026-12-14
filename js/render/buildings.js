@@ -4,9 +4,9 @@
 // =====================================================================
 import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD } from '../config.js';
 import { G, cam, tileIndex, inBounds, cityOn } from '../state.js';
-import { worldToScreen } from '../camera.js';
+import { worldToScreen, mirror } from '../camera.js';
 import { ctx, box, pyramid, gable, floor, flag, doorway, ellipse, animated, style, poly } from './draw.js';
-import { STONE, DARK_STONE, PLASTER, WOOD, SCAFFOLD, WOOD_DARK, CANVAS, THATCH, TILE_ROOF, SLATE_ROOF, STAKE_TIP, LOG, TIMBER, SOCLE, GILT, faces, roof } from './palette.js';
+import { STONE, DARK_STONE, PLASTER, WOOD, SCAFFOLD, WOOD_DARK, CANVAS, THATCH, TILE_ROOF, SLATE_ROOF, STAKE_TIP, LOG, TIMBER, SOCLE, GILT, faces, roof, sidePair } from './palette.js';
 import { seedOf } from './materials.js';
 import { drawCached } from './cache.js';
 import { loneLinks } from './shadows.js';
@@ -24,7 +24,22 @@ const BLOCK = faces('#aaa79f', 'stone');              // blocos aparelhados (Era
 const IRON_TIP = roof('#5d6166', '#45484c', 'slate'), ROPE = faces('#a88a5a', 'wood');
 const FARM_RUBBLE = faces('#a39a8a', 'stone'), FARM_ASHLAR = ASHLAR;   // muretas da fazenda
 
+// Cores de face escolhidas à mão (janelas, juntas): par esquerda/direita
+sidePair('#2d3a44', '#26323b'); sidePair('#5e4228', '#4f3620');
+
+// Espelho (tecla R ao construir): só o desenho muda. Muralhas, portões e
+// fazendas não espelham (já seguem a linha ou são simétricos).
+export const mirrored = b => !!b.flip && !b.wall && !b.gate && !b.walkable && b.type !== 'farm';
+
 export function drawBuilding(b) {
+  if (mirrored(b) && mirror.ax === null) {
+    mirror.ax = worldToScreen(b.x, b.y)[0]; style.flip = true;   // eixo: a vertical que passa pelo canto norte
+    try { return drawPlain(b); } finally { mirror.ax = null; style.flip = false; }
+  }
+  return drawPlain(b);
+}
+
+function drawPlain(b) {
   style.seed = b.id != null ? seedOf(b.id) : seedOf(b.x, b.y);
   if (b.type === 'farm') return drawFarm(b);
   if (b.progress < 1 && b.upgradeFrom) return drawUpgrade(b);
@@ -49,6 +64,7 @@ export function buildingSig(b) {
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
+  if (mirrored(b)) sig += '|f';
   return sig;
 }
 

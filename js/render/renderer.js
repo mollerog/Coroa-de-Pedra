@@ -177,7 +177,7 @@ function drawPlacementGhost() {
     ctx.globalAlpha = 1;
     return;
   }
-  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir });
+  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir, flip: G.flip });
   ctx.globalAlpha = 1;
 }
 

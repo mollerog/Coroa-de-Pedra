@@ -8,10 +8,15 @@ import { cam, view } from './state.js';
 
 const HW = TILE_W / 2, HH = TILE_H / 2;
 
+// Espelho horizontal da tela em torno de x = mirror.ax (null = desligado).
+// Ligado só enquanto se desenha uma construção espelhada.
+export const mirror = { ax: null };
+
 // Mundo (casas) -> tela (pixels)
 export function worldToScreen(tx, ty) {
+  const sx = ((tx - ty) * HW - cam.x) * cam.zoom + view.w / 2;
   return [
-    ((tx - ty) * HW - cam.x) * cam.zoom + view.w / 2,
+    mirror.ax === null ? sx : 2 * mirror.ax - sx,
     ((tx + ty) * HH - cam.y) * cam.zoom + view.h / 2,
   ];
 }
