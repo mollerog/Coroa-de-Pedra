@@ -216,10 +216,10 @@ export const BUILDINGS = {
   widestonegate: { name: 'Portão largo de pedra', short: 'Portão largo', hp: 1000, size: 1, cost: { wood: 90, stone: 150 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall', wide: 'stonegate' },
   // Mercado: troca comida/madeira/pedra por ouro e vice-versa (ver MARKET)
   market:   { name: 'Mercado',           hp: 500,  size: 3, cost: { wood: 175 }, buildTime: 30, age: 2, market: true, max: 1 },
-  // Mina: vai EM CIMA de uma jazida de ouro (onOre); não ocupa a casa (a jazida continua lá).
-  // Pronta: a jazida rende +50% e o seu time tira ouro 25% mais rápido (ver MINE).
+  // Mina: vai EM CIMA de uma jazida de ouro ou de pedra (onOre); não ocupa a casa (a jazida continua lá).
+  // Pronta: a jazida rende +50% e o seu time tira dela 25% mais rápido (ver MINE).
   // Acaba junto com a jazida.
-  mine:     { name: 'Mina',              hp: 300,  size: 1, cost: { wood: 75 }, buildTime: 15, age: 2, onOre: 'gold' },
+  mine:     { name: 'Mina',              hp: 300,  size: 1, cost: { wood: 75 }, buildTime: 15, age: 2, onOre: ['gold', 'stone'] },
   // Mina profunda (Era IV): poço em qualquer lugar livre. Ouro sem fim, mas cada aldeão
   // tira na metade do ritmo (ver DEEP_MINE). Até 3 aldeões por mina, no máximo 2 por jogador.
   deepmine: { name: 'Mina profunda', short: 'Poço',     hp: 600,  size: 2, cost: { wood: 200, stone: 150 }, buildTime: 35, age: 4, deep: true, max: 2 },

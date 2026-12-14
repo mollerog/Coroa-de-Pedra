@@ -500,7 +500,8 @@ function singleSelectionHtml(e) {
   if (e.progress < 1) return `${head}<small>em construção ${Math.floor(e.progress * 100)}%</small>`;
   if (e.type === 'mine') {
     const r = oreOf(e), n = r ? G.units.filter(u => u.state === 'gather' && u.target === r).length : 0;
-    return `${head}<small>restam ${r ? r.amount : 0} de ouro · ${n} minerando · ouro 25% mais rápido</small>`;
+    const what = RESOURCE_NAMES[e.ore || 'gold'];
+    return `${head}<small>restam ${r ? r.amount : 0} de ${what} · ${n} minerando · ${what} 25% mais rápido</small>`;
   }
   if (e.type === 'deepmine') {
     const n = G.units.filter(u => u.state === 'gather' && u.target === e).length;
@@ -915,7 +916,7 @@ const CONTROLS_HTML = `
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); R espelha o prédio (só o desenho) · clique direito ou Esc para · + / −: velocidade do jogo</li>
-  <li>Era II: Mina (em cima de uma jazida de ouro: rende +50% e mais rápido), Mercado (troca comida/madeira por ouro, 1 por jogador) e pesquisas de coleta na Base e no Depósito</li>
+  <li>Era II: Mina (em cima de uma jazida de ouro ou de pedra: rende +50% e mais rápido), Mercado (troca comida/madeira/pedra por ouro, 1 por jogador) e pesquisas de coleta na Base e no Depósito</li>
   <li>Era IV: Mina profunda (em qualquer lugar livre; ouro sem fim, mas pela metade do ritmo; até 3 aldeões cada, no máximo 2)</li>
   <li>Obra prioritária: selecione a fundação e use Prioridade (os construtores vão para ela primeiro)</li>
   <li>Prédio danificado: selecione e use Consertar (chama até 3 aldeões; gasta madeira), ou clique direito nele com aldeões selecionados</li>
@@ -929,7 +930,7 @@ const CONTROLS_HTML = `
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
   <li>Formação (com 2 ou mais unidades): troca entre Retângulo, Linha, Coluna, Caixa e Espalhada; vale para a próxima ordem</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme; Espelhar vira o desenho do prédio (depois de confirmar, sai do modo de construção)</li>
-  <li>Era II: Mina (toque numa jazida de ouro), Mercado e pesquisas de coleta na Base e no Depósito</li>
+  <li>Era II: Mina (toque numa jazida de ouro ou de pedra), Mercado e pesquisas de coleta na Base e no Depósito</li>
   <li>Era IV: Mina profunda: ouro sem fim, mais devagar (até 3 aldeões, no máximo 2 minas)</li>
   <li>Obra prioritária: toque na fundação e use Prioridade</li>
   <li>Prédio danificado: toque nele e use Consertar, ou selecione aldeões e toque no prédio</li>

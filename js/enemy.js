@@ -398,10 +398,10 @@ function economy(ctx) {
   // Depósito na base para pesquisar (se ainda não tem nenhum)
   if (!easy && !buildings.some(b => b.type === 'store') && spare(BUILDINGS.store.cost)) build('store', pickBuilders(villagers, 1), ctx);
 
-  // Mina: na jazida de ouro que mais aldeões dele estão usando
+  // Mina: na jazida de ouro ou de pedra que mais aldeões dele estão usando
   if (!unfinished('mine') && spare(BUILDINGS.mine.cost)) {
     const use = new Map();
-    for (const u of villagers) if (u.state === 'gather' && u.target && u.target.kind === 'r' && u.target.type === 'gold' && !mineAt(u.target)) use.set(u.target, (use.get(u.target) || 0) + 1);
+    for (const u of villagers) if (u.state === 'gather' && u.target && u.target.kind === 'r' && (u.target.type === 'gold' || u.target.type === 'stone') && !mineAt(u.target)) use.set(u.target, (use.get(u.target) || 0) + 1);
     const best = [...use.entries()].sort((a, b) => b[1] - a[1])[0];
     if (best && best[0].amount > 150) {
       const r = best[0], u = villagers.find(v => v.target === r);

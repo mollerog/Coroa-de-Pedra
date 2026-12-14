@@ -195,11 +195,11 @@ export function canPlace(type, x, y, team = 0) { return !placeProblem(type, x, y
 export function placeProblem(type, x, y, team = 0) {
   const s = DEF[type].size;
   if (overMax(team, type)) return `limite de ${DEF[type].max} por jogador`;
-  // Mina: só em cima de uma jazida de ouro sem mina
+  // Mina: só em cima de uma jazida de ouro ou de pedra sem mina
   if (DEF[type].onOre) {
     if (!inBounds(x, y)) return 'fora do mapa';
     const o = G.objectAt[tileIndex(x, y)];
-    if (!o || o.kind !== 'r' || o.type !== DEF[type].onOre) return 'a mina vai em cima de uma jazida de ouro';
+    if (!o || o.kind !== 'r' || !DEF[type].onOre.includes(o.type)) return 'a mina vai em cima de uma jazida de ouro ou de pedra';
     if (mineAt(o)) return 'essa jazida já tem mina';
     return '';
   }

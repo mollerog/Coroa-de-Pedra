@@ -64,6 +64,7 @@ export function buildingSig(b) {
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
+  if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
   return sig;
 }
@@ -559,12 +560,13 @@ function drawMine(b) {
   box(x + 0.57, y + 0.08, w + 0.02, 0.44, 2, frame, 10);                       // viga / lintel
   if (era >= 3) pyramid(x + 0.55, y + 0.06, 0.16, 0.48, 12, 4, ...(era === 3 ? TILE_ROOF : SLATE_ROOF));
   if (era >= 5) finial(x + 0.67, y + 0.29, 12);                                // fecho dourado
-  drawResource({ type: 'gold', x: x + 0.12, y: y + 0.22, amount: 1, id: b.id }); // a jazida
+  const stone = b.ore === 'stone';
+  drawResource({ type: stone ? 'stone' : 'gold', x: x + 0.12, y: y + 0.22, amount: 1, id: b.id }); // a jazida
   // trilho e carrinho com ouro
   box(x + 0.66, y + 0.2, 0.3, 0.03, 0.6, WOOD_DARK); box(x + 0.66, y + 0.38, 0.3, 0.03, 0.6, WOOD_DARK);
   box(x + 0.7, y + 0.6, 0.24, 0.22, 4, ORE_CART);
   const c = worldToScreen(x + 0.82, y + 0.71), z = cam.zoom;
-  ctx.fillStyle = '#f5c623'; ctx.beginPath(); ctx.ellipse(c[0], c[1] - 4.5 * z, 5 * z, 2.4 * z, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = stone ? '#bdb6a6' : '#f5c623'; ctx.beginPath(); ctx.ellipse(c[0], c[1] - 4.5 * z, 5 * z, 2.4 * z, 0, Math.PI, 0); ctx.fill();
   if (era < 4) flag(worldToScreen(x + 0.32, y + 0.27), 26, TEAM_COLORS[team], G.time + b.id);
 }
 
