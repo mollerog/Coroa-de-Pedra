@@ -15,6 +15,7 @@ import { MAP_SIZE } from './config.js';
 import { G, tileIndex, inBounds, canWalk } from './state.js';
 
 // Limite de casas visitadas por busca (cresce no mapa grande: 6000 no 48 e no 96, ~12300 no 192)
+let cost = new Float32Array(0), cameFrom = new Int32Array(0), seenAt = new Uint32Array(0), closedAt = new Uint32Array(0), gen = 0;
 const maxNodes = () => Math.max(6000, MAP_SIZE * 64);
 
 // Recurso (árvore, ouro, frutas) é desenhado menor que a casa: entre dois
@@ -39,11 +40,15 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
   // Já está no lugar: só anda até o centro da própria casa
   if (isGoal(sx, sy)) return [[sx, sy]];
 
+  // Tabelas reaproveitadas entre buscas: a marca da busca atual (gen) diz
+  // se o valor da casa vale nesta busca; assim não é preciso limpar o mapa
+  // inteiro a cada chamada (no mapa de 192 são 36 864 casas).
   const total = MAP_SIZE * MAP_SIZE;
-  const cost = new Float32Array(total).fill(1e9);
-  const cameFrom = new Int32Array(total).fill(-1);
-  const closed = new Uint8Array(total);
-  const heap = new MinHeap();
+  if (seenAt.length !== total) { cost = new Float32Array(total); cameFrom = new Int32Array(total); seenAt = new Uint32Array(total); closedAt = new Uint32Array(total); gen = 0; }
+  if (++gen === 0xffffffff) { seenAt.fill(0); closedAt.fill(0); gen = 1; }
+  const g = gen;
+  const costOf = i => seenAt[i] === g ? cost[i] : 1e9;
+  heap.clear();
 
   // Estimativa de distância (octile) até o objetivo
   const h = (x, y) => {
@@ -52,15 +57,15 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
   };
 
   const start = tileIndex(sx, sy);
-  cost[start] = 0;
+  cost[start] = 0; cameFrom[start] = -1; seenAt[start] = g;
   heap.push(h(sx, sy), start);
 
   let visited = 0, best = start, bestH = h(sx, sy);
   const limit = maxNodes();
   while (heap.size && visited++ < limit) {
     const i = heap.pop();
-    if (closed[i]) continue;
-    closed[i] = 1;
+    if (closedAt[i] === g) continue;
+    closedAt[i] = g;
     const x = i % MAP_SIZE, y = (i / MAP_SIZE) | 0;
 
     if (isGoal(x, y)) return buildPath(cameFrom, start, i);
@@ -72,7 +77,7 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
       const nx = x + dx, ny = y + dy;
       if (!inBounds(nx, ny)) continue;
       const ni = tileIndex(nx, ny);
-      if (closed[ni]) continue;
+      if (closedAt[ni] === g) continue;
       let extra = 0;
       if (!canWalk(ni, team)) {
         if (!breach || !breakable(ni, team)) continue;
@@ -81,8 +86,8 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
       // Diagonal: não corta quina de prédio nem de água (recurso pode)
       if (dx && dy && !(sideOk(tileIndex(x + dx, y), team) && sideOk(tileIndex(x, y + dy), team))) continue;
       const newCost = cost[i] + (dx && dy ? 1.414 : 1) + extra;
-      if (newCost < cost[ni]) {
-        cost[ni] = newCost;
+      if (newCost < costOf(ni)) {
+        cost[ni] = newCost; seenAt[ni] = g;
         cameFrom[ni] = i;
         heap.push(newCost + h(nx, ny), ni);
       }
@@ -108,36 +113,42 @@ export function distanceTo(u, target) {
   return Math.hypot(u.x - target.x, u.y - target.y);
 }
 
-// Fila de prioridade simples (heap binário)
+// Fila de prioridade simples (heap binário) em vetores numéricos, sem criar
+// objetos por item. Mesma ordem de trocas da versão com pares [prioridade, casa].
 class MinHeap {
-  constructor() { this.items = []; }
-  get size() { return this.items.length; }
+  constructor() { this.pr = new Float64Array(1024); this.val = new Int32Array(1024); this.size = 0; }
+  clear() { this.size = 0; }
   push(priority, value) {
-    const a = this.items;
-    a.push([priority, value]);
-    let c = a.length - 1;
+    if (this.size === this.pr.length) {
+      const pr = new Float64Array(this.size * 2), val = new Int32Array(this.size * 2);
+      pr.set(this.pr); val.set(this.val); this.pr = pr; this.val = val;
+    }
+    const P = this.pr, V = this.val;
+    let c = this.size++;
+    P[c] = priority; V[c] = value;
     while (c) {
       const p = (c - 1) >> 1;
-      if (a[p][0] <= a[c][0]) break;
-      [a[p], a[c]] = [a[c], a[p]];
+      if (P[p] <= P[c]) break;
+      const tp = P[p], tv = V[p]; P[p] = P[c]; V[p] = V[c]; P[c] = tp; V[c] = tv;
       c = p;
     }
   }
   pop() {
-    const a = this.items, top = a[0], last = a.pop();
-    if (a.length) {
-      a[0] = last;
+    const P = this.pr, V = this.val, top = V[0], n = --this.size;
+    if (n) {
+      P[0] = P[n]; V[0] = V[n];
       let c = 0;
       for (;;) {
         const l = 2 * c + 1, r = l + 1;
         let m = c;
-        if (l < a.length && a[l][0] < a[m][0]) m = l;
-        if (r < a.length && a[r][0] < a[m][0]) m = r;
+        if (l < n && P[l] < P[m]) m = l;
+        if (r < n && P[r] < P[m]) m = r;
         if (m === c) break;
-        [a[m], a[c]] = [a[c], a[m]];
+        const tp = P[m], tv = V[m]; P[m] = P[c]; V[m] = V[c]; P[c] = tp; V[c] = tv;
         c = m;
       }
     }
-    return top[1];
+    return top;
   }
 }
+const heap = new MinHeap();
