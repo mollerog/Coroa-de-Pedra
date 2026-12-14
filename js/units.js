@@ -434,7 +434,7 @@ function updateBuild(u, dt) {
 const REPAIR_TIME_FACTOR = 1.5;   // consertar tudo leva 1,5x o tempo de obra (1 aldeão)
 export function repairCostPerHp(b) {
   const c = DEF[b.type].cost || {};
-  const value = (c.wood || 0) + (c.gold || 0) + (c.food || 0) || 300;   // castelo não tem custo: vale como 300
+  const value = (c.wood || 0) + (c.gold || 0) + (c.food || 0) + (c.stone || 0) || 300;   // castelo não tem custo: vale como 300
   return value * 0.5 / b.maxHp;
 }
 

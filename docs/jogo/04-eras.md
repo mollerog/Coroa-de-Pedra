@@ -26,7 +26,7 @@ O alcance da Base é medido do centro dela e ganha +1,5 (e +1 com Seteiras), com
 | IV | Oficina de cerco, Balista, Mina profunda, Pedreira profunda | Lanceiro a cavalo, Catapulta | Ferreiro nível 3; Carroça, Arco longo, Rotação de culturas, Barda |
 | V | — | Arcabuzeiro, Bombarda | Contrapeso |
 
-O aviso que o jogo mostra ao subir de era (campo `unlocks`) resume isso, mas deixa coisas de fora (ver [09-divergencias.md](09-divergencias.md)).
+O aviso que o jogo mostra ao subir de era (campo `unlocks`) é um resumo desta tabela.
 
 ## Visual
 

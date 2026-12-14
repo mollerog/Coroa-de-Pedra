@@ -174,14 +174,14 @@ export const UNITS = {
 
 // ---------------------------------------------------------------------
 // Pesquisas do Ferreiro (3 níveis cada; o 3º na Era IV). Valem só para o time que pesquisou.
-//   melee  = +2 de ataque por nível para Lanceiro e Cavaleiro
-//   ranged = +1 de ataque por nível para Arqueiro (flechas do castelo também)
-//   armor  = -1 de dano recebido por nível nas tropas (nunca menos que 1)
+//   melee  = +2 de ataque por nível para quem luta de perto (menos aldeão e cerco)
+//   ranged = +1 de ataque por nível para quem atira (menos cerco) e para Base, Torre e Balista
+//   armor  = -1 de dano recebido por nível em toda unidade menos o aldeão (nunca menos que 1)
 // ---------------------------------------------------------------------
 export const TECHS = {
-  melee:  { name: 'Forja',       desc: '+2 de ataque para quem luta de perto (Lanceiro, Cavaleiro, Lanceiro a cavalo)',
+  melee:  { name: 'Forja',       desc: '+2 de ataque para quem luta de perto (Lanceiro, Cavaleiro, Lanceiro a cavalo, Explorador)',
             levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 200, gold: 150 }, time: 40 }, { cost: { food: 300, gold: 250 }, time: 55 }] },
-  ranged: { name: 'Flechas de ferro', short: 'Flechas', desc: '+1 de ataque para Arqueiros (a pé e a cavalo) e flechas do castelo',
+  ranged: { name: 'Flechas de ferro', short: 'Flechas', desc: '+1 de ataque para quem atira (Arqueiro, Arqueiro a cavalo, Arcabuzeiro) e para Base, Torre e Balista',
             levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 150, gold: 125 }, time: 40 }, { cost: { food: 250, gold: 225 }, time: 55 }] },
   armor:  { name: 'Cota de malha', short: 'Armadura', desc: '-1 de dano recebido pelas tropas',
             levels: [{ cost: { food: 100, gold: 75 }, time: 30 }, { cost: { food: 200, gold: 175 }, time: 45 }, { cost: { food: 300, gold: 275 }, time: 60 }] },
@@ -209,7 +209,7 @@ export const BUILDINGS = {
                 heavy: true, bonus: { cavalry: 18, catapult: 40, bombard: 40 } },
   // Oficina de cerco (Era IV): catapulta; na Era V, bombarda
   siege:    { name: 'Oficina de cerco',  hp: 650,  size: 3, cost: { wood: 220, gold: 80 }, buildTime: 35, train: ['catapult', 'bombard'], age: 4 },
-  // A fortaleza é o castelo do inimigo: mesmos números do seu castelo
+  // Base do inimigo (Vermelho): mesmos números da sua Base
   camp:     { name: 'Base inimiga',      hp: 800,  size: 4, pop: 5, drop: true, train: ['villager', 'scout'], base: true },
   // Capela: cura +hp/s quem está a até r casas e fora de combate (não
   // apanhou nos últimos "calm" segundos). Treina o Curandeiro.
@@ -267,7 +267,7 @@ export const CITY_TECHS = {
   cart:    { name: 'Carroça', short: 'Carroça', at: 'base', icon: 'cart', age: 4, time: 45, cost: { food: 300, wood: 150 }, needs: 'wheelbarrow',
     desc: 'Mais +5 de carga (20) e aldeões mais 10% rápidos.' },
   arrowslits: { name: 'Seteiras', short: 'Seteiras', at: 'base', icon: 'arrowslits', age: 3, time: 30, cost: { wood: 100, stone: 100 },
-    desc: 'Torres e Base atiram 1 casa mais longe.' },
+    desc: 'Base, Torre e Balista atiram 1 casa mais longe.' },
   bowsaw:  { name: 'Serra de arco', short: 'Serra', at: 'store', icon: 'saw', age: 3, time: 35, cost: { food: 150, wood: 100 }, needs: 'axe',
     desc: 'Madeira mais 15% rápida.' },
   shaft:   { name: 'Poço escorado', short: 'Poço', at: 'store', icon: 'shaft', age: 3, time: 35, cost: { food: 200, wood: 100 }, needs: 'mining',
@@ -302,13 +302,13 @@ export const CITY_TECHS = {
 export const AGES = [
   { name: 'Era do Acampamento', short: 'Era I',   base: { name: 'Acampamento', hp: 800 } },
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 200 },                        time: 25,
-    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Torre, Portão de madeira e Ferreiro' },
+    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Ferreiro, Torre, Portões de madeira, Mina, Mercado e pesquisas de coleta' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, stone: 100, gold: 100 }, time: 40,
-    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Curandeiro, Muralha e Portão de pedra, pesquisa Muralhas de pedra e nível 2 do Ferreiro' },
+    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Curandeiro, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, novas pesquisas e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, stone: 200, gold: 200 }, time: 55,
-    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Lanceiro a cavalo, Oficina de cerco/Catapulta, Balista e nível 3 do Ferreiro' },
+    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Lanceiro a cavalo, Oficina de cerco/Catapulta, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, stone: 300, gold: 400 }, time: 70,
-    base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda e Arcabuzeiro' },
+    base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda, Arcabuzeiro e Contrapeso' },
 ];
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 

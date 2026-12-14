@@ -80,7 +80,7 @@ Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de per
 | Catapulta | — | — | ✔ | Contrapeso (+1 alcance) |
 | Bombarda | — | — | ✔ | — |
 
-A regra no código é: Forja vale para todo corpo a corpo que não é aldeão nem cerco; Flechas de ferro vale para todo o resto que não é aldeão nem cerco; Cota de malha vale para toda unidade que não é aldeão. Por isso o Explorador ganha Forja e o Arcabuzeiro ganha Flechas de ferro, embora os textos do jogo não digam (ver [09-divergencias.md](09-divergencias.md)).
+A regra no código é: Forja vale para todo corpo a corpo que não é aldeão nem cerco; Flechas de ferro vale para todo o resto que não é aldeão nem cerco; Cota de malha vale para toda unidade que não é aldeão. Por isso o Explorador ganha Forja e o Arcabuzeiro ganha Flechas de ferro (os textos do jogo dizem isso desde a v0.44.1).
 
 ## Aparência por era
 

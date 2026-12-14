@@ -1,6 +1,6 @@
 # Coroa de Pedra · Documentação do jogo
 
-Referência completa do jogo, tirada do código da **v0.44.0** (commit `efc4d5f`). Todos os números vêm de `js/config.js` e das regras em `js/*.js`; nada aqui foi estimado. Quando o código mudar, estes arquivos precisam ser atualizados junto (ver "Como manter").
+Referência completa do jogo, tirada do código da **v0.44.1**. Todos os números vêm de `js/config.js` e das regras em `js/*.js`; nada aqui foi estimado. Quando o código mudar, estes arquivos precisam ser atualizados junto (ver "Como manter").
 
 ## O jogo em uma frase
 
