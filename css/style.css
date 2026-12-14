@@ -88,6 +88,7 @@ html, body {
   padding: 6px 14px; font-weight: 600; pointer-events: none; opacity: 0; transition: opacity .3s;
   white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis;
 }
+#toast.urgent { background: rgba(110, 16, 10, .95); border-color: #ff6a55; color: #fff; font-size: 1.05em; }
 
 /* ---------- painel de baixo ---------- */
 /* Altura FIXA: se o painel mudasse de altura, o mapa seria redimensionado
@@ -176,6 +177,7 @@ summary { cursor: pointer; font-weight: 700; color: var(--gold); padding: 6px 0;
 }
 #updateBar span { white-space: nowrap; }
 #updateBar button { flex: none; min-height: 34px; padding: 0 12px; background: #1a1a1a; color: var(--gold); border-color: #1a1a1a; }
+#updateBar button.x { padding: 0 10px; background: transparent; color: #1a1a1a; border-color: transparent; font-size: 18px; }
 
 /* ---------- ícones ---------- */
 img.ic, img.ic-r, img.ic-h, img.qx { display: inline-block; pointer-events: none; user-select: none; -webkit-user-drag: none; }

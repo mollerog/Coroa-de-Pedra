@@ -17,7 +17,7 @@ import { buildGround } from './render/ground.js';
 import { render } from './render/renderer.js';
 import { drawMinimap, redrawMinimapBase } from './render/minimap.js';
 import { setupInput, updateKeyboardCamera } from './input.js';
-import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic } from './ui.js';
+import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic, tickToasts, resetToasts } from './ui.js';
 import { buildIcons } from './render/icons.js';
 import { setupTitleScene, updateTitle } from './title.js';
 
@@ -33,6 +33,7 @@ function startGame(level) {
   newMap(level);
   initFog(prefs.fog);
   clearSave();
+  resetToasts();
   app.speed = 1;
   cam.zoom = view.w < 700 ? 0.85 : 1;
   goHome();
@@ -47,6 +48,7 @@ function startGame(level) {
 // Continua a partida salva no aparelho
 function continueGame() {
   if (!loadGame()) { toTitle(); return; }
+  resetToasts();
   buildGround();
   redrawMinimapBase();
   updateFog(0, true);
@@ -96,6 +98,7 @@ function loop(now) {
     if (app.running && !app.paused && (uiTimer -= dt) <= 0) { uiTimer = 0.2; updateUI(); }
     if ((minimapTimer -= dt) <= 0) { minimapTimer = 0.25; drawMinimap(); }
   }
+  tickToasts();
   render();
   requestAnimationFrame(loop);
 }

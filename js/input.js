@@ -16,14 +16,14 @@
 // =====================================================================
 import { BUILDINGS } from './config.js';
 import { G, cam, app } from './state.js';
-import { screenToWorld, clampCamera, zoomAt } from './camera.js';
+import { screenToWorld, clampCamera, zoomAt, clampZoom } from './camera.js';
 import { canvas } from './render/draw.js';
 import { selectionBox } from './render/renderer.js';
 import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt, attackMoveAt } from './commands.js';
 import { placeBuilding, placeWall, isLine, canRotate, rotateWall } from './buildings.js';
-import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, vmgrOpen, closeVillagerPanel } from './ui.js';
+import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, vmgrOpen, closeVillagerPanel, toast } from './ui.js';
 import { sfx } from './audio.js';
 
 export const keysDown = new Set();
@@ -33,6 +33,7 @@ let drag = null;              // arrasto em andamento
 let pinch = null;             // pinça em andamento
 let mouseAt = null;           // posição do mouse sobre o mapa (borda move câmera)
 const DRAG_THRESHOLD = 8;     // px antes de contar como arrasto
+const ZOOM_STEP = 1.12, WHEEL_GAP = 70;   // zoom da roda: 12% por passo, no máximo 1 passo a cada 70 ms
 
 const localPos = e => {
   const r = canvas.getBoundingClientRect();
@@ -47,25 +48,32 @@ export function setupInput() {
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerleave', () => { mouseAt = null; });
   addEventListener('blur', () => { mouseAt = null; });
+  // Roda: um nível de zoom (ZOOM_STEP) por vez, no máximo um a cada
+  // WHEEL_GAP ms. Um giro rápido (muitos eventos) não pula do mapa
+  // inteiro ao close; o touchpad (deltas pequenos) acumula até dar um passo.
+  let wheelAcc = 0, wheelAt = 0;
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     const [x, y] = localPos(e);
-    // Passo pequeno e proporcional ao giro (touchpad gira pouco, roda gira muito)
-    const step = Math.min(0.08, Math.abs(e.deltaY) / 1200 + 0.02);
-    zoomAt(x, y, cam.zoom * (e.deltaY < 0 ? 1 + step : 1 / (1 + step)));
+    const now = performance.now();
+    if (now - wheelAt > 400) wheelAcc = 0;   // resto de um giro antigo não conta
+    wheelAcc += e.deltaMode ? e.deltaY * 40 : e.deltaY;
+    if (Math.abs(wheelAcc) < 40 || now - wheelAt < WHEEL_GAP) return;
+    wheelAt = now;
+    zoomAt(x, y, cam.zoom * (wheelAcc < 0 ? ZOOM_STEP : 1 / ZOOM_STEP));
+    wheelAcc = 0;
   }, { passive: false });
 
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     keysDown.add(k);
     if (e.key === 'Escape' && G) {
+      // Qualquer modo (construir, muralha, reunião, grupo, atacar movendo)
+      // sai de uma vez, antes de fechar painel ou desselecionar
+      const mode = G.placing || G.lineStart || G.groupMode || G.rallyMode || G.attackMove;
       if (app.paused) resumeGame();
+      else if (mode) { G.placing = null; G.lineStart = null; G.placeAt = false; G.groupMode = false; G.rallyMode = false; G.attackMove = false; toast(null); }
       else if (vmgrOpen()) closeVillagerPanel();
-      else if (G.groupMode) G.groupMode = false;
-      else if (G.rallyMode) G.rallyMode = false;
-      else if (G.lineStart) { G.lineStart = null; G.placeAt = false; }
-      else if (G.placing) { G.placing = null; G.placeAt = false; }
-      else if (G.attackMove) G.attackMove = false;
       else if (G.selection.length) G.selection = [];
       else showPauseMenu();
       refreshActions();
@@ -137,7 +145,7 @@ function onMove(e) {
 
   if (pinch && pointers.size >= 2) {
     const [a, b] = [...pointers.values()];
-    cam.zoom = Math.max(0.45, Math.min(1.8, pinch.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.dist));
+    cam.zoom = clampZoom(pinch.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.dist);
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     cam.x = pinch.cam[0] - (mid[0] - pinch.mid[0]) / cam.zoom;
     cam.y = pinch.cam[1] - (mid[1] - pinch.mid[1]) / cam.zoom;
@@ -208,7 +216,8 @@ function onUp(e) {
     else if (d.touch) { G.hover = screenToWorld(x, y); G.placeAt = true; }   // celular: mostra a prévia e espera confirmar
     // Mouse: cada clique esquerdo põe uma (continua no modo enquanto der
     // para pagar); clique direito ou Esc para de construir
-    else placeBuilding(...screenToWorld(x, y));
+    // Construção em cadeia: o modo continua; o aviso diz como parar
+    else if (placeBuilding(...screenToWorld(x, y)) && G.placing) toast('Clique para construir outra · botão direito ou Esc para parar');
     refreshActions(); updateUI();
     return;
   }

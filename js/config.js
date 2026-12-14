@@ -18,6 +18,8 @@ export const MAX_WALL_LINE = 24;      // máximo de peças de muralha num só tr
 // Raio (em casas) em que o aldeão procura outro recurso do mesmo tipo
 // quando o que ele estava coletando acaba.
 export const RESOURCE_SEARCH_RADIUS = 10;
+// Seu aldeão sem recurso igual por perto procura até essa distância (só no que você já viu)
+export const FAR_GATHER_RADIUS = 26;
 
 // ---------------------------------------------------------------------
 // Dificuldade do inimigo
@@ -31,6 +33,8 @@ export const RESOURCE_SEARCH_RADIUS = 10;
 //                      leva no máximo esse número + 1 unidades)
 //   attackGrowth     = quanto o exército mínimo cresce a cada ataque
 //   attackGap        = segundos mínimos entre uma onda e a próxima
+//   waveCap          = (opcional) toda onda leva no máximo o exército mínimo
+//                      + 1, e nunca mais que waveCap (sem ele, só a 1ª é limitada)
 //   courage          = só ataca se o exército dele for X vezes o seu
 //                      (1.5 = precisa ser 50% maior; 1.0 = basta empatar)
 //   secondBarracksAt = com quantos aldeões constrói um 2º quartel
@@ -42,9 +46,13 @@ export const RESOURCE_SEARCH_RADIUS = 10;
 //   healers          = quantos curandeiros ele mantém (precisa de Capela)
 //   siege            = quantas máquinas de cerco ele mantém
 // ---------------------------------------------------------------------
+// Onda travada: atacante que fica RAID_STUCK s sem chegar mais perto da sua
+// base e sem bater em nada recebe nova ordem; se travar de novo, volta para casa
+// (a onda acaba e o cronômetro da próxima reaparece)
+export const RAID_STUCK = 25;
 export const DEBUG_SPEED = 10;   // Debug Infinity: quanto mais rápido o jogador faz as coisas
 export const DIFFICULTY = {
-  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, attackGap: 150, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0, maxAge: 3, healers: 1, siege: 0 },
+  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, attackGap: 270, waveCap: 6, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0, maxAge: 3, healers: 1, siege: 0 },
   normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 2, attackGap: 110, courage: 1.2, secondBarracksAt: 99, maxArmy: 10, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, siege: 2 },
   hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3 },
   // Debug: evolui como o Difícil (até a Era V, exército grande), mas nunca
@@ -244,8 +252,8 @@ export const BUILD_TABS = {
 //   para coletar 1 unidade
 // ---------------------------------------------------------------------
 export const RESOURCES = {
-  tree:  { name: 'Árvore',            amount: 100, gives: 'wood', gatherTime: 0.7 },
-  gold:  { name: 'Jazida de ouro',      amount: 400, gives: 'gold', gatherTime: 0.9 },
+  tree:  { name: 'Árvore',            amount: 100, gives: 'wood', gatherTime: 0.8 },
+  gold:  { name: 'Jazida de ouro',      amount: 400, gives: 'gold', gatherTime: 1.2 },
   berry: { name: 'Arbusto de frutas', amount: 150, gives: 'food', gatherTime: 0.6 },
 };
 export const CARRY_CAPACITY = 10;   // quanto o aldeão carrega antes de entregar (Carrinho de mão: +5)

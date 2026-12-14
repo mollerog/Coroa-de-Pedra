@@ -118,7 +118,7 @@ function updateAge(b, dt) {
   b.maxHp = next.base.hp; b.hp += grow;
   G.effects.push({ kind: 'dust', x: b.x + b.size / 2, y: b.y + b.size / 2, t: 0, duration: 1 });
   if (b.team === 0) { toast(`${next.name}! Sua base virou ${next.base.name}. Liberado: ${next.unlocks}`, 1); sfx('age'); refreshActions(); }
-  else toast(`O inimigo chegou à ${next.name}`, 1);
+  else toast(`O inimigo chegou à ${next.name}`);
 }
 
 // Requisito de era de uma construção/pesquisa ('' = liberado)

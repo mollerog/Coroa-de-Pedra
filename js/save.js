@@ -34,7 +34,7 @@ export function saveGame() {
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(),
     time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, nextId: G.nextId,
-    lastAlert: G.lastAlert, seen: G.seen || {}, waveWarned: !!G.waveWarned,
+    lastAlert: G.lastAlert, seen: G.seen || {}, waveWarned: +G.waveWarned || 0,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
     tile: Array.from(G.tile), shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
     fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join('') } : null,
@@ -67,7 +67,7 @@ export function loadGame() {
     tile: Uint8Array.from(d.tile), shade: Float32Array.from(d.shade),
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
-    over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, waveWarned: d.waveWarned,
+    over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, waveWarned: +d.waveWarned || 0,
     groups: {},
   };
   // água bloqueia; construções (menos fazenda) e recursos ocupam as casas

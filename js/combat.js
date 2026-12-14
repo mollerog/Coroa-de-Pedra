@@ -83,6 +83,7 @@ export function damage(target, amount, source) {
   target.hp -= amount;
   target.hitFlash = 0.15;
   target.lastHit = G.time;   // reparo e cura da Capela esperam o combate acabar
+  if (source) source.lastStrike = G.time;   // atacante da IA batendo não conta como travado
   // Revide: soldados parados revidam. Quem marcha para lutar também
   // (mesmo andando ou atacando um prédio): unidade que bate tem prioridade.
   if (isFighter(target) && source && !source.dead && source.kind === 'u') {
@@ -98,7 +99,7 @@ export function damage(target, amount, source) {
     // Guarda onde foi o ataque (para o botão "Ir até o ataque" e o minimapa)
     const x = target.size ? target.x + target.size / 2 : target.x, y = target.size ? target.y + target.size / 2 : target.y;
     G.alertAt = { x, y, time: G.time };
-    if (G.time - G.lastAlert > 10) { G.lastAlert = G.time; toast('Você está sendo atacado!', 1); sfx('alert'); }
+    if (G.time - G.lastAlert > 10) { G.lastAlert = G.time; toast('Você está sendo atacado!', 2); sfx('alert'); }
   }
   if (target.hp <= 0) kill(target);
 }

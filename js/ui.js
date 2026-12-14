@@ -14,6 +14,7 @@ import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLi
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
 import { rangeOf } from './combat.js';
+import { nextWaveIn } from './enemy.js';
 
 const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -54,18 +55,53 @@ function costHtml(cost) {
 const hpBar = f => `<span class="hp"><i style="width:${Math.max(0, Math.min(1, f)) * 100}%"></i></span>`;
 
 // ---------- avisos rápidos ----------
-// prio: 0 = comum, 2 = urgente (ataque). Um aviso comum não apaga um
-// urgente que ainda está na tela. toast(null) esconde o aviso atual.
-let toastTimer = 0, toastPrio = -1;
+// prio: 0 = comum, 1 = importante, 2 = urgente (ataque, em vermelho).
+// Somem sozinhos (TOAST_SECONDS). Vários juntos entram numa fila curta;
+// o urgente passa na frente e nenhum aviso comum o cobre. toast(null)
+// esconde o aviso atual (se não for urgente). O tempo é contado pelo laço
+// do jogo (tickToasts), não por setTimeout.
+const TOAST_SECONDS = [4, 5, 6], TOAST_MIN = 1.5, TOAST_QUEUE = 3;
+let toastNow = null, toastQueue = [];
+const clock = () => performance.now() / 1000;
 export function toast(text, prio = 0) {
+  if (text == null) {
+    if (toastNow && toastNow.prio < 2) toastNow.until = 0;
+    toastQueue = toastQueue.filter(t => t.prio >= 2);
+    return tickToasts();
+  }
+  const t = { text, prio, until: 0 };
+  if (toastNow && toastNow.text === text && toastNow.until > clock()) { toastNow.until = clock() + TOAST_SECONDS[prio]; return; }
+  if (!toastNow || toastNow.until <= clock() || prio > toastNow.prio) showToast(t);
+  else {
+    toastQueue = toastQueue.filter(q => q.text !== text);
+    if (prio >= 2) toastQueue.unshift(t); else toastQueue.push(t);
+    toastQueue.sort((x, y) => y.prio - x.prio);
+    toastQueue.splice(TOAST_QUEUE);
+    // tem fila: o aviso atual (se não for urgente) encurta
+    if (toastNow.prio < 2) toastNow.until = Math.min(toastNow.until, toastNow.shown + TOAST_MIN);
+  }
+}
+function showToast(t) {
   const el = $('toast');
-  if (text == null) { if (toastPrio < 2) { el.style.opacity = 0; toastPrio = -1; clearTimeout(toastTimer); } return; }
-  if (prio < toastPrio) return;
-  el.textContent = text;
+  t.shown = clock(); t.until = t.shown + TOAST_SECONDS[t.prio];
+  toastNow = t;
+  el.textContent = t.text;
+  el.classList.toggle('urgent', t.prio >= 2);
   el.style.opacity = 1;
-  toastPrio = prio;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.style.opacity = 0; toastPrio = -1; }, prio >= 2 ? 4000 : 2400);
+}
+// Chamado a cada quadro pelo main.js
+export function tickToasts() {
+  if (!toastNow || toastNow.until > clock()) return;
+  const next = toastQueue.shift();
+  if (next) { showToast(next); return; }
+  $('toast').style.opacity = 0;
+  toastNow = null;
+}
+// Partida nova/continuada: nada de aviso herdado da anterior
+export function resetToasts() {
+  toastNow = null; toastQueue = [];
+  $('toast').style.opacity = 0;
+  $('toast').classList.remove('urgent');
 }
 
 // O que falta para pagar um custo (texto curto para aviso)
@@ -115,7 +151,7 @@ function placingActions() {
   const cancel = { id: 'cancel', icon: 'cancel', label: 'Cancelar', sub: name };
   if (isLine(G.placing)) return lineActions(name, cancel, cost);
   // O custo continua à vista enquanto se escolhe o lugar
-  if (!G.placeAt) return [{ id: 'hint', icon: G.placing, label: isTouch() ? 'Toque no mapa' : 'Clique no mapa',
+  if (!G.placeAt) return [{ id: 'hint', icon: G.placing, label: isTouch() ? 'Toque no mapa' : G.placedOne ? 'Clique: outra' : 'Clique no mapa',
     sub: cost, title: isTouch() ? 'Toque onde construir ' + name : 'Clique onde construir ' + name + ' (botão direito ou Esc: parar)', inert: true }, cancel];
   const [x, y] = ghostPosition(...G.hover);
   const why = placeProblem(G.placing, x, y);
@@ -300,7 +336,7 @@ function onActionClick(e) {
       if (overMax(0, arg)) { toast(`Limite de ${BUILDINGS[arg].max} ${BUILDINGS[arg].name} por jogador`); return; }
       if (!canAfford(BUILDINGS[arg].cost)) { toast('Recursos insuficientes'); return; }
       G.placing = arg; G.placeAt = false; G.placedOne = false; G.lineStart = null;
-      if (isLine(arg)) { toast(isTouch() ? 'Toque onde a muralha começa' : 'Clique onde a muralha começa e depois onde termina'); break; }
+      if (isLine(arg)) { toast(isTouch() ? 'Toque onde a muralha começa' : 'Clique onde a muralha começa e depois onde termina · Esc para parar'); break; }
       if (BUILDINGS[arg].wide) { toast(`${isTouch() ? 'Toque' : 'Clique'} no meio de 3 peças de ${BUILDINGS[BUILDINGS[arg].onWall].name.toLowerCase()} em linha`); break; }
       if (BUILDINGS[arg].onWall) { toast(`${isTouch() ? 'Toque' : 'Clique'} numa peça de ${BUILDINGS[BUILDINGS[arg].onWall].name.toLowerCase()} para virar portão`); break; }
       if (isTouch()) { previewAtCenter(); toast('Toque no mapa para mudar o lugar'); }   // celular: a prévia já aparece no meio da tela
@@ -558,8 +594,23 @@ function onSelectionClick(e) {
   updateUI();
 }
 
+// Dica de Fazenda: sem fazenda e com a comida ou as frutas perto da base
+// acabando (antes de a comida zerar). Repete no máximo a cada 2 min.
+const FARM_HINT = { food: 80, foodAfter: 180, berries: 120, every: 120 };
+function farmHint() {
+  if (G.time - (G.farmHintAt ?? -999) < FARM_HINT.every || G.time < 60) return;
+  if (G.buildings.some(b => b.team === 0 && b.type === 'farm')) return;
+  const keep = G.buildings.find(b => b.type === 'keep');
+  if (!keep) return;
+  const berries = G.resources.reduce((s, r) => s + (r.type === 'berry' && Math.hypot(r.x - keep.x - 2, r.y - keep.y - 2) < 14 ? r.amount : 0), 0);
+  if (berries >= FARM_HINT.berries && (G.res.food >= FARM_HINT.food || G.time < FARM_HINT.foodAfter)) return;
+  G.farmHintAt = G.time;
+  toast(berries < FARM_HINT.berries ? 'As frutas estão acabando: construa uma Fazenda (Economia) para ter comida sem fim' : 'Comida baixa: construa uma Fazenda (Economia)', 1);
+}
+
 // ---------- atualização (5x por segundo) ----------
 const ALERT_SECONDS = 12;
+const WAVE_TIMER_AT = 180;   // o cronômetro da onda aparece nos últimos 3 min
 export function updateUI() {
   $('food').textContent = Math.floor(G.res.food);
   $('wood').textContent = Math.floor(G.res.wood);
@@ -568,17 +619,21 @@ export function updateUI() {
   $('pop').textContent = used + '/' + cap;
   $('popBox').classList.toggle('full', used >= cap);
 
-  const attacking = G.units.some(u => u.team === 1 && u.raider);
-  // Aviso antes do 1º ataque: contagem regressiva no último minuto
-  const d = DIFFICULTY[G.ai.level], left = d.firstAttackAt - G.time;
-  const soon = !G.ai.attacks && left > 0 && left <= 60;
-  const narrow = view.w < 600;
+  const attacking = G.units.some(u => u.team === 1 && u.raider && !u.dead);
+  // Cronômetro da próxima onda (volta sempre que a onda acaba). É o mínimo:
+  // a onda só sai quando o exército dele estiver pronto.
+  const d = DIFFICULTY[G.ai.level], left = attacking ? null : nextWaveIn();
+  const timer = left != null && left <= WAVE_TIMER_AT && ageOf(1) >= 2;
+  const soon = timer && left <= 60;
+  const narrow = view.w < 600, wave = G.ai.attacks + 1;
   $('wave').textContent = attacking ? `${narrow ? 'Ataque!' : 'Inimigo atacando!'} · ${formatTime(G.time)}`
-    : soon ? `${narrow ? 'Ataque' : '1º ataque em'} ~${formatTime(left)}${narrow ? '' : ' · ' + formatTime(G.time)}`
+    : timer ? (left > 0 ? `${narrow ? 'Onda' : wave + 'ª onda em'} ~${formatTime(left)}` : `${narrow ? 'Onda' : wave + 'ª onda'} a qualquer momento`) + (narrow ? '' : ' · ' + formatTime(G.time))
     : `${AGES[ageOf(0) - 1].short}${view.w < 600 ? '' : ' · ' + d.name} · ${formatTime(G.time)}`;
   $('wave').classList.toggle('alert', attacking);
-  $('wave').classList.toggle('soon', soon);
-  if (soon && !G.waveWarned) { G.waveWarned = true; toast('O inimigo vai atacar em ~1 minuto: treine tropas ou faça uma Torre', 1); }
+  $('wave').classList.toggle('soon', !!soon);
+  if (soon && left > 0 && (+G.waveWarned || 0) < wave) { G.waveWarned = wave; toast(`${wave === 1 ? 'O inimigo vai atacar' : 'Nova onda'} em ~1 minuto: treine tropas ou faça uma Torre`, 1); }
+
+  farmHint();
 
   // Botões rápidos
   const idleN = G.units.filter(u => u.team === 0 && u.type === 'villager' && u.state === 'idle').length;
@@ -661,7 +716,7 @@ function popFullShortcut() {
   if (!canAfford(BUILDINGS.house.cost)) { toast('Falta madeira para a casa (30)'); refreshActions(); updateUI(); return; }
   G.placing = 'house'; G.placeAt = false; G.attackMove = false; G.placedOne = false;
   if (isTouch()) previewAtCenter();
-  toast((from ? `Nenhum aldeão parado: chamei um que estava ${from}. ` : '') + (isTouch() ? 'Toque no mapa onde construir a casa' : 'Clique onde construir a casa'));
+  toast((from ? `Nenhum aldeão parado: chamei um que estava ${from}. ` : '') + (isTouch() ? 'Toque no mapa onde construir a casa' : 'Clique onde construir a casa · botão direito ou Esc para parar'));
   refreshActions(); updateUI();
 }
 
@@ -838,16 +893,32 @@ export function setupUI(startGame, toTitle) {
 const versionHtml = () => `<p class="version">Versão ${VERSION} · ${VERSION_DATE}</p>`;
 
 // Pergunta ao servidor qual é a versão publicada (sem cache) e compara com a que está rodando.
+// "Atualizar" baixa de novo (ignorando o cache do navegador) a página e todos
+// os módulos antes de recarregar: só location.reload() podia trazer os .js
+// antigos do cache e a versão continuava a mesma, com o aviso em loop.
+// Se mesmo assim a versão não mudar, o aviso não volta nesta sessão.
+const UPDATE_KEY = 'cp_update_tried';
 export async function checkForUpdate() {
   try {
     const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) return;
     const { version } = await r.json();
     if (!version || version === VERSION || document.getElementById('updateBar')) return;
+    if (sessionStorage.getItem(UPDATE_KEY) === version) return;   // já tentou atualizar para ela
     const bar = document.createElement('div');
     bar.id = 'updateBar';
-    bar.innerHTML = `<span>Nova versão ${version}</span><button>Atualizar</button>`;
-    bar.querySelector('button').onclick = () => location.reload();
+    bar.innerHTML = `<span>Nova versão ${version}</span><button>Atualizar</button><button class="x" title="Fechar">×</button>`;
+    const [go, close] = bar.querySelectorAll('button');
+    go.onclick = async () => {
+      go.disabled = true; go.textContent = 'Baixando…';
+      sessionStorage.setItem(UPDATE_KEY, version);
+      if (app.running) saveGame();
+      const urls = ['./', 'index.html', 'css/style.css', 'version.json',
+        ...[...document.querySelectorAll('link[rel=modulepreload]')].map(l => l.getAttribute('href'))];
+      await Promise.allSettled(urls.map(u => fetch(u, { cache: 'reload' })));
+      location.reload();
+    };
+    close.onclick = () => { sessionStorage.setItem(UPDATE_KEY, version); bar.remove(); };
     document.body.appendChild(bar);
   } catch { /* offline ou abrindo direto do arquivo: ignora */ }
 }

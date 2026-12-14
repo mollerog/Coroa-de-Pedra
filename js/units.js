@@ -3,7 +3,7 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
-import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B, DEEP_MINE } from './config.js';
+import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B, DEEP_MINE } from './config.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
@@ -11,6 +11,7 @@ import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget } fro
 import { removeResource, kill } from './entities.js';
 import { raid } from './enemy.js';
 import { toast } from './ui.js';
+import { tileSeen } from './fog.js';
 import { sfx } from './audio.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
@@ -200,6 +201,21 @@ export function findNextResource(u, type) {
   if (!best && type === 'berry') {
     best = findFreeFarm(home, u);
     if (best) u.gatherType = 'farm';
+  }
+  // Seu aldeão: nada perto? Vai até o mais próximo que você já viu, mais longe
+  // (longe da base inimiga), em vez de ficar parado.
+  if (!best && u.team === 0 && RESOURCES[type]) best = farResource(u, home, type);
+  return best;
+}
+function farResource(u, home, type) {
+  const enemy = G.buildings.filter(b => b.team === 1);
+  let best = null, bestScore = 1e9;
+  for (const r of G.resources) {
+    if (r.type !== type || (u.skip && u.skip.has(r)) || !tileSeen(r.x, r.y)) continue;
+    const d = Math.hypot(r.x + 0.5 - home.x, r.y + 0.5 - home.y);
+    if (d > FAR_GATHER_RADIUS || enemy.some(b => Math.hypot(b.x + b.size / 2 - r.x, b.y + b.size / 2 - r.y) < 10)) continue;
+    const score = d + (exposed(r) ? 0 : 4);
+    if (score < bestScore) { bestScore = score; best = r; }
   }
   return best;
 }

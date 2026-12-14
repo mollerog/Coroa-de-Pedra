@@ -16,7 +16,7 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF } from './config.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK } from './config.js';
 import { G, canAfford, pay, tileIndex, inBounds, mineAt } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
@@ -105,6 +105,7 @@ export function updateAI(dt) {
   };
   ctx.homeArmy = ctx.army.filter(u => !u.raider);   // quem não saiu para atacar
 
+  watchRaiders(ctx);
   const underAttack = defend(ctx);
   manageBuildings(ctx);
   ctx.wantAge = advanceAge(ctx, underAttack);
@@ -575,15 +576,58 @@ function maybeAttack(ctx) {
   const restless = bigEnough && G.time - Math.max(ai.lastAttackAt, d.firstAttackAt) > 240;
 
   if ((bigEnough && strongEnough) || capped || restless) {
-    // 1º ataque é limitado (no Fácil, no máximo 4 unidades); o resto fica em casa
+    // 1º ataque é limitado (no Fácil, no máximo 4 unidades); o resto fica em casa.
+    // Com waveCap (Fácil), toda onda é limitada: mínimo + 1, até waveCap.
     if (!ai.attacks) ready.splice(d.firstAttackSize + 1);
+    else if (d.waveCap) ready.splice(Math.min(d.waveCap, ai.nextAttackSize + 1));
     ready.forEach(u => { u.raider = true; raid(u); });
     // curandeiros de casa acompanham o ataque
     ctx.healers.filter(h => !h.raider && h.state === 'idle').forEach(h => { h.raider = true; });
     ai.attacks++;
     ai.lastAttackAt = G.time;
     ai.nextAttackSize += d.attackGrowth;
-    toast(`O inimigo está atacando com ${ready.length} unidades!`, 2);
+    const from = directionFrom(ready);
+    toast(`O inimigo está atacando com ${ready.length} unidades${from ? ' ' + from : ''}!`, 2);
     sfx('alert');
   }
+}
+
+// De onde vem a onda, visto na tela (pelo norte/sul/leste/oeste da sua base)
+function directionFrom(units) {
+  const keep = G.buildings.find(b => b.type === 'keep');
+  if (!keep || !units.length) return '';
+  const cx = units.reduce((a, u) => a + u.x, 0) / units.length, cy = units.reduce((a, u) => a + u.y, 0) / units.length;
+  const dx = cx - keep.x - 2, dy = cy - keep.y - 2;
+  const sx = dx - dy, sy = (dx + dy) / 2;   // direção na tela isométrica
+  if (Math.abs(sx) > Math.abs(sy) * 1.5) return sx > 0 ? 'pelo leste' : 'pelo oeste';
+  if (Math.abs(sy) > Math.abs(sx) * 1.5) return sy > 0 ? 'pelo sul' : 'pelo norte';
+  return 'pelo ' + (sy > 0 ? (sx > 0 ? 'sudeste' : 'sudoeste') : (sx > 0 ? 'nordeste' : 'noroeste'));
+}
+
+// ---------------------------------------------------------------------
+// ONDA TRAVADA: atacante que passa RAID_STUCK s sem chegar mais perto do
+// jogador e sem bater em nada recebe uma ordem nova; se travar de novo,
+// desiste e volta para casa. Sem atacantes, a onda acabou.
+// ---------------------------------------------------------------------
+function watchRaiders({ center }) {
+  const targets = [...G.buildings.filter(b => b.team === 0), ...G.units.filter(u => u.team === 0)];
+  for (const u of G.units) {
+    if (u.team !== 1 || !u.raider || u.dead) continue;
+    let near = 1e9;
+    for (const t of targets) near = Math.min(near, distanceTo(u, t));
+    const s = u.raidWatch ||= { best: near, at: G.time, tries: 0 };
+    if (near < s.best - 1 || G.time - (u.lastStrike ?? -99) < 3) { s.best = Math.min(s.best, near); s.at = G.time; continue; }
+    if (G.time - s.at < RAID_STUCK) continue;
+    if (!s.tries++) { u.state = 'idle'; u.target = null; u.path = null; raid(u); s.best = near; s.at = G.time; continue; }
+    u.raider = false; delete u.raidWatch;
+    moveUnits([u], Math.floor(center.x), Math.floor(center.y));
+  }
+}
+
+// Segundos até a próxima onda poder sair (null: nenhuma prevista, ex. Debug).
+// É o mínimo: a onda só sai quando o exército dele estiver pronto.
+export function nextWaveIn() {
+  const d = DIFFICULTY[G.ai.level];
+  if (d.noAttack) return null;
+  return (G.ai.attacks ? G.ai.lastAttackAt + d.attackGap : d.firstAttackAt) - G.time;
 }
