@@ -28,7 +28,7 @@ const COLUNAS = [
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
 ];
 const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
-const espelha = c => !c.startsWith('seg:') && c !== 'farm';   // muralha, portão e fazenda não espelham (como no jogo)
+const espelha = c => c !== 'farm';   // fazenda não espelha; muralha e portão não espelham, mas nas fileiras de baixo aparecem virados (eixo y)
 
 // Fileira na horizontal da tela = diagonal (x+1, y-1) do mapa; as fileiras
 // seguintes descem na tela (diagonal x+1, y+1). Distância entre centros:
@@ -58,16 +58,19 @@ function coluna(c, cx, cy, team, era, flip) {
   if (c === 'camp') return por('camp', x, y, team, era, extra);
   if (c.startsWith('mine')) { addResource(c === 'mine' ? 'gold' : 'stone', x, y); return por('mine', x, y, team, era, extra); }
   if (c.startsWith('seg:')) {
-    const [, peca, molde] = c.split(':'), portao = peca === 'wall' ? 'stonegate' : 'gate', yy = Math.round(cy);
-    const meio = x + molde.indexOf('G') + 1, largo = [];
+    const [, peca, molde] = c.split(':'), portao = peca === 'wall' ? 'stonegate' : 'gate';
+    // fileiras de cima: trecho no eixo x; de baixo (flip): virado, no eixo y (tecla R no jogo)
+    const ax = flip ? 'y' : 'x', fixo = Math.round(flip ? cx : cy), ini = flip ? y : x;
+    const at = k => flip ? [fixo, ini + k] : [ini + k, fixo];
+    const meio = ini + molde.indexOf('G') + 1, largo = [];
     const largoOk = !opcoes.daEra || era >= ageOfType(peca === 'wall' ? 'widestonegate' : 'widegate');
     const portaoOk = !opcoes.daEra || era >= ageOfType(portao);
     if (molde.includes('G') && !largoOk) return;   // "Só da era": portão largo ainda não existe
     [...molde].forEach((m, k) => {
-      const b = por(m === 'p' || !portaoOk ? peca : portao, x + k, yy, team, era, { dir: 0 });
+      const b = por(m === 'p' || !portaoOk ? peca : portao, ...at(k), team, era, { dir: flip ? 1 : 0 });
       if (m === 'G' && portaoOk) largo.push(b);
     });
-    if (largo.length) largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: 'x', wcx: meio, wcy: yy }));
+    if (largo.length) largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: ax, wcx: flip ? fixo : meio, wcy: flip ? meio : fixo }));
     return;
   }
   return por(c, x, y, team, era, extra);
@@ -138,7 +141,7 @@ function barra() {
     };
   }
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
-  el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b>; embaixo, espelhados · Era</span>` +
+  el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
     op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas') + op('obra', 'Obra');
 }
