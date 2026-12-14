@@ -21,18 +21,25 @@ const toHex = rgb => '#' + rgb.map(v => Math.max(0, Math.min(255, Math.round(v))
 export const shade = (c, k) => toHex(hex(c).map(v => v * k));
 
 const MATERIAL = new Map();   // cor -> nome do material
+
+// Pares de cor face esquerda <-> face direita. Numa construção espelhada
+// as faces trocam de lado na tela; trocando a cor, a luz continua vindo
+// da esquerda.
+export const SIDE_SWAP = new Map();
+export function sidePair(left, right) { if (left !== right) { SIDE_SWAP.set(left, right); SIDE_SWAP.set(right, left); } }
 export const matOf = c => (typeof c === 'string' ? MATERIAL.get(c) : null) || null;
 
 // As três faces de um material a partir da cor do topo
 export function faces(top, mat) {
   const f = [top, shade(top, LIGHT.left), shade(top, LIGHT.right)];
+  sidePair(f[1], f[2]);
   if (mat) { f.mat = mat; f.forEach(c => MATERIAL.set(c, mat)); }
   return f;
 }
 
 // Telhados (pirâmides): [lado esquerdo, lado direito]
 export function roof(left, right, mat) {
-  MATERIAL.set(left, mat); MATERIAL.set(right, mat);
+  MATERIAL.set(left, mat); MATERIAL.set(right, mat); sidePair(left, right);
   return [left, right];
 }
 

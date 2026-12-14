@@ -5,7 +5,7 @@
 // =====================================================================
 import { cam, G } from '../state.js';
 import { worldToScreen } from '../camera.js';
-import { matOf } from './palette.js';
+import { matOf, SIDE_SWAP } from './palette.js';
 import { wallTexture, roofTexture, contactShade, seedOf } from './materials.js';
 
 export const canvas = document.getElementById('game');
@@ -17,7 +17,8 @@ const raise = (p, k) => [p[0], p[1] - k];
 
 // detail: desenha texturas e oclusão (desligado só em testes de custo)
 // seed: semente da construção que está sendo desenhada (variação)
-export const style = { detail: true, seed: 0, shadows: true, cache: true };
+// flip: desenhando uma construção espelhada (poly troca as cores de face)
+export const style = { detail: true, seed: 0, shadows: true, cache: true, flip: false };
 
 // Partes animadas (bandeira, fogo, fumaça) de um desenho guardado em cache:
 // enquanto live.rec existe, em vez de desenhar, guarda a chamada para
@@ -28,7 +29,9 @@ export function animated(fn, ...args) {
   fn(...args);
 }
 
-export function poly(points, fill) {
+// keep = não trocar a cor no espelho
+export function poly(points, fill, keep) {
+  if (style.flip && !keep) fill = SIDE_SWAP.get(fill) || fill;
   ctx.beginPath();
   points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
   ctx.closePath();
@@ -107,7 +110,7 @@ export function gable(x, y, w, d, base, height, colorLeft, colorRight, end, axis
   poly(back, eave); poly(front, eave);
   const mat = style.detail && matOf(colorLeft);
   if (mat) roofTexture(ctx, front[0], front[1], front[2], front[3], mat, cam.zoom, seedOf(x, y, w, d, base, height) ^ style.seed);
-  poly(tri, end);
+  poly(tri, end, axis === 'x');   // oitão: no espelho, a face direita (x) vira esquerda e já tem a cor clara
   // beiral escuro marcando a borda do oitão
   ctx.strokeStyle = 'rgba(30,20,12,.55)'; ctx.lineWidth = Math.max(0.8, 1.1 * cam.zoom);
   ctx.beginPath(); ctx.moveTo(tri[0][0], tri[0][1]); ctx.lineTo(tri[2][0], tri[2][1]); ctx.lineTo(tri[1][0], tri[1][1]); ctx.stroke();

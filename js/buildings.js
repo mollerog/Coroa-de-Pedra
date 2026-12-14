@@ -262,6 +262,7 @@ export function placeBuilding(wx, wy) {
   if (under) kill(under);   // a peça de muralha dá lugar ao portão
   const b = createFoundation(type, x, y, 0);
   if (DEF[type].gate) b.dir = G.wallDir || 0;   // só aparece se o portão ficar solto
+  if (canMirror(type) && G.flip) b.flip = 1;
   toast(null);   // some o aviso velho ("Não dá para construir aí" etc.)
   assignBuilders(G.selection.filter(e => e.type === 'villager'), () => b);
   sfx('place');
@@ -324,8 +325,13 @@ export function lineTiles(x0, y0, x1, y1) {
 
 // Peças da linha que está sendo desenhada (começo até o ponto wx, wy)
 // Muralha/portão: girar a peça solta (R no computador, Girar no celular)
-export const canRotate = type => !!type && (isLine(type) || !!DEF[type].gate);
-export function rotateWall() { G.wallDir = G.wallDir ? 0 : 1; }
+// Prédio comum espelha (só visual); muralha e portão giram a peça solta
+export const canMirror = type => !!type && !isLine(type) && !DEF[type].gate && !DEF[type].walkable;
+export const canRotate = type => !!type && (isLine(type) || !!DEF[type].gate || canMirror(type));
+export function rotateWall() {
+  if (canMirror(G.placing)) G.flip = G.flip ? 0 : 1;
+  else G.wallDir = G.wallDir ? 0 : 1;
+}
 
 export function plannedLine(wx, wy) {
   const [ex, ey] = [Math.floor(wx), Math.floor(wy)];

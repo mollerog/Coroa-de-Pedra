@@ -10,7 +10,7 @@ import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
-import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, rotateWall, overMax, countOf } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
 import { rangeOf } from './combat.js';
@@ -152,15 +152,17 @@ function placingActions() {
   if (isLine(G.placing)) return lineActions(name, cancel, cost);
   // O custo continua à vista enquanto se escolhe o lugar
   if (!G.placeAt) return [{ id: 'hint', icon: G.placing, label: isTouch() ? 'Toque no mapa' : G.placedOne ? 'Clique: outra' : 'Clique no mapa',
-    sub: cost, title: isTouch() ? 'Toque onde construir ' + name : 'Clique onde construir ' + name + ' (botão direito ou Esc: parar)', inert: true }, cancel];
+    sub: cost, title: isTouch() ? 'Toque onde construir ' + name : 'Clique onde construir ' + name + (canMirror(G.placing) ? ' (R: espelhar; ' : ' (') + 'botão direito ou Esc: parar)', inert: true }, cancel];
   const [x, y] = ghostPosition(...G.hover);
   const why = placeProblem(G.placing, x, y);
   return [...(canRotate(G.placing) ? [rotateBtn()] : []), { id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: why ? 'lugar ruim' : cost, cls: 'main', title: name,
     locked: why ? `Não dá aqui: ${why}. Toque no mapa para mudar o lugar` : '' }, cancel];
 }
 
-// Girar a peça solta de muralha/portão (R no computador)
-const rotateBtn = () => ({ id: 'rotate', icon: 'rotate', label: 'Girar', sub: isTouch() ? 'peça solta' : 'tecla R', title: 'Girar a peça (vale para peça solta; numa linha ela segue a linha)' });
+// Girar a peça solta de muralha/portão, ou espelhar o prédio (R no computador)
+const rotateBtn = () => canMirror(G.placing)
+  ? { id: 'rotate', icon: 'rotate', label: 'Espelhar', sub: isTouch() ? 'só o visual' : 'tecla R', title: 'Espelhar o prédio (muda só o desenho, não a área)' }
+  : ({ id: 'rotate', icon: 'rotate', label: 'Girar', sub: isTouch() ? 'peça solta' : 'tecla R', title: 'Girar a peça (vale para peça solta; numa linha ela segue a linha)' });
 
 // Muralha: começo -> fim -> (celular) confirmar
 function lineActions(name, cancel, perPiece) {
@@ -852,7 +854,7 @@ const CONTROLS_HTML = `
   <li>H: base · C: encarregado de obras · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
-  <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); clique direito ou Esc para · + / −: velocidade do jogo</li>
+  <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); R espelha o prédio (só o desenho) · clique direito ou Esc para · + / −: velocidade do jogo</li>
   <li>Era II: Mina (em cima de uma jazida de ouro: rende +50% e mais rápido), Mercado (troca comida/madeira por ouro, 1 por jogador) e pesquisas de coleta na Base e no Depósito</li>
   <li>Era IV: Mina profunda (em qualquer lugar livre; ouro sem fim, mas pela metade do ritmo; até 3 aldeões cada, no máximo 2)</li>
   <li>Obra prioritária: selecione a fundação e use Prioridade (os construtores vão para ela primeiro)</li>
@@ -865,7 +867,7 @@ const CONTROLS_HTML = `
   <li>Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem</li>
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
-  <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme (depois de confirmar, sai do modo de construção)</li>
+  <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme; Espelhar vira o desenho do prédio (depois de confirmar, sai do modo de construção)</li>
   <li>Era II: Mina (toque numa jazida de ouro), Mercado e pesquisas de coleta na Base e no Depósito</li>
   <li>Era IV: Mina profunda: ouro sem fim, mais devagar (até 3 aldeões, no máximo 2 minas)</li>
   <li>Obra prioritária: toque na fundação e use Prioridade</li>
