@@ -1117,17 +1117,38 @@ function drawTower(b) {
     flag([cx, cy - 66 * z], 10, TEAM_COLORS[team], G.time + b.id);
     return;
   }
-  const M = era >= 5 ? ASHLAR : STONE;
+  if (era >= 5) { drawTowerV(b); return; }
+  const M = STONE;
   box(x + 0.15, y + 0.15, 0.7, 0.7, 40, M);
-  if (era >= 5) box(x + 0.12, y + 0.12, 0.76, 0.76, 1.3, M, 20);
   if (hasSlits(b)) slitsBoth(x + 0.15, y + 0.15, x + 0.85, y + 0.85, 26, 35, 2);      // Seteiras
   box(x + 0.08, y + 0.08, 0.84, 0.84, 6, M, 40);                            // plataforma
   for (const [i, j] of [[0.08, 0.08], [0.72, 0.08], [0.08, 0.72], [0.72, 0.72]])
     box(x + i, y + j, 0.2, 0.2, 5, M, 46);                                  // ameias
   doorway([x + 0.35, y + 0.86], [x + 0.62, y + 0.86], 7, '#2a221c');
   pyramid(x + 0.05, y + 0.05, 0.9, 0.9, 51, 14, SLATE_ROOF[0], SLATE_ROOF[1]);
-  if (era >= 5) finial(x + 0.5, y + 0.5, 65);
-  banner(x + 0.5, y + 0.85 + 0.004, 38, 12, team, era >= 5);
+  banner(x + 0.5, y + 0.85 + 0.004, 38, 12, team, false);
+}
+
+// Torre da Era V (refeita a pedido do Gabriel: a antiga tinha um degrau claro
+// no meio do corpo e um vão entre as ameias e o telhado, que pareciam buraco).
+// Corpo inteiriço de pedra lavrada sobre soco, friso dourado pintado na face
+// (sem degrau), mata-cães, parapeito fechado com ameias e um coruchéu de
+// ardósia recuado no meio, com remate dourado. Mesmo lote 1x1.
+function drawTowerV(b) {
+  const { x, y, team } = b, M = ASHLAR;
+  box(x + 0.1, y + 0.1, 0.8, 0.8, 8, SOCLE);                                 // soco
+  box(x + 0.15, y + 0.15, 0.7, 0.7, 34, M, 8);                               // corpo
+  panelL(x + 0.15, x + 0.85, y + 0.853, 23, 24.2, GILT[0]); panelR(x + 0.853, y + 0.15, y + 0.85, 23, 24.2, GILT[1]);   // friso dourado
+  if (hasSlits(b)) slitsBoth(x + 0.15, y + 0.15, x + 0.85, y + 0.85, 27, 36, 2);      // Seteiras
+  for (let k = 0; k < 3; k++) box(x + 0.13 - k * 0.025, y + 0.13 - k * 0.025, 0.74 + k * 0.05, 0.74 + k * 0.05, 1.4, M, 42 + k * 1.4);   // mata-cães em degraus
+  box(x + 0.06, y + 0.06, 0.88, 0.88, 6, M, 46.2);                          // parapeito fechado
+  for (const [i, j] of [[0.06, 0.06], [0.42, 0.06], [0.76, 0.06], [0.06, 0.42], [0.06, 0.76], [0.76, 0.42], [0.76, 0.76], [0.42, 0.76]])
+    box(x + i, y + j, 0.18, 0.18, 5, M, 52.2);                               // ameias
+  box(x + 0.25, y + 0.25, 0.5, 0.5, 9, M, 52.2);                             // tambor do coruchéu
+  pyramid(x + 0.2, y + 0.2, 0.6, 0.6, 61.2, 26, SLATE_ROOF[0], SLATE_ROOF[1]);     // coruchéu alto (não confunde com a Balista)
+  finial(x + 0.5, y + 0.5, 87.2);
+  doorway([x + 0.36, y + 0.86], [x + 0.62, y + 0.86], 8, '#2a221c');
+  banner(x + 0.5, y + 0.85 + 0.004, 40, 12, team, true);
 }
 
 // Torre de pedra (1x1, Era IV+): mais larga e alta, topo com ameias e
