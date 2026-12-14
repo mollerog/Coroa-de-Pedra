@@ -69,7 +69,7 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
 - **Fazenda:** fica fora do cache. Nada de `box` na cerca de madeira, só traçados.
 - **`buildingSig`:** inclui a era em todos os prédios. Os ajudantes `eraBody`, `eraRoof`, `eraEnd` e `eraDoor` montam corpo, telhado e porta por era (4B).
 - **Animação:** nada de novo dentro do cache (sem fumaça em casas).
-- **Tamanho do mapa:** `MAP_SIZE` é `let` em `config.js` e muda por `setMapSize` (48, 96 ou 192, em `MAP_SIZES`; preferência `prefs.mapSize`). Quem importa `MAP_SIZE` vê o valor novo; não guardar derivados dele no carregamento do módulo (o chão recalcula em `sizeGround`). O mapa de 48 gera igual ao de antes; nos maiores, água e matas repetem o padrão do 48 e o ouro/frutas do meio são espelhados por blocos de 48. Cena de início e `tools/arte/cena.js` ficam sempre em 48. O save guarda `size` (sem ele, 48).
+- **Tamanho do mapa:** `MAP_SIZE` é `let` em `config.js` e muda por `setMapSize` (48, 96 ou 192, em `MAP_SIZES`; preferência `prefs.mapSize`). Quem importa `MAP_SIZE` vê o valor novo; não guardar derivados dele no carregamento do módulo (o chão recalcula em `sizeGround`). O mapa de 48 gera igual ao de antes; nos maiores, água e matas repetem o padrão do 48 e o ouro/frutas do meio são espelhados por blocos de 48. Cena de início e `tools/arte/cena.js` ficam sempre em 48. O save guarda `size` (sem ele, 48). O teto de população (`MAX_POP`, também `let`) vem do tamanho: 70 / 120 / 200 por time (`MAP_SIZES[].pop`), para os dois lados.
 - **Portão largo:**
   - Não existe prédio `widegate` no jogo: ao construir, ele vira 3 peças `gate`/`stonegate`.
   - Campos de cada peça: `wg` (grupo), `wi` (-1, 0, 1), `wax` (eixo), `wcx`, `wcy` (casa do meio).
