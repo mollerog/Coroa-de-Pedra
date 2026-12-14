@@ -735,7 +735,7 @@ function spectBar() {
   $('spectBar').innerHTML = [0, 1].map(t => {
     const r = resourcesOf(t), army = G.units.filter(u => u.team === t && isFighter(u)).length;
     return `<span class="sb t${t}${atk(t) ? ' atk' : ''}"><b>${TEAM_NAME[t]}</b> ${AGES[ageOf(t) - 1].short} · ${popUsed(t)}/${popCap(t)} · ⚔${army}` +
-      `<small> · ${['food', 'wood', 'gold'].map(k => `${icon(k, 'ic-r')}${Math.floor(r[k])}`).join(' ')}</small></span>`;
+      `<small> · ${['food', 'wood', 'gold', 'stone'].map(k => `${icon(k, 'ic-r')}${Math.floor(r[k] || 0)}`).join(' ')}</small></span>`;
   }).join('');
   $('wave').textContent = `${atk(1) ? 'Vermelho ataca · ' : ''}${atk(0) ? 'Azul ataca · ' : ''}${formatTime(G.time)}`;
   $('wave').classList.toggle('alert', atk(0) || atk(1));
@@ -1190,7 +1190,7 @@ export function showIntro(panel = 'main') {
     <button class="wide" data-panel="new">Voltar</button></div>`;
   else if (panel === 'spectate') body = `<div class="menu-card">
     <h2>Debug IAs</h2>
-    <p class="dim">Duas IAs jogam uma contra a outra; você só assiste. Escolha a dificuldade e as trapaças de cada lado. Com qualquer trapaça que acelera, o lado também passa dos tetos da dificuldade (até 30 aldeões, 60 de exército, Era V); o jeito de jogar continua o da dificuldade. Árvores, frutas, ouro e fazendas "acabam no 1º golpe" atrapalham quem recebe, não ajudam. A partida não é salva e não apaga a sua partida salva.</p>
+    <p class="dim">Duas IAs jogam uma contra a outra; você só assiste. Escolha a dificuldade e as trapaças de cada lado. Com qualquer trapaça que acelera, o lado também passa dos tetos da dificuldade (até 30 aldeões, 60 de exército, Era V); o jeito de jogar continua o da dificuldade. Árvores, frutas, ouro, pedra e fazendas "acabam no 1º golpe" atrapalham quem recebe, não ajudam. A partida não é salva e não apaga a sua partida salva.</p>
     ${sizeHtml()}
     ${spectSidesHtml()}
     ${spectFogHtml()}
