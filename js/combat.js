@@ -9,7 +9,7 @@ import { kill } from './entities.js';
 import { toast } from './ui.js';
 import { raid } from './enemy.js';
 import { sfx } from './audio.js';
-import { tileVisible, canSee } from './fog.js';
+import { tileVisible, canSee, fogOn } from './fog.js';
 import { worldToScreen } from './camera.js';
 import { view } from './state.js';
 
@@ -19,11 +19,23 @@ function audible(x, y) {
   return sx > -40 && sx < view.w + 40 && sy > -40 && sy < view.h + 40 && tileVisible(x, y);
 }
 
+// Este time vê agora a casa (x, y)? Jogador: a névoa dele (sem névoa, tudo).
+// IA: a visão própria (G.aiVis do Vermelho; G.aiVis0 do Azul no Debug IAs),
+// que a IA refaz a cada vez que pensa (~1 s).
+export function teamSees(team, x, y) {
+  const i = tileIndex(Math.floor(x), Math.floor(y));
+  if (!aiTeam(team)) return !fogOn() || G.fog.vis[i] === 1;
+  const vis = team === 1 ? G.aiVis : G.aiVis0;
+  return !vis || vis[i] === 1;
+}
+
 // Unidade inimiga mais próxima de "pos" dentro de "radius"
-export function nearestEnemy(pos, team, radius) {
+// (seen: só as que o time vê agora, para as defesas)
+export function nearestEnemy(pos, team, radius, seen = false) {
   let best = null, bestD = radius;
   for (const o of G.units) {
     if (o.team === team || o.dead) continue;
+    if (seen && !teamSees(team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
     if (d < bestD) { bestD = d; best = o; }
   }
@@ -233,7 +245,7 @@ const HEAVY_RANK = u => DEF[u.type].siege ? 0 : DEF[u.type].mounted ? 1 : 2;
 function heavyTarget(pos, team, radius) {
   let best = null, bestR = 3, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead) continue;
+    if (o.team === team || o.dead || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
     if (d >= radius) continue;
     const r = HEAVY_RANK(o);
@@ -251,7 +263,8 @@ export function updateBuildingDefense(b, dt) {
   if (b.cooldown > 0) return;
   const center = { x: b.x + b.size / 2, y: b.y + b.size / 2 };
   const r = d.rng + (cityOn(b.team, 'arrowslits') ? 1 : 0) + 1.5;   // Seteiras: +1
-  const e = d.heavy ? heavyTarget(center, b.team, r) : nearestEnemy(center, b.team, r);
+  // Torre, Balista e Base só atiram no que o dono vê agora (decisão de 14/12)
+  const e = d.heavy ? heavyTarget(center, b.team, r) : nearestEnemy(center, b.team, r, true);
   if (!e) return;
   b.cooldown = d.cd;
   shootArrow(center.x, center.y, e.x, e.y, d.heavy ? 60 : 40);
