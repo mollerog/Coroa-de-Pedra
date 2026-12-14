@@ -82,20 +82,20 @@ export function raid(u) {
   }
   // Máquina de cerco mira prédios (torres primeiro); tropa mira tropa por perto
   const siege = UNITS[u.type].siege;
-  let target = siege ? null : nearestThreat(u, 1, 8);
+  let target = siege ? null : nearestThreat(u, ME, 8);
   if (!target) {
     let bestD = 1e9;
     for (const b of G.buildings) {
-      if (b.team !== 0 || !aiKnows(b)) continue;   // só o que ele já viu
+      if (b.team !== FOE || !aiKnows(b)) continue;   // só o que ele já viu
       // Muralha não é alvo por si: só é quebrada se estiver no caminho
       const d = distanceTo(u, b) + (b.wall || b.gate ? 40 : 0) - (siege && BUILDINGS[b.type].rng ? 6 : 0);
       if (d < bestD) { bestD = d; target = b; }
     }
   }
-  if (!target) target = nearestEnemy(u, 1, 12);
+  if (!target) target = nearestEnemy(u, ME, 12);
   if (target) { u.state = 'attack'; u.target = target; u.path = null; return; }
   // Não conhece nada seu: vai até onde viu a sua base, senão volta para casa
-  const base = G.ai.intel && G.ai.intel.base;
+  const base = AI.intel && AI.intel.base;
   if (base && Math.hypot(base.x - u.x, base.y - u.y) > 3) moveUnits([u], Math.floor(base.x), Math.floor(base.y));
   else { u.raider = false; delete u.raidWatch; }
 }
@@ -104,7 +104,7 @@ export function raid(u) {
 // LOOP PRINCIPAL
 // ---------------------------------------------------------------------
 export function updateAI(dt) {
-  const ai = G.ai;
+  const ai = AI;
   const camp = G.buildings.find(b => b.type === 'camp');
   if (!camp) return;
   ai.thinkTimer -= dt;
@@ -113,7 +113,7 @@ export function updateAI(dt) {
 
   const d = DIFFICULTY[ai.level];
   updateIntel();
-  const mine = G.units.filter(u => u.team === 1);
+  const mine = G.units.filter(u => u.team === ME);
   const ctx = {
     d, camp,
     center: { x: camp.x + camp.size / 2, y: camp.y + camp.size / 2 },
@@ -121,7 +121,7 @@ export function updateAI(dt) {
     army: mine.filter(isFighter),
     healers: mine.filter(u => u.type === 'healer'),
     scouts: mine.filter(u => u.type === 'scout'),
-    buildings: G.buildings.filter(b => b.team === 1),
+    buildings: G.buildings.filter(b => b.team === ME),
   };
   ctx.homeArmy = ctx.army.filter(u => !u.raider);   // quem não saiu para atacar
 
@@ -147,7 +147,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
   }
   // Aldeão que saiu correndo atrás de alguém longe demais volta ao trabalho
   for (const v of villagers) if (v.state === 'attack' && Math.hypot(v.x - center.x, v.y - center.y) > DEFENSE_RADIUS + 4) { v.state = 'idle'; v.target = null; v.path = null; }
-  const intruders = G.units.filter(u => u.team === 0 && (
+  const intruders = G.units.filter(u => u.team === FOE && (
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
     buildings.some(b => distanceTo(u, b) < 4)));
   if (!intruders.length) return false;
@@ -163,7 +163,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
     for (const v of near.slice(0, Math.max(0, 3 - busy))) { v.state = 'attack'; v.target = e; v.path = null; v.job = null; }
   }
   for (const u of homeArmy) {
-    if (u.state === 'attack' && u.target && !u.target.dead && u.target.team === 0) continue;
+    if (u.state === 'attack' && u.target && !u.target.dead && u.target.team === FOE) continue;
     let best = null, bestD = 1e9;
     for (const e of intruders) {
       const dd = Math.hypot(e.x - u.x, e.y - u.y);
@@ -182,14 +182,14 @@ const GIVES = { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm:
 // Pedra que ainda falta juntar para o que ele vai fazer em breve:
 // a próxima era, a Capela e a Mina profunda (o resto não usa pedra)
 function stoneShort({ d, buildings, wantAge }) {
-  const a = ageOf(1), has = t => buildings.some(b => b.type === t);
+  const a = ageOf(ME), has = t => buildings.some(b => b.type === t);
   let need = 0;
   // a era: só quando ele já quer subir e falta pagar (wantAge); antes disso
   // os aldeões ficam na comida, madeira e ouro que viram exército
-  if (wantAge) need += nextAge(1).cost.stone || 0;
+  if (wantAge) need += nextAge(ME).cost.stone || 0;
   if (a >= BUILDINGS.chapel.age && d.healers && !has('chapel')) need += BUILDINGS.chapel.cost.stone;
   if (a >= BUILDINGS.deepmine.age && !has('deepmine')) need += BUILDINGS.deepmine.cost.stone;
-  return Math.max(0, need - (G.ai.res.stone || 0));
+  return Math.max(0, need - (AI.res.stone || 0));
 }
 
 function assignIdleVillagers(ctx) {
@@ -221,7 +221,7 @@ function assignIdleVillagers(ctx) {
 // Fazenda pronta e sem fazendeiro também puxa aldeões da madeira.
 const STOCK_HIGH = 300, STOCK_LOW = 450;
 function rebalanceVillagers(ctx) {
-  const ai = G.ai;
+  const ai = AI;
   ai.rebalanceTimer -= THINK_INTERVAL;
   if (ai.rebalanceTimer > 0) return;
   ai.rebalanceTimer = 10;
@@ -267,8 +267,8 @@ function sendToGather(u, kind, ctx) {
     if (farm) { startGather(u, farm); return true; }
     // Fazenda nova (no máximo ~1 para cada 2 aldeões, contando as em obra)
     const farms = ctx.buildings.filter(b => b.type === 'farm').length;
-    if (farms < Math.ceil(ctx.villagers.length * 0.45) && canAfford(BUILDINGS.farm.cost, 1) && build('farm', [u], ctx)) {
-      ctx.buildings = G.buildings.filter(b => b.team === 1);
+    if (farms < Math.ceil(ctx.villagers.length * 0.45) && canAfford(BUILDINGS.farm.cost, ME) && build('farm', [u], ctx)) {
+      ctx.buildings = G.buildings.filter(b => b.team === ME);
       return true;
     }
     kind = 'wood';   // sem comida por perto: vai cortar madeira
@@ -303,7 +303,7 @@ function manageBuildings(ctx) {
   for (const b of buildings) {
     if (b.progress < 1 || b.type === 'farm' || b.hp >= b.maxHp * 0.9 || G.time - (b.lastHit ?? -99) < 10) continue;
     if (G.units.some(u => u.state === 'build' && u.target === b) || ctx.d.repairs === false) continue;
-    if (G.ai.res.wood < 40) break;
+    if (AI.res.wood < 40) break;
     const helper = closest(villagers.filter(u => u.state !== 'build'), b);
     if (helper) startBuild(helper, b);
   }
@@ -312,58 +312,58 @@ function manageBuildings(ctx) {
   const count = type => buildings.filter(b => b.type === type).length;
 
   // Casa quando faltar espaço de população
-  if (popCap(1) - popUsed(1) <= 2 && popCap(1) < MAX_POP && !unfinished('house') && canAfford(BUILDINGS.house.cost, 1)) {
+  if (popCap(ME) - popUsed(ME) <= 2 && popCap(ME) < MAX_POP && !unfinished('house') && canAfford(BUILDINGS.house.cost, ME)) {
     build('house', pickBuilders(villagers, 1), ctx);
   }
   // Fazendas: quando as frutas perto da base estão acabando, faz fazendas
   // antes de gastar madeira com outras coisas (comida é o que mais falta)
   const berriesNear = G.resources.filter(r => r.type === 'berry' && Math.hypot(r.x - ctx.center.x, r.y - ctx.center.y) < 12).length;
   if (berriesNear < 3 && count('farm') < Math.ceil(villagers.length * 0.4) && !unfinished('farm')) {
-    if (!canAfford(BUILDINGS.farm.cost, 1)) return;   // guarda madeira para a fazenda
+    if (!canAfford(BUILDINGS.farm.cost, ME)) return;   // guarda madeira para a fazenda
     build('farm', pickBuilders(villagers, 1), ctx);
   }
   // Quartel
-  if (count('barracks') === 0 && villagers.length >= d.barracksAt && canAfford(BUILDINGS.barracks.cost, 1)) {
+  if (count('barracks') === 0 && villagers.length >= d.barracksAt && canAfford(BUILDINGS.barracks.cost, ME)) {
     build('barracks', pickBuilders(villagers, 2), ctx);
   }
   // Seu exército é de arqueiros? Quem reage (Normal/Difícil) corre para o
   // Estábulo, guardando madeira para ele
-  const stableOk = ageOf(1) >= BUILDINGS.stable.age;
+  const stableOk = ageOf(ME) >= BUILDINGS.stable.age;
   if (d.counter && stableOk && count('barracks') >= 1 && count('stable') === 0 && playerMostly('archer')) {
-    if (!canAfford(BUILDINGS.stable.cost, 1)) return;
+    if (!canAfford(BUILDINGS.stable.cost, ME)) return;
     build('stable', pickBuilders(villagers, 2), ctx);
   }
   // Estábulo (depois do quartel) e Ferreiro (se a dificuldade pesquisa)
-  if (stableOk && count('barracks') >= 1 && count('stable') === 0 && villagers.length >= d.barracksAt + 3 && canAfford(BUILDINGS.stable.cost, 1) && !unfinished('barracks')) {
+  if (stableOk && count('barracks') >= 1 && count('stable') === 0 && villagers.length >= d.barracksAt + 3 && canAfford(BUILDINGS.stable.cost, ME) && !unfinished('barracks')) {
     build('stable', pickBuilders(villagers, 2), ctx);
   }
-  if (d.maxTech > 0 && count('stable') >= 1 && count('blacksmith') === 0 && villagers.length >= d.barracksAt + 5 && canAfford(BUILDINGS.blacksmith.cost, 1)) {
+  if (d.maxTech > 0 && count('stable') >= 1 && count('blacksmith') === 0 && villagers.length >= d.barracksAt + 5 && canAfford(BUILDINGS.blacksmith.cost, ME)) {
     build('blacksmith', pickBuilders(villagers, 1), ctx);
   }
   // Depósito perto de mina/floresta distante (senão o vai e vem leva uma eternidade)
-  if (!unfinished('store') && canAfford(BUILDINGS.store.cost, 1)) {
+  if (!unfinished('store') && canAfford(BUILDINGS.store.cost, ME)) {
     const drops = buildings.filter(b => BUILDINGS[b.type].drop);
     const far = villagers.find(u => u.state === 'gather' && u.target && u.target.kind === 'r' &&
       drops.every(b => distanceTo(u.target, b) > 9));
     if (far) {
       const spot = findBuildSpot('store', { x: far.target.x, y: far.target.y });
       if (spot && Math.hypot(spot[0] - far.target.x, spot[1] - far.target.y) < 7) {
-        pay(BUILDINGS.store.cost, 1);
-        startBuild(far, createFoundation('store', spot[0], spot[1], 1));
+        pay(BUILDINGS.store.cost, ME);
+        startBuild(far, createFoundation('store', spot[0], spot[1], ME));
       }
     }
   }
   // Capela (Era III): depois do quartel, com a economia de pé
-  if (ageOf(1) >= BUILDINGS.chapel.age && d.healers && count('chapel') === 0 && count('barracks') >= 1 &&
-      villagers.length >= d.barracksAt + 4 && canAfford(BUILDINGS.chapel.cost, 1)) {
+  if (ageOf(ME) >= BUILDINGS.chapel.age && d.healers && count('chapel') === 0 && count('barracks') >= 1 &&
+      villagers.length >= d.barracksAt + 4 && canAfford(BUILDINGS.chapel.cost, ME)) {
     build('chapel', pickBuilders(villagers, 1), ctx);
   }
   // Oficina de cerco (Era IV)
-  if (ageOf(1) >= BUILDINGS.siege.age && d.siege && count('siege') === 0 && count('barracks') >= 1 && canAfford(BUILDINGS.siege.cost, 1)) {
+  if (ageOf(ME) >= BUILDINGS.siege.age && d.siege && count('siege') === 0 && count('barracks') >= 1 && canAfford(BUILDINGS.siege.cost, ME)) {
     build('siege', pickBuilders(villagers, 2), ctx);
   }
   // Segundo quartel (só no Difícil)
-  if (count('barracks') === 1 && villagers.length >= d.secondBarracksAt && canAfford(BUILDINGS.barracks.cost, 1) && !unfinished('barracks')) {
+  if (count('barracks') === 1 && villagers.length >= d.secondBarracksAt && canAfford(BUILDINGS.barracks.cost, ME) && !unfinished('barracks')) {
     build('barracks', pickBuilders(villagers, 2), ctx);
   }
 }
@@ -377,8 +377,8 @@ const ECO_TECHS = ['wheelbarrow', 'plow', 'axe', 'mining'];
 // Pacote B: Normal faz as da Era III; Difícil também Carroça e Arco longo
 const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'rotation'], B_LATE = ['cart', 'longbow', 'barding', 'counterweight'];
 function economy(ctx) {
-  const { d, villagers, buildings, center } = ctx, ai = G.ai;
-  if (ageOf(1) < 2 || !villagers.length) return;
+  const { d, villagers, buildings, center } = ctx, ai = AI;
+  if (ageOf(ME) < 2 || !villagers.length) return;
   const easy = !d.maxTech, R = ai.res;
   const done = t => buildings.some(b => b.type === t && b.progress >= 1);
   const unfinished = t => buildings.some(b => b.type === t && b.progress < 1);
@@ -389,9 +389,9 @@ function economy(ctx) {
   // Pesquisas (uma de cada vez)
   const list = easy ? ['plow'] : [...ECO_TECHS, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : [])];
   for (const t of list) {
-    if (cityDone(1, t) || cityBusy(1, t)) continue;
+    if (cityDone(ME, t) || cityBusy(ME, t)) continue;
     const info = CITY_TECHS[t];
-    if (ageOf(1) < info.age || !spare(info.cost) || (info.needs && !cityDone(1, info.needs))) continue;
+    if (ageOf(ME) < info.age || !spare(info.cost) || (info.needs && !cityDone(ME, info.needs))) continue;
     const where = buildings.find(b => b.progress >= 1 && cityAt(b, t) && !b.cityResearch && !b.advancing && !(b.queue && b.queue.length && DEF[b.type].base && villagers.length < d.maxVillagers));
     if (where && startCity(where, t)) break;
   }
@@ -405,19 +405,19 @@ function economy(ctx) {
     const best = [...use.entries()].sort((a, b) => b[1] - a[1])[0];
     if (best && best[0].amount > 150) {
       const r = best[0], u = villagers.find(v => v.target === r);
-      pay(BUILDINGS.mine.cost, 1);
-      startBuild(u, createFoundation('mine', r.x, r.y, 1));
+      pay(BUILDINGS.mine.cost, ME);
+      startBuild(u, createFoundation('mine', r.x, r.y, ME));
     }
   }
 
   // Mina profunda (Era IV): quando o ouro do mapa perto da Base está acabando
-  if (ageOf(1) >= BUILDINGS.deepmine.age && !unfinished('deepmine') && buildings.filter(b => b.type === 'deepmine').length < BUILDINGS.deepmine.max && spare(BUILDINGS.deepmine.cost)) {
+  if (ageOf(ME) >= BUILDINGS.deepmine.age && !unfinished('deepmine') && buildings.filter(b => b.type === 'deepmine').length < BUILDINGS.deepmine.max && spare(BUILDINGS.deepmine.cost)) {
     let left = 0;
     for (const r of G.resources) if (r.type === 'gold' && aiSeenTile(r.x, r.y) && Math.hypot(r.x - center.x, r.y - center.y) < RESOURCE_RADIUS) left += r.amount;
     if (left < 1200) build('deepmine', pickBuilders(villagers, 2), ctx);
   }
   // Pedreira profunda (Era IV): só uma, quando falta pedra e a do mapa perto está acabando
-  if (ageOf(1) >= BUILDINGS.deepquarry.age && !buildings.some(b => b.type === 'deepquarry') && stoneShort(ctx) > 0 && spare(BUILDINGS.deepquarry.cost)) {
+  if (ageOf(ME) >= BUILDINGS.deepquarry.age && !buildings.some(b => b.type === 'deepquarry') && stoneShort(ctx) > 0 && spare(BUILDINGS.deepquarry.cost)) {
     let left = 0;
     for (const r of G.resources) if (r.type === 'stone' && aiSeenTile(r.x, r.y) && Math.hypot(r.x - center.x, r.y - center.y) < RESOURCE_RADIUS) left += r.amount;
     if (left < 400) build('deepquarry', pickBuilders(villagers, 2), ctx);
@@ -429,9 +429,9 @@ function economy(ctx) {
   if (done('market')) {
     // vende o que sobra quando falta ouro; compra comida se faltar muito e ouro sobrar
     const rich = R.food > R.wood ? 'food' : 'wood';
-    if (R.gold < 150 && R[rich] > 600 && marketPrice(1, rich).sell >= 40) marketTrade(1, rich, 'sell');
-    else if (R.food < 80 && R.gold > 500 && marketPrice(1, 'food').buy <= 140) marketTrade(1, 'food', 'buy');
-    else if (stoneShort(ctx) > 0 && R.gold > 400 && marketPrice(1, 'stone').buy <= 140) marketTrade(1, 'stone', 'buy');
+    if (R.gold < 150 && R[rich] > 600 && marketPrice(ME, rich).sell >= 40) marketTrade(ME, rich, 'sell');
+    else if (R.food < 80 && R.gold > 500 && marketPrice(ME, 'food').buy <= 140) marketTrade(ME, 'food', 'buy');
+    else if (stoneShort(ctx) > 0 && R.gold > 400 && marketPrice(ME, 'stone').buy <= 140) marketTrade(ME, 'stone', 'buy');
   }
 }
 
@@ -450,12 +450,12 @@ function pickBuilders(villagers, n) {
 
 // Paga, escolhe o lugar e manda os construtores. Devolve true se conseguiu.
 function build(type, builders, ctx) {
-  if (!builders.length || !canAfford(BUILDINGS[type].cost, 1)) return false;
-  if (BUILDINGS[type].age && ageOf(1) < BUILDINGS[type].age) return false;   // ainda não tem a era
+  if (!builders.length || !canAfford(BUILDINGS[type].cost, ME)) return false;
+  if (BUILDINGS[type].age && ageOf(ME) < BUILDINGS[type].age) return false;   // ainda não tem a era
   const spot = findBuildSpot(type, ctx.center);
   if (!spot) return false;
-  pay(BUILDINGS[type].cost, 1);
-  const b = createFoundation(type, spot[0], spot[1], 1);
+  pay(BUILDINGS[type].cost, ME);
+  const b = createFoundation(type, spot[0], spot[1], ME);
   builders.forEach(u => startBuild(u, b));
   return true;
 }
@@ -472,7 +472,7 @@ function findBuildSpot(type, center) {
       for (let x = cx - r; x <= cx + r; x++)
         if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
     ring.sort(() => Math.random() - 0.5);
-    for (const [x, y] of ring) if (canPlace(type, x, y, 1) && (!roomy || hasBreathingRoom(x, y, s))) return [x, y];
+    for (const [x, y] of ring) if (canPlace(type, x, y, ME) && (!roomy || hasBreathingRoom(x, y, s))) return [x, y];
   }
   return null;
 }
@@ -491,7 +491,7 @@ function hasBreathingRoom(x, y, s) {
 // estiver de arqueiros (precisa da Era II para o Estábulo/Cavaleiro).
 // Devolve true enquanto está juntando recurso para isso.
 function advanceAge({ d, camp, villagers, buildings }, underAttack) {
-  const a = ageOf(1);
+  const a = ageOf(ME);
   if (a >= (d.maxAge || 5) || camp.advancing || underAttack) return false;
   const has = t => buildings.some(b => b.type === t && b.progress >= 1);
   const v = villagers.length;
@@ -541,7 +541,7 @@ function trainUnits(ctx, underAttack) {
   const shop = buildings.find(b => b.type === 'siege' && b.progress >= 1);
   const machines = army.filter(u => UNITS[u.type].siege).length;
   if (shop && !shop.queue.length && machines < d.siege && army.length >= 4) {
-    queueUnit(shop, ageOf(1) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || queueUnit(shop, 'catapult');
+    queueUnit(shop, ageOf(ME) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || queueUnit(shop, 'catapult');
   }
   // Curandeiros: 1 para cada 5 tropas, até o limite da dificuldade
   const chapel = buildings.find(b => b.type === 'chapel' && b.progress >= 1);
@@ -556,7 +556,7 @@ function trainUnits(ctx, underAttack) {
 const COUNTER = { soldier: 'archer', archer: 'cavalry', cavalry: 'soldier' };
 const COUNTER_PERIOD = 20;
 function counterPick(d) {
-  const ai = G.ai;
+  const ai = AI;
   if (G.time >= (ai.counterUntil || 0)) {
     ai.counterUntil = G.time + COUNTER_PERIOD;
     ai.reacting = !!d.counter && Math.random() < d.counter;
@@ -566,7 +566,7 @@ function counterPick(d) {
   const [top, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
   if (!n) return null;
   // Cavaleiro só na Era II: antes disso, sem preferência
-  return COUNTER[top] === 'cavalry' && ageOf(1) < 2 ? null : COUNTER[top];
+  return COUNTER[top] === 'cavalry' && ageOf(ME) < 2 ? null : COUNTER[top];
 }
 
 // O seu exército (pelo que ele viu) tem pelo menos 3 deste tipo e ele é o mais comum?
@@ -578,9 +578,9 @@ function playerMostly(type) {
 // Sem pensar no seu exército: mistura conforme os recursos
 function defaultUnit(b, army) {
   if (b.type === 'stable') return 'cavalry';
-  const res = G.ai.res;
+  const res = AI.res;
   // Era V: parte do quartel vira arcabuzeiro (unidade de elite)
-  if (ageOf(1) >= UNITS.arquebus.age && res.gold >= 70 && Math.random() < 0.5) return 'arquebus';
+  if (ageOf(ME) >= UNITS.arquebus.age && res.gold >= 70 && Math.random() < 0.5) return 'arquebus';
   const archers = army.filter(u => u.type === 'archer').length;
   return archers < army.length / 3 || res.wood > res.gold * 1.5 + 100 ? 'archer' : 'soldier';
 }
@@ -591,9 +591,9 @@ function research({ d, buildings }) {
   const smith = buildings.find(b => b.type === 'blacksmith' && b.progress >= 1 && !b.research);
   if (!smith) return;
   for (const tech of ['armor', 'melee', 'ranged']) {
-    const lvl = nextTechLevel(1, tech);
+    const lvl = nextTechLevel(ME, tech);
     if (!lvl || lvl > d.maxTech) continue;
-    const cost = TECHS[tech].levels[lvl - 1].cost, res = G.ai.res;
+    const cost = TECHS[tech].levels[lvl - 1].cost, res = AI.res;
     if ((res.gold || 0) < (cost.gold || 0) + 40 || (res.food || 0) < (cost.food || 0) + 60) continue;
     if (startResearch(smith, tech)) return;
   }
@@ -617,7 +617,7 @@ function gatherArmy({ center, homeArmy, healers }) {
 function armyCap(d) {
   // maxArmy: teto por dificuldade (no Fácil o inimigo nunca junta um exército enorme).
   // Precisa caber o ataque + quem fica em casa.
-  const want = Math.max(G.ai.nextAttackSize, Math.ceil(playerEstimate().power * d.courage) + 2);
+  const want = Math.max(AI.nextAttackSize, Math.ceil(playerEstimate().power * d.courage) + 2);
   return Math.min(d.maxArmy, Math.ceil(want / (1 - d.keepFrac)) + 1);
 }
 
@@ -627,10 +627,10 @@ function armyCap(d) {
 function maybeAttack(ctx) {
   const { d, homeArmy, center } = ctx;
   if (noAttack(d)) return;     // modo Debug: só se defende
-  if (ageOf(1) < 2) return;   // ninguém ataca antes de chegar à Era II
-  const ai = G.ai, intel = ai.intel;
+  if (ageOf(ME) < 2) return;   // ninguém ataca antes de chegar à Era II
+  const ai = AI, intel = ai.intel;
   if (launchPending(ctx)) return;
-  if (!intel.base && !G.buildings.some(b => b.team === 0 && aiKnows(b))) return;   // ainda não achou você
+  if (!intel.base && !G.buildings.some(b => b.team === FOE && aiKnows(b))) return;   // ainda não achou você
   // Quem está em casa e livre; parte sempre fica defendendo
   const ready = homeArmy.filter(u => (u.state === 'idle' || u.state === 'move') && Math.hypot(u.x - center.x, u.y - center.y) < 16);
   const keep = Math.max(1, Math.ceil(homeArmy.length * d.keepFrac));
@@ -675,7 +675,7 @@ function maybeAttack(ctx) {
 
 // Com "warn" (Fácil): avisa antes ("tambores de guerra") e sai depois
 function order(group, kind, ctx) {
-  const ai = G.ai, d = ctx.d;
+  const ai = AI, d = ctx.d;
   ai.lastAttackAt = G.time;
   ai.rest = Math.round(d.rest * (0.8 + Math.random() * 0.7));   // sem ritmo fixo
   if (!d.warn) return send(group, kind, ctx);
@@ -683,7 +683,7 @@ function order(group, kind, ctx) {
   toast('Tambores de guerra: o inimigo está reunindo tropas para atacar!', 1);
 }
 function launchPending(ctx) {
-  const ai = G.ai, p = ai.pending;
+  const ai = AI, p = ai.pending;
   if (!p) return false;
   if (G.time < p.at) return true;
   ai.pending = null;
@@ -693,7 +693,7 @@ function launchPending(ctx) {
 }
 
 function send(group, kind, ctx, spot) {
-  const ai = G.ai, raidId = ++ai.raidSeq;
+  const ai = AI, raidId = ++ai.raidSeq;
   for (const u of group) {
     u.raider = true; u.raidKind = kind; u.raidId = raidId; u.raidSize = group.length; delete u.raidWatch;
     if (kind === 'harass') { u.raidUntil = G.time + 50; moveUnits([u], Math.floor(spot.x), Math.floor(spot.y)); }
@@ -715,23 +715,23 @@ function send(group, kind, ctx, spot) {
 // depois volta a espiar de tempos em tempos. Foge de tropa e não luta.
 // ---------------------------------------------------------------------
 function scouting(ctx) {
-  const { d, camp, scouts, center } = ctx, ai = G.ai, intel = ai.intel;
+  const { d, camp, scouts, center } = ctx, ai = AI, intel = ai.intel;
   // Repõe o Explorador perdido (depois de um tempo)
   if (scouts.length < d.scouts) {
     if (ai.scoutCount > scouts.length) ai.scoutLostAt = G.time;
     const queued = camp.queue.filter(q => (q.type || q) === 'scout').length;
-    if (!queued && G.time - ai.scoutLostAt >= d.scoutRebuy && G.ai.res.food >= UNITS.scout.cost.food + 50) queueUnit(camp, 'scout');
+    if (!queued && G.time - ai.scoutLostAt >= d.scoutRebuy && AI.res.food >= UNITS.scout.cost.food + 50) queueUnit(camp, 'scout');
   }
   ai.scoutCount = scouts.length;
   // Aviso: um Explorador dele perto das suas construções, à vista
   if (G.time - intel.scoutSeenToastAt > 120 && scouts.some(s => tileVisible(s.x, s.y) &&
-      G.buildings.some(b => b.team === 0 && Math.hypot(b.x + b.size / 2 - s.x, b.y + b.size / 2 - s.y) < 12))) {
+      G.buildings.some(b => b.team === FOE && Math.hypot(b.x + b.size / 2 - s.x, b.y + b.size / 2 - s.y) < 12))) {
     intel.scoutSeenToastAt = G.time;
     toast('Um Explorador inimigo foi visto perto da sua base', 1);
   }
   scouts.forEach((u, i) => {
     // Foge: tropa sua por perto ou apanhou agora
-    const threat = G.units.some(o => o.team === 0 && o.type !== 'villager' && !o.dead && Math.hypot(o.x - u.x, o.y - u.y) < 5);
+    const threat = G.units.some(o => o.team === FOE && o.type !== 'villager' && !o.dead && Math.hypot(o.x - u.x, o.y - u.y) < 5);
     if (threat || G.time - (u.lastHit ?? -99) < 2) {
       if (!(u.fleeUntil > G.time)) { u.fleeUntil = G.time + 6; u.scoutGoal = null; moveUnits([u], Math.floor(center.x), Math.floor(center.y)); }
       return;
@@ -796,26 +796,26 @@ function watchRaiders({ d, center }) {
   const goHome = u => { u.raider = false; delete u.raidWatch; u.state = 'idle'; u.target = null; u.path = null; moveUnits([u], Math.floor(center.x), Math.floor(center.y)); };
   // Recuo: o grupo perdeu gente e está mais fraco que as suas tropas ali
   const groups = new Map();
-  for (const u of G.units) if (u.team === 1 && u.raider && !u.dead && u.raidId && isFighter(u)) {
+  for (const u of G.units) if (u.team === ME && u.raider && !u.dead && u.raidId && isFighter(u)) {
     if (!groups.has(u.raidId)) groups.set(u.raidId, []);
     groups.get(u.raidId).push(u);
   }
   for (const [id, list] of groups) {
     const kind = list[0].raidKind, size = list[0].raidSize || list.length;
     const cx = list.reduce((a, u) => a + u.x, 0) / list.length, cy = list.reduce((a, u) => a + u.y, 0) / list.length;
-    const foes = G.units.filter(o => o.team === 0 && !o.dead && isFighter(o) && Math.hypot(o.x - cx, o.y - cy) < 8);
+    const foes = G.units.filter(o => o.team === FOE && !o.dead && isFighter(o) && Math.hypot(o.x - cx, o.y - cy) < 8);
     const ratio = armyPower(list) / Math.max(0.01, armyPower(foes));
     const limit = kind === 'probe' ? 1 : kind === 'harass' ? 0.8 : d.retreatAt;
     const lost = list.length < size * (kind === 'main' ? 0.75 : 1);
     const late = kind === 'harass' && G.time > (list[0].raidUntil || 0);
     if ((lost && foes.length && ratio < limit) || late) {
       list.forEach(goHome);
-      G.units.filter(h => h.team === 1 && h.raider && h.raidId === id && !isFighter(h)).forEach(goHome);
+      G.units.filter(h => h.team === ME && h.raider && h.raidId === id && !isFighter(h)).forEach(goHome);
     }
   }
-  const targets = [...G.buildings.filter(b => b.team === 0), ...G.units.filter(u => u.team === 0)];
+  const targets = [...G.buildings.filter(b => b.team === FOE), ...G.units.filter(u => u.team === FOE)];
   for (const u of G.units) {
-    if (u.team !== 1 || !u.raider || u.dead) continue;
+    if (u.team !== ME || !u.raider || u.dead) continue;
     let near = 1e9;
     for (const t of targets) near = Math.min(near, distanceTo(u, t));
     const s = u.raidWatch ||= { best: near, at: G.time, tries: 0 };

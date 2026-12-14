@@ -3,7 +3,7 @@
 // Cria a partida, liga os controles e roda o "game loop":
 // a cada quadro (~60 por segundo) atualiza a lógica e redesenha a tela.
 // =====================================================================
-import { G, cam, view, app, prefs, infinite } from './state.js';
+import { G, cam, view, app, prefs, infinite, cheat } from './state.js';
 import { initFog, updateFog } from './fog.js';
 import { initIntel } from './intel.js';
 import { saveGame, loadGame, clearSave } from './save.js';
@@ -13,7 +13,7 @@ import { MAP_SIZES, setMapSize } from './config.js';
 import { updateUnit } from './units.js';
 import { separateUnits } from './movement.js';
 import { updateBuilding } from './buildings.js';
-import { updateAI } from './enemy.js';
+import { updateAI, createAIState } from './enemy.js';
 import { canvas } from './render/draw.js';
 import { buildGround } from './render/ground.js';
 import { render } from './render/renderer.js';
@@ -33,11 +33,22 @@ function newMap(level) {
 
 function startGame(level) {
   if (level === 'continue') return continueGame();
-  newMap(level);
+  // Debug IAs: o Vermelho é o G.ai de sempre; o Azul (time 0) ganha um estado
+  // de IA próprio que usa os recursos do time 0 (G.res). Não salva nem apaga o save.
+  const spect = level === 'spectate' ? prefs.spect : null;
+  newMap(spect ? spect.sides[1].level : level);
   if (level === 'master') G.ai.cheats = { ...prefs.cheats };   // Debug mestre: trapaças desta partida (vão no save)
-  initFog(prefs.fog);
+  if (spect) {
+    G.spectate = true;
+    G.ai.cheats = { ...spect.sides[1].cheats };
+    G.aiBlue = createAIState(spect.sides[0].level);
+    G.aiBlue.res = G.res;
+    G.aiBlue.cheats = { ...spect.sides[0].cheats };
+  }
   initIntel();
-  clearSave();
+  if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);
+  else initFog(spect ? false : prefs.fog);
+  if (!spect) clearSave();
   resetToasts();
   app.speed = 1;
   cam.zoom = view.w < 700 ? 0.85 : 1;
@@ -69,6 +80,7 @@ function continueGame() {
 function updateGame(dt) {
   G.time += dt;
   if (infinite()) for (const k of ['food', 'wood', 'gold', 'stone']) G.res[k] = 99999;   // Debug Infinity
+  if (G.spectate && cheat('infinite', 1)) for (const k of ['food', 'wood', 'gold', 'stone']) G.ai.res[k] = 99999;
   updateFog(dt);
   for (const b of [...G.buildings]) if (!b.dead) updateBuilding(b, dt);
   for (const u of [...G.units]) if (!u.dead) updateUnit(u, dt);

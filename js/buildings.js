@@ -2,7 +2,7 @@
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH } from './config.js';
-import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt, cityOn, turbo, cheat } from './state.js';
+import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt, cityOn, turbo, cheat, TEAM_NAME } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild } from './units.js';
@@ -12,7 +12,7 @@ import { toast, refreshActions, missingText } from './ui.js';
 import { redrawMinimapBase } from './render/minimap.js';
 
 export const popUsed = (team = 0) => G.units.filter(u => u.team === team).length;
-export const popCap = (team = 0) => team === 0 && cheat('pop') ? MAX_POP : Math.min(MAX_POP,
+export const popCap = (team = 0) => cheat('pop', team) ? MAX_POP : Math.min(MAX_POP,
   G.buildings.reduce((sum, b) => sum + (b.team === team && b.progress >= 1 ? DEF[b.type].pop || 0 : 0), 0));
 
 // Uma casa livre ao redor da construção (para nascer unidade)
@@ -117,7 +117,8 @@ function updateAge(b, dt) {
   const grow = next.base.hp - b.maxHp;
   b.maxHp = next.base.hp; b.hp += grow;
   G.effects.push({ kind: 'dust', x: b.x + b.size / 2, y: b.y + b.size / 2, t: 0, duration: 1 });
-  if (b.team === 0) { toast(`${next.name}! Sua base virou ${next.base.name}. Liberado: ${next.unlocks}`, 1); sfx('age'); refreshActions(); }
+  if (G.spectate) toast(`${TEAM_NAME[b.team]} chegou à ${next.name}`, 0, true);
+  else if (b.team === 0) { toast(`${next.name}! Sua base virou ${next.base.name}. Liberado: ${next.unlocks}`, 1); sfx('age'); refreshActions(); }
   else toast(`O inimigo chegou à ${next.name}`);
 }
 

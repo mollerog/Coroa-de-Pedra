@@ -2,8 +2,9 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS } from './config.js';
-import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf } from './state.js';
+import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS } from './config.js';
+import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf } from './state.js';
+import { initFog } from './fog.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
 import { centerOn } from './camera.js';
@@ -13,7 +14,7 @@ import { kill } from './entities.js';
 import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
-import { rangeOf } from './combat.js';
+import { rangeOf, isFighter } from './combat.js';
 
 const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -62,7 +63,9 @@ const hpBar = f => `<span class="hp"><i style="width:${Math.max(0, Math.min(1, f
 const TOAST_SECONDS = [4, 5, 6], TOAST_MIN = 1.5, TOAST_QUEUE = 3;
 let toastNow = null, toastQueue = [];
 const clock = () => performance.now() / 1000;
-export function toast(text, prio = 0) {
+// spect = aviso feito para o Debug IAs; lá os avisos "seus" (do time 0) ficam quietos
+export function toast(text, prio = 0, spect = false) {
+  if (text != null && G && G.spectate && !spect) return;
   if (text == null) {
     if (toastNow && toastNow.prio < 2) toastNow.until = 0;
     toastQueue = toastQueue.filter(t => t.prio >= 2);
@@ -118,6 +121,7 @@ let actionsKey = '';
 export function refreshActions() { actionsKey = null; }   // null: força redesenhar até lista vazia
 
 function currentActions() {
+  if (G.spectate) return [];   // Debug IAs: você só assiste
   if (G.placing) return placingActions();
   if (G.groupMode) return groupActions();
   if (G.attackMove) return [
@@ -529,11 +533,13 @@ function stateText(u) {
 }
 
 // Velocidade do jogo: 1x -> 1,5x -> 2x -> 1x (dir = -1 volta)
-const SPEEDS = [1, 1.5, 2];
+// Debug IAs: 1x -> 2x -> 4x -> 8x
+const SPEEDS = [1, 1.5, 2], SPECT_SPEEDS = [1, 2, 4, 8];
+const speeds = () => G && G.spectate ? SPECT_SPEEDS : SPEEDS;
 export function cycleSpeed(dir) {
-  const i = SPEEDS.indexOf(app.speed);
-  app.speed = SPEEDS[(i + dir + SPEEDS.length) % SPEEDS.length];
-  toast(`Velocidade ${String(app.speed).replace('.', ',')}x`);
+  const list = speeds(), i = list.indexOf(app.speed);
+  app.speed = list[(i + dir + list.length) % list.length];
+  toast(`Velocidade ${String(app.speed).replace('.', ',')}x`, 0, true);
   updateUI();
 }
 
@@ -590,6 +596,7 @@ export function controlGroup(n, assign) {
 
 // Define o ponto de reunião do prédio selecionado no ponto (sx, sy) da tela
 export function setRallyAt(sx, sy, target) {
+  if (G.spectate) return false;   // Debug IAs: você só assiste
   const b = G.selection[0];
   G.rallyMode = false;
   if (!b || b.kind !== 'b' || b.team !== 0) return;
@@ -604,6 +611,7 @@ export function setRallyAt(sx, sy, target) {
 // Cancela uma obra (fundação) e devolve a parte do custo ainda não "gasta";
 // num prédio pronto, derruba (ver demolishTile)
 export function demolish(b) {
+  if (G.spectate) return false;   // Debug IAs: você só assiste
   if (!b || b.kind !== 'b' || b.team !== 0) return;
   if (b.upgradeFrom && b.progress < 1) {   // reforço em andamento: volta a ser de madeira
     cancelUpgrade(b);
@@ -683,6 +691,8 @@ export function updateUI() {
     : `${AGES[ageOf(0) - 1].short}${narrow ? '' : ' · ' + d.name} · ${formatTime(G.time)}`;
   $('wave').classList.toggle('alert', attacking);
   $('wave').classList.toggle('soon', drums);
+  $('app').classList.toggle('spect', !!G.spectate);
+  if (G.spectate) spectBar();
 
   farmHint();
 
@@ -717,6 +727,25 @@ export function updateUI() {
 
   renderSelection();
   renderActions();
+}
+
+// Debug IAs: placar dos dois lados no lugar dos seus recursos
+function spectBar() {
+  const atk = t => G.units.some(u => u.team === t && u.raider && !u.dead);
+  $('spectBar').innerHTML = [0, 1].map(t => {
+    const r = resourcesOf(t), army = G.units.filter(u => u.team === t && isFighter(u)).length;
+    return `<span class="sb t${t}${atk(t) ? ' atk' : ''}"><b>${TEAM_NAME[t]}</b> ${AGES[ageOf(t) - 1].short} · ${popUsed(t)}/${popCap(t)} · ⚔${army}` +
+      `<small> · ${['food', 'wood', 'gold'].map(k => `${icon(k, 'ic-r')}${Math.floor(r[k])}`).join(' ')}</small></span>`;
+  }).join('');
+  $('wave').textContent = `${atk(1) ? 'Vermelho ataca · ' : ''}${atk(0) ? 'Azul ataca · ' : ''}${formatTime(G.time)}`;
+  $('wave').classList.toggle('alert', atk(0) || atk(1));
+}
+// Névoa de quem assiste: nenhuma, a do Azul ou a do Vermelho (começa com o que aquele lado já viu)
+function setSpectFog(mode) {
+  const s = prefs.spect; s.fog = mode; prefs.spect = s;
+  if (!G || !G.spectate) return;
+  if (mode === 'none') initFog(false);
+  else { const t = mode === 'red' ? 1 : 0; initFog(true, t, t === 1 ? G.aiSeen : G.aiSeen0); }
 }
 
 // ---------- ícones nos elementos fixos do HTML ----------
@@ -775,6 +804,7 @@ function popFullShortcut() {
 // dois toques rápidos vão até um deles, e cada novo toque duplo passa ao próximo
 let builderIndex = 0, lastBuilderKey = 0;
 export function selectBuilder() {
+  if (G.spectate) return false;   // Debug IAs: você só assiste
   const bs = G.units.filter(u => u.team === 0 && u.builder);
   if (!bs.length) { toast('Nenhum encarregado: selecione um aldeão e use o botão do martelo'); return; }
   const now = performance.now();
@@ -995,6 +1025,7 @@ function showOverlay(html) {
     btn.onclick = () => {
       lastLevel = btn.dataset.level; levelPicked = true;
       if (lastLevel === 'master' && btn.classList.contains('levelcard')) { sfx('click'); showIntro('master'); return; }   // escolher as trapaças antes
+      if (lastLevel === 'spectate') { sfx('click'); showIntro('spectate'); return; }   // escolher os dois lados antes
       app.paused = false; onStart(lastLevel);
     };
   });
@@ -1002,6 +1033,19 @@ function showOverlay(html) {
   $('overlayContent').querySelectorAll('[data-cheat]').forEach(box => {
     box.onchange = () => { const c = prefs.cheats; c[box.dataset.cheat] = box.checked; prefs.cheats = c; };
   });
+  // Debug IAs: dificuldade, trapaças de cada lado e névoa (ficam lembradas no aparelho)
+  $('overlayContent').querySelectorAll('[data-slevel]').forEach(btn => {
+    btn.onclick = () => { sfx('click'); const [t, l] = btn.dataset.slevel.split(':'), s = prefs.spect; s.sides[t].level = l; prefs.spect = s;
+      $('overlayContent').querySelectorAll(`[data-slevel^="${t}:"]`).forEach(o => o.classList.toggle('main', o === btn)); };
+  });
+  $('overlayContent').querySelectorAll('[data-scheat]').forEach(box => {
+    box.onchange = () => { const [t, k] = box.dataset.scheat.split(':'), s = prefs.spect; s.sides[t].cheats[k] = box.checked; prefs.spect = s; };
+  });
+  $('overlayContent').querySelectorAll('[data-sfog]').forEach(btn => {
+    btn.onclick = () => { sfx('click'); setSpectFog(btn.dataset.sfog); $('overlayContent').querySelectorAll('[data-sfog]').forEach(o => o.classList.toggle('main', o === btn)); };
+  });
+  const startSpect = $('overlayContent').querySelector('#startSpect');
+  if (startSpect) startSpect.onclick = () => { app.paused = false; onStart('spectate'); };
   const startMaster = $('overlayContent').querySelector('#startMaster');
   if (startMaster) startMaster.onclick = () => { app.paused = false; onStart('master'); };
   const cont = $('overlayContent').querySelector('#continue');
@@ -1024,13 +1068,14 @@ function showOverlay(html) {
   // Recomeçar: mesma dificuldade e mesma névoa; pede um 2º toque para confirmar
   const restart = $('overlayContent').querySelector('#restart');
   if (restart) restart.onclick = () => {
-    if (!restart.classList.contains('armed')) {
+    if (!restart.classList.contains('armed') && !G.over) {
       restart.classList.add('armed', 'main');
       restart.innerHTML = 'Toque de novo para recomeçar <small>(a partida atual será perdida)</small>';
       return;
     }
-    prefs.fog = !!(G.fog && G.fog.on);
     prefs.mapSize = sizeKey(MAP_SIZE);
+    if (G.spectate) { lastLevel = 'spectate'; app.paused = false; onStart('spectate'); return; }   // mesmas escolhas (ficam em prefs.spect)
+    prefs.fog = !!(G.fog && G.fog.on);
     if (G.ai.level === 'master') prefs.cheats = G.ai.cheats || {};   // recomeça com as mesmas trapaças
     lastLevel = G.ai.level; app.paused = false; onStart(lastLevel);
   };
@@ -1043,7 +1088,7 @@ function syncMute() { const m = $('optMute'); if (m) m.textContent = audio.muted
 // Som e velocidade (no menu de pausa) e névoa (na tela inicial)
 const soundHtml = () => `<div class="opts"><label>Volume <input type="range" id="optVol" min="0" max="100" value="${Math.round(audio.volume * 100)}"></label>
   <button id="optMute">${audio.muted ? 'Ligar som' : 'Sem som'}</button></div>`;
-const speedHtml = () => `<div class="opts">Velocidade ${[1, 1.5, 2].map(v => `<button data-speed="${v}" class="${app.speed === v ? 'main' : ''}">${String(v).replace('.', ',')}x</button>`).join('')}</div>`;
+const speedHtml = () => `<div class="opts">Velocidade ${speeds().map(v => `<button data-speed="${v}" class="${app.speed === v ? 'main' : ''}">${String(v).replace('.', ',')}x</button>`).join('')}</div>`;
 // Tamanho do mapa (vale para a próxima partida)
 const sizeKey = n => Object.keys(MAP_SIZES).find(k => MAP_SIZES[k].n === n) || 'small';
 const sizeHtml = () => `<div class="opts mapsizes"><span>Mapa:</span>${Object.entries(MAP_SIZES).map(([k, m]) =>
@@ -1060,6 +1105,15 @@ function continueHtml() {
 export function showPauseMenu() {
   if (!app.running) return;
   app.paused = true;
+  if (G.spectate) return showOverlay(`<h2>Pausado · Debug IAs</h2>
+  <p>Tempo de jogo: ${formatTime(G.time)}</p>
+  ${spectInfo()}
+  <button class="main wide" id="resume">Continuar</button>
+  ${speedHtml()}
+  ${spectFogHtml()}
+  ${soundHtml()}
+  <button class="wide" id="restart">Recomeçar <small>(mesmas escolhas, mapa novo)</small></button>
+  <button class="wide" id="toTitle">Menu inicial</button>`);
   showOverlay(`<h2>Pausado</h2>
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)}</p>
   ${cheatsOn()}
@@ -1089,17 +1143,26 @@ const LEVEL_INFO = {
   debug: 'evolui como o Difícil, mas nunca ataca: só se defende. Para testar',
   infinity: 'como o Debug, e você tem recursos sem fim e faz tudo 10× mais rápido',
   master: 'o inimigo joga como no Difícil, e você escolhe quais trapaças valem nesta partida',
+  spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
 };
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
 const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>
   `<label class="opts"><input type="checkbox" data-cheat="${k}" ${on[k] ? 'checked' : ''}><span>${name}</span></label>`).join(''); };
 const cheatsOn = () => { const c = G.ai.cheats || {}; const l = CHEATS.filter(([k]) => c[k]).map(([, n]) => n);
   return G.ai.level === 'master' ? `<p class="dim"><small>Trapaças: ${l.length ? l.join(' · ') : 'nenhuma'}</small></p>` : ''; };
+// Debug IAs: uma coluna por lado (dificuldade + trapaças) e a névoa de quem assiste
+const spectSidesHtml = () => `<div class="spectcols">${prefs.spect.sides.map((s, t) => `<div class="spectcol t${t}"><h3>${TEAM_NAME[t]}</h3>
+  <div class="opts">${SPECT_LEVELS.map(l => `<button data-slevel="${t}:${l}" class="${s.level === l ? 'main' : ''}">${DIFFICULTY[l].name}</button>`).join('')}</div>
+  ${CHEATS.map(([k, name]) => `<label class="opts"><input type="checkbox" data-scheat="${t}:${k}" ${s.cheats[k] ? 'checked' : ''}><span>${k === 'noAttack' ? 'Não ataca' : name}</span></label>`).join('')}</div>`).join('')}</div>`;
+const spectFogHtml = () => `<div class="opts">Névoa: ${[['none', 'Nenhuma'], ['blue', 'Do Azul'], ['red', 'Do Vermelho']].map(([k, n]) =>
+  `<button data-sfog="${k}" class="${prefs.spect.fog === k ? 'main' : ''}">${n}</button>`).join('')}</div>`;
+const spectInfo = () => [0, 1].map(t => { const a = aiOf(t), l = CHEATS.filter(([k]) => a.cheats && a.cheats[k]).map(([k, n]) => k === 'noAttack' ? 'Não ataca' : n);
+  return `<p class="dim"><small><b>${TEAM_NAME[t]}</b>: ${DIFFICULTY[a.level].name}${l.length ? ' · ' + l.join(' · ') : ''}</small></p>`; }).join('');
 // cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
 let levelPicked = false;
 const levelCard = (id, d, i) => {
   const sel = id === lastLevel;
-  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
   const tag = sel ? `<em class="lvtag">${levelPicked ? 'Última escolha' : 'Recomendado'}</em>` : '';
   return `<button class="levelcard${sel ? ' sel' : ''}" data-level="${id}" aria-label="${d.name}: ${LEVEL_INFO[id]}">
     <span class="lvpips" aria-hidden="true">${pips}</span>
@@ -1125,6 +1188,14 @@ export function showIntro(panel = 'main') {
     ${cheatsHtml()}
     <button class="main wide" id="startMaster">Começar</button>
     <button class="wide" data-panel="new">Voltar</button></div>`;
+  else if (panel === 'spectate') body = `<div class="menu-card">
+    <h2>Debug IAs</h2>
+    <p class="dim">Duas IAs jogam uma contra a outra; você só assiste. Escolha a dificuldade e as trapaças de cada lado. Árvores, frutas, ouro e fazendas "acabam no 1º golpe" atrapalham quem recebe, não ajudam. A partida não é salva e não apaga a sua partida salva.</p>
+    ${sizeHtml()}
+    ${spectSidesHtml()}
+    ${spectFogHtml()}
+    <button class="main wide" id="startSpect">Começar</button>
+    <button class="wide" data-panel="new">Voltar</button></div>`;
   else if (panel === 'opts') body = `<div class="menu-card">
     <h2>Opções</h2>
     ${soundHtml()}
@@ -1142,6 +1213,16 @@ export function showEndScreen(won) {
   if (G.over) return;
   G.over = true;
   app.running = false;
+  if (G.spectate) {   // won = o Azul (time 0) venceu
+    sfx('win'); spectBar();
+    return showOverlay(`<h2>${won ? 'Azul' : 'Vermelho'} venceu</h2>
+    <p>${won ? 'A base vermelha caiu.' : 'A base azul caiu.'} Tempo de jogo: ${formatTime(G.time)}</p>
+    ${spectInfo()}
+    <p class="dim"><small>Ataques: Azul ${G.aiBlue.attacks} · Vermelho ${G.ai.attacks}</small></p>
+    <button class="main wide" id="restart">Assistir de novo <small>(mesmas escolhas, mapa novo)</small></button>
+    <button class="wide" data-panel="spectate">Mudar escolhas</button>
+    <button class="wide" id="toTitle">Menu inicial</button>`);
+  }
   clearSave();
   sfx(won ? 'win' : 'lose');
   showOverlay(`<h2>${won ? 'Vitória!' : 'Derrota'}</h2>

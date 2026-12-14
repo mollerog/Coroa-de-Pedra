@@ -11,19 +11,28 @@
 // A memória envelhece: o que ele não vê há muito tempo vale cada vez menos.
 // =====================================================================
 import { MAP_SIZE as N, SIGHT, DEF } from './config.js';
-import { G, tileIndex, inBounds } from './state.js';
+import { G, tileIndex, inBounds, aiOf } from './state.js';
 
 const MEMORY = 240;   // segundos: depois disso uma unidade vista é esquecida
 
 export const newIntel = () => ({ base: null, units: {}, armySeenAt: -999, scoutSeenToastAt: -999 });
 
+// Time 1 usa G.aiSeen/G.aiVis (vão no save). No Debug IAs o time 0 também é
+// IA e tem os próprios (G.aiSeen0/G.aiVis0). useSide(time) escolhe de quem
+// são os olhos nas funções abaixo (ME = dono, FOE = adversário).
+let ME = 1, FOE = 0;
+const seenOf = t => t === 1 ? G.aiSeen : G.aiSeen0;
+const visOf = t => t === 1 ? G.aiVis : G.aiVis0;
+export function useSide(team) { ME = team; FOE = 1 - team; }
 export function initIntel(seen) {
   G.aiSeen = seen || new Uint8Array(N * N);
   G.aiVis = new Uint8Array(N * N);
+  if (G.spectate) { G.aiSeen0 = new Uint8Array(N * N); G.aiVis0 = new Uint8Array(N * N); }
 }
+export const markSeenArea = (x, y) => { seenOf(ME)[tileIndex(x, y)] = 1; };
 
 function stamp(cx, cy, r) {
-  const r2 = r * r, seen = G.aiSeen, vis = G.aiVis;
+  const r2 = r * r, seen = seenOf(ME), vis = visOf(ME);
   const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(N - 1, Math.floor(cy + r));
   const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(N - 1, Math.floor(cx + r));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -34,30 +43,30 @@ function stamp(cx, cy, r) {
 }
 
 const at = (arr, x, y) => { x = Math.floor(x); y = Math.floor(y); return inBounds(x, y) && arr[tileIndex(x, y)] === 1; };
-export const aiSees = (x, y) => at(G.aiVis, x, y);
-export const aiSeenTile = (x, y) => at(G.aiSeen, x, y);
+export const aiSees = (x, y) => at(visOf(ME), x, y);
+export const aiSeenTile = (x, y) => at(seenOf(ME), x, y);
 // Ele já viu esta construção/recurso (alguma casa dela)?
 export function aiKnows(e) {
   if (e.kind === 'u') return aiSees(e.x, e.y);
-  for (let j = e.y; j < e.y + e.size; j++) for (let i = e.x; i < e.x + e.size; i++) if (at(G.aiSeen, i, j)) return true;
+  for (let j = e.y; j < e.y + e.size; j++) for (let i = e.x; i < e.x + e.size; i++) if (at(seenOf(ME), i, j)) return true;
   return false;
 }
 
 // Uma vez por segundo (chamado pela IA): o que ele vê agora e o que lembra
 export function updateIntel() {
   if (!G.aiSeen) initIntel();
-  const intel = G.ai.intel ||= newIntel();
-  G.aiVis.fill(0);
-  for (const u of G.units) if (u.team === 1) stamp(u.x, u.y, SIGHT[u.type] || SIGHT.default);
-  for (const b of G.buildings) if (b.team === 1) stamp(b.x + b.size / 2, b.y + b.size / 2, (SIGHT[b.type] || SIGHT.default) + b.size / 2);
+  const intel = aiOf(ME).intel ||= newIntel();
+  visOf(ME).fill(0);
+  for (const u of G.units) if (u.team === ME) stamp(u.x, u.y, SIGHT[u.type] || SIGHT.default);
+  for (const b of G.buildings) if (b.team === ME) stamp(b.x + b.size / 2, b.y + b.size / 2, (SIGHT[b.type] || SIGHT.default) + b.size / 2);
 
   if (!intel.base) {
-    const keep = G.buildings.find(b => b.type === 'keep');
+    const keep = G.buildings.find(b => b.team === FOE && DEF[b.type].base && !b.dead);
     if (keep && aiKnows(keep)) intel.base = { x: keep.x + keep.size / 2, y: keep.y + keep.size / 2 };
   }
   const ids = new Set();
   for (const u of G.units) {
-    if (u.team !== 0) continue;
+    if (u.team !== FOE) continue;
     ids.add(u.id);
     if (!aiSees(u.x, u.y)) continue;
     intel.units[u.id] = { t: u.type, x: u.x, y: u.y, at: G.time };
@@ -71,7 +80,7 @@ export function updateIntel() {
 // Força do seu exército pelo que ele viu (aldeão não conta)
 export const POWER = { soldier: 1, archer: 0.8, cavalry: 1.2, arquebus: 1.6, catapult: 1, bombard: 1, scout: 0.3, healer: 0.3, villager: 0 };
 export function playerEstimate() {
-  const intel = G.ai.intel || newIntel();
+  const intel = aiOf(ME).intel || newIntel();
   const counts = { soldier: 0, archer: 0, cavalry: 0 };
   let power = 0;
   for (const id in intel.units) {
@@ -80,13 +89,13 @@ export function playerEstimate() {
     if (counts[s.t] !== undefined) counts[s.t]++;
   }
   // Torres e Base que ele já viu também contam (atiram em quem chega)
-  for (const b of G.buildings) if (b.team === 0 && b.progress >= 1 && aiKnows(b) && (DEF[b.type].rng || (b.type === 'keep' && G.age[0] >= 2))) power += 1.5;
+  for (const b of G.buildings) if (b.team === FOE && b.progress >= 1 && aiKnows(b) && (DEF[b.type].rng || (DEF[b.type].base && G.age[FOE] >= 2))) power += 1.5;
   return { power, counts, staleFor: G.time - intel.armySeenAt };
 }
 
 // Lugares onde ele viu seus aldeões há pouco e sem tropa sua por perto
 export function exposedVillagers(maxAge = 25, guardRadius = 7) {
-  const intel = G.ai.intel || newIntel(), list = Object.values(intel.units).filter(s => G.time - s.at <= maxAge);
+  const intel = aiOf(ME).intel || newIntel(), list = Object.values(intel.units).filter(s => G.time - s.at <= maxAge);
   const guards = list.filter(s => s.t !== 'villager');
   return list.filter(s => s.t === 'villager' && !guards.some(g => Math.hypot(g.x - s.x, g.y - s.y) < guardRadius));
 }

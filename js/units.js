@@ -4,7 +4,7 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B, DEEP_MINE } from './config.js';
-import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat } from './state.js';
+import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget } from './combat.js';
@@ -31,7 +31,7 @@ export function updateUnit(u, dt) {
     if (DEF[u.type].heal) healerThink(u);
     else if (u.state === 'idle' && isFighter(u)) {
       // sua máquina de cerco: o que estiver ao alcance, prédio primeiro
-      const e = u.team === 0 && DEF[u.type].siege ? siegeTarget(u) : nearestThreat(u, u.team, u.team === 1 ? 7 : 6);
+      const e = u.team === 0 && DEF[u.type].siege ? siegeTarget(u) : nearestThreat(u, u.team, aiTeam(u.team) ? 7 : 6);
       if (e) { u.state = 'attack'; u.target = e; u.path = null; }
       else if (u.raider) raid(u);
     } else if (isFighter(u)) lookForFight(u);
@@ -204,7 +204,7 @@ export function findNextResource(u, type) {
   }
   // Seu aldeão: nada perto? Vai até o mais próximo que você já viu, mais longe
   // (longe da base inimiga), em vez de ficar parado.
-  if (!best && u.team === 0 && RESOURCES[type]) best = farResource(u, home, type);
+  if (!best && !aiTeam(u.team) && RESOURCES[type]) best = farResource(u, home, type);
   return best;
 }
 function farResource(u, home, type) {
@@ -260,7 +260,7 @@ export function gatherSpeed(u, r, info) {
   if (!isFarm(r)) for (const [t, f] of GATHER_TECH[info.gives] || []) if (cityOn(u.team, t)) k *= f;
   const m = r.kind === 'r' && mineOn(r);
   if (m && m.team === u.team) k *= MINE.speed;
-  if (u.team === 0 && cheat('gather')) k *= 10;   // Debug mestre
+  if (cheat('gather', u.team)) k *= 10;   // Debug mestre
   return k;
 }
 // Mina pronta em cima da jazida (ou null)
@@ -282,7 +282,7 @@ function updateGather(u, dt) {
     const k = reach(u, b, WORK_RANGE, dt);
     if (k === 1) {
       // O inimigo recebe o bônus/penalidade da dificuldade
-      if (u.carry) resourcesOf(u.team)[u.carryType] += u.carry * (u.team === 1 ? G.ai.gatherBonus : 1);
+      if (u.carry) resourcesOf(u.team)[u.carryType] += u.carry * (aiTeam(u.team) ? aiOf(u.team).gatherBonus : 1);
       u.carry = 0; u.phase = 'go'; u.dropOff = null;
     } else if (k < 0) u.state = 'idle';
     return;
@@ -326,7 +326,7 @@ function updateGather(u, dt) {
   if (u.carryType !== info.gives) { u.carry = 0; u.carryType = info.gives; }
   u.carry++;
   if (!isDeep(r)) r.amount--;   // a mina profunda nunca acaba
-  if (u.team === 0 && !isDeep(r) && cheat(isFarm(r) ? 'farm' : r.type)) r.amount = 0;   // Debug mestre: acaba no 1º golpe
+  if (!isDeep(r) && cheat(isFarm(r) ? 'farm' : r.type, u.team)) r.amount = 0;   // Debug mestre: acaba no 1º golpe
   if (r.amount <= 0 && !isDeep(r)) { if (isFarm(r)) farmExhausted(r); else removeResource(r); }
   if (u.carry >= carryCap(u.team)) { u.phase = 'drop'; u.dropOff = null; u.path = null; }
 }
@@ -384,7 +384,7 @@ function updateBuild(u, dt) {
   u.working = true;
   faceTarget(u, b.x + b.size / 2, b.y + b.size / 2);
   if (u.carry && b.progress >= 1 && DEF[b.type].drop) {   // chegou na Base/Depósito carregando: entrega antes de consertar
-    resourcesOf(u.team)[u.carryType] += u.carry * (u.team === 1 ? G.ai.gatherBonus : 1);
+    resourcesOf(u.team)[u.carryType] += u.carry * (aiTeam(u.team) ? aiOf(u.team).gatherBonus : 1);
     u.carry = 0;
   }
   if (b.progress >= 1) {

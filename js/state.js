@@ -31,6 +31,9 @@ export const prefs = {
   get formation() { const v = localStorage.getItem('cp_form'); return ['rect', 'line', 'column', 'box', 'spread'].includes(v) ? v : 'rect'; },
   set formation(v) { localStorage.setItem('cp_form', v); },
   // Última escolha de trapaças do Debug mestre
+  // Debug IAs: [Azul, Vermelho], cada um { level, cheats }; fog = 'none' | 'blue' | 'red'
+  get spect() { try { const v = JSON.parse(localStorage.getItem('cp_spect')); if (v && v.sides) return v; } catch {} return { sides: [{ level: 'hard', cheats: {} }, { level: 'hard', cheats: {} }], fog: 'none' }; },
+  set spect(v) { localStorage.setItem('cp_spect', JSON.stringify(v)); },
   get cheats() { try { return JSON.parse(localStorage.getItem('cp_cheats')) || {}; } catch { return {}; } },
   set cheats(v) { localStorage.setItem('cp_cheats', JSON.stringify(v)); },
 };
@@ -59,17 +62,24 @@ export function seededRandom(seed) {
 // ---------- recursos ----------
 // Time 0 = jogador (G.res), time 1 = inimigo (G.ai.res)
 export const resourcesOf = team => team === 0 ? G.res : G.ai.res;
+// Debug IAs (G.spectate): os dois times são IA e você só assiste. O estado da
+// IA azul (time 0) fica em G.aiBlue; os recursos dela continuam em G.res.
+export const TEAM_NAME = ['Azul', 'Vermelho'];
+export const aiTeam = team => team === 1 || !!(G && G.spectate);
+export const aiOf = team => team === 1 ? G.ai : G.spectate ? G.aiBlue : null;
 export const canAfford = (cost, team = 0) => Object.entries(cost).every(([k, v]) => resourcesOf(team)[k] >= v);
 export function pay(cost, team = 0) { const r = resourcesOf(team); for (const [k, v] of Object.entries(cost)) r[k] -= v; }
 
 // Pesquisa da cidade concluída (Carrinho de mão, Machado, Mineração, Arado, Muralhas)
 // Debug Infinity: o jogador (time 0) tem recursos sem fim e tudo anda DEBUG_SPEED× mais rápido
 // Debug mestre: cheat(k) só vale na partida 'master' (nada vaza para as outras nem para saves antigos)
-export const cheat = k => !!(G && G.ai && G.ai.level === 'master' && G.ai.cheats && G.ai.cheats[k]);
+// Debug IAs: cada lado tem as suas (aiOf(time).cheats), e cheat(k, time) vale para os dois
+export const cheat = (k, team = 0) => !!(G && G.ai && (G.spectate ? aiOf(team)?.cheats?.[k]
+  : team === 0 && G.ai.level === 'master' && G.ai.cheats && G.ai.cheats[k]));
 const infinityLevel = () => !!(G && G.ai && DIFFICULTY[G.ai.level] && DIFFICULTY[G.ai.level].infinite);
 export const infinite = () => infinityLevel() || cheat('infinite');
 // kind = 'train' | 'build' | 'research': ligado no Debug mestre, termina no quadro seguinte
-export const turbo = (team, kind) => team !== 0 ? 1 : kind && cheat(kind) ? 1e9 : infinityLevel() ? DEBUG_SPEED : 1;
+export const turbo = (team, kind) => kind && cheat(kind, team) ? 1e9 : team === 0 && infinityLevel() ? DEBUG_SPEED : 1;
 export const cityOn = (team, t) => !!(G.cityTech && G.cityTech[team] && G.cityTech[team][t]);
 
 // Mina em cima de uma jazida (pronta ou em obra) e a jazida de uma mina

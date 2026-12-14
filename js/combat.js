@@ -2,7 +2,7 @@
 // COMBATE
 // =====================================================================
 import { DEF, AGES } from './config.js';
-import { G, tileIndex, cityOn } from './state.js';
+import { G, tileIndex, cityOn, aiTeam } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
@@ -58,7 +58,7 @@ export function siegeTarget(u) {
 
 // Unidade que luta (aldeão e curandeiro não)
 // O Explorador do inimigo não conta como tropa: não revida, não socorre e não entra no exército dele
-export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && !DEF[u.type].support && !(u.type === 'scout' && u.team === 1);
+export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && !DEF[u.type].support && !(u.type === 'scout' && aiTeam(u.team));
 
 // ---------- dano: base + pesquisa + bônus do triângulo - armadura ----------
 const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';
@@ -88,7 +88,7 @@ export function damage(target, amount, source) {
   // Revide: soldados parados revidam. Quem marcha para lutar também
   // (mesmo andando ou atacando um prédio): unidade que bate tem prioridade.
   if (isFighter(target) && source && !source.dead && source.kind === 'u') {
-    const aggressive = isAggressive(target) || target.team === 1;
+    const aggressive = isAggressive(target) || aiTeam(target.team);
     const busyWithBuilding = target.state === 'attack' && target.target && target.target.kind === 'b';
     if (target.state === 'idle' || (aggressive && (target.state === 'move' || busyWithBuilding))) {
       target.state = 'attack'; target.target = source; target.path = null;

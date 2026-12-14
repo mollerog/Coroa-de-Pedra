@@ -25,6 +25,7 @@ function nearestBerry(near) {
 const GATHER_TYPE_BY_RESOURCE = { wood: 'tree', gold: 'gold', stone: 'stone', food: 'berry' };
 
 export function commandAt(sx, sy) {
+  if (G.spectate) return false;   // Debug IAs: você só assiste
   const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
   if (!units.length) return false;
   const [wx, wy] = screenToWorld(sx, sy);
@@ -100,6 +101,7 @@ export function commandAt(sx, sy) {
 // "Atacar movendo": o exército anda até o lugar e luta com tudo que
 // encontrar no caminho. Aldeões selecionados só andam.
 export function attackMoveAt(sx, sy) {
+  if (G.spectate) return false;   // Debug IAs: você só assiste
   const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
   const military = units.filter(u => u.type !== 'villager');
   if (!military.length) return;
