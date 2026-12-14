@@ -33,7 +33,7 @@ function packEntity(e) {
 }
 
 export function saveGame() {
-  if (!G || G.over || G.spectate || !G.units.length) return false;   // Debug IAs não salva
+  if (!G || G.over || G.spectate || G.tutorial || !G.units.length) return false;   // Debug IAs e Tutorial não salvam
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(), size: N,
     time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, nextId: G.nextId,

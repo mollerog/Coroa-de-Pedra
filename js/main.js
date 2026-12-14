@@ -23,6 +23,7 @@ import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, deco
 import { buildIcons } from './render/icons.js';
 import { setupTitleScene, updateTitle } from './title.js';
 import { montarVitrine } from './showcase.js';
+import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutorialUI, shouldOffer } from './tutorial.js';
 
 // Gera um mapa válido (tenta as sementes seguintes se os castelos ficarem
 // isolados). Com um código digitado, usa o tamanho, o terreno e a semente
@@ -49,6 +50,9 @@ function startGame(level) {
   // Debug IAs: o Vermelho é o G.ai de sempre; o Azul (time 0) ganha um estado
   // de IA próprio que usa os recursos do time 0 (G.res). Não salva nem apaga o save.
   const spect = level === 'spectate' ? prefs.spect : null;
+  // Tutorial: mapa fixo, sem IA, sem save (o save de antes fica intacto)
+  const tut = level === 'tutorial';
+  if (tut) { app.mapCode = TUTORIAL_MAP; level = 'easy'; }
   const note = newMap(spect ? spect.sides[1].level : level, !!spect);
   if (level === 'master') G.ai.cheats = { ...prefs.cheats };   // Debug mestre: trapaças desta partida (vão no save)
   if (spect) {
@@ -62,8 +66,9 @@ function startGame(level) {
   }
   initIntel();
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);
-  else initFog(spect ? false : prefs.fog);
-  if (!spect) clearSave();
+  else initFog(spect ? false : tut || prefs.fog);
+  if (tut) setupTutorial();
+  if (!spect && !tut) clearSave();
   resetToasts();
   if (note) toast(note, 2, true);
   app.speed = 1;
@@ -103,7 +108,7 @@ function updateGame(dt) {
   separateUnits(dt);
   if (G.freed) repathFreed();
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
-  updateAI(dt);
+  if (G.tutorial) updateTutorial(dt); else updateAI(dt);
 }
 
 function resize() {
@@ -133,6 +138,7 @@ function loop(now) {
     if ((minimapTimer -= dt) <= 0) { minimapTimer = 0.25; drawMinimap(); }
   }
   tickToasts();
+  tickTutorialUI();
   render();
   requestAnimationFrame(loop);
 }
@@ -155,10 +161,11 @@ function toTitle() {
 }
 
 setupUI(startGame, toTitle);
+initTutorialUI(toTitle);
 setupTitleScene(); // cena de fundo da tela inicial
 buildIcons();      // gera os ícones da interface a partir dos desenhos do jogo
 decorateStatic();
-showIntro();
+showIntro(shouldOffer() ? 'offer' : 'main');   // primeira abertura: oferece o tutorial
 requestAnimationFrame(loop);
 // Tudo pronto: some a tela de carregamento (depois do primeiro desenho)
 requestAnimationFrame(() => {

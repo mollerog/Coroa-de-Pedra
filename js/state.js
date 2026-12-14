@@ -41,6 +41,11 @@ export const prefs = {
   // Mapas salvos: [{ code, name, gen, at }], o mais novo primeiro
   get maps() { try { const v = JSON.parse(localStorage.getItem('cp_maps')); return Array.isArray(v) ? v : []; } catch { return []; } },
   set maps(v) { try { localStorage.setItem('cp_maps', JSON.stringify(v.slice(0, 50))); } catch {} },
+  // Tutorial (versionado): main = null (nunca oferecido) | 'accepted' | 'declined' | 'done';
+  // hints = { id: versão vista } e hintsOn para os mini tutoriais (rodada 2).
+  // Estrutura nova = subir v e converter aqui, sem perder o que já foi visto.
+  get tutorial() { try { const v = JSON.parse(localStorage.getItem('cp_tut')); if (v && v.v === 1) return { hints: {}, hintsOn: true, ...v }; } catch {} return { v: 1, main: null, hints: {}, hintsOn: true }; },
+  set tutorial(v) { try { localStorage.setItem('cp_tut', JSON.stringify(v)); } catch {} },
   get cheats() { try { return JSON.parse(localStorage.getItem('cp_cheats')) || {}; } catch { return {}; } },
   set cheats(v) { localStorage.setItem('cp_cheats', JSON.stringify(v)); },
 };

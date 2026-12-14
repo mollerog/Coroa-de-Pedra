@@ -16,6 +16,7 @@ import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLi
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
 import { rangeOf, isFighter } from './combat.js';
+import { markTutorial, skipStep, TUTORIAL_SUMMARY } from './tutorial.js';
 
 const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -714,7 +715,7 @@ export function updateUI() {
   const narrow = view.w < 600;
   $('wave').textContent = attacking ? `${narrow ? 'Ataque!' : 'Inimigo atacando!'} · ${formatTime(G.time)}`
     : drums ? `${narrow ? 'Tambores!' : 'Tambores de guerra!'} · ${formatTime(G.time)}`
-    : `${AGES[ageOf(0) - 1].short}${narrow ? '' : ' · ' + d.name} · ${formatTime(G.time)}`;
+    : `${AGES[ageOf(0) - 1].short}${narrow ? '' : ' · ' + (G.tutorial ? 'Tutorial' : d.name)} · ${formatTime(G.time)}`;
   $('wave').classList.toggle('alert', attacking);
   $('wave').classList.toggle('soon', drums);
   $('app').classList.toggle('spect', !!G.spectate);
@@ -1117,6 +1118,13 @@ function showOverlay(html) {
   };
   const resume = $('overlayContent').querySelector('#resume');
   if (resume) resume.onclick = resumeGame;
+  // Tutorial: oferta da primeira abertura, botão do menu, pular passo e tentar de novo
+  const tutGo = $('overlayContent').querySelectorAll('#tutGo, #tutMenu, #tutRetry');
+  tutGo.forEach(b => { b.onclick = () => { sfx('click'); if (prefs.tutorial.main !== 'done') markTutorial('accepted'); app.paused = false; onStart('tutorial'); }; });
+  const tutNo = $('overlayContent').querySelector('#tutNo');
+  if (tutNo) tutNo.onclick = () => { sfx('click'); markTutorial('declined'); showIntro('main'); };
+  const tutSkip = $('overlayContent').querySelector('#tutSkipP');
+  if (tutSkip) tutSkip.onclick = () => { skipStep(); resumeGame(); };
 }
 export function hideOverlay() { $('overlay').style.display = 'none'; $('app').classList.remove('titlemode'); }
 function syncMute() { const m = $('optMute'); if (m) m.textContent = audio.muted ? 'Ligar som' : 'Sem som'; }
@@ -1211,6 +1219,13 @@ export function showPauseMenu() {
   <p class="dim">Troque a era na barra de cima. Nada aqui é salvo.</p>
   <button class="main wide" id="resume">Continuar</button>
   <button class="wide" id="toTitle">Menu inicial</button>`);
+  if (G.tutorial) return showOverlay(`<h2>Pausado · Tutorial</h2>
+  <p class="dim">O tutorial não é salvo e não mexe na sua partida salva.</p>
+  <button class="main wide" id="resume">Continuar</button>
+  <button class="wide" id="tutSkipP">Pular este passo</button>
+  ${soundHtml()}
+  <details><summary>Controles</summary>${CONTROLS_HTML}</details>
+  <button class="wide" id="toTitle">Sair do tutorial</button>`);
   if (G.spectate) return showOverlay(`<h2>Pausado · Debug IAs</h2>
   <p>Tempo de jogo: ${formatTime(G.time)}</p>
   ${spectInfo()}
@@ -1285,7 +1300,13 @@ export function showIntro(panel = 'main') {
   $('app').classList.add('titlemode');
   const logo = `<div class="logo"><img class="crown" src="icons/coroa.svg" alt="" draggable="false"><h1>Coroa de Pedra</h1><p class="tagline">Erga um reino. Derrube o outro.</p></div>`;
   let body;
-  if (panel === 'new') body = `<div class="menu-card">
+  if (panel === 'offer') body = `<div class="menu-card offer">
+    <h2>Primeira vez por aqui?</h2>
+    <p>Quer fazer o tutorial guiado? Leva poucos minutos e ensina o básico jogando.</p>
+    <button class="main wide" id="tutGo">Fazer o tutorial</button>
+    <button class="wide" id="tutNo">Agora não</button>
+    <p class="dim"><small>Dá para fazer depois pelo botão Tutorial do menu.</small></p></div>`;
+  else if (panel === 'new') body = `<div class="menu-card">
     <h2>Nova partida</h2>
     <p class="dim">Você começa com um acampamento e três aldeões. Avance pelas 5 eras até o castelo. O reino vermelho faz o mesmo no outro canto do mapa: derrube a base dele antes que ele derrube a sua.</p>
     ${mapHtml(false)}
@@ -1327,9 +1348,10 @@ export function showIntro(panel = 'main') {
   else body = `<div class="menu-main">
     ${continueHtml()}
     <button class="wide ${savedInfo() ? '' : 'main'}" data-panel="new">Nova partida</button>
+    <button class="wide" id="tutMenu">Tutorial <small>aprenda jogando</small></button>
     <button class="wide" data-panel="opts">Opções</button>
     ${versionHtml()}</div>`;
-  showOverlay(`<div class="title">${panel === 'main' ? logo : ''}${body}</div>`);
+  showOverlay(`<div class="title">${panel === 'main' || panel === 'offer' ? logo : ''}${body}</div>`);
 }
 
 export function showEndScreen(won) {
@@ -1345,6 +1367,18 @@ export function showEndScreen(won) {
     ${mapCodeHtml()}
     <button class="main wide" id="restart">Assistir de novo <small>(mesmas escolhas, mapa novo)</small></button>
     <button class="wide" data-panel="spectate">Mudar escolhas</button>
+    <button class="wide" id="toTitle">Menu inicial</button>`);
+  }
+  if (G.tutorial) {   // tutorial: não apaga o save; vitória marca como feito
+    sfx(won ? 'win' : 'lose');
+    if (!won) return showOverlay(`<h2>A sua base caiu</h2><p>Acontece! Quer tentar o tutorial de novo?</p>
+      <button class="main wide" id="tutRetry">Tentar de novo</button><button class="wide" id="toTitle">Menu inicial</button>`);
+    markTutorial('done');
+    return showOverlay(`<h2>Tutorial concluído!</h2>
+    <p>Você aprendeu:</p><ul>${TUTORIAL_SUMMARY.map(s => `<li>${s}</li>`).join('')}</ul>
+    <p><b>Pronto para a primeira partida de verdade?</b> Comece no Fácil.</p>
+    <button class="main wide" data-level="easy">Jogar no Fácil</button>
+    ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva. Para continuar a sua, use Menu inicial → Continuar.</small></p>' : ''}
     <button class="wide" id="toTitle">Menu inicial</button>`);
   }
   clearSave();
