@@ -84,8 +84,13 @@ Se o código divergir desta tabela, o código vale: atualize a tabela.
 - Cor do time: na moldura da porta e na bandeirinha (I–III), no estandarte (IV–V).
 - O tipo entra na lista de era da `buildingSig`, senão o cache não troca.
 - Ajudantes em buildings.js: `eraOf`, `panelL`/`panelR` (retângulo numa face, alturas em px no zoom 1), `windowL`/`windowR`, `banner`, `finial`.
-- O ícone do menu usa uma era fixa (Casa e Depósito: Era II).
+- O ícone do menu usa uma era fixa (`ICON_ERA` em icons.js: a primeira era do prédio, a partir da II).
 - Amostra em v0.24.0. Desempenho dentro do ruído, porque os prédios ficam em cache.
+- 4A (`docs/arte/etapa-4a.md`):
+  - Pedra por era: `STONE` (III), `BLOCK` (IV, cinza), `ASHLAR` (V, cor de mel).
+  - Portões: `gateLook(b)` diz o material; `bannerOn` pendura o estandarte na face certa conforme o eixo.
+  - Muralha subindo (`wallH`): o desenho fica simples, sem soco nem cornija.
+  - Fazenda: não fica em cache, então o desenho tem de ser barato. Use traçados agrupados em vez de `box` (a cerca feita de caixas custou +24%).
 
 ## Desempenho (orçamento)
 
@@ -94,6 +99,7 @@ Se o código divergir desta tabela, o código vale: atualize a tabela.
 - Depois da Etapa 1 (v0.18.0, mesma medição): visão geral 26,7 ms; construções 16,2 ms; multidão 39,9 ms. Cache e sombras assadas pagaram as texturas e as sombras com folga. O p95 da multidão oscila entre ~41 e ~58 ms de uma rodada para outra (ruído, com ou sem sombras).
 - Depois da Etapa 2 (v0.19.0): visão geral 13,7 ms; construções 15,7 ms; multidão 33,0 ms.
 - Antes/depois da Etapa 3 (v0.22 → v0.23.0): visão geral 15,4 → 14,6 ms; construções 15,6 → 13,5 ms; multidão 39,5 → 34,8 ms (dentro do ruído).
+- Antes/depois da Etapa 4A (mesma sessão): visão geral 19,4 → 19,1 ms; construções 18,3 → 18,9 ms; multidão 45,7 → 45,3 ms (dentro do ruído). Os valores absolutos variam com a máquina, então compare sempre na mesma sessão.
 - Regra de partida: o tempo médio por quadro não pode subir mais de **20%** em relação à linha de base, medido no Chromium com CPU limitada em 4×. Esse número é uma proposta e deve ser confirmado no celular real do usuário.
 - Memória extra de cache e do chão: registrar o tamanho dos canvas criados. Canvas grandes demais quebram em celulares.
 - Gradientes, `shadowBlur`, `filter` e composição são caros por quadro: só dentro de cache ou no chão pré-desenhado.

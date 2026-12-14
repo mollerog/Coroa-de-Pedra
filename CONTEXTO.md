@@ -45,7 +45,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 |---|---|
 | 0 Auditoria · 1 Fundação visual · 2 Terreno · 3 Vegetação e recursos | ✅ aprovadas |
 | 4.1 Guia das 5 eras + amostra (Casa, Depósito) | ✅ aprovada (guia em `docs/arte/etapa-4-guia.md`) |
-| **4A** Econômicas e residenciais (casas, depósitos, fazendas, muralhas, paliçadas, portões) | ⏭️ **próxima**: aplicar o guia e parar para aprovação |
+| **4A** Econômicas e residenciais (fazenda, muralhas, paliçadas, portões, mina, mina profunda, mercado) | 🔎 feita na branch `arte/etapa-4a` (`docs/arte/etapa-4a.md`), aguardando aprovação. Sai só depois das correções do playtest; antes, atualizar a branch a partir da `main` e subir a versão |
 | 4B Militares e de apoio · 4C Base nas 5 eras | ⏸️ cada uma precisa de aprovação separada |
 | 5 Unidades · 6 Efeitos · 7 Interface · 8 Polimento | ⏸️ |
 
@@ -62,6 +62,8 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
     - V: pedra lavrada em dois andares, com dourado discreto.
   - A era vem de `eraOf(b)` = `b.era` ou `G.age[time]`. Os ícones do menu usam uma era fixa.
 - **Cor do time:** na porta e na bandeirinha (Eras I–III), no estandarte (Eras IV–V).
+- **Pedras por era:** `STONE` na III, `BLOCK` (cinza) na IV, `ASHLAR` (cor de mel) na V. A muralha não leva dourado.
+- **Fazenda:** fica fora do cache. Nada de `box` na cerca de madeira, só traçados.
 - **Animação:** nada de novo dentro do cache (sem fumaça em casas).
 - **Portão largo:**
   - Não existe prédio `widegate` no jogo: ao construir, ele vira 3 peças `gate`/`stonegate`.
@@ -69,7 +71,8 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
   - As 3 abrem juntas, mas a vida é por peça.
 - **Pesquisas com visual:**
   - Já têm: Carrinho e Carroça (`drawHaul`).
-  - Planejadas para a 4A/4B: Seteiras, Rotação.
+  - Arado e Rotação: na fazenda (4A).
+  - Seteiras: planejada para a 4C (vale para a Base).
   - Planejadas para a Etapa 5: Machado, Serra, Mineração, Arco longo, Lança longa, Barda, Contrapeso.
 - **Debug Infinity:** recursos infinitos e tudo acelerado, só para o jogador.
 - **Ondas (v0.25.1):** `waveCap` (só no Fácil) limita toda onda a mínimo + 1, até 6; Fácil com `attackGap` 270 s (ondas ~8:00, ~12:30, ~17:00). Atacante travado `RAID_STUCK` s recebe nova ordem e, se travar de novo, volta para casa. O banner mostra o cronômetro da próxima onda (`nextWaveIn`, é o mínimo) nos últimos 3 min.

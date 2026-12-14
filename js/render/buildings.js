@@ -2,8 +2,8 @@
 // DESENHO DAS CONSTRUÇÕES
 // Cada construção é montada com caixas (box) e telhados (pyramid).
 // =====================================================================
-import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE } from '../config.js';
-import { G, cam, tileIndex, inBounds } from '../state.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD } from '../config.js';
+import { G, cam, tileIndex, inBounds, cityOn } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, box, pyramid, gable, floor, flag, doorway, ellipse, animated, style, poly } from './draw.js';
 import { STONE, DARK_STONE, PLASTER, WOOD, SCAFFOLD, WOOD_DARK, CANVAS, THATCH, TILE_ROOF, SLATE_ROOF, STAKE_TIP, LOG, TIMBER, SOCLE, GILT, faces, roof } from './palette.js';
@@ -19,6 +19,10 @@ const BARN = faces('#b06a3c', 'wood');
 const BARN_ROOF = roof('#6e4a2c', '#553822', 'thatch');
 const SMITH_STONE = faces('#8f8a82', 'stone');
 const BRICK = faces('#7a5a48', 'stone');
+const ASHLAR = faces('#e2d3b0', 'stone');            // pedra lavrada (Era V)
+const BLOCK = faces('#aaa79f', 'stone');              // blocos aparelhados (Era IV)
+const IRON_TIP = roof('#5d6166', '#45484c', 'slate'), ROPE = faces('#a88a5a', 'wood');
+const FARM_RUBBLE = faces('#a39a8a', 'stone'), FARM_ASHLAR = ASHLAR;   // muretas da fazenda
 
 export function drawBuilding(b) {
   style.seed = b.id != null ? seedOf(b.id) : seedOf(b.x, b.y);
@@ -40,7 +44,7 @@ export function buildingSig(b) {
   if (b.progress < 1 || b.walkable || b.upgradeFrom || b.wallH) return null;
   if (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0) return null;
   let sig = b.type + '|' + b.team;
-  if (BUILDINGS[b.type].base || ['mine', 'market', 'deepmine', 'house', 'store'].includes(b.type)) sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));
+  if (BUILDINGS[b.type].base || b.wall || b.gate || ['mine', 'market', 'deepmine', 'house', 'store'].includes(b.type)) sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
@@ -267,23 +271,64 @@ function drawGrandCastle(b) {
 
 // Fazenda: terra arada com fileiras de plantação. A plantação fica mais
 // baixa e amarelada conforme a comida acaba. Em obra, só aparece a terra.
+// Fazenda (2x2): fora do cache (dá para andar por cima e o trigo balança),
+// então o desenho é barato. A cerca diz a era: I estacas com corda, II varas,
+// III tábuas, IV mureta de pedra seca, V mureta de pedra lavrada com pilares.
+// Arado: sulcos fundos com leiva clara. Rotação: fileiras alternadas de
+// outra cultura (folhas verdes baixas).
 function drawFarm(b) {
-  const { x, y } = b, z = cam.zoom;
-  const building = b.progress < 1;
-  floor(x + 0.05, y + 0.05, 1.9, 1.9, building ? 'rgba(122,88,52,.75)' : '#7a5634');
-  // cerquinha de madeira nas bordas
-  ctx.strokeStyle = '#5b3f22'; ctx.lineWidth = 1.5 * z;
-  const c = [worldToScreen(x + 0.05, y + 0.05), worldToScreen(x + 1.95, y + 0.05), worldToScreen(x + 1.95, y + 1.95), worldToScreen(x + 0.05, y + 1.95)];
-  ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p[0], p[1] - 3 * z) : ctx.moveTo(p[0], p[1] - 3 * z)); ctx.closePath(); ctx.stroke();
-  // fileiras
-  const rows = 6, grow = building ? b.progress : b.amount / BUILDINGS.farm.food;
+  const { x, y, team } = b, z = cam.zoom;
+  const building = b.progress < 1, era = eraOf(b);
+  const plow = cityOn(team, 'plow'), rot = cityOn(team, 'rotation');
+  floor(x + 0.05, y + 0.05, 1.9, 1.9, building ? 'rgba(122,88,52,.75)' : plow ? '#6f4c2d' : '#7a5634');
+  // cerca: lados do fundo antes das fileiras, lados da frente depois
+  const x0 = x + 0.05, y0 = y + 0.05, x1 = x + 1.95, y1 = y + 1.95;
+  const fence = front => {
+    const sides = front ? [[x0, y1, x1, y1], [x1, y0, x1, y1]] : [[x0, y0, x1, y0], [x0, y0, x0, y1]];
+    if (era >= 4) {
+      const M = era === 5 ? FARM_ASHLAR : FARM_RUBBLE, h = era === 5 ? 3.4 : 3;
+      for (const [a, c, e, f] of sides) {
+        if (c === f) box(a, c - 0.06, e - a, 0.12, h, M);
+        else box(a - 0.06, c, 0.12, f - c, h, M);
+      }
+      if (era === 5) for (const [px, py] of front ? [[x1, y1], [x0, y1], [x1, y0]] : [[x0, y0]]) box(px - 0.09, py - 0.09, 0.18, 0.18, 5.5, FARM_ASHLAR);
+      return;
+    }
+    const posts = era === 1 ? 3 : 5, ph = era === 1 ? 5 : 6;
+    ctx.strokeStyle = era === 1 ? '#c2a878' : era === 2 ? '#7a5634' : '#9c7446';
+    ctx.lineWidth = (era === 3 ? 1.8 : 1.1) * z;
+    // tudo em dois traçados por lado (fora do cache: nada de caixas aqui)
+    ctx.beginPath();
+    for (const [a, c, e, f] of sides) {
+      const A = worldToScreen(a, c), B = worldToScreen(e, f);
+      for (const r of era === 1 ? [3.5] : [2.2, 4.6]) { ctx.moveTo(A[0], A[1] - r * z); ctx.lineTo(B[0], B[1] - r * z); }
+    }
+    ctx.stroke();
+    ctx.strokeStyle = era === 1 ? '#6e5236' : '#5a3d22'; ctx.lineWidth = 1.8 * z;
+    ctx.beginPath();
+    for (const [a, c, e, f] of sides) for (let k = 0; k < posts; k++) {
+      const t = k / (posts - 1), p = worldToScreen(a + (e - a) * t, c + (f - c) * t);
+      ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0], p[1] - ph * z);
+    }
+    ctx.stroke();
+  };
+  fence(false);
+  // fileiras (o trigo cresce com a comida que ainda falta colher)
+  const rows = 6, grow = building ? b.progress : b.amount / (BUILDINGS.farm.food + (plow ? PLOW_FOOD : 0) + (rot ? PLOW_FOOD : 0));
   for (let r = 0; r < rows; r++) {
     const fy = y + 0.25 + r * 0.3;
     const a = worldToScreen(x + 0.2, fy), e = worldToScreen(x + 1.8, fy);
-    ctx.strokeStyle = '#5e4128'; ctx.lineWidth = 2 * z;                    // sulco
+    ctx.strokeStyle = plow ? '#4e3420' : '#5e4128'; ctx.lineWidth = (plow ? 2.6 : 2) * z;   // sulco
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+    if (plow) { ctx.strokeStyle = '#94704a'; ctx.lineWidth = 0.8 * z; ctx.beginPath(); ctx.moveTo(a[0], a[1] + 1.6 * z); ctx.lineTo(e[0], e[1] + 1.6 * z); ctx.stroke(); }   // leiva
     if (grow <= 0.02) continue;
-    const h = (2 + grow * 6) * z;                                         // pés de trigo
+    if (rot && r % 2) {                                                      // outra cultura: folhas baixas
+      ctx.fillStyle = grow > 0.35 ? '#4f8a3a' : '#6f9a48';
+      const s = (1.2 + grow * 1.6) * z;
+      for (let k = 0; k <= 7; k++) { const p = worldToScreen(x + 0.3 + k * 0.2, fy); ctx.beginPath(); ctx.ellipse(p[0], p[1] - s * 0.6, s * 1.3, s, 0, 0, Math.PI * 2); ctx.fill(); }
+      continue;
+    }
+    const h = (2 + Math.min(grow, 1) * 6) * z;                               // pés de trigo
     ctx.strokeStyle = grow > 0.35 ? '#c9b347' : '#a89a4a'; ctx.lineWidth = 1.3 * z;
     ctx.beginPath();
     for (let k = 0; k <= 8; k++) {
@@ -292,6 +337,7 @@ function drawFarm(b) {
     }
     ctx.stroke();
   }
+  fence(true);
 }
 
 // ---------------------------------------------------------------------
@@ -475,31 +521,41 @@ function drawStore(b) {
   else crate(x + 1.35, y + 1.68, 6);
 }
 
-// Mina na jazida: morro de pedra com a boca do túnel escorada em madeira
-// (pedra a partir da Era IV), a jazida na frente e um carrinho com ouro.
+// Mina na jazida: morro de pedra com a boca do túnel e a jazida na frente.
+// Portal por era: II escoras de madeira · III soleira de pedra e telhadinho
+// de telha · IV portal de blocos e ardósia, estandarte · V pedra lavrada,
+// fecho dourado. Disponível a partir da Era II (I desenha como II).
 const ROCK = faces('#9a8466', 'stone'), ORE_CART = faces('#7a5634', 'wood');
 function drawMine(b) {
-  const { x, y, team } = b, era = G.age ? G.age[team] : 1, frame = era >= 4 ? STONE : WOOD_DARK;
+  const { x, y, team } = b, era = Math.max(2, eraOf(b));
+  const frame = era >= 5 ? ASHLAR : era === 4 ? BLOCK : WOOD_DARK;
   floor(x + 0.02, y + 0.02, 0.96, 0.96, SHADOW);
   box(x + 0.04, y + 0.04, 0.56, 0.5, 15, ROCK);                                // morro
   pyramid(x + 0.04, y + 0.04, 0.56, 0.5, 15, 9, '#7d6e58', '#66584a');
+  if (era >= 4) banner(x + 0.3, y + 0.54 + 0.003, 13, 7, team, era >= 5);       // estandarte no morro
+  if (era >= 3) box(x + 0.6, y + 0.1, 0.1, 0.4, 1.2, SOCLE);                    // soleira
   doorway([x + 0.6, y + 0.14], [x + 0.6, y + 0.44], 9, '#1c140c');             // boca do túnel
-  box(x + 0.58, y + 0.1, 0.07, 0.06, 11, frame);                               // escoras
-  box(x + 0.58, y + 0.44, 0.07, 0.06, 11, frame);
-  box(x + 0.57, y + 0.08, 0.09, 0.44, 2, frame, 10);                           // viga
+  const w = era >= 4 ? 0.09 : 0.07;
+  box(x + 0.58, y + 0.1, w, 0.06, 11, frame);                                  // escoras / ombreiras
+  box(x + 0.58, y + 0.44, w, 0.06, 11, frame);
+  box(x + 0.57, y + 0.08, w + 0.02, 0.44, 2, frame, 10);                       // viga / lintel
+  if (era >= 3) pyramid(x + 0.55, y + 0.06, 0.16, 0.48, 12, 4, ...(era === 3 ? TILE_ROOF : SLATE_ROOF));
+  if (era >= 5) finial(x + 0.67, y + 0.29, 12);                                // fecho dourado
   drawResource({ type: 'gold', x: x + 0.12, y: y + 0.22, amount: 1, id: b.id }); // a jazida
   // trilho e carrinho com ouro
   box(x + 0.66, y + 0.2, 0.3, 0.03, 0.6, WOOD_DARK); box(x + 0.66, y + 0.38, 0.3, 0.03, 0.6, WOOD_DARK);
   box(x + 0.7, y + 0.6, 0.24, 0.22, 4, ORE_CART);
   const c = worldToScreen(x + 0.82, y + 0.71), z = cam.zoom;
   ctx.fillStyle = '#f5c623'; ctx.beginPath(); ctx.ellipse(c[0], c[1] - 4.5 * z, 5 * z, 2.4 * z, 0, Math.PI, 0); ctx.fill();
-  flag(worldToScreen(x + 0.32, y + 0.27), 26, TEAM_COLORS[team], G.time + b.id);
+  if (era < 4) flag(worldToScreen(x + 0.32, y + 0.27), 26, TEAM_COLORS[team], G.time + b.id);
 }
 
-// Mina profunda: poço com castelete de madeira (roda no alto), monte de
-// rocha tirada, casinha do guincho e carrinho com ouro. Era V: casinha de pedra.
+// Mina profunda (Era IV+): poço com castelete de madeira (roda no alto),
+// monte de rocha tirada, casinha do guincho e carrinho com ouro.
+// IV casinha de blocos com ardósia · V pedra lavrada mais alta, cornija,
+// pés de pedra no castelete e remate dourado. Estandarte do time na casinha.
 function drawDeepMine(b) {
-  const { x, y, team } = b, era = G.age ? G.age[team] : 4, rich = era >= 5, z = cam.zoom;
+  const { x, y, team } = b, rich = eraOf(b) >= 5, z = cam.zoom;
   floor(x, y, 2, 2, SHADOW);
   // monte de rocha tirada do poço (camadas, com pedras soltas)
   const h = worldToScreen(x + 0.45, y + 0.45);
@@ -509,13 +565,18 @@ function drawDeepMine(b) {
   box(x + 1.5, y + 0.2, 0.34, 0.26, 4, ORE_CART);                                 // carrinho com ouro
   const c = worldToScreen(x + 1.67, y + 0.33);
   ctx.fillStyle = '#f5c623'; ctx.beginPath(); ctx.ellipse(c[0], c[1] - 4.5 * z, 6 * z, 2.6 * z, 0, Math.PI, 0); ctx.fill();
-  box(x + 0.15, y + 1.2, 0.55, 0.6, 11, rich ? STONE : WOOD);                     // casinha do guincho
-  if (rich) pyramid(x + 0.1, y + 1.15, 0.65, 0.7, 11, 8, TILE_ROOF[0], TILE_ROOF[1]);
-  else pyramid(x + 0.1, y + 1.15, 0.65, 0.7, 11, 8, SHINGLE[0], SHINGLE[1]);
+  // casinha do guincho
+  const HH = rich ? 14 : 11;
+  box(x + 0.15, y + 1.2, 0.55, 0.6, HH, rich ? ASHLAR : BLOCK);
+  if (rich) box(x + 0.13, y + 1.18, 0.59, 0.64, 1.3, ASHLAR, HH - 1.3);          // cornija
+  pyramid(x + 0.1, y + 1.15, 0.65, 0.7, HH, 8, SLATE_ROOF[0], SLATE_ROOF[1]);
+  if (rich) finial(x + 0.425, y + 1.5, HH + 8);
+  panelR(x + 0.7 + 0.002, y + 1.4, y + 1.6, 0, 7, '#2f2217');                     // porta
+  banner(x + 0.42, y + 1.8 + 0.003, HH - 1, 7, team, rich);
   box(x + 0.75, y + 0.75, 0.7, 0.7, 5, STONE);                                    // boca do poço
   const m = worldToScreen(x + 1.1, y + 1.1);
   ctx.fillStyle = '#140e08'; ctx.beginPath(); ctx.ellipse(m[0], m[1] - 5 * z, 13 * z, 6.5 * z, 0, 0, Math.PI * 2); ctx.fill();
-  const post = (px, py) => box(px, py, 0.07, 0.07, 34, WOOD_DARK);
+  const post = (px, py) => { if (rich) box(px - 0.03, py - 0.03, 0.13, 0.13, 7, ASHLAR, 5); box(px, py, 0.07, 0.07, 34, WOOD_DARK); };
   post(x + 0.74, y + 0.74); post(x + 1.39, y + 0.74); post(x + 0.74, y + 1.39);  // castelete (fundo)
   box(x + 0.74, y + 1.05, 0.72, 0.08, 3, WOOD_DARK, 33);                         // travessa
   // roda do guincho no alto, com raios
@@ -526,33 +587,40 @@ function drawDeepMine(b) {
   ctx.stroke();
   ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1 * z; ctx.beginPath(); ctx.moveTo(w[0], w[1] + r); ctx.lineTo(m[0], m[1] - 6 * z); ctx.stroke();   // corda
   post(x + 1.39, y + 1.39);                                                       // poste da frente
-  flag(worldToScreen(x + 1.9, y + 0.12), 30, TEAM_COLORS[team], G.time + b.id);
 }
 
-// Mercado: praça com três barracas de toldo listrado, caixotes e sacos.
-// Era IV em diante: piso de pedra e barracas com telhado de telha.
+// Mercado (Era II+): praça com três barracas, caixotes e sacos.
+// II balcões de madeira e toldos de pano (um na cor do time) · III terreiro
+// batido, balcões rebocados e telhados de telha · IV praça de pedra, balcões
+// de blocos e ardósia, estandarte num mastro · V pedra lavrada e um cruzeiro
+// de mercado com remate dourado.
 function drawMarket(b) {
-  const { x, y, team } = b, era = G.age ? G.age[team] : 1, rich = era >= 4;
+  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom;
   floor(x, y, 3, 3, SHADOW);
-  if (rich) floor(x + 0.15, y + 0.15, 2.7, 2.7, 'rgba(176,166,146,.85)');   // praça de pedra (Era IV+)
+  if (era === 3) floor(x + 0.2, y + 0.2, 2.6, 2.6, 'rgba(150,126,94,.7)');       // terreiro batido
+  if (era >= 4) floor(x + 0.15, y + 0.15, 2.7, 2.7, 'rgba(176,166,146,.85)');   // praça de pedra
+  const counter = era >= 5 ? ASHLAR : era === 4 ? BLOCK : era === 3 ? PLASTER : WOOD;
   const stall = (sx, sy, a, c) => {
-    box(sx, sy, 0.9, 0.55, 5, rich ? STONE : WOOD);                            // balcão
+    box(sx, sy, 0.9, 0.55, 5, counter);                                         // balcão
     box(sx + 0.04, sy + 0.04, 0.07, 0.07, 14, WOOD_DARK); box(sx + 0.79, sy + 0.04, 0.07, 0.07, 14, WOOD_DARK);
     box(sx + 0.04, sy + 0.44, 0.07, 0.07, 14, WOOD_DARK); box(sx + 0.79, sy + 0.44, 0.07, 0.07, 14, WOOD_DARK);
-    if (rich) pyramid(sx - 0.05, sy - 0.05, 1, 0.65, 14, 8, TILE_ROOF[0], TILE_ROOF[1]);
+    if (era >= 4) pyramid(sx - 0.05, sy - 0.05, 1, 0.65, 14, 8, SLATE_ROOF[0], SLATE_ROOF[1]);
+    else if (era === 3 && a !== TEAM_COLORS[team]) pyramid(sx - 0.05, sy - 0.05, 1, 0.65, 14, 8, TILE_ROOF[0], TILE_ROOF[1]);
     else pyramid(sx - 0.05, sy - 0.05, 1, 0.65, 14, 6, a, c);                  // toldo
     // mercadoria em cima do balcão
-    const m = worldToScreen(sx + 0.45, sy + 0.28), z = cam.zoom;
+    const m = worldToScreen(sx + 0.45, sy + 0.28);
     [['#d8323a', -6], ['#f5c623', 0], ['#7fbf4a', 6]].forEach(([col, dx]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(m[0] + dx * z, m[1] - 6.5 * z, 2.2 * z, 0, Math.PI * 2); ctx.fill(); });
   };
   stall(x + 0.25, y + 0.3, '#d8c07a', '#b39a52');
   stall(x + 1.7, y + 0.3, '#c9504a', '#9e3a35');
+  if (era >= 4) { box(x + 2.7, y + 0.2, 0.08, 0.08, 30, WOOD_DARK); banner(x + 2.74, y + 0.28 + 0.003, 29, 10, team, era >= 5); }   // mastro com estandarte
+  if (era >= 5) { box(x + 2.25, y + 1.1, 0.34, 0.34, 3, ASHLAR); box(x + 2.34, y + 1.19, 0.16, 0.16, 19, ASHLAR, 3); finial(x + 2.42, y + 1.27, 22); }   // cruzeiro
   stall(x + 0.3, y + 1.7, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
   box(x + 1.85, y + 1.9, 0.3, 0.3, 6, SCAFFOLD); box(x + 2.25, y + 1.95, 0.25, 0.25, 5, SCAFFOLD);   // caixotes
   box(x + 1.9, y + 2.35, 0.25, 0.25, 4, SCAFFOLD);
-  const sack = worldToScreen(x + 2.45, y + 2.45), z = cam.zoom;
+  const sack = worldToScreen(x + 2.45, y + 2.45);
   ellipse(sack[0], sack[1] - 3 * z, 5 * z, 4 * z, '#d9c49a');
-  flag(worldToScreen(x + 2.8, y + 0.25), 30, TEAM_COLORS[team], G.time + b.id);
+  if (era < 4) flag(worldToScreen(x + 2.8, y + 0.25), 30, TEAM_COLORS[team], G.time + b.id);
 }
 
 function drawBarracks(b) {
@@ -631,17 +699,19 @@ function wallLinks(b) {
 }
 
 function drawWall(b) {
-  const { x, y } = b, [xm, xp, ym, yp] = wallLinks(b);
+  const { x, y } = b, [xm, xp, ym, yp] = wallLinks(b), era = eraOf(b);
   const stone = BUILDINGS[b.type].stone;
   if (!stone) {
-    // Paliçada: estacas pontudas de alturas um pouco diferentes, presas por
-    // duas travessas que seguem a direção da linha (eixo x e/ou eixo y)
+    // Paliçada: estacas pontudas presas por travessas que seguem a linha.
+    // I troncos tortos com casca e uma corda · II estacas aparadas e duas
+    // travessas · III+ sobre soco de pedra · IV+ pontas com ferro.
     const alongX = xm || xp || !(ym || yp), alongY = ym || yp;
-    const h = (i, j) => 13 + ((Math.floor((x + i) * 10) * 7 + Math.floor((y + j) * 10) * 13) % 4);
+    const raw = era === 1, base = era >= 3 ? 2.5 : 0;
+    const h = (i, j) => (raw ? 12 : 13) + ((Math.floor((x + i) * 10) * 7 + Math.floor((y + j) * 10) * 13) % (raw ? 6 : 4));
     const stake = (i, j) => {
-      const H = h(i, j);
-      box(x + i - 0.08, y + j - 0.08, 0.16, 0.16, H, WOOD);
-      pyramid(x + i - 0.08, y + j - 0.08, 0.16, 0.16, H, 5, STAKE_TIP[0], STAKE_TIP[1]);
+      const H = h(i, j), s = raw ? 0.18 : 0.16;
+      box(x + i - s / 2, y + j - s / 2, s, s, H - base, raw ? LOG : WOOD, base);
+      pyramid(x + i - s / 2, y + j - s / 2, s, s, H, raw ? 4 : 5, ...(era >= 4 ? IRON_TIP : STAKE_TIP));
     };
     const pts = [[0.5, 0.5]];
     if (xm) pts.push([0.1, 0.5], [0.3, 0.5]);
@@ -651,28 +721,46 @@ function drawWall(b) {
     if (!xm && !xp && !ym && !yp) pts.push([0.3, 0.5], [0.7, 0.5]);
     pts.sort((a, c) => (a[0] + a[1]) - (c[0] + c[1]));
     floor(x + 0.15, y + 0.15, 0.7, 0.7, SHADOW);
-    const rail = base => {
-      if (alongX) box(x + (xm ? 0 : 0.3), y + 0.47, (xm ? 0.5 : 0.2) + (xp ? 0.5 : 0.2), 0.06, 2, WOOD_DARK, base);
-      if (alongY) box(x + 0.47, y + (ym ? 0 : 0.3), 0.06, (ym ? 0.5 : 0.2) + (yp ? 0.5 : 0.2), 2, WOOD_DARK, base);
+    if (base) {                                                                // soco de pedra
+      if (alongX) box(x + (xm ? 0 : 0.36), y + 0.38, (xm ? 0.5 : 0.14) + (xp ? 0.5 : 0.14), 0.24, base, SOCLE);
+      if (alongY) box(x + 0.38, y + (ym ? 0 : 0.36), 0.24, (ym ? 0.5 : 0.14) + (yp ? 0.5 : 0.14), base, SOCLE);
+    }
+    const rail = (z0, t, c) => {
+      if (alongX) box(x + (xm ? 0 : 0.3), y + 0.5 - t / 2, (xm ? 0.5 : 0.2) + (xp ? 0.5 : 0.2), t, raw ? 1 : 2, c, z0);
+      if (alongY) box(x + 0.5 - t / 2, y + (ym ? 0 : 0.3), t, (ym ? 0.5 : 0.2) + (yp ? 0.5 : 0.2), raw ? 1 : 2, c, z0);
     };
-    rail(4); rail(10);
+    if (raw) rail(7, 0.04, ROPE); else { rail(4 + base, 0.06, WOOD_DARK); rail(10 + base, 0.06, WOOD_DARK); }
     pts.forEach(([i, j]) => stake(i, j));
     return;
   }
-  // Muralha de pedra: bloco grosso com ameias
-  const H = b.wallH || 24, T = 0.27;   // wallH: muralha subindo (reforço)
+  // Muralha de pedra: III pedra irregular · IV blocos sobre soco, ameias
+  // duplas e seteira no pilar · V pedra lavrada com cornija (sem dourado:
+  // são centenas de peças, e o dourado é do castelo)
+  const H = b.wallH || 24, T = 0.27, rising = !!b.wallH;   // wallH: muralha subindo (reforço)
+  const M = era >= 5 ? ASHLAR : era === 4 ? BLOCK : STONE, rich = era >= 4 && !rising;
   floor(x, y, 1, 1, SHADOW);
   const seg = (i, j, w, d) => {
-    box(x + i, y + j, w, d, H, STONE);
-    box(x + i, y + j, Math.min(w, 0.18), Math.min(d, 0.18), 5, STONE, H);   // ameia
+    if (rich) box(x + i - (d > w ? 0.03 : 0), y + j - (w > d ? 0.03 : 0), w + (d > w ? 0.06 : 0), d + (w > d ? 0.06 : 0), 3, SOCLE);
+    box(x + i, y + j, w, d, H - (rich ? 3 : 0), M, rich ? 3 : 0);
+    if (era >= 5 && !rising) box(x + i - (d > w ? 0.03 : 0), y + j - (w > d ? 0.03 : 0), w + (d > w ? 0.06 : 0), d + (w > d ? 0.06 : 0), 1.5, M, H - 1.5);   // cornija
+    if (rich) {   // ameias duplas
+      const mw = Math.min(w, 0.14), md = Math.min(d, 0.14);
+      box(x + i, y + j, mw, md, 5, M, H);
+      box(x + i + (w > d ? w - mw : 0), y + j + (d > w ? d - md : 0), mw, md, 5, M, H);
+    } else box(x + i, y + j, Math.min(w, 0.18), Math.min(d, 0.18), 5, M, H);
   };
   if (xm) seg(0, 0.5 - T, 0.5 - T, 2 * T);
   if (ym) seg(0.5 - T, 0, 2 * T, 0.5 - T);
-  box(x + 0.5 - T, y + 0.5 - T, 2 * T, 2 * T, H + 3, STONE);                 // pilar do meio
-  box(x + 0.5 - T, y + 0.5 - T, 0.2, 0.2, 6, STONE, H + 3);
-  box(x + 0.5 + T - 0.2, y + 0.5 + T - 0.2, 0.2, 0.2, 6, STONE, H + 3);
-  if (xp) seg(0.5 + T, 0.5 - T, 0.5 - T, 2 * T);
-  if (yp) seg(0.5 - T, 0.5 + T, 2 * T, 0.5 - T);
+  const c0 = 0.5 - T, c1 = 0.5 + T;
+  if (rich) box(x + c0 - 0.03, y + c0 - 0.03, 2 * T + 0.06, 2 * T + 0.06, 3, SOCLE);
+  box(x + c0, y + c0, 2 * T, 2 * T, H + 3 - (rich ? 3 : 0), M, rich ? 3 : 0);        // pilar do meio
+  if (era >= 5 && !rising) box(x + c0 - 0.03, y + c0 - 0.03, 2 * T + 0.06, 2 * T + 0.06, 1.5, M, H + 1.5);
+  box(x + c0, y + c0, 0.2, 0.2, 6, M, H + 3);
+  if (rich) { box(x + c1 - 0.2, y + c0, 0.2, 0.2, 6, M, H + 3); box(x + c0, y + c1 - 0.2, 0.2, 0.2, 6, M, H + 3); }
+  box(x + c1 - 0.2, y + c1 - 0.2, 0.2, 0.2, 6, M, H + 3);
+  if (rich) { panelL(0.47 + x, 0.53 + x, y + c1 + 0.001, 10, 17, '#1f1a16'); panelR(x + c1 + 0.001, y + 0.47, y + 0.53, 10, 17, '#1a1612'); }   // seteiras
+  if (xp) seg(c1, c0, 0.5 - T, 2 * T);
+  if (yp) seg(c0, c1, 2 * T, 0.5 - T);
 }
 
 // Portão largo: as 3 peças olham o meio (wcx, wcy) e abrem juntas
@@ -690,64 +778,111 @@ function mate(b, d) {
   return !!o && o.wg === b.wg;
 }
 
+// Material do portão por era: madeira II troncos · III sobre soco, folha com
+// ferragens · IV/V pontas de ferro. Pedra III irregular · IV blocos · V lavrada
+// com cornija. Cor do time: bandeirinha até a Era III, estandarte na IV e V.
+function gateLook(b) {
+  const era = eraOf(b), stone = BUILDINGS[b.type].stone, rising = !!b.wallH;
+  return {
+    era, stone, rising,
+    P: stone ? (era >= 5 ? ASHLAR : era === 4 ? BLOCK : STONE) : WOOD,
+    tip: era >= 4 ? IRON_TIP : STAKE_TIP,
+    socle: !rising && (stone ? era >= 4 : era >= 3),
+    bands: !stone && era >= 3,
+    cornice: stone && era >= 5 && !rising,
+    banner: era >= 4 && !rising,
+  };
+}
+// Estandarte numa face da frente: esquerda (portão ao longo de x) ou direita (ao longo de y)
+function bannerOn(alongY, wx, wy, top, len, team, gold) {
+  if (!alongY) return banner(wx, wy, top, len, team, gold);
+  panelR(wx, wy - 0.09, wy + 0.09, top - len, top, TEAM_COLORS[team]);
+  poly([lift(wx, wy - 0.09, top - len), lift(wx, wy + 0.09, top - len), lift(wx, wy, top - len - 3)], TEAM_COLORS[team]);
+  panelR(wx, wy - 0.11, wy + 0.11, top - 1, top + 0.6, gold ? GILT[0] : TIMBER);
+}
+// Ferragens na folha fechada (madeira, Era III+)
+function gateBands(alongY, px, py, w, d, H) {
+  for (const h of [4, H - 11]) {
+    if (!alongY) panelL(px, px + w, py + d + 0.002, h, h + 1.4, '#3d3f42');
+    else panelR(px + w + 0.002, py, py + d, h, h + 1.4, '#36383b');
+  }
+}
+
 // Portão: dois pilares e a porta de madeira; abre quando uma unidade sua
 // está perto (as do inimigo não passam)
 function drawGate(b) {
   if (b.wg) return drawWideGate(b);
   const { x, y, team } = b, [xm, xp, ym, yp] = wallLinks(b);
   const alongY = (ym || yp) && !(xm || xp);   // a muralha corre no eixo y
-  const open = gateOpen(b);
-  const stone = BUILDINGS[b.type].stone;
+  const open = gateOpen(b), L = gateLook(b), stone = L.stone;
   floor(x, y, 1, 1, SHADOW);
   // Pilares: de pedra (com arco) ou troncos grossos pontudos (madeira)
-  const H = b.wallH || (stone ? 28 : 22), P = stone ? STONE : WOOD, door = stone ? WOOD : WOOD_DARK;
+  const H = b.wallH || (stone ? 28 : 22), P = L.P, door = stone ? WOOD : WOOD_DARK;
   const post = (px, py, w, d) => {
-    box(px, py, w, d, H, P);
-    if (!stone) pyramid(px, py, w, d, H, 7, STAKE_TIP[0], STAKE_TIP[1]);
+    if (L.socle) { box(px - 0.02, py - 0.02, w + 0.04, d + 0.04, 3, SOCLE); box(px, py, w, d, H - 3, P, 3); }
+    else box(px, py, w, d, H, P);
+    if (!stone) pyramid(px, py, w, d, H, 7, ...L.tip);
+    if (L.cornice) box(px - 0.02, py - 0.02, w + 0.04, d + 0.04, 1.5, P, H - 1.5);
   };
   // a porta: fechada vai até o chão; aberta fica levantada lá em cima
-  const leaf = (px, py, w, d) => open ? box(px, py, w, d, 4, door, H - 8) : box(px, py, w, d, H - 6, door);
+  const leaf = (px, py, w, d) => {
+    if (open) return box(px, py, w, d, 4, door, H - 8);
+    box(px, py, w, d, H - 6, door);
+    if (L.bands) gateBands(alongY, px, py, w, d, H - 6);
+  };
   if (!alongY) {
     post(x, y + 0.32, 0.24, 0.36);
     leaf(x + 0.24, y + 0.45, 0.52, 0.1);
-    if (stone) box(x + 0.24, y + 0.32, 0.52, 0.36, 6, STONE, H - 6);   // arco
+    if (stone) box(x + 0.24, y + 0.32, 0.52, 0.36, 6, P, H - 6);   // arco
     else box(x + 0.2, y + 0.45, 0.6, 0.1, 3, WOOD_DARK, H - 5);      // viga
     post(x + 0.76, y + 0.32, 0.24, 0.36);
   } else {
     post(x + 0.32, y, 0.36, 0.24);
     leaf(x + 0.45, y + 0.24, 0.1, 0.52);
-    if (stone) box(x + 0.32, y + 0.24, 0.36, 0.52, 6, STONE, H - 6);
+    if (stone) box(x + 0.32, y + 0.24, 0.36, 0.52, 6, P, H - 6);
     else box(x + 0.45, y + 0.2, 0.1, 0.6, 3, WOOD_DARK, H - 5);
     post(x + 0.32, y + 0.76, 0.36, 0.24);
+  }
+  if (L.banner) {
+    const f = (stone ? 0.68 : 0.55) + 0.004;
+    bannerOn(alongY, alongY ? x + f : x + 0.5, alongY ? y + 0.5 : y + f, H - 1, 9, team, L.era >= 5);
+    return;
   }
   const [cx, cy] = worldToScreen(x + 0.5, y + 0.5);
   flag([cx, cy - (H + 4) * cam.zoom], 9, TEAM_COLORS[team], G.time + (b.id || 0));
 }
 
 // Portão largo (3 peças): pilares só nas pontas (pedra: torrinhas mais
-// altas), folha e viga/arco contínuos; a bandeira fica na peça do meio
+// altas), folha e viga/arco contínuos; a bandeira (ou o estandarte) fica na peça do meio
 function drawWideGate(b) {
-  const { x, y, team } = b, alongY = b.wax === 'y', open = gateOpen(b), stone = BUILDINGS[b.type].stone;
+  const { x, y, team } = b, alongY = b.wax === 'y', open = gateOpen(b), L = gateLook(b), stone = L.stone;
   floor(x, y, 1, 1, SHADOW);
-  const H = b.wallH || (stone ? 28 : 22), P = stone ? STONE : WOOD, door = stone ? WOOD : WOOD_DARK;
+  const H = b.wallH || (stone ? 28 : 22), P = L.P, door = stone ? WOOD : WOOD_DARK;
   const lo = !mate(b, -1), hi = !mate(b, 1), PH = H + (stone ? 8 : 4);
   // u = posição ao longo do eixo do portão (0..1 na casa), w = largura
   const at = (u, w, v, d) => alongY ? [x + v, y + u, d, w] : [x + u, y + v, w, d];
   const post = u => {
     const [px, py, pw, pd] = at(u, 0.3, 0.28, 0.44);
-    box(px, py, pw, pd, PH, P);
-    if (stone) { box(px, py, Math.min(pw, 0.12), Math.min(pd, 0.12), 5, STONE, PH); box(px + pw - Math.min(pw, 0.12), py + pd - Math.min(pd, 0.12), Math.min(pw, 0.12), Math.min(pd, 0.12), 5, STONE, PH); }
-    else pyramid(px, py, pw, pd, PH, 8, STAKE_TIP[0], STAKE_TIP[1]);
+    if (L.socle) { box(px - 0.02, py - 0.02, pw + 0.04, pd + 0.04, 3, SOCLE); box(px, py, pw, pd, PH - 3, P, 3); }
+    else box(px, py, pw, pd, PH, P);
+    if (L.cornice) box(px - 0.02, py - 0.02, pw + 0.04, pd + 0.04, 1.5, P, PH - 1.5);
+    if (stone) { box(px, py, Math.min(pw, 0.12), Math.min(pd, 0.12), 5, P, PH); box(px + pw - Math.min(pw, 0.12), py + pd - Math.min(pd, 0.12), Math.min(pw, 0.12), Math.min(pd, 0.12), 5, P, PH); }
+    else pyramid(px, py, pw, pd, PH, 8, ...L.tip);
   };
   const u0 = lo ? 0.3 : 0, u1 = hi ? 0.7 : 1;
   if (lo) post(0);
   const [lx, ly, lw, ld] = at(u0, u1 - u0, 0.45, 0.1);
-  if (open) box(lx, ly, lw, ld, 4, door, H - 8); else box(lx, ly, lw, ld, H - 6, door);
-  if (!open && b.wi === 0) { const [tx, ty, tw, td] = at(0.47, 0.06, 0.44, 0.12); box(tx, ty, tw, td, H - 6, alongY ? [door[0], door[1], TEAM_COLORS[team]] : [door[0], TEAM_COLORS[team], door[2]]); }   // faixa do time no meio
+  if (open) box(lx, ly, lw, ld, 4, door, H - 8);
+  else { box(lx, ly, lw, ld, H - 6, door); if (L.bands) gateBands(alongY, lx, ly, lw, ld, H - 6); }
+  if (!open && b.wi === 0 && !L.banner) { const [tx, ty, tw, td] = at(0.47, 0.06, 0.44, 0.12); box(tx, ty, tw, td, H - 6, alongY ? [door[0], door[1], TEAM_COLORS[team]] : [door[0], TEAM_COLORS[team], door[2]]); }   // faixa do time no meio
   const [ax, ay, aw, ad] = stone ? at(u0, u1 - u0, 0.28, 0.44) : at(u0, u1 - u0, 0.45, 0.1);
-  box(ax, ay, aw, ad, stone ? 6 : 3, stone ? STONE : WOOD_DARK, H - (stone ? 6 : 5));
+  box(ax, ay, aw, ad, stone ? 6 : 3, stone ? P : WOOD_DARK, H - (stone ? 6 : 5));
   if (hi) post(0.7);
-  if (b.wi === 0) { const [cx, cy] = worldToScreen(x + 0.5, y + 0.5); flag([cx, cy - (H + 4) * cam.zoom], 11, TEAM_COLORS[team], G.time + (b.id || 0)); }
+  if (b.wi !== 0) return;
+  if (L.banner) {
+    const f = (stone ? 0.72 : 0.55) + 0.004;
+    bannerOn(alongY, alongY ? x + f : x + 0.5, alongY ? y + 0.5 : y + f, H - 1, 11, team, L.era >= 5);
+  } else { const [cx, cy] = worldToScreen(x + 0.5, y + 0.5); flag([cx, cy - (H + 4) * cam.zoom], 11, TEAM_COLORS[team], G.time + (b.id || 0)); }
 }
 
 // Prévia e ícone do portão largo: as 3 peças em volta da casa (b.x, b.y)
