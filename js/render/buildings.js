@@ -41,6 +41,11 @@ export function drawBuilding(b) {
 
 function drawPlain(b) {
   style.seed = b.id != null ? seedOf(b.id) : seedOf(b.x, b.y);
+  style.ridge = b.team != null && TEAM_COLORS[b.team];   // cumeeira na cor do time (gable em draw.js)
+  try { return drawBody(b); } finally { style.ridge = null; }
+}
+
+function drawBody(b) {
   if (b.type === 'farm') return drawFarm(b);
   if (b.progress < 1 && b.upgradeFrom) return drawUpgrade(b);
   if (b.progress < 1) return drawConstruction(b);
@@ -395,10 +400,13 @@ function halfTimber(x, y, w, d, h0, h1) {
 function windowL(c, yf, h0, h1, w = 0.16) { panelL(c - w / 2 - 0.03, c + w / 2 + 0.03, yf, h0 - 0.8, h1 + 0.8, TIMBER); panelL(c - w / 2, c + w / 2, yf, h0, h1, '#2d3a44'); panelL(c - w / 2, c - w / 2 + 0.05, yf, h1 - 1.6, h1, '#6f8696'); }
 function windowR(xf, c, h0, h1, w = 0.16) { panelR(xf, c - w / 2 - 0.03, c + w / 2 + 0.03, h0 - 0.8, h1 + 0.8, TIMBER); panelR(xf, c - w / 2, c + w / 2, h0, h1, '#26323b'); }
 // Estandarte do time pendurado numa face esquerda, com barra dourada na Era V
+// Cor do time: estandarte mais largo (0,13 em vez de 0,09) e 1,6× mais comprido (BANNER)
+const BANNER = { w: 0.13, len: 1.6 };
 function banner(cx, yf, top, len, team, gold) {
-  panelL(cx - 0.09, cx + 0.09, yf, top - len, top, TEAM_COLORS[team]);
-  poly([lift(cx - 0.09, yf, top - len), lift(cx + 0.09, yf, top - len), lift(cx, yf, top - len - 3)], TEAM_COLORS[team]);
-  panelL(cx - 0.11, cx + 0.11, yf, top - 1, top + 0.6, gold ? GILT[0] : TIMBER);
+  const w = BANNER.w, L = len * BANNER.len;
+  panelL(cx - w, cx + w, yf, top - L, top, TEAM_COLORS[team]);
+  poly([lift(cx - w, yf, top - L), lift(cx + w, yf, top - L), lift(cx, yf, top - L - 4)], TEAM_COLORS[team]);
+  panelL(cx - w - 0.02, cx + w + 0.02, yf, top - 1, top + 0.6, gold ? GILT[0] : TIMBER);
 }
 // Remate no alto do telhado (Era V): bola dourada
 function finial(wx, wy, h) { const p = lift(wx, wy, h), z = cam.zoom; ellipse(p[0], p[1] - 1.5 * z, 1.8 * z, 1.8 * z, GILT[0]); }
@@ -804,9 +812,10 @@ function gateLook(b) {
 // Estandarte numa face da frente: esquerda (portão ao longo de x) ou direita (ao longo de y)
 function bannerOn(alongY, wx, wy, top, len, team, gold) {
   if (!alongY) return banner(wx, wy, top, len, team, gold);
-  panelR(wx, wy - 0.09, wy + 0.09, top - len, top, TEAM_COLORS[team]);
-  poly([lift(wx, wy - 0.09, top - len), lift(wx, wy + 0.09, top - len), lift(wx, wy, top - len - 3)], TEAM_COLORS[team]);
-  panelR(wx, wy - 0.11, wy + 0.11, top - 1, top + 0.6, gold ? GILT[0] : TIMBER);
+  const w = BANNER.w, L = len * BANNER.len;
+  panelR(wx, wy - w, wy + w, top - L, top, TEAM_COLORS[team]);
+  poly([lift(wx, wy - w, top - L), lift(wx, wy + w, top - L), lift(wx, wy, top - L - 4)], TEAM_COLORS[team]);
+  panelR(wx, wy - w - 0.02, wy + w + 0.02, top - 1, top + 0.6, gold ? GILT[0] : TIMBER);
 }
 // Ferragens na folha fechada (madeira, Era III+)
 function gateBands(alongY, px, py, w, d, H) {
