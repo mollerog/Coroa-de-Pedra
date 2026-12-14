@@ -39,8 +39,11 @@ Custo por aldeão, depois do barateamento (braços e cabo desenhados como retân
 | Trabalhando, zoom 1 | 0,071 ms | ~0,10 ms | 0,094 ms (+32%) |
 | Andando, zoom 0,6 | 0,049 ms | ~0,08 ms | 0,063 ms (+29%) |
 
-Os valores são com a CPU 4× mais lenta. Com 200 aldeões na tela, isso dá cerca de +3 ms. A medição de 400 unidades (população 200) ainda está pendente, e a publicação só sai depois dela.
+Os valores são com a CPU 4× mais lenta. Com 200 aldeões na tela, isso dá cerca de +3 ms. Na medição de 400 unidades (população 200), a arte nova não mudou o resultado. O gargalo é a separação entre unidades, que é outra tarefa.
 
 ## Mecânica
 - Só `js/render/sprites.js` mudou: nenhuma hitbox, velocidade, coleta ou IA foi alterada.
 - Os ícones continuam saindo de `drawUnit`.
+
+## Versão
+v0.31.0, publicada na main e no artefato.

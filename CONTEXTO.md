@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.30.0** (mapas 48, 96 e 192; a v0.29.1 foi o ícone de coroa de pedra; a v0.29.0 foi o espelho de prédio) (`js/version.js` e `version.json`, que precisam ser iguais).
+- Versão atual: **v0.31.0** (Etapa 5A; a v0.30.0 foi mapas 48, 96 e 192; a v0.29.1 foi o ícone de coroa de pedra; a v0.29.0 foi o espelho de prédio) (`js/version.js` e `version.json`, que precisam ser iguais).
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -48,7 +48,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 | 4A Econômicas e residenciais (fazenda, muralhas, paliçadas, portões, mina, mina profunda, mercado) | ✅ aprovada, v0.26.0 (`docs/arte/etapa-4a.md`) |
 | 4B Militares e de apoio (quartel, estábulo, ferreiro, capela, oficina, torres) | ✅ aprovada, v0.27.0 (`docs/arte/etapa-4b.md`) |
 | 4C Base nas 5 eras + Seteiras | ✅ aprovada, v0.28.0 (`docs/arte/etapa-4c.md`) |
-| 5A Aldeão e base comum das unidades | 🔍 aguardando aprovação (`docs/arte/etapa-5a.md`) |
+| 5A Aldeão e base comum das unidades | ✅ aprovada, v0.31.0 (`docs/arte/etapa-5a.md`) |
 | 5B Militares e cerco (Arco longo, Lança longa, Barda, Contrapeso) | ⏸️ |
 | 6 Efeitos · 7 Interface · 8 Polimento | ⏸️ |
 
