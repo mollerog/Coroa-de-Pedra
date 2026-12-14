@@ -722,14 +722,24 @@ function popFullShortcut() {
   refreshActions(); updateUI();
 }
 
-// Tecla C: seleciona o encarregado de obras (se houver vários, alterna entre eles)
-let builderIndex = 0;
+// Tecla C: um toque seleciona os encarregados de obras sem mover a câmera;
+// dois toques rápidos vão até um deles, e cada novo toque duplo passa ao próximo
+let builderIndex = 0, lastBuilderKey = 0;
 export function selectBuilder() {
   const bs = G.units.filter(u => u.team === 0 && u.builder);
   if (!bs.length) { toast('Nenhum encarregado: selecione um aldeão e use o botão do martelo'); return; }
-  const u = bs[builderIndex++ % bs.length];
-  G.selection = [u]; G.placing = null; G.attackMove = false;
-  centerOn(u.x, u.y); refreshActions(); updateUI();
+  const now = performance.now();
+  if (now - lastBuilderKey < 400) {
+    const u = bs[builderIndex++ % bs.length];
+    G.selection = [u];
+    centerOn(u.x, u.y);
+    lastBuilderKey = 0;   // o próximo toque recomeça a contagem do duplo
+  } else {
+    G.selection = bs;
+    lastBuilderKey = now;
+  }
+  G.placing = null; G.attackMove = false;
+  refreshActions(); updateUI();
 }
 
 // ---------- gerenciador de aldeões ----------
@@ -851,7 +861,7 @@ const CONTROLS_HTML = `
   <li>Clique direito para mover, coletar, construir ou atacar</li>
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
   <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
-  <li>H: base · C: encarregado de obras · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra</li>
+  <li>H: base · C: encarregados de obras (dois toques vão até eles) · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); R espelha o prédio (só o desenho) · clique direito ou Esc para · + / −: velocidade do jogo</li>
