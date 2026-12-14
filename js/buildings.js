@@ -2,7 +2,7 @@
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH } from './config.js';
-import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt, cityOn, turbo } from './state.js';
+import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt, cityOn, turbo, cheat } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild } from './units.js';
@@ -12,7 +12,7 @@ import { toast, refreshActions, missingText } from './ui.js';
 import { redrawMinimapBase } from './render/minimap.js';
 
 export const popUsed = (team = 0) => G.units.filter(u => u.team === team).length;
-export const popCap = (team = 0) => Math.min(MAX_POP,
+export const popCap = (team = 0) => team === 0 && cheat('pop') ? MAX_POP : Math.min(MAX_POP,
   G.buildings.reduce((sum, b) => sum + (b.team === team && b.progress >= 1 ? DEF[b.type].pop || 0 : 0), 0));
 
 // Uma casa livre ao redor da construção (para nascer unidade)

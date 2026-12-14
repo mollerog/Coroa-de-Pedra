@@ -26,20 +26,29 @@ function fromMini(px, py) {
   return [(a + b) / 2, (b - a) / 2];
 }
 
+function paintTile(g, x, y) {
+  const i = tileIndex(x, y), o = G.objectAt[i];
+  if (fogOn() && !G.fog.seen[i]) return;   // nunca visto: fica preto
+  g.fillStyle = o && o.kind === 'r' ? RESOURCE_COLORS[o.type] : tileColor(i);
+  const a = toMini(x, y), b = toMini(x + 1, y), c = toMini(x + 1, y + 1), d = toMini(x, y + 1);
+  g.beginPath();
+  g.moveTo(a[0], a[1] - 0.3); g.lineTo(b[0] + 0.3, b[1]); g.lineTo(c[0], c[1] + 0.3); g.lineTo(d[0] - 0.3, d[1]);
+  g.fill();
+}
+
 export function redrawMinimapBase() {
   if (!G) return;
   if (!base) { base = document.createElement('canvas'); base.width = minimap.width; base.height = minimap.height; }
   const g = base.getContext('2d');
   g.clearRect(0, 0, base.width, base.height);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = tileIndex(x, y), o = G.objectAt[i];
-    if (fogOn() && !G.fog.seen[i]) continue;   // nunca visto: fica preto
-    g.fillStyle = o && o.kind === 'r' ? RESOURCE_COLORS[o.type] : tileColor(i);
-    const a = toMini(x, y), b = toMini(x + 1, y), c = toMini(x + 1, y + 1), d = toMini(x, y + 1);
-    g.beginPath();
-    g.moveTo(a[0], a[1] - 0.3); g.lineTo(b[0] + 0.3, b[1]); g.lineTo(c[0], c[1] + 0.3); g.lineTo(d[0] - 0.3, d[1]);
-    g.fill();
-  }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) paintTile(g, x, y);
+}
+
+// Só as casas de um objeto (recurso que acabou): repintar o mapa todo a cada árvore pesava
+export function redrawMinimapTiles(e) {
+  if (!G || !base) return redrawMinimapBase();
+  const g = base.getContext('2d');
+  for (let y = e.y; y < e.y + (e.size || 1); y++) for (let x = e.x; x < e.x + (e.size || 1); x++) paintTile(g, x, y);
 }
 
 export function drawMinimap() {

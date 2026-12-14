@@ -259,7 +259,11 @@ function drawDetails(g, rect, z) {
   const P = { tuftD: new Path2D(), tuftL: new Path2D(), sand: new Path2D(), wave: new Path2D(), stick: new Path2D() };
   const dots = [];   // [x, y, r, cor]
   const shrubs = [], ferns = [], rocks = [];
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  // casas cujo centro pode cair no retângulo (+ folga): a = x − y, b = x + y
+  const a0 = (rect[0] - 40 - OX) / HW, a1 = (rect[2] + 40 - OX) / HW, b0 = (rect[1] - 30) / HH, b1 = (rect[3] + 30) / HH;
+  const x0 = Math.max(0, Math.floor((a0 + b0) / 2 - 1)), x1 = Math.min(N - 1, Math.ceil((a1 + b1) / 2)),
+    y0 = Math.max(0, Math.floor((b0 - a1) / 2 - 1)), y1 = Math.min(N - 1, Math.ceil((b1 - a0) / 2));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const [cx, cy] = toG(x + 0.5, y + 0.5);
     if (cx < rect[0] - 40 || cx > rect[2] + 40 || cy < rect[1] - 30 || cy > rect[3] + 30) continue;
     const t = G.tile[tileIndex(x, y)], r = rng(SEED * 31 + x * 7919 + y * 104729);
@@ -374,22 +378,46 @@ function buildChunk(i, j, k, old) {
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   const g = canvas.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
+  const M = MARGIN / s;
+  paintGround(g, s, U0, V0, [R[0] - M, R[1] - M, R[2] + M, R[3] + M], z);
+  if (old) chunkPx -= old.px;
+  const e = { canvas, zoom: z, dpr: view.dpr, U0, V0, w, h, used: frame, px: cw * ch, dirty: false };
+  chunks.set(k, e); chunkPx += e.px;
+  return e;
+}
+
+// Pinta o chão (campo, detalhes, tocos, sombras assadas) dentro do retângulo RM (coordenadas do chão)
+function paintGround(g, s, U0, V0, RM, z) {
   g.setTransform(s, 0, 0, s, MARGIN - U0, MARGIN - V0);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   // recorte no losango do mapa: borda lisa (o campo passa um pouco dela)
   g.beginPath(); g.moveTo(OX, 0); g.lineTo(GW, GH / 2); g.lineTo(OX, GH); g.lineTo(0, GH / 2); g.closePath(); g.clip();
   const pad = 2 + Math.ceil(MARGIN / s * RES);
-  const sx = Math.max(0, R[0] * RES - pad), sy = Math.max(0, R[1] * RES - pad);
-  const sw = Math.min(field.width - sx, (R[2] - R[0]) * RES + 2 * pad), sh = Math.min(field.height - sy, (R[3] - R[1]) * RES + 2 * pad);
-  g.drawImage(field, sx, sy, sw, sh, sx / RES, sy / RES, sw / RES, sh / RES);
-  const M = MARGIN / s, RM = [R[0] - M, R[1] - M, R[2] + M, R[3] + M];
+  const sx = Math.max(0, Math.floor(RM[0] * RES) - pad), sy = Math.max(0, Math.floor(RM[1] * RES) - pad);
+  const sw = Math.min(field.width - sx, Math.ceil((RM[2] - RM[0]) * RES) + 2 * pad), sh = Math.min(field.height - sy, Math.ceil((RM[3] - RM[1]) * RES) + 2 * pad);
+  if (sw > 0 && sh > 0) g.drawImage(field, sx, sy, sw, sh, sx / RES, sy / RES, sw / RES, sh / RES);
   if (style.detail) drawDetails(g, RM, z);
   drawStumps(g, RM);
   if (style.shadows) bakeShadows(g, OX, casters.values(), RM);
-  if (old) chunkPx -= old.px;
-  const e = { canvas, zoom: z, dpr: view.dpr, U0, V0, w, h, used: frame, px: cw * ch, dirty: false };
-  chunks.set(k, e); chunkPx += e.px;
-  return e;
+}
+
+// Remendo: refaz só o pedaço do bloco que mudou (árvore caiu, prédio novo).
+// Refazer o bloco inteiro a cada árvore derrubada dava uma travadinha.
+function patchChunk(e, rects) {
+  const s = e.zoom * e.dpr, g = e.canvas.getContext('2d');
+  let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
+  for (const r of rects) { u0 = Math.min(u0, r[0]); v0 = Math.min(v0, r[1]); u1 = Math.max(u1, r[2]); v1 = Math.max(v1, r[3]); }
+  // em pixel do bloco, inteiro, com 2 px de folga e dentro dele
+  const px0 = Math.max(0, Math.floor(u0 * s) - e.U0 + MARGIN - 2), py0 = Math.max(0, Math.floor(v0 * s) - e.V0 + MARGIN - 2);
+  const px1 = Math.min(e.canvas.width, Math.ceil(u1 * s) - e.U0 + MARGIN + 2), py1 = Math.min(e.canvas.height, Math.ceil(v1 * s) - e.V0 + MARGIN + 2);
+  if (px1 <= px0 || py1 <= py0) return;
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.beginPath(); g.rect(px0, py0, px1 - px0, py1 - py0); g.clip();
+  g.clearRect(px0, py0, px1 - px0, py1 - py0);
+  const k = 1 / s, RM = [(px0 - MARGIN + e.U0) * k, (py0 - MARGIN + e.V0) * k, (px1 - MARGIN + e.U0) * k, (py1 - MARGIN + e.V0) * k];
+  paintGround(g, s, e.U0, e.V0, RM, e.zoom);
+  g.restore();
 }
 
 function evictChunks() {
@@ -417,7 +445,8 @@ function updateCasters() {
   if (first) return;
   for (const [k, e] of chunks) {
     const [i, j] = k.split(',').map(Number), R = chunkRect(i, j);
-    if (touched.some(t => t[2] >= R[0] && t[0] <= R[2] && t[3] >= R[1] && t[1] <= R[3])) e.dirty = true;
+    const hit = touched.filter(t => t[2] >= R[0] && t[0] <= R[2] && t[3] >= R[1] && t[1] <= R[3]);
+    if (hit.length) (e.patch ||= []).push(...hit);
   }
 }
 
@@ -442,7 +471,8 @@ export function drawGround() {
     const k = i + ',' + j;
     let e = chunks.get(k);
     const ok = e && e.zoom === z && e.dpr === dpr;
-    if ((!ok || e.dirty) && !settling && spent < REBUILD_MS) {
+    if (ok && e.patch && !e.dirty) { patchChunk(e, e.patch); e.patch = null; }
+    else if ((!ok || e.dirty || e.patch) && !settling && spent < REBUILD_MS) {
       const t0 = performance.now();
       e = buildChunk(i, j, k, e);
       spent += performance.now() - t0;

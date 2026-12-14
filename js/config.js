@@ -89,6 +89,7 @@ export const CHEATS = [
   ['gold', 'Jazidas de ouro acabam no primeiro golpe (a mina profunda continua sem fim)'],
   ['farm', 'Fazendas acabam na hora'],
   ['noAttack', 'Inimigo não ataca'],
+  ['pop', 'População sem precisar de casas (vale o teto do mapa: 70, 120 ou 200)'],
 ];
 
 // ---------------------------------------------------------------------

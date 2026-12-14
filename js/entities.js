@@ -5,7 +5,7 @@
 // =====================================================================
 import { DEF, RESOURCES, PLOW_FOOD, HP_TECH } from './config.js';
 import { G, tileIndex, cityOn } from './state.js';
-import { redrawMinimapBase } from './render/minimap.js';
+import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
 import { showEndScreen, toast } from './ui.js';
 
 // Marca (ou desmarca, com value = null) as casas ocupadas por e.
@@ -85,5 +85,5 @@ export function removeResource(r) {
   G.resources = G.resources.filter(o => o !== r);
   markTiles(r, null);
   G.selection = G.selection.filter(o => o !== r);
-  redrawMinimapBase();
+  redrawMinimapTiles(r);
 }
