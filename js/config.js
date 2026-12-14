@@ -8,11 +8,14 @@
 // partida (setMapSize); os módulos que importam MAP_SIZE veem o valor novo.
 export let MAP_SIZE = 48;
 export const MAP_SIZES = {
-  small:  { n: 48,  name: 'Pequeno' },
-  medium: { n: 96,  name: 'Médio' },
-  large:  { n: 192, name: 'Grande' },
+  small:  { n: 48,  name: 'Pequeno', pop: 70 },
+  medium: { n: 96,  name: 'Médio',   pop: 120 },
+  large:  { n: 192, name: 'Grande',  pop: 200 },
 };
-export function setMapSize(n) { MAP_SIZE = n; }
+export function setMapSize(n) {
+  MAP_SIZE = n;
+  MAX_POP = (Object.values(MAP_SIZES).find(m => m.n === n) || MAP_SIZES.small).pop;
+}
 export const TILE_W = 64;              // largura de uma casa isométrica (px)
 export const TILE_H = 32;              // altura de uma casa isométrica (px)
 
@@ -20,7 +23,8 @@ export const TEAM_COLORS = ['#2f6fd6', '#c8372d'];       // 0 = jogador, 1 = ini
 export const TEAM_COLORS_DARK = ['#1d4b9a', '#86241b'];
 
 export const START_RESOURCES = { food: 200, wood: 200, gold: 100 };
-export const MAX_POP = 50;
+// Teto de população por time; depende do tamanho do mapa (setMapSize)
+export let MAX_POP = 70;
 export const MAX_WALL_LINE = 24;      // máximo de peças de muralha num só traço
 
 // Raio (em casas) em que o aldeão procura outro recurso do mesmo tipo
