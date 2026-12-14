@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.31.1** (tecla C: 1 toque seleciona os encarregados, 2 toques vão até um e alternam; a v0.31.0 foi a Etapa 5A; a v0.30.0 foi mapas 48, 96 e 192; a v0.29.1 foi o ícone de coroa de pedra; a v0.29.0 foi o espelho de prédio) (`js/version.js` e `version.json`, que precisam ser iguais).
+- Versão atual: **v0.32.0** (população 70/120/200 por tamanho de mapa e otimização com muitas unidades; a v0.31.1 foi a tecla C: 1 toque seleciona os encarregados, 2 toques vão até um e alternam; a v0.31.0 foi a Etapa 5A; a v0.30.0 foi mapas 48, 96 e 192; a v0.29.1 foi o ícone de coroa de pedra; a v0.29.0 foi o espelho de prédio) (`js/version.js` e `version.json`, que precisam ser iguais).
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
