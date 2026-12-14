@@ -11,6 +11,7 @@ import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
+import { mapCode, parseMapCode, MAP_GEN } from './map.js';
 import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
@@ -1047,8 +1048,9 @@ function showOverlay(html) {
   $('overlayContent').querySelectorAll('[data-level]').forEach(btn => {
     btn.onclick = () => {
       lastLevel = btn.dataset.level; levelPicked = true;
-      if (lastLevel === 'master' && btn.classList.contains('levelcard')) { sfx('click'); showIntro('master'); return; }   // escolher as trapaças antes
+      if (lastLevel === 'master' && btn.classList.contains('levelcard')) { if (codeOk()) { sfx('click'); showIntro('master'); } return; }   // escolher as trapaças antes
       if (lastLevel === 'spectate') { sfx('click'); showIntro('spectate'); return; }   // escolher os dois lados antes
+      if (!codeOk()) return;
       app.paused = false; onStart(lastLevel);
     };
   });
@@ -1072,13 +1074,17 @@ function showOverlay(html) {
     btn.onclick = () => { sfx('click'); setSpectFog(btn.dataset.sfog); $('overlayContent').querySelectorAll('[data-sfog]').forEach(o => o.classList.toggle('main', o === btn)); };
   });
   const startSpect = $('overlayContent').querySelector('#startSpect');
-  if (startSpect) startSpect.onclick = () => { app.paused = false; onStart('spectate'); };
+  if (startSpect) startSpect.onclick = () => { if (!codeOk()) return; app.paused = false; onStart('spectate'); };
   const startMaster = $('overlayContent').querySelector('#startMaster');
-  if (startMaster) startMaster.onclick = () => { app.paused = false; onStart('master'); };
+  if (startMaster) startMaster.onclick = () => { if (!codeOk()) return; app.paused = false; onStart('master'); };
+  setupMapControls();
   const cont = $('overlayContent').querySelector('#continue');
   if (cont) cont.onclick = () => { app.paused = false; onStart('continue'); };
   $('overlayContent').querySelectorAll('[data-mapsize]').forEach(btn => {
     btn.onclick = () => { sfx('click'); prefs.mapSize = btn.dataset.mapsize; $('overlayContent').querySelectorAll('[data-mapsize]').forEach(o => o.classList.toggle('main', o === btn)); };
+  });
+  $('overlayContent').querySelectorAll('[data-terrain]').forEach(btn => {
+    btn.onclick = () => { sfx('click'); prefs.terrain = btn.dataset.terrain === 'fair'; $('overlayContent').querySelectorAll('[data-terrain]').forEach(o => o.classList.toggle('main', o === btn)); };
   });
   const fog = $('overlayContent').querySelector('#optFog');
   if (fog) fog.onchange = () => { prefs.fog = fog.checked; };
@@ -1120,6 +1126,72 @@ const speedHtml = () => `<div class="opts">Velocidade ${speeds().map(v => `<butt
 const sizeKey = n => Object.keys(MAP_SIZES).find(k => MAP_SIZES[k].n === n) || 'small';
 const sizeHtml = () => `<div class="opts mapsizes"><span>Mapa:</span>${Object.entries(MAP_SIZES).map(([k, m]) =>
   `<button class="${k === prefs.mapSize ? 'main' : ''}" data-mapsize="${k}">${m.name} <small>${m.n}×${m.n}</small></button>`).join('')}</div>`;
+// Lista de mapas salvos: "Usar" põe o código no campo da tela de onde veio
+let mapsBack = 'new';
+// Terreno Justo/Livre (não aparece no Debug IAs, que é sempre Justo) e
+// campo de semente; o código digitado vale para a próxima partida
+const terrainHtml = () => `<div class="opts mapsizes"><span>Terreno:</span>${[['fair', 'Justo', 'lagos e matas espelhados'], ['free', 'Livre', 'tudo sorteado']].map(([k, n, t]) =>
+  `<button class="${(k === 'fair') === prefs.terrain ? 'main' : ''}" data-terrain="${k}">${n} <small>${t}</small></button>`).join('')}</div>`;
+const seedHtml = back => (mapsBack = back, `<div class="opts seedrow"><input type="text" id="optSeed" inputmode="text" autocomplete="off" spellcheck="false" maxlength="16"
+  placeholder="Semente (vazio = mapa sorteado)" value="${esc(app.mapCode)}"><button data-panel="maps">Mapas salvos</button></div>
+  <p class="warn" id="seedErr" hidden><small>Código inválido. Use algo como P-J-482913 (ou só o número).</small></p>`);
+const mapHtml = spect => sizeHtml() + (spect ? '' : terrainHtml()) + seedHtml(spect ? 'spectate' : 'new');
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Código digitado ok? (vazio também vale: sorteia)
+function codeOk() {
+  const f = $('overlayContent').querySelector('#optSeed');
+  if (f) app.mapCode = f.value.trim();
+  const ok = !app.mapCode || !!parseMapCode(app.mapCode, 48, true);
+  const err = $('overlayContent').querySelector('#seedErr');
+  if (err) err.hidden = ok;
+  if (!ok) sfx('error');
+  return ok;
+}
+// Código do mapa atual (pausa e fim): copiar e salvar na lista
+const savedMap = code => prefs.maps.find(m => m.code === code && m.gen === MAP_GEN);
+function mapCodeHtml() {
+  if (!G.map) return '';
+  const code = mapCode(G.map), s = savedMap(code);
+  return `<div class="opts mapcode"><span>Mapa: <b>${code}</b> <small>(${G.map.fair ? 'Justo' : 'Livre'})</small></span>
+    <button id="copyCode">Copiar</button>
+    ${s ? `<small>Salvo ✓</small><input type="text" id="mapName" maxlength="40" placeholder="Nome (opcional)" value="${esc(s.name)}">` : '<button id="saveMap">Salvar este mapa</button>'}</div>`;
+}
+const sizeName = n => MAP_SIZES[sizeKey(n)].name;
+function mapsHtml() {
+  const list = prefs.maps;
+  if (!list.length) return '<p class="dim">Nenhum mapa salvo ainda. Na pausa ou no fim da partida, toque em <b>Salvar este mapa</b>.</p>';
+  return `<div class="maplist">${list.map((m, i) => { const p = parseMapCode(m.code, 48, true);
+    return `<div class="maprow"><input type="text" data-mname="${i}" maxlength="40" placeholder="Sem nome" value="${esc(m.name)}">
+    <small>${m.code} · ${p ? sizeName(p.size) : ''} · ${p && p.fair ? 'Justo' : 'Livre'} · ${new Date(m.at).toLocaleDateString('pt-BR')}</small>
+    ${m.gen !== MAP_GEN ? '<small class="warn">Salvo numa versão antiga do jogo: o mapa pode sair diferente.</small>' : ''}
+    <span><button class="main" data-muse="${i}">Usar</button><button data-mdel="${i}">Apagar</button></span></div>`; }).join('')}</div>`;
+}
+function setupMapControls() {
+  const root = $('overlayContent');
+  const seed = root.querySelector('#optSeed');
+  if (seed) seed.oninput = () => { app.mapCode = seed.value.trim(); root.querySelector('#seedErr').hidden = true; };
+  const copy = root.querySelector('#copyCode');
+  if (copy) copy.onclick = () => {
+    const code = mapCode(G.map), done = () => { copy.textContent = 'Copiado'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, () => { copy.textContent = code; });
+    else copy.textContent = code;
+  };
+  const save = root.querySelector('#saveMap');
+  if (save) save.onclick = () => {
+    sfx('click');
+    prefs.maps = [{ code: mapCode(G.map), name: '', gen: MAP_GEN, at: Date.now() }, ...prefs.maps.filter(m => m.code !== mapCode(G.map))];
+    const box = root.querySelector('.mapcode'); box.outerHTML = mapCodeHtml(); setupMapControls();
+    const name = root.querySelector('#mapName'); if (name) name.focus();
+  };
+  const name = root.querySelector('#mapName');
+  if (name) name.onchange = () => { const l = prefs.maps, m = l.find(m => m.code === mapCode(G.map) && m.gen === MAP_GEN); if (m) { m.name = name.value.trim(); prefs.maps = l; } };
+  root.querySelectorAll('[data-mname]').forEach(f => { f.onchange = () => { const l = prefs.maps; if (l[f.dataset.mname]) { l[f.dataset.mname].name = f.value.trim(); prefs.maps = l; } }; });
+  root.querySelectorAll('[data-muse]').forEach(b => { b.onclick = () => { sfx('click'); app.mapCode = prefs.maps[b.dataset.muse].code; showIntro(mapsBack); }; });
+  root.querySelectorAll('[data-mdel]').forEach(b => { b.onclick = () => {
+    if (!b.classList.contains('armed')) { b.classList.add('armed', 'main'); b.textContent = 'Apagar mesmo?'; return; }
+    const l = prefs.maps; l.splice(+b.dataset.mdel, 1); prefs.maps = l; showIntro('maps');
+  }; });
+}
 const fogHtml = () => `<label class="opts"><input type="checkbox" id="optFog" ${prefs.fog ? 'checked' : ''}><span>Névoa de guerra (só vê o que suas unidades enxergam)</span></label>`;
 function continueHtml() {
   const s = savedInfo();
@@ -1135,6 +1207,7 @@ export function showPauseMenu() {
   if (G.spectate) return showOverlay(`<h2>Pausado · Debug IAs</h2>
   <p>Tempo de jogo: ${formatTime(G.time)}</p>
   ${spectInfo()}
+  ${mapCodeHtml()}
   <button class="main wide" id="resume">Continuar</button>
   ${speedHtml()}
   ${spectFogHtml()}
@@ -1144,6 +1217,7 @@ export function showPauseMenu() {
   showOverlay(`<h2>Pausado</h2>
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)}</p>
   ${cheatsOn()}
+  ${mapCodeHtml()}
   <button class="main wide" id="resume">Continuar</button>
   ${speedHtml()}
   ${soundHtml()}
@@ -1204,7 +1278,7 @@ export function showIntro(panel = 'main') {
   if (panel === 'new') body = `<div class="menu-card">
     <h2>Nova partida</h2>
     <p class="dim">Você começa com um acampamento e três aldeões. Avance pelas 5 eras até o castelo. O reino vermelho faz o mesmo no outro canto do mapa: derrube a base dele antes que ele derrube a sua.</p>
-    ${sizeHtml()}
+    ${mapHtml(false)}
     <div class="levelcards">${Object.entries(DIFFICULTY).map(([id, d], i) =>
       levelCard(id, d, i)).join('')}</div>
     ${fogHtml()}
@@ -1218,12 +1292,17 @@ export function showIntro(panel = 'main') {
     <button class="wide" data-panel="new">Voltar</button></div>`;
   else if (panel === 'spectate') body = `<div class="menu-card">
     <h2>Debug IAs</h2>
-    <p class="dim">Duas IAs jogam uma contra a outra; você só assiste. Escolha a dificuldade, o jeito de jogar e as trapaças de cada lado. Agressiva: ataca cedo e sem parar com quase tudo, com menos economia e defesa. Neste modo as IAs também fazem torres. Com qualquer trapaça que acelera, o lado também passa dos tetos da dificuldade (até 30 aldeões, 60 de exército, Era V); o jeito de jogar continua o da dificuldade. Árvores, frutas, ouro, pedra e fazendas "acabam no 1º golpe" atrapalham quem recebe, não ajudam. A partida não é salva e não apaga a sua partida salva.</p>
-    ${sizeHtml()}
+    <p class="dim">Duas IAs jogam uma contra a outra; você só assiste. O terreno é sempre Justo (a não ser que o código digitado diga L). Escolha a dificuldade, o jeito de jogar e as trapaças de cada lado. Agressiva: ataca cedo e sem parar com quase tudo, com menos economia e defesa. Neste modo as IAs também fazem torres. Com qualquer trapaça que acelera, o lado também passa dos tetos da dificuldade (até 30 aldeões, 60 de exército, Era V); o jeito de jogar continua o da dificuldade. Árvores, frutas, ouro, pedra e fazendas "acabam no 1º golpe" atrapalham quem recebe, não ajudam. A partida não é salva e não apaga a sua partida salva.</p>
+    ${mapHtml(true)}
     ${spectSidesHtml()}
     ${spectFogHtml()}
     <button class="main wide" id="startSpect">Começar</button>
     <button class="wide" data-panel="new">Voltar</button></div>`;
+  else if (panel === 'maps') body = `<div class="menu-card">
+    <h2>Mapas salvos</h2>
+    <p class="dim">Toque em <b>Usar</b> para jogar de novo no mesmo mapa. A partida em si não se repete: só o terreno, os recursos e o começo. Os mapas ficam guardados neste aparelho.</p>
+    ${mapsHtml()}
+    <button class="wide" data-panel="${mapsBack}">Voltar</button></div>`;
   else if (panel === 'opts') body = `<div class="menu-card">
     <h2>Opções</h2>
     ${soundHtml()}
@@ -1247,6 +1326,7 @@ export function showEndScreen(won) {
     <p>${won ? 'A base vermelha caiu.' : 'A base azul caiu.'} Tempo de jogo: ${formatTime(G.time)}</p>
     ${spectInfo()}
     <p class="dim"><small>Ataques: Azul ${G.aiBlue.attacks} · Vermelho ${G.ai.attacks}</small></p>
+    ${mapCodeHtml()}
     <button class="main wide" id="restart">Assistir de novo <small>(mesmas escolhas, mapa novo)</small></button>
     <button class="wide" data-panel="spectate">Mudar escolhas</button>
     <button class="wide" id="toTitle">Menu inicial</button>`);
@@ -1256,8 +1336,9 @@ export function showEndScreen(won) {
   showOverlay(`<h2>${won ? 'Vitória!' : 'Derrota'}</h2>
   <p>${won ? 'A base inimiga caiu. O reino é seu.' : 'Sua base foi destruída.'}</p>
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)} · ataques inimigos: ${G.ai.attacks}</p>
+  ${mapCodeHtml()}
   <p><b>Jogar de novo</b></p>
-  ${sizeHtml()}
+  ${mapHtml(false)}
   ${levelButtons()}
   ${fogHtml()}
   <button class="wide" id="toTitle">Menu inicial</button>`);

@@ -419,3 +419,12 @@ small img.ic-r[src] { vertical-align: -2px; }
 #groups button.grp small { color: #e8ecdf; font-size: 12px; }
 .mapsizes button small { opacity: .7; font-size: 11px; }
 @media (max-width: 480px) { .mapsizes > span { flex-basis: 100%; text-align: center; } .mapsizes button { flex: 1; padding: 2px 6px; } }
+/* Semente e mapas salvos */
+.seedrow input, .mapcode input, .maprow input { min-height: 34px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); color: inherit; font: inherit; font-size: 14px; }
+.seedrow input { flex: 1; min-width: 0; max-width: 300px; text-transform: uppercase; }
+.seedrow input::placeholder { text-transform: none; }
+.mapcode input { width: 170px; }
+.maplist { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; margin: 10px 0; text-align: left; }
+.maprow { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, .3); }
+.maprow span { display: flex; gap: 8px; }
+.maprow span button { flex: 1; min-height: 34px; }

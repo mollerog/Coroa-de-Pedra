@@ -8,7 +8,7 @@ import { initFog, updateFog } from './fog.js';
 import { initIntel } from './intel.js';
 import { saveGame, loadGame, clearSave } from './save.js';
 import { unlockAudio } from './audio.js';
-import { generateMap } from './map.js';
+import { generateMap, parseMapCode, mapCode } from './map.js';
 import { MAP_SIZES, setMapSize } from './config.js';
 import { updateUnit } from './units.js';
 import { separateUnits } from './movement.js';
@@ -19,16 +19,27 @@ import { buildGround } from './render/ground.js';
 import { render } from './render/renderer.js';
 import { drawMinimap, redrawMinimapBase } from './render/minimap.js';
 import { setupInput, updateKeyboardCamera } from './input.js';
-import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic, tickToasts, resetToasts } from './ui.js';
+import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic, tickToasts, resetToasts, toast } from './ui.js';
 import { buildIcons } from './render/icons.js';
 import { setupTitleScene, updateTitle } from './title.js';
 
-// Gera um mapa válido (tenta outras sementes se os castelos ficarem isolados)
-function newMap(level) {
-  setMapSize(MAP_SIZES[prefs.mapSize].n);
-  for (let i = 0; i < 40; i++) if (generateMap(Math.random() * 1e9 | 0, level)) break;
+// Gera um mapa válido (tenta as sementes seguintes se os castelos ficarem
+// isolados). Com um código digitado, usa o tamanho, o terreno e a semente
+// dele; o Debug IAs sorteia sempre no terreno Justo. Devolve um aviso se a
+// semente digitada não serviu.
+function newMap(level, spect) {
+  const want = app.mapCode ? parseMapCode(app.mapCode, MAP_SIZES[prefs.mapSize].n, spect || prefs.terrain) : null;
+  app.mapCode = '';
+  setMapSize(want ? want.size : MAP_SIZES[prefs.mapSize].n);
+  const fair = want ? want.fair : spect || prefs.terrain, first = want ? want.seed : Math.random() * 1e6 | 0;
+  let note = '';
+  for (let i = 0; i < 40; i++) if (generateMap((first + i) % 1e9, level, fair)) {
+    if (want && i) note = `A semente ${want.seed} deixa as bases sem caminho; usei ${mapCode(G.map)}`;
+    break;
+  }
   buildGround();
   redrawMinimapBase();
+  return note;
 }
 
 function startGame(level) {
@@ -36,7 +47,7 @@ function startGame(level) {
   // Debug IAs: o Vermelho é o G.ai de sempre; o Azul (time 0) ganha um estado
   // de IA próprio que usa os recursos do time 0 (G.res). Não salva nem apaga o save.
   const spect = level === 'spectate' ? prefs.spect : null;
-  newMap(spect ? spect.sides[1].level : level);
+  const note = newMap(spect ? spect.sides[1].level : level, !!spect);
   if (level === 'master') G.ai.cheats = { ...prefs.cheats };   // Debug mestre: trapaças desta partida (vão no save)
   if (spect) {
     G.spectate = true;
@@ -52,6 +63,7 @@ function startGame(level) {
   else initFog(spect ? false : prefs.fog);
   if (!spect) clearSave();
   resetToasts();
+  if (note) toast(note, 2, true);
   app.speed = 1;
   cam.zoom = view.w < 700 ? 0.85 : 1;
   goHome();

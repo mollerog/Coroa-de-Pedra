@@ -73,6 +73,7 @@ export function setupInput() {
   }, { passive: false });
 
   addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;   // digitando semente ou nome de mapa
     const k = e.key.toLowerCase();
     keysDown.add(k);
     if (e.key === 'Escape' && G) {

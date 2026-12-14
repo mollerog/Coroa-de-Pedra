@@ -19,7 +19,8 @@ export const view = { w: 0, h: 0, dpr: 1 };
 // paused: menu de pausa aberto
 // selectMode: no celular, arrastar o dedo seleciona área em vez de mover a câmera
 // speed: velocidade do jogo (1, 1.5 ou 2)
-export const app = { running: false, paused: false, selectMode: false, speed: 1 };
+// mapCode: código de mapa digitado para a próxima partida (vazio = sorteia)
+export const app = { running: false, paused: false, selectMode: false, speed: 1, mapCode: '' };
 
 // Preferências salvas no aparelho
 export const prefs = {
@@ -34,6 +35,12 @@ export const prefs = {
   // Debug IAs: [Azul, Vermelho], cada um { level, cheats }; fog = 'none' | 'blue' | 'red'
   get spect() { try { const v = JSON.parse(localStorage.getItem('cp_spect')); if (v && v.sides) return v; } catch {} return { sides: [{ level: 'hard', cheats: {} }, { level: 'hard', cheats: {} }], fog: 'none' }; },
   set spect(v) { localStorage.setItem('cp_spect', JSON.stringify(v)); },
+  // Terreno: true = Justo (espelhado, padrão), false = Livre
+  get terrain() { return localStorage.getItem('cp_terrain') !== 'free'; },
+  set terrain(v) { localStorage.setItem('cp_terrain', v ? 'fair' : 'free'); },
+  // Mapas salvos: [{ code, name, gen, at }], o mais novo primeiro
+  get maps() { try { const v = JSON.parse(localStorage.getItem('cp_maps')); return Array.isArray(v) ? v : []; } catch { return []; } },
+  set maps(v) { try { localStorage.setItem('cp_maps', JSON.stringify(v.slice(0, 50))); } catch {} },
   get cheats() { try { return JSON.parse(localStorage.getItem('cp_cheats')) || {}; } catch { return {}; } },
   set cheats(v) { localStorage.setItem('cp_cheats', JSON.stringify(v)); },
 };
