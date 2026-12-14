@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.27.0** (Etapa 4B; a v0.26.1 corrigiu o limite da câmera) (`js/version.js` e `version.json`, que precisam ser iguais).
+- Versão atual: **v0.28.0** (Etapa 4C) (`js/version.js` e `version.json`, que precisam ser iguais).
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -47,7 +47,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 | 4.1 Guia das 5 eras + amostra (Casa, Depósito) | ✅ aprovada (guia em `docs/arte/etapa-4-guia.md`) |
 | 4A Econômicas e residenciais (fazenda, muralhas, paliçadas, portões, mina, mina profunda, mercado) | ✅ aprovada, v0.26.0 (`docs/arte/etapa-4a.md`) |
 | 4B Militares e de apoio (quartel, estábulo, ferreiro, capela, oficina, torres) | ✅ aprovada, v0.27.0 (`docs/arte/etapa-4b.md`) |
-| 4C Base nas 5 eras | ⏸️ precisa de aprovação |
+| 4C Base nas 5 eras + Seteiras | ✅ aprovada, v0.28.0 (`docs/arte/etapa-4c.md`) |
 | 5 Unidades · 6 Efeitos · 7 Interface · 8 Polimento | ⏸️ |
 
 O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que ficou de fora, testes, desempenho comparado à linha de base, riscos, a confirmação de que a mecânica não mudou, versão/commit/artefato e a atualização da Skill.
@@ -62,7 +62,7 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
     - IV: pedra, ardósia e estandarte.
     - V: pedra lavrada em dois andares, com dourado discreto.
   - A era vem de `eraOf(b)` = `b.era` ou `G.age[time]`. Os ícones do menu usam uma era fixa.
-- **Cor do time:** na porta e na bandeirinha (Eras I–III), no estandarte (Eras IV–V).
+- **Cor do time:** na porta e na bandeirinha (Eras I–III), no estandarte (Eras IV–V). Exceção (4C): o telhado principal da Base (torre na III, menagem na IV e V) fica na cor do time.
 - **Pedras por era:** `STONE` na III, `BLOCK` (cinza) na IV, `ASHLAR` (cor de mel) na V. A muralha não leva dourado.
 - **Fazenda:** fica fora do cache. Nada de `box` na cerca de madeira, só traçados.
 - **`buildingSig`:** inclui a era em todos os prédios. Os ajudantes `eraBody`, `eraRoof`, `eraEnd` e `eraDoor` montam corpo, telhado e porta por era (4B).
@@ -74,7 +74,7 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
 - **Pesquisas com visual:**
   - Já têm: Carrinho e Carroça (`drawHaul`).
   - Arado e Rotação: na fazenda (4A).
-  - Seteiras: planejada para a 4C (vale para a Base).
+  - Seteiras: fendas na Base, Eras III a V (4C); entra na `buildingSig` como `|s`.
   - Planejadas para a Etapa 5: Machado, Serra, Mineração, Arco longo, Lança longa, Barda, Contrapeso.
 - **Debug Infinity:** recursos infinitos e tudo acelerado, só para o jogador.
 - **Ondas (v0.25.1):** `waveCap` (só no Fácil) limita toda onda a mínimo + 1, até 6; Fácil com `attackGap` 270 s (ondas ~8:00, ~12:30, ~17:00). Atacante travado `RAID_STUCK` s recebe nova ordem e, se travar de novo, volta para casa. O banner mostra o cronômetro da próxima onda (`nextWaveIn`, é o mínimo) nos últimos 3 min.
