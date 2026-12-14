@@ -1069,11 +1069,23 @@ function drawStoneTower(b) {
   box(x + 0.12, y + 0.12, 0.76, 0.76, 44, M, 12);
   if (rich) for (let k = 0; k < 3; k++) box(x + 0.05, y + 0.05, 0.9, 0.9, 1.4, M, 49 + k * 2.4);   // mata-cães em degraus
   box(x + 0.02, y + 0.02, 0.96, 0.96, 6, M, 56);                             // plataforma
-  for (const [i, j] of [[0.02, 0.02], [0.4, 0.02], [0.78, 0.02], [0.02, 0.4], [0.02, 0.78], [0.78, 0.4], [0.4, 0.78], [0.78, 0.78]])
-    box(x + i, y + j, 0.2, 0.2, 7, M, 62);                                   // ameias
+  for (const [i, j] of [[0.02, 0.02], [0.4, 0.02], [0.78, 0.02], [0.02, 0.4], [0.02, 0.78], [0.78, 0.4], [0.78, 0.78]])
+    box(x + i, y + j, 0.2, 0.2, 7, M, 62);                                   // ameias (a da frente vira vão para o virote)
+  ballista(x, y, 62);
   doorway([x + 0.36, y + 0.88], [x + 0.64, y + 0.88], 9, '#2a221c');
   panelL(x + 0.46, x + 0.54, y + 0.88 + 0.002, 26, 34, '#1f1a16');          // seteira
   bannerOn(true, x + 0.88 + 0.004, y + 0.5, 50, 17, team, rich);
+}
+
+// Balista no topo da torre, apontada para a frente (+y), saindo pelo vão das ameias
+const BOW = faces('#6b4a2b', 'wood');
+function ballista(x, y, z) {
+  box(x + 0.4, y + 0.36, 0.2, 0.2, 9, WOOD_DARK, z);                         // pino giratório (acima das ameias)
+  box(x + 0.41, y + 0.12, 0.18, 0.86, 3.5, WOOD_DARK, z + 9);                   // coronha
+  box(x + 0.04, y + 0.7, 0.92, 0.1, 3, BOW, z + 10);                         // arco
+  box(x + 0.0, y + 0.6, 0.08, 0.12, 3, IRON_TIP, z + 10); box(x + 0.92, y + 0.6, 0.08, 0.12, 3, IRON_TIP, z + 10);   // pontas do arco
+  box(x + 0.475, y + 0.2, 0.05, 0.96, 1.4, ROPE, z + 12.5);                 // virote
+  box(x + 0.44, y + 1.12, 0.12, 0.12, 2, IRON_TIP, z + 12.3);                // ponta de ferro
 }
 
 // Oficina de cerco (3x3, Era IV+): galpão aberto com paredes de pedra atrás,

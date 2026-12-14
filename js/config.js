@@ -142,8 +142,10 @@ export const BUILDINGS = {
   blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true, age: 2 },
   // Torre: defesa barata, atira flechas sozinha (como o castelo)
   tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 60, gold: 20 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6, age: 2 },
-  // Torre de pedra (Era IV): mais vida, alcance e dano
-  stonetower: { name: 'Torre de pedra', short: 'Torre',  hp: 1100, size: 1, cost: { wood: 80, gold: 90 }, buildTime: 30, rng: 7, dmg: 9, cd: 1.4, age: 4 },
+  // Balista (Era IV; tipo interno "stonetower"): tiro lento e pesado num alvo só,
+  // sem área. Mira primeiro em cerco, depois em cavaleiro (heavy em combat.js).
+  stonetower: { name: 'Balista', short: 'Balista',  hp: 1100, size: 1, cost: { wood: 80, gold: 90 }, buildTime: 30, rng: 8, dmg: 22, cd: 4.0, age: 4,
+                heavy: true, bonus: { cavalry: 18, catapult: 40, bombard: 40 } },
   // Oficina de cerco (Era IV): catapulta; na Era V, bombarda
   siege:    { name: 'Oficina de cerco',  hp: 650,  size: 3, cost: { wood: 220, gold: 80 }, buildTime: 35, train: ['catapult', 'bombard'], age: 4 },
   // A fortaleza é o castelo do inimigo: mesmos números do seu castelo
@@ -241,7 +243,7 @@ export const AGES = [
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, gold: 150 },             time: 40,
     base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro, Capela/Curandeiro, Muralha e Portão de pedra, pesquisa Muralhas de pedra e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, gold: 300 },  time: 55,
-    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Oficina de cerco/Catapulta, Torre de pedra e nível 3 do Ferreiro' },
+    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Oficina de cerco/Catapulta, Balista e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, gold: 500 },  time: 70,
     base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda e Arcabuzeiro' },
 ];

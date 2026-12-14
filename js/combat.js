@@ -196,6 +196,20 @@ function wallInTheWay(u, goal) {
   return null;
 }
 
+// Balista: máquina de cerco primeiro, depois cavaleiro, depois o mais perto
+const HEAVY_RANK = u => DEF[u.type].siege ? 0 : u.type === 'cavalry' ? 1 : 2;
+function heavyTarget(pos, team, radius) {
+  let best = null, bestR = 3, bestD = radius;
+  for (const o of G.units) {
+    if (o.team === team || o.dead) continue;
+    const d = Math.hypot(o.x - pos.x, o.y - pos.y);
+    if (d >= radius) continue;
+    const r = HEAVY_RANK(o);
+    if (r < bestR || (r === bestR && d < bestD)) { best = o; bestR = r; bestD = d; }
+  }
+  return best;
+}
+
 // Construções com defesa (castelo, fortaleza) atiram sozinhas
 export function updateBuildingDefense(b, dt) {
   // A Base atira conforme a era (a tenda da Era I não atira)
@@ -204,11 +218,13 @@ export function updateBuildingDefense(b, dt) {
   b.cooldown -= dt;
   if (b.cooldown > 0) return;
   const center = { x: b.x + b.size / 2, y: b.y + b.size / 2 };
-  const e = nearestEnemy(center, b.team, d.rng + (cityOn(b.team, 'arrowslits') ? 1 : 0) + 1.5);   // Seteiras: +1
+  const r = d.rng + (cityOn(b.team, 'arrowslits') ? 1 : 0) + 1.5;   // Seteiras: +1
+  const e = d.heavy ? heavyTarget(center, b.team, r) : nearestEnemy(center, b.team, r);
   if (!e) return;
   b.cooldown = d.cd;
-  shootArrow(center.x, center.y, e.x, e.y, 40);
-  damage(e, Math.max(1, d.dmg + G.tech[b.team].ranged - armorOf(e)), b);
+  shootArrow(center.x, center.y, e.x, e.y, d.heavy ? 60 : 40);
+  const bonus = d.bonus && d.bonus[e.type] || 0;
+  damage(e, Math.max(1, d.dmg + bonus + G.tech[b.team].ranged - armorOf(e)), b);
 }
 
 // Acabou a luta (alvo morreu ou ficou inalcançável): atacante da IA escolhe
