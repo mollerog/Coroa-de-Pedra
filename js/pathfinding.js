@@ -14,8 +14,16 @@
 import { MAP_SIZE } from './config.js';
 import { G, tileIndex, inBounds, canWalk } from './state.js';
 
-// Limite de casas visitadas por busca (cresce no mapa grande: 6000 no 48 e no 96, ~12300 no 192)
+// Limite de casas visitadas por busca (6000 no 48 e no 96, ~12300 no 192).
+// Ao bater no limite, um teste rápido (reachable) diz se o objetivo é
+// alcançável; se for, a busca segue até achar (no 192, travessias longas
+// passavam do limite e davam "sem caminho" com caminho existindo).
 let cost = new Float32Array(0), cameFrom = new Int32Array(0), seenAt = new Uint32Array(0), closedAt = new Uint32Array(0), gen = 0;
+let reachAt = new Uint32Array(0), stack = new Int32Array(0), rgen = 0;
+// Último teste sem saída: no mesmo instante de jogo, quem sai de uma casa
+// que aquele teste visitou e quer o mesmo objetivo também não chega (vários
+// atacantes recalculam juntos; assim só o primeiro paga o teste).
+let noWay = { g: null, t: -1, key: '', r: 0 };
 const maxNodes = () => Math.max(6000, MAP_SIZE * 64);
 
 // Recurso (árvore, ouro, frutas) é desenhado menor que a casa: entre dois
@@ -61,8 +69,12 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
   heap.push(h(sx, sy), start);
 
   let visited = 0, best = start, bestH = h(sx, sy);
-  const limit = maxNodes();
-  while (heap.size && visited++ < limit) {
+  let limit = maxNodes();
+  while (heap.size) {
+    if (visited++ >= limit) {
+      if (!reachable(start, isGoal, team, breach, `${goal.x},${goal.y},${size},${+exact},${team},${+breach}`)) break;
+      limit = Infinity;   // alcançável: o A* acha antes de o heap esvaziar
+    }
     const i = heap.pop();
     if (closedAt[i] === g) continue;
     closedAt[i] = g;
@@ -83,8 +95,7 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
         if (!breach || !breakable(ni, team)) continue;
         extra = 6 + G.objectAt[ni].hp / 40;   // quebrar custa tempo: prefere a peça mais fraca
       }
-      // Diagonal: não corta quina de prédio nem de água (recurso pode)
-      if (dx && dy && !(sideOk(tileIndex(x + dx, y), team) && sideOk(tileIndex(x, y + dy), team))) continue;
+      if (dx && dy && !cornerOk(x, y, dx, dy, team)) continue;
       const newCost = cost[i] + (dx && dy ? 1.414 : 1) + extra;
       if (newCost < costOf(ni)) {
         cost[ni] = newCost; seenAt[ni] = g;
@@ -95,6 +106,37 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
   }
   if (nearest && best !== start) return buildPath(cameFrom, start, best);
   return null;
+}
+
+// Diagonal: não corta quina de prédio nem de água (recurso pode)
+const cornerOk = (x, y, dx, dy, team) => sideOk(tileIndex(x + dx, y), team) && sideOk(tileIndex(x, y + dy), team);
+
+// Dá para chegar a alguma casa objetivo saindo de start? Mesmas regras de
+// passagem do A*, mas sem custos nem fila de prioridade (bem mais barato).
+function reachable(start, isGoal, team, breach, key) {
+  if (noWay.g === G && noWay.t === G.time && noWay.key === key && reachAt[start] === noWay.r) return false;
+  const total = MAP_SIZE * MAP_SIZE;
+  if (reachAt.length !== total) { reachAt = new Uint32Array(total); stack = new Int32Array(total); rgen = 0; }
+  if (++rgen === 0xffffffff) { reachAt.fill(0); rgen = 1; }
+  const r = rgen;
+  let n = 0;
+  stack[n++] = start; reachAt[start] = r;
+  while (n) {
+    const i = stack[--n], x = i % MAP_SIZE, y = (i / MAP_SIZE) | 0;
+    if (isGoal(x, y)) return true;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = x + dx, ny = y + dy;
+      if (!inBounds(nx, ny)) continue;
+      const ni = tileIndex(nx, ny);
+      if (reachAt[ni] === r) continue;
+      if (!canWalk(ni, team) && !(breach && breakable(ni, team))) continue;
+      if (dx && dy && !cornerOk(x, y, dx, dy, team)) continue;
+      reachAt[ni] = r; stack[n++] = ni;
+    }
+  }
+  noWay = { g: G, t: G.time, key, r };
+  return false;
 }
 
 function buildPath(cameFrom, start, end) {
