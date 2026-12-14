@@ -61,6 +61,6 @@ Economizar tokens e contexto sem comprometer a qualidade, a segurança ou a esta
 - Manter Canvas 2D + CSS e geração procedural.
 - Não introduzir sprites, imagens externas ou novos sistemas gráficos sem autorização.
 - Preservar mecânicas, colisões, caminhos, balanceamento e inteligência artificial durante melhorias exclusivamente visuais.
-- Manter apenas os recursos econômicos existentes: comida, madeira e ouro.
+- Manter apenas os recursos econômicos existentes: comida, madeira, ouro e pedra (a pedra entrou com aprovação do usuário).
 - Respeitar o plano de desenvolvimento visual e a Skill de direção artística (`.claude/skills/aoe2-isometric-art-director/`).
 - Não avançar para outra etapa sem aprovação explícita do usuário.

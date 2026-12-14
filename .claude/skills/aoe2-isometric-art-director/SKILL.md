@@ -16,7 +16,7 @@ O plano por etapas está em `PLANO_DE_DESENVOLVIMENTO.md`, nesta mesma pasta. Si
 1. **Só gráficos procedurais.** Nada de sprites, spritesheets, tilesets, PNG/JPG/WebP, imagens pré-renderizadas em arquivo ou geradores de imagem. Todo desenho nasce de código (canvas 2D, e CSS na interface).
    - Permitido: gerar desenhos por código **em tempo de execução** e guardá-los em canvas fora da tela (cache). Isso continua sendo procedural: nenhum arquivo de imagem é criado ou carregado.
    - Os ícones da interface já funcionam assim (`js/render/icons.js` desenha num canvas e gera data URL em memória). Manter.
-2. **Recursos do jogo: comida, madeira e ouro.** Não existe pedra como recurso. Rochas podem existir só como decoração do terreno, sem parecer coletáveis e sem confundir com a mina de ouro.
+2. **Recursos do jogo: comida, madeira, ouro e pedra.** A jazida de pedra (`drawStoneMine`) é cinza-areia quente, com faces cortadas retas, marcas de cinzel e blocos talhados ao pé. Rochas de enfeite do terreno são cinza-frio com musgo e não podem parecer coletáveis nem confundir com as jazidas de ouro e de pedra.
 3. **Arte não muda regra.** Nenhuma etapa visual altera footprint, colisão, caminhos, alcance, seleção, custo, balanceamento, IA ou formato do save.
 4. **Tem que rodar no celular.** Cada melhoria precisa caber no orçamento de desempenho (seção "Desempenho").
 5. **Todas as construções evoluem nas cinco eras** (plano, seção 4), nas eras em que existem. A maioria evolui de forma gradual; algumas mudam de arquitetura. A aparência acompanha a era do time **na hora de desenhar** (como `drawBase` já faz com `G.age[b.team]`): nada de recriar entidades nem mexer em vida, obra ou seleção.
@@ -123,7 +123,7 @@ Se o código divergir desta tabela, o código vale: atualize a tabela.
 - [ ] Parece do mesmo jogo que o resto (mesma luz, paleta, traço).
 - [ ] Luz e sombra na direção da convenção.
 - [ ] Silhueta legível no zoom 0,6 e no celular.
-- [ ] Material e função reconhecíveis; recurso coletável inconfundível (comida, madeira, ouro).
+- [ ] Material e função reconhecíveis; recurso coletável inconfundível (comida, madeira, ouro, pedra).
 - [ ] Cor do time visível e sem confusão entre azul e vermelho.
 - [ ] Escala coerente com humano ≈ 25 px.
 - [ ] Footprint, colisão, seleção e ordem de profundidade intactos.
