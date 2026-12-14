@@ -4,7 +4,8 @@
 // em 4 fileiras: Azul e, de frente, Vermelho; depois os dois espelhados
 // (o outro lado do prédio). Variações: Mina no ouro e na pedra, portões
 // simples e largos, Base inimiga. A barra #showcaseBar troca a era e liga
-// pesquisas com visual (Seteiras, Arado, Rotação) e o estado "em obra".
+// pesquisas com visual (Seteiras, Arado, Rotação), o estado "em obra" e
+// "Só da era" (esconde o que ainda não se constrói naquela era).
 // Cartão "Debug construções" em Nova partida. Roda como o Debug IAs (não
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
@@ -39,7 +40,10 @@ const VAO = 1.2;
 const C0 = 96;                       // centro do mapa de 192 (a vitrine não cabe no de 96)
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
-export const opcoes = { pesquisas: false, obra: false };
+export const opcoes = { daEra: false, pesquisas: false, obra: false };
+// Era em que cada tipo passa a existir (Base e Casa: I)
+const ageOfType = t => BUILDINGS[t].age || 1;
+const existe = (c, era) => !opcoes.daEra || era >= (c === 'base' || c === 'camp' ? 1 : c.startsWith('seg:') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace('-stone', '')));
 
 function por(type, x, y, team, era, extra) {
   const b = addBuilding(type, x, y, team, 1);
@@ -56,11 +60,14 @@ function coluna(c, cx, cy, team, era, flip) {
   if (c.startsWith('seg:')) {
     const [, peca, molde] = c.split(':'), portao = peca === 'wall' ? 'stonegate' : 'gate', yy = Math.round(cy);
     const meio = x + molde.indexOf('G') + 1, largo = [];
+    const largoOk = !opcoes.daEra || era >= ageOfType(peca === 'wall' ? 'widestonegate' : 'widegate');
+    const portaoOk = !opcoes.daEra || era >= ageOfType(portao);
+    if (molde.includes('G') && !largoOk) return;   // "Só da era": portão largo ainda não existe
     [...molde].forEach((m, k) => {
-      const b = por(m === 'p' ? peca : portao, x + k, yy, team, era, { dir: 0 });
-      if (m === 'G') largo.push(b);
+      const b = por(m === 'p' || !portaoOk ? peca : portao, x + k, yy, team, era, { dir: 0 });
+      if (m === 'G' && portaoOk) largo.push(b);
     });
-    largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: 'x', wcx: meio, wcy: yy }));
+    if (largo.length) largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: 'x', wcx: meio, wcy: yy }));
     return;
   }
   return por(c, x, y, team, era, extra);
@@ -90,7 +97,7 @@ export function montarVitrine(era = 1, manterCamera = false) {
   const c0 = C0 - 12;                // as 4 fileiras ficam em volta do centro
   for (const c of COLUNAS) {
     const s = lado(c), m = t + s / 2;
-    for (const [d, team, flip] of LINHAS) if (!flip || espelha(c)) coluna(c, c0 + m + d, c0 - m + d, team, era, flip);
+    for (const [d, team, flip] of LINHAS) if ((!flip || espelha(c)) && existe(c, era)) coluna(c, c0 + m + d, c0 - m + d, team, era, flip);
     fila.push({ x: c0 + m, y: c0 - m });
     t += s + VAO;
   }
@@ -133,5 +140,5 @@ function barra() {
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b>; embaixo, espelhados · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
-    op('pesquisas', 'Pesquisas') + op('obra', 'Obra');
+    op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas') + op('obra', 'Obra');
 }
