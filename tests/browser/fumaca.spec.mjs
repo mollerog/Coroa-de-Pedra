@@ -9,6 +9,9 @@ const versaoJson = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'version.jso
 
 test('abre sem erro e mostra a versão de js/version.js e version.json', async ({ jogo }) => {
   expect(versaoJson(), 'version.json tem que ser igual a js/version.js').toBe(versaoJs());
+  // 1ª abertura (aparelho sem nada salvo): oferta do tutorial; "Agora não" leva ao menu
+  await expect(jogo.locator('#tutNo')).toBeVisible();
+  await jogo.click('#tutNo');
   await expect(jogo.locator('#overlay .version')).toContainText(`Versão ${versaoJs()}`);
   // sem aviso de "Nova versão" (o version.json servido bate com o código)
   await jogo.waitForTimeout(0);
@@ -16,6 +19,7 @@ test('abre sem erro e mostra a versão de js/version.js e version.json', async (
 });
 
 test('Nova partida pelo menu (clique de verdade) começa no Normal', async ({ jogo }) => {
+  await jogo.click('#tutNo');   // 1ª abertura: dispensa a oferta do tutorial
   await jogo.click('[data-panel="new"]');
   await jogo.click('.levelcard[data-level="normal"]');
   await expect(jogo.locator('#overlay')).toBeHidden();
