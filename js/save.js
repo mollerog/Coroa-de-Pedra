@@ -5,7 +5,7 @@
 // Ligações entre objetos (alvo de uma unidade, depósito...) viram
 // {$ref: id} no arquivo e são religadas ao carregar.
 // =====================================================================
-import { MAP_SIZE as N } from './config.js';
+import { MAP_SIZE as N, setMapSize } from './config.js';
 import { G, setGame, tileIndex } from './state.js';
 
 const KEY = 'cp_save';
@@ -32,7 +32,7 @@ function packEntity(e) {
 export function saveGame() {
   if (!G || G.over || !G.units.length) return false;
   const data = {
-    v: SAVE_VERSION, savedAt: Date.now(),
+    v: SAVE_VERSION, savedAt: Date.now(), size: N,
     time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, nextId: G.nextId,
     lastAlert: G.lastAlert, seen: G.seen || {}, waveWarned: +G.waveWarned || 0,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
@@ -50,7 +50,7 @@ export function savedInfo() {
     if (!raw) return null;
     const d = JSON.parse(raw);
     if (d.v !== SAVE_VERSION) return null;
-    return { level: d.ai.level, time: d.time, savedAt: d.savedAt };
+    return { level: d.ai.level, time: d.time, savedAt: d.savedAt, size: d.size || 48 };
   } catch { return null; }
 }
 
@@ -61,6 +61,7 @@ export function loadGame() {
   let d;
   try { d = JSON.parse(localStorage.getItem(KEY)); } catch { return false; }
   if (!d || d.v !== SAVE_VERSION) return false;
+  setMapSize(d.size || 48);   // save de antes dos tamanhos: mapa de 48
 
   const g = {
     time: d.time, res: d.res, ai: d.ai, tech: d.tech, cityTech: d.cityTech || [{}, {}], market: d.market || null, age: d.age || [1, 1], nextId: d.nextId,

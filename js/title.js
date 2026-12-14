@@ -7,7 +7,7 @@
 // =====================================================================
 import { G, cam, view, tileIndex, inBounds } from './state.js';
 import { generateMap } from './map.js';
-import { DEF } from './config.js';
+import { DEF, setMapSize } from './config.js';
 import { addBuilding, addUnit, removeResource, kill } from './entities.js';
 import { initFog } from './fog.js';
 import { buildGround } from './render/ground.js';
@@ -35,6 +35,7 @@ function put(type, x, y, team = 0) {
 }
 
 export function setupTitleScene() {
+  setMapSize(48);   // a cena de fundo é sempre no mapa pequeno
   for (const seed of [7, 19, 31, 43, 58, 71, 86, 97]) if (generateMap(seed, 'normal')) break;
   initFog(false);
   G.title = true;

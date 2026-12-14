@@ -391,3 +391,5 @@ small img.ic-r[src] { vertical-align: -2px; }
 #groups button.grp b { color: var(--gold); font-size: 15px; }
 #groups button.grp img { width: 22px; height: 22px; }
 #groups button.grp small { color: #e8ecdf; font-size: 12px; }
+.mapsizes button small { opacity: .7; font-size: 11px; }
+@media (max-width: 480px) { .mapsizes > span { flex-basis: 100%; text-align: center; } .mapsizes button { flex: 1; padding: 2px 6px; } }

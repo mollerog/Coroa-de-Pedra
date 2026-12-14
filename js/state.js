@@ -25,6 +25,8 @@ export const app = { running: false, paused: false, selectMode: false, speed: 1 
 export const prefs = {
   get fog() { return localStorage.getItem('cp_fog') !== '0'; },
   set fog(v) { localStorage.setItem('cp_fog', v ? '1' : '0'); },
+  get mapSize() { const v = localStorage.getItem('cp_map'); return v === 'medium' || v === 'large' ? v : 'small'; },
+  set mapSize(v) { localStorage.setItem('cp_map', v); },
 };
 
 // ---------- utilidades do grid ----------

@@ -4,7 +4,15 @@
 // uma casa mais barata ou ataques mais cedo? Mude aqui e teste.
 // =====================================================================
 
-export const MAP_SIZE = 48;            // o mapa tem MAP_SIZE x MAP_SIZE casas
+// O mapa tem MAP_SIZE x MAP_SIZE casas. O tamanho é escolhido em cada
+// partida (setMapSize); os módulos que importam MAP_SIZE veem o valor novo.
+export let MAP_SIZE = 48;
+export const MAP_SIZES = {
+  small:  { n: 48,  name: 'Pequeno' },
+  medium: { n: 96,  name: 'Médio' },
+  large:  { n: 192, name: 'Grande' },
+};
+export function setMapSize(n) { MAP_SIZE = n; }
 export const TILE_W = 64;              // largura de uma casa isométrica (px)
 export const TILE_H = 32;              // altura de uma casa isométrica (px)
 

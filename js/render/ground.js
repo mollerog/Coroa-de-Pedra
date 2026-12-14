@@ -25,10 +25,17 @@ import { isStatic, shadowRect, bakeShadows } from './shadows.js';
 import { rng } from './materials.js';
 
 const HW = TILE_W / 2, HH = TILE_H / 2;
-const GW = N * TILE_W, GH = N * TILE_H, OX = GW / 2;     // imagem do chão no zoom 1
-const RES = 0.5;                                         // resolução do campo de cores
 const CW = 512, CH = 256;                                // tamanho de um bloco (zoom 1)
-const COLS = Math.ceil(GW / CW), ROWS = Math.ceil(GH / CH);
+// Dependem do tamanho do mapa: recalculados em buildGround (sizeGround)
+let GW, GH, OX;     // imagem do chão no zoom 1
+let RES;            // resolução do campo de cores: 0,5; 0,25 no mapa grande (custo e limite de canvas do celular)
+let COLS, ROWS;
+function sizeGround() {
+  GW = N * TILE_W; GH = N * TILE_H; OX = GW / 2;
+  RES = N > 96 ? 0.25 : 0.5;
+  COLS = Math.ceil(GW / CW); ROWS = Math.ceil(GH / CH);
+}
+sizeGround();
 const BUDGET_PX = 16e6, REBUILD_MS = 6, SETTLE_MS = 160, MARGIN = 2;
 
 // ---------------------------------------------------------------------
@@ -187,6 +194,7 @@ function buildWear() {
 export const groundStats = {};
 export function buildGround() {
   let t = performance.now();
+  sizeGround();
   SEED = mapSeed();
   W = new Float32Array(N * N); S = new Float32Array(N * N); D = new Float32Array(N * N);
   for (let i = 0; i < N * N; i++) { W[i] = G.tile[i] === 1 ? 1 : 0; S[i] = G.tile[i] ? 1 : 0; }

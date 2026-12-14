@@ -14,7 +14,8 @@
 import { MAP_SIZE } from './config.js';
 import { G, tileIndex, inBounds, canWalk } from './state.js';
 
-const MAX_NODES = 6000;
+// Limite de casas visitadas por busca (cresce no mapa grande: 6000 no 48 e no 96, ~12300 no 192)
+const maxNodes = () => Math.max(6000, MAP_SIZE * 64);
 
 // Recurso (árvore, ouro, frutas) é desenhado menor que a casa: entre dois
 // recursos que só se tocam pela quina há um vão de verdade, e dá para passar.
@@ -55,7 +56,8 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
   heap.push(h(sx, sy), start);
 
   let visited = 0, best = start, bestH = h(sx, sy);
-  while (heap.size && visited++ < MAX_NODES) {
+  const limit = maxNodes();
+  while (heap.size && visited++ < limit) {
     const i = heap.pop();
     if (closed[i]) continue;
     closed[i] = 1;

@@ -125,7 +125,7 @@ let fogCanvas = null, fogImg = null;
 function drawFog() {
   if (!fogOn()) return;
   const n = N + 2;
-  if (!fogCanvas) { fogCanvas = document.createElement('canvas'); fogCanvas.width = fogCanvas.height = n; fogImg = fogCanvas.getContext('2d').createImageData(n, n); }
+  if (!fogCanvas || fogCanvas.width !== n) { fogCanvas = document.createElement('canvas'); fogCanvas.width = fogCanvas.height = n; fogImg = fogCanvas.getContext('2d').createImageData(n, n); }
   const { seen, vis } = G.fog, d = fogImg.data;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const o = (y * n + x) * 4, i = (y - 1) * N + (x - 1), inside = x > 0 && y > 0 && x <= N && y <= N;

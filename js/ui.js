@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE } from './config.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf } from './state.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
@@ -934,6 +934,9 @@ function showOverlay(html) {
   });
   const cont = $('overlayContent').querySelector('#continue');
   if (cont) cont.onclick = () => { app.paused = false; onStart('continue'); };
+  $('overlayContent').querySelectorAll('[data-mapsize]').forEach(btn => {
+    btn.onclick = () => { sfx('click'); prefs.mapSize = btn.dataset.mapsize; $('overlayContent').querySelectorAll('[data-mapsize]').forEach(o => o.classList.toggle('main', o === btn)); };
+  });
   const fog = $('overlayContent').querySelector('#optFog');
   if (fog) fog.onchange = () => { prefs.fog = fog.checked; };
   const vol = $('overlayContent').querySelector('#optVol');
@@ -955,6 +958,7 @@ function showOverlay(html) {
       return;
     }
     prefs.fog = !!(G.fog && G.fog.on);
+    prefs.mapSize = sizeKey(MAP_SIZE);
     lastLevel = G.ai.level; app.paused = false; onStart(lastLevel);
   };
   const resume = $('overlayContent').querySelector('#resume');
@@ -967,12 +971,16 @@ function syncMute() { const m = $('optMute'); if (m) m.textContent = audio.muted
 const soundHtml = () => `<div class="opts"><label>Volume <input type="range" id="optVol" min="0" max="100" value="${Math.round(audio.volume * 100)}"></label>
   <button id="optMute">${audio.muted ? 'Ligar som' : 'Sem som'}</button></div>`;
 const speedHtml = () => `<div class="opts">Velocidade ${[1, 1.5, 2].map(v => `<button data-speed="${v}" class="${app.speed === v ? 'main' : ''}">${String(v).replace('.', ',')}x</button>`).join('')}</div>`;
+// Tamanho do mapa (vale para a próxima partida)
+const sizeKey = n => Object.keys(MAP_SIZES).find(k => MAP_SIZES[k].n === n) || 'small';
+const sizeHtml = () => `<div class="opts mapsizes"><span>Mapa:</span>${Object.entries(MAP_SIZES).map(([k, m]) =>
+  `<button class="${k === prefs.mapSize ? 'main' : ''}" data-mapsize="${k}">${m.name} <small>${m.n}×${m.n}</small></button>`).join('')}</div>`;
 const fogHtml = () => `<label class="opts"><input type="checkbox" id="optFog" ${prefs.fog ? 'checked' : ''}><span>Névoa de guerra (só vê o que suas unidades enxergam)</span></label>`;
 function continueHtml() {
   const s = savedInfo();
   if (!s) return '';
   const ago = Math.max(1, Math.round((Date.now() - s.savedAt) / 60000));
-  return `<button class="main wide" id="continue">Continuar partida (${DIFFICULTY[s.level]?.name || ''} · ${formatTime(s.time)})</button>
+  return `<button class="main wide" id="continue">Continuar partida (${DIFFICULTY[s.level]?.name || ''} · mapa ${MAP_SIZES[sizeKey(s.size)].name.toLowerCase()} · ${formatTime(s.time)})</button>
   <p class="dim" style="margin-top:4px"><small>salva há ${ago < 60 ? ago + ' min' : Math.round(ago / 60) + ' h'}</small></p>`;
 }
 
@@ -1025,6 +1033,7 @@ export function showIntro(panel = 'main') {
   if (panel === 'new') body = `<div class="menu-card">
     <h2>Nova partida</h2>
     <p class="dim">Você começa com um acampamento e três aldeões. Avance pelas 5 eras até o castelo. O reino vermelho faz o mesmo no outro canto do mapa: derrube a base dele antes que ele derrube a sua.</p>
+    ${sizeHtml()}
     <div class="levelcards">${Object.entries(DIFFICULTY).map(([id, d], i) =>
       levelCard(id, d, i)).join('')}</div>
     ${fogHtml()}
@@ -1053,6 +1062,7 @@ export function showEndScreen(won) {
   <p>${won ? 'A base inimiga caiu. O reino é seu.' : 'Sua base foi destruída.'}</p>
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)} · ataques inimigos: ${G.ai.attacks}</p>
   <p><b>Jogar de novo</b></p>
+  ${sizeHtml()}
   ${levelButtons()}
   ${fogHtml()}
   <button class="wide" id="toTitle">Menu inicial</button>`);

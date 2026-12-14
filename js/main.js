@@ -8,6 +8,7 @@ import { initFog, updateFog } from './fog.js';
 import { saveGame, loadGame, clearSave } from './save.js';
 import { unlockAudio } from './audio.js';
 import { generateMap } from './map.js';
+import { MAP_SIZES, setMapSize } from './config.js';
 import { updateUnit } from './units.js';
 import { separateUnits } from './movement.js';
 import { updateBuilding } from './buildings.js';
@@ -23,6 +24,7 @@ import { setupTitleScene, updateTitle } from './title.js';
 
 // Gera um mapa válido (tenta outras sementes se os castelos ficarem isolados)
 function newMap(level) {
+  setMapSize(MAP_SIZES[prefs.mapSize].n);
   for (let i = 0; i < 40; i++) if (generateMap(Math.random() * 1e9 | 0, level)) break;
   buildGround();
   redrawMinimapBase();

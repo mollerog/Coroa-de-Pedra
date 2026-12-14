@@ -7,7 +7,7 @@
 // A lógica do jogo fica parada (app.running = false): só o desenho roda.
 // =====================================================================
 import { G, cam, app, tileIndex, inBounds, seededRandom } from '../../js/state.js';
-import { BUILDINGS, MAP_SIZE as N } from '../../js/config.js';
+import { BUILDINGS, MAP_SIZE as N, setMapSize } from '../../js/config.js';
 import { generateMap } from '../../js/map.js';
 import { addBuilding, addResource, addUnit } from '../../js/entities.js';
 import { initFog } from '../../js/fog.js';
@@ -158,6 +158,7 @@ export function adicionarMultidao(n = 160) {
 }
 
 export function montarCena({ nevoa = false } = {}) {
+  setMapSize(48);
   generateMap(SEMENTE, 'normal');
   limparMapa();
   G.title = false;

@@ -11,7 +11,9 @@ import { findPath } from './pathfinding.js';
 import { spawnTileNear } from './buildings.js';
 import { createAIState } from './enemy.js';
 
-const PLAYER_KEEP = [7, 7], ENEMY_KEEP = [37, 37];   // Base: 4x4 casas
+// Base: 4x4 casas. No mapa de 48, (7, 7) e (37, 37); nos maiores ela se
+// afasta um pouco do canto. A do inimigo é o espelho da sua.
+let PLAYER_KEEP = [7, 7], ENEMY_KEEP = [37, 37];
 
 function newGameState(level) {
   return {
@@ -53,10 +55,15 @@ function makeNoise(rnd, gridSize) {
 export function generateMap(seed, level = 'normal') {
   const rnd = seededRandom(seed);
   setGame(newGameState(level));
+  // s = quantos mapas de 48 cabem de lado (1, 2 ou 4): lagos e matas
+  // mantêm o tamanho do mapa pequeno, só aparecem mais vezes
+  const s = Math.max(1, Math.round(N / 48)), off = Math.round(7 * Math.sqrt(s));
+  PLAYER_KEEP = [off, off]; ENEMY_KEEP = [N - 4 - off, N - 4 - off];
+  const near = off - 7;   // desloca o que fica perto da base do jogador
 
-  const waterNoise = makeNoise(rnd, 6);
-  const forestNoise = makeNoise(rnd, 10);
-  const shadeNoise = makeNoise(rnd, 14);
+  const waterNoise = makeNoise(rnd, 6 * s);
+  const forestNoise = makeNoise(rnd, 10 * s);
+  const shadeNoise = makeNoise(rnd, 14 * s);
   const bases = [[PLAYER_KEEP[0] + 2, PLAYER_KEEP[1] + 2], [ENEMY_KEEP[0] + 2, ENEMY_KEEP[1] + 2]];
   const distToBase = (x, y) => Math.min(...bases.map(b => Math.hypot(x + 0.5 - b[0], y + 0.5 - b[1])));
 
@@ -98,20 +105,31 @@ export function generateMap(seed, level = 'normal') {
   };
   // Perto do jogador e, espelhado, perto do inimigo (o mesmo para os dois: justo)
   const mirror = v => N - 1 - v;
-  for (const [type, x, y, n] of [['berry', 13, 7, 6], ['gold', 6, 14, 5], ['tree', 15, 14, 16], ['tree', 3, 16, 8]]) {
+  for (const [type, x0, y0, n] of [['berry', 13, 7, 6], ['gold', 6, 14, 5], ['tree', 15, 14, 16], ['tree', 3, 16, 8]]) {
+    const x = x0 + near, y = y0 + near;
     cluster(type, x, y, n);
     cluster(type, mirror(x), mirror(y), n);
   }
-  // No meio do mapa
-  cluster('gold', 24, 23, 6); cluster('gold', 10, 37, 5); cluster('gold', 37, 10, 5);
-  cluster('berry', 22, 30, 5); cluster('berry', 30, 20, 5);
+  // No meio do mapa: o desenho do mapa de 48 repetido em cada bloco de
+  // 48x48. Nos mapas maiores, cada bloco ganha o espelho do bloco oposto
+  // (os dois lados ficam com o mesmo ouro e as mesmas frutas).
+  const MID = [['gold', 24, 23, 6], ['gold', 10, 37, 5], ['gold', 37, 10, 5], ['berry', 22, 30, 5], ['berry', 30, 20, 5]];
+  for (let by = 0; by < s; by++) for (let bx = 0; bx < s; bx++) {
+    const k = by * s + bx, km = (s - 1 - by) * s + (s - 1 - bx);
+    if (k > km) continue;   // o espelho já foi feito
+    for (const [type, x0, y0, n] of MID) {
+      const x = bx * 48 + x0, y = by * 48 + y0;
+      cluster(type, x, y, n);
+      if (k < km) cluster(type, mirror(x), mirror(y), n);
+    }
+  }
 
   addBuilding('keep', ...PLAYER_KEEP, 0, 1);
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
   if (!findPath(PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2, camp)) return false;
 
   // Unidades iniciais: 3 aldeões para cada lado (começo igual para os dois)
-  [[11.5, 8.5], [11.5, 9.5], [11.5, 10.5]].forEach(([x, y]) => addUnit('villager', x, y, 0));
+  [[11.5, 8.5], [11.5, 9.5], [11.5, 10.5]].forEach(([x, y]) => addUnit('villager', x + near, y + near, 0));
   for (let i = 0; i < 3; i++) { const [x, y] = spawnTileNear(camp); addUnit('villager', x + 0.5, y + 0.5, 1); }
   return true;
 }
