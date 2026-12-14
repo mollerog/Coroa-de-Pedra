@@ -140,9 +140,17 @@ export const UNITS = {
   soldier:  { name: 'Lanceiro',  hp: 70, spd: 1.45, dmg: 6, rng: 1, cd: 1.0, cost: { food: 60, gold: 20 },  time: 14,
               melee: true, bonus: { cavalry: 14 }, strong: 'Forte contra Cavaleiro · fraco contra Arqueiro' },
   archer:   { name: 'Arqueiro',  hp: 35, spd: 1.5,  dmg: 6, rng: 5, cd: 1.4, cost: { food: 30, wood: 40 },  time: 12,
-              bonus: { soldier: 6 }, strong: 'Forte contra Lanceiro · fraco contra Cavaleiro' },
+              bonus: { soldier: 6, horsearcher: 4 }, strong: 'Forte contra Lanceiro e Arqueiro a cavalo · fraco contra Cavaleiro' },
   cavalry:  { name: 'Cavaleiro', hp: 90, spd: 2.3,  dmg: 7, rng: 1, cd: 1.1, cost: { food: 60, gold: 50 },  time: 18,
-              melee: true, bonus: { archer: 6 }, strong: 'Forte contra Arqueiro · fraco contra Lanceiro' },
+              melee: true, mounted: true, bonus: { archer: 6, horsearcher: 6 }, strong: 'Forte contra Arqueiro e Arqueiro a cavalo · fraco contra Lanceiro' },
+  // Cavalaria nova (Estábulo). mounted = montado: leva o bônus "cavalry" de
+  // quem tem (Lanceiro, Arcabuzeiro, Balista) e corre mais com Ferraduras.
+  // kite = atira e recua de quem luta corpo a corpo enquanto recarrega.
+  // charge = carga: o 1º golpe depois de correr "run" casas sem bater há "rest" s dá +dmg.
+  horsearcher: { name: 'Arqueiro a cavalo', hp: 60, spd: 2.0, dmg: 4, rng: 4, cd: 1.6, cost: { wood: 50, gold: 70 }, time: 22, age: 3,
+              mounted: true, kite: true, strong: 'Atira e recua de quem luta de perto · forte contra Lanceiro e infantaria lenta · fraco contra Arqueiro, Cavaleiro e catapulta' },
+  lancer:   { name: 'Lanceiro a cavalo', hp: 100, spd: 2.4, dmg: 6, rng: 1, cd: 1.3, cost: { food: 70, gold: 60 }, time: 22, age: 4,
+              melee: true, mounted: true, charge: { dmg: 18, run: 3, rest: 8 }, strong: 'Carga: o 1º golpe depois de correr dá +18 · bom contra arqueiros, cerco e aldeões · fraco contra Lanceiro e em luta parada' },
   // Explorador: cavaleiro leve, rápido e de visão longa; quase não luta.
   // Os dois lados começam com 1 e treinam outro na Base.
   scout:    { name: 'Explorador', hp: 50, spd: 2.7, dmg: 3, rng: 1, cd: 1.2, cost: { food: 60 },            time: 14,
@@ -171,9 +179,9 @@ export const UNITS = {
 //   armor  = -1 de dano recebido por nível nas tropas (nunca menos que 1)
 // ---------------------------------------------------------------------
 export const TECHS = {
-  melee:  { name: 'Forja',       desc: '+2 de ataque para Lanceiro e Cavaleiro',
+  melee:  { name: 'Forja',       desc: '+2 de ataque para quem luta de perto (Lanceiro, Cavaleiro, Lanceiro a cavalo)',
             levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 200, gold: 150 }, time: 40 }, { cost: { food: 300, gold: 250 }, time: 55 }] },
-  ranged: { name: 'Flechas de ferro', short: 'Flechas', desc: '+1 de ataque para Arqueiros e flechas do castelo',
+  ranged: { name: 'Flechas de ferro', short: 'Flechas', desc: '+1 de ataque para Arqueiros (a pé e a cavalo) e flechas do castelo',
             levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 150, gold: 125 }, time: 40 }, { cost: { food: 250, gold: 225 }, time: 55 }] },
   armor:  { name: 'Cota de malha', short: 'Armadura', desc: '-1 de dano recebido pelas tropas',
             levels: [{ cost: { food: 100, gold: 75 }, time: 30 }, { cost: { food: 200, gold: 175 }, time: 45 }, { cost: { food: 300, gold: 275 }, time: 60 }] },
@@ -191,7 +199,7 @@ export const BUILDINGS = {
   house:    { name: 'Casa',              hp: 300,  size: 2, pop: 5, cost: { wood: 30 },  buildTime: 12 },
   store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
   barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer', 'arquebus'], age: 2 },
-  stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry'], age: 3 },
+  stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry', 'horsearcher', 'lancer'], age: 3 },
   blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true, age: 2 },
   // Torre: defesa barata, atira flechas sozinha (como o castelo)
   tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 50, stone: 60 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6, age: 2 },
@@ -269,7 +277,7 @@ export const CITY_TECHS = {
   longbow: { name: 'Arco longo', short: 'Arco longo', at: 'barracks', icon: 'longbow', age: 4, time: 45, cost: { wood: 200, gold: 150 },
     desc: 'Arqueiros atiram 1 casa mais longe.' },
   horseshoe: { name: 'Ferraduras', short: 'Ferraduras', at: 'stable', icon: 'horseshoe', age: 3, time: 35, cost: { food: 150, gold: 100 },
-    desc: 'Cavaleiros 15% mais rápidos.' },
+    desc: 'Toda a cavalaria (Cavaleiro, Arqueiro e Lanceiro a cavalo) 15% mais rápida.' },
   herbs:   { name: 'Ervas medicinais', short: 'Ervas', at: 'chapel', icon: 'herbs', age: 3, time: 30, cost: { food: 100, gold: 100 },
     desc: 'Curandeiro e Capela curam 50% mais.' },
   rotation: { name: 'Rotação de culturas', short: 'Rotação', at: 'store', icon: 'rotation', age: 4, time: 40, cost: { wood: 250, gold: 100 }, needs: 'plow',
@@ -296,16 +304,16 @@ export const AGES = [
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 200 },                        time: 25,
     base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Torre, Portão de madeira e Ferreiro' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, stone: 100, gold: 100 }, time: 40,
-    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro, Capela/Curandeiro, Muralha e Portão de pedra, pesquisa Muralhas de pedra e nível 2 do Ferreiro' },
+    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Curandeiro, Muralha e Portão de pedra, pesquisa Muralhas de pedra e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, stone: 200, gold: 200 }, time: 55,
-    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Oficina de cerco/Catapulta, Balista e nível 3 do Ferreiro' },
+    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Lanceiro a cavalo, Oficina de cerco/Catapulta, Balista e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, stone: 300, gold: 400 }, time: 70,
     base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda e Arcabuzeiro' },
 ];
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { scout: 10, stonetower: 9, catapult: 6, bombard: 6, arquebus: 7, healer: 6, chapel: 6, villager: 5, soldier: 5, archer: 7, cavalry: 6, keep: 9.5, camp: 9.5, tower: 8, default: 4 };
+export const SIGHT = { scout: 10, stonetower: 9, catapult: 6, bombard: 6, arquebus: 7, healer: 6, chapel: 6, villager: 5, soldier: 5, archer: 7, cavalry: 6, horsearcher: 7, lancer: 6, keep: 9.5, camp: 9.5, tower: 8, default: 4 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)

@@ -11,7 +11,7 @@ import { findPath, distanceTo } from './pathfinding.js';
 // Velocidade base (aldeão com Carrinho de mão anda 10% mais rápido)
 export const baseSpeed = u => DEF[u.type].spd *
   (u.type === 'villager' ? (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.speed : 1) * (cityOn(u.team, 'cart') ? WHEELBARROW.speed : 1)
-    : u.type === 'cavalry' && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : 1);
+    : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : 1);
 const speedOf = u => (u.state === 'move' && u.groupSpeed) || baseSpeed(u);
 
 function faceTowards(u, dx, dy) {
@@ -94,7 +94,7 @@ function freeSpot(x, y, used, reach = null) {
 // do mais lento e espera quem ficou para trás.
 // O grupo não vai no save: ao carregar, cada um vai sozinho até a vaga final.
 // ---------------------------------------------------------------------
-const ROLE = { soldier: 0, cavalry: 0, scout: 0, villager: 1, archer: 2, arquebus: 2, healer: 3, catapult: 3, bombard: 3 };
+const ROLE = { soldier: 0, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, villager: 1, archer: 2, arquebus: 2, healer: 3, catapult: 3, bombard: 3 };
 const roleOf = u => ROLE[u.type] ?? 1;
 const SPACING = 1.05;
 const LAG = 4;            // casas longe da vaga = atrasado

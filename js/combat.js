@@ -70,7 +70,7 @@ export function attackOf(u, target) {
   const d = DEF[u.type], tech = G.tech[u.team];
   let dmg = d.dmg;
   if (u.type !== 'villager' && !d.siege) dmg += d.melee ? tech.melee * 2 : tech.ranged;
-  if (target && target.kind === 'u' && d.bonus && d.bonus[target.type]) dmg += d.bonus[target.type];
+  if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
   if (target && target.kind === 'b' && d.vsBuilding) dmg += d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   return Math.max(1, dmg - armorOf(target));
@@ -152,21 +152,28 @@ export function updateAttack(u, dt) {
   const d = DEF[u.type], dist = distanceTo(u, t), rng = rangeOf(u);
   const tx = t.size ? t.x + t.size / 2 : t.x, ty = t.size ? t.y + t.size / 2 : t.y;
 
+  // Arqueiro a cavalo: recarregando com inimigo de corpo a corpo colado, recua
+  if (d.kite && u.cooldown > 0.25 && kiteAway(u, dt)) return;
+
   // No alcance: ataca
   if (dist <= rng + (t.size ? 0 : 0.2)) {
     u.path = null;
     faceTarget(u, tx, ty);
     if (u.cooldown <= 0) {
       u.cooldown = d.cd; u.attackAnim = 0.3;
+      const charged = d.charge && chargeReady(u);   // carga: antes de damage(), que marca lastStrike
+      if (d.charge) u.chargeRun = 0;
+      if (charged) { G.effects.push({ kind: 'dust', x: t.x, y: t.y, t: 0, duration: 0.5 }); if (audible(u.x, u.y)) sfx('thud'); }
       if (d.siege) shootSiege(u, tx, ty);
       else if (u.type === 'arquebus') shootGun(u, tx, ty);
       else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty);
       else if (audible(u.x, u.y)) sfx('hit');
-      damage(t, attackOf(u, t), u);
+      damage(t, attackOf(u, t) + (charged ? d.charge.dmg : 0), u);
       if (d.splash) splashAround(u, t, tx, ty, d.splash);
     }
     return;
   }
+  if (d.charge) u.chargeRun = (u.chargeRun || 0) + d.spd * dt;   // correndo até o alvo: junta a carga
   // Inimigo perto: persegue em linha reta
   // (se tem muralha no meio, não dá: cai no caminho, que acha a peça a quebrar)
   if (!t.size && dist < 2.6 && stepTowards(u, t.x, t.y, dt)) return;
@@ -186,6 +193,30 @@ export function updateAttack(u, dt) {
   followPath(u, dt);
 }
 
+// Carga do Lanceiro a cavalo: correu "run" casas e não bate há "rest" s
+// (o desenho também usa isto: lança abaixada = carga pronta)
+export function chargeReady(u) {
+  const c = DEF[u.type].charge;
+  return !!c && (u.chargeRun || 0) >= c.run && G.time - (u.lastStrike ?? -99) >= c.rest;
+}
+
+// Recua (direto para trás, senão de lado) do inimigo de corpo a corpo mais perto
+const KITE_RADIUS = 1.8;
+function kiteAway(u, dt) {
+  let near = null, nd = KITE_RADIUS;
+  for (const o of G.units) {
+    if (o.team === u.team || o.dead || !DEF[o.type].melee || !isFighter(o)) continue;
+    const d = Math.hypot(o.x - u.x, o.y - u.y);
+    if (d < nd) { nd = d; near = o; }
+  }
+  if (!near) return false;
+  const a = Math.atan2(u.y - near.y, u.x - near.x);
+  for (const turn of [0, 0.9, -0.9, 1.6, -1.6]) {
+    if (stepTowards(u, u.x + Math.cos(a + turn) * 2, u.y + Math.sin(a + turn) * 2, dt)) { u.path = null; return true; }
+  }
+  return false;
+}
+
 // Primeira muralha/portão inimigo no caminho mais barato até o objetivo
 function wallInTheWay(u, goal) {
   const path = findPath(u.x, u.y, goal, false, false, u.team, true);
@@ -198,7 +229,7 @@ function wallInTheWay(u, goal) {
 }
 
 // Balista: máquina de cerco primeiro, depois cavaleiro, depois o mais perto
-const HEAVY_RANK = u => DEF[u.type].siege ? 0 : u.type === 'cavalry' ? 1 : 2;
+const HEAVY_RANK = u => DEF[u.type].siege ? 0 : DEF[u.type].mounted ? 1 : 2;
 function heavyTarget(pos, team, radius) {
   let best = null, bestR = 3, bestD = radius;
   for (const o of G.units) {

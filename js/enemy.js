@@ -558,7 +558,7 @@ function trainUnits(ctx, underAttack) {
     // Quer uma unidade específica (para vencer o seu exército)? Espera juntar
     // recurso para ela em vez de treinar outra coisa.
     if (wanted && list.includes(wanted)) { queueUnit(b, wanted); continue; }
-    const type = defaultUnit(b, army);
+    const type = defaultUnit(b, army, d);
     queueUnit(b, type) || list.some(t => t !== type && queueUnit(b, t));
   }
   // Máquinas de cerco: até o limite da dificuldade (bombarda na Era V)
@@ -574,10 +574,11 @@ function trainUnits(ctx, underAttack) {
   research(ctx);
 }
 
-// Triângulo: Lanceiro > Cavaleiro > Arqueiro > Lanceiro.
+// Triângulo: Lanceiro > Cavaleiro > Arqueiro > Lanceiro. Arqueiro a cavalo
+// perde para o Cavaleiro; Lanceiro a cavalo perde para o Lanceiro.
 // A cada 20 s sorteia (com chance "counter") se vai treinar o que vence o
 // tipo mais comum do seu exército. A decisão vale pelos 20 s inteiros.
-const COUNTER = { soldier: 'archer', archer: 'cavalry', cavalry: 'soldier' };
+const COUNTER = { soldier: 'archer', archer: 'cavalry', cavalry: 'soldier', horsearcher: 'cavalry', lancer: 'soldier' };
 const COUNTER_PERIOD = 20;
 function counterPick(d) {
   const ai = AI;
@@ -600,8 +601,15 @@ function playerMostly(type) {
 }
 
 // Sem pensar no seu exército: mistura conforme os recursos
-function defaultUnit(b, army) {
-  if (b.type === 'stable') return 'cavalry';
+function defaultUnit(b, army, d) {
+  if (b.type === 'stable') {
+    // Fácil fica só no Cavaleiro; os outros misturam a cavalaria nova
+    if (!d.maxTech) return 'cavalry';
+    const r = Math.random(), a = ageOf(ME);
+    if (a >= UNITS.lancer.age && r < 0.3) return 'lancer';
+    if (a >= UNITS.horsearcher.age && r < 0.65 && AI.res.wood >= 50) return 'horsearcher';
+    return 'cavalry';
+  }
   const res = AI.res;
   // Era V: parte do quartel vira arcabuzeiro (unidade de elite)
   if (ageOf(ME) >= UNITS.arquebus.age && res.gold >= 70 && Math.random() < 0.5) return 'arquebus';

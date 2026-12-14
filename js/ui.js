@@ -43,7 +43,7 @@ function morph(el, src, deep = true) {
   }
   while (a.length > b.length) el.removeChild(el.lastChild);
 }
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', archer: 'Arqueiros', cavalry: 'Cavaleiros', scout: 'Exploradores', healer: 'Curandeiros', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', archer: 'Arqueiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Curandeiros', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {

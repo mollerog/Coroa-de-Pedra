@@ -8,7 +8,7 @@
 // Como é desenhada antes, a sombra nunca cobre unidades nem prédios.
 // =====================================================================
 import { treeKind, treeShape } from './flora.js';
-import { BUILDINGS, UPGRADE, TILE_W, TILE_H } from '../config.js';
+import { BUILDINGS, UPGRADE, TILE_W, TILE_H, DEF } from '../config.js';
 import { G, cam } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx } from './draw.js';
@@ -139,7 +139,7 @@ export function drawShadows(list) {
   for (const [, e] of list) {
     if (e.kind === 'u') {
       const [sx, sy] = worldToScreen(e.x, e.y);
-      const big = e.type === 'cavalry' || e.type === 'catapult' || e.type === 'bombard' ? 1.5 : 1;
+      const big = DEF[e.type].mounted || e.type === 'catapult' || e.type === 'bombard' ? 1.5 : 1;
       blob(path, sx, sy, 11 * big, 6 * big, 2.6 * big);
     } else if (!isStatic(e)) {
       if (e.kind === 'b') building(path, e);
