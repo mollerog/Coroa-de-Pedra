@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.25.1** (correções do playtest 0.19.5; a 4A sai depois, como v0.26.0) (`js/version.js` e `version.json`, que precisam ser iguais).
+- Versão atual: **v0.26.0** (Etapa 4A) (`js/version.js` e `version.json`, que precisam ser iguais).
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -45,7 +45,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 |---|---|
 | 0 Auditoria · 1 Fundação visual · 2 Terreno · 3 Vegetação e recursos | ✅ aprovadas |
 | 4.1 Guia das 5 eras + amostra (Casa, Depósito) | ✅ aprovada (guia em `docs/arte/etapa-4-guia.md`) |
-| **4A** Econômicas e residenciais (fazenda, muralhas, paliçadas, portões, mina, mina profunda, mercado) | 🔎 feita na branch `arte/etapa-4a` (`docs/arte/etapa-4a.md`), aguardando aprovação. Sai só depois das correções do playtest; antes, atualizar a branch a partir da `main` e subir a versão |
+| 4A Econômicas e residenciais (fazenda, muralhas, paliçadas, portões, mina, mina profunda, mercado) | ✅ aprovada, v0.26.0 (`docs/arte/etapa-4a.md`) |
 | 4B Militares e de apoio · 4C Base nas 5 eras | ⏸️ cada uma precisa de aprovação separada |
 | 5 Unidades · 6 Efeitos · 7 Interface · 8 Polimento | ⏸️ |
 
