@@ -1,0 +1,163 @@
+// 2. Regressão: cada bug que já mordeu vira um teste que morde de volta.
+// Todos usam o código do jogo como ele roda (módulos importados na própria página).
+import { test, expect, comecar, avancar, atualizarHud } from './fixtures.mjs';
+
+// Procura, perto da Base do jogador, um retângulo w×h de casas totalmente livres
+const ACHAR_LIVRE = `(w, h, longe = 0) => {
+  const G = window.game.G, N = G.map.size, keep = G.buildings.find(b => b.type === 'keep');
+  const livre = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !G.blocked[y * N + x] && !G.objectAt[y * N + x]
+    && !G.units.some(u => Math.floor(u.x) === x && Math.floor(u.y) === y);
+  for (let r = 6 + longe; r < 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    const ox = keep.x + dx, oy = keep.y + dy; let ok = true;
+    for (let y = oy; y < oy + h && ok; y++) for (let x = ox; x < ox + w && ok; x++) ok = livre(x, y);
+    if (ok) return [ox, oy];
+  }
+  throw new Error('sem espaço livre');
+}`;
+
+test('banner de ataque não passa de uma partida para a outra', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await avancar(jogo, 5);
+  // um inimigo bate num aldeão: aparece o aviso urgente e o botão "Ir até o ataque"
+  await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), C = await import('/js/combat.js');
+    const G = window.game.G, v = G.units.find(u => u.team === 0 && u.type === 'villager');
+    const inimigo = E.addUnit('soldier', v.x + 1, v.y, 1);
+    C.damage(v, 1, inimigo);
+    window.__inimigo = inimigo;
+  });
+  await atualizarHud(jogo);
+  await expect(jogo.locator('#toast')).toHaveText('Você está sendo atacado!');
+  await expect(jogo.locator('#btnAlert')).toBeVisible();
+  // perde a partida sob ataque, e o ataque continua depois da derrota
+  await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), C = await import('/js/combat.js'), ui = await import('/js/ui.js');
+    const G = window.game.G;
+    ui.resetToasts();   // o aviso de antes já sumiu (são 6 s); assim só conta o que vier depois da derrota
+    E.kill(G.buildings.find(b => b.type === 'keep'));
+    G.lastAlert = -99;   // libera um aviso novo (sem a trava de 10 s)
+    const v = G.units.find(u => u.team === 0 && u.type === 'villager');
+    if (v) C.damage(v, 1, window.__inimigo);
+  });
+  await expect(jogo.locator('#overlay')).toContainText('Derrota');
+  // v0.44.0: depois da derrota nenhum aviso novo aparece (nem na tela de fim)
+  expect(await jogo.locator('#toast').evaluate(el => el.textContent)).not.toBe('Você está sendo atacado!');
+  // "Jogar de novo" pela tela de fim (botão de verdade) e confere aos 0:00
+  await jogo.evaluate(() => { document.querySelector('#overlay [data-level="normal"]').click(); window.game.app.paused = true; });
+  await expect(jogo.locator('#overlay')).toBeHidden();
+  expect(await jogo.evaluate(() => window.game.G.time)).toBe(0);
+  await atualizarHud(jogo);
+  await expect(jogo.locator('#toast')).not.toHaveText('Você está sendo atacado!');
+  expect(await jogo.locator('#toast').evaluate(el => el.style.opacity), 'aviso escondido (resetToasts)').toBe('0');
+  await expect(jogo.locator('#btnAlert')).toBeHidden();
+});
+
+test('Mina: bônus de +50% uma vez por jazida, mesmo depois de cortar árvore', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const r = await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), B = await import('/js/buildings.js'), U = await import('/js/units.js');
+    const ui = await import('/js/ui.js');
+    const G = window.game.G, keep = G.buildings.find(b => b.type === 'keep');
+    // v0.32.0–v0.47.2: depois da 1ª árvore cortada a Mina deixava de se ligar à jazida
+    E.removeResource(G.resources.find(o => o.type === 'tree'));
+    const d = o => Math.hypot(o.x - keep.x, o.y - keep.y);
+    const ouro = G.resources.filter(o => o.type === 'gold').sort((a, b) => d(a) - d(b))[0];
+    const v = G.units.find(u => u.team === 0 && u.type === 'villager');
+    G.res.wood = 1000;
+    const construir = () => {
+      const m = B.createFoundation('mine', ouro.x, ouro.y, 0);
+      U.startBuild(v, m);
+      for (let t = 0; t < 180 && m.progress < 1; t += 0.1) window.game.updateGame(0.1);
+      return m;
+    };
+    const inicial = ouro.amount;
+    const m1 = construir();
+    const depois1 = ouro.amount, ligada = m1.oreId === ouro.id && ouro.mineId === m1.id;
+    // derruba (dois toques, como o jogador) e refaz na mesma jazida
+    ui.demolish(m1); ui.demolish(m1);
+    const derrubou = m1.dead;
+    for (const u of G.units) if (u.team === 0) { u.state = 'idle'; u.target = null; u.path = null; }   // ninguém tira ouro no meio
+    const antes2 = ouro.amount;
+    const m2 = construir();
+    return { inicial, depois1, ligada, derrubou, antes2, depois2: ouro.amount, pronta: [m1.progress, m2.progress], boost: ouro.mineBoost };
+  });
+  expect(r.pronta).toEqual([1, 1]);
+  expect(r.ligada, 'Mina ligada à jazida').toBe(true);
+  expect(r.depois1, '1ª Mina: +50% do que sobrou').toBe(Math.round(r.inicial * 1.5));
+  expect(r.derrubou).toBe(true);
+  expect(r.boost).toBe(1);
+  expect(r.depois2, '2ª Mina na mesma jazida não dá bônus de novo').toBeLessThanOrEqual(r.antes2);
+});
+
+test('cancelar portão em obra devolve a peça de muralha', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const r = await jogo.evaluate(async ACHAR => {
+    const E = await import('/js/entities.js'), B = await import('/js/buildings.js'), ui = await import('/js/ui.js');
+    const G = window.game.G, N = G.map.size, achar = eval(ACHAR);
+    const [x, y] = achar(3, 1);
+    const pecas = [0, 1, 2].map(i => E.addBuilding('palisade', x + i, y, 0, 1));
+    pecas[1].hp = 120;   // a peça do meio estava avariada
+    Object.assign(G.res, { food: 9999, wood: 9999, gold: 9999, stone: 9999 });
+    G.age[0] = 2;   // portão de madeira é da Era II
+    G.placing = 'gate';
+    const ok = B.placeBuilding(x + 1.5, y + 0.5);
+    const portao = G.objectAt[y * N + x + 1];
+    const virouPortao = !!portao && portao.type === 'gate' && portao.progress < 1;
+    ui.demolish(portao);   // "Cancelar obra"
+    const volta = G.objectAt[y * N + x + 1];
+    return { ok, virouPortao, tipo: volta && volta.type, pronta: volta && volta.progress, hp: volta && volta.hp,
+      bloqueia: G.blocked[y * N + x + 1], portaoMorto: portao.dead };
+  }, ACHAR_LIVRE);
+  expect(r.ok).toBe(true);
+  expect(r.virouPortao).toBe(true);
+  expect(r.portaoMorto).toBe(true);
+  expect(r).toMatchObject({ tipo: 'palisade', pronta: 1, hp: 120, bloqueia: 1 });
+});
+
+test('fundação tira a unidade para casa alcançável a pé, não para o outro lado da muralha', async ({ jogo }) => {
+  await jogo.evaluate(() => localStorage.setItem('cp_fog', '0'));   // sem névoa: o lote conta como explorado (v0.48.0)
+  await comecar(jogo, { nivel: 'normal', mapa: 'medium', semente: 5 });
+  const r = await jogo.evaluate(async ACHAR => {
+    const E = await import('/js/entities.js'), B = await import('/js/buildings.js');
+    const G = window.game.G, achar = eval(ACHAR);
+    // Muralha em "L" (8 peças para cada lado) com a quina aberta; a Casa (2×2) encosta
+    // no L por dentro. A casa livre mais perto da unidade em linha reta é a da quina,
+    // do lado de FORA das duas muralhas (só se chega lá dando a volta no L).
+    const [ox, oy] = achar(9, 9);
+    const L = ox + 2, M = oy + 2;
+    for (let k = 0; k < 7; k++) { E.addBuilding('palisade', L - 1, M + k, 0, 1); E.addBuilding('palisade', L + k, M - 1, 0, 1); }
+    const u = E.addUnit('villager', L + 0.2, M + 0.2, 0);
+    const problema = B.placeProblem('house', L, M);
+    B.createFoundation('house', L, M, 0);
+    return { L, M, ux: Math.floor(u.x), uy: Math.floor(u.y), problema };
+  }, ACHAR_LIVRE);
+  expect(r.problema, 'a colocação é aceita (há saída a pé)').toBe('');
+  expect([r.ux, r.uy], 'não pode ir para a quina de fora da muralha').not.toEqual([r.L - 1, r.M - 1]);
+  expect(r.ux >= r.L && r.uy >= r.M, 'fica do lado de dentro do L').toBe(true);
+  const dentroDoLote = r.ux < r.L + 2 && r.uy < r.M + 2;
+  expect(dentroDoLote, 'saiu do lote').toBe(false);
+});
+
+test('Balista dá o bônus contra todo montado, não só o Cavaleiro', async ({ jogo }) => {
+  await jogo.evaluate(() => localStorage.setItem('cp_fog', '0'));   // sem névoa: a Balista vê tudo (v0.49.0: só atira no visível)
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const danos = await jogo.evaluate(async ACHAR => {
+    const E = await import('/js/entities.js');
+    const G = window.game.G, achar = eval(ACHAR);
+    const [x, y] = achar(5, 5, 6);   // longe da Base, para só a Balista atirar
+    const balista = E.addBuilding('stonetower', x + 2, y + 2, 0, 1);
+    const out = {};
+    for (const tipo of ['cavalry', 'horsearcher', 'lancer', 'soldier']) {
+      const alvo = E.addUnit(tipo, x + 4.5, y + 2.5, 1);
+      alvo.state = 'idle';
+      balista.cooldown = 0;
+      const hp = alvo.hp;
+      for (let t = 0; t < 3 && alvo.hp === hp; t += 0.05) window.game.updateGame(0.05);
+      out[tipo] = hp - alvo.hp;
+      E.kill(alvo);
+    }
+    return out;
+  }, ACHAR_LIVRE);
+  // dano 22; +18 contra montado (sem pesquisa e sem armadura no começo)
+  expect(danos).toEqual({ cavalry: 40, horsearcher: 40, lancer: 40, soldier: 22 });
+});

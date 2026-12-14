@@ -16,6 +16,22 @@ O jogo usa **módulos JavaScript** (`import`/`export`). Por segurança, o navega
 - **Python:** na pasta do projeto, rode `python -m http.server` e abra `http://localhost:8000`.
 - **GitHub Pages (para jogar no celular):** no GitHub, vá em *Settings → Pages*, escolha *Deploy from a branch*, branch `main`, pasta `/ (root)`. Em um ou dois minutos o jogo fica disponível em `https://<seu-usuario>.github.io/Coroa-de-Pedra/`.
 
+## Testes
+
+Só para quem mexe no código (o jogo em si não precisa de nada disso). Com Node 22:
+
+```
+npm ci                              # uma vez: instala o Playwright (só para teste)
+npx playwright install chromium     # uma vez: o navegador dos testes
+npm test                            # tudo: lógica em Node, navegador e simulação curta (~40 s)
+```
+
+- `tests/node/`: lógica sem navegador (mapa, código do mapa, caminho, save, versão, `modulepreload`).
+- `tests/browser/`: o jogo aberto no Chromium (fumaça e regressões de bugs já corrigidos).
+- `tools/sim/`: robô contra a IA (`npm run sim:robo -- --nivel hard --robo bom --partidas 12`) e IA contra IA (`npm run sim:ias`), com sementes fixas e resultado em tabela.
+
+O GitHub Actions roda `npm test` a cada push e pull request.
+
 ## Estrutura do projeto
 
 ```
