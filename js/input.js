@@ -31,7 +31,7 @@ export const keysDown = new Set();
 const pointers = new Map();   // dedos/mouse pressionados
 let drag = null;              // arrasto em andamento
 let pinch = null;             // pinça em andamento
-let mouseAt = null;           // posição do mouse sobre o mapa (borda move câmera)
+let mouseAt = null;           // posição do mouse na janela (borda da tela move câmera)
 const DRAG_THRESHOLD = 8;     // px antes de contar como arrasto
 const ZOOM_STEP = 1.12, WHEEL_GAP = 70;   // zoom da roda: 12% por passo, no máximo 1 passo a cada 70 ms
 
@@ -46,7 +46,10 @@ export function setupInput() {
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); drag = null; pinch = null; selectionBox.active = false; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  canvas.addEventListener('pointerleave', () => { mouseAt = null; });
+  // A borda é a da janela, não a do canvas: a barra de cima e o painel de baixo
+  // ficam entre o canvas e a borda da tela, e o mouse lá não contava
+  addEventListener('pointermove', e => { mouseAt = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null; });
+  document.addEventListener('pointerout', e => { if (!e.relatedTarget) mouseAt = null; });   // saiu da janela
   addEventListener('blur', () => { mouseAt = null; });
   // Roda: um nível de zoom (ZOOM_STEP) por vez, no máximo um a cada
   // WHEEL_GAP ms. Um giro rápido (muitos eventos) não pula do mapa
@@ -112,8 +115,8 @@ export function updateKeyboardCamera(dt) {
   // Mouse encostado na borda da tela move a câmera (só no computador)
   if (mouseAt && !drag && app.running && !app.paused) {
     const E = 14, [mx, my] = mouseAt;
-    if (mx < E) cam.x -= speed; else if (mx > canvas.clientWidth - E) cam.x += speed;
-    if (my < E) cam.y -= speed; else if (my > canvas.clientHeight - E) cam.y += speed;
+    if (mx < E) cam.x -= speed; else if (mx > innerWidth - E) cam.x += speed;
+    if (my < E) cam.y -= speed; else if (my > innerHeight - E) cam.y += speed;
   }
   if (keysDown.has('a') || keysDown.has('arrowleft')) cam.x -= speed;
   if (keysDown.has('d') || keysDown.has('arrowright')) cam.x += speed;
@@ -141,7 +144,6 @@ function onMove(e) {
   const [x, y] = localPos(e);
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [x, y]);
   if (G && e.pointerType === 'mouse') G.hover = screenToWorld(x, y);   // no celular, só no toque
-  mouseAt = e.pointerType === 'mouse' ? [x, y] : null;
 
   if (pinch && pointers.size >= 2) {
     const [a, b] = [...pointers.values()];
