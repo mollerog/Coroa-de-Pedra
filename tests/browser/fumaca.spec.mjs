@@ -113,3 +113,12 @@ test('Debug IAs roda e não mexe no save da partida normal', async ({ jogo }) =>
   await jogo.waitForTimeout(300);
   expect(await jogo.evaluate(() => localStorage.getItem('cp_save'))).toBe(save);
 });
+
+test('código de mapa sem caminho entre as bases: usa a semente seguinte e avisa', async ({ jogo }) => {
+  // P-J-1 não tem caminho (ver tests/node/mapa.test.mjs); o jogo tenta 2, 3... e avisa
+  await jogo.evaluate(() => { window.game.app.mapCode = 'P-J-1'; window.game.startGame('normal'); window.game.app.paused = true; });
+  const r = await jogo.evaluate(() => ({ seed: window.game.G.map.seed, size: window.game.G.map.size, fair: window.game.G.map.fair }));
+  expect(r.seed).toBeGreaterThan(1);
+  expect(r).toMatchObject({ size: 48, fair: true });
+  await expect(jogo.locator('#toast')).toContainText(`A semente 1 deixa as bases sem caminho; usei P-J-${r.seed}`);
+});
