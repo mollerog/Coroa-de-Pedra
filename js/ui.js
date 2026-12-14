@@ -1020,7 +1020,7 @@ const levelCard = (id, d, i) => {
 };
 export function showIntro(panel = 'main') {
   $('app').classList.add('titlemode');
-  const logo = `<div class="logo">${icon('age', 'crown')}<h1>Coroa de Pedra</h1><p class="tagline">Erga um reino. Derrube o outro.</p></div>`;
+  const logo = `<div class="logo"><img class="crown" src="icons/coroa.svg" alt="" draggable="false"><h1>Coroa de Pedra</h1><p class="tagline">Erga um reino. Derrube o outro.</p></div>`;
   let body;
   if (panel === 'new') body = `<div class="menu-card">
     <h2>Nova partida</h2>
