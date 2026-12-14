@@ -31,7 +31,15 @@
 | Construções 1,0 | 18,4 ms | 19,5 ms |
 | Multidão (188 unidades) 0,8 | 40,3 ms | 43,6 ms (+8%) |
 
-Custo de cada aldeão: de ~0,05 para ~0,08 ms (andando) e de ~0,065 para ~0,10 ms (trabalhando). Com 100 aldeões, isso dá cerca de +3 ms com a CPU 4× mais lenta. Fica dentro do limite, mas é o maior risco.
+Custo por aldeão, depois do barateamento (braços e cabo desenhados como retângulos; com zoom abaixo de 0,7 saem a serra, o braço de trás e a borda do capuz):
+
+| | main | 5A (1ª versão) | 5A (atual) |
+|---|---|---|---|
+| Andando, zoom 1 | 0,053 ms | ~0,08 ms | 0,071 ms (+33%) |
+| Trabalhando, zoom 1 | 0,071 ms | ~0,10 ms | 0,094 ms (+32%) |
+| Andando, zoom 0,6 | 0,049 ms | ~0,08 ms | 0,063 ms (+29%) |
+
+Os valores são com a CPU 4× mais lenta. Com 200 aldeões na tela, isso dá cerca de +3 ms. A medição de 400 unidades (população 200) ainda está pendente, e a publicação só sai depois dela.
 
 ## Mecânica
 - Só `js/render/sprites.js` mudou: nenhuma hitbox, velocidade, coleta ou IA foi alterada.

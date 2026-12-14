@@ -251,8 +251,8 @@ function tool(u, kind, sleeve) {
     : kind === 'sickle' ? 1.55 + Math.sin(t * 9) * 0.55
     : 1.25 + Math.sin(t * 6) * 0.3;
   ctx.save(); ctx.translate(2.5, -15); ctx.rotate(a);
-  ctx.strokeStyle = sleeve; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -3.5); ctx.stroke();   // braço
-  if (kind !== 'basket') line(0, -2, 0, kind === 'pick' && cityOn(u.team, 'mining') ? -12.5 : -11, HAFT, 1.5);     // cabo
+  ctx.fillStyle = sleeve; ctx.fillRect(-1, -3.5, 2, 3.5);                                         // braço
+  if (kind !== 'basket') { const top = kind === 'pick' && cityOn(u.team, 'mining') ? -12.5 : -11; ctx.fillStyle = HAFT; ctx.fillRect(-0.75, top, 1.5, -2 - top); }   // cabo
   if (kind === 'axe') {
     const dbl = cityOn(u.team, 'axe');
     poly([[0, -11.5], [3.8, -13.6], [3.8, -8.2], [0, -9.6]], dbl ? STEEL : '#9aa0a6');
@@ -267,7 +267,7 @@ function tool(u, kind, sleeve) {
     ctx.strokeStyle = STEEL; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.arc(2.6, -11, 2.8, Math.PI, Math.PI * 2.1); ctx.stroke();
   }
-  circle(0, -3.6, 1.2, SKIN);                                                                      // mão
+  ctx.fillStyle = SKIN; ctx.fillRect(-1.1, -4.6, 2.2, 2);                                          // mão
   ctx.restore();
   if (kind === 'basket') {                                                                           // cesto no quadril
     ellipse(-1, -9.5, 3.6, 2.4, '#a8834e'); ellipse(-1, -10.6, 3.2, 1.1, '#7a5a32');
@@ -278,13 +278,14 @@ function drawVillager(u, color, era, step) {
   const haul = u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || cityOn(u.team, 'cart'));
   const kind = u.working ? toolOf(u) : null;
   const sleeve = u.hitFlash > 0 ? '#fff' : era >= 3 ? TEAM_COLORS_DARK[u.team] : '#cdbb94';
-  if (u.gatherType === 'tree' && u.state === 'gather' && cityOn(u.team, 'bowsaw') && !haul && !u.carry) bowsaw(-5.5, -13);
+  const near = cam.zoom >= 0.7;   // de longe, os detalhes que não se leem (serra, braço de trás, borda do capuz) saem
+  if (near && u.gatherType === 'tree' && u.state === 'gather' && cityOn(u.team, 'bowsaw') && !haul && !u.carry) bowsaw(-5.5, -13);
   if (haul) drawHaul(u, false);
   else if (u.carry && u.carryType === 'wood' && cityOn(u.team, 'bowsaw')) {                        // Serra: tábuas serradas
     for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? '#b98a55' : '#d0a46c'; ctx.fillRect(-8.5 + i * 0.4, -18 + i * 2.6, 4.6, 2.2); }
   }
   else if (u.carry) { ctx.fillStyle = CARRY_COLORS[u.carryType]; ctx.fillRect(-8, -17, 4, 7); }  // trouxa nas costas
-  if (!haul && !kind) line(-2.5, -15, -2.5 - step * 1.8, -9.5, sleeve, 2);                      // braço de trás
+  if (near && !haul && !kind) { ctx.fillStyle = sleeve; ctx.fillRect(-3.6 - step * 0.9, -15.5, 2, 5.5); }   // braço de trás (retângulo: mais barato que traço)
   ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-4.5, -17, 9, 10, 2); ctx.fill();
   if (era === 1) { ctx.fillStyle = '#c9b07a'; ctx.fillRect(-4.5, -10.2, 9, 1); }                   // corda
   else {
@@ -299,14 +300,14 @@ function drawVillager(u, color, era, step) {
   }
   circle(era === 3 ? 0.6 : 0, -20.5, era === 3 ? 3.2 : 3.6, SKIN);
   if (era <= 2) { ellipse(0, -23.3, 5.5, 1.7, '#c9a85a'); ellipse(0, -24.5, 3, 1.8, '#c9a85a'); }   // chapéu de palha
-  else if (era === 3) { ctx.fillStyle = '#8c7556'; ctx.beginPath(); ctx.arc(-0.4, -21.6, 3.9, Math.PI * 1.02, Math.PI * 1.85); ctx.fill(); }   // borda do capuz
+  else if (era === 3) { if (near) { ctx.fillStyle = '#8c7556'; ctx.beginPath(); ctx.arc(-0.4, -21.6, 3.9, Math.PI * 1.02, Math.PI * 1.85); ctx.fill(); } }   // borda do capuz
   else {                                                                                          // chapéu de feltro
     ellipse(0, -23.4, 5.2, 1.4, '#5a4632'); ctx.fillStyle = '#5a4632'; ctx.beginPath(); ctx.arc(0, -23.6, 3.2, Math.PI, 0); ctx.fill();
     if (era >= 5) { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-3.2, -24.4, 6.4, 0.8); }
   }
   if (haul) drawHaul(u, true);
   if (kind) tool(u, kind, sleeve);
-  else if (!haul) line(2.5, -15, 2.5 + step * 1.8, -9.5, sleeve, 2);   // braço da frente
+  else if (!haul) { ctx.fillStyle = sleeve; ctx.fillRect(1.6 + step * 0.9, -15.5, 2, 5.5); }   // braço da frente
 }
 
 // Máquinas de cerco: rodas, chassi de madeira, pano do time
