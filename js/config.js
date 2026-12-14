@@ -8,15 +8,16 @@
 // partida (setMapSize); os módulos que importam MAP_SIZE veem o valor novo.
 export let MAP_SIZE = 48;
 export const MAP_SIZES = {
-  small:  { n: 48,  name: 'Pequeno', pop: 70,  wall: 24 },
-  medium: { n: 96,  name: 'Médio',   pop: 120, wall: 40 },
-  large:  { n: 192, name: 'Grande',  pop: 200, wall: 64 },
+  small:  { n: 48,  name: 'Pequeno', pop: 70,  wall: 24, zoom: 0.45 },
+  medium: { n: 96,  name: 'Médio',   pop: 120, wall: 40, zoom: 0.32 },
+  large:  { n: 192, name: 'Grande',  pop: 200, wall: 64, zoom: 0.25 },
 };
 export function setMapSize(n) {
   MAP_SIZE = n;
   const m = Object.values(MAP_SIZES).find(m => m.n === n) || MAP_SIZES.small;
   MAX_POP = m.pop;
   MAX_WALL_LINE = m.wall;
+  ZOOM_FLOOR = m.zoom;
 }
 export const TILE_W = 64;              // largura de uma casa isométrica (px)
 export const TILE_H = 32;              // altura de uma casa isométrica (px)
@@ -28,6 +29,8 @@ export const START_RESOURCES = { food: 200, wood: 200, gold: 100 };
 // Teto de população por time; depende do tamanho do mapa (setMapSize)
 export let MAX_POP = 70;
 export const DEMOLISH = { refund: 0.5, calm: 10, confirm: 3 };   // derrubar pronto: devolve 50% × vida, não sob ataque (s sem dano), 2º toque em até 3 s
+export let ZOOM_FLOOR = 0.45;          // zoom mais afastado possível; depende do mapa (setMapSize)
+export const FAR_ZOOM = 0.4;           // abaixo disto (só cabe nos mapas médio e grande) as unidades viram bonecos simples
 export let MAX_WALL_LINE = 24;        // máximo de peças de muralha num só traço; depende do mapa (setMapSize)
 
 // Raio (em casas) em que o aldeão procura outro recurso do mesmo tipo
