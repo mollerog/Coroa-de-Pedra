@@ -202,8 +202,8 @@ export function drawUnit(u) {
 // time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
 const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], archer: [3.5, -21, 2, 13, '#7a4a22'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-1, -16, 2, 7, '#f2efe6'] };
 function drawUnitFar(u, color) {
-  if (u.type === 'cavalry') {
-    ctx.fillStyle = '#6b4a2b'; ctx.fillRect(-9, -13, 18, 7); ctx.fillRect(-8, -6, 3, 6); ctx.fillRect(5, -6, 3, 6); ctx.fillRect(7, -17, 4, 6);   // cavalo
+  if (u.type === 'cavalry' || u.type === 'scout') {   // Explorador: cavalo claro, como no desenho completo
+    ctx.fillStyle = u.type === 'scout' ? '#b68a52' : '#6b4a2b'; ctx.fillRect(-9, -13, 18, 7); ctx.fillRect(-8, -6, 3, 6); ctx.fillRect(5, -6, 3, 6); ctx.fillRect(7, -17, 4, 6);   // cavalo
     ctx.fillStyle = color; ctx.fillRect(-3.5, -22, 7, 10);
     ctx.fillStyle = SKIN; ctx.fillRect(-2.5, -27, 5, 5);
     return;
