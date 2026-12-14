@@ -1,13 +1,14 @@
 // =====================================================================
 // DEBUG CONSTRUÇÕES (vitrine de prédios)
-// Todas as construções de uma era enfileiradas: Azul numa fileira e
-// Vermelho na fileira da frente, uma de frente para a outra. Serve para
-// comparar como cada time se distingue. Botões trocam a era (I a V).
+// TODOS os prédios em qualquer era (mesmo os que ainda não existem nela),
+// em 4 fileiras: Azul e, de frente, Vermelho; depois os dois espelhados
+// (o outro lado do prédio). Variações: Mina no ouro e na pedra, portões
+// simples e largos, Base inimiga. A barra #showcaseBar troca a era e liga
+// pesquisas com visual (Seteiras, Arado, Rotação) e o estado "em obra".
 // Cartão "Debug construções" em Nova partida. Roda como o Debug IAs (não
-// salva, não aceita ordens), com as duas IAs dormindo: dá para andar, dar
-// zoom e clicar num prédio para ver o nome. Barra #showcaseBar troca a era.
+// salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
-import { G, cam, app } from './state.js';
+import { G, cam, app, view } from './state.js';
 import { BUILDINGS, setMapSize } from './config.js';
 import { generateMap } from './map.js';
 import { addBuilding, addResource } from './entities.js';
@@ -18,42 +19,58 @@ import { buildGround } from './render/ground.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { hideOverlay, refreshActions, updateUI } from './ui.js';
 
-// Ordem na fileira (da esquerda para a direita na tela). 'seg-*' = trecho de 3 peças com portão no meio
-const COLUNAS = ['base', 'house', 'farm', 'store', 'mine', 'market', 'deepmine', 'deepquarry',
-  'barracks', 'stable', 'blacksmith', 'chapel', 'siege', 'tower', 'stonetower', 'seg-palisade', 'seg-wall'];
-const lado = c => c.startsWith('seg-') ? 3 : c === 'base' ? 4 : BUILDINGS[c].size;
-const ageOf = c => c === 'base' || c === 'seg-palisade' ? 1 : c === 'seg-wall' ? BUILDINGS.wall.age || 1 : BUILDINGS[c].age || 1;
+// Colunas da esquerda para a direita na tela. Trechos de muralha/paliçada
+// (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
+const COLUNAS = [
+  'base', 'camp', 'house', 'farm', 'store', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
+  'barracks', 'stable', 'blacksmith', 'chapel', 'siege', 'tower', 'stonetower',
+  'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
+];
+const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
+const espelha = c => !c.startsWith('seg:') && c !== 'farm';   // muralha, portão e fazenda não espelham (como no jogo)
 
-// Fileira na horizontal da tela = diagonal (x+1, y-1) do mapa.
-// O Vermelho fica FRENTE casas abaixo na tela (diagonal x+1, y+1), de frente para o Azul.
-const FRENTE = 7, VAO = 1.2;      // FRENTE: distância entre os centros das duas fileiras (a Base tem 4)
-const C0 = 48;                       // centro do mapa de 96
-let fila = [];                       // centro de cada coluna na fileira (para a câmera)
+// Fileira na horizontal da tela = diagonal (x+1, y-1) do mapa; as fileiras
+// seguintes descem na tela (diagonal x+1, y+1). Distância entre centros:
+const LINHAS = [   // [deslocamento, time, espelhado]
+  [0, 0, false], [7, 1, false],     // Azul e, de frente, Vermelho
+  [17, 0, true], [24, 1, true],     // os mesmos espelhados
+];
+const VAO = 1.2;
+const C0 = 96;                       // centro do mapa de 192 (a vitrine não cabe no de 96)
+let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
+export const opcoes = { pesquisas: false, obra: false };
 
-function por(type, x, y, team, era) {
+function por(type, x, y, team, era, extra) {
   const b = addBuilding(type, x, y, team, 1);
-  b.era = era;
+  Object.assign(b, { era }, extra);
+  if (opcoes.obra) { b.progress = 0.55; b.hp = b.maxHp * 0.55; }
   return b;
 }
 
-function coluna(c, cx, cy, team, era) {
-  const s = lado(c), x = Math.round(cx - s / 2), y = Math.round(cy - s / 2);
-  if (c === 'base') return por(team ? 'camp' : 'keep', x, y, team, era);
-  if (c === 'mine') { addResource('gold', x, y); return por('mine', x, y, team, era); }
-  if (c.startsWith('seg-')) {   // trecho em linha (eixo x do mapa), portão no meio quando a era permite
-    const peca = c.slice(4), portao = peca === 'wall' ? 'stonegate' : 'gate', yy = Math.round(cy);
-    for (let k = 0; k < 3; k++) por(k === 1 && era >= (BUILDINGS[portao].age || 1) ? portao : peca, x + k, yy, team, era);
+function coluna(c, cx, cy, team, era, flip) {
+  const s = lado(c), x = Math.round(cx - s / 2), y = Math.round(cy - s / 2), extra = flip ? { flip: true } : {};
+  if (c === 'base') return por('keep', x, y, team, era, extra);
+  if (c === 'camp') return por('camp', x, y, team, era, extra);
+  if (c.startsWith('mine')) { addResource(c === 'mine' ? 'gold' : 'stone', x, y); return por('mine', x, y, team, era, extra); }
+  if (c.startsWith('seg:')) {
+    const [, peca, molde] = c.split(':'), portao = peca === 'wall' ? 'stonegate' : 'gate', yy = Math.round(cy);
+    const meio = x + molde.indexOf('G') + 1, largo = [];
+    [...molde].forEach((m, k) => {
+      const b = por(m === 'p' ? peca : portao, x + k, yy, team, era, { dir: 0 });
+      if (m === 'G') largo.push(b);
+    });
+    largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: 'x', wcx: meio, wcy: yy }));
     return;
   }
-  return por(c, x, y, team, era);
+  return por(c, x, y, team, era, extra);
 }
 
 // Monta a vitrine de UMA era (1 a 5). Chamar de novo troca a era.
 export function montarVitrine(era = 1, manterCamera = false) {
   eraAtual = era;
   const camAntes = { x: cam.x, y: cam.y, zoom: cam.zoom };
-  setMapSize(96);
+  setMapSize(192);
   generateMap(7, 'normal');
   G.tile.fill(0); G.blocked.fill(0); G.objectAt.fill(null);
   G.units = []; G.buildings = []; G.resources = []; G.effects = []; G.selection = []; G.stumps = [];
@@ -63,20 +80,18 @@ export function montarVitrine(era = 1, manterCamera = false) {
   G.spectate = true; G.showcase = true;
   G.aiBlue = createAIState('normal'); G.aiBlue.res = G.res;
   G.ai.thinkTimer = G.aiBlue.thinkTimer = 1e12;
+  const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true } : {};
+  G.cityTech = [{ ...tec }, { ...tec }];
   initIntel();
 
-  const cols = COLUNAS.filter(c => era >= ageOf(c));
-  const total = cols.reduce((t, c) => t + lado(c), 0) + VAO * (cols.length - 1);
+  const total = COLUNAS.reduce((t, c) => t + lado(c), 0) + VAO * (COLUNAS.length - 1);
   let t = -total / 2;                // posição ao longo da fileira, centrada no mapa
   fila = [];
-  const cy0 = C0 - FRENTE / 2;   // centro da fileira azul ao longo de (x+1, y+1)
-  for (const c of cols) {
+  const c0 = C0 - 12;                // as 4 fileiras ficam em volta do centro
+  for (const c of COLUNAS) {
     const s = lado(c), m = t + s / 2;
-    // ao longo da fileira, quadrados de lado a e b precisam de (a + b) / 2 de distância em x e em y
-    const bx = cy0 + m, by = cy0 - m;
-    coluna(c, bx, by, 0, era);
-    coluna(c, bx + FRENTE, by + FRENTE, 1, era);
-    fila.push({ x: bx, y: by });
+    for (const [d, team, flip] of LINHAS) if (!flip || espelha(c)) coluna(c, c0 + m + d, c0 - m + d, team, era, flip);
+    fila.push({ x: c0 + m, y: c0 - m });
     t += s + VAO;
   }
   G.time = 12.3;
@@ -87,29 +102,36 @@ export function montarVitrine(era = 1, manterCamera = false) {
   hideOverlay();
   refreshActions();
   updateUI();
-  if (manterCamera) Object.assign(cam, camAntes); else olharFila(0.15, 0.8);
+  if (manterCamera) Object.assign(cam, camAntes); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
   barra();
-  return { era, predios: G.buildings.length, colunas: cols.length };
+  return { era, predios: G.buildings.length, colunas: COLUNAS.length };
 }
 
-// Câmera na fileira: k = 0 (começo, Base) a 1 (fim, muralhas)
+// Câmera na fileira: k = 0 (começo, Base) a 1 (fim, muralhas), entre o Azul e o Vermelho
 export function olharFila(k, zoom = cam.zoom || 1) {
   const a = fila[0], b = fila[fila.length - 1];
-  const x = a.x + (b.x - a.x) * k + FRENTE / 2, y = a.y + (b.y - a.y) * k + FRENTE / 2;
+  const x = a.x + (b.x - a.x) * k + 5, y = a.y + (b.y - a.y) * k + 5;
   cam.zoom = zoom;
   cam.x = (x - y) * 32;
   cam.y = (x + y) * 16;
 }
 
-// Barra flutuante: legenda e botões das eras (só aparece com #app.showcase, ver style.css)
+// Barra flutuante: legenda, eras e opções (só aparece com #app.showcase, ver style.css)
 function barra() {
   let el = document.getElementById('showcaseBar');
   if (!el) {
     el = document.createElement('div');
     el.id = 'showcaseBar';
     document.getElementById('view').appendChild(el);
-    el.onclick = e => { const b = e.target.closest('[data-era]'); if (b) montarVitrine(+b.dataset.era, true); };
+    el.onclick = e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.era) montarVitrine(+b.dataset.era, true);
+      else { opcoes[b.dataset.op] = !opcoes[b.dataset.op]; montarVitrine(eraAtual, true); }
+    };
   }
-  el.innerHTML = `<span><b class="t0">Azul</b> atrás · <b class="t1">Vermelho</b> na frente · Era</span>` +
-    ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('');
+  const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
+  el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b>; embaixo, espelhados · Era</span>` +
+    ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
+    op('pesquisas', 'Pesquisas') + op('obra', 'Obra');
 }
