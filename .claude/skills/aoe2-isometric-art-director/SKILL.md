@@ -91,6 +91,10 @@ Se o código divergir desta tabela, o código vale: atualize a tabela.
   - Portões: `gateLook(b)` diz o material; `bannerOn` pendura o estandarte na face certa conforme o eixo.
   - Muralha subindo (`wallH`): o desenho fica simples, sem soco nem cornija.
   - Fazenda: não fica em cache, então o desenho tem de ser barato. Use traçados agrupados em vez de `box` (a cerca feita de caixas custou +24%).
+- 4B (`docs/arte/etapa-4b.md`):
+  - `eraBody(era, X, Y, W, D, H)` monta o corpo: II tábuas, III enxaimel, IV pedra, V lavrada com friso. `eraRoof`, `eraEnd` e `eraDoor` cuidam de telhado, oitão e porta.
+  - Cada prédio começa na era em que o jogo o libera: `Math.max(eraLiberada, eraOf(b))`.
+  - Telhado na cor do time não vale mais: a cor vai na bandeirinha ou no estandarte.
 
 ## Desempenho (orçamento)
 

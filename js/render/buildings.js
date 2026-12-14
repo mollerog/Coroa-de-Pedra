@@ -44,7 +44,7 @@ export function buildingSig(b) {
   if (b.progress < 1 || b.walkable || b.upgradeFrom || b.wallH) return null;
   if (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0) return null;
   let sig = b.type + '|' + b.team;
-  if (BUILDINGS[b.type].base || b.wall || b.gate || ['mine', 'market', 'deepmine', 'house', 'store'].includes(b.type)) sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));
+  sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));   // todo prédio muda com a era (Etapa 4)
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
@@ -440,19 +440,6 @@ function drawHouse(b) {
   if (era < 4) { const [cx, cy] = worldToScreen(C, Y + D / 2); flag([cx, cy - top * cam.zoom], 9, TEAM_COLORS[team], G.time + b.id); }
 }
 
-// Torre de vigia: fuste de pedra, ameias, telhado com a cor do time
-function drawTower(b) {
-  const { x, y, team } = b;
-  floor(x, y, 1, 1, SHADOW);
-  box(x + 0.15, y + 0.15, 0.7, 0.7, 40, STONE);
-  box(x + 0.08, y + 0.08, 0.84, 0.84, 6, STONE, 40);               // plataforma
-  for (const [i, j] of [[0.08, 0.08], [0.72, 0.08], [0.08, 0.72], [0.72, 0.72]])
-    box(x + i, y + j, 0.2, 0.2, 5, STONE, 46);                      // ameias
-  doorway([x + 0.35, y + 0.86], [x + 0.62, y + 0.86], 7, '#2a221c');   // seteira/porta
-  pyramid(x + 0.05, y + 0.05, 0.9, 0.9, 51, 14, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
-  const [cx, cy] = worldToScreen(x + 0.5, y + 0.5);
-  flag([cx, cy - 66 * cam.zoom], 10, TEAM_COLORS[team], G.time + b.id);
-}
 
 
 // Depósito (2x2): galpão largo e baixo, de lado para a frente, oitão à
@@ -621,66 +608,6 @@ function drawMarket(b) {
   const sack = worldToScreen(x + 2.45, y + 2.45);
   ellipse(sack[0], sack[1] - 3 * z, 5 * z, 4 * z, '#d9c49a');
   if (era < 4) flag(worldToScreen(x + 2.8, y + 0.25), 30, TEAM_COLORS[team], G.time + b.id);
-}
-
-function drawBarracks(b) {
-  const { x, y, team } = b;
-  floor(x, y, 3, 3, SHADOW);
-  box(x + 0.3, y + 0.3, 2.4, 2.4, 22, BARRACKS_STONE);
-  pyramid(x + 0.2, y + 0.2, 2.6, 2.6, 22, 22, BLUE_SLATE[0], BLUE_SLATE[1]);
-  doorway([x + 1.1, y + 2.7], [x + 1.9, y + 2.7], 15, '#2a221c');
-  flag(worldToScreen(x + 2.85, y + 2.85), 34, TEAM_COLORS[team], G.time);
-  // estandarte na parede
-  const a = worldToScreen(x + 2.7, y + 1.2), c = worldToScreen(x + 2.7, y + 2), z = cam.zoom;
-  ctx.fillStyle = TEAM_COLORS[team];
-  ctx.beginPath(); ctx.moveTo(a[0], a[1] - 4 * z); ctx.lineTo(c[0], c[1] - 4 * z);
-  ctx.lineTo(c[0], c[1] - 18 * z); ctx.lineTo(a[0], a[1] - 18 * z); ctx.fill();
-}
-
-// Estábulo: celeiro de madeira com portão largo, fardos de feno e cerca
-function drawStable(b) {
-  const { x, y, team } = b, z = cam.zoom;
-  floor(x, y, 3, 3, SHADOW);
-  box(x + 0.35, y + 0.35, 2.3, 2.1, 18, BARN);      // celeiro vermelho
-  pyramid(x + 0.25, y + 0.25, 2.5, 2.3, 18, 16, BARN_ROOF[0], BARN_ROOF[1]);
-  doorway([x + 1.0, y + 2.45], [x + 2.0, y + 2.45], 14, '#2a1c12');            // portão largo
-  // X branco do portão
-  const a = worldToScreen(x + 1.0, y + 2.45), c = worldToScreen(x + 2.0, y + 2.45);
-  ctx.strokeStyle = '#e9e2cf'; ctx.lineWidth = 1.4 * z;
-  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1] - 14 * z); ctx.moveTo(c[0], c[1]); ctx.lineTo(a[0], a[1] - 14 * z); ctx.stroke();
-  // fardos de feno na frente
-  box(x + 2.65, y + 1.0, 0.3, 0.45, 6, ['#e2c55a', '#c4a43c', '#a68a2e']);
-  box(x + 2.65, y + 1.55, 0.3, 0.45, 6, ['#e2c55a', '#c4a43c', '#a68a2e']);
-  box(x + 2.65, y + 1.25, 0.3, 0.45, 6, ['#e2c55a', '#c4a43c', '#a68a2e'], 6);
-  flag(worldToScreen(x + 0.35, y + 2.45), 30, TEAM_COLORS[team], G.time);
-}
-
-function smoke(sx, sy) {
-  const z = cam.zoom;
-  for (let i = 0; i < 3; i++) {
-    const t = (G.time * 0.6 + i / 3) % 1;
-    ctx.fillStyle = `rgba(200,200,200,${0.45 * (1 - t)})`;
-    ctx.beginPath(); ctx.arc(sx + Math.sin(t * 6 + i) * 3 * z, sy - (34 + t * 22) * z, (3 + t * 4) * z, 0, Math.PI * 2); ctx.fill();
-  }
-}
-
-// Ferreiro: oficina de pedra escura, chaminé com fumaça e bigorna na frente
-function drawBlacksmith(b) {
-  const { x, y, team } = b, z = cam.zoom;
-  floor(x, y, 2, 2, SHADOW);
-  box(x + 0.25, y + 0.25, 1.5, 1.5, 14, SMITH_STONE);
-  pyramid(x + 0.15, y + 0.15, 1.7, 1.7, 14, 10, SLATE_ROOF[0], SLATE_ROOF[1]);
-  box(x + 0.3, y + 0.3, 0.35, 0.35, 30, BRICK);    // chaminé
-  // fumaça subindo (animada: fica fora do cache)
-  const [sx, sy] = worldToScreen(x + 0.47, y + 0.47);
-  animated(smoke, sx, sy);
-  doorway([x + 0.7, y + 1.75], [x + 1.2, y + 1.75], 10, '#ff8a3a');            // brilho da forja
-  // bigorna
-  box(x + 1.82, y + 1.2, 0.14, 0.3, 4, ['#3c3f44', '#2c2e32', '#222427']);
-  box(x + 1.78, y + 1.1, 0.22, 0.5, 2.5, ['#55595f', '#3c3f44', '#2c2e32'], 4);
-  ctx.fillStyle = TEAM_COLORS[team];
-  const p = worldToScreen(x + 1.75, y + 0.5);
-  ctx.fillRect(p[0] - 1 * z, p[1] - 12 * z, 5 * z, 7 * z);                     // placa na cor do time
 }
 
 
@@ -900,57 +827,252 @@ function drawUpgrade(b) {
   if (b.gate) drawGate(rising); else drawWall(rising);
 }
 
-// Capela: nave de pedra clara com telhado, torre do sino com cruz e um
-// vitral; em volta, um brilho suave mostra a área de cura
+// ---------------------------------------------------------------------
+// ETAPA 4B: militares e de apoio no guia das eras. Cada prédio começa na
+// era em que o jogo o libera (antes disso, desenha como essa primeira era).
+// ---------------------------------------------------------------------
+// Corpo de um prédio por era: II tábuas sobre soco · III enxaimel · IV pedra
+// · V pedra lavrada com cornija no meio e friso dourado sob o beiral.
+function eraBody(era, X, Y, W, D, H) {
+  if (era <= 2) { box(X, Y, W, D, 3, SOCLE); box(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, H - 3, WOOD, 3); return; }
+  if (era === 3) { box(X, Y, W, D, 4, SOCLE); box(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, H - 4, PLASTER, 4); halfTimber(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, 4, H); return; }
+  box(X, Y, W, D, H, era >= 5 ? ASHLAR : STONE);
+  if (era >= 5) {
+    box(X - 0.03, Y - 0.03, W + 0.06, D + 0.06, 1.3, ASHLAR, H / 2);
+    panelL(X, X + W, Y + D + 0.002, H - 2.4, H - 1.2, GILT[1]); panelR(X + W + 0.002, Y, Y + D, H - 2.4, H - 1.2, GILT[2]);
+  }
+}
+const eraRoof = era => era <= 2 ? SHINGLE : era === 3 ? TILE_ROOF : SLATE_ROOF;
+const eraEnd = era => era <= 2 ? WOOD[1] : era === 3 ? PLASTER[1] : era >= 5 ? ASHLAR[1] : STONE[1];
+// Porta na face da frente-esquerda: moldura na cor do time (II–III), viga (IV), dourada (V)
+function eraDoor(era, team, c, half, yf, h) {
+  panelL(c - half - 0.06, c + half + 0.06, yf + 0.001, 0, h + 1.4, era <= 3 ? TEAM_COLORS[team] : era >= 5 ? GILT[0] : TIMBER);
+  panelL(c - half, c + half, yf + 0.002, 0, h, '#33231a');
+}
+
+// Quartel (3x3, Era II+): salão comprido de lado (cumeeira em x) e, na
+// frente, o pátio de treino com cavalete de lanças e boneco de palha.
+function drawBarracks(b) {
+  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom;
+  floor(x, y, 3, 3, SHADOW);
+  const X = x + 0.3, Y = y + 0.3, W = 2.4, D = 1.45, F = Y + D, R = X + W;
+  const H = [0, 0, 14, 16, 18, 25][era];
+  eraBody(era, X, Y, W, D, H);
+  const RF = eraRoof(era);
+  gable(X - 0.12, Y - 0.12, W + 0.24, D + 0.24, H, 13, RF[0], RF[1], eraEnd(era), 'x');
+  if (era >= 5) { finial(R + 0.12, Y + D / 2, H + 13); finial(X - 0.12, Y + D / 2, H + 13); }
+  eraDoor(era, team, X + W / 2, 0.28, F, 11);
+  for (const c of [X + 0.45, X + 0.85, X + 1.55, X + 1.95]) windowL(c, F + 0.003, 6, 9.5, 0.12);
+  if (era >= 5) for (const c of [X + 0.45, X + 0.85, X + 1.2, X + 1.55, X + 1.95]) windowL(c, F + 0.003, 16, 20, 0.12);
+  windowR(R + 0.003, Y + D / 2, 6, 9.5, 0.14);
+  if (era >= 4) { banner(X + 0.65, F + 0.004, H - 1, 9, team, era >= 5); banner(X + 1.75, F + 0.004, H - 1, 9, team, era >= 5); }
+  // pátio: cavalete com lanças à esquerda, boneco de treino à direita
+  const p0 = worldToScreen(x + 0.45, y + 2.45), p1 = worldToScreen(x + 1.25, y + 2.45);
+  ctx.strokeStyle = '#4a3320'; ctx.lineWidth = 1.6 * z; ctx.beginPath();
+  ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p0[0], p0[1] - 8 * z); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p1[0], p1[1] - 8 * z);
+  ctx.moveTo(p0[0], p0[1] - 7 * z); ctx.lineTo(p1[0], p1[1] - 7 * z); ctx.stroke();
+  ctx.strokeStyle = era >= 4 ? '#8d939a' : '#9a7a52'; ctx.lineWidth = 1 * z; ctx.beginPath();
+  for (let k = 1; k <= 4; k++) { const t = k / 5, px = p0[0] + (p1[0] - p0[0]) * t, py = p0[1] + (p1[1] - p0[1]) * t; ctx.moveTo(px - 1.5 * z, py); ctx.lineTo(px + 1.5 * z, py - 17 * z); }
+  ctx.stroke();
+  const d = worldToScreen(x + 2.2, y + 2.4);
+  ctx.strokeStyle = '#4a3320'; ctx.lineWidth = 1.6 * z; ctx.beginPath();
+  ctx.moveTo(d[0], d[1]); ctx.lineTo(d[0], d[1] - 15 * z); ctx.moveTo(d[0] - 5 * z, d[1] - 10 * z); ctx.lineTo(d[0] + 5 * z, d[1] - 10 * z); ctx.stroke();
+  ellipse(d[0], d[1] - 9 * z, 3 * z, 4.5 * z, '#c9a85e'); ellipse(d[0], d[1] - 15.5 * z, 2.2 * z, 2.2 * z, '#c9a85e');
+  if (era < 4) flag(worldToScreen(x + 2.85, y + 2.85), 34, TEAM_COLORS[team], G.time + b.id);
+}
+
+// Estábulo (3x3, Era III+): celeiro comprido (cumeeira em y) com o portão
+// grande no oitão da frente, porta do palheiro, feno e um cercado. III tábuas
+// vermelhas e telha · IV pedra e ardósia · V pedra lavrada.
+const HAY = ['#e2c55a', '#c4a43c', '#a68a2e'];
+function drawStable(b) {
+  const { x, y, team } = b, era = Math.max(3, eraOf(b)), z = cam.zoom;
+  floor(x, y, 3, 3, SHADOW);
+  const X = x + 0.35, Y = y + 0.3, W = 1.6, D = 2.15, F = Y + D, R = X + W, C = X + W / 2;
+  // cercado (atrás do celeiro na direita): traçados, como a cerca da fazenda
+  const fence = pts => { ctx.beginPath(); pts.forEach(([i, j], k) => { const p = worldToScreen(x + i, y + j); k ? ctx.lineTo(p[0], p[1] - 4 * z) : ctx.moveTo(p[0], p[1] - 4 * z); }); ctx.stroke(); };
+  ctx.strokeStyle = era >= 4 ? '#6e5a44' : '#7a5634'; ctx.lineWidth = 1.3 * z;
+  fence([[2.15, 0.25], [2.9, 0.25], [2.9, 1.5]]);
+  const H = [0, 0, 0, 15, 16, 22][era];
+  if (era === 3) { box(X, Y, W, D, 4, SOCLE); box(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, H - 4, BARN, 4); }   // celeiro de tábuas vermelhas: separa do quartel
+  else eraBody(era, X, Y, W, D, H);
+  const RF = eraRoof(era);
+  gable(X - 0.12, Y - 0.1, W + 0.24, D + 0.2, H, 15, RF[0], RF[1], eraEnd(era), 'y');
+  if (era >= 5) { finial(C, F + 0.1, H + 15); finial(C, Y - 0.1, H + 15); }
+  // portão grande com o X claro e a porta do palheiro em cima
+  panelL(C - 0.44, C + 0.44, F + 0.001, 0, 13.4, era <= 3 ? TEAM_COLORS[team] : era >= 5 ? GILT[0] : TIMBER);
+  panelL(C - 0.38, C + 0.38, F + 0.002, 0, 12, '#3a2616');
+  const a = lift(C - 0.38, F, 0), c = lift(C + 0.38, F, 0), a2 = lift(C - 0.38, F, 12), c2 = lift(C + 0.38, F, 12);
+  ctx.strokeStyle = '#e9e2cf'; ctx.lineWidth = 1.3 * z; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c2[0], c2[1]); ctx.moveTo(c[0], c[1]); ctx.lineTo(a2[0], a2[1]); ctx.stroke();
+  panelL(C - 0.14, C + 0.14, F + 0.002, H + 2, H + 7, '#2a1c12');
+  for (const c of [Y + 0.5, Y + 1.1, Y + 1.7]) windowR(R + 0.003, c, 7, 10, 0.16);
+  if (era >= 4) banner(C + 0.62, F + 0.004, H - 1, 9, team, era >= 5);
+  // feno na frente da lateral
+  box(x + 2.3, y + 1.6, 0.3, 0.45, 6, HAY); box(x + 2.3, y + 2.15, 0.3, 0.45, 6, HAY); box(x + 2.3, y + 1.85, 0.3, 0.45, 6, HAY, 6);
+  ctx.strokeStyle = era >= 4 ? '#6e5a44' : '#7a5634'; ctx.lineWidth = 1.3 * z;
+  fence([[2.9, 1.5], [2.9, 2.9], [2.2, 2.9]]);
+  if (era < 4) flag(worldToScreen(x + 2.9, y + 0.25), 26, TEAM_COLORS[team], G.time + b.id);
+}
+
+function smoke(sx, sy) {
+  const z = cam.zoom;
+  for (let i = 0; i < 3; i++) {
+    const t = (G.time * 0.6 + i / 3) % 1;
+    ctx.fillStyle = `rgba(200,200,200,${0.45 * (1 - t)})`;
+    ctx.beginPath(); ctx.arc(sx + Math.sin(t * 6 + i) * 3 * z, sy - (34 + t * 22) * z, (3 + t * 4) * z, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// Ferreiro (2x2, Era II+): oficina baixa de lado, chaminé grossa com fumaça
+// (animada, fora do cache), a boca da forja aberta na frente com um brilho
+// laranja discreto no chão (parado, dentro do cache), bigorna e tina.
+function drawBlacksmith(b) {
+  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom;
+  floor(x, y, 2, 2, SHADOW);
+  const X = x + 0.25, Y = y + 0.3, W = 1.5, D = 1.15, F = Y + D, R = X + W;
+  const H = [0, 0, 10, 11, 12, 16][era], chim = H + 17;
+  box(X + 0.08, Y + 0.08, 0.34, 0.34, chim, era <= 2 ? SOCLE : era >= 5 ? ASHLAR : DARK_STONE);   // chaminé (fundo)
+  eraBody(era, X, Y, W, D, H);
+  const RF = eraRoof(era);
+  gable(X - 0.1, Y - 0.1, W + 0.2, D + 0.2, H, 9, RF[0], RF[1], eraEnd(era), 'x');
+  box(X + 0.08, Y + 0.08, 0.34, 0.34, chim - H - 4, era <= 2 ? SOCLE : era >= 5 ? ASHLAR : DARK_STONE, H + 4);   // chaminé acima do telhado
+  if (era >= 5) { finial(R + 0.1, Y + D / 2, H + 9); }
+  const [sx, sy] = worldToScreen(X + 0.25, Y + 0.25);
+  animated(smoke, sx, sy - (chim - 30) * z);
+  // forja: boca escura, brasa laranja e luz no chão
+  const g = worldToScreen(X + 0.6, F + 0.25);
+  ellipse(g[0], g[1], 14 * z, 5 * z, 'rgba(255,140,60,.18)');
+  panelL(X + 0.3, X + 0.9, F + 0.002, 0, 8, '#22160e');
+  panelL(X + 0.4, X + 0.8, F + 0.003, 0.5, 4, '#ff8a3a');
+  panelL(X + 0.46, X + 0.74, F + 0.004, 0.5, 2, '#ffd27a');
+  panelL(X + 0.26, X + 0.94, F + 0.003, 8, 9.4, era <= 3 ? TEAM_COLORS[team] : era >= 5 ? GILT[0] : TIMBER);   // verga
+  windowL(X + 1.2, F + 0.003, 5, 8.5, 0.14);
+  if (era >= 4) banner(X + 1.2, F + 0.005, H - 1, 6, team, era >= 5);
+  // bigorna e tina
+  box(x + 1.82, y + 1.2, 0.14, 0.3, 4, ['#3c3f44', '#2c2e32', '#222427']);
+  box(x + 1.78, y + 1.1, 0.22, 0.5, 2.5, ['#55595f', '#3c3f44', '#2c2e32'], 4);
+  box(x + 1.4, y + 1.7, 0.24, 0.24, 4, WOOD_DARK);
+  if (era < 4) { const p = worldToScreen(R - 0.05, Y + 0.1); ctx.fillStyle = TEAM_COLORS[team]; ctx.fillRect(p[0] - 1 * z, p[1] - (H + 1) * z, 5 * z, 7 * z); }   // placa do time
+}
+
+// Capela (2x2, Era III+): nave (cumeeira em x) e torre do sino com cruz; em
+// volta, um brilho suave mostra a área de cura. III reboco e telha · IV pedra
+// e ardósia, flecha alta · V pedra lavrada, rosácea e cruz dourada.
 function drawChapel(b) {
-  const { x, y, team } = b;
+  const { x, y, team } = b, era = Math.max(3, eraOf(b)), z = cam.zoom;
   floor(x, y, 2, 2, SHADOW);
   floor(x + 0.1, y + 0.1, 1.8, 1.8, 'rgba(190,230,170,.35)');
-  box(x + 0.2, y + 0.55, 1.6, 1.2, 20, PLASTER);                           // nave
-  pyramid(x + 0.12, y + 0.47, 1.76, 1.36, 20, 18, TILE_ROOF[0], TILE_ROOF[1]);
-  doorway([x + 0.8, y + 1.75], [x + 1.2, y + 1.75], 12, '#4a3522');
-  const [wx, wy] = worldToScreen(x + 1.8, y + 1.15);                       // vitral redondo
-  ctx.fillStyle = '#8fd0ff'; ctx.beginPath(); ctx.arc(wx, wy - 13 * cam.zoom, 3.2 * cam.zoom, 0, Math.PI * 2); ctx.fill();
-  box(x + 0.25, y + 0.1, 0.55, 0.55, 38, STONE);                           // torre do sino
-  pyramid(x + 0.2, y + 0.05, 0.65, 0.65, 38, 16, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
-  const [cx, cy] = worldToScreen(x + 0.525, y + 0.375), z = cam.zoom, top = cy - 56 * z;
-  ctx.strokeStyle = '#e9d9a6'; ctx.lineWidth = 1.8 * z;                     // cruz
+  const TH = [0, 0, 0, 38, 42, 48][era], spire = [0, 0, 0, 14, 22, 24][era];
+  const towerM = era === 3 ? PLASTER : era >= 5 ? ASHLAR : STONE;
+  box(x + 0.25, y + 0.1, 0.55, 0.55, TH, towerM);                          // torre do sino (fundo)
+  if (era === 3) halfTimber(x + 0.25, y + 0.1, 0.55, 0.55, TH - 10, TH);
+  panelL(x + 0.42, x + 0.63, y + 0.65 + 0.002, TH - 9, TH - 3, '#2a221c');   // sineira
+  const RT = eraRoof(era);
+  pyramid(x + 0.2, y + 0.05, 0.65, 0.65, TH, spire, RT[0], RT[1]);
+  const X = x + 0.2, Y = y + 0.55, W = 1.6, D = 1.2, F = Y + D, R = X + W;
+  const H = [0, 0, 0, 16, 18, 20][era];
+  if (era === 3) { box(X, Y, W, D, 4, SOCLE); box(X + 0.02, Y + 0.02, W - 0.04, D - 0.04, H - 4, PLASTER, 4); }
+  else eraBody(era, X, Y, W, D, H);
+  gable(X - 0.08, Y - 0.08, W + 0.16, D + 0.16, H, 14, RT[0], RT[1], eraEnd(era), 'x');
+  eraDoor(era, team, X + 0.8, 0.16, F, 11);
+  for (const c of [X + 0.35, X + 1.25]) windowL(c, F + 0.003, 7, 13, 0.1);
+  const [wx, wy] = worldToScreen(R, Y + D / 2);                              // vitral redondo no oitão
+  if (era >= 5) { ctx.fillStyle = GILT[1]; ctx.beginPath(); ctx.arc(wx, wy - 14 * z, 4.6 * z, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#8fd0ff'; ctx.beginPath(); ctx.arc(wx, wy - 14 * z, (era >= 5 ? 3.6 : 3.2) * z, 0, Math.PI * 2); ctx.fill();
+  if (era >= 4) banner(X + 1.25, F + 0.004, H - 1, 7, team, era >= 5);
+  const [cx, cy] = worldToScreen(x + 0.525, y + 0.375), top = cy - (TH + spire + 2) * z;
+  ctx.strokeStyle = era >= 5 ? GILT[0] : '#e9d9a6'; ctx.lineWidth = 1.8 * z;   // cruz
   ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, top - 10 * z); ctx.moveTo(cx - 3.5 * z, top - 7 * z); ctx.lineTo(cx + 3.5 * z, top - 7 * z); ctx.stroke();
+  if (era < 4) flag(lift(R + 0.08, Y + D / 2, H + 14), 9, TEAM_COLORS[team], G.time + b.id);
 }
 
-// Torre de pedra (Era IV): mais larga e alta, topo com ameias e estandarte
-function drawStoneTower(b) {
-  const { x, y, team } = b;
+// Torre (1x1, Era II+): II vigia de madeira sobre pernas · III base de pedra
+// e guarita de enxaimel com telha · IV pedra com ameias e ardósia · V pedra
+// lavrada com cornija e remate dourado. O telhado deixou de ser da cor do
+// time: ela vai na bandeirinha (II–III) e no estandarte (IV–V).
+function drawTower(b) {
+  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom;
   floor(x, y, 1, 1, SHADOW);
-  box(x + 0.06, y + 0.06, 0.88, 0.88, 12, DARK_STONE);              // base mais larga
-  box(x + 0.12, y + 0.12, 0.76, 0.76, 56, STONE);
-  box(x + 0.02, y + 0.02, 0.96, 0.96, 6, STONE, 56);                 // plataforma
-  for (const [i, j] of [[0.02, 0.02], [0.4, 0.02], [0.78, 0.02], [0.02, 0.4], [0.02, 0.78], [0.78, 0.4], [0.4, 0.78], [0.78, 0.78]])
-    box(x + i, y + j, 0.2, 0.2, 7, STONE, 62);                       // ameias
-  doorway([x + 0.36, y + 0.88], [x + 0.64, y + 0.88], 9, '#2a221c');
-  const [sx, sy] = worldToScreen(x + 0.94, y + 0.5), z = cam.zoom;   // estandarte pendurado
-  ctx.fillStyle = TEAM_COLORS[team];
-  ctx.beginPath(); ctx.moveTo(sx - 4 * z, sy - 50 * z); ctx.lineTo(sx + 4 * z, sy - 54 * z); ctx.lineTo(sx + 4 * z, sy - 36 * z); ctx.lineTo(sx, sy - 31 * z); ctx.lineTo(sx - 4 * z, sy - 32 * z); ctx.fill();
   const [cx, cy] = worldToScreen(x + 0.5, y + 0.5);
-  flag([cx, cy - 70 * z], 12, TEAM_COLORS[team], G.time + b.id);
+  if (era === 2) {
+    const leg = (i, j) => box(x + i, y + j, 0.1, 0.1, 34, LOG);
+    leg(0.18, 0.18); leg(0.72, 0.18); leg(0.18, 0.72);
+    const a = lift(x + 0.23, y + 0.77, 4), c = lift(x + 0.77, y + 0.77, 28), a2 = lift(x + 0.77, y + 0.77, 4), c2 = lift(x + 0.23, y + 0.77, 28);
+    leg(0.72, 0.72);
+    ctx.strokeStyle = '#5e4228'; ctx.lineWidth = 1.3 * z; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(c2[0], c2[1]); ctx.stroke();
+    box(x + 0.1, y + 0.1, 0.8, 0.8, 3, WOOD, 34);                         // plataforma
+    box(x + 0.12, y + 0.12, 0.76, 0.76, 7, WOOD, 37);                      // parapeito
+    for (const [i, j] of [[0.12, 0.12], [0.8, 0.12], [0.12, 0.8], [0.8, 0.8]]) box(x + i, y + j, 0.08, 0.08, 9, LOG, 44);
+    pyramid(x + 0.05, y + 0.05, 0.9, 0.9, 53, 12, SHINGLE[0], SHINGLE[1]);
+    flag([cx, cy - 66 * z], 10, TEAM_COLORS[team], G.time + b.id);
+    return;
+  }
+  if (era === 3) {
+    box(x + 0.15, y + 0.15, 0.7, 0.7, 30, STONE);
+    box(x + 0.1, y + 0.1, 0.8, 0.8, 14, PLASTER, 30);                       // guarita
+    halfTimber(x + 0.1, y + 0.1, 0.8, 0.8, 30, 44);
+    panelL(x + 0.36, x + 0.64, y + 0.9 + 0.003, 34, 39, '#2a221c');
+    pyramid(x + 0.03, y + 0.03, 0.94, 0.94, 44, 16, TILE_ROOF[0], TILE_ROOF[1]);
+    doorway([x + 0.35, y + 0.86], [x + 0.62, y + 0.86], 7, '#2a221c');
+    flag([cx, cy - 66 * z], 10, TEAM_COLORS[team], G.time + b.id);
+    return;
+  }
+  const M = era >= 5 ? ASHLAR : STONE;
+  box(x + 0.15, y + 0.15, 0.7, 0.7, 40, M);
+  if (era >= 5) box(x + 0.12, y + 0.12, 0.76, 0.76, 1.3, M, 20);
+  box(x + 0.08, y + 0.08, 0.84, 0.84, 6, M, 40);                            // plataforma
+  for (const [i, j] of [[0.08, 0.08], [0.72, 0.08], [0.08, 0.72], [0.72, 0.72]])
+    box(x + i, y + j, 0.2, 0.2, 5, M, 46);                                  // ameias
+  doorway([x + 0.35, y + 0.86], [x + 0.62, y + 0.86], 7, '#2a221c');
+  pyramid(x + 0.05, y + 0.05, 0.9, 0.9, 51, 14, SLATE_ROOF[0], SLATE_ROOF[1]);
+  if (era >= 5) finial(x + 0.5, y + 0.5, 65);
+  banner(x + 0.5, y + 0.85 + 0.004, 38, 12, team, era >= 5);
 }
 
-// Oficina de cerco: galpão aberto de madeira com uma máquina em obra
+// Torre de pedra (1x1, Era IV+): mais larga e alta, topo com ameias e
+// estandarte. V: pedra lavrada, soco, mata-cães sob as ameias e barra dourada.
+function drawStoneTower(b) {
+  const { x, y, team } = b, rich = eraOf(b) >= 5, M = rich ? ASHLAR : STONE;
+  floor(x, y, 1, 1, SHADOW);
+  box(x + 0.06, y + 0.06, 0.88, 0.88, 12, rich ? SOCLE : DARK_STONE);     // base mais larga
+  box(x + 0.12, y + 0.12, 0.76, 0.76, 44, M, 12);
+  if (rich) for (let k = 0; k < 3; k++) box(x + 0.05, y + 0.05, 0.9, 0.9, 1.4, M, 49 + k * 2.4);   // mata-cães em degraus
+  box(x + 0.02, y + 0.02, 0.96, 0.96, 6, M, 56);                             // plataforma
+  for (const [i, j] of [[0.02, 0.02], [0.4, 0.02], [0.78, 0.02], [0.02, 0.4], [0.02, 0.78], [0.78, 0.4], [0.4, 0.78], [0.78, 0.78]])
+    box(x + i, y + j, 0.2, 0.2, 7, M, 62);                                   // ameias
+  doorway([x + 0.36, y + 0.88], [x + 0.64, y + 0.88], 9, '#2a221c');
+  panelL(x + 0.46, x + 0.54, y + 0.88 + 0.002, 26, 34, '#1f1a16');          // seteira
+  bannerOn(true, x + 0.88 + 0.004, y + 0.5, 50, 17, team, rich);
+}
+
+// Oficina de cerco (3x3, Era IV+): galpão aberto com paredes de pedra atrás,
+// telhado de ardósia no canto e a máquina em obra no pátio (IV catapulta,
+// V bombarda). Estandarte do time na parede do fundo.
+const BRONZE = faces('#9a7440');
 function drawSiegeWorkshop(b) {
-  const { x, y, team } = b;
+  const { x, y, team } = b, rich = eraOf(b) >= 5, M = rich ? ASHLAR : STONE, z = cam.zoom;
   floor(x, y, 3, 3, SHADOW);
   floor(x + 0.15, y + 0.15, 2.7, 2.7, 'rgba(120,92,58,.55)');
-  box(x + 0.2, y + 0.2, 2.6, 0.25, 18, WOOD);                         // parede de trás
-  box(x + 0.2, y + 0.45, 0.25, 2.35, 18, WOOD);
+  box(x + 0.2, y + 0.2, 2.6, 0.25, 18, M);                            // parede de trás
+  box(x + 0.2, y + 0.45, 0.25, 2.35, 18, M);
+  if (rich) { box(x + 0.17, y + 0.17, 2.66, 0.31, 1.3, M, 16.7); box(x + 0.17, y + 0.45, 0.31, 2.38, 1.3, M, 16.7); }
   box(x + 2.1, y + 2.3, 0.6, 0.35, 6, SCAFFOLD);                     // toras
   box(x + 2.15, y + 2.32, 0.5, 0.3, 5, SCAFFOLD, 6);
   box(x + 1.35, y + 0.45, 0.15, 0.15, 24, WOOD); box(x + 0.45, y + 1.35, 0.15, 0.15, 24, WOOD);   // pilares
-  pyramid(x + 0.05, y + 0.05, 1.6, 1.6, 24, 16, THATCH[0], THATCH[2]);   // telhado só no canto de trás
-  box(x + 1.3, y + 1.6, 1.3, 0.35, 5, WOOD);                          // catapulta em obra no pátio
-  box(x + 1.85, y + 1.6, 0.2, 0.35, 18, WOOD, 5);
-  box(x + 1.1, y + 1.72, 1.7, 0.12, 3, ['#6b4a2b', '#5a3b22', '#4a3018'], 21);
-  box(x + 1.15, y + 1.66, 0.3, 0.25, 4, STONE, 24);
-  box(x + 0.5, y + 2.4, 0.9, 0.3, 5, DARK_STONE); box(x + 0.6, y + 2.42, 0.7, 0.26, 4, DARK_STONE, 5);   // pedras de munição
-  const [cx, cy] = worldToScreen(x + 1.5, y + 1.5);
-  flag([cx, cy - 50 * cam.zoom], 12, TEAM_COLORS[team], G.time + b.id);
+  pyramid(x + 0.05, y + 0.05, 1.6, 1.6, 24, 16, SLATE_ROOF[0], SLATE_ROOF[1]);   // telhado só no canto de trás
+  if (rich) finial(x + 0.85, y + 0.85, 40);
+  banner(x + 2.2, y + 0.45 + 0.004, 16, 9, team, rich);
+  if (!rich) {
+    box(x + 1.3, y + 1.6, 1.3, 0.35, 5, WOOD);                          // catapulta em obra no pátio
+    box(x + 1.85, y + 1.6, 0.2, 0.35, 18, WOOD, 5);
+    box(x + 1.1, y + 1.72, 1.7, 0.12, 3, ['#6b4a2b', '#5a3b22', '#4a3018'], 21);
+    box(x + 1.15, y + 1.66, 0.3, 0.25, 4, STONE, 24);
+    box(x + 0.5, y + 2.4, 0.9, 0.3, 5, DARK_STONE); box(x + 0.6, y + 2.42, 0.7, 0.26, 4, DARK_STONE, 5);   // pedras de munição
+  } else {
+    box(x + 1.35, y + 1.62, 1.1, 0.32, 4, WOOD);                        // reparo da bombarda
+    for (const wx of [1.5, 2.25]) { const p = worldToScreen(x + wx, y + 1.96); ellipse(p[0], p[1] - 3 * z, 3.4 * z, 3.4 * z, '#4a3320'); }
+    box(x + 1.2, y + 1.66, 1.3, 0.24, 4.5, BRONZE, 4);                  // cano de bronze
+    box(x + 1.14, y + 1.63, 0.1, 0.3, 5.5, BRONZE, 3.5);                // boca
+    for (const [i, j] of [[0.7, 2.5], [0.9, 2.55], [0.8, 2.38]]) { const p = worldToScreen(x + i, y + j); ellipse(p[0], p[1] - 2.2 * z, 2.6 * z, 2.4 * z, '#2c2e32'); }   // balas
+  }
 }
