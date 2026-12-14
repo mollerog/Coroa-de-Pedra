@@ -6,11 +6,11 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS } from '../config.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES } from '../config.js';
 import { fogOn, canSee } from '../fog.js';
-import { G, cam, view, tileIndex, inBounds } from '../state.js';
+import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
-import { canPlace, ghostPosition, isLine, plannedLine, overMax, wideTiles } from '../buildings.js';
+import { canPlace, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles } from '../buildings.js';
 import { ctx, ellipse, floor, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
@@ -166,6 +166,7 @@ function drawPlacementGhost() {
       drawBuilding({ type: G.placing, team: 0, x: i, y: j, size: 1, progress: 1, wall: true, links, dir: G.wallDir });
     }
     ctx.globalAlpha = 1;
+    if (G.lineStart) drawLineCost(tiles);
     return;
   }
   const [gx, gy] = ghostPosition(...G.hover);
@@ -179,6 +180,20 @@ function drawPlacementGhost() {
   }
   drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir, flip: G.flip });
   ctx.globalAlpha = 1;
+}
+
+// Traço de muralha: quantas peças e o custo total, junto do fim do traço (vermelho se não dá para pagar)
+function drawLineCost(tiles) {
+  const { ok, cost } = lineInfo(G.placing, tiles);
+  if (!ok.length) return;
+  const text = `${ok.length} peça${ok.length > 1 ? 's' : ''} · ` + Object.entries(cost).map(([k, v]) => `${v} ${RESOURCE_NAMES[k]}`).join(' · ');
+  const [hx, hy] = tiles[tiles.length - 1];
+  const [x, y0] = worldToScreen(hx + 0.5, hy + 0.5), y = y0 - 34 * cam.zoom - 10;
+  ctx.font = '700 13px "Alegreya Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 14;
+  ctx.fillStyle = 'rgba(20,14,6,.82)'; ctx.fillRect(x - w / 2, y - 10, w, 20);
+  ctx.fillStyle = canAfford(cost) ? '#f3e6c4' : '#ff7a66';
+  ctx.fillText(text, x, y + 1);
 }
 
 function drawEffects() {
