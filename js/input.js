@@ -45,7 +45,12 @@ export function setupInput() {
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); drag = null; pinch = null; selectionBox.active = false; });
+  // Menu do navegador: bloqueado na página inteira durante a partida. No
+  // Windows ele abre ao SOLTAR o botão direito, sobre o que estiver embaixo
+  // do mouse; arrastando a câmera, o soltar caía na barra, no painel ou no
+  // minimapa, fora do canvas, e o menu abria
   canvas.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('contextmenu', e => { if (app.running) e.preventDefault(); }, true);
   // A borda é a da janela, não a do canvas: a barra de cima e o painel de baixo
   // ficam entre o canvas e a borda da tela, e o mouse lá não contava
   addEventListener('pointermove', e => { mouseAt = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null; });
