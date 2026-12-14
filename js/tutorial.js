@@ -249,7 +249,9 @@ export function initTutorialUI(quit) {
   panel.innerHTML = `<div class="tp-head"><span class="tp-n"></span><button id="tutSkip">Pular passo</button><button id="tutQuit">Sair</button></div><div class="tp-body"></div>`;
   const ring = document.createElement('div');
   ring.id = 'tutRing'; ring.hidden = true;
-  view.append(ring, panel);
+  const arrow = document.createElement('div');   // alvo fora da tela: seta na borda apontando para ele
+  arrow.id = 'tutArrow'; arrow.hidden = true;
+  view.append(ring, arrow, panel);
   $('tutSkip').onclick = () => { sfx('click'); skipStep(); };
   $('tutQuit').onclick = () => {
     if (performance.now() > quitArmed) { quitArmed = performance.now() + 3000; $('tutQuit').textContent = 'Sair? Toque de novo'; return; }
@@ -258,12 +260,13 @@ export function initTutorialUI(quit) {
 }
 
 export function tickTutorialUI() {
-  const panel = $('tutPanel'), ring = $('tutRing');
+  const panel = $('tutPanel'), ring = $('tutRing'), arrow = $('tutArrow');
   if (!panel) return;
-  const T = G && G.tutorial, on = !!T && app.running && !G.over && !G.title;
+  const T = G && G.tutorial, on = !!T && app.running && !app.paused && !G.over && !G.title;   // pausa: some tudo (nada por cima do menu)
   document.querySelectorAll('.tut-hi').forEach(el => el.classList.remove('tut-hi'));
   $('app').classList.toggle('tutorial', on);
   panel.hidden = !on;
+  arrow.hidden = true;
   if (!on) { ring.hidden = true; return; }
   if (quitArmed && performance.now() > quitArmed) { quitArmed = 0; $('tutQuit').textContent = 'Sair'; }
   const step = STEPS[T.i];
@@ -281,11 +284,17 @@ export function tickTutorialUI() {
   const e = hi.at;
   if (!e || e.dead) { ring.hidden = true; return; }
   const size = e.size || 1, [sx, sy] = worldToScreen(e.kind === 'u' ? e.x : e.x + size / 2, e.kind === 'u' ? e.y : e.y + size / 2);
-  const r = Math.max(18, size * 34 * cam.zoom);
-  const x = Math.max(r, Math.min(view.w - r, sx)), y = Math.max(r, Math.min(view.h - r, sy - (e.kind === 'u' ? 10 * cam.zoom : 0)));
-  ring.hidden = false;
-  ring.style.cssText = `left:${x - r}px;top:${y - r}px;width:${2 * r}px;height:${2 * r}px`;
-  ring.classList.toggle('edge', x !== sx || Math.abs(y - sy) > 20);
+  const r = Math.max(18, size * 34 * cam.zoom), cy = sy - (e.kind === 'u' ? 10 * cam.zoom : 0);
+  // O anel fica sempre no alvo (anda com a câmera); fora da tela, uma seta na borda mostra a direção
+  if (sx >= 0 && sx <= view.w && cy >= 0 && cy <= view.h) {
+    ring.hidden = false;
+    ring.style.cssText = `left:${sx - r}px;top:${cy - r}px;width:${2 * r}px;height:${2 * r}px`;
+    return;
+  }
+  ring.hidden = true;
+  const m = 30, ax = Math.max(m, Math.min(view.w - m, sx)), ay = Math.max(m, Math.min(view.h - m, cy));
+  arrow.hidden = false;
+  arrow.style.cssText = `left:${ax - 18}px;top:${ay - 18}px;transform:rotate(${Math.atan2(cy - ay, sx - ax)}rad)`;
 }
 
 // O que a pessoa aprendeu (tela final)
