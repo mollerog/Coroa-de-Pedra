@@ -487,3 +487,42 @@ function separatePair(a, b, dt) {
     if (b.working) shoveWorker(b, nx * s, ny * s); else shove(b, nx * s, ny * s);
   }
 }
+
+// ---------------------------------------------------------------------
+// CAMINHO DEPOIS QUE UM BLOQUEIO CAI (decisão de 14/12): quando some um
+// prédio, muralha ou portão (kill guarda o lote em G.freed), refaz só os
+// caminhos que podem encurtar: os que dão uma volta maior que ir reto até
+// o lote liberado e de lá ao fim (elipse). O fim do caminho continua o
+// mesmo; o novo só entra se for mais curto. Quem está lutando já refaz o
+// caminho a cada 1 s. No máximo REPATH_MAX buscas por bloqueio.
+// ---------------------------------------------------------------------
+const REPATH_MAX = 60;
+const lenOf = (x, y, pts) => { let d = 0; for (const [px, py] of pts) { d += Math.hypot(px - x, py - y); x = px; y = py; } return d; };
+const toRect = (x, y, r) => Math.hypot(Math.max(r.x - x, 0, x - (r.x + r.size)), Math.max(r.y - y, 0, y - (r.y + r.size)));
+const toRectFrom = (x, y, ex, ey, r) => toRect(x, y, r) + toRect(ex, ey, r);
+export function repathFreed() {
+  const rects = G.freed; G.freed = null;
+  let budget = REPATH_MAX * rects.length;
+  const helps = (x, y, ex, ey, len) => rects.some(r => toRectFrom(x, y, ex, ey, r) + 1.5 < len);
+  for (const u of G.units) {
+    if (budget <= 0) break;
+    if (u.dead || u.state === 'attack' || !u.path || u.path.length < 2) continue;
+    const tiles = u.path.map(([px, py]) => [px + 0.5, py + 0.5]), [ex, ey] = tiles[tiles.length - 1];
+    const len = lenOf(u.x, u.y, tiles);
+    if (!helps(u.x, u.y, ex, ey, len)) continue;
+    budget--;
+    const p = findPath(u.x, u.y, { x: Math.floor(ex), y: Math.floor(ey) }, true, false, u.team);
+    if (p && p.length && lenOf(u.x, u.y, p.map(([px, py]) => [px + 0.5, py + 0.5])) < len - 1) { u.path = p; u.detour = DETOUR_CHECK; }
+  }
+  for (const m of marches.values()) {
+    if (budget <= 0) break;
+    if (m.done || m.path.length < 1) continue;
+    const [ex, ey] = m.path[m.path.length - 1], len = lenOf(m.x, m.y, m.path);
+    if (!helps(m.x, m.y, ex, ey, len)) continue;
+    budget--;
+    const p = findPath(Math.floor(m.x), Math.floor(m.y), { x: Math.floor(ex), y: Math.floor(ey) }, true, true, m.team);
+    if (!p || !p.length) continue;
+    const lp = straighten(m.x, m.y, p, m.team);
+    if (lenOf(m.x, m.y, lp) < len - 1) m.path = lp;
+  }
+}

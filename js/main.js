@@ -11,7 +11,7 @@ import { unlockAudio } from './audio.js';
 import { generateMap, parseMapCode, mapCode } from './map.js';
 import { MAP_SIZES, setMapSize } from './config.js';
 import { updateUnit } from './units.js';
-import { separateUnits } from './movement.js';
+import { separateUnits, repathFreed } from './movement.js';
 import { updateBuilding } from './buildings.js';
 import { updateAI, createAIState } from './enemy.js';
 import { canvas } from './render/draw.js';
@@ -101,6 +101,7 @@ function updateGame(dt) {
   for (const b of [...G.buildings]) if (!b.dead) updateBuilding(b, dt);
   for (const u of [...G.units]) if (!u.dead) updateUnit(u, dt);
   separateUnits(dt);
+  if (G.freed) repathFreed();
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
   updateAI(dt);
 }

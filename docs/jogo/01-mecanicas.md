@@ -128,6 +128,10 @@ mínimo 1
 - **Prédio inimigo fora da vista** aparece como foi visto da última vez: vida, obra e era daquele momento. Se for destruído na névoa, continua aparecendo até você ver o lugar. Prédio feito na névoa só aparece quando for visto. Dá para clicar nele (para atacar), e o painel mostra o que você viu. A lembrança vai no save.
 - **Defesas só atiram no que o dono vê agora:** Torre, Balista e Base escolhem alvo só entre as unidades em casas visíveis para o time (a visão de qualquer unidade ou prédio dele conta). Na prática, isso pesa na Balista com Seteiras (alcance 10,5 contra 9,5 de visão própria). A IA usa a visão dela, refeita a cada ~1 s. Sem névoa, vale tudo.
 
+## Caminho depois que algo cai
+
+- Quando um prédio, muralha ou portão some, quem está andando por um desvio que esse buraco pode encurtar refaz o caminho até o mesmo destino, e só troca se o novo for mais curto. Vale para unidade sozinha e para grupo em formação. Quem está lutando já refaz o caminho a cada 1 s.
+
 ## Formações (grupo de 2 ou mais)
 
 | Formação | Como fica |

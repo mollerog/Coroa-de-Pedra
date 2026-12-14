@@ -67,6 +67,7 @@ export function kill(e) {
   } else if (e.kind === 'b') {
     G.buildings = G.buildings.filter(o => o !== e);
     if (!DEF[e.type].onOre) markTiles(e, null);
+    if (!e.walkable && !DEF[e.type].onOre) (G.freed ||= []).push({ x: e.x, y: e.y, size: e.size });   // bloqueio caiu: refaz caminhos afetados (repathFreed)
     else { const r = G.resources.find(o => o.id === e.oreId); if (r) delete r.mineId; }
     G.effects.push({ kind: 'dust', x: e.x + e.size / 2, y: e.y + e.size / 2, t: 0, duration: 0.8 });
     redrawMinimapBase();
