@@ -23,7 +23,7 @@ import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt, attackMoveAt } from './commands.js';
 import { placeBuilding, placeWall, isLine, canRotate, rotateWall } from './buildings.js';
-import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, vmgrOpen, closeVillagerPanel, toast } from './ui.js';
+import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, cycleFormation, vmgrOpen, closeVillagerPanel, toast } from './ui.js';
 import { sfx } from './audio.js';
 
 export const keysDown = new Set();
@@ -100,6 +100,7 @@ export function setupInput() {
     if (k === 'h' && app.running && !app.paused) goHome(true);
     if (k === 'r' && app.running && !app.paused && canRotate(G.placing) && !e.ctrlKey && !e.metaKey) { rotateWall(); refreshActions(); }
     if (k === 'c' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) selectBuilder();   // encarregado de obras
+    if (k === 'f' && app.running && !app.paused && !e.ctrlKey && !e.metaKey && G.selection.filter(u => u.kind === 'u' && u.team === 0).length > 1) cycleFormation();
     // Q = atacar movendo (depois clique no destino). A é câmera (WASD).
     if (k === 'q' && app.running && !app.paused && G.selection.some(u => u.kind === 'u' && u.team === 0 && u.type !== 'villager' && u.type !== 'healer')) {
       G.attackMove = true; refreshActions();

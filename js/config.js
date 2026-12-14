@@ -28,6 +28,13 @@ export const TEAM_COLORS_DARK = ['#1d4b9a', '#86241b'];
 export const START_RESOURCES = { food: 200, wood: 200, gold: 100 };
 // Teto de população por time; depende do tamanho do mapa (setMapSize)
 export let MAX_POP = 70;
+// Formações do grupo (botão Formação / tecla F). A IA usa sempre o Retângulo.
+export const FORMATIONS = {
+  rect:   { name: 'Retângulo', tip: 'corpo a corpo na frente, quem atira atrás' },
+  line:   { name: 'Linha',     tip: 'larga e rasa: todos na frente ao mesmo tempo' },
+  box:    { name: 'Caixa',     tip: 'corpo a corpo por fora; arqueiros, cerco e curandeiros protegidos no meio' },
+  spread: { name: 'Espalhada', tip: 'vãos entre as unidades: a catapulta acerta menos gente' },
+};
 export const DEMOLISH = { refund: 0.5, calm: 10, confirm: 3 };   // derrubar pronto: devolve 50% × vida, não sob ataque (s sem dano), 2º toque em até 3 s
 export let ZOOM_FLOOR = 0.45;          // zoom mais afastado possível; depende do mapa (setMapSize)
 export const FAR_ZOOM = 0.4;           // abaixo disto (só cabe nos mapas médio e grande) as unidades viram bonecos simples

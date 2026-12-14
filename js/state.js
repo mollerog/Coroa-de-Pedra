@@ -27,6 +27,9 @@ export const prefs = {
   set fog(v) { localStorage.setItem('cp_fog', v ? '1' : '0'); },
   get mapSize() { const v = localStorage.getItem('cp_map'); return v === 'medium' || v === 'large' ? v : 'small'; },
   set mapSize(v) { localStorage.setItem('cp_map', v); },
+  // Formação do jogador (FORMATIONS em config.js)
+  get formation() { const v = localStorage.getItem('cp_form'); return ['rect', 'line', 'box', 'spread'].includes(v) ? v : 'rect'; },
+  set formation(v) { localStorage.setItem('cp_form', v); },
   // Última escolha de trapaças do Debug mestre
   get cheats() { try { return JSON.parse(localStorage.getItem('cp_cheats')) || {}; } catch { return {}; } },
   set cheats(v) { localStorage.setItem('cp_cheats', JSON.stringify(v)); },

@@ -130,7 +130,24 @@ function plus(g) {
   g.fillStyle = '#e7b53c'; g.fillRect(86, 95, 28, 10); g.fillRect(95, 86, 10, 28);
 }
 
+// Formação: pontinhos no desenho de cada uma (vermelho = corpo a corpo, azul = quem atira, cinza = cerco)
+function formationIcon(g, dots) {
+  for (const [x, y, c] of dots) { g.fillStyle = ['#d9553f', '#4b86ea', '#c9ced4'][c]; g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.fill(); }
+}
+const grid = (cols, rows, x0, y0, gap, row = r => r) => {
+  const out = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push([x0 + c * gap, y0 + r * gap, row(r)]);
+  return out;
+};
+
 const ACTION_ICONS = {
+  form_rect: g => formationIcon(g, grid(5, 3, 24, 40, 20, r => Math.min(r, 2))),
+  form_line: g => formationIcon(g, grid(6, 2, 14, 54, 20)),
+  form_box: g => formationIcon(g, grid(5, 5, 24, 24, 20).map(([x, y]) => {
+    const ring = Math.max(Math.abs(x - 64), Math.abs(y - 64));
+    return [x, y, ring > 30 ? 0 : ring > 0 ? 1 : 2];
+  })),
+  form_spread: g => formationIcon(g, grid(3, 3, 24, 30, 36, r => Math.min(r, 2)).map(([x, y, c], i) => [x + (Math.floor(i / 3) % 2 ? 18 : 0), y, c])),
   // Pesquisas do Ferreiro
   tech_melee: g => { sword(g, Math.PI / 5); plus(g); },
   tech_ranged: g => { arrow(g); plus(g); },

@@ -3,7 +3,7 @@
 // para algum lugar (clique direito no PC, toque no chão no celular)
 // =====================================================================
 import { BUILDINGS, DEF } from './config.js';
-import { G, inBounds, oreOf } from './state.js';
+import { G, inBounds, oreOf, prefs } from './state.js';
 import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen } from './selection.js';
 import { moveUnits } from './movement.js';
@@ -47,14 +47,14 @@ export function commandAt(sx, sy) {
   // Inimigo: todos atacam (curandeiro só vai junto)
   if (target && target.team === 1) {
     units.filter(u => !DEF[u.type].heal).forEach(u => { u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
-    if (healers.length) moveUnits(healers, tx, ty);
+    if (healers.length) moveUnits(healers, tx, ty, prefs.formation);
     return true;
   }
 
   // Recurso: aldeões coletam, militares só andam até lá
   if (target && target.kind === 'r') {
     villagers.forEach(u => startGather(u, target));
-    moveUnits([...military, ...healers], tx, ty);
+    moveUnits([...military, ...healers], tx, ty, prefs.formation);
     return true;
   }
 
@@ -88,11 +88,11 @@ export function commandAt(sx, sy) {
     }
     if (deepFull) toast(`Cada mina profunda tem até ${DEEP_MINE.workers} aldeões`);
     if (farmFull) toast('Cada fazenda tem 1 fazendeiro: os outros foram colher frutas ou esperar');
-    moveUnits([...others, ...military, ...healers.filter(u => u.state !== 'heal')], tx, ty);
+    moveUnits([...others, ...military, ...healers.filter(u => u.state !== 'heal')], tx, ty, prefs.formation);
     return true;
   }
 
-  moveUnits(units, tx, ty);
+  moveUnits(units, tx, ty, prefs.formation);
   return true;
 }
 
@@ -112,9 +112,9 @@ export function attackMoveAt(sx, sy) {
     units.forEach(u => { u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
     return;
   }
-  moveUnits(units, tx, ty);
+  moveUnits(units, tx, ty, prefs.formation);
   for (const u of military) {
-    if (u.state !== 'move' || !u.path || !u.path.length) continue;
-    u.amove = u.path[u.path.length - 1];   // destino de cada um na formação
+    if (u.state !== 'move' || !u.goal) continue;
+    u.amove = u.goal;   // destino de cada um na formação
   }
 }

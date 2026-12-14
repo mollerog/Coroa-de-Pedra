@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS } from './config.js';
+import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf } from './state.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
@@ -261,6 +261,10 @@ function mainActions() {
     });
   }
   if (units.some(u => u.type !== 'villager' && !UNITS[u.type].support)) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
+  if (units.length > 1) {
+    const f = FORMATIONS[prefs.formation];
+    list.push({ id: 'formation', icon: 'form_' + prefs.formation, tile: true, label: f.name, sub: 'formação', title: `Formação: ${f.name} (${f.tip}) · toque para trocar (F)` });
+  }
   return list;
 }
 
@@ -354,6 +358,7 @@ function onActionClick(e) {
     case 'rotate': rotateWall(); break;
     case 'cancel': G.placing = null; G.placeAt = false; G.lineStart = null; break;
     case 'amove': G.attackMove = true; break;
+    case 'formation': cycleFormation(); break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
       if (overMax(0, arg)) { toast(`Limite de ${BUILDINGS[arg].max} ${BUILDINGS[arg].name} por jogador`); return; }
@@ -534,6 +539,15 @@ export function cycleSpeed(dir) {
 // Grupos de controle: Ctrl+número guarda a seleção; número seleciona;
 // número duas vezes seguidas leva a câmera até o grupo
 let lastGroupKey = { n: null, t: 0 };
+// Formação do grupo: Retângulo → Linha → Caixa → Espalhada (vale para a próxima ordem)
+export function cycleFormation() {
+  const keys = Object.keys(FORMATIONS);
+  prefs.formation = keys[(keys.indexOf(prefs.formation) + 1) % keys.length];
+  const f = FORMATIONS[prefs.formation];
+  toast(isTouch() ? `Formação: ${f.name}` : `Formação: ${f.name} · ${f.tip}`);
+  refreshActions();
+}
+
 // Atalhos dos grupos (no alto da tela): toque seleciona, dois toques vão até lá
 let groupsKey = '';
 function renderGroups() {
@@ -894,6 +908,7 @@ const CONTROLS_HTML = `
   <li>Clique direito para mover, coletar, construir ou atacar</li>
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
   <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
+  <li>F: trocar a formação do grupo (Retângulo, Linha, Caixa, Espalhada); vale para a próxima ordem</li>
   <li>H: base · C: encarregados de obras (dois toques vão até eles) · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
@@ -910,6 +925,7 @@ const CONTROLS_HTML = `
   <li>Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem</li>
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
+  <li>Formação (com 2 ou mais unidades): troca entre Retângulo, Linha, Caixa e Espalhada; vale para a próxima ordem</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme; Espelhar vira o desenho do prédio (depois de confirmar, sai do modo de construção)</li>
   <li>Era II: Mina (toque numa jazida de ouro), Mercado e pesquisas de coleta na Base e no Depósito</li>
   <li>Era IV: Mina profunda: ouro sem fim, mais devagar (até 3 aldeões, no máximo 2 minas)</li>

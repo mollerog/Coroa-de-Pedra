@@ -71,79 +71,312 @@ export function stepTowards(u, tx, ty, dt) {
 }
 
 // Casa livre mais próxima de (x, y) que ainda não foi usada
-function freeSpot(x, y, used) {
-  for (let r = 0; r < 8; r++)
+// reach (opcional): só casas desse conjunto (as que o grupo alcança a pé)
+function freeSpot(x, y, used, reach = null) {
+  for (let r = 0; r < (reach ? 16 : 8); r++)
     for (let j = y - r; j <= y + r; j++)
       for (let i = x - r; i <= x + r; i++) {
         if (Math.max(Math.abs(i - x), Math.abs(j - y)) !== r) continue;
-        if (!inBounds(i, j) || G.blocked[tileIndex(i, j)] || used.has(tileIndex(i, j))) continue;
+        if (!inBounds(i, j) || G.blocked[tileIndex(i, j)] || used.has(tileIndex(i, j)) || (reach && !reach.has(tileIndex(i, j)))) continue;
         return [i, j];
       }
   return [x, y];
 }
 
 // ---------------------------------------------------------------------
-// MOVIMENTO EM FORMAÇÃO
-// Soldados na frente, aldeões no meio, arqueiros atrás. Em cada fileira
-// as unidades mantêm a ordem lateral que já tinham, então os caminhos
-// não se cruzam. O grupo anda na velocidade do mais lento.
+// MOVIMENTO EM GRUPO (FORMAÇÃO)
+// O grupo calcula UM caminho só, percorrido por um "líder" invisível.
+// Cada unidade tem uma vaga na formação (de lado e para trás do líder) e
+// anda até ela; a formação gira com o caminho. Vaga dentro de obstáculo:
+// a unidade segue o rastro do líder até a vaga ficar livre de novo.
+// Corpo a corpo na frente (ou por fora, na Caixa), quem atira atrás,
+// cerco e curandeiro no fundo (ou no meio). O grupo anda na velocidade
+// do mais lento e espera quem ficou para trás.
+// O grupo não vai no save: ao carregar, cada um vai sozinho até a vaga final.
 // ---------------------------------------------------------------------
-const FORMATION_RANK = { soldier: 0, cavalry: 1, villager: 2, archer: 3 };
+const ROLE = { soldier: 0, cavalry: 0, scout: 0, villager: 1, archer: 2, arquebus: 2, healer: 3, catapult: 3, bombard: 3 };
+const roleOf = u => ROLE[u.type] ?? 1;
 const SPACING = 1.05;
+const LAG = 4;            // casas longe da vaga = atrasado
+const TURN = 1.3;         // giro da formação (rad/s)
+const CRUMB = 0.5;        // distância entre as marcas do rastro do líder
+const DETOUR_CHECK = 0.5; // no desvio, confere a cada 0,5 s se a reta até a vaga já está livre
+const ASTAR_PER_FRAME = 3;   // desvios calculados por quadro (para não engasgar)
+const marches = new Map();
+const aims = new WeakMap();   // direção da vaga de cada um neste quadro (para a colisão)
+let nextMarch = 1, budgetT = -1, budget = 0;
 
-export function moveUnits(units, tx, ty) {
+// Vagas [lado, trás, fileira] de cada formação. Fileira 0 = a primeira a ser ocupada.
+function formationSlots(form, n) {
+  const out = [];
+  if (form === 'box') {
+    const s = Math.ceil(Math.sqrt(n)), h = (s - 1) / 2;
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++)
+      out.push([(i - h) * SPACING, (j - h) * SPACING, Math.ceil(h) - Math.max(Math.abs(i - h), Math.abs(j - h))]);
+    out.sort((p, q) => p[2] - q[2]);   // de fora para dentro
+    return out.slice(0, n);
+  }
+  const gap = form === 'spread' ? SPACING * 2 : SPACING;
+  const cols = form === 'line' ? Math.ceil(n / Math.max(1, Math.ceil(n / 40)))
+    : n < 3 ? n : Math.ceil(Math.sqrt(n * 2.5));   // mais larga do que funda
+  for (let row = 0; row * cols < n; row++) {
+    const k = Math.min(cols, n - row * cols);
+    const shift = form === 'spread' && row % 2 ? gap / 2 : 0;   // fileiras desencontradas
+    for (let c = 0; c < k; c++) out.push([(c - (k - 1) / 2) * gap + shift, row * gap, row]);
+  }
+  return out;
+}
+
+const rotate = (fx, fy, side, back) => [-fy * side - fx * back, fx * side - fy * back];
+const tileFree = (x, y, team) => !isBlocked(Math.floor(x), Math.floor(y), team);
+function lineFree(ax, ay, bx, by, team) {
+  const n = Math.ceil(Math.hypot(bx - ax, by - ay) * 4);
+  for (let i = 1; i <= n; i++) if (!tileFree(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, team)) return false;
+  return true;
+}
+
+export function moveUnits(units, tx, ty, form = 'rect') {
   const n = units.length;
   if (!n) return;
   for (const u of units) u.buildQueue = null;   // ordem de andar: esquece a fila de obras
+  if (n === 1) { const u = units[0], [sx, sy] = freeSpot(tx, ty, new Set()); sendTo(u, sx, sy, tx, ty, 0); return; }
+
+  const team = units[0].team;
   const cx = units.reduce((a, u) => a + u.x, 0) / n;
   const cy = units.reduce((a, u) => a + u.y, 0) / n;
-  // Direção "para frente" (fx, fy) e "para o lado" (px, py)
-  let fx = tx + 0.5 - cx, fy = ty + 0.5 - cy;
-  const fd = Math.hypot(fx, fy) || 1;
-  fx /= fd; fy /= fd;
-  const px = -fy, py = fx;
+  const dir = (ax, ay, bx, by) => { const d = Math.hypot(bx - ax, by - ay); return d > 0.01 ? [(bx - ax) / d, (by - ay) / d] : null; };
+  const whole = dir(cx, cy, tx + 0.5, ty + 0.5) || [1, 0];
+  // A formação começa por cima do grupo (o meio dela no meio do grupo), para
+  // ninguém atravessar os outros. O líder sai da casa de quem está mais
+  // perto da frente dela (a casa é livre).
+  const slots = formationSlots(form, n);
+  const mid = slots.reduce((a, s) => a + s[1], 0) / n;
+  const fx0 = cx + whole[0] * mid, fy0 = cy + whole[1] * mid;
+  let lead = units[0];
+  for (const u of units) if (Math.hypot(u.x - fx0, u.y - fy0) < Math.hypot(lead.x - fx0, lead.y - fy0)) lead = u;
+  const lx = Math.floor(lead.x), ly = Math.floor(lead.y);
+  const path = findPath(lx, ly, { x: tx, y: ty }, true, true, team) || [];
+  const end = path.length ? path[path.length - 1] : [lx, ly];
+  const lpath = straighten(lx + 0.5, ly + 0.5, path, team), back = path[Math.max(0, path.length - 7)];
+  const [hx, hy] = (lpath.length && dir(lx + 0.5, ly + 0.5, lpath[0][0], lpath[0][1])) || whole;
+  const [ex, ey] = (back && path.length > 1 && dir(back[0] + 0.5, back[1] + 0.5, end[0] + 0.5, end[1] + 0.5)) || whole;
 
-  const ordered = [...units].sort((a, b) => FORMATION_RANK[a.type] - FORMATION_RANK[b.type]);
-  const cols = n < 3 ? n : Math.ceil(Math.sqrt(n * 2.5));   // mais larga do que funda
-  const used = new Set();
-  const groupSpeed = Math.min(...units.map(baseSpeed));
-
-  for (let row = 0; row * cols < n; row++) {
-    const line = ordered.slice(row * cols, row * cols + cols);
-    line.sort((a, b) => (a.x * px + a.y * py) - (b.x * px + b.y * py));
-    line.forEach((u, col) => {
-      const side = (col - (line.length - 1) / 2) * SPACING;
-      const back = row * SPACING;
-      const [sx, sy] = freeSpot(
-        Math.floor(tx + 0.5 + px * side - fx * back),
-        Math.floor(ty + 0.5 + py * side - fy * back), used);
-      used.add(tileIndex(sx, sy));
-
-      u.state = 'move'; u.target = null; u.job = null; u.amove = null;
-      u.groupSpeed = n > 1 ? groupSpeed : 0;
-      u.stuckCount = 0; u.checkTimer = 0;
-      u.path = findPath(u.x, u.y, { x: sx, y: sy }, true, false, u.team)
-            || findPath(u.x, u.y, { x: sx, y: sy, size: 1 }, false, false, u.team)
-            || findPath(u.x, u.y, { x: tx, y: ty, size: 1 }, false, true, u.team);   // inalcançável: vai o mais perto possível
-      if (!u.path) u.state = 'idle';
+  // Distribui as vagas: cada papel ocupa as fileiras na ordem; dentro da
+  // fileira, quem está à esquerda fica à esquerda (os caminhos não se cruzam).
+  const rel = u => { const dx = u.x - cx, dy = u.y - cy; return [-hy * dx + hx * dy, mid - (hx * dx + hy * dy)]; };   // [lado, trás] de agora
+  const box = form === 'box';
+  const order = units.map(u => ({ u, r: rel(u) }));
+  order.sort((a, b) => roleOf(a.u) - roleOf(b.u) || (box ? Math.hypot(...b.r) - Math.hypot(...a.r) : a.r[1] - b.r[1]));
+  const key = box ? (s => Math.atan2(s[1], s[0])) : (s => s[0]);
+  const used = new Set(), id = nextMarch++;
+  // O líder anda um pouco abaixo do mais lento: assim até o mais lento consegue alcançar a vaga
+  const groupSpeed = Math.min(...units.map(baseSpeed)) * 0.9;
+  for (let i = 0; i < n;) {
+    let j = i;
+    while (j < n && slots[j][2] === slots[i][2]) j++;
+    const ss = slots.slice(i, j).sort((p, q) => key(p) - key(q));
+    const us = order.slice(i, j).sort((p, q) => key(p.r) - key(q.r));
+    us.forEach(({ u }, k) => {
+      const [side, bk] = ss[k];
+      const [ox, oy] = rotate(ex, ey, side, bk);
+      const g = freeSpot(Math.floor(end[0] + 0.5 + ox), Math.floor(end[1] + 0.5 + oy), used);
+      used.add(tileIndex(g[0], g[1]));
+      u.state = 'move'; u.target = null; u.job = null; u.amove = null; u.path = null;
+      u.groupSpeed = 0; u.stuckCount = 0; u.checkTimer = 0; u.detour = 0; u.bestD = null; u.noGain = 0;
+      u.march = id; u.slot = [side, bk]; u.goal = g;
     });
+    i = j;
   }
+  const maxBack = Math.max(0, ...slots.map(s => s[1]));
+  const half = Math.max(1, ...slots.map(s => Math.abs(s[0])));
+  marches.set(id, {
+    id, team, path: lpath, x: lx + 0.5, y: ly + 0.5, hx, hy,
+    speed: groupSpeed, formed: false, turn: Math.min(TURN, groupSpeed * 1.2 / half), pace: 1, done: !path.length, t: -1, lagT: 0, age: 0,
+    limit: path.length * 1.5 / groupSpeed * 2 + 20,
+    trail: [[lx + 0.5, ly + 0.5]], trailMax: Math.ceil((maxBack + half) / CRUMB) + 4, half, maxBack,
+    members: new Set(units),
+  });
+}
+
+// Caminho do líder sem o zigue-zague da grade: pula para o ponto mais
+// distante que dá para ver em linha reta (pontos no meio das casas)
+function straighten(x, y, path, team) {
+  const pts = path.map(([px, py]) => [px + 0.5, py + 0.5]);
+  const out = [];
+  for (let i = 0; i < pts.length;) {
+    let j = i;
+    while (j + 1 < pts.length && lineFree(x, y, pts[j + 1][0], pts[j + 1][1], team)) j++;
+    out.push(pts[j]); [x, y] = pts[j]; i = j + 1;
+  }
+  return out;
+}
+
+// Uma unidade sozinha: caminho próprio até (sx, sy); se não der, até perto de (tx, ty)
+function sendTo(u, sx, sy, tx, ty, groupSpeed) {
+  u.state = 'move'; u.target = null; u.job = null; u.amove = null;
+  u.groupSpeed = groupSpeed; u.march = 0; u.slot = null; u.goal = [sx, sy];
+  u.stuckCount = 0; u.checkTimer = 0; u.bestD = null; u.noGain = 0;
+  u.path = findPath(u.x, u.y, { x: sx, y: sy }, true, false, u.team)
+        || findPath(u.x, u.y, { x: sx, y: sy, size: 1 }, false, false, u.team)
+        || findPath(u.x, u.y, { x: tx, y: ty, size: 1 }, false, true, u.team);   // inalcançável: vai o mais perto possível
+  if (!u.path) u.state = 'idle';
+}
+
+// Para onde a unidade deve ir agora
+function aimOf(m, u) {
+  if (m.done) return [u.goal[0] + 0.5, u.goal[1] + 0.5];
+  // Vaga no obstáculo: chega para o meio só o necessário e, quanto mais
+  // chega, mais fica para trás (o grupo vira um funil numa passagem estreita
+  // em vez de embolar); se não houver lugar livre, segue o rastro do líder
+  const s0 = u.slot[0];
+  for (let side = s0, k = 0; k < 40; k++) {
+    const [ox, oy] = rotate(m.hx, m.hy, side, u.slot[1] + Math.abs(s0 - side));
+    if (tileFree(m.x + ox, m.y + oy, m.team)) return [m.x + ox, m.y + oy];
+    if (Math.abs(side) < 0.01) break;
+    side = Math.abs(side) <= 0.5 ? 0 : side - Math.sign(side) * 0.5;
+  }
+  const k = Math.max(0, m.trail.length - 1 - Math.round(Math.max(0, u.slot[1] + Math.abs(s0)) / CRUMB));
+  return m.trail[k];
+}
+
+// Anda o líder (uma vez por quadro) e ajusta o ritmo de quem ficou para trás
+function advance(m, dt) {
+  if (m.t === G.time) return;
+  m.t = G.time; m.age += dt;
+  m.lagT -= dt;
+  if (m.lagT <= 0) {
+    m.lagT = 0.25;
+    for (const u of m.members) if (u.dead || u.march !== m.id || u.state !== 'move') m.members.delete(u);
+    if (!m.members.size) { marches.delete(m.id); return; }
+    let late = 0;
+    for (const u of m.members) { const [x, y] = aimOf(m, u); if (Math.hypot(x - u.x, y - u.y) > LAG) late++; }
+    const f = late / m.members.size;
+    // No começo o líder quase espera o grupo se arrumar (até 8 s); depois
+    // só segura o passo se mais da metade ficou para trás (passagem estreita)
+    if (!m.formed && (f < 0.25 || m.age > 8)) m.formed = true;
+    m.pace = !m.formed ? 0.3 : f > 0.5 ? 0.5 : 1;
+  }
+  // Demorou demais (algo travou o grupo): cada um segue sozinho até a vaga final
+  if (m.age > m.limit) {
+    marches.delete(m.id);
+    for (const u of m.members) sendTo(u, u.goal[0], u.goal[1], u.goal[0], u.goal[1], 0);
+    return;
+  }
+  if (m.done) return;
+  let step = m.speed * m.pace * dt;
+  while (step > 0 && m.path.length) {
+    const [px, py] = m.path[0], dx = px - m.x, dy = py - m.y, d = Math.hypot(dx, dy);
+    if (d <= step) { m.x = px; m.y = py; step -= d; m.path.shift(); }
+    else { m.x += dx / d * step; m.y += dy / d * step; step = 0; }
+  }
+  const last = m.trail[m.trail.length - 1];
+  if (Math.hypot(m.x - last[0], m.y - last[1]) >= CRUMB) { m.trail.push([m.x, m.y]); if (m.trail.length > m.trailMax) m.trail.shift(); }
+  // Gira a formação aos poucos para onde o caminho vai: as pontas de uma
+  // formação larga não conseguem girar rápido
+  const look = m.path[0];
+  if (look) {
+    const want = Math.atan2(look[1] - m.y, look[0] - m.x), now = Math.atan2(m.hy, m.hx);
+    let da = want - now;
+    while (da > Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    if (Math.hypot(look[0] - m.x, look[1] - m.y) > 0.3) {
+      const a = now + Math.max(-m.turn * dt, Math.min(m.turn * dt, da));
+      m.hx = Math.cos(a); m.hy = Math.sin(a);
+    }
+  }
+  if (!m.path.length) { m.done = true; settle(m); }
+}
+
+// Chegou: a vaga final de cada um é a vaga de agora (do jeito que a
+// formação está virada), numa casa livre só dela
+function settle(m) {
+  const used = new Set();
+  // Casas que dá para alcançar a pé a partir do ponto final (vaga do outro
+  // lado da água ou dentro da mata fechada não serve)
+  const ex = Math.floor(m.x), ey = Math.floor(m.y), R = Math.ceil(m.half + m.maxBack) + 10;
+  const reach = new Set([tileIndex(ex, ey)]), queue = [[ex, ey]];
+  for (let q = 0; q < queue.length; q++) {
+    const [x, y] = queue[q];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, i = tileIndex(nx, ny);
+      if (Math.max(Math.abs(nx - ex), Math.abs(ny - ey)) > R || reach.has(i) || isBlocked(nx, ny, m.team)) continue;
+      reach.add(i); queue.push([nx, ny]);
+    }
+  }
+  const list = [...m.members].sort((a, b) => a.slot[1] - b.slot[1] || Math.abs(a.slot[0]) - Math.abs(b.slot[0]));
+  for (const u of list) {
+    const [ox, oy] = rotate(m.hx, m.hy, u.slot[0], u.slot[1]);
+    const g = freeSpot(Math.floor(m.x + ox), Math.floor(m.y + oy), used, reach);
+    used.add(tileIndex(g[0], g[1]));
+    u.goal = g; u.path = null;
+  }
+}
+
+function marchStep(u, m, dt) {
+  advance(m, dt);
+  if (!marches.has(m.id)) return;
+  const [gx, gy] = aimOf(m, u);
+  const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy);
+  aims.set(u, [dx, dy]);
+  if (m.done && d < 0.08) { u.x = gx; u.y = gy; stopMoving(u); return; }
+  // Desvio calculado (a reta estava bloqueada): segue até acabar ou até
+  // a reta até a vaga ficar livre (conferido a cada 0,5 s)
+  if (u.path && u.path.length) {
+    u.detour -= dt;
+    if (u.detour <= 0) { u.detour = DETOUR_CHECK; if (lineFree(u.x, u.y, gx, gy, u.team)) u.path = null; }
+    if (u.path && !followPath(u, dt)) return;
+  }
+  u.path = null;
+  if (d < 0.03) return;   // na vaga, esperando o líder
+  const s = Math.min(d, baseSpeed(u) * dt), sx = dx / d * s, sy = dy / d * s;
+  faceTowards(u, dx, dy);
+  if (tileFree(u.x + sx, u.y + sy, u.team)) { u.x += sx; u.y += sy; u.walking = true; return; }
+  // Encostou num obstáculo: desliza pelo lado livre
+  if (Math.abs(sx) > 1e-4 && tileFree(u.x + sx, u.y, u.team)) { u.x += sx; u.walking = true; return; }
+  if (Math.abs(sy) > 1e-4 && tileFree(u.x, u.y + sy, u.team)) { u.y += sy; u.walking = true; return; }
+  // Preso: calcula um desvio (poucos por quadro, para não engasgar)
+  if (budgetT !== G.time) { budgetT = G.time; budget = ASTAR_PER_FRAME; }
+  if (budget <= 0 || G.time < (u.repathAt || 0)) return;
+  budget--;
+  u.path = findPath(u.x, u.y, { x: Math.floor(gx), y: Math.floor(gy) }, true, true, u.team);
+  u.detour = DETOUR_CHECK;
+  if (!u.path || u.path.length < 2) u.repathAt = G.time + 1;   // não achou desvio: tenta de novo daqui a 1 s
 }
 
 // Atualiza uma unidade no estado 'move'
 export function updateMove(u, dt) {
-  if (followPath(u, dt)) { stopMoving(u); return; }
-  // A cada 0,6 s confere se andou. Se ficou travada perto do destino, para ali.
-  u.checkTimer += dt;
-  if (u.checkTimer >= 0.6) {
-    u.checkTimer = 0;
-    const moved = Math.hypot(u.x - (u.lastX ?? u.x), u.y - (u.lastY ?? u.y));
-    u.lastX = u.x; u.lastY = u.y;
-    u.stuckCount = moved < 0.15 ? u.stuckCount + 1 : 0;
-    if (u.stuckCount >= 3 && u.path && u.path.length <= 3) stopMoving(u);
+  if (u.march) {
+    const m = marches.get(u.march);
+    if (m && m.members.has(u)) { marchStep(u, m, dt); checkStuck(u, dt, m); return; }
+    // Grupo acabou (ou partida carregada): segue sozinha até a vaga final
+    if (u.goal && !u.amove) { sendTo(u, u.goal[0], u.goal[1], u.goal[0], u.goal[1], 0); if (u.state !== 'move') return; }
+    u.march = 0;
   }
+  if (followPath(u, dt)) { stopMoving(u); return; }
+  checkStuck(u, dt, null);
 }
-function stopMoving(u) { u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; u.amove = null; }
+
+// A cada 0,6 s confere se andou. Se ficou travada perto do destino, para ali.
+function checkStuck(u, dt, m) {
+  u.checkTimer += dt;
+  if (u.checkTimer < 0.6) return;
+  u.checkTimer = 0;
+  const moved = Math.hypot(u.x - (u.lastX ?? u.x), u.y - (u.lastY ?? u.y));
+  u.lastX = u.x; u.lastY = u.y;
+  // Perto do destino e sem chegar mais perto em 3,6 s (ex.: duas unidades
+  // querendo a mesma casa ficavam girando uma em volta da outra): para ali
+  const end = m ? (m.done ? u.goal : null) : (u.path && u.path.length ? u.path[u.path.length - 1] : u.goal);
+  if (end) {
+    const d = Math.hypot(end[0] + 0.5 - u.x, end[1] + 0.5 - u.y);
+    if (d < (u.bestD ?? 1e9) - 0.2) { u.bestD = d; u.noGain = 0; }
+    else if (++u.noGain >= 6 && d < 1.5) { stopMoving(u); return; }
+  }
+  u.stuckCount = moved < 0.15 ? u.stuckCount + 1 : 0;
+  if (u.stuckCount < 3) return;
+  if (m) { if (m.done && Math.hypot(u.goal[0] + 0.5 - u.x, u.goal[1] + 0.5 - u.y) < 2.5) stopMoving(u); }
+  else if (u.path && u.path.length <= 3) stopMoving(u);
+}
+function stopMoving(u) { u.bestD = null; u.noGain = 0; u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; u.amove = null; u.march = 0; u.slot = null; u.goal = null; }
 
 // ---------------------------------------------------------------------
 // COLISÃO SUAVE ENTRE UNIDADES
@@ -195,13 +428,30 @@ export function separateUnits(dt) {
   }
 }
 
+// Lado (+1/-1, ao longo de (-ny, nx)) para onde fica a vaga da unidade
+function sideToAim(u, nx, ny) {
+  const a = aims.get(u);
+  if (!a) return 0;
+  const v = -ny * a[0] + nx * a[1];
+  if (Math.abs(v) > 0.05 * Math.hypot(a[0], a[1])) return Math.sign(v);
+  // De frente um para o outro: cada um passa pela própria direita
+  return Math.sign(-ny * a[1] - nx * -a[0]) || 1;
+}
+
 function separatePair(a, b, dt) {
   let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
   if (d >= UNIT_RADIUS) return;
   if (d < 0.001) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }
   const nx = dx / d, ny = dy / d, overlap = (UNIT_RADIUS - d) / 2;
 
-  if (a.walking && b.walking) {
+  if (a.march && a.march === b.march && a.state === 'move' && b.state === 'move') {
+    // Mesmo grupo: cada um desliza para o lado da PRÓPRIA vaga. Antes os dois
+    // deslizavam sempre em sentidos opostos, o que fazia o grupo girar.
+    const s = Math.min(overlap, dt * 1.0), w = Math.min(overlap, dt * 0.8);
+    const sa = sideToAim(a, nx, ny) * w, sb = sideToAim(b, nx, ny) * w;
+    shove(a, -nx * s - ny * sa, -ny * s + nx * sa);
+    shove(b, nx * s - ny * sb, ny * s + nx * sb);
+  } else if (a.walking && b.walking) {
     const s = Math.min(overlap, dt * 0.8), sx = -ny * s, sy = nx * s;
     shove(a, -sx - nx * s * 0.3, -sy - ny * s * 0.3);
     shove(b, sx + nx * s * 0.3, sy + ny * s * 0.3);
