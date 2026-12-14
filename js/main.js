@@ -64,7 +64,7 @@ function startGame(level) {
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);
   else initFog(spect ? false : prefs.fog);
   if (!spect) clearSave();
-  resetToasts();
+  // resetToasts(); QUEBRA DE PROPÓSITO
   if (note) toast(note, 2, true);
   app.speed = 1;
   cam.zoom = view.w < 700 ? 0.85 : 1;
