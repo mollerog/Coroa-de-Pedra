@@ -6,6 +6,7 @@
 // {$ref: id} no arquivo e são religadas ao carregar.
 // =====================================================================
 import { initIntel } from './intel.js';
+import { addStoneToOldMap } from './map.js';
 import { MAP_SIZE as N, setMapSize } from './config.js';
 import { G, setGame, tileIndex } from './state.js';
 
@@ -94,6 +95,8 @@ export function loadGame() {
     g.fog = { on: d.fog.on, seen: Uint8Array.from(d.fog.seen, c => c === '1' ? 1 : 0), vis: new Uint8Array(N * N), timer: 0, dirty: true };
   }
   setGame(g);
+  // Save de antes da pedra: 0 de pedra e jazidas nas casas livres
+  if (!('stone' in g.res)) { g.res.stone = 0; g.ai.res.stone = 0; addStoneToOldMap(); }
   // Névoa do inimigo. Save antigo (antes dela): ele já conhecia o mapa todo.
   initIntel(d.aiSeen ? Uint8Array.from(d.aiSeen, c => c === '1' ? 1 : 0) : new Uint8Array(N * N).fill(1));
   return true;

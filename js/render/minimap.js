@@ -13,7 +13,7 @@ export const minimap = document.getElementById('minimap');
 const mctx = minimap.getContext('2d');
 let base = null;
 
-const RESOURCE_COLORS = { tree: '#174a22', gold: '#e9bf32', berry: '#c2453a' };
+const RESOURCE_COLORS = { tree: '#174a22', gold: '#e9bf32', stone: '#b9b6ad', berry: '#c2453a' };
 
 // Mundo -> pixel do minimapa (também isométrico)
 function toMini(x, y) {

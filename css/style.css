@@ -38,6 +38,7 @@ html, body {
 .res i.food, .cost i.food { background: #d9503f; }
 .res i.wood, .cost i.wood { background: #9a6a3a; }
 .res i.gold, .cost i.gold { background: #e9bf32; }
+.res i.stone, .cost i.stone { background: #a9a69d; }
 #popBox.full { color: #ff7a6a; }   /* população no limite */
 #wave { margin-left: auto; color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
 

@@ -378,6 +378,7 @@ export function buildIcons() {
   for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
   for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market', 'deepmine', 'widegate', 'widestonegate']) ICONS[t] = buildingIcon(t, ICON_ERA[t]);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
+  ICONS.stone = resourceIcon('stone', 1);   // bloco de pedreira (cinza-areia)
   // Ouro: pilha de moedas (não confunde com pedra)
   ICONS.gold = drawn(g => {
     const coin = (x, y) => {

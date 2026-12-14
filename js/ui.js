@@ -203,10 +203,10 @@ function cityTiles(b) {
   return list;
 }
 
-// Mercado: vender/comprar 100 de comida ou madeira por ouro
+// Mercado: vender/comprar 100 de comida, madeira ou pedra por ouro
 function marketTiles() {
   const list = [];
-  for (const res of ['food', 'wood']) {
+  for (const res of ['food', 'wood', 'stone']) {
     const pr = marketPrice(0, res), name = RESOURCE_NAMES[res];
     list.push({ id: 'trade:sell:' + res, icon: res, tile: true, label: 'Vender', disabled: G.res[res] < MARKET.lot,
       sub: `${icon('gold', 'ic-r')}+${pr.sell}`, title: `Vende ${MARKET.lot} de ${name} por ${pr.sell} de ouro (o preço cai a cada venda e volta aos poucos)` });
@@ -667,6 +667,7 @@ export function updateUI() {
   $('food').textContent = Math.floor(G.res.food);
   $('wood').textContent = Math.floor(G.res.wood);
   $('gold').textContent = Math.floor(G.res.gold);
+  $('stone').textContent = Math.floor(G.res.stone || 0);
   const used = popUsed(), cap = popCap();
   $('pop').textContent = used + '/' + cap;
   $('popBox').classList.toggle('full', used >= cap);
@@ -732,7 +733,7 @@ export function decorateStatic() {
   put('btnGroup', 'group', '');
   put('btnBuilder', 'builder', '');
   put('btnClear', 'clear', '');
-  for (const k of ['food', 'wood', 'gold']) {
+  for (const k of ['food', 'wood', 'gold', 'stone']) {
     const i = document.querySelector(`.res i.${k}`);
     if (i) i.outerHTML = icon(k, 'ic-r');
   }
@@ -798,6 +799,7 @@ const VILLAGER_ROWS = [
   ['food', 'food', 'Comida'],
   ['wood', 'wood', 'Madeira'],
   ['gold', 'gold', 'Ouro'],
+  ['stone', 'stone', 'Pedra'],
   ['build', 'builder', 'Construindo'],
   ['repair', 'builder', 'Consertando'],
   ['other', 'attack', 'Andando ou lutando'],
@@ -805,7 +807,7 @@ const VILLAGER_ROWS = [
 export function villagerJob(u) {
   if (u.state === 'idle') return 'idle';
   if (u.state === 'build') return u.target && u.target.progress >= 1 ? 'repair' : 'build';
-  if (u.state === 'gather' && u.gatherType) return { tree: 'wood', gold: 'gold', berry: 'food', farm: 'food', deepmine: 'gold' }[u.gatherType] || 'other';
+  if (u.state === 'gather' && u.gatherType) return { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm: 'food', deepmine: 'gold' }[u.gatherType] || 'other';
   return 'other';
 }
 const myVillagers = () => G.units.filter(u => u.team === 0 && u.type === 'villager');

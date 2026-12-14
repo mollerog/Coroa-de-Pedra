@@ -25,7 +25,7 @@ export const TILE_H = 32;              // altura de uma casa isométrica (px)
 export const TEAM_COLORS = ['#2f6fd6', '#c8372d'];       // 0 = jogador, 1 = inimigo
 export const TEAM_COLORS_DARK = ['#1d4b9a', '#86241b'];
 
-export const START_RESOURCES = { food: 200, wood: 200, gold: 100 };
+export const START_RESOURCES = { food: 200, wood: 200, gold: 100, stone: 0 };
 // Teto de população por time; depende do tamanho do mapa (setMapSize)
 export let MAX_POP = 70;
 // Formações do grupo (botão Formação / tecla F). A IA usa sempre o Retângulo.
@@ -110,6 +110,7 @@ export const CHEATS = [
   ['tree', 'Árvores acabam no primeiro golpe'],
   ['berry', 'Frutas acabam no primeiro golpe'],
   ['gold', 'Jazidas de ouro acabam no primeiro golpe (a mina profunda continua sem fim)'],
+  ['stone', 'Jazidas de pedra acabam no primeiro golpe'],
   ['farm', 'Fazendas acabam na hora'],
   ['noAttack', 'Inimigo não ataca'],
   ['pop', 'População sem precisar de casas (vale o teto do mapa: 70, 120 ou 200)'],
@@ -185,10 +186,10 @@ export const BUILDINGS = {
   stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry'], age: 3 },
   blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true, age: 2 },
   // Torre: defesa barata, atira flechas sozinha (como o castelo)
-  tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 60, gold: 20 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6, age: 2 },
+  tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 50, stone: 60 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6, age: 2 },
   // Balista (Era IV; tipo interno "stonetower"): tiro lento e pesado num alvo só,
   // sem área. Mira primeiro em cerco, depois em cavaleiro (heavy em combat.js).
-  stonetower: { name: 'Balista', short: 'Balista',  hp: 1100, size: 1, cost: { wood: 80, gold: 90 }, buildTime: 30, rng: 8, dmg: 22, cd: 4.0, age: 4,
+  stonetower: { name: 'Balista', short: 'Balista',  hp: 1100, size: 1, cost: { wood: 60, stone: 150, gold: 40 }, buildTime: 30, rng: 8, dmg: 22, cd: 4.0, age: 4,
                 heavy: true, bonus: { cavalry: 18, catapult: 40, bombard: 40 } },
   // Oficina de cerco (Era IV): catapulta; na Era V, bombarda
   siege:    { name: 'Oficina de cerco',  hp: 650,  size: 3, cost: { wood: 220, gold: 80 }, buildTime: 35, train: ['catapult', 'bombard'], age: 4 },
@@ -196,7 +197,7 @@ export const BUILDINGS = {
   camp:     { name: 'Base inimiga',      hp: 800,  size: 4, pop: 5, drop: true, train: ['villager', 'scout'], base: true },
   // Capela: cura +hp/s quem está a até r casas e fora de combate (não
   // apanhou nos últimos "calm" segundos). Treina o Curandeiro.
-  chapel:   { name: 'Capela',            hp: 500,  size: 2, cost: { wood: 120, gold: 60 }, buildTime: 25, train: ['healer'], age: 3,
+  chapel:   { name: 'Capela',            hp: 500,  size: 2, cost: { wood: 100, stone: 80 }, buildTime: 25, train: ['healer'], age: 3,
               aura: { r: 4, hp: 1, calm: 5 } },
   // Fazenda: dá para andar por cima (walkable), 1 fazendeiro por vez.
   // food = comida por plantio, gatherTime = segundos por 1 de comida.
@@ -207,13 +208,13 @@ export const BUILDINGS = {
   palisade: { name: 'Paliçada', short: 'Paliçada',          hp: 150,  size: 1, cost: { wood: 4 }, buildTime: 4, wall: true },
   // Portões vão EM CIMA de uma peça de muralha já existente (onWall): a peça vira portão
   gate:     { name: 'Portão de madeira', short: 'Portão', hp: 500,  size: 1, cost: { wood: 40 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade' },
-  wall:     { name: 'Muralha de pedra', short: 'Muralha',  hp: 700,  size: 1, cost: { wood: 4, gold: 6 }, buildTime: 8, wall: true, stone: true, age: 3 },
-  stonegate:{ name: 'Portão de pedra', short: 'Portão',   hp: 1000, size: 1, cost: { wood: 30, gold: 40 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall' },
+  wall:     { name: 'Muralha de pedra', short: 'Muralha',  hp: 700,  size: 1, cost: { stone: 8 }, buildTime: 8, wall: true, stone: true, age: 3 },
+  stonegate:{ name: 'Portão de pedra', short: 'Portão',   hp: 1000, size: 1, cost: { wood: 30, stone: 50 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall' },
   // Portão largo (1x3): três peças de portão lado a lado, que abrem juntas.
   // Não existe prédio desse tipo: ao construir, vira 3 peças do tipo em "wide".
   widegate: { name: 'Portão largo de madeira', short: 'Portão largo', hp: 500, size: 1, cost: { wood: 120 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade', wide: 'gate' },
-  widestonegate: { name: 'Portão largo de pedra', short: 'Portão largo', hp: 1000, size: 1, cost: { wood: 90, gold: 120 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall', wide: 'stonegate' },
-  // Mercado: troca comida/madeira por ouro e vice-versa (ver MARKET)
+  widestonegate: { name: 'Portão largo de pedra', short: 'Portão largo', hp: 1000, size: 1, cost: { wood: 90, stone: 150 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall', wide: 'stonegate' },
+  // Mercado: troca comida/madeira/pedra por ouro e vice-versa (ver MARKET)
   market:   { name: 'Mercado',           hp: 500,  size: 3, cost: { wood: 175 }, buildTime: 30, age: 2, market: true, max: 1 },
   // Mina: vai EM CIMA de uma jazida de ouro (onOre); não ocupa a casa (a jazida continua lá).
   // Pronta: a jazida rende +50% e o seu time tira ouro 25% mais rápido (ver MINE).
@@ -221,7 +222,7 @@ export const BUILDINGS = {
   mine:     { name: 'Mina',              hp: 300,  size: 1, cost: { wood: 75 }, buildTime: 15, age: 2, onOre: 'gold' },
   // Mina profunda (Era IV): poço em qualquer lugar livre. Ouro sem fim, mas cada aldeão
   // tira na metade do ritmo (ver DEEP_MINE). Até 3 aldeões por mina, no máximo 2 por jogador.
-  deepmine: { name: 'Mina profunda', short: 'Poço',     hp: 600,  size: 2, cost: { wood: 250, gold: 150 }, buildTime: 35, age: 4, deep: true, max: 2 },
+  deepmine: { name: 'Mina profunda', short: 'Poço',     hp: 600,  size: 2, cost: { wood: 200, stone: 150 }, buildTime: 35, age: 4, deep: true, max: 2 },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -233,7 +234,7 @@ export const UPGRADE = { palisade: 'wall', gate: 'stonegate' };
 // aldeões. Custo = fixo + diferença por peça existente (UPGRADE).
 // at = onde se pesquisa ('base' ou o tipo do prédio); icon = ícone do botão.
 // Os efeitos ficam no código (cityOn em state.js): Carrinho de mão = carga +5 e
-// aldeão 10% mais rápido; Machado duplo = madeira +15%; Mineração = ouro +15%;
+// aldeão 10% mais rápido; Machado duplo = madeira +15%; Mineração = ouro e pedra +15%;
 // Arado = fazenda rende +100 por plantio.
 export const CITY_TECHS = {
   wheelbarrow: { name: 'Carrinho de mão', short: 'Carrinho', at: 'base', icon: 'wheelbarrow', age: 2, time: 30, cost: { food: 150, wood: 50 },
@@ -241,18 +242,18 @@ export const CITY_TECHS = {
   axe:     { name: 'Machado duplo', short: 'Machado', at: 'store', icon: 'axe', age: 2, time: 25, cost: { food: 100, wood: 50 },
     desc: 'Aldeões cortam madeira 15% mais rápido.' },
   mining:  { name: 'Mineração', short: 'Mineração', at: 'store', icon: 'pick', age: 2, time: 25, cost: { food: 100, wood: 75 },
-    desc: 'Aldeões tiram ouro 15% mais rápido.' },
+    desc: 'Aldeões tiram ouro e pedra 15% mais rápido.' },
   plow:    { name: 'Arado', short: 'Arado', at: 'store', icon: 'plow', age: 2, time: 25, cost: { wood: 125 },
     desc: 'Cada plantio da fazenda rende 400 de comida em vez de 300 (vale para as próximas plantações).' },
   // Pacote B (needs = precisa da pesquisa anterior)
   cart:    { name: 'Carroça', short: 'Carroça', at: 'base', icon: 'cart', age: 4, time: 45, cost: { food: 300, wood: 150 }, needs: 'wheelbarrow',
     desc: 'Mais +5 de carga (20) e aldeões mais 10% rápidos.' },
-  arrowslits: { name: 'Seteiras', short: 'Seteiras', at: 'base', icon: 'arrowslits', age: 3, time: 30, cost: { wood: 100, gold: 100 },
+  arrowslits: { name: 'Seteiras', short: 'Seteiras', at: 'base', icon: 'arrowslits', age: 3, time: 30, cost: { wood: 100, stone: 100 },
     desc: 'Torres e Base atiram 1 casa mais longe.' },
   bowsaw:  { name: 'Serra de arco', short: 'Serra', at: 'store', icon: 'saw', age: 3, time: 35, cost: { food: 150, wood: 100 }, needs: 'axe',
     desc: 'Madeira mais 15% rápida.' },
   shaft:   { name: 'Poço escorado', short: 'Poço', at: 'store', icon: 'shaft', age: 3, time: 35, cost: { food: 200, wood: 100 }, needs: 'mining',
-    desc: 'Ouro mais 15% rápido.' },
+    desc: 'Ouro e pedra 15% mais rápido.' },
   drill:   { name: 'Treino de recrutas', short: 'Recrutas', at: 'barracks', icon: 'drill', age: 3, time: 35, cost: { food: 150, gold: 100 },
     desc: 'O Quartel treina 25% mais rápido.' },
   longbow: { name: 'Arco longo', short: 'Arco longo', at: 'barracks', icon: 'longbow', age: 4, time: 45, cost: { wood: 200, gold: 150 },
@@ -269,7 +270,7 @@ export const CITY_TECHS = {
     desc: 'Cavaleiros com +20 de vida (os que já existem também).' },
   counterweight: { name: 'Contrapeso', short: 'Contrapeso', at: 'siege', icon: 'counterweight', age: 5, time: 50, cost: { wood: 200, gold: 200 },
     desc: 'Catapulta atira 1 casa mais longe (7 → 8).' },
-  stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', at: 'base', icon: 'wall', age: 3, time: 40, cost: { wood: 150, gold: 100 },
+  stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', at: 'base', icon: 'wall', age: 3, time: 40, cost: { wood: 150, stone: 100 },
     desc: 'Toda a paliçada e os portões de madeira viram pedra de uma vez, sem aldeões. Depois disso só se constrói muralha de pedra.' },
 };
 
@@ -284,11 +285,11 @@ export const AGES = [
   { name: 'Era do Acampamento', short: 'Era I',   base: { name: 'Acampamento', hp: 800 } },
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 200 },                        time: 25,
     base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Torre, Portão de madeira e Ferreiro' },
-  { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, gold: 150 },             time: 40,
+  { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, stone: 100, gold: 100 }, time: 40,
     base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro, Capela/Curandeiro, Muralha e Portão de pedra, pesquisa Muralhas de pedra e nível 2 do Ferreiro' },
-  { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, gold: 300 },  time: 55,
+  { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, stone: 200, gold: 200 }, time: 55,
     base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Oficina de cerco/Catapulta, Balista e nível 3 do Ferreiro' },
-  { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, gold: 500 },  time: 70,
+  { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, stone: 300, gold: 400 }, time: 70,
     base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda e Arcabuzeiro' },
 ];
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
@@ -312,11 +313,12 @@ export const BUILD_TABS = {
 export const RESOURCES = {
   tree:  { name: 'Árvore',            amount: 100, gives: 'wood', gatherTime: 0.8 },
   gold:  { name: 'Jazida de ouro',      amount: 400, gives: 'gold', gatherTime: 1.2 },
+  stone: { name: 'Jazida de pedra',     amount: 350, gives: 'stone', gatherTime: 1.0 },
   berry: { name: 'Arbusto de frutas', amount: 150, gives: 'food', gatherTime: 0.6 },
 };
 export const CARRY_CAPACITY = 10;   // quanto o aldeão carrega antes de entregar (Carrinho de mão: +5)
 export const WHEELBARROW = { carry: 5, speed: 1.1 };
-export const GATHER_TECH = { wood: [['axe', 1.15], ['bowsaw', 1.15]], gold: [['mining', 1.15], ['shaft', 1.15]] };   // pesquisas e quanto aceleram
+export const GATHER_TECH = { wood: [['axe', 1.15], ['bowsaw', 1.15]], gold: [['mining', 1.15], ['shaft', 1.15]], stone: [['mining', 1.15], ['shaft', 1.15]] };   // pesquisas e quanto aceleram
 export const TECH_B = { drill: 1.25, horseshoe: 1.15, herbs: 1.5 };
 export const PLOW_FOOD = 100;   // Arado; a Rotação de culturas soma mais o mesmo
 // Pesquisas que dão vida a um tipo de tropa (vale também para as que já existem)
@@ -331,7 +333,7 @@ export const MARKET = { lot: 100, sell: 70, buy: 100, step: 4, minSell: 25, maxB
 export const MINE = { amount: 1.5, speed: 1.25 };
 
 // Textos
-export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro' };
+export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro', stone: 'pedra' };
 export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando' };
 
 // Atalho: definição de qualquer unidade ou construção pelo tipo

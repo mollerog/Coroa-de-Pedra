@@ -14,7 +14,7 @@ import { rng } from './materials.js';
 import { treeKind, treeShape, goldStage } from './flora.js';
 
 const SKIN = '#e3b98f';
-const CARRY_COLORS = { wood: '#8a5a2b', gold: '#f0c23a', food: '#cc3b35' };
+const CARRY_COLORS = { wood: '#8a5a2b', gold: '#f0c23a', stone: '#9d9a92', food: '#cc3b35' };
 
 function circle(x, y, r, fill) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
@@ -35,18 +35,19 @@ export function drawResource(r) {
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
   if (r.type === 'tree') drawTree(r);
   if (r.type === 'gold') drawGoldMine(r);
+  if (r.type === 'stone') drawStoneMine(r);
   if (r.type === 'berry') drawBerryBush(r);
   ctx.restore();
 }
 
 // Com cache: uma imagem por variação (árvore: espécie × 4; ouro: forma × estágio;
 // frutas: quantos cachos sobram). Todas as árvores iguais usam a mesma imagem.
-const RES_BOX = { tree: [28, 64, 28, 12], gold: [22, 30, 22, 10], berry: [18, 24, 18, 9] };
+const RES_BOX = { tree: [28, 64, 28, 12], gold: [22, 30, 22, 10], stone: [22, 30, 22, 10], berry: [18, 24, 18, 9] };
 export function drawResourceCached(r) {
   if (!style.cache) return drawResource(r);
   let v = '';
   if (r.type === 'tree') { const k = treeKind(r); v = k.species + k.v; }
-  else if (r.type === 'gold') v = ((r.x + r.y) & 1) + '' + goldStage(r.amount);
+  else if (r.type === 'gold' || r.type === 'stone') v = ((r.x + r.y) & 1) + '' + goldStage(r.amount);
   else if (r.type === 'berry') v = berryClusters(r) + '' + ((r.x * 3 + r.y) % 2);
   drawCached('res|' + r.type + v, 'r', worldToScreen(r.x + 0.5, r.y + 0.5), RES_BOX[r.type], () => drawResource(r));
 }
@@ -134,6 +135,39 @@ function drawGoldMine(r) {
     circle(x * k - rad * 0.35 * k, y * k - rad * 0.35 * k, rad * 0.42 * k, '#fff3b0');   // brilho
   }
   if (stage >= 2) { circle(13 * k, 2 * k, 2.2, '#f0c23a'); circle(15.5 * k, 1 * k, 1.6, '#f5c623'); }   // pepitas soltas no chão
+}
+
+// Jazida de pedra: bloco claro e quente (cinza-areia, nunca o cinza-frio com
+// musgo das pedras de enfeite), com faces cortadas retas, marcas de cinzel e
+// blocos já talhados ao pé. Diminui com o estágio, como o ouro.
+function drawStoneMine(r) {
+  const stage = goldStage(r.amount), alt = (r.x + r.y) & 1, k = 0.72 + stage * 0.1;
+  ellipse(0, 2, 16 * k, 6 * k, 'rgba(0,0,0,.25)');
+  const P = alt ? [[-15, 0], [-13, -11], [-3, -17], [8, -14], [14, -7], [14, 0], [0, 4]]
+                : [[-14, 0], [-11, -14], [1, -17], [10, -12], [15, -3], [11, 2], [-2, 4]];
+  const S = P.map(([x, y]) => [x * k, y * k]);
+  const top = [-1 * k, -9 * k];                                          // aresta do corte
+  poly(S, '#a59d8e');                                                    // corpo
+  poly([S[2], S[3], S[4], S[5], S[6], top], '#867e70');                   // face à direita (sombra)
+  poly([S[0], S[1], S[2], top, S[6]], '#c4bcab');                        // face à esquerda (luz)
+  // juntas e marcas de cinzel: linhas retas, é pedreira e não rocha solta
+  ctx.strokeStyle = '#6c6558'; ctx.lineWidth = 1 * k; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-12 * k, -6 * k); ctx.lineTo(-2 * k, -5 * k);
+  ctx.moveTo(-7 * k, -12 * k); ctx.lineTo(-6 * k, -5.5 * k);
+  ctx.moveTo(2 * k, -4 * k); ctx.lineTo(12 * k, -6 * k);
+  ctx.moveTo(6 * k, -12 * k); ctx.lineTo(7 * k, -5 * k);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,250,235,.55)'; ctx.lineWidth = 0.8 * k;
+  ctx.beginPath(); ctx.moveTo(-11 * k, -9 * k); ctx.lineTo(-8 * k, -9.5 * k); ctx.moveTo(-4 * k, -14 * k); ctx.lineTo(-1 * k, -15 * k); ctx.stroke();
+  // blocos talhados ao pé (menos conforme acaba)
+  const B = [[-10, 2, 4.2], [11, 1, 3.6], [3, 4, 3.4], [-4, 5, 3]].slice(0, 1 + stage);
+  for (const [x, y, w] of B) {
+    const X = x * k, Y = y * k, W = w * k, H = w * 0.7 * k;
+    poly([[X - W, Y], [X, Y + W * 0.5], [X, Y + W * 0.5 - H], [X - W, Y - H]], '#b3ab9b');
+    poly([[X, Y + W * 0.5], [X + W, Y], [X + W, Y - H], [X, Y + W * 0.5 - H]], '#8e8678');
+    poly([[X - W, Y - H], [X, Y + W * 0.5 - H], [X + W, Y - H], [X, Y - W * 0.5 - H]], '#d6cfbf');
+  }
 }
 
 // Arbusto de frutas: folhagem cheia e cachos vermelhos (um cacho a cada 25 de comida)
@@ -262,7 +296,7 @@ const STEEL = '#b4bac1', IRON = '#6d7176', HAFT = '#6b4a2b';
 function toolOf(u) {
   if (u.state === 'build') return 'hammer';
   if (u.state !== 'gather') return null;
-  return { tree: 'axe', gold: 'pick', farm: 'sickle', berry: 'basket' }[u.gatherType] || null;
+  return { tree: 'axe', gold: 'pick', stone: 'pick', farm: 'sickle', berry: 'basket' }[u.gatherType] || null;
 }
 function bowsaw(x, y) {          // serra de arco pendurada nas costas: arco de madeira e lâmina dentada
   ctx.save(); ctx.translate(x, y); ctx.rotate(-0.55);

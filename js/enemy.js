@@ -25,7 +25,7 @@
 import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK } from './config.js';
 import { G, canAfford, pay, tileIndex, inBounds, mineAt, cheat } from './state.js';
 import { distanceTo } from './pathfinding.js';
-import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
+import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
@@ -177,7 +177,18 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
 // ---------------------------------------------------------------------
 // 2. ECONOMIA: aldeões parados vão coletar o que está mais em falta
 // ---------------------------------------------------------------------
-const GIVES = { tree: 'wood', gold: 'gold', berry: 'food', farm: 'food', deepmine: 'gold' };
+const GIVES = { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm: 'food', deepmine: 'gold' };
+
+// Pedra que ainda falta juntar para o que ele vai fazer em breve:
+// a próxima era, a Capela e a Mina profunda (o resto não usa pedra)
+function stoneShort({ d, buildings }) {
+  const a = ageOf(1), has = t => buildings.some(b => b.type === t);
+  let need = 0;
+  if (a >= 2 && a < (d.maxAge || 5)) need += nextAge(1).cost.stone || 0;
+  if (a >= BUILDINGS.chapel.age && d.healers && !has('chapel')) need += BUILDINGS.chapel.cost.stone;
+  if (a >= BUILDINGS.deepmine.age && !has('deepmine')) need += BUILDINGS.deepmine.cost.stone;
+  return Math.max(0, need - (G.ai.res.stone || 0));
+}
 
 function assignIdleVillagers(ctx) {
   const { villagers, buildings, center } = ctx;
@@ -189,7 +200,10 @@ function assignIdleVillagers(ctx) {
   const goldHungry = buildings.some(b => b.type === 'stable' || b.type === 'blacksmith') || ctx.wantAge;
   const want = !hasBarracks ? { food: 0.5, wood: 0.5, gold: 0 }
     : goldHungry ? { food: 0.4, wood: 0.3, gold: 0.3 } : { food: 0.4, wood: 0.35, gold: 0.25 };
-  const count = { food: 0, wood: 0, gold: 0 };
+  // Pedra: só enquanto falta para a próxima era, a Capela ou a Mina profunda
+  want.stone = stoneShort(ctx) > 0 ? 0.15 : 0;
+  if (want.stone) for (const k of ['food', 'wood', 'gold']) want[k] *= 0.85;
+  const count = { food: 0, wood: 0, gold: 0, stone: 0 };
   for (const u of villagers) if (u.state === 'gather' || u.job) count[GIVES[u.gatherType || u.job?.gatherType]]++;
 
   for (const u of idle) {
@@ -211,6 +225,7 @@ function rebalanceVillagers(ctx) {
   ai.rebalanceTimer = 10;
   const hasBarracks = ctx.buildings.some(b => b.type === 'barracks');
   const kinds = hasBarracks ? ['food', 'wood', 'gold'] : ['food', 'wood'];
+  if (stoneShort(ctx) > 0) kinds.push('stone');
   const rich = kinds.reduce((a, b) => ai.res[a] > ai.res[b] ? a : b);
   const poor = kinds.reduce((a, b) => ai.res[a] < ai.res[b] ? a : b);
   const freeFarms = ctx.buildings.filter(b => b.type === 'farm' && b.progress >= 1 && !G.units.some(u => u.state === 'gather' && u.target === b)).length;
@@ -248,7 +263,7 @@ function sendToGather(u, kind, ctx) {
     }
     kind = 'wood';   // sem comida por perto: vai cortar madeira
   }
-  const want = kind === 'wood' ? 'tree' : 'gold';
+  const want = kind === 'wood' ? 'tree' : kind;   // 'gold' ou 'stone'
   // Ouro: jazida perto primeiro (rende mais); senão a mina profunda (sem fim); senão longe
   if (want === 'gold' && !nearestResource('gold', ctx.center)) {
     const deep = findFreeDeep(ctx.center, u, 99);
@@ -400,6 +415,7 @@ function economy(ctx) {
     const rich = R.food > R.wood ? 'food' : 'wood';
     if (R.gold < 150 && R[rich] > 600 && marketPrice(1, rich).sell >= 40) marketTrade(1, rich, 'sell');
     else if (R.food < 80 && R.gold > 500 && marketPrice(1, 'food').buy <= 140) marketTrade(1, 'food', 'buy');
+    else if (stoneShort(ctx) > 0 && R.gold > 400 && marketPrice(1, 'stone').buy <= 140) marketTrade(1, 'stone', 'buy');
   }
 }
 

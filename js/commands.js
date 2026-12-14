@@ -22,7 +22,7 @@ function nearestBerry(near) {
   return best;
 }
 
-const GATHER_TYPE_BY_RESOURCE = { wood: 'tree', gold: 'gold', food: 'berry' };
+const GATHER_TYPE_BY_RESOURCE = { wood: 'tree', gold: 'gold', stone: 'stone', food: 'berry' };
 
 export function commandAt(sx, sy) {
   const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);

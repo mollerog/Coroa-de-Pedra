@@ -170,7 +170,7 @@ function buildWear() {
       }
     }
   }
-  const golds = G.resources.filter(o => o.type === 'gold').map(o => [o.x + 0.5, o.y + 0.5]);
+  const golds = G.resources.filter(o => o.type === 'gold' || o.type === 'stone').map(o => [o.x + 0.5, o.y + 0.5]);
   // cada forma só mexe nas células em volta dela
   const paint = (x0, y0, x1, y1, f) => {
     const i0 = Math.max(0, Math.floor(x0 * MR)), i1 = Math.min(n - 1, Math.ceil(x1 * MR));
