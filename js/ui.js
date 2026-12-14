@@ -3,7 +3,7 @@
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
 import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS } from './config.js';
-import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf } from './state.js';
+import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat } from './state.js';
 import { initFog } from './fog.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
@@ -66,6 +66,7 @@ const clock = () => performance.now() / 1000;
 // spect = aviso feito para o Debug IAs; lá os avisos "seus" (do time 0) ficam quietos
 export function toast(text, prio = 0, spect = false) {
   if (text != null && G && G.spectate && !spect) return;
+  if (G && G.over && !G.title) return;   // partida acabou: nada de aviso atrasado (não passa para a próxima)
   if (text == null) {
     if (toastNow && toastNow.prio < 2) toastNow.until = 0;
     toastQueue = toastQueue.filter(t => t.prio >= 2);
@@ -103,6 +104,9 @@ export function tickToasts() {
 export function resetToasts() {
   toastNow = null; toastQueue = [];
   $('toast').style.opacity = 0;
+  $('toast').textContent = '';
+  $('btnAlert').hidden = true;
+  spent.food = spent.wood = spent.gold = spent.stone = null; lastRes = null;
   $('toast').classList.remove('urgent');
 }
 
@@ -670,6 +674,24 @@ function farmHint() {
   toast(berries < FARM_HINT.berries ? 'As frutas estão acabando: construa uma Fazenda (Economia) para ter comida sem fim' : 'Comida baixa: construa uma Fazenda (Economia)', 1);
 }
 
+// Gasto visível: quando um recurso seu cai (treino, obra, pesquisa, conserto,
+// fazenda replantada), aparece "−N" vermelho ao lado dele por 2 s
+const spent = { food: null, wood: null, gold: null, stone: null };
+let lastRes = null;
+function showSpent() {
+  const now = performance.now() / 1000, free = infinite() || cheat('infinite');
+  for (const k of ['food', 'wood', 'gold', 'stone']) {
+    const d = lastRes && !free ? (lastRes[k] || 0) - (G.res[k] || 0) : 0;
+    if (d >= 1) { const s = spent[k] && now - spent[k].at < 2 ? spent[k] : { n: 0 }; s.n += d; s.at = now; spent[k] = s; }
+    let el = document.getElementById(k + 'Spent');
+    if (!el) { if (!$(k)) continue; el = document.createElement('b'); el.id = k + 'Spent'; el.className = 'spent'; $(k).after(el); }
+    const on = !!spent[k] && now - spent[k].at < 2;
+    el.textContent = on ? '−' + Math.round(spent[k].n) : '';
+    el.classList.toggle('on', on);
+  }
+  lastRes = { ...G.res };
+}
+
 // ---------- atualização (5x por segundo) ----------
 const ALERT_SECONDS = 12;
 export function updateUI() {
@@ -677,6 +699,7 @@ export function updateUI() {
   $('wood').textContent = Math.floor(G.res.wood);
   $('gold').textContent = Math.floor(G.res.gold);
   $('stone').textContent = Math.floor(G.res.stone || 0);
+  showSpent();
   const used = popUsed(), cap = popCap();
   $('pop').textContent = used + '/' + cap;
   $('popBox').classList.toggle('full', used >= cap);
@@ -792,7 +815,7 @@ function popFullShortcut() {
   // Sem aldeão parado: avisa de onde ele foi tirado (e se perdeu carga)
   const from = v.state === 'idle' ? '' : v.state === 'build' ? 'construindo' : v.state === 'gather' ? 'coletando' + (v.carry ? ` (levava ${v.carry} de ${RESOURCE_NAMES[v.carryType]})` : '') : 'ocupado';
   G.selection = [v];
-  centerOn(v.x, v.y);
+  if (isTouch()) centerOn(v.x, v.y);   // no computador a casa segue o mouse: a câmera fica onde está
   if (!canAfford(BUILDINGS.house.cost)) { toast('Falta madeira para a casa (30)'); refreshActions(); updateUI(); return; }
   G.placing = 'house'; G.placeAt = false; G.attackMove = false; G.placedOne = false;
   if (isTouch()) previewAtCenter();

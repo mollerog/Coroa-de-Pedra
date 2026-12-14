@@ -10,7 +10,7 @@ import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_
 import { fogOn, canSee } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
-import { canPlace, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles } from '../buildings.js';
+import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles } from '../buildings.js';
 import { ctx, ellipse, floor, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
@@ -180,6 +180,18 @@ function drawPlacementGhost() {
   }
   drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir, flip: G.flip });
   ctx.globalAlpha = 1;
+  // Não dá para construir: o motivo aparece em cima da prévia
+  const why = placeProblem(G.placing, gx, gy);
+  if (why) label(why, ...worldToScreen(gx + d.size / 2, gy + d.size / 2), d.size, '#ff7a66');
+}
+
+function label(text, x, y0, size, color) {
+  const y = y0 - (18 + 16 * size) * cam.zoom - 10;
+  ctx.font = '700 13px "Alegreya Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 14;
+  ctx.fillStyle = 'rgba(20,14,6,.82)'; ctx.fillRect(x - w / 2, y - 10, w, 20);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y + 1);
 }
 
 // Traço de muralha: quantas peças e o custo total, junto do fim do traço (vermelho se não dá para pagar)

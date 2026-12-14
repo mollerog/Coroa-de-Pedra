@@ -36,9 +36,19 @@ function paintTile(g, x, y) {
   g.fill();
 }
 
+// Mapa médio/grande: minimapa maior, flutuando no canto (classe .bigmap no CSS),
+// com mais pixels para não borrar
+function sizeMinimap() {
+  const big = N >= 96 && !G.title, w = big ? (N >= 192 ? 560 : 460) : 264;
+  document.body.classList.toggle('bigmap', big);
+  document.body.classList.toggle('hugemap', big && N >= 192);
+  if (minimap.width !== w) { minimap.width = w; minimap.height = Math.round(w * 200 / 264); }
+}
+
 export function redrawMinimapBase() {
+  sizeMinimap();
   if (!G) return;
-  if (!base) { base = document.createElement('canvas'); base.width = minimap.width; base.height = minimap.height; }
+  if (!base || base.width !== minimap.width) { base = document.createElement('canvas'); base.width = minimap.width; base.height = minimap.height; }
   const g = base.getContext('2d');
   g.clearRect(0, 0, base.width, base.height);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) paintTile(g, x, y);

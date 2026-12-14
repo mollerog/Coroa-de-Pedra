@@ -138,6 +138,9 @@ html, body {
 .qbar i { display: block; height: 100%; background: var(--gold); }
 button.inert { background: transparent; border-color: transparent; cursor: default; }
 #actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* "−N" ao lado do recurso quando você gasta */
+.spent { color: #ff8a7a; font-size: 12px; margin-left: 3px; opacity: 0; transition: opacity .3s; }
+.spent.on { opacity: 1; }
 #minimap { width: 132px; height: 100px; border: 1px solid var(--line); border-radius: 4px; background: #0b130d; cursor: pointer; }
 
 /* ---------- botões ---------- */
@@ -302,6 +305,12 @@ img.qx { width: 16px; height: 16px; top: -5px; right: -5px; }
   #minimap { position: fixed; right: 8px; bottom: 122px; width: 104px; height: 79px; z-index: 5; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
   #toast { bottom: 96px; }
 }
+/* Mapa médio e grande: minimapa maior, flutuando no canto de baixo do mapa */
+body.bigmap #minimap { position: fixed; right: 10px; bottom: 130px; width: 230px; height: 174px; z-index: 5; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+body.hugemap #minimap { width: 280px; height: 212px; }
+@media (max-width: 860px) { body.bigmap #minimap, body.hugemap #minimap { bottom: 154px; width: 150px; height: 114px; } }
+@media (max-width: 560px) { body.bigmap #minimap, body.hugemap #minimap { bottom: 122px; width: 136px; height: 103px; } }
+
 
 /* chips menores para caberem 3 tipos + ferramentas em 360 px */
 .chip { padding: 2px 6px 2px 2px; gap: 3px; }
