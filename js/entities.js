@@ -29,8 +29,8 @@ export function addBuilding(type, x, y, team, progress) {
     queue: [], queueTime: 0, cooldown: 0,
   };
   if (!d.onOre) markTiles(b, b);
-  if (G.stumps) G.stumps = G.stumps.filter(([sx, sy]) => sx < x || sy < y || sx >= x + d.size || sy >= y + d.size);   // obra em cima do toco: ele some   // a mina fica em cima da jazida: a casa continua sendo da jazida
-  else { const r = G.objectAt[tileIndex(x, y)]; if (r && r.kind === 'r') { b.oreId = r.id; b.ore = r.type; r.mineId = b.id; } }
+  else { const r = G.objectAt[tileIndex(x, y)]; if (r && r.kind === 'r') { b.oreId = r.id; b.ore = r.type; r.mineId = b.id; } }   // a mina fica em cima da jazida: a casa continua sendo da jazida
+  if (G.stumps) G.stumps = G.stumps.filter(([sx, sy]) => sx < x || sy < y || sx >= x + d.size || sy >= y + d.size);   // obra em cima do toco: ele some
   G.buildings.push(b);
   return b;
 }
