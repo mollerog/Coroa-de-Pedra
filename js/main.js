@@ -22,6 +22,7 @@ import { setupInput, updateKeyboardCamera } from './input.js';
 import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic, tickToasts, resetToasts, toast } from './ui.js';
 import { buildIcons } from './render/icons.js';
 import { setupTitleScene, updateTitle } from './title.js';
+import { montarVitrine } from './showcase.js';
 
 // Gera um mapa válido (tenta as sementes seguintes se os castelos ficarem
 // isolados). Com um código digitado, usa o tamanho, o terreno e a semente
@@ -44,6 +45,7 @@ function newMap(level, spect) {
 
 function startGame(level) {
   if (level === 'continue') return continueGame();
+  if (level === 'showcase') { resetToasts(); montarVitrine(1); return; }   // Debug construções: não toca no save
   // Debug IAs: o Vermelho é o G.ai de sempre; o Azul (time 0) ganha um estado
   // de IA próprio que usa os recursos do time 0 (G.res). Não salva nem apaga o save.
   const spect = level === 'spectate' ? prefs.spect : null;

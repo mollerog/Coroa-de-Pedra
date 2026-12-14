@@ -102,6 +102,8 @@ export const DIFFICULTY = {
   // Debug IAs: só o cartão. A partida usa a dificuldade escolhida para cada lado (Azul e Vermelho)
   spectate: { name: 'Debug IAs', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, spectate: true },
 };
+// Debug construções: vitrine com todos os prédios (Azul x Vermelho), sem IA e sem save (js/showcase.js)
+DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug construções', showcase: true };
 // Debug IAs: dificuldades que cada lado pode ter
 export const SPECT_LEVELS = ['easy', 'normal', 'hard'];
 // Debug IAs: jeito de jogar de cada lado, por cima da dificuldade.

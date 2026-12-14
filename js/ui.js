@@ -716,6 +716,7 @@ export function updateUI() {
   $('wave').classList.toggle('alert', attacking);
   $('wave').classList.toggle('soon', drums);
   $('app').classList.toggle('spect', !!G.spectate);
+  $('app').classList.toggle('showcase', !!G.showcase);
   if (G.spectate) spectBar();
 
   farmHint();
@@ -1204,6 +1205,10 @@ function continueHtml() {
 export function showPauseMenu() {
   if (!app.running) return;
   app.paused = true;
+  if (G.showcase) return showOverlay(`<h2>Pausado · Debug construções</h2>
+  <p class="dim">Troque a era na barra de cima. Nada aqui é salvo.</p>
+  <button class="main wide" id="resume">Continuar</button>
+  <button class="wide" id="toTitle">Menu inicial</button>`);
   if (G.spectate) return showOverlay(`<h2>Pausado · Debug IAs</h2>
   <p>Tempo de jogo: ${formatTime(G.time)}</p>
   ${spectInfo()}
@@ -1245,6 +1250,7 @@ const LEVEL_INFO = {
   infinity: 'como o Debug, e você tem recursos sem fim e faz tudo 10× mais rápido',
   master: 'o inimigo joga como no Difícil, e você escolhe quais trapaças valem nesta partida',
   spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
+  showcase: 'todas as construções enfileiradas, Azul de frente para o Vermelho, em cada era; só para olhar',
 };
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
 const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>
@@ -1262,9 +1268,11 @@ const spectInfo = () => [0, 1].map(t => { const a = aiOf(t), l = CHEATS.filter((
   return `<p class="dim"><small><b>${TEAM_NAME[t]}</b>: ${DIFFICULTY[a.level].name} · ${(AI_STYLES[a.style] || AI_STYLES.balanced).name}${l.length ? ' · ' + l.join(' · ') : ''}</small></p>`; }).join('');
 // cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
 let levelPicked = false;
+// Modos de teste: ficam juntos no seletor "Debug" de Nova partida
+const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase); };
 const levelCard = (id, d, i) => {
   const sel = id === lastLevel;
-  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate || DIFFICULTY[id].showcase ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
   const tag = sel ? `<em class="lvtag">${levelPicked ? 'Última escolha' : 'Recomendado'}</em>` : '';
   return `<button class="levelcard${sel ? ' sel' : ''}" data-level="${id}" aria-label="${d.name}: ${LEVEL_INFO[id]}">
     <span class="lvpips" aria-hidden="true">${pips}</span>
@@ -1279,8 +1287,14 @@ export function showIntro(panel = 'main') {
     <h2>Nova partida</h2>
     <p class="dim">Você começa com um acampamento e três aldeões. Avance pelas 5 eras até o castelo. O reino vermelho faz o mesmo no outro canto do mapa: derrube a base dele antes que ele derrube a sua.</p>
     ${mapHtml(false)}
-    <div class="levelcards">${Object.entries(DIFFICULTY).map(([id, d], i) =>
-      levelCard(id, d, i)).join('')}</div>
+    <div class="levelcards">${Object.entries(DIFFICULTY).filter(([id]) => !isDebugLevel(id)).map(([id, d], i) =>
+      levelCard(id, d, i)).join('')}
+      <details class="debugmenu"${isDebugLevel(lastLevel) && levelPicked ? ' open' : ''}><summary class="levelcard${isDebugLevel(lastLevel) && levelPicked ? ' sel' : ''}">
+        <span class="lvpips" aria-hidden="true"><b class="lvdbg">TESTE</b></span>
+        <span class="lvtext"><span class="lvname">Debug</span><span class="lvinfo">modos para testar: toque para escolher</span></span>
+        <span class="lvgo" aria-hidden="true">▾</span></summary>
+        <div class="debuglist">${Object.entries(DIFFICULTY).filter(([id]) => isDebugLevel(id)).map(([id, d]) => levelCard(id, d, 0)).join('')}</div>
+      </details></div>
     ${fogHtml()}
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva.</small></p>' : ''}
     <button class="wide" data-panel="main">Voltar</button></div>`;
