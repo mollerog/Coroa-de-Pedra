@@ -244,12 +244,27 @@ function farmExhausted(farm) {
   }
 }
 
+// Fundação de Fazenda sua, perto, com menos de 2 aldeões trabalhando
+function farmToHelp(u) {
+  const home = u.home || u;
+  let best = null, bestD = RESOURCE_SEARCH_RADIUS + 4;
+  for (const b of G.buildings) {
+    if (b.team !== u.team || b.type !== 'farm' || b.progress >= 1 || b.dead) continue;
+    if (G.units.filter(v => v.state === 'build' && v.target === b).length >= 2) continue;
+    const d = Math.hypot(b.x + 1 - home.x, b.y + 1 - home.y);
+    if (d < bestD) { bestD = d; best = b; }
+  }
+  return best;
+}
+
 function stopNoResources(u) {
   u.state = 'idle';
   if (u.team === 0 && G.time - (G.noResourceToastAt ?? -99) > 6) {
     G.noResourceToastAt = G.time;
+    const food = u.gatherType === 'farm' || u.gatherType === 'berry';
     const what = u.gatherType === 'farm' ? 'fazenda livre' : RESOURCE_NAMES[RESOURCES[u.gatherType].gives];
-    toast(`Aldeão parado: acabou ${what} por perto`);
+    const n = G.units.filter(v => v.team === 0 && v.type === 'villager' && (v.state === 'idle' || v === u)).length;
+    toast(`${n > 1 ? n + ' aldeões parados' : 'Aldeão parado'}: acabou ${what} por perto${food ? ' · construa Fazendas (cada uma ocupa 1 aldeão)' : ''}`, 1);
   }
 }
 
@@ -293,7 +308,14 @@ function updateGather(u, dt) {
   if (!r || r.dead) {
     r = u.target = findNextResource(u, u.gatherType);
     u.path = null; u.phase = 'go';
-    if (!r) { if (u.carry) u.phase = 'drop'; else stopNoResources(u); return; }
+    if (!r) {
+      if (u.carry) { u.phase = 'drop'; return; }
+      // Sem comida por perto: ajuda a levantar uma Fazenda sua em obra (e depois
+      // trabalha nela) em vez de ficar parado
+      const farm = (u.gatherType === 'berry' || u.gatherType === 'farm') && farmToHelp(u);
+      if (farm) { startBuild(u, farm); return; }
+      stopNoResources(u); return;
+    }
   }
 
   // Fazenda já tem outro fazendeiro? Procura outra livre.
