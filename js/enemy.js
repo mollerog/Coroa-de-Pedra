@@ -22,7 +22,7 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS } from './config.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER } from './config.js';
 import { G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
@@ -58,7 +58,18 @@ const said = (normal, spect) => G.spectate ? spect(TEAM_NAME[ME], TEAM_NAME[FOE]
 const boosted = ai => G.spectate && BOOST_CHEATS.some(k => ai.cheats && ai.cheats[k]);
 function limitsOf(ai) {
   const d = DIFFICULTY[ai.level];
-  return boosted(ai) ? { ...d, ...Object.fromEntries(Object.entries(BOOST_LIMITS).map(([k, v]) => [k, k === 'secondBarracksAt' ? Math.min(v, d[k] ?? 99) : Math.max(v, d[k] || 0)])) } : d;
+  const L = boosted(ai) ? { ...d, ...Object.fromEntries(Object.entries(BOOST_LIMITS).map(([k, v]) => [k, k === 'secondBarracksAt' ? Math.min(v, d[k] ?? 99) : Math.max(v, d[k] || 0)])) } : d;
+  return G.spectate ? withStyle(L, styleOf(ai)) : L;
+}
+// Debug IAs: jeito de jogar do lado (AI_STYLES); fora dele é sempre Equilibrada
+const styleOf = ai => (G.spectate && AI_STYLES[ai.style]) || AI_STYLES.balanced;
+function withStyle(d, st) {
+  const L = { ...d, towers: st.towers, ballista: st.ballista, aggressive: !!st.aggressive };
+  for (const [k, v] of Object.entries(st.cap || {})) L[k] = Math.min(L[k] ?? v, v);
+  for (const [k, v] of Object.entries(st.floor || {})) L[k] = Math.max(L[k] || 0, v);
+  for (const [k, v] of Object.entries(st.mul || {})) L[k] = k === 'maxArmy' ? Math.round(L[k] * v) : L[k] * v;
+  if (L.aggressive) L.sendMax = L.maxArmy;   // manda tudo o que pode numa leva só
+  return L;
 }
 
 export function createAIState(level) {
@@ -102,7 +113,8 @@ export function raid(u) {
   }
   // Máquina de cerco mira prédios (torres primeiro); tropa mira tropa por perto
   const siege = UNITS[u.type].siege;
-  let target = siege ? null : nearestThreat(u, ME, 8);
+  // Agressiva (Debug IAs): procura tropa e aldeões mais longe
+  let target = siege ? null : nearestThreat(u, ME, styleOf(AI).aggressive ? 10 : 8);
   if (!target) {
     let bestD = 1e9;
     for (const b of G.buildings) {
@@ -153,6 +165,7 @@ function think(team, dt) {
   const underAttack = defend(ctx);
   manageBuildings(ctx);
   ctx.wantAge = advanceAge(ctx, underAttack);
+  defenses(ctx);
   if (!underAttack) economy(ctx);
   assignIdleVillagers(ctx);
   rebalanceVillagers(ctx);
@@ -175,6 +188,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
     buildings.some(b => distanceTo(u, b) < 4)));
   if (!intruders.length) return false;
+  AI.alarmAt = G.time;   // viu perigo perto (Debug IAs: libera as torres)
 
   // Invasor fraco (um Explorador, um aldeão) e ninguém para defender: até 3
   // aldeões perto dele largam o trabalho e o enfrentam. Invasor fraco não
@@ -205,14 +219,16 @@ const GIVES = { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm:
 
 // Pedra que ainda falta juntar para o que ele vai fazer em breve:
 // a próxima era, a Capela e a Mina profunda (o resto não usa pedra)
-function stoneShort({ d, buildings, wantAge }) {
-  const a = ageOf(ME), has = t => buildings.some(b => b.type === t);
+function stoneShort(ctx) {
+  const { d, buildings, wantAge } = ctx, a = ageOf(ME), has = t => buildings.some(b => b.type === t);
   let need = 0;
   // a era: só quando ele já quer subir e falta pagar (wantAge); antes disso
   // os aldeões ficam na comida, madeira e ouro que viram exército
   if (wantAge) need += nextAge(ME).cost.stone || 0;
   if (a >= BUILDINGS.chapel.age && d.healers && !has('chapel')) need += BUILDINGS.chapel.cost.stone;
   if (a >= BUILDINGS.deepmine.age && !has('deepmine')) need += BUILDINGS.deepmine.cost.stone;
+  const t = towerWanted(ctx);
+  if (t) need += BUILDINGS[t.type].cost.stone;
   return Math.max(0, need - (AI.res.stone || 0));
 }
 
@@ -473,10 +489,10 @@ function pickBuilders(villagers, n) {
 }
 
 // Paga, escolhe o lugar e manda os construtores. Devolve true se conseguiu.
-function build(type, builders, ctx) {
+function build(type, builders, ctx, at = ctx.center) {
   if (!builders.length || !canAfford(BUILDINGS[type].cost, ME)) return false;
   if (BUILDINGS[type].age && ageOf(ME) < BUILDINGS[type].age) return false;   // ainda não tem a era
-  const spot = findBuildSpot(type, ctx.center);
+  const spot = findBuildSpot(type, at);
   if (!spot) return false;
   pay(BUILDINGS[type].cost, ME);
   const b = createFoundation(type, spot[0], spot[1], ME);
@@ -509,6 +525,34 @@ function hasBreathingRoom(x, y, s) {
       if (o && o.kind === 'b') return false;
     }
   return true;
+}
+
+// ---------------------------------------------------------------------
+// 3c. DEFESAS (só no Debug IAs por enquanto): Torre perto da Base e das
+// minas/depósitos onde os aldeões dele trabalham, depois de ver perigo
+// (AI_TOWER.alarm s) ou a partir da Era III; Balista perto da Base na Era IV.
+// Quantas: AI_STYLES (Equilibrada 3 + 1 Balista, Agressiva 1). Uma obra por vez.
+// ---------------------------------------------------------------------
+const isTower = b => b.type === 'tower' || b.type === 'stonetower';
+function towerWanted({ d, villagers, buildings, center, wantAge }) {
+  if (!G.spectate || !d.towers || ageOf(ME) < BUILDINGS.tower.age || !villagers.length) return null;
+  if (buildings.some(b => isTower(b) && b.progress < 1) || G.time - (AI.towerAt ?? -999) < AI_TOWER.gap) return null;
+  const alarmed = G.time - (AI.alarmAt ?? -999) < AI_TOWER.alarm;
+  if (!alarmed && (ageOf(ME) < 3 || wantAge)) return null;
+  const guarded = p => buildings.some(b => isTower(b) && Math.hypot(b.x + 0.5 - p.x, b.y + 0.5 - p.y) < AI_TOWER.near);
+  if (d.ballista && ageOf(ME) >= BUILDINGS.stonetower.age && buildings.filter(b => b.type === 'stonetower').length < d.ballista)
+    return { type: 'stonetower', at: center };
+  if (buildings.filter(b => b.type === 'tower').length >= d.towers) return null;
+  const work = buildings.filter(b => b.progress >= 1 && ['mine', 'store', 'deepmine', 'deepquarry'].includes(b.type))
+    .map(b => ({ x: b.x + b.size / 2, y: b.y + b.size / 2 }))
+    .filter(p => villagers.some(v => Math.hypot(v.x - p.x, v.y - p.y) < 8));
+  const at = [center, ...work].find(p => !guarded(p));
+  return at ? { type: 'tower', at } : null;
+}
+function defenses(ctx) {
+  const want = towerWanted(ctx);
+  if (!want || !canAfford(BUILDINGS[want.type].cost, ME)) return;
+  if (build(want.type, pickBuilders(ctx.villagers, 1), ctx, want.at)) AI.towerAt = G.time;
 }
 
 // Era II: depois do quartel e de alguns aldeões. Mais cedo se você
@@ -692,6 +736,12 @@ function maybeAttack(ctx) {
   }
   const pool = [...ready].sort((a, b) => (POWER[b.type] || 0) - (POWER[a.type] || 0)).slice(0, Math.min(avail, d.sendMax));
   const need = Math.max(ai.nextAttackSize, 1);
+  // Agressiva: leva única com tudo o que pode mandar (nada de grupos pequenos
+  // que morrem aos poucos); sem notícia do seu exército, ataca mesmo assim
+  if (d.aggressive) {
+    if (pool.length >= need && (armyPower(pool) >= est.power * courage || est.staleFor >= d.probeAfter)) order(pool, 'main', ctx);
+    return;
+  }
   if (pool.length >= need && armyPower(pool) >= est.power * courage && est.staleFor < d.probeAfter) {
     // Leva só o bastante para vencer com folga (o resto fica para a próxima)
     const group = [];

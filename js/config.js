@@ -104,6 +104,23 @@ export const DIFFICULTY = {
 };
 // Debug IAs: dificuldades que cada lado pode ter
 export const SPECT_LEVELS = ['easy', 'normal', 'hard'];
+// Debug IAs: jeito de jogar de cada lado, por cima da dificuldade.
+// Agressiva: economia um pouco menor (até 20 aldeões; com 16 perdia 2 de 3 para a
+// Equilibrada), ataca cedo e sem parar com quase todo o exército numa leva só,
+// procura tropa e aldeões mais longe, recua tarde e faz menos defesa.
+// Os números ajustam os da dificuldade: cap = no máximo,
+// floor = no mínimo, mul = multiplica; aggressive: true liga o comportamento.
+export const AI_STYLES = {
+  balanced: { name: 'Equilibrada', towers: 3, ballista: 1 },
+  aggressive: { name: 'Agressiva', towers: 1, ballista: 0, aggressive: true,
+    cap: { maxVillagers: 20, barracksAt: 4, armyAt: 5, firstAttackAt: 180, rest: 40, keepFrac: 0.1, retreatAt: 0.25, harassGap: 90, restless: 120, probeAfter: 60 },
+    floor: { harass: 4 },
+    mul: { courage: 0.8, maxArmy: 1.3 } },
+};
+// Debug IAs: torres que as IAs fazem (só neste modo por enquanto): perto da Base
+// e das minas/depósitos onde os aldeões dela trabalham. Só depois de ver perigo
+// (invasão, incursão ou Explorador inimigo perto) ou a partir da Era III.
+export const AI_TOWER = { alarm: 300, gap: 45, near: 6 };
 // Debug IAs: trapaças que aceleram; com qualquer uma delas o lado sobe os tetos para BOOST_LIMITS
 // (nunca abaixo dos da própria dificuldade). O teto de população do mapa continua valendo.
 export const BOOST_CHEATS = ['infinite', 'train', 'build', 'research', 'gather', 'pop'];

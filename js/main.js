@@ -44,6 +44,8 @@ function startGame(level) {
     G.aiBlue = createAIState(spect.sides[0].level);
     G.aiBlue.res = G.res;
     G.aiBlue.cheats = { ...spect.sides[0].cheats };
+    G.aiBlue.style = spect.sides[0].style || 'balanced';   // jeito de jogar (AI_STYLES)
+    G.ai.style = spect.sides[1].style || 'balanced';
   }
   initIntel();
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);

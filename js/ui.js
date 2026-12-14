@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS } from './config.js';
+import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat } from './state.js';
 import { initFog } from './fog.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
@@ -1061,6 +1061,10 @@ function showOverlay(html) {
     btn.onclick = () => { sfx('click'); const [t, l] = btn.dataset.slevel.split(':'), s = prefs.spect; s.sides[t].level = l; prefs.spect = s;
       $('overlayContent').querySelectorAll(`[data-slevel^="${t}:"]`).forEach(o => o.classList.toggle('main', o === btn)); };
   });
+  $('overlayContent').querySelectorAll('[data-sstyle]').forEach(btn => {
+    btn.onclick = () => { sfx('click'); const [t, k] = btn.dataset.sstyle.split(':'), s = prefs.spect; s.sides[t].style = k; prefs.spect = s;
+      $('overlayContent').querySelectorAll(`[data-sstyle^="${t}:"]`).forEach(o => o.classList.toggle('main', o === btn)); };
+  });
   $('overlayContent').querySelectorAll('[data-scheat]').forEach(box => {
     box.onchange = () => { const [t, k] = box.dataset.scheat.split(':'), s = prefs.spect; s.sides[t].cheats[k] = box.checked; prefs.spect = s; };
   });
@@ -1176,11 +1180,12 @@ const cheatsOn = () => { const c = G.ai.cheats || {}; const l = CHEATS.filter(([
 // Debug IAs: uma coluna por lado (dificuldade + trapaças) e a névoa de quem assiste
 const spectSidesHtml = () => `<div class="spectcols">${prefs.spect.sides.map((s, t) => `<div class="spectcol t${t}"><h3>${TEAM_NAME[t]}</h3>
   <div class="opts">${SPECT_LEVELS.map(l => `<button data-slevel="${t}:${l}" class="${s.level === l ? 'main' : ''}">${DIFFICULTY[l].name}</button>`).join('')}</div>
+  <div class="opts">${Object.entries(AI_STYLES).map(([k, st]) => `<button data-sstyle="${t}:${k}" class="${(s.style || 'balanced') === k ? 'main' : ''}">${st.name}</button>`).join('')}</div>
   ${CHEATS.map(([k, name]) => `<label class="opts"><input type="checkbox" data-scheat="${t}:${k}" ${s.cheats[k] ? 'checked' : ''}><span>${k === 'noAttack' ? 'Não ataca' : name}</span></label>`).join('')}</div>`).join('')}</div>`;
 const spectFogHtml = () => `<div class="opts">Névoa: ${[['none', 'Nenhuma'], ['blue', 'Do Azul'], ['red', 'Do Vermelho']].map(([k, n]) =>
   `<button data-sfog="${k}" class="${prefs.spect.fog === k ? 'main' : ''}">${n}</button>`).join('')}</div>`;
 const spectInfo = () => [0, 1].map(t => { const a = aiOf(t), l = CHEATS.filter(([k]) => a.cheats && a.cheats[k]).map(([k, n]) => k === 'noAttack' ? 'Não ataca' : n);
-  return `<p class="dim"><small><b>${TEAM_NAME[t]}</b>: ${DIFFICULTY[a.level].name}${l.length ? ' · ' + l.join(' · ') : ''}</small></p>`; }).join('');
+  return `<p class="dim"><small><b>${TEAM_NAME[t]}</b>: ${DIFFICULTY[a.level].name} · ${(AI_STYLES[a.style] || AI_STYLES.balanced).name}${l.length ? ' · ' + l.join(' · ') : ''}</small></p>`; }).join('');
 // cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
 let levelPicked = false;
 const levelCard = (id, d, i) => {
@@ -1213,7 +1218,7 @@ export function showIntro(panel = 'main') {
     <button class="wide" data-panel="new">Voltar</button></div>`;
   else if (panel === 'spectate') body = `<div class="menu-card">
     <h2>Debug IAs</h2>
-    <p class="dim">Duas IAs jogam uma contra a outra; você só assiste. Escolha a dificuldade e as trapaças de cada lado. Com qualquer trapaça que acelera, o lado também passa dos tetos da dificuldade (até 30 aldeões, 60 de exército, Era V); o jeito de jogar continua o da dificuldade. Árvores, frutas, ouro, pedra e fazendas "acabam no 1º golpe" atrapalham quem recebe, não ajudam. A partida não é salva e não apaga a sua partida salva.</p>
+    <p class="dim">Duas IAs jogam uma contra a outra; você só assiste. Escolha a dificuldade, o jeito de jogar e as trapaças de cada lado. Agressiva: ataca cedo e sem parar com quase tudo, com menos economia e defesa. Neste modo as IAs também fazem torres. Com qualquer trapaça que acelera, o lado também passa dos tetos da dificuldade (até 30 aldeões, 60 de exército, Era V); o jeito de jogar continua o da dificuldade. Árvores, frutas, ouro, pedra e fazendas "acabam no 1º golpe" atrapalham quem recebe, não ajudam. A partida não é salva e não apaga a sua partida salva.</p>
     ${sizeHtml()}
     ${spectSidesHtml()}
     ${spectFogHtml()}
