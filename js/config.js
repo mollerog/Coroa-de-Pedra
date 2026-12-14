@@ -147,9 +147,9 @@ export const UNITS = {
   // quem tem (Lanceiro, Arcabuzeiro, Balista) e corre mais com Ferraduras.
   // kite = atira e recua de quem luta corpo a corpo enquanto recarrega.
   // charge = carga: o 1º golpe depois de correr "run" casas sem bater há "rest" s dá +dmg.
-  horsearcher: { name: 'Arqueiro a cavalo', hp: 60, spd: 2.0, dmg: 4, rng: 4, cd: 1.6, cost: { wood: 50, gold: 70 }, time: 22, age: 3,
+  horsearcher: { name: 'Arqueiro a cavalo', short: 'Arq. cavalo', hp: 60, spd: 2.0, dmg: 4, rng: 4, cd: 1.6, cost: { wood: 50, gold: 70 }, time: 22, age: 3,
               mounted: true, kite: true, strong: 'Atira e recua de quem luta de perto · forte contra Lanceiro e infantaria lenta · fraco contra Arqueiro, Cavaleiro e catapulta' },
-  lancer:   { name: 'Lanceiro a cavalo', hp: 100, spd: 2.4, dmg: 6, rng: 1, cd: 1.3, cost: { food: 70, gold: 60 }, time: 22, age: 4,
+  lancer:   { name: 'Lanceiro a cavalo', short: 'Lanç. cavalo', hp: 100, spd: 2.4, dmg: 6, rng: 1, cd: 1.3, cost: { food: 70, gold: 60 }, time: 22, age: 4,
               melee: true, mounted: true, charge: { dmg: 18, run: 3, rest: 8 }, strong: 'Carga: o 1º golpe depois de correr dá +18 · bom contra arqueiros, cerco e aldeões · fraco contra Lanceiro e em luta parada' },
   // Explorador: cavaleiro leve, rápido e de visão longa; quase não luta.
   // Os dois lados começam com 1 e treinam outro na Base.

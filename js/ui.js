@@ -281,7 +281,7 @@ function readyActions(b, fix) {
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
   const list = BUILDINGS[b.type].train.filter(t => !UNITS[t].age || ageOf(0) >= UNITS[t].age - 1).map(t => {
     const locked = ageLock(0, UNITS[t].age);
-    return { id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, locked, cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].strong,
+    return { id: 'train:' + t, icon: t, tile: true, label: UNITS[t].short || UNITS[t].name, locked, cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short ? UNITS[t].name + ' · ' + UNITS[t].strong : UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
