@@ -181,10 +181,12 @@ const GIVES = { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm:
 
 // Pedra que ainda falta juntar para o que ele vai fazer em breve:
 // a próxima era, a Capela e a Mina profunda (o resto não usa pedra)
-function stoneShort({ d, buildings }) {
+function stoneShort({ d, buildings, wantAge }) {
   const a = ageOf(1), has = t => buildings.some(b => b.type === t);
   let need = 0;
-  if (a >= 2 && a < (d.maxAge || 5)) need += nextAge(1).cost.stone || 0;
+  // a era: só quando ele já quer subir e falta pagar (wantAge); antes disso
+  // os aldeões ficam na comida, madeira e ouro que viram exército
+  if (wantAge) need += nextAge(1).cost.stone || 0;
   if (a >= BUILDINGS.chapel.age && d.healers && !has('chapel')) need += BUILDINGS.chapel.cost.stone;
   if (a >= BUILDINGS.deepmine.age && !has('deepmine')) need += BUILDINGS.deepmine.cost.stone;
   return Math.max(0, need - (G.ai.res.stone || 0));
@@ -226,6 +228,14 @@ function rebalanceVillagers(ctx) {
   const hasBarracks = ctx.buildings.some(b => b.type === 'barracks');
   const kinds = hasBarracks ? ['food', 'wood', 'gold'] : ['food', 'wood'];
   if (stoneShort(ctx) > 0) kinds.push('stone');
+  else {   // já tem a pedra que vai usar: quem estava na pedra volta para o que falta
+    const quarry = ctx.villagers.filter(u => u.state === 'gather' && u.gatherType === 'stone' && u.carry < 5);
+    if (quarry.length) {
+      const poor = kinds.reduce((a, b) => ai.res[a] < ai.res[b] ? a : b);
+      for (const u of quarry) sendToGather(u, poor, ctx);
+      return;
+    }
+  }
   const rich = kinds.reduce((a, b) => ai.res[a] > ai.res[b] ? a : b);
   const poor = kinds.reduce((a, b) => ai.res[a] < ai.res[b] ? a : b);
   const freeFarms = ctx.buildings.filter(b => b.type === 'farm' && b.progress >= 1 && !G.units.some(u => u.state === 'gather' && u.target === b)).length;
