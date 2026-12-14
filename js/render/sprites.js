@@ -4,7 +4,7 @@
 // (0, 0) é o pé da unidade e a escala do zoom já está aplicada.
 // Para trocar por imagens no futuro, é aqui que se mexe.
 // =====================================================================
-import { TEAM_COLORS, TEAM_COLORS_DARK, CARRY_CAPACITY, WHEELBARROW, UNITS } from '../config.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK, CARRY_CAPACITY, WHEELBARROW, UNITS, FAR_ZOOM } from '../config.js';
 import { G, cam, cityOn } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, ellipse, poly, style } from './draw.js';
@@ -165,10 +165,12 @@ export function drawUnit(u) {
     ctx.strokeStyle = u.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.ellipse(0, 0, 10, 5, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  ellipse(0, 0, 7, 3.5, 'rgba(0,0,0,.3)');
+  const far = cam.zoom < FAR_ZOOM;
+  if (!far) ellipse(0, 0, 7, 3.5, 'rgba(0,0,0,.3)');   // de longe a sombra do chão (shadows.js) já basta
   if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda
 
   const color = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team];
+  if (far) { drawUnitFar(u, color); ctx.restore(); return; }
   const era = u.era || (G.age ? G.age[u.team] : 1);
   if (u.type === 'cavalry') { drawCavalry(u, color, era); ctx.restore(); return; }
   if (u.type === 'scout') { drawScout(u, color, era); ctx.restore(); return; }
@@ -192,6 +194,32 @@ export function drawUnit(u) {
     ctx.fillStyle = '#c9ced4'; ctx.save(); ctx.translate(-3, -33); ctx.rotate(Math.PI / 4); ctx.fillRect(-4, -2, 8, 4); ctx.restore();
   }
   ctx.restore();
+}
+
+// De longe (zoom < FAR_ZOOM, só nos mapas médio e grande) a unidade tem
+// 4 a 6 px na tela: vira um boneco de poucos retângulos, sem passo nem
+// era. Ainda se lê o tipo pela silhueta (lança, arco, cavalo, cerco), o
+// time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
+const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], archer: [3.5, -21, 2, 13, '#7a4a22'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-1, -16, 2, 7, '#f2efe6'] };
+function drawUnitFar(u, color) {
+  if (u.type === 'cavalry') {
+    ctx.fillStyle = '#6b4a2b'; ctx.fillRect(-9, -13, 18, 7); ctx.fillRect(-8, -6, 3, 6); ctx.fillRect(5, -6, 3, 6); ctx.fillRect(7, -17, 4, 6);   // cavalo
+    ctx.fillStyle = color; ctx.fillRect(-3.5, -22, 7, 10);
+    ctx.fillStyle = SKIN; ctx.fillRect(-2.5, -27, 5, 5);
+    return;
+  }
+  if (u.type === 'catapult' || u.type === 'bombard') {
+    ctx.fillStyle = '#7a5a32'; ctx.fillRect(-11, -11, 22, 8);
+    ctx.fillStyle = '#3b2c20'; ctx.fillRect(-10, -4, 20, 4);
+    ctx.fillStyle = color; ctx.fillRect(-3, -17, 7, 6);
+    return;
+  }
+  ctx.fillStyle = '#3b2c20'; ctx.fillRect(-3.5, -8, 7, 8);    // pernas
+  ctx.fillStyle = color; ctx.fillRect(-4.5, -17, 9, 10);      // túnica
+  ctx.fillStyle = SKIN; ctx.fillRect(-3, -23, 6, 6);          // cabeça
+  const a = FAR_ARM[u.type];
+  if (a) { ctx.fillStyle = a[4]; ctx.fillRect(a[0], a[1], a[2], a[3]); }
+  if (u.carry && u.carryType) { ctx.fillStyle = CARRY_COLORS[u.carryType]; ctx.fillRect(-8.5, -18, 4.5, 8); }
 }
 
 // Carga visível das pesquisas da base: Carrinho de mão (empurrado na

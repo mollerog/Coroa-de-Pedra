@@ -3,7 +3,7 @@
 // O mundo usa coordenadas de "casa" (x, y). A tela é isométrica:
 // cada casa vira um losango. Estas funções convertem entre os dois.
 // =====================================================================
-import { MAP_SIZE, TILE_W, TILE_H } from './config.js';
+import { MAP_SIZE, TILE_W, TILE_H, ZOOM_FLOOR } from './config.js';
 import { cam, view } from './state.js';
 
 const HW = TILE_W / 2, HH = TILE_H / 2;
@@ -29,11 +29,12 @@ export function screenToWorld(sx, sy) {
 }
 
 // Limites do zoom. O mínimo depende da tela: afastar mais do que o mapa
-// ocupa só mostraria o preto em volta.
+// ocupa só mostraria o preto em volta. O piso vem do tamanho do mapa
+// (ZOOM_FLOOR: 0,45 no pequeno, mais longe no médio e no grande).
 export const ZOOM_MAX = 1.8;
 export function zoomMin() {
   const fit = Math.max(view.w / (MAP_SIZE * TILE_W), view.h / (MAP_SIZE * TILE_H));
-  return Math.max(0.45, Math.min(1, fit));
+  return Math.max(ZOOM_FLOOR, Math.min(1, fit));
 }
 export const clampZoom = z => Math.max(zoomMin(), Math.min(ZOOM_MAX, z));
 
