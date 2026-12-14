@@ -428,3 +428,4 @@ small img.ic-r[src] { vertical-align: -2px; }
 .maprow { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, .3); }
 .maprow span { display: flex; gap: 8px; }
 .maprow span button { flex: 1; min-height: 34px; }
+.seedrow input, .mapcode input, .maprow input { user-select: text; -webkit-user-select: text; touch-action: manipulation; }
