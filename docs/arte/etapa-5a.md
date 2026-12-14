@@ -46,4 +46,4 @@ Os valores são com a CPU 4× mais lenta. Com 200 aldeões na tela, isso dá cer
 - Os ícones continuam saindo de `drawUnit`.
 
 ## Versão
-v0.31.0, publicada na main e no artefato.
+v0.31.0: main no commit bacc885, artefato na versão 1797215287-e050.
