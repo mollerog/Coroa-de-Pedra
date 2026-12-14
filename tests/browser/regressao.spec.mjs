@@ -15,33 +15,44 @@ const ACHAR_LIVRE = `(w, h, longe = 0) => {
   throw new Error('sem espaço livre');
 }`;
 
-test('banner de ataque não passa de uma partida para a outra', async ({ jogo }) => {
+// Um inimigo bate num aldeão: aparece o aviso urgente e o botão "Ir até o ataque"
+async function sobAtaque(jogo) {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
   await avancar(jogo, 5);
-  // um inimigo bate num aldeão: aparece o aviso urgente e o botão "Ir até o ataque"
   await jogo.evaluate(async () => {
     const E = await import('/js/entities.js'), C = await import('/js/combat.js');
     const G = window.game.G, v = G.units.find(u => u.team === 0 && u.type === 'villager');
-    const inimigo = E.addUnit('soldier', v.x + 1, v.y, 1);
-    C.damage(v, 1, inimigo);
-    window.__inimigo = inimigo;
+    window.__inimigo = E.addUnit('soldier', v.x + 1, v.y, 1);
+    C.damage(v, 1, window.__inimigo);
   });
   await atualizarHud(jogo);
   await expect(jogo.locator('#toast')).toHaveText('Você está sendo atacado!');
   await expect(jogo.locator('#btnAlert')).toBeVisible();
-  // perde a partida sob ataque, e o ataque continua depois da derrota
-  await jogo.evaluate(async () => {
-    const E = await import('/js/entities.js'), C = await import('/js/combat.js'), ui = await import('/js/ui.js');
-    const G = window.game.G;
-    ui.resetToasts();   // o aviso de antes já sumiu (são 6 s); assim só conta o que vier depois da derrota
-    E.kill(G.buildings.find(b => b.type === 'keep'));
-    G.lastAlert = -99;   // libera um aviso novo (sem a trava de 10 s)
-    const v = G.units.find(u => u.team === 0 && u.type === 'villager');
-    if (v) C.damage(v, 1, window.__inimigo);
-  });
+}
+const perder = jogo => jogo.evaluate(async () => {
+  const E = await import('/js/entities.js');
+  E.kill(window.game.G.buildings.find(b => b.type === 'keep'));
+});
+
+test('banner de ataque: nenhum aviso novo depois da derrota (v0.44.0)', async ({ jogo }) => {
+  await sobAtaque(jogo);
+  await jogo.evaluate(async () => (await import('/js/ui.js')).resetToasts());   // o aviso de antes já sumiu (são 6 s)
+  await perder(jogo);
   await expect(jogo.locator('#overlay')).toContainText('Derrota');
-  // v0.44.0: depois da derrota nenhum aviso novo aparece (nem na tela de fim)
+  // o ataque continua depois da derrota (sem a trava de 10 s entre avisos)
+  await jogo.evaluate(async () => {
+    const C = await import('/js/combat.js'), G = window.game.G;
+    G.lastAlert = -99;
+    const v = G.units.find(u => u.team === 0 && u.type === 'villager');
+    C.damage(v, 1, window.__inimigo);
+  });
   expect(await jogo.locator('#toast').evaluate(el => el.textContent)).not.toBe('Você está sendo atacado!');
+});
+
+test('banner de ataque: partida nova começa sem aviso nem botão herdados', async ({ jogo }) => {
+  await sobAtaque(jogo);
+  await perder(jogo);   // perde com o aviso ainda na tela
+  await expect(jogo.locator('#overlay')).toContainText('Derrota');
   // "Jogar de novo" pela tela de fim (botão de verdade) e confere aos 0:00
   await jogo.evaluate(() => { document.querySelector('#overlay [data-level="normal"]').click(); window.game.app.paused = true; });
   await expect(jogo.locator('#overlay')).toBeHidden();
