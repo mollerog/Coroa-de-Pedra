@@ -186,7 +186,7 @@ function lineActions(name, cancel, perPiece) {
 
 // Prédio danificado: botão Consertar (chama aldeões; gasta madeira aos poucos)
 function repairAction(b) {
-  if (b.progress < 1 || b.hp >= b.maxHp || b.type === 'farm' || b.team !== 0) return null;
+  if (b.progress < 1 || b.hp >= b.maxHp || b.team !== 0) return null;   // Fazenda também (decisão de 14/12)
   const n = repairersOf(b), wood = Math.ceil((b.maxHp - b.hp) * repairCostPerHp(b));
   return { id: 'repair', icon: 'builder', tile: true, label: n ? `Consertando` : 'Consertar', disabled: n >= 3,
     sub: n ? `${n} de 3 aldeões` : costHtml({ wood }),

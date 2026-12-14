@@ -70,6 +70,7 @@
 - Aldeão conserta prédio danificado gastando **madeira**. Botão Consertar chama até 3 aldeões.
 - Consertar do zero levaria **1,5×** o tempo de obra com 1 aldeão (mesmo retorno decrescente da obra) e custaria **metade do valor** do prédio em madeira. O valor soma todos os recursos do custo (comida, madeira, ouro e pedra); a Base, que não tem custo, vale 300. Exemplos do zero: Paliçada 2, Muralha de pedra 4, Casa 15, Torre 55, Balista 125 de madeira.
 - Sem madeira, o conserto para.
+- A Fazenda também se conserta: pelo botão Consertar, com aldeão na ordem direta (Fazenda ferida = consertar; inteira = trabalhar nela) e pelo encarregado. O estoque de comida não muda.
 
 ## Derrubar prédio pronto
 

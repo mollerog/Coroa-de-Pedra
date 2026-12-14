@@ -65,7 +65,7 @@ export function commandAt(sx, sy) {
     let farmFull = false, deepFull = false;
     for (const u of villagers) {
       if (target.progress < 1) startBuild(u, target);                // ajudar na obra
-      else if (target.type !== 'farm' && target.hp < target.maxHp) startBuild(u, target);   // consertar (se carrega algo e é Base/Depósito, entrega ao chegar)
+      else if (target.hp < target.maxHp) startBuild(u, target);   // consertar (também a Fazenda; se carrega algo e é Base/Depósito, entrega ao chegar)
       else if (target.type === 'mine' && oreOf(target)) startGather(u, oreOf(target));   // minerar
       else if (DEF[target.type].deep) {                               // mina/pedreira profunda: até 3; os outros vão para outra
         const m = minersAt(target, u) < DEEP_MINE.workers ? target : findFreeDeep({ x: target.x + 1, y: target.y + 1 }, u, RESOURCE_SEARCH_RADIUS, target.type);
