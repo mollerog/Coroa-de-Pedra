@@ -679,7 +679,7 @@ function farmHint() {
 const spent = { food: null, wood: null, gold: null, stone: null };
 let lastRes = null;
 function showSpent() {
-  const now = performance.now() / 1000, free = infinite() || cheat('infinite');
+  const now = performance.now() / 1000, free = infinite() || cheat('infinite') || G.spectate;   // Debug IAs: sem "−N"
   for (const k of ['food', 'wood', 'gold', 'stone']) {
     const d = lastRes && !free ? (lastRes[k] || 0) - (G.res[k] || 0) : 0;
     if (d >= 1) { const s = spent[k] && now - spent[k].at < 2 ? spent[k] : { n: 0 }; s.n += d; s.at = now; spent[k] = s; }
