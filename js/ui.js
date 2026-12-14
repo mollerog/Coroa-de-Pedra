@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE } from './config.js';
+import { DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf } from './state.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
@@ -225,7 +225,7 @@ function mainActions() {
     const b = own[0];
     if (b.progress < 1 && b.upgradeFrom) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Cancelar reforço', sub: `devolve ${Math.round((1 - b.progress) * 100)}%`, title: 'Volta a ser de madeira e devolve parte do ouro (tecla Delete)' }];
     const fix = repairAction(b);
-    if (fix && !b.wall && !b.gate && !BUILDINGS[b.type].research && !BUILDINGS[b.type].train) return [fix];
+    if (fix && !b.wall && !b.gate && !BUILDINGS[b.type].research && !BUILDINGS[b.type].train) return [fix, demolishTile(b)];
     if (b.progress < 1) return [{ id: 'priority', icon: 'builder', tile: true, cls: b.priority ? 'main' : '', label: b.priority ? 'Prioritária' : 'Prioridade',
       sub: b.priority ? 'toque: tirar' : 'fazer primeiro', title: b.priority ? 'Esta obra é a primeira da fila. Toque para tirar a prioridade.'
         : 'Faz esta obra primeiro: quem está em outra obra vem para cá (a outra espera) e, se ninguém estiver construindo, chama até 3 aldeões' },
@@ -237,37 +237,11 @@ function mainActions() {
         list.push({ id: 'wallhint', icon: UPGRADE[b.type], tile: true, inert: true, label: 'Virar pedra', sub: 'na Base',
           title: 'Pesquise "Muralhas de pedra" na Base (Era III): toda a paliçada vira pedra de uma vez' });
       if (fix) list.unshift(fix);
-      list.push({ id: 'demolish', icon: 'cancel', tile: true, label: 'Derrubar', sub: 'abre passagem', title: 'Derruba esta peça (não devolve o custo) — tecla Delete' });
+      list.push(demolishTile(b));
       return list;
     }
-    if (BUILDINGS[b.type].research) return fix ? [fix, ...researchActions(b)] : researchActions(b);
-    if (b.type === 'store') return fix ? [fix, ...cityTiles(b)] : cityTiles(b);
-    if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
-    if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
-    // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
-    const list = BUILDINGS[b.type].train.filter(t => !UNITS[t].age || ageOf(0) >= UNITS[t].age - 1).map(t => {
-      const locked = ageLock(0, UNITS[t].age);
-      return { id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, locked, cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].strong,
-        sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
-    });
-    // Base: avançar de era (enquanto avança, não treina)
-    const next = BUILDINGS[b.type].drop && nextAge(0);
-    if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost, disabled: !!b.cityResearch,
-      title: `Avançar para a ${next.name} (${next.time} s): a base vira ${next.base.name} (mais vida e flechas) e libera ${next.unlocks}. A base para de treinar enquanto isso.` });
-    list.push(...cityTiles(b));
-    if (b.advancing) list.push({ id: 'unage', cls: 'qitem active', raw: true, title: `Avançando para a ${next.name} — toque para cancelar`,
-      label: `${icon('age')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(b.advancing.time / next.time * 100)}%"></i></span>` });
-    // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
-    const waiting = b.queue.length && popUsed() >= popCap() && !b.advancing && !b.cityResearch;
-    // Tela estreita com muitos botões: mostra só o começo da fila e um "+N"
-    const room = view.w < 420 && list.length >= 3 ? 3 : 5;
-    b.queue.slice(0, b.queue.length > room ? room - 1 : 5).forEach((t, i) => list.push({
-      id: 'unqueue:' + i, cls: 'qitem' + (i === 0 && !b.advancing && !b.cityResearch ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
-      label: `${icon(t)}${icon('remove', 'qx')}${i === 0 && waiting ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
-      title: UNITS[t].name + (i === 0 ? (waiting ? ' (parado: população cheia, construa Casas)' : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
-    }));
-    if (fix) list.unshift(fix);
-    if (b.queue.length > room) list.push({ id: 'qmore', cls: 'qitem', inert: true, label: `+${b.queue.length - room + 1}`, title: `Mais ${b.queue.length - room + 1} na fila` });
+    const list = readyActions(b, fix);
+    if (!DEF[b.type].base) list.push(demolishTile(b));
     return list;
   }
   // Unidades
@@ -289,6 +263,54 @@ function mainActions() {
   }
   if (units.some(u => u.type !== 'villager' && !UNITS[u.type].support)) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
   return list;
+}
+
+// Prédio pronto (menos muralha): pesquisas, cidade, mercado ou treino + fila
+function readyActions(b, fix) {
+  if (BUILDINGS[b.type].research) return fix ? [fix, ...researchActions(b)] : researchActions(b);
+  if (b.type === 'store') return fix ? [fix, ...cityTiles(b)] : cityTiles(b);
+  if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
+  if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
+  // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
+  const list = BUILDINGS[b.type].train.filter(t => !UNITS[t].age || ageOf(0) >= UNITS[t].age - 1).map(t => {
+    const locked = ageLock(0, UNITS[t].age);
+    return { id: 'train:' + t, icon: t, tile: true, label: UNITS[t].name, locked, cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].strong,
+      sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
+  });
+  // Base: avançar de era (enquanto avança, não treina)
+  const next = BUILDINGS[b.type].drop && nextAge(0);
+  if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost, disabled: !!b.cityResearch,
+    title: `Avançar para a ${next.name} (${next.time} s): a base vira ${next.base.name} (mais vida e flechas) e libera ${next.unlocks}. A base para de treinar enquanto isso.` });
+  list.push(...cityTiles(b));
+  if (b.advancing) list.push({ id: 'unage', cls: 'qitem active', raw: true, title: `Avançando para a ${next.name} — toque para cancelar`,
+    label: `${icon('age')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(b.advancing.time / next.time * 100)}%"></i></span>` });
+  // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
+  const waiting = b.queue.length && popUsed() >= popCap() && !b.advancing && !b.cityResearch;
+  // Tela estreita com muitos botões: mostra só o começo da fila e um "+N"
+  const room = view.w < 420 && list.length + (DEF[b.type].base ? 0 : 1) >= 3 ? 3 : 5;   // +1: o botão Derrubar
+  b.queue.slice(0, b.queue.length > room ? room - 1 : 5).forEach((t, i) => list.push({
+    id: 'unqueue:' + i, cls: 'qitem' + (i === 0 && !b.advancing && !b.cityResearch ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
+    label: `${icon(t)}${icon('remove', 'qx')}${i === 0 && waiting ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
+    title: UNITS[t].name + (i === 0 ? (waiting ? ' (parado: população cheia, construa Casas)' : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
+  }));
+  if (fix) list.unshift(fix);
+  if (b.queue.length > room) list.push({ id: 'qmore', cls: 'qitem', inert: true, label: `+${b.queue.length - room + 1}`, title: `Mais ${b.queue.length - room + 1} na fila` });
+  return list;
+}
+
+// Derrubar um prédio pronto: devolve DEMOLISH.refund do custo × vida; precisa de 2 toques
+// (o 1º arma por DEMOLISH.confirm s). Peça de muralha cai num toque só.
+const refundOf = b => Object.fromEntries(Object.entries(BUILDINGS[b.type].cost)
+  .map(([k, v]) => [k, Math.floor(v * DEMOLISH.refund * Math.max(0, b.hp) / b.maxHp)]).filter(([, v]) => v > 0));
+const underAttack = b => b.lastHit != null && G.time - b.lastHit < DEMOLISH.calm;
+let armed = null;   // { b, until } — 1º toque em Derrubar
+function demolishTile(b) {
+  const back = refundOf(b), wall = b.wall || b.gate, ok = armed && armed.b === b && performance.now() < armed.until;
+  const pop = DEF[b.type].pop || 0, over = pop && popUsed() > popCap() - pop ? ` · −${pop} pop` : '';
+  return { id: 'demolish', icon: 'cancel', tile: true, cls: ok ? 'main' : '', label: ok ? 'Confirmar?' : 'Derrubar',
+    sub: (Object.keys(back).length ? 'devolve ' + costHtml(back) : wall ? 'abre passagem' : 'não devolve') + over,
+    locked: underAttack(b) ? 'Sob ataque: espere o combate acabar para derrubar' : '',
+    title: ok ? 'Toque de novo para derrubar' : `Derruba ${wall ? 'esta peça' : 'o prédio'} e devolve ${Math.round(DEMOLISH.refund * 100)}% do custo × vida${wall ? '' : ' (toque duas vezes)'} — tecla Delete${pop ? '. A população máxima cai ' + pop : ''}` };
 }
 
 // Ferreiro: uma peça por pesquisa (próximo nível) e, se estiver pesquisando,
@@ -565,7 +587,8 @@ export function setRallyAt(sx, sy, target) {
   updateUI();
 }
 
-// Cancela uma obra (fundação) e devolve a parte do custo ainda não "gasta"
+// Cancela uma obra (fundação) e devolve a parte do custo ainda não "gasta";
+// num prédio pronto, derruba (ver demolishTile)
 export function demolish(b) {
   if (!b || b.kind !== 'b' || b.team !== 0) return;
   if (b.upgradeFrom && b.progress < 1) {   // reforço em andamento: volta a ser de madeira
@@ -574,10 +597,25 @@ export function demolish(b) {
     refreshActions(); updateUI();
     return;
   }
-  if (b.progress >= 1) {   // pronta: só peça de muralha pode ser derrubada
-    if (!b.wall && !b.gate) return;
+  if (b.progress >= 1) {   // pronta: derruba (menos a Base), com confirmação fora das muralhas
+    if (DEF[b.type].base) return;
+    if (underAttack(b)) { toast('Sob ataque: espere o combate acabar para derrubar'); sfx('error'); return; }
+    if (!b.wall && !b.gate && !(armed && armed.b === b && performance.now() < armed.until)) {
+      armed = { b, until: performance.now() + DEMOLISH.confirm * 1000 };
+      setTimeout(() => { if (armed && armed.b === b) { armed = null; refreshActions(); updateUI(); } }, DEMOLISH.confirm * 1000);
+      refreshActions(); updateUI();
+      return;
+    }
+    armed = null;
+    // o que estava pago e não saiu volta inteiro (fila, pesquisa do Ferreiro e do Depósito)
+    const res = resourcesOf(0);
+    for (const t of b.queue || []) for (const [k, v] of Object.entries(UNITS[t].cost)) res[k] += v;
+    b.queue = [];
+    cancelResearch(b); cancelCity(b);
+    const back = refundOf(b);
+    for (const [k, v] of Object.entries(back)) res[k] += v;
     kill(b);
-    toast(`${BUILDINGS[b.type].name} derrubada`);
+    toast(`${BUILDINGS[b.type].name} derrubada` + (Object.keys(back).length ? ': +' + Object.entries(back).map(([k, v]) => `${v} ${RESOURCE_NAMES[k]}`).join(', +') : ''));
     refreshActions(); updateUI();
     return;
   }
@@ -861,7 +899,7 @@ const CONTROLS_HTML = `
   <li>Clique direito para mover, coletar, construir ou atacar</li>
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
   <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
-  <li>H: base · C: encarregados de obras (dois toques vão até eles) · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra</li>
+  <li>H: base · C: encarregados de obras (dois toques vão até eles) · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); R espelha o prédio (só o desenho) · clique direito ou Esc para · + / −: velocidade do jogo</li>

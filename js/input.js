@@ -78,7 +78,7 @@ export function setupInput() {
       else showPauseMenu();
       refreshActions();
     }
-    // Delete: cancela a obra selecionada (fundação)
+    // Delete: cancela a obra selecionada ou derruba o prédio pronto (2 vezes)
     if ((e.key === 'Delete' || e.key === 'Backspace') && app.running && !app.paused && G.selection.length === 1) demolish(G.selection[0]);
     // Grupos de controle (e.code: funciona em qualquer layout de teclado)
     const digit = /^Digit([1-9])$/.exec(e.code);

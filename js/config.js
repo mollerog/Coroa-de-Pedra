@@ -25,6 +25,7 @@ export const TEAM_COLORS_DARK = ['#1d4b9a', '#86241b'];
 export const START_RESOURCES = { food: 200, wood: 200, gold: 100 };
 // Teto de população por time; depende do tamanho do mapa (setMapSize)
 export let MAX_POP = 70;
+export const DEMOLISH = { refund: 0.5, calm: 10, confirm: 3 };   // derrubar pronto: devolve 50% × vida, não sob ataque (s sem dano), 2º toque em até 3 s
 export const MAX_WALL_LINE = 24;      // máximo de peças de muralha num só traço
 
 // Raio (em casas) em que o aldeão procura outro recurso do mesmo tipo
