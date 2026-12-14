@@ -111,4 +111,4 @@ A forma diz a função; o material diz a era. Todo prédio é redesenhado quando
 
 - A cor do time aparece na **porta e na bandeirinha** (Eras I a III) e no **estandarte** (Eras IV e V). Exceção: o **telhado principal da Base** (torre na Era III, menagem nas IV e V) fica todo na cor do time.
 - A Base do Vermelho (`camp`) usa **pedra mais escura** que a do Azul nas Eras III a V.
-- Pesquisas que aparecem no desenho: Seteiras (fendas na Base, Eras III a V), Arado e Rotação (na Fazenda), Carrinho e Carroça (carga do aldeão), Muralhas de pedra (a pedra sobe nas peças de madeira enquanto a pesquisa corre).
+- Pesquisas que aparecem no desenho: Seteiras (fendas na Base, Eras III a V; na Torre, da Era II em diante; na Balista, uma fileira a mais no alto), Arado e Rotação (na Fazenda), Carrinho e Carroça (carga do aldeão), Muralhas de pedra (a pedra sobe nas peças de madeira enquanto a pesquisa corre).

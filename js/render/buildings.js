@@ -65,7 +65,7 @@ export function buildingSig(b) {
   if (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0) return null;
   let sig = b.type + '|' + b.team;
   sig += '|' + (b.era || (G.age ? G.age[b.team] : 1));   // todo prédio muda com a era (Etapa 4)
-  if (BUILDINGS[b.type].base && cityOn(b.team, 'arrowslits')) sig += '|s';   // Seteiras
+  if ((BUILDINGS[b.type].base || b.type === 'tower' || b.type === 'stonetower') && cityOn(b.team, 'arrowslits')) sig += '|s';   // Seteiras (Base, Torre e Balista)
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
@@ -133,6 +133,14 @@ const SLIT = '#1f1a16';
 function slitsL(x0, x1, yf, h, n) { for (let k = 0; k < n; k++) { const c = x0 + (x1 - x0) * (k + 0.5) / n; panelL(c - 0.025, c + 0.025, yf + 0.003, h - 4, h + 4, SLIT); } }
 function slitsR(xf, y0, y1, h, n) { for (let k = 0; k < n; k++) { const c = y0 + (y1 - y0) * (k + 0.5) / n; panelR(xf + 0.003, c - 0.025, c + 0.025, h - 4, h + 4, SLIT); } }
 const hasSlits = b => cityOn(b.team, 'arrowslits');
+// Fendas nas duas faces da frente de um corpo quadrado (x0..x1, y0..y1), da altura h0 a h1
+function slitsBoth(x0, y0, x1, y1, h0, h1, n, color = SLIT) {
+  for (let k = 0; k < n; k++) {
+    const cx = x0 + (x1 - x0) * (k + 0.5) / n, cy = y0 + (y1 - y0) * (k + 0.5) / n;
+    panelL(cx - 0.025, cx + 0.025, y1 + 0.003, h0, h1, color);
+    panelR(x1 + 0.003, cy - 0.025, cy + 0.025, h0, h1, color);
+  }
+}
 
 // Era I: tenda de lona no meio de um acampamento. A cor do time fica na
 // aba da porta e na bandeirinha (guia das eras), não mais na ponta da tenda.
@@ -1092,6 +1100,7 @@ function drawTower(b) {
     ctx.strokeStyle = '#5e4228'; ctx.lineWidth = 1.3 * z; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(c2[0], c2[1]); ctx.stroke();
     box(x + 0.1, y + 0.1, 0.8, 0.8, 3, WOOD, 34);                         // plataforma
     box(x + 0.12, y + 0.12, 0.76, 0.76, 7, WOOD, 37);                      // parapeito
+    if (hasSlits(b)) slitsBoth(x + 0.12, y + 0.12, x + 0.88, y + 0.88, 38.5, 42.5, 2);   // Seteiras: frestas no parapeito
     for (const [i, j] of [[0.12, 0.12], [0.8, 0.12], [0.12, 0.8], [0.8, 0.8]]) box(x + i, y + j, 0.08, 0.08, 9, LOG, 44);
     pyramid(x + 0.05, y + 0.05, 0.9, 0.9, 53, 12, SHINGLE[0], SHINGLE[1]);
     flag([cx, cy - 66 * z], 10, TEAM_COLORS[team], G.time + b.id);
@@ -1099,6 +1108,7 @@ function drawTower(b) {
   }
   if (era === 3) {
     box(x + 0.15, y + 0.15, 0.7, 0.7, 30, STONE);
+    if (hasSlits(b)) slitsBoth(x + 0.15, y + 0.15, x + 0.85, y + 0.85, 13, 22, 2);      // Seteiras
     box(x + 0.1, y + 0.1, 0.8, 0.8, 14, PLASTER, 30);                       // guarita
     halfTimber(x + 0.1, y + 0.1, 0.8, 0.8, 30, 44);
     panelL(x + 0.36, x + 0.64, y + 0.9 + 0.003, 34, 39, '#2a221c');
@@ -1110,6 +1120,7 @@ function drawTower(b) {
   const M = era >= 5 ? ASHLAR : STONE;
   box(x + 0.15, y + 0.15, 0.7, 0.7, 40, M);
   if (era >= 5) box(x + 0.12, y + 0.12, 0.76, 0.76, 1.3, M, 20);
+  if (hasSlits(b)) slitsBoth(x + 0.15, y + 0.15, x + 0.85, y + 0.85, 26, 35, 2);      // Seteiras
   box(x + 0.08, y + 0.08, 0.84, 0.84, 6, M, 40);                            // plataforma
   for (const [i, j] of [[0.08, 0.08], [0.72, 0.08], [0.08, 0.72], [0.72, 0.72]])
     box(x + i, y + j, 0.2, 0.2, 5, M, 46);                                  // ameias
@@ -1133,6 +1144,7 @@ function drawStoneTower(b) {
   ballista(x, y, 62);
   doorway([x + 0.36, y + 0.88], [x + 0.64, y + 0.88], 9, '#2a221c');
   panelL(x + 0.46, x + 0.54, y + 0.88 + 0.002, 26, 34, '#1f1a16');          // seteira
+  if (hasSlits(b)) slitsBoth(x + 0.12, y + 0.12, x + 0.88, y + 0.88, 38, 47, 2);   // Seteiras: fileira de cima nas duas faces
   bannerOn(true, x + 0.88 + 0.004, y + 0.5, 50, 17, team, rich);
 }
 

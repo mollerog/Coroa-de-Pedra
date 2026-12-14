@@ -95,7 +95,7 @@ Se o código divergir desta tabela, o código vale: atualize a tabela.
   - `eraBody(era, X, Y, W, D, H)` monta o corpo: II tábuas, III enxaimel, IV pedra, V lavrada com friso. `eraRoof`, `eraEnd` e `eraDoor` cuidam de telhado, oitão e porta.
   - Cada prédio começa na era em que o jogo o libera: `Math.max(eraLiberada, eraOf(b))`.
   - Telhado na cor do time não vale mais: a cor vai na bandeirinha ou no estandarte.
-- 4C (`docs/arte/etapa-4c.md`): a Base mantém a forma de cada era e troca só o material. A cor do time vai nos estandartes e na bandeira. Seteiras com `slitsL`/`slitsR`.
+- 4C (`docs/arte/etapa-4c.md`): a Base mantém a forma de cada era e troca só o material. A cor do time vai nos estandartes e na bandeira. Seteiras com `slitsL`/`slitsR`. Na Torre e na Balista (6A, v0.53.0), `slitsBoth` (fendas nas duas faces da frente, altura livre); a `buildingSig` leva `|s` nas três.
 
 ## Desempenho (orçamento)
 
