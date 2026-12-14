@@ -5,6 +5,7 @@
 // =====================================================================
 import { G, cam, view, app, prefs, infinite } from './state.js';
 import { initFog, updateFog } from './fog.js';
+import { initIntel } from './intel.js';
 import { saveGame, loadGame, clearSave } from './save.js';
 import { unlockAudio } from './audio.js';
 import { generateMap } from './map.js';
@@ -35,6 +36,7 @@ function startGame(level) {
   newMap(level);
   if (level === 'master') G.ai.cheats = { ...prefs.cheats };   // Debug mestre: trapaças desta partida (vão no save)
   initFog(prefs.fog);
+  initIntel();
   clearSave();
   resetToasts();
   app.speed = 1;

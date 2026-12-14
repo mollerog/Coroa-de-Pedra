@@ -131,5 +131,8 @@ export function generateMap(seed, level = 'normal') {
   // Unidades iniciais: 3 aldeões para cada lado (começo igual para os dois)
   [[11.5, 8.5], [11.5, 9.5], [11.5, 10.5]].forEach(([x, y]) => addUnit('villager', x + near, y + near, 0));
   for (let i = 0; i < 3; i++) { const [x, y] = spawnTileNear(camp); addUnit('villager', x + 0.5, y + 0.5, 1); }
+  // E um Explorador para cada lado
+  addUnit('scout', 12.5 + near, 12.5 + near, 0);
+  const [sx, sy] = spawnTileNear(camp); addUnit('scout', sx + 0.5, sy + 0.5, 1);
   return true;
 }

@@ -57,7 +57,8 @@ export function siegeTarget(u) {
 }
 
 // Unidade que luta (aldeão e curandeiro não)
-export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && !DEF[u.type].support;
+// O Explorador do inimigo não conta como tropa: não revida, não socorre e não entra no exército dele
+export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && !DEF[u.type].support && !(u.type === 'scout' && u.team === 1);
 
 // ---------- dano: base + pesquisa + bônus do triângulo - armadura ----------
 const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';

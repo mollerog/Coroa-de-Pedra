@@ -171,6 +171,7 @@ export function drawUnit(u) {
   const color = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team];
   const era = u.era || (G.age ? G.age[u.team] : 1);
   if (u.type === 'cavalry') { drawCavalry(u, color, era); ctx.restore(); return; }
+  if (u.type === 'scout') { drawScout(u, color, era); ctx.restore(); return; }
   if (u.type === 'catapult' || u.type === 'bombard') { drawSiege(u, color); ctx.restore(); return; }
   const step = Math.sin(G.time * 13 + u.id), legSwing = u.walking ? step * 2.6 : 0;
   ctx.strokeStyle = u.type === 'villager' && era === 1 ? '#7d6a4f' : '#3b2c20'; ctx.lineWidth = 2.3;
@@ -441,6 +442,42 @@ function drawArcher(u, color, era) {
   ctx.strokeStyle = '#ddd'; ctx.lineWidth = 0.7;                                           // corda
   ctx.beginPath(); ctx.moveTo(bx, cy - by); ctx.lineTo(nx, cy); ctx.lineTo(bx, cy + by); ctx.stroke();
   if (pull > 0.15) line(nx, cy, nx + 10, cy, '#c9b48a', 0.9);                               // flecha encaixada
+}
+
+// Explorador: no mesmo galope do Cavaleiro, mas leve. Cavalo baio menor e
+// sem barda, só uma manta curta do time; cavaleiro de gibão de couro e
+// capuz do time, com lança curta. Era III+: flâmula do time na lança.
+function drawScout(u, color, era) {
+  const ph = G.time * 18 + u.id, gallop = u.walking ? Math.sin(ph) * 3.2 : 0;
+  const lift = u.walking ? -Math.abs(Math.cos(ph)) * 1.6 : 0;
+  ellipse(0, 0, 11, 3.6, 'rgba(0,0,0,.2)');
+  ctx.lineWidth = 2.1;
+  ctx.strokeStyle = '#6b4a2b';
+  ctx.beginPath(); ctx.moveTo(-5.5, -8 + lift); ctx.lineTo(-6.5 - gallop, 0); ctx.moveTo(5.5, -8 + lift); ctx.lineTo(6.5 + gallop, 0); ctx.stroke();
+  ctx.strokeStyle = '#8a6238';
+  ctx.beginPath(); ctx.moveTo(-3.5, -8 + lift); ctx.lineTo(-2.5 + gallop, 0); ctx.moveTo(7.5, -8 + lift); ctx.lineTo(8.5 - gallop, 0); ctx.stroke();
+  ctx.translate(0, lift);
+  line(-10, -12.5, -13 - gallop * 0.5, -5.5, '#4a3320', 2.2);           // rabo
+  const coat = '#b68a52';
+  ellipse(0, -11, 10.5, 4.6, coat);
+  poly([[5.5, -13.5], [8.5, -22], [12, -22], [10, -11]], coat);
+  ellipse(12.5, -21, 4.2, 2.4, coat);
+  poly([[6.5, -14.5], [8.5, -23], [10, -23], [8.5, -13.5]], '#4a3320'); // crina
+  circle(13.5, -22, 0.75, '#1a1a1a');                                   // olho
+  // manta curta do time e sela de couro
+  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-4.5, -15.5, 9, 5, 1.5); ctx.fill();
+  ctx.fillStyle = '#5a3b22'; ctx.fillRect(-3.5, -16.2, 7, 1.4);
+  // cavaleiro: gibão de couro, cinto, capuz do time
+  ctx.fillStyle = '#7a5532'; ctx.beginPath(); ctx.roundRect(-3.3, -25, 6.6, 9, 2); ctx.fill();
+  ctx.fillStyle = '#3f2a18'; ctx.fillRect(-3.3, -19.5, 6.6, 1.1);
+  circle(0, -28.3, 3.1, SKIN);
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0, -29, 3.6, Math.PI * 0.9, Math.PI * 2.1); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-3.2, -29); ctx.lineTo(-5.4, -24.5); ctx.lineTo(-2.2, -26); ctx.fill();   // ponta do capuz
+  // lança curta (abaixa quando ataca); flâmula a partir da Era III
+  ctx.save(); ctx.translate(2.8, -22); ctx.rotate(u.attackAnim > 0 ? 1.15 : 0.3);
+  line(0, 4, 0, -14, '#6b4a2b', 1.4); poly([[-1.1, -14], [0, -17.5], [1.1, -14]], '#dfe3e8');
+  if (era >= 3) poly([[0, -13], [4.5 - gallop * 0.3, -11.8], [0, -10.6]], color);
+  ctx.restore();
 }
 
 // Cavaleiro (5B): galope com o corpo subindo e descendo; manta do time;

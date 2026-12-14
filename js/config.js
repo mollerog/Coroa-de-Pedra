@@ -44,14 +44,25 @@ export const FAR_GATHER_RADIUS = 26;
 //   barracksAt       = com quantos aldeões ele constrói o quartel
 //   armyAt           = com quantos aldeões ele começa a treinar exército
 //   firstAttackAt    = antes disso (segundos) ele não ataca
-//   firstAttackSize  = tamanho mínimo do exército no 1º ataque (o 1º ataque
-//                      leva no máximo esse número + 1 unidades)
-//   attackGrowth     = quanto o exército mínimo cresce a cada ataque
-//   attackGap        = segundos mínimos entre uma onda e a próxima
-//   waveCap          = (opcional) toda onda leva no máximo o exército mínimo
-//                      + 1, e nunca mais que waveCap (sem ele, só a 1ª é limitada)
-//   courage          = só ataca se o exército dele for X vezes o seu
-//                      (1.5 = precisa ser 50% maior; 1.0 = basta empatar)
+//   firstAttackSize  = tamanho mínimo do ataque grande (cresce attackGrowth a cada um)
+//   attackGrowth     = quanto o ataque grande mínimo cresce a cada vez
+//   courage          = só faz o ataque grande se a força que ele pode mandar for
+//                      X vezes a sua, PELO QUE ELE VIU (a IA tem névoa própria)
+//   rest             = segundos mínimos entre dois ataques (grande ou sondagem)
+//   sendMax          = maior grupo que ele manda de uma vez
+//   keepFrac         = parte do exército que sempre fica defendendo a base dele
+//   probeSize        = tamanho da sondagem (ataque pequeno para medir sua força)
+//   probeAfter       = sem ver o seu exército há X s, ele manda uma sondagem
+//   restless         = X s sem atacar: manda uma sondagem mesmo assim
+//   harass           = tamanho da incursão contra aldeões sem proteção (0 = não faz)
+//   harassGap        = segundos mínimos entre incursões
+//   opportunist      = viu seu exército longe da sua base: a coragem exigida
+//                      vira X vezes a normal (0 = não aproveita)
+//   retreatAt        = o grupo recua se a força dele cair abaixo de X vezes a sua ali
+//   warn             = (opcional) "tambores de guerra": avisa X s antes de atacar
+//   scouts           = quantos Exploradores ele mantém
+//   rescout          = de quanto em quanto tempo o Explorador volta a espiar você
+//   scoutRebuy       = segundos até treinar outro Explorador depois de perder um
 //   secondBarracksAt = com quantos aldeões constrói um 2º quartel
 //   maxArmy          = maior exército que ele junta para atacar
 //   counter          = chance de treinar a unidade que vence o seu exército
@@ -63,21 +74,20 @@ export const FAR_GATHER_RADIUS = 26;
 // ---------------------------------------------------------------------
 // Onda travada: atacante que fica RAID_STUCK s sem chegar mais perto da sua
 // base e sem bater em nada recebe nova ordem; se travar de novo, volta para casa
-// (a onda acaba e o cronômetro da próxima reaparece)
 export const RAID_STUCK = 25;
 export const DEBUG_SPEED = 10;   // Debug Infinity: quanto mais rápido o jogador faz as coisas
 export const DIFFICULTY = {
-  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, attackGap: 270, waveCap: 6, courage: 1.0, secondBarracksAt: 99, maxArmy: 6, counter: 0, maxTech: 0, maxAge: 3, healers: 1, siege: 0 },
-  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 6, attackGrowth: 2, attackGap: 110, courage: 1.2, secondBarracksAt: 99, maxArmy: 10, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, siege: 2 },
-  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3 },
+  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, courage: 1.4, rest: 240, sendMax: 6, keepFrac: 0.4, probeSize: 2, probeAfter: 240, restless: 360, harass: 0, harassGap: 999, opportunist: 0, retreatAt: 0.7, warn: 30, scouts: 1, rescout: 150, scoutRebuy: 240, secondBarracksAt: 99, maxArmy: 8, counter: 0, maxTech: 0, maxAge: 3, healers: 1, siege: 0 },
+  normal: { name: 'Normal',  gatherBonus: 1.0,  maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 4, attackGrowth: 2, courage: 1.2, rest: 180, sendMax: 12, keepFrac: 0.3, probeSize: 3, probeAfter: 150, restless: 300, harass: 3, harassGap: 240, opportunist: 0.8, retreatAt: 0.6, scouts: 1, rescout: 100, scoutRebuy: 120, secondBarracksAt: 99, maxArmy: 14, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, siege: 2 },
+  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3 },
   // Debug: evolui como o Difícil (até a Era V, exército grande), mas nunca
   // sai para atacar; só defende a própria base. Para testar o jogo.
-  debug:  { name: 'Debug',   gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 1e9, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, noAttack: true },
+  debug:  { name: 'Debug',   gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, noAttack: true },
   // Debug Infinity: igual ao Debug, e o jogador tem recursos sem fim e faz tudo 10× mais rápido
   // (era, pesquisas, treino e obras). Só para testar.
-  infinity: { name: 'Debug Infinity', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 1e9, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, noAttack: true, infinite: true },
+  infinity: { name: 'Debug Infinity', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, noAttack: true, infinite: true },
   // Debug mestre: a IA joga como no Difícil, e o jogador escolhe ao começar quais trapaças valem (CHEATS)
-  master: { name: 'Debug mestre', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 7, attackGrowth: 3, attackGap: 60, courage: 1.0, secondBarracksAt: 14, maxArmy: 30, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, master: true },
+  master: { name: 'Debug mestre', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, master: true },
 };
 // Trapaças do Debug mestre (só para o jogador). Ficam em G.ai.cheats e só valem quando a partida é 'master'.
 export const CHEATS = [
@@ -113,6 +123,10 @@ export const UNITS = {
               bonus: { soldier: 6 }, strong: 'Forte contra Lanceiro · fraco contra Cavaleiro' },
   cavalry:  { name: 'Cavaleiro', hp: 90, spd: 2.3,  dmg: 7, rng: 1, cd: 1.1, cost: { food: 60, gold: 50 },  time: 18,
               melee: true, bonus: { archer: 6 }, strong: 'Forte contra Arqueiro · fraco contra Lanceiro' },
+  // Explorador: cavaleiro leve, rápido e de visão longa; quase não luta.
+  // Os dois lados começam com 1 e treinam outro na Base.
+  scout:    { name: 'Explorador', hp: 50, spd: 2.7, dmg: 3, rng: 1, cd: 1.2, cost: { food: 60 },            time: 14,
+              melee: true, strong: 'Muito rápido e enxerga longe · fraco em combate: use para descobrir o inimigo' },
   // Artilharia (Oficina de cerco). siege = máquina: não usa pesquisas do
   // Ferreiro; vsBuilding = dano extra em construções; splash = raio (casas)
   // em que o tiro também acerta outras unidades (metade do dano).
@@ -153,7 +167,7 @@ export const TECHS = {
 // ---------------------------------------------------------------------
 export const BUILDINGS = {
   // Base (prédio principal): nome, vida e flechas mudam com a era (ver AGES)
-  keep:     { name: 'Base',              hp: 800,  size: 4, pop: 5, drop: true, train: ['villager'], base: true },
+  keep:     { name: 'Base',              hp: 800,  size: 4, pop: 5, drop: true, train: ['villager', 'scout'], base: true },
   house:    { name: 'Casa',              hp: 300,  size: 2, pop: 5, cost: { wood: 30 },  buildTime: 12 },
   store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
   barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer', 'arquebus'], age: 2 },
@@ -168,7 +182,7 @@ export const BUILDINGS = {
   // Oficina de cerco (Era IV): catapulta; na Era V, bombarda
   siege:    { name: 'Oficina de cerco',  hp: 650,  size: 3, cost: { wood: 220, gold: 80 }, buildTime: 35, train: ['catapult', 'bombard'], age: 4 },
   // A fortaleza é o castelo do inimigo: mesmos números do seu castelo
-  camp:     { name: 'Base inimiga',      hp: 800,  size: 4, pop: 5, drop: true, train: ['villager'], base: true },
+  camp:     { name: 'Base inimiga',      hp: 800,  size: 4, pop: 5, drop: true, train: ['villager', 'scout'], base: true },
   // Capela: cura +hp/s quem está a até r casas e fora de combate (não
   // apanhou nos últimos "calm" segundos). Treina o Curandeiro.
   chapel:   { name: 'Capela',            hp: 500,  size: 2, cost: { wood: 120, gold: 60 }, buildTime: 25, train: ['healer'], age: 3,
@@ -269,7 +283,7 @@ export const AGES = [
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { stonetower: 9, catapult: 6, bombard: 6, arquebus: 7, healer: 6, chapel: 6, villager: 5, soldier: 5, archer: 7, cavalry: 6, keep: 9.5, camp: 9.5, tower: 8, default: 4 };
+export const SIGHT = { scout: 10, stonetower: 9, catapult: 6, bombard: 6, arquebus: 7, healer: 6, chapel: 6, villager: 5, soldier: 5, archer: 7, cavalry: 6, keep: 9.5, camp: 9.5, tower: 8, default: 4 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)

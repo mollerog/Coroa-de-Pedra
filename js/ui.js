@@ -14,7 +14,6 @@ import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLi
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
 import { rangeOf } from './combat.js';
-import { nextWaveIn } from './enemy.js';
 
 const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -43,7 +42,7 @@ function morph(el, src, deep = true) {
   }
   while (a.length > b.length) el.removeChild(el.lastChild);
 }
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', archer: 'Arqueiros', cavalry: 'Cavaleiros', healer: 'Curandeiros', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', archer: 'Arqueiros', cavalry: 'Cavaleiros', scout: 'Exploradores', healer: 'Curandeiros', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -650,7 +649,6 @@ function farmHint() {
 
 // ---------- atualização (5x por segundo) ----------
 const ALERT_SECONDS = 12;
-const WAVE_TIMER_AT = 180;   // o cronômetro da onda aparece nos últimos 3 min
 export function updateUI() {
   $('food').textContent = Math.floor(G.res.food);
   $('wood').textContent = Math.floor(G.res.wood);
@@ -660,18 +658,15 @@ export function updateUI() {
   $('popBox').classList.toggle('full', used >= cap);
 
   const attacking = G.units.some(u => u.team === 1 && u.raider && !u.dead);
-  // Cronômetro da próxima onda (volta sempre que a onda acaba). É o mínimo:
-  // a onda só sai quando o exército dele estiver pronto.
-  const d = DIFFICULTY[G.ai.level], left = attacking ? null : nextWaveIn();
-  const timer = left != null && left <= WAVE_TIMER_AT && ageOf(1) >= 2;
-  const soon = timer && left <= 60;
-  const narrow = view.w < 600, wave = G.ai.attacks + 1;
+  // Não há hora marcada: o inimigo ataca quando se acha mais forte. No Fácil
+  // ele toca os "tambores de guerra" antes de sair (G.ai.pending).
+  const d = DIFFICULTY[G.ai.level], drums = !attacking && !!G.ai.pending;
+  const narrow = view.w < 600;
   $('wave').textContent = attacking ? `${narrow ? 'Ataque!' : 'Inimigo atacando!'} · ${formatTime(G.time)}`
-    : timer ? (left > 0 ? `${narrow ? 'Onda' : wave + 'ª onda em'} ~${formatTime(left)}` : `${narrow ? 'Onda' : wave + 'ª onda'} a qualquer momento`) + (narrow ? '' : ' · ' + formatTime(G.time))
-    : `${AGES[ageOf(0) - 1].short}${view.w < 600 ? '' : ' · ' + d.name} · ${formatTime(G.time)}`;
+    : drums ? `${narrow ? 'Tambores!' : 'Tambores de guerra!'} · ${formatTime(G.time)}`
+    : `${AGES[ageOf(0) - 1].short}${narrow ? '' : ' · ' + d.name} · ${formatTime(G.time)}`;
   $('wave').classList.toggle('alert', attacking);
-  $('wave').classList.toggle('soon', !!soon);
-  if (soon && left > 0 && (+G.waveWarned || 0) < wave) { G.waveWarned = wave; toast(`${wave === 1 ? 'O inimigo vai atacar' : 'Nova onda'} em ~1 minuto: treine tropas ou faça uma Torre`, 1); }
+  $('wave').classList.toggle('soon', drums);
 
   farmHint();
 

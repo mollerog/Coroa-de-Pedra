@@ -5,6 +5,7 @@
 // Ligações entre objetos (alvo de uma unidade, depósito...) viram
 // {$ref: id} no arquivo e são religadas ao carregar.
 // =====================================================================
+import { initIntel } from './intel.js';
 import { MAP_SIZE as N, setMapSize } from './config.js';
 import { G, setGame, tileIndex } from './state.js';
 
@@ -34,10 +35,11 @@ export function saveGame() {
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(), size: N,
     time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, nextId: G.nextId,
-    lastAlert: G.lastAlert, seen: G.seen || {}, waveWarned: +G.waveWarned || 0,
+    lastAlert: G.lastAlert, seen: G.seen || {},
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
     tile: Array.from(G.tile), shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
     fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join('') } : null,
+    aiSeen: G.aiSeen ? Array.from(G.aiSeen).join('') : null,
     units: G.units.map(packEntity), buildings: G.buildings.map(packEntity), resources: G.resources.map(packEntity),
   };
   try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
@@ -68,7 +70,7 @@ export function loadGame() {
     tile: Uint8Array.from(d.tile), shade: Float32Array.from(d.shade),
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
-    over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, waveWarned: +d.waveWarned || 0,
+    over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen,
     groups: {},
   };
   // água bloqueia; construções (menos fazenda) e recursos ocupam as casas
@@ -92,5 +94,7 @@ export function loadGame() {
     g.fog = { on: d.fog.on, seen: Uint8Array.from(d.fog.seen, c => c === '1' ? 1 : 0), vis: new Uint8Array(N * N), timer: 0, dirty: true };
   }
   setGame(g);
+  // Névoa do inimigo. Save antigo (antes dela): ele já conhecia o mapa todo.
+  initIntel(d.aiSeen ? Uint8Array.from(d.aiSeen, c => c === '1' ? 1 : 0) : new Uint8Array(N * N).fill(1));
   return true;
 }

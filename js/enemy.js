@@ -11,8 +11,14 @@
 //   4. Exército   - treina lanceiros, arqueiros e cavaleiros (no Normal e
 //                   Difícil, escolhe o que vence o seu exército) e pesquisa
 //                   no Ferreiro; junta as tropas perto da base
-//   5. Ataque     - ataca quando o exército é grande o bastante e
-//                   mais forte do que o seu (não tem mais relógio fixo)
+//   5. Exploração - Exploradores procuram a sua base e voltam a espiar
+//   6. Ataque     - não tem hora marcada. Ele decide pelo que VIU (a IA tem
+//                   névoa própria, ver intel.js):
+//                   . sondagem: grupo pequeno para medir a sua força
+//                   . incursão: tropas rápidas contra aldeões sem proteção
+//                   . ataque grande: quando se acha mais forte que você
+//                   Sempre deixa parte do exército em casa, e o grupo recua
+//                   se estiver perdendo feio.
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
@@ -24,6 +30,8 @@ import { nearestEnemy, nearestThreat, isFighter } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
+import { updateIntel, aiKnows, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER } from './intel.js';
+import { tileVisible } from './fog.js';
 import { sfx } from './audio.js';
 
 const THINK_INTERVAL = 1;          // segundos entre decisões
@@ -42,15 +50,18 @@ export function createAIState(level) {
     res: { ...START_RESOURCES },
     thinkTimer: 2,                 // espera 2 s antes da primeira decisão
     attacks: 0,
-    lastAttackAt: 0,
+    lastAttackAt: -999,
+    lastHarassAt: -999,
+    raidSeq: 0,
+    scoutLostAt: -999,
+    intel: newIntel(),
     rebalanceTimer: 20,
     nextAttackSize: d.firstAttackSize,
   };
 }
 
 // Força aproximada de um grupo (aldeão não conta)
-const POWER = { soldier: 1, archer: 0.8, cavalry: 1.2, villager: 0 };
-const armyPower = units => units.reduce((s, u) => s + POWER[u.type], 0);
+const armyPower = units => units.reduce((s, u) => s + (POWER[u.type] || 0), 0);
 
 // ---------------------------------------------------------------------
 // Atacantes: escolhem alvo sozinhos. Primeiro unidades suas por perto,
@@ -75,14 +86,18 @@ export function raid(u) {
   if (!target) {
     let bestD = 1e9;
     for (const b of G.buildings) {
-      if (b.team !== 0) continue;
+      if (b.team !== 0 || !aiKnows(b)) continue;   // só o que ele já viu
       // Muralha não é alvo por si: só é quebrada se estiver no caminho
       const d = distanceTo(u, b) + (b.wall || b.gate ? 40 : 0) - (siege && BUILDINGS[b.type].rng ? 6 : 0);
       if (d < bestD) { bestD = d; target = b; }
     }
   }
-  if (!target) target = nearestEnemy(u, 1, 999);
-  if (target) { u.state = 'attack'; u.target = target; u.path = null; }
+  if (!target) target = nearestEnemy(u, 1, 12);
+  if (target) { u.state = 'attack'; u.target = target; u.path = null; return; }
+  // Não conhece nada seu: vai até onde viu a sua base, senão volta para casa
+  const base = G.ai.intel && G.ai.intel.base;
+  if (base && Math.hypot(base.x - u.x, base.y - u.y) > 3) moveUnits([u], Math.floor(base.x), Math.floor(base.y));
+  else { u.raider = false; delete u.raidWatch; }
 }
 
 // ---------------------------------------------------------------------
@@ -97,6 +112,7 @@ export function updateAI(dt) {
   ai.thinkTimer = THINK_INTERVAL;
 
   const d = DIFFICULTY[ai.level];
+  updateIntel();
   const mine = G.units.filter(u => u.team === 1);
   const ctx = {
     d, camp,
@@ -104,6 +120,7 @@ export function updateAI(dt) {
     villagers: mine.filter(u => u.type === 'villager'),
     army: mine.filter(isFighter),
     healers: mine.filter(u => u.type === 'healer'),
+    scouts: mine.filter(u => u.type === 'scout'),
     buildings: G.buildings.filter(b => b.team === 1),
   };
   ctx.homeArmy = ctx.army.filter(u => !u.raider);   // quem não saiu para atacar
@@ -116,22 +133,35 @@ export function updateAI(dt) {
   assignIdleVillagers(ctx);
   rebalanceVillagers(ctx);
   trainUnits(ctx, underAttack);
+  scouting(ctx);
   if (!underAttack) { gatherArmy(ctx); maybeAttack(ctx); }
 }
 
 // ---------------------------------------------------------------------
 // 1. DEFESA
 // ---------------------------------------------------------------------
-function defend({ d, center, buildings, homeArmy }) {
+function defend({ d, center, buildings, homeArmy, villagers }) {
   // Debug: quem perseguiu longe demais volta (defender não é invadir)
   if (noAttack(d)) for (const u of homeArmy) {
     if (Math.hypot(u.x - center.x, u.y - center.y) > DEFENSE_RADIUS * 1.5 && !(u.state === 'move')) moveUnits([u], Math.floor(center.x), Math.floor(center.y));
   }
+  // Aldeão que saiu correndo atrás de alguém longe demais volta ao trabalho
+  for (const v of villagers) if (v.state === 'attack' && Math.hypot(v.x - center.x, v.y - center.y) > DEFENSE_RADIUS + 4) { v.state = 'idle'; v.target = null; v.path = null; }
   const intruders = G.units.filter(u => u.team === 0 && (
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
     buildings.some(b => distanceTo(u, b) < 4)));
   if (!intruders.length) return false;
 
+  // Invasor fraco (um Explorador, um aldeão) e ninguém para defender: até 3
+  // aldeões perto dele largam o trabalho e o enfrentam. Invasor fraco não
+  // conta como "sob ataque" (não trava a economia nem a era).
+  const weak = armyPower(intruders) <= 0.6;
+  if (weak && !homeArmy.length) for (const e of intruders) {
+    const busy = villagers.filter(v => v.state === 'attack' && v.target === e).length;
+    const near = villagers.filter(v => v.state !== 'attack' && Math.hypot(v.x - e.x, v.y - e.y) < 8)
+      .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y));
+    for (const v of near.slice(0, Math.max(0, 3 - busy))) { v.state = 'attack'; v.target = e; v.path = null; v.job = null; }
+  }
   for (const u of homeArmy) {
     if (u.state === 'attack' && u.target && !u.target.dead && u.target.team === 0) continue;
     let best = null, bestD = 1e9;
@@ -141,7 +171,7 @@ function defend({ d, center, buildings, homeArmy }) {
     }
     u.state = 'attack'; u.target = best; u.path = null;
   }
-  return true;
+  return !weak;
 }
 
 // ---------------------------------------------------------------------
@@ -197,7 +227,7 @@ function rebalanceVillagers(ctx) {
 function nearestResource(type, pos, radius = RESOURCE_RADIUS) {
   let best = null, bestD = radius;
   for (const r of G.resources) {
-    if (r.type !== type) continue;
+    if (r.type !== type || !aiSeenTile(r.x, r.y)) continue;   // só o que ele já viu
     const d = Math.hypot(r.x + 0.5 - pos.x, r.y + 0.5 - pos.y);
     if (d < bestD) { bestD = d; best = r; }
   }
@@ -358,7 +388,7 @@ function economy(ctx) {
   // Mina profunda (Era IV): quando o ouro do mapa perto da Base está acabando
   if (ageOf(1) >= BUILDINGS.deepmine.age && !unfinished('deepmine') && buildings.filter(b => b.type === 'deepmine').length < BUILDINGS.deepmine.max && spare(BUILDINGS.deepmine.cost)) {
     let left = 0;
-    for (const r of G.resources) if (r.type === 'gold' && Math.hypot(r.x - center.x, r.y - center.y) < RESOURCE_RADIUS) left += r.amount;
+    for (const r of G.resources) if (r.type === 'gold' && aiSeenTile(r.x, r.y) && Math.hypot(r.x - center.x, r.y - center.y) < RESOURCE_RADIUS) left += r.amount;
     if (left < 1200) build('deepmine', pickBuilders(villagers, 2), ctx);
   }
 
@@ -500,18 +530,16 @@ function counterPick(d) {
     ai.reacting = !!d.counter && Math.random() < d.counter;
   }
   if (!ai.reacting) return null;
-  const count = { soldier: 0, archer: 0, cavalry: 0 };
-  for (const u of G.units) if (u.team === 0 && count[u.type] !== undefined) count[u.type]++;
+  const count = playerEstimate().counts;   // pelo que ele viu
   const [top, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
   if (!n) return null;
   // Cavaleiro só na Era II: antes disso, sem preferência
   return COUNTER[top] === 'cavalry' && ageOf(1) < 2 ? null : COUNTER[top];
 }
 
-// O seu exército tem pelo menos 3 deste tipo e ele é o mais comum?
+// O seu exército (pelo que ele viu) tem pelo menos 3 deste tipo e ele é o mais comum?
 function playerMostly(type) {
-  const count = { soldier: 0, archer: 0, cavalry: 0 };
-  for (const u of G.units) if (u.team === 0 && count[u.type] !== undefined) count[u.type]++;
+  const count = playerEstimate().counts;
   return count[type] >= 3 && Object.values(count).every(n => n <= count[type]);
 }
 
@@ -555,44 +583,164 @@ function gatherArmy({ center, homeArmy, healers }) {
 }
 
 function armyCap(d) {
-  const playerArmy = G.units.filter(u => u.team === 0 && u.type !== 'villager');
-  // maxArmy: teto por dificuldade (no Fácil o inimigo nunca junta um exército enorme)
-  return Math.min(d.maxArmy, Math.max(G.ai.nextAttackSize + 2, Math.ceil(armyPower(playerArmy) * d.courage) + 2));
+  // maxArmy: teto por dificuldade (no Fácil o inimigo nunca junta um exército enorme).
+  // Precisa caber o ataque + quem fica em casa.
+  const want = Math.max(G.ai.nextAttackSize, Math.ceil(playerEstimate().power * d.courage) + 2);
+  return Math.min(d.maxArmy, Math.ceil(want / (1 - d.keepFrac)) + 1);
 }
 
+// ---------------------------------------------------------------------
+// 6. ATAQUE: sem hora marcada. Decide pelo que viu (playerEstimate).
+// ---------------------------------------------------------------------
 function maybeAttack(ctx) {
-  const { d, homeArmy } = ctx;
+  const { d, homeArmy, center } = ctx;
   if (noAttack(d)) return;     // modo Debug: só se defende
   if (ageOf(1) < 2) return;   // ninguém ataca antes de chegar à Era II
-  const ai = G.ai;
-  const ready = homeArmy.filter(u => u.state === 'idle' || u.state === 'move');
-  if (G.time < d.firstAttackAt || !ready.length) return;
-  if (ai.attacks && G.time - ai.lastAttackAt < d.attackGap) return;   // respiro entre ondas
+  const ai = G.ai, intel = ai.intel;
+  if (launchPending(ctx)) return;
+  if (!intel.base && !G.buildings.some(b => b.team === 0 && aiKnows(b))) return;   // ainda não achou você
+  // Quem está em casa e livre; parte sempre fica defendendo
+  const ready = homeArmy.filter(u => (u.state === 'idle' || u.state === 'move') && Math.hypot(u.x - center.x, u.y - center.y) < 16);
+  const keep = Math.max(1, Math.ceil(homeArmy.length * d.keepFrac));
+  const avail = ready.length - keep;
+  if (avail <= 0) return;
+  const est = playerEstimate();
 
-  const playerArmy = G.units.filter(u => u.team === 0 && u.type !== 'villager');
-  const mine = armyPower(ready), theirs = armyPower(playerArmy);
-  const bigEnough = ready.length >= ai.nextAttackSize;
-  const strongEnough = mine >= theirs * d.courage;
-  // Também ataca se está no limite de população, ou se ficou 4 minutos
-  // sem atacar (para não ficar parado para sempre se você se armar muito)
-  const capped = (popUsed(1) >= MAX_POP - 1 && ready.length >= 4) || ready.length >= d.maxArmy;
-  const restless = bigEnough && G.time - Math.max(ai.lastAttackAt, d.firstAttackAt) > 240;
-
-  if ((bigEnough && strongEnough) || capped || restless) {
-    // 1º ataque é limitado (no Fácil, no máximo 4 unidades); o resto fica em casa.
-    // Com waveCap (Fácil), toda onda é limitada: mínimo + 1, até waveCap.
-    if (!ai.attacks) ready.splice(d.firstAttackSize + 1);
-    else if (d.waveCap) ready.splice(Math.min(d.waveCap, ai.nextAttackSize + 1));
-    ready.forEach(u => { u.raider = true; raid(u); });
-    // curandeiros de casa acompanham o ataque
-    ctx.healers.filter(h => !h.raider && h.state === 'idle').forEach(h => { h.raider = true; });
-    ai.attacks++;
-    ai.lastAttackAt = G.time;
-    ai.nextAttackSize += d.attackGrowth;
-    const from = directionFrom(ready);
-    toast(`O inimigo está atacando com ${ready.length} unidades${from ? ' ' + from : ''}!`, 2);
-    sfx('alert');
+  // Incursão: aldeões seus vistos há pouco e sem tropa por perto (não precisa
+  // esperar o "respiro": é rápida e pequena)
+  if (d.harass && G.time >= d.firstAttackAt && G.time - ai.lastHarassAt >= d.harassGap && avail >= d.harass) {
+    const prey = exposedVillagers();
+    if (prey.length) {
+      const fast = [...ready].sort((a, b) => UNITS[b.type].spd - UNITS[a.type].spd).filter(u => !UNITS[u.type].siege).slice(0, d.harass);
+      ai.lastHarassAt = G.time;
+      send(fast, 'harass', ctx, prey[0]);
+      return;
+    }
   }
+  if (G.time < d.firstAttackAt || G.time - ai.lastAttackAt < (ai.rest ?? d.rest)) return;
+
+  // Ataque grande: a força que ele pode mandar vence a sua (com a coragem
+  // exigida). Viu seu exército longe da sua base? Aproveita (exige menos).
+  let courage = d.courage;
+  if (d.opportunist && intel.base && est.staleFor < 20) {
+    const far = Object.values(intel.units).some(s => s.t !== 'villager' && G.time - s.at < 20 && Math.hypot(s.x - intel.base.x, s.y - intel.base.y) > 16);
+    if (far) courage *= d.opportunist;
+  }
+  const pool = [...ready].sort((a, b) => (POWER[b.type] || 0) - (POWER[a.type] || 0)).slice(0, Math.min(avail, d.sendMax));
+  const need = Math.max(ai.nextAttackSize, 1);
+  if (pool.length >= need && armyPower(pool) >= est.power * courage && est.staleFor < d.probeAfter) {
+    // Leva só o bastante para vencer com folga (o resto fica para a próxima)
+    const group = [];
+    for (const u of pool) { group.push(u); if (group.length >= need && armyPower(group) >= est.power * courage * 1.3) break; }
+    return order(group, 'main', ctx);
+  }
+  // Sondagem: não sabe a sua força (faz tempo que não vê seu exército e está
+  // sem Explorador para espiar) ou está parado há muito tempo. Grupo pequeno, recua cedo.
+  const blind = est.staleFor >= d.probeAfter && !ctx.scouts.length;
+  const quiet = G.time - Math.max(ai.lastAttackAt, d.firstAttackAt) > d.restless;
+  if ((blind || quiet) && avail >= d.probeSize) order(pool.slice(-d.probeSize), 'probe', ctx);
+}
+
+// Com "warn" (Fácil): avisa antes ("tambores de guerra") e sai depois
+function order(group, kind, ctx) {
+  const ai = G.ai, d = ctx.d;
+  ai.lastAttackAt = G.time;
+  ai.rest = Math.round(d.rest * (0.8 + Math.random() * 0.7));   // sem ritmo fixo
+  if (!d.warn) return send(group, kind, ctx);
+  ai.pending = { kind, at: G.time + d.warn, ids: group.map(u => u.id) };
+  toast('Tambores de guerra: o inimigo está reunindo tropas para atacar!', 1);
+}
+function launchPending(ctx) {
+  const ai = G.ai, p = ai.pending;
+  if (!p) return false;
+  if (G.time < p.at) return true;
+  ai.pending = null;
+  const group = G.units.filter(u => p.ids.includes(u.id) && !u.dead && !u.raider);
+  if (group.length) send(group, p.kind, ctx);
+  return true;
+}
+
+function send(group, kind, ctx, spot) {
+  const ai = G.ai, raidId = ++ai.raidSeq;
+  for (const u of group) {
+    u.raider = true; u.raidKind = kind; u.raidId = raidId; u.raidSize = group.length; delete u.raidWatch;
+    if (kind === 'harass') { u.raidUntil = G.time + 50; moveUnits([u], Math.floor(spot.x), Math.floor(spot.y)); }
+    else raid(u);
+  }
+  if (kind === 'main') {
+    // curandeiros de casa acompanham o ataque grande
+    ctx.healers.filter(h => !h.raider && h.state === 'idle').forEach(h => { h.raider = true; h.raidId = raidId; });
+    ai.attacks++;
+    ai.nextAttackSize = Math.min(ctx.d.sendMax, ai.nextAttackSize + ctx.d.attackGrowth);
+  }
+  const from = directionFrom(group);
+  toast(kind === 'harass' ? `Incursão inimiga contra seus aldeões${from ? ' ' + from : ''}!` : `O inimigo está atacando com ${group.length} unidades${from ? ' ' + from : ''}!`, 2);
+  sfx('alert');
+}
+
+// ---------------------------------------------------------------------
+// 5. EXPLORAÇÃO: o Explorador procura a sua base pelo que ainda não viu;
+// depois volta a espiar de tempos em tempos. Foge de tropa e não luta.
+// ---------------------------------------------------------------------
+function scouting(ctx) {
+  const { d, camp, scouts, center } = ctx, ai = G.ai, intel = ai.intel;
+  // Repõe o Explorador perdido (depois de um tempo)
+  if (scouts.length < d.scouts) {
+    if (ai.scoutCount > scouts.length) ai.scoutLostAt = G.time;
+    const queued = camp.queue.filter(q => (q.type || q) === 'scout').length;
+    if (!queued && G.time - ai.scoutLostAt >= d.scoutRebuy && G.ai.res.food >= UNITS.scout.cost.food + 50) queueUnit(camp, 'scout');
+  }
+  ai.scoutCount = scouts.length;
+  // Aviso: um Explorador dele perto das suas construções, à vista
+  if (G.time - intel.scoutSeenToastAt > 120 && scouts.some(s => tileVisible(s.x, s.y) &&
+      G.buildings.some(b => b.team === 0 && Math.hypot(b.x + b.size / 2 - s.x, b.y + b.size / 2 - s.y) < 12))) {
+    intel.scoutSeenToastAt = G.time;
+    toast('Um Explorador inimigo foi visto perto da sua base', 1);
+  }
+  scouts.forEach((u, i) => {
+    // Foge: tropa sua por perto ou apanhou agora
+    const threat = G.units.some(o => o.team === 0 && o.type !== 'villager' && !o.dead && Math.hypot(o.x - u.x, o.y - u.y) < 5);
+    if (threat || G.time - (u.lastHit ?? -99) < 2) {
+      if (!(u.fleeUntil > G.time)) { u.fleeUntil = G.time + 6; u.scoutGoal = null; moveUnits([u], Math.floor(center.x), Math.floor(center.y)); }
+      return;
+    }
+    if (u.fleeUntil > G.time) return;
+    if (u.state === 'move') return;
+    // Chegou (ou não deu para chegar): marca o destino como visto e escolhe outro
+    if (u.scoutGoal) { markSeen(u.scoutGoal); u.scoutGoal = null; u.restUntil = G.time + (intel.base ? 4 : 0); }
+    if (u.restUntil > G.time) return;
+    let goal;
+    if (!intel.base || i > 0) goal = unexplored(u, center);
+    else if (G.time - (u.spiedAt ?? -999) >= d.rescout) { u.spiedAt = G.time; goal = spySpot(intel.base); }
+    else if (Math.random() < 0.3) goal = unexplored(u, center);
+    if (!goal) { const [rx, ry] = rallyPoint(center); if (Math.hypot(u.x - rx, u.y - ry) > 3) moveUnits([u], rx, ry); return; }
+    u.scoutGoal = goal; u.state = 'idle';
+    moveUnits([u], goal[0], goal[1]);
+  });
+}
+
+// Ponto ainda não visto perto do Explorador e, de preferência, longe de casa (a
+// sua base costuma estar do outro lado do mapa),
+// numa grade de 6 em 6 casas
+function unexplored(u, center) {
+  let best = null, bestS = 1e9;
+  for (let y = 3; y < MAP_SIZE; y += 6) for (let x = 3; x < MAP_SIZE; x += 6) {
+    if (aiSeenTile(x, y)) continue;
+    const s = Math.hypot(x - u.x, y - u.y) - 0.6 * Math.hypot(x - center.x, y - center.y) + Math.random() * 3;
+    if (s < bestS) { bestS = s; best = [x, y]; }
+  }
+  return best;
+}
+// Dá uma volta perto da sua base, fora do alcance das torres
+function spySpot(base) {
+  const a = Math.random() * Math.PI * 2, r = 11;
+  const x = Math.max(1, Math.min(MAP_SIZE - 2, Math.floor(base.x + Math.cos(a) * r)));
+  const y = Math.max(1, Math.min(MAP_SIZE - 2, Math.floor(base.y + Math.sin(a) * r)));
+  return [x, y];
+}
+// Destino inalcançável não fica atraindo o Explorador para sempre
+function markSeen([x, y]) {
+  for (let j = y - 2; j <= y + 2; j++) for (let i = x - 2; i <= x + 2; i++) if (inBounds(i, j)) G.aiSeen[tileIndex(i, j)] = 1;
 }
 
 // De onde vem a onda, visto na tela (pelo norte/sul/leste/oeste da sua base)
@@ -612,7 +760,27 @@ function directionFrom(units) {
 // jogador e sem bater em nada recebe uma ordem nova; se travar de novo,
 // desiste e volta para casa. Sem atacantes, a onda acabou.
 // ---------------------------------------------------------------------
-function watchRaiders({ center }) {
+function watchRaiders({ d, center }) {
+  const goHome = u => { u.raider = false; delete u.raidWatch; u.state = 'idle'; u.target = null; u.path = null; moveUnits([u], Math.floor(center.x), Math.floor(center.y)); };
+  // Recuo: o grupo perdeu gente e está mais fraco que as suas tropas ali
+  const groups = new Map();
+  for (const u of G.units) if (u.team === 1 && u.raider && !u.dead && u.raidId && isFighter(u)) {
+    if (!groups.has(u.raidId)) groups.set(u.raidId, []);
+    groups.get(u.raidId).push(u);
+  }
+  for (const [id, list] of groups) {
+    const kind = list[0].raidKind, size = list[0].raidSize || list.length;
+    const cx = list.reduce((a, u) => a + u.x, 0) / list.length, cy = list.reduce((a, u) => a + u.y, 0) / list.length;
+    const foes = G.units.filter(o => o.team === 0 && !o.dead && isFighter(o) && Math.hypot(o.x - cx, o.y - cy) < 8);
+    const ratio = armyPower(list) / Math.max(0.01, armyPower(foes));
+    const limit = kind === 'probe' ? 1 : kind === 'harass' ? 0.8 : d.retreatAt;
+    const lost = list.length < size * (kind === 'main' ? 0.75 : 1);
+    const late = kind === 'harass' && G.time > (list[0].raidUntil || 0);
+    if ((lost && foes.length && ratio < limit) || late) {
+      list.forEach(goHome);
+      G.units.filter(h => h.team === 1 && h.raider && h.raidId === id && !isFighter(h)).forEach(goHome);
+    }
+  }
   const targets = [...G.buildings.filter(b => b.team === 0), ...G.units.filter(u => u.team === 0)];
   for (const u of G.units) {
     if (u.team !== 1 || !u.raider || u.dead) continue;
@@ -622,15 +790,6 @@ function watchRaiders({ center }) {
     if (near < s.best - 1 || G.time - (u.lastStrike ?? -99) < 3) { s.best = Math.min(s.best, near); s.at = G.time; continue; }
     if (G.time - s.at < RAID_STUCK) continue;
     if (!s.tries++) { u.state = 'idle'; u.target = null; u.path = null; raid(u); s.best = near; s.at = G.time; continue; }
-    u.raider = false; delete u.raidWatch;
-    moveUnits([u], Math.floor(center.x), Math.floor(center.y));
+    goHome(u);
   }
-}
-
-// Segundos até a próxima onda poder sair (null: nenhuma prevista, ex. Debug).
-// É o mínimo: a onda só sai quando o exército dele estiver pronto.
-export function nextWaveIn() {
-  const d = DIFFICULTY[G.ai.level];
-  if (noAttack(d)) return null;
-  return (G.ai.attacks ? G.ai.lastAttackAt + d.attackGap : d.firstAttackAt) - G.time;
 }

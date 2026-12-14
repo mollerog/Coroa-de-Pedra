@@ -19,7 +19,8 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 | `js/entities.js` | `addBuilding`, `addUnit`, `kill`, `removeResource` |
 | `js/units.js` | Comportamento das unidades (coleta, obra, mina profunda) |
 | `js/combat.js` | `rangeOf`, `siegeTarget` |
-| `js/enemy.js` | IA |
+| `js/enemy.js` | IA (decisões) |
+| `js/intel.js` | Névoa e memória da IA |
 | `js/ui.js` | Menus, botões, ajuda |
 | `js/save.js` | Save: copia todos os campos da entidade (campos novos são salvos sozinhos) |
 | `js/render/draw.js` | Primitivas: `box`, `pyramid`, `gable` (duas águas), `poly`, `ellipse`, `flag`, `floor` |
@@ -88,7 +89,8 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
 - **Debug Infinity:** recursos infinitos e tudo acelerado, só para o jogador.
 - **Debug mestre (`master`):** IA como no Difícil; o jogador marca trapaças (`CHEATS` em `config.js`) num painel ao começar. Ficam em `G.ai.cheats` (vão no save) e só valem por `cheat(k)` (`state.js`), que exige a partida `master` e o time 0. Imediato = `turbo(team, 'train'|'build'|'research')` devolve 1e9. Última escolha em `prefs.cheats`. A opção `pop` dispensa casas, mas mantém o teto do mapa (`MAX_POP`).
 - **Chão em blocos:** quando algo parado some/aparece (árvore cai, prédio novo), `updateCasters` marca só um remendo (`e.patch`) e `patchChunk` repinta aquele retângulo; refazer o bloco inteiro dava travadinha a cada árvore. `drawDetails` só varre as casas perto do retângulo. O minimapa repinta só as casas do recurso que acabou (`redrawMinimapTiles`).
-- **Ondas (v0.25.1):** `waveCap` (só no Fácil) limita toda onda a mínimo + 1, até 6; Fácil com `attackGap` 270 s (ondas ~8:00, ~12:30, ~17:00). Atacante travado `RAID_STUCK` s recebe nova ordem e, se travar de novo, volta para casa. O banner mostra o cronômetro da próxima onda (`nextWaveIn`, é o mínimo) nos últimos 3 min.
+- **IA (branch `ia-exploradores`):** sem ondas com hora marcada. A IA tem névoa própria (`js/intel.js`: `G.aiSeen`/`G.aiVis`, memória `G.ai.intel` com a sua base e as unidades vistas, que esquece em 240 s) e só usa o que viu, inclusive recursos. Exploradores (`scout`, os dois lados começam com 1, treina na Base, ocupa 1 de população) procuram a sua base e voltam a espiar (`rescout`); o da IA não luta (`isFighter` o exclui) e foge. Ataques: incursão contra aldeões sem proteção (`harass`), ataque grande quando a força que pode mandar ≥ a sua estimada × `courage`, sondagem só sem Explorador ou após `restless` s parado; sempre deixa `keepFrac` em casa; grupo recua abaixo de `retreatAt`; folga entre ataques = `rest` × 0,8–1,5. Fácil toca "tambores de guerra" 30 s antes (`warn`). Invasor fraco (Explorador) é enfrentado por até 3 aldeões e não trava a economia. Atacante travado `RAID_STUCK` s recebe nova ordem e, se travar de novo, volta para casa.
+- **Simulação da IA:** robô-jogador headless (fraco/médio/bom) em `ia-exploradores/sim.cjs` nos arquivos do projeto (fora do repo); referência: Fácil 0–5% de derrota, Normal ~50% de vitória (médio/bom), Difícil ~10% (médio/bom).
 - **Avisos (v0.25.1):** fila curta, tempo contado pelo laço (`tickToasts`), prio 2 = urgente em vermelho; `resetToasts` ao iniciar/continuar.
 - **Câmera (v0.26.1):** `clampCamera` = centro dentro do losango + tela dentro do retângulo do losango (dá para chegar às 4 pontas; a v0.25.1 cortava o topo e a base em tela larga); zoom mínimo = o mapa ocupar a tela; roda em passos de 12% (no máximo 1 a cada 70 ms). Borda que rola (v0.36.1): a da janela (`clientX/Y` vs `innerWidth/innerHeight`), não a do canvas, que fica entre a barra de cima e o painel de baixo.
 - **Economia (v0.25.1):** ouro 1,2 s e madeira 0,8 s por unidade (antes 0,9 e 0,7); seu aldeão sem recurso igual por perto vai até `FAR_GATHER_RADIUS` (só no que já viu, longe da base inimiga); dica de Fazenda quando frutas/comida acabam.
