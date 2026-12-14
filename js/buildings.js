@@ -2,7 +2,7 @@
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH } from './config.js';
-import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt, cityOn, turbo, cheat, TEAM_NAME } from './state.js';
+import { G, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, cityOn, turbo, cheat, TEAM_NAME } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild } from './units.js';
@@ -262,6 +262,7 @@ export function placeBuilding(wx, wy) {
   const under = DEF[type].onWall && G.objectAt[tileIndex(x, y)];
   if (under) kill(under);   // a peça de muralha dá lugar ao portão
   const b = createFoundation(type, x, y, 0);
+  if (under) b.under = underOf(under);   // cancelar a obra devolve a peça
   if (DEF[type].gate) b.dir = G.wallDir || 0;   // só aparece se o portão ficar solto
   if (canMirror(type) && G.flip) b.flip = 1;
   toast(null);   // some o aviso velho ("Não dá para construir aí" etc.)
@@ -278,7 +279,13 @@ export function placeBuilding(wx, wy) {
 // a posição (wi = -1, 0, 1), o eixo (wax) e o meio (wcx, wcy)
 function placeWide(type, x, y) {
   const tiles = wideTiles(type, x, y), ax = tiles[0][1] === y ? 'x' : 'y';
-  const made = tiles.map(([tx, ty]) => { kill(G.objectAt[tileIndex(tx, ty)]); return createFoundation(DEF[type].wide, tx, ty, 0); });
+  const made = tiles.map(([tx, ty]) => {
+    const under = G.objectAt[tileIndex(tx, ty)];
+    kill(under);
+    const b = createFoundation(DEF[type].wide, tx, ty, 0);
+    b.under = underOf(under);   // cancelar a obra devolve a peça
+    return b;
+  });
   made.forEach((b, i) => Object.assign(b, { wg: made[1].id, wi: i - 1, wax: ax, wcx: x, wcy: y, dir: ax === 'x' ? 0 : 1 }));
   toast(null);
   assignBuilders(G.selection.filter(e => e.type === 'villager'), u => {
@@ -291,6 +298,22 @@ function placeWide(type, x, y) {
   if (!canAfford(DEF[type].cost)) G.placing = null;
   refreshActions();
   return true;
+}
+
+// Peça de muralha que o portão substituiu (para devolver se a obra for cancelada)
+const underOf = w => ({ type: w.type, hp: w.hp, dir: w.dir || 0 });
+
+// Cancelou a obra de um portão: a peça de muralha que estava embaixo volta,
+// com a vida que tinha (se Muralhas de pedra terminou nesse meio tempo, volta de pedra)
+export function restoreUnder(b) {
+  const w = b.under;
+  if (!w || b.progress >= 1) return null;
+  let type = w.type, hp = w.hp;
+  if (UPGRADE[type] && cityDone(b.team, 'stonewalls')) { hp += DEF[UPGRADE[type]].hp - DEF[type].hp; type = UPGRADE[type]; }
+  const p = addBuilding(type, b.x, b.y, b.team, 1);
+  p.hp = Math.min(p.maxHp, hp); p.dir = w.dir;
+  redrawMinimapBase();
+  return p;
 }
 
 // Quem já está numa obra termina ela primeiro: a nova entra na fila dele
@@ -387,12 +410,29 @@ export function createFoundation(type, x, y, team) {
   // Tira de dentro quem estiver em cima da fundação (fazenda não precisa)
   if (!b.walkable) for (const u of G.units) {
     if (u.x >= x && u.x < x + b.size && u.y >= y && u.y < y + b.size) {
-      const [sx, sy] = spawnTileNear(b);
+      const [sx, sy] = pushOutTile(b, u);
       u.x = sx + 0.5; u.y = sy + 0.5; u.path = null;
     }
   }
   redrawMinimapBase();
   return b;
+}
+
+// Casa livre para quem estava em cima da fundação: a mais perto dele (assim
+// ninguém atravessa uma muralha sendo empurrado); no empate, a do lado da
+// própria Base. Antes era uma casa qualquer em volta, de preferência a da frente.
+function pushOutTile(b, u) {
+  const home = G.buildings.find(o => o.team === u.team && DEF[o.type].base && !o.dead);
+  const hx = home ? home.x + home.size / 2 : u.x, hy = home ? home.y + home.size / 2 : u.y;
+  let best = null, bestScore = 1e9;
+  for (let r = 1; r < 5 && !best; r++)
+    for (let ty = b.y - r; ty < b.y + b.size + r; ty++)
+      for (let tx = b.x - r; tx < b.x + b.size + r; tx++) {
+        if (isBlocked(tx, ty, u.team)) continue;
+        const score = Math.hypot(tx + 0.5 - u.x, ty + 0.5 - u.y) + 0.1 * Math.hypot(tx + 0.5 - hx, ty + 0.5 - hy);
+        if (score < bestScore) { bestScore = score; best = [tx, ty]; }
+      }
+  return best || spawnTileNear(b);
 }
 
 // ---------- reforço: paliçada -> muralha de pedra, portão de madeira -> de pedra ----------

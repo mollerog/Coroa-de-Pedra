@@ -255,7 +255,7 @@ export function updateBuildingDefense(b, dt) {
   if (!e) return;
   b.cooldown = d.cd;
   shootArrow(center.x, center.y, e.x, e.y, d.heavy ? 60 : 40);
-  const bonus = d.bonus && d.bonus[e.type] || 0;
+  const bonus = d.bonus ? d.bonus[e.type] || (DEF[e.type].mounted && d.bonus.cavalry) || 0 : 0;   // bônus contra Cavaleiro vale para todo montado (como em attackOf)
   damage(e, Math.max(1, d.dmg + bonus + G.tech[b.team].ranged - armorOf(e)), b);
 }
 

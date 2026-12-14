@@ -12,7 +12,7 @@ import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
 import { mapCode, parseMapCode, MAP_GEN } from './map.js';
-import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
 import { rangeOf, isFighter } from './combat.js';
@@ -649,6 +649,7 @@ export function demolish(b) {
   const res = resourcesOf(0), back = 1 - b.progress;
   for (const [k, v] of Object.entries(BUILDINGS[b.type].cost)) res[k] += Math.floor(v * back);
   kill(b);
+  restoreUnder(b);   // portão: a peça de muralha de baixo volta
   toast(`${BUILDINGS[b.type].name} cancelada: devolvidos ${Math.round(back * 100)}% do custo`);
   refreshActions(); updateUI();
 }

@@ -521,7 +521,8 @@ function nextFoundation(u) {
 
 function finishBuilding(b) {
   // Mina pronta: a jazida rende +50% (o que sobrou)
-  if (DEF[b.type].onOre) { const r = oreOf(b); if (r) r.amount = Math.round(r.amount * MINE.amount); }
+  // Só uma vez por jazida: derrubar e refazer a mina não dá o bônus de novo
+  if (DEF[b.type].onOre) { const r = oreOf(b); if (r && !r.mineBoost) { r.amount = Math.round(r.amount * MINE.amount); r.mineBoost = 1; } }
   for (const u of G.units) {
     if (u.state !== 'build' || u.target !== b) continue;
     const prio = priorityOf(u.team);   // obra prioritária primeiro, depois a fila

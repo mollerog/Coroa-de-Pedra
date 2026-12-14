@@ -49,7 +49,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Recebe recursos (como a Base). Faz as pesquisas de coleta: Machado duplo, Serra de arco, Mineração, Poço escorado, Arado, Rotação de culturas.
 
 ### Mina
-- Vai **em cima** de uma jazida de ouro ou de pedra (uma Mina por jazida). Pronta, a jazida rende +50% do que sobrou e o seu time tira dela 25% mais rápido. Fecha quando a jazida acaba. **Não recebe recursos** (o aldeão ainda leva até a Base ou Depósito).
+- Vai **em cima** de uma jazida de ouro ou de pedra (uma Mina por jazida). Pronta, a jazida rende +50% do que sobrou (só uma vez por jazida) e o seu time tira dela 25% mais rápido. Fecha quando a jazida acaba. **Não recebe recursos** (o aldeão ainda leva até a Base ou Depósito).
 
 ### Mercado
 - Troca comida, madeira e pedra por ouro e vice-versa, em lotes de 100 (preços em [01-mecanicas.md](01-mecanicas.md#mercado)). Máximo **1** por jogador.
@@ -63,6 +63,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Portões (madeira, pedra, largos)
 - Vão em cima de peça pronta da muralha do mesmo material. Abrem para o seu time e ficam fechados para o inimigo.
+- Cancelar o portão ainda em obra devolve a peça de muralha que estava embaixo.
 - O portão largo vira **3 peças** de portão que abrem juntas, mas cada peça tem a própria vida e cai separada.
 
 ### Torre

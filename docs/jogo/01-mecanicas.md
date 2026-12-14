@@ -32,7 +32,7 @@
 - Quando a fonte acaba, ele procura outra igual a até **10 casas**. Seu aldeão (só o Azul na partida normal) ainda tenta até **26 casas**, só no que você já viu e longe da base inimiga (a menos de 10 casas dela ele não vai).
 - Acabaram as frutas: vai para uma Fazenda livre. Sem Fazenda livre: ajuda a levantar uma Fazenda em obra por perto (no máximo 2 ajudantes por obra) e depois trabalha nela. Sem nada: fica parado e aparece o aviso.
 - Ritmo multiplicado pelas pesquisas (cada uma ×1,15, acumulando): Machado duplo e Serra de arco na madeira; Mineração e Poço escorado no ouro e na pedra (inclusive na Mina/Pedreira profunda). Fazenda e frutas não têm pesquisa de ritmo.
-- **Mina na jazida** pronta: a jazida rende **+50%** do que sobrou (uma vez) e quem é do time da Mina tira dela **25% mais rápido**. A Mina fecha quando a jazida acaba.
+- **Mina na jazida** pronta: a jazida rende **+50%** do que sobrou (uma vez por jazida: derrubar e refazer a Mina não dá o bônus de novo) e quem é do time da Mina tira dela **25% mais rápido**. A Mina fecha quando a jazida acaba.
 - **Fazenda:** 1 fazendeiro por vez; dá para andar por cima. Quando o plantio acaba, ela é **replantada sozinha por 60 de madeira** (o mesmo custo); sem madeira, a Fazenda some.
 - **Mina profunda / Pedreira profunda:** até **3 aldeões** cada, nunca acaba, mas rende na metade do ritmo de uma jazida (1,8 s por unidade). Máximo **2 de cada** por jogador.
 
@@ -61,7 +61,8 @@
 - Ao terminar, o aldeão vai para a próxima fundação a até **8 casas**; quem construiu um Depósito começa a coletar o recurso mais perto dele; quem construiu uma Fazenda vira fazendeiro; os 3 primeiros de uma Mina/Pedreira profunda viram mineiros.
 - **Fila de obras:** aldeão numa obra guarda a obra nova para depois. Ordem direta numa obra passa na frente.
 - **Obra prioritária:** uma por time. Quem fica livre vai para ela antes de qualquer outra; se ninguém estiver construindo, chama até 3 aldeões.
-- **Cancelar obra** (botão ou Delete): devolve a parte do custo que falta construir.
+- **Cancelar obra** (botão ou Delete): devolve a parte do custo que falta construir. Num portão em obra, a peça de muralha que estava embaixo volta, com a vida que tinha (de pedra, se Muralhas de pedra terminou nesse meio tempo).
+- Quem estiver em cima de uma fundação nova (de qualquer time) vai para a casa livre mais perto dele; no empate, para o lado da própria Base. Assim ninguém atravessa uma muralha ao ser empurrado.
 - **Encarregado de obras:** aldeão marcado (botão do martelo) que constrói fundações e conserta prédios sozinho, a até 10 casas das suas construções, só quando não houve dano há 10 s e não tem inimigo a menos de 8 casas. Ele larga o conserto se o inimigo chegar. Não posiciona prédios.
 
 ## Conserto
