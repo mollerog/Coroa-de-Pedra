@@ -1,0 +1,81 @@
+# Contexto e progresso — Coroa de Pedra
+
+Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o curto: só o estado atual, as decisões e as pendências.
+
+## Projeto
+
+- RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código.
+- Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
+- Versão atual: **v0.25.0** (`js/version.js` e `version.json`, que precisam ser iguais).
+- Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
+
+## Mapa do código (só o essencial)
+
+| Arquivo | Papel |
+|---|---|
+| `js/config.js` | Dados: `BUILDINGS` (= `DEF`), `UNITS`, `CITY_TECHS`, `BUILD_TABS`, `DIFFICULTY`, constantes |
+| `js/state.js` | `G` (estado), `cam`, `cityOn(team, tech)`, `canWalk`, `openGate`, `infinite()`, `turbo()` |
+| `js/buildings.js` | Colocação (`placeProblem`, `canPlace`, `placeBuilding`, muralhas em linha, portão largo `wideTiles`/`placeWide`), pesquisas, reforço |
+| `js/entities.js` | `addBuilding`, `addUnit`, `kill`, `removeResource` |
+| `js/units.js` | Comportamento das unidades (coleta, obra, mina profunda) |
+| `js/combat.js` | `rangeOf`, `siegeTarget` |
+| `js/enemy.js` | IA |
+| `js/ui.js` | Menus, botões, ajuda |
+| `js/save.js` | Save: copia todos os campos da entidade (campos novos são salvos sozinhos) |
+| `js/render/draw.js` | Primitivas: `box`, `pyramid`, `gable` (duas águas), `poly`, `ellipse`, `flag`, `floor` |
+| `js/render/palette.js` | Materiais: `faces()`, `roof()`, `STONE`, `PLASTER`, `WOOD`, `LOG`, `TIMBER`, `SOCLE`, `GILT`, telhados |
+| `js/render/buildings.js` | Desenho dos prédios. `buildingSig` = chave do cache (inclua a era quando o desenho depende dela) |
+| `js/render/sprites.js` | Unidades, árvores e recursos. A carga do Carrinho e da Carroça fica em `drawHaul` |
+| `js/render/shadows.js`, `ground.js`, `flora.js`, `icons.js`, `renderer.js` | Sombras, chão, espécies de árvore, ícones, laço de desenho, prévia de colocação |
+
+## Como trabalhar
+
+- **Testes:** scripts Playwright temporários servindo o repositório por `page.route('http://g.local/**')`. `window.game` = `{G, updateGame, startGame, saveGame, app}`. Para os botões aparecerem: `ui.refreshActions()` + `ui.updateUI()`.
+- **Arte:** `node tools/arte/linha-de-base.cjs galeria|medir|tudo <pasta>` (desempenho com CPU 4× mais lenta; o ruído entre rodadas é de ~10–15%).
+- **Release:**
+  1. Subir a versão nos dois arquivos.
+  2. Commit com os trailers de coautoria.
+  3. `git -c push.negotiate=true push origin main`.
+  4. Republicar o artefato com `publish_files` (só os arquivos alterados, `base_version` = a última).
+  - Módulo JS novo precisa de uma linha `modulepreload` em `index.html`.
+
+## Plano de arte (`.claude/skills/aoe2-isometric-art-director/PLANO_DE_DESENVOLVIMENTO.md`)
+
+| Etapa | Estado |
+|---|---|
+| 0 Auditoria · 1 Fundação visual · 2 Terreno · 3 Vegetação e recursos | ✅ aprovadas |
+| 4.1 Guia das 5 eras + amostra (Casa, Depósito) | ✅ aprovada (guia em `docs/arte/etapa-4-guia.md`) |
+| **4A** Econômicas e residenciais (casas, depósitos, fazendas, muralhas, paliçadas, portões) | ⏭️ **próxima**: aplicar o guia e parar para aprovação |
+| 4B Militares e de apoio · 4C Base nas 5 eras | ⏸️ cada uma precisa de aprovação separada |
+| 5 Unidades · 6 Efeitos · 7 Interface · 8 Polimento | ⏸️ |
+
+O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que ficou de fora, testes, desempenho comparado à linha de base, riscos, a confirmação de que a mecânica não mudou, versão/commit/artefato e a atualização da Skill.
+
+## Decisões técnicas em vigor
+
+- **Prédios por era:** a forma diz a função, o material diz a era.
+  - Materiais:
+    - I: troncos e palha.
+    - II: tábuas, base de pedra e tabuinhas.
+    - III: enxaimel e telha.
+    - IV: pedra, ardósia e estandarte.
+    - V: pedra lavrada em dois andares, com dourado discreto.
+  - A era vem de `eraOf(b)` = `b.era` ou `G.age[time]`. Os ícones do menu usam uma era fixa.
+- **Cor do time:** na porta e na bandeirinha (Eras I–III), no estandarte (Eras IV–V).
+- **Animação:** nada de novo dentro do cache (sem fumaça em casas).
+- **Portão largo:**
+  - Não existe prédio `widegate` no jogo: ao construir, ele vira 3 peças `gate`/`stonegate`.
+  - Campos de cada peça: `wg` (grupo), `wi` (-1, 0, 1), `wax` (eixo), `wcx`, `wcy` (casa do meio).
+  - As 3 abrem juntas, mas a vida é por peça.
+- **Pesquisas com visual:**
+  - Já têm: Carrinho e Carroça (`drawHaul`).
+  - Planejadas para a 4A/4B: Seteiras, Rotação.
+  - Planejadas para a Etapa 5: Machado, Serra, Mineração, Arco longo, Lança longa, Barda, Contrapeso.
+- **Debug Infinity:** recursos infinitos e tudo acelerado, só para o jogador.
+
+## Pendências fora da arte
+
+- "Aldeão não alcança a mina do meio": não foi reproduzido; aguardando o usuário descrever o que acontece.
+- IA acumulando recursos: falta uma etapa de balanceamento.
+- Correção das linhas no zoom de pinça: o usuário nunca confirmou.
+- Portão largo: decidir se as 3 peças devem cair juntas (hoje cai uma por vez).
