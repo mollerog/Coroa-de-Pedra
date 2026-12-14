@@ -49,7 +49,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 | 4B Militares e de apoio (quartel, estábulo, ferreiro, capela, oficina, torres) | ✅ aprovada, v0.27.0 (`docs/arte/etapa-4b.md`) |
 | 4C Base nas 5 eras + Seteiras | ✅ aprovada, v0.28.0 (`docs/arte/etapa-4c.md`) |
 | 5A Aldeão e base comum das unidades | ✅ aprovada, v0.31.0 (`docs/arte/etapa-5a.md`) |
-| 5B Militares e cerco (Arco longo, Lança longa, Barda, Contrapeso) | ⏸️ |
+| 5B Militares e cerco (Arco longo, Lança longa, Barda, Contrapeso) | 🔍 aguardando aprovação (`docs/arte/etapa-5b.md`) |
 | 6 Efeitos · 7 Interface · 8 Polimento | ⏸️ |
 
 O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que ficou de fora, testes, desempenho comparado à linha de base, riscos, a confirmação de que a mecânica não mudou, versão/commit/artefato e a atualização da Skill.
@@ -78,12 +78,12 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
   - Já têm: Carrinho e Carroça (`drawHaul`).
   - Arado e Rotação: na fazenda (4A).
   - Seteiras: fendas na Base, Eras III a V (4C); entra na `buildingSig` como `|s`.
-  - Machado, Serra e Mineração: na ferramenta do aldeão (5A). Planejadas para a 5B: Arco longo, Lança longa, Barda e Contrapeso.
+  - Machado, Serra e Mineração: na ferramenta do aldeão (5A). Lança longa (lança maior e flâmula), Arco longo (arco maior), Barda (placas no cavalo) e Contrapeso (caixa na catapulta) (5B).
 - **Espelho de prédio (v0.29.0, tecla R / botão Espelhar ao construir):**
   - Só o desenho: `b.flip` (salvo sozinho). Área, colisão e caminho não mudam, porque todo prédio é quadrado. Muralhas, portões e fazendas não espelham.
   - Como funciona: `mirror.ax` em `camera.js` espelha `worldToScreen`, e `style.flip` faz `poly` trocar as cores dos pares esquerda/direita (`sidePair`, registrado por `faces()`/`roof()`).
   - **Regra para arte nova:** uma cor de face escolhida à mão com par claro/escuro precisa de `sidePair(esq, dir)`, senão a luz inverte no espelho.
-- **Unidades (5A):** a era vem de `u.era` ou `G.age[time]`. A túnica fica na cor do time, e as mangas também a partir da Era III. A ferramenta segue `u.state`/`u.gatherType`. Nada de cor ou estado derivado guardado na unidade (o save copia todos os campos).
+- **Unidades (5A):** a era vem de `u.era` ou `G.age[time]`. A túnica fica na cor do time, e as mangas também a partir da Era III. A ferramenta segue `u.state`/`u.gatherType`. Nada de cor ou estado derivado guardado na unidade (o save copia todos os campos). Militares (5B): a proteção muda com a era (couro → malha → placa → friso dourado); o arqueiro puxa a corda conforme `u.cooldown`.
 - **Derrubar prédio pronto (v0.34.0):** `demolish` em `ui.js`. Todo prédio menos a Base (`DEF.base`; perder a Base é derrota). Devolve `DEMOLISH.refund` (50%) do custo × vida; bloqueado `DEMOLISH.calm` s após levar dano (`lastHit`); 2 toques (ou Delete 2×) em até `DEMOLISH.confirm` s, muralha/portão num toque. Fila, pesquisa do Ferreiro e do Depósito voltam 100% antes. Casa: o teto cai na hora, ninguém morre.
 - **Debug Infinity:** recursos infinitos e tudo acelerado, só para o jogador.
 - **Debug mestre (`master`):** IA como no Difícil; o jogador marca trapaças (`CHEATS` em `config.js`) num painel ao começar. Ficam em `G.ai.cheats` (vão no save) e só valem por `cheat(k)` (`state.js`), que exige a partida `master` e o time 0. Imediato = `turbo(team, 'train'|'build'|'research')` devolve 1e9. Última escolha em `prefs.cheats`. A opção `pop` dispensa casas, mas mantém o teto do mapa (`MAX_POP`).

@@ -4,7 +4,7 @@
 // (0, 0) é o pé da unidade e a escala do zoom já está aplicada.
 // Para trocar por imagens no futuro, é aqui que se mexe.
 // =====================================================================
-import { TEAM_COLORS, TEAM_COLORS_DARK, CARRY_CAPACITY, WHEELBARROW } from '../config.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK, CARRY_CAPACITY, WHEELBARROW, UNITS } from '../config.js';
 import { G, cam, cityOn } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, ellipse, poly, style } from './draw.js';
@@ -169,10 +169,10 @@ export function drawUnit(u) {
   if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda
 
   const color = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team];
-  if (u.type === 'cavalry') { drawCavalry(u, color); ctx.restore(); return; }
+  const era = u.era || (G.age ? G.age[u.team] : 1);
+  if (u.type === 'cavalry') { drawCavalry(u, color, era); ctx.restore(); return; }
   if (u.type === 'catapult' || u.type === 'bombard') { drawSiege(u, color); ctx.restore(); return; }
   const step = Math.sin(G.time * 13 + u.id), legSwing = u.walking ? step * 2.6 : 0;
-  const era = u.era || (G.age ? G.age[u.team] : 1);
   ctx.strokeStyle = u.type === 'villager' && era === 1 ? '#7d6a4f' : '#3b2c20'; ctx.lineWidth = 2.3;
   ctx.beginPath();
   ctx.moveTo(-2, -8); ctx.lineTo(-2 + legSwing, 0);
@@ -181,10 +181,10 @@ export function drawUnit(u) {
   if (u.walking) ctx.translate(0, -Math.abs(step) * 0.9);   // o corpo sobe a cada passo
 
   if (u.type === 'villager') drawVillager(u, color, era, u.walking ? step : 0);
-  else if (u.type === 'soldier') drawSoldier(u, color);
+  else if (u.type === 'soldier') drawSoldier(u, color, era);
   else if (u.type === 'healer') drawHealer(u, color);
   else if (u.type === 'arquebus') drawArquebus(u, color);
-  else drawArcher(u, color);
+  else drawArcher(u, color, era);
   // Encarregado de obras: martelinho em cima da cabeça
   if (u.builder && u.team === 0) {
     line(-3, -33, 3, -27, '#8a5a2b', 1.6);
@@ -329,7 +329,12 @@ function drawSiege(u, color) {
     ellipse(-13, -1.5, 3.2, 2, '#5a3b22');                                     // concha
     if (u.attackAnim <= 0) circle(-13, -3, 2, '#8d857a');                      // pedra pronta
     ctx.restore();
-    ctx.fillStyle = '#5b4030'; ctx.fillRect(4, -13, 5, 4);                       // contrapeso
+    if (cityOn(u.team, 'counterweight')) {                                     // Contrapeso: caixa grande pendurada
+      const sw = u.attackAnim > 0 ? 3 : 0;
+      line(6, -17 - sw, 6.5, -13 - sw, '#2f2014', 1);
+      ctx.fillStyle = '#5b4030'; ctx.fillRect(3, -13 - sw, 8, 7);
+      ctx.fillStyle = '#3a3d42'; ctx.fillRect(3, -11 - sw, 8, 1); ctx.fillRect(3, -8 - sw, 8, 1);   // cintas de ferro
+    } else { ctx.fillStyle = '#5b4030'; ctx.fillRect(4, -13, 5, 4); }           // contrapeso
     wheel(-8, -3, 4 + roll * 0); wheel(8, -3, 4);
   } else {
     ctx.fillStyle = '#7a5530'; ctx.beginPath(); ctx.roundRect(-11, -11, 18, 5, 1.5); ctx.fill();   // carreta
@@ -350,6 +355,8 @@ function drawArquebus(u, color) {
   ctx.fillStyle = '#5b4a3a'; ctx.beginPath(); ctx.roundRect(-4.5, -18, 9, 11, 2); ctx.fill();  // gibão
   ctx.fillStyle = color; ctx.fillRect(-4.5, -18, 9, 4);                                       // ombros na cor do time
   ctx.fillStyle = '#3b2c20'; ctx.fillRect(-4.5, -10.5, 9, 1.6);
+  line(-4, -17.5, 3.5, -11, '#2f2014', 1.1);                                                 // bandoleira
+  ctx.fillStyle = '#c9b48a'; ctx.fillRect(-2.2, -16.3, 1.2, 1.8); ctx.fillRect(0, -14.5, 1.2, 1.8);   // cargas
   circle(0, -21, 3.4, SKIN);
   ctx.fillStyle = '#b9bec4'; ctx.beginPath(); ctx.ellipse(0, -23.2, 6, 1.6, 0, 0, Math.PI * 2); ctx.fill();   // aba
   ctx.beginPath(); ctx.arc(0, -23.5, 3.4, Math.PI, 0); ctx.fill();
@@ -367,6 +374,7 @@ function drawHealer(u, color) {
   ctx.fillStyle = '#ece6d6'; ctx.beginPath(); ctx.roundRect(-5, -18, 10, 13, 2.5); ctx.fill();   // túnica comprida
   ctx.fillStyle = color; ctx.fillRect(-1.2, -18, 2.4, 13);                                    // faixa do time
   ctx.fillStyle = '#c9a24a'; ctx.fillRect(-5, -11, 10, 1.4);                                   // cordão
+  ctx.fillStyle = '#7a5530'; ctx.fillRect(-6.5, -12, 3, 3.4);                                  // bolsa de ervas
   circle(0, -21, 3.4, SKIN);
   ctx.fillStyle = '#ece6d6';                                                                   // capuz
   ctx.beginPath(); ctx.arc(0, -21.5, 4.3, Math.PI * 1.05, Math.PI * 1.95); ctx.lineTo(3.8, -18); ctx.lineTo(-3.8, -18); ctx.fill();
@@ -376,60 +384,106 @@ function drawHealer(u, color) {
   circle(6, -30, glow, '#8dffa0');
 }
 
-function drawSoldier(u, color) {
-  const thrust = u.attackAnim > 0 ? 4 : 0;
-  line(-4 + thrust, -4, -1 + thrust, -32, '#6b4a2b', 1.6);                               // lança
-  poly([[-1 + thrust, -32], [-3 + thrust, -28], [1 + thrust, -28]], '#c6cbd0');
-  ctx.fillStyle = '#8c9196'; ctx.beginPath(); ctx.roundRect(-5, -18, 10, 11, 2); ctx.fill(); // cota de malha
-  ctx.fillStyle = color; ctx.fillRect(-2.5, -18, 5, 11);                                   // tabardo
+// Lanceiro (5B): o tabardo é do time em todas as eras; a proteção muda.
+// I–II gibão acolchoado, gorro de couro e escudo redondo de tábuas;
+// III cota de malha e elmo cônico com nasal; IV peito de placa e elmo
+// fechado com escudo de pipa; V igual à IV com friso dourado.
+// Lança longa: haste bem mais comprida e flâmula do time na ponta.
+function drawSoldier(u, color, era) {
+  const thrust = u.attackAnim > 0 ? 4 : 0, long = cityOn(u.team, 'longspear'), tip = long ? -41 : -32;
+  line(-4 + thrust, -4, -1 + thrust + (long ? 0.3 : 0), tip, HAFT, 1.6);                         // lança
+  poly([[-1 + thrust + (long ? 0.3 : 0), tip], [-3 + thrust, tip + 4], [1 + thrust, tip + 4]], STEEL);
+  if (long) poly([[-2 + thrust, tip + 5], [-9 + thrust, tip + 7], [-2 + thrust, tip + 9]], color);   // flâmula
+  ctx.fillStyle = era <= 2 ? '#8a7558' : era === 3 ? '#8c9196' : '#aeb4ba';                       // gibão / malha / placa
+  ctx.beginPath(); ctx.roundRect(-5, -18, 10, 11, 2); ctx.fill();
+  ctx.fillStyle = color; ctx.fillRect(-2.5, -18, 5, 11);                                         // tabardo
+  if (era >= 5) { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-2.5, -18, 5, 0.9); }
   circle(0, -21, 3.6, SKIN);
-  ctx.fillStyle = '#a7adb3'; ctx.beginPath(); ctx.arc(0, -22, 4, Math.PI, 0); ctx.fill();   // elmo
-  ctx.fillRect(0.6, -22, 1.2, 4);
-  ctx.fillStyle = color; ctx.strokeStyle = '#e9e2cf'; ctx.lineWidth = 1.2;                 // escudo
-  ctx.beginPath(); ctx.ellipse(5.5, -12, 3.6, 5.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (era <= 2) { ctx.fillStyle = '#6b4a2b'; ctx.beginPath(); ctx.arc(0, -21.8, 3.9, Math.PI, 0); ctx.fill(); }   // gorro de couro
+  else if (era === 3) { poly([[-4, -21.5], [0, -27], [4, -21.5]], '#a7adb3'); ctx.fillStyle = '#a7adb3'; ctx.fillRect(0.6, -22, 1.2, 4); }   // elmo cônico
+  else {                                                                                          // elmo fechado
+    ctx.fillStyle = '#b9bfc5'; ctx.beginPath(); ctx.roundRect(-4, -26, 8, 7.5, 1.5); ctx.fill();
+    ctx.fillStyle = '#2a2d31'; ctx.fillRect(0.5, -23.2, 3.5, 0.9);                                // viseira
+    if (era >= 5) { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-4, -26, 8, 0.9); }
+  }
+  ctx.strokeStyle = era <= 2 ? '#6b4a2b' : '#e9e2cf'; ctx.lineWidth = 1.2;                          // escudo
+  ctx.fillStyle = color; ctx.beginPath();
+  if (era >= 4) { ctx.moveTo(2.2, -17); ctx.lineTo(8.8, -17); ctx.lineTo(8.8, -11); ctx.lineTo(5.5, -6); ctx.lineTo(2.2, -11); ctx.closePath(); }
+  else ctx.ellipse(5.5, -12, 3.6, 5.6, 0, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
 }
 
-function drawArcher(u, color) {
+// Arqueiro (5B): túnica do time, capuz escuro do time (I–III) ou chapéu de
+// ferro (IV–V). Arco longo: o arco passa da cabeça. No combate, a corda
+// vai sendo puxada enquanto a recarga corre, com a flecha encaixada;
+// ao soltar, o corpo recua um pouco.
+function drawArcher(u, color, era) {
+  const fighting = u.state === 'attack', shot = u.attackAnim > 0;
+  const pull = fighting && !shot ? Math.max(0, Math.min(1, 1 - u.cooldown / UNITS.archer.cd)) : 0;
+  if (shot) ctx.translate(-0.8, 0);                                                         // recuo
   ctx.fillStyle = '#6b4a2b'; ctx.fillRect(-7, -19, 3, 9);                                  // aljava
+  ctx.fillStyle = '#d8d2c4'; ctx.fillRect(-6.8, -20.5, 0.8, 1.5); ctx.fillRect(-5.4, -21, 0.8, 2);   // penas
   ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-4.5, -17, 9, 10, 2); ctx.fill();
-  ctx.fillStyle = '#4b3a26'; ctx.fillRect(-4.5, -10.5, 9, 1.6);
+  ctx.fillStyle = era >= 3 ? '#5a3b22' : '#4b3a26'; ctx.fillRect(-4.5, -10.5, 9, 1.6);
+  if (era >= 3) { ctx.fillStyle = '#7a5530'; ctx.fillRect(-4.5, -17, 9, 2.4); }             // gola de couro
   circle(0, -20.5, 3.4, SKIN);
-  ctx.fillStyle = TEAM_COLORS_DARK[u.team];                                                // capuz
-  ctx.beginPath(); ctx.moveTo(-4.5, -19); ctx.lineTo(0, -27); ctx.lineTo(3.5, -21); ctx.lineTo(-1, -18); ctx.fill();
-  ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 1.6;                                        // arco
-  ctx.beginPath(); ctx.arc(4, -14, 7, -1.25, 1.25); ctx.stroke();
-  const bx = 4 + 7 * Math.cos(1.25), by = 7 * Math.sin(1.25);                              // corda
-  ctx.strokeStyle = '#ddd'; ctx.lineWidth = 0.7;
-  ctx.beginPath(); ctx.moveTo(bx, -14 - by); ctx.lineTo(u.attackAnim > 0 ? bx : bx - 3, -14); ctx.lineTo(bx, -14 + by); ctx.stroke();
+  if (era <= 3) {
+    ctx.fillStyle = TEAM_COLORS_DARK[u.team];                                              // capuz
+    ctx.beginPath(); ctx.moveTo(-4.5, -19); ctx.lineTo(0, -27); ctx.lineTo(3.5, -21); ctx.lineTo(-1, -18); ctx.fill();
+  } else {                                                                                  // chapéu de ferro
+    ellipse(0, -22.6, 5.6, 1.5, '#9aa0a6'); ctx.fillStyle = '#9aa0a6'; ctx.beginPath(); ctx.arc(0, -22.8, 3.3, Math.PI, 0); ctx.fill();
+    if (era >= 5) { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-3.3, -23.4, 6.6, 0.7); }
+  }
+  const R = cityOn(u.team, 'longbow') ? 10.5 : 7, A = 1.25, cy = -14 - (R > 7 ? 1.5 : 0);
+  ctx.strokeStyle = '#7a5530'; ctx.lineWidth = R > 7 ? 1.8 : 1.6;                            // arco
+  ctx.beginPath(); ctx.arc(4, cy, R, -A, A); ctx.stroke();
+  const bx = 4 + R * Math.cos(A), by = R * Math.sin(A), nx = bx - 1 - pull * 4;
+  ctx.strokeStyle = '#ddd'; ctx.lineWidth = 0.7;                                           // corda
+  ctx.beginPath(); ctx.moveTo(bx, cy - by); ctx.lineTo(nx, cy); ctx.lineTo(bx, cy + by); ctx.stroke();
+  if (pull > 0.15) line(nx, cy, nx + 10, cy, '#c9b48a', 0.9);                               // flecha encaixada
 }
 
-// Cavaleiro: cavalo marrom com manta na cor do time, cavaleiro de elmo e espada
-function drawCavalry(u, color) {
-  const gallop = u.walking ? Math.sin(G.time * 16 + u.id) * 3 : 0;
+// Cavaleiro (5B): galope com o corpo subindo e descendo; manta do time;
+// cavaleiro de malha (II–III) ou placa (IV–V, friso dourado na V).
+// Barda: placas de aço no pescoço e no peito do cavalo.
+function drawCavalry(u, color, era) {
+  const ph = G.time * 16 + u.id, gallop = u.walking ? Math.sin(ph) * 3 : 0;
+  const lift = u.walking ? -Math.abs(Math.cos(ph)) * 1.4 : 0;
   ellipse(0, 0, 12, 4, 'rgba(0,0,0,.22)');
   // pernas (as de trás mais escuras)
   ctx.lineWidth = 2.4;
   ctx.strokeStyle = '#4e3420';
-  ctx.beginPath(); ctx.moveTo(-6, -9); ctx.lineTo(-7 - gallop, 0); ctx.moveTo(6, -9); ctx.lineTo(7 + gallop, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-6, -9 + lift); ctx.lineTo(-7 - gallop, 0); ctx.moveTo(6, -9 + lift); ctx.lineTo(7 + gallop, 0); ctx.stroke();
   ctx.strokeStyle = '#6b4728';
-  ctx.beginPath(); ctx.moveTo(-4, -9); ctx.lineTo(-3 + gallop, 0); ctx.moveTo(8, -9); ctx.lineTo(9 - gallop, 0); ctx.stroke();
-  // rabo
-  line(-11, -14, -14, -6, '#3b2716', 2.5);
+  ctx.beginPath(); ctx.moveTo(-4, -9 + lift); ctx.lineTo(-3 + gallop, 0); ctx.moveTo(8, -9 + lift); ctx.lineTo(9 - gallop, 0); ctx.stroke();
+  ctx.translate(0, lift);
+  // rabo (balança no galope)
+  line(-11, -14, -14 - gallop * 0.4, -6, '#3b2716', 2.5);
   // corpo, pescoço e cabeça
   ellipse(0, -12, 11.5, 5.2, '#8a5a32');
   poly([[6, -15], [9, -24], [13, -24], [11, -12]], '#8a5a32');
   ellipse(13.5, -23, 4.6, 2.6, '#8a5a32');
   poly([[7, -16], [9, -25], [11, -25], [9, -15]], '#3b2716');            // crina
   circle(14.5, -24, 0.8, '#1a1a1a');                                    // olho
-  // manta na cor do time
-  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-5, -17, 10, 7, 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-5, -11.5, 10, 1.2);
+  if (cityOn(u.team, 'barding')) {                                       // Barda
+    poly([[7.5, -15.5], [9.5, -23.5], [12.6, -23.5], [11.6, -13.5]], '#b4bac1');   // pescoço
+    poly([[10.6, -24.4], [16.8, -24], [17.4, -22], [11.4, -21.6]], '#9aa0a6');      // testeira
+    ctx.fillStyle = '#9aa0a6'; ctx.beginPath(); ctx.ellipse(8.5, -11.5, 3.4, 4.4, 0, 0, Math.PI * 2); ctx.fill();   // peitoral
+    ctx.fillStyle = color; ctx.fillRect(8, -21, 3.8, 1.1);
+  }
+  // manta na cor do time (cai mais nas eras altas)
+  const drape = era >= 4 ? 9.5 : 7;
+  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-6, -17, 12, drape, 2); ctx.fill();
+  ctx.fillStyle = era >= 5 ? '#e9b93a' : 'rgba(255,255,255,.6)'; ctx.fillRect(-6, -18.5 + drape, 12, 1.2);
   // cavaleiro
-  ctx.fillStyle = '#8c9196'; ctx.beginPath(); ctx.roundRect(-3.8, -27, 7.6, 10, 2); ctx.fill();
+  ctx.fillStyle = era >= 4 ? '#b4bac1' : '#8c9196'; ctx.beginPath(); ctx.roundRect(-3.8, -27, 7.6, 10, 2); ctx.fill();
   ctx.fillStyle = color; ctx.fillRect(-2, -27, 4, 10);
   circle(0, -30, 3.3, SKIN);
-  ctx.fillStyle = '#a7adb3'; ctx.beginPath(); ctx.arc(0, -31, 3.8, Math.PI, 0); ctx.fill();
-  ctx.fillStyle = color; ctx.fillRect(-0.8, -36.5, 1.6, 3);               // pluma
+  if (era >= 4) {                                                        // elmo fechado
+    ctx.fillStyle = '#b9bfc5'; ctx.beginPath(); ctx.roundRect(-3.7, -35, 7.4, 7, 1.5); ctx.fill();
+    ctx.fillStyle = '#2a2d31'; ctx.fillRect(0.4, -32.4, 3.3, 0.9);
+  } else { ctx.fillStyle = '#a7adb3'; ctx.beginPath(); ctx.arc(0, -31, 3.8, Math.PI, 0); ctx.fill(); }
+  ctx.fillStyle = color; ctx.fillRect(-0.8, era >= 4 ? -38.5 : -36.5, 1.6, 3);   // pluma
   // espada (desce quando ataca)
   ctx.save(); ctx.translate(3, -24); ctx.rotate(u.attackAnim > 0 ? 0.9 : -0.5);
   line(0, 0, 0, -11, '#dfe3e8', 2); line(-2.5, 0, 2.5, 0, '#c9a24a', 1.6);
