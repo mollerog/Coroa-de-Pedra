@@ -4,7 +4,7 @@
 // - movimento em formação (grupo)
 // - colisão suave entre unidades
 // =====================================================================
-import { DEF, WHEELBARROW, TECH_B } from './config.js';
+import { DEF, WHEELBARROW, TECH_B, MAP_SIZE } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, cityOn } from './state.js';
 import { findPath, distanceTo } from './pathfinding.js';
 
@@ -171,28 +171,48 @@ function shoveWorker(u, x, y) {
   if (distanceTo(u, t) > Math.max(before, WORK_REACH)) { u.x = ox; u.y = oy; }
 }
 
+// Grade por casa: cada unidade só é comparada com as das 9 casas em volta
+// (antes, com todas as outras). A casa (1) é maior que o raio (0,45) mais
+// o empurrão máximo de um passo, então nenhum par próximo fica de fora.
+// Os vizinhos de cada unidade são vistos na mesma ordem de antes (índice).
+let cellHead = new Int32Array(0), cellNext = new Int32Array(0);
+const near = [];
 export function separateUnits(dt) {
-  const us = G.units;
-  for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
-    const a = us[i], b = us[j];
-    let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-    if (d >= UNIT_RADIUS) continue;
-    if (d < 0.001) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }
-    const nx = dx / d, ny = dy / d, overlap = (UNIT_RADIUS - d) / 2;
+  const us = G.units, n = us.length, N = MAP_SIZE;
+  if (cellHead.length !== N * N) cellHead = new Int32Array(N * N);
+  if (cellNext.length < n) cellNext = new Int32Array(n * 2);
+  cellHead.fill(-1);
+  const cx = u => Math.min(N - 1, Math.max(0, Math.floor(u.x))), cy = u => Math.min(N - 1, Math.max(0, Math.floor(u.y)));
+  for (let i = n - 1; i >= 0; i--) { const c = cy(us[i]) * N + cx(us[i]); cellNext[i] = cellHead[c]; cellHead[c] = i; }
+  for (let i = 0; i < n; i++) {
+    const x0 = cx(us[i]), y0 = cy(us[i]);
+    near.length = 0;
+    for (let y = Math.max(0, y0 - 1); y <= Math.min(N - 1, y0 + 1); y++)
+      for (let x = Math.max(0, x0 - 1); x <= Math.min(N - 1, x0 + 1); x++)
+        for (let j = cellHead[y * N + x]; j !== -1; j = cellNext[j]) if (j > i) near.push(j);
+    if (near.length > 1) near.sort((p, q) => p - q);
+    for (const j of near) separatePair(us[i], us[j], dt);
+  }
+}
 
-    if (a.walking && b.walking) {
-      const s = Math.min(overlap, dt * 0.8), sx = -ny * s, sy = nx * s;
-      shove(a, -sx - nx * s * 0.3, -sy - ny * s * 0.3);
-      shove(b, sx + nx * s * 0.3, sy + ny * s * 0.3);
-    } else if (a.walking || b.walking) {
-      const still = a.walking ? b : a;
-      if (still.working) continue;   // quem chega passa; ao começar a trabalhar, os dois se afastam
-      const s = Math.min(overlap * 2, dt * 2.5);
-      if (a.walking) shove(b, nx * s, ny * s); else shove(a, -nx * s, -ny * s);
-    } else {
-      const s = Math.min(overlap, dt * 1.5);
-      if (a.working) shoveWorker(a, -nx * s, -ny * s); else shove(a, -nx * s, -ny * s);
-      if (b.working) shoveWorker(b, nx * s, ny * s); else shove(b, nx * s, ny * s);
-    }
+function separatePair(a, b, dt) {
+  let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+  if (d >= UNIT_RADIUS) return;
+  if (d < 0.001) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }
+  const nx = dx / d, ny = dy / d, overlap = (UNIT_RADIUS - d) / 2;
+
+  if (a.walking && b.walking) {
+    const s = Math.min(overlap, dt * 0.8), sx = -ny * s, sy = nx * s;
+    shove(a, -sx - nx * s * 0.3, -sy - ny * s * 0.3);
+    shove(b, sx + nx * s * 0.3, sy + ny * s * 0.3);
+  } else if (a.walking || b.walking) {
+    const still = a.walking ? b : a;
+    if (still.working) return;   // quem chega passa; ao começar a trabalhar, os dois se afastam
+    const s = Math.min(overlap * 2, dt * 2.5);
+    if (a.walking) shove(b, nx * s, ny * s); else shove(a, -nx * s, -ny * s);
+  } else {
+    const s = Math.min(overlap, dt * 1.5);
+    if (a.working) shoveWorker(a, -nx * s, -ny * s); else shove(a, -nx * s, -ny * s);
+    if (b.working) shoveWorker(b, nx * s, ny * s); else shove(b, nx * s, ny * s);
   }
 }
