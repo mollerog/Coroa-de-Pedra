@@ -104,6 +104,10 @@ export const DIFFICULTY = {
 };
 // Debug IAs: dificuldades que cada lado pode ter
 export const SPECT_LEVELS = ['easy', 'normal', 'hard'];
+// Debug IAs: trapaças que aceleram; com qualquer uma delas o lado sobe os tetos para BOOST_LIMITS
+// (nunca abaixo dos da própria dificuldade). O teto de população do mapa continua valendo.
+export const BOOST_CHEATS = ['infinite', 'train', 'build', 'research', 'gather', 'pop'];
+export const BOOST_LIMITS = { maxVillagers: 30, maxArmy: 60, maxAge: 5, maxTech: 3, secondBarracksAt: 14, healers: 3, siege: 3 };
 // Trapaças do Debug mestre (só para o jogador). Ficam em G.ai.cheats e só valem quando a partida é 'master'.
 export const CHEATS = [
   ['infinite', 'Recursos infinitos'],

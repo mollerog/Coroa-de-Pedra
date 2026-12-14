@@ -22,15 +22,15 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK } from './config.js';
-import { G, canAfford, pay, tileIndex, inBounds, mineAt, cheat } from './state.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS } from './config.js';
+import { G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
-import { updateIntel, aiKnows, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER } from './intel.js';
+import { updateIntel, aiKnows, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
 import { tileVisible } from './fog.js';
 import { sfx } from './audio.js';
 
@@ -39,8 +39,27 @@ const DEFENSE_RADIUS = 12;         // quão perto da fortaleza conta como invas�
 const RESOURCE_RADIUS = 18;        // até onde os aldeões dele vão buscar recursos
 const FAR_RESOURCE_RADIUS = 34;    // se acabou perto, vai buscar longe (e faz um Depósito lá)
 
-// Debug, Debug Infinity ou Debug mestre com "Inimigo não ataca"
-const noAttack = d => !!d.noAttack || cheat('noAttack');
+// Quem a IA está jogando agora: ME = o time dela, FOE = o adversário, AI = o
+// estado dela. Na partida normal é sempre o time 1 (inimigo) contra você (0);
+// no Debug IAs (G.spectate) os dois times são IA e se revezam a cada decisão.
+let ME = 1, FOE = 0, AI = null;
+function side(team) { ME = team; FOE = 1 - team; AI = aiOf(team); useSide(team); }
+const baseOf = team => G.buildings.find(b => b.team === team && DEF[b.type].base && !b.dead);
+
+// Debug, Debug Infinity ou Debug mestre com "Inimigo não ataca";
+// no Debug IAs, "Não ataca" vale para o lado que a marcou
+const noAttack = d => !!d.noAttack || (G.spectate ? cheat('noAttack', ME) : cheat('noAttack'));
+// Avisos: na partida normal falam com você; no Debug IAs dizem quem fez o quê
+const said = (normal, spect) => G.spectate ? spect(TEAM_NAME[ME], TEAM_NAME[FOE]) : normal;
+
+// Debug IAs: com alguma trapaça que acelera (BOOST_CHEATS), o lado deixa de
+// ficar preso aos tetos da dificuldade dele (aldeões, exército, era, Ferreiro,
+// 2º quartel); o jeito de jogar (coragem, reação etc.) continua o da dificuldade.
+const boosted = ai => G.spectate && BOOST_CHEATS.some(k => ai.cheats && ai.cheats[k]);
+function limitsOf(ai) {
+  const d = DIFFICULTY[ai.level];
+  return boosted(ai) ? { ...d, ...Object.fromEntries(Object.entries(BOOST_LIMITS).map(([k, v]) => [k, k === 'secondBarracksAt' ? Math.min(v, d[k] ?? 99) : Math.max(v, d[k] || 0)])) } : d;
+}
 
 export function createAIState(level) {
   const d = DIFFICULTY[level];
@@ -68,6 +87,7 @@ const armyPower = units => units.reduce((s, u) => s + (POWER[u.type] || 0), 0);
 // depois a construção sua mais próxima.
 // ---------------------------------------------------------------------
 export function raid(u) {
+  side(u.team);
   // Curandeiro não ataca: anda junto da tropa atacante mais perto
   if (!isFighter(u)) {
     let best = null, bestD = 1e9;
@@ -104,14 +124,18 @@ export function raid(u) {
 // LOOP PRINCIPAL
 // ---------------------------------------------------------------------
 export function updateAI(dt) {
+  if (G.spectate) { think(0, dt); think(1, dt); } else think(1, dt);
+}
+function think(team, dt) {
+  side(team);
   const ai = AI;
-  const camp = G.buildings.find(b => b.type === 'camp');
+  const camp = baseOf(ME);
   if (!camp) return;
   ai.thinkTimer -= dt;
   if (ai.thinkTimer > 0) return;
   ai.thinkTimer = THINK_INTERVAL;
 
-  const d = DIFFICULTY[ai.level];
+  const d = limitsOf(ai);
   updateIntel();
   const mine = G.units.filter(u => u.team === ME);
   const ctx = {
@@ -680,7 +704,7 @@ function order(group, kind, ctx) {
   ai.rest = Math.round(d.rest * (0.8 + Math.random() * 0.7));   // sem ritmo fixo
   if (!d.warn) return send(group, kind, ctx);
   ai.pending = { kind, at: G.time + d.warn, ids: group.map(u => u.id) };
-  toast('Tambores de guerra: o inimigo está reunindo tropas para atacar!', 1);
+  toast(said('Tambores de guerra: o inimigo está reunindo tropas para atacar!', (a, b) => `Tambores de guerra: ${a} vai atacar ${b}`), 1, true);
 }
 function launchPending(ctx) {
   const ai = AI, p = ai.pending;
@@ -706,7 +730,8 @@ function send(group, kind, ctx, spot) {
     ai.nextAttackSize = Math.min(ctx.d.sendMax, ai.nextAttackSize + ctx.d.attackGrowth);
   }
   const from = directionFrom(group);
-  toast(kind === 'harass' ? `Incursão inimiga contra seus aldeões${from ? ' ' + from : ''}!` : `O inimigo está atacando com ${group.length} unidades${from ? ' ' + from : ''}!`, 2);
+  toast(said(kind === 'harass' ? `Incursão inimiga contra seus aldeões${from ? ' ' + from : ''}!` : `O inimigo está atacando com ${group.length} unidades${from ? ' ' + from : ''}!`,
+    (a, b) => kind === 'harass' ? `${a}: incursão contra os aldeões de ${b}` : `${a} ataca ${b} com ${group.length} unidades`), 2, true);
   sfx('alert');
 }
 
@@ -724,7 +749,7 @@ function scouting(ctx) {
   }
   ai.scoutCount = scouts.length;
   // Aviso: um Explorador dele perto das suas construções, à vista
-  if (G.time - intel.scoutSeenToastAt > 120 && scouts.some(s => tileVisible(s.x, s.y) &&
+  if (!G.spectate && G.time - intel.scoutSeenToastAt > 120 && scouts.some(s => tileVisible(s.x, s.y) &&
       G.buildings.some(b => b.team === FOE && Math.hypot(b.x + b.size / 2 - s.x, b.y + b.size / 2 - s.y) < 12))) {
     intel.scoutSeenToastAt = G.time;
     toast('Um Explorador inimigo foi visto perto da sua base', 1);
@@ -772,12 +797,12 @@ function spySpot(base) {
 }
 // Destino inalcançável não fica atraindo o Explorador para sempre
 function markSeen([x, y]) {
-  for (let j = y - 2; j <= y + 2; j++) for (let i = x - 2; i <= x + 2; i++) if (inBounds(i, j)) G.aiSeen[tileIndex(i, j)] = 1;
+  for (let j = y - 2; j <= y + 2; j++) for (let i = x - 2; i <= x + 2; i++) if (inBounds(i, j)) markSeenArea(i, j);
 }
 
 // De onde vem a onda, visto na tela (pelo norte/sul/leste/oeste da sua base)
 function directionFrom(units) {
-  const keep = G.buildings.find(b => b.type === 'keep');
+  const keep = baseOf(FOE);
   if (!keep || !units.length) return '';
   const cx = units.reduce((a, u) => a + u.x, 0) / units.length, cy = units.reduce((a, u) => a + u.y, 0) / units.length;
   const dx = cx - keep.x - 2, dy = cy - keep.y - 2;

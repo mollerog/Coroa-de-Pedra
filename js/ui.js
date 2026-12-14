@@ -1190,7 +1190,7 @@ export function showIntro(panel = 'main') {
     <button class="wide" data-panel="new">Voltar</button></div>`;
   else if (panel === 'spectate') body = `<div class="menu-card">
     <h2>Debug IAs</h2>
-    <p class="dim">Duas IAs jogam uma contra a outra; você só assiste. Escolha a dificuldade e as trapaças de cada lado. Árvores, frutas, ouro e fazendas "acabam no 1º golpe" atrapalham quem recebe, não ajudam. A partida não é salva e não apaga a sua partida salva.</p>
+    <p class="dim">Duas IAs jogam uma contra a outra; você só assiste. Escolha a dificuldade e as trapaças de cada lado. Com qualquer trapaça que acelera, o lado também passa dos tetos da dificuldade (até 30 aldeões, 60 de exército, Era V); o jeito de jogar continua o da dificuldade. Árvores, frutas, ouro e fazendas "acabam no 1º golpe" atrapalham quem recebe, não ajudam. A partida não é salva e não apaga a sua partida salva.</p>
     ${sizeHtml()}
     ${spectSidesHtml()}
     ${spectFogHtml()}
