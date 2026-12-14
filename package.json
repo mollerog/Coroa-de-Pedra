@@ -1,0 +1,17 @@
+{
+  "name": "coroa-de-pedra",
+  "private": true,
+  "description": "Só para os testes: o jogo não tem build nem dependências (nada daqui é carregado pela página).",
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:node && npm run test:browser && npm run sim:curto",
+    "test:node": "node --import ./tests/node/stub/register.mjs --test \"tests/node/*.test.mjs\"",
+    "test:browser": "playwright test",
+    "sim:curto": "node tools/sim/curto.cjs",
+    "sim:robo": "node tools/sim/robo.cjs",
+    "sim:ias": "node tools/sim/ias.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

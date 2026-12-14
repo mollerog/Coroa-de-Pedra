@@ -1,0 +1,43 @@
+// IA contra IA, sem tela (antes: debug-ias/sim-ias.cjs nos arquivos do projeto).
+// Uso: npm run sim:ias -- --azul hard --vermelho hard --partidas 6 --min 30 --mapa 48
+//      [--semente 1] [--paralelo 3] [--estiloAzul balanced|aggressive] [--estiloVermelho ...]
+//      [--trapacasAzul '{"infinite":true}'] [--trapacasVermelho '{}']
+const { args, rodar, tabela, versao } = require('./comum.cjs');
+
+async function simular(o) {
+  const lados = [{ level: o.azul, cheats: JSON.parse(o.trapacasAzul), style: o.estiloAzul }, { level: o.vermelho, cheats: JSON.parse(o.trapacasVermelho), style: o.estiloVermelho }];
+  const { lista, segundos } = await rodar(o, page => page.evaluate(async ([sides, MIN]) => {
+    const S = await import('/js/state.js'), B = await import('/js/buildings.js');
+    S.prefs.spect = { sides, fog: 'none' };
+    const g = window.game; g.startGame('spectate'); g.app.running = false;
+    const G = () => S.G, log = { attacks: [0, 0], trace: [] };
+    let was = [0, 0], tick = 0;
+    while (G().time < MIN * 60 && !G().over) {
+      g.updateGame(0.1);
+      if (++tick % 10) continue;
+      for (const t of [0, 1]) { const n = G().units.some(u => u.team === t && u.raider && !u.dead) ? 1 : 0; if (n && !was[t]) log.attacks[t]++; was[t] = n; }
+      if (tick % 3000 === 0) log.trace.push([Math.round(G().time / 60), ...[0, 1].map(t => `${B.ageOf(t)}/${G().units.filter(u => u.team === t && u.type === 'villager').length}v/${G().units.filter(u => u.team === t && u.type !== 'villager').length}a`)]);
+    }
+    const keep = G().buildings.some(b => b.team === 0 && b.type === 'keep'), camp = G().buildings.some(b => b.team === 1 && b.type === 'camp');
+    log.result = !camp ? 'Azul' : !keep ? 'Vermelho' : 'empate'; log.end = Math.round(G().time);
+    log.ages = [B.ageOf(0), B.ageOf(1)];
+    log.vill = [0, 1].map(t => G().units.filter(u => u.team === t && u.type === 'villager').length);
+    return log;
+  }, [lados, +o.min]));
+  const conta = k => lista.filter(r => r.result === k).length;
+  return { lista, segundos, linha: {
+    versao: versao(), azul: `${o.azul}/${o.estiloAzul}`, vermelho: `${o.vermelho}/${o.estiloVermelho}`, mapa: o.mapa, min: o.min, partidas: lista.length,
+    'vitórias Azul': conta('Azul'), 'vitórias Vermelho': conta('Vermelho'), empates: conta('empate'),
+    'tempo médio (min)': (lista.reduce((s, r) => s + r.end, 0) / lista.length / 60).toFixed(1),
+    erros: lista.reduce((s, r) => s + r.erros.length, 0),
+  } };
+}
+
+if (require.main === module) (async () => {
+  const o = args({ azul: 'hard', vermelho: 'hard', partidas: 2, min: 40, mapa: 48, semente: 1, paralelo: 2,
+    estiloAzul: 'balanced', estiloVermelho: 'balanced', trapacasAzul: '{}', trapacasVermelho: '{}' });
+  const { linha, segundos } = await simular(o);
+  console.log('\n' + tabela([linha]) + `\n(${segundos} s)`);
+})().catch(e => { console.error(e); process.exit(1); });
+
+module.exports = { simular };

@@ -1,0 +1,55 @@
+# Suíte rápida a cada push e pull request: o mesmo `npm test` de rodar local.
+# Sem segredos nem serviços externos: só o que está no repositório.
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Navegador do Playwright em cache (chave = versão fixada no package-lock)
+      - name: Versão do Playwright
+        id: pw
+        run: echo "versao=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache do navegador
+        id: cache-pw
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.versao }}
+      - name: Instalar o Chromium
+        if: steps.cache-pw.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Dependências do sistema para o Chromium
+        if: steps.cache-pw.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: npm test (Node + navegador + simulação curta)
+        run: npm test
+        env:
+          CI: true
+
+      # Ao falhar: capturas de tela, traço e log de console dos testes de navegador
+      - name: Guardar capturas e logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-dos-testes
+          path: test-results/
+          retention-days: 14
