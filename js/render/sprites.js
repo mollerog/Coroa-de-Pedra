@@ -91,7 +91,7 @@ function drawTree(r) {
     foliage(blobs, '#3f7633', t.tone, false);
   } else {
     // carvalho: 4 perfis (v0 redondo, v1 largo e baixo, v2 duas massas, v3 alto e estreito, tronco curvo)
-    const cy = top + t.rx * 0.9, blobs = [], vv = v % 4;
+    const vv = v % 4, cy = top + t.rx * 0.9 - (vv === 1 ? 10 : 0), blobs = [];   // v1 (larga e baixa): copa sobe para o tronco aparecer
     const bend = vv === 3 ? 3.2 : 0;   // tronco do alto e estreito entorta
     const th = Math.max(15, -cy - t.rx * 0.25);   // tronco chega até a copa, mesmo nas altas
     poly([[-3.2, 0], [3.2, 0], [1.9 + bend, -th], [-1.9 + bend, -th]], '#5a3b22');
