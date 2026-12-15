@@ -271,6 +271,8 @@ export const BUILDINGS = {
   deepmine: { name: 'Mina profunda', short: 'Poço',     hp: 600,  size: 2, cost: { wood: 200, stone: 150 }, buildTime: 35, age: 4, deep: true, gives: 'gold', max: 2 },
   // Pedreira profunda: o mesmo da Mina profunda, mas dá pedra sem fim (pedido do usuário).
   deepquarry: { name: 'Pedreira profunda', short: 'Pedreira', hp: 600, size: 2, cost: { wood: 250, gold: 100 }, buildTime: 35, age: 4, deep: true, gives: 'stone', max: 2 },
+  // Moinho: as Fazendas suas que encostam nele (também na diagonal, até 8) são colhidas mais rápido (ver MILL).
+  mill:     { name: 'Moinho',            hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2 },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -310,6 +312,10 @@ export const CITY_TECHS = {
     desc: 'Toda a cavalaria (Cavaleiro, Arqueiro e Lanceiro a cavalo) 15% mais rápida.' },
   herbs:   { name: 'Ervas medicinais', short: 'Ervas', at: 'chapel', icon: 'herbs', age: 3, time: 30, cost: { food: 100, gold: 100 },
     desc: 'Curandeiro e Capela curam 50% mais.' },
+  millstone: { name: 'Mó de pedra', short: 'Mó', at: 'mill', icon: 'millstone', age: 3, time: 30, cost: { wood: 150, gold: 75 },
+    desc: 'As Fazendas coladas no Moinho são colhidas 30% mais rápido (em vez de 15%).' },
+  windmill: { name: 'Moinho de vento', short: 'Vento', at: 'mill', icon: 'windmill', age: 4, time: 40, cost: { wood: 250, gold: 150 }, needs: 'millstone',
+    desc: 'As Fazendas coladas no Moinho são colhidas 40% mais rápido.' },
   rotation: { name: 'Rotação de culturas', short: 'Rotação', at: 'store', icon: 'rotation', age: 4, time: 40, cost: { wood: 250, gold: 100 }, needs: 'plow',
     desc: 'Fazendas rendem mais +100 de comida (Arado + Rotação: 300 → 500).' },
   longspear: { name: 'Lança longa', short: 'Lança longa', at: 'barracks', icon: 'longspear', age: 3, time: 30, cost: { food: 150, gold: 75 },
@@ -350,7 +356,7 @@ export const SIGHT = { scout: 10, stonetower: 9, catapult: 6, bombard: 6, arqueb
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
-  eco: { label: 'Economia', items: ['house', 'farm', 'store', 'mine', 'market', 'deepmine', 'deepquarry'] },
+  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'store', 'mine', 'market', 'deepmine', 'deepquarry'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower'] },
   mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege'] },
 };
@@ -370,6 +376,8 @@ export const CARRY_CAPACITY = 10;   // quanto o aldeão carrega antes de entrega
 export const WHEELBARROW = { carry: 5, speed: 1.1 };
 export const GATHER_TECH = { wood: [['axe', 1.15], ['bowsaw', 1.15]], gold: [['mining', 1.15], ['shaft', 1.15]], stone: [['mining', 1.15], ['shaft', 1.15]] };   // pesquisas e quanto aceleram
 export const TECH_B = { drill: 1.25, horseshoe: 1.15, herbs: 1.5 };
+// Moinho: velocidade de coleta das Fazendas coladas, por nível (Moinho, Mó de pedra, Moinho de vento)
+export const MILL = { speed: [1.15, 1.30, 1.40] };
 export const PLOW_FOOD = 100;   // Arado; a Rotação de culturas soma mais o mesmo
 // Pesquisas que dão vida a um tipo de tropa (vale também para as que já existem)
 export const HP_TECH = { longspear: ['soldier', 15], barding: ['cavalry', 20] };

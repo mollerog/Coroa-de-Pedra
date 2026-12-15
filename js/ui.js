@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
+import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MILL, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat } from './state.js';
 import { initFog, fogView } from './fog.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
@@ -14,7 +14,7 @@ import { kill } from './entities.js';
 import { mapCode, parseMapCode, MAP_GEN } from './map.js';
 import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder } from './buildings.js';
 import { screenToWorld } from './camera.js';
-import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
+import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, touches } from './units.js';
 import { rangeOf, isFighter } from './combat.js';
 import { markTutorial, skipStep, TUTORIAL_SUMMARY } from './tutorial.js';
 import { resetHints, hintsHtml, setupHintsOptions } from './dicas.js';
@@ -522,7 +522,13 @@ function singleSelectionHtml(e) {
     return `${head}<small>${what} sem fim · ${n} de ${DEEP_MINE.workers} aldeões · cada um tira 1 de ${what} a cada ${String(DEEP_MINE.gatherTime).replace('.', ',')} s</small>`;
   }
   if (e.type === 'market') return `${head}<small>troca em lotes de ${MARKET.lot}; o preço piora a cada troca e volta aos poucos</small>`;
+  if (e.type === 'mill') {
+    const pct = Math.round((MILL.speed[millTier(e.team) - 1] - 1) * 100);
+    return `${head}<small>Fazendas coladas: ${millFarms(e).length} de 8 · colhem ${pct}% mais rápido (também na diagonal)</small>`;
+  }
   if (e.type === 'farm') {
+    const mill = G.buildings.some(m => m.type === 'mill' && m.team === e.team && m.progress >= 1 && !m.dead && touches(e, m));
+    if (mill) return `${head}<small>restam ${e.amount} de comida · ${G.units.some(u => u.state === 'gather' && u.target === e) ? 'com fazendeiro' : 'sem fazendeiro'} · ligada ao Moinho: +${Math.round((MILL.speed[millTier(e.team) - 1] - 1) * 100)}%</small>`;
     const worker = G.units.some(u => u.state === 'gather' && u.target === e);
     return `${head}<small>restam ${e.amount} de comida · ${worker ? 'com fazendeiro' : 'sem fazendeiro'}</small>`;
   }

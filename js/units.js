@@ -3,7 +3,7 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
-import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B, DEEP_MINE } from './config.js';
+import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B, DEEP_MINE, MILL } from './config.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
@@ -277,9 +277,17 @@ export function gatherSpeed(u, r, info) {
   if (!isFarm(r)) for (const [t, f] of GATHER_TECH[info.gives] || []) if (cityOn(u.team, t)) k *= f;
   const m = r.kind === 'r' && mineOn(r);
   if (m && m.team === u.team) k *= MINE.speed;
+  if (isFarm(r)) k *= millBonus(r);
   if (cheat('gather', u.team)) k *= 10;   // Debug mestre
   return k;
 }
+// Moinho: Fazenda encostada (também na diagonal) num Moinho pronto do mesmo time rende mais rápido.
+// Calculado na hora (nada guardado): derrubar ou refazer o Moinho não repete nada.
+export const millTier = team => cityOn(team, 'windmill') ? 3 : cityOn(team, 'millstone') ? 2 : 1;
+export const touches = (a, b) => a.x <= b.x + b.size && b.x <= a.x + a.size && a.y <= b.y + b.size && b.y <= a.y + a.size;
+const millBonus = farm => G.buildings.some(m => m.type === 'mill' && m.team === farm.team && m.progress >= 1 && !m.dead && touches(farm, m)) ? MILL.speed[millTier(farm.team) - 1] : 1;
+// Fazendas prontas do time encostadas no Moinho (até 8)
+export const millFarms = m => G.buildings.filter(f => f.type === 'farm' && f.team === m.team && f.progress >= 1 && !f.dead && touches(f, m));
 // Mina pronta em cima da jazida (ou null)
 export function mineOn(r) {
   const b = r.mineId && G.buildings.find(o => o.id === r.mineId && !o.dead);
