@@ -205,9 +205,10 @@ export function moveUnits(units, tx, ty, form = 'rect') {
   trail.push([lx + 0.5, ly + 0.5]);
   marches.set(id, {
     id, team, path: lpath, x: lx + 0.5, y: ly + 0.5, hx, hy,
-    speed: groupSpeed, formed: false, turn: Math.min(TURN, groupSpeed * 1.2 / half), pace: 1, done: !path.length, t: -1, lagT: 0, age: 0,
+    speed: groupSpeed, turn: Math.min(TURN, groupSpeed * 1.2 / half), pace: 1, done: !path.length, t: -1, lagT: 0, age: 0,
     limit: path.length * 1.5 / groupSpeed * 2 + 20,
     trail, trailMax, half, maxBack, snake: form === 'column',
+    formed: form === 'column' || form === 'line',   // Linha e Coluna já saem andando, enquanto se arrumam
     members: new Set(units),
   });
 }
@@ -249,6 +250,8 @@ function aimOf(m, u) {
   if (m.done) return [u.goal[0] + 0.5, u.goal[1] + 0.5];
   if (m.snake) {
     const p = snakePoint(m, u.slot[0], u.slot[1]);
+    // Vaga atrás de quem já está à frente dela: espera a fila passar em vez de recuar
+    if ((p[0] - u.x) * m.hx + (p[1] - u.y) * m.hy < -0.3) return [u.x, u.y];
     if (tileFree(p[0], p[1], m.team)) return p;
     const c = snakePoint(m, 0, u.slot[1]);
     return tileFree(c[0], c[1], m.team) ? c : [u.x, u.y];   // a fila ainda não chegou ali: espera
