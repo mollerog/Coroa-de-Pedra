@@ -23,6 +23,7 @@ import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, deco
 import { buildIcons } from './render/icons.js';
 import { setupTitleScene, updateTitle } from './title.js';
 import { montarVitrine } from './showcase.js';
+import { initHints, tickHints, resetHints } from './dicas.js';
 import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutorialUI, shouldOffer } from './tutorial.js';
 
 // Gera um mapa válido (tenta as sementes seguintes se os castelos ficarem
@@ -132,6 +133,7 @@ function loop(now) {
       // Velocidade 1,5x/2x: mais passos pequenos (não um passo grande)
       const steps = Math.ceil(app.speed), step = dt * app.speed / steps;
       for (let i = 0; i < steps && app.running; i++) updateGame(step);
+      tickHints(dt);   // mini tutoriais (tempo real, não acelera com a velocidade do jogo)
       if ((saveTimer -= dt) <= 0) { saveTimer = 20; saveGame(); }
     }
     if (app.running && !app.paused && (uiTimer -= dt) <= 0) { uiTimer = 0.2; updateUI(); }
@@ -162,6 +164,7 @@ function toTitle() {
 
 setupUI(startGame, toTitle);
 initTutorialUI(toTitle);
+initHints();
 setupTitleScene(); // cena de fundo da tela inicial
 buildIcons();      // gera os ícones da interface a partir dos desenhos do jogo
 decorateStatic();

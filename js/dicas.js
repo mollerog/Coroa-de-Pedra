@@ -1,0 +1,126 @@
+// =====================================================================
+// MINI TUTORIAIS NA PARTIDA
+// Avisos curtos, não modais, que aparecem na 1ª vez que cada situação
+// acontece (uma vez na vida: prefs.tutorial.hints, id → versão vista).
+// Um de cada vez, com respiro entre eles; se a situação passou, a dica
+// não aparece atrasada. Não valem no Debug IAs, no Debug construções nem
+// no modo Tutorial. Quem fez o tutorial principal já nasce com `taught`
+// marcado como visto. Desligar: prefs.tutorial.hintsOn (Opções).
+// =====================================================================
+import { G, app, prefs } from './state.js';
+import { AGES, MAX_POP } from './config.js';
+import { popUsed, popCap } from './buildings.js';
+
+const SHOW = 10;        // s na tela
+const GAP = 6;          // s de respiro entre uma e outra
+const START = 4;        // s de partida antes da 1ª
+const touch = () => typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
+const mine = () => G.buildings.filter(b => b.team === 0 && !b.dead);
+
+// v = versão do texto (subir faz a dica voltar a aparecer para quem já viu); taught = o tutorial principal ensina;
+// prio: menor = passa na frente; valid: a situação ainda vale (senão a dica some da fila sem aparecer)
+const base = { v: 1, taught: false, prio: 3, valid: () => true };
+const HINTS = {
+  attack: { ...base, prio: 0, taught: true, valid: () => G.alertAt && G.time - G.alertAt.time < 10,
+    text: () => 'Você está sendo atacado! O botão vermelho "⚔ Ir até o ataque" (no alto) leva a câmera até lá; selecione o Exército e mande atacar.' },
+  short: { ...base, prio: 1, text: () => 'Falta recurso. Ponha mais aldeões coletando o que falta (veja os números no alto da tela).' },
+  noresource: { ...base, prio: 1, text: () => 'Aldeões parados porque o recurso acabou. Mande-os para outro (frutas, árvores ou jazida) ou construa Fazendas: comida sem fim.' },
+  popfull: { ...base, prio: 1, taught: true, valid: () => popUsed() >= popCap() && popCap() < MAX_POP,
+    text: () => 'População cheia: a Base não treina mais ninguém. Construa uma Casa (+5) pelo botão "Pop. cheia" no alto.' },
+  damaged: { ...base, prio: 2, valid: () => mine().some(b => b.progress >= 1 && b.hp < b.maxHp * 0.75),
+    text: () => 'Prédio danificado: selecione-o e use Consertar. Os aldeões consertam gastando madeira.' },
+  barracks: { ...base, text: () => 'Quartel pronto: treine soldados nele. Lanceiro é bom contra cavalo, Arqueiro ataca de longe e Cavaleiro caça arqueiros.' },
+  healer: { ...base, text: () => touch() ? 'Curandeiro: selecione-o e toque numa tropa ferida para curar. Ele não luta: deixe atrás do exército.'
+    : 'Curandeiro: selecione-o e clique direito numa tropa ferida para curar. Ele não luta: deixe atrás do exército.' },
+  wall: { ...base, text: () => 'Muralha: o Portão vai em cima de uma peça de muralha, e só as suas tropas passam por ele. Sem portão, nem você passa.' },
+  fog: { ...base, taught: true, text: () => 'Névoa de guerra: você só vê onde suas unidades enxergam. O preto é inexplorado: mande o Explorador (ou um soldado) revelar o mapa.' },
+  autosave: { ...base, prio: 5, text: () => 'A partida é salva sozinha: dá para fechar e continuar depois pelo botão Continuar do menu inicial.' },
+};
+// Uma dica por era (a Era II o tutorial já mostrou)
+AGES.forEach((a, i) => { if (i > 0) HINTS['age' + (i + 1)] = { ...base, prio: 2, taught: i === 1,
+  text: () => `${a.name}: liberou ${a.unlocks}.` }; });
+
+// ---------- estado da partida ----------
+let queue, current, wait, lastAge, el;   // fila, dica na tela, respiro, era vista, elemento
+export function resetHints() {
+  queue = []; current = null; wait = START; lastAge = G && G.age ? G.age[0] : 1;
+  if (prefs.tutorial.main === 'done' && !prefs.tutorial.taughtMarked) markTaught();   // fez o tutorial antes dos mini tutoriais existirem
+  if (el) el.hidden = true;
+}
+// Dicas que o tutorial principal ensina: marcadas como vistas (ver de novo as devolve)
+export function markTaught() {
+  const p = prefs.tutorial;
+  for (const [id, h] of Object.entries(HINTS)) if (h.taught) p.hints[id] = h.v;
+  p.taughtMarked = true; prefs.tutorial = p;
+}
+const active = () => !!G && app.running && !G.over && !G.spectate && !G.showcase && !G.tutorial && !G.title;
+const seen = id => (prefs.tutorial.hints[id] || 0) >= HINTS[id].v;
+
+// Pede uma dica (a mesma só entra uma vez na fila e uma vez na vida)
+export function hint(id, text) {
+  if (!active() || !HINTS[id] || !prefs.tutorial.hintsOn || seen(id) || current?.id === id || queue.some(q => q.id === id)) return;
+  queue.push({ id, text });
+  queue.sort((a, b) => HINTS[a.id].prio - HINTS[b.id].prio);
+}
+
+export function initHints() {
+  el = document.createElement('div');
+  el.id = 'hint'; el.hidden = true;
+  el.innerHTML = '<span class="ht"></span><button class="hx" aria-label="Fechar">×</button>';
+  document.getElementById('view').insertBefore(el, document.getElementById('overlay'));   // por baixo da pausa e dos menus
+  el.onclick = () => close();   // tocar no próprio aviso (ou no ×) fecha
+}
+function close() {
+  if (!current) return;
+  const p = prefs.tutorial; p.hints[current.id] = HINTS[current.id].v; prefs.tutorial = p;   // visto, mesmo se fechou cedo
+  current = null; el.hidden = true; wait = GAP;
+}
+
+// Situações que não têm um lugar único no código: conferidas a cada meio segundo
+let poll = 0;
+function look() {
+  const age = G.age[0];
+  if (age > lastAge) { hint('age' + age); }
+  lastAge = age;
+  if (popUsed() >= popCap() && popCap() < MAX_POP) hint('popfull');
+  if (G.alertAt && G.time - G.alertAt.time < 10) hint('attack');
+  if (G.fog && G.fog.on) hint('fog');
+  if (G.res.food < 25 && G.time > 60) hint('short', 'Comida acabando: aldeões e tropas gastam comida. Ponha mais aldeões nas frutas ou construa Fazendas.');
+  const b = mine();
+  if (b.some(x => x.type === 'barracks' && x.progress >= 1)) hint('barracks');
+  if (b.some(x => x.wall || x.gate)) hint('wall');
+  if (b.some(x => x.progress >= 1 && x.hp < x.maxHp * 0.75)) hint('damaged');
+  if (G.units.some(u => u.team === 0 && u.type === 'healer')) hint('healer');
+  if (G.time > 45) hint('autosave');
+}
+
+// A cada quadro com a partida andando (main.js)
+export function tickHints(dt) {
+  if (!el) return;
+  if (!active()) { if (current || !el.hidden) { current = null; el.hidden = true; } return; }
+  if (current) {
+    if (!HINTS[current.id].valid()) { current = null; el.hidden = true; wait = GAP; }   // a situação passou: some sem marcar
+    else if ((current.left -= dt) <= 0) close();
+    return;
+  }
+  if ((poll -= dt) <= 0) { poll = 0.5; look(); }
+  if ((wait -= dt) > 0 || G.time < START) return;
+  while (queue.length) {
+    const q = queue.shift(), h = HINTS[q.id];
+    if (seen(q.id) || !h.valid()) continue;   // situação já passou: não aparece atrasada
+    current = { id: q.id, left: SHOW };
+    el.querySelector('.ht').textContent = q.text || h.text();
+    el.hidden = false;
+    return;
+  }
+}
+
+// ---------- Opções ----------
+export const hintsHtml = () => `<label class="opts"><input type="checkbox" id="optHints" ${prefs.tutorial.hintsOn ? 'checked' : ''}><span>Mini tutoriais na partida (avisos curtos na primeira vez de cada situação)</span></label>
+  <button class="wide" id="hintsAgain">Ver os mini tutoriais de novo</button>`;
+export function setupHintsOptions(root, sfx) {
+  const on = root.querySelector('#optHints');
+  if (on) on.onchange = () => { const p = prefs.tutorial; p.hintsOn = on.checked; prefs.tutorial = p; if (!on.checked) { queue = []; if (current) { current = null; el.hidden = true; } } };
+  const again = root.querySelector('#hintsAgain');
+  if (again) again.onclick = () => { sfx('click'); const p = prefs.tutorial; p.hints = {}; p.taughtMarked = true; prefs.tutorial = p; again.textContent = 'Pronto: voltam a aparecer'; };   // só limpa os vistos; main (tutorial) fica
+}

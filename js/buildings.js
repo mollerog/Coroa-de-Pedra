@@ -10,6 +10,7 @@ import { moveUnits } from './movement.js';
 import { sfx } from './audio.js';
 import { toast, refreshActions, missingText } from './ui.js';
 import { redrawMinimapBase } from './render/minimap.js';
+import { hint } from './dicas.js';
 
 export const popUsed = (team = 0) => G.units.filter(u => u.team === team).length;
 export const popCap = (team = 0) => cheat('pop', team) ? MAX_POP : Math.min(MAX_POP,
@@ -186,7 +187,7 @@ export function trainUnit(b, type) {
   const locked = ageLock(0, UNITS[type].age);
   if (locked) { toast(locked); return; }
   if (b.queue.length >= 5) { toast('Fila cheia (máximo 5)'); return; }
-  if (!queueUnit(b, type)) toast(missingText(UNITS[type].cost) || 'Recursos insuficientes');
+  if (!queueUnit(b, type)) { toast(missingText(UNITS[type].cost) || 'Recursos insuficientes'); hint('short', `Falta recurso: ${missingText(UNITS[type].cost) || 'veja os números no alto'}. Ponha mais aldeões coletando o que falta.`); }
 }
 
 // ---------- posicionar nova construção ----------

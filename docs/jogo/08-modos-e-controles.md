@@ -30,6 +30,10 @@ Recursos infinitos · treino imediato · construção imediata (quando o aldeão
 - Névoa: nenhuma, a do Azul ou a do Vermelho. Velocidade 1×, 2×, 4× ou 8×. Placar no alto.
 - Você não dá ordens; os avisos falam em "Azul" e "Vermelho". Esse modo **não salva** e não apaga o save que existe.
 
+## Mini tutoriais
+
+Avisos curtos na partida, na primeira vez que cada situação acontece (população cheia, recurso acabou, ataque, era nova, primeiro Quartel, prédio danificado, muralha/portão, Curandeiro, névoa, salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug construções.
+
 ## Controles no computador
 
 - Arrastar com o botão esquerdo seleciona; clique duplo seleciona todas do mesmo tipo na tela.

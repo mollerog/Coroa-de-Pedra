@@ -17,6 +17,7 @@ import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority } from './units.js';
 import { rangeOf, isFighter } from './combat.js';
 import { markTutorial, skipStep, TUTORIAL_SUMMARY } from './tutorial.js';
+import { resetHints, hintsHtml, setupHintsOptions } from './dicas.js';
 
 const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -104,6 +105,7 @@ export function tickToasts() {
 }
 // Partida nova/continuada: nada de aviso herdado da anterior
 export function resetToasts() {
+  resetHints();   // mini tutoriais: fila limpa a cada partida
   toastNow = null; toastQueue = [];
   $('toast').style.opacity = 0;
   $('toast').textContent = '';
@@ -1083,6 +1085,7 @@ function showOverlay(html) {
   const startMaster = $('overlayContent').querySelector('#startMaster');
   if (startMaster) startMaster.onclick = () => { if (!codeOk()) return; app.paused = false; onStart('master'); };
   setupMapControls();
+  setupHintsOptions($('overlayContent'), sfx);
   const cont = $('overlayContent').querySelector('#continue');
   if (cont) cont.onclick = () => { app.paused = false; onStart('continue'); };
   $('overlayContent').querySelectorAll('[data-mapsize]').forEach(btn => {
@@ -1244,6 +1247,7 @@ export function showPauseMenu() {
   <button class="main wide" id="resume">Continuar</button>
   ${speedHtml()}
   ${soundHtml()}
+  ${hintsHtml()}
   <p class="dim"><small>A partida é salva sozinha neste aparelho (a cada 20 s e ao sair).</small></p>
   <details><summary>Controles</summary>${CONTROLS_HTML}</details>
   <button class="wide" id="restart">Recomeçar <small>(${DIFFICULTY[G.ai.level].name}; a partida atual é perdida)</small></button>
@@ -1344,6 +1348,7 @@ export function showIntro(panel = 'main') {
   else if (panel === 'opts') body = `<div class="menu-card">
     <h2>Opções</h2>
     ${soundHtml()}
+    ${hintsHtml()}
     <details open><summary>Controles</summary>${CONTROLS_HTML}</details>
     <button class="wide" data-panel="main">Voltar</button></div>`;
   else body = `<div class="menu-main">

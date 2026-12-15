@@ -17,6 +17,7 @@ import { worldToScreen, centerOn } from './camera.js';
 import { savedInfo } from './save.js';
 import { tileSeen } from './fog.js';
 import { sfx } from './audio.js';
+import { markTaught } from './dicas.js';
 
 export const TUTORIAL_MAP = 'P-J-1234';
 const AMOVE_MARK = '#ff5a48';   // cor da marca que attackMoveAt (commands.js) põe no chão
@@ -30,7 +31,7 @@ const $ = id => document.getElementById(id);
 // Quem já jogou (tem save ou qualquer escolha gravada) não é incomodado
 const PLAYED_KEYS = ['cp_map', 'cp_form', 'cp_maps', 'cp_spect', 'cp_terrain', 'cp_cheats', 'cp_fog', 'cp_volume', 'cp_muted'];
 export const shouldOffer = () => !prefs.tutorial.main && !savedInfo() && !PLAYED_KEYS.some(k => localStorage.getItem(k) != null);
-export function markTutorial(main) { const p = prefs.tutorial; p.main = main; p.at = Date.now(); prefs.tutorial = p; }
+export function markTutorial(main) { const p = prefs.tutorial; p.main = main; p.at = Date.now(); prefs.tutorial = p; if (main === 'done') markTaught(); }
 
 // ---------- ajudantes do estado ----------
 const mine = (pred = () => true) => G.units.filter(u => u.team === 0 && pred(u));

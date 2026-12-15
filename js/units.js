@@ -13,6 +13,7 @@ import { raid } from './enemy.js';
 import { toast } from './ui.js';
 import { tileSeen } from './fog.js';
 import { sfx } from './audio.js';
+import { hint } from './dicas.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
@@ -264,6 +265,7 @@ function stopNoResources(u) {
     const food = u.gatherType === 'farm' || u.gatherType === 'berry';
     const what = u.gatherType === 'farm' ? 'fazenda livre' : RESOURCE_NAMES[RESOURCES[u.gatherType].gives];
     const n = G.units.filter(v => v.team === 0 && v.type === 'villager' && (v.state === 'idle' || v === u)).length;
+    hint('noresource');
     toast(`${n > 1 ? n + ' aldeões parados' : 'Aldeão parado'}: acabou ${what} por perto${food ? ' · construa Fazendas (cada uma ocupa 1 aldeão)' : ''}`, 1);
   }
 }
