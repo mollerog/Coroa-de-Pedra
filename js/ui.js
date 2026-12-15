@@ -205,10 +205,12 @@ function cityTiles(b) {
     const mine = techItems(b), planned = mine.some(it => it.kind === 'city' && it.tech === t);
     if (!cityAt(b, t) || cityDone(0, t) || planned || ageOf(0) < info.age - 1 || (info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs))) continue;
     const busy = cityBusy(0, t), locked = ageLock(0, info.age), cost = cityCost(0, t), working = mine.length > 0;
-    const full = working && (mine.length >= TECH_QUEUE_MAX || t === 'stonewalls');
-    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: 'rtile', label: info.short, locked, cost, disabled: !!b.advancing || busy || full,
+    const queued = working || !!b.advancing;   // avançando de era conta como ocupada: entra na fila
+    const full = queued && (mine.length >= TECH_QUEUE_MAX || t === 'stonewalls');
+    const why = locked || (full ? (t === 'stonewalls' ? (b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com a Base livre') : 'Fila cheia (máximo 3)') : '');
+    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: 'rtile', label: info.short, locked: why, cost, disabled: busy,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : busy ? 'em outro prédio' : full ? (t === 'stonewalls' ? 'só com a Base livre' : 'fila cheia') : costHtml(cost),
-      title: `${info.name} (${info.time} s): ${info.desc}${isBase ? ' A base para de treinar enquanto isso.' : ''}${working ? ' Entra na fila e já paga; cancelar devolve tudo.' : ''}` });
+      title: `${info.name} (${info.time} s): ${info.desc}${isBase ? ' A base para de treinar enquanto isso.' : ''}${b.advancing ? ' A Base está avançando de era: entra na fila, já paga e começa quando a era terminar.' : working ? ' Entra na fila e já paga; cancelar devolve tudo.' : ''}` });
   }
   return list;
 }
@@ -297,8 +299,8 @@ function techChips(b) {
     const time = it.kind === 'tech' ? info.levels[it.level - 1].time : info.time;
     const cur = i === 0 ? (it.kind === 'tech' ? b.research : b.cityResearch) : null;
     const name = it.kind === 'tech' ? `${info.name} ${it.level}` : info.name;
-    return { id: 'untech:' + i, cls: 'qitem' + (i === 0 ? ' active' : ''), raw: true,
-      title: `${name} (${i === 0 ? 'pesquisando' : 'na fila'}) — toque para cancelar${i === 0 && techItems(b).length > 1 ? ' (as que dependem dela também)' : ''}, devolve tudo`,
+    return { id: 'untech:' + i, cls: 'qitem' + (cur ? ' active' : ''), raw: true,
+      title: `${name} (${cur ? 'pesquisando' : b.advancing ? 'espera o avanço de era' : i === 0 ? 'pesquisando' : 'na fila'}) — toque para cancelar${i === 0 && techItems(b).length > 1 ? ' (as que dependem dela também)' : ''}, devolve tudo`,
       label: `${icon(it.kind === 'tech' ? 'tech_' + it.tech : info.icon || 'wall')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${cur ? Math.floor(cur.time / time * 100) : 0}%"></i></span>` };
   });
 }
@@ -319,7 +321,7 @@ function readyActions(b, fix) {
   });
   // Base: avançar de era (enquanto avança, não treina)
   const next = BUILDINGS[b.type].base && nextAge(0);
-  if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost, disabled: !!b.cityResearch,
+  if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost, locked: b.cityResearch ? 'Base ocupada pesquisando: espere terminar (ou cancele) para avançar de era' : '',
     title: `Avançar para a ${next.name} (${next.time} s): a base vira ${next.base.name} (mais vida e flechas) e libera ${next.unlocks}. A base para de treinar enquanto isso.` });
   list.push(...cityTiles(b), ...techChips(b));
   if (b.advancing) list.push({ id: 'unage', cls: 'qitem active', raw: true, title: `Avançando para a ${next.name} — toque para cancelar`,

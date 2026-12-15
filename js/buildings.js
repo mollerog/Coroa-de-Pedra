@@ -106,6 +106,7 @@ export function cancelAge(b) {
   const res = resourcesOf(b.team);
   for (const [k, v] of Object.entries(nextAge(b.team).cost)) res[k] += v;
   b.advancing = null;
+  startNext(b);   // pesquisas que entraram na fila durante o avanço
 }
 
 function updateAge(b, dt) {
@@ -114,6 +115,7 @@ function updateAge(b, dt) {
   if (b.advancing.time < next.time) return;
   b.advancing = null;
   G.age[b.team]++;
+  startNext(b);   // pesquisas que esperaram na fila durante o avanço
   // A Base cresce: mais vida (a vida perdida continua perdida) e flechas melhores
   const grow = next.base.hp - b.maxHp;
   b.maxHp = next.base.hp; b.hp += grow;
@@ -170,8 +172,8 @@ const inOwnQueue = (b, kind, tech) => techItems(b).some(it => it.kind === kind &
 
 // Por que NÃO dá para pesquisar/enfileirar agora ('' = dá). Muralhas de pedra não entra na fila (o custo depende das peças de madeira que existem na hora).
 export function techProblem(b, kind, id) {
-  if (b.progress < 1 || b.advancing) return 'Prédio ocupado';
-  const busy = !!(b.research || b.cityResearch);
+  if (b.progress < 1) return 'Prédio ocupado';
+  const busy = !!(b.research || b.cityResearch || b.advancing);
   if (busy && techItems(b).length >= TECH_QUEUE_MAX) return `Fila cheia (${TECH_QUEUE_MAX})`;
   let cost;
   if (kind === 'tech') {
@@ -186,7 +188,7 @@ export function techProblem(b, kind, id) {
     const info = CITY_TECHS[id];
     if (!info || !cityAt(b, id)) return 'Este prédio não faz esta pesquisa';
     if (cityDone(b.team, id) || cityBusy(b.team, id)) return 'Já feita ou em andamento';
-    if (busy && id === 'stonewalls') return 'Muralhas de pedra só com o prédio livre';
+    if (busy && id === 'stonewalls') return b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com o prédio livre';
     const lock = ageLock(b.team, info.age);
     if (lock) return lock;
     if (info.needs && !cityDone(b.team, info.needs) && !inOwnQueue(b, 'city', info.needs)) return 'Falta a pesquisa anterior';
@@ -199,7 +201,7 @@ export function techProblem(b, kind, id) {
 // Botão de pesquisa do jogador: inicia direto se o prédio está livre, senão põe na fila (e paga agora)
 export function enqueueTech(b, kind, id) {
   if (techProblem(b, kind, id)) return false;
-  if (!b.research && !b.cityResearch) return kind === 'tech' ? startResearch(b, id) : startCity(b, id);
+  if (!b.research && !b.cityResearch && !b.advancing) return kind === 'tech' ? startResearch(b, id) : startCity(b, id);
   const cost = kind === 'tech' ? TECHS[id].levels[techLevelFor(b, id) - 1].cost : cityCost(b.team, id);
   pay(cost, b.team);
   (b.techQ ||= []).push(kind === 'tech' ? { kind, tech: id, level: techLevelFor(b, id), cost } : { kind, tech: id, cost });
