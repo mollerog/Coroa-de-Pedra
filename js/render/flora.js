@@ -12,7 +12,7 @@ export const TREE_VARIANTS = 4;
 
 // Espécie: a dominante da mancha (6×6 casas) em 75% das árvores
 export function treeKind(r) {
-  if (r.species) return { species: r.species, v: 1 };   // ícone: espécie fixa
+  if (r.species) return { species: r.species, v: r.v ?? 1 };   // ícone e vitrine: espécie (e variação) fixas
   const patch = rng(seedOf(Math.floor(r.x / 6), Math.floor(r.y / 6), 77))();
   const own = rng(seedOf(r.x, r.y, 13));
   const dominant = patch < 0.45 ? 0 : patch < 0.8 ? 1 : 2;

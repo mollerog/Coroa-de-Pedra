@@ -60,6 +60,7 @@ export function render() {
   drawRally();
   drawPlacementGhost();
   drawEffects();
+  drawShowcaseLabels();
   drawHealthBars(list);
   drawSelectionBox();
 }
@@ -218,6 +219,20 @@ function drawRuins(visible) {
     let seen = false;
     for (let j = f.y; j < f.y + f.size && !seen; j++) for (let i = f.x; i < f.x + f.size; i++) if (tileVisible(i, j)) { seen = true; break; }
     if (seen) drawRuin(f);
+  }
+}
+
+// Rótulos da seção de recursos do Debug construções (só aparece com G.showcase)
+function drawShowcaseLabels() {
+  if (!G.showcase || !G.showcaseLabels) return;
+  ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (const l of G.showcaseLabels) {
+    const [x, y] = worldToScreen(l.x, l.y);
+    if (x < -80 || x > view.w + 80 || y < -40 || y > view.h + 80) continue;
+    const yy = y + 8 * cam.zoom;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.fillStyle = '#f3e6c4';
+    ctx.strokeText(l.t, x, yy); ctx.fillText(l.t, x, yy);
+    if (l.t2) { ctx.strokeText(l.t2, x, yy + 14); ctx.fillStyle = '#c9c1a8'; ctx.fillText(l.t2, x, yy + 14); }
   }
 }
 

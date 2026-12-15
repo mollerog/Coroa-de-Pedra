@@ -5,7 +5,8 @@
 // (o outro lado do prédio). Variações: Mina no ouro e na pedra, portões
 // simples e largos, Base inimiga. A barra #showcaseBar troca a era e liga
 // pesquisas com visual (Seteiras, Arado, Rotação, Alvenaria III), o estado "em obra", o
-// dano (inteiro, danificado, muito danificado, ruína) e
+// dano (inteiro, danificado, muito danificado, ruína), Recursos (seção atrás
+// dos prédios: árvores, jazidas, frutas e toco, todos com rótulo) e
 // "Só da era" (esconde o que ainda não se constrói naquela era).
 // Cartão "Debug construções" em Nova partida. Roda como o Debug IAs (não
 // salva, não aceita ordens), com as duas IAs dormindo.
@@ -80,6 +81,38 @@ function coluna(c, cx, cy, team, era, flip) {
   return por(c, x, y, team, era, extra);
 }
 
+// Seção de recursos (só visual): fileiras ATRÁS dos prédios, cada item com rótulo.
+// Linhas: [d (deslocamento como em LINHAS), paridade (x+y; muda a forma da jazida e do arbusto), itens]
+const ESP = [['pine', 'Pinheiro'], ['oak', 'Carvalho'], ['birch', 'Bétula']];
+const EST = [['cheia', 400], ['3/4', 250], ['meia', 150], ['quase no fim', 50]];
+const FRU = [['6 cachos', 150], ['4 cachos', 100], ['2 cachos', 50], ['1 cacho', 10]];
+const RECURSOS = [
+  { d: -8, par: 0, itens: ESP.flatMap(([e, n]) => [0, 1, 2, 3].map(v => ({ tipo: 'tree', e, v, t: `${n} ${v + 1}` }))) },
+  { d: -12, par: 0, itens: [['gold', 'Ouro'], ['stone', 'Pedra']].flatMap(([tipo, n]) => EST.map(([nm, amount]) => ({ tipo, amount, t: `${n} A`, t2: nm }))) },
+  { d: -16, par: 1, itens: [['gold', 'Ouro'], ['stone', 'Pedra']].flatMap(([tipo, n]) => EST.map(([nm, amount]) => ({ tipo, amount, t: `${n} B`, t2: nm }))) },
+  { d: -20, par: 0, itens: [...FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas A', t2: nm })), { tipo: 'stump', t: 'Toco', t2: 'árvore cortada' }] },
+  { d: -24, par: 1, itens: FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas B', t2: nm })) },
+];
+function montarRecursos() {
+  G.showcaseLabels = [];
+  const c0 = C0 - 12;
+  for (const { d, par, itens } of RECURSOS) itens.forEach((it, k) => {
+    const m = (k - Math.floor(itens.length / 2)) * 3, x = Math.round(c0 + m + d), y = Math.round(c0 - m + d) + par;
+    if (it.tipo === 'stump') G.stumps.push([x, y]);
+    else {
+      const r = addResource(it.tipo, x, y);
+      if (it.amount) r.amount = it.amount;
+      if (it.tipo === 'tree') { r.species = it.e; r.v = it.v; }
+    }
+    G.showcaseLabels.push({ x: x + 0.5, y: y + 0.5, t: it.t, t2: it.t2 });
+  });
+}
+// Câmera na seção de recursos
+export function olharRecursos(zoom = view.w < 700 ? 0.6 : 1) {
+  const c = C0 - 12 - 16;
+  cam.zoom = zoom; cam.x = 0; cam.y = (c + c) * 16;
+}
+
 // Monta a vitrine de UMA era (1 a 5). Chamar de novo troca a era.
 export function montarVitrine(era = 1, manterCamera = false) {
   eraAtual = era;
@@ -109,6 +142,7 @@ export function montarVitrine(era = 1, manterCamera = false) {
     fila.push({ x: c0 + m, y: c0 - m });
     t += s + VAO;
   }
+  montarRecursos();
   if (opcoes.dano === 3 && !opcoes.obra) {   // ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
     for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, era, t: 1, duration: Infinity });
     G.buildings = [];
@@ -145,7 +179,8 @@ function barra() {
     el.onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.era) montarVitrine(+b.dataset.era, true);
+      if (b.dataset.ir) { if (b.dataset.ir === 'rec') olharRecursos(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75); }
+      else if (b.dataset.era) montarVitrine(+b.dataset.era, true);
       else if (b.dataset.dano) { opcoes.dano = (opcoes.dano + 1) % DANO.length; montarVitrine(eraAtual, true); }
       else { opcoes[b.dataset.op] = !opcoes[b.dataset.op]; montarVitrine(eraAtual, true); }
     };
@@ -153,6 +188,6 @@ function barra() {
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
-    op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas') + op('obra', 'Obra') +
+    '<button data-ir="rec">Recursos</button><button data-ir="pre">Prédios</button>' + op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas') + op('obra', 'Obra') +
     `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>`;
 }
