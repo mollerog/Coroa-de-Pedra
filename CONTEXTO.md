@@ -55,7 +55,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 | 5A Aldeão e base comum das unidades | ✅ aprovada, v0.31.0 (`docs/arte/etapa-5a.md`) |
 | 5B Militares e cerco (Arco longo, Lança longa, Barda, Contrapeso) | ✅ aprovada, v0.36.0 (`docs/arte/etapa-5b.md`) |
 | 6A Seteiras na Torre e na Balista | ✅ v0.53.0 |
-| 6B Dano e ruínas | 🔄 v0.55.0, aguardando aprovação |
+| 6B Dano e ruínas | ✅ v0.55.0 |
 | 6 (resto dos efeitos) · 7 Interface · 8 Polimento | ⏸️ |
 
 O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que ficou de fora, testes, desempenho comparado à linha de base, riscos, a confirmação de que a mecânica não mudou, versão/commit/artefato e a atualização da Skill.
