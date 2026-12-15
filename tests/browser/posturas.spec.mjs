@@ -107,7 +107,7 @@ test('Tropa parada só mira o que está à vista (névoa)', async ({ jogo }) => 
     const [ox, oy] = window.__o, G = window.game.G;
     G.fog.on = true;
     const me = E.addUnit('soldier', ox + 5, oy + 7, 0); me.stance = 'agg';
-    const foe = E.addUnit('soldier', ox + 11.95, oy + 7, 1); foe.stance = 'none'; foe.hp = foe.maxHp = 9999;   // 6,95 casas: fora da visão (6,5; desde a v0.63.0 o Lanceiro vê além dos 6 em que reage)
+    const foe = E.addUnit('soldier', ox + 11.95, oy + 7, 1); foe.stance = 'none'; foe.hp = foe.maxHp = 9999;   // 6,95 casas: fora da visão (6,5; desde a v0.64.0 o Lanceiro vê além dos 6 em que reage)
     window.game.updateGame(0.1); F.updateFog && F.updateFog();
     const visto = window.game.G.fog.vis[Math.floor(foe.y) * G.map.size + Math.floor(foe.x)];
     for (let i = 0; i < 20; i++) window.game.updateGame(0.1);
