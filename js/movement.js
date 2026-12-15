@@ -101,6 +101,7 @@ const LAG = 4;            // casas longe da vaga = atrasado
 const TURN = 1.3;         // giro da formação (rad/s)
 const CRUMB = 0.5;        // distância entre as marcas do rastro do líder
 const DETOUR_CHECK = 0.5; // no desvio, confere a cada 0,5 s se a reta até a vaga já está livre
+const SLIDE_MAX = 0.4;       // s deslizando no obstáculo antes de calcular o desvio
 const ASTAR_PER_FRAME = 3;   // desvios calculados por quadro (para não engasgar)
 const marches = new Map();
 const aims = new WeakMap();   // direção da vaga de cada um neste quadro (para a colisão)
@@ -345,16 +346,20 @@ function marchStep(u, m, dt) {
   if (u.path && u.path.length) {
     u.detour -= dt;
     if (u.detour <= 0) { u.detour = DETOUR_CHECK; if (lineFree(u.x, u.y, gx, gy, u.team)) u.path = null; }
-    if (u.path && !followPath(u, dt)) return;
+    if (u.path && !followPath(u, dt)) { u.blockT = 0; return; }
   }
   u.path = null;
   if (d < 0.03) return;   // na vaga, esperando o líder
   const s = Math.min(d, baseSpeed(u) * dt), sx = dx / d * s, sy = dy / d * s;
   faceTowards(u, dx, dy);
-  if (tileFree(u.x + sx, u.y + sy, u.team)) { u.x += sx; u.y += sy; u.walking = true; return; }
-  // Encostou num obstáculo: desliza pelo lado livre
-  if (Math.abs(sx) > 1e-4 && tileFree(u.x + sx, u.y, u.team)) { u.x += sx; u.walking = true; return; }
-  if (Math.abs(sy) > 1e-4 && tileFree(u.x, u.y + sy, u.team)) { u.y += sy; u.walking = true; return; }
+  if (tileFree(u.x + sx, u.y + sy, u.team)) { u.blockT = 0; u.x += sx; u.y += sy; u.walking = true; return; }
+  // Encostou num obstáculo: desliza pelo lado livre, mas só um instante. Colado
+  // numa muralha com a vaga do outro lado (portão entre torres), o deslize
+  // "funciona" para sempre sem chegar a lugar nenhum e o desvio nunca era calculado.
+  if ((u.blockT = (u.blockT || 0) + dt) < SLIDE_MAX) {
+    if (Math.abs(sx) > 1e-4 && tileFree(u.x + sx, u.y, u.team)) { u.x += sx; u.walking = true; return; }
+    if (Math.abs(sy) > 1e-4 && tileFree(u.x, u.y + sy, u.team)) { u.y += sy; u.walking = true; return; }
+  }
   // Preso: calcula um desvio (poucos por quadro, para não engasgar)
   if (budgetT !== G.time) { budgetT = G.time; budget = ASTAR_PER_FRAME; }
   if (budget <= 0 || G.time < (u.repathAt || 0)) return;
