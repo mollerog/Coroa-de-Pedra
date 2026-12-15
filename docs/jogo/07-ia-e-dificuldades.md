@@ -5,7 +5,7 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 ## O que ela sabe
 
 - Tem **névoa própria** e só usa o que viu, inclusive recursos. Guarda onde fica a sua Base e as suas unidades vistas; uma tropa vista é esquecida depois de **240 s**.
-- O **Explorador** dela procura a sua Base pelo que ainda não viu e depois volta a espiar de tempos em tempos (`rescout`). Não luta e foge. Perdido, ela treina outro depois de `scoutRebuy` s.
+- O **Explorador** dela explora em anéis a partir da Base dela (24 casas, crescendo 12 por vez ou 0,2 casa/s), sempre o ponto não visto mais perto, parando 4 s em cada um, sem saber de que lado você está; ao achar a sua Base volta a espiar de tempos em tempos (`rescout`). Não luta e foge. Perdido, ela treina outro depois de `scoutRebuy` s.
 
 ## Economia
 

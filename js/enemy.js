@@ -888,7 +888,7 @@ function scouting(ctx) {
     if (u.fleeUntil > G.time) return;
     if (u.state === 'move') return;
     // Chegou (ou não deu para chegar): marca o destino como visto e escolhe outro
-    if (u.scoutGoal) { markSeen(u.scoutGoal); u.scoutGoal = null; u.restUntil = G.time + (intel.base ? 4 : 0); }
+    if (u.scoutGoal) { markSeen(u.scoutGoal); u.scoutGoal = null; u.restUntil = G.time + 4; }
     if (u.restUntil > G.time) return;
     let goal;
     if (!intel.base || i > 0) goal = unexplored(u, center);
@@ -900,17 +900,23 @@ function scouting(ctx) {
   });
 }
 
-// Ponto ainda não visto perto do Explorador e, de preferência, longe de casa (a
-// sua base costuma estar do outro lado do mapa),
-// numa grade de 6 em 6 casas
+// Ponto ainda não visto, mais perto do Explorador, dentro de um anel a partir
+// da própria Base (como o Explorar do jogador: sem viés para o lado do inimigo).
+// O anel só cresce quando acaba o que ver nele ou com o passar do tempo.
+const SCOUT_RING0 = 24, SCOUT_RING_STEP = 12, SCOUT_RING_RATE = 0.2;   // casas; casas por s
 function unexplored(u, center) {
-  let best = null, bestS = 1e9;
-  for (let y = 3; y < MAP_SIZE; y += 6) for (let x = 3; x < MAP_SIZE; x += 6) {
-    if (aiSeenTile(x, y)) continue;
-    const s = Math.hypot(x - u.x, y - u.y) - 0.6 * Math.hypot(x - center.x, y - center.y) + Math.random() * 3;
-    if (s < bestS) { bestS = s; best = [x, y]; }
+  const ring = Math.max(u.scRing || SCOUT_RING0, SCOUT_RING0 + G.time * SCOUT_RING_RATE);
+  for (let r = ring; r < MAP_SIZE * 1.5 + SCOUT_RING_STEP; r += SCOUT_RING_STEP) {
+    let best = null, bestS = 1e9;
+    for (let y = 3; y < MAP_SIZE; y += 6) for (let x = 3; x < MAP_SIZE; x += 6) {
+      if (aiSeenTile(x, y) || Math.hypot(x - center.x, y - center.y) > r) continue;
+      const s = Math.hypot(x - u.x, y - u.y) + Math.random() * 3;
+      if (s < bestS) { bestS = s; best = [x, y]; }
+    }
+    u.scRing = r;
+    if (best) return best;
   }
-  return best;
+  return null;
 }
 // Dá uma volta perto da sua base, fora do alcance das torres
 function spySpot(base) {

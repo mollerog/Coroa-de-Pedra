@@ -64,7 +64,7 @@ test('quem fez o tutorial já nasce com seleção/população/era/ataque/névoa 
   expect(await visivel(jogo), 'população cheia e névoa já foram ensinadas').toBe(false);
   await andar(jogo, 20);   // as que o tutorial não cobre continuam: aqui o aviso de salvamento
   expect(await visivel(jogo)).toBe(true);
-  expect(await texto(jogo)).toContain('salva sozinha');
+  expect(await texto(jogo)).toMatch(/salva sozinha|explorar sozinho/);   // as duas não foram ensinadas pelo tutorial; qual vem antes depende do tempo
 });
 
 test('desligar nas Opções silencia; "Ver de novo" faz voltarem (e mantém o tutorial feito)', async ({ jogo }) => {
