@@ -172,3 +172,51 @@ test('Balista dá o bônus contra todo montado, não só o Cavaleiro', async ({ 
   // dano 22; +18 contra montado (sem pesquisa e sem armadura no começo)
   expect(danos).toEqual({ cavalry: 40, horsearcher: 40, lancer: 40, soldier: 22 });
 });
+
+// Aldeões andando juntos rodeavam um ao outro (dois andando, empurrão de lado em sentidos
+// opostos), e o grupo espalhado recuava para se juntar em volta do líder (v0.60.3)
+test('dois aldeões a caminho do mesmo lugar não giram um em volta do outro', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await avancar(jogo, 1);
+  const giro = await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), M = await import('/js/movement.js');
+    const G = window.game.G, N = G.map.size, ox = Math.floor(N / 2) - 15, oy = Math.floor(N / 2) - 8;
+    for (const r of [...G.resources]) if (r.x >= ox && r.x < ox + 32 && r.y >= oy && r.y < oy + 18) E.removeResource(r);
+    for (let y = oy; y < oy + 18; y++) for (let x = ox; x < ox + 32; x++) { const i = y * N + x; G.tile[i] = 0; G.blocked[i] = 0; }
+    G.units = []; G.ai.thinkTimer = 1e9;
+    const a = E.addUnit('villager', ox + 3, oy + 8, 0), b = E.addUnit('villager', ox + 3.3, oy + 8, 0);
+    M.moveUnits([a], ox + 25, oy + 8); M.moveUnits([b], ox + 25, oy + 8);
+    let la = null, cum = 0;
+    for (let t = 0; t < 30 && (a.state === 'move' || b.state === 'move'); t += 0.1) {
+      window.game.updateGame(0.1);
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      if (la !== null) { let d = ang - la; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; cum += d; }
+      la = ang;
+    }
+    return Math.abs(cum) / (2 * Math.PI);
+  });
+  expect(giro).toBeLessThan(0.15);   // antes: ~0,5 volta
+});
+
+test('grupo espalhado de aldeões não recua para se juntar', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await avancar(jogo, 1);
+  const recuo = await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), M = await import('/js/movement.js');
+    const G = window.game.G, N = G.map.size, ox = Math.floor(N / 2) - 15, oy = Math.floor(N / 2) - 8;
+    for (const r of [...G.resources]) if (r.x >= ox && r.x < ox + 32 && r.y >= oy && r.y < oy + 18) E.removeResource(r);
+    for (let y = oy; y < oy + 18; y++) for (let x = ox; x < ox + 32; x++) { const i = y * N + x; G.tile[i] = 0; G.blocked[i] = 0; }
+    G.units = []; G.ai.thinkTimer = 1e9;
+    const us = [[4, 7.5], [7.1, 3.5], [12.6, 7.1]].map(([x, y]) => E.addUnit('villager', ox + x, oy + y, 0));
+    const tx = ox + 22, ty = oy + 7;
+    M.moveUnits(us, tx, ty, 'rect');
+    const d0 = us.map(u => Math.hypot(u.x - tx, u.y - ty));
+    let back = 0;
+    for (let t = 0; t < 40 && us.some(u => u.state === 'move'); t += 0.1) {
+      window.game.updateGame(0.1);
+      us.forEach((u, i) => { back = Math.max(back, Math.hypot(u.x - tx, u.y - ty) - d0[i]); });
+    }
+    return back;
+  });
+  expect(recuo).toBeLessThan(0.6);   // antes: o da frente recuava ~2 casas até o líder
+});

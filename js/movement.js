@@ -156,6 +156,13 @@ export function moveUnits(units, tx, ty, form = 'rect') {
   const fx0 = cx + whole[0] * mid, fy0 = cy + whole[1] * mid;
   let lead = units[0];
   for (const u of units) if (Math.hypot(u.x - fx0, u.y - fy0) < Math.hypot(lead.x - fx0, lead.y - fy0)) lead = u;
+  // Grupo espalhado: se alguém está bem à frente da formação, o líder sai da casa
+  // dele. Assim quem está na frente segue em frente e os de trás é que alcançam
+  // (antes o líder ficava no meio e quem estava adiante recuava para se juntar).
+  const ahead = u => (u.x - cx) * whole[0] + (u.y - cy) * whole[1];
+  let front = units[0];
+  for (const u of units) if (ahead(u) > ahead(front)) front = u;
+  if (ahead(front) > mid + 0.5) lead = front;
   const lx = Math.floor(lead.x), ly = Math.floor(lead.y);
   const path = findPath(lx, ly, { x: tx, y: ty }, true, true, team) || [];
   const end = path.length ? path[path.length - 1] : [lx, ly];
@@ -464,6 +471,14 @@ function sideToAim(u, nx, ny) {
   return Math.sign(-ny * a[1] - nx * -a[0]) || 1;
 }
 
+// Direção em que a unidade está indo agora (pelo próximo ponto do caminho)
+function heading(u) {
+  const p = u.path && u.path[0];
+  if (!p) return null;
+  const dx = p[0] + 0.5 - u.x, dy = p[1] + 0.5 - u.y, d = Math.hypot(dx, dy);
+  return d > 0.01 ? [dx / d, dy / d] : null;
+}
+
 function separatePair(a, b, dt) {
   let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
   if (d >= UNIT_RADIUS) return;
@@ -478,9 +493,18 @@ function separatePair(a, b, dt) {
     shove(a, -nx * s - ny * sa, -ny * s + nx * sa);
     shove(b, nx * s - ny * sb, ny * s + nx * sb);
   } else if (a.walking && b.walking) {
-    const s = Math.min(overlap, dt * 0.8), sx = -ny * s, sy = nx * s;
-    shove(a, -sx - nx * s * 0.3, -sy - ny * s * 0.3);
-    shove(b, sx + nx * s * 0.3, sy + ny * s * 0.3);
+    const s = Math.min(overlap, dt * 0.8), ha = heading(a), hb = heading(b);
+    if (ha && hb && ha[0] * hb[0] + ha[1] * hb[1] > -0.3) {
+      // Vão para o mesmo lado: só se afastam. O desvio de lado dos dois, em
+      // sentidos opostos, fazia um rodear o outro enquanto os dois andavam.
+      shove(a, -nx * s, -ny * s);
+      shove(b, nx * s, ny * s);
+    } else {
+      // De frente (ou sem direção): cada um passa pelo seu lado
+      const sx = -ny * s, sy = nx * s;
+      shove(a, -sx - nx * s * 0.3, -sy - ny * s * 0.3);
+      shove(b, sx + nx * s * 0.3, sy + ny * s * 0.3);
+    }
   } else if (a.walking || b.walking) {
     const still = a.walking ? b : a;
     if (still.working) return;   // quem chega passa; ao começar a trabalhar, os dois se afastam
