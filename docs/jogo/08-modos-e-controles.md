@@ -32,7 +32,7 @@ Recursos infinitos · treino imediato · construção imediata (quando o aldeão
 
 ## Mini tutoriais
 
-Avisos curtos na partida, na primeira vez que cada situação acontece (população cheia, recurso acabou, ataque, era nova, primeiro Quartel, prédio danificado, muralha/portão, Curandeiro, névoa, salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug construções.
+Avisos curtos na partida, na primeira vez que cada situação acontece (população cheia, recurso acabou, ataque, era nova, primeiro Quartel, prédio danificado, muralha/portão, Curandeiro, névoa, 3 tropas ou mais (postura), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug construções.
 
 ## Controles no computador
 
@@ -41,6 +41,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (populaç
 - Câmera: WASD ou setas, clique direito e arrastar, ou mouse na borda da tela. Roda do mouse: zoom.
 - **Q** + clique: atacar movendo (o grupo luta com tudo no caminho).
 - **F**: troca a formação (vale para a próxima ordem).
+- **V**: troca a postura da seleção (Agressiva, Defensiva, Manter, Sem ataque).
 - **H**: volta para a Base. **C**: seleciona os encarregados de obras (dois toques vão até um deles e alternam).
 - **Esc**: sai do modo atual, fecha painel ou desseleciona; sem nada, abre a pausa. **P**: pausa.
 - **Delete**: cancela a obra selecionada ou derruba o prédio pronto (duas vezes).

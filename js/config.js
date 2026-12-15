@@ -28,6 +28,25 @@ export const TEAM_COLORS_DARK = ['#1d4b9a', '#86241b'];
 export const START_RESOURCES = { food: 200, wood: 200, gold: 100, stone: 0 };
 // Teto de população por time; depende do tamanho do mapa (setMapSize)
 export let MAX_POP = 70;
+// Posturas do exército (botão Postura / tecla V). Valem igual para o jogador e para a IA.
+// agg: persegue até o fim · def: persegue até LEASH casas do posto e volta ·
+// hold: só bate no que está ao alcance · none: nunca ataca nem revida sozinha.
+export const STANCES = {
+  agg:  { name: 'Agressiva',  tip: 'persegue o inimigo até o fim' },
+  def:  { name: 'Defensiva',  tip: 'reage, persegue pouco e volta ao posto' },
+  hold: { name: 'Manter',     tip: 'não sai do lugar: só bate no que está ao alcance' },
+  none: { name: 'Sem ataque', tip: 'não ataca nem revida sozinha' },
+};
+export const STANCE_DEFAULT = 'def';
+export const STANCE = {
+  leash: 8,         // Defensiva: distância máxima do posto numa perseguição (casas)
+  dropFor: 6,       // s sem voltar a mirar quem a fez desistir
+  bldRadius: 4,     // tropa parada ataca prédio inimigo visto a esta distância da borda (Manter: só ao alcance)
+  alertFar: 6,      // inimigo visto a esta distância: sinal "!"
+  alertNear: 3,     // inimigo a esta distância (ou dano): luta e depois retoma a marcha
+  retreat: 5,       // s sem alerta depois de uma ordem de mover em combate ou ferida
+  retreatHit: 3,    // "ferida" = levou dano nos últimos 3 s
+};
 // Formações do grupo (botão Formação / tecla F). A IA usa sempre o Retângulo.
 export const FORMATIONS = {
   rect:   { name: 'Retângulo', tip: 'corpo a corpo na frente, quem atira atrás' },

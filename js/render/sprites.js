@@ -232,6 +232,11 @@ export function drawUnit(u) {
     ctx.strokeStyle = u.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.ellipse(0, 0, 10, 5, 0, 0, Math.PI * 2); ctx.stroke();
   }
+  if (u.alertAt && G.time - u.alertAt < 1.2 && u.team === 0) {   // alerta: inimigo à vista durante a marcha
+    ctx.fillStyle = '#e0503c'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-2.4, -46); ctx.lineTo(2.4, -46); ctx.lineTo(1.4, -37); ctx.lineTo(-1.4, -37); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -33.5, 1.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
   const far = cam.zoom < FAR_ZOOM;
   if (!far) ellipse(0, 0, 7, 3.5, 'rgba(0,0,0,.3)');   // de longe a sombra do chão (shadows.js) já basta
   if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda

@@ -6,7 +6,7 @@ import { BUILDINGS, DEF } from './config.js';
 import { G, inBounds, oreOf, prefs } from './state.js';
 import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen } from './selection.js';
-import { moveUnits } from './movement.js';
+import { moveUnits, ordered } from './movement.js';
 import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep } from './units.js';
 
 import { RESOURCE_SEARCH_RADIUS, DEEP_MINE } from './config.js';
@@ -51,7 +51,7 @@ export function commandAt(sx, sy) {
 
   // Inimigo: todos atacam (curandeiro só vai junto)
   if (target && target.team === 1) {
-    units.filter(u => !DEF[u.type].heal).forEach(u => { u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
+    units.filter(u => !DEF[u.type].heal).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
     if (healers.length) moveUnits(healers, tx, ty, prefs.formation);
     return true;
   }
@@ -117,7 +117,7 @@ export function attackMoveAt(sx, sy) {
   const target = unitAtScreen(sx, sy, 1) || objectAtScreen(sx, sy);
   G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: '#ff5a48' });
   if (target && target.team === 1) {
-    units.forEach(u => { u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
+    units.forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
     return;
   }
   moveUnits(units, tx, ty, prefs.formation);

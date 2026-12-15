@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES } from './config.js';
+import { DEF, AGES, STANCE, STANCE_DEFAULT } from './config.js';
 import { G, tileIndex, cityOn, aiTeam } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -43,10 +43,10 @@ export function nearestEnemy(pos, team, radius, seen = false) {
 }
 
 // Alvo para quem está em combate: soldados/arqueiros primeiro, aldeões depois
-export function nearestThreat(pos, team, radius) {
+export function nearestThreat(pos, team, radius, skipId = 0) {
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead) continue;
+    if (o.team === team || o.dead || o.id === skipId) continue;
     const d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
     if (d < bestD) { bestD = d; best = o; }
   }
@@ -91,6 +91,38 @@ export function attackOf(u, target) {
 // Está marchando para lutar? (atacante da IA ou "atacar movendo" do jogador)
 export const isAggressive = u => !!(u.raider || u.amove);
 
+// POSTURA (agg/def/hold/none). Quem marcha para lutar (atacante da IA, "atacar movendo") age como
+// agressivo; máquina de cerco já só atira ao alcance e fica fora do sistema.
+export const stanceOf = u => (u.raider || u.amove || DEF[u.type].siege) ? 'agg' : (u.stance || STANCE_DEFAULT);
+// Mira automática (nunca ordem sua): guarda o posto da Defensiva e marca a luta como automática
+export function engage(u, t) {
+  if ((u.state === 'idle' || u.state === 'move') && stanceOf(u) === 'def' && !u.post) u.post = { x: u.x, y: u.y };
+  u.state = 'attack'; u.target = t; u.path = null; u.repathTimer = 0; u.auto = true;
+}
+// Prédio inimigo à vista perto de uma tropa parada (muralha, portão e fazenda não contam: ficar
+// encostado neles não é motivo para atacar). Mais perto primeiro.
+export function nearestBuilding(u, radius) {
+  let best = null, bestD = radius;
+  for (const b of G.buildings) {
+    if (b.team === u.team || b.dead || b.wall || b.gate || b.walkable || !canSee(b)) continue;
+    const d = distanceTo(u, b);
+    if (d < bestD) { bestD = d; best = b; }
+  }
+  return best;
+}
+// Quem a Defensiva largou por estar longe do posto não vira alvo de novo por um tempo
+const dropped = (u, t) => u.dropId === t.id && u.dropUntil > G.time;
+// Inimigo mais perto (tropa antes de aldeão) que o time vê agora
+function threatSeen(u, radius) {
+  let best = null, bestD = radius;
+  for (const o of G.units) {
+    if (o.team === u.team || o.dead || !teamSees(u.team, o.x, o.y)) continue;
+    const d = Math.hypot(o.x - u.x, o.y - u.y) + (o.type === 'villager' ? 3 : 0);
+    if (d < bestD) { bestD = d; best = o; }
+  }
+  return best;
+}
+
 export function damage(target, amount, source) {
   if (target.dead) return;
   target.hp -= amount;
@@ -100,10 +132,16 @@ export function damage(target, amount, source) {
   // Revide: soldados parados revidam. Quem marcha para lutar também
   // (mesmo andando ou atacando um prédio): unidade que bate tem prioridade.
   if (isFighter(target) && source && !source.dead && source.kind === 'u') {
-    const aggressive = isAggressive(target) || aiTeam(target.team);
+    const st = stanceOf(target);
+    const aggressive = isAggressive(target) || aiTeam(target.team) || (st !== 'hold' && st !== 'none' && !(target.noAlert > G.time));
     const busyWithBuilding = target.state === 'attack' && target.target && target.target.kind === 'b';
-    if (target.state === 'idle' || (aggressive && (target.state === 'move' || busyWithBuilding))) {
-      target.state = 'attack'; target.target = source; target.path = null;
+    if (st === 'none' || dropped(target, source)) { /* não revida sozinha */ }
+    else if (st === 'hold' && !isAggressive(target)) {
+      if (target.state === 'idle' && distanceTo(target, source) <= rangeOf(target) + 0.4) engage(target, source);
+    } else if (target.state === 'idle' || (aggressive && (target.state === 'move' || busyWithBuilding))) {
+      const walking = target.state === 'move';
+      if (walking && !isAggressive(target)) target.resume = target.goal;   // luta e depois retoma a marcha
+      engage(target, source);
     }
   }
   // Pedido de ajuda: militares parados perto de quem apanhou vão socorrer
@@ -123,7 +161,9 @@ function callForHelp(victim, attacker) {
   for (const o of G.units) {
     if (o.team !== victim.team || !isFighter(o) || o.state !== 'idle' || o === victim) continue;
     if (Math.hypot(o.x - vx, o.y - vy) > HELP_RADIUS) continue;
-    o.state = 'attack'; o.target = attacker; o.path = null; o.repathTimer = 0;
+    const st = stanceOf(o);
+    if (st === 'none' || st === 'hold' || dropped(o, attacker)) continue;
+    engage(o, attacker);
   }
 }
 
@@ -184,6 +224,14 @@ export function updateAttack(u, dt) {
       if (d.splash) splashAround(u, t, tx, ty, d.splash);
     }
     return;
+  }
+  // Luta automática: Manter posição não sai do lugar; Defensiva desiste longe do posto
+  if (u.auto && !isAggressive(u)) {
+    const st = stanceOf(u);
+    if (st === 'hold') { endFight(u); return; }
+    if (st === 'def' && u.post && Math.hypot(u.x - u.post.x, u.y - u.post.y) > STANCE.leash) {
+      u.dropId = t.id; u.dropUntil = G.time + STANCE.dropFor; endFight(u); return;
+    }
   }
   if (d.charge) u.chargeRun = (u.chargeRun || 0) + d.spd * dt;   // correndo até o alvo: junta a carga
   // Inimigo perto: persegue em linha reta
@@ -282,15 +330,41 @@ export function endFight(u) {
     u.path = findPath(u.x, u.y, { x: dest[0], y: dest[1] }, true, false, u.team) || findPath(u.x, u.y, { x: dest[0], y: dest[1], size: 1 }, false, true, u.team);
     if (u.path && u.path.length) { u.state = 'move'; u.amove = dest; u.checkTimer = 0; u.stuckCount = 0; }
     else u.amove = null;
+    return;
   }
+  // Luta automática acabou: retoma a marcha interrompida, ou a Defensiva volta ao posto
+  const back = u.resume || (u.post && Math.hypot(u.x - u.post.x, u.y - u.post.y) > 1.2 ? [Math.floor(u.post.x), Math.floor(u.post.y)] : null);
+  if (u.resume) u.post = null;   // marcha retomada: o próximo encontro mede de outro ponto
+  u.resume = null; u.auto = false;
+  if (!back) { u.post = null; return; }
+  u.path = findPath(u.x, u.y, { x: back[0], y: back[1] }, true, false, u.team) || findPath(u.x, u.y, { x: back[0], y: back[1], size: 1 }, false, true, u.team);
+  if (u.path && u.path.length) { u.state = 'move'; u.goal = back; u.checkTimer = 0; u.stuckCount = 0; u.bestD = null; u.noGain = 0; }
+  else u.post = null;
 }
 
-// Enquanto marcha ou bate num prédio, quem é agressivo olha em volta
-// (chamado a cada 0,5 s): se aparece uma unidade inimiga perto, vai lutar.
+// A cada 0,5 s, quem marcha olha em volta.
+// Agressivo (atacar movendo, atacante da IA): luta com o que aparecer a 6 casas, também batendo em prédio.
+// Ordem de mover comum (Agressiva/Defensiva): inimigo visto a até 6 casas = alerta ("!");
+// a até 3 casas = luta e depois retoma a marcha. Manter/Sem ataque e retirada ignoram.
 export function lookForFight(u) {
-  if (!isAggressive(u) || !isFighter(u) || DEF[u.type].siege) return;   // máquina segue no prédio
+  if (!isFighter(u) || DEF[u.type].siege) return;   // máquina segue no prédio
   const busyWithBuilding = u.state === 'attack' && u.target && u.target.kind === 'b';
-  if (u.state !== 'move' && !busyWithBuilding) return;
-  const e = nearestThreat(u, u.team, 6);
-  if (e) { u.state = 'attack'; u.target = e; u.path = null; u.repathTimer = 0; }
+  if (isAggressive(u)) {
+    if (u.state !== 'move' && !busyWithBuilding) return;
+    const e = nearestThreat(u, u.team, 6);
+    if (e) engage(u, e);
+    return;
+  }
+  if (busyWithBuilding && u.auto) {   // bate num prédio por conta própria e aparece tropa inimiga: vai nela
+    const e = nearestThreat(u, u.team, 6);
+    if (e) engage(u, e);
+    return;
+  }
+  if (u.state !== 'move' || u.type === 'scout' || u.noAlert > G.time) return;
+  const st = stanceOf(u);
+  if (st === 'hold' || st === 'none') return;
+  const e = threatSeen(u, STANCE.alertFar);
+  if (!e) return;
+  if (Math.hypot(e.x - u.x, e.y - u.y) <= STANCE.alertNear) { u.resume = u.goal; engage(u, e); }
+  else u.alertAt = G.time;
 }

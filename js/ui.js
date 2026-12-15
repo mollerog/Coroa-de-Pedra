@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MILL, MINE, SAW, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
+import { DEF, UNITS, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MILL, MINE, SAW, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat } from './state.js';
 import { initFog, fogView, fogOn } from './fog.js';
 import { setExplore } from './explorar.js';
@@ -279,6 +279,12 @@ function mainActions() {
     const on = scouts.every(u => u.explore);
     list.push({ id: 'explore', icon: 'scout', tile: true, cls: on ? 'on' : '', label: on ? 'Parar' : 'Explorar', sub: on ? 'explorando' : 'sozinho', title: on ? 'Parar de explorar sozinho (X)' : 'Explorar sozinho: revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base (X)' });
   }
+  const stancers = units.filter(canStance);
+  if (stancers.length) {
+    const first = stanceKey(stancers[0]), mixed = stancers.some(u => stanceKey(u) !== first);
+    const s = STANCES[first];
+    list.push({ id: 'stance', icon: 'stance_' + first, tile: true, label: mixed ? 'Mista' : s.name, sub: 'postura', title: `Postura: ${mixed ? 'mista (toque para igualar)' : s.name + ' — ' + s.tip} · toque para trocar (V)` });
+  }
   if (units.length > 1) {
     const f = FORMATIONS[prefs.formation];
     list.push({ id: 'formation', icon: 'form_' + prefs.formation, tile: true, label: f.name, sub: 'formação', title: `Formação: ${f.name} (${f.tip}) · toque para trocar (F)` });
@@ -378,6 +384,7 @@ function onActionClick(e) {
     case 'cancel': G.placing = null; G.placeAt = false; G.lineStart = null; break;
     case 'amove': G.attackMove = true; break;
     case 'formation': cycleFormation(); break;
+    case 'stance': cycleStance(); break;
     case 'explore': toggleExplore(); break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
@@ -580,6 +587,20 @@ export function cycleFormation() {
   prefs.formation = keys[(keys.indexOf(prefs.formation) + 1) % keys.length];
   const f = FORMATIONS[prefs.formation];
   toast(isTouch() ? `Formação: ${f.name}` : `Formação: ${f.name} · ${f.tip}`);
+  refreshActions();
+}
+
+// Postura do exército: Agressiva → Defensiva → Manter → Sem ataque (vale para toda a seleção; V)
+const canStance = u => u.kind === 'u' && u.team === 0 && u.type !== 'villager' && !UNITS[u.type].support && !UNITS[u.type].siege;
+const stanceKey = u => u.stance || STANCE_DEFAULT;
+export function cycleStance() {
+  const us = G.selection.filter(canStance);
+  if (!us.length) return;
+  const keys = Object.keys(STANCES), cur = stanceKey(us[0]), mixed = us.some(u => stanceKey(u) !== cur);
+  const next = mixed ? cur : keys[(keys.indexOf(cur) + 1) % keys.length];
+  us.forEach(u => { u.stance = next; });
+  const s = STANCES[next];
+  toast(isTouch() ? `Postura: ${s.name}` : `Postura: ${s.name} · ${s.tip}`);
   refreshActions();
 }
 
@@ -978,7 +999,7 @@ function setupQuickButtons() {
   };
   $('btnClear').onclick = () => { G.selection = []; G.attackMove = false; refreshActions(); updateUI(); };
   $('btnStop').onclick = () => {
-    G.selection.forEach(u => { if (u.kind === 'u' && u.team === 0) { u.state = 'idle'; u.path = null; u.target = null; u.amove = null; } });
+    G.selection.forEach(u => { if (u.kind === 'u' && u.team === 0) { u.state = 'idle'; u.path = null; u.target = null; u.amove = null; u.auto = false; u.post = null; u.resume = null; } });
     refreshActions(); updateUI();
   };
 }
