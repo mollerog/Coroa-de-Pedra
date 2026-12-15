@@ -6,17 +6,17 @@
 
 | Unidade (tipo interno) | Onde | Era | Custo | Treino (s) | Vida | Vel. | Dano | Alcance | Recarga | Visão | Bônus de dano |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Aldeão (`villager`) | Base | I | 50 comida | 10 | 25 | 1,6 | 3 | 1 | 1,2 | 5 | — |
-| Explorador (`scout`) | Base | I | 60 comida | 14 | 50 | 2,7 | 3 | 1 | 1,2 | 10 | — |
-| Lanceiro (`soldier`) | Quartel | II | 60 comida + 20 ouro | 14 | 70 | 1,45 | 6 | 1 | 1,0 | 5 | +14 vs montados |
-| Arqueiro (`archer`) | Quartel | II | 30 comida + 40 madeira | 12 | 35 | 1,5 | 6 | 5 | 1,4 | 7 | +6 vs Lanceiro, +4 vs Arqueiro a cavalo |
-| Arcabuzeiro (`arquebus`) | Quartel | V | 70 comida + 70 ouro | 20 | 60 | 1,35 | 17 | 6 | 2,8 | 7 | +6 vs montados |
-| Cavaleiro (`cavalry`) | Estábulo | III | 60 comida + 50 ouro | 18 | 90 | 2,3 | 7 | 1 | 1,1 | 6 | +6 vs Arqueiro, +6 vs Arqueiro a cavalo |
-| Arqueiro a cavalo (`horsearcher`) | Estábulo | III | 50 madeira + 70 ouro | 22 | 60 | 2,0 | 4 | 4 | 1,6 | 7 | — |
-| Lanceiro a cavalo (`lancer`) | Estábulo | IV | 70 comida + 60 ouro | 22 | 100 | 2,4 | 6 (+18 na carga) | 1 | 1,3 | 6 | — |
+| Aldeão (`villager`) | Base | I | 50 comida | 10 | 25 | 1,6 | 3 | 1 | 1,2 | 6 | — |
+| Explorador (`scout`) | Base | I | 60 comida | 14 | 50 | 2,7 | 3 | 1 | 1,2 | 12 | — |
+| Lanceiro (`soldier`) | Quartel | II | 60 comida + 20 ouro | 14 | 70 | 1,45 | 6 | 1 | 1,0 | 6,5 | +14 vs montados |
+| Arqueiro (`archer`) | Quartel | II | 30 comida + 40 madeira | 12 | 35 | 1,5 | 6 | 5 | 1,4 | 8 | +6 vs Lanceiro, +4 vs Arqueiro a cavalo |
+| Arcabuzeiro (`arquebus`) | Quartel | V | 70 comida + 70 ouro | 20 | 60 | 1,35 | 17 | 6 | 2,8 | 8 | +6 vs montados |
+| Cavaleiro (`cavalry`) | Estábulo | III | 60 comida + 50 ouro | 18 | 90 | 2,3 | 7 | 1 | 1,1 | 7 | +6 vs Arqueiro, +6 vs Arqueiro a cavalo |
+| Arqueiro a cavalo (`horsearcher`) | Estábulo | III | 50 madeira + 70 ouro | 22 | 60 | 2,0 | 4 | 4 | 1,6 | 8 | — |
+| Lanceiro a cavalo (`lancer`) | Estábulo | IV | 70 comida + 60 ouro | 22 | 100 | 2,4 | 6 (+18 na carga) | 1 | 1,3 | 7 | — |
 | Curandeiro (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
-| Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 6 | área 1,2 casa (metade do dano) |
-| Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 6 | — |
+| Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
+| Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |
 
 Todas ocupam **1 de população**.
 
@@ -35,9 +35,9 @@ Todas ocupam **1 de população**.
 Coleta, constrói, conserta. Pode atacar (dano 3), mas não recebe nenhuma pesquisa de combate e não tem armadura. Fica mais rápido com Carrinho de mão (+10%) e Carroça (+10% de novo). Pode virar **encarregado de obras**.
 
 ### Explorador
-Cavaleiro leve: o mais rápido do jogo (2,7) e a maior visão (10). Os dois lados começam com 1. Quase não luta. **Não conta como montado** (não leva o bônus contra montados e não ganha Ferraduras). O do Vermelho nunca luta e foge; o seu luta se mandado (ver [06-azul-e-vermelho.md](06-azul-e-vermelho.md)).
+Cavaleiro leve: o mais rápido do jogo (2,7) e a maior visão (12). Os dois lados começam com 1. Quase não luta. **Não conta como montado** (não leva o bônus contra montados e não ganha Ferraduras). O do Vermelho nunca luta e foge; o seu luta se mandado (ver [06-azul-e-vermelho.md](06-azul-e-vermelho.md)).
 
-**Explorar sozinho (v0.60.0, `js/explorar.js`; botão **Explorar** ou tecla **X**, só com a névoa ligada):** revela o mapa aos poucos, em anéis a partir da sua Base (16 casas, +8 a cada anel acabado), indo ao ponto não visto mais perto (grade de 6 casas, 4 s parado em cada). Nunca escolhe destino a menos de 13 casas de prédio inimigo conhecido (Torre/Balista: alcance + 7) nem perto de tropa vista ou de onde foi atacado. Tropa inimiga a ≤ 9 casas: cancela o passo e volta à Base; a ≤ 6 casas ou ao levar dano: volta à Base, espera 45 s e retoma, com o lugar proibido por 3 min; atacado 2 vezes em 5 min: desliga. Qualquer ordem sua desliga; nesse modo ele não ataca. Ao acabar o que dá para explorar, volta e avisa.
+**Explorar sozinho (v0.60.0, `js/explorar.js`; botão **Explorar** ou tecla **X**, só com a névoa ligada):** revela o mapa aos poucos, em anéis a partir da sua Base (16 casas, +8 a cada anel acabado), indo ao ponto não visto mais perto (grade de 6 casas, 4 s parado em cada). Nunca escolhe destino a menos de 15 casas de prédio inimigo conhecido (Torre/Balista: alcance + 8) nem perto de tropa vista ou de onde foi atacado. Tropa inimiga a ≤ 9 casas: cancela o passo e volta à Base; a ≤ 6 casas ou ao levar dano: volta à Base, espera 45 s e retoma, com o lugar proibido por 3 min; atacado 2 vezes em 5 min: desliga. Qualquer ordem sua desliga; nesse modo ele não ataca. Ao acabar o que dá para explorar, volta e avisa.
 
 ### Lanceiro (`soldier`)
 Infantaria barata contra montados (+14). Lança longa dá +15 de vida (também para os que já existem).

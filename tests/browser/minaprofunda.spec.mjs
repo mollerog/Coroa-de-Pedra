@@ -11,7 +11,7 @@ for (const [tipo, gives] of [['deepmine', 'gold'], ['deepquarry', 'stone']]) {
       const G = window.game.G, keep = G.buildings.find(b => b.type === 'keep');
       G.age[0] = 4;
       let spot = null;
-      for (let y = 0; y < 48 && !spot; y++) for (let x = 0; x < 48 && !spot; x++)
+      for (let y = 3; y < 45 && !spot; y++) for (let x = 3; x < 45 && !spot; x++)
         if (Math.hypot(x - keep.x, y - keep.y) > 6 && Math.hypot(x - keep.x, y - keep.y) < 20 && B.placeProblem(tipo, x, y, 0) === '') spot = [x, y];
       const b = E.addBuilding(tipo, spot[0], spot[1], 0, 1);
       const v = E.addUnit('villager', b.x - 1.5, b.y + 0.5, 0);

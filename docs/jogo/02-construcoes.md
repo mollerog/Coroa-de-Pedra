@@ -8,29 +8,29 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 | Construção (tipo interno) | Aba | Era | Custo | Obra (s) | Vida | Tamanho | Pop. | Visão |
 |---|---|---|---|---|---|---|---|---|
-| Base (`keep` / `camp`) | — | I | — | — | 800 → 2400 (muda com a era) | 4×4 | 5 | 9,5 |
-| Casa (`house`) | Economia | I | 30 madeira | 12 | 300 | 2×2 | 5 | 4 |
-| Fazenda (`farm`) | Economia | I | 60 madeira | 10 | 200 | 2×2 | — | 4 |
-| Depósito (`store`) | Economia | I | 60 madeira | 15 | 350 | 2×2 | — | 4 |
-| Mina (`mine`) | Economia | II | 75 madeira | 15 | 300 | 1×1 (em cima da jazida) | — | 4 |
-| Serraria (`sawmill`) | Economia | II | 100 madeira | 20 | 400 | 2×2 (em cima de 4 árvores) | — | 4 |
-| Mercado (`market`) | Economia | II | 175 madeira | 30 | 500 | 3×3 | — | 4 |
-| Mina profunda (`deepmine`) | Economia | IV | 200 madeira + 150 pedra | 35 | 600 | 2×2 | — | 4 |
-| Pedreira profunda (`deepquarry`) | Economia | IV | 250 madeira + 100 ouro | 35 | 600 | 2×2 | — | 4 |
-| Paliçada (`palisade`) | Defesa | I | 4 madeira por peça | 4 | 150 | 1×1 | — | 4 |
-| Portão de madeira (`gate`) | Defesa | II | 40 madeira | 14 | 500 | 1×1 | — | 4 |
-| Portão largo de madeira (`widegate`) | Defesa | II | 120 madeira (3 peças) | 14 | 500 por peça | 3 peças de 1×1 | — | 4 |
-| Muralha de pedra (`wall`) | Defesa | III | 8 pedra por peça | 8 | 700 | 1×1 | — | 4 |
-| Portão de pedra (`stonegate`) | Defesa | III | 30 madeira + 50 pedra | 18 | 1000 | 1×1 | — | 4 |
-| Portão largo de pedra (`widestonegate`) | Defesa | III | 90 madeira + 150 pedra (3 peças) | 18 | 1000 por peça | 3 peças de 1×1 | — | 4 |
-| Torre (`tower`) | Defesa | II | 50 madeira + 60 pedra | 18 | 450 | 1×1 | — | 8 |
-| Balista (`stonetower`) | Defesa | IV | 60 madeira + 150 pedra + 40 ouro | 30 | 1100 | 1×1 | — | 9 |
-| Quartel (`barracks`) | Militar | II | 150 madeira | 25 | 600 | 3×3 | — | 4 |
-| Estábulo (`stable`) | Militar | III | 150 madeira | 25 | 500 | 3×3 | — | 4 |
-| Ferreiro (`blacksmith`) | Militar | II | 120 madeira | 20 | 450 | 2×2 | — | 4 |
-| Oficina de cantaria (`masonry`) | Militar | III | 150 madeira + 100 pedra | 25 | 500 | 2×2 | — | 4 |
+| Base (`keep` / `camp`) | — | I | — | — | 800 → 2400 (muda com a era) | 4×4 | 5 | 11 |
+| Casa (`house`) | Economia | I | 30 madeira | 12 | 300 | 2×2 | 5 | 5 |
+| Fazenda (`farm`) | Economia | I | 60 madeira | 10 | 200 | 2×2 | — | 5 |
+| Depósito (`store`) | Economia | I | 60 madeira | 15 | 350 | 2×2 | — | 5 |
+| Mina (`mine`) | Economia | II | 75 madeira | 15 | 300 | 1×1 (em cima da jazida) | — | 5 |
+| Serraria (`sawmill`) | Economia | II | 100 madeira | 20 | 400 | 2×2 (em cima de 4 árvores) | — | 5 |
+| Mercado (`market`) | Economia | II | 175 madeira | 30 | 500 | 3×3 | — | 5 |
+| Mina profunda (`deepmine`) | Economia | IV | 200 madeira + 150 pedra | 35 | 600 | 2×2 | — | 5 |
+| Pedreira profunda (`deepquarry`) | Economia | IV | 250 madeira + 100 ouro | 35 | 600 | 2×2 | — | 5 |
+| Paliçada (`palisade`) | Defesa | I | 4 madeira por peça | 4 | 150 | 1×1 | — | 5 |
+| Portão de madeira (`gate`) | Defesa | II | 40 madeira | 14 | 500 | 1×1 | — | 5 |
+| Portão largo de madeira (`widegate`) | Defesa | II | 120 madeira (3 peças) | 14 | 500 por peça | 3 peças de 1×1 | — | 5 |
+| Muralha de pedra (`wall`) | Defesa | III | 8 pedra por peça | 8 | 700 | 1×1 | — | 5 |
+| Portão de pedra (`stonegate`) | Defesa | III | 30 madeira + 50 pedra | 18 | 1000 | 1×1 | — | 5 |
+| Portão largo de pedra (`widestonegate`) | Defesa | III | 90 madeira + 150 pedra (3 peças) | 18 | 1000 por peça | 3 peças de 1×1 | — | 5 |
+| Torre (`tower`) | Defesa | II | 50 madeira + 60 pedra | 18 | 450 | 1×1 | — | 9,5 |
+| Balista (`stonetower`) | Defesa | IV | 60 madeira + 150 pedra + 40 ouro | 30 | 1100 | 1×1 | — | 10 |
+| Quartel (`barracks`) | Militar | II | 150 madeira | 25 | 600 | 3×3 | — | 5 |
+| Estábulo (`stable`) | Militar | III | 150 madeira | 25 | 500 | 3×3 | — | 5 |
+| Ferreiro (`blacksmith`) | Militar | II | 120 madeira | 20 | 450 | 2×2 | — | 5 |
+| Oficina de cantaria (`masonry`) | Militar | III | 150 madeira + 100 pedra | 25 | 500 | 2×2 | — | 5 |
 | Capela (`chapel`) | Militar | III | 100 madeira + 80 pedra | 25 | 500 | 2×2 | — | 6 |
-| Oficina de cerco (`siege`) | Militar | IV | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 4 |
+| Oficina de cerco (`siege`) | Militar | IV | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 5 |
 
 ## Uma por uma
 

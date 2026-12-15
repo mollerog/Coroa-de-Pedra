@@ -382,7 +382,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { scout: 10, stonetower: 9, catapult: 6, bombard: 6, arquebus: 7, healer: 6, chapel: 6, villager: 5, soldier: 5, archer: 7, cavalry: 6, horsearcher: 7, lancer: 6, keep: 9.5, camp: 9.5, tower: 8, default: 4 };
+export const SIGHT = { scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, chapel: 6, villager: 6, soldier: 6.5, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, keep: 11, camp: 11, tower: 9.5, default: 5 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)

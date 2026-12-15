@@ -17,8 +17,8 @@ export const EXPLORE = {
   grid: 6,          // distância entre os pontos candidatos
   ring0: 16,        // raio inicial a partir da Base (casas)
   ringStep: 8,      // quanto o raio cresce quando o anel acaba
-  baseSafe: 13,     // distância mínima de prédio inimigo conhecido
-  towerExtra: 7,    // torre/balista: alcance + isto
+  baseSafe: 15,     // distância mínima de prédio inimigo conhecido
+  towerExtra: 8,    // torre/balista: alcance + isto
   troopSee: 9,      // tropa inimiga vista a menos disso: cancela o passo
   troopHit: 6,      // tropa inimiga a menos disso: recua
   pause: 4,         // s parado em cada ponto
