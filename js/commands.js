@@ -31,6 +31,7 @@ export function commandAt(sx, sy) {
   if (G.spectate) return false;   // Debug IAs: você só assiste
   const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
   if (!units.length) return false;
+  units.forEach(u => { u.explore = false; });   // ordem sua interrompe o Explorar
   const [wx, wy] = screenToWorld(sx, sy);
   const tx = Math.floor(wx), ty = Math.floor(wy);
   if (!inBounds(tx, ty)) return true;
@@ -109,6 +110,7 @@ export function attackMoveAt(sx, sy) {
   const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
   const military = units.filter(u => u.type !== 'villager');
   if (!military.length) return;
+  military.forEach(u => { u.explore = false; });
   const [wx, wy] = screenToWorld(sx, sy);
   const tx = Math.floor(wx), ty = Math.floor(wy);
   if (!inBounds(tx, ty)) return;

@@ -14,6 +14,7 @@ import { toast } from './ui.js';
 import { tileSeen } from './fog.js';
 import { sfx } from './audio.js';
 import { hint } from './dicas.js';
+import { updateScout } from './explorar.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
@@ -23,6 +24,7 @@ export function updateUnit(u, dt) {
   u.working = false;
   if (u.hitFlash > 0) u.hitFlash -= dt;
   if (u.attackAnim > 0) u.attackAnim -= dt;
+  if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
 
   // A cada 0,5 s, unidades militares paradas procuram inimigos por perto;
   // as que marcham para lutar também olham em volta
@@ -30,12 +32,12 @@ export function updateUnit(u, dt) {
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
     if (DEF[u.type].heal) healerThink(u);
-    else if (u.state === 'idle' && isFighter(u)) {
+    else if (u.state === 'idle' && isFighter(u) && !u.explore) {
       // sua máquina de cerco: o que estiver ao alcance, prédio primeiro
       const e = u.team === 0 && DEF[u.type].siege ? siegeTarget(u) : nearestThreat(u, u.team, aiTeam(u.team) ? 7 : 6);
       if (e) { u.state = 'attack'; u.target = e; u.path = null; }
       else if (u.raider) raid(u);
-    } else if (isFighter(u)) lookForFight(u);
+    } else if (isFighter(u) && !u.explore) lookForFight(u);
   }
 
   switch (u.state) {

@@ -4,7 +4,8 @@
 // =====================================================================
 import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MILL, MINE, SAW, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat } from './state.js';
-import { initFog, fogView } from './fog.js';
+import { initFog, fogView, fogOn } from './fog.js';
+import { setExplore } from './explorar.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
 import { centerOn } from './camera.js';
@@ -273,6 +274,11 @@ function mainActions() {
     });
   }
   if (units.some(u => u.type !== 'villager' && !UNITS[u.type].support)) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
+  const scouts = units.filter(u => u.type === 'scout');
+  if (scouts.length && fogOn()) {
+    const on = scouts.every(u => u.explore);
+    list.push({ id: 'explore', icon: 'scout', tile: true, cls: on ? 'on' : '', label: on ? 'Parar' : 'Explorar', sub: on ? 'explorando' : 'sozinho', title: on ? 'Parar de explorar sozinho (X)' : 'Explorar sozinho: revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base (X)' });
+  }
   if (units.length > 1) {
     const f = FORMATIONS[prefs.formation];
     list.push({ id: 'formation', icon: 'form_' + prefs.formation, tile: true, label: f.name, sub: 'formação', title: `Formação: ${f.name} (${f.tip}) · toque para trocar (F)` });
@@ -372,6 +378,7 @@ function onActionClick(e) {
     case 'cancel': G.placing = null; G.placeAt = false; G.lineStart = null; break;
     case 'amove': G.attackMove = true; break;
     case 'formation': cycleFormation(); break;
+    case 'explore': toggleExplore(); break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
       if (overMax(0, arg)) { toast(`Limite de ${BUILDINGS[arg].max} ${BUILDINGS[arg].name} por jogador`); return; }
@@ -816,6 +823,12 @@ export function decorateStatic() {
 // ---------- botões rápidos ----------
 // Centraliza a câmera no castelo. Com select = true, também seleciona
 // o castelo (para treinar aldeões rápido).
+export function toggleExplore() {
+  const scouts = G.selection.filter(u => u.kind === 'u' && u.team === 0 && u.type === 'scout');
+  if (!scouts.length) return;
+  setExplore(scouts, !scouts.every(u => u.explore));
+  refreshActions();
+}
 export function goHome(select = false) {
   const keep = G.buildings.find(b => b.type === 'keep');
   if (!keep) return;
@@ -984,7 +997,7 @@ const CONTROLS_HTML = `
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
   <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
   <li>F: trocar a formação do grupo (Retângulo, Linha, Coluna, Caixa, Espalhada); vale para a próxima ordem</li>
-  <li>H: base · C: encarregados de obras (dois toques vão até eles) · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
+  <li>X: Explorador explora sozinho (revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua para) · H: base · C: encarregados de obras (dois toques vão até eles) · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); R espelha o prédio (só o desenho) · clique direito ou Esc para · + / −: velocidade do jogo</li>
@@ -1000,6 +1013,7 @@ const CONTROLS_HTML = `
   <li>Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem</li>
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
+  <li>Explorar (com o Explorador selecionado): ele revela o mapa sozinho, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua interrompe</li>
   <li>Formação (com 2 ou mais unidades): troca entre Retângulo, Linha, Coluna, Caixa e Espalhada; vale para a próxima ordem</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme; Espelhar vira o desenho do prédio (depois de confirmar, sai do modo de construção)</li>
   <li>Era II: Mina (toque numa jazida de ouro ou de pedra), Mercado e pesquisas de coleta na Base e no Depósito</li>

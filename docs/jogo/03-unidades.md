@@ -37,6 +37,8 @@ Coleta, constrói, conserta. Pode atacar (dano 3), mas não recebe nenhuma pesqu
 ### Explorador
 Cavaleiro leve: o mais rápido do jogo (2,7) e a maior visão (10). Os dois lados começam com 1. Quase não luta. **Não conta como montado** (não leva o bônus contra montados e não ganha Ferraduras). O do Vermelho nunca luta e foge; o seu luta se mandado (ver [06-azul-e-vermelho.md](06-azul-e-vermelho.md)).
 
+**Explorar sozinho (v0.60.0, `js/explorar.js`; botão **Explorar** ou tecla **X**, só com a névoa ligada):** revela o mapa aos poucos, em anéis a partir da sua Base (16 casas, +8 a cada anel acabado), indo ao ponto não visto mais perto (grade de 6 casas, 4 s parado em cada). Nunca escolhe destino a menos de 13 casas de prédio inimigo conhecido (Torre/Balista: alcance + 7) nem perto de tropa vista ou de onde foi atacado. Tropa inimiga a ≤ 9 casas: cancela o passo e volta à Base; a ≤ 6 casas ou ao levar dano: volta à Base, espera 45 s e retoma, com o lugar proibido por 3 min; atacado 2 vezes em 5 min: desliga. Qualquer ordem sua desliga; nesse modo ele não ataca. Ao acabar o que dá para explorar, volta e avisa.
+
 ### Lanceiro (`soldier`)
 Infantaria barata contra montados (+14). Lança longa dá +15 de vida (também para os que já existem).
 

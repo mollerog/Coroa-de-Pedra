@@ -52,7 +52,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (populaç
 
 - Toque seleciona (toque duplo: todas do mesmo tipo). Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem.
 - **▢ Área**: arrasta o dedo para selecionar várias. **⚔ Atacar** + toque no destino: atacar movendo.
-- **Formação** (com 2 ou mais unidades). **Bandeira** (com prédio selecionado): ponto de reunião.
+- **Explorar** (com o Explorador selecionado; no PC, tecla X): ele explora sozinho, longe do inimigo. **Formação** (com 2 ou mais unidades). **Bandeira** (com prédio selecionado): ponto de reunião.
 - Construir: escolhe, toca no mapa e confirma; **Espelhar** vira o desenho. Muralha: toca no começo, no fim e confirma (**Girar** muda a peça solta ou o portão).
 - **Grupo**: escolhe a vaga; os atalhos ficam no alto da tela.
 - Um dedo move a câmera; pinça dá zoom.

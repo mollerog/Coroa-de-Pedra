@@ -34,6 +34,8 @@ const HINTS = {
     : 'Curandeiro: selecione-o e clique direito numa tropa ferida para curar. Ele não luta: deixe atrás do exército.' },
   wall: { ...base, text: () => 'Muralha: o Portão vai em cima de uma peça de muralha, e só as suas tropas passam por ele. Sem portão, nem você passa.' },
   fog: { ...base, taught: true, text: () => 'Névoa de guerra: você só vê onde suas unidades enxergam. O preto é inexplorado: mande o Explorador (ou um soldado) revelar o mapa.' },
+  explore: { ...base, prio: 4, valid: () => G.units.some(u => u.team === 0 && u.type === 'scout' && !u.explore),
+    text: () => `Seu Explorador pode explorar sozinho: selecione-o e use o botão Explorar${touch() ? '' : ' (X)'}. Ele evita o inimigo e volta à Base se for atacado.` },
   autosave: { ...base, prio: 5, text: () => 'A partida é salva sozinha: dá para fechar e continuar depois pelo botão Continuar do menu inicial.' },
 };
 // Uma dica por era (a Era II o tutorial já mostrou)
