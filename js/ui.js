@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MILL, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
+import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MILL, MINE, SAW, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat } from './state.js';
 import { initFog, fogView } from './fog.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
@@ -14,7 +14,7 @@ import { kill } from './entities.js';
 import { mapCode, parseMapCode, MAP_GEN } from './map.js';
 import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder } from './buildings.js';
 import { screenToWorld } from './camera.js';
-import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, touches } from './units.js';
+import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
 import { rangeOf, isFighter } from './combat.js';
 import { markTutorial, skipStep, TUTORIAL_SUMMARY } from './tutorial.js';
 import { resetHints, hintsHtml, setupHintsOptions } from './dicas.js';
@@ -284,7 +284,7 @@ function mainActions() {
 function readyActions(b, fix) {
   if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b)]; return fix ? [fix, ...l] : l; }
   if (BUILDINGS[b.type].research) return fix ? [fix, ...researchActions(b)] : researchActions(b);
-  if (b.type === 'store') return fix ? [fix, ...cityTiles(b)] : cityTiles(b);
+  if (['store', 'mill', 'sawmill', 'mine'].includes(b.type)) return fix ? [fix, ...cityTiles(b)] : cityTiles(b);
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
@@ -515,7 +515,12 @@ function singleSelectionHtml(e) {
   if (e.type === 'mine') {
     const r = oreOf(e), n = r ? G.units.filter(u => u.state === 'gather' && u.target === r).length : 0;
     const what = RESOURCE_NAMES[e.ore || 'gold'];
-    return `${head}<small>restam ${r ? r.amount : 0} de ${what} · ${n} minerando · ${what} 25% mais rápido</small>`;
+    return `${head}<small>restam ${r ? r.amount : 0} de ${what} · ${n} minerando · ${what} ${Math.round((MINE.speed[mineTier(e.team) - 1] - 1) * 100)}% mais rápido</small>`;
+  }
+  if (e.type === 'sawmill') {
+    const left = (e.treeIds || []).map(id => G.resources.find(r => r.id === id && !r.dead)).filter(Boolean), wood = left.reduce((s, r) => s + r.amount, 0);
+    const pct = Math.round((SAW.speed[sawTier(e.team) - 1] - 1) * 100);
+    return `${head}<small>restam ${wood} de madeira em ${left.length} de 4 árvores${pct ? ` · corte ${pct}% mais rápido` : ''}</small>`;
   }
   if (BUILDINGS[e.type].deep) {
     const n = G.units.filter(u => u.state === 'gather' && u.target === e).length, what = RESOURCE_NAMES[BUILDINGS[e.type].gives];

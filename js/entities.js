@@ -28,7 +28,11 @@ export function addBuilding(type, x, y, team, progress) {
     maxHp: maxHpFor(team, type), hp: progress ? maxHpFor(team, type) : maxHpFor(team, type) * 0.1, progress,
     queue: [], queueTime: 0, cooldown: 0,
   };
-  if (!d.onOre) markTiles(b, b);
+  if (!d.onOre && !d.onTree) markTiles(b, b);
+  else if (d.onTree) {   // Serraria: fica em cima de 4 árvores; as casas continuam sendo das árvores
+    b.treeIds = [];
+    for (let j = y; j < y + d.size; j++) for (let i = x; i < x + d.size; i++) { const r = G.objectAt[tileIndex(i, j)]; if (r && r.kind === 'r' && r.type === 'tree') { b.treeIds.push(r.id); r.sawId = b.id; } }
+  }
   else { const r = G.objectAt[tileIndex(x, y)]; if (r && r.kind === 'r') { b.oreId = r.id; b.ore = r.type; r.mineId = b.id; } }   // a mina fica em cima da jazida: a casa continua sendo da jazida
   if (G.stumps) G.stumps = G.stumps.filter(([sx, sy]) => sx < x || sy < y || sx >= x + d.size || sy >= y + d.size);   // obra em cima do toco: ele some
   G.buildings.push(b);
@@ -66,8 +70,10 @@ export function kill(e) {
     G.units = G.units.filter(o => o !== e);
   } else if (e.kind === 'b') {
     G.buildings = G.buildings.filter(o => o !== e);
-    if (!DEF[e.type].onOre) markTiles(e, null);
-    if (!e.walkable && !DEF[e.type].onOre) (G.freed ||= []).push({ x: e.x, y: e.y, size: e.size });   // bloqueio caiu: refaz caminhos afetados (repathFreed)
+    const over = DEF[e.type].onOre || DEF[e.type].onTree;   // Mina e Serraria ficam em cima de recurso: as casas não são delas
+    if (!over) markTiles(e, null);
+    if (!e.walkable && !over) (G.freed ||= []).push({ x: e.x, y: e.y, size: e.size });   // bloqueio caiu: refaz caminhos afetados (repathFreed)
+    else if (DEF[e.type].onTree) { for (const r of G.resources) if (r.sawId === e.id) delete r.sawId; }
     else { const r = G.resources.find(o => o.id === e.oreId); if (r) delete r.mineId; }
     // pronto: vira ruína por 10 s (só desenho, ver drawRuin); obra: só a poeira
     if (e.progress >= 1 && !e.walkable) G.effects.push({ kind: 'ruin', x: e.x, y: e.y, size: e.size, type: e.type, seed: e.id, era: e.era || (G.age ? G.age[e.team] : 1), t: 0, duration: RUIN_TIME });
@@ -85,7 +91,10 @@ export function removeResource(r) {
   // jazida acabou: a mina em cima dela vai junto
   const m = r.mineId && G.buildings.find(b => b.id === r.mineId && !b.dead);
   if (m) { if (m.team === 0) toast('Jazida esgotada: a mina fechou'); kill(m); }
+  // árvore sob a Serraria: ela fecha quando as 4 acabam
+  const sw = r.sawId && G.buildings.find(b => b.id === r.sawId && !b.dead);
   G.resources = G.resources.filter(o => o !== r);
+  if (sw && !sw.treeIds.some(id => G.resources.some(o => o.id === id))) { if (sw.team === 0) toast('Árvores acabaram: a serraria fechou'); kill(sw); }
   markTiles(r, null);
   G.selection = G.selection.filter(o => o !== r);
   redrawMinimapTiles(r);

@@ -12,6 +12,9 @@ import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep
 import { RESOURCE_SEARCH_RADIUS, DEEP_MINE } from './config.js';
 import { toast } from './ui.js';
 
+// Uma das árvores vivas sob a serraria
+const sawTree = b => (b.treeIds || []).map(id => G.resources.find(r => r.id === id && !r.dead)).find(Boolean) || null;
+
 function nearestBerry(near) {
   let best = null, bestD = RESOURCE_SEARCH_RADIUS;
   for (const r of G.resources) {
@@ -67,6 +70,7 @@ export function commandAt(sx, sy) {
       if (target.progress < 1) startBuild(u, target);                // ajudar na obra
       else if (target.hp < target.maxHp) startBuild(u, target);   // consertar (também a Fazenda; se carrega algo e é Base/Depósito, entrega ao chegar)
       else if (target.type === 'mine' && oreOf(target)) startGather(u, oreOf(target));   // minerar
+      else if (target.type === 'sawmill' && sawTree(target)) startGather(u, sawTree(target));   // cortar as árvores da serraria
       else if (DEF[target.type].deep) {                               // mina/pedreira profunda: até 3; os outros vão para outra
         const m = minersAt(target, u) < DEEP_MINE.workers ? target : findFreeDeep({ x: target.x + 1, y: target.y + 1 }, u, RESOURCE_SEARCH_RADIUS, target.type);
         if (m) startGather(u, m); else { others.push(u); deepFull = true; }

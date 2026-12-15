@@ -99,5 +99,7 @@ export const maxHpFor = (team, type) => Math.round(DEF[type].hp * (MASONRY.types
 export const stoneSpeed = b => MASONRY.types.includes(b.type) && cityOn(b.team, 'mortar') ? MASONRY.speed : 1;
 
 // Mina em cima de uma jazida (pronta ou em obra) e a jazida de uma mina
+// Serraria em cima da árvore (ou null); `sawId` marca as 4 árvores sob ela
+export const sawAt = r => (r && r.sawId && G.buildings.find(b => b.id === r.sawId && !b.dead)) || null;
 export const mineAt = r => (r && r.mineId && G.buildings.find(b => b.id === r.mineId && !b.dead)) || null;
 export const oreOf = b => (b && b.oreId && G.resources.find(r => r.id === b.oreId && !r.dead)) || null;

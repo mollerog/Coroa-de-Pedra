@@ -55,7 +55,7 @@ function drawBody(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
   if (mlvl) drawPlinth(b, mlvl);
   const lvl = damageLevel(b);
@@ -77,6 +77,7 @@ export function buildingSig(b) {
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
   if (b.type === 'mill') sig += '|m' + (cityOn(b.team, 'windmill') ? 3 : cityOn(b.team, 'millstone') ? 2 : 1);   // velas por nível
+  if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
   const mlvl = masonryLevel(b);
@@ -774,6 +775,44 @@ function drawMarket(b) {
 // Moinho (2x2): torre de moinho com as velas na face da direita. A forma é sempre a mesma;
 // o material segue a era (II tábuas · III enxaimel e telha · IV pedra e ardósia · V pedra
 // lavrada e dourado) e as velas crescem com as pesquisas (Mó de pedra, Moinho de vento).
+// Serraria (2x2, Era II+): telheiro aberto sobre o bosque, com a serra no meio, toras e tábuas na frente.
+// II esteios de tronco e tabuinhas · III fundo de enxaimel e telha · IV esteios de pedra e ardósia · V pedra lavrada.
+// Nível da serra: 1 só lâmina · 2 (vaivém) moldura que corre · 3 (hidráulica) roda d'água na lateral.
+function drawSawmill(b) {
+  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom, tier = cityOn(team, 'hydrosaw') ? 3 : cityOn(team, 'pitsaw') ? 2 : 1;
+  floor(x, y, 2, 2, SHADOW);
+  floor(x + 0.06, y + 0.06, 1.88, 1.88, 'rgba(178,140,86,.6)');   // serragem
+  const X = x + 0.2, Y = y + 0.15, W = 1.6, D = 1.15, F = Y + D, R = X + W, H = [0, 0, 15, 16, 17, 22][era];
+  const post = era >= 5 ? ASHLAR : era === 4 ? STONE : LOG, back = era === 3 ? PLASTER : era >= 4 ? post : WOOD;
+  for (const [i, j] of [[X, Y], [R - 0.14, Y]]) box(i, j, 0.14, 0.14, H, post);
+  box(X + 0.14, Y + 0.02, W - 0.28, 0.1, H * 0.6, back);   // fundo baixo
+  if (era === 3) halfTimber(X + 0.14, Y + 0.02, W - 0.28, 0.1, 0, H * 0.6);
+  // o cavalete e o tronco sendo serrado
+  box(X + 0.3, Y + 0.5, 0.08, 0.3, 4, WOOD_DARK); box(X + W - 0.38, Y + 0.5, 0.08, 0.3, 4, WOOD_DARK);
+  box(X + 0.22, Y + 0.54, W - 0.44, 0.22, 3.4, LOG, 4);
+  const cx = X + W / 2, blade = ['#d5d9de', '#b4b9bf', '#979ca3'];
+  box(cx - 0.03, Y + 0.46, 0.06, 0.3, tier === 1 ? 10 : 12, blade, 3);
+  if (tier >= 2) {   // moldura do vaivém: dois montantes e travessa
+    box(cx - 0.2, Y + 0.44, 0.05, 0.05, 14, WOOD_DARK); box(cx + 0.15, Y + 0.44, 0.05, 0.05, 14, WOOD_DARK); box(cx - 0.2, Y + 0.44, 0.4, 0.05, 1.6, WOOD_DARK, 13);
+  }
+  if (tier >= 3) {   // roda d'água na face da direita, ligada por um eixo
+    const c = lift(R + 0.16, Y + D / 2, 9), rr = 8.5 * z;
+    ctx.strokeStyle = '#4f3620'; ctx.lineWidth = 1.6 * z; ctx.beginPath(); ctx.arc(c[0], c[1], rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 1.1 * z; ctx.beginPath(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4 + G.time * 0.8 * 0; ctx.moveTo(c[0] - Math.cos(a) * rr, c[1] - Math.sin(a) * rr); ctx.lineTo(c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr); } ctx.stroke();
+    ellipse(c[0], c[1], 1.8 * z, 1.8 * z, GILT[0]);
+    const tr = worldToScreen(R + 0.2, Y + D / 2 + 0.55); ellipse(tr[0], tr[1] - 1 * z, 8 * z, 3 * z, '#5aa6d6');
+  }
+  for (const [i, j] of [[X, F - 0.14], [R - 0.14, F - 0.14]]) box(i, j, 0.14, 0.14, H, post);
+  // toras e tábuas na frente
+  box(x + 0.25, y + 1.62, 0.9, 0.2, 3.6, LOG); box(x + 0.3, y + 1.62, 0.8, 0.2, 3.2, LOG, 3.6);
+  box(x + 1.2, y + 1.55, 0.6, 0.3, 5.5, WOOD); box(x + 1.22, y + 1.57, 0.56, 0.26, 0.8, WOOD_DARK, 5.5);
+  const RF = eraRoof(era);
+  gable(X - 0.12, Y - 0.12, W + 0.24, D + 0.24, H, 12, RF[0], RF[1], eraEnd(era), 'x');
+  if (era >= 5) { finial(R + 0.12, Y + D / 2, H + 12); finial(X - 0.12, Y + D / 2, H + 12); }
+  if (era >= 4) banner(X + 0.14 + 0.02, F + 0.003, H - 1, 8, team, era >= 5);
+  else flag(worldToScreen(R - 0.07, F - 0.07), 24, TEAM_COLORS[team], G.time + b.id);
+}
+
 function drawMill(b) {
   const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom, tier = cityOn(team, 'windmill') ? 3 : cityOn(team, 'millstone') ? 2 : 1;
   floor(x, y, 2, 2, SHADOW);
@@ -1346,7 +1385,7 @@ const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], stable: [0.2, 18],
-  blacksmith: [0.2, 18], masonry: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], tower: [0.2, 26], stonetower: [0.15, 30],
+  blacksmith: [0.2, 18], masonry: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
 const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;

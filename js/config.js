@@ -272,6 +272,9 @@ export const BUILDINGS = {
   // Pedreira profunda: o mesmo da Mina profunda, mas dá pedra sem fim (pedido do usuário).
   deepquarry: { name: 'Pedreira profunda', short: 'Pedreira', hp: 600, size: 2, cost: { wood: 250, gold: 100 }, buildTime: 35, age: 4, deep: true, gives: 'stone', max: 2 },
   // Moinho: as Fazendas suas que encostam nele (também na diagonal, até 8) são colhidas mais rápido (ver MILL).
+  // Serraria: vai EM CIMA de 4 árvores vivas em quadrado (onTree), sem ocupar as casas; as 4 árvores passam de 100 para 300 de madeira (uma vez
+  // por árvore) e a pesquisa dá mais madeira e corte mais rápido (ver SAW). Não é ponto de entrega. Acaba quando as 4 árvores acabam.
+  sawmill:  { name: 'Serraria',          hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2, onTree: true },
   mill:     { name: 'Moinho',            hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2 },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
@@ -312,6 +315,14 @@ export const CITY_TECHS = {
     desc: 'Toda a cavalaria (Cavaleiro, Arqueiro e Lanceiro a cavalo) 15% mais rápida.' },
   herbs:   { name: 'Ervas medicinais', short: 'Ervas', at: 'chapel', icon: 'herbs', age: 3, time: 30, cost: { food: 100, gold: 100 },
     desc: 'Curandeiro e Capela curam 50% mais.' },
+  pitsaw: { name: 'Serra de vaivém', short: 'Vaivém', at: 'sawmill', icon: 'pitsaw', age: 3, time: 35, cost: { wood: 150, gold: 75 },
+    desc: 'Árvores da Serraria: +25% de madeira no que resta e corte 15% mais rápido.' },
+  hydrosaw: { name: 'Serra hidráulica', short: 'Hidráulica', at: 'sawmill', icon: 'hydrosaw', age: 4, time: 45, cost: { wood: 250, gold: 150 }, needs: 'pitsaw',
+    desc: 'Árvores da Serraria: mais +25% de madeira no que resta e corte 30% mais rápido (no total).' },
+  galleries: { name: 'Galerias', short: 'Galerias', at: 'mine', icon: 'galleries', age: 3, time: 35, cost: { wood: 200, gold: 100 },
+    desc: 'Jazidas com Mina: +25% no que resta e coleta 40% mais rápida (em vez de 25%).' },
+  richvein: { name: 'Veio rico', short: 'Veio rico', at: 'mine', icon: 'richvein', age: 4, time: 45, cost: { wood: 300, gold: 200 }, needs: 'galleries',
+    desc: 'Jazidas com Mina: mais +25% no que resta e coleta 55% mais rápida (no total).' },
   millstone: { name: 'Mó de pedra', short: 'Mó', at: 'mill', icon: 'millstone', age: 3, time: 30, cost: { wood: 150, gold: 75 },
     desc: 'As Fazendas coladas no Moinho são colhidas 30% mais rápido (em vez de 15%).' },
   windmill: { name: 'Moinho de vento', short: 'Vento', at: 'mill', icon: 'windmill', age: 4, time: 40, cost: { wood: 250, gold: 150 }, needs: 'millstone',
@@ -356,7 +367,7 @@ export const SIGHT = { scout: 10, stonetower: 9, catapult: 6, bombard: 6, arqueb
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
-  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'store', 'mine', 'market', 'deepmine', 'deepquarry'] },
+  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'store', 'mine', 'market', 'deepmine', 'deepquarry'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower'] },
   mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege'] },
 };
@@ -387,8 +398,11 @@ export const DEEP_MINE = { gatherTime: 1.8, workers: 3 };
 // comprar custa "buy" de ouro (começa 100, sobe 4 por compra, máximo 250).
 // Os preços voltam ao normal aos poucos (1 ponto a cada "recover" segundos). Por time.
 export const MARKET = { lot: 100, sell: 70, buy: 100, step: 4, minSell: 25, maxBuy: 250, recover: 6 };
-// Mina na jazida: a jazida rende +50% (só uma vez) e quem é do time da mina tira ouro 25% mais rápido
-export const MINE = { amount: 1.5, speed: 1.25 };
+// Mina na jazida: a jazida rende +50% (só uma vez) e quem é do time da mina tira 25% mais rápido;
+// Galerias (Era III) e Veio rico (Era IV): +25% do que resta (uma vez por nível e jazida) e velocidade 40% / 55%
+export const MINE = { amount: 1.5, speed: [1.25, 1.40, 1.55], more: 1.25 };
+// Serraria: as 4 árvores sob ela passam de 100 para 300 (uma vez); pesquisas: +25% do que resta e velocidade de corte por nível
+export const SAW = { amount: 3, speed: [1, 1.15, 1.30], more: 1.25 };
 
 // Textos
 export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro', stone: 'pedra' };

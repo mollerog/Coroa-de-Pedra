@@ -48,13 +48,17 @@ Feitas em prédios diferentes; na Base, ela para de treinar enquanto pesquisa. "
 | Carroça (`cart`) | Base | IV | 300 comida + 150 madeira | 45 | Carrinho de mão | Carga +5 (20) e aldeão mais 10% rápido |
 | Arco longo (`longbow`) | Quartel | IV | 200 madeira + 150 ouro | 45 | — | Arqueiro (a pé) +1 de alcance |
 | Rotação de culturas (`rotation`) | Depósito | IV | 250 madeira + 100 ouro | 40 | Arado | Fazenda +100 por plantio (Arado + Rotação: 300 → 500) |
+| Serra de vaivém (`pitsaw`) | Serraria | III | 150 madeira + 75 ouro | 35 | — | Árvores sob a Serraria: +25% da madeira que resta e corte ×1,15 |
+| Serra hidráulica (`hydrosaw`) | Serraria | IV | 250 madeira + 150 ouro | 45 | Serra de vaivém | Mais +25% do que resta e corte ×1,30 (no total) |
+| Galerias (`galleries`) | Mina | III | 200 madeira + 100 ouro | 35 | — | Jazidas com Mina: +25% do que resta e coleta ×1,40 (em vez de ×1,25) |
+| Veio rico (`richvein`) | Mina | IV | 300 madeira + 200 ouro | 45 | Galerias | Mais +25% do que resta e coleta ×1,55 (no total) |
 | Moinho de vento (`windmill`) | Moinho | IV | 250 madeira + 150 ouro | 40 | Mó de pedra | Fazendas coladas no Moinho +40% de velocidade |
 | Barda (`barding`) | Estábulo | IV | 250 comida + 150 ouro | 45 | — | Cavaleiro +20 de vida (os que já existem também) |
 | Contrapeso (`counterweight`) | Oficina de cerco | V | 200 madeira + 200 ouro | 50 | — | Catapulta 7 → 8 de alcance |
 
 ### Como os bônus se somam
 
-- Ritmo de coleta: as pesquisas multiplicam (Machado + Serra = ×1,15 × 1,15 ≈ ×1,32). Na jazida com a sua Mina, multiplica mais ×1,25.
+- Ritmo de coleta: as pesquisas multiplicam (Machado + Serra = ×1,15 × 1,15 ≈ ×1,32). Na jazida com a sua Mina, multiplica mais ×1,25 (×1,40 com Galerias, ×1,55 com Veio rico); nas árvores sob a sua Serraria, ×1,15 (Serra de vaivém) ou ×1,30 (Serra hidráulica). O "+25% do que resta" vale uma vez por nível e por jazida/árvore (flags `mineTier`/`sawTier`), também no que já existe, e não repete ao derrubar e refazer a Mina/Serraria.
 - Velocidade do aldeão: Carrinho ×1,1 e Carroça ×1,1 (≈ ×1,21).
 - Arado e Rotação valem a partir do próximo plantio de cada Fazenda.
 
