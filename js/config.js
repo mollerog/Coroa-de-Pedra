@@ -295,6 +295,8 @@ export const BUILDINGS = {
   // por árvore) e a pesquisa dá mais madeira e corte mais rápido (ver SAW). Não é ponto de entrega. Acaba quando as 4 árvores acabam.
   sawmill:  { name: 'Serraria',          hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2, onTree: true },
   mill:     { name: 'Moinho',            hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2 },
+  // Torre de vigia (Era II): não ataca; enxerga longe (ver WATCH) e avisa quando inimigos chegam perto.
+  watch:    { name: 'Torre de vigia', short: 'Vigia', hp: 270, size: 1, cost: { wood: 80, stone: 25 }, buildTime: 16, age: 2 },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -342,6 +344,12 @@ export const CITY_TECHS = {
     desc: 'Jazidas com Mina: +25% no que resta e coleta 40% mais rápida (em vez de 25%).' },
   richvein: { name: 'Veio rico', short: 'Veio rico', at: 'mine', icon: 'richvein', age: 4, time: 45, cost: { wood: 300, gold: 200 }, needs: 'galleries',
     desc: 'Jazidas com Mina: mais +25% no que resta e coleta 55% mais rápida (no total).' },
+  lookout: { name: 'Atalaia alta', short: 'Atalaia', at: 'watch', icon: 'lookout', age: 3, time: 30, cost: { wood: 100, stone: 50 },
+    desc: 'Torres de vigia enxergam 16 casas em vez de 14.' },
+  bell: { name: 'Sino de alarme', short: 'Sino', at: 'watch', icon: 'bell', age: 4, time: 35, cost: { wood: 150, gold: 100 }, needs: 'lookout',
+    desc: 'Torres de vigia avisam também de um inimigo sozinho (inclusive Explorador), não só de grupos.' },
+  spyglass: { name: 'Luneta', short: 'Luneta', at: 'watch', icon: 'spyglass', age: 5, time: 40, cost: { wood: 200, gold: 150 }, needs: 'bell',
+    desc: 'Torres de vigia enxergam 18 casas.' },
   millstone: { name: 'Mó de pedra', short: 'Mó', at: 'mill', icon: 'millstone', age: 3, time: 30, cost: { wood: 150, gold: 75 },
     desc: 'As Fazendas coladas no Moinho são colhidas 30% mais rápido (em vez de 15%).' },
   windmill: { name: 'Moinho de vento', short: 'Vento', at: 'mill', icon: 'windmill', age: 4, time: 40, cost: { wood: 250, gold: 150 }, needs: 'millstone',
@@ -388,7 +396,7 @@ export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stabl
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'store', 'mine', 'market', 'deepmine', 'deepquarry'] },
-  def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower'] },
+  def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
   mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege'] },
 };
 
@@ -422,6 +430,9 @@ export const MARKET = { lot: 100, sell: 70, buy: 100, step: 4, minSell: 25, maxB
 // Galerias (Era III) e Veio rico (Era IV): +25% do que resta (uma vez por nível e jazida) e velocidade 40% / 55%
 export const MINE = { amount: 1.5, speed: [1.25, 1.40, 1.55], more: 1.25 };
 // Serraria: as 4 árvores sob ela passam de 100 para 300 (uma vez); pesquisas: +25% do que resta e velocidade de corte por nível
+// Torre de vigia: visão por nível (base, Atalaia alta, Luneta); aviso a cada `cooldown` s por torre; sem o Sino de alarme só avisa com
+// `group` ou mais inimigos (o Explorador não conta); com o Sino, qualquer um (Explorador também).
+export const WATCH = { sight: [14, 16, 18], cooldown: 20, group: 2, every: 0.5 };
 export const SAW = { amount: 3, speed: [1, 1.15, 1.30], more: 1.25 };
 
 // Textos

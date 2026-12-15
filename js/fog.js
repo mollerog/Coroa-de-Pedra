@@ -7,7 +7,7 @@
 // A névoa vale só para você: o inimigo (IA) joga sem ela.
 // =====================================================================
 import { MAP_SIZE as N, SIGHT } from './config.js';
-import { G, tileIndex, inBounds } from './state.js';
+import { G, tileIndex, inBounds, sightOf } from './state.js';
 
 export const fogOn = () => !!(G && G.fog && G.fog.on);
 
@@ -92,7 +92,7 @@ export function updateFog(dt, force = false) {
   f.timer = 0.2;
   f.vis.fill(0);
   for (const u of G.units) if (u.team === (f.team || 0)) stamp(f, u.x, u.y, SIGHT[u.type] || SIGHT.default);
-  for (const b of G.buildings) if (b.team === (f.team || 0)) stamp(f, b.x + b.size / 2, b.y + b.size / 2, (SIGHT[b.type] || SIGHT.default) + b.size / 2);
+  for (const b of G.buildings) if (b.team === (f.team || 0)) stamp(f, b.x + b.size / 2, b.y + b.size / 2, sightOf(b) + b.size / 2);
   updateMemory();
 }
 

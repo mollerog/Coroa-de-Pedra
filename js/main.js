@@ -5,6 +5,7 @@
 // =====================================================================
 import { G, cam, view, app, prefs, infinite, cheat } from './state.js';
 import { initFog, updateFog } from './fog.js';
+import { updateWatch } from './vigia.js';
 import { initIntel } from './intel.js';
 import { saveGame, loadGame, clearSave } from './save.js';
 import { unlockAudio } from './audio.js';
@@ -108,6 +109,7 @@ function updateGame(dt) {
   for (const u of [...G.units]) if (!u.dead) updateUnit(u, dt);
   separateUnits(dt);
   if (G.freed) repathFreed();
+  updateWatch(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
   if (G.tutorial) updateTutorial(dt); else updateAI(dt);
 }

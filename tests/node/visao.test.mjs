@@ -19,3 +19,10 @@ test('todo combatente vê além da distância do alerta das posturas', () => {
   for (const t of ['soldier', 'archer', 'cavalry', 'horsearcher', 'lancer', 'arquebus', 'catapult', 'bombard'])
     assert.ok(SIGHT[t] >= STANCE.alertFar, `${t}: visão ${SIGHT[t]} < alerta ${STANCE.alertFar}`);
 });
+
+test('Torre de vigia: visão maior que toda estrutura e que o Explorador; sobe por nível', async () => {
+  const { WATCH } = await import('../../js/config.js');
+  assert.deepEqual(WATCH.sight, [14, 16, 18]);
+  for (const [t, d] of Object.entries(DEF)) if (d.rng) assert.ok(WATCH.sight[0] > (SIGHT[t] || SIGHT.default), `vigia ≤ ${t}`);
+  assert.ok(WATCH.sight[0] > SIGHT.scout);
+});

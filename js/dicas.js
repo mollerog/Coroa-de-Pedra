@@ -21,7 +21,7 @@ const mine = () => G.buildings.filter(b => b.team === 0 && !b.dead);
 // prio: menor = passa na frente; valid: a situação ainda vale (senão a dica some da fila sem aparecer)
 const base = { v: 1, taught: false, prio: 3, valid: () => true };
 const HINTS = {
-  attack: { ...base, prio: 0, taught: true, valid: () => G.alertAt && G.time - G.alertAt.time < 10,
+  attack: { ...base, prio: 0, taught: true, valid: () => G.alertAt && !G.alertAt.watch && G.time - G.alertAt.time < 10,
     text: () => 'Você está sendo atacado! O botão vermelho "⚔ Ir até o ataque" (no alto) leva a câmera até lá; selecione o Exército e mande atacar.' },
   short: { ...base, prio: 1, text: () => 'Falta recurso. Ponha mais aldeões coletando o que falta (veja os números no alto da tela).' },
   noresource: { ...base, prio: 1, text: () => 'Aldeões parados porque o recurso acabou. Mande-os para outro (frutas, árvores ou jazida) ou construa Fazendas: comida sem fim.' },
@@ -87,7 +87,7 @@ function look() {
   if (age > lastAge) { hint('age' + age); }
   lastAge = age;
   if (popUsed() >= popCap() && popCap() < MAX_POP) hint('popfull');
-  if (G.alertAt && G.time - G.alertAt.time < 10) hint('attack');
+  if (G.alertAt && !G.alertAt.watch && G.time - G.alertAt.time < 10) hint('attack');
   if (G.fog && G.fog.on) hint('fog');
   if (G.res.food < 25 && G.time > 60) hint('short', 'Comida acabando: aldeões e tropas gastam comida. Ponha mais aldeões nas frutas ou construa Fazendas.');
   const b = mine();

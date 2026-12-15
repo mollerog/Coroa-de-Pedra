@@ -53,6 +53,9 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Galerias (`galleries`) | Mina | III | 200 madeira + 100 ouro | 35 | — | Jazidas com Mina: +25% do que resta e coleta ×1,40 (em vez de ×1,25) |
 | Veio rico (`richvein`) | Mina | IV | 300 madeira + 200 ouro | 45 | Galerias | Mais +25% do que resta e coleta ×1,55 (no total) |
 | Moinho de vento (`windmill`) | Moinho | IV | 250 madeira + 150 ouro | 40 | Mó de pedra | Fazendas coladas no Moinho +40% de velocidade |
+| Atalaia alta (`lookout`) | Torre de vigia | III | 100 madeira + 50 pedra | 30 | — | Torres de vigia enxergam 16 casas (em vez de 14) |
+| Sino de alarme (`bell`) | Torre de vigia | IV | 150 madeira + 100 ouro | 35 | Atalaia alta | Aviso também de um inimigo sozinho, inclusive Explorador |
+| Luneta (`spyglass`) | Torre de vigia | V | 200 madeira + 150 ouro | 40 | Sino de alarme | Torres de vigia enxergam 18 casas |
 | Barda (`barding`) | Estábulo | IV | 250 comida + 150 ouro | 45 | — | Cavaleiro +20 de vida (os que já existem também) |
 | Contrapeso (`counterweight`) | Oficina de cerco | V | 200 madeira + 200 ouro | 50 | — | Catapulta 7 → 8 de alcance |
 

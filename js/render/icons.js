@@ -322,6 +322,27 @@ const ACTION_ICONS = {
     g.closePath(); g.fill();
     g.fillStyle = '#6b6f73'; g.fillRect(30, 18, 68, 8);
   },
+  // Atalaia alta: torre fina com cabine e seta para o alto
+  lookout: g => {
+    g.fillStyle = '#8f8a80'; g.fillRect(52, 50, 24, 62);
+    g.fillStyle = '#a8794a'; g.fillRect(40, 30, 48, 22);
+    g.fillStyle = '#7a3b2e'; g.beginPath(); g.moveTo(34, 32); g.lineTo(64, 8); g.lineTo(94, 32); g.closePath(); g.fill();
+    g.strokeStyle = '#f3e9cf'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(100, 92); g.lineTo(100, 60); g.moveTo(90, 70); g.lineTo(100, 58); g.lineTo(110, 70); g.stroke();
+  },
+  // Sino de alarme: sino dourado com badalo
+  bell: g => {
+    g.fillStyle = '#4a3320'; g.fillRect(24, 14, 80, 10);
+    g.fillStyle = '#d9a93a'; g.beginPath(); g.moveTo(40, 92); g.quadraticCurveTo(40, 30, 64, 28); g.quadraticCurveTo(88, 30, 88, 92); g.closePath(); g.fill();
+    g.fillRect(34, 90, 60, 10);
+    g.fillStyle = '#6b4a2b'; g.beginPath(); g.arc(64, 108, 8, 0, Math.PI * 2); g.fill();
+  },
+  // Luneta: tubo de latão com lente
+  spyglass: g => {
+    g.fillStyle = '#6b4a2b'; g.beginPath(); g.roundRect(14, 72, 44, 22, 6); g.fill();
+    g.fillStyle = '#d9a93a'; g.beginPath(); g.roundRect(54, 66, 34, 30, 6); g.fill();
+    g.fillStyle = '#b98a2a'; g.beginPath(); g.roundRect(84, 58, 28, 46, 6); g.fill();
+    g.fillStyle = '#9fd3ee'; g.beginPath(); g.ellipse(110, 81, 6, 18, 0, 0, Math.PI * 2); g.fill();
+  },
   // Serra hidráulica: roda d'água com lâmina circular
   hydrosaw: g => {
     g.strokeStyle = '#4a3320'; g.lineWidth = 8; g.beginPath(); g.arc(46, 70, 34, 0, Math.PI * 2); g.stroke();
@@ -449,9 +470,9 @@ const ACTION_ICONS = {
 export function buildIcons() {
   for (const t of ['villager', 'scout', 'soldier', 'archer', 'cavalry', 'horsearcher', 'lancer', 'healer', 'catapult', 'bombard', 'arquebus']) ICONS[t] = unitIcon(t);
   // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
-  const ICON_ERA = { house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, barracks: 2, blacksmith: 2, masonry: 3, tower: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
+  const ICON_ERA = { house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, barracks: 2, blacksmith: 2, masonry: 3, tower: 2, watch: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
   for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
-  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'masonry', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market', 'mill', 'sawmill', 'deepmine', 'deepquarry', 'widegate', 'widestonegate']) ICONS[t] = buildingIcon(t, ICON_ERA[t]);
+  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'watch', 'barracks', 'stable', 'blacksmith', 'masonry', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market', 'mill', 'sawmill', 'deepmine', 'deepquarry', 'widegate', 'widestonegate']) ICONS[t] = buildingIcon(t, ICON_ERA[t]);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
   ICONS.stone = resourceIcon('stone', 1);   // bloco de pedreira (cinza-areia)
   // Ouro: pilha de moedas (não confunde com pedra)

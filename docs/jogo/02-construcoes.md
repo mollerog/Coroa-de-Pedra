@@ -14,6 +14,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Depósito (`store`) | Economia | I | 60 madeira | 15 | 350 | 2×2 | — | 5 |
 | Mina (`mine`) | Economia | II | 75 madeira | 15 | 300 | 1×1 (em cima da jazida) | — | 5 |
 | Serraria (`sawmill`) | Economia | II | 100 madeira | 20 | 400 | 2×2 (em cima de 4 árvores) | — | 5 |
+| Torre de vigia (`watch`) | Defesa | II | 80 madeira + 25 pedra | 16 | 270 | 1×1 | — | 14 (16/18 com pesquisa) |
 | Mercado (`market`) | Economia | II | 175 madeira | 30 | 500 | 3×3 | — | 5 |
 | Mina profunda (`deepmine`) | Economia | IV | 200 madeira + 150 pedra | 35 | 600 | 2×2 | — | 5 |
 | Pedreira profunda (`deepquarry`) | Economia | IV | 250 madeira + 100 ouro | 35 | 600 | 2×2 | — | 5 |
@@ -52,6 +53,11 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Cada Fazenda sua **pronta** que encosta nele (inclusive na diagonal; cabem 8 em volta) é colhida mais rápido: +15%, +30% com a Mó de pedra, +40% com o Moinho de vento. O bônus é só de velocidade (não muda a comida por plantio) e não acumula entre Moinhos.
 - Calculado na hora: Moinho em obra, derrubado ou do inimigo não dá nada; derrubar e refazer não repete bônus. Selecionado ou ao colocar, contorna em dourado as Fazendas ligadas; o painel mostra "ligadas: N de 8".
 - Faz as pesquisas Mó de pedra e Moinho de vento.
+
+### Torre de vigia
+- Era II, 80 de madeira + 25 de pedra, 1×1, 270 de vida, obra de 16 s. **Não ataca.** Enxerga 14 casas (Torre 9,5, Balista 10, Base 11, Explorador 12); a visão só vale pronta. Abre-se no menu Defesa; faz as pesquisas Atalaia alta, Sino de alarme e Luneta.
+- **Aviso:** quando um grupo de 2 ou mais inimigos (Explorador não conta) entra na visão dela, toca o alerta e o botão vermelho leva a câmera até eles; 1 aviso por torre a cada 20 s. Não muda o comportamento das tropas. Não vale na partida de espectador, no tutorial nem no Debug construções.
+- A IA **não** constrói; ela pode destruí-la como qualquer prédio.
 
 ### Serraria
 - Era II, 100 de madeira, 2×2, 400 de vida, obra de 20 s. Vai **em cima de 4 árvores vivas em quadrado** (as 4 casas do lote), sem ocupar as casas; nenhuma delas pode já ter Serraria. Pode ser espelhada (R). **Não é ponto de entrega.**
