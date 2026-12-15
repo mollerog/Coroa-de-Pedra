@@ -42,11 +42,11 @@ export function nearestEnemy(pos, team, radius, seen = false) {
   return best;
 }
 
-// Alvo para quem está em combate: soldados/arqueiros primeiro, aldeões depois
+// Alvo para quem está em combate: soldados/arqueiros primeiro, aldeões depois (só o que o time vê)
 export function nearestThreat(pos, team, radius, skipId = 0) {
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead || o.id === skipId) continue;
+    if (o.team === team || o.dead || o.id === skipId || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
     const d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
     if (d < bestD) { bestD = d; best = o; }
   }

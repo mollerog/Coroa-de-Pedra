@@ -99,3 +99,23 @@ test('Tropa parada ataca prédio inimigo perto (Agressiva/Defensiva), não a mur
     expect(f[1]).toBe(await jogo.evaluate(() => window.__w.maxHp));   // muralha encostada: ninguém bate
   }
 });
+
+test('Tropa parada só mira o que está à vista (névoa)', async ({ jogo }) => {
+  await arena(jogo);
+  const r = await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), F = await import('/js/fog.js');
+    const [ox, oy] = window.__o, G = window.game.G;
+    G.fog.on = true;
+    const me = E.addUnit('soldier', ox + 5, oy + 7, 0); me.stance = 'agg';
+    const foe = E.addUnit('soldier', ox + 10.95, oy + 7, 1); foe.stance = 'none'; foe.hp = foe.maxHp = 9999;   // 5,95 casas: fora da visão (5)
+    window.game.updateGame(0.1); F.updateFog && F.updateFog();
+    const visto = window.game.G.fog.vis[Math.floor(foe.y) * G.map.size + Math.floor(foe.x)];
+    for (let i = 0; i < 20; i++) window.game.updateGame(0.1);
+    const parado = me.state === 'idle';
+    foe.x = ox + 8.5; for (let i = 0; i < 12; i++) window.game.updateGame(0.1);
+    return { visto, parado, reagiu: me.state === 'attack' };
+  });
+  expect(r.visto).toBe(0);
+  expect(r.parado).toBe(true);
+  expect(r.reagiu).toBe(true);
+});
