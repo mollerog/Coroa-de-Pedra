@@ -420,7 +420,7 @@ function manageBuildings(ctx) {
 // ---------------------------------------------------------------------
 const ECO_TECHS = ['wheelbarrow', 'plow', 'axe', 'mining'];
 // Pacote B: Normal faz as da Era III; Difícil também Carroça e Arco longo
-const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'rotation'], B_LATE = ['millstone', 'windmill', 'cart', 'longbow', 'barding', 'counterweight', 'mortar'];
+const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'rotation'], B_LATE = ['millstone', 'windmill', 'pitsaw', 'hydrosaw', 'galleries', 'richvein', 'cart', 'longbow', 'barding', 'counterweight', 'mortar'];
 function economy(ctx) {
   const { d, villagers, buildings, center } = ctx, ai = AI;
   if (ageOf(ME) < 2 || !villagers.length) return;
@@ -449,6 +449,16 @@ function economy(ctx) {
     if (spot) {
       pay(BUILDINGS.mill.cost, ME);
       const b = createFoundation('mill', spot[0], spot[1], ME);
+      pickBuilders(villagers, 1).forEach(u => startBuild(u, b));
+    }
+  }
+
+  // Serraria (Normal e Difícil): em cima de 4 árvores em quadrado, a mais perto da base (só o que ele já viu)
+  if (!easy && ageOf(ME) >= 2 && villagers.length >= 8 && !buildings.some(b => b.type === 'sawmill') && spare(BUILDINGS.sawmill.cost)) {
+    const spot = sawBestSpot(center);
+    if (spot) {
+      pay(BUILDINGS.sawmill.cost, ME);
+      const b = createFoundation('sawmill', spot[0], spot[1], ME);
       pickBuilders(villagers, 1).forEach(u => startBuild(u, b));
     }
   }
@@ -523,6 +533,16 @@ function millSpot() {
     for (const [dx, dy] of touchOffsets) if (canPlace('farm', m.x + dx, m.y + dy, ME)) return [m.x + dx, m.y + dy];
   }
   return null;
+}
+// Onde pôr a Serraria: o quadrado 2x2 de árvores (já vistas) mais perto da base, sem outra serraria
+function sawBestSpot(center) {
+  let best = null, bestD = RESOURCE_RADIUS;
+  for (const r of G.resources) {
+    if (r.type !== 'tree' || r.sawId) continue;
+    const d = Math.hypot(r.x - center.x, r.y - center.y);
+    if (d < bestD && aiSeenTile(r.x, r.y) && canPlace('sawmill', r.x, r.y, ME)) { best = [r.x, r.y]; bestD = d; }
+  }
+  return best;
 }
 // Onde pôr o Moinho: o lote livre perto da base que encosta em mais Fazendas dele (no mínimo 2)
 function millBestSpot(ctx) {

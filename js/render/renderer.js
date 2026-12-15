@@ -36,7 +36,7 @@ export function render() {
   };
   const list = [];
   // jazida com mina pronta: a mina desenha a jazida junto
-  for (const r of G.resources) if (visible(r.x + 0.5, r.y + 0.5) && canSee(r) && !(r.mineId && mineDone(r))) list.push([r.x + r.y + 1, r]);
+  for (const r of G.resources) if (visible(r.x + 0.5, r.y + 0.5) && canSee(r) && !(r.mineId && mineDone(r)) && !(r.sawId && sawDone(r))) list.push([r.x + r.y + 1, r]);
   // Fazenda é plana: fica atrás de tudo que está em cima dela
   for (const b of [...G.buildings, ...memories()]) if (visible(b.x + b.size / 2, b.y + b.size / 2) && canSee(b)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size + (b.type === 'mine' ? 0.01 : 0), b]);   // prédio inimigo fora da vista: a lembrança
   for (const u of G.units) if (visible(u.x, u.y) && canSee(u)) list.push([u.x + u.y, u]);
@@ -117,7 +117,7 @@ function drawPlacementTiles() {
     // Mina (vai na jazida), portão (vai na muralha) e limite por jogador seguem a regra inteira
     // Casa não explorada fica vermelha sem olhar o que tem nela (não revela a névoa)
     const d = DEF[G.placing];
-    const ok = d.onWall || d.onOre ? canPlace(G.placing, i, j)
+    const ok = d.onTree ? canPlace(G.placing, gx, gy) : d.onWall || d.onOre ? canPlace(G.placing, i, j)
       : !lotBad && !overMax(0, G.placing) && inBounds(i, j) && exploredByPlayer(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
     floor(i, j, 1, 1, ok ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
   }
@@ -345,6 +345,10 @@ function drawPriorityMarks() {
   }
 }
 
+function sawDone(r) {
+  const m = G.buildings.find(b => b.id === r.sawId && !b.dead);
+  return !!m && m.progress >= 1;
+}
 function mineDone(r) {
   const m = G.buildings.find(b => b.id === r.mineId && !b.dead);
   return !!m && m.progress >= 1;

@@ -2,10 +2,10 @@
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP } from './config.js';
-import { G, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, cityOn, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
+import { G, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
-import { startBuild, startGather, busyBuilding, queueBuild } from './units.js';
+import { startBuild, startGather, busyBuilding, queueBuild, applyTiers } from './units.js';
 import { moveUnits } from './movement.js';
 import { sfx } from './audio.js';
 import { toast, refreshActions, missingText } from './ui.js';
@@ -231,6 +231,15 @@ export function placeProblem(type, x, y, team = 0) {
     const o = G.objectAt[tileIndex(x, y)];
     if (!o || o.kind !== 'r' || !DEF[type].onOre.includes(o.type)) return 'a mina vai em cima de uma jazida de ouro ou de pedra';
     if (mineAt(o)) return 'essa jazida já tem mina';
+    return '';
+  }
+  // Serraria: as 4 casas do lote precisam ser árvores vivas, sem outra Serraria
+  if (DEF[type].onTree) {
+    for (let j = y; j < y + s; j++) for (let i = x; i < x + s; i++) {
+      const o = G.objectAt[tileIndex(i, j)];
+      if (!o || o.kind !== 'r' || o.type !== 'tree') return 'a serraria vai em cima de 4 árvores em quadrado (2×2)';
+      if (sawAt(o)) return 'uma dessas árvores já tem serraria';
+    }
     return '';
   }
   for (let j = y; j < y + s; j++) for (let i = x; i < x + s; i++) {
@@ -581,6 +590,7 @@ function updateCity(b, dt) {
   b.cityResearch = null;
   (G.cityTech ||= [{}, {}])[b.team][r.tech] = true;
   if (r.tech === 'stonewalls') { stoneWalls(b.team); G.wallRise[b.team] = 0; }
+  if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
   // Lança longa / Barda: a vida extra vale também para quem já existe
   if (HP_TECH[r.tech]) { const [type, v] = HP_TECH[r.tech]; for (const u of G.units) if (u.team === b.team && u.type === type) { u.maxHp += v; u.hp += v; } }
   if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }

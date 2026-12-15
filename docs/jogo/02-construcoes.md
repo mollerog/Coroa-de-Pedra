@@ -13,6 +13,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Fazenda (`farm`) | Economia | I | 60 madeira | 10 | 200 | 2×2 | — | 4 |
 | Depósito (`store`) | Economia | I | 60 madeira | 15 | 350 | 2×2 | — | 4 |
 | Mina (`mine`) | Economia | II | 75 madeira | 15 | 300 | 1×1 (em cima da jazida) | — | 4 |
+| Serraria (`sawmill`) | Economia | II | 100 madeira | 20 | 400 | 2×2 (em cima de 4 árvores) | — | 4 |
 | Mercado (`market`) | Economia | II | 175 madeira | 30 | 500 | 3×3 | — | 4 |
 | Mina profunda (`deepmine`) | Economia | IV | 200 madeira + 150 pedra | 35 | 600 | 2×2 | — | 4 |
 | Pedreira profunda (`deepquarry`) | Economia | IV | 250 madeira + 100 ouro | 35 | 600 | 2×2 | — | 4 |
@@ -52,11 +53,17 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Calculado na hora: Moinho em obra, derrubado ou do inimigo não dá nada; derrubar e refazer não repete bônus. Selecionado ou ao colocar, contorna em dourado as Fazendas ligadas; o painel mostra "ligadas: N de 8".
 - Faz as pesquisas Mó de pedra e Moinho de vento.
 
+### Serraria
+- Era II, 100 de madeira, 2×2, 400 de vida, obra de 20 s. Vai **em cima de 4 árvores vivas em quadrado** (as 4 casas do lote), sem ocupar as casas; nenhuma delas pode já ter Serraria. Pode ser espelhada (R). **Não é ponto de entrega.**
+- Pronta, cada uma das 4 árvores passa de 100 para **300 de madeira** (uma vez por árvore: derrubar e refazer não repete). Enquanto a Serraria está de pé, as árvores ficam escondidas por baixo do desenho e continuam sendo cortadas normalmente; clicar nelas seleciona a Serraria (aldeões mandados para ela cortam as árvores).
+- Fecha quando as 4 árvores acabam. Só o dono ganha o bônus de velocidade.
+- Faz as pesquisas Serra de vaivém e Serra hidráulica (ver [05-pesquisas.md](05-pesquisas.md)).
+
 ### Depósito
 - Recebe recursos (como a Base). Faz as pesquisas de coleta: Machado duplo, Serra de arco, Mineração, Poço escorado, Arado, Rotação de culturas.
 
 ### Mina
-- Vai **em cima** de uma jazida de ouro ou de pedra (uma Mina por jazida). Pronta, a jazida rende +50% do que sobrou (só uma vez por jazida) e o seu time tira dela 25% mais rápido. Fecha quando a jazida acaba. **Não recebe recursos** (o aldeão ainda leva até a Base ou Depósito).
+- Vai **em cima** de uma jazida de ouro ou de pedra (uma Mina por jazida). Pronta, a jazida rende +50% do que sobrou (só uma vez por jazida) e o seu time tira dela 25% mais rápido. Faz as pesquisas Galerias e Veio rico (+25% do que resta e mais velocidade; ver [05-pesquisas.md](05-pesquisas.md)). Fecha quando a jazida acaba. **Não recebe recursos** (o aldeão ainda leva até a Base ou Depósito).
 
 ### Mercado
 - Troca comida, madeira e pedra por ouro e vice-versa, em lotes de 100 (preços em [01-mecanicas.md](01-mecanicas.md#mercado)). Máximo **1** por jogador.
@@ -102,7 +109,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 ## Regras de colocação
 
 - O terreno precisa estar livre: sem árvore, recurso, água, outra construção ou fora do mapa. Quando não dá, a prévia fica vermelha e escreve o motivo.
-- Exceções: Mina (só em cima de jazida sem mina), portões (só em cima de peça pronta da muralha certa), portão largo (3 peças prontas em linha).
+- Exceções: Mina (só em cima de jazida sem mina), Serraria (só em cima de 4 árvores em quadrado, sem Serraria), portões (só em cima de peça pronta da muralha certa), portão largo (3 peças prontas em linha).
 - Limites por jogador: Mercado 1, Oficina de cantaria 1, Mina profunda 2, Pedreira profunda 2.
 - **Terreno explorado:** todas as casas do lote precisam já ter sido vistas (sem névoa, vale tudo). A IA usa a própria névoa. A prévia não revela o que há numa casa nunca vista.
 - **Longe da Base inimiga:** no mínimo **8 casas** livres entre o lote e o da Base inimiga, contadas de borda a borda, na direção em que estão mais longe (`BASE_GAP`). Vale para os dois lados e para todo tipo de construção, menos portão (que vai sobre muralha já sua).

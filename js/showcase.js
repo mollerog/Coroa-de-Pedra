@@ -25,7 +25,7 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 // Colunas da esquerda para a direita na tela. Trechos de muralha/paliçada
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
-  'base', 'camp', 'house', 'farm', 'mill', 'store', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
+  'base', 'camp', 'house', 'farm', 'mill', 'sawmill', 'store', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege', 'tower', 'stonetower',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
 ];
@@ -61,6 +61,7 @@ function coluna(c, cx, cy, team, era, flip) {
   const s = lado(c), x = Math.round(cx - s / 2), y = Math.round(cy - s / 2), extra = flip ? { flip: true } : {};
   if (c === 'base') return por('keep', x, y, team, era, extra);
   if (c === 'camp') return por('camp', x, y, team, era, extra);
+  if (c === 'sawmill') { for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) addResource('tree', x + i, y + j); return por('sawmill', x, y, team, era, extra); }   // 4 árvores sob a serraria
   if (c.startsWith('mine')) { addResource(c === 'mine' ? 'gold' : 'stone', x, y); return por('mine', x, y, team, era, extra); }
   if (c.startsWith('seg:')) {
     const [, peca, molde] = c.split(':'), portao = peca === 'wall' ? 'stonegate' : 'gate';
@@ -127,7 +128,7 @@ export function montarVitrine(era = 1, manterCamera = false) {
   G.spectate = true; G.showcase = true;
   G.aiBlue = createAIState('normal'); G.aiBlue.res = G.res;
   G.ai.thinkTimer = G.aiBlue.thinkTimer = 1e12;
-  const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true } : {};
+  const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true, pitsaw: true, hydrosaw: true, galleries: true, richvein: true } : {};
   G.cityTech = [{ ...tec }, { ...tec }];
   for (const t of G.tech) t.masonry = opcoes.pesquisas ? 3 : 0;   // Alvenaria reforçada nível III (talude) com Pesquisas ligado
   initIntel();

@@ -1,7 +1,7 @@
 // =====================================================================
 // SELEÇÃO: descobrir o que está embaixo do dedo/mouse e selecionar
 // =====================================================================
-import { G, cam, view, tileIndex, inBounds, mineAt } from './state.js';
+import { G, cam, view, tileIndex, inBounds, mineAt, sawAt } from './state.js';
 import { worldToScreen, screenToWorld } from './camera.js';
 import { canSee, fogView } from './fog.js';
 
@@ -27,6 +27,7 @@ export function objectAtScreen(sx, sy) {
     if (!inBounds(x, y)) continue;
     let o = G.objectAt[tileIndex(x, y)];
     if (o && o.kind === 'r' && mineAt(o)) o = mineAt(o);   // jazida com mina: a mina (mostra o ouro que resta)
+    else if (o && o.kind === 'r' && sawAt(o)) o = sawAt(o);   // árvore com serraria: a serraria
     if (o && !canSee(o) && !(o.kind === 'b' && fogView(o) !== o)) continue;   // prédio lembrado na névoa: dá para clicar (atacar), o painel mostra a lembrança
     if (o && ((o.kind === 'b' && !o.walkable) || k < 3)) return o;   // fazenda é plana
   }

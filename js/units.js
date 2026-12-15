@@ -3,7 +3,7 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
-import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B, DEEP_MINE, MILL } from './config.js';
+import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL } from './config.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
@@ -276,7 +276,9 @@ export function gatherSpeed(u, r, info) {
   let k = 1;
   if (!isFarm(r)) for (const [t, f] of GATHER_TECH[info.gives] || []) if (cityOn(u.team, t)) k *= f;
   const m = r.kind === 'r' && mineOn(r);
-  if (m && m.team === u.team) k *= MINE.speed;
+  if (m && m.team === u.team) k *= MINE.speed[mineTier(u.team) - 1];
+  const sw = r.kind === 'r' && r.sawId && sawOn(r);
+  if (sw && sw.team === u.team) k *= SAW.speed[sawTier(u.team) - 1];
   if (isFarm(r)) k *= millBonus(r);
   if (cheat('gather', u.team)) k *= 10;   // Debug mestre
   return k;
@@ -288,6 +290,23 @@ export const touches = (a, b) => a.x <= b.x + b.size && b.x <= a.x + a.size && a
 const millBonus = farm => G.buildings.some(m => m.type === 'mill' && m.team === farm.team && m.progress >= 1 && !m.dead && touches(farm, m)) ? MILL.speed[millTier(farm.team) - 1] : 1;
 // Fazendas prontas do time encostadas no Moinho (até 8)
 export const millFarms = m => G.buildings.filter(f => f.type === 'farm' && f.team === m.team && f.progress >= 1 && !f.dead && touches(f, m));
+// Níveis da Mina (Galerias, Veio rico) e da Serraria (Serra de vaivém, Serra hidráulica): 1 a 3
+export const mineTier = team => cityOn(team, 'richvein') ? 3 : cityOn(team, 'galleries') ? 2 : 1;
+export const sawTier = team => cityOn(team, 'hydrosaw') ? 3 : cityOn(team, 'pitsaw') ? 2 : 1;
+// Serraria pronta em cima da árvore (ou null)
+export function sawOn(r) {
+  const b = r.sawId && G.buildings.find(o => o.id === r.sawId && !o.dead);
+  return b && b.progress >= 1 ? b : null;
+}
+// +25% do que resta, uma vez por nível e por jazida/árvore (flag `mineTier`/`sawTier` guarda o nível já pago;
+// não repete ao derrubar e refazer, e vale também para a Mina/Serraria feita depois da pesquisa)
+export function applyTiers(team) {
+  for (const r of G.resources) {
+    const m = r.mineId && mineOn(r), s = r.sawId && sawOn(r);
+    if (m && m.team === team) { const t = mineTier(team); for (let k = (r.mineTier || 1) + 1; k <= t; k++) r.amount = Math.round(r.amount * MINE.more); if (t > (r.mineTier || 1)) r.mineTier = t; }
+    if (s && s.team === team) { const t = sawTier(team); for (let k = (r.sawTier || 1) + 1; k <= t; k++) r.amount = Math.round(r.amount * SAW.more); if (t > (r.sawTier || 1)) r.sawTier = t; }
+  }
+}
 // Mina pronta em cima da jazida (ou null)
 export function mineOn(r) {
   const b = r.mineId && G.buildings.find(o => o.id === r.mineId && !o.dead);
@@ -533,6 +552,9 @@ function finishBuilding(b) {
   // Mina pronta: a jazida rende +50% (o que sobrou)
   // Só uma vez por jazida: derrubar e refazer a mina não dá o bônus de novo
   if (DEF[b.type].onOre) { const r = oreOf(b); if (r && !r.mineBoost) { r.amount = Math.round(r.amount * MINE.amount); r.mineBoost = 1; } }
+  // Serraria pronta: cada uma das 4 árvores passa de 100 para 300 (uma vez por árvore)
+  if (DEF[b.type].onTree) for (const id of b.treeIds || []) { const r = G.resources.find(o => o.id === id && !o.dead); if (r && !r.sawBoost) { r.amount = Math.round(r.amount * SAW.amount); r.sawBoost = 1; } }
+  if (DEF[b.type].onOre || DEF[b.type].onTree) applyTiers(b.team);
   for (const u of G.units) {
     if (u.state !== 'build' || u.target !== b) continue;
     const prio = priorityOf(u.team);   // obra prioritária primeiro, depois a fila
