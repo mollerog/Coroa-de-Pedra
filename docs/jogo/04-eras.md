@@ -21,9 +21,9 @@ O alcance da Base é medido do centro dela e ganha +1,5 (e +1 com Seteiras), com
 | Era | Construções | Unidades | Pesquisas |
 |---|---|---|---|
 | I | Casa, Fazenda, Depósito, Paliçada | Aldeão, Explorador | — |
-| II | Quartel, Ferreiro, Torre, Portão de madeira, Portão largo de madeira, Mina, Mercado | Lanceiro, Arqueiro | Ferreiro nível 1; Carrinho de mão, Machado duplo, Mineração, Arado |
-| III | Estábulo, Capela, Muralha de pedra, Portão de pedra, Portão largo de pedra | Cavaleiro, Arqueiro a cavalo, Curandeiro | Ferreiro nível 2; Seteiras, Muralhas de pedra, Serra de arco, Poço escorado, Treino de recrutas, Ferraduras, Ervas medicinais, Lança longa |
-| IV | Oficina de cerco, Balista, Mina profunda, Pedreira profunda | Lanceiro a cavalo, Catapulta | Ferreiro nível 3; Carroça, Arco longo, Rotação de culturas, Barda |
+| II | Quartel, Ferreiro, Torre, Portão de madeira, Portão largo de madeira, Mina, Mercado, Moinho | Lanceiro, Arqueiro | Ferreiro nível 1; Carrinho de mão, Machado duplo, Mineração, Arado |
+| III | Estábulo, Capela, Muralha de pedra, Portão de pedra, Portão largo de pedra | Cavaleiro, Arqueiro a cavalo, Curandeiro | Ferreiro nível 2; Mó de pedra, Seteiras, Muralhas de pedra, Serra de arco, Poço escorado, Treino de recrutas, Ferraduras, Ervas medicinais, Lança longa |
+| IV | Oficina de cerco, Balista, Mina profunda, Pedreira profunda | Lanceiro a cavalo, Catapulta | Ferreiro nível 3; Moinho de vento, Carroça, Arco longo, Rotação de culturas, Barda |
 | V | — | Arcabuzeiro, Bombarda | Contrapeso |
 
 O aviso que o jogo mostra ao subir de era (campo `unlocks`) é um resumo desta tabela.

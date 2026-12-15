@@ -45,6 +45,12 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 ### Fazenda
 - 1 fazendeiro por vez; dá para andar por cima. Rende 300 de comida por plantio (400 com Arado, 500 com Arado + Rotação de culturas). Replanta sozinha por 60 de madeira; sem madeira, some. Não pode ser espelhada.
 
+### Moinho
+- Era II, 100 de madeira, 2×2, 400 de vida, obra de 20 s. Vai em terreno livre; pode ser espelhado (R).
+- Cada Fazenda sua **pronta** que encosta nele (inclusive na diagonal; cabem 8 em volta) é colhida mais rápido: +15%, +30% com a Mó de pedra, +40% com o Moinho de vento. O bônus é só de velocidade (não muda a comida por plantio) e não acumula entre Moinhos.
+- Calculado na hora: Moinho em obra, derrubado ou do inimigo não dá nada; derrubar e refazer não repete bônus. Selecionado ou ao colocar, contorna em dourado as Fazendas ligadas; o painel mostra "ligadas: N de 8".
+- Faz as pesquisas Mó de pedra e Moinho de vento.
+
 ### Depósito
 - Recebe recursos (como a Base). Faz as pesquisas de coleta: Machado duplo, Serra de arco, Mineração, Poço escorado, Arado, Rotação de culturas.
 

@@ -54,7 +54,7 @@ function drawBody(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const lvl = damageLevel(b);
   if (!lvl) return draw(b);
   let boxes = track.boxes = [];
@@ -73,6 +73,7 @@ export function buildingSig(b) {
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
+  if (b.type === 'mill') sig += '|m' + (cityOn(b.team, 'windmill') ? 3 : cityOn(b.team, 'millstone') ? 2 : 1);   // velas por nível
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
   const lvl = damageLevel(b);
@@ -713,6 +714,54 @@ function drawMarket(b) {
   if (era < 4) flag(worldToScreen(x + 2.8, y + 0.25), 30, TEAM_COLORS[team], G.time + b.id);
 }
 
+// Moinho (2x2): torre de moinho com as velas na face da direita. A forma é sempre a mesma;
+// o material segue a era (II tábuas · III enxaimel e telha · IV pedra e ardósia · V pedra
+// lavrada e dourado) e as velas crescem com as pesquisas (Mó de pedra, Moinho de vento).
+function drawMill(b) {
+  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom, tier = cityOn(team, 'windmill') ? 3 : cityOn(team, 'millstone') ? 2 : 1;
+  floor(x, y, 2, 2, SHADOW);
+  const X = x + 0.5, Y = y + 0.45, W = 1, D = 1, F = Y + D, R = X + W, H = [0, 0, 22, 26, 30, 34][era];
+  if (era === 2) {
+    box(X - 0.05, Y - 0.05, W + 0.1, D + 0.1, 3, SOCLE);
+    box(X, Y, W, D, H - 3, WOOD, 3);
+    for (const xx of [X + 0.3, X + 0.62]) panelL(xx, xx + 0.04, F + 0.001, 3, H, WOOD_DARK);
+    pyramid(X - 0.1, Y - 0.1, W + 0.2, D + 0.2, H, 11, SHINGLE[0], SHINGLE[1]);
+  } else if (era === 3) {
+    box(X - 0.05, Y - 0.05, W + 0.1, D + 0.1, 4, SOCLE);
+    box(X, Y, W, D, H - 4, PLASTER, 4);
+    halfTimber(X, Y, W, D, 4, H);
+    pyramid(X - 0.12, Y - 0.12, W + 0.24, D + 0.24, H, 12, TILE_ROOF[0], TILE_ROOF[1]);
+  } else {
+    const wall = era === 5 ? ASHLAR : BLOCK;
+    box(X - 0.06, Y - 0.06, W + 0.12, D + 0.12, 4, era === 5 ? ASHLAR : STONE);
+    box(X, Y, W, D, H - 4, wall, 4);
+    if (era === 5) { box(X - 0.04, Y - 0.04, W + 0.08, D + 0.08, 1.4, STONE, H - 4); panelL(X, R, F + 0.002, H - 3, H - 2, GILT[1]); panelR(R + 0.002, Y, F, H - 3, H - 2, GILT[2]); }
+    pyramid(X - 0.12, Y - 0.12, W + 0.24, D + 0.24, H + (era === 5 ? 1.4 : 0), 13, SLATE_ROOF[0], SLATE_ROOF[1]);
+    if (era === 5) finial(X + W / 2, Y + D / 2, H + 14);
+  }
+  // porta com fita do time, janela no alto
+  panelL(X + 0.3, X + 0.7, F + 0.002, 0, 9, '#3a2818');
+  panelL(X + 0.27, X + 0.73, F + 0.002, 9, 10.2, TEAM_COLORS[team]);
+  windowL(X + 0.5, F + 0.003, H - 9, H - 4, 0.14);
+  // velas: quatro braços numa cruz em X sobre a face da direita; crescem com os níveis
+  const hub = H - 7, Lw = [0, 0.5, 0.58, 0.66][tier], Lh = [0, 17, 20, 23][tier], xf = R + 0.04, yc = Y + D / 2;
+  const at = (u, v) => lift(xf, yc + u, hub + v);
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), nu = -sa * 0.11, nv = ca * 5;
+    const du = ca * Lw, dv = sa * Lh;
+    poly([at(du * 0.2 + nu, dv * 0.2 + nv), at(du + nu, dv + nv), at(du - nu, dv - nv), at(du * 0.2 - nu, dv * 0.2 - nv)], i % 2 ? CANVAS[1] : CANVAS[0]);
+    const e = at(du, dv), h = at(0, 0);
+    ctx.strokeStyle = '#4f3620'; ctx.lineWidth = 1.4 * z; ctx.beginPath(); ctx.moveTo(h[0], h[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+  }
+  const hb = at(0, 0); ellipse(hb[0], hb[1], 2.4 * z, 2.4 * z, tier >= 3 ? GILT[0] : '#4f3620');
+  // sacos de farinha ao pé da torre; Mó de pedra: disco de pedra encostado na parede
+  const sack = (wx, wy) => { const p = worldToScreen(wx, wy); ellipse(p[0], p[1] - 3 * z, 4.2 * z, 3.4 * z, '#e4d3ab'); };
+  sack(x + 0.3, y + 1.7); sack(x + 0.55, y + 1.85);
+  if (tier >= 2) { const p = lift(X + 0.05, F + 0.1, 5); ellipse(p[0], p[1], 5.5 * z, 7 * z, '#b9b3a5'); ellipse(p[0], p[1], 1.8 * z, 2.2 * z, '#6f6a60'); }
+  if (era >= 4) { box(x + 1.75, y + 0.15, 0.08, 0.08, 28, WOOD_DARK); banner(x + 1.79, y + 0.23 + 0.003, 27, 9, team, era >= 5); }
+  else flag(worldToScreen(x + 1.8, y + 0.2), 28, TEAM_COLORS[team], G.time + b.id);
+}
+
 
 // ---------------------------------------------------------------------
 // MURALHAS: cada peça liga nas vizinhas (muralha ou portão do mesmo time).
@@ -1237,7 +1286,7 @@ const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], stable: [0.2, 18],
-  blacksmith: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], tower: [0.2, 26], stonetower: [0.15, 30],
+  blacksmith: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 20], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
 const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;

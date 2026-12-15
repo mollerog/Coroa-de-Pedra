@@ -24,7 +24,7 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 // Colunas da esquerda para a direita na tela. Trechos de muralha/paliçada
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
-  'base', 'camp', 'house', 'farm', 'store', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
+  'base', 'camp', 'house', 'farm', 'mill', 'store', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'stable', 'blacksmith', 'chapel', 'siege', 'tower', 'stonetower',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
 ];
@@ -94,7 +94,7 @@ export function montarVitrine(era = 1, manterCamera = false) {
   G.spectate = true; G.showcase = true;
   G.aiBlue = createAIState('normal'); G.aiBlue.res = G.res;
   G.ai.thinkTimer = G.aiBlue.thinkTimer = 1e12;
-  const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true } : {};
+  const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true } : {};
   G.cityTech = [{ ...tec }, { ...tec }];
   initIntel();
 

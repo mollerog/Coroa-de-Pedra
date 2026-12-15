@@ -24,6 +24,7 @@ Feitas em prédios diferentes; na Base, ela para de treinar enquanto pesquisa. "
 | Machado duplo (`axe`) | Depósito | II | 100 comida + 50 madeira | 25 | — | Madeira 15% mais rápida |
 | Mineração (`mining`) | Depósito | II | 100 comida + 75 madeira | 25 | — | Ouro e pedra 15% mais rápidos |
 | Arado (`plow`) | Depósito | II | 125 madeira | 25 | — | Plantio da Fazenda rende 400 em vez de 300 (nos próximos plantios) |
+| Mó de pedra (`millstone`) | Moinho | III | 150 madeira + 75 ouro | 30 | — | Fazendas coladas no Moinho +30% de velocidade (em vez de +15%) |
 | Seteiras (`arrowslits`) | Base | III | 100 madeira + 100 pedra | 30 | — | Base, Torre e Balista atiram 1 casa mais longe |
 | Muralhas de pedra (`stonewalls`) | Base | III | 150 madeira + 100 pedra **+ a diferença de cada peça de madeira que existir** | 40 | — | Toda paliçada e portão de madeira vira pedra de uma vez, sem aldeões |
 | Serra de arco (`bowsaw`) | Depósito | III | 150 comida + 100 madeira | 35 | Machado duplo | Madeira mais 15% rápida |
@@ -35,6 +36,7 @@ Feitas em prédios diferentes; na Base, ela para de treinar enquanto pesquisa. "
 | Carroça (`cart`) | Base | IV | 300 comida + 150 madeira | 45 | Carrinho de mão | Carga +5 (20) e aldeão mais 10% rápido |
 | Arco longo (`longbow`) | Quartel | IV | 200 madeira + 150 ouro | 45 | — | Arqueiro (a pé) +1 de alcance |
 | Rotação de culturas (`rotation`) | Depósito | IV | 250 madeira + 100 ouro | 40 | Arado | Fazenda +100 por plantio (Arado + Rotação: 300 → 500) |
+| Moinho de vento (`windmill`) | Moinho | IV | 250 madeira + 150 ouro | 40 | Mó de pedra | Fazendas coladas no Moinho +40% de velocidade |
 | Barda (`barding`) | Estábulo | IV | 250 comida + 150 ouro | 45 | — | Cavaleiro +20 de vida (os que já existem também) |
 | Contrapeso (`counterweight`) | Oficina de cerco | V | 200 madeira + 200 ouro | 50 | — | Catapulta 7 → 8 de alcance |
 

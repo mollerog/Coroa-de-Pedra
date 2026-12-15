@@ -56,6 +56,7 @@ export function render() {
 
   drawSilhouettes(list);
   drawPriorityMarks();
+  drawMillLinks();
   drawFog();
   drawRally();
   drawPlacementGhost();
@@ -144,6 +145,20 @@ function drawFog() {
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(fogCanvas, 0, 0);
   ctx.restore();
+}
+
+// Moinho selecionado (ou sendo colocado): contorno dourado nas Fazendas suas que ele atende
+function drawMillLinks() {
+  const sel = G.selection.length === 1 && G.selection[0];
+  let m = sel && sel.kind === 'b' && sel.type === 'mill' && sel.team === 0 && sel.progress >= 1 ? sel : null;
+  if (!m && G.placing === 'mill' && G.hover) { const [gx, gy] = ghostPosition(...G.hover); m = { x: gx, y: gy, size: 2 }; }
+  if (!m) return;
+  ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2.5 * cam.zoom;
+  for (const f of G.buildings) {
+    if (f.type !== 'farm' || f.team !== 0 || f.progress < 1 || f.dead || !(f.x <= m.x + m.size && m.x <= f.x + f.size && f.y <= m.y + m.size && m.y <= f.y + f.size)) continue;
+    const p = [[f.x, f.y], [f.x + f.size, f.y], [f.x + f.size, f.y + f.size], [f.x, f.y + f.size]].map(([a, b]) => worldToScreen(a, b));
+    ctx.beginPath(); p.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); ctx.stroke();
+  }
 }
 
 // Ponto de reunião do prédio selecionado: linha tracejada + bandeira

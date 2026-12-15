@@ -415,7 +415,7 @@ function manageBuildings(ctx) {
 // ---------------------------------------------------------------------
 const ECO_TECHS = ['wheelbarrow', 'plow', 'axe', 'mining'];
 // Pacote B: Normal faz as da Era III; Difícil também Carroça e Arco longo
-const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'rotation'], B_LATE = ['cart', 'longbow', 'barding', 'counterweight'];
+const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'rotation'], B_LATE = ['millstone', 'windmill', 'cart', 'longbow', 'barding', 'counterweight'];
 function economy(ctx) {
   const { d, villagers, buildings, center } = ctx, ai = AI;
   if (ageOf(ME) < 2 || !villagers.length) return;
@@ -437,6 +437,16 @@ function economy(ctx) {
   }
   // Depósito na base para pesquisar (se ainda não tem nenhum)
   if (!easy && !buildings.some(b => b.type === 'store') && spare(BUILDINGS.store.cost)) build('store', pickBuilders(villagers, 1), ctx);
+
+  // Moinho (Normal e Difícil): perto das Fazendas que já tem; depois as Fazendas novas vão coladas nele (`millSpot`)
+  if (!easy && !buildings.some(b => b.type === 'mill') && ageOf(ME) >= 2 && buildings.filter(b => b.type === 'farm').length >= 3 && spare(BUILDINGS.mill.cost)) {
+    const spot = millBestSpot(ctx);
+    if (spot) {
+      pay(BUILDINGS.mill.cost, ME);
+      const b = createFoundation('mill', spot[0], spot[1], ME);
+      pickBuilders(villagers, 1).forEach(u => startBuild(u, b));
+    }
+  }
 
   // Mina: na jazida de ouro ou de pedra que mais aldeões dele estão usando
   if (!unfinished('mine') && spare(BUILDINGS.mine.cost)) {
@@ -492,12 +502,36 @@ function pickBuilders(villagers, n) {
 function build(type, builders, ctx, at = ctx.center) {
   if (!builders.length || !canAfford(BUILDINGS[type].cost, ME)) return false;
   if (BUILDINGS[type].age && ageOf(ME) < BUILDINGS[type].age) return false;   // ainda não tem a era
-  const spot = findBuildSpot(type, at);
+  const spot = (type === 'farm' && millSpot()) || findBuildSpot(type, at);
   if (!spot) return false;
   pay(BUILDINGS[type].cost, ME);
   const b = createFoundation(type, spot[0], spot[1], ME);
   builders.forEach(u => startBuild(u, b));
   return true;
+}
+
+// Moinho: lugares onde uma Fazenda (2x2) encosta nele, também na diagonal; os alinhados primeiro (encaixam 8)
+const touchOffsets = [-2, 0, 2, -1, 1].flatMap(dx => [-2, 0, 2, -1, 1].map(dy => [dx, dy])).filter(([dx, dy]) => Math.max(Math.abs(dx), Math.abs(dy)) === 2);
+function millSpot() {
+  for (const m of G.buildings) {
+    if (m.type !== 'mill' || m.team !== ME || m.dead) continue;
+    for (const [dx, dy] of touchOffsets) if (canPlace('farm', m.x + dx, m.y + dy, ME)) return [m.x + dx, m.y + dy];
+  }
+  return null;
+}
+// Onde pôr o Moinho: o lote livre perto da base que encosta em mais Fazendas dele (no mínimo 2)
+function millBestSpot(ctx) {
+  const farms = ctx.buildings.filter(b => b.type === 'farm' && !b.dead);
+  let best = null, bestN = 1;
+  const seen = new Set();
+  for (const f of farms) for (const [dx, dy] of touchOffsets) {
+    const x = f.x + dx, y = f.y + dy, k = x + ',' + y;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const n = farms.filter(o => o.x <= x + 2 && x <= o.x + 2 && o.y <= y + 2 && y <= o.y + 2).length;
+    if (n > bestN && canPlace('mill', x, y, ME)) { best = [x, y]; bestN = n; }
+  }
+  return best;
 }
 
 // Procura um lugar livre perto da fortaleza, em anéis cada vez maiores.
