@@ -146,7 +146,7 @@ mínimo 1
 | Caixa | corpo a corpo por fora; arqueiros, cerco e curandeiros no meio |
 | Espalhada | vãos entre as unidades: a catapulta acerta menos gente |
 
-O grupo anda por um caminho só, a 90% da velocidade do mais lento, e espera até 8 s para se arrumar.
+O grupo anda por um caminho só, a 90% da velocidade do mais lento, e sai andando sem esperar o grupo se arrumar.
 
 ## Mapas
 
