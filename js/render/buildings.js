@@ -2,7 +2,7 @@
 // DESENHO DAS CONSTRUÇÕES
 // Cada construção é montada com caixas (box) e telhados (pyramid).
 // =====================================================================
-import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD } from '../config.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD, MASONRY } from '../config.js';
 import { G, cam, tileIndex, inBounds, cityOn } from '../state.js';
 import { worldToScreen, mirror } from '../camera.js';
 import { ctx, box, pyramid, gable, floor, flag, doorway, ellipse, animated, style, poly, track } from './draw.js';
@@ -21,6 +21,7 @@ const SMITH_STONE = faces('#8f8a82', 'stone');
 const BRICK = faces('#7a5a48', 'stone');
 const ASHLAR = faces('#e2d3b0', 'stone');            // pedra lavrada (Era V)
 const BLOCK = faces('#aaa79f', 'stone');              // blocos aparelhados (Era IV)
+const CAP = faces('#d6cfba', 'stone');                // talude de reforço (Alvenaria reforçada)
 const IRON_TIP = roof('#5d6166', '#45484c', 'slate'), ROPE = faces('#a88a5a', 'wood');
 const FARM_RUBBLE = faces('#a39a8a', 'stone'), FARM_ASHLAR = ASHLAR;   // muretas da fazenda
 
@@ -52,9 +53,11 @@ function drawBody(b) {
   // Pesquisa "Muralhas de pedra" em andamento: a pedra sobe em toda a madeira
   const rise = UPGRADE[b.type] && G.wallRise && G.wallRise[b.team];
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
-  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
+  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
+  const mlvl = masonryLevel(b);
+  if (mlvl) drawPlinth(b, mlvl);
   const lvl = damageLevel(b);
   if (!lvl) return draw(b);
   let boxes = track.boxes = [];
@@ -75,6 +78,8 @@ export function buildingSig(b) {
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
+  const mlvl = masonryLevel(b);
+  if (mlvl) sig += '|m' + mlvl;   // Alvenaria reforçada: talude
   const lvl = damageLevel(b);
   if (lvl) sig += '|d' + lvl;   // dano (6B)
   return sig;
@@ -424,6 +429,58 @@ function banner(cx, yf, top, len, team, gold) {
 }
 // Remate no alto do telhado (Era V): bola dourada
 function finial(wx, wy, h) { const p = lift(wx, wy, h), z = cam.zoom; ellipse(p[0], p[1] - 1.5 * z, 1.8 * z, 1.8 * z, GILT[0]); }
+
+// Alvenaria reforçada (Oficina de cantaria): nível de pesquisa do time para esta estrutura (0 = sem)
+const masonryLevel = b => MASONRY.types.includes(b.type) && G.tech && G.tech[b.team] ? G.tech[b.team].masonry || 0 : 0;
+// Talude de pedra clara em volta do pé da estrutura, desenhado antes dela: I baixo,
+// II mais alto, III alto com degrau de remate. Na muralha e no portão acompanha as ligações.
+function drawPlinth(b, lvl) {
+  const { x, y } = b, h = [0, 3, 5, 7][lvl], e = 0.07;
+  if (b.wall || b.gate) {
+    const [xm, xp, ym, yp] = wallLinks(b), T = 0.27 + e, c0 = 0.5 - T, c1 = 0.5 + T;
+    if (xm) box(x, y + c0, c0, 2 * T, h, CAP);
+    if (xp) box(x + c1, y + c0, 1 - c1, 2 * T, h, CAP);
+    if (ym) box(x + c0, y, 2 * T, c0, h, CAP);
+    if (yp) box(x + c0, y + c1, 2 * T, 1 - c1, h, CAP);
+    box(x + c0, y + c0, 2 * T, 2 * T, h, CAP);
+    if (lvl === 3) box(x + c0 + 0.03, y + c0 + 0.03, 2 * T - 0.06, 2 * T - 0.06, 2, CAP, h);
+    return;
+  }
+  box(x + 0.07, y + 0.07, 0.86, 0.86, h, CAP);
+  if (lvl === 3) box(x + 0.12, y + 0.12, 0.76, 0.76, 2, CAP, h);
+}
+
+// Oficina de cantaria (2x2, Era III+; Eras I–II só aparecem na vitrine): barracão aberto
+// de um lado, blocos empilhados e, da Era IV, guindaste com corda. III enxaimel e telha ·
+// IV pedra e ardósia, guindaste · V pedra lavrada, cantaria polida e dourado discreto.
+function drawMasonryShop(b) {
+  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom;
+  floor(x, y, 2, 2, SHADOW);
+  floor(x + 0.05, y + 0.05, 1.9, 1.9, 'rgba(160,150,132,.55)');   // pátio de cascalho
+  const X = x + 0.15, Y = y + 0.12, W = 1.05, D = 0.9, F = Y + D, R = X + W, H = [0, 0, 11, 12, 14, 18][era];
+  eraBody(era, X, Y, W, D, H);
+  const RF = eraRoof(era);
+  gable(X - 0.1, Y - 0.1, W + 0.2, D + 0.2, H, 8, RF[0], RF[1], eraEnd(era), 'x');
+  eraDoor(era, team, X + 0.55, 0.15, F, 9);
+  windowL(X + 0.2, F + 0.003, 5, 9.5, 0.12);
+  if (era >= 4) banner(X + 0.88, F + 0.005, H - 1, 6, team, era >= 5);
+  if (era >= 5) finial(R + 0.1, Y + D / 2, H + 9);
+  if (era < 4) { const p = worldToScreen(R - 0.05, Y + 0.1); ctx.fillStyle = TEAM_COLORS[team]; ctx.fillRect(p[0] - 1 * z, p[1] - (H + 1) * z, 5 * z, 7 * z); }   // placa do time
+  // blocos em bruto (II–III), aparelhados (IV) ou lavrados (V); os da frente já cortados
+  const M = era >= 5 ? ASHLAR : era === 4 ? BLOCK : STONE;
+  box(x + 1.28, y + 0.35, 0.42, 0.34, 5, STONE);                                  // bloco bruto
+  box(x + 1.34, y + 0.38, 0.3, 0.26, 4, STONE, 5);
+  box(x + 1.25, y + 1.0, 0.36, 0.3, 4, M); box(x + 1.28, y + 1.03, 0.3, 0.24, 4, M, 4);   // pilha de cortados
+  box(x + 0.3, y + 1.3, 0.5, 0.32, 3, M); box(x + 0.34, y + 1.34, 0.4, 0.24, 3, M, 3);
+  box(x + 0.95, y + 1.45, 0.3, 0.26, 2.5, M);
+  box(x + 1.35, y + 1.45, 0.28, 0.24, 4, WOOD_DARK);                              // cavalete de madeira
+  if (era >= 4) {   // guindaste: mastro, braço e corda com bloco
+    box(x + 1.68, y + 0.18, 0.09, 0.09, 36, WOOD_DARK);
+    box(x + 1.28, y + 0.19, 0.5, 0.07, 2.5, WOOD_DARK, 36);
+    box(x + 1.3, y + 0.215, 0.015, 0.015, 15, ROPE, 21.5);
+    box(x + 1.27, y + 0.2, 0.08, 0.08, 4, M, 17.5);
+  }
+}
 
 // Casa (2x2): corpo estreito com o oitão (e a porta) virado para a frente.
 // Cresce de cabana a sobrado de pedra.
@@ -1237,7 +1294,7 @@ const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], stable: [0.2, 18],
-  blacksmith: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], tower: [0.2, 26], stonetower: [0.15, 30],
+  blacksmith: [0.2, 18], masonry: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
 const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;

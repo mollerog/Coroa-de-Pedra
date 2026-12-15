@@ -201,7 +201,7 @@ function repairAction(b) {
 function cityTiles(b) {
   const list = [], isBase = !!BUILDINGS[b.type].base;
   for (const [t, info] of Object.entries(CITY_TECHS)) {
-    if (!cityAt(b, t) || cityDone(0, t) || ageOf(0) < info.age - 1 || b.cityResearch || (info.needs && !cityDone(0, info.needs))) continue;
+    if (!cityAt(b, t) || cityDone(0, t) || ageOf(0) < info.age - 1 || b.cityResearch || b.research || (info.needs && !cityDone(0, info.needs))) continue;
     const busy = cityBusy(0, t), locked = ageLock(0, info.age), cost = cityCost(0, t);
     list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: 'rtile', label: info.short, locked, cost, disabled: !!b.advancing || busy,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : busy ? 'em outro prédio' : costHtml(cost),
@@ -282,6 +282,7 @@ function mainActions() {
 
 // Prédio pronto (menos muralha): pesquisas, cidade, mercado ou treino + fila
 function readyActions(b, fix) {
+  if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b)]; return fix ? [fix, ...l] : l; }
   if (BUILDINGS[b.type].research) return fix ? [fix, ...researchActions(b)] : researchActions(b);
   if (b.type === 'store') return fix ? [fix, ...cityTiles(b)] : cityTiles(b);
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
@@ -331,15 +332,15 @@ function demolishTile(b) {
 // Ferreiro: uma peça por pesquisa (próximo nível) e, se estiver pesquisando,
 // a pesquisa atual com barra de progresso (toque cancela e devolve)
 function researchActions(b) {
-  const list = Object.entries(TECHS).map(([t, info]) => {
+  const list = Object.entries(TECHS).filter(([, info]) => (info.at || 'blacksmith') === b.type).map(([t, info]) => {
     const lvl = nextTechLevel(0, t), done = G.tech[0][t] >= info.levels.length;
     const cost = lvl ? info.levels[lvl - 1].cost : null, locked = techAgeLock(0, t);
     return {
       locked, 
       id: 'research:' + t, icon: 'tech_' + t, tile: true, cls: 'rtile',
       label: `${info.short || info.name} ${done ? '✓' : lvl || G.tech[0][t] + 1}`,
-      sub: done ? 'completo' : locked ? `${icon('lock', 'ic-r')}${AGES[TECH_LEVEL_AGE[nextTechLevel(0, t) - 1] - 1].short}` : cost ? costHtml(cost) : 'em curso',
-      cost: cost || undefined, disabled: !lvl || !!b.research, title: `${info.name}: ${info.desc}`,
+      sub: done ? 'completo' : locked ? `${icon('lock', 'ic-r')}${AGES[(info.ages || TECH_LEVEL_AGE)[nextTechLevel(0, t) - 1] - 1].short}` : cost ? costHtml(cost) : 'em curso',
+      cost: cost || undefined, disabled: !lvl || !!b.research || !!b.cityResearch, title: `${info.name}: ${info.desc}`,
     };
   });
   if (b.research) {

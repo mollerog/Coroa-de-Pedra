@@ -4,7 +4,7 @@
 // em 4 fileiras: Azul e, de frente, Vermelho; depois os dois espelhados
 // (o outro lado do prédio). Variações: Mina no ouro e na pedra, portões
 // simples e largos, Base inimiga. A barra #showcaseBar troca a era e liga
-// pesquisas com visual (Seteiras, Arado, Rotação), o estado "em obra", o
+// pesquisas com visual (Seteiras, Arado, Rotação, Alvenaria III), o estado "em obra", o
 // dano (inteiro, danificado, muito danificado, ruína) e
 // "Só da era" (esconde o que ainda não se constrói naquela era).
 // Cartão "Debug construções" em Nova partida. Roda como o Debug IAs (não
@@ -25,7 +25,7 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
   'base', 'camp', 'house', 'farm', 'store', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
-  'barracks', 'stable', 'blacksmith', 'chapel', 'siege', 'tower', 'stonetower',
+  'barracks', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege', 'tower', 'stonetower',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
 ];
 const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
@@ -96,6 +96,7 @@ export function montarVitrine(era = 1, manterCamera = false) {
   G.ai.thinkTimer = G.aiBlue.thinkTimer = 1e12;
   const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true } : {};
   G.cityTech = [{ ...tec }, { ...tec }];
+  for (const t of G.tech) t.masonry = opcoes.pesquisas ? 3 : 0;   // Alvenaria reforçada nível III (talude) com Pesquisas ligado
   initIntel();
 
   const total = COLUNAS.reduce((t, c) => t + lado(c), 0) + VAO * (COLUNAS.length - 1);

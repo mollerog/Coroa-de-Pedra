@@ -25,7 +25,7 @@
 import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER } from './config.js';
 import { G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo } from './pathfinding.js';
-import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
+import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
@@ -398,6 +398,11 @@ function manageBuildings(ctx) {
       villagers.length >= d.barracksAt + 4 && canAfford(BUILDINGS.chapel.cost, ME)) {
     build('chapel', pickBuilders(villagers, 1), ctx);
   }
+  // Oficina de cantaria (Era III): só quem já faz defesas de pedra (Debug IAs) e depois da Capela
+  if (G.spectate && d.towers && d.maxTech && ageOf(ME) >= BUILDINGS.masonry.age && count('masonry') === 0 && buildings.some(isTower) &&
+      !unfinished('chapel') && !ctx.wantAge && (AI.res.stone || 0) >= BUILDINGS.masonry.cost.stone + 100 && canAfford(BUILDINGS.masonry.cost, ME)) {
+    build('masonry', pickBuilders(villagers, 1), ctx);
+  }
   // Oficina de cerco (Era IV)
   if (ageOf(ME) >= BUILDINGS.siege.age && d.siege && count('siege') === 0 && count('barracks') >= 1 && canAfford(BUILDINGS.siege.cost, ME)) {
     build('siege', pickBuilders(villagers, 2), ctx);
@@ -415,7 +420,7 @@ function manageBuildings(ctx) {
 // ---------------------------------------------------------------------
 const ECO_TECHS = ['wheelbarrow', 'plow', 'axe', 'mining'];
 // Pacote B: Normal faz as da Era III; Difícil também Carroça e Arco longo
-const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'rotation'], B_LATE = ['cart', 'longbow', 'barding', 'counterweight'];
+const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'rotation'], B_LATE = ['cart', 'longbow', 'barding', 'counterweight', 'mortar'];
 function economy(ctx) {
   const { d, villagers, buildings, center } = ctx, ai = AI;
   if (ageOf(ME) < 2 || !villagers.length) return;
@@ -664,6 +669,13 @@ function defaultUnit(b, army, d) {
 // Ferreiro: pesquisa até o nível da dificuldade, sem gastar o ouro todo
 function research({ d, buildings }) {
   if (!d.maxTech) return;
+  // Alvenaria reforçada (Oficina de cantaria): Normal até o nível I, Difícil até o II; guarda 60 de pedra
+  const mason = buildings.find(b => b.type === 'masonry' && b.progress >= 1 && !b.research && !b.cityResearch);
+  const mLvl = mason && nextTechLevel(ME, 'masonry');
+  if (mLvl && mLvl <= Math.min(d.maxTech, 2)) {
+    const cost = TECHS.masonry.levels[mLvl - 1].cost, res = AI.res;
+    if (!techAgeLock(ME, 'masonry') && (res.stone || 0) >= cost.stone + 60 && (res.wood || 0) >= cost.wood + 60 && startResearch(mason, 'masonry')) return;
+  }
   const smith = buildings.find(b => b.type === 'blacksmith' && b.progress >= 1 && !b.research);
   if (!smith) return;
   for (const tech of ['armor', 'melee', 'ranged']) {

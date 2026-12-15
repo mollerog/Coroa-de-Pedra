@@ -190,6 +190,20 @@ const ACTION_ICONS = {
     g.fillStyle = '#9aa0a6'; g.beginPath(); g.arc(40, 96, 7, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#5a3a1c'; g.lineWidth = 7; g.beginPath(); g.moveTo(66, 82); g.lineTo(72, 108); g.stroke();   // pé
   },
+  // Cantaria: Alvenaria reforçada (muro de blocos com coração) e Argamassa rápida (colher de pedreiro sobre um bloco)
+  tech_masonry: g => {
+    g.fillStyle = '#9aa0a6'; g.strokeStyle = '#4a4f55'; g.lineWidth = 4;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { const x = 12 + c * 36 + (r % 2 ? -18 : 0); g.beginPath(); g.rect(x, 24 + r * 22, 34, 20); g.fill(); g.stroke(); }
+    heart(g, 96, 96);
+  },
+  mortar: g => {
+    g.fillStyle = '#9aa0a6'; g.strokeStyle = '#4a4f55'; g.lineWidth = 4; g.beginPath(); g.rect(16, 78, 70, 32); g.fill(); g.stroke();
+    g.fillStyle = '#b9a98a'; g.fillRect(16, 70, 70, 10);
+    g.save(); g.translate(78, 40); g.rotate(Math.PI / 5);
+    g.fillStyle = '#8a5a2b'; g.fillRect(-5, 14, 10, 40);
+    g.fillStyle = '#c9ced4'; g.beginPath(); g.moveTo(0, -34); g.lineTo(20, 14); g.lineTo(-20, 14); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  },
   // Machado duplo: cabo e lâmina dos dois lados
   axe: g => {
     g.save(); g.translate(64, 64); g.rotate(-Math.PI / 5);
@@ -374,9 +388,9 @@ const ACTION_ICONS = {
 export function buildIcons() {
   for (const t of ['villager', 'scout', 'soldier', 'archer', 'cavalry', 'horsearcher', 'lancer', 'healer', 'catapult', 'bombard', 'arquebus']) ICONS[t] = unitIcon(t);
   // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
-  const ICON_ERA = { house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, barracks: 2, blacksmith: 2, tower: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
+  const ICON_ERA = { house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, barracks: 2, blacksmith: 2, masonry: 3, tower: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
   for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
-  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market', 'deepmine', 'deepquarry', 'widegate', 'widestonegate']) ICONS[t] = buildingIcon(t, ICON_ERA[t]);
+  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith', 'masonry', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market', 'deepmine', 'deepquarry', 'widegate', 'widestonegate']) ICONS[t] = buildingIcon(t, ICON_ERA[t]);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
   ICONS.stone = resourceIcon('stone', 1);   // bloco de pedreira (cinza-areia)
   // Ouro: pilha de moedas (não confunde com pedra)

@@ -14,6 +14,18 @@ O nível 1 abre na Era II, o 2 na Era III e o 3 na Era IV.
 
 No nível 3: Forja +6, Flechas +3, Cota −3.
 
+## Oficina de cantaria
+
+| Pesquisa | Era | Custo | Tempo (s) | Efeito |
+|---|---|---|---|---|
+| Alvenaria reforçada I (`masonry`) | III | 150 madeira + 100 pedra | 35 | +15% de vida máxima |
+| Alvenaria reforçada II | IV | 250 madeira + 200 pedra | 50 | +30% de vida máxima |
+| Alvenaria reforçada III | V | 350 madeira + 300 pedra + 150 ouro | 65 | +50% de vida máxima |
+| Argamassa rápida (`mortar`, da cidade) | IV | 200 madeira + 150 pedra | 40 | Obra e conserto 50% mais rápidos |
+
+- Vale para Muralha, Portões de pedra, Torre e Balista do time que pesquisou (nunca para a Base). Retroativa como as Muralhas de pedra: peça pronta ganha a diferença de vida (a perdida continua perdida), obra mantém a proporção, peça nova já nasce reforçada. Muralha 700 → 805 / 910 / 1050; Portão 1000 → 1150 / 1300 / 1500; Torre 450 → 518 / 585 / 675; Balista 1100 → 1265 / 1430 / 1650.
+- Argamassa: a muralha leva ~5 s em vez de 8; vale também para o conserto.
+
 ## Pesquisas da cidade
 
 Feitas em prédios diferentes; na Base, ela para de treinar enquanto pesquisa. "Precisa de" = a pesquisa anterior tem que estar pronta.

@@ -2,7 +2,7 @@
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP } from './config.js';
-import { G, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, cityOn, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
+import { G, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, cityOn, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild } from './units.js';
@@ -142,11 +142,11 @@ export function nextTechLevel(team, tech) {
 // Nível seguinte existe mas a era ainda não deixa?
 export function techAgeLock(team, tech) {
   const lvl = nextTechLevel(team, tech);
-  return lvl ? ageLock(team, TECH_LEVEL_AGE[lvl - 1]) : '';
+  return lvl ? ageLock(team, (TECHS[tech].ages || TECH_LEVEL_AGE)[lvl - 1]) : '';
 }
 
 export function startResearch(b, tech) {
-  if (b.research || b.progress < 1) return false;
+  if (b.research || b.cityResearch || b.progress < 1) return false;
   const lvl = nextTechLevel(b.team, tech);
   if (!lvl || techAgeLock(b.team, tech)) return false;
   const { cost } = TECHS[tech].levels[lvl - 1];
@@ -169,7 +169,19 @@ function updateResearch(b, dt) {
   if (r.time < info.time) return;
   G.tech[b.team][r.tech] = r.level;
   b.research = null;
+  if (r.tech === 'masonry') masonryHp(b.team);
   if (b.team === 0) { toast(`Pesquisa concluída: ${TECHS[r.tech].name} ${r.level}`); sfx('done'); }
+}
+
+// Alvenaria reforçada: a vida extra vale também para o que já existe (pronto ganha a diferença, obra mantém a proporção)
+function masonryHp(team) {
+  for (const p of G.buildings) {
+    if (p.dead || p.team !== team) continue;
+    const max = maxHpFor(team, p.type);
+    if (max === p.maxHp) continue;
+    if (p.progress >= 1) p.hp += max - p.maxHp; else p.hp *= max / p.maxHp;
+    p.maxHp = max;
+  }
 }
 
 // Coloca uma unidade na fila (paga com os recursos do time do prédio).
@@ -381,7 +393,7 @@ export function restoreUnder(b) {
   const w = b.under;
   if (!w || b.progress >= 1) return null;
   let type = w.type, hp = w.hp;
-  if (UPGRADE[type] && cityDone(b.team, 'stonewalls')) { hp += DEF[UPGRADE[type]].hp - DEF[type].hp; type = UPGRADE[type]; }
+  if (UPGRADE[type] && cityDone(b.team, 'stonewalls')) { hp += maxHpFor(b.team, UPGRADE[type]) - DEF[type].hp; type = UPGRADE[type]; }
   const p = addBuilding(type, b.x, b.y, b.team, 1);
   p.hp = Math.min(p.maxHp, hp); p.dir = w.dir;
   redrawMinimapBase();
@@ -540,7 +552,7 @@ export const cityAt = (b, t) => CITY_TECHS[t].at === 'base' ? !!DEF[b.type].base
 export const cityBusy = (team, t) => G.buildings.some(o => o.team === team && !o.dead && o.cityResearch && o.cityResearch.tech === t);
 export function startCity(b, t) {
   const info = CITY_TECHS[t];
-  if (!info || !cityAt(b, t) || b.progress < 1 || b.advancing || b.cityResearch || cityDone(b.team, t) || cityBusy(b.team, t)) return false;
+  if (!info || !cityAt(b, t) || b.progress < 1 || b.advancing || b.cityResearch || b.research || cityDone(b.team, t) || cityBusy(b.team, t)) return false;
   if (ageLock(b.team, info.age)) return false;
   if (info.needs && !cityDone(b.team, info.needs)) return false;
   const cost = cityCost(b.team, t);
@@ -586,7 +598,7 @@ function stoneWalls(team) {
     const to = UPGRADE[p.type];
     if (!to) continue;
     const old = p.maxHp;
-    p.type = to; p.maxHp = DEF[to].hp;
+    p.type = to; p.maxHp = maxHpFor(team, to);
     if (p.progress >= 1) p.hp += p.maxHp - old;     // pronta: ganha a diferença
     else p.hp *= p.maxHp / old;                     // fundação: mesma proporção
   }

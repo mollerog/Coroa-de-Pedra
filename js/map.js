@@ -24,7 +24,7 @@ function newGameState(level) {
     objectAt: new Array(N * N).fill(null), // construção/recurso em cada casa
     units: [], buildings: [], resources: [], effects: [], selection: [],
     ai: createAIState(level),            // estado do inimigo
-    tech: [{ melee: 0, ranged: 0, armor: 0 }, { melee: 0, ranged: 0, armor: 0 }],  // pesquisas do Ferreiro por time
+    tech: [{ melee: 0, ranged: 0, armor: 0, masonry: 0 }, { melee: 0, ranged: 0, armor: 0, masonry: 0 }],  // pesquisas do Ferreiro por time
     cityTech: [{}, {}],                  // pesquisas da Base por time
     market: null,                        // preços do Mercado por time (ver marketPrice)
     age: [1, 1],                         // era de cada time (1 = Era do Acampamento)

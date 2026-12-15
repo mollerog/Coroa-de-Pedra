@@ -4,7 +4,7 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, TECH_B, DEEP_MINE } from './config.js';
-import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf } from './state.js';
+import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget } from './combat.js';
@@ -419,7 +419,7 @@ function updateBuild(u, dt) {
   // Retorno decrescente: cada ajudante a mais rende menos
   // (1 aldeão = tempo normal, 2 = ~67%, 3 = ~56%, 4 = 50%)
   const n = buildersAt(b);
-  const rate = 3 / (n + 2) / DEF[b.type].buildTime;
+  const rate = 3 / (n + 2) / DEF[b.type].buildTime * stoneSpeed(b);
   b.progress = Math.min(1, b.progress + rate * dt * turbo(b.team, 'build'));
   b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * rate * dt * turbo(b.team, 'build'));
   if (b.progress >= 1) {
@@ -442,7 +442,7 @@ export function repairCostPerHp(b) {
 
 function repair(u, b, dt) {
   const n = buildersAt(b);
-  const time = (DEF[b.type].buildTime || 40) * REPAIR_TIME_FACTOR;
+  const time = (DEF[b.type].buildTime || 40) * REPAIR_TIME_FACTOR / stoneSpeed(b);
   const hp = Math.min(b.maxHp - b.hp, b.maxHp / time * (3 / (n + 2)) * dt);
   const wood = hp * repairCostPerHp(b), res = resourcesOf(u.team);
   if (res.wood < wood) {

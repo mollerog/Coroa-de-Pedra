@@ -35,6 +35,8 @@ Nunca passa de `maxAge` e não avança sob ataque.
 | Ferreiro | não usa | até nível 1 | até nível 3 |
 | Cidade | só Arado | Carrinho, Arado, Machado, Mineração, Seteiras, Serra, Poço escorado, Treino de recrutas, Ferraduras, Ervas, Lança longa, Rotação | tudo do Normal + Carroça, Arco longo, Barda, Contrapeso |
 
+A IA só faz a **Oficina de cantaria** no Debug IAs (onde ela faz torres), na Era III, depois da Capela e já com uma Torre/Balista e pedra de sobra. Pesquisa Alvenaria reforçada até o nível 1 (Normal) ou 2 (Difícil) e, no Difícil, a Argamassa rápida.
+
 No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gastar o ouro todo. Nunca pesquisa Muralhas de pedra.
 
 ## Exército

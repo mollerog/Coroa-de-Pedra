@@ -208,7 +208,13 @@ export const TECHS = {
             levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 150, gold: 125 }, time: 40 }, { cost: { food: 250, gold: 225 }, time: 55 }] },
   armor:  { name: 'Cota de malha', short: 'Armadura', desc: '-1 de dano recebido pelas tropas',
             levels: [{ cost: { food: 100, gold: 75 }, time: 30 }, { cost: { food: 200, gold: 175 }, time: 45 }, { cost: { food: 300, gold: 275 }, time: 60 }] },
+  // Oficina de cantaria: mais vida nas estruturas de pedra (ver MASONRY); níveis nas Eras III, IV e V
+  masonry: { name: 'Alvenaria reforçada', short: 'Alvenaria', at: 'masonry', ages: [3, 4, 5],
+            desc: 'Mais vida (+15%, +30%, +50%) em Muralha, Portões de pedra, Torre e Balista',
+            levels: [{ cost: { wood: 150, stone: 100 }, time: 35 }, { cost: { wood: 250, stone: 200 }, time: 50 }, { cost: { wood: 350, stone: 300, gold: 150 }, time: 65 }] },
 };
+// Cantaria: tipos que ganham a vida extra (por nível de TECHS.masonry) e a pressa da Argamassa rápida
+export const MASONRY = { types: ['wall', 'stonegate', 'tower', 'stonetower'], bonus: [0, 0.15, 0.30, 0.50], speed: 1.5 };
 
 // ---------------------------------------------------------------------
 // Construções
@@ -236,6 +242,7 @@ export const BUILDINGS = {
   camp:     { name: 'Base inimiga',      hp: 800,  size: 4, pop: 5, drop: true, train: ['villager', 'scout'], base: true },
   // Capela: cura +hp/s quem está a até r casas e fora de combate (não
   // apanhou nos últimos "calm" segundos). Treina o Curandeiro.
+  masonry:  { name: 'Oficina de cantaria', short: 'Cantaria', hp: 500, size: 2, cost: { wood: 150, stone: 100 }, buildTime: 25, research: true, age: 3, max: 1 },
   chapel:   { name: 'Capela',            hp: 500,  size: 2, cost: { wood: 100, stone: 80 }, buildTime: 25, train: ['healer'], age: 3,
               aura: { r: 4, hp: 1, calm: 5 } },
   // Fazenda: dá para andar por cima (walkable), 1 fazendeiro por vez.
@@ -311,6 +318,8 @@ export const CITY_TECHS = {
     desc: 'Cavaleiros com +20 de vida (os que já existem também).' },
   counterweight: { name: 'Contrapeso', short: 'Contrapeso', at: 'siege', icon: 'counterweight', age: 5, time: 50, cost: { wood: 200, gold: 200 },
     desc: 'Catapulta atira 1 casa mais longe (7 → 8).' },
+  mortar:  { name: 'Argamassa rápida', short: 'Argamassa', at: 'masonry', icon: 'mortar', age: 4, time: 40, cost: { wood: 200, stone: 150 },
+    desc: 'Muralha, Portões de pedra, Torre e Balista: obra e conserto 50% mais rápidos.' },
   stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', at: 'base', icon: 'wall', age: 3, time: 40, cost: { wood: 150, stone: 100 },
     desc: 'Toda a paliçada e os portões de madeira viram pedra de uma vez, sem aldeões. Depois disso só se constrói muralha de pedra.' },
 };
@@ -343,7 +352,7 @@ export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stabl
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'store', 'mine', 'market', 'deepmine', 'deepquarry'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower'] },
-  mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'chapel', 'siege'] },
+  mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege'] },
 };
 
 // ---------------------------------------------------------------------

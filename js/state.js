@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED } from './config.js';
+import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -93,6 +93,10 @@ export const infinite = () => infinityLevel() || cheat('infinite');
 // kind = 'train' | 'build' | 'research': ligado no Debug mestre, termina no quadro seguinte
 export const turbo = (team, kind) => kind && cheat(kind, team) ? 1e9 : team === 0 && infinityLevel() ? DEBUG_SPEED : 1;
 export const cityOn = (team, t) => !!(G.cityTech && G.cityTech[team] && G.cityTech[team][t]);
+
+// Cantaria: vida máxima de uma estrutura de pedra do time (Alvenaria reforçada) e pressa de obra/conserto (Argamassa rápida)
+export const maxHpFor = (team, type) => Math.round(DEF[type].hp * (MASONRY.types.includes(type) ? 1 + MASONRY.bonus[(G.tech[team] && G.tech[team].masonry) || 0] : 1));
+export const stoneSpeed = b => MASONRY.types.includes(b.type) && cityOn(b.team, 'mortar') ? MASONRY.speed : 1;
 
 // Mina em cima de uma jazida (pronta ou em obra) e a jazida de uma mina
 export const mineAt = r => (r && r.mineId && G.buildings.find(b => b.id === r.mineId && !b.dead)) || null;

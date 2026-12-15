@@ -4,7 +4,7 @@
 //   kind 'u' = unidade, kind 'b' = construção, kind 'r' = recurso
 // =====================================================================
 import { DEF, RESOURCES, PLOW_FOOD, HP_TECH, RUIN_TIME } from './config.js';
-import { G, tileIndex, cityOn } from './state.js';
+import { G, tileIndex, cityOn, maxHpFor } from './state.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
 import { showEndScreen, toast } from './ui.js';
 
@@ -25,7 +25,7 @@ export function addBuilding(type, x, y, team, progress) {
   const b = {
     id: G.nextId++, kind: 'b', type, team, x, y, size: d.size, walkable: !!d.walkable, gate: !!d.gate, wall: !!d.wall,
     amount: d.food ? d.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) + (cityOn(team, 'rotation') ? PLOW_FOOD : 0) : 0,   // só a fazenda usa: comida restante (Arado e Rotação: +100 cada)
-    maxHp: d.hp, hp: progress ? d.hp : d.hp * 0.1, progress,
+    maxHp: maxHpFor(team, type), hp: progress ? maxHpFor(team, type) : maxHpFor(team, type) * 0.1, progress,
     queue: [], queueTime: 0, cooldown: 0,
   };
   if (!d.onOre) markTiles(b, b);

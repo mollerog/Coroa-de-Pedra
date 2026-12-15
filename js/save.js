@@ -68,7 +68,7 @@ export function loadGame() {
   setMapSize(d.size || 48);   // save de antes dos tamanhos: mapa de 48
 
   const g = {
-    time: d.time, res: d.res, ai: d.ai, tech: d.tech, cityTech: d.cityTech || [{}, {}], market: d.market || null, age: d.age || [1, 1], nextId: d.nextId,
+    time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, age: d.age || [1, 1], nextId: d.nextId,
     tile: Uint8Array.from(d.tile), shade: Float32Array.from(d.shade),
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, buildings: d.buildings, resources: d.resources, effects: [], selection: [],

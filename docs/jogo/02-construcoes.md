@@ -27,6 +27,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Quartel (`barracks`) | Militar | II | 150 madeira | 25 | 600 | 3×3 | — | 4 |
 | Estábulo (`stable`) | Militar | III | 150 madeira | 25 | 500 | 3×3 | — | 4 |
 | Ferreiro (`blacksmith`) | Militar | II | 120 madeira | 20 | 450 | 2×2 | — | 4 |
+| Oficina de cantaria (`masonry`) | Militar | III | 150 madeira + 100 pedra | 25 | 500 | 2×2 | — | 4 |
 | Capela (`chapel`) | Militar | III | 100 madeira + 80 pedra | 25 | 500 | 2×2 | — | 6 |
 | Oficina de cerco (`siege`) | Militar | IV | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 4 |
 
@@ -81,6 +82,11 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 ### Ferreiro
 - Pesquisas de combate em 3 níveis: Forja, Flechas de ferro, Cota de malha ([05-pesquisas.md](05-pesquisas.md)).
 
+### Oficina de cantaria
+- Era III. **Não extrai nem recebe pedra**; só pesquisa melhorias para as estruturas de pedra: **Muralha, Portões de pedra (simples e largo), Torre e Balista**. Máximo **1** por jogador. Uma pesquisa por vez (Alvenaria e Argamassa não andam juntas).
+- Pesquisas: Alvenaria reforçada (3 níveis) e Argamassa rápida ([05-pesquisas.md](05-pesquisas.md)). A Base não ganha vida extra.
+- No desenho, a estrutura reforçada ganha um talude de pedra clara no pé (baixo no nível I, alto com degrau no III).
+
 ### Capela
 - Era III. Treina o **Curandeiro**. Cura sozinha +1 de vida por segundo quem está a até 4 casas e fora de combate há 5 s. Pesquisa: Ervas medicinais.
 
@@ -91,7 +97,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 - O terreno precisa estar livre: sem árvore, recurso, água, outra construção ou fora do mapa. Quando não dá, a prévia fica vermelha e escreve o motivo.
 - Exceções: Mina (só em cima de jazida sem mina), portões (só em cima de peça pronta da muralha certa), portão largo (3 peças prontas em linha).
-- Limites por jogador: Mercado 1, Mina profunda 2, Pedreira profunda 2.
+- Limites por jogador: Mercado 1, Oficina de cantaria 1, Mina profunda 2, Pedreira profunda 2.
 - **Terreno explorado:** todas as casas do lote precisam já ter sido vistas (sem névoa, vale tudo). A IA usa a própria névoa. A prévia não revela o que há numa casa nunca vista.
 - **Longe da Base inimiga:** no mínimo **8 casas** livres entre o lote e o da Base inimiga, contadas de borda a borda, na direção em que estão mais longe (`BASE_GAP`). Vale para os dois lados e para todo tipo de construção, menos portão (que vai sobre muralha já sua).
 - **Unidades no lote:** unidade inimiga impede a colocação. As suas saem andando para a casa livre mais perto que alcançam sem atravessar muralha, prédio, água ou portão alheio (até 4 casas do lote). Sem casa assim, a colocação é recusada. Recusa não gasta nada. Na Fazenda, que dá para pisar, ninguém sai do lugar.
