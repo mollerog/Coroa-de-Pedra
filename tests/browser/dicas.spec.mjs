@@ -99,6 +99,15 @@ test('não aparece no Debug IAs, no Debug construções nem no Tutorial', async 
   expect((await prefsTut(jogo)).hints ?? {}).toEqual({});
 });
 
+test('Torre de vigia pronta: mini dica aparece uma vez', async ({ jogo }) => {
+  await comPrefs(jogo, { v: 1, main: 'declined' });
+  await comecar(jogo, { nivel: 'easy' });
+  await jogo.evaluate(async () => { const E = await import('/js/entities.js'), G = window.game.G; G.fog.on = false; const k = G.buildings.find(b => b.team === 0 && b.type === 'keep'); E.addBuilding('watch', k.x + 8, k.y + 8, 0, 1); });
+  await andar(jogo, 8);
+  expect(await visivel(jogo)).toBe(true);
+  expect(await texto(jogo)).toContain('Torre de vigia pronta');
+});
+
 test('aviso de ataque que já passou não aparece atrasado', async ({ jogo }) => {
   await comPrefs(jogo, { v: 1, main: 'declined' });
   await comecar(jogo, { nivel: 'easy' });

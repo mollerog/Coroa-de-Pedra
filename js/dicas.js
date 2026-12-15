@@ -29,6 +29,7 @@ const HINTS = {
     text: () => 'População cheia: a Base não treina mais ninguém. Construa uma Casa (+5) pelo botão "Pop. cheia" no alto.' },
   damaged: { ...base, prio: 2, valid: () => mine().some(b => b.progress >= 1 && b.hp < b.maxHp * 0.75),
     text: () => 'Prédio danificado: selecione-o e use Consertar. Os aldeões consertam gastando madeira.' },
+  watch: { ...base, text: () => 'Torre de vigia pronta: não atira, mas enxerga longe e dá o alerta vermelho quando um grupo de inimigos chega perto. Funciona melhor longe da Base, no caminho do inimigo. Selecione-a para pesquisar Atalaia, Sino e Luneta.' },
   barracks: { ...base, text: () => 'Quartel pronto: treine soldados nele. Lanceiro é bom contra cavalo, Arqueiro ataca de longe e Cavaleiro caça arqueiros.' },
   healer: { ...base, text: () => touch() ? 'Curandeiro: selecione-o e toque numa tropa ferida para curar. Ele não luta: deixe atrás do exército.'
     : 'Curandeiro: selecione-o e clique direito numa tropa ferida para curar. Ele não luta: deixe atrás do exército.' },
@@ -92,6 +93,7 @@ function look() {
   if (G.res.food < 25 && G.time > 60) hint('short', 'Comida acabando: aldeões e tropas gastam comida. Ponha mais aldeões nas frutas ou construa Fazendas.');
   const b = mine();
   if (b.some(x => x.type === 'barracks' && x.progress >= 1)) hint('barracks');
+  if (b.some(x => x.type === 'watch' && x.progress >= 1)) hint('watch');
   if (b.some(x => x.wall || x.gate)) hint('wall');
   if (G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3) hint('stance');
   if (b.some(x => x.progress >= 1 && x.hp < x.maxHp * 0.75)) hint('damaged');
