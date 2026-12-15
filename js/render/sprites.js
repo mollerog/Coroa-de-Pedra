@@ -67,8 +67,8 @@ function drawTree(r) {
   const top = -t.h, L = t.lean;
   if (species === 'pine') {
     // tronco curto, 4 andares de galhos (metade esquerda clara, direita escura)
-    ctx.fillStyle = '#4e331d'; ctx.fillRect(-2, -10, 4, 10);
-    const tiers = 4;
+    const tw = t.p.trunk; ctx.fillStyle = '#4e331d'; ctx.fillRect(-tw / 2, -10, tw, 10);
+    const tiers = t.p.n;
     for (let i = 0; i < tiers; i++) {
       const f = i / tiers, y0 = -8 - f * (t.h - 14), w = t.rx * (1 - f * 0.62), hgt = (t.h - 6) / tiers + 7, x = L * f;
       const g = shade('#25573a', t.tone * (0.9 + f * 0.14));
@@ -83,21 +83,36 @@ function drawTree(r) {
     ctx.fillStyle = '#3a342c';
     for (let k = 0; k < 4; k++) ctx.fillRect(-1.6 + L * 0.1, -4 - k * 5 - rr() * 2, 1.4 + rr() * 1.2, 0.9);
     const blobs = [];
-    for (let k = 0; k < 6; k++) {
-      const f = k / 5, y = -21 - f * (t.h - 28), w = t.rx * Math.sin(Math.PI * (0.25 + f * 0.7));
+    const nb = t.p.n;
+    for (let k = 0; k < nb; k++) {
+      const f = k / (nb - 1), y = -21 - f * (t.h - 28), w = t.rx * Math.sin(Math.PI * (0.25 + f * 0.7));
       blobs.push([L * f + (rr() - 0.5) * w * 0.7, y, 4.5 + w * 0.62]);
     }
     foliage(blobs, '#3f7633', t.tone, false);
   } else {
-    // copa larga (carvalho): tronco grosso com raiz, copa em cúpula de várias bolhas
-    ctx.fillStyle = '#5a3b22'; poly([[-3.2, 0], [3.2, 0], [1.9, -15], [-1.9, -15]], '#5a3b22');
-    poly([[0.5, 0], [3.2, 0], [1.9, -15], [0.5, -15]], '#45301c');
-    const cy = top + t.rx * 0.9, blobs = [];
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2 + rr() * 0.5, d = t.rx * (0.45 + rr() * 0.25);
-      blobs.push([L + Math.cos(a) * d, cy + Math.sin(a) * d * 0.7, t.rx * (0.42 + rr() * 0.14)]);
+    // carvalho: 4 perfis (v0 redondo, v1 largo e baixo, v2 duas massas, v3 alto e estreito, tronco curvo)
+    const cy = top + t.rx * 0.9, blobs = [], vv = v % 4;
+    const bend = vv === 3 ? 3.2 : 0;   // tronco do alto e estreito entorta
+    const th = Math.max(15, -cy - t.rx * 0.25);   // tronco chega até a copa, mesmo nas altas
+    poly([[-3.2, 0], [3.2, 0], [1.9 + bend, -th], [-1.9 + bend, -th]], '#5a3b22');
+    poly([[0.5, 0], [3.2, 0], [1.9 + bend, -th], [0.5 + bend, -th]], '#45301c');
+    if (vv === 2) {
+      for (const [ox, oy, k2] of [[-0.5, 0.15, 0.8], [0.52, -0.1, 0.95]]) {
+        const cx = L + ox * t.rx;
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 + rr() * 0.5, d = t.rx * k2 * (0.3 + rr() * 0.2);
+          blobs.push([cx + Math.cos(a) * d, cy + oy * t.rx + Math.sin(a) * d * 0.7, t.rx * k2 * (0.4 + rr() * 0.1)]);
+        }
+        blobs.push([cx, cy + oy * t.rx - t.rx * 0.15, t.rx * k2 * 0.5]);
+      }
+    } else {
+      const sx = vv === 1 ? 1.35 : vv === 3 ? 0.7 : 1, sy = vv === 1 ? 0.5 : vv === 3 ? 1.05 : 0.7;
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2 + rr() * 0.5, d = t.rx * (0.45 + rr() * 0.25);
+        blobs.push([L + bend + Math.cos(a) * d * sx, cy + Math.sin(a) * d * sy, t.rx * (vv === 3 ? 0.5 : 0.42) * (0.9 + rr() * 0.3)]);
+      }
+      blobs.push([L + bend, cy - t.rx * 0.2, t.rx * 0.55]);
     }
-    blobs.push([L, cy - t.rx * 0.2, t.rx * 0.55]);
     blobs.sort((a, b) => a[1] - b[1]);   // as de trás primeiro
     foliage(blobs, '#2f6a31', t.tone);
   }
@@ -117,24 +132,33 @@ export function drawStump(g, x, y, k = 1) {
 function drawGoldMine(r) {
   const stage = goldStage(r.amount), alt = (r.x + r.y) & 1, k = 0.72 + stage * 0.1;
   ellipse(0, 2, 16 * k, 6 * k, 'rgba(0,0,0,.25)');
-  const P = alt ? [[-15, 0], [-12, -10], [-4, -16], [5, -13], [12, -6], [14, 0], [0, 4]]
+  // Forma A: rocha larga e baixa. Forma B: rocha alta, de duas pontas, com veio vertical
+  const P = alt ? [[-15, 0], [-11, -9], [-6, -22], [1, -12], [7, -21], [14, -5], [0, 4]]
                 : [[-14, 0], [-9, -13], [0, -17], [8, -10], [14, -2], [11, 2], [-2, 4]];
   const S = P.map(([x, y]) => [x * k, y * k]);
   poly(S, '#8a7150');                                                  // corpo
-  poly([S[2], S[3], S[4], S[5], [2 * k, -2 * k]], '#665238');            // face à direita (sombra)
-  poly([S[0], S[1], S[2], [-3 * k, -6 * k]], '#a68a62');                // face à esquerda (luz)
+  if (alt) {
+    poly([S[3], S[4], S[5], S[6], [2 * k, -3 * k]], '#665238');          // face à direita (sombra)
+    poly([S[0], S[1], S[2], S[3], [-3 * k, -4 * k]], '#a68a62');         // face à esquerda (luz)
+  } else {
+    poly([S[2], S[3], S[4], S[5], [2 * k, -2 * k]], '#665238');
+    poly([S[0], S[1], S[2], [-3 * k, -6 * k]], '#a68a62');
+  }
   // veios dourados
   ctx.strokeStyle = '#d9a72a'; ctx.lineWidth = 1.6 * k; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-10 * k, -4 * k); ctx.lineTo(-4 * k, -9 * k); ctx.lineTo(1 * k, -7 * k); ctx.lineTo(6 * k, -11 * k);
-  ctx.moveTo(-2 * k, -2 * k); ctx.lineTo(4 * k, -4 * k); ctx.stroke();
+  ctx.beginPath();
+  if (alt) { ctx.moveTo(-8 * k, -3 * k); ctx.lineTo(-7 * k, -11 * k); ctx.lineTo(-4 * k, -16 * k); ctx.moveTo(4 * k, -3 * k); ctx.lineTo(5 * k, -9 * k); ctx.lineTo(8 * k, -15 * k); }
+  else { ctx.moveTo(-10 * k, -4 * k); ctx.lineTo(-4 * k, -9 * k); ctx.lineTo(1 * k, -7 * k); ctx.lineTo(6 * k, -11 * k); ctx.moveTo(-2 * k, -2 * k); ctx.lineTo(4 * k, -4 * k); }
+  ctx.stroke();
   // pepitas: menos conforme acaba
-  const N = [[-7, -6, 2.8], [-1, -11, 2.4], [5, -4, 3], [9, -7, 2.3], [-4, -1, 2.6], [2, 0, 2.2], [-10, -2, 2]].slice(0, 2 + stage * 2);
+  const N = (alt ? [[-9, -5, 2.6], [-5, -14, 2.3], [3, -7, 3], [7, -15, 2.4], [-1, -2, 2.8], [10, -3, 2.2], [-12, -1, 2]]
+                 : [[-7, -6, 2.8], [-1, -11, 2.4], [5, -4, 3], [9, -7, 2.3], [-4, -1, 2.6], [2, 0, 2.2], [-10, -2, 2]]).slice(0, 2 + stage * 2);
   for (const [x, y, rad] of N) {
     circle(x * k + 0.5, y * k + 0.6, rad * k, '#8a6410');
     circle(x * k, y * k, rad * k, '#f5c623');
     circle(x * k - rad * 0.35 * k, y * k - rad * 0.35 * k, rad * 0.42 * k, '#fff3b0');   // brilho
   }
-  if (stage >= 2) { circle(13 * k, 2 * k, 2.2, '#f0c23a'); circle(15.5 * k, 1 * k, 1.6, '#f5c623'); }   // pepitas soltas no chão
+  if (stage >= 2) { const sx = alt ? -1 : 1; circle(13 * k * sx, 2 * k, 2.2, '#f0c23a'); circle(15.5 * k * sx, 1 * k, 1.6, '#f5c623'); }   // pepitas soltas no chão
 }
 
 // Jazida de pedra: bloco claro e quente (cinza-areia, nunca o cinza-frio com
@@ -143,25 +167,32 @@ function drawGoldMine(r) {
 function drawStoneMine(r) {
   const stage = goldStage(r.amount), alt = (r.x + r.y) & 1, k = 0.72 + stage * 0.1;
   ellipse(0, 2, 16 * k, 6 * k, 'rgba(0,0,0,.25)');
-  const P = alt ? [[-15, 0], [-13, -11], [-3, -17], [8, -14], [14, -7], [14, 0], [0, 4]]
+  // Forma A: bloco cheio. Forma B: laje alta com um degrau quebrado no topo
+  const P = alt ? [[-13, 0], [-14, -10], [-6, -20], [2, -14], [8, -21], [14, -9], [13, 1]]
                 : [[-14, 0], [-11, -14], [1, -17], [10, -12], [15, -3], [11, 2], [-2, 4]];
   const S = P.map(([x, y]) => [x * k, y * k]);
-  const top = [-1 * k, -9 * k];                                          // aresta do corte
+  const top = alt ? [1 * k, -7 * k] : [-1 * k, -9 * k];                                          // aresta do corte
   poly(S, '#a59d8e');                                                    // corpo
   poly([S[2], S[3], S[4], S[5], S[6], top], '#867e70');                   // face à direita (sombra)
   poly([S[0], S[1], S[2], top, S[6]], '#c4bcab');                        // face à esquerda (luz)
   // juntas e marcas de cinzel: linhas retas, é pedreira e não rocha solta
   ctx.strokeStyle = '#6c6558'; ctx.lineWidth = 1 * k; ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-12 * k, -6 * k); ctx.lineTo(-2 * k, -5 * k);
-  ctx.moveTo(-7 * k, -12 * k); ctx.lineTo(-6 * k, -5.5 * k);
-  ctx.moveTo(2 * k, -4 * k); ctx.lineTo(12 * k, -6 * k);
-  ctx.moveTo(6 * k, -12 * k); ctx.lineTo(7 * k, -5 * k);
+  if (alt) {   // rachaduras em diagonal e o degrau quebrado
+    ctx.moveTo(-12 * k, -4 * k); ctx.lineTo(-4 * k, -13 * k);
+    ctx.moveTo(2 * k, -14 * k); ctx.lineTo(5 * k, -6 * k); ctx.lineTo(12 * k, -4 * k);
+    ctx.moveTo(-3 * k, -8 * k); ctx.lineTo(3 * k, -9 * k);
+  } else {
+    ctx.moveTo(-12 * k, -6 * k); ctx.lineTo(-2 * k, -5 * k);
+    ctx.moveTo(-7 * k, -12 * k); ctx.lineTo(-6 * k, -5.5 * k);
+    ctx.moveTo(2 * k, -4 * k); ctx.lineTo(12 * k, -6 * k);
+    ctx.moveTo(6 * k, -12 * k); ctx.lineTo(7 * k, -5 * k);
+  }
   ctx.stroke();
   ctx.strokeStyle = 'rgba(255,250,235,.55)'; ctx.lineWidth = 0.8 * k;
   ctx.beginPath(); ctx.moveTo(-11 * k, -9 * k); ctx.lineTo(-8 * k, -9.5 * k); ctx.moveTo(-4 * k, -14 * k); ctx.lineTo(-1 * k, -15 * k); ctx.stroke();
   // blocos talhados ao pé (menos conforme acaba)
-  const B = [[-10, 2, 4.2], [11, 1, 3.6], [3, 4, 3.4], [-4, 5, 3]].slice(0, 1 + stage);
+  const B = (alt ? [[9, 3, 4.4], [-9, 1, 3.2], [-1, 5, 3.8], [14, 0, 2.6]] : [[-10, 2, 4.2], [11, 1, 3.6], [3, 4, 3.4], [-4, 5, 3]]).slice(0, 1 + stage);
   for (const [x, y, w] of B) {
     const X = x * k, Y = y * k, W = w * k, H = w * 0.7 * k;
     poly([[X - W, Y], [X, Y + W * 0.5], [X, Y + W * 0.5 - H], [X - W, Y - H]], '#b3ab9b');
@@ -175,9 +206,11 @@ const berryClusters = r => Math.max(0, Math.min(6, Math.ceil(r.amount / 25)));
 function drawBerryBush(r) {
   const alt = (r.x * 3 + r.y) % 2;
   ellipse(0, 2, 12, 5, 'rgba(0,0,0,.22)');
-  foliage(alt ? [[-6, -5, 6], [5, -5, 6], [0, -9, 7], [-3, -13, 4.5], [4, -12, 4.5]]
-              : [[-7, -4, 5.5], [6, -4, 5.5], [-1, -8, 7.5], [4, -13, 4.5], [-5, -12, 4]], '#2f6b32');
-  const spots = [[-7, -7], [5, -9], [-1, -12], [7, -4], [-4, -3], [2, -5]];
+  // Forma A: arbusto alto e redondo. Forma B: baixo e largo, em fileira
+  foliage(alt ? [[-10, -3, 5], [-3, -5, 6], [5, -4, 6], [11, -2, 4.5], [0, -10, 5]]
+              : [[-4, -6, 5.5], [4, -7, 5.5], [0, -12, 6.5], [-1, -17, 4.5], [3, -16, 4]], '#2f6b32');
+  const spots = alt ? [[-10, -5], [-3, -10], [4, -8], [10, -4], [-5, -1], [3, -2]]
+                    : [[-6, -8], [4, -9], [-2, -15], [6, -13], [-5, -3], [2, -4]];
   for (let i = 0; i < berryClusters(r); i++) {
     const [x, y] = spots[i];
     for (const [dx, dy] of [[0, 0], [2.2, 0.8], [0.9, 2.1]]) {
