@@ -328,10 +328,10 @@ function drawHaul(u, front) {
 // cesto (frutinhas) e martelo (obra). Machado duplo, Serra e Mineração
 // aparecem na ferramenta.
 const STEEL = '#b4bac1', IRON = '#6d7176', HAFT = '#6b4a2b';
-function toolOf(u) {
+export function toolOf(u) {
   if (u.state === 'build') return 'hammer';
   if (u.state !== 'gather') return null;
-  return { tree: 'axe', gold: 'pick', stone: 'pick', farm: 'sickle', berry: 'basket' }[u.gatherType] || null;
+  return { tree: 'axe', gold: 'pick', stone: 'pick', deepmine: 'pick', deepquarry: 'pick', farm: 'sickle', berry: 'basket' }[u.gatherType] || null;
 }
 function bowsaw(x, y) {          // serra de arco pendurada nas costas: arco de madeira e lâmina dentada
   ctx.save(); ctx.translate(x, y); ctx.rotate(-0.55);
