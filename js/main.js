@@ -25,6 +25,7 @@ import { buildIcons } from './render/icons.js';
 import { setupTitleScene, updateTitle } from './title.js';
 import { montarVitrine } from './showcase.js';
 import { initHints, tickHints, resetHints } from './dicas.js';
+import { initTooltips } from './tooltip.js';
 import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutorialUI, shouldOffer } from './tutorial.js';
 
 // Gera um mapa válido (tenta as sementes seguintes se os castelos ficarem
@@ -167,6 +168,7 @@ function toTitle() {
 setupUI(startGame, toTitle);
 initTutorialUI(toTitle);
 initHints();
+initTooltips();
 setupTitleScene(); // cena de fundo da tela inicial
 buildIcons();      // gera os ícones da interface a partir dos desenhos do jogo
 decorateStatic();
