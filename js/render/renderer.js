@@ -7,14 +7,14 @@
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
 import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES } from '../config.js';
-import { fogOn, canSee, memories } from '../fog.js';
+import { fogOn, canSee, memories, tileVisible } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, lotProblem, exploredByPlayer } from '../buildings.js';
 import { ctx, ellipse, floor, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
-import { drawBuilding, drawBuildingCached } from './buildings.js';
+import { drawBuilding, drawBuildingCached, drawRuin } from './buildings.js';
 import { beginFrame } from './cache.js';
 import { drawShadows } from './shadows.js';
 
@@ -45,6 +45,7 @@ export function render() {
   if (style.shadows) drawShadows(list);   // sombras projetadas: no chão, antes de tudo
   drawSelectedBuildingOutlines();
   drawPlacementTiles();
+  drawRuins(visible);
 
   list.sort((a, b) => a[0] - b[0]);
   for (const [, e] of list) {
@@ -208,6 +209,16 @@ function drawLineCost(tiles) {
   ctx.fillStyle = 'rgba(20,14,6,.82)'; ctx.fillRect(x - w / 2, y - 10, w, 20);
   ctx.fillStyle = canAfford(cost) ? '#f3e6c4' : '#ff7a66';
   ctx.fillText(text, x, y + 1);
+}
+
+// Ruínas (6B): no chão, antes de unidades e prédios; só onde há visão agora
+function drawRuins(visible) {
+  for (const f of G.effects) {
+    if (f.kind !== 'ruin' || !visible(f.x + f.size / 2, f.y + f.size / 2)) continue;
+    let seen = false;
+    for (let j = f.y; j < f.y + f.size && !seen; j++) for (let i = f.x; i < f.x + f.size; i++) if (tileVisible(i, j)) { seen = true; break; }
+    if (seen) drawRuin(f);
+  }
 }
 
 function drawEffects() {

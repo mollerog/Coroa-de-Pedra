@@ -4,7 +4,8 @@
 // em 4 fileiras: Azul e, de frente, Vermelho; depois os dois espelhados
 // (o outro lado do prédio). Variações: Mina no ouro e na pedra, portões
 // simples e largos, Base inimiga. A barra #showcaseBar troca a era e liga
-// pesquisas com visual (Seteiras, Arado, Rotação), o estado "em obra" e
+// pesquisas com visual (Seteiras, Arado, Rotação), o estado "em obra", o
+// dano (inteiro, danificado, muito danificado, ruína) e
 // "Só da era" (esconde o que ainda não se constrói naquela era).
 // Cartão "Debug construções" em Nova partida. Roda como o Debug IAs (não
 // salva, não aceita ordens), com as duas IAs dormindo.
@@ -40,7 +41,9 @@ const VAO = 1.2;
 const C0 = 96;                       // centro do mapa de 192 (a vitrine não cabe no de 96)
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
-export const opcoes = { daEra: false, pesquisas: false, obra: false };
+export const opcoes = { daEra: false, pesquisas: false, obra: false, dano: 0 };
+// Botão Dano (6B): inteiro → danificado (70%) → muito danificado (35%) → ruína
+const DANO = ['Inteiro', 'Danificado', 'Muito danificado', 'Ruína'], VIDA = [1, 0.7, 0.35];
 // Era em que cada tipo passa a existir (Base e Casa: I)
 const ageOfType = t => BUILDINGS[t].age || 1;
 const existe = (c, era) => !opcoes.daEra || era >= (c === 'base' || c === 'camp' ? 1 : c.startsWith('seg:') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace('-stone', '')));
@@ -49,6 +52,7 @@ function por(type, x, y, team, era, extra) {
   const b = addBuilding(type, x, y, team, 1);
   Object.assign(b, { era }, extra);
   if (opcoes.obra) { b.progress = 0.55; b.hp = b.maxHp * 0.55; }
+  else if (opcoes.dano < 3) b.hp = b.maxHp * VIDA[opcoes.dano];
   return b;
 }
 
@@ -104,6 +108,10 @@ export function montarVitrine(era = 1, manterCamera = false) {
     fila.push({ x: c0 + m, y: c0 - m });
     t += s + VAO;
   }
+  if (opcoes.dano === 3 && !opcoes.obra) {   // ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
+    for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, era, t: 1, duration: Infinity });
+    G.buildings = [];
+  }
   G.time = 12.3;
   initFog(false);
   buildGround();
@@ -137,11 +145,13 @@ function barra() {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.era) montarVitrine(+b.dataset.era, true);
+      else if (b.dataset.dano) { opcoes.dano = (opcoes.dano + 1) % DANO.length; montarVitrine(eraAtual, true); }
       else { opcoes[b.dataset.op] = !opcoes[b.dataset.op]; montarVitrine(eraAtual, true); }
     };
   }
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
-    op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas') + op('obra', 'Obra');
+    op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas') + op('obra', 'Obra') +
+    `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>`;
 }

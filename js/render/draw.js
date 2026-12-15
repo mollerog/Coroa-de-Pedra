@@ -53,7 +53,10 @@ export function floor(x, y, w, d, fill) {
 
 // Caixa isométrica: base no retângulo (x, y, w, d), altura h em px.
 // colors = [topo, face esquerda, face direita]. base = altura onde começa.
+// track.boxes: lista que guarda as caixas desenhadas (o dano procura nela a parede principal do prédio)
+export const track = { boxes: null };
 export function box(x, y, w, d, h, colors, base = 0) {
+  if (track.boxes) track.boxes.push([x, y, w, d, h, base]);
   const [top, left, right] = colors;
   const z = cam.zoom, H = h * z, B = base * z;
   const n = worldToScreen(x, y), e = worldToScreen(x + w, y);

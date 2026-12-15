@@ -3,7 +3,7 @@
 // Três tipos de "entidade":
 //   kind 'u' = unidade, kind 'b' = construção, kind 'r' = recurso
 // =====================================================================
-import { DEF, RESOURCES, PLOW_FOOD, HP_TECH } from './config.js';
+import { DEF, RESOURCES, PLOW_FOOD, HP_TECH, RUIN_TIME } from './config.js';
 import { G, tileIndex, cityOn } from './state.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
 import { showEndScreen, toast } from './ui.js';
@@ -69,7 +69,9 @@ export function kill(e) {
     if (!DEF[e.type].onOre) markTiles(e, null);
     if (!e.walkable && !DEF[e.type].onOre) (G.freed ||= []).push({ x: e.x, y: e.y, size: e.size });   // bloqueio caiu: refaz caminhos afetados (repathFreed)
     else { const r = G.resources.find(o => o.id === e.oreId); if (r) delete r.mineId; }
-    G.effects.push({ kind: 'dust', x: e.x + e.size / 2, y: e.y + e.size / 2, t: 0, duration: 0.8 });
+    // pronto: vira ruína por 10 s (só desenho, ver drawRuin); obra: só a poeira
+    if (e.progress >= 1 && !e.walkable) G.effects.push({ kind: 'ruin', x: e.x, y: e.y, size: e.size, type: e.type, seed: e.id, era: e.era || (G.age ? G.age[e.team] : 1), t: 0, duration: RUIN_TIME });
+    else G.effects.push({ kind: 'dust', x: e.x + e.size / 2, y: e.y + e.size / 2, t: 0, duration: 0.8 });
     redrawMinimapBase();
     if (e.type === 'keep') showEndScreen(false);
     if (e.type === 'camp') showEndScreen(true);

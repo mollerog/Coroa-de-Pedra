@@ -5,7 +5,7 @@
 import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD } from '../config.js';
 import { G, cam, tileIndex, inBounds, cityOn } from '../state.js';
 import { worldToScreen, mirror } from '../camera.js';
-import { ctx, box, pyramid, gable, floor, flag, doorway, ellipse, animated, style, poly } from './draw.js';
+import { ctx, box, pyramid, gable, floor, flag, doorway, ellipse, animated, style, poly, track } from './draw.js';
 import { STONE, DARK_STONE, PLASTER, WOOD, SCAFFOLD, WOOD_DARK, CANVAS, THATCH, TILE_ROOF, SLATE_ROOF, STAKE_TIP, LOG, TIMBER, SOCLE, GILT, faces, roof, sidePair } from './palette.js';
 import { seedOf } from './materials.js';
 import { drawCached } from './cache.js';
@@ -55,7 +55,11 @@ function drawBody(b) {
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
-  draw(b);
+  const lvl = damageLevel(b);
+  if (!lvl) return draw(b);
+  let boxes = track.boxes = [];
+  try { draw(b); } finally { track.boxes = null; }
+  drawDamage(b, lvl, boxes);
 }
 
 // Assinatura do desenho: tudo que muda a aparência de uma construção
@@ -71,6 +75,8 @@ export function buildingSig(b) {
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
+  const lvl = damageLevel(b);
+  if (lvl) sig += '|d' + lvl;   // dano (6B)
   return sig;
 }
 
@@ -1210,4 +1216,169 @@ function drawSiegeWorkshop(b) {
     box(x + 1.14, y + 1.63, 0.1, 0.3, 5.5, BRONZE, 3.5);                // boca
     for (const [i, j] of [[0.7, 2.5], [0.9, 2.55], [0.8, 2.38]]) { const p = worldToScreen(x + i, y + j); ellipse(p[0], p[1] - 2.2 * z, 2.6 * z, 2.4 * z, '#2c2e32'); }   // balas
   }
+}
+
+// =====================================================================
+// DANO E RUÍNA (Etapa 6B). Nível pela vida: 0 inteiro (> 75%), 1
+// danificado (≤ 75%), 2 muito danificado (≤ 40%). Rachaduras e entulho
+// ficam no cache (o nível entra na buildingSig); fogo (madeira e palha,
+// Eras I–III) e fumaça (pedra, IV–V e prédios de pedra) são animados por
+// cima da imagem (animated) e não aparecem numa lembrança da névoa.
+// Muralha e portão: só rachadura e entulho. Ruína: efeito de 10 s, só
+// desenho (kill em entities.js), visto só onde há visão.
+// =====================================================================
+export function damageLevel(b) {
+  if (b.progress < 1 || !b.maxHp || b.walkable) return 0;
+  const r = b.hp / b.maxHp;
+  return r <= 0.4 ? 2 : r <= 0.75 ? 1 : 0;
+}
+const STONY = new Set(['stonetower', 'wall', 'stonegate', 'deepquarry']);
+const stony = (era, type) => era >= 4 || STONY.has(type);
+const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
+// Parede da frente de cada prédio: [recuo do lote, altura da parede]
+const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], stable: [0.2, 18],
+  blacksmith: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], tower: [0.2, 26], stonetower: [0.15, 30],
+  mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
+const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142] };   // altura do alto (mesma da barra de vida)
+const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
+function rubbleMats(era, type) {
+  if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];
+  return era >= 3 ? [STONE, TIMBER, PLASTER] : era >= 2 ? [WOOD_DARK, DARK_STONE, WOOD] : [LOG, WOOD_DARK, THATCH];
+}
+function stroke(pts) {
+  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+}
+// Pedras e tábuas soltas ao longo de um trecho do chão
+function rubble(x0, y0, x1, y1, n, mats, s, hmax = 4) {
+  for (let k = 0; k < n; k++) {
+    const t = rnd(s + k * 1.31), w = 0.07 + 0.08 * rnd(s + k * 2.7), off = 0.1 * rnd(s + k * 3.9);
+    const px = x0 + (x1 - x0) * t + (x0 === x1 ? off : 0), py = y0 + (y1 - y0) * t + (y0 === y1 ? off : 0);
+    box(px - w / 2, py - w / 2, w, w * (0.7 + 0.6 * rnd(s + k * 5.3)), 1.5 + hmax * rnd(s + k * 4.4), mats[k % mats.length]);
+  }
+}
+
+// Parede principal: entre as caixas grandes de pé no chão (ou no soco), a
+// mais à frente (senão outra parte do prédio cobriria a rachadura)
+function mainWall(b, boxes) {
+  let ok = boxes.filter(([, , w, d, h, base]) => base <= 10 && h >= 5 && Math.min(w, d) >= Math.max(0.3, 0.2 * b.size));
+  const area = q => q[2] * q[3], aMax = Math.max(0, ...ok.map(area));
+  ok = ok.filter(q => area(q) >= 0.25 * aMax);   // planta grande: torre que fura o telhado do salão fica de fora
+  const hMax = Math.max(0, ...ok.map(q => q[4]));
+  ok = ok.filter(q => q[4] >= 0.4 * hMax);       // soco e degraus baixos também
+  let best = null;
+  for (const q of ok) if (!best || q[0] + q[2] + q[1] + q[3] > best[0] + best[2] + best[1] + best[3] + 0.01) best = q;
+  return best;
+}
+
+function drawDamage(b, lvl, boxes) {
+  const { x, y, size } = b, z = cam.zoom, era = eraOf(b), s0 = (b.id != null ? b.id : x * 31 + y) * 1.7;
+  const wall = mainWall(b, boxes), top = topOf(b, era);
+  const [X, Y, W, D, h, B] = wall || [x + size * 0.27, y + size * 0.27, size * 0.46, size * 0.46, 0, 0];   // sem parede (tenda): o meio do lote
+  const x0 = X, y0 = Y, x1 = X + W, y1 = Y + D;
+  if (wall) cracks(b, lvl, x0, y0, x1, y1, B, h, s0);
+  // entulho no pé das paredes da frente
+  const mats = rubbleMats(era, b.type), m = (lvl === 1 ? 2 : 4) + (lvl === 2 ? size : 0);
+  const fy = y + size - 0.1, fx = x + size - 0.1;   // na beira do lote: telhado com beiral cobriria o pé da parede
+  rubble(x0 + 0.05, fy, x1 - 0.05, fy, m, mats, s0 + 21, lvl === 1 ? 2.5 : 4);
+  rubble(fx, y0 + 0.05, fx, y1 - 0.05, m, mats, s0 + 37, lvl === 1 ? 2.5 : 4);
+  if (lvl === 2 && !b.ghost && !b.wall && !b.gate) {
+    // pontos de tela já calculados aqui: o cache repete as partes animadas no lugar gravado
+    const w = Math.min(W, D), smoke = stony(era, b.type), n = smoke ? 1 + (w > 1.5) : 1 + Math.min(Math.round(w), 3), pts = [];
+    // fogo: no telhado do prédio; fumaça: sai do alto da parede ferida (pedra não queima)
+    const roofTop = Math.max(B + h, ...boxes.map(q => q[5] + q[4]));   // alto da última caixa (parapeito, máquina)
+    for (let k = 0; k < n; k++) pts.push(smoke ? lift(X + W * (0.3 + 0.4 * k), Y + D * (0.7 - 0.4 * k), roofTop + 2)
+      : roofPoint(x + size / 2, y + size / 2, B + h, Math.max(top, B + h + 4), w, 0.15 + 0.5 * rnd(s0 + k * 2.3), k % 2 ? 1 : -1));
+    animated(smoke ? smokeAt : flamesAt, pts, w);
+  }
+}
+
+// Rachaduras nas duas faces da frente da parede principal (longe do meio, onde fica a porta)
+function cracks(b, lvl, x0, y0, x1, y1, B, h, s0) {
+  const z = cam.zoom;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const n = lvl === 1 || b.wall || b.gate ? 1 : 2;   // peça de muralha é estreita: uma rachadura por face
+  for (const face of [0, 1]) for (let k = 0; k < n; k++) {
+    const s = s0 + face * 11 + k * 5, side = (k + face + Math.floor(s0)) % 2, u = side ? 0.66 + 0.2 * rnd(s) : 0.12 + 0.2 * rnd(s);
+    const h0 = B + h * (0.08 + 0.15 * rnd(s + 1)), len = h * (lvl === 1 ? 0.35 : 0.5);   // embaixo do beiral
+    const pts = [];
+    for (let j = 0; j <= 4; j++) {
+      const uu = u + (j % 2 ? 0.04 : -0.03) * (0.6 + rnd(s + j)) / Math.max(1, (x1 - x0) * 0.6), hh = Math.min(B + h * 0.7, h0 + len * j / 4);
+      pts.push(face ? lift(x1 + 0.006, y0 + (y1 - y0) * uu, hh) : lift(x0 + (x1 - x0) * uu, y1 + 0.006, hh));
+    }
+    ctx.strokeStyle = 'rgba(28,20,14,.9)'; ctx.lineWidth = (lvl === 1 ? 1.1 : 1.5) * z; stroke(pts);
+    if (lvl === 2) {   // galho da rachadura
+      const p = pts[2], q = face ? lift(x1 + 0.006, y0 + (y1 - y0) * (u + 0.07), h0 + len * 0.75) : lift(x0 + (x1 - x0) * (u - 0.07), y1 + 0.006, h0 + len * 0.75);
+      ctx.lineWidth = 1 * z; stroke([p, q]);
+    }
+  }
+  // muito danificado: um pedaço arrancado em cada face (buraco escuro), no alto, longe da porta
+  if (lvl === 2) {
+    const u = 0.68 + 0.12 * rnd(s0 + 7), hh = B + h * 0.45, d = 0.12 / Math.max(1, (x1 - x0) * 0.5);
+    poly([lift(x0 + (x1 - x0) * u, y1 + 0.006, hh), lift(x0 + (x1 - x0) * (u + d * 1.6), y1 + 0.006, hh + 2), lift(x0 + (x1 - x0) * (u + d), y1 + 0.006, hh + 5), lift(x0 + (x1 - x0) * (u - d * 0.4), y1 + 0.006, hh + 3)], 'rgba(30,22,16,.75)', true);
+    const v = 0.15 + 0.15 * rnd(s0 + 8);
+    poly([lift(x1 + 0.006, y0 + (y1 - y0) * v, hh - 2), lift(x1 + 0.006, y0 + (y1 - y0) * (v + d * 1.5), hh), lift(x1 + 0.006, y0 + (y1 - y0) * (v + d), hh + 4), lift(x1 + 0.006, y0 + (y1 - y0) * (v - d * 0.5), hh + 2)], 'rgba(30,22,16,.75)', true);
+  }
+}
+
+// Fogo no alto (madeira e palha): línguas tremendo e fumaça escura
+// Ponto no telhado: f = 0 no meio (cumeeira/ponta), 1 na beirada; a altura vai da ponta à parede
+function roofPoint(cx, cy, eave, top, w, f, sgn) {
+  const [px, py] = worldToScreen(cx, cy), z = cam.zoom;
+  return [px + sgn * f * w * 32 * 0.45 * z, py - (top - (top - eave) * f) * z];
+}
+function flamesAt(pts, w) {
+  const z = cam.zoom, t = G.time;
+  pts.forEach(([fx, fy], k) => {
+    const w2 = (3.5 + w * 1.5) * z, hg = (10 + w * 4 + Math.sin(t * 11 + k * 1.7) * 3) * z, sway = Math.sin(t * 7 + k) * 1.5 * z;
+    puffs(fx, fy - hg, 3, 'rgba(60,52,46,', 0.35, t * 0.5 + k * 0.37, w);
+    for (const [c, f] of [['#c4401c', 1], ['#ff8a2a', 0.7], ['#ffd36a', 0.4]]) {
+      ctx.fillStyle = c; ctx.beginPath();
+      ctx.moveTo(fx - w2 * f, fy); ctx.quadraticCurveTo(fx - w2 * f * 0.6, fy - hg * f * 0.6, fx + sway, fy - hg * f);
+      ctx.quadraticCurveTo(fx + w2 * f * 0.6, fy - hg * f * 0.6, fx + w2 * f, fy); ctx.fill();
+    }
+  });
+}
+// Fumaça (pedra): colunas cinzentas subindo do alto
+function smokeAt(pts, w) {
+  const t = G.time;
+  pts.forEach(([fx, fy], k) => puffs(fx, fy, 6, 'rgba(52,49,47,', 0.9, t * 0.3 + k * 0.5, w + 3, 56));
+}
+function puffs(x, y, n, rgba, a, t, size, rise = 34) {
+  const z = cam.zoom;
+  for (let j = 0; j < n; j++) {
+    const p = (t + j / n) % 1, r = (3 + size * 1.5 + 8 * p) * z;
+    ellipse(x + 8 * z * p * p, y - rise * z * p, r, r * 0.85, rgba + (a * Math.min(1, p * 4) * (1 - p)).toFixed(3) + ')');   // nasce transparente
+  }
+}
+
+// Ruína: chão escuro, tocos de parede e entulho; some aos poucos nos 2 s finais
+// Fora da poeira e do sumiço, o entulho é parado: vai para o cache como um prédio
+export function drawRuin(f) {
+  const left = f.duration - f.t;
+  if (style.cache && f.t >= 0.8 && left >= 2) return drawCached(f, 'ruin', worldToScreen(f.x, f.y), [f.size * 32 + 6, 60 + f.size * 25, f.size * 32 + 6, f.size * 32 + 6], () => ruinBody(f, 1));
+  ruinBody(f, left < 2 ? Math.max(0, left / 2) : 1);
+  if (f.t < 0.8) {   // poeira da queda
+    const k = f.t / 0.8, z = cam.zoom, [px, py] = worldToScreen(f.x + f.size / 2, f.y + f.size / 2);
+    ellipse(px, py - 20 * z * k, 40 * z * (0.5 + k), 20 * z * (0.5 + k), `rgba(90,80,70,${0.6 * (1 - k)})`);
+  }
+}
+function ruinBody(f, alpha) {
+  const { x, y, size } = f, era = f.era || 1, s = (f.seed || x * 31 + y) * 1.3;
+  const [ins, h] = BODY[f.type] || [0.2, 16], mats = rubbleMats(era, f.type), wall = f.type in { palisade: 1, wall: 1, gate: 1, stonegate: 1 };
+  ctx.globalAlpha = alpha;
+  floor(x + ins * 0.5, y + ins * 0.5, size - ins, size - ins, stony(era, f.type) ? 'rgba(60,56,52,.4)' : 'rgba(34,26,20,.5)');
+  const x0 = x + ins, y0 = y + ins, w = size - 2 * ins;
+  if (!wall) {   // tocos de parede nos cantos de trás, em alturas quebradas
+    const M = mats[0];
+    box(x0, y0, 0.12, w * (0.4 + 0.3 * rnd(s)), h * (0.25 + 0.2 * rnd(s + 1)), M);
+    box(x0 + 0.12, y0, w * (0.3 + 0.3 * rnd(s + 2)), 0.12, h * (0.2 + 0.25 * rnd(s + 3)), M);
+    if (size > 2) box(x0 + w - 0.12, y0, 0.12, w * 0.3, h * 0.2, M);
+    if (!stony(era, f.type)) for (let k = 0; k < 2; k++) box(x0 + w * (0.2 + 0.4 * rnd(s + k + 5)), y0 + w * 0.3, 0.07, w * 0.55, 1.6, [ '#2a211b', '#1f1813', '#262019']);   // vigas queimadas
+  }
+  const n = Math.min(40, 3 + Math.round(size * size * 2.5));
+  for (let k = 0; k < n; k++) {
+    const px = x0 + w * rnd(s + k * 1.7), py = y0 + w * rnd(s + k * 2.9), d = 0.08 + 0.1 * rnd(s + k * 3.3);
+    box(px - d / 2, py - d / 2, d, d * (0.7 + 0.5 * rnd(s + k)), 1.5 + (wall ? 3 : 5) * rnd(s + k * 4.7), mats[k % mats.length]);
+  }
+  ctx.globalAlpha = 1;
 }
