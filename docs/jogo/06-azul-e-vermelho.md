@@ -21,7 +21,7 @@
 | Névoa | a sua, e pode ser desligada na tela inicial | névoa própria, sempre ligada; esquece o que viu de tropa depois de 240 s |
 | Aldeão sem recurso por perto | procura até 26 casas, só no que você já viu e longe da base inimiga | procura até 18 casas; se acabou, vai até 34 e faz um Depósito lá |
 | Tropa parada procura inimigo | até 6 casas | até 7 casas |
-| Revide | tropa parada revida; andando, só revida quem está "atacando movendo" | toda tropa revida, mesmo andando ou batendo em prédio |
+| Revide e posturas | pela postura da unidade (padrão Defensiva); andando, reage pelo alerta em marcha | as mesmas posturas e regras; atacantes (`raider`) agem como Agressiva e revidam batendo em prédio |
 | Explorador | luta como tropa (revida, socorre) | **não luta**: não revida, não socorre, não conta como exército e foge |
 | Máquina de cerco parada | atira só no que está ao alcance, prédio primeiro (não sai andando) | vai atrás da tropa inimiga mais perto (até 7 casas) |
 | Formação | você escolhe (Retângulo, Linha, Coluna, Caixa, Espalhada) | sempre Retângulo |

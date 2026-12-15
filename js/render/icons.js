@@ -162,6 +162,19 @@ const ACTION_ICONS = {
     plus(g);
   },
   attack: g => { sword(g, -Math.PI / 4); sword(g, Math.PI / 4); },
+  // Posturas: avançar (espada e setas), defender (escudo), manter (lança fincada), sem ataque (espada riscada)
+  stance_agg: g => { sword(g, -0.5); g.strokeStyle = '#e0503c'; g.lineWidth = 9; g.lineCap = 'round'; [[78, 70], [96, 70]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y - 22); g.lineTo(x + 18, y); g.lineTo(x, y + 22); g.stroke(); }); },
+  stance_def: g => {
+    g.fillStyle = '#2f5fb8'; g.strokeStyle = '#e9e2cf'; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(24, 24); g.lineTo(104, 24); g.lineTo(104, 66); g.quadraticCurveTo(104, 100, 64, 118); g.quadraticCurveTo(24, 100, 24, 66); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#e9e2cf'; g.fillRect(58, 34, 12, 70); g.fillRect(36, 54, 56, 12);
+  },
+  stance_hold: g => {
+    g.fillStyle = '#8a5a2b'; g.fillRect(60, 12, 8, 90);
+    g.fillStyle = '#c9ced4'; g.beginPath(); g.moveTo(64, 2); g.lineTo(74, 24); g.lineTo(54, 24); g.closePath(); g.fill();
+    g.fillStyle = '#9a9488'; [[28, 104, 34], [58, 108, 40], [92, 104, 30]].forEach(([x, y, w]) => { g.beginPath(); g.roundRect(x, y - 10, w, 20, 6); g.fill(); });
+  },
+  stance_none: g => { sword(g, -Math.PI / 4); g.strokeStyle = '#d8323a'; g.lineWidth = 11; g.beginPath(); g.arc(64, 64, 46, 0, Math.PI * 2); g.moveTo(32, 96); g.lineTo(96, 32); g.stroke(); },
   // Avançar de era: coroa dourada com pedras
   age: g => {
     g.fillStyle = '#b8860b';

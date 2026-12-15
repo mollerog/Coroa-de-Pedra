@@ -3,11 +3,11 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
-import { DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL } from './config.js';
+import { STANCE, DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL } from './config.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
-import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget } from './combat.js';
+import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget, stanceOf, engage, rangeOf, nearestBuilding } from './combat.js';
 import { removeResource, kill } from './entities.js';
 import { raid } from './enemy.js';
 import { toast } from './ui.js';
@@ -34,8 +34,13 @@ export function updateUnit(u, dt) {
     if (DEF[u.type].heal) healerThink(u);
     else if (u.state === 'idle' && isFighter(u) && !u.explore) {
       // sua máquina de cerco: o que estiver ao alcance, prédio primeiro
-      const e = u.team === 0 && DEF[u.type].siege ? siegeTarget(u) : nearestThreat(u, u.team, aiTeam(u.team) ? 7 : 6);
-      if (e) { u.state = 'attack'; u.target = e; u.path = null; }
+      const st = stanceOf(u);
+      const e = st === 'none' ? null
+        : u.team === 0 && DEF[u.type].siege ? siegeTarget(u)
+        : st === 'hold' ? nearestThreat(u, u.team, rangeOf(u) + 0.4)
+        : nearestThreat(u, u.team, aiTeam(u.team) ? 7 : 6, u.dropUntil > G.time ? u.dropId : 0);
+      const bld = !e && st !== 'none' && !DEF[u.type].siege ? nearestBuilding(u, st === 'hold' ? rangeOf(u) + 0.2 : STANCE.bldRadius) : null;
+      if (e || bld) engage(u, e || bld);
       else if (u.raider) raid(u);
     } else if (isFighter(u) && !u.explore) lookForFight(u);
   }

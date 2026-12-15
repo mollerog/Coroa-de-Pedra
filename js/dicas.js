@@ -8,7 +8,7 @@
 // marcado como visto. Desligar: prefs.tutorial.hintsOn (Opções).
 // =====================================================================
 import { G, app, prefs } from './state.js';
-import { AGES, MAX_POP } from './config.js';
+import { AGES, MAX_POP, DEF } from './config.js';
 import { popUsed, popCap } from './buildings.js';
 
 const SHOW = 10;        // s na tela
@@ -32,6 +32,8 @@ const HINTS = {
   barracks: { ...base, text: () => 'Quartel pronto: treine soldados nele. Lanceiro é bom contra cavalo, Arqueiro ataca de longe e Cavaleiro caça arqueiros.' },
   healer: { ...base, text: () => touch() ? 'Curandeiro: selecione-o e toque numa tropa ferida para curar. Ele não luta: deixe atrás do exército.'
     : 'Curandeiro: selecione-o e clique direito numa tropa ferida para curar. Ele não luta: deixe atrás do exército.' },
+  stance: { ...base, prio: 3, valid: () => G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3,
+    text: () => `Postura do exército: ${touch() ? 'selecione as tropas e use o botão Postura' : 'selecione as tropas e aperte V'}. Defensiva reage e volta ao posto; Agressiva persegue; Manter não sai do lugar; Sem ataque não luta sozinha. Tropa andando fica alerta e luta o que chegar perto.` },
   wall: { ...base, text: () => 'Muralha: o Portão vai em cima de uma peça de muralha, e só as suas tropas passam por ele. Sem portão, nem você passa.' },
   fog: { ...base, taught: true, text: () => 'Névoa de guerra: você só vê onde suas unidades enxergam. O preto é inexplorado: mande o Explorador (ou um soldado) revelar o mapa.' },
   explore: { ...base, prio: 4, valid: () => G.units.some(u => u.team === 0 && u.type === 'scout' && !u.explore),
@@ -91,6 +93,7 @@ function look() {
   const b = mine();
   if (b.some(x => x.type === 'barracks' && x.progress >= 1)) hint('barracks');
   if (b.some(x => x.wall || x.gate)) hint('wall');
+  if (G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3) hint('stance');
   if (b.some(x => x.progress >= 1 && x.hp < x.maxHp * 0.75)) hint('damaged');
   if (G.units.some(u => u.team === 0 && u.type === 'healer')) hint('healer');
   if (G.time > 45) hint('autosave');

@@ -4,7 +4,7 @@
 // - movimento em formação (grupo)
 // - colisão suave entre unidades
 // =====================================================================
-import { DEF, WHEELBARROW, TECH_B, MAP_SIZE } from './config.js';
+import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, cityOn } from './state.js';
 import { findPath, distanceTo } from './pathfinding.js';
 
@@ -137,10 +137,17 @@ function lineFree(ax, ay, bx, by, team) {
   return true;
 }
 
+// Ordem direta do jogador (ou da IA): vale até o fim, sem limite de perseguição nem volta ao posto
+export function ordered(u) { u.auto = false; u.post = null; u.resume = null; }
+// Ordem de mover dada em combate ou com a unidade ferida = retirada: sem alerta por um tempo
+export function markRetreat(u) {
+  if (u.state === 'attack' || G.time - (u.lastHit ?? -99) < STANCE.retreatHit) u.noAlert = G.time + STANCE.retreat;
+}
+
 export function moveUnits(units, tx, ty, form = 'rect') {
   const n = units.length;
   if (!n) return;
-  for (const u of units) u.buildQueue = null;   // ordem de andar: esquece a fila de obras
+  for (const u of units) { u.buildQueue = null; markRetreat(u); ordered(u); }   // ordem de andar: esquece a fila de obras, a luta e o posto
   if (n === 1) { const u = units[0], [sx, sy] = freeSpot(tx, ty, new Set()); sendTo(u, sx, sy, tx, ty, 0); return; }
 
   const team = units[0].team;
@@ -412,7 +419,7 @@ function checkStuck(u, dt, m) {
   if (m) { if (m.done && Math.hypot(u.goal[0] + 0.5 - u.x, u.goal[1] + 0.5 - u.y) < 2.5) stopMoving(u); }
   else if (u.path && u.path.length <= 3) stopMoving(u);
 }
-function stopMoving(u) { u.bestD = null; u.noGain = 0; u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; u.amove = null; u.march = 0; u.slot = null; u.goal = null; }
+function stopMoving(u) { u.post = null; u.resume = null; u.bestD = null; u.noGain = 0; u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; u.amove = null; u.march = 0; u.slot = null; u.goal = null; }
 
 // ---------------------------------------------------------------------
 // COLISÃO SUAVE ENTRE UNIDADES

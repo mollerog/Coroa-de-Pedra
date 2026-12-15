@@ -104,9 +104,12 @@ mínimo 1
 
 ### Quem luta sozinho
 
-- A cada 0,5 s, tropa parada procura inimigo por perto e ataca; tropa que leva dano parada revida.
+- A cada 0,5 s, tropa parada procura inimigo por perto e ataca; tropa que leva dano parada revida (conforme a postura).
+- **Posturas** (botão Postura / tecla **V**, para soldados, arqueiros e cavalaria; a IA usa as mesmas): **Agressiva** persegue até o alvo morrer ou ficar inalcançável; **Defensiva** (padrão) persegue só até **8 casas** do posto (onde estava ao reagir), depois larga o alvo (6 s sem mirar nele de novo) e volta ao posto; **Manter** só bate no que está ao alcance e nunca sai do lugar; **Sem ataque** nunca ataca nem revida sozinha. Ordem direta de atacar vale sempre, sem limite nem volta. Máquina de cerco fica fora (já só atira ao alcance).
+- **Prédio inimigo perto:** sem tropa inimiga por perto, a tropa parada (Agressiva e Defensiva) ataca sozinha o prédio inimigo à vista a até **4 casas** da borda (muralha, portão e fazenda não contam); se aparecer tropa inimiga, passa a lutar com ela. **Manter** só bate no prédio que está ao alcance; **Sem ataque** nunca. Máquina de cerco segue a regra dela (prédio ao alcance primeiro).
+- **Alerta em marcha** (ordem de mover comum, posturas Agressiva e Defensiva): inimigo visto a até **6 casas** mostra um "!" sobre a unidade e a marcha continua; a até **3 casas**, ou se ela levar dano, luta e depois retoma o destino. **Retirada**: mover dado a unidade que luta ou levou dano nos últimos 3 s não alerta por 5 s. Manter e Sem ataque ignoram. O Explorador não reage.
 - Tropas paradas a até **7 casas** de um aliado atacado vão socorrer.
-- "Atacar movendo" (Q / ⚔ Atacar) e os atacantes da IA enfrentam o que acharem no caminho (até 6 casas).
+- "Atacar movendo" (Q / ⚔ Atacar) e os atacantes da IA enfrentam o que acharem no caminho (até 6 casas), sempre como Agressiva.
 - Sem caminho até o alvo por causa de muralha, a tropa ataca a peça de muralha ou portão que fica no caminho.
 - Na escolha de alvo, tropa tem preferência: o aldeão conta como se estivesse 3 casas mais longe.
 
