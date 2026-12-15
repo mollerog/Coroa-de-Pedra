@@ -412,6 +412,24 @@ small img.ic-r[src] { vertical-align: -2px; }
 @media (min-width: 800px) {
   #app.titlemode #overlay { place-items: center start; padding-left: 6vw; background: linear-gradient(90deg, rgba(5,10,6,.82) 0%, rgba(5,10,6,.55) 38%, rgba(5,10,6,0) 65%); }
 }
+/* janela baixa: menu principal compacto, sem barra de rolagem */
+@media (max-height: 760px) {
+  #app.titlemode #overlay { padding-top: 8px; padding-bottom: 8px; }
+  .title { gap: 8px; }
+  .title .logo { margin-bottom: 0; }
+  .title .logo .crown { width: 52px; height: 52px; }
+  .title .logo h1 { font-size: clamp(30px, 8vh, 48px); }
+  .title .tagline { margin-top: 2px; font-size: 14px; }
+  .menu-main button.wide { min-height: 42px; font-size: 16px; padding-top: 4px; padding-bottom: 4px; }
+  .menu-main .version { margin-top: 4px; }
+}
+@media (max-height: 480px) {
+  .title { gap: 4px; }
+  .title .logo .crown { width: 32px; height: 32px; }
+  .title .logo h1 { font-size: 28px; }
+  .title .tagline { display: none; }
+  .menu-main button.wide { min-height: 34px; font-size: 15px; }
+}
 /* celular: logo em cima, botões embaixo, cena no meio */
 @media (max-width: 799px) {
   #app.titlemode #overlay { place-items: stretch; padding: 18px 16px 22px; background: linear-gradient(180deg, rgba(5,10,6,.75) 0%, rgba(5,10,6,0) 30%, rgba(5,10,6,0) 55%, rgba(5,10,6,.85) 100%); }
