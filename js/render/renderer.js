@@ -88,12 +88,14 @@ function drawSilhouettes(list) {
 
 function drawSelectedBuildingOutlines() {
   for (const b of G.selection) {
-    if (b.kind !== 'b') continue;
+    if (b.kind !== 'b' && b.kind !== 'r') continue;   // recurso (árvore, jazida, fruta): losango no chão
     ctx.strokeStyle = b.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 2;
     ctx.beginPath();
     [worldToScreen(b.x, b.y), worldToScreen(b.x + b.size, b.y), worldToScreen(b.x + b.size, b.y + b.size), worldToScreen(b.x, b.y + b.size)]
       .forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p));
-    ctx.closePath(); ctx.stroke();
+    ctx.closePath();
+    if (b.kind === 'r') { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill(); }
+    ctx.stroke();
   }
 }
 
