@@ -322,6 +322,11 @@ const ACTION_ICONS = {
     g.closePath(); g.fill();
     g.fillStyle = '#6b6f73'; g.fillRect(30, 18, 68, 8);
   },
+  // Estacada: cerca de estacas pontiagudas
+  stockade: g => {
+    g.fillStyle = '#8a6a43'; for (let i = 0; i < 5; i++) { const x = 14 + i * 22; g.fillRect(x, 50, 14, 62); g.beginPath(); g.moveTo(x, 50); g.lineTo(x + 7, 28); g.lineTo(x + 14, 50); g.closePath(); g.fill(); }
+    g.fillStyle = '#5e4228'; g.fillRect(8, 74, 112, 8);
+  },
   // Atalaia alta: torre fina com cabine e seta para o alto
   lookout: g => {
     g.fillStyle = '#8f8a80'; g.fillRect(52, 50, 24, 62);
@@ -470,9 +475,9 @@ const ACTION_ICONS = {
 export function buildIcons() {
   for (const t of ['villager', 'scout', 'soldier', 'archer', 'cavalry', 'horsearcher', 'lancer', 'healer', 'catapult', 'bombard', 'arquebus']) ICONS[t] = unitIcon(t);
   // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
-  const ICON_ERA = { house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, barracks: 2, blacksmith: 2, masonry: 3, tower: 2, watch: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
+  const ICON_ERA = { house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, barracks: 2, blacksmith: 2, masonry: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
   for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
-  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'watch', 'barracks', 'stable', 'blacksmith', 'masonry', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market', 'mill', 'sawmill', 'deepmine', 'deepquarry', 'widegate', 'widestonegate']) ICONS[t] = buildingIcon(t, ICON_ERA[t]);
+  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'watch', 'outpost', 'barracks', 'stable', 'blacksmith', 'masonry', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'stonetower', 'siege', 'mine', 'market', 'mill', 'sawmill', 'deepmine', 'deepquarry', 'widegate', 'widestonegate']) ICONS[t] = buildingIcon(t, ICON_ERA[t]);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
   ICONS.stone = resourceIcon('stone', 1);   // bloco de pedreira (cinza-areia)
   // Ouro: pilha de moedas (não confunde com pedra)

@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES, STANCE, STANCE_DEFAULT } from './config.js';
+import { DEF, AGES, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
 import { G, tileIndex, cityOn, aiTeam } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -305,7 +305,7 @@ function heavyTarget(pos, team, radius) {
 // Construções com defesa (castelo, fortaleza) atiram sozinhas
 export function updateBuildingDefense(b, dt) {
   // A Base atira conforme a era (a tenda da Era I não atira)
-  const d = DEF[b.type].base ? AGES[(G.age ? G.age[b.team] : 1) - 1].base : DEF[b.type];
+  const d = DEF[b.type].base ? AGES[(G.age ? G.age[b.team] : 1) - 1].base : b.type === 'outpost' ? (cityOn(b.team, 'stockade') ? OUTPOST.arrow : {}) : DEF[b.type];
   if (!d.rng) return;
   b.cooldown -= dt;
   if (b.cooldown > 0) return;

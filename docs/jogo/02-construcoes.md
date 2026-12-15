@@ -12,6 +12,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Casa (`house`) | Economia | I | 30 madeira | 12 | 300 | 2×2 | 5 | 5 |
 | Fazenda (`farm`) | Economia | I | 60 madeira | 10 | 200 | 2×2 | — | 5 |
 | Depósito (`store`) | Economia | I | 60 madeira | 15 | 350 | 2×2 | — | 5 |
+| Posto avançado (`outpost`) | Economia | II | 100 madeira + 50 pedra | 30 | 600 (840 com Estacada) | 3×3 | — | 8 |
 | Mina (`mine`) | Economia | II | 75 madeira | 15 | 300 | 1×1 (em cima da jazida) | — | 5 |
 | Serraria (`sawmill`) | Economia | II | 100 madeira | 20 | 400 | 2×2 (em cima de 4 árvores) | — | 5 |
 | Torre de vigia (`watch`) | Defesa | II | 80 madeira + 25 pedra | 16 | 270 | 1×1 | — | 14 (16/18 com pesquisa) |
@@ -58,6 +59,13 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Era II, 80 de madeira + 25 de pedra, 1×1, 270 de vida, obra de 16 s. **Não ataca.** Enxerga 14 casas (Torre 9,5, Balista 10, Base 11, Explorador 12); a visão só vale pronta. Abre-se no menu Defesa; faz as pesquisas Atalaia alta, Sino de alarme e Luneta.
 - **Aviso:** quando um grupo de 2 ou mais inimigos (Explorador não conta) entra na visão dela, toca o alerta e o botão vermelho leva a câmera até eles; 1 aviso por torre a cada 20 s. Não muda o comportamento das tropas. Não vale na partida de espectador, no tutorial nem no Debug construções.
 - A IA **não** constrói; ela pode destruí-la como qualquer prédio.
+
+### Posto avançado
+- Era II, 100 de madeira + 50 de pedra, 3×3, 600 de vida, obra de 30 s, visão 8. Aba Economia, ao lado do Depósito. **Não dá população** (Casa continua sendo a fonte).
+- **Recebe todos os recursos** (como Base e Depósito) e **treina só Aldeão** (mesmo custo e tempo da Base, fila de 5). Não treina tropa, não cura, não avisa de inimigo e não tem as pesquisas de economia (essas ficam no Depósito, que continua existindo).
+- Regras de colocação: as de sempre (casa explorada; 8 casas da Base inimiga) e **no mínimo 16 casas da sua própria Base** (borda a borda; `OUTPOST.minOwnBase`). **Máximo 2** por jogador.
+- Pesquisa **Estacada** (Era III, 120 madeira + 60 pedra, 30 s): +40% de vida (também nos já construídos) e passa a atirar flechas fracas (alcance 6, dano 3, a cada 1,6 s), só no que o dono vê. A Cantaria não afeta o Posto.
+- A IA **não** constrói; ela pode destruí-lo como qualquer prédio. Mini dica `outpost` quando um aldeão carregado está a mais de 18 casas de qualquer entrega.
 
 ### Serraria
 - Era II, 100 de madeira, 2×2, 400 de vida, obra de 20 s. Vai **em cima de 4 árvores vivas em quadrado** (as 4 casas do lote), sem ocupar as casas; nenhuma delas pode já ter Serraria. Pode ser espelhada (R). **Não é ponto de entrega.**

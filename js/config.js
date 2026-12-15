@@ -297,6 +297,8 @@ export const BUILDINGS = {
   mill:     { name: 'Moinho',            hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2 },
   // Torre de vigia (Era II): não ataca; enxerga longe (ver WATCH) e avisa quando inimigos chegam perto.
   watch:    { name: 'Torre de vigia', short: 'Vigia', hp: 270, size: 1, cost: { wood: 80, stone: 25 }, buildTime: 16, age: 2 },
+  // Posto avançado (Era II): mini base longe da Base: recebe todos os recursos e treina Aldeão (ver OUTPOST). Não dá população.
+  outpost:  { name: 'Posto avançado', short: 'Posto', hp: 600, size: 3, cost: { wood: 100, stone: 50 }, buildTime: 30, age: 2, drop: true, train: ['villager'], max: 2 },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -344,6 +346,8 @@ export const CITY_TECHS = {
     desc: 'Jazidas com Mina: +25% no que resta e coleta 40% mais rápida (em vez de 25%).' },
   richvein: { name: 'Veio rico', short: 'Veio rico', at: 'mine', icon: 'richvein', age: 4, time: 45, cost: { wood: 300, gold: 200 }, needs: 'galleries',
     desc: 'Jazidas com Mina: mais +25% no que resta e coleta 55% mais rápida (no total).' },
+  stockade: { name: 'Estacada', short: 'Estacada', at: 'outpost', icon: 'stockade', age: 3, time: 30, cost: { wood: 120, stone: 60 },
+    desc: 'Postos avançados ganham +40% de vida e passam a atirar flechas fracas (alcance 6).' },
   lookout: { name: 'Atalaia alta', short: 'Atalaia', at: 'watch', icon: 'lookout', age: 3, time: 30, cost: { wood: 100, stone: 50 },
     desc: 'Torres de vigia enxergam 16 casas em vez de 14.' },
   bell: { name: 'Sino de alarme', short: 'Sino', at: 'watch', icon: 'bell', age: 4, time: 35, cost: { wood: 150, gold: 100 }, needs: 'lookout',
@@ -390,12 +394,12 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, chapel: 6, villager: 6, soldier: 6.5, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, keep: 11, camp: 11, tower: 9.5, default: 5 };
+export const SIGHT = { scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, chapel: 6, villager: 6, soldier: 6.5, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
-  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'store', 'mine', 'market', 'deepmine', 'deepquarry'] },
+  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'store', 'outpost', 'mine', 'market', 'deepmine', 'deepquarry'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
   mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege'] },
 };
@@ -432,6 +436,8 @@ export const MINE = { amount: 1.5, speed: [1.25, 1.40, 1.55], more: 1.25 };
 // Serraria: as 4 árvores sob ela passam de 100 para 300 (uma vez); pesquisas: +25% do que resta e velocidade de corte por nível
 // Torre de vigia: visão por nível (base, Atalaia alta, Luneta); aviso a cada `cooldown` s por torre; sem o Sino de alarme só avisa com
 // `group` ou mais inimigos (o Explorador não conta); com o Sino, qualquer um (Explorador também).
+// Posto avançado: mínimo de casas até a SUA Base (borda a borda); a Estacada (Era III) dá vida e flecha fraca
+export const OUTPOST = { minOwnBase: 16, hp: 1.4, arrow: { rng: 6, dmg: 3, cd: 1.6 } };
 export const WATCH = { sight: [14, 16, 18], cooldown: 20, group: 2, every: 0.5 };
 export const SAW = { amount: 3, speed: [1, 1.15, 1.30], more: 1.25 };
 

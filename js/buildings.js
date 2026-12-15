@@ -1,7 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, TECH_QUEUE_MAX, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, TECH_QUEUE_MAX, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP, OUTPOST } from './config.js';
 import { G, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
@@ -326,6 +326,7 @@ export function placeProblem(type, x, y, team = 0) {
     if (!explored(team, i, j)) return 'área ainda não explorada';
   }
   if (nearEnemyBase(team, x, y, s)) return baseGapText;
+  if (nearOwnBase(type, team, x, y, s)) return ownGapText;
   // Mina: só em cima de uma jazida de ouro ou de pedra sem mina
   if (DEF[type].onOre) {
     const o = G.objectAt[tileIndex(x, y)];
@@ -352,6 +353,7 @@ export function placeProblem(type, x, y, team = 0) {
   return unitProblem(type, x, y, team);
 }
 const baseGapText = `perto demais da Base inimiga (mínimo ${BASE_GAP} casas)`;
+const ownGapText = `perto demais da sua Base: o Posto avançado fica a pelo menos ${OUTPOST.minOwnBase} casas dela`;
 
 // Unidades no lote: inimigo impede; aliado precisa de uma casa segura para sair
 function unitProblem(type, x, y, team) {
@@ -368,7 +370,7 @@ function unitProblem(type, x, y, team) {
 
 // Para a prévia casa a casa: problema que vale para o lote inteiro
 // (distância da Base inimiga ou unidades) e casa explorada pelo jogador
-export const lotProblem = (type, x, y) => (nearEnemyBase(0, x, y, DEF[type].size) ? baseGapText : '') || unitProblem(type, x, y, 0);
+export const lotProblem = (type, x, y) => (nearEnemyBase(0, x, y, DEF[type].size) ? baseGapText : '') || (nearOwnBase(type, 0, x, y, DEF[type].size) ? ownGapText : '') || unitProblem(type, x, y, 0);
 export const exploredByPlayer = (x, y) => explored(0, x, y);
 
 // Casa já explorada por este time? Jogador: a névoa dele (sem névoa, tudo).
@@ -386,6 +388,17 @@ function nearEnemyBase(team, x, y, s) {
     if (b.team === team || b.dead || !DEF[b.type].base) continue;
     const gx = Math.max(b.x - (x + s), x - (b.x + b.size), 0), gy = Math.max(b.y - (y + s), y - (b.y + b.size), 0);
     if (Math.max(gx, gy) < BASE_GAP) return true;
+  }
+  return false;
+}
+
+// Posto avançado: precisa ficar longe da própria Base (senão vira "Quartel de aldeão" colado nela)
+function nearOwnBase(type, team, x, y, s) {
+  if (type !== 'outpost') return false;
+  for (const b of G.buildings) {
+    if (b.team !== team || b.dead || !DEF[b.type].base) continue;
+    const gx = Math.max(b.x - (x + s), x - (b.x + b.size), 0), gy = Math.max(b.y - (y + s), y - (b.y + b.size), 0);
+    if (Math.max(gx, gy) < OUTPOST.minOwnBase) return true;
   }
   return false;
 }
@@ -681,6 +694,7 @@ function updateCity(b, dt) {
   b.cityResearch = null;
   (G.cityTech ||= [{}, {}])[b.team][r.tech] = true;
   if (r.tech === 'stonewalls') { stoneWalls(b.team); G.wallRise[b.team] = 0; }
+  if (r.tech === 'stockade') masonryHp(b.team);   // +40% de vida também nos postos que já existem
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
   // Lança longa / Barda: a vida extra vale também para quem já existe
   if (HP_TECH[r.tech]) { const [type, v] = HP_TECH[r.tech]; for (const u of G.units) if (u.team === b.team && u.type === type) { u.maxHp += v; u.hp += v; } }

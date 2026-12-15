@@ -55,7 +55,7 @@ function drawBody(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, watch: drawWatch, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, watch: drawWatch, outpost: drawOutpost, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
   if (mlvl) drawPlinth(b, mlvl);
   const lvl = damageLevel(b);
@@ -78,6 +78,7 @@ export function buildingSig(b) {
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
   if (b.type === 'mill') sig += '|m' + (cityOn(b.team, 'windmill') ? 3 : cityOn(b.team, 'millstone') ? 2 : 1);   // velas por nível
   if (b.type === 'watch') sig += '|v' + (cityOn(b.team, 'spyglass') ? 3 : cityOn(b.team, 'lookout') ? 2 : 1) + (cityOn(b.team, 'bell') ? 'b' : '');   // visão e sino
+  if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: muro mais alto
   if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
@@ -1167,6 +1168,48 @@ function drawStable(b) {
   if (era < 4) flag(worldToScreen(x + 2.9, y + 0.25), 26, TEAM_COLORS[team], G.time + b.id);
 }
 
+
+// Posto avançado (3x3, Era II+): salão baixo no fundo, torre de vigia no
+// canto de trás e o pátio cercado na frente (cerca de estacas na II–III,
+// muro de pedra com ameias na IV–V), com um vão de portão. II tábuas ·
+// III enxaimel e telha · IV pedra e ardósia · V pedra lavrada e dourado.
+function drawOutpost(b) {
+  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom, stone = era >= 4;
+  floor(x, y, 3, 3, SHADOW);
+  const X = x + 0.25, Y = y + 0.25, W = 1.75, D = 1.1, F = Y + D, R = X + W, H = [0, 0, 13, 15, 17, 21][era];
+  eraBody(era, X, Y, W, D, H);
+  const RF = eraRoof(era);
+  gable(X - 0.1, Y - 0.1, W + 0.2, D + 0.2, H, 12, RF[0], RF[1], eraEnd(era), 'x');
+  eraDoor(era, team, X + 0.6, 0.22, F, 9.5);
+  windowL(X + 1.25, F + 0.003, 5.5, 9.5, 0.14);
+  if (era >= 5) { finial(R + 0.1, Y + D / 2, H + 12); finial(X - 0.1, Y + D / 2, H + 12); windowL(X + 1.25, F + 0.003, 14.5, 18, 0.14); }
+  // torre de vigia no canto de trás da direita
+  const T = [0, 0, 30, 34, 38, 46][era], tx = x + 2.2, ty = y + 0.3, tw = 0.5;
+  if (stone) box(tx, ty, tw, tw, T, era >= 5 ? ASHLAR : STONE);
+  else { for (const [i, j] of [[0, 0], [tw - 0.1, 0], [0, tw - 0.1], [tw - 0.1, tw - 0.1]]) box(tx + i, ty + j, 0.1, 0.1, T, era === 2 ? LOG : WOOD);
+    box(tx + 0.02, ty + 0.02, tw - 0.04, tw - 0.04, T * 0.45, WOOD, T * 0.2); }
+  box(tx - 0.07, ty - 0.07, tw + 0.14, tw + 0.14, 3, stone ? (era >= 5 ? ASHLAR : STONE) : WOOD, T);
+  pyramid(tx - 0.1, ty - 0.1, tw + 0.2, tw + 0.2, T + 3, 12, RF[0], RF[1]);
+  if (era >= 5) finial(tx + tw / 2, ty + tw / 2, T + 15);
+  if (era >= 4) banner(tx + 0.16, ty + tw + 0.004, T - 2, 7, team, era >= 5);
+  else flag(worldToScreen(tx + tw / 2, ty + tw / 2), T + 22, TEAM_COLORS[team], G.time + b.id);
+  // pátio cercado: frente-esquerda (y = 2.75) com vão de portão e lado direito (x = 2.75)
+  const post = [], FY = y + 2.72, RX = x + 2.72, st = stone ? 0.24 : 0.19, fh = [0, 0, 11, 12, 11, 13][era] + (cityOn(team, 'stockade') ? 4 : 0), pw = stone ? 0.24 : 0.15;
+  for (let i = x + 0.22; i < x + 2.9; i += st) if (i < x + 1.0 || i > x + 1.8) post.push([i, FY, 0]);
+  for (let j = y + 0.95; j < y + 2.6; j += st) post.push([RX, j, 0]);
+  for (const [i, j] of [[x + 0.95, FY], [x + 1.8, FY]]) post.push([i, j, 1]);
+  post.sort((a, c) => a[0] + a[1] - c[0] - c[1]);
+  for (const [i, j, g] of post) {
+    const h = g ? fh + 6 : fh, mat = stone ? (era >= 5 ? ASHLAR : STONE) : era === 2 ? LOG : WOOD;
+    box(i, j, pw, pw, h, mat);
+    if (stone && !g && Math.round(i * 10 + j * 10) % 2) box(i, j, pw, pw, 2.5, mat, h);                  // ameias alternadas no muro
+    if (!stone) pyramid(i, j, pw, pw, h, g ? 6 : 5, ...STAKE_TIP);
+  }
+  // o que há no pátio: barril e caixotes
+  box(x + 0.5, y + 1.75, 0.22, 0.22, 6, WOOD_DARK); box(x + 0.85, y + 1.9, 0.26, 0.26, 6, SCAFFOLD); box(x + 0.85, y + 1.9, 0.26, 0.26, 5, SCAFFOLD, 6);
+  box(x + 2.2, y + 1.9, 0.26, 0.26, 6, SCAFFOLD);
+}
+
 function smoke(sx, sy) {
   const z = cam.zoom;
   for (let i = 0; i < 3; i++) {
@@ -1425,7 +1468,7 @@ const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], stable: [0.2, 18],
-  blacksmith: [0.2, 18], masonry: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
+  blacksmith: [0.2, 18], masonry: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
 const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;

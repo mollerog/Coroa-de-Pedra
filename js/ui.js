@@ -318,7 +318,7 @@ function readyActions(b, fix) {
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
-  const next = BUILDINGS[b.type].drop && nextAge(0);
+  const next = BUILDINGS[b.type].base && nextAge(0);
   if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost, disabled: !!b.cityResearch,
     title: `Avançar para a ${next.name} (${next.time} s): a base vira ${next.base.name} (mais vida e flechas) e libera ${next.unlocks}. A base para de treinar enquanto isso.` });
   list.push(...cityTiles(b), ...techChips(b));

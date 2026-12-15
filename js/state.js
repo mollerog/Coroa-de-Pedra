@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH } from './config.js';
+import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -98,7 +98,7 @@ export const cityOn = (team, t) => !!(G.cityTech && G.cityTech[team] && G.cityTe
 export const sightOf = b => b.type === 'watch' && b.progress >= 1 ? WATCH.sight[cityOn(b.team, 'spyglass') ? 2 : cityOn(b.team, 'lookout') ? 1 : 0] : (SIGHT[b.type] || SIGHT.default);
 
 // Cantaria: vida máxima de uma estrutura de pedra do time (Alvenaria reforçada) e pressa de obra/conserto (Argamassa rápida)
-export const maxHpFor = (team, type) => Math.round(DEF[type].hp * (MASONRY.types.includes(type) ? 1 + MASONRY.bonus[(G.tech[team] && G.tech[team].masonry) || 0] : 1));
+export const maxHpFor = (team, type) => Math.round(DEF[type].hp * (type === 'outpost' && cityOn(team, 'stockade') ? OUTPOST.hp : 1) * (MASONRY.types.includes(type) ? 1 + MASONRY.bonus[(G.tech[team] && G.tech[team].masonry) || 0] : 1));
 export const stoneSpeed = b => MASONRY.types.includes(b.type) && cityOn(b.team, 'mortar') ? MASONRY.speed : 1;
 
 // Mina em cima de uma jazida (pronta ou em obra) e a jazida de uma mina
