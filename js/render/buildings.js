@@ -78,7 +78,7 @@ export function buildingSig(b) {
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
   if (b.type === 'mill') sig += '|m' + (cityOn(b.team, 'windmill') ? 3 : cityOn(b.team, 'millstone') ? 2 : 1);   // velas por nível
   if (b.type === 'watch') sig += '|v' + (cityOn(b.team, 'spyglass') ? 3 : cityOn(b.team, 'lookout') ? 2 : 1) + (cityOn(b.team, 'bell') ? 'b' : '');   // visão e sino
-  if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: muro mais alto
+  if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
   if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
@@ -1169,45 +1169,107 @@ function drawStable(b) {
 }
 
 
-// Posto avançado (3x3, Era II+): salão baixo no fundo, torre de vigia no
-// canto de trás e o pátio cercado na frente (cerca de estacas na II–III,
-// muro de pedra com ameias na IV–V), com um vão de portão. II tábuas ·
-// III enxaimel e telha · IV pedra e ardósia · V pedra lavrada e dourado.
+// Posto avançado (3x3, Era II+): um povoado pequeno, não uma fortaleza.
+// Salão de recebimento no fundo, armazém aberto (depois celeiro com guincho)
+// à direita, casinha dos aldeões na frente e poço no pátio, com um mastro
+// alto de estandarte (a silhueta de longe). Só tem cerca baixa; a Estacada
+// troca a cerca por estacas/muro alto. II tábuas · III enxaimel, varanda e
+// telha · IV pedra, celeiro, guincho e sineta · V pedra lavrada e dourado.
 function drawOutpost(b) {
-  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom, stone = era >= 4;
+  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom, stone = era >= 4, stock = cityOn(team, 'stockade');
+  const MAT = era >= 5 ? ASHLAR : STONE, RF = eraRoof(era);
   floor(x, y, 3, 3, SHADOW);
-  const X = x + 0.25, Y = y + 0.25, W = 1.75, D = 1.1, F = Y + D, R = X + W, H = [0, 0, 13, 15, 17, 21][era];
+  // salão de recebimento (fundo-esquerda)
+  const X = x + 0.2, Y = y + 0.2, W = 1.65, D = 1.05, F = Y + D, R = X + W, H = [0, 0, 13, 15, 17, 21][era];
   eraBody(era, X, Y, W, D, H);
-  const RF = eraRoof(era);
   gable(X - 0.1, Y - 0.1, W + 0.2, D + 0.2, H, 12, RF[0], RF[1], eraEnd(era), 'x');
-  eraDoor(era, team, X + 0.6, 0.22, F, 9.5);
-  windowL(X + 1.25, F + 0.003, 5.5, 9.5, 0.14);
-  if (era >= 5) { finial(R + 0.1, Y + D / 2, H + 12); finial(X - 0.1, Y + D / 2, H + 12); windowL(X + 1.25, F + 0.003, 14.5, 18, 0.14); }
-  // torre de vigia no canto de trás da direita
-  const T = [0, 0, 30, 34, 38, 46][era], tx = x + 2.2, ty = y + 0.3, tw = 0.5;
-  if (stone) box(tx, ty, tw, tw, T, era >= 5 ? ASHLAR : STONE);
-  else { for (const [i, j] of [[0, 0], [tw - 0.1, 0], [0, tw - 0.1], [tw - 0.1, tw - 0.1]]) box(tx + i, ty + j, 0.1, 0.1, T, era === 2 ? LOG : WOOD);
-    box(tx + 0.02, ty + 0.02, tw - 0.04, tw - 0.04, T * 0.45, WOOD, T * 0.2); }
-  box(tx - 0.07, ty - 0.07, tw + 0.14, tw + 0.14, 3, stone ? (era >= 5 ? ASHLAR : STONE) : WOOD, T);
-  pyramid(tx - 0.1, ty - 0.1, tw + 0.2, tw + 0.2, T + 3, 12, RF[0], RF[1]);
-  if (era >= 5) finial(tx + tw / 2, ty + tw / 2, T + 15);
-  if (era >= 4) banner(tx + 0.16, ty + tw + 0.004, T - 2, 7, team, era >= 5);
-  else flag(worldToScreen(tx + tw / 2, ty + tw / 2), T + 22, TEAM_COLORS[team], G.time + b.id);
-  // pátio cercado: frente-esquerda (y = 2.75) com vão de portão e lado direito (x = 2.75)
-  const post = [], FY = y + 2.72, RX = x + 2.72, st = stone ? 0.24 : 0.19, fh = [0, 0, 11, 12, 11, 13][era] + (cityOn(team, 'stockade') ? 4 : 0), pw = stone ? 0.24 : 0.15;
-  for (let i = x + 0.22; i < x + 2.9; i += st) if (i < x + 1.0 || i > x + 1.8) post.push([i, FY, 0]);
-  for (let j = y + 0.95; j < y + 2.6; j += st) post.push([RX, j, 0]);
-  for (const [i, j] of [[x + 0.95, FY], [x + 1.8, FY]]) post.push([i, j, 1]);
-  post.sort((a, c) => a[0] + a[1] - c[0] - c[1]);
-  for (const [i, j, g] of post) {
-    const h = g ? fh + 6 : fh, mat = stone ? (era >= 5 ? ASHLAR : STONE) : era === 2 ? LOG : WOOD;
-    box(i, j, pw, pw, h, mat);
-    if (stone && !g && Math.round(i * 10 + j * 10) % 2) box(i, j, pw, pw, 2.5, mat, h);                  // ameias alternadas no muro
-    if (!stone) pyramid(i, j, pw, pw, h, g ? 6 : 5, ...STAKE_TIP);
+  eraDoor(era, team, X + 0.45, 0.2, F, 9.5);
+  windowL(X + 1.05, F + 0.003, 5.5, 9.5, 0.14); windowL(X + 1.4, F + 0.003, 5.5, 9.5, 0.14);
+  windowR(R + 0.003, Y + D / 2, 6, 10, 0.14);
+  if (era >= 5) { windowL(X + 1.05, F + 0.003, 14.5, 18, 0.14); windowL(X + 1.4, F + 0.003, 14.5, 18, 0.14); }
+  // sineta no cume (IV e V): marca o prédio de longe
+  if (stone) {
+    const bx = X + W / 2 - 0.16, by = Y + D / 2 - 0.16, top = H + 12;
+    box(bx, by, 0.32, 0.32, era >= 5 ? 13 : 9, MAT, top);
+    pyramid(bx - 0.05, by - 0.05, 0.42, 0.42, top + (era >= 5 ? 13 : 9), 9, RF[0], RF[1]);
+    if (era >= 5) finial(bx + 0.16, by + 0.16, top + 22 + 9);
   }
-  // o que há no pátio: barril e caixotes
-  box(x + 0.5, y + 1.75, 0.22, 0.22, 6, WOOD_DARK); box(x + 0.85, y + 1.9, 0.26, 0.26, 6, SCAFFOLD); box(x + 0.85, y + 1.9, 0.26, 0.26, 5, SCAFFOLD, 6);
-  box(x + 2.2, y + 1.9, 0.26, 0.26, 6, SCAFFOLD);
+  // armazém (fundo-direita): II–III galpão aberto com sacos e barris · IV–V celeiro com guincho
+  const sx = x + 2.0, sy = y + 0.25, sw = 0.8, sd = 0.95;
+  const sack = (wx, wy, c = '#d9c49a') => { const p = worldToScreen(wx, wy); ellipse(p[0], p[1] - 3 * z, 4.2 * z, 3.4 * z, c); ellipse(p[0] - z, p[1] - 4.4 * z, 1.9 * z, 1.1 * z, '#efe0bd'); };
+  const barrel = (wx, wy) => { box(wx, wy, 0.2, 0.2, 6, WOOD_DARK); box(wx - 0.01, wy - 0.01, 0.22, 0.22, 0.8, ['#6b6f73', '#55595c', '#45484b'], 4.5); };
+  if (!stone) {
+    const hS = 10;
+    for (const [i, j] of [[0, 0], [sw - 0.08, 0]]) box(sx + i, sy + j, 0.08, 0.08, hS, era === 2 ? LOG : WOOD);
+    sack(sx + 0.3, sy + 0.45); sack(sx + 0.55, sy + 0.6, '#cfb98a'); barrel(sx + 0.1, sy + 0.55);
+    gable(sx - 0.08, sy - 0.06, sw + 0.16, sd + 0.12, hS, 6, RF[0], RF[1], eraEnd(era), 'x');
+    for (const [i, j] of [[0, sd - 0.08], [sw - 0.08, sd - 0.08]]) box(sx + i, sy + j, 0.08, 0.08, hS, era === 2 ? LOG : WOOD);
+  } else {
+    const hG = era >= 5 ? 17 : 14;
+    box(sx, sy, sw, sd, hG, MAT);
+    if (era >= 5) { panelL(sx, sx + sw, sy + sd + 0.002, hG - 2.4, hG - 1.2, GILT[1]); panelR(sx + sw + 0.002, sy, sy + sd, hG - 2.4, hG - 1.2, GILT[2]); }
+    gable(sx - 0.08, sy - 0.06, sw + 0.16, sd + 0.12, hG, 9, RF[0], RF[1], eraEnd(era), 'x');
+    panelL(sx + 0.22, sx + 0.58, sy + sd + 0.003, 0, 9, '#33231a');
+    panelL(sx + 0.3, sx + 0.5, sy + sd + 0.004, hG - 5, hG - 1.5, '#2a1c12');          // porta do sótão
+    // guincho: braço saindo do oitão com corda e caixote
+    const a = lift(sx + sw + 0.02, sy + sd * 0.5, hG - 1), c = lift(sx + sw + 0.5, sy + sd * 0.5, hG + 1), r2 = lift(sx + sw + 0.5, sy + sd * 0.5, hG - 9);
+    ctx.strokeStyle = '#4a3320'; ctx.lineWidth = 1.8 * z; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    ctx.lineWidth = 0.8 * z; ctx.strokeStyle = '#8a7a5a'; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(r2[0], r2[1]); ctx.stroke();
+    box(sx + sw + 0.43, sy + sd * 0.5 - 0.07, 0.14, 0.14, 4.5, SCAFFOLD, hG - 14);
+    sack(sx + 0.15, sy + sd + 0.2); barrel(sx + 0.55, sy + sd + 0.12);
+  }
+  // varanda de recebimento (III em diante): pequeno pórtico à frente do salão
+  if (era >= 3) {
+    const px = X + 0.9, py = F, pw = 0.8, pd = 0.45, ph = [0, 0, 0, 7, 8, 9][era];
+    for (const [i, j] of [[0, pd - 0.07], [pw - 0.07, pd - 0.07]]) box(px + i, py + j, 0.07, 0.07, ph, era >= 4 ? MAT : WOOD);
+    gable(px - 0.06, py - 0.02, pw + 0.12, pd + 0.08, ph, 4, RF[0], RF[1], eraEnd(era), 'x');
+  }
+  // casa dos aldeões (frente-esquerda): casinha com porta na cor do time
+  const cx = x + 0.2, cy = y + 1.8, cw = 0.95, cd = 0.7, cH = [0, 0, 8, 9, 10, 12][era];
+  eraBody(era, cx, cy, cw, cd, cH);
+  gable(cx - 0.07, cy - 0.07, cw + 0.14, cd + 0.14, cH, 8, RF[0], RF[1], eraEnd(era), 'y');
+  eraDoor(era, team, cx + 0.5, 0.13, cy + cd, cH - 3);
+  windowR(cx + cw + 0.003, cy + cd / 2, cH - 5, cH - 1.5, 0.12);
+  // poço no pátio e pilha de toras / sacos
+  const wx = x + 1.75, wy = y + 2.0;
+  box(wx, wy, 0.42, 0.42, 5, stone ? MAT : WOOD); box(wx + 0.06, wy + 0.06, 0.3, 0.3, 0.6, '#1d2a33', 5);
+  for (const [i, j] of [[0, 0], [0.36, 0]]) box(wx + i, wy + j, 0.06, 0.06, 15, LOG);
+  gable(wx - 0.05, wy - 0.02, 0.52, 0.46, 15, 4, RF[0], RF[1], eraEnd(era), 'y');
+  box(x + 2.3, y + 1.55, 0.4, 0.22, 3.5, LOG); box(x + 2.3, y + 1.8, 0.4, 0.22, 3.5, LOG); box(x + 2.33, y + 1.67, 0.34, 0.22, 3.5, LOG, 3.5);
+  sack(x + 2.35, y + 2.25); sack(x + 2.55, y + 2.4, '#cfb98a'); barrel(x + 2.2, y + 2.1);
+  // cerca do pátio: baixa e aberta (frente com vão de portão e lado direito); a Estacada troca por estacas/muro alto
+  const FY = y + 2.76, RX = x + 2.76;
+  if (!stock) {
+    const fm = stone ? MAT : era === 2 ? LOG : WOOD, ph = stone ? 4.5 : 6;
+    const seg = (x0, x1) => { for (let i = x0; i <= x1 + 0.01; i += 0.5) box(i, FY, 0.09, 0.09, ph, fm);
+      if (!stone) { box(x0, FY, x1 - x0, 0.04, 1, WOOD, 4.2); box(x0, FY, x1 - x0, 0.04, 1, WOOD, 2); } };
+    const segR = (y0, y1) => { for (let j = y0; j <= y1 + 0.01; j += 0.5) box(RX, j, 0.09, 0.09, ph, fm);
+      if (!stone) { box(RX, y0, 0.04, y1 - y0, 1, WOOD, 4.2); box(RX, y0, 0.04, y1 - y0, 1, WOOD, 2); } };
+    if (stone) { box(x + 0.2, FY, 0.95, 0.14, ph, fm); box(x + 1.95, FY, 0.85, 0.14, ph, fm); box(RX, y + 1.3, 0.14, 1.5, ph, fm); }
+    else { seg(x + 0.2, x + 1.2); seg(x + 1.9, x + 2.75); segR(y + 1.3, y + 2.75); }
+    for (const i of [x + 1.2, x + 1.9]) box(i, FY, 0.1, 0.1, 12, stone ? MAT : fm);   // pilares do portão
+  } else {
+    const post = [], st = stone ? 0.24 : 0.19, fh = [0, 0, 15, 16, 15, 17][era], pw = stone ? 0.24 : 0.15;
+    for (let i = x + 0.22; i < x + 2.9; i += st) if (i < x + 1.0 || i > x + 1.8) post.push([i, FY, 0]);
+    for (let j = y + 1.3; j < y + 2.6; j += st) post.push([RX, j, 0]);
+    for (const [i, j] of [[x + 0.95, FY], [x + 1.8, FY]]) post.push([i, j, 1]);
+    post.sort((p, q) => p[0] + p[1] - q[0] - q[1]);
+    for (const [i, j, g] of post) {
+      const h = g ? fh + 6 : fh, mat = stone ? MAT : era === 2 ? LOG : WOOD;
+      box(i, j, pw, pw, h, mat);
+      if (stone && !g && Math.round(i * 10 + j * 10) % 2) box(i, j, pw, pw, 2.5, mat, h);
+      if (!stone) pyramid(i, j, pw, pw, h, g ? 6 : 5, ...STAKE_TIP);
+    }
+  }
+  // mastro alto com estandarte grande: o que se vê de longe
+  const mx = x + 2.8, my = y + 2.8, mh = [0, 0, 62, 70, 78, 88][era];
+  box(mx - 0.04, my - 0.04, 0.08, 0.08, mh, LOG);
+  flag(worldToScreen(mx, my), mh, TEAM_COLORS[team], G.time + b.id);
+  // estandarte grande pendurado numa trave: lê-se de longe (zoom pequeno)
+  const top = lift(mx, my, mh - 6), sw2 = 8 * z, sl = (22 + era * 2) * z, sway = Math.sin(G.time * 1.6 + b.id) * 1.2 * z;
+  ctx.fillStyle = '#3a2a1c'; ctx.fillRect(top[0] - sw2 - 1 * z, top[1] - 1 * z, 2 * sw2 + 2 * z, 2 * z);
+  poly([[top[0] - sw2, top[1] + z], [top[0] + sw2, top[1] + z], [top[0] + sw2 + sway, top[1] + sl], [top[0] + sway, top[1] + sl - 5 * z], [top[0] - sw2 + sway, top[1] + sl]], TEAM_COLORS[team]);
+  if (era >= 4) finial(mx, my, mh + 2);
 }
 
 function smoke(sx, sy) {
