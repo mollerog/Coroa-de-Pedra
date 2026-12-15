@@ -359,6 +359,7 @@ export const AGES = [
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, stone: 300, gold: 400 }, time: 70,
     base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda, Arcabuzeiro e Contrapeso' },
 ];
+export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 esperando (a fila paga ao entrar)
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga

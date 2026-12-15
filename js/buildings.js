@@ -1,7 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, TECH_QUEUE_MAX, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP } from './config.js';
 import { G, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
@@ -36,7 +36,7 @@ export function updateBuilding(b, dt) {
   if (DEF[b.type].aura) updateAura(b, dt);
   // Avançando de era: o castelo não treina nada até terminar
   if (b.advancing) { updateAge(b, dt); return; }
-  if (b.cityResearch) { updateCity(b, dt); return; }
+  if (b.cityResearch) { updateCity(b, dt); if (DEF[b.type].base) return; }   // só a Base para de treinar; os outros prédios treinam junto
 
   // Fila de treino
   if (!b.queue.length) return;
@@ -134,9 +134,115 @@ export function ageLock(team, needed) {
 // Próximo nível de uma pesquisa para o time (0 = já no máximo).
 // Conta também o que já está sendo pesquisado em algum ferreiro.
 export function nextTechLevel(team, tech) {
-  if (G.buildings.some(b => b.team === team && b.research && b.research.tech === tech)) return 0;
+  if (techInFlight(team, tech).length) return 0;
   const lvl = G.tech[team][tech] + 1;
   return lvl <= TECHS[tech].levels.length ? lvl : 0;
+}
+
+// ---- Fila de pesquisas (por prédio): vaga ativa (`b.research` / `b.cityResearch`) + `b.techQ` ----
+// Cada item da fila: { kind: 'tech' | 'city', tech, level?, cost }. Paga ao entrar; cancelar devolve tudo.
+const activeTech = b => b.research
+  ? { kind: 'tech', tech: b.research.tech, level: b.research.level, cost: TECHS[b.research.tech].levels[b.research.level - 1].cost }
+  : b.cityResearch ? { kind: 'city', tech: b.cityResearch.tech, cost: b.cityResearch.cost } : null;
+// Ativa primeiro, depois a fila
+export function techItems(b) {
+  const a = activeTech(b);
+  return a ? [a, ...(b.techQ || [])] : [...(b.techQ || [])];
+}
+// Onde essa pesquisa (TECHS) está em andamento ou na fila, no time
+function techInFlight(team, tech) {
+  const out = [];
+  for (const o of G.buildings) if (o.team === team) for (const it of techItems(o)) if (it.kind === 'tech' && it.tech === tech) out.push({ o, level: it.level });
+  return out;
+}
+// Nível que este prédio pode pôr na fila (0 = nada: máximo, ou em andamento em outro prédio)
+export function techLevelFor(b, tech) {
+  const fl = techInFlight(b.team, tech);
+  if (fl.some(f => f.o !== b)) return 0;
+  const lvl = Math.max(G.tech[b.team][tech], ...fl.map(f => f.level)) + 1;
+  return lvl <= TECHS[tech].levels.length ? lvl : 0;
+}
+export function techLockFor(b, tech) {
+  const lvl = techLevelFor(b, tech);
+  return lvl ? ageLock(b.team, (TECHS[tech].ages || TECH_LEVEL_AGE)[lvl - 1]) : '';
+}
+const inOwnQueue = (b, kind, tech) => techItems(b).some(it => it.kind === kind && it.tech === tech);
+
+// Por que NÃO dá para pesquisar/enfileirar agora ('' = dá). Muralhas de pedra não entra na fila (o custo depende das peças de madeira que existem na hora).
+export function techProblem(b, kind, id) {
+  if (b.progress < 1 || b.advancing) return 'Prédio ocupado';
+  const busy = !!(b.research || b.cityResearch);
+  if (busy && techItems(b).length >= TECH_QUEUE_MAX) return `Fila cheia (${TECH_QUEUE_MAX})`;
+  let cost;
+  if (kind === 'tech') {
+    const info = TECHS[id];
+    if (!info || (info.at || 'blacksmith') !== b.type) return 'Este prédio não faz esta pesquisa';
+    const lvl = techLevelFor(b, id);
+    if (!lvl) return 'Já feita ou em andamento';
+    const lock = techLockFor(b, id);
+    if (lock) return lock;
+    cost = info.levels[lvl - 1].cost;
+  } else {
+    const info = CITY_TECHS[id];
+    if (!info || !cityAt(b, id)) return 'Este prédio não faz esta pesquisa';
+    if (cityDone(b.team, id) || cityBusy(b.team, id)) return 'Já feita ou em andamento';
+    if (busy && id === 'stonewalls') return 'Muralhas de pedra só com o prédio livre';
+    const lock = ageLock(b.team, info.age);
+    if (lock) return lock;
+    if (info.needs && !cityDone(b.team, info.needs) && !inOwnQueue(b, 'city', info.needs)) return 'Falta a pesquisa anterior';
+    cost = cityCost(b.team, id);
+  }
+  if (!canAfford(cost, b.team)) return (b.team === 0 && missingText(cost)) || 'Recursos insuficientes';
+  return '';
+}
+
+// Botão de pesquisa do jogador: inicia direto se o prédio está livre, senão põe na fila (e paga agora)
+export function enqueueTech(b, kind, id) {
+  if (techProblem(b, kind, id)) return false;
+  if (!b.research && !b.cityResearch) return kind === 'tech' ? startResearch(b, id) : startCity(b, id);
+  const cost = kind === 'tech' ? TECHS[id].levels[techLevelFor(b, id) - 1].cost : cityCost(b.team, id);
+  pay(cost, b.team);
+  (b.techQ ||= []).push(kind === 'tech' ? { kind, tech: id, level: techLevelFor(b, id), cost } : { kind, tech: id, cost });
+  if (b.team === 0) { sfx('place'); refreshActions(); }
+  return true;
+}
+
+// Termina a ativa: puxa a próxima da fila (já paga)
+function startNext(b) {
+  const it = b.techQ && b.techQ.shift();
+  if (!it) return;
+  if (it.kind === 'tech') b.research = { tech: it.tech, level: it.level, time: 0 };
+  else b.cityResearch = { tech: it.tech, time: 0, cost: it.cost };
+}
+
+// Item depende de `base` (mesma pesquisa em nível maior, ou `needs`)?
+const dependsOn = (it, base) =>
+  (it.kind === 'tech' && base.kind === 'tech' && it.tech === base.tech && it.level > base.level) ||
+  (it.kind === 'city' && base.kind === 'city' && CITY_TECHS[it.tech].needs === base.tech);
+
+// Cancela o item `i` de techItems(b) (0 = o que está em andamento) e os que dependem dele; devolve 100%. Retorna quantos extras saíram.
+export function cancelTechAt(b, i) {
+  const items = techItems(b), hit = items[i];
+  if (!hit) return 0;
+  const gone = new Set([i]);
+  for (let grow = true; grow;) {
+    grow = false;
+    items.forEach((it, j) => { if (!gone.has(j) && [...gone].some(g => dependsOn(it, items[g]))) { gone.add(j); grow = true; } });
+  }
+  const res = resourcesOf(b.team), hadActive = !!activeTech(b), offset = hadActive ? 1 : 0;
+  for (const j of gone) for (const [k, v] of Object.entries(items[j].cost)) res[k] += v;
+  b.techQ = items.slice(offset).filter((_, j) => !gone.has(j + offset));
+  if (hadActive && gone.has(0)) {
+    if (b.cityResearch && b.cityResearch.tech === 'stonewalls' && G.wallRise) G.wallRise[b.team] = 0;
+    b.research = null; b.cityResearch = null;
+    startNext(b);
+  }
+  if (b.team === 0) refreshActions();
+  return gone.size - 1;
+}
+// Derrubar o prédio: devolve tudo (em andamento e fila)
+export function cancelAllTech(b) {
+  while (techItems(b).length) cancelTechAt(b, 0);
 }
 
 // Nível seguinte existe mas a era ainda não deixa?
@@ -156,13 +262,6 @@ export function startResearch(b, tech) {
   return true;
 }
 
-export function cancelResearch(b) {
-  if (!b.research) return;
-  const res = resourcesOf(b.team);
-  for (const [k, v] of Object.entries(TECHS[b.research.tech].levels[b.research.level - 1].cost)) res[k] += v;
-  b.research = null;
-}
-
 function updateResearch(b, dt) {
   const r = b.research, info = TECHS[r.tech].levels[r.level - 1];
   r.time += dt * turbo(b.team, 'research');
@@ -170,7 +269,8 @@ function updateResearch(b, dt) {
   G.tech[b.team][r.tech] = r.level;
   b.research = null;
   if (r.tech === 'masonry') masonryHp(b.team);
-  if (b.team === 0) { toast(`Pesquisa concluída: ${TECHS[r.tech].name} ${r.level}`); sfx('done'); }
+  startNext(b);
+  if (b.team === 0) { toast(`Pesquisa concluída: ${TECHS[r.tech].name} ${r.level}`); sfx('done'); refreshActions(); }
 }
 
 // Alvenaria reforçada: a vida extra vale também para o que já existe (pronto ganha a diferença, obra mantém a proporção)
@@ -558,7 +658,7 @@ export function cityCost(team, t) {
 // Onde se pesquisa: 'base' (Base/acampamento) ou o tipo do prédio (ex.: 'store')
 export const cityAt = (b, t) => CITY_TECHS[t].at === 'base' ? !!DEF[b.type].base : b.type === CITY_TECHS[t].at;
 // Já está sendo pesquisada em algum prédio do time?
-export const cityBusy = (team, t) => G.buildings.some(o => o.team === team && !o.dead && o.cityResearch && o.cityResearch.tech === t);
+export const cityBusy = (team, t) => G.buildings.some(o => o.team === team && !o.dead && inOwnQueue(o, 'city', t));
 export function startCity(b, t) {
   const info = CITY_TECHS[t];
   if (!info || !cityAt(b, t) || b.progress < 1 || b.advancing || b.cityResearch || b.research || cityDone(b.team, t) || cityBusy(b.team, t)) return false;
@@ -570,15 +670,6 @@ export function startCity(b, t) {
   b.cityResearch = { tech: t, time: 0, cost };
   if (b.team === 0) { sfx('place'); refreshActions(); }
   return true;
-}
-
-export function cancelCity(b) {
-  if (!b.cityResearch) return;
-  const res = resourcesOf(b.team);
-  for (const [k, v] of Object.entries(b.cityResearch.cost)) res[k] += v;
-  b.cityResearch = null;
-  if (G.wallRise) G.wallRise[b.team] = 0;
-  if (b.team === 0) refreshActions();
 }
 
 function updateCity(b, dt) {
@@ -593,6 +684,7 @@ function updateCity(b, dt) {
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
   // Lança longa / Barda: a vida extra vale também para quem já existe
   if (HP_TECH[r.tech]) { const [type, v] = HP_TECH[r.tech]; for (const u of G.units) if (u.team === b.team && u.type === type) { u.maxHp += v; u.hp += v; } }
+  startNext(b);
   if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }
 }
 

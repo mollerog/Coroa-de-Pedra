@@ -52,7 +52,7 @@
 
 - Cada prédio tem uma fila de até **5** unidades. O custo é pago ao pôr na fila.
 - A unidade nasce ao lado do prédio, de preferência na frente. Com ponto de reunião, a tropa anda até lá e o aldeão já começa a coletar se o ponto for um recurso ou uma Fazenda.
-- A Base para de treinar enquanto avança de era ou faz uma pesquisa da cidade.
+- A Base para de treinar enquanto avança de era ou faz uma pesquisa da cidade. Os outros prédios (Quartel, Estábulo, Oficina de cerco, Capela) treinam normalmente durante a pesquisa deles. As pesquisas têm fila própria (ver [05-pesquisas.md](05-pesquisas.md)).
 
 ## Construção
 

@@ -1,6 +1,6 @@
 # 05 · Pesquisas e melhorias
 
-Toda pesquisa vale **só para o time que pesquisou**, paga o custo ao começar e devolve tudo se cancelada. Um prédio faz uma pesquisa por vez.
+Toda pesquisa vale **só para o time que pesquisou**, paga o custo ao entrar e devolve tudo se cancelada. Cada prédio pesquisa uma por vez, mas tem **fila de até 3** (1 em andamento + 2 esperando): com o prédio ocupado, tocar em outra pesquisa a põe na fila e já paga; a seguinte começa sozinha, sem cobrar de novo. Cancelar uma (toque no ícone da fila) cancela também as que dependem dela (nível maior da mesma pesquisa, ou uma que "precisa de" ela) e devolve tudo. Só entra na fila o que a era atual já libera, e uma pesquisa já em andamento ou na fila de outro prédio continua bloqueada. **Muralhas de pedra** não entra na fila (o custo depende das peças de madeira que existem na hora): só com a Base livre. Derrubar o prédio devolve a fila.
 
 ## Ferreiro (3 níveis cada)
 
@@ -28,7 +28,7 @@ No nível 3: Forja +6, Flechas +3, Cota −3.
 
 ## Pesquisas da cidade
 
-Feitas em prédios diferentes; na Base, ela para de treinar enquanto pesquisa. "Precisa de" = a pesquisa anterior tem que estar pronta.
+Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os outros prédios treinam e pesquisam ao mesmo tempo). "Precisa de" = a pesquisa anterior tem que estar pronta.
 
 | Pesquisa (tipo) | Onde | Era | Custo | Tempo (s) | Precisa de | Efeito |
 |---|---|---|---|---|---|---|

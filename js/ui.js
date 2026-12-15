@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MILL, MINE, SAW, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
+import { DEF, UNITS, FORMATIONS, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat } from './state.js';
 import { initFog, fogView, fogOn } from './fog.js';
 import { setExplore } from './explorar.js';
@@ -13,7 +13,7 @@ import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
 import { mapCode, parseMapCode, MAP_GEN } from './map.js';
-import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, nextTechLevel, startResearch, cancelResearch, ageOf, nextAge, startAge, cancelAge, ageLock, techAgeLock, nameOf, cancelUpgrade, cityDone, cityCost, startCity, cancelCity, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder } from './buildings.js';
+import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
 import { rangeOf, isFighter } from './combat.js';
@@ -202,16 +202,13 @@ function repairAction(b) {
 function cityTiles(b) {
   const list = [], isBase = !!BUILDINGS[b.type].base;
   for (const [t, info] of Object.entries(CITY_TECHS)) {
-    if (!cityAt(b, t) || cityDone(0, t) || ageOf(0) < info.age - 1 || b.cityResearch || b.research || (info.needs && !cityDone(0, info.needs))) continue;
-    const busy = cityBusy(0, t), locked = ageLock(0, info.age), cost = cityCost(0, t);
-    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: 'rtile', label: info.short, locked, cost, disabled: !!b.advancing || busy,
-      sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : busy ? 'em outro prédio' : costHtml(cost),
-      title: `${info.name} (${info.time} s): ${info.desc}${isBase ? ' A base para de treinar enquanto isso.' : ''}` });
-  }
-  if (b.cityResearch) {
-    const r = b.cityResearch, info = CITY_TECHS[r.tech];
-    list.push({ id: 'uncity', cls: 'qitem active', raw: true, title: `Pesquisando ${info.name} — toque para cancelar (devolve tudo)`,
-      label: `${icon(info.icon || 'wall')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(r.time / info.time * 100)}%"></i></span>` });
+    const mine = techItems(b), planned = mine.some(it => it.kind === 'city' && it.tech === t);
+    if (!cityAt(b, t) || cityDone(0, t) || planned || ageOf(0) < info.age - 1 || (info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs))) continue;
+    const busy = cityBusy(0, t), locked = ageLock(0, info.age), cost = cityCost(0, t), working = mine.length > 0;
+    const full = working && (mine.length >= TECH_QUEUE_MAX || t === 'stonewalls');
+    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: 'rtile', label: info.short, locked, cost, disabled: !!b.advancing || busy || full,
+      sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : busy ? 'em outro prédio' : full ? (t === 'stonewalls' ? 'só com a Base livre' : 'fila cheia') : costHtml(cost),
+      title: `${info.name} (${info.time} s): ${info.desc}${isBase ? ' A base para de treinar enquanto isso.' : ''}${working ? ' Entra na fila e já paga; cancelar devolve tudo.' : ''}` });
   }
   return list;
 }
@@ -286,11 +283,26 @@ function mainActions() {
   return list;
 }
 
+// Fila de pesquisas do prédio: a primeira em andamento (barra), as outras esperando; toque cancela e devolve
+// (cancelar uma também cancela as que dependem dela)
+function techChips(b) {
+  return techItems(b).map((it, i) => {
+    const info = it.kind === 'tech' ? TECHS[it.tech] : CITY_TECHS[it.tech];
+    const time = it.kind === 'tech' ? info.levels[it.level - 1].time : info.time;
+    const cur = i === 0 ? (it.kind === 'tech' ? b.research : b.cityResearch) : null;
+    const name = it.kind === 'tech' ? `${info.name} ${it.level}` : info.name;
+    return { id: 'untech:' + i, cls: 'qitem' + (i === 0 ? ' active' : ''), raw: true,
+      title: `${name} (${i === 0 ? 'pesquisando' : 'na fila'}) — toque para cancelar${i === 0 && techItems(b).length > 1 ? ' (as que dependem dela também)' : ''}, devolve tudo`,
+      label: `${icon(it.kind === 'tech' ? 'tech_' + it.tech : info.icon || 'wall')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${cur ? Math.floor(cur.time / time * 100) : 0}%"></i></span>` };
+  });
+}
+const trainPaused = b => !!b.advancing || (!!b.cityResearch && !!BUILDINGS[b.type].base);   // só a Base para de treinar durante a pesquisa
+
 // Prédio pronto (menos muralha): pesquisas, cidade, mercado ou treino + fila
 function readyActions(b, fix) {
-  if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b)]; return fix ? [fix, ...l] : l; }
-  if (BUILDINGS[b.type].research) return fix ? [fix, ...researchActions(b)] : researchActions(b);
-  if (['store', 'mill', 'sawmill', 'mine'].includes(b.type)) return fix ? [fix, ...cityTiles(b)] : cityTiles(b);
+  if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
+  if (BUILDINGS[b.type].research) { const l = [...researchActions(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
+  if (['store', 'mill', 'sawmill', 'mine'].includes(b.type)) { const l = [...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
@@ -303,15 +315,15 @@ function readyActions(b, fix) {
   const next = BUILDINGS[b.type].drop && nextAge(0);
   if (next && !b.advancing) list.push({ id: 'age', icon: 'age', tile: true, cls: 'rtile', label: next.short, sub: costHtml(next.cost), cost: next.cost, disabled: !!b.cityResearch,
     title: `Avançar para a ${next.name} (${next.time} s): a base vira ${next.base.name} (mais vida e flechas) e libera ${next.unlocks}. A base para de treinar enquanto isso.` });
-  list.push(...cityTiles(b));
+  list.push(...cityTiles(b), ...techChips(b));
   if (b.advancing) list.push({ id: 'unage', cls: 'qitem active', raw: true, title: `Avançando para a ${next.name} — toque para cancelar`,
     label: `${icon('age')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(b.advancing.time / next.time * 100)}%"></i></span>` });
   // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
-  const waiting = b.queue.length && popUsed() >= popCap() && !b.advancing && !b.cityResearch;
+  const waiting = b.queue.length && popUsed() >= popCap() && !trainPaused(b);
   // Tela estreita com muitos botões: mostra só o começo da fila e um "+N"
   const room = view.w < 420 && list.length + (DEF[b.type].base ? 0 : 1) >= 3 ? 3 : 5;   // +1: o botão Derrubar
   b.queue.slice(0, b.queue.length > room ? room - 1 : 5).forEach((t, i) => list.push({
-    id: 'unqueue:' + i, cls: 'qitem' + (i === 0 && !b.advancing && !b.cityResearch ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
+    id: 'unqueue:' + i, cls: 'qitem' + (i === 0 && !trainPaused(b) ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
     label: `${icon(t)}${icon('remove', 'qx')}${i === 0 && waiting ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
     title: UNITS[t].name + (i === 0 ? (waiting ? ' (parado: população cheia, construa Casas)' : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
   }));
@@ -339,23 +351,16 @@ function demolishTile(b) {
 // a pesquisa atual com barra de progresso (toque cancela e devolve)
 function researchActions(b) {
   const list = Object.entries(TECHS).filter(([, info]) => (info.at || 'blacksmith') === b.type).map(([t, info]) => {
-    const lvl = nextTechLevel(0, t), done = G.tech[0][t] >= info.levels.length;
-    const cost = lvl ? info.levels[lvl - 1].cost : null, locked = techAgeLock(0, t);
+    const lvl = techLevelFor(b, t), done = G.tech[0][t] >= info.levels.length, working = techItems(b).length > 0;
+    const cost = lvl ? info.levels[lvl - 1].cost : null, locked = techLockFor(b, t), full = working && techItems(b).length >= TECH_QUEUE_MAX;
     return {
       locked, 
       id: 'research:' + t, icon: 'tech_' + t, tile: true, cls: 'rtile',
       label: `${info.short || info.name} ${done ? '✓' : lvl || G.tech[0][t] + 1}`,
-      sub: done ? 'completo' : locked ? `${icon('lock', 'ic-r')}${AGES[(info.ages || TECH_LEVEL_AGE)[nextTechLevel(0, t) - 1] - 1].short}` : cost ? costHtml(cost) : 'em curso',
-      cost: cost || undefined, disabled: !lvl || !!b.research || !!b.cityResearch, title: `${info.name}: ${info.desc}`,
+      sub: done ? 'completo' : locked ? `${icon('lock', 'ic-r')}${AGES[(info.ages || TECH_LEVEL_AGE)[lvl - 1] - 1].short}` : full && cost ? 'fila cheia' : cost ? costHtml(cost) : 'em curso',
+      cost: cost || undefined, disabled: !lvl || full, title: `${info.name}: ${info.desc}${working ? ' Entra na fila e já paga; cancelar devolve tudo.' : ''}`,
     };
   });
-  if (b.research) {
-    const r = b.research, info = TECHS[r.tech].levels[r.level - 1];
-    list.push({
-      id: 'unresearch', cls: 'qitem active', raw: true, title: 'Pesquisando ' + TECHS[r.tech].name + ' — toque para cancelar',
-      label: `${icon('tech_' + r.tech)}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(r.time / info.time * 100)}%"></i></span>`,
-    });
-  }
   return list;
 }
 
@@ -414,12 +419,11 @@ function onActionClick(e) {
       toast(n ? `${n > 1 ? n + ' aldeões' : '1 aldeão'} a caminho para consertar` : 'Nenhum aldeão disponível para consertar');
       break;
     }
-    case 'city': if (!startCity(G.selection[0], arg)) toast(ageLock(0, CITY_TECHS[arg].age) || missingText(cityCost(0, arg)) || 'Não dá para pesquisar agora'); break;
-    case 'uncity': cancelCity(G.selection[0]); break;
+    case 'city': if (!enqueueTech(G.selection[0], 'city', arg)) toast(techProblem(G.selection[0], 'city', arg) || 'Não dá para pesquisar agora'); break;
     case 'train': trainUnit(G.selection[0], arg); break;
     case 'unqueue': cancelQueued(G.selection[0], Number(arg)); break;
-    case 'research': if (!startResearch(G.selection[0], arg)) toast(techAgeLock(0, arg) || 'Recursos insuficientes'); break;
-    case 'unresearch': cancelResearch(G.selection[0]); break;
+    case 'research': if (!enqueueTech(G.selection[0], 'tech', arg)) toast(techProblem(G.selection[0], 'tech', arg) || 'Não dá para pesquisar agora'); break;
+    case 'untech': { const extra = cancelTechAt(G.selection[0], Number(arg)); if (extra) toast(`Cancelei também ${extra} que dependia${extra > 1 ? 'm' : ''} dela`); break; }
   }
   refreshActions();
   updateUI();
@@ -661,7 +665,7 @@ export function demolish(b) {
     const res = resourcesOf(0);
     for (const t of b.queue || []) for (const [k, v] of Object.entries(UNITS[t].cost)) res[k] += v;
     b.queue = [];
-    cancelResearch(b); cancelCity(b);
+    cancelAllTech(b);
     const back = refundOf(b);
     for (const [k, v] of Object.entries(back)) res[k] += v;
     kill(b);
