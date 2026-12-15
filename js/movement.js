@@ -215,7 +215,6 @@ export function moveUnits(units, tx, ty, form = 'rect') {
     speed: groupSpeed, turn: Math.min(TURN, groupSpeed * 1.2 / half), pace: 1, done: !path.length, t: -1, lagT: 0, age: 0,
     limit: path.length * 1.5 / groupSpeed * 2 + 20,
     trail, trailMax, half, maxBack, snake: form === 'column',
-    formed: form === 'column' || form === 'line',   // Linha e Coluna já saem andando, enquanto se arrumam
     members: new Set(units),
   });
 }
@@ -289,10 +288,9 @@ function advance(m, dt) {
     let late = 0;
     for (const u of m.members) { const [x, y] = aimOf(m, u); if (Math.hypot(x - u.x, y - u.y) > LAG) late++; }
     const f = late / m.members.size;
-    // No começo o líder quase espera o grupo se arrumar (até 8 s); depois
-    // só segura o passo se mais da metade ficou para trás (passagem estreita)
-    if (!m.formed && (f < 0.25 || m.age > 8)) m.formed = true;
-    m.pace = !m.formed ? 0.3 : f > 0.5 ? 0.5 : 1;
+    // O líder sai andando enquanto o grupo se arruma; só segura o passo se
+    // mais da metade ficou para trás (passagem estreita)
+    m.pace = f > 0.5 ? 0.5 : 1;
   }
   // Demorou demais (algo travou o grupo): cada um segue sozinho até a vaga final
   if (m.age > m.limit) {

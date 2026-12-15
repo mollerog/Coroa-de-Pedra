@@ -1,10 +1,10 @@
-// Formações em Linha e Coluna: o grupo anda enquanto se organiza (v0.60.6); medido por tropa de 8 e 16 soldados
+// Formações: o grupo anda enquanto se organiza (Linha e Coluna v0.60.6, Retângulo e Caixa v0.62.1); medido por tropa de 8 e 16 soldados
 import { test, expect, comecar, avancar } from './fixtures.mjs';
 
-async function medir(jogo, form, n) {
+async function medir(jogo, form, n, espalhado = false) {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
   await avancar(jogo, 1);
-  return jogo.evaluate(async ({ form, n }) => {
+  return jogo.evaluate(async ({ form, n, espalhado }) => {
     const E = await import('/js/entities.js'), M = await import('/js/movement.js');
     const G = window.game.G, N = G.map.size, ox = Math.floor(N / 2) - 20, oy = Math.floor(N / 2) - 10;
     for (const r of [...G.resources]) if (r.x >= ox && r.x < ox + 45 && r.y >= oy && r.y < oy + 20) E.removeResource(r);
@@ -12,7 +12,8 @@ async function medir(jogo, form, n) {
     for (const b of [...G.buildings]) if (b.x >= ox - 3 && b.x < ox + 48 && b.y >= oy - 3 && b.y < oy + 23) b.dead = true;
     G.units = G.units.filter(u => u.team === 0); G.ai.thinkTimer = 1e9;
     const us = [];
-    for (let i = 0; i < n; i++) us.push(E.addUnit('soldier', ox + 2 + (i % 4) * 0.9, oy + 8 + Math.floor(i / 4) * 0.9, 0));
+    for (let i = 0; i < n; i++) us.push(espalhado ? E.addUnit('soldier', ox + 2 + Math.random() * 10, oy + 4 + Math.random() * 10, 0)
+      : E.addUnit('soldier', ox + 2 + (i % 4) * 0.9, oy + 8 + Math.floor(i / 4) * 0.9, 0));
     const cx = us.reduce((a, u) => a + u.x, 0) / n, tx = ox + 40, ty = oy + 10;
     const xs0 = us.map(u => u.x), out = { prog: {}, recuo: 0 };
     M.moveUnits(us, tx, ty, form);
@@ -25,10 +26,10 @@ async function medir(jogo, form, n) {
     }
     out.fim = +fim.toFixed(1);
     return out;
-  }, { form, n });
+  }, { form, n, espalhado });
 }
 
-for (const form of ['line', 'column'])
+for (const form of ['line', 'column', 'rect', 'box'])
   for (const n of [8, 16]) {
     test(`${form} com ${n}: anda enquanto se organiza`, async ({ jogo }) => {
       const r = await medir(jogo, form, n);
@@ -38,3 +39,12 @@ for (const form of ['line', 'column'])
       expect(r.prog[8]).toBeGreaterThan(6.5);   // em 8 s o grupo já andou (antes de esperar o grupo se arrumar: Linha 9,6)
     });
   }
+
+// Tropa espalhada (antes o líder esperava o grupo se arrumar: Retângulo 5,4 e Caixa 5,5 casas em 5 s)
+for (const form of ['rect', 'box'])
+  test(`${form} com 16 espalhados: sai andando`, async ({ jogo }) => {
+    const r = await medir(jogo, form, 16, true);
+    console.log(`${form} 16 espalhados:`, JSON.stringify(r));
+    expect(r.prog[5]).toBeGreaterThan(5.8);
+    expect(r.recuo).toBeLessThan(0.5);
+  });
