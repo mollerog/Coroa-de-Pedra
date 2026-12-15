@@ -47,7 +47,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (populaç
 - **Delete**: cancela a obra selecionada ou derruba o prédio pronto (duas vezes).
 - **Shift+1…9** (ou Ctrl): cria grupo. **1…9**: seleciona o grupo (duas vezes: vai até ele).
 - Construindo: cada clique põe uma; **R** espelha o prédio (ou gira a peça de muralha/portão); clique direito ou Esc para.
-- **+ / −**: velocidade do jogo (1×, 1,5×, 2×).
+- **+ / −**: velocidade do jogo (1×, 1,5×, 2×; no Debug IAs e no Debug mestre: 1×, 2×, 4×, 8×).
 
 ## Controles no celular
 

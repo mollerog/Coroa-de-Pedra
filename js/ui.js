@@ -572,9 +572,9 @@ function stateText(u) {
 }
 
 // Velocidade do jogo: 1x -> 1,5x -> 2x -> 1x (dir = -1 volta)
-// Debug IAs: 1x -> 2x -> 4x -> 8x
+// Debug IAs e Debug mestre: 1x -> 2x -> 4x -> 8x
 const SPEEDS = [1, 1.5, 2], SPECT_SPEEDS = [1, 2, 4, 8];
-const speeds = () => G && G.spectate ? SPECT_SPEEDS : SPEEDS;
+const speeds = () => G && (G.spectate || G.ai?.level === 'master') ? SPECT_SPEEDS : SPEEDS;
 export function cycleSpeed(dir) {
   const list = speeds(), i = list.indexOf(app.speed);
   app.speed = list[(i + dir + list.length) % list.length];
