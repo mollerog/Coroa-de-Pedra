@@ -11,6 +11,7 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 
 - Treina aldeões até `maxVillagers` (para de treinar se estiver sob ataque e já tiver 4).
 - Faz Casa quando faltam 2 de população; Fazendas quando há menos de 3 arbustos por perto (cerca de 0,4 a 0,45 Fazenda por aldeão).
+- **Cidadela (v0.70.0):** só quem tem `elite` (Difícil 2, Fácil e Normal 0; Debug e Debug IAs 2). Guarda um lote 6×6 perto da Base assim que o Quartel existe (`AI.citadelLot`; no mapa 48 depois não cabe), constrói na Era IV depois de Quartel, Campo e Estábulo, com ouro ≥ 250 e pedra ≥ 300 (a pedra entra em `stoneShort`; o treino de tropas espera o ouro, nunca sob ataque), e treina Campeão e Cavaleiro real até `elite` de cada. Não pesquisa as melhorias.
 - Quartel com `barracksAt` aldeões; Campo de arqueiros com `barracksAt + 1` aldeões (Fácil: `+ 4`) e Quartel pronto; Estábulo depois (ou antes, se você estiver cheio de arqueiros e ela reage); Ferreiro (só se `maxTech` > 0); 2º Quartel com `secondBarracksAt` aldeões; Capela e Oficina de cerco quando a era e a dificuldade permitem.
 - Faz Depósito longe quando o recurso perto acaba, Mina em jazida, Poço de ouro quando o ouro do mapa perto fica abaixo de 1200, Pedreira profunda quando falta pedra e a do mapa perto tem menos de 400, e Mercado (menos no Fácil). No Mercado vende o que sobra por ouro, compra comida e compra pedra quando falta.
 - Guardando para a próxima era, só gasta o que passar de 250 acima do custo (senão, 60).

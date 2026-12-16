@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
+import { DEF, AGES, ELITE, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
 import { G, tileIndex, cityOn, aiTeam } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -85,6 +85,7 @@ export function attackOf(u, target) {
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
   if (target && target.kind === 'b' && d.vsBuilding) dmg += d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
+  if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
   return Math.max(1, dmg - armorOf(target));
 }
 
@@ -220,7 +221,7 @@ export function updateAttack(u, dt) {
       else if (u.type === 'arquebus') shootGun(u, tx, ty);
       else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty);
       else if (audible(u.x, u.y)) sfx('hit');
-      damage(t, attackOf(u, t) + (charged ? d.charge.dmg : 0), u);
+      damage(t, attackOf(u, t) + (charged ? Math.round(d.charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0), u);
       if (d.splash) splashAround(u, t, tx, ty, d.splash);
     }
     return;

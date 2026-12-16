@@ -8,7 +8,7 @@ O nível 1 abre na Era II, o 2 na Era III e o 3 na Era IV.
 
 | Pesquisa (tipo) | Efeito por nível | Nível 1 | Nível 2 | Nível 3 |
 |---|---|---|---|---|
-| Forja (`melee`) | +2 de dano para quem luta de perto (Lanceiro, Cavaleiro, Lanceiro a cavalo, Explorador) | 100 comida + 50 ouro · 25 s | 200 comida + 150 ouro · 40 s | 300 comida + 250 ouro · 55 s |
+| Forja (`melee`) | +2 de dano para quem luta de perto (Lanceiro, Cavaleiro, Lanceiro a cavalo, Campeão, Cavaleiro real, Explorador) | 100 comida + 50 ouro · 25 s | 200 comida + 150 ouro · 40 s | 300 comida + 250 ouro · 55 s |
 | Flechas de ferro (`ranged`) | +1 de dano para quem atira (Arqueiro, Arqueiro a cavalo, Arcabuzeiro) e para as flechas da Base, Torre e Balista | 100 comida + 50 ouro · 25 s | 150 comida + 125 ouro · 40 s | 250 comida + 225 ouro · 55 s |
 | Cota de malha (`armor`) | −1 de dano recebido por toda unidade que não é aldeão (o dano nunca fica abaixo de 1) | 100 comida + 75 ouro · 30 s | 200 comida + 175 ouro · 45 s | 300 comida + 275 ouro · 60 s |
 
@@ -53,6 +53,8 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Galerias (`galleries`) | Mina | III | 200 madeira + 100 ouro | 35 | — | Jazidas com Mina: +25% do que resta e coleta ×1,40 (em vez de ×1,25) |
 | Veio rico (`richvein`) | Mina | IV | 300 madeira + 200 ouro | 45 | Galerias | Mais +25% do que resta e coleta ×1,55 (no total) |
 | Moinho de vento (`windmill`) | Moinho | IV | 250 madeira + 150 ouro | 40 | Mó de pedra | Fazendas coladas no Moinho +40% de velocidade |
+| Couraça de elite (`elitearmor`) | Cidadela | IV | 200 comida + 250 ouro | 40 | — | Campeão e Cavaleiro real com +25% de vida (retroativo) |
+| Lâminas de elite (`eliteblades`) | Cidadela | V | 300 comida + 350 ouro | 50 | Couraça de elite | Campeão e Cavaleiro real com +20% de dano e de carga |
 | Estacada (`stockade`) | Posto avançado | III | 120 madeira + 60 pedra | 30 | — | Posto avançado +40% de vida e flechas fracas (alcance 6) |
 | Atalaia alta (`lookout`) | Torre de vigia | III | 100 madeira + 50 pedra | 30 | — | Torres de vigia enxergam 16 casas (em vez de 14) |
 | Sino de alarme (`bell`) | Torre de vigia | IV | 150 madeira + 100 ouro | 35 | Atalaia alta | Aviso também de um inimigo sozinho, inclusive Explorador |

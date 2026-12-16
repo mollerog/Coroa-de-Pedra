@@ -55,7 +55,7 @@ function drawBody(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, watch: drawWatch, outpost: drawOutpost, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, watch: drawWatch, outpost: drawOutpost, citadel: drawCitadel, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
   if (mlvl) drawPlinth(b, mlvl);
   const lvl = damageLevel(b);
@@ -1562,9 +1562,9 @@ const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18],
-  blacksmith: [0.2, 18], masonry: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
+  blacksmith: [0.2, 18], masonry: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
-const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142] };   // altura do alto (mesma da barra de vida)
+const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
 function rubbleMats(era, type) {
   if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];
@@ -1706,4 +1706,64 @@ function ruinBody(f, alpha) {
     box(px - d / 2, py - d / 2, d, d * (0.7 + 0.5 * rnd(s + k)), 1.5 + (wall ? 3 : 5) * rnd(s + k * 4.7), mats[k % mats.length]);
   }
   ctx.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------------
+// Cidadela (6×6, Era IV+): o lote nasce inteiro e bloqueado. Era IV: o desenho ocupa só o 4×4 do meio
+// (muro, 2 torres e torre de menagem) e o anel em volta é pátio de obra (andaime e blocos). Era V: o desenho
+// preenche os 6×6, com 4 torres de canto, portaria e menagem alta de dois andares. Peça provisória da rodada A.
+// ---------------------------------------------------------------------
+function drawCitadel(b) {
+  const { x, y, team } = b, era = Math.max(4, eraOf(b)), full = era >= 5, S = full ? 6 : 4, o = full ? 0 : 1, X = x + o, Y = y + o, t = 0.42;
+  const M = full ? ASHLAR : BLOCK, RF = SLATE_ROOF, z = cam.zoom;
+  const Hw = full ? 21 : 16, Hf = full ? 13 : 10, HT = full ? 38 : 28, TW = 1.0;
+  floor(x, y, 6, 6, SHADOW);
+  floor(x, y, 6, 6, full ? '#b3ac98' : '#8f8b80');              // lajes do lote
+  if (!full) floor(X, Y, S, S, '#aaa593');                       // pátio interno
+  else floor(X + t, Y + t, S - 2 * t, S - 2 * t, '#c4bca3');
+  // anel da Era IV: lado de trás (oeste/norte) antes do prédio
+  const scaffold = (wx, wy, h) => { box(wx, wy, 0.1, 0.1, h, SCAFFOLD); box(wx + 0.9, wy, 0.1, 0.1, h, SCAFFOLD); box(wx, wy, 1.0, 0.08, 0.7, SCAFFOLD, h * 0.55); box(wx, wy, 1.0, 0.08, 0.7, SCAFFOLD, h - 0.7); };
+  const pile = (wx, wy, k) => { box(wx, wy, 0.55, 0.4, 3, BLOCK); if (k) box(wx + 0.08, wy + 0.05, 0.4, 0.3, 3, BLOCK, 3); };
+  if (!full) { scaffold(0.2, 0.15, 17); pile(x + 2.2, y + 0.3, 1); scaffold(x + 4.2, y + 0.2, 13); pile(x + 0.25, y + 2.4, 0); pile(x + 0.3, y + 3.1, 1); }
+  // paredes de trás
+  box(X, Y, S, t, Hw, M); box(X, Y + t, t, S - t, Hw, M);
+  if (full) for (let i = 0.3; i < S - 0.2; i += 0.62) { box(X + i, Y, 0.32, t, 3, M, Hw); box(X, Y + i, t, 0.32, 3, M, Hw); }
+  const tower = (tx, ty, h) => {
+    box(tx, ty, TW, TW, h, M);
+    if (full) { box(tx - 0.04, ty - 0.04, TW + 0.08, TW + 0.08, 1.4, ASHLAR, h * 0.5); panelL(tx, tx + TW, ty + TW + 0.002, h - 3.4, h - 2, GILT[1]); panelR(tx + TW + 0.002, ty, ty + TW, h - 3.4, h - 2, GILT[2]); }
+    windowL(tx + TW / 2, ty + TW + 0.003, h * 0.45, h * 0.45 + 5, 0.14);
+    pyramid(tx - 0.1, ty - 0.1, TW + 0.2, TW + 0.2, h, full ? 17 : 13, RF[0], RF[1]);
+    if (full) finial(tx + TW / 2, ty + TW / 2, h + 17 + 9);
+  };
+  if (full) tower(X, Y, HT);
+  // menagem no centro
+  const KW = full ? 2.1 : 1.5, kx = X + (S - KW) / 2, ky = Y + (S - KW) / 2 - 0.1, KH = full ? 40 : 34;
+  box(kx, ky, KW, KW, KH, M);
+  if (full) {
+    box(kx - 0.04, ky - 0.04, KW + 0.08, KW + 0.08, 1.4, ASHLAR, KH * 0.5);
+    box(kx + 0.3, ky + 0.3, KW - 0.6, KW - 0.6, 22, M, KH);
+    for (const c of [0.62, 1.05, 1.48]) { windowL(kx + c, ky + KW + 0.003, 10, 16, 0.16); }
+    panelL(kx + 0.3, kx + KW - 0.3, ky + KW - 0.3 + 0.002, KH + 17, KH + 19, GILT[1]); panelR(kx + KW - 0.3 + 0.002, ky + 0.3, ky + KW - 0.3, KH + 17, KH + 19, GILT[2]);
+    pyramid(kx + 0.2, ky + 0.2, KW - 0.4, KW - 0.4, KH + 22, 20, RF[0], RF[1]);
+    finial(kx + KW / 2, ky + KW / 2, KH + 22 + 20 + 9);
+    banner(kx + KW / 2, ky + KW + 0.004, KH - 1, 9, team, true);
+  } else {
+    for (const c of [0.5, 0.95]) windowL(kx + c, ky + KW + 0.003, 14, 20, 0.14);
+    pyramid(kx - 0.08, ky - 0.08, KW + 0.16, KW + 0.16, KH, 18, RF[0], RF[1]);
+    banner(kx + KW / 2, ky + KW + 0.004, KH - 1, 8, team, false);
+  }
+  eraDoor(era, team, kx + KW / 2 - (full ? 0.55 : 0), 0.2, ky + KW, 11);
+  // torre nordeste + muro da direita (a frente-direita)
+  tower(X + S - TW, Y, full ? HT : HT - 2);
+  box(X + S - t, Y + TW, t, S - TW, Hf, M);
+  // torre sudoeste + muro da frente-esquerda, com o portão no meio
+  tower(X, Y + S - TW, full ? HT : HT - 2);
+  const gw = 1.3, gx = X + (S - gw) / 2, wy = Y + S - t;
+  box(X + TW, wy, gx - X - TW, t, Hf, M); box(gx + gw, wy, X + S - gx - gw, t, Hf, M); box(gx - 0.08, wy - 0.02, gw + 0.16, t + 0.04, 3.6, M, Hf - 3.6);
+  panelL(gx - 0.07, gx + gw + 0.07, Y + S + 0.001, 0, Hf - 2.4, era >= 5 ? GILT[0] : TEAM_COLORS[team]);
+  panelL(gx, gx + gw, Y + S + 0.002, 0, Hf - 3.2, '#26180f');
+  if (full) { for (let i = 0.3; i < S - 0.4; i += 0.62) if (i + 0.32 < gx - X - 0.1 || i > gx - X + gw + 0.1) box(X + i, wy, 0.32, t, 3, M, Hf); for (let j = 0.3; j < S - 0.4; j += 0.62) box(X + S - t, Y + TW + j - 0.3, t, 0.32, 3, M, Hf); }
+  if (full) tower(X + S - TW, Y + S - TW, HT - 4);
+  // anel da Era IV: lado da frente (sul/leste), depois do prédio
+  if (!full) { pile(x + 1.6, y + 5.3, 1); scaffold(x + 3.0, y + 5.0, 15); pile(x + 5.2, y + 4.6, 0); pile(x + 5.25, y + 3.3, 1); }
 }

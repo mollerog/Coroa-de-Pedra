@@ -111,19 +111,19 @@ export const FAR_GATHER_RADIUS = 26;
 export const RAID_STUCK = 25;
 export const DEBUG_SPEED = 10;   // Debug Infinity: quanto mais rápido o jogador faz as coisas
 export const DIFFICULTY = {
-  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, courage: 1.6, rest: 300, sendMax: 5, keepFrac: 0.4, probeSize: 2, probeAfter: 240, restless: 360, harass: 0, harassGap: 999, opportunist: 0, retreatAt: 0.7, warn: 30, scouts: 1, rescout: 150, scoutRebuy: 240, secondBarracksAt: 99, maxArmy: 8, counter: 0, maxTech: 0, maxAge: 3, healers: 1, siege: 0 },
-  normal: { name: 'Normal',  gatherBonus: 0.95, maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 4, attackGrowth: 2, courage: 1.2, rest: 180, sendMax: 12, keepFrac: 0.3, probeSize: 3, probeAfter: 150, restless: 300, harass: 3, harassGap: 240, opportunist: 0.8, retreatAt: 0.6, scouts: 1, rescout: 100, scoutRebuy: 120, secondBarracksAt: 99, maxArmy: 14, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, siege: 2 },
-  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3 },
+  easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, courage: 1.6, rest: 300, sendMax: 5, keepFrac: 0.4, probeSize: 2, probeAfter: 240, restless: 360, harass: 0, harassGap: 999, opportunist: 0, retreatAt: 0.7, warn: 30, scouts: 1, rescout: 150, scoutRebuy: 240, secondBarracksAt: 99, maxArmy: 8, counter: 0, maxTech: 0, maxAge: 3, healers: 1, elite: 0, siege: 0 },
+  normal: { name: 'Normal',  gatherBonus: 0.95, maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 4, attackGrowth: 2, courage: 1.2, rest: 180, sendMax: 12, keepFrac: 0.3, probeSize: 3, probeAfter: 150, restless: 300, harass: 3, harassGap: 240, opportunist: 0.8, retreatAt: 0.6, scouts: 1, rescout: 100, scoutRebuy: 120, secondBarracksAt: 99, maxArmy: 14, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, elite: 0, siege: 2 },
+  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, siege: 3 },
   // Debug: evolui como o Difícil (até a Era V, exército grande), mas nunca
   // sai para atacar; só defende a própria base. Para testar o jogo.
-  debug:  { name: 'Debug',   gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, noAttack: true },
+  debug:  { name: 'Debug',   gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, siege: 3, noAttack: true },
   // Debug Infinity: igual ao Debug, e o jogador tem recursos sem fim e faz tudo 10× mais rápido
   // (era, pesquisas, treino e obras). Só para testar.
-  infinity: { name: 'Debug Infinity', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, noAttack: true, infinite: true },
+  infinity: { name: 'Debug Infinity', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, siege: 3, noAttack: true, infinite: true },
   // Debug mestre: a IA joga como no Difícil, e o jogador escolhe ao começar quais trapaças valem (CHEATS)
-  master: { name: 'Debug mestre', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, master: true },
+  master: { name: 'Debug mestre', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, siege: 3, master: true },
   // Debug IAs: só o cartão. A partida usa a dificuldade escolhida para cada lado (Azul e Vermelho)
-  spectate: { name: 'Debug IAs', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, siege: 3, spectate: true },
+  spectate: { name: 'Debug IAs', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, siege: 3, spectate: true },
 };
 // Debug construções: vitrine com todos os prédios (Azul x Vermelho), sem IA e sem save (js/showcase.js)
 DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug construções', showcase: true };
@@ -214,6 +214,12 @@ export const UNITS = {
   // Unidade de elite (Era V, no Quartel): tiro forte e lento
   arquebus: { name: 'Arcabuzeiro', hp: 60, spd: 1.35, dmg: 17, rng: 6, cd: 2.8, cost: { food: 70, gold: 70 },  time: 20, age: 5,
               bonus: { cavalry: 6 }, strong: 'Tiro fortíssimo contra qualquer tropa · recarrega devagar' },
+  // Elites (Cidadela): versões fortes das tropas comuns, caras, no máximo ELITE.cap vivas por tipo e por time.
+  // Forja e Armadura do Ferreiro valem para elas; Couraça/Lâminas de elite vêm da Cidadela (ver ELITE).
+  champion: { name: 'Campeão', hp: 220, spd: 1.65, dmg: 13, rng: 1, cd: 1.0, cost: { food: 140, gold: 160 }, time: 35, age: 4,
+              melee: true, elite: true, bonus: { archer: 6, crossbow: 6, arquebus: 6 }, strong: 'Infantaria de elite: forte contra atiradores · fraco contra cerco e tiro em massa · no máx. 5' },
+  royalknight: { name: 'Cavaleiro real', short: 'Cav. real', hp: 180, spd: 2.9, dmg: 11, rng: 1, cd: 1.1, cost: { food: 160, gold: 240 }, time: 42, age: 5,
+              melee: true, mounted: true, elite: true, charge: { dmg: 28, run: 3, rest: 8 }, bonus: { archer: 8, horsearcher: 8 }, strong: 'Cavalaria de elite com carga (+28) · fraco contra Lanceiro, Balista e Besteiro · no máx. 5' },
   // Curandeiro: não luta. heal = vida que devolve por segundo a UMA unidade
   // por vez, a até "rng" casas. support = não é tropa de combate.
   healer:   { name: 'Curandeiro', hp: 30, spd: 1.5,  dmg: 0, rng: 2.5, cd: 1,   cost: { food: 40, gold: 60 },  time: 16,
@@ -227,7 +233,7 @@ export const UNITS = {
 //   armor  = -1 de dano recebido por nível em toda unidade menos o aldeão (nunca menos que 1)
 // ---------------------------------------------------------------------
 export const TECHS = {
-  melee:  { name: 'Forja',       desc: '+2 de ataque para quem luta de perto (Lanceiro, Cavaleiro, Lanceiro a cavalo, Explorador)',
+  melee:  { name: 'Forja',       desc: '+2 de ataque para quem luta de perto (Lanceiro, Cavaleiro, Lanceiro a cavalo, Campeão, Cavaleiro real, Explorador)',
             levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 200, gold: 150 }, time: 40 }, { cost: { food: 300, gold: 250 }, time: 55 }] },
   ranged: { name: 'Flechas de ferro', short: 'Flechas', desc: '+1 de ataque para quem atira (Arqueiro, Arqueiro a cavalo, Arcabuzeiro) e para Base, Torre e Balista',
             levels: [{ cost: { food: 100, gold: 50 }, time: 25 }, { cost: { food: 150, gold: 125 }, time: 40 }, { cost: { food: 250, gold: 225 }, time: 55 }] },
@@ -239,7 +245,7 @@ export const TECHS = {
             levels: [{ cost: { wood: 150, stone: 100 }, time: 35 }, { cost: { wood: 250, stone: 200 }, time: 50 }, { cost: { wood: 350, stone: 300, gold: 150 }, time: 65 }] },
 };
 // Cantaria: tipos que ganham a vida extra (por nível de TECHS.masonry) e a pressa da Argamassa rápida
-export const MASONRY = { types: ['wall', 'stonegate', 'tower', 'stonetower'], bonus: [0, 0.15, 0.30, 0.50], speed: 1.5 };
+export const MASONRY = { types: ['wall', 'stonegate', 'tower', 'stonetower', 'citadel'], bonus: [0, 0.15, 0.30, 0.50], speed: 1.5 };
 
 // ---------------------------------------------------------------------
 // Construções
@@ -306,8 +312,14 @@ export const BUILDINGS = {
   watch:    { name: 'Torre de vigia', short: 'Vigia', hp: 270, size: 1, cost: { wood: 80, stone: 25 }, buildTime: 16, age: 2 },
   // Posto avançado (Era II): mini base longe da Base: recebe todos os recursos e treina Aldeão (ver OUTPOST). Não dá população.
   outpost:  { name: 'Posto avançado', short: 'Posto', hp: 600, size: 3, cost: { wood: 100, stone: 50 }, buildTime: 30, age: 2, drop: true, train: ['villager'], max: 2 },
+  // Cidadela (Era IV): lote 6×6 que nasce bloqueado; o desenho ocupa 4×4 na Era IV e o lote todo na V. Não atira.
+  // Treina as elites (ver ELITE) e pesquisa as melhorias delas.
+  citadel:  { name: 'Cidadela', hp: 2000, size: 6, cost: { wood: 300, stone: 300, gold: 150 }, buildTime: 70, age: 4, max: 1, train: ['champion', 'royalknight'] },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
+
+// Elites (Cidadela): limite de vivas por tipo e por time (conta a fila), +vida da Couraça, +dano das Lâminas
+export const ELITE = { cap: 5, hp: 0.25, dmg: 0.20 };
 
 // Reforço sem derrubar: a peça de madeira vira de pedra (paga só a diferença)
 export const UPGRADE = { palisade: 'wall', gate: 'stonegate' };
@@ -353,6 +365,10 @@ export const CITY_TECHS = {
     desc: 'Jazidas com Mina: +25% no que resta e coleta 40% mais rápida (em vez de 25%).' },
   richvein: { name: 'Veio rico', short: 'Veio rico', at: 'mine', icon: 'richvein', age: 4, time: 45, cost: { wood: 300, gold: 200 }, needs: 'galleries',
     desc: 'Jazidas com Mina: mais +25% no que resta e coleta 55% mais rápida (no total).' },
+  elitearmor: { name: 'Couraça de elite', short: 'Couraça', at: 'citadel', icon: 'elitearmor', age: 4, time: 40, cost: { food: 200, gold: 250 },
+    desc: 'Campeão e Cavaleiro real com +25% de vida (os que já existem também).' },
+  eliteblades: { name: 'Lâminas de elite', short: 'Lâminas', at: 'citadel', icon: 'eliteblades', age: 5, time: 50, cost: { food: 300, gold: 350 }, needs: 'elitearmor',
+    desc: 'Campeão e Cavaleiro real com +20% de dano (e de carga).' },
   stockade: { name: 'Estacada', short: 'Estacada', at: 'outpost', icon: 'stockade', age: 3, time: 30, cost: { wood: 120, stone: 60 },
     desc: 'Postos avançados ganham +40% de vida e passam a atirar flechas fracas (alcance 6).' },
   lookout: { name: 'Atalaia alta', short: 'Atalaia', at: 'watch', icon: 'lookout', age: 3, time: 30, cost: { wood: 100, stone: 50 },
@@ -393,22 +409,22 @@ export const AGES = [
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, stone: 100, gold: 100 }, time: 40,
     base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Curandeiro, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, novas pesquisas e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, stone: 200, gold: 200 }, time: 55,
-    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Lanceiro a cavalo, Oficina de cerco/Catapulta, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
+    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Cidadela e Campeão, Lanceiro a cavalo, Oficina de cerco/Catapulta, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, stone: 300, gold: 400 }, time: 70,
-    base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda, Arcabuzeiro e Contrapeso' },
+    base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda, Arcabuzeiro, Cavaleiro real e Contrapeso' },
 ];
 export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 esperando (a fila paga ao entrar)
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'store', 'outpost', 'mine', 'market', 'deepmine', 'deepquarry'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
-  mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege'] },
+  mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege', 'citadel'] },
 };
 
 // Frase da dica de cada construção do menu (o nome vem de BUILDINGS)
@@ -439,6 +455,7 @@ export const BUILD_TIPS = {
   masonry: 'Melhora a vida de muralha, portões de pedra, Torre e Balista. Máximo 1.',
   chapel: 'Treina o Curandeiro e cura quem está perto e fora de combate.',
   siege: 'Treina Catapulta e Bombarda.',
+  citadel: 'Treina as elites: Campeão (Era IV) e Cavaleiro real (Era V), até 5 vivas de cada. Não atira. Máximo 1.',
 };
 
 // ---------------------------------------------------------------------

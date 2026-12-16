@@ -9,7 +9,7 @@ Avança-se de era **na Base**. O custo é pago ao começar; cancelar devolve tud
 | I | Era do Acampamento | — (começo) | — | Acampamento (tenda) | 800 | não atira |
 | II | Era da Vila | 200 comida | 25 | Vila | 1100 | 4 / 6 / 1,8 s |
 | III | Era da Cidade | 400 comida + 100 pedra + 100 ouro | 40 | Cidade | 1400 | 5 / 6 / 1,5 s |
-| IV | Era da Fortaleza | 600 comida + 200 madeira + 200 pedra + 200 ouro | 55 | Fortaleza | 1800 | 6 / 7 / 1,3 s |
+| IV | Era da Fortaleza (libera a Cidadela e o Campeão) | 600 comida + 200 madeira + 200 pedra + 200 ouro | 55 | Fortaleza | 1800 | 6 / 7 / 1,3 s |
 | V | Era do Castelo | 800 comida + 300 madeira + 300 pedra + 400 ouro | 70 | Castelo | 2400 | 8 / 7 / 1,1 s |
 
 Total da Era I à V: 2000 comida, 500 madeira, 600 pedra, 700 ouro e 190 s de pesquisa.

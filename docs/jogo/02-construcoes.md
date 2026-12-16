@@ -34,6 +34,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Oficina de cantaria (`masonry`) | Militar | III | 150 madeira + 100 pedra | 25 | 500 | 2×2 | — | 5 |
 | Capela (`chapel`) | Militar | III | 100 madeira + 80 pedra | 25 | 500 | 2×2 | — | 6 |
 | Oficina de cerco (`siege`) | Militar | IV | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 5 |
+| Cidadela (`citadel`) | Militar | IV | 300 madeira + 300 pedra + 150 ouro | 70 | 2000 | 6×6 | — | 9 |
 
 ## Uma por uma
 
@@ -123,6 +124,11 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Oficina de cerco
 - Era IV. Treina **Catapulta** (Era IV) e **Bombarda** (Era V). Pesquisa: Contrapeso (Era V).
+
+### Cidadela
+- Era IV, máximo 1 por jogador. Lote **6×6** que nasce inteiro e bloqueado (como o terreno 4×4 da Base). O desenho ocupa o 4×4 do meio na Era IV (muro, 2 torres e menagem, com andaime e blocos no anel) e passa a ocupar o 6×6 todo na Era V, sozinho e sem custo (4 torres de canto, portaria e menagem de dois andares). Não atira nem dá população. A Cantaria reforça a vida dela como a das muralhas.
+- Treina as **elites**: **Campeão** (Era IV) e **Cavaleiro real** (Era V), no máximo 5 vivas de cada por time (a fila conta). Pesquisas: Couraça de elite (Era IV) e Lâminas de elite (Era V).
+- Nome: "Cidadela" para não confundir com a Base da Era IV, que se chama Fortaleza.
 
 ## Regras de colocação
 

@@ -1,7 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, TECH_QUEUE_MAX, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP, OUTPOST } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP, OUTPOST } from './config.js';
 import { G, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
@@ -289,17 +289,24 @@ function masonryHp(team) {
 // Coloca uma unidade na fila (paga com os recursos do time do prédio).
 // Devolve true se conseguiu.
 export function queueUnit(b, type) {
-  if (b.queue.length >= 5 || !canAfford(UNITS[type].cost, b.team)) return false;
+  if (b.queue.length >= 5 || !canAfford(UNITS[type].cost, b.team) || eliteFull(b.team, type)) return false;
   if (UNITS[type].age && ageOf(b.team) < UNITS[type].age) return false;   // ainda não tem a era
   pay(UNITS[type].cost, b.team);
   b.queue.push(type);
   return true;
 }
 
+// Elites: no máximo ELITE.cap vivas por tipo e por time, contando quem ainda está na fila de qualquer prédio
+export const eliteCount = (team, type) => G.units.filter(u => u.team === team && u.type === type).length
+  + G.buildings.reduce((n, p) => n + (p.team === team && !p.dead ? p.queue.filter(t => t === type).length : 0), 0);
+export const eliteFull = (team, type) => !!UNITS[type].elite && eliteCount(team, type) >= ELITE.cap;
+export const eliteText = type => `Limite de ${ELITE.cap} ${UNITS[type].name} vivos (conta a fila)`;
+
 // Botão de treinar do jogador (com avisos)
 export function trainUnit(b, type) {
   const locked = ageLock(0, UNITS[type].age);
   if (locked) { toast(locked); return; }
+  if (eliteFull(0, type)) { toast(eliteText(type)); return; }
   if (b.queue.length >= 5) { toast('Fila cheia (máximo 5)'); return; }
   if (!queueUnit(b, type)) { toast(missingText(UNITS[type].cost) || 'Recursos insuficientes'); hint('short', `Falta recurso: ${missingText(UNITS[type].cost) || 'veja os números no alto'}. Ponha mais aldeões coletando o que falta.`); }
 }
@@ -699,6 +706,7 @@ function updateCity(b, dt) {
   if (r.tech === 'stockade') masonryHp(b.team);   // +40% de vida também nos postos que já existem
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
   // Lança longa / Barda: a vida extra vale também para quem já existe
+  if (r.tech === 'elitearmor') for (const u of G.units) if (u.team === b.team && DEF[u.type].elite) { const v = Math.round(DEF[u.type].hp * ELITE.hp); u.maxHp += v; u.hp += v; }   // Couraça: vale também para as que já existem
   if (HP_TECH[r.tech]) { const [type, v] = HP_TECH[r.tech]; for (const u of G.units) if (u.team === b.team && u.type === type) { u.maxHp += v; u.hp += v; } }
   startNext(b);
   if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }

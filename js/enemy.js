@@ -25,7 +25,7 @@
 import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER } from './config.js';
 import { G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo } from './pathfinding.js';
-import { createFoundation, popUsed, popCap, canPlace, queueUnit, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
+import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
@@ -219,6 +219,22 @@ const GIVES = { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm:
 
 // Pedra que ainda falta juntar para o que ele vai fazer em breve:
 // a próxima era, a Capela e a Mina profunda (o resto não usa pedra)
+// Guarda o lote 6×6 da Cidadela assim que o Quartel existe (Difícil/Debug): depois de lotar a base não cabe mais
+function reserveCitadel(ctx) {
+  if (!ctx.d.elite || AI.citadelLot || !ctx.buildings.some(b => b.type === 'barracks')) return;
+  const c = ctx.center, cx = Math.floor(c.x - 3), cy = Math.floor(c.y - 3);
+  for (let r = 5; r <= 20; r++) {
+    const ring = [];
+    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
+    ring.sort(() => Math.random() - 0.5);
+    for (const [x, y] of ring) if (!placeProblem('citadel', x, y, ME) && hasBreathingRoom(x, y, 6)) { AI.citadelLot = [x, y]; return; }
+  }
+}
+// Cidadela: só quem tem `elite` (Difícil e Debug), na Era IV+, depois de Quartel, Campo e Estábulo (vem antes da Era V: o Difícil fica muito tempo juntando ouro para ela)
+function citadelWanted(ctx) {
+  const { d, buildings } = ctx, has = t => buildings.some(b => b.type === t);
+  return !!d.elite && ageOf(ME) >= BUILDINGS.citadel.age && !has('citadel') && has('barracks') && has('archery') && has('stable');
+}
 function stoneShort(ctx) {
   const { d, buildings, wantAge } = ctx, a = ageOf(ME), has = t => buildings.some(b => b.type === t);
   let need = 0;
@@ -227,6 +243,7 @@ function stoneShort(ctx) {
   if (wantAge) need += nextAge(ME).cost.stone || 0;
   if (a >= BUILDINGS.chapel.age && d.healers && !has('chapel')) need += BUILDINGS.chapel.cost.stone;
   if (a >= BUILDINGS.deepmine.age && !has('deepmine')) need += BUILDINGS.deepmine.cost.stone;
+  if (citadelWanted(ctx)) need += BUILDINGS.citadel.cost.stone;   // Cidadela
   const t = towerWanted(ctx);
   if (t) need += BUILDINGS[t.type].cost.stone;
   return Math.max(0, need - (AI.res.stone || 0));
@@ -411,6 +428,11 @@ function manageBuildings(ctx) {
   if (ageOf(ME) >= BUILDINGS.siege.age && d.siege && count('siege') === 0 && count('barracks') >= 1 && canAfford(BUILDINGS.siege.cost, ME)) {
     build('siege', pickBuilders(villagers, 2), ctx);
   }
+  reserveCitadel(ctx);
+  // Cidadela (Era IV, só quem tem `elite`: Difícil e Debug): depois de Quartel, Campo e Estábulo, com ouro de sobra
+  if (citadelWanted(ctx) && (AI.res.gold || 0) >= BUILDINGS.citadel.cost.gold + 100 && (AI.res.stone || 0) >= BUILDINGS.citadel.cost.stone && canAfford(BUILDINGS.citadel.cost, ME)) {
+    build('citadel', pickBuilders(villagers, 3), ctx);
+  }
   // Segundo quartel (só no Difícil)
   if (count('barracks') === 1 && villagers.length >= d.secondBarracksAt && canAfford(BUILDINGS.barracks.cost, ME) && !unfinished('barracks')) {
     build('barracks', pickBuilders(villagers, 2), ctx);
@@ -521,7 +543,8 @@ function pickBuilders(villagers, n) {
 function build(type, builders, ctx, at = ctx.center) {
   if (!builders.length || !canAfford(BUILDINGS[type].cost, ME)) return false;
   if (BUILDINGS[type].age && ageOf(ME) < BUILDINGS[type].age) return false;   // ainda não tem a era
-  const spot = (type === 'farm' && millSpot()) || findBuildSpot(type, at);
+  const lot = type === 'citadel' && AI.citadelLot && canPlace(type, AI.citadelLot[0], AI.citadelLot[1], ME) ? AI.citadelLot : null;
+  const spot = lot || (type === 'farm' && millSpot()) || findBuildSpot(type, at);
   if (!spot) return false;
   pay(BUILDINGS[type].cost, ME);
   const b = createFoundation(type, spot[0], spot[1], ME);
@@ -567,6 +590,8 @@ function millBestSpot(ctx) {
 // Deixa 1 casa de folga entre construções para não fechar caminhos.
 function findBuildSpot(type, center) {
   const s = BUILDINGS[type].size;
+  const rs = AI.citadelLot;   // lote 6×6 guardado para a Cidadela: os outros prédios não entram nele (no mapa 48 não sobra lugar depois)
+  const inReserve = (x, y) => type !== 'citadel' && rs && x < rs[0] + 6 && rs[0] < x + s && y < rs[1] + 6 && rs[1] < y + s;
   const cx = Math.floor(center.x - s / 2), cy = Math.floor(center.y - s / 2);
   // 1ª tentativa: com folga em volta; se a base lotou, aceita sem folga
   for (const roomy of [true, false]) for (let r = 2; r <= 18; r++) {
@@ -575,7 +600,7 @@ function findBuildSpot(type, center) {
       for (let x = cx - r; x <= cx + r; x++)
         if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
     ring.sort(() => Math.random() - 0.5);
-    for (const [x, y] of ring) if (canPlace(type, x, y, ME) && (!roomy || hasBreathingRoom(x, y, s))) return [x, y];
+    for (const [x, y] of ring) if (!inReserve(x, y) && canPlace(type, x, y, ME) && (!roomy || hasBreathingRoom(x, y, s))) return [x, y];
   }
   return null;
 }
@@ -653,6 +678,8 @@ function trainUnits(ctx, underAttack) {
   // Teto do exército em casa: o próximo ataque + 2, ou um pouco mais que o
   // seu exército. Sem isso ele junta tropas sem limite enquanto espera.
   if (!underAttack && ctx.homeArmy.length >= armyCap(d)) return;
+  // Cidadela querida e ainda sem ouro/pedra: segura o treino para o ouro não escoar nas tropas (nunca sob ataque)
+  if (!underAttack && citadelWanted(ctx) && ctx.homeArmy.length >= 4 && (AI.res.gold || 0) < BUILDINGS.citadel.cost.gold + 100) return;
   // Juntando comida/ouro para a Era II: segura o exército (se já tiver um pouco)
   if (ctx.wantAge && !underAttack && ctx.homeArmy.length >= 2) return;
   const wanted = counterPick(d);
@@ -675,6 +702,12 @@ function trainUnits(ctx, underAttack) {
   const machines = army.filter(u => UNITS[u.type].siege).length;
   if (shop && !shop.queue.length && machines < d.siege && army.length >= 4) {
     queueUnit(shop, ageOf(ME) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || queueUnit(shop, 'catapult');
+  }
+  // Elites (Cidadela): até d.elite de cada tipo, só com exército em casa e ouro de sobra (o limite de 5 vale em queueUnit)
+  const hall = buildings.find(b => b.type === 'citadel' && b.progress >= 1);
+  if (hall && d.elite && !hall.queue.length && army.length >= 6 && (AI.res.gold || 0) >= 200) {
+    const pick = ['champion', 'royalknight'].filter(t => ageOf(ME) >= UNITS[t].age && eliteCount(ME, t) < d.elite);
+    if (pick.length) queueUnit(hall, pick[Math.floor(Math.random() * pick.length)]);
   }
   // Curandeiros: 1 para cada 5 tropas, até o limite da dificuldade
   const chapel = buildings.find(b => b.type === 'chapel' && b.progress >= 1);

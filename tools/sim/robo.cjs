@@ -10,6 +10,8 @@ const BOTS = {
   fraco: { vill: 12, barracksAt: 330, army: 6, ageAt: 240, age3: false, attackAt: 99, towers: 0, react: 0.5 },
   medio: { vill: 18, barracksAt: 220, army: 14, ageAt: 170, age3: true, attackAt: 12, towers: 1, react: 1 },
   bom:   { vill: 24, barracksAt: 160, army: 26, ageAt: 140, age3: true, attackAt: 20, towers: 2, react: 1, barracks2: true },
+  // elite (v0.70.0): como o bom, mas segue até a Era IV, constrói a Cidadela e treina Campeão (Era V: Cavaleiro real). Mede o balanço das elites.
+  elite: { vill: 24, barracksAt: 160, army: 26, ageAt: 140, age3: true, attackAt: 20, towers: 2, react: 1, barracks2: true, elite: true, goldShare: 0.3 },
 };
 
 const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
@@ -51,6 +53,16 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
     // era
     if (B.ageOf(0) === 1 && time > P.ageAt && vills.length >= 8) B.startAge(keep);
     if (P.age3 && B.ageOf(0) === 2 && done('barracks') && vills.length >= P.vill - 2) B.startAge(keep);
+    // elites: Era IV na Base, Cidadela e treino (o limite de 5 por tipo vale em queueUnit); Era V com 2 Campeões
+    if (P.elite) {
+      const champs = army.filter(u => u.type === 'champion').length;
+      if (B.ageOf(0) === 3 && done('barracks') && vills.length >= P.vill - 2) B.startAge(keep);
+      if (B.ageOf(0) === 4 && done('citadel') && champs >= 2) B.startAge(keep);
+      if (B.ageOf(0) >= 4 && !has('citadel')) build('citadel', vills, keep);
+      for (const b of my) if (b.type === 'citadel' && b.progress >= 1 && !b.queue.length) {
+        (B.ageOf(0) >= 5 && Math.random() < 0.5 && B.queueUnit(b, 'royalknight')) || B.queueUnit(b, 'champion');
+      }
+    }
     // casas
     if (B.popCap(0) - B.popUsed(0) <= 2 && !unf('house')) build('house', vills, keep);
     // quartel
@@ -68,11 +80,11 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
     const cnt = { food: 0, wood: 0, gold: 0, stone: 0 }, GIV = { berry: 'food', farm: 'food', tree: 'wood', gold: 'gold', stone: 'stone' };
     for (const u of vills) if (u.state === 'gather') cnt[GIV[u.gatherType]]++;
     // pedra (v0.40+): só quando falta para a Era III ou para as torres
-    const stoneNeed = !C.RESOURCES.stone ? 0 : ((P.age3 && B.ageOf(0) <= 2 ? 100 : 0) + (P.towers ? 60 : 0)) - (G().res.stone || 0);
+    const stoneNeed = !C.RESOURCES.stone ? 0 : ((P.age3 && B.ageOf(0) <= 2 ? 100 : 0) + (P.towers ? 60 : 0) + (P.elite ? (B.ageOf(0) === 3 ? 200 : 0) + (B.ageOf(0) >= 4 && !has('citadel') ? 300 : 0) + (B.ageOf(0) === 4 ? 300 : 0) : 0)) - (G().res.stone || 0);
     if (stoneNeed <= 0) for (const u of vills) if (u.state === 'gather' && u.gatherType === 'stone') { u.state = 'idle'; cnt.stone--; }
     for (const u of vills.filter(u => u.state === 'idle')) {
       const want = stoneNeed > 0 && B.ageOf(0) >= 2 && cnt.stone < 3 ? 'stone'
-        : has('barracks') ? (cnt.gold < vills.length * 0.2 ? 'gold' : cnt.wood < cnt.food ? 'wood' : 'food') : (cnt.wood < cnt.food ? 'wood' : 'food');
+        : has('barracks') ? (cnt.gold < vills.length * (P.goldShare || 0.2) ? 'gold' : cnt.wood < cnt.food ? 'wood' : 'food') : (cnt.wood < cnt.food ? 'wood' : 'food');
       let r = null;
       if (want === 'food') r = U.findFreeFarm(kc, u) || nearestRes('berry', kc);
       if (!r) r = nearestRes(want === 'gold' || want === 'stone' ? want : 'tree', kc) || nearestRes('tree', kc);
@@ -129,7 +141,7 @@ async function simular(o) {
 
 if (require.main === module) (async () => {
   const o = args({ nivel: 'normal', robo: 'medio', partidas: 4, min: 35, mapa: 48, semente: 1, paralelo: 2, ovr: '' });
-  if (!BOTS[o.robo]) throw new Error('--robo: fraco, medio ou bom');
+  if (!BOTS[o.robo]) throw new Error('--robo: fraco, medio, bom ou elite');
   const { linha, segundos } = await simular(o);
   console.log('\n' + tabela([linha]) + `\n(${segundos} s)`);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -16,6 +16,8 @@
 | Cavaleiro (`cavalry`) | Estábulo | III | 60 comida + 50 ouro | 18 | 90 | 2,3 | 7 | 1 | 1,1 | 7 | +6 vs Arqueiro, +6 vs Arqueiro a cavalo |
 | Arqueiro a cavalo (`horsearcher`) | Estábulo | III | 50 madeira + 70 ouro | 22 | 60 | 2,0 | 4 | 4 | 1,6 | 8 | — |
 | Lanceiro a cavalo (`lancer`) | Estábulo | IV | 70 comida + 60 ouro | 22 | 100 | 2,4 | 6 (+18 na carga) | 1 | 1,3 | 7 | — |
+| Campeão (`champion`) | Cidadela | IV | 140 comida + 160 ouro | 35 | 220 | 1,65 | 13 | 1 | 1,0 | 7 | +6 vs Arqueiro, Besteiro e Arcabuzeiro |
+| Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro e Arqueiro a cavalo |
 | Curandeiro (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
 | Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
 | Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |
@@ -58,6 +60,9 @@ Atira a 4 casas e **recua** de quem luta de perto enquanto recarrega. Forte cont
 
 ### Lanceiro a cavalo
 **Carga:** depois de correr 3 casas sem ter batido há 8 s, o primeiro golpe dá +18. O desenho abaixa a lança quando a carga está pronta. Bom contra arqueiros, cerco e aldeões; fraco contra Lanceiro e em luta parada.
+
+### Elites (Campeão e Cavaleiro real)
+Versões fortes das tropas comuns, feitas na Cidadela. **No máximo 5 vivas de cada tipo por time**, contando as que ainda estão na fila (o botão mostra "n/5"). Valem a Forja e a Armadura do Ferreiro e (o Cavaleiro real) as Ferraduras. O Cavaleiro real tem a mesma carga do Lanceiro a cavalo (+28, corre 3 casas, descansa 8 s). Contras: cerco e tiro em massa para o Campeão; Lanceiro, Balista, Besteiro e Arcabuzeiro para o Cavaleiro real. Números são palpites da v0.70.0, a calibrar.
 
 ### Curandeiro
 Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais). Com o Curandeiro selecionado, clique direito numa tropa ferida para mandar curar.

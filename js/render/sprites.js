@@ -244,7 +244,8 @@ export function drawUnit(u) {
   const color = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team];
   if (far) { drawUnitFar(u, color); ctx.restore(); return; }
   const era = u.era || (G.age ? G.age[u.team] : 1);
-  if (u.type === 'cavalry' || u.type === 'horsearcher' || u.type === 'lancer') { drawCavalry(u, color, era); ctx.restore(); return; }
+  if (UNITS[u.type].elite) ctx.scale(1.2, 1.2);   // elites (Cidadela): maiores que a tropa comum (sprites finais na rodada B)
+  if (u.type === 'cavalry' || u.type === 'horsearcher' || u.type === 'lancer' || u.type === 'royalknight') { drawCavalry(u, color, era); if (u.type === 'royalknight') { ctx.fillStyle = '#e7b53c'; ctx.fillRect(-1.5, -38, 3, 5); } ctx.restore(); return; }
   if (u.type === 'scout') { drawScout(u, color, era); ctx.restore(); return; }
   if (u.type === 'catapult' || u.type === 'bombard') { drawSiege(u, color); ctx.restore(); return; }
   const step = Math.sin(G.time * 13 + u.id), legSwing = u.walking ? step * 2.6 : 0;
@@ -256,7 +257,7 @@ export function drawUnit(u) {
   if (u.walking) ctx.translate(0, -Math.abs(step) * 0.9);   // o corpo sobe a cada passo
 
   if (u.type === 'villager') drawVillager(u, color, era, u.walking ? step : 0);
-  else if (u.type === 'soldier' || u.type === 'swordsman') drawSoldier(u, color, era);
+  else if (u.type === 'soldier' || u.type === 'swordsman' || u.type === 'champion') { drawSoldier(u, color, era); if (u.type === 'champion') { ctx.fillStyle = '#e7b53c'; ctx.fillRect(-1.5, -41, 3, 6); ctx.fillRect(-5, -23, 10, 2); } }
   else if (u.type === 'healer') drawHealer(u, color);
   else if (u.type === 'arquebus') drawArquebus(u, color);
   else drawArcher(u, color, era);
@@ -279,7 +280,7 @@ function drawUnitFar(u, color) {
     ctx.fillStyle = color; ctx.fillRect(-3.5, -22, 7, 10);
     ctx.fillStyle = SKIN; ctx.fillRect(-2.5, -27, 5, 5);
     if (u.type === 'horsearcher') { ctx.fillStyle = '#7a4a22'; ctx.fillRect(4, -26, 2, 12); }   // arco
-    if (u.type === 'lancer') { ctx.fillStyle = '#8a6a45'; ctx.fillRect(2.5, -40, 1.8, 30); }    // lança
+    if (u.type === 'lancer' || u.type === 'royalknight') { ctx.fillStyle = '#8a6a45'; ctx.fillRect(2.5, -40, 1.8, 30); }    // lança
     return;
   }
   if (u.type === 'catapult' || u.type === 'bombard') {
@@ -605,10 +606,10 @@ function drawScout(u, color, era) {
 // claro e Lanceiro murzelo (quase preto). Arqueiro: gibão de couro, capuz
 // do time (I–III) e arco que puxa a corda conforme a recarga. Lanceiro:
 // lança com flâmula do time em pé; ABAIXADA quando a carga está pronta.
-const COAT = { cavalry: '#8a5a32', horsearcher: '#a8743f', lancer: '#4f3322' };
+const COAT = { cavalry: '#8a5a32', horsearcher: '#a8743f', lancer: '#4f3322', royalknight: '#2f2a30' };
 const chargeUp = u => { const c = UNITS[u.type].charge; return !!c && (u.chargeRun || 0) >= c.run && G.time - (u.lastStrike ?? -99) >= c.rest; };
 function drawCavalry(u, color, era) {
-  const coat = COAT[u.type], archer = u.type === 'horsearcher', lancer = u.type === 'lancer';
+  const coat = COAT[u.type], archer = u.type === 'horsearcher', lancer = u.type === 'lancer' || u.type === 'royalknight';
   const ph = G.time * 16 + u.id, gallop = u.walking ? Math.sin(ph) * 3 : 0;
   const lift = u.walking ? -Math.abs(Math.cos(ph)) * 1.4 : 0;
   ellipse(0, 0, 12, 4, 'rgba(0,0,0,.22)');
