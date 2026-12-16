@@ -60,8 +60,10 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
     const berries = G().resources.some(r => r.type === 'berry' && near(r, kc) < 12);
     if (!berries && my.filter(b => b.type === 'farm').length < Math.ceil(vills.length * 0.4) && !unf('farm')) build('farm', vills, keep);
     // treino
-    for (const b of my) if (b.type === 'barracks' && b.progress >= 1 && !b.queue.length && army.length < P.army)
-      B.queueUnit(b, Math.random() < 0.5 ? 'soldier' : 'archer') || B.queueUnit(b, 'soldier') || B.queueUnit(b, 'archer');
+    // Campo de arqueiros (v0.67.0): o robô constrói um depois do Quartel, como o jogador faria para ter arqueiros
+    if (B.ageOf(0) >= 2 && done('barracks') && !has('archery') && time > P.barracksAt + 20) build('archery', vills, keep);
+    for (const b of my) if ((b.type === 'barracks' || b.type === 'archery') && b.progress >= 1 && !b.queue.length && army.length < P.army)
+      B.queueUnit(b, b.type === 'archery' ? 'archer' : 'soldier');
     // aldeões parados: coletar
     const cnt = { food: 0, wood: 0, gold: 0, stone: 0 }, GIV = { berry: 'food', farm: 'food', tree: 'wood', gold: 'gold', stone: 'stone' };
     for (const u of vills) if (u.state === 'gather') cnt[GIV[u.gatherType]]++;

@@ -11,7 +11,7 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 
 - Treina aldeões até `maxVillagers` (para de treinar se estiver sob ataque e já tiver 4).
 - Faz Casa quando faltam 2 de população; Fazendas quando há menos de 3 arbustos por perto (cerca de 0,4 a 0,45 Fazenda por aldeão).
-- Quartel com `barracksAt` aldeões; Estábulo depois (ou antes, se você estiver cheio de arqueiros e ela reage); Ferreiro (só se `maxTech` > 0); 2º Quartel com `secondBarracksAt` aldeões; Capela e Oficina de cerco quando a era e a dificuldade permitem.
+- Quartel com `barracksAt` aldeões; Campo de arqueiros com `barracksAt + 1` aldeões (Fácil: `+ 4`) e Quartel pronto; Estábulo depois (ou antes, se você estiver cheio de arqueiros e ela reage); Ferreiro (só se `maxTech` > 0); 2º Quartel com `secondBarracksAt` aldeões; Capela e Oficina de cerco quando a era e a dificuldade permitem.
 - Faz Depósito longe quando o recurso perto acaba, Mina em jazida, Poço de ouro quando o ouro do mapa perto fica abaixo de 1200, Pedreira profunda quando falta pedra e a do mapa perto tem menos de 400, e Mercado (menos no Fácil). No Mercado vende o que sobra por ouro, compra comida e compra pedra quando falta.
 - Guardando para a próxima era, só gasta o que passar de 250 acima do custo (senão, 60).
 - Serraria (Normal e Difícil, Era II, com 8 ou mais aldeões): no quadrado de 4 árvores já vistas mais perto da Base. Só o Difícil faz as pesquisas da Serraria e da Mina (Serra de vaivém, Serra hidráulica, Galerias, Veio rico).
@@ -45,7 +45,7 @@ No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gasta
 
 - Começa a treinar tropas com `armyAt` aldeões (ou na hora, se atacada). Teto em casa: o suficiente para o próximo ataque mais quem fica, até `maxArmy`.
 - **Reação (`counter`):** a cada 20 s sorteia se vai treinar o que vence o tipo mais comum do seu exército (pelo que ela viu): contra Lanceiro → Arqueiro; contra Arqueiro → Cavaleiro; contra Cavaleiro, Arqueiro a cavalo → Cavaleiro; contra Lanceiro a cavalo → Lanceiro.
-- Sem reagir: no Quartel mistura Arqueiro e Lanceiro (cerca de 1/3 de arqueiros; na Era V, metade vira Arcabuzeiro). No Estábulo: Fácil só Cavaleiro; Normal e Difícil sorteiam Lanceiro a cavalo (30%, Era IV+) e Arqueiro a cavalo (35%, Era III+), senão Cavaleiro.
+- Sem reagir: o Quartel faz Lanceiro (na Era III+, 40% Espadachim se tem ouro; Fácil só Lanceiro) e o Campo faz Arqueiro (na Era III+, 45% Besteiro; na Era V, metade Arcabuzeiro; Fácil só Arqueiro). O Campo espera enquanto atiradores passam de 45% do exército (com 6+ tropas). No Estábulo: Fácil só Cavaleiro; Normal e Difícil sorteiam Lanceiro a cavalo (30%, Era IV+) e Arqueiro a cavalo (35%, Era III+), senão Cavaleiro.
 - Curandeiros: 1 a cada 5 tropas, até `healers`. Cerco: até `siege` máquinas (na Era V, metade Bombarda), com pelo menos 4 tropas.
 
 ## Ataque (sem hora marcada)

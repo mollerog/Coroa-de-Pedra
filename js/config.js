@@ -183,6 +183,12 @@ export const UNITS = {
               melee: true, bonus: { cavalry: 14 }, strong: 'Forte contra Cavaleiro · fraco contra Arqueiro' },
   archer:   { name: 'Arqueiro',  hp: 35, spd: 1.5,  dmg: 6, rng: 5, cd: 1.4, cost: { food: 30, wood: 40 },  time: 12,
               bonus: { soldier: 6, horsearcher: 4 }, strong: 'Forte contra Lanceiro e Arqueiro a cavalo · fraco contra Cavaleiro' },
+  // Espadachim (Quartel, Era III): corpo a corpo que caça atirador a pé; sem bônus contra cavalo.
+  swordsman: { name: 'Espadachim', hp: 80, spd: 1.4, dmg: 8, rng: 1, cd: 1.2, cost: { food: 60, gold: 40 }, time: 16, age: 3,
+              melee: true, bonus: { archer: 8, crossbow: 8, arquebus: 8 }, strong: 'Forte contra Arqueiro, Besteiro e Arcabuzeiro · fraco contra cavalaria' },
+  // Besteiro (Campo de arqueiros, Era III): tiro pesado e lento, bom contra tudo que é montado.
+  crossbow: { name: 'Besteiro', hp: 45, spd: 1.35, dmg: 11, rng: 5, cd: 2.4, cost: { food: 35, wood: 45, gold: 25 }, time: 18, age: 3,
+              bonus: { cavalry: 8 }, strong: 'Tiro pesado contra cavalaria · lento · fraco de perto' },
   cavalry:  { name: 'Cavaleiro', hp: 90, spd: 2.3,  dmg: 7, rng: 1, cd: 1.1, cost: { food: 60, gold: 50 },  time: 18,
               melee: true, mounted: true, bonus: { archer: 6, horsearcher: 6 }, strong: 'Forte contra Arqueiro e Arqueiro a cavalo · fraco contra Lanceiro' },
   // Cavalaria nova (Estábulo). mounted = montado: leva o bônus "cavalry" de
@@ -246,7 +252,8 @@ export const BUILDINGS = {
   keep:     { name: 'Base',              hp: 800,  size: 4, pop: 5, drop: true, train: ['villager', 'scout'], base: true },
   house:    { name: 'Casa',              hp: 300,  size: 2, pop: 5, cost: { wood: 30 },  buildTime: 12 },
   store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
-  barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'archer', 'arquebus'], age: 2 },
+  barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'swordsman'], age: 2 },
+  archery:  { name: 'Campo de arqueiros', short: 'Campo', hp: 600, size: 3, cost: { wood: 150 }, buildTime: 25, train: ['archer', 'crossbow', 'arquebus'], age: 2 },
   stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry', 'horsearcher', 'lancer'], age: 3 },
   blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true, age: 2 },
   // Torre: defesa barata, atira flechas sozinha (como o castelo)
@@ -332,7 +339,7 @@ export const CITY_TECHS = {
     desc: 'Ouro e pedra 15% mais rápido.' },
   drill:   { name: 'Treino de recrutas', short: 'Recrutas', at: 'barracks', icon: 'drill', age: 3, time: 35, cost: { food: 150, gold: 100 },
     desc: 'O Quartel treina 25% mais rápido.' },
-  longbow: { name: 'Arco longo', short: 'Arco longo', at: 'barracks', icon: 'longbow', age: 4, time: 45, cost: { wood: 200, gold: 150 },
+  longbow: { name: 'Arco longo', short: 'Arco longo', at: 'archery', icon: 'longbow', age: 4, time: 45, cost: { wood: 200, gold: 150 },
     desc: 'Arqueiros atiram 1 casa mais longe.' },
   horseshoe: { name: 'Ferraduras', short: 'Ferraduras', at: 'stable', icon: 'horseshoe', age: 3, time: 35, cost: { food: 150, gold: 100 },
     desc: 'Toda a cavalaria (Cavaleiro, Arqueiro e Lanceiro a cavalo) 15% mais rápida.' },
@@ -394,14 +401,14 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, chapel: 6, villager: 6, soldier: 6.5, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'store', 'outpost', 'mine', 'market', 'deepmine', 'deepquarry'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
-  mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege'] },
+  mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege'] },
 };
 
 // Frase da dica de cada construção do menu (o nome vem de BUILDINGS)

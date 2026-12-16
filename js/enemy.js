@@ -366,6 +366,10 @@ function manageBuildings(ctx) {
   if (count('barracks') === 0 && villagers.length >= d.barracksAt && canAfford(BUILDINGS.barracks.cost, ME)) {
     build('barracks', pickBuilders(villagers, 2), ctx);
   }
+  // Campo de arqueiros (Era II, depois do Quartel): sem ele a IA não faz arqueiro. Fácil constrói mais tarde.
+  if (count('archery') === 0 && count('barracks') >= 1 && !unfinished('barracks') && villagers.length >= d.barracksAt + (d.maxTech ? 1 : 4) && canAfford(BUILDINGS.archery.cost, ME)) {
+    build('archery', pickBuilders(villagers, 2), ctx);
+  }
   // Seu exército é de arqueiros? Quem reage (Normal/Difícil) corre para o
   // Estábulo, guardando madeira para ele
   const stableOk = ageOf(ME) >= BUILDINGS.stable.age;
@@ -653,8 +657,10 @@ function trainUnits(ctx, underAttack) {
   if (ctx.wantAge && !underAttack && ctx.homeArmy.length >= 2) return;
   const wanted = counterPick(d);
   for (const b of buildings) {
-    if (b.progress < 1 || b.queue.length >= 1 || !['barracks', 'stable'].includes(b.type)) continue;
+    if (b.progress < 1 || b.queue.length >= 1 || !['barracks', 'archery', 'stable'].includes(b.type)) continue;
     const list = BUILDINGS[b.type].train;
+    // Dois prédios treinando sempre dobrariam a fatia de atiradores: o Campo espera se já são mais de 45% do exército
+    if (b.type === 'archery' && !wanted && army.length >= 6 && army.filter(u => RANGED.includes(u.type)).length > army.length * 0.45) continue;
     // Quer outra unidade que este prédio não faz? Às vezes espera (guarda recurso)
     // (a chance de reagir já foi sorteada em counterPick)
     if (wanted && !list.includes(wanted) && buildings.some(o => o !== b && o.progress >= 1 && BUILDINGS[o.type].train?.includes(wanted))) continue;
@@ -683,6 +689,7 @@ function trainUnits(ctx, underAttack) {
 // tipo mais comum do seu exército. A decisão vale pelos 20 s inteiros.
 const COUNTER = { soldier: 'archer', archer: 'cavalry', cavalry: 'soldier', horsearcher: 'cavalry', lancer: 'soldier' };
 const COUNTER_PERIOD = 20;
+const RANGED = ['archer', 'crossbow', 'arquebus'];
 function counterPick(d) {
   const ai = AI;
   if (G.time >= (ai.counterUntil || 0)) {
@@ -713,11 +720,16 @@ function defaultUnit(b, army, d) {
     if (a >= UNITS.horsearcher.age && r < 0.65 && AI.res.wood >= 50) return 'horsearcher';
     return 'cavalry';
   }
-  const res = AI.res;
-  // Era V: parte do quartel vira arcabuzeiro (unidade de elite)
-  if (ageOf(ME) >= UNITS.arquebus.age && res.gold >= 70 && Math.random() < 0.5) return 'arquebus';
-  const archers = army.filter(u => u.type === 'archer').length;
-  return archers < army.length / 3 || res.wood > res.gold * 1.5 + 100 ? 'archer' : 'soldier';
+  const res = AI.res, a = ageOf(ME);
+  if (b.type === 'archery') {
+    // Era V: parte do Campo vira arcabuzeiro (unidade de elite); Era III+: Besteiro (Fácil fica no Arqueiro)
+    if (a >= UNITS.arquebus.age && res.gold >= 70 && Math.random() < 0.5) return 'arquebus';
+    if (a >= UNITS.crossbow.age && d.maxTech && res.gold >= 25 && Math.random() < 0.45) return 'crossbow';
+    return 'archer';
+  }
+  // Quartel: Espadachim na Era III+ (Fácil fica no Lanceiro)
+  if (a >= UNITS.swordsman.age && d.maxTech && res.gold >= 40 && Math.random() < 0.4) return 'swordsman';
+  return 'soldier';
 }
 
 // Ferreiro: pesquisa até o nível da dificuldade, sem gastar o ouro todo

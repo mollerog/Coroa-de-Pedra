@@ -256,7 +256,7 @@ export function drawUnit(u) {
   if (u.walking) ctx.translate(0, -Math.abs(step) * 0.9);   // o corpo sobe a cada passo
 
   if (u.type === 'villager') drawVillager(u, color, era, u.walking ? step : 0);
-  else if (u.type === 'soldier') drawSoldier(u, color, era);
+  else if (u.type === 'soldier' || u.type === 'swordsman') drawSoldier(u, color, era);
   else if (u.type === 'healer') drawHealer(u, color);
   else if (u.type === 'arquebus') drawArquebus(u, color);
   else drawArcher(u, color, era);
@@ -272,7 +272,7 @@ export function drawUnit(u) {
 // 4 a 6 px na tela: vira um boneco de poucos retângulos, sem passo nem
 // era. Ainda se lê o tipo pela silhueta (lança, arco, cavalo, cerco), o
 // time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
-const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], archer: [3.5, -21, 2, 13, '#7a4a22'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-1, -16, 2, 7, '#f2efe6'] };
+const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-1, -16, 2, 7, '#f2efe6'] };
 function drawUnitFar(u, color) {
   if (u.type === 'scout' || UNITS[u.type].mounted) {   // Explorador: cavalo claro, como no desenho completo
     ctx.fillStyle = u.type === 'scout' ? '#b68a52' : COAT[u.type]; ctx.fillRect(-9, -13, 18, 7); ctx.fillRect(-8, -6, 3, 6); ctx.fillRect(5, -6, 3, 6); ctx.fillRect(7, -17, 4, 6);   // cavalo

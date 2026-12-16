@@ -9,8 +9,10 @@
 | Aldeão (`villager`) | Base | I | 50 comida | 10 | 25 | 1,6 | 3 | 1 | 1,2 | 6 | — |
 | Explorador (`scout`) | Base | I | 60 comida | 14 | 50 | 2,7 | 3 | 1 | 1,2 | 12 | — |
 | Lanceiro (`soldier`) | Quartel | II | 60 comida + 20 ouro | 14 | 70 | 1,45 | 6 | 1 | 1,0 | 6,5 | +14 vs montados |
-| Arqueiro (`archer`) | Quartel | II | 30 comida + 40 madeira | 12 | 35 | 1,5 | 6 | 5 | 1,4 | 8 | +6 vs Lanceiro, +4 vs Arqueiro a cavalo |
-| Arcabuzeiro (`arquebus`) | Quartel | V | 70 comida + 70 ouro | 20 | 60 | 1,35 | 17 | 6 | 2,8 | 8 | +6 vs montados |
+| Espadachim (`swordsman`) | Quartel | III | 60 comida + 40 ouro | 16 | 80 | 1,4 | 8 | 1 | 1,2 | 6,5 | +8 vs Arqueiro, Besteiro e Arcabuzeiro |
+| Arqueiro (`archer`) | Campo de arqueiros | II | 30 comida + 40 madeira | 12 | 35 | 1,5 | 6 | 5 | 1,4 | 8 | +6 vs Lanceiro, +4 vs Arqueiro a cavalo |
+| Besteiro (`crossbow`) | Campo de arqueiros | III | 35 comida + 45 madeira + 25 ouro | 18 | 45 | 1,35 | 11 | 5 | 2,4 | 8 | +8 vs montados |
+| Arcabuzeiro (`arquebus`) | Campo de arqueiros | V | 70 comida + 70 ouro | 20 | 60 | 1,35 | 17 | 6 | 2,8 | 8 | +6 vs montados |
 | Cavaleiro (`cavalry`) | Estábulo | III | 60 comida + 50 ouro | 18 | 90 | 2,3 | 7 | 1 | 1,1 | 7 | +6 vs Arqueiro, +6 vs Arqueiro a cavalo |
 | Arqueiro a cavalo (`horsearcher`) | Estábulo | III | 50 madeira + 70 ouro | 22 | 60 | 2,0 | 4 | 4 | 1,6 | 8 | — |
 | Lanceiro a cavalo (`lancer`) | Estábulo | IV | 70 comida + 60 ouro | 22 | 100 | 2,4 | 6 (+18 na carga) | 1 | 1,3 | 7 | — |

@@ -46,7 +46,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Ferraduras (`horseshoe`) | Estábulo | III | 150 comida + 100 ouro | 35 | — | Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo 15% mais rápidos |
 | Ervas medicinais (`herbs`) | Capela | III | 100 comida + 100 ouro | 30 | — | Curandeiro e Capela curam 50% mais |
 | Carroça (`cart`) | Base | IV | 300 comida + 150 madeira | 45 | Carrinho de mão | Carga +5 (20) e aldeão mais 10% rápido |
-| Arco longo (`longbow`) | Quartel | IV | 200 madeira + 150 ouro | 45 | — | Arqueiro (a pé) +1 de alcance |
+| Arco longo (`longbow`) | Campo de arqueiros | IV | 200 madeira + 150 ouro | 45 | — | Arqueiro (a pé) +1 de alcance |
 | Rotação de culturas (`rotation`) | Depósito | IV | 250 madeira + 100 ouro | 40 | Arado | Fazenda +100 por plantio (Arado + Rotação: 300 → 500) |
 | Serra de vaivém (`pitsaw`) | Serraria | III | 150 madeira + 75 ouro | 35 | — | Árvores sob a Serraria: +25% da madeira que resta e corte ×1,15 |
 | Serra hidráulica (`hydrosaw`) | Serraria | IV | 250 madeira + 150 ouro | 45 | Serra de vaivém | Mais +25% do que resta e corte ×1,30 (no total) |

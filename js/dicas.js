@@ -32,7 +32,8 @@ const HINTS = {
   watch: { ...base, text: () => 'Torre de vigia pronta: não atira, mas enxerga longe e dá o alerta vermelho quando um grupo de inimigos chega perto. Funciona melhor longe da Base, no caminho do inimigo. Selecione-a para pesquisar Atalaia, Sino e Luneta.' },
   outpost: { ...base, prio: 4, valid: () => G.age[0] >= 2 && !mine().some(b => b.type === 'outpost'),
     text: () => 'Aldeão andando muito para entregar? Construa um Posto avançado perto do recurso (Era II, aba Economia): recebe tudo e treina Aldeão ali mesmo. Fica a 16+ casas da sua Base.' },
-  barracks: { ...base, text: () => 'Quartel pronto: treine soldados nele. Lanceiro é bom contra cavalo, Arqueiro ataca de longe e Cavaleiro caça arqueiros.' },
+  barracks: { ...base, text: () => 'Quartel pronto: treine Lanceiro (bom contra cavalo) e, na Era III, Espadachim (caça atiradores). Arqueiros saem do Campo de arqueiros.' },
+  archery: { ...base, text: () => 'Campo de arqueiros pronto: treina Arqueiro (e Besteiro na Era III, forte contra cavalaria). Arqueiro agora sai daqui, não do Quartel.' },
   healer: { ...base, text: () => touch() ? 'Curandeiro: selecione-o e toque numa tropa ferida para curar. Ele não luta: deixe atrás do exército.'
     : 'Curandeiro: selecione-o e clique direito numa tropa ferida para curar. Ele não luta: deixe atrás do exército.' },
   stance: { ...base, prio: 3, valid: () => G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3,
@@ -95,6 +96,7 @@ function look() {
   if (G.res.food < 25 && G.time > 60) hint('short', 'Comida acabando: aldeões e tropas gastam comida. Ponha mais aldeões nas frutas ou construa Fazendas.');
   const b = mine();
   if (b.some(x => x.type === 'barracks' && x.progress >= 1)) hint('barracks');
+  if (b.some(x => x.type === 'archery' && x.progress >= 1)) hint('archery');
   if (b.some(x => x.type === 'watch' && x.progress >= 1)) hint('watch');
   if (age >= 2 && G.time > 120) {   // aldeão carregado a mais de 18 casas de qualquer ponto de entrega
     const drops = b.filter(x => x.progress >= 1 && DEF[x.type].drop);

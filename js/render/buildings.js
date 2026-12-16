@@ -53,7 +53,7 @@ function drawBody(b) {
   // Pesquisa "Muralhas de pedra" em andamento: a pedra sobe em toda a madeira
   const rise = UPGRADE[b.type] && G.wallRise && G.wallRise[b.team];
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
-  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, tower: drawTower,
+  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, watch: drawWatch, outpost: drawOutpost, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
@@ -1529,7 +1529,7 @@ const STONY = new Set(['stonetower', 'wall', 'stonegate', 'deepquarry']);
 const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
-const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], stable: [0.2, 18],
+const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.2, 20], stable: [0.2, 18],
   blacksmith: [0.2, 18], masonry: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
 const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142] };   // altura do alto (mesma da barra de vida)

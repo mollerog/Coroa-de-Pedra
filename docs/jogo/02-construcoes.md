@@ -28,6 +28,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Torre (`tower`) | Defesa | II | 50 madeira + 60 pedra | 18 | 450 | 1×1 | — | 9,5 |
 | Balista (`stonetower`) | Defesa | IV | 60 madeira + 150 pedra + 40 ouro | 30 | 1100 | 1×1 | — | 10 |
 | Quartel (`barracks`) | Militar | II | 150 madeira | 25 | 600 | 3×3 | — | 5 |
+| Campo de arqueiros (`archery`) | Militar | II | 150 madeira | 25 | 600 | 3×3 | — | 5 |
 | Estábulo (`stable`) | Militar | III | 150 madeira | 25 | 500 | 3×3 | — | 5 |
 | Ferreiro (`blacksmith`) | Militar | II | 120 madeira | 20 | 450 | 2×2 | — | 5 |
 | Oficina de cantaria (`masonry`) | Militar | III | 150 madeira + 100 pedra | 25 | 500 | 2×2 | — | 5 |
@@ -101,7 +102,10 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Era IV. Tiro lento e pesado num alvo só, sem área: **22 de dano**, alcance 8, recarga 4 s. Bônus: **+18 contra montados**, **+40 contra Catapulta e Bombarda**. Mira primeiro em cerco, depois em montados, depois no mais perto. Ganha Seteiras e Flechas de ferro como a Torre. Como toda defesa, só atira no que o dono vê agora (com Seteiras, o alcance passa da própria visão).
 
 ### Quartel
-- Treina **Lanceiro**, **Arqueiro** e **Arcabuzeiro** (Era V). Pesquisas: Treino de recrutas (+25% de ritmo de treino), Lança longa, Arco longo.
+- Só corpo a corpo: **Lanceiro** (Era II) e **Espadachim** (Era III). Pesquisas: Treino de recrutas (+25% de ritmo de treino, só no Quartel), Lança longa.
+
+### Campo de arqueiros
+- Era II, aba Militar. Treina **Arqueiro** (Era II), **Besteiro** (Era III) e **Arcabuzeiro** (Era V). Pesquisa: Arco longo. Sem ele não há Arqueiro: o Arqueiro a cavalo continua no Estábulo. Saves antigos carregam, mas é preciso construir um Campo para treinar arqueiros.
 
 ### Estábulo
 - Era III. Treina **Cavaleiro**, **Arqueiro a cavalo** (Era III) e **Lanceiro a cavalo** (Era IV). Pesquisas: Ferraduras e Barda.
