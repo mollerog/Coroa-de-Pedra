@@ -274,11 +274,11 @@ export const BUILDINGS = {
   // Portões vão EM CIMA de uma peça de muralha já existente (onWall): a peça vira portão
   gate:     { name: 'Portão de madeira', short: 'Portão', hp: 500,  size: 1, cost: { wood: 40 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade' },
   wall:     { name: 'Muralha de pedra', short: 'Muralha',  hp: 700,  size: 1, cost: { stone: 8 }, buildTime: 8, wall: true, stone: true, age: 3 },
-  stonegate:{ name: 'Portão de pedra', short: 'Portão',   hp: 1000, size: 1, cost: { wood: 30, stone: 50 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall' },
+  stonegate:{ name: 'Portão de pedra', short: 'Portão pedra', hp: 1000, size: 1, cost: { wood: 30, stone: 50 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall' },
   // Portão largo (1x3): três peças de portão lado a lado, que abrem juntas.
   // Não existe prédio desse tipo: ao construir, vira 3 peças do tipo em "wide".
-  widegate: { name: 'Portão largo de madeira', short: 'Portão largo', hp: 500, size: 1, cost: { wood: 120 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade', wide: 'gate' },
-  widestonegate: { name: 'Portão largo de pedra', short: 'Portão largo', hp: 1000, size: 1, cost: { wood: 90, stone: 150 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall', wide: 'stonegate' },
+  widegate: { name: 'Portão largo de madeira', short: 'Largo', hp: 500, size: 1, cost: { wood: 120 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade', wide: 'gate' },
+  widestonegate: { name: 'Portão largo de pedra', short: 'Largo pedra', hp: 1000, size: 1, cost: { wood: 90, stone: 150 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall', wide: 'stonegate' },
   // Mercado: troca comida/madeira/pedra por ouro e vice-versa (ver MARKET)
   market:   { name: 'Mercado',           hp: 500,  size: 3, cost: { wood: 175 }, buildTime: 30, age: 2, market: true, max: 1 },
   // Mina: vai EM CIMA de uma jazida de ouro ou de pedra (onOre); não ocupa a casa (a jazida continua lá).
@@ -287,7 +287,7 @@ export const BUILDINGS = {
   mine:     { name: 'Mina',              hp: 300,  size: 1, cost: { wood: 75 }, buildTime: 15, age: 2, onOre: ['gold', 'stone'] },
   // Mina profunda (Era IV): poço em qualquer lugar livre. Ouro sem fim, mas cada aldeão
   // tira na metade do ritmo (ver DEEP_MINE). Até 3 aldeões por mina, no máximo 2 por jogador.
-  deepmine: { name: 'Mina profunda', short: 'Poço',     hp: 600,  size: 2, cost: { wood: 200, stone: 150 }, buildTime: 35, age: 4, deep: true, gives: 'gold', max: 2 },
+  deepmine: { name: 'Poço de ouro', short: 'Poço de ouro', hp: 600,  size: 2, cost: { wood: 200, stone: 150 }, buildTime: 35, age: 4, deep: true, gives: 'gold', max: 2 },
   // Pedreira profunda: o mesmo da Mina profunda, mas dá pedra sem fim (pedido do usuário).
   deepquarry: { name: 'Pedreira profunda', short: 'Pedreira', hp: 600, size: 2, cost: { wood: 250, gold: 100 }, buildTime: 35, age: 4, deep: true, gives: 'stone', max: 2 },
   // Moinho: as Fazendas suas que encostam nele (também na diagonal, até 8) são colhidas mais rápido (ver MILL).
@@ -402,6 +402,35 @@ export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'store', 'outpost', 'mine', 'market', 'deepmine', 'deepquarry'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
   mil: { label: 'Militar',  items: ['barracks', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege'] },
+};
+
+// Frase da dica de cada construção do menu (o nome vem de BUILDINGS)
+export const BUILD_TIPS = {
+  house: '+5 de população.',
+  farm: 'Comida sem fim, 1 fazendeiro por vez. Replanta sozinha por 60 de madeira.',
+  mill: 'As Fazendas coladas nele são colhidas mais rápido.',
+  sawmill: 'Vai em cima de 4 árvores em quadrado, que passam a render o triplo de madeira.',
+  store: 'Recebe recursos e faz as pesquisas de coleta.',
+  outpost: 'Recebe recursos e treina Aldeão, longe da Base (mínimo 16 casas). Máximo 2.',
+  mine: 'Vai em cima de uma jazida de ouro ou pedra: rende mais e coleta mais rápido.',
+  market: 'Troca comida, madeira e pedra por ouro, e o contrário. Máximo 1.',
+  deepmine: 'Ouro sem fim em qualquer lugar livre, em ritmo menor. Até 3 aldeões. Máximo 2.',
+  deepquarry: 'Pedra sem fim em qualquer lugar livre, em ritmo menor. Até 3 aldeões. Máximo 2.',
+  palisade: 'Muralha barata de madeira, em linha. Bloqueia todo mundo.',
+  gate: 'Vai sobre a paliçada: abre para o seu time e fica fechado para o inimigo.',
+  widegate: 'Três portões de madeira lado a lado, que abrem juntos.',
+  wall: 'Muralha de pedra, em linha. Bloqueia todo mundo.',
+  stonegate: 'Vai sobre a muralha de pedra: abre para o seu time e fica fechado para o inimigo.',
+  widestonegate: 'Três portões de pedra lado a lado, que abrem juntos.',
+  tower: 'Atira flechas sozinha no que o seu time vê.',
+  stonetower: 'Tiro lento e pesado num alvo só: forte contra cavalaria e cerco.',
+  watch: 'Não ataca: enxerga longe e avisa quando um grupo inimigo chega perto.',
+  barracks: 'Treina Lanceiro, Arqueiro e Arcabuzeiro.',
+  stable: 'Treina cavalaria: Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo.',
+  blacksmith: 'Pesquisas de combate: ataque, flechas e armadura.',
+  masonry: 'Melhora a vida de muralha, portões de pedra, Torre e Balista. Máximo 1.',
+  chapel: 'Treina o Curandeiro e cura quem está perto e fora de combate.',
+  siege: 'Treina Catapulta e Bombarda.',
 };
 
 // ---------------------------------------------------------------------

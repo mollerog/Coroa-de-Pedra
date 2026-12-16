@@ -12,11 +12,11 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 - Treina aldeões até `maxVillagers` (para de treinar se estiver sob ataque e já tiver 4).
 - Faz Casa quando faltam 2 de população; Fazendas quando há menos de 3 arbustos por perto (cerca de 0,4 a 0,45 Fazenda por aldeão).
 - Quartel com `barracksAt` aldeões; Estábulo depois (ou antes, se você estiver cheio de arqueiros e ela reage); Ferreiro (só se `maxTech` > 0); 2º Quartel com `secondBarracksAt` aldeões; Capela e Oficina de cerco quando a era e a dificuldade permitem.
-- Faz Depósito longe quando o recurso perto acaba, Mina em jazida, Mina profunda quando o ouro do mapa perto fica abaixo de 1200, Pedreira profunda quando falta pedra e a do mapa perto tem menos de 400, e Mercado (menos no Fácil). No Mercado vende o que sobra por ouro, compra comida e compra pedra quando falta.
+- Faz Depósito longe quando o recurso perto acaba, Mina em jazida, Poço de ouro quando o ouro do mapa perto fica abaixo de 1200, Pedreira profunda quando falta pedra e a do mapa perto tem menos de 400, e Mercado (menos no Fácil). No Mercado vende o que sobra por ouro, compra comida e compra pedra quando falta.
 - Guardando para a próxima era, só gasta o que passar de 250 acima do custo (senão, 60).
 - Serraria (Normal e Difícil, Era II, com 8 ou mais aldeões): no quadrado de 4 árvores já vistas mais perto da Base. Só o Difícil faz as pesquisas da Serraria e da Mina (Serra de vaivém, Serra hidráulica, Galerias, Veio rico).
 - Moinho (Normal e Difícil, Era II, com 3 ou mais Fazendas): põe onde encosta em mais Fazendas dele (mínimo 2) e depois as Fazendas novas vão coladas nele. Só o Difícil faz Mó de pedra e Moinho de vento. O Fácil não usa Moinho.
-- Manda aldeões para a pedra (15%) só quando falta pedra para a próxima era, a Capela ou a Mina profunda.
+- Manda aldeões para a pedra (15%) só quando falta pedra para a próxima era, a Capela ou a Poço de ouro.
 - Conserta prédio com menos de 90% de vida, 1 aldeão por prédio, 10 s depois do último dano, se tiver pelo menos 40 de madeira.
 
 ## Eras

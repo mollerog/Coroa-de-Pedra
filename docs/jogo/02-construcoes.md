@@ -17,7 +17,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Serraria (`sawmill`) | Economia | II | 100 madeira | 20 | 400 | 2×2 (em cima de 4 árvores) | — | 5 |
 | Torre de vigia (`watch`) | Defesa | II | 80 madeira + 25 pedra | 16 | 270 | 1×1 | — | 14 (16/18 com pesquisa) |
 | Mercado (`market`) | Economia | II | 175 madeira | 30 | 500 | 3×3 | — | 5 |
-| Mina profunda (`deepmine`) | Economia | IV | 200 madeira + 150 pedra | 35 | 600 | 2×2 | — | 5 |
+| Poço de ouro (`deepmine`) | Economia | IV | 200 madeira + 150 pedra | 35 | 600 | 2×2 | — | 5 |
 | Pedreira profunda (`deepquarry`) | Economia | IV | 250 madeira + 100 ouro | 35 | 600 | 2×2 | — | 5 |
 | Paliçada (`palisade`) | Defesa | I | 4 madeira por peça | 4 | 150 | 1×1 | — | 5 |
 | Portão de madeira (`gate`) | Defesa | II | 40 madeira | 14 | 500 | 1×1 | — | 5 |
@@ -82,8 +82,8 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 ### Mercado
 - Troca comida, madeira e pedra por ouro e vice-versa, em lotes de 100 (preços em [01-mecanicas.md](01-mecanicas.md#mercado)). Máximo **1** por jogador.
 
-### Mina profunda e Pedreira profunda
-- Poço em qualquer lugar livre. Ouro (Mina) ou pedra (Pedreira) **sem fim**, 1 a cada 1,8 s por aldeão, até 3 aldeões. Máximo **2 de cada** por jogador. Também não recebe recursos.
+### Poço de ouro e Pedreira profunda
+- Poço em qualquer lugar livre. Ouro (Poço de ouro) ou pedra (Pedreira) **sem fim**, 1 a cada 1,8 s por aldeão, até 3 aldeões. Máximo **2 de cada** por jogador. Também não recebe recursos.
 
 ### Paliçada e Muralha de pedra
 - Peças de 1 casa, colocadas em linha (traço máximo 24/40/64 conforme o mapa). Bloqueiam a passagem de todos. O inimigo sem caminho ataca a peça que está no caminho.
@@ -124,7 +124,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 - O terreno precisa estar livre: sem árvore, recurso, água, outra construção ou fora do mapa. Quando não dá, a prévia fica vermelha e escreve o motivo.
 - Exceções: Mina (só em cima de jazida sem mina), Serraria (só em cima de 4 árvores em quadrado, sem Serraria), portões (só em cima de peça pronta da muralha certa), portão largo (3 peças prontas em linha).
-- Limites por jogador: Mercado 1, Oficina de cantaria 1, Mina profunda 2, Pedreira profunda 2.
+- Limites por jogador: Mercado 1, Oficina de cantaria 1, Poço de ouro 2, Pedreira profunda 2.
 - **Terreno explorado:** todas as casas do lote precisam já ter sido vistas (sem névoa, vale tudo). A IA usa a própria névoa. A prévia não revela o que há numa casa nunca vista.
 - **Longe da Base inimiga:** no mínimo **8 casas** livres entre o lote e o da Base inimiga, contadas de borda a borda, na direção em que estão mais longe (`BASE_GAP`). Vale para os dois lados e para todo tipo de construção, menos portão (que vai sobre muralha já sua).
 - **Unidades no lote:** unidade inimiga impede a colocação. As suas saem andando para a casa livre mais perto que alcançam sem atravessar muralha, prédio, água ou portão alheio (até 4 casas do lote). Sem casa assim, a colocação é recusada. Recusa não gasta nada. Na Fazenda, que dá para pisar, ninguém sai do lugar.

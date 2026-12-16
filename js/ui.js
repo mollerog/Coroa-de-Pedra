@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
+import { DEF, UNITS, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat } from './state.js';
 import { initFog, fogView, fogOn } from './fog.js';
 import { setExplore } from './explorar.js';
@@ -268,8 +268,8 @@ function mainActions() {
     BUILD_TABS[tab].items.filter(t => !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0))).forEach(t => {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '');
       const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
-      // botão estreito: nome curto (o nome inteiro fica no title)
-      list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].short || BUILDINGS[t].name, title: BUILDINGS[t].name, sub, cost: BUILDINGS[t].cost, locked });
+      // botão estreito: nome curto (o nome inteiro e a descrição ficam na dica)
+      list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].short || BUILDINGS[t].name, title: BUILD_TIPS[t] ? `${BUILDINGS[t].name}: ${BUILD_TIPS[t]}` : BUILDINGS[t].name, sub, cost: BUILDINGS[t].cost, locked });
     });
   }
   if (units.some(u => u.type !== 'villager' && !UNITS[u.type].support)) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
@@ -1029,7 +1029,7 @@ const CONTROLS_HTML = `
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); R espelha o prédio (só o desenho) · clique direito ou Esc para · + / −: velocidade do jogo</li>
   <li>Era II: Mina (em cima de uma jazida de ouro ou de pedra: rende +50% e mais rápido), Mercado (troca comida/madeira/pedra por ouro, 1 por jogador) e pesquisas de coleta na Base e no Depósito</li>
-  <li>Era IV: Mina profunda e Pedreira profunda (em qualquer lugar livre; ouro ou pedra sem fim, mas pela metade do ritmo; até 3 aldeões cada, no máximo 2 de cada)</li>
+  <li>Era IV: Poço de ouro e Pedreira profunda (em qualquer lugar livre; ouro ou pedra sem fim, mas pela metade do ritmo; até 3 aldeões cada, no máximo 2 de cada)</li>
   <li>Obra prioritária: selecione a fundação e use Prioridade (os construtores vão para ela primeiro)</li>
   <li>Prédio danificado: selecione e use Consertar (chama até 3 aldeões; gasta madeira), ou clique direito nele com aldeões selecionados</li>
   <li>Muralha: clique onde começa e depois onde termina (R gira uma peça solta ou o portão) · Portão: vai em cima de uma peça da muralha; suas tropas passam, as do inimigo não · Portão largo: vai no meio de 3 peças em linha, abre as 3 juntas · Era III: a pesquisa Muralhas de pedra, na Base, transforma toda a paliçada em pedra</li>
@@ -1044,7 +1044,7 @@ const CONTROLS_HTML = `
   <li>Formação (com 2 ou mais unidades): troca entre Retângulo, Linha, Coluna, Caixa e Espalhada; vale para a próxima ordem</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme; Espelhar vira o desenho do prédio (depois de confirmar, sai do modo de construção)</li>
   <li>Era II: Mina (toque numa jazida de ouro ou de pedra), Mercado e pesquisas de coleta na Base e no Depósito</li>
-  <li>Era IV: Mina profunda e Pedreira profunda: ouro ou pedra sem fim, mais devagar (até 3 aldeões, no máximo 2 de cada)</li>
+  <li>Era IV: Poço de ouro e Pedreira profunda: ouro ou pedra sem fim, mais devagar (até 3 aldeões, no máximo 2 de cada)</li>
   <li>Obra prioritária: toque na fundação e use Prioridade</li>
   <li>Prédio danificado: toque nele e use Consertar, ou selecione aldeões e toque no prédio</li>
   <li>Muralha: toque onde começa, toque onde termina e confirme (Girar muda a direção de uma peça solta ou do portão)</li>

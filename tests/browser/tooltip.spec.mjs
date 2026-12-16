@@ -50,3 +50,19 @@ test('toque longo mostra a dica e não aciona o botão; toque curto aciona', asy
   expect(r.longo).toBe(0);
   expect(r.curto).toBe(1);
 });
+
+test('menu de construção: toda construção tem frase na dica e botão sem rótulo repetido na aba', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 3 });
+  const r = await jogo.evaluate(async () => {
+    const C = await import('/js/config.js');
+    const out = [];
+    for (const [k, t] of Object.entries(C.BUILD_TABS)) {
+      const rot = t.items.map(i => C.BUILDINGS[i].short || C.BUILDINGS[i].name);
+      if (new Set(rot).size !== rot.length) out.push('rótulo repetido em ' + k);
+      for (const i of t.items) if (!C.BUILD_TIPS[i]) out.push('sem frase: ' + i);
+    }
+    return { out, poco: C.BUILDINGS.deepmine.name };
+  });
+  expect(r.out).toEqual([]);
+  expect(r.poco).toBe('Poço de ouro');
+});

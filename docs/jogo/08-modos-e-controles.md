@@ -62,3 +62,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (populaç
 
 - A partida salva sozinha a cada **20 s**, ao sair da página e ao esconder a aba. "Continuar" na tela inicial retoma de onde parou. Começar uma partida nova apaga o save.
 - A versão aparece na tela inicial e na pausa. Se o aparelho estiver com código antigo no cache, aparece a faixa "Nova versão · Atualizar".
+
+## Dicas dos botões
+
+Passar o mouse num botão mostra a dica do jogo (nome e uma frase; no menu de construção, a descrição da construção). No celular, segure o dedo por meio segundo: a dica aparece e o toque longo não aciona o botão. É a dica própria do jogo (`js/tooltip.js`), não a do navegador.

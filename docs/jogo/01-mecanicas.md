@@ -12,7 +12,7 @@
 |---|---|---|
 | Comida | 200 | Arbustos de frutas, Fazendas; Mercado |
 | Madeira | 200 | Árvores; Mercado |
-| Ouro | 100 | Jazidas de ouro, Mina na jazida, Mina profunda; venda no Mercado |
+| Ouro | 100 | Jazidas de ouro, Mina na jazida, Poço de ouro; venda no Mercado |
 | Pedra | 0 | Jazidas de pedra, Mina na jazida, Pedreira profunda; Mercado |
 
 ### Fontes no mapa
@@ -31,10 +31,10 @@
 - O aldeão carrega **10** de cada vez (**15** com Carrinho de mão, **20** com Carroça) e leva até a **Base** ou um **Depósito** (os únicos prédios que recebem recursos). Se ele troca de tipo de recurso carregando outro, o que carregava se perde.
 - Quando a fonte acaba, ele procura outra igual a até **10 casas**. Seu aldeão (só o Azul na partida normal) ainda tenta até **26 casas**, só no que você já viu e longe da base inimiga (a menos de 10 casas dela ele não vai).
 - Acabaram as frutas: vai para uma Fazenda livre. Sem Fazenda livre: ajuda a levantar uma Fazenda em obra por perto (no máximo 2 ajudantes por obra) e depois trabalha nela. Sem nada: fica parado e aparece o aviso.
-- Ritmo multiplicado pelas pesquisas (cada uma ×1,15, acumulando): Machado duplo e Serra de arco na madeira; Mineração e Poço escorado no ouro e na pedra (inclusive na Mina/Pedreira profunda). Fazenda e frutas não têm pesquisa de ritmo.
+- Ritmo multiplicado pelas pesquisas (cada uma ×1,15, acumulando): Machado duplo e Serra de arco na madeira; Mineração e Poço escorado no ouro e na pedra (inclusive na Poço de ouro/Pedreira profunda). Fazenda e frutas não têm pesquisa de ritmo.
 - **Mina na jazida** pronta: a jazida rende **+50%** do que sobrou (uma vez por jazida: derrubar e refazer a Mina não dá o bônus de novo) e quem é do time da Mina tira dela **25% mais rápido**. A Mina fecha quando a jazida acaba.
 - **Fazenda:** 1 fazendeiro por vez; dá para andar por cima. Quando o plantio acaba, ela é **replantada sozinha por 60 de madeira** (o mesmo custo); sem madeira, a Fazenda some.
-- **Mina profunda / Pedreira profunda:** até **3 aldeões** cada, nunca acaba, mas rende na metade do ritmo de uma jazida (1,8 s por unidade). Máximo **2 de cada** por jogador.
+- **Poço de ouro / Pedreira profunda:** até **3 aldeões** cada, nunca acaba, mas rende na metade do ritmo de uma jazida (1,8 s por unidade). Máximo **2 de cada** por jogador.
 
 ### Mercado
 
@@ -58,7 +58,7 @@
 
 - O aldeão põe a fundação e constrói. Cada aldeão a mais rende menos: o ritmo é `3 / (n + 2)` do tempo de obra, ou seja, 1 aldeão = tempo normal, 2 = ~67% do tempo, 3 = ~56%, 4 = 50%.
 - A vida da construção sobe junto com a obra.
-- Ao terminar, o aldeão vai para a próxima fundação a até **8 casas**; quem construiu um Depósito começa a coletar o recurso mais perto dele; quem construiu uma Fazenda vira fazendeiro; os 3 primeiros de uma Mina/Pedreira profunda viram mineiros.
+- Ao terminar, o aldeão vai para a próxima fundação a até **8 casas**; quem construiu um Depósito começa a coletar o recurso mais perto dele; quem construiu uma Fazenda vira fazendeiro; os 3 primeiros de uma Poço de ouro/Pedreira profunda viram mineiros.
 - **Fila de obras:** aldeão numa obra guarda a obra nova para depois. Ordem direta numa obra passa na frente.
 - **Obra prioritária:** uma por time. Quem fica livre vai para ela antes de qualquer outra; se ninguém estiver construindo, chama até 3 aldeões.
 - **Cancelar obra** (botão ou Delete): devolve a parte do custo que falta construir. Num portão em obra, a peça de muralha que estava embaixo volta, com a vida que tinha (de pedra, se Muralhas de pedra terminou nesse meio tempo).
