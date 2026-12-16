@@ -1718,8 +1718,10 @@ function drawCitadel(b) {
   const M = full ? ASHLAR : BLOCK, RF = SLATE_ROOF, z = cam.zoom;
   const Hw = full ? 21 : 16, Hf = full ? 13 : 10, HT = full ? 38 : 28, TW = 1.0;
   floor(x, y, 6, 6, SHADOW);
-  floor(x, y, 6, 6, full ? '#b3ac98' : '#8f8b80');              // lajes do lote
-  if (!full) floor(X, Y, S, S, '#aaa593');                       // pátio interno
+  // Era IV: o anel sem prédio é terra batida que some na grama (camadas cada vez mais ao centro), como o lote do Castelo; Era V: lajes
+  if (full) floor(x, y, 6, 6, '#b3ac98');
+  else { floor(x + 0.1, y + 0.1, 5.8, 5.8, 'rgba(122,96,62,.22)'); floor(x + 0.45, y + 0.45, 5.1, 5.1, 'rgba(122,96,62,.22)'); floor(x + 0.8, y + 0.8, 4.4, 4.4, 'rgba(150,124,88,.3)'); }
+  if (!full) floor(X, Y, S, S, 'rgba(176,166,146,.9)');           // pátio interno de pedra
   else floor(X + t, Y + t, S - 2 * t, S - 2 * t, '#c4bca3');
   // anel da Era IV: lado de trás (oeste/norte) antes do prédio
   const scaffold = (wx, wy, h) => { box(wx, wy, 0.1, 0.1, h, SCAFFOLD); box(wx + 0.9, wy, 0.1, 0.1, h, SCAFFOLD); box(wx, wy, 1.0, 0.08, 0.7, SCAFFOLD, h * 0.55); box(wx, wy, 1.0, 0.08, 0.7, SCAFFOLD, h - 0.7); };
