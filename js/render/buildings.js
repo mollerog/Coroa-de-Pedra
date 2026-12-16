@@ -1717,10 +1717,9 @@ function drawCitadel(b) {
   const { x, y, team } = b, era = Math.max(4, eraOf(b)), full = era >= 5, S = full ? 6 : 4, o = full ? 0 : 1, X = x + o, Y = y + o, t = 0.42;
   const M = full ? ASHLAR : BLOCK, RF = SLATE_ROOF, z = cam.zoom;
   const Hw = full ? 21 : 16, Hf = full ? 13 : 10, HT = full ? 38 : 28, TW = 1.0;
-  floor(x, y, 6, 6, SHADOW);
-  // Era IV: o anel sem prédio é terra batida que some na grama (camadas cada vez mais ao centro), como o lote do Castelo; Era V: lajes
+  floor(X, Y, S, S, SHADOW);   // sombra só sob o desenho (Era IV: o anel em volta fica sem nada, só o chão)
+  // Era IV: o anel sem prédio não leva piso (vê-se o chão); Era V: lajes
   if (full) floor(x, y, 6, 6, '#b3ac98');
-  else { floor(x + 0.1, y + 0.1, 5.8, 5.8, 'rgba(122,96,62,.22)'); floor(x + 0.45, y + 0.45, 5.1, 5.1, 'rgba(122,96,62,.22)'); floor(x + 0.8, y + 0.8, 4.4, 4.4, 'rgba(150,124,88,.3)'); }
   if (!full) floor(X, Y, S, S, 'rgba(176,166,146,.9)');           // pátio interno de pedra
   else floor(X + t, Y + t, S - 2 * t, S - 2 * t, '#c4bca3');
   // anel da Era IV: lado de trás (oeste/norte) antes do prédio
