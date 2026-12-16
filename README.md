@@ -120,7 +120,9 @@ game.G.units                 // lista de unidades
 ## Versão
 
 O número da versão aparece na tela inicial e no menu de pausa (☰). Ele fica em `js/version.js` e em `version.json`.
-**A cada mudança publicada, aumente o número nos dois arquivos** (ex.: 0.8 → 0.9).
+**A cada mudança publicada, aumente o número nos três arquivos: `js/version.js`, `version.json` e `VERSAO` em `sw.js`** (o `npm test` confere). Módulo JS novo entra também na lista `ARQUIVOS` do `sw.js`.
 
 Se o celular estiver rodando uma versão antiga guardada no cache, o jogo percebe a diferença com o `version.json` do site
 e mostra uma faixa amarela "Nova versão X · Atualizar". O GitHub Pages leva ~1 min para publicar e o cache dele dura até 10 min.
+
+**Offline e atualização (v0.69.0):** `sw.js` é um service worker que guarda o jogo num cache por versão (`cp-v<versão>`), então o jogo abre sem internet depois da primeira visita. O `version.json` e o `sw.js` nunca vêm do cache. Versão nova: o worker novo baixa tudo e espera; o botão Atualizar salva a partida, ativa ele e recarrega. No menu (sem partida) atualiza sozinho. Se o worker não ativar, o botão limpa worker e cache e baixa tudo de novo. Onde o navegador não permite service worker (artefato do claude.ai, arquivo aberto direto) o jogo roda como antes, sem offline. O app instalado abre em paisagem; Opções/pausa têm o botão Tela cheia.

@@ -1,0 +1,109 @@
+// Service worker do Coroa de Pedra: jogo offline + cache versionado.
+// Ao publicar uma versão nova, suba a VERSÃO aqui também (o teste em tests/node confere que é igual à de js/version.js
+// e que a lista abaixo cobre todo módulo do index.html).
+// Regras: arquivos do jogo saem do cache da versão (código sempre da mesma versão); version.json e sw.js nunca
+// passam por aqui (o aviso de atualização precisa da rede); o worker novo espera (não troca no meio da partida)
+// até o jogador tocar em "Atualizar" (mensagem SKIP_WAITING) ou fechar o jogo.
+const VERSAO = '0.69.0';
+const CACHE = 'cp-v' + VERSAO;
+const FONTES = 'cp-fontes';
+const ARQUIVOS = [
+  './',
+  'index.html',
+  'css/style.css',
+  'manifest.webmanifest',
+  'icons/apple-touch-icon.png',
+  'icons/coroa.svg',
+  'icons/favicon-32.png',
+  'icons/favicon.svg',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'js/audio.js',
+  'js/buildings.js',
+  'js/camera.js',
+  'js/combat.js',
+  'js/commands.js',
+  'js/config.js',
+  'js/dicas.js',
+  'js/enemy.js',
+  'js/entities.js',
+  'js/explorar.js',
+  'js/fog.js',
+  'js/input.js',
+  'js/intel.js',
+  'js/main.js',
+  'js/map.js',
+  'js/movement.js',
+  'js/pathfinding.js',
+  'js/pwa.js',
+  'js/render/buildings.js',
+  'js/render/cache.js',
+  'js/render/draw.js',
+  'js/render/flora.js',
+  'js/render/ground.js',
+  'js/render/icons.js',
+  'js/render/materials.js',
+  'js/render/minimap.js',
+  'js/render/palette.js',
+  'js/render/renderer.js',
+  'js/render/shadows.js',
+  'js/render/sprites.js',
+  'js/save.js',
+  'js/selection.js',
+  'js/showcase.js',
+  'js/state.js',
+  'js/title.js',
+  'js/tooltip.js',
+  'js/tutorial.js',
+  'js/ui.js',
+  'js/units.js',
+  'js/version.js',
+  'js/vigia.js'
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // cache: 'reload' ignora o cache HTTP (o GitHub Pages guarda ~10 min): só entra o que é desta versão
+    await Promise.all(ARQUIVOS.map(async a => {
+      const r = await fetch(new Request(a, { cache: 'reload' }));
+      if (!r.ok) throw new Error(a + ': ' + r.status);
+      await cache.put(new URL(a, self.registration.scope).href, r);
+    }));
+  })());
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith('cp-v') && k !== CACHE) await caches.delete(k);
+  })());
+});
+
+self.addEventListener('message', e => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(fonte(req));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  const rel = url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  if (rel === 'version.json' || rel === 'sw.js') return;   // sempre rede
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req.mode === 'navigate' ? self.registration.scope : req, { ignoreSearch: true });
+    return hit || fetch(req);
+  })());
+});
+
+// Fontes do Google: guarda na 1ª visita e usa offline (atualiza em segundo plano)
+async function fonte(req) {
+  const cache = await caches.open(FONTES);
+  const hit = await cache.match(req);
+  const rede = fetch(req).then(r => { if (r.ok || r.type === 'opaque') cache.put(req, r.clone()); return r; }).catch(() => null);
+  return hit || (await rede) || Response.error();
+}

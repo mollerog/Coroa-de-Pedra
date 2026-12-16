@@ -19,6 +19,7 @@ import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millT
 import { rangeOf, isFighter } from './combat.js';
 import { markTutorial, skipStep, TUTORIAL_SUMMARY } from './tutorial.js';
 import { resetHints, hintsHtml, setupHintsOptions } from './dicas.js';
+import { registerSW, hasSW, fetchWaiting, activateAndReload, resetSW } from './pwa.js';
 
 const $ = id => document.getElementById(id);
 const formatTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -1063,7 +1064,7 @@ export function setupUI(startGame, toTitle) {
     if (document.hidden && app.running && !app.paused) showPauseMenu();
     if (!document.hidden) checkForUpdate();
   });
-  checkForUpdate();
+  registerSW().then(checkForUpdate);
 }
 
 // ---------- Versão / atualização ----------
@@ -1075,6 +1076,22 @@ const versionHtml = () => `<p class="version">Versão ${VERSION} · ${VERSION_DA
 // antigos do cache e a versão continuava a mesma, com o aviso em loop.
 // Se mesmo assim a versão não mudar, o aviso não volta nesta sessão.
 const UPDATE_KEY = 'cp_update_tried';
+// Aplica a versão nova: salva a partida; com service worker, espera o worker novo baixar tudo, ativa e recarrega
+// (sem perder nada: o save fica no localStorage). Sem ele, ou se falhar, tira o worker/cache do jogo e rebaixa tudo.
+async function applyUpdate(version) {
+  sessionStorage.setItem(UPDATE_KEY, version);
+  if (app.running) saveGame();
+  if (hasSW()) {
+    const w = await fetchWaiting();
+    if (w && await activateAndReload(w)) return;
+    await resetSW();   // worker não ativou: volta ao jeito antigo, sem cache preso
+  }
+  const urls = ['./', 'index.html', 'css/style.css', 'version.json',
+    ...[...document.querySelectorAll('link[rel=modulepreload]')].map(l => l.getAttribute('href'))];
+  await Promise.allSettled(urls.map(u => fetch(u, { cache: 'reload' })));
+  location.reload();
+}
+
 export async function checkForUpdate() {
   try {
     const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -1084,19 +1101,16 @@ export async function checkForUpdate() {
     if (sessionStorage.getItem(UPDATE_KEY) === version) return;   // já tentou atualizar para ela
     const bar = document.createElement('div');
     bar.id = 'updateBar';
+    document.body.appendChild(bar);
+    if (!app.running && (!G.over || G.title)) {   // no menu, sem partida: atualiza sozinho (nada a perder)
+      bar.innerHTML = `<span>Atualizando para ${version}…</span>`;
+      applyUpdate(version);
+      return;
+    }
     bar.innerHTML = `<span>Nova versão ${version}</span><button>Atualizar</button><button class="x" title="Fechar">×</button>`;
     const [go, close] = bar.querySelectorAll('button');
-    go.onclick = async () => {
-      go.disabled = true; go.textContent = 'Baixando…';
-      sessionStorage.setItem(UPDATE_KEY, version);
-      if (app.running) saveGame();
-      const urls = ['./', 'index.html', 'css/style.css', 'version.json',
-        ...[...document.querySelectorAll('link[rel=modulepreload]')].map(l => l.getAttribute('href'))];
-      await Promise.allSettled(urls.map(u => fetch(u, { cache: 'reload' })));
-      location.reload();
-    };
+    go.onclick = () => { go.disabled = true; go.textContent = 'Baixando…'; applyUpdate(version); };
     close.onclick = () => { sessionStorage.setItem(UPDATE_KEY, version); bar.remove(); };
-    document.body.appendChild(bar);
   } catch { /* offline ou abrindo direto do arquivo: ignora */ }
 }
 
@@ -1139,6 +1153,12 @@ function showOverlay(html) {
   if (startMaster) startMaster.onclick = () => { if (!codeOk()) return; app.paused = false; onStart('master'); };
   setupMapControls();
   setupHintsOptions($('overlayContent'), sfx);
+  const full = $('overlayContent').querySelector('#optFull');
+  if (full) full.onclick = () => {
+    sfx('click');
+    const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    Promise.resolve(p).catch(() => {}).finally(() => { full.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; });
+  };
   const cont = $('overlayContent').querySelector('#continue');
   if (cont) cont.onclick = () => { app.paused = false; onStart('continue'); };
   $('overlayContent').querySelectorAll('[data-mapsize]').forEach(btn => {
@@ -1188,7 +1208,8 @@ function syncMute() { const m = $('optMute'); if (m) m.textContent = audio.muted
 
 // Som e velocidade (no menu de pausa) e névoa (na tela inicial)
 const soundHtml = () => `<div class="opts"><label>Volume <input type="range" id="optVol" min="0" max="100" value="${Math.round(audio.volume * 100)}"></label>
-  <button id="optMute">${audio.muted ? 'Ligar som' : 'Sem som'}</button></div>`;
+  <button id="optMute">${audio.muted ? 'Ligar som' : 'Sem som'}</button>
+  ${document.fullscreenEnabled ? `<button id="optFull">${document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'}</button>` : ''}</div>`;
 const speedHtml = () => `<div class="opts">Velocidade ${speeds().map(v => `<button data-speed="${v}" class="${app.speed === v ? 'main' : ''}">${String(v).replace('.', ',')}x</button>`).join('')}</div>`;
 // Tamanho do mapa (vale para a próxima partida)
 const sizeKey = n => Object.keys(MAP_SIZES).find(k => MAP_SIZES[k].n === n) || 'small';

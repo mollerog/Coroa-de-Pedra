@@ -66,3 +66,6 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (populaç
 ## Dicas dos botões
 
 Passar o mouse num botão mostra a dica do jogo (nome e uma frase; no menu de construção, a descrição da construção). No celular, segure o dedo por meio segundo: a dica aparece e o toque longo não aciona o botão. É a dica própria do jogo (`js/tooltip.js`), não a do navegador.
+
+## App instalado e offline
+O jogo é um PWA: depois da primeira visita abre sem internet (service worker `sw.js`, cache por versão). O app instalado abre em paisagem. Nas Opções e na pausa há o botão "Tela cheia" (só onde o navegador permite; no iPhone não aparece). Versão nova: faixa "Nova versão X · Atualizar" durante a partida; no menu inicial atualiza sozinho. A partida salva não é perdida.
