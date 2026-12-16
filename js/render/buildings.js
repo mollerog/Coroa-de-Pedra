@@ -53,7 +53,7 @@ function drawBody(b) {
   // Pesquisa "Muralhas de pedra" em andamento: a pedra sobe em toda a madeira
   const rise = UPGRADE[b.type] && G.wallRise && G.wallRise[b.team];
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
-  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawBarracks, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, tower: drawTower,
+  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, watch: drawWatch, outpost: drawOutpost, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
@@ -1135,6 +1135,38 @@ function drawBarracks(b) {
   if (era < 4) flag(worldToScreen(x + 2.85, y + 2.85), 34, TEAM_COLORS[team], G.time + b.id);
 }
 
+// Campo de arqueiros (3x3, Era II+): galpão baixo e comprido de frente aberta
+// (vão escuro entre postes), três alvos de palha no pátio e a flâmula do time.
+// Não confunde com o Quartel: mais baixo, sem porta, com alvos em vez de lanças.
+function drawArchery(b) {
+  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom;
+  floor(x, y, 3, 3, SHADOW);
+  const X = x + 0.3, Y = y + 0.25, W = 2.4, D = 1.0, F = Y + D, R = X + W;
+  const H = [0, 0, 11, 13, 15, 20][era];
+  eraBody(era, X, Y, W, D, H);
+  const RF = eraRoof(era);
+  gable(X - 0.12, Y - 0.12, W + 0.24, D + 0.24, H, 10, RF[0], RF[1], eraEnd(era), 'x');
+  if (era >= 5) { finial(R + 0.12, Y + D / 2, H + 10); finial(X - 0.12, Y + D / 2, H + 10); }
+  // frente aberta: vão escuro com postes e o arco do time no meio
+  panelL(X + 0.2, R - 0.2, F + 0.002, 0, H - 2, '#2a1c12');
+  for (const c of [X + 0.2, X + 0.8, X + 1.6, R - 0.2]) panelL(c - 0.05, c + 0.05, F + 0.004, 0, H - 2, era >= 4 ? TIMBER : '#6b4a2b');
+  panelL(X + W / 2 - 0.18, X + W / 2 + 0.18, F + 0.006, 3, 8, TEAM_COLORS[team]);
+  windowR(R + 0.003, Y + D / 2, 4, 7, 0.14);
+  if (era >= 4) banner(X + W / 2, F + 0.008, H - 1, 6, team, era >= 5);
+  // pátio: três alvos de palha em cavaletes, a distâncias diferentes
+  const legs = era >= 4 ? '#5a4632' : '#4a3320';
+  for (const [i, j] of [[0.6, 2.45], [1.5, 2.7], [2.4, 2.45]]) {
+    const p = worldToScreen(x + i, y + j);
+    ctx.strokeStyle = legs; ctx.lineWidth = 1.5 * z; ctx.beginPath();
+    ctx.moveTo(p[0] - 4 * z, p[1]); ctx.lineTo(p[0], p[1] - 11 * z); ctx.lineTo(p[0] + 4 * z, p[1]); ctx.stroke();
+    ellipse(p[0], p[1] - 12 * z, 5.2 * z, 5.8 * z, '#c9a85e');
+    ellipse(p[0], p[1] - 12 * z, 3.6 * z, 4 * z, '#f1ead8');
+    ellipse(p[0], p[1] - 12 * z, 2.2 * z, 2.4 * z, '#b0332b');
+    ellipse(p[0], p[1] - 12 * z, 0.9 * z, 1 * z, '#f1ead8');
+  }
+  if (era < 4) flag(worldToScreen(x + 2.85, y + 2.85), 34, TEAM_COLORS[team], G.time + b.id);
+}
+
 // Estábulo (3x3, Era III+): celeiro comprido (cumeeira em y) com o portão
 // grande no oitão da frente, porta do palheiro, feno e um cercado. III tábuas
 // vermelhas e telha · IV pedra e ardósia · V pedra lavrada.
@@ -1529,7 +1561,7 @@ const STONY = new Set(['stonetower', 'wall', 'stonegate', 'deepquarry']);
 const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
-const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.2, 20], stable: [0.2, 18],
+const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18],
   blacksmith: [0.2, 18], masonry: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
 const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142] };   // altura do alto (mesma da barra de vida)

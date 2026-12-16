@@ -494,9 +494,16 @@ function drawHealer(u, color) {
 // Lança longa: haste bem mais comprida e flâmula do time na ponta.
 function drawSoldier(u, color, era) {
   const thrust = u.attackAnim > 0 ? 4 : 0, long = cityOn(u.team, 'longspear'), tip = long ? -41 : -32;
-  line(-4 + thrust, -4, -1 + thrust + (long ? 0.3 : 0), tip, HAFT, 1.6);                         // lança
-  poly([[-1 + thrust + (long ? 0.3 : 0), tip], [-3 + thrust, tip + 4], [1 + thrust, tip + 4]], STEEL);
-  if (long) poly([[-2 + thrust, tip + 5], [-9 + thrust, tip + 7], [-2 + thrust, tip + 9]], color);   // flâmula
+  if (u.type === 'swordsman') {                                                                  // Espadachim: espada curta (golpe de cima para baixo), sem lança
+    const sw = u.attackAnim > 0 ? 6 : 0;
+    line(-6 + sw, -14 + sw * 0.4, -10 + sw * 1.3, -27 + sw * 0.3, '#d3d8dd', 2);                  // lâmina
+    line(-8.5 + sw, -15 + sw * 0.4, -3.5 + sw, -13 + sw * 0.4, '#e9b93a', 1.6);                   // guarda
+    line(-6 + sw, -14 + sw * 0.4, -5.2 + sw, -10.5 + sw * 0.4, '#5a3b22', 1.8);                   // punho
+  } else {
+    line(-4 + thrust, -4, -1 + thrust + (long ? 0.3 : 0), tip, HAFT, 1.6);                         // lança
+    poly([[-1 + thrust + (long ? 0.3 : 0), tip], [-3 + thrust, tip + 4], [1 + thrust, tip + 4]], STEEL);
+    if (long) poly([[-2 + thrust, tip + 5], [-9 + thrust, tip + 7], [-2 + thrust, tip + 9]], color);   // flâmula
+  }
   ctx.fillStyle = era <= 2 ? '#8a7558' : era === 3 ? '#8c9196' : '#aeb4ba';                       // gibão / malha / placa
   ctx.beginPath(); ctx.roundRect(-5, -18, 10, 11, 2); ctx.fill();
   ctx.fillStyle = color; ctx.fillRect(-2.5, -18, 5, 11);                                         // tabardo
@@ -536,6 +543,14 @@ function drawArcher(u, color, era) {
   } else {                                                                                  // chapéu de ferro
     ellipse(0, -22.6, 5.6, 1.5, '#9aa0a6'); ctx.fillStyle = '#9aa0a6'; ctx.beginPath(); ctx.arc(0, -22.8, 3.3, Math.PI, 0); ctx.fill();
     if (era >= 5) { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-3.3, -23.4, 6.6, 0.7); }
+  }
+  if (u.type === 'crossbow') {                                                               // Besteiro: besta de coronha reta; o arco longo não vale para ele
+    const rec = u.cooldown > 0 ? Math.min(1, u.cooldown / UNITS.crossbow.cd) : 0;
+    line(-2, -12.5, 9, -14, '#5a3b22', 2.2);                                                // coronha
+    line(8.4, -19.5, 8.4, -8.5, '#7a5530', 1.8);                                            // arco de aço curto (arco da besta)
+    ctx.strokeStyle = '#ddd'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(8.4, -19.5); ctx.lineTo(8.4 - rec * 2.5 - 0.8, -14); ctx.lineTo(8.4, -8.5); ctx.stroke();
+    if (rec < 0.6) line(2, -14.2, 10, -14.2, '#c9b48a', 1);                                 // virote armado
+    return;
   }
   const R = cityOn(u.team, 'longbow') ? 10.5 : 7, A = 1.25, cy = -14 - (R > 7 ? 1.5 : 0);
   ctx.strokeStyle = '#7a5530'; ctx.lineWidth = R > 7 ? 1.8 : 1.6;                            // arco
