@@ -299,9 +299,9 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     const edgeSea = computeSea();
     for (let i = 0; i < N * N; i++) if (G.tile[i] === 1 && !edgeSea[i]) { G.tile[i] = 0; G.blocked[i] = 0; }
     // lagos pequenos em terra, redondos e irregulares (elipse inclinada com a borda mexida por ruído),
-    // longe do mar, da borda e das Bases; no Justo cada lago ganha o par girado em meia volta
+    // longe do mar, da borda e das Bases; sem espelho (decisão do Gabriel: lagos e ilhas soltos)
     if (T.lake) {
-      const edgeNoise = makeNoise(rnd, 28 * s), count = Math.max(1, Math.round(N * N * T.lake * 1.4 / 28 / (plan ? 1 : 2)));
+      const edgeNoise = makeNoise(rnd, 28 * s), count = Math.max(1, Math.round(N * N * T.lake * 1.4 / 28));
       const nearSea = (x, y) => { for (let j = -4; j <= 4; j++) for (let k = -4; k <= 4; k++) if (inBounds(x + k, y + j) && edgeSea[tileIndex(x + k, y + j)]) return true; return false; };
       const carve = (cx, cy, a, b, ang) => {
         const R = Math.ceil(Math.max(a, b) * 1.5), c = Math.cos(ang), sn = Math.sin(ang);
@@ -309,7 +309,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
         for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
           if (x < 3 || y < 3 || x > N - 4 || y > N - 4 || distToBase(x, y) <= 10 || nearSea(x, y)) continue;
           const dx = x + 0.5 - cx, dy = y + 0.5 - cy, u = (dx * c + dy * sn) / a, v = (-dx * sn + dy * c) / b;
-          if (u * u + v * v < 1 + (edgeNoise(...(plan ? [x, y] : src(x, y))) - 0.5) * 0.9) cells.push(tileIndex(x, y));
+          if (u * u + v * v < 1 + (edgeNoise(x, y) - 0.5) * 0.9) cells.push(tileIndex(x, y));
         }
         if (cells.length >= 14) for (const i of cells) { G.tile[i] = 1; G.blocked[i] = 1; }
         return cells.length >= 14 ? cells.length : 0;
@@ -317,7 +317,6 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
       for (let k = 0, feitos = 0; feitos < count && k < count * 12; k++) {   // tenta até achar lugar (o resto do mapa ocupa muito)
         const cx = 8 + rnd() * (N - 16), cy = 8 + rnd() * (N - 16), a = 3 + rnd() * 2.6, b = a * (0.5 + rnd() * 0.4), ang = rnd() * Math.PI;
         if (!carve(cx, cy, a, b, ang)) continue;
-        if (!plan) carve(N - cx, N - cy, a, b, ang);   // giro de meia volta: a elipse não muda de ângulo
         feitos++;
       }
     }
@@ -334,8 +333,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     if (T.islands) {
       const isleNoise = makeNoise(rnd, 9 * s), isle = [], seaNow = computeSea();
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-        const [sx, sy] = src(x, y);
-        if (G.tile[tileIndex(x, y)] !== 1 || isleNoise(sx, sy) < T.islands || !seaNow[tileIndex(x, y)] || x < 2 || y < 2 || x > N - 3 || y > N - 3) continue;
+        if (G.tile[tileIndex(x, y)] !== 1 || isleNoise(x, y) < T.islands || !seaNow[tileIndex(x, y)] || x < 2 || y < 2 || x > N - 3 || y > N - 3) continue;
         let open = true;
         for (let j = -3; j <= 3 && open; j++) for (let k = -3; k <= 3; k++) if (!inBounds(x + k, y + j) || G.tile[tileIndex(x + k, y + j)] !== 1) { open = false; break; }
         if (open) isle.push(tileIndex(x, y));
