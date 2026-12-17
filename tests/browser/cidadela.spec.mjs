@@ -149,3 +149,16 @@ test('save: Cidadela, fila e Couraça voltam do save', async ({ jogo }) => {
   }, montar);
   expect(r.texto).toBe(true);
 });
+
+test('Debug construções: Cidadela nas Eras IV e V, Azul e Vermelho, espelhada, sem erro', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  await expect(jogo.locator('#showcaseBar')).toBeVisible();
+  const r = {};
+  for (const era of [3, 4, 5]) {
+    await jogo.click(`#showcaseBar [data-era="${era}"]`);
+    r[era] = await jogo.evaluate(() => { const c = window.game.G.buildings.filter(b => b.type === 'citadel'); return { n: c.length, times: [...new Set(c.map(b => b.team))].sort().join(''), flip: c.filter(b => b.flip).length }; });
+  }
+  expect(r[4]).toEqual({ n: 4, times: '01', flip: 2 });
+  expect(r[5]).toEqual({ n: 4, times: '01', flip: 2 });
+  expect(r[3].n).toBeGreaterThanOrEqual(0);   // antes da Era IV a vitrine mostra tudo ou nada: só não pode dar erro
+});

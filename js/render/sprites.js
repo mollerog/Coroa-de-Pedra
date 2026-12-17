@@ -245,7 +245,7 @@ export function drawUnit(u) {
   if (far) { drawUnitFar(u, color); ctx.restore(); return; }
   const era = u.era || (G.age ? G.age[u.team] : 1);
   if (UNITS[u.type].elite) ctx.scale(1.2, 1.2);   // elites (Cidadela): maiores que a tropa comum (sprites finais na rodada B)
-  if (u.type === 'cavalry' || u.type === 'horsearcher' || u.type === 'lancer' || u.type === 'royalknight') { drawCavalry(u, color, era); if (u.type === 'royalknight') { ctx.fillStyle = '#e7b53c'; ctx.fillRect(-1.5, -38, 3, 5); } ctx.restore(); return; }
+  if (u.type === 'cavalry' || u.type === 'horsearcher' || u.type === 'lancer' || u.type === 'royalknight') { drawCavalry(u, color, era); ctx.restore(); return; }
   if (u.type === 'scout') { drawScout(u, color, era); ctx.restore(); return; }
   if (u.type === 'catapult' || u.type === 'bombard') { drawSiege(u, color); ctx.restore(); return; }
   const step = Math.sin(G.time * 13 + u.id), legSwing = u.walking ? step * 2.6 : 0;
@@ -257,7 +257,8 @@ export function drawUnit(u) {
   if (u.walking) ctx.translate(0, -Math.abs(step) * 0.9);   // o corpo sobe a cada passo
 
   if (u.type === 'villager') drawVillager(u, color, era, u.walking ? step : 0);
-  else if (u.type === 'soldier' || u.type === 'swordsman' || u.type === 'champion') { drawSoldier(u, color, era); if (u.type === 'champion') { ctx.fillStyle = '#e7b53c'; ctx.fillRect(-1.5, -41, 3, 6); ctx.fillRect(-5, -23, 10, 2); } }
+  else if (u.type === 'champion') drawChampion(u, color);
+  else if (u.type === 'soldier' || u.type === 'swordsman') drawSoldier(u, color, era);
   else if (u.type === 'healer') drawHealer(u, color);
   else if (u.type === 'arquebus') drawArquebus(u, color);
   else drawArcher(u, color, era);
@@ -281,6 +282,7 @@ function drawUnitFar(u, color) {
     ctx.fillStyle = SKIN; ctx.fillRect(-2.5, -27, 5, 5);
     if (u.type === 'horsearcher') { ctx.fillStyle = '#7a4a22'; ctx.fillRect(4, -26, 2, 12); }   // arco
     if (u.type === 'lancer' || u.type === 'royalknight') { ctx.fillStyle = '#8a6a45'; ctx.fillRect(2.5, -40, 1.8, 30); }    // lança
+    if (u.type === 'royalknight') { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-2.5, -29, 5, 2); ctx.fillRect(-9, -8, 18, 1.5); }   // pluma e manta douradas
     return;
   }
   if (u.type === 'catapult' || u.type === 'bombard') {
@@ -292,6 +294,7 @@ function drawUnitFar(u, color) {
   ctx.fillStyle = '#3b2c20'; ctx.fillRect(-3.5, -8, 7, 8);    // pernas
   ctx.fillStyle = color; ctx.fillRect(-4.5, -17, 9, 10);      // túnica
   ctx.fillStyle = SKIN; ctx.fillRect(-3, -23, 6, 6);          // cabeça
+  if (u.type === 'champion') { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-3, -24.5, 6, 1.6); ctx.fillStyle = '#c4cad1'; ctx.fillRect(4, -20, 3, 12); }   // pluma dourada e escudo
   const a = FAR_ARM[u.type];
   if (a) { ctx.fillStyle = a[4]; ctx.fillRect(a[0], a[1], a[2], a[3]); }
   if (u.carry && u.carryType) { ctx.fillStyle = CARRY_COLORS[u.carryType]; ctx.fillRect(-8.5, -18, 4.5, 8); }
@@ -524,6 +527,31 @@ function drawSoldier(u, color, era) {
   ctx.fill(); ctx.stroke();
 }
 
+// Campeão (elite da Cidadela): armadura de placas completa, elmo fechado com cimeira e pluma do time,
+// ombreiras e friso dourados, escudo grande e montante de duas mãos (golpe de cima para baixo ao atacar).
+const GOLD = '#e9b93a', PLATE = '#c4cad1', PLATE_DK = '#9aa1a9';
+function drawChampion(u, color) {
+  const sw = u.attackAnim > 0 ? 1 : 0;
+  ctx.save(); ctx.translate(-5.5, -14); ctx.rotate(sw ? 1.0 : -0.32);                              // montante
+  line(0, 0, 0, -24, '#e3e7eb', 2.6); line(0, -2, 0, -22, '#f6f8fa', 0.8);                         // lâmina com fio claro
+  poly([[-0.9, -24], [0.9, -24], [0, -27.5]], '#e3e7eb');
+  line(-3.4, -1.5, 3.4, -1.5, GOLD, 1.9); line(0, 0.5, 0, 4, '#5a3b22', 2.2); circle(0, 4.6, 1.1, GOLD);   // guarda, punho e pomo
+  ctx.restore();
+  ctx.fillStyle = PLATE; ctx.beginPath(); ctx.roundRect(-5.8, -19.5, 11.6, 13, 2.5); ctx.fill();   // couraça
+  ctx.fillStyle = PLATE_DK; ctx.fillRect(-5.8, -9.5, 11.6, 1.4);
+  ctx.fillStyle = color; ctx.fillRect(-2.6, -19.5, 5.2, 13);                                        // tabardo do time
+  ctx.fillStyle = GOLD; ctx.fillRect(-2.6, -19.5, 5.2, 0.9); ctx.fillRect(-5.8, -12.4, 11.6, 1.1);  // friso e cinto
+  for (const sx of [-5.9, 5.9]) { circle(sx, -18.6, 2.7, PLATE); ctx.strokeStyle = GOLD; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(sx, -18.6, 2.7, 0, Math.PI * 2); ctx.stroke(); }   // ombreiras
+  ctx.fillStyle = PLATE; ctx.beginPath(); ctx.roundRect(-4.4, -29, 8.8, 10.4, 2); ctx.fill();       // elmo fechado
+  ctx.fillStyle = '#23262a'; ctx.fillRect(0.2, -25.2, 4.2, 1); ctx.fillRect(2.2, -24.4, 0.9, 3);   // viseira em cruz
+  ctx.fillStyle = GOLD; ctx.fillRect(-4.4, -29, 8.8, 1); ctx.fillRect(-0.5, -29.8, 1, 10.8);        // cimeira
+  poly([[-0.6, -29.8], [-5.2, -34.5], [-3.6, -36.5], [0.9, -30.6]], color);                         // pluma do time
+  poly([[-0.6, -29.8], [-5.2, -34.5], [-4.6, -35.2]], GOLD);
+  ctx.fillStyle = color; ctx.strokeStyle = GOLD; ctx.lineWidth = 1.3; ctx.beginPath();               // escudo grande
+  ctx.moveTo(2, -18); ctx.lineTo(10.2, -18); ctx.lineTo(10.2, -10.5); ctx.lineTo(6.1, -3.5); ctx.lineTo(2, -10.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = GOLD; ctx.fillRect(5.6, -16.5, 1, 9);
+}
+
 // Arqueiro (5B): túnica do time, capuz escuro do time (I–III) ou chapéu de
 // ferro (IV–V). Arco longo: o arco passa da cabeça. No combate, a corda
 // vai sendo puxada enquanto a recarga corre, com a flecha encaixada;
@@ -628,16 +656,20 @@ function drawCavalry(u, color, era) {
   ellipse(13.5, -23, 4.6, 2.6, coat);
   poly([[7, -16], [9, -25], [11, -25], [9, -15]], '#3b2716');            // crina
   circle(14.5, -24, 0.8, '#1a1a1a');                                    // olho
-  if (u.type === 'cavalry' && cityOn(u.team, 'barding')) {              // Barda (só o Cavaleiro)
+  const royal = u.type === 'royalknight';
+  if ((u.type === 'cavalry' && cityOn(u.team, 'barding')) || royal) {   // Barda (Cavaleiro com a pesquisa; o Cavaleiro real sempre, dourada)
     poly([[7.5, -15.5], [9.5, -23.5], [12.6, -23.5], [11.6, -13.5]], '#b4bac1');   // pescoço
     poly([[10.6, -24.4], [16.8, -24], [17.4, -22], [11.4, -21.6]], '#9aa0a6');      // testeira
     ctx.fillStyle = '#9aa0a6'; ctx.beginPath(); ctx.ellipse(8.5, -11.5, 3.4, 4.4, 0, 0, Math.PI * 2); ctx.fill();   // peitoral
     ctx.fillStyle = color; ctx.fillRect(8, -21, 3.8, 1.1);
+    if (royal) { ctx.fillStyle = GOLD; ctx.fillRect(7.6, -14, 4.6, 0.9); poly([[16.4, -24.2], [18.4, -25.6], [17.8, -22.6]], GOLD); }   // friso do peitoral e crista da testeira
   }
   // manta na cor do time (cai mais nas eras altas)
   const drape = era >= 4 ? 9.5 : 7;
-  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-6, -17, 12, drape, 2); ctx.fill();
-  ctx.fillStyle = era >= 5 ? '#e9b93a' : 'rgba(255,255,255,.6)'; ctx.fillRect(-6, -18.5 + drape, 12, 1.2);
+  const dr = royal ? drape + 2.5 : drape;   // o Cavaleiro real tem a manta mais comprida e com franja dourada
+  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-6, -17, 12, dr, 2); ctx.fill();
+  if (royal) { ctx.fillStyle = GOLD; for (let k = 0; k < 6; k++) ctx.fillRect(-5.6 + k * 2, -17 + dr, 1.1, 1.8); ctx.fillRect(-6, -17, 12, 0.9); }
+  if (!royal) { ctx.fillStyle = era >= 5 ? '#e9b93a' : 'rgba(255,255,255,.6)'; ctx.fillRect(-6, -18.5 + drape, 12, 1.2); }
   // cavaleiro
   if (archer) {                                                          // arqueiro: couro (I–III), malha (IV–V)
     ctx.fillStyle = '#6b4a2b'; ctx.fillRect(-6.5, -30, 2.6, 8);                                   // aljava
@@ -666,6 +698,10 @@ function drawCavalry(u, color, era) {
     ctx.fillStyle = '#2a2d31'; ctx.fillRect(0.4, -32.4, 3.3, 0.9);
   } else { ctx.fillStyle = '#a7adb3'; ctx.beginPath(); ctx.arc(0, -31, 3.8, Math.PI, 0); ctx.fill(); }
   ctx.fillStyle = color; ctx.fillRect(-0.8, era >= 4 ? -38.5 : -36.5, 1.6, 3);   // pluma
+  if (royal) {                                                            // elmo coroado: friso dourado e pluma alta com o time e o ouro
+    ctx.fillStyle = GOLD; ctx.fillRect(-3.7, -35, 7.4, 1); ctx.fillRect(-3.7, -28.6, 7.4, 0.8);
+    poly([[-0.8, -38.5], [-5.5, -43], [-3.8, -45], [0.9, -39.6]], color); poly([[-0.8, -38.5], [-5.5, -43], [-4.8, -43.8]], GOLD);
+  }
   if (lancer) {
     // lança: em pé com flâmula; abaixada para a frente quando a carga está pronta
     const poke = u.attackAnim > 0 ? 3 : 0;
@@ -678,7 +714,8 @@ function drawCavalry(u, color, era) {
       poly([[4.9, -48], [5.6, -52.5], [6.1, -48]], '#dfe3e8');                                        // ponta
       poly([[5.4, -46], [11, -44.4], [5.3, -42.6]], color);                                           // flâmula
     }
-    ctx.fillStyle = '#8c9196'; ctx.beginPath(); ctx.ellipse(-4, -21, 2.6, 3.6, 0, 0, Math.PI * 2); ctx.fill();   // escudo pequeno
+    ctx.fillStyle = royal ? GOLD : '#8c9196'; ctx.beginPath(); ctx.ellipse(-4, -21, royal ? 3.1 : 2.6, royal ? 4.2 : 3.6, 0, 0, Math.PI * 2); ctx.fill();   // escudo pequeno (dourado no Cavaleiro real)
+    if (royal) { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(-4, -21, 1.7, 2.6, 0, 0, Math.PI * 2); ctx.fill(); }
     return;
   }
   // espada (desce quando ataca)

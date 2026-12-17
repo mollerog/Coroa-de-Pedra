@@ -1733,20 +1733,22 @@ function drawCitadel(b) {
     box(tx, ty, TW, TW, h, M);
     if (full) { box(tx - 0.04, ty - 0.04, TW + 0.08, TW + 0.08, 1.4, ASHLAR, h * 0.5); panelL(tx, tx + TW, ty + TW + 0.002, h - 3.4, h - 2, GILT[1]); panelR(tx + TW + 0.002, ty, ty + TW, h - 3.4, h - 2, GILT[2]); }
     windowL(tx + TW / 2, ty + TW + 0.003, h * 0.45, h * 0.45 + 5, 0.14);
+    banner(tx + TW / 2, ty + TW + 0.005, h - 3, 5, team, full);   // estandarte do time em cada torre
     pyramid(tx - 0.1, ty - 0.1, TW + 0.2, TW + 0.2, h, full ? 17 : 13, RF[0], RF[1]);
     if (full) finial(tx + TW / 2, ty + TW / 2, h + 17 + 9);
   };
   if (full) tower(X, Y, HT);
   // menagem no centro
-  const KW = full ? 2.1 : 1.5, kx = X + (S - KW) / 2, ky = Y + (S - KW) / 2 - 0.1, KH = full ? 40 : 34;
+  const KW = full ? 2.1 : 1.5, kx = X + (S - KW) / 2, ky = Y + (S - KW) / 2 - 0.1, KH = full ? 46 : 34;
   box(kx, ky, KW, KW, KH, M);
   if (full) {
     box(kx - 0.04, ky - 0.04, KW + 0.08, KW + 0.08, 1.4, ASHLAR, KH * 0.5);
-    box(kx + 0.3, ky + 0.3, KW - 0.6, KW - 0.6, 22, M, KH);
+    box(kx + 0.3, ky + 0.3, KW - 0.6, KW - 0.6, 26, M, KH);
+    for (const c of [0.62, 1.05, 1.48]) windowL(kx + c, ky + KW - 0.3 + 0.003, KH + 6, KH + 16, 0.14);   // janelas do andar de cima
     for (const c of [0.62, 1.05, 1.48]) { windowL(kx + c, ky + KW + 0.003, 10, 16, 0.16); }
-    panelL(kx + 0.3, kx + KW - 0.3, ky + KW - 0.3 + 0.002, KH + 17, KH + 19, GILT[1]); panelR(kx + KW - 0.3 + 0.002, ky + 0.3, ky + KW - 0.3, KH + 17, KH + 19, GILT[2]);
-    pyramid(kx + 0.2, ky + 0.2, KW - 0.4, KW - 0.4, KH + 22, 20, RF[0], RF[1]);
-    finial(kx + KW / 2, ky + KW / 2, KH + 22 + 20 + 9);
+    panelL(kx + 0.3, kx + KW - 0.3, ky + KW - 0.3 + 0.002, KH + 21, KH + 23, GILT[1]); panelR(kx + KW - 0.3 + 0.002, ky + 0.3, ky + KW - 0.3, KH + 21, KH + 23, GILT[2]);
+    pyramid(kx + 0.2, ky + 0.2, KW - 0.4, KW - 0.4, KH + 26, 22, RF[0], RF[1]);
+    finial(kx + KW / 2, ky + KW / 2, KH + 26 + 22 + 9);
     banner(kx + KW / 2, ky + KW + 0.004, KH - 1, 9, team, true);
   } else {
     for (const c of [0.5, 0.95]) windowL(kx + c, ky + KW + 0.003, 14, 20, 0.14);
@@ -1764,7 +1766,16 @@ function drawCitadel(b) {
   panelL(gx - 0.07, gx + gw + 0.07, Y + S + 0.001, 0, Hf - 2.4, era >= 5 ? GILT[0] : TEAM_COLORS[team]);
   panelL(gx, gx + gw, Y + S + 0.002, 0, Hf - 3.2, '#26180f');
   if (full) { for (let i = 0.3; i < S - 0.4; i += 0.62) if (i + 0.32 < gx - X - 0.1 || i > gx - X + gw + 0.1) box(X + i, wy, 0.32, t, 3, M, Hf); for (let j = 0.3; j < S - 0.4; j += 0.62) box(X + S - t, Y + TW + j - 0.3, t, 0.32, 3, M, Hf); }
-  if (full) tower(X + S - TW, Y + S - TW, HT - 4);
+  if (full) {   // portaria: duas torrinhas ladeando o portão
+    for (const gxx of [gx - 0.8, gx + gw + 0.05]) {
+      const gy = wy - 0.25, gwid = 0.75, gh = 30;
+      box(gxx, gy, gwid, gwid, gh, M); box(gxx - 0.04, gy - 0.04, gwid + 0.08, gwid + 0.08, 1.2, ASHLAR, gh * 0.5);
+      panelL(gxx, gxx + gwid, gy + gwid + 0.002, gh - 3, gh - 1.8, GILT[1]); panelR(gxx + gwid + 0.002, gy, gy + gwid, gh - 3, gh - 1.8, GILT[2]);
+      windowL(gxx + gwid / 2, gy + gwid + 0.003, 15, 21, 0.12);
+      pyramid(gxx - 0.08, gy - 0.08, gwid + 0.16, gwid + 0.16, gh, 12, RF[0], RF[1]); finial(gxx + gwid / 2, gy + gwid / 2, gh + 12 + 9);
+    }
+    tower(X + S - TW, Y + S - TW, HT - 4);
+  }
   // anel da Era IV: lado da frente (sul/leste), depois do prédio
   if (!full) { pile(x + 1.6, y + 5.3, 1); scaffold(x + 3.0, y + 5.0, 15); pile(x + 5.2, y + 4.6, 0); pile(x + 5.25, y + 3.3, 1); }
 }
