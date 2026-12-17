@@ -87,6 +87,9 @@ export const MAP_TYPES = {
   // seria lago). Cinco formas pré-definidas, todas giradas em meia volta no Justo.
   // `sea` = forma; `beach` = largura máxima da praia de areia. Só o que a Base alcança a pé
   // continua terra (o resto vira mar: sem ilha inalcançável enquanto não há barco de transporte).
+  // Mar solto: sorteado pela semente (1 a 3 trechos de mar, cantos livres e bordas), SEM espelho:
+  // um lado pode ter mais mar que o outro. O terreno Justo continua espelhando só matas e recursos.
+  sea_free: { name: 'Mar solto', hint: 'canto e/ou lateral, sem espelho', letter: 'M', sea: 'free', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
   sea_corner: { name: 'Canto', hint: 'mar nos dois cantos livres', letter: 'C', sea: 'corner', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
   sea_side: { name: 'Lateral', hint: 'mar nas bordas, largo ao fundo', letter: 'B', sea: 'side', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
   sea_strait: { name: 'Estreito', hint: 'duas baías quase se encontram', letter: 'E', sea: 'strait', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
@@ -220,6 +223,39 @@ function seaAt(kind, u, v, n, m) {
   return false;
 }
 
+// Mar solto: sorteia 1 a 3 trechos. Canto = só os cantos livres (esquerda e direita da tela);
+// lado = trecho de uma das 4 bordas, que nunca chega à ponta onde fica uma Base.
+function planFreeSea(rnd) {
+  const r = rnd(), count = r < 0.45 ? 1 : r < 0.85 ? 2 : 3, used = new Set(), list = [];
+  for (let tries = 0; list.length < count && tries < 20; tries++) {
+    if (rnd() < 0.4) {
+      const c = rnd() < 0.5 ? [0, 1] : [1, 0], key = 'c' + c;
+      if (used.has(key)) continue;
+      used.add(key); list.push({ k: 'corner', cx: c[0], cy: c[1], R: 0.28 + rnd() * 0.17 });
+    } else {
+      const e = Math.floor(rnd() * 4), key = 'e' + e;
+      if (used.has(key)) continue;
+      used.add(key);
+      // s corre ao longo da borda; a ponta da Base fica em s = 0 (bordas 0 e 1) ou s = 1 (bordas 2 e 3)
+      const lo = e < 2 ? 0.28 : 0, hi = e < 2 ? 1 : 0.72, len = Math.min(hi - lo, 0.4 + rnd() * 0.45);
+      let s0 = lo + rnd() * (hi - lo - len);
+      if (rnd() < 0.5) s0 = e < 2 ? hi - len : lo;   // encosta no canto livre
+      list.push({ k: 'side', e, s0, s1: s0 + len, W: 0.1 + rnd() * 0.14, freeLo: e >= 2 && s0 <= lo + 1e-6, freeHi: e < 2 && s0 + len >= hi - 1e-6 });
+    }
+  }
+  return list;
+}
+function freeSeaAt(list, u, v, n, m) {
+  n -= 0.5; m -= 0.5;
+  for (const f of list) {
+    if (f.k === 'corner') { if (Math.hypot(u - f.cx, v - f.cy) < f.R + n * 0.2 + m * 0.07) return true; continue; }
+    const d = f.e === 0 ? u : f.e === 1 ? v : f.e === 2 ? 1 - u : 1 - v, sp = f.e === 0 || f.e === 2 ? v : u;
+    const t = (f.freeLo ? 1 : sstep(0, 0.16, sp - f.s0)) * (f.freeHi ? 1 : sstep(0, 0.16, f.s1 - sp));
+    if (t > 0 && d < f.W * t * (1 + n * 1.2) + m * 0.04 * (t > 0.2 ? 1 : 0)) return true;
+  }
+  return false;
+}
+
 // Tenta gerar um mapa. Devolve false se os dois castelos ficaram
 // sem caminho entre si (aí o main.js tenta outra semente).
 // fair = terreno Justo: água e matas da metade do Vermelho são o espelho
@@ -250,8 +286,13 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   // fica terra o que a Base alcança a pé, e a praia de areia cresce em volta
   if (T.sea) {
     const coarse = makeNoise(rnd, 5 * s), fine = makeNoise(rnd, 12 * s), beachNoise = makeNoise(rnd, 16 * s);
+    const plan = T.sea === 'free' ? planFreeSea(rnd) : null;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const [sx, sy] = src(x, y), i = tileIndex(x, y);
+      if (plan) {   // solto: coordenadas e ruído da própria casa, nada de espelho
+        if (distToBase(x, y) > 10 && freeSeaAt(plan, (x + 0.5) / N, (y + 0.5) / N, coarse(x, y), fine(x, y))) { G.tile[i] = 1; G.blocked[i] = 1; }
+        continue;
+      }
       let u = (sx + 0.5) / N, v = (sy + 0.5) / N;
       if (u + v > 1) { u = 1 - u; v = 1 - v; }   // Livre: a forma do Vermelho é a do Azul girada, só o ruído é outro
       if (distToBase(x, y) > 10 && seaAt(T.sea, u, v, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; }
@@ -268,6 +309,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     }
     if (!seen[tileIndex(ENEMY_KEEP[0] + 1, ENEMY_KEEP[1] + 1)]) return false;   // as Bases não se alcançam a pé
     for (let i = 0; i < N * N; i++) if (!seen[i] && G.tile[i] !== 1) { G.tile[i] = 1; G.blocked[i] = 1; }
+    if (plan) { let w = 0; for (let i = 0; i < N * N; i++) if (G.tile[i] === 1) w++; if (w < N * N * 0.08) return false; }   // mar pequeno demais: próxima semente
     // praia: até T.beach casas de areia em volta do mar, a borda de fora irregular
     const dist = new Uint8Array(N * N).fill(9);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
