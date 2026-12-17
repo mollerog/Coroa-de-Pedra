@@ -39,7 +39,7 @@ export const prefs = {
   get terrain() { return localStorage.getItem('cp_terrain') !== 'free'; },
   set terrain(v) { localStorage.setItem('cp_terrain', v ? 'fair' : 'free'); },
   // Tipo de mapa (MAP_TYPES em map.js): 'lakes' (padrão), 'plains', 'desert' ou 'river'
-  get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert', 'river', 'sea_free', 'sea_corner', 'sea_side', 'sea_strait', 'sea_peninsula'].includes(v) ? v : 'lakes'; },
+  get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert', 'river', 'sea_edge', 'sea_free', 'sea_corner', 'sea_side', 'sea_strait', 'sea_peninsula'].includes(v) ? v : 'lakes'; },
   set mapType(v) { localStorage.setItem('cp_type', v); },
   // Mapas salvos: [{ code, name, gen, at }], o mais novo primeiro
   get maps() { try { const v = JSON.parse(localStorage.getItem('cp_maps')); return Array.isArray(v) ? v : []; } catch { return []; } },

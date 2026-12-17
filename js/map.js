@@ -87,6 +87,9 @@ export const MAP_TYPES = {
   // seria lago). Cinco formas pré-definidas, todas giradas em meia volta no Justo.
   // `sea` = forma; `beach` = largura máxima da praia de areia. Só o que a Base alcança a pé
   // continua terra (o resto vira mar: sem ilha inalcançável enquanto não há barco de transporte).
+  // Mar de lado: modelo novo, sorteado pela semente. Cada uma das 4 bordas pode ter mar, ou não (até nenhum
+  // mar), de tamanho pequeno, médio ou grande, no meio da borda e nunca na quina; mais lagos e rios.
+  sea_edge: { name: 'Mar de lado', hint: 'mar pelas laterais, às vezes nenhum', letter: 'S', sea: 'edge', beach: 3, lake: 0.012, rivers: true, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
   // Mar solto: sorteado pela semente (1 a 3 trechos de mar, cantos livres e bordas), SEM espelho:
   // um lado pode ter mais mar que o outro. O terreno Justo continua espelhando só matas e recursos.
   sea_free: { name: 'Mar solto', hint: 'canto e/ou lateral, sem espelho', letter: 'M', sea: 'free', beach: 3, lake: 0.012, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
@@ -243,6 +246,20 @@ function planFreeSea(rnd) {
   }
   return list;
 }
+// Mar de lado: cada borda sorteia nenhum / pequeno / médio / grande; o trecho fica no meio da borda (longe das quinas)
+function planEdgeSea(rnd) {
+  const list = [];
+  for (let e = 0; e < 4; e++) {
+    const r = rnd();
+    if (r < 0.32) continue;
+    const size = r < 0.57 ? 0 : r < 0.82 ? 1 : 2;   // 0 pequeno, 1 médio, 2 grande
+    const len = [0.2 + rnd() * 0.1, 0.34 + rnd() * 0.16, 0.55 + rnd() * 0.2][size], W = [0.06 + rnd() * 0.04, 0.1 + rnd() * 0.07, 0.17 + rnd() * 0.08][size];
+    const lo = e < 2 ? 0.3 : 0.1, hi = e < 2 ? 0.9 : 0.7;   // a ponta da Base fica de fora; a quina livre também
+    const room = Math.max(0, hi - lo - len), s0 = lo + rnd() * room;
+    list.push({ k: 'side', e, s0, s1: s0 + Math.min(len, hi - lo), W, freeLo: false, freeHi: false });
+  }
+  return list;
+}
 function freeSeaAt(list, u, v, n, m) {
   n -= 0.5; m -= 0.5;
   for (const f of list) {
@@ -283,8 +300,8 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   // Mar: forma pelo ruído na casa "dona" (no Justo o Vermelho é o giro do Azul); depois só
   // fica terra o que a Base alcança a pé, e a praia de areia cresce em volta
   if (T.sea) {
-    const coarse = makeNoise(rnd, 5 * s), fine = makeNoise(rnd, 12 * s), beachNoise = makeNoise(rnd, 16 * s);
-    const plan = T.sea === 'free' ? planFreeSea(rnd) : null;
+    const coarse = makeNoise(rnd, 5 * s), fine = makeNoise(rnd, 12 * s), beachNoise = makeNoise(rnd, 16 * s), edgeNoise2 = makeNoise(rnd, 28 * s);
+    const plan = T.sea === 'free' ? planFreeSea(rnd) : T.sea === 'edge' ? planEdgeSea(rnd) : null;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const [sx, sy] = src(x, y), i = tileIndex(x, y);
       if (plan) {   // solto: coordenadas e ruído da própria casa, nada de espelho
@@ -301,7 +318,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     // lagos pequenos em terra, redondos e irregulares (elipse inclinada com a borda mexida por ruído),
     // longe do mar, da borda e das Bases; sem espelho (decisão do Gabriel: lagos e ilhas soltos)
     if (T.lake) {
-      const edgeNoise = makeNoise(rnd, 28 * s), count = Math.max(1, Math.round(N * N * T.lake * 1.4 / 28));
+      const edgeNoise = makeNoise(rnd, 28 * s), count = T.sea === 'edge' ? Math.round(N * N * T.lake * 1.4 / 28 * rnd() * 2.4) : Math.max(1, Math.round(N * N * T.lake * 1.4 / 28));
       const nearSea = (x, y) => { for (let j = -4; j <= 4; j++) for (let k = -4; k <= 4; k++) if (inBounds(x + k, y + j) && edgeSea[tileIndex(x + k, y + j)]) return true; return false; };
       const carve = (cx, cy, a, b, ang) => {
         const R = Math.ceil(Math.max(a, b) * 1.5), c = Math.cos(ang), sn = Math.sin(ang);
@@ -319,6 +336,45 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
         if (!carve(cx, cy, a, b, ang)) continue;
         feitos++;
       }
+    }
+    // rios sinuosos: saem da beira do mar e entram na terra por um caminho de passos curtos com curva sorteada,
+    // estreitos (~2 casas), terminam num lagozinho ou somem; soltos (sem espelho) e nunca perto das Bases
+    const riv = new Uint8Array(N * N);
+    if (T.rivers) {
+      const shore = [];
+      for (let y = 4; y < N - 4; y++) for (let x = 4; x < N - 4; x++) {
+        if (G.tile[tileIndex(x, y)] === 1 || distToBase(x, y) <= 14) continue;
+        if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => edgeSea[tileIndex(x + dx, y + dy)])) shore.push([x, y]);
+      }
+      const stamp = (px, py, r) => {
+        for (let y = Math.floor(py - r - 1); y <= py + r + 1; y++) for (let x = Math.floor(px - r - 1); x <= px + r + 1; x++) {
+          if (x < 2 || y < 2 || x > N - 3 || y > N - 3 || distToBase(x, y) <= 10) continue;
+          if (Math.hypot(x + 0.5 - px, y + 0.5 - py) <= r) { const i = tileIndex(x, y); if (G.tile[i] !== 1) riv[i] = 1; }
+        }
+      };
+      const nRivers = rnd() < 0.5 ? 1 : 2, f = Math.sqrt(s);
+      for (let k = 0; k < nRivers && shore.length; k++) {
+        const [sx0, sy0] = shore[Math.floor(rnd() * shore.length)];
+        const tx = 8 + rnd() * (N - 16), ty = 8 + rnd() * (N - 16);
+        let px = sx0 + 0.5, py = sy0 + 0.5, ang = Math.atan2(ty - py, tx - px);
+        const len = (16 + rnd() * 18) * f * 1.6, w0 = 1.0 + rnd() * 0.5;
+        let ok = true, walked = 0;
+        for (let st = 0; st < len / 0.7; st++) {
+          ang += (rnd() - 0.5) * 0.9 + 0.12 * Math.sin(st * 0.18 + k);   // curva sorteada, com onda lenta
+          px += Math.cos(ang) * 0.7; py += Math.sin(ang) * 0.7; walked += 0.7;
+          if (px < 3 || py < 3 || px > N - 3 || py > N - 3 || distToBase(px, py) <= 12) { ok = walked > 8; break; }
+          stamp(px, py, (w0 * (1 - 0.35 * walked / len)) * 0.9);
+        }
+        if (ok && rnd() < 0.65) {   // lagozinho na ponta do rio
+          const a = 2.2 + rnd() * 1.6, b = a * (0.6 + rnd() * 0.3), an = rnd() * Math.PI, c = Math.cos(an), sn = Math.sin(an);
+          for (let y = Math.floor(py - 6); y <= py + 6; y++) for (let x = Math.floor(px - 6); x <= px + 6; x++) {
+            if (x < 3 || y < 3 || x > N - 4 || y > N - 4 || distToBase(x, y) <= 10 || G.tile[tileIndex(x, y)] === 1) continue;
+            const dx = x + 0.5 - px, dy = y + 0.5 - py, u = (dx * c + dy * sn) / a, v = (-dx * sn + dy * c) / b;
+            if (u * u + v * v < 1 + (edgeNoise2(x, y) - 0.5) * 0.8) riv[tileIndex(x, y)] = 1;
+          }
+        }
+      }
+      for (let i = 0; i < N * N; i++) if (riv[i]) { G.tile[i] = 1; G.blocked[i] = 1; }
     }
     const seen = new Uint8Array(N * N), q = [PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2];
     seen[tileIndex(q[0], q[1])] = 1;
@@ -341,8 +397,8 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
       KEEPOUT = new Uint8Array(N * N);
       for (const i of isle) { G.tile[i] = 0; G.blocked[i] = 0; KEEPOUT[i] = 1; }
     }
-    const seaFinal = computeSea();   // praia larga só no mar; lago leva a faixa de 1 casa de sempre
-    if (plan) { let w = 0; for (let i = 0; i < N * N; i++) if (seaFinal[i]) w++; if (w < N * N * 0.07) return false; }   // mar pequeno demais: próxima semente
+    const seaFinal = computeSea(); for (let i = 0; i < N * N; i++) if (riv[i]) seaFinal[i] = 0;   // praia larga só no mar; lago leva a faixa de 1 casa de sempre
+    if (T.sea === 'free') { let w = 0; for (let i = 0; i < N * N; i++) if (seaFinal[i]) w++; if (w < N * N * 0.07) return false; }   // mar pequeno demais: próxima semente
     // praia: até T.beach casas de areia em volta do mar, a borda de fora irregular
     const dist = new Uint8Array(N * N).fill(9);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {

@@ -221,7 +221,7 @@ for (const n of TAMANHOS) {
 
 // Mar (etapa 1): água ligada à borda, espelhada, sem lago solto, Bases se alcançam a pé
 import { computeSea } from '../../js/map.js';
-const MARES = { sea_free: 'M', sea_corner: 'C', sea_side: 'B', sea_strait: 'E', sea_peninsula: 'N' };
+const MARES = { sea_edge: 'S', sea_free: 'M', sea_corner: 'C', sea_side: 'B', sea_strait: 'E', sea_peninsula: 'N' };
 for (const [tipo, letra] of Object.entries(MARES)) for (const n of TAMANHOS) {
   test(`Mar ${tipo} (${n}): tem mar na borda, só lagos pequenos, espelhado e com caminho`, () => {
     let boas = 0, tentadas = 0, pct = 0;
@@ -235,12 +235,12 @@ for (const [tipo, letra] of Object.entries(MARES)) for (const n of TAMANHOS) {
       let agua = 0, marN = 0, desvio = 0;
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
         const i = y * N + x, j = (N - 1 - y) * N + (N - 1 - x);
-        if (tipo !== 'sea_free' && (t[i] === 1) !== (t[j] === 1)) desvio++;   // lagos e ilhas são soltos de propósito, o resto do mar é espelhado
+        if (tipo !== 'sea_free' && tipo !== 'sea_edge' && (t[i] === 1) !== (t[j] === 1)) desvio++;   // lagos e ilhas são soltos de propósito, o resto do mar é espelhado
         if (t[i] === 1) { agua++; marN += mar[i]; }
       }
       assert.ok(desvio <= N * N * 0.22, `mar não espelha: ${desvio} casas diferentes (semente ${seed})`);
       assert.ok(agua - marN <= N * N * 0.08, `lagos demais no mapa de mar (${agua - marN} casas, semente ${seed})`);   // lagos pequenos são de propósito
-      assert.ok(marN / (N * N) > 0.07, `pouco mar: ${(marN / N / N * 100).toFixed(1)}%`);
+      if (tipo !== 'sea_edge') assert.ok(marN / (N * N) > 0.07, `pouco mar: ${(marN / N / N * 100).toFixed(1)}%`);
       pct += agua / (N * N);
       assert.equal(caminhoReto(), true, `sem caminho entre as bases (semente ${seed})`);
       const casa = new Map(G.resources.map(r => [`${r.x},${r.y}`, r.type]));
