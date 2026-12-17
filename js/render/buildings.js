@@ -53,7 +53,7 @@ function drawBody(b) {
   // Pesquisa "Muralhas de pedra" em andamento: a pedra sobe em toda a madeira
   const rise = UPGRADE[b.type] && G.wallRise && G.wallRise[b.team];
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
-  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, tower: drawTower,
+  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, library: drawLibrary, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, watch: drawWatch, outpost: drawOutpost, citadel: drawCitadel, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
@@ -484,6 +484,34 @@ function drawMasonryShop(b) {
     box(x + 1.3, y + 0.215, 0.015, 0.015, 15, ROPE, 21.5);
     box(x + 1.27, y + 0.2, 0.08, 0.08, 4, M, 17.5);
   }
+}
+
+// Biblioteca (2x2, Era III+): salão comprido de janelas altas (vitral), lanterna de luz na cumeeira
+// (IV–V) e, no pátio, mesa de leitura com livros. III enxaimel e telha · IV pedra e ardósia · V pedra lavrada e dourado.
+const BOOK_RED = faces('#7a2f2f'), BOOK_BLUE = faces('#2f4f7a'), BOOK_PAGE = faces('#efe3c2');
+function drawLibrary(b) {
+  const { x, y, team } = b, era = Math.max(3, eraOf(b));
+  floor(x, y, 2, 2, SHADOW);
+  floor(x + 0.08, y + 0.08, 1.84, 1.84, 'rgba(176,156,120,.45)');   // pátio de cascalho
+  const X = x + 0.2, Y = y + 0.12, W = 1.4, D = 0.95, F = Y + D, R = X + W, H = [0, 0, 0, 15, 17, 20][era];
+  eraBody(era, X, Y, W, D, H);
+  const RF = eraRoof(era);
+  gable(X - 0.1, Y - 0.1, W + 0.2, D + 0.2, H, 10, RF[0], RF[1], eraEnd(era), 'x');
+  eraDoor(era, team, X + W / 2, 0.15, F, 9);
+  for (const c of [X + 0.22, X + 0.44, X + 0.96, X + 1.18]) windowL(c, F + 0.003, 4.5, 12.5, 0.1);   // janelas altas de cada lado do portal
+  windowR(R + 0.003, Y + D / 2, 5, 12.5, 0.18);
+  if (era >= 4) {   // lanterna na cumeeira
+    const M = era >= 5 ? ASHLAR : STONE;
+    box(X + W / 2 - 0.14, Y + D / 2 - 0.14, 0.28, 0.28, 7, M, H + 7);
+    panelL(X + W / 2 - 0.08, X + W / 2 + 0.08, Y + D / 2 + 0.14 + 0.002, H + 9, H + 13.5, '#f1d98b');
+    pyramid(X + W / 2 - 0.18, Y + D / 2 - 0.18, 0.36, 0.36, H + 14, 6, RF[0], RF[1]);
+    banner(X + W - 0.16, F + 0.005, H - 1, 6, team, era >= 5);
+    if (era >= 5) finial(X + W / 2, Y + D / 2, H + 21);
+  } else flag(lift(R + 0.06, Y + D / 2, H + 10), 9, TEAM_COLORS[team], G.time + b.id);
+  // mesa de leitura com livros no pátio
+  box(x + 0.35, y + 1.38, 0.8, 0.3, 3.2, WOOD_DARK);
+  box(x + 0.4, y + 1.42, 0.2, 0.22, 1.6, BOOK_RED, 3.2); box(x + 0.64, y + 1.42, 0.2, 0.22, 1.2, BOOK_BLUE, 3.2); box(x + 0.9, y + 1.43, 0.18, 0.2, 0.6, BOOK_PAGE, 3.2);
+  box(x + 1.45, y + 1.45, 0.3, 0.26, 3, WOOD_DARK); box(x + 1.5, y + 1.49, 0.2, 0.18, 1.6, BOOK_BLUE, 3);   // arca de livros
 }
 
 // Casa (2x2): corpo estreito com o oitão (e a porta) virado para a frente.
@@ -1562,7 +1590,7 @@ const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18],
-  blacksmith: [0.2, 18], masonry: [0.2, 18], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
+  blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
 const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;

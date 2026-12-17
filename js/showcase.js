@@ -26,7 +26,7 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
   'base', 'camp', 'house', 'farm', 'mill', 'sawmill', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
-  'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege', 'citadel', 'tower', 'stonetower', 'watch',
+  'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'library', 'chapel', 'siege', 'citadel', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
 ];
 const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
@@ -128,7 +128,7 @@ export function montarVitrine(era = 1, manterCamera = false) {
   G.spectate = true; G.showcase = true;
   G.aiBlue = createAIState('normal'); G.aiBlue.res = G.res;
   G.ai.thinkTimer = G.aiBlue.thinkTimer = 1e12;
-  const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true, pitsaw: true, hydrosaw: true, galleries: true, richvein: true, lookout: true, bell: true, spyglass: true, stockade: true } : {};
+  const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true, pitsaw: true, hydrosaw: true, galleries: true, richvein: true, lookout: true, bell: true, spyglass: true, stockade: true, copyist: true, copyist2: true, exchange: true } : {};
   G.cityTech = [{ ...tec }, { ...tec }];
   for (const t of G.tech) t.masonry = opcoes.pesquisas ? 3 : 0;   // Alvenaria reforçada nível III (talude) com Pesquisas ligado
   initIntel();

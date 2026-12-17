@@ -55,6 +55,9 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Moinho de vento (`windmill`) | Moinho | IV | 250 madeira + 150 ouro | 40 | Mó de pedra | Fazendas coladas no Moinho +40% de velocidade |
 | Couraça de elite (`elitearmor`) | Cidadela | IV | 200 comida + 250 ouro | 40 | — | Campeão e Cavaleiro real com +25% de vida (retroativo) |
 | Lâminas de elite (`eliteblades`) | Cidadela | V | 300 comida + 350 ouro | 50 | Couraça de elite | Campeão e Cavaleiro real com +20% de dano e de carga |
+| Copistas (`copyist`) | Biblioteca | III | 150 madeira + 100 ouro | 35 | — | Pesquisas de todos os seus prédios e avanço de era 15% mais rápidos |
+| Copistas II (`copyist2`) | Biblioteca | IV | 250 madeira + 150 ouro | 50 | Copistas | Pesquisas e avanço de era 30% mais rápidos (no total) |
+| Letras de câmbio (`exchange`) | Biblioteca | III | 100 madeira + 100 ouro | 30 | — | Mercado: vender 100 rende até 80 (em vez de 70) e comprar 100 custa até 90 (em vez de 100) |
 | Estacada (`stockade`) | Posto avançado | III | 120 madeira + 60 pedra | 30 | — | Posto avançado +40% de vida e flechas fracas (alcance 6) |
 | Atalaia alta (`lookout`) | Torre de vigia | III | 100 madeira + 50 pedra | 30 | — | Torres de vigia enxergam 16 casas (em vez de 14) |
 | Sino de alarme (`bell`) | Torre de vigia | IV | 150 madeira + 100 ouro | 35 | Atalaia alta | Aviso também de um inimigo sozinho, inclusive Explorador |
@@ -64,6 +67,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 
 ### Como os bônus se somam
 
+- Copistas: o tempo de qualquer pesquisa (Ferreiro, Quartel, cidade etc.) e do avanço de era passa a correr 1,18× mais rápido (Copistas) ou 1,43× (Copistas II), o que dá 15% e 30% a menos de tempo. Vale também para a pesquisa que já está em andamento (é por tick, não só no início) e não muda o custo. Letras de câmbio: o novo teto vale a partir da recuperação natural do preço (1 ponto a cada 6 s), então um preço já gasto sobe até 80 em vez de saltar na hora.
 - Ritmo de coleta: as pesquisas multiplicam (Machado + Serra = ×1,15 × 1,15 ≈ ×1,32). Na jazida com a sua Mina, multiplica mais ×1,25 (×1,40 com Galerias, ×1,55 com Veio rico); nas árvores sob a sua Serraria, ×1,15 (Serra de vaivém) ou ×1,30 (Serra hidráulica). O "+25% do que resta" vale uma vez por nível e por jazida/árvore (flags `mineTier`/`sawTier`), também no que já existe, e não repete ao derrubar e refazer a Mina/Serraria.
 - Velocidade do aldeão: Carrinho ×1,1 e Carroça ×1,1 (≈ ×1,21).
 - Arado e Rotação valem a partir do próximo plantio de cada Fazenda.

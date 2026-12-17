@@ -40,6 +40,8 @@ Nunca passa de `maxAge` e não avança sob ataque.
 
 A IA só faz a **Oficina de cantaria** no Debug IAs (onde ela faz torres), na Era III, depois da Capela e já com uma Torre/Balista e pedra de sobra. Pesquisa Alvenaria reforçada até o nível 1 (Normal) ou 2 (Difícil) e, no Difícil, a Argamassa rápida.
 
+A IA **não** constrói a Biblioteca (nem pesquisa Copistas ou Letras de câmbio); só o jogador usa.
+
 No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gastar o ouro todo. Nunca pesquisa Muralhas de pedra.
 
 ## Exército

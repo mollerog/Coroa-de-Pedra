@@ -31,6 +31,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Campo de arqueiros (`archery`) | Militar | II | 150 madeira | 25 | 600 | 3×3 | — | 5 |
 | Estábulo (`stable`) | Militar | III | 150 madeira | 25 | 500 | 3×3 | — | 5 |
 | Ferreiro (`blacksmith`) | Militar | II | 120 madeira | 20 | 450 | 2×2 | — | 5 |
+| Biblioteca (`library`) | Economia | III | 175 madeira + 75 ouro | 28 | 500 | 2×2 | — | 5 |
 | Oficina de cantaria (`masonry`) | Militar | III | 150 madeira + 100 pedra | 25 | 500 | 2×2 | — | 5 |
 | Capela (`chapel`) | Militar | III | 100 madeira + 80 pedra | 25 | 500 | 2×2 | — | 6 |
 | Oficina de cerco (`siege`) | Militar | IV | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 5 |
@@ -114,6 +115,12 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 ### Ferreiro
 - Pesquisas de combate em 3 níveis: Forja, Flechas de ferro, Cota de malha ([05-pesquisas.md](05-pesquisas.md)).
 
+### Biblioteca
+- Era III, 175 de madeira + 75 de ouro, 2×2, 500 de vida, obra de 28 s. Aba Economia. Máximo **1** por jogador; pode ser espelhada (R). **Não treina, não recebe recursos e não dá população.**
+- Só pesquisa, e as pesquisas são "sobre as outras pesquisas": **Copistas** (Era III) e **Copistas II** (Era IV) deixam as pesquisas de todos os seus prédios e o avanço de era 15% e 30% mais rápidos; **Letras de câmbio** (Era III) melhora o Mercado ([05-pesquisas.md](05-pesquisas.md)). Não acelera treino de unidade nem obra.
+- Os bônus valem do time e ficam depois de pesquisados, mesmo se a Biblioteca cair. Tem fila de pesquisas própria (3), como os outros prédios.
+- A IA **não** constrói; ela pode destruí-la como qualquer prédio. Mini dica `library` quando uma fila de pesquisas está cheia na Era III e ainda não há Biblioteca.
+
 ### Oficina de cantaria
 - Era III. **Não extrai nem recebe pedra**; só pesquisa melhorias para as estruturas de pedra: **Muralha, Portões de pedra (simples e largo), Torre e Balista**. Máximo **1** por jogador. Uma pesquisa por vez (Alvenaria e Argamassa não andam juntas).
 - Pesquisas: Alvenaria reforçada (3 níveis) e Argamassa rápida ([05-pesquisas.md](05-pesquisas.md)). A Base não ganha vida extra.
@@ -134,7 +141,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 - O terreno precisa estar livre: sem árvore, recurso, água, outra construção ou fora do mapa. Quando não dá, a prévia fica vermelha e escreve o motivo.
 - Exceções: Mina (só em cima de jazida sem mina), Serraria (só em cima de 4 árvores em quadrado, sem Serraria), portões (só em cima de peça pronta da muralha certa), portão largo (3 peças prontas em linha).
-- Limites por jogador: Mercado 1, Oficina de cantaria 1, Poço de ouro 2, Pedreira profunda 2.
+- Limites por jogador: Mercado 1, Biblioteca 1, Oficina de cantaria 1, Poço de ouro 2, Pedreira profunda 2.
 - **Terreno explorado:** todas as casas do lote precisam já ter sido vistas (sem névoa, vale tudo). A IA usa a própria névoa. A prévia não revela o que há numa casa nunca vista.
 - **Longe da Base inimiga:** no mínimo **8 casas** livres entre o lote e o da Base inimiga, contadas de borda a borda, na direção em que estão mais longe (`BASE_GAP`). Vale para os dois lados e para todo tipo de construção, menos portão (que vai sobre muralha já sua).
 - **Unidades no lote:** unidade inimiga impede a colocação. As suas saem andando para a casa livre mais perto que alcançam sem atravessar muralha, prédio, água ou portão alheio (até 4 casas do lote). Sem casa assim, a colocação é recusada. Recusa não gasta nada. Na Fazenda, que dá para pisar, ninguém sai do lugar.

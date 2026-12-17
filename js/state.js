@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST } from './config.js';
+import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -106,3 +106,6 @@ export const stoneSpeed = b => MASONRY.types.includes(b.type) && cityOn(b.team, 
 export const sawAt = r => (r && r.sawId && G.buildings.find(b => b.id === r.sawId && !b.dead)) || null;
 export const mineAt = r => (r && r.mineId && G.buildings.find(b => b.id === r.mineId && !b.dead)) || null;
 export const oreOf = b => (b && b.oreId && G.resources.find(r => r.id === b.oreId && !r.dead)) || null;
+
+// Biblioteca: pesquisas e avanço de era andam mais rápido (Copistas I e II); multiplicador de velocidade do time
+export const studySpeed = team => 1 / (1 - LIBRARY.cut[cityOn(team, 'copyist2') ? 2 : cityOn(team, 'copyist') ? 1 : 0]);

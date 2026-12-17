@@ -8,7 +8,7 @@
 // marcado como visto. Desligar: prefs.tutorial.hintsOn (Opções).
 // =====================================================================
 import { G, app, prefs } from './state.js';
-import { AGES, MAX_POP, DEF } from './config.js';
+import { AGES, MAX_POP, DEF, TECH_QUEUE_MAX } from './config.js';
 import { popUsed, popCap } from './buildings.js';
 
 const SHOW = 10;        // s na tela
@@ -32,6 +32,8 @@ const HINTS = {
   watch: { ...base, text: () => 'Torre de vigia pronta: não atira, mas enxerga longe e dá o alerta vermelho quando um grupo de inimigos chega perto. Funciona melhor longe da Base, no caminho do inimigo. Selecione-a para pesquisar Atalaia, Sino e Luneta.' },
   outpost: { ...base, prio: 4, valid: () => G.age[0] >= 2 && !mine().some(b => b.type === 'outpost'),
     text: () => 'Aldeão andando muito para entregar? Construa um Posto avançado perto do recurso (Era II, aba Economia): recebe tudo e treina Aldeão ali mesmo. Fica a 16+ casas da sua Base.' },
+  library: { ...base, prio: 4, valid: () => G.age[0] >= 3 && !mine().some(b => b.type === 'library'),
+    text: () => 'Fila de pesquisas cheia? A Biblioteca (Era III, aba Economia) deixa pesquisas e avanço de era mais rápidos com Copistas, e melhora as trocas do Mercado.' },
   barracks: { ...base, text: () => 'Quartel pronto: treine Lanceiro (bom contra cavalo) e, na Era III, Espadachim (caça atiradores). Arqueiros saem do Campo de arqueiros.' },
   archery: { ...base, text: () => 'Campo de arqueiros pronto: treina Arqueiro (e Besteiro na Era III, forte contra cavalaria). Arqueiro agora sai daqui, não do Quartel.' },
   healer: { ...base, text: () => touch() ? 'Curandeiro: selecione-o e toque numa tropa ferida para curar. Ele não luta: deixe atrás do exército.'
@@ -102,6 +104,7 @@ function look() {
     const drops = b.filter(x => x.progress >= 1 && DEF[x.type].drop);
     if (G.units.some(u => u.team === 0 && u.type === 'villager' && u.carry > 0 && u.phase === 'drop' && drops.every(d => Math.hypot(d.x + d.size / 2 - u.x, d.y + d.size / 2 - u.y) > 18))) hint('outpost');
   }
+  if (age >= 3 && b.some(x => x.progress >= 1 && ((x.techQ || []).length + (x.research || x.cityResearch ? 1 : 0)) >= TECH_QUEUE_MAX)) hint('library');
   if (b.some(x => x.wall || x.gate)) hint('wall');
   if (G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3) hint('stance');
   if (b.some(x => x.progress >= 1 && x.hp < x.maxHp * 0.75)) hint('damaged');

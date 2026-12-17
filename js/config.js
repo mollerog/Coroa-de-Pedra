@@ -275,6 +275,8 @@ export const BUILDINGS = {
   // Capela: cura +hp/s quem está a até r casas e fora de combate (não
   // apanhou nos últimos "calm" segundos). Treina o Curandeiro.
   masonry:  { name: 'Oficina de cantaria', short: 'Cantaria', hp: 500, size: 2, cost: { wood: 150, stone: 100 }, buildTime: 25, research: true, age: 3, max: 1 },
+  // Biblioteca (Era III): só pesquisa (ver LIBRARY e CITY_TECHS copyist/copyist2/exchange); não treina nem recebe recursos.
+  library:  { name: 'Biblioteca', hp: 500, size: 2, cost: { wood: 175, gold: 75 }, buildTime: 28, age: 3, max: 1 },
   chapel:   { name: 'Capela',            hp: 500,  size: 2, cost: { wood: 100, stone: 80 }, buildTime: 25, train: ['healer'], age: 3,
               aura: { r: 4, hp: 1, calm: 5 } },
   // Fazenda: dá para andar por cima (walkable), 1 fazendeiro por vez.
@@ -369,6 +371,12 @@ export const CITY_TECHS = {
     desc: 'Campeão e Cavaleiro real com +25% de vida (os que já existem também).' },
   eliteblades: { name: 'Lâminas de elite', short: 'Lâminas', at: 'citadel', icon: 'eliteblades', age: 5, time: 50, cost: { food: 300, gold: 350 }, needs: 'elitearmor',
     desc: 'Campeão e Cavaleiro real com +20% de dano (e de carga).' },
+  copyist: { name: 'Copistas', short: 'Copistas', at: 'library', icon: 'copyist', age: 3, time: 35, cost: { wood: 150, gold: 100 },
+    desc: 'Pesquisas dos seus prédios e avanço de era 15% mais rápidos.' },
+  copyist2: { name: 'Copistas II', short: 'Copistas II', at: 'library', icon: 'copyist2', age: 4, time: 50, cost: { wood: 250, gold: 150 }, needs: 'copyist',
+    desc: 'Pesquisas e avanço de era 30% mais rápidos (no total).' },
+  exchange: { name: 'Letras de câmbio', short: 'Câmbio', at: 'library', icon: 'exchange', age: 3, time: 30, cost: { wood: 100, gold: 100 },
+    desc: 'Mercado com taxa menor: o preço de venda sobe de 70 para 80 e o de compra cai de 100 para 90 (por lote de 100).' },
   stockade: { name: 'Estacada', short: 'Estacada', at: 'outpost', icon: 'stockade', age: 3, time: 30, cost: { wood: 120, stone: 60 },
     desc: 'Postos avançados ganham +40% de vida e passam a atirar flechas fracas (alcance 6).' },
   lookout: { name: 'Atalaia alta', short: 'Atalaia', at: 'watch', icon: 'lookout', age: 3, time: 30, cost: { wood: 100, stone: 50 },
@@ -407,7 +415,7 @@ export const AGES = [
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 200 },                        time: 25,
     base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Ferreiro, Torre, Portões de madeira, Mina, Mercado e pesquisas de coleta' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, stone: 100, gold: 100 }, time: 40,
-    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Curandeiro, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, novas pesquisas e nível 2 do Ferreiro' },
+    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Curandeiro, Biblioteca, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, novas pesquisas e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, stone: 200, gold: 200 }, time: 55,
     base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Cidadela e Campeão, Lanceiro a cavalo, Oficina de cerco/Catapulta, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, stone: 300, gold: 400 }, time: 70,
@@ -422,7 +430,7 @@ export const SIGHT = { scout: 12, stonetower: 10, catapult: 7, bombard: 8, arque
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
-  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'store', 'outpost', 'mine', 'market', 'deepmine', 'deepquarry'] },
+  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'store', 'outpost', 'mine', 'market', 'library', 'deepmine', 'deepquarry'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
   mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege', 'citadel'] },
 };
@@ -436,6 +444,7 @@ export const BUILD_TIPS = {
   store: 'Recebe recursos e faz as pesquisas de coleta.',
   outpost: 'Recebe recursos e treina Aldeão, longe da Base (mínimo 16 casas). Máximo 2.',
   mine: 'Vai em cima de uma jazida de ouro ou pedra: rende mais e coleta mais rápido.',
+  library: 'Pesquisas que aceleram as outras pesquisas e o avanço de era, e melhoram o Mercado. Máximo 1.',
   market: 'Troca comida, madeira e pedra por ouro, e o contrário. Máximo 1.',
   deepmine: 'Ouro sem fim em qualquer lugar livre, em ritmo menor. Até 3 aldeões. Máximo 2.',
   deepquarry: 'Pedra sem fim em qualquer lugar livre, em ritmo menor. Até 3 aldeões. Máximo 2.',
@@ -491,6 +500,8 @@ export const MINE = { amount: 1.5, speed: [1.25, 1.40, 1.55], more: 1.25 };
 // Torre de vigia: visão por nível (base, Atalaia alta, Luneta); aviso a cada `cooldown` s por torre; sem o Sino de alarme só avisa com
 // `group` ou mais inimigos (o Explorador não conta); com o Sino, qualquer um (Explorador também).
 // Posto avançado: mínimo de casas até a SUA Base (borda a borda); a Estacada (Era III) dá vida e flecha fraca
+// Biblioteca: corte no tempo das pesquisas e do avanço de era por nível (Copistas I, II); Letras de câmbio: teto do preço do Mercado
+export const LIBRARY = { cut: [0, 0.15, 0.30], exchange: { sell: 80, buy: 90 } };
 export const OUTPOST = { minOwnBase: 16, hp: 1.4, arrow: { rng: 6, dmg: 3, cd: 1.6 } };
 export const WATCH = { sight: [14, 16, 18], cooldown: 20, group: 2, every: 0.5 };
 export const SAW = { amount: 3, speed: [1, 1.15, 1.30], more: 1.25 };

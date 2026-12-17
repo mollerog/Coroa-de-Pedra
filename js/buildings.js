@@ -1,8 +1,8 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP, OUTPOST } from './config.js';
-import { G, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP, OUTPOST } from './config.js';
+import { G, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild, applyTiers } from './units.js';
@@ -111,7 +111,7 @@ export function cancelAge(b) {
 
 function updateAge(b, dt) {
   const next = nextAge(b.team);
-  b.advancing.time += dt * turbo(b.team, 'research');
+  b.advancing.time += dt * turbo(b.team, 'research') * studySpeed(b.team);
   if (b.advancing.time < next.time) return;
   b.advancing = null;
   G.age[b.team]++;
@@ -266,7 +266,7 @@ export function startResearch(b, tech) {
 
 function updateResearch(b, dt) {
   const r = b.research, info = TECHS[r.tech].levels[r.level - 1];
-  r.time += dt * turbo(b.team, 'research');
+  r.time += dt * turbo(b.team, 'research') * studySpeed(b.team);
   if (r.time < info.time) return;
   G.tech[b.team][r.tech] = r.level;
   b.research = null;
@@ -696,7 +696,7 @@ export function startCity(b, t) {
 
 function updateCity(b, dt) {
   const r = b.cityResearch, info = CITY_TECHS[r.tech];
-  r.time += dt * turbo(b.team, 'research');
+  r.time += dt * turbo(b.team, 'research') * studySpeed(b.team);
   // Só para o desenho: a pedra vai subindo nas peças de madeira
   if (r.tech === 'stonewalls') (G.wallRise ||= [0, 0])[b.team] = Math.min(1, r.time / info.time);
   if (r.time < info.time) return;
@@ -751,13 +751,14 @@ export function cancelUpgrade(b) {
 const hasMarket = team => G.buildings.some(b => b.team === team && !b.dead && b.type === 'market' && b.progress >= 1);
 function marketState(team, res) {
   G.market ||= [{}, {}];
-  const m = G.market[team][res] ||= { sell: MARKET.sell, buy: MARKET.buy, t: G.time };
+  const top = cityOn(team, 'exchange') ? LIBRARY.exchange : MARKET;   // Letras de câmbio: teto de venda e piso de compra melhores
+  const m = G.market[team][res] ||= { sell: top.sell, buy: top.buy, t: G.time };
   const back = Math.floor((G.time - m.t) / MARKET.recover);
   if (back > 0) {
-    m.sell = Math.min(MARKET.sell, m.sell + back); m.buy = Math.max(MARKET.buy, m.buy - back);
+    m.sell = Math.min(top.sell, m.sell + back); m.buy = Math.max(top.buy, m.buy - back);
     m.t += back * MARKET.recover;
   }
-  if (m.sell >= MARKET.sell && m.buy <= MARKET.buy) m.t = G.time;
+  if (m.sell >= top.sell && m.buy <= top.buy) m.t = G.time;
   return m;
 }
 // Quanto ouro rende vender 100 / custa comprar 100
