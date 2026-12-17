@@ -260,8 +260,9 @@ export function buildGround() {
 export function tileColor(i) {
   if (!field) return '#3a6b34';
   if (G.tile[i] === 4) return '#8e6d45';
-  const x = i % N + 0.5, y = Math.floor(i / N) + 0.5, c = sample(x, y).c;
-  return `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+  if (G.rel && G.rel[i]) { const r = G.rel[i]; if (r === 2) return '#7d7566'; if (r >= 4) return '#a08a5c'; }
+  const x = i % N + 0.5, y = Math.floor(i / N) + 0.5, c = sample(x, y).c, k = G.rel && G.rel[i] === 1 ? 1.18 : 1;   // topo de platô: um pouco mais claro
+  return `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
 }
 
 // ---------------------------------------------------------------------
@@ -542,6 +543,28 @@ export function drawGround() {
   evictChunks();
   groundStats.px = chunkPx; groundStats.chunks = chunks.size;
   drawWaterGlints();
+}
+
+// Relevo: o mesmo chão (blocos já prontos), desenhado `dy` pixels físicos mais acima;
+// quem chama recorta só os topos dos platôs. Não monta bloco novo.
+export function drawGroundLifted(dy) {
+  if (!field) return;
+  const z = cam.zoom, dpr = view.dpr, [ox, oy] = worldToScreen(0, 0), s = z * dpr;
+  const Ox = Math.round((ox - OX * z) * dpr), Oy = Math.round(oy * dpr) - dy, W0 = view.w * dpr, H0 = view.h * dpr;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+    const R = chunkRect(i, j);
+    const x0 = Ox + Math.floor(R[0] * s), y0 = Oy + Math.floor(R[1] * s), x1 = Ox + Math.floor(R[2] * s), y1 = Oy + Math.floor(R[3] * s);
+    if (x1 < 0 || y1 < 0 || x0 > W0 || y0 > H0) continue;
+    const e = chunks.get(i + ',' + j);
+    if (e && e.dpr === dpr) {
+      e.used = frame;
+      if (e.zoom === z) ctx.drawImage(e.canvas, MARGIN, MARGIN, e.w, e.h, x0, y0, e.w, e.h);
+      else ctx.drawImage(e.canvas, MARGIN, MARGIN, e.w, e.h, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    } else ctx.drawImage(field, R[0] * RES, R[1] * RES, (R[2] - R[0]) * RES, (R[3] - R[1]) * RES, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+  }
+  ctx.restore();
 }
 
 // Brilho da água: traços claros que acendem e apagam devagar

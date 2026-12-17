@@ -14,7 +14,7 @@ function markTiles(e, value) {
   for (let y = e.y; y < e.y + e.size; y++)
     for (let x = e.x; x < e.x + e.size; x++) {
       const i = tileIndex(x, y);
-      G.blocked[i] = value && !e.walkable ? 1 : (G.tile[i] === 1 ? 1 : 0); // água continua bloqueada
+      G.blocked[i] = value && !e.walkable ? 1 : (G.tile[i] === 1 || G.rel[i] === 2 ? 1 : 0); // água e paredão continuam bloqueados
       G.objectAt[i] = value;
     }
 }

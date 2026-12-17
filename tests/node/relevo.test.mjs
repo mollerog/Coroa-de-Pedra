@@ -1,0 +1,57 @@
+// Relevo: platôs com paredão e rampa, simétrico no Justo, tudo alcançável a pé, só no tipo Relevo.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { setMapSize } from '../../js/config.js';
+import { generateMap } from '../../js/map.js';
+import { G } from '../../js/state.js';
+import { elevAt, cornerH } from '../../js/relief.js';
+
+const ESPELHO = [0, 1, 2, 3, 5, 4, 7, 6];   // rampa girada em meia volta: o lado alto inverte
+function gerar(n, seed, fair, tipo = 'hills') { setMapSize(n); return generateMap(seed, 'normal', fair, tipo); }
+
+for (const n of [48, 96, 192]) {
+  test(`Relevo ${n}: Justo é simétrico, paredão bloqueia, rampa anda e tudo é alcançável`, () => {
+    let boas = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      if (!gerar(n, seed * 31, true)) continue;
+      boas++;
+      const N = n, rel = G.rel;
+      assert.ok(rel.some(v => v === 1) && rel.some(v => v >= 4), 'tem platô e rampa');
+      for (let i = 0; i < N * N; i++) {
+        assert.equal(rel[i], ESPELHO[rel[N * N - 1 - i]], `relevo não espelha em ${i} (semente ${seed * 31})`);
+        if (rel[i] === 2) assert.equal(G.blocked[i], 1, 'paredão bloqueia');
+        if (rel[i] === 1 || rel[i] >= 4) assert.ok(!(G.blocked[i] && !G.objectAt[i]), 'topo e rampa andam');
+      }
+      // todo terreno que não é água nem paredão é alcançável da Base do jogador (sem poço nem topo isolado; árvores não contam)
+      const seen = new Uint8Array(N * N), start = G.buildings.find(b => b.type === 'keep');
+      const q = [start.x + 4, start.y + 2]; seen[q[1] * N + q[0]] = 1;
+      for (let h = 0; h < q.length; h += 2) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = q[h] + dx, y = q[h + 1] + dy;
+        if (x < 0 || y < 0 || x >= N || y >= N || seen[y * N + x] || G.tile[y * N + x] === 1 || rel[y * N + x] === 2) continue;
+        seen[y * N + x] = 1; q.push(x, y);
+      }
+      for (let i = 0; i < N * N; i++) if (rel[i] !== 2 && !seen[i] && G.tile[i] !== 1) assert.fail(`casa livre inalcançável em ${i % N},${(i / N) | 0} (semente ${seed * 31})`);
+      // nenhum recurso em rampa ou paredão
+      for (const r of G.resources) assert.ok(rel[r.y * N + r.x] <= 1, `recurso em paredão/rampa ${r.x},${r.y}`);
+    }
+    assert.ok(boas >= 3, `poucas sementes com caminho (${boas}/8)`);
+  });
+}
+
+test('Relevo: altura sobe pela rampa e é 0 no baixo, 1 no topo', () => {
+  gerar(48, 17 * 3, true);
+  const N = 48;
+  const i = G.rel.findIndex(v => v >= 4), x = i % N, y = (i / N) | 0, code = G.rel[i];
+  const h = cornerH(i);
+  assert.ok(h.some(v => v === 0) && h.some(v => v === 1));
+  const alto = code === 4 ? [x + 0.99, y + 0.5] : code === 5 ? [x + 0.01, y + 0.5] : code === 6 ? [x + 0.5, y + 0.99] : [x + 0.5, y + 0.01];
+  assert.ok(elevAt(...alto) > 0.95);
+  const baixo = code === 4 ? [x + 0.01, y + 0.5] : code === 5 ? [x + 0.99, y + 0.5] : code === 6 ? [x + 0.5, y + 0.01] : [x + 0.5, y + 0.99];
+  assert.ok(elevAt(...baixo) < 0.05);
+});
+
+test('só o tipo Relevo tem relevo (Lagos, Planície e Rio ficam planos)', () => {
+  for (const tipo of ['lakes', 'plains', 'desert', 'river']) {
+    for (let s = 1; s <= 10; s++) if (gerar(48, s * 7, true, tipo)) { assert.ok(!G.rel.some(v => v), `${tipo} com relevo`); break; }
+  }
+});

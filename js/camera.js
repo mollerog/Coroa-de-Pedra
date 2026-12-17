@@ -5,6 +5,7 @@
 // =====================================================================
 import { MAP_SIZE, TILE_W, TILE_H, ZOOM_FLOOR } from './config.js';
 import { cam, view } from './state.js';
+import { lift, hasRelief, elevAt, REL_H } from './relief.js';
 
 const HW = TILE_W / 2, HH = TILE_H / 2;
 
@@ -17,12 +18,30 @@ export function worldToScreen(tx, ty) {
   const sx = ((tx - ty) * HW - cam.x) * cam.zoom + view.w / 2;
   return [
     mirror.ax === null ? sx : 2 * mirror.ax - sx,
-    ((tx + ty) * HH - cam.y) * cam.zoom + view.h / 2,
+    ((tx + ty) * HH - cam.y) * cam.zoom + view.h / 2 - lift.px,   // lift.px: altura do relevo (só o desenho a mexe)
   ];
+}
+
+// Igual, mas já na altura do relevo naquele ponto (para ler a posição de uma unidade/prédio na tela)
+export function worldToScreenH(tx, ty) {
+  const s = worldToScreen(tx, ty);
+  return hasRelief() ? [s[0], s[1] - elevAt(tx, ty) * REL_H * cam.zoom + lift.px] : s;
 }
 
 // Tela (pixels) -> mundo (casas, com fração)
 export function screenToWorld(sx, sy) {
+  if (hasRelief()) {   // com relevo: o ponto pode estar num platô (mais alto na tela); testa o platô primeiro
+    const L = REL_H * cam.zoom;
+    let w = screenToPlane(sx, sy + L);
+    if (elevAt(w[0], w[1]) >= 0.999) return w;
+    w = screenToPlane(sx, sy);
+    let h = elevAt(w[0], w[1]);
+    for (let k = 0; k < 4 && h > 0.001; k++) { w = screenToPlane(sx, sy + h * L); h = elevAt(w[0], w[1]); }   // rampa
+    return w;
+  }
+  return screenToPlane(sx, sy);
+}
+export function screenToPlane(sx, sy) {   // sem relevo (chão plano)
   const ix = (sx - view.w / 2) / cam.zoom + cam.x;
   const iy = (sy - view.h / 2) / cam.zoom + cam.y;
   return [(ix / HW + iy / HH) / 2, (iy / HH - ix / HW) / 2];

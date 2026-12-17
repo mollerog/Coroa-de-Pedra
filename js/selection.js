@@ -2,7 +2,7 @@
 // SELEÇÃO: descobrir o que está embaixo do dedo/mouse e selecionar
 // =====================================================================
 import { G, cam, view, tileIndex, inBounds, mineAt, sawAt } from './state.js';
-import { worldToScreen, screenToWorld } from './camera.js';
+import { worldToScreen, worldToScreenH, screenToWorld } from './camera.js';
 import { canSee, fogView } from './fog.js';
 
 // Unidade mais próxima do ponto da tela (team opcional)
@@ -11,7 +11,7 @@ export function unitAtScreen(sx, sy, team, radius = 20) {
   for (const u of G.units) {
     if (team !== undefined && u.team !== team) continue;
     if (!canSee(u)) continue;
-    const [px, py] = worldToScreen(u.x, u.y);
+    const [px, py] = worldToScreenH(u.x, u.y);
     const d = Math.hypot(px - sx, py - 12 * cam.zoom - sy); // mira no corpo, não no pé
     if (d < bestD) { bestD = d; best = u; }
   }
@@ -37,7 +37,7 @@ export function objectAtScreen(sx, sy) {
 export const entityAtScreen = (sx, sy, radius) => unitAtScreen(sx, sy, undefined, radius) || objectAtScreen(sx, sy);
 
 const onScreen = u => {
-  const [x, y] = worldToScreen(u.x, u.y);
+  const [x, y] = worldToScreenH(u.x, u.y);
   return x > 0 && x < view.w && y > 0 && y < view.h;
 };
 
@@ -67,7 +67,7 @@ export function selectAt(sx, sy, additive, touch) {
 export function selectInBox(x0, y0, x1, y1, additive) {
   const found = G.units.filter(u => {
     if (u.team !== 0) return false;
-    const [px, py] = worldToScreen(u.x, u.y);
+    const [px, py] = worldToScreenH(u.x, u.y);
     const cy = py - 10 * cam.zoom;
     return px >= x0 && px <= x1 && cy >= y0 && cy <= y1;
   });
