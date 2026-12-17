@@ -4,10 +4,11 @@ import { test, expect, comecar } from './fixtures.mjs';
 test('Nova partida tem o seletor Tipo e o padrão é Lagos', async ({ jogo }) => {
   await jogo.evaluate(async () => (await import('/js/ui.js')).showIntro('new'));
   const botoes = await jogo.locator('[data-maptype]').allTextContents();
-  expect(botoes.length).toBe(3);
+  expect(botoes.length).toBe(4);
   expect(botoes[0]).toContain('Lagos');
   expect(botoes[1]).toContain('Planície');
   expect(botoes[2]).toContain('Deserto');
+  expect(botoes[3]).toContain('Rio');
   await expect(jogo.locator('[data-maptype="lakes"]')).toHaveClass(/main/);
   await jogo.locator('[data-maptype="plains"]').click();
   await expect(jogo.locator('[data-maptype="plains"]')).toHaveClass(/main/);

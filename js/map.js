@@ -2,7 +2,7 @@
 // GERAÇÃO DO MAPA
 // Cria lagos, florestas e recursos usando "ruído" (valores aleatórios
 // suavizados), coloca os castelos e as unidades iniciais.
-// Tipos de casa (G.tile): 0 = grama, 1 = água, 2 = areia
+// Tipos de casa (G.tile): 0 = grama, 1 = água, 2 = areia, 4 = ponte (andável)
 // =====================================================================
 import { MAP_SIZE as N, START_RESOURCES } from './config.js';
 import { setGame, G, tileIndex, inBounds, seededRandom } from './state.js';
@@ -79,19 +79,24 @@ export const MAP_TYPES = {
     mid: [['gold', 24, 23, 4], ['gold', 10, 37, 3], ['berry', 22, 30, 3]],
     midExtra: [['gold', 37, 10, 3], ['berry', 25, 17, 3]],
     stone: [3, 2] },
+  // Rio: um rio atravessa o mapa no meio, entre as bases, com meandros (o mesmo rio gira
+  // em meia volta sobre si, então os dois lados são iguais). As pontes (tile 4) já vêm
+  // no mapa, em pares espelhados. Poças pequenas no resto.
+  river: { name: 'Rio', hint: 'rio com pontes no meio', letter: 'R', waterGrid: 14, water: 0.05, forestGrid: 10, forest: 0.68, stray: 0.006, river: true },
 };
 export const DEFAULT_TYPE = 'lakes';
 
 // O mesmo grupo em (x, y) e no ponto espelhado (giro de meia volta no
 // centro): cada casa só entra se a espelhada também puder, então os dois
 // lados ficam iguais casa por casa, mesmo no terreno Livre.
+let KEEPOUT = null;   // casas junto das pontes do Rio: sem recurso nem árvore (null nos outros tipos)
 function placePair(rnd, type, cx, cy, count) {
   const spots = [];
   for (let y = cy - 4; y <= cy + 4; y++) for (let x = cx - 4; x <= cx + 4; x++)
     if (inBounds(x, y)) spots.push([x, y, Math.hypot(x - cx, y - cy) + rnd() * 1.2]);
   spots.sort((a, b) => a[2] - b[2]);
   const free = (x, y) => { const i = tileIndex(x, y);
-    return !G.blocked[i] && !G.objectAt[i] && G.tile[i] !== 1 && distToBase(x, y) >= 5.1 && !G.units.some(u => Math.floor(u.x) === x && Math.floor(u.y) === y); };
+    return !G.blocked[i] && !G.objectAt[i] && G.tile[i] !== 1 && !(KEEPOUT && KEEPOUT[i]) && distToBase(x, y) >= 5.1 && !G.units.some(u => Math.floor(u.x) === x && Math.floor(u.y) === y); };
   let placed = 0;
   for (const [x, y] of spots) {
     if (placed >= count) break;
@@ -138,6 +143,33 @@ export function parseMapCode(text, size, fair, type = DEFAULT_TYPE) {
 // Save de antes da pedra: põe as jazidas onde a casa estiver livre
 export function addStoneToOldMap() { addStone(seededRandom(48)); }
 
+// Rio com pontes. Coordenadas na diagonal: d = (x + y) − (N − 1) cruza o rio e
+// v = x − y corre ao longo dele. O giro de meia volta leva (d, v) em (−d, −v), então
+// o centro do rio m(v) é ÍMPAR e a metade da largura hw(v) é PAR: o rio é igual dos dois lados.
+function carveRiver(rnd, s) {
+  const f = Math.sqrt(s), c = N - 1;
+  const A1 = (1.8 + rnd() * 1.6) * f, k1 = Math.PI * 2 / ((22 + rnd() * 10) * f);
+  const A2 = (0.6 + rnd() * 0.8) * f, k2 = Math.PI * 2 / ((9 + rnd() * 5) * f);
+  const W0 = 2.3 * f, W1 = (0.5 + rnd() * 0.6) * f, k3 = Math.PI * 2 / ((26 + rnd() * 12) * f);
+  const mid = v => A1 * Math.sin(k1 * v) + A2 * Math.sin(k2 * v);
+  const half = v => W0 + W1 * Math.cos(k3 * v);
+  const inRiver = (x, y) => Math.abs(x + y - c - mid(x - y)) <= half(x - y);
+  // pontes: pares espelhados ±v0 (e uma no centro quando são ímpares), faixa de 5 valores de v
+  const nb = s === 1 ? 2 : s === 2 ? 3 : 5, jit = (rnd() - 0.5) * 0.06 * N;
+  const fr = nb === 2 ? [0.27] : nb === 3 ? [0.3] : [0.2, 0.42];
+  const centers = nb % 2 ? [0] : [];
+  for (const q of fr) centers.push(Math.round(q * N + jit), -Math.round(q * N + jit));
+  KEEPOUT = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (!inRiver(x, y) || distToBase(x, y) <= 10) continue;
+    const i = tileIndex(x, y);
+    if (centers.some(v0 => Math.abs(x - y - v0) <= 2)) {
+      G.tile[i] = 4; G.blocked[i] = 0;   // ponte: anda (mesmo sobre uma poça), não constrói (só muralha e portão)
+      for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (inBounds(x + k, y + j)) KEEPOUT[tileIndex(x + k, y + j)] = 1;
+    } else { G.tile[i] = 1; G.blocked[i] = 1; }
+  }
+}
+
 // Tenta gerar um mapa. Devolve false se os dois castelos ficaram
 // sem caminho entre si (aí o main.js tenta outra semente).
 // fair = terreno Justo: água e matas da metade do Vermelho são o espelho
@@ -151,6 +183,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   // casa "dona" do sorteio: no Justo, a metade do Vermelho copia a do Azul
   const src = (x, y) => !fair || x + y < N - 1 || (x + y === N - 1 && x <= y) ? [x, y] : [N - 1 - x, N - 1 - y];
 
+  KEEPOUT = null;
   const waterNoise = makeNoise(rnd, T.waterGrid * s);
   const forestNoise = makeNoise(rnd, T.forestGrid * s);
   const shadeNoise = makeNoise(rnd, 14 * s);
@@ -162,6 +195,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     G.shade[i] = shadeNoise(x, y);
     if (waterNoise(...src(x, y)) < T.water && distToBase(x, y) > 10) { G.tile[i] = 1; G.blocked[i] = 1; }
   }
+  if (T.river) carveRiver(rnd, s);
   // Deserto: areia onde o ruído seco passa do limiar (a água já está marcada)
   if (dryNoise) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = tileIndex(x, y);
@@ -182,7 +216,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     const f = forestNoise(x, y), tree = (f > T.forest && rnd() < 0.82) || rnd() < T.stray;
     if (!tree) continue;
     for (const [tx, ty] of fair ? [[x, y], [N - 1 - x, N - 1 - y]] : [[x, y]])
-      if (!G.blocked[tileIndex(tx, ty)] && distToBase(tx, ty) > 7) addResource('tree', tx, ty);
+      if (!G.blocked[tileIndex(tx, ty)] && !(KEEPOUT && KEEPOUT[tileIndex(tx, ty)]) && distToBase(tx, ty) > 7) addResource('tree', tx, ty);
   }
 
   // Deserto: palmeiras na margem da água (no Justo, a espelhada vem junto)

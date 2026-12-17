@@ -245,6 +245,7 @@ export function buildGround() {
 // Cor de uma casa para o minimapa (mesma paleta do chão)
 export function tileColor(i) {
   if (!field) return '#3a6b34';
+  if (G.tile[i] === 4) return '#8e6d45';
   const x = i % N + 0.5, y = Math.floor(i / N) + 0.5, c = sample(x, y).c;
   return `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
 }
@@ -254,11 +255,42 @@ export function tileColor(i) {
 // ---------------------------------------------------------------------
 const toG = (x, y) => [(x - y) * HW + OX, (x + y) * HH];
 
+// Pontes (tile 4): tábuas em cada casa e corrimão nas bordas que dão para a água
+function drawBridges(g, list) {
+  if (!list.length) return;
+  const isW = (x, y) => x >= 0 && y >= 0 && x < N && y < N && G.tile[tileIndex(x, y)] === 1;
+  for (const [x, y] of list) {
+    const [ax, ay] = toG(x, y), [bx, by] = toG(x + 1, y), [cx, cy] = toG(x + 1, y + 1), [dx, dy] = toG(x, y + 1);
+    g.fillStyle = 'rgba(20,30,40,.35)'; g.beginPath(); g.moveTo(ax, ay + 3); g.lineTo(bx, by + 3); g.lineTo(cx, cy + 3); g.lineTo(dx, dy + 3); g.closePath(); g.fill();   // sombra na água
+    g.fillStyle = (x + y) % 2 ? '#8e6d45' : '#977549';
+    g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(cx, cy); g.lineTo(dx, dy); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(70,48,26,.75)'; g.lineWidth = 0.9; g.beginPath();
+    for (const k of [0, 0.25, 0.5, 0.75]) { const [p, q] = toG(x + k, y), [r, s2] = toG(x, y + k); g.moveTo(p, q); g.lineTo(r, s2); }
+    for (const k of [0.25, 0.5, 0.75]) { const [p, q] = toG(x + 1, y + k), [r, s2] = toG(x + k, y + 1); g.moveTo(p, q); g.lineTo(r, s2); }
+    g.stroke();
+  }
+  // corrimão: nas bordas cuja vizinha é água
+  g.lineCap = 'round';
+  const rails = [];
+  for (const [x, y] of list) {
+    if (isW(x + 1, y)) rails.push([x + 1, y, x + 1, y + 1]);
+    if (isW(x - 1, y)) rails.push([x, y, x, y + 1]);
+    if (isW(x, y + 1)) rails.push([x, y + 1, x + 1, y + 1]);
+    if (isW(x, y - 1)) rails.push([x, y, x + 1, y]);
+  }
+  for (const [x1, y1, x2, y2] of rails) {
+    const [p, q] = toG(x1, y1), [r, s2] = toG(x2, y2);
+    g.strokeStyle = '#4a3420'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(p, q); g.lineTo(p, q - 6); g.moveTo(r, s2); g.lineTo(r, s2 - 6); g.stroke();   // postes
+    g.lineWidth = 2.2; g.beginPath(); g.moveTo(p, q - 6); g.lineTo(r, s2 - 6); g.stroke();
+    g.strokeStyle = '#a98558'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(p, q - 6.8); g.lineTo(r, s2 - 6.8); g.stroke();
+  }
+}
+
 function drawDetails(g, rect, z) {
   const far = z < 0.62;
   const P = { tuftD: new Path2D(), tuftL: new Path2D(), sand: new Path2D(), wave: new Path2D(), stick: new Path2D() };
   const dots = [];   // [x, y, r, cor]
-  const shrubs = [], ferns = [], rocks = [];
+  const shrubs = [], ferns = [], rocks = [], bridges = [];
   // casas cujo centro pode cair no retângulo (+ folga): a = x − y, b = x + y
   const a0 = (rect[0] - 40 - OX) / HW, a1 = (rect[2] + 40 - OX) / HW, b0 = (rect[1] - 30) / HH, b1 = (rect[3] + 30) / HH;
   const x0 = Math.max(0, Math.floor((a0 + b0) / 2 - 1)), x1 = Math.min(N - 1, Math.ceil((a1 + b1) / 2)),
@@ -275,6 +307,7 @@ function drawDetails(g, rect, z) {
       }
       continue;
     }
+    if (t === 4) { bridges.push([x, y]); continue; }   // ponte: desenhada no fim
     const tufts = far ? 2 : 6;
     for (let k = 0; k < tufts; k++) {
       const [wx, wy, gx, gy] = pt(), s = sample(wx, wy);
@@ -325,6 +358,7 @@ function drawDetails(g, rect, z) {
       if (sample(wx, wy).kind !== 'water') { const a = r() * 3.1; P.stick.moveTo(gx - Math.cos(a) * 4, gy - Math.sin(a) * 2); P.stick.lineTo(gx + Math.cos(a) * 4, gy + Math.sin(a) * 2); }
     }
   }
+  drawBridges(g, bridges);
   g.lineCap = 'round';
   g.lineWidth = 1.1; g.strokeStyle = 'rgba(22,52,16,.42)'; g.stroke(P.tuftD);
   g.strokeStyle = 'rgba(150,190,90,.35)'; g.stroke(P.tuftL);

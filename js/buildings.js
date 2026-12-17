@@ -357,6 +357,7 @@ export function placeProblem(type, x, y, team = 0) {
     if (o && o.kind === 'r') return o.type === 'tree' ? 'tem árvore no caminho' : 'tem recurso no caminho';
     if (o) return 'tem construção no caminho';
     if (G.tile[tileIndex(i, j)] === 1) return 'tem água no caminho';
+    if (G.tile[tileIndex(i, j)] === 4 && !DEF[type].wall && !DEF[type].gate) return 'a ponte só aceita muralha e portão';
     if (G.blocked[tileIndex(i, j)]) return 'terreno ocupado';
   }
   return unitProblem(type, x, y, team);

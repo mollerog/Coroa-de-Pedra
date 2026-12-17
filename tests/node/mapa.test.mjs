@@ -192,3 +192,29 @@ for (const n of TAMANHOS) {
     assert.ok(pedraD < pedraL * 0.8, `pedra não é escassa (${pedraD} contra ${pedraL})`);
   });
 }
+
+// Rio: rio e pontes iguais dos dois lados, pontes andáveis, sem recurso na ponte, com caminho entre as bases
+for (const n of TAMANHOS) {
+  test(`Rio (${n}): rio espelhado, pontes andáveis, sem recurso na ponte e com caminho`, () => {
+    let boas = 0, ponte = 0;
+    for (const seed of [11, 22, 33, 44, 55, 66, 77, 88]) {
+      setMapSize(n);
+      if (!generateMap(seed, 'normal', true, 'river')) continue;
+      boas++;
+      assert.equal(G.map.type, 'river');
+      assert.match(mapCode(G.map), /^[PMG]-J-R-\d+$/);
+      const N = G.map.size, t = G.tile;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x, j = (N - 1 - y) * N + (N - 1 - x);
+        assert.equal(t[i], t[j], `rio não espelha em ${x},${y} (semente ${seed})`);
+        if (t[i] === 4) { assert.equal(G.blocked[i], 0, 'ponte bloqueada'); ponte++; }
+      }
+      assert.ok(t.some(v => v === 1) && t.some(v => v === 4), 'sem rio ou sem ponte');
+      for (const r of G.resources) assert.notEqual(t[r.y * N + r.x], 4, `${r.type} em cima da ponte`);
+      const casa = new Map(G.resources.map(r => [`${r.x},${r.y}`, r.type]));
+      for (const r of G.resources) assert.equal(casa.get(`${N - 1 - r.x},${N - 1 - r.y}`), r.type, `${r.type} sem par em ${r.x},${r.y}`);
+      assert.equal(caminhoReto(), true, `sem caminho reto entre as bases (semente ${seed})`);
+    }
+    assert.ok(boas >= 6, `poucas sementes do Rio com caminho (${boas}/8)`);
+  });
+}
