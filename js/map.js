@@ -302,14 +302,14 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     // longe do mar, da borda e das Bases; no Justo cada lago ganha o par girado em meia volta
     if (T.lake) {
       const edgeNoise = makeNoise(rnd, 28 * s), count = Math.max(1, Math.round(N * N * T.lake * 1.4 / 28 / (plan ? 1 : 2)));
-      const nearSea = (x, y) => { for (let j = -4; j <= 4; j++) for (let k = -4; k <= 4; k++) if (inBounds(x + k, y + j) && G.tile[tileIndex(x + k, y + j)] === 1) return true; return false; };
+      const nearSea = (x, y) => { for (let j = -4; j <= 4; j++) for (let k = -4; k <= 4; k++) if (inBounds(x + k, y + j) && edgeSea[tileIndex(x + k, y + j)]) return true; return false; };
       const carve = (cx, cy, a, b, ang) => {
         const R = Math.ceil(Math.max(a, b) * 1.5), c = Math.cos(ang), sn = Math.sin(ang);
         const cells = [];
         for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
           if (x < 3 || y < 3 || x > N - 4 || y > N - 4 || distToBase(x, y) <= 10 || nearSea(x, y)) continue;
           const dx = x + 0.5 - cx, dy = y + 0.5 - cy, u = (dx * c + dy * sn) / a, v = (-dx * sn + dy * c) / b;
-          if (u * u + v * v < 1 + (edgeNoise(x, y) - 0.5) * 0.9) cells.push(tileIndex(x, y));
+          if (u * u + v * v < 1 + (edgeNoise(...(plan ? [x, y] : src(x, y))) - 0.5) * 0.9) cells.push(tileIndex(x, y));
         }
         if (cells.length >= 14) for (const i of cells) { G.tile[i] = 1; G.blocked[i] = 1; }
         return cells.length >= 14 ? cells.length : 0;
