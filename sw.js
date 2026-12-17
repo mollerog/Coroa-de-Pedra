@@ -42,6 +42,8 @@ const ARQUIVOS = [
   'js/render/draw.js',
   'js/render/flora.js',
   'js/render/ground.js',
+  'js/render/relief.js',
+  'js/relief.js',
   'js/render/icons.js',
   'js/render/materials.js',
   'js/render/minimap.js',
