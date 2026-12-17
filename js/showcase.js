@@ -85,10 +85,12 @@ function coluna(c, cx, cy, team, era, flip) {
 // Seção de recursos (só visual): fileiras ATRÁS dos prédios, cada item com rótulo.
 // Linhas: [d (deslocamento como em LINHAS), paridade (x+y; muda a forma da jazida e do arbusto), itens]
 const ESP = [['pine', 'Pinheiro'], ['oak', 'Carvalho'], ['birch', 'Bétula']];
+const ESP_DESERTO = [['acacia', 'Acácia'], ['palm', 'Palmeira'], ['scrub', 'Arbusto seco']];
 const EST = [['cheia', 400], ['3/4', 250], ['meia', 150], ['quase no fim', 50]];
 const FRU = [['6 cachos', 150], ['4 cachos', 100], ['2 cachos', 50], ['1 cacho', 10]];
 const RECURSOS = [
   { d: -8, par: 0, itens: ESP.flatMap(([e, n]) => [0, 1, 2, 3].map(v => ({ tipo: 'tree', e, v, t: `${n} ${v + 1}` }))) },
+  { d: -28, par: 0, itens: ESP_DESERTO.flatMap(([e, n]) => [0, 1, 2, 3].map(v => ({ tipo: 'tree', e, v, t: `${n} ${v + 1}` }))) },
   { d: -12, par: 0, itens: [['gold', 'Ouro'], ['stone', 'Pedra']].flatMap(([tipo, n]) => EST.map(([nm, amount]) => ({ tipo, amount, t: `${n} A`, t2: nm }))) },
   { d: -16, par: 1, itens: [['gold', 'Ouro'], ['stone', 'Pedra']].flatMap(([tipo, n]) => EST.map(([nm, amount]) => ({ tipo, amount, t: `${n} B`, t2: nm }))) },
   { d: -20, par: 0, itens: [...FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas A', t2: nm })), { tipo: 'stump', t: 'Toco', t2: 'árvore cortada' }] },

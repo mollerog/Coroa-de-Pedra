@@ -74,7 +74,7 @@ export const MAP_TYPES = {
   // Deserto pobre: chão de areia com manchas de grama, quase sem água (oásis), mata só em
   // bolsões e recursos poucos e mais longe (perto da Base ainda sobra o mínimo para jogar).
   desert: { name: 'Deserto', hint: 'areia, recursos poucos e longe', letter: 'D', waterGrid: 14, water: 0.035, forestGrid: 10, forest: 0.72, stray: 0.004,
-    dry: 0.3,
+    dry: 0.3, oasis: 0.5,
     near: [['berry', 15, 7, 4], ['gold', 6, 18, 4], ['tree', 19, 17, 12], ['tree', 3, 19, 6]],
     mid: [['gold', 24, 23, 4], ['gold', 10, 37, 3], ['berry', 22, 30, 3]],
     midExtra: [['gold', 37, 10, 3], ['berry', 25, 17, 3]],
@@ -183,6 +183,16 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     if (!tree) continue;
     for (const [tx, ty] of fair ? [[x, y], [N - 1 - x, N - 1 - y]] : [[x, y]])
       if (!G.blocked[tileIndex(tx, ty)] && distToBase(tx, ty) > 7) addResource('tree', tx, ty);
+  }
+
+  // Deserto: palmeiras na margem da água (no Justo, a espelhada vem junto)
+  if (T.oasis) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const [sx, sy] = src(x, y);
+    if (sx !== x || sy !== y || G.tile[tileIndex(x, y)] === 1) continue;
+    const wet = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => inBounds(x + dx, y + dy) && G.tile[tileIndex(x + dx, y + dy)] === 1);
+    if (!wet || rnd() > T.oasis) continue;
+    for (const [tx, ty] of fair ? [[x, y], [N - 1 - x, N - 1 - y]] : [[x, y]])
+      if (!G.objectAt[tileIndex(tx, ty)] && !G.blocked[tileIndex(tx, ty)] && distToBase(tx, ty) > 7) addResource('tree', tx, ty);
   }
 
   // Perto do jogador e, espelhado, perto do inimigo (o mesmo para os dois: justo)

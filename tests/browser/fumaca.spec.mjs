@@ -87,12 +87,12 @@ test('Debug construções abre e troca de era sem erro', async ({ jogo }) => {
     await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // desenha a era nova
   }
   expect(await jogo.evaluate(() => window.game.G.showcase && window.game.G.spectate)).toBeTruthy();
-  // seção de recursos: 12 árvores (+16 sob as 4 Serrarias), 16 jazidas (+4 de ouro e 4 de pedra sob as Minas), 8 frutas, 1 toco, todos com rótulo
+  // seção de recursos: 24 árvores (12 de mata + 12 do Deserto, +16 sob as 4 Serrarias), 16 jazidas (+4 de ouro e 4 de pedra sob as Minas), 8 frutas, 1 toco, todos com rótulo
   await jogo.click('#showcaseBar [data-ir="rec"]');
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   const rec = await jogo.evaluate(() => { const G = window.game.G, n = t => G.resources.filter(r => r.type === t).length;
     return { tree: n('tree'), gold: n('gold'), stone: n('stone'), berry: n('berry'), stumps: G.stumps.length, rot: G.showcaseLabels.length }; });
-  expect(rec).toEqual({ tree: 28, gold: 12, stone: 12, berry: 8, stumps: 1, rot: 37 });
+  expect(rec).toEqual({ tree: 40, gold: 12, stone: 12, berry: 8, stumps: 1, rot: 49 });
 });
 
 test('Debug IAs roda e não mexe no save da partida normal', async ({ jogo }) => {

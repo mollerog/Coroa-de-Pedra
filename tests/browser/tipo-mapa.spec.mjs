@@ -24,3 +24,18 @@ test('Planície pelo menu e pelo código: partida começa com o tipo certo', asy
   await jogo.evaluate(() => { window.game.app.mapCode = 'P-J-5'; window.game.startGame('normal'); window.game.app.paused = true; });
   expect(await jogo.evaluate(() => window.game.G.map.type)).toBe('lakes');
 });
+
+test('Deserto: árvores são acácia, palmeira ou arbusto seco; Lagos mantém as de sempre', async ({ jogo }) => {
+  const especies = async tipo => {
+    await jogo.evaluate(t => localStorage.setItem('cp_type', t), tipo);
+    await comecar(jogo, { semente: 5 });
+    return jogo.evaluate(async () => {
+      const { treeKind } = await import('/js/render/flora.js');
+      return [...new Set(window.game.G.resources.filter(r => r.type === 'tree').map(r => treeKind(r).species))].sort();
+    });
+  };
+  const d = await especies('desert');
+  expect(d.length).toBeGreaterThan(0);
+  for (const e of d) expect(['acacia', 'palm', 'scrub']).toContain(e);
+  expect(await especies('lakes')).toEqual(['birch', 'oak', 'pine']);
+});

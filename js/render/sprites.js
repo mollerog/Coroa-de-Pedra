@@ -61,6 +61,62 @@ function foliage(blobs, base, k = 1, shine = true) {
   if (shine) for (const [x, y, rad] of blobs) if (rad > 4) circle(x - rad * 0.45, y - rad * 0.5, rad * 0.2, hi);
 }
 
+// Acácia: tronco fino que se abre em forquilha e copa larga e achatada, como um guarda-sol
+function drawAcacia(t, v, rr) {
+  const vv = v % 4, topY = -t.h * 0.72, bend = vv === 2 ? 4 : vv === 1 ? -2 : 0, base = '#6f8838', W = t.rx * 1.55;
+  poly([[-2.4, 0], [2.4, 0], [1.3 + bend, topY], [-1.3 + bend, topY]], '#6e5539');
+  poly([[0.5, 0], [2.4, 0], [1.3 + bend, topY], [0.3 + bend, topY]], '#4f3b27');
+  ctx.strokeStyle = '#5a4430'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(bend, topY + 3); ctx.lineTo(bend - W * 0.4, topY - 3); ctx.moveTo(bend, topY + 3); ctx.lineTo(bend + W * 0.4, topY - 5); ctx.stroke();
+  const crown = (cx, cy, w) => {
+    ellipse(cx + w * 0.08, cy + w * 0.1, w, w * 0.36, shade(base, 0.66 * t.tone));
+    ellipse(cx, cy, w * 0.96, w * 0.32, shade(base, t.tone));
+    for (let k = 0; k < 7; k++) circle(cx + (k - 3) * w * 0.27 + (rr() - 0.5) * 3, cy - w * 0.2 - rr() * 3, w * 0.17, shade(base, (1.04 + rr() * 0.1) * t.tone));
+    ellipse(cx - w * 0.16, cy - w * 0.12, w * 0.62, w * 0.17, shade(base, 1.28 * t.tone));
+  };
+  if (vv === 3) crown(bend - W * 0.55, topY + 10, W * 0.6);   // 2ª copa, mais baixa e atrás
+  crown(bend, topY - 2, W);
+}
+
+// Palmeira de oásis: tronco curvo com anéis e coroa de folhas arqueadas
+function drawPalm(t, rr) {
+  const bend = t.p.bend, h = t.h, seg = 9, X = f => bend * f * f, Y = f => -h * f;
+  for (let i = 0; i < seg; i++) {
+    const f0 = i / seg, f1 = (i + 1) / seg, w0 = 2.7 - f0 * 1.1, w1 = 2.7 - f1 * 1.1;
+    poly([[X(f0) - w0, Y(f0)], [X(f0) + w0, Y(f0)], [X(f1) + w1, Y(f1)], [X(f1) - w1, Y(f1)]], i % 2 ? '#93724a' : '#7e603d');
+    poly([[X(f0) + w0 * 0.2, Y(f0)], [X(f0) + w0, Y(f0)], [X(f1) + w1, Y(f1)], [X(f1) + w1 * 0.2, Y(f1)]], 'rgba(40,25,10,.28)');
+  }
+  const cx = X(1), cy = Y(1), n = 8, len = 13 + t.rx * 0.95;
+  const fronds = [];
+  for (let k = 0; k < n; k++) {
+    const a = -Math.PI + 0.12 + (k / (n - 1)) * (Math.PI - 0.24) + (rr() - 0.5) * 0.18, l = len * (0.85 + rr() * 0.3);
+    const ex = cx + Math.cos(a) * l, ey = cy + Math.sin(a) * l * 0.55 + Math.abs(Math.cos(a)) * l * 0.5;
+    fronds.push({ ex, ey, qx: cx + Math.cos(a) * l * 0.55, qy: cy + Math.sin(a) * l * 0.75 - 4, up: Math.sin(a) });
+  }
+  fronds.sort((a, b) => b.up - a.up);   // as de trás (mais altas) primeiro
+  for (const [col, w] of [['#2f6a2c', 3.2], ['#4f8f3a', 1.9]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
+    for (const f of fronds) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.quadraticCurveTo(f.qx, f.qy, f.ex, f.ey); ctx.stroke(); }
+  }
+  ctx.strokeStyle = '#3f7d33'; ctx.lineWidth = 1;   // folíolos
+  for (const f of fronds) for (let j = 1; j <= 4; j++) {
+    const s = j / 5, px = (1 - s) * (1 - s) * cx + 2 * s * (1 - s) * f.qx + s * s * f.ex, py = (1 - s) * (1 - s) * cy + 2 * s * (1 - s) * f.qy + s * s * f.ey;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (f.ex < cx ? -2.2 : 2.2), py + 3); ctx.stroke();
+  }
+  circle(cx - 1.4, cy + 2.4, 1.7, '#5b3d20'); circle(cx + 1.6, cy + 2.8, 1.7, '#4a3018');
+}
+
+// Arbusto seco: touceira baixa de tufos amarelados com gravetos
+function drawScrub(t, rr) {
+  const n = t.p.n, w = t.rx * 1.35;
+  ctx.strokeStyle = '#6b5a3a'; ctx.lineWidth = 1; ctx.lineCap = 'round';
+  for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo((rr() - 0.5) * 4, 0); ctx.lineTo((k - 2) * w * 0.45, -t.h * (0.7 + rr() * 0.5)); ctx.stroke(); }
+  const blobs = [];
+  for (let k = 0; k < n; k++) { const f = n > 1 ? k / (n - 1) : 0.5, r = 4.2 + rr() * 2.8; blobs.push([(f - 0.5) * w * 1.7, -r * 0.9 - rr() * t.h * 0.45, r]); }
+  blobs.sort((a, b) => a[1] - b[1]);
+  foliage(blobs, '#928a45', t.tone, false);
+}
+
 function drawTree(r) {
   const { species, v } = treeKind(r), t = treeShape(species, v), rr = rng(t.seed);
   ellipse(1, 1, t.rx * 0.55, 2.6, 'rgba(0,0,0,.28)');   // contato; a sombra projetada vem do passe de sombras
@@ -76,7 +132,10 @@ function drawTree(r) {
       poly([[x, y0 + 3], [x + w, y0], [x + L * 0.2, y0 - hgt]], shade(g, 0.74));
       line(x - w * 0.7, y0 - 1, x - w * 0.15, y0 - hgt * 0.45, shade(g, 1.35), 1);   // brilho num galho
     }
-  } else if (species === 'birch') {
+  } else if (species === 'acacia') drawAcacia(t, v, rr);
+  else if (species === 'palm') drawPalm(t, rr);
+  else if (species === 'scrub') drawScrub(t, rr);
+  else if (species === 'birch') {
     // bétula: tronco claro com marcas escuras, copa alta e estreita
     ctx.fillStyle = '#ded8c8'; ctx.fillRect(-1.6 + L * 0.1, -22, 3.2, 22);
     ctx.fillStyle = '#a9a291'; ctx.fillRect(0.6 + L * 0.1, -22, 1, 22);          // lado na sombra
