@@ -89,11 +89,11 @@ export const MAP_TYPES = {
   // continua terra (o resto vira mar: sem ilha inalcançável enquanto não há barco de transporte).
   // Mar solto: sorteado pela semente (1 a 3 trechos de mar, cantos livres e bordas), SEM espelho:
   // um lado pode ter mais mar que o outro. O terreno Justo continua espelhando só matas e recursos.
-  sea_free: { name: 'Mar solto', hint: 'canto e/ou lateral, sem espelho', letter: 'M', sea: 'free', beach: 3, lake: 0.14, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
-  sea_corner: { name: 'Canto', hint: 'mar nos dois cantos livres', letter: 'C', sea: 'corner', beach: 3, lake: 0.14, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
-  sea_side: { name: 'Lateral', hint: 'mar nas bordas, largo ao fundo', letter: 'B', sea: 'side', beach: 3, lake: 0.14, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
-  sea_strait: { name: 'Estreito', hint: 'duas baías quase se encontram', letter: 'E', sea: 'strait', beach: 3, lake: 0.14, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
-  sea_peninsula: { name: 'Península', hint: 'terra em faixa, mar e ilhas', letter: 'N', sea: 'peninsula', beach: 3, lake: 0.14, islands: 0.78, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.66, stray: 0.008 },
+  sea_free: { name: 'Mar solto', hint: 'canto e/ou lateral, sem espelho', letter: 'M', sea: 'free', beach: 3, lake: 0.012, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  sea_corner: { name: 'Canto', hint: 'mar nos dois cantos livres', letter: 'C', sea: 'corner', beach: 3, lake: 0.012, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  sea_side: { name: 'Lateral', hint: 'mar nas bordas, largo ao fundo', letter: 'B', sea: 'side', beach: 3, lake: 0.012, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  sea_strait: { name: 'Estreito', hint: 'duas baías quase se encontram', letter: 'E', sea: 'strait', beach: 3, lake: 0.012, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  sea_peninsula: { name: 'Península', hint: 'terra em faixa, mar e ilhas', letter: 'N', sea: 'peninsula', beach: 3, lake: 0.012, islands: 0.66, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.66, stray: 0.008 },
 };
 export const DEFAULT_TYPE = 'lakes';
 
@@ -298,15 +298,28 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     // água que não toca a borda seria lago: vira terra (o mar é só o que vem da borda)
     const edgeSea = computeSea();
     for (let i = 0; i < N * N; i++) if (G.tile[i] === 1 && !edgeSea[i]) { G.tile[i] = 0; G.blocked[i] = 0; }
-    // lagos pequenos em terra (poucos, longe do mar e da borda; no Justo, espelhados)
+    // lagos pequenos em terra, redondos e irregulares (elipse inclinada com a borda mexida por ruído),
+    // longe do mar, da borda e das Bases; no Justo cada lago ganha o par girado em meia volta
     if (T.lake) {
-      const lakeNoise = makeNoise(rnd, 14 * s), nearSea = (x, y) => { for (let j = -3; j <= 3; j++) for (let k = -3; k <= 3; k++) if (inBounds(x + k, y + j) && G.tile[tileIndex(x + k, y + j)] === 1) return true; return false; };
-      const lakes = [];
-      for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) {
-        const [lx, ly] = plan ? [x, y] : src(x, y);
-        if (lakeNoise(lx, ly) < T.lake && distToBase(x, y) > 10 && G.tile[tileIndex(x, y)] !== 1 && !nearSea(x, y)) lakes.push(tileIndex(x, y));
+      const edgeNoise = makeNoise(rnd, 28 * s), count = Math.max(1, Math.round(N * N * T.lake * 1.4 / 28 / (plan ? 1 : 2)));
+      const nearSea = (x, y) => { for (let j = -4; j <= 4; j++) for (let k = -4; k <= 4; k++) if (inBounds(x + k, y + j) && G.tile[tileIndex(x + k, y + j)] === 1) return true; return false; };
+      const carve = (cx, cy, a, b, ang) => {
+        const R = Math.ceil(Math.max(a, b) * 1.5), c = Math.cos(ang), sn = Math.sin(ang);
+        const cells = [];
+        for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
+          if (x < 3 || y < 3 || x > N - 4 || y > N - 4 || distToBase(x, y) <= 10 || nearSea(x, y)) continue;
+          const dx = x + 0.5 - cx, dy = y + 0.5 - cy, u = (dx * c + dy * sn) / a, v = (-dx * sn + dy * c) / b;
+          if (u * u + v * v < 1 + (edgeNoise(x, y) - 0.5) * 0.9) cells.push(tileIndex(x, y));
+        }
+        if (cells.length >= 14) for (const i of cells) { G.tile[i] = 1; G.blocked[i] = 1; }
+        return cells.length >= 14 ? cells.length : 0;
+      };
+      for (let k = 0, feitos = 0; feitos < count && k < count * 12; k++) {   // tenta até achar lugar (o resto do mapa ocupa muito)
+        const cx = 8 + rnd() * (N - 16), cy = 8 + rnd() * (N - 16), a = 3 + rnd() * 2.6, b = a * (0.5 + rnd() * 0.4), ang = rnd() * Math.PI;
+        if (!carve(cx, cy, a, b, ang)) continue;
+        if (!plan) carve(N - cx, N - cy, a, b, ang);   // giro de meia volta: a elipse não muda de ângulo
+        feitos++;
       }
-      for (const i of lakes) { G.tile[i] = 1; G.blocked[i] = 1; }
     }
     const seen = new Uint8Array(N * N), q = [PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2];
     seen[tileIndex(q[0], q[1])] = 1;
@@ -319,7 +332,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     for (let i = 0; i < N * N; i++) if (!seen[i] && G.tile[i] !== 1) { G.tile[i] = 1; G.blocked[i] = 1; }
     // ilhas pequenas no mar (decoração por ora: sem barco de transporte ninguém chega; sem árvore nem recurso)
     if (T.islands) {
-      const isleNoise = makeNoise(rnd, 12 * s), isle = [], seaNow = computeSea();
+      const isleNoise = makeNoise(rnd, 9 * s), isle = [], seaNow = computeSea();
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
         const [sx, sy] = src(x, y);
         if (G.tile[tileIndex(x, y)] !== 1 || isleNoise(sx, sy) < T.islands || !seaNow[tileIndex(x, y)] || x < 2 || y < 2 || x > N - 3 || y > N - 3) continue;
@@ -338,7 +351,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
       if (G.tile[tileIndex(x, y)] === 1) continue;
       let d = 9;
       for (let j = -T.beach; j <= T.beach && d > 1; j++) for (let k = -T.beach; k <= T.beach; k++)
-        if (inBounds(x + k, y + j) && G.tile[tileIndex(x + k, y + j)] === 1 && (seaFinal[tileIndex(x + k, y + j)] || Math.max(Math.abs(k), Math.abs(j)) === 1)) d = Math.min(d, Math.max(Math.abs(k), Math.abs(j)));
+        if (inBounds(x + k, y + j) && G.tile[tileIndex(x + k, y + j)] === 1 && (seaFinal[tileIndex(x + k, y + j)] || Math.abs(k) + Math.abs(j) === 1)) d = Math.min(d, Math.max(Math.abs(k), Math.abs(j)));
       dist[tileIndex(x, y)] = d;
     }
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
