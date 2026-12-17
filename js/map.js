@@ -64,6 +64,16 @@ function distToBase(x, y) {
 // (os mapas salvos guardam a versão e avisam quando ela é antiga).
 export const MAP_GEN = 2;
 
+// Tipos de mapa. Lagos é o mapa de sempre (mesma semente, mesmo mapa): não
+// mexa nos números dele. Os outros só mudam a receita (água, mata).
+//   waterGrid: manchas de água por lado (x s); water: limiar do ruído (menor = menos água)
+//   forestGrid/forest: o mesmo para a mata; stray: árvores soltas
+export const MAP_TYPES = {
+  lakes:  { name: 'Lagos',   hint: 'o mapa de sempre', letter: '',  waterGrid: 6,  water: 0.3,  forestGrid: 10, forest: 0.63, stray: 0.014 },
+  plains: { name: 'Planície', hint: 'aberto, poucas poças e matas', letter: 'A', waterGrid: 14, water: 0.14, forestGrid: 10, forest: 0.76, stray: 0.004 },
+};
+export const DEFAULT_TYPE = 'lakes';
+
 // O mesmo grupo em (x, y) e no ponto espelhado (giro de meia volta no
 // centro): cada casa só entra se a espelhada também puder, então os dois
 // lados ficam iguais casa por casa, mesmo no terreno Livre.
@@ -101,15 +111,19 @@ function addStone(rnd) {
 // terreno (J = Justo, L = Livre) e semente. O mesmo código gera o mesmo mapa
 // (na mesma versão do gerador).
 const SIZE_LETTER = { 48: 'P', 96: 'M', 192: 'G' };
-export const mapCode = m => m ? `${SIZE_LETTER[m.size] || 'P'}-${m.fair ? 'J' : 'L'}-${m.seed}` : '';
+// Lagos não leva letra (os códigos de antes continuam valendo); os outros
+// tipos levam a sua antes da semente, por exemplo "P-J-A-482913".
+const TYPE_LETTERS = Object.fromEntries(Object.entries(MAP_TYPES).filter(([, t]) => t.letter).map(([k, t]) => [t.letter, k]));
+export const mapCode = m => m ? `${SIZE_LETTER[m.size] || 'P'}-${m.fair ? 'J' : 'L'}-${(MAP_TYPES[m.type] || {}).letter ? MAP_TYPES[m.type].letter + '-' : ''}${m.seed}` : '';
 // Lê um código digitado. Só o número também vale (com o tamanho e o terreno
 // escolhidos no menu). Devolve null se não deu para ler.
-export function parseMapCode(text, size, fair) {
+export function parseMapCode(text, size, fair, type = DEFAULT_TYPE) {
   const t = String(text || '').trim().toUpperCase().replace(/\s+/g, '');
-  let m = t.match(/^([PMG])-?([JL])-?(\d{1,9})$/);
-  if (m) return { size: +Object.keys(SIZE_LETTER).find(k => SIZE_LETTER[k] === m[1]), fair: m[2] === 'J', seed: +m[3] };
+  let m = t.match(/^([PMG])-?([JL])-?(?:([A-Z])-?)?(\d{1,9})$/);
+  if (m && (!m[3] || TYPE_LETTERS[m[3]]))
+    return { size: +Object.keys(SIZE_LETTER).find(k => SIZE_LETTER[k] === m[1]), fair: m[2] === 'J', type: m[3] ? TYPE_LETTERS[m[3]] : DEFAULT_TYPE, seed: +m[4] };
   m = t.match(/^\d{1,9}$/);
-  return m ? { size, fair, seed: +t } : null;
+  return m ? { size, fair, type, seed: +t } : null;
 }
 
 // Save de antes da pedra: põe as jazidas onde a casa estiver livre
@@ -119,23 +133,24 @@ export function addStoneToOldMap() { addStone(seededRandom(48)); }
 // sem caminho entre si (aí o main.js tenta outra semente).
 // fair = terreno Justo: água e matas da metade do Vermelho são o espelho
 // das da metade do Azul. Sem ele (Livre), o terreno sai todo do acaso.
-export function generateMap(seed, level = 'normal', fair = true) {
+export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_TYPE) {
+  const T = MAP_TYPES[type] || MAP_TYPES[DEFAULT_TYPE];
   const rnd = seededRandom(seed);
   setGame(newGameState(level));
-  G.map = { seed, size: N, fair, gen: MAP_GEN };
+  G.map = { seed, size: N, fair, gen: MAP_GEN, type: T === MAP_TYPES.lakes ? 'lakes' : type };
   const { s, near } = layout();
   // casa "dona" do sorteio: no Justo, a metade do Vermelho copia a do Azul
   const src = (x, y) => !fair || x + y < N - 1 || (x + y === N - 1 && x <= y) ? [x, y] : [N - 1 - x, N - 1 - y];
 
-  const waterNoise = makeNoise(rnd, 6 * s);
-  const forestNoise = makeNoise(rnd, 10 * s);
+  const waterNoise = makeNoise(rnd, T.waterGrid * s);
+  const forestNoise = makeNoise(rnd, T.forestGrid * s);
   const shadeNoise = makeNoise(rnd, 14 * s);
 
   // Água (longe das bases)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = tileIndex(x, y);
     G.shade[i] = shadeNoise(x, y);
-    if (waterNoise(...src(x, y)) < 0.3 && distToBase(x, y) > 10) { G.tile[i] = 1; G.blocked[i] = 1; }
+    if (waterNoise(...src(x, y)) < T.water && distToBase(x, y) > 10) { G.tile[i] = 1; G.blocked[i] = 1; }
   }
   // Areia em volta da água
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -149,7 +164,7 @@ export function generateMap(seed, level = 'normal', fair = true) {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const [sx, sy] = src(x, y);
     if (sx !== x || sy !== y) continue;   // metade copiada: feita junto com a dona
-    const f = forestNoise(x, y), tree = (f > 0.63 && rnd() < 0.82) || rnd() < 0.014;
+    const f = forestNoise(x, y), tree = (f > T.forest && rnd() < 0.82) || rnd() < T.stray;
     if (!tree) continue;
     for (const [tx, ty] of fair ? [[x, y], [N - 1 - x, N - 1 - y]] : [[x, y]])
       if (!G.blocked[tileIndex(tx, ty)] && distToBase(tx, ty) > 7) addResource('tree', tx, ty);

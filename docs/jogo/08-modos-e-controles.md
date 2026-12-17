@@ -2,7 +2,7 @@
 
 ## Tela inicial
 
-Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192) e se a **névoa** do jogador fica ligada. Também dá para **continuar** a partida salva.
+Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa) e o terreno (Justo/Livre) e se a **névoa** do jogador fica ligada. Também dá para **continuar** a partida salva.
 
 ## Modos
 
@@ -69,3 +69,6 @@ Passar o mouse num botão mostra a dica do jogo (nome e uma frase; no menu de co
 
 ## App instalado e offline
 O jogo é um PWA: depois da primeira visita abre sem internet (service worker `sw.js`, cache por versão). O app instalado abre em paisagem. Nas Opções e na pausa há o botão "Tela cheia" (só onde o navegador permite; no iPhone não aparece). Versão nova: faixa "Nova versão X · Atualizar" durante a partida; no menu inicial atualiza sozinho. A partida salva não é perdida.
+
+
+**Código do mapa:** `P-J-482913` = tamanho (P/M/G), terreno (J/L) e semente. Lagos não leva letra de tipo; os outros levam a sua antes da semente (`P-J-A-482913` = Planície). Só o número vale com o tamanho, o terreno e o tipo escolhidos no menu.

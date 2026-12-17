@@ -52,9 +52,9 @@ for (const n of TAMANHOS) {
 
   test(`código do mapa vai e volta (${n}, Justo e Livre)`, () => {
     for (const fair of [true, false]) for (const seed of [0, 7, 482913, 999999999]) {
-      const m = { seed, size: n, fair };
+      const m = { seed, size: n, fair, type: 'lakes' };
       const code = mapCode(m);
-      assert.match(code, /^[PMG]-[JL]-\d+$/);
+      assert.match(code, /^[PMG]-[JL]-\d+$/, 'Lagos não leva letra de tipo');
       assert.deepEqual(parseMapCode(code, 48, true), m);
       assert.deepEqual(parseMapCode(` ${code.toLowerCase().replace(/-/g, ' ')} `, 48, true), m, 'minúsculas e espaços também valem');
     }
@@ -62,8 +62,11 @@ for (const n of TAMANHOS) {
 }
 
 test('código só com o número usa o tamanho e o terreno do menu; lixo vira null', () => {
-  assert.deepEqual(parseMapCode('1234', 96, false), { seed: 1234, size: 96, fair: false });
-  for (const lixo of ['', 'abc', 'X-J-12', 'P-J-', 'P-J-1234567890']) assert.equal(parseMapCode(lixo, 48, true), null, lixo);
+  assert.deepEqual(parseMapCode('1234', 96, false), { seed: 1234, size: 96, fair: false, type: 'lakes' });
+  assert.deepEqual(parseMapCode('1234', 96, false, 'plains'), { seed: 1234, size: 96, fair: false, type: 'plains' });
+  assert.deepEqual(parseMapCode('p-j-a-482913', 48, false), { seed: 482913, size: 48, fair: true, type: 'plains' });
+  assert.equal(mapCode({ seed: 482913, size: 48, fair: true, type: 'plains' }), 'P-J-A-482913');
+  for (const lixo of ['', 'abc', 'X-J-12', 'P-J-', 'P-J-1234567890', 'P-J-Z-12']) assert.equal(parseMapCode(lixo, 48, true), null, lixo);
 });
 
 // Busca em largura só com passos retos (sem diagonal): se ela acha caminho, o A* do jogo
@@ -104,3 +107,60 @@ test('semente sem caminho é recusada e a seguinte é tentada, sem travar', () =
   assert.ok(s > 1 && s <= 41);
   assert.ok(Date.now() - t < 5000);
 });
+
+
+// Lagos tem que sair IDÊNTICO ao mapa de antes dos tipos (v0.71.0): terreno, sombra,
+// recursos e unidades. Se este teste falhar, os códigos de mapa salvos mudaram de mapa.
+const LAGOS_ANTES = {
+ "48-J-7": "sem-caminho",
+ "48-J-100": "b83636e4d5b967d3",
+ "48-J-482913": "c6abfa72930c7635",
+ "48-L-7": "sem-caminho",
+ "48-L-100": "e88417f5f3463e51",
+ "48-L-482913": "ca5573d7dbd9f22a",
+ "96-J-7": "0056e11072495dfa",
+ "96-J-100": "1a1322d68f1e44fa",
+ "96-J-482913": "62614a9c4d95c369",
+ "96-L-7": "e1284cd965461184",
+ "96-L-100": "c3fbfd72fe9a7409",
+ "96-L-482913": "sem-caminho",
+ "192-J-7": "98f21a328642e0d6",
+ "192-J-100": "sem-caminho",
+ "192-J-482913": "f669f1bc9a950c9a",
+ "192-L-7": "a698cbc67f920c9e",
+ "192-L-100": "sem-caminho",
+ "192-L-482913": "f111addc409e9b0c"
+};
+test('Lagos gera o mesmo mapa de antes dos tipos de mapa', async () => {
+  const { createHash } = await import('node:crypto');
+  for (const [chave, esperado] of Object.entries(LAGOS_ANTES)) {
+    const [n, t, seed] = chave.split('-'), fair = t === 'J';
+    const ok = gerar(+n, +seed, fair);
+    const h = createHash('sha1').update(Buffer.from(G.tile)).update(Buffer.from(G.shade.buffer))
+      .update(G.resources.map(r => `${r.type}@${r.x},${r.y}`).join(' ')).update(G.units.map(u => `${u.type}@${u.x},${u.y},${u.team}`).join(' ')).digest('hex').slice(0, 16);
+    assert.equal(ok ? h : 'sem-caminho', esperado, chave);
+    if (ok) assert.equal(G.map.type, 'lakes');
+  }
+});
+
+// Planície: bem menos água que Lagos, quase sempre com caminho, espelhada como os outros
+for (const n of TAMANHOS) {
+  test(`Planície (${n}): pouca água, espelhada e com caminho entre as bases`, () => {
+    let agua = 0, lagos = 0, boas = 0;
+    for (const seed of [11, 22, 33, 44, 55, 66]) {
+      setMapSize(n);
+      lagos += (generateMap(seed, 'normal', true) , G.tile.filter(t => t === 1).length / G.tile.length);
+      if (!generateMap(seed, 'normal', true, 'plains')) continue;
+      boas++;
+      assert.equal(G.map.type, 'plains');
+      assert.match(mapCode(G.map), /^[PMG]-J-A-\d+$/);
+      agua += G.tile.filter(t => t === 1).length / G.tile.length;
+      const N = G.map.size;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
+        assert.equal(G.tile[y * N + x] === 1, G.tile[(N - 1 - y) * N + (N - 1 - x)] === 1, `água não espelha em ${x},${y}`);
+    }
+    assert.ok(boas >= 5, `poucas sementes com caminho (${boas}/6)`);
+    assert.ok(agua / boas < 0.08, `Planície com água demais: ${(agua / boas * 100).toFixed(1)}%`);
+    assert.ok(agua / boas < lagos / 6 / 2, 'Planície deveria ter menos da metade da água de Lagos');
+  });
+}

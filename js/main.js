@@ -33,12 +33,13 @@ import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutori
 // dele; o Debug IAs sorteia sempre no terreno Justo. Devolve um aviso se a
 // semente digitada não serviu.
 function newMap(level, spect) {
-  const want = app.mapCode ? parseMapCode(app.mapCode, MAP_SIZES[prefs.mapSize].n, spect || prefs.terrain) : null;
+  const want = app.mapCode ? parseMapCode(app.mapCode, MAP_SIZES[prefs.mapSize].n, spect || prefs.terrain, prefs.mapType) : null;
   app.mapCode = '';
   setMapSize(want ? want.size : MAP_SIZES[prefs.mapSize].n);
   const fair = want ? want.fair : spect || prefs.terrain, first = want ? want.seed : Math.random() * 1e6 | 0;
+  const type = want ? want.type : prefs.mapType;
   let note = '';
-  for (let i = 0; i < 40; i++) if (generateMap((first + i) % 1e9, level, fair)) {
+  for (let i = 0; i < 40; i++) if (generateMap((first + i) % 1e9, level, fair, type)) {
     if (want && i) note = `A semente ${want.seed} deixa as bases sem caminho; usei ${mapCode(G.map)}`;
     break;
   }

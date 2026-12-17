@@ -29,7 +29,7 @@ const $ = id => document.getElementById(id);
 
 // ---------- preferência: oferecer na primeira abertura ----------
 // Quem já jogou (tem save ou qualquer escolha gravada) não é incomodado
-const PLAYED_KEYS = ['cp_map', 'cp_form', 'cp_maps', 'cp_spect', 'cp_terrain', 'cp_cheats', 'cp_fog', 'cp_volume', 'cp_muted'];
+const PLAYED_KEYS = ['cp_map', 'cp_form', 'cp_maps', 'cp_spect', 'cp_terrain', 'cp_type', 'cp_cheats', 'cp_fog', 'cp_volume', 'cp_muted'];
 export const shouldOffer = () => !prefs.tutorial.main && !savedInfo() && !PLAYED_KEYS.some(k => localStorage.getItem(k) != null);
 export function markTutorial(main) { const p = prefs.tutorial; p.main = main; p.at = Date.now(); prefs.tutorial = p; if (main === 'done') markTaught(); }
 

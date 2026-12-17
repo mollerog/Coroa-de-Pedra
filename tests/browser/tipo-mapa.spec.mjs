@@ -1,0 +1,25 @@
+// Tipo de mapa: seletor em Nova partida, Planície pelas preferências e pelo código do mapa.
+import { test, expect, comecar } from './fixtures.mjs';
+
+test('Nova partida tem o seletor Tipo e o padrão é Lagos', async ({ jogo }) => {
+  await jogo.evaluate(async () => (await import('/js/ui.js')).showIntro('new'));
+  const botoes = await jogo.locator('[data-maptype]').allTextContents();
+  expect(botoes.length).toBe(2);
+  expect(botoes[0]).toContain('Lagos');
+  expect(botoes[1]).toContain('Planície');
+  await expect(jogo.locator('[data-maptype="lakes"]')).toHaveClass(/main/);
+  await jogo.locator('[data-maptype="plains"]').click();
+  await expect(jogo.locator('[data-maptype="plains"]')).toHaveClass(/main/);
+  expect(await jogo.evaluate(() => localStorage.getItem('cp_type'))).toBe('plains');
+});
+
+test('Planície pelo menu e pelo código: partida começa com o tipo certo', async ({ jogo }) => {
+  await jogo.evaluate(() => localStorage.setItem('cp_type', 'plains'));
+  await comecar(jogo, { semente: 5 });
+  const a = await jogo.evaluate(() => ({ tipo: window.game.G.map.type, agua: window.game.G.tile.filter(t => t === 1).length / window.game.G.tile.length }));
+  expect(a.tipo).toBe('plains');
+  expect(a.agua).toBeLessThan(0.08);
+  // código digitado vale mais que o menu: Lagos (sem letra) com o menu em Planície usa o tipo do menu só se vier o número puro
+  await jogo.evaluate(() => { window.game.app.mapCode = 'P-J-5'; window.game.startGame('normal'); window.game.app.paused = true; });
+  expect(await jogo.evaluate(() => window.game.G.map.type)).toBe('lakes');
+});

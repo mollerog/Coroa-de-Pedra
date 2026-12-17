@@ -12,7 +12,7 @@ import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
-import { mapCode, parseMapCode, MAP_GEN } from './map.js';
+import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
 import { popUsed, popCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
@@ -1164,6 +1164,9 @@ function showOverlay(html) {
   $('overlayContent').querySelectorAll('[data-mapsize]').forEach(btn => {
     btn.onclick = () => { sfx('click'); prefs.mapSize = btn.dataset.mapsize; $('overlayContent').querySelectorAll('[data-mapsize]').forEach(o => o.classList.toggle('main', o === btn)); };
   });
+  $('overlayContent').querySelectorAll('[data-maptype]').forEach(btn => {
+    btn.onclick = () => { sfx('click'); prefs.mapType = btn.dataset.maptype; $('overlayContent').querySelectorAll('[data-maptype]').forEach(o => o.classList.toggle('main', o === btn)); };
+  });
   $('overlayContent').querySelectorAll('[data-terrain]').forEach(btn => {
     btn.onclick = () => { sfx('click'); prefs.terrain = btn.dataset.terrain === 'fair'; $('overlayContent').querySelectorAll('[data-terrain]').forEach(o => o.classList.toggle('main', o === btn)); };
   });
@@ -1188,6 +1191,7 @@ function showOverlay(html) {
       return;
     }
     prefs.mapSize = sizeKey(MAP_SIZE);
+    if (G.map && G.map.type) prefs.mapType = G.map.type;
     if (G.spectate) { lastLevel = 'spectate'; app.paused = false; onStart('spectate'); return; }   // mesmas escolhas (ficam em prefs.spect)
     prefs.fog = !!(G.fog && G.fog.on);
     if (G.ai.level === 'master') prefs.cheats = G.ai.cheats || {};   // recomeça com as mesmas trapaças
@@ -1223,8 +1227,11 @@ const terrainHtml = () => `<div class="opts mapsizes"><span>Terreno:</span>${[['
   `<button class="${(k === 'fair') === prefs.terrain ? 'main' : ''}" data-terrain="${k}">${n} <small>${t}</small></button>`).join('')}</div>`;
 const seedHtml = back => (mapsBack = back, `<div class="opts seedrow"><input type="text" id="optSeed" inputmode="text" autocomplete="off" spellcheck="false" maxlength="16"
   placeholder="Semente (vazio = mapa sorteado)" value="${esc(app.mapCode)}"><button data-panel="maps">Mapas salvos</button></div>
-  <p class="warn" id="seedErr" hidden><small>Código inválido. Use algo como P-J-482913 (ou só o número).</small></p>`);
-const mapHtml = spect => sizeHtml() + (spect ? '' : terrainHtml()) + seedHtml(spect ? 'spectate' : 'new');
+  <p class="warn" id="seedErr" hidden><small>Código inválido. Use algo como P-J-482913 (ou P-J-A-482913 na Planície; ou só o número).</small></p>`);
+// Tipo de mapa (Lagos, Planície...), vale para a próxima partida
+const typeHtml = () => `<div class="opts mapsizes"><span>Tipo:</span>${Object.entries(MAP_TYPES).map(([k, t]) =>
+  `<button class="${k === prefs.mapType ? 'main' : ''}" data-maptype="${k}">${t.name} <small>${t.hint}</small></button>`).join('')}</div>`;
+const mapHtml = spect => sizeHtml() + typeHtml() + (spect ? '' : terrainHtml()) + seedHtml(spect ? 'spectate' : 'new');
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Código digitado ok? (vazio também vale: sorteia)
 function codeOk() {
@@ -1241,7 +1248,7 @@ const savedMap = code => prefs.maps.find(m => m.code === code && m.gen === MAP_G
 function mapCodeHtml() {
   if (!G.map) return '';
   const code = mapCode(G.map), s = savedMap(code);
-  return `<div class="opts mapcode"><span>Mapa: <b>${code}</b> <small>(${G.map.fair ? 'Justo' : 'Livre'})</small></span>
+  return `<div class="opts mapcode"><span>Mapa: <b>${code}</b> <small>(${(MAP_TYPES[G.map.type] || MAP_TYPES.lakes).name} · ${G.map.fair ? 'Justo' : 'Livre'})</small></span>
     <button id="copyCode">Copiar</button>
     ${s ? `<small>Salvo ✓</small><input type="text" id="mapName" maxlength="40" placeholder="Nome (opcional)" value="${esc(s.name)}">` : '<button id="saveMap">Salvar este mapa</button>'}</div>`;
 }
@@ -1251,7 +1258,7 @@ function mapsHtml() {
   if (!list.length) return '<p class="dim">Nenhum mapa salvo ainda. Na pausa ou no fim da partida, toque em <b>Salvar este mapa</b>.</p>';
   return `<div class="maplist">${list.map((m, i) => { const p = parseMapCode(m.code, 48, true);
     return `<div class="maprow"><input type="text" data-mname="${i}" maxlength="40" placeholder="Sem nome" value="${esc(m.name)}">
-    <small>${m.code} · ${p ? sizeName(p.size) : ''} · ${p && p.fair ? 'Justo' : 'Livre'} · ${new Date(m.at).toLocaleDateString('pt-BR')}</small>
+    <small>${m.code} · ${p ? sizeName(p.size) : ''} · ${p ? MAP_TYPES[p.type].name : ''} · ${p && p.fair ? 'Justo' : 'Livre'} · ${new Date(m.at).toLocaleDateString('pt-BR')}</small>
     ${m.gen !== MAP_GEN ? '<small class="warn">Salvo numa versão antiga do jogo: o mapa pode sair diferente.</small>' : ''}
     <span><button class="main" data-muse="${i}">Usar</button><button data-mdel="${i}">Apagar</button></span></div>`; }).join('')}</div>`;
 }
