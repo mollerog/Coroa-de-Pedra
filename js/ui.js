@@ -1229,8 +1229,8 @@ const seedHtml = back => (mapsBack = back, `<div class="opts seedrow"><input typ
   placeholder="Semente (vazio = mapa sorteado)" value="${esc(app.mapCode)}"><button data-panel="maps">Mapas salvos</button></div>
   <p class="warn" id="seedErr" hidden><small>Código inválido. Use algo como P-J-482913 (ou P-J-A-482913 na Planície; ou só o número).</small></p>`);
 // Tipo de mapa (Lagos, Planície...), vale para a próxima partida
-const typeHtml = () => `<div class="opts mapsizes"><span>Tipo:</span>${Object.entries(MAP_TYPES).map(([k, t]) =>
-  `<button class="${k === prefs.mapType ? 'main' : ''}" data-maptype="${k}">${t.name} <small>${t.hint}</small></button>`).join('')}</div>`;
+const typeHtml = () => [['Tipo:', t => !t.sea], ['Mar (teste):', t => t.sea]].map(([label, keep]) => `<div class="opts mapsizes"><span>${label}</span>${Object.entries(MAP_TYPES).filter(([, t]) => keep(t)).map(([k, t]) =>
+  `<button class="${k === prefs.mapType ? 'main' : ''}" data-maptype="${k}">${t.name} <small>${t.hint}</small></button>`).join('')}</div>`).join('');
 const mapHtml = spect => sizeHtml() + typeHtml() + (spect ? '' : terrainHtml()) + seedHtml(spect ? 'spectate' : 'new');
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Código digitado ok? (vazio também vale: sorteia)

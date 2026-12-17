@@ -83,6 +83,15 @@ export const MAP_TYPES = {
   // em meia volta sobre si, então os dois lados são iguais). As pontes (tile 4) já vêm
   // no mapa, em pares espelhados. Poças pequenas no resto.
   river: { name: 'Rio', hint: 'rio com pontes no meio', letter: 'R', waterGrid: 14, water: 0.05, forestGrid: 10, forest: 0.68, stray: 0.006, river: true },
+  // MAR (teste da etapa 1): água que nasce na BORDA do mapa (nunca cercada de terra: isso
+  // seria lago). Cinco formas pré-definidas, todas giradas em meia volta no Justo.
+  // `sea` = forma; `beach` = largura máxima da praia de areia. Só o que a Base alcança a pé
+  // continua terra (o resto vira mar: sem ilha inalcançável enquanto não há barco de transporte).
+  sea_corner: { name: 'Canto', hint: 'mar nos dois cantos livres', letter: 'C', sea: 'corner', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  sea_side: { name: 'Lateral', hint: 'mar nas bordas, largo ao fundo', letter: 'B', sea: 'side', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  sea_strait: { name: 'Estreito', hint: 'duas baías quase se encontram', letter: 'E', sea: 'strait', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  sea_peninsula: { name: 'Península', hint: 'terra em faixa, mar dos lados', letter: 'N', sea: 'peninsula', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.66, stray: 0.008 },
+  sea_ocean: { name: 'Só mar', hint: 'faixa estreita de terra', letter: 'O', sea: 'ocean', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.7, stray: 0.006 },
 };
 export const DEFAULT_TYPE = 'lakes';
 
@@ -177,6 +186,40 @@ function carveRiver(rnd, s, fair) {
   }
 }
 
+// Mar. Água de verdade = tile 1 (bloqueada, como no lago); "mar" é a água ligada à borda do
+// mapa, "lago" a que não toca a borda. Devolve 1 nas casas de mar (não é guardada no save:
+// refaz-se do tile quando preciso, p.ex. para a pesca).
+export function computeSea() {
+  const sea = new Uint8Array(N * N), q = [];
+  const push = (x, y) => { const i = tileIndex(x, y); if (G.tile[i] === 1 && !sea[i]) { sea[i] = 1; q.push(x, y); } };
+  for (let k = 0; k < N; k++) { push(k, 0); push(k, N - 1); push(0, k); push(N - 1, k); }
+  for (let h = 0; h < q.length; h += 2) {
+    const x = q[h], y = q[h + 1];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inBounds(x + dx, y + dy)) push(x + dx, y + dy);
+  }
+  return sea;
+}
+
+// Forma do mar numa casa. (u, v) em 0..1 já no triângulo do Azul (u + v < 1): a Base do Azul
+// fica perto de (0, 0) e os cantos livres em (0, 1) e (1, 0). n = ruído grosso, m = ruído fino.
+const sstep = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+function seaAt(kind, u, v, n, m) {
+  n -= 0.5; m -= 0.5;
+  const corner = Math.min(Math.hypot(u, 1 - v), Math.hypot(1 - u, v));
+  if (kind === 'corner') return corner < 0.36 + n * 0.2 + m * 0.07;
+  if (kind === 'strait') {   // canal ao longo da diagonal livre, largo na boca (cantos) e fechado no meio (istmo)
+    const a = Math.abs(u - v), d = (1 - u - v) / Math.SQRT2;
+    return a > 0.34 && d < 0.17 * sstep(0.34, 0.9, a) + n * 0.07 + m * 0.03;
+  }
+  if (kind === 'side') {
+    const w = 0.13 * sstep(0.3, 0.75, Math.hypot(u, v));
+    return Math.min(u, v) < w * (1 + n * 1.2) + m * 0.04 * (w > 0.02 ? 1 : 0);
+  }
+  if (kind === 'peninsula') return Math.abs(u - v) > 0.36 + n * 0.2 + m * 0.1;
+  if (kind === 'ocean') return Math.abs(u - v) > 0.2 + n * 0.1 + m * 0.06;
+  return false;
+}
+
 // Tenta gerar um mapa. Devolve false se os dois castelos ficaram
 // sem caminho entre si (aí o main.js tenta outra semente).
 // fair = terreno Justo: água e matas da metade do Vermelho são o espelho
@@ -203,6 +246,42 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     if (waterNoise(...src(x, y)) < T.water && distToBase(x, y) > 10) { G.tile[i] = 1; G.blocked[i] = 1; }
   }
   if (T.river) carveRiver(rnd, s, fair);
+  // Mar: forma pelo ruído na casa "dona" (no Justo o Vermelho é o giro do Azul); depois só
+  // fica terra o que a Base alcança a pé, e a praia de areia cresce em volta
+  if (T.sea) {
+    const coarse = makeNoise(rnd, 5 * s), fine = makeNoise(rnd, 12 * s), beachNoise = makeNoise(rnd, 16 * s);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const [sx, sy] = src(x, y), i = tileIndex(x, y);
+      let u = (sx + 0.5) / N, v = (sy + 0.5) / N;
+      if (u + v > 1) { u = 1 - u; v = 1 - v; }   // Livre: a forma do Vermelho é a do Azul girada, só o ruído é outro
+      if (distToBase(x, y) > 10 && seaAt(T.sea, u, v, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; }
+    }
+    // água que não toca a borda seria lago: vira terra (o mar é só o que vem da borda)
+    const edgeSea = computeSea();
+    for (let i = 0; i < N * N; i++) if (G.tile[i] === 1 && !edgeSea[i]) { G.tile[i] = 0; G.blocked[i] = 0; }
+    const seen = new Uint8Array(N * N), q = [PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2];
+    seen[tileIndex(q[0], q[1])] = 1;
+    for (let h = 0; h < q.length; h += 2) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = q[h] + dx, y = q[h + 1] + dy;
+      if (!inBounds(x, y) || seen[tileIndex(x, y)] || G.tile[tileIndex(x, y)] === 1) continue;
+      seen[tileIndex(x, y)] = 1; q.push(x, y);
+    }
+    if (!seen[tileIndex(ENEMY_KEEP[0] + 1, ENEMY_KEEP[1] + 1)]) return false;   // as Bases não se alcançam a pé
+    for (let i = 0; i < N * N; i++) if (!seen[i] && G.tile[i] !== 1) { G.tile[i] = 1; G.blocked[i] = 1; }
+    // praia: até T.beach casas de areia em volta do mar, a borda de fora irregular
+    const dist = new Uint8Array(N * N).fill(9);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (G.tile[tileIndex(x, y)] === 1) continue;
+      let d = 9;
+      for (let j = -T.beach; j <= T.beach && d > 1; j++) for (let k = -T.beach; k <= T.beach; k++)
+        if (inBounds(x + k, y + j) && G.tile[tileIndex(x + k, y + j)] === 1) d = Math.min(d, Math.max(Math.abs(k), Math.abs(j)));
+      dist[tileIndex(x, y)] = d;
+    }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = tileIndex(x, y), d = dist[i];
+      if (d <= T.beach && beachNoise(...src(x, y)) > [0, 0, 0.4, 0.65][d]) G.tile[i] = 2;
+    }
+  }
   // Deserto: areia onde o ruído seco passa do limiar (a água já está marcada)
   if (dryNoise) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = tileIndex(x, y);

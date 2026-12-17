@@ -218,3 +218,34 @@ for (const n of TAMANHOS) {
     assert.ok(boas >= 4, `poucas sementes do Rio com caminho (${boas}/8)`);
   });
 }
+
+// Mar (etapa 1): água ligada à borda, espelhada, sem lago solto, Bases se alcançam a pé
+import { computeSea } from '../../js/map.js';
+const MARES = { sea_corner: 'C', sea_side: 'B', sea_strait: 'E', sea_peninsula: 'N', sea_ocean: 'O' };
+for (const [tipo, letra] of Object.entries(MARES)) for (const n of TAMANHOS) {
+  test(`Mar ${tipo} (${n}): tem mar na borda, nenhum lago solto, espelhado e com caminho`, () => {
+    let boas = 0, tentadas = 0, pct = 0;
+    for (const seed of [11, 22, 33, 44, 55, 66]) {
+      tentadas++; setMapSize(n);
+      if (!generateMap(seed, 'normal', true, tipo)) continue;
+      boas++;
+      assert.equal(G.map.type, tipo);
+      assert.match(mapCode(G.map), new RegExp(`^[PMG]-J-${letra}-\\d+$`));
+      const N = G.map.size, t = G.tile, mar = computeSea();
+      let agua = 0, marN = 0;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x, j = (N - 1 - y) * N + (N - 1 - x);
+        assert.equal(t[i], t[j], `mar não espelha em ${x},${y} (semente ${seed})`);
+        if (t[i] === 1) { agua++; marN += mar[i]; }
+      }
+      assert.equal(marN, agua, `há lago solto no mapa de mar (${agua - marN} casas, semente ${seed})`);
+      assert.ok(agua / (N * N) > 0.08, `pouco mar: ${(agua / N / N * 100).toFixed(1)}%`);
+      pct += agua / (N * N);
+      assert.equal(caminhoReto(), true, `sem caminho entre as bases (semente ${seed})`);
+      const casa = new Map(G.resources.map(r => [`${r.x},${r.y}`, r.type]));
+      for (const r of G.resources) assert.equal(casa.get(`${N - 1 - r.x},${N - 1 - r.y}`), r.type, `${r.type} sem par em ${r.x},${r.y}`);
+    }
+    console.log(`  ${tipo} ${n}: ${boas}/${tentadas} sementes ok, mar ${(pct / Math.max(1, boas) * 100).toFixed(0)}%`);
+    assert.ok(boas >= 3, `poucas sementes com caminho (${boas}/${tentadas})`);
+  });
+}
