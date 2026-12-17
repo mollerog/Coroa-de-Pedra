@@ -73,6 +73,8 @@ O jogo é um PWA: depois da primeira visita abre sem internet (service worker `s
 
 **Código do mapa:** `P-J-482913` = tamanho (P/M/G), terreno (J/L) e semente. Lagos não leva letra de tipo; os outros levam a sua antes da semente (`P-J-A-482913` = Planície, `P-J-D-482913` = Deserto, `P-J-R-482913` = Rio; Mar de teste: `M` Mar solto (sorteado, sem espelho: 1 a 3 trechos de mar em cantos livres e bordas), `C` Canto, `B` Lateral, `E` Estreito, `N` Península, `O` Só mar). Só o número vale com o tamanho, o terreno e o tipo escolhidos no menu.
 
+**Lagos mínimos (v0.77.0):** na Planície todo lago tem pelo menos 15 casas de água; no Rio os lagos pequenos têm de 5 a 20 casas; no Deserto cada mancha de grama tem pelo menos 25 casas, com árvores de deserto na areia e árvores comuns na grama, e a areia tem tons diferentes.
+
 **Rio e pontes:** a ponte (casa tipo 4) é andável por todos e já vem no mapa, em pares espelhados (2 no pequeno, 3 no médio, 5 no grande). Nela só se constrói muralha e portão: a muralha pode fechar a ponte, e o inimigo tem de derrubá-la para passar. O rio tem direção sorteada (até ±40°) e, no Livre, pode ficar mais perto de uma Base. No mapa grande há também 2 rios extras entre cada Base e o meio (no Justo, em par espelhado; no Livre, sorteia: os dois lados, só o Azul, só o Vermelho ou um canto que não afeta as Bases), cada um com 2 a 3 pontes.
 
 **Mar (teste, v0.75.0):** água que nasce na borda do mapa (nunca cercada de terra: isso é lago). Só o que a Base alcança a pé fica terra; o resto vira mar, então não há ilha enquanto não houver barco de transporte. Praia de areia de até 3 casas. Ainda não há pesca nem barco: é só o terreno, para escolher as formas. Mar ≈ 21% (Canto), 22% (Lateral), 13% (Estreito), 41% (Península), 60% (Só mar).
