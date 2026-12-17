@@ -146,14 +146,21 @@ export function addStoneToOldMap() { addStone(seededRandom(48)); }
 // Rio com pontes. Coordenadas na diagonal: d = (x + y) − (N − 1) cruza o rio e
 // v = x − y corre ao longo dele. O giro de meia volta leva (d, v) em (−d, −v), então
 // o centro do rio m(v) é ÍMPAR e a metade da largura hw(v) é PAR: o rio é igual dos dois lados.
-function carveRiver(rnd, s) {
+function carveRiver(rnd, s, fair) {
   const f = Math.sqrt(s), c = N - 1;
   const A1 = (1.8 + rnd() * 1.6) * f, k1 = Math.PI * 2 / ((22 + rnd() * 10) * f);
   const A2 = (0.6 + rnd() * 0.8) * f, k2 = Math.PI * 2 / ((9 + rnd() * 5) * f);
   const W0 = 3.2 * f, W1 = (0.5 + rnd() * 0.6) * f, k3 = Math.PI * 2 / ((26 + rnd() * 12) * f);
   const mid = v => A1 * Math.sin(k1 * v) + A2 * Math.sin(k2 * v);
   const half = v => W0 + W1 * Math.cos(k3 * v);
-  const inRiver = (x, y) => Math.abs(x + y - c - mid(x - y)) <= half(x - y);
+  // direção sorteada: gira o eixo do rio até ±40° em volta do centro (o giro de meia volta continua levando (a, b) em (−a, −b));
+  // no Livre o rio também pode deslizar para o lado de uma das bases
+  const th = (rnd() * 2 - 1) * 0.7, cs = Math.cos(th), sn = Math.sin(th);
+  const off = fair ? 0 : (rnd() * 2 - 1) * 0.22 * N;
+  const av = (x, y) => (x - y) * cs + (x + y - c) * sn;
+  const bv = (x, y) => (x + y - c) * cs - (x - y) * sn;
+  const inRiver = (x, y) => { const a = av(x, y); return Math.abs(bv(x, y) - off - mid(a)) <= half(a); };
+  const bw = 1 + 0.5 * Math.abs(Math.sin(2 * th));   // meia largura da ponte (em a): mais larga na diagonal da grade
   // pontes: pares espelhados ±v0 (e uma no centro quando são ímpares), faixa de 3 valores de v
   const nb = s === 1 ? 2 : s === 2 ? 3 : 5, jit = (rnd() - 0.5) * 0.06 * N;
   const fr = nb === 2 ? [0.27] : nb === 3 ? [0.3] : [0.2, 0.42];
@@ -163,7 +170,7 @@ function carveRiver(rnd, s) {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     if (!inRiver(x, y) || distToBase(x, y) <= 10) continue;
     const i = tileIndex(x, y);
-    if (centers.some(v0 => Math.abs(x - y - v0) <= 1)) {
+    if (centers.some(v0 => Math.abs(av(x, y) - v0) <= bw)) {
       G.tile[i] = 4; G.blocked[i] = 0;   // ponte: anda (mesmo sobre uma poça), não constrói (só muralha e portão)
       for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (inBounds(x + k, y + j)) KEEPOUT[tileIndex(x + k, y + j)] = 1;
     } else { G.tile[i] = 1; G.blocked[i] = 1; }
@@ -195,7 +202,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     G.shade[i] = shadeNoise(x, y);
     if (waterNoise(...src(x, y)) < T.water && distToBase(x, y) > 10) { G.tile[i] = 1; G.blocked[i] = 1; }
   }
-  if (T.river) carveRiver(rnd, s);
+  if (T.river) carveRiver(rnd, s, fair);
   // Deserto: areia onde o ruído seco passa do limiar (a água já está marcada)
   if (dryNoise) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = tileIndex(x, y);
