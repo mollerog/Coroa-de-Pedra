@@ -38,8 +38,8 @@ export const prefs = {
   // Terreno: true = Justo (espelhado, padrão), false = Livre
   get terrain() { return localStorage.getItem('cp_terrain') !== 'free'; },
   set terrain(v) { localStorage.setItem('cp_terrain', v ? 'fair' : 'free'); },
-  // Tipo de mapa (MAP_TYPES em map.js): 'lakes' (padrão) ou 'plains'
-  get mapType() { const v = localStorage.getItem('cp_type'); return v === 'plains' ? v : 'lakes'; },
+  // Tipo de mapa (MAP_TYPES em map.js): 'lakes' (padrão), 'plains' ou 'desert'
+  get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert'].includes(v) ? v : 'lakes'; },
   set mapType(v) { localStorage.setItem('cp_type', v); },
   // Mapas salvos: [{ code, name, gen, at }], o mais novo primeiro
   get maps() { try { const v = JSON.parse(localStorage.getItem('cp_maps')); return Array.isArray(v) ? v : []; } catch { return []; } },

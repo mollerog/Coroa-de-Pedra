@@ -71,6 +71,14 @@ export const MAP_GEN = 2;
 export const MAP_TYPES = {
   lakes:  { name: 'Lagos',   hint: 'o mapa de sempre', letter: '',  waterGrid: 6,  water: 0.3,  forestGrid: 10, forest: 0.63, stray: 0.014 },
   plains: { name: 'Planície', hint: 'aberto, poucas poças e matas', letter: 'A', waterGrid: 14, water: 0.14, forestGrid: 10, forest: 0.76, stray: 0.004 },
+  // Deserto pobre: chão de areia com manchas de grama, quase sem água (oásis), mata só em
+  // bolsões e recursos poucos e mais longe (perto da Base ainda sobra o mínimo para jogar).
+  desert: { name: 'Deserto', hint: 'areia, recursos poucos e longe', letter: 'D', waterGrid: 14, water: 0.035, forestGrid: 10, forest: 0.72, stray: 0.004,
+    dry: 0.3,
+    near: [['berry', 15, 7, 4], ['gold', 6, 18, 4], ['tree', 19, 17, 12], ['tree', 3, 19, 6]],
+    mid: [['gold', 24, 23, 4], ['gold', 10, 37, 3], ['berry', 22, 30, 3]],
+    midExtra: [['gold', 37, 10, 3], ['berry', 25, 17, 3]],
+    stone: [3, 2] },
 };
 export const DEFAULT_TYPE = 'lakes';
 
@@ -96,14 +104,15 @@ function placePair(rnd, type, cx, cy, count) {
 
 // Jazidas de pedra: 4 blocos atrás de cada Base (do lado oposto ao ouro) e,
 // em cada bloco de 48x48, 4 no meio, espelhadas como o ouro.
-function addStone(rnd) {
+function addStone(rnd, T = {}) {
   const { s, near } = layout();
+  const [back, mid] = T.stone || [4, 4];
   const pair = (x, y, n) => placePair(rnd, 'stone', x, y, n);
-  pair(3 + near, 3 + near, 4);
+  pair(3 + near, 3 + near, back);
   for (let by = 0; by < s; by++) for (let bx = 0; bx < s; bx++) {
     const k = by * s + bx, km = (s - 1 - by) * s + (s - 1 - bx);
     if (k > km) continue;
-    pair(bx * 48 + 16, by * 48 + 28, 4);   // no bloco do meio o espelho cai no próprio bloco
+    pair(bx * 48 + 16, by * 48 + 28, mid);   // no bloco do meio o espelho cai no próprio bloco
   }
 }
 
@@ -145,12 +154,18 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   const waterNoise = makeNoise(rnd, T.waterGrid * s);
   const forestNoise = makeNoise(rnd, T.forestGrid * s);
   const shadeNoise = makeNoise(rnd, 14 * s);
+  const dryNoise = T.dry ? makeNoise(rnd, 8 * s) : null;   // só o Deserto
 
   // Água (longe das bases)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = tileIndex(x, y);
     G.shade[i] = shadeNoise(x, y);
     if (waterNoise(...src(x, y)) < T.water && distToBase(x, y) > 10) { G.tile[i] = 1; G.blocked[i] = 1; }
+  }
+  // Deserto: areia onde o ruído seco passa do limiar (a água já está marcada)
+  if (dryNoise) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = tileIndex(x, y);
+    if (!G.tile[i] && dryNoise(...src(x, y)) > T.dry) G.tile[i] = 2;
   }
   // Areia em volta da água
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -171,24 +186,24 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   }
 
   // Perto do jogador e, espelhado, perto do inimigo (o mesmo para os dois: justo)
-  for (const [type, x0, y0, n] of [['berry', 13, 7, 6], ['gold', 6, 14, 5], ['tree', 15, 14, 16], ['tree', 3, 16, 8]])
+  for (const [type, x0, y0, n] of T.near || [['berry', 13, 7, 6], ['gold', 6, 14, 5], ['tree', 15, 14, 16], ['tree', 3, 16, 8]])
     placePair(rnd, type, x0 + near, y0 + near, n);
   // No meio do mapa: o desenho do mapa de 48 repetido em cada bloco de
   // 48x48, e cada bloco ganha o espelho do bloco oposto (os dois lados ficam
   // com o mesmo ouro e as mesmas frutas). As moitas (22, 30) e (25, 17) são
   // espelho uma da outra; o ouro do centro vira 3 + 3 espelhados.
-  const MID = [['gold', 24, 23, 6], ['gold', 10, 37, 5], ['berry', 22, 30, 5]];
+  const MID = T.mid || [['gold', 24, 23, 6], ['gold', 10, 37, 5], ['berry', 22, 30, 5]];
   for (let by = 0; by < s; by++) for (let bx = 0; bx < s; bx++) {
     const k = by * s + bx, km = (s - 1 - by) * s + (s - 1 - bx);
     if (k > km) continue;   // o espelho já foi feito
     for (const [type, x0, y0, n] of MID) {
       const x = bx * 48 + x0, y = by * 48 + y0;
-      placePair(rnd, type, x, y, k === km && type === 'gold' && n === 6 ? 3 : n);
+      placePair(rnd, type, x, y, k === km && type === 'gold' && n === MID[0][3] && type === MID[0][0] ? Math.ceil(n / 2) : n);
       // bloco espelho de si mesmo (só no 48): o par já cobre os dois lados
     }
-    if (k < km) for (const [type, x0, y0, n] of [['gold', 37, 10, 5], ['berry', 25, 17, 5]]) placePair(rnd, type, bx * 48 + x0, by * 48 + y0, n);
+    if (k < km) for (const [type, x0, y0, n] of T.midExtra || [['gold', 37, 10, 5], ['berry', 25, 17, 5]]) placePair(rnd, type, bx * 48 + x0, by * 48 + y0, n);
   }
-  addStone(rnd);   // por último: o resto do mapa sai igual ao de antes da pedra
+  addStone(rnd, T);   // por último: o resto do mapa sai igual ao de antes da pedra
 
   addBuilding('keep', ...PLAYER_KEEP, 0, 1);
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);

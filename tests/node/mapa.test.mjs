@@ -164,3 +164,31 @@ for (const n of TAMANHOS) {
     assert.ok(agua / boas < lagos / 6 / 2, 'Planície deveria ter menos da metade da água de Lagos');
   });
 }
+
+// Deserto: quase sem água, chão de areia, recursos de economia bem menos que Lagos, espelhado e com caminho
+for (const n of TAMANHOS) {
+  test(`Deserto (${n}): areia, pouca água, recursos escassos, espelhado e com caminho`, () => {
+    const conta = tipo => { let o = { gold: 0, stone: 0, berry: 0 }; for (const r of G.resources) if (r.type in o) o[r.type]++; return o; };
+    let boas = 0, agua = 0, areia = 0, ouroL = 0, ouroD = 0, pedraL = 0, pedraD = 0;
+    for (const seed of [11, 22, 33, 44, 55, 66]) {
+      setMapSize(n);
+      generateMap(seed, 'normal', true); ouroL += conta().gold; pedraL += conta().stone;
+      if (!generateMap(seed, 'normal', true, 'desert')) continue;
+      boas++;
+      assert.equal(G.map.type, 'desert');
+      assert.match(mapCode(G.map), /^[PMG]-J-D-\d+$/);
+      const N = G.map.size, T = G.tile.length;
+      agua += G.tile.filter(t => t === 1).length / T; areia += G.tile.filter(t => t === 2).length / T;
+      ouroD += conta().gold; pedraD += conta().stone;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
+        assert.equal(G.tile[y * N + x], G.tile[(N - 1 - y) * N + (N - 1 - x)], `terreno não espelha em ${x},${y}`);
+      const casa = new Map(G.resources.map(r => [`${r.x},${r.y}`, r.type]));
+      for (const r of G.resources) assert.equal(casa.get(`${N - 1 - r.x},${N - 1 - r.y}`), r.type, `${r.type} sem par em ${r.x},${r.y}`);
+    }
+    assert.equal(boas, 6, 'toda semente do Deserto deveria ter caminho');
+    assert.ok(agua / boas < 0.03, `água demais: ${(agua / boas * 100).toFixed(1)}%`);
+    assert.ok(areia / boas > 0.5, `pouca areia: ${(areia / boas * 100).toFixed(1)}%`);
+    assert.ok(ouroD < ouroL * 0.85, `ouro não é escasso (${ouroD} contra ${ouroL})`);
+    assert.ok(pedraD < pedraL * 0.8, `pedra não é escassa (${pedraD} contra ${pedraL})`);
+  });
+}

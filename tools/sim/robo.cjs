@@ -140,7 +140,7 @@ async function simular(o) {
 }
 
 if (require.main === module) (async () => {
-  const o = args({ nivel: 'normal', robo: 'medio', partidas: 4, min: 35, mapa: 48, semente: 1, paralelo: 2, ovr: '' });
+  const o = args({ nivel: 'normal', robo: 'medio', partidas: 4, min: 35, mapa: 48, semente: 1, paralelo: 2, ovr: '', tipo: '' });
   if (!BOTS[o.robo]) throw new Error('--robo: fraco, medio, bom ou elite');
   const { linha, segundos } = await simular(o);
   console.log('\n' + tabela([linha]) + `\n(${segundos} s)`);

@@ -39,7 +39,7 @@ async function simular(o) {
 
 if (require.main === module) (async () => {
   const o = args({ azul: 'hard', vermelho: 'hard', partidas: 2, min: 40, mapa: 48, semente: 1, paralelo: 2,
-    estiloAzul: 'balanced', estiloVermelho: 'balanced', trapacasAzul: '{}', trapacasVermelho: '{}', eliteAzul: '', eliteVermelho: '' });
+    estiloAzul: 'balanced', estiloVermelho: 'balanced', trapacasAzul: '{}', trapacasVermelho: '{}', eliteAzul: '', eliteVermelho: '', tipo: '' });
   const { linha, segundos } = await simular(o);
   console.log('\n' + tabela([linha]) + `\n(${segundos} s)`);
 })().catch(e => { console.error(e); process.exit(1); });
