@@ -155,37 +155,67 @@ export function parseMapCode(text, size, fair, type = DEFAULT_TYPE) {
 // Save de antes da pedra: põe as jazidas onde a casa estiver livre
 export function addStoneToOldMap() { addStone(seededRandom(48)); }
 
-// Rio com pontes. Coordenadas na diagonal: d = (x + y) − (N − 1) cruza o rio e
-// v = x − y corre ao longo dele. O giro de meia volta leva (d, v) em (−d, −v), então
-// o centro do rio m(v) é ÍMPAR e a metade da largura hw(v) é PAR: o rio é igual dos dois lados.
-function carveRiver(rnd, s, fair) {
-  const f = Math.sqrt(s), c = N - 1;
+// Rio com pontes. Cada rio tem eixo girado de th: a corre ao longo dele e b o cruza; o giro de meia volta
+// leva (a, b) em (−a, −b). Como mid(a) é ímpar e half(a) é par, o rio de deslocamento +off espelha o de −off
+// (é assim que o Justo tem rios extras em par). Pontes: faixa |a − a0| ≤ bw sobre o rio.
+function makeRiver(rnd, f, th, off) {
   const A1 = (1.8 + rnd() * 1.6) * f, k1 = Math.PI * 2 / ((22 + rnd() * 10) * f);
   const A2 = (0.6 + rnd() * 0.8) * f, k2 = Math.PI * 2 / ((9 + rnd() * 5) * f);
   const W0 = 3.2 * f, W1 = (0.5 + rnd() * 0.6) * f, k3 = Math.PI * 2 / ((26 + rnd() * 12) * f);
-  const mid = v => A1 * Math.sin(k1 * v) + A2 * Math.sin(k2 * v);
-  const half = v => W0 + W1 * Math.cos(k3 * v);
-  // direção sorteada: gira o eixo do rio até ±40° em volta do centro (o giro de meia volta continua levando (a, b) em (−a, −b));
-  // no Livre o rio também pode deslizar para o lado de uma das bases
-  const th = (rnd() * 2 - 1) * 0.7, cs = Math.cos(th), sn = Math.sin(th);
-  const off = fair ? 0 : (rnd() * 2 - 1) * 0.22 * N;
-  const av = (x, y) => (x - y) * cs + (x + y - c) * sn;
-  const bv = (x, y) => (x + y - c) * cs - (x - y) * sn;
-  const inRiver = (x, y) => { const a = av(x, y); return Math.abs(bv(x, y) - off - mid(a)) <= half(a); };
-  const bw = 1 + 0.5 * Math.abs(Math.sin(2 * th));   // meia largura da ponte (em a): mais larga na diagonal da grade
-  // pontes: pares espelhados ±v0 (e uma no centro quando são ímpares), faixa de 3 valores de v
+  return { th, off, A1, k1, A2, k2, W0, W1, k3 };
+}
+function riverAt(r, c, x, y) {   // { a, in }: coordenada ao longo do rio e se a casa é de rio
+  const cs = Math.cos(r.th), sn = Math.sin(r.th);
+  const a = (x - y) * cs + (x + y - c) * sn, b = (x + y - c) * cs - (x - y) * sn;
+  const mid = r.A1 * Math.sin(r.k1 * a) + r.A2 * Math.sin(r.k2 * a), half = r.W0 + r.W1 * Math.cos(r.k3 * a);
+  return { a, in: Math.abs(b - r.off - mid) <= half };
+}
+function carveRiver(rnd, s, fair) {
+  const f = Math.sqrt(s), c = N - 1;
+  // rio do meio (o mesmo de antes: mesma ordem de sorteios)
+  const main = makeRiver(rnd, f, 0, 0);
+  main.th = (rnd() * 2 - 1) * 0.7;
+  main.off = fair ? 0 : (rnd() * 2 - 1) * 0.22 * N;
   const nb = s === 1 ? 2 : s === 2 ? 3 : 5, jit = (rnd() - 0.5) * 0.06 * N;
   const fr = nb === 2 ? [0.27] : nb === 3 ? [0.3] : [0.2, 0.42];
-  const centers = nb % 2 ? [0] : [];
-  for (const q of fr) centers.push(Math.round(q * N + jit), -Math.round(q * N + jit));
+  const mainCenters = nb % 2 ? [0] : [];
+  for (const q of fr) mainCenters.push(Math.round(q * N + jit), -Math.round(q * N + jit));
+  const rivers = [{ r: main, centers: mainCenters }];
+  // mapa grande: rios extras que obrigam a atravessar ponte. Justo: par espelhado (±off, pontes ±a0).
+  // Livre: cada modo sorteia quem é cortado: os dois lados, só o Azul, só o Vermelho ou um canto que não afeta as Bases.
+  if (s >= 4) {
+    const extra = (th, off, n) => {
+      const r = makeRiver(rnd, f, th, off), cs = [];
+      for (let k = 0; k < n; k++) cs.push(Math.round((k / n * 0.7 - 0.3 + rnd() * 0.1) * N));
+      return { r, centers: cs };
+    };
+    const base = c - 2 * (PLAYER_KEEP[0] + 2), tilt = () => main.th + (rnd() - 0.5) * 0.5;
+    const offOf = th => (0.5 + rnd() * 0.15) * base * Math.cos(th);   // entre o meio e a Base, fora do alcance dela
+    if (fair) {
+      const e = extra(tilt(), 0, 3); e.r.off = offOf(e.r.th);
+      const m = { r: { ...e.r, off: -e.r.off }, centers: e.centers.map(v => -v) };
+      rivers.push(e, m);
+    } else {
+      const mode = Math.floor(rnd() * 4);   // 0 os dois, 1 só Azul, 2 só Vermelho, 3 canto
+      const mk = sign => { const th = tilt(), e = extra(th, 0, 3); e.r.off = sign * offOf(th); return e; };
+      if (mode === 0) rivers.push(mk(1), mk(-1));
+      else if (mode === 1) rivers.push(mk(-1));
+      else if (mode === 2) rivers.push(mk(1));
+      else { const th = Math.PI / 2 + (rnd() - 0.5) * 0.3, e = extra(th, 0, 2); e.r.off = (rnd() < 0.5 ? 1 : -1) * (0.5 + rnd() * 0.1) * c; rivers.push(e); }
+    }
+  }
   KEEPOUT = new Uint8Array(N * N);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    if (!inRiver(x, y) || distToBase(x, y) <= 10) continue;
-    const i = tileIndex(x, y);
-    if (centers.some(v0 => Math.abs(av(x, y) - v0) <= bw)) {
-      G.tile[i] = 4; G.blocked[i] = 0;   // ponte: anda (mesmo sobre uma poça), não constrói (só muralha e portão)
-      for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (inBounds(x + k, y + j)) KEEPOUT[tileIndex(x + k, y + j)] = 1;
-    } else { G.tile[i] = 1; G.blocked[i] = 1; }
+  for (const { r, centers } of rivers) {
+    const bw = 1 + 0.5 * Math.abs(Math.sin(2 * r.th));   // meia largura da ponte: mais larga na diagonal da grade
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const q = riverAt(r, c, x, y);
+      if (!q.in || distToBase(x, y) <= 10) continue;
+      const i = tileIndex(x, y);
+      if (centers.some(v0 => Math.abs(q.a - v0) <= bw)) {
+        G.tile[i] = 4; G.blocked[i] = 0;   // ponte: anda (mesmo sobre uma poça), não constrói (só muralha e portão)
+        for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (inBounds(x + k, y + j)) KEEPOUT[tileIndex(x + k, y + j)] = 1;
+      } else if (G.tile[i] !== 4) { G.tile[i] = 1; G.blocked[i] = 1; }
+    }
   }
 }
 
