@@ -65,11 +65,13 @@ const C = {
   grassWarm: [82, 128, 50], grassCool: [58, 114, 54], grassDry: [124, 132, 62],
   dirt: [128, 102, 66], dirtDark: [100, 80, 52], packed: [142, 124, 88], trodden: [112, 122, 64],
   sand: [216, 198, 142], sandWet: [180, 160, 110],
+  // tons da areia do Deserto: clara, dourada (a de sempre), ocre, rosada e chão batido escuro
+  dPale: [238, 224, 178], dOchre: [200, 162, 102], dRose: [198, 152, 112], dHard: [166, 140, 98],
   shallow: [66, 146, 164], deep: [30, 78, 126], foam: [226, 238, 236],
 };
 
 // Grades por casa (valor no centro da casa) e máscara de terra batida
-let W, S, D, M, MR = 4;
+let W, S, D, M, MR = 4, DESERT = false;
 const idx = (x, y) => (y < 0 ? 0 : y >= N ? N - 1 : y) * N + (x < 0 ? 0 : x >= N ? N - 1 : x);
 // Interpolação bilinear entre centros de casa
 function bil(A, x, y) {
@@ -125,9 +127,20 @@ function sample(x, y) {
   // areia em volta da água (molhada perto da margem)
   let sand = 0;
   if (nearShore) {
-    const sv = bil(S, x, y) + (fbm(x * 0.8 + 9, y * 0.8, SEED + 31) - 0.5) * 0.34;
+    // Deserto: a borda da grama serpenteia mais (ruído grosso + fino), senão as manchas grandes ficam de quinas retas
+    const sv = bil(S, x, y) + (DESERT
+      ? (fbm(x * 0.3 + 9, y * 0.3, SEED + 37) - 0.5) * 0.9 + (fbm(x * 1.2, y * 1.2 + 5, SEED + 39) - 0.5) * 0.3
+      : (fbm(x * 0.8 + 9, y * 0.8, SEED + 31) - 0.5) * 0.34);
     sand = smooth(0.42, 0.56, sv);
-    if (sand > 0) c = mix(c, mix(C.sand, C.sandWet, smooth(0.36, 0.5, wv)), sand);
+    if (sand > 0) {
+      let base = C.sand;
+      if (DESERT) {   // Deserto: dunas largas de tons diferentes (clara → ocre), faixas rosadas e manchas de chão batido
+        base = mix(C.dPale, C.dOchre, smooth(0.32, 0.68, noise(x * 0.045, y * 0.045, SEED + 41)));
+        base = mix(base, C.dRose, smooth(0.6, 0.8, noise(x * 0.16, y * 0.16, SEED + 43)) * 0.6);
+        base = mix(base, C.dHard, smooth(0.7, 0.86, noise(x * 0.5, y * 0.2, SEED + 47)) * 0.5);
+      }
+      c = mix(c, mix(base, C.sandWet, smooth(0.36, 0.5, wv)), sand);
+    }
   }
   return { kind: sand > 0.5 ? 'sand' : dirt > 0.5 ? 'dirt' : 'grass', c, edge: 0 };
 }
@@ -196,6 +209,7 @@ export function buildGround() {
   let t = performance.now();
   sizeGround();
   SEED = mapSeed();
+  DESERT = !!(G.map && G.map.type === 'desert');
   W = new Float32Array(N * N); S = new Float32Array(N * N); D = new Float32Array(N * N);
   for (let i = 0; i < N * N; i++) { W[i] = G.tile[i] === 1 ? 1 : 0; S[i] = G.tile[i] ? 1 : 0; }
   // profundidade: média da água em volta (5x5)

@@ -70,11 +70,11 @@ export const MAP_GEN = 2;
 //   forestGrid/forest: o mesmo para a mata; stray: árvores soltas
 export const MAP_TYPES = {
   lakes:  { name: 'Lagos',   hint: 'o mapa de sempre', letter: '',  waterGrid: 6,  water: 0.3,  forestGrid: 10, forest: 0.63, stray: 0.014 },
-  plains: { name: 'Planície', hint: 'aberto, poucas poças e matas', letter: 'A', waterGrid: 14, water: 0.14, forestGrid: 10, forest: 0.76, stray: 0.004 },
+  plains: { name: 'Planície', hint: 'aberto, poucas poças e matas', letter: 'A', waterGrid: 8, water: 0.17, minLake: 15, forestGrid: 10, forest: 0.76, stray: 0.004 },
   // Deserto pobre: chão de areia com manchas de grama, quase sem água (oásis), mata só em
   // bolsões e recursos poucos e mais longe (perto da Base ainda sobra o mínimo para jogar).
   desert: { name: 'Deserto', hint: 'areia, recursos poucos e longe', letter: 'D', waterGrid: 14, water: 0.035, forestGrid: 10, forest: 0.72, stray: 0.004,
-    dry: 0.3, oasis: 0.5,
+    dry: 0.27, dryGrid: 5, minGrass: 25, oasis: 0.5,
     near: [['berry', 15, 7, 4], ['gold', 6, 18, 4], ['tree', 19, 17, 12], ['tree', 3, 19, 6]],
     mid: [['gold', 24, 23, 4], ['gold', 10, 37, 3], ['berry', 22, 30, 3]],
     midExtra: [['gold', 37, 10, 3], ['berry', 25, 17, 3]],
@@ -82,7 +82,7 @@ export const MAP_TYPES = {
   // Rio: um rio atravessa o mapa no meio, entre as bases, com meandros (o mesmo rio gira
   // em meia volta sobre si, então os dois lados são iguais). As pontes (tile 4) já vêm
   // no mapa, em pares espelhados. Poças pequenas no resto.
-  river: { name: 'Rio', hint: 'rio com pontes no meio', letter: 'R', waterGrid: 14, water: 0.05, forestGrid: 10, forest: 0.68, stray: 0.006, river: true },
+  river: { name: 'Rio', hint: 'rio com pontes no meio', letter: 'R', waterGrid: 9, water: 0.1, minLake: 5, forestGrid: 10, forest: 0.68, stray: 0.006, river: true },
   // MAR (teste da etapa 1): água que nasce na BORDA do mapa (nunca cercada de terra: isso
   // seria lago). Cinco formas pré-definidas, todas giradas em meia volta no Justo.
   // `sea` = forma; `beach` = largura máxima da praia de areia. Só o que a Base alcança a pé
@@ -286,6 +286,47 @@ function freeSeaAt(list, u, v, n, m) {
   return false;
 }
 
+// Lago pequeno demais vira terra: toda massa de água (4 vizinhos) com menos de `min` casas some.
+// O espelho do Justo continua igual, porque as massas também são espelhadas.
+function dropSmallLakes(min) {
+  const seen = new Uint8Array(N * N);
+  for (let y0 = 0; y0 < N; y0++) for (let x0 = 0; x0 < N; x0++) {
+    const i0 = tileIndex(x0, y0);
+    if (G.tile[i0] !== 1 || seen[i0]) continue;
+    const q = [i0]; seen[i0] = 1;
+    for (let h = 0; h < q.length; h++) {
+      const x = q[h] % N, y = (q[h] - x) / N;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (!inBounds(nx, ny)) continue;
+        const j = tileIndex(nx, ny);
+        if (G.tile[j] === 1 && !seen[j]) { seen[j] = 1; q.push(j); }
+      }
+    }
+    if (q.length < min) for (const i of q) { G.tile[i] = 0; G.blocked[i] = 0; }
+  }
+}
+
+// Mancha de grama (4 vizinhos) com menos de `min` casas vira areia
+function fillSmallGrass(min) {
+  const seen = new Uint8Array(N * N);
+  for (let y0 = 0; y0 < N; y0++) for (let x0 = 0; x0 < N; x0++) {
+    const i0 = tileIndex(x0, y0);
+    if (G.tile[i0] !== 0 || seen[i0]) continue;
+    const q = [i0]; seen[i0] = 1;
+    for (let h = 0; h < q.length; h++) {
+      const x = q[h] % N, y = (q[h] - x) / N;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (!inBounds(nx, ny)) continue;
+        const j = tileIndex(nx, ny);
+        if (G.tile[j] === 0 && !seen[j]) { seen[j] = 1; q.push(j); }
+      }
+    }
+    if (q.length < min) for (const i of q) G.tile[i] = 2;
+  }
+}
+
 // Tenta gerar um mapa. Devolve false se os dois castelos ficaram
 // sem caminho entre si (aí o main.js tenta outra semente).
 // fair = terreno Justo: água e matas da metade do Vermelho são o espelho
@@ -303,7 +344,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   const waterNoise = makeNoise(rnd, T.waterGrid * s);
   const forestNoise = makeNoise(rnd, T.forestGrid * s);
   const shadeNoise = makeNoise(rnd, 14 * s);
-  const dryNoise = T.dry ? makeNoise(rnd, 8 * s) : null;   // só o Deserto
+  const dryNoise = T.dry ? makeNoise(rnd, (T.dryGrid || 8) * s) : null;   // só o Deserto
 
   // Água (longe das bases)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -311,6 +352,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     G.shade[i] = shadeNoise(x, y);
     if (waterNoise(...src(x, y)) < T.water && distToBase(x, y) > 10) { G.tile[i] = 1; G.blocked[i] = 1; }
   }
+  if (T.minLake) dropSmallLakes(T.minLake);
   if (T.river) carveRiver(rnd, s, fair);
   // Mar: forma pelo ruído na casa "dona" (no Justo o Vermelho é o giro do Azul); depois só
   // fica terra o que a Base alcança a pé, e a praia de areia cresce em volta
@@ -367,6 +409,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
       .some(([dx, dy]) => inBounds(x + dx, y + dy) && G.tile[tileIndex(x + dx, y + dy)] === 1);
     if (nearWater) G.tile[i] = 2;
   }
+  if (T.minGrass) fillSmallGrass(T.minGrass);   // Deserto: cada mancha de grama tem no mínimo `minGrass` casas
   // Florestas + árvores soltas (no Justo, a árvore da casa espelhada vem junto)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const [sx, sy] = src(x, y);
