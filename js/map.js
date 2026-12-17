@@ -150,11 +150,11 @@ function carveRiver(rnd, s) {
   const f = Math.sqrt(s), c = N - 1;
   const A1 = (1.8 + rnd() * 1.6) * f, k1 = Math.PI * 2 / ((22 + rnd() * 10) * f);
   const A2 = (0.6 + rnd() * 0.8) * f, k2 = Math.PI * 2 / ((9 + rnd() * 5) * f);
-  const W0 = 2.3 * f, W1 = (0.5 + rnd() * 0.6) * f, k3 = Math.PI * 2 / ((26 + rnd() * 12) * f);
+  const W0 = 3.2 * f, W1 = (0.5 + rnd() * 0.6) * f, k3 = Math.PI * 2 / ((26 + rnd() * 12) * f);
   const mid = v => A1 * Math.sin(k1 * v) + A2 * Math.sin(k2 * v);
   const half = v => W0 + W1 * Math.cos(k3 * v);
   const inRiver = (x, y) => Math.abs(x + y - c - mid(x - y)) <= half(x - y);
-  // pontes: pares espelhados ±v0 (e uma no centro quando são ímpares), faixa de 5 valores de v
+  // pontes: pares espelhados ±v0 (e uma no centro quando são ímpares), faixa de 3 valores de v
   const nb = s === 1 ? 2 : s === 2 ? 3 : 5, jit = (rnd() - 0.5) * 0.06 * N;
   const fr = nb === 2 ? [0.27] : nb === 3 ? [0.3] : [0.2, 0.42];
   const centers = nb % 2 ? [0] : [];
@@ -163,7 +163,7 @@ function carveRiver(rnd, s) {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     if (!inRiver(x, y) || distToBase(x, y) <= 10) continue;
     const i = tileIndex(x, y);
-    if (centers.some(v0 => Math.abs(x - y - v0) <= 2)) {
+    if (centers.some(v0 => Math.abs(x - y - v0) <= 1)) {
       G.tile[i] = 4; G.blocked[i] = 0;   // ponte: anda (mesmo sobre uma poça), não constrói (só muralha e portão)
       for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (inBounds(x + k, y + j)) KEEPOUT[tileIndex(x + k, y + j)] = 1;
     } else { G.tile[i] = 1; G.blocked[i] = 1; }
@@ -252,6 +252,21 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   addBuilding('keep', ...PLAYER_KEEP, 0, 1);
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
   if (!findPath(PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2, camp)) return false;
+  if (T.river) {   // rio: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
+    const seen = new Uint8Array(N * N), q = [[PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2]];
+    let achou = false;
+    seen[tileIndex(q[0][0], q[0][1])] = 1;
+    for (let h = 0; h < q.length && !achou; h++) {
+      const [x, y] = q[h];
+      if (x >= camp.x - 1 && x <= camp.x + 4 && y >= camp.y - 1 && y <= camp.y + 4) { achou = true; break; }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (!inBounds(nx, ny) || seen[tileIndex(nx, ny)] || G.blocked[tileIndex(nx, ny)]) continue;
+        seen[tileIndex(nx, ny)] = 1; q.push([nx, ny]);
+      }
+    }
+    if (!achou) return false;
+  }
 
   // Unidades iniciais: 3 aldeões e 1 Explorador para cada lado, o do
   // Vermelho no ponto espelhado (começo igual para os dois)

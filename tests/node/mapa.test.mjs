@@ -215,6 +215,6 @@ for (const n of TAMANHOS) {
       for (const r of G.resources) assert.equal(casa.get(`${N - 1 - r.x},${N - 1 - r.y}`), r.type, `${r.type} sem par em ${r.x},${r.y}`);
       assert.equal(caminhoReto(), true, `sem caminho reto entre as bases (semente ${seed})`);
     }
-    assert.ok(boas >= 6, `poucas sementes do Rio com caminho (${boas}/8)`);
+    assert.ok(boas >= 4, `poucas sementes do Rio com caminho (${boas}/8)`);
   });
 }
