@@ -89,12 +89,11 @@ export const MAP_TYPES = {
   // continua terra (o resto vira mar: sem ilha inalcançável enquanto não há barco de transporte).
   // Mar solto: sorteado pela semente (1 a 3 trechos de mar, cantos livres e bordas), SEM espelho:
   // um lado pode ter mais mar que o outro. O terreno Justo continua espelhando só matas e recursos.
-  sea_free: { name: 'Mar solto', hint: 'canto e/ou lateral, sem espelho', letter: 'M', sea: 'free', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
-  sea_corner: { name: 'Canto', hint: 'mar nos dois cantos livres', letter: 'C', sea: 'corner', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
-  sea_side: { name: 'Lateral', hint: 'mar nas bordas, largo ao fundo', letter: 'B', sea: 'side', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
-  sea_strait: { name: 'Estreito', hint: 'duas baías quase se encontram', letter: 'E', sea: 'strait', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
-  sea_peninsula: { name: 'Península', hint: 'terra em faixa, mar dos lados', letter: 'N', sea: 'peninsula', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.66, stray: 0.008 },
-  sea_ocean: { name: 'Só mar', hint: 'faixa estreita de terra', letter: 'O', sea: 'ocean', beach: 3, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.7, stray: 0.006 },
+  sea_free: { name: 'Mar solto', hint: 'canto e/ou lateral, sem espelho', letter: 'M', sea: 'free', beach: 3, lake: 0.14, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  sea_corner: { name: 'Canto', hint: 'mar nos dois cantos livres', letter: 'C', sea: 'corner', beach: 3, lake: 0.14, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  sea_side: { name: 'Lateral', hint: 'mar nas bordas, largo ao fundo', letter: 'B', sea: 'side', beach: 3, lake: 0.14, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  sea_strait: { name: 'Estreito', hint: 'duas baías quase se encontram', letter: 'E', sea: 'strait', beach: 3, lake: 0.14, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  sea_peninsula: { name: 'Península', hint: 'terra em faixa, mar e ilhas', letter: 'N', sea: 'peninsula', beach: 3, lake: 0.14, islands: 0.78, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.66, stray: 0.008 },
 };
 export const DEFAULT_TYPE = 'lakes';
 
@@ -219,7 +218,6 @@ function seaAt(kind, u, v, n, m) {
     return Math.min(u, v) < w * (1 + n * 1.2) + m * 0.04 * (w > 0.02 ? 1 : 0);
   }
   if (kind === 'peninsula') return Math.abs(u - v) > 0.36 + n * 0.2 + m * 0.1;
-  if (kind === 'ocean') return Math.abs(u - v) > 0.2 + n * 0.1 + m * 0.06;
   return false;
 }
 
@@ -300,6 +298,16 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     // água que não toca a borda seria lago: vira terra (o mar é só o que vem da borda)
     const edgeSea = computeSea();
     for (let i = 0; i < N * N; i++) if (G.tile[i] === 1 && !edgeSea[i]) { G.tile[i] = 0; G.blocked[i] = 0; }
+    // lagos pequenos em terra (poucos, longe do mar e da borda; no Justo, espelhados)
+    if (T.lake) {
+      const lakeNoise = makeNoise(rnd, 14 * s), nearSea = (x, y) => { for (let j = -3; j <= 3; j++) for (let k = -3; k <= 3; k++) if (inBounds(x + k, y + j) && G.tile[tileIndex(x + k, y + j)] === 1) return true; return false; };
+      const lakes = [];
+      for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) {
+        const [lx, ly] = plan ? [x, y] : src(x, y);
+        if (lakeNoise(lx, ly) < T.lake && distToBase(x, y) > 10 && G.tile[tileIndex(x, y)] !== 1 && !nearSea(x, y)) lakes.push(tileIndex(x, y));
+      }
+      for (const i of lakes) { G.tile[i] = 1; G.blocked[i] = 1; }
+    }
     const seen = new Uint8Array(N * N), q = [PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2];
     seen[tileIndex(q[0], q[1])] = 1;
     for (let h = 0; h < q.length; h += 2) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -309,14 +317,28 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     }
     if (!seen[tileIndex(ENEMY_KEEP[0] + 1, ENEMY_KEEP[1] + 1)]) return false;   // as Bases não se alcançam a pé
     for (let i = 0; i < N * N; i++) if (!seen[i] && G.tile[i] !== 1) { G.tile[i] = 1; G.blocked[i] = 1; }
-    if (plan) { let w = 0; for (let i = 0; i < N * N; i++) if (G.tile[i] === 1) w++; if (w < N * N * 0.08) return false; }   // mar pequeno demais: próxima semente
+    // ilhas pequenas no mar (decoração por ora: sem barco de transporte ninguém chega; sem árvore nem recurso)
+    if (T.islands) {
+      const isleNoise = makeNoise(rnd, 12 * s), isle = [], seaNow = computeSea();
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const [sx, sy] = src(x, y);
+        if (G.tile[tileIndex(x, y)] !== 1 || isleNoise(sx, sy) < T.islands || !seaNow[tileIndex(x, y)] || x < 2 || y < 2 || x > N - 3 || y > N - 3) continue;
+        let open = true;
+        for (let j = -3; j <= 3 && open; j++) for (let k = -3; k <= 3; k++) if (!inBounds(x + k, y + j) || G.tile[tileIndex(x + k, y + j)] !== 1) { open = false; break; }
+        if (open) isle.push(tileIndex(x, y));
+      }
+      KEEPOUT = new Uint8Array(N * N);
+      for (const i of isle) { G.tile[i] = 0; G.blocked[i] = 0; KEEPOUT[i] = 1; }
+    }
+    const seaFinal = computeSea();   // praia larga só no mar; lago leva a faixa de 1 casa de sempre
+    if (plan) { let w = 0; for (let i = 0; i < N * N; i++) if (seaFinal[i]) w++; if (w < N * N * 0.07) return false; }   // mar pequeno demais: próxima semente
     // praia: até T.beach casas de areia em volta do mar, a borda de fora irregular
     const dist = new Uint8Array(N * N).fill(9);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       if (G.tile[tileIndex(x, y)] === 1) continue;
       let d = 9;
       for (let j = -T.beach; j <= T.beach && d > 1; j++) for (let k = -T.beach; k <= T.beach; k++)
-        if (inBounds(x + k, y + j) && G.tile[tileIndex(x + k, y + j)] === 1) d = Math.min(d, Math.max(Math.abs(k), Math.abs(j)));
+        if (inBounds(x + k, y + j) && G.tile[tileIndex(x + k, y + j)] === 1 && (seaFinal[tileIndex(x + k, y + j)] || Math.max(Math.abs(k), Math.abs(j)) === 1)) d = Math.min(d, Math.max(Math.abs(k), Math.abs(j)));
       dist[tileIndex(x, y)] = d;
     }
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -380,7 +402,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   addBuilding('keep', ...PLAYER_KEEP, 0, 1);
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
   if (!findPath(PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2, camp)) return false;
-  if (T.river) {   // rio: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
+  if (T.river || T.sea) {   // rio e mar: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
     const seen = new Uint8Array(N * N), q = [[PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2]];
     let achou = false;
     seen[tileIndex(q[0][0], q[0][1])] = 1;

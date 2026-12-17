@@ -4,13 +4,13 @@ import { test, expect, comecar } from './fixtures.mjs';
 test('Nova partida tem o seletor Tipo e o padrão é Lagos', async ({ jogo }) => {
   await jogo.evaluate(async () => (await import('/js/ui.js')).showIntro('new'));
   const botoes = await jogo.locator('[data-maptype]').allTextContents();
-  expect(botoes.length).toBe(10);   // 4 tipos + 6 versões de Mar (teste)
+  expect(botoes.length).toBe(9);   // 4 tipos + 5 versões de Mar (teste)
   expect(botoes[0]).toContain('Lagos');
   expect(botoes[1]).toContain('Planície');
   expect(botoes[2]).toContain('Deserto');
   expect(botoes[3]).toContain('Rio');
   expect(botoes[4]).toContain('Mar solto');
-  expect(botoes[9]).toContain('Só mar');
+  expect(botoes[8]).toContain('Península');
   await expect(jogo.locator('[data-maptype="lakes"]')).toHaveClass(/main/);
   await jogo.locator('[data-maptype="plains"]').click();
   await expect(jogo.locator('[data-maptype="plains"]')).toHaveClass(/main/);
@@ -44,7 +44,7 @@ test('Deserto: árvores são acácia, palmeira ou arbusto seco; Lagos mantém as
 });
 
 test('Mar: código com a letra abre o mapa de mar e o desenho não dá erro', async ({ jogo }) => {
-  for (const [cod, tipo] of [['P-J-C-11', 'sea_corner'], ['P-J-O-11', 'sea_ocean']]) {
+  for (const [cod, tipo] of [['P-J-C-11', 'sea_corner'], ['P-J-N-11', 'sea_peninsula']]) {
     await jogo.evaluate(c => { window.game.app.mapCode = c; window.game.startGame('normal'); window.game.app.paused = true; }, cod);
     const r = await jogo.evaluate(() => ({ tipo: window.game.G.map.type, agua: window.game.G.tile.filter(t => t === 1).length / window.game.G.tile.length }));
     expect(r.tipo).toBe(tipo);
