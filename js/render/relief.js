@@ -31,6 +31,26 @@ function quad(a, b, c, d, color) {
   ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill();
 }
 
+const CUT = 0.45;   // quanto a quina do platô é cortada (arredondada)
+const lowAt = (a, b) => a >= 0 && b >= 0 && a < N && b < N && G.rel[b * N + a] === 0;
+// Quinas convexas do platô (duas vizinhas baixas em ângulo) são cortadas em diagonal
+function cuts(x, y) {
+  const rel = G.rel[y * N + x];
+  if (rel !== 1 && rel !== 2) return { T: false, R: false, B: false, L: false };
+  return { B: lowAt(x + 1, y) && lowAt(x, y + 1), R: lowAt(x + 1, y) && lowAt(x, y - 1), L: lowAt(x - 1, y) && lowAt(x, y + 1), T: lowAt(x - 1, y) && lowAt(x, y - 1) };
+}
+// Pontas de cada borda da casa, já com as quinas cortadas (pontos do mundo)
+function edges(x, y, f) {
+  const c = CUT;
+  return {
+    n: [f.T ? [x + c, y] : [x, y], f.R ? [x + 1 - c, y] : [x + 1, y]],
+    e: [f.R ? [x + 1, y + c] : [x + 1, y], f.B ? [x + 1, y + 1 - c] : [x + 1, y + 1]],
+    s: [f.L ? [x + c, y + 1] : [x, y + 1], f.B ? [x + 1 - c, y + 1] : [x + 1, y + 1]],
+    w: [f.T ? [x, y + c] : [x, y], f.L ? [x, y + 1 - c] : [x, y + 1]],
+  };
+}
+const FACE_M = '#7f7461';
+
 // Face do paredão: de A (alto) até a casa vizinha B (mais baixa). e1/e2 = pontos do mundo da borda
 function face(e1, e2, hA1, hA2, hB1, hB2, L, color, x, y, k, detail) {
   if (hA1 <= hB1 + 1e-3 && hA2 <= hB2 + 1e-3) return;
@@ -64,6 +84,18 @@ export function reliefTopsPath(L, r) {
       if (!high && start >= 0) {
         const a = P(start, y, 1, L), b = P(x, y, 1, L), c = P(x, y + 1, 1, L), d = P(start, y + 1, 1, L);
         path.moveTo(a[0], a[1]); path.lineTo(b[0], b[1]); path.lineTo(c[0], c[1]); path.lineTo(d[0], d[1]); path.closePath();
+        const sign = Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+        for (let t = start; t < x; t++) {   // quinas cortadas: triângulo com a volta ao contrário tira a ponta
+          const f = cuts(t, y), e = edges(t, y, f);
+          const tri = [[f.T, [t, y], e.w[0], e.n[0]], [f.R, [t + 1, y], e.n[1], e.e[0]], [f.B, [t + 1, y + 1], e.e[1], e.s[1]], [f.L, [t, y + 1], e.s[0], e.w[1]]];
+          for (const [on, v, p1, p2] of tri) {
+            if (!on) continue;
+            const A = P(p1[0], p1[1], 1, L), V = P(v[0], v[1], 1, L), B = P(p2[0], p2[1], 1, L);
+            const ar = Math.sign((V[0] - A[0]) * (B[1] - A[1]) - (V[1] - A[1]) * (B[0] - A[0]));
+            const [q1, q3] = ar === sign ? [B, A] : [A, B];
+            path.moveTo(q1[0], q1[1]); path.lineTo(V[0], V[1]); path.lineTo(q3[0], q3[1]); path.closePath();
+          }
+        }
         start = -1;
       }
     }
@@ -98,10 +130,14 @@ export function drawRelief() {
         ctx.fillStyle = RAMP; ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill();
       }
     }
-    if (x + 1 < N) { const hb = cornerH(i + 1); face([x + 1, y], [x + 1, y + 1], h[1], h[2], hb[0], hb[3], L, FACE_R, x, y, 1, detail); }
-    if (y + 1 < N) { const hb = cornerH(i + N); face([x, y + 1], [x + 1, y + 1], h[3], h[2], hb[0], hb[1], L, FACE_L, x, y, 2, detail); }
-    if (x === N - 1) face([x + 1, y], [x + 1, y + 1], h[1], h[2], 0, 0, L, FACE_R, x, y, 1, detail);   // beira do mapa
-    if (y === N - 1) face([x, y + 1], [x + 1, y + 1], h[3], h[2], 0, 0, L, FACE_L, x, y, 2, detail);
+    const f = cuts(x, y), ed = edges(x, y, f);
+    if (x + 1 < N) { const hb = cornerH(i + 1); face(ed.e[0], ed.e[1], h[1], h[2], hb[0], hb[3], L, FACE_R, x, y, 1, detail); }
+    if (y + 1 < N) { const hb = cornerH(i + N); face(ed.s[0], ed.s[1], h[3], h[2], hb[0], hb[1], L, FACE_L, x, y, 2, detail); }
+    if (x === N - 1) face(ed.e[0], ed.e[1], h[1], h[2], 0, 0, L, FACE_R, x, y, 1, detail);   // beira do mapa
+    if (y === N - 1) face(ed.s[0], ed.s[1], h[3], h[2], 0, 0, L, FACE_L, x, y, 2, detail);
+    if (f.B) face(ed.e[1], ed.s[1], 1, 1, 0, 0, L, FACE_M, x, y, 3, detail);
+    if (f.R) face(ed.n[1], ed.e[0], 1, 1, 0, 0, L, '#82765f', x, y, 4, detail);
+    if (f.L) face(ed.s[0], ed.w[1], 1, 1, 0, 0, L, '#8a7b65', x, y, 5, detail);
   }
   // 2. topos: o chão pronto, mais alto, recortado nas casas altas
   ctx.save();
@@ -109,16 +145,34 @@ export function drawRelief() {
   drawGroundLifted(Math.round(L * view.dpr));
   ctx.fillStyle = 'rgba(255,240,170,.07)'; ctx.fillRect(0, 0, view.w, view.h);   // topo um pouco mais claro que o chão baixo
   ctx.restore();
-  // 3. contorno do topo: fio claro na frente, fio escuro atrás
+  // 3. contorno do topo (fio claro na frente, escuro atrás) e acabamento natural: capim no beiral, moitas e pedras no pé
   ctx.lineWidth = Math.max(1, z * 1.6);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const rel = G.rel[y * N + x];
     if (rel !== 1 && rel !== 2) continue;
+    const f = cuts(x, y), ed = edges(x, y, f);
     const low = (a, b) => a < 0 || b < 0 || a >= N || b >= N || G.rel[b * N + a] === 0;
-    const seg = (p, q, col) => { ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
-    if (low(x + 1, y)) seg(P(x + 1, y, 1, L), P(x + 1, y + 1, 1, L), 'rgba(230,220,170,.45)');
-    if (low(x, y + 1)) seg(P(x, y + 1, 1, L), P(x + 1, y + 1, 1, L), 'rgba(230,220,170,.55)');
-    if (low(x - 1, y)) seg(P(x, y, 1, L), P(x, y + 1, 1, L), 'rgba(30,24,12,.4)');
-    if (low(x, y - 1)) seg(P(x, y, 1, L), P(x + 1, y, 1, L), 'rgba(30,24,12,.4)');
+    const seg = (pq, col, k) => {
+      const p = P(pq[0][0], pq[0][1], 1, L), q = P(pq[1][0], pq[1][1], 1, L);
+      ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      if (!detail || !k) return;   // k: só nas bordas com face (voltadas para a câmera)
+      for (let n = 0; n < 3; n++) {   // capim no beiral e moita/pedra no pé, em posições sorteadas
+        const t = (n + 0.2 + 0.6 * hashT(x, y, k * 11 + n)) / 3, lx = p[0] + (q[0] - p[0]) * t, ly = p[1] + (q[1] - p[1]) * t;
+        const r = (2.5 + 3 * hashT(x, y, k * 13 + n)) * z;
+        ctx.fillStyle = hashT(x, y, k * 17 + n) < 0.5 ? '#5f8f3c' : '#4d7a33';
+        ctx.beginPath(); ctx.ellipse(lx, ly + 0.8 * z, r * 1.2, r * 0.7, 0, 0, 6.2832); ctx.fill();   // capim sobre o beiral
+        const fy = ly + L, rr = (3 + 4 * hashT(x, y, k * 19 + n)) * z;   // pé da parede
+        if (hashT(x, y, k * 23 + n) < 0.4) { ctx.fillStyle = '#8b8577'; ctx.beginPath(); ctx.ellipse(lx, fy, rr * 0.7, rr * 0.45, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(lx - rr * 0.15, fy - rr * 0.15, rr * 0.35, rr * 0.2, 0, 0, 6.2832); ctx.fill(); }
+        else { ctx.fillStyle = hashT(x, y, k * 29 + n) < 0.5 ? '#3f6a2c' : '#4f7a35'; ctx.beginPath(); ctx.ellipse(lx, fy, rr * 1.3, rr * 0.6, 0, 0, 6.2832); ctx.fill(); }
+      }
+    };
+    if (low(x + 1, y)) seg(ed.e, 'rgba(230,220,170,.45)', 1);
+    if (low(x, y + 1)) seg(ed.s, 'rgba(230,220,170,.55)', 2);
+    if (f.B) seg([ed.e[1], ed.s[1]], 'rgba(230,220,170,.5)', 3);
+    if (f.R) seg([ed.n[1], ed.e[0]], 'rgba(230,220,170,.45)', 4);
+    if (f.L) seg([ed.s[0], ed.w[1]], 'rgba(230,220,170,.5)', 5);
+    if (low(x - 1, y)) seg(ed.w, 'rgba(30,24,12,.4)', 0);
+    if (low(x, y - 1)) seg(ed.n, 'rgba(30,24,12,.4)', 0);
+    if (f.T) seg([ed.n[0], ed.w[0]], 'rgba(30,24,12,.4)', 0);
   }
 }
