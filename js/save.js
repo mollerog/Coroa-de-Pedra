@@ -39,7 +39,7 @@ export function saveGame() {
     time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, nextId: G.nextId,
     lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
-    tile: Array.from(G.tile), shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
+    tile: Array.from(G.tile), rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
     fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join(''), mem: packMemory() } : null,
     aiSeen: G.aiSeen ? Array.from(G.aiSeen).join('') : null,
     units: G.units.map(packEntity), buildings: G.buildings.map(packEntity), resources: G.resources.map(packEntity),
@@ -69,14 +69,14 @@ export function loadGame() {
 
   const g = {
     time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, age: d.age || [1, 1], nextId: d.nextId,
-    tile: Uint8Array.from(d.tile), shade: Float32Array.from(d.shade),
+    tile: Uint8Array.from(d.tile), rel: d.rel ? Uint8Array.from(d.rel) : new Uint8Array(N * N), shade: Float32Array.from(d.shade),
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
     over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, map: d.map || null,
     groups: {},
   };
   // água bloqueia; construções (menos fazenda) e recursos ocupam as casas
-  for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 ? 1 : 0;
+  for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 || g.rel[i] === 2 ? 1 : 0;
   const byId = new Map();
   for (const e of [...g.units, ...g.buildings, ...g.resources]) byId.set(e.id, e);
   for (const e of [...g.buildings, ...g.resources]) {

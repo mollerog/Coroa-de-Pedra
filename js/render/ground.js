@@ -65,11 +65,13 @@ const C = {
   grassWarm: [82, 128, 50], grassCool: [58, 114, 54], grassDry: [124, 132, 62],
   dirt: [128, 102, 66], dirtDark: [100, 80, 52], packed: [142, 124, 88], trodden: [112, 122, 64],
   sand: [216, 198, 142], sandWet: [180, 160, 110],
+  // tons da areia do Deserto: clara, dourada (a de sempre), ocre, rosada e chão batido escuro
+  dPale: [238, 224, 178], dOchre: [200, 162, 102], dRose: [198, 152, 112], dHard: [166, 140, 98],
   shallow: [66, 146, 164], deep: [30, 78, 126], foam: [226, 238, 236],
 };
 
 // Grades por casa (valor no centro da casa) e máscara de terra batida
-let W, S, D, M, MR = 4;
+let W, S, D, M, MR = 4, DESERT = false;
 const idx = (x, y) => (y < 0 ? 0 : y >= N ? N - 1 : y) * N + (x < 0 ? 0 : x >= N ? N - 1 : x);
 // Interpolação bilinear entre centros de casa
 function bil(A, x, y) {
@@ -125,9 +127,20 @@ function sample(x, y) {
   // areia em volta da água (molhada perto da margem)
   let sand = 0;
   if (nearShore) {
-    const sv = bil(S, x, y) + (fbm(x * 0.8 + 9, y * 0.8, SEED + 31) - 0.5) * 0.34;
+    // Deserto: a borda da grama serpenteia mais (ruído grosso + fino), senão as manchas grandes ficam de quinas retas
+    const sv = bil(S, x, y) + (DESERT
+      ? (fbm(x * 0.3 + 9, y * 0.3, SEED + 37) - 0.5) * 0.9 + (fbm(x * 1.2, y * 1.2 + 5, SEED + 39) - 0.5) * 0.3
+      : (fbm(x * 0.8 + 9, y * 0.8, SEED + 31) - 0.5) * 0.34);
     sand = smooth(0.42, 0.56, sv);
-    if (sand > 0) c = mix(c, mix(C.sand, C.sandWet, smooth(0.36, 0.5, wv)), sand);
+    if (sand > 0) {
+      let base = C.sand;
+      if (DESERT) {   // Deserto: dunas largas de tons diferentes (clara → ocre), faixas rosadas e manchas de chão batido
+        base = mix(C.dPale, C.dOchre, smooth(0.32, 0.68, noise(x * 0.045, y * 0.045, SEED + 41)));
+        base = mix(base, C.dRose, smooth(0.6, 0.8, noise(x * 0.16, y * 0.16, SEED + 43)) * 0.6);
+        base = mix(base, C.dHard, smooth(0.7, 0.86, noise(x * 0.5, y * 0.2, SEED + 47)) * 0.5);
+      }
+      c = mix(c, mix(base, C.sandWet, smooth(0.36, 0.5, wv)), sand);
+    }
   }
   return { kind: sand > 0.5 ? 'sand' : dirt > 0.5 ? 'dirt' : 'grass', c, edge: 0 };
 }
@@ -196,6 +209,7 @@ export function buildGround() {
   let t = performance.now();
   sizeGround();
   SEED = mapSeed();
+  DESERT = !!(G.map && G.map.type === 'desert');
   W = new Float32Array(N * N); S = new Float32Array(N * N); D = new Float32Array(N * N);
   for (let i = 0; i < N * N; i++) { W[i] = G.tile[i] === 1 ? 1 : 0; S[i] = G.tile[i] ? 1 : 0; }
   // profundidade: média da água em volta (5x5)
@@ -246,8 +260,9 @@ export function buildGround() {
 export function tileColor(i) {
   if (!field) return '#3a6b34';
   if (G.tile[i] === 4) return '#8e6d45';
-  const x = i % N + 0.5, y = Math.floor(i / N) + 0.5, c = sample(x, y).c;
-  return `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+  if (G.rel && G.rel[i]) { const r = G.rel[i]; if (r === 2) return '#7d7566'; if (r >= 4) return '#a08a5c'; }
+  const x = i % N + 0.5, y = Math.floor(i / N) + 0.5, c = sample(x, y).c, k = G.rel && G.rel[i] === 1 ? 1.18 : 1;   // topo de platô: um pouco mais claro
+  return `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
 }
 
 // ---------------------------------------------------------------------
@@ -528,6 +543,28 @@ export function drawGround() {
   evictChunks();
   groundStats.px = chunkPx; groundStats.chunks = chunks.size;
   drawWaterGlints();
+}
+
+// Relevo: o mesmo chão (blocos já prontos), desenhado `dy` pixels físicos mais acima;
+// quem chama recorta só os topos dos platôs. Não monta bloco novo.
+export function drawGroundLifted(dy) {
+  if (!field) return;
+  const z = cam.zoom, dpr = view.dpr, [ox, oy] = worldToScreen(0, 0), s = z * dpr;
+  const Ox = Math.round((ox - OX * z) * dpr), Oy = Math.round(oy * dpr) - dy, W0 = view.w * dpr, H0 = view.h * dpr;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+    const R = chunkRect(i, j);
+    const x0 = Ox + Math.floor(R[0] * s), y0 = Oy + Math.floor(R[1] * s), x1 = Ox + Math.floor(R[2] * s), y1 = Oy + Math.floor(R[3] * s);
+    if (x1 < 0 || y1 < 0 || x0 > W0 || y0 > H0) continue;
+    const e = chunks.get(i + ',' + j);
+    if (e && e.dpr === dpr) {
+      e.used = frame;
+      if (e.zoom === z) ctx.drawImage(e.canvas, MARGIN, MARGIN, e.w, e.h, x0, y0, e.w, e.h);
+      else ctx.drawImage(e.canvas, MARGIN, MARGIN, e.w, e.h, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    } else ctx.drawImage(field, R[0] * RES, R[1] * RES, (R[2] - R[0]) * RES, (R[3] - R[1]) * RES, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+  }
+  ctx.restore();
 }
 
 // Brilho da água: traços claros que acendem e apagam devagar

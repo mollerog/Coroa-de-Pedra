@@ -31,7 +31,8 @@ export function treeKind(r) {
   return k;
 }
 function pickKind(r) {
-  if (G.map && G.map.type === 'desert') {
+  // Deserto: árvore de deserto na areia, árvore de grama na grama (a palmeira da margem fica sempre)
+  if (G.map && G.map.type === 'desert' && (G.tile[r.y * G.map.size + r.x] !== 0 || nearWater(r))) {
     const own = rng(seedOf(r.x, r.y, 21)), v = Math.floor(own() * TREE_VARIANTS);
     return { species: nearWater(r) ? 'palm' : own() < 0.55 ? 'acacia' : 'scrub', v };
   }

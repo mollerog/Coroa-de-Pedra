@@ -11,6 +11,7 @@ import { treeKind, treeShape } from './flora.js';
 import { BUILDINGS, UPGRADE, TILE_W, TILE_H, DEF } from '../config.js';
 import { G, cam } from '../state.js';
 import { worldToScreen } from '../camera.js';
+import { setLiftAt, clearLift } from '../relief.js';
 import { ctx } from './draw.js';
 import { SUN, SHADOW_FILL } from './palette.js';
 
@@ -137,6 +138,7 @@ export function bakeShadows(g, ox, casters, rect) {
 export function drawShadows(list) {
   const path = new Path2D();
   for (const [, e] of list) {
+    setLiftAt(e.kind === 'u' ? e.x : e.x + (e.size || 1) / 2, e.kind === 'u' ? e.y : e.y + (e.size || 1) / 2, cam.zoom);   // relevo
     if (e.kind === 'u') {
       const [sx, sy] = worldToScreen(e.x, e.y);
       const big = DEF[e.type].mounted || e.type === 'catapult' || e.type === 'bombard' ? 1.5 : 1;
@@ -146,6 +148,7 @@ export function drawShadows(list) {
       else if (e.type === 'tree') tree(path, e);
     }
   }
+  clearLift();
   ctx.fillStyle = SHADOW_FILL;
   ctx.fill(path);
 }

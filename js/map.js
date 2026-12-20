@@ -20,6 +20,7 @@ function newGameState(level) {
     res: { ...START_RESOURCES },
     tile: new Uint8Array(N * N),        // tipo de terreno
     shade: new Float32Array(N * N),     // variação de cor da grama
+    rel: new Uint8Array(N * N),         // relevo (ver relief.js): 0 baixo, 1 topo de platô, 2 paredão, 4..7 rampa
     blocked: new Uint8Array(N * N),     // 1 = ninguém passa
     objectAt: new Array(N * N).fill(null), // construção/recurso em cada casa
     units: [], buildings: [], resources: [], effects: [], selection: [],
@@ -70,11 +71,11 @@ export const MAP_GEN = 2;
 //   forestGrid/forest: o mesmo para a mata; stray: árvores soltas
 export const MAP_TYPES = {
   lakes:  { name: 'Lagos',   hint: 'o mapa de sempre', letter: '',  waterGrid: 6,  water: 0.3,  forestGrid: 10, forest: 0.63, stray: 0.014 },
-  plains: { name: 'Planície', hint: 'aberto, poucas poças e matas', letter: 'A', waterGrid: 14, water: 0.14, forestGrid: 10, forest: 0.76, stray: 0.004 },
+  plains: { name: 'Planície', hint: 'aberto, poucas poças e matas', letter: 'A', waterGrid: 8, water: 0.17, minLake: 15, forestGrid: 10, forest: 0.76, stray: 0.004 },
   // Deserto pobre: chão de areia com manchas de grama, quase sem água (oásis), mata só em
   // bolsões e recursos poucos e mais longe (perto da Base ainda sobra o mínimo para jogar).
   desert: { name: 'Deserto', hint: 'areia, recursos poucos e longe', letter: 'D', waterGrid: 14, water: 0.035, forestGrid: 10, forest: 0.72, stray: 0.004,
-    dry: 0.3, oasis: 0.5,
+    dry: 0.27, dryGrid: 5, minGrass: 25, oasis: 0.5,
     near: [['berry', 15, 7, 4], ['gold', 6, 18, 4], ['tree', 19, 17, 12], ['tree', 3, 19, 6]],
     mid: [['gold', 24, 23, 4], ['gold', 10, 37, 3], ['berry', 22, 30, 3]],
     midExtra: [['gold', 37, 10, 3], ['berry', 25, 17, 3]],
@@ -82,7 +83,11 @@ export const MAP_TYPES = {
   // Rio: um rio atravessa o mapa no meio, entre as bases, com meandros (o mesmo rio gira
   // em meia volta sobre si, então os dois lados são iguais). As pontes (tile 4) já vêm
   // no mapa, em pares espelhados. Poças pequenas no resto.
-  river: { name: 'Rio', hint: 'rio com pontes no meio', letter: 'R', waterGrid: 14, water: 0.05, forestGrid: 10, forest: 0.68, stray: 0.006, river: true },
+  river: { name: 'Rio', hint: 'rio com pontes no meio', letter: 'R', waterGrid: 9, water: 0.1, minLake: 5, forestGrid: 10, forest: 0.68, stray: 0.006, river: true },
+  // Relevo: platôs de 1 nível (grandes e pequenos) com paredão em volta e rampas; entre eles ficam
+  // ravinas. Só desenho e passagem (sem bônus de altura). Ver relief.js. Simétrico no Justo.
+  hills: { name: 'Relevo', hint: 'platôs, paredões e rampas', letter: 'H', waterGrid: 8, water: 0.12, minLake: 10, forestGrid: 10, forest: 0.7, stray: 0.006,
+    relief: { grid: 3, big: 0.64, smallGrid: 7, small: 0.83 } },
   // MAR (teste da etapa 1): água que nasce na BORDA do mapa (nunca cercada de terra: isso
   // seria lago). Cinco formas pré-definidas, todas giradas em meia volta no Justo.
   // `sea` = forma; `beach` = largura máxima da praia de areia. Só o que a Base alcança a pé
@@ -135,6 +140,126 @@ function addStone(rnd, T = {}) {
   }
 }
 
+// Relevo: platôs onde o ruído passa do limiar (grande e pequeno), sem vãos de 1 casa nem pontas finas.
+// Borda do platô = paredão (rel 2, bloqueado); dentro, topo (rel 1). Rampas de 3 casas cortam o paredão
+// (rel 4..7); todo topo separado precisa de rampa, senão vira rocha maciça. No Justo o sorteio da rampa
+// usa a casa "dona" (src) e entra em pares, então os dois lados ficam iguais.
+const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const hash2 = (x, y, s) => { let h = Math.imul(x * 374761393 ^ y * 668265263 ^ s, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function morph(a, grow) {   // dilata (grow) ou erode 3x3; fora do mapa conta como vazio
+  const out = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let any = false, all = true;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const v = inBounds(x + dx, y + dy) && a[tileIndex(x + dx, y + dy)];
+      if (v) any = true; else all = false;
+    }
+    out[tileIndex(x, y)] = grow ? +any : +all;
+  }
+  return out;
+}
+function components(test) {   // componentes 4-conectados das casas que passam em test(i)
+  const id = new Int32Array(N * N).fill(-1), list = [];
+  for (let i0 = 0; i0 < N * N; i0++) {
+    if (id[i0] >= 0 || !test(i0)) continue;
+    const q = [i0]; id[i0] = list.length;
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h], x = i % N, y = (i - x) / N;
+      for (const [dx, dy] of DIRS4) {
+        if (!inBounds(x + dx, y + dy)) continue;
+        const j = tileIndex(x + dx, y + dy);
+        if (id[j] < 0 && test(j)) { id[j] = list.length; q.push(j); }
+      }
+    }
+    list.push(q);
+  }
+  return { id, list };
+}
+function carveRelief(rnd, s, fair, src, R) {
+  const big = makeNoise(rnd, R.grid * s), small = makeNoise(rnd, R.smallGrid * s), salt = Math.floor(rnd() * 1e9);
+  let high = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const [sx, sy] = src(x, y);
+    if (!G.tile[tileIndex(x, y)] && (big(sx, sy) > R.big || small(sx, sy) > R.small)) high[tileIndex(x, y)] = 1;
+  }
+  high = morph(morph(high, true), false);    // fecha vãos de 1 casa
+  high = morph(morph(high, false), true);    // tira pontas finas
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {   // longe das Bases e da água (2 casas)
+    const i = tileIndex(x, y);
+    if (!high[i]) continue;
+    let bad = distToBase(x, y) < 14;
+    for (let dy = -2; dy <= 2 && !bad; dy++) for (let dx = -2; dx <= 2; dx++)
+      if (inBounds(x + dx, y + dy) && G.tile[tileIndex(x + dx, y + dy)] === 1) { bad = true; break; }
+    if (bad) high[i] = 0;
+  }
+  for (const q of components(i => high[i]).list) if (q.length < 40) for (const i of q) high[i] = 0;   // platô pequeno demais
+  const near8 = (x, y, f) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && f(x + dx, y + dy)) return true; return false; };
+  const isHigh = (x, y) => inBounds(x, y) && high[tileIndex(x, y)];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = tileIndex(x, y);
+    if (high[i]) G.rel[i] = near8(x, y, (a, b) => !isHigh(a, b)) ? 2 : 1;
+  }
+  // topos separados (4-conectados): pequenos demais viram rocha maciça
+  const top = components(i => G.rel[i] === 1);
+  for (const q of top.list) if (q.length < 6) for (const i of q) G.rel[i] = 2;
+  const comps = components(i => G.rel[i] === 1);
+  // candidatas a rampa: 3 casas de paredão em fila, com chão baixo livre à frente e o topo atrás
+  const cands = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (const [dx, dy] of DIRS4) {
+    const px = Math.abs(dy), py = Math.abs(dx);   // perpendicular
+    let ok = true, comp = -1;
+    for (let k = -1; k <= 1 && ok; k++) {
+      const tx = x + k * px, ty = y + k * py, ox = tx + dx, oy = ty + dy, ix = tx - dx, iy = ty - dy;
+      if (!inBounds(tx, ty) || !inBounds(ox, oy) || !inBounds(ix, iy)) { ok = false; break; }
+      const o = tileIndex(ox, oy), t = tileIndex(tx, ty), n = tileIndex(ix, iy);
+      if (G.rel[t] !== 2 || G.rel[o] !== 0 || G.blocked[o] || G.tile[o] === 1 || G.rel[n] !== 1) { ok = false; break; }
+      const c = comps.id[n];
+      if (comp >= 0 && c !== comp) ok = false; comp = c;
+    }
+    if (ok) { const [cx, cy] = src(x, y); cands.push({ x, y, dx, dy, comp, score: hash2(cx, cy, salt + dx * 7 + dy * 13), mx: N - 1 - x, my: N - 1 - y }); }
+  }
+  cands.sort((a, b) => a.score - b.score || a.x - b.x || a.y - b.y);
+  const taken = [];   // rampas aceitas (centros)
+  const used = new Set(), hasRamp = new Set();
+  const far = (c, others) => others.every(o => Math.max(Math.abs(o.x - c.x), Math.abs(o.y - c.y)) >= 9);
+  const find = (x, y, dx, dy) => cands.find(c => c.x === x && c.y === y && c.dx === dx && c.dy === dy);
+  const accept = c => {
+    const group = fair ? [c, find(c.mx, c.my, -c.dx, -c.dy)] : [c];
+    if (group.some(g => !g)) return false;                 // sem par espelhado: ignora (no Justo)
+    if (!group.every(g => far(g, taken))) return false;
+    if (group.length === 2 && group[0] !== group[1] && Math.max(Math.abs(group[0].x - group[1].x), Math.abs(group[0].y - group[1].y)) < 9) return false;
+    for (const g of group) { taken.push(g); hasRamp.add(g.comp); }
+    return true;
+  };
+  for (const c of cands) if (!hasRamp.has(c.comp)) accept(c);   // 1 por topo
+  for (const c of cands) if (c.score < 0.1) accept(c);            // algumas a mais
+  for (const t of taken) {
+    const code = t.dx === -1 ? 4 : t.dx === 1 ? 5 : t.dy === -1 ? 6 : 7;   // lado alto = o oposto da saída
+    for (let k = -1; k <= 1; k++) {
+      const tx = t.x + k * Math.abs(t.dy), ty = t.y + k * Math.abs(t.dx), i = tileIndex(tx, ty);
+      G.rel[i] = code; used.add(i);
+    }
+  }
+  // topo sem rampa = rocha maciça
+  const fin = components(i => G.rel[i] === 1);
+  const ramped = new Set();
+  for (const i of used) { const x = i % N, y = (i - x) / N; for (const [dx, dy] of DIRS4) if (inBounds(x + dx, y + dy) && G.rel[tileIndex(x + dx, y + dy)] === 1) ramped.add(fin.id[tileIndex(x + dx, y + dy)]); }
+  fin.list.forEach((q, k) => { if (!ramped.has(k)) for (const i of q) G.rel[i] = 2; });
+  KEEPOUT = new Uint8Array(N * N);
+  for (const i of used) { const x = i % N, y = (i - x) / N; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inBounds(x + dx, y + dy)) KEEPOUT[tileIndex(x + dx, y + dy)] = 1; }
+  for (let i = 0; i < N * N; i++) if (G.rel[i] === 2) G.blocked[i] = 1;
+  // o que a Base do jogador não alcança a pé (poço cercado de paredão, topo isolado) vira rocha maciça
+  const seen = new Uint8Array(N * N), q = [PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2];
+  seen[tileIndex(q[0], q[1])] = 1;
+  for (let h = 0; h < q.length; h += 2) for (const [dx, dy] of DIRS4) {
+    const x = q[h] + dx, y = q[h + 1] + dy;
+    if (!inBounds(x, y) || seen[tileIndex(x, y)] || G.blocked[tileIndex(x, y)]) continue;
+    seen[tileIndex(x, y)] = 1; q.push(x, y);
+  }
+  if (!seen[tileIndex(ENEMY_KEEP[0] + 1, ENEMY_KEEP[1] + 1)]) return;   // sem caminho: o gerador recusa a semente adiante
+  for (let i = 0; i < N * N; i++) if (!seen[i] && !G.blocked[i]) { G.rel[i] = 2; G.blocked[i] = 1; }
+}
+
 // Código do mapa, por exemplo "P-J-482913": tamanho (P/M/G = 48/96/192),
 // terreno (J = Justo, L = Livre) e semente. O mesmo código gera o mesmo mapa
 // (na mesma versão do gerador).
@@ -157,37 +282,67 @@ export function parseMapCode(text, size, fair, type = DEFAULT_TYPE) {
 // Save de antes da pedra: põe as jazidas onde a casa estiver livre
 export function addStoneToOldMap() { addStone(seededRandom(48)); }
 
-// Rio com pontes. Coordenadas na diagonal: d = (x + y) − (N − 1) cruza o rio e
-// v = x − y corre ao longo dele. O giro de meia volta leva (d, v) em (−d, −v), então
-// o centro do rio m(v) é ÍMPAR e a metade da largura hw(v) é PAR: o rio é igual dos dois lados.
-function carveRiver(rnd, s, fair) {
-  const f = Math.sqrt(s), c = N - 1;
+// Rio com pontes. Cada rio tem eixo girado de th: a corre ao longo dele e b o cruza; o giro de meia volta
+// leva (a, b) em (−a, −b). Como mid(a) é ímpar e half(a) é par, o rio de deslocamento +off espelha o de −off
+// (é assim que o Justo tem rios extras em par). Pontes: faixa |a − a0| ≤ bw sobre o rio.
+function makeRiver(rnd, f, th, off) {
   const A1 = (1.8 + rnd() * 1.6) * f, k1 = Math.PI * 2 / ((22 + rnd() * 10) * f);
   const A2 = (0.6 + rnd() * 0.8) * f, k2 = Math.PI * 2 / ((9 + rnd() * 5) * f);
   const W0 = 3.2 * f, W1 = (0.5 + rnd() * 0.6) * f, k3 = Math.PI * 2 / ((26 + rnd() * 12) * f);
-  const mid = v => A1 * Math.sin(k1 * v) + A2 * Math.sin(k2 * v);
-  const half = v => W0 + W1 * Math.cos(k3 * v);
-  // direção sorteada: gira o eixo do rio até ±40° em volta do centro (o giro de meia volta continua levando (a, b) em (−a, −b));
-  // no Livre o rio também pode deslizar para o lado de uma das bases
-  const th = (rnd() * 2 - 1) * 0.7, cs = Math.cos(th), sn = Math.sin(th);
-  const off = fair ? 0 : (rnd() * 2 - 1) * 0.22 * N;
-  const av = (x, y) => (x - y) * cs + (x + y - c) * sn;
-  const bv = (x, y) => (x + y - c) * cs - (x - y) * sn;
-  const inRiver = (x, y) => { const a = av(x, y); return Math.abs(bv(x, y) - off - mid(a)) <= half(a); };
-  const bw = 1 + 0.5 * Math.abs(Math.sin(2 * th));   // meia largura da ponte (em a): mais larga na diagonal da grade
-  // pontes: pares espelhados ±v0 (e uma no centro quando são ímpares), faixa de 3 valores de v
+  return { th, off, A1, k1, A2, k2, W0, W1, k3 };
+}
+function riverAt(r, c, x, y) {   // { a, in }: coordenada ao longo do rio e se a casa é de rio
+  const cs = Math.cos(r.th), sn = Math.sin(r.th);
+  const a = (x - y) * cs + (x + y - c) * sn, b = (x + y - c) * cs - (x - y) * sn;
+  const mid = r.A1 * Math.sin(r.k1 * a) + r.A2 * Math.sin(r.k2 * a), half = r.W0 + r.W1 * Math.cos(r.k3 * a);
+  return { a, in: Math.abs(b - r.off - mid) <= half };
+}
+function carveRiver(rnd, s, fair) {
+  const f = Math.sqrt(s), c = N - 1;
+  // rio do meio (o mesmo de antes: mesma ordem de sorteios)
+  const main = makeRiver(rnd, f, 0, 0);
+  main.th = (rnd() * 2 - 1) * 0.7;
+  main.off = fair ? 0 : (rnd() * 2 - 1) * 0.22 * N;
   const nb = s === 1 ? 2 : s === 2 ? 3 : 5, jit = (rnd() - 0.5) * 0.06 * N;
   const fr = nb === 2 ? [0.27] : nb === 3 ? [0.3] : [0.2, 0.42];
-  const centers = nb % 2 ? [0] : [];
-  for (const q of fr) centers.push(Math.round(q * N + jit), -Math.round(q * N + jit));
+  const mainCenters = nb % 2 ? [0] : [];
+  for (const q of fr) mainCenters.push(Math.round(q * N + jit), -Math.round(q * N + jit));
+  const rivers = [{ r: main, centers: mainCenters }];
+  // mapa grande: rios extras que obrigam a atravessar ponte. Justo: par espelhado (±off, pontes ±a0).
+  // Livre: cada modo sorteia quem é cortado: os dois lados, só o Azul, só o Vermelho ou um canto que não afeta as Bases.
+  if (s >= 4) {
+    const extra = (th, off, n) => {
+      const r = makeRiver(rnd, f, th, off), cs = [];
+      for (let k = 0; k < n; k++) cs.push(Math.round((k / n * 0.7 - 0.3 + rnd() * 0.1) * N));
+      return { r, centers: cs };
+    };
+    const base = c - 2 * (PLAYER_KEEP[0] + 2), tilt = () => main.th + (rnd() - 0.5) * 0.5;
+    const offOf = th => (0.5 + rnd() * 0.15) * base * Math.cos(th);   // entre o meio e a Base, fora do alcance dela
+    if (fair) {
+      const e = extra(tilt(), 0, 3); e.r.off = offOf(e.r.th);
+      const m = { r: { ...e.r, off: -e.r.off }, centers: e.centers.map(v => -v) };
+      rivers.push(e, m);
+    } else {
+      const mode = Math.floor(rnd() * 4);   // 0 os dois, 1 só Azul, 2 só Vermelho, 3 canto
+      const mk = sign => { const th = tilt(), e = extra(th, 0, 3); e.r.off = sign * offOf(th); return e; };
+      if (mode === 0) rivers.push(mk(1), mk(-1));
+      else if (mode === 1) rivers.push(mk(-1));
+      else if (mode === 2) rivers.push(mk(1));
+      else { const th = Math.PI / 2 + (rnd() - 0.5) * 0.3, e = extra(th, 0, 2); e.r.off = (rnd() < 0.5 ? 1 : -1) * (0.5 + rnd() * 0.1) * c; rivers.push(e); }
+    }
+  }
   KEEPOUT = new Uint8Array(N * N);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    if (!inRiver(x, y) || distToBase(x, y) <= 10) continue;
-    const i = tileIndex(x, y);
-    if (centers.some(v0 => Math.abs(av(x, y) - v0) <= bw)) {
-      G.tile[i] = 4; G.blocked[i] = 0;   // ponte: anda (mesmo sobre uma poça), não constrói (só muralha e portão)
-      for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (inBounds(x + k, y + j)) KEEPOUT[tileIndex(x + k, y + j)] = 1;
-    } else { G.tile[i] = 1; G.blocked[i] = 1; }
+  for (const { r, centers } of rivers) {
+    const bw = 1 + 0.5 * Math.abs(Math.sin(2 * r.th));   // meia largura da ponte: mais larga na diagonal da grade
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const q = riverAt(r, c, x, y);
+      if (!q.in || distToBase(x, y) <= 10) continue;
+      const i = tileIndex(x, y);
+      if (centers.some(v0 => Math.abs(q.a - v0) <= bw)) {
+        G.tile[i] = 4; G.blocked[i] = 0;   // ponte: anda (mesmo sobre uma poça), não constrói (só muralha e portão)
+        for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (inBounds(x + k, y + j)) KEEPOUT[tileIndex(x + k, y + j)] = 1;
+      } else if (G.tile[i] !== 4) { G.tile[i] = 1; G.blocked[i] = 1; }
+    }
   }
 }
 
@@ -271,6 +426,47 @@ function freeSeaAt(list, u, v, n, m) {
   return false;
 }
 
+// Lago pequeno demais vira terra: toda massa de água (4 vizinhos) com menos de `min` casas some.
+// O espelho do Justo continua igual, porque as massas também são espelhadas.
+function dropSmallLakes(min) {
+  const seen = new Uint8Array(N * N);
+  for (let y0 = 0; y0 < N; y0++) for (let x0 = 0; x0 < N; x0++) {
+    const i0 = tileIndex(x0, y0);
+    if (G.tile[i0] !== 1 || seen[i0]) continue;
+    const q = [i0]; seen[i0] = 1;
+    for (let h = 0; h < q.length; h++) {
+      const x = q[h] % N, y = (q[h] - x) / N;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (!inBounds(nx, ny)) continue;
+        const j = tileIndex(nx, ny);
+        if (G.tile[j] === 1 && !seen[j]) { seen[j] = 1; q.push(j); }
+      }
+    }
+    if (q.length < min) for (const i of q) { G.tile[i] = 0; G.blocked[i] = 0; }
+  }
+}
+
+// Mancha de grama (4 vizinhos) com menos de `min` casas vira areia
+function fillSmallGrass(min) {
+  const seen = new Uint8Array(N * N);
+  for (let y0 = 0; y0 < N; y0++) for (let x0 = 0; x0 < N; x0++) {
+    const i0 = tileIndex(x0, y0);
+    if (G.tile[i0] !== 0 || seen[i0]) continue;
+    const q = [i0]; seen[i0] = 1;
+    for (let h = 0; h < q.length; h++) {
+      const x = q[h] % N, y = (q[h] - x) / N;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (!inBounds(nx, ny)) continue;
+        const j = tileIndex(nx, ny);
+        if (G.tile[j] === 0 && !seen[j]) { seen[j] = 1; q.push(j); }
+      }
+    }
+    if (q.length < min) for (const i of q) G.tile[i] = 2;
+  }
+}
+
 // Tenta gerar um mapa. Devolve false se os dois castelos ficaram
 // sem caminho entre si (aí o main.js tenta outra semente).
 // fair = terreno Justo: água e matas da metade do Vermelho são o espelho
@@ -288,7 +484,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   const waterNoise = makeNoise(rnd, T.waterGrid * s);
   const forestNoise = makeNoise(rnd, T.forestGrid * s);
   const shadeNoise = makeNoise(rnd, 14 * s);
-  const dryNoise = T.dry ? makeNoise(rnd, 8 * s) : null;   // só o Deserto
+  const dryNoise = T.dry ? makeNoise(rnd, (T.dryGrid || 8) * s) : null;   // só o Deserto
 
   // Água (longe das bases)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -296,7 +492,9 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     G.shade[i] = shadeNoise(x, y);
     if (waterNoise(...src(x, y)) < T.water && distToBase(x, y) > 10) { G.tile[i] = 1; G.blocked[i] = 1; }
   }
+  if (T.minLake) dropSmallLakes(T.minLake);
   if (T.river) carveRiver(rnd, s, fair);
+  if (T.relief) { carveRelief(rnd, s, fair, src, T.relief); if (!G.rel.some(v => v >= 4)) return false; }   // sem platô com rampa: próxima semente
   // Mar: forma pelo ruído na casa "dona" (no Justo o Vermelho é o giro do Azul); depois só
   // fica terra o que a Base alcança a pé, e a praia de areia cresce em volta
   if (T.sea) {
@@ -426,6 +624,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
       .some(([dx, dy]) => inBounds(x + dx, y + dy) && G.tile[tileIndex(x + dx, y + dy)] === 1);
     if (nearWater) G.tile[i] = 2;
   }
+  if (T.minGrass) fillSmallGrass(T.minGrass);   // Deserto: cada mancha de grama tem no mínimo `minGrass` casas
   // Florestas + árvores soltas (no Justo, a árvore da casa espelhada vem junto)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const [sx, sy] = src(x, y);
@@ -469,7 +668,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   addBuilding('keep', ...PLAYER_KEEP, 0, 1);
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
   if (!findPath(PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2, camp)) return false;
-  if (T.river || T.sea) {   // rio e mar: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
+  if (T.river || T.relief || T.sea) {   // rio, relevo e mar: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
     const seen = new Uint8Array(N * N), q = [[PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2]];
     let achou = false;
     seen[tileIndex(q[0][0], q[0][1])] = 1;

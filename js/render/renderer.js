@@ -10,8 +10,10 @@ import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
+import { hasRelief, elevAt, lift, setLiftAt, clearLift, REL_H } from '../relief.js';
+import { drawRelief, reliefTopsPath } from './relief.js';
 import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, lotProblem, exploredByPlayer } from '../buildings.js';
-import { ctx, ellipse, floor, bar, flag, style } from './draw.js';
+import { ctx, ellipse, floor as floorBase, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
 import { drawBuilding, drawBuildingCached, drawRuin } from './buildings.js';
@@ -42,17 +44,22 @@ export function render() {
   for (const u of G.units) if (visible(u.x, u.y) && canSee(u)) list.push([u.x + u.y, u]);
 
   drawGround();
-  if (style.shadows) drawShadows(list);   // sombras projetadas: no chão, antes de tudo
+  list.sort((a, b) => a[0] - b[0]);
+  let rest = list;
+  if (hasRelief()) {
+    // quem está no chão baixo ATRÁS de um platô é desenhado antes dele (o platô o cobre); o resto, depois
+    const back = [];
+    rest = [];
+    for (const it of list) (behindRelief(it[1]) ? back : rest).push(it);
+    if (style.shadows) drawShadows(back);
+    drawEntities(back);
+    drawRelief();
+  }
+  if (style.shadows) drawShadows(rest);   // sombras projetadas: no chão, antes de tudo
   drawSelectedBuildingOutlines();
   drawPlacementTiles();
   drawRuins(visible);
-
-  list.sort((a, b) => a[0] - b[0]);
-  for (const [, e] of list) {
-    if (e.kind === 'u') drawUnit(e);
-    else if (e.kind === 'b') drawBuildingCached(e);
-    else drawResourceCached(e);
-  }
+  drawEntities(rest);
 
   drawSilhouettes(list);
   drawPriorityMarks();
@@ -64,6 +71,34 @@ export function render() {
   drawShowcaseLabels();
   drawHealthBars(list);
   drawSelectionBox();
+  clearLift();
+}
+
+// Altura de desenho de uma entidade: pela casa do meio dela
+const centerOf = e => e.kind === 'u' ? [e.x, e.y] : [e.x + (e.size || 1) / 2, e.y + (e.size || 1) / 2];
+export function liftFor(e) { const [x, y] = centerOf(e); return setLiftAt(x, y, cam.zoom); }
+
+// No chão baixo e com platô à frente (para o lado da câmera)? Então o platô cobre parte dela
+function behindRelief(e) {
+  const [cx, cy] = centerOf(e);
+  if (elevAt(cx, cy) > 0) return false;
+  const s = e.kind === 'u' ? 1 : (e.size || 1), ex = Math.floor(e.x), ey = Math.floor(e.y);
+  for (let dy = 0; dy <= s + 1; dy++) for (let dx = 0; dx <= s + 1; dx++) {
+    if (dx < s && dy < s) continue;   // a própria casa
+    const x = ex + dx, y = ey + dy;
+    if (x < N && y < N && (G.rel[y * N + x] === 1 || G.rel[y * N + x] === 2)) return true;
+  }
+  return false;
+}
+
+function drawEntities(items) {
+  for (const [, e] of items) {
+    liftFor(e);
+    if (e.kind === 'u') drawUnit(e);
+    else if (e.kind === 'b') drawBuildingCached(e);
+    else drawResourceCached(e);
+  }
+  clearLift();
 }
 
 // Suas unidades escondidas atrás de árvores/prédios aparecem por
@@ -81,8 +116,9 @@ function drawSilhouettes(list) {
       const ex = e.x + e.size / 2 - (e.y + e.size / 2);
       return Math.abs(ex - ux) < e.size * 0.5 + 0.9;
     });
-    if (hidden) drawUnit(u);
+    if (hidden) { liftFor(u); drawUnit(u); }
   }
+  clearLift();
   ctx.globalAlpha = 1;
 }
 
@@ -90,6 +126,7 @@ function drawSelectedBuildingOutlines() {
   for (const b of G.selection) {
     if (b.kind !== 'b' && b.kind !== 'r') continue;   // recurso (árvore, jazida, fruta): losango no chão
     ctx.strokeStyle = b.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 2;
+    liftFor(b);
     ctx.beginPath();
     [worldToScreen(b.x, b.y), worldToScreen(b.x + b.size, b.y), worldToScreen(b.x + b.size, b.y + b.size), worldToScreen(b.x, b.y + b.size)]
       .forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p));
@@ -97,11 +134,13 @@ function drawSelectedBuildingOutlines() {
     if (b.kind === 'r') { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill(); }
     ctx.stroke();
   }
+  clearLift();
 }
 
 // Casas verdes/vermelhas mostrando onde dá para construir
 function drawPlacementTiles() {
   if (!G.placing || !G.hover) return;
+  const floor = (i, j, w, h, col) => { setLiftAt(i + 0.5, j + 0.5, cam.zoom); floorBase(i, j, w, h, col); clearLift(); };
   if (isLine(G.placing)) {
     for (const [i, j] of plannedLine(...G.hover))
       floor(i, j, 1, 1, canPlace(G.placing, i, j) ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
@@ -131,6 +170,16 @@ function drawPlacementTiles() {
 let fogCanvas = null, fogImg = null;
 function drawFog() {
   if (!fogOn()) return;
+  if (hasRelief()) {   // topos de platô: a névoa vai na altura deles
+    const L = REL_H * cam.zoom, tops = reliefTopsPath(L);
+    const outside = new Path2D(); outside.rect(0, 0, view.w, view.h); outside.addPath(tops);
+    ctx.save(); ctx.clip(outside, 'evenodd'); drawFogAt(0); ctx.restore();
+    ctx.save(); ctx.clip(tops); drawFogAt(L); ctx.restore();
+    return;
+  }
+  drawFogAt(0);
+}
+function drawFogAt(dy) {
   const n = N + 2;
   if (!fogCanvas || fogCanvas.width !== n) { fogCanvas = document.createElement('canvas'); fogCanvas.width = fogCanvas.height = n; fogImg = fogCanvas.getContext('2d').createImageData(n, n); }
   const { seen, vis } = G.fog, d = fogImg.data;
@@ -141,7 +190,7 @@ function drawFog() {
     else { d[o] = 13; d[o + 1] = 24; d[o + 2] = 16; d[o + 3] = 255; }
   }
   fogCanvas.getContext('2d').putImageData(fogImg, 0, 0);
-  const z = cam.zoom, dpr = view.dpr, [ox, oy] = worldToScreen(-1, -1);
+  const z = cam.zoom, dpr = view.dpr, [ox, oy0] = worldToScreen(-1, -1), oy = oy0 - dy;
   ctx.save();
   // casa (x, y) -> tela: x * (32z, 16z) + y * (-32z, 16z)
   ctx.setTransform(dpr * TILE_W / 2 * z, dpr * TILE_H / 2 * z, -dpr * TILE_W / 2 * z, dpr * TILE_H / 2 * z, ox * dpr, oy * dpr);
@@ -191,6 +240,7 @@ function drawPlacementGhost() {
     return;
   }
   const [gx, gy] = ghostPosition(...G.hover);
+  setLiftAt(gx + DEF[G.placing].size / 2, gy + DEF[G.placing].size / 2, cam.zoom);
   ctx.globalAlpha = canPlace(G.placing, gx, gy) ? 0.6 : 0.35;
   const d = BUILDINGS[G.placing];
   if (d.wide) {   // portão largo: a prévia segue o eixo da muralha
@@ -204,6 +254,7 @@ function drawPlacementGhost() {
   // Não dá para construir: o motivo aparece em cima da prévia
   const why = placeProblem(G.placing, gx, gy);
   if (why) label(why, ...worldToScreen(gx + d.size / 2, gy + d.size / 2), d.size, '#ff7a66');
+  clearLift();
 }
 
 function label(text, x, y0, size, color) {
@@ -235,8 +286,9 @@ function drawRuins(visible) {
     if (f.kind !== 'ruin' || !visible(f.x + f.size / 2, f.y + f.size / 2)) continue;
     let seen = false;
     for (let j = f.y; j < f.y + f.size && !seen; j++) for (let i = f.x; i < f.x + f.size; i++) if (tileVisible(i, j)) { seen = true; break; }
-    if (seen) drawRuin(f);
+    if (seen) { setLiftAt(f.x + f.size / 2, f.y + f.size / 2, cam.zoom); drawRuin(f); }
   }
+  clearLift();
 }
 
 // Rótulos da seção de recursos do Debug construções (só aparece com G.showcase)
@@ -257,6 +309,7 @@ function drawEffects() {
   const z = cam.zoom;
   for (const f of G.effects) {
     if (f.t < 0) continue;   // efeito atrasado (ex.: poeira quando a pedra cai)
+    setLiftAt(f.x ?? f.x1 ?? f.x0, f.y ?? f.y1 ?? f.y0, z);
     const k = f.t / f.duration;
     if (f.kind === 'rock' || f.kind === 'ball') {   // pedra em arco alto / bala rasante
       const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k;
@@ -295,12 +348,14 @@ function drawEffects() {
       ellipse(x, y - 20 * z * k, 40 * z * (0.5 + k), 20 * z * (0.5 + k), `rgba(90,80,70,${0.6 * (1 - k)})`);
     }
   }
+  clearLift();
 }
 
 const BASE_BAR = [48, 52, 80, 92, 142];   // altura da barra da Base em cada era
 function drawHealthBars(list) {
   const z = cam.zoom;
   for (const [, e] of list) {
+    liftFor(e);
     const selected = G.selection.includes(e);
     const color = e.team ? '#ff5a48' : '#6fdc6a';
     if (e.kind === 'u' && (selected || e.hp < e.maxHp)) {
@@ -323,6 +378,7 @@ function drawHealthBars(list) {
       }
     }
   }
+  clearLift();
 }
 
 function drawSelectionBox() {
@@ -338,6 +394,7 @@ function drawPriorityMarks() {
   const z = cam.zoom;
   for (const b of G.buildings) {
     if (!b.priority || b.progress >= 1 || b.team !== 0 || b.dead) continue;
+    liftFor(b);
     const [x, y0] = worldToScreen(b.x + b.size / 2, b.y + b.size / 2);
     const y = y0 - (18 + b.size * 6) * z - Math.sin(G.time * 3) * 2 * z, r = Math.max(7, 9 * z);
     ctx.fillStyle = '#e7b53c'; ctx.strokeStyle = '#3a2a08'; ctx.lineWidth = Math.max(1.5, 2 * z);
@@ -345,6 +402,7 @@ function drawPriorityMarks() {
     ctx.fillStyle = '#1b1408'; ctx.font = `800 ${Math.round(r * 1.5)}px "Alegreya Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('!', x, y + r * 0.08);
   }
+  clearLift();
 }
 
 function sawDone(r) {

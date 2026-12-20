@@ -4,14 +4,15 @@ import { test, expect, comecar } from './fixtures.mjs';
 test('Nova partida tem o seletor Tipo e o padrão é Lagos', async ({ jogo }) => {
   await jogo.evaluate(async () => (await import('/js/ui.js')).showIntro('new'));
   const botoes = await jogo.locator('[data-maptype]').allTextContents();
-  expect(botoes.length).toBe(10);   // 4 tipos + 6 versões de Mar (teste)
+  expect(botoes.length).toBe(11);   // 5 tipos + 6 versões de Mar (teste)
   expect(botoes[0]).toContain('Lagos');
   expect(botoes[1]).toContain('Planície');
   expect(botoes[2]).toContain('Deserto');
   expect(botoes[3]).toContain('Rio');
-  expect(botoes[4]).toContain('Mar de lado');
-  expect(botoes[5]).toContain('Mar solto');
-  expect(botoes[9]).toContain('Península');
+  expect(botoes[4]).toContain('Relevo');
+  expect(botoes[5]).toContain('Mar de lado');
+  expect(botoes[6]).toContain('Mar solto');
+  expect(botoes[10]).toContain('Península');
   await expect(jogo.locator('[data-maptype="lakes"]')).toHaveClass(/main/);
   await jogo.locator('[data-maptype="plains"]').click();
   await expect(jogo.locator('[data-maptype="plains"]')).toHaveClass(/main/);
@@ -29,19 +30,24 @@ test('Planície pelo menu e pelo código: partida começa com o tipo certo', asy
   expect(await jogo.evaluate(() => window.game.G.map.type)).toBe('lakes');
 });
 
-test('Deserto: árvores são acácia, palmeira ou arbusto seco; Lagos mantém as de sempre', async ({ jogo }) => {
+test('Deserto: árvore de deserto na areia e de grama na grama; Lagos mantém as de sempre', async ({ jogo }) => {
   const especies = async tipo => {
     await jogo.evaluate(t => localStorage.setItem('cp_type', t), tipo);
     await comecar(jogo, { semente: 5 });
     return jogo.evaluate(async () => {
       const { treeKind } = await import('/js/render/flora.js');
-      return [...new Set(window.game.G.resources.filter(r => r.type === 'tree').map(r => treeKind(r).species))].sort();
+      const G = window.game.G, N = G.map.size, areia = new Set(), grama = new Set();
+      for (const r of G.resources.filter(r => r.type === 'tree')) (G.tile[r.y * N + r.x] === 0 ? grama : areia).add(treeKind(r).species);
+      return { areia: [...areia].sort(), grama: [...grama].sort() };
     });
   };
   const d = await especies('desert');
-  expect(d.length).toBeGreaterThan(0);
-  for (const e of d) expect(['acacia', 'palm', 'scrub']).toContain(e);
-  expect(await especies('lakes')).toEqual(['birch', 'oak', 'pine']);
+  expect(d.areia.length).toBeGreaterThan(0);
+  expect(d.grama.length).toBeGreaterThan(0);
+  for (const e of d.areia) expect(['acacia', 'palm', 'scrub']).toContain(e);
+  for (const e of d.grama) expect(['birch', 'oak', 'pine', 'palm']).toContain(e);   // palmeira só se há água por perto
+  const l = await especies('lakes');
+  expect(l.grama).toEqual(['birch', 'oak', 'pine']);
 });
 
 test('Mar: código com a letra abre o mapa de mar e o desenho não dá erro', async ({ jogo }) => {

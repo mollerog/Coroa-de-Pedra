@@ -358,6 +358,8 @@ export function placeProblem(type, x, y, team = 0) {
     if (o) return 'tem construção no caminho';
     if (G.tile[tileIndex(i, j)] === 1) return 'tem água no caminho';
     if (G.tile[tileIndex(i, j)] === 4 && !DEF[type].wall && !DEF[type].gate) return 'a ponte só aceita muralha e portão';
+    if (G.rel[tileIndex(i, j)] === 2) return 'paredão: não dá para construir';
+    if (G.rel[tileIndex(i, j)] >= 4 && !DEF[type].wall && !DEF[type].gate) return 'a rampa só aceita muralha e portão';
     if (G.blocked[tileIndex(i, j)]) return 'terreno ocupado';
   }
   return unitProblem(type, x, y, team);
