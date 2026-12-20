@@ -194,8 +194,17 @@ function follow(u, dt) {
   return false;
 }
 
-const nextTo = (u, r) => Math.hypot(u.x - (r.x + 0.5), u.y - (r.y + 0.5)) <= 1.3;
-const adjacentTo = (r, size) => (x, y) => (x >= r.x - 1 && x <= r.x + size && y >= r.y && y < r.y + size) || (x >= r.x && x < r.x + size && y >= r.y - 1 && y <= r.y + size);
+const nextTo = (u, r) => Math.hypot(u.x - (r.x + 0.5), u.y - (r.y + 0.5)) <= 1.6;
+// Casa de destino de outro barco (onde ele está ou aonde vai parar): ninguém mais escolhe essa casa
+const taken = (x, y, self) => G.units.some(o => {
+  if (o === self || o.type !== 'fishboat' || o.dead) return false;
+  const end = o.wpath && o.wpath.length ? o.wpath[o.wpath.length - 1] : [Math.floor(o.x), Math.floor(o.y)];
+  return end[0] === x && end[1] === y;
+});
+// Casas em volta do cardume (inclui as diagonais) e junto da Doca, sem as que outro barco já ocupa
+const aroundFish = (r, self) => (x, y) => Math.max(Math.abs(x - r.x), Math.abs(y - r.y)) === 1 && !taken(x, y, self);
+const adjacentTo = (r, size, self) => (x, y) => ((x >= r.x - 1 && x <= r.x + size && y >= r.y && y < r.y + size) || (x >= r.x && x < r.x + size && y >= r.y - 1 && y <= r.y + size)) && !(self && taken(x, y, self));
+const atDock = (r, size) => (x, y) => (x >= r.x - 1 && x <= r.x + size && y >= r.y && y < r.y + size) || (x >= r.x && x < r.x + size && y >= r.y - 1 && y <= r.y + size);
 
 function nearestFish(u) {
   let best = null, bd = 1e9;
@@ -229,7 +238,7 @@ export function moveBoat(u, tx, ty) {
 export function dropAtDock(u, dock) { u.manual = false; u.dockId = dock.id; u.wpath = null; setBs(u, 'back'); }
 function goDock(u) {
   for (const b of docksOf(u).slice(0, 3)) {
-    const path = waterPath(u.x, u.y, adjacentTo(b, b.size));
+    const path = waterPath(u.x, u.y, adjacentTo(b, b.size, u));
     if (path) { u.dockId = b.id; u.wpath = path; setBs(u, 'back'); return true; }
   }
   setBs(u, 'idle'); u.manual = true;
@@ -261,7 +270,7 @@ export function updateBoat(u, dt) {
       }
       if (nextTo(u, r)) { u.workTimer = 0; setBs(u, 'fish'); return; }
       if (!u.wpath) {
-        u.wpath = waterPath(u.x, u.y, adjacentTo(r, 1));
+        u.wpath = waterPath(u.x, u.y, aroundFish(r, u));
         if (!u.wpath) { (u.skipFish ||= []).push(r.id); u.target = null; return; }   // esse cardume não é alcançável: tenta outro
       }
       follow(u, dt);
@@ -284,15 +293,42 @@ export function updateBoat(u, dt) {
     case 'back': {
       const b = G.buildings.find(o => o.id === u.dockId && !o.dead && o.progress >= 1);
       if (!b) { goDock(u); return; }
-      if (adjacentTo(b, b.size)(Math.floor(u.x), Math.floor(u.y))) {
+      if (atDock(b, b.size)(Math.floor(u.x), Math.floor(u.y))) {
         if (u.carry) resourcesOf(u.team).food += u.carry * (aiTeam(u.team) ? aiOf(u.team).gatherBonus : 1);
         u.carry = 0; u.wpath = null;
         if (u.target && !u.target.dead) { u.skipFish = null; setBs(u, 'go'); } else { setBs(u, 'idle'); u.manual = false; u.thinkTimer = 0; }
         return;
       }
-      if (!u.wpath) { u.wpath = waterPath(u.x, u.y, adjacentTo(b, b.size)); if (!u.wpath) { setBs(u, 'idle'); u.manual = true; return; } }
+      if (!u.wpath) {
+        if (u.thinkTimer > 0) { u.thinkTimer -= dt; return; }
+        u.wpath = waterPath(u.x, u.y, adjacentTo(b, b.size, u));
+        if (!u.wpath) { u.thinkTimer = 0.5; return; }   // cais cheio de barcos: espera a vez
+      }
       follow(u, dt);
       return;
     }
+  }
+}
+
+// Barcos não ficam um sobre o outro: se chegam perto demais, se afastam, só para casa de água livre
+const BOAT_GAP = 0.8;
+function nudge(u, dx, dy, wet) {   // tenta o empurrão inteiro, depois só em x, depois só em y
+  if (wet(u.x + dx, u.y + dy)) { u.x += dx; u.y += dy; }
+  else if (wet(u.x + dx, u.y)) u.x += dx;
+  else if (wet(u.x, u.y + dy)) u.y += dy;
+}
+export function separateBoats(dt) {
+  const boats = G.units.filter(u => u.type === 'fishboat');
+  if (boats.length < 2) return;
+  const wet = (x, y) => inBounds(Math.floor(x), Math.floor(y)) && G.tile[tileIndex(Math.floor(x), Math.floor(y))] === 1 && !G.objectAt[tileIndex(Math.floor(x), Math.floor(y))];
+  for (let i = 0; i < boats.length; i++) for (let j = i + 1; j < boats.length; j++) {
+    const a = boats[i], b = boats[j];
+    let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d >= BOAT_GAP) continue;
+    if (d < 0.001) { dx = (a.id % 2 ? 1 : -1); dy = (b.id % 2 ? 1 : -1); d = Math.hypot(dx, dy); }
+    const push = (BOAT_GAP - d) * 0.5, nx = dx / d * push, ny = dy / d * push;
+    // quem está parado (pescando) cede menos que quem anda
+    const wa = a.bs === 'fish' ? 0.3 : 1, wb = b.bs === 'fish' ? 0.3 : 1;
+    nudge(a, -nx * wa, -ny * wa, wet); nudge(b, nx * wb, ny * wb, wet);
   }
 }
