@@ -8,6 +8,7 @@ import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen } from './selection.js';
 import { moveUnits, ordered } from './movement.js';
 import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep } from './units.js';
+import { startFish, moveBoat, dropAtDock } from './pesca.js';
 
 import { RESOURCE_SEARCH_RADIUS, DEEP_MINE } from './config.js';
 import { toast } from './ui.js';
@@ -37,6 +38,16 @@ export function commandAt(sx, sy) {
   if (!inBounds(tx, ty)) return true;
 
   const target = unitAtScreen(sx, sy, 1) || objectAtScreen(sx, sy);
+  // Barcos: só andam na água, pescam cardume e entregam na Doca (pesca.js)
+  const boats = units.filter(u => u.type === 'fishboat');
+  if (boats.length) {
+    for (const u of boats) units.splice(units.indexOf(u), 1);
+    G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: '#fff' });
+    if (target && target.kind === 'r' && target.type === 'fish') boats.forEach(u => startFish(u, target));
+    else if (target && target.kind === 'b' && target.team === 0 && target.type === 'dock' && target.progress >= 1) boats.forEach(u => u.carry ? dropAtDock(u, target) : moveBoat(u, tx, ty));
+    else boats.forEach(u => moveBoat(u, tx, ty));
+    if (!units.length) return true;
+  }
   const healers = units.filter(u => DEF[u.type].heal);
   const villagers = units.filter(u => u.type === 'villager');
   const military = units.filter(u => u.type !== 'villager' && !DEF[u.type].heal);
@@ -57,6 +68,11 @@ export function commandAt(sx, sy) {
   }
 
   // Recurso: aldeões coletam, militares só andam até lá
+  if (target && target.kind === 'r' && target.type === 'fish') {   // cardume: só barco pesca
+    toast('Cardume é pescado por Barco de pesca (saem da Doca)');
+    moveUnits(units, tx, ty, prefs.formation);
+    return true;
+  }
   if (target && target.kind === 'r') {
     villagers.forEach(u => startGather(u, target));
     moveUnits([...military, ...healers], tx, ty, prefs.formation);
@@ -108,7 +124,7 @@ export function commandAt(sx, sy) {
 export function attackMoveAt(sx, sy) {
   if (G.spectate) return false;   // Debug IAs: você só assiste
   const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
-  const military = units.filter(u => u.type !== 'villager');
+  const military = units.filter(u => u.type !== 'villager' && u.type !== 'fishboat');
   if (!military.length) return;
   military.forEach(u => { u.explore = false; });
   const [wx, wy] = screenToWorld(sx, sy);
@@ -117,10 +133,10 @@ export function attackMoveAt(sx, sy) {
   const target = unitAtScreen(sx, sy, 1) || objectAtScreen(sx, sy);
   G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: '#ff5a48' });
   if (target && target.team === 1) {
-    units.forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
+    units.filter(u => u.type !== 'fishboat').forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
     return;
   }
-  moveUnits(units, tx, ty, prefs.formation);
+  moveUnits(units.filter(u => u.type !== 'fishboat'), tx, ty, prefs.formation);
   for (const u of military) {
     if (u.state !== 'move' || !u.goal) continue;
     u.amove = u.goal;   // destino de cada um na formação

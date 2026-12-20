@@ -201,6 +201,9 @@ export const UNITS = {
               melee: true, mounted: true, charge: { dmg: 18, run: 3, rest: 8 }, strong: 'Carga: o 1º golpe depois de correr dá +18 · bom contra arqueiros, cerco e aldeões · fraco contra Lanceiro e em luta parada' },
   // Explorador: cavaleiro leve, rápido e de visão longa; quase não luta.
   // Os dois lados começam com 1 e treinam outro na Base.
+  // Barco de pesca (Doca): só anda na água, pesca Cardume e entrega comida na Doca (ver FISH e js/pesca.js). Não luta.
+  fishboat: { name: 'Barco de pesca', short: 'Barco', hp: 60, spd: 2.0, dmg: 0, rng: 0, cd: 1, cost: { wood: 60 }, time: 12, age: 2,
+              boat: true, support: true, strong: 'Pesca cardumes e leva a comida à Doca · só anda na água · não luta' },
   scout:    { name: 'Explorador', hp: 50, spd: 2.7, dmg: 3, rng: 1, cd: 1.2, cost: { food: 60 },            time: 14,
               melee: true, strong: 'Muito rápido e enxerga longe · fraco em combate: use para descobrir o inimigo' },
   // Artilharia (Oficina de cerco). siege = máquina: não usa pesquisas do
@@ -310,6 +313,8 @@ export const BUILDINGS = {
   // por árvore) e a pesquisa dá mais madeira e corte mais rápido (ver SAW). Não é ponto de entrega. Acaba quando as 4 árvores acabam.
   sawmill:  { name: 'Serraria',          hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2, onTree: true },
   mill:     { name: 'Moinho',            hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2 },
+  // Doca (Era II): em terra, encostada na água grande (ver FISH); treina o Barco de pesca e recebe a comida dele.
+  dock:     { name: 'Doca',              hp: 600,  size: 3, cost: { wood: 120 }, buildTime: 25, age: 2, drop: true, train: ['fishboat'], max: 3, dock: true },
   // Torre de vigia (Era II): não ataca; enxerga longe (ver WATCH) e avisa quando inimigos chegam perto.
   watch:    { name: 'Torre de vigia', short: 'Vigia', hp: 270, size: 1, cost: { wood: 80, stone: 25 }, buildTime: 16, age: 2 },
   // Posto avançado (Era II): mini base longe da Base: recebe todos os recursos e treina Aldeão (ver OUTPOST). Não dá população.
@@ -425,12 +430,12 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { fishboat: 7, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
-  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'store', 'outpost', 'mine', 'market', 'library', 'deepmine', 'deepquarry'] },
+  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'market', 'library', 'deepmine', 'deepquarry'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
   mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege', 'citadel'] },
 };
@@ -439,6 +444,7 @@ export const BUILD_TABS = {
 export const BUILD_TIPS = {
   house: '+5 de população.',
   farm: 'Comida sem fim, 1 fazendeiro por vez. Replanta sozinha por 60 de madeira.',
+  dock: 'Em terra, encostada na água grande (mar ou lago de 60+ casas). Treina Barcos de pesca, que levam comida dos cardumes.',
   mill: 'As Fazendas coladas nele são colhidas mais rápido.',
   sawmill: 'Vai em cima de 4 árvores em quadrado, que passam a render o triplo de madeira.',
   store: 'Recebe recursos e faz as pesquisas de coleta.',
@@ -477,7 +483,11 @@ export const RESOURCES = {
   gold:  { name: 'Jazida de ouro',      amount: 400, gives: 'gold', gatherTime: 1.2 },
   stone: { name: 'Jazida de pedra',     amount: 350, gives: 'stone', gatherTime: 1.0 },
   berry: { name: 'Arbusto de frutas', amount: 150, gives: 'food', gatherTime: 0.6 },
+  fish:  { name: 'Cardume',           amount: 350, gives: 'food', gatherTime: 0.5 },
 };
+// Pesca: só em água grande (mar: ligada à borda do mapa, ≥ minSea casas; lago ou rio fechado: ≥ minLake). Cardume finito que
+// nasce a shoreMin–shoreMax casas da margem e rebrota em outro lugar depois de um tempo sorteado (regrow).
+export const FISH = { minSea: 20, minLake: 60, perFish: 45, capPer48: 8, shoreMin: 2, shoreMax: 7, regrow: [60, 180], carry: 20 };
 export const CARRY_CAPACITY = 10;   // quanto o aldeão carrega antes de entregar (Carrinho de mão: +5)
 export const WHEELBARROW = { carry: 5, speed: 1.1 };
 export const GATHER_TECH = { wood: [['axe', 1.15], ['bowsaw', 1.15]], gold: [['mining', 1.15], ['shaft', 1.15]], stone: [['mining', 1.15], ['shaft', 1.15]] };   // pesquisas e quanto aceleram

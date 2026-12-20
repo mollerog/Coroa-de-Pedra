@@ -37,6 +37,7 @@ export function drawResource(r) {
   if (r.type === 'gold') drawGoldMine(r);
   if (r.type === 'stone') drawStoneMine(r);
   if (r.type === 'berry') drawBerryBush(r);
+  if (r.type === 'fish') drawFish(r);
   ctx.restore();
 }
 
@@ -44,7 +45,7 @@ export function drawResource(r) {
 // frutas: quantos cachos sobram). Todas as árvores iguais usam a mesma imagem.
 const RES_BOX = { tree: [28, 64, 28, 12], gold: [22, 30, 22, 10], stone: [22, 30, 22, 10], berry: [18, 24, 18, 9] };
 export function drawResourceCached(r) {
-  if (!style.cache) return drawResource(r);
+  if (!style.cache || r.type === 'fish') return drawResource(r);   // cardume se mexe: fora do cache
   let v = '';
   if (r.type === 'tree') { const k = treeKind(r); v = k.species + k.v; }
   else if (r.type === 'gold' || r.type === 'stone') v = ((r.x + r.y) & 1) + '' + goldStage(r.amount);
@@ -280,6 +281,54 @@ function drawBerryBush(r) {
   }
 }
 
+// Cardume: sombra na água, peixes que ondulam (3 com muita comida, 2, 1), barbatana e bolhas
+function drawFish(r) {
+  const n = r.amount > 230 ? 3 : r.amount > 110 ? 2 : 1, t = G.time * 1.6 + r.x * 1.7 + r.y;
+  ellipse(0, 1, 15, 7, 'rgba(10,45,70,.28)');
+  const slots = [[-6, -1], [6, 1], [0, 4]];
+  for (let i = 0; i < n; i++) {
+    const [bx, by] = slots[i], x = bx + Math.sin(t + i * 2.1) * 2.5, y = by + Math.cos(t * 0.8 + i) * 1.2, d = Math.cos(t + i * 2.1) >= 0 ? 1 : -1;
+    ellipse(x, y + 1.5, 5.2, 2.1, 'rgba(20,70,100,.35)');
+    ellipse(x, y, 4.6, 1.9, '#9fc7d6');
+    ellipse(x - d * 0.6, y - 0.7, 3.4, 0.9, '#d9eef5');
+    poly([[x - d * 4, y], [x - d * 7, y - 2], [x - d * 7, y + 2]], '#7fb0c4');
+    circle(x + d * 2.7, y - 0.3, 0.55, '#16303c');
+    if (i === 0) poly([[x - 1, y - 1.5], [x + 1.4, y - 1.5], [x + 0.2, y - 4.4]], '#4a7f94');   // barbatana fora da água
+  }
+  for (let k = 0; k < 3; k++) {
+    const p = (G.time * 0.7 + k * 0.33 + r.x * 0.1) % 1;
+    ctx.globalAlpha = 0.65 * (1 - p); circle(Math.sin(k * 2.3 + r.y) * 7, 1 - p * 9, 0.8 + p * 1.1, '#e8f6fb'); ctx.globalAlpha = 1;
+  }
+  ctx.globalAlpha = 0.35 * (1 - ((G.time * 0.5 + r.y) % 1)); ellipse(0, 2, 8 + ((G.time * 0.5 + r.y) % 1) * 9, 3.5 + ((G.time * 0.5 + r.y) % 1) * 4, '#ffffff'); ctx.globalAlpha = 1;
+}
+
+// Barco de pesca: 3 visuais (Eras I–II canoa com remo, III–IV barco de vela e rede, V casco reforçado com lanterna).
+// Proa para a direita (a unidade vira para a esquerda com scale(-1, 1)); cor do time na vela/flâmula.
+function drawFishBoat(u, color, era) {
+  const bob = Math.sin(G.time * 2.2 + (u.id || 0)) * 0.8 + (u.walking ? Math.sin(G.time * 7 + (u.id || 0)) * 0.5 : 0);
+  ctx.globalAlpha = 0.5; ellipse(0, 2, 17, 6.5, '#ffffff'); ctx.globalAlpha = 1;
+  ellipse(0, 2.5, 13, 4, 'rgba(10,40,70,.35)');
+  if (u.walking) { ctx.globalAlpha = 0.4; ellipse(-15, 2.5, 7, 2.5, '#ffffff'); ctx.globalAlpha = 1; }
+  ctx.translate(0, bob);
+  const big = era >= 3, top = era >= 5, L = big ? 15 : 12, hull = top ? '#5a3f2a' : big ? '#8a6038' : '#a3815a';
+  poly([[-L, -5], [L + 4, -8], [L - 1, 2.5], [-L + 3, 3.5]], shade(hull, 0.62));        // casco (lado de baixo)
+  poly([[-L, -5], [L + 4, -8], [L + 1, -4.5], [-L + 2, -2]], shade(hull, 1.12));        // borda de cima
+  if (top) poly([[-L + 1, -3.4], [L + 2, -5.6], [L + 1.4, -4.4], [-L + 1.6, -2.6]], '#d8b25a');   // friso dourado
+  if (!big) {   // canoa: remo na água
+    ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-2, -7); ctx.lineTo(4 + Math.sin(G.time * 4 + (u.id || 0)) * (u.walking ? 2 : 0.6), 4); ctx.stroke();
+    poly([[3, 3], [6.4, 4], [4.4, 6.4]], '#6a4a2a');
+    poly([[L + 4, -8], [L + 7, -11], [L + 4, -6]], shade(hull, 1.05));                   // proa levantada
+  } else {      // mastro, vela com a cor do time, rede
+    ctx.strokeStyle = '#5a4128'; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(2, -4); ctx.lineTo(2, -26); ctx.stroke();
+    poly([[2.6, -25], [2.6, -9], [13, -11]], color); poly([[2.6, -25], [2.6, -9], [5, -9.4]], shade(color, 0.78));
+    poly([[-L + 1, -4], [-6, -6], [-6, -1], [-L + 3, 1]], '#d6c9a2');                     // rede
+    if (top) { circle(-L + 1, -9, 1.7, '#ffe9a0'); ctx.strokeStyle = '#d8b25a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-L + 1, -4); ctx.lineTo(-L + 1, -8); ctx.stroke(); }
+    else poly([[2, -26], [2, -21.5], [-4, -23.8]], color);
+  }
+  if (u.carry > 0) for (let k = 0; k < Math.min(4, 1 + Math.floor(u.carry / 5)); k++) ellipse(-5 + k * 3.4, -5.5 - (k % 2), 2.6, 1.1, k % 2 ? '#9fc7d6' : '#d9eef5');   // peixe a bordo
+}
+
 // ---------------------------------------------------------------------
 // UNIDADES
 // ---------------------------------------------------------------------
@@ -296,6 +345,7 @@ export function drawUnit(u) {
     ctx.beginPath(); ctx.moveTo(-2.4, -46); ctx.lineTo(2.4, -46); ctx.lineTo(1.4, -37); ctx.lineTo(-1.4, -37); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, -33.5, 1.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
+  if (u.type === 'fishboat') { if (u.face < 0) ctx.scale(-1, 1); drawFishBoat(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1)); ctx.restore(); return; }
   const far = cam.zoom < FAR_ZOOM;
   if (!far) ellipse(0, 0, 7, 3.5, 'rgba(0,0,0,.3)');   // de longe a sombra do chão (shadows.js) já basta
   if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda

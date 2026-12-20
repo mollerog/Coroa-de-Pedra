@@ -29,7 +29,7 @@ const maxNodes = () => Math.max(6000, MAP_SIZE * 64);
 // Recurso (árvore, ouro, frutas) é desenhado menor que a casa: entre dois
 // recursos que só se tocam pela quina há um vão de verdade, e dá para passar.
 // Entre prédios ou água, não.
-const thin = i => { const o = G.objectAt[i]; return !!o && o.kind === 'r'; };
+const thin = i => { const o = G.objectAt[i]; return !!o && o.kind === 'r' && o.type !== 'fish'; };
 const sideOk = (i, team) => canWalk(i, team) || thin(i);
 // Peça de muralha/portão de outro time (pode ser quebrada)
 const breakable = (i, team) => { const o = G.objectAt[i]; return !!o && o.kind === 'b' && (o.wall || o.gate) && o.team !== team; };

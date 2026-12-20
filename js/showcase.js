@@ -11,10 +11,10 @@
 // Cartão "Debug construções" em Nova partida. Roda como o Debug IAs (não
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
-import { G, cam, app, view } from './state.js';
+import { G, cam, app, view, tileIndex } from './state.js';
 import { BUILDINGS, setMapSize } from './config.js';
 import { generateMap } from './map.js';
-import { addBuilding, addResource } from './entities.js';
+import { addBuilding, addResource, addUnit } from './entities.js';
 import { createAIState } from './enemy.js';
 import { initIntel } from './intel.js';
 import { initFog } from './fog.js';
@@ -25,7 +25,7 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 // Colunas da esquerda para a direita na tela. Trechos de muralha/paliçada
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
-  'base', 'camp', 'house', 'farm', 'mill', 'sawmill', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
+  'base', 'camp', 'house', 'farm', 'mill', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'library', 'chapel', 'siege', 'citadel', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
 ];
@@ -62,6 +62,13 @@ function coluna(c, cx, cy, team, era, flip) {
   if (c === 'base') return por('keep', x, y, team, era, extra);
   if (c === 'camp') return por('camp', x, y, team, era, extra);
   if (c === 'sawmill') { for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) addResource('tree', x + i, y + j); return por('sawmill', x, y, team, era, extra); }   // 4 árvores sob a serraria
+  if (c === 'dock') {   // faixa de água na frente (+y), com um barco e um cardume
+    for (let j = y + 3; j < y + 8; j++) for (let i = x - 1; i <= x + 3; i++) { const k = tileIndex(i, j); G.tile[k] = 1; G.blocked[k] = 1; }
+    const d = por('dock', x, y, team, era, extra);
+    const u = addUnit('fishboat', x + 0.5, y + 5.5, team); u.manual = true; u.carry = 8; u.carryType = 'food';
+    addResource('fish', x + 2, y + 6);
+    return d;
+  }
   if (c.startsWith('mine')) { addResource(c === 'mine' ? 'gold' : 'stone', x, y); return por('mine', x, y, team, era, extra); }
   if (c.startsWith('seg:')) {
     const [, peca, molde] = c.split(':'), portao = peca === 'wall' ? 'stonegate' : 'gate';
@@ -94,6 +101,7 @@ const RECURSOS = [
   { d: -12, par: 0, itens: [['gold', 'Ouro'], ['stone', 'Pedra']].flatMap(([tipo, n]) => EST.map(([nm, amount]) => ({ tipo, amount, t: `${n} A`, t2: nm }))) },
   { d: -16, par: 1, itens: [['gold', 'Ouro'], ['stone', 'Pedra']].flatMap(([tipo, n]) => EST.map(([nm, amount]) => ({ tipo, amount, t: `${n} B`, t2: nm }))) },
   { d: -20, par: 0, itens: [...FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas A', t2: nm })), { tipo: 'stump', t: 'Toco', t2: 'árvore cortada' }] },
+  { d: -32, par: 0, itens: [['cheio', 350], ['médio', 200], ['quase no fim', 60]].map(([nm, amount]) => ({ tipo: 'fish', amount, t: 'Cardume', t2: nm })) },
   { d: -24, par: 1, itens: FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas B', t2: nm })) },
 ];
 function montarRecursos() {
@@ -103,6 +111,7 @@ function montarRecursos() {
     const m = (k - Math.floor(itens.length / 2)) * 3, x = Math.round(c0 + m + d), y = Math.round(c0 - m + d) + par;
     if (it.tipo === 'stump') G.stumps.push([x, y]);
     else {
+      if (it.tipo === 'fish') for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) { const q = tileIndex(i, j); G.tile[q] = 1; G.blocked[q] = 1; }   // água sob o cardume
       const r = addResource(it.tipo, x, y);
       if (it.amount) r.amount = it.amount;
       if (it.tipo === 'tree') { r.species = it.e; r.v = it.v; }

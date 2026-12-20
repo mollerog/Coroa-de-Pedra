@@ -6,6 +6,7 @@
 import { G, cam, view, app, prefs, infinite, cheat } from './state.js';
 import { initFog, updateFog } from './fog.js';
 import { updateWatch } from './vigia.js';
+import { updateFish, initFish } from './pesca.js';
 import { initIntel } from './intel.js';
 import { saveGame, loadGame, clearSave } from './save.js';
 import { unlockAudio } from './audio.js';
@@ -68,6 +69,7 @@ function startGame(level) {
     G.aiBlue.style = spect.sides[0].style || 'balanced';   // jeito de jogar (AI_STYLES)
     G.ai.style = spect.sides[1].style || 'balanced';
   }
+  if (!spect && !tut) initFish();   // pesca: cardumes na água grande (a IA não pesca)
   initIntel();
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);
   else initFog(spect ? false : tut || prefs.fog);
@@ -112,6 +114,7 @@ function updateGame(dt) {
   separateUnits(dt);
   if (G.freed) repathFreed();
   updateWatch(dt);
+  updateFish(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
   if (G.tutorial) updateTutorial(dt); else updateAI(dt);
 }

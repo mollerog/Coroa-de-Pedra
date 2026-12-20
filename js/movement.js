@@ -488,6 +488,7 @@ function heading(u) {
 }
 
 function separatePair(a, b, dt) {
+  if (a.type === 'fishboat' || b.type === 'fishboat') return;   // barco anda na água, longe da gente
   let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
   if (d >= UNIT_RADIUS) return;
   if (d < 0.001) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }

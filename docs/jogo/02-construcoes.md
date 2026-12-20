@@ -52,6 +52,13 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 ### Fazenda
 - 1 fazendeiro por vez; dá para andar por cima. Rende 300 de comida por plantio (400 com Arado, 500 com Arado + Rotação de culturas). Replanta sozinha por 60 de madeira; sem madeira, some. Não pode ser espelhada.
 
+### Doca e pesca (v0.80.0)
+
+- **Doca**: Era II, 120 de madeira, 3×3, 600 de vida, 25 s de obra, no máximo 3. Vai em terra, encostada (lado a lado, sem contar as quinas) em **água grande** com pelo menos 3 casas de água livre em volta. Recebe comida (como Depósito) e treina o **Barco de pesca**.
+- **Água grande**: mar (água ligada à borda do mapa) com 20+ casas, ou lago/rio fechado com 60+ casas (`FISH` em `config.js`). Só nela nascem cardumes e só nela dá para construir Doca.
+- **Barco de pesca**: 60 de madeira, 12 s, 60 de vida, velocidade 2,0, 1 de população, visão 7. Só anda na água (busca de caminho própria em `js/pesca.js`), não luta e ninguém o ataca (não há combate naval). Pesca 1 de comida a cada 0,5 s, carrega 20 e entrega na Doca; sozinho ele procura o cardume mais perto e repete. Ordens: clicar no cardume = pescar, na água = navegar, na Doca (com carga) = entregar; Parar o deixa parado.
+- **Cardume**: 350 de comida, finito, nasce a 2–7 casas da margem (em pares espelhados no começo), cerca de 1 por 45 casas de água grande (teto de 8 por corpo d'água no 48). Quando falta cardume, um novo surge em **outro** ponto da mesma água depois de 60 a 180 s (sorteado). A IA não pesca e não constrói Doca. Aldeão não pesca.
+
 ### Moinho
 - Era II, 100 de madeira, 2×2, 400 de vida, obra de 20 s. Vai em terreno livre; pode ser espelhado (R).
 - Cada Fazenda sua **pronta** que encosta nele (inclusive na diagonal; cabem 8 em volta) é colhida mais rápido: +15%, +30% com a Mó de pedra, +40% com o Moinho de vento. O bônus é só de velocidade (não muda a comida por plantio) e não acumula entre Moinhos.

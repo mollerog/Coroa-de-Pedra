@@ -11,6 +11,7 @@ import { seedOf } from './materials.js';
 import { drawCached } from './cache.js';
 import { loneLinks } from './shadows.js';
 import { drawResource } from './sprites.js';
+import { dockSide } from '../pesca.js';
 const SHADOW = 'rgba(0,0,0,.2)';   // oclusão sob o lote (a sombra projetada vem do passe de sombras)
 const SHINGLE = roof('#6e5034', '#56402a', 'wood');
 const BARRACKS_STONE = faces('#c3bba9', 'stone');
@@ -55,7 +56,7 @@ function drawBody(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, library: drawLibrary, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, watch: drawWatch, outpost: drawOutpost, citadel: drawCitadel, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, citadel: drawCitadel, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
   if (mlvl) drawPlinth(b, mlvl);
   const lvl = damageLevel(b);
@@ -76,6 +77,7 @@ export function buildingSig(b) {
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
+  if (b.type === 'dock') sig += '|k' + dockSide(b);   // lado da água
   if (b.type === 'mill') sig += '|m' + (cityOn(b.team, 'windmill') ? 3 : cityOn(b.team, 'millstone') ? 2 : 1);   // velas por nível
   if (b.type === 'watch') sig += '|v' + (cityOn(b.team, 'spyglass') ? 3 : cityOn(b.team, 'lookout') ? 2 : 1) + (cityOn(b.team, 'bell') ? 'b' : '');   // visão e sino
   if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
@@ -841,6 +843,60 @@ function drawSawmill(b) {
   if (era >= 5) { finial(R + 0.12, Y + D / 2, H + 12); finial(X - 0.12, Y + D / 2, H + 12); }
   if (era >= 4) banner(X + 0.14 + 0.02, F + 0.003, H - 1, 8, team, era >= 5);
   else flag(worldToScreen(R - 0.07, F - 0.07), 24, TEAM_COLORS[team], G.time + b.id);
+}
+
+// Doca (Era II em diante; I–V desenhadas): cais 3×3 em terra com um píer que avança sobre a água, galpão de rede no lado de terra.
+// Coordenadas locais: u ao longo da margem (0–3), v da terra (0) para a água (3 = borda do lote, > 3 = píer).
+// I troncos e palha · II tábuas e tabuinhas · III enxaimel, telha e guindaste · IV cais de pedra e ardósia · V pedra lavrada, friso dourado e lanterna.
+function drawDock(b) {
+  const { x, y, team } = b, era = eraOf(b), s = dockSide(b), TC = TEAM_COLORS[team];
+  // retângulo do mundo para (u, v, largura, profundidade) locais, conforme o lado da água
+  const R = (u, v, w, d) => s === 1 ? [x + u, y + v, w, d] : s === 0 ? [x + v, y + u, d, w] : s === 3 ? [x + u, y + 3 - v - d, w, d] : [x + 3 - v - d, y + u, d, w];
+  const bx = (u, v, w, d, h, c, base = 0) => box(...R(u, v, w, d), h, c, base);
+  const axis = s === 1 || s === 3 ? 'x' : 'y';
+  floor(x, y, 3, 3, SHADOW);
+  const deck = era === 1 ? LOG : era <= 3 ? WOOD : era === 4 ? BLOCK : ASHLAR, post = era <= 3 ? LOG : era === 4 ? BLOCK : ASHLAR;
+  const inland = () => {
+    bx(0.05, 0.05, 2.9, 2.9, era >= 4 ? 4 : 2.5, deck);                                   // cais
+    if (era >= 4) bx(0.05, 2.78, 2.9, 0.17, 6, era === 5 ? CAP : BLOCK, 4);                // mureta da borda do cais
+    const [wx, wy, ww, wd] = R(0.2, 0.15, 1.7, 1.25), top = era >= 4 ? 4 : 2.5;
+    const flip = (a, c) => s === 0 || s === 2 ? [c, a] : [a, c];
+    if (era === 1) {   // alpendre aberto de troncos e palha, rede secando
+      for (const [u, v] of [[0.2, 0.15], [1.78, 0.15], [0.2, 1.28], [1.78, 1.28]]) bx(u, v, 0.12, 0.12, 12, LOG, 2.5);
+      gable(wx - 0.1, wy - 0.1, ww + 0.2, wd + 0.2, 14.5, 8, THATCH[0], THATCH[1], THATCH[1], axis);
+    } else if (era === 2) {
+      bx(0.2, 0.15, 1.7, 1.25, 2.5, SOCLE, top);
+      bx(0.22, 0.17, 1.66, 1.21, 9, WOOD, top + 2.5);
+      gable(wx - 0.1, wy - 0.1, ww + 0.2, wd + 0.2, top + 11.5, 10, SHINGLE[0], SHINGLE[1], WOOD[2], axis);
+    } else if (era === 3) {
+      bx(0.2, 0.15, 1.7, 1.25, 4, SOCLE, top);
+      bx(0.22, 0.17, 1.66, 1.21, 10, PLASTER, top + 4);
+      gable(wx - 0.1, wy - 0.1, ww + 0.2, wd + 0.2, top + 14, 11, TILE_ROOF[0], TILE_ROOF[1], PLASTER[2], axis);
+    } else if (era === 4) {
+      bx(0.2, 0.15, 1.7, 1.25, 14, BLOCK, top);
+      gable(wx - 0.1, wy - 0.1, ww + 0.2, wd + 0.2, top + 14, 11, SLATE_ROOF[0], SLATE_ROOF[1], BLOCK[2], axis);
+    } else {
+      bx(0.2, 0.15, 1.7, 1.25, 12, ASHLAR, top);
+      bx(0.16, 0.11, 1.78, 1.33, 2, GILT, top + 12);
+      bx(0.2, 0.15, 1.7, 1.25, 8, ASHLAR, top + 14);
+      gable(wx - 0.1, wy - 0.1, ww + 0.2, wd + 0.2, top + 22, 12, SLATE_ROOF[0], SLATE_ROOF[1], ASHLAR[2], axis);
+    }
+    // caixotes e barris no cais
+    bx(2.1, 0.3, 0.3, 0.3, 6, SCAFFOLD, top); bx(2.1, 0.7, 0.3, 0.3, 6, SCAFFOLD, top); bx(2.2, 1.3, 0.22, 0.22, 6, WOOD_DARK, top);
+    void flip;
+  };
+  const pier = () => {
+    bx(1.0, 3.0, 1.0, 1.75, era >= 4 ? 3.5 : 3, deck);                                    // píer
+    for (const [u, v] of [[0.92, 3.25], [1.96, 3.25], [0.92, 4.6], [1.96, 4.6]]) bx(u, v, 0.12, 0.12, era >= 4 ? 10 : 9, post, 0);
+    const p = worldToScreen(...(() => { const r = R(1.9, 4.55, 0.12, 0.12); return [r[0], r[1]]; })());
+    flag(p, era >= 4 ? 30 : 26, TC, G.time + b.id);
+    if (era === 5) { const r = R(0.92, 4.6, 0.12, 0.12), q = worldToScreen(r[0] + 0.06, r[1] + 0.06); ellipse(q[0], q[1] - 13 * cam.zoom, 2.6 * cam.zoom, 2.6 * cam.zoom, '#ffe9a0'); }
+    if (era >= 3) {   // guindaste: mastro e braço sobre a água
+      bx(0.95, 3.05, 0.12, 0.12, 22, WOOD_DARK, 3);
+      bx(0.95, 3.05, 0.12, 1.0, 2, WOOD_DARK, 22);
+    }
+  };
+  if (s <= 1) { inland(); pier(); } else { pier(); inland(); }
 }
 
 function drawMill(b) {

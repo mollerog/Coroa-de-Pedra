@@ -15,6 +15,7 @@ import { tileSeen } from './fog.js';
 import { sfx } from './audio.js';
 import { hint } from './dicas.js';
 import { updateScout } from './explorar.js';
+import { updateBoat } from './pesca.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
@@ -24,6 +25,7 @@ export function updateUnit(u, dt) {
   u.working = false;
   if (u.hitFlash > 0) u.hitFlash -= dt;
   if (u.attackAnim > 0) u.attackAnim -= dt;
+  if (u.type === 'fishboat') { updateBoat(u, dt); return; }   // barco: só anda na água (pesca.js)
   if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
 
   // A cada 0,5 s, unidades militares paradas procuram inimigos por perto;

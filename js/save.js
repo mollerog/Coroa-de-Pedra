@@ -37,7 +37,7 @@ export function saveGame() {
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(), size: N,
     time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, nextId: G.nextId,
-    lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null,
+    lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null, fishOn: G.fishOn || undefined,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
     tile: Array.from(G.tile), rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
     fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join(''), mem: packMemory() } : null,
@@ -73,7 +73,7 @@ export function loadGame() {
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
     over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, map: d.map || null,
-    groups: {},
+    groups: {}, fishOn: !!d.fishOn,
   };
   // água bloqueia; construções (menos fazenda) e recursos ocupam as casas
   for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 || g.rel[i] === 2 ? 1 : 0;

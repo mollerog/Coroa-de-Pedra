@@ -11,6 +11,7 @@ import { sfx } from './audio.js';
 import { toast, refreshActions, missingText } from './ui.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { hint } from './dicas.js';
+import { dockProblem, launchTile } from './pesca.js';
 
 export const popUsed = (team = 0) => G.units.filter(u => u.team === team).length;
 export const popCap = (team = 0) => cheat('pop', team) ? MAX_POP : Math.min(MAX_POP,
@@ -48,11 +49,18 @@ export function updateBuilding(b, dt) {
   }
   b.queueTime += dt * turbo(b.team, 'train') * (b.type === 'barracks' && cityOn(b.team, 'drill') ? TECH_B.drill : 1);   // Treino de recrutas
   if (b.queueTime < unit.time) return;
-  b.queueTime = 0; b.popWarned = false;
+  const boat = UNITS[b.queue[0]].boat;   // barco nasce na água ao lado da Doca (sem ponto de reunião)
+  const wet = boat ? launchTile(b) : null;
+  if (boat && !wet) {
+    if (!b.wetWarned && b.team === 0) toast('Sem água livre ao lado da Doca para o barco sair');
+    b.wetWarned = true;
+    return;
+  }
+  b.queueTime = 0; b.popWarned = false; b.wetWarned = false;
   const type = b.queue.shift();
-  const [x, y] = spawnTileNear(b);
+  const [x, y] = wet || spawnTileNear(b);
   const u = addUnit(type, x + 0.5, y + 0.5, b.team);
-  if (b.rally) sendToRally(u, b.rally);
+  if (b.rally && !boat) sendToRally(u, b.rally);
   if (b.team === 0) sfx('train');
   // Primeira vez que você treina cada tropa: explica contra quem ela é forte
   if (b.team === 0 && UNITS[type].strong && !(G.seen ||= {})[type]) {
@@ -362,6 +370,7 @@ export function placeProblem(type, x, y, team = 0) {
     if (G.rel[tileIndex(i, j)] >= 4 && !DEF[type].wall && !DEF[type].gate) return 'a rampa só aceita muralha e portão';
     if (G.blocked[tileIndex(i, j)]) return 'terreno ocupado';
   }
+  if (DEF[type].dock) { const dp = dockProblem(x, y, s); if (dp) return dp; }
   return unitProblem(type, x, y, team);
 }
 const baseGapText = `perto demais da Base inimiga (mínimo ${BASE_GAP} casas)`;

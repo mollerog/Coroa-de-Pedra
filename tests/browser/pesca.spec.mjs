@@ -1,0 +1,98 @@
+// Pesca (v0.80.0): cardumes só em água grande, Doca (colocação e treino), Barco que pesca e entrega, cardume que rebrota em outro lugar.
+import { test, expect, comecar } from './fixtures.mjs';
+
+async function montar(jogo, semente) {
+  await comecar(jogo, { nivel: 'normal', semente });
+  return jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), B = await import('/js/buildings.js'), P = await import('/js/pesca.js'), C = await import('/js/config.js');
+    const G = window.game.G, N = G.map.size;
+    G.age[0] = 2; G.fog.seen.fill(1); G.units = G.units.filter(u => u.team !== 1); G.ai.thinkTimer = 1e9;
+    const ok = [];
+    for (let y = 0; y < N - 3; y++) for (let x = 0; x < N - 3; x++) if (B.placeProblem('dock', x, y, 0) === '') ok.push([x, y]);
+    window.__p = { E, B, P, C, ok };
+    const w = P.waterBodies();
+    return { docas: ok.length, ok: ok.slice(0, 5), corpos: w.list.filter(b => b.ok).length };
+  });
+}
+
+test('Pesca: cardumes só em água grande, a 2–7 casas da margem, e a Doca só encosta nela', async ({ jogo }) => {
+  const m = await montar(jogo, 'P-J-C-6');
+  expect(m.corpos).toBeGreaterThan(0);
+  expect(m.docas).toBeGreaterThan(0);
+  const r = await jogo.evaluate(() => {
+    const { P, B, ok } = window.__p, G = window.game.G, N = G.map.size, w = P.waterBodies();
+    const peixes = G.resources.filter(x => x.type === 'fish');
+    const naAgua = peixes.every(f => G.tile[f.y * N + f.x] === 1 && w.list[w.label[f.y * N + f.x]].ok);
+    const margem = peixes.every(f => w.dist[f.y * N + f.x] >= 2 && w.dist[f.y * N + f.x] <= 7);
+    const longe = B.placeProblem('dock', 2, 2, 0), keep = G.buildings.find(b => b.type === 'keep' && b.team === 0);
+    const naBase = B.placeProblem('dock', keep.x, keep.y, 0);
+    return { n: peixes.length, naAgua, margem, longe: ok.some(([x, y]) => x === 2 && y === 2), naBase, comida: peixes.every(f => f.amount === 350) };
+  });
+  expect(r.n).toBeGreaterThanOrEqual(2);
+  expect(r.naAgua).toBe(true);
+  expect(r.margem).toBe(true);
+  expect(r.comida).toBe(true);
+  expect(r.naBase).not.toBe('');
+});
+
+test('Pesca: Doca treina Barco, que pesca o cardume e entrega comida; cardume finito acaba', async ({ jogo }) => {
+  await montar(jogo, 'P-J-C-6');
+  const r = await jogo.evaluate(async () => {
+    const { E, ok } = window.__p, G = window.game.G;
+    const [x, y] = ok[0], d = E.addBuilding('dock', x, y, 0, 2);
+    G.res.wood = 9999; G.res.food = 0;
+    const B = window.__p.B;
+    B.queueUnit(d, 'fishboat');
+    for (let i = 0; i < 160; i++) window.game.updateGame(0.1);   // 16 s: nasce
+    const barco = G.units.find(u => u.type === 'fishboat');
+    if (!barco) return { nasceu: false };
+    const agua0 = G.tile[Math.floor(barco.y) * G.map.size + Math.floor(barco.x)] === 1;
+    const f0 = G.resources.filter(r => r.type === 'fish').reduce((s, r) => s + r.amount, 0);
+    let sempreNaAgua = true;
+    for (let i = 0; i < 1800; i++) {
+      window.game.updateGame(0.1);
+      if (G.tile[Math.floor(barco.y) * G.map.size + Math.floor(barco.x)] !== 1) sempreNaAgua = false;
+    }
+    const f1 = G.resources.filter(r => r.type === 'fish').reduce((s, r) => s + r.amount, 0);
+    return { nasceu: true, agua0, sempreNaAgua, comida: G.res.food, tirou: f0 - f1 };
+  });
+  expect(r.nasceu).toBe(true);
+  expect(r.agua0).toBe(true);
+  expect(r.sempreNaAgua).toBe(true);
+  expect(r.comida).toBeGreaterThanOrEqual(20);
+  expect(r.tirou).toBeGreaterThanOrEqual(20);
+});
+
+test('Pesca: cardume que acaba rebrota em OUTRO lugar da mesma água, depois de um tempo', async ({ jogo }) => {
+  await montar(jogo, 'P-J-C-6');
+  const r = await jogo.evaluate(() => {
+    const { E } = window.__p, G = window.game.G;
+    const antes = G.resources.filter(x => x.type === 'fish'), n0 = antes.length, pos0 = new Set(antes.map(f => f.x + ',' + f.y));
+    const f = antes[0]; E.removeResource(f);
+    let ate = -1, nasceu = null;
+    for (let i = 0; i < 4000 && ate < 0; i++) {
+      window.game.updateGame(0.1);
+      const agora = G.resources.filter(x => x.type === 'fish');
+      if (agora.length >= n0) { ate = G.time; nasceu = agora.find(a => !pos0.has(a.x + ',' + a.y)) || null; }
+    }
+    return { n0, ate, outro: !!nasceu };
+  });
+  expect(r.ate).toBeGreaterThan(55);   // regrow >= 60 s (sorteado)
+  expect(r.ate).toBeLessThan(250);
+  expect(r.outro).toBe(true);
+});
+
+test('Pesca: água pequena não tem cardume e a partida com barco salva', async ({ jogo }) => {
+  await montar(jogo, 'P-J-C-6');
+  const r = await jogo.evaluate(async () => {
+    const { E, P, ok } = window.__p, G = window.game.G, w = P.waterBodies();
+    const [x, y] = ok[0], d = E.addBuilding('dock', x, y, 0, 2);
+    const u = E.addUnit('fishboat', ...(() => { const t = P.launchTile(d); return [t[0] + 0.5, t[1] + 0.5]; })(), 0);
+    u.carry = 7; u.carryType = 'food';
+    for (let i = 0; i < 20; i++) window.game.updateGame(0.1);
+    const salvou = window.game.saveGame();
+    return { salvou, pequenos: w.list.filter(b => !b.ok).every(b => G.resources.every(r => r.type !== 'fish' || w.label[r.y * G.map.size + r.x] !== b.id)) };
+  });
+  expect(r.salvou).toBe(true);
+  expect(r.pequenos).toBe(true);
+});
