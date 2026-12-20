@@ -11,7 +11,7 @@ import { REL_H, cornerH, hasRelief, lift } from '../relief.js';
 import { ctx } from './draw.js';
 import { drawGroundLifted } from './ground.js';
 
-const FACE_L = '#93826a', FACE_R = '#6b604f', LIP = '#5f5436', FOOT = 'rgba(30,22,10,.22)', RAMP = '#a78d5e';
+const FACE_L = '#93826a', FACE_R = '#6b604f', LIP = '#5f5436', FOOT = 'rgba(30,22,10,.22)', RAMP = 'rgba(150,124,80,.92)', RAMP_GRASS = '#58803c';
 
 // Casas visíveis (com folga para a altura)
 function range() {
@@ -80,16 +80,22 @@ export function drawRelief() {
     const y = d - x, i = y * N + x, rel = G.rel[i];
     if (!rel) continue;
     const h = cornerH(i);
-    if (rel >= 4) {   // rampa: quadrilátero inclinado, de terra batida, com degraus leves
-      quad(P(x, y, h[0], L), P(x + 1, y, h[1], L), P(x + 1, y + 1, h[2], L), P(x, y + 1, h[3], L), RAMP);
-      if (detail) {
-        ctx.strokeStyle = 'rgba(70,52,28,.35)'; ctx.lineWidth = Math.max(1, z * 1.4);
-        const ax = rel < 6; // sobe ao longo de x (4/5) ou de y (6/7)
-        for (let n = 1; n < 4; n++) {
-          const t = n / 4, a = ax ? P(x + t, y, h[0] + (h[1] - h[0]) * t, L) : P(x, y + t, h[0] + (h[3] - h[0]) * t, L);
-          const b = ax ? P(x + t, y + 1, h[3] + (h[2] - h[3]) * t, L) : P(x + 1, y + t, h[1] + (h[2] - h[1]) * t, L);
-          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-        }
+    if (rel >= 4) {   // rampa: encosta de grama com uma trilha de terra sinuosa no meio
+      quad(P(x, y, h[0], L), P(x + 1, y, h[1], L), P(x + 1, y + 1, h[2], L), P(x, y + 1, h[3], L), RAMP_GRASS);
+      const ax = rel < 6, lx = ax ? 0 : 1, ly = ax ? 1 : 0;   // eixo lateral da rampa
+      const same = (dx, dy) => x + dx >= 0 && y + dy >= 0 && x + dx < N && y + dy < N && G.rel[(y + dy) * N + x + dx] === rel;
+      const before = same(-lx, -ly), after = same(lx, ly);
+      const lat0 = ax ? y : x, c = lat0 + 0.5 + (before && after ? 0 : after ? 1 : before ? -1 : 0);
+      const wob = t => c + 0.22 * Math.sin((ax ? x + t : y + t) * 2.1 + c * 0.7) + 0.08 * Math.sin((ax ? x + t : y + t) * 5.3 + c);
+      const wd = t => 0.42 + 0.1 * Math.sin((ax ? x + t : y + t) * 3.1 + c);   // meia largura da trilha
+      const lo = lat0, hi = lat0 + 1, pts = [];
+      for (const [t, side] of [[0, -1], [0.5, -1], [1, -1], [1, 1], [0.5, 1], [0, 1]]) {
+        const lat = Math.max(lo, Math.min(hi, wob(t) + side * wd(t)));
+        const hh = ax ? h[0] + (h[1] - h[0]) * t : h[0] + (h[3] - h[0]) * t;
+        pts.push(ax ? P(x + t, lat, hh, L) : P(lat, y + t, hh, L));
+      }
+      if (pts.some((q, k) => k && (q[0] !== pts[0][0] || q[1] !== pts[0][1]))) {
+        ctx.fillStyle = RAMP; ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill();
       }
     }
     if (x + 1 < N) { const hb = cornerH(i + 1); face([x + 1, y], [x + 1, y + 1], h[1], h[2], hb[0], hb[3], L, FACE_R, x, y, 1, detail); }
