@@ -112,23 +112,27 @@ export function drawRelief() {
     const y = d - x, i = y * N + x, rel = G.rel[i];
     if (!rel) continue;
     const h = cornerH(i);
-    if (rel >= 4) {   // rampa: encosta de grama com uma trilha de terra sinuosa no meio
-      quad(P(x, y, h[0], L), P(x + 1, y, h[1], L), P(x + 1, y + 1, h[2], L), P(x, y + 1, h[3], L), RAMP_GRASS);
-      const ax = rel < 6, lx = ax ? 0 : 1, ly = ax ? 1 : 0;   // eixo lateral da rampa
-      const same = (dx, dy) => x + dx >= 0 && y + dy >= 0 && x + dx < N && y + dy < N && G.rel[(y + dy) * N + x + dx] === rel;
-      const before = same(-lx, -ly), after = same(lx, ly);
-      const lat0 = ax ? y : x, c = lat0 + 0.5 + (before && after ? 0 : after ? 1 : before ? -1 : 0);
-      const wob = t => c + 0.22 * Math.sin((ax ? x + t : y + t) * 2.1 + c * 0.7) + 0.08 * Math.sin((ax ? x + t : y + t) * 5.3 + c);
-      const wd = t => 0.42 + 0.1 * Math.sin((ax ? x + t : y + t) * 3.1 + c);   // meia largura da trilha
-      const lo = lat0, hi = lat0 + 1, pts = [];
-      for (const [t, side] of [[0, -1], [0.5, -1], [1, -1], [1, 1], [0.5, 1], [0, 1]]) {
-        const lat = Math.max(lo, Math.min(hi, wob(t) + side * wd(t)));
-        const hh = ax ? h[0] + (h[1] - h[0]) * t : h[0] + (h[3] - h[0]) * t;
-        pts.push(ax ? P(x + t, lat, hh, L) : P(lat, y + t, hh, L));
-      }
-      if (pts.some((q, k) => k && (q[0] !== pts[0][0] || q[1] !== pts[0][1]))) {
-        ctx.fillStyle = RAMP; ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill();
-      }
+    if (rel >= 4) {   // rampa: o próprio chão (mesma textura), inclinado
+      const g0 = P(x, y, 0, L), g1 = P(x + 1, y, 0, L), g2 = P(x, y + 1, 0, L);
+      const q0 = P(x, y, h[0], L), q1 = P(x + 1, y, h[1], L), q2 = P(x, y + 1, h[3], L);
+      const u1 = [g1[0] - g0[0], g1[1] - g0[1]], u2 = [g2[0] - g0[0], g2[1] - g0[1]], v1 = [q1[0] - q0[0], q1[1] - q0[1]], v2 = [q2[0] - q0[0], q2[1] - q0[1]];
+      const det = u1[0] * u2[1] - u1[1] * u2[0];
+      const a = (v1[0] * u2[1] - v2[0] * u1[1]) / det, c = (v2[0] * u1[0] - v1[0] * u2[0]) / det;
+      const b = (v1[1] * u2[1] - v2[1] * u1[1]) / det, d = (v2[1] * u1[0] - v1[1] * u2[0]) / det;
+      const m = [a, b, c, d, q0[0] - (a * g0[0] + c * g0[1]), q0[1] - (b * g0[0] + d * g0[1])];
+      const dpr = view.dpr, gx = [g0[0], g1[0], g2[0], g1[0] + u2[0]], gy = [g0[1], g1[1], g2[1], g1[1] + u2[1]];
+      ctx.save();
+      ctx.beginPath();
+      [[x, y, h[0]], [x + 1, y, h[1]], [x + 1, y + 1, h[2]], [x, y + 1, h[3]]].forEach(([wx, wy, hh], k) => { const q = P(wx, wy, hh, L); k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
+      ctx.closePath(); ctx.clip();
+      drawGroundLifted(0, m, [Math.min(...gx) * dpr - 4, Math.min(...gy) * dpr - 4, Math.max(...gx) * dpr + 4, Math.max(...gy) * dpr + 4]);
+      // dica de inclinação: mais escuro embaixo, mais claro em cima, fio nas laterais
+      const cs = [[x, y, h[0]], [x + 1, y, h[1]], [x + 1, y + 1, h[2]], [x, y + 1, h[3]]].map(([wx, wy, hh]) => ({ hh, q: P(wx, wy, hh, L) }));
+      const avg = hh => { const t = cs.filter(c => c.hh === hh); return [t.reduce((a, c) => a + c.q[0], 0) / t.length, t.reduce((a, c) => a + c.q[1], 0) / t.length]; };
+      const lo = avg(0), hi = avg(1), gr = ctx.createLinearGradient(lo[0], lo[1], hi[0], hi[1]);
+      gr.addColorStop(0, 'rgba(20,28,10,.16)'); gr.addColorStop(1, 'rgba(255,245,180,.10)');
+      ctx.fillStyle = gr; ctx.fillRect(Math.min(...cs.map(c => c.q[0])) - 2, Math.min(...cs.map(c => c.q[1])) - 2, 140 * z + 4, 100 * z + 4);
+      ctx.restore();
     }
     const f = cuts(x, y), ed = edges(x, y, f);
     if (x + 1 < N) { const hb = cornerH(i + 1); face(ed.e[0], ed.e[1], h[1], h[2], hb[0], hb[3], L, FACE_R, x, y, 1, detail); }

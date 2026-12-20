@@ -547,16 +547,17 @@ export function drawGround() {
 
 // Relevo: o mesmo chão (blocos já prontos), desenhado `dy` pixels físicos mais acima;
 // quem chama recorta só os topos dos platôs. Não monta bloco novo.
-export function drawGroundLifted(dy) {
+export function drawGroundLifted(dy, m, bbox) {   // m: transformação afim (px da tela) da rampa; bbox: retângulo (px físicos) do chão a usar
   if (!field) return;
   const z = cam.zoom, dpr = view.dpr, [ox, oy] = worldToScreen(0, 0), s = z * dpr;
   const Ox = Math.round((ox - OX * z) * dpr), Oy = Math.round(oy * dpr) - dy, W0 = view.w * dpr, H0 = view.h * dpr;
   ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (m) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]); ctx.scale(1 / dpr, 1 / dpr); }
+  else ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
     const R = chunkRect(i, j);
     const x0 = Ox + Math.floor(R[0] * s), y0 = Oy + Math.floor(R[1] * s), x1 = Ox + Math.floor(R[2] * s), y1 = Oy + Math.floor(R[3] * s);
-    if (x1 < 0 || y1 < 0 || x0 > W0 || y0 > H0) continue;
+    if (bbox ? (x1 < bbox[0] || x0 > bbox[2] || y1 < bbox[1] || y0 > bbox[3]) : (x1 < 0 || y1 < 0 || x0 > W0 || y0 > H0)) continue;
     const e = chunks.get(i + ',' + j);
     if (e && e.dpr === dpr) {
       e.used = frame;
