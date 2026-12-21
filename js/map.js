@@ -6,6 +6,7 @@
 // =====================================================================
 import { MAP_SIZE as N, START_RESOURCES } from './config.js';
 import { setGame, G, tileIndex, inBounds, seededRandom } from './state.js';
+import { isWall } from './relief.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
 import { findPath } from './pathfinding.js';
 import { createAIState } from './enemy.js';
@@ -87,7 +88,7 @@ export const MAP_TYPES = {
   // Relevo: platôs de 1 nível (grandes e pequenos) com paredão em volta e rampas; entre eles ficam
   // ravinas. Só desenho e passagem (sem bônus de altura). Ver relief.js. Simétrico no Justo.
   hills: { name: 'Relevo', hint: 'platôs, paredões e rampas', letter: 'H', waterGrid: 8, water: 0.12, minLake: 10, forestGrid: 10, forest: 0.7, stray: 0.006,
-    relief: { grid: 3, big: 0.64, smallGrid: 7, small: 0.83 } },
+    relief: { grid: 3, big: 0.64, smallGrid: 7, small: 0.83, up: { grid: 4, big: 0.45, smallGrid: 9, small: 0.7 } } },
   // MAR (teste da etapa 1): água que nasce na BORDA do mapa (nunca cercada de terra: isso
   // seria lago). Cinco formas pré-definidas, todas giradas em meia volta no Justo.
   // `sea` = forma; `beach` = largura máxima da praia de areia. Só o que a Base alcança a pé
@@ -175,6 +176,63 @@ function components(test) {   // componentes 4-conectados das casas que passam e
   }
   return { id, list };
 }
+// 2º nível: dentro do topo do 1º (a 3+ casas da beira e das rampas), um platô mais alto com paredão (8),
+// topo (3) e rampas 1→2 (códigos 9..12). Ruído próprio (não mexe nos sorteios do resto). Devolve as casas de rampa.
+function carveUpper(salt, fair, src, U) {
+  const rnd = seededRandom((salt ^ 0x5bd1e995) >>> 0), s = N / 48;
+  const big = makeNoise(rnd, U.grid * s), small = makeNoise(rnd, U.smallGrid * s);
+  let base = new Uint8Array(N * N);
+  for (let i = 0; i < N * N; i++) base[i] = G.rel[i] === 1 ? 1 : 0;
+  for (let k = 0; k < 2; k++) base = morph(base, false);   // 2 casas de margem
+  let high = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const [sx, sy] = src(x, y);
+    if (base[tileIndex(x, y)] && (big(sx, sy) > U.big || small(sx, sy) > U.small)) high[tileIndex(x, y)] = 1;
+  }
+  high = morph(morph(high, false), true);
+  for (const q of components(i => high[i]).list) if (q.length < 14) for (const i of q) high[i] = 0;
+  const isHigh = (x, y) => inBounds(x, y) && high[tileIndex(x, y)];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (!high[tileIndex(x, y)]) continue;
+    let rim = false;
+    for (let dy = -1; dy <= 1 && !rim; dy++) for (let dx = -1; dx <= 1; dx++) if (!isHigh(x + dx, y + dy)) { rim = true; break; }
+    G.rel[tileIndex(x, y)] = rim ? 8 : 3;
+  }
+  for (const q of components(i => G.rel[i] === 3).list) if (q.length < 4) for (const i of q) G.rel[i] = 8;
+  const comps = components(i => G.rel[i] === 3);
+  const cands = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (const [dx, dy] of DIRS4) {
+    const px = Math.abs(dy), py = Math.abs(dx);
+    let ok = true, comp = -1;
+    for (let k = -1; k <= 1 && ok; k++) {
+      const tx = x + k * px, ty = y + k * py, ox = tx + dx, oy = ty + dy, ix = tx - dx, iy = ty - dy;
+      if (!inBounds(tx, ty) || !inBounds(ox, oy) || !inBounds(ix, iy)) { ok = false; break; }
+      if (G.rel[tileIndex(tx, ty)] !== 8 || G.rel[tileIndex(ox, oy)] !== 1 || G.rel[tileIndex(ix, iy)] !== 3) { ok = false; break; }
+      const c = comps.id[tileIndex(ix, iy)];
+      if (comp >= 0 && c !== comp) ok = false; comp = c;
+    }
+    if (ok) { const [cx, cy] = src(x, y); cands.push({ x, y, dx, dy, comp, score: hash2(cx, cy, salt + 77 + dx * 7 + dy * 13), mx: N - 1 - x, my: N - 1 - y }); }
+  }
+  cands.sort((a, b) => a.score - b.score || a.x - b.x || a.y - b.y);
+  const taken = [], hasRamp = new Set(), used = [];
+  const far = (c, others) => others.every(o => Math.max(Math.abs(o.x - c.x), Math.abs(o.y - c.y)) >= 9);
+  const find = (x, y, dx, dy) => cands.find(c => c.x === x && c.y === y && c.dx === dx && c.dy === dy);
+  for (const c of cands) {
+    if (hasRamp.has(c.comp)) continue;
+    const group = fair ? [c, find(c.mx, c.my, -c.dx, -c.dy)] : [c];
+    if (group.some(g => !g) || !group.every(g => far(g, taken))) continue;
+    if (group.length === 2 && group[0] !== group[1] && Math.max(Math.abs(group[0].x - group[1].x), Math.abs(group[0].y - group[1].y)) < 9) continue;
+    for (const g of group) { taken.push(g); hasRamp.add(g.comp); }
+  }
+  for (const t of taken) {
+    const code = t.dx === -1 ? 9 : t.dx === 1 ? 10 : t.dy === -1 ? 11 : 12;
+    for (let k = -1; k <= 1; k++) { const i = tileIndex(t.x + k * Math.abs(t.dy), t.y + k * Math.abs(t.dx)); G.rel[i] = code; used.push(i); }
+  }
+  // topo alto sem rampa = rocha maciça
+  const ramped = new Set(taken.map(t => t.comp));
+  comps.list.forEach((q, k) => { if (!ramped.has(k)) for (const i of q) G.rel[i] = 8; });
+  return used;
+}
 function carveRelief(rnd, s, fair, src, R) {
   const big = makeNoise(rnd, R.grid * s), small = makeNoise(rnd, R.smallGrid * s), salt = Math.floor(rnd() * 1e9);
   let high = new Uint8Array(N * N);
@@ -245,9 +303,10 @@ function carveRelief(rnd, s, fair, src, R) {
   const ramped = new Set();
   for (const i of used) { const x = i % N, y = (i - x) / N; for (const [dx, dy] of DIRS4) if (inBounds(x + dx, y + dy) && G.rel[tileIndex(x + dx, y + dy)] === 1) ramped.add(fin.id[tileIndex(x + dx, y + dy)]); }
   fin.list.forEach((q, k) => { if (!ramped.has(k)) for (const i of q) G.rel[i] = 2; });
+  if (R.up) for (const i of carveUpper(salt, fair, src, R.up)) used.add(i);
   KEEPOUT = new Uint8Array(N * N);
   for (const i of used) { const x = i % N, y = (i - x) / N; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inBounds(x + dx, y + dy)) KEEPOUT[tileIndex(x + dx, y + dy)] = 1; }
-  for (let i = 0; i < N * N; i++) if (G.rel[i] === 2) G.blocked[i] = 1;
+  for (let i = 0; i < N * N; i++) if (isWall(G.rel[i])) G.blocked[i] = 1;
   // o que a Base do jogador não alcança a pé (poço cercado de paredão, topo isolado) vira rocha maciça
   const seen = new Uint8Array(N * N), q = [PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2];
   seen[tileIndex(q[0], q[1])] = 1;
@@ -257,7 +316,7 @@ function carveRelief(rnd, s, fair, src, R) {
     seen[tileIndex(x, y)] = 1; q.push(x, y);
   }
   if (!seen[tileIndex(ENEMY_KEEP[0] + 1, ENEMY_KEEP[1] + 1)]) return;   // sem caminho: o gerador recusa a semente adiante
-  for (let i = 0; i < N * N; i++) if (!seen[i] && !G.blocked[i]) { G.rel[i] = 2; G.blocked[i] = 1; }
+  for (let i = 0; i < N * N; i++) if (!seen[i] && !G.blocked[i]) { G.rel[i] = G.rel[i] === 3 || G.rel[i] >= 9 ? 8 : 2; G.blocked[i] = 1; }
 }
 
 // Código do mapa, por exemplo "P-J-482913": tamanho (P/M/G = 48/96/192),

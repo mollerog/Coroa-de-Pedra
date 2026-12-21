@@ -10,6 +10,7 @@ import { packMemory, unpackMemory, seedMemory } from './fog.js';
 import { addStoneToOldMap } from './map.js';
 import { MAP_SIZE as N, setMapSize } from './config.js';
 import { G, setGame, tileIndex } from './state.js';
+import { isWall } from './relief.js';
 
 const KEY = 'cp_save';
 const SAVE_VERSION = 2;   // 2: base 4x4 e 5 eras (salvos antigos não servem)
@@ -76,7 +77,7 @@ export function loadGame() {
     groups: {}, fishOn: !!d.fishOn,
   };
   // água bloqueia; construções (menos fazenda) e recursos ocupam as casas
-  for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 || g.rel[i] === 2 ? 1 : 0;
+  for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 || isWall(g.rel[i]) ? 1 : 0;
   const byId = new Map();
   for (const e of [...g.units, ...g.buildings, ...g.resources]) byId.set(e.id, e);
   for (const e of [...g.buildings, ...g.resources]) {

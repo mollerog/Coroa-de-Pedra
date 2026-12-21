@@ -10,8 +10,8 @@ import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
-import { hasRelief, elevAt, lift, setLiftAt, clearLift, REL_H } from '../relief.js';
-import { drawRelief, reliefTopsPath } from './relief.js';
+import { hasRelief, elevAt, lift, setLiftAt, clearLift, REL_H, flatLevel, isRamp } from '../relief.js';
+import { drawReliefA, drawReliefB, reliefTopsPath } from './relief.js';
 import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, lotProblem, exploredByPlayer } from '../buildings.js';
 import { ctx, ellipse, floor as floorBase, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
@@ -47,13 +47,15 @@ export function render() {
   list.sort((a, b) => a[0] - b[0]);
   let rest = list;
   if (hasRelief()) {
-    // quem está no chão baixo ATRÁS de um platô é desenhado antes dele (o platô o cobre); o resto, depois
-    const back = [];
+    // quem está atrás de um platô é desenhado antes dele (o platô o cobre): grupo 0 antes do nível 1, grupo 1 antes do nível 2
+    const g0 = [], g1 = [];
     rest = [];
-    for (const it of list) (behindRelief(it[1]) ? back : rest).push(it);
-    if (style.shadows) drawShadows(back);
-    drawEntities(back);
-    drawRelief();
+    for (const it of list) { const g = behindRelief(it[1]); (g === 0 ? g0 : g === 1 ? g1 : rest).push(it); }
+    if (style.shadows) drawShadows(g0);
+    drawEntities(g0);
+    drawReliefA();
+    if (g1.length) { if (style.shadows) drawShadows(g1); drawEntities(g1); }
+    drawReliefB();
   }
   if (style.shadows) drawShadows(rest);   // sombras projetadas: no chão, antes de tudo
   drawSelectedBuildingOutlines();
@@ -78,17 +80,21 @@ export function render() {
 const centerOf = e => e.kind === 'u' ? [e.x, e.y] : [e.x + (e.size || 1) / 2, e.y + (e.size || 1) / 2];
 export function liftFor(e) { const [x, y] = centerOf(e); return setLiftAt(x, y, cam.zoom); }
 
-// No chão baixo e com platô à frente (para o lado da câmera)? Então o platô cobre parte dela
+// Quem está num nível e tem, à frente (para o lado da câmera), um platô mais alto: o platô cobre parte dela.
+// Devolve o grupo de desenho (0: antes do nível 1; 1: antes do nível 2; 2: depois de tudo)
 function behindRelief(e) {
-  const [cx, cy] = centerOf(e);
-  if (elevAt(cx, cy) > 0) return false;
+  const [cx, cy] = centerOf(e), lvl = Math.round(elevAt(cx, cy));
+  if (lvl >= 2) return 2;
   const s = e.kind === 'u' ? 1 : (e.size || 1), ex = Math.floor(e.x), ey = Math.floor(e.y);
+  let need = 3;
   for (let dy = 0; dy <= s + 1; dy++) for (let dx = 0; dx <= s + 1; dx++) {
     if (dx < s && dy < s) continue;   // a própria casa
     const x = ex + dx, y = ey + dy;
-    if (x < N && y < N && (G.rel[y * N + x] === 1 || G.rel[y * N + x] === 2)) return true;
+    if (x >= N || y >= N) continue;
+    const r = G.rel[y * N + x], f = flatLevel(r), top = f < 0 ? (r <= 7 ? 1 : 2) : f;
+    if (top > lvl) need = Math.min(need, top - 1);   // cobre quem está abaixo do topo dele
   }
-  return false;
+  return need === 3 ? 2 : need === 0 ? 0 : 1;
 }
 
 function drawEntities(items) {
@@ -168,18 +174,34 @@ function drawPlacementTiles() {
 // mapa na projeção isométrica. A suavização da imagem deixa as bordas
 // macias de graça. Nunca visto = escuro opaco; visto = escurecido.
 let fogCanvas = null, fogImg = null;
+let fogLayer = null;
 function drawFog() {
   if (!fogOn()) return;
   if (hasRelief()) {   // topos de platô: a névoa vai na altura deles
-    const L = REL_H * cam.zoom, tops = reliefTopsPath(L);
-    const outside = new Path2D(); outside.rect(0, 0, view.w, view.h); outside.addPath(tops);
-    ctx.save(); ctx.clip(outside, 'evenodd'); drawFogAt(0); ctx.restore();
-    ctx.save(); ctx.clip(tops); drawFogAt(L); ctx.restore();
+    const L = REL_H * cam.zoom;
+    if (!G.rel.some(v => v === 3 || v === 8)) {
+      const tops = reliefTopsPath(L);
+      const outside = new Path2D(); outside.rect(0, 0, view.w, view.h); outside.addPath(tops);
+      ctx.save(); ctx.clip(outside, 'evenodd'); drawFogAt(ctx, 0); ctx.restore();
+      ctx.save(); ctx.clip(tops); drawFogAt(ctx, L); ctx.restore();
+      return;
+    }
+    // dois níveis: camada à parte (chão, topo do 1, topo do 2; cada um apaga o de baixo)
+    const dpr = view.dpr, w = Math.round(view.w * dpr), h = Math.round(view.h * dpr);
+    if (!fogLayer || fogLayer.width !== w || fogLayer.height !== h) { fogLayer = document.createElement('canvas'); fogLayer.width = w; fogLayer.height = h; }
+    const c = fogLayer.getContext('2d'), t1 = reliefTopsPath(L, undefined, 1), t2 = reliefTopsPath(L, undefined, 2);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawFogAt(c, 0);
+    c.globalCompositeOperation = 'destination-out'; c.fill(t1); c.globalCompositeOperation = 'source-over';
+    c.save(); c.clip(t1); drawFogAt(c, L); c.restore();
+    c.globalCompositeOperation = 'destination-out'; c.fill(t2); c.globalCompositeOperation = 'source-over';
+    c.save(); c.clip(t2); drawFogAt(c, 2 * L); c.restore();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(fogLayer, 0, 0); ctx.restore();
     return;
   }
-  drawFogAt(0);
+  drawFogAt(ctx, 0);
 }
-function drawFogAt(dy) {
+function drawFogAt(ctx, dy) {
   const n = N + 2;
   if (!fogCanvas || fogCanvas.width !== n) { fogCanvas = document.createElement('canvas'); fogCanvas.width = fogCanvas.height = n; fogImg = fogCanvas.getContext('2d').createImageData(n, n); }
   const { seen, vis } = G.fog, d = fogImg.data;

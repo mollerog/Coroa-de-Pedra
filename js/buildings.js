@@ -2,6 +2,7 @@
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP, OUTPOST } from './config.js';
+import { isWall, isRamp } from './relief.js';
 import { G, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
@@ -366,8 +367,8 @@ export function placeProblem(type, x, y, team = 0) {
     if (o) return 'tem construção no caminho';
     if (G.tile[tileIndex(i, j)] === 1) return 'tem água no caminho';
     if (G.tile[tileIndex(i, j)] === 4 && !DEF[type].wall && !DEF[type].gate) return 'a ponte só aceita muralha e portão';
-    if (G.rel[tileIndex(i, j)] === 2) return 'paredão: não dá para construir';
-    if (G.rel[tileIndex(i, j)] >= 4 && !DEF[type].wall && !DEF[type].gate) return 'a rampa só aceita muralha e portão';
+    if (isWall(G.rel[tileIndex(i, j)])) return 'paredão: não dá para construir';
+    if (isRamp(G.rel[tileIndex(i, j)]) && !DEF[type].wall && !DEF[type].gate) return 'a rampa só aceita muralha e portão';
     if (G.blocked[tileIndex(i, j)]) return 'terreno ocupado';
   }
   if (DEF[type].dock) { const dp = dockProblem(x, y, s); if (dp) return dp; }
