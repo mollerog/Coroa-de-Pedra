@@ -310,8 +310,9 @@ function drawFishBoat(u, color, era) {
   ellipse(0, 2.5, 13, 4, 'rgba(10,40,70,.35)');
   if (u.walking) { ctx.globalAlpha = 0.4; ellipse(-15, 2.5, 7, 2.5, '#ffffff'); ctx.globalAlpha = 1; }
   ctx.translate(0, bob);
-  const big = era >= 3, top = era >= 5, L = big ? 15 : 12, hull = top ? '#5a3f2a' : big ? '#8a6038' : '#a3815a';
-  poly([[-L, -5], [L + 4, -8], [L - 1, 2.5], [-L + 3, 3.5]], shade(hull, 0.62));        // casco (lado de baixo)
+  const nets = cityOn(u.team, 'nets'), wide = cityOn(u.team, 'hull'), sails = cityOn(u.team, 'sails');   // pesquisas da Doca
+  const big = era >= 3, top = era >= 5, L = (big ? 15 : 12) + (wide ? 2 : 0), hw = wide ? 1.8 : 0, hull = top ? '#5a3f2a' : big ? '#8a6038' : '#a3815a';
+  poly([[-L, -5], [L + 4, -8], [L - 1, 2.5 + hw], [-L + 3, 3.5 + hw]], shade(hull, 0.62));        // casco (lado de baixo)
   poly([[-L, -5], [L + 4, -8], [L + 1, -4.5], [-L + 2, -2]], shade(hull, 1.12));        // borda de cima
   if (top) poly([[-L + 1, -3.4], [L + 2, -5.6], [L + 1.4, -4.4], [-L + 1.6, -2.6]], '#d8b25a');   // friso dourado
   if (!big) {   // canoa: remo na água
@@ -321,11 +322,16 @@ function drawFishBoat(u, color, era) {
     poly([[L + 4, -8], [L + 7, -11], [L + 4, -6]], shade(hull, 1.05));                   // proa levantada
   } else {      // mastro, vela com a cor do time, rede
     ctx.strokeStyle = '#5a4128'; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(2, -4); ctx.lineTo(2, -26); ctx.stroke();
-    poly([[2.6, -25], [2.6, -9], [13, -11]], color); poly([[2.6, -25], [2.6, -9], [5, -9.4]], shade(color, 0.78));
+    if (sails) {   // Velas de pano: mastro mais alto, vela maior e uma vela de proa
+      ctx.beginPath(); ctx.moveTo(2, -26); ctx.lineTo(2, -31); ctx.stroke();
+      poly([[2.6, -30], [2.6, -9], [15, -11]], color); poly([[2.6, -30], [2.6, -9], [5.4, -9.4]], shade(color, 0.78));
+      poly([[L + 2, -9], [3.6, -27], [3.6, -11]], shade(color, 1.12));
+    } else { poly([[2.6, -25], [2.6, -9], [13, -11]], color); poly([[2.6, -25], [2.6, -9], [5, -9.4]], shade(color, 0.78)); }
     poly([[-L + 1, -4], [-6, -6], [-6, -1], [-L + 3, 1]], '#d6c9a2');                     // rede
     if (top) { circle(-L + 1, -9, 1.7, '#ffe9a0'); ctx.strokeStyle = '#d8b25a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-L + 1, -4); ctx.lineTo(-L + 1, -8); ctx.stroke(); }
     else poly([[2, -26], [2, -21.5], [-4, -23.8]], color);
   }
+  if (nets && !big) poly([[-L + 1, -4.5], [-5, -6.5], [-5, -1.5], [-L + 3, 0.5]], '#d6c9a2');   // canoa: rede de linho a bordo
   if (u.carry > 0) for (let k = 0; k < Math.min(4, 1 + Math.floor(u.carry / 5)); k++) ellipse(-5 + k * 3.4, -5.5 - (k % 2), 2.6, 1.1, k % 2 ? '#9fc7d6' : '#d9eef5');   // peixe a bordo
 }
 

@@ -406,6 +406,25 @@ const ACTION_ICONS = {
     g.strokeStyle = '#f0c040'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(26, 96); g.lineTo(52, 66); g.lineTo(66, 80); g.lineTo(100, 44); g.stroke();
     g.fillStyle = '#fff3b0'; for (const [x, y] of [[52, 66], [100, 44], [34, 88]]) { g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill(); }
   },
+  // Pesquisas da Doca: rede de linho, casco largo, vela de pano
+  nets: g => {
+    g.strokeStyle = '#6a4a28'; g.lineWidth = 5; g.beginPath(); g.moveTo(20, 20); g.lineTo(108, 20); g.stroke();
+    g.strokeStyle = '#d6c9a2'; g.lineWidth = 3;
+    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(20 + i * 11, 20); g.lineTo(26 + i * 9, 100); g.stroke(); }
+    for (let j = 1; j <= 5; j++) { g.beginPath(); g.moveTo(22 + j * 1, 20 + j * 16); g.lineTo(106 - j * 1.5, 20 + j * 16); g.stroke(); }
+    g.fillStyle = '#9fc7d6'; g.beginPath(); g.ellipse(64, 96, 12, 5, 0, 0, Math.PI * 2); g.fill();
+  },
+  hull: g => {
+    g.fillStyle = '#6b4a2c'; g.strokeStyle = '#3a2818'; g.lineWidth = 4; g.beginPath(); g.moveTo(6, 56); g.lineTo(122, 48); g.lineTo(104, 100); g.lineTo(26, 104); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#a3815a'; g.beginPath(); g.moveTo(6, 56); g.lineTo(122, 48); g.lineTo(118, 62); g.lineTo(10, 70); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#e7b53c'; g.lineWidth = 4; g.beginPath(); g.moveTo(40, 38); g.lineTo(12, 38); g.moveTo(26, 28); g.lineTo(26, 48); g.stroke();
+  },
+  sails: g => {
+    g.strokeStyle = '#5a4128'; g.lineWidth = 5; g.beginPath(); g.moveTo(52, 12); g.lineTo(52, 100); g.stroke();
+    g.fillStyle = '#efe4c8'; g.strokeStyle = '#6a4a28'; g.lineWidth = 3; g.beginPath(); g.moveTo(56, 14); g.lineTo(56, 84); g.lineTo(108, 76); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(48, 28); g.lineTo(48, 84); g.lineTo(20, 80); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#8a6038'; g.beginPath(); g.moveTo(14, 92); g.lineTo(114, 88); g.lineTo(98, 112); g.lineTo(28, 114); g.closePath(); g.fill();
+  },
   // Mó de pedra: disco de moinho com furo e sulcos
   millstone: g => {
     g.fillStyle = '#8f8a80'; g.beginPath(); g.ellipse(64, 76, 52, 28, 0, 0, Math.PI * 2); g.fill();

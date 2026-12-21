@@ -56,6 +56,9 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Couraça de elite (`elitearmor`) | Cidadela | IV | 200 comida + 250 ouro | 40 | — | Campeão e Cavaleiro real com +25% de vida (retroativo) |
 | Lâminas de elite (`eliteblades`) | Cidadela | V | 300 comida + 350 ouro | 50 | Couraça de elite | Campeão e Cavaleiro real com +20% de dano e de carga |
 | Copistas (`copyist`) | Biblioteca | III | 150 madeira + 100 ouro | 35 | — | Pesquisas de todos os seus prédios e avanço de era 15% mais rápidos |
+| Redes de linho (`nets`) | Doca | II | 100 madeira + 50 comida | 30 | — | Barcos de pesca recolhem cada peixe em 0,4 s em vez de 0,5 s |
+| Casco largo (`hull`) | Doca | III | 150 madeira + 100 ouro | 35 | — | Barcos de pesca carregam 30 em vez de 20 (retroativo) |
+| Velas de pano (`sails`) | Doca | IV | 200 madeira + 100 ouro | 40 | Redes de linho | Barcos de pesca 20% mais rápidos (retroativo) |
 | Copistas II (`copyist2`) | Biblioteca | IV | 250 madeira + 150 ouro | 50 | Copistas | Pesquisas e avanço de era 30% mais rápidos (no total) |
 | Letras de câmbio (`exchange`) | Biblioteca | III | 100 madeira + 100 ouro | 30 | — | Mercado: vender 100 rende até 80 (em vez de 70) e comprar 100 custa até 90 (em vez de 100) |
 | Estacada (`stockade`) | Posto avançado | III | 120 madeira + 60 pedra | 30 | — | Posto avançado +40% de vida e flechas fracas (alcance 6) |

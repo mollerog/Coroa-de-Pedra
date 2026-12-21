@@ -115,3 +115,33 @@ test('Pesca: vários barcos pescando não ficam um sobre o outro', async ({ jogo
   expect(r.minD).toBeGreaterThan(0.55);   // BOAT_GAP 0,8 com folga de 1 passo de empurrão
   expect(r.comida).toBeGreaterThan(40);
 });
+
+test('Pesca: pesquisas da Doca (Redes, Casco largo, Velas) valem e pedem a anterior', async ({ jogo }) => {
+  await montar(jogo, 'P-J-C-6');
+  const r = await jogo.evaluate(() => {
+    const { E, B, ok } = window.__p, G = window.game.G;
+    const [x, y] = ok[0], d = E.addBuilding('dock', x, y, 0, 2);
+    G.age[0] = 4; G.res.wood = G.res.gold = G.res.food = 5000;
+    const semNets = B.techProblem(d, 'city', 'sails');   // exige Redes
+    const faz = id => { B.enqueueTech(d, 'city', id); for (let i = 0; i < 700 && !B.cityDone(0, id); i++) window.game.updateGame(0.1); return B.cityDone(0, id); };
+    const a = faz('nets'), b = faz('hull'), c = faz('sails');
+    return { semNets, a, b, c };
+  });
+  expect(r.semNets).not.toBe('');
+  expect(r.a && r.b && r.c).toBe(true);
+});
+
+test('Pesca: Casco largo carrega 30, Redes pescam mais rápido e Velas aceleram o barco', async ({ jogo }) => {
+  await montar(jogo, 'P-J-C-6');
+  const r = await jogo.evaluate(async () => {
+    const { E, P, ok } = window.__p, G = window.game.G, S = await import('/js/state.js'), C = await import('/js/config.js');
+    const [x, y] = ok[0], d = E.addBuilding('dock', x, y, 0, 2); void P;
+    const base = [S.fishCarry(0)];
+    G.cityTech = G.cityTech || [{}, {}]; G.cityTech[0].hull = true;
+    base.push(S.fishCarry(0));
+    return { base, work: C.FISH.work, sail: C.FISH.sail, dock: !!d };
+  });
+  expect(r.base).toEqual([20, 30]);
+  expect(r.work[1]).toBeLessThan(r.work[0]);
+  expect(r.sail).toBeGreaterThan(1);
+});

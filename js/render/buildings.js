@@ -77,7 +77,7 @@ export function buildingSig(b) {
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
-  if (b.type === 'dock') sig += '|k' + dockSide(b);   // lado da água
+  if (b.type === 'dock') sig += '|k' + dockSide(b) + (cityOn(b.team, 'nets') ? 'n' : '');   // lado da água e redes secando
   if (b.type === 'mill') sig += '|m' + (cityOn(b.team, 'windmill') ? 3 : cityOn(b.team, 'millstone') ? 2 : 1);   // velas por nível
   if (b.type === 'watch') sig += '|v' + (cityOn(b.team, 'spyglass') ? 3 : cityOn(b.team, 'lookout') ? 2 : 1) + (cityOn(b.team, 'bell') ? 'b' : '');   // visão e sino
   if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
@@ -891,6 +891,7 @@ function drawDock(b) {
     const p = worldToScreen(...(() => { const r = R(1.9, 4.55, 0.12, 0.12); return [r[0], r[1]]; })());
     flag(p, era >= 4 ? 30 : 26, TC, G.time + b.id);
     if (era === 5) { const r = R(0.92, 4.6, 0.12, 0.12), q = worldToScreen(r[0] + 0.06, r[1] + 0.06); ellipse(q[0], q[1] - 13 * cam.zoom, 2.6 * cam.zoom, 2.6 * cam.zoom, '#ffe9a0'); }
+    if (cityOn(team, 'nets')) { bx(0.96, 3.4, 0.05, 1.1, 5, SCAFFOLD, 4.5); bx(1.96, 3.4, 0.05, 1.1, 5, SCAFFOLD, 4.5); }   // Redes de linho secando nas estacas
     if (era >= 3) {   // guindaste: mastro e braço sobre a água
       bx(0.95, 3.05, 0.12, 0.12, 22, WOOD_DARK, 3);
       bx(0.95, 3.05, 0.12, 1.0, 2, WOOD_DARK, 22);

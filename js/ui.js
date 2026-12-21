@@ -3,7 +3,7 @@
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
 import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
-import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat } from './state.js';
+import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry } from './state.js';
 import { initFog, fogView, fogOn } from './fog.js';
 import { setExplore } from './explorar.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
@@ -311,7 +311,7 @@ const trainPaused = b => !!b.advancing || (!!b.cityResearch && !!BUILDINGS[b.typ
 function readyActions(b, fix) {
   if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
   if (BUILDINGS[b.type].research) { const l = [...researchActions(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
-  if (['store', 'mill', 'sawmill', 'mine', 'watch', 'library'].includes(b.type)) { const l = [...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
+  if (['store', 'mill', 'sawmill', 'mine', 'watch', 'library', 'dock'].includes(b.type)) { const l = [...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
@@ -563,7 +563,7 @@ function singleSelectionHtml(e) {
 
 // Estado da unidade em palavras, separando as fases da coleta/obra
 function stateText(u) {
-  if (u.type === 'fishboat') return { idle: 'Parado', go: 'Indo ao cardume', fish: `Pescando (${u.carry}/${FISH.carry})`, back: `Levando ${u.carry} de comida à Doca`, mv: 'Navegando' }[u.bs || 'idle'];
+  if (u.type === 'fishboat') return { idle: 'Parado', go: 'Indo ao cardume', fish: `Pescando (${u.carry}/${fishCarry(u.team)})`, back: `Levando ${u.carry} de comida à Doca`, mv: 'Navegando' }[u.bs || 'idle'];
   if (u.state === 'gather') {
     if (u.phase === 'drop') return `Levando ${u.carry} de ${RESOURCE_NAMES[u.carryType]}`;
     if (u.phase !== 'work') return 'Indo coletar';

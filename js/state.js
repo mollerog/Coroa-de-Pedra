@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY } from './config.js';
+import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -96,6 +96,7 @@ export const infinite = () => infinityLevel() || cheat('infinite');
 // kind = 'train' | 'build' | 'research': ligado no Debug mestre, termina no quadro seguinte
 export const turbo = (team, kind) => kind && cheat(kind, team) ? 1e9 : team === 0 && infinityLevel() ? DEBUG_SPEED : 1;
 export const cityOn = (team, t) => !!(G.cityTech && G.cityTech[team] && G.cityTech[team][t]);
+export const fishCarry = team => cityOn(team, 'hull') ? FISH.carryHull : FISH.carry;   // carga do barco de pesca
 
 // Visão de um prédio (casas): a Torre de vigia pronta sobe com Atalaia alta e Luneta
 export const sightOf = b => b.type === 'watch' && b.progress >= 1 ? WATCH.sight[cityOn(b.team, 'spyglass') ? 2 : cityOn(b.team, 'lookout') ? 1 : 0] : (SIGHT[b.type] || SIGHT.default);

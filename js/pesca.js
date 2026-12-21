@@ -11,7 +11,7 @@
 // do chão (G.tile) e a hora do próximo cardume é sorteada de novo.
 // =====================================================================
 import { FISH, MAP_SIZE, UNITS } from './config.js';
-import { G, tileIndex, inBounds, resourcesOf, aiTeam, aiOf } from './state.js';
+import { G, cityOn, fishCarry, tileIndex, inBounds, resourcesOf, aiTeam, aiOf } from './state.js';
 import { addResource, removeResource } from './entities.js';
 import { toast } from './ui.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
@@ -187,7 +187,7 @@ function setBs(u, bs) { u.bs = bs; u.state = bs === 'idle' ? 'idle' : bs === 'mv
 function follow(u, dt) {
   const p = u.wpath && u.wpath[0];
   if (!p) { u.wpath = null; return true; }
-  const tx = p[0] + 0.5, ty = p[1] + 0.5, dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy), step = UNITS.fishboat.spd * dt;
+  const tx = p[0] + 0.5, ty = p[1] + 0.5, dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy), step = UNITS.fishboat.spd * (cityOn(u.team, 'sails') ? FISH.sail : 1) * dt;
   u.walking = true;
   face(u, dx, dy);
   if (d <= step) { u.x = tx; u.y = ty; u.wpath.shift(); } else { u.x += dx / d * step; u.y += dy / d * step; }
@@ -283,11 +283,11 @@ export function updateBoat(u, dt) {
       face(u, r.x + 0.5 - u.x, r.y + 0.5 - u.y);
       u.working = true;
       u.workTimer += dt;
-      if (u.workTimer < 0.5) return;
+      if (u.workTimer < FISH.work[cityOn(u.team, 'nets') ? 1 : 0]) return;
       u.workTimer = 0;
       u.carryType = 'food'; u.carry++; r.amount--;
       if (r.amount <= 0) { removeResource(r); u.target = null; }
-      if (u.carry >= FISH.carry) goDock(u);
+      if (u.carry >= fishCarry(u.team)) goDock(u);
       return;
     }
     case 'back': {

@@ -404,6 +404,12 @@ export const CITY_TECHS = {
     desc: 'Catapulta atira 1 casa mais longe (7 → 8).' },
   mortar:  { name: 'Argamassa rápida', short: 'Argamassa', at: 'masonry', icon: 'mortar', age: 4, time: 40, cost: { wood: 200, stone: 150 },
     desc: 'Muralha, Portões de pedra, Torre e Balista: obra e conserto 50% mais rápidos.' },
+  nets: { name: 'Redes de linho', short: 'Redes', at: 'dock', icon: 'nets', age: 2, time: 30, cost: { wood: 100, food: 50 },
+    desc: 'Barcos de pesca recolhem cada peixe 20% mais rápido (0,5 s → 0,4 s).' },
+  hull: { name: 'Casco largo', short: 'Casco largo', at: 'dock', icon: 'hull', age: 3, time: 35, cost: { wood: 150, gold: 100 },
+    desc: 'Barcos de pesca carregam 30 de comida em vez de 20 (os que já existem também).' },
+  sails: { name: 'Velas de pano', short: 'Velas', at: 'dock', icon: 'sails', age: 4, time: 40, cost: { wood: 200, gold: 100 }, needs: 'nets',
+    desc: 'Barcos de pesca navegam 20% mais rápido (os que já existem também).' },
   stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', at: 'base', icon: 'wall', age: 3, time: 40, cost: { wood: 150, stone: 100 },
     desc: 'Toda a paliçada e os portões de madeira viram pedra de uma vez, sem aldeões. Depois disso só se constrói muralha de pedra.' },
 };
@@ -487,7 +493,8 @@ export const RESOURCES = {
 };
 // Pesca: só em água grande (mar: ligada à borda do mapa, ≥ minSea casas; lago ou rio fechado: ≥ minLake). Cardume finito que
 // nasce a shoreMin–shoreMax casas da margem e rebrota em outro lugar depois de um tempo sorteado (regrow).
-export const FISH = { minSea: 20, minLake: 60, perFish: 45, capPer48: 8, shoreMin: 2, shoreMax: 7, regrow: [60, 180], carry: 20 };
+export const FISH = { minSea: 20, minLake: 60, perFish: 45, capPer48: 8, shoreMin: 2, shoreMax: 7, regrow: [60, 180], carry: 20,
+  work: [0.5, 0.4], carryHull: 30, sail: 1.2 };   // work = s por peixe (sem/com Redes); carryHull = carga com Casco largo; sail = ×velocidade com Velas
 export const CARRY_CAPACITY = 10;   // quanto o aldeão carrega antes de entregar (Carrinho de mão: +5)
 export const WHEELBARROW = { carry: 5, speed: 1.1 };
 export const GATHER_TECH = { wood: [['axe', 1.15], ['bowsaw', 1.15]], gold: [['mining', 1.15], ['shaft', 1.15]], stone: [['mining', 1.15], ['shaft', 1.15]] };   // pesquisas e quanto aceleram
