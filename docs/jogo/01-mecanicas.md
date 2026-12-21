@@ -10,7 +10,7 @@
 
 | Recurso | Começa com | De onde vem |
 |---|---|---|
-| Comida | 200 | Arbustos de frutas, Fazendas; Mercado |
+| Comida | 200 | Arbustos de frutas, Fazendas, Cardumes (Barco de pesca); Mercado |
 | Madeira | 200 | Árvores; Mercado |
 | Ouro | 100 | Jazidas de ouro, Mina na jazida, Poço de ouro; venda no Mercado |
 | Pedra | 0 | Jazidas de pedra, Mina na jazida, Pedreira profunda; Mercado |
@@ -23,6 +23,7 @@
 | Arbusto de frutas | 150 comida | 0,6 |
 | Jazida de ouro | 400 ouro | 1,2 |
 | Jazida de pedra | 350 pedra | 1,0 |
+| Cardume (só o Barco de pesca) | 350 comida (450 com Pesca de arrasto, nos que rebrotam) | 0,5 por peixe (0,4 com Redes de linho); ver [02-construcoes.md](02-construcoes.md#doca-e-pesca) |
 | Fazenda (por plantio) | 300 comida (400 com Arado, 500 com Arado + Rotação) | 0,75 |
 | Mina / Pedreira profunda | sem fim | 1,8 |
 
@@ -45,14 +46,14 @@
 ## População
 
 - Cada **Casa** dá **5** e a **Base** dá **5**. O teto é do tamanho do mapa: **70** (Pequeno), **120** (Médio), **200** (Grande), igual para os dois lados.
-- Toda unidade ocupa 1 (aldeão, Explorador, máquina de cerco e Curandeiro também). Com a população cheia, a fila do prédio espera.
+- Toda unidade ocupa 1 (aldeão, Explorador, Barco de pesca, máquina de cerco e Curandeiro também). Posto avançado, Doca e os demais prédios (fora Casa e Base) não dão população. Com a população cheia, a fila do prédio espera.
 - Derrubar uma Casa baixa o teto na hora; ninguém morre.
 
 ## Treino
 
 - Cada prédio tem uma fila de até **5** unidades. O custo é pago ao pôr na fila.
 - A unidade nasce ao lado do prédio, de preferência na frente. Com ponto de reunião, a tropa anda até lá e o aldeão já começa a coletar se o ponto for um recurso ou uma Fazenda.
-- A Base para de treinar enquanto avança de era ou faz uma pesquisa da cidade. Os outros prédios (Quartel, Estábulo, Oficina de cerco, Capela) treinam normalmente durante a pesquisa deles. As pesquisas têm fila própria (ver [05-pesquisas.md](05-pesquisas.md)).
+- A Base para de treinar enquanto avança de era ou faz uma pesquisa da cidade. Os outros prédios (Quartel, Campo de arqueiros, Estábulo, Oficina de cerco, Capela, Cidadela, Doca, Posto avançado) treinam normalmente durante a pesquisa deles. As pesquisas têm fila própria (ver [05-pesquisas.md](05-pesquisas.md)).
 
 ## Construção
 
@@ -88,11 +89,14 @@ dano = dano base
      + bônus contra o tipo do alvo (o bônus "contra Cavaleiro" vale contra qualquer montado)
      + bônus contra construção (só cerco)
      + 12 se quem bate é corpo a corpo e o alvo é máquina de cerco
+     × 1,2 (Lâminas de elite, só Campeão e Cavaleiro real)
+     × altura (só em mapa de Relevo, veja abaixo)
      − armadura do alvo (Cota de malha: 1 por nível; só tropas, aldeão não tem)
 mínimo 1
 ```
 
-- **Carga do Lanceiro a cavalo:** o 1º golpe depois de correr **3 casas** sem ter batido há **8 s** dá **+18**.
+- **Carga:** o 1º golpe depois de correr **3 casas** sem ter batido há **8 s** dá **+18** no Lanceiro a cavalo e **+28** no Cavaleiro real.
+- **Altura (v0.84.0, só no tipo de mapa Relevo):** cada nível de diferença entre quem bate e o alvo muda o dano em **20%** (de cima +20% por nível, de baixo −20%; no máximo ±2 níveis). Vale para todo ataque de unidade (corpo a corpo ou à distância, contra unidade ou prédio), medido pela casa onde cada um está. Alcance e visão não mudam. Torre, Balista e Base não usam. Sem relevo, o fator é 1 (`HEIGHT.dmg` em `config.js`, `heightMul` em `combat.js`).
 - **Catapulta:** quem está a até **1,2 casa** do alvo também leva metade do dano. A Bombarda não tem área.
 - **Arqueiro a cavalo:** recarregando e com inimigo corpo a corpo a até **1,8 casa**, recua (para trás ou de lado) em vez de ficar parado.
 
@@ -156,5 +160,22 @@ O grupo anda por um caminho só, a 90% da velocidade do mais lento, e sai andand
 | Médio | 96×96 | 120 | 40 | 0,32 |
 | Grande | 192×192 | 200 | 64 | 0,25 |
 
-- O mapa é gerado aleatoriamente (lagos, matas), mas **espelhado**: perto de cada Base há os mesmos frutos, ouro, matas e pedra (4 blocos atrás de cada Base). No meio, ouro, frutas e pedra se repetem por blocos de 48 e também são espelhados. Ou seja, os dois lados têm exatamente os mesmos recursos.
+- O mapa é gerado pela semente (lagos, matas, conforme o tipo), mas **espelhado**: perto de cada Base há os mesmos frutos, ouro, matas e pedra (4 blocos atrás de cada Base). No meio, ouro, frutas e pedra se repetem por blocos de 48 e também são espelhados. Ou seja, os dois lados têm exatamente os mesmos recursos.
 - Abaixo do zoom 0,4 (só no Médio e no Grande) as unidades viram bonecos simples para o jogo ficar leve.
+
+### Tipos de mapa
+
+Escolhido na tela inicial junto do tamanho (`MAP_TYPES` em `js/map.js`). A água é a média de 6 sementes medida no código da v0.84.0 (varia de mapa para mapa); detalhes de código do mapa e de cada tipo em [08-modos-e-controles.md](08-modos-e-controles.md).
+
+| Tipo | Letra | Como é | Água 48 / 96 / 192 |
+|---|---|---|---|
+| Lagos | — | o mapa de sempre (não mudou desde as versões antigas) | 12% / 18% / 19% |
+| Planície | A | aberta, poucas poças (lago mínimo de 15 casas) e mata esparsa | 4% / 5% / 5% |
+| Deserto | D | chão de areia com manchas de grama (mínimo 25 casas), quase sem água, recursos poucos e mais longe, árvores de deserto | 0,4% / 0,2% / 0,3% |
+| Rio | R | um rio com meandros entre as Bases, com pontes prontas; lagos de 5 a 20 casas; no 192 há 2 rios extras | 11% / 8% / 15% |
+| Relevo | H | platôs com paredão e rampas (1 nível; 2 níveis nos mapas médio e grande); dá bônus de altura | 2% / 3% / 3% |
+| Mar (6 formas, em teste) | S, M, C, B, E, N | água que nasce na borda do mapa; permite Doca e pesca | de 13% (Estreito) a 38% (Península) |
+
+- **Relevo:** o topo de um platô tem 1 nível de altura (ou 2). O **paredão** em volta é rocha bloqueada (ninguém passa nem constrói) e as **rampas** de 3 casas que cortam o paredão são andáveis, e nelas só se constrói muralha e portão. Recursos e árvores podem estar no topo. O bônus de altura de combate está em "Combate" acima.
+- **Ponte** (Rio): casa andável já pronta no mapa; só muralha e portão podem ser construídos nela.
+- **Mar:** pesca com Doca e Barco de pesca (ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Só a água grande (mar de 20+ casas ou lago/rio fechado de 60+) tem cardume.

@@ -12,6 +12,8 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Casa (`house`) | Economia | I | 30 madeira | 12 | 300 | 2×2 | 5 | 5 |
 | Fazenda (`farm`) | Economia | I | 60 madeira | 10 | 200 | 2×2 | — | 5 |
 | Depósito (`store`) | Economia | I | 60 madeira | 15 | 350 | 2×2 | — | 5 |
+| Moinho (`mill`) | Economia | II | 100 madeira | 20 | 400 | 2×2 | — | 5 |
+| Doca (`dock`) | Economia | II | 120 madeira | 25 | 600 | 3×3 (em terra, encostada na água grande) | — | 5 |
 | Posto avançado (`outpost`) | Economia | II | 100 madeira + 50 pedra | 30 | 600 (840 com Estacada) | 3×3 | — | 8 |
 | Mina (`mine`) | Economia | II | 75 madeira | 15 | 300 | 1×1 (em cima da jazida) | — | 5 |
 | Serraria (`sawmill`) | Economia | II | 100 madeira | 20 | 400 | 2×2 (em cima de 4 árvores) | — | 5 |
@@ -52,13 +54,13 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 ### Fazenda
 - 1 fazendeiro por vez; dá para andar por cima. Rende 300 de comida por plantio (400 com Arado, 500 com Arado + Rotação de culturas). Replanta sozinha por 60 de madeira; sem madeira, some. Não pode ser espelhada.
 
-### Doca e pesca (v0.80.0)
+### Doca e pesca
 
 - **Doca**: Era II, 120 de madeira, 3×3, 600 de vida, 25 s de obra, no máximo 3. Vai em terra, encostada (lado a lado, sem contar as quinas) em **água grande** com pelo menos 3 casas de água livre em volta. Recebe comida (como Depósito) e treina o **Barco de pesca**.
 - **Água grande**: mar (água ligada à borda do mapa) com 20+ casas, ou lago/rio fechado com 60+ casas (`FISH` em `config.js`). Só nela nascem cardumes e só nela dá para construir Doca.
 - **Barco de pesca**: 60 de madeira, 12 s, 60 de vida, velocidade 2,0, 1 de população, visão 7. Só anda na água (busca de caminho própria em `js/pesca.js`), não luta e ninguém o ataca (não há combate naval). Pesca 1 de comida a cada 0,5 s, carrega 20 e entrega na Doca; sozinho ele procura o cardume mais perto e repete. Ordens: clicar no cardume = pescar, na água = navegar, na Doca (com carga) = entregar; Parar o deixa parado.
-- **Cardume**: 350 de comida, finito, nasce a 2–7 casas da margem (em pares espelhados no começo), cerca de 1 por 45 casas de água grande (teto de 8 por corpo d'água no 48). Quando falta cardume, um novo surge em **outro** ponto da mesma água depois de 60 a 180 s (sorteado). A IA não pesca e não constrói Doca. Aldeão não pesca.
-- **Pesquisas da Doca (v0.81.0)**: Redes de linho, Casco largo e Velas de pano (ver `05-pesquisas.md`); cada uma muda o desenho do barco (rede a bordo, casco mais largo, vela maior com vela de proa) e a Doca ganha redes secando nas estacas. **v0.83.0:** Viveiro (cercado de estacas ao lado do píer) e Pesca de arrasto (guincho e rede na popa do barco). Cardume é de todos: vale a pesquisa de quem a tiver (`fishTech`). O arrasto não muda os cardumes que já existem nem a velocidade de pesca. Barcos não se sobrepõem (v0.80.2).
+- **Cardume**: 350 de comida, finito, nasce a 2–7 casas da margem (em pares espelhados no começo), cerca de 1 por 45 casas de água grande (teto de 8, 16 e 32 por corpo d'água nos mapas 48, 96 e 192). Quando falta cardume, um novo surge em **outro** ponto da mesma água depois de 60 a 180 s (sorteado). A IA não pesca e não constrói Doca. Aldeão não pesca.
+- **Pesquisas da Doca**: Redes de linho, Casco largo e Velas de pano (ver `05-pesquisas.md`); cada uma muda o desenho do barco (rede a bordo, casco mais largo, vela maior com vela de proa) e a Doca ganha redes secando nas estacas. Também Viveiro (cercado de estacas ao lado do píer) e Pesca de arrasto (guincho e rede na popa do barco). Cardume é de todos: vale a pesquisa de quem a tiver (`fishTech`). O arrasto não muda os cardumes que já existem nem a velocidade de pesca. Barcos não se sobrepõem (v0.80.2).
 
 ### Moinho
 - Era II, 100 de madeira, 2×2, 400 de vida, obra de 20 s. Vai em terreno livre; pode ser espelhado (R).

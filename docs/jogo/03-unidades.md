@@ -18,6 +18,7 @@
 | Lanceiro a cavalo (`lancer`) | Estábulo | IV | 70 comida + 60 ouro | 22 | 100 | 2,4 | 6 (+18 na carga) | 1 | 1,3 | 7 | — |
 | Campeão (`champion`) | Cidadela | IV | 140 comida + 160 ouro | 35 | 220 | 1,65 | 13 | 1 | 1,0 | 7 | +6 vs Arqueiro, Besteiro e Arcabuzeiro |
 | Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro e Arqueiro a cavalo |
+| Barco de pesca (`fishboat`) | Doca | II | 60 madeira | 12 | 60 | 2,0 | 0 | — | — | 7 | — |
 | Curandeiro (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
 | Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
 | Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |
@@ -64,6 +65,9 @@ Atira a 4 casas e **recua** de quem luta de perto enquanto recarrega. Forte cont
 ### Elites (Campeão e Cavaleiro real)
 Versões fortes das tropas comuns, feitas na Cidadela. **No máximo 5 vivas de cada tipo por time**, contando as que ainda estão na fila (o botão mostra "n/5"). Valem a Forja e a Armadura do Ferreiro e (o Cavaleiro real) as Ferraduras. O Cavaleiro real tem a mesma carga do Lanceiro a cavalo (+28, corre 3 casas, descansa 8 s). Contras: cerco e tiro em massa para o Campeão; Lanceiro, Balista, Besteiro e Arcabuzeiro para o Cavaleiro real. Números são palpites da v0.70.0, a calibrar.
 
+### Barco de pesca
+Só anda na água e não luta; ninguém o ataca (não há combate naval), então as pesquisas de combate não fazem diferença para ele. Pesca cardume e leva a comida à Doca; pesquisas dele ficam na Doca (Redes de linho, Casco largo, Velas de pano, Viveiro, Pesca de arrasto; ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Não conta como tropa (`support`).
+
 ### Curandeiro
 Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais). Com o Curandeiro selecionado, clique direito numa tropa ferida para mandar curar.
 
@@ -80,16 +84,20 @@ Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de per
 | Aldeão | — | — | — | Carrinho de mão, Carroça (velocidade e carga) |
 | Explorador | ✔ (é corpo a corpo) | — | ✔ | — |
 | Lanceiro | ✔ | — | ✔ | Lança longa (+15 vida), Treino de recrutas |
-| Arqueiro | — | ✔ | ✔ | Arco longo (+1 alcance), Treino de recrutas |
-| Arcabuzeiro | — | ✔ | ✔ | Treino de recrutas |
+| Espadachim | ✔ | — | ✔ | Treino de recrutas |
+| Arqueiro | — | ✔ | ✔ | Arco longo (+1 alcance) |
+| Besteiro | — | ✔ | ✔ | — |
+| Arcabuzeiro | — | ✔ | ✔ | — |
 | Cavaleiro | ✔ | — | ✔ | Ferraduras (+15% vel.), Barda (+20 vida) |
 | Arqueiro a cavalo | — | ✔ | ✔ | Ferraduras |
 | Lanceiro a cavalo | ✔ | — | ✔ | Ferraduras |
+| Campeão | ✔ | — | ✔ | Couraça de elite (+25% vida), Lâminas de elite (+20% dano) |
+| Cavaleiro real | ✔ | — | ✔ | Ferraduras, Couraça de elite, Lâminas de elite (+20% dano e carga) |
 | Curandeiro | — | — (não ataca) | ✔ | Ervas medicinais (cura ×1,5) |
 | Catapulta | — | — | ✔ | Contrapeso (+1 alcance) |
 | Bombarda | — | — | ✔ | — |
 
-A regra no código é: Forja vale para todo corpo a corpo que não é aldeão nem cerco; Flechas de ferro vale para todo o resto que não é aldeão nem cerco; Cota de malha vale para toda unidade que não é aldeão. Por isso o Explorador ganha Forja e o Arcabuzeiro ganha Flechas de ferro (os textos do jogo dizem isso desde a v0.44.1).
+A regra no código é: Forja vale para todo corpo a corpo que não é aldeão nem cerco; Flechas de ferro vale para todo o resto que não é aldeão nem cerco; Cota de malha vale para toda unidade que não é aldeão. Por isso o Explorador ganha Forja e o Arcabuzeiro e o Besteiro ganham Flechas de ferro (os textos do jogo dizem isso desde a v0.44.1). **Treino de recrutas** só acelera o **Quartel** (Lanceiro e Espadachim); o Campo de arqueiros, o Estábulo e a Cidadela não ganham nada dele.
 
 ## Aparência por era
 

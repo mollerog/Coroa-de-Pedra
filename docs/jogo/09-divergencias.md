@@ -19,6 +19,15 @@ Pontos em que o código, os textos do jogo e o README não batiam, achados ao mo
 3. **Cancelar portão em obra deixava buraco.** O portão destrói a peça de muralha ao ser colocado; agora a fundação guarda a peça (`b.under`) e o cancelamento a devolve (`restoreUnder` em `js/buildings.js`).
 4. **Fundação empurrava unidades para qualquer lado.** `createFoundation` mandava quem estava no lote para uma casa livre sorteada em volta, que podia ficar do outro lado da muralha. Agora vai para a casa livre mais perto da unidade; no empate, para o lado da Base dela (`pushOutTile`).
 
+## Achados na atualização para a v0.84.0 (só documentação; o código não foi mexido)
+
+1. **Treino de recrutas só vale para o Quartel.** Desde que o Campo de arqueiros tirou Arqueiro e Arcabuzeiro do Quartel (v0.68.0), a pesquisa só acelera Lanceiro e Espadachim (`buildings.js`: `b.type === 'barracks'`). A documentação antiga listava o Arqueiro e o Arcabuzeiro entre os beneficiados; corrigido em `03-unidades.md`.
+2. **Texto de Ferraduras diz só três unidades.** A descrição no jogo fala em "Cavaleiro, Arqueiro e Lanceiro a cavalo", mas o código (`movement.js`) vale para todo `mounted`, então o **Cavaleiro real** também ganha os 15%. É só o texto que está incompleto.
+3. **Avisos de era (`unlocks`) incompletos.** O da Era II não cita Campo de arqueiros, Torre de vigia, Moinho, Serraria, Doca nem Posto avançado; o da Era III não cita Espadachim, Besteiro nem Oficina de cantaria (`AGES` em `config.js`). A tabela de `04-eras.md` está completa.
+4. **Nome "Poço de ouro" só no menu.** O tipo interno continua `deepmine` e o comentário no código ainda fala "Mina profunda".
+5. **Comentário do Relevo desatualizado.** O comentário de `MAP_TYPES.hills` em `js/map.js` diz "sem bônus de altura", mas o bônus existe desde a v0.84.0.
+6. **Mapas de Mar são "em teste".** As seis formas aparecem no menu, mas o plano da pesca ainda tem decisões em aberto; números de água medidos em 6 sementes por tamanho.
+
 ## Em aberto
 
 - **Explorador não é "montado".** O desenho e o texto falam em cavaleiro leve, mas ele não leva o bônus contra montados (Lanceiro, Arcabuzeiro, Balista) nem ganha Ferraduras. Parece intencional (é unidade de visão, não de combate), por isso não foi mexido. Se for para mudar, é decisão de balanceamento.

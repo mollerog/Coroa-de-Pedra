@@ -1,6 +1,6 @@
 # Coroa de Pedra · Documentação do jogo
 
-Referência completa do jogo, tirada do código da **v0.44.1**. Todos os números vêm de `js/config.js` e das regras em `js/*.js`; nada aqui foi estimado. Quando o código mudar, estes arquivos precisam ser atualizados junto (ver "Como manter").
+Referência completa do jogo, tirada do código da **v0.84.0**. Todos os números vêm de `js/config.js` e das regras em `js/*.js`; nada aqui foi estimado. Quando o código mudar, estes arquivos precisam ser atualizados junto (ver "Como manter").
 
 ## O jogo em uma frase
 
@@ -10,14 +10,14 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 
 | Arquivo | Assunto |
 |---|---|
-| [01-mecanicas.md](01-mecanicas.md) | Recursos, coleta, população, obras, conserto, derrubar, combate, cura, névoa, formações, mapas, vitória |
-| [02-construcoes.md](02-construcoes.md) | Todas as construções: números, função, regras de cada tipo e como o desenho muda por era |
+| [01-mecanicas.md](01-mecanicas.md) | Recursos (incluindo pesca), coleta, população, obras, conserto, derrubar, combate (posturas e bônus de altura), cura, névoa, formações, tamanhos e tipos de mapa, vitória |
+| [02-construcoes.md](02-construcoes.md) | Todas as construções (incluindo Doca e pesca, Moinho, Serraria, Posto avançado, Torre de vigia, Biblioteca, Cantaria, Cidadela): números, função, regras de cada tipo e como o desenho muda por era |
 | [03-unidades.md](03-unidades.md) | Todas as unidades: números, habilidades, contras e quais pesquisas valem para cada uma |
 | [04-eras.md](04-eras.md) | As 5 eras: custo, tempo, Base em cada era e o que cada uma libera |
 | [05-pesquisas.md](05-pesquisas.md) | Ferreiro (3 níveis) e pesquisas da cidade (Base, Depósito, Quartel, Estábulo, Capela, Oficina) |
 | [06-azul-e-vermelho.md](06-azul-e-vermelho.md) | Tudo o que muda entre o time Azul e o Vermelho (regras, IA, visual) |
 | [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md) | Como a IA pensa e a tabela completa das dificuldades |
-| [08-modos-e-controles.md](08-modos-e-controles.md) | Modos de jogo (incluindo os de Debug), controles de PC e celular, salvar |
+| [08-modos-e-controles.md](08-modos-e-controles.md) | Modos de jogo (incluindo os de Debug), tipos de mapa e código do mapa, controles de PC e celular, salvar, app offline |
 | [09-divergencias.md](09-divergencias.md) | Pontos em que o código, os textos do jogo e o README antigo não batem |
 
 ## Convenções
@@ -29,6 +29,6 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 
 ## Como manter
 
-- Valores de unidades, prédios, pesquisas, eras e dificuldades: `js/config.js` (`UNITS`, `BUILDINGS`, `TECHS`, `CITY_TECHS`, `AGES`, `DIFFICULTY`, `SIGHT`, `MARKET`, `MINE`, `DEEP_MINE`).
+- Valores de unidades, prédios, pesquisas, eras e dificuldades: `js/config.js` (`UNITS`, `BUILDINGS`, `TECHS`, `CITY_TECHS`, `AGES`, `DIFFICULTY`, `SIGHT`, `MARKET`, `MINE`, `DEEP_MINE`, `FISH`, `HEIGHT`, `ELITE`, `LIBRARY`, `OUTPOST`, `WATCH`, `MILL`, `SAW`, `STANCE`). Tipos de mapa: `MAP_TYPES` em `js/map.js`.
 - Fórmulas de combate: `js/combat.js` (`attackOf`, `updateBuildingDefense`). Coleta, obra e conserto: `js/units.js`. Eras, pesquisas, mercado e colocação: `js/buildings.js`. IA: `js/enemy.js` e `js/intel.js`.
 - As tabelas de números foram geradas lendo `js/config.js` diretamente, para evitar erro de cópia.

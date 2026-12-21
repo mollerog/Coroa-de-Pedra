@@ -21,10 +21,10 @@ O alcance da Base é medido do centro dela e ganha +1,5 (e +1 com Seteiras), com
 | Era | Construções | Unidades | Pesquisas |
 |---|---|---|---|
 | I | Casa, Fazenda, Depósito, Paliçada | Aldeão, Explorador | — |
-| II | Quartel, Ferreiro, Torre, Portão de madeira, Portão largo de madeira, Mina, Mercado, Moinho | Lanceiro, Arqueiro | Ferreiro nível 1; Carrinho de mão, Machado duplo, Mineração, Arado |
-| III | Estábulo, Capela, Biblioteca, Oficina de cantaria, Muralha de pedra, Portão de pedra, Portão largo de pedra | Cavaleiro, Arqueiro a cavalo, Curandeiro | Ferreiro nível 2; Mó de pedra, Seteiras, Muralhas de pedra, Serra de arco, Poço escorado, Treino de recrutas, Ferraduras, Ervas medicinais, Lança longa, Alvenaria reforçada I |
-| IV | Oficina de cerco, Balista, Poço de ouro, Pedreira profunda | Lanceiro a cavalo, Catapulta | Ferreiro nível 3; Moinho de vento, Carroça, Arco longo, Rotação de culturas, Barda, Alvenaria reforçada II, Argamassa rápida |
-| V | — | Arcabuzeiro, Bombarda | Contrapeso, Alvenaria reforçada III |
+| II | Quartel, Campo de arqueiros, Ferreiro, Torre, Torre de vigia, Portão de madeira, Portão largo de madeira, Mina, Mercado, Moinho, Serraria, Doca, Posto avançado | Lanceiro, Arqueiro, Barco de pesca | Ferreiro nível 1; Carrinho de mão, Machado duplo, Mineração, Arado, Redes de linho |
+| III | Estábulo, Capela, Biblioteca, Oficina de cantaria, Muralha de pedra, Portão de pedra, Portão largo de pedra | Espadachim, Besteiro, Cavaleiro, Arqueiro a cavalo, Curandeiro | Ferreiro nível 2; Mó de pedra, Seteiras, Muralhas de pedra, Serra de arco, Poço escorado, Treino de recrutas, Lança longa, Ferraduras, Ervas medicinais, Serra de vaivém, Galerias, Copistas, Letras de câmbio, Estacada, Atalaia alta, Casco largo, Alvenaria reforçada I |
+| IV | Oficina de cerco, Balista, Poço de ouro, Pedreira profunda, Cidadela | Lanceiro a cavalo, Catapulta, Campeão | Ferreiro nível 3; Moinho de vento, Carroça, Arco longo, Rotação de culturas, Barda, Serra hidráulica, Veio rico, Couraça de elite, Copistas II, Sino de alarme, Velas de pano, Viveiro, Alvenaria reforçada II, Argamassa rápida |
+| V | — | Arcabuzeiro, Bombarda, Cavaleiro real | Contrapeso, Lâminas de elite, Luneta, Pesca de arrasto, Alvenaria reforçada III |
 
 O aviso que o jogo mostra ao subir de era (campo `unlocks`) é um resumo desta tabela.
 
