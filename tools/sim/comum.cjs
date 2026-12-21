@@ -44,9 +44,9 @@ async function abrir(browser, { semente, mapa, tipo }) {
 
 // Roda `partidas` partidas (semente, semente+1, ...) com no máximo `paralelo` ao mesmo tempo
 // letra do tipo de mapa no código (vazio = Lagos)
-const TIPO_LETRA = { '': '', lakes: '', plains: 'A-', desert: 'D-', river: 'R-' };
+const TIPO_LETRA = { '': '', lakes: '', plains: 'A-', desert: 'D-', river: 'R-', hills: 'H-' };
 async function rodar({ partidas, paralelo, semente, mapa, tipo }, jogar) {
-  if (!((tipo || '') in TIPO_LETRA)) throw new Error('--tipo: lakes, plains, desert ou river');
+  if (!((tipo || '') in TIPO_LETRA)) throw new Error('--tipo: lakes, plains, desert, river ou hills');
   if (!LETRA[mapa]) throw new Error('--mapa tem que ser 48, 96 ou 192');
   const browser = await chromium.launch();
   const out = new Array(partidas);
