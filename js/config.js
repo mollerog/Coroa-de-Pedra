@@ -326,6 +326,8 @@ export const BUILDINGS = {
 };
 
 // Elites (Cidadela): limite de vivas por tipo e por time (conta a fila), +vida da Couraça, +dano das Lâminas
+// Bônus de altura (Relevo): cada nível de diferença entre atacante e alvo muda o dano em 20% (máx. ±2 níveis)
+export const HEIGHT = { dmg: 0.2 };
 export const ELITE = { cap: 5, hp: 0.25, dmg: 0.20 };
 
 // Reforço sem derrubar: a peça de madeira vira de pedra (paga só a diferença)

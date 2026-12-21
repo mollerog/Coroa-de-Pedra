@@ -1,11 +1,12 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES, ELITE, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
+import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
 import { G, tileIndex, cityOn, aiTeam } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
+import { elevAt, hasRelief } from './relief.js';
 import { toast } from './ui.js';
 import { raid } from './enemy.js';
 import { sfx } from './audio.js';
@@ -86,7 +87,16 @@ export function attackOf(u, target) {
   if (target && target.kind === 'b' && d.vsBuilding) dmg += d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
-  return Math.max(1, dmg - armorOf(target));
+  return Math.max(1, Math.round(dmg * heightMul(u, target)) - armorOf(target));
+}
+
+// Altura: quem bate de cima causa mais dano, quem bate de baixo causa menos (só com relevo)
+const posOf = e => e.size ? [e.x + e.size / 2, e.y + e.size / 2] : [e.x, e.y];
+export function heightMul(u, target) {
+  if (!target || !hasRelief()) return 1;
+  const [ax, ay] = posOf(u), [tx, ty] = posOf(target);
+  const diff = Math.round(elevAt(ax, ay)) - Math.round(elevAt(tx, ty));
+  return diff ? 1 + HEIGHT.dmg * Math.max(-2, Math.min(2, diff)) : 1;
 }
 
 // Está marchando para lutar? (atacante da IA ou "atacar movendo" do jogador)
