@@ -303,10 +303,10 @@ export const BUILDINGS = {
   // Pronta: a jazida rende +50% e o seu time tira dela 25% mais rápido (ver MINE).
   // Acaba junto com a jazida.
   mine:     { name: 'Mina',              hp: 300,  size: 1, cost: { wood: 75 }, buildTime: 15, age: 2, onOre: ['gold', 'stone'] },
-  // Mina profunda (Era IV): poço em qualquer lugar livre. Ouro sem fim, mas cada aldeão
+  // Poço de ouro (tipo deepmine, Era IV): poço em qualquer lugar livre. Ouro sem fim, mas cada aldeão
   // tira na metade do ritmo (ver DEEP_MINE). Até 3 aldeões por mina, no máximo 2 por jogador.
   deepmine: { name: 'Poço de ouro', short: 'Poço de ouro', hp: 600,  size: 2, cost: { wood: 200, stone: 150 }, buildTime: 35, age: 4, deep: true, gives: 'gold', max: 2 },
-  // Pedreira profunda: o mesmo da Mina profunda, mas dá pedra sem fim (pedido do usuário).
+  // Pedreira profunda: o mesmo do Poço de ouro, mas dá pedra sem fim (pedido do usuário).
   deepquarry: { name: 'Pedreira profunda', short: 'Pedreira', hp: 600, size: 2, cost: { wood: 250, gold: 100 }, buildTime: 35, age: 4, deep: true, gives: 'stone', max: 2 },
   // Moinho: as Fazendas suas que encostam nele (também na diagonal, até 8) são colhidas mais rápido (ver MILL).
   // Serraria: vai EM CIMA de 4 árvores vivas em quadrado (onTree), sem ocupar as casas; as 4 árvores passam de 100 para 300 de madeira (uma vez
@@ -363,7 +363,7 @@ export const CITY_TECHS = {
   longbow: { name: 'Arco longo', short: 'Arco longo', at: 'archery', icon: 'longbow', age: 4, time: 45, cost: { wood: 200, gold: 150 },
     desc: 'Arqueiros atiram 1 casa mais longe.' },
   horseshoe: { name: 'Ferraduras', short: 'Ferraduras', at: 'stable', icon: 'horseshoe', age: 3, time: 35, cost: { food: 150, gold: 100 },
-    desc: 'Toda a cavalaria (Cavaleiro, Arqueiro e Lanceiro a cavalo) 15% mais rápida.' },
+    desc: 'Toda a cavalaria (Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo e Cavaleiro real) 15% mais rápida.' },
   herbs:   { name: 'Ervas medicinais', short: 'Ervas', at: 'chapel', icon: 'herbs', age: 3, time: 30, cost: { food: 100, gold: 100 },
     desc: 'Curandeiro e Capela curam 50% mais.' },
   pitsaw: { name: 'Serra de vaivém', short: 'Vaivém', at: 'sawmill', icon: 'pitsaw', age: 3, time: 35, cost: { wood: 150, gold: 75 },
@@ -430,9 +430,9 @@ export const CITY_TECHS = {
 export const AGES = [
   { name: 'Era do Acampamento', short: 'Era I',   base: { name: 'Acampamento', hp: 800 } },
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 200 },                        time: 25,
-    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Ferreiro, Torre, Portões de madeira, Mina, Mercado e pesquisas de coleta' },
+    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Campo de arqueiros, Ferreiro, Torre, Torre de vigia, Portões de madeira, Mina, Mercado, Moinho, Serraria, Doca, Posto avançado e pesquisas de coleta' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, stone: 100, gold: 100 }, time: 40,
-    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Curandeiro, Biblioteca, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, novas pesquisas e nível 2 do Ferreiro' },
+    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Espadachim, Besteiro, Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Curandeiro, Biblioteca, Oficina de cantaria, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, novas pesquisas e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, stone: 200, gold: 200 }, time: 55,
     base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Cidadela e Campeão, Lanceiro a cavalo, Oficina de cerco/Catapulta, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, stone: 300, gold: 400 }, time: 70,

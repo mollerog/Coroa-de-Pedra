@@ -86,7 +86,7 @@ export const MAP_TYPES = {
   // no mapa, em pares espelhados. Poças pequenas no resto.
   river: { name: 'Rio', hint: 'rio com pontes no meio', letter: 'R', waterGrid: 9, water: 0.1, minLake: 5, forestGrid: 10, forest: 0.68, stray: 0.006, river: true },
   // Relevo: platôs de 1 nível (grandes e pequenos) com paredão em volta e rampas; entre eles ficam
-  // ravinas. Só desenho e passagem (sem bônus de altura). Ver relief.js. Simétrico no Justo.
+  // ravinas. Altura também muda o dano (HEIGHT em config.js). Ver relief.js. Simétrico no Justo.
   hills: { name: 'Relevo', hint: 'platôs, paredões e rampas', letter: 'H', waterGrid: 8, water: 0.12, minLake: 10, forestGrid: 10, forest: 0.7, stray: 0.006,
     relief: { grid: 3, big: 0.64, smallGrid: 7, small: 0.83, up: { grid: 4, big: 0.45, smallGrid: 9, small: 0.7 } } },
   // MAR (teste da etapa 1): água que nasce na BORDA do mapa (nunca cercada de terra: isso
