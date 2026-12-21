@@ -96,6 +96,7 @@ export const infinite = () => infinityLevel() || cheat('infinite');
 // kind = 'train' | 'build' | 'research': ligado no Debug mestre, termina no quadro seguinte
 export const turbo = (team, kind) => kind && cheat(kind, team) ? 1e9 : team === 0 && infinityLevel() ? DEBUG_SPEED : 1;
 export const cityOn = (team, t) => !!(G.cityTech && G.cityTech[team] && G.cityTech[team][t]);
+export const fishTech = tech => cityOn(0, tech) || cityOn(1, tech);   // cardume é de todos: vale a pesquisa de quem tiver (a IA não pesca)
 export const fishCarry = team => cityOn(team, 'hull') ? FISH.carryHull : FISH.carry;   // carga do barco de pesca
 
 // Visão de um prédio (casas): a Torre de vigia pronta sobe com Atalaia alta e Luneta

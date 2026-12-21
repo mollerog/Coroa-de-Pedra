@@ -419,6 +419,19 @@ const ACTION_ICONS = {
     g.fillStyle = '#a3815a'; g.beginPath(); g.moveTo(6, 56); g.lineTo(122, 48); g.lineTo(118, 62); g.lineTo(10, 70); g.closePath(); g.fill(); g.stroke();
     g.strokeStyle = '#e7b53c'; g.lineWidth = 4; g.beginPath(); g.moveTo(40, 38); g.lineTo(12, 38); g.moveTo(26, 28); g.lineTo(26, 48); g.stroke();
   },
+  nursery: g => {
+    g.fillStyle = '#9fc7d6'; g.beginPath(); g.ellipse(64, 80, 54, 26, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#6a4a28'; g.lineWidth = 6; g.lineCap = 'round';
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = 64 + Math.cos(a) * 44, y = 80 + Math.sin(a) * 20; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 26); g.stroke(); }
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(64, 78, 14, 6, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(78, 78); g.lineTo(90, 70); g.lineTo(90, 86); g.fill();
+  },
+  trawl: g => {
+    g.fillStyle = '#6b4a2c'; g.beginPath(); g.moveTo(8, 30); g.lineTo(60, 30); g.lineTo(52, 62); g.lineTo(14, 62); g.closePath(); g.fill();
+    g.strokeStyle = '#d6c9a2'; g.lineWidth = 3; g.fillStyle = 'rgba(214,201,162,.35)';
+    g.beginPath(); g.moveTo(50, 40); g.lineTo(122, 28); g.lineTo(122, 110); g.lineTo(46, 70); g.closePath(); g.fill(); g.stroke();
+    for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(50 + i * 14, 38 - i * 2); g.lineTo(46 + i * 15, 70 + i * 8); g.stroke(); }
+    g.fillStyle = '#d9eef5'; for (const [x, y] of [[96, 70], [106, 86], [90, 90]]) { g.beginPath(); g.ellipse(x, y, 7, 3, 0.3, 0, Math.PI * 2); g.fill(); }
+  },
   sails: g => {
     g.strokeStyle = '#5a4128'; g.lineWidth = 5; g.beginPath(); g.moveTo(52, 12); g.lineTo(52, 100); g.stroke();
     g.fillStyle = '#efe4c8'; g.strokeStyle = '#6a4a28'; g.lineWidth = 3; g.beginPath(); g.moveTo(56, 14); g.lineTo(56, 84); g.lineTo(108, 76); g.closePath(); g.fill(); g.stroke();

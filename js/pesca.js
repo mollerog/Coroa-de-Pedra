@@ -11,7 +11,7 @@
 // do chão (G.tile) e a hora do próximo cardume é sorteada de novo.
 // =====================================================================
 import { FISH, MAP_SIZE, UNITS } from './config.js';
-import { G, cityOn, fishCarry, tileIndex, inBounds, resourcesOf, aiTeam, aiOf } from './state.js';
+import { G, cityOn, fishCarry, fishTech, tileIndex, inBounds, resourcesOf, aiTeam, aiOf } from './state.js';
 import { addResource, removeResource } from './entities.js';
 import { toast } from './ui.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
@@ -100,14 +100,14 @@ export function updateFish(dt) {
   const w = waterBodies();
   const lacking = w.list.filter(b => b.ok && fishIn(w, b) < targetOf(b));
   if (!lacking.length) { G.fishT = null; return; }
-  const [a, c] = FISH.regrow;
+  const [a, c] = fishTech('nursery') ? FISH.regrowNursery : FISH.regrow;
   if (G.fishT == null) { G.fishT = G.time + a + Math.random() * (c - a); return; }
   if (G.time < G.fishT) return;
   G.fishT = null;
   const body = lacking[Math.floor(Math.random() * lacking.length)], N = MAP_SIZE;
   for (let t = 0; t < 60; t++) {
     const i = body.tiles[Math.floor(Math.random() * body.tiles.length)], x = i % N, y = (i - x) / N;
-    if (fishSpot(w, x, y)) { redrawMinimapTiles(addResource('fish', x, y)); return; }
+    if (fishSpot(w, x, y)) { const r = addResource('fish', x, y); if (fishTech('trawl')) r.amount = FISH.bigAmount; redrawMinimapTiles(r); return; }
   }
 }
 

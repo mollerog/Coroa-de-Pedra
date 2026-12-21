@@ -331,6 +331,11 @@ function drawFishBoat(u, color, era) {
     if (top) { circle(-L + 1, -9, 1.7, '#ffe9a0'); ctx.strokeStyle = '#d8b25a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-L + 1, -4); ctx.lineTo(-L + 1, -8); ctx.stroke(); }
     else poly([[2, -26], [2, -21.5], [-4, -23.8]], color);
   }
+  if (cityOn(u.team, 'trawl')) {   // Pesca de arrasto: guincho na popa e rede puxada atrás
+    poly([[-L + 1, -3], [-L - 7, -1], [-L - 11, 2.5], [-L - 4, 4]], '#cdbf94'); poly([[-L - 3, -0.6], [-L - 7, 2.5]], '#8a7a54');
+    ctx.strokeStyle = '#8a7a54'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-L - 2, 0.2); ctx.lineTo(-L - 8, -0.2); ctx.moveTo(-L - 2, 2.2); ctx.lineTo(-L - 9, 2); ctx.stroke();
+    poly([[-L + 1, -9], [-L + 5, -9], [-L + 5, -4.5], [-L + 1, -4.5]], '#4a3622'); circle(-L + 3, -9.5, 2.2, '#7a6040');
+  }
   if (nets && !big) poly([[-L + 1, -4.5], [-5, -6.5], [-5, -1.5], [-L + 3, 0.5]], '#d6c9a2');   // canoa: rede de linho a bordo
   if (u.carry > 0) for (let k = 0; k < Math.min(4, 1 + Math.floor(u.carry / 5)); k++) ellipse(-5 + k * 3.4, -5.5 - (k % 2), 2.6, 1.1, k % 2 ? '#9fc7d6' : '#d9eef5');   // peixe a bordo
 }
