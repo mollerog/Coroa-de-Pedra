@@ -77,7 +77,7 @@ export function buildingSig(b) {
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
-  if (b.type === 'dock') sig += '|k' + dockSide(b) + (cityOn(b.team, 'nets') ? 'n' : '');   // lado da água e redes secando
+  if (b.type === 'dock') sig += '|k' + dockSide(b) + (cityOn(b.team, 'nets') ? 'n' : '') + (cityOn(b.team, 'nursery') ? 'v' : '');   // lado da água e redes secando
   if (b.type === 'mill') sig += '|m' + (cityOn(b.team, 'windmill') ? 3 : cityOn(b.team, 'millstone') ? 2 : 1);   // velas por nível
   if (b.type === 'watch') sig += '|v' + (cityOn(b.team, 'spyglass') ? 3 : cityOn(b.team, 'lookout') ? 2 : 1) + (cityOn(b.team, 'bell') ? 'b' : '');   // visão e sino
   if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
@@ -96,7 +96,7 @@ export function drawBuildingCached(b) {
   const sig = style.cache && buildingSig(b);
   if (!sig) return drawBuilding(b);
   const s = b.size;
-  drawCached(b, sig, worldToScreen(b.x, b.y), [s * 32 + 6, 60 + s * 25, s * 32 + 6, s * 32 + 6], () => drawBuilding(b));
+  drawCached(b, sig, worldToScreen(b.x, b.y), b.type === 'dock' ? [s * 32 + 64, 60 + s * 25, s * 32 + 64, s * 32 + 64] : [s * 32 + 6, 60 + s * 25, s * 32 + 6, s * 32 + 6], () => drawBuilding(b));   // Doca: o píer passa do lote
 }
 
 function drawConstruction(b) {
@@ -892,6 +892,10 @@ function drawDock(b) {
     flag(p, era >= 4 ? 30 : 26, TC, G.time + b.id);
     if (era === 5) { const r = R(0.92, 4.6, 0.12, 0.12), q = worldToScreen(r[0] + 0.06, r[1] + 0.06); ellipse(q[0], q[1] - 13 * cam.zoom, 2.6 * cam.zoom, 2.6 * cam.zoom, '#ffe9a0'); }
     if (cityOn(team, 'nets')) { bx(0.96, 3.4, 0.05, 1.1, 5, SCAFFOLD, 4.5); bx(1.96, 3.4, 0.05, 1.1, 5, SCAFFOLD, 4.5); }   // Redes de linho secando nas estacas
+    if (cityOn(team, 'nursery')) {   // Viveiro: cercado de estacas na água, ao lado do píer
+      for (const [u, v] of [[2.3, 3.1], [2.9, 3.1], [2.3, 4.5], [2.9, 4.5]]) bx(u, v, 0.1, 0.1, 7, post, 0);
+      bx(2.3, 3.1, 0.6, 0.06, 2, SCAFFOLD, 4); bx(2.3, 4.54, 0.6, 0.06, 2, SCAFFOLD, 4); bx(2.3, 3.1, 0.06, 1.5, 2, SCAFFOLD, 4); bx(2.9, 3.1, 0.06, 1.5, 2, SCAFFOLD, 4);
+    }
     if (era >= 3) {   // guindaste: mastro e braço sobre a água
       bx(0.95, 3.05, 0.12, 0.12, 22, WOOD_DARK, 3);
       bx(0.95, 3.05, 0.12, 1.0, 2, WOOD_DARK, 22);

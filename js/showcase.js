@@ -139,7 +139,7 @@ export function montarVitrine(era = 1, manterCamera = false) {
   G.spectate = true; G.showcase = true;
   G.aiBlue = createAIState('normal'); G.aiBlue.res = G.res;
   G.ai.thinkTimer = G.aiBlue.thinkTimer = 1e12;
-  const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true, pitsaw: true, hydrosaw: true, galleries: true, richvein: true, lookout: true, bell: true, spyglass: true, stockade: true, copyist: true, copyist2: true, exchange: true, nets: true, hull: true, sails: true } : {};
+  const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true, pitsaw: true, hydrosaw: true, galleries: true, richvein: true, lookout: true, bell: true, spyglass: true, stockade: true, copyist: true, copyist2: true, exchange: true, nets: true, hull: true, sails: true, nursery: true, trawl: true } : {};
   G.cityTech = [{ ...tec }, { ...tec }];
   for (const t of G.tech) t.masonry = opcoes.pesquisas ? 3 : 0;   // Alvenaria reforçada nível III (talude) com Pesquisas ligado
   initIntel();

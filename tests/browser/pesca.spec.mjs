@@ -145,3 +145,46 @@ test('Pesca: Casco largo carrega 30, Redes pescam mais rápido e Velas aceleram 
   expect(r.work[1]).toBeLessThan(r.work[0]);
   expect(r.sail).toBeGreaterThan(1);
 });
+
+test('Pesca: Viveiro encurta a rebrota e Pesca de arrasto faz cardume novo nascer com 450 (Arrasto exige Casco largo)', async ({ jogo }) => {
+  await montar(jogo, 'P-J-C-6');
+  const r = await jogo.evaluate(async () => {
+    const { E, B, P, C, ok } = window.__p, G = window.game.G, S = await import('/js/state.js');
+    const [x, y] = ok[0], d = E.addBuilding('dock', x, y, 0, 2);
+    G.age[0] = 5; G.res.wood = G.res.gold = G.res.food = 9999; G.cityTech = G.cityTech || [{}, {}];
+    const semCasco = B.techProblem(d, 'city', 'trawl');
+    const a0 = S.fishTech('nursery');
+    G.cityTech[0].hull = true;
+    const comCasco = B.techProblem(d, 'city', 'trawl');
+    // rebrota: tira todos os cardumes e mede a hora sorteada em cada caso
+    const limpa = () => { G.resources = G.resources.filter(r => !r.dead); };
+    const hora = tech => {
+      G.cityTech[0].nursery = tech; G.fishT = null;
+      E.removeResource(G.resources.find(r => r.type === 'fish')); limpa();
+      const t0 = G.time; P.updateFish(2.1);
+      const h = G.fishT == null ? null : G.fishT - t0;
+      G.fishT = G.time - 1; P.updateFish(2.1);   // devolve o cardume
+      return h;
+    };
+    const comum = []; const viv = [];
+    for (let i = 0; i < 8; i++) { comum.push(hora(false)); viv.push(hora(true)); }
+    G.cityTech[0].nursery = false;
+    // cardume novo: força a hora e confere a comida
+    const novo = tech => {
+      G.cityTech[0].trawl = tech;
+      E.removeResource(G.resources.find(r => r.type === 'fish')); limpa();
+      G.fishT = G.time - 1; P.updateFish(2.1);
+      return G.resources.filter(r => r.type === 'fish').pop().amount;
+    };
+    const sem = novo(false), com = novo(true);
+    return { semCasco, comCasco, a0, comum, viv, sem, com, C: C.FISH.regrow };
+  });
+  expect(r.semCasco).not.toBe('');
+  expect(r.comCasco).toBe('');
+  expect(r.a0).toBe(false);
+  expect(Math.min(...r.comum)).toBeGreaterThanOrEqual(60 - 0.1);
+  expect(Math.max(...r.viv)).toBeLessThanOrEqual(120 + 0.1);
+  expect(Math.min(...r.viv)).toBeGreaterThanOrEqual(40 - 0.1);
+  expect(r.sem).toBe(350);
+  expect(r.com).toBe(450);
+});
