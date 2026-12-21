@@ -6,6 +6,7 @@
 import { G, cam, view, app, prefs, infinite, cheat } from './state.js';
 import { initFog, updateFog } from './fog.js';
 import { updateWatch } from './vigia.js';
+import { updateMon } from './monumento.js';
 import { updateFish, initFish, separateBoats } from './pesca.js';
 import { initIntel } from './intel.js';
 import { saveGame, loadGame, clearSave } from './save.js';
@@ -114,6 +115,7 @@ function updateGame(dt) {
   separateUnits(dt);
   if (G.freed) repathFreed();
   updateWatch(dt);
+  updateMon(dt);
   updateFish(dt);
   separateBoats(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);

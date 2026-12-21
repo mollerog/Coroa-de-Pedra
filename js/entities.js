@@ -8,6 +8,7 @@ import { G, tileIndex, cityOn, maxHpFor } from './state.js';
 import { isWall } from './relief.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
 import { showEndScreen, toast } from './ui.js';
+import { isMonument, monumentFell } from './monumento.js';
 
 // Marca (ou desmarca, com value = null) as casas ocupadas por e.
 // Construções "walkable" (fazenda) ocupam a casa mas não bloqueiam a passagem.
@@ -81,6 +82,7 @@ export function kill(e) {
     if (e.progress >= 1 && !e.walkable) G.effects.push({ kind: 'ruin', x: e.x, y: e.y, size: e.size, type: e.type, seed: e.id, era: e.era || (G.age ? G.age[e.team] : 1), t: 0, duration: RUIN_TIME });
     else G.effects.push({ kind: 'dust', x: e.x + e.size / 2, y: e.y + e.size / 2, t: 0, duration: 0.8 });
     redrawMinimapBase();
+    if (isMonument(e)) monumentFell(e);
     if (e.type === 'keep') showEndScreen(false);
     if (e.type === 'camp') showEndScreen(true);
   }

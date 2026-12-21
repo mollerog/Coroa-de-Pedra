@@ -3,7 +3,8 @@
 // =====================================================================
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, HP_TECH, BASE_GAP, OUTPOST } from './config.js';
 import { isWall, isRamp } from './relief.js';
-import { G, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
+import { isMonument, announceMonument } from './monumento.js';
+import { G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild, applyTiers } from './units.js';
@@ -48,7 +49,7 @@ export function updateBuilding(b, dt) {
     b.popWarned = true;
     return;
   }
-  b.queueTime += dt * turbo(b.team, 'train') * (b.type === 'barracks' && cityOn(b.team, 'drill') ? TECH_B.drill : 1);   // Treino de recrutas
+  b.queueTime += dt * turbo(b.team, 'train') * (b.type === 'barracks' && cityOn(b.team, 'drill') ? TECH_B.drill : 1) * (1 + monBonus(b.team, 'train'));   // Treino de recrutas, Monumento da Guerra
   if (b.queueTime < unit.time) return;
   const boat = UNITS[b.queue[0]].boat;   // barco nasce na água ao lado da Doca (sem ponto de reunião)
   const wet = boat ? launchTile(b) : null;
@@ -79,7 +80,7 @@ function updateAura(b, dt) {
   for (const u of G.units) {
     if (u.team !== b.team || u.hp >= u.maxHp || G.time - (u.lastHit ?? -99) < calm) continue;
     if (Math.hypot(u.x - cx, u.y - cy) > r + b.size / 2) continue;
-    u.hp = Math.min(u.maxHp, u.hp + hp * (cityOn(b.team, 'herbs') ? TECH_B.herbs : 1));
+    u.hp = Math.min(u.maxHp, u.hp + hp * (cityOn(b.team, 'herbs') ? TECH_B.herbs : 1) * (1 + monBonus(b.team, 'heal')));
     if (Math.random() < 0.35) G.effects.push({ kind: 'heal', x: u.x, y: u.y, t: 0, duration: 0.9 });
   }
 }
@@ -308,8 +309,9 @@ export function queueUnit(b, type) {
 // Elites: no máximo ELITE.cap vivas por tipo e por time, contando quem ainda está na fila de qualquer prédio
 export const eliteCount = (team, type) => G.units.filter(u => u.team === team && u.type === type).length
   + G.buildings.reduce((n, p) => n + (p.team === team && !p.dead ? p.queue.filter(t => t === type).length : 0), 0);
-export const eliteFull = (team, type) => !!UNITS[type].elite && eliteCount(team, type) >= ELITE.cap;
-export const eliteText = type => `Limite de ${ELITE.cap} ${UNITS[type].name} vivos (conta a fila)`;
+export const eliteCap = team => ELITE.cap + monBonus(team, 'eliteCap');   // Monumento da Guerra
+export const eliteFull = (team, type) => !!UNITS[type].elite && eliteCount(team, type) >= eliteCap(team);
+export const eliteText = type => `Limite de ${eliteCap(0)} ${UNITS[type].name} vivos (conta a fila)`;
 
 // Botão de treinar do jogador (com avisos)
 export function trainUnit(b, type) {
@@ -469,7 +471,11 @@ export function wideTiles(type, x, y) {
 }
 
 // Limite por jogador (Mercado 1, Mina profunda 2); conta as obras também
-export const countOf = (team, type) => G.buildings.filter(b => b.team === team && !b.dead && b.type === type).length;
+// Grupo (Monumentos): os tipos do mesmo grupo dividem o limite, e a fundação já conta
+const sameKind = (a, b) => a === b || (!!DEF[a].group && DEF[a].group === DEF[b].group);
+export const countOf = (team, type) => G.buildings.filter(b => b.team === team && !b.dead && sameKind(b.type, type)).length;
+// Monumento já em obra/pronto do time: os outros dois somem do menu (e voltam se ele cair ou a obra for cancelada)
+export const hiddenMon = (team, type) => !!DEF[type].group && countOf(team, type) > 0 && !G.buildings.some(b => b.team === team && !b.dead && b.type === type);
 export const overMax = (team, type) => !!DEF[type].max && countOf(team, type) >= DEF[type].max;
 
 // Canto da construção centrada no ponto (wx, wy) do mundo
@@ -646,6 +652,7 @@ export function createFoundation(type, x, y, team) {
     u.x = sx + 0.5; u.y = sy + 0.5; u.path = null;
   }
   redrawMinimapBase();
+  if (isMonument(b)) announceMonument(b, 'start');
   return b;
 }
 

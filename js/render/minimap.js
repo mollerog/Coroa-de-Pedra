@@ -3,7 +3,7 @@
 // O fundo (terreno + recursos) é desenhado numa imagem separada e só é
 // refeito quando algo muda (recurso acaba, construção nova).
 // =====================================================================
-import { MAP_SIZE as N, TEAM_COLORS } from '../config.js';
+import { MAP_SIZE as N, TEAM_COLORS, DEF } from '../config.js';
 import { G, view, tileIndex } from '../state.js';
 import { screenToWorld, centerOn } from '../camera.js';
 import { tileColor } from './ground.js';
@@ -69,6 +69,15 @@ export function drawMinimap() {
     if (!canSee(b)) continue;
     const [x, y] = toMini(b.x + b.size / 2, b.y + b.size / 2);
     mctx.fillStyle = TEAM_COLORS[b.team]; mctx.fillRect(x - 5, y - 3, 10, 6);
+  }
+  // Monumentos: o tipo aparece para os dois lados desde a obra, mesmo na névoa (A abundância, G guerra, S saber)
+  for (const b of G.buildings) {
+    if (b.dead || DEF[b.type].group !== 'monument') continue;
+    const [x, y] = toMini(b.x + b.size / 2, b.y + b.size / 2);
+    mctx.fillStyle = TEAM_COLORS[b.team]; mctx.fillRect(x - 8, y - 8, 16, 16);
+    mctx.strokeStyle = b.progress >= 1 ? '#f5c623' : '#fff'; mctx.lineWidth = 2; mctx.strokeRect(x - 8, y - 8, 16, 16);
+    mctx.fillStyle = '#fff'; mctx.font = 'bold 12px sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+    mctx.fillText({ mon_abund: 'A', mon_guerra: 'G', mon_saber: 'S' }[b.type], x, y + 1);
   }
   for (const u of G.units) {
     if (!canSee(u)) continue;

@@ -2,7 +2,7 @@
 // COMBATE
 // =====================================================================
 import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
-import { G, tileIndex, cityOn, aiTeam } from './state.js';
+import { G, tileIndex, cityOn, aiTeam, monBonus } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
@@ -87,6 +87,7 @@ export function attackOf(u, target) {
   if (target && target.kind === 'b' && d.vsBuilding) dmg += d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
+  dmg *= 1 + monBonus(u.team, 'dmg') + (target && target.kind === 'b' ? monBonus(u.team, 'vsBuilding') : 0);   // Monumento da Guerra
   return Math.max(1, Math.round(dmg * heightMul(u, target)) - armorOf(target));
 }
 
@@ -136,6 +137,7 @@ function threatSeen(u, radius) {
 
 export function damage(target, amount, source) {
   if (target.dead) return;
+  if (target.kind === 'u') amount /= 1 + monBonus(target.team, 'hp');   // Monumento da Guerra: vida a mais = dano menor (vale também para quem já existe)
   target.hp -= amount;
   target.hitFlash = 0.15;
   target.lastHit = G.time;   // reparo e cura da Capela esperam o combate acabar

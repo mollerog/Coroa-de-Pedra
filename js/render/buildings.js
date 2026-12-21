@@ -56,7 +56,7 @@ function drawBody(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, library: drawLibrary, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, citadel: drawCitadel, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, citadel: drawCitadel, mon_abund: drawMonAbund, mon_guerra: drawMonGuerra, mon_saber: drawMonSaber, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
   if (mlvl) drawPlinth(b, mlvl);
   const lvl = damageLevel(b);
@@ -1651,9 +1651,9 @@ const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18],
-  blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
+  blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], mon_abund: [0.5, 30], mon_guerra: [0.5, 30], mon_saber: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
-const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92] };   // altura do alto (mesma da barra de vida)
+const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92], mon_abund: [0, 0, 0, 0, 56], mon_guerra: [0, 0, 0, 0, 70], mon_saber: [0, 0, 0, 0, 92] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
 function rubbleMats(era, type) {
   if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];
@@ -1795,6 +1795,48 @@ function ruinBody(f, alpha) {
     box(px - d / 2, py - d / 2, d, d * (0.7 + 0.5 * rnd(s + k)), 1.5 + (wall ? 3 : 5) * rnd(s + k * 4.7), mats[k % mats.length]);
   }
   ctx.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------------
+// Monumentos (6×6, Era V): três desenhos próprios, um por caminho. Peça provisória da etapa 1 (a arte final vem na etapa 2).
+// Abundância: chafariz de pedra com cornucópia dourada · Guerra: bastião com torres e estandartes · Saber: torre-observatório com globo.
+// ---------------------------------------------------------------------
+function monBase(b) {
+  const { x, y } = b;
+  floor(x, y, 6, 6, SHADOW); floor(x, y, 6, 6, '#b3ac98');
+  box(x + 0.2, y + 0.2, 5.6, 5.6, 3, ASHLAR); box(x + 0.5, y + 0.5, 5.0, 5.0, 3, ASHLAR, 3);
+}
+function drawMonAbund(b) {
+  const { x, y, team } = b; monBase(b);
+  const cx = x + 3, cy = y + 3;
+  box(cx - 1.7, cy - 1.7, 3.4, 3.4, 5, ASHLAR, 6); box(cx - 1.3, cy - 1.3, 2.6, 2.6, 3, BLOCK, 11);   // bacia de pedra
+  box(cx - 0.35, cy - 0.35, 0.7, 0.7, 24, ASHLAR, 11);                                                   // coluna central
+  pyramid(cx - 0.9, cy - 0.9, 1.8, 1.8, 35, 14, GILT[1], GILT[2]); finial(cx, cy, 35 + 14 + 4);          // cornucópia dourada
+  for (const [px, py] of [[x + 0.8, y + 0.8], [x + 4.2, y + 0.8], [x + 0.8, y + 4.2], [x + 4.2, y + 4.2]]) { box(px, py, 1.0, 1.0, 4, ASHLAR, 6); box(px + 0.1, py + 0.1, 0.8, 0.8, 4, '#4f7d3a', 10); }   // canteiros
+  banner(cx, cy + 1.75, 14, 6, team, true);
+}
+function drawMonGuerra(b) {
+  const { x, y, team } = b, M = ASHLAR; monBase(b);
+  const tower = (tx, ty) => { box(tx, ty, 1.1, 1.1, 30, M, 6); pyramid(tx - 0.1, ty - 0.1, 1.3, 1.3, 36, 12, SLATE_ROOF[0], SLATE_ROOF[1]); finial(tx + 0.55, ty + 0.55, 36 + 12 + 4); };
+  box(x + 0.6, y + 0.6, 4.8, 0.4, 14, M, 6); box(x + 0.6, y + 0.6, 0.4, 4.8, 14, M, 6);   // muralha baixa de trás
+  tower(x + 0.6, y + 0.6); tower(x + 4.3, y + 0.6); tower(x + 0.6, y + 4.3);
+  box(x + 4.6, y + 0.6, 0.4, 4.8, 14, M, 6);
+  box(x + 2.2, y + 2.2, 1.6, 1.6, 40, M, 6); pyramid(x + 2.1, y + 2.1, 1.8, 1.8, 46, 16, GILT[1], GILT[2]); finial(x + 3, y + 3, 46 + 16 + 4);   // pilar central
+  box(x + 0.6, y + 5.0, 4.8, 0.4, 14, M, 6);
+  tower(x + 4.3, y + 4.3);
+  banner(x + 3, y + 3.85, 36, 9, team, true);
+}
+function drawMonSaber(b) {
+  const { x, y, team } = b; monBase(b);
+  const cx = x + 3, cy = y + 3, w = 1.8;
+  box(cx - w / 2 - 0.3, cy - w / 2 - 0.3, w + 0.6, w + 0.6, 8, BLOCK, 6);
+  box(cx - w / 2, cy - w / 2, w, w, 56, ASHLAR, 14);
+  for (const yy of [30, 46]) windowL(cx, cy + w / 2 + 0.003, yy, yy + 9, 0.2);
+  box(cx - w / 2 - 0.15, cy - w / 2 - 0.15, w + 0.3, w + 0.3, 3, BLOCK, 70);
+  finial(cx, cy, 80);   // globo dourado
+  pyramid(cx - 0.5, cy - 0.5, 1.0, 1.0, 73, 8, GILT[1], GILT[2]);
+  for (const [px, py] of [[x + 0.7, y + 0.7], [x + 4.3, y + 4.3]]) { box(px, py, 1.0, 1.0, 10, BLOCK, 6); box(px + 0.3, py + 0.3, 0.4, 0.4, 10, ASHLAR, 16); finial(px + 0.5, py + 0.5, 28); }   // astrolábios
+  banner(cx, cy + w / 2 + 0.01, 52, 8, team, true);
 }
 
 // ---------------------------------------------------------------------

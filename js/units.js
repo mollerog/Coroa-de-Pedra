@@ -4,7 +4,7 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { STANCE, DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL } from './config.js';
-import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed } from './state.js';
+import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed, monBonus } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget, stanceOf, engage, rangeOf, nearestBuilding } from './combat.js';
@@ -14,6 +14,7 @@ import { toast } from './ui.js';
 import { tileSeen } from './fog.js';
 import { sfx } from './audio.js';
 import { hint } from './dicas.js';
+import { isMonument, announceMonument } from './monumento.js';
 import { updateScout } from './explorar.js';
 import { updateBoat } from './pesca.js';
 
@@ -99,7 +100,7 @@ function updateHeal(u, dt) {
   if (k !== 1) return;
   faceTarget(u, t.x, t.y);
   u.working = true;
-  t.hp = Math.min(t.maxHp, t.hp + DEF[u.type].heal * (cityOn(u.team, 'herbs') ? TECH_B.herbs : 1) * dt);
+  t.hp = Math.min(t.maxHp, t.hp + DEF[u.type].heal * (cityOn(u.team, 'herbs') ? TECH_B.herbs : 1) * (1 + monBonus(u.team, 'heal')) * dt);
   u.healFx = (u.healFx || 0) - dt;
   if (u.healFx <= 0) { u.healFx = 0.6; G.effects.push({ kind: 'heal', x: t.x, y: t.y, t: 0, duration: 0.9 }); }
 }
@@ -289,6 +290,7 @@ export function gatherSpeed(u, r, info) {
   const sw = r.kind === 'r' && r.sawId && sawOn(r);
   if (sw && sw.team === u.team) k *= SAW.speed[sawTier(u.team) - 1];
   if (isFarm(r)) k *= millBonus(r);
+  k *= 1 + monBonus(u.team, 'gather');   // Monumento da Abundância
   if (cheat('gather', u.team)) k *= 10;   // Debug mestre
   return k;
 }
@@ -558,6 +560,7 @@ function nextFoundation(u) {
 }
 
 function finishBuilding(b) {
+  if (isMonument(b)) announceMonument(b, 'done');
   // Mina pronta: a jazida rende +50% (o que sobrou)
   // Só uma vez por jazida: derrubar e refazer a mina não dá o bônus de novo
   if (DEF[b.type].onOre) { const r = oreOf(b); if (r && !r.mineBoost) { r.amount = Math.round(r.amount * MINE.amount); r.mineBoost = 1; } }

@@ -26,7 +26,7 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
   'base', 'camp', 'house', 'farm', 'mill', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
-  'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'library', 'chapel', 'siege', 'citadel', 'tower', 'stonetower', 'watch',
+  'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'library', 'chapel', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
 ];
 const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;

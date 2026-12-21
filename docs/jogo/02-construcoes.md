@@ -172,3 +172,15 @@ A forma diz a função; o material diz a era. Todo prédio é redesenhado quando
 - A cor do time aparece na **porta e na bandeirinha** (Eras I a III) e no **estandarte** (Eras IV e V). Exceção: o **telhado principal da Base** (torre na Era III, menagem nas IV e V) fica todo na cor do time.
 - A Base do Vermelho (`camp`) usa **pedra mais escura** que a do Azul nas Eras III a V.
 - Pesquisas que aparecem no desenho: Seteiras (fendas na Base, Eras III a V; na Torre, da Era II em diante; na Balista, uma fileira a mais no alto), Arado e Rotação (na Fazenda), Carrinho e Carroça (carga do aldeão), Muralhas de pedra (a pedra sobe nas peças de madeira enquanto a pesquisa corre).
+
+## Monumentos (Era V)
+
+Três construções, só **1 por jogador** (a fundação já conta; ao começar uma, as outras somem do menu e voltam se a obra for cancelada ou o prédio cair). Lote 6×6, 3000 de vida, não atira, não treina, não dá população, 150 s de obra, **1000 de comida, madeira, pedra e ouro**. O inimigo vê o tipo no minimapa desde a obra. Derrubar não devolve nada; se cair, o dono perde o bônus e as melhorias (pode reconstruir e escolher de novo).
+
+Cada uma tem um bônus ao ficar pronta e 3 melhorias pesquisadas nela, em ordem (**2000, 3000 e 4000 de cada recurso**). Os números ficam em `MONUMENT` (config.js) e somam por nível:
+
+| | Pronto | Melhoria 1 | Melhoria 2 | Melhoria 3 |
+|---|---|---|---|---|
+| Abundância | coleta +15% | coleta +10% e renda 0,25 de cada recurso/s | renda +0,5/s | coleta +15% e renda +0,75/s |
+| Guerra | dano e vida +10% | treino +25% | dano e vida +10%, dano em prédio +15% | dano e vida +5%, elites vivas 5→8 |
+| Saber | visão +20%, pesquisas +20% | cura +50% | visão +20% | pesquisas +30%, regeneração fora de combate |

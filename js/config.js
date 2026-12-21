@@ -322,6 +322,11 @@ export const BUILDINGS = {
   // Cidadela (Era IV): lote 6×6 que nasce bloqueado; o desenho ocupa 4×4 na Era IV e o lote todo na V. Não atira.
   // Treina as elites (ver ELITE) e pesquisa as melhorias delas.
   citadel:  { name: 'Cidadela', hp: 2000, size: 6, cost: { wood: 300, stone: 300, gold: 150 }, buildTime: 70, age: 4, max: 1, train: ['champion', 'royalknight'] },
+  // Monumentos (Era V): 3 construções, só 1 por jogador (grupo `monument`: a fundação já conta). Cada uma dá um bônus imediato e
+  // 3 melhorias pesquisadas nela (CITY_TECHS `mon_*`). Lote 6×6, não atira, não treina, não dá população. Ver MONUMENT.
+  mon_abund:  { name: 'Monumento da Abundância', short: 'Abundância', hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument' },
+  mon_guerra: { name: 'Monumento da Guerra',     short: 'Guerra',     hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument' },
+  mon_saber:  { name: 'Monumento do Saber',      short: 'Saber',      hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument' },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -329,6 +334,17 @@ export const BUILDINGS = {
 // Bônus de altura (Relevo): cada nível de diferença entre atacante e alvo muda o dano em 20% (máx. ±2 níveis)
 export const HEIGHT = { dmg: 0.2 };
 export const ELITE = { cap: 5, hp: 0.25, dmg: 0.20 };
+// Monumentos: bônus por nível (0 = ao ficar pronto; 1–3 = melhorias, em ordem; cada nível soma aos anteriores). Todos os números aqui.
+//   gather = coleta · income = recurso por segundo de CADA tipo · dmg/hp = dano e vida (retroativo: a vida entra como redução de dano)
+//   train = treino mais rápido · vsBuilding = dano em prédio · eliteCap = elites a mais · sight/study/heal = visão, pesquisa, cura · regen = vida por s fora de combate
+export const MONUMENT = {
+  upCost: [2000, 3000, 4000],   // custo de CADA recurso, por melhoria
+  incomeEvery: 2,               // s entre os pagamentos da renda
+  regenCalm: 8,                 // s sem apanhar para começar a regenerar
+  mon_abund:  [{ gather: 0.15 }, { gather: 0.10, income: 0.25 }, { income: 0.5 }, { gather: 0.15, income: 0.75 }],
+  mon_guerra: [{ dmg: 0.10, hp: 0.10 }, { train: 0.25 }, { dmg: 0.10, hp: 0.10, vsBuilding: 0.15 }, { eliteCap: 3, dmg: 0.05, hp: 0.05 }],
+  mon_saber:  [{ sight: 0.20, study: 0.20 }, { heal: 0.5 }, { sight: 0.20 }, { study: 0.30, regen: 0.33 }],
+};
 
 // Reforço sem derrubar: a peça de madeira vira de pedra (paga só a diferença)
 export const UPGRADE = { palisade: 'wall', gate: 'stonegate' };
@@ -416,6 +432,24 @@ export const CITY_TECHS = {
     desc: 'Cardume que acaba volta mais rápido: 40 a 120 s em vez de 60 a 180 s.' },
   trawl: { name: 'Pesca de arrasto', short: 'Arrasto', at: 'dock', icon: 'trawl', age: 5, time: 50, cost: { wood: 300, gold: 200 }, needs: 'hull',
     desc: 'Cardumes novos nascem com 450 de comida em vez de 350 (os que já existem não mudam).' },
+  mon_abund_1: { name: 'Colheita farta', short: 'Colheita', at: 'mon_abund', icon: 'richvein', age: 5, time: 90, cost: { food: 2000, wood: 2000, stone: 2000, gold: 2000 },
+    desc: 'Coleta mais 10% rápida e o Monumento passa a render 0,25 de cada recurso por segundo.' },
+  mon_abund_2: { name: 'Celeiros do reino', short: 'Celeiros', at: 'mon_abund', icon: 'windmill', age: 5, time: 90, cost: { food: 3000, wood: 3000, stone: 3000, gold: 3000 }, needs: 'mon_abund_1',
+    desc: 'Renda do Monumento sobe para 0,75 de cada recurso por segundo (no total).' },
+  mon_abund_3: { name: 'Fartura sem fim', short: 'Fartura', at: 'mon_abund', icon: 'rotation', age: 5, time: 90, cost: { food: 4000, wood: 4000, stone: 4000, gold: 4000 }, needs: 'mon_abund_2',
+    desc: 'Coleta mais 15% rápida (+40% no total) e renda de 1,5 de cada recurso por segundo.' },
+  mon_guerra_1: { name: 'Marcha forçada', short: 'Marcha', at: 'mon_guerra', icon: 'drill', age: 5, time: 90, cost: { food: 2000, wood: 2000, stone: 2000, gold: 2000 },
+    desc: 'Todos os prédios treinam 25% mais rápido.' },
+  mon_guerra_2: { name: 'Aço do reino', short: 'Aço', at: 'mon_guerra', icon: 'eliteblades', age: 5, time: 90, cost: { food: 3000, wood: 3000, stone: 3000, gold: 3000 }, needs: 'mon_guerra_1',
+    desc: 'Mais 10% de dano e de vida nas tropas e mais 15% de dano contra prédios.' },
+  mon_guerra_3: { name: 'Guarda de honra', short: 'Guarda', at: 'mon_guerra', icon: 'elitearmor', age: 5, time: 90, cost: { food: 4000, wood: 4000, stone: 4000, gold: 4000 }, needs: 'mon_guerra_2',
+    desc: 'Mais 5% de dano e vida e até 8 elites vivas de cada tipo (em vez de 5).' },
+  mon_saber_1: { name: 'Hospital de campanha', short: 'Hospital', at: 'mon_saber', icon: 'herbs', age: 5, time: 90, cost: { food: 2000, wood: 2000, stone: 2000, gold: 2000 },
+    desc: 'Curandeiro e Capela curam 50% mais.' },
+  mon_saber_2: { name: 'Olho do reino', short: 'Olho', at: 'mon_saber', icon: 'spyglass', age: 5, time: 90, cost: { food: 3000, wood: 3000, stone: 3000, gold: 3000 }, needs: 'mon_saber_1',
+    desc: 'Visão de todas as unidades e prédios mais 20% maior (+40% no total).' },
+  mon_saber_3: { name: 'Grande biblioteca', short: 'Biblioteca', at: 'mon_saber', icon: 'copyist2', age: 5, time: 90, cost: { food: 4000, wood: 4000, stone: 4000, gold: 4000 }, needs: 'mon_saber_2',
+    desc: 'Pesquisas e eras mais 30% rápidas (+50% no total) e tropas regeneram vida devagar fora de combate.' },
   stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', at: 'base', icon: 'wall', age: 3, time: 40, cost: { wood: 150, stone: 100 },
     desc: 'Toda a paliçada e os portões de madeira viram pedra de uma vez, sem aldeões. Depois disso só se constrói muralha de pedra.' },
 };
@@ -447,7 +481,7 @@ export const SIGHT = { fishboat: 7, scout: 12, stonetower: 10, catapult: 7, bomb
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
-  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'market', 'library', 'deepmine', 'deepquarry'] },
+  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'market', 'library', 'deepmine', 'deepquarry', 'mon_abund', 'mon_guerra', 'mon_saber'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
   mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege', 'citadel'] },
 };
@@ -482,6 +516,9 @@ export const BUILD_TIPS = {
   masonry: 'Melhora a vida de muralha, portões de pedra, Torre e Balista. Máximo 1.',
   chapel: 'Treina o Curandeiro e cura quem está perto e fora de combate.',
   siege: 'Treina Catapulta e Bombarda.',
+  mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Aparece no minimapa do inimigo desde a obra.',
+  mon_guerra: 'Era V, só 1 Monumento por jogador. Tropas mais fortes e treino mais rápido; 3 melhorias. Aparece no minimapa do inimigo desde a obra.',
+  mon_saber: 'Era V, só 1 Monumento por jogador. Visão maior, pesquisas rápidas e cura; 3 melhorias. Aparece no minimapa do inimigo desde a obra.',
   citadel: 'Treina as elites: Campeão (Era IV) e Cavaleiro real (Era V), até 5 vivas de cada. Não atira. Máximo 1.',
 };
 

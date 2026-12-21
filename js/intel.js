@@ -11,7 +11,7 @@
 // A memória envelhece: o que ele não vê há muito tempo vale cada vez menos.
 // =====================================================================
 import { MAP_SIZE as N, SIGHT, DEF } from './config.js';
-import { G, tileIndex, inBounds, aiOf, sightOf } from './state.js';
+import { G, tileIndex, inBounds, aiOf, sightOf, monBonus } from './state.js';
 
 const MEMORY = 240;   // segundos: depois disso uma unidade vista é esquecida
 
@@ -57,8 +57,9 @@ export function updateIntel() {
   if (!G.aiSeen) initIntel();
   const intel = aiOf(ME).intel ||= newIntel();
   visOf(ME).fill(0);
-  for (const u of G.units) if (u.team === ME) stamp(u.x, u.y, SIGHT[u.type] || SIGHT.default);
-  for (const b of G.buildings) if (b.team === ME) stamp(b.x + b.size / 2, b.y + b.size / 2, sightOf(b) + b.size / 2);
+  const mk = 1 + monBonus(ME, 'sight');   // Monumento do Saber
+  for (const u of G.units) if (u.team === ME) stamp(u.x, u.y, (SIGHT[u.type] || SIGHT.default) * mk);
+  for (const b of G.buildings) if (b.team === ME) stamp(b.x + b.size / 2, b.y + b.size / 2, sightOf(b) * mk + b.size / 2);
 
   if (!intel.base) {
     const keep = G.buildings.find(b => b.team === FOE && DEF[b.type].base && !b.dead);

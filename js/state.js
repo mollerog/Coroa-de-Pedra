@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH } from './config.js';
+import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -113,4 +113,25 @@ export const mineAt = r => (r && r.mineId && G.buildings.find(b => b.id === r.mi
 export const oreOf = b => (b && b.oreId && G.resources.find(r => r.id === b.oreId && !r.dead)) || null;
 
 // Biblioteca: pesquisas e avanço de era andam mais rápido (Copistas I e II); multiplicador de velocidade do time
-export const studySpeed = team => 1 / (1 - LIBRARY.cut[cityOn(team, 'copyist2') ? 2 : cityOn(team, 'copyist') ? 1 : 0]);
+export const studySpeed = team => (1 + monBonus(team, 'study')) / (1 - LIBRARY.cut[cityOn(team, 'copyist2') ? 2 : cityOn(team, 'copyist') ? 1 : 0]);
+
+// Monumento (Era V): o pronto do time ({ type, lvl: 0..3 }) ou null; guardado por tick (muitos chamados por tick). Bônus = soma dos níveis 0..lvl de MONUMENT.
+let monKey = '', monNow = [null, null];
+export function monState(team) {
+  const key = G.time + ':' + G.buildings.length + ':' + G.nextId;
+  if (key !== monKey) {
+    monKey = key;
+    monNow = [0, 1].map(t => {
+      const b = G.buildings.find(o => o.team === t && !o.dead && o.progress >= 1 && DEF[o.type].group === 'monument');
+      if (!b) return null;
+      let lvl = 0; for (let i = 1; i <= 3; i++) if (cityOn(t, b.type + '_' + i)) lvl = i;
+      return { type: b.type, lvl, b };
+    });
+  }
+  return monNow[team] || null;
+}
+export function monBonus(team, key) {
+  const m = monState(team); if (!m) return 0;
+  let v = 0; for (let i = 0; i <= m.lvl; i++) v += MONUMENT[m.type][i][key] || 0;
+  return v;
+}
