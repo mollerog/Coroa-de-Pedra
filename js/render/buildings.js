@@ -2,7 +2,7 @@
 // DESENHO DAS CONSTRUÇÕES
 // Cada construção é montada com caixas (box) e telhados (pyramid).
 // =====================================================================
-import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD, MASONRY } from '../config.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD, MASONRY, TILE_W, TILE_H } from '../config.js';
 import { G, cam, tileIndex, inBounds, cityOn } from '../state.js';
 import { worldToScreen, mirror } from '../camera.js';
 import { ctx, box, pyramid, gable, floor, flag, doorway, ellipse, animated, style, poly, track } from './draw.js';
@@ -1653,7 +1653,7 @@ const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18],
   blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], mon_abund: [0.5, 30], mon_guerra: [0.5, 30], mon_saber: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
-const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92], mon_abund: [0, 0, 0, 0, 56], mon_guerra: [0, 0, 0, 0, 70], mon_saber: [0, 0, 0, 0, 92] };   // altura do alto (mesma da barra de vida)
+const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
 function rubbleMats(era, type) {
   if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];
@@ -1798,45 +1798,160 @@ function ruinBody(f, alpha) {
 }
 
 // ---------------------------------------------------------------------
-// Monumentos (6×6, Era V): três desenhos próprios, um por caminho. Peça provisória da etapa 1 (a arte final vem na etapa 2).
-// Abundância: chafariz de pedra com cornucópia dourada · Guerra: bastião com torres e estandartes · Saber: torre-observatório com globo.
+// Monumentos (6×6, Era V): três desenhos próprios, um por caminho, bem mais altos e ricos que o resto da Era V.
+// Abundância: fonte de três bacias num pavilhão de colunas, com cornucópia dourada · Guerra: bastião com 4 torres, portaria,
+// braseiros e uma espada gigante cravada no pátio · Saber: salão de janelas com torre escalonada, cúpula-observatório e esfera armilar.
 // ---------------------------------------------------------------------
-function monBase(b) {
+const STEEL = faces('#c4cdd6', 'stone'), HEDGE = faces('#4d7b39', 'stone'), WATER_TOP = '#5db9dc', WATER_HI = '#bfe9f6';
+const tileHalf = () => [(TILE_W / 2) * cam.zoom, (TILE_H / 2) * cam.zoom];
+// Quadro liso na altura h (água, incrustação dourada) sobre o topo de uma caixa
+const topQuad = (x, y, w, d, h, fill) => poly([lift(x, y, h), lift(x + w, y, h), lift(x + w, y + d, h), lift(x, y + d, h)], fill);
+// Cúpula: meia esfera de raio r (casas) com o centro do aro em (cx, cy, h); sombreada à direita e com brilho à esquerda
+function dome(cx, cy, h, r, base, light, dark, rise = 0.85) {
+  const p = lift(cx, cy, h), [hw, hh] = tileHalf(), rx = r * hw * 1.414, ry = r * hh * 1.414, up = rx * rise;
+  const path = () => { ctx.beginPath(); ctx.ellipse(p[0], p[1], rx, up, 0, Math.PI, Math.PI * 2); ctx.ellipse(p[0], p[1], rx, ry, 0, 0, Math.PI); ctx.closePath(); };
+  path(); ctx.fillStyle = base; ctx.fill();
+  ctx.save(); path(); ctx.clip();
+  ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(p[0] + rx * 0.55, p[1] - up * 0.1, rx * 0.75, up * 1.15, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = base; ctx.beginPath(); ctx.ellipse(p[0] - rx * 0.1, p[1] - up * 0.12, rx * 0.78, up * 0.98, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = light; ctx.beginPath(); ctx.ellipse(p[0] - rx * 0.38, p[1] - up * 0.55, rx * 0.22, up * 0.3, -0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+// Chama estática (braseiro): três gotas de cima para dentro
+function flame(wx, wy, h, k = 1) {
+  const p = lift(wx, wy, h), z = cam.zoom * k;
+  for (const [c, s] of [['#e8591a', 1], ['#ff9a2a', 0.72], ['#ffe27a', 0.42]]) {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(p[0] - 5 * s * z, p[1]); ctx.quadraticCurveTo(p[0] - 6 * s * z, p[1] - 8 * s * z, p[0], p[1] - 17 * s * z); ctx.quadraticCurveTo(p[0] + 6 * s * z, p[1] - 8 * s * z, p[0] + 5 * s * z, p[1]); ctx.closePath(); ctx.fill();
+  }
+}
+// Coluna com base e capitel dourado
+function column(x, y, w, h0, h1) {
+  box(x - 0.06, y - 0.06, w + 0.12, w + 0.12, 2.5, ASHLAR, h0); box(x, y, w, w, h1 - h0 - 5, ASHLAR, h0 + 2.5);
+  box(x - 0.1, y - 0.1, w + 0.2, w + 0.2, 2.5, GILT, h1 - 2.5);
+}
+function monBase(b, inset2 = 0.55, h1 = 5, h2 = 4) {
   const { x, y } = b;
-  floor(x, y, 6, 6, SHADOW); floor(x, y, 6, 6, '#b3ac98');
-  box(x + 0.2, y + 0.2, 5.6, 5.6, 3, ASHLAR); box(x + 0.5, y + 0.5, 5.0, 5.0, 3, ASHLAR, 3);
+  floor(x, y, 6, 6, SHADOW);
+  box(x + 0.05, y + 0.05, 5.9, 5.9, h1, ASHLAR);
+  panelL(x + 0.05, x + 5.95, y + 5.95 + 0.001, h1 - 1.4, h1 - 0.6, GILT[1]); panelR(x + 5.95 + 0.001, y + 0.05, y + 5.95, h1 - 1.4, h1 - 0.6, GILT[2]);
+  box(x + inset2, y + inset2, 6 - 2 * inset2, 6 - 2 * inset2, h2, ASHLAR, h1);
 }
 function drawMonAbund(b) {
-  const { x, y, team } = b; monBase(b);
-  const cx = x + 3, cy = y + 3;
-  box(cx - 1.7, cy - 1.7, 3.4, 3.4, 5, ASHLAR, 6); box(cx - 1.3, cy - 1.3, 2.6, 2.6, 3, BLOCK, 11);   // bacia de pedra
-  box(cx - 0.35, cy - 0.35, 0.7, 0.7, 24, ASHLAR, 11);                                                   // coluna central
-  pyramid(cx - 0.9, cy - 0.9, 1.8, 1.8, 35, 14, GILT[1], GILT[2]); finial(cx, cy, 35 + 14 + 4);          // cornucópia dourada
-  for (const [px, py] of [[x + 0.8, y + 0.8], [x + 4.2, y + 0.8], [x + 0.8, y + 4.2], [x + 4.2, y + 4.2]]) { box(px, py, 1.0, 1.0, 4, ASHLAR, 6); box(px + 0.1, py + 0.1, 0.8, 0.8, 4, '#4f7d3a', 10); }   // canteiros
-  banner(cx, cy + 1.75, 14, 6, team, true);
+  const { x, y, team } = b, cx = x + 3, cy = y + 3;
+  monBase(b, 0.5, 5, 4);                                               // plataforma de dois degraus (topo em 9)
+  // urnas de flores nos cantos da plataforma baixa
+  for (const [ux, uy] of [[x + 0.15, y + 0.15], [x + 5.35, y + 0.15], [x + 0.15, y + 5.35], [x + 5.35, y + 5.35]]) { box(ux, uy, 0.5, 0.5, 5, ASHLAR, 5); box(ux + 0.05, uy + 0.05, 0.4, 0.4, 3, HEDGE, 9); }
+  // pavilhão: 4 colunas de canto (topo em 41) e vigas; as de trás primeiro
+  const c0 = 0.85, c1 = 4.75, ch = 64;
+  column(x + c0, y + c0, 0.4, 9, ch);
+  box(x + c0 - 0.05, y + c0 - 0.05, 4.5, 0.5, 4, ASHLAR, ch); box(x + c0 - 0.05, y + c0 - 0.05, 0.5, 4.5, 4, ASHLAR, ch);
+  column(x + c1, y + c0, 0.4, 9, ch); column(x + c0, y + c1, 0.4, 9, ch);
+  // fonte de três bacias (bacia larga, taça média, taça pequena) e coluna central
+  box(cx - 1.85, cy - 1.85, 3.7, 3.7, 6, ASHLAR, 9); topQuad(cx - 1.55, cy - 1.55, 3.1, 3.1, 14.5, WATER_TOP);
+  panelL(cx - 1.85, cx + 1.85, cy + 1.85 + 0.001, 12, 13.2, GILT[1]); panelR(cx + 1.85 + 0.001, cy - 1.85, cy + 1.85, 12, 13.2, GILT[2]);
+  box(cx - 0.8, cy - 0.8, 1.6, 1.6, 6, ASHLAR, 15); topQuad(cx - 0.6, cy - 0.6, 1.2, 1.2, 21.2, WATER_TOP);
+  box(cx - 0.3, cy - 0.3, 0.6, 0.6, 22, ASHLAR, 21); box(cx - 0.62, cy - 0.62, 1.24, 1.24, 3, ASHLAR, 43); topQuad(cx - 0.48, cy - 0.48, 0.96, 0.96, 46.2, WATER_TOP);
+  box(cx - 0.16, cy - 0.16, 0.32, 0.32, 10, GILT, 46);
+  // jatos d'água caindo das bacias
+  for (const [jx, jy] of [[0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]]) panelL(cx + jx - 0.03, cx + jx + 0.03, cy + jy + 0.7, 15.6, 21, WATER_HI);
+  // cornucópia dourada: chifre curvo em esferas crescentes, frutas e espigas derramando
+  {
+    const p0 = lift(cx, cy, 56), z = cam.zoom, pts = [];
+    for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push([p0[0] - 9 * z + t * 26 * z + Math.sin(t * Math.PI) * 4 * z, p0[1] + 4 * z - t * 22 * z - Math.sin(t * 2.2) * 6 * z, (2.2 + t * 6.5) * z]); }
+    for (const [px, py, r] of pts) { ellipse(px, py, r, r * 0.95, '#c8932a'); }
+    for (const [px, py, r] of pts) { ellipse(px - r * 0.25, py - r * 0.25, r * 0.55, r * 0.5, '#f1c64f'); }
+    const [mx, my, mr] = pts[pts.length - 1];
+    ellipse(mx + mr * 0.2, my - mr * 0.1, mr * 0.9, mr * 0.7, '#7a4e12');
+    for (const [dx, dy, c, s] of [[-4, -7, '#c62d2d', 5], [3, -9, '#e8962a', 5], [8, -3, '#7bb23c', 4.5], [-1, -3, '#8a3aa0', 4.5], [10, -9, '#d8c44a', 4], [4, -14, '#c62d2d', 4]]) { ellipse(mx + dx * z, my + dy * z, s * z, s * z, c); ellipse(mx + (dx - 1.3) * z, my + (dy - 1.3) * z, s * 0.3 * z, s * 0.3 * z, 'rgba(255,255,255,.55)'); }
+    for (const dx of [-8, -4, 14]) { ctx.strokeStyle = '#d7b54a'; ctx.lineWidth = 1.5 * z; ctx.beginPath(); ctx.moveTo(mx + dx * z, my + 4 * z); ctx.lineTo(mx + (dx + 2) * z, my - 6 * z); ctx.stroke(); }
+    finial(cx, cy, 58);
+  }
+  // vigas da frente, colunas da frente e estandartes
+  box(x + c0 - 0.05, y + c1 - 0.05, 4.5, 0.5, 4, ASHLAR, ch); box(x + c1 - 0.05, y + c0 - 0.05, 0.5, 4.5, 4, ASHLAR, ch);
+  column(x + c1, y + c1, 0.4, 9, ch);
+  panelL(x + c0, x + c1 + 0.4, y + c1 + 0.451, ch + 0.6, ch + 1.8, GILT[1]); panelR(x + c1 + 0.451, y + c0, y + c1 + 0.4, ch + 0.6, ch + 1.8, GILT[2]);
+  banner(x + 2.2, y + c1 + 0.451, ch - 0.6, 7, team, true); banner(x + 3.8, y + c1 + 0.451, ch - 0.6, 7, team, true);
+  for (const [fx, fy] of [[x + c0 + 0.2, y + c0 + 0.2], [x + c1 + 0.2, y + c0 + 0.2], [x + c0 + 0.2, y + c1 + 0.2], [x + c1 + 0.2, y + c1 + 0.2]]) finial(fx, fy, ch + 4);
+  for (let i = 0; i < 3; i++) box(x + 2.1 - i * 0.12, y + 5.95 + i * 0.2, 1.8 + i * 0.24, 0.2, 3 - i, ASHLAR);   // degraus da frente
 }
+
 function drawMonGuerra(b) {
-  const { x, y, team } = b, M = ASHLAR; monBase(b);
-  const tower = (tx, ty) => { box(tx, ty, 1.1, 1.1, 30, M, 6); pyramid(tx - 0.1, ty - 0.1, 1.3, 1.3, 36, 12, SLATE_ROOF[0], SLATE_ROOF[1]); finial(tx + 0.55, ty + 0.55, 36 + 12 + 4); };
-  box(x + 0.6, y + 0.6, 4.8, 0.4, 14, M, 6); box(x + 0.6, y + 0.6, 0.4, 4.8, 14, M, 6);   // muralha baixa de trás
-  tower(x + 0.6, y + 0.6); tower(x + 4.3, y + 0.6); tower(x + 0.6, y + 4.3);
-  box(x + 4.6, y + 0.6, 0.4, 4.8, 14, M, 6);
-  box(x + 2.2, y + 2.2, 1.6, 1.6, 40, M, 6); pyramid(x + 2.1, y + 2.1, 1.8, 1.8, 46, 16, GILT[1], GILT[2]); finial(x + 3, y + 3, 46 + 16 + 4);   // pilar central
-  box(x + 0.6, y + 5.0, 4.8, 0.4, 14, M, 6);
-  tower(x + 4.3, y + 4.3);
-  banner(x + 3, y + 3.85, 36, 9, team, true);
+  const { x, y, team } = b, cx = x + 3, cy = y + 3, M = ASHLAR;
+  monBase(b, 0.4, 5, 5);                                                // plataforma e pátio (topo em 10)
+  const W = 0.4, wh = 16, wb = 10;                                     // muralha: espessura, altura, base
+  const merlons = (x0, y0, len, alongX) => { for (let i = 0.15; i < len - 0.2; i += 0.55) alongX ? box(x0 + i, y0, 0.3, W, 3.5, M, wb + wh) : box(x0, y0 + i, W, 0.3, 3.5, M, wb + wh); };
+  const tower = (tx, ty, front) => {
+    box(tx - 0.07, ty - 0.07, 1.34, 1.34, 5, M, 8); box(tx, ty, 1.2, 1.2, 52, M, 10);
+    for (const yy of [26, 40, 54]) windowL(tx + 0.6, ty + 1.2 + 0.003, yy, yy + 7, 0.16);
+    panelL(tx, tx + 1.2, ty + 1.2 + 0.002, 58.6, 60, GILT[1]); panelR(tx + 1.2 + 0.002, ty, ty + 1.2, 58.6, 60, GILT[2]);
+    box(tx - 0.1, ty - 0.1, 1.4, 1.4, 3, M, 60);
+    for (const [mx, my] of [[-0.1, -0.1], [0.95, -0.1], [-0.1, 0.95], [0.95, 0.95]]) box(tx + mx, ty + my, 0.35, 0.35, 3, M, 63);
+    pyramid(tx - 0.05, ty - 0.05, 1.3, 1.3, 63, 22, SLATE_ROOF[0], SLATE_ROOF[1]); finial(tx + 0.6, ty + 0.6, 63 + 22 + 4);
+    banner(tx + 0.6, ty + 1.2 + 0.004, 58, 6, team, true);
+  };
+  // trás: muralha norte e oeste, torre de trás
+  box(x + 0.5, y + 0.5, 5.0, W, wh, M, wb); merlons(x + 0.5, y + 0.5, 5.0, true);
+  box(x + 0.5, y + 0.5, W, 5.0, wh, M, wb); merlons(x + 0.5, y + 0.5, 5.0, false);
+  tower(x + 0.4, y + 0.4);
+  // braseiros e pátio: plinto da espada
+  box(cx - 1.35, cy - 1.35, 2.7, 2.7, 5, M, 10); box(cx - 1.0, cy - 1.0, 2.0, 2.0, 6, M, 15); box(cx - 0.65, cy - 0.65, 1.3, 1.3, 8, M, 21);
+  panelL(cx - 1.35, cx + 1.35, cy + 1.35 + 0.001, 11, 12.2, GILT[1]); panelR(cx + 1.35 + 0.001, cy - 1.35, cy + 1.35, 11, 12.2, GILT[2]);
+  panelL(cx - 0.65, cx + 0.65, cy + 0.65 + 0.001, 26.5, 27.8, GILT[1]); panelR(cx + 0.65 + 0.001, cy - 0.65, cy + 0.65, 26.5, 27.8, GILT[2]);
+  box(cx - 0.45, cy - 0.45, 0.9, 0.9, 3, GILT, 29);
+  // espada gigante cravada: lâmina de aço com friso, guarda dourada larga, empunhadura e pomo
+  box(cx - 0.2, cy - 0.2, 0.4, 0.4, 84, STEEL, 32); panelL(cx - 0.04, cx + 0.04, cy + 0.2 + 0.001, 36, 112, '#8c98a4');
+  box(cx - 1.05, cy - 0.17, 2.1, 0.34, 5, GILT, 116); box(cx - 0.6, cy - 0.13, 1.2, 0.26, 2, GILT, 121); box(cx - 1.12, cy - 0.2, 0.2, 0.4, 8, GILT, 114); box(cx + 0.92, cy - 0.2, 0.2, 0.4, 8, GILT, 114);
+  box(cx - 0.11, cy - 0.11, 0.22, 0.22, 16, faces('#5a3a1e', 'wood'), 123); const pp = lift(cx, cy, 142); ellipse(pp[0], pp[1], 4.4 * cam.zoom, 4.4 * cam.zoom, GILT[0]);
+  // lados: torres e muralha leste/sul, com portaria na frente (vão no meio da muralha sul)
+  tower(x + 4.4, y + 0.4); tower(x + 0.4, y + 4.4);
+  box(x + 5.14, y + 0.5, W, 5.0, wh, M, wb); merlons(x + 5.14, y + 0.5, 5.0, false);
+  const gx0 = x + 2.15, gx1 = x + 3.85;                                 // vão da portaria (1,7 casa)
+  box(x + 0.5, y + 5.14, gx0 - x - 0.5, W, wh, M, wb); box(gx1, y + 5.14, x + 5.5 - gx1, W, wh, M, wb);
+  merlons(x + 0.5, y + 5.14, gx0 - x - 0.5, true); merlons(gx1, y + 5.14, x + 5.5 - gx1, true);
+  // portaria: dois pilares e arco, braseiros acesos na entrada
+  for (const px of [gx0 - 0.3, gx1 - 0.05]) { box(px, y + 5.05, 0.65, 0.55, 22, M, wb); box(px - 0.06, y + 5.0, 0.77, 0.65, 2.5, GILT, wb + 20); }
+  box(gx0 - 0.3, y + 5.05, gx1 - gx0 + 0.65, 0.55, 5, M, wb + 22); panelL(gx0, gx1, y + 5.6 + 0.001, wb + 22.6, wb + 24.4, GILT[1]);
+  panelL(gx0 + 0.15, gx1 - 0.15, y + 5.6 + 0.002, wb, wb + 20, '#1f1812');
+  banner((gx0 + gx1) / 2, y + 5.6 + 0.004, wb + 27, 6, team, true);
+  for (const bx of [x + 1.4, x + 4.35]) { box(bx, y + 5.4, 0.4, 0.4, 7, STEEL, wb); box(bx - 0.06, y + 5.34, 0.52, 0.52, 2, GILT, wb + 7); flame(bx + 0.2, y + 5.6, wb + 9); }
+  tower(x + 4.4, y + 4.4, true);
 }
+
 function drawMonSaber(b) {
-  const { x, y, team } = b; monBase(b);
-  const cx = x + 3, cy = y + 3, w = 1.8;
-  box(cx - w / 2 - 0.3, cy - w / 2 - 0.3, w + 0.6, w + 0.6, 8, BLOCK, 6);
-  box(cx - w / 2, cy - w / 2, w, w, 56, ASHLAR, 14);
-  for (const yy of [30, 46]) windowL(cx, cy + w / 2 + 0.003, yy, yy + 9, 0.2);
-  box(cx - w / 2 - 0.15, cy - w / 2 - 0.15, w + 0.3, w + 0.3, 3, BLOCK, 70);
-  finial(cx, cy, 80);   // globo dourado
-  pyramid(cx - 0.5, cy - 0.5, 1.0, 1.0, 73, 8, GILT[1], GILT[2]);
-  for (const [px, py] of [[x + 0.7, y + 0.7], [x + 4.3, y + 4.3]]) { box(px, py, 1.0, 1.0, 10, BLOCK, 6); box(px + 0.3, py + 0.3, 0.4, 0.4, 10, ASHLAR, 16); finial(px + 0.5, py + 0.5, 28); }   // astrolábios
-  banner(cx, cy + w / 2 + 0.01, 52, 8, team, true);
+  const { x, y, team } = b, cx = x + 3, cy = y + 3;
+  monBase(b, 0.4, 5, 4);                                                // plataforma (topo em 9)
+  // salão baixo com janelas altas e cornija dourada (topo em 31)
+  const hx = x + 0.75, hy = y + 0.75, hw = 4.5;
+  box(hx, hy, hw, hw, 22, ASHLAR, 9); box(hx - 0.08, hy - 0.08, hw + 0.16, hw + 0.16, 3, ASHLAR, 28);
+  panelL(hx - 0.08, hx + hw + 0.08, hy + hw + 0.081, 28.4, 30, GILT[1]); panelR(hx + hw + 0.081, hy - 0.08, hy + hw + 0.08, 28.4, 30, GILT[2]);
+  for (let i = 0; i < 4; i++) { windowL(hx + 0.55 + i * 1.13, hy + hw + 0.003, 14, 24, 0.34); windowR(hx + hw + 0.003, hy + 0.55 + i * 1.13, 14, 24, 0.34); }
+  for (const c of [hx - 0.02, hx + 2.2, hx + hw - 0.3]) panelL(c, c + 0.3, hy + hw + 0.004, 9, 28, ASHLAR[1]);
+  for (const c of [hy - 0.02, hy + 2.2, hy + hw - 0.3]) panelR(hx + hw + 0.004, c, c + 0.3, 9, 28, ASHLAR[2]);
+  // terraço com balaustrada (topo em 31) e torre central escalonada
+  box(hx + 0.25, hy + 0.25, hw - 0.5, hw - 0.5, 2, BLOCK, 31);
+  const ts = [[1.7, 30], [1.35, 22], [1.0, 16]]; let h0 = 33;
+  for (const [w, hh] of ts) { box(cx - w / 2, cy - w / 2, w, w, hh, ASHLAR, h0); box(cx - w / 2 - 0.07, cy - w / 2 - 0.07, w + 0.14, w + 0.14, 2.5, GILT, h0 + hh - 2.5); h0 += hh; }
+  // janelas em arco e relógio astronômico na face da frente de cada andar
+  windowL(cx, cy + 0.85 + 0.004, 45, 58, 0.26); windowL(cx, cy + 0.675 + 0.004, 70, 80, 0.22);
+  const clk = lift(cx, cy + 0.5 + 0.005, 100.5), z = cam.zoom;
+  // cúpula-observatório dourada com fenda e esfera armilar no alto
+  box(cx - 0.62, cy - 0.62, 1.24, 1.24, 4, BLOCK, h0); h0 += 4;
+  dome(cx, cy, h0, 0.68, '#c9962c', '#ffe9a0', '#8a5f14', 0.9);
+  const dp = lift(cx, cy, h0 + 24); ctx.fillStyle = '#3b2a10'; ctx.beginPath(); ctx.ellipse(dp[0] + 3 * z, dp[1] + 4 * z, 2.2 * z, 8 * z, 0.5, 0, Math.PI * 2); ctx.fill();
+  box(cx - 0.05, cy - 0.05, 0.1, 0.1, 8, GILT, h0 + 31);
+  const sp = lift(cx, cy, h0 + 46); ctx.lineWidth = 1.7 * z; ctx.strokeStyle = '#e9b93a';
+  for (const [rx, ry, rot] of [[8, 8, 0], [8, 3, 0], [3, 8, 0], [8, 4.5, 0.9], [8, 4.5, -0.9]]) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1], rx * z, ry * z, rot, 0, Math.PI * 2); ctx.stroke(); }
+  ellipse(sp[0], sp[1], 2.6 * z, 2.6 * z, '#fff0a8');
+  // quatro torrinhas de canto com cúpula dourada
+  for (const [tx, ty] of [[x + 0.6, y + 0.6], [x + 4.5, y + 0.6], [x + 0.6, y + 4.5], [x + 4.5, y + 4.5]]) {
+    box(tx, ty, 0.9, 0.9, 16, ASHLAR, 31); box(tx - 0.05, ty - 0.05, 1.0, 1.0, 2, GILT, 45);
+    dome(tx + 0.45, ty + 0.45, 47, 0.55, '#c9962c', '#ffe9a0', '#8a5f14', 0.95); finial(tx + 0.45, ty + 0.45, 47 + 15);
+    windowL(tx + 0.45, ty + 0.9 + 0.003, 36, 43, 0.2);
+  }
+  banner(x + 1.6, hy + hw + 0.081, 28, 6, team, true); banner(x + 4.4, hy + hw + 0.081, 28, 6, team, true);
+  // degraus de entrada com porta
+  panelL(x + 2.35, x + 3.65, hy + hw + 0.004, 9, 21, '#26180f'); panelL(x + 2.25, x + 3.75, hy + hw + 0.003, 21, 22.4, GILT[1]);
+  for (let i = 0; i < 3; i++) box(x + 2.0 - i * 0.12, y + 5.25 + i * 0.22, 2.0 + i * 0.24, 0.22, 3 - i, ASHLAR);
 }
 
 // ---------------------------------------------------------------------
