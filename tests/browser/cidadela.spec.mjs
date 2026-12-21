@@ -120,6 +120,8 @@ test('Difícil constrói a Cidadela e treina elites até o limite dele (2 por ti
   const r = await jogo.evaluate(async () => {
     const G = window.game.G;
     G.age[1] = 5; Object.assign(G.ai.res, { food: 9000, wood: 9000, stone: 9000, gold: 9000 });
+    // o jogador não tem tropa: a Base dele não pode cair no meio do teste (a partida acabaria e a fila pararia)
+    for (const b of G.buildings) if (b.team === 0 && b.type === 'keep') b.hp = b.maxHp = 1e9;
     for (const t of ['barracks', 'archery', 'stable']) { const E = await import('/js/entities.js'); const camp = G.buildings.find(b => b.team === 1 && b.type === 'camp'); E.addBuilding(t, camp.x - 6 - ['barracks', 'archery', 'stable'].indexOf(t) * 4, camp.y - 2, 1, 1); }
     return true;
   });

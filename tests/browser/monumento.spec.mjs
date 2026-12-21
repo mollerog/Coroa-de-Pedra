@@ -1,6 +1,6 @@
 // Monumentos (v0.86.0): 3 construções da Era V (só 1 por jogador), bônus imediato e 3 melhorias, perda ao cair,
 // save, Debug construções.
-import { test, expect, comecar } from './fixtures.mjs';
+import { test, expect, comecar, avancar } from './fixtures.mjs';
 
 // Monta: Era V, recursos de sobra, mapa visto e um lote livre de 6×6 perto da Base do Azul
 const montar = `(async () => {
@@ -119,4 +119,21 @@ test('save e Debug construções com os 3 na Era V', async ({ jogo }) => {
   await jogo.click('#showcaseBar [data-era="5"]');
   const s = await jogo.evaluate(() => { const G = window.game.G; return ['mon_abund', 'mon_guerra', 'mon_saber'].map(t => G.buildings.filter(b => b.type === t).length); });
   expect(s.every(n => n >= 2)).toBe(true);
+});
+
+test('IA Difícil na Era V com Cidadela constrói 1 Monumento (Abundância) e pesquisa as melhorias; Normal não', async ({ jogo }) => {
+  for (const [nivel, quer] of [['hard', true], ['normal', false]]) {
+    await comecar(jogo, { nivel, semente: 7 });
+    await jogo.evaluate(async () => {
+      const G = window.game.G, E = await import('/js/entities.js');
+      G.age[1] = 5; Object.assign(G.ai.res, { food: 90000, wood: 90000, stone: 90000, gold: 90000 });
+      for (const b of G.buildings) if (b.team === 0 && b.type === 'keep') b.hp = b.maxHp = 1e9;   // sem tropa, a Base do jogador não pode cair no meio
+      const camp = G.buildings.find(b => b.team === 1 && b.hp >= 2500 && b.size < 6) || G.buildings.find(b => b.team === 1);
+      for (const [i, t] of ['barracks', 'archery', 'stable'].entries()) E.addBuilding(t, camp.x - 6 - i * 4, camp.y - 2, 1, 1);
+    });
+    for (let i = 0; i < 12; i++) { await avancar(jogo, 120); await jogo.evaluate(() => { const A = window.game.G.ai.res; A.food = A.wood = A.stone = A.gold = 90000; }); }
+    const r = await jogo.evaluate(() => { const G = window.game.G; const m = G.buildings.filter(b => b.team === 1 && b.type.startsWith('mon_')); return { n: m.length, type: m[0]?.type, done: m[0]?.progress >= 1, ups: ['1', '2', '3'].filter(i => m[0] && G.cityTech[1]?.[m[0].type + '_' + i]).length }; });
+    if (quer) { expect(r.n).toBe(1); expect(r.type).toBe('mon_abund'); expect(r.done).toBe(true); expect(r.ups).toBeGreaterThan(0); }
+    else expect(r.n).toBe(0);
+  }
 });
