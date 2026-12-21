@@ -1802,10 +1802,10 @@ function ruinBody(f, alpha) {
 // Abundância: fonte de três bacias num pavilhão de colunas, com cornucópia dourada · Guerra: bastião com 4 torres, portaria,
 // braseiros e uma espada gigante cravada no pátio · Saber: salão de janelas com torre escalonada, cúpula-observatório e esfera armilar.
 // ---------------------------------------------------------------------
-// Cor da pedra dos Monumentos (a mais clara é a de sempre; as outras são variações de cor para o Gabriel escolher)
+// Cor da pedra de cada Monumento (escolha do Gabriel, 21/12): Abundância cor de mel, Guerra granito escuro, Saber arenito quente
 const MON_STONES = [['#e2d3b0', '#aaa79f'], ['#8f8b86', '#6d6a66'], ['#c29a6a', '#98744d'], ['#8e9aa9', '#6c7887']];
 const MP = { A: faces(MON_STONES[0][0], 'stone'), B: faces(MON_STONES[0][1], 'stone') };
-export function monPalette(i) { MP.A = faces(MON_STONES[i][0], 'stone'); MP.B = faces(MON_STONES[i][1], 'stone'); }
+function monPalette(i) { MP.A = faces(MON_STONES[i][0], 'stone'); MP.B = faces(MON_STONES[i][1], 'stone'); }
 const STEEL = faces('#c4cdd6', 'stone'), HEDGE = faces('#4d7b39', 'stone'), WATER_TOP = '#5db9dc', WATER_HI = '#bfe9f6';
 const tileHalf = () => [(TILE_W / 2) * cam.zoom, (TILE_H / 2) * cam.zoom];
 // Quadro liso na altura h (água, incrustação dourada) sobre o topo de uma caixa
@@ -1841,6 +1841,7 @@ function monBase(b, inset2 = 0.55, h1 = 5, h2 = 4) {
   box(x + inset2, y + inset2, 6 - 2 * inset2, 6 - 2 * inset2, h2, MP.A, h1);
 }
 function drawMonAbund(b) {
+  monPalette(0);
   const { x, y, team } = b, cx = x + 3, cy = y + 3;
   monBase(b, 0.5, 5, 4);                                               // plataforma de dois degraus (topo em 9)
   // urnas de flores nos cantos da plataforma baixa
@@ -1880,6 +1881,7 @@ function drawMonAbund(b) {
 }
 
 function drawMonGuerra(b) {
+  monPalette(1);
   const { x, y, team } = b, cx = x + 3, cy = y + 3, M = MP.A;
   monBase(b, 0.4, 5, 5);                                                // plataforma e pátio (topo em 10)
   const W = 0.4, wh = 16, wb = 10;                                     // muralha: espessura, altura, base
@@ -1922,6 +1924,7 @@ function drawMonGuerra(b) {
 }
 
 function drawMonSaber(b) {
+  monPalette(2);
   const { x, y, team } = b, cx = x + 3, cy = y + 3;
   monBase(b, 0.4, 5, 4);                                                // plataforma (topo em 9)
   // salão baixo com janelas altas e cornija dourada (topo em 31)
