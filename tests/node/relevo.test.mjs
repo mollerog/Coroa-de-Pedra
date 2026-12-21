@@ -6,7 +6,7 @@ import { generateMap } from '../../js/map.js';
 import { G } from '../../js/state.js';
 import { elevAt, cornerH } from '../../js/relief.js';
 
-const ESPELHO = [0, 1, 2, 3, 5, 4, 7, 6];   // rampa girada em meia volta: o lado alto inverte
+const ESPELHO = [0, 1, 2, 3, 5, 4, 7, 6, 8, 10, 9, 12, 11];   // rampa girada em meia volta: o lado alto inverte
 function gerar(n, seed, fair, tipo = 'hills') { setMapSize(n); return generateMap(seed, 'normal', fair, tipo); }
 
 for (const n of [48, 96, 192]) {
@@ -19,20 +19,20 @@ for (const n of [48, 96, 192]) {
       assert.ok(rel.some(v => v === 1) && rel.some(v => v >= 4), 'tem platô e rampa');
       for (let i = 0; i < N * N; i++) {
         assert.equal(rel[i], ESPELHO[rel[N * N - 1 - i]], `relevo não espelha em ${i} (semente ${seed * 31})`);
-        if (rel[i] === 2) assert.equal(G.blocked[i], 1, 'paredão bloqueia');
-        if (rel[i] === 1 || rel[i] >= 4) assert.ok(!(G.blocked[i] && !G.objectAt[i]), 'topo e rampa andam');
+        if (rel[i] === 2 || rel[i] === 8) assert.equal(G.blocked[i], 1, 'paredão bloqueia');
+        if (rel[i] === 1 || rel[i] === 3 || (rel[i] >= 4 && rel[i] !== 8)) assert.ok(!(G.blocked[i] && !G.objectAt[i]), 'topo e rampa andam');
       }
       // todo terreno que não é água nem paredão é alcançável da Base do jogador (sem poço nem topo isolado; árvores não contam)
       const seen = new Uint8Array(N * N), start = G.buildings.find(b => b.type === 'keep');
       const q = [start.x + 4, start.y + 2]; seen[q[1] * N + q[0]] = 1;
       for (let h = 0; h < q.length; h += 2) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const x = q[h] + dx, y = q[h + 1] + dy;
-        if (x < 0 || y < 0 || x >= N || y >= N || seen[y * N + x] || G.tile[y * N + x] === 1 || rel[y * N + x] === 2) continue;
+        if (x < 0 || y < 0 || x >= N || y >= N || seen[y * N + x] || G.tile[y * N + x] === 1 || rel[y * N + x] === 2 || rel[y * N + x] === 8) continue;
         seen[y * N + x] = 1; q.push(x, y);
       }
-      for (let i = 0; i < N * N; i++) if (rel[i] !== 2 && !seen[i] && G.tile[i] !== 1) assert.fail(`casa livre inalcançável em ${i % N},${(i / N) | 0} (semente ${seed * 31})`);
+      for (let i = 0; i < N * N; i++) if (rel[i] !== 2 && rel[i] !== 8 && !seen[i] && G.tile[i] !== 1) assert.fail(`casa livre inalcançável em ${i % N},${(i / N) | 0} (semente ${seed * 31})`);
       // nenhum recurso em rampa ou paredão
-      for (const r of G.resources) assert.ok(rel[r.y * N + r.x] <= 1, `recurso em paredão/rampa ${r.x},${r.y}`);
+      for (const r of G.resources) assert.ok([0, 1, 3].includes(rel[r.y * N + r.x]), `recurso em paredão/rampa ${r.x},${r.y}`);
     }
     assert.ok(boas >= 3, `poucas sementes com caminho (${boas}/8)`);
   });

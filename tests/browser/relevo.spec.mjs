@@ -63,3 +63,29 @@ test('Relevo: o mapa desenha com névoa ligada, em vários zooms, sem erro', asy
   });
   expect(ok).toBe(true);   // o fixture falha com qualquer erro de console
 });
+
+test('Relevo 2 níveis: o aldeão sobe pela rampa 1→2, o clique volta à mesma casa e desenha com névoa', async ({ jogo }) => {
+  await comecar(jogo, { semente: 'M-J-H-62' });
+  const r = await jogo.evaluate(async () => {
+    const S = await import('/js/state.js'), C = await import('/js/camera.js'), R = await import('/js/relief.js'), cmd = await import('/js/commands.js');
+    const G = S.G, N = G.map.size;
+    let p = null;
+    for (let i = 0; i < N * N && !p; i++) if (G.rel[i] >= 9) {
+      const rx = i % N, ry = (i - rx) / N, c = G.rel[i], [dx, dy] = c === 9 ? [1, 0] : c === 10 ? [-1, 0] : c === 11 ? [0, 1] : [0, -1];
+      const sx = rx - dx * 2, sy = ry - dy * 2, tx = rx + dx * 2, ty = ry + dy * 2;
+      if (G.rel[sy * N + sx] === 1 && G.rel[ty * N + tx] === 3 && !G.objectAt[ty * N + tx] && !G.objectAt[sy * N + sx]) p = { rx, ry, sx, sy, tx, ty };
+    }
+    if (!p) return { sem: true };
+    const u = G.units.find(x => x.team === 0 && x.type === 'villager');
+    u.x = p.sx + 0.5; u.y = p.sy + 0.5; S.cam.zoom = 1; C.centerOn(p.rx, p.ry); G.selection = [u];
+    const [sx, sy] = C.worldToScreenH(p.tx + 0.5, p.ty + 0.5), volta = C.screenToWorld(sx, sy);
+    cmd.commandAt(sx, sy);
+    for (let k = 0; k < 300; k++) window.game.updateGame(0.1);
+    for (const z of [1.5, 1, 0.6, 0.45]) { S.cam.zoom = z; window.game.updateGame(0.1); await new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q))); }
+    return { volta, fim: [u.x, u.y], alt: R.elevAt(u.x, u.y), alvo: [p.tx + 0.5, p.ty + 0.5] };
+  });
+  expect(r.sem).toBeUndefined();
+  expect(Math.hypot(r.volta[0] - r.alvo[0], r.volta[1] - r.alvo[1])).toBeLessThan(0.2);
+  expect(Math.hypot(r.fim[0] - r.alvo[0], r.fim[1] - r.alvo[1])).toBeLessThan(1.5);
+  expect(r.alt).toBe(2);
+});

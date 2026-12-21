@@ -5,6 +5,7 @@
 // =====================================================================
 import { DEF, RESOURCES, PLOW_FOOD, HP_TECH, ELITE, RUIN_TIME } from './config.js';
 import { G, tileIndex, cityOn, maxHpFor } from './state.js';
+import { isWall } from './relief.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
 import { showEndScreen, toast } from './ui.js';
 
@@ -14,7 +15,7 @@ function markTiles(e, value) {
   for (let y = e.y; y < e.y + e.size; y++)
     for (let x = e.x; x < e.x + e.size; x++) {
       const i = tileIndex(x, y);
-      G.blocked[i] = value && !e.walkable ? 1 : (G.tile[i] === 1 || G.rel[i] === 2 ? 1 : 0); // água e paredão continuam bloqueados
+      G.blocked[i] = value && !e.walkable ? 1 : (G.tile[i] === 1 || isWall(G.rel[i]) ? 1 : 0); // água e paredão continuam bloqueados
       G.objectAt[i] = value;
     }
 }

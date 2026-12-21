@@ -32,11 +32,13 @@ export function worldToScreenH(tx, ty) {
 export function screenToWorld(sx, sy) {
   if (hasRelief()) {   // com relevo: o ponto pode estar num platô (mais alto na tela); testa o platô primeiro
     const L = REL_H * cam.zoom;
-    let w = screenToPlane(sx, sy + L);
-    if (elevAt(w[0], w[1]) >= 0.999) return w;
-    w = screenToPlane(sx, sy);
+    let w = screenToPlane(sx, sy + 2 * L);
+    if (elevAt(w[0], w[1]) >= 1.999) return w;   // topo do nível 2
+    w = screenToPlane(sx, sy + L);
     let h = elevAt(w[0], w[1]);
-    for (let k = 0; k < 4 && h > 0.001; k++) { w = screenToPlane(sx, sy + h * L); h = elevAt(w[0], w[1]); }   // rampa
+    if (h >= 0.999 && h <= 1.001) return w;      // topo do nível 1
+    if (h < 0.999) { w = screenToPlane(sx, sy); h = elevAt(w[0], w[1]); }
+    for (let k = 0; k < 5 && h > 0.001; k++) { w = screenToPlane(sx, sy + h * L); h = elevAt(w[0], w[1]); }   // rampa
     return w;
   }
   return screenToPlane(sx, sy);

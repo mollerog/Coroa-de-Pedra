@@ -260,8 +260,8 @@ export function buildGround() {
 export function tileColor(i) {
   if (!field) return '#3a6b34';
   if (G.tile[i] === 4) return '#8e6d45';
-  if (G.rel && G.rel[i]) { const r = G.rel[i]; if (r === 2) return '#7d7566'; if (r >= 4) return '#a08a5c'; }
-  const x = i % N + 0.5, y = Math.floor(i / N) + 0.5, c = sample(x, y).c, k = G.rel && G.rel[i] === 1 ? 1.18 : 1;   // topo de platô: um pouco mais claro
+  if (G.rel && G.rel[i]) { const r = G.rel[i]; if (r === 2 || r === 8) return r === 8 ? '#6b6457' : '#7d7566'; if (r >= 4 && r !== 8) return '#a08a5c'; }
+  const x = i % N + 0.5, y = Math.floor(i / N) + 0.5, c = sample(x, y).c, k = G.rel && (G.rel[i] === 1 ? 1.18 : G.rel[i] === 3 ? 1.32 : 1);   // topo de platô: um pouco mais claro
   return `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
 }
 
