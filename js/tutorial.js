@@ -104,7 +104,7 @@ const STEPS = [
     skip: () => grant('store'), ok: 'Depósito pronto.' },
   { n: 6, title: 'Avance para a Era II', text: () => 'Selecione a Base e toque no botão da era. Era nova libera prédios e unidades.',
     hint: () => t('Tecla H seleciona a Base; o botão da era fica embaixo, ao lado do Aldeão.', 'Toque em Base (no alto); o botão da era fica embaixo, ao lado do Aldeão.'),
-    enter: () => ensure({ food: 200 }), hi: () => ({ el: keep()?.advancing ? null : selected(e => e.type === 'keep').length ? '[data-action="age"]' : '#btnHome' }),
+    enter: () => ensure({ food: AGES[1].cost.food }), hi: () => ({ el: keep()?.advancing ? null : selected(e => e.type === 'keep').length ? '[data-action="age"]' : '#btnHome' }),
     progress: () => { const k = keep(); return k && k.advancing ? `Avançando: ${Math.floor(k.advancing.time / AGES[1].time * 100)}%` : ''; },
     done: () => G.age[0] >= 2, skip: () => { const k = keep(); if (k) k.advancing = { time: 1e9 }; },
     ok: 'Era II! Liberou Quartel, Mina, Mercado e pesquisas.' },

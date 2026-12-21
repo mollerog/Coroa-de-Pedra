@@ -429,13 +429,13 @@ export const CITY_TECHS = {
 // ---------------------------------------------------------------------
 export const AGES = [
   { name: 'Era do Acampamento', short: 'Era I',   base: { name: 'Acampamento', hp: 800 } },
-  { name: 'Era da Vila',        short: 'Era II',  cost: { food: 200 },                        time: 25,
+  { name: 'Era da Vila',        short: 'Era II',  cost: { food: 500 },                        time: 40,
     base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Campo de arqueiros, Ferreiro, Torre, Torre de vigia, Portões de madeira, Mina, Mercado, Moinho, Serraria, Doca, Posto avançado e pesquisas de coleta' },
-  { name: 'Era da Cidade',      short: 'Era III', cost: { food: 400, stone: 100, gold: 100 }, time: 40,
+  { name: 'Era da Cidade',      short: 'Era III', cost: { food: 800, stone: 300, gold: 300 }, time: 65,
     base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Espadachim, Besteiro, Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Curandeiro, Biblioteca, Oficina de cantaria, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, novas pesquisas e nível 2 do Ferreiro' },
-  { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 600, wood: 200, stone: 200, gold: 200 }, time: 55,
+  { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 1200, wood: 500, stone: 500, gold: 500 }, time: 90,
     base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Cidadela e Campeão, Lanceiro a cavalo, Oficina de cerco/Catapulta, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
-  { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 800, wood: 300, stone: 300, gold: 400 }, time: 70,
+  { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 2000, wood: 800, stone: 800, gold: 800 }, time: 115,
     base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda, Arcabuzeiro, Cavaleiro real e Contrapeso' },
 ];
 export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 esperando (a fila paga ao entrar)

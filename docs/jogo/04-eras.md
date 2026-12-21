@@ -7,12 +7,12 @@ Avança-se de era **na Base**. O custo é pago ao começar; cancelar devolve tud
 | Era | Nome | Custo para chegar | Tempo (s) | A Base vira | Vida da Base | Flechas da Base (dano / alcance / recarga) |
 |---|---|---|---|---|---|---|
 | I | Era do Acampamento | — (começo) | — | Acampamento (tenda) | 800 | não atira |
-| II | Era da Vila | 200 comida | 25 | Vila | 1100 | 4 / 6 / 1,8 s |
-| III | Era da Cidade | 400 comida + 100 pedra + 100 ouro | 40 | Cidade | 1400 | 5 / 6 / 1,5 s |
-| IV | Era da Fortaleza (libera a Cidadela e o Campeão) | 600 comida + 200 madeira + 200 pedra + 200 ouro | 55 | Fortaleza | 1800 | 6 / 7 / 1,3 s |
-| V | Era do Castelo | 800 comida + 300 madeira + 300 pedra + 400 ouro | 70 | Castelo | 2400 | 8 / 7 / 1,1 s |
+| II | Era da Vila | 500 comida | 40 | Vila | 1100 | 4 / 6 / 1,8 s |
+| III | Era da Cidade | 800 comida + 300 pedra + 300 ouro | 65 | Cidade | 1400 | 5 / 6 / 1,5 s |
+| IV | Era da Fortaleza (libera a Cidadela e o Campeão) | 1200 comida + 500 madeira + 500 pedra + 500 ouro | 90 | Fortaleza | 1800 | 6 / 7 / 1,3 s |
+| V | Era do Castelo | 2000 comida + 800 madeira + 800 pedra + 800 ouro | 115 | Castelo | 2400 | 8 / 7 / 1,1 s |
 
-Total da Era I à V: 2000 comida, 500 madeira, 600 pedra, 700 ouro e 190 s de pesquisa.
+Total da Era I à V: 4500 comida, 1300 madeira, 1600 pedra, 1600 ouro e 310 s de pesquisa (217 s com Copistas II). Custos e tempos subiram na v0.85.0 (antes: 2000 comida, 500 madeira, 600 pedra, 700 ouro, 190 s). Atenção: no Deserto 48 há só ~1750 de pedra por jogador (Lagos 48: ~2800), então as eras sozinhas pedem quase toda a pedra das jazidas; Pedreira profunda (Era IV) é a saída.
 
 O alcance da Base é medido do centro dela e ganha +1,5 (e +1 com Seteiras), como toda construção que atira.
 

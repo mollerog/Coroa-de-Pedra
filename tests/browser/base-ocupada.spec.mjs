@@ -14,7 +14,7 @@ test('Avançando de era: Carrinho entra na fila e começa depois; Muralhas não;
     out.fila = keep.techQ.length; out.ativa = !!keep.cityResearch;
     out.muralhaMsg = B.techProblem(keep, 'city', 'stonewalls');
     out.muralha = B.enqueueTech(keep, 'city', 'stonewalls');
-    for (let t = 0; t < 60; t += 0.1) window.game.updateGame(0.1);
+    for (let t = 0; t < 100; t += 0.1) window.game.updateGame(0.1);   // Era IV leva 90 s
     out.era = G.age[0]; out.avancando = !!keep.advancing;
     out.depois = keep.cityResearch ? keep.cityResearch.tech : null;
     // cancelar o avanço também solta a fila
