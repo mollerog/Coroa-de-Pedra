@@ -1802,6 +1802,10 @@ function ruinBody(f, alpha) {
 // Abundância: fonte de três bacias num pavilhão de colunas, com cornucópia dourada · Guerra: bastião com 4 torres, portaria,
 // braseiros e uma espada gigante cravada no pátio · Saber: salão de janelas com torre escalonada, cúpula-observatório e esfera armilar.
 // ---------------------------------------------------------------------
+// Cor da pedra dos Monumentos (a mais clara é a de sempre; as outras são variações de cor para o Gabriel escolher)
+const MON_STONES = [['#e2d3b0', '#aaa79f'], ['#8f8b86', '#6d6a66'], ['#c29a6a', '#98744d'], ['#8e9aa9', '#6c7887']];
+const MP = { A: faces(MON_STONES[0][0], 'stone'), B: faces(MON_STONES[0][1], 'stone') };
+export function monPalette(i) { MP.A = faces(MON_STONES[i][0], 'stone'); MP.B = faces(MON_STONES[i][1], 'stone'); }
 const STEEL = faces('#c4cdd6', 'stone'), HEDGE = faces('#4d7b39', 'stone'), WATER_TOP = '#5db9dc', WATER_HI = '#bfe9f6';
 const tileHalf = () => [(TILE_W / 2) * cam.zoom, (TILE_H / 2) * cam.zoom];
 // Quadro liso na altura h (água, incrustação dourada) sobre o topo de uma caixa
@@ -1826,31 +1830,31 @@ function flame(wx, wy, h, k = 1) {
 }
 // Coluna com base e capitel dourado
 function column(x, y, w, h0, h1) {
-  box(x - 0.06, y - 0.06, w + 0.12, w + 0.12, 2.5, ASHLAR, h0); box(x, y, w, w, h1 - h0 - 5, ASHLAR, h0 + 2.5);
+  box(x - 0.06, y - 0.06, w + 0.12, w + 0.12, 2.5, MP.A, h0); box(x, y, w, w, h1 - h0 - 5, MP.A, h0 + 2.5);
   box(x - 0.1, y - 0.1, w + 0.2, w + 0.2, 2.5, GILT, h1 - 2.5);
 }
 function monBase(b, inset2 = 0.55, h1 = 5, h2 = 4) {
   const { x, y } = b;
   floor(x, y, 6, 6, SHADOW);
-  box(x + 0.05, y + 0.05, 5.9, 5.9, h1, ASHLAR);
+  box(x + 0.05, y + 0.05, 5.9, 5.9, h1, MP.A);
   panelL(x + 0.05, x + 5.95, y + 5.95 + 0.001, h1 - 1.4, h1 - 0.6, GILT[1]); panelR(x + 5.95 + 0.001, y + 0.05, y + 5.95, h1 - 1.4, h1 - 0.6, GILT[2]);
-  box(x + inset2, y + inset2, 6 - 2 * inset2, 6 - 2 * inset2, h2, ASHLAR, h1);
+  box(x + inset2, y + inset2, 6 - 2 * inset2, 6 - 2 * inset2, h2, MP.A, h1);
 }
 function drawMonAbund(b) {
   const { x, y, team } = b, cx = x + 3, cy = y + 3;
   monBase(b, 0.5, 5, 4);                                               // plataforma de dois degraus (topo em 9)
   // urnas de flores nos cantos da plataforma baixa
-  for (const [ux, uy] of [[x + 0.15, y + 0.15], [x + 5.35, y + 0.15], [x + 0.15, y + 5.35], [x + 5.35, y + 5.35]]) { box(ux, uy, 0.5, 0.5, 5, ASHLAR, 5); box(ux + 0.05, uy + 0.05, 0.4, 0.4, 3, HEDGE, 9); }
+  for (const [ux, uy] of [[x + 0.15, y + 0.15], [x + 5.35, y + 0.15], [x + 0.15, y + 5.35], [x + 5.35, y + 5.35]]) { box(ux, uy, 0.5, 0.5, 5, MP.A, 5); box(ux + 0.05, uy + 0.05, 0.4, 0.4, 3, HEDGE, 9); }
   // pavilhão: 4 colunas de canto (topo em 41) e vigas; as de trás primeiro
   const c0 = 0.85, c1 = 4.75, ch = 64;
   column(x + c0, y + c0, 0.4, 9, ch);
-  box(x + c0 - 0.05, y + c0 - 0.05, 4.5, 0.5, 4, ASHLAR, ch); box(x + c0 - 0.05, y + c0 - 0.05, 0.5, 4.5, 4, ASHLAR, ch);
+  box(x + c0 - 0.05, y + c0 - 0.05, 4.5, 0.5, 4, MP.A, ch); box(x + c0 - 0.05, y + c0 - 0.05, 0.5, 4.5, 4, MP.A, ch);
   column(x + c1, y + c0, 0.4, 9, ch); column(x + c0, y + c1, 0.4, 9, ch);
   // fonte de três bacias (bacia larga, taça média, taça pequena) e coluna central
-  box(cx - 1.85, cy - 1.85, 3.7, 3.7, 6, ASHLAR, 9); topQuad(cx - 1.55, cy - 1.55, 3.1, 3.1, 14.5, WATER_TOP);
+  box(cx - 1.85, cy - 1.85, 3.7, 3.7, 6, MP.A, 9); topQuad(cx - 1.55, cy - 1.55, 3.1, 3.1, 14.5, WATER_TOP);
   panelL(cx - 1.85, cx + 1.85, cy + 1.85 + 0.001, 12, 13.2, GILT[1]); panelR(cx + 1.85 + 0.001, cy - 1.85, cy + 1.85, 12, 13.2, GILT[2]);
-  box(cx - 0.8, cy - 0.8, 1.6, 1.6, 6, ASHLAR, 15); topQuad(cx - 0.6, cy - 0.6, 1.2, 1.2, 21.2, WATER_TOP);
-  box(cx - 0.3, cy - 0.3, 0.6, 0.6, 22, ASHLAR, 21); box(cx - 0.62, cy - 0.62, 1.24, 1.24, 3, ASHLAR, 43); topQuad(cx - 0.48, cy - 0.48, 0.96, 0.96, 46.2, WATER_TOP);
+  box(cx - 0.8, cy - 0.8, 1.6, 1.6, 6, MP.A, 15); topQuad(cx - 0.6, cy - 0.6, 1.2, 1.2, 21.2, WATER_TOP);
+  box(cx - 0.3, cy - 0.3, 0.6, 0.6, 22, MP.A, 21); box(cx - 0.62, cy - 0.62, 1.24, 1.24, 3, MP.A, 43); topQuad(cx - 0.48, cy - 0.48, 0.96, 0.96, 46.2, WATER_TOP);
   box(cx - 0.16, cy - 0.16, 0.32, 0.32, 10, GILT, 46);
   // jatos d'água caindo das bacias
   for (const [jx, jy] of [[0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]]) panelL(cx + jx - 0.03, cx + jx + 0.03, cy + jy + 0.7, 15.6, 21, WATER_HI);
@@ -1867,16 +1871,16 @@ function drawMonAbund(b) {
     finial(cx, cy, 58);
   }
   // vigas da frente, colunas da frente e estandartes
-  box(x + c0 - 0.05, y + c1 - 0.05, 4.5, 0.5, 4, ASHLAR, ch); box(x + c1 - 0.05, y + c0 - 0.05, 0.5, 4.5, 4, ASHLAR, ch);
+  box(x + c0 - 0.05, y + c1 - 0.05, 4.5, 0.5, 4, MP.A, ch); box(x + c1 - 0.05, y + c0 - 0.05, 0.5, 4.5, 4, MP.A, ch);
   column(x + c1, y + c1, 0.4, 9, ch);
   panelL(x + c0, x + c1 + 0.4, y + c1 + 0.451, ch + 0.6, ch + 1.8, GILT[1]); panelR(x + c1 + 0.451, y + c0, y + c1 + 0.4, ch + 0.6, ch + 1.8, GILT[2]);
   banner(x + 2.2, y + c1 + 0.451, ch - 0.6, 7, team, true); banner(x + 3.8, y + c1 + 0.451, ch - 0.6, 7, team, true);
   for (const [fx, fy] of [[x + c0 + 0.2, y + c0 + 0.2], [x + c1 + 0.2, y + c0 + 0.2], [x + c0 + 0.2, y + c1 + 0.2], [x + c1 + 0.2, y + c1 + 0.2]]) finial(fx, fy, ch + 4);
-  for (let i = 0; i < 3; i++) box(x + 2.1 - i * 0.12, y + 5.95 + i * 0.2, 1.8 + i * 0.24, 0.2, 3 - i, ASHLAR);   // degraus da frente
+  for (let i = 0; i < 3; i++) box(x + 2.1 - i * 0.12, y + 5.95 + i * 0.2, 1.8 + i * 0.24, 0.2, 3 - i, MP.A);   // degraus da frente
 }
 
 function drawMonGuerra(b) {
-  const { x, y, team } = b, cx = x + 3, cy = y + 3, M = ASHLAR;
+  const { x, y, team } = b, cx = x + 3, cy = y + 3, M = MP.A;
   monBase(b, 0.4, 5, 5);                                                // plataforma e pátio (topo em 10)
   const W = 0.4, wh = 16, wb = 10;                                     // muralha: espessura, altura, base
   const merlons = (x0, y0, len, alongX) => { for (let i = 0.15; i < len - 0.2; i += 0.55) alongX ? box(x0 + i, y0, 0.3, W, 3.5, M, wb + wh) : box(x0, y0 + i, W, 0.3, 3.5, M, wb + wh); };
@@ -1922,20 +1926,20 @@ function drawMonSaber(b) {
   monBase(b, 0.4, 5, 4);                                                // plataforma (topo em 9)
   // salão baixo com janelas altas e cornija dourada (topo em 31)
   const hx = x + 0.75, hy = y + 0.75, hw = 4.5;
-  box(hx, hy, hw, hw, 22, ASHLAR, 9); box(hx - 0.08, hy - 0.08, hw + 0.16, hw + 0.16, 3, ASHLAR, 28);
+  box(hx, hy, hw, hw, 22, MP.A, 9); box(hx - 0.08, hy - 0.08, hw + 0.16, hw + 0.16, 3, MP.A, 28);
   panelL(hx - 0.08, hx + hw + 0.08, hy + hw + 0.081, 28.4, 30, GILT[1]); panelR(hx + hw + 0.081, hy - 0.08, hy + hw + 0.08, 28.4, 30, GILT[2]);
   for (let i = 0; i < 4; i++) { windowL(hx + 0.55 + i * 1.13, hy + hw + 0.003, 14, 24, 0.34); windowR(hx + hw + 0.003, hy + 0.55 + i * 1.13, 14, 24, 0.34); }
-  for (const c of [hx - 0.02, hx + 2.2, hx + hw - 0.3]) panelL(c, c + 0.3, hy + hw + 0.004, 9, 28, ASHLAR[1]);
-  for (const c of [hy - 0.02, hy + 2.2, hy + hw - 0.3]) panelR(hx + hw + 0.004, c, c + 0.3, 9, 28, ASHLAR[2]);
+  for (const c of [hx - 0.02, hx + 2.2, hx + hw - 0.3]) panelL(c, c + 0.3, hy + hw + 0.004, 9, 28, MP.A[1]);
+  for (const c of [hy - 0.02, hy + 2.2, hy + hw - 0.3]) panelR(hx + hw + 0.004, c, c + 0.3, 9, 28, MP.A[2]);
   // terraço com balaustrada (topo em 31) e torre central escalonada
-  box(hx + 0.25, hy + 0.25, hw - 0.5, hw - 0.5, 2, BLOCK, 31);
+  box(hx + 0.25, hy + 0.25, hw - 0.5, hw - 0.5, 2, MP.B, 31);
   const ts = [[1.7, 30], [1.35, 22], [1.0, 16]]; let h0 = 33;
-  for (const [w, hh] of ts) { box(cx - w / 2, cy - w / 2, w, w, hh, ASHLAR, h0); box(cx - w / 2 - 0.07, cy - w / 2 - 0.07, w + 0.14, w + 0.14, 2.5, GILT, h0 + hh - 2.5); h0 += hh; }
+  for (const [w, hh] of ts) { box(cx - w / 2, cy - w / 2, w, w, hh, MP.A, h0); box(cx - w / 2 - 0.07, cy - w / 2 - 0.07, w + 0.14, w + 0.14, 2.5, GILT, h0 + hh - 2.5); h0 += hh; }
   // janelas em arco e relógio astronômico na face da frente de cada andar
   windowL(cx, cy + 0.85 + 0.004, 45, 58, 0.26); windowL(cx, cy + 0.675 + 0.004, 70, 80, 0.22);
   const clk = lift(cx, cy + 0.5 + 0.005, 100.5), z = cam.zoom;
   // cúpula-observatório dourada com fenda e esfera armilar no alto
-  box(cx - 0.62, cy - 0.62, 1.24, 1.24, 4, BLOCK, h0); h0 += 4;
+  box(cx - 0.62, cy - 0.62, 1.24, 1.24, 4, MP.B, h0); h0 += 4;
   dome(cx, cy, h0, 0.68, '#c9962c', '#ffe9a0', '#8a5f14', 0.9);
   const dp = lift(cx, cy, h0 + 24); ctx.fillStyle = '#3b2a10'; ctx.beginPath(); ctx.ellipse(dp[0] + 3 * z, dp[1] + 4 * z, 2.2 * z, 8 * z, 0.5, 0, Math.PI * 2); ctx.fill();
   box(cx - 0.05, cy - 0.05, 0.1, 0.1, 8, GILT, h0 + 31);
@@ -1944,14 +1948,14 @@ function drawMonSaber(b) {
   ellipse(sp[0], sp[1], 2.6 * z, 2.6 * z, '#fff0a8');
   // quatro torrinhas de canto com cúpula dourada
   for (const [tx, ty] of [[x + 0.6, y + 0.6], [x + 4.5, y + 0.6], [x + 0.6, y + 4.5], [x + 4.5, y + 4.5]]) {
-    box(tx, ty, 0.9, 0.9, 16, ASHLAR, 31); box(tx - 0.05, ty - 0.05, 1.0, 1.0, 2, GILT, 45);
+    box(tx, ty, 0.9, 0.9, 16, MP.A, 31); box(tx - 0.05, ty - 0.05, 1.0, 1.0, 2, GILT, 45);
     dome(tx + 0.45, ty + 0.45, 47, 0.55, '#c9962c', '#ffe9a0', '#8a5f14', 0.95); finial(tx + 0.45, ty + 0.45, 47 + 15);
     windowL(tx + 0.45, ty + 0.9 + 0.003, 36, 43, 0.2);
   }
   banner(x + 1.6, hy + hw + 0.081, 28, 6, team, true); banner(x + 4.4, hy + hw + 0.081, 28, 6, team, true);
   // degraus de entrada com porta
   panelL(x + 2.35, x + 3.65, hy + hw + 0.004, 9, 21, '#26180f'); panelL(x + 2.25, x + 3.75, hy + hw + 0.003, 21, 22.4, GILT[1]);
-  for (let i = 0; i < 3; i++) box(x + 2.0 - i * 0.12, y + 5.25 + i * 0.22, 2.0 + i * 0.24, 0.22, 3 - i, ASHLAR);
+  for (let i = 0; i < 3; i++) box(x + 2.0 - i * 0.12, y + 5.25 + i * 0.22, 2.0 + i * 0.24, 0.22, 3 - i, MP.A);
 }
 
 // ---------------------------------------------------------------------
