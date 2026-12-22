@@ -1,5 +1,5 @@
 // Monumentos (v0.86.0): 3 construções da Era V (só 1 por jogador), bônus imediato e 3 melhorias, perda ao cair,
-// save, Debug construções.
+// save, Debug vitrine.
 import { test, expect, comecar, avancar, prerequisitos } from './fixtures.mjs';
 
 // Monta: Era V, recursos de sobra, mapa visto e um lote livre de 6×6 perto da Base do Azul
@@ -107,7 +107,7 @@ test('Abundância: coleta +15% e renda; Saber: visão e pesquisa +20%', async ({
   expect(r.vis).toBeCloseTo(0.2, 5); expect(r.estudo).toBeCloseTo(1.2, 5);
 });
 
-test('save e Debug construções com os 3 na Era V', async ({ jogo }) => {
+test('save e Debug vitrine com os 3 na Era V', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
   await prerequisitos(jogo, ['barracks', 'stable', 'citadel']);
   const r = await jogo.evaluate(async code => {

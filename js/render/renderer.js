@@ -106,7 +106,7 @@ function drawEntities(items) {
   const agora = G.time;
   for (const [, e] of items) {
     liftFor(e);
-    if (e.pose !== undefined && !G.poseMotion) G.time = e.pose;   // Debug construções: figura travada numa pose
+    if (e.pose !== undefined && !G.poseMotion) G.time = e.pose;   // Debug vitrine: figura travada numa pose
     if (e.kind === 'u') drawUnit(e);
     else if (e.kind === 'a') drawAnimal(e);
     else if (e.kind === 'b') drawBuildingCached(e);
@@ -334,7 +334,7 @@ function drawRuins(visible) {
   clearLift();
 }
 
-// Rótulos da seção de recursos do Debug construções (só aparece com G.showcase)
+// Rótulos da seção de recursos do Debug vitrine (só aparece com G.showcase)
 function drawShowcaseLabels() {
   if (!G.showcase || !G.showcaseLabels) return;
   ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';

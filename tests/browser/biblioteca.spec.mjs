@@ -111,7 +111,7 @@ test('Biblioteca: mini dica quando uma fila de pesquisa está cheia na Era III',
   expect(r.cheia).toBe(3);
 });
 
-test('Debug construções: Biblioteca nas Eras III a V, Azul e Vermelho, espelhada, sem erro', async ({ jogo }) => {
+test('Debug vitrine: Biblioteca nas Eras III a V, Azul e Vermelho, espelhada, sem erro', async ({ jogo }) => {
   await jogo.evaluate(() => window.game.startGame('showcase'));
   await expect(jogo.locator('#showcaseBar')).toBeVisible();
   const r = {};

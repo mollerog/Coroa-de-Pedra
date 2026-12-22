@@ -3,7 +3,7 @@
 // Avisos curtos, não modais, que aparecem na 1ª vez que cada situação
 // acontece (uma vez na vida: prefs.tutorial.hints, id → versão vista).
 // Um de cada vez, com respiro entre eles; se a situação passou, a dica
-// não aparece atrasada. Não valem no Debug IAs, no Debug construções nem
+// não aparece atrasada. Não valem no Debug IAs, no Debug vitrine nem
 // no modo Tutorial. Quem fez o tutorial principal já nasce com `taught`
 // marcado como visto. Desligar: prefs.tutorial.hintsOn (Opções).
 // =====================================================================

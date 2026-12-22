@@ -1,5 +1,5 @@
 // Pré-requisitos de construção: Cidadela exige Quartel e Estábulo prontos; Monumentos exigem Cidadela pronta;
-// Oficina de cerco exige Ferreiro pronto. Obra não conta; o que já existe segue funcionando; Debug construções fica fora.
+// Oficina de cerco exige Ferreiro pronto. Obra não conta; o que já existe segue funcionando; Debug vitrine fica fora.
 import { test, expect, comecar } from './fixtures.mjs';
 
 test('travas: texto do motivo, obra não conta, e cair o pré-requisito não afeta o que já existe', async ({ jogo }) => {

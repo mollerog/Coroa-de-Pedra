@@ -481,7 +481,7 @@ const sameKind = (a, b) => a === b || (!!DEF[a].group && DEF[a].group === DEF[b]
 export const countOf = (team, type) => G.buildings.filter(b => b.team === team && !b.dead && sameKind(b.type, type)).length;
 // Monumento já em obra/pronto do time: os outros dois somem do menu (e voltam se ele cair ou a obra for cancelada)
 export const hiddenMon = (team, type) => !!DEF[type].group && countOf(team, type) > 0 && !G.buildings.some(b => b.team === team && !b.dead && b.type === type);
-// Pré-requisito de construção (`req`): só vale ter o prédio PRONTO (obra não conta). Só barra construir de novo: o que já existe segue funcionando. '' = livre. Debug construções fica fora.
+// Pré-requisito de construção (`req`): só vale ter o prédio PRONTO (obra não conta). Só barra construir de novo: o que já existe segue funcionando. '' = livre. Debug vitrine fica fora.
 const NOUN = { barracks: 'Quartel', stable: 'Estábulo', blacksmith: 'Ferreiro', citadel: 'Cidadela', chapel: 'Capela' };
 export function reqText(team, type) {
   const req = DEF[type].req;

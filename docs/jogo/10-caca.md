@@ -4,7 +4,7 @@ Código: `js/fauna.js` (comportamento), `js/render/fauna-art.js` (desenho), `ANI
 
 ## O que é
 
-Animais do mapa que o aldeão caça para pegar comida. Ficam numa lista própria (`G.fauna`, `kind: 'a'`, time 2): **não são um time**, então a tropa em Defensiva não ataca coelho nem veado sozinha e não aparece "Você está sendo atacado!" por causa de bicho. Nascem depois do mapa (`initFauna`, igual à pesca): o código de mapa e a semente não mudam. Não há caça no Tutorial, no Debug IAs nem no Debug construções (só o desenho).
+Animais do mapa que o aldeão caça para pegar comida. Ficam numa lista própria (`G.fauna`, `kind: 'a'`, time 2): **não são um time**, então a tropa em Defensiva não ataca coelho nem veado sozinha e não aparece "Você está sendo atacado!" por causa de bicho. Nascem depois do mapa (`initFauna`, igual à pesca): o código de mapa e a semente não mudam. Não há caça no Tutorial, no Debug IAs nem no Debug vitrine (só o desenho).
 
 ## Os bichos da fase 1
 
@@ -72,4 +72,4 @@ O lobo fica no Deserto só até a fase 3, que traz o leão.
 
 ## Debug
 
-Debug mestre, menu de pausa: "Caça (Debug mestre)": gerar qualquer um dos sete no meio da tela, e Matar todos. Debug construções: botão Animais, com os sete bichos travados em cada pose (parado, pastando ou em pé, andando, correndo, atacando) e a carcaça em cinco estados.
+Debug mestre, menu de pausa: "Caça (Debug mestre)": gerar qualquer um dos sete no meio da tela, e Matar todos. Debug vitrine: botão Animais, com os sete bichos travados em cada pose (parado, pastando ou em pé, andando, correndo, atacando) e a carcaça em cinco estados.

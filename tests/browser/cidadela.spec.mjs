@@ -158,7 +158,7 @@ test('save: Cidadela, fila e Couraça voltam do save', async ({ jogo }) => {
   expect(r.texto).toBe(true);
 });
 
-test('Debug construções: Cidadela nas Eras IV e V, Azul e Vermelho, espelhada, sem erro', async ({ jogo }) => {
+test('Debug vitrine: Cidadela nas Eras IV e V, Azul e Vermelho, espelhada, sem erro', async ({ jogo }) => {
   await jogo.evaluate(() => window.game.startGame('showcase'));
   await expect(jogo.locator('#showcaseBar')).toBeVisible();
   const r = {};

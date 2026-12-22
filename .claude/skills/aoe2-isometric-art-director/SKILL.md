@@ -97,7 +97,7 @@ Se o código divergir desta tabela, o código vale: atualize a tabela.
   - Cada prédio começa na era em que o jogo o libera: `Math.max(eraLiberada, eraOf(b))`.
   - Telhado na cor do time não vale mais: a cor vai na bandeirinha ou no estandarte.
 - 4C (`docs/arte/etapa-4c.md`): a Base mantém a forma de cada era e troca só o material. A cor do time vai nos estandartes e na bandeira. Seteiras com `slitsL`/`slitsR`. Na Torre e na Balista (6A, v0.53.0), `slitsBoth` (fendas nas duas faces da frente, altura livre); a `buildingSig` leva `|s` nas três. Torre da Era V refeita na v0.53.1 (`drawTowerV`): nada de degrau largo e claro no meio do corpo nem vão entre ameias e telhado (lia como buraco); coruchéu alto recuado para não confundir com a Balista.
-- 6B (v0.55.0): dano por `damageLevel` (≤ 75% rachadura + entulho no cache; ≤ 40% também fogo ou fumaça animados por `animated`). A rachadura vai na parede escolhida por `mainWall` a partir das caixas gravadas em `track.boxes`: prédio novo feito de `box` ganha rachadura sem código extra; forma sem caixa grande (tenda) fica só com entulho e fogo. Parte animada recebe pontos de tela já calculados. Ruína: efeito `ruin` de 10 s, entulho em cache. Conferir sempre no Debug construções, botão Dano.
+- 6B (v0.55.0): dano por `damageLevel` (≤ 75% rachadura + entulho no cache; ≤ 40% também fogo ou fumaça animados por `animated`). A rachadura vai na parede escolhida por `mainWall` a partir das caixas gravadas em `track.boxes`: prédio novo feito de `box` ganha rachadura sem código extra; forma sem caixa grande (tenda) fica só com entulho e fogo. Parte animada recebe pontos de tela já calculados. Ruína: efeito `ruin` de 10 s, entulho em cache. Conferir sempre no Debug vitrine, botão Dano.
 
 ## Desempenho (orçamento)
 

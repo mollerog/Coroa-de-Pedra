@@ -42,7 +42,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ## Uma por uma
 
-**Pré-requisitos (`req`):** Cidadela = Quartel + Estábulo; Monumentos = Cidadela; Oficina de cerco = Ferreiro; Templo = Capela. Só prontos contam; o botão fica travado (cadeado) com o motivo e só barra construir de novo: o que já existe segue funcionando se o pré-requisito cair. Não vale no Debug construções.
+**Pré-requisitos (`req`):** Cidadela = Quartel + Estábulo; Monumentos = Cidadela; Oficina de cerco = Ferreiro; Templo = Capela. Só prontos contam; o botão fica travado (cadeado) com o motivo e só barra construir de novo: o que já existe segue funcionando se o pré-requisito cair. Não vale no Debug vitrine.
 
 ### Base (`keep` no Azul, `camp` no Vermelho)
 - Prédio principal: **perder a Base é perder a partida**. Não pode ser derrubada pelo dono.
@@ -73,7 +73,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Torre de vigia
 - Era II, 80 de madeira + 25 de pedra, 1×1, 270 de vida, obra de 16 s. **Não ataca.** Enxerga 14 casas (Torre 9,5, Balista 10, Base 11, Explorador 12); a visão só vale pronta. Abre-se no menu Defesa; faz as pesquisas Atalaia alta, Sino de alarme e Luneta.
-- **Aviso:** quando um grupo de 2 ou mais inimigos (Explorador não conta) entra na visão dela, toca o alerta e o botão vermelho leva a câmera até eles; 1 aviso por torre a cada 20 s. Não muda o comportamento das tropas. Não vale na partida de espectador, no tutorial nem no Debug construções.
+- **Aviso:** quando um grupo de 2 ou mais inimigos (Explorador não conta) entra na visão dela, toca o alerta e o botão vermelho leva a câmera até eles; 1 aviso por torre a cada 20 s. Não muda o comportamento das tropas. Não vale na partida de espectador, no tutorial nem no Debug vitrine.
 - A IA **não** constrói; ela pode destruí-la como qualquer prédio.
 
 ### Posto avançado

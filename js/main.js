@@ -53,7 +53,7 @@ function newMap(level, spect) {
 
 function startGame(level) {
   if (level === 'continue') return continueGame();
-  if (level === 'showcase') { resetToasts(); montarVitrine(1); return; }   // Debug construções: não toca no save
+  if (level === 'showcase') { resetToasts(); montarVitrine(1); return; }   // Debug vitrine: não toca no save
   // Debug IAs: o Vermelho é o G.ai de sempre; o Azul (time 0) ganha um estado
   // de IA próprio que usa os recursos do time 0 (G.res). Não salva nem apaga o save.
   const spect = level === 'spectate' ? prefs.spect : null;

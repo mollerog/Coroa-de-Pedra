@@ -129,8 +129,8 @@ export const DIFFICULTY = {
 };
 // IA nos mapas de Mar (js/ia-naval.js): teto de Barcos de pesca, de Galés e de navios de cerco (siege) e de Transportes (só com as Bases em ilhas separadas); hunt = sai para caçar e atacar
 for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boats: 2, ships: 0, transports: 1 } : k === 'normal' ? { boats: 3, ships: 3, transports: 1 } : { boats: 4, ships: 6, siege: 2, transports: 2, hunt: true };
-// Debug construções: vitrine com todos os prédios (Azul x Vermelho), sem IA e sem save (js/showcase.js)
-DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug construções', showcase: true };
+// Debug vitrine: vitrine com todos os prédios (Azul x Vermelho), sem IA e sem save (js/showcase.js)
+DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug vitrine', showcase: true };
 // Debug IAs: dificuldades que cada lado pode ter
 export const SPECT_LEVELS = ['easy', 'normal', 'hard'];
 // Debug IAs: jeito de jogar de cada lado, por cima da dificuldade.

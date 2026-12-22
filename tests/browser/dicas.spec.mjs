@@ -89,7 +89,7 @@ test('desligar nas Opções silencia; "Ver de novo" faz voltarem (e mantém o tu
   expect(await visivel(jogo)).toBe(true);
 });
 
-test('não aparece no Debug IAs, no Debug construções nem no Tutorial', async ({ jogo }) => {
+test('não aparece no Debug IAs, no Debug vitrine nem no Tutorial', async ({ jogo }) => {
   await comPrefs(jogo, { v: 1, main: 'declined' });
   for (const nivel of ['spectate', 'showcase', 'tutorial']) {
     await comecar(jogo, { nivel });

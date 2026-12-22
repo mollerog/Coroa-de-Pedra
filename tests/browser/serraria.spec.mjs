@@ -144,7 +144,7 @@ test('Serraria: a IA Normal constrói a Serraria', async ({ jogo }) => {
   expect(await jogo.evaluate(() => window.game.G.buildings.some(b => b.type === 'sawmill' && b.team === 1))).toBe(true);
 });
 
-test('Serraria: desenha em todas as eras e níveis sem erro (Debug construções)', async ({ jogo }) => {
+test('Serraria: desenha em todas as eras e níveis sem erro (Debug vitrine)', async ({ jogo }) => {
   await jogo.evaluate(() => window.game.startGame('showcase'));
   await expect(jogo.locator('#showcaseBar')).toBeVisible();
   for (const era of [1, 2, 3, 4, 5]) {

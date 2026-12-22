@@ -15,12 +15,12 @@ Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 9
 | Debug Infinity | igual ao Debug, e você tem recursos sem fim e faz tudo **10× mais rápido** (era, pesquisa, treino, obra) |
 | Debug mestre | IA joga como no Difícil; ao começar, você marca as trapaças que valem para você |
 | Debug IAs | duas IAs jogam entre si e você só assiste |
-| Debug construções | vitrine com todos os prédios (também os que a era ainda não libera) em fileiras Azul e Vermelho, de frente e espelhados, sem IA e sem save; barra com Eras I–V, Só da era, Pesquisas (liga as pesquisas com visual), Obra (55%), Dano (inteiro, 70%, 35%, ruína), Recursos/Prédios (árvores, jazidas, frutas, cardume), Unidades, Animais e Navios (cada um em cada pose que o desenho tem, travados e com rótulo; Movimento solta a animação no lugar), Designs antigos (desenhos trocados ou guardados, com nome e versão; hoje o Templo de cúpula) |
+| Debug vitrine | vitrine com todos os prédios (também os que a era ainda não libera) em fileiras Azul e Vermelho, de frente e espelhados, sem IA e sem save; barra com Eras I–V, Só da era, Pesquisas (liga as pesquisas com visual), Obra (55%), Dano (inteiro, 70%, 35%, ruína), Construções, Recursos (árvores, jazidas, frutas, cardume), Unidades, Animais e Navios (cada um em cada pose que o desenho tem, travados e com rótulo; Movimento solta a animação no lugar), Designs antigos (desenhos trocados ou guardados, com nome e versão; hoje o Templo de cúpula) |
 | Tutorial | botão no menu (e oferta na primeira abertura): partida guiada em 10 passos no mapa pequeno fixo, sem IA de verdade; não salva e não apaga o save |
 
 ### Caça nos modos
 
-Nova partida tem **Caça** (Nenhuma, Pouca, Normal, Muita) e a caixa "Animais agressivos". Tutorial, Debug IAs e Debug construções não geram animais (a vitrine só desenha). No Debug mestre, o menu de pausa tem "Caça (Debug mestre)" para gerar bichos e matar todos. Ver [10-caca.md](10-caca.md).
+Nova partida tem **Caça** (Nenhuma, Pouca, Normal, Muita) e a caixa "Animais agressivos". Tutorial, Debug IAs e Debug vitrine não geram animais (a vitrine só desenha). No Debug mestre, o menu de pausa tem "Caça (Debug mestre)" para gerar bichos e matar todos. Ver [10-caca.md](10-caca.md).
 
 ### Trapaças do Debug mestre
 
@@ -37,7 +37,7 @@ Recursos infinitos · treino imediato · construção imediata (quando o aldeão
 
 ## Mini tutoriais
 
-Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug construções.
+Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug vitrine.
 
 ## Controles no computador
 

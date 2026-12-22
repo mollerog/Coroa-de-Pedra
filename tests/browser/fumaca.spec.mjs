@@ -1,5 +1,5 @@
 // 1. Teste de fumaça: o jogo abre, começa em todo nível e tamanho, salva e
-// continua, e os modos de teste (Debug construções e Debug IAs) rodam sem erro.
+// continua, e os modos de teste (Debug vitrine e Debug IAs) rodam sem erro.
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, expect, ROOT, comecar, avancar, atualizarHud, abrir } from './fixtures.mjs';
@@ -76,7 +76,7 @@ test('salvar e continuar devolve o estado essencial', async ({ jogo, page }) => 
   expect(depois).toEqual(antes);
 });
 
-test('Debug construções abre e troca de era sem erro', async ({ jogo }) => {
+test('Debug vitrine abre e troca de era sem erro', async ({ jogo }) => {
   await jogo.evaluate(() => window.game.startGame('showcase'));
   await expect(jogo.locator('#showcaseBar')).toBeVisible();
   const total = await jogo.evaluate(() => window.game.G.buildings.length);
@@ -98,7 +98,7 @@ test('Debug construções abre e troca de era sem erro', async ({ jogo }) => {
   expect(await jogo.evaluate(() => window.game.G.buildings.filter(b => b.look).map(b => [b.type, b.look, b.team]))).toEqual([['temple', 'cupola', 0], ['temple', 'cupola', 1]]);
 });
 
-test('Debug construções: Unidades, Animais e Navios em cada pose, travados', async ({ jogo }) => {
+test('Debug vitrine: Unidades, Animais e Navios em cada pose, travados', async ({ jogo }) => {
   await jogo.evaluate(() => window.game.startGame('showcase'));
   await jogo.click('#showcaseBar [data-era="5"]');
   const ver = () => jogo.evaluate(async () => {

@@ -1360,7 +1360,7 @@ function continueHtml() {
 export function showPauseMenu() {
   if (!app.running) return;
   app.paused = true;
-  if (G.showcase) return showOverlay(`<h2>Pausado · Debug construções</h2>
+  if (G.showcase) return showOverlay(`<h2>Pausado · Debug vitrine</h2>
   <p class="dim">Troque a era na barra de cima. Nada aqui é salvo.</p>
   <button class="main wide" id="resume">Continuar</button>
   <button class="wide" id="toTitle">Menu inicial</button>`);
@@ -1421,7 +1421,7 @@ const LEVEL_INFO = {
   infinity: 'como o Debug, e você tem recursos sem fim e faz tudo 10× mais rápido',
   master: 'o inimigo joga como no Difícil, e você escolhe quais trapaças valem nesta partida',
   spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
-  showcase: 'todas as construções enfileiradas, Azul de frente para o Vermelho, em cada era; só para olhar',
+  showcase: 'construções, unidades, animais e navios em cada era e em cada pose; só para olhar',
 };
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
 const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>

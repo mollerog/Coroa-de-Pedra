@@ -88,7 +88,7 @@ test('Moinho: a IA Normal constrói o Moinho e cola Fazendas nele', async ({ jog
   expect(n).toBeGreaterThanOrEqual(1);
 });
 
-test('Moinho: desenha em todas as eras e níveis sem erro (Debug construções)', async ({ jogo }) => {
+test('Moinho: desenha em todas as eras e níveis sem erro (Debug vitrine)', async ({ jogo }) => {
   await jogo.evaluate(() => window.game.startGame('showcase'));
   await expect(jogo.locator('#showcaseBar')).toBeVisible();
   for (const era of [1, 2, 3, 4, 5]) {

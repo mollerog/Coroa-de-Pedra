@@ -1,5 +1,5 @@
 // =====================================================================
-// DEBUG CONSTRUÇÕES (vitrine de prédios)
+// DEBUG VITRINE (até a v0.96.0, "Debug construções")
 // TODOS os prédios em qualquer era (mesmo os que ainda não existem nela),
 // em 4 fileiras: Azul e, de frente, Vermelho; depois os dois espelhados
 // (o outro lado do prédio). Variações: Mina no ouro e na pedra, portões
@@ -10,7 +10,7 @@
 // "Só da era" (esconde o que ainda não se constrói naquela era).
 // Unidades, Animais e Navios são seções à parte (montarPoses): o mapa é refeito só com eles, um
 // em cada pose que o desenho tem, travados (`e.pose`); o botão Movimento solta a animação no lugar.
-// Cartão "Debug construções" em Nova partida. Roda como o Debug IAs (não
+// Cartão "Debug vitrine" em Nova partida. Roda como o Debug IAs (não
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
 import { G, cam, app, view, tileIndex } from './state.js';
@@ -341,7 +341,7 @@ function barra() {
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
-    '<button data-ir="pre">Prédios</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button>' +
+    '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button>' +
     [['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
     (secao === 'animais' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
     (secao === 'predios' ? op('obra', 'Obra') + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : op('movimento', 'Movimento'));
