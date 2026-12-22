@@ -22,9 +22,10 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING } from './config.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING, BEAST } from './config.js';
 import { isEasyPrey } from './fauna.js';
 import { angry, penCap, penCount, penFree, penOn, scares, startEnter, startTame, stopTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
+import { beastCount, heldBeast, isBeast } from './feras.js';
 import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo, findPath, landAt, sameLand } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
@@ -168,7 +169,7 @@ function think(team, dt) {
     scouts: mine.filter(u => u.type === 'scout'),
     buildings: G.buildings.filter(b => b.team === ME && b.colony == null),
   };
-  ctx.homeArmy = ctx.army.filter(u => !u.raider && !u.embark);   // quem não saiu para atacar
+  ctx.homeArmy = ctx.army.filter(u => !u.raider && !u.embark && !u.beastHunt);   // quem não saiu para atacar
 
   ctx.far = overseas();   // Bases em ilhas separadas: só ataca de Transporte
   if (ctx.far) {
@@ -185,6 +186,7 @@ function think(team, dt) {
   if (!underAttack) economy(ctx);
   elephants(ctx, underAttack);
   shepherd(ctx, underAttack);
+  beasts(ctx, underAttack);
   assignIdleVillagers(ctx);
   rebalanceVillagers(ctx);
   naval(ctx, ME, pickBuilders, noAttack(d));
@@ -204,7 +206,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
   }
   // Aldeão que saiu correndo atrás de alguém longe demais volta ao trabalho
   for (const v of villagers) if (v.state === 'attack' && Math.hypot(v.x - center.x, v.y - center.y) > DEFENSE_RADIUS + 4) { v.state = 'idle'; v.target = null; v.path = null; }
-  const intruders = G.units.filter(u => u.team === FOE && !UNITS[u.type].boat && (   // barco não invade: quem tem alcance atira nele sozinho
+  const intruders = G.units.filter(u => u.team === FOE && !u.hid && !UNITS[u.type].boat && (   // barco não invade: quem tem alcance atira nele sozinho
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
     buildings.some(b => distanceTo(u, b) < 4)));
   if (!intruders.length) return false;
@@ -600,7 +602,7 @@ function economy(ctx) {
 function tameSpots(center, takes) {
   const ai = AI, seen = ai.herd ||= {}, foe = ai.intel.base, spots = [];   // id → último lugar em que viu
   const wants = a => tameOf(a) && !tameOf(a).noAi && takes.includes(tameOf(a).unit);
-  for (const a of G.fauna) if (wants(a) && teamSees(ME, a.x, a.y)) seen[a.id] = { x: a.x, y: a.y };
+  for (const a of G.fauna) if (wants(a) && !a.hid && teamSees(ME, a.x, a.y)) seen[a.id] = { x: a.x, y: a.y };
   for (const [id, p] of Object.entries(seen)) {
     const a = G.fauna.find(o => o.id === +id);
     if (!a || (teamSees(ME, p.x, p.y) && !teamSees(ME, a.x, a.y))) { delete seen[id]; continue; }   // morreu, foi domesticado ou saiu de lá
@@ -658,6 +660,50 @@ function elephants(ctx, underAttack) {
   const next = spots.filter(({ a, p }) => !tamedBy(a) && !angry(a) && have(a) < d.elephants && fed(a) && calm(p)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
   const free = next && villagers.filter(u => u.state === 'idle' || u.state === 'gather');
   if (free && free.length) { startTame(closest(free, next.p), next.a, next.p); ai.tameRest = G.time + 20; }   // (sem caminho: não insiste a cada segundo)
+}
+
+// 3b'''. FERAS (Difícil, Era IV): Casa das Feras quando sabe de uma fera; caçada = BEAST_AI soldados de casa + 1 aldeão.
+// Os soldados (u.beastHunt) ficam fora da defesa e dos ataques até acabar; ataque à Base, demora ou perda de metade encerra.
+const BEAST_AI = { squad: 7, keep: 4, limit: 110, rest: 90 };
+function beasts(ctx, underAttack) {
+  const { d, villagers, buildings, center, homeArmy } = ctx, ai = AI, R = ai.res;
+  if (!d.elite || ageOf(ME) < BUILDINGS.beasthouse.age || !penOn('beasthouse')) return;
+  const takes = BUILDINGS.beasthouse.pen.takes, den = buildings.find(b => b.type === 'beasthouse'), hunt = ai.beast;
+  const loose = G.units.filter(u => u.team === ME && !u.dead && takes.includes(u.type));
+  if (den && den.progress >= 1 && penCount(den) < penCap(den)) for (const u of loose) if (u.state === 'idle') startEnter(u, den);
+  if (hunt) {
+    const a = G.fauna.find(o => o.id === hunt.id), squad = ctx.army.filter(u => u.beastHunt), v = villagers.find(u => u.id === hunt.tamer);
+    if (!a || !v || v.state !== 'tame' || v.target !== a || underAttack || G.time > hunt.until || squad.length < BEAST_AI.squad / 2) {
+      for (const u of squad) { delete u.beastHunt; if (u.target === a) { u.state = 'idle'; u.target = null; u.path = null; } }   // gatherArmy os leva para casa
+      if (v && v.state === 'tame') stopTame(v);
+      ai.beast = null; ai.beastRest = G.time + BEAST_AI.rest;
+      return;
+    }
+    if (teamSees(ME, a.x, a.y) && !a.hid) hunt.p = { x: a.x, y: a.y };
+    for (const u of squad) {
+      if (u.state === 'attack') continue;
+      const far = Math.hypot(u.x - hunt.p.x, u.y - hunt.p.y);
+      if (far > 9) { if (u.state !== 'move') moveUnits([u], Math.floor(hunt.p.x), Math.floor(hunt.p.y)); }
+      else if (!heldBeast(a, ME) && teamSees(ME, a.x, a.y)) Object.assign(u, { state: 'attack', target: a, path: null, repathTimer: 0 });
+    }
+    return;
+  }
+  const spots = tameSpots(center, takes);
+  if (!den) {
+    const c = BUILDINGS.beasthouse.cost;
+    if (!underAttack && spots.length && homeArmy.length >= BEAST_AI.squad && (R.wood || 0) >= c.wood + 100 && (R.stone || 0) >= c.stone + (ctx.wantAge ? 400 : 50)) build('beasthouse', pickBuilders(villagers, 3), ctx);
+    return;
+  }
+  const men = homeArmy.filter(u => !UNITS[u.type].siege && !UNITS[u.type].elite && (u.state === 'idle' || u.state === 'move'));
+  if (underAttack || den.progress < 1 || G.time < (ai.beastRest || 0) || penCount(den) >= penCap(den) || homeArmy.length < BEAST_AI.squad + BEAST_AI.keep || men.length < BEAST_AI.squad) return;
+  const next = spots.filter(({ a }) => isBeast(a) && !tamedBy(a) && beastCount(ME, a.type) < BEAST.max && (R.food || 0) >= tameOf(a).food * tameOf(a).rounds + (ctx.wantAge ? 250 : 50)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
+  const free = next && villagers.filter(u => u.state === 'idle' || u.state === 'gather');
+  if (!free || !free.length) return;
+  const v = closest(free, next.p), squad = men.sort((p, q) => distanceTo(p, next.p) - distanceTo(q, next.p)).slice(0, BEAST_AI.squad);
+  startTame(v, next.a, next.p);
+  for (const u of squad) u.beastHunt = true;
+  moveUnits(squad, Math.floor(next.p.x), Math.floor(next.p.y));
+  ai.beast = { id: next.a.id, tamer: v.id, p: { ...next.p }, until: G.time + BEAST_AI.limit };
 }
 
 function closest(units, target) {
@@ -815,6 +861,9 @@ function trainUnits(ctx, underAttack) {
   // Elefante de guerra (Era IV) e Camelo de guerra (Cercado): 1 por domesticado guardado; o limite vem de quantos ela domestica (`elephants`).
   // Vem antes do teto do exército e de juntar para a era: o domesticado já custou trabalho e não pode ficar parado no Cercado
   const pen = buildings.find(b => b.type === 'corral' && b.progress >= 1 && !b.queue.length && penCount(b));
+  const den = buildings.find(b => b.type === 'beasthouse' && b.progress >= 1 && !b.queue.length && penCount(b));   // feras de guerra: igual
+  const fang = den && BUILDINGS.beasthouse.train.find(t => penFree(den, UNITS[t].mount) > 0);
+  if (fang) queueUnit(den, fang);
   const rider = pen && BUILDINGS.corral.train.find(t => ageOf(ME) >= UNITS[t].age && penFree(pen, UNITS[t].mount) > 0);
   if (rider) queueUnit(pen, rider);
   // Teto do exército em casa: o próximo ataque + 2, ou um pouco mais que o

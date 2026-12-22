@@ -6,7 +6,7 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS, TAMING } from '../config.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS, TAMING, BEAST } from '../config.js';
 import { convertTime } from '../conversao.js';
 import { tameTime } from '../domesticar.js';
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
@@ -376,7 +376,13 @@ function drawTaming() {
     const a = u.state === 'tame' && u.target;
     if (!a || a.dead || !tileVisible(a.x, a.y)) continue;
     liftFor(a); const [x, y] = worldToScreen(a.x, a.y); clearLift();
-    if (u.team === 0) {   // seu domador: até onde a tropa assusta (vermelho = acabou de se assustar)
+    if (ANIMALS[a.type].tame.beast) {   // fera: até onde bater (marca na barra de vida) ou, exausta, quanto falta para ela levantar
+      const w = 34 * z, h = ((ANIMALS[a.type].barH || 27) + 2) * z, k = Math.min(1, a.hp / a.maxHp), m = a.down ? BEAST.rise : BEAST.weak;
+      ctx.fillStyle = '#10190f'; ctx.fillRect(x - w / 2 - 1, y - h - z, w + 2, 8 * z);   // opaca: cobre a barra comum do bicho ferido
+      ctx.fillStyle = a.down ? '#ffb347' : '#e8573f'; ctx.fillRect(x - w / 2, y - h, w * k, 6 * z);
+      ctx.fillStyle = '#fff'; ctx.fillRect(x - w / 2 + w * m - z, y - h - z, 2 * z, 8 * z);
+      if (a.down && !(u.tmT > 0)) { ctx.strokeStyle = 'rgba(150,226,120,.85)'; ctx.lineWidth = 2 * z; ctx.beginPath(); ctx.ellipse(x, y, 24 * z, 11 * z, 0, 0, Math.PI * 2); ctx.stroke(); }
+    } else if (u.team === 0) {   // seu domador: até onde a tropa assusta (vermelho = acabou de se assustar)
       const r = TAMING.scare.troop * Math.SQRT2, scared = G.time - u.tmScareT < 3;
       ctx.strokeStyle = scared ? 'rgba(232,72,48,.9)' : 'rgba(255,236,170,.5)'; ctx.lineWidth = (scared ? 2.5 : 1.5) * z;
       ctx.setLineDash([10 * z, 8 * z]);
@@ -384,7 +390,7 @@ function drawTaming() {
       ctx.setLineDash([]);
     }
     if (!(u.tmT > 0)) continue;
-    const w = 30 * z, h = ((ANIMALS[a.type].barH || 27) + 7) * z;
+    const w = 30 * z, h = ((ANIMALS[a.type].barH || 27) + (ANIMALS[a.type].tame.beast ? 10 : 7)) * z;
     ctx.strokeStyle = 'rgba(150,226,120,.75)'; ctx.lineWidth = 2 * z;
     ctx.beginPath(); ctx.ellipse(x, y, 26 * z, 12 * z, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - w / 2 - 1, y - h - z, w + 2, 6 * z);
@@ -432,6 +438,12 @@ function drawEffects() {
       ctx.fillRect(x - r, y - h - r / 3, r * 2, r * 0.66); ctx.fillRect(x - r / 3, y - h - r, r * 0.66, r * 2);
       ctx.globalAlpha = 1;
     }
+    if (f.kind === 'roar') {   // rugido do Leão de guerra: anéis que se abrem até o alcance
+      const [x, y] = worldToScreen(f.x, f.y), R = f.r * Math.SQRT2 * TILE_W / 2 * z;
+      ctx.strokeStyle = '#ffdf8a';
+      for (const d of [0, 0.18, 0.36]) { const q = k - d; if (q <= 0) continue; ctx.globalAlpha = Math.max(0, 0.8 * (1 - q)); ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.ellipse(x, y, R * q, R * q / 2, 0, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
     if (f.kind === 'convert') {   // cruz dourada subindo no convertido
       const [x, y] = worldToScreen(f.x, f.y), r = 5 * z, h = (24 + k * 22) * z;
       ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffd65a';
@@ -457,7 +469,7 @@ function drawHealthBars(list) {
       const [x, y] = worldToScreen(e.x, e.y);
       bar(x, y - (DEF[e.type].ship ? 50 : DEF[e.type].barH || 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
     }
-    if (e.kind === 'a' && (selected || e.hp < e.maxHp)) {
+    if (e.kind === 'a' && (selected || e.hp < e.maxHp) && !(ANIMALS[e.type].tame?.beast && G.units.some(u => u.state === 'tame' && u.target === e))) {   // fera em doma tem barra própria (drawTaming)
       const [x, y] = worldToScreen(e.x, e.y);
       bar(x, y - (ANIMALS[e.type].barH || 27) * z, 18 * z, e.hp / e.maxHp, '#ffb347');
     }

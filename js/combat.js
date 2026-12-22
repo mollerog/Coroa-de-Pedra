@@ -12,6 +12,7 @@ import { raid } from './enemy.js';
 import { animalHurt, afterKill } from './fauna.js';
 import { startGather } from './units.js';
 import { shipHit } from './navio.js';
+import { beastHurt, fearOf, heldBeast, pounce, unseen, wantedBeast } from './feras.js';
 import { sfx } from './audio.js';
 import { tileVisible, canSee, fogOn } from './fog.js';
 import { worldToScreen } from './camera.js';
@@ -46,7 +47,7 @@ export const spared = (team, o) => o.spBy === team && o.spUntil > G.time && o.hp
 export function nearestEnemy(pos, team, radius, seen = false) {
   let best = null, bestD = radius, last = null;
   for (const o of G.units) {
-    if (o.team === team || o.dead || outOfReach(pos, o)) continue;
+    if (o.team === team || o.dead || unseen(o, team) || outOfReach(pos, o)) continue;
     if (seen && !teamSees(team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
     if (seen && d < radius && spared(team, o)) { last = o; continue; }   // defesa: em quem está sendo convertido, só se não houver outro
@@ -62,7 +63,7 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
   const hunts = huntsPriest(pos, team);
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead || o.id === skipId || spared(team, o) || outOfReach(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
+    if (o.team === team || o.dead || o.id === skipId || unseen(o, team) || spared(team, o) || outOfReach(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
     let d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
     if (hunts && d < radius && DEF[o.type].priest) d -= 4;
     if (d < bestD) { bestD = d; best = o; }
@@ -74,7 +75,7 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
 export function nearestWild(pos, team, radius, skipId = 0) {
   let best = null, bestD = radius;
   for (const a of G.fauna || []) {
-    if (a.dead || a.hid || a.id === skipId || ANIMALS[a.type].cat !== 'aggressive' || !teamSees(team, a.x, a.y)) continue;
+    if (a.dead || a.hid || a.id === skipId || heldBeast(a, team) || (ANIMALS[a.type].cat !== 'aggressive' && !wantedBeast(a, team)) || !teamSees(team, a.x, a.y)) continue;
     const d = Math.hypot(a.x - pos.x, a.y - pos.y);
     if (d < bestD) { bestD = d; best = a; }
   }
@@ -115,6 +116,7 @@ export function attackOf(u, target) {
   if (target && target.kind === 'b' && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
+  dmg *= fearOf(u);   // assustado pelo rugido do Leão de guerra
   dmg *= 1 + monBonus(u.team, 'dmg') + (target && target.kind === 'b' ? monBonus(u.team, 'vsBuilding') : 0);   // Monumento da Guerra
   return Math.max(1, Math.round(dmg * heightMul(u, target)) - armorOf(target));
 }
@@ -157,7 +159,7 @@ const dropped = (u, t) => u.dropId === t.id && u.dropUntil > G.time;
 function threatSeen(u, radius) {
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === u.team || o.dead || spared(u.team, o) || outOfReach(u, o) || !teamSees(u.team, o.x, o.y)) continue;
+    if (o.team === u.team || o.dead || unseen(o, u.team) || spared(u.team, o) || outOfReach(u, o) || !teamSees(u.team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y) + (o.type === 'villager' ? 3 : 0);
     if (d < bestD) { bestD = d; best = o; }
   }
@@ -168,6 +170,7 @@ export function damage(target, amount, source) {
   if (target.dead) return;
   if (target.kind === 'u') amount /= 1 + monBonus(target.team, 'hp');   // Monumento da Guerra: vida a mais = dano menor (vale também para quem já existe)
   target.hp -= amount;
+  if (target.kind === 'a') beastHurt(target, source);   // fera com domador a caminho cai exausta em vez de morrer
   target.hitFlash = 0.15;
   target.lastHit = G.time;   // reparo e cura da Capela esperam o combate acabar
   if (source && source.kind === 'a') target.lastBite = G.time;   // o Explorador da IA não foge para casa por causa de bicho
@@ -253,6 +256,8 @@ export function updateAttack(u, dt) {
     if (r) { startGather(u, r); return; }
   }
   if (!t || t.dead) { endFight(u); return; }
+  if (t.kind === 'a' && t.down && heldBeast(t, u.team) && (u.auto || G.units.some(o => o.state === 'tame' && o.target === t && o.team === u.team))) { endFight(u); return; }   // exausta: a tropa segura o golpe
+  if (t.kind === 'u' && unseen(t, u.team)) { endFight(u); return; }   // sumiu de vista (tigre, pantera)
   if (t.kind === 'a' && Math.hypot(u.x - t.x, u.y - t.y) > 16) { endFight(u); return; }   // a caça fugiu longe: desiste
   // Alvo sendo convertido: a luta automática vai em outro ou espera ao lado (ataque por ordem sua continua)
   if ((u.auto || aiTeam(u.team)) && t.kind === 'u' && spared(u.team, t)) {
@@ -279,7 +284,7 @@ export function updateAttack(u, dt) {
       else if (u.type === 'arquebus') shootGun(u, tx, ty);
       else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty);
       else if (audible(u.x, u.y)) sfx('hit');
-      damage(t, attackOf(u, t) + (charged ? Math.round(d.charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0), u);
+      damage(t, attackOf(u, t) + pounce(u) + (charged ? Math.round(d.charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0), u);
       if (d.splash) splashAround(u, t, tx, ty, d.splash);
     }
     return;
@@ -356,7 +361,7 @@ const HEAVY_RANK = u => DEF[u.type].siege ? 0 : DEF[u.type].mounted ? 1 : 2;
 function heavyTarget(pos, team, radius) {
   let best = null, bestR = 9, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê
+    if (o.team === team || o.dead || unseen(o, team) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
     if (d >= radius) continue;
     const r = HEAVY_RANK(o) + (spared(team, o) ? 4 : 0);   // sendo convertido: por último

@@ -1,6 +1,6 @@
 // =====================================================================
 // DOMESTICAR, CERCADO E APRISCO
-// Vale para qualquer animal com `tame` em ANIMALS (config.js): elefante, camelo, búfalo (Cercado), ovelha e cabra (Aprisco) (noAi = a IA não domestica).
+// Vale para qualquer animal com `tame` em ANIMALS (config.js): elefante, camelo, búfalo (Cercado), ovelha e cabra (Aprisco), urso, leão, tigre e pantera (Casa das Feras, regras próprias em feras.js) (noAi = a IA não domestica).
 // O aldeão chega perto e enche uma barra (u.tmT, como a do Sacerdote). Cheia: o animal sai de G.fauna e vira
 // uma unidade do time (UNITS com `tamed`), que só anda e não ocupa população. Animal bravo não se deixa domesticar.
 // Cada rodada gasta comida; tropa ou luta por perto assusta o animal e a rodada recomeça (TAMING.scare).
@@ -18,6 +18,7 @@ import { startGather } from './units.js';
 import { toast, refreshActions } from './ui.js';
 import { sfx } from './audio.js';
 import { breakFree } from './fauna.js';
+import { awaitBeast, beastLock, inThe, isBeast, toThe } from './feras.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const tameOf = a => (a && a.kind === 'a' && !a.dead && ANIMALS[a.type].tame) || null;
@@ -25,24 +26,24 @@ export const angry = a => a.state === 'chase' || a.state === 'flee';
 // Há o que domesticar nesta partida? (Caça desligada ou Debug IAs: some o Cercado do menu)
 export const tamingOn = () => !!G.showcase || !!G.faunaNear || (G.fauna || []).some(a => ANIMALS[a.type].tame) || G.units.some(u => DEF[u.type].tamed);
 // Dá para ter este domesticado nesta partida? (o botão de treino do Cercado só aparece se o mapa tiver o animal)
-export const mountOn = mount => !!G.showcase || Object.keys(ANIMALS).some(k => ANIMALS[k].tame?.unit === mount && (G.faunaNear?.type === k || G.faunaFlock?.type === k || G.faunaWant?.[k] > 0 || (G.fauna || []).some(a => a.type === k)))
+export const mountOn = mount => !!G.showcase || Object.keys(ANIMALS).some(k => ANIMALS[k].tame?.unit === mount && (G.faunaNear?.type === k || G.faunaFlock?.type === k || G.faunaWant?.[k] > 0 || G.faunaBeasts?.want[k] > 0 || (G.fauna || []).some(a => a.type === k)))
   || G.units.some(u => u.type === mount) || G.buildings.some(b => (b.pen || []).includes(mount));
 // A construção que guarda este tipo de domesticado, e se vale construí-la nesta partida (há o animal)
-export const penFor = unit => Object.values(BUILDINGS).find(b => b.pen && b.pen.takes.includes(unit));
+export const penFor = unit => { const key = Object.keys(BUILDINGS).find(k => BUILDINGS[k].pen?.takes.includes(unit)); return key && { key, ...BUILDINGS[key] }; };
 export const penOn = type => BUILDINGS[type].pen.takes.some(mountOn);
 const low = a => ANIMALS[a.type].name.toLowerCase(), fem = (a, f, m) => ANIMALS[a.type].fem ? f : m;   // concordância nos avisos
 export const tameTime = (team, a) => ANIMALS[a.type].tame.time * (cityOn(team, 'taming') ? TAMING.fast : 1);
 // Por que este time ainda não pode domesticar o animal ('' = pode)
 export function tameLock(team, a) {
   const age = tameOf(a)?.age;
-  return !age ? 'Este animal não pode ser domesticado' : G.age[team] < age ? `Domesticar: requer ${AGES[age - 1].name}` : '';
+  return !age ? 'Este animal não pode ser domesticado' : G.age[team] < age ? `${isBeast(a) ? 'Domar' : 'Domesticar'}: requer ${AGES[age - 1].name}` : isBeast(a) ? beastLock(team, a) : '';
 }
 
 // at = onde o animal foi visto (a IA manda ao lugar lembrado, não ao real)
 export function startTame(u, a, at = a) {
   const back = u.state === 'gather' ? u.target : u.state === 'tame' ? u.tmBack : null;   // volta ao trabalho no fim
   ordered(u);
-  Object.assign(u, { state: 'tame', target: a, path: null, pathTarget: null, amove: null, explore: false, buildQueue: null, hunting: false, tmT: 0, tmRound: 0, tmFed: 0, tmHungry: false, tmScares: 0, tmScareT: -99, tmHit: u.lastHit, tmBack: back, tmAt: { x: at.x, y: at.y } });
+  Object.assign(u, { state: 'tame', target: a, path: null, pathTarget: null, amove: null, explore: false, buildQueue: null, hunting: false, tmT: 0, tmRound: 0, tmFed: 0, tmHungry: false, tmScares: 0, tmScareT: -99, tmAsked: false, tmHit: u.lastHit, tmBack: back, tmAt: { x: at.x, y: at.y } });
 }
 export function stopTame(u) {
   const r = u.tmBack;
@@ -67,7 +68,7 @@ export function tameOrder(villagers, a) {
   const free = [...villagers];
   let n = 0;
   for (const o of herd) {
-    if (!free.length) break;
+    if (!free.length || tameLock(0, o)) break;   // (a fera tem limite por jogador)
     free.sort((p, q) => dist(p, o) - dist(q, o));
     startTame(free.shift(), o); n++;
   }
@@ -95,10 +96,16 @@ export function updateTame(u, dt) {
   if (sees || ((u.tmRound || u.tmScares) && a.state === 'flee')) { u.tmAt.x = a.x; u.tmAt.y = a.y; }
   else if (dist(u, u.tmAt) < 2.5) { if (u.team === 0) toast('O animal não está mais aqui'); stopTame(u); return; }
   const total = tameTime(u.team, a), round = total / ANIMALS[a.type].tame.rounds, done = (u.tmRound || 0) * round;   // rodada vencida não se perde
+  const beast = isBeast(a);
   if (u.lastHit !== u.tmHit) { u.tmHit = u.lastHit; u.tmT = Math.min(u.tmT, done); }
   // Já perto: os últimos passos em linha reta (a casa vizinha pode ficar a mais de `reach` do animal)
   const d = dist(u, a), near = sees && d <= TAMING.near;
-  const threat = near && !angry(a) && scaredBy(a);
+  if (beast) {   // fera: só chega perto depois que a tropa a derruba (feras.js)
+    const ok = awaitBeast(u, a, dt, sees);
+    if (ok === null) { if (u.team === 0) toast('Não há caminho até o animal'); stopTame(u); return; }
+    if (!ok) { u.tmT = Math.max(Math.min(u.tmT, done), u.tmT - dt); return; }
+  }
+  const threat = near && !beast && !angry(a) && scaredBy(a);
   if (threat) {   // susto: a rodada recomeça (e come de novo) e ele foge para longe de quem o assustou
     u.tmT = done; u.tmFed = 0;
     if (G.time - (u.tmScareT ?? -99) > TAMING.scare.calm) {
@@ -133,6 +140,7 @@ export function updateTame(u, dt) {
   if (u.tmT >= total) { tamed(a, u.team); stopTame(u); return; }
   if (u.tmT >= done + round) {   // fim da rodada: o animal se solta, e o aldeão vai atrás
     u.tmRound = Math.floor(u.tmT / round);
+    if (beast) return;   // exausta, não se solta: a dificuldade é ela levantar
     breakFree(a, u, ANIMALS[a.type].tame.away ?? TAMING.away[u.tmRound - 1] ?? TAMING.away.at(-1));
     if (u.team === 0) toast(`${ANIMALS[a.type].name} se soltou (rodada ${u.tmRound} de ${ANIMALS[a.type].tame.rounds}): o aldeão vai atrás`);
   }
@@ -147,7 +155,7 @@ function tamed(a, team) {
   G.selection = G.selection.map(s => s === a ? (team === 0 ? t : null) : s).filter(Boolean);
   G.effects.push({ kind: 'convert', x: t.x, y: t.y, t: 0, duration: 0.9 });
   if (team === 0) {
-    toast(`${ANIMALS[a.type].name} ${fem(a, 'domesticada! Selecione-a', 'domesticado! Selecione-o')} e leve ao ${penFor(t.type).name}`); sfx('done'); refreshActions();
+    toast(`${ANIMALS[a.type].name} ${isBeast(a) ? fem(a, 'domada! Selecione-a', 'domado! Selecione-o') : fem(a, 'domesticada! Selecione-a', 'domesticado! Selecione-o')} e leve ${toThe(penFor(t.type).key)}`); sfx('done'); refreshActions();
   }
   return t;
 }
@@ -163,7 +171,7 @@ export const penFree = (b, mount) => (b.pen || []).filter(t => t === mount).leng
 export function penOrder(herd, b) {
   const go = herd.filter(u => penTakes(b, u.type)), no = herd.find(u => !penTakes(b, u.type));
   go.forEach(u => startEnter(u, b));
-  if (no) toast(`${UNITS[no.type].short} não entra no ${DEF[b.type].name}: leve ao ${penFor(no.type).name}`);
+  if (no) toast(`${UNITS[no.type].short} não entra ${inThe(b.type)}: leve ${toThe(penFor(no.type).key)}`);
   return go.length;
 }
 export function startEnter(u, b) {
@@ -180,7 +188,7 @@ export function updateEnter(u, dt) {
   faceTarget(u, b.x + b.size / 2, b.y + b.size / 2);
   if (b.progress < 1) return;
   if (penCount(b) >= penCap(b)) {
-    if (u.team === 0 && !u.penWarned) { u.penWarned = true; toast(`${DEF[b.type].name} cheio (${penCap(b)}): o animal espera do lado de fora`); }
+    if (u.team === 0 && !u.penWarned) { u.penWarned = true; toast(`${DEF[b.type].name} ${DEF[b.type].fem ? 'cheia' : 'cheio'} (${penCap(b)}): o animal espera do lado de fora`); }
     return;
   }
   (b.pen ||= []).push(u.type);
@@ -196,7 +204,7 @@ export function releasePen(b) {
   const list = b.pen || [], k = b.size / 5;
   b.pen = [];
   list.forEach((t, i) => addUnit(t, b.x + k * (1 + (i % 3) * 1.4), b.y + k * (1 + Math.floor(i / 3) * 1.6), b.team));
-  if (list.length && b.team === 0) toast(`${DEF[b.type].name} perdido: ${list.length > 1 ? list.length + ' animais ficaram soltos' : '1 animal ficou solto'}`, 1);
+  if (list.length && b.team === 0) toast(`${DEF[b.type].name} ${DEF[b.type].fem ? 'perdida' : 'perdido'}: ${list.length > 1 ? list.length + ' animais ficaram soltos' : '1 animal ficou solto'}`, 1);
 }
 
 // Aprisco: a espécie que procria (2 ou mais iguais lá dentro; com as duas, a mais numerosa)

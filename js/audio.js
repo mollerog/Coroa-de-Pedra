@@ -74,6 +74,7 @@ const SOUNDS = {
   arrow:  t => noise(t, 0.12, 0.12, 3500, 3, 'highpass'),
   thud:   t => { noise(t + 0.75, 0.25, 0.4, 400, 1, 'lowpass'); tone(t, 140, 90, 0.12, 0.08, 'triangle'); },
   boom:   t => { noise(t, 0.5, 0.6, 500, 0.7, 'lowpass'); tone(t, 80, 35, 0.45, 0.35); },
+  roar:   t => { tone(t, 120, 62, 0.75, 0.26, 'sawtooth'); noise(t, 0.8, 0.4, 260, 0.8, 'lowpass'); },   // Leão de guerra
   shot:   t => { noise(t, 0.16, 0.45, 2200, 1.2); tone(t, 180, 60, 0.08, 0.12, 'square'); },
   // Corneta de alerta: duas notas graves
   alert:  t => { tone(t, 196, 196, 0.35, 0.18, 'sawtooth'); tone(t + 0.38, 147, 147, 0.5, 0.18, 'sawtooth'); },

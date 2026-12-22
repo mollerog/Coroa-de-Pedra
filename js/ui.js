@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING } from './config.js';
+import { DEF, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
 import { initFog, fogView, fogOn, canSee } from './fog.js';
@@ -14,6 +14,7 @@ import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
 import { adviceOf, spawnDebug } from './fauna.js';
+import { beastCount, inThe, isBeast, toThe } from './feras.js';
 import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
 import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
 import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
@@ -53,7 +54,7 @@ function morph(el, src, deep = true) {
 }
 // Aprisco: comida por minuto e a próxima cria
 const foldLine = b => ` · +${Math.round(penCount(b) * FOLD.food * 60)} de comida por minuto · ${breeder(b) ? `cria em ${Math.max(1, Math.ceil(FOLD.breed - (b.breedT || 0)))} s` : penCount(b) >= penCap(b) ? 'cheio, não procria' : 'para procriar: 2 da mesma espécie'}`;
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', royalknight: 'Cavaleiros reais' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -261,12 +262,15 @@ function marketTiles() {
 // Animal selecionado que dá para domesticar: chama um aldeão
 const tameTile = (a, id, cls = '') => {
   const lock = tameLock(0, a);
+  if (isBeast(a)) return { id, icon: 'tamer', tile: true, cls: 'job ' + cls, label: 'Domar', locked: lock,
+    sub: lock ? `${icon('lock', 'ic-r')}${G.age[0] < tameOf(a).age ? AGES[tameOf(a).age - 1].short : beastCount(0, a.type) >= BEAST.max ? `máx. ${BEAST.max}` : 'Casa das Feras'}` : `${icon('food', 'ic-r')}${tameOf(a).food}/rodada`,
+    title: `Domar: a tropa bate até a fera cair exausta (${Math.round(BEAST.weak * 100)}% da vida) e para sozinha; o aldeão espera longe e então chega perto por ${Math.round(tameTime(0, a))} s, com ${tameOf(a).food * tameOf(a).rounds} de comida ao todo. Ela recupera vida e, com ${Math.round(BEAST.rise * 100)}%, levanta e ataca: bata de novo. Máximo de ${BEAST.max} de cada fera` };
   return { id, icon: 'tamer', tile: true, cls: 'job ' + cls, label: 'Domesticar', sub: lock ? `${icon('lock', 'ic-r')}${AGES[tameOf(a).age - 1].short}` : `${icon('food', 'ic-r')}${tameOf(a).food}/rodada`, locked: lock,
     title: `Domesticar: ${ANIMALS[a.type].tame.rounds} rodadas, ${Math.round(tameTime(0, a))} s e ${ANIMALS[a.type].tame.food * ANIMALS[a.type].tame.rounds} de comida ao todo. Entre elas ${ANIMALS[a.type].fem ? 'a' : 'o'} ${ANIMALS[a.type].name.toLowerCase()} se solta e o aldeão vai atrás. Tropa a menos de ${TAMING.scare.troop} casas ou luta por perto ${ANIMALS[a.type].fem ? 'a' : 'o'} assusta e a rodada recomeça` };
 };
 // Aldeões selecionados com animal domesticável à vista: Domesticar é o padrão; Atacar vale para o próximo toque
 function wildTiles() {
-  const v = G.selection[0], a = G.fauna && G.fauna.filter(o => tameOf(o) && !(ANIMALS[o.type].flock && tameLock(0, o)) && canSee(o)).sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
+  const v = G.selection[0], a = G.fauna && G.fauna.filter(o => tameOf(o) && !((ANIMALS[o.type].flock || isBeast(o)) && tameLock(0, o)) && canSee(o)).sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
   if (!a) return [];
   return [tameTile(a, 'tamemode', G.wildAttack ? '' : 'on'),
     { id: 'wildattack', icon: 'attack', tile: true, cls: G.wildAttack ? 'job on' : 'job', label: 'Atacar', sub: G.wildAttack ? 'toque nele' : 'só 1 toque', title: 'O próximo toque num animal domesticável é ataque, não domesticação' }];
@@ -589,7 +593,7 @@ function singleSelectionHtml(e) {
     const d = ANIMALS[e.type], cat = { peaceful: 'Pacífico: só foge', reactive: 'Reage: revida se atacado', aggressive: 'Agressivo: ataca primeiro' }[d.cat] + (d.mother ? ', mas a mãe defende' : d.cat === 'reactive' && d.herd ? ', com o grupo todo' : d.swim ? ', só na beira da água' : '');
     const adv = d.cat === 'peaceful' && !d.mother ? '' : ` · sugestão: ${adviceOf(d)}`;
     const dmg = d.dmg ? ` · ataque ${d.dmg}` : '';
-    return `<b>${d.name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${tameOf(e) ? 'Dá para domesticar · ' : ''}${cat}${dmg} · carne ${d.food}${adv}</small>`;
+    return `<b>${d.name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${isBeast(e) ? (e.down ? 'Exausta: o aldeão já pode domar · ' : 'Dá para domar: primeiro enfraqueça com tropa · ') : tameOf(e) ? 'Dá para domesticar · ' : ''}${cat}${dmg} · carne ${d.food}${adv}</small>`;
   }
   if (e.kind === 'b') e = fogView(e);   // prédio inimigo fora da vista: como foi visto por último
   if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}${e.type === 'carcass' ? (G.units.some(u => u.state === 'gather' && u.target === e) ? ' · sendo coletada' : ` · estraga em ${Math.max(0, Math.ceil(FAUNA.rot - (e.rotT || 0)))} s sem coletor`) : ''}</small>`;
@@ -653,9 +657,10 @@ function stateText(u) {
   if (u.state === 'build' && u.target && u.target.progress >= 1) return 'Consertando' + fila;
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) <= u.target.size / 2 + 1.2) return 'Construindo' + fila;
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) > u.target.size / 2 + 1.2) return 'Indo construir';
-  if (u.state === 'enter' && u.target && !u.path && u.target.progress < 1) return `Esperando a obra do ${BUILDINGS[u.target.type].name}`;
-  if (u.state === 'enter' && u.target && !u.path && penCount(u.target) >= penCap(u.target)) return `Esperando vaga no ${BUILDINGS[u.target.type].name}`;
-  if (u.state === 'enter' && u.target) return `Indo ao ${BUILDINGS[u.target.type].name}`;
+  if (u.state === 'enter' && u.target && !u.path && u.target.progress < 1) return `Esperando a obra: ${BUILDINGS[u.target.type].name}`;
+  if (u.state === 'enter' && u.target && !u.path && penCount(u.target) >= penCap(u.target)) return `Esperando vaga ${inThe(u.target.type)}`;
+  if (u.state === 'enter' && u.target) return `Indo ${toThe(u.target.type)}`;
+  if (u.state === 'tame' && isBeast(u.target) && !u.target.down) return 'Esperando a tropa enfraquecer a fera';
   if (u.state === 'tame' && u.tmHungry) return 'Esperando comida para o animal';
   if (u.state === 'tame' && G.time - u.tmScareT < 4) return 'O animal se assustou: afaste a tropa';
   if (u.state === 'tame') return u.working ? `Domesticando (${Math.floor(100 * u.tmT / tameTime(u.team, u.target))}%)` : 'Indo domesticar';

@@ -39,6 +39,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Capela (`chapel`) | Militar | III | 100 madeira + 80 pedra | 25 | 500 | 2×2 | — | 6 |
 | Templo (`temple`) | Militar | IV | 200 madeira + 200 pedra + 100 ouro | 40 | 700 | 3×3 | — | 5 |
 | Cercado (`corral`) | Militar | III | 250 madeira + 50 pedra | 35 | 600 | 5×5 | — | 6 |
+| Casa das Feras (`beasthouse`) | Militar | IV | 200 madeira + 150 pedra | 40 | 800 | 4×4 | — | 6 |
 | Oficina de cerco (`siege`) | Militar | IV | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 5 |
 | Cidadela (`citadel`) | Militar | IV | 300 madeira + 300 pedra + 150 ouro | 70 | 2000 | 6×6 | — | 9 |
 
@@ -154,6 +155,10 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - **Cria:** com 2 ou mais da mesma espécie lá dentro, nasce uma a cada 45 s (`FOLD.breed`) até encher. De 2 a 8 leva 4 min 30 s.
 - Se cair ou for derrubado, o rebanho fica solto no lugar, ainda seu, e o inimigo pode matá-lo. Fora do Aprisco não rende nem procria.
 - Some do menu em partida sem rebanho (caça em Nenhuma, Debug IAs).
+
+### Casa das Feras
+- Era IV, no máximo **1 por jogador**. Só com ela pronta dá para domar feras (urso, leão, tigre e pantera). Guarda até **4**; o botão de construir só aparece se o mapa tiver fera.
+- Treina com as guardadas: Urso, Leão, Tigre e Pantera de guerra. Cada treino gasta 1. Se cair ou for derrubada, as guardadas ficam soltas no lugar, ainda suas.
 
 ### Cercado
 - Era III. Guarda até **5 animais domesticados** (elefante, camelo e búfalo; ovelha e cabra vão no Aprisco), misturados ou não (aparecem no pátio); com ele cheio, os outros esperam do lado de fora. Sem limite de Cercados.

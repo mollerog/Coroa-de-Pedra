@@ -21,6 +21,7 @@ import { hunterJob, startHunt } from './fauna.js';
 import { updateConvert, priestThink, priestFlees, battleNear } from './conversao.js';
 import { updateShip } from './navio.js';
 import { updateTame, updateEnter } from './domesticar.js';
+import { updateRoar, updateStalk } from './feras.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 const CART_RANGE = 1.6;   // entregar no Carro de bois: distância até o meio dele (o caminho para na casa ao lado)
@@ -41,6 +42,8 @@ export function updateUnit(u, dt) {
   u.thinkTimer -= dt;
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
+    if (DEF[u.type].stalk) updateStalk(u);
+    if (DEF[u.type].roar) updateRoar(u);
     if (DEF[u.type].priest && priestThink(u)) { /* converte, recua ou espera a tropa */ }
     else if (DEF[u.type].heal) healerThink(u);
     else if (u.state === 'idle' && isFighter(u) && !u.explore) {

@@ -26,6 +26,11 @@
 | Búfalo domesticado (`tamebuffalo`) | (domesticar) | III | — | — | 120 | 1,2 | 0 | — | — | 5 | — |
 | Ovelha domesticada (`tamesheep`) | (domesticar) | II | — | — | 22 | 1,3 | 0 | — | — | 4 | — |
 | Cabra domesticada (`tamegoat`) | (domesticar) | II | — | — | 24 | 1,3 | 0 | — | — | 4 | — |
+| Urso de guerra (`warbear`) | Casa das Feras | IV | 160 comida + 80 ouro + 1 urso domado | 28 | 340 | 1,35 | 10 | 1 | 1,5 | 7 | aguenta muito |
+| Leão de guerra (`warlion`) | Casa das Feras | IV | 160 comida + 100 ouro + 1 leão domado | 28 | 190 | 2,1 | 13 | 1 | 1,2 | 7 | ruge |
+| Tigre de guerra (`wartiger`) | Casa das Feras | IV | 140 comida + 110 ouro + 1 tigre domado | 28 | 150 | 2,1 | 13 | 1 | 1,0 | 7 | invisível até 4 casas; bote de +30 |
+| Pantera de guerra (`warpanther`) | Casa das Feras | IV | 140 comida + 90 ouro + 1 pantera domada | 28 | 120 | 2,5 | 10 | 1 | 0,9 | 8 | invisível até 2,5 casas; +8 vs atiradores, Monge e Sacerdote, +6 vs Aldeão |
+| Feras domadas (`tamebear`, `tamelion`, `tametiger`, `tamepanther`) | (domar) | IV | — | — | como a selvagem | — | 0 | — | — | — | — |
 | Galé (`galley`) | Doca | II | 130 madeira | 20 | 110 | 2,2 | 8 | 5 | 1,8 | 8 | — |
 | Catapulta naval (`siegeship`) | Doca | IV | 220 madeira + 120 ouro | 36 | 150 | 1,5 | 10 (+90 em prédio) | 7 | 4,5 | 8 | área 1,2 casa (metade do dano) |
 | Transporte (`transport`) | Doca | III | 150 madeira | 25 | 140 | 2,0 | 0 | — | — | 7 | leva 10 (20 e 30 com pesquisa) |
@@ -35,7 +40,7 @@
 | Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
 | Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |
 
-Todas ocupam **1 de população**, menos o Elefante de guerra (**3**) e o domesticado (**0**).
+Todas ocupam **1 de população**, menos o Elefante de guerra (**3**), as feras de guerra (**2**) e o domesticado (**0**).
 
 ## O triângulo e os contras
 
@@ -155,6 +160,14 @@ Só andam e obedecem: não lutam, não são convertidos e podem ser mortos. Sele
 
 ### Elefante de guerra
 Lento e forte contra grupos: o pisão fere quem está em volta do alvo. Conta como **montado**, então Lanceiro (e Arcabuzeiro, Balista) tem bônus contra ele. No Transporte ocupa 3 lugares, como uma máquina de cerco. Lutas simuladas com o mesmo gasto (1500 de cada lado, campo aberto, Ferreiro 2, 10 lutas): vence Espadachim, Arqueiro, Besteiro, Cavaleiro, Lanceiro a cavalo e Campeão 10 em 10; perde para Lanceiro e Arqueiro a cavalo 10 em 10, mesmo no nível máximo. A conta não inclui o trabalho de domesticar.
+
+### Feras de guerra
+Máximo de **2 de cada** por jogador, contando domadas soltas, guardadas, em tropa e em doma. Não são montadas (o bônus do Lanceiro não vale) nem podem ser convertidas. Código em `js/feras.js`.
+- **Urso:** aguenta dano na frente. Só perde para o Lanceiro (ganhou 2 em 8); com o Espadachim é parelho (6 em 8).
+- **Leão:** na luta, com montado inimigo a até 5 casas, ruge (a cada 20 s): eles causam 35% menos dano por 8 s. Perde para Lanceiro e Espadachim.
+- **Tigre:** o inimigo só o vê a 4 casas (ou depois de bater ou apanhar, por 4 s). O primeiro golpe ao sair do esconderijo dá +30. Perde para infantaria e Elefante de guerra.
+- **Pantera:** o inimigo só a vê a 2,5 casas. Caça atirador, Monge, Sacerdote e aldeão. Perde para todo o resto que luta de perto.
+- Lutas simuladas: 4 feras contra o mesmo gasto (sem contar a comida da doma), Era IV, Ferreiro 2, 8 lutas por par.
 
 ### Camelo de guerra
 Caçador de cavalaria. Também é **montado**, então Lanceiro, Besteiro, Arcabuzeiro e Balista têm bônus contra ele. Lutas simuladas com o mesmo gasto (1200 de cada lado, campo aberto, Eras III, IV e V com Ferreiro 1, 2 e 3, 8 lutas cada): vence Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Cavaleiro real e Arcabuzeiro 8 em 8; perde para Lanceiro, Espadachim, Arqueiro e Besteiro 8 em 8. A conta não inclui o trabalho de domesticar.

@@ -613,6 +613,12 @@ function drawUnitFar(u, color) {
     if (u.type === 'warcamel') { ctx.fillRect(-4, -38, 8, 14); ctx.fillStyle = SKIN; ctx.fillRect(-2.5, -43, 5, 5); ctx.fillStyle = '#8a6a45'; ctx.fillRect(-6, -56, 1.8, 32); }
     return;
   }
+  const fera = /^(tame|war)(bear|lion|tiger|panther)$/.exec(u.type);
+  if (fera) {   // fera domada ou de guerra: corpo na cor do bicho, manta do time
+    ctx.fillStyle = { bear: '#77492a', lion: '#cf9f58', tiger: '#d9812f', panther: '#2f3038' }[fera[2]];
+    ctx.fillRect(-11, -16, 21, 9); ctx.fillRect(9, -18, 7, 7); ctx.fillRect(-9, -7, 3.5, 7); ctx.fillRect(5, -7, 3.5, 7);
+    ctx.fillStyle = color; ctx.fillRect(-7, -17, fera[1] === 'war' ? 13 : 7, 7); return;
+  }
   if (u.type === 'tamesheep' || u.type === 'tamegoat') {
     ctx.fillStyle = u.type === 'tamesheep' ? '#efe6d0' : '#9c8468'; ctx.fillRect(-8, -13, 15, 9); ctx.fillStyle = '#4e4037'; ctx.fillRect(6, -14, 5, 6); ctx.fillRect(-6, -4, 2.5, 4); ctx.fillRect(3, -4, 2.5, 4);
     ctx.fillStyle = color; ctx.fillRect(-4, -15, 7, 6);

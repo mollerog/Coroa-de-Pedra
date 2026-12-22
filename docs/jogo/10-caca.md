@@ -128,6 +128,15 @@ Vale para o animal que tiver `tame` em `ANIMALS` (`{ time, rounds, food, unit, a
 - **Camelo antes da Era III:** a ordem do aldeão continua sendo caçar.
 - **IA:** Normal quer até 2 e Difícil até 4 de cada espécie (`elephants` em `DIFFICULTY`), a partir da Era III e só com animal que ela viu; não usa o búfalo (`noAi`). Na prática é raro: nas simulações de 35 min no Difícil, sem ninguém atacar, o primeiro Elefante de guerra saiu entre 20 e 33 min. Fácil não usa.
 
+### Feras (urso, leão, tigre e pantera)
+O contrário do elefante: aqui a tropa é obrigatória. Precisa da **Era IV** e da **Casa das Feras** pronta; máximo de 2 de cada. Números em `BEAST` e no `tame` de cada fera.
+- **1. Derrubar:** mande o aldeão domar (ele espera a 8 casas) e a tropa atacar. Com menos de **30% da vida** a fera cai exausta e a sua tropa para sozinha. Sem aldeão a caminho, a tropa mata como sempre.
+- **2. Domar:** o aldeão chega perto: 2 rodadas de 12 s e 60 de comida cada (Adestramento vale). Ela não se solta entre as rodadas.
+- **Ela recupera** 1,2% da vida por segundo e, com 60%, **levanta e ataca** a tropa mais perto. Bata de novo: a rodada vencida não se perde. Medido com 4 e 8 Lanceiros: 30 a 43 s ao todo; tigre e pantera caem uma vez, urso e leão costumam levantar uma.
+- **Volta ao mapa:** uma por vez, 6 minutos depois da falta, longe das Bases. O urso segue a regra comum de reposição.
+- **Onde há (Terreno Justo, animais agressivos ligados):** Pequeno: leão na Planície e no Deserto, urso e tigre no Rio, urso no Relevo e **nenhuma em Lagos e nos mapas de Mar**. Médio e Grande: leão na Planície e no Deserto, urso e tigre no Rio, urso e pantera no resto. Sem animais agressivos só resta o urso.
+- **IA (só Difícil, Era IV):** faz a Casa das Feras quando viu uma fera e manda 7 soldados e 1 aldeão. Em 7 partidas de 40 min com feras no mapa, domou em 6.
+
 ## Debug
 
 Debug mestre, menu de pausa: "Caça (Debug mestre)": gerar qualquer um deles no meio da tela, e Matar todos. Debug vitrine: botão Animais, com todos os bichos travados em cada pose (parado, pastando ou em pé, andando, correndo, atacando) e a carcaça em cinco estados.

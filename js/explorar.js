@@ -30,7 +30,7 @@ export const EXPLORE = {
   think: 0.5,
 };
 
-const enemies = u => G.units.filter(o => o.team !== u.team && !o.dead && o.type !== 'villager' && tileVisible(o.x, o.y));
+const enemies = u => G.units.filter(o => o.team !== u.team && !o.dead && !o.hid && o.type !== 'villager' && tileVisible(o.x, o.y));
 const keepOf = u => G.buildings.find(b => b.team === u.team && DEF[b.type].base && !b.dead);
 
 // Ponto seguro: longe de prédio inimigo conhecido (memória da névoa), de tropa à vista e de lugar de ataque

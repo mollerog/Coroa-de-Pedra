@@ -324,7 +324,7 @@ export const unitCap = (team, type) => UNITS[type].cap ?? (UNITS[type].elite ? e
 export const eliteFull = (team, type) => !!unitCap(team, type) && eliteCount(team, type) >= unitCap(team, type);
 export const eliteText = type => `Limite de ${unitCap(0, type)} ${UNITS[type].name} vivos (conta a fila)`;
 
-export const mountText = type => `Precisa de um ${UNITS[UNITS[type].mount].short.toLowerCase()} domesticado guardado neste Cercado (1 por treino)`;
+export const mountText = type => `Guarde aqui 1 ${UNITS[UNITS[type].mount].name.toLowerCase()} para treinar (1 por treino)`;
 // Botão de treinar do jogador (com avisos)
 export function trainUnit(b, type) {
   const locked = ageLock(0, UNITS[type].age);

@@ -14,7 +14,7 @@
 //   Não é um time: tropa em Defensiva só reage a agressivo (nearestThreat em combat.js).
 // Nasce depois do mapa (initFauna), nunca dentro de generateMap: o mapa não muda.
 // =====================================================================
-import { ANIMALS, FAUNA, WILDLIFE, MAP_SIZE, DEF, BUILDINGS, RESOURCES } from './config.js';
+import { ANIMALS, BEAST, FAUNA, WILDLIFE, MAP_SIZE, DEF, BUILDINGS, RESOURCES } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, aiTeam } from './state.js';
 import { addResource, removeResource } from './entities.js';
 import { findPath, sameLand } from './pathfinding.js';
@@ -26,6 +26,7 @@ import { canSee, tileVisible, fogOn } from './fog.js';
 import { toast } from './ui.js';
 import { sfx } from './audio.js';
 import { hint } from './dicas.js';
+import { isBeast, updateDown } from './feras.js';
 
 export const isWild = e => !!e && e.kind === 'a';
 export const catOf = a => ANIMALS[a.type].cat;
@@ -124,7 +125,7 @@ function spawnGroup(type, x, y, size = 0) {
 // Os bichos dependem do tipo de mapa (WILDLIFE em config.js). Um grupo pacífico nasce perto de cada Base
 // (14–26 casas), para a caça ajudar na Era I.
 export function initFauna(level = 'normal', aggressive = true) {
-  G.fauna = []; G.faunaOn = level; G.faunaAgg = aggressive; G.faunaWant = {}; G.faunaNear = null; G.faunaFlock = null;
+  G.fauna = []; G.faunaOn = level; G.faunaAgg = aggressive; G.faunaWant = {}; G.faunaNear = null; G.faunaFlock = null; G.faunaBeasts = null;
   if (level === 'off' || !FAUNA.amount[level]) return;
   const k = FAUNA.amount[level] * Math.pow(MAP_SIZE / 48, 1.5), N = MAP_SIZE, fair = !G.map || G.map.fair;
   const bs = bases(), wild = WILDLIFE[G.map && G.map.type] || WILDLIFE.lakes;
@@ -147,7 +148,27 @@ export function initFauna(level = 'normal', aggressive = true) {
   initNear(wild.near, fair);
   initFlock(wild.flock, fair);
   for (const a of G.fauna) if (ANIMALS[a.type].cat !== 'aggressive' && !ANIMALS[a.type].once && !ANIMALS[a.type].flock) G.faunaWant[a.type] = (G.faunaWant[a.type] || 0) + 1;
+  const want = {};   // feras que não estão em faunaWant (o urso, reativo, já repõe por lá)
+  for (const a of G.fauna) if (isBeast(a) && catOf(a) === 'aggressive') want[a.type] = (want[a.type] || 0) + 1;
+  G.faunaBeasts = { want, t: null };
   refreshSafe();
+}
+// Leão, tigre e pantera: morto ou domado, volta outro BEAST.back s depois, um por vez, longe das Bases e da vista
+function respawnBeast() {
+  const F = G.faunaBeasts;
+  if (!F) return;
+  const lack = Object.keys(F.want).filter(k => G.fauna.filter(a => a.type === k).length < F.want[k]);
+  if (!lack.length) { F.t = null; return; }
+  if (F.t == null) { F.t = G.time + BEAST.back; return; }
+  if (G.time < F.t) return;
+  F.t = null;
+  const type = lack[Math.floor(Math.random() * lack.length)];
+  for (let t = 0; t < 20; t++) {
+    const s = pickSpot(FAUNA.minBaseDist, null, ANIMALS[type].wood);
+    if (!s || isSafe(s[0], s[1]) || (fogOn() && tileVisible(s[0] + 0.5, s[1] + 0.5))) continue;
+    addAnimal(type, s[0] + 0.5, s[1] + 0.5, G.nextId++);
+    return;
+  }
 }
 
 // Lugar a dmin–dmax casas da Base, na mesma terra dela
@@ -319,7 +340,7 @@ const nearestUnit = (a, radius, filter) => {
 
 // Chamado por damage() quando um animal apanha
 export function animalHurt(a, source) {
-  if (a.dead || !source) return;
+  if (a.dead || !source || a.down) return;   // exausta: não revida (feras.js)
   const d = ANIMALS[a.type];
   const unit = source.kind === 'u' ? source : null;
   const rally = o => { if (o.dead || o.target === unit) return; o.target = unit; o.state = 'chase'; o.angryUntil = G.time + 25; };
@@ -373,6 +394,7 @@ function updateAnimal(a, dt) {
   a.cd -= dt; a.walking = false;
   if (a.hitFlash > 0) a.hitFlash -= dt;
   if (a.attackAnim > 0) a.attackAnim -= dt;
+  if (a.down) { updateDown(a, dt); return; }
   if ((a.thinkT -= dt) <= 0) { a.thinkT = 0.4 + Math.random() * 0.2; think(a, d); }
   const predator = d.cat === 'aggressive';
   if (a.holdUntil > G.time && a.state !== 'chase' && a.state !== 'flee') { a.state = 'idle'; return; }   // sendo domesticado: fica parado
@@ -405,7 +427,7 @@ function updateAnimal(a, dt) {
 
 // Quem apanha de bicho: avisa o jogador e o aldeão foge para a Base (não se for caçador atacando)
 function perigoAt(a, t) {
-  if (t.type === 'villager' && t.state !== 'attack' && !(t.fleeUntil > G.time)) {
+  if (t.type === 'villager' && t.state !== 'attack' && !(t.state === 'tame' && isBeast(t.target)) && !(t.fleeUntil > G.time)) {
     const home = G.buildings.filter(b => b.team === t.team && b.progress >= 1 && DEF[b.type].drop && !b.dead).sort((p, q) => Math.hypot(p.x - t.x, p.y - t.y) - Math.hypot(q.x - t.x, q.y - t.y))[0];
     if (home) { t.fleeUntil = G.time + 5; moveUnits([t], Math.floor(home.x + home.size / 2), Math.floor(home.y + home.size / 2)); }
   }
@@ -449,7 +471,7 @@ let acc = 0, accSafe = 0;
 export function updateFauna(dt) {
   if (G.faunaOn == null || G.spectate || G.tutorial) return;
   for (const a of [...G.fauna]) if (!a.dead) updateAnimal(a, dt);
-  if ((accSafe -= dt) <= 0) { accSafe = 2; refreshSafe(); respawn(); respawnNear(); respawnFlock(); }
+  if ((accSafe -= dt) <= 0) { accSafe = 2; refreshSafe(); respawn(); respawnNear(); respawnFlock(); respawnBeast(); }
   acc += dt;
   if (acc < 1) return;
   const step = acc; acc = 0;

@@ -11,7 +11,7 @@ import { G, cam, cityOn, troopTier } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
 import { drawCached } from './cache.js';
 import { shade } from './palette.js';
-import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBuffalo, drawCamel, drawElephant, drawGoat, drawSheep, SIZE, WHITE } from './fauna-art.js';
+import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBear, drawBuffalo, drawCamel, drawCat, drawElephant, drawGoat, drawSheep, SIZE, WHITE } from './fauna-art.js';
 import { toolOf, drawHaul, chargeUp } from './sprites.js';
 
 const OUT = '#2a1b13', SKIN = '#e6bb91', SKIN_DK = '#c48f66', HAIR = '#5a3a22';
@@ -730,17 +730,62 @@ function drawFlock(f, color, era) {
   });
 }
 
+// ---------- feras do time ----------
+// Domada: manta curta e coleira grossa de couro com argola. De guerra: manta de couro e malha com peitoral, coleira de
+// cravos e testeira de aço (dourada na Era V). O Leão leva a juba por cima da coleira; Tigre e Pantera, manta justa.
+const PELT = {
+  cat: 'M-5.6-16.6C-3-15.8-.4-15.5 1.8-15.8C2.5-12.8 2.3-9.8 1.4-7.2C-1-6.6-3.4-7.2-5.2-8.4C-6-11-6.2-14-5.6-16.6Z',
+  catWar: 'M-9.4-17C-5.8-16.6-1.4-15.2 1.4-15.8C3.6-16.4 5.2-17.6 7-17.5C8.2-13.6 7.6-9.4 5.8-6C1.6-5.6-3.4-7-7.8-7.8C-9.6-10.6-10-14-9.4-17Z',
+  bear: 'M-5.8-19.6C-3-19.4-.6-19.2 1.8-20.2C2.6-16 2.4-11.6 1.4-7.4C-1.2-6.8-3.8-7-5.6-7.8C-6.6-11.6-6.6-15.8-5.8-19.6Z',
+  bearWar: 'M-10-18.4C-6-20-2-19.2 1.4-20C4-21.2 6.4-21.8 8.4-20.4C9.4-15.4 9-10 7.2-6.4C2-5.2-4.6-6-9.4-7C-11-10.6-11.2-14.8-10-18.4Z',
+};
+function drawFera(f, color, era) {
+  const war = f.type.startsWith('war'), kind = f.type.replace(/^(war|tame)/, ''), bear = kind === 'bear', trim = era >= 5 ? GOLD : '#ece2c8', metal = era >= 5 ? GOLD : STEEL;
+  const hi = tint(color, 1.25), lo = tint(color, 0.7), k = SIZE[kind], u = { ...f, id: 1 };   // id ímpar = leão de juba
+  ctx.scale(k, k);
+  if (f.attackAnim > 0) ctx.translate(Math.sin(f.attackAnim / 0.3 * Math.PI) * 3, 0);   // bote
+  const dress = {
+    body() {
+      if (!war) { part(PELT[bear ? 'bear' : 'cat'], color, () => { ellipse(-4, bear ? -16.4 : -14, 1.5, 3.6, hi); line(bear ? 'M-7-9.4C-4-8.4-1-8.4 2.4-9' : 'M-6.6-9.8C-4-8.6-1-8.2 2.4-8.8', trim, 1.1); }, 0.7); return; }
+      const y = bear ? -2.6 : 0;
+      part(PELT[bear ? 'bearWar' : 'catWar'], color, () => {
+        ellipse(-6, -14.4 + y, 3, 3, hi); ellipse(6.6, -10, 1.8, 5, lo);
+        if (bear) { ctx.fillStyle = STEEL_DK; ctx.fillRect(-7.6, -17.4, 13, 6.6); if (near) for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) { const x = -7 + i * 2 + (r % 2), yy = -16.6 + r * 2.1; dot(x, yy, 1.15, '#6b737c'); dot(x - 0.15, yy - 0.2, 0.9, STEEL); } line('M-8-17.6L6-17.6M-8-10.6L6-10.6', trim, 0.9); }   // urso: chapa de escamas no lombo
+        line(bear ? 'M-11.4-8.6C-5-7.2 3-7 8.4-8.2' : 'M-10.4-9.6C-6-8.6-1-7.2 6.8-7.6', trim, 1.2);
+        if (!bear) for (const [px, py] of [[-6.4, -12.4], [-1.6, -11.6], [3.4, -11.8]]) { dot(px, py, 1.15, trim); dot(px, py, 0.55, lo); }
+      }, 0.8);
+      line(bear ? 'M8-19.4C10.4-15.6 10-10 7.2-6.6' : 'M6.6-17C9-13.8 8.4-9.4 5.8-6.4', OUT, 2.4); line(bear ? 'M8-19.4C10.4-15.6 10-10 7.2-6.6' : 'M6.6-17C9-13.8 8.4-9.4 5.8-6.4', LEATHER, 1.6);   // peitoral
+    },
+    neck() {
+      if (kind === 'lion') return;   // a juba cobre
+      const d = bear ? 'M1.2-5C3.4-1.6 3 3 .8 6.4' : 'M.8-5.4C2.8-2 2.4 2.4.4 5.2', p = bear ? [[2.4, -2.4], [2.9, 0.6], [2.4, 3.6]] : [[2, -2.6], [2.2, 0], [1.6, 2.6]];
+      line(d, OUT, 3.4); line(d, war ? LEATHER : color, 2.4);
+      if (war) for (const [x, y] of p) { line(`M${x} ${y}L${x + 1.9} ${y - 0.3}`, OUT, 1.5); line(`M${x} ${y}L${x + 1.8} ${y - 0.3}`, metal, 0.9); }   // cravos
+      else { const [x, y] = [bear ? 0.8 : 0.4, bear ? 6.8 : 5.8]; dot(x, y, 1.3, OUT); dot(x, y, 0.9, GOLD); }
+    },
+    head() {
+      if (war) {
+        part(bear ? 'M-1.4-5.5C1.4-5.9 3.6-4.4 5.4-2.4L8-1.9L7.6-.9L4.4-1C2.6-2.8.6-3.4-1.6-3.2Z' : 'M-1.3-5C1.2-5.4 3.2-4.2 4.3-2.4L6-1.8L5.6-1L3.6-1.2C2.2-2.6.4-3.2-1.5-3Z', metal, () => line(bear ? 'M-1-5C1.6-5 3.6-3.8 5.2-2.2' : 'M-.8-4.6C1.4-4.6 3-3.6 4.2-2', era >= 5 ? '#fff3c4' : EDGE, 0.5), 0.7);
+        if (near) dot(bear ? 2 : 1.4, bear ? -4 : -3.7, 0.7, color);
+      } else if (kind === 'lion') { line('M4.6 3.2C2.6 4.6 0 4.8-1.8 3.8', OUT, 1.9); line('M4.6 3.2C2.6 4.6 0 4.8-1.8 3.8', color, 1.2); dot(1.6, 5.2, 1.1, OUT); dot(1.6, 5.2, 0.75, GOLD); }   // focinheira do time
+    },
+  };
+  if (bear) drawBear(u, beastCoat(f), dress); else drawCat(u, beastCoat(f), kind, dress);
+}
+
 // Guardado no Cercado ou no Aprisco (small: pasta, cada um numa pose): parado, dentro do cache do prédio (render/buildings.js)
 export function drawPenned(type, team, i, sx, sy) {
   const small = FIGURES[type] === drawFlock, now = G.time, u = { type, team, id: i, state: small ? 'idle' : 'tame', phase: i * 1.3, tier: 0, cooldown: 9, attackAnim: 0 };
   G.time = 0; near = cam.zoom >= 0.7;
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom * (i % 2 ? -0.86 : 0.86), cam.zoom * 0.86);
-  ellipse(0, 0, small ? 10 : 21, small ? 3 : 6, 'rgba(12,16,8,.28)'); FIGURES[type](u, TEAM_COLORS[team], 3);
+  const fera = FIGURES[type] === drawFera;
+  ellipse(0, 0, small ? 10 : fera ? 13 : 21, small ? 3 : fera ? 4 : 6, 'rgba(12,16,8,.28)'); FIGURES[type](u, TEAM_COLORS[team], 3);
   ctx.restore(); G.time = now;
 }
 
 export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, archer: drawBowman, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
-  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock };
+  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
+  tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
 
 // ---------- quadros guardados ----------
 // Desenhar em curvas custa ~10× o boneco antigo. Por isso cada pose vira um quadro
@@ -752,11 +797,11 @@ const hauls = u => !!u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || 
 const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
-  const beast = [drawMount, drawCamelMount, drawOx, drawFlock].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
+  const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
   const f = { type: u.type, team: u.team, id: 0, tier: tierOf(u), walking: !!u.walking, working: !!kind || (cleric && !!u.working), state: u.state, gatherType: u.gatherType, carry: u.carry ? 1 : 0, carryType: u.carry ? u.carryType : null, hitFlash: u.hitFlash > 0 ? 1 : 0, attackAnim: 0, cooldown: 9 };
   let k = 0, T = 0;
   if (beast) {   // passo em 12 quadros; parado, tromba e orelha num vaivém de 16
-    const small = FIGURES[u.type] === drawFlock, graze = small && !f.walking, trunk = FIGURES[u.type] === drawMount, gallop = u.type === 'warcamel' && f.walking, v = gallop ? 2.6 : f.walking ? 1.25 : graze ? 0.35 / TAU : 0.2, n = f.walking ? STEPS : graze ? 24 : trunk ? 16 : 1; k = Math.floor(frac(G.time * v + u.id * 0.16) * n);
+    const small = FIGURES[u.type] === drawFlock, graze = small && !f.walking, fera = FIGURES[u.type] === drawFera, trunk = FIGURES[u.type] === drawMount || fera, gallop = (u.type === 'warcamel' || fera && !UNITS[u.type].tamed) && f.walking, v = gallop ? 2.6 : f.walking ? 1.25 : graze ? 0.35 / TAU : fera ? 1.5 / TAU : 0.2, n = f.walking ? STEPS : graze ? 24 : trunk ? 16 : 1; k = Math.floor(frac(G.time * v + u.id * 0.16) * n);
     T = f.walking || graze ? k / n / v : 0; f.id = small ? 1 : 0; f.phase = k / n * TAU; f.state = f.state === 'attack' ? 'attack' : graze ? 'idle' : 'tame'; f.mad = f.state === 'attack' && !f.walking; if (gallop) f.state = 'flee';   // galope = corrida do bicho
   }
   else if (siege) { if (f.walking) { const v = WHEEL * SPOKES / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 6); T = k / 6 / v; } }   // a roda se repete a cada raio
@@ -781,6 +826,7 @@ function boxOf(f) {
   const hit = f.attackAnim > 0 || f.state === 'attack';
   if (f.type === 'warelephant') return [36, 100, 56, 8];
   if (f.type === 'tameelephant') return [28, 48, 46, 8];
+  if (FIGURES[f.type] === drawFera) return f.type.endsWith('bear') ? (hit ? [24, 44, 36, 6] : [20, 32, 26, 6]) : [30, 36, 32, 6];
   if (f.type === 'tamecamel') return [22, 42, 28, 6];
   if (f.type === 'warcamel') return hit ? [30, 64, 54, 6] : [26, 72, 34, 6];
   if (f.type === 'tamebuffalo') return [22, 36, 28, 6];
@@ -806,6 +852,7 @@ export function drawFigure(u, color, era, sx, sy) {
   const paint = fn => { ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); fn(); ctx.restore(); };
   const figure = () => { const now = G.time; G.time = f.T; near = z >= 0.7; paint(() => { if (k > 1) ctx.scale(k, k); FIGURES[f.type](f, color, era); }); G.time = now; };
   ctx.save();
+  if (u.hid) ctx.globalAlpha = 0.5;   // Tigre e Pantera de guerra escondidos: você os vê, o inimigo não
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
   if (haul) paint(() => drawHaul(u, false));
   if (style.cache && ctx.canvas === canvas) drawCached(f.sig, '', [sx, sy], boxOf(f).map(v => v * k), figure); else figure();   // ícones: direto

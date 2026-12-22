@@ -258,6 +258,25 @@ export const UNITS = {
   // Carro de bois: ponto de entrega que anda (drop, como o Depósito). Não luta.
   oxcart:   { name: 'Carro de bois', short: 'Carro', hp: 160, spd: 1.1, dmg: 0, rng: 1, cd: 1, cost: { wood: 75 }, time: 18, age: 3, mount: 'tamebuffalo',
               support: true, noConvert: true, drop: true, big: true, barH: 46, strong: 'Os aldeões entregam nele qualquer recurso: pare-o ao lado da mata ou da mina · não luta' },
+  // Feras domadas (js/feras.js): só andam. Na Casa das Feras viram feras de guerra. No máximo BEAST.max de cada por time.
+  tamebear: { name: 'Urso domado', short: 'Urso', hp: 160, spd: 1.3, dmg: 0, rng: 1, cd: 1, cost: {}, time: 0, age: 4, pop: 0,
+              support: true, noConvert: true, tamed: true, barH: 40, strong: 'Não luta · leve à Casa das Feras para treinar o Urso de guerra' },
+  tamelion: { name: 'Leão domado', short: 'Leão', hp: 110, spd: 1.5, dmg: 0, rng: 1, cd: 1, cost: {}, time: 0, age: 4, pop: 0,
+              support: true, noConvert: true, tamed: true, barH: 38, strong: 'Não luta · leve à Casa das Feras para treinar o Leão de guerra' },
+  tametiger: { name: 'Tigre domado', short: 'Tigre', hp: 90, spd: 1.5, dmg: 0, rng: 1, cd: 1, cost: {}, time: 0, age: 4, pop: 0,
+              support: true, noConvert: true, tamed: true, barH: 35, strong: 'Não luta · leve à Casa das Feras para treinar o Tigre de guerra' },
+  tamepanther: { name: 'Pantera domada', short: 'Pantera', hp: 90, spd: 1.6, dmg: 0, rng: 1, cd: 1, cost: {}, time: 0, age: 4, pop: 0,
+              support: true, noConvert: true, tamed: true, barH: 33, strong: 'Não luta · leve à Casa das Feras para treinar a Pantera de guerra' },
+  // Feras de guerra (Casa das Feras, Era IV): cada treino gasta 1 domada guardada (mount). Não são montadas: Lanceiro não tem bônus.
+  // roar = rugido que enfraquece montado inimigo · stalk = invisível ao inimigo até essa distância · pounce = dano a mais no 1º golpe saindo do esconderijo
+  warbear: { name: 'Urso de guerra', short: 'Urso', hp: 340, spd: 1.35, dmg: 10, rng: 1, cd: 1.5, cost: { food: 160, gold: 80 }, time: 28, age: 4, pop: 2, mount: 'tamebear',
+              melee: true, noConvert: true, barH: 40, strong: 'Aguenta muito dano: ponha-o na frente · lento e bate pouco · fraco contra Lanceiro' },
+  warlion: { name: 'Leão de guerra', short: 'Leão', hp: 190, spd: 2.1, dmg: 13, rng: 1, cd: 1.2, cost: { food: 160, gold: 100 }, time: 28, age: 4, pop: 2, mount: 'tamelion',
+              melee: true, noConvert: true, roar: { radius: 5, every: 20, last: 8 }, barH: 38, strong: 'O rugido tira 35% do dano de todo montado inimigo em volta por 8 s · fraco contra Lanceiro e Espadachim' },
+  wartiger: { name: 'Tigre de guerra', short: 'Tigre', hp: 150, spd: 2.1, dmg: 13, rng: 1, cd: 1.0, cost: { food: 140, gold: 110 }, time: 28, age: 4, pop: 2, mount: 'tametiger',
+              melee: true, noConvert: true, stalk: 4, pounce: 30, barH: 35, strong: 'Invisível até 4 casas do inimigo · o bote (1º golpe) dá +30 · fraco contra infantaria' },
+  warpanther: { name: 'Pantera de guerra', short: 'Pantera', hp: 120, spd: 2.5, dmg: 10, rng: 1, cd: 0.9, cost: { food: 140, gold: 90 }, time: 28, age: 4, pop: 2, mount: 'tamepanther',
+              melee: true, noConvert: true, stalk: 2.5, bonus: { villager: 6, archer: 8, crossbow: 8, arquebus: 8, healer: 8, priest: 8 }, barH: 33, strong: 'Invisível até 2,5 casas do inimigo · caça atiradores, Monges, Sacerdotes e aldeões · frágil contra infantaria' },
   // Monge: não luta. heal = vida que devolve por segundo a UMA unidade
   // por vez, a até "rng" casas. support = não é tropa de combate.
   healer:   { name: 'Monge', hp: 30, spd: 1.5,  dmg: 0, rng: 2.5, cd: 1,   cost: { food: 40, gold: 60 },  time: 16,
@@ -399,6 +418,8 @@ export const BUILDINGS = {
   fold:     { name: 'Aprisco', hp: 400, size: 3, cost: { wood: 120 }, buildTime: 22, age: 2, max: 2, pen: { cap: 8, takes: ['tamesheep', 'tamegoat'] } },
   // Cercado (Era III): guarda até `pen.cap` domesticados (os tipos de `pen.takes`) e treina o Elefante de guerra. Só com caça ligada na partida.
   corral:   { name: 'Cercado', hp: 600, size: 5, cost: { wood: 250, stone: 50 }, buildTime: 35, age: 3, train: ['warcamel', 'oxcart', 'warelephant'], pen: { cap: 5, takes: ['tameelephant', 'tamecamel', 'tamebuffalo'] } },
+  // Casa das Feras (Era IV): sem ela pronta não se doma fera; guarda as domadas e treina as feras de guerra (js/feras.js).
+  beasthouse: { name: 'Casa das Feras', fem: true, hp: 800, size: 4, cost: { wood: 200, stone: 150 }, buildTime: 40, age: 4, max: 1, train: ['warbear', 'warlion', 'wartiger', 'warpanther'], pen: { cap: 4, takes: ['tamebear', 'tamelion', 'tametiger', 'tamepanther'] } },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -408,6 +429,10 @@ export const BUILDINGS = {
 // Susto: tropa de qualquer time a `troop` casas dele, ou luta/caça a `fight` casas nos últimos `calm` s, faz a rodada recomeçar
 // (outra comida: `tame.food` por rodada, em ANIMALS) e ele foge `flee` casas. Aldeão, Explorador, Monge, domesticado e barco não assustam.
 export const TAMING = { reach: 1.4, near: 2.2, away: [10, 6], fast: 0.6, scare: { troop: 7, fight: 9, calm: 3, flee: 12 } };
+// Feras (js/feras.js): weak = parte da vida em que cai exausta; rise = em que levanta; heal = parte da vida que recupera por segundo caída;
+// floor = a tropa do domador não a leva abaixo disso; wait = casas em que o domador espera; max = de cada fera por time;
+// back = s para uma fera morta ou domada voltar ao mapa (uma por vez); fear = dano que o montado perde com o rugido
+export const BEAST = { weak: 0.3, rise: 0.6, heal: 0.012, floor: 0.12, wait: 8, max: 2, back: 360, fear: 0.35 };
 // Aprisco: food = comida por segundo de cada animal guardado; breed = segundos por cria, com 2 ou mais da mesma espécie lá dentro (até pen.cap)
 export const FOLD = { food: 0.07, breed: 45 };
 // Elites (Cidadela): limite de vivas por tipo e por time (conta a fila), +vida da Couraça, +dano das Lâminas
@@ -600,14 +625,14 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { transport: 7, fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { transport: 7, fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'fold', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'market', 'library', 'deepmine', 'deepquarry', 'mon_abund', 'mon_guerra', 'mon_saber'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
-  mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'temple', 'corral', 'siege', 'citadel'] },
+  mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'temple', 'corral', 'beasthouse', 'siege', 'citadel'] },
 };
 
 // Frase da dica de cada construção do menu (o nome vem de BUILDINGS)
@@ -641,6 +666,7 @@ export const BUILD_TIPS = {
   chapel: 'Treina o Monge e cura quem está perto e fora de combate. Perto dela (8 casas), converter uma unidade sua leva o dobro do tempo.',
   temple: 'Treina o Sacerdote, que converte inimigos para o seu time, e pesquisa Devoção, que protege o seu exército da conversão. Exige a Capela pronta.',
   fold: 'Guarda até 8 ovelhas ou cabras domesticadas. Elas rendem comida sem ocupar aldeão e, com 2 da mesma espécie, procriam até encher. Se ele cair, o rebanho fica solto.',
+  beasthouse: 'Permite domar urso, leão, tigre e pantera, guarda até 4 e treina a fera de guerra de cada um, no máximo 2 vivas de cada. Para domar: a tropa bate até a fera cair exausta e o aldeão chega perto.',
   corral: 'Guarda até 5 animais domesticados e treina com eles, 1 por treino: camelo vira Camelo de guerra, búfalo vira Carro de bois e, na Era IV, elefante vira Elefante de guerra. Domestique com aldeões.',
   siege: 'Treina Catapulta e Bombarda. Precisa de Ferreiro pronto.',
   mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
@@ -761,11 +787,11 @@ export const ANIMALS = {
   moose: { name: 'Alce', cat: 'reactive', hp: 90, spd: 0.8, run: 1.8, dmg: 9, rng: 1, cd: 1.6, food: 220, group: [1, 1], sight: 3, need: 5, leash: 10, barH: 52 },
   camel: { name: 'Camelo selvagem', cat: 'reactive', hp: 80, spd: 0.8, run: 1.6, dmg: 7, rng: 1, cd: 1.6, food: 200, group: [2, 3], groupSmall: [1, 2], sight: 3, need: 5, leash: 10, barH: 47, tame: { time: 30, rounds: 2, food: 40, unit: 'tamecamel', age: 3 } },
   buffalo: { name: 'Búfalo', cat: 'reactive', hp: 120, spd: 0.7, run: 1.7, dmg: 10, rng: 1, cd: 1.8, food: 160, group: [5, 8], groupSmall: [3, 4], sight: 3, need: 99, squad: 10, leash: 10, herd: true, barH: 38, tame: { time: 30, rounds: 2, food: 40, unit: 'tamebuffalo', age: 3, noAi: true } },   // bateu em um, vem a manada
-  bear: { name: 'Urso', cat: 'reactive', hp: 160, spd: 0.8, run: 1.8, dmg: 14, rng: 1, cd: 1.5, food: 250, group: [1, 1], sight: 3, need: 7, leash: 10, wood: true, barH: 37 },
-  lion: { name: 'Leão', cat: 'aggressive', hp: 110, spd: 0.9, run: 2.4, dmg: 12, rng: 1, cd: 1.2, food: 200, group: [1, 2], groupSmall: [1, 1], sight: 6, aggro: 6, leash: 14, need: 7, barH: 35 },
+  bear: { name: 'Urso', cat: 'reactive', hp: 160, spd: 0.8, run: 1.8, dmg: 14, rng: 1, cd: 1.5, food: 250, group: [1, 1], sight: 3, need: 7, leash: 10, wood: true, barH: 37, tame: { beast: true, time: 24, rounds: 2, food: 60, unit: 'tamebear', age: 4 } },
+  lion: { name: 'Leão', cat: 'aggressive', hp: 110, spd: 0.9, run: 2.4, dmg: 12, rng: 1, cd: 1.2, food: 200, group: [1, 2], groupSmall: [1, 1], sight: 6, aggro: 6, leash: 14, need: 7, barH: 35, tame: { beast: true, time: 24, rounds: 2, food: 60, unit: 'tamelion', age: 4 } },
   // `squad` = só com tropa desse tamanho (o grupo todo revida). Tocaia (`stalk`): parado ou andando devagar, só aparece a `stalk` casas de alguém; antes disso, o rugido avisa
-  tiger: { name: 'Tigre', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 32 },
-  panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 30 },
+  tiger: { name: 'Tigre', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 32, tame: { beast: true, time: 24, rounds: 2, food: 60, unit: 'tametiger', age: 4 } },
+  panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 30, fem: true, tame: { beast: true, time: 24, rounds: 2, food: 60, unit: 'tamepanther', age: 4 } },
   elephant: { name: 'Elefante', cat: 'reactive', hp: 300, spd: 0.6, run: 1.5, dmg: 18, rng: 1, cd: 2.0, food: 300, group: [2, 2], sight: 3, need: 99, squad: 10, leash: 10, herd: true, once: true, barH: 54, tame: { time: 60, rounds: 3, food: 50, unit: 'tameelephant', age: 3 } },   // quantos e como voltam: FAUNA.near
   // Rebanho (WILDLIFE.flock): um por lado, na mesma terra da Base; quem falta volta a nascer perto do rebanho. `top` = no alto do platô, se o mapa tiver
   sheep: { name: 'Ovelha', cat: 'peaceful', hp: 22, spd: 0.7, run: 1.7, dmg: 0, rng: 1, cd: 1, food: 60, group: [4, 5], groupSmall: [3, 4], sight: 4, need: 1, herd: true, flock: true, barH: 25, fem: true, tame: { time: 16, rounds: 2, food: 10, unit: 'tamesheep', age: 2, away: 5 } },

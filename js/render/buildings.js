@@ -57,7 +57,7 @@ function drawBody(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, library: drawLibrary, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel, temple: drawTemple,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, corral: drawCorral, fold: drawFold, citadel: drawCitadel, mon_abund: drawMonAbund, mon_guerra: drawMonGuerra, mon_saber: drawMonSaber, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, corral: drawCorral, beasthouse: drawBeastHouse, fold: drawFold, citadel: drawCitadel, mon_abund: drawMonAbund, mon_guerra: drawMonGuerra, mon_saber: drawMonSaber, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
   if (mlvl) drawPlinth(b, mlvl);
   const lvl = damageLevel(b);
@@ -1343,6 +1343,56 @@ function drawCorral(b) {
   if (!stone) flag(lift(x + 1.85, y + 4.75, 20), 14, TEAM_COLORS[team], G.time + b.id);
 }
 
+// Casa das Feras (4x4, Era IV+): casa de pedra com três jaulas de arco gradeado, torre do tratador e arena de areia
+// cercada por muro com pontas de ferro. As domadas (b.pen) aparecem na arena. IV blocos e ardósia · V pedra lavrada e dourado.
+const DEN_SLOTS = [[2.55, 2.15], [1.0, 2.5], [2.0, 3.1], [3.2, 3.1]];
+function drawBeastHouse(b) {
+  const { x, y, team } = b, era = Math.max(4, eraOf(b)), rich = era >= 5, z = cam.zoom, MAT = rich ? ASHLAR : BLOCK, RF = eraRoof(era), IRON = '#2c2f36';
+  floor(x, y, 4, 4, SHADOW); floor(x + 0.12, y + 0.12, 3.76, 3.76, '#8b8272'); 
+  const c = worldToScreen(x + 2.05, y + 2.55); ellipse(c[0], c[1], 62 * z, 29 * z, '#b59358'); ellipse(c[0], c[1] - 0.6 * z, 58 * z, 27 * z, '#d3b377');   // arena
+  for (let k = 0; k < 22; k++) { const p = worldToScreen(x + 0.9 + rnd(k * 2.9) * 2.3, y + 1.9 + rnd(k * 4.3) * 1.4); if (k % 3) ellipse(p[0], p[1], 2.4 * z, 1 * z, k % 2 ? '#c19f62' : '#e2c68c'); else { ctx.strokeStyle = '#a8854b'; ctx.lineWidth = 0.8 * z; stroke([[p[0] - 2 * z, p[1]], [p[0] + 1 * z, p[1] + 1.4 * z]]); stroke([[p[0], p[1] - 0.6 * z], [p[0] + 3 * z, p[1] + 0.8 * z]]); } }   // marcas de garra
+  const wall = (x0, y0, x1, y1) => {   // muro com pontas de ferro
+    const dx = x1 - x0, dy = y1 - y0, n = Math.round((dx + dy) / 0.22);
+    box(x0 - (dx ? 0 : 0.08), y0 - (dy ? 0 : 0.08), dx || 0.16, dy || 0.16, 10, MAT); box(x0 - (dx ? 0 : 0.1), y0 - (dy ? 0 : 0.1), dx || 0.2, dy || 0.2, 1.5, MAT, 10);
+    ctx.strokeStyle = IRON; ctx.lineWidth = 1.3 * z; for (let i = 0; i <= n; i++) stroke([lift(x0 + dx * i / n, y0 + dy * i / n, 11.4), lift(x0 + dx * i / n, y0 + dy * i / n, 17)]);
+    ctx.lineWidth = 1 * z; stroke([lift(x0, y0, 14), lift(x1, y1, 14)]);
+  };
+  const pillar = (px, py, h, ball) => { box(px - 0.16, py - 0.16, 0.32, 0.32, h, MAT); box(px - 0.2, py - 0.2, 0.4, 0.4, 2, MAT, h); if (ball) { if (rich) finial(px, py, h + 2); else pyramid(px - 0.16, py - 0.16, 0.32, 0.32, h + 2, 6, RF[0], RF[1]); } };
+  wall(x + 0.25, y + 1.6, x + 0.25, y + 3.75);
+  // casa das jaulas, no fundo
+  const X = x + 0.3, Y = y + 0.3, W = 2.6, D = 1.25, F = Y + D, R = X + W, H = rich ? 30 : 27;
+  eraBody(era, X, Y, W, D, H);
+  gable(X - 0.12, Y - 0.12, W + 0.24, D + 0.24, H, 15, RF[0], RF[1], eraEnd(era), 'x');
+  if (rich) finial(X - 0.12, Y + D / 2, H + 15);
+  const arch = (cx, w, h, e, fill, lo = 0) => poly([lift(cx - w, F + e, lo), lift(cx + w, F + e, lo), lift(cx + w, F + e, h), lift(cx + w * 0.6, F + e, h + 3.6), lift(cx, F + e, h + 5), lift(cx - w * 0.6, F + e, h + 3.6), lift(cx - w, F + e, h)], fill);
+  for (const [i, o] of [[0.48, 0.3], [1.3, 1.9], [2.12, 2.7]]) {
+    const cx = X + i; arch(cx, 0.35, 14, 0.002, rich ? GILT[0] : TIMBER); arch(cx, 0.29, 13.4, 0.003, '#17110e');
+    const e = lift(cx + 0.05, F, 6.4); if (o !== 1.9) { ellipse(e[0] - 2 * z, e[1], 1 * z, 0.8 * z, '#ffc83d'); ellipse(e[0] + 2 * z, e[1] + 0.8 * z, 1 * z, 0.8 * z, '#ffc83d'); }   // olhos no escuro
+    ctx.strokeStyle = '#7e858f'; ctx.lineWidth = 1.2 * z; for (const k of [-0.2, -0.07, 0.07, 0.2]) stroke([lift(cx + k, F + 0.005, 0), lift(cx + k, F + 0.005, 16.6)]);
+    stroke([lift(cx - 0.29, F + 0.005, 8), lift(cx + 0.29, F + 0.005, 8)]);
+  }
+  banner(X + 0.89, F + 0.006, H - 2, 8, team, rich); banner(X + 1.71, F + 0.006, H - 2, 8, team, rich);
+  windowR(R + 0.003, Y + 0.65, 13, 19, 0.2);
+  // torre do tratador, no canto direito do fundo
+  const TX = x + 2.95, TY = y + 0.25, TH = rich ? 44 : 38;
+  box(TX, TY, 0.85, 0.95, TH, MAT); box(TX - 0.05, TY - 0.05, 0.95, 1.05, 2, MAT, TH); if (rich) { panelL(TX, TX + 0.85, TY + 0.952, TH - 3.4, TH - 2.2, GILT[1]); panelR(TX + 0.852, TY, TY + 0.95, TH - 3.4, TH - 2.2, GILT[2]); }
+  pyramid(TX - 0.08, TY - 0.08, 1.01, 1.11, TH + 2, rich ? 24 : 18, RF[0], RF[1]);
+  windowL(TX + 0.42, TY + 0.953, TH - 14, TH - 7, 0.2); windowR(TX + 0.853, TY + 0.48, TH - 14, TH - 7, 0.2);
+  panelL(TX + 0.24, TX + 0.62, TY + 0.952, 0, 11.4, rich ? GILT[0] : TIMBER); panelL(TX + 0.28, TX + 0.58, TY + 0.954, 0, 10.4, '#33231a');
+  if (rich) finial(TX + 0.42, TY + 0.47, TH + 26);
+  // poste com corrente e cocho de carne na arena
+  box(x + 1.72, y + 2.1, 0.14, 0.14, 11, WOOD_DARK); const p0 = lift(x + 1.79, y + 2.2, 8), p1 = lift(x + 1.35, y + 2.45, 0); ctx.strokeStyle = '#6d737c'; ctx.lineWidth = 1.3 * z; ctx.setLineDash([2 * z, 1.2 * z]); stroke([p0, [(p0[0] + p1[0]) / 2, p1[1] - 1 * z], p1]); ctx.setLineDash([]);
+  box(x + 3.3, y + 1.55, 0.36, 0.6, 3.4, rich ? MAT : WOOD); { const m = lift(x + 3.48, y + 1.85, 4.4); ellipse(m[0], m[1], 6 * z, 3 * z, '#8f2f28'); ellipse(m[0] - 1.6 * z, m[1] - 0.8 * z, 2.4 * z, 1.2 * z, '#c9564a'); }
+  (b.pen || []).map((t, i) => [t, i, ...DEN_SLOTS[i % 4]]).sort((p, q) => p[2] + p[3] - q[2] - q[3]).forEach(([t, i, i1, j1]) => drawPenned(t, team, i, ...worldToScreen(x + i1, y + j1)));
+  // frente: muro à direita e, na esquerda, o portão gradeado entre dois pilares
+  wall(x + 3.75, y + 1.25, x + 3.75, y + 3.75); wall(x + 0.25, y + 3.75, x + 1.3, y + 3.75); wall(x + 2.7, y + 3.75, x + 3.75, y + 3.75);
+  pillar(x + 0.25, y + 3.75, 15, true); pillar(x + 3.75, y + 3.75, 15, true);
+  ctx.strokeStyle = IRON; ctx.lineWidth = 1.5 * z; for (let k = 0; k <= 8; k++) stroke([lift(x + 1.5 + k * 0.125, y + 3.76, 0.5), lift(x + 1.5 + k * 0.125, y + 3.76, 14 + Math.sin(k / 8 * Math.PI) * 4)]);
+  ctx.lineWidth = 1.9 * z; for (const h of [3, 11]) stroke([lift(x + 1.45, y + 3.76, h), lift(x + 2.55, y + 3.76, h)]);
+  pillar(x + 1.35, y + 3.75, 22, true); pillar(x + 2.65, y + 3.75, 22, true);
+  for (const q of [1.35, 2.65]) panelL(x + q - 0.1, x + q + 0.1, y + 3.913, 9, 19, TEAM_COLORS[team]);
+}
+
 // Aprisco (3x3, Era II+): curral baixo do rebanho, com abrigo aberto no fundo, comedouro de feno, fardos de lã e latões
 // de leite. Os guardados (b.pen) aparecem no pátio. II varas trançadas · III muro de pedra seca · IV blocos · V lavrado.
 const FOLD_SLOTS = [[0.75, 1.75], [1.65, 1.6], [2.4, 1.95], [1.25, 2.2], [0.6, 2.45], [2.0, 2.4], [1.45, 2.58], [2.5, 1.5]];
@@ -1836,10 +1886,10 @@ const STONY = new Set(['stonetower', 'wall', 'stonegate', 'deepquarry']);
 const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
-const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18], corral: [0.3, 18], fold: [0.3, 12],
+const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18], corral: [0.3, 18], beasthouse: [0.3, 22], fold: [0.3, 12],
   blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], temple: [0.25, 24], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], mon_abund: [0.5, 30], mon_guerra: [0.5, 30], mon_saber: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
-const TOP = { corral: [0, 0, 46, 48, 58], fold: [0, 34, 36, 38, 42], keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 106, 128], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do alto (mesma da barra de vida)
+const TOP = { corral: [0, 0, 46, 48, 58], beasthouse: [0, 0, 0, 58, 72], fold: [0, 34, 36, 38, 42], keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 106, 128], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
 function rubbleMats(era, type) {
   if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];

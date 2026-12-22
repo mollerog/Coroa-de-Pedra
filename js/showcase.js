@@ -29,7 +29,7 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
   'base', 'camp', 'house', 'farm', 'mill', 'fold', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
-  'barracks', 'archery', 'stable', 'corral', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
+  'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
 ];
 const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
@@ -91,6 +91,7 @@ function coluna(c, cx, cy, team, era, flip) {
     return;
   }
   if (c === 'corral') extra.pen = flip ? ['tameelephant', 'tamecamel', 'tamebuffalo', 'tamecamel', 'tameelephant'] : ['tameelephant', 'tameelephant'];   // em cima com 2 guardados, embaixo cheio
+  if (c === 'beasthouse') extra.pen = flip ? ['tamebear', 'tamelion', 'tametiger', 'tamepanther'] : ['tamelion', 'tamepanther'];
   if (c === 'fold') extra.pen = flip ? Array(8).fill('tamegoat') : ['tamesheep', 'tamesheep', 'tamesheep'];   // em cima 3 ovelhas, embaixo cheio de cabras
   return por(c, x, y, team, era, extra);
 }
@@ -165,6 +166,14 @@ const UNIDADES = [
   ['oxcart', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
   ['tamesheep', [parado, ['pastando', {}, () => 14.4], ['andando', { walking: true }, passo(1.25 * TAU)]]],
   ['tamegoat', [parado, ['pastando', {}, () => 14.4], ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['tamebear', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['warbear', [parado, ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO]]],
+  ['tamelion', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['warlion', [parado, ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO]]],
+  ['tametiger', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['wartiger', [parado, ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO], ['escondido', { hid: true }]]],
+  ['tamepanther', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['warpanther', [parado, ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO], ['escondido', { hid: true }]]],
   ['healer', [...pe, ['curando', { working: true }, u => Math.PI / 20]]],
   ['priest', [...pe, ['convertendo', { working: true }, u => Math.PI / 24]]],
   ['catapult', [['carregada', {}], roda, ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
@@ -195,6 +204,7 @@ const posesDoBicho = tipo => {
     ['correndo 1', { walking: true, state: corre }, passoBicho(0.25, true)],
     ['correndo 2', { walking: true, state: corre }, passoBicho(0.75, true)],
     ...(manso ? [] : [['atacando', { state: 'chase', attackAnim: 0.15 }, gesto(-Math.PI / 2)]]),
+    ...(ANIMALS[tipo].tame?.beast ? [['exausta', { down: true }, gesto(-Math.PI / 2)]] : []),
   ];
 };
 const CARCACAS = [['carcaça inteira', 1, 0], ['pela metade', 0.5, 0], ['quase no fim', 0.12, 0], ['estragando', 0.5, 80], ['podre', 0.5, 115]];   // [nome, carne que resta, rotT]
