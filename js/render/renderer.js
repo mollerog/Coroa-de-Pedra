@@ -414,7 +414,7 @@ function drawHealthBars(list) {
     }
     if (e.kind === 'a' && (selected || e.hp < e.maxHp)) {
       const [x, y] = worldToScreen(e.x, e.y);
-      bar(x, y - 30 * z, 18 * z, e.hp / e.maxHp, '#ffb347');
+      bar(x, y - (e.type === 'deer' ? 40 : 27) * z, 18 * z, e.hp / e.maxHp, '#ffb347');
     }
     // Prédios: uma barra por vez sempre que possível.
     //  em obra  -> só a amarela (progresso; a vida sobe junto)
