@@ -6,7 +6,7 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS } from '../config.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS, TAMING } from '../config.js';
 import { convertTime } from '../conversao.js';
 import { tameTime } from '../domesticar.js';
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
@@ -374,8 +374,16 @@ function drawTaming() {
   const z = cam.zoom;
   for (const u of G.units) {
     const a = u.state === 'tame' && u.target;
-    if (!a || a.dead || !(u.tmT > 0) || !tileVisible(a.x, a.y)) continue;
+    if (!a || a.dead || !tileVisible(a.x, a.y)) continue;
     liftFor(a); const [x, y] = worldToScreen(a.x, a.y); clearLift();
+    if (u.team === 0) {   // seu domador: até onde a tropa assusta (vermelho = acabou de se assustar)
+      const r = TAMING.scare.troop * Math.SQRT2, scared = G.time - u.tmScareT < 3;
+      ctx.strokeStyle = scared ? 'rgba(232,72,48,.9)' : 'rgba(255,236,170,.5)'; ctx.lineWidth = (scared ? 2.5 : 1.5) * z;
+      ctx.setLineDash([10 * z, 8 * z]);
+      ctx.beginPath(); ctx.ellipse(x, y, r * TILE_W / 2 * z, r * TILE_H / 2 * z, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (!(u.tmT > 0)) continue;
     const w = 30 * z, h = ((ANIMALS[a.type].barH || 27) + 7) * z;
     ctx.strokeStyle = 'rgba(150,226,120,.75)'; ctx.lineWidth = 2 * z;
     ctx.beginPath(); ctx.ellipse(x, y, 26 * z, 12 * z, 0, 0, Math.PI * 2); ctx.stroke();

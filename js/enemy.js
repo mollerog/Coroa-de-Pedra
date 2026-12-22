@@ -22,9 +22,9 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { CORRAL, DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS } from './config.js';
+import { CORRAL, DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING } from './config.js';
 import { isEasyPrey } from './fauna.js';
-import { angry, penCount, penFree, startEnter, startTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
+import { angry, penCount, penFree, scares, startEnter, startTame, stopTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
 import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo, findPath, landAt, sameLand } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
@@ -622,10 +622,14 @@ function elephants(ctx, underAttack) {
   }
   const home = pens.find(b => b.progress >= 1 && penCount(b) < CORRAL.cap);
   if (home) for (const u of loose) if (u.state === 'idle') startEnter(u, home);
+  for (const u of villagers) if (u.state === 'tame' && u.tmScares >= 3) { stopTame(u); ai.tameRest = G.time + 60; }   // assustaram demais: tenta outra hora
   if (underAttack || !home || taming >= 2 || have >= d.elephants || villagers.length < d.barracksAt + 4) return;
-  const next = spots.filter(({ a }) => !tamedBy(a) && !angry(a)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
+  // Comida para as 3 rodadas (sem atrasar a era) e nenhuma tropa que ela enxergue perto do elefante; depois de desistir, um descanso
+  if (G.time < (ai.tameRest || 0) || !spots.length || (ai.res.food || 0) < ANIMALS[spots[0].a.type].tame.food * ANIMALS[spots[0].a.type].tame.rounds + (ctx.wantAge ? 250 : 50)) return;
+  const calm = p => !G.units.some(u => scares(u) && Math.hypot(u.x - p.x, u.y - p.y) < TAMING.scare.troop + 3 && (u.team === ME || teamSees(ME, u.x, u.y)));
+  const next = spots.filter(({ a, p }) => !tamedBy(a) && !angry(a) && calm(p)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
   const free = next && villagers.filter(u => u.state === 'idle' || u.state === 'gather');
-  if (free && free.length) startTame(closest(free, next.p), next.a, next.p);
+  if (free && free.length) { startTame(closest(free, next.p), next.a, next.p); ai.tameRest = G.time + 20; }   // (sem caminho: não insiste a cada segundo)
 }
 
 function closest(units, target) {

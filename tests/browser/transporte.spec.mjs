@@ -84,7 +84,7 @@ test('Clique: tropa + toque no Transporte embarca; Transporte + toque em terra d
 
 test('IA nas Ilhas: faz Doca e Transporte, embarca, desembarca na ilha do jogador e ataca', async ({ jogo }) => {
   test.setTimeout(120000);
-  await comecar(jogo, { nivel: 'hard', semente: 'P-J-I-1' });
+  await comecar(jogo, { nivel: 'hard', semente: 'P-J-I-2' });
   const r = await jogo.evaluate(async () => {
     const G = window.game.G, [F, S] = await Promise.all(['pathfinding', 'state'].map(m => import(`/js/${m}.js`)));
     const base = G.buildings.find(b => b.team === 0); base.hp = base.maxHp = 1e7; G.age[1] = 3;

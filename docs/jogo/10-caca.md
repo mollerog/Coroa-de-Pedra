@@ -93,6 +93,9 @@ Vale para o animal que tiver `tame` em `ANIMALS` (`{ time, rounds, unit, age }`)
 
 - **Ordem:** com só aldeões selecionados, clicar no elefante manda **domesticar** (Era III). O botão **Atacar** vale para um toque e volta. Vários aldeões: um por elefante do grupo.
 - **Pelo animal:** selecione o elefante e use **Domesticar**: vai o Domesticador livre mais perto; sem ele, o aldeão parado mais perto; com todos ocupados, avisa.
+- **Comida:** cada rodada começa gastando 50 de comida (`tame.food`), 150 ao todo. Se faltar, ele perde a confiança: volta uma rodada (uma vez só) e o aldeão espera a comida chegar.
+- **Susto:** tropa de qualquer time a menos de 7 casas do elefante, ou luta ou caça a menos de 9 (nos últimos 3 s), faz a rodada atual recomeçar, com outros 50 de comida, e ele foge 12 casas. Só conta quando o aldeão já está com ele. Não assustam: aldeão, Explorador, Monge, Sacerdote, elefante domesticado e barco. O círculo tracejado em volta do elefante mostra as 7 casas e fica vermelho no susto. O inimigo também pode atrapalhar assim. Números em `TAMING.scare`.
+- **IA:** só manda domesticar com comida para as 3 rodadas e sem tropa à vista perto do elefante; após 3 sustos desiste e tenta de novo 60 s depois.
 - **Barra em 3 rodadas:** 60 s encostado nele (36 s com Adestramento), 20 s por rodada. No fim da 1ª e da 2ª ele se solta e se afasta (10 casas, depois 6: vai cansando) e o aldeão vai atrás sozinho. O elefante nunca ataca quem o domestica. Rodada vencida não se perde: se o aldeão apanha, volta ao começo da rodada atual; com o animal bravo ou longe, só ela escorre. Mandar o aldeão fazer outra coisa, ou ele morrer, perde tudo. Se ele sair da vista, o aldeão vai ao último lugar em que foi visto.
 - **Depois:** o elefante fica com as cores do time e a mesma parte da vida, ocupa 0 de população e espera a sua ordem. O aldeão volta para o que coletava.
 - **Cercado:** selecione o domesticado e clique no Cercado (ver 02).

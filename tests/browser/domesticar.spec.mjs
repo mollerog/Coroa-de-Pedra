@@ -60,6 +60,42 @@ test('aldeão domestica em 3 rodadas, o elefante se solta entre elas sem atacar,
   expect(r.segundo).toBeGreaterThan(36); expect(r.segundo).toBeLessThan(70);
 });
 
+test('susto: tropa a menos de 7 casas (ou luta a 9) recomeça a rodada e ele foge, sem atacar; aldeão, Explorador e Monge não assustam', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, F, D, campo, roda } = window.__t, G = window.game.G, [cx, cy] = campo[0];
+    G.units = [];
+    const v = E.addUnit('villager', cx, cy, 0), a = F.addAnimal('elephant', cx + 1, cy + 0.2, 1);
+    for (const t of ['villager', 'scout', 'healer', 'tameelephant']) E.addUnit(t, cx - 2, cy + 2, 0).stance = 'none';
+    D.startTame(v, a); roda(10); const calmo = v.tmT, comida = G.res.food;
+    v.tmRound = 1; v.tmFed = 2; v.tmT = 30;
+    const s = E.addUnit('soldier', a.x - 5, a.y, 1); s.stance = 'none'; s.hp = s.maxHp = 1e6;
+    roda(0.2); const susto = [v.tmT, v.tmRound, v.state, a.state], x0 = a.x, y0 = a.y;
+    roda(12, () => a.state !== 'flee'); const longe = Math.hypot(a.x - x0, a.y - y0);
+    E.kill(s); roda(30, () => v.tmT > 21); const pagou = comida - G.res.food, volta = v.tmT;
+    const w = E.addUnit('villager', a.x - 4, a.y, 0); w.lastStrike = G.time; roda(0.2);   // caçando ali perto
+    return { calmo, susto, longe, pagou, volta, luta: [v.tmT, a.state], hp: v.hp };
+  });
+  expect(r.calmo).toBeGreaterThan(8);
+  expect(r.susto).toEqual([20, 1, 'tame', 'flee']); expect(r.longe).toBeGreaterThan(5);   // (até 12, mas o campo limpo do teste acaba antes)
+  expect(r.volta).toBeGreaterThan(20); expect(r.pagou).toBe(50);
+  expect(r.luta).toEqual([20, 'flee']); expect(r.hp).toBe(25);
+});
+
+test('comida: 50 por rodada (150 ao todo); faltou, volta uma rodada só e espera; chegou, continua', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, F, D, campo, roda, tropa } = window.__t, G = window.game.G, [cx, cy] = campo[0];
+    G.units = []; G.res.food = 100;
+    const v = E.addUnit('villager', cx, cy, 0), a = F.addAnimal('elephant', cx + 1, cy + 0.2, 1);
+    D.startTame(v, a); roda(90, () => v.tmRound === 2); const duas = G.res.food;
+    roda(40, () => v.tmHungry); const falta = [v.tmRound, v.tmT]; roda(20); const espera = [v.tmRound, v.tmT, v.state];
+    G.res.food = 100; roda(120, () => !!tropa().length);
+    return { duas, falta, espera, fim: G.res.food, ok: tropa().length };
+  });
+  expect(r).toEqual({ duas: 0, falta: [1, 20], espera: [1, 20, 'tame'], fim: 0, ok: 1 });
+});
+
 test('ordens: com aldeões, tocar no elefante domestica; Atacar vale 1 toque; na Era II recusa; tropa ataca', async ({ jogo }) => {
   await montar(jogo);
   const r = await jogo.evaluate(() => {

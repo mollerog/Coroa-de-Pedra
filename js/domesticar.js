@@ -3,14 +3,15 @@
 // Vale para qualquer animal com `tame` em ANIMALS (config.js); hoje, só o elefante.
 // O aldeão chega perto e enche uma barra (u.tmT, como a do Sacerdote). Cheia: o animal sai de G.fauna e vira
 // uma unidade do time (UNITS com `tamed`), que só anda e não ocupa população. Animal bravo não se deixa domesticar.
+// Cada rodada gasta comida; tropa ou luta por perto assusta o animal e a rodada recomeça (TAMING.scare).
 // Cercado (`pen`): guarda até CORRAL.cap domesticados em b.pen (lista de tipos). Treinar uma unidade com `mount`
 // gasta 1 guardado, no fim do treino. Cercado que cai ou é derrubado solta os guardados em volta.
 // =====================================================================
 import { ANIMALS, AGES, CORRAL, DEF, TAMING, UNITS } from './config.js';
-import { G, cityOn } from './state.js';
+import { G, canAfford, cityOn, pay } from './state.js';
 import { sameLand } from './pathfinding.js';
 import { reach, faceTarget, ordered, stepTowards } from './movement.js';
-import { teamSees } from './combat.js';
+import { isFighter, teamSees } from './combat.js';
 import { addUnit } from './entities.js';
 import { startGather } from './units.js';
 import { toast, refreshActions } from './ui.js';
@@ -33,12 +34,20 @@ export function tameLock(team, a) {
 export function startTame(u, a, at = a) {
   const back = u.state === 'gather' ? u.target : u.state === 'tame' ? u.tmBack : null;   // volta ao trabalho no fim
   ordered(u);
-  Object.assign(u, { state: 'tame', target: a, path: null, pathTarget: null, amove: null, explore: false, buildQueue: null, hunting: false, tmT: 0, tmRound: 0, tmHit: u.lastHit, tmBack: back, tmAt: { x: at.x, y: at.y } });
+  Object.assign(u, { state: 'tame', target: a, path: null, pathTarget: null, amove: null, explore: false, buildQueue: null, hunting: false, tmT: 0, tmRound: 0, tmFed: 0, tmHungry: false, tmScares: 0, tmScareT: -99, tmHit: u.lastHit, tmBack: back, tmAt: { x: at.x, y: at.y } });
 }
-function stopTame(u) {
+export function stopTame(u) {
   const r = u.tmBack;
   Object.assign(u, { state: 'idle', target: null, path: null, pathTarget: null, tmT: 0, tmBack: null });
   if (r && !r.dead) startGather(u, r);
+}
+// Quem assusta: tropa (não conta Explorador nem barco)
+export const scares = u => isFighter(u) && u.type !== 'scout' && !u.dead && !DEF[u.type].boat && !DEF[u.type].ship;
+// O que está assustando o animal agora: tropa perto ou luta em volta (null = calmo)
+function scaredBy(a) {
+  const S = TAMING.scare, fresh = t => G.time - (t ?? -99) < S.calm;
+  return G.units.find(o => (scares(o) && dist(o, a) <= S.troop) || (dist(o, a) <= S.fight && (fresh(o.lastStrike) || fresh(o.lastHit))))
+    || G.fauna.find(o => o !== a && dist(o, a) <= S.fight && (fresh(o.lastStrike) || fresh(o.lastHit))) || null;
 }
 export const tamedBy = a => G.units.find(u => u.state === 'tame' && u.target === a);
 
@@ -75,19 +84,43 @@ export function updateTame(u, dt) {
   if (!tameOf(a) || !G.fauna.includes(a)) { stopTame(u); return; }
   // Soltou-se entre as rodadas: o aldeão segue o rastro. Fora da vista: vai até onde o animal foi visto por último e desiste se ele não estiver lá
   const sees = teamSees(u.team, a.x, a.y);
-  if (sees || (u.tmRound && a.state === 'flee')) { u.tmAt.x = a.x; u.tmAt.y = a.y; }
+  if (sees || ((u.tmRound || u.tmScares) && a.state === 'flee')) { u.tmAt.x = a.x; u.tmAt.y = a.y; }
   else if (dist(u, u.tmAt) < 2.5) { if (u.team === 0) toast('O animal não está mais aqui'); stopTame(u); return; }
   const total = tameTime(u.team, a), round = total / ANIMALS[a.type].tame.rounds, done = (u.tmRound || 0) * round;   // rodada vencida não se perde
   if (u.lastHit !== u.tmHit) { u.tmHit = u.lastHit; u.tmT = Math.min(u.tmT, done); }
   // Já perto: os últimos passos em linha reta (a casa vizinha pode ficar a mais de `reach` do animal)
   const d = dist(u, a), near = sees && d <= TAMING.near;
+  const threat = near && !angry(a) && scaredBy(a);
+  if (threat) {   // susto: a rodada recomeça (e come de novo) e ele foge para longe de quem o assustou
+    u.tmT = done; u.tmFed = 0;
+    if (G.time - (u.tmScareT ?? -99) > TAMING.scare.calm) {
+      u.tmScares = (u.tmScares || 0) + 1; u.tmScareT = G.time;
+      if (u.team === 0 && u.tmScares % 4 === 1) toast(`${ANIMALS[a.type].name} se assustou com ${scares(threat) ? 'a tropa' : 'a luta'} por perto: a rodada recomeça. Deixe só o aldeão com ele`);
+      breakFree(a, threat, TAMING.scare.flee);
+    }
+    return;
+  }
   if (near && d > TAMING.reach) stepTowards(u, a.x, a.y, dt);
   const k = near ? 1 : reach(u, sees ? a : u.tmAt, TAMING.reach, dt);
   if (k === -1) { if (u.team === 0) toast('Não há caminho até o animal'); stopTame(u); return; }
   if (k !== 1 || !sees || angry(a)) { u.tmT = Math.max(Math.min(u.tmT, done), u.tmT - dt); return; }   // longe ou bravo: a barra escorre
   faceTarget(u, a.x, a.y);
-  u.working = true;
   a.holdUntil = G.time + 0.5;   // o animal para enquanto é domesticado (fauna.js)
+  if (u.tmFed !== (u.tmRound || 0) + 1) {   // cada rodada começa com comida
+    const cost = { food: ANIMALS[a.type].tame.food };
+    if (!canAfford(cost, u.team)) {
+      if (!u.tmHungry) {   // faltou: perde a confiança (uma rodada, uma vez) e espera a comida
+        u.tmHungry = true; u.tmFed = 0;
+        const back = u.tmRound > 0;
+        if (back) u.tmRound--;
+        u.tmT = (u.tmRound || 0) * round;
+        if (u.team === 0) toast(`Falta comida para o ${ANIMALS[a.type].name.toLowerCase()} (${cost.food} por rodada)${back ? ': ele perdeu a confiança e voltou uma rodada' : ''}`);
+      }
+      return;
+    }
+    pay(cost, u.team); u.tmFed = (u.tmRound || 0) + 1; u.tmHungry = false;
+  }
+  u.working = true;
   u.tmT += dt;
   if (u.tmT >= total) { tamed(a, u.team); stopTame(u); return; }
   if (u.tmT >= done + round) {   // fim da rodada: o animal se solta, e o aldeão vai atrás

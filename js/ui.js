@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, CORRAL } from './config.js';
+import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, CORRAL, TAMING } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
 import { initFog, fogView, fogOn, canSee } from './fog.js';
@@ -259,8 +259,8 @@ function marketTiles() {
 // Animal selecionado que dá para domesticar: chama um aldeão
 const tameTile = (a, id, cls = '') => {
   const lock = tameLock(0, a);
-  return { id, icon: 'tamer', tile: true, cls: 'job ' + cls, label: 'Domesticar', sub: lock ? `${icon('lock', 'ic-r')}${AGES[tameOf(a).age - 1].short}` : id === 'tame' ? 'chama aldeão' : 'atual', locked: lock,
-    title: `Domesticar: ${ANIMALS[a.type].tame.rounds} rodadas, ${Math.round(tameTime(0, a))} s ao todo. Entre elas o ${ANIMALS[a.type].name.toLowerCase()} se solta e o aldeão vai atrás` };
+  return { id, icon: 'tamer', tile: true, cls: 'job ' + cls, label: 'Domesticar', sub: lock ? `${icon('lock', 'ic-r')}${AGES[tameOf(a).age - 1].short}` : `${icon('food', 'ic-r')}${tameOf(a).food}/rodada`, locked: lock,
+    title: `Domesticar: ${ANIMALS[a.type].tame.rounds} rodadas, ${Math.round(tameTime(0, a))} s e ${ANIMALS[a.type].tame.food * ANIMALS[a.type].tame.rounds} de comida ao todo. Entre elas o ${ANIMALS[a.type].name.toLowerCase()} se solta e o aldeão vai atrás. Tropa a menos de ${TAMING.scare.troop} casas ou luta por perto o assusta e a rodada recomeça` };
 };
 // Aldeões selecionados com animal domesticável à vista: Domesticar é o padrão; Atacar vale para o próximo toque
 function wildTiles() {
@@ -653,6 +653,8 @@ function stateText(u) {
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) > u.target.size / 2 + 1.2) return 'Indo construir';
   if (u.state === 'enter' && u.target && !u.path && u.target.progress < 1) return 'Esperando a obra do Cercado';
   if (u.state === 'enter' && u.target && !u.path && penCount(u.target) >= CORRAL.cap) return 'Esperando vaga no Cercado';
+  if (u.state === 'tame' && u.tmHungry) return 'Esperando comida para o animal';
+  if (u.state === 'tame' && G.time - u.tmScareT < 4) return 'O animal se assustou: afaste a tropa';
   if (u.state === 'tame') return u.working ? `Domesticando (${Math.floor(100 * u.tmT / tameTime(u.team, u.target))}%)` : 'Indo domesticar';
   return STATE_NAMES[u.state];
 }

@@ -261,6 +261,7 @@ button.tile .cost { margin-right: 2px; }
 button.tile .cost img.ic-r { width: 12px; height: 12px; margin-right: 1px; }
 button.tile small > img.ic-r { width: 12px; height: 12px; margin-right: 2px; }   /* cadeado da era */
 button.tile small { white-space: nowrap; }
+button.main.tile small { color: #fff; }
 
 @media (max-width: 560px) {
   /* botões rápidos: ícone em cima, texto pequeno embaixo (cabe tudo numa linha) */
