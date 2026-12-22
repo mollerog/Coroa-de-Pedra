@@ -689,6 +689,10 @@ export const ANIMALS = {
   deer: { name: 'Veado', cat: 'peaceful', hp: 28, spd: 0.9, run: 2.4, dmg: 0, rng: 1, cd: 1, food: 100, group: [2, 3], per48: 3, sight: 4, need: 1 },
   boar: { name: 'Javali', cat: 'reactive', hp: 50, spd: 0.8, run: 1.9, dmg: 6, rng: 1, cd: 1.4, food: 150, group: [1, 1], per48: 2, sight: 3, need: 3, leash: 10 },
   wolf: { name: 'Lobo', cat: 'aggressive', hp: 40, spd: 1.0, run: 2.1, dmg: 5, rng: 1, cd: 1.0, food: 60, group: [3, 5], groupSmall: [2, 3], per48: 1, sight: 6, aggro: 6, leash: 14, need: 4, flee: 0.25 },
+  rabbit: { name: 'Coelho', cat: 'peaceful', hp: 5, spd: 0.9, run: 2.6, dmg: 0, rng: 1, cd: 1, food: 20, group: [2, 3], per48: 2, sight: 4, need: 1 },
+  gazelle: { name: 'Gazela', cat: 'peaceful', hp: 20, spd: 1.0, run: 3.0, dmg: 0, rng: 1, cd: 1, food: 80, group: [4, 6], groupSmall: [3, 4], per48: 2, sight: 4, need: 1, herd: true },
+  moose: { name: 'Alce', cat: 'reactive', hp: 90, spd: 0.8, run: 1.8, dmg: 9, rng: 1, cd: 1.6, food: 220, group: [1, 1], per48: 1, sight: 3, need: 4, leash: 10 },
+  camel: { name: 'Camelo selvagem', cat: 'reactive', hp: 80, spd: 0.8, run: 1.6, dmg: 7, rng: 1, cd: 1.6, food: 200, group: [2, 3], per48: 1, sight: 3, need: 5, leash: 10 },
 };
 export const FAUNA = {
   amount: { off: 0, few: 0.5, normal: 1, many: 1.6 },   // Nova partida: multiplica per48
