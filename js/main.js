@@ -71,7 +71,7 @@ function startGame(level) {
     G.aiBlue.style = spect.sides[0].style || 'balanced';   // jeito de jogar (AI_STYLES)
     G.ai.style = spect.sides[1].style || 'balanced';
   }
-  if (!tut && (!spect || (MAP_TYPES[G.map.type] || {}).sea)) initFish();   // pesca: cardumes na água grande (no Debug IAs, só nos mapas de Mar, onde a IA pesca)
+  if (!tut) initFish();   // pesca: cardumes na água grande
   if (!spect && !tut) initFauna(prefs.fauna, prefs.faunaAgg);   // caça: bichos conforme o tipo de mapa (Nova partida: Fauna)
   initIntel();
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);

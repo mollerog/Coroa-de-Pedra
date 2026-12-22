@@ -1,4 +1,4 @@
-# Caça (v0.101.0, fases 1 a 3 e o elefante: catorze bichos)
+# Caça (v0.102.0, fases 1 a 3 e o elefante: catorze bichos)
 
 Código: `js/fauna.js` (comportamento), `js/render/fauna-art.js` (desenho), `ANIMALS`, `WILDLIFE` (bichos por tipo de mapa) e `FAUNA` em `js/config.js`. Teste: `tests/browser/caca.spec.mjs`. Plano completo: `caca/plano-caca.md` nos arquivos do projeto.
 
