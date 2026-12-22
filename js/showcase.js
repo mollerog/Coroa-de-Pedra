@@ -177,9 +177,12 @@ const eraDoNivel = (tipo, tier) => tier ? CITY_TECHS[(SHIPS[tipo] || TROOPS[tipo
 const passoBicho = (fase, corre) => a => { const vel = a.type === 'rabbit' ? (corre ? 3.4 : 2) : corre ? 2.6 : 1.25; return naFase(fase * TAU, vel * TAU, a.id * 0.37 * TAU); };
 const gesto = fase => a => a.type === 'rabbit' ? naFase(fase, 0.5, a.id * 2.3) : naFase(fase, 0.35, a.id * 1.7);
 const posesDoBicho = tipo => {
+  if (ANIMALS[tipo].swim) return [   // na água (o chão vira água embaixo) e em terra
+    ['de tocaia', { agua: true }, gesto(-Math.PI / 2)], ['nadando', { agua: true, walking: true, state: 'chase' }, passoBicho(0.1, true)], ['bote na água', { agua: true, state: 'chase', attackAnim: 0.15 }, gesto(-Math.PI / 2)],
+    ['andando', { walking: true, state: 'wander' }, passoBicho(0.1)], ['atacando', { state: 'chase', attackAnim: 0.15 }, gesto(-Math.PI / 2)]];
   const manso = ANIMALS[tipo].cat === 'peaceful', corre = manso ? 'flee' : 'chase';
   return [
-    [ANIMALS[tipo].stalk ? 'de tocaia' : tipo === 'gazelle' ? 'parada' : 'parado', {}, gesto(-Math.PI / 2)],
+    [ANIMALS[tipo].stalk ? 'de tocaia' : ['gazelle', 'sheep', 'goat'].includes(tipo) ? 'parada' : 'parado', {}, gesto(-Math.PI / 2)],
     ...(ANIMALS[tipo].cat === 'aggressive' ? [] : [[tipo === 'rabbit' ? 'em pé' : 'pastando', {}, gesto(Math.PI / 2)]]),
     ['andando', { walking: true, state: 'wander' }, passoBicho(0.1)],
     ['correndo 1', { walking: true, state: corre }, passoBicho(0.25, true)],
@@ -201,7 +204,8 @@ function montarPoses(era) {
   const trava = (e, campos, instante) => { Object.assign(e, campos); e.pose = instante ? instante(e) : 0; return e; };
 
   if (secao === 'animais') {
-    const bichos = Object.keys(ANIMALS), cor = por1(bichos.length, 1.4, 2.5, (x, y, tipo, [nome, campos, inst]) => {
+    const bichos = Object.keys(ANIMALS), cor = por1(bichos.length, 1.4, 2.5, (x, y, tipo, [nome, { agua, ...campos }, inst]) => {
+      if (agua) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i - j < 2) G.tile[tileIndex(Math.floor(x) + i, Math.floor(y) + j)] = 1;   // a casa da próxima pose fica de fora: em terra, ela seca
       trava(addAnimal(tipo, x, y), { face: 1, ...campos }, inst); rotulo(x, y, ANIMALS[tipo].name, nome);
     });
     const morto = por1(bichos.length, 1.4, 2.5, (x, y, tipo, [nome, resta, rotT]) => {

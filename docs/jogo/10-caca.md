@@ -1,4 +1,4 @@
-# Caça (v0.102.0, fases 1 a 3 e o elefante: catorze bichos)
+# Caça (v0.104.0, fases 1 a 4 e o elefante: dezessete bichos)
 
 Código: `js/fauna.js` (comportamento), `js/render/fauna-art.js` (desenho), `ANIMALS`, `WILDLIFE` (bichos por tipo de mapa) e `FAUNA` em `js/config.js`. Teste: `tests/browser/caca.spec.mjs`. Plano completo: `caca/plano-caca.md` nos arquivos do projeto.
 
@@ -49,27 +49,46 @@ Medido (8 repetições): 1 aldeão pega coelho em ~15 s e gazela em ~26 s; 2 Arq
 
 Medido (8 repetições, sem pesquisas): Urso: 5 aldeões morrem todos, 7 vencem perdendo 1 ou 2, 3 Lanceiros vencem sem perda. Leão sozinho: 5 aldeões vencem perdendo 3, 7 perdendo 1, 2 Lanceiros sem perda; casal: 5 Lanceiros sem perda. Tigre: 7 aldeões perdendo 1, 3 Lanceiros sem perda. Búfalos: 3 pedem 5 Lanceiros, 4 pedem 6 a 8, 8 pedem mais de 10 (10 vencem perdendo 5). Elefantes: 2 pedem 8 Lanceiros, 3 pedem 10 (perdendo 1); 8 Arqueiros perdem para 2 elefantes e para 8 búfalos.
 
+## Os bichos da fase 4
+
+| | Ovelha | Cabra | Crocodilo |
+|---|---|---|---|
+| Categoria | Pacífico, foge em bando | Pacífico, foge em bando | Agressivo, de tocaia na água |
+| Vida | 22 | 24 | 130 |
+| Ataque (a cada) | 0 | 0 | 16 (2,0 s) |
+| Velocidade andando / correndo | 0,7 / 1,7 | 0,8 / 2,2 | 0,7 / 2,2 (em terra, 60%) |
+| Carne | 60 | 50 | 250 |
+| Grupo | 4–5 (3–4 no mapa de 48) | 4–5 (3–4 no mapa de 48) | 1 |
+| Sugestão | 1 aldeão | 1 aldeão | 7 aldeões ou tropa |
+
+Medido (6 repetições, sem pesquisas), crocodilo: 3 aldeões morrem todos, 5 vencem metade das vezes perdendo de 1 a 4, 7 vencem perdendo 1. 2 Lanceiros quase sempre vencem sem perda e 3 vencem sempre. 3 a 5 Arqueiros vencem, mas às vezes ele mergulha e se afasta. Um aldeão parado na margem leva uma mordida e foge vivo.
+
 ## Bichos por tipo de mapa
 
 Grupos por 48×48 no Normal (`WILDLIFE` em `config.js`). Mapas de Mar usam a linha de Lagos. 0,5 = raro: no terreno Justo só aparece do mapa 96 para cima.
 
-| Mapa | Coelho | Veado | Gazela | Javali | Javali jovem + mãe | Alce | Camelo | Búfalo | Urso | Lobo | Leão | Tigre | Pantera | Perto de cada Base |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Lagos, Mar | 2 | 2 | | 1 | 1 | 1 | | | 0,5 | 1 | | | 0,5 | veado |
-| Rio | 2 | 2 | | | 1 | 0,5 | | | 1 | 0,5 | | 1 | | veado |
-| Planície | 2 | 1 | 2 | 0,5 | | | | 1 | | 0,5 | 1 | | | veado |
-| Deserto | 1 | | 2 | | | | 2 | | | | 1 | | | gazela |
-| Relevo | 2 | 2 | | | 1 | | | | 1 | 1 | | | 0,5 | veado |
+| Mapa | Coelho | Veado | Gazela | Javali | Javali jovem + mãe | Alce | Camelo | Búfalo | Urso | Lobo | Leão | Tigre | Pantera | Perto de cada Base | Crocodilo | Rebanho por lado |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Lagos, Mar | 2 | 2 | | 1 | 1 | 1 | | | 0,5 | 1 | | | 0,5 | veado | 1 | ovelha |
+| Rio | 2 | 2 | | | 1 | 0,5 | | | 1 | 0,5 | | 1 | | veado | 2 | ovelha |
+| Planície | 2 | 1 | 2 | 0,5 | | | | 1 | | 0,5 | 1 | | | veado |  | ovelha |
+| Deserto | 1 | | 2 | | | | 2 | | | | 1 | | | gazela |  | cabra |
+| Relevo | 2 | 2 | | | 1 | | | | 1 | 1 | | | 0,5 | veado |  | cabra |
+
+**Rebanho (`flock`):** um grupo de ovelhas ou de cabras de cada lado, em todo tipo de mapa, no Justo e no Livre, num lugar aonde dá para ir a pé. No Relevo, as cabras preferem o alto dos platôs. Bicho que falta volta aos poucos para o mesmo lado (`G.faunaFlock`, vai no save). Nenhuma tira o rebanho.
+
+**Crocodilo:** só nasce em rio ou lago fechado com 60 casas de água ou mais (`FAUNA.minLake`), junto de uma margem aberta. Nunca em água que toca a borda (mar). Mapa sem lago desse tamanho fica sem ele: nos Lagos de 48 isso aconteceu em 2 de 6 mapas. Não volta depois de morto.
 
 **Elefante (`FAUNA.near`):** quantidade própria, igual em todo tipo de mapa e sem depender de Pouca ou Muita (só Nenhuma o tira): 4 no mapa 48 (2 grupos de 2), 8 no 96 (4 de 2) e 18 no 192 (6 de 3), metade para cada lado, também no Livre. Um grupo a 20–30 casas de cada Base, na mesma terra, e os outros mais para o meio. Se falta algum, volta 1 por vez, a cada 6, 4 ou 2 minutos conforme o mapa, alternando o lado, sem passar do total do começo. O javali jovem não repõe. Urso, tigre e pantera nascem no mato (`wood`: 5 ou mais árvores a até 3 casas), se houver.
 
 ## Comportamento
 
 - **Pacífico (veado):** quando alguém chega a 3,5 casas, corre 5–8 casas para longe (por até 6 s), para, e foge de novo só se chegarem a 2 casas. Depois de 3 fugas fica **cansado** por 8 s: não foge nem se acertarem. Ferido abaixo de 70% da vida corre a 55% da velocidade (mais devagar que o aldeão). Sem essas regras o aldeão nunca alcançaria o bicho.
-- **Manada (gazela):** quando uma foge, as do mesmo bando a até 8 casas disparam junto, para o mesmo lado. Também cansam juntas depois de 3 fugas.
+- **Manada (gazela, ovelha, cabra):** quando uma foge, as do mesmo bando a até 8 casas disparam junto, para o mesmo lado. Também cansam juntas depois de 3 fugas.
 - **Filhote (javali jovem):** foge como os outros pacíficos, mas se apanha a mãe ataca quem bateu. O Caçador e a IA não caçam filhote com a mãe viva a até 14 casas.
 - **Reativo (javali, alce, camelo, urso):** parado e passeando perto de casa. Se apanha, luta com quem bateu até a coleira (10 casas de casa) ou até um morrer; os da mesma espécie a 8 casas entram também. **Búfalo e elefante (`herd`):** entra o grupo todo, até 16 casas.
 - **Tocaia (tigre e pantera, `stalk`):** com a névoa ligada ficam invisíveis (`a.hid`) até alguém chegar a 4 casas, e aí atacam. Antes disso, quando algo seu chega a 9 casas, vem o aviso "Rugido no mato!", com som e o lugar aproximado no minimapa (repete a cada 45 s). Tropa não mira em fera escondida.
+- **Crocodilo (`swim`):** fica escondido dentro da água até alguém chegar a 3 casas, e aí ataca. A 7 casas vem o aviso "Olhos na água!" (repete a cada 2 min). Sai no máximo 1 casa da água, é lento em terra e volta quando o alvo se afasta. Atingido de longe por quem não alcança, mergulha e se afasta. Não ataca barco.
 - **Agressivo (lobo, leão):** vê qualquer unidade (suas ou da IA) a 6 casas e ataca, e a matilha toda vai junto. **Território:** persegue até 14 casas de casa e volta (também se o alvo entra a menos de 10 casas de um prédio: lobo não entra perto de prédio; muralha, portão e fazenda não contam). O lobo foge com menos de 25% de vida. Torre, Balista, Base e Posto atiram nele; tropa que o vê o enfrenta (`nearestThreat`); pacífico e reativo **nunca** são alvo automático.
 - Aldeão atacado por bicho foge para o depósito mais perto (a menos que esteja caçando).
 - Animal só aparece onde o time enxerga. Agressivo à vista pela primeira vez: aviso "Lobos à vista! Perigo", som, ponto laranja no minimapa e o botão "Ir até o ataque" leva até lá. Sem névoa vale "a 14 casas de algo seu".

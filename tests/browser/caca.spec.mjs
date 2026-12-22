@@ -31,14 +31,14 @@ test('Caça: a fauna nasce longe das Bases, em pares espelhados, e a opção Nen
     const bases = G.buildings.filter(b => b.type === 'keep' || b.type === 'camp');
     const lobosPerto = G.fauna.filter(a => a.type === 'wolf').some(a => bases.some(b => Math.hypot(b.x + 2 - a.x, b.y + 2 - a.y) < 22));
     const pertoDeBase = G.fauna.filter(a => a.type === 'deer').filter(a => bases.some(b => Math.hypot(b.x + 2 - a.x, b.y + 2 - a.y) < 28)).length;
-    const emTerra = G.fauna.every(a => G.tile[Math.floor(a.y) * N + Math.floor(a.x)] !== 1 && !G.blocked[Math.floor(a.y) * N + Math.floor(a.x)]);
+    const emTerra = G.fauna.every(a => a.type === 'crocodile' ? G.tile[Math.floor(a.y) * N + Math.floor(a.x)] === 1 : G.tile[Math.floor(a.y) * N + Math.floor(a.x)] !== 1 && !G.blocked[Math.floor(a.y) * N + Math.floor(a.x)]);
     F.initFauna('off', true);
     const off = G.fauna.length;
     F.initFauna('normal', false);
     const semLobo = G.fauna.filter(a => a.type === 'wolf').length;
     return { tipos: [...tipos].sort(), lobosPerto, pertoDeBase, emTerra, off, semLobo };
   });
-  expect(r.tipos).toEqual(['boar', 'deer', 'elephant', 'moose', 'piglet', 'rabbit', 'wolf']);
+  expect(r.tipos).toEqual(['boar', 'crocodile', 'deer', 'elephant', 'moose', 'piglet', 'rabbit', 'sheep', 'wolf']);
   expect(r.lobosPerto).toBe(false);
   expect(r.pertoDeBase).toBeGreaterThanOrEqual(2);
   expect(r.emTerra).toBe(true);
@@ -293,20 +293,21 @@ test('Caça: cada tipo de mapa tem os seus bichos (gazela na Planície e no Dese
     const G = window.game.G, { F, C } = window.__c, out = {};
     for (const t of ['lakes', 'river', 'plains', 'desert', 'hills', 'sea_edge']) {
       G.map.type = t; F.initFauna('normal', true);
-      const carne = G.fauna.filter(a => a.type !== 'elephant').reduce((n, a) => n + C.ANIMALS[a.type].food, 0);
-      out[t] = { tipos: [...new Set(G.fauna.map(a => a.type))].sort().join(), carne };
+      const soma = l => l.reduce((n, a) => n + C.ANIMALS[a.type].food, 0), fase4 = ['sheep', 'goat', 'crocodile'];
+      const carne = soma(G.fauna.filter(a => a.type !== 'elephant' && !fase4.includes(a.type))), nova = soma(G.fauna.filter(a => fase4.includes(a.type)));
+      out[t] = { tipos: [...new Set(G.fauna.map(a => a.type))].sort().join(), carne, nova };
     }
     G.map.type = 'desert'; F.initFauna('normal', false);
     return { out, semLobo: G.fauna.some(a => ['wolf', 'lion'].includes(a.type)) };
   });
-  expect(r.out.lakes.tipos).toBe('boar,deer,elephant,moose,piglet,rabbit,wolf');   // urso e pantera: raros, só do 96 para cima
-  expect(r.out.sea_edge.tipos).toBe(r.out.lakes.tipos);
-  expect(r.out.river.tipos).toBe('bear,boar,deer,elephant,piglet,rabbit,tiger');
-  expect(r.out.plains.tipos).toBe('buffalo,deer,elephant,gazelle,lion,rabbit');
-  expect(r.out.desert.tipos).toBe('camel,elephant,gazelle,lion,rabbit');
-  expect(r.out.hills.tipos).toBe('bear,boar,deer,elephant,piglet,rabbit,wolf');
+  expect(r.out.lakes.tipos).toBe('boar,crocodile,deer,elephant,moose,piglet,rabbit,sheep,wolf');   // urso e pantera: raros, só do 96 para cima
+  expect(r.out.sea_edge.tipos.replace('crocodile,', '')).toBe(r.out.lakes.tipos.replace('crocodile,', ''));   // no Mar, crocodilo só em lago que não toca a borda
+  expect(r.out.river.tipos).toBe('bear,boar,crocodile,deer,elephant,piglet,rabbit,sheep,tiger');
+  expect(r.out.plains.tipos).toBe('buffalo,deer,elephant,gazelle,lion,rabbit,sheep');
+  expect(r.out.desert.tipos).toBe('camel,elephant,gazelle,goat,lion,rabbit');
+  expect(r.out.hills.tipos).toBe('bear,boar,deer,elephant,goat,piglet,rabbit,wolf');
   expect(r.semLobo).toBe(false);
-  for (const m of Object.values(r.out)) { expect(m.carne).toBeGreaterThan(900); expect(m.carne).toBeLessThan(3200); }
+  for (const m of Object.values(r.out)) { expect(m.carne).toBeGreaterThan(900); expect(m.carne).toBeLessThan(3200); expect(m.nova).toBeGreaterThan(200); expect(m.nova).toBeLessThan(1100); }
 });
 
 test('Caça: a manada de gazelas foge junta para o mesmo lado; o veado foge sozinho', async ({ jogo }) => {
@@ -447,4 +448,57 @@ test('Caça fase 3: elefantes ao alcance dos dois lados em todo tipo de mapa, Ju
   expect(r.tipos).toBeGreaterThanOrEqual(6);
   expect(r.vez).toEqual(['0', '01', '010', '0101', '0101', '0101']);
   expect(r.falhas).toEqual([]);
+});
+
+test('Caça fase 4: um rebanho de cada lado em todo tipo de mapa, Justo e Livre; cabra no platô do Relevo; quem falta volta', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const falhas = [], M = await import('/js/map.js'), P = await import('/js/pathfinding.js'), { app, startGame } = window.game, tipos = Object.keys(M.MAP_TYPES);
+    let noAlto = 0;
+    for (const type of tipos) for (const fair of [true, false]) {
+      app.mapCode = M.mapCode({ seed: 11, size: 48, fair, type });
+      startGame('normal'); app.paused = true;
+      const G = window.game.G, bicho = ['desert', 'hills'].includes(type) ? 'goat' : 'sheep';
+      for (const team of [0, 1]) {
+        const u = G.units.find(o => o.team === team), meus = G.fauna.filter(a => a.type === bicho && a.side === team);
+        const chega = meus.length && P.findPath(u.x, u.y, { x: Math.floor(meus[0].x), y: Math.floor(meus[0].y), size: 1 });
+        if (meus.length < 2 || !chega) falhas.push(`${type} ${fair ? 'justo' : 'livre'} time ${team}: ${meus.length}`);
+        if (type === 'hills' && meus.every(a => a.relOf === 1)) noAlto++;
+      }
+      if (G.faunaWant.sheep || G.faunaWant.goat) falhas.push(type + ': repõe em qualquer lugar');
+    }
+    // volta: sem nenhum do lado 1, nascem de novo com a marca do lado, até o total e não mais
+    const { F, C } = window.__c, G = window.game.G, want = [...G.faunaFlock.want];
+    G.units = G.units.filter(u => u.type === 'villager'); G.fauna = G.fauna.filter(a => a.type === 'sheep' && a.side === 0); G.fog.on = false; G.ai.thinkTimer = 1e9;
+    for (let k = 0; k < 24; k++) { G.time += C.FAUNA.respawn[1] + 1; for (let t = 0; t < 2.5; t += 0.1) F.updateFauna(0.1); }
+    return { falhas, noAlto, want, agora: [0, 1].map(s => G.fauna.filter(a => a.type === 'sheep' && a.side === s).length) };
+  });
+  expect(r.falhas).toEqual([]);
+  expect(r.noAlto).toBeGreaterThanOrEqual(2);
+  expect(r.agora).toEqual(r.want);
+});
+
+test('Caça fase 4: crocodilo escondido na água avisa antes, ataca na margem e não persegue terra adentro', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const { E } = window.__c, M = await import('/js/map.js'), fog = await import('/js/fog.js'), { app, startGame, updateGame } = window.game;
+    app.mapCode = M.mapCode({ seed: 3, size: 48, fair: true, type: 'river' }); startGame('normal'); app.paused = true;
+    const G = window.game.G, N = 48, c = G.fauna.find(a => a.type === 'crocodile'), agua = (x, y) => G.tile[Math.floor(y) * N + Math.floor(x)] === 1;
+    const perto = (x, y, k) => { for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) if (agua(x + i, y + j)) return true; return false; };
+    const nasceuNaAgua = agua(c.x, c.y);
+    G.fauna = [c]; G.faunaWant = {}; G.faunaFlock = G.faunaNear = null; G.ai.thinkTimer = 1e9; G.units = G.units.filter(u => u.team === 1); G.fog.on = true;
+    const casa = (min, max, ok) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = Math.hypot(x + 0.5 - c.home.x, y + 0.5 - c.home.y); if (d >= min && d <= max && !G.blocked[y * N + x] && !agua(x, y) && ok(x, y)) return [x + 0.5, y + 0.5]; } return null; };
+    const longe = casa(4, 6.6, (x, y) => !perto(x, y, 2)), beira = casa(0.5, 2.2, () => true);
+    const v = E.addUnit('soldier', ...longe, 0); v.maxHp = v.hp = 1e6; v.stance = 'none';
+    const parado = (p, s) => { for (let t = 0; t < s; t += 0.1) { v.x = p[0]; v.y = p[1]; v.state = 'idle'; v.target = null; updateGame(0.1); saiu = Math.max(saiu, perto(c.x, c.y, 1) ? 0 : 1); } };
+    let saiu = 0;
+    parado(longe, 2.5);
+    const escondido = c.hid && !fog.canSee(c), aviso = document.getElementById('toast').textContent, calmo = v.hp === 1e6;
+    parado(beira, 8);
+    const mordeu = v.hp < 1e6, aparece = !c.hid;
+    parado(longe, 12);
+    const largou = c.state !== 'chase', hp = v.hp; parado(longe, 6);
+    return { nasceuNaAgua, achou: !!longe && !!beira, escondido, aviso, calmo, mordeu, aparece, largou, voltou: agua(c.x, c.y), parou: v.hp === hp, saiu };
+  });
+  expect(r).toEqual({ nasceuNaAgua: true, achou: true, escondido: true, aviso: expect.stringContaining('crocodilo'), calmo: true, mordeu: true, aparece: true, largou: true, voltou: true, parou: true, saiu: 0 });
 });
