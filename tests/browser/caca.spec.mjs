@@ -271,20 +271,21 @@ test('Caça: mini dica "caçar" com veado perto de aldeão; "perigo" com lobo à
   expect(r.join('|')).toContain('Caça à vista');
 });
 
-// Regressão: o Explorador da IA fugia do lobo até a Base e voltava pelo mesmo caminho até morrer; aos 300 s a busca parava
-// e a IA nunca achava o jogador (nem atacava). Mordida de bicho não interrompe mais, e o anel não passa do mapa.
-test('Caça: lobos no caminho não impedem a IA de achar a Base do jogador', async ({ jogo }) => {
-  await jogo.evaluate(() => { for (let i = 0; i < 85; i++) Math.random(); });
+// Regressão: o Explorador da IA fugia do lobo até a Base e voltava pelo mesmo caminho até morrer; e, passados 300 s no
+// mapa de 48, a busca parava. Nos dois casos a IA podia nunca achar o jogador (nem atacar).
+test('Caça: lobo não faz o Explorador da IA voltar para casa, e ele ainda explora depois de 300 s', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'hard', semente: 7 });
   const r = await jogo.evaluate(async () => {
-    const G = window.game.G, F = await import('/js/fauna.js');
-    G.fauna = [];
-    for (let i = 0; i < 6; i++) F.addAnimal('wolf', 11 + i % 3, 41 + (i > 2 ? 2 : 0), 1);
-    let bites = 0;
-    for (let i = 0; i < 4000 && !G.ai.intel.base; i++) { window.game.updateGame(0.1); if (G.units.some(u => u.type === 'scout' && u.team === 1 && u.lastBite)) bites = 1; }
-    return { base: !!G.ai.intel.base, bites, t: Math.round(G.time) };
+    const G = window.game.G, F = await import('/js/fauna.js'), C = await import('/js/combat.js');
+    G.fauna = []; G.faunaOn = 'off'; G.time = 320;
+    const s = G.units.find(u => u.type === 'scout' && u.team === 1), step = n => { for (let i = 0; i < n; i++) window.game.updateGame(0.1); };
+    for (let i = 0; i < 100 && !(s.scoutGoal && s.state === 'move'); i++) step(1);
+    const goal = s.scoutGoal && [...s.scoutGoal];
+    const wolf = F.addAnimal('wolf', s.x, s.y, 1); C.damage(s, 5, wolf); wolf.dead = true; G.fauna = [];
+    step(12);
+    const same = JSON.stringify(s.scoutGoal) === JSON.stringify(goal), flee = !!(s.fleeUntil > G.time);
+    C.damage(s, 1, G.units.find(u => u.team === 0)); step(12);   // apanhou de gente: continua fugindo
+    return { goal: !!goal, same, flee, fleeHuman: s.fleeUntil > G.time };
   });
-  console.log(JSON.stringify(r));
-  expect(r.bites).toBe(1);
-  expect(r.base).toBe(true);
+  expect(r).toEqual({ goal: true, same: true, flee: false, fleeHuman: true });
 });

@@ -339,7 +339,7 @@ function settle(m) {
       reach.add(i); queue.push([nx, ny]);
     }
   }
-  const list = [...m.members].sort((a, b) => a.slot[1] - b.slot[1] || Math.abs(a.slot[0]) - Math.abs(b.slot[0]));
+  const list = m.members.filter(u => u.slot).sort((a, b) => a.slot[1] - b.slot[1] || Math.abs(a.slot[0]) - Math.abs(b.slot[0]));
   for (const u of list) {
     const [ox, oy] = rotate(m.hx, m.hy, u.slot[0], u.slot[1]);
     const [px, py] = m.snake ? snakePoint(m, u.slot[0], u.slot[1]) : [m.x + ox, m.y + oy];
