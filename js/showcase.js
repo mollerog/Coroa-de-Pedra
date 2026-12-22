@@ -263,6 +263,9 @@ const ANTIGOS = [
   { tipo: 'house', look: 'caixas', nome: 'Casa de blocos', versao: 'até a v0.108.1' },
   { tipo: 'store', look: 'caixas', nome: 'Depósito de blocos', versao: 'até a v0.108.1' },
   { tipo: 'farm', look: 'caixas', nome: 'Fazenda antiga', versao: 'até a v0.108.1' },
+  { tipo: 'mill', look: 'caixas', nome: 'Moinho de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'sawmill', look: 'caixas', nome: 'Serraria de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'mine', look: 'caixas', nome: 'Mina de blocos', versao: 'até a v0.109.0' },
   { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
 ];
 const D_ANTIGOS = [38, 47];   // fileiras à frente dos prédios: Azul e Vermelho

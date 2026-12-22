@@ -10,31 +10,31 @@ import { G, cam } from '../state.js';
 import { track, ctx, animated } from './draw.js';
 import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, ivy, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, sack, scene, shape, soil, stake, stones, toScreen, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 
-const PLANK = '#a5774a', BOARD = '#7d4f2c', SHINGLE = '#8a6038';
+export const PLANK = '#a5774a', BOARD = '#7d4f2c', SHINGLE = '#8a6038';
 // Parede da frente para as rachaduras do dano (casas a partir do centro)
-const front = (b, x0, y0, x1, y1, h) => { if (track.boxes) track.boxes.push([b.x + 1 + x0, b.y + 1 + y0, x1 - x0, y1 - y0, h, 0]); };
-const kit = b => ({ b, team: TEAM_COLORS[b.team], dark: TEAM_COLORS_DARK[b.team], clock: (b.id || 0) * 1.7 });
+export const front = (b, x0, y0, x1, y1, h) => { if (track.boxes) track.boxes.push([b.x + 1 + x0, b.y + 1 + y0, x1 - x0, y1 - y0, h, 0]); };
+export const kit = b => ({ b, team: TEAM_COLORS[b.team], dark: TEAM_COLORS_DARK[b.team], clock: (b.id || 0) * 1.7 });
 export const drawHouseArt = (b, era) => scene(b, () => [hut, cottage, timbered, townhouse, manor][era - 1](kit(b)));
 export const drawStoreArt = (b, era) => scene(b, () => [shed, barn, storehouse, stoneStore, warehouse][era - 1](kit(b)));
 
 // ---------- peças comuns ----------
 // Tábuas deitadas (parede de madeira)
-const planks = (M, h0, h1, step = 4) => { for (let y = h0 + step; y < h1; y += step) { pen([M(0, y), M(M.len, y)], 'rgba(44,22,12,.5)', 0.8); pen([M(0, y - 1), M(M.len, y - 1)], 'rgba(255,232,190,.22)', 0.7); if (near) for (let i = 0; i < 2; i++) { const s = R() * M.len; pen([M(s, y), M(s, y - step)], 'rgba(44,22,12,.45)', 0.7); } } };
+export const planks = (M, h0, h1, step = 4) => { for (let y = h0 + step; y < h1; y += step) { pen([M(0, y), M(M.len, y)], 'rgba(44,22,12,.5)', 0.8); pen([M(0, y - 1), M(M.len, y - 1)], 'rgba(255,232,190,.22)', 0.7); if (near) for (let i = 0; i < 2; i++) { const s = R() * M.len; pen([M(s, y), M(s, y - step)], 'rgba(44,22,12,.45)', 0.7); } } };
 // Enxaimel: esteios, travessas e mãos-francesas em curva nos vãos das pontas
-function timber(M, h0, h1, bays, c = tone(BEAM, M.side === 'L' ? 1.12 : 0.92)) {
+export function timber(M, h0, h1, bays, c = tone(BEAM, M.side === 'L' ? 1.12 : 0.92)) {
   const w = M.len / bays;
   for (const [i, k] of [[0, 1], [bays - 1, -1]]) { const s = k > 0 ? 0 : M.len, a = M(s + k, h0 + 1), q = M(s + k * w * 0.25, h1 - 7), e = M(s + k * w * 0.62, h1 - 1); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(q[0], q[1], e[0], e[1]); ctx.strokeStyle = c; ctx.lineWidth = 1.7; ctx.stroke(); }
   for (let i = 0; i <= bays; i++) beam([M(i * w, h0), M(i * w, h1)], 1.9, c);
   beam([M(0, h0 + 1), M(M.len, h0 + 1)], 2.3, c); beam([M(0, h1 - 1), M(M.len, h1 - 1)], 2.1, c);
 }
 // Corpo de duas faces: a do lado (R) e a da frente (L)
-function body(x0, x1, y0, y1, h0, h1, c, paint, shade = 4) {
+export function body(x0, x1, y0, y1, h0, h1, c, paint, shade = 4) {
   const FL = face('L', x0, x1, y1), FR = face('R', y0, y1, x1);
   for (const M of [FR, FL]) wallFace(M, h0, h1, c, () => { paint(M); under(M, 0, M.len, h1, shade, 0.3); });
   return [FL, FR];
 }
 // Pedras de alicerce, por fora da parede; `gap` = vão da porta (em px a partir do meio)
-function footing(x0, x1, y0, y1, gap) {
+export function footing(x0, x1, y0, y1, gap) {
   const SR = face('R', y0, y1, x1 + 0.05), SL = face('L', x0, x1, y1 + 0.05), m = SL.len / 2;
   const put = p => rock(p[0], p[1] + 0.6, 2.9 + R() * 0.8, R() < 0.5 ? '#a09a90' : '#85807a');
   for (let s = SR.len; s >= 0; s -= 5.4) put(SR(s, 0));
@@ -44,7 +44,7 @@ function chimney(x, y, h0, h, c = '#a9604a') {
   lathe(x, y, [[h0, 0.1], [h - 3, 0.09], [h - 2, 0.13], [h, 0.12]], c, K => stones(K, -K.a, K.a, h0, h, { row: 3.4, block: 5 }), 1.7); lid(x, y, 0.075, h, '#2a1a1c', 0.9);
 }
 // Porta de tábuas com moldura; `trim` = cor do time em volta
-function door(M, s, w, h, { frame = BEAM, wood = '#8a5830', trim } = {}) {
+export function door(M, s, w, h, { frame = BEAM, wood = '#8a5830', trim } = {}) {
   shape(arch(M, s, w + 4, 0, h + 2.4), frame, null, 1.5);
   if (trim) shape(arch(M, s, w + 1.6, 0, h + 0.9), trim, null, 0.8);
   shape(arch(M, s, w, 0, h), wood, () => { for (const d of [-0.28, 0, 0.28]) pen([M(s + d * w, 0), M(s + d * w, h)], 'rgba(36,18,10,.6)', 0.7); for (const q of [0.3, 0.68]) pen([M(s - w / 2, h * q), M(s + w / 2, h * q)], '#3c3a42', 1.1); const k = M(s + w * 0.26, h * 0.46); oval(k[0], k[1], 0.9, 0.9, GOLD, 0.7); }, 1.2);
@@ -61,14 +61,14 @@ function barnDoor(M, s, w, h, { frame = BEAM, wood = '#8a5830', team } = {}) {
   }
   pen([Q(0, 0), Q(0, h)], '#24140c', 1.2);
 }
-function crate(x, y, w = 0.24, h = 8, base = 0, c = '#b98a55') {
+export function crate(x, y, w = 0.24, h = 8, base = 0, c = '#b98a55') {
   for (const M of [face('R', y, y + w, x + w), face('L', x, x + w, y + w)]) wallFace(M, base, base + h, c, () => { pen([M(0, base + h / 2), M(M.len, base + h / 2)], 'rgba(60,32,16,.5)', 0.7); pen([M(1, base + 1), M(M.len - 1, base + h - 1)], tone(c, 1.25), 1.2); }, 1.6);
   shape([P(x, y, base + h), P(x + w, y, base + h), P(x + w, y + w, base + h), P(x, y + w, base + h)], tone(c, 1.2), () => pen([P(x + w / 2, y, base + h), P(x + w / 2, y + w, base + h)], 'rgba(60,32,16,.45)', 0.7), 1.5);
 }
-const sackAt = (x, y, k = 0.8) => { const [a, c] = P(x, y); sack(a, c, k); };
+export const sackAt = (x, y, k = 0.8) => { const [a, c] = P(x, y); sack(a, c, k); };
 // Cumeeira: faixa grossa com contorno (time na Era II, telha depois)
-const ridge = (rf, c, w = 3) => { pen(rf.ridge, OUT, w + 1.7); pen(rf.ridge, c, w); pen(rf.ridge.map(p => [p[0], p[1] - w * 0.3]), tone(c, 1.25), w * 0.3); };
-const lash = rf => { for (let i = 1; i < 12; i += 2) { const p = rf.ridge[i]; beam([[p[0] - 1.8, p[1] + 3], [p[0] + 1.4, p[1] - 2.8]], 1, '#a97c4c'); } };
+export const ridge = (rf, c, w = 3) => { pen(rf.ridge, OUT, w + 1.7); pen(rf.ridge, c, w); pen(rf.ridge.map(p => [p[0], p[1] - w * 0.3]), tone(c, 1.25), w * 0.3); };
+export const lash = rf => { for (let i = 1; i < 12; i += 2) { const p = rf.ridge[i]; beam([[p[0] - 1.8, p[1] + 3], [p[0] + 1.4, p[1] - 2.8]], 1, '#a97c4c'); } };
 const flowers = (M, s, h) => { beam([M(s - 4.2, h), M(s + 4.2, h)], 1.8, BOARD); if (near) for (let i = -3; i <= 3; i += 2) { const p = M(s + i, h + 2); oval(p[0], p[1], 1.4, 1.2, Math.abs(i) === 1 ? '#e2574c' : '#5d9040'); } };
 
 // ================================================================ CASA
