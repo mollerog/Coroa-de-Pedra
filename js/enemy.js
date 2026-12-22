@@ -186,7 +186,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
   }
   // Aldeão que saiu correndo atrás de alguém longe demais volta ao trabalho
   for (const v of villagers) if (v.state === 'attack' && Math.hypot(v.x - center.x, v.y - center.y) > DEFENSE_RADIUS + 4) { v.state = 'idle'; v.target = null; v.path = null; }
-  const intruders = G.units.filter(u => u.team === FOE && (
+  const intruders = G.units.filter(u => u.team === FOE && !UNITS[u.type].boat && (   // barco não invade: quem tem alcance atira nele sozinho
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
     buildings.some(b => distanceTo(u, b) < 4)));
   if (!intruders.length) return false;
@@ -1044,7 +1044,7 @@ function watchRaiders({ d, center }) {
       G.units.filter(h => h.team === ME && h.raider && h.raidId === id && !isFighter(h)).forEach(goHome);
     }
   }
-  const targets = [...G.buildings.filter(b => b.team === FOE), ...G.units.filter(u => u.team === FOE)];
+  const targets = [...G.buildings.filter(b => b.team === FOE), ...G.units.filter(u => u.team === FOE && !UNITS[u.type].boat)];
   for (const u of G.units) {
     if (u.team !== ME || !u.raider || u.dead) continue;
     let near = 1e9;

@@ -66,7 +66,7 @@ Atira a 4 casas e **recua** de quem luta de perto enquanto recarrega. Forte cont
 Versões fortes das tropas comuns, feitas na Cidadela. **No máximo 5 vivas de cada tipo por time**, contando as que ainda estão na fila (o botão mostra "n/5"). Valem a Forja e a Armadura do Ferreiro e (o Cavaleiro real) as Ferraduras. O Cavaleiro real tem a mesma carga do Lanceiro a cavalo (+28, corre 3 casas, descansa 8 s). Contras: cerco e tiro em massa para o Campeão; Lanceiro, Balista, Besteiro e Arcabuzeiro para o Cavaleiro real. Números são palpites da v0.70.0, a calibrar.
 
 ### Barco de pesca
-Só anda na água e não luta; ninguém o ataca (não há combate naval), então as pesquisas de combate não fazem diferença para ele. Pesca cardume e leva a comida à Doca; pesquisas dele ficam na Doca (Redes de linho, Casco largo, Velas de pano, Viveiro, Pesca de arrasto; ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Não conta como tropa (`support`).
+Só anda na água e não luta; não há combate naval, mas atirador, torre e Base inimigos acertam o barco que passar ao alcance (ninguém em terra o persegue). Pesca cardume e leva a comida à Doca; pesquisas dele ficam na Doca (Redes de linho, Casco largo, Velas de pano, Viveiro, Pesca de arrasto; ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Não conta como tropa (`support`).
 
 ### Curandeiro
 Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais). Com o Curandeiro selecionado, clique direito numa tropa ferida para mandar curar.

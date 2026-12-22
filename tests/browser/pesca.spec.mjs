@@ -188,3 +188,38 @@ test('Pesca: Viveiro encurta a rebrota e Pesca de arrasto faz cardume novo nasce
   expect(r.sem).toBe(350);
   expect(r.com).toBe(450);
 });
+
+test('Barco perto da margem não trava o ataque da IA; atirador ao alcance acerta', async ({ jogo }) => {
+  await montar(jogo, 'P-J-C-6');
+  const r = await jogo.evaluate(async () => {
+    const { E, P } = window.__p, EN = await import('/js/enemy.js'), G = window.game.G, N = G.map.size, w = P.waterBodies();
+    // casa de água a 3 da margem e casa de terra livre a 3–4 dela
+    let par = null;
+    for (const b of w.list) if (b.ok) for (const i of b.tiles) {
+      if (par || w.dist[i] !== 3 || G.objectAt[i]) continue;
+      const x = i % N, y = (i - x) / N;
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const X = x + dx, Y = y + dy, d = Math.hypot(dx, dy);
+        if (!par && X > 0 && Y > 0 && X < N - 1 && Y < N - 1 && d > 2.9 && d <= 4 && !G.blocked[Y * N + X]) par = [x, y, X, Y];
+      }
+    }
+    const keep = G.buildings.find(b => b.type === 'keep');
+    const caso = tipo => {
+      G.units = [];
+      const barco = E.addUnit('fishboat', par[0] + 0.5, par[1] + 0.5, 0); barco.manual = true;
+      const u = E.addUnit(tipo, par[2] + 0.5, par[3] + 0.5, 1); u.raider = true;
+      G.ai.intel = { ...(G.ai.intel || {}), base: { x: keep.x + 2, y: keep.y + 2 } };
+      G.ai.thinkTimer = 0; EN.raid(u);
+      const x0 = u.x, y0 = u.y; let longe = 0;
+      for (let k = 0; k < 200; k++) { window.game.updateGame(0.1); longe = Math.max(longe, Math.hypot(u.x - x0, u.y - y0)); }
+      return { longe, vida: barco.hp };
+    };
+    return { par, lanceiro: caso('soldier'), cavaleiro: caso('cavalry'), arqueiro: caso('archer') };
+  });
+
+  expect(r.par).not.toBeNull();
+  expect(r.lanceiro.longe).toBeGreaterThan(5);
+  expect(r.cavaleiro.longe).toBeGreaterThan(5);
+  expect(r.lanceiro.vida).toBe(60);
+  expect(r.arqueiro.vida).toBeLessThan(60);
+});

@@ -30,12 +30,16 @@ export function teamSees(team, x, y) {
   return !vis || vis[i] === 1;
 }
 
+// Barco fica na água: quem está em terra só mira nele se já estiver ao alcance (não há caminho até lá,
+// e a tropa ficaria parada na margem). Prédio (pos sem type) atira pelo próprio alcance.
+const outOfReach = (pos, o) => !!DEF[o.type].boat && !!pos.type && Math.hypot(o.x - pos.x, o.y - pos.y) > rangeOf(pos) + 0.2;
+
 // Unidade inimiga mais próxima de "pos" dentro de "radius"
 // (seen: só as que o time vê agora, para as defesas)
 export function nearestEnemy(pos, team, radius, seen = false) {
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead) continue;
+    if (o.team === team || o.dead || outOfReach(pos, o)) continue;
     if (seen && !teamSees(team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
     if (d < bestD) { bestD = d; best = o; }
@@ -47,7 +51,7 @@ export function nearestEnemy(pos, team, radius, seen = false) {
 export function nearestThreat(pos, team, radius, skipId = 0) {
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead || o.id === skipId || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
+    if (o.team === team || o.dead || o.id === skipId || outOfReach(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
     const d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
     if (d < bestD) { bestD = d; best = o; }
   }
@@ -128,7 +132,7 @@ const dropped = (u, t) => u.dropId === t.id && u.dropUntil > G.time;
 function threatSeen(u, radius) {
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === u.team || o.dead || !teamSees(u.team, o.x, o.y)) continue;
+    if (o.team === u.team || o.dead || outOfReach(u, o) || !teamSees(u.team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y) + (o.type === 'villager' ? 3 : 0);
     if (d < bestD) { bestD = d; best = o; }
   }
