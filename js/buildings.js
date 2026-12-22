@@ -1,11 +1,11 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, HP_TECH, SHIPS, BASE_GAP, OUTPOST } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST } from './config.js';
 import { isWall, isRamp } from './relief.js';
 import { isMonument, announceMonument } from './monumento.js';
-import { G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, shipStats, everyone } from './state.js';
-import { addBuilding, addUnit, kill } from './entities.js';
+import { G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, shipStats, troopStats, everyone } from './state.js';
+import { addBuilding, addUnit, kill, fitTroops } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild, applyTiers } from './units.js';
 import { moveUnits } from './movement.js';
@@ -68,7 +68,7 @@ export function updateBuilding(b, dt) {
   // Primeira vez que você treina cada tropa: explica contra quem ela é forte
   if (b.team === 0 && UNITS[type].strong && !(G.seen ||= {})[type]) {
     G.seen[type] = true;
-    toast(`${UNITS[type].name}: ${UNITS[type].strong}`);
+    toast(`${nameOf(u)}: ${UNITS[type].strong}`);
   }
 }
 
@@ -101,7 +101,7 @@ export const nextAge = team => AGES[ageOf(team)] || null;   // AGES[1] = Era II
 // Dados da Base (nome, vida, flechas) na era atual do time
 export const baseInfo = team => AGES[ageOf(team) - 1].base;
 // Nome para mostrar: a Base usa o nome da era (Acampamento, Vila...)
-export const nameOf = e => DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type].ship ? shipStats(e.team, e.type).name : DEF[e.type].name;
+export const nameOf = e => DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type].ship ? shipStats(e.team, e.type).name : troopStats(e.team, e.type)?.name || DEF[e.type].name;
 
 export function startAge(b) {
   const next = nextAge(b.team);
@@ -744,10 +744,9 @@ function updateCity(b, dt) {
   if (r.tech === 'stonewalls') { stoneWalls(b.team); G.wallRise[b.team] = 0; }
   if (r.tech === 'stockade') masonryHp(b.team);   // +40% de vida também nos postos que já existem
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
-  // Lança longa / Barda: a vida extra vale também para quem já existe
   if (r.tech === 'elitearmor') for (const u of everyone()) if (u.team === b.team && DEF[u.type].elite) { const v = Math.round(DEF[u.type].hp * ELITE.hp); u.maxHp += v; u.hp += v; }   // Couraça: vale também para as que já existem
   for (const [type, s] of Object.entries(SHIPS)) if (s.techs.includes(r.tech)) upgradeShips(b.team, type, s.tiers[s.techs.indexOf(r.tech)].hp);
-  if (HP_TECH[r.tech]) { const [type, v] = HP_TECH[r.tech]; for (const u of everyone()) if (u.team === b.team && u.type === type) { u.maxHp += v; u.hp += v; } }
+  if (Object.values(TROOPS).some(t => t.techs.includes(r.tech))) fitTroops(b.team);   // evolução: vale também para quem já existe
   startNext(b);
   if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }
 }
