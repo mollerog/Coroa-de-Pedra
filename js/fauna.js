@@ -134,7 +134,7 @@ export function onAnimalDeath(a) {
   G.effects.push({ kind: 'dust', x: a.x, y: a.y, t: 0, duration: 0.7 });
   if (!spot) return;
   const r = addResource('carcass', spot[0], spot[1]);
-  r.amount = ANIMALS[a.type].food; r.from = a.type; r.rotT = 0; r.walkable = true;
+  r.amount = ANIMALS[a.type].food; r.from = a.type; r.rotT = 0; if (a.type === 'lion') r.lioness = a.id % 2 === 0; r.walkable = true;
   G.blocked[tileIndex(spot[0], spot[1])] = 0;   // dá para pisar na carcaça
   a.carcass = r;
 }

@@ -693,6 +693,14 @@ export const ANIMALS = {
   gazelle: { name: 'Gazela', cat: 'peaceful', hp: 20, spd: 1.0, run: 3.0, dmg: 0, rng: 1, cd: 1, food: 80, group: [4, 6], groupSmall: [3, 4], sight: 4, need: 1, herd: true, barH: 37 },
   moose: { name: 'Alce', cat: 'reactive', hp: 90, spd: 0.8, run: 1.8, dmg: 9, rng: 1, cd: 1.6, food: 220, group: [1, 1], sight: 3, need: 5, leash: 10, barH: 52 },
   camel: { name: 'Camelo selvagem', cat: 'reactive', hp: 80, spd: 0.8, run: 1.6, dmg: 7, rng: 1, cd: 1.6, food: 200, group: [2, 3], groupSmall: [1, 2], sight: 3, need: 5, leash: 10, barH: 47 },
+  buffalo: { name: 'Búfalo', cat: 'reactive', hp: 120, spd: 0.7, run: 1.7, dmg: 10, rng: 1, cd: 1.8, food: 160, group: [5, 8], groupSmall: [3, 4], sight: 3, need: 10, leash: 10, herd: true, barH: 46 },   // bateu em um, vem a manada
+  bear: { name: 'Urso', cat: 'reactive', hp: 160, spd: 0.8, run: 1.8, dmg: 14, rng: 1, cd: 1.5, food: 250, group: [1, 1], sight: 3, need: 8, leash: 10, wood: true, barH: 38 },
+  lion: { name: 'Leão', cat: 'aggressive', hp: 110, spd: 0.9, run: 2.4, dmg: 12, rng: 1, cd: 1.2, food: 200, group: [1, 2], groupSmall: [1, 1], sight: 6, aggro: 6, leash: 14, need: 7, barH: 36 },
+  // Tocaia (`stalk`): parado ou andando devagar, só aparece a `stalk` casas de alguém; antes disso, o rugido avisa
+  tiger: { name: 'Tigre', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 6, wood: true, barH: 34 },
+  panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 6, wood: true, barH: 32 },
+  elephant: { name: 'Elefante', cat: 'reactive', hp: 320, spd: 0.6, run: 1.5, dmg: 24, rng: 1, cd: 2.0, food: 450, group: [1, 2], sight: 3, need: 12, leash: 10, herd: true, barH: 80 },
+  piglet: { name: 'Javali jovem', cat: 'peaceful', hp: 18, spd: 0.9, run: 1.9, dmg: 0, rng: 1, cd: 1, food: 70, group: [2, 3], groupSmall: [2, 2], sight: 4, need: 3, mother: 'boar', barH: 18 },   // nasce com a mãe; se apanha, ela vem
 };
 // Quais bichos cada tipo de mapa tem: grupos por 48x48 no Normal. `base` = o grupo pacífico que nasce perto de cada Base.
 // A carne total por mapa fica perto da fase 1 (~1800 no 48). Mapa sem linha própria (os de Mar) usa a de Lagos.
