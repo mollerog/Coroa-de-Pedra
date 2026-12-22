@@ -6,8 +6,8 @@
 // Os ícones de ação (atacar, parar, cancelar...) são desenhados aqui.
 // Cada ícone vira uma imagem PNG (data URL) de 128×128, gerada uma vez.
 // =====================================================================
-import { DEF, RESOURCES } from '../config.js';
-import { G, cam, view, shipTier } from '../state.js';
+import { DEF, RESOURCES, TROOPS } from '../config.js';
+import { G, cam, view, shipTier, troopTier } from '../state.js';
 import { ctx, setContext } from './draw.js';
 import { drawUnit, drawResource } from './sprites.js';
 import { drawBuilding } from './buildings.js';
@@ -30,6 +30,7 @@ export const ICONS = {};
 export const icon = (name, cls = 'ic') => {
   if (name === 'keep' && G && G.age) name = 'keep' + G.age[0];
   if (name === 'galley' && G) name = ['galley', 'wargalley', 'galleass'][shipTier(0)];   // o nível atual da sua Galé
+  if (TROOPS[name] && G && troopTier(0, name)) name += '_' + troopTier(0, name);   // tropa que evoluiu: o desenho do nível atual
   if (name === 'siegeship' && G && shipTier(0, 'siegeship')) name = 'cannonship';
   if (name === 'transport' && G) name = ['transport', 'transport2', 'transport3'][shipTier(0, 'transport')];
   return ICONS[name] ? `<img class="${cls}" src="${ICONS[name]}" alt="" draggable="false">` : '';
@@ -638,6 +639,7 @@ const ACTION_ICONS = {
 
 export function buildIcons() {
   for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'archer', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'arquebus', 'fishboat']) ICONS[t] = unitIcon(t);
+  for (const [t, { techs }] of Object.entries(TROOPS)) techs.forEach((_, k) => { ICONS[t + '_' + (k + 1)] = unitIcon(t, k + 1); });
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { ICONS[k] = unitIcon('galley', tier); });
   ['transport', 'transport2', 'transport3'].forEach((k, tier) => { ICONS[k] = unitIcon('transport', tier); });
   ['siegeship', 'cannonship'].forEach((k, tier) => { ICONS[k] = unitIcon('siegeship', tier); });   // também são os ícones das pesquisas da Doca
