@@ -134,7 +134,7 @@ function deepMine(k, era) {
   for (let i = 0; i < 4; i++) beam([at(i * Math.PI / 4, q - 1, 0.03), at(i * Math.PI / 4 + Math.PI, q - 1, 0.03)], 1.1, '#8a919c');
   const c = at(0, 0, 0.05); oval(c[0], c[1], 2.4, 2.6, GOLD, 1.2);
   leg(...F); leg(...E); tie(F, E, 0.42); tie(W, F, 1, 2.2); tie(N, E, 1, 2.2); tie(F, E, 1, 2.4);
-  tracks(0.03, 0.3, 0.99); cart(0.03, 0.72, gold);
+  tracks(0.02, 0.47, 1); cart(0.02, 0.73, gold);
   gold(0.5, 0.62, 1, 2.2); gold(0.6, 0.54, 1, 1.6);
 }
 function bucket(x, y, h, lump) {
