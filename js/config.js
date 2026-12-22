@@ -699,12 +699,12 @@ export const ANIMALS = {
   // `squad` = só com tropa desse tamanho (o grupo todo revida). Tocaia (`stalk`): parado ou andando devagar, só aparece a `stalk` casas de alguém; antes disso, o rugido avisa
   tiger: { name: 'Tigre', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 32 },
   panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 30 },
-  elephant: { name: 'Elefante', cat: 'reactive', hp: 300, spd: 0.6, run: 1.5, dmg: 18, rng: 1, cd: 2.0, food: 300, group: [2, 3], groupSmall: [2, 2], sight: 3, need: 99, squad: 10, leash: 10, herd: true, once: true, barH: 54 },   // `once`: não repõe
+  elephant: { name: 'Elefante', cat: 'reactive', hp: 300, spd: 0.6, run: 1.5, dmg: 18, rng: 1, cd: 2.0, food: 300, group: [2, 2], sight: 3, need: 99, squad: 10, leash: 10, herd: true, once: true, barH: 54 },   // quantos e como voltam: FAUNA.near
   piglet: { name: 'Javali jovem', cat: 'peaceful', hp: 18, spd: 0.9, run: 1.9, dmg: 0, rng: 1, cd: 1, food: 70, group: [2, 3], groupSmall: [2, 2], sight: 4, need: 3, mother: 'boar', once: true, barH: 20 },   // nasce com a mãe; se apanha, ela vem
 };
 // Quais bichos cada tipo de mapa tem: grupos por 48x48 no Normal. `base` = o grupo pacífico que nasce perto de cada Base.
 // A carne total por mapa fica perto da fase 1 (~1800 no 48). Mapa sem linha própria (os de Mar) usa a de Lagos.
-// `near` = um grupo garantido ao alcance de cada Base, em todo mapa. Valor 0,5 = raro (só do 96 para cima no Justo).
+// `near` = o bicho garantido dos dois lados em todo mapa (quantidade própria em FAUNA.near). Valor 0,5 = raro (só do 96 para cima no Justo).
 const WOODS = { base: 'deer', near: 'elephant', rabbit: 2, deer: 2, boar: 1, piglet: 1, moose: 1, wolf: 1, bear: 0.5, panther: 0.5 };
 export const WILDLIFE = {
   lakes: WOODS,
@@ -723,6 +723,7 @@ export const FAUNA = {
   herd: 8,               // raio em que um da espécie reativa socorre o que apanha
   respawn: [90, 240], respawnMax: 1.0,   // pacífico/reativo repõe devagar (predador nunca)
   growl: 9, growlEvery: 45,   // fera de tocaia: ruge quando algo seu chega a 9 casas (de novo, só depois de 45 s)
+  near: { 48: { groups: 2, size: 2, back: 360 }, 96: { groups: 4, size: 2, back: 240 }, 192: { groups: 6, size: 3, back: 120 } },   // elefantes: metade dos grupos por lado; volta 1 a cada `back` s, alternando o lado, até o total do começo
   hunterRange: 16,       // Caçador procura presa até aqui
   perigo: 20,            // s entre avisos de perigo
 };

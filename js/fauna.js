@@ -84,8 +84,8 @@ function pickSpot(minGap, near = null, wood = false) {
   return null;
 }
 
-function spawnGroup(type, x, y) {
-  const d = ANIMALS[type], n = rolls(MAP_SIZE <= 48 && d.groupSmall || d.group), gid = G.nextId++, out = [];
+function spawnGroup(type, x, y, size = 0) {
+  const d = ANIMALS[type], n = size || rolls(MAP_SIZE <= 48 && d.groupSmall || d.group), gid = G.nextId++, out = [];
   for (let k = 0; k < n; k++) {
     for (let t = 0; t < 12; t++) {
       const px = x + rand(-2, 2), py = y + rand(-2, 2);
@@ -100,7 +100,7 @@ function spawnGroup(type, x, y) {
 // Os bichos dependem do tipo de mapa (WILDLIFE em config.js). Um grupo pacífico nasce perto de cada Base
 // (14–26 casas), para a caça ajudar na Era I.
 export function initFauna(level = 'normal', aggressive = true) {
-  G.fauna = []; G.faunaOn = level; G.faunaAgg = aggressive; G.faunaWant = {};
+  G.fauna = []; G.faunaOn = level; G.faunaAgg = aggressive; G.faunaWant = {}; G.faunaNear = null;
   if (level === 'off' || !FAUNA.amount[level]) return;
   const k = FAUNA.amount[level] * Math.pow(MAP_SIZE / 48, 1.5), N = MAP_SIZE, fair = !G.map || G.map.fair;
   const bs = bases(), wild = WILDLIFE[G.map && G.map.type] || WILDLIFE.lakes;
@@ -117,21 +117,45 @@ export function initFauna(level = 'normal', aggressive = true) {
     for (let i = 0; i < pairs; i++) put(type, pickSpot(d.cat === 'aggressive' ? FAUNA.minBaseDist : 12, null, d.wood));
   }
   // um grupo pacífico perto de cada Base
-  const by = (b, dmin, dmax, gap = 10) => pickSpot(gap, { base: b, dmin, dmax, unit: G.units.find(u => u.team === b.team) });
+  const by = (b, dmin, dmax) => spotNear(b, dmin, dmax);
   if (fair && bs[0]) put(wild.base, by(bs[0], 14, 26));
   else for (const b of bs) { const s = by(b, 14, 26); if (s) spawnGroup(wild.base, s[0] + 0.5, s[1] + 0.5); }
-  // o grupo garantido (elefante) de cada lado, também no Livre
-  for (const b of bs) {
-    if (!wild.near || G.fauna.some(a => a.type === wild.near && a.side === b.team)) continue;
-    const s = by(b, 16, 28) || by(b, 12, 45) || by(b, 7, 14, 4);   // (a última: ilha pequena demais)
-    if (!s) continue;
-    const mark = (list, team) => list.forEach(a => { a.side = team; });
-    mark(spawnGroup(wild.near, s[0] + 0.5, s[1] + 0.5), b.team);
-    const mx = N - 1 - s[0], my = N - 1 - s[1];
-    if (fair && landOk(mx, my)) mark(spawnGroup(wild.near, mx + 0.5, my + 0.5), 1 - b.team);
-  }
+  initNear(wild.near, fair);
   for (const a of G.fauna) if (ANIMALS[a.type].cat !== 'aggressive' && !ANIMALS[a.type].once) G.faunaWant[a.type] = (G.faunaWant[a.type] || 0) + 1;
   refreshSafe();
+}
+
+// Lugar a dmin–dmax casas da Base, na mesma terra dela
+const spotNear = (b, dmin, dmax, gap = 10) => pickSpot(gap, { base: b, dmin, dmax, unit: G.units.find(u => u.team === b.team) });
+const nearSpot = b => spotNear(b, 20, 30) || spotNear(b, 12, 45) || spotNear(b, 7, 14, 4);   // (a última: ilha pequena demais)
+// Elefantes: metade dos grupos para cada lado, também no Livre. O 1º grupo perto da Base, os outros mais para o meio do mapa.
+function initNear(type, fair) {
+  const P = FAUNA.near[MAP_SIZE], bs = bases(), N = MAP_SIZE;
+  G.faunaNear = null;
+  if (!type || !P || bs.length < 2) return;
+  const far = Math.hypot(bs[0].x - bs[1].x, bs[0].y - bs[1].y) / 2;
+  const put = (s, team) => spawnGroup(type, s[0] + 0.5, s[1] + 0.5, P.size).forEach(a => { a.side = team; });
+  for (let k = 0; k < P.groups / 2; k++) {
+    const spot = b => (k && spotNear(b, far * 0.6, far)) || nearSpot(b), s = spot(bs[0]);
+    if (s) put(s, bs[0].team);
+    const m = s && [N - 1 - s[0], N - 1 - s[1]], o = fair && m && landOk(...m) ? m : spot(bs[1]);
+    if (o) put(o, bs[1].team);
+  }
+  G.faunaNear = { type, want: G.fauna.filter(a => a.type === type).length, side: 0, t: G.time + P.back };
+}
+function respawnNear() {
+  const F = G.faunaNear, P = FAUNA.near[MAP_SIZE];
+  if (!F || !P) return;
+  if (G.fauna.filter(a => a.type === F.type).length >= F.want) { F.t = G.time + P.back; return; }   // o relógio só corre com falta
+  if (G.time < F.t) return;
+  const b = bases().find(o => o.team === F.side);
+  for (let t = 0; b && t < 8; t++) {
+    const s = nearSpot(b);
+    if (!s || (fogOn() && tileVisible(s[0] + 0.5, s[1] + 0.5))) continue;
+    addAnimal(F.type, s[0] + 0.5, s[1] + 0.5, G.nextId++).side = F.side;
+    break;
+  }
+  F.side = 1 - F.side; F.t = G.time + P.back;
 }
 
 // Debug mestre: gera um grupo do tipo no ponto (sem as regras de distância das Bases)
@@ -343,7 +367,7 @@ let acc = 0, accSafe = 0;
 export function updateFauna(dt) {
   if (G.faunaOn == null || G.spectate || G.tutorial) return;
   for (const a of [...G.fauna]) if (!a.dead) updateAnimal(a, dt);
-  if ((accSafe -= dt) <= 0) { accSafe = 2; refreshSafe(); respawn(); }
+  if ((accSafe -= dt) <= 0) { accSafe = 2; refreshSafe(); respawn(); respawnNear(); }
   acc += dt;
   if (acc < 1) return;
   const step = acc; acc = 0;

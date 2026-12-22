@@ -406,7 +406,7 @@ test('Caça fase 3: tigre de tocaia some na névoa, ruge antes e só aparece de 
   expect(r.aparece).toBe(true);
 });
 
-test('Caça fase 3: elefantes ao alcance dos dois lados em todo tipo de mapa, Justo e Livre, e não repõem', async ({ jogo }) => {
+test('Caça fase 3: elefantes ao alcance dos dois lados em todo tipo de mapa, Justo e Livre; volta um por vez, alternando o lado', async ({ jogo }) => {
   await montar(jogo);
   const r = await jogo.evaluate(async () => {
     const falhas = [], M = await import('/js/map.js'), P = await import('/js/pathfinding.js'), { app, startGame } = window.game, tipos = Object.keys(M.MAP_TYPES);
@@ -416,13 +416,19 @@ test('Caça fase 3: elefantes ao alcance dos dois lados em todo tipo de mapa, Ju
       const G = window.game.G, e = G.fauna.filter(a => a.type === 'elephant');
       for (const team of [0, 1]) {
         const b = G.buildings.find(o => o.team === team), u = G.units.find(o => o.team === team);
-        const meus = e.filter(a => Math.hypot(a.x - b.x - b.size / 2, a.y - b.y - b.size / 2) < 48 && P.sameLand(u, a));
-        if (meus.length < 2) falhas.push(`${type} ${fair ? 'justo' : 'livre'} time ${team}: ${meus.length}`);
+        const meus = e.filter(a => a.side === team && Math.hypot(a.x - b.x - b.size / 2, a.y - b.y - b.size / 2) < 48 && P.sameLand(u, a));
+        if (meus.length !== 2) falhas.push(`${type} ${fair ? 'justo' : 'livre'} time ${team}: ${meus.length}`);
       }
       if (G.map.type !== type || G.faunaWant.elephant || G.faunaWant.piglet) falhas.push(type + ': mapa errado ou repõe');
     }
-    return { falhas, tipos: tipos.length };
+    // volta: matar os 4, um retorna a cada 6 min, um de cada lado, sem passar do total
+    const { F, C } = window.__c, G = window.game.G;
+    G.units = []; G.fauna = []; G.fog.on = false; G.ai.thinkTimer = 1e9; G.faunaNear.t = G.time + C.FAUNA.near[48].back;
+    const vez = [];
+    for (let k = 0; k < 6; k++) { G.time += C.FAUNA.near[48].back + 1; for (let t = 0; t < 2.5; t += 0.1) F.updateFauna(0.1); vez.push(G.fauna.filter(a => a.type === 'elephant').map(a => a.side).join('')); }
+    return { falhas, tipos: tipos.length, vez };
   });
   expect(r.tipos).toBeGreaterThanOrEqual(6);
+  expect(r.vez).toEqual(['0', '01', '010', '0101', '0101', '0101']);
   expect(r.falhas).toEqual([]);
 });

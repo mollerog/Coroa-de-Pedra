@@ -44,7 +44,7 @@ Medido (8 repetições): 1 aldeão pega coelho em ~15 s e gazela em ~26 s; 2 Arq
 | Ataque (a cada) | 10 (1,8 s) | 14 (1,5 s) | 12 (1,2 s) | 13 (1,0 s) | 0 | 18 (2,0 s) |
 | Velocidade andando / correndo | 0,7 / 1,7 | 0,8 / 1,8 | 0,9 / 2,4 | 0,8 / 2,6 | 0,9 / 1,9 | 0,6 / 1,5 |
 | Carne | 160 | 250 | 200 | 180 | 70 | 300 |
-| Grupo | 5–8 (3–4 no mapa de 48) | 1 | 1–2 (1 no mapa de 48) | 1 | 2–3 (2 no 48) mais a mãe | 2–3 (2 no 48) |
+| Grupo | 5–8 (3–4 no mapa de 48) | 1 | 1–2 (1 no mapa de 48) | 1 | 2–3 (2 no 48) mais a mãe | 2 (3 no mapa de 192) |
 | Sugestão | tropa de 10 | 7 aldeões ou tropa | 7 aldeões ou tropa | 7 aldeões ou tropa | 3 aldeões ou tropa | tropa de 10 |
 
 Medido (8 repetições, sem pesquisas): Urso: 5 aldeões morrem todos, 7 vencem perdendo 1 ou 2, 3 Lanceiros vencem sem perda. Leão sozinho: 5 aldeões vencem perdendo 3, 7 perdendo 1, 2 Lanceiros sem perda; casal: 5 Lanceiros sem perda. Tigre: 7 aldeões perdendo 1, 3 Lanceiros sem perda. Búfalos: 3 pedem 5 Lanceiros, 4 pedem 6 a 8, 8 pedem mais de 10 (10 vencem perdendo 5). Elefantes: 2 pedem 8 Lanceiros, 3 pedem 10 (perdendo 1); 8 Arqueiros perdem para 2 elefantes e para 8 búfalos.
@@ -61,7 +61,7 @@ Grupos por 48×48 no Normal (`WILDLIFE` em `config.js`). Mapas de Mar usam a lin
 | Deserto | 1 | | 2 | | | | 2 | | | | 1 | | | gazela |
 | Relevo | 2 | 2 | | | 1 | | | | 1 | 1 | | | 0,5 | veado |
 
-**Elefante (`near`):** um grupo garantido para cada lado em todo tipo de mapa, na mesma terra da Base (16–28 casas; se não couber, até 45), também no terreno Livre. **Não repõe** (`once`), como o javali jovem. Urso, tigre e pantera nascem no mato (`wood`: 5 ou mais árvores a até 3 casas), se houver.
+**Elefante (`FAUNA.near`):** quantidade própria, igual em todo tipo de mapa e sem depender de Pouca ou Muita (só Nenhuma o tira): 4 no mapa 48 (2 grupos de 2), 8 no 96 (4 de 2) e 18 no 192 (6 de 3), metade para cada lado, também no Livre. Um grupo a 20–30 casas de cada Base, na mesma terra, e os outros mais para o meio. Se falta algum, volta 1 por vez, a cada 6, 4 ou 2 minutos conforme o mapa, alternando o lado, sem passar do total do começo. O javali jovem não repõe. Urso, tigre e pantera nascem no mato (`wood`: 5 ou mais árvores a até 3 casas), se houver.
 
 ## Comportamento
 
