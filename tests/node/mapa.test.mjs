@@ -267,3 +267,18 @@ for (const n of TAMANHOS) test(`Ilhas (${n}): Bases separadas, recursos iguais d
     assert.ok(G.resources.some(r => r.type === 'gold' && !donos.has(landAt(r.x, r.y))), 'ilhas sem dono sem ouro');
   }
 });
+
+// Regressão (v0.96.0): no Livre a ilha do Vermelho saía só com o círculo da Base (41% da do Azul no 48, 3% no 192)
+for (const n of TAMANHOS) test(`Ilhas (${n}), terreno Livre: as duas ilhas têm tamanho parecido e o mesmo ouro, pedra e frutas`, () => {
+  for (const seed of [7, 11, 22, 33]) {
+    setMapSize(n);
+    assert.ok(generateMap(seed, 'normal', false, 'sea_isles'), `semente ${seed} recusada`);
+    const N = G.map.size, azul = landAt(9, 9), verm = landAt(N - 10, N - 10);
+    assert.notEqual(azul, verm, 'as Bases se alcançam a pé');
+    const casas = [0, 0], conta = [{}, {}], lado = l => l === azul ? 0 : l === verm ? 1 : -1;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (G.tile[y * N + x] !== 1) { const k = lado(landAt(x, y)); if (k >= 0) casas[k]++; }
+    for (const r of G.resources) { const k = lado(landAt(r.x, r.y)); if (k >= 0 && r.type !== 'tree') conta[k][r.type] = (conta[k][r.type] || 0) + 1; }
+    assert.ok(Math.min(...casas) / Math.max(...casas) > 0.8, `ilhas desiguais: ${casas} (semente ${seed})`);
+    assert.deepEqual(conta[0], conta[1], `recursos diferentes entre as ilhas (semente ${seed})`);
+  }
+});
