@@ -23,15 +23,21 @@ Quando algo entrar no jogo, mova a linha para "Já entrou", com a versão.
 | Comércio naval | Barco troca com a Doca de outro jogador; quanto mais longe, mais ouro [2] | Só o Mercado |
 | Segunda Base | Outros Centros da Cidade, com o Centro Governamental [3] | 1 Base; o Posto avançado recebe recursos e treina Aldeão |
 | 2 prédios para avançar de era | Exige 2 prédios diferentes da era atual [2] | Só o custo |
-| Infantaria e arqueiro que evoluem | A pesquisa transforma a tropa na versão seguinte [2] | Só os navios evoluem. **Plano em conversa** |
-| Infantaria de falange | Hoplita, Falange e Centurião [3] | Lanceiro e Campeão. **Plano em conversa** |
-| Carro de guerra | Barato, sem ouro, resiste à conversão [4] | Não existe. **Plano em conversa** |
-| Elefante de guerra | Lento, forte, dano em área [4] | Não existe. **Plano em conversa** |
 | Alcance mínimo do cerco | A catapulta não acerta quem está colado nela [4] | Atira a qualquer distância |
 | Armadura por tipo de tropa | Pesquisas separadas para infantaria, arqueiro e cavalaria, mais escudos [3] | Uma Cota de malha para todos |
 
+## Já encaminhado
+
+Conta como resolvido nesta lista, mas **ainda não está no jogo publicado** (22/12/2026). Ao publicar, mova para "Já entrou".
+
+| O que | Como vai ser |
+|---|---|
+| Elefante de guerra | Aldeão domestica o elefante selvagem, que vai para um cercado e vira tropa |
+| Infantaria e arqueiro que evoluem | Pesquisa transforma a tropa na versão seguinte |
+
 ## Descartado
 
+- **Infantaria de falange e carro de guerra:** das três tropas conversadas, só o elefante vai ser feito (22/12/2026).
 - **Vitória por Maravilha:** o Gabriel não quis (21/12/2026). A ideia virou os 3 Monumentos, que dão bônus.
 
 ## Já entrou
