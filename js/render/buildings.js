@@ -82,6 +82,7 @@ export function buildingSig(b) {
   if (b.type === 'watch') sig += '|v' + (cityOn(b.team, 'spyglass') ? 3 : cityOn(b.team, 'lookout') ? 2 : 1) + (cityOn(b.team, 'bell') ? 'b' : '');   // visão e sino
   if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
   if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
+  if (b.v) sig += '|v' + b.v;
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
   const mlvl = masonryLevel(b);
@@ -1465,30 +1466,100 @@ function drawChapel(b) {
   if (era < 4) flag(lift(R + 0.08, Y + D / 2, H + 14), 9, TEAM_COLORS[team], G.time + b.id);
 }
 
-// Templo (3x3, Era IV+): nave larga de pedra com oitão para a frente, torre-sineira alta no fundo com
-// flecha e cruz. IV pedra e ardósia · V pedra lavrada, rosácea dourada e cruz dourada. Estandarte do time.
-// Arte provisória da fase 1: a final sai com a escolha A/B do Gabriel (ver plano do Sacerdote).
-function drawTemple(b) {
-  const { x, y, team } = b, era = Math.max(4, eraOf(b)), z = cam.zoom;
+// Templo (3x3, Era IV+): desenho próprio, sem peças da Capela.
+const VITRAL = ['#3f7fd0', '#d05a48', '#e6b840', '#4fae7a'];
+// Janela ogival com vitral colorido: na face esquerda (side 'L', plano y = f) ou direita ('R', plano x = f)
+function ogive(side, f, c, h0, h1, w, frame, glass) {
+  const P = (d, h) => side === 'L' ? lift(c + d, f, h) : lift(f, c + d, h), arch = (hw, a, b, tip) => [P(-hw, a), P(hw, a), P(hw, b), P(hw * 0.6, b + tip * 0.62), P(0, b + tip), P(-hw * 0.6, b + tip * 0.62), P(-hw, b)];
+  poly(arch(w / 2 + 0.045, h0 - 1.2, h1, 6.4), frame);
+  poly(arch(w / 2, h0, h1, 5), '#22303f');
+  if (glass) { const n = 3, k = (h1 - h0) / n; for (let i = 0; i < n; i++) for (const e of [-1, 1]) poly([P(e * w * 0.07, h0 + i * k + 0.6), P(e * w * 0.42, h0 + i * k + 0.6), P(e * w * 0.42, h0 + (i + 1) * k), P(e * w * 0.07, h0 + (i + 1) * k)], VITRAL[(i + (e > 0 ? 1 : 0) + glass) % 4]); }
+}
+// Rosácea no plano da face esquerda (r em px no zoom 1)
+function roseL(cx, yf, h, r, rim) {
+  const P = (a, k) => lift(cx + Math.cos(a) * r * k / 32, yf, h + Math.sin(a) * r * k), ring = k => Array.from({ length: 20 }, (_, i) => P(i / 20 * Math.PI * 2, k));
+  poly(ring(1.22), rim); poly(ring(1), '#22303f');
+  for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2; poly([P(t - 0.3, 0.36), P(t - 0.33, 0.88), P(t + 0.33, 0.88), P(t + 0.3, 0.36)], VITRAL[i % 4]); }
+  poly(ring(0.27), GILT[0]);
+}
+function drawTemple(b) { return b.v === 'B' ? drawTempleB(b) : drawTempleA(b); }
+
+// A · Catedral: nave altíssima de frente, duas torres com flechas, rosácea, vitrais e contrafortes
+function drawTempleA(b) {
+  const { x, y, team } = b, era = Math.max(4, eraOf(b)), V = era >= 5, z = cam.zoom, M = V ? ASHLAR : BLOCK, RF = SLATE_ROOF, trim = V ? GILT[1] : '#d8d3c6';
   floor(x, y, 3, 3, SHADOW);
-  const TH = era >= 5 ? 60 : 52, spire = era >= 5 ? 30 : 26;
-  const towerM = era >= 5 ? ASHLAR : BLOCK;
-  box(x + 0.3, y + 0.1, 0.85, 0.85, TH, towerM);                                // torre-sineira (fundo)
-  panelL(x + 0.55, x + 0.9, y + 0.95 + 0.002, TH - 12, TH - 4, '#2a221c');       // sineira
-  const RT = eraRoof(era);
-  pyramid(x + 0.22, y + 0.02, 1.0, 1.0, TH, spire, RT[0], RT[1]);
-  const X = x + 0.2, Y = y + 0.85, W = 2.6, D = 1.95, F = Y + D, R = X + W, H = era >= 5 ? 26 : 23;
-  eraBody(era, X, Y, W, D, H);
-  gable(X - 0.08, Y - 0.08, W + 0.16, D + 0.16, H, 20, RT[0], RT[1], eraEnd(era), 'x');
-  eraDoor(era, team, X + 1.3, 0.24, F, 16);
-  for (const c of [X + 0.45, X + 2.15]) windowL(c, F + 0.003, 8, 17, 0.12);
-  const [wx, wy] = worldToScreen(R, Y + D / 2);                                  // rosácea no oitão
-  if (era >= 5) { ctx.fillStyle = GILT[1]; ctx.beginPath(); ctx.arc(wx, wy - 17 * z, 5.6 * z, 0, Math.PI * 2); ctx.fill(); }
-  ctx.fillStyle = '#8fd0ff'; ctx.beginPath(); ctx.arc(wx, wy - 17 * z, (era >= 5 ? 4.4 : 3.8) * z, 0, Math.PI * 2); ctx.fill();
-  banner(X + 1.9, F + 0.004, H - 1, 8, team, era >= 5);
-  const [cx, cy] = worldToScreen(x + 0.72, y + 0.52), top = cy - (TH + spire + 2) * z;
-  ctx.strokeStyle = era >= 5 ? GILT[0] : '#e9d9a6'; ctx.lineWidth = 2 * z;       // cruz
-  ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, top - 11 * z); ctx.moveTo(cx - 4 * z, top - 8 * z); ctx.lineTo(cx + 4 * z, top - 8 * z); ctx.stroke();
+  box(x + 0.12, y + 0.12, 2.76, 2.7, 3, SOCLE);
+  const NH = V ? 52 : 46, AH = V ? 25 : 22, TH = V ? 82 : 70, SP = V ? 40 : 32;
+  box(x + 0.3, y + 0.35, 0.6, 1.8, AH, M, 3);                                           // nave lateral de trás
+  box(x + 0.85, y + 0.3, 1.3, 2.2, NH, M, 3);                                           // nave central
+  for (const c of [0.72, 1.2, 1.68]) ogive('R', x + 2.153, y + c, AH + 14, NH - 5, 0.2, trim, 2);
+  gable(x + 0.77, y + 0.22, 1.46, 2.34, NH + 3, V ? 27 : 24, RF[0], RF[1], M[1], 'y');
+  box(x + 2.15, y + 0.35, 0.55, 1.8, AH, M, 3);                                         // nave lateral da frente
+  poly([lift(x + 2.78, y + 0.3, AH + 2), lift(x + 2.78, y + 2.2, AH + 2), lift(x + 2.13, y + 2.2, AH + 13), lift(x + 2.13, y + 0.3, AH + 13)], RF[1]);
+  for (const c of [0.72, 1.2, 1.68]) ogive('R', x + 2.703, y + c, 8, AH - 7, 0.22, trim, 1);
+  for (const c of [0.4, 0.9, 1.38, 1.86]) {                                             // contrafortes com pináculo
+    box(x + 2.7, y + c, 0.16, 0.13, AH + 1, M, 0); pyramid(x + 2.68, y + c - 0.02, 0.2, 0.17, AH + 1, V ? 11 : 7, V ? GILT[1] : M[1], V ? GILT[2] : M[2]);
+  }
+  const tower = tx => {
+    const ty = y + 2.03, w = 0.78;
+    let h0 = 2;                                                                           // andares empilhados com cornija
+    for (const k of [0.36, 0.68, 1]) { box(tx, ty, w, w, TH * k - h0, M, h0); h0 = TH * k; if (k < 1) { box(tx - 0.035, ty - 0.035, w + 0.07, w + 0.07, 2, M, h0); h0 += 2; } }
+    box(tx - 0.05, ty - 0.05, w + 0.1, w + 0.1, 3, V ? GILT : M, TH);
+    ogive('L', ty + w + 0.004, tx + w / 2, 10, 20, 0.2, trim, 3);
+    ogive('R', tx + w + 0.004, ty + w / 2, 10, 20, 0.2, trim, 2);
+    for (const c of [0.25, 0.53]) { ogive('L', ty + w + 0.004, tx + c, TH * 0.72, TH - 10, 0.13, trim); ogive('R', tx + w + 0.004, ty + c, TH * 0.72, TH - 10, 0.13, trim); }
+    banner(tx + w / 2, ty + w + 0.04, TH * 0.66, 9, team, V);
+    pyramid(tx + 0.03, ty + 0.03, w - 0.06, w - 0.06, TH + 3, SP, RF[0], RF[1]);
+    for (const [cx, cy] of [[0, 0], [w - 0.12, 0], [0, w - 0.12], [w - 0.12, w - 0.12]]) pyramid(tx + cx, ty + cy, 0.14, 0.14, TH + 3, 10, V ? GILT[1] : M[1], V ? GILT[2] : M[2]);
+    finial(tx + w / 2, ty + w / 2, TH + SP + 3);
+  };
+  tower(x + 0.16);
+  const F = y + 2.504, C = x + 1.5;                                                      // fachada entre as torres
+  roseL(C, F, V ? 45 : 40, V ? 11 : 10, trim);
+  for (let i = 0; i < 3; i++) ogive('L', F + i * 0.002, C, 3, 17 - i * 1.5, 0.62 - i * 0.14, i === 1 ? '#6d675d' : trim);   // portal em arcos
+  for (let i = 0; i < 3; i++) box(x + 1.0, y + 2.52 + i * 0.14, 1.0, 0.14, 3 - i, M);   // degraus
+  tower(x + 2.06);
+}
+
+// B · Cúpula: planta em cruz sobre plataforma, tambor com janelas, cúpula alta de cobre e pórtico de colunas
+const COPPER = ['#5c9a88', '#a8d6c5', '#3a6d60'], COPPER_ROOF = roof('#5c9a88', '#437a6b', 'slate');
+function drawTempleB(b) {
+  const { x, y, team } = b, era = Math.max(4, eraOf(b)), V = era >= 5, z = cam.zoom, M = V ? ASHLAR : BLOCK, trim = V ? GILT[1] : '#d8d3c6', RF = COPPER_ROOF;
+  floor(x, y, 3, 3, SHADOW);
+  box(x + 0.08, y + 0.08, 2.84, 2.84, 3, SOCLE); box(x + 0.22, y + 0.22, 2.56, 2.5, 3, M, 3);
+  const cx = x + 1.5, cy = y + 1.4, H = V ? 28 : 25, CH = V ? 42 : 36, r = 0.66;
+  const cupola = (px, py, h, k) => { box(px - 0.2, py - 0.2, 0.4, 0.4, h - 6, M, 6); box(px - 0.17 * k, py - 0.17 * k, 0.34 * k, 0.34 * k, 9, M, h); dome(px, py, h + 9, 0.21 * k, ...COPPER, 1.1); finial(px, py, h + 9 + 10 * k); };
+  box(x + 1.0, y + 0.3, 1.0, 0.6, H, M, 6); gable(x + 0.94, y + 0.24, 1.12, 0.7, H + 6, 12, RF[0], RF[1], M[1], 'y');      // braço de trás
+  box(x + 0.35, y + 0.9, 0.6, 1.0, H, M, 6); gable(x + 0.29, y + 0.84, 0.7, 1.12, H + 6, 12, RF[0], RF[1], M[1], 'x');     // braço esquerdo
+  ogive('L', y + 1.904, x + 0.62, 13, H - 4, 0.24, trim, 1);
+  if (V) cupola(x + 0.62, y + 0.62, 24, 1);
+  box(cx - 0.68, cy - 0.68, 1.36, 1.36, CH, M, 6); box(cx - 0.73, cy - 0.73, 1.46, 1.46, 2.5, V ? GILT : M, CH + 4);        // corpo central
+  const [hw, hh] = tileHalf(), rx = r * hw * 1.414, ry = r * hh * 1.414, d0 = lift(cx, cy, CH + 6.5), DH = V ? 17 : 13;        // tambor redondo
+  const drum = (k, h0, h1, fill) => { const p = lift(cx, cy, 0); ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(p[0], p[1] - h0 * z, rx * k, ry * k, 0, 0, Math.PI); ctx.ellipse(p[0], p[1] - h1 * z, rx * k, ry * k, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); };
+  const b0 = CH + 6.5, g = ctx.createLinearGradient(d0[0] - rx, 0, d0[0] + rx, 0); g.addColorStop(0, M[1]); g.addColorStop(0.35, M[0]); g.addColorStop(1, M[2]);
+  drum(1, b0, b0 + DH, g);
+  for (let i = 0; i < 7; i++) { const a = Math.PI * (0.1 + i * 0.8 / 6), px = d0[0] - Math.cos(a) * rx, py = d0[1] + Math.sin(a) * ry, w = 3.1 * Math.max(0.45, Math.sin(a)) * z; ctx.fillStyle = '#22303f'; ctx.beginPath(); ctx.roundRect(px - w / 2, py - (DH - 3) * z, w, (DH - 6) * z, [w / 2, w / 2, 0, 0]); ctx.fill(); }
+  drum(1.09, b0 + DH - 2, b0 + DH + 0.5, V ? GILT[1] : trim);
+  dome(cx, cy, b0 + DH, r * 0.99, ...COPPER, 1.18);
+  const top = b0 + DH, up = rx * 1.18;                                                   // nervuras da cúpula e lanternim
+  const dp = lift(cx, cy, top); ctx.strokeStyle = V ? 'rgba(233,185,58,.85)' : 'rgba(35,70,60,.55)'; ctx.lineWidth = 1.1 * z;
+  for (const k of [-0.72, -0.3, 0.3, 0.72]) { ctx.beginPath(); ctx.ellipse(dp[0], dp[1], Math.abs(k) * rx, up, 0, k < 0 ? Math.PI : Math.PI * 1.5, k < 0 ? Math.PI * 1.5 : Math.PI * 2); ctx.stroke(); }
+  const LT = top + up / z - 1; box(cx - 0.12, cy - 0.12, 0.24, 0.24, 9, V ? GILT : M, LT); dome(cx, cy, LT + 9, 0.17, ...COPPER, 1.2); finial(cx, cy, LT + 17);
+  if (V) cupola(x + 2.38, y + 0.62, 24, 1);
+  box(x + 2.05, y + 0.9, 0.6, 1.0, H, M, 6); gable(x + 2.0, y + 0.84, 0.72, 1.12, H + 6, 12, RF[0], RF[1], M[2], 'x');     // braço direito
+  ogive('R', x + 2.654, y + 1.4, 13, H - 2, 0.34, trim, 2);
+  if (V) cupola(x + 0.62, y + 2.2, 24, 1);
+  // pórtico: parede do fundo, porta, 4 colunas e frontão
+  box(x + 0.95, y + 1.9, 1.1, 0.42, H, M, 6);
+  panelL(cx - 0.2, cx + 0.2, y + 2.324, 6, 21, trim); panelL(cx - 0.155, cx + 0.155, y + 2.326, 6, 19.5, '#33231a');
+  for (let i = 0; i < 4; i++) { const c = x + 0.96 + i * 0.32; box(c - 0.02, y + 2.56, 0.16, 0.16, 2, M, 6); box(c, y + 2.58, 0.12, 0.12, H - 4, PLASTER, 8); box(c - 0.02, y + 2.56, 0.16, 0.16, 2, V ? GILT : M, H + 3); }
+  box(x + 0.88, y + 1.95, 1.24, 0.82, 3, M, H + 5);
+  gable(x + 0.84, y + 1.9, 1.32, 0.9, H + 8, 14, RF[0], RF[1], V ? ASHLAR[1] : STONE[1], 'y');
+  const sh = (hw2, h0, h1, fill) => poly([lift(cx - hw2, y + 2.806, h0), lift(cx + hw2, y + 2.806, h0), lift(cx, y + 2.806, h1)], fill);
+  sh(0.4, H + 9.5, H + 18.5, TEAM_COLORS[team]); roseL(cx, y + 2.808, H + 12.6, 2.2, GILT[0]);   // frontão do time com medalhão
+  if (V) cupola(x + 2.38, y + 2.2, 24, 1);
+  for (const c of [x + 0.62, x + 2.38]) banner(c, y + 2.725, 22, 7, team, V);
+  for (let i = 0; i < 3; i++) box(x + 0.85 - i * 0.08, y + 2.72 + i * 0.09, 1.3 + i * 0.16, 0.09, 6 - i * 1.8, M);   // escadaria
 }
 
 // Torre (1x1, Era II+): II vigia de madeira sobre pernas · III base de pedra
