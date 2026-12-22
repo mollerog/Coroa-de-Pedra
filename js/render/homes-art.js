@@ -290,9 +290,8 @@ export function drawFarmArt(b, era, { grow, plow, rot }) {
     }
     fence(era, true);
     if (done) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
-      const c = era === 5 ? null : era === 4 ? GRAY : LOGS;
-      if (c) lathe(-0.2, 0.93, [[0, 0.06], [11, 0.052]], c, null, 1.5);
-      const p = P(-0.2, 0.93, 10); pennant(p, 11, 12, team, dark, era === 5, 0);
+      if (era < 4) lathe(-0.2, 0.93, [[0, 0.06], [11, 0.052]], LOGS, null, 1.5);
+      const p = era < 4 ? P(-0.2, 0.93, 10) : P(-GAP, 0.92, 11); pennant(p, 11, 12, team, dark, era === 5, 0);
     }
   });
   if (sway.length && near) animated(breeze, sway, (b.x + b.y) * 0.7);
@@ -327,11 +326,11 @@ function breeze(pts, k) {
 }
 // Cerca: lados de trás antes da plantação, os da frente depois, com um vão de entrada
 function fence(era, isFront) {
+  if (era >= 4) { mureta(isFront, era === 5 ? HONEY : GRAY, era === 5); return; }
   const E = 0.93, sides = isFront ? [['L', E, -E, -0.2], ['L', E, 0.2, E], ['R', E, -E, E]] : [['L', -E, -E, E], ['R', -E, -E, E]];
   const at = (side, d, a, h) => side === 'L' ? P(a, d, h) : P(d, a, h);
   for (const [side, d, a0, a1] of sides) {
     const len = a1 - a0, n = Math.max(1, Math.round(len / (era === 3 ? 0.17 : 0.36))), Q = (t, h) => at(side, d, lerp(a0, a1, t), h);
-    if (era >= 4) { mureta(side, d, a0, a1, era === 5 ? HONEY : GRAY, era === 5 ? 5.4 : 5, era === 5); continue; }
     const put = i => side === 'L' ? stake(lerp(a0, a1, i / n), d, 7.5 + R(), 1.5) : stake(d, lerp(a0, a1, i / n), 7.5 + R(), 1.5);
     if (era === 1) {   // estacas e corda bamba
       for (let i = 0; i <= n; i++) put(i);
@@ -345,10 +344,43 @@ function fence(era, isFront) {
     }
   }
 }
-function mureta(side, d, a0, a1, c, h, rich) {
-  const t = 0.09; if (side === 'R' && !rich) a1 += t / 2; else if (d > 0 && !rich && a1 > 0.9) a1 += t / 2;
-  const M = face(side, a0, a1, d + t / 2), Q = (a, e, y) => side === 'L' ? P(a, d + e, y) : P(d + e, a, y);
-  wallFace(M, 0, h, c, () => stones(M, 0, M.len, 0, h, { row: 2.7, block: 6, all: 0.7 }), 1.5);
-  shape([Q(a0, -t / 2, h), Q(a1, -t / 2, h), Q(a1, t / 2, h), Q(a0, t / 2, h)], tone(c, 1.2), null, 1.2);
-  if (rich) for (const a of [a0, a1]) { const [x, y] = side === 'L' ? [a, d] : [d, a]; lathe(x, y, [[0, 0.075], [8, 0.07]], c, null, 1.4); ball(P(x, y, 9), 1.7, tone(c, 1.1)); }
+// Mureta de pedra (Eras IV e V): uma peça só que dá a volta na roça, com as quinas em curva.
+// `rim` = beirada arredondada, em sentido horário na tela; ângulo = para onde a parede olha.
+const GAP = 0.23;   // meio vão da entrada
+const rim = (A, r, sx, sy, a0, a1) => Array.from({ length: 7 }, (_, i) => { const a = lerp(a0, a1, i / 6) * Math.PI / 180; return [sx * (A - r) + Math.cos(a) * r, sy * (A - r) + Math.sin(a) * r]; });
+function mureta(isFront, c, rich) {
+  const h = 5.4, O = 0.985, I = 0.875, ro = 0.17, ri = 0.06, G = GAP;
+  // parede em pé ao longo de um caminho, pedras seguindo a curva
+  const wall = path => {
+    const at = [0]; for (let i = 1; i < path.length; i++) at.push(at[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]) * EDGE_PX);
+    const len = at[at.length - 1], M = (s, y) => { let i = 1; while (i < path.length - 1 && at[i] < s) i++; const t = (s - at[i - 1]) / (at[i] - at[i - 1] || 1), p = path[i - 1], q = path[i]; return P(lerp(p[0], q[0], t), lerp(p[1], q[1], t), y); };
+    shape([...path.map(p => P(...p, 0)), ...path.slice().reverse().map(p => P(...p, h))], tone(c, lit('L')), () => {
+      for (let i = 1; i < path.length; i++) {   // luz conforme o lado para onde o trecho olha
+        const [p, q] = [path[i - 1], path[i]], dx = Math.abs(q[0] - p[0]), dy = Math.abs(q[1] - p[1]), k = dy / (dx + dy || 1);
+        trace([P(...p, -1), P(...p, h + 1), P(...q, h + 1), P(...q, -1)]); ctx.fillStyle = tone(c, lerp(lit('L'), lit('R'), k)); ctx.fill(); pen([P(...p, 0), P(...p, h)], ctx.fillStyle, 0.5);
+      }
+      M.len = len; stones(M, 0, len, 0, h, { row: 2.7, block: 6, all: 0.7 });
+    }, 1.5);
+  };
+  // topo liso: só as duas beiradas ganham contorno, para as metades emendarem sem risco
+  const cope = (outer, inner, ends) => { trace([...outer.map(p => P(...p, h)), ...inner.slice().reverse().map(p => P(...p, h))]); ctx.fillStyle = tone(c, 1.2); ctx.fill(); for (const l of [outer, inner]) pen(l.map(p => P(...p, h)), OUT, 1.3); for (const [p, q] of ends) pen([P(...p, h), P(...q, h)], OUT, 1.3); };
+  const post = (x, y, dirs, k = 0.8) => {
+    for (const [dx, dy] of dirs) for (const w of [5, 2.6]) pen([P(x + dx * 0.11 + (dy ? 0.05 : 0), y + dy * 0.11 + (dx ? 0.05 : 0), 1.4), P(x + dx * 0.11 + (dy ? 0.05 : 0), y + dy * 0.11 + (dx ? 0.05 : 0), h - 0.4)], 'rgba(40,24,20,.2)', w);
+    lathe(x, y, [[0, 0.128 * k], [2.4, 0.1 * k], [8.4, 0.098 * k], [9.4, 0.13 * k], [11, 0.13 * k]], c, m => { stones(m, -m.a, m.a, 0, 8.4, { row: 2.8, block: 5, all: 0.7 }); under(m, -m.a, m.a, 9.2, 2, 0.3); if (rich) pen([-1, -0.5, 0, 0.5, 1].map(a => m(m.a * a, 10.2)), GOLD, 1); }, 1.5);
+    lid(x, y, 0.13 * k, 11, tone(c, 1.2), 1.2);
+  };
+  const cap = (x, y) => ball(P(x, y, 12.2), 1.7, rich ? tone(c, 1.12) : c);
+  if (!isFront) {
+    wall([...rim(I, ri, -1, 1, 135, 180), ...rim(I, ri, -1, -1, 180, 270), ...rim(I, ri, 1, -1, 270, 315)]);
+    cope([...rim(O, ro, -1, 1, 135, 180), ...rim(O, ro, -1, -1, 180, 270), ...rim(O, ro, 1, -1, 270, 315)], [...rim(I, ri, -1, 1, 135, 180), ...rim(I, ri, -1, -1, 180, 270), ...rim(I, ri, 1, -1, 270, 315)], []);
+    if (rich) { post(-0.92, -0.92, [[1, 0], [0, 1]]); cap(-0.92, -0.92); }
+    return;
+  }
+  const y = 0.79;   // as metades da frente entram um pouco nas de trás, já depois da quina
+  wall([...rim(O, ro, 1, -1, -45, 0), ...rim(O, ro, 1, 1, 0, 90), [G, O]]); wall([[-G, O], ...rim(O, ro, -1, 1, 90, 135)]);
+  cope([[y, -O], ...rim(O, ro, 1, -1, -90, 0), ...rim(O, ro, 1, 1, 0, 90), [G, O]], [[y, -I], ...rim(I, ri, 1, -1, -90, 0), ...rim(I, ri, 1, 1, 0, 90), [G, I]], [[[G, O], [G, I]]]);
+  cope([[-G, O], ...rim(O, ro, -1, 1, 90, 180), [-O, y]], [[-G, I], ...rim(I, ri, -1, 1, 90, 180), [-I, y]], [[[-G, O], [-G, I]]]);
+  if (rich) { post(-0.92, 0.92, [[1, 0]]); cap(-0.92, 0.92); post(0.92, -0.92, [[0, 1]]); cap(0.92, -0.92); }
+  post(-G, 0.92, [[-1, 0]]); post(G, 0.92, [[1, 0]]); cap(G, 0.92);
+  if (rich) { post(0.92, 0.92, [[-1, 0], [0, -1]]); cap(0.92, 0.92); }
 }
