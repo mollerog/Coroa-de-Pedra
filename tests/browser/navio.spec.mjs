@@ -117,7 +117,7 @@ test('Galé parada na própria Doca se conserta fora de combate; longe dela, nã
   expect(r.hp).toBe(r.max);
 });
 
-test('IA no Litoral: faz Doca, pesca e, depois de ver sua Doca, faz Galés; fora do Mar, nada disso', async ({ jogo }) => {
+test('IA no Litoral: faz Doca, pesca e, depois de ver sua Doca, faz Galés; sem água grande perto, nada disso', async ({ jogo }) => {
   test.setTimeout(120000);
   const joga = async (semente) => {
     await comecar(jogo, { nivel: 'hard', semente });
@@ -143,7 +143,7 @@ test('IA no Litoral: faz Doca, pesca e, depois de ver sua Doca, faz Galés; fora
   };
   const mar = await joga('P-L-T-1');
   expect(mar.doca).toBe(true); expect(mar.barcos).toBeGreaterThanOrEqual(1); expect(mar.depois).toBeGreaterThanOrEqual(2);
-  const lagos = await joga('P-J-5');
+  const lagos = await joga('P-J-6');   // lagos pequenos ou longe da Base dela
   expect(lagos.doca).toBe(false); expect(lagos.barcos).toBe(0);
 });
 

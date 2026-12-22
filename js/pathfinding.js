@@ -53,6 +53,7 @@ function lands() {
   return land = { tile, n: N, label, sizes };
 }
 export const landAt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return inBounds(x, y) ? lands().label[tileIndex(x, y)] : -1; };
+export const landSizes = () => lands().sizes;   // casas de cada terra (índice = landAt)
 const landOf = e => e.size ? landAt(e.x + e.size / 2, e.y + e.size / 2) : landAt(e.x, e.y);
 // Dá para ir de um ao outro sem barco? (na dúvida, com um deles na água, sim: quem chama decide)
 export const sameLand = (a, b) => { const p = landOf(a), q = landOf(b); return p < 0 || q < 0 || p === q; };

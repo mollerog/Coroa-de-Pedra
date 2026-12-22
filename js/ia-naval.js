@@ -1,5 +1,7 @@
 // =====================================================================
-// IA NO MAR (só nos mapas de Mar): Doca, pesca e Galés
+// IA NO MAR: Doca, pesca e Galés
+//   - Fora dos mapas de Mar (lagos e rios grandes) só pesca, com a Doca a até
+//     LAKE_REACH casas da Base, e só faz Galé para se defender.
 //   - Doca na água grande mais perto da Base (já vista), depois do Quartel.
 //   - Barcos de pesca até o teto da dificuldade.
 //   - Galés só se a água da Doca dela é a mesma onde ela viu barco ou Doca
@@ -23,10 +25,12 @@ import { waterBodies, dropAtDock, freeWater } from './pesca.js';
 import { isTransport, boardUnits, boarders, landAtPoint, loadOf, capOf, roomOf, shores } from './transporte.js';
 import { isShip as anyShip, isSiegeShip, moveShips, attackWithShips, shipsToDock, shotSpots } from './navio.js';
 import { aiKnows, aiSees, aiSeenTile } from './intel.js';
+import { colonyLift } from './ia-ilhas.js';
 import { MAP_TYPES } from './map.js';
 import { toast } from './ui.js';
 
 const DOCK_REACH = 30;    // até quantas casas da Base ela procura lugar para a Doca
+const LAKE_REACH = 18;    // idem, fora dos mapas de Mar (lago longe demais fica no caminho do inimigo)
 const DOCK_RETRY = 20;    // s entre buscas que não acharam lugar
 const GUARD = 14;         // navio seu a esta distância da Doca ou de um barco dela = invasão
 const LOST = 150;         // s sem fazer Galé depois de ver o mar dominado
@@ -48,18 +52,21 @@ export function waterOf(b) {
 }
 const bodyAt = (x, y) => waterBodies().label[tileIndex(Math.floor(x), Math.floor(y))];
 
-// Lugar da Doca: o mais perto da Base, na água grande, já visto e aonde dá para ir a pé (water: só nesta água; -1 = qualquer)
+// Lugar da Doca: o mais perto da Base, na água grande, já visto e aonde dá para ir a pé (water: só nesta água; -1 = qualquer; fora do Mar, só água com cardume)
 function dockSpot(center, team, villager, water) {
-  const w = waterBodies(), list = [], cx = Math.floor(center.x), cy = Math.floor(center.y);
-  for (let y = Math.max(0, cy - DOCK_REACH); y <= Math.min(MAP_SIZE - 3, cy + DOCK_REACH); y++)
-    for (let x = Math.max(0, cx - DOCK_REACH); x <= Math.min(MAP_SIZE - 3, cx + DOCK_REACH); x++) {
+  const sea = seaMap(), reach = sea ? DOCK_REACH : LAKE_REACH, w = waterBodies();
+  const fish = sea ? null : new Set(G.resources.filter(r => r.type === 'fish').map(r => w.label[tileIndex(r.x, r.y)]));
+  if (fish && !fish.size) return null;
+  const list = [], cx = Math.floor(center.x), cy = Math.floor(center.y);
+  for (let y = Math.max(0, cy - reach); y <= Math.min(MAP_SIZE - 3, cy + reach); y++)
+    for (let x = Math.max(0, cx - reach); x <= Math.min(MAP_SIZE - 3, cx + reach); x++) {
       const d = Math.hypot(x + 1.5 - center.x, y + 1.5 - center.y);
-      if (d > DOCK_REACH || !aiSeenTile(x + 1, y + 1)) continue;
+      if (d > reach || !aiSeenTile(x + 1, y + 1)) continue;
       // encosta em água? (as bordas do lote, sem as quinas)
       let l = -1;
       for (let k = 0; k < 3 && l < 0; k++) for (const [i, j] of [[x - 1, y + k], [x + 3, y + k], [x + k, y - 1], [x + k, y + 3]])
         if (inBounds(i, j) && w.label[tileIndex(i, j)] >= 0 && w.list[w.label[tileIndex(i, j)]].ok) { l = w.label[tileIndex(i, j)]; break; }
-      if (l < 0 || (water >= 0 && l !== water)) continue;
+      if (l < 0 || (water >= 0 && l !== water) || (fish && !fish.has(l))) continue;
       list.push([x, y, d - (w.list[l].sea ? 6 : 0)]);   // mar vale mais que lago
     }
   list.sort((a, b) => a[2] - b[2]);
@@ -73,8 +80,8 @@ function dockSpot(center, team, villager, water) {
 }
 
 export function naval(ctx, team, pickBuilders, peaceful) {
-  const { d, villagers, buildings, center } = ctx, plan = d.naval, ai = aiOf(team), foe = 1 - team;
-  if (!plan || !seaMap() || ageOf(team) < BUILDINGS.dock.age || !villagers.length) return;
+  const { d, villagers, buildings, center } = ctx, plan = d.naval && (seaMap() ? d.naval : { ...d.naval, siege: 0, hunt: false, transports: 0 }), ai = aiOf(team), foe = 1 - team;
+  if (!plan || ageOf(team) < BUILDINGS.dock.age || !villagers.length) return;
   const docks = buildings.filter(b => b.type === 'dock' && !b.dead), done = docks.filter(b => b.progress >= 1);
   // Guardando para a próxima era: só gasta o que sobra
   const spare = (cost, keep = ctx.wantAge ? 200 : 60) => Object.entries(cost).every(([k, v]) => (ai.res[k] || 0) >= v + keep);
@@ -83,7 +90,7 @@ export function naval(ctx, team, pickBuilders, peaceful) {
   const foeDocks = G.buildings.filter(b => b.team === foe && b.type === 'dock' && aiKnows(b));
 
   // 1ª Doca: depois do Quartel. 2ª: no mar onde ela viu a sua Doca, se for outro (só quem faz Galés)
-  const other = plan.ships && done.length === 1 && docks.length === 1 && villagers.length >= 14 && foeDocks.map(waterOf).find(l => l >= 0 && !waters.has(l));
+  const other = seaMap() && plan.ships && done.length === 1 && docks.length === 1 && villagers.length >= 14 && foeDocks.map(waterOf).find(l => l >= 0 && !waters.has(l));
   const first = !docks.length && villagers.length >= 8 && buildings.some(b => b.type === 'barracks' && b.progress >= 1);
   if ((first || other >= 0) && spare(BUILDINGS.dock.cost, overseas() ? 0 : undefined) && G.time >= (ai.dockTryAt || 0)) {
     ai.dockTryAt = G.time + DOCK_RETRY;
@@ -98,7 +105,7 @@ export function naval(ctx, team, pickBuilders, peaceful) {
   const all = { boats: mine.filter(u => !isShip(u)), ships: mine.filter(u => isShip(u) && !isSiegeShip(u)), sieges: mine.filter(isSiegeShip), lifts: mine.filter(isTransport) };
   const queued = t => docks.reduce((n, b) => n + b.queue.filter(q => q === t).length, 0);
   all.nBoats = all.boats.length + queued('fishboat'); all.nShips = all.ships.length + queued('galley'); all.nSieges = all.sieges.length + queued('siegeship'); all.nLifts = all.lifts.length + queued('transport');
-  for (const [water, dock] of waters) front(ctx, team, dock, water, all, foeDocks.filter(b => waterOf(b) === water), spare, peaceful);
+  for (const [water, dock] of waters) front(plan, team, dock, water, all, foeDocks.filter(b => waterOf(b) === water), spare, peaceful);
 }
 
 // Prédios seus que ela conhece e um navio de cerco acerta desta água (refeito a cada 5 s; Doca e torre primeiro)
@@ -113,8 +120,8 @@ function shoreTargets(sea, water, team) {
 const SHORE_RANK = b => b.type === 'dock' ? 0 : DEF[b.type].rng ? 1 : 2;
 
 // Uma água: treino, defesa e ataque a partir da Doca dela
-function front({ d }, team, dock, water, all, foeDocks, spare, peaceful) {
-  const plan = d.naval, ai = aiOf(team), foe = 1 - team, sea = (ai.sea ||= {})[water] ||= {};
+function front(plan, team, dock, water, all, foeDocks, spare, peaceful) {
+  const ai = aiOf(team), foe = 1 - team, sea = (ai.sea ||= {})[water] ||= {};
   const here = u => bodyAt(u.x, u.y) === water;
   const boats = all.boats.filter(here), ships = all.ships.filter(here), sieges = all.sieges.filter(here);
   const seen = G.units.filter(u => u.team === foe && DEF[u.type].boat && aiSees(u.x, u.y) && here(u));
@@ -210,15 +217,16 @@ function patrol(u, water) {
 // ---------- desembarque ----------
 const BOARD_WAIT = 45;     // s esperando o grupo subir
 const SAFE_SHORE = 9;      // casas das suas torres e da Base que a praia escolhida evita
+const freeLifts = team => G.units.filter(u => u.team === team && isTransport(u) && !loadOf(u) && u.hp > u.maxHp * 0.5 && u.id !== colonyLift(team));
 // Quantos lugares a IA tem livres agora em Transportes prontos (0 = não dá para atacar)
 export function liftRoom(team) {
   const ai = aiOf(team);
   if (ai.landing) return 0;
-  return G.units.filter(u => u.team === team && isTransport(u) && !loadOf(u) && u.hp > u.maxHp * 0.5).reduce((n, t) => n + capOf(t), 0);
+  return freeLifts(team).reduce((n, t) => n + capOf(t), 0);
 }
 // Começa: o grupo embarca. Devolve quantos vão (0 = não deu)
 export function startLanding(team, group, kind) {
-  const ai = aiOf(team), lifts = G.units.filter(u => u.team === team && isTransport(u) && !loadOf(u) && u.hp > u.maxHp * 0.5);
+  const ai = aiOf(team), lifts = freeLifts(team);
   const left = [...group], ids = [];
   for (const t of lifts) {
     const part = [];

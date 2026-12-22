@@ -45,8 +45,8 @@ test('aldeão domestica em 3 rodadas, o elefante se solta entre elas sem atacar,
     v.state = 'gather'; v.target = tree;
     D.startTame(v, a);
     const chega = roda(20, () => v.tmT > 0), r1 = roda(40, () => v.tmRound === 1), foge = a.state, x0 = a.x, y0 = a.y;
-    const longe = (roda(8, () => a.state !== 'flee'), Math.hypot(a.x - x0, a.y - y0)), piso = v.tmT;
-    const barra = r1 + roda(120, () => !!tropa().length), t = tropa()[0], volta = v.state;
+    const corre = roda(8, () => a.state !== 'flee'), longe = (Math.hypot(a.x - x0, a.y - y0)), piso = v.tmT;
+    const barra = r1 + corre + roda(120, () => !!tropa().length), t = tropa()[0], volta = v.state;
     G.cityTech[0].taming = true;
     const a2 = F.addAnimal('elephant', v.x + 1, v.y + 0.2, 1); D.startTame(v, a2); roda(5, () => v.tmT > 0);
     return { chega, r1, foge, longe, piso, hp: v.hp, barra, vida: t.hp / t.maxHp, fauna: G.fauna.length, volta, segundo: roda(120, () => tropa().length === 2) };
@@ -58,7 +58,6 @@ test('aldeão domestica em 3 rodadas, o elefante se solta entre elas sem atacar,
   expect(r.vida).toBeCloseTo(0.5, 1);
   expect(r.volta).toBe('gather');
   expect(r.segundo).toBeGreaterThan(36); expect(r.segundo).toBeLessThan(70);
-  console.log(JSON.stringify(r));
 });
 
 test('ordens: com aldeões, tocar no elefante domestica; Atacar vale 1 toque; na Era II recusa; tropa ataca', async ({ jogo }) => {
@@ -158,7 +157,7 @@ test('IA Normal: vê elefantes, faz o Cercado, domestica, guarda e treina; Fáci
     for (let i = 0; i < 8; i++) E.addBuilding('house', 0, i * 2, 1, 1);
     F.addAnimal('elephant', cx, cy, 1); F.addAnimal('elephant', cx + 1.5, cy + 1, 1);
     const conta = t => G.units.filter(u => u.team === 1 && u.type === t).length;
-    for (let i = 0; i < 40 && !conta('warelephant'); i++) { Object.assign(G.ai.res, { food: 3000, wood: 3000, gold: 3000, stone: 3000 }); roda(10); E.addUnit('scout', cx, cy, 1).life = 1; if (i > 1) G.units = G.units.filter(u => !(u.life && conta('scout') > 1)); }
+    for (let i = 0; i < 34 && !conta('warelephant'); i++) { Object.assign(G.ai.res, { food: 3000, wood: 3000, gold: 3000, stone: 3000 }); for (const b of G.buildings) if (b.team === 0) b.hp = b.maxHp = 1e6; roda(10); E.addUnit('scout', cx, cy, 1).life = 1; if (i > 1) G.units = G.units.filter(u => !(u.life && conta('scout') > 1)); }
     return { cercado: G.buildings.some(b => b.team === 1 && b.type === 'corral'), guerra: conta('warelephant'), fauna: G.fauna.length };
   }, nivel);
   const facil = await roda('easy');

@@ -37,7 +37,7 @@ Recursos infinitos · treino imediato · construção imediata (quando o aldeão
 
 ## Mini tutoriais
 
-Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug vitrine.
+Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, primeira Doca, primeiro Transporte, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug vitrine.
 
 ## Controles no computador
 

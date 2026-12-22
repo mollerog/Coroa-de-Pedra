@@ -6,7 +6,7 @@
 //   - Cardume: recurso `fish` (350 de comida), finito. Quando falta cardume
 //     na água, outro nasce depois de um tempo sorteado, em OUTRO lugar.
 //   - Barco: só anda na água (busca de caminho própria), pesca ao lado do
-//     cardume e entrega a comida na Doca. A IA só pesca nos mapas de Mar (ia-naval.js).
+//     cardume e entrega a comida na Doca. A IA também pesca (ia-naval.js).
 // Nada disso vai no save além das entidades: a água grande é recalculada
 // do chão (G.tile) e a hora do próximo cardume é sorteada de novo.
 // =====================================================================

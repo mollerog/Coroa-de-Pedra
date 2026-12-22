@@ -100,3 +100,37 @@ test('IA nas Ilhas: faz Doca e Transporte, embarca, desembarca na ilha do jogado
   });
   expect(r.naves).toBeGreaterThanOrEqual(1); expect(r.naIlha).toBeGreaterThanOrEqual(3); expect(r.golpe).toBe(true);
 });
+
+test('IA nas Ilhas: ocupa uma ilha sem dono, faz Depósito, coleta e volta quando o ouro acaba', async ({ jogo }) => {
+  test.setTimeout(120000);
+  await comecar(jogo, { nivel: 'hard', semente: 'P-J-I-2' });
+  const r = await jogo.evaluate(async () => {
+    const G = window.game.G, N = G.map.size, [F, S] = await Promise.all(['pathfinding', 'state'].map(m => import(`/js/${m}.js`)));
+    const casa = [F.landAt(9, 9), F.landAt(N - 10, N - 10)], solta = e => { const l = F.landAt(e.x, e.y); return l >= 0 && !casa.includes(l); };
+    const base = G.buildings.find(b => b.team === 0); base.hp = base.maxHp = 1e7; G.age[1] = 3;
+    for (const r of G.resources) if (['gold', 'stone'].includes(r.type) && solta(r)) r.amount = 40;
+    const minerio = () => G.resources.filter(r => ['gold', 'stone'].includes(r.type) && solta(r)).reduce((n, r) => n + r.amount, 0), antes = minerio();
+    let grupo = 0, deposito = false, volta = false;
+    for (let i = 0; i < 12000 && !volta; i++) {
+      if (i % 50 === 0) for (const k of ['food', 'wood', 'gold', 'stone']) S.aiOf(1).res[k] = 1500;
+      window.game.updateGame(0.1);
+      const la = G.units.filter(u => u.team === 1 && u.type === 'villager' && solta(u)).length;
+      grupo = Math.max(grupo, la); deposito ||= G.buildings.some(b => b.team === 1 && b.type === 'store' && b.progress >= 1 && solta(b));
+      volta = grupo > 0 && minerio() < antes && !S.aiOf(1).colony && !G.units.some(u => u.colony != null);
+    }
+    return { grupo: grupo >= 3, deposito, coletou: minerio() < antes, volta };
+  });
+  expect(r).toEqual({ grupo: true, deposito: true, coletou: true, volta: true });
+});
+
+test('IA pesca no lago grande perto da Base (mapa Lagos) e não faz Galé sem ameaça', async ({ jogo }) => {
+  test.setTimeout(120000);
+  await comecar(jogo, { nivel: 'hard', semente: 'P-J-1' });
+  const r = await jogo.evaluate(() => {
+    const G = window.game.G, base = G.buildings.find(b => b.team === 0), n = t => G.units.filter(u => u.team === 1 && u.type === t).length; base.hp = base.maxHp = 1e7;
+    let barcos = 0, pescou = false, gale = 0;
+    for (let i = 0; i < 12000 && !(barcos >= 2 && pescou); i++) { window.game.updateGame(0.1); barcos = Math.max(barcos, n('fishboat')); gale = Math.max(gale, n('galley')); pescou ||= G.units.some(u => u.team === 1 && u.type === 'fishboat' && u.carry > 0); }
+    return { barcos: barcos >= 2, pescou, gale };
+  });
+  expect(r).toEqual({ barcos: true, pescou: true, gale: 0 });
+});

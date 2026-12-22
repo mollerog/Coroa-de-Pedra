@@ -35,6 +35,7 @@ import { toast } from './ui.js';
 import { isMonument } from './monumento.js';
 import { updateIntel, aiKnows, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
 import { tileVisible } from './fog.js';
+import { colony } from './ia-ilhas.js';
 import { naval, landing, startLanding, liftRoom, overseas } from './ia-naval.js';
 import { sfx } from './audio.js';
 
@@ -161,11 +162,11 @@ function think(team, dt) {
   const ctx = {
     d, camp,
     center: { x: camp.x + camp.size / 2, y: camp.y + camp.size / 2 },
-    villagers: mine.filter(u => u.type === 'villager'),
+    villagers: mine.filter(u => u.type === 'villager' && u.colony == null),   // os da colônia têm o próprio comando (ia-ilhas.js)
     army: mine.filter(u => isFighter(u) && !UNITS[u.type].boat),   // as Galés têm o próprio comando (ia-naval.js)
     healers: mine.filter(u => u.type === 'healer' || u.type === 'priest'),   // quem acompanha o exército sem lutar
     scouts: mine.filter(u => u.type === 'scout'),
-    buildings: G.buildings.filter(b => b.team === ME),
+    buildings: G.buildings.filter(b => b.team === ME && b.colony == null),
   };
   ctx.homeArmy = ctx.army.filter(u => !u.raider && !u.embark);   // quem não saiu para atacar
 
@@ -186,6 +187,7 @@ function think(team, dt) {
   assignIdleVillagers(ctx);
   rebalanceVillagers(ctx);
   naval(ctx, ME, pickBuilders, noAttack(d));
+  colony(ME, ctx, d.naval && d.naval.settlers, !underAttack, ctx.villagers.length >= d.maxVillagers - 2);
   trainUnits(ctx, underAttack);
   scouting(ctx);
   if (!underAttack) { gatherArmy(ctx); maybeAttack(ctx); }
@@ -368,7 +370,7 @@ function sendToGather(u, kind, ctx) {
     // Fazenda nova (no máximo ~1 para cada 2 aldeões, contando as em obra)
     const farms = ctx.buildings.filter(b => b.type === 'farm').length;
     if (farms < Math.ceil(ctx.villagers.length * 0.45) && canAfford(BUILDINGS.farm.cost, ME) && build('farm', [u], ctx)) {
-      ctx.buildings = G.buildings.filter(b => b.team === ME);
+      ctx.buildings = G.buildings.filter(b => b.team === ME && b.colony == null);
       return true;
     }
     kind = 'wood';   // sem comida por perto: vai cortar madeira
@@ -694,7 +696,7 @@ function findBuildSpot(type, center) {
   // lotes 6×6 guardados para a Cidadela e para o Monumento: os outros prédios não entram neles (no mapa 48 não sobra lugar depois)
   const lots = [type !== 'citadel' && AI.citadelLot, DEF[type].group !== 'monument' && AI.monLot].filter(Boolean);
   const inReserve = (x, y) => lots.some(rs => x < rs[0] + 6 && rs[0] < x + s && y < rs[1] + 6 && rs[1] < y + s);
-  const scout = G.units.find(u => u.team === ME && u.type === 'villager');   // de onde testar se o lote é alcançável a pé
+  const scout = G.units.find(u => u.team === ME && u.type === 'villager' && u.colony == null);   // de onde testar se o lote é alcançável a pé
   const cx = Math.floor(center.x - s / 2), cy = Math.floor(center.y - s / 2);
   // 1ª tentativa: com folga em volta; se a base lotou, aceita sem folga
   for (const roomy of [true, false]) for (let r = 2; r <= 18; r++) {
