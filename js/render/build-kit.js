@@ -258,7 +258,7 @@ export function ball(p, r = 2, c = '#e9b93a') { oval(p[0], p[1], r, r, c, 1.3); 
 
 // Duas águas em curva: cumeeira que afunda no meio e sobe nas pontas, beiral que abre.
 // Ao longo de a (a0..a1), largura b0..b1. axis 'x': água da frente na face L, oitão na R.
-export function gableRoof({ axis = 'x', a0, a1, b0, b1, h, H, over = 0.16, sag = 2, up = 3, c, kind = {}, thick = 2.6, gable, board = '#6b452a', into }) {
+export function gableRoof({ axis = 'x', a0, a1, b0, b1, h, H, over = 0.16, sag = 2, up = 3, c, kind = {}, thick = 2.6, gable, board = '#6b452a', into, both, behind }) {
   const Q = (a, b, y) => axis === 'x' ? P(a, b, y) : P(b, a, y), bm = (b0 + b1) / 2, A0 = a0 - over, A1 = a1 + over, half = (b1 - b0) / 2 + over, drop = 3;
   const ridge = u => h + H + up * (2 * u - 1) ** 2 - sag * Math.sin(PI * u), conc = v => v * 0.72 + 0.28 * v * v;
   const start = v => into ? into(lerp(h - drop, h + H, conc(v))) : A0;   // telhadinho: começa onde encosta no telhado grande
@@ -267,6 +267,13 @@ export function gableRoof({ axis = 'x', a0, a1, b0, b1, h, H, over = 0.16, sag =
   // oitão (parede) com o que gable() pintar nele
   const G = (s, y) => Q(a1, bm + s / EDGE_PX, y), wall = [Q(a1, b1, h - 1), Q(a1, bm, h + H - 1), Q(a1, b0, h - 1)];
   if (gable) shape(wall, tone(gable.c, lit(end)), () => { G.side = end; gable.paint && gable.paint(G); trace([Q(a1, b1, h - 8), Q(a1, bm, h + H - 1), Q(a1, b0, h - 8), Q(a1, b0, h - 3), Q(a1, bm, h + H - 9), Q(a1, b1, h - 3)]); ctx.fillStyle = 'rgba(30,16,20,.28)'; ctx.fill(); });
+  // telhadinho baixo (`both`): a água do outro lado também aparece para quem olha
+  if (both) {
+    const O = (u, v) => Q(lerp(start(v), A1, u), bm - half * (1 - v), lerp(h - drop, ridge(u), conc(v)));
+    const o = line(u => O(u, 0)).concat(line(v => O(1, v)), line(u => O(1 - u, 1)), line(v => O(0, 1 - v))), yo = o.map(p => p[1]);
+    shape(o, flat(c, 1.12, Math.min(...yo), Math.max(...yo)), () => scales(O, (A1 - A0) * EDGE_PX, Math.hypot(half * 16, H) * 1.05, kind));
+  }
+  behind && behind(S(0, 1));   // enfeite da ponta de trás: o telhado passa na frente dele
   const back = line(v => B(0.16 + 0.84 * v)); beam(back, thick, tone(board, lit(end) * 0.9));                      // tábua do oitão, lado de trás
   const eave = line(u => S(u, 0)), low = eave.map(p => [p[0], p[1] + thick]).reverse();
   shape(eave.concat(low), tone(c, 0.52 * lit(side)), null, 2);                                // espessura do beiral

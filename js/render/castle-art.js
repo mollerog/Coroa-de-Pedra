@@ -90,37 +90,44 @@ function hall({ b, team, dark, clock }) {
   ground(1.94, 'rgba(128,100,62,.6)', 0.02, 0.4); ground(1.4, 'rgba(154,122,78,.6)', 0.06, 0.8);
   fence('R', -1.84, -1.84, 1.84); fence('L', -1.84, -1.84, 1.84);
   for (const [d, h] of [[0, 2.8], [0.18, 2.8], [0.09, 7]]) log(P(-1.5, -1.35 + d, h), P(-0.8, -1.35 + d, h), 2.8);
-  const x0 = -1.32, x1 = 1.2, y0 = -0.98, y1 = 0.74, h = 23, HR = 38;
+  const x0 = -1.26, x1 = 1.26, y0 = -0.98, y1 = 0.74, h = 30, HR = 35;
   front(b, x0, y0, x1, y1, h);
   // paredes: toras deitadas sobre pedras
-  const wall = (M, s) => { for (let k = 0; k < 6; k++) { const y = 4.5 + k * 3.8; pen([M(0, y), M(M.len, y)], tone(LOGS, 1.2 * s), 1); pen([M(0, y - 2), M(M.len, y - 2)], 'rgba(40,20,12,.6)', 0.9); if (near) for (let i = 0; i < 6; i++) { const q = R() * M.len; pen([M(q, y - 0.8), M(q + 4 + R() * 5, y - 0.8)], 'rgba(50,26,14,.35)', 0.5); } } };
+  const wall = (M, s, up = 0) => { for (let k = 0; k < 7; k++) { const y = 4.5 + up + k * 3.8; pen([M(0, y), M(M.len, y)], tone(LOGS, 1.2 * s), 1); pen([M(0, y - 2), M(M.len, y - 2)], 'rgba(40,20,12,.6)', 0.9); if (near) for (let i = 0; i < 6; i++) { const q = R() * M.len; pen([M(q, y - 0.8), M(q + 4 + R() * 5, y - 0.8)], 'rgba(50,26,14,.35)', 0.5); } } };
   const FL = face('L', x0, x1, y1), FR = face('R', y0, y1, x1);
-  wallFace(FR, 0, h, LOGS, () => { wall(FR, 0.9); under(FR, 0, FR.len, h, 3); }); wallFace(FL, 0, h, LOGS, () => { wall(FL, 1); under(FL, 0, FL.len, h, 5, 0.4); });
-  for (const M of [FL, FR]) for (let s = 1; s < M.len; s += 6 + R() * 2) { const p = M(s, 0); if (M === FL && Math.abs(s - FL.len * 0.5) < 9) continue; rock(p[0], p[1] + 0.8, 3.6 + R(), R() < 0.5 ? '#a09a90' : '#85807a'); }
-  // pontas das toras cruzadas na quina
-  for (let k = 0; k < 6; k++) { const y = 4.2 + k * 3.8, p = P(x1 + 0.05, y1 + 0.02, y); oval(p[0] - 2.6, p[1], 2, 2, '#d9b27c', 1.3); oval(p[0] - 2.6, p[1], 0.8, 0.8, '#a97c4c'); const q = P(x1 + 0.02, y1 + 0.05, y - 1.6); oval(q[0] + 2.6, q[1], 1.9, 2, '#c39a66', 1.3); oval(q[0] + 2.6, q[1], 0.8, 0.8, '#8a6236'); }
+  wallFace(FR, 0, h, LOGS, () => { wall(FR, 0.9, 1.9); under(FR, 0, FR.len, h, 3); }); wallFace(FL, 0, h, LOGS, () => { wall(FL, 1); under(FL, 0, FL.len, h, 8, 0.4); });
+  const mid = FL.len / 2, stone = p => rock(p[0], p[1] + 0.8, 3.6 + R(), R() < 0.5 ? '#a09a90' : '#85807a');
+  for (let s = 1; s < FR.len; s += 6 + R() * 2) stone(FR(s, 0));
+  for (let d = 13; d < mid; d += 6.6) { stone(FL(mid - d, 0)); stone(FL(mid + d, 0)); }
+  // pontas das toras passando das quinas: as da frente saem para a direita, as do lado para a esquerda
+  const r = 1.8, e = 0.05, out = 0.1;
+  for (let k = 0; k < 7; k++) {
+    const y = 4.4 + k * 3.8, z = y + 1.9;
+    log(P(x1, y0 + e, y), P(x1 + out, y0 + e, y), r); log(P(x0 + e, y1, z), P(x0 + e, y1 + out, z), r);
+    log(P(x1, y1 - e, y), P(x1 + out, y1 - e, y), r); if (k < 6) log(P(x1 - e, y1, z), P(x1 - e, y1 + out, z), r);
+  }
   windowAt(FR, FR.len * 0.3, 5, 7, 14, { frame: BEAM, tip: 0.5 }); windowAt(FR, FR.len * 0.7, 5, 7, 14, { frame: BEAM, tip: 0.5 });
+  // cabeças de dragão: tábuas cruzadas no plano do oitão (inclinam com a perspectiva)
+  const dragon = t => { for (const [k, q] of [[1, '#7d4f2c'], [-1, '#935f36']]) beam([[5, 7], [2.4, 1], [-0.6, -4], [-3.4, -8.6], [-6, -11.4], [-8.6, -12], [-10.6, -10.4], [-10.8, -8.4]].map(([a, d]) => [t[0] - a * k * 0.9, t[1] + d + a * k * 0.45]), 2.4, q); };
   // telhado de palha em curva, com oitão de tábuas
-  const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H: HR, over: 0.18, sag: 4, up: 8, c: THATCH, thick: 3.8, board: '#7d4f2c', kind: { straw: true, size: 4.6, row: 5.4, ink: 0.34 },
+  const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H: HR, over: 0.14, sag: 4, up: 8, behind: t => dragon([t[0] - 1, t[1] - 0.5]), c: THATCH, thick: 3.8, board: '#7d4f2c', kind: { straw: true, size: 4.6, row: 5.4, ink: 0.34 },
     gable: { c: '#a5774a', paint: G => { for (let s = -30; s <= 30; s += 4.6) pen([G(s, h - 2), G(s, h + HR)], 'rgba(44,22,12,.5)', 0.8); pen([G(-30, h + 1), G(30, h + 1)], '#6b452a', 2.4); const p = G(0, h + 14); oval(p[0], p[1], 4.6, 6, '#6b452a', 1.5); oval(p[0], p[1], 3, 4.2, '#25161a'); pen([[p[0], p[1] - 4], [p[0], p[1] + 4]], '#6b452a', 1); } } });
   // cumeeira amarrada: faixa do time presa por varas
   pen(rf.ridge, OUT, 7); pen(rf.ridge, team, 5.2); pen(rf.ridge.map(p => [p[0], p[1] - 1.4]), tone(team, 1.25), 1.2);
   for (let i = 1; i < 12; i += 1) { const p = rf.ridge[i]; beam([[p[0] - 2.6, p[1] + 4.4], [p[0] + 2, p[1] - 4]], 1.2, '#a97c4c'); }
-  // cabeças de dragão cruzadas nas pontas
-  for (const t of [rf.tip, rf.tail]) { for (const [k, q] of [[1, '#7d4f2c'], [-1, '#935f36']]) beam([[5, 7], [2.4, 1], [-0.6, -4], [-3.4, -8.6], [-6, -11.4], [-8.6, -12], [-10.6, -10.4], [-10.8, -8.4]].map(([a, d]) => [t[0] + a * k, t[1] + d]), 2.4, q); }
-  // entrada: porta livre, com telhadinho curto preso ao telhado (sem poste na frente)
-  const px = -0.06, pw = 0.44, py = y1 + 0.09;
-  const D = face('L', px - pw, px + pw, y1), mid = D.len / 2;
+  dragon(rf.tip);
+  // entrada no meio da parede, com telhadinho baixo de duas águas saindo do beiral
+  const D = FL;
   shape(arch(D, mid, 16, 0, 18.5), BEAM, null, 1.6); shape(arch(D, mid, 12, 0, 16), '#8a5830', () => { for (const s of [-4, -1.4, 1.4, 4]) pen([D(mid + s, 0), D(mid + s, 17)], 'rgba(36,18,10,.6)', 0.7); pen([D(mid - 7, 5), D(mid + 7, 5)], '#3c3a42', 1.3); pen([D(mid - 7, 11), D(mid + 7, 11)], '#3c3a42', 1.3); const k = D(mid + 3, 7.6); oval(k[0], k[1], 1.1, 1.1, GOLD, 0.8); }, 1.4);
-  gableRoof({ axis: 'y', a0: y1, a1: py, b0: px - pw, b1: px + pw, h: 25, H: 15, over: 0.08, sag: 0, up: 0, into: rf.at, c: THATCH, thick: 2.6, board: team, kind: { straw: true, size: 4, row: 5, ink: 0.34 }, gable: { c: '#a5774a', paint: G => { const p = G(0, 29.5); oval(p[0], p[1], 2.6, 2.8, GOLD, 1.2); } } });
-  // escudos na parede
-  for (const [s, c] of [[9, team], [FL.len - 21, '#e9dcba'], [FL.len - 9, team]]) { const [x, y] = FL(s, 8.4); oval(x, y, 4.3, 5, '#5f3d25', 1.7); oval(x, y, 3.5, 4.2, c); pen([[x, y - 4], [x, y + 4]], c === team ? '#f0e6cc' : team, 1.6); oval(x, y, 1.3, 1.5, '#cfd4da', 1); }
-  barrel(1.42, 0.5); const [sx, sy] = P(1.5, 0.05); sack(sx + 1, sy + 2, 0.9);
+  gableRoof({ axis: 'y', a0: y1, a1: y1 + 0.24, b0: -0.38, b1: 0.68, h: 31, H: 7, over: 0.05, sag: 0, up: 0, into: rf.at, both: true, c: THATCH, thick: 2.6, board: team, kind: { straw: true, size: 4, row: 5, ink: 0.34 }, gable: { c: '#a5774a', paint: G => { const p = G(0, 33); oval(p[0], p[1], 2, 2.1, GOLD, 1.2); } } });
+  // escudos na parede: dois de cada lado, iguais
+  for (const [d, c] of [[19, '#e9dcba'], [33, team]]) for (const s of [mid - d, mid + d]) { const [x, y] = FL(s, 11); oval(x, y, 4.3, 5, '#5f3d25', 1.7); oval(x, y, 3.5, 4.2, c); pen([[x, y - 4], [x, y + 4]], c === team ? '#f0e6cc' : team, 1.6); oval(x, y, 1.3, 1.5, '#cfd4da', 1); }
+  barrel(-1.5, 1.12); const [sx, sy] = P(-1.28, 1.26); sack(sx + 1, sy + 2, 0.9);
   pennant([rf.ridge[6][0], rf.ridge[6][1]], 21, 22, team, dark, false, clock);
   // frente: paliçada com vão de portão entre dois mourões
   fence('R', 1.84, -1.84, 1.84, 12);
-  fence('L', 1.84, -1.84, -0.55, 12); fence('L', 1.84, 0.5, 1.84, 12);
-  for (const x of [-0.5, 0.44]) { stake(x, 1.86, 29, 3.6, '#7d5230'); const p = P(x, 1.86, 17); pen([[p[0] - 3.6, p[1]], [p[0] + 3.6, p[1] + 1]], team, 3.4); }
+  fence('L', 1.84, -1.84, -0.56, 12); fence('L', 1.84, 0.56, 1.84, 12);
+  for (const x of [-0.5, 0.5]) { stake(x, 1.86, 29, 3.6, '#7d5230'); const p = P(x, 1.86, 17); pen([[p[0] - 3.6, p[1]], [p[0] + 3.6, p[1] + 1]], team, 3.4); }
 }
 
 // ---------------------------------------------------------------- Era III
@@ -131,33 +138,34 @@ function town({ b, team, dark, clock, slits }) {
   if (near) for (let i = 0; i < 190; i++) { const x = (R() - 0.5) * 3.6, y = (R() - 0.5) * 3.6, [px, py] = P(x, y); oval(px, py, 3 + R() * 2.4, 1.5 + R(), ['rgba(255,248,226,.3)', 'rgba(70,56,50,.16)', 'rgba(140,124,104,.35)'][i % 3]); }
   bush(...P(-1.62, 0.95), 6); bush(...P(1.0, -1.66), 6.4, '#557f38');
   // torre do sino, redonda, atrás
-  const tx = -1.05, ty = -1.05, TH = 83;
+  const tx = -1.05, ty = -1.05, TH = 88;
   const T = lathe(tx, ty, [[0, 0.58], [8, 0.5], [TH - 12, 0.46], [TH - 7, 0.54], [TH, 0.54]], S, M => { stones(M, -M.a, M.a, 0, TH - 12); stones(M, -M.a, M.a, TH - 7, TH, { row: 7 }); under(M, -M.a, M.a, TH, 5, 0.35); corbels(M, -M.a, M.a, TH - 7, 5.4); });
   const bell = side => { const s = T.at(side); shape(arch(T, s, 11, TH - 31, TH - 14), tone(S, 1.15), null, 1.4); shape(arch(T, s, 8, TH - 30, TH - 15.4), '#221620', () => { const p = T(s, TH - 23); shape([[p[0] - 3.2, p[1] + 3.4], [p[0] - 2, p[1] - 1], [p[0] - 1, p[1] - 3.4], [p[0] + 1, p[1] - 3.4], [p[0] + 2, p[1] - 1], [p[0] + 3.2, p[1] + 3.4]], GOLD, () => pen([[p[0] - 1, p[1] - 2], [p[0] - 1.4, p[1] + 3]], '#fff0b8', 1), 1.2); oval(p[0], p[1] + 4, 1, 1, '#8a5f1c'); }, 1); };
   bell('L'); bell('R');
   const top = cone(tx, ty, 0.54, TH, 32, team, { rim: tone(team, 1.3) });
   ball(top, 2.2); pennant([top[0], top[1]], 17, 22, team, dark, false, clock);
   // corpo: térreo de pedra, andar de enxaimel que avança sobre a rua
-  const x0 = -1.38, x1 = 1.36, y0 = -0.72, y1 = 1.02, h1 = 17, h2 = 38, ov = 0.1;
+  const x0 = -1.37, x1 = 1.37, y0 = -0.72, y1 = 1.02, h1 = 24, h2 = 43, ov = 0.1;
   front(b, x0, y0, x1, y1, h1);
   const FL = face('L', x0, x1, y1), FR = face('R', y0, y1, x1);
   wallFace(FR, 0, h1, S, () => { stones(FR, 0, FR.len, 0, h1); under(FR, 0, FR.len, h1, 4, 0.4); });
   wallFace(FL, 0, h1, S, () => { stones(FL, 0, FL.len, 0, h1); under(FL, 0, FL.len, h1, 5, 0.4); });
   const m = FL.len / 2;
-  for (const s of [14, 30, FL.len - 30, FL.len - 14]) windowAt(FL, s, 7, 3.6, 12, { frame: tone(S, 1.14), glass: '#3b4a6e' });
-  for (const s of [13, 31, 49]) windowAt(FR, s, 7, 3.6, 12, { frame: tone(S, 0.95), glass: '#2f3c5c' });
+  for (const s of [m - 38, m - 21, m + 21, m + 38]) windowAt(FL, s, 7, 4.6, 13.4, { frame: tone(S, 1.14), glass: '#3b4a6e' });
+  for (const s of [13, 31, 49]) windowAt(FR, s, 7, 4.6, 13.4, { frame: tone(S, 0.95), glass: '#2f3c5c' });
   // andar de cima
   const UL = face('L', x0 - ov, x1 + ov, y1 + ov), UR = face('R', y0 - ov, y1 + ov, x1 + ov);
   const timber = (M, bays) => {
     const c = tone(BEAM, M === UL ? 1.12 : 0.92), w = M.len / bays;
-    for (let i = 0; i < bays; i++) { const s = i * w; ctx.beginPath(); for (const [p, q, r] of [[M(s + 1, h1 + 1), M(s + w * 0.2, h2 - 8), M(s + w * 0.5, h2 - 1)], [M(s + w - 1, h1 + 1), M(s + w * 0.8, h2 - 8), M(s + w * 0.5, h2 - 1)]]) { ctx.moveTo(p[0], p[1]); ctx.quadraticCurveTo(q[0], q[1], r[0], r[1]); } if (i % 2 === 0 || bays < 5) { ctx.strokeStyle = OUT; ctx.lineWidth = 2.7; ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = 1.7; ctx.stroke(); } }
+    for (let i = 0; i < bays; i++) { const s = i * w; ctx.beginPath(); for (const [p, q, r] of [[M(s + 1, h1 + 1), M(s + w * 0.2, h2 - 8), M(s + w * 0.5, h2 - 1)], [M(s + w - 1, h1 + 1), M(s + w * 0.8, h2 - 8), M(s + w * 0.5, h2 - 1)]]) { ctx.moveTo(p[0], p[1]); ctx.quadraticCurveTo(q[0], q[1], r[0], r[1]); } if (i === 0 || i === bays - 1) { ctx.strokeStyle = OUT; ctx.lineWidth = 2.7; ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = 1.7; ctx.stroke(); } }
     for (let i = 0; i <= bays; i++) beam([M(i * w, h1), M(i * w, h2)], 2.2, c);
     beam([M(0, h1 + 1), M(M.len, h1 + 1)], 2.8, c); beam([M(0, h2 - 1.4), M(M.len, h2 - 1.4)], 2.4, c);
   };
   wallFace(UR, h1, h2, PLASTER, () => { timber(UR, 4); under(UR, 0, UR.len, h2, 4, 0.3); });
   wallFace(UL, h1, h2, PLASTER, () => { timber(UL, 6); under(UL, 0, UL.len, h2, 6, 0.32); });
-  for (let s = 3; s < UL.len; s += 9.4) { const p = UL(s, h1), q = [p[0], p[1] + 2.6]; beam([p, q], 2.4, tone(BEAM, 1.2)); }
-  for (let s = 5; s < UR.len; s += 9.4) { const p = UR(s, h1), q = [p[0], p[1] + 2.6]; beam([p, q], 2.4, BEAM); }
+  // cachorros do balanço: ficam acima das janelas do térreo, iguais dos dois lados
+  for (const d of [14, 30, 47]) for (const k of [-1, 1]) { const p = UL(UL.len / 2 + d * k, h1); beam([p, [p[0], p[1] + 2]], 2.4, tone(BEAM, 1.2)); }
+  for (const s of [4, 22, 40, 58]) { const p = UR(s, h1); beam([p, [p[0], p[1] + 2]], 2.4, BEAM); }
   const uw = UL.len / 6; for (const i of [1, 4]) windowAt(UL, uw * (i + 0.5), 8, h1 + 5, h2 - 4, { frame: tone(BEAM, 1.1), glass: '#f2c766', tip: 0.6 });
   const rw = UR.len / 4; for (const i of [1, 2]) windowAt(UR, rw * (i + 0.5), 7, h1 + 5, h2 - 4, { frame: BEAM, glass: '#d9a44c', tip: 0.6 });
   // floreiras
@@ -170,12 +178,17 @@ function town({ b, team, dark, clock, slits }) {
   pen(rf.ridge, OUT, 4.6); pen(rf.ridge, tone(TILE, 1.14), 3); if (near) for (const p of rf.ridge) oval(p[0], p[1] - 0.6, 2, 1.5, tone(TILE, 1.22), 0.8);
   ball([rf.tip[0], rf.tip[1] - 2], 2); ball([rf.tail[0], rf.tail[1] - 2], 2);
   for (const x of [-0.72, 0.72]) gableRoof({ axis: 'y', a0: 0.35, a1: 0.86, into: rf.at, b0: x - 0.2, b1: x + 0.2, h: h2 + 11, H: 12, over: 0.07, sag: 0.4, up: 0.6, c: TILE, thick: 1.8, board: BEAM, kind: { size: 5, row: 4 }, gable: { c: PLASTER, paint: G => { const a = G(-5, h2 - 2), z = G(5, h2 - 2); trace([a, z, G(5, h2 + 12), G(-5, h2 + 12)]); ctx.fillStyle = PLASTER; ctx.fill(); shape(arch(G, 0, 5.4, h2 + 8, h2 + 17, 1), '#f2c766', null, 1.3); } } });
-  // pórtico com telhadinho do time e escadaria
-  for (let i = 3; i > 0; i--) { const w = 0.3 + i * 0.05, y = y1 + 0.06 + i * 0.09; shape([P(-w, y1, 5.4 - i * 1.5), P(-w, y, 5.4 - i * 1.5), P(w, y, 5.4 - i * 1.5), P(w, y1, 5.4 - i * 1.5)], tone(S, 1.14), null, 1.5); const M = face('L', -w, w, y); wallFace(M, 3.9 - i * 1.5 < 0 ? 0 : 3.9 - i * 1.5, 5.4 - i * 1.5, S, null, 1.2); }
-  gateAt(FL, m, 14, 19, { stone: S, wood: '#7d4a2a', trim: team });
-  gableRoof({ axis: 'y', a0: y1 + ov, a1: y1 + ov + 0.04, b0: -0.46, b1: 0.46, h: 29, H: 15, over: 0.07, sag: 0, up: 0, into: y => Math.min(y1 + ov, rf.at(y)), c: team, thick: 2.4, board: '#8a5a34', kind: { size: 5, row: 4.4 }, gable: { c: PLASTER, paint: G => { const p = G(0, 34.5); oval(p[0], p[1], 2.8, 3, GOLD, 1.3); oval(p[0], p[1], 1.1, 1.2, dark); } } });
-  if (slits) { for (const s of [m - 28, m + 28]) slit(FL, s, 8, 9); slit(FR, 22, 8, 9); slit(FR, 40, 8, 9); slit(T, T.at('L'), 24); slit(T, T.at('R'), 24); }
-  ivy(FL, 4, 0, 26, 10);
+  // porta sobre dois degraus e telhadinho do time, tudo no eixo da fachada
+  for (const [w, d, top] of [[0.43, 0.15, 1.6], [0.35, 0.075, 3.2]]) {
+    const y = y1 + d, c = 0.075;   // c: o que avança desce para a esquerda da tela; compensa para ler centrado na porta
+    wallFace(face('R', y1, y, c + w), 0, top, S, null, 1.2); wallFace(face('L', c - w, c + w, y), 0, top, S, null, 1.2);
+    shape([P(c - w, y1, top), P(c - w, y, top), P(c + w, y, top), P(c + w, y1, top)], tone(S, 1.14), null, 1.3);
+  }
+  const step = (s, y) => FL(s, y + 3.2); step.side = 'L'; step.len = FL.len;
+  gateAt(step, m, 13, 13.8, { stone: S, wood: '#7d4a2a', trim: team });
+  gableRoof({ axis: 'y', a0: y1 + ov, a1: y1 + ov + 0.1, b0: -0.25, b1: 0.49, h: 33, H: 7, over: 0.06, sag: 0, up: 0, into: () => y1 + ov, both: true, c: team, thick: 2.2, board: tone(team, 0.92), kind: { size: 5, row: 4 }, gable: { c: PLASTER, paint: G => { const p = G(0, 35); oval(p[0], p[1], 1.9, 2, GOLD, 1.1); } } });
+  if (slits) { for (const s of [m - 29.5, m + 29.5]) slit(FL, s, 8, 9); slit(FR, 22, 8, 9); slit(FR, 40, 8, 9); slit(T, T.at('L'), 24); slit(T, T.at('R'), 24); }
+  ivy(FL, 0.5, 0, 22, 6);
   // vida na praça: poço, barris, moita e lampião
   well(-1.45, 1.52); bush(...P(1.72, 0.1), 5.6); bush(...P(1.75, -0.35), 4.6, '#5d8a3c'); barrel(1.02, 1.5); barrel(1.26, 1.5, 0.86); const [sx, sy] = P(1.14, 1.72); sack(sx, sy, 0.8);
 }
@@ -187,9 +200,9 @@ function well(wx, wy) {
 }
 
 // ---------------------------------------------------------------- Eras IV e V
-// Encaixe: a face da muralha fica r/√2 para dentro do eixo das torres, e a torre é
-// desenhada DEPOIS. Assim a muralha some exatamente na silhueta da torre.
-const TAN = Math.SQRT1_2;
+// Encaixe: a face da muralha fica quase no eixo das torres (0,2 raio para dentro) e as
+// torres são desenhadas DEPOIS: a muralha some na parede delas e o pé alargado cobre a emenda.
+// O portão fica no meio do vão que se VÊ entre as duas torres, saliente da muralha.
 function drum(x, y, r, h, S, { mh = 6.5, team, dark, slits, n = 11, flagged = true } = {}) {
   const M = lathe(x, y, [[0, r * 1.14], [9, r * 1.02], [h - 11, r * 0.98], [h - 5, r * 1.14], [h, r * 1.14]], S, m => {
     stones(m, -m.a, m.a, 0, h - 11); stones(m, -m.a, m.a, h - 5, h, { row: 5 }); under(m, -m.a, m.a, h - 5, 5, 0.34); corbels(m, -m.a, m.a, h - 5);
@@ -202,18 +215,20 @@ function drum(x, y, r, h, S, { mh = 6.5, team, dark, slits, n = 11, flagged = tr
 }
 // Portaria: o pano do portão passa pelo eixo das duas torrinhas, que ficam afastadas o
 // bastante para nenhuma cobrir a porta vista na diagonal
+const GATE = 0.11;   // a torrinha da frente cobre um pedaço do pano: o arco vai para o meio do que sobra à vista
 function gatehouse(gx, gy, gap, r, H, S, { trim, top, tower }) {
-  const M = face('L', gx - gap, gx + gap, gy), m = M.len / 2;
+  const M = face('L', gx - gap, gx + gap, gy), m = M.len / 2 - GATE * EDGE_PX;
   tower(gx - gap, gy);
   wallFace(M, 0, H, S, () => { stones(M, 0, M.len, 0, H, { block: 8 }); if (trim) pen([M(0, H - 3), M(M.len, H - 3)], trim, 1.6); });
-  gateAt(M, m - 0.8, 11.5, 20, { stone: S, grille: true, trim });
+  gateAt(M, m, 10.6, 20, { stone: S, grille: true, trim });
   if (top) top(M, m);
   shape([P(gx - gap, gy, H), P(gx + gap, gy, H), P(gx + gap, gy - 0.24, H), P(gx - gap, gy - 0.24, H)], tone(S, 1.15), null, 1.5);
   for (let i = 0; i < 3; i++) { const s = m + (i - 1) * 7.4; shape([M(s - 2.4, H), M(s + 2.4, H), M(s + 2.4, H + 5), M(s - 2.4, H + 5)], tone(S, 1.06), null, 1.5); }
+  wallFace(face('R', gy - 0.24, gy, gx + gap), 0, H, S, null, 1.5);
   tower(gx + gap, gy);
 }
 function fortress({ b, team, dark, clock, slits }) {
-  const S = stoneOf(b, GRAY), W = 26, E = 1.52, t = 0.3, r = 0.4, F = E - r * TAN;
+  const S = stoneOf(b, GRAY), W = 26, E = 1.52, t = 0.3, r = 0.4, F = E - r * 0.2;
   pad(1.97, 'rgba(94,84,62,.62)', 0.5); pad(1.5, '#a39a86', 0.3);
   if (near) for (let i = 0; i < 70; i++) { const [px, py] = P((R() - 0.5) * 2.5, (R() - 0.5) * 2.5); oval(px, py, 3 + R() * 3, 1.4 + R(), i % 2 ? 'rgba(255,248,226,.18)' : 'rgba(60,48,46,.16)'); }
   const o = { team, dark, slits };
@@ -231,11 +246,11 @@ function fortress({ b, team, dark, clock, slits }) {
   front(b, -F, -F, F, F, W);
   rampart('L', -E, E, F, t, W, S);
   const M = rampart('R', -E, E, F, t, W, S), at = y => (E - y) * EDGE_PX;
-  for (const y of [0.3, -0.5]) cloth(M, at(y), W - 2, 9, 18, team, dark);
-  if (slits) for (const y of [0, -0.8]) slit(M, at(y), 14);
+  for (const y of [0.36, -0.52]) cloth(M, at(y), W - 2, 9, 18, team, dark);
+  if (slits) for (const y of [-0.08, -0.92]) slit(M, at(y), 14);
   ivy(M, at(0.86), 0, 20, 9);
   drum(-E, E, r, 43, S, o); drum(E, -E, r, 43, S, o);
-  gatehouse(-0.15, E - 0.08, 0.6, 0.17, 30, S, { tower: (x, y) => { const q = 0.17; lathe(x, y, [[0, q * 1.18], [6, q], [33, q], [37, q * 1.22], [41, q * 1.22]], S, m => { stones(m, -m.a, m.a, 0, 33, { block: 8 }); corbels(m, -m.a, m.a, 37, 4); }); crown(x, y, q * 1.22, 41, 4.4, S, 8, 0.06); } });
+  gatehouse(0.16, E + 0.16, 0.55, 0.145, 30, S, { tower: (x, y) => { const q = 0.145; lathe(x, y, [[0, q * 1.18], [6, q], [33, q], [37, q * 1.22], [41, q * 1.22]], S, m => { stones(m, -m.a, m.a, 0, 33, { block: 8 }); corbels(m, -m.a, m.a, 37, 4); }); crown(x, y, q * 1.22, 41, 4.4, S, 8, 0.06); } });
   drum(E, E, r, 41, S, o);
   for (const [x, y, q] of [[1.92, -0.62, 4], [1.94, -0.42, 2.8], [1.93, 0.62, 3.2]]) rock(...P(x, y), q, '#9d988f'); bush(...P(1.9, 0.4), 4.6);
 }
@@ -254,11 +269,11 @@ function spire(x, y, r, h, H, S, o, { plain = false } = {}) {
   ball(top, 2); pen([[top[0], top[1] - 2], [top[0], top[1] - 7]], GOLD, 1.3); return M;
 }
 function castle({ b, team, dark, clock, slits }) {
-  const S = stoneOf(b, HONEY), o = { team, dark, slits }, E = 1.46, t = 0.3, W = 27, r = 0.33, F = E - r * TAN;
+  const S = stoneOf(b, HONEY), o = { team, dark, slits }, E = 1.46, t = 0.3, W = 27, r = 0.33, F = E - r * 0.2;
   // fosso: margens retas, paralelas à muralha
   pad(1.99, '#8f8468', 0.5, 1.6); pad(1.92, '#2f7fae', 0.46); pad(1.82, '#4a9cc6', 0.42);
-  if (near) for (let i = 0; i < 26; i++) { const q = (i % 13) / 12 * 3 - 1.5 + (R() - 0.5) * 0.12, [x, y] = i < 13 ? P(q, 1.74 + R() * 0.1) : P(1.74 + R() * 0.1, q); pen([[x - 3.2, y], [x, y - 0.9], [x + 3.2, y]], 'rgba(226,246,255,.6)', 0.9); }
-  pad(1.56, '#a3997c', 0.3, 1.5); pad(1.51, '#c9bd9c', 0.28);
+  if (near) for (let i = 0; i < 26; i++) { const q = (i % 13) / 12 * 3 - 1.5 + (R() - 0.5) * 0.12, [x, y] = i < 13 ? P(q, 1.78 + R() * 0.08) : P(1.78 + R() * 0.08, q); pen([[x - 3.2, y], [x, y - 0.9], [x + 3.2, y]], 'rgba(226,246,255,.6)', 0.9); }
+  pad(1.64, '#a3997c', 0.3, 1.5); pad(1.59, '#c9bd9c', 0.28);
   spire(-E, -E, r, 60, 30, S, o, { plain: true });
   rampart('L', -E, E, -E + t, t, W, S, { edge: 'far' }); rampart('R', -E, E, -E + t, t, W, S, { edge: 'far' });
   // palácio com torreões que nascem do chão nas quinas
@@ -283,14 +298,14 @@ function castle({ b, team, dark, clock, slits }) {
   const gild = m => pen([m(0, W - 4), m(m.len, W - 4)], GOLD, 1.3);
   rampart('L', -E, E, F, t, W, S, { paint: gild });
   const M = rampart('R', -E, E, F, t, W, S, { paint: gild }), at = y => (E - y) * EDGE_PX;
-  for (const y of [0.3, -0.5]) cloth(M, at(y), W - 5, 9, 16, team, dark, true);
-  if (slits) for (const y of [0, -0.8]) slit(M, at(y), 13);
+  for (const y of [0.36, -0.52]) cloth(M, at(y), W - 5, 9, 16, team, dark, true);
+  if (slits) for (const y of [-0.08, -0.92]) slit(M, at(y), 13);
   ivy(M, at(0.88), 0, 17, 8);
   spire(-E, E, r, 58, 31, S, o); spire(E, -E, r, 58, 31, S, o);
-  const gx = -0.15, gy = E - 0.06;
-  gatehouse(gx, gy, 0.6, 0.16, 31, S, { trim: GOLD, tower: (x, y) => { const q = 0.16; lathe(x, y, [[0, q * 1.18], [6, q], [36, q], [40, q * 1.22], [43, q * 1.22]], S, m => { stones(m, -m.a, m.a, 0, 36, { block: 8 }); pen([-1, -0.5, 0, 0.5, 1].map(a => m(m.a * a, 41.4)), GOLD, 1.7); }); ball(cone(x, y, q * 1.12, 43, 19, SLATE, { rim: GOLD, size: 5, row: 4 }), 1.7); } });
+  const gx = 0.12, gy = E + 0.12;
+  gatehouse(gx, gy, 0.54, 0.14, 31, S, { trim: GOLD, tower: (x, y) => { const q = 0.14; lathe(x, y, [[0, q * 1.18], [6, q], [36, q], [40, q * 1.22], [43, q * 1.22]], S, m => { stones(m, -m.a, m.a, 0, 36, { block: 8 }); pen([-1, -0.5, 0, 0.5, 1].map(a => m(m.a * a, 41.4)), GOLD, 1.7); }); ball(cone(x, y, q * 1.12, 43, 19, SLATE, { rim: GOLD, size: 5, row: 4 }), 1.7); } });
   // ponte de tábuas, na largura do portão
-  const yy = [0, 0.2, 0.4, 0.6, 0.8, 1].map(k => lerp(gy + 0.02, 2.04, k)), br = (x, y) => P(gx + x, y, 2.6 * Math.sin((y - gy) / (2.04 - gy) * Math.PI)), deck = [...yy.map(y => br(-0.23, y)), ...yy.slice().reverse().map(y => br(0.23, y))];
+  const yy = [0, 0.2, 0.4, 0.6, 0.8, 1].map(k => lerp(gy + 0.02, 2.04, k)), br = (x, y) => P(gx - GATE + x, y, 2.6 * Math.sin((y - gy) / (2.04 - gy) * Math.PI)), deck = [...yy.map(y => br(-0.23, y)), ...yy.slice().reverse().map(y => br(0.23, y))];
   shape(deck.map(p => [p[0], p[1] + 2]), '#6b452a', null, 1.9); shape(deck, '#a9784a', () => { for (let y = gy; y < 2.06; y += 0.075) pen([br(-0.3, y), br(0.3, y)], 'rgba(44,22,12,.6)', 0.9); pen(yy.map(y => br(-0.2, y)), '#c99a63', 1.5); pen(yy.map(y => br(0.2, y)), '#c99a63', 1.5); }, 1.4);
   spire(E, E, r, 46, 27, S, o);
   if (near) for (const [x, y] of [[1.74, 0.3], [1.78, 0.44], [1.76, -0.9]]) { const p = P(x, y); oval(p[0], p[1], 3, 1.6, '#5d9a48', 0.9); oval(p[0] + 0.8, p[1] - 0.8, 1, 0.8, '#f4c9d6'); }
