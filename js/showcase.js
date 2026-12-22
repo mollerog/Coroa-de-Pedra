@@ -140,15 +140,16 @@ const carga = (nome, tipo) => ['levando ' + nome, { walking: true, carry: 10, ca
 const pe = [parado, ['andando', { walking: true }, passo(13)]], luta = [...pe, ['atacando', TIRO]];
 const cavalo = [parado, ['galopando', { walking: true }, passo(16)]];
 const mira = ['mirando', { state: 'attack', cooldown: 0 }], tiro = cd => ['atirando', { ...TIRO, cooldown: cd }];
-// Só entram poses que o desenho distingue (a Catapulta e a Bombarda andam sem animação própria)
+// Só entram poses que o desenho distingue
+const roda = ['andando', { walking: true }, () => 0.05];
 const UNIDADES = [
   ['villager', [...pe, ['encarregado', { builder: true }], ['construindo', { working: true, state: 'build' }, golpe(13)]]],
   ['villager', [trabalho('cortando árvore', 'tree', 11), trabalho('minerando', 'gold', 7), trabalho('colhendo frutas', 'berry', 6), trabalho('na Fazenda', 'farm', 9)]],
   ['villager', [carga('comida', 'food'), carga('madeira', 'wood'), carga('ouro', 'gold'), carga('pedra', 'stone')]],
-  ['scout', [parado, ['galopando', { walking: true }, passo(18)], ['atacando', TIRO]]],
+  ['scout', [parado, ['galopando', { walking: true }, passo(16)], ['atacando', TIRO]]],
   ['soldier', luta], ['swordsman', luta], ['champion', luta],
   ['archer', [...pe, mira, tiro(1.4)]],
-  ['crossbow', [...pe, tiro(2.4)]],
+  ['crossbow', [...pe, mira, tiro(2.4)]],
   ['arquebus', [...pe, mira, tiro(2.8)]],
   ['cavalry', [...cavalo, ['atacando', TIRO]]],
   ['horsearcher', [...cavalo, mira, tiro(1.6)]],
@@ -156,8 +157,8 @@ const UNIDADES = [
   ['royalknight', [...cavalo, ['atacando', TIRO]]],
   ['healer', [...pe, ['curando', { working: true }, u => Math.PI / 20]]],
   ['priest', [...pe, ['convertendo', { working: true }, u => Math.PI / 24]]],
-  ['catapult', [['carregada', {}], ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
-  ['bombard', [['parada', {}], ['atirando', TIRO]]],
+  ['catapult', [['carregada', {}], roda, ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
+  ['bombard', [['parada', {}], roda, ['atirando', TIRO]]],
 ];
 const repouso = ['em repouso', {}];
 const navega = (nome, vel) => [nome, { walking: true }, passo(vel)];
