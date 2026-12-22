@@ -92,10 +92,10 @@ test('Debug vitrine abre e troca de era sem erro', async ({ jogo }) => {
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   const rec = await jogo.evaluate(() => { const G = window.game.G, n = t => G.resources.filter(r => r.type === t).length;
     return { tree: n('tree'), gold: n('gold'), stone: n('stone'), berry: n('berry'), stumps: G.stumps.length, rot: G.showcaseLabels.length }; });
-  expect(rec).toEqual({ tree: 40, gold: 12, stone: 12, berry: 8, stumps: 1, rot: 53 });   // 52 + 1 dos Designs antigos (navios e animais têm seção própria)
+  expect(rec).toEqual({ tree: 40, gold: 12, stone: 12, berry: 8, stumps: 1, rot: 54 });   // 52 + 2 dos Designs antigos (navios e animais têm seção própria)
   await jogo.click('#showcaseBar [data-ir="ant"]');
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-  expect(await jogo.evaluate(() => window.game.G.buildings.filter(b => b.look).map(b => [b.type, b.look, b.team]))).toEqual([['temple', 'cupola', 0], ['temple', 'cupola', 1]]);
+  expect(await jogo.evaluate(() => window.game.G.buildings.filter(b => b.look).map(b => [b.type, b.look, b.team]))).toEqual([['keep', 'caixas', 0], ['keep', 'caixas', 1], ['temple', 'cupola', 0], ['temple', 'cupola', 1]]);
 });
 
 test('Debug vitrine: Unidades, Animais e Navios em cada pose, travados', async ({ jogo }) => {
