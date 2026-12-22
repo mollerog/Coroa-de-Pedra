@@ -578,7 +578,8 @@ function economy(ctx) {
   if (done('market')) {
     // vende o que sobra quando falta ouro; compra comida se faltar muito e ouro sobrar
     const rich = R.food > R.wood ? 'food' : 'wood';
-    if (R.gold < 150 && R[rich] > 600 && marketPrice(ME, rich).sell >= 40) marketTrade(ME, rich, 'sell');
+    // Ilhas: o ouro da ilha acaba e a IA não vai buscar nas outras, então vende mais cedo o que está sobrando muito
+    if ((R.gold < 150 && R[rich] > 600 || overseas() && R.gold < 900 && R[rich] > 1800) && marketPrice(ME, rich).sell >= 40) marketTrade(ME, rich, 'sell');
     else if (R.food < 80 && R.gold > 500 && marketPrice(ME, 'food').buy <= 140) marketTrade(ME, 'food', 'buy');
     else if (stoneShort(ctx) > 0 && R.gold > 400 && marketPrice(ME, 'stone').buy <= 140) marketTrade(ME, 'stone', 'buy');
   }
@@ -917,7 +918,9 @@ function maybeAttack(ctx) {
   // Agressiva: leva única com tudo o que pode mandar (nada de grupos pequenos
   // que morrem aos poucos); sem notícia do seu exército, ataca mesmo assim
   // Ilhas: sem Explorador do outro lado não dá para medir a sua força; vai com o grupo do tamanho que ela já mandaria
+  // e, parada há muito tempo, vai com o que tiver (o dobro da sondagem)
   if (d.aggressive || ctx.far) {
+    if (ctx.far && avail >= d.probeSize * 2 && G.time - Math.max(ai.lastAttackAt, d.firstAttackAt) > d.restless) return order(pool, 'main', ctx);
     if (pool.length >= need && (armyPower(pool) >= est.power * courage || est.staleFor >= d.probeAfter)) order(pool, 'main', ctx);
     return;
   }
