@@ -408,7 +408,7 @@ function drawHealthBars(list) {
     const color = e.team ? '#ff5a48' : '#6fdc6a';
     if (e.kind === 'u' && (selected || e.hp < e.maxHp)) {
       const [x, y] = worldToScreen(e.x, e.y);
-      bar(x, y - 33 * z, 20 * z, e.hp / e.maxHp, color);
+      bar(x, y - (DEF[e.type].ship ? 50 : 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
     }
     // Prédios: uma barra por vez sempre que possível.
     //  em obra  -> só a amarela (progresso; a vida sobe junto)

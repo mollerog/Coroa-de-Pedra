@@ -3,7 +3,7 @@
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
 import { CONVERT_CLASSES, DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, TOWER_UP, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
-import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry } from './state.js';
+import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats } from './state.js';
 import { initFog, fogView, fogOn } from './fog.js';
 import { setExplore } from './explorar.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
@@ -48,7 +48,7 @@ function morph(el, src, deep = true) {
   }
   while (a.length > b.length) el.removeChild(el.lastChild);
 }
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', champion: 'Campeões', royalknight: 'Cavaleiros reais' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', champion: 'Campeões', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -296,7 +296,7 @@ function mainActions() {
       list.push({ id: 'convclass:' + k, icon: c.icon, tile: true, cls: on ? 'on' : '', label: c.name, sub: on ? 'alvo atual' : 'converter', title: `Alvo do Sacerdote: ${c.name} — ${c.tip} (T troca)` });
     } else list.push({ id: 'convclass', icon: CONVERT_CLASSES[cur].icon, tile: true, label: mixed ? 'Misto' : CONVERT_CLASSES[cur].name, sub: 'converter', title: `Alvo do Sacerdote: ${mixed ? 'misto (toque para igualar)' : CONVERT_CLASSES[cur].name + ' — ' + CONVERT_CLASSES[cur].tip} · toque para trocar (T)` });
   }
-  if (units.length > 1) {
+  if (units.filter(u => !UNITS[u.type].boat).length > 1) {
     const f = FORMATIONS[prefs.formation];
     list.push({ id: 'formation', icon: 'form_' + prefs.formation, tile: true, label: f.name, sub: 'formação', title: `Formação: ${f.name} (${f.tip}) · toque para trocar (F)` });
   }
@@ -322,13 +322,13 @@ const trainPaused = b => !!b.advancing || (!!b.cityResearch && !!BUILDINGS[b.typ
 function readyActions(b, fix) {
   if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
   if (BUILDINGS[b.type].research) { const l = [...researchActions(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
-  if (['store', 'mill', 'sawmill', 'mine', 'watch', 'library', 'dock', 'tower', 'stonetower'].includes(b.type)) { const l = [...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
+  if (['store', 'mill', 'sawmill', 'mine', 'watch', 'library', 'tower', 'stonetower'].includes(b.type)) { const l = [...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
   const list = BUILDINGS[b.type].train.filter(t => !UNITS[t].age || ageOf(0) >= UNITS[t].age - 1).map(t => {
     const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t);
-    return { id: 'train:' + t, icon: t, tile: true, label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].short || UNITS[t].name, locked: locked || (capped ? eliteText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short ? UNITS[t].name + ' · ' + UNITS[t].strong : UNITS[t].strong,
+    return { id: 'train:' + t, icon: t, tile: true, label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? shipStats(0).name : UNITS[t].short || UNITS[t].name, locked: locked || (capped ? eliteText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short ? UNITS[t].name + ' · ' + UNITS[t].strong : UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
@@ -539,8 +539,8 @@ function singleSelectionHtml(e) {
     const u = UNITS[e.type];
     // Tropas: ataque (com bônus do Ferreiro) e alcance
     const t = G.tech[e.team];
-    const atk = u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
-    const stats = u.siege ? ` · ataque ${u.dmg} (+${u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}${e.cvReady > G.time ? ` · descansando ${Math.ceil(e.cvReady - G.time)} s` : ''}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
+    const atk = u.ship ? shipStats(e.team).dmg : u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
+    const stats = u.siege ? ` · ataque ${u.dmg} (+${u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}${e.cvReady > G.time ? ` · descansando ${Math.ceil(e.cvReady - G.time)} s` : ''}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor && !u.boat ? ' · armadura ' + t.armor : ''}` : '';
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
     return `${head}<small>${e.builder ? 'Encarregado · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }
@@ -576,6 +576,7 @@ function singleSelectionHtml(e) {
 // Estado da unidade em palavras, separando as fases da coleta/obra
 function stateText(u) {
   if (u.type === 'fishboat') return { idle: 'Parado', go: 'Indo ao cardume', fish: `Pescando (${u.carry}/${fishCarry(u.team)})`, back: `Levando ${u.carry} de comida à Doca`, mv: 'Navegando' }[u.bs || 'idle'];
+  if (UNITS[u.type].ship && u.state === 'move') return u.dockTo ? 'Indo à Doca se consertar' : 'Navegando';
   if (u.state === 'gather') {
     if (u.phase === 'drop') return `Levando ${u.carry} de ${RESOURCE_NAMES[u.carryType]}`;
     if (u.phase !== 'work') return 'Indo coletar';

@@ -71,7 +71,7 @@ export function updateIntel() {
     ids.add(u.id);
     if (!aiSees(u.x, u.y)) continue;
     intel.units[u.id] = { t: u.type, x: u.x, y: u.y, at: G.time };
-    if (u.type !== 'villager') intel.armySeenAt = G.time;
+    if (u.type !== 'villager' && !DEF[u.type].boat) intel.armySeenAt = G.time;
   }
   // Esquece o que é velho demais. Unidade que morreu também sai (simplificação:
   // na prática ele quase sempre vê a morte, porque foi ele que matou).
@@ -98,6 +98,6 @@ export function playerEstimate() {
 // Lugares onde ele viu seus aldeões há pouco e sem tropa sua por perto
 export function exposedVillagers(maxAge = 25, guardRadius = 7) {
   const intel = aiOf(ME).intel || newIntel(), list = Object.values(intel.units).filter(s => G.time - s.at <= maxAge);
-  const guards = list.filter(s => s.t !== 'villager');
+  const guards = list.filter(s => s.t !== 'villager' && !DEF[s.t].boat);
   return list.filter(s => s.t === 'villager' && !guards.some(g => Math.hypot(g.x - s.x, g.y - s.y) < guardRadius));
 }

@@ -140,6 +140,7 @@ export function drawShadows(list) {
   for (const [, e] of list) {
     setLiftAt(e.kind === 'u' ? e.x : e.x + (e.size || 1) / 2, e.kind === 'u' ? e.y : e.y + (e.size || 1) / 2, cam.zoom);   // relevo
     if (e.kind === 'u') {
+      if (DEF[e.type].ship) continue;   // na água a sombra vem com o próprio navio
       const [sx, sy] = worldToScreen(e.x, e.y);
       const big = DEF[e.type].mounted || e.type === 'catapult' || e.type === 'bombard' ? 1.5 : 1;
       blob(path, sx, sy, 11 * big, 6 * big, 2.6 * big);

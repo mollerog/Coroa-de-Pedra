@@ -33,6 +33,7 @@ import { toast } from './ui.js';
 import { isMonument } from './monumento.js';
 import { updateIntel, aiKnows, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
 import { tileVisible } from './fog.js';
+import { naval } from './ia-naval.js';
 import { sfx } from './audio.js';
 
 const THINK_INTERVAL = 1;          // segundos entre decisões
@@ -156,7 +157,7 @@ function think(team, dt) {
     d, camp,
     center: { x: camp.x + camp.size / 2, y: camp.y + camp.size / 2 },
     villagers: mine.filter(u => u.type === 'villager'),
-    army: mine.filter(isFighter),
+    army: mine.filter(u => isFighter(u) && !UNITS[u.type].boat),   // as Galés têm o próprio comando (ia-naval.js)
     healers: mine.filter(u => u.type === 'healer'),
     scouts: mine.filter(u => u.type === 'scout'),
     buildings: G.buildings.filter(b => b.team === ME),
@@ -171,6 +172,7 @@ function think(team, dt) {
   if (!underAttack) economy(ctx);
   assignIdleVillagers(ctx);
   rebalanceVillagers(ctx);
+  naval(ctx, ME, pickBuilders, noAttack(d));
   trainUnits(ctx, underAttack);
   scouting(ctx);
   if (!underAttack) { gatherArmy(ctx); maybeAttack(ctx); }
@@ -283,6 +285,7 @@ function assignIdleVillagers(ctx) {
   want.stone = stoneShort(ctx) > 0 ? 0.15 : 0;
   if (want.stone) for (const k of ['food', 'wood', 'gold']) want[k] *= 0.85;
   const count = { food: 0, wood: 0, gold: 0, stone: 0 };
+  if (G.fishOn) count.food += G.units.filter(u => u.team === ME && u.type === 'fishboat').length;   // barco de pesca vale por um aldeão na comida
   for (const u of villagers) if (u.state === 'gather' || u.job) count[GIVES[u.gatherType || u.job?.gatherType]]++;
 
   for (const u of idle) {
@@ -873,7 +876,7 @@ function maybeAttack(ctx) {
   // exigida). Viu seu exército longe da sua base? Aproveita (exige menos).
   let courage = d.courage;
   if (d.opportunist && intel.base && est.staleFor < 20) {
-    const far = Object.values(intel.units).some(s => s.t !== 'villager' && G.time - s.at < 20 && Math.hypot(s.x - intel.base.x, s.y - intel.base.y) > 16);
+    const far = Object.values(intel.units).some(s => s.t !== 'villager' && !UNITS[s.t].boat && G.time - s.at < 20 && Math.hypot(s.x - intel.base.x, s.y - intel.base.y) > 16);
     if (far) courage *= d.opportunist;
   }
   const pool = [...ready].sort((a, b) => (POWER[b.type] || 0) - (POWER[a.type] || 0)).slice(0, Math.min(avail, d.sendMax));

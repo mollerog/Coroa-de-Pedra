@@ -2,13 +2,14 @@
 // COMBATE
 // =====================================================================
 import { CONVERT, DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
-import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp } from './state.js';
+import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp, shipStats } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
 import { elevAt, hasRelief } from './relief.js';
 import { toast } from './ui.js';
 import { raid } from './enemy.js';
+import { shipHit } from './navio.js';
 import { sfx } from './audio.js';
 import { tileVisible, canSee, fogOn } from './fog.js';
 import { worldToScreen } from './camera.js';
@@ -31,8 +32,8 @@ export function teamSees(team, x, y) {
 }
 
 // Barco fica na água: quem está em terra só mira nele se já estiver ao alcance (não há caminho até lá,
-// e a tropa ficaria parada na margem). Prédio (pos sem type) atira pelo próprio alcance.
-const outOfReach = (pos, o) => !!DEF[o.type].boat && !!pos.type && Math.hypot(o.x - pos.x, o.y - pos.y) > rangeOf(pos) + 0.2;
+// e a tropa ficaria parada na margem). Prédio (pos sem type) atira pelo próprio alcance; a Galé navega (navio.js).
+const outOfReach = (pos, o) => !!DEF[o.type].boat && !!pos.type && !DEF[pos.type].ship && Math.hypot(o.x - pos.x, o.y - pos.y) > rangeOf(pos) + 0.2;
 
 // Está sendo convertida por um Sacerdote deste time (conversao.js renova a marca): a luta automática poupa
 export const spared = (team, o) => o.spBy === team && o.spUntil > G.time && o.hp <= o.maxHp * CONVERT.spare;
@@ -84,13 +85,13 @@ export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && 
 // ---------- dano: base + pesquisa + bônus do triângulo - armadura ----------
 const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';
 export function armorOf(target) {
-  return isTroop(target) ? G.tech[target.team].armor : 0;
+  return isTroop(target) && !DEF[target.type].ship ? G.tech[target.team].armor : 0;
 }
 const SIEGE_MELEE_BONUS = 12;   // corpo a corpo desmonta máquina de cerco rápido
 export function attackOf(u, target) {
   const d = DEF[u.type], tech = G.tech[u.team];
-  let dmg = d.dmg;
-  if (u.type !== 'villager' && !d.siege) dmg += d.melee ? tech.melee * 2 : tech.ranged;
+  let dmg = d.ship ? shipStats(u.team).dmg : d.dmg;
+  if (u.type !== 'villager' && !d.siege && !d.ship) dmg += d.melee ? tech.melee * 2 : tech.ranged;
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
   if (target && target.kind === 'b' && d.vsBuilding) dmg += d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
@@ -152,7 +153,8 @@ export function damage(target, amount, source) {
   if (source) source.lastStrike = G.time;   // atacante da IA batendo não conta como travado
   // Revide: soldados parados revidam. Quem marcha para lutar também
   // (mesmo andando ou atacando um prédio): unidade que bate tem prioridade.
-  if (isFighter(target) && source && !source.dead && source.kind === 'u') {
+  if (DEF[target.type].ship) { if (source && source.kind === 'u') shipHit(target, source); }
+  else if (isFighter(target) && source && !source.dead && source.kind === 'u' && !outOfReach(target, source)) {
     const st = stanceOf(target);
     const aggressive = isAggressive(target) || aiTeam(target.team) || (st !== 'hold' && st !== 'none' && !(target.noAlert > G.time));
     const busyWithBuilding = target.state === 'attack' && target.target && target.target.kind === 'b';
@@ -182,13 +184,15 @@ function callForHelp(victim, attacker) {
   for (const o of G.units) {
     if (o.team !== victim.team || !isFighter(o) || o.state !== 'idle' || o === victim) continue;
     if (Math.hypot(o.x - vx, o.y - vy) > HELP_RADIUS) continue;
+    if (DEF[o.type].ship) { shipHit(o, attacker); continue; }
+    if (outOfReach(o, attacker)) continue;
     const st = stanceOf(o);
     if (st === 'none' || st === 'hold' || dropped(o, attacker) || spared(o.team, attacker)) continue;
     engage(o, attacker);
   }
 }
 
-function shootArrow(x0, y0, x1, y1, height = 14) {
+export function shootArrow(x0, y0, x1, y1, height = 14) {
   G.effects.push({ kind: 'arrow', x0, y0, x1, y1, height, t: 0, duration: 0.3 });
   if (audible(x0, y0) || audible(x1, y1)) sfx('arrow');
 }
@@ -215,7 +219,7 @@ function splashAround(u, t, tx, ty, r) {
 }
 
 // Alcance com pesquisas (Arco longo: arqueiro +1)
-export const rangeOf = u => DEF[u.type].rng + ((u.type === 'archer' && cityOn(u.team, 'longbow')) || (u.type === 'catapult' && cityOn(u.team, 'counterweight')) ? 1 : 0);
+export const rangeOf = u => DEF[u.type].ship ? shipStats(u.team).rng : DEF[u.type].rng + ((u.type === 'archer' && cityOn(u.team, 'longbow')) || (u.type === 'catapult' && cityOn(u.team, 'counterweight')) ? 1 : 0);
 
 // Atualiza uma unidade no estado 'attack'
 export function updateAttack(u, dt) {
@@ -270,6 +274,10 @@ export function updateAttack(u, dt) {
     u.repathTimer = 1;
     const goal = t.size ? t : { x: Math.floor(t.x), y: Math.floor(t.y), size: 1 };
     u.path = findPath(u.x, u.y, goal, false, false, u.team);
+    if (!u.path && DEF[t.type].boat && rng > 1.5) {   // barco ao largo (ordem sua): atirador vai à margem, se de lá acertar
+      const p = findPath(u.x, u.y, goal, false, true, u.team), end = p && p[p.length - 1];
+      if (end && Math.hypot(end[0] + 0.5 - t.x, end[1] + 0.5 - t.y) <= rng) u.path = p;
+    }
     if (!u.path) {
       // Sem caminho: se for por causa de muralha, quebra a peça que fica no caminho
       const wall = wallInTheWay(u, goal);

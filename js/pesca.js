@@ -6,7 +6,7 @@
 //   - Cardume: recurso `fish` (350 de comida), finito. Quando falta cardume
 //     na água, outro nasce depois de um tempo sorteado, em OUTRO lugar.
 //   - Barco: só anda na água (busca de caminho própria), pesca ao lado do
-//     cardume e entrega a comida na Doca. A IA não pesca.
+//     cardume e entrega a comida na Doca. A IA só pesca nos mapas de Mar (ia-naval.js).
 // Nada disso vai no save além das entidades: a água grande é recalculada
 // do chão (G.tile) e a hora do próximo cardume é sorteada de novo.
 // =====================================================================
@@ -53,7 +53,7 @@ const okBody = (w, i) => { const l = w.label[i]; return l >= 0 && w.list[l].ok; 
 
 // ---------- cardumes ----------
 const fishAt = (x, y) => { const o = inBounds(x, y) ? G.objectAt[tileIndex(x, y)] : null; return !!o && o.kind === 'r' && o.type === 'fish'; };
-const freeWater = (x, y) => inBounds(x, y) && G.tile[tileIndex(x, y)] === 1 && !G.objectAt[tileIndex(x, y)];
+export const freeWater = (x, y) => inBounds(x, y) && G.tile[tileIndex(x, y)] === 1 && !G.objectAt[tileIndex(x, y)];
 
 // Casa boa para um cardume: água grande, a shoreMin–shoreMax da terra, com 2+ vizinhas livres e sem outro cardume a 2 casas
 function fishSpot(w, x, y) {
@@ -93,7 +93,7 @@ export function initFish() {
 // A cada 2 s: falta cardume em alguma água grande? Sorteia a hora (regrow) e põe um em outro ponto
 let acc = 0;
 export function updateFish(dt) {
-  if (!G.fishOn || G.spectate || G.tutorial) return;
+  if (!G.fishOn || G.showcase || G.tutorial) return;
   acc += dt;
   if (acc < 2) return;
   acc = 0;
@@ -128,7 +128,7 @@ export function dockProblem(x, y, size) {
 }
 // Onde nasce o barco: a casa de água livre mais perto do lote, sem outro barco
 export function launchTile(b) {
-  const boats = G.units.filter(u => u.type === 'fishboat');
+  const boats = G.units.filter(u => UNITS[u.type].boat);
   const cx = b.x + b.size / 2, cy = b.y + b.size / 2;
   const spots = ringWater(b.x, b.y, b.size, 3).filter(([i, j]) => !boats.some(u => Math.floor(u.x) === i && Math.floor(u.y) === j));
   spots.sort((p, q) => Math.hypot(p[0] + 0.5 - cx, p[1] + 0.5 - cy) - Math.hypot(q[0] + 0.5 - cx, q[1] + 0.5 - cy));
@@ -197,7 +197,7 @@ function follow(u, dt) {
 const nextTo = (u, r) => Math.hypot(u.x - (r.x + 0.5), u.y - (r.y + 0.5)) <= 1.6;
 // Casa de destino de outro barco (onde ele está ou aonde vai parar): ninguém mais escolhe essa casa
 const taken = (x, y, self) => G.units.some(o => {
-  if (o === self || o.type !== 'fishboat' || o.dead) return false;
+  if (o === self || !UNITS[o.type].boat || o.dead) return false;
   const end = o.wpath && o.wpath.length ? o.wpath[o.wpath.length - 1] : [Math.floor(o.x), Math.floor(o.y)];
   return end[0] === x && end[1] === y;
 });
@@ -311,22 +311,23 @@ export function updateBoat(u, dt) {
 }
 
 // Barcos não ficam um sobre o outro: se chegam perto demais, se afastam, só para casa de água livre
-const BOAT_GAP = 0.8;
+const BOAT_GAP = 0.8, SHIP_GAP = 1.5;   // Galé tem o casco maior
 function nudge(u, dx, dy, wet) {   // tenta o empurrão inteiro, depois só em x, depois só em y
   if (wet(u.x + dx, u.y + dy)) { u.x += dx; u.y += dy; }
   else if (wet(u.x + dx, u.y)) u.x += dx;
   else if (wet(u.x, u.y + dy)) u.y += dy;
 }
 export function separateBoats(dt) {
-  const boats = G.units.filter(u => u.type === 'fishboat');
+  const boats = G.units.filter(u => UNITS[u.type].boat);
   if (boats.length < 2) return;
   const wet = (x, y) => inBounds(Math.floor(x), Math.floor(y)) && G.tile[tileIndex(Math.floor(x), Math.floor(y))] === 1 && !G.objectAt[tileIndex(Math.floor(x), Math.floor(y))];
   for (let i = 0; i < boats.length; i++) for (let j = i + 1; j < boats.length; j++) {
     const a = boats[i], b = boats[j];
     let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-    if (d >= BOAT_GAP) continue;
+    const gap = UNITS[a.type].ship && UNITS[b.type].ship ? SHIP_GAP : BOAT_GAP;
+    if (d >= gap) continue;
     if (d < 0.001) { dx = (a.id % 2 ? 1 : -1); dy = (b.id % 2 ? 1 : -1); d = Math.hypot(dx, dy); }
-    const push = (BOAT_GAP - d) * 0.5, nx = dx / d * push, ny = dy / d * push;
+    const push = (gap - d) * 0.5, nx = dx / d * push, ny = dy / d * push;
     // quem está parado (pescando) cede menos que quem anda
     const wa = a.bs === 'fish' ? 0.3 : 1, wb = b.bs === 'fish' ? 0.3 : 1;
     nudge(a, -nx * wa, -ny * wa, wet); nudge(b, nx * wb, ny * wb, wet);

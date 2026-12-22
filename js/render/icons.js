@@ -7,7 +7,7 @@
 // Cada ícone vira uma imagem PNG (data URL) de 128×128, gerada uma vez.
 // =====================================================================
 import { DEF, RESOURCES } from '../config.js';
-import { G, cam, view } from '../state.js';
+import { G, cam, view, shipTier } from '../state.js';
 import { ctx, setContext } from './draw.js';
 import { drawUnit, drawResource } from './sprites.js';
 import { drawBuilding } from './buildings.js';
@@ -29,6 +29,7 @@ export const ICONS = {};
 // 'keep' vira o desenho da Base na sua era atual (keep1..keep5)
 export const icon = (name, cls = 'ic') => {
   if (name === 'keep' && G && G.age) name = 'keep' + G.age[0];
+  if (name === 'galley' && G) name = ['galley', 'wargalley', 'galleass'][shipTier(0)];   // o nível atual da sua Galé
   return ICONS[name] ? `<img class="${cls}" src="${ICONS[name]}" alt="" draggable="false">` : '';
 };
 
@@ -70,8 +71,8 @@ function fromSprite(draw, zoom) {
 }
 
 // O mundo (0,0) fica no centro; estas posições caem perto do meio da tela grande
-const unitIcon = type => fromSprite(() => drawUnit({
-  id: 1, type, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
+const unitIcon = (type, tier) => fromSprite(() => drawUnit({
+  id: 1, type, tier, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
   walking: false, working: false, hitFlash: 0, attackAnim: 0, carry: 0,
 }), 4);
 const buildingIcon = (type, era) => {
@@ -571,6 +572,7 @@ const ACTION_ICONS = {
 
 export function buildIcons() {
   for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'archer', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'arquebus', 'fishboat']) ICONS[t] = unitIcon(t);
+  ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { ICONS[k] = unitIcon('galley', tier); });   // também são os ícones das pesquisas da Doca
   // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
   const ICON_ERA = { citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
   for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
