@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
+import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, TOWER_UP, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry } from './state.js';
 import { initFog, fogView, fogOn } from './fog.js';
 import { setExplore } from './explorar.js';
@@ -13,7 +13,7 @@ import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
 import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
-import { reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, unitCap } from './buildings.js';
+import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
 import { rangeOf, isFighter } from './combat.js';
@@ -204,13 +204,15 @@ function cityTiles(b) {
   const list = [], isBase = !!BUILDINGS[b.type].base;
   for (const [t, info] of Object.entries(CITY_TECHS)) {
     const mine = techItems(b), planned = mine.some(it => it.kind === 'city' && it.tech === t);
-    if (!cityAt(b, t) || cityDone(0, t) || planned || ageOf(0) < info.age - 1 || (info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs))) continue;
+    if (!cityAt(b, t) || cityDone(0, t) || planned || ageOf(0) < info.age - 1 || (!info.show && info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs))) continue;
     const busy = cityBusy(0, t), locked = ageLock(0, info.age), cost = cityCost(0, t), working = mine.length > 0;
     const queued = working || !!b.advancing;   // avançando de era conta como ocupada: entra na fila
     const full = queued && (mine.length >= TECH_QUEUE_MAX || t === 'stonewalls');
-    const why = locked || (full ? (t === 'stonewalls' ? (b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com a Base livre') : 'Fila cheia (máximo 3)') : '');
-    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: 'rtile', label: info.short, locked: why, cost, disabled: busy,
-      sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : busy ? 'em outro prédio' : full ? (t === 'stonewalls' ? 'só com a Base livre' : 'fila cheia') : costHtml(cost),
+    // Torre/Balista: a trava diz o que falta (pesquisa anterior, Seteiras na Base, Flechas, Alvenaria)
+    const prior = info.show && !locked ? (info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs) ? `Falta ${CITY_TECHS[info.needs].name}` : '') || needsTechText(0, info) : '';
+    const why = locked || prior || (full ? (t === 'stonewalls' ? (b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com a Base livre') : 'Fila cheia (máximo 3)') : '');
+    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: info.show && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
+      sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : prior ? `${icon('lock', 'ic-r')}requisito` : busy ? 'em outro prédio' : full ? (t === 'stonewalls' ? 'só com a Base livre' : 'fila cheia') : costHtml(cost),
       title: `${info.name} (${info.time} s): ${info.desc}${isBase ? ' A base para de treinar enquanto isso.' : ''}${b.advancing ? ' A Base está avançando de era: entra na fila, já paga e começa quando a era terminar.' : working ? ' Entra na fila e já paga; cancelar devolve tudo.' : ''}` });
   }
   return list;
@@ -311,7 +313,7 @@ const trainPaused = b => !!b.advancing || (!!b.cityResearch && !!BUILDINGS[b.typ
 function readyActions(b, fix) {
   if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
   if (BUILDINGS[b.type].research) { const l = [...researchActions(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
-  if (['store', 'mill', 'sawmill', 'mine', 'watch', 'library', 'dock'].includes(b.type)) { const l = [...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
+  if (['store', 'mill', 'sawmill', 'mine', 'watch', 'library', 'dock', 'tower', 'stonetower'].includes(b.type)) { const l = [...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
@@ -350,7 +352,7 @@ let armed = null;   // { b, until } — 1º toque em Derrubar
 function demolishTile(b) {
   const back = refundOf(b), wall = b.wall || b.gate, ok = armed && armed.b === b && performance.now() < armed.until;
   const pop = DEF[b.type].pop || 0, over = pop && popUsed() > popCap() - pop ? ` · −${pop} pop` : '';
-  return { id: 'demolish', icon: 'cancel', tile: true, cls: ok ? 'main' : '', label: ok ? 'Confirmar?' : 'Derrubar',
+  return { id: 'demolish', icon: 'cancel', tile: true, cls: (ok ? 'main' : '') + (TOWER_UP[b.type] ? ' costw' : ''), label: ok ? 'Confirmar?' : 'Derrubar',
     sub: (Object.keys(back).length ? 'devolve ' + costHtml(back) : wall ? 'abre passagem' : 'não devolve') + over,
     locked: underAttack(b) ? 'Sob ataque: espere o combate acabar para derrubar' : '',
     title: ok ? 'Toque de novo para derrubar' : `Derruba ${wall ? 'esta peça' : 'o prédio'} e devolve ${Math.round(DEMOLISH.refund * 100)}% do custo × vida${wall ? '' : ' (toque duas vezes)'} — tecla Delete${pop ? '. A população máxima cai ' + pop : ''}` };

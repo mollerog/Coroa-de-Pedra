@@ -201,7 +201,9 @@ export function techProblem(b, kind, id) {
     if (busy && id === 'stonewalls') return b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com o prédio livre';
     const lock = ageLock(b.team, info.age);
     if (lock) return lock;
-    if (info.needs && !cityDone(b.team, info.needs) && !inOwnQueue(b, 'city', info.needs)) return 'Falta a pesquisa anterior';
+    if (info.needs && !cityDone(b.team, info.needs) && !inOwnQueue(b, 'city', info.needs)) return `Falta ${CITY_TECHS[info.needs].name}`;
+    const need = needsTechText(b.team, info);
+    if (need) return need;
     cost = cityCost(b.team, id);
   }
   if (!canAfford(cost, b.team)) return (b.team === 0 && missingText(cost)) || 'Recursos insuficientes';
@@ -708,6 +710,11 @@ export function cityCost(team, t) {
 }
 
 // Onde se pesquisa: 'base' (Base/acampamento) ou o tipo do prédio (ex.: 'store')
+// Pré-requisito vindo do Ferreiro/Cantaria (`needsTech`: { tecnologia: nível }). '' = cumprido; senão o que falta
+export function needsTechText(team, info) {
+  for (const [t, lvl] of Object.entries(info.needsTech || {})) if ((G.tech[team][t] || 0) < lvl) return `Falta ${TECHS[t].name} ${lvl}`;
+  return '';
+}
 export const cityAt = (b, t) => CITY_TECHS[t].at === 'base' ? !!DEF[b.type].base : b.type === CITY_TECHS[t].at;
 // Já está sendo pesquisada em algum prédio do time?
 export const cityBusy = (team, t) => G.buildings.some(o => o.team === team && !o.dead && inOwnQueue(o, 'city', t));
@@ -716,6 +723,7 @@ export function startCity(b, t) {
   if (!info || !cityAt(b, t) || b.progress < 1 || b.advancing || b.cityResearch || b.research || cityDone(b.team, t) || cityBusy(b.team, t)) return false;
   if (ageLock(b.team, info.age)) return false;
   if (info.needs && !cityDone(b.team, info.needs)) return false;
+  if (needsTechText(b.team, info)) return false;
   const cost = cityCost(b.team, t);
   if (!canAfford(cost, b.team)) return false;
   pay(cost, b.team);
