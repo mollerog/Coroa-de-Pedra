@@ -64,7 +64,7 @@
 - **Obra prioritária:** uma por time. Quem fica livre vai para ela antes de qualquer outra; se ninguém estiver construindo, chama até 3 aldeões.
 - **Cancelar obra** (botão ou Delete): devolve a parte do custo que falta construir. Num portão em obra, a peça de muralha que estava embaixo volta, com a vida que tinha (de pedra, se Muralhas de pedra terminou nesse meio tempo).
 - Unidade inimiga no lote impede a fundação. As suas, se estiverem em cima, saem para a casa livre mais perto que alcançam a pé (sem atravessar muralha, prédio, água ou portão alheio); no empate, para o lado da própria Base. Sem casa alcançável, a colocação é recusada sem gastar nada. Ver também as regras de colocação em `02-construcoes.md` (terreno explorado e 8 casas da Base inimiga).
-- **Profissões:** botão Profissão com aldeões selecionados: **Coletor** (padrão de todos), **Construtor** ou **Caçador**, uma por vez. O ícone do botão mostra a atual; o painel Aldeões conta e seleciona cada grupo. Tabela `JOBS` em `config.js`.
+- **Profissões:** botão Profissão com aldeões selecionados: **Coletor** (padrão de todos), **Construtor**, **Caçador** ou **Domesticador**, uma por vez. O Domesticador nunca sai sozinho: ele é o chamado quando você toca num elefante e manda Domesticar. O ícone do botão mostra a atual; o painel Aldeões conta e seleciona cada grupo. Tabela `JOBS` em `config.js`.
 - **Caçador:** caça sozinho bichos pacíficos e coleta a carcaça. Ver [10-caca.md](10-caca.md).
 - **Construtor** (antes Encarregado): constrói fundações e conserta prédios sozinho, a até 10 casas das suas construções, só quando não houve dano há 10 s e não tem inimigo a menos de 8 casas. Ele larga o conserto se o inimigo chegar. Não posiciona prédios.
 
@@ -136,7 +136,7 @@ mínimo 1
 - Cada vez que o Sacerdote apanha, perde 25% do progresso. Alvo fora do alcance: a barra escorre e ele vai atrás. Alvo fora da vista: cancela.
 - **Proteção:** o tempo se multiplica: Devoção ×1,5, Devoção II ×2, **terra consagrada** (unidade a até 8 casas do próprio Templo ou Capela prontos) ×2. Fervor de quem converte: ×0,75. O círculo dourado aparece ao selecionar ou colocar Templo e Capela.
 - A unidade troca de time com a vida que tinha, mesmo com a população cheia. Depois o Sacerdote descansa **20 s**.
-- **Imunes:** Monge, Sacerdote, Explorador, Campeão, Cavaleiro real, Barco de pesca e toda construção.
+- **Imunes:** Elefante domesticado, Monge, Sacerdote, Explorador, Campeão, Cavaleiro real, Barco de pesca e toda construção.
 
 ## Muralhas e portões
 

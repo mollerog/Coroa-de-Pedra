@@ -37,6 +37,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Oficina de cantaria (`masonry`) | Militar | III | 150 madeira + 100 pedra | 25 | 500 | 2×2 | — | 5 |
 | Capela (`chapel`) | Militar | III | 100 madeira + 80 pedra | 25 | 500 | 2×2 | — | 6 |
 | Templo (`temple`) | Militar | IV | 200 madeira + 200 pedra + 100 ouro | 40 | 700 | 3×3 | — | 5 |
+| Cercado (`corral`) | Militar | III | 250 madeira + 50 pedra | 35 | 600 | 5×5 | — | 6 |
 | Oficina de cerco (`siege`) | Militar | IV | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 5 |
 | Cidadela (`citadel`) | Militar | IV | 300 madeira + 300 pedra + 150 ouro | 70 | 2000 | 6×6 | — | 9 |
 
@@ -145,6 +146,13 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 ### Oficina de cerco
 - Era IV. Treina **Catapulta** (Era IV) e **Bombarda** (Era V). Pesquisa: Contrapeso (Era V).
 - **Pré-requisito:** Ferreiro pronto (`req` em `BUILDINGS`).
+
+### Cercado
+- Era III. Guarda até **5 elefantes domesticados** (aparecem no pátio); com ele cheio, os outros esperam do lado de fora. Sem limite de Cercados.
+- Na Era IV treina o **Elefante de guerra**: cada treino gasta 1 guardado, que sai do Cercado como tropa quando o treino termina.
+- Pesquisas: Adestramento (III), Elefante encouraçado (IV), Elefante real (V).
+- Se cair ou for derrubado, os guardados ficam soltos no lugar, ainda seus.
+- Não aparece no menu em partida sem caça (Nenhuma) nem no Debug IAs.
 
 ### Templo
 - Era IV, exige a **Capela pronta**, no máximo 2. Treina o **Sacerdote** (converte inimigos). Não cura sozinho. Pesquisas: Fervor e Devoção (Era IV), Devoção II (Era V). Até 8 casas dele (e da Capela), converter uma unidade sua leva o dobro do tempo. A IA só constrói no Difícil e nos modos de teste.

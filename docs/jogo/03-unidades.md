@@ -18,6 +18,8 @@
 | Lanceiro a cavalo (`lancer`) | Estábulo | IV | 70 comida + 60 ouro | 22 | 100 | 2,4 | 6 (+18 na carga) | 1 | 1,3 | 7 | — |
 | Campeão (`champion`) | Cidadela | IV | 140 comida + 160 ouro | 35 | 220 | 1,65 | 13 | 1 | 1,0 | 7 | +6 vs Arqueiro, Besteiro e Arcabuzeiro |
 | Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro e Arqueiro a cavalo |
+| Elefante de guerra (`warelephant`) | Cercado | IV | 200 comida + 100 ouro + 1 domesticado | 35 | 340 | 1,2 | 14 | 1 | 1,8 | 7 | pisão: metade do dano a até 1 casa do alvo |
+| Elefante domesticado (`tameelephant`) | (domesticar) | III | — | — | 300 | 1,1 | 0 | — | — | 5 | — |
 | Galé (`galley`) | Doca | II | 130 madeira | 20 | 110 | 2,2 | 8 | 5 | 1,8 | 8 | — |
 | Catapulta naval (`siegeship`) | Doca | IV | 220 madeira + 120 ouro | 36 | 150 | 1,5 | 10 (+90 em prédio) | 7 | 4,5 | 8 | área 1,2 casa (metade do dano) |
 | Transporte (`transport`) | Doca | III | 150 madeira | 25 | 140 | 2,0 | 0 | — | — | 7 | leva 10 (20 e 30 com pesquisa) |
@@ -27,7 +29,7 @@
 | Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
 | Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |
 
-Todas ocupam **1 de população**.
+Todas ocupam **1 de população**, menos o Elefante de guerra (**3**) e o domesticado (**0**).
 
 ## O triângulo e os contras
 
@@ -56,6 +58,9 @@ A pesquisa é feita no prédio que treina a tropa e vale para o time todo, inclu
 | | Besteiro pesado (`heavycrossbow`) | IV | 60 | 14 | 5 |
 | Cavaleiro | (início) | III | 90 | 7 | 1 |
 | | Cavaleiro pesado (`barding`) | IV | 125 | 8 | 1 |
+| Elefante de guerra | (início) | IV | 340 | 14 | 1 |
+| | Elefante encouraçado (`elearmor`) | IV | 425 | 14 | 1 |
+| | Elefante real (`tusks`) | V | 425 | 18 | 1 |
 
 Tropa convertida pelo Sacerdote passa ao nível do novo dono, com a mesma % de vida. Não evoluem: Arcabuzeiro, Arqueiro a cavalo, Lanceiro a cavalo e as elites.
 
@@ -138,6 +143,12 @@ Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais
 
 ### Sacerdote
 Não luta. Converte sozinho uma unidade inimiga por vez para o seu time, da classe que você escolher (ver Conversão em 01) e cura 2 de vida por segundo. **No máximo 2 vivos por time**, contando a fila.
+
+### Elefante domesticado
+Só anda e obedece: não luta, não é convertido e pode ser morto. Leve-o ao Cercado (selecione-o e clique no Cercado). Ver Domesticar em 10.
+
+### Elefante de guerra
+Lento e forte contra grupos: o pisão fere quem está em volta do alvo. Conta como **montado**, então Lanceiro (e Arcabuzeiro, Balista) tem bônus contra ele. No Transporte ocupa 3 lugares, como uma máquina de cerco. Lutas simuladas com o mesmo gasto (1500 de cada lado, campo aberto, Ferreiro 2, 10 lutas): vence Espadachim, Arqueiro, Besteiro, Cavaleiro, Lanceiro a cavalo e Campeão 10 em 10; perde para Lanceiro e Arqueiro a cavalo 10 em 10, mesmo no nível máximo. A conta não inclui o trabalho de domesticar.
 
 ### Catapulta
 Destrói prédios (+55) e acerta grupos (metade do dano a até 1,2 casa do alvo). Indefesa de perto. Contrapeso: alcance 7 → 8. A sua, parada, só atira no que está ao alcance, prédio primeiro.

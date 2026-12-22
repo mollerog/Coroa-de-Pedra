@@ -87,6 +87,17 @@ Grupos por 48×48 no Normal (`WILDLIFE` em `config.js`). Mapas de Mar usam a lin
 - **Caçador:** profissão do aldeão (botão Profissão; uma por vez). Parado, procura a carcaça mais perto (até 16 casas) e, sem ela, uma presa **pacífica** à vista; não ataca reativo nem agressivo sozinho e espera se há lobo a menos de 8 casas da presa.
 - **IA:** Normal e Difícil marcam 1 (Normal) ou 2 (Difícil) caçadores quando veem presa pacífica a menos de 34 casas da Base e têm 8+ aldeões; sem presa, voltam ao trabalho. Fácil não caça. A tropa da IA enfrenta lobo como qualquer ameaça.
 
+## Domesticar
+
+Vale para o animal que tiver `tame` em `ANIMALS` (`{ time, unit, age }`); hoje, só o elefante. Código em `js/domesticar.js`.
+
+- **Ordem:** com só aldeões selecionados, clicar no elefante manda **domesticar** (Era III). O botão **Atacar** vale para um toque e volta. Vários aldeões: um por elefante do grupo.
+- **Pelo animal:** selecione o elefante e use **Domesticar**: vai o Domesticador livre mais perto; sem ele, o aldeão parado mais perto; com todos ocupados, avisa.
+- **Barra:** 20 s encostado nele (12 s com Adestramento). O elefante para enquanto isso. Se o aldeão apanha, perde 25% do progresso; animal bravo ou longe, a barra escorre. Se ele sair da vista, o aldeão vai ao último lugar em que foi visto.
+- **Depois:** o elefante fica com as cores do time e a mesma parte da vida, ocupa 0 de população e espera a sua ordem. O aldeão volta para o que coletava.
+- **Cercado:** selecione o domesticado e clique no Cercado (ver 02).
+- **IA:** Normal quer até 2 e Difícil até 4 (`elephants` em `DIFFICULTY`), a partir da Era III e só com elefante que ela viu. Na prática é raro: nas simulações de 35 min no Difícil, sem ninguém atacar, o primeiro Elefante de guerra saiu entre 20 e 33 min. Fácil não usa.
+
 ## Debug
 
 Debug mestre, menu de pausa: "Caça (Debug mestre)": gerar qualquer um deles no meio da tela, e Matar todos. Debug vitrine: botão Animais, com todos os bichos travados em cada pose (parado, pastando ou em pé, andando, correndo, atacando) e a carcaça em cinco estados.

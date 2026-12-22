@@ -286,6 +286,7 @@ button.tile small { white-space: nowrap; }
 #selRow { height: 36px; align-items: center; }
 #selection { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; min-height: 0; height: 36px; align-items: center; }
 #selection small { flex-basis: auto; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+#selection > b, #selection > .hp, #selection > .hpn { flex: none; }   /* no celular o texto comprido espremia o nome */
 .chip { flex: none; min-height: 34px; height: 34px; }
 #actions { flex-wrap: nowrap; overflow: hidden; gap: 5px; }
 
