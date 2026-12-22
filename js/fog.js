@@ -106,7 +106,7 @@ export const tileSeen = (x, y) => !fogOn() || at(G.fog.seen, x, y);
 // é a lembrança, ver memories). Recursos: se alguma casa já foi vista.
 export function canSee(e) {
   if (!fogOn() || e.team === (G.fog.team || 0)) return true;
-  if (e.kind === 'u') return tileVisible(e.x, e.y);
+  if (e.kind === 'u' || e.kind === 'a') return tileVisible(e.x, e.y);
   if (e.kind === 'b') return e.ghost ? true : lotVisible(e);
   for (let j = e.y; j < e.y + e.size; j++) for (let i = e.x; i < e.x + e.size; i++) if (at(G.fog.seen, i, j)) return true;
   return false;

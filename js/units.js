@@ -3,7 +3,7 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
-import { STANCE, DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL } from './config.js';
+import { STANCE, DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed, monBonus } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
@@ -17,6 +17,7 @@ import { hint } from './dicas.js';
 import { isMonument, announceMonument } from './monumento.js';
 import { updateScout } from './explorar.js';
 import { updateBoat } from './pesca.js';
+import { hunterJob, startHunt } from './fauna.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
@@ -54,6 +55,15 @@ export function updateUnit(u, dt) {
     case 'build':  updateBuild(u, dt); break;
     case 'attack': updateAttack(u, dt); break;
     case 'heal':   updateHeal(u, dt); break;
+  }
+  // Caçador: parado, procura carcaça ou presa pacífica perto, a cada 1 s
+  if (u.hunter && u.state === 'idle') {
+    u.hunterTimer = (u.hunterTimer || 0) - dt;
+    if (u.hunterTimer <= 0) {
+      u.hunterTimer = 1;
+      const job = hunterJob(u);
+      if (job) { if (job.kind === 'gather') startGather(u, job.target); else startHunt(u, job.target); }
+    }
   }
   // Encarregado de obras: procura obra/conserto a cada 1 s quando está
   // coletando ou parado (não interrompe uma ordem de andar sua)
@@ -168,6 +178,7 @@ function accessibleNear(u, r) {
 export function startGather(u, resource) {
   resource = accessibleNear(u, resource);
   u.state = 'gather';
+  u.hunting = false;
   u.buildQueue = null;            // ordem nova: esquece a fila de obras
   u.gatherType = resource.type;   // 'tree', 'gold', 'berry' ou 'farm'
   u.target = resource;
@@ -272,16 +283,18 @@ function stopNoResources(u) {
   u.state = 'idle';
   if (u.team === 0 && G.time - (G.noResourceToastAt ?? -99) > 6) {
     G.noResourceToastAt = G.time;
-    const food = u.gatherType === 'farm' || u.gatherType === 'berry';
+    const food = u.gatherType === 'farm' || u.gatherType === 'berry', hunt = u.gatherType === 'carcass';
     const what = u.gatherType === 'farm' ? 'fazenda livre' : RESOURCE_NAMES[RESOURCES[u.gatherType].gives];
     const n = G.units.filter(v => v.team === 0 && v.type === 'villager' && (v.state === 'idle' || v === u)).length;
+    if (hunt && u.hunter) return;
+    if (hunt) { toast(`${n > 1 ? n + ' aldeões parados' : 'Aldeão parado'}: acabou a carne por perto (marque Caçador para caçar sozinho)`, 1); return; }
     hint('noresource');
     toast(`${n > 1 ? n + ' aldeões parados' : 'Aldeão parado'}: acabou ${what} por perto${food ? ' · construa Fazendas (cada uma ocupa 1 aldeão)' : ''}`, 1);
   }
 }
 
 // Carga e ritmo de coleta (pesquisas da cidade e Mina na jazida)
-export const carryCap = team => CARRY_CAPACITY + (cityOn(team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cityOn(team, 'cart') ? WHEELBARROW.carry : 0);
+export const carryCap = (team, r) => (CARRY_CAPACITY + (cityOn(team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cityOn(team, 'cart') ? WHEELBARROW.carry : 0)) * (r && r.type === 'carcass' ? FAUNA.carry : 1);   // carne: carga maior (FAUNA.carry)
 export function gatherSpeed(u, r, info) {
   let k = 1;
   if (!isFarm(r)) for (const [t, f] of GATHER_TECH[info.gives] || []) if (cityOn(u.team, t)) k *= f;
@@ -390,7 +403,7 @@ function updateGather(u, dt) {
   if (!isDeep(r)) r.amount--;   // a mina profunda nunca acaba
   if (!isDeep(r) && cheat(isFarm(r) ? 'farm' : r.type, u.team)) r.amount = 0;   // Debug mestre: acaba no 1º golpe
   if (r.amount <= 0 && !isDeep(r)) { if (isFarm(r)) farmExhausted(r); else removeResource(r); }
-  if (u.carry >= carryCap(u.team)) { u.phase = 'drop'; u.dropOff = null; u.path = null; }
+  if (u.carry >= carryCap(u.team, r)) { u.phase = 'drop'; u.dropOff = null; u.path = null; }
 }
 
 // ---------------------------------------------------------------------

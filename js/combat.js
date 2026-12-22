@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
+import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -9,6 +9,8 @@ import { kill } from './entities.js';
 import { elevAt, hasRelief } from './relief.js';
 import { toast } from './ui.js';
 import { raid } from './enemy.js';
+import { animalHurt, afterKill } from './fauna.js';
+import { startGather } from './units.js';
 import { sfx } from './audio.js';
 import { tileVisible, canSee, fogOn } from './fog.js';
 import { worldToScreen } from './camera.js';
@@ -50,6 +52,17 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
     if (o.team === team || o.dead || o.id === skipId || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
     const d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
     if (d < bestD) { bestD = d; best = o; }
+  }
+  const w = nearestWild(pos, team, bestD, skipId);   // bicho agressivo à vista também é ameaça (pacífico e reativo nunca)
+  return w || best;
+}
+// Animal agressivo (lobo) que o time vê, dentro do raio
+export function nearestWild(pos, team, radius, skipId = 0) {
+  let best = null, bestD = radius;
+  for (const a of G.fauna || []) {
+    if (a.dead || a.id === skipId || ANIMALS[a.type].cat !== 'aggressive' || !teamSees(team, a.x, a.y)) continue;
+    const d = Math.hypot(a.x - pos.x, a.y - pos.y);
+    if (d < bestD) { bestD = d; best = a; }
   }
   return best;
 }
@@ -142,9 +155,10 @@ export function damage(target, amount, source) {
   target.hitFlash = 0.15;
   target.lastHit = G.time;   // reparo e cura da Capela esperam o combate acabar
   if (source) source.lastStrike = G.time;   // atacante da IA batendo não conta como travado
+  if (target.kind === 'a') animalHurt(target, source);   // caça: foge, revida ou chama o bando (fauna.js)
   // Revide: soldados parados revidam. Quem marcha para lutar também
   // (mesmo andando ou atacando um prédio): unidade que bate tem prioridade.
-  if (isFighter(target) && source && !source.dead && source.kind === 'u') {
+  if (isFighter(target) && source && !source.dead && (source.kind === 'u' || source.kind === 'a')) {
     const st = stanceOf(target);
     const aggressive = isAggressive(target) || aiTeam(target.team) || (st !== 'hold' && st !== 'none' && !(target.noAlert > G.time));
     const busyWithBuilding = target.state === 'attack' && target.target && target.target.kind === 'b';
@@ -158,7 +172,7 @@ export function damage(target, amount, source) {
     }
   }
   // Pedido de ajuda: militares parados perto de quem apanhou vão socorrer
-  if (source && !source.dead && source.kind === 'u' && source.team !== target.team) callForHelp(target, source);
+  if (source && !source.dead && (source.kind === 'u' || source.kind === 'a') && source.team !== target.team && target.kind !== 'a') callForHelp(target, source);
   if (target.team === 0 && source && source.team === 1) {
     // Guarda onde foi o ataque (para o botão "Ir até o ataque" e o minimapa)
     const x = target.size ? target.x + target.size / 2 : target.x, y = target.size ? target.y + target.size / 2 : target.y;
@@ -213,7 +227,13 @@ export const rangeOf = u => DEF[u.type].rng + ((u.type === 'archer' && cityOn(u.
 export function updateAttack(u, dt) {
   if (DEF[u.type].support) { u.state = 'idle'; u.target = null; u.path = null; return; }   // curandeiro não ataca
   const t = u.target;
+  if (t && t.dead && t.kind === 'a' && u.hunting) {   // caça abatida: o aldeão vai coletar a carcaça
+    const r = afterKill(u, t);
+    u.hunting = false;
+    if (r) { startGather(u, r); return; }
+  }
   if (!t || t.dead) { endFight(u); return; }
+  if (t.kind === 'a' && Math.hypot(u.x - t.x, u.y - t.y) > 16) { endFight(u); return; }   // a caça fugiu longe: desiste
   const d = DEF[u.type], dist = distanceTo(u, t), rng = rangeOf(u);
   const tx = t.size ? t.x + t.size / 2 : t.x, ty = t.size ? t.y + t.size / 2 : t.y;
 
@@ -325,7 +345,7 @@ export function updateBuildingDefense(b, dt) {
   const center = { x: b.x + b.size / 2, y: b.y + b.size / 2 };
   const r = d.rng + (cityOn(b.team, 'arrowslits') ? 1 : 0) + 1.5;   // Seteiras: +1
   // Torre, Balista e Base só atiram no que o dono vê agora (decisão de 14/12)
-  const e = d.heavy ? heavyTarget(center, b.team, r) : nearestEnemy(center, b.team, r, true);
+  const e = (d.heavy ? heavyTarget(center, b.team, r) : nearestEnemy(center, b.team, r, true)) || nearestWild(center, b.team, r);
   if (!e) return;
   b.cooldown = d.cd;
   shootArrow(center.x, center.y, e.x, e.y, d.heavy ? 60 : 40);

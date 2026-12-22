@@ -18,6 +18,18 @@ export function unitAtScreen(sx, sy, team, radius = 20) {
   return best;
 }
 
+// Animal (caça) mais perto do ponto da tela
+export function animalAtScreen(sx, sy, radius = 22) {
+  let best = null, bestD = radius * Math.max(cam.zoom, 0.8);
+  for (const a of G.fauna || []) {
+    if (a.dead || !canSee(a)) continue;
+    const [px, py] = worldToScreenH(a.x, a.y);
+    const d = Math.hypot(px - sx, py - 8 * cam.zoom - sy);
+    if (d < bestD) { bestD = d; best = a; }
+  }
+  return best;
+}
+
 // Construção ou recurso no ponto da tela. Testa também um pouco abaixo,
 // porque construções são altas e o clique pode cair no telhado.
 export function objectAtScreen(sx, sy) {
@@ -34,7 +46,7 @@ export function objectAtScreen(sx, sy) {
   return null;
 }
 
-export const entityAtScreen = (sx, sy, radius) => unitAtScreen(sx, sy, undefined, radius) || objectAtScreen(sx, sy);
+export const entityAtScreen = (sx, sy, radius) => unitAtScreen(sx, sy, undefined, radius) || animalAtScreen(sx, sy, radius) || objectAtScreen(sx, sy);
 
 const onScreen = u => {
   const [x, y] = worldToScreenH(u.x, u.y);

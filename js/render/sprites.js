@@ -12,6 +12,7 @@ import { drawCached } from './cache.js';
 import { shade } from './palette.js';
 import { rng } from './materials.js';
 import { treeKind, treeShape, goldStage } from './flora.js';
+import { drawCarcass } from './fauna-art.js';
 
 const SKIN = '#e3b98f';
 const CARRY_COLORS = { wood: '#8a5a2b', gold: '#f0c23a', stone: '#9d9a92', food: '#cc3b35' };
@@ -38,6 +39,7 @@ export function drawResource(r) {
   if (r.type === 'stone') drawStoneMine(r);
   if (r.type === 'berry') drawBerryBush(r);
   if (r.type === 'fish') drawFish(r);
+  if (r.type === 'carcass') drawCarcass(r);
   ctx.restore();
 }
 
@@ -45,7 +47,7 @@ export function drawResource(r) {
 // frutas: quantos cachos sobram). Todas as árvores iguais usam a mesma imagem.
 const RES_BOX = { tree: [28, 64, 28, 12], gold: [22, 30, 22, 10], stone: [22, 30, 22, 10], berry: [18, 24, 18, 9] };
 export function drawResourceCached(r) {
-  if (!style.cache || r.type === 'fish') return drawResource(r);   // cardume se mexe: fora do cache
+  if (!style.cache || r.type === 'fish' || r.type === 'carcass') return drawResource(r);   // cardume se mexe e carcaça estraga: fora do cache
   let v = '';
   if (r.type === 'tree') { const k = treeKind(r); v = k.species + k.v; }
   else if (r.type === 'gold' || r.type === 'stone') v = ((r.x + r.y) & 1) + '' + goldStage(r.amount);

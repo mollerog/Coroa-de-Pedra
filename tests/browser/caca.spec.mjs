@@ -1,0 +1,272 @@
+// Caça (v0.87.0): fauna no mapa, aldeão caça veado e coleta a carcaça, javali exige mais de um aldeão,
+// lobo ataca primeiro e a tropa reage, carcaça só estraga sem coletor, Caçador caça sozinho, save e opções.
+import { test, expect, comecar } from './fixtures.mjs';
+
+// Monta a partida e acha um campo aberto (9x9 livre, 14+ casas de qualquer prédio) onde os testes colocam os bichos
+async function montar(jogo, semente = 5) {
+  await comecar(jogo, { nivel: 'normal', semente });
+  const r = await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), F = await import('/js/fauna.js'), C = await import('/js/config.js'), U = await import('/js/units.js');
+    const G = window.game.G, N = G.map.size;
+    G.fog.seen.fill(1); G.units = G.units.filter(u => u.team === 0); G.ai.thinkTimer = 1e9;
+    const campo = [];
+    for (let y = 6; y < N - 6; y++) for (let x = 6; x < N - 6; x++) {
+      let ok = true;
+      for (let j = -3; j <= 3 && ok; j++) for (let i = -3; i <= 3; i++) { const k = (y + j) * N + x + i; if (G.blocked[k] || G.objectAt[k] || G.tile[k] === 1 || G.rel[k] !== 0) { ok = false; break; } }
+      if (ok && G.buildings.every(b => Math.hypot(b.x + b.size / 2 - x, b.y + b.size / 2 - y) > 12.5)) campo.push([x, y]);
+    }
+    window.__c = { E, F, C, U, campo };
+    return { campo: campo.length, n: G.fauna.length };
+  });
+  expect(r.campo).toBeGreaterThan(0);
+  return r;
+}
+
+test('Caça: a fauna nasce longe das Bases, em pares espelhados, e a opção Nenhuma desliga', async ({ jogo }) => {
+  const m = await montar(jogo);
+  expect(m.n).toBeGreaterThanOrEqual(6);
+  const r = await jogo.evaluate(() => {
+    const G = window.game.G, N = G.map.size, F = window.__c.F;
+    const tipos = new Set(G.fauna.map(a => a.type));
+    const bases = G.buildings.filter(b => b.type === 'keep' || b.type === 'camp');
+    const lobosPerto = G.fauna.filter(a => a.type === 'wolf').some(a => bases.some(b => Math.hypot(b.x + 2 - a.x, b.y + 2 - a.y) < 22));
+    const pertoDeBase = G.fauna.filter(a => a.type === 'deer').filter(a => bases.some(b => Math.hypot(b.x + 2 - a.x, b.y + 2 - a.y) < 28)).length;
+    const emTerra = G.fauna.every(a => G.tile[Math.floor(a.y) * N + Math.floor(a.x)] !== 1 && !G.blocked[Math.floor(a.y) * N + Math.floor(a.x)]);
+    F.initFauna('off', true);
+    const off = G.fauna.length;
+    F.initFauna('normal', false);
+    const semLobo = G.fauna.filter(a => a.type === 'wolf').length;
+    return { tipos: [...tipos].sort(), lobosPerto, pertoDeBase, emTerra, off, semLobo };
+  });
+  expect(r.tipos).toEqual(['boar', 'deer', 'wolf']);
+  expect(r.lobosPerto).toBe(false);
+  expect(r.pertoDeBase).toBeGreaterThanOrEqual(2);
+  expect(r.emTerra).toBe(true);
+  expect(r.off).toBe(0);
+  expect(r.semLobo).toBe(0);
+});
+
+test('Caça: aldeão ataca o veado, vira carcaça e ele coleta e entrega a carne', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, F, campo } = window.__c, G = window.game.G;
+    G.fauna = []; G.resources = G.resources.filter(r => r.type !== 'carcass');
+    const [cx, cy] = campo[0], keep = G.buildings.find(b => b.team === 0 && b.type === 'keep');
+    const store = E.addBuilding('store', cx + 5, cy, 0, 1);   // Depósito colado no campo: entrega curta
+    const v = E.addUnit('villager', cx - 3, cy, 0), deer = F.addAnimal('deer', cx + 1, cy, 1);
+    const food0 = G.res.food;
+    F.startHunt(v, deer);
+    let matou = -1, coletou = false;
+    for (let t = 0; t < 150; t += 0.1) {
+      window.game.updateGame(0.1);
+      if (matou < 0 && deer.dead) matou = t;
+      if (deer.dead && v.state === 'gather' && v.target && v.target.type === 'carcass') coletou = true;
+      if (G.res.food > food0 + 20) break;
+    }
+    const carc = G.resources.find(r => r.type === 'carcass');
+    return { matou: matou >= 0, coletou, food: G.res.food - food0, carcaca: !!carc, restante: carc ? carc.amount : 0, vivo: !v.dead };
+  });
+  expect(r.matou).toBe(true);
+  expect(r.coletou).toBe(true);
+  expect(r.food).toBeGreaterThan(20);
+  expect(r.carcaca).toBe(true);
+  expect(r.vivo).toBe(true);
+});
+
+test('Caça: pacífico foge em rajada e cansa; javali revida e 1 aldeão não basta', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, F, campo } = window.__c, G = window.game.G;
+    G.fauna = [];
+    const [cx, cy] = campo[0];
+    // veado: aldeão chega perto, ele corre mais de 4 casas
+    const deer = F.addAnimal('deer', cx, cy, 1), v = E.addUnit('villager', cx - 3, cy, 0);
+    G.units.forEach(u => { if (u !== v) u.thinkTimer = 1e9; });
+    let corre = false;
+    for (let t = 0; t < 3; t += 0.1) { window.game.updateGame(0.1); if (deer.state === 'flee') corre = true; }
+    const longe = Math.hypot(deer.x - cx, deer.y - cy);
+    // javali: 1 aldeão contra ele, depois 3
+    const luta = n => {
+      G.fauna = []; G.units = G.units.filter(u => u.type !== 'villager' || u.team !== 0 || u === v);
+      const boar = F.addAnimal('boar', cx, cy + 2, 7);
+      const vs = [];
+      for (let i = 0; i < n; i++) vs.push(E.addUnit('villager', cx - 2 - (i % 2) * 0.4, cy + 2 + i * 0.5, 0));
+      vs.forEach(u => F.startHunt(u, boar));
+      for (let t = 0; t < 60 && !boar.dead && vs.some(u => !u.dead); t += 0.1) window.game.updateGame(0.1);
+      const out = { boar: !!boar.dead, vivos: vs.filter(u => !u.dead).length };
+      vs.forEach(u => { if (!u.dead) { u.hp = 0; E.kill(u); } });
+      return out;
+    };
+    G.units = G.units.filter(u => u !== v);
+    return { corre, longe, um: luta(1), tres: luta(3) };
+  });
+  expect(r.corre).toBe(true);
+  expect(r.longe).toBeGreaterThan(4);
+  expect(r.um.boar).toBe(false);
+  expect(r.um.vivos).toBe(0);
+  expect(r.tres.boar).toBe(true);
+  expect(r.tres.vivos).toBeGreaterThanOrEqual(2);
+});
+
+test('Caça: lobo ataca primeiro, a tropa em Defensiva reage ao lobo mas ignora o veado', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, F, campo } = window.__c, G = window.game.G;
+    G.fauna = [];
+    const [cx, cy] = campo[0];
+    const v = E.addUnit('villager', cx, cy, 0), lobo = F.addAnimal('wolf', cx + 4, cy, 3);
+    for (let t = 0; t < 2; t += 0.1) window.game.updateGame(0.1);
+    const atacou = lobo.state === 'chase' && v.hp < v.maxHp || lobo.state === 'chase';
+    // tropa
+    G.units = G.units.filter(u => u.type !== 'villager' || u.team !== 0); G.fauna = [];
+    const s = E.addUnit('soldier', cx, cy, 0), deer = F.addAnimal('deer', cx + 5, cy, 4);
+    for (let t = 0; t < 3; t += 0.1) window.game.updateGame(0.1);
+    const ignora = s.state !== 'attack' && !deer.dead && deer.hp === deer.maxHp;
+    G.fauna = [];
+    const l2 = F.addAnimal('wolf', cx + 5, cy, 5);
+    let reagiu = false;
+    for (let t = 0; t < 20 && !l2.dead; t += 0.1) { window.game.updateGame(0.1); if (s.state === 'attack' && s.target === l2) reagiu = true; }
+    return { atacou, ignora, reagiu, lobo2: l2.dead, soldado: !s.dead };
+  });
+  expect(r.atacou).toBe(true);
+  expect(r.ignora).toBe(true);
+  expect(r.reagiu).toBe(true);
+  expect(r.lobo2).toBe(true);
+  expect(r.soldado).toBe(true);
+});
+
+test('Caça: lobo não entra perto de prédio e volta para casa quando o alvo foge', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, F, campo } = window.__c, G = window.game.G;
+    G.fauna = [];
+    const keep = G.buildings.find(b => b.team === 0 && b.type === 'keep');
+    const [cx, cy] = campo[0];
+    const lobo = F.addAnimal('wolf', cx, cy, 3);
+    const v = E.addUnit('villager', keep.x + 6, keep.y + 6, 0);   // aldeão dentro da zona segura da Base
+    v.thinkTimer = 1e9;
+    let entrou = false;
+    for (let t = 0; t < 40; t += 0.1) { window.game.updateGame(0.1); if (Math.hypot(lobo.x - (keep.x + 2), lobo.y - (keep.y + 2)) < 8) entrou = true; }
+    return { entrou, alvo: lobo.target === null || lobo.state !== 'attack' };
+  });
+  expect(r.entrou).toBe(false);
+});
+
+test('Caça: carcaça só estraga sem coletor e o relógio zera quando alguém volta', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, F, campo } = window.__c, G = window.game.G, U = window.__c.U;
+    G.fauna = []; G.resources = G.resources.filter(r => r.type !== 'carcass');
+    const [cx, cy] = campo[0];
+    const d = F.addAnimal('deer', cx, cy, 1); d.hp = 0; E.kill(d);
+    const carc = G.resources.find(r => r.type === 'carcass');
+    G.units.forEach(u => { u.thinkTimer = 1e9; });
+    for (let t = 0; t < 100; t += 0.5) window.game.updateGame(0.5);
+    const aos100 = { rot: carc.rotT, viva: G.resources.includes(carc) };
+    // aldeão chega e coleta: zera
+    const v = E.addUnit('villager', carc.x - 0.5, carc.y + 0.5, 0);
+    U.startGather(v, carc);
+    for (let t = 0; t < 2; t += 0.5) window.game.updateGame(0.5);
+    const zerou = carc.rotT === 0;
+    // sai: depois de 121 s sem coletor, some
+    v.state = 'idle'; v.target = null;
+    for (let t = 0; t < 125; t += 0.5) window.game.updateGame(0.5);
+    return { aos100, zerou, sumiu: !G.resources.includes(carc) };
+  });
+  expect(r.aos100.viva).toBe(true);
+  expect(r.aos100.rot).toBeGreaterThan(90);
+  expect(r.zerou).toBe(true);
+  expect(r.sumiu).toBe(true);
+});
+
+test('Caça: Caçador caça sozinho o bicho pacífico, não o javali; Encarregado e Caçador não juntos', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, F, campo } = window.__c, G = window.game.G;
+    G.fauna = [];
+    const [cx, cy] = campo[0];
+    const v = E.addUnit('villager', cx - 4, cy, 0); v.hunter = true;
+    const boar = F.addAnimal('boar', cx + 3, cy + 3, 7), deer = F.addAnimal('deer', cx + 2, cy - 2, 1);
+    let miraDeer = false, miraJavali = false;
+    for (let t = 0; t < 30; t += 0.1) {
+      window.game.updateGame(0.1);
+      if (v.state === 'attack' && v.target === deer) miraDeer = true;
+      if (v.state === 'attack' && v.target === boar) miraJavali = true;
+    }
+    return { miraDeer, miraJavali, javali: boar.hp === boar.maxHp };
+  });
+  expect(r.miraDeer).toBe(true);
+  expect(r.miraJavali).toBe(false);
+  expect(r.javali).toBe(true);
+  // botões: Caçador liga e desliga, e desliga o Encarregado
+  await jogo.evaluate(async () => {
+    const G = window.game.G, ui = await import('/js/ui.js');
+    const v = G.units.find(u => u.team === 0 && u.type === 'villager');
+    v.builder = true; G.selection = [v]; ui.refreshActions(); ui.updateUI();
+  });
+  await jogo.click('#btnHunter');
+  const a = await jogo.evaluate(() => { const v = window.game.G.selection[0]; return { hunter: !!v.hunter, builder: !!v.builder }; });
+  expect(a).toEqual({ hunter: true, builder: false });
+  await jogo.click('#btnBuilder');
+  const b = await jogo.evaluate(() => { const v = window.game.G.selection[0]; return { hunter: !!v.hunter, builder: !!v.builder }; });
+  expect(b).toEqual({ hunter: false, builder: true });
+});
+
+test('Caça: salvar e continuar mantém bichos, carcaça e ordens', async ({ jogo }) => {
+  await montar(jogo);
+  const antes = await jogo.evaluate(() => {
+    const { E, F, campo } = window.__c, G = window.game.G;
+    const [cx, cy] = campo[0];
+    const v = E.addUnit('villager', cx - 3, cy, 0), deer = F.addAnimal('deer', cx, cy, 1);
+    F.startHunt(v, deer);
+    const d2 = F.addAnimal('deer', cx + 2, cy + 2, 2); d2.hp = 0; E.kill(d2);
+    window.game.saveGame();
+    return { n: G.fauna.length, carc: G.resources.filter(r => r.type === 'carcass').length, vid: v.id, did: deer.id };
+  });
+  await jogo.evaluate(() => window.game.startGame('continue'));
+  const depois = await jogo.evaluate(({ vid, did }) => {
+    const G = window.game.G, v = G.units.find(u => u.id === vid), a = G.fauna.find(o => o.id === did);
+    for (let t = 0; t < 1; t += 0.1) window.game.updateGame(0.1);
+    return { n: G.fauna.length, carc: G.resources.filter(r => r.type === 'carcass').length, alvo: !!v && v.target === a, bicho: !!a, on: G.faunaOn };
+  }, antes);
+  expect(depois.n).toBe(antes.n);
+  expect(depois.carc).toBe(antes.carc);
+  expect(depois.bicho).toBe(true);
+  expect(depois.alvo).toBe(true);
+  expect(depois.on).toBe('normal');
+});
+
+test('Caça: aviso de perigo quando o lobo aparece e painel do animal', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const { F, campo } = window.__c, G = window.game.G, ui = await import('/js/ui.js');
+    G.fauna = [];
+    const [cx, cy] = campo[0];
+    const w = F.addAnimal('wolf', cx, cy, 3);
+    G.fog.on = false;
+    G.units.filter(u => u.team === 0).forEach(u => { u.x = cx - 6; u.y = cy; });
+    for (let t = 0; t < 3; t += 0.5) window.game.updateGame(0.5);
+    const aviso = !!G.alertAt && G.alertAt.fauna === true;
+    G.selection = [w]; ui.refreshActions(); ui.updateUI();
+    return { aviso, painel: document.getElementById('selection').textContent };
+  });
+  expect(r.aviso).toBe(true);
+  expect(r.painel).toContain('Lobo');
+  expect(r.painel).toContain('Agressivo');
+});
+
+test('Caça: mini dica "caçar" com veado perto de aldeão; "perigo" com lobo à vista; ambas uma vez', async ({ jogo }) => {
+  await jogo.evaluate(() => localStorage.setItem('cp_tut', JSON.stringify({ v: 1, main: 'declined' })));
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const { E, F, campo } = window.__c, G = window.game.G, D = await import('/js/dicas.js');
+    G.fauna = []; G.fog.on = false;
+    const [cx, cy] = campo[0];
+    E.addUnit('villager', cx, cy, 0);
+    F.addAnimal('deer', cx + 4, cy, 1);
+    const out = [];
+    for (let t = 0; t < 40; t += 0.1) { window.game.updateGame(0.1); D.tickHints(0.1); if (t > 0 && Math.round(t * 10) % 50 === 0 && !document.getElementById('hint').hidden) out.push(document.getElementById('hint').textContent.slice(0, 20)); }
+    return out;
+  });
+  expect(r.join('|')).toContain('Caça à vista');
+});

@@ -533,6 +533,7 @@ export const RESOURCES = {
   stone: { name: 'Jazida de pedra',     amount: 350, gives: 'stone', gatherTime: 1.0 },
   berry: { name: 'Arbusto de frutas', amount: 150, gives: 'food', gatherTime: 0.6 },
   fish:  { name: 'Cardume',           amount: 350, gives: 'food', gatherTime: 0.5 },
+  carcass: { name: 'Carcaça',         amount: 100, gives: 'food', gatherTime: 0.4 },   // caça abatida (ver ANIMALS e js/fauna.js); amount vem do animal
 };
 // Pesca: só em água grande (mar: ligada à borda do mapa, ≥ minSea casas; lago ou rio fechado: ≥ minLake). Cardume finito que
 // nasce a shoreMin–shoreMax casas da margem e rebrota em outro lugar depois de um tempo sorteado (regrow).
@@ -570,5 +571,30 @@ export const SAW = { amount: 3, speed: [1, 1.15, 1.30], more: 1.25 };
 export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro', stone: 'pedra' };
 export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando' };
 
-// Atalho: definição de qualquer unidade ou construção pelo tipo
-export const DEF = { ...UNITS, ...BUILDINGS };
+// ---------------------------------------------------------------------
+// CAÇA (js/fauna.js): animais do mapa, lista própria G.fauna (kind 'a', team 2)
+//   cat: peaceful (só foge) | reactive (parado; revida se atacado ou se um da espécie apanha) | aggressive (ataca primeiro)
+//   spd = andando; run = correndo (fuga ou perseguição); aggro = raio em que ataca primeiro; food = carne da carcaça
+//   need = aldeões sugeridos para caçar sem perder gente; group = tamanho do grupo ao nascer; per48 = quantos por 48x48 (Normal)
+//   Números de partida: calibrar com o simulador a cada fase.
+// ---------------------------------------------------------------------
+export const ANIMALS = {
+  deer: { name: 'Veado', cat: 'peaceful', hp: 28, spd: 0.9, run: 2.4, dmg: 0, rng: 1, cd: 1, food: 100, group: [2, 3], per48: 3, sight: 4, need: 1 },
+  boar: { name: 'Javali', cat: 'reactive', hp: 50, spd: 0.8, run: 1.9, dmg: 6, rng: 1, cd: 1.4, food: 150, group: [1, 1], per48: 2, sight: 3, need: 3, leash: 10 },
+  wolf: { name: 'Lobo', cat: 'aggressive', hp: 40, spd: 1.0, run: 2.1, dmg: 5, rng: 1, cd: 1.0, food: 60, group: [3, 5], per48: 1, sight: 6, aggro: 6, leash: 14, need: 4, flee: 0.25 },
+};
+export const FAUNA = {
+  amount: { off: 0, few: 0.5, normal: 1, many: 1.6 },   // Nova partida: multiplica per48
+  minBaseDist: 22,       // casas até uma Base (borda a borda): fauna nunca nasce mais perto
+  predatorKeepOut: 10,   // casas de qualquer prédio: predador não entra
+  scare: 3.5, scareAgain: 2, fleeMin: 5, fleeMax: 8, fleeLimit: 3, tired: 8, calm: 12, wounded: 0.7, woundedSpd: 0.55,   // pacífico: foge a `scare` casas; descansa depois de `fleeLimit` fugas
+  carry: 2,              // carga de carne = 2x a do aldeão (como o caçador de Age)
+  rot: 120,              // carcaça sem coletor estraga em 120 s (volta a zero se alguém coletar)
+  herd: 8,               // raio em que um da espécie reativa socorre o que apanha
+  respawn: [90, 240], respawnMax: 1.0,   // pacífico/reativo repõe devagar (predador nunca)
+  hunterRange: 16,       // Caçador procura presa até aqui
+  perigo: 20,            // s entre avisos de perigo
+};
+
+// Atalho: definição de qualquer unidade, construção ou animal pelo tipo
+export const DEF = { ...UNITS, ...BUILDINGS, ...ANIMALS };

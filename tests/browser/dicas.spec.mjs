@@ -10,7 +10,8 @@ const encher = page => page.evaluate(async () => { const E = await import('/js/e
 const visivel = page => page.evaluate(() => !document.getElementById('hint').hidden);
 const texto = page => page.evaluate(() => document.getElementById('hint').textContent);
 const prefsTut = page => page.evaluate(() => JSON.parse(localStorage.getItem('cp_tut') || 'null'));
-const comPrefs = (page, tut) => page.evaluate(t => localStorage.setItem('cp_tut', JSON.stringify(t)), tut);
+// Sem caça aqui: a dica de caçar (veado perto de um aldeão) atrapalharia as contas das outras (ela tem teste próprio em caca.spec.mjs)
+const comPrefs = (page, tut) => page.evaluate(t => { localStorage.setItem('cp_tut', JSON.stringify(t)); localStorage.setItem('cp_fauna', 'off'); }, tut);
 
 test('população cheia: avisa uma vez, fecha ao tocar e não volta na partida seguinte', async ({ jogo }) => {
   await comPrefs(jogo, { v: 1, main: 'declined' });

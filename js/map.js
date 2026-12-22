@@ -24,7 +24,7 @@ function newGameState(level) {
     rel: new Uint8Array(N * N),         // relevo (ver relief.js): 0 baixo, 1 topo de platô, 2 paredão, 4..7 rampa
     blocked: new Uint8Array(N * N),     // 1 = ninguém passa
     objectAt: new Array(N * N).fill(null), // construção/recurso em cada casa
-    units: [], buildings: [], resources: [], effects: [], selection: [],
+    units: [], buildings: [], resources: [], fauna: [], effects: [], selection: [],   // fauna = caça (js/fauna.js)
     ai: createAIState(level),            // estado do inimigo
     tech: [{ melee: 0, ranged: 0, armor: 0, masonry: 0 }, { melee: 0, ranged: 0, armor: 0, masonry: 0 }],  // pesquisas do Ferreiro por time
     cityTech: [{}, {}],                  // pesquisas da Base por time

@@ -488,6 +488,16 @@ const ACTION_ICONS = {
     g.fillStyle = '#c9ced4'; g.fillRect(-30, -36, 60, 9);
     g.restore();
   },
+  // Caçador: arco com flecha
+  hunter: g => {
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 9; g.lineCap = 'round';
+    g.beginPath(); g.arc(46, 64, 44, -1.15, 1.15); g.stroke();
+    g.strokeStyle = '#e9e1cc'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(46 + 44 * Math.cos(-1.15), 64 + 44 * Math.sin(-1.15)); g.lineTo(46 + 44 * Math.cos(1.15), 64 + 44 * Math.sin(1.15)); g.stroke();
+    g.strokeStyle = '#6b4a2a'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(24, 64); g.lineTo(112, 64); g.stroke();
+    g.fillStyle = '#c9ced4'; g.beginPath(); g.moveTo(122, 64); g.lineTo(104, 54); g.lineTo(104, 74); g.closePath(); g.fill();
+  },
   // Grupo: três pessoinhas (a da frente maior) com um "1" dourado
   group: g => { ACTION_ICONS.groupslot(g);
     g.fillStyle = '#f5c623'; g.beginPath(); g.arc(100, 26, 20, 0, Math.PI * 2); g.fill();

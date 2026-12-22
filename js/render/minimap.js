@@ -84,6 +84,12 @@ export function drawMinimap() {
     const [x, y] = toMini(u.x, u.y);
     mctx.fillStyle = u.team ? '#ff6a55' : '#7fb2ff'; mctx.fillRect(x - 2, y - 2, 4, 4);
   }
+  // Caça: bicho agressivo à vista (laranja); o resto só aparece se estiver selecionado
+  for (const a of G.fauna || []) {
+    if (!canSee(a) || (DEF[a.type].cat !== 'aggressive' && !G.selection.includes(a))) continue;
+    const [x, y] = toMini(a.x, a.y);
+    mctx.fillStyle = DEF[a.type].cat === 'aggressive' ? '#ffb347' : '#e8d9a0'; mctx.fillRect(x - 2, y - 2, 4, 4);
+  }
   // Ataque recente: círculo vermelho piscando no local
   if (G.alertAt && G.time - G.alertAt.time < 12) {
     const [x, y] = toMini(G.alertAt.x, G.alertAt.y), pulse = 6 + (G.time * 2 % 1) * 10;

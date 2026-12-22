@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
+import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry } from './state.js';
 import { initFog, fogView, fogOn } from './fog.js';
 import { setExplore } from './explorar.js';
@@ -12,6 +12,7 @@ import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
+import { spawnDebug } from './fauna.js';
 import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
 import { popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText } from './buildings.js';
 import { screenToWorld } from './camera.js';
@@ -518,8 +519,14 @@ function renderSelection() {
 
 function singleSelectionHtml(e) {
   if (!e) return `<span class="dim">${isTouch() ? 'Toque numa unidade ou prédio' : 'Clique numa unidade ou prédio'}</span>`;
+  if (e.kind === 'a') {   // caça
+    const d = ANIMALS[e.type], cat = { peaceful: 'Pacífico: só foge', reactive: 'Reage: revida se atacado', aggressive: 'Agressivo: ataca primeiro' }[d.cat];
+    const adv = d.cat === 'peaceful' ? '' : ` · sugestão: ${d.need} aldeões ou tropa`;
+    const dmg = d.dmg ? ` · ataque ${d.dmg}` : '';
+    return `<b>${d.name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${cat}${dmg} · carne ${d.food}${adv}</small>`;
+  }
   if (e.kind === 'b') e = fogView(e);   // prédio inimigo fora da vista: como foi visto por último
-  if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}</small>`;
+  if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}${e.type === 'carcass' ? (G.units.some(u => u.state === 'gather' && u.target === e) ? ' · sendo coletada' : ` · estraga em ${Math.max(0, Math.ceil(FAUNA.rot - (e.rotT || 0)))} s sem coletor`) : ''}</small>`;
   const name = nameOf(e) + (e.team ? ' (inimigo)' : '');
   const head = `${icon(e.team === 0 ? e.type : '', 'ic-h')}${name} ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span>`;
   if (e.kind === 'u') {
@@ -800,6 +807,8 @@ export function updateUI() {
   const vsel = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
   $('btnBuilder').hidden = !vsel.length;
   $('btnBuilder').classList.toggle('on', vsel.length > 0 && vsel.every(v => v.builder));
+  $('btnHunter').hidden = !vsel.length || !G.fauna || !G.fauna.length && G.faunaOn == null;
+  $('btnHunter').classList.toggle('on', vsel.length > 0 && vsel.every(v => v.hunter));
   $('btnRally').classList.toggle('on', !!G.rallyMode);
   $('btnSpeed').querySelector('span').textContent = app.speed + 'x';
 
@@ -840,6 +849,7 @@ export function decorateStatic() {
   put('btnRally', 'rally', '');
   put('btnGroup', 'group', '');
   put('btnBuilder', 'builder', '');
+  put('btnHunter', 'hunter', '');
   put('btnClear', 'clear', '');
   for (const k of ['food', 'wood', 'gold', 'stone']) {
     const i = document.querySelector(`.res i.${k}`);
@@ -991,8 +1001,15 @@ function setupQuickButtons() {
   $('btnBuilder').onclick = () => {
     const vs = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
     const on = !vs.every(v => v.builder);
-    vs.forEach(v => { v.builder = on; v.builderTimer = 0; });
+    vs.forEach(v => { v.builder = on; v.builderTimer = 0; if (on) v.hunter = false; });
     toast(on ? `${vs.length > 1 ? vs.length + ' aldeões agora são encarregados' : 'Aldeão agora é encarregado'} de obras: constroem e consertam sozinhos (depois do ataque acabar)` : 'Deixou de ser encarregado de obras');
+    sfx('click'); updateUI();
+  };
+  $('btnHunter').onclick = () => {
+    const vs = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
+    const on = !vs.every(v => v.hunter);
+    vs.forEach(v => { v.hunter = on; v.hunterTimer = 0; if (on) v.builder = false; });
+    toast(on ? `${vs.length > 1 ? vs.length + ' aldeões agora são caçadores' : 'Aldeão agora é caçador'}: caçam sozinhos os bichos pacíficos por perto (não atacam os que revidam sem ordem)` : 'Deixou de ser caçador');
     sfx('click'); updateUI();
   };
   $('btnGroup').onclick = () => { G.groupMode = !G.groupMode; G.placing = null; sfx('click'); refreshActions(); updateUI(); };
@@ -1171,6 +1188,11 @@ function showOverlay(html) {
   $('overlayContent').querySelectorAll('[data-terrain]').forEach(btn => {
     btn.onclick = () => { sfx('click'); prefs.terrain = btn.dataset.terrain === 'fair'; $('overlayContent').querySelectorAll('[data-terrain]').forEach(o => o.classList.toggle('main', o === btn)); };
   });
+  $('overlayContent').querySelectorAll('[data-fauna]').forEach(btn => {
+    btn.onclick = () => { sfx('click'); prefs.fauna = btn.dataset.fauna; $('overlayContent').querySelectorAll('[data-fauna]').forEach(o => o.classList.toggle('main', o === btn)); };
+  });
+  const faunaAgg = $('overlayContent').querySelector('#optFaunaAgg');
+  if (faunaAgg) faunaAgg.onchange = () => { prefs.faunaAgg = faunaAgg.checked; };
   const fog = $('overlayContent').querySelector('#optFog');
   if (fog) fog.onchange = () => { prefs.fog = fog.checked; };
   const vol = $('overlayContent').querySelector('#optVol');
@@ -1289,6 +1311,9 @@ function setupMapControls() {
     const l = prefs.maps; l.splice(+b.dataset.mdel, 1); prefs.maps = l; showIntro('maps');
   }; });
 }
+const faunaHtml = () => `<div class="opts mapsizes"><span>Caça:</span>${[['off', 'Nenhuma'], ['few', 'Pouca'], ['normal', 'Normal'], ['many', 'Muita']].map(([k, n]) =>
+  `<button class="${k === prefs.fauna ? 'main' : ''}" data-fauna="${k}">${n}</button>`).join('')}</div>
+  <label class="opts"><input type="checkbox" id="optFaunaAgg" ${prefs.faunaAgg ? 'checked' : ''}><span>Animais agressivos (lobos atacam quem chega perto)</span></label>`;
 const fogHtml = () => `<label class="opts"><input type="checkbox" id="optFog" ${prefs.fog ? 'checked' : ''}><span>Névoa de guerra (só vê o que suas unidades enxergam)</span></label>`;
 function continueHtml() {
   const s = savedInfo();
@@ -1328,6 +1353,7 @@ export function showPauseMenu() {
   ${mapCodeHtml()}
   <button class="main wide" id="resume">Continuar</button>
   ${speedHtml()}
+  ${G.ai.level === 'master' ? faunaDebugHtml() : ''}
   ${soundHtml()}
   ${hintsHtml()}
   <p class="dim"><small>A partida é salva sozinha neste aparelho (a cada 20 s e ao sair).</small></p>
@@ -1335,6 +1361,13 @@ export function showPauseMenu() {
   <button class="wide" id="restart">Recomeçar <small>(${DIFFICULTY[G.ai.level].name}; a partida atual é perdida)</small></button>
   <button class="wide" id="toTitle">Menu inicial <small>(outra dificuldade; esta partida fica salva)</small></button>
   ${versionHtml()}`);
+  $('overlayContent').querySelectorAll('[data-fspawn]').forEach(b => { b.onclick = () => {   // Debug mestre: gerar bichos no meio da tela, matar todos
+    sfx('click');
+    if (b.dataset.fspawn === 'kill') { for (const a of [...G.fauna]) { a.hp = 0; kill(a); } toast('Todos os bichos mortos'); return; }
+    const [wx, wy] = screenToWorld(view.w / 2, view.h / 2);
+    const n = spawnDebug(b.dataset.fspawn, wx, wy);
+    toast(n ? `${n} gerado${n > 1 ? 's' : ''} no meio da tela` : 'Sem espaço livre aqui');
+  }; });
 }
 
 export function resumeGame() {
@@ -1359,6 +1392,8 @@ const LEVEL_INFO = {
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
 const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>
   `<label class="opts"><input type="checkbox" data-cheat="${k}" ${on[k] ? 'checked' : ''}><span>${name}</span></label>`).join(''); };
+const faunaDebugHtml = () => `<details><summary>Caça (Debug mestre)</summary><div class="opts">${[['deer', 'Gerar veado'], ['boar', 'Gerar javali'], ['wolf', 'Gerar lobos'], ['kill', 'Matar todos']].map(([k, n]) =>
+  `<button data-fspawn="${k}">${n}</button>`).join('')}</div></details>`;
 const cheatsOn = () => { const c = G.ai.cheats || {}; const l = CHEATS.filter(([k]) => c[k]).map(([, n]) => n);
   return G.ai.level === 'master' ? `<p class="dim"><small>Trapaças: ${l.length ? l.join(' · ') : 'nenhuma'}</small></p>` : ''; };
 // Debug IAs: uma coluna por lado (dificuldade + trapaças) e a névoa de quem assiste
@@ -1406,6 +1441,7 @@ export function showIntro(panel = 'main') {
         <div class="debuglist">${Object.entries(DIFFICULTY).filter(([id]) => isDebugLevel(id)).map(([id, d]) => levelCard(id, d, 0)).join('')}</div>
       </details></div>
     ${fogHtml()}
+    ${faunaHtml()}
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva.</small></p>' : ''}
     <button class="wide" data-panel="main">Voltar</button></div>`;
   else if (panel === 'master') body = `<div class="menu-card">
@@ -1479,5 +1515,6 @@ export function showEndScreen(won) {
   ${mapHtml(false)}
   ${levelButtons()}
   ${fogHtml()}
+  ${faunaHtml()}
   <button class="wide" id="toTitle">Menu inicial</button>`);
 }

@@ -9,6 +9,7 @@ import { isWall } from './relief.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
 import { showEndScreen, toast } from './ui.js';
 import { isMonument, monumentFell } from './monumento.js';
+import { onAnimalDeath } from './fauna.js';
 
 // Marca (ou desmarca, com value = null) as casas ocupadas por e.
 // Construções "walkable" (fazenda) ocupam a casa mas não bloqueiam a passagem.
@@ -71,6 +72,8 @@ export function kill(e) {
   e.dead = true;
   if (e.kind === 'u') {
     G.units = G.units.filter(o => o !== e);
+  } else if (e.kind === 'a') {
+    onAnimalDeath(e);   // caça: vira carcaça (fauna.js)
   } else if (e.kind === 'b') {
     G.buildings = G.buildings.filter(o => o !== e);
     const over = DEF[e.type].onOre || DEF[e.type].onTree;   // Mina e Serraria ficam em cima de recurso: as casas não são delas

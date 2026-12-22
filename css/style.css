@@ -58,7 +58,7 @@ html, body {
 #app.showcase:not(.titlemode) #showcaseBar { display: flex; }
 #app.showcase #spectBar { display: none; }
 #app.spect #top .res, #app.spect #quick > button, #app.spect #btnStop, #app.spect #btnRally,
-#app.spect #btnGroup, #app.spect #btnBuilder, #app.spect #groups { display: none !important; }
+#app.spect #btnGroup, #app.spect #btnBuilder, #app.spect #btnHunter, #app.spect #groups { display: none !important; }
 .spectcols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
 .spectcol { border-top: 4px solid #2f6fd6; padding-top: 4px; }
 .spectcol.t1 { border-color: #c8372d; }

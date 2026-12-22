@@ -16,6 +16,7 @@ import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, o
 import { ctx, ellipse, floor as floorBase, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
+import { drawAnimal } from './fauna-art.js';
 import { drawBuilding, drawBuildingCached, drawRuin } from './buildings.js';
 import { beginFrame } from './cache.js';
 import { drawShadows } from './shadows.js';
@@ -42,6 +43,7 @@ export function render() {
   // Fazenda é plana: fica atrás de tudo que está em cima dela
   for (const b of [...G.buildings, ...memories()]) if (visible(b.x + b.size / 2, b.y + b.size / 2) && canSee(b)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size + (b.type === 'mine' ? 0.01 : 0), b]);   // prédio inimigo fora da vista: a lembrança
   for (const u of G.units) if (visible(u.x, u.y) && canSee(u)) list.push([u.x + u.y, u]);
+  for (const a of G.fauna || []) if (visible(a.x, a.y) && canSee(a)) list.push([a.x + a.y, a]);   // caça
 
   drawGround();
   list.sort((a, b) => a[0] - b[0]);
@@ -77,7 +79,7 @@ export function render() {
 }
 
 // Altura de desenho de uma entidade: pela casa do meio dela
-const centerOf = e => e.kind === 'u' ? [e.x, e.y] : [e.x + (e.size || 1) / 2, e.y + (e.size || 1) / 2];
+const centerOf = e => e.kind === 'u' || e.kind === 'a' ? [e.x, e.y] : [e.x + (e.size || 1) / 2, e.y + (e.size || 1) / 2];
 export function liftFor(e) { const [x, y] = centerOf(e); return setLiftAt(x, y, cam.zoom); }
 
 // Quem está num nível e tem, à frente (para o lado da câmera), um platô mais alto: o platô cobre parte dela.
@@ -85,7 +87,7 @@ export function liftFor(e) { const [x, y] = centerOf(e); return setLiftAt(x, y, 
 function behindRelief(e) {
   const [cx, cy] = centerOf(e), lvl = Math.round(elevAt(cx, cy));
   if (lvl >= 2) return 2;
-  const s = e.kind === 'u' ? 1 : (e.size || 1), ex = Math.floor(e.x), ey = Math.floor(e.y);
+  const s = e.kind === 'u' || e.kind === 'a' ? 1 : (e.size || 1), ex = Math.floor(e.x), ey = Math.floor(e.y);
   let need = 3;
   for (let dy = 0; dy <= s + 1; dy++) for (let dx = 0; dx <= s + 1; dx++) {
     if (dx < s && dy < s) continue;   // a própria casa
@@ -101,6 +103,7 @@ function drawEntities(items) {
   for (const [, e] of items) {
     liftFor(e);
     if (e.kind === 'u') drawUnit(e);
+    else if (e.kind === 'a') drawAnimal(e);
     else if (e.kind === 'b') drawBuildingCached(e);
     else drawResourceCached(e);
   }
@@ -383,6 +386,10 @@ function drawHealthBars(list) {
     if (e.kind === 'u' && (selected || e.hp < e.maxHp)) {
       const [x, y] = worldToScreen(e.x, e.y);
       bar(x, y - 33 * z, 20 * z, e.hp / e.maxHp, color);
+    }
+    if (e.kind === 'a' && (selected || e.hp < e.maxHp)) {
+      const [x, y] = worldToScreen(e.x, e.y);
+      bar(x, y - 30 * z, 18 * z, e.hp / e.maxHp, '#ffb347');
     }
     // Prédios: uma barra por vez sempre que possível.
     //  em obra  -> só a amarela (progresso; a vida sobe junto)

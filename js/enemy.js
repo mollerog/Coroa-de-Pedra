@@ -22,11 +22,11 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER } from './config.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS } from './config.js';
 import { G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
-import { nearestEnemy, nearestThreat, isFighter } from './combat.js';
+import { nearestEnemy, nearestThreat, isFighter, teamSees } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
@@ -217,7 +217,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
 // ---------------------------------------------------------------------
 // 2. ECONOMIA: aldeões parados vão coletar o que está mais em falta
 // ---------------------------------------------------------------------
-const GIVES = { tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm: 'food', deepmine: 'gold', deepquarry: 'stone' };
+const GIVES = { carcass: 'food', tree: 'wood', gold: 'gold', stone: 'stone', berry: 'food', farm: 'food', deepmine: 'gold', deepquarry: 'stone' };
 
 // Pedra que ainda falta juntar para o que ele vai fazer em breve:
 // a próxima era, a Capela e a Mina profunda (o resto não usa pedra)
@@ -489,6 +489,13 @@ function economy(ctx) {
     if (ageOf(ME) < info.age || !spare(info.cost) || (info.needs && !cityDone(ME, info.needs))) continue;
     const where = buildings.find(b => b.progress >= 1 && cityAt(b, t) && !b.cityResearch && !b.advancing && !(b.queue && b.queue.length && DEF[b.type].base && villagers.length < d.maxVillagers));
     if (where && startCity(where, t)) break;
+  }
+  // Caça (Normal e Difícil): 1 (Normal) ou 2 (Difícil) caçadores quando há presa pacífica à vista perto da Base; sem presa, voltam ao trabalho
+  if (!easy && G.fauna && G.faunaOn && G.faunaOn !== 'off') {
+    const prey = G.fauna.some(a => ANIMALS[a.type].cat === 'peaceful' && teamSees(ME, a.x, a.y) && Math.hypot(a.x - center.x, a.y - center.y) < 34) || G.resources.some(r => r.type === 'carcass' && Math.hypot(r.x - center.x, r.y - center.y) < 34);
+    const hunters = villagers.filter(u => u.hunter), wantH = prey && villagers.length >= 8 ? (d.maxTech >= 3 ? 2 : 1) : 0;
+    if (hunters.length > wantH) hunters.slice(wantH).forEach(u => { u.hunter = false; });
+    else if (hunters.length < wantH) { const u = villagers.find(v => !v.hunter && !v.builder && (v.state === 'idle' || v.gatherType === 'berry')); if (u) u.hunter = true; }
   }
   // Depósito na base para pesquisar (se ainda não tem nenhum)
   if (!easy && !buildings.some(b => b.type === 'store') && spare(BUILDINGS.store.cost)) build('store', pickBuilders(villagers, 1), ctx);

@@ -18,6 +18,7 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 - Faz Depósito longe quando o recurso perto acaba, Mina em jazida, Poço de ouro quando o ouro do mapa perto fica abaixo de 1200, Pedreira profunda quando falta pedra e a do mapa perto tem menos de 400, e Mercado (menos no Fácil). No Mercado vende o que sobra por ouro, compra comida e compra pedra quando falta.
 - Guardando para a próxima era, só gasta o que passar de 250 acima do custo (senão, 60).
 - Serraria (Normal e Difícil, Era II, com 8 ou mais aldeões): no quadrado de 4 árvores já vistas mais perto da Base. Só o Difícil faz as pesquisas da Serraria e da Mina (Serra de vaivém, Serra hidráulica, Galerias, Veio rico).
+- Caça (Normal e Difícil): marca 1 (Normal) ou 2 (Difícil) aldeões como Caçador quando vê presa pacífica a menos de 34 casas da Base e tem 8+ aldeões (`economy` em `enemy.js`); Fácil não caça. Detalhes em [10-caca.md](10-caca.md).
 - Moinho (Normal e Difícil, Era II, com 3 ou mais Fazendas): põe onde encosta em mais Fazendas dele (mínimo 2) e depois as Fazendas novas vão coladas nele. Só o Difícil faz Mó de pedra e Moinho de vento. O Fácil não usa Moinho.
 - Manda aldeões para a pedra (15%) só quando falta pedra para a próxima era, a Capela ou a Poço de ouro.
 - Conserta prédio com menos de 90% de vida, 1 aldeão por prédio, 10 s depois do último dano, se tiver pelo menos 40 de madeira.

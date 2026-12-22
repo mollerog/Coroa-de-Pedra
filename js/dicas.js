@@ -10,6 +10,8 @@
 import { G, app, prefs } from './state.js';
 import { AGES, MAX_POP, DEF, TECH_QUEUE_MAX } from './config.js';
 import { popUsed, popCap } from './buildings.js';
+import { canSee } from './fog.js';
+const canSeeAnimal = a => canSee(a);
 
 const SHOW = 10;        // s na tela
 const GAP = 6;          // s de respiro entre uma e outra
@@ -42,6 +44,9 @@ const HINTS = {
     : 'Curandeiro: selecione-o e clique direito numa tropa ferida para curar. Ele não luta: deixe atrás do exército.' },
   stance: { ...base, prio: 3, valid: () => G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3,
     text: () => `Postura do exército: ${touch() ? 'selecione as tropas e use o botão Postura' : 'selecione as tropas e aperte V'}. Defensiva reage e volta ao posto; Agressiva persegue; Manter não sai do lugar; Sem ataque não luta sozinha. Tropa andando fica alerta e luta o que chegar perto.` },
+  hunt: { ...base, prio: 3, text: () => touch() ? 'Veado à vista: selecione aldeões e toque no bicho para caçar. Eles trazem a carne sozinhos; um Depósito perto rende mais. Marque um aldeão como Caçador (botão Caçador) e ele caça sozinho.'
+    : 'Caça à vista: selecione aldeões e clique com o botão direito no bicho. Eles trazem a carne sozinhos; um Depósito perto rende mais. Marque um aldeão como Caçador (botão Caçador) e ele caça sozinho.' },
+  wild: { ...base, prio: 0, text: () => 'Bicho agressivo: ataca primeiro quem chega perto, em matilha, e não entra perto dos seus prédios. Lobo é mais rápido que aldeão: fuja para perto da Base ou da Torre, ou enfrente com tropa.' },
   wall: { ...base, text: () => 'Muralha: o Portão vai em cima de uma peça de muralha, e só as suas tropas passam por ele. Sem portão, nem você passa.' },
   fog: { ...base, taught: true, text: () => 'Névoa de guerra: você só vê onde suas unidades enxergam. O preto é inexplorado: mande o Explorador (ou um soldado) revelar o mapa.' },
   explore: { ...base, prio: 4, valid: () => G.units.some(u => u.team === 0 && u.type === 'scout' && !u.explore),
@@ -97,6 +102,10 @@ function look() {
   if (popUsed() >= popCap() && popCap() < MAX_POP) hint('popfull');
   if (G.alertAt && !G.alertAt.watch && G.time - G.alertAt.time < 10) hint('attack');
   if (G.fog && G.fog.on) hint('fog');
+  if (G.fauna && G.time > 20) {   // veado à vista e perto de um aldeão seu (sem névoa, "à vista" é "perto")
+    const vs = G.units.filter(u => u.team === 0 && u.type === 'villager');
+    if (G.fauna.some(a => a.type === 'deer' && canSeeAnimal(a) && vs.some(u => Math.hypot(a.x - u.x, a.y - u.y) < 12))) hint('hunt');
+  }
   if (G.res.food < 25 && G.time > 60) hint('short', 'Comida acabando: aldeões e tropas gastam comida. Ponha mais aldeões nas frutas ou construa Fazendas.');
   const b = mine();
   if (b.some(x => x.type === 'barracks' && x.progress >= 1)) hint('barracks');

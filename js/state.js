@@ -41,6 +41,11 @@ export const prefs = {
   // Tipo de mapa (MAP_TYPES em map.js): 'lakes' (padrão), 'plains', 'desert' ou 'river'
   get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert', 'river', 'hills', 'sea_edge', 'sea_free', 'sea_corner', 'sea_side', 'sea_strait', 'sea_peninsula'].includes(v) ? v : 'lakes'; },
   set mapType(v) { localStorage.setItem('cp_type', v); },
+  // Caça (js/fauna.js): quantidade de fauna e se há bichos agressivos
+  get fauna() { const v = localStorage.getItem('cp_fauna'); return ['off', 'few', 'many'].includes(v) ? v : 'normal'; },
+  set fauna(v) { localStorage.setItem('cp_fauna', v); },
+  get faunaAgg() { return localStorage.getItem('cp_faunaagg') !== '0'; },
+  set faunaAgg(v) { localStorage.setItem('cp_faunaagg', v ? '1' : '0'); },
   // Mapas salvos: [{ code, name, gen, at }], o mais novo primeiro
   get maps() { try { const v = JSON.parse(localStorage.getItem('cp_maps')); return Array.isArray(v) ? v : []; } catch { return []; } },
   set maps(v) { try { localStorage.setItem('cp_maps', JSON.stringify(v.slice(0, 50))); } catch {} },

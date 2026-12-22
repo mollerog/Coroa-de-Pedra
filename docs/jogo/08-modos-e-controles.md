@@ -18,6 +18,10 @@ Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 9
 | Debug construções | vitrine com todos os prédios (também os que a era ainda não libera) em fileiras Azul e Vermelho, de frente e espelhados, sem IA e sem save; barra com Eras I–V, Só da era, Pesquisas (liga as pesquisas com visual), Obra (55%), Dano (inteiro, 70%, 35%, ruína), Recursos/Prédios (árvores, jazidas, frutas, cardume) |
 | Tutorial | botão no menu (e oferta na primeira abertura): partida guiada em 10 passos no mapa pequeno fixo, sem IA de verdade; não salva e não apaga o save |
 
+### Caça nos modos
+
+Nova partida tem **Caça** (Nenhuma, Pouca, Normal, Muita) e a caixa "Animais agressivos". Tutorial, Debug IAs e Debug construções não geram animais (a vitrine só desenha). No Debug mestre, o menu de pausa tem "Caça (Debug mestre)" para gerar bichos e matar todos. Ver [10-caca.md](10-caca.md).
+
 ### Trapaças do Debug mestre
 
 Recursos infinitos · treino imediato · construção imediata (quando o aldeão começa) · pesquisas e eras imediatas · coleta 10× mais rápida · árvores, frutas, jazidas de ouro, jazidas de pedra ou Fazendas acabam no primeiro golpe · inimigo não ataca · população sem casas (vale o teto do mapa). Ficam salvas com a partida e só valem para você. A última escolha é lembrada.

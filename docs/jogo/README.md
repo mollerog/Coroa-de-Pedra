@@ -19,6 +19,7 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 | [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md) | Como a IA pensa e a tabela completa das dificuldades |
 | [08-modos-e-controles.md](08-modos-e-controles.md) | Modos de jogo (incluindo os de Debug), tipos de mapa e código do mapa, controles de PC e celular, salvar, app offline |
 | [09-divergencias.md](09-divergencias.md) | Pontos em que o código, os textos do jogo e o README antigo não batem |
+| [10-caca.md](10-caca.md) | Caça (v0.87.0): veado, javali e lobo, carcaça, Caçador, opções e Debug |
 
 ## Convenções
 
@@ -29,6 +30,6 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 
 ## Como manter
 
-- Valores de unidades, prédios, pesquisas, eras e dificuldades: `js/config.js` (`UNITS`, `BUILDINGS`, `TECHS`, `CITY_TECHS`, `AGES`, `DIFFICULTY`, `SIGHT`, `MARKET`, `MINE`, `DEEP_MINE`, `FISH`, `HEIGHT`, `ELITE`, `LIBRARY`, `OUTPOST`, `WATCH`, `MILL`, `SAW`, `STANCE`). Tipos de mapa: `MAP_TYPES` em `js/map.js`.
+- Valores de unidades, prédios, pesquisas, eras e dificuldades: `js/config.js` (`UNITS`, `BUILDINGS`, `TECHS`, `CITY_TECHS`, `AGES`, `DIFFICULTY`, `SIGHT`, `MARKET`, `MINE`, `DEEP_MINE`, `FISH`, `HEIGHT`, `ELITE`, `LIBRARY`, `OUTPOST`, `WATCH`, `MILL`, `SAW`, `STANCE`, `ANIMALS`, `FAUNA`). Tipos de mapa: `MAP_TYPES` em `js/map.js`.
 - Fórmulas de combate: `js/combat.js` (`attackOf`, `updateBuildingDefense`). Coleta, obra e conserto: `js/units.js`. Eras, pesquisas, mercado e colocação: `js/buildings.js`. IA: `js/enemy.js` e `js/intel.js`.
 - As tabelas de números foram geradas lendo `js/config.js` diretamente, para evitar erro de cópia.

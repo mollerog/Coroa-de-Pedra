@@ -15,6 +15,7 @@ import { G, cam, app, view, tileIndex } from './state.js';
 import { BUILDINGS, setMapSize } from './config.js';
 import { generateMap } from './map.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
+import { addAnimal } from './fauna.js';
 import { createAIState } from './enemy.js';
 import { initIntel } from './intel.js';
 import { initFog } from './fog.js';
@@ -103,6 +104,9 @@ const RECURSOS = [
   { d: -20, par: 0, itens: [...FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas A', t2: nm })), { tipo: 'stump', t: 'Toco', t2: 'árvore cortada' }] },
   { d: -32, par: 0, itens: [['cheio', 350], ['médio', 200], ['quase no fim', 60]].map(([nm, amount]) => ({ tipo: 'fish', amount, t: 'Cardume', t2: nm })) },
   { d: -24, par: 1, itens: FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas B', t2: nm })) },
+  // Caça (v0.87.0): parado, andando e correndo/atacando de cada bicho, e a carcaça fresca e estragando
+  { d: -36, par: 0, itens: [['deer', 'Veado'], ['boar', 'Javali'], ['wolf', 'Lobo']].flatMap(([a, n]) => [['parado', 'idle', 1], ['andando', 'walk', 1], ['correndo', 'run', -1]].map(([nm, modo, face]) => ({ tipo: 'animal', a, modo, face, t: n, t2: nm }))) },
+  { d: -40, par: 0, itens: [['deer', 'Veado'], ['boar', 'Javali'], ['wolf', 'Lobo']].flatMap(([a, n]) => [['fresca', 0], ['estragando', 80], ['podre', 115]].map(([nm, rotT]) => ({ tipo: 'carcass', a, rotT, t: 'Carcaça: ' + n.toLowerCase(), t2: nm }))) },
 ];
 function montarRecursos() {
   G.showcaseLabels = [];
@@ -110,7 +114,11 @@ function montarRecursos() {
   for (const { d, par, itens } of RECURSOS) itens.forEach((it, k) => {
     const m = (k - Math.floor(itens.length / 2)) * 3, x = Math.round(c0 + m + d), y = Math.round(c0 - m + d) + par;
     if (it.tipo === 'stump') G.stumps.push([x, y]);
-    else {
+    else if (it.tipo === 'animal') {
+      const a = addAnimal(it.a, x + 0.5, y + 0.5, 0);
+      a.face = it.face; a.walking = it.modo !== 'idle'; a.state = it.modo === 'run' ? 'chase' : 'idle'; if (it.modo === 'run') a.attackAnim = 0.15;
+    } else {
+      if (it.tipo === 'carcass') { const r = addResource('carcass', x, y); r.from = it.a; r.rotT = it.rotT; r.walkable = true; r.amount = 60; G.showcaseLabels.push({ x: x + 0.5, y: y + 0.5, t: it.t, t2: it.t2 }); return; }
       if (it.tipo === 'fish') for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) { const q = tileIndex(i, j); G.tile[q] = 1; G.blocked[q] = 1; }   // água sob o cardume
       const r = addResource(it.tipo, x, y);
       if (it.amount) r.amount = it.amount;

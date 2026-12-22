@@ -8,6 +8,7 @@ import { initFog, updateFog } from './fog.js';
 import { updateWatch } from './vigia.js';
 import { updateMon } from './monumento.js';
 import { updateFish, initFish, separateBoats } from './pesca.js';
+import { initFauna, updateFauna } from './fauna.js';
 import { initIntel } from './intel.js';
 import { saveGame, loadGame, clearSave } from './save.js';
 import { unlockAudio } from './audio.js';
@@ -71,6 +72,7 @@ function startGame(level) {
     G.ai.style = spect.sides[1].style || 'balanced';
   }
   if (!spect && !tut) initFish();   // pesca: cardumes na água grande (a IA não pesca)
+  if (!spect && !tut) initFauna(prefs.fauna, prefs.faunaAgg);   // caça: veado, javali, lobo (Nova partida: Fauna)
   initIntel();
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);
   else initFog(spect ? false : tut || prefs.fog);
@@ -118,6 +120,7 @@ function updateGame(dt) {
   updateMon(dt);
   updateFish(dt);
   separateBoats(dt);
+  updateFauna(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
   if (G.tutorial) updateTutorial(dt); else updateAI(dt);
 }
