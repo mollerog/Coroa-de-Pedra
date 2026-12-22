@@ -32,7 +32,6 @@ Conta como resolvido nesta lista, mas **ainda não está no jogo publicado** (22
 
 | O que | Como vai ser |
 |---|---|
-| Elefante de guerra | Aldeão domestica o elefante selvagem, que vai para um cercado e vira tropa |
 | Infantaria e arqueiro que evoluem | Pesquisa transforma a tropa na versão seguinte |
 
 ## Descartado
@@ -52,6 +51,7 @@ Conta como resolvido nesta lista, mas **ainda não está no jogo publicado** (22
 | Navios de guerra | v0.91.0 e v0.95.0 |
 | Caça | v0.94.0 e v0.97.0 |
 | Transporte e mapa de Ilhas | v0.96.0 |
+| Elefante de guerra (domesticado) | v0.103.0 |
 
 ## Fontes
 

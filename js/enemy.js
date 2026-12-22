@@ -780,6 +780,10 @@ function trainUnits(ctx, underAttack) {
 
   // Exército: só depois de ter aldeões suficientes (ou se estiver sendo atacado)
   if (villagers.length < d.armyAt && !underAttack) return;
+  // Elefante de guerra (Cercado, Era IV): 1 por domesticado guardado; o limite vem de quantos ela domestica (`elephants`).
+  // Vem antes do teto do exército e de juntar para a era: o domesticado já custou trabalho e não pode ficar parado no Cercado
+  const pen = buildings.find(b => BUILDINGS[b.type].pen && b.progress >= 1 && !b.queue.length && penFree(b, UNITS.warelephant.mount) > 0);
+  if (pen) queueUnit(pen, 'warelephant');
   // Teto do exército em casa: o próximo ataque + 2, ou um pouco mais que o
   // seu exército. Sem isso ele junta tropas sem limite enquanto espera.
   if (!underAttack && ctx.homeArmy.length >= armyCap(d)) return;
@@ -810,9 +814,6 @@ function trainUnits(ctx, underAttack) {
   if (shop && !shop.queue.length && machines < d.siege && army.length >= 4) {
     queueUnit(shop, ageOf(ME) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || queueUnit(shop, 'catapult');
   }
-  // Elefante de guerra (Cercado, Era IV): 1 por domesticado guardado; o limite vem de quantos ela domestica (`elephants`)
-  const pen = buildings.find(b => BUILDINGS[b.type].pen && b.progress >= 1 && !b.queue.length && penFree(b, UNITS.warelephant.mount) > 0);
-  if (pen) queueUnit(pen, 'warelephant');
   // Elites (Cidadela): até d.elite de cada tipo, só com exército em casa e ouro de sobra (o limite de 5 vale em queueUnit)
   const hall = buildings.find(b => b.type === 'citadel' && b.progress >= 1);
   if (hall && d.elite && !hall.queue.length && army.length >= 6 && (AI.res.gold || 0) >= 200) {
