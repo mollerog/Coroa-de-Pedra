@@ -126,6 +126,8 @@ export const DIFFICULTY = {
   // Debug IAs: só o cartão. A partida usa a dificuldade escolhida para cada lado (Azul e Vermelho)
   spectate: { name: 'Debug IAs', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, spectate: true },
 };
+// IA nos mapas de Mar (js/ia-naval.js): teto de Barcos de pesca e de Galés; hunt = sai para caçar e atacar
+for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boats: 2, ships: 0 } : k === 'normal' ? { boats: 3, ships: 3 } : { boats: 4, ships: 6, hunt: true };
 // Debug construções: vitrine com todos os prédios (Azul x Vermelho), sem IA e sem save (js/showcase.js)
 DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug construções', showcase: true };
 // Debug IAs: dificuldades que cada lado pode ter
@@ -205,6 +207,9 @@ export const UNITS = {
   // Barco de pesca (Doca): só anda na água, pesca Cardume e entrega comida na Doca (ver FISH e js/pesca.js). Não luta.
   fishboat: { name: 'Barco de pesca', short: 'Barco', hp: 60, spd: 2.0, dmg: 0, rng: 0, cd: 1, cost: { wood: 60 }, time: 12, age: 2,
               boat: true, support: true, noConvert: true, strong: 'Pesca cardumes e leva a comida à Doca · só anda na água · não luta' },
+  // Galé (Doca): navio de guerra. Os números são do 1º nível; os três níveis ficam em GALLEY (ver js/navio.js).
+  galley:   { name: 'Galé', hp: 110, spd: 2.2, dmg: 8, rng: 5, cd: 1.8, cost: { wood: 130 }, time: 20, age: 2,
+              boat: true, ship: true, noConvert: true, strong: 'Domina a água: caça Galés e Barcos de pesca e atira em quem está na margem · fraca contra Torre, Balista e atiradores em terra' },
   scout:    { name: 'Explorador', hp: 50, spd: 2.7, dmg: 3, rng: 1, cd: 1.2, cost: { food: 60 },            time: 14,
               melee: true, noConvert: true, strong: 'Muito rápido e enxerga longe · fraco em combate: use para descobrir o inimigo' },
   // Artilharia (Oficina de cerco). siege = máquina: não usa pesquisas do
@@ -345,8 +350,8 @@ export const BUILDINGS = {
   // por árvore) e a pesquisa dá mais madeira e corte mais rápido (ver SAW). Não é ponto de entrega. Acaba quando as 4 árvores acabam.
   sawmill:  { name: 'Serraria',          hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2, onTree: true },
   mill:     { name: 'Moinho',            hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2 },
-  // Doca (Era II): em terra, encostada na água grande (ver FISH); treina o Barco de pesca e recebe a comida dele.
-  dock:     { name: 'Doca',              hp: 600,  size: 3, cost: { wood: 120 }, buildTime: 25, age: 2, drop: true, train: ['fishboat'], max: 3, dock: true },
+  // Doca (Era II): em terra, encostada na água grande (ver FISH); treina o Barco de pesca (e recebe a comida dele) e a Galé.
+  dock:     { name: 'Doca',              hp: 600,  size: 3, cost: { wood: 120 }, buildTime: 25, age: 2, drop: true, train: ['fishboat', 'galley'], max: 3, dock: true },
   // Torre de vigia (Era II): não ataca; enxerga longe (ver WATCH) e avisa quando inimigos chegam perto.
   watch:    { name: 'Torre de vigia', short: 'Vigia', hp: 270, size: 1, cost: { wood: 80, stone: 25 }, buildTime: 16, age: 2 },
   // Posto avançado (Era II): mini base longe da Base: recebe todos os recursos e treina Aldeão (ver OUTPOST). Não dá população.
@@ -486,6 +491,10 @@ export const CITY_TECHS = {
     desc: 'Cardume que acaba volta mais rápido: 40 a 120 s em vez de 60 a 180 s.' },
   trawl: { name: 'Pesca de arrasto', short: 'Arrasto', at: 'dock', icon: 'trawl', age: 5, time: 50, cost: { wood: 300, gold: 200 }, needs: 'hull',
     desc: 'Cardumes novos nascem com 450 de comida em vez de 350 (os que já existem não mudam).' },
+  wargalley: { name: 'Galé de guerra', short: 'Galé guerra', at: 'dock', icon: 'wargalley', age: 3, time: 45, cost: { food: 200, wood: 150 },
+    desc: 'As Galés viram Galés de guerra: 170 de vida, 11 de dano, alcance 6 (as que já existem também). O preço não muda.' },
+  galleass: { name: 'Galeaça', short: 'Galeaça', at: 'dock', icon: 'galleass', age: 4, time: 60, cost: { food: 350, wood: 250, gold: 100 }, needs: 'wargalley',
+    desc: 'As Galés de guerra viram Galeaças: 240 de vida, 15 de dano, alcance 7 (as que já existem também). O preço não muda.' },
   mon_abund_1: { name: 'Colheita farta', short: 'Colheita', at: 'mon_abund', icon: 'richvein', age: 5, time: 90, cost: { food: 2000, wood: 2000, stone: 2000, gold: 2000 },
     desc: 'Coleta mais 10% rápida e o Monumento passa a render 0,25 de cada recurso por segundo.' },
   mon_abund_2: { name: 'Celeiros do reino', short: 'Celeiros', at: 'mon_abund', icon: 'windmill', age: 5, time: 90, cost: { food: 3000, wood: 3000, stone: 3000, gold: 3000 }, needs: 'mon_abund_1',
@@ -530,7 +539,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { fishboat: 7, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { fishboat: 7, galley: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
@@ -544,7 +553,7 @@ export const BUILD_TABS = {
 export const BUILD_TIPS = {
   house: '+5 de população.',
   farm: 'Comida sem fim, 1 fazendeiro por vez. Replanta sozinha por 60 de madeira.',
-  dock: 'Em terra, encostada na água grande (mar ou lago de 60+ casas). Treina Barcos de pesca, que levam comida dos cardumes.',
+  dock: 'Em terra, encostada na água grande (mar ou lago de 60+ casas). Treina Barcos de pesca, que levam comida dos cardumes, e Galés, os navios de guerra.',
   mill: 'As Fazendas coladas nele são colhidas mais rápido.',
   sawmill: 'Vai em cima de 4 árvores em quadrado, que passam a render o triplo de madeira.',
   store: 'Recebe recursos e faz as pesquisas de coleta.',
@@ -588,6 +597,15 @@ export const RESOURCES = {
   stone: { name: 'Jazida de pedra',     amount: 350, gives: 'stone', gatherTime: 1.0 },
   berry: { name: 'Arbusto de frutas', amount: 150, gives: 'food', gatherTime: 0.6 },
   fish:  { name: 'Cardume',           amount: 350, gives: 'food', gatherTime: 0.5 },
+};
+// Galé: os três níveis (Galé de guerra e Galeaça são pesquisas da Doca e valem para as que já existem)
+export const GALLEY = {
+  tiers: [
+    { name: 'Galé',           hp: 110, dmg: 8,  rng: 5, cd: 1.8, spd: 2.2 },
+    { name: 'Galé de guerra', hp: 170, dmg: 11, rng: 6, cd: 1.8, spd: 2.3 },
+    { name: 'Galeaça',        hp: 240, dmg: 15, rng: 7, cd: 1.8, spd: 2.3 },
+  ],
+  repair: 3, repairRange: 2.5, repairCalm: 8,   // conserto grátis: vida por s, casas até a Doca, s sem levar dano
 };
 // Pesca: só em água grande (mar: ligada à borda do mapa, ≥ minSea casas; lago ou rio fechado: ≥ minLake). Cardume finito que
 // nasce a shoreMin–shoreMax casas da margem e rebrota em outro lugar depois de um tempo sorteado (regrow).

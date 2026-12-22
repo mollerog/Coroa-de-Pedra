@@ -188,7 +188,7 @@ Escolhido na tela inicial junto do tamanho (`MAP_TYPES` em `js/map.js`). A água
 | Deserto | D | chão de areia com manchas de grama (mínimo 25 casas), quase sem água, recursos poucos e mais longe, árvores de deserto | 0,4% / 0,2% / 0,3% |
 | Rio | R | um rio com meandros entre as Bases, com pontes prontas; lagos de 5 a 20 casas; no 192 há 2 rios extras | 11% / 8% / 15% |
 | Relevo | H | platôs com paredão e rampas (1 nível; 2 níveis nos mapas médio e grande); dá bônus de altura | 2% / 3% / 3% |
-| Mar (6 formas, em teste) | S, M, C, B, E, N | água que nasce na borda do mapa; permite Doca e pesca | de 13% (Estreito) a 38% (Península) |
+| Mar (7 formas, em teste) | S, M, T, C, B, E, N | água que nasce na borda do mapa; permite Doca e pesca | de 13% (Estreito) a 38% (Península) |
 
 - **Relevo:** o topo de um platô tem 1 nível de altura (ou 2). O **paredão** em volta é rocha bloqueada (ninguém passa nem constrói) e as **rampas** de 3 casas que cortam o paredão são andáveis, e nelas só se constrói muralha e portão. Recursos e árvores podem estar no topo. O bônus de altura de combate está em "Combate" acima.
 - **Ponte** (Rio): casa andável já pronta no mapa; só muralha e portão podem ser construídos nela.

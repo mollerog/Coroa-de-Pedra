@@ -22,6 +22,20 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 - Manda aldeões para a pedra (15%) só quando falta pedra para a próxima era, a Capela ou a Poço de ouro.
 - Conserta prédio com menos de 90% de vida, 1 aldeão por prédio, 10 s depois do último dano, se tiver pelo menos 40 de madeira.
 
+## Mar (só nos mapas de Mar, `js/ia-naval.js`)
+
+| | Fácil | Normal | Difícil e Debug |
+|---|---|---|---|
+| Barcos de pesca | 2 | 3 | 4 |
+| Galés | 0 | até 3 | até 6 |
+| Melhorias da Galé | — | Galé de guerra | as duas |
+| Sai para caçar e atacar a sua Doca | não | não (só defende) | sim, com 3 ou mais |
+
+- Doca na Era II, depois do Quartel e com 8 aldeões, no mar já visto mais perto da Base (até 30 casas).
+- Galés só depois de ver barco ou Doca sua **na mesma água**; se a sua Doca está noutro mar ao alcance dela, faz uma 2ª Doca lá. O Difícil manda 1 Galé olhar o mar na Era III.
+- Barco de pesca atingido corre para a Doca; Galé com menos de 35% de vida volta para se consertar. Com o mar perdido (2 ou mais navios seus de vantagem na porta), para de fazer Galé por 150 s.
+- Cada barco de pesca conta como um aldeão na comida: sobram aldeões para madeira e ouro.
+
 ## Eras
 
 | Para chegar à | Quando ela tenta |

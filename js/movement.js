@@ -280,11 +280,12 @@ function aimOf(m, u) {
 function advance(m, dt) {
   if (m.t === G.time) return;
   m.t = G.time; m.age += dt;
+  // Quem morreu, parou ou recebeu outra ordem sai já: sem vaga nem destino, travava o grupo todo ao chegar
+  for (const u of m.members) if (u.dead || u.march !== m.id || u.state !== 'move') m.members.delete(u);
+  if (!m.members.size) { marches.delete(m.id); return; }
   m.lagT -= dt;
   if (m.lagT <= 0) {
     m.lagT = 0.25;
-    for (const u of m.members) if (u.dead || u.march !== m.id || u.state !== 'move') m.members.delete(u);
-    if (!m.members.size) { marches.delete(m.id); return; }
     let late = 0;
     for (const u of m.members) { const [x, y] = aimOf(m, u); if (Math.hypot(x - u.x, y - u.y) > LAG) late++; }
     const f = late / m.members.size;
@@ -488,7 +489,7 @@ function heading(u) {
 }
 
 function separatePair(a, b, dt) {
-  if (a.type === 'fishboat' || b.type === 'fishboat') return;   // barco anda na água, longe da gente
+  if (DEF[a.type].boat || DEF[b.type].boat) return;   // barco anda na água, longe da gente
   let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
   if (d >= UNIT_RADIUS) return;
   if (d < 0.001) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }

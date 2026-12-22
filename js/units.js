@@ -17,6 +17,7 @@ import { hint } from './dicas.js';
 import { isMonument, announceMonument } from './monumento.js';
 import { updateScout } from './explorar.js';
 import { updateBoat } from './pesca.js';
+import { updateShip } from './navio.js';
 import { updateConvert, priestThink, priestFlees, battleNear } from './conversao.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
@@ -28,6 +29,7 @@ export function updateUnit(u, dt) {
   if (u.hitFlash > 0) u.hitFlash -= dt;
   if (u.attackAnim > 0) u.attackAnim -= dt;
   if (u.type === 'fishboat') { updateBoat(u, dt); return; }   // barco: só anda na água (pesca.js)
+  if (DEF[u.type].ship) { updateShip(u, dt); return; }        // Galé (navio.js)
   if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
 
   // A cada 0,5 s, unidades militares paradas procuram inimigos por perto;
@@ -81,7 +83,7 @@ const inMelee = o => G.units.some(e => e.team !== o.team && !e.dead && isFighter
 function healTarget(u) {
   let best = null, bestScore = 1e9;
   for (const o of G.units) {
-    if (o === u || o.team !== u.team || o.dead || o.hp >= o.maxHp) continue;
+    if (o === u || o.team !== u.team || o.dead || o.hp >= o.maxHp || DEF[o.type].boat) continue;   // navio se conserta na Doca
     if (u.healSkip && u.healSkip.id === o.id && G.time < u.healSkip.until) continue;   // não deu para chegar há pouco
     const d = Math.hypot(o.x - u.x, o.y - u.y);
     if (d > HEAL_LOOK || (DEF[u.type].priest && inMelee(o))) continue;   // Sacerdote não entra na briga para curar

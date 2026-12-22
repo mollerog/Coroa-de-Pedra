@@ -221,7 +221,7 @@ for (const n of TAMANHOS) {
 
 // Mar (etapa 1): água ligada à borda, espelhada, sem lago solto, Bases se alcançam a pé
 import { computeSea } from '../../js/map.js';
-const MARES = { sea_edge: 'S', sea_free: 'M', sea_corner: 'C', sea_side: 'B', sea_strait: 'E', sea_peninsula: 'N' };
+const MARES = { sea_coast: 'T', sea_edge: 'S', sea_free: 'M', sea_corner: 'C', sea_side: 'B', sea_strait: 'E', sea_peninsula: 'N' };
 for (const [tipo, letra] of Object.entries(MARES)) for (const n of TAMANHOS) {
   test(`Mar ${tipo} (${n}): tem mar na borda, só lagos pequenos, espelhado e com caminho`, () => {
     let boas = 0, tentadas = 0, pct = 0;

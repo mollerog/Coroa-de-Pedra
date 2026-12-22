@@ -18,6 +18,7 @@
 | Lanceiro a cavalo (`lancer`) | Estábulo | IV | 70 comida + 60 ouro | 22 | 100 | 2,4 | 6 (+18 na carga) | 1 | 1,3 | 7 | — |
 | Campeão (`champion`) | Cidadela | IV | 140 comida + 160 ouro | 35 | 220 | 1,65 | 13 | 1 | 1,0 | 7 | +6 vs Arqueiro, Besteiro e Arcabuzeiro |
 | Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro e Arqueiro a cavalo |
+| Galé (`galley`) | Doca | II | 130 madeira | 20 | 110 | 2,2 | 8 | 5 | 1,8 | 8 | — |
 | Barco de pesca (`fishboat`) | Doca | II | 60 madeira | 12 | 60 | 2,0 | 0 | — | — | 7 | — |
 | Monge (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
 | Sacerdote (`priest`) | Templo | IV | 70 comida + 130 ouro | 30 | 40 | 1,4 | 0 (cura 2/s) | 7 (conversão) | — | 8 | — |
@@ -66,8 +67,21 @@ Atira a 4 casas e **recua** de quem luta de perto enquanto recarrega. Forte cont
 ### Elites (Campeão e Cavaleiro real)
 Versões fortes das tropas comuns, feitas na Cidadela. **No máximo 5 vivas de cada tipo por time**, contando as que ainda estão na fila (o botão mostra "n/5"). Valem a Forja e a Armadura do Ferreiro e (o Cavaleiro real) as Ferraduras. O Cavaleiro real tem a mesma carga do Lanceiro a cavalo (+28, corre 3 casas, descansa 8 s). Contras: cerco e tiro em massa para o Campeão; Lanceiro, Balista, Besteiro e Arcabuzeiro para o Cavaleiro real. Números são palpites da v0.70.0, a calibrar.
 
+### Galé
+Navio de guerra da Doca (`js/navio.js`, números em `GALLEY`). As pesquisas da Doca sobem o nível de todas, inclusive as que já existem; o preço fica em 130 de madeira.
+
+| Nível | Era | Vida | Dano | Alcance | Recarga | Velocidade |
+|---|---|---|---|---|---|---|
+| Galé | II | 110 | 8 | 5 | 1,8 | 2,2 |
+| Galé de guerra | III | 170 | 11 | 6 | 1,8 | 2,3 |
+| Galeaça | IV | 240 | 15 | 7 | 1,8 | 2,3 |
+
+- **Mira sozinha:** Galé inimiga, depois Barco de pesca; tropa e prédio na margem só se já estiverem ao alcance. As posturas valem como nas tropas. Atacar movendo e grupo funcionam; não usa formação (cada uma vai para uma vaga a 2 casas da outra).
+- **Conserto grátis:** parada a até 2,5 casas da própria Doca e 8 s sem levar dano, recupera 3 de vida/s. Clicar na sua Doca com a Galé manda ela para lá. Monge não cura navio e Sacerdote não converte.
+- **Não usa o Ferreiro** (nem ataque nem armadura). Em terra, quem a para é Torre, Balista e atirador; corpo a corpo só a acerta colada na margem e nunca a persegue.
+
 ### Barco de pesca
-Só anda na água e não luta; não há combate naval, mas atirador, torre e Base inimigos acertam o barco que passar ao alcance (ninguém em terra o persegue). Pesca cardume e leva a comida à Doca; pesquisas dele ficam na Doca (Redes de linho, Casco largo, Velas de pano, Viveiro, Pesca de arrasto; ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Não conta como tropa (`support`).
+Só anda na água e não luta; Galé, atirador, torre e Base inimigos acertam o barco que passar ao alcance (ninguém em terra o persegue). Pesca cardume e leva a comida à Doca; pesquisas dele ficam na Doca (Redes de linho, Casco largo, Velas de pano, Viveiro, Pesca de arrasto; ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Não conta como tropa (`support`).
 
 ### Monge
 Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais). Com o Monge selecionado, clique direito numa tropa ferida para mandar curar.
