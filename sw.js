@@ -52,6 +52,7 @@ const ARQUIVOS = [
   'js/render/shadows.js',
   'js/render/sprites.js',
   'js/render/fauna-art.js',
+  'js/render/units-art.js',
   'js/save.js',
   'js/selection.js',
   'js/showcase.js',

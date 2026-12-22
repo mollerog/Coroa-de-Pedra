@@ -13,6 +13,7 @@ import { shade } from './palette.js';
 import { rng } from './materials.js';
 import { treeKind, treeShape, goldStage } from './flora.js';
 import { drawCarcass } from './fauna-art.js';
+import { drawFigure, FIGURES } from './units-art.js';
 
 const SKIN = '#e3b98f';
 const CARRY_COLORS = { wood: '#8a5a2b', gold: '#f0c23a', stone: '#9d9a92', food: '#cc3b35' };
@@ -577,6 +578,10 @@ export function drawUnit(u) {
     ctx.restore(); return;
   }
   if (!far) ellipse(0, 0, 7, 3.5, 'rgba(0,0,0,.3)');   // de longe a sombra do chão (shadows.js) já basta
+  if (FIGURES[u.type] && !far && !G.oldArt) {   // padrão novo (units-art.js)
+    drawBuilderMark(u); ctx.restore();
+    return drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy);
+  }
   if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda
 
   const color = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team];
@@ -601,12 +606,15 @@ export function drawUnit(u) {
   else if (u.type === 'priest') drawPriest(u, color);
   else if (u.type === 'arquebus') drawArquebus(u, color);
   else drawArcher(u, color, era);
-  // Encarregado de obras: martelinho em cima da cabeça
-  if (u.builder && u.team === 0) {
-    line(-3, -33, 3, -27, '#8a5a2b', 1.6);
-    ctx.fillStyle = '#c9ced4'; ctx.save(); ctx.translate(-3, -33); ctx.rotate(Math.PI / 4); ctx.fillRect(-4, -2, 8, 4); ctx.restore();
-  }
+  drawBuilderMark(u);
   ctx.restore();
+}
+
+// Encarregado de obras: martelinho em cima da cabeça
+function drawBuilderMark(u) {
+  if (!u.builder || u.team !== 0) return;
+  line(-3, -36, 3, -30, '#8a5a2b', 1.6);
+  ctx.fillStyle = '#c9ced4'; ctx.save(); ctx.translate(-3, -36); ctx.rotate(Math.PI / 4); ctx.fillRect(-4, -2, 8, 4); ctx.restore();
 }
 
 // De longe (zoom < FAR_ZOOM, só nos mapas médio e grande) a unidade tem
@@ -652,7 +660,7 @@ function load(x0, x1, top, k, type) {
     else { circle(x, y - 1.2, 2.1, '#c7a876'); circle(x + 0.8, y - 2.6, 1.2, '#d8323a'); }
   }
 }
-function drawHaul(u, front) {
+export function drawHaul(u, front) {
   const cap = CARRY_CAPACITY + (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cityOn(u.team, 'cart') ? WHEELBARROW.carry : 0);
   const k = Math.min(1, u.carry / cap), cart = cityOn(u.team, 'cart'), spin = u.walking ? G.time * 9 : 0;
   if (cart && !front) {
