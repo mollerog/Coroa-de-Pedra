@@ -9,12 +9,13 @@
 import { ANIMALS, AGES, CORRAL, DEF, TAMING, UNITS } from './config.js';
 import { G, cityOn } from './state.js';
 import { sameLand } from './pathfinding.js';
-import { reach, faceTarget, ordered } from './movement.js';
+import { reach, faceTarget, ordered, stepTowards } from './movement.js';
 import { teamSees } from './combat.js';
 import { addUnit } from './entities.js';
 import { startGather } from './units.js';
 import { toast, refreshActions } from './ui.js';
 import { sfx } from './audio.js';
+import { breakFree } from './fauna.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const tameOf = a => (a && a.kind === 'a' && !a.dead && ANIMALS[a.type].tame) || null;
@@ -32,7 +33,7 @@ export function tameLock(team, a) {
 export function startTame(u, a, at = a) {
   const back = u.state === 'gather' ? u.target : u.state === 'tame' ? u.tmBack : null;   // volta ao trabalho no fim
   ordered(u);
-  Object.assign(u, { state: 'tame', target: a, path: null, pathTarget: null, amove: null, explore: false, buildQueue: null, hunting: false, tmT: 0, tmHit: u.lastHit, tmBack: back, tmAt: { x: at.x, y: at.y } });
+  Object.assign(u, { state: 'tame', target: a, path: null, pathTarget: null, amove: null, explore: false, buildQueue: null, hunting: false, tmT: 0, tmRound: 0, tmHit: u.lastHit, tmBack: back, tmAt: { x: at.x, y: at.y } });
 }
 function stopTame(u) {
   const r = u.tmBack;
@@ -72,19 +73,28 @@ export function callTamer(a) {
 export function updateTame(u, dt) {
   const a = u.target;
   if (!tameOf(a) || !G.fauna.includes(a)) { stopTame(u); return; }
-  // Fora da vista: vai até onde o animal foi visto por último e desiste se ele não estiver lá
+  // Soltou-se entre as rodadas: o aldeão segue o rastro. Fora da vista: vai até onde o animal foi visto por último e desiste se ele não estiver lá
   const sees = teamSees(u.team, a.x, a.y);
-  if (sees) { u.tmAt.x = a.x; u.tmAt.y = a.y; }
+  if (sees || (u.tmRound && a.state === 'flee')) { u.tmAt.x = a.x; u.tmAt.y = a.y; }
   else if (dist(u, u.tmAt) < 2.5) { if (u.team === 0) toast('O animal não está mais aqui'); stopTame(u); return; }
-  if (u.lastHit !== u.tmHit) { u.tmHit = u.lastHit; u.tmT *= 1 - TAMING.hit; }
-  const k = reach(u, sees ? a : u.tmAt, TAMING.reach, dt);
+  const total = tameTime(u.team, a), round = total / ANIMALS[a.type].tame.rounds, done = (u.tmRound || 0) * round;   // rodada vencida não se perde
+  if (u.lastHit !== u.tmHit) { u.tmHit = u.lastHit; u.tmT = Math.min(u.tmT, done); }
+  // Já perto: os últimos passos em linha reta (a casa vizinha pode ficar a mais de `reach` do animal)
+  const d = dist(u, a), near = sees && d <= TAMING.near;
+  if (near && d > TAMING.reach) stepTowards(u, a.x, a.y, dt);
+  const k = near ? 1 : reach(u, sees ? a : u.tmAt, TAMING.reach, dt);
   if (k === -1) { if (u.team === 0) toast('Não há caminho até o animal'); stopTame(u); return; }
-  if (k !== 1 || !sees || angry(a)) { u.tmT = Math.max(0, u.tmT - dt); return; }   // longe ou bravo: a barra escorre
+  if (k !== 1 || !sees || angry(a)) { u.tmT = Math.max(Math.min(u.tmT, done), u.tmT - dt); return; }   // longe ou bravo: a barra escorre
   faceTarget(u, a.x, a.y);
   u.working = true;
   a.holdUntil = G.time + 0.5;   // o animal para enquanto é domesticado (fauna.js)
   u.tmT += dt;
-  if (u.tmT >= tameTime(u.team, a)) { tamed(a, u.team); stopTame(u); }
+  if (u.tmT >= total) { tamed(a, u.team); stopTame(u); return; }
+  if (u.tmT >= done + round) {   // fim da rodada: o animal se solta, e o aldeão vai atrás
+    u.tmRound = Math.floor(u.tmT / round);
+    breakFree(a, u, TAMING.away[u.tmRound - 1] ?? TAMING.away.at(-1));
+    if (u.team === 0) toast(`${ANIMALS[a.type].name} se soltou (rodada ${u.tmRound} de ${ANIMALS[a.type].tame.rounds}): o aldeão vai atrás`);
+  }
 }
 
 // O animal vira unidade do time, com a mesma parte da vida

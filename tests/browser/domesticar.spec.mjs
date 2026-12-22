@@ -35,7 +35,7 @@ test('dados: domesticado 0 vagas e não luta; Elefante de guerra 3 vagas; Cercad
   expect(r).toEqual({ pop: [0, 3, 1], era: [3, 4], cap: 5, size: 5, tem: ['elephant'], sup: true });
 });
 
-test('aldeão domestica em 20 s, o elefante vira azul com a mesma parte da vida e o aldeão volta à coleta; Adestramento corta 40%', async ({ jogo }) => {
+test('aldeão domestica em 3 rodadas, o elefante se solta entre elas sem atacar, vira azul com a mesma parte da vida e o aldeão volta à coleta; Adestramento corta 40%', async ({ jogo }) => {
   await montar(jogo);
   const r = await jogo.evaluate(() => {
     const { E, F, D, campo, roda, tropa } = window.__t, G = window.game.G, [cx, cy] = campo[0];
@@ -44,16 +44,21 @@ test('aldeão domestica em 20 s, o elefante vira azul com a mesma parte da vida 
     const tree = G.resources.filter(o => o.type === 'tree').sort((p, q) => Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy))[0];
     v.state = 'gather'; v.target = tree;
     D.startTame(v, a);
-    const chega = roda(20, () => v.tmT > 0), barra = roda(40, () => !!tropa().length), t = tropa()[0], volta = v.state;
+    const chega = roda(20, () => v.tmT > 0), r1 = roda(40, () => v.tmRound === 1), foge = a.state, x0 = a.x, y0 = a.y;
+    const longe = (roda(8, () => a.state !== 'flee'), Math.hypot(a.x - x0, a.y - y0)), piso = v.tmT;
+    const barra = r1 + roda(120, () => !!tropa().length), t = tropa()[0], volta = v.state;
     G.cityTech[0].taming = true;
     const a2 = F.addAnimal('elephant', v.x + 1, v.y + 0.2, 1); D.startTame(v, a2); roda(5, () => v.tmT > 0);
-    return { chega, barra, vida: t.hp / t.maxHp, fauna: G.fauna.length, volta, segundo: roda(40, () => tropa().length === 2) };
+    return { chega, r1, foge, longe, piso, hp: v.hp, barra, vida: t.hp / t.maxHp, fauna: G.fauna.length, volta, segundo: roda(120, () => tropa().length === 2) };
   });
   expect(r.chega).toBeLessThan(12);
-  expect(r.barra).toBeGreaterThan(18.5); expect(r.barra).toBeLessThan(22);
+  expect(r.r1).toBeGreaterThan(18.5); expect(r.r1).toBeLessThan(22);
+  expect(r.foge).toBe('flee'); expect(r.longe).toBeGreaterThan(4); expect(r.piso).toBeGreaterThan(19.9); expect(r.hp).toBe(25);
+  expect(r.barra).toBeGreaterThan(62); expect(r.barra).toBeLessThan(100);
   expect(r.vida).toBeCloseTo(0.5, 1);
   expect(r.volta).toBe('gather');
-  expect(r.segundo).toBeGreaterThan(10.5); expect(r.segundo).toBeLessThan(14);
+  expect(r.segundo).toBeGreaterThan(36); expect(r.segundo).toBeLessThan(70);
+  console.log(JSON.stringify(r));
 });
 
 test('ordens: com aldeões, tocar no elefante domestica; Atacar vale 1 toque; na Era II recusa; tropa ataca', async ({ jogo }) => {
@@ -153,7 +158,7 @@ test('IA Normal: vê elefantes, faz o Cercado, domestica, guarda e treina; Fáci
     for (let i = 0; i < 8; i++) E.addBuilding('house', 0, i * 2, 1, 1);
     F.addAnimal('elephant', cx, cy, 1); F.addAnimal('elephant', cx + 1.5, cy + 1, 1);
     const conta = t => G.units.filter(u => u.team === 1 && u.type === t).length;
-    for (let i = 0; i < 26 && !conta('warelephant'); i++) { Object.assign(G.ai.res, { food: 3000, wood: 3000, gold: 3000, stone: 3000 }); roda(10); E.addUnit('scout', cx, cy, 1).life = 1; if (i > 1) G.units = G.units.filter(u => !(u.life && conta('scout') > 1)); }
+    for (let i = 0; i < 40 && !conta('warelephant'); i++) { Object.assign(G.ai.res, { food: 3000, wood: 3000, gold: 3000, stone: 3000 }); roda(10); E.addUnit('scout', cx, cy, 1).life = 1; if (i > 1) G.units = G.units.filter(u => !(u.life && conta('scout') > 1)); }
     return { cercado: G.buildings.some(b => b.team === 1 && b.type === 'corral'), guerra: conta('warelephant'), fauna: G.fauna.length };
   }, nivel);
   const facil = await roda('easy');

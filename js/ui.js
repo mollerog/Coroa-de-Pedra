@@ -260,7 +260,7 @@ function marketTiles() {
 const tameTile = (a, id, cls = '') => {
   const lock = tameLock(0, a);
   return { id, icon: 'tamer', tile: true, cls: 'job ' + cls, label: 'Domesticar', sub: lock ? `${icon('lock', 'ic-r')}${AGES[tameOf(a).age - 1].short}` : id === 'tame' ? 'chama aldeão' : 'atual', locked: lock,
-    title: `Domesticar: um aldeão enche a barra em ${Math.round(tameTime(0, a))} s e o ${ANIMALS[a.type].name.toLowerCase()} passa a ser seu` };
+    title: `Domesticar: ${ANIMALS[a.type].tame.rounds} rodadas, ${Math.round(tameTime(0, a))} s ao todo. Entre elas o ${ANIMALS[a.type].name.toLowerCase()} se solta e o aldeão vai atrás` };
 };
 // Aldeões selecionados com animal domesticável à vista: Domesticar é o padrão; Atacar vale para o próximo toque
 function wildTiles() {

@@ -60,7 +60,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Fervor (`fervor`) | Templo | IV | 200 comida + 200 ouro | 40 | — | Seus Sacerdotes convertem em 25% menos tempo |
 | Devoção (`devotion`) | Templo | IV | 250 comida + 150 ouro | 45 | — | Converter uma unidade sua leva 50% mais tempo |
 | Devoção II (`devotion2`) | Templo | V | 400 comida + 300 ouro | 60 | Devoção | Converter uma unidade sua leva o dobro do tempo |
-| Adestramento (`taming`) | Cercado | III | 200 comida + 75 ouro | 30 | — | Domesticar leva 40% menos tempo (20 → 12 s) |
+| Adestramento (`taming`) | Cercado | III | 200 comida + 75 ouro | 30 | — | Domesticar leva 40% menos tempo (60 → 36 s, fora as corridas) |
 | Elefante encouraçado (`elearmor`) | Cercado | IV | 250 comida + 250 ouro | 45 | — | Elefante de guerra: 340 → 425 de vida (retroativo) |
 | Elefante real (`tusks`) | Cercado | V | 350 comida + 300 ouro | 50 | Elefante encouraçado | Elefante de guerra: 14 → 18 de ataque (retroativo) |
 | Couraça de elite (`elitearmor`) | Cidadela | IV | 200 comida + 250 ouro | 40 | — | Campeão e Cavaleiro real com +25% de vida (retroativo) |

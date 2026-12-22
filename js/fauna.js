@@ -206,10 +206,10 @@ function stepTo(a, gx, gy, speed, dt, predator) {
 const speedOf = (a, run) => ANIMALS[a.type][run ? 'run' : 'spd'] * (a.hp < a.maxHp * FAUNA.wounded && ANIMALS[a.type].cat === 'peaceful' ? FAUNA.woundedSpd : 1);
 
 // Ponto de fuga: a fleeMin–fleeMax casas, no sentido oposto a (fx, fy)
-function fleeGoal(a, fx, fy) {
+function fleeGoal(a, fx, fy, far = 0) {
   const base = Math.atan2(a.y - fy, a.x - fx);
   for (let t = 0; t < 10; t++) {
-    const ang = base + (t === 0 ? 0 : rand(-1.1, 1.1)), d = rand(FAUNA.fleeMin, FAUNA.fleeMax);
+    const ang = base + (t === 0 ? 0 : rand(-1.1, 1.1)), d = far || rand(FAUNA.fleeMin, FAUNA.fleeMax);
     const gx = a.x + Math.cos(ang) * d, gy = a.y + Math.sin(ang) * d;
     if (okStep(a, gx, gy, catOf(a) === 'aggressive')) return [gx, gy];
   }
@@ -226,6 +226,11 @@ function startFlee(a, fx, fy) {
     run1(o, og);
   }
   return true;
+}
+// Sendo domesticado, o animal se solta e se afasta sozinho (o grupo fica)
+export function breakFree(a, u, far) {
+  const g = fleeGoal(a, u.x, u.y, far);
+  if (g) { run1(a, g); a.fleeUntil = G.time + far / ANIMALS[a.type].run + 1; a.holdUntil = 0; }
 }
 function run1(a, goal) {
   if (G.time - a.scareT > FAUNA.calm) a.flees = 0;

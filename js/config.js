@@ -385,9 +385,10 @@ export const BUILDINGS = {
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
-// Domesticar (js/domesticar.js): o animal precisa de `tame` em ANIMALS (time = s da barra, unit = no que vira, age = era).
-// hit = parte do progresso que o aldeão perde ao apanhar; fast = tempo com Adestramento; cap = guardados por Cercado
-export const TAMING = { reach: 1.4, hit: 0.25, fast: 0.6 };
+// Domesticar (js/domesticar.js): o animal precisa de `tame` em ANIMALS (time = s da barra, rounds = rodadas, unit = no que vira, age = era).
+// Entre as rodadas o animal se solta e se afasta `away[rodada]` casas, cada vez menos (cansa); nunca ataca o domesticador.
+// Longe ou apanhando, só se perde a rodada atual. fast = tempo com Adestramento; cap = guardados por Cercado
+export const TAMING = { reach: 1.4, near: 2.2, away: [10, 6], fast: 0.6 };
 export const CORRAL = { cap: 5 };
 // Elites (Cidadela): limite de vivas por tipo e por time (conta a fila), +vida da Couraça, +dano das Lâminas
 // Bônus de altura (Relevo): cada nível de diferença entre atacante e alvo muda o dano em 20% (máx. ±2 níveis)
@@ -744,7 +745,7 @@ export const ANIMALS = {
   // `squad` = só com tropa desse tamanho (o grupo todo revida). Tocaia (`stalk`): parado ou andando devagar, só aparece a `stalk` casas de alguém; antes disso, o rugido avisa
   tiger: { name: 'Tigre', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 32 },
   panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 30 },
-  elephant: { name: 'Elefante', cat: 'reactive', hp: 300, spd: 0.6, run: 1.5, dmg: 18, rng: 1, cd: 2.0, food: 300, group: [2, 2], sight: 3, need: 99, squad: 10, leash: 10, herd: true, once: true, barH: 54, tame: { time: 20, unit: 'tameelephant', age: 3 } },   // quantos e como voltam: FAUNA.near
+  elephant: { name: 'Elefante', cat: 'reactive', hp: 300, spd: 0.6, run: 1.5, dmg: 18, rng: 1, cd: 2.0, food: 300, group: [2, 2], sight: 3, need: 99, squad: 10, leash: 10, herd: true, once: true, barH: 54, tame: { time: 60, rounds: 3, unit: 'tameelephant', age: 3 } },   // quantos e como voltam: FAUNA.near
   piglet: { name: 'Javali jovem', cat: 'peaceful', hp: 18, spd: 0.9, run: 1.9, dmg: 0, rng: 1, cd: 1, food: 70, group: [2, 3], groupSmall: [2, 2], sight: 4, need: 3, mother: 'boar', once: true, barH: 20 },   // nasce com a mãe; se apanha, ela vem
 };
 // Quais bichos cada tipo de mapa tem: grupos por 48x48 no Normal. `base` = o grupo pacífico que nasce perto de cada Base.

@@ -381,6 +381,8 @@ function drawTaming() {
     ctx.beginPath(); ctx.ellipse(x, y, 26 * z, 12 * z, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - w / 2 - 1, y - h - z, w + 2, 6 * z);
     ctx.fillStyle = '#8fe07a'; ctx.fillRect(x - w / 2, y - h, w * Math.min(1, u.tmT / tameTime(u.team, a)), 4 * z);
+    const n = ANIMALS[a.type].tame.rounds; ctx.fillStyle = 'rgba(0,0,0,.75)';   // uma divisão por rodada
+    for (let i = 1; i < n; i++) ctx.fillRect(x - w / 2 + w * i / n - z / 2, y - h, z, 4 * z);
   }
 }
 
