@@ -328,7 +328,8 @@ const CAMEL = {
 };
 const CAMEL_C = { body: '#c49a62', light: '#dfbd88', belly: '#a0784a', leg: '#b78c57', farLeg: '#7b5b38', hoof: '#4a3524', line: '#5a3f24', dark: '#7c5530' };
 
-function drawCamel(a, W) {
+// `dress` (como no elefante): body = sobre o tronco, antes do pescoço; head = sobre a cabeça
+export function drawCamel(a, W, dress) {
   const S = CAMEL, C = W || CAMEL_C, g = gait(a, S), gz = grazing(a), hit = a.attackAnim > 0 ? Math.sin(a.attackAnim / 0.3 * Math.PI) : 0;
   const nk = (g.run ? 0.42 : 0) + gz * 0.8 + hit * 0.4 + (a.walking && !g.run ? Math.sin(g.t * TAU) * 0.06 : 0), hd = (g.run ? -0.3 : 0) - gz * 0.1 + 0.06;
   const neck = fn => at(8.8, -17.6, nk, fn), head = fn => neck(() => at(6.6, -12.6, hd, fn));
@@ -348,6 +349,7 @@ function drawCamel(a, W) {
       line('M-8.6-18.6L-9.2-16.4M-5.8-19L-6.4-16.8M-3-18.8L-3.6-16.6M0-19L-.6-16.8M3-19.4L2.4-17M6-19.4L5.4-17', 'rgba(104,68,34,.45)', 0.6);
     });
     fill(S.tuft1, C.dark); fill(S.tuft2, C.dark);
+    if (dress) dress.body();
     neck(() => { fill(S.mane, C.dark); fill(S.neck, C.body); if (!W) clipped(S.neck, () => { line('M4.8-12.6C4.6-8 4-4.4 1.6-2', C.light, 1.3); line('M8.6-11C8.9-6 7.8-1 4-.4', 'rgba(92,58,26,.35)', 1.6); }); });
     head(() => {
       fill(S.head, C.body);
@@ -355,6 +357,7 @@ function drawCamel(a, W) {
       if (!W) { line(`M5.8 1.5C6.8 ${1.9 + chew} 7.8 ${1.7 + chew} 8.6 1.1`, '#5a3a22', 0.5); line('M7.4-.7L8.4-.3', '#3a2414', 0.6); dot(2, -0.9, 0.72, '#180e07'); line('M1-1.5C1.6-2 2.4-2 3-1.4', '#7c5530', 0.75); if (a.state === 'chase') dot(2.1, -0.8, 0.28, '#ff7a3a'); }   // pálpebra pesada
       line('M-2-2.6L-1.4-4.4M-.8-3.2L-.2-4.8M.4-3.3L1.2-4.6', C.line, 1.5); line('M-2-2.6L-1.4-4.4M-.8-3.2L-.2-4.8M.4-3.3L1.2-4.6', C.dark, 0.9);   // topete
       fill(S.ear, C.body); if (!W) at(-0.8, -1.4, 0, () => { ctx.scale(0.55, 0.6); fill(S.ear, C.belly); });
+      if (dress) dress.head();
     });
   });
 }
@@ -557,7 +560,7 @@ const BUFFALO = {
 };
 const BUFFALO_C = { body: '#80573a', light: '#a67a52', belly: '#5a3b26', leg: '#46301f', farLeg: '#2d1e13', hoof: '#14100c', line: '#2a190e', dark: '#432a1a' };
 
-function drawBuffalo(a, W) {
+export function drawBuffalo(a, W, dress) {
   const S = BUFFALO, C = W || BUFFALO_C, g = gait(a, S), gz = grazing(a), hit = a.attackAnim > 0 ? Math.sin(a.attackAnim / 0.3 * Math.PI) : 0;
   const rot = (g.run ? 0.3 : 0.05) + gz * 0.42 + (a.attackAnim > 0 ? 0.35 - hit * 0.8 : 0) + (a.walking && !g.run ? Math.sin(g.t * TAU * 2) * 0.03 : 0);
   const head = fn => at(11.2, -14.6 + gz * 2.4, rot, fn);
@@ -581,6 +584,7 @@ function drawBuffalo(a, W) {
       line('M.6-19.6L-.2-16.6M5.8-20.2L5-17M3.8-14.6L3-11.6M9-14.4L8.4-11.4', 'rgba(20,10,4,.5)', 0.8);
       ellipse(12, -15, 2.6, 6, 'rgba(14,7,3,.4)');
     });
+    if (dress) dress.body();
     head(() => {
       fill(S.beard, W ? '#fff' : '#24160d');
       fill(S.head, W ? '#fff' : '#4d3321');

@@ -7,7 +7,7 @@ import { G, inBounds, tileIndex, oreOf, prefs } from './state.js';
 import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen, animalAtScreen } from './selection.js';
 import { huntOrder } from './fauna.js';
-import { tameOf, tameOrder, startEnter } from './domesticar.js';
+import { tameLock, tameOf, tameOrder, startEnter } from './domesticar.js';
 import { moveUnits, ordered } from './movement.js';
 import { startConvert } from './conversao.js';
 import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep } from './units.js';
@@ -16,7 +16,7 @@ import { landAt } from './pathfinding.js';
 import { startFish, moveBoat, dropAtDock } from './pesca.js';
 import { isShip, moveShips, attackWithShips, shipsToDock } from './navio.js';
 
-import { RESOURCE_SEARCH_RADIUS, DEEP_MINE } from './config.js';
+import { ANIMALS, RESOURCE_SEARCH_RADIUS, DEEP_MINE } from './config.js';
 import { toast } from './ui.js';
 
 // Uma das árvores vivas sob a serraria
@@ -94,7 +94,7 @@ export function commandAt(sx, sy) {
   const strike = G.wildAttack;
   G.wildAttack = false;   // o botão Atacar vale um toque
   if (wild && units.some(u => !DEF[u.type].tamed) && !(unitAtScreen(sx, sy, 0, 14))) {
-    if (!strike && tameOf(wild) && villagers.length === units.length) tameOrder(villagers, wild);   // só aldeões e animal domesticável: domesticar é o padrão
+    if (!strike && tameOf(wild) && villagers.length === units.length && !(tameLock(0, wild) && !ANIMALS[wild.type].squad)) tameOrder(villagers, wild);   // só aldeões e animal domesticável: domesticar é o padrão (camelo antes da Era III: caça)
     else huntOrder(units.filter(u => !DEF[u.type].tamed), wild);
     G.effects.pop();
     G.effects.push({ kind: 'marker', x: wild.x, y: wild.y, t: 0, duration: 0.5, color: '#ffb347' });

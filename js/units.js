@@ -3,7 +3,7 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
-import { STANCE, DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
+import { STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed, monBonus } from './state.js';
 import { distanceTo, sameLand } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
@@ -23,6 +23,7 @@ import { updateShip } from './navio.js';
 import { updateTame, updateEnter } from './domesticar.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
+const CART_RANGE = 1.6;   // entregar no Carro de bois: distância até o meio dele (o caminho para na casa ao lado)
 
 export function updateUnit(u, dt) {
   if (u.pose !== undefined) return;   // figura travada do Debug vitrine (showcase.js)
@@ -201,12 +202,17 @@ export function startGather(u, resource) {
   u.home = { x: resource.x + 0.5, y: resource.y + 0.5 };
 }
 
-function nearestDropOff(u) {
+function nearestDropOff(u, carts = true) {
   let best = null, bestD = 1e9;
   for (const b of G.buildings) {
     if (b.team !== u.team || b.progress < 1 || !BUILDINGS[b.type].drop || !sameLand(u, b)) continue;
     const d = distanceTo(u, b);
     if (d < bestD) { bestD = d; best = b; }
+  }
+  if (carts) for (const c of G.units) {   // Carro de bois
+    if (!UNITS[c.type].drop || c.team !== u.team || c.dead || !sameLand(u, c)) continue;
+    const d = distanceTo(u, c);
+    if (d < bestD) { bestD = d; best = c; }
   }
   return best;
 }
@@ -359,12 +365,16 @@ function updateGather(u, dt) {
       u.path = null;
       if (!b) { u.state = 'idle'; if (u.team === 0) toast('Sem Base ou Depósito para entregar recursos'); return; }
     }
-    const k = reach(u, b, WORK_RANGE, dt);
+    // Carro de bois que andou desde que o caminho foi feito: escolhe de novo o ponto mais perto
+    if (b.kind === 'u' && u.path && Math.hypot(b.x - u.dropAt?.x, b.y - u.dropAt?.y) > 1.5) { u.path = null; b = u.dropOff = nearestDropOff(u); }
+    if (b.kind === 'u' && !u.path) u.dropAt = { x: b.x, y: b.y };
+    const k = reach(u, b, b.kind === 'u' ? CART_RANGE : WORK_RANGE, dt);
     if (k === 1) {
       // O inimigo recebe o bônus/penalidade da dificuldade
       if (u.carry) resourcesOf(u.team)[u.carryType] += u.carry * (aiTeam(u.team) ? aiOf(u.team).gatherBonus : 1);
       u.carry = 0; u.phase = 'go'; u.dropOff = null;
-    } else if (k < 0) u.state = 'idle';
+    } else if (k < 0 && b.kind === 'u' && (b = nearestDropOff(u, false))) { u.dropOff = b; u.path = null; }   // carro cercado de gente: vai ao prédio
+    else if (k < 0) u.state = 'idle';
     return;
   }
 

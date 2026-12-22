@@ -136,7 +136,7 @@ mínimo 1
 - Cada vez que o Sacerdote apanha, perde 25% do progresso. Alvo fora do alcance: a barra escorre e ele vai atrás. Alvo fora da vista: cancela.
 - **Proteção:** o tempo se multiplica: Devoção ×1,5, Devoção II ×2, **terra consagrada** (unidade a até 8 casas do próprio Templo ou Capela prontos) ×2. Fervor de quem converte: ×0,75. O círculo dourado aparece ao selecionar ou colocar Templo e Capela.
 - A unidade troca de time com a vida que tinha, mesmo com a população cheia. Depois o Sacerdote descansa **20 s**.
-- **Imunes:** Elefante domesticado, Monge, Sacerdote, Explorador, Campeão, Cavaleiro real, Barco de pesca e toda construção.
+- **Imunes:** Elefante, camelo e búfalo domesticados, Carro de bois, Monge, Sacerdote, Explorador, Campeão, Cavaleiro real, Barco de pesca e toda construção.
 
 ## Muralhas e portões
 

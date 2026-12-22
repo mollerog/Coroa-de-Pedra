@@ -14,7 +14,7 @@ import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
 import { adviceOf, spawnDebug } from './fauna.js';
-import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penFree } from './domesticar.js';
+import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penFree, mountOn } from './domesticar.js';
 import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
 import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
 import { screenToWorld } from './camera.js';
@@ -51,7 +51,7 @@ function morph(el, src, deep = true) {
   }
   while (a.length > b.length) el.removeChild(el.lastChild);
 }
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', royalknight: 'Cavaleiros reais' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -264,7 +264,7 @@ const tameTile = (a, id, cls = '') => {
 };
 // Aldeões selecionados com animal domesticável à vista: Domesticar é o padrão; Atacar vale para o próximo toque
 function wildTiles() {
-  const a = G.fauna && G.fauna.find(o => tameOf(o) && canSee(o));
+  const v = G.selection[0], a = G.fauna && G.fauna.filter(o => tameOf(o) && canSee(o)).sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
   if (!a) return [];
   return [tameTile(a, 'tamemode', G.wildAttack ? '' : 'on'),
     { id: 'wildattack', icon: 'attack', tile: true, cls: G.wildAttack ? 'job on' : 'job', label: 'Atacar', sub: G.wildAttack ? 'toque nele' : 'só 1 toque', title: 'O próximo toque num animal domesticável é ataque, não domesticação' }];
@@ -373,9 +373,9 @@ function readyActions(b, fix) {
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
-  const list = BUILDINGS[b.type].train.filter(t => !UNITS[t].age || ageOf(0) >= UNITS[t].age - 1).map(t => {
+  const list = BUILDINGS[b.type].train.filter(t => (!UNITS[t].age || ageOf(0) >= UNITS[t].age - 1) && (!UNITS[t].mount || mountOn(UNITS[t].mount))).map(t => {
     const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t), mount = UNITS[t].mount, noMount = mount && !locked && penFree(b, mount) < 1;
-    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || UNITS[t].mount ? 'rtile' : '', label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? (shipStats(0, t).name === UNITS[t].name && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + UNITS[t].strong : UNITS[t].strong,
+    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || UNITS[t].mount ? 'rtile' : '', label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? (shipStats(0, t).name === UNITS[t].name && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + UNITS[t].strong : UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
@@ -623,7 +623,7 @@ function singleSelectionHtml(e) {
     const n = G.units.filter(u => u.state === 'gather' && u.target === e).length, what = RESOURCE_NAMES[BUILDINGS[e.type].gives];
     return `${head}<small>${what} sem fim · ${n} de ${DEEP_MINE.workers} aldeões · cada um tira 1 de ${what} a cada ${String(DEEP_MINE.gatherTime).replace('.', ',')} s</small>`;
   }
-  if (BUILDINGS[e.type].pen && !e.team) return `${head}<small>${penCount(e)} de ${CORRAL.cap} elefantes guardados${penCount(e) ? '' : ' · selecione um domesticado e toque aqui'}</small>`;
+  if (BUILDINGS[e.type].pen && !e.team) return `${head}<small>${penCount(e)} de ${CORRAL.cap} guardados${penCount(e) ? ': ' + [...new Set(e.pen)].map(t => { const n = e.pen.filter(o => o === t).length; return `${n} ${UNITS[t].short.toLowerCase()}${n > 1 ? 's' : ''}`; }).join(', ') : ' · selecione um domesticado e toque aqui'}</small>`;
   if (e.type === 'market') return `${head}<small>troca em lotes de ${MARKET.lot}; o preço piora a cada troca e volta aos poucos</small>`;
   if (e.type === 'mill') {
     const pct = Math.round((MILL.speed[millTier(e.team) - 1] - 1) * 100);

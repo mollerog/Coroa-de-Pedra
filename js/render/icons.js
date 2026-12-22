@@ -670,7 +670,7 @@ const ACTION_ICONS = {
 };
 
 export function buildIcons() {
-  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'archer', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'arquebus', 'tameelephant', 'warelephant', 'fishboat']) ICONS[t] = unitIcon(t);
+  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'archer', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'arquebus', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'fishboat']) ICONS[t] = unitIcon(t);
   for (const [t, { techs }] of Object.entries(TROOPS)) techs.forEach((_, k) => { ICONS[t + '_' + (k + 1)] = unitIcon(t, k + 1); });
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { ICONS[k] = unitIcon('galley', tier); });
   ['transport', 'transport2', 'transport3'].forEach((k, tier) => { ICONS[k] = unitIcon('transport', tier); });

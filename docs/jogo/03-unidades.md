@@ -20,6 +20,10 @@
 | Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro e Arqueiro a cavalo |
 | Elefante de guerra (`warelephant`) | Cercado | IV | 200 comida + 100 ouro + 1 domesticado | 35 | 340 | 1,2 | 14 | 1 | 1,8 | 7 | pisão: metade do dano a até 1 casa do alvo |
 | Elefante domesticado (`tameelephant`) | (domesticar) | III | — | — | 300 | 1,1 | 0 | — | — | 5 | — |
+| Camelo de guerra (`warcamel`) | Cercado (só no Deserto) | III | 60 comida + 40 ouro + 1 camelo domesticado | 18 | 75 | 2,25 | 3 | 1 | 1,1 | 7 | +14 vs montado |
+| Camelo domesticado (`tamecamel`) | (domesticar) | III | — | — | 75 | 1,5 | 0 | — | — | 5 | — |
+| Carro de bois (`oxcart`) | Cercado (só na Planície) | III | 75 madeira + 1 búfalo domesticado | 18 | 160 | 1,1 | 0 | — | — | 6 | — |
+| Búfalo domesticado (`tamebuffalo`) | (domesticar) | III | — | — | 120 | 1,2 | 0 | — | — | 5 | — |
 | Galé (`galley`) | Doca | II | 130 madeira | 20 | 110 | 2,2 | 8 | 5 | 1,8 | 8 | — |
 | Catapulta naval (`siegeship`) | Doca | IV | 220 madeira + 120 ouro | 36 | 150 | 1,5 | 10 (+90 em prédio) | 7 | 4,5 | 8 | área 1,2 casa (metade do dano) |
 | Transporte (`transport`) | Doca | III | 150 madeira | 25 | 140 | 2,0 | 0 | — | — | 7 | leva 10 (20 e 30 com pesquisa) |
@@ -144,11 +148,17 @@ Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais
 ### Sacerdote
 Não luta. Converte sozinho uma unidade inimiga por vez para o seu time, da classe que você escolher (ver Conversão em 01) e cura 2 de vida por segundo. **No máximo 2 vivos por time**, contando a fila.
 
-### Elefante domesticado
+### Elefante, camelo e búfalo domesticados
 Só anda e obedece: não luta, não é convertido e pode ser morto. Leve-o ao Cercado (selecione-o e clique no Cercado). Ver Domesticar em 10.
 
 ### Elefante de guerra
 Lento e forte contra grupos: o pisão fere quem está em volta do alvo. Conta como **montado**, então Lanceiro (e Arcabuzeiro, Balista) tem bônus contra ele. No Transporte ocupa 3 lugares, como uma máquina de cerco. Lutas simuladas com o mesmo gasto (1500 de cada lado, campo aberto, Ferreiro 2, 10 lutas): vence Espadachim, Arqueiro, Besteiro, Cavaleiro, Lanceiro a cavalo e Campeão 10 em 10; perde para Lanceiro e Arqueiro a cavalo 10 em 10, mesmo no nível máximo. A conta não inclui o trabalho de domesticar.
+
+### Camelo de guerra
+Caçador de cavalaria. Também é **montado**, então Lanceiro, Besteiro, Arcabuzeiro e Balista têm bônus contra ele. Lutas simuladas com o mesmo gasto (1200 de cada lado, campo aberto, Eras III, IV e V com Ferreiro 1, 2 e 3, 8 lutas cada): vence Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Cavaleiro real e Arcabuzeiro 8 em 8; perde para Lanceiro, Espadachim, Arqueiro e Besteiro 8 em 8. A conta não inclui o trabalho de domesticar.
+
+### Carro de bois
+Ponto de entrega que anda: os aldeões entregam nele qualquer recurso, como num Depósito, se for o ponto mais perto. Mande-o para o lado da mata ou da mina; se ele andar, quem está levando carga vai atrás. Não luta, pode ser morto, ocupa 1 de população e 3 lugares no Transporte. Medido: 8 aldeões na mata longe da Base juntaram 330 de madeira em 3 min sem nada por perto, 1210 com o carro ao lado e 1210 com um Depósito.
 
 ### Catapulta
 Destrói prédios (+55) e acerta grupos (metade do dano a até 1,2 casa do alvo). Indefesa de perto. Contrapeso: alcance 7 → 8. A sua, parada, só atira no que está ao alcance, prédio primeiro.

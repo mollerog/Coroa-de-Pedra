@@ -600,6 +600,19 @@ function drawBuilderMark(u) {
 // time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
 const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'] };
 function drawUnitFar(u, color) {
+  if (u.type === 'oxcart') {   // carro atrás, búfalo na frente
+    ctx.fillStyle = '#9b6d42'; ctx.fillRect(-32, -21, 26, 12); ctx.fillStyle = '#4b3524'; ctx.fillRect(-26, -13, 13, 13); ctx.fillStyle = color; ctx.fillRect(-26, -22, 14, 8);
+    ctx.fillStyle = '#80573a'; ctx.fillRect(-4, -20, 15, 12); ctx.fillStyle = '#432a1a'; ctx.fillRect(7, -28, 16, 20); ctx.fillRect(-2, -9, 4, 9); ctx.fillRect(14, -9, 4, 9);
+    return;
+  }
+  if (u.type === 'tamecamel' || u.type === 'warcamel' || u.type === 'tamebuffalo') {   // corpo do bicho com a manta do time
+    const ox = u.type === 'tamebuffalo'; ctx.fillStyle = ox ? '#80573a' : '#c49a62';
+    ctx.fillRect(-12, ox ? -20 : -22, 23, 11); ctx.fillRect(-10, -12, 4, 12); ctx.fillRect(5, -12, 4, 12);
+    if (ox) { ctx.fillStyle = '#432a1a'; ctx.fillRect(1, -28, 14, 20); } else { ctx.fillRect(-8, -29, 5, 8); ctx.fillRect(4, -30, 5, 9); ctx.fillRect(13, -34, 4, 18); ctx.fillRect(14, -36, 9, 5); }
+    ctx.fillStyle = color; ctx.fillRect(ox ? -9 : -4, -22, 8, 11);
+    if (u.type === 'warcamel') { ctx.fillRect(-4, -38, 8, 14); ctx.fillStyle = SKIN; ctx.fillRect(-2.5, -43, 5, 5); ctx.fillStyle = '#8a6a45'; ctx.fillRect(-6, -56, 1.8, 32); }
+    return;
+  }
   if (UNITS[u.type].big) {   // corpo cinza, tromba e manta do time; o de guerra leva a torre
     ctx.fillStyle = '#8b8680'; ctx.fillRect(-19, -35, 34, 20); ctx.fillRect(-17, -16, 8, 16); ctx.fillRect(5, -16, 8, 16); ctx.fillRect(12, -40, 14, 18); ctx.fillRect(22, -24, 5, 18);
     ctx.fillStyle = color; ctx.fillRect(-13, -38, 22, 15);

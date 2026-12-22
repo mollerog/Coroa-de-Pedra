@@ -1,6 +1,6 @@
 // =====================================================================
 // DOMESTICAR E CERCADO
-// Vale para qualquer animal com `tame` em ANIMALS (config.js); hoje, só o elefante.
+// Vale para qualquer animal com `tame` em ANIMALS (config.js): elefante, camelo e búfalo (noAi = a IA não domestica).
 // O aldeão chega perto e enche uma barra (u.tmT, como a do Sacerdote). Cheia: o animal sai de G.fauna e vira
 // uma unidade do time (UNITS com `tamed`), que só anda e não ocupa população. Animal bravo não se deixa domesticar.
 // Cada rodada gasta comida; tropa ou luta por perto assusta o animal e a rodada recomeça (TAMING.scare).
@@ -23,6 +23,9 @@ export const tameOf = a => (a && a.kind === 'a' && !a.dead && ANIMALS[a.type].ta
 export const angry = a => a.state === 'chase' || a.state === 'flee';
 // Há o que domesticar nesta partida? (Caça desligada ou Debug IAs: some o Cercado do menu)
 export const tamingOn = () => !!G.showcase || !!G.faunaNear || (G.fauna || []).some(a => ANIMALS[a.type].tame) || G.units.some(u => DEF[u.type].tamed);
+// Dá para ter este domesticado nesta partida? (o botão de treino do Cercado só aparece se o mapa tiver o animal)
+export const mountOn = mount => !!G.showcase || Object.keys(ANIMALS).some(k => ANIMALS[k].tame?.unit === mount && (G.faunaNear?.type === k || G.faunaWant?.[k] > 0 || (G.fauna || []).some(a => a.type === k)))
+  || G.units.some(u => u.type === mount) || G.buildings.some(b => (b.pen || []).includes(mount));
 export const tameTime = (team, a) => ANIMALS[a.type].tame.time * (cityOn(team, 'taming') ? TAMING.fast : 1);
 // Por que este time ainda não pode domesticar o animal ('' = pode)
 export function tameLock(team, a) {
@@ -163,7 +166,7 @@ export function updateEnter(u, dt) {
   faceTarget(u, b.x + b.size / 2, b.y + b.size / 2);
   if (b.progress < 1) return;
   if (penCount(b) >= CORRAL.cap) {
-    if (u.team === 0 && !u.penWarned) { u.penWarned = true; toast(`Cercado cheio (${CORRAL.cap}): o elefante espera do lado de fora`); }
+    if (u.team === 0 && !u.penWarned) { u.penWarned = true; toast(`Cercado cheio (${CORRAL.cap}): o animal espera do lado de fora`); }
     return;
   }
   (b.pen ||= []).push(u.type);
@@ -179,5 +182,5 @@ export function releasePen(b) {
   const list = b.pen || [];
   b.pen = [];
   list.forEach((t, i) => addUnit(t, b.x + 1 + (i % 3) * 1.4, b.y + 1 + Math.floor(i / 3) * 1.6, b.team));
-  if (list.length && b.team === 0) toast(`Cercado perdido: ${list.length > 1 ? list.length + ' elefantes ficaram soltos' : '1 elefante ficou solto'}`, 1);
+  if (list.length && b.team === 0) toast(`Cercado perdido: ${list.length > 1 ? list.length + ' animais ficaram soltos' : '1 animal ficou solto'}`, 1);
 }

@@ -11,7 +11,7 @@ import { G, cam, cityOn, troopTier } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
 import { drawCached } from './cache.js';
 import { shade } from './palette.js';
-import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawElephant, SIZE, WHITE } from './fauna-art.js';
+import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBuffalo, drawCamel, drawElephant, SIZE, WHITE } from './fauna-art.js';
 import { toolOf, drawHaul, chargeUp } from './sprites.js';
 
 const OUT = '#2a1b13', SKIN = '#e6bb91', SKIN_DK = '#c48f66', HAIR = '#5a3a22';
@@ -656,6 +656,65 @@ function drawMount(f, color, era) {
   });
 }
 
+// ---------- camelo do time ----------
+// Domesticado: xairel entre as corcovas, cabresto e argola nas cores do time. De guerra: manta comprida com franja,
+// cavaleiro sentado entre as corcovas, lança comprida (abaixa no golpe) e escudo redondo.
+const CAMEL_SMALL = 'M-3-24.2C-1.6-21.8.6-21.8 2.6-24C3.8-20 3.8-16.4 3-12.8C.8-12-2-12-4-12.8C-4.6-16.4-4.2-20.4-3-24.2Z';
+const CAMEL_LONG = 'M-9.4-20.8C-6-22.6-2.8-23-1-22C1-21.6 5.4-22.6 8.8-20.8C9.8-17 9.6-13 8.8-9.4C4-7.8-4.6-7.8-9.6-9.6C-10.4-13.4-10.4-17.4-9.4-20.8Z';
+const beastCoat = f => f.hitFlash ? WHITE : null;
+function drawCamelMount(f, color, era) {
+  const war = f.type === 'warcamel', trim = era >= 5 ? GOLD : '#ece2c8', hi = tint(color, 1.25), lo = tint(color, 0.7), b = blow(f);
+  ctx.scale(SIZE.camel, SIZE.camel);
+  drawCamel(f, beastCoat(f), {
+    body() {
+      if (!war) { part(CAMEL_SMALL, color, () => { ellipse(-1.6, -19, 1.4, 4, hi); line('M-4.2-14.6C-2-13.8.8-13.8 3.2-14.6', trim, 1); }, 0.7); return; }
+      part(CAMEL_LONG, color, () => { ellipse(-5, -18, 3.4, 5, hi); ellipse(8, -14, 1.8, 7, lo); line('M-10-11.6C-5-9.8 4-9.8 9.2-11.4', trim, 1.2); for (const [x, y] of [[-6.6, -15], [5.8, -15]]) { dot(x, y, 1.3, trim); dot(x, y, 0.6, lo); } }, 0.8);
+      if (near) line('M-8.6-9.2L-8.8-7.4M-5.6-8.4L-5.8-6.6M-2.6-8L-2.6-6.2M.4-8L.6-6.2M3.4-8.2L3.6-6.4M6.4-8.8L6.8-7', trim, 0.8);   // franja
+      part('M-3.6-23.8C-3.4-25.2-2.4-25.2-1.6-24.4C-.4-23.6 1-23.6 2-24.4C2.8-25 3.6-24.8 3.8-23.4C2.6-20.8-2.4-20.8-3.6-23.8Z', LEATHER);   // sela no vão das corcovas
+      const plate = era >= 4, sleeve = plate ? MAIL : '#d9c79c', RL = { ...LEG_N, up: 5.6, low: 6 };
+      leg(0.2, -23.4, 3.4, -13.6, -1, RL, pants, BOOT, OUT); leg(0.2, -23.4, 3.4, -13.6, -1, RL, pants, BOOT);
+      const low = b.v !== 0;
+      at(0.1, -23.8, (f.walking ? 0.1 : 0) + b.v * 0.14, () => {
+        arm(3.4, -7.8, 6.6, -3.4, 1, tint(sleeve, 0.75), LEATHER); at(6.2, -4.6, 0, () => { ctx.scale(0.8, 0.8); shield('round', color, era); });
+        torso(plate ? 'mailR' : 'leatherR', f.team, color, era); at(0.9, -13, 0, () => HATS[plate ? 'coif' : 'hood'](color, era >= 5));
+        const hx = low ? 0.6 + Math.max(0, b.v) * 5 + Math.min(0, b.v) * 3 : -4.8, hy = low ? -5 : -3.6;
+        at(hx, hy, low ? 1.75 : -0.06, () => { stick(0, 9, 0, -24, 1.3, WOOD_LT); part('M-1.6-23.4L0-30.4L1.6-23.4L0-22Z', STEEL); if (!low) part('M.6-21.4L8-20L6-18L8-15.6L.6-15.4Z', color, near && (() => line('M1-18.4L6-18', trim, 0.8)), 0.7); });
+        arm(-2.6, -7.6, hx, hy, 1, sleeve, LEATHER);
+      });
+    },
+    head() {   // cabresto, borla e argola
+      line('M3.8-2.6L3 3M-1.6 1.6L3.2 1.4', OUT, 1.6); line('M3.8-2.6L3 3M-1.6 1.6L3.2 1.4', color, 1);
+      dot(3.2, 3.2, 0.9, OUT); dot(3.2, 3.2, 0.6, GOLD); if (war) { line('M3.2 3.6L2.8 6.6', OUT, 1.8); line('M3.2 3.6L2.8 6.6', color, 1.1); }
+    },
+  });
+}
+
+// ---------- búfalo do time e Carro de bois ----------
+const OX_CLOTH = 'M-8.6-18.8C-6.4-19.2-4.6-19.8-3-21.2C-1.8-17.4-2-13.4-3-10C-5-9.4-7.4-9.8-9.2-10.4C-9.8-13.4-9.6-16.4-8.6-18.8Z';
+function drawOx(f, color, era) {
+  const cart = f.type === 'oxcart', trim = era >= 5 ? GOLD : '#ece2c8', turn = f.walking ? G.time * 1.25 * TAU / SPOKES * 2 : 0.3;
+  const ox = () => { ctx.save(); ctx.scale(SIZE.buffalo, SIZE.buffalo); drawBuffalo(f, beastCoat(f), {
+    body() {
+      if (cart) { part('M-2.4-22.6C-.8-19.4-.8-13-2-8.8L-4.2-9.4C-3.2-13-3.4-18.4-4.6-20.8Z', LEATHER, null, 0.7); line('M-3-15.4L-15-13.2', OUT, 2.2); line('M-3-15.4L-15-13.2', WOOD_LT, 1.4); return; }   // peitoral e varal
+      part(OX_CLOTH, color, () => { ellipse(-7.4, -16, 1.6, 4, tint(color, 1.25)); line('M-9.8-11.8C-7.4-11-5-10.8-2.4-11.6', trim, 1.1); }, 0.7);
+    },
+  }); ctx.restore(); };
+  if (!cart) { ox(); return; }
+  at(-19, 0, 0, () => {   // caixa do carro, carregada
+    wheel(1.6, -8, 7, turn, true);
+    beam(12, -13.6, 22, -14.8, 1.6);
+    for (const [x, y, r, c] of [[-7, -21, 4.2, '#c9ab74'], [0, -22.4, 4.6, '#d8bd88'], [6.6, -21, 4, '#b99a64']]) { ellipse(x, y, r + 0.5, r * 0.9 + 0.5, OUT); ellipse(x, y, r, r * 0.9, c); ellipse(x - 1, y - 1.4, r * 0.5, r * 0.35, tint(c, 1.18)); }   // sacos
+    if (near) line('M0-26.4L0-28M6.6-24.6L6.8-26M-7-24.8L-7.2-26.2', '#7a5432', 1.2);
+    part('M-13.6-20.6L13.4-20.6L12-10.4L-12-10.4Z', WOOD_LT, () => {
+      fill('M-15-13.4L15-13.4L15-9L-15-9Z', '#7a5432'); line('M-14-17L14-17', '#7a5432', 0.8);
+      if (near) line('M-8.6-21L-8-10M-3-21L-2.8-10M3-21L2.8-10M8.6-21L8-10', '#5a3b22', 0.6);
+    });
+    part('M-7.6-21L7.6-21L7.2-13.6L3.6-15L0-13.2L-3.6-15L-7.2-13.6Z', color, () => { ellipse(-4.4, -19.8, 3, 1.6, tint(color, 1.25)); line('M-8-19.4L8-19.4', trim, 1); }, 0.8);   // pano do time
+    wheel(-1.6, -7.2, 7.2, turn);
+  });
+  at(9, 0, 0, ox);
+}
+
 // Guardado no Cercado: parado, dentro do cache do prédio (render/buildings.js)
 export function drawPenned(type, team, i, sx, sy) {
   const now = G.time, u = { type, team, id: i, state: 'tame', phase: i * 1.3, tier: 0, cooldown: 9, attackAnim: 0 };
@@ -666,7 +725,7 @@ export function drawPenned(type, team, i, sx, sy) {
 }
 
 export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, archer: drawBowman, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
-  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, tameelephant: drawMount, warelephant: drawMount };
+  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx };
 
 // ---------- quadros guardados ----------
 // Desenhar em curvas custa ~10× o boneco antigo. Por isso cada pose vira um quadro
@@ -678,12 +737,12 @@ const hauls = u => !!u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || 
 const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
-  const beast = FIGURES[u.type] === drawMount, horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
+  const beast = [drawMount, drawCamelMount, drawOx].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
   const f = { type: u.type, team: u.team, id: 0, tier: tierOf(u), walking: !!u.walking, working: !!kind || (cleric && !!u.working), state: u.state, gatherType: u.gatherType, carry: u.carry ? 1 : 0, carryType: u.carry ? u.carryType : null, hitFlash: u.hitFlash > 0 ? 1 : 0, attackAnim: 0, cooldown: 9 };
   let k = 0, T = 0;
   if (beast) {   // passo em 12 quadros; parado, tromba e orelha num vaivém de 16
-    const v = f.walking ? 1.25 : 0.2, n = f.walking ? STEPS : 16; k = Math.floor(frac(G.time * v + u.id * 0.16) * n);
-    T = f.walking ? k / n / v : 0; f.phase = k / n * TAU; f.state = f.state === 'attack' ? 'attack' : 'tame'; f.mad = f.state === 'attack' && !f.walking;
+    const trunk = FIGURES[u.type] === drawMount, gallop = u.type === 'warcamel' && f.walking, v = gallop ? 2.6 : f.walking ? 1.25 : 0.2, n = f.walking ? STEPS : trunk ? 16 : 1; k = Math.floor(frac(G.time * v + u.id * 0.16) * n);
+    T = f.walking ? k / n / v : 0; f.phase = k / n * TAU; f.state = f.state === 'attack' ? 'attack' : 'tame'; f.mad = f.state === 'attack' && !f.walking; if (gallop) f.state = 'flee';   // galope = corrida do bicho
   }
   else if (siege) { if (f.walking) { const v = WHEEL * SPOKES / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 6); T = k / 6 / v; } }   // a roda se repete a cada raio
   else if (f.walking) { const v = horse ? 2.55 : 2.07; k = Math.floor(frac(G.time * v + u.id * 0.16) * STEPS); T = k / STEPS / v; }
@@ -707,6 +766,10 @@ function boxOf(f) {
   const hit = f.attackAnim > 0 || f.state === 'attack';
   if (f.type === 'warelephant') return [36, 100, 56, 8];
   if (f.type === 'tameelephant') return [28, 48, 46, 8];
+  if (f.type === 'tamecamel') return [22, 42, 28, 6];
+  if (f.type === 'warcamel') return hit ? [30, 64, 54, 6] : [26, 72, 34, 6];
+  if (f.type === 'tamebuffalo') return [22, 36, 28, 6];
+  if (f.type === 'oxcart') return [40, 40, 38, 6];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];
   if (f.type === 'lancer' || f.type === 'royalknight') return hit || f.charged ? [22, 46, 46, 6] : [20, 62, 20, 6];
   if (f.type === 'scout') return hit ? [22, 44, 34, 6] : [20, 50, 20, 6];

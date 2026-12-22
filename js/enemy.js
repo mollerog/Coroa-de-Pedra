@@ -596,14 +596,14 @@ function economy(ctx) {
 }
 
 // ---------------------------------------------------------------------
-// 3b'. ELEFANTES (Normal e Difícil, Era III): lembra onde viu elefante (só o que enxergou), faz o Cercado,
-// manda aldeões domesticar e leva os domesticados para dentro. `d.elephants` = quantos quer ter, contando tudo.
+// 3b'. DOMESTICAR (Normal e Difícil, Era III): elefante e camelo (Carro de bois ela não usa: `noAi`). Lembra onde viu (só o que enxergou), faz o Cercado,
+// manda aldeões domesticar e leva os domesticados para dentro. `d.elephants` = quantos quer ter de cada espécie, contando tudo.
 // ---------------------------------------------------------------------
 function elephants(ctx, underAttack) {
   const { d, villagers, buildings, center } = ctx, ai = AI;
   if (!d.elephants || ageOf(ME) < BUILDINGS.corral.age || !tamingOn()) return;
   const seen = ai.herd ||= {};   // id → último lugar em que viu
-  for (const a of G.fauna) if (tameOf(a) && teamSees(ME, a.x, a.y)) seen[a.id] = { x: a.x, y: a.y };
+  for (const a of G.fauna) if (tameOf(a) && !tameOf(a).noAi && teamSees(ME, a.x, a.y)) seen[a.id] = { x: a.x, y: a.y };
   const spots = [];
   for (const [id, p] of Object.entries(seen)) {
     const a = G.fauna.find(o => o.id === +id);
@@ -613,7 +613,9 @@ function elephants(ctx, underAttack) {
   }
   const own = G.units.filter(u => u.team === ME && !u.dead), loose = own.filter(u => UNITS[u.type].tamed);
   const pens = buildings.filter(b => BUILDINGS[b.type].pen), taming = villagers.filter(u => u.state === 'tame').length;
-  const have = loose.length + taming + own.filter(u => u.type === 'warelephant').length + pens.reduce((n, b) => n + penCount(b), 0);
+  // Quantos já tem daquela espécie: soltos, em doma, guardados e já em tropa
+  const have = a => { const t = tameOf(a).unit;
+    return loose.filter(u => u.type === t).length + villagers.filter(u => u.state === 'tame' && u.target?.type === a.type).length + own.filter(u => UNITS[u.type].mount === t).length + pens.reduce((n, b) => n + (b.pen || []).filter(k => k === t).length, 0); };
   if (!pens.length) {
     const cost = BUILDINGS.corral.cost, R = ai.res;
     if (!underAttack && (spots.length || loose.length) && buildings.some(b => b.type === 'stable') && (R.wood || 0) >= cost.wood + (ctx.wantAge ? 250 : 60) && (R.stone || 0) >= cost.stone + (ctx.wantAge ? 300 : 0))
@@ -623,11 +625,12 @@ function elephants(ctx, underAttack) {
   const home = pens.find(b => b.progress >= 1 && penCount(b) < CORRAL.cap);
   if (home) for (const u of loose) if (u.state === 'idle') startEnter(u, home);
   for (const u of villagers) if (u.state === 'tame' && u.tmScares >= 3) { stopTame(u); ai.tameRest = G.time + 60; }   // assustaram demais: tenta outra hora
-  if (underAttack || !home || taming >= 2 || have >= d.elephants || villagers.length < d.barracksAt + 4) return;
+  if (underAttack || !home || taming >= 2 || villagers.length < d.barracksAt + 4) return;
   // Comida para as 3 rodadas (sem atrasar a era) e nenhuma tropa que ela enxergue perto do elefante; depois de desistir, um descanso
-  if (G.time < (ai.tameRest || 0) || !spots.length || (ai.res.food || 0) < ANIMALS[spots[0].a.type].tame.food * ANIMALS[spots[0].a.type].tame.rounds + (ctx.wantAge ? 250 : 50)) return;
+  if (G.time < (ai.tameRest || 0)) return;
+  const fed = a => (ai.res.food || 0) >= tameOf(a).food * tameOf(a).rounds + (ctx.wantAge ? 250 : 50);
   const calm = p => !G.units.some(u => scares(u) && Math.hypot(u.x - p.x, u.y - p.y) < TAMING.scare.troop + 3 && (u.team === ME || teamSees(ME, u.x, u.y)));
-  const next = spots.filter(({ a, p }) => !tamedBy(a) && !angry(a) && calm(p)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
+  const next = spots.filter(({ a, p }) => !tamedBy(a) && !angry(a) && have(a) < d.elephants && fed(a) && calm(p)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
   const free = next && villagers.filter(u => u.state === 'idle' || u.state === 'gather');
   if (free && free.length) { startTame(closest(free, next.p), next.a, next.p); ai.tameRest = G.time + 20; }   // (sem caminho: não insiste a cada segundo)
 }
@@ -784,10 +787,11 @@ function trainUnits(ctx, underAttack) {
 
   // Exército: só depois de ter aldeões suficientes (ou se estiver sendo atacado)
   if (villagers.length < d.armyAt && !underAttack) return;
-  // Elefante de guerra (Cercado, Era IV): 1 por domesticado guardado; o limite vem de quantos ela domestica (`elephants`).
+  // Elefante de guerra (Era IV) e Camelo de guerra (Cercado): 1 por domesticado guardado; o limite vem de quantos ela domestica (`elephants`).
   // Vem antes do teto do exército e de juntar para a era: o domesticado já custou trabalho e não pode ficar parado no Cercado
-  const pen = buildings.find(b => BUILDINGS[b.type].pen && b.progress >= 1 && !b.queue.length && penFree(b, UNITS.warelephant.mount) > 0);
-  if (pen) queueUnit(pen, 'warelephant');
+  const pen = buildings.find(b => BUILDINGS[b.type].pen && b.progress >= 1 && !b.queue.length && penCount(b));
+  const rider = pen && BUILDINGS.corral.train.find(t => ageOf(ME) >= UNITS[t].age && penFree(pen, UNITS[t].mount) > 0);
+  if (rider) queueUnit(pen, rider);
   // Teto do exército em casa: o próximo ataque + 2, ou um pouco mais que o
   // seu exército. Sem isso ele junta tropas sem limite enquanto espera.
   if (!underAttack && ctx.homeArmy.length >= armyCap(d)) return;

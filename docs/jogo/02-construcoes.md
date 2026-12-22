@@ -148,8 +148,8 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - **Pré-requisito:** Ferreiro pronto (`req` em `BUILDINGS`).
 
 ### Cercado
-- Era III. Guarda até **5 elefantes domesticados** (aparecem no pátio); com ele cheio, os outros esperam do lado de fora. Sem limite de Cercados.
-- Na Era IV treina o **Elefante de guerra**: cada treino gasta 1 guardado, que sai do Cercado como tropa quando o treino termina.
+- Era III. Guarda até **5 animais domesticados**, misturados ou não (aparecem no pátio); com ele cheio, os outros esperam do lado de fora. Sem limite de Cercados.
+- Treina com os guardados: camelo vira **Camelo de guerra** e búfalo vira **Carro de bois** (Era III); elefante vira **Elefante de guerra** (Era IV). O botão só aparece se o mapa tiver o animal. Cada treino gasta 1 guardado, que sai do Cercado como tropa quando o treino termina.
 - Pesquisas: Adestramento (III), Elefante encouraçado (IV), Elefante real (V).
 - Se cair ou for derrubado, os guardados ficam soltos no lugar, ainda seus.
 - Não aparece no menu em partida sem caça (Nenhuma) nem no Debug IAs.

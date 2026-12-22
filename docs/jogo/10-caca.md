@@ -89,7 +89,7 @@ Grupos por 48×48 no Normal (`WILDLIFE` em `config.js`). Mapas de Mar usam a lin
 
 ## Domesticar
 
-Vale para o animal que tiver `tame` em `ANIMALS` (`{ time, rounds, unit, age }`); hoje, só o elefante. Código em `js/domesticar.js`.
+Vale para o animal que tiver `tame` em `ANIMALS` (`{ time, rounds, food, unit, age, noAi }`): **elefante** (todo mapa), **camelo** (só no Deserto) e **búfalo** (só na Planície). O que vem abaixo fala do elefante; camelo e búfalo seguem as mesmas regras, mais curtos: 2 rodadas de 15 s (30 s; 18 s com Adestramento) e 40 de comida por rodada (80 ao todo). Domados, não revidam contra quem os domestica; atacados, continuam revidando. Código em `js/domesticar.js`.
 
 - **Ordem:** com só aldeões selecionados, clicar no elefante manda **domesticar** (Era III). O botão **Atacar** vale para um toque e volta. Vários aldeões: um por elefante do grupo.
 - **Pelo animal:** selecione o elefante e use **Domesticar**: vai o Domesticador livre mais perto; sem ele, o aldeão parado mais perto; com todos ocupados, avisa.
@@ -99,7 +99,8 @@ Vale para o animal que tiver `tame` em `ANIMALS` (`{ time, rounds, unit, age }`)
 - **Barra em 3 rodadas:** 60 s encostado nele (36 s com Adestramento), 20 s por rodada. No fim da 1ª e da 2ª ele se solta e se afasta (10 casas, depois 6: vai cansando) e o aldeão vai atrás sozinho. O elefante nunca ataca quem o domestica. Rodada vencida não se perde: se o aldeão apanha, volta ao começo da rodada atual; com o animal bravo ou longe, só ela escorre. Mandar o aldeão fazer outra coisa, ou ele morrer, perde tudo. Se ele sair da vista, o aldeão vai ao último lugar em que foi visto.
 - **Depois:** o elefante fica com as cores do time e a mesma parte da vida, ocupa 0 de população e espera a sua ordem. O aldeão volta para o que coletava.
 - **Cercado:** selecione o domesticado e clique no Cercado (ver 02).
-- **IA:** Normal quer até 2 e Difícil até 4 (`elephants` em `DIFFICULTY`), a partir da Era III e só com elefante que ela viu. Na prática é raro: nas simulações de 35 min no Difícil, sem ninguém atacar, o primeiro Elefante de guerra saiu entre 20 e 33 min. Fácil não usa.
+- **Camelo antes da Era III:** a ordem do aldeão continua sendo caçar.
+- **IA:** Normal quer até 2 e Difícil até 4 de cada espécie (`elephants` em `DIFFICULTY`), a partir da Era III e só com animal que ela viu; não usa o búfalo (`noAi`). Na prática é raro: nas simulações de 35 min no Difícil, sem ninguém atacar, o primeiro Elefante de guerra saiu entre 20 e 33 min. Fácil não usa.
 
 ## Debug
 

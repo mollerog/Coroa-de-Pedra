@@ -323,13 +323,13 @@ export const unitCap = (team, type) => UNITS[type].cap ?? (UNITS[type].elite ? e
 export const eliteFull = (team, type) => !!unitCap(team, type) && eliteCount(team, type) >= unitCap(team, type);
 export const eliteText = type => `Limite de ${unitCap(0, type)} ${UNITS[type].name} vivos (conta a fila)`;
 
-export const mountText = 'Precisa de um elefante domesticado guardado neste Cercado (1 por treino)';
+export const mountText = type => `Precisa de um ${UNITS[UNITS[type].mount].short.toLowerCase()} domesticado guardado neste Cercado (1 por treino)`;
 // Botão de treinar do jogador (com avisos)
 export function trainUnit(b, type) {
   const locked = ageLock(0, UNITS[type].age);
   if (locked) { toast(locked); return; }
   if (eliteFull(0, type)) { toast(eliteText(type)); return; }
-  if (UNITS[type].mount && penFree(b, UNITS[type].mount) < 1) { toast(mountText); return; }
+  if (UNITS[type].mount && penFree(b, UNITS[type].mount) < 1) { toast(mountText(type)); return; }
   if (b.queue.length >= 5) { toast('Fila cheia (máximo 5)'); return; }
   if (!queueUnit(b, type)) { toast(missingText(UNITS[type].cost) || 'Recursos insuficientes'); hint('short', `Falta recurso: ${missingText(UNITS[type].cost) || 'veja os números no alto'}. Ponha mais aldeões coletando o que falta.`); }
 }

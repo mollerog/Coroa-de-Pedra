@@ -15,7 +15,7 @@ test('dados: Templo 3×3 Era IV exige Capela; Sacerdote cura pouco, alcance 7, l
   expect(r.p).toMatchObject({ age: 4, hp: 40, rng: 7, heal: 2, cap: 2, priest: true });
   expect(r.aba).toBe(true);
   expect(r.antes).toBe('Precisa da Capela');
-  expect(r.imunes).toEqual(['champion', 'fishboat', 'galley', 'healer', 'priest', 'royalknight', 'scout', 'siegeship', 'tameelephant', 'transport']);
+  expect(r.imunes).toEqual(['champion', 'fishboat', 'galley', 'healer', 'oxcart', 'priest', 'royalknight', 'scout', 'siegeship', 'tamebuffalo', 'tamecamel', 'tameelephant', 'transport']);
 });
 
 test('Templo só depois da Capela pronta; limite de 2 Sacerdotes conta a fila', async ({ jogo }) => {

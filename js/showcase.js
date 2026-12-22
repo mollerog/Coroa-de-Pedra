@@ -90,7 +90,7 @@ function coluna(c, cx, cy, team, era, flip) {
     if (largo.length) largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: ax, wcx: flip ? fixo : meio, wcy: flip ? meio : fixo }));
     return;
   }
-  if (c === 'corral') extra.pen = Array(flip ? 5 : 2).fill('tameelephant');   // em cima com 2 guardados, embaixo cheio
+  if (c === 'corral') extra.pen = flip ? ['tameelephant', 'tamecamel', 'tamebuffalo', 'tamecamel', 'tameelephant'] : ['tameelephant', 'tameelephant'];   // em cima com 2 guardados, embaixo cheio
   return por(c, x, y, team, era, extra);
 }
 
@@ -158,6 +158,10 @@ const UNIDADES = [
   ['royalknight', [...cavalo, ['atacando', TIRO]]],
   ['tameelephant', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
   ['warelephant', [parado, ['andando', { walking: true }, passo(1.25 * TAU)], ['atacando', TIRO]]],
+  ['tamecamel', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['warcamel', [parado, ['galopando', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO]]],
+  ['tamebuffalo', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['oxcart', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
   ['healer', [...pe, ['curando', { working: true }, u => Math.PI / 20]]],
   ['priest', [...pe, ['convertendo', { working: true }, u => Math.PI / 24]]],
   ['catapult', [['carregada', {}], roda, ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
