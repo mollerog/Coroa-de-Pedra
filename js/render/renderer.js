@@ -6,7 +6,7 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT } from '../config.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS } from '../config.js';
 import { convertTime } from '../conversao.js';
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
@@ -429,7 +429,7 @@ function drawHealthBars(list) {
     }
     if (e.kind === 'a' && (selected || e.hp < e.maxHp)) {
       const [x, y] = worldToScreen(e.x, e.y);
-      bar(x, y - (e.type === 'deer' ? 40 : 27) * z, 18 * z, e.hp / e.maxHp, '#ffb347');
+      bar(x, y - (ANIMALS[e.type].barH || 27) * z, 18 * z, e.hp / e.maxHp, '#ffb347');
     }
     // Prédios: uma barra por vez sempre que possível.
     //  em obra  -> só a amarela (progresso; a vida sobe junto)

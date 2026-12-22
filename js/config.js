@@ -686,16 +686,25 @@ export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando
 //   Números de partida: calibrar com o simulador a cada fase.
 // ---------------------------------------------------------------------
 export const ANIMALS = {
-  deer: { name: 'Veado', cat: 'peaceful', hp: 28, spd: 0.9, run: 2.4, dmg: 0, rng: 1, cd: 1, food: 100, group: [2, 3], per48: 3, sight: 4, need: 1 },
-  boar: { name: 'Javali', cat: 'reactive', hp: 50, spd: 0.8, run: 1.9, dmg: 6, rng: 1, cd: 1.4, food: 150, group: [1, 1], per48: 2, sight: 3, need: 3, leash: 10 },
-  wolf: { name: 'Lobo', cat: 'aggressive', hp: 40, spd: 1.0, run: 2.1, dmg: 5, rng: 1, cd: 1.0, food: 60, group: [3, 5], groupSmall: [2, 3], per48: 1, sight: 6, aggro: 6, leash: 14, need: 4, flee: 0.25 },
-  rabbit: { name: 'Coelho', cat: 'peaceful', hp: 5, spd: 0.9, run: 2.6, dmg: 0, rng: 1, cd: 1, food: 20, group: [2, 3], per48: 2, sight: 4, need: 1 },
-  gazelle: { name: 'Gazela', cat: 'peaceful', hp: 20, spd: 1.0, run: 3.0, dmg: 0, rng: 1, cd: 1, food: 80, group: [4, 6], groupSmall: [3, 4], per48: 2, sight: 4, need: 1, herd: true },
-  moose: { name: 'Alce', cat: 'reactive', hp: 90, spd: 0.8, run: 1.8, dmg: 9, rng: 1, cd: 1.6, food: 220, group: [1, 1], per48: 1, sight: 3, need: 4, leash: 10 },
-  camel: { name: 'Camelo selvagem', cat: 'reactive', hp: 80, spd: 0.8, run: 1.6, dmg: 7, rng: 1, cd: 1.6, food: 200, group: [2, 3], per48: 1, sight: 3, need: 5, leash: 10 },
+  deer: { name: 'Veado', cat: 'peaceful', hp: 28, spd: 0.9, run: 2.4, dmg: 0, rng: 1, cd: 1, food: 100, group: [2, 3], sight: 4, need: 1, barH: 40 },
+  boar: { name: 'Javali', cat: 'reactive', hp: 50, spd: 0.8, run: 1.9, dmg: 6, rng: 1, cd: 1.4, food: 150, group: [1, 1], sight: 3, need: 3, leash: 10 },
+  wolf: { name: 'Lobo', cat: 'aggressive', hp: 40, spd: 1.0, run: 2.1, dmg: 5, rng: 1, cd: 1.0, food: 60, group: [3, 5], groupSmall: [2, 3], sight: 6, aggro: 6, leash: 14, need: 4, flee: 0.25 },
+  rabbit: { name: 'Coelho', cat: 'peaceful', hp: 5, spd: 0.9, run: 2.6, dmg: 0, rng: 1, cd: 1, food: 20, group: [2, 3], sight: 4, need: 1, barH: 18 },
+  gazelle: { name: 'Gazela', cat: 'peaceful', hp: 20, spd: 1.0, run: 3.0, dmg: 0, rng: 1, cd: 1, food: 80, group: [4, 6], groupSmall: [3, 4], sight: 4, need: 1, herd: true, barH: 37 },
+  moose: { name: 'Alce', cat: 'reactive', hp: 90, spd: 0.8, run: 1.8, dmg: 9, rng: 1, cd: 1.6, food: 220, group: [1, 1], sight: 3, need: 5, leash: 10, barH: 52 },
+  camel: { name: 'Camelo selvagem', cat: 'reactive', hp: 80, spd: 0.8, run: 1.6, dmg: 7, rng: 1, cd: 1.6, food: 200, group: [2, 3], groupSmall: [1, 2], sight: 3, need: 5, leash: 10, barH: 47 },
+};
+// Quais bichos cada tipo de mapa tem: grupos por 48x48 no Normal. `base` = o grupo pacífico que nasce perto de cada Base.
+// A carne total por mapa fica perto da fase 1 (~1800 no 48). Mapa sem linha própria (os de Mar) usa a de Lagos.
+const WOODS = { base: 'deer', rabbit: 2, deer: 2, boar: 2, moose: 1, wolf: 1 };
+export const WILDLIFE = {
+  lakes: WOODS, river: WOODS,
+  plains: { base: 'deer', rabbit: 2, deer: 1, gazelle: 2, boar: 2, wolf: 1 },
+  desert: { base: 'gazelle', rabbit: 1, gazelle: 2, camel: 2, wolf: 1 },   // lobo fica até o leão (fase 3)
+  hills: { base: 'deer', rabbit: 2, deer: 3, boar: 2, wolf: 1 },
 };
 export const FAUNA = {
-  amount: { off: 0, few: 0.5, normal: 1, many: 1.6 },   // Nova partida: multiplica per48
+  amount: { off: 0, few: 0.5, normal: 1, many: 1.6 },   // Nova partida: multiplica WILDLIFE
   minBaseDist: 22,       // casas até uma Base (borda a borda): fauna nunca nasce mais perto
   predatorKeepOut: 10,   // casas de qualquer prédio: predador não entra
   scare: 3.5, scareAgain: 2, fleeMin: 5, fleeMax: 8, fleeLimit: 3, tired: 8, calm: 12, wounded: 0.7, woundedSpd: 0.55,   // pacífico: foge a `scare` casas; descansa depois de `fleeLimit` fugas

@@ -38,7 +38,7 @@ test('Caça: a fauna nasce longe das Bases, em pares espelhados, e a opção Nen
     const semLobo = G.fauna.filter(a => a.type === 'wolf').length;
     return { tipos: [...tipos].sort(), lobosPerto, pertoDeBase, emTerra, off, semLobo };
   });
-  expect(r.tipos).toEqual(['boar', 'deer', 'wolf']);
+  expect(r.tipos).toEqual(['boar', 'deer', 'moose', 'rabbit', 'wolf']);
   expect(r.lobosPerto).toBe(false);
   expect(r.pertoDeBase).toBeGreaterThanOrEqual(2);
   expect(r.emTerra).toBe(true);
@@ -269,6 +269,70 @@ test('Caça: mini dica "caçar" com veado perto de aldeão; "perigo" com lobo à
     return out;
   });
   expect(r.join('|')).toContain('Caça à vista');
+});
+
+test('Caça: cada tipo de mapa tem os seus bichos (gazela na Planície e no Deserto, camelo só no Deserto, alce em mata)', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const G = window.game.G, { F, C } = window.__c, out = {};
+    for (const t of ['lakes', 'river', 'plains', 'desert', 'hills', 'sea_edge']) {
+      G.map.type = t; F.initFauna('normal', true);
+      const carne = G.fauna.reduce((n, a) => n + C.ANIMALS[a.type].food, 0);
+      out[t] = { tipos: [...new Set(G.fauna.map(a => a.type))].sort().join(), carne };
+    }
+    G.map.type = 'desert'; F.initFauna('normal', false);
+    return { out, semLobo: G.fauna.some(a => a.type === 'wolf') };
+  });
+  expect(r.out.lakes.tipos).toBe('boar,deer,moose,rabbit,wolf');
+  expect(r.out.river.tipos).toBe(r.out.lakes.tipos);
+  expect(r.out.sea_edge.tipos).toBe(r.out.lakes.tipos);
+  expect(r.out.plains.tipos).toBe('boar,deer,gazelle,rabbit,wolf');
+  expect(r.out.desert.tipos).toBe('camel,gazelle,rabbit,wolf');
+  expect(r.out.hills.tipos).toBe('boar,deer,rabbit,wolf');
+  expect(r.semLobo).toBe(false);
+  for (const m of Object.values(r.out)) { expect(m.carne).toBeGreaterThan(900); expect(m.carne).toBeLessThan(3200); }
+});
+
+test('Caça: a manada de gazelas foge junta para o mesmo lado; o veado foge sozinho', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, F, campo } = window.__c, G = window.game.G, [cx, cy] = campo[0];
+    const teste = tipo => {
+      G.fauna = []; G.units = G.units.filter(u => u.type !== 'villager');
+      const a = F.addAnimal(tipo, cx, cy, 9), b = F.addAnimal(tipo, cx + 2.5, cy, 9), outra = F.addAnimal(tipo, cx + 1, cy + 2, 10);
+      [a, b, outra].forEach(o => { o.thinkT = 1e9; });
+      const v = E.addUnit('villager', cx - 1.5, cy, 0); v.thinkTimer = 1e9;
+      a.thinkT = 0; window.game.updateGame(0.1);
+      return { a: a.state, b: b.state, outra: outra.state, lado: a.goal && b.goal && a.goal[0] > a.x - 1 };
+    };
+    return { gazela: teste('gazelle'), veado: teste('deer') };
+  });
+  expect(r.gazela.a).toBe('flee'); expect(r.gazela.b).toBe('flee');
+  expect(r.gazela.outra).toBe('idle');   // outro bando não vai
+  expect(r.veado.a).toBe('flee'); expect(r.veado.b).toBe('idle');
+});
+
+test('Caça: alce e camelo revidam; 1 aldeão não basta e o número sugerido vence', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, F, C, campo } = window.__c, G = window.game.G, [cx, cy] = campo[0];
+    G.units = G.units.filter(u => u.type !== 'villager');
+    const luta = (tipo, n) => {
+      G.fauna = []; const a = F.addAnimal(tipo, cx, cy, 7), vs = [];
+      for (let i = 0; i < n; i++) vs.push(E.addUnit('villager', cx - 2 - (i % 2) * 0.4, cy - 1 + i * 0.5, 0));
+      vs.forEach(u => F.startHunt(u, a));
+      for (let t = 0; t < 90 && !a.dead && vs.some(u => !u.dead); t += 0.1) window.game.updateGame(0.1);
+      const vivos = vs.filter(u => !u.dead).length;
+      vs.forEach(u => { if (!u.dead) { u.hp = 0; E.kill(u); } });
+      return { morto: !!a.dead, vivos };
+    };
+    return ['moose', 'camel'].map(t => ({ um: luta(t, 1), sugerido: luta(t, C.ANIMALS[t].need), need: C.ANIMALS[t].need }));
+  });
+  for (const b of r) {
+    expect(b.um).toEqual({ morto: false, vivos: 0 });
+    expect(b.sugerido.morto).toBe(true);
+    expect(b.sugerido.vivos).toBeGreaterThanOrEqual(b.need - 2);
+  }
 });
 
 // Regressão: o Explorador da IA fugia do lobo até a Base e voltava pelo mesmo caminho até morrer; e, passados 300 s no

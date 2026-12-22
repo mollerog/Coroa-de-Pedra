@@ -1,12 +1,12 @@
-# Caça (v0.94.0, fase 1: veado, javali e lobo)
+# Caça (v0.97.0, fases 1 e 2: sete bichos)
 
-Código: `js/fauna.js` (comportamento), `js/render/fauna-art.js` (desenho), `ANIMALS` e `FAUNA` em `js/config.js`. Teste: `tests/browser/caca.spec.mjs`. Plano completo (14 animais, 4 fases): `caca/plano-caca.md` nos arquivos do projeto.
+Código: `js/fauna.js` (comportamento), `js/render/fauna-art.js` (desenho), `ANIMALS`, `WILDLIFE` (bichos por tipo de mapa) e `FAUNA` em `js/config.js`. Teste: `tests/browser/caca.spec.mjs`. Plano completo (14 animais, 4 fases): `caca/plano-caca.md` nos arquivos do projeto.
 
 ## O que é
 
 Animais do mapa que o aldeão caça para pegar comida. Ficam numa lista própria (`G.fauna`, `kind: 'a'`, time 2): **não são um time**, então a tropa em Defensiva não ataca coelho nem veado sozinha e não aparece "Você está sendo atacado!" por causa de bicho. Nascem depois do mapa (`initFauna`, igual à pesca): o código de mapa e a semente não mudam. Não há caça no Tutorial, no Debug IAs nem no Debug construções (só o desenho).
 
-## Os três bichos
+## Os bichos da fase 1
 
 | | Veado | Javali | Lobo |
 |---|---|---|---|
@@ -21,17 +21,45 @@ Animais do mapa que o aldeão caça para pegar comida. Ficam numa lista própria
 
 Para comparar: o aldeão tem 25 de vida, anda a 1,6 e bate 3 a cada 1,2 s. Medido no simulador de teste (6 repetições): 1 aldeão mata 1 veado em ~30 s; 3 aldeões em ~19 s; 1 aldeão contra javali morre sempre; 2 matam em 5 de 6, quase sempre perdendo 1; 3 perdem 1 em 1 de 6; 4 não perdem ninguém; 3 aldeões matam 1 lobo sem perdas, 1 morre.
 
+## Os bichos da fase 2
+
+| | Coelho | Gazela | Alce | Camelo selvagem |
+|---|---|---|---|---|
+| Categoria | Pacífico | Pacífico, foge em manada | Reativo | Reativo |
+| Vida | 5 | 20 | 90 | 80 |
+| Ataque (a cada) | 0 | 0 | 9 (1,6 s) | 7 (1,6 s) |
+| Velocidade andando / correndo | 0,9 / 2,6 | 1,0 / 3,0 | 0,8 / 1,8 | 0,8 / 1,6 |
+| Carne | 20 | 80 | 220 | 200 |
+| Grupo | 2–3 | 4–6 (3–4 no mapa de 48) | 1 | 2–3 (1–2 no mapa de 48) |
+| Aldeões sugeridos | 1 | 1 | 5 | 5 |
+
+Medido (8 repetições): 1 aldeão pega coelho em ~15 s e gazela em ~26 s; 2 Arqueiros matam uma gazela em 2 s. Alce: 3 aldeões morrem todos, 4 vencem perdendo 1, 2 Lanceiros vencem sem perda. Camelo sozinho: 3 vencem perdendo 1 ou 2, 4 quase sem perda. Dois camelos juntos: 4 aldeões vencem 5 de 8 e perdem 3, 5 vencem perdendo 1.
+
+## Bichos por tipo de mapa
+
+Grupos por 48×48 no Normal (`WILDLIFE` em `config.js`). Mapas de Mar usam a linha de Lagos.
+
+| Mapa | Coelho | Veado | Gazela | Javali | Alce | Camelo | Lobo | Perto de cada Base |
+|---|---|---|---|---|---|---|---|---|
+| Lagos, Rio, Mar | 2 | 2 | | 2 | 1 | | 1 | veado |
+| Planície | 2 | 1 | 2 | 2 | | | 1 | veado |
+| Deserto | 1 | | 2 | | | 2 | 1 | gazela |
+| Relevo | 2 | 3 | | 2 | | | 1 | veado |
+
+O lobo fica no Deserto só até a fase 3, que traz o leão.
+
 ## Comportamento
 
 - **Pacífico (veado):** quando alguém chega a 3,5 casas, corre 5–8 casas para longe (por até 6 s), para, e foge de novo só se chegarem a 2 casas. Depois de 3 fugas fica **cansado** por 8 s: não foge nem se acertarem. Ferido abaixo de 70% da vida corre a 55% da velocidade (mais devagar que o aldeão). Sem essas regras o aldeão nunca alcançaria o bicho.
-- **Reativo (javali):** parado e passeando perto de casa. Se apanha, luta com quem bateu até a coleira (10 casas de casa) ou até um morrer; os da mesma espécie a 8 casas entram também.
+- **Manada (gazela):** quando uma foge, as do mesmo bando a até 8 casas disparam junto, para o mesmo lado. Também cansam juntas depois de 3 fugas.
+- **Reativo (javali, alce, camelo):** parado e passeando perto de casa. Se apanha, luta com quem bateu até a coleira (10 casas de casa) ou até um morrer; os da mesma espécie a 8 casas entram também.
 - **Agressivo (lobo):** vê qualquer unidade (suas ou da IA) a 6 casas e ataca, e a matilha toda vai junto. **Território:** persegue até 14 casas de casa e volta (também se o alvo entra a menos de 10 casas de um prédio: lobo não entra perto de prédio; muralha, portão e fazenda não contam). Foge com menos de 25% de vida. Torre, Balista, Base e Posto atiram nele; tropa que o vê o enfrenta (`nearestThreat`); pacífico e reativo **nunca** são alvo automático.
 - Aldeão atacado por bicho foge para o depósito mais perto (a menos que esteja caçando).
 - Animal só aparece onde o time enxerga. Agressivo à vista pela primeira vez: aviso "Lobos à vista! Perigo", som, ponto laranja no minimapa e o botão "Ir até o ataque" leva até lá. Sem névoa vale "a 14 casas de algo seu".
 
 ## Quanto nasce
 
-`FAUNA.amount`: Nenhuma 0, Pouca 0,5, **Normal** 1, Muita 1,6, vezes `(tamanho/48)^1,5` (mapa 96 ≈ 2,8×, 192 ≈ 8×). Grupos por 48×48 em Normal: veado 3, javali 2, lobo 1 (em pares espelhados no terreno Justo). Mais um grupo de veado a 14–26 casas de cada Base. Lobo nunca nasce a menos de 22 casas de uma Base. Pacífico e reativo repõem devagar (1 por vez, 90–240 s, fora da vista); **predador nunca repõe**. Nova partida: botões Caça (Nenhuma, Pouca, Normal, Muita) e a caixa "Animais agressivos" (desmarcada = sem lobo). Preferências `cp_fauna` e `cp_faunaagg`.
+`FAUNA.amount`: Nenhuma 0, Pouca 0,5, **Normal** 1, Muita 1,6, vezes `(tamanho/48)^1,5` (mapa 96 ≈ 2,8×, 192 ≈ 8×). Grupos por 48×48 na tabela acima (em pares espelhados no terreno Justo; a conta arredonda, então 1 vira um par). Em Pouca, no mapa de 48, alce e camelo não aparecem. Mais um grupo pacífico a 14–26 casas de cada Base. Lobo nunca nasce a menos de 22 casas de uma Base. Pacífico e reativo repõem devagar (1 por vez, 90–240 s, fora da vista); **predador nunca repõe**. Nova partida: botões Caça (Nenhuma, Pouca, Normal, Muita) e a caixa "Animais agressivos" (desmarcada = sem lobo). Preferências `cp_fauna` e `cp_faunaagg`.
 
 ## Caçar
 
@@ -44,4 +72,4 @@ Para comparar: o aldeão tem 25 de vida, anda a 1,6 e bate 3 a cada 1,2 s. Medid
 
 ## Debug
 
-Debug mestre, menu de pausa: "Caça (Debug mestre)": Gerar veado, javali ou lobos no meio da tela, e Matar todos. Debug construções: duas fileiras em Recursos (3 bichos × parado/andando/correndo, 3 carcaças × fresca/estragando/podre).
+Debug mestre, menu de pausa: "Caça (Debug mestre)": gerar qualquer um dos sete no meio da tela, e Matar todos. Debug construções: duas fileiras em Recursos (7 bichos × parado/andando/correndo, 7 carcaças × fresca/estragando/podre).

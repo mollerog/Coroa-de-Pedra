@@ -12,7 +12,7 @@
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
 import { G, cam, app, view, tileIndex } from './state.js';
-import { BUILDINGS, SHIPS, setMapSize } from './config.js';
+import { BUILDINGS, DEF, SHIPS, setMapSize } from './config.js';
 import { generateMap } from './map.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
 import { addAnimal } from './fauna.js';
@@ -96,6 +96,7 @@ const ESP = [['pine', 'Pinheiro'], ['oak', 'Carvalho'], ['birch', 'Bétula']];
 const ESP_DESERTO = [['acacia', 'Acácia'], ['palm', 'Palmeira'], ['scrub', 'Arbusto seco']];
 const EST = [['cheia', 400], ['3/4', 250], ['meia', 150], ['quase no fim', 50]];
 const FRU = [['6 cachos', 150], ['4 cachos', 100], ['2 cachos', 50], ['1 cacho', 10]];
+const BICHOS = [['rabbit', 'Coelho'], ['deer', 'Veado'], ['gazelle', 'Gazela'], ['boar', 'Javali'], ['moose', 'Alce'], ['camel', 'Camelo'], ['wolf', 'Lobo']];
 const RECURSOS = [
   { d: -8, par: 0, itens: ESP.flatMap(([e, n]) => [0, 1, 2, 3].map(v => ({ tipo: 'tree', e, v, t: `${n} ${v + 1}` }))) },
   { d: -28, par: 0, itens: ESP_DESERTO.flatMap(([e, n]) => [0, 1, 2, 3].map(v => ({ tipo: 'tree', e, v, t: `${n} ${v + 1}` }))) },
@@ -105,9 +106,9 @@ const RECURSOS = [
   { d: -32, par: 0, itens: [['cheio', 350], ['médio', 200], ['quase no fim', 60]].map(([nm, amount]) => ({ tipo: 'fish', amount, t: 'Cardume', t2: nm })) },
   ...[['galley', -37], ['siegeship', -54], ['transport', -60]].map(([navio, d]) => ({ d, par: 0, passo: 6, itens: [0, 1].flatMap(team => SHIPS[navio].tiers.map((g, tier) => ({ navio, tier, team, t: g.name, t2: team ? 'Vermelho' : 'Azul' }))) })),
   { d: -24, par: 1, itens: FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas B', t2: nm })) },
-  // Caça (v0.94.0): parado, andando e correndo/atacando de cada bicho, e a carcaça fresca e estragando
-  { d: -44, par: 0, itens: [['deer', 'Veado'], ['boar', 'Javali'], ['wolf', 'Lobo']].flatMap(([a, n]) => [['parado', 'idle', 1], ['andando', 'walk', 1], ['correndo', 'run', -1]].map(([nm, modo, face]) => ({ tipo: 'animal', a, modo, face, t: n, t2: nm }))) },
-  { d: -48, par: 0, itens: [['deer', 'Veado'], ['boar', 'Javali'], ['wolf', 'Lobo']].flatMap(([a, n]) => [['fresca', 0], ['estragando', 80], ['podre', 115]].map(([nm, rotT]) => ({ tipo: 'carcass', a, rotT, t: 'Carcaça: ' + n.toLowerCase(), t2: nm }))) },
+  // Caça (BICHOS): parado, andando e correndo/atacando de cada bicho, e a carcaça fresca e estragando
+  { d: -44, par: 0, itens: BICHOS.flatMap(([a, n]) => [['parado', 'idle', 1], ['andando', 'walk', 1], ['correndo', 'run', -1]].map(([nm, modo, face]) => ({ tipo: 'animal', a, modo, face, t: n, t2: nm }))) },
+  { d: -48, par: 0, itens: BICHOS.flatMap(([a, n]) => [['fresca', 0], ['estragando', 80], ['podre', 115]].map(([nm, rotT]) => ({ tipo: 'carcass', a, rotT, t: 'Carcaça: ' + n.toLowerCase(), t2: nm }))) },
 ];
 function montarRecursos() {
   G.showcaseLabels = [];
@@ -122,7 +123,7 @@ function montarRecursos() {
       const a = addAnimal(it.a, x + 0.5, y + 0.5, 0);
       a.face = it.face; a.walking = it.modo !== 'idle'; a.state = it.modo === 'run' ? 'chase' : 'idle'; if (it.modo === 'run') a.attackAnim = 0.15;
     } else {
-      if (it.tipo === 'carcass') { const r = addResource('carcass', x, y); r.from = it.a; r.rotT = it.rotT; r.walkable = true; r.amount = 60; G.showcaseLabels.push({ x: x + 0.5, y: y + 0.5, t: it.t, t2: it.t2 }); return; }
+      if (it.tipo === 'carcass') { const r = addResource('carcass', x, y); r.from = it.a; r.rotT = it.rotT; r.walkable = true; r.amount = Math.round(DEF[it.a].food * 0.6); G.showcaseLabels.push({ x: x + 0.5, y: y + 0.5, t: it.t, t2: it.t2 }); return; }
       if (it.tipo === 'fish') for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) { const q = tileIndex(i, j); G.tile[q] = 1; G.blocked[q] = 1; }   // água sob o cardume
       const r = addResource(it.tipo, x, y);
       if (it.amount) r.amount = it.amount;

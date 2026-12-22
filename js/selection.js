@@ -1,6 +1,7 @@
 // =====================================================================
 // SELEÇÃO: descobrir o que está embaixo do dedo/mouse e selecionar
 // =====================================================================
+import { DEF } from './config.js';
 import { G, cam, view, tileIndex, inBounds, mineAt, sawAt } from './state.js';
 import { worldToScreen, worldToScreenH, screenToWorld } from './camera.js';
 import { canSee, fogView } from './fog.js';
@@ -24,7 +25,8 @@ export function animalAtScreen(sx, sy, radius = 22) {
   for (const a of G.fauna || []) {
     if (a.dead || !canSee(a)) continue;
     const [px, py] = worldToScreenH(a.x, a.y);
-    const d = Math.hypot(px - sx, py - 8 * cam.zoom - sy);
+    const extra = Math.max(0, (DEF[a.type].barH || 27) - 27);   // bicho alto (alce, camelo): mira mais acima e alvo maior
+    const d = Math.hypot(px - sx, py - (8 + extra * 0.5) * cam.zoom - sy) - extra * 0.4 * cam.zoom;
     if (d < bestD) { bestD = d; best = a; }
   }
   return best;

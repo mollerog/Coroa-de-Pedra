@@ -1,7 +1,7 @@
 // =====================================================================
 // CAÇA: animais do mapa (lista própria G.fauna, kind 'a', team 2)
-//   - Pacífico (veado): só foge, em rajada curta (depois cansa).
-//   - Reativo (javali): parado; revida se apanha, e os da mesma espécie por perto também.
+//   - Pacífico (veado, coelho, gazela): só foge, em rajada curta (depois cansa); a gazela foge em manada.
+//   - Reativo (javali, alce, camelo): parado; revida se apanha, e os da mesma espécie por perto também.
 //   - Agressivo (lobo): ataca primeiro quem chega perto, em matilha; tem território
 //     (volta para casa se o alvo foge longe) e não entra perto de prédios.
 //   Morto, o animal vira uma Carcaça (recurso `carcass`, comida) que o aldeão coleta
@@ -9,7 +9,7 @@
 //   Não é um time: tropa em Defensiva só reage a agressivo (nearestThreat em combat.js).
 // Nasce depois do mapa (initFauna), nunca dentro de generateMap: o mapa não muda.
 // =====================================================================
-import { ANIMALS, FAUNA, MAP_SIZE, DEF, BUILDINGS, RESOURCES } from './config.js';
+import { ANIMALS, FAUNA, WILDLIFE, MAP_SIZE, DEF, BUILDINGS, RESOURCES } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, aiTeam } from './state.js';
 import { addResource, removeResource } from './entities.js';
 import { sameLand } from './pathfinding.js';
@@ -89,26 +89,28 @@ function spawnGroup(type, x, y) {
 }
 
 // Começo da partida: grupos em pares espelhados (como o resto dos recursos). `level` = off|few|normal|many.
-// O veado também nasce perto de cada Base (14–26 casas), para a caça ajudar na Era I.
+// Os bichos dependem do tipo de mapa (WILDLIFE em config.js). Um grupo pacífico nasce perto de cada Base
+// (14–26 casas), para a caça ajudar na Era I.
 export function initFauna(level = 'normal', aggressive = true) {
   G.fauna = []; G.faunaOn = level; G.faunaAgg = aggressive; G.faunaWant = {};
   if (level === 'off' || !FAUNA.amount[level]) return;
   const k = FAUNA.amount[level] * Math.pow(MAP_SIZE / 48, 1.5), N = MAP_SIZE, fair = !G.map || G.map.fair;
-  const bs = bases();
+  const bs = bases(), wild = WILDLIFE[G.map && G.map.type] || WILDLIFE.lakes;
   const put = (type, spot) => {
     if (!spot) return;
     spawnGroup(type, spot[0] + 0.5, spot[1] + 0.5);
     const mx = N - 1 - spot[0], my = N - 1 - spot[1];
     if (fair && (mx !== spot[0] || my !== spot[1]) && landOk(mx, my)) spawnGroup(type, mx + 0.5, my + 0.5);
   };
-  for (const [type, d] of Object.entries(ANIMALS)) {
-    if (d.cat === 'aggressive' && !aggressive) continue;
-    const pairs = Math.max(1, Math.round(d.per48 * k / (fair ? 2 : 1)));
+  for (const [type, per48] of Object.entries(wild)) {
+    const d = ANIMALS[type];
+    if (!d || d.cat === 'aggressive' && !aggressive) continue;   // (`base` não é bicho)
+    const pairs = Math.max(d.cat === 'aggressive' ? 1 : 0, Math.round(per48 * k / (fair ? 2 : 1)));
     for (let i = 0; i < pairs; i++) put(type, pickSpot(d.cat === 'aggressive' ? FAUNA.minBaseDist : 12));
   }
-  // um grupo de veado perto de cada Base
-  if (fair && bs[0]) put('deer', pickSpot(10, { base: bs[0], dmin: 14, dmax: 26 }));
-  else for (const b of bs) { const s = pickSpot(10, { base: b, dmin: 14, dmax: 26 }); if (s) spawnGroup('deer', s[0] + 0.5, s[1] + 0.5); }
+  // um grupo pacífico perto de cada Base
+  if (fair && bs[0]) put(wild.base, pickSpot(10, { base: bs[0], dmin: 14, dmax: 26 }));
+  else for (const b of bs) { const s = pickSpot(10, { base: b, dmin: 14, dmax: 26 }); if (s) spawnGroup(wild.base, s[0] + 0.5, s[1] + 0.5); }
   for (const a of G.fauna) if (ANIMALS[a.type].cat !== 'aggressive') G.faunaWant[a.type] = (G.faunaWant[a.type] || 0) + 1;
   refreshSafe();
 }
@@ -170,11 +172,21 @@ function fleeGoal(a, fx, fy) {
   }
   return null;
 }
-function startFlee(a, fx, fy, run = true) {
+function startFlee(a, fx, fy) {
   const g = fleeGoal(a, fx, fy);
   if (!g) return false;
-  a.goal = g; a.state = 'flee'; a.fleeUntil = G.time + 6; a.flees++; a.scareT = G.time;
+  run1(a, g);
+  // manada (gazela): quem está perto dispara junto, para o mesmo lado
+  if (ANIMALS[a.type].herd) for (const o of G.fauna) {
+    if (o === a || o.dead || o.gid !== a.gid || o.type !== a.type || o.state === 'flee' || G.time < o.tiredUntil || dist(o, a) > FAUNA.herd) continue;
+    const gx = o.x + g[0] - a.x, gy = o.y + g[1] - a.y, og = okStep(o, gx, gy, false) ? [gx, gy] : fleeGoal(o, fx, fy) || g;   // sem saída própria: segue quem puxou
+    run1(o, og);
+  }
   return true;
+}
+function run1(a, goal) {
+  if (G.time - a.scareT > FAUNA.calm) a.flees = 0;
+  a.goal = goal; a.state = 'flee'; a.fleeUntil = G.time + 6; a.flees++; a.scareT = G.time;
 }
 
 // ---------- reações ----------
