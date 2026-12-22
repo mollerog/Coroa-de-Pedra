@@ -248,6 +248,11 @@ export const TECHS = {
             levels: [{ cost: { wood: 150, stone: 100 }, time: 35 }, { cost: { wood: 250, stone: 200 }, time: 50 }, { cost: { wood: 350, stone: 300, gold: 150 }, time: 65 }] },
 };
 // Cantaria: tipos que ganham a vida extra (por nível de TECHS.masonry) e a pressa da Argamassa rápida
+// Melhorias de Torre/Balista por nível feito (índice 0 = nenhuma): recarga (s), armadura ignorada e dano extra
+export const TOWER_UP = {
+  tower:      { techs: ['tw1', 'tw2', 'tw3'], cd: [1.6, 1.35, 1.35, 1.15], pierce: [0, 0, 1, 1], dmg: [0, 0, 0, 0] },
+  stonetower: { techs: ['bl1', 'bl2', 'bl3'], cd: [4.0, 3.5, 3.5, 3.0], pierce: [0, 0, 0, 2], dmg: [0, 0, 4, 4] },
+};
 export const MASONRY = { types: ['wall', 'stonegate', 'tower', 'stonetower', 'citadel'], bonus: [0, 0.15, 0.30, 0.50], speed: 1.5 };
 
 // ---------------------------------------------------------------------
@@ -422,6 +427,20 @@ export const CITY_TECHS = {
     desc: 'Catapulta atira 1 casa mais longe (7 → 8).' },
   mortar:  { name: 'Argamassa rápida', short: 'Argamassa', at: 'masonry', icon: 'mortar', age: 4, time: 40, cost: { wood: 200, stone: 150 },
     desc: 'Muralha, Portões de pedra, Torre e Balista: obra e conserto 50% mais rápidos.' },
+  // Melhorias da própria Torre e da Balista (v0.88.0): valem para todas do tipo do time. Aparecem sempre no painel da torre
+  // (`show`), travadas até a pesquisa existente (`needs` = da cidade, `needsTech` = nível do Ferreiro/Cantaria) estar feita. Efeitos em TOWER_UP.
+  tw1: { name: 'Guarnição treinada', short: 'Guarnição', at: 'tower', icon: 'tw_rate', age: 3, time: 40, cost: { wood: 200, stone: 150 }, needs: 'arrowslits', show: true,
+    desc: 'Todas as Torres atiram mais rápido (recarga 1,6 → 1,35 s). Exige Seteiras (Base).' },
+  tw2: { name: 'Ponta perfurante', short: 'Perfurante', at: 'tower', icon: 'tw_pierce', age: 4, time: 55, cost: { wood: 350, stone: 250, gold: 150 }, needs: 'tw1', needsTech: { ranged: 1 }, show: true,
+    desc: 'As flechas das Torres ignoram 1 ponto de armadura. Exige Flechas de ferro 1 (Ferreiro).' },
+  tw3: { name: 'Salva cerrada', short: 'Salva', at: 'tower', icon: 'tw_volley', age: 5, time: 75, cost: { wood: 600, stone: 400, gold: 350 }, needs: 'tw2', needsTech: { masonry: 2 }, show: true,
+    desc: 'Todas as Torres atiram ainda mais rápido (recarga 1,35 → 1,15 s). Exige Alvenaria reforçada 2 (Cantaria).' },
+  bl1: { name: 'Torção reforçada', short: 'Torção', at: 'stonetower', icon: 'bl_rate', age: 4, time: 50, cost: { wood: 250, stone: 200, gold: 120 }, needs: 'arrowslits', show: true,
+    desc: 'Todas as Balistas recarregam mais rápido (4,0 → 3,5 s). Exige Seteiras (Base).' },
+  bl2: { name: 'Virote de ponta larga', short: 'Virote', at: 'stonetower', icon: 'bl_bolt', age: 4, time: 65, cost: { wood: 400, stone: 300, gold: 220 }, needs: 'bl1', needsTech: { ranged: 1 }, show: true,
+    desc: 'Todas as Balistas dão +4 de dano (22 → 26). Exige Flechas de ferro 1 (Ferreiro).' },
+  bl3: { name: 'Armação de ferro', short: 'Armação', at: 'stonetower', icon: 'bl_frame', age: 5, time: 85, cost: { wood: 650, stone: 450, gold: 400 }, needs: 'bl2', needsTech: { masonry: 2 }, show: true,
+    desc: 'Todas as Balistas recarregam em 3,0 s e ignoram 2 pontos de armadura. Exige Alvenaria reforçada 2 (Cantaria).' },
   nets: { name: 'Redes de linho', short: 'Redes', at: 'dock', icon: 'nets', age: 2, time: 30, cost: { wood: 100, food: 50 },
     desc: 'Barcos de pesca recolhem cada peixe 20% mais rápido (0,5 s → 0,4 s).' },
   hull: { name: 'Casco largo', short: 'Casco largo', at: 'dock', icon: 'hull', age: 3, time: 35, cost: { wood: 150, gold: 100 },

@@ -370,6 +370,35 @@ const ACTION_ICONS = {
     g.fillStyle = '#7a3b2e'; g.beginPath(); g.moveTo(34, 32); g.lineTo(64, 8); g.lineTo(94, 32); g.closePath(); g.fill();
     g.strokeStyle = '#f3e9cf'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(100, 92); g.lineTo(100, 60); g.moveTo(90, 70); g.lineTo(100, 58); g.lineTo(110, 70); g.stroke();
   },
+  // Torre: Guarnição treinada (ampulheta e flecha), Ponta perfurante (ponta com armadura furada), Salva cerrada (três flechas)
+  tw_rate: g => {
+    g.fillStyle = '#a8794a'; g.fillRect(34, 14, 60, 10); g.fillRect(34, 104, 60, 10);
+    g.fillStyle = '#f3e9cf'; g.beginPath(); g.moveTo(40, 24); g.lineTo(88, 24); g.lineTo(64, 64); g.closePath(); g.fill();
+    g.fillStyle = '#d9a93a'; g.beginPath(); g.moveTo(64, 64); g.lineTo(90, 104); g.lineTo(38, 104); g.closePath(); g.fill();
+  },
+  tw_pierce: g => {
+    g.fillStyle = '#9aa3ab'; g.beginPath(); g.roundRect(60, 24, 52, 80, 8); g.fill();
+    g.fillStyle = '#4a4f55'; g.beginPath(); g.arc(86, 64, 12, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#dfe4e8'; g.beginPath(); g.moveTo(8, 64); g.lineTo(46, 50); g.lineTo(46, 78); g.closePath(); g.fill();
+    g.fillRect(44, 60, 40, 8);
+  },
+  tw_volley: g => {
+    g.fillStyle = '#dfe4e8'; g.strokeStyle = '#8a5a2b'; g.lineWidth = 5; g.lineCap = 'round';
+    for (const y of [34, 64, 94]) { g.beginPath(); g.moveTo(14, y + 8); g.lineTo(90, y); g.stroke(); g.beginPath(); g.moveTo(112, y - 2); g.lineTo(88, y - 10); g.lineTo(88, y + 10); g.closePath(); g.fill(); }
+  },
+  // Balista: Torção reforçada (corda torcida), Virote de ponta larga, Armação de ferro (quadro de ferro)
+  bl_rate: g => {
+    g.strokeStyle = '#e8d9a8'; g.lineWidth = 8; g.lineCap = 'round';
+    for (let a = 0; a < 3; a++) { g.beginPath(); g.moveTo(24, 30 + a * 36); g.bezierCurveTo(50, 10 + a * 36, 80, 52 + a * 36, 104, 30 + a * 36); g.stroke(); }
+  },
+  bl_bolt: g => {
+    g.fillStyle = '#8a5a2b'; g.fillRect(10, 58, 70, 12);
+    g.fillStyle = '#dfe4e8'; g.beginPath(); g.moveTo(120, 64); g.lineTo(76, 30); g.lineTo(84, 64); g.lineTo(76, 98); g.closePath(); g.fill();
+  },
+  bl_frame: g => {
+    g.strokeStyle = '#6b727a'; g.lineWidth = 12; g.strokeRect(24, 24, 80, 80);
+    g.strokeStyle = '#d9a93a'; g.lineWidth = 6; g.beginPath(); g.moveTo(24, 24); g.lineTo(104, 104); g.moveTo(104, 24); g.lineTo(24, 104); g.stroke();
+  },
   // Sino de alarme: sino dourado com badalo
   bell: g => {
     g.fillStyle = '#4a3320'; g.fillRect(24, 14, 80, 10);

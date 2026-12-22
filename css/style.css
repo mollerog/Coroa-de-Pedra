@@ -331,6 +331,8 @@ body.hugemap #minimap { width: 280px; height: 212px; }
 #actions button.qitem { flex: none; }
 @media (max-width: 380px) { button.tile .n { font-size: 10px; } }
 #actions button.tile.rtile { flex: 0 1 76px; }
+#actions button.tile.rtile.cost3 { flex: 0 0 106px; }   /* Torre/Balista: custo de 3 recursos numa linha */
+#actions button.tile.costw { flex: 0 0 104px; }
 
 /* v0.13: botão "apagado" (toque explica o motivo), fila esperando casa,
    vida em número, aviso de ataque chegando, 7 itens de construção */

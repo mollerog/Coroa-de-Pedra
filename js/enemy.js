@@ -22,10 +22,10 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER } from './config.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, TOWER_UP } from './config.js';
 import { G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
-import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
+import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, needsTechText, marketTrade, marketPrice } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
@@ -482,11 +482,13 @@ function economy(ctx) {
 
   // Pesquisas (uma de cada vez)
   const mon = d.elite && buildings.find(b => isMonument(b) && b.progress >= 1);   // melhorias do Monumento, em ordem
-  const list = easy ? ['plow'] : [...ECO_TECHS, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : [])];
+  // Melhorias da Torre/Balista: só no Debug IAs (única IA que as constrói) e com 2 ou mais do tipo
+  const ups = !easy && G.spectate && d.towers && d.maxTech ? Object.entries(TOWER_UP).filter(([ty]) => buildings.filter(b => b.type === ty && b.progress >= 1).length >= 2).flatMap(([, t]) => t.techs) : [];
+  const list = easy ? ['plow'] : [...ECO_TECHS, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
   for (const t of list) {
     if (cityDone(ME, t) || cityBusy(ME, t)) continue;
     const info = CITY_TECHS[t];
-    if (ageOf(ME) < info.age || !spare(info.cost) || (info.needs && !cityDone(ME, info.needs))) continue;
+    if (ageOf(ME) < info.age || !spare(info.cost) || (info.needs && !cityDone(ME, info.needs)) || needsTechText(ME, info)) continue;
     const where = buildings.find(b => b.progress >= 1 && cityAt(b, t) && !b.cityResearch && !b.advancing && !(b.queue && b.queue.length && DEF[b.type].base && villagers.length < d.maxVillagers));
     if (where && startCity(where, t)) break;
   }

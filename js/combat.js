@@ -2,7 +2,7 @@
 // COMBATE
 // =====================================================================
 import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
-import { G, tileIndex, cityOn, aiTeam, monBonus } from './state.js';
+import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
@@ -327,10 +327,11 @@ export function updateBuildingDefense(b, dt) {
   // Torre, Balista e Base só atiram no que o dono vê agora (decisão de 14/12)
   const e = d.heavy ? heavyTarget(center, b.team, r) : nearestEnemy(center, b.team, r, true);
   if (!e) return;
-  b.cooldown = d.cd;
+  const up = towerUp(b.team, b.type);   // melhorias próprias da Torre/Balista (null nos outros)
+  b.cooldown = up ? up.cd : d.cd;
   shootArrow(center.x, center.y, e.x, e.y, d.heavy ? 60 : 40);
   const bonus = d.bonus ? d.bonus[e.type] || (DEF[e.type].mounted && d.bonus.cavalry) || 0 : 0;   // bônus contra Cavaleiro vale para todo montado (como em attackOf)
-  damage(e, Math.max(1, d.dmg + bonus + G.tech[b.team].ranged - armorOf(e)), b);
+  damage(e, Math.max(1, d.dmg + (up ? up.dmg : 0) + bonus + G.tech[b.team].ranged - Math.max(0, armorOf(e) - (up ? up.pierce : 0))), b);
 }
 
 // Acabou a luta (alvo morreu ou ficou inalcançável): atacante da IA escolhe
