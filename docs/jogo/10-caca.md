@@ -1,6 +1,6 @@
-# Caça (v0.97.0, fases 1 e 2: sete bichos)
+# Caça (v0.99.0, fases 1 a 3 e o elefante: catorze bichos)
 
-Código: `js/fauna.js` (comportamento), `js/render/fauna-art.js` (desenho), `ANIMALS`, `WILDLIFE` (bichos por tipo de mapa) e `FAUNA` em `js/config.js`. Teste: `tests/browser/caca.spec.mjs`. Plano completo (14 animais, 4 fases): `caca/plano-caca.md` nos arquivos do projeto.
+Código: `js/fauna.js` (comportamento), `js/render/fauna-art.js` (desenho), `ANIMALS`, `WILDLIFE` (bichos por tipo de mapa) e `FAUNA` em `js/config.js`. Teste: `tests/browser/caca.spec.mjs`. Plano completo: `caca/plano-caca.md` nos arquivos do projeto.
 
 ## O que é
 
@@ -35,36 +35,53 @@ Para comparar: o aldeão tem 25 de vida, anda a 1,6 e bate 3 a cada 1,2 s. Medid
 
 Medido (8 repetições): 1 aldeão pega coelho em ~15 s e gazela em ~26 s; 2 Arqueiros matam uma gazela em 2 s. Alce: 3 aldeões morrem todos, 4 vencem perdendo 1, 2 Lanceiros vencem sem perda. Camelo sozinho: 3 vencem perdendo 1 ou 2, 4 quase sem perda. Dois camelos juntos: 4 aldeões vencem 5 de 8 e perdem 3, 5 vencem perdendo 1.
 
+## Os bichos da fase 3
+
+| | Búfalo | Urso | Leão | Tigre / Pantera | Javali jovem | Elefante |
+|---|---|---|---|---|---|---|
+| Categoria | Reativo, manada | Reativo | Agressivo | Agressivo, de tocaia | Pacífico, com mãe | Reativo, manada |
+| Vida | 120 | 160 | 110 | 90 | 18 | 300 |
+| Ataque (a cada) | 10 (1,8 s) | 14 (1,5 s) | 12 (1,2 s) | 13 (1,0 s) | 0 | 18 (2,0 s) |
+| Velocidade andando / correndo | 0,7 / 1,7 | 0,8 / 1,8 | 0,9 / 2,4 | 0,8 / 2,6 | 0,9 / 1,9 | 0,6 / 1,5 |
+| Carne | 160 | 250 | 200 | 180 | 70 | 300 |
+| Grupo | 5–8 (3–4 no mapa de 48) | 1 | 1–2 (1 no mapa de 48) | 1 | 2–3 (2 no 48) mais a mãe | 2–3 (2 no 48) |
+| Sugestão | tropa de 10 | 7 aldeões ou tropa | 7 aldeões ou tropa | 7 aldeões ou tropa | 3 aldeões ou tropa | tropa de 10 |
+
+Medido (8 repetições, sem pesquisas): Urso: 5 aldeões morrem todos, 7 vencem perdendo 1 ou 2, 3 Lanceiros vencem sem perda. Leão sozinho: 5 aldeões vencem perdendo 3, 7 perdendo 1, 2 Lanceiros sem perda; casal: 5 Lanceiros sem perda. Tigre: 7 aldeões perdendo 1, 3 Lanceiros sem perda. Búfalos: 3 pedem 5 Lanceiros, 4 pedem 6 a 8, 8 pedem mais de 10 (10 vencem perdendo 5). Elefantes: 2 pedem 8 Lanceiros, 3 pedem 10 (perdendo 1); 8 Arqueiros perdem para 2 elefantes e para 8 búfalos.
+
 ## Bichos por tipo de mapa
 
-Grupos por 48×48 no Normal (`WILDLIFE` em `config.js`). Mapas de Mar usam a linha de Lagos.
+Grupos por 48×48 no Normal (`WILDLIFE` em `config.js`). Mapas de Mar usam a linha de Lagos. 0,5 = raro: no terreno Justo só aparece do mapa 96 para cima.
 
-| Mapa | Coelho | Veado | Gazela | Javali | Alce | Camelo | Lobo | Perto de cada Base |
-|---|---|---|---|---|---|---|---|---|
-| Lagos, Rio, Mar | 2 | 2 | | 2 | 1 | | 1 | veado |
-| Planície | 2 | 1 | 2 | 2 | | | 1 | veado |
-| Deserto | 1 | | 2 | | | 2 | 1 | gazela |
-| Relevo | 2 | 3 | | 2 | | | 1 | veado |
+| Mapa | Coelho | Veado | Gazela | Javali | Javali jovem + mãe | Alce | Camelo | Búfalo | Urso | Lobo | Leão | Tigre | Pantera | Perto de cada Base |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Lagos, Mar | 2 | 2 | | 1 | 1 | 1 | | | 0,5 | 1 | | | 0,5 | veado |
+| Rio | 2 | 2 | | | 1 | 0,5 | | | 1 | 0,5 | | 1 | | veado |
+| Planície | 2 | 1 | 2 | 0,5 | | | | 1 | | 0,5 | 1 | | | veado |
+| Deserto | 1 | | 2 | | | | 2 | | | | 1 | | | gazela |
+| Relevo | 2 | 2 | | | 1 | | | | 1 | 1 | | | 0,5 | veado |
 
-O lobo fica no Deserto só até a fase 3, que traz o leão.
+**Elefante (`near`):** um grupo garantido para cada lado em todo tipo de mapa, na mesma terra da Base (16–28 casas; se não couber, até 45), também no terreno Livre. **Não repõe** (`once`), como o javali jovem. Urso, tigre e pantera nascem no mato (`wood`: 5 ou mais árvores a até 3 casas), se houver.
 
 ## Comportamento
 
 - **Pacífico (veado):** quando alguém chega a 3,5 casas, corre 5–8 casas para longe (por até 6 s), para, e foge de novo só se chegarem a 2 casas. Depois de 3 fugas fica **cansado** por 8 s: não foge nem se acertarem. Ferido abaixo de 70% da vida corre a 55% da velocidade (mais devagar que o aldeão). Sem essas regras o aldeão nunca alcançaria o bicho.
 - **Manada (gazela):** quando uma foge, as do mesmo bando a até 8 casas disparam junto, para o mesmo lado. Também cansam juntas depois de 3 fugas.
-- **Reativo (javali, alce, camelo):** parado e passeando perto de casa. Se apanha, luta com quem bateu até a coleira (10 casas de casa) ou até um morrer; os da mesma espécie a 8 casas entram também.
-- **Agressivo (lobo):** vê qualquer unidade (suas ou da IA) a 6 casas e ataca, e a matilha toda vai junto. **Território:** persegue até 14 casas de casa e volta (também se o alvo entra a menos de 10 casas de um prédio: lobo não entra perto de prédio; muralha, portão e fazenda não contam). Foge com menos de 25% de vida. Torre, Balista, Base e Posto atiram nele; tropa que o vê o enfrenta (`nearestThreat`); pacífico e reativo **nunca** são alvo automático.
+- **Filhote (javali jovem):** foge como os outros pacíficos, mas se apanha a mãe ataca quem bateu. O Caçador e a IA não caçam filhote com a mãe viva a até 14 casas.
+- **Reativo (javali, alce, camelo, urso):** parado e passeando perto de casa. Se apanha, luta com quem bateu até a coleira (10 casas de casa) ou até um morrer; os da mesma espécie a 8 casas entram também. **Búfalo e elefante (`herd`):** entra o grupo todo, até 16 casas.
+- **Tocaia (tigre e pantera, `stalk`):** com a névoa ligada ficam invisíveis (`a.hid`) até alguém chegar a 4 casas, e aí atacam. Antes disso, quando algo seu chega a 9 casas, vem o aviso "Rugido no mato!", com som e o lugar aproximado no minimapa (repete a cada 45 s). Tropa não mira em fera escondida.
+- **Agressivo (lobo, leão):** vê qualquer unidade (suas ou da IA) a 6 casas e ataca, e a matilha toda vai junto. **Território:** persegue até 14 casas de casa e volta (também se o alvo entra a menos de 10 casas de um prédio: lobo não entra perto de prédio; muralha, portão e fazenda não contam). O lobo foge com menos de 25% de vida. Torre, Balista, Base e Posto atiram nele; tropa que o vê o enfrenta (`nearestThreat`); pacífico e reativo **nunca** são alvo automático.
 - Aldeão atacado por bicho foge para o depósito mais perto (a menos que esteja caçando).
 - Animal só aparece onde o time enxerga. Agressivo à vista pela primeira vez: aviso "Lobos à vista! Perigo", som, ponto laranja no minimapa e o botão "Ir até o ataque" leva até lá. Sem névoa vale "a 14 casas de algo seu".
 
 ## Quanto nasce
 
-`FAUNA.amount`: Nenhuma 0, Pouca 0,5, **Normal** 1, Muita 1,6, vezes `(tamanho/48)^1,5` (mapa 96 ≈ 2,8×, 192 ≈ 8×). Grupos por 48×48 na tabela acima (em pares espelhados no terreno Justo; a conta arredonda, então 1 vira um par). Em Pouca, no mapa de 48, alce e camelo não aparecem. Mais um grupo pacífico a 14–26 casas de cada Base. Lobo nunca nasce a menos de 22 casas de uma Base. Pacífico e reativo repõem devagar (1 por vez, 90–240 s, fora da vista); **predador nunca repõe**. Nova partida: botões Caça (Nenhuma, Pouca, Normal, Muita) e a caixa "Animais agressivos" (desmarcada = sem lobo). Preferências `cp_fauna` e `cp_faunaagg`.
+`FAUNA.amount`: Nenhuma 0, Pouca 0,5, **Normal** 1, Muita 1,6, vezes `(tamanho/48)^1,5` (mapa 96 ≈ 2,8×, 192 ≈ 8×). Grupos por 48×48 na tabela acima (em pares espelhados no terreno Justo; a conta arredonda, então 1 vira um par). Em Pouca, no mapa de 48, alce e camelo não aparecem. Mais um grupo pacífico a 14–26 casas de cada Base. Lobo nunca nasce a menos de 22 casas de uma Base. Pacífico e reativo repõem devagar (1 por vez, 90–240 s, fora da vista); **predador nunca repõe**. Nova partida: botões Caça (Nenhuma, Pouca, Normal, Muita) e a caixa "Animais agressivos" (desmarcada = sem lobo nem felinos). Preferências `cp_fauna` e `cp_faunaagg`.
 
 ## Caçar
 
 - **Ordem:** com aldeões ou tropa selecionados, botão direito (PC) ou toque (celular) no bicho. Aldeão ataca, e ao matar vai para a **carcaça** (recurso `carcass`, comida) e coleta como qualquer recurso. Tropa só mata. Monge anda.
-- **Aviso de ataque fraco:** ordem de aldeões (sem tropa) contra reativo ou agressivo com menos aldeões do que o sugerido mostra "Ataque fraco: ... O aldeão pode morrer".
+- **Aviso de ataque fraco:** ordem de aldeões (sem tropa) contra reativo ou agressivo com menos aldeões do que o sugerido (ou, para búfalo e elefante, menos de 10 na tropa) mostra "Ataque fraco: ... O aldeão pode morrer".
 - **Carne:** 0,4 s por 1 de comida e **carga de 20** (o dobro do normal, `FAUNA.carry`; Carrinho e Carroça somam em cima). Entrega na Base, Depósito, Posto ou Doca (o Moinho não recebe).
 - **Carcaça estraga só sem coletor:** se ninguém está coletando, conta 120 s e some; com um aldeão coletando fica parada em zero; se ele sai, recomeça; se alguém volta, zera. O painel mostra o tempo.
 - **Caçador:** botão Caçador no aldeão (como o Encarregado; um aldeão não é os dois). Parado, procura a carcaça mais perto (até 16 casas) e, sem ela, uma presa **pacífica** à vista; não ataca reativo nem agressivo sozinho e espera se há lobo a menos de 8 casas da presa.
@@ -72,4 +89,4 @@ O lobo fica no Deserto só até a fase 3, que traz o leão.
 
 ## Debug
 
-Debug mestre, menu de pausa: "Caça (Debug mestre)": gerar qualquer um dos sete no meio da tela, e Matar todos. Debug vitrine: botão Animais, com os sete bichos travados em cada pose (parado, pastando ou em pé, andando, correndo, atacando) e a carcaça em cinco estados.
+Debug mestre, menu de pausa: "Caça (Debug mestre)": gerar qualquer um deles no meio da tela, e Matar todos. Debug vitrine: botão Animais, com todos os bichos travados em cada pose (parado, pastando ou em pé, andando, correndo, atacando) e a carcaça em cinco estados.
