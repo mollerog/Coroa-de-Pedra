@@ -3,8 +3,8 @@
 // Três tipos de "entidade":
 //   kind 'u' = unidade, kind 'b' = construção, kind 'r' = recurso
 // =====================================================================
-import { DEF, RESOURCES, PLOW_FOOD, HP_TECH, ELITE, RUIN_TIME } from './config.js';
-import { G, tileIndex, cityOn, maxHpFor, shipStats } from './state.js';
+import { DEF, RESOURCES, PLOW_FOOD, TROOPS, ELITE, RUIN_TIME } from './config.js';
+import { G, tileIndex, cityOn, maxHpFor, shipStats, troopStats, everyone } from './state.js';
 import { isWall } from './relief.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
 import { showEndScreen, toast } from './ui.js';
@@ -50,10 +50,23 @@ export function addResource(type, x, y) {
   return r;
 }
 
+// Tropas que evoluem: acerta a vida máxima pelo nível do time (dono). Pesquisa pronta: a vida a mais entra inteira e o dano
+// levado continua. keepShare (conversão): mantém a mesma % de vida.
+export function fitTroop(u, keepShare) {
+  const s = troopStats(u.team, u.type);
+  if (!s || u.maxHp === s.hp) return;
+  u.hp = keepShare ? u.hp * s.hp / u.maxHp : Math.max(1, u.hp + s.hp - u.maxHp);
+  u.maxHp = s.hp;
+}
+// Os níveis são em cadeia: quem tem o de cima tem os de baixo (save de antes da evolução: Arco longo sem Arqueiro veterano)
+export function fitTroops(team) {
+  for (const { techs } of Object.values(TROOPS)) for (let k = techs.length - 1; k > 0; k--) if (cityOn(team, techs[k])) G.cityTech[team][techs[k - 1]] = true;
+  for (const u of everyone()) if (u.team === team) fitTroop(u);
+}
+
 export function addUnit(type, x, y, team) {
   const d = DEF[type];
-  let hp = d.hp;   // Lança longa / Barda
-  for (const [t, [ut, v]] of Object.entries(HP_TECH)) if (ut === type && cityOn(team, t)) hp += v;
+  let hp = TROOPS[type] ? troopStats(team, type).hp : d.hp;   // nível da tropa (evolução)
   if (d.ship) hp = shipStats(team, type).hp;   // navio: o nível vem das pesquisas da Doca
   if (d.elite && cityOn(team, 'elitearmor')) hp += Math.round(d.hp * ELITE.hp);   // Couraça de elite
   const u = {

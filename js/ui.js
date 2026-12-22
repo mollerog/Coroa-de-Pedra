@@ -4,7 +4,7 @@
 // =====================================================================
 import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
-import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats } from './state.js';
+import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
 import { initFog, fogView, fogOn } from './fog.js';
 import { setExplore } from './explorar.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
@@ -213,7 +213,7 @@ function cityTiles(b) {
     // Torre/Balista: a trava diz o que falta (pesquisa anterior, Seteiras na Base, Flechas, Alvenaria)
     const prior = info.show && !locked ? (info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs) ? `Falta ${CITY_TECHS[info.needs].name}` : '') || needsTechText(0, info) : '';
     const why = locked || prior || (full ? (t === 'stonewalls' ? (b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com a Base livre') : 'Fila cheia (máximo 3)') : '');
-    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: info.show && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
+    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: (info.show || info.at === 'archery') && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : prior ? `${icon('lock', 'ic-r')}requisito` : busy ? 'em outro prédio' : full ? (t === 'stonewalls' ? 'só com a Base livre' : 'fila cheia') : costHtml(cost),
       title: `${info.name} (${info.time} s): ${info.desc}${isBase ? ' A base para de treinar enquanto isso.' : ''}${b.advancing ? ' A Base está avançando de era: entra na fila, já paga e começa quando a era terminar.' : working ? ' Entra na fila e já paga; cancelar devolve tudo.' : ''}` });
   }
@@ -322,6 +322,10 @@ function techChips(b) {
 }
 const trainPaused = b => !!b.advancing || (!!b.cityResearch && !!BUILDINGS[b.type].base);   // só a Base para de treinar durante a pesquisa
 
+// Nome atual da sua tropa (o nível da evolução muda o nome) e o plural
+const nowName = (t, short) => { const s = troopStats(0, t) || DEF[t]; return (short && s.short) || s.name; };
+const nowPlural = t => troopStats(0, t)?.plural || PLURAL[t] || DEF[t].name;
+
 // Prédio pronto (menos muralha): pesquisas, cidade, mercado ou treino + fila
 function readyActions(b, fix) {
   if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
@@ -332,7 +336,7 @@ function readyActions(b, fix) {
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
   const list = BUILDINGS[b.type].train.filter(t => !UNITS[t].age || ageOf(0) >= UNITS[t].age - 1).map(t => {
     const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t);
-    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' ? 'rtile' : '', label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? (shipStats(0, t).name === UNITS[t].name && UNITS[t].short) || shipStats(0, t).name : UNITS[t].short || UNITS[t].name, locked: locked || (capped ? eliteText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short ? UNITS[t].name + ' · ' + UNITS[t].strong : UNITS[t].strong,
+    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' ? 'rtile' : '', label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? (shipStats(0, t).name === UNITS[t].name && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + UNITS[t].strong : UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
@@ -349,7 +353,7 @@ function readyActions(b, fix) {
   b.queue.slice(0, b.queue.length > room ? room - 1 : 5).forEach((t, i) => list.push({
     id: 'unqueue:' + i, cls: 'qitem' + (i === 0 && !trainPaused(b) ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
     label: `${icon(t)}${icon('remove', 'qx')}${i === 0 && waiting ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
-    title: UNITS[t].name + (i === 0 ? (waiting ? ' (parado: população cheia, construa Casas)' : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
+    title: nowName(t) + (i === 0 ? (waiting ? ' (parado: população cheia, construa Casas)' : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
   }));
   if (fix) list.unshift(fix);
   if (b.queue.length > room) list.push({ id: 'qmore', cls: 'qitem', inert: true, label: `+${b.queue.length - room + 1}`, title: `Mais ${b.queue.length - room + 1} na fila` });
@@ -520,7 +524,7 @@ function renderSelection() {
     if (key !== selectionKey) {
       selectionKey = key;
       box.innerHTML = Object.entries(groups).map(([t, l]) =>
-        `<button class="chip" data-type="${t}" title="${l.length} ${l.length > 1 ? PLURAL[t] || DEF[t].name : DEF[t].name} (toque para selecionar só estes)">${icon(t)}<span class="cn">${l.length}</span><span class="hp"><i></i></span></button>`).join('');
+        `<button class="chip" data-type="${t}" title="${l.length} ${l.length > 1 ? nowPlural(t) : nowName(t)} (toque para selecionar só estes)">${icon(t)}<span class="cn">${l.length}</span><span class="hp"><i></i></span></button>`).join('');
     }
     for (const [t, l] of Object.entries(groups)) {
       const avg = l.reduce((s, e) => s + e.hp / e.maxHp, 0) / l.length;
@@ -550,11 +554,11 @@ function singleSelectionHtml(e) {
     const u = UNITS[e.type];
     // Tropas: ataque (com bônus do Ferreiro) e alcance
     const t = G.tech[e.team];
-    const atk = u.ship ? shipStats(e.team, e.type).dmg : u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
+    const atk = u.ship ? shipStats(e.team, e.type).dmg : (troopStats(e.team, e.type) || u).dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
     const stats = u.siege ? ` · ataque ${u.ship ? atk : u.dmg} (+${u.ship ? shipStats(e.team, e.type).vsBuilding : u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}${e.cvReady > G.time ? ` · descansando ${Math.ceil(e.cvReady - G.time)} s` : ''}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor && !u.boat ? ' · armadura ' + t.armor : ''}` : '';
     if (isTransport(e)) {   // quem está a bordo
       const by = {}; for (const c of e.team ? [] : e.cargo || []) by[c.type] = (by[c.type] || 0) + 1;
-      const aboard = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? PLURAL[t] : UNITS[t].name}`).join(', ');
+      const aboard = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? nowPlural(t) : nowName(t)}`).join(', ');
       return `${head}<small>${stateText(e)}${e.team ? '' : ` · ${loadOf(e)} de ${capOf(e)} lugares${aboard ? ': ' + aboard : ' · selecione a tropa e toque nele para embarcar'}`}</small>`;
     }
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';

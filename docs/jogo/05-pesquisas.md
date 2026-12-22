@@ -42,11 +42,15 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Serra de arco (`bowsaw`) | Depósito | III | 150 comida + 100 madeira | 35 | Machado duplo | Madeira mais 15% rápida |
 | Poço escorado (`shaft`) | Depósito | III | 200 comida + 100 madeira | 35 | Mineração | Ouro e pedra mais 15% rápidos |
 | Treino de recrutas (`drill`) | Quartel | III | 150 comida + 100 ouro | 35 | — | Quartel treina 25% mais rápido |
-| Lança longa (`longspear`) | Quartel | III | 150 comida + 75 ouro | 30 | — | Lanceiro +15 de vida (os que já existem também) |
+| Piqueiro (`longspear`) | Quartel | III | 150 comida + 75 ouro | 30 | — | Lanceiros: vida 70 → 85 (retroativo) |
+| Alabardeiro (`halberd`) | Quartel | IV | 300 comida + 150 ouro | 50 | Piqueiro | Lanceiros: vida 100, ataque 7 (retroativo) |
+| Espadachim pesado (`heavysword`) | Quartel | IV | 250 comida + 150 ouro | 50 | — | Espadachins: vida 80 → 100, ataque 8 → 10 (retroativo) |
 | Ferraduras (`horseshoe`) | Estábulo | III | 150 comida + 100 ouro | 35 | — | Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo 15% mais rápidos |
 | Ervas medicinais (`herbs`) | Capela | III | 100 comida + 100 ouro | 30 | — | Monge e Capela curam 50% mais |
 | Carroça (`cart`) | Base | IV | 300 comida + 150 madeira | 45 | Carrinho de mão | Carga +5 (20) e aldeão mais 10% rápido |
-| Arco longo (`longbow`) | Campo de arqueiros | IV | 200 madeira + 150 ouro | 45 | — | Arqueiro (a pé) +1 de alcance |
+| Arqueiro veterano (`veteran`) | Campo de arqueiros | III | 150 comida + 100 madeira | 35 | — | Arqueiros: vida 35 → 45 (retroativo) |
+| Arqueiro longo (`longbow`) | Campo de arqueiros | IV | 200 madeira + 150 ouro | 45 | Arqueiro veterano | Arqueiros: alcance 5 → 6 (retroativo) |
+| Besteiro pesado (`heavycrossbow`) | Campo de arqueiros | IV | 250 comida + 150 madeira + 100 ouro | 50 | — | Besteiros: vida 45 → 60, ataque 11 → 14 (retroativo) |
 | Rotação de culturas (`rotation`) | Depósito | IV | 250 madeira + 100 ouro | 40 | Arado | Fazenda +100 por plantio (Arado + Rotação: 300 → 500) |
 | Serra de vaivém (`pitsaw`) | Serraria | III | 150 madeira + 75 ouro | 35 | — | Árvores sob a Serraria: +25% da madeira que resta e corte ×1,15 |
 | Serra hidráulica (`hydrosaw`) | Serraria | IV | 250 madeira + 150 ouro | 45 | Serra de vaivém | Mais +25% do que resta e corte ×1,30 (no total) |
@@ -75,7 +79,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Atalaia alta (`lookout`) | Torre de vigia | III | 100 madeira + 50 pedra | 30 | — | Torres de vigia enxergam 16 casas (em vez de 14) |
 | Sino de alarme (`bell`) | Torre de vigia | IV | 150 madeira + 100 ouro | 35 | Atalaia alta | Aviso também de um inimigo sozinho, inclusive Explorador |
 | Luneta (`spyglass`) | Torre de vigia | V | 200 madeira + 150 ouro | 40 | Sino de alarme | Torres de vigia enxergam 18 casas |
-| Barda (`barding`) | Estábulo | IV | 250 comida + 150 ouro | 45 | — | Cavaleiro +20 de vida (os que já existem também) |
+| Cavaleiro pesado (`barding`) | Estábulo | IV | 250 comida + 150 ouro | 45 | — | Cavaleiros: vida 90 → 125, ataque 7 → 8 (retroativo) |
 | Contrapeso (`counterweight`) | Oficina de cerco | V | 200 madeira + 200 ouro | 50 | — | Catapulta 7 → 8 de alcance |
 
 ### Como os bônus se somam
