@@ -758,18 +758,23 @@ export const ANIMALS = {
   tiger: { name: 'Tigre', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 32 },
   panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 30 },
   elephant: { name: 'Elefante', cat: 'reactive', hp: 300, spd: 0.6, run: 1.5, dmg: 18, rng: 1, cd: 2.0, food: 300, group: [2, 2], sight: 3, need: 99, squad: 10, leash: 10, herd: true, once: true, barH: 54, tame: { time: 60, rounds: 3, food: 50, unit: 'tameelephant', age: 3 } },   // quantos e como voltam: FAUNA.near
+  // Rebanho (WILDLIFE.flock): um por lado, na mesma terra da Base; quem falta volta a nascer perto do rebanho. `top` = no alto do platô, se o mapa tiver
+  sheep: { name: 'Ovelha', cat: 'peaceful', hp: 22, spd: 0.7, run: 1.7, dmg: 0, rng: 1, cd: 1, food: 60, group: [4, 5], groupSmall: [3, 4], sight: 4, need: 1, herd: true, flock: true, barH: 25 },
+  goat: { name: 'Cabra', cat: 'peaceful', hp: 24, spd: 0.8, run: 2.2, dmg: 0, rng: 1, cd: 1, food: 50, group: [4, 5], groupSmall: [3, 4], sight: 4, need: 1, herd: true, flock: true, top: true, barH: 32 },
+  // `swim` = vive na água doce (WATER em fauna.js): nada em `run`, em terra só vai a 1 casa da margem e devagar (`land` = parte da velocidade)
+  crocodile: { name: 'Crocodilo', cat: 'aggressive', hp: 130, spd: 0.7, run: 2.2, land: 0.6, dmg: 16, rng: 1, cd: 2.0, food: 250, group: [1, 1], sight: 6, aggro: 3, stalk: 3, growl: 7, growlEvery: 120, leash: 7, need: 7, swim: true, barH: 22 },
   piglet: { name: 'Javali jovem', cat: 'peaceful', hp: 18, spd: 0.9, run: 1.9, dmg: 0, rng: 1, cd: 1, food: 70, group: [2, 3], groupSmall: [2, 2], sight: 4, need: 3, mother: 'boar', once: true, barH: 20 },   // nasce com a mãe; se apanha, ela vem
 };
 // Quais bichos cada tipo de mapa tem: grupos por 48x48 no Normal. `base` = o grupo pacífico que nasce perto de cada Base.
 // A carne total por mapa fica perto da fase 1 (~1800 no 48). Mapa sem linha própria (os de Mar) usa a de Lagos.
 // `near` = o bicho garantido dos dois lados em todo mapa (quantidade própria em FAUNA.near). Valor 0,5 = raro (só do 96 para cima no Justo).
-const WOODS = { base: 'deer', near: 'elephant', rabbit: 2, deer: 2, boar: 1, piglet: 1, moose: 1, wolf: 1, bear: 0.5, panther: 0.5 };
+const WOODS = { base: 'deer', near: 'elephant', flock: 'sheep', crocodile: 1, rabbit: 2, deer: 2, boar: 1, piglet: 1, moose: 1, wolf: 1, bear: 0.5, panther: 0.5 };
 export const WILDLIFE = {
   lakes: WOODS,
-  river: { base: 'deer', near: 'elephant', rabbit: 2, deer: 2, piglet: 1, bear: 1, moose: 0.5, tiger: 1, wolf: 0.5 },
-  plains: { base: 'deer', near: 'elephant', rabbit: 2, deer: 1, gazelle: 2, buffalo: 1, boar: 0.5, lion: 1, wolf: 0.5 },
-  desert: { base: 'gazelle', near: 'elephant', rabbit: 1, gazelle: 2, camel: 2, lion: 1 },
-  hills: { base: 'deer', near: 'elephant', rabbit: 2, deer: 2, piglet: 1, bear: 1, wolf: 1, panther: 0.5 },
+  river: { base: 'deer', near: 'elephant', flock: 'sheep', crocodile: 2, rabbit: 2, deer: 2, piglet: 1, bear: 1, moose: 0.5, tiger: 1, wolf: 0.5 },
+  plains: { base: 'deer', near: 'elephant', flock: 'sheep', rabbit: 2, deer: 1, gazelle: 2, buffalo: 1, boar: 0.5, lion: 1, wolf: 0.5 },
+  desert: { base: 'gazelle', near: 'elephant', flock: 'goat', rabbit: 1, gazelle: 2, camel: 2, lion: 1 },
+  hills: { base: 'deer', near: 'elephant', flock: 'goat', rabbit: 2, deer: 2, piglet: 1, bear: 1, wolf: 1, panther: 0.5 },
 };
 export const FAUNA = {
   amount: { off: 0, few: 0.5, normal: 1, many: 1.6 },   // Nova partida: multiplica WILDLIFE
@@ -780,6 +785,7 @@ export const FAUNA = {
   rot: 120,              // carcaça sem coletor estraga em 120 s (volta a zero se alguém coletar)
   herd: 8,               // raio em que um da espécie reativa socorre o que apanha
   respawn: [90, 240], respawnMax: 1.0,   // pacífico/reativo repõe devagar (predador nunca)
+  minLake: 60,           // crocodilo: tamanho mínimo do lago ou rio, em casas
   growl: 9, growlEvery: 45,   // fera de tocaia: ruge quando algo seu chega a 9 casas (de novo, só depois de 45 s)
   near: { 48: { groups: 2, size: 2, back: 360 }, 96: { groups: 4, size: 2, back: 240 }, 192: { groups: 6, size: 3, back: 120 } },   // elefantes: metade dos grupos por lado; volta 1 a cada `back` s, alternando o lado, até o total do começo
   hunterRange: 16,       // Caçador procura presa até aqui

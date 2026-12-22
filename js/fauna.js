@@ -4,9 +4,11 @@
 //     O javali jovem nasce com a mãe (`mother`): se ele apanha, ela ataca.
 //   - Reativo (javali, alce, camelo, urso, búfalo, elefante): parado; revida se apanha, e os da mesma espécie por
 //     perto também (`herd`: a manada inteira, mesmo espalhada).
+//   - Rebanho (ovelha, cabra: `flock`): pacífico, um por lado perto da Base, com reposição própria (G.faunaFlock).
 //   - Agressivo (lobo, leão, tigre, pantera): ataca primeiro quem chega perto, em matilha; tem território
 //     (volta para casa se o alvo foge longe) e não entra perto de prédios. Tigre e pantera ficam de tocaia
 //     (`stalk`, a.hid): na névoa só aparecem de perto, mas rugem antes (growl).
+//     Crocodilo (`swim`): vive em lago grande e rio, à beira; ataca quem passa na margem, sai no máximo 1 casa da água.
 //   Morto, o animal vira uma Carcaça (recurso `carcass`, comida) que o aldeão coleta
 //   como qualquer recurso. A carcaça estraga se ninguém coleta (FAUNA.rot s).
 //   Não é um time: tropa em Defensiva só reage a agressivo (nearestThreat em combat.js).
@@ -15,7 +17,9 @@
 import { ANIMALS, FAUNA, WILDLIFE, MAP_SIZE, DEF, BUILDINGS, RESOURCES } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, aiTeam } from './state.js';
 import { addResource, removeResource } from './entities.js';
-import { sameLand } from './pathfinding.js';
+import { findPath, sameLand } from './pathfinding.js';
+import { waterBodies } from './pesca.js';
+import { MAP_TYPES } from './map.js';
 import { damage, teamSees } from './combat.js';
 import { moveUnits, ordered } from './movement.js';
 import { canSee, tileVisible, fogOn } from './fog.js';
@@ -69,13 +73,14 @@ const baseGap = (x, y) => bases().reduce((m, b) => Math.min(m, Math.hypot(x - (b
 // Sorteia uma casa boa (longe de Bases; `near` = só entre dmin e dmax de uma Base)
 // `wood` = no meio do mato (5+ árvores a 3 casas), se houver; `near.unit` = só na mesma terra dessa unidade
 const inWood = (x, y) => { let n = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (inBounds(x + i, y + j)) { const o = G.objectAt[tileIndex(x + i, y + j)]; if (o && o.type === 'tree') n++; } return n >= 5; };
-function pickSpot(minGap, near = null, wood = false) {
+// `top` = no alto do platô (nível 1), se houver
+function pickSpot(minGap, near = null, wood = false, top = false) {
   const N = MAP_SIZE, bs = bases();
   for (let t = 0; t < 400; t++) {
     let x, y;
     if (near) { const ang = Math.random() * Math.PI * 2, d = rand(near.dmin, near.dmax); x = Math.floor(near.base.x + near.base.size / 2 + Math.cos(ang) * d); y = Math.floor(near.base.y + near.base.size / 2 + Math.sin(ang) * d); }
     else { x = Math.floor(Math.random() * N); y = Math.floor(Math.random() * N); }
-    if (!landOk(x, y) || baseGap(x + 0.5, y + 0.5) < minGap) continue;
+    if (!landOk(x, y, top && t < 320 ? 1 : 0) || baseGap(x + 0.5, y + 0.5) < minGap) continue;
     if (near && near.unit && !sameLand(near.unit, { x: x + 0.5, y: y + 0.5 })) continue;
     if (wood && t < 320 && !inWood(x, y)) continue;
     if (bs.length && minGap > 15 && baseGap(x + 0.5, y + 0.5) < FAUNA.minBaseDist) continue;
@@ -84,12 +89,31 @@ function pickSpot(minGap, near = null, wood = false) {
   return null;
 }
 
+// ---------- água do crocodilo ----------
+const isWater = (x, y) => inBounds(Math.floor(x), Math.floor(y)) && G.tile[tileIndex(Math.floor(x), Math.floor(y))] === 1;
+const nearLand = (x, y) => waterBodies().dist[tileIndex(Math.floor(x), Math.floor(y))] === 1;
+const nearWater = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (isWater(x + i, y + j)) return true; return false; };
+// Lago ou rio com FAUNA.minLake casas ou mais. Nos mapas de Mar, só a água que não toca a borda (é a doce)
+const fresh = b => b.size >= FAUNA.minLake && !(b.sea && G.map && MAP_TYPES[G.map.type] && MAP_TYPES[G.map.type].sea);
+// Casa de água doce encostada na terra; `near` = a mais perto desse ponto (até 20 casas), senão sorteia longe das Bases
+const openShore = (x, y) => { let n = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (landOk(x + i, y + j)) n++; return n >= 7; };   // margem aberta, não tapada de mata
+function pickShore(near = null) {
+  const w = waterBodies(), N = MAP_SIZE, out = [];
+  for (const b of w.list) if (fresh(b)) for (const i of b.tiles) if (w.dist[i] === 1 && !G.objectAt[i]) {
+    const x = i % N, y = Math.floor(i / N);
+    if ((near ? Math.hypot(x - near.x, y - near.y) < 20 : baseGap(x + 0.5, y + 0.5) >= FAUNA.minBaseDist) && openShore(x, y)) out.push([x, y]);
+  }
+  if (near) return out.sort((p, q) => Math.hypot(p[0] - near.x, p[1] - near.y) - Math.hypot(q[0] - near.x, q[1] - near.y))[0] || null;
+  return out[Math.floor(Math.random() * out.length)] || null;
+}
+
 function spawnGroup(type, x, y, size = 0) {
-  const d = ANIMALS[type], n = size || rolls(MAP_SIZE <= 48 && d.groupSmall || d.group), gid = G.nextId++, out = [];
+  if (ANIMALS[type].swim) return isWater(x, y) ? [addAnimal(type, x, y, G.nextId++)] : [];
+  const rel = G.rel[tileIndex(Math.floor(x), Math.floor(y))], d = ANIMALS[type], n = size || rolls(MAP_SIZE <= 48 && d.groupSmall || d.group), gid = G.nextId++, out = [];
   for (let k = 0; k < n; k++) {
     for (let t = 0; t < 12; t++) {
       const px = x + rand(-2, 2), py = y + rand(-2, 2);
-      if (landOk(Math.floor(px), Math.floor(py)) && !out.some(o => Math.hypot(o.x - px, o.y - py) < 0.8)) { out.push(addAnimal(type, px, py, gid)); break; }
+      if (landOk(Math.floor(px), Math.floor(py), rel) && !out.some(o => Math.hypot(o.x - px, o.y - py) < 0.8)) { out.push(addAnimal(type, px, py, gid)); break; }
     }
   }
   if (d.mother && out.length) out.push(addAnimal(d.mother, x, y, gid));   // filhotes nascem com a mãe
@@ -100,7 +124,7 @@ function spawnGroup(type, x, y, size = 0) {
 // Os bichos dependem do tipo de mapa (WILDLIFE em config.js). Um grupo pacífico nasce perto de cada Base
 // (14–26 casas), para a caça ajudar na Era I.
 export function initFauna(level = 'normal', aggressive = true) {
-  G.fauna = []; G.faunaOn = level; G.faunaAgg = aggressive; G.faunaWant = {}; G.faunaNear = null;
+  G.fauna = []; G.faunaOn = level; G.faunaAgg = aggressive; G.faunaWant = {}; G.faunaNear = null; G.faunaFlock = null;
   if (level === 'off' || !FAUNA.amount[level]) return;
   const k = FAUNA.amount[level] * Math.pow(MAP_SIZE / 48, 1.5), N = MAP_SIZE, fair = !G.map || G.map.fair;
   const bs = bases(), wild = WILDLIFE[G.map && G.map.type] || WILDLIFE.lakes;
@@ -108,25 +132,26 @@ export function initFauna(level = 'normal', aggressive = true) {
     if (!spot) return;
     spawnGroup(type, spot[0] + 0.5, spot[1] + 0.5);
     const mx = N - 1 - spot[0], my = N - 1 - spot[1];
-    if (fair && (mx !== spot[0] || my !== spot[1]) && landOk(mx, my)) spawnGroup(type, mx + 0.5, my + 0.5);
+    if (fair && (mx !== spot[0] || my !== spot[1]) && (ANIMALS[type].swim ? isWater(mx, my) : landOk(mx, my))) spawnGroup(type, mx + 0.5, my + 0.5);
   };
   for (const [type, per48] of Object.entries(wild)) {
     const d = ANIMALS[type];
-    if (!d || d.cat === 'aggressive' && !aggressive) continue;   // (`base` e `near` não são bichos)
+    if (!d || d.cat === 'aggressive' && !aggressive) continue;   // (`base`, `near` e `flock` não são bichos)
     const pairs = Math.max(d.cat === 'aggressive' && per48 >= 1 ? 1 : 0, Math.round(per48 * k / (fair ? 2 : 1)));
-    for (let i = 0; i < pairs; i++) put(type, pickSpot(d.cat === 'aggressive' ? FAUNA.minBaseDist : 12, null, d.wood));
+    for (let i = 0; i < pairs; i++) put(type, d.swim ? pickShore() : pickSpot(d.cat === 'aggressive' ? FAUNA.minBaseDist : 12, null, d.wood));
   }
   // um grupo pacífico perto de cada Base
   const by = (b, dmin, dmax) => spotNear(b, dmin, dmax);
   if (fair && bs[0]) put(wild.base, by(bs[0], 14, 26));
   else for (const b of bs) { const s = by(b, 14, 26); if (s) spawnGroup(wild.base, s[0] + 0.5, s[1] + 0.5); }
   initNear(wild.near, fair);
-  for (const a of G.fauna) if (ANIMALS[a.type].cat !== 'aggressive' && !ANIMALS[a.type].once) G.faunaWant[a.type] = (G.faunaWant[a.type] || 0) + 1;
+  initFlock(wild.flock, fair);
+  for (const a of G.fauna) if (ANIMALS[a.type].cat !== 'aggressive' && !ANIMALS[a.type].once && !ANIMALS[a.type].flock) G.faunaWant[a.type] = (G.faunaWant[a.type] || 0) + 1;
   refreshSafe();
 }
 
 // Lugar a dmin–dmax casas da Base, na mesma terra dela
-const spotNear = (b, dmin, dmax, gap = 10) => pickSpot(gap, { base: b, dmin, dmax, unit: G.units.find(u => u.team === b.team) });
+const spotNear = (b, dmin, dmax, gap = 10, top = false) => pickSpot(gap, { base: b, dmin, dmax, unit: G.units.find(u => u.team === b.team) }, false, top);
 const nearSpot = b => spotNear(b, 20, 30) || spotNear(b, 12, 45) || spotNear(b, 7, 14, 4);   // (a última: ilha pequena demais)
 // Elefantes: metade dos grupos para cada lado, também no Livre. O 1º grupo perto da Base, os outros mais para o meio do mapa.
 function initNear(type, fair) {
@@ -158,9 +183,51 @@ function respawnNear() {
   F.side = 1 - F.side; F.t = G.time + P.back;
 }
 
+// Rebanho (ovelha ou cabra): um por lado em todo mapa, também no Livre. Quem falta volta a nascer junto do rebanho;
+// se não sobrou nenhum, perto da Base daquele lado.
+// Serve para o rebanho: cabe em volta (15 das 25 casas livres) e dá para chegar a pé (não é clareira fechada por mata)
+function flockOk(b, s) {
+  const rel = G.rel[tileIndex(...s)], u = G.units.find(o => o.team === b.team);
+  let n = 0;
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (landOk(s[0] + i, s[1] + j, rel)) n++;
+  return n >= 15 && (!u || !!findPath(u.x, u.y, { x: s[0], y: s[1], size: 1 }));
+}
+function flockSpot(b, top) {
+  for (const [dmin, dmax, gap, high] of [[15, 30, 10, top], [12, 45, 10, false], [6, 16, 4, false]])
+    for (let t = 0; t < 12; t++) { const s = spotNear(b, dmin, dmax, gap, high); if (!s) break; if (flockOk(b, s)) return s; }
+  return null;
+}
+function initFlock(type, fair) {
+  const bs = bases(), N = MAP_SIZE, top = type && ANIMALS[type].top;
+  if (!type || bs.length < 2) return;
+  const want = [0, 0], put = (s, team) => spawnGroup(type, s[0] + 0.5, s[1] + 0.5).forEach(a => { a.side = team; want[team]++; });
+  const s = flockSpot(bs[0], top), m = s && [N - 1 - s[0], N - 1 - s[1]];
+  if (s) put(s, bs[0].team);
+  const o = fair && m && landOk(...m, G.rel[tileIndex(...s)]) && flockOk(bs[1], m) ? m : flockSpot(bs[1], top);
+  if (o) put(o, bs[1].team);
+  G.faunaFlock = { type, want, t: null };
+}
+function respawnFlock() {
+  const F = G.faunaFlock;
+  if (!F) return;
+  const of = side => G.fauna.filter(a => a.type === F.type && a.side === side), sides = [0, 1].filter(k => of(k).length < F.want[k]);
+  if (!sides.length) { F.t = null; return; }
+  if (F.t == null) { F.t = G.time + rand(...FAUNA.respawn); return; }
+  if (G.time < F.t) return;
+  F.t = null;
+  const side = sides[Math.floor(Math.random() * sides.length)], mate = of(side)[0], b = bases().find(o => o.team === side);
+  for (let t = 0; b && t < 12; t++) {
+    const s = mate ? [Math.floor(mate.x + rand(-4, 4)), Math.floor(mate.y + rand(-4, 4))] : flockSpot(b, ANIMALS[F.type].top);
+    if (!s || !landOk(s[0], s[1], mate ? mate.relOf : inBounds(...s) ? G.rel[tileIndex(...s)] : 0) || (fogOn() && tileVisible(s[0] + 0.5, s[1] + 0.5))) continue;
+    addAnimal(F.type, s[0] + 0.5, s[1] + 0.5, mate ? mate.gid : G.nextId++).side = side;
+    return;
+  }
+}
+
 // Debug mestre: gera um grupo do tipo no ponto (sem as regras de distância das Bases)
 export function spawnDebug(type, x, y) {
   if (G.faunaOn == null) { G.faunaOn = 'normal'; G.faunaAgg = true; G.faunaWant = {}; }
+  if (ANIMALS[type].swim) { const s = pickShore({ x, y }); return s ? spawnGroup(type, s[0] + 0.5, s[1] + 0.5).length : 0; }
   return spawnGroup(type, x, y).length;
 }
 
@@ -169,7 +236,7 @@ export function onAnimalDeath(a) {
   G.fauna = G.fauna.filter(o => o !== a);
   const x = Math.floor(a.x), y = Math.floor(a.y);
   let spot = null;
-  for (let r = 0; r <= 3 && !spot; r++) for (let dy = -r; dy <= r && !spot; dy++) for (let dx = -r; dx <= r && !spot; dx++) {
+  for (let r = 0; r <= (ANIMALS[a.type].swim ? 9 : 3) && !spot; r++) for (let dy = -r; dy <= r && !spot; dy++) for (let dx = -r; dx <= r && !spot; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
     const px = x + dx, py = y + dy;
     if (inBounds(px, py) && !G.objectAt[tileIndex(px, py)] && G.tile[tileIndex(px, py)] !== 1 && !G.blocked[tileIndex(px, py)]) spot = [px, py];
@@ -185,6 +252,8 @@ export function onAnimalDeath(a) {
 // ---------- movimento ----------
 const okStep = (a, nx, ny, predator) => {
   const ix = Math.floor(nx), iy = Math.floor(ny);
+  if (ANIMALS[a.type].swim && isWater(nx, ny)) return !G.objectAt[tileIndex(ix, iy)] && !(predator && isSafe(nx, ny));
+  if (ANIMALS[a.type].swim && !nearWater(nx, ny, 1)) return false;   // só a 1 casa da água
   if (!inBounds(ix, iy) || isBlocked(ix, iy, 2) || G.tile[tileIndex(ix, iy)] === 1) return false;
   if (G.rel[tileIndex(ix, iy)] !== a.relOf) return false;
   return !(predator && isSafe(nx, ny));
@@ -203,7 +272,7 @@ function stepTo(a, gx, gy, speed, dt, predator) {
   }
   return ++a.stuck > 4 ? null : false;
 }
-const speedOf = (a, run) => ANIMALS[a.type][run ? 'run' : 'spd'] * (a.hp < a.maxHp * FAUNA.wounded && ANIMALS[a.type].cat === 'peaceful' ? FAUNA.woundedSpd : 1);
+const speedOf = (a, run) => ANIMALS[a.type][run ? 'run' : 'spd'] * (a.hp < a.maxHp * FAUNA.wounded && ANIMALS[a.type].cat === 'peaceful' ? FAUNA.woundedSpd : 1) * (ANIMALS[a.type].swim && !isWater(a.x, a.y) ? ANIMALS[a.type].land : 1);
 
 // Ponto de fuga: a fleeMin–fleeMax casas, no sentido oposto a (fx, fy)
 function fleeGoal(a, fx, fy, far = 0) {
@@ -257,6 +326,11 @@ export function animalHurt(a, source) {
   if (d.mother && unit) for (const o of G.fauna) if (o.type === d.mother && (o.gid === a.gid ? dist(o, a) <= 14 : dist(o, a) <= FAUNA.herd)) rally(o);   // a mãe defende o filhote
   if (d.cat === 'peaceful') { if (source.x != null && G.time >= a.tiredUntil) startFlee(a, source.x, source.y); return; }   // cansado não foge: dá para acertar
   if (!unit) return;
+  if (d.swim && !nearWater(unit.x, unit.y, 2)) {   // tiro de longe da água: ele não alcança, então mergulha e se afasta
+    const g = fleeGoal(a, unit.x, unit.y);
+    if (g) { run1(a, g); a.target = null; }
+    return;
+  }
   rally(a);
   for (const o of G.fauna) {   // a espécie reativa socorre; a matilha inteira entra
     if (o === a || o.type !== a.type) continue;
@@ -281,12 +355,14 @@ function think(a, d) {
       return;
     }
   }
-  if (cat === 'aggressive' && G.faunaAgg !== false && a.state !== 'chase') {
-    const u = nearestUnit(a, d.aggro, v => !isSafe(v.x, v.y));
+  if (cat === 'aggressive' && G.faunaAgg !== false && a.state !== 'chase' && !(a.calmUntil > G.time)) {
+    const u = nearestUnit(a, d.aggro, v => !isSafe(v.x, v.y) && (!d.swim || nearWater(v.x, v.y, 2)));
     if (u) { a.target = u; a.state = 'chase'; a.angryUntil = G.time + 25; for (const o of G.fauna) if (o !== a && o.gid === a.gid && o.type === a.type && o.state !== 'chase') { o.target = u; o.state = 'chase'; o.angryUntil = G.time + 25; } return; }
   }
+  if (d.swim && a.state === 'idle' && !isWater(a.x, a.y)) { a.state = 'return'; a.goal = [a.home.x, a.home.y]; return; }   // ficou na margem: volta para a água
   if (a.state === 'idle' && Math.random() < 0.3) {   // passeio curto perto de casa
     const gx = a.home.x + rand(-4, 4), gy = a.home.y + rand(-4, 4);
+    if (d.swim && !(isWater(gx, gy) && nearLand(gx, gy))) return;   // o crocodilo nada junto da margem
     if (okStep(a, gx, gy, cat === 'aggressive')) { a.goal = [gx, gy]; a.state = 'wander'; }
   }
 }
@@ -310,7 +386,7 @@ function updateAnimal(a, dt) {
   }
   if (a.state === 'chase') {
     const t = a.target;
-    const lost = !t || t.dead || G.time > a.angryUntil || dist(t, a.home) > d.leash + 2 || (predator && isSafe(t.x, t.y));
+    const lost = !t || t.dead || G.time > a.angryUntil || dist(t, a.home) > d.leash + 2 || (predator && isSafe(t.x, t.y)) || (d.swim && !nearWater(t.x, t.y, 2));
     if (lost) { a.state = 'return'; a.goal = [a.home.x, a.home.y]; a.target = null; return; }
     if (d.flee && a.hp < a.maxHp * d.flee) { a.target = t; a.state = 'flee'; a.goal = fleeGoal(a, t.x, t.y) || [a.home.x, a.home.y]; a.fleeUntil = G.time + 8; return; }
     const dd = dist(a, t);
@@ -323,7 +399,7 @@ function updateAnimal(a, dt) {
       }
       return;
     }
-    if (stepTo(a, t.x, t.y, speedOf(a, true), dt, predator) === null) { a.state = 'return'; a.goal = [a.home.x, a.home.y]; a.target = null; }
+    if (stepTo(a, t.x, t.y, speedOf(a, true), dt, predator) === null) { if (d.swim) a.calmUntil = G.time + 6; a.state = 'return'; a.goal = [a.home.x, a.home.y]; a.target = null; }
   }
 }
 
@@ -351,10 +427,10 @@ function warn() {
   for (const a of G.fauna) {
     // fera de tocaia: não dá para ver, então ela ruge antes de atacar (e pisca o lugar aproximado no minimapa)
     if (a.hid && fogOn()) {
-      if (G.time < (a.growlT || 0) || !G.units.some(u => u.team === 0 && !DEF[u.type].boat && !DEF[u.type].ship && dist(u, a) < FAUNA.growl)) continue;
-      a.growlT = G.time + FAUNA.growlEvery; a.warned = true; G.perigoAt = G.time;
+      if (G.time < (a.growlT || 0) || !G.units.some(u => u.team === 0 && !DEF[u.type].boat && !DEF[u.type].ship && dist(u, a) < (ANIMALS[a.type].growl || FAUNA.growl))) continue;
+      a.growlT = G.time + (ANIMALS[a.type].growlEvery || FAUNA.growlEvery); a.warned = true; G.perigoAt = G.time;
       G.alertAt = { x: a.x + rand(-1.5, 1.5), y: a.y + rand(-1.5, 1.5), time: G.time, watch: true, fauna: true };
-      toast('Rugido no mato! Uma fera está escondida perto da sua gente', 2); sfx('alert'); hint('wild');
+      toast(ANIMALS[a.type].swim ? 'Olhos na água! Um crocodilo está à espreita: afaste a sua gente da margem' : 'Rugido no mato! Uma fera está escondida perto da sua gente', 2); sfx('alert'); hint('wild');
       continue;
     }
     if (a.warned || catOf(a) !== 'aggressive' || !seenByMe(a)) continue;
@@ -373,7 +449,7 @@ let acc = 0, accSafe = 0;
 export function updateFauna(dt) {
   if (G.faunaOn == null || G.spectate || G.tutorial) return;
   for (const a of [...G.fauna]) if (!a.dead) updateAnimal(a, dt);
-  if ((accSafe -= dt) <= 0) { accSafe = 2; refreshSafe(); respawn(); respawnNear(); }
+  if ((accSafe -= dt) <= 0) { accSafe = 2; refreshSafe(); respawn(); respawnNear(); respawnFlock(); }
   acc += dt;
   if (acc < 1) return;
   const step = acc; acc = 0;

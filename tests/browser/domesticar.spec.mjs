@@ -73,6 +73,7 @@ test('susto: tropa a menos de 7 casas (ou luta a 9) recomeça a rodada e ele fog
     roda(0.2); const susto = [v.tmT, v.tmRound, v.state, a.state], x0 = a.x, y0 = a.y;
     roda(12, () => a.state !== 'flee'); const longe = Math.hypot(a.x - x0, a.y - y0);
     E.kill(s); roda(30, () => v.tmT > 21); const pagou = comida - G.res.food, volta = v.tmT;
+    Object.assign(a, { x: cx + 1, y: cy + 0.2 }); Object.assign(v, { x: cx, y: cy, path: null });   // de volta ao campo aberto: na beira da mata ele não tem para onde correr
     const w = E.addUnit('villager', a.x - 4, a.y, 0); w.lastStrike = G.time; roda(0.2);   // caçando ali perto
     return { calmo, susto, longe, pagou, volta, luta: [v.tmT, a.state], hp: v.hp };
   });
