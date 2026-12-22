@@ -801,9 +801,9 @@ export const ANIMALS = {
   piglet: { name: 'Javali jovem', cat: 'peaceful', hp: 18, spd: 0.9, run: 1.9, dmg: 0, rng: 1, cd: 1, food: 70, group: [2, 3], groupSmall: [2, 2], sight: 4, need: 3, mother: 'boar', once: true, barH: 20 },   // nasce com a mãe; se apanha, ela vem
 };
 // Quais bichos cada tipo de mapa tem: grupos por 48x48 no Normal. `base` = o grupo pacífico que nasce perto de cada Base.
-// A carne total por mapa fica perto da fase 1 (~1800 no 48). Mapa sem linha própria (os de Mar) usa a de Lagos.
+// Carne média por mapa no 48, sem rebanho, elefante e crocodilo: Lagos e Planície ~3200, os outros 2200 a 2500. Mapa sem linha própria (os de Mar) usa a de Lagos.
 // `near` = o bicho garantido dos dois lados em todo mapa (quantidade própria em FAUNA.near). Valor 0,5 = raro (só do 96 para cima no Justo).
-const WOODS = { base: 'deer', near: 'elephant', flock: 'sheep', crocodile: 1, rabbit: 2, deer: 2, boar: 1, piglet: 1, moose: 1, wolf: 1, bear: 0.5, panther: 0.5 };
+const WOODS = { base: 'deer', near: 'elephant', flock: 'sheep', crocodile: 1, rabbit: 2, deer: 2, boar: 1, piglet: 1, moose: 1, wolf: 1, bear: 1, panther: 0.5 };
 export const WILDLIFE = {
   lakes: WOODS,
   river: { base: 'deer', near: 'elephant', flock: 'sheep', crocodile: 2, rabbit: 2, deer: 2, piglet: 1, bear: 1, moose: 0.5, tiger: 1, wolf: 0.5 },

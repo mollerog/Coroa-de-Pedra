@@ -38,7 +38,7 @@ test('Caça: a fauna nasce longe das Bases, em pares espelhados, e a opção Nen
     const semLobo = G.fauna.filter(a => a.type === 'wolf').length;
     return { tipos: [...tipos].sort(), lobosPerto, pertoDeBase, emTerra, off, semLobo };
   });
-  expect(r.tipos).toEqual(['boar', 'crocodile', 'deer', 'elephant', 'moose', 'piglet', 'rabbit', 'sheep', 'wolf']);
+  expect(r.tipos).toEqual(['bear', 'boar', 'crocodile', 'deer', 'elephant', 'moose', 'piglet', 'rabbit', 'sheep', 'wolf']);
   expect(r.lobosPerto).toBe(false);
   expect(r.pertoDeBase).toBeGreaterThanOrEqual(2);
   expect(r.emTerra).toBe(true);
@@ -300,14 +300,14 @@ test('Caça: cada tipo de mapa tem os seus bichos (gazela na Planície e no Dese
     G.map.type = 'desert'; F.initFauna('normal', false);
     return { out, semLobo: G.fauna.some(a => ['wolf', 'lion'].includes(a.type)) };
   });
-  expect(r.out.lakes.tipos).toBe('boar,crocodile,deer,elephant,moose,piglet,rabbit,sheep,wolf');   // urso e pantera: raros, só do 96 para cima
+  expect(r.out.lakes.tipos).toBe('bear,boar,crocodile,deer,elephant,moose,piglet,rabbit,sheep,wolf');   // pantera: rara, só do 96 para cima
   expect(r.out.sea_edge.tipos.replace('crocodile,', '')).toBe(r.out.lakes.tipos.replace('crocodile,', ''));   // no Mar, crocodilo só em lago que não toca a borda
   expect(r.out.river.tipos).toBe('bear,boar,crocodile,deer,elephant,piglet,rabbit,sheep,tiger');
   expect(r.out.plains.tipos).toBe('buffalo,deer,elephant,gazelle,lion,rabbit,sheep');
   expect(r.out.desert.tipos).toBe('camel,elephant,gazelle,goat,lion,rabbit');
   expect(r.out.hills.tipos).toBe('bear,boar,deer,elephant,goat,piglet,rabbit,wolf');
   expect(r.semLobo).toBe(false);
-  for (const m of Object.values(r.out)) { expect(m.carne).toBeGreaterThan(900); expect(m.carne).toBeLessThan(3200); expect(m.nova).toBeGreaterThan(200); expect(m.nova).toBeLessThan(1100); }
+  for (const m of Object.values(r.out)) { expect(m.carne).toBeGreaterThan(900); expect(m.carne).toBeLessThan(3700); expect(m.nova).toBeGreaterThan(200); expect(m.nova).toBeLessThan(1100); }
 });
 
 test('Caça: a manada de gazelas foge junta para o mesmo lado; o veado foge sozinho', async ({ jogo }) => {

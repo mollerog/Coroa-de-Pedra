@@ -117,6 +117,7 @@ function spawnGroup(type, x, y, size = 0) {
       if (landOk(Math.floor(px), Math.floor(py), rel) && !out.some(o => Math.hypot(o.x - px, o.y - py) < 0.8)) { out.push(addAnimal(type, px, py, gid)); break; }
     }
   }
+  if (!out.length && d.tame?.beast && landOk(Math.floor(x), Math.floor(y), rel)) out.push(addAnimal(type, x, y, gid));   // mata fechada em volta: fica na própria casa
   if (d.mother && out.length) out.push(addAnimal(d.mother, x, y, gid));   // filhotes nascem com a mãe
   return out;
 }
@@ -129,17 +130,23 @@ export function initFauna(level = 'normal', aggressive = true) {
   if (level === 'off' || !FAUNA.amount[level]) return;
   const k = FAUNA.amount[level] * Math.pow(MAP_SIZE / 48, 1.5), N = MAP_SIZE, fair = !G.map || G.map.fair;
   const bs = bases(), wild = WILDLIFE[G.map && G.map.type] || WILDLIFE.lakes;
+  const twin = (type, [x, y]) => { const mx = N - 1 - x, my = N - 1 - y; return (mx !== x || my !== y) && (ANIMALS[type].swim ? isWater(mx, my) : landOk(mx, my)) ? [mx, my] : null; };
   const put = (type, spot) => {
     if (!spot) return;
     spawnGroup(type, spot[0] + 0.5, spot[1] + 0.5);
-    const mx = N - 1 - spot[0], my = N - 1 - spot[1];
-    if (fair && (mx !== spot[0] || my !== spot[1]) && (ANIMALS[type].swim ? isWater(mx, my) : landOk(mx, my))) spawnGroup(type, mx + 0.5, my + 0.5);
+    const m = fair && twin(type, spot);
+    if (m) spawnGroup(type, m[0] + 0.5, m[1] + 0.5);
   };
   for (const [type, per48] of Object.entries(wild)) {
     const d = ANIMALS[type];
     if (!d || d.cat === 'aggressive' && !aggressive) continue;   // (`base`, `near` e `flock` não são bichos)
     const pairs = Math.max(d.cat === 'aggressive' && per48 >= 1 ? 1 : 0, Math.round(per48 * k / (fair ? 2 : 1)));
-    for (let i = 0; i < pairs; i++) put(type, d.swim ? pickShore() : pickSpot(d.cat === 'aggressive' ? FAUNA.minBaseDist : 12, null, d.wood));
+    const pick = () => d.swim ? pickShore() : pickSpot(d.cat === 'aggressive' ? FAUNA.minBaseDist : 12, null, d.wood);
+    for (let i = 0; i < pairs; i++) {
+      let spot = pick();
+      for (let t = 0; t < 20 && fair && d.tame?.beast && spot && !twin(type, spot); t++) spot = pick();   // fera domável: a mesma quantidade dos dois lados
+      put(type, spot);
+    }
   }
   // um grupo pacífico perto de cada Base
   const by = (b, dmin, dmax) => spotNear(b, dmin, dmax);

@@ -69,7 +69,7 @@ Grupos por 48×48 no Normal (`WILDLIFE` em `config.js`). Mapas de Mar usam a lin
 
 | Mapa | Coelho | Veado | Gazela | Javali | Javali jovem + mãe | Alce | Camelo | Búfalo | Urso | Lobo | Leão | Tigre | Pantera | Perto de cada Base | Crocodilo | Rebanho por lado |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Lagos, Mar | 2 | 2 | | 1 | 1 | 1 | | | 0,5 | 1 | | | 0,5 | veado | 1 | ovelha |
+| Lagos, Mar | 2 | 2 | | 1 | 1 | 1 | | | 1 | 1 | | | 0,5 | veado | 1 | ovelha |
 | Rio | 2 | 2 | | | 1 | 0,5 | | | 1 | 0,5 | | 1 | | veado | 2 | ovelha |
 | Planície | 2 | 1 | 2 | 0,5 | | | | 1 | | 0,5 | 1 | | | veado |  | ovelha |
 | Deserto | 1 | | 2 | | | | 2 | | | | 1 | | | gazela |  | cabra |
@@ -134,7 +134,7 @@ O contrário do elefante: aqui a tropa é obrigatória. Precisa da **Era IV** e 
 - **2. Domar:** o aldeão chega perto: 2 rodadas de 12 s e 60 de comida cada (Adestramento vale). Ela não se solta entre as rodadas.
 - **Ela recupera** 1,2% da vida por segundo e, com 60%, **levanta e ataca** a tropa mais perto. Bata de novo: a rodada vencida não se perde. Medido com 4 e 8 Lanceiros: 30 a 43 s ao todo; tigre e pantera caem uma vez, urso e leão costumam levantar uma.
 - **Volta ao mapa:** uma por vez, 6 minutos depois da falta, longe das Bases. O urso segue a regra comum de reposição.
-- **Onde há (Terreno Justo, animais agressivos ligados):** Pequeno: leão na Planície e no Deserto, urso e tigre no Rio, urso no Relevo e **nenhuma em Lagos e nos mapas de Mar**. Médio e Grande: leão na Planície e no Deserto, urso e tigre no Rio, urso e pantera no resto. Sem animais agressivos só resta o urso.
+- **Onde há (Terreno Justo, animais agressivos ligados):** Pequeno: leão na Planície e no Deserto, urso e tigre no Rio, urso em Lagos, no Relevo e nos mapas de Mar; sempre a mesma quantidade de cada lado. Médio e Grande: leão na Planície e no Deserto, urso e tigre no Rio, urso e pantera no resto. Sem animais agressivos só resta o urso.
 - **IA (só Difícil, Era IV):** faz a Casa das Feras quando viu uma fera e manda 7 soldados e 1 aldeão. Em 7 partidas de 40 min com feras no mapa, domou em 6.
 
 ## Debug

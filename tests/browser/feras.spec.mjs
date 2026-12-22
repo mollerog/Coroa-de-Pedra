@@ -142,3 +142,13 @@ test('IA Difícil: vê o leão, faz a Casa das Feras, derruba com a tropa, doma 
   expect(await roda('normal')).toMatchObject({ casa: false, leao: 0 });
   expect(await roda('hard')).toMatchObject({ casa: true, leao: 1, presos: 0 });
 });
+
+test('Lagos e Mar pequenos têm 2 ursos, um de cada lado, também sem animais agressivos', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { F, D } = window.__f, G = window.game.G, N = G.map.size, out = [];
+    for (let i = 0; i < 12; i++) { F.initFauna('normal', i % 2 === 0); const u = G.fauna.filter(a => a.type === 'bear'); out.push(u.length === 2 && Math.abs(u[0].x + u[1].x - N) < 5 && Math.abs(u[0].y + u[1].y - N) < 5); }
+    return { out, casa: D.penOn('beasthouse') };
+  });
+  expect(r).toEqual({ out: Array(12).fill(true), casa: true });
+});
