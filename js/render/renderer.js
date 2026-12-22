@@ -8,6 +8,7 @@
 // =====================================================================
 import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS } from '../config.js';
 import { convertTime } from '../conversao.js';
+import { tameTime } from '../domesticar.js';
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
@@ -75,6 +76,7 @@ export function render() {
   drawPlacementGhost();
   drawEffects();
   drawConversions();
+  drawTaming();
   drawShowcaseLabels();
   drawHealthBars(list);
   drawSelectionBox();
@@ -367,6 +369,21 @@ function drawConversions() {
   }
 }
 
+// Aldeão domesticando: anel e barra verde no animal
+function drawTaming() {
+  const z = cam.zoom;
+  for (const u of G.units) {
+    const a = u.state === 'tame' && u.target;
+    if (!a || a.dead || !(u.tmT > 0) || !tileVisible(a.x, a.y)) continue;
+    liftFor(a); const [x, y] = worldToScreen(a.x, a.y); clearLift();
+    const w = 30 * z, h = ((ANIMALS[a.type].barH || 27) + 7) * z;
+    ctx.strokeStyle = 'rgba(150,226,120,.75)'; ctx.lineWidth = 2 * z;
+    ctx.beginPath(); ctx.ellipse(x, y, 26 * z, 12 * z, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - w / 2 - 1, y - h - z, w + 2, 6 * z);
+    ctx.fillStyle = '#8fe07a'; ctx.fillRect(x - w / 2, y - h, w * Math.min(1, u.tmT / tameTime(u.team, a)), 4 * z);
+  }
+}
+
 function drawEffects() {
   const z = cam.zoom;
   for (const f of G.effects) {
@@ -428,7 +445,7 @@ function drawHealthBars(list) {
     const color = e.team ? '#ff5a48' : '#6fdc6a';
     if (e.kind === 'u' && (selected || e.hp < e.maxHp)) {
       const [x, y] = worldToScreen(e.x, e.y);
-      bar(x, y - (DEF[e.type].ship ? 50 : 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
+      bar(x, y - (DEF[e.type].ship ? 50 : DEF[e.type].barH || 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
     }
     if (e.kind === 'a' && (selected || e.hp < e.maxHp)) {
       const [x, y] = worldToScreen(e.x, e.y);

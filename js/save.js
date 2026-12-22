@@ -16,7 +16,7 @@ const KEY = 'cp_save';
 const SAVE_VERSION = 2;   // 2: base 4x4 e 5 eras (salvos antigos não servem)
 
 // Campos que apontam para outra entidade
-const REF_FIELDS = ['target', 'dropOff'];
+const REF_FIELDS = ['target', 'dropOff', 'tmBack'];
 // Campos que não vale a pena salvar (são recalculados)
 const SKIP_FIELDS = ['skip', 'dead'];
 

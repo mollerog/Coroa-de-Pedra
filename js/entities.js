@@ -11,6 +11,7 @@ import { showEndScreen, toast } from './ui.js';
 import { sunk } from './transporte.js';
 import { isMonument, monumentFell } from './monumento.js';
 import { onAnimalDeath } from './fauna.js';
+import { releasePen } from './domesticar.js';
 
 // Marca (ou desmarca, com value = null) as casas ocupadas por e.
 // Construções "walkable" (fazenda) ocupam a casa mas não bloqueiam a passagem.
@@ -81,6 +82,7 @@ export function kill(e) {
     G.buildings = G.buildings.filter(o => o !== e);
     const over = DEF[e.type].onOre || DEF[e.type].onTree;   // Mina e Serraria ficam em cima de recurso: as casas não são delas
     if (!over) markTiles(e, null);
+    if (e.pen) releasePen(e);   // Cercado: solta os domesticados
     if (!e.walkable && !over) (G.freed ||= []).push({ x: e.x, y: e.y, size: e.size });   // bloqueio caiu: refaz caminhos afetados (repathFreed)
     else if (DEF[e.type].onTree) { for (const r of G.resources) if (r.sawId === e.id) delete r.sawId; }
     else { const r = G.resources.find(o => o.id === e.oreId); if (r) delete r.mineId; }

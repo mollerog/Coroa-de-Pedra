@@ -557,9 +557,10 @@ export function drawUnit(u) {
   const [sx, sy] = worldToScreen(u.x, u.y);
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
 
+  const big = u.type === 'tameelephant' || u.type === 'warelephant';
   if (G.selection.includes(u)) {
     ctx.strokeStyle = u.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 1.5;
-    const r = UNITS[u.type].ship ? 2.6 : 1;
+    const r = UNITS[u.type].ship ? 2.6 : big ? 2.4 : 1;
     ctx.beginPath(); ctx.ellipse(0, 0, 10 * r, 5 * r, 0, 0, Math.PI * 2); ctx.stroke();
   }
   if (u.alertAt && G.time - u.alertAt < 1.2 && u.team === 0) {   // alerta: inimigo à vista durante a marcha
@@ -578,7 +579,7 @@ export function drawUnit(u) {
     ctx.restore(); return;
   }
   if (!far) {   // o desenho completo mora em units-art.js; de longe a sombra do chão (shadows.js) já basta
-    ellipse(0, 0, 7, 3.5, 'rgba(0,0,0,.3)'); drawBuilderMark(u); ctx.restore();
+    ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)'); drawBuilderMark(u); ctx.restore();
     return drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy);
   }
   if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda
@@ -599,6 +600,12 @@ function drawBuilderMark(u) {
 // time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
 const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'] };
 function drawUnitFar(u, color) {
+  if (u.type === 'tameelephant' || u.type === 'warelephant') {   // corpo cinza, tromba e manta do time; o de guerra leva a torre
+    ctx.fillStyle = '#8b8680'; ctx.fillRect(-19, -35, 34, 20); ctx.fillRect(-17, -16, 8, 16); ctx.fillRect(5, -16, 8, 16); ctx.fillRect(12, -40, 14, 18); ctx.fillRect(22, -24, 5, 18);
+    ctx.fillStyle = color; ctx.fillRect(-13, -38, 22, 15);
+    if (u.type === 'warelephant') { ctx.fillStyle = '#9b6d42'; ctx.fillRect(-13, -51, 20, 13); ctx.fillStyle = color; ctx.fillRect(-7, -62, 8, 11); ctx.fillRect(-28, -68, 14, 10); }
+    return;
+  }
   if (u.type === 'scout' || UNITS[u.type].mounted) {   // Explorador: cavalo claro, como no desenho completo
     ctx.fillStyle = COAT[u.type]; ctx.fillRect(-9, -13, 18, 7); ctx.fillRect(-8, -6, 3, 6); ctx.fillRect(5, -6, 3, 6); ctx.fillRect(7, -17, 4, 6);   // cavalo
     ctx.fillStyle = color; ctx.fillRect(-3.5, -22, 7, 10);

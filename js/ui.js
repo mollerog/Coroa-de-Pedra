@@ -2,10 +2,10 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES } from './config.js';
+import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, CORRAL } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats } from './state.js';
-import { initFog, fogView, fogOn } from './fog.js';
+import { initFog, fogView, fogOn, canSee } from './fog.js';
 import { setExplore } from './explorar.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
@@ -14,8 +14,9 @@ import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
 import { adviceOf, spawnDebug } from './fauna.js';
+import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penFree } from './domesticar.js';
 import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
-import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText } from './buildings.js';
+import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
 import { rangeOf, isFighter } from './combat.js';
@@ -50,7 +51,7 @@ function morph(el, src, deep = true) {
   }
   while (a.length > b.length) el.removeChild(el.lastChild);
 }
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', royalknight: 'Cavaleiros reais' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -157,7 +158,7 @@ function groupActions() {
 // Profissão dos aldeões selecionados: uma peça por profissão
 const selVillagers = () => G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
 export const jobOf = v => Object.keys(JOBS).find(j => JOBS[j].flag && v[JOBS[j].flag]) || 'gatherer';
-const jobShown = j => j !== 'hunter' || !!G.fauna && (!!G.fauna.length || G.faunaOn != null);
+const jobShown = j => j === 'tamer' ? tamingOn() : j !== 'hunter' || !!G.fauna && (!!G.fauna.length || G.faunaOn != null);
 function jobActions() {
   const vs = selVillagers();
   return [...Object.entries(JOBS).filter(([j]) => jobShown(j)).map(([j, d]) => {
@@ -255,7 +256,22 @@ function marketTiles() {
   return list;
 }
 
+// Animal selecionado que dá para domesticar: chama um aldeão
+const tameTile = (a, id, cls = '') => {
+  const lock = tameLock(0, a);
+  return { id, icon: 'tamer', tile: true, cls, label: 'Domesticar', sub: lock ? `${icon('lock', 'ic-r')}${AGES[tameOf(a).age - 1].short}` : id === 'tame' ? 'chama aldeão' : 'atual', locked: lock,
+    title: `Domesticar: um aldeão enche a barra em ${Math.round(tameTime(0, a))} s e o ${ANIMALS[a.type].name.toLowerCase()} passa a ser seu` };
+};
+// Aldeões selecionados com animal domesticável à vista: Domesticar é o padrão; Atacar vale para o próximo toque
+function wildTiles() {
+  const a = G.fauna && G.fauna.find(o => tameOf(o) && canSee(o));
+  if (!a) return [];
+  return [tameTile(a, 'tamemode', G.wildAttack ? '' : 'on'),
+    { id: 'wildattack', icon: 'attack', tile: true, cls: G.wildAttack ? 'on' : '', label: 'Atacar', sub: G.wildAttack ? 'toque no animal' : 'só 1 toque', title: 'O próximo toque num animal domesticável é ataque, não domesticação' }];
+}
+
 function mainActions() {
+  if (G.selection.length === 1 && tameOf(G.selection[0]) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
   const own = G.selection.filter(e => e.team === 0);
 
   // Um prédio pronto que treina unidades: botões de treino + fila
@@ -292,7 +308,8 @@ function mainActions() {
     // Coluna de abas: um botão com 3 partes (data-tab)
     list.push({ id: 'tabs', cls: 'tabs', raw: true, title: 'Tipo de construção',
       label: Object.entries(BUILD_TABS).map(([k, t]) => `<span data-tab="${k}" class="${k === tab ? 'on' : ''}">${t.label}</span>`).join('') });
-    BUILD_TABS[tab].items.filter(t => !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0)) && !hiddenMon(0, t)).forEach(t => {
+    list.push(...wildTiles());
+    BUILD_TABS[tab].items.filter(t => !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0)) && !hiddenMon(0, t) && (!BUILDINGS[t].pen || tamingOn())).forEach(t => {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '') || reqText(0, t);
       const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : reqText(0, t) ? `${icon('lock', 'ic-r')}${reqText(0, t).replace(/^Precisa (do|da|de) /, '')}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
       // botão estreito: nome curto (o nome inteiro e a descrição ficam na dica)
@@ -353,8 +370,8 @@ function readyActions(b, fix) {
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
   const list = BUILDINGS[b.type].train.filter(t => !UNITS[t].age || ageOf(0) >= UNITS[t].age - 1).map(t => {
-    const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t);
-    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' ? 'rtile' : '', label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? (shipStats(0, t).name === UNITS[t].name && UNITS[t].short) || shipStats(0, t).name : UNITS[t].short || UNITS[t].name, locked: locked || (capped ? eliteText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short ? UNITS[t].name + ' · ' + UNITS[t].strong : UNITS[t].strong,
+    const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t), mount = UNITS[t].mount, noMount = mount && !locked && penFree(b, mount) < 1;
+    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' ? 'rtile' : '', label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? (shipStats(0, t).name === UNITS[t].name && UNITS[t].short) || shipStats(0, t).name : UNITS[t].short || UNITS[t].name, locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short ? UNITS[t].name + ' · ' + UNITS[t].strong : UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
@@ -365,13 +382,13 @@ function readyActions(b, fix) {
   if (b.advancing) list.push({ id: 'unage', cls: 'qitem active', raw: true, title: `Avançando para a ${next.name} — toque para cancelar`,
     label: `${icon('age')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(b.advancing.time / next.time * 100)}%"></i></span>` });
   // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
-  const waiting = b.queue.length && popUsed() >= popCap() && !trainPaused(b);
+  const waiting = popBlocked(b) && !trainPaused(b);
   // Tela estreita com muitos botões: mostra só o começo da fila e um "+N"
   const room = view.w < 420 && list.length + (DEF[b.type].base ? 0 : 1) >= 3 ? 3 : 5;   // +1: o botão Derrubar
   b.queue.slice(0, b.queue.length > room ? room - 1 : 5).forEach((t, i) => list.push({
     id: 'unqueue:' + i, cls: 'qitem' + (i === 0 && !trainPaused(b) ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
     label: `${icon(t)}${icon('remove', 'qx')}${i === 0 && waiting ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
-    title: UNITS[t].name + (i === 0 ? (waiting ? ' (parado: população cheia, construa Casas)' : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
+    title: UNITS[t].name + (i === 0 ? (waiting ? ` (parado: população cheia${popOf(t) > 1 ? `, ele ocupa ${popOf(t)} vagas` : ''}, construa Casas)` : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
   }));
   if (fix) list.unshift(fix);
   if (b.queue.length > room) list.push({ id: 'qmore', cls: 'qitem', inert: true, label: `+${b.queue.length - room + 1}`, title: `Mais ${b.queue.length - room + 1} na fila` });
@@ -427,6 +444,9 @@ function onActionClick(e) {
     case 'cancelgroup': G.groupMode = false; break;
     case 'job': setJob(arg); G.jobMode = false; sfx('click'); break;
     case 'canceljob': G.jobMode = false; break;
+    case 'tame': callTamer(G.selection[0]); break;
+    case 'tamemode': G.wildAttack = false; break;
+    case 'wildattack': G.wildAttack = !G.wildAttack; break;
     case 'rotate': rotateWall(); break;
     case 'cancel': G.placing = null; G.placeAt = false; G.lineStart = null; break;
     case 'amove': G.attackMove = true; break;
@@ -563,7 +583,7 @@ function singleSelectionHtml(e) {
     const d = ANIMALS[e.type], cat = { peaceful: 'Pacífico: só foge', reactive: 'Reage: revida se atacado', aggressive: 'Agressivo: ataca primeiro' }[d.cat] + (d.mother ? ', mas a mãe defende' : d.cat === 'reactive' && d.herd ? ', com o grupo todo' : '');
     const adv = d.cat === 'peaceful' && !d.mother ? '' : ` · sugestão: ${adviceOf(d)}`;
     const dmg = d.dmg ? ` · ataque ${d.dmg}` : '';
-    return `<b>${d.name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${cat}${dmg} · carne ${d.food}${adv}</small>`;
+    return `<b>${d.name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${cat}${dmg} · carne ${d.food}${adv}${tameOf(e) ? ' · dá para domesticar' : ''}</small>`;
   }
   if (e.kind === 'b') e = fogView(e);   // prédio inimigo fora da vista: como foi visto por último
   if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}${e.type === 'carcass' ? (G.units.some(u => u.state === 'gather' && u.target === e) ? ' · sendo coletada' : ` · estraga em ${Math.max(0, Math.ceil(FAUNA.rot - (e.rotT || 0)))} s sem coletor`) : ''}</small>`;
@@ -599,6 +619,7 @@ function singleSelectionHtml(e) {
     const n = G.units.filter(u => u.state === 'gather' && u.target === e).length, what = RESOURCE_NAMES[BUILDINGS[e.type].gives];
     return `${head}<small>${what} sem fim · ${n} de ${DEEP_MINE.workers} aldeões · cada um tira 1 de ${what} a cada ${String(DEEP_MINE.gatherTime).replace('.', ',')} s</small>`;
   }
+  if (BUILDINGS[e.type].pen && !e.team) return `${head}<small>${penCount(e)} de ${CORRAL.cap} elefantes guardados${penCount(e) ? '' : ' · selecione um domesticado e toque aqui'}</small>`;
   if (e.type === 'market') return `${head}<small>troca em lotes de ${MARKET.lot}; o preço piora a cada troca e volta aos poucos</small>`;
   if (e.type === 'mill') {
     const pct = Math.round((MILL.speed[millTier(e.team) - 1] - 1) * 100);
@@ -626,6 +647,9 @@ function stateText(u) {
   if (u.state === 'build' && u.target && u.target.progress >= 1) return 'Consertando' + fila;
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) <= u.target.size / 2 + 1.2) return 'Construindo' + fila;
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) > u.target.size / 2 + 1.2) return 'Indo construir';
+  if (u.state === 'enter' && u.target && !u.path && u.target.progress < 1) return 'Esperando a obra do Cercado';
+  if (u.state === 'enter' && u.target && !u.path && penCount(u.target) >= CORRAL.cap) return 'Esperando vaga no Cercado';
+  if (u.state === 'tame') return u.working ? `Domesticando (${Math.floor(100 * u.tmT / tameTime(u.team, u.target))}%)` : 'Indo domesticar';
   return STATE_NAMES[u.state];
 }
 

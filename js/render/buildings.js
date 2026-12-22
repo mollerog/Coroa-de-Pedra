@@ -12,6 +12,7 @@ import { drawCached } from './cache.js';
 import { loneLinks } from './shadows.js';
 import { drawResource } from './sprites.js';
 import { dockSide } from '../pesca.js';
+import { drawPenned } from './units-art.js';
 const SHADOW = 'rgba(0,0,0,.2)';   // oclusão sob o lote (a sombra projetada vem do passe de sombras)
 const SHINGLE = roof('#6e5034', '#56402a', 'wood');
 const BARRACKS_STONE = faces('#c3bba9', 'stone');
@@ -56,7 +57,7 @@ function drawBody(b) {
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, library: drawLibrary, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel, temple: drawTemple,
-    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, citadel: drawCitadel, mon_abund: drawMonAbund, mon_guerra: drawMonGuerra, mon_saber: drawMonSaber, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
+    stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, corral: drawCorral, citadel: drawCitadel, mon_abund: drawMonAbund, mon_guerra: drawMonGuerra, mon_saber: drawMonSaber, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
   if (mlvl) drawPlinth(b, mlvl);
   const lvl = damageLevel(b);
@@ -82,6 +83,7 @@ export function buildingSig(b) {
   if (b.type === 'watch') sig += '|v' + (cityOn(b.team, 'spyglass') ? 3 : cityOn(b.team, 'lookout') ? 2 : 1) + (cityOn(b.team, 'bell') ? 'b' : '');   // visão e sino
   if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
   if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
+  if (b.type === 'corral') sig += '|n' + (b.pen || []).join();   // guardados à vista no pátio
   if (b.look) sig += '|l' + b.look;   // desenho guardado (Debug vitrine)
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
@@ -1291,6 +1293,56 @@ function drawStable(b) {
 }
 
 
+// Cercado (5x5, Era III+): curral alto de toras grossas (é para elefante), com
+// estábulo de boca larga no fundo, cocho d'água, feno e porteira na frente. Os
+// guardados (b.pen) aparecem no pátio. III enxaimel e toras · IV pilares de
+// pedra · V mureta e pilares de pedra lavrada com remate dourado.
+const PEN_SLOTS = [[3.7, 2.3], [1.5, 2.6], [2.75, 3.1], [1.45, 4.0], [3.85, 3.85]];
+function drawCorral(b) {
+  const { x, y, team } = b, era = Math.max(3, eraOf(b)), z = cam.zoom, stone = era >= 4, MAT = era >= 5 ? ASHLAR : BLOCK, RF = eraRoof(era);
+  floor(x, y, 5, 5, SHADOW); floor(x + 0.15, y + 0.15, 4.7, 4.7, '#a98a5c');
+  // chão batido: palha espalhada e marcas de pata (semente fixa)
+  for (let k = 0; k < 34; k++) { const p = worldToScreen(x + 0.5 + rnd(k * 3.1) * 4, y + 1.8 + rnd(k * 5.7) * 2.8); if (k % 3) ellipse(p[0], p[1], 2.6 * z, 1.1 * z, k % 2 ? '#c9ab6c' : '#8f7148'); else { ctx.strokeStyle = '#dcc277'; ctx.lineWidth = 0.9 * z; stroke([[p[0] - 3 * z, p[1] + z], [p[0] + 3 * z, p[1] - z]]); } }
+  // cerca: postes grossos e três travessas; de trás antes do resto, da frente depois
+  const RAIL = stone ? WOOD_DARK : LOG, ph = stone ? 13 : 14;
+  const post = (px, py, big) => {
+    if (!stone) { box(px - 0.08, py - 0.08, 0.16, 0.16, big ? 21 : ph, LOG); return; }
+    const w = big ? 0.32 : 0.22, h = big ? 21 : ph + 2; box(px - w / 2, py - w / 2, w, w, h, MAT); box(px - w / 2 - 0.03, py - w / 2 - 0.03, w + 0.06, w + 0.06, 1.6, MAT, h); if (era >= 5 && big) { panelL(px - w / 2, px + w / 2, py + w / 2 + 0.002, h - 2.6, h - 1.4, GILT[1]); panelR(px + w / 2 + 0.002, py - w / 2, py + w / 2, h - 2.6, h - 1.4, GILT[2]); }
+    if (era >= 5 && big) finial(px, py, h + 1.6);
+  };
+  const run = (x0, y0, x1, y1, n) => {
+    const dx = x1 - x0, dy = y1 - y0;
+    if (era >= 5) box(x0 - (dx ? 0 : 0.07), y0 - (dy ? 0 : 0.07), dx || 0.14, dy || 0.14, 5, MAT);
+    for (let i = 0; i <= n; i++) {
+      post(x0 + dx * i / n, y0 + dy * i / n);
+      if (i < n) for (const h of era >= 5 ? [8, 11.4] : [3.4, 7.4, 11.4]) box(x0 + dx * i / n - (dx ? 0 : 0.035), y0 + dy * i / n - (dy ? 0 : 0.035), dx ? dx / n : 0.07, dy ? dy / n : 0.07, 1.7, RAIL, h);
+    }
+  };
+  run(x + 0.25, y + 0.25, x + 4.75, y + 0.25, 5); run(x + 0.25, y + 0.25, x + 0.25, y + 4.75, 5);
+  // estábulo: boca larga e alta, por onde passa um elefante
+  const X = x + 0.45, Y = y + 0.4, W = 2.5, D = 1.35, F = Y + D, R = X + W, H = [0, 0, 0, 25, 26, 30][era], C = X + W / 2;
+  eraBody(era, X, Y, W, D, H);
+  gable(X - 0.14, Y - 0.12, W + 0.28, D + 0.24, H, 16, RF[0], RF[1], eraEnd(era), 'x');
+  if (era >= 5) { finial(R + 0.14, Y + D / 2, H + 16); finial(X - 0.14, Y + D / 2, H + 16); }
+  panelL(C - 0.62, C + 0.62, F + 0.001, 0, 22, era <= 3 ? TEAM_COLORS[team] : era >= 5 ? GILT[0] : TIMBER);
+  panelL(C - 0.54, C + 0.54, F + 0.002, 0, 20.4, '#2a1c12'); panelL(C - 0.54, C + 0.54, F + 0.003, 0, 2.6, '#b8953f');   // cama de palha no escuro
+  windowR(R + 0.003, Y + 0.42, 10, 15, 0.18); windowR(R + 0.003, Y + 0.95, 10, 15, 0.18);
+  if (stone) { banner(X + 0.32, F + 0.004, H - 2, 9, team, era >= 5); banner(R - 0.32, F + 0.004, H - 2, 9, team, era >= 5); }
+  // feno e cocho d'água, no lado direito do fundo
+  for (const [i, j, h] of [[3.35, 0.5, 0], [3.85, 0.5, 0], [3.6, 0.52, 6]]) box(x + i, y + j, 0.44, 0.4, 6, HAY, h);
+  box(x + 4.0, y + 1.15, 0.5, 1.0, 5, stone ? MAT : WOOD); box(x + 4.07, y + 1.22, 0.36, 0.86, 0.4, ['#4f97bd', '#3a7596', '#316581'], 5);
+  const s0 = lift(x + 4.12, y + 1.5, 5.4), s1 = lift(x + 4.12, y + 1.85, 5.4); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 0.9 * z; stroke([s0, s1]);
+  // os guardados, de trás para a frente
+  (b.pen || []).map((t, i) => [t, i, ...PEN_SLOTS[i % 5]]).sort((p, q) => p[2] + p[3] - q[2] - q[3]).forEach(([t, i, i1, j1]) => drawPenned(t, team, i, ...worldToScreen(x + i1, y + j1)));
+  // frente: lado direito inteiro e, na esquerda, a porteira no meio
+  run(x + 4.75, y + 0.25, x + 4.75, y + 4.75, 5); run(x + 0.25, y + 4.75, x + 1.75, y + 4.75, 2); run(x + 3.25, y + 4.75, x + 4.75, y + 4.75, 2);
+  for (const gx of [1.85, 3.15]) post(x + gx, y + 4.75, true);
+  const g0 = lift(x + 1.95, y + 4.76, 2), g1 = lift(x + 3.05, y + 4.76, 2), up = 10 * z;   // folha: travessas e um X
+  ctx.strokeStyle = '#3a2616'; ctx.lineWidth = 3 * z; const leaf = () => { stroke([g0, g1]); stroke([[g0[0], g0[1] - up], [g1[0], g1[1] - up]]); stroke([g0, [g1[0], g1[1] - up]]); stroke([[g0[0], g0[1] - up], g1]); };
+  leaf(); ctx.strokeStyle = '#a97c4c'; ctx.lineWidth = 1.8 * z; leaf();
+  if (!stone) flag(lift(x + 1.85, y + 4.75, 20), 14, TEAM_COLORS[team], G.time + b.id);
+}
+
 // Posto avançado (3x3, Era II+): um povoado pequeno, não uma fortaleza.
 // Salão de recebimento no fundo, armazém aberto (depois celeiro com guincho)
 // à direita, casinha dos aldeões na frente e poço no pátio, com um mastro
@@ -1747,10 +1799,10 @@ const STONY = new Set(['stonetower', 'wall', 'stonegate', 'deepquarry']);
 const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
-const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18],
+const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18], corral: [0.3, 18],
   blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], temple: [0.25, 24], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], mon_abund: [0.5, 30], mon_guerra: [0.5, 30], mon_saber: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
-const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 106, 128], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do alto (mesma da barra de vida)
+const TOP = { corral: [0, 0, 46, 48, 58], keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 106, 128], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
 function rubbleMats(era, type) {
   if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];

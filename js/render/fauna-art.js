@@ -622,9 +622,10 @@ function snout(p, C, out, W) {
   for (let i = 3; i < n; i++) { ctx.moveTo(...L[i]); ctx.lineTo((L[i][0] + R[i][0]) / 2, (L[i][1] + R[i][1]) / 2 + 0.3); }
   ctx.stroke();
 }
-function drawElephant(a, W) {
-  const S = ELEPHANT, C = W || ELEPHANT_C, g = gait(a, S), hit = a.attackAnim > 0 ? Math.sin(a.attackAnim / 0.3 * Math.PI) : 0, mad = a.state === 'chase' ? 1 : 0;
-  const sw = Math.sin(G.time * 1.3 + a.id), flap = 1 - 0.13 * (1 + Math.sin(G.time * (g.run ? 7 : 2.1) + a.id)) + mad * 0.12, eat = grazing(a);
+// `dress` veste o elefante do time (units-art.js): body = entre o tronco e a cabeça; head = sobre a testa; ivory = nas presas
+export function drawElephant(a, W, dress) {
+  const S = ELEPHANT, C = W || ELEPHANT_C, g = gait(a, S), hit = a.attackAnim > 0 ? Math.sin(a.attackAnim / 0.3 * Math.PI) : 0, mad = a.state === 'chase' || a.mad ? 1 : 0;
+  const sw = Math.sin(a.phase ?? G.time * 1.3 + a.id), flap = 1 - 0.13 * (1 + Math.sin(a.phase !== undefined ? a.phase * 2 : G.time * (g.run ? 7 : 2.1) + a.id)) + mad * 0.12, eat = grazing(a);
   const head = fn => at(10.2, -19.4, (g.run ? 0.1 : 0) - hit * 0.32 + (a.walking ? Math.sin(g.t * TAU) * 0.03 : 0), fn);
   // solta → leva comida à boca → erguida no ataque
   const P = [[4.4, 0.6], [8.8 + sw * 0.4, 6], [6 + sw * 1.2, 12.4], [8.6 + sw * 1.6, 15.6]], E = [[4.4, 0.6], [10, 7], [9, 14], [4.4, 8.4]], U = [[4.4, 0.6], [12, 4], [14.4, -3], [11, -7.6]];
@@ -641,13 +642,15 @@ function drawElephant(a, W) {
       ellipse(-9, -14.6, 3.4, 5, 'rgba(210,204,194,.16)'); ellipse(10.4, -15, 3.4, 7, 'rgba(30,26,24,.3)');
       line('M-11-18.4C-10.4-17-10.4-15.6-11-14M-5.4-13.4C-4.8-12.2-4.8-11.2-5.4-10M-2.4-20C-1.4-17-1.4-14.4-2.2-12M1-20.4C1.8-18 1.8-15.6 1.2-13.4M4.2-14.4C4.8-13 4.8-11.6 4.2-10.4M-6.8-20.4C-6.2-19-6.2-17.6-6.8-16.4', 'rgba(50,45,42,.38)', 0.5);   // dobras da pele
     });
+    if (dress) dress.body();
     head(() => {
       snout(T, C, true); line(S.tusk, C.line, 0.9); line(S.head, C.line, 0.9);
       at(1.4, 0.2, 0, () => fill(S.tusk, W ? '#fff' : '#cbbd9a'));         // presa de lá
       snout(T, C, false, W);
       fill(S.head, C.body);
       if (!W) clipped(S.head, () => { ellipse(0.6, -8, 4.4, 1.9, C.light); ellipse(1, 5.4, 4.6, 1.8, C.belly); ellipse(4.6, -2.8, 1.8, 2.6, 'rgba(190,184,174,.25)'); line('M5-.6L6.6-1M4.6.8L6.4.7', 'rgba(40,36,33,.4)', 0.4); });
-      fill(S.tusk, W ? '#fff' : '#f3ead0');
+      fill(S.tusk, W ? '#fff' : '#f3ead0'); if (dress && dress.ivory) dress.ivory();
+      if (dress && dress.head) dress.head();
       if (!W) { ellipse(2.8, -1.6, 1.1, 0.85, 'rgba(40,36,33,.35)'); dot(2.9, -1.6, 0.6, '#120d0a'); dot(3.05, -1.75, 0.2, mad ? '#ff7a3a' : '#fff'); }
       at(-1.2, 0, 0, () => { ctx.scale(flap, 1); line(S.ear, C.line, 0.95); fill(S.ear, C.dark === '#eee' ? C.dark : '#7d7873'); if (!W) clipped(S.ear, () => { ellipse(-6.6, 3.4, 2.4, 5, 'rgba(196,150,138,.4)'); ellipse(-3, -5.4, 3.6, 1.3, C.light); line('M-1.4-1.6C-3.6-1.4-5.4 0-6.4 2M-1.6.6C-3 1.4-4.2 2.8-4.8 4.6', 'rgba(50,45,42,.35)', 0.45); }); });
     });
@@ -690,12 +693,12 @@ function drawPiglet(a, W) {
   });
 }
 
-const SIZE = { deer: 0.86, boar: 0.92, wolf: 0.88, rabbit: 0.95, gazelle: 0.8, moose: 1.08, camel: 1.04, buffalo: 1.12, bear: 1.1, lion: 1.02, tiger: 1.04, panther: 0.94, piglet: 0.6, elephant: 1.62 };
+export const SIZE = { deer: 0.86, boar: 0.92, wolf: 0.88, rabbit: 0.95, gazelle: 0.8, moose: 1.08, camel: 1.04, buffalo: 1.12, bear: 1.1, lion: 1.02, tiger: 1.04, panther: 0.94, piglet: 0.6, elephant: 1.62 };
 const cat = kind => (a, W) => drawCat(a, W, kind);
 const ART = { deer: drawDeer, boar: drawBoar, wolf: drawWolf, rabbit: drawRabbit, gazelle: drawGazelle, moose: drawMoose, camel: drawCamel, buffalo: drawBuffalo, bear: drawBear, lion: cat('lion'), tiger: cat('tiger'), panther: cat('panther'), piglet: drawPiglet, elephant: drawElephant };
 const COLOR = { deer: DEER_C, boar: BOAR_C, wolf: WOLF_C, rabbit: RABBIT_C, gazelle: GAZELLE_C, moose: MOOSE_C, camel: CAMEL_C, buffalo: BUFFALO_C, bear: BEAR_C, lion: LION_C, tiger: TIGER_C, panther: PANTHER_C, piglet: PIGLET_C, elephant: ELEPHANT_C };
 const SHADE = { rabbit: 0.5, gazelle: 0.9, moose: 1.2, camel: 1.16, buffalo: 1.3, bear: 1.25, lion: 1.12, tiger: 1.12, panther: 1.02, piglet: 0.6, elephant: 1.85 };   // tamanho da sombra e do anel (1 = veado)
-const WHITE = { body: '#fff', light: '#fff', belly: '#fff', leg: '#fff', farLeg: '#ddd', hoof: '#fff', line: '#fff', dark: '#eee' };   // clarão ao levar golpe
+export const WHITE = { body: '#fff', light: '#fff', belly: '#fff', leg: '#fff', farLeg: '#ddd', hoof: '#fff', line: '#fff', dark: '#eee' };   // clarão ao levar golpe
 
 export function drawAnimal(a) {
   const [sx, sy] = worldToScreen(a.x, a.y);

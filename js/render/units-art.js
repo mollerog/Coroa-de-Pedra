@@ -6,12 +6,12 @@
 // O tronco tem a origem no quadril: serve igual a pé e montado.
 // Uma tropa = um `kit` (elmo, proteção, escudo, arma) por era e nível (`tierOf`).
 // =====================================================================
-import { TEAM_COLORS_DARK, UNITS } from '../config.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS } from '../config.js';
 import { G, cam, cityOn } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
 import { drawCached } from './cache.js';
 import { shade } from './palette.js';
-import { TAU, dot, fill, line, at, clipped, paw, limb, leg } from './fauna-art.js';
+import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawElephant, SIZE, WHITE } from './fauna-art.js';
 import { toolOf, drawHaul, chargeUp } from './sprites.js';
 
 const OUT = '#2a1b13', SKIN = '#e6bb91', SKIN_DK = '#c48f66', HAIR = '#5a3a22';
@@ -592,8 +592,82 @@ function drawEngine(u, color, era) {
 }
 const gold = era => era >= 5 ? GOLD : '#ece2c8', WHEEL = 6;
 
+// ---------- elefante do time ----------
+// Domesticado: manta, faixa na testa e argola, nas cores do time. De guerra: caparazão, torre de madeira com lanceiro e condutor
+// no pescoço; Couraça = testeira e fileiras de placas; Presas de ferro = ponteiras de aço.
+const MANTLE = 'M-6.4-24.4C-2.6-25.4 2-25.4 5-24.1C5.8-20.6 5.8-17.4 5.2-14.6C1.4-13.4-3.4-13.4-6.8-14.6C-7.4-18-7.2-21.4-6.4-24.4Z';
+const CAPARISON = 'M-11-21.2C-7-25-2-25.6 3-25.2C6-24.6 8-23.6 9.4-21.4C9.8-17 9.4-12.6 8.4-8.4C6.4-7-8.4-6.6-11.6-8.6C-12.6-13-12.4-17.6-11-21.2Z';
+const HEADBAND = 'M.2-8.7C1.8-8.5 2.8-7.4 3.8-6.6C4.8-6 5.5-5 6-3.9L4.6-3C3.4-4.8 1.6-6-.6-6.6Z', HEADPLATE = 'M-.6-8.7C1.6-8.8 2.8-7.4 3.8-6.6C5.6-5.6 6.5-3.4 6.6-1C6.7 .8 6.5 2.2 6 3.4L4.6 2.2C4.6-.4 3.6-2.6 1.2-3.8C-.2-4.8-1-6.4-.6-8.7Z';
+const TUSK_TIP = 'M6.6 6.9C8.2 6.9 9.8 6.4 11.4 5.2L14.6 2.6C13.4 6.4 10.4 8.6 6.9 8.9Z';
+function drawMount(f, color, era) {
+  const war = f.type === 'warelephant', W = f.hitFlash ? WHITE : null, k = SIZE.elephant, trim = era >= 5 ? GOLD : '#ece2c8', plates = f.tech[0] === '1', iron = f.tech[1] === '1';
+  const hi = tint(color, 1.25), lo = tint(color, 0.7), b = blow(f);
+  const man = (x, y, r, fn) => at(x, y, r, () => { ctx.scale(1 / k, 1 / k); fn(); });   // gente na escala das tropas
+  ctx.scale(k, k);
+  if (f.attackAnim > 0) ctx.translate(Math.sin(f.attackAnim / 0.3 * Math.PI) * 2, 0);
+  drawElephant(f, W, {
+    body() {
+      if (!war) {
+        part(MANTLE, color, () => { ellipse(-3.6, -22, 3.4, 5, hi); ellipse(5.4, -18, 1.8, 7, lo); line('M-7-16.2C-3.4-15-1.4-14.9 5.4-16.2', trim, 1); }, 0.7);
+        line('M6.8-23.2C9-19.4 8.4-13.6 5.4-9.4', OUT, 1.9); line('M6.8-23.2C9-19.4 8.4-13.6 5.4-9.4', color, 1.2); dot(6.6, -10.8, 1, OUT); dot(6.6, -10.8, 0.7, GOLD);   // coleira
+        return;
+      }
+      // a torre primeiro (a manta cobre o pé dela); o lanceiro fica dentro
+      const tower = fn => at(-2.6, 0, 0, fn);
+      tower(() => {
+      line('M-9.4-29.6L-9.4-43', OUT, 1.2); line('M-9.4-29.6L-9.4-43', WOOD_LT, 0.7);
+      part('M-9.4-43L-18.6-41.6L-16.4-39L-18.6-36.2L-9.4-35.8Z', color, () => { line('M-9.4-40.8L-18-39.6', hi, 1.4); line('M-19-36L-9-35.6', trim, 0.9); }, 0.7);
+      part('M-7.8-34L4-34L4-26L-7.8-26Z', '#5a3b22');   // lado de lá, por dentro
+      const reach = Math.max(0, b.v), back = Math.max(0, -b.v);
+      man(-2.4, -32.6, reach * 0.25, () => {
+        arm(3.4, -7.8, 6.4 + reach * 3, -4, 1, tint(era >= 5 ? STEEL : MAIL, 0.75), LEATHER);
+        torso(era >= 5 ? 'plateR' : 'mailR', f.team, color, era); at(0.9, -13, 0, () => HATS[era >= 5 ? 'helm' : 'coif'](color, era >= 5));
+        const hx = b.v ? 2 + reach * 5 - back * 4 : -4.6, hy = b.v ? -5.4 : -4;
+        at(hx, hy, b.v ? 1.95 : 0.06, () => { ctx.scale(0.86, 0.86); spear(0, color); }); arm(-2.6, -7.6, hx, hy, 1, era >= 5 ? STEEL : MAIL, LEATHER);
+      });
+      });
+      part(CAPARISON, color, () => {
+        ellipse(-5, -22, 6, 5, hi); ellipse(9, -14, 2.4, 9, lo);
+        if (plates) for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { const x = -12.6 + i * 2.7 + (r % 2) * 1.3, y = -18.6 + r * 2.7; dot(x, y + 0.35, 1.75, STEEL_DK); dot(x, y, 1.6, STEEL); if (near) dot(x - 0.5, y - 0.5, 0.45, EDGE); }
+        line('M-13-10.2C-8-8.4 5-8.6 9.6-10', color, 2.6); line('M-13-9.2C-8-7.4 5-7.6 9.6-9', trim, 1.1);
+        if (!plates) for (const [x, y] of [[-8.6, -15], [-2, -13.4], [4.6, -15]]) { dot(x, y, 1.5, trim); dot(x, y, 0.8, lo); }
+      }, 0.8);
+      tower(() => {
+      part('M-8.6-32.4L5-32.4L4.2-23.6L-7.8-23.6Z', '#9b6d42', () => {   // face da torre
+        fill('M-9-26.6L6-26.6L6-23L-9-23Z', '#7a5432'); if (near) line('M-6.2-33L-5.6-23M-3-33L-2.8-23M.2-33L.1-23M3-33L2.6-23', '#5a3b22', 0.45);
+        if (era >= 5) line('M-9-28.4L6-28.4', GOLD, 0.8);
+      }, 0.8);
+      line('M-9.2-32.6L5.6-32.6', OUT, 2.2); line('M-9.2-32.6L5.6-32.6', era >= 5 ? GOLD : WOOD_LT, 1.4);
+      for (const x of [-6.4, -1.8, 2.8]) { dot(x, -29.4, 1.55, OUT); dot(x, -29.4, 1.25, color); dot(x, -29.4, 0.45, trim); }   // escudos na borda
+      line('M-6.6-23.4C-7.6-18-7.4-12-6.4-8.2M3.4-23.4C4.4-18 4.2-12 3.4-8.2', OUT, 1.5); line('M-6.6-23.4C-7.6-18-7.4-12-6.4-8.2M3.4-23.4C4.4-18 4.2-12 3.4-8.2', LEATHER, 0.9);   // cintas
+      });
+      man(6.6, -26, 0.1, () => {   // condutor
+        const L = { ...LEG_N, up: 5.4, low: 5.4 }; leg(0, 0.4, 3.4, 9, -1, L, pants, BOOT, OUT); leg(0, 0.4, 3.4, 9, -1, L, pants, BOOT);
+        torso('leatherR', f.team, color, era); at(0.9, -13, 0, () => HATS.hood(lo));
+        at(6.4, -3.6, 0.9, () => { stick(0, 3, 0, -9, 1.1, WOOD_LT); line('M0-9C2.6-9.4 3.4-7.4 2.2-6', OUT, 1.9); line('M0-9C2.6-9.4 3.4-7.4 2.2-6', STEEL, 1.1); });
+        arm(-2.4, -7.6, 6.4, -3.6, 1, '#d9c79c', SKIN);
+      });
+    },
+    ivory() { if (iron) { part(TUSK_TIP, STEEL, () => line('M7 7.2C10 7 12 5.4 14 3.2', EDGE, 0.7), 0.7); line('M6.4 6.6L6.8 9', OUT, 1.6); line('M6.4 6.6L6.8 9', GOLD, 0.9); } },
+    head() {
+      if (war && plates) { part(HEADPLATE, STEEL, () => { ellipse(1, -7.6, 2.4, 1.2, EDGE); line('M3.4-6.6C5-4.4 5.6-1 5.4 3', STEEL_DK, 0.6); }, 0.7); dot(3.4, -5, 0.9, color); }
+      else part(HEADBAND, color, () => line('M-.6-6.4C1.8-5.8 3.6-4.6 4.8-2.8', trim, 0.7), 0.6);
+      if (war) part('M1.6-8.2C1.2-10 2.2-11.8 4.2-12.4C4.6-10.6 4.2-8.8 3-7.4Z', color, () => line('M2.2-8L3.8-11.8', hi, 0.6), 0.7);   // penacho
+    },
+  });
+}
+
+// Guardado no Cercado: parado, dentro do cache do prédio (render/buildings.js)
+export function drawPenned(type, team, i, sx, sy) {
+  const now = G.time, u = { type, team, id: i, state: 'tame', phase: i * 1.3, tech: '', cooldown: 9, attackAnim: 0 };
+  G.time = 0; near = cam.zoom >= 0.7;
+  ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom * (i % 2 ? -0.86 : 0.86), cam.zoom * 0.86);
+  ellipse(0, 0, 21, 6, 'rgba(12,16,8,.28)'); FIGURES[type](u, TEAM_COLORS[team], 3);
+  ctx.restore(); G.time = now;
+}
+
 export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, archer: drawBowman, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
-  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine };
+  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, tameelephant: drawMount, warelephant: drawMount };
 
 // ---------- quadros guardados ----------
 // Desenhar em curvas custa ~10× o boneco antigo. Por isso cada pose vira um quadro
@@ -603,12 +677,17 @@ export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsma
 const TOOL_RATE = { axe: 11, pick: 7, hammer: 13, sickle: 9, basket: 6 }, STEPS = 12, IDLE = 1.9;
 const hauls = u => !!u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || cityOn(u.team, 'cart'));
 const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
+const ELE_TECH = ['elearmor', 'tusks'];   // Couraça e Presas de ferro
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
-  const horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
+  const beast = FIGURES[u.type] === drawMount, horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
   const f = { type: u.type, team: u.team, id: 0, tier: tierOf(u), walking: !!u.walking, working: !!kind || (cleric && !!u.working), state: u.state, gatherType: u.gatherType, carry: u.carry ? 1 : 0, carryType: u.carry ? u.carryType : null, hitFlash: u.hitFlash > 0 ? 1 : 0, attackAnim: 0, cooldown: 9 };
   let k = 0, T = 0;
-  if (siege) { if (f.walking) { const v = WHEEL * SPOKES / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 6); T = k / 6 / v; } }   // a roda se repete a cada raio
+  if (beast) {   // passo em 12 quadros; parado, tromba e orelha num vaivém de 16
+    const v = f.walking ? 1.25 : 0.2, n = f.walking ? STEPS : 16; k = Math.floor(frac(G.time * v + u.id * 0.16) * n);
+    T = f.walking ? k / n / v : 0; f.phase = k / n * TAU; f.state = f.state === 'attack' ? 'attack' : 'tame'; f.mad = f.state === 'attack' && !f.walking;
+  }
+  else if (siege) { if (f.walking) { const v = WHEEL * SPOKES / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 6); T = k / 6 / v; } }   // a roda se repete a cada raio
   else if (f.walking) { const v = horse ? 2.55 : 2.07; k = Math.floor(frac(G.time * v + u.id * 0.16) * STEPS); T = k / STEPS / v; }
   else if (kind) { const v = TOOL_RATE[kind] / TAU; k = Math.floor(frac((G.time + u.id * 0.37) * v) * STEPS); T = k / STEPS / v; }
   else if (cleric && u.working) { const v = 10 / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 8); T = k / 8 / v; }
@@ -621,13 +700,16 @@ function frameOf(u, era) {
     f.cooldown = Math.min(shoots ? 9 : 0.35, Math.max(0, Math.round(u.cooldown / q) * q));
   }
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
-  const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
+  const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : u.type === 'warelephant' ? ELE_TECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : '';
+  f.tech = tech;
   f.sig = ['uf', f.type, f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.hitFlash, f.charged, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
   f.T = T; return f;
 }
 // caixa do quadro em px do mundo [esquerda, cima, direita, baixo]: cabe a arma na pose mais aberta
 function boxOf(f) {
   const hit = f.attackAnim > 0 || f.state === 'attack';
+  if (f.type === 'warelephant') return [36, 100, 56, 8];
+  if (f.type === 'tameelephant') return [28, 48, 46, 8];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];
   if (f.type === 'lancer' || f.type === 'royalknight') return hit || f.charged ? [22, 46, 46, 6] : [20, 62, 20, 6];
   if (f.type === 'scout') return hit ? [22, 44, 34, 6] : [20, 50, 20, 6];

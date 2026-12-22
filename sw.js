@@ -66,6 +66,7 @@ const ARQUIVOS = [
   'js/vigia.js',
   'js/monumento.js',
   'js/conversao.js',
+  'js/domesticar.js',
   'js/pesca.js',
   'js/navio.js',
   'js/transporte.js',

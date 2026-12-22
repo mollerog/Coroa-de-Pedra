@@ -14,7 +14,7 @@
 //   construir: escolhe no menu, toca no mapa e confirma no painel
 //   muralha: toca no começo, toca no fim (pode tocar de novo) e confirma
 // =====================================================================
-import { BUILDINGS } from './config.js';
+import { BUILDINGS, UNITS } from './config.js';
 import { G, cam, app } from './state.js';
 import { screenToWorld, clampCamera, zoomAt, clampZoom } from './camera.js';
 import { canvas } from './render/draw.js';
@@ -79,9 +79,9 @@ export function setupInput() {
     if (e.key === 'Escape' && G) {
       // Qualquer modo (construir, muralha, reunião, grupo, atacar movendo)
       // sai de uma vez, antes de fechar painel ou desselecionar
-      const mode = G.placing || G.lineStart || G.groupMode || G.jobMode || G.rallyMode || G.attackMove;
+      const mode = G.placing || G.lineStart || G.groupMode || G.jobMode || G.rallyMode || G.attackMove || G.wildAttack;
       if (app.paused) resumeGame();
-      else if (mode) { G.placing = null; G.lineStart = null; G.placeAt = false; G.groupMode = false; G.jobMode = false; G.rallyMode = false; G.attackMove = false; toast(null); }
+      else if (mode) { G.placing = null; G.lineStart = null; G.placeAt = false; G.groupMode = false; G.jobMode = false; G.rallyMode = false; G.attackMove = false; G.wildAttack = false; toast(null); }
       else if (vmgrOpen()) closeVillagerPanel();
       else if (G.selection.length) G.selection = [];
       else showPauseMenu();
@@ -256,6 +256,7 @@ function onTap(x, y) {
   const buildingIsOrder = hasUnits && ownBuilding &&
     (ownBuilding.progress < 1 || (BUILDINGS[ownBuilding.type].drop && G.selection.some(o => o.carry)) ||
      (ownBuilding.hp < ownBuilding.maxHp && ownBuilding.type !== 'farm' && G.selection.some(o => o.type === 'villager')) ||
+     (BUILDINGS[ownBuilding.type].pen && G.selection.some(o => o.kind === 'u' && UNITS[o.type].tamed)) ||
      ((ownBuilding.type === 'mine' || BUILDINGS[ownBuilding.type].deep) && G.selection.some(o => o.type === 'villager')));
 
   if (ownUnit || (ownBuilding && !buildingIsOrder)) { selectAt(x, y, false, true); refreshActions(); return; }

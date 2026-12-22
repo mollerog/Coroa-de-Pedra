@@ -18,7 +18,7 @@ import { SUN, SHADOW_FILL } from './palette.js';
 // Altura (px do mundo) da massa principal de cada construção e recuo do
 // contorno dela dentro do lote
 const MASS = {
-  house: [24, 0.25], store: [18, 0.2], outpost: [30, 0.2], library: [26, 0.2], barracks: [32, 0.25], archery: [32, 0.25], stable: [26, 0.3], blacksmith: [20, 0.2], masonry: [20, 0.2],
+  house: [24, 0.25], store: [18, 0.2], outpost: [30, 0.2], library: [26, 0.2], barracks: [32, 0.25], archery: [32, 0.25], stable: [26, 0.3], corral: [16, 0.3], blacksmith: [20, 0.2], masonry: [20, 0.2],
   tower: [44, 0.12], stonetower: [62, 0.1], siege: [28, 0.25], chapel: [30, 0.2], temple: [62, 0.2], mine: [12, 0.1], market: [16, 0.3], mill: [58, 0.25], watch: [60, 0.1], sawmill: [28, 0.2], deepmine: [30, 0.15], deepquarry: [30, 0.15],
 };
 const BASE_MASS = [[16, 1.3], [24, 0.6], [32, 0.4], [44, 0.25], [52, 0.2]];   // por era

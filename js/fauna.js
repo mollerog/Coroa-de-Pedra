@@ -294,6 +294,7 @@ function updateAnimal(a, dt) {
   if (a.attackAnim > 0) a.attackAnim -= dt;
   if ((a.thinkT -= dt) <= 0) { a.thinkT = 0.4 + Math.random() * 0.2; think(a, d); }
   const predator = d.cat === 'aggressive';
+  if (a.holdUntil > G.time && a.state !== 'chase' && a.state !== 'flee') { a.state = 'idle'; return; }   // sendo domesticado: fica parado
   if (a.state === 'flee' || a.state === 'wander' || a.state === 'return') {
     const r = stepTo(a, a.goal[0], a.goal[1], speedOf(a, a.state !== 'wander'), dt, predator);
     if (r === true || r === null || (a.state === 'flee' && G.time > a.fleeUntil)) {

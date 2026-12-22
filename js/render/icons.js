@@ -83,10 +83,20 @@ const buildingIcon = (type, era) => {
   const links = d.wall || d.gate ? [true, true, false, false] : undefined;
   return fromSprite(() => drawBuilding({
     id: 1, type, team: 0, era, links, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
-    walkable: !!d.walkable, amount: d.food || 0, hp: 1, maxHp: 1, queue: [],
+    walkable: !!d.walkable, amount: d.food || 0, hp: 1, maxHp: 1, queue: [], pen: d.pen && ['tameelephant', 'tameelephant'],
   }), 1.6);
 };
 const resourceIcon = (type, id = 1) => fromSprite(() => drawResource({ id, type, x: 0, y: 0, size: 1, amount: RESOURCES[type].amount, species: 'oak' }), 4);
+
+// Cabeça de elefante de frente (ícones do Cercado); iron = presas grandes de aço
+function eleHead(g, iron) {
+  const sh = (c, fn, w = 5) => { g.beginPath(); fn(); g.fillStyle = c; g.fill(); g.strokeStyle = '#35312e'; g.lineWidth = w; g.stroke(); };
+  for (const s of [-1, 1]) sh('#7d7873', () => { g.moveTo(64 + s * 16, 26); g.bezierCurveTo(64 + s * 40, 6, 64 + s * 62, 22, 64 + s * 58, 50); g.bezierCurveTo(64 + s * 54, 78, 64 + s * 34, 84, 64 + s * 20, 66); });
+  for (const s of [-1, 1]) sh(iron ? '#dfe6ec' : '#f3ead0', () => { const L = iron ? 34 : 22; g.moveTo(64 + s * 12, 70); g.quadraticCurveTo(64 + s * 22, 70 + L, 64 + s * (iron ? 48 : 36), 66 + L); g.quadraticCurveTo(64 + s * 34, 60 + L * 0.6, 64 + s * 26, 66); }, 4);
+  sh('#9a948d', () => { g.moveTo(40, 30); g.bezierCurveTo(44, 8, 84, 8, 88, 30); g.bezierCurveTo(92, 52, 84, 66, 76, 72); g.bezierCurveTo(74, 92, 76, 104, 84, 112); g.bezierCurveTo(76, 122, 58, 118, 55, 100); g.bezierCurveTo(54, 88, 54, 80, 52, 72); g.bezierCurveTo(44, 66, 36, 52, 40, 30); });
+  g.fillStyle = '#17110d'; for (const x of [50, 78]) { g.beginPath(); g.arc(x, 48, 4.5, 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = 'rgba(40,36,33,.5)'; g.lineWidth = 3; for (const y of [80, 90, 100]) { g.beginPath(); g.moveTo(56, y); g.lineTo(68, y + 2); g.stroke(); }
+}
 
 // ---------- ícones de ação (desenhados à mão, em 128×128) ----------
 function drawn(paint) {
@@ -557,6 +567,18 @@ const ACTION_ICONS = {
     g.beginPath(); g.moveTo(24, 64); g.lineTo(112, 64); g.stroke();
     g.fillStyle = '#c9ced4'; g.beginPath(); g.moveTo(122, 64); g.lineTo(104, 54); g.lineTo(104, 74); g.closePath(); g.fill();
   },
+  // Domesticador: cabeça de elefante com laço
+  tamer: g => { eleHead(g); g.strokeStyle = '#5b3a1a'; g.lineWidth = 11; g.beginPath(); g.ellipse(60, 96, 44, 15, -0.12, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#e0b566'; g.lineWidth = 6; g.stroke(); },
+  // Adestramento: elefante e relógio
+  taming: g => { eleHead(g);
+    g.fillStyle = '#f3e9cf'; g.strokeStyle = '#5b3a1a'; g.lineWidth = 6; g.beginPath(); g.arc(98, 98, 24, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.lineWidth = 5; g.beginPath(); g.moveTo(98, 84); g.lineTo(98, 98); g.lineTo(108, 104); g.stroke(); },
+  // Couraça de elefante: testeira de aço
+  elearmor: g => { eleHead(g);
+    g.fillStyle = '#c6ccd3'; g.strokeStyle = '#4b525a'; g.lineWidth = 5; g.beginPath(); g.moveTo(44, 18); g.quadraticCurveTo(64, 8, 84, 18); g.lineTo(80, 62); g.lineTo(64, 78); g.lineTo(48, 62); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#e9b93a'; for (const [x, y] of [[54, 28], [74, 28], [64, 62]]) { g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill(); } },
+  // Presas de ferro: ponteiras de aço
+  tusks: g => { eleHead(g, true); },
   // Grupo: três pessoinhas (a da frente maior) com um "1" dourado
   group: g => { ACTION_ICONS.groupslot(g);
     g.fillStyle = '#f5c623'; g.beginPath(); g.arc(100, 26, 20, 0, Math.PI * 2); g.fill();
@@ -610,14 +632,14 @@ const ACTION_ICONS = {
 };
 
 export function buildIcons() {
-  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'archer', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'arquebus', 'fishboat']) ICONS[t] = unitIcon(t);
+  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'archer', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'arquebus', 'tameelephant', 'warelephant', 'fishboat']) ICONS[t] = unitIcon(t);
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { ICONS[k] = unitIcon('galley', tier); });
   ['transport', 'transport2', 'transport3'].forEach((k, tier) => { ICONS[k] = unitIcon('transport', tier); });
   ['siegeship', 'cannonship'].forEach((k, tier) => { ICONS[k] = unitIcon('siegeship', tier); });   // também são os ícones das pesquisas da Doca
   // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
-  const ICON_ERA = { citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
+  const ICON_ERA = { corral: 3, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
   for (let era = 1; era <= 5; era++) ICONS['keep' + era] = buildingIcon('keep', era);
-  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'watch', 'outpost', 'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'library', 'mon_abund', 'mon_guerra', 'mon_saber', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'temple', 'stonetower', 'siege', 'mine', 'market', 'mill', 'sawmill', 'dock', 'deepmine', 'deepquarry', 'citadel', 'widegate', 'widestonegate']) ICONS[t] = buildingIcon(t, ICON_ERA[t]);
+  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'watch', 'outpost', 'barracks', 'archery', 'stable', 'corral', 'blacksmith', 'masonry', 'library', 'mon_abund', 'mon_guerra', 'mon_saber', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'temple', 'stonetower', 'siege', 'mine', 'market', 'mill', 'sawmill', 'dock', 'deepmine', 'deepquarry', 'citadel', 'widegate', 'widestonegate']) ICONS[t] = buildingIcon(t, ICON_ERA[t]);
   ICONS.wood = resourceIcon('tree', 1);     // árvore redonda
   ICONS.stone = resourceIcon('stone', 1);   // bloco de pedreira (cinza-areia)
   // Ouro: pilha de moedas (não confunde com pedra)

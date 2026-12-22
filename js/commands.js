@@ -7,6 +7,7 @@ import { G, inBounds, tileIndex, oreOf, prefs } from './state.js';
 import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen, animalAtScreen } from './selection.js';
 import { huntOrder } from './fauna.js';
+import { tameOf, tameOrder, startEnter } from './domesticar.js';
 import { moveUnits, ordered } from './movement.js';
 import { startConvert } from './conversao.js';
 import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep } from './units.js';
@@ -90,8 +91,11 @@ export function commandAt(sx, sy) {
 
   // Animal: aldeões e tropa caçam (ou atacam o bicho); só o monge anda
   const wild = animalAtScreen(sx, sy);
-  if (wild && !(unitAtScreen(sx, sy, 0, 14))) {
-    huntOrder(units, wild);
+  const strike = G.wildAttack;
+  G.wildAttack = false;   // o botão Atacar vale um toque
+  if (wild && units.some(u => !DEF[u.type].tamed) && !(unitAtScreen(sx, sy, 0, 14))) {
+    if (!strike && tameOf(wild) && villagers.length === units.length) tameOrder(villagers, wild);   // só aldeões e animal domesticável: domesticar é o padrão
+    else huntOrder(units.filter(u => !DEF[u.type].tamed), wild);
     G.effects.pop();
     G.effects.push({ kind: 'marker', x: wild.x, y: wild.y, t: 0, duration: 0.5, color: '#ffb347' });
     if (healers.length) moveUnits(healers, tx, ty, prefs.formation);
@@ -137,6 +141,14 @@ export function commandAt(sx, sy) {
     villagers.forEach(u => startGather(u, target));
     moveUnits([...military, ...healers], tx, ty, prefs.formation);
     return true;
+  }
+
+  // Domesticados + Cercado: entram e ficam guardados
+  if (target && target.kind === 'b' && target.team === 0 && DEF[target.type].pen) {
+    const herd = units.filter(u => DEF[u.type].tamed);
+    herd.forEach(u => startEnter(u, target));
+    if (herd.length === units.length) return true;
+    for (const u of herd) military.splice(military.indexOf(u), 1);
   }
 
   // Construção nossa

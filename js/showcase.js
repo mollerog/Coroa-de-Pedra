@@ -29,7 +29,7 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
   'base', 'camp', 'house', 'farm', 'mill', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
-  'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
+  'barracks', 'archery', 'stable', 'corral', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
 ];
 const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
@@ -90,6 +90,7 @@ function coluna(c, cx, cy, team, era, flip) {
     if (largo.length) largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: ax, wcx: flip ? fixo : meio, wcy: flip ? meio : fixo }));
     return;
   }
+  if (c === 'corral') extra.pen = Array(flip ? 5 : 2).fill('tameelephant');   // em cima com 2 guardados, embaixo cheio
   return por(c, x, y, team, era, extra);
 }
 
@@ -155,6 +156,8 @@ const UNIDADES = [
   ['horsearcher', [...cavalo, mira, tiro(1.6)]],
   ['lancer', [...cavalo, ['carga pronta', { walking: true, chargeRun: 99 }, passo(16)], ['atacando', TIRO]]],
   ['royalknight', [...cavalo, ['atacando', TIRO]]],
+  ['tameelephant', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['warelephant', [parado, ['andando', { walking: true }, passo(1.25 * TAU)], ['atacando', TIRO]]],
   ['healer', [...pe, ['curando', { working: true }, u => Math.PI / 20]]],
   ['priest', [...pe, ['convertendo', { working: true }, u => Math.PI / 24]]],
   ['catapult', [['carregada', {}], roda, ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
@@ -222,7 +225,7 @@ function montarPoses(era) {
   linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
 }
 // Era da unidade: a dela ou a do prédio que a treina, a que vier depois
-const eraDaUnidade = t => Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
+const eraDaUnidade = t => UNITS[t].tamed ? UNITS[t].age : Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
 // Câmera das seções de poses: no computador, os dois lados; no celular, o Azul (ou os animais vivos)
 function olharPoses() {
   const cel = view.w < 700, ys = G.showcaseLabels.map(l => (l.x + l.y) * 16), topo = Math.min(...ys);
@@ -294,7 +297,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   G.aiBlue = createAIState('normal'); G.aiBlue.res = G.res;
   G.ai.thinkTimer = G.aiBlue.thinkTimer = 1e12;
   const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true, pitsaw: true, hydrosaw: true, galleries: true, richvein: true, lookout: true, bell: true, spyglass: true, stockade: true, copyist: true, copyist2: true, exchange: true, nets: true, hull: true, sails: true, nursery: true, trawl: true, tw1: true, tw2: true, tw3: true, bl1: true, bl2: true, bl3: true } : {};
-  if (opcoes.pesquisas && secao === 'unidades') Object.assign(tec, { axe: true, bowsaw: true, mining: true, wheelbarrow: true, cart: true, longspear: true, longbow: true, barding: true, counterweight: true });   // as que mudam o desenho da unidade
+  if (opcoes.pesquisas && secao === 'unidades') Object.assign(tec, { axe: true, bowsaw: true, mining: true, wheelbarrow: true, cart: true, longspear: true, longbow: true, barding: true, counterweight: true, elearmor: true, tusks: true });   // as que mudam o desenho da unidade
   G.cityTech = [{ ...tec }, { ...tec }];
   for (const t of G.tech) t.masonry = opcoes.pesquisas ? 3 : 0;   // Alvenaria reforçada nível III (talude) com Pesquisas ligado
   initIntel();

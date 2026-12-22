@@ -527,4 +527,4 @@ small img.ic-r[src] { vertical-align: -2px; }
   opacity: 0; transition: opacity .12s; white-space: normal;
 }
 #tip.on { opacity: 1; }
-#actions button[data-action^="convclass:"].on { border-color: var(--gold); background: #3b5a2a; }
+#actions button[data-action^="convclass:"].on, #actions button[data-action="tamemode"].on, #actions button[data-action="wildattack"].on { border-color: var(--gold); background: #3b5a2a; }

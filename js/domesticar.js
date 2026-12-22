@@ -1,0 +1,135 @@
+// =====================================================================
+// DOMESTICAR E CERCADO
+// Vale para qualquer animal com `tame` em ANIMALS (config.js); hoje, só o elefante.
+// O aldeão chega perto e enche uma barra (u.tmT, como a do Sacerdote). Cheia: o animal sai de G.fauna e vira
+// uma unidade do time (UNITS com `tamed`), que só anda e não ocupa população. Animal bravo não se deixa domesticar.
+// Cercado (`pen`): guarda até CORRAL.cap domesticados em b.pen (lista de tipos). Treinar uma unidade com `mount`
+// gasta 1 guardado, no fim do treino. Cercado que cai ou é derrubado solta os guardados em volta.
+// =====================================================================
+import { ANIMALS, AGES, CORRAL, DEF, TAMING, UNITS } from './config.js';
+import { G, cityOn } from './state.js';
+import { sameLand } from './pathfinding.js';
+import { reach, faceTarget, ordered } from './movement.js';
+import { teamSees } from './combat.js';
+import { addUnit } from './entities.js';
+import { startGather } from './units.js';
+import { toast, refreshActions } from './ui.js';
+import { sfx } from './audio.js';
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const tameOf = a => (a && a.kind === 'a' && !a.dead && ANIMALS[a.type].tame) || null;
+const angry = a => a.state === 'chase' || a.state === 'flee';
+// Há o que domesticar nesta partida? (Caça desligada ou Debug IAs: some o Cercado do menu)
+export const tamingOn = () => !!G.showcase || !!G.faunaNear || (G.fauna || []).some(a => ANIMALS[a.type].tame) || G.units.some(u => DEF[u.type].tamed);
+export const tameTime = (team, a) => ANIMALS[a.type].tame.time * (cityOn(team, 'taming') ? TAMING.fast : 1);
+// Por que este time ainda não pode domesticar o animal ('' = pode)
+export function tameLock(team, a) {
+  const age = tameOf(a)?.age;
+  return !age ? 'Este animal não pode ser domesticado' : G.age[team] < age ? `Domesticar: requer ${AGES[age - 1].name}` : '';
+}
+
+export function startTame(u, a) {
+  const back = u.state === 'gather' ? u.target : u.state === 'tame' ? u.tmBack : null;   // volta ao trabalho no fim
+  ordered(u);
+  Object.assign(u, { state: 'tame', target: a, path: null, pathTarget: null, amove: null, explore: false, buildQueue: null, hunting: false, tmT: 0, tmHit: u.lastHit, tmBack: back });
+}
+function stopTame(u) {
+  const r = u.tmBack;
+  Object.assign(u, { state: 'idle', target: null, path: null, pathTarget: null, tmT: 0, tmBack: null });
+  if (r && !r.dead) startGather(u, r);
+}
+const tamedBy = a => G.units.find(u => u.state === 'tame' && u.target === a);
+
+// Ordem com aldeões selecionados: um aldeão por animal. Os que sobram vão nos outros do grupo.
+export function tameOrder(villagers, a) {
+  const why = tameLock(0, a);
+  if (why) { toast(`${why}. Para caçar, use o botão Atacar`); return 0; }
+  const herd = [a, ...G.fauna.filter(o => o !== a && o.type === a.type && !o.dead && dist(o, a) <= 14 && !tamedBy(o) && teamSees(0, o.x, o.y)).sort((p, q) => dist(p, a) - dist(q, a))];
+  const free = [...villagers];
+  let n = 0;
+  for (const o of herd) {
+    if (!free.length) break;
+    free.sort((p, q) => dist(p, o) - dist(q, o));
+    startTame(free.shift(), o); n++;
+  }
+  return n;
+}
+
+// Botão Domesticar no painel do animal: o Domesticador livre mais perto; sem nenhum, o aldeão parado mais perto
+export function callTamer(a) {
+  const why = tameLock(0, a);
+  if (why) { toast(why); return null; }
+  if (tamedBy(a)?.team === 0) { toast('Já tem um aldeão domesticando este animal'); return null; }
+  const vs = G.units.filter(u => u.team === 0 && u.type === 'villager' && sameLand(u, a)).sort((p, q) => dist(p, a) - dist(q, a));
+  const u = vs.find(v => v.tamer && v.state !== 'tame') || vs.find(v => v.state === 'idle');
+  if (!u) { toast('Nenhum Domesticador livre nem aldeão parado: selecione um aldeão e mande'); return null; }
+  startTame(u, a);
+  toast(`${u.tamer ? 'Domesticador' : 'Aldeão'} a caminho do ${ANIMALS[a.type].name.toLowerCase()}`);
+  return u;
+}
+
+export function updateTame(u, dt) {
+  const a = u.target;
+  if (!tameOf(a) || !G.fauna.includes(a) || !teamSees(u.team, a.x, a.y)) { stopTame(u); return; }
+  if (u.lastHit !== u.tmHit) { u.tmHit = u.lastHit; u.tmT *= 1 - TAMING.hit; }
+  const k = reach(u, a, TAMING.reach, dt);
+  if (k === -1) { if (u.team === 0) toast('Não há caminho até o animal'); stopTame(u); return; }
+  if (k !== 1 || angry(a)) { u.tmT = Math.max(0, u.tmT - dt); return; }   // longe ou bravo: a barra escorre
+  faceTarget(u, a.x, a.y);
+  u.working = true;
+  a.holdUntil = G.time + 0.5;   // o animal para enquanto é domesticado (fauna.js)
+  u.tmT += dt;
+  if (u.tmT >= tameTime(u.team, a)) { tamed(a, u.team); stopTame(u); }
+}
+
+// O animal vira unidade do time, com a mesma parte da vida
+function tamed(a, team) {
+  a.dead = true;   // quem mirava nele larga
+  G.fauna = G.fauna.filter(o => o !== a);
+  const t = addUnit(ANIMALS[a.type].tame.unit, a.x, a.y, team);
+  t.hp = Math.max(1, t.maxHp * a.hp / a.maxHp); t.face = a.face;
+  G.selection = G.selection.map(s => s === a ? (team === 0 ? t : null) : s).filter(Boolean);
+  G.effects.push({ kind: 'convert', x: t.x, y: t.y, t: 0, duration: 0.9 });
+  if (team === 0) {
+    toast(`${ANIMALS[a.type].name} domesticado! Selecione-o e leve ao Cercado`); sfx('done'); refreshActions();
+  }
+  return t;
+}
+
+// ---------- Cercado ----------
+export const penCount = b => (b.pen || []).length;
+// Guardados de um tipo que ainda não estão reservados pela fila de treino
+export const penFree = (b, mount) => (b.pen || []).filter(t => t === mount).length - b.queue.filter(t => UNITS[t].mount === mount).length;
+
+export function startEnter(u, b) {
+  ordered(u);
+  Object.assign(u, { state: 'enter', target: b, path: null, pathTarget: null, amove: null });
+}
+// Anda até o Cercado e entra. Cheio ou ainda em obra: espera do lado de fora
+export function updateEnter(u, dt) {
+  const b = u.target;
+  if (!b || b.dead || b.team !== u.team || !DEF[b.type].pen) { u.state = 'idle'; u.target = null; u.path = null; return; }
+  const k = reach(u, b, 1.2, dt);
+  if (k === -1) { u.state = 'idle'; u.target = null; return; }
+  if (k !== 1) return;
+  faceTarget(u, b.x + b.size / 2, b.y + b.size / 2);
+  if (b.progress < 1) return;
+  if (penCount(b) >= CORRAL.cap) {
+    if (u.team === 0 && !u.penWarned) { u.penWarned = true; toast(`Cercado cheio (${CORRAL.cap}): o elefante espera do lado de fora`); }
+    return;
+  }
+  (b.pen ||= []).push(u.type);
+  u.dead = true;   // sai do mapa sem morrer
+  G.units = G.units.filter(o => o !== u);
+  G.selection = G.selection.filter(o => o !== u);
+  if (u.team === 0) { sfx('done'); refreshActions(); }
+}
+export const spendMount = (b, mount) => { const i = (b.pen || []).indexOf(mount); if (i >= 0) b.pen.splice(i, 1); };
+
+// O Cercado caiu: os guardados ficam soltos no lugar, ainda do time
+export function releasePen(b) {
+  const list = b.pen || [];
+  b.pen = [];
+  list.forEach((t, i) => addUnit(t, b.x + 1 + (i % 3) * 1.4, b.y + 1 + Math.floor(i / 3) * 1.6, b.team));
+  if (list.length && b.team === 0) toast(`Cercado perdido: ${list.length > 1 ? list.length + ' elefantes ficaram soltos' : '1 elefante ficou solto'}`, 1);
+}

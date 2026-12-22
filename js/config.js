@@ -236,6 +236,13 @@ export const UNITS = {
               melee: true, elite: true, noConvert: true, bonus: { archer: 6, crossbow: 6, arquebus: 6 }, strong: 'Infantaria de elite: forte contra atiradores · fraco contra cerco e tiro em massa · no máx. 5' },
   royalknight: { name: 'Cavaleiro real', short: 'Cav. real', hp: 180, spd: 2.9, dmg: 11, rng: 1, cd: 1.1, cost: { food: 160, gold: 240 }, time: 42, age: 5,
               melee: true, mounted: true, elite: true, noConvert: true, charge: { dmg: 28, run: 3, rest: 8 }, bonus: { archer: 8, horsearcher: 8 }, strong: 'Cavalaria de elite com carga (+28) · fraco contra Lanceiro, Balista e Besteiro · no máx. 5' },
+  // Elefante domesticado (js/domesticar.js): só anda. Ocupa 0 de população (pop) e, no Cercado, vira Elefante de guerra.
+  tameelephant: { name: 'Elefante domesticado', short: 'Elefante', hp: 300, spd: 1.1, dmg: 0, rng: 1, cd: 1, cost: {}, time: 0, age: 3, pop: 0,
+              support: true, noConvert: true, tamed: true, barH: 62, strong: 'Não luta · leve ao Cercado para treinar o Elefante de guerra' },
+  // Elefante de guerra (Cercado, Era IV): cada treino gasta 1 domesticado guardado (mount). pop = vagas que ocupa.
+  // splash em corpo a corpo = pisão: metade do dano em quem está perto do alvo. Conta como montado (bônus "cavalry").
+  warelephant: { name: 'Elefante de guerra', short: 'Elef. guerra', hp: 340, spd: 1.2, dmg: 14, rng: 1, cd: 1.8, cost: { food: 200, gold: 100 }, time: 35, age: 4, pop: 3, mount: 'tameelephant',
+              melee: true, mounted: true, splash: 1.3, barH: 74, strong: 'O pisão fere todos em volta do alvo · fraco contra Lanceiro e Arqueiro a cavalo · lento' },
   // Monge: não luta. heal = vida que devolve por segundo a UMA unidade
   // por vez, a até "rng" casas. support = não é tropa de combate.
   healer:   { name: 'Monge', hp: 30, spd: 1.5,  dmg: 0, rng: 2.5, cd: 1,   cost: { food: 40, gold: 60 },  time: 16,
@@ -373,9 +380,16 @@ export const BUILDINGS = {
   mon_abund:  { name: 'Monumento da Abundância', short: 'Abundância', hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument', req: ['citadel'] },
   mon_guerra: { name: 'Monumento da Guerra',     short: 'Guerra',     hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument', req: ['citadel'] },
   mon_saber:  { name: 'Monumento do Saber',      short: 'Saber',      hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument', req: ['citadel'] },
+  // Cercado (Era III): guarda até CORRAL.cap domesticados e treina o Elefante de guerra. Só com caça ligada na partida.
+  corral:   { name: 'Cercado', hp: 600, size: 5, cost: { wood: 250, stone: 50 }, buildTime: 35, age: 3, train: ['warelephant'], pen: true },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
+// Domesticar (js/domesticar.js): o animal precisa de `tame` em ANIMALS (time = s da barra, unit = no que vira, age = era).
+// hit = parte do progresso que o aldeão perde ao apanhar; fast = tempo com Adestramento; cap = guardados por Cercado
+export const TAMING = { reach: 1.4, hit: 0.25, fast: 0.6 };
+export const CORRAL = { cap: 5 };
+export const TUSKS = 1.25;   // Presas de ferro: dano do Elefante de guerra
 // Elites (Cidadela): limite de vivas por tipo e por time (conta a fila), +vida da Couraça, +dano das Lâminas
 // Bônus de altura (Relevo): cada nível de diferença entre atacante e alvo muda o dano em 20% (máx. ±2 níveis)
 export const HEIGHT = { dmg: 0.2 };
@@ -440,6 +454,12 @@ export const CITY_TECHS = {
     desc: 'Campeão e Cavaleiro real com +25% de vida (os que já existem também).' },
   eliteblades: { name: 'Lâminas de elite', short: 'Lâminas', at: 'citadel', icon: 'eliteblades', age: 5, time: 50, cost: { food: 300, gold: 350 }, needs: 'elitearmor',
     desc: 'Campeão e Cavaleiro real com +20% de dano (e de carga).' },
+  taming: { name: 'Adestramento', short: 'Adestrar', at: 'corral', icon: 'taming', age: 3, time: 30, cost: { food: 200, gold: 75 },
+    desc: 'Domesticar leva 40% menos tempo.' },
+  elearmor: { name: 'Couraça de elefante', short: 'Couraça', at: 'corral', icon: 'elearmor', age: 4, time: 45, cost: { food: 250, gold: 250 },
+    desc: 'Elefantes de guerra com +85 de vida (os que já existem também).' },
+  tusks: { name: 'Presas de ferro', short: 'Presas', at: 'corral', icon: 'tusks', age: 5, time: 50, cost: { food: 350, gold: 300 }, needs: 'elearmor',
+    desc: 'Elefantes de guerra com +25% de dano, também no pisão.' },
   fervor: { name: 'Fervor', short: 'Fervor', at: 'temple', icon: 'fervor', age: 4, time: 40, cost: { food: 200, gold: 200 },
     desc: 'Seus Sacerdotes convertem em 25% menos tempo.' },
   devotion: { name: 'Devoção', short: 'Devoção', at: 'temple', icon: 'devotion', age: 4, time: 45, cost: { food: 250, gold: 150 },
@@ -552,14 +572,14 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { transport: 7, fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { transport: 7, fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'market', 'library', 'deepmine', 'deepquarry', 'mon_abund', 'mon_guerra', 'mon_saber'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
-  mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'temple', 'siege', 'citadel'] },
+  mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'temple', 'corral', 'siege', 'citadel'] },
 };
 
 // Frase da dica de cada construção do menu (o nome vem de BUILDINGS)
@@ -592,6 +612,7 @@ export const BUILD_TIPS = {
   masonry: 'Melhora a vida de muralha, portões de pedra, Torre e Balista. Máximo 1.',
   chapel: 'Treina o Monge e cura quem está perto e fora de combate. Perto dela (8 casas), converter uma unidade sua leva o dobro do tempo.',
   temple: 'Treina o Sacerdote, que converte inimigos para o seu time, e pesquisa Devoção, que protege o seu exército da conversão. Exige a Capela pronta.',
+  corral: 'Guarda até 5 elefantes domesticados e, na Era IV, treina o Elefante de guerra: 1 guardado por treino. Domestique com aldeões.',
   siege: 'Treina Catapulta e Bombarda. Precisa de Ferreiro pronto.',
   mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
   mon_guerra: 'Era V, só 1 Monumento por jogador. Tropas mais fortes e treino mais rápido; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
@@ -654,7 +675,7 @@ export const TECH_B = { drill: 1.25, horseshoe: 1.15, herbs: 1.5 };
 export const MILL = { speed: [1.15, 1.30, 1.40] };
 export const PLOW_FOOD = 100;   // Arado; a Rotação de culturas soma mais o mesmo
 // Pesquisas que dão vida a um tipo de tropa (vale também para as que já existem)
-export const HP_TECH = { longspear: ['soldier', 15], barding: ['cavalry', 20] };
+export const HP_TECH = { elearmor: ['warelephant', 85], longspear: ['soldier', 15], barding: ['cavalry', 20] };
 // Mina/Pedreira profunda: 1 de ouro/pedra a cada 1,8 s por aldeão (metade da jazida), até 3 aldeões
 export const DEEP_MINE = { gatherTime: 1.8, workers: 3 };
 // Mercado: lote de 100. Vender rende "sell" de ouro (começa 70, cai 4 por venda, mínimo 25);
@@ -680,9 +701,10 @@ export const JOBS = {
   gatherer: { name: 'Coletor', many: 'Coletores', icon: 'gatherer', flag: null, sub: 'padrão', desc: 'trabalha quando você manda' },
   builder:  { name: 'Construtor', many: 'Construtores', icon: 'builder', flag: 'builder', sub: 'obra sozinho', desc: 'constrói e conserta sozinho por perto' },
   hunter:   { name: 'Caçador', many: 'Caçadores', icon: 'hunter', flag: 'hunter', sub: 'caça sozinho', desc: 'caça sozinho, só os bichos que não revidam' },
+  tamer:    { name: 'Domesticador', many: 'Domesticadores', icon: 'tamer', flag: 'tamer', sub: 'quando chamar', desc: 'vai quando você toca num elefante e manda Domesticar' },
 };
 export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro', stone: 'pedra' };
-export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando', convert: 'Convertendo' };
+export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando', convert: 'Convertendo', tame: 'Domesticando', enter: 'Indo ao Cercado' };
 
 // ---------------------------------------------------------------------
 // CAÇA (js/fauna.js): animais do mapa, lista própria G.fauna (kind 'a', team 2)
@@ -705,7 +727,7 @@ export const ANIMALS = {
   // `squad` = só com tropa desse tamanho (o grupo todo revida). Tocaia (`stalk`): parado ou andando devagar, só aparece a `stalk` casas de alguém; antes disso, o rugido avisa
   tiger: { name: 'Tigre', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 32 },
   panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 30 },
-  elephant: { name: 'Elefante', cat: 'reactive', hp: 300, spd: 0.6, run: 1.5, dmg: 18, rng: 1, cd: 2.0, food: 300, group: [2, 2], sight: 3, need: 99, squad: 10, leash: 10, herd: true, once: true, barH: 54 },   // quantos e como voltam: FAUNA.near
+  elephant: { name: 'Elefante', cat: 'reactive', hp: 300, spd: 0.6, run: 1.5, dmg: 18, rng: 1, cd: 2.0, food: 300, group: [2, 2], sight: 3, need: 99, squad: 10, leash: 10, herd: true, once: true, barH: 54, tame: { time: 20, unit: 'tameelephant', age: 3 } },   // quantos e como voltam: FAUNA.near
   piglet: { name: 'Javali jovem', cat: 'peaceful', hp: 18, spd: 0.9, run: 1.9, dmg: 0, rng: 1, cd: 1, food: 70, group: [2, 3], groupSmall: [2, 2], sight: 4, need: 3, mother: 'boar', once: true, barH: 20 },   // nasce com a mãe; se apanha, ela vem
 };
 // Quais bichos cada tipo de mapa tem: grupos por 48x48 no Normal. `base` = o grupo pacífico que nasce perto de cada Base.

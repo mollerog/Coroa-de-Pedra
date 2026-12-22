@@ -20,6 +20,7 @@ import { updateBoat } from './pesca.js';
 import { hunterJob, startHunt } from './fauna.js';
 import { updateConvert, priestThink, priestFlees, battleNear } from './conversao.js';
 import { updateShip } from './navio.js';
+import { updateTame, updateEnter } from './domesticar.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
@@ -63,6 +64,8 @@ export function updateUnit(u, dt) {
     case 'attack': updateAttack(u, dt); break;
     case 'heal':   updateHeal(u, dt); break;
     case 'convert': updateConvert(u, dt); break;
+    case 'tame':   updateTame(u, dt); break;
+    case 'enter':  updateEnter(u, dt); break;
   }
   // Caçador: parado, procura carcaça ou presa pacífica perto, a cada 1 s
   if (u.hunter && u.state === 'idle') {

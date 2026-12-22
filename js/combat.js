@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY } from './config.js';
+import { DEF, AGES, ELITE, TUSKS, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp, aiOf, shipStats, shipTier } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -115,6 +115,7 @@ export function attackOf(u, target) {
   if (target && target.kind === 'b' && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
+  if (u.type === 'warelephant' && cityOn(u.team, 'tusks')) dmg = Math.round(dmg * TUSKS);   // Presas de ferro
   dmg *= 1 + monBonus(u.team, 'dmg') + (target && target.kind === 'b' ? monBonus(u.team, 'vsBuilding') : 0);   // Monumento da Guerra
   return Math.max(1, Math.round(dmg * heightMul(u, target)) - armorOf(target));
 }

@@ -15,8 +15,12 @@ import { redrawMinimapBase } from './render/minimap.js';
 import { hint } from './dicas.js';
 import { dockProblem, launchTile } from './pesca.js';
 import { upgradeShips } from './navio.js';
+import { penFree, spendMount } from './domesticar.js';
 
-export const popUsed = (team = 0) => everyone().filter(u => u.team === team).length;
+export const popOf = type => UNITS[type].pop ?? 1;   // vagas que a unidade ocupa (domesticado 0, Elefante de guerra 3)
+export const popUsed = (team = 0) => everyone().reduce((n, u) => u.team === team ? n + popOf(u.type) : n, 0);
+// A próxima unidade da fila não cabe na população?
+export const popBlocked = b => !!b.queue.length && popUsed(b.team) + popOf(b.queue[0]) > popCap(b.team);
 export const popCap = (team = 0) => cheat('pop', team) ? MAX_POP : Math.min(MAX_POP,
   G.buildings.reduce((sum, b) => sum + (b.team === team && b.progress >= 1 ? DEF[b.type].pop || 0 : 0), 0));
 
@@ -45,8 +49,8 @@ export function updateBuilding(b, dt) {
   // Fila de treino
   if (!b.queue.length) return;
   const unit = UNITS[b.queue[0]];
-  if (popUsed(b.team) >= popCap(b.team)) {
-    if (!b.popWarned && b.team === 0) toast('Limite de população: construa Casas');
+  if (popBlocked(b)) {
+    if (!b.popWarned && b.team === 0) toast(popOf(b.queue[0]) > 1 ? `Limite de população: ${unit.name} ocupa ${popOf(b.queue[0])} vagas. Construa Casas` : 'Limite de população: construa Casas');
     b.popWarned = true;
     return;
   }
@@ -61,6 +65,7 @@ export function updateBuilding(b, dt) {
   }
   b.queueTime = 0; b.popWarned = false; b.wetWarned = false;
   const type = b.queue.shift();
+  if (UNITS[type].mount) spendMount(b, UNITS[type].mount);   // o domesticado sai do Cercado como tropa
   const [x, y] = wet || spawnTileNear(b);
   const u = addUnit(type, x + 0.5, y + 0.5, b.team);
   if (b.rally && !boat) sendToRally(u, b.rally);
@@ -304,6 +309,7 @@ function masonryHp(team) {
 export function queueUnit(b, type) {
   if (b.queue.length >= 5 || !canAfford(UNITS[type].cost, b.team) || eliteFull(b.team, type)) return false;
   if (UNITS[type].age && ageOf(b.team) < UNITS[type].age) return false;   // ainda não tem a era
+  if (UNITS[type].mount && penFree(b, UNITS[type].mount) < 1) return false;   // 1 domesticado guardado por treino
   pay(UNITS[type].cost, b.team);
   b.queue.push(type);
   return true;
@@ -317,11 +323,13 @@ export const unitCap = (team, type) => UNITS[type].cap ?? (UNITS[type].elite ? e
 export const eliteFull = (team, type) => !!unitCap(team, type) && eliteCount(team, type) >= unitCap(team, type);
 export const eliteText = type => `Limite de ${unitCap(0, type)} ${UNITS[type].name} vivos (conta a fila)`;
 
+export const mountText = 'Precisa de um elefante domesticado guardado neste Cercado (1 por treino)';
 // Botão de treinar do jogador (com avisos)
 export function trainUnit(b, type) {
   const locked = ageLock(0, UNITS[type].age);
   if (locked) { toast(locked); return; }
   if (eliteFull(0, type)) { toast(eliteText(type)); return; }
+  if (UNITS[type].mount && penFree(b, UNITS[type].mount) < 1) { toast(mountText); return; }
   if (b.queue.length >= 5) { toast('Fila cheia (máximo 5)'); return; }
   if (!queueUnit(b, type)) { toast(missingText(UNITS[type].cost) || 'Recursos insuficientes'); hint('short', `Falta recurso: ${missingText(UNITS[type].cost) || 'veja os números no alto'}. Ponha mais aldeões coletando o que falta.`); }
 }
