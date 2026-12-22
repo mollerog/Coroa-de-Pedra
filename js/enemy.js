@@ -229,7 +229,7 @@ function reserveCitadel(ctx) {
     const ring = [];
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
     ring.sort(() => Math.random() - 0.5);
-    for (const [x, y] of ring) if (!placeProblem('citadel', x, y, ME) && hasBreathingRoom(x, y, 6)) { AI.citadelLot = [x, y]; return; }
+    for (const [x, y] of ring) if (!placeProblem('citadel', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.citadelLot = [x, y]; return; }
   }
 }
 // Monumento (Era V, só quem tem `elite`): guarda o lote 6×6 na Era IV (depois da Cidadela) para a base lotada não impedir. Agressiva faz o da Guerra, as outras o da Abundância.
@@ -241,18 +241,18 @@ function reserveMonument(ctx) {
     const ring = [];
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
     ring.sort(() => Math.random() - 0.5);
-    for (const [x, y] of ring) if (!overlap6([x, y], AI.citadelLot) && !placeProblem('mon_abund', x, y, ME) && hasBreathingRoom(x, y, 6)) { AI.monLot = [x, y]; return; }
+    for (const [x, y] of ring) if (!overlap6([x, y], AI.citadelLot) && !placeProblem('mon_abund', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.monLot = [x, y]; return; }
   }
 }
 const monumentType = () => styleOf(AI).aggressive ? 'mon_guerra' : 'mon_abund';
 function monumentWanted(ctx) {
   const { d, buildings } = ctx;
-  return !!d.elite && ageOf(ME) >= BUILDINGS.mon_abund.age && buildings.some(b => b.type === 'citadel') && !buildings.some(b => isMonument(b));
+  return !!d.elite && ageOf(ME) >= BUILDINGS.mon_abund.age && buildings.some(b => b.type === 'citadel' && b.progress >= 1) && !buildings.some(b => isMonument(b));
 }
 // Cidadela: só quem tem `elite` (Difícil e Debug), na Era IV+, depois de Quartel, Campo e Estábulo (vem antes da Era V: o Difícil fica muito tempo juntando ouro para ela)
 function citadelWanted(ctx) {
-  const { d, buildings } = ctx, has = t => buildings.some(b => b.type === t);
-  return !!d.elite && ageOf(ME) >= BUILDINGS.citadel.age && !has('citadel') && has('barracks') && has('archery') && has('stable');
+  const { d, buildings } = ctx, has = t => buildings.some(b => b.type === t), done = t => buildings.some(b => b.type === t && b.progress >= 1);
+  return !!d.elite && ageOf(ME) >= BUILDINGS.citadel.age && !has('citadel') && has('archery') && done('barracks') && done('stable');
 }
 function stoneShort(ctx) {
   const { d, buildings, wantAge } = ctx, a = ageOf(ME), has = t => buildings.some(b => b.type === t);
@@ -445,7 +445,7 @@ function manageBuildings(ctx) {
     build('masonry', pickBuilders(villagers, 1), ctx);
   }
   // Oficina de cerco (Era IV)
-  if (ageOf(ME) >= BUILDINGS.siege.age && d.siege && count('siege') === 0 && count('barracks') >= 1 && canAfford(BUILDINGS.siege.cost, ME)) {
+  if (ageOf(ME) >= BUILDINGS.siege.age && d.siege && count('siege') === 0 && count('barracks') >= 1 && buildings.some(b => b.type === 'blacksmith' && b.progress >= 1) && canAfford(BUILDINGS.siege.cost, ME)) {
     build('siege', pickBuilders(villagers, 2), ctx);
   }
   reserveCitadel(ctx);

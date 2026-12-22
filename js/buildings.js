@@ -326,8 +326,9 @@ export function trainUnit(b, type) {
 export function canPlace(type, x, y, team = 0) { return !placeProblem(type, x, y, team); }
 
 // Por que não dá para construir aqui ('' = dá)
-export function placeProblem(type, x, y, team = 0) {
+export function placeProblem(type, x, y, team = 0, skipReq = false) {
   const s = DEF[type].size;
+  if (!skipReq) { const r = reqText(team, type); if (r) return r.toLowerCase(); }
   if (overMax(team, type)) return `limite de ${DEF[type].max} por jogador`;
   // Portão largo: as 3 casas em linha precisam ser muralha pronta
   if (DEF[type].wide) return wideTiles(type, x, y) ? '' : `o portão largo vai em cima de 3 peças de ${DEF[DEF[type].onWall].name.toLowerCase()} prontas em linha`;
@@ -476,6 +477,14 @@ const sameKind = (a, b) => a === b || (!!DEF[a].group && DEF[a].group === DEF[b]
 export const countOf = (team, type) => G.buildings.filter(b => b.team === team && !b.dead && sameKind(b.type, type)).length;
 // Monumento já em obra/pronto do time: os outros dois somem do menu (e voltam se ele cair ou a obra for cancelada)
 export const hiddenMon = (team, type) => !!DEF[type].group && countOf(team, type) > 0 && !G.buildings.some(b => b.team === team && !b.dead && b.type === type);
+// Pré-requisito de construção (`req`): só vale ter o prédio PRONTO (obra não conta). Só barra construir de novo: o que já existe segue funcionando. '' = livre. Debug construções fica fora.
+const NOUN = { barracks: 'Quartel', stable: 'Estábulo', blacksmith: 'Ferreiro', citadel: 'Cidadela' };
+export function reqText(team, type) {
+  const req = DEF[type].req;
+  if (!req || G.showcase) return '';
+  const miss = req.filter(t => !G.buildings.some(b => b.team === team && b.type === t && b.progress >= 1));
+  return miss.length ? `Precisa ${miss.length > 1 ? 'de ' + miss.map(t => NOUN[t]).join(' e ') : (miss[0] === 'citadel' ? 'da ' : 'do ') + NOUN[miss[0]]}` : '';
+}
 export const overMax = (team, type) => !!DEF[type].max && countOf(team, type) >= DEF[type].max;
 
 // Canto da construção centrada no ponto (wx, wy) do mundo

@@ -81,3 +81,17 @@ export async function avancar(page, segundos) {
 export async function atualizarHud(page) {
   await page.evaluate(async () => { const ui = await import('/js/ui.js'); ui.refreshActions(); ui.updateUI(); });
 }
+
+// Pré-requisitos de construção (`req`): põe prédios PRONTOS do Azul em lotes livres perto da Base (ver `reqText`)
+export async function prerequisitos(page, tipos = ['barracks', 'stable']) {
+  await page.evaluate(async tipos => {
+    const B = await import('/js/buildings.js'), E = await import('/js/entities.js'), G = window.game.G;
+    const keep = G.buildings.find(b => b.team === 0 && b.type === 'keep');
+    G.fog.seen && G.fog.seen.fill(1);
+    for (const t of tipos) {
+      let ok = false;
+      for (let i = 4; i < 24 && !ok; i++) for (let r = t === 'citadel' ? 27 - i : i, dx = -r; dx <= r && !ok; dx++) for (const dy of [-r, r]) if (!B.placeProblem(t, keep.x + dx, keep.y + dy, 0, true)) { E.addBuilding(t, keep.x + dx, keep.y + dy, 0, 1); ok = true; break; }
+      if (!ok) throw new Error('sem lote para ' + t);
+    }
+  }, tipos);
+}

@@ -1,9 +1,10 @@
 // Cidadela (v0.70.0): lote 6×6, Era IV, máximo 1, treina 2 elites com limite de 5 vivas (conta a fila),
 // Couraça (+25% de vida, retroativa), Lâminas (+20% de dano e carga), IA só no Difícil, save.
-import { test, expect, comecar, avancar } from './fixtures.mjs';
+import { test, expect, comecar, avancar, prerequisitos } from './fixtures.mjs';
 
 test('dados: 6×6, Era IV, máx. 1, treina Campeão (IV) e Cavaleiro real (V), sem ataque', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['barracks', 'stable']);
   const r = await jogo.evaluate(async () => {
     const C = await import('/js/config.js');
     return { b: C.BUILDINGS.citadel, ch: C.UNITS.champion, rk: C.UNITS.royalknight, aba: C.BUILD_TABS.mil.items.includes('citadel'), elite: C.ELITE,
@@ -20,6 +21,7 @@ test('dados: 6×6, Era IV, máx. 1, treina Campeão (IV) e Cavaleiro real (V), s
 
 test('colocação: só na Era IV, lote 6×6 inteiro e no máximo 1', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['barracks', 'stable']);
   const r = await jogo.evaluate(async () => {
     const B = await import('/js/buildings.js'), E = await import('/js/entities.js'), G = window.game.G;
     const keep = G.buildings.find(b => b.team === 0 && b.type === 'keep');
@@ -53,6 +55,7 @@ const montar = `(async () => {
 
 test('limite de 5 vivas por tipo conta a fila; vaga abre quando uma morre', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['barracks', 'stable']);
   const r = await jogo.evaluate(async code => {
     const { B, E, G, c, keep } = await eval(code);
     const vivos = [0, 1, 2].map(i => E.addUnit('champion', keep.x - 2, keep.y + 5 + i, 0));
@@ -72,6 +75,7 @@ test('limite de 5 vivas por tipo conta a fila; vaga abre quando uma morre', asyn
 
 test('treina o Campeão (Era IV) e o botão mostra n/5; Cavaleiro real só na Era V', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['barracks', 'stable']);
   const r = await jogo.evaluate(async code => {
     const { B, G, c } = await eval(code), UI = await import('/js/ui.js');
     G.age[0] = 4;
@@ -92,6 +96,7 @@ test('treina o Campeão (Era IV) e o botão mostra n/5; Cavaleiro real só na Er
 
 test('Couraça de elite: +25% de vida nas existentes e nas novas; Lâminas: +20% de dano e carga', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['barracks', 'stable']);
   const r = await jogo.evaluate(async code => {
     const { B, E, G, c, keep } = await eval(code), Cb = await import('/js/combat.js');
     const velho = E.addUnit('champion', keep.x - 2, keep.y + 5, 0), alvo = E.addUnit('soldier', keep.x - 2, keep.y + 8, 0);   // do mesmo time: só serve para medir o attackOf
@@ -141,6 +146,7 @@ test('Difícil constrói a Cidadela e treina elites até o limite dele (2 por ti
 
 test('save: Cidadela, fila e Couraça voltam do save', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['barracks', 'stable']);
   const r = await jogo.evaluate(async code => {
     const { B, E, G, c, keep } = await eval(code);
     E.addUnit('champion', keep.x - 2, keep.y + 5, 0); B.queueUnit(c, 'champion'); B.startCity(c, 'elitearmor');

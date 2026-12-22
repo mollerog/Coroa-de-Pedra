@@ -1,6 +1,6 @@
 // Monumentos (v0.86.0): 3 construções da Era V (só 1 por jogador), bônus imediato e 3 melhorias, perda ao cair,
 // save, Debug construções.
-import { test, expect, comecar, avancar } from './fixtures.mjs';
+import { test, expect, comecar, avancar, prerequisitos } from './fixtures.mjs';
 
 // Monta: Era V, recursos de sobra, mapa visto e um lote livre de 6×6 perto da Base do Azul
 const montar = `(async () => {
@@ -13,6 +13,7 @@ const montar = `(async () => {
 
 test('dados: 3 tipos, Era V, 6×6, 3000 de vida, 1000 de cada, melhorias 2000/3000/4000, no menu Economia', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['barracks', 'stable', 'citadel']);
   const r = await jogo.evaluate(async () => {
     const C = await import('/js/config.js');
     const t = ['mon_abund', 'mon_guerra', 'mon_saber'];
@@ -26,6 +27,7 @@ test('dados: 3 tipos, Era V, 6×6, 3000 de vida, 1000 de cada, melhorias 2000/30
 
 test('só 1 dos 3: ao começar um os outros somem do menu, e voltam se a obra for cancelada ou cair', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['barracks', 'stable', 'citadel']);
   const r = await jogo.evaluate(async code => {
     const { B, E, G, lote } = await eval(code);
     const [a] = lote(1);
@@ -45,6 +47,7 @@ test('só 1 dos 3: ao começar um os outros somem do menu, e voltam se a obra fo
 
 test('Guerra: bônus imediato (dano e vida), melhoria de treino e elites; queda tira tudo e permite reconstruir outro', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['barracks', 'stable', 'citadel']);
   const r = await jogo.evaluate(async code => {
     const { B, E, S, G, lote } = await eval(code);
     const Cb = await import('/js/combat.js');
@@ -79,6 +82,7 @@ test('Guerra: bônus imediato (dano e vida), melhoria de treino e elites; queda 
 
 test('Abundância: coleta +15% e renda; Saber: visão e pesquisa +20%', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['barracks', 'stable', 'citadel']);
   const r = await jogo.evaluate(async code => {
     const { B, E, S, G, lote } = await eval(code);
     const [a] = lote(1);
@@ -105,6 +109,7 @@ test('Abundância: coleta +15% e renda; Saber: visão e pesquisa +20%', async ({
 
 test('save e Debug construções com os 3 na Era V', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['barracks', 'stable', 'citadel']);
   const r = await jogo.evaluate(async code => {
     const { B, E, G, lote } = await eval(code);
     const [a] = lote(1);
