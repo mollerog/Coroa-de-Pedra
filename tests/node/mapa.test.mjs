@@ -250,3 +250,20 @@ for (const [tipo, letra] of Object.entries(MARES)) for (const n of TAMANHOS) {
     assert.ok(boas >= (tipo === 'sea_free' ? 2 : 3), `poucas sementes com caminho (${boas}/${tentadas})`);
   });
 }
+
+// Ilhas: cada Base na sua terra, sem caminho a pé, com o básico para chegar ao Transporte, e ilhas sem dono no meio
+import { sameLand, landAt } from '../../js/pathfinding.js';
+for (const n of TAMANHOS) test(`Ilhas (${n}): Bases separadas, recursos iguais dos dois lados e ilhas sem dono`, () => {
+  for (const seed of [11, 22, 33, 44]) {
+    setMapSize(n);
+    assert.ok(generateMap(seed, 'normal', true, 'sea_isles'), `semente ${seed} recusada`);
+    assert.match(mapCode(G.map), /^[PMG]-J-I-\d+$/);
+    const a = { x: 9, y: 9 }, N = G.map.size, b = { x: N - 10, y: N - 10 };
+    assert.equal(sameLand(a, b), false, 'as Bases se alcançam a pé');
+    const conta = p => { const o = {}; for (const r of G.resources) if (sameLand(p, r)) o[r.type] = (o[r.type] || 0) + 1; return o; }, ca = conta(a), cb = conta(b);
+    for (const k of ['gold', 'stone', 'berry']) assert.equal(ca[k], cb[k], `${k} diferente entre as ilhas`);
+    assert.ok(ca.gold >= 6 && ca.stone >= 4 && ca.tree >= 100, `ilha pobre: ${JSON.stringify(ca)}`);
+    const donos = new Set([landAt(a.x, a.y), landAt(b.x, b.y)]);
+    assert.ok(G.resources.some(r => r.type === 'gold' && !donos.has(landAt(r.x, r.y))), 'ilhas sem dono sem ouro');
+  }
+});

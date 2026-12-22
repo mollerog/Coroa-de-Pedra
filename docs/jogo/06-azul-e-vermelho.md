@@ -27,7 +27,7 @@
 | Formação | você escolhe (Retângulo, Linha, Coluna, Caixa, Espalhada) | sempre Retângulo |
 | Era máxima | V | Fácil III, Normal IV, Difícil V |
 | Ataca antes da Era II | pode | nunca |
-| Doca, pesca, Galés e navio de cerco | pode usar | só nos mapas de Mar (ver [07](07-ia-e-dificuldades.md)) |
+| Doca, pesca, Galés, navio de cerco e Transporte | pode usar | só nos mapas de Mar (ver [07](07-ia-e-dificuldades.md)) |
 | Posto avançado, Torre de vigia, Biblioteca | pode usar | não usa |
 | Trapaças do Debug mestre | valem (as que você marcar) | não |
 | Debug Infinity (recursos sem fim, 10× mais rápido) | vale | não |

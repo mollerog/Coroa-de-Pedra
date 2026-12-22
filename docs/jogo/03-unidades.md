@@ -20,6 +20,7 @@
 | Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro e Arqueiro a cavalo |
 | Galé (`galley`) | Doca | II | 130 madeira | 20 | 110 | 2,2 | 8 | 5 | 1,8 | 8 | — |
 | Catapulta naval (`siegeship`) | Doca | IV | 220 madeira + 120 ouro | 36 | 150 | 1,5 | 10 (+90 em prédio) | 7 | 4,5 | 8 | área 1,2 casa (metade do dano) |
+| Transporte (`transport`) | Doca | III | 150 madeira | 25 | 140 | 2,0 | 0 | — | — | 7 | leva 10 (20 e 30 com pesquisa) |
 | Barco de pesca (`fishboat`) | Doca | II | 60 madeira | 12 | 60 | 2,0 | 0 | — | — | 7 | — |
 | Monge (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
 | Sacerdote (`priest`) | Templo | IV | 70 comida + 130 ouro | 30 | 40 | 1,4 | 0 (cura 2/s) | 7 (conversão) | — | 8 | — |
@@ -92,6 +93,21 @@ Destrói prédio perto da água (`js/navio.js`, números em `SIEGE_SHIP`). A pes
 - **Mira sozinha** como a máquina de cerco de terra: só no que já está ao alcance, prédio primeiro (também muralha e portão), sem perseguir. Não tem postura. Atacar movendo, grupo e conserto grátis na Doca funcionam como na Galé.
 - **Contras:** Galé (até a do 1º nível vence sozinha), Balista (+40) e corpo a corpo colado na margem (+12). Precisa de escolta.
 - **Alcance:** igual ao da Catapulta (7) e da Bombarda (8) de terra. No Litoral a Base fica a cerca de 8,5 a 10 casas da água e não é alcançada; no mapa Lagos, às vezes há lago a 7,4 casas da Base e o Navio-canhão chega nela.
+
+### Transporte
+Leva tropa e aldeões pela água (`js/transporte.js`, números em `TRANSPORT`). Não luta. As pesquisas da Doca sobem o nível de todos, inclusive os que já existem.
+
+| Nível | Era | Lugares | Vida | Velocidade |
+|---|---|---|---|---|
+| Transporte | III | 10 | 140 | 2,0 |
+| Transporte grande | IV | 20 | 220 | 2,1 |
+| Nau de transporte | V | 30 | 320 | 2,2 |
+
+- **Lugares:** cada unidade ocupa 1; máquina de cerco ocupa 3. Barco não entra. Quem está a bordo continua contando na população.
+- **Embarcar:** selecione a tropa e toque no Transporte. Ele encosta na margem mais perto dela e todos sobem, um a cada 0,15 s. Outra ordem cancela o embarque de quem a recebeu.
+- **Desembarcar:** com ele selecionado, toque em terra: encosta na margem com espaço mais perto dali, todos descem e andam até o ponto. O botão Descer usa a margem mais perto do navio.
+- **Afundou:** todos a bordo morrem. Leve Galés de escolta.
+- Conserto grátis na Doca, como a Galé. Monge não cura e Sacerdote não converte.
 
 ### Barco de pesca
 Só anda na água e não luta; Galé, atirador, torre e Base inimigos acertam o barco que passar ao alcance (ninguém em terra o persegue). Pesca cardume e leva a comida à Doca; pesquisas dele ficam na Doca (Redes de linho, Casco largo, Velas de pano, Viveiro, Pesca de arrasto; ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Não conta como tropa (`support`).

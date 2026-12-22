@@ -11,6 +11,7 @@ async function arena(jogo) {
     for (const r of [...G.resources]) if (r.x >= ox - 1 && r.x < ox + 51 && r.y >= oy - 1 && r.y < oy + 15) E.removeResource(r);
     for (const b of [...G.buildings]) if (b.x + b.size > ox - 1 && b.x < ox + 51 && b.y + b.size > oy - 1 && b.y < oy + 15) E.kill(b);
     for (let y = oy - 1; y < oy + 15; y++) for (let x = ox - 1; x < ox + 51; x++) { const i = y * N + x; G.tile[i] = 0; G.blocked[i] = 0; }
+    G.tile = G.tile.slice();   // chão novo: refaz o que é calculado a partir dele (terra firme, água)
     G.units = []; G.ai.thinkTimer = 1e9; G.ai.thinkTimer0 = 1e9;
     window.__o = [ox, oy];
   });
