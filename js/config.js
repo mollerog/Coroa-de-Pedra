@@ -127,8 +127,8 @@ export const DIFFICULTY = {
   // Debug IAs: só o cartão. A partida usa a dificuldade escolhida para cada lado (Azul e Vermelho)
   spectate: { name: 'Debug IAs', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, spectate: true },
 };
-// IA nos mapas de Mar (js/ia-naval.js): teto de Barcos de pesca, de Galés e de navios de cerco (siege); hunt = sai para caçar e atacar
-for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boats: 2, ships: 0 } : k === 'normal' ? { boats: 3, ships: 3 } : { boats: 4, ships: 6, siege: 2, hunt: true };
+// IA nos mapas de Mar (js/ia-naval.js): teto de Barcos de pesca, de Galés e de navios de cerco (siege) e de Transportes (só com as Bases em ilhas separadas); hunt = sai para caçar e atacar
+for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boats: 2, ships: 0, transports: 1 } : k === 'normal' ? { boats: 3, ships: 3, transports: 1 } : { boats: 4, ships: 6, siege: 2, transports: 2, hunt: true };
 // Debug construções: vitrine com todos os prédios (Azul x Vermelho), sem IA e sem save (js/showcase.js)
 DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug construções', showcase: true };
 // Debug IAs: dificuldades que cada lado pode ter
@@ -214,6 +214,9 @@ export const UNITS = {
   // Navio de cerco (Doca, Era IV): catapulta no convés; na Era V a pesquisa cannonship troca por canhão. Níveis em SIEGE_SHIP.
   siegeship: { name: 'Catapulta naval', short: 'Cat. naval', hp: 150, spd: 1.5, dmg: 10, rng: 7, cd: 4.5, cost: { wood: 220, gold: 120 }, time: 36, age: 4,
               boat: true, ship: true, siege: true, noConvert: true, vsBuilding: 90, splash: 1.2, strong: 'Destrói prédios perto da água · lenta: precisa de Galés de escolta · fraca contra Galé e Balista' },
+  // Transporte (Doca, Era III): leva tropa e aldeão pela água (js/transporte.js). Níveis em TRANSPORT.
+  transport: { name: 'Transporte', hp: 140, spd: 2.0, dmg: 0, rng: 0, cd: 1, cost: { wood: 150 }, time: 25, age: 3,
+              boat: true, ship: true, support: true, noConvert: true, strong: 'Leva tropa e aldeões para outra margem · não luta: precisa de escolta · se afundar, quem está a bordo morre' },
   scout:    { name: 'Explorador', hp: 50, spd: 2.7, dmg: 3, rng: 1, cd: 1.2, cost: { food: 60 },            time: 14,
               melee: true, noConvert: true, strong: 'Muito rápido e enxerga longe · fraco em combate: use para descobrir o inimigo' },
   // Artilharia (Oficina de cerco). siege = máquina: não usa pesquisas do
@@ -355,7 +358,7 @@ export const BUILDINGS = {
   sawmill:  { name: 'Serraria',          hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2, onTree: true },
   mill:     { name: 'Moinho',            hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2 },
   // Doca (Era II): em terra, encostada na água grande (ver FISH); treina o Barco de pesca (e recebe a comida dele) e a Galé.
-  dock:     { name: 'Doca',              hp: 600,  size: 3, cost: { wood: 120 }, buildTime: 25, age: 2, drop: true, train: ['fishboat', 'galley', 'siegeship'], max: 3, dock: true },
+  dock:     { name: 'Doca',              hp: 600,  size: 3, cost: { wood: 120 }, buildTime: 25, age: 2, drop: true, train: ['fishboat', 'galley', 'transport', 'siegeship'], max: 3, dock: true },
   // Torre de vigia (Era II): não ataca; enxerga longe (ver WATCH) e avisa quando inimigos chegam perto.
   watch:    { name: 'Torre de vigia', short: 'Vigia', hp: 270, size: 1, cost: { wood: 80, stone: 25 }, buildTime: 16, age: 2 },
   // Posto avançado (Era II): mini base longe da Base: recebe todos os recursos e treina Aldeão (ver OUTPOST). Não dá população.
@@ -501,6 +504,10 @@ export const CITY_TECHS = {
     desc: 'As Galés de guerra viram Galeaças: 240 de vida, 15 de dano, alcance 7 (as que já existem também). O preço não muda.' },
   cannonship: { name: 'Navio-canhão', short: 'Navio-canhão', at: 'dock', icon: 'cannonship', age: 5, time: 70, cost: { food: 400, wood: 300, gold: 300 },
     desc: 'As Catapultas navais viram Navios-canhão: 220 de vida, +150 em prédios, alcance 8 (as que já existem também). O preço não muda.' },
+  transport2: { name: 'Transporte grande', short: 'Transp. grande', at: 'dock', icon: 'transport2', age: 4, time: 50, cost: { food: 250, wood: 250 },
+    desc: 'Os Transportes levam 20 lugares em vez de 10 e têm 220 de vida (os que já existem também). O preço não muda.' },
+  transport3: { name: 'Nau de transporte', short: 'Nau', at: 'dock', icon: 'transport3', age: 5, time: 60, cost: { food: 400, wood: 400, gold: 150 }, needs: 'transport2',
+    desc: 'Os Transportes levam 30 lugares e têm 320 de vida (os que já existem também). O preço não muda.' },
   mon_abund_1: { name: 'Colheita farta', short: 'Colheita', at: 'mon_abund', icon: 'richvein', age: 5, time: 90, cost: { food: 2000, wood: 2000, stone: 2000, gold: 2000 },
     desc: 'Coleta mais 10% rápida e o Monumento passa a render 0,25 de cada recurso por segundo.' },
   mon_abund_2: { name: 'Celeiros do reino', short: 'Celeiros', at: 'mon_abund', icon: 'windmill', age: 5, time: 90, cost: { food: 3000, wood: 3000, stone: 3000, gold: 3000 }, needs: 'mon_abund_1',
@@ -545,7 +552,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { transport: 7, fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
@@ -559,7 +566,7 @@ export const BUILD_TABS = {
 export const BUILD_TIPS = {
   house: '+5 de população.',
   farm: 'Comida sem fim, 1 fazendeiro por vez. Replanta sozinha por 60 de madeira.',
-  dock: 'Em terra, encostada na água grande (mar ou lago de 60+ casas). Treina Barcos de pesca, que levam comida dos cardumes, Galés, os navios de guerra, e na Era IV a Catapulta naval.',
+  dock: 'Em terra, encostada na água grande (mar ou lago de 60+ casas). Treina Barcos de pesca, que levam comida dos cardumes, Galés, os navios de guerra, na Era III o Transporte e na Era IV a Catapulta naval.',
   mill: 'As Fazendas coladas nele são colhidas mais rápido.',
   sawmill: 'Vai em cima de 4 árvores em quadrado, que passam a render o triplo de madeira.',
   store: 'Recebe recursos e faz as pesquisas de coleta.',
@@ -624,7 +631,17 @@ export const SIEGE_SHIP = {
     { name: 'Navio-canhão',    hp: 220, dmg: 14, vsBuilding: 150, rng: 8, cd: 5,   spd: 1.6 },
   ],
 };
-export const SHIPS = { galley: GALLEY, siegeship: SIEGE_SHIP };
+// Transporte: cap = lugares (máquina de cerco ocupa `siegeRoom`, o resto 1)
+export const TRANSPORT = {
+  techs: ['transport2', 'transport3'],
+  tiers: [
+    { name: 'Transporte',        hp: 140, dmg: 0, rng: 0, cd: 1, spd: 2.0, cap: 10 },
+    { name: 'Transporte grande', hp: 220, dmg: 0, rng: 0, cd: 1, spd: 2.1, cap: 20 },
+    { name: 'Nau de transporte', hp: 320, dmg: 0, rng: 0, cd: 1, spd: 2.2, cap: 30 },
+  ],
+  siegeRoom: 3, reach: 2.7, wait: 40, every: 0.15,   // reach = casas para subir a bordo; wait = s esperando quem falta; every = s por unidade embarcando ou descendo
+};
+export const SHIPS = { galley: GALLEY, siegeship: SIEGE_SHIP, transport: TRANSPORT };
 // Pesca: só em água grande (mar: ligada à borda do mapa, ≥ minSea casas; lago ou rio fechado: ≥ minLake). Cardume finito que
 // nasce a shoreMin–shoreMax casas da margem e rebrota em outro lugar depois de um tempo sorteado (regrow).
 export const FISH = { minSea: 20, minLake: 60, perFish: 45, capPer48: 8, shoreMin: 2, shoreMax: 7, regrow: [60, 180], regrowNursery: [40, 120], bigAmount: 450, carry: 20,

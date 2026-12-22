@@ -138,7 +138,7 @@ function lineFree(ax, ay, bx, by, team) {
 }
 
 // Ordem direta do jogador (ou da IA): vale até o fim, sem limite de perseguição nem volta ao posto
-export function ordered(u) { u.auto = false; u.post = null; u.resume = null; u.hunting = false; }
+export function ordered(u) { u.auto = false; u.post = null; u.resume = null; u.hunting = false; u.boardId = 0; }
 // Ordem de mover dada em combate ou com a unidade ferida = retirada: sem alerta por um tempo
 export function markRetreat(u) {
   if (u.state === 'attack' || G.time - (u.lastHit ?? -99) < STANCE.retreatHit) u.noAlert = G.time + STANCE.retreat;

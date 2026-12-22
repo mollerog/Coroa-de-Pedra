@@ -80,6 +80,7 @@ function startGame(level) {
   if (!spect && !tut) clearSave();
   resetToasts();
   if (note) toast(note, 2, true);
+  if (!spect && (MAP_TYPES[G.map.type] || {}).isles) toast('Ilhas: o inimigo está do outro lado do mar. Para chegar lá, faça uma Doca e, na Era III, um Transporte', 1);
   app.speed = 1;
   cam.zoom = view.w < 700 ? 0.85 : 1;
   goHome();

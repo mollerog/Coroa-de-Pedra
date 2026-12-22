@@ -4,6 +4,7 @@
 //     valem também para as que já existem. Números em GALLEY (config.js).
 //   - Catapulta naval -> Navio-canhão (V): cerco. Só mira ao alcance, prédio
 //     primeiro; sem postura, como a máquina de cerco de terra (SIEGE_SHIP).
+//   - Transporte (Era III): desarmado, leva tropa (transporte.js).
 //   - Só anda na água (caminho de waterPath, em pesca.js). Mira sozinha:
 //     Galé inimiga, depois Barco de pesca; tropa e prédio na margem só se
 //     já estiverem ao alcance (não sai navegando atrás de quem está em terra).
@@ -15,6 +16,7 @@ import { DEF, GALLEY, MAP_SIZE, STANCE } from './config.js';
 import { G, tileIndex, inBounds, cityOn, shipStats } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { waterPath, waterBodies, freeWater } from './pesca.js';
+import { isTransport, updateTransport } from './transporte.js';
 import { ordered, markRetreat, faceTarget } from './movement.js';
 import { teamSees, stanceOf, isAggressive, damage, attackOf, shootArrow, shootSiege, splashAround } from './combat.js';
 import { toast } from './ui.js';
@@ -114,8 +116,18 @@ export function moveShips(ships, tx, ty, amove = false) {
   if (!moved && ships.length && ships[0].team === 0) toast('Navio só anda na água, e esse lugar não é alcançável por ela');
   return moved;
 }
+// Um navio até uma casa de água exata (Transporte encostando na margem)
+export function sailTo(u, x, y) {
+  const path = pathTo(u, (a, b) => a === x && b === y);
+  if (!path) return false;
+  markRetreat(u); ordered(u);
+  u.state = path.length ? 'move' : 'idle'; u.target = null; u.dockTo = null; u.amove = null; u.wpath = path;
+  return true;
+}
 export function attackWithShips(ships, target) {
-  for (const u of ships) { ordered(u); u.state = 'attack'; u.target = target; u.wpath = null; u.amove = null; u.dockTo = null; u.repathTimer = 0; }
+  for (const u of ships) {
+    if (isTransport(u)) continue;   // desarmado
+    ordered(u); u.state = 'attack'; u.target = target; u.wpath = null; u.amove = null; u.dockTo = null; u.repathTimer = 0; }
 }
 // Encosta na Doca (para se consertar)
 export function shipsToDock(ships, dock) {
@@ -144,7 +156,7 @@ export function shipTarget(u, radius) {
     const d = Math.hypot(o.x - u.x, o.y - u.y), boat = DEF[o.type].boat;
     if (d > (boat ? radius : rng + 0.2) || !teamSees(u.team, o.x, o.y)) continue;
     if (boat && d > rng + 0.2 && labelAt(o.x, o.y) !== mine) continue;   // barco noutra água: não há caminho
-    const r = isShip(o) ? 0 : boat ? 1 : o.type === 'villager' ? 3 : 2;
+    const r = isTransport(o) ? 0.5 : isShip(o) ? 0 : boat ? 1 : o.type === 'villager' ? 3 : 2;
     if (r < bestR || (r === bestR && d < bestD)) { best = o; bestR = r; bestD = d; }
   }
   if (best && !isSiegeShip(u)) return best;
@@ -204,7 +216,7 @@ function shipAttack(u, dt) {
     // batendo em prédio ou tropa e aparece um navio: vira para ele
     if (u.auto && !isSiegeShip(u) && !DEF[t.type].ship && u.lookAt !== undefined && G.time >= u.lookAt) {
       const e = shipTarget(u, s.rng + 0.2);
-      if (e && e !== t && DEF[e.type].ship) engageShip(u, e);
+      if (e && e !== t && DEF[e.type].ship && !isTransport(e)) engageShip(u, e);
     }
     if (u.lookAt === undefined || G.time >= u.lookAt) u.lookAt = G.time + 0.5;
     return;
@@ -231,6 +243,13 @@ function shipAttack(u, dt) {
 
 // ---------- a cada quadro (units.js) ----------
 export function updateShip(u, dt) {
+  if (isTransport(u)) {   // só navega, embarca, desembarca e se conserta
+    u.thinkTimer -= dt;
+    if (u.thinkTimer <= 0) { u.thinkTimer = 0.5; repair(u); }
+    if (u.state === 'move') { if (sail(u, dt)) u.state = 'idle'; } else { u.state = 'idle'; u.wpath = null; }
+    updateTransport(u, dt);
+    return;
+  }
   u.thinkTimer -= dt;
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
@@ -250,6 +269,7 @@ export function updateShip(u, dt) {
 }
 // Apanhou parada (ou marchando para lutar): revida, se o atirador for alcançável
 export function shipHit(u, source) {
+  if (isTransport(u)) return;
   const st = stanceOf(u);
   if (st === 'none' || dropped(u, source) || source.dead) return;
   const near = distanceTo(u, source) <= reachOf(u, source);

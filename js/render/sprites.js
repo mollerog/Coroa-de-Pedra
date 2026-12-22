@@ -495,6 +495,46 @@ function lateen(x, y, H, color, W, wind) {
   line(p[0] + W * 0.36, p[1] + 0.9, q[0] - W * 0.06, q[1] + 7, '#efe4c8', 2);
   line(p[0] - 1, p[1] + 1.4, q[0] + 1.4, q[1] - 2.4, '#5a3f26', 1.8);
 }
+// Transporte: casco largo e redondo, borda alta, sem arma; a carga aparece no convés (mais cheio, mais cabeças).
+//   0 Transporte: barcaça de um mastro   1 Transporte grande: dois mastros   2 Nau: casco alto com castelos e dourado
+const CARGO_HULLS = [{ L: 24, h: 10, wood: '#9a7346', oars: 4 }, { L: 28, h: 12, wood: '#86603a', oars: 5 }, { L: 32, h: 15, wood: '#6f4c2e', oars: 5 }];
+function drawTransport(u, color, tier) {
+  const { L, h, wood, oars } = CARGO_HULLS[tier], id = u.id || 0, t = G.time, near = cam.zoom >= 0.7, wind = Math.sin(t * 1.4 + id) * 0.8;
+  shipWater(u, L);
+  ctx.translate(0, Math.sin(t * 1.4 + id) * 0.6);
+  const lit = shade(wood, 1.2), mid = shade(wood, 0.95), dark = shade(wood, 0.6);
+  // porão aberto entre a borda de trás e a da frente
+  poly([[-L, -h - 4], [L - 3, -h - 5], [L + 3, -h - 6], [L - 2, -h + 1], [-L + 2, -h + 2]], '#5a4027');
+  line(-L, -h - 4, L + 2, -h - 6, lit, 2);
+  if (tier === 0) mast(-3, -h, 30, color, 20, wind, false);
+  else if (tier === 1) { mast(-11, -h, 33, color, 19, wind, true); mast(11, -h, 29, color, 17, wind, true); }
+  else { mast(-13, -h, 36, color, 20, wind, true); mast(8, -h, 39, color, 23, wind, true); lateen(25, -h, 24, color, 12, wind); }
+  // carga: cabeças em fila, na cor do time (de longe, só os vultos)
+  const n = Math.min(9, Math.ceil((u.cargo ? u.cargo.length : 0) / 3 + 0.4 * !!(u.cargo && u.cargo.length)));
+  for (let k = 0; k < n; k++) { const x = -L + 9 + k * (L * 2 - 18) / 8, y = -h - 0.5 - (k % 2) * 1.6; ctx.fillStyle = color; ctx.fillRect(x - 2, y - 4, 4, 5); circle(x, y - 5.6, 1.9, k % 3 ? '#b9bec4' : SKIN); }
+  // castelo de popa (e de proa na Nau)
+  const S = [4, 7, 11][tier];
+  poly([[-L - 1, -h - 1], [-L + 8, -h], [-L + 8, -h - S], [-L - 2, -h - S - 2]], mid); poly([[-L - 2, -h - S - 2], [-L + 8, -h - S], [-L + 7, -h - S - 2.4], [-L - 1, -h - S - 4]], lit);
+  if (tier === 2) {
+    poly([[L - 9, -h], [L + 1, -h - 1], [L + 3, -h - 9], [L - 9, -h - 7]], mid); poly([[L - 9, -h - 7], [L + 3, -h - 9], [L + 1, -h - 11], [L - 8, -h - 9]], lit);
+    for (const x of [-L + 1, -L + 4.4]) { ctx.fillStyle = '#ffdf8a'; ctx.fillRect(x, -h - 8, 2, 3); }
+  }
+  // costado bojudo: três tábuas e a faixa do time
+  poly([[-L - 1, -h - 1], [L - 2, -h + 0.5], [L + 4, -h - 5], [L + 2.4, -2], [L - 4, 2.6], [-L + 6, 3.4], [-L + 0.6, 0]], mid);
+  poly([[-L - 1, -h - 1], [L - 2, -h + 0.5], [L + 4, -h - 5], [L + 3.6, -h - 1.6], [L - 2, -h + 4], [-L - 0.6, -h + 2.4]], lit);
+  poly([[-L + 0.4, -2.4], [L + 2, -2.4], [L - 4, 2.6], [-L + 6, 3.4], [-L + 0.6, 0]], dark);
+  poly([[-L - 0.6, -h + 2.6], [L - 2, -h + 4.2], [L + 3.4, -h - 1], [L + 3.2, -h + 0.8], [L - 2, -h + 6.4], [-L - 0.4, -h + 4.6]], color);
+  if (tier === 2) line(-L, -h + 5.6, L - 2, -h + 7.4, '#d8b25a', 1.1);
+  for (const x of [-L + 9, -2, L - 11]) line(x, -h + 0.6, x + 0.5, 2.4, dark, 1.2);
+  shipOars(u, L, oars, u.walking ? t * 4 + id : 0.6, near);
+  if (near) { const x = -L + 3, y = -h - S - 3; ctx.fillStyle = color; ctx.fillRect(x - 1.6, y - 5, 3.4, 5); circle(x, y - 6.6, 1.7, SKIN); }   // timoneiro
+  sternFlag(L, h + S, color, id);
+}
+function drawTransportFar(color, tier) {   // de longe: casco comprido e as velas
+  const { L, h, wood } = CARGO_HULLS[tier];
+  ctx.fillStyle = wood; ctx.fillRect(-L, -h - 2, L * 2 + 3, h + 4);
+  for (let k = 0; k <= tier; k++) { const x = tier ? -L + 6 + k * (L * 2 - 24) / tier : -9; ctx.fillStyle = '#efe4c8'; ctx.fillRect(x, -h - 26, 14, 20); ctx.fillStyle = color; ctx.fillRect(x, -h - 19, 14, 7); }
+}
 function drawSiegeShipFar(color, tier) {   // de longe: casco, vela na popa e a máquina
   const { L, h, wood } = SIEGE_HULLS[tier];
   ctx.fillStyle = wood; ctx.fillRect(-L, -h, L * 2 + 3, h + 1);
@@ -531,7 +571,8 @@ export function drawUnit(u) {
   if (UNITS[u.type].ship) {
     if (u.face < 0) ctx.scale(-1, 1);
     const c = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], tier = u.tier ?? shipTier(u.team, u.type);
-    if (u.type === 'siegeship') (far ? drawSiegeShipFar(c, tier) : drawSiegeShip(u, c, tier));
+    if (u.type === 'transport') (far ? drawTransportFar(c, tier) : drawTransport(u, c, tier));
+    else if (u.type === 'siegeship') (far ? drawSiegeShipFar(c, tier) : drawSiegeShip(u, c, tier));
     else if (far) drawGalleyFar(c, tier); else drawGalley(u, c, tier);
     ctx.restore(); return;
   }

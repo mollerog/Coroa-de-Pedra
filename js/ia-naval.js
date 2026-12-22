@@ -6,6 +6,9 @@
 //     sua. Num mar isolado, só pesca. O Difícil manda 1 Galé olhar o mar.
 //   - Sua Doca está noutro mar perto dela? Faz uma 2ª Doca lá.
 //   - Normal defende os barcos e a Doca; o Difícil também caça e ataca.
+//   - Bases em ilhas separadas (mapa Ilhas): da Era III em diante faz Transporte,
+//     embarca o grupo de ataque, desembarca numa praia longe das suas torres e
+//     luta até o fim (não há volta). Ver landing(), chamada por enemy.js.
 //   - Era IV, Difícil: com 3 Galés, até 2 navios de cerco contra prédio seu
 //     que dê para acertar da água (mesmo que você não tenha navio nenhum).
 // Chamado uma vez por decisão da IA (think, em enemy.js). Os tetos ficam em
@@ -13,11 +16,12 @@
 // =====================================================================
 import { BUILDINGS, CITY_TECHS, DEF, MAP_SIZE, UNITS } from './config.js';
 import { G, aiOf, canAfford, pay, tileIndex, inBounds } from './state.js';
-import { distanceTo, findPath } from './pathfinding.js';
+import { distanceTo, findPath, landAt, sameLand } from './pathfinding.js';
 import { createFoundation, canPlace, queueUnit, startCity, cityDone, cityBusy, ageOf } from './buildings.js';
 import { startBuild } from './units.js';
 import { waterBodies, dropAtDock, freeWater } from './pesca.js';
-import { isShip, isSiegeShip, moveShips, attackWithShips, shipsToDock, shotSpots } from './navio.js';
+import { isTransport, boardUnits, boarders, landAtPoint, loadOf, capOf, roomOf, shores } from './transporte.js';
+import { isShip as anyShip, isSiegeShip, moveShips, attackWithShips, shipsToDock, shotSpots } from './navio.js';
 import { aiKnows, aiSees, aiSeenTile } from './intel.js';
 import { MAP_TYPES } from './map.js';
 import { toast } from './ui.js';
@@ -26,6 +30,10 @@ const DOCK_REACH = 30;    // até quantas casas da Base ela procura lugar para a
 const DOCK_RETRY = 20;    // s entre buscas que não acharam lugar
 const GUARD = 14;         // navio seu a esta distância da Doca ou de um barco dela = invasão
 const LOST = 150;         // s sem fazer Galé depois de ver o mar dominado
+const isShip = u => anyShip(u) && !isTransport(u);   // navio de guerra
+const keepOf = team => G.buildings.find(b => b.team === team && DEF[b.type].base && !b.dead);
+// As duas Bases estão em terras separadas pela água?
+export const overseas = () => { const a = keepOf(0), b = keepOf(1); return !!a && !!b && !sameLand(a, b); };
 const seaMap = () => !!(G.map && MAP_TYPES[G.map.type] && MAP_TYPES[G.map.type].sea);
 
 // Água (rótulo) em que uma Doca encosta
@@ -87,9 +95,9 @@ export function naval(ctx, team, pickBuilders, peaceful) {
     }
   }
   const mine = G.units.filter(u => u.team === team && DEF[u.type].boat);
-  const all = { boats: mine.filter(u => !isShip(u)), ships: mine.filter(u => isShip(u) && !isSiegeShip(u)), sieges: mine.filter(isSiegeShip) };
+  const all = { boats: mine.filter(u => !isShip(u)), ships: mine.filter(u => isShip(u) && !isSiegeShip(u)), sieges: mine.filter(isSiegeShip), lifts: mine.filter(isTransport) };
   const queued = t => docks.reduce((n, b) => n + b.queue.filter(q => q === t).length, 0);
-  all.nBoats = all.boats.length + queued('fishboat'); all.nShips = all.ships.length + queued('galley'); all.nSieges = all.sieges.length + queued('siegeship');
+  all.nBoats = all.boats.length + queued('fishboat'); all.nShips = all.ships.length + queued('galley'); all.nSieges = all.sieges.length + queued('siegeship'); all.nLifts = all.lifts.length + queued('transport');
   for (const [water, dock] of waters) front(ctx, team, dock, water, all, foeDocks.filter(b => waterOf(b) === water), spare, peaceful);
 }
 
@@ -120,10 +128,13 @@ function front({ d }, team, dock, water, all, foeDocks, spare, peaceful) {
   const lost = sea.lostUntil > G.time;
 
   // Treino: pesca primeiro, depois Galés (sob ameaça, Galés primeiro)
-  const wantShips = contested ? plan.ships : plan.hunt && ageOf(team) >= 3 && !all.nShips ? 1 : 0;
+  const far = overseas();
+  const wantShips = contested ? plan.ships : (plan.hunt || (far && plan.ships)) && ageOf(team) >= (far ? 2 : 3) && !all.nShips ? 1 : 0;
+  const wantLifts = far && !peaceful && ageOf(team) >= UNITS.transport.age && G.units.filter(u => u.team === team && !DEF[u.type].boat && u.type !== 'villager' && u.type !== 'scout').length >= 4 ? plan.transports || 0 : 0;
   if (!dock.queue.length) {
     const needShip = !lost && all.nShips < wantShips, needBoat = !threat && !lost && all.nBoats < plan.boats && G.resources.some(r => r.type === 'fish' && here(r));
     if (shore.length && !threat && !lost && ships.length >= 3 && all.nSieges < plan.siege && spare(UNITS.siegeship.cost)) { if (queueUnit(dock, 'siegeship')) all.nSieges++; }   // com 3 Galés de escolta
+    else if (!threat && all.nLifts < wantLifts && canAfford(UNITS.transport.cost, team)) { if (queueUnit(dock, 'transport')) all.nLifts++; }
     else if (needShip && (threat || !needBoat) && (threat ? canAfford(UNITS.galley.cost, team) : spare(UNITS.galley.cost))) { if (queueUnit(dock, 'galley')) all.nShips++; }
     else if (needBoat && spare(UNITS.fishboat.cost) && queueUnit(dock, 'fishboat')) all.nBoats++;
   }
@@ -135,6 +146,13 @@ function front({ d }, team, dock, water, all, foeDocks, spare, peaceful) {
   }
 
   if (sieges.length && !dock.cityResearch && !cityDone(team, 'cannonship') && !cityBusy(team, 'cannonship') && ageOf(team) >= CITY_TECHS.cannonship.age && spare(CITY_TECHS.cannonship.cost)) startCity(dock, 'cannonship');
+
+  // Transporte maior: quem joga para valer (Normal só o 2º nível)
+  if (all.lifts.length && plan.ships && !dock.cityResearch) for (const t of plan.hunt ? ['transport2', 'transport3'] : ['transport2']) {
+    if (cityDone(team, t) || cityBusy(team, t)) continue;
+    if (ageOf(team) >= CITY_TECHS[t].age && spare(CITY_TECHS[t].cost)) startCity(dock, t);
+    break;
+  }
 
   // Barco de pesca apanhando corre para a Doca
   for (const b of boats) if (G.time - (b.lastHit ?? -99) < 3 && b.bs !== 'back') dropAtDock(b, dock);
@@ -171,8 +189,8 @@ function front({ d }, team, dock, water, all, foeDocks, spare, peaceful) {
         return;
       }
     }
-    if (!contested && idle.length) { patrol(idle[0], water); return; }
   }
+  if ((plan.hunt || far) && !peaceful && !contested && idle.length) { patrol(idle[0], water); return; }
   // Sem o que fazer: junta perto da Doca
   const away = [...idle, ...sieges.filter(s => s.state === 'idle' && !s.navalRest)].filter(s => distanceTo(s, dock) > 7);
   if (away.length && G.time >= (sea.homeAt || 0)) { sea.homeAt = G.time + 30; moveShips(away, dock.x + 1, dock.y + 1, true); }
@@ -187,4 +205,69 @@ function patrol(u, water) {
     if (!aiSeenTile(x, y) && freeWater(x, y) && dd < bd) { bd = dd; best = [x, y]; }
   }
   if (best) moveShips([u], best[0], best[1], true);
+}
+
+// ---------- desembarque ----------
+const BOARD_WAIT = 45;     // s esperando o grupo subir
+const SAFE_SHORE = 9;      // casas das suas torres e da Base que a praia escolhida evita
+// Quantos lugares a IA tem livres agora em Transportes prontos (0 = não dá para atacar)
+export function liftRoom(team) {
+  const ai = aiOf(team);
+  if (ai.landing) return 0;
+  return G.units.filter(u => u.team === team && isTransport(u) && !loadOf(u) && u.hp > u.maxHp * 0.5).reduce((n, t) => n + capOf(t), 0);
+}
+// Começa: o grupo embarca. Devolve quantos vão (0 = não deu)
+export function startLanding(team, group, kind) {
+  const ai = aiOf(team), lifts = G.units.filter(u => u.team === team && isTransport(u) && !loadOf(u) && u.hp > u.maxHp * 0.5);
+  const left = [...group], ids = [];
+  for (const t of lifts) {
+    const part = [];
+    let room = capOf(t);
+    for (const u of [...left]) if (roomOf(u) <= room) { part.push(u); room -= roomOf(u); left.splice(left.indexOf(u), 1); }
+    if (part.length && boardUnits(part, t)) { ids.push(t.id); for (const u of part) u.embark = true; }
+  }
+  if (!ids.length) return 0;
+  ai.landing = { ids, kind, size: group.length - left.length, at: G.time, phase: 'board' };
+  return ai.landing.size;
+}
+// Praia: perto do prédio seu que ela conhece (senão, da sua Base), longe das suas torres, com um pouco de acaso
+function beach(t, team) {
+  const foe = 1 - team, keep = keepOf(foe), known = G.buildings.filter(b => b.team === foe && !b.wall && !b.gate && aiKnows(b));
+  if (!keep) return null;
+  const guns = known.filter(b => (DEF[b.type].rng || DEF[b.type].base) && b.progress >= 1), aims = known.length ? known : [keep];
+  const d = (b, x, y) => distanceTo({ x: x + 0.5, y: y + 0.5 }, b);
+  const list = shores(t, (x, y) => Math.min(...aims.map(b => d(b, x, y))) + guns.filter(b => d(b, x, y) < SAFE_SHORE).length * 12 + Math.random() * 6, landAt(keep.x + 1, keep.y + 1));
+  return list[0] || null;
+}
+// A cada decisão da IA. land(units) = enemy.js transforma quem desceu em atacante. Devolve true enquanto há travessia
+export function landing(team, center, land) {
+  const ai = aiOf(team), op = ai.landing;
+  // Quem já pôs o pé do outro lado ataca na hora
+  const home = landAt(center.x, center.y), ashore = G.units.filter(u => u.team === team && u.embark && !u.boardId && landAt(u.x, u.y) !== home && landAt(u.x, u.y) >= 0);
+  if (ashore.length) { for (const u of ashore) delete u.embark; land(ashore, op); }
+  if (!op) { for (const u of G.units) if (u.team === team && u.embark && !u.boardId) delete u.embark; return false; }
+  const lifts = G.units.filter(u => op.ids.includes(u.id));
+  if (op.phase === 'board') {
+    const waiting = lifts.reduce((n, t) => n + boarders(t).length, 0), aboard = lifts.reduce((n, t) => n + (t.cargo || []).length, 0);
+    if (waiting && G.time - op.at < BOARD_WAIT) return true;
+    for (const t of lifts) for (const u of boarders(t)) u.boardId = 0;
+    for (const u of G.units) if (u.team === team && u.embark) delete u.embark;   // quem não subiu volta para casa
+    op.phase = 'sail';
+    const spot = aboard >= op.size * 0.6 && lifts.length && beach(lifts[0], team);
+    for (const t of lifts) if (loadOf(t)) { if (!spot || !landAtPoint(t, ...spot.shore)) landAtPoint(t, Math.floor(center.x), Math.floor(center.y)); }   // sem gente ou sem praia: desce em casa
+    if (spot) {   // escolta: as Galés paradas vão junto
+      const escort = G.units.filter(u => u.team === team && isShip(u) && !isSiegeShip(u) && !u.navalRest && u.state === 'idle' && bodyAt(u.x, u.y) === bodyAt(lifts[0].x, lifts[0].y));
+      if (escort.length) moveShips(escort, ...spot.water, true);
+    }
+    return true;
+  }
+  if (lifts.some(t => loadOf(t) || t.unload)) {
+    for (const t of lifts) if (loadOf(t) && t.state === 'idle' && !t.unload) landAtPoint(t, Math.floor(center.x), Math.floor(center.y));
+    return true;
+  }
+  // Vazios: voltam para a Doca
+  const dock = G.buildings.find(b => b.team === team && b.type === 'dock' && b.progress >= 1 && !b.dead);
+  if (dock && lifts.length) shipsToDock(lifts, dock);
+  ai.landing = null;
+  return false;
 }

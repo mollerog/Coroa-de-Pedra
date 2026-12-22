@@ -106,6 +106,9 @@ export const MAP_TYPES = {
   // outra. Distâncias em CASAS (não em fração do mapa): nos três tamanhos as duas Bases têm o mesmo mar por perto.
   sea_coast: { name: 'Litoral', hint: 'mar perto das duas Bases: bom para navios', letter: 'T', sea: 'coast', beach: 2, lake: 0.005, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
   sea_peninsula: { name: 'Península', hint: 'terra em faixa, mar e ilhas', letter: 'N', sea: 'peninsula', beach: 3, lake: 0.012, islands: 0.66, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.66, stray: 0.008 },
+  // Ilhas: cada Base na sua ilha e, no mar entre elas, ilhas sem dono com ouro, pedra e frutas. As Bases NÃO se
+  // alcançam a pé: só com Transporte (js/transporte.js). Mais ouro e frutas em casa, porque não há meio do mapa para buscar.
+  sea_isles: { name: 'Ilhas', hint: 'cada Base na sua ilha: só se chega de Transporte', letter: 'I', sea: 'isles', isles: true, beach: 2, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.62, stray: 0.012, mid: [], midExtra: [], stone: [5, 0] },
 };
 export const DEFAULT_TYPE = 'lakes';
 
@@ -455,6 +458,35 @@ function coastAt(x, y, n, m) {
   return false;
 }
 
+// Ilhas. Tudo em casas, por tamanho de mapa: gap = de x + y = N − 1 (a diagonal livre) até a costa de cada ilha;
+// cut = quanto a ilha se afasta dos cantos livres; neutral = ilhas sem dono [distância do meio ao longo da diagonal
+// livre, em fração do caminho até o canto, raio]. (x, y) já na metade do Azul; n, m = ruído grosso e fino.
+const ISLES = {
+  1: { gap: 7, cut: 17, neutral: [[0.8, 4.8]] },
+  2: { gap: 19, cut: 31, neutral: [[0.8, 8], [0, 6.5]] },
+  4: { gap: 38, cut: 54, neutral: [[0.82, 13], [0.42, 9], [0, 13]] },
+};
+const isleSpots = s => ISLES[s].neutral.flatMap(([f, r]) => (f ? [1, -1] : [0]).map(k => { const c = (N - 1) / 2, d = k * f * (N - 1) / 2; return [c - d, c + d, r]; }));
+function isleAt(s, x, y, n, m) {   // terra?
+  const I = ISLES[s], w = (n - 0.5) * 7 * Math.sqrt(s) + (m - 0.5) * 3;
+  for (const [cx, cy, r] of isleSpots(s)) if (Math.hypot(x - cx, y - cy) < r * (1 + (m - 0.5) * 0.35 + (n - 0.5) * 0.2)) return true;
+  if (N - 1 - (x + y) < I.gap + w * 0.7) return false;
+  if (Math.min(Math.hypot(x, N - 1 - y), Math.hypot(N - 1 - x, y)) < I.cut + w * 0.8) return false;
+  return s === 1 || Math.min(x, y) >= 1 + n * 3.5 * Math.sqrt(s) || distToBase(x, y) < 12;   // nos maiores, mar também por trás
+}
+// Recursos das ilhas: um segundo ouro e frutas em casa, e as ilhas sem dono (as do meio valem mais: servem aos dois)
+function isleResources(rnd, s) {
+  const at = f => Math.round(f * N), pair = (t, x, y, n) => placePair(rnd, t, x, y, n);
+  pair('gold', at(0.17), at(0.48), 4); pair('berry', at(0.38), at(0.29), 5);
+  if (s > 1) { pair('gold', at(0.46), at(0.17), 5); pair('stone', at(0.3), at(0.4), 4); pair('berry', at(0.14), at(0.33), 5); }
+  if (s > 2) { pair('gold', at(0.33), at(0.33), 6); pair('gold', at(0.13), at(0.3), 5); pair('stone', at(0.45), at(0.26), 4); pair('berry', at(0.25), at(0.45), 5); }
+  for (const [cx, cy, r] of isleSpots(s)) {
+    if (cx > cy) continue;   // a espelhada vem junto
+    const half = cx === cy ? 0.5 : 1, k = r > 10 ? 1.6 : 1, x = Math.round(cx), y = Math.round(cy), n = v => Math.max(2, Math.round(v * half * k));
+    pair('gold', x - 1, y - 1, n(5)); pair('stone', x + 1, y + 1, n(4)); pair('berry', x, y, n(3));
+  }
+}
+
 // Mar solto: sorteia 1 a 3 trechos. Canto = só os cantos livres (esquerda e direita da tela);
 // lado = trecho de uma das 4 bordas, que nunca chega à ponta onde fica uma Base.
 function planFreeSea(rnd) {
@@ -583,6 +615,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
         continue;
       }
       if (T.sea === 'coast') { if (distToBase(x, y) > 10 && coastAt(x, y, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; } continue; }
+      if (T.isles) { if (distToBase(x, y) > 10 && !isleAt(s, sx, sy, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; } continue; }
       let u = (sx + 0.5) / N, v = (sy + 0.5) / N;
       if (u + v > 1) { u = 1 - u; v = 1 - v; }   // Livre: a forma do Vermelho é a do Azul girada, só o ruído é outro
       if (distToBase(x, y) > 10 && seaAt(T.sea, u, v, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; }
@@ -652,14 +685,19 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
       for (let i = 0; i < N * N; i++) if (riv[i]) { G.tile[i] = 1; G.blocked[i] = 1; }
     }
     const seen = new Uint8Array(N * N), q = [PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2];
-    seen[tileIndex(q[0], q[1])] = 1;
+    if (T.isles) {   // ficam as duas ilhas das Bases (separadas) e as sem dono com 20+ casas; ilhota menor vira mar
+      const c = components(i => G.tile[i] !== 1), mine = c.id[tileIndex(q[0], q[1])], foe = c.id[tileIndex(ENEMY_KEEP[0] + 1, ENEMY_KEEP[1] + 1)];
+      if (mine === foe) return false;
+      c.list.forEach((l, k) => { if (k !== mine && k !== foe && l.length < 20) for (const i of l) { G.tile[i] = 1; G.blocked[i] = 1; } });
+      q.length = 0;
+    } else seen[tileIndex(q[0], q[1])] = 1;
     for (let h = 0; h < q.length; h += 2) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const x = q[h] + dx, y = q[h + 1] + dy;
       if (!inBounds(x, y) || seen[tileIndex(x, y)] || G.tile[tileIndex(x, y)] === 1) continue;
       seen[tileIndex(x, y)] = 1; q.push(x, y);
     }
-    if (!seen[tileIndex(ENEMY_KEEP[0] + 1, ENEMY_KEEP[1] + 1)]) return false;   // as Bases não se alcançam a pé
-    for (let i = 0; i < N * N; i++) if (!seen[i] && G.tile[i] !== 1) { G.tile[i] = 1; G.blocked[i] = 1; }
+    if (!T.isles && !seen[tileIndex(ENEMY_KEEP[0] + 1, ENEMY_KEEP[1] + 1)]) return false;   // as Bases não se alcançam a pé
+    if (!T.isles) for (let i = 0; i < N * N; i++) if (!seen[i] && G.tile[i] !== 1) { G.tile[i] = 1; G.blocked[i] = 1; }
     // ilhas pequenas no mar (decoração por ora: sem barco de transporte ninguém chega; sem árvore nem recurso)
     if (T.islands) {
       const isleNoise = makeNoise(rnd, 9 * s), isle = [], seaNow = computeSea();
@@ -740,12 +778,13 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     }
     if (k < km) for (const [type, x0, y0, n] of T.midExtra || [['gold', 37, 10, 5], ['berry', 25, 17, 5]]) placePair(rnd, type, bx * 48 + x0, by * 48 + y0, n);
   }
+  if (T.isles) isleResources(rnd, s);
   addStone(rnd, T);   // por último: o resto do mapa sai igual ao de antes da pedra
 
   addBuilding('keep', ...PLAYER_KEEP, 0, 1);
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
-  if (!findPath(PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2, camp)) return false;
-  if (T.river || T.relief || T.sea) {   // rio, relevo e mar: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
+  if (!T.isles && !findPath(PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2, camp)) return false;
+  if (T.river || T.relief || (T.sea && !T.isles)) {   // rio, relevo e mar: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
     const seen = new Uint8Array(N * N), q = [[PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2]];
     let achou = false;
     seen[tileIndex(q[0][0], q[0][1])] = 1;

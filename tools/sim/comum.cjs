@@ -44,7 +44,7 @@ async function abrir(browser, { semente, mapa, tipo }) {
 
 // Roda `partidas` partidas (semente, semente+1, ...) com no máximo `paralelo` ao mesmo tempo
 // letra do tipo de mapa no código (vazio = Lagos)
-const TIPO_LETRA = { '': '', lakes: '', plains: 'A-', desert: 'D-', river: 'R-', hills: 'H-', sea_coast: 'T-', sea_edge: 'S-', sea_free: 'M-', sea_corner: 'C-', sea_side: 'B-', sea_strait: 'E-', sea_peninsula: 'N-' };
+const TIPO_LETRA = { '': '', lakes: '', plains: 'A-', desert: 'D-', river: 'R-', hills: 'H-', sea_coast: 'T-', sea_isles: 'I-', sea_edge: 'S-', sea_free: 'M-', sea_corner: 'C-', sea_side: 'B-', sea_strait: 'E-', sea_peninsula: 'N-' };
 async function rodar({ partidas, paralelo, semente, mapa, tipo }, jogar) {
   if (!((tipo || '') in TIPO_LETRA)) throw new Error('--tipo: ' + Object.keys(TIPO_LETRA).filter(Boolean).join(', '));
   if (!LETRA[mapa]) throw new Error('--mapa tem que ser 48, 96 ou 192');

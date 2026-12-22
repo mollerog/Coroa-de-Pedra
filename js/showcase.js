@@ -103,7 +103,7 @@ const RECURSOS = [
   { d: -16, par: 1, itens: [['gold', 'Ouro'], ['stone', 'Pedra']].flatMap(([tipo, n]) => EST.map(([nm, amount]) => ({ tipo, amount, t: `${n} B`, t2: nm }))) },
   { d: -20, par: 0, itens: [...FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas A', t2: nm })), { tipo: 'stump', t: 'Toco', t2: 'árvore cortada' }] },
   { d: -32, par: 0, itens: [['cheio', 350], ['médio', 200], ['quase no fim', 60]].map(([nm, amount]) => ({ tipo: 'fish', amount, t: 'Cardume', t2: nm })) },
-  ...[['galley', -37], ['siegeship', -54]].map(([navio, d]) => ({ d, par: 0, passo: 6, itens: [0, 1].flatMap(team => SHIPS[navio].tiers.map((g, tier) => ({ navio, tier, team, t: g.name, t2: team ? 'Vermelho' : 'Azul' }))) })),
+  ...[['galley', -37], ['siegeship', -54], ['transport', -60]].map(([navio, d]) => ({ d, par: 0, passo: 6, itens: [0, 1].flatMap(team => SHIPS[navio].tiers.map((g, tier) => ({ navio, tier, team, t: g.name, t2: team ? 'Vermelho' : 'Azul' }))) })),
   { d: -24, par: 1, itens: FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas B', t2: nm })) },
   // Caça (v0.94.0): parado, andando e correndo/atacando de cada bicho, e a carcaça fresca e estragando
   { d: -44, par: 0, itens: [['deer', 'Veado'], ['boar', 'Javali'], ['wolf', 'Lobo']].flatMap(([a, n]) => [['parado', 'idle', 1], ['andando', 'walk', 1], ['correndo', 'run', -1]].map(([nm, modo, face]) => ({ tipo: 'animal', a, modo, face, t: n, t2: nm }))) },

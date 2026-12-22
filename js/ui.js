@@ -3,6 +3,7 @@
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
 import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES } from './config.js';
+import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats } from './state.js';
 import { initFog, fogView, fogOn } from './fog.js';
 import { setExplore } from './explorar.js';
@@ -49,7 +50,7 @@ function morph(el, src, deep = true) {
   }
   while (a.length > b.length) el.removeChild(el.lastChild);
 }
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', champion: 'Campeões', royalknight: 'Cavaleiros reais' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -282,6 +283,8 @@ function mainActions() {
     const on = scouts.every(u => u.explore);
     list.push({ id: 'explore', icon: 'scout', tile: true, cls: on ? 'on' : '', label: on ? 'Parar' : 'Explorar', sub: on ? 'explorando' : 'sozinho', title: on ? 'Parar de explorar sozinho (X)' : 'Explorar sozinho: revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base (X)' });
   }
+  const loaded = units.filter(u => isTransport(u) && loadOf(u));
+  if (loaded.length) list.push({ id: 'unload', icon: 'transport', tile: true, cls: 'main', label: 'Desembarcar', sub: loaded.length > 1 ? `${loaded.length} navios` : `${loadOf(loaded[0])} a bordo`, title: 'Encosta na margem mais perto e todos descem. Para escolher o lugar, toque em terra.' });
   const stancers = units.filter(canStance);
   if (stancers.length) {
     const first = stanceKey(stancers[0]), mixed = stancers.some(u => stanceKey(u) !== first);
@@ -407,6 +410,7 @@ function onActionClick(e) {
     case 'stance': cycleStance(); break;
     case 'convclass': setConvClass(arg); break;
     case 'explore': toggleExplore(); break;
+    case 'unload': G.selection.filter(u => u.kind === 'u' && u.team === 0 && isTransport(u) && loadOf(u)).forEach(t => landAtPoint(t, Math.floor(t.x), Math.floor(t.y))); break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
       if (overMax(0, arg)) { toast(`Limite de ${BUILDINGS[arg].max} ${BUILDINGS[arg].name} por jogador`); return; }
@@ -548,6 +552,11 @@ function singleSelectionHtml(e) {
     const t = G.tech[e.team];
     const atk = u.ship ? shipStats(e.team, e.type).dmg : u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
     const stats = u.siege ? ` · ataque ${u.ship ? atk : u.dmg} (+${u.ship ? shipStats(e.team, e.type).vsBuilding : u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}${e.cvReady > G.time ? ` · descansando ${Math.ceil(e.cvReady - G.time)} s` : ''}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor && !u.boat ? ' · armadura ' + t.armor : ''}` : '';
+    if (isTransport(e)) {   // quem está a bordo
+      const by = {}; for (const c of e.team ? [] : e.cargo || []) by[c.type] = (by[c.type] || 0) + 1;
+      const aboard = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? PLURAL[t] : UNITS[t].name}`).join(', ');
+      return `${head}<small>${stateText(e)}${e.team ? '' : ` · ${loadOf(e)} de ${capOf(e)} lugares${aboard ? ': ' + aboard : ' · selecione a tropa e toque nele para embarcar'}`}</small>`;
+    }
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
     return `${head}<small>${e.builder ? 'Encarregado · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }
@@ -583,6 +592,7 @@ function singleSelectionHtml(e) {
 // Estado da unidade em palavras, separando as fases da coleta/obra
 function stateText(u) {
   if (u.type === 'fishboat') return { idle: 'Parado', go: 'Indo ao cardume', fish: `Pescando (${u.carry}/${fishCarry(u.team)})`, back: `Levando ${u.carry} de comida à Doca`, mv: 'Navegando' }[u.bs || 'idle'];
+  if (isTransport(u)) { const n = boarders(u).length; if (u.unload) return u.state === 'move' ? 'Levando a tropa' : 'Desembarcando'; if (n) return `Esperando ${n} para embarcar`; }
   if (UNITS[u.type].ship && u.state === 'move') return u.dockTo ? 'Indo à Doca se consertar' : 'Navegando';
   if (u.state === 'gather') {
     if (u.phase === 'drop') return `Levando ${u.carry} de ${RESOURCE_NAMES[u.carryType]}`;

@@ -3,7 +3,7 @@
 // =====================================================================
 import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp, aiOf, shipStats, shipTier } from './state.js';
-import { distanceTo, findPath } from './pathfinding.js';
+import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
 import { elevAt, hasRelief } from './relief.js';
@@ -35,7 +35,8 @@ export function teamSees(team, x, y) {
 
 // Barco fica na água: quem está em terra só mira nele se já estiver ao alcance (não há caminho até lá,
 // e a tropa ficaria parada na margem). Prédio (pos sem type) atira pelo próprio alcance; a Galé navega (navio.js).
-const outOfReach = (pos, o) => !!DEF[o.type].boat && !!pos.type && !DEF[pos.type].ship && Math.hypot(o.x - pos.x, o.y - pos.y) > rangeOf(pos) + 0.2;
+// O mesmo vale para quem está noutra ilha.
+const outOfReach = (pos, o) => !!pos.type && !DEF[pos.type].ship && (!!DEF[o.type].boat || !sameLand(pos, o)) && Math.hypot(o.x - pos.x, o.y - pos.y) > rangeOf(pos) + 0.2;
 
 // Está sendo convertida por um Sacerdote deste time (conversao.js renova a marca): a luta automática poupa
 export const spared = (team, o) => o.spBy === team && o.spUntil > G.time && o.hp <= o.maxHp * CONVERT.spare;
@@ -145,6 +146,7 @@ export function nearestBuilding(u, radius) {
   for (const b of G.buildings) {
     if (b.team === u.team || b.dead || b.wall || b.gate || b.walkable || !canSee(b)) continue;
     const d = distanceTo(u, b);
+    if (d > rangeOf(u) + 0.2 && !sameLand(u, b)) continue;   // noutra ilha
     if (d < bestD) { bestD = d; best = b; }
   }
   return best;

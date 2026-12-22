@@ -5,7 +5,7 @@
 // =====================================================================
 import { STANCE, DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed, monBonus } from './state.js';
-import { distanceTo } from './pathfinding.js';
+import { distanceTo, sameLand } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget, stanceOf, engage, rangeOf, nearestBuilding } from './combat.js';
 import { removeResource, kill } from './entities.js';
@@ -93,7 +93,7 @@ const inMelee = o => G.units.some(e => e.team !== o.team && !e.dead && isFighter
 function healTarget(u) {
   let best = null, bestScore = 1e9;
   for (const o of G.units) {
-    if (o === u || o.team !== u.team || o.dead || o.hp >= o.maxHp || DEF[o.type].boat) continue;   // navio se conserta na Doca
+    if (o === u || o.team !== u.team || o.dead || o.hp >= o.maxHp || DEF[o.type].boat || !sameLand(u, o)) continue;   // navio se conserta na Doca
     if (u.healSkip && u.healSkip.id === o.id && G.time < u.healSkip.until) continue;   // não deu para chegar há pouco
     const d = Math.hypot(o.x - u.x, o.y - u.y);
     if (d > HEAL_LOOK || (DEF[u.type].priest && inMelee(o))) continue;   // Sacerdote não entra na briga para curar
@@ -145,7 +145,7 @@ const deepIsFree = (b, u) => b.progress >= 1 && !b.dead && minersAt(b, u) < DEEP
 export function findFreeDeep(pos, u, radius = RESOURCE_SEARCH_RADIUS, type = 'deepmine') {
   let best = null, bestD = radius;
   for (const b of G.buildings) {
-    if (b.type !== type || b.team !== u.team || !deepIsFree(b, u)) continue;
+    if (b.type !== type || b.team !== u.team || !deepIsFree(b, u) || !sameLand(u, b)) continue;
     const d = Math.hypot(b.x + 1 - pos.x, b.y + 1 - pos.y);
     if (d < bestD) { bestD = d; best = b; }
   }
@@ -200,7 +200,7 @@ export function startGather(u, resource) {
 function nearestDropOff(u) {
   let best = null, bestD = 1e9;
   for (const b of G.buildings) {
-    if (b.team !== u.team || b.progress < 1 || !BUILDINGS[b.type].drop) continue;
+    if (b.team !== u.team || b.progress < 1 || !BUILDINGS[b.type].drop || !sameLand(u, b)) continue;
     const d = distanceTo(u, b);
     if (d < bestD) { bestD = d; best = b; }
   }
@@ -219,7 +219,7 @@ export function findNextResource(u, type) {
   }
   let best = null, bestScore = 1e9;
   for (const r of G.resources) {
-    if (r.type !== type || (u.skip && u.skip.has(r))) continue;
+    if (r.type !== type || (u.skip && u.skip.has(r)) || !sameLand(u, r)) continue;
     const d = Math.hypot(r.x + 0.5 - home.x, r.y + 0.5 - home.y);
     if (d > RESOURCE_SEARCH_RADIUS) continue;
     let busy = 0;
@@ -241,7 +241,7 @@ function farResource(u, home, type) {
   const enemy = G.buildings.filter(b => b.team === 1);
   let best = null, bestScore = 1e9;
   for (const r of G.resources) {
-    if (r.type !== type || (u.skip && u.skip.has(r)) || !tileSeen(r.x, r.y)) continue;
+    if (r.type !== type || (u.skip && u.skip.has(r)) || !tileSeen(r.x, r.y) || !sameLand(u, r)) continue;
     const d = Math.hypot(r.x + 0.5 - home.x, r.y + 0.5 - home.y);
     if (d > FAR_GATHER_RADIUS || enemy.some(b => Math.hypot(b.x + b.size / 2 - r.x, b.y + b.size / 2 - r.y) < 10)) continue;
     const score = d + (exposed(r) ? 0 : 4);
@@ -254,7 +254,7 @@ function farResource(u, home, type) {
 export function findFreeFarm(pos, u) {
   let best = null, bestD = RESOURCE_SEARCH_RADIUS;
   for (const b of G.buildings) {
-    if (b.type !== 'farm' || b.team !== u.team || !farmIsFree(b, u)) continue;
+    if (b.type !== 'farm' || b.team !== u.team || !farmIsFree(b, u) || !sameLand(u, b)) continue;
     const d = Math.hypot(b.x + 1 - pos.x, b.y + 1 - pos.y);
     if (d < bestD) { bestD = d; best = b; }
   }
@@ -279,7 +279,7 @@ function farmToHelp(u) {
   const home = u.home || u;
   let best = null, bestD = RESOURCE_SEARCH_RADIUS + 4;
   for (const b of G.buildings) {
-    if (b.team !== u.team || b.type !== 'farm' || b.progress >= 1 || b.dead) continue;
+    if (b.team !== u.team || b.type !== 'farm' || b.progress >= 1 || b.dead || !sameLand(u, b)) continue;
     if (G.units.filter(v => v.state === 'build' && v.target === b).length >= 2) continue;
     const d = Math.hypot(b.x + 1 - home.x, b.y + 1 - home.y);
     if (d < bestD) { bestD = d; best = b; }
@@ -444,7 +444,7 @@ export function startBuild(u, building) {
 // prefere quem está parado ou coletando a quem está em outra obra
 export function sendRepair(b, max = 3) {
   const busy = G.units.filter(u => u.team === b.team && u.type === 'villager' && u.state === 'build' && u.target === b).length;
-  const free = G.units.filter(u => u.team === b.team && u.type === 'villager' && !u.dead && !(u.state === 'build' && u.target === b))
+  const free = G.units.filter(u => u.team === b.team && u.type === 'villager' && !u.dead && !(u.state === 'build' && u.target === b) && sameLand(u, b))
     .map(u => [u, Math.hypot(u.x - b.x - b.size / 2, u.y - b.y - b.size / 2) + (u.state === 'build' ? 30 : 0)])
     .sort((p, q) => p[1] - q[1]).slice(0, Math.max(0, max - busy)).map(p => p[0]);
   free.forEach(u => startBuild(u, b));
@@ -516,7 +516,7 @@ function repair(u, b, dt) {
 
 // Terminou (obra ou conserto): procura outra por perto, senão volta ao que fazia
 function afterWork(u) {
-  const next = priorityOf(u.team) || queuedBuild(u) || nextFoundation(u) || (u.builder ? builderJob(u) : null);
+  const next = priorityHere(u) || queuedBuild(u) || nextFoundation(u) || (u.builder ? builderJob(u) : null);
   if (next) { u.target = next; u.path = null; return; }
   resumeJob(u);
 }
@@ -535,7 +535,7 @@ export function builderJob(u) {
   let best = null, bestScore = 1e9;
   for (const b of mine) {
     const found = b.progress < 1, hurt = b.progress >= 1 && b.hp < b.maxHp * 0.98;
-    if (!found && !hurt) continue;
+    if ((!found && !hurt) || !sameLand(u, b)) continue;
     if (!inArea(b) || !safe(b)) continue;
     if (hurt && !canAfford({ wood: 1 }, u.team)) continue;
     const score = distanceTo(u, b) + (taken(b) ? 30 : 0) + (hurt ? 5 : 0) - (b.priority && found ? 100 : 0);
@@ -556,12 +556,13 @@ const NEXT_BUILD_RADIUS = 8;
 // Obra prioritária (botão Prioridade na fundação): uma por time; quem fica
 // livre de obra vai para ela antes da fila e da obra mais perto
 export const priorityOf = team => G.buildings.find(b => b.priority && b.team === team && !b.dead && b.progress < 1) || null;
+const priorityHere = u => { const b = priorityOf(u.team); return b && sameLand(u, b) ? b : null; };   // obra noutra ilha não chama quem está nesta
 export function setPriority(b, on) {
   for (const o of G.buildings) if (o.team === b.team) delete o.priority;
   if (!on) return 0;
   b.priority = true;
   // quem está em outra obra (não conserto) vem agora; a antiga volta para a fila dele
-  const movers = G.units.filter(u => u.team === b.team && u.type === 'villager' && u.state === 'build' && u.target !== b && u.target && u.target.progress < 1);
+  const movers = G.units.filter(u => u.team === b.team && u.type === 'villager' && u.state === 'build' && u.target !== b && u.target && u.target.progress < 1 && sameLand(u, b));
   movers.forEach(u => startBuild(u, b));
   const already = G.units.filter(u => u.team === b.team && u.state === 'build' && u.target === b).length;
   // ninguém construindo: chama até 3 aldeões (os mais perto)
@@ -569,11 +570,11 @@ export function setPriority(b, on) {
 }
 
 function nextFoundation(u) {
-  const p = priorityOf(u.team);
+  const p = priorityHere(u);
   if (p) return p;
   let best = null, bestD = NEXT_BUILD_RADIUS;
   for (const b of G.buildings) {
-    if (b.team !== u.team || b.progress >= 1 || b.dead) continue;
+    if (b.team !== u.team || b.progress >= 1 || b.dead || !sameLand(u, b)) continue;
     const d = distanceTo(u, b);
     if (d < bestD) { bestD = d; best = b; }
   }

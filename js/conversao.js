@@ -10,6 +10,7 @@
 // =====================================================================
 import { DEF, UNITS, CONVERT, CONVERT_CLASSES, baseConvertTime } from './config.js';
 import { G, cityOn, aiTeam } from './state.js';
+import { sameLand } from './pathfinding.js';
 import { reach, faceTarget, ordered } from './movement.js';
 import { teamSees, endFight, isFighter, kiteAway } from './combat.js';
 import { toast } from './ui.js';
@@ -58,7 +59,7 @@ function pickTarget(p) {
   for (const t of G.units) {
     if (t.team === p.team || !convertible(t) || !inClass(p, t)) continue;
     const d = dist(p, t);
-    if (d > CONVERT.look || !teamSees(p.team, t.x, t.y)) continue;
+    if (d > CONVERT.look || !teamSees(p.team, t.x, t.y) || (d > DEF[p.type].rng && !sameLand(p, t))) continue;
     if (p.cvSkip && p.cvSkip.id === t.id && G.time < p.cvSkip.until) continue;
     if (d > DEF[p.type].rng && !covered(p, t)) continue;
     if (G.units.some(o => o !== p && o.team === p.team && o.state === 'convert' && o.target === t) || orderedKill(p.team, t)) continue;

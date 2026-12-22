@@ -4,7 +4,7 @@
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, HP_TECH, SHIPS, BASE_GAP, OUTPOST } from './config.js';
 import { isWall, isRamp } from './relief.js';
 import { isMonument, announceMonument } from './monumento.js';
-import { G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, shipStats } from './state.js';
+import { G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, shipStats, everyone } from './state.js';
 import { addBuilding, addUnit, kill } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild, applyTiers } from './units.js';
@@ -16,7 +16,7 @@ import { hint } from './dicas.js';
 import { dockProblem, launchTile } from './pesca.js';
 import { upgradeShips } from './navio.js';
 
-export const popUsed = (team = 0) => G.units.filter(u => u.team === team).length;
+export const popUsed = (team = 0) => everyone().filter(u => u.team === team).length;
 export const popCap = (team = 0) => cheat('pop', team) ? MAX_POP : Math.min(MAX_POP,
   G.buildings.reduce((sum, b) => sum + (b.team === team && b.progress >= 1 ? DEF[b.type].pop || 0 : 0), 0));
 
@@ -310,7 +310,7 @@ export function queueUnit(b, type) {
 }
 
 // Elites: no máximo ELITE.cap vivas por tipo e por time, contando quem ainda está na fila de qualquer prédio
-export const eliteCount = (team, type) => G.units.filter(u => u.team === team && u.type === type).length
+export const eliteCount = (team, type) => everyone().filter(u => u.team === team && u.type === type).length
   + G.buildings.reduce((n, p) => n + (p.team === team && !p.dead ? p.queue.filter(t => t === type).length : 0), 0);
 export const eliteCap = team => ELITE.cap + monBonus(team, 'eliteCap');   // Monumento da Guerra
 export const unitCap = (team, type) => UNITS[type].cap ?? (UNITS[type].elite ? eliteCap(team) : 0);   // 0 = sem limite (Sacerdote tem `cap` próprio)
@@ -745,9 +745,9 @@ function updateCity(b, dt) {
   if (r.tech === 'stockade') masonryHp(b.team);   // +40% de vida também nos postos que já existem
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
   // Lança longa / Barda: a vida extra vale também para quem já existe
-  if (r.tech === 'elitearmor') for (const u of G.units) if (u.team === b.team && DEF[u.type].elite) { const v = Math.round(DEF[u.type].hp * ELITE.hp); u.maxHp += v; u.hp += v; }   // Couraça: vale também para as que já existem
+  if (r.tech === 'elitearmor') for (const u of everyone()) if (u.team === b.team && DEF[u.type].elite) { const v = Math.round(DEF[u.type].hp * ELITE.hp); u.maxHp += v; u.hp += v; }   // Couraça: vale também para as que já existem
   for (const [type, s] of Object.entries(SHIPS)) if (s.techs.includes(r.tech)) upgradeShips(b.team, type, s.tiers[s.techs.indexOf(r.tech)].hp);
-  if (HP_TECH[r.tech]) { const [type, v] = HP_TECH[r.tech]; for (const u of G.units) if (u.team === b.team && u.type === type) { u.maxHp += v; u.hp += v; } }
+  if (HP_TECH[r.tech]) { const [type, v] = HP_TECH[r.tech]; for (const u of everyone()) if (u.team === b.team && u.type === type) { u.maxHp += v; u.hp += v; } }
   startNext(b);
   if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }
 }

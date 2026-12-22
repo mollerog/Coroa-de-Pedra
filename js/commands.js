@@ -3,13 +3,15 @@
 // para algum lugar (clique direito no PC, toque no chão no celular)
 // =====================================================================
 import { BUILDINGS, DEF } from './config.js';
-import { G, inBounds, oreOf, prefs } from './state.js';
+import { G, inBounds, tileIndex, oreOf, prefs } from './state.js';
 import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen, animalAtScreen } from './selection.js';
 import { huntOrder } from './fauna.js';
 import { moveUnits, ordered } from './movement.js';
 import { startConvert } from './conversao.js';
 import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep } from './units.js';
+import { isTransport, boardUnits, landAtPoint, loadOf } from './transporte.js';
+import { landAt } from './pathfinding.js';
 import { startFish, moveBoat, dropAtDock } from './pesca.js';
 import { isShip, moveShips, attackWithShips, shipsToDock } from './navio.js';
 
@@ -63,11 +65,24 @@ export function commandAt(sx, sy) {
   if (ships.length) {
     for (const u of ships) units.splice(units.indexOf(u), 1);
     G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: target && target.team === 1 ? '#ff5a48' : '#fff' });
-    if (target && target.team === 1) attackWithShips(ships, target);
+    // Transporte carregado e toque em terra: encosta ali perto e desembarca
+    const dry = G.tile[tileIndex(tx, ty)] !== 1, docking = target && target.kind === 'b' && target.team === 0 && target.type === 'dock' && target.progress >= 1;
+    if (dry && !docking) for (const t of ships.filter(u => isTransport(u) && loadOf(u))) { landAtPoint(t, tx, ty); ships.splice(ships.indexOf(t), 1); }
+    if (target && target.team === 1) { attackWithShips(ships, target); if (ships.some(isTransport)) moveShips(ships.filter(isTransport), tx, ty); }
     else if (target && target.kind === 'b' && target.team === 0 && target.type === 'dock' && target.progress >= 1) shipsToDock(ships, target);
     else moveShips(ships, tx, ty);
     if (!units.length) return true;
   }
+  // Tropa selecionada e toque num Transporte seu: embarca
+  const lift = unitAtScreen(sx, sy, 0);
+  if (lift && isTransport(lift)) {
+    G.effects.push({ kind: 'marker', x: lift.x, y: lift.y, t: 0, duration: 0.5, color: '#8fd3ff' });
+    boardUnits(units, lift);
+    return true;
+  }
+  // Outra ilha: a pé não dá
+  const here = landAt(units[0].x, units[0].y), there = landAt(tx, ty);
+  if (there >= 0 && here >= 0 && there !== here) toast('Tem água no caminho: leve a tropa num Transporte (Doca, Era III)');
   const healers = units.filter(u => DEF[u.type].heal);
   const villagers = units.filter(u => u.type === 'villager');
   const military = units.filter(u => u.type !== 'villager' && !DEF[u.type].heal);
@@ -106,6 +121,7 @@ export function commandAt(sx, sy) {
 
   // Inimigo: todos atacam (monge só vai junto)
   if (target && target.team === 1) {
+    if (there !== here && there >= 0 && here >= 0 && !units.some(u => DEF[u.type].rng > 1.5 && Math.hypot(u.x - wx, u.y - wy) <= DEF[u.type].rng + 3)) { moveUnits(units, tx, ty, prefs.formation); return true; }   // noutra ilha: vai até a margem
     units.filter(u => !DEF[u.type].heal).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
     follow(healers, tx, ty);
     return true;

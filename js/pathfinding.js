@@ -34,6 +34,29 @@ const sideOk = (i, team) => canWalk(i, team) || thin(i);
 // Peça de muralha/portão de outro time (pode ser quebrada)
 const breakable = (i, team) => { const o = G.objectAt[i]; return !!o && o.kind === 'b' && (o.wall || o.gate) && o.team !== team; };
 
+// Terra firme: casas ligadas a pé sem atravessar água (ponte liga). Duas ilhas = dois números; água = -1.
+// Sai do chão, sem olhar prédio nem recurso, e é refeito só quando o mapa muda.
+let land = null;
+function lands() {
+  if (land && land.tile === G.tile && land.n === MAP_SIZE) return land;
+  const N = MAP_SIZE, tile = G.tile, label = new Int16Array(N * N).fill(-1), q = [], sizes = [];
+  for (let s = 0; s < N * N; s++) {
+    if (tile[s] === 1 || label[s] >= 0) continue;
+    const id = sizes.length; let n = 0;
+    label[s] = id; q.push(s);
+    while (q.length) {
+      const i = q.pop(), x = i % N; n++;
+      for (const j of [x > 0 ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) if (j >= 0 && j < N * N && tile[j] !== 1 && label[j] < 0) { label[j] = id; q.push(j); }
+    }
+    sizes.push(n);
+  }
+  return land = { tile, n: N, label, sizes };
+}
+export const landAt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return inBounds(x, y) ? lands().label[tileIndex(x, y)] : -1; };
+const landOf = e => e.size ? landAt(e.x + e.size / 2, e.y + e.size / 2) : landAt(e.x, e.y);
+// Dá para ir de um ao outro sem barco? (na dúvida, com um deles na água, sim: quem chama decide)
+export const sameLand = (a, b) => { const p = landOf(a), q = landOf(b); return p < 0 || q < 0 || p === q; };
+
 export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1, breach = false) {
   sx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sx)));
   sy = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sy)));
@@ -47,6 +70,14 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
 
   // Já está no lugar: só anda até o centro da própria casa
   if (isGoal(sx, sy)) return [[sx, sy]];
+
+  // Do outro lado da água: nem procura (senão a busca varre a ilha inteira a cada tentativa)
+  const from = nearest ? -1 : landAt(sx, sy);
+  if (from >= 0) {
+    let ok = false;
+    for (let y = goal.y - 1; y <= goal.y + size && !ok; y++) for (let x = goal.x - 1; x <= goal.x + size; x++) if (isGoal(x, y) && landAt(x, y) === from) { ok = true; break; }
+    if (!ok) return null;
+  }
 
   // Tabelas reaproveitadas entre buscas: a marca da busca atual (gen) diz
   // se o valor da casa vale nesta busca; assim não é preciso limpar o mapa

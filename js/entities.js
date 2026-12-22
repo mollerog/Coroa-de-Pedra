@@ -8,6 +8,7 @@ import { G, tileIndex, cityOn, maxHpFor, shipStats } from './state.js';
 import { isWall } from './relief.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
 import { showEndScreen, toast } from './ui.js';
+import { sunk } from './transporte.js';
 import { isMonument, monumentFell } from './monumento.js';
 import { onAnimalDeath } from './fauna.js';
 
@@ -73,6 +74,7 @@ export function kill(e) {
   e.dead = true;
   if (e.kind === 'u') {
     G.units = G.units.filter(o => o !== e);
+    if (e.cargo) sunk(e);   // Transporte: leva junto quem está a bordo
   } else if (e.kind === 'a') {
     onAnimalDeath(e);   // caça: vira carcaça (fauna.js)
   } else if (e.kind === 'b') {
