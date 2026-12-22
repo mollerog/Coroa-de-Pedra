@@ -260,9 +260,9 @@ function olharPoses() {
 // Para guardar um: mantenha a função de desenho antiga, chamada por `b.look` em render/buildings.js, e some uma linha.
 const ANTIGOS = [
   { tipo: 'keep', look: 'caixas', nome: 'Castelo de blocos', versao: 'até a v0.107.0' },
-  { tipo: 'house', look: 'caixas', nome: 'Casa de blocos', versao: 'até a v0.108.0' },
-  { tipo: 'store', look: 'caixas', nome: 'Depósito de blocos', versao: 'até a v0.108.0' },
-  { tipo: 'farm', look: 'caixas', nome: 'Fazenda antiga', versao: 'até a v0.108.0' },
+  { tipo: 'house', look: 'caixas', nome: 'Casa de blocos', versao: 'até a v0.108.1' },
+  { tipo: 'store', look: 'caixas', nome: 'Depósito de blocos', versao: 'até a v0.108.1' },
+  { tipo: 'farm', look: 'caixas', nome: 'Fazenda antiga', versao: 'até a v0.108.1' },
   { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
 ];
 const D_ANTIGOS = [38, 47];   // fileiras à frente dos prédios: Azul e Vermelho
