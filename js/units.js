@@ -18,7 +18,8 @@ import { isMonument, announceMonument } from './monumento.js';
 import { updateScout } from './explorar.js';
 import { updateBoat } from './pesca.js';
 import { hunterJob, startHunt } from './fauna.js';
-import { updateConvert } from './conversao.js';
+import { updateConvert, priestThink, priestFlees, battleNear } from './conversao.js';
+import { updateShip } from './navio.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
@@ -29,6 +30,7 @@ export function updateUnit(u, dt) {
   if (u.hitFlash > 0) u.hitFlash -= dt;
   if (u.attackAnim > 0) u.attackAnim -= dt;
   if (u.type === 'fishboat') { updateBoat(u, dt); return; }   // barco: só anda na água (pesca.js)
+  if (DEF[u.type].ship) { updateShip(u, dt); return; }        // Galé (navio.js)
   if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
 
   // A cada 0,5 s, unidades militares paradas procuram inimigos por perto;
@@ -36,7 +38,8 @@ export function updateUnit(u, dt) {
   u.thinkTimer -= dt;
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
-    if (DEF[u.type].heal) healerThink(u);
+    if (DEF[u.type].priest && priestThink(u)) { /* converte, recua ou espera a tropa */ }
+    else if (DEF[u.type].heal) healerThink(u);
     else if (u.state === 'idle' && isFighter(u) && !u.explore) {
       // sua máquina de cerco: o que estiver ao alcance, prédio primeiro
       const st = stanceOf(u);
@@ -49,6 +52,8 @@ export function updateUnit(u, dt) {
       else if (u.raider) raid(u);
     } else if (isFighter(u) && !u.explore) lookForFight(u);
   }
+
+  if (DEF[u.type].priest && priestFlees(u, dt)) return;   // corpo a corpo chegando: recua
 
   switch (u.state) {
     case 'move':   updateMove(u, dt); break;
@@ -84,13 +89,14 @@ export function updateUnit(u, dt) {
 // Só procura sozinho quando está parado: uma ordem sua de andar vale.
 // ---------------------------------------------------------------------
 const HEAL_LOOK = 7;
+const inMelee = o => G.units.some(e => e.team !== o.team && !e.dead && isFighter(e) && Math.hypot(e.x - o.x, e.y - o.y) < 3);
 function healTarget(u) {
   let best = null, bestScore = 1e9;
   for (const o of G.units) {
-    if (o === u || o.team !== u.team || o.dead || o.hp >= o.maxHp) continue;
+    if (o === u || o.team !== u.team || o.dead || o.hp >= o.maxHp || DEF[o.type].boat) continue;   // navio se conserta na Doca
     if (u.healSkip && u.healSkip.id === o.id && G.time < u.healSkip.until) continue;   // não deu para chegar há pouco
     const d = Math.hypot(o.x - u.x, o.y - u.y);
-    if (d > HEAL_LOOK) continue;
+    if (d > HEAL_LOOK || (DEF[u.type].priest && inMelee(o))) continue;   // Sacerdote não entra na briga para curar
     const score = d - (1 - o.hp / o.maxHp) * 8 - (isFighter(o) ? 2 : 0);   // mais ferido e tropa primeiro
     if (score < bestScore) { bestScore = score; best = o; }
   }
@@ -101,7 +107,7 @@ function healerThink(u) {
   if (u.state !== 'idle') return;
   const t = healTarget(u);
   if (t) { u.state = 'heal'; u.target = t; u.path = null; return; }
-  if (u.raider) raid(u);   // inimigo: acompanha o ataque
+  if (u.raider && !(DEF[u.type].priest && battleNear(u))) raid(u);   // inimigo: acompanha o ataque (o Sacerdote não entra na briga)
 }
 
 function updateHeal(u, dt) {

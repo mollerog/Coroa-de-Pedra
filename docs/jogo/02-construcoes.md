@@ -59,9 +59,9 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Doca e pesca
 
-- **Doca**: Era II, 120 de madeira, 3×3, 600 de vida, 25 s de obra, no máximo 3. Vai em terra, encostada (lado a lado, sem contar as quinas) em **água grande** com pelo menos 3 casas de água livre em volta. Recebe comida (como Depósito) e treina o **Barco de pesca**.
+- **Doca**: Era II, 120 de madeira, 3×3, 600 de vida, 25 s de obra, no máximo 3. Vai em terra, encostada (lado a lado, sem contar as quinas) em **água grande** com pelo menos 3 casas de água livre em volta. Recebe comida (como Depósito) e treina o **Barco de pesca** e a **Galé** (navio de guerra, ver [03-unidades.md](03-unidades.md#galé)), que se conserta de graça parada ao lado dela.
 - **Água grande**: mar (água ligada à borda do mapa) com 20+ casas, ou lago/rio fechado com 60+ casas (`FISH` em `config.js`). Só nela nascem cardumes e só nela dá para construir Doca.
-- **Barco de pesca**: 60 de madeira, 12 s, 60 de vida, velocidade 2,0, 1 de população, visão 7. Só anda na água (busca de caminho própria em `js/pesca.js`), não luta (não há combate naval); tropa em terra só o ataca se ele estiver ao alcance dela, sem persegui-lo. Pesca 1 de comida a cada 0,5 s, carrega 20 e entrega na Doca; sozinho ele procura o cardume mais perto e repete. Ordens: clicar no cardume = pescar, na água = navegar, na Doca (com carga) = entregar; Parar o deixa parado.
+- **Barco de pesca**: 60 de madeira, 12 s, 60 de vida, velocidade 2,0, 1 de população, visão 7. Só anda na água (busca de caminho própria em `js/pesca.js`), não luta; tropa em terra só o ataca se ele estiver ao alcance dela, sem persegui-lo. Pesca 1 de comida a cada 0,5 s, carrega 20 e entrega na Doca; sozinho ele procura o cardume mais perto e repete. Ordens: clicar no cardume = pescar, na água = navegar, na Doca (com carga) = entregar; Parar o deixa parado.
 - **Cardume**: 350 de comida, finito, nasce a 2–7 casas da margem (em pares espelhados no começo), cerca de 1 por 45 casas de água grande (teto de 8, 16 e 32 por corpo d'água nos mapas 48, 96 e 192). Quando falta cardume, um novo surge em **outro** ponto da mesma água depois de 60 a 180 s (sorteado). A IA não pesca e não constrói Doca. Aldeão não pesca.
 - **Pesquisas da Doca**: Redes de linho, Casco largo e Velas de pano (ver `05-pesquisas.md`); cada uma muda o desenho do barco (rede a bordo, casco mais largo, vela maior com vela de proa) e a Doca ganha redes secando nas estacas. Também Viveiro (cercado de estacas ao lado do píer) e Pesca de arrasto (guincho e rede na popa do barco). Cardume é de todos: vale a pesquisa de quem a tiver (`fishTech`). O arrasto não muda os cardumes que já existem nem a velocidade de pesca. Barcos não se sobrepõem (v0.80.2).
 
@@ -147,7 +147,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - **Pré-requisito:** Ferreiro pronto (`req` em `BUILDINGS`).
 
 ### Templo
-- Era IV, exige a **Capela pronta**, no máximo 2. Treina o **Sacerdote** (converte inimigos). Não cura sozinho e ainda não tem pesquisas. A IA não constrói.
+- Era IV, exige a **Capela pronta**, no máximo 2. Treina o **Sacerdote** (converte inimigos). Não cura sozinho. Pesquisas: Fervor e Devoção (Era IV), Devoção II (Era V). Até 8 casas dele (e da Capela), converter uma unidade sua leva o dobro do tempo. A IA só constrói no Difícil e nos modos de teste.
 
 ### Cidadela
 - Era IV, máximo 1 por jogador. **Pré-requisito:** Quartel e Estábulo prontos (obra não conta; se faltar um, o botão diz qual). Lote **6×6** que nasce inteiro e bloqueado (como o terreno 4×4 da Base). O desenho ocupa o 4×4 do meio na Era IV (muro, 2 torres e menagem, com andaime e blocos no anel) e passa a ocupar o 6×6 todo na Era V, sozinho e sem custo (4 torres de canto, portaria e menagem de dois andares). Não atira nem dá população. A Cantaria reforça a vida dela como a das muralhas.

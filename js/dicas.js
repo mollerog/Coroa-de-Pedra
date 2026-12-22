@@ -42,6 +42,7 @@ const HINTS = {
   archery: { ...base, text: () => 'Campo de arqueiros pronto: treina Arqueiro (e Besteiro na Era III, forte contra cavalaria). Arqueiro agora sai daqui, não do Quartel.' },
   healer: { ...base, text: () => touch() ? 'Monge: selecione-o e toque numa tropa ferida para curar. Ele não luta: deixe atrás do exército.'
     : 'Monge: selecione-o e clique direito numa tropa ferida para curar. Ele não luta: deixe atrás do exército.' },
+  priest: { ...base, text: () => `Sacerdote: converte sozinho quem chega perto, atrás do seu exército; a tropa fere o alvo até a metade da vida e para. Selecione-o para escolher a classe (cavalaria, arqueiros...) ou ${touch() ? 'toque' : 'clique direito'} num inimigo para mandar converter aquele.` },
   stance: { ...base, prio: 3, valid: () => G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3,
     text: () => `Postura do exército: ${touch() ? 'selecione as tropas e use o botão Postura' : 'selecione as tropas e aperte V'}. Defensiva reage e volta ao posto; Agressiva persegue; Manter não sai do lugar; Sem ataque não luta sozinha. Tropa andando fica alerta e luta o que chegar perto.` },
   hunt: { ...base, prio: 3, text: () => touch() ? 'Veado à vista: selecione aldeões e toque no bicho para caçar. Eles trazem a carne sozinhos; um Depósito perto rende mais. Marque um aldeão como Caçador (botão Caçador) e ele caça sozinho.'
@@ -121,6 +122,7 @@ function look() {
   if (G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3) hint('stance');
   if (b.some(x => x.progress >= 1 && x.hp < x.maxHp * 0.75)) hint('damaged');
   if (G.units.some(u => u.team === 0 && u.type === 'healer')) hint('healer');
+  if (G.units.some(u => u.team === 0 && u.type === 'priest')) hint('priest');
   if (G.time > 45) hint('autosave');
 }
 

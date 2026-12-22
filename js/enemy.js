@@ -33,6 +33,7 @@ import { toast } from './ui.js';
 import { isMonument } from './monumento.js';
 import { updateIntel, aiKnows, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
 import { tileVisible } from './fog.js';
+import { naval } from './ia-naval.js';
 import { sfx } from './audio.js';
 
 const THINK_INTERVAL = 1;          // segundos entre decisões
@@ -151,13 +152,14 @@ function think(team, dt) {
 
   const d = limitsOf(ai);
   updateIntel();
+  if (!ai.sawPriest && Object.values(ai.intel.units).some(s => s.t === 'priest')) ai.sawPriest = true;   // lembra até o fim: pesquisa Devoção
   const mine = G.units.filter(u => u.team === ME);
   const ctx = {
     d, camp,
     center: { x: camp.x + camp.size / 2, y: camp.y + camp.size / 2 },
     villagers: mine.filter(u => u.type === 'villager'),
-    army: mine.filter(isFighter),
-    healers: mine.filter(u => u.type === 'healer'),
+    army: mine.filter(u => isFighter(u) && !UNITS[u.type].boat),   // as Galés têm o próprio comando (ia-naval.js)
+    healers: mine.filter(u => u.type === 'healer' || u.type === 'priest'),   // quem acompanha o exército sem lutar
     scouts: mine.filter(u => u.type === 'scout'),
     buildings: G.buildings.filter(b => b.team === ME),
   };
@@ -171,6 +173,7 @@ function think(team, dt) {
   if (!underAttack) economy(ctx);
   assignIdleVillagers(ctx);
   rebalanceVillagers(ctx);
+  naval(ctx, ME, pickBuilders, noAttack(d));
   trainUnits(ctx, underAttack);
   scouting(ctx);
   if (!underAttack) { gatherArmy(ctx); maybeAttack(ctx); }
@@ -254,6 +257,10 @@ function citadelWanted(ctx) {
   const { d, buildings } = ctx, has = t => buildings.some(b => b.type === t), done = t => buildings.some(b => b.type === t && b.progress >= 1);
   return !!d.elite && ageOf(ME) >= BUILDINGS.citadel.age && !has('citadel') && has('archery') && done('barracks') && done('stable');
 }
+// Templo: só quem tem `priests` (Difícil e Debug), na Era IV+, com Capela pronta e depois de começar a Cidadela
+function templeWanted({ d, buildings }) {
+  return !!d.priests && ageOf(ME) >= BUILDINGS.temple.age && buildings.some(b => b.type === 'chapel' && b.progress >= 1) && buildings.some(b => b.type === 'citadel') && !buildings.some(b => b.type === 'temple');
+}
 function stoneShort(ctx) {
   const { d, buildings, wantAge } = ctx, a = ageOf(ME), has = t => buildings.some(b => b.type === t);
   let need = 0;
@@ -263,6 +270,7 @@ function stoneShort(ctx) {
   if (a >= BUILDINGS.chapel.age && d.healers && !has('chapel')) need += BUILDINGS.chapel.cost.stone;
   if (a >= BUILDINGS.deepmine.age && !has('deepmine')) need += BUILDINGS.deepmine.cost.stone;
   if (citadelWanted(ctx)) need += BUILDINGS.citadel.cost.stone;   // Cidadela
+  if (templeWanted(ctx)) need += BUILDINGS.temple.cost.stone;   // Templo
   if (monumentWanted(ctx)) need += BUILDINGS.mon_abund.cost.stone;   // Monumento
   const t = towerWanted(ctx);
   if (t) need += BUILDINGS[t.type].cost.stone;
@@ -283,6 +291,7 @@ function assignIdleVillagers(ctx) {
   want.stone = stoneShort(ctx) > 0 ? 0.15 : 0;
   if (want.stone) for (const k of ['food', 'wood', 'gold']) want[k] *= 0.85;
   const count = { food: 0, wood: 0, gold: 0, stone: 0 };
+  if (G.fishOn) count.food += G.units.filter(u => u.team === ME && u.type === 'fishboat').length;   // barco de pesca vale por um aldeão na comida
   for (const u of villagers) if (u.state === 'gather' || u.job) count[GIVES[u.gatherType || u.job?.gatherType]]++;
 
   for (const u of idle) {
@@ -456,6 +465,9 @@ function manageBuildings(ctx) {
   if (citadelWanted(ctx) && (AI.res.gold || 0) >= BUILDINGS.citadel.cost.gold + 100 && (AI.res.stone || 0) >= BUILDINGS.citadel.cost.stone && canAfford(BUILDINGS.citadel.cost, ME)) {
     build('citadel', pickBuilders(villagers, 3), ctx);
   }
+  if (templeWanted(ctx) && (AI.res.gold || 0) >= BUILDINGS.temple.cost.gold + 100 && canAfford(BUILDINGS.temple.cost, ME)) {
+    build('temple', pickBuilders(villagers, 2), ctx);
+  }
   // Segundo quartel (só no Difícil)
   if (count('barracks') === 1 && villagers.length >= d.secondBarracksAt && canAfford(BUILDINGS.barracks.cost, ME) && !unfinished('barracks')) {
     build('barracks', pickBuilders(villagers, 2), ctx);
@@ -470,6 +482,7 @@ function manageBuildings(ctx) {
 const ECO_TECHS = ['wheelbarrow', 'plow', 'axe', 'mining'];
 // Pacote B: Normal faz as da Era III; Difícil também Carroça e Arco longo
 const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'rotation'], B_LATE = ['millstone', 'windmill', 'pitsaw', 'hydrosaw', 'galleries', 'richvein', 'cart', 'longbow', 'barding', 'counterweight', 'mortar'];
+const ELITE_TECHS = ['elitearmor', 'eliteblades'];   // Cidadela: só quem treina elites (`elite`)
 function economy(ctx) {
   const { d, villagers, buildings, center } = ctx, ai = AI;
   if (ageOf(ME) < 2 || !villagers.length) return;
@@ -484,7 +497,9 @@ function economy(ctx) {
   const mon = d.elite && buildings.find(b => isMonument(b) && b.progress >= 1);   // melhorias do Monumento, em ordem
   // Melhorias da Torre/Balista: só no Debug IAs (única IA que as constrói) e com 2 ou mais do tipo
   const ups = !easy && G.spectate && d.towers && d.maxTech ? Object.entries(TOWER_UP).filter(([ty]) => buildings.filter(b => b.type === ty && b.progress >= 1).length >= 2).flatMap(([, t]) => t.techs) : [];
-  const list = easy ? ['plow'] : [...ECO_TECHS, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
+  // Templo: Devoção se já viu Sacerdote seu; depois Fervor
+  const faith = d.priests ? [...(ai.sawPriest ? ['devotion', 'devotion2'] : []), 'fervor'] : [];
+  const list = easy ? ['plow'] : [...ECO_TECHS, ...faith, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(d.elite ? ELITE_TECHS : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
   for (const t of list) {
     if (cityDone(ME, t) || cityBusy(ME, t)) continue;
     const info = CITY_TECHS[t];
@@ -718,8 +733,8 @@ function trainUnits(ctx, underAttack) {
   if (!underAttack && citadelWanted(ctx) && ctx.homeArmy.length >= 4 && (AI.res.gold || 0) < BUILDINGS.citadel.cost.gold + 100) return;
   // Monumento querido e ainda sem recursos: segura o treino (com exército já grande, nunca sob ataque)
   if (!underAttack && monumentWanted(ctx) && ctx.homeArmy.length >= 8 && !canAfford(BUILDINGS[monumentType()].cost, ME)) return;
-  // Juntando comida/ouro para a Era II: segura o exército (se já tiver um pouco)
-  if (ctx.wantAge && !underAttack && ctx.homeArmy.length >= 2) return;
+  // Juntando recursos para a próxima era: segura o treino depois de ter `ageGuard` soldados em casa
+  if (ctx.wantAge && !underAttack && ctx.homeArmy.length >= d.ageGuard) return;
   const wanted = counterPick(d);
   for (const b of buildings) {
     if (b.progress < 1 || b.queue.length >= 1 || !['barracks', 'archery', 'stable'].includes(b.type)) continue;
@@ -750,7 +765,10 @@ function trainUnits(ctx, underAttack) {
   // Monges: 1 para cada 5 tropas, até o limite da dificuldade
   const chapel = buildings.find(b => b.type === 'chapel' && b.progress >= 1);
   const wantHealers = Math.min(d.healers, Math.floor(army.length / 5));
-  if (chapel && !chapel.queue.length && ctx.healers.length < wantHealers) queueUnit(chapel, 'healer');
+  if (chapel && !chapel.queue.length && ctx.healers.filter(u => u.type === 'healer').length < wantHealers) queueUnit(chapel, 'healer');
+  // Sacerdote (Templo, Era IV): com exército para protegê-lo e ouro de sobra
+  const temple = d.priests && buildings.find(b => b.type === 'temple' && b.progress >= 1);
+  if (temple && !temple.queue.length && army.length >= 6 && (AI.res.gold || 0) >= UNITS.priest.cost.gold + 50 && eliteCount(ME, 'priest') < d.priests) queueUnit(temple, 'priest');
   research(ctx);
 }
 
@@ -880,7 +898,7 @@ function maybeAttack(ctx) {
   // exigida). Viu seu exército longe da sua base? Aproveita (exige menos).
   let courage = d.courage;
   if (d.opportunist && intel.base && est.staleFor < 20) {
-    const far = Object.values(intel.units).some(s => s.t !== 'villager' && G.time - s.at < 20 && Math.hypot(s.x - intel.base.x, s.y - intel.base.y) > 16);
+    const far = Object.values(intel.units).some(s => s.t !== 'villager' && !UNITS[s.t].boat && G.time - s.at < 20 && Math.hypot(s.x - intel.base.x, s.y - intel.base.y) > 16);
     if (far) courage *= d.opportunist;
   }
   const pool = [...ready].sort((a, b) => (POWER[b.type] || 0) - (POWER[a.type] || 0)).slice(0, Math.min(avail, d.sendMax));

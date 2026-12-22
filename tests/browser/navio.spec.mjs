@@ -1,0 +1,148 @@
+// Galé (navio de guerra), melhorias na Doca, IA naval e o mapa Litoral.
+import { test, expect, comecar } from './fixtures.mjs';
+
+// Mapa Litoral de 48, sem IA, com uma Doca de cada lado na MESMA água; helpers em window.__n
+async function montar(jogo, { semente = 'P-J-T-1', nivel = 'normal' } = {}) {
+  await comecar(jogo, { nivel, semente });
+  return jogo.evaluate(async () => {
+    const [E, B, P, C, V, X] = await Promise.all(['entities', 'buildings', 'pesca', 'config', 'navio', 'commands'].map(m => import(`/js/${m}.js`)));
+    const G = window.game.G, N = G.map.size;
+    G.age = [4, 4]; G.fog.seen.fill(1); G.fog.on = false; G.units = G.units.filter(u => u.team !== 1); G.ai.thinkTimer = 1e9; G.aiVis.fill(1);
+    const w = P.waterBodies(), mar = w.list.filter(b => b.ok).sort((a, b) => b.size - a.size)[0];
+    const casas = mar.tiles.map(i => [i % N, Math.floor(i / N)]).filter(([x, y]) => P.freeWater(x, y) && w.dist[y * N + x] >= 3);
+    // duas casas de água funda a uma distância pedida
+    const par = d => { for (const a of casas) for (const b of casas) if (Math.abs(Math.hypot(a[0] - b[0], a[1] - b[1]) - d) < 0.6) return [a, b]; };
+    const galé = (c, t) => E.addUnit('galley', c[0] + 0.5, c[1] + 0.5, t);
+    const passa = s => { for (let i = 0; i < s * 10; i++) window.game.updateGame(0.1); };
+    const naAgua = u => G.tile[Math.floor(u.y) * N + Math.floor(u.x)] === 1;
+    window.__n = { E, B, P, C, V, X, w, mar, casas, par, galé, passa, naAgua, N };
+    return { casas: casas.length };
+  });
+}
+
+test('Doca pronta mostra os botões de treinar Barco e Galé e as melhorias', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const { E, B, passa } = window.__n, G = window.game.G, ui = await import('/js/ui.js');
+    let d = null;
+    for (let y = 0; y < 45 && !d; y++) for (let x = 0; x < 45; x++) if (B.placeProblem('dock', x, y, 0) === '') { d = E.addBuilding('dock', x, y, 0, 1); break; }
+    G.res = { food: 5000, wood: 5000, gold: 5000, stone: 5000 };
+    G.selection = [d]; ui.refreshActions(); ui.updateUI();
+    const ids = [...document.querySelectorAll('#actions [data-id], #actions button')].map(b => b.dataset.id || b.id || b.dataset.action || '').join(' ');
+    const texto = document.getElementById('actions').innerText;
+    const barco = B.queueUnit(d, 'galley'); passa(25);
+    const g = G.units.find(u => u.type === 'galley');
+    // melhoria: vale também para a que já existe
+    g.hp -= 30; g.lastHit = G.time + 999; const antes = [g.hp, g.maxHp];
+    B.startCity(d, 'wargalley'); passa(50);
+    return { texto, ids, barco, antes, depois: [g.hp, g.maxHp], nova: E.addUnit('galley', g.x, g.y, 0).maxHp, madeira: G.res.wood };
+  });
+  expect(r.texto).toMatch(/Barco/); expect(r.texto).toMatch(/Galé/); expect(r.texto).toMatch(/Redes/);
+  expect(r.antes).toEqual([80, 110]); expect(r.depois).toEqual([140, 170]); expect(r.nova).toBe(170);
+});
+
+test('Galé navega em grupo sem sair da água nem se sobrepor, e chega', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { V, casas, galé, passa, naAgua } = window.__n;
+    // 10 galés juntas numa ponta do mar, destino na outra
+    const a = casas[0], z = [...casas].sort((p, q) => Math.hypot(q[0] - a[0], q[1] - a[1]) - Math.hypot(p[0] - a[0], p[1] - a[1]))[0];
+    const inicio = [...casas].sort((p, q) => Math.hypot(p[0] - a[0], p[1] - a[1]) - Math.hypot(q[0] - a[0], q[1] - a[1])).slice(0, 10);
+    const g = inicio.map(c => galé(c, 0));
+    V.moveShips(g, z[0], z[1]);
+    let fora = 0;
+    for (let k = 0; k < 400; k++) { passa(0.1); if (g.some(u => !naAgua(u))) fora++; }
+    let min = 9; for (const u of g) for (const v of g) if (u !== v) min = Math.min(min, Math.hypot(u.x - v.x, u.y - v.y));
+    return { dist0: Math.hypot(z[0] - a[0], z[1] - a[1]), fora, min, longe: Math.max(...g.map(u => Math.hypot(u.x - z[0], u.y - z[1]))), paradas: g.filter(u => u.state === 'idle').length };
+  });
+  expect(r.dist0).toBeGreaterThan(15);
+  expect(r.fora).toBe(0);
+  expect(r.min).toBeGreaterThan(1.2);
+  expect(r.longe).toBeLessThan(10);
+  expect(r.paradas).toBe(10);
+});
+
+test('Galé caça Galé e Barco de pesca; em Manter não sai do lugar; em Sem ataque não atira', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, par, galé, passa } = window.__n, G = window.game.G, out = {};
+    const limpa = () => { G.units = G.units.filter(u => !['galley', 'fishboat'].includes(u.type)); };
+    const [a, b] = par(5.6);
+    let g = galé(a, 0), p = E.addUnit('fishboat', b[0] + 0.5, b[1] + 0.5, 1); p.manual = true;
+    passa(30); out.pesca = p.dead === true; limpa();
+    g = galé(a, 0); g.stance = 'hold'; p = E.addUnit('fishboat', b[0] + 0.5, b[1] + 0.5, 1); p.manual = true;
+    passa(10); out.manter = [p.hp === p.maxHp, Math.hypot(g.x - a[0] - 0.5, g.y - a[1] - 0.5) < 0.1]; limpa();
+    const [c, d] = par(3);
+    g = galé(c, 0); g.stance = 'none'; p = E.addUnit('fishboat', d[0] + 0.5, d[1] + 0.5, 1); p.manual = true;
+    passa(10); out.sem = p.hp === p.maxHp; limpa();
+    const x = galé(c, 0), y = galé(d, 1); passa(40); out.duelo = [x, y].filter(u => u.dead).length >= 1;
+    return out;
+  });
+  expect(r).toEqual({ pesca: true, manter: [true, true], sem: true, duelo: true });
+});
+
+test('Galé atira em tropa na margem; Lanceiro não trava mirando nela e Arqueiro revida', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, w, mar, galé, passa, P, N } = window.__n, G = window.game.G;
+    // casa de água a 3–4 casas de uma casa de terra livre
+    let agua, terra;
+    for (const i of mar.tiles) { const x = i % N, y = Math.floor(i / N); if (w.dist[i] !== 3 || !P.freeWater(x, y)) continue;
+      for (let j = y - 3; j <= y + 3 && !terra; j++) for (let k = x - 3; k <= x + 3; k++) if (k > 1 && j > 1 && k < N - 2 && j < N - 2 && !G.blocked[j * N + k] && !G.objectAt[j * N + k]) { agua = [x, y]; terra = [k, j]; break; }
+      if (terra) break; }
+    const g = galé(agua, 0), l = E.addUnit('soldier', terra[0] + 0.5, terra[1] + 0.5, 1);
+    passa(4); const lanceiro = { hp: l.hp, max: l.maxHp, estado: l.state, alvo: !!l.target };
+    G.units = G.units.filter(u => u !== l); g.target = null; g.state = 'idle';
+    const arq = E.addUnit('archer', terra[0] + 0.5, terra[1] + 0.5, 1); g.hp = g.maxHp; g.stance = 'none';
+    passa(8);
+    return { lanceiro, gale: g.hp < g.maxHp };
+  });
+  expect(r.lanceiro.hp).toBeLessThan(r.lanceiro.max);
+  expect(r.lanceiro.alvo).toBe(false);
+  expect(r.gale).toBe(true);
+});
+
+test('Galé parada na própria Doca se conserta fora de combate; longe dela, não', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, B, V, P, galé, casas, passa } = window.__n, G = window.game.G;
+    let d = null;
+    for (let y = 0; y < 45 && !d; y++) for (let x = 0; x < 45; x++) if (B.placeProblem('dock', x, y, 0) === '') { d = E.addBuilding('dock', x, y, 0, 1); break; }
+    const l = P.launchTile(d), longe = casas.filter(c => Math.hypot(c[0] - d.x, c[1] - d.y) > 10 && P.waterBodies().label[c[1] * 48 + c[0]] === P.waterBodies().label[l[1] * 48 + l[0]])[0];
+    const g = galé(longe, 0); g.hp = 20; passa(10); const la = g.hp;
+    V.shipsToDock([g], d); passa(60);
+    return { la, hp: g.hp, max: g.maxHp };
+  });
+  expect(r.la).toBe(20);
+  expect(r.hp).toBe(r.max);
+});
+
+test('IA no Litoral: faz Doca, pesca e, depois de ver sua Doca, faz Galés; fora do Mar, nada disso', async ({ jogo }) => {
+  test.setTimeout(120000);
+  const joga = async (semente) => {
+    await comecar(jogo, { nivel: 'hard', semente });
+    return jogo.evaluate(async () => {
+      const G = window.game.G, r = {};
+      G.units = G.units.filter(u => u.team !== 0 || u.type === 'villager');
+      const N = await import('/js/ia-naval.js'), B = await import('/js/buildings.js'), E = await import('/js/entities.js'), P = await import('/js/pesca.js');
+      G.buildings.find(b => b.team === 0).hp = G.buildings.find(b => b.team === 0).maxHp = 1e7;
+      const conta = t => G.units.filter(u => u.team === 1 && u.type === t).length;
+      for (let i = 0; i < 9000; i++) window.game.updateGame(0.1);
+      const d = G.buildings.find(b => b.team === 1 && b.type === 'dock');
+      r.doca = !!d; r.barcos = conta('fishboat'); r.antes = conta('galley');
+      if (d) {   // sua Doca na mesma água, vista por ela
+        const agua = N.waterOf(d), dist = [];
+        for (let y = 0; y < 45; y++) for (let x = 0; x < 45; x++) if (B.placeProblem('dock', x, y, 0, true) === '' && N.waterOf({ x, y, size: 3 }) === agua) dist.push([x, y]);
+        const [x, y] = dist[0]; E.addBuilding('dock', x, y, 0, 1); G.aiSeen.fill(1);
+        let max = 0;
+        for (let i = 0; i < 3000; i++) { window.game.updateGame(0.1); max = Math.max(max, conta('galley')); }
+        r.depois = max;
+      }
+      return r;
+    });
+  };
+  const mar = await joga('P-L-T-1');
+  expect(mar.doca).toBe(true); expect(mar.barcos).toBeGreaterThanOrEqual(1); expect(mar.depois).toBeGreaterThanOrEqual(2);
+  const lagos = await joga('P-J-5');
+  expect(lagos.doca).toBe(false); expect(lagos.barcos).toBe(0);
+});

@@ -102,6 +102,9 @@ export const MAP_TYPES = {
   sea_corner: { name: 'Canto', hint: 'mar nos dois cantos livres', letter: 'C', sea: 'corner', beach: 3, lake: 0.012, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
   sea_side: { name: 'Lateral', hint: 'mar nas bordas, largo ao fundo', letter: 'B', sea: 'side', beach: 3, lake: 0.012, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
   sea_strait: { name: 'Estreito', hint: 'duas baías quase se encontram', letter: 'E', sea: 'strait', beach: 3, lake: 0.012, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
+  // Litoral: dois mares iguais (giro de meia volta), cada um costeando uma borda desde perto de uma Base até perto da
+  // outra. Distâncias em CASAS (não em fração do mapa): nos três tamanhos as duas Bases têm o mesmo mar por perto.
+  sea_coast: { name: 'Litoral', hint: 'mar perto das duas Bases: bom para navios', letter: 'T', sea: 'coast', beach: 2, lake: 0.005, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.64, stray: 0.008 },
   sea_peninsula: { name: 'Península', hint: 'terra em faixa, mar e ilhas', letter: 'N', sea: 'peninsula', beach: 3, lake: 0.012, islands: 0.66, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.66, stray: 0.008 },
 };
 export const DEFAULT_TYPE = 'lakes';
@@ -438,6 +441,20 @@ function seaAt(kind, u, v, n, m) {
   return false;
 }
 
+// Litoral. s = casas ao longo da borda a partir da quina da Base mais perto; d = casas até a borda. O mar começa logo
+// depois da Base (COAST_START casas do centro dela), estreito, e alarga até a quina livre.
+const COAST_START = 10;
+function coastAt(x, y, n, m) {
+  const c = PLAYER_KEEP[0] + 2, wide = Math.min(30, 0.2 * N), w0 = Math.max(6, c - 7);
+  for (const [s, d] of [[y, x], [x, y], [N - 1 - y, N - 1 - x], [N - 1 - x, N - 1 - y]]) {
+    const t = (s - c - COAST_START) / (N - c - COAST_START);
+    if (t < 0) continue;
+    const w = w0 + (wide - w0) * sstep(0.05, 0.85, t);
+    if (d < Math.max(5, w * (1 + (n - 0.5) * 0.5)) + (m - 0.5) * 2.5) return true;
+  }
+  return false;
+}
+
 // Mar solto: sorteia 1 a 3 trechos. Canto = só os cantos livres (esquerda e direita da tela);
 // lado = trecho de uma das 4 bordas, que nunca chega à ponta onde fica uma Base.
 function planFreeSea(rnd) {
@@ -565,6 +582,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
         if (distToBase(x, y) > 10 && freeSeaAt(plan, (x + 0.5) / N, (y + 0.5) / N, coarse(x, y), fine(x, y))) { G.tile[i] = 1; G.blocked[i] = 1; }
         continue;
       }
+      if (T.sea === 'coast') { if (distToBase(x, y) > 10 && coastAt(x, y, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; } continue; }
       let u = (sx + 0.5) / N, v = (sy + 0.5) / N;
       if (u + v > 1) { u = 1 - u; v = 1 - v; }   // Livre: a forma do Vermelho é a do Azul girada, só o ruído é outro
       if (distToBase(x, y) > 10 && seaAt(T.sea, u, v, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; }

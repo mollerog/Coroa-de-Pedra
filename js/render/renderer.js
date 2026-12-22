@@ -6,7 +6,8 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, convertTime } from '../config.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT } from '../config.js';
+import { convertTime } from '../conversao.js';
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
@@ -68,6 +69,7 @@ export function render() {
   drawSilhouettes(list);
   drawPriorityMarks();
   drawMillLinks();
+  drawHolyGround();
   drawFog();
   drawRally();
   drawPlacementGhost();
@@ -239,6 +241,18 @@ function drawMillLinks() {
   }
 }
 
+// Templo ou Capela selecionados (ou sendo colocados): até onde vai a terra consagrada
+function drawHolyGround() {
+  const holy = t => t === 'temple' || t === 'chapel';
+  const sel = G.selection.length === 1 && G.selection[0];
+  let b = sel && sel.kind === 'b' && holy(sel.type) && sel.team === 0 && sel.progress >= 1 ? sel : null;
+  if (!b && holy(G.placing) && G.hover) { const [x, y] = ghostPosition(...G.hover); b = { x, y, size: DEF[G.placing].size }; }
+  if (!b) return;
+  const z = cam.zoom, [cx, cy] = worldToScreen(b.x + b.size / 2, b.y + b.size / 2), rx = CONVERT.ground * TILE_W / 2 * Math.SQRT2 * z;
+  ctx.strokeStyle = 'rgba(255,214,90,.75)'; ctx.lineWidth = 2 * z; ctx.setLineDash([9 * z, 6 * z]);
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, rx * TILE_H / TILE_W, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+}
+
 // Ponto de reunião do prédio selecionado: linha tracejada + bandeira
 function drawRally() {
   const b = G.selection.length === 1 && G.selection[0];
@@ -343,6 +357,7 @@ function drawConversions() {
     clearLift();
     ctx.strokeStyle = 'rgba(255,214,90,.7)'; ctx.lineWidth = 2 * z; ctx.setLineDash([5 * z, 4 * z]);
     ctx.beginPath(); ctx.moveTo(px, py - 30 * z); ctx.lineTo(tx, ty - 22 * z); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.ellipse(tx, ty, 15 * z, 7.5 * z, 0, 0, Math.PI * 2); ctx.stroke();   // anel no alvo
     const k = Math.min(1, p.cvT / convertTime(t)), w = 26 * z;
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(tx - w / 2 - 1, ty - 47 * z, w + 2, 6 * z);
     ctx.fillStyle = '#ffd65a'; ctx.fillRect(tx - w / 2, ty - 46 * z, w * k, 4 * z);
@@ -410,7 +425,7 @@ function drawHealthBars(list) {
     const color = e.team ? '#ff5a48' : '#6fdc6a';
     if (e.kind === 'u' && (selected || e.hp < e.maxHp)) {
       const [x, y] = worldToScreen(e.x, e.y);
-      bar(x, y - 33 * z, 20 * z, e.hp / e.maxHp, color);
+      bar(x, y - (DEF[e.type].ship ? 50 : 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
     }
     if (e.kind === 'a' && (selected || e.hp < e.maxHp)) {
       const [x, y] = worldToScreen(e.x, e.y);

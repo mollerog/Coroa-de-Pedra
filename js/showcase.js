@@ -12,7 +12,7 @@
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
 import { G, cam, app, view, tileIndex } from './state.js';
-import { BUILDINGS, setMapSize } from './config.js';
+import { BUILDINGS, GALLEY, setMapSize } from './config.js';
 import { generateMap } from './map.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
 import { addAnimal } from './fauna.js';
@@ -103,17 +103,21 @@ const RECURSOS = [
   { d: -16, par: 1, itens: [['gold', 'Ouro'], ['stone', 'Pedra']].flatMap(([tipo, n]) => EST.map(([nm, amount]) => ({ tipo, amount, t: `${n} B`, t2: nm }))) },
   { d: -20, par: 0, itens: [...FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas A', t2: nm })), { tipo: 'stump', t: 'Toco', t2: 'árvore cortada' }] },
   { d: -32, par: 0, itens: [['cheio', 350], ['médio', 200], ['quase no fim', 60]].map(([nm, amount]) => ({ tipo: 'fish', amount, t: 'Cardume', t2: nm })) },
+  { d: -37, par: 0, passo: 6, itens: [0, 1].flatMap(team => GALLEY.tiers.map((g, tier) => ({ tipo: 'galley', tier, team, t: g.name, t2: team ? 'Vermelho' : 'Azul' }))) },
   { d: -24, par: 1, itens: FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas B', t2: nm })) },
-  // Caça (v0.90.0): parado, andando e correndo/atacando de cada bicho, e a carcaça fresca e estragando
-  { d: -36, par: 0, itens: [['deer', 'Veado'], ['boar', 'Javali'], ['wolf', 'Lobo']].flatMap(([a, n]) => [['parado', 'idle', 1], ['andando', 'walk', 1], ['correndo', 'run', -1]].map(([nm, modo, face]) => ({ tipo: 'animal', a, modo, face, t: n, t2: nm }))) },
-  { d: -40, par: 0, itens: [['deer', 'Veado'], ['boar', 'Javali'], ['wolf', 'Lobo']].flatMap(([a, n]) => [['fresca', 0], ['estragando', 80], ['podre', 115]].map(([nm, rotT]) => ({ tipo: 'carcass', a, rotT, t: 'Carcaça: ' + n.toLowerCase(), t2: nm }))) },
+  // Caça (v0.94.0): parado, andando e correndo/atacando de cada bicho, e a carcaça fresca e estragando
+  { d: -44, par: 0, itens: [['deer', 'Veado'], ['boar', 'Javali'], ['wolf', 'Lobo']].flatMap(([a, n]) => [['parado', 'idle', 1], ['andando', 'walk', 1], ['correndo', 'run', -1]].map(([nm, modo, face]) => ({ tipo: 'animal', a, modo, face, t: n, t2: nm }))) },
+  { d: -48, par: 0, itens: [['deer', 'Veado'], ['boar', 'Javali'], ['wolf', 'Lobo']].flatMap(([a, n]) => [['fresca', 0], ['estragando', 80], ['podre', 115]].map(([nm, rotT]) => ({ tipo: 'carcass', a, rotT, t: 'Carcaça: ' + n.toLowerCase(), t2: nm }))) },
 ];
 function montarRecursos() {
   G.showcaseLabels = [];
   const c0 = C0 - 12;
-  for (const { d, par, itens } of RECURSOS) itens.forEach((it, k) => {
-    const m = (k - Math.floor(itens.length / 2)) * 3, x = Math.round(c0 + m + d), y = Math.round(c0 - m + d) + par;
-    if (it.tipo === 'stump') G.stumps.push([x, y]);
+  for (const { d, par, itens, passo = 3 } of RECURSOS) itens.forEach((it, k) => {
+    const m = (k - Math.floor(itens.length / 2)) * passo, x = Math.round(c0 + m + d), y = Math.round(c0 - m + d) + par;
+    if (it.tipo === 'galley') {   // navio de guerra: um por nível, na água
+      for (let j = y - 2; j <= y + 2; j++) for (let i = x - 2; i <= x + 2; i++) { const q = tileIndex(i, j); G.tile[q] = 1; G.blocked[q] = 1; }
+      const u = addUnit('galley', x + 0.5, y + 0.5, it.team); u.tier = it.tier; u.stance = 'none';
+    } else if (it.tipo === 'stump') G.stumps.push([x, y]);
     else if (it.tipo === 'animal') {
       const a = addAnimal(it.a, x + 0.5, y + 0.5, 0);
       a.face = it.face; a.walking = it.modo !== 'idle'; a.state = it.modo === 'run' ? 'chase' : 'idle'; if (it.modo === 'run') a.attackAnim = 0.15;

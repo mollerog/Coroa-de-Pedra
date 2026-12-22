@@ -11,6 +11,7 @@ import { moveUnits, ordered } from './movement.js';
 import { startConvert } from './conversao.js';
 import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep } from './units.js';
 import { startFish, moveBoat, dropAtDock } from './pesca.js';
+import { isShip, moveShips, attackWithShips, shipsToDock } from './navio.js';
 
 import { RESOURCE_SEARCH_RADIUS, DEEP_MINE } from './config.js';
 import { toast } from './ui.js';
@@ -30,6 +31,13 @@ function nearestBerry(near) {
 
 const GATHER_TYPE_BY_RESOURCE = { wood: 'tree', gold: 'gold', stone: 'stone', food: 'berry' };
 
+// Monges e Sacerdotes acompanham um ataque (não é retirada: o Sacerdote pode parar para converter)
+function follow(healers, tx, ty) {
+  if (!healers.length) return;
+  moveUnits(healers, tx, ty, prefs.formation);
+  healers.forEach(u => { u.noAlert = 0; });
+}
+
 export function commandAt(sx, sy) {
   if (G.spectate) return false;   // Debug IAs: você só assiste
   const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
@@ -48,6 +56,16 @@ export function commandAt(sx, sy) {
     if (target && target.kind === 'r' && target.type === 'fish') boats.forEach(u => startFish(u, target));
     else if (target && target.kind === 'b' && target.team === 0 && target.type === 'dock' && target.progress >= 1) boats.forEach(u => u.carry ? dropAtDock(u, target) : moveBoat(u, tx, ty));
     else boats.forEach(u => moveBoat(u, tx, ty));
+    if (!units.length) return true;
+  }
+  // Galés: atacam, vão à Doca se consertar ou navegam
+  const ships = units.filter(isShip);
+  if (ships.length) {
+    for (const u of ships) units.splice(units.indexOf(u), 1);
+    G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: target && target.team === 1 ? '#ff5a48' : '#fff' });
+    if (target && target.team === 1) attackWithShips(ships, target);
+    else if (target && target.kind === 'b' && target.team === 0 && target.type === 'dock' && target.progress >= 1) shipsToDock(ships, target);
+    else moveShips(ships, tx, ty);
     if (!units.length) return true;
   }
   const healers = units.filter(u => DEF[u.type].heal);
@@ -72,22 +90,24 @@ export function commandAt(sx, sy) {
     if (healers.length === units.length) return true;
   }
 
-  // Inimigo e Sacerdote: converte (se der); quem não é Sacerdote ataca
-  if (target && target.team === 1 && target.kind === 'u') {
+  // Inimigo com só Sacerdotes (e Monges) na seleção: converte. Junto do exército a ordem é de ataque:
+  // o Sacerdote vai atrás e converte outro por conta própria
+  if (target && target.team === 1 && target.kind === 'u' && healers.length === units.length) {
     const priests = healers.filter(u => DEF[u.type].priest);
     if (priests.length) {
       let why = '';
       priests.forEach(p => { why = startConvert(p, target) || why; });
       if (why) toast(why);
-      if (priests.length === units.length) return true;
+      const monks = healers.filter(u => !priests.includes(u));
+      if (monks.length) moveUnits(monks, tx, ty, prefs.formation);
+      return true;
     }
   }
 
   // Inimigo: todos atacam (monge só vai junto)
   if (target && target.team === 1) {
     units.filter(u => !DEF[u.type].heal).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
-    const rest = healers.filter(u => u.state !== 'convert');
-    if (rest.length) moveUnits(rest, tx, ty, prefs.formation);
+    follow(healers, tx, ty);
     return true;
   }
 
@@ -148,19 +168,22 @@ export function commandAt(sx, sy) {
 export function attackMoveAt(sx, sy) {
   if (G.spectate) return false;   // Debug IAs: você só assiste
   const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
-  const military = units.filter(u => u.type !== 'villager' && u.type !== 'fishboat');
-  if (!military.length) return;
+  const military = units.filter(u => u.type !== 'villager' && !DEF[u.type].boat), ships = units.filter(isShip);
+  if (!military.length && !ships.length) return;
   military.forEach(u => { u.explore = false; });
   const [wx, wy] = screenToWorld(sx, sy);
   const tx = Math.floor(wx), ty = Math.floor(wy);
   if (!inBounds(tx, ty)) return;
   const target = unitAtScreen(sx, sy, 1) || objectAtScreen(sx, sy);
   G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: '#ff5a48' });
+  if (target && target.team === 1) attackWithShips(ships, target); else if (ships.length) moveShips(ships, tx, ty, true);
+  if (!military.length) return;
   if (target && target.team === 1) {
-    units.filter(u => u.type !== 'fishboat').forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
+    units.filter(u => !DEF[u.type].boat && !DEF[u.type].heal).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
+    follow(units.filter(u => DEF[u.type].heal), tx, ty);
     return;
   }
-  moveUnits(units.filter(u => u.type !== 'fishboat'), tx, ty, prefs.formation);
+  moveUnits(units.filter(u => !DEF[u.type].boat), tx, ty, prefs.formation);
   for (const u of military) {
     if (u.state !== 'move' || !u.goal) continue;
     u.amove = u.goal;   // destino de cada um na formação

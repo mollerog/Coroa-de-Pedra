@@ -12,7 +12,7 @@ import { initFauna, updateFauna } from './fauna.js';
 import { initIntel } from './intel.js';
 import { saveGame, loadGame, clearSave } from './save.js';
 import { unlockAudio } from './audio.js';
-import { generateMap, parseMapCode, mapCode } from './map.js';
+import { generateMap, parseMapCode, mapCode, MAP_TYPES } from './map.js';
 import { MAP_SIZES, setMapSize } from './config.js';
 import { updateUnit } from './units.js';
 import { separateUnits, repathFreed } from './movement.js';
@@ -71,7 +71,7 @@ function startGame(level) {
     G.aiBlue.style = spect.sides[0].style || 'balanced';   // jeito de jogar (AI_STYLES)
     G.ai.style = spect.sides[1].style || 'balanced';
   }
-  if (!spect && !tut) initFish();   // pesca: cardumes na água grande (a IA não pesca)
+  if (!tut && (!spect || (MAP_TYPES[G.map.type] || {}).sea)) initFish();   // pesca: cardumes na água grande (no Debug IAs, só nos mapas de Mar, onde a IA pesca)
   if (!spect && !tut) initFauna(prefs.fauna, prefs.faunaAgg);   // caça: veado, javali, lobo (Nova partida: Fauna)
   initIntel();
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);

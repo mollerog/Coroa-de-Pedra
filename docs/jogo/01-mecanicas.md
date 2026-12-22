@@ -126,9 +126,14 @@ mínimo 1
 
 ## Conversão
 
-- Selecione o **Sacerdote** e dê a ordem numa unidade inimiga (só por ordem sua; ainda não converte sozinho). Ele chega a até **7 casas** e enche uma barra em cima do alvo.
+- O **Sacerdote** converte sozinho, a até **7 casas**, enchendo uma barra em cima do alvo (anel dourado no chão). Procura até 11 casas, mas só passa do alcance se houver tropa sua à frente dele.
+- **Alvo** (botões do painel ou tecla T): Livre (a unidade mais cara por perto, nunca aldeão), Infantaria, Arqueiros, Cavalaria, Cerco ou Aldeões. Sem ninguém da classe por perto, ele só cura.
+- **Ordem sua:** com só Sacerdotes (e Monges) selecionados, a ordem num inimigo converte aquele. Com o exército junto, a ordem é de ataque: a tropa mata o alvo e o Sacerdote vai atrás e converte outro.
+- **O exército poupa o alvo:** na luta automática, a tropa fere quem está sendo convertido até **50% da vida** e para (vai em outro ou espera ao lado). Ataque por ordem sua continua até o fim. Torre, Balista e Base atiram nele só se não houver outro inimigo.
+- **Retaguarda:** recua de inimigo corpo a corpo a menos de 3 casas (menos em ordem sua ou faltando menos de 3 s), não entra na briga para curar e volta ao posto ou retoma a marcha quando a luta acaba. Mover em combate é retirada: 5 s sem converter.
 - Tempo = **8 s + custo total da unidade ÷ 10** (Aldeão 13 s, Lanceiro 16 s, Cavaleiro 19 s, Catapulta 35 s). Alvo abaixo de 50% de vida: 30% menos. Sem sorteio.
 - Cada vez que o Sacerdote apanha, perde 25% do progresso. Alvo fora do alcance: a barra escorre e ele vai atrás. Alvo fora da vista: cancela.
+- **Proteção:** o tempo se multiplica: Devoção ×1,5, Devoção II ×2, **terra consagrada** (unidade a até 8 casas do próprio Templo ou Capela prontos) ×2. Fervor de quem converte: ×0,75. O círculo dourado aparece ao selecionar ou colocar Templo e Capela.
 - A unidade troca de time com a vida que tinha, mesmo com a população cheia. Depois o Sacerdote descansa **20 s**.
 - **Imunes:** Monge, Sacerdote, Explorador, Campeão, Cavaleiro real, Barco de pesca e toda construção.
 
@@ -184,7 +189,7 @@ Escolhido na tela inicial junto do tamanho (`MAP_TYPES` em `js/map.js`). A água
 | Deserto | D | chão de areia com manchas de grama (mínimo 25 casas), quase sem água, recursos poucos e mais longe, árvores de deserto | 0,4% / 0,2% / 0,3% |
 | Rio | R | um rio com meandros entre as Bases, com pontes prontas; lagos de 5 a 20 casas; no 192 há 2 rios extras | 11% / 8% / 15% |
 | Relevo | H | platôs com paredão e rampas (1 nível; 2 níveis nos mapas médio e grande); dá bônus de altura | 2% / 3% / 3% |
-| Mar (6 formas, em teste) | S, M, C, B, E, N | água que nasce na borda do mapa; permite Doca e pesca | de 13% (Estreito) a 38% (Península) |
+| Mar (7 formas, em teste) | S, M, T, C, B, E, N | água que nasce na borda do mapa; permite Doca e pesca | de 13% (Estreito) a 38% (Península) |
 
 - **Relevo:** o topo de um platô tem 1 nível de altura (ou 2). O **paredão** em volta é rocha bloqueada (ninguém passa nem constrói) e as **rampas** de 3 casas que cortam o paredão são andáveis, e nelas só se constrói muralha e portão. Recursos e árvores podem estar no topo. O bônus de altura de combate está em "Combate" acima.
 - **Ponte** (Rio): casa andável já pronta no mapa; só muralha e portão podem ser construídos nela.

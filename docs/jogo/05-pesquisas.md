@@ -53,12 +53,17 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Galerias (`galleries`) | Mina | III | 200 madeira + 100 ouro | 35 | — | Jazidas com Mina: +25% do que resta e coleta ×1,40 (em vez de ×1,25) |
 | Veio rico (`richvein`) | Mina | IV | 300 madeira + 200 ouro | 45 | Galerias | Mais +25% do que resta e coleta ×1,55 (no total) |
 | Moinho de vento (`windmill`) | Moinho | IV | 250 madeira + 150 ouro | 40 | Mó de pedra | Fazendas coladas no Moinho +40% de velocidade |
+| Fervor (`fervor`) | Templo | IV | 200 comida + 200 ouro | 40 | — | Seus Sacerdotes convertem em 25% menos tempo |
+| Devoção (`devotion`) | Templo | IV | 250 comida + 150 ouro | 45 | — | Converter uma unidade sua leva 50% mais tempo |
+| Devoção II (`devotion2`) | Templo | V | 400 comida + 300 ouro | 60 | Devoção | Converter uma unidade sua leva o dobro do tempo |
 | Couraça de elite (`elitearmor`) | Cidadela | IV | 200 comida + 250 ouro | 40 | — | Campeão e Cavaleiro real com +25% de vida (retroativo) |
 | Lâminas de elite (`eliteblades`) | Cidadela | V | 300 comida + 350 ouro | 50 | Couraça de elite | Campeão e Cavaleiro real com +20% de dano e de carga |
 | Copistas (`copyist`) | Biblioteca | III | 150 madeira + 100 ouro | 35 | — | Pesquisas de todos os seus prédios e avanço de era 15% mais rápidos |
 | Redes de linho (`nets`) | Doca | II | 100 madeira + 50 comida | 30 | — | Barcos de pesca recolhem cada peixe em 0,4 s em vez de 0,5 s |
 | Casco largo (`hull`) | Doca | III | 150 madeira + 100 ouro | 35 | — | Barcos de pesca carregam 30 em vez de 20 (retroativo) |
 | Velas de pano (`sails`) | Doca | IV | 200 madeira + 100 ouro | 40 | Redes de linho | Barcos de pesca 20% mais rápidos (retroativo) |
+| Galé de guerra (`wargalley`) | Doca | III | 200 comida + 150 madeira | 45 | — | Galés: vida 110 → 170, dano 8 → 11, alcance 5 → 6 (retroativo) |
+| Galeaça (`galleass`) | Doca | IV | 350 comida + 250 madeira + 100 ouro | 60 | Galé de guerra | Galés: vida 240, dano 15, alcance 7 (retroativo) |
 | Viveiro (`nursery`) | Doca | IV | 200 madeira + 150 ouro | 45 | — | Cardume que acaba volta em 40 a 120 s em vez de 60 a 180 s |
 | Pesca de arrasto (`trawl`) | Doca | V | 300 madeira + 200 ouro | 50 | Casco largo | Cardumes novos (os que rebrotam) nascem com 450 de comida em vez de 350 |
 | Copistas II (`copyist2`) | Biblioteca | IV | 250 madeira + 150 ouro | 50 | Copistas | Pesquisas e avanço de era 30% mais rápidos (no total) |

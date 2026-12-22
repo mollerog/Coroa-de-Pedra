@@ -1,4 +1,4 @@
-# Caça (v0.90.0, fase 1: veado, javali e lobo)
+# Caça (v0.94.0, fase 1: veado, javali e lobo)
 
 Código: `js/fauna.js` (comportamento), `js/render/fauna-art.js` (desenho), `ANIMALS` e `FAUNA` em `js/config.js`. Teste: `tests/browser/caca.spec.mjs`. Plano completo (14 animais, 4 fases): `caca/plano-caca.md` nos arquivos do projeto.
 

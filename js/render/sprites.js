@@ -5,7 +5,7 @@
 // Para trocar por imagens no futuro, é aqui que se mexe.
 // =====================================================================
 import { TEAM_COLORS, TEAM_COLORS_DARK, CARRY_CAPACITY, WHEELBARROW, UNITS, FAR_ZOOM } from '../config.js';
-import { G, cam, cityOn } from '../state.js';
+import { G, cam, cityOn, shipTier } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, ellipse, poly, style } from './draw.js';
 import { drawCached } from './cache.js';
@@ -342,6 +342,104 @@ function drawFishBoat(u, color, era) {
   if (u.carry > 0) for (let k = 0; k < Math.min(4, 1 + Math.floor(u.carry / 5)); k++) ellipse(-5 + k * 3.4, -5.5 - (k % 2), 2.6, 1.1, k % 2 ? '#9fc7d6' : '#d9eef5');   // peixe a bordo
 }
 
+// Galé: navio de guerra a remo e vela, um desenho por nível (não por era). Proa com esporão para a direita.
+//   0 Galé: casco baixo, uma vela quadrada, escudos na borda
+//   1 Galé de guerra: casco mais alto, castelo de proa com balista, vela maior com faixa
+//   2 Galeaça: casco de dois andares, castelo de popa, duas velas latinas e dourado discreto
+const HULLS = [
+  { L: 21, h: 8,  wood: '#94683c', oars: 5 },
+  { L: 25, h: 10, wood: '#7d5531', oars: 6 },
+  { L: 29, h: 13, wood: '#6a472b', oars: 7 },
+];
+function drawGalley(u, color, tier) {
+  const { L, h, wood, oars } = HULLS[tier], id = u.id || 0, t = G.time;
+  const bob = Math.sin(t * 1.9 + id) * 0.7, row = u.walking ? t * 5 + id : 0.6;
+  // sombra na água, espuma do casco e esteira
+  ellipse(3, 3, L + 3, 7.5, 'rgba(10,40,70,.34)');
+  ctx.globalAlpha = 0.45; ellipse(0, 2.2, L + 1, 5.6, '#ffffff'); ctx.globalAlpha = 1;
+  ellipse(0, 1.6, L - 1, 4.6, 'rgba(24,72,104,.75)');
+  if (u.walking) { ctx.globalAlpha = 0.4; ellipse(-L - 5, 2.4, 9, 2.6, '#ffffff'); ellipse(L + 5, 1.5, 4, 1.6, '#ffffff'); ctx.globalAlpha = 1; }
+  ctx.translate(0, bob);
+  const lit = shade(wood, 1.18), mid = shade(wood, 0.92), dark = shade(wood, 0.6), deck = shade('#c29a63', 0.92);
+  // convés (visto de cima) e borda de trás
+  poly([[-L, -h - 2], [L - 2, -h - 3], [L + 4, -h - 5], [L - 3, -h + 1.5], [-L + 2, -h + 2.5]], deck);
+  line(-L, -h - 2, L + 3, -h - 4.6, dark, 1.4);
+  // mastros e velas ficam atrás da borda da frente
+  const wind = Math.sin(t * 1.6 + id) * 0.8;
+  if (tier === 0) mast(-1, -h, 27, color, 17, wind, false);
+  else if (tier === 1) mast(-3, -h, 32, color, 21, wind, true);
+  else { lateen(8, -h, 28, color, 15, wind); lateen(-8, -h, 35, color, 19, wind); }
+  // castelo de popa
+  const sternH = [4, 7, 11][tier];
+  poly([[-L - 1, -h - 1], [-L + 8, -h], [-L + 8, -h - sternH], [-L - 2.5, -h - sternH - 2]], mid);
+  poly([[-L - 2.5, -h - sternH - 2], [-L + 8, -h - sternH], [-L + 7, -h - sternH - 2.4], [-L - 1.5, -h - sternH - 4]], lit);
+  if (tier === 2) { for (const x of [-L + 0.6, -L + 3.8]) { ctx.fillStyle = '#ffdf8a'; ctx.fillRect(x, -h - 8, 1.9, 3); } line(-L - 2.2, -h - sternH - 1.6, -L + 8, -h - sternH + 0.4, '#d8b25a', 1.2); }
+  // costado: luz em cima, sombra embaixo
+  poly([[-L - 1, -h - 1], [L - 1, -h + 0.5], [L + 5, -h - 4], [L + 1, 0.5], [-L + 5, 2.6], [-L + 1, 0]], mid);
+  poly([[-L - 1, -h - 1], [L - 1, -h + 0.5], [L + 5, -h - 4], [L + 4, -h - 1.4], [L - 1, -h + 3], [-L - 0.6, -h + 1.6]], lit);
+  poly([[-L + 0.6, -2], [L + 1.8, -1.8], [L + 1, 0.5], [-L + 5, 2.6], [-L + 1, 0]], dark);
+  if (tier === 2) { line(-L - 0.4, -h + 4.6, L + 2, -h + 5.6, '#d8b25a', 1.1); line(-L, -4.4, L + 2.2, -3.8, shade(wood, 0.72), 1); }
+  // esporão na linha d'água
+  poly([[L + 1.4, -3.4], [L + 9 + tier, -1.4], [L + 1, 0.4]], tier ? '#9aa1a8' : '#8d7a55');
+  // escudos na borda, na cor do time com umbo claro
+  const n = 4 + tier;
+  for (let k = 0; k < n; k++) {
+    const x = -L + 12 + k * (L * 2 - 20) / (n - 1), y = -h + 2.3 + (tier ? 0.4 : 0);
+    circle(x + 0.4, y + 0.5, 2.7, 'rgba(20,14,8,.45)'); circle(x, y, 2.5, k % 2 ? '#efe4c8' : color); circle(x - 0.2, y - 0.2, 0.8, k % 2 ? color : '#efe4c8');
+  }
+  // remos: entram e saem da água
+  const near = cam.zoom >= 0.7;   // de longe saem as pás dos remos e a tripulação
+  ctx.lineCap = 'round';
+  for (let k = 0; k < oars; k++) {
+    const x = -L + 9 + k * (L * 2 - 17) / (oars - 1), a = Math.sin(row + k * 0.16) * (u.walking ? 3.4 : 0.8);
+    line(x, -3.4, x - 4 + a, 5.4 - Math.max(0, Math.cos(row)) * (u.walking ? 1.6 : 0), '#c9a46e', 1.1);
+    if (near) ellipse(x - 4 + a, 5.4 - Math.max(0, Math.cos(row)) * (u.walking ? 1.6 : 0), 1.5, 0.8, '#e2c793');
+  }
+  // proa: castelo com balista (níveis 1 e 2)
+  if (tier) {
+    const fx = L - 10, fy = -h - 4;
+    poly([[fx, -h + 0.6], [L + 1, -h - 1], [L + 1.6, fy - 2], [fx, fy]], mid); poly([[fx, fy], [L + 1.6, fy - 2], [L, fy - 3.8], [fx + 1, fy - 2]], lit);
+    const k = u.attackAnim > 0 ? 1.6 : 0;
+    line(fx + 2 - k, fy - 4, fx + 11 - k, fy - 6, '#4b3420', 1.8);
+    ctx.strokeStyle = tier === 2 ? '#c4cad1' : '#6b4a2b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(fx + 6 - k, fy - 10); ctx.quadraticCurveTo(fx + 11 - k, fy - 5.6, fx + 7 - k, fy - 1.4); ctx.stroke();
+  } else if (u.attackAnim > 0) { line(L - 8, -h - 9, L - 1, -h - 10, '#6b4a2b', 1.2); }
+  // tripulação no convés
+  if (near) for (const x of tier === 2 ? [-L + 3, 0, L - 14] : [-L + 4, L - 12]) { const y = x < -L + 6 ? -h - sternH - 3 : -h - 0.5; ctx.fillStyle = color; ctx.fillRect(x - 1.6, y - 5, 3.4, 5); circle(x, y - 6.6, 1.7, SKIN); }
+  // flâmula na popa
+  line(-L - 1, -h - sternH - 3, -L - 2, -h - sternH - 13, '#4b3420', 1.1);
+  const w = Math.sin(t * 4 + id) * 1.2;
+  poly([[-L - 2, -h - sternH - 13], [-L - 11, -h - sternH - 11 + w], [-L - 1.6, -h - sternH - 8.4]], color);
+}
+// Mastro com vela quadrada enfunada: metade clara (luz da esquerda), metade em sombra
+function mast(x, y, H, color, W, wind, band) {
+  line(x, y, x, y - H, '#4b3420', 2);
+  const top = y - H + 3, bot = y - 6, a = x - W / 2, b = x + W / 2, belly = 4 + wind;
+  ctx.fillStyle = shade('#efe4c8', 0.86); ctx.beginPath(); ctx.moveTo(a, top + 1); ctx.lineTo(b, top - 1); ctx.quadraticCurveTo(b + belly, (top + bot) / 2, b - 1, bot - 1); ctx.quadraticCurveTo(x + belly, bot + 2.4, a + 1, bot + 1); ctx.quadraticCurveTo(a + belly, (top + bot) / 2, a, top + 1); ctx.fill();
+  ctx.fillStyle = '#f6eed8'; ctx.beginPath(); ctx.moveTo(a, top + 1); ctx.lineTo(x, top); ctx.quadraticCurveTo(x + belly, (top + bot) / 2, x, bot + 0.8); ctx.lineTo(a + 1, bot + 1); ctx.quadraticCurveTo(a + belly, (top + bot) / 2, a, top + 1); ctx.fill();
+  // faixas na cor do time
+  for (const [f, k] of band ? [[0.12, 0.2], [0.44, 0.24], [0.78, 0.18]] : [[0.3, 0.4]]) {
+    const y0 = top + (bot - top) * f, y1 = y0 + (bot - top) * k, bend = v => belly * 2 * v * (1 - v);
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(a + bend(f), y0 + 0.8); ctx.lineTo(b + bend(f), y0 - 0.8); ctx.lineTo(b + bend(f + k), y1 - 0.8); ctx.lineTo(a + bend(f + k), y1 + 0.8); ctx.fill();
+  }
+  line(a - 1.5, top + 1.2, b + 1.5, top - 1.2, '#5a3f26', 1.8);
+  poly([[x, y - H - 4], [x - 7, y - H - 2.4], [x, y - H]], color);
+}
+// Mastro com vela latina (triangular), na cor do time com barra clara
+function lateen(x, y, H, color, W, wind) {
+  line(x, y, x, y - H, '#4b3420', 2);
+  const p = [x - W * 0.75, y - 7], q = [x + W * 0.45, y - H - 3], r = [x + W * 0.62, y - 6], b = 3 + wind;
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.quadraticCurveTo(r[0] + b, (q[1] + r[1]) / 2, ...r); ctx.quadraticCurveTo((p[0] + r[0]) / 2, y - 3.5, ...p); ctx.fill();
+  ctx.fillStyle = shade(color === '#fff' ? '#ffffff' : color, 0.76); ctx.beginPath(); ctx.moveTo(...q); ctx.quadraticCurveTo(r[0] + b, (q[1] + r[1]) / 2, ...r); ctx.lineTo(r[0] - W * 0.34, r[1] + 0.8); ctx.fill();
+  line(p[0] + W * 0.36, p[1] + 0.9, q[0] - W * 0.06, q[1] + 7, '#efe4c8', 2);
+  line(p[0] - 1, p[1] + 1.4, q[0] + 1.4, q[1] - 2.4, '#5a3f26', 1.8);
+}
+function drawGalleyFar(color, tier) {   // de longe: casco e vela
+  const { L, h, wood } = HULLS[tier];
+  ctx.fillStyle = wood; ctx.fillRect(-L, -h, L * 2 + 3, h + 1);
+  ctx.fillStyle = color; ctx.fillRect(-9, -h - 24 - tier * 3, 19 + tier * 3, 20 + tier * 3);
+  ctx.fillStyle = '#efe4c8'; ctx.fillRect(-9, -h - 24 - tier * 3, 19 + tier * 3, 4);
+}
+
 // ---------------------------------------------------------------------
 // UNIDADES
 // ---------------------------------------------------------------------
@@ -351,7 +449,8 @@ export function drawUnit(u) {
 
   if (G.selection.includes(u)) {
     ctx.strokeStyle = u.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.ellipse(0, 0, 10, 5, 0, 0, Math.PI * 2); ctx.stroke();
+    const r = UNITS[u.type].ship ? 2.6 : 1;
+    ctx.beginPath(); ctx.ellipse(0, 0, 10 * r, 5 * r, 0, 0, Math.PI * 2); ctx.stroke();
   }
   if (u.alertAt && G.time - u.alertAt < 1.2 && u.team === 0) {   // alerta: inimigo à vista durante a marcha
     ctx.fillStyle = '#e0503c'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;
@@ -360,6 +459,12 @@ export function drawUnit(u) {
   }
   if (u.type === 'fishboat') { if (u.face < 0) ctx.scale(-1, 1); drawFishBoat(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1)); ctx.restore(); return; }
   const far = cam.zoom < FAR_ZOOM;
+  if (UNITS[u.type].ship) {
+    if (u.face < 0) ctx.scale(-1, 1);
+    const c = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], tier = u.tier ?? shipTier(u.team);
+    if (far) drawGalleyFar(c, tier); else drawGalley(u, c, tier);
+    ctx.restore(); return;
+  }
   if (!far) ellipse(0, 0, 7, 3.5, 'rgba(0,0,0,.3)');   // de longe a sombra do chão (shadows.js) já basta
   if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda
 

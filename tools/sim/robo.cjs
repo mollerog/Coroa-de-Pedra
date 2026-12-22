@@ -105,10 +105,12 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
   }
   const step = 0.1;
   let thinkT = 0, tSec = 0;
+  const dono = new Map();   // quem trocou de time (conversões) e Sacerdotes da IA
   while (G().time < MINUTES * 60 && !G().over) {
     g.updateGame(step); thinkT -= step;
     if (thinkT <= 0) {
       thinkT = 1; think();
+      for (const u of G().units) { if (dono.has(u.id) && dono.get(u.id) !== u.team) log.convertidas = (log.convertidas || 0) + 1; else if (!dono.has(u.id) && u.type === 'priest') log.sacerdotes = (log.sacerdotes || 0) + 1; dono.set(u.id, u.team); }
       const raiders = G().units.filter(u => u.team === 1 && u.raider && !u.dead);
       if (raiders.length && !lastAiRaiders) log.attacks.push({ t: Math.round(G().time), n: raiders.length, kind: raiders[0].raidKind || 'onda' });
       lastAiRaiders = raiders.length;

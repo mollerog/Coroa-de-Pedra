@@ -4,7 +4,7 @@
 //   kind 'u' = unidade, kind 'b' = construção, kind 'r' = recurso
 // =====================================================================
 import { DEF, RESOURCES, PLOW_FOOD, HP_TECH, ELITE, RUIN_TIME } from './config.js';
-import { G, tileIndex, cityOn, maxHpFor } from './state.js';
+import { G, tileIndex, cityOn, maxHpFor, shipStats } from './state.js';
 import { isWall } from './relief.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
 import { showEndScreen, toast } from './ui.js';
@@ -53,6 +53,7 @@ export function addUnit(type, x, y, team) {
   const d = DEF[type];
   let hp = d.hp;   // Lança longa / Barda
   for (const [t, [ut, v]] of Object.entries(HP_TECH)) if (ut === type && cityOn(team, t)) hp += v;
+  if (d.ship) hp = shipStats(team).hp;   // Galé: o nível vem das pesquisas da Doca
   if (d.elite && cityOn(team, 'elitearmor')) hp += Math.round(d.hp * ELITE.hp);   // Couraça de elite
   const u = {
     id: G.nextId++, kind: 'u', type, team, x, y, hp, maxHp: hp,

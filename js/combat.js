@@ -1,8 +1,8 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS } from './config.js';
-import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp } from './state.js';
+import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY } from './config.js';
+import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp, aiOf, shipStats } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
@@ -11,6 +11,7 @@ import { toast } from './ui.js';
 import { raid } from './enemy.js';
 import { animalHurt, afterKill } from './fauna.js';
 import { startGather } from './units.js';
+import { shipHit } from './navio.js';
 import { sfx } from './audio.js';
 import { tileVisible, canSee, fogOn } from './fog.js';
 import { worldToScreen } from './camera.js';
@@ -33,28 +34,36 @@ export function teamSees(team, x, y) {
 }
 
 // Barco fica na água: quem está em terra só mira nele se já estiver ao alcance (não há caminho até lá,
-// e a tropa ficaria parada na margem). Prédio (pos sem type) atira pelo próprio alcance.
-const outOfReach = (pos, o) => !!DEF[o.type].boat && !!pos.type && Math.hypot(o.x - pos.x, o.y - pos.y) > rangeOf(pos) + 0.2;
+// e a tropa ficaria parada na margem). Prédio (pos sem type) atira pelo próprio alcance; a Galé navega (navio.js).
+const outOfReach = (pos, o) => !!DEF[o.type].boat && !!pos.type && !DEF[pos.type].ship && Math.hypot(o.x - pos.x, o.y - pos.y) > rangeOf(pos) + 0.2;
+
+// Está sendo convertida por um Sacerdote deste time (conversao.js renova a marca): a luta automática poupa
+export const spared = (team, o) => o.spBy === team && o.spUntil > G.time && o.hp <= o.maxHp * CONVERT.spare;
 
 // Unidade inimiga mais próxima de "pos" dentro de "radius"
 // (seen: só as que o time vê agora, para as defesas)
 export function nearestEnemy(pos, team, radius, seen = false) {
-  let best = null, bestD = radius;
+  let best = null, bestD = radius, last = null;
   for (const o of G.units) {
     if (o.team === team || o.dead || outOfReach(pos, o)) continue;
     if (seen && !teamSees(team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
+    if (seen && d < radius && spared(team, o)) { last = o; continue; }   // defesa: em quem está sendo convertido, só se não houver outro
     if (d < bestD) { bestD = d; best = o; }
   }
-  return best;
+  return best || last;
 }
 
 // Alvo para quem está em combate: soldados/arqueiros primeiro, aldeões depois (só o que o time vê)
+// IA que reage ao seu exército (Normal e Difícil): cavalaria e atiradores vão antes no Sacerdote inimigo que viram
+const huntsPriest = (pos, team) => !!pos.type && aiTeam(team) && (DEF[pos.type].mounted || DEF[pos.type].rng > 1.5) && !DEF[pos.type].siege && DIFFICULTY[aiOf(team).level].counter > 0;
 export function nearestThreat(pos, team, radius, skipId = 0) {
+  const hunts = huntsPriest(pos, team);
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead || o.id === skipId || outOfReach(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
-    const d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
+    if (o.team === team || o.dead || o.id === skipId || spared(team, o) || outOfReach(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
+    let d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
+    if (hunts && d < radius && DEF[o.type].priest) d -= 4;
     if (d < bestD) { bestD = d; best = o; }
   }
   const w = nearestWild(pos, team, bestD, skipId);   // bicho agressivo à vista também é ameaça (pacífico e reativo nunca)
@@ -93,13 +102,13 @@ export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && 
 // ---------- dano: base + pesquisa + bônus do triângulo - armadura ----------
 const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';
 export function armorOf(target) {
-  return isTroop(target) ? G.tech[target.team].armor : 0;
+  return isTroop(target) && !DEF[target.type].ship ? G.tech[target.team].armor : 0;
 }
 const SIEGE_MELEE_BONUS = 12;   // corpo a corpo desmonta máquina de cerco rápido
 export function attackOf(u, target) {
   const d = DEF[u.type], tech = G.tech[u.team];
-  let dmg = d.dmg;
-  if (u.type !== 'villager' && !d.siege) dmg += d.melee ? tech.melee * 2 : tech.ranged;
+  let dmg = d.ship ? shipStats(u.team).dmg : d.dmg;
+  if (u.type !== 'villager' && !d.siege && !d.ship) dmg += d.melee ? tech.melee * 2 : tech.ranged;
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
   if (target && target.kind === 'b' && d.vsBuilding) dmg += d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
@@ -145,7 +154,7 @@ const dropped = (u, t) => u.dropId === t.id && u.dropUntil > G.time;
 function threatSeen(u, radius) {
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === u.team || o.dead || outOfReach(u, o) || !teamSees(u.team, o.x, o.y)) continue;
+    if (o.team === u.team || o.dead || spared(u.team, o) || outOfReach(u, o) || !teamSees(u.team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y) + (o.type === 'villager' ? 3 : 0);
     if (d < bestD) { bestD = d; best = o; }
   }
@@ -163,11 +172,12 @@ export function damage(target, amount, source) {
   if (target.kind === 'a') animalHurt(target, source);   // caça: foge, revida ou chama o bando (fauna.js)
   // Revide: soldados parados revidam. Quem marcha para lutar também
   // (mesmo andando ou atacando um prédio): unidade que bate tem prioridade.
-  if (isFighter(target) && source && !source.dead && (source.kind === 'u' || source.kind === 'a')) {
+  if (DEF[target.type].ship) { if (source && source.kind === 'u') shipHit(target, source); }
+  else if (isFighter(target) && source && !source.dead && (source.kind === 'u' || source.kind === 'a') && !outOfReach(target, source)) {
     const st = stanceOf(target);
     const aggressive = isAggressive(target) || aiTeam(target.team) || (st !== 'hold' && st !== 'none' && !(target.noAlert > G.time));
     const busyWithBuilding = target.state === 'attack' && target.target && target.target.kind === 'b';
-    if (st === 'none' || dropped(target, source)) { /* não revida sozinha */ }
+    if (st === 'none' || dropped(target, source) || spared(target.team, source)) { /* não revida sozinha */ }
     else if (st === 'hold' && !isAggressive(target)) {
       if (target.state === 'idle' && distanceTo(target, source) <= rangeOf(target) + 0.4) engage(target, source);
     } else if (target.state === 'idle' || (aggressive && (target.state === 'move' || busyWithBuilding))) {
@@ -193,13 +203,15 @@ function callForHelp(victim, attacker) {
   for (const o of G.units) {
     if (o.team !== victim.team || !isFighter(o) || o.state !== 'idle' || o === victim) continue;
     if (Math.hypot(o.x - vx, o.y - vy) > HELP_RADIUS) continue;
+    if (DEF[o.type].ship) { shipHit(o, attacker); continue; }
+    if (outOfReach(o, attacker)) continue;
     const st = stanceOf(o);
-    if (st === 'none' || st === 'hold' || dropped(o, attacker)) continue;
+    if (st === 'none' || st === 'hold' || dropped(o, attacker) || spared(o.team, attacker)) continue;
     engage(o, attacker);
   }
 }
 
-function shootArrow(x0, y0, x1, y1, height = 14) {
+export function shootArrow(x0, y0, x1, y1, height = 14) {
   G.effects.push({ kind: 'arrow', x0, y0, x1, y1, height, t: 0, duration: 0.3 });
   if (audible(x0, y0) || audible(x1, y1)) sfx('arrow');
 }
@@ -226,7 +238,7 @@ function splashAround(u, t, tx, ty, r) {
 }
 
 // Alcance com pesquisas (Arco longo: arqueiro +1)
-export const rangeOf = u => DEF[u.type].rng + ((u.type === 'archer' && cityOn(u.team, 'longbow')) || (u.type === 'catapult' && cityOn(u.team, 'counterweight')) ? 1 : 0);
+export const rangeOf = u => DEF[u.type].ship ? shipStats(u.team).rng : DEF[u.type].rng + ((u.type === 'archer' && cityOn(u.team, 'longbow')) || (u.type === 'catapult' && cityOn(u.team, 'counterweight')) ? 1 : 0);
 
 // Atualiza uma unidade no estado 'attack'
 export function updateAttack(u, dt) {
@@ -239,6 +251,12 @@ export function updateAttack(u, dt) {
   }
   if (!t || t.dead) { endFight(u); return; }
   if (t.kind === 'a' && Math.hypot(u.x - t.x, u.y - t.y) > 16) { endFight(u); return; }   // a caça fugiu longe: desiste
+  // Alvo sendo convertido: a luta automática vai em outro ou espera ao lado (ataque por ordem sua continua)
+  if ((u.auto || aiTeam(u.team)) && t.kind === 'u' && spared(u.team, t)) {
+    const other = nearestThreat(u, u.team, 6);
+    if (other) engage(u, other); else { u.path = null; faceTarget(u, t.x, t.y); }
+    return;
+  }
   const d = DEF[u.type], dist = distanceTo(u, t), rng = rangeOf(u);
   const tx = t.size ? t.x + t.size / 2 : t.x, ty = t.size ? t.y + t.size / 2 : t.y;
 
@@ -281,6 +299,10 @@ export function updateAttack(u, dt) {
     u.repathTimer = 1;
     const goal = t.size ? t : { x: Math.floor(t.x), y: Math.floor(t.y), size: 1 };
     u.path = findPath(u.x, u.y, goal, false, false, u.team);
+    if (!u.path && DEF[t.type].boat && rng > 1.5) {   // barco ao largo (ordem sua): atirador vai à margem, se de lá acertar
+      const p = findPath(u.x, u.y, goal, false, true, u.team), end = p && p[p.length - 1];
+      if (end && Math.hypot(end[0] + 0.5 - t.x, end[1] + 0.5 - t.y) <= rng) u.path = p;
+    }
     if (!u.path) {
       // Sem caminho: se for por causa de muralha, quebra a peça que fica no caminho
       const wall = wallInTheWay(u, goal);
@@ -300,8 +322,8 @@ export function chargeReady(u) {
 
 // Recua (direto para trás, senão de lado) do inimigo de corpo a corpo mais perto
 const KITE_RADIUS = 1.8;
-function kiteAway(u, dt) {
-  let near = null, nd = KITE_RADIUS;
+export function kiteAway(u, dt, radius = KITE_RADIUS) {
+  let near = null, nd = radius;
   for (const o of G.units) {
     if (o.team === u.team || o.dead || !DEF[o.type].melee || !isFighter(o)) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y);
@@ -329,12 +351,12 @@ function wallInTheWay(u, goal) {
 // Balista: máquina de cerco primeiro, depois cavaleiro, depois o mais perto
 const HEAVY_RANK = u => DEF[u.type].siege ? 0 : DEF[u.type].mounted ? 1 : 2;
 function heavyTarget(pos, team, radius) {
-  let best = null, bestR = 3, bestD = radius;
+  let best = null, bestR = 9, bestD = radius;
   for (const o of G.units) {
     if (o.team === team || o.dead || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
     if (d >= radius) continue;
-    const r = HEAVY_RANK(o);
+    const r = HEAVY_RANK(o) + (spared(team, o) ? 4 : 0);   // sendo convertido: por último
     if (r < bestR || (r === bestR && d < bestD)) { best = o; bestR = r; bestD = d; }
   }
   return best;
