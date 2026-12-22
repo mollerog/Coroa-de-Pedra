@@ -258,10 +258,11 @@ export function ball(p, r = 2, c = '#e9b93a') { oval(p[0], p[1], r, r, c, 1.3); 
 
 // Duas águas em curva: cumeeira que afunda no meio e sobe nas pontas, beiral que abre.
 // Ao longo de a (a0..a1), largura b0..b1. axis 'x': água da frente na face L, oitão na R.
-export function gableRoof({ axis = 'x', a0, a1, b0, b1, h, H, over = 0.16, sag = 2, up = 3, c, kind = {}, thick = 2.6, gable, board = '#6b452a' }) {
+export function gableRoof({ axis = 'x', a0, a1, b0, b1, h, H, over = 0.16, sag = 2, up = 3, c, kind = {}, thick = 2.6, gable, board = '#6b452a', into }) {
   const Q = (a, b, y) => axis === 'x' ? P(a, b, y) : P(b, a, y), bm = (b0 + b1) / 2, A0 = a0 - over, A1 = a1 + over, half = (b1 - b0) / 2 + over, drop = 3;
   const ridge = u => h + H + up * (2 * u - 1) ** 2 - sag * Math.sin(PI * u), conc = v => v * 0.72 + 0.28 * v * v;
-  const S = (u, v) => Q(lerp(A0, A1, u), bm + half * (1 - v), lerp(h - drop, ridge(u), conc(v))), B = v => Q(A1, bm - half * (1 - v), lerp(h - drop, ridge(1), conc(v)));
+  const start = v => into ? into(lerp(h - drop, h + H, conc(v))) : A0;   // telhadinho: começa onde encosta no telhado grande
+  const S = (u, v) => Q(lerp(start(v), A1, u), bm + half * (1 - v), lerp(h - drop, ridge(u), conc(v))), B = v => Q(A1, bm - half * (1 - v), lerp(h - drop, ridge(1), conc(v)));
   const line = (fn, n = 12) => Array.from({ length: n + 1 }, (_, i) => fn(i / n)), side = axis === 'x' ? 'L' : 'R', end = axis === 'x' ? 'R' : 'L';
   // oitão (parede) com o que gable() pintar nele
   const G = (s, y) => Q(a1, bm + s / EDGE_PX, y), wall = [Q(a1, b1, h - 1), Q(a1, bm, h + H - 1), Q(a1, b0, h - 1)];
@@ -275,7 +276,9 @@ export function gableRoof({ axis = 'x', a0, a1, b0, b1, h, H, over = 0.16, sag =
     pen(line(u => S(u, 0.03)), 'rgba(255,240,210,.35)', 1.6);
   });
   beam(line(v => S(1, v)), thick, tone(board, lit(end) * 1.1));
-  return { S, ridge: line(u => S(u, 1)), tip: S(1, 1), tail: S(0, 1) };
+  // onde (em b) o telhado da frente passa por uma altura: serve de `into` para trapeira e pórtico
+  const at = y => { let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; lerp(h - drop, h + H - sag, conc(m)) < y ? lo = m : hi = m; } return bm + half * (1 - lo); };
+  return { S, at, ridge: line(u => S(u, 1)), tip: S(1, 1), tail: S(0, 1) };
 }
 
 // ---------- natureza e apetrechos ----------
@@ -320,6 +323,13 @@ export function ground(r, c, wob = 0.05, sq = 0.62) {
   const pts = [], n = 120, a0 = R() * 6;
   for (let i = 0; i < n; i++) { const a = i / n * PI * 2, k = r / Math.pow(Math.abs(Math.cos(a)) ** (2 / sq) + Math.abs(Math.sin(a)) ** (2 / sq), sq / 2) * (1 + wob * Math.sin(a * 5 + a0) + wob * 0.6 * Math.sin(a * 9 + a0 * 2)); pts.push(P(k * Math.cos(a), k * Math.sin(a))); }
   trace(pts); ctx.fillStyle = c; ctx.fill(); return pts;
+}
+
+// Piso de cantos redondos e lados retos, paralelos às muralhas (praça, margem do fosso)
+export function pad(r, c, rad = 0.4, w = 0) {
+  const pts = [];
+  [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].forEach(([a, b, q]) => { for (let i = 0; i <= 8; i++) { const t = (q + i / 8) * PI / 2; pts.push(P(a * (r - rad) + rad * Math.cos(t), b * (r - rad) + rad * Math.sin(t))); } });
+  shape(pts, c, null, w); return pts;
 }
 
 // ---------- partes animadas (coordenadas de tela, ver cache.js) ----------
