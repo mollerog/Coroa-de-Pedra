@@ -121,6 +121,15 @@ mínimo 1
 
 - **Curandeiro:** cura **4 de vida por segundo** em uma tropa por vez, a até 2,5 casas (×1,5 com Ervas medicinais). Não luta.
 - **Capela:** a cada 1 s, **+1 de vida** em toda unidade aliada a até 4 casas da borda dela que não levou dano há 5 s (×1,5 com Ervas medicinais).
+- **Sacerdote:** cura **2 de vida por segundo** (alcance 2,5; ×1,5 com Ervas medicinais).
+
+## Conversão
+
+- Selecione o **Sacerdote** e dê a ordem numa unidade inimiga (só por ordem sua; ainda não converte sozinho). Ele chega a até **7 casas** e enche uma barra em cima do alvo.
+- Tempo = **8 s + custo total da unidade ÷ 10** (Aldeão 13 s, Lanceiro 16 s, Cavaleiro 19 s, Catapulta 35 s). Alvo abaixo de 50% de vida: 30% menos. Sem sorteio.
+- Cada vez que o Sacerdote apanha, perde 25% do progresso. Alvo fora do alcance: a barra escorre e ele vai atrás. Alvo fora da vista: cancela.
+- A unidade troca de time com a vida que tinha, mesmo com a população cheia. Depois o Sacerdote descansa **20 s**.
+- **Imunes:** Curandeiro, Sacerdote, Explorador, Campeão, Cavaleiro real, Barco de pesca e toda construção.
 
 ## Muralhas e portões
 

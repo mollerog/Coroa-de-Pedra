@@ -1,0 +1,136 @@
+// Templo e Sacerdote (v0.88.0, fase 1): Templo exige Capela pronta (Era IV), Sacerdote com limite de 2 vivos (conta a fila),
+// conversão manual com barra (tempo por custo), imunes, dano quebra o progresso, recarga, troca de time limpa.
+import { test, expect, comecar, avancar, prerequisitos } from './fixtures.mjs';
+
+test('dados: Templo 3×3 Era IV exige Capela; Sacerdote cura pouco, alcance 7, limite 2, imunes', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const r = await jogo.evaluate(async () => {
+    const C = await import('/js/config.js'), B = await import('/js/buildings.js');
+    const G = window.game.G;
+    G.age[0] = 4; G.res.wood = G.res.stone = G.res.gold = 5000;
+    const antes = B.reqText(0, 'temple');
+    return { t: C.BUILDINGS.temple, p: C.UNITS.priest, aba: C.BUILD_TABS.mil.items.includes('temple'), antes, imunes: Object.entries(C.UNITS).filter(([, u]) => u.noConvert).map(([k]) => k).sort() };
+  });
+  expect(r.t).toMatchObject({ size: 3, age: 4, max: 2, hp: 700, train: ['priest'], req: ['chapel'] });
+  expect(r.p).toMatchObject({ age: 4, hp: 40, rng: 7, heal: 2, cap: 2, priest: true });
+  expect(r.aba).toBe(true);
+  expect(r.antes).toBe('Precisa da Capela');
+  expect(r.imunes).toEqual(['champion', 'fishboat', 'healer', 'priest', 'royalknight', 'scout']);
+});
+
+test('Templo só depois da Capela pronta; limite de 2 Sacerdotes conta a fila', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  await prerequisitos(jogo, ['chapel']);
+  const r = await jogo.evaluate(async () => {
+    const B = await import('/js/buildings.js'), E = await import('/js/entities.js'), G = window.game.G;
+    G.age[0] = 4; G.res.food = G.res.wood = G.res.stone = G.res.gold = 9000; G.res.pop = 0;
+    const livre = B.reqText(0, 'temple');
+    const keep = G.buildings.find(b => b.team === 0 && b.type === 'keep');
+    let spot = null;
+    for (let r = 5; r < 20 && !spot; r++) for (let dx = -r; dx <= r && !spot; dx++) for (const dy of [-r, r]) if (!B.placeProblem('temple', keep.x + dx, keep.y + dy, 0, true)) { spot = [keep.x + dx, keep.y + dy]; break; }
+    const t = E.addBuilding('temple', spot[0], spot[1], 0, 1);
+    for (let i = 0; i < 6; i++) E.addBuilding('house', keep.x - 4 - (i % 3) * 3, keep.y - 4 - Math.floor(i / 3) * 3, 0, 1);
+    const a = B.queueUnit(t, 'priest'), b = B.queueUnit(t, 'priest'), c = B.queueUnit(t, 'priest');
+    return { livre, a, b, c, cheio: B.eliteFull(0, 'priest'), texto: B.eliteText('priest') };
+  });
+  expect(r.livre).toBe('');
+  expect([r.a, r.b, r.c]).toEqual([true, true, false]);
+  expect(r.cheio).toBe(true);
+  expect(r.texto).toContain('2 Sacerdote');
+});
+
+// Sacerdote azul e inimigo vermelho colados, tudo visível
+const montar = `(async () => {
+  const E = await import('/js/entities.js'), K = await import('/js/conversao.js'), C = await import('/js/config.js'), G = window.game.G;
+  const keep = G.buildings.find(b => b.team === 0 && b.type === 'keep');
+  G.fog.seen && G.fog.seen.fill(1); G.fog.vis && G.fog.vis.fill(1); G.age[0] = 4;
+  G.units = G.units.filter(u => u.team === 0 && u.type === 'villager');
+  const px = keep.x + 4, py = keep.y + 4;
+  const p = E.addUnit('priest', px, py, 0);
+  const mk = t => E.addUnit(t, px + 3, py + 1, 1);
+  // um passo de 0,1 s com o alvo preso no lugar (a IA mandaria a unidade andar)
+  const step = e => { const x = e.x, y = e.y, hp = e.hp; window.game.updateGame(0.1); e.x = x; e.y = y; e.hp = hp; e.path = null; e.state = 'idle'; };   // (a flecha da Base também feriria o alvo)
+  return { E, K, C, G, p, mk, keep, step };
+})()`;
+
+test('converte o Lanceiro no tempo certo, mesma % de vida, ordens limpas, sai da seleção; depois descansa', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const r = await jogo.evaluate(async code => {
+    const { K, C, G, p, mk, step } = await eval(code);
+    const e = mk('soldier'); e.stance = 'none'; e.hp = e.maxHp * 0.6;
+    const alvo = C.convertTime(e);   // 8 + 80/10 = 16 s
+    G.selection = [e];
+    const erro = K.startConvert(p, e);
+    for (let t = 0; t < alvo - 1; t += 0.1) step(e);
+    const antes = e.team;
+    for (let t = 0; t < 3; t += 0.1) step(e);
+    const seg = K.startConvert(p, mk('soldier'));
+    // troca de time limpa ordens, grupo e quem o tinha como alvo
+    const f = mk('cavalry'), atacante = mk('soldier'); atacante.state = 'attack'; atacante.target = f;
+    Object.assign(f, { state: 'move', raider: true, march: 7, slot: [1, 1], goal: [3, 3], carry: 5 });
+    G.selection = [f]; K.convertUnit(f, 0);
+    return { erro, alvo, antes, depois: e.team, ratio: e.hp / e.maxHp, sel: G.selection.length, repouso: Math.round(K.priestRest(p)), seg, pEstado: p.state,
+      limpo: [f.state, f.raider, f.march, f.slot, f.goal, f.carry, f.team], atacante: [atacante.state, atacante.target] };
+  }, montar);
+  expect(r.erro).toBe('');
+  expect(r.alvo).toBeCloseTo(16, 5);
+  expect(r.antes).toBe(1);
+  expect(r.depois).toBe(0);
+  expect(r.ratio).toBeCloseTo(0.6, 1);
+  expect(r.limpo).toEqual(['idle', false, 0, null, null, 0, 0]);
+  expect(r.atacante[1]).toBe(null);
+  expect(r.sel).toBe(0);
+  expect(r.repouso).toBeGreaterThan(14);
+  expect(r.seg).toContain('descansando');
+  expect(r.pEstado).not.toBe('convert');   // depois de converter volta a curar
+});
+
+test('ferida abaixo de 50% leva 30% menos; imunes recusam; Aldeão leva 13 s', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const r = await jogo.evaluate(async code => {
+    const { K, C, mk, p } = await eval(code);
+    const a = mk('cavalry'), b = mk('cavalry'); b.hp = b.maxHp * 0.4;
+    const imunes = ['healer', 'scout', 'champion'].map(t => K.startConvert(p, mk(t)));
+    return { cheia: C.convertTime(a), ferida: C.convertTime(b), vil: C.convertTime(mk('villager')), imunes };
+  }, montar);
+  expect(r.cheia).toBeCloseTo(19, 5);      // 8 + (60+50)/10
+  expect(r.ferida).toBeCloseTo(19 * 0.7, 5);
+  expect(r.vil).toBeCloseTo(13, 5);
+  for (const m of r.imunes) expect(m).toContain('não pode');
+});
+
+test('dano no Sacerdote tira 25% do progresso', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const r = await jogo.evaluate(async code => {
+    const { K, G, p, mk, step } = await eval(code);
+    const e = mk('soldier'); e.stance = 'none';
+    K.startConvert(p, e);
+    for (let t = 0; t < 4; t += 0.1) step(e);
+    const antes = p.cvT;
+    p.lastHit = G.time; p.hp -= 3;
+    step(e);
+    const depois = p.cvT;
+    return { antes, depois, estado: p.state, time: e.team };
+  }, montar);
+  expect(r.antes).toBeGreaterThan(3.5);
+  expect(r.depois).toBeLessThan(r.antes * 0.8 + 0.2);
+  expect(r.estado).toBe('convert');
+  expect(r.time).toBe(1);
+});
+
+test('ordem direta: botão direito num inimigo manda converter; Curandeiro não converte', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const r = await jogo.evaluate(async code => {
+    const { E, G, p, mk } = await eval(code);
+    const Cm = await import('/js/commands.js'), S = await import('/js/camera.js');
+    const e = mk('archer');
+    const h = E.addUnit('healer', p.x - 1, p.y, 0);
+    G.selection = [p, h];
+    const [sx, sy] = S.worldToScreen(e.x, e.y);
+    Cm.commandAt(sx, sy - 14 * 1);
+    return { pEstado: p.state, alvo: p.target === e, hEstado: h.state };
+  }, montar);
+  expect(r.pEstado).toBe('convert');
+  expect(r.alvo).toBe(true);
+  expect(r.hEstado).not.toBe('convert');
+});

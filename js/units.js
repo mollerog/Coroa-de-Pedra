@@ -17,6 +17,7 @@ import { hint } from './dicas.js';
 import { isMonument, announceMonument } from './monumento.js';
 import { updateScout } from './explorar.js';
 import { updateBoat } from './pesca.js';
+import { updateConvert } from './conversao.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
@@ -54,6 +55,7 @@ export function updateUnit(u, dt) {
     case 'build':  updateBuild(u, dt); break;
     case 'attack': updateAttack(u, dt); break;
     case 'heal':   updateHeal(u, dt); break;
+    case 'convert': updateConvert(u, dt); break;
   }
   // Encarregado de obras: procura obra/conserto a cada 1 s quando está
   // coletando ou parado (não interrompe uma ordem de andar sua)
@@ -95,7 +97,7 @@ function healerThink(u) {
 function updateHeal(u, dt) {
   const t = u.target;
   if (!t || t.dead || t.hp >= t.maxHp) { u.state = 'idle'; u.target = null; u.path = null; return; }
-  const k = reach(u, t, DEF[u.type].rng, dt);
+  const k = reach(u, t, DEF[u.type].healRng ?? DEF[u.type].rng, dt);
   if (k === -1) { u.healSkip = { id: t.id, until: G.time + 5 }; u.state = 'idle'; u.target = null; return; }
   if (k !== 1) return;
   faceTarget(u, t.x, t.y);

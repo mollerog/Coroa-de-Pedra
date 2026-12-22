@@ -55,7 +55,7 @@ function drawBody(b) {
   const rise = UPGRADE[b.type] && G.wallRise && G.wallRise[b.team];
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, library: drawLibrary, tower: drawTower,
-    palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel,
+    palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel, temple: drawTemple,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, citadel: drawCitadel, mon_abund: drawMonAbund, mon_guerra: drawMonGuerra, mon_saber: drawMonSaber, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
   if (mlvl) drawPlinth(b, mlvl);
@@ -1465,6 +1465,32 @@ function drawChapel(b) {
   if (era < 4) flag(lift(R + 0.08, Y + D / 2, H + 14), 9, TEAM_COLORS[team], G.time + b.id);
 }
 
+// Templo (3x3, Era IV+): nave larga de pedra com oitão para a frente, torre-sineira alta no fundo com
+// flecha e cruz. IV pedra e ardósia · V pedra lavrada, rosácea dourada e cruz dourada. Estandarte do time.
+// Arte provisória da fase 1: a final sai com a escolha A/B do Gabriel (ver plano do Sacerdote).
+function drawTemple(b) {
+  const { x, y, team } = b, era = Math.max(4, eraOf(b)), z = cam.zoom;
+  floor(x, y, 3, 3, SHADOW);
+  const TH = era >= 5 ? 60 : 52, spire = era >= 5 ? 30 : 26;
+  const towerM = era >= 5 ? ASHLAR : BLOCK;
+  box(x + 0.3, y + 0.1, 0.85, 0.85, TH, towerM);                                // torre-sineira (fundo)
+  panelL(x + 0.55, x + 0.9, y + 0.95 + 0.002, TH - 12, TH - 4, '#2a221c');       // sineira
+  const RT = eraRoof(era);
+  pyramid(x + 0.22, y + 0.02, 1.0, 1.0, TH, spire, RT[0], RT[1]);
+  const X = x + 0.2, Y = y + 0.85, W = 2.6, D = 1.95, F = Y + D, R = X + W, H = era >= 5 ? 26 : 23;
+  eraBody(era, X, Y, W, D, H);
+  gable(X - 0.08, Y - 0.08, W + 0.16, D + 0.16, H, 20, RT[0], RT[1], eraEnd(era), 'x');
+  eraDoor(era, team, X + 1.3, 0.24, F, 16);
+  for (const c of [X + 0.45, X + 2.15]) windowL(c, F + 0.003, 8, 17, 0.12);
+  const [wx, wy] = worldToScreen(R, Y + D / 2);                                  // rosácea no oitão
+  if (era >= 5) { ctx.fillStyle = GILT[1]; ctx.beginPath(); ctx.arc(wx, wy - 17 * z, 5.6 * z, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#8fd0ff'; ctx.beginPath(); ctx.arc(wx, wy - 17 * z, (era >= 5 ? 4.4 : 3.8) * z, 0, Math.PI * 2); ctx.fill();
+  banner(X + 1.9, F + 0.004, H - 1, 8, team, era >= 5);
+  const [cx, cy] = worldToScreen(x + 0.72, y + 0.52), top = cy - (TH + spire + 2) * z;
+  ctx.strokeStyle = era >= 5 ? GILT[0] : '#e9d9a6'; ctx.lineWidth = 2 * z;       // cruz
+  ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, top - 11 * z); ctx.moveTo(cx - 4 * z, top - 8 * z); ctx.lineTo(cx + 4 * z, top - 8 * z); ctx.stroke();
+}
+
 // Torre (1x1, Era II+): II vigia de madeira sobre pernas · III base de pedra
 // e guarita de enxaimel com telha · IV pedra com ameias e ardósia · V pedra
 // lavrada com cornija e remate dourado. O telhado deixou de ser da cor do
@@ -1651,9 +1677,9 @@ const stony = (era, type) => era >= 4 || STONY.has(type);
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 // Parede da frente de cada prédio: [recuo do lote, altura da parede]
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18],
-  blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], mon_abund: [0.5, 30], mon_guerra: [0.5, 30], mon_saber: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
+  blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], temple: [0.25, 24], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], mon_abund: [0.5, 30], mon_guerra: [0.5, 30], mon_saber: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
-const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do alto (mesma da barra de vida)
+const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 80, 92], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
 function rubbleMats(era, type) {
   if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];

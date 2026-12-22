@@ -6,7 +6,7 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES } from '../config.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, convertTime } from '../config.js';
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
 import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
@@ -70,6 +70,7 @@ export function render() {
   drawRally();
   drawPlacementGhost();
   drawEffects();
+  drawConversions();
   drawShowcaseLabels();
   drawHealthBars(list);
   drawSelectionBox();
@@ -327,6 +328,24 @@ function drawShowcaseLabels() {
   }
 }
 
+// Sacerdote convertendo: raio dourado até o alvo e barra de progresso em cima dele (só onde o jogador vê)
+function drawConversions() {
+  const z = cam.zoom;
+  for (const p of G.units) {
+    if (p.state !== 'convert' || !p.target || p.target.dead || !(p.cvT > 0)) continue;
+    const t = p.target;
+    if (!tileVisible(t.x, t.y) && !tileVisible(p.x, p.y)) continue;
+    liftFor(p); const [px, py] = worldToScreen(p.x, p.y);
+    liftFor(t); const [tx, ty] = worldToScreen(t.x, t.y);
+    clearLift();
+    ctx.strokeStyle = 'rgba(255,214,90,.7)'; ctx.lineWidth = 2 * z; ctx.setLineDash([5 * z, 4 * z]);
+    ctx.beginPath(); ctx.moveTo(px, py - 30 * z); ctx.lineTo(tx, ty - 22 * z); ctx.stroke(); ctx.setLineDash([]);
+    const k = Math.min(1, p.cvT / convertTime(t)), w = 26 * z;
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(tx - w / 2 - 1, ty - 47 * z, w + 2, 6 * z);
+    ctx.fillStyle = '#ffd65a'; ctx.fillRect(tx - w / 2, ty - 46 * z, w * k, 4 * z);
+  }
+}
+
 function drawEffects() {
   const z = cam.zoom;
   for (const f of G.effects) {
@@ -362,6 +381,12 @@ function drawEffects() {
     if (f.kind === 'heal') {   // cruzinha verde subindo
       const [x, y] = worldToScreen(f.x, f.y), r = 3.5 * z, h = (26 + k * 16) * z;
       ctx.globalAlpha = 1 - k; ctx.fillStyle = '#7dff8e';
+      ctx.fillRect(x - r, y - h - r / 3, r * 2, r * 0.66); ctx.fillRect(x - r / 3, y - h - r, r * 0.66, r * 2);
+      ctx.globalAlpha = 1;
+    }
+    if (f.kind === 'convert') {   // cruz dourada subindo no convertido
+      const [x, y] = worldToScreen(f.x, f.y), r = 5 * z, h = (24 + k * 22) * z;
+      ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffd65a';
       ctx.fillRect(x - r, y - h - r / 3, r * 2, r * 0.66); ctx.fillRect(x - r / 3, y - h - r, r * 0.66, r * 2);
       ctx.globalAlpha = 1;
     }

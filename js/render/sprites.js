@@ -380,6 +380,7 @@ export function drawUnit(u) {
   else if (u.type === 'champion') drawChampion(u, color);
   else if (u.type === 'soldier' || u.type === 'swordsman') drawSoldier(u, color, era);
   else if (u.type === 'healer') drawHealer(u, color);
+  else if (u.type === 'priest') drawPriest(u, color);
   else if (u.type === 'arquebus') drawArquebus(u, color);
   else drawArcher(u, color, era);
   // Encarregado de obras: martelinho em cima da cabeça
@@ -609,6 +610,20 @@ function drawHealer(u, color) {
   const glow = u.working ? 3.2 + Math.sin(G.time * 10) * 0.8 : 2;
   circle(6, -30, glow + 1.5, 'rgba(120,255,140,.35)');
   circle(6, -30, glow, '#8dffa0');
+}
+
+// Sacerdote: manto longo claro com capuz, estola do time, cajado com símbolo dourado; ao converter o símbolo brilha
+function drawPriest(u, color) {
+  ctx.fillStyle = '#e8e2d2'; ctx.beginPath(); ctx.roundRect(-5.5, -19, 11, 15, 2.5); ctx.fill();   // manto
+  ctx.fillStyle = color; ctx.fillRect(-1.6, -19, 3.2, 15);                                        // estola do time
+  ctx.fillStyle = '#e9b93a'; ctx.fillRect(-5.5, -11, 11, 1.3);                                    // cordão
+  circle(0, -22, 3.4, SKIN);
+  ctx.fillStyle = '#e8e2d2'; ctx.beginPath(); ctx.arc(0, -22.5, 4.4, Math.PI * 1.05, Math.PI * 1.95); ctx.lineTo(4, -19); ctx.lineTo(-4, -19); ctx.fill();   // capuz
+  line(6.5, -2, 6.5, -31, '#7a5530', 1.6);                                                        // cajado
+  const glow = u.working ? 3.6 + Math.sin(G.time * 12) * 0.9 : 2.2;
+  circle(6.5, -32, glow + 1.8, 'rgba(255,214,90,.35)');
+  circle(6.5, -32, glow, '#ffd65a');
+  line(6.5, -36, 6.5, -28, '#fff3c0', 1); line(3.5, -33, 9.5, -33, '#fff3c0', 1);                 // cruzinha
 }
 
 // Lanceiro (5B): o tabardo é do time em todas as eras; a proteção muda.
