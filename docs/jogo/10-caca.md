@@ -72,4 +72,4 @@ O lobo fica no Deserto só até a fase 3, que traz o leão.
 
 ## Debug
 
-Debug mestre, menu de pausa: "Caça (Debug mestre)": gerar qualquer um dos sete no meio da tela, e Matar todos. Debug construções: duas fileiras em Recursos (7 bichos × parado/andando/correndo, 7 carcaças × fresca/estragando/podre).
+Debug mestre, menu de pausa: "Caça (Debug mestre)": gerar qualquer um dos sete no meio da tela, e Matar todos. Debug construções: botão Animais, com os sete bichos travados em cada pose (parado, pastando ou em pé, andando, correndo, atacando) e a carcaça em cinco estados.

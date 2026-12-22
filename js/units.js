@@ -24,6 +24,7 @@ import { updateShip } from './navio.js';
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
 export function updateUnit(u, dt) {
+  if (u.pose !== undefined) return;   // figura travada do Debug construções (showcase.js)
   u.cooldown -= dt;
   u.walking = false;
   u.working = false;

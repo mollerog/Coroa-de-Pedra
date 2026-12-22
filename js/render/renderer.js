@@ -103,12 +103,15 @@ function behindRelief(e) {
 }
 
 function drawEntities(items) {
+  const agora = G.time;
   for (const [, e] of items) {
     liftFor(e);
+    if (e.pose !== undefined && !G.poseMotion) G.time = e.pose;   // Debug construções: figura travada numa pose
     if (e.kind === 'u') drawUnit(e);
     else if (e.kind === 'a') drawAnimal(e);
     else if (e.kind === 'b') drawBuildingCached(e);
     else drawResourceCached(e);
+    G.time = agora;
   }
   clearLift();
 }

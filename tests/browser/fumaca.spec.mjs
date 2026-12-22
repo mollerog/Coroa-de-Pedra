@@ -92,10 +92,37 @@ test('Debug construções abre e troca de era sem erro', async ({ jogo }) => {
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   const rec = await jogo.evaluate(() => { const G = window.game.G, n = t => G.resources.filter(r => r.type === t).length;
     return { tree: n('tree'), gold: n('gold'), stone: n('stone'), berry: n('berry'), stumps: G.stumps.length, rot: G.showcaseLabels.length }; });
-  expect(rec).toEqual({ tree: 40, gold: 12, stone: 12, berry: 8, stumps: 1, rot: 111 });   // 52 + 1 dos Designs antigos + 6 das Galés + 42 da caça + 4 dos navios de cerco + 6 dos Transportes
+  expect(rec).toEqual({ tree: 40, gold: 12, stone: 12, berry: 8, stumps: 1, rot: 53 });   // 52 + 1 dos Designs antigos (navios e animais têm seção própria)
   await jogo.click('#showcaseBar [data-ir="ant"]');
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   expect(await jogo.evaluate(() => window.game.G.buildings.filter(b => b.look).map(b => [b.type, b.look, b.team]))).toEqual([['temple', 'cupola', 0], ['temple', 'cupola', 1]]);
+});
+
+test('Debug construções: Unidades, Animais e Navios em cada pose, travados', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  await jogo.click('#showcaseBar [data-era="5"]');
+  const ver = () => jogo.evaluate(async () => {
+    const { ANIMALS, UNITS } = await import('/js/config.js'), { G, updateGame } = window.game, todos = [...G.units, ...G.fauna];
+    const foto = () => JSON.stringify(todos.map(u => [u.x, u.y, u.state, !!u.walking, u.attackAnim, u.pose]));
+    const antes = foto(); for (let i = 0; i < 50; i++) updateGame(0.1);
+    const tipos = new Set(todos.map(u => u.type));
+    return { parado: antes === foto(), pose: todos.every(u => u.pose >= 0), predios: G.buildings.length, tipos: [...tipos], carcacas: G.resources.filter(r => r.type === 'carcass').length,
+      terra: Object.keys(UNITS).filter(t => !UNITS[t].boat), mar: Object.keys(UNITS).filter(t => UNITS[t].boat), bichos: Object.keys(ANIMALS) };
+  });
+  for (const [sec, lista] of [['unidades', 'terra'], ['animais', 'bichos'], ['navios', 'mar']]) {
+    await jogo.click(`#showcaseBar [data-sec="${sec}"]`);
+    await expect(jogo.locator(`#showcaseBar [data-sec="${sec}"]`)).toHaveClass(/main/);
+    const r = await ver();
+    expect(r.parado && r.pose).toBe(true);
+    expect(r.predios).toBe(0);
+    expect(r.tipos.sort()).toEqual(r[lista].sort());   // tipo novo no config.js tem de entrar na vitrine
+    if (sec === 'animais') expect(r.carcacas).toBe(5 * r.bichos.length);
+    await jogo.click('#showcaseBar [data-op="movimento"]');   // solta a animação: ninguém sai do lugar
+    expect((await ver()).parado).toBe(true);
+    await jogo.click('#showcaseBar [data-op="movimento"]');
+  }
+  await jogo.click('#showcaseBar [data-ir="rec"]');   // volta para os prédios
+  expect(await jogo.evaluate(() => window.game.G.buildings.length)).toBeGreaterThan(50);
 });
 
 test('Debug IAs roda e não mexe no save da partida normal', async ({ jogo }) => {
