@@ -428,7 +428,7 @@ const UNDER = [[-9.2, -7, -10, 0.55, -0.4], [-2, -6.8, -10, 0.5, 0.2], [2.8, -5.
 
 export const isLioness = a => a.type === 'lion' && a.id % 2 === 0;
 function drawCat(a, W, kind) {
-  const S = CAT, C = W || COLOR[kind], male = kind === 'lion' && !isLioness(a), g = gait(a, S), chase = a.state === 'chase';
+  const S = CAT, C = W || COLOR[kind], male = kind === 'lion' && a.id % 2 === 1, g = gait(a, S), chase = a.state === 'chase';
   const snap = a.attackAnim > 0 ? 0.55 : chase ? 0.26 : 0, hunt = !a.walking && !chase && kind !== 'lion' ? 1 : 0;   // tigre e pantera parados: agachados, de tocaia
   if (hunt) { g.y += 2.2; g.bob += 2.2; g.feet = [[3, 0], [2.8, 0], [1.6, 0], [3.8, 0]]; }
   const low = g.run ? 0.2 : a.walking ? 0.14 : hunt * 0.3, neck = fn => at(8.4, -13.8, low, fn), head = fn => neck(() => at(5, -2.6, -low * 0.8 + (a.walking ? 0 : Math.sin(G.time * 0.6 + a.id) * 0.05), fn));

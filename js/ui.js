@@ -13,7 +13,7 @@ import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { kill } from './entities.js';
-import { spawnDebug } from './fauna.js';
+import { adviceOf, spawnDebug } from './fauna.js';
 import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
 import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText } from './buildings.js';
 import { screenToWorld } from './camera.js';
@@ -536,8 +536,8 @@ function renderSelection() {
 function singleSelectionHtml(e) {
   if (!e) return `<span class="dim">${isTouch() ? 'Toque numa unidade ou prédio' : 'Clique numa unidade ou prédio'}</span>`;
   if (e.kind === 'a') {   // caça
-    const d = ANIMALS[e.type], cat = { peaceful: 'Pacífico: só foge', reactive: 'Reage: revida se atacado', aggressive: 'Agressivo: ataca primeiro' }[d.cat];
-    const adv = d.cat === 'peaceful' ? '' : ` · sugestão: ${d.need} aldeões ou tropa`;
+    const d = ANIMALS[e.type], cat = { peaceful: 'Pacífico: só foge', reactive: 'Reage: revida se atacado', aggressive: 'Agressivo: ataca primeiro' }[d.cat] + (d.mother ? ', mas a mãe defende' : d.cat === 'reactive' && d.herd ? ', com o grupo todo' : '');
+    const adv = d.cat === 'peaceful' && !d.mother ? '' : ` · sugestão: ${adviceOf(d)}`;
     const dmg = d.dmg ? ` · ataque ${d.dmg}` : '';
     return `<b>${d.name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${cat}${dmg} · carne ${d.food}${adv}</small>`;
   }
@@ -1347,7 +1347,7 @@ function setupMapControls() {
 }
 const faunaHtml = () => `<div class="opts mapsizes"><span>Caça:</span>${[['off', 'Nenhuma'], ['few', 'Pouca'], ['normal', 'Normal'], ['many', 'Muita']].map(([k, n]) =>
   `<button class="${k === prefs.fauna ? 'main' : ''}" data-fauna="${k}">${n}</button>`).join('')}</div>
-  <label class="opts"><input type="checkbox" id="optFaunaAgg" ${prefs.faunaAgg ? 'checked' : ''}><span>Animais agressivos (lobos atacam quem chega perto)</span></label>`;
+  <label class="opts"><input type="checkbox" id="optFaunaAgg" ${prefs.faunaAgg ? 'checked' : ''}><span>Animais agressivos (lobos e felinos atacam quem chega perto)</span></label>`;
 const fogHtml = () => `<label class="opts"><input type="checkbox" id="optFog" ${prefs.fog ? 'checked' : ''}><span>Névoa de guerra (só vê o que suas unidades enxergam)</span></label>`;
 function continueHtml() {
   const s = savedInfo();
@@ -1426,7 +1426,7 @@ const LEVEL_INFO = {
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
 const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>
   `<label class="opts"><input type="checkbox" data-cheat="${k}" ${on[k] ? 'checked' : ''}><span>${name}</span></label>`).join(''); };
-const faunaDebugHtml = () => `<details><summary>Caça (Debug mestre)</summary><div class="opts">${[['rabbit', 'Gerar coelhos'], ['deer', 'Gerar veado'], ['gazelle', 'Gerar gazelas'], ['boar', 'Gerar javali'], ['moose', 'Gerar alce'], ['camel', 'Gerar camelos'], ['wolf', 'Gerar lobos'], ['kill', 'Matar todos']].map(([k, n]) =>
+const faunaDebugHtml = () => `<details><summary>Caça (Debug mestre)</summary><div class="opts">${[['rabbit', 'Gerar coelhos'], ['deer', 'Gerar veado'], ['gazelle', 'Gerar gazelas'], ['boar', 'Gerar javali'], ['moose', 'Gerar alce'], ['camel', 'Gerar camelos'], ['wolf', 'Gerar lobos'], ['buffalo', 'Gerar búfalos'], ['bear', 'Gerar urso'], ['lion', 'Gerar leão'], ['tiger', 'Gerar tigre'], ['panther', 'Gerar pantera'], ['piglet', 'Gerar javali jovem'], ['elephant', 'Gerar elefantes'], ['kill', 'Matar todos']].map(([k, n]) =>
   `<button data-fspawn="${k}">${n}</button>`).join('')}</div></details>`;
 const cheatsOn = () => { const c = G.ai.cheats || {}; const l = CHEATS.filter(([k]) => c[k]).map(([, n]) => n);
   return G.ai.level === 'master' ? `<p class="dim"><small>Trapaças: ${l.length ? l.join(' · ') : 'nenhuma'}</small></p>` : ''; };

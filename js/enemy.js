@@ -23,6 +23,7 @@
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
 import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP } from './config.js';
+import { isEasyPrey } from './fauna.js';
 import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo, findPath, landAt, sameLand } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
@@ -519,7 +520,7 @@ function economy(ctx) {
   }
   // Caça (Normal e Difícil): 1 (Normal) ou 2 (Difícil) caçadores quando há presa pacífica à vista perto da Base; sem presa, voltam ao trabalho
   if (!easy && G.fauna && G.faunaOn && G.faunaOn !== 'off') {
-    const prey = G.fauna.some(a => ANIMALS[a.type].cat === 'peaceful' && teamSees(ME, a.x, a.y) && Math.hypot(a.x - center.x, a.y - center.y) < 34 && sameLand(center, a)) || G.resources.some(r => r.type === 'carcass' && Math.hypot(r.x - center.x, r.y - center.y) < 34 && sameLand(center, r));
+    const prey = G.fauna.some(a => isEasyPrey(a) && teamSees(ME, a.x, a.y) && Math.hypot(a.x - center.x, a.y - center.y) < 34 && sameLand(center, a)) || G.resources.some(r => r.type === 'carcass' && Math.hypot(r.x - center.x, r.y - center.y) < 34 && sameLand(center, r));
     const hunters = villagers.filter(u => u.hunter), wantH = prey && villagers.length >= 8 ? (d.maxTech >= 3 ? 2 : 1) : 0;
     if (hunters.length > wantH) hunters.slice(wantH).forEach(u => { u.hunter = false; });
     else if (hunters.length < wantH) { const u = villagers.find(v => !v.hunter && !v.builder && (v.state === 'idle' || v.gatherType === 'berry')); if (u) u.hunter = true; }

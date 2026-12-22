@@ -1,9 +1,12 @@
 // =====================================================================
 // CAÇA: animais do mapa (lista própria G.fauna, kind 'a', team 2)
 //   - Pacífico (veado, coelho, gazela): só foge, em rajada curta (depois cansa); a gazela foge em manada.
-//   - Reativo (javali, alce, camelo): parado; revida se apanha, e os da mesma espécie por perto também.
-//   - Agressivo (lobo): ataca primeiro quem chega perto, em matilha; tem território
-//     (volta para casa se o alvo foge longe) e não entra perto de prédios.
+//     O javali jovem nasce com a mãe (`mother`): se ele apanha, ela ataca.
+//   - Reativo (javali, alce, camelo, urso, búfalo, elefante): parado; revida se apanha, e os da mesma espécie por
+//     perto também (`herd`: a manada inteira, mesmo espalhada).
+//   - Agressivo (lobo, leão, tigre, pantera): ataca primeiro quem chega perto, em matilha; tem território
+//     (volta para casa se o alvo foge longe) e não entra perto de prédios. Tigre e pantera ficam de tocaia
+//     (`stalk`, a.hid): na névoa só aparecem de perto, mas rugem antes (growl).
 //   Morto, o animal vira uma Carcaça (recurso `carcass`, comida) que o aldeão coleta
 //   como qualquer recurso. A carcaça estraga se ninguém coleta (FAUNA.rot s).
 //   Não é um time: tropa em Defensiva só reage a agressivo (nearestThreat em combat.js).
@@ -48,7 +51,7 @@ export function addAnimal(type, x, y, gid = 0) {
   const a = {
     id: G.nextId++, kind: 'a', type, team: 2, x, y, hp: d.hp, maxHp: d.hp, face: Math.random() < 0.5 ? 1 : -1,
     state: 'idle', target: null, home: { x, y }, cd: 0, thinkT: Math.random() * 0.5, gid,
-    flees: 0, scareT: -99, tiredUntil: 0, relOf: G.rel[i], stuck: 0,
+    hid: !!d.stalk, flees: 0, scareT: -99, tiredUntil: 0, relOf: G.rel[i], stuck: 0,
   };
   G.fauna.push(a);
   return a;
@@ -64,13 +67,17 @@ const bases = () => G.buildings.filter(b => DEF[b.type].base && !b.dead);
 const baseGap = (x, y) => bases().reduce((m, b) => Math.min(m, Math.hypot(x - (b.x + b.size / 2), y - (b.y + b.size / 2)) - b.size / 2), 1e9);
 
 // Sorteia uma casa boa (longe de Bases; `near` = só entre dmin e dmax de uma Base)
-function pickSpot(minGap, near = null) {
+// `wood` = no meio do mato (5+ árvores a 3 casas), se houver; `near.unit` = só na mesma terra dessa unidade
+const inWood = (x, y) => { let n = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (inBounds(x + i, y + j)) { const o = G.objectAt[tileIndex(x + i, y + j)]; if (o && o.type === 'tree') n++; } return n >= 5; };
+function pickSpot(minGap, near = null, wood = false) {
   const N = MAP_SIZE, bs = bases();
   for (let t = 0; t < 400; t++) {
     let x, y;
     if (near) { const ang = Math.random() * Math.PI * 2, d = rand(near.dmin, near.dmax); x = Math.floor(near.base.x + near.base.size / 2 + Math.cos(ang) * d); y = Math.floor(near.base.y + near.base.size / 2 + Math.sin(ang) * d); }
     else { x = Math.floor(Math.random() * N); y = Math.floor(Math.random() * N); }
     if (!landOk(x, y) || baseGap(x + 0.5, y + 0.5) < minGap) continue;
+    if (near && near.unit && !sameLand(near.unit, { x: x + 0.5, y: y + 0.5 })) continue;
+    if (wood && t < 320 && !inWood(x, y)) continue;
     if (bs.length && minGap > 15 && baseGap(x + 0.5, y + 0.5) < FAUNA.minBaseDist) continue;
     return [x, y];
   }
@@ -85,6 +92,7 @@ function spawnGroup(type, x, y) {
       if (landOk(Math.floor(px), Math.floor(py)) && !out.some(o => Math.hypot(o.x - px, o.y - py) < 0.8)) { out.push(addAnimal(type, px, py, gid)); break; }
     }
   }
+  if (d.mother && out.length) out.push(addAnimal(d.mother, x, y, gid));   // filhotes nascem com a mãe
   return out;
 }
 
@@ -104,14 +112,25 @@ export function initFauna(level = 'normal', aggressive = true) {
   };
   for (const [type, per48] of Object.entries(wild)) {
     const d = ANIMALS[type];
-    if (!d || d.cat === 'aggressive' && !aggressive) continue;   // (`base` não é bicho)
-    const pairs = Math.max(d.cat === 'aggressive' ? 1 : 0, Math.round(per48 * k / (fair ? 2 : 1)));
-    for (let i = 0; i < pairs; i++) put(type, pickSpot(d.cat === 'aggressive' ? FAUNA.minBaseDist : 12));
+    if (!d || d.cat === 'aggressive' && !aggressive) continue;   // (`base` e `near` não são bichos)
+    const pairs = Math.max(d.cat === 'aggressive' && per48 >= 1 ? 1 : 0, Math.round(per48 * k / (fair ? 2 : 1)));
+    for (let i = 0; i < pairs; i++) put(type, pickSpot(d.cat === 'aggressive' ? FAUNA.minBaseDist : 12, null, d.wood));
   }
   // um grupo pacífico perto de cada Base
-  if (fair && bs[0]) put(wild.base, pickSpot(10, { base: bs[0], dmin: 14, dmax: 26 }));
-  else for (const b of bs) { const s = pickSpot(10, { base: b, dmin: 14, dmax: 26 }); if (s) spawnGroup(wild.base, s[0] + 0.5, s[1] + 0.5); }
-  for (const a of G.fauna) if (ANIMALS[a.type].cat !== 'aggressive') G.faunaWant[a.type] = (G.faunaWant[a.type] || 0) + 1;
+  const by = (b, dmin, dmax, gap = 10) => pickSpot(gap, { base: b, dmin, dmax, unit: G.units.find(u => u.team === b.team) });
+  if (fair && bs[0]) put(wild.base, by(bs[0], 14, 26));
+  else for (const b of bs) { const s = by(b, 14, 26); if (s) spawnGroup(wild.base, s[0] + 0.5, s[1] + 0.5); }
+  // o grupo garantido (elefante) de cada lado, também no Livre
+  for (const b of bs) {
+    if (!wild.near || G.fauna.some(a => a.type === wild.near && a.side === b.team)) continue;
+    const s = by(b, 16, 28) || by(b, 12, 45) || by(b, 7, 14, 4);   // (a última: ilha pequena demais)
+    if (!s) continue;
+    const mark = (list, team) => list.forEach(a => { a.side = team; });
+    mark(spawnGroup(wild.near, s[0] + 0.5, s[1] + 0.5), b.team);
+    const mx = N - 1 - s[0], my = N - 1 - s[1];
+    if (fair && landOk(mx, my)) mark(spawnGroup(wild.near, mx + 0.5, my + 0.5), 1 - b.team);
+  }
+  for (const a of G.fauna) if (ANIMALS[a.type].cat !== 'aggressive' && !ANIMALS[a.type].once) G.faunaWant[a.type] = (G.faunaWant[a.type] || 0) + 1;
   refreshSafe();
 }
 
@@ -193,7 +212,7 @@ function run1(a, goal) {
 const nearestUnit = (a, radius, filter) => {
   let best = null, bd = radius;
   for (const u of G.units) {
-    if (u.dead || u.type === 'fishboat' || (filter && !filter(u))) continue;
+    if (u.dead || DEF[u.type].boat || DEF[u.type].ship || (filter && !filter(u))) continue;
     const d = dist(a, u);
     if (d < bd) { bd = d; best = u; }
   }
@@ -205,19 +224,24 @@ export function animalHurt(a, source) {
   if (a.dead || !source) return;
   const d = ANIMALS[a.type];
   const unit = source.kind === 'u' ? source : null;
+  const rally = o => { if (o.dead || o.target === unit) return; o.target = unit; o.state = 'chase'; o.angryUntil = G.time + 25; };
+  if (d.mother && unit) for (const o of G.fauna) if (o.type === d.mother && (o.gid === a.gid ? dist(o, a) <= 14 : dist(o, a) <= FAUNA.herd)) rally(o);   // a mãe defende o filhote
   if (d.cat === 'peaceful') { if (source.x != null && G.time >= a.tiredUntil) startFlee(a, source.x, source.y); return; }   // cansado não foge: dá para acertar
   if (!unit) return;
-  const rally = o => { if (o.dead || o.target === unit) return; o.target = unit; o.state = 'chase'; o.angryUntil = G.time + 25; };
   rally(a);
   for (const o of G.fauna) {   // a espécie reativa socorre; a matilha inteira entra
     if (o === a || o.type !== a.type) continue;
-    if ((d.cat === 'aggressive' && o.gid === a.gid) || (d.cat === 'reactive' && dist(o, a) <= FAUNA.herd)) rally(o);
+    if ((d.cat === 'aggressive' && o.gid === a.gid) || (d.cat === 'reactive' && dist(o, a) <= (d.herd && o.gid === a.gid ? 16 : FAUNA.herd))) rally(o);
   }
 }
 
 // ---------- pensar (a cada ~0,5 s) ----------
 function think(a, d) {
   const cat = d.cat;
+  if (d.stalk) {   // tocaia: escondido enquanto está quieto e ninguém chega perto
+    if (a.state !== 'idle' && a.state !== 'wander' || nearestUnit(a, d.stalk + 0.01)) a.hideAt = G.time + 5;
+    a.hid = !(a.hideAt > G.time);
+  }
   if (a.state === 'flee' || a.state === 'return') return;
   if (cat === 'peaceful') {
     const u = nearestUnit(a, G.time - a.scareT < 3 ? FAUNA.scareAgain + 1 : FAUNA.scare);
@@ -295,6 +319,14 @@ function seenByMe(a) {
 function warn() {
   if (G.spectate) return;
   for (const a of G.fauna) {
+    // fera de tocaia: não dá para ver, então ela ruge antes de atacar (e pisca o lugar aproximado no minimapa)
+    if (a.hid && fogOn()) {
+      if (G.time < (a.growlT || 0) || !G.units.some(u => u.team === 0 && !DEF[u.type].boat && !DEF[u.type].ship && dist(u, a) < FAUNA.growl)) continue;
+      a.growlT = G.time + FAUNA.growlEvery; a.warned = true; G.perigoAt = G.time;
+      G.alertAt = { x: a.x + rand(-1.5, 1.5), y: a.y + rand(-1.5, 1.5), time: G.time, watch: true, fauna: true };
+      toast('Rugido no mato! Uma fera está escondida perto da sua gente', 2); sfx('alert'); hint('wild');
+      continue;
+    }
     if (a.warned || catOf(a) !== 'aggressive' || !seenByMe(a)) continue;
     const pack = G.fauna.filter(o => o.gid === a.gid && o.type === a.type);
     pack.forEach(o => { o.warned = true; });
@@ -348,16 +380,24 @@ export function startHunt(u, a) {
 }
 // Quantos aldeões a espécie pede (painel e aviso)
 export const needOf = a => ANIMALS[a.type].need;
+export const adviceOf = d => d.squad ? `tropa de ${d.squad} ou mais` : `${d.need} aldeões ou uma tropa`;
 export function huntOrder(units, a) {
   const d = ANIMALS[a.type];
   const hunters = units.filter(u => !DEF[u.type].heal);
   hunters.forEach(u => startHunt(u, a));
   const villagers = units.filter(u => u.type === 'villager').length, soldiers = hunters.length - villagers;
-  if (d.cat !== 'peaceful' && villagers > 0 && soldiers === 0 && villagers < d.need)
-    toast(`Ataque fraco: ${d.name} ${d.cat === 'reactive' ? 'revida' : 'é perigoso'}. O aldeão pode morrer (sugestão: ${d.need} aldeões ou uma tropa)`, 1);
+  if (d.cat !== 'peaceful' && (d.squad ? soldiers < d.squad : villagers > 0 && soldiers === 0 && villagers < d.need))
+    toast(d.squad ? `Ataque fraco: bateu em um ${d.name}, vem o grupo todo (sugestão: ${adviceOf(d)})`
+      : `Ataque fraco: ${d.name} ${d.cat === 'reactive' ? 'revida' : 'é perigoso'}. O aldeão pode morrer (sugestão: ${adviceOf(d)})`, 1);
+  if (motherOf(a) && villagers > 0 && soldiers === 0 && villagers < d.need)
+    toast(`Ataque fraco: a mãe do ${d.name.toLowerCase()} vai defender (sugestão: ${adviceOf(d)})`, 1);
   if (d.cat === 'peaceful') hint('hunt');
   return hunters.length;
 }
+// A mãe viva por perto de um filhote (ou undefined)
+export const motherOf = a => ANIMALS[a.type].mother && G.fauna.find(o => o.type === ANIMALS[a.type].mother && !o.dead && dist(o, a) <= 14);
+// Presa que o Caçador e a IA pegam sozinhos: pacífica e sem mãe para defender
+export const isEasyPrey = a => !a.dead && catOf(a) === 'peaceful' && !motherOf(a);
 // Depois do abate: o aldeão vai para a carcaça do animal
 export function afterKill(u, a) {
   const r = a.carcass;
@@ -376,12 +416,12 @@ export function hunterJob(u) {
   }
   if (best) return { kind: 'gather', target: best };
   for (const a of G.fauna) {
-    if (a.dead || catOf(a) !== 'peaceful' || !teamSees(u.team, a.x, a.y) || !sameLand(u, a)) continue;
+    if (!isEasyPrey(a) || !teamSees(u.team, a.x, a.y) || !sameLand(u, a)) continue;
     const d = dist(a, u);
     if (d < bd) { bd = d; best = a; }
   }
   if (!best) return null;
   // presa a menos de 8 casas de um predador à vista: espera
-  for (const p of G.fauna) if (catOf(p) === 'aggressive' && teamSees(u.team, p.x, p.y) && dist(p, best) < 8) return null;
+  for (const p of G.fauna) if (catOf(p) === 'aggressive' && !p.hid && teamSees(u.team, p.x, p.y) && dist(p, best) < 8) return null;
   return { kind: 'hunt', target: best };
 }

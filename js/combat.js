@@ -74,7 +74,7 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
 export function nearestWild(pos, team, radius, skipId = 0) {
   let best = null, bestD = radius;
   for (const a of G.fauna || []) {
-    if (a.dead || a.id === skipId || ANIMALS[a.type].cat !== 'aggressive' || !teamSees(team, a.x, a.y)) continue;
+    if (a.dead || a.hid || a.id === skipId || ANIMALS[a.type].cat !== 'aggressive' || !teamSees(team, a.x, a.y)) continue;
     const d = Math.hypot(a.x - pos.x, a.y - pos.y);
     if (d < bestD) { bestD = d; best = a; }
   }

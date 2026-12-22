@@ -38,7 +38,7 @@ test('Caça: a fauna nasce longe das Bases, em pares espelhados, e a opção Nen
     const semLobo = G.fauna.filter(a => a.type === 'wolf').length;
     return { tipos: [...tipos].sort(), lobosPerto, pertoDeBase, emTerra, off, semLobo };
   });
-  expect(r.tipos).toEqual(['boar', 'deer', 'moose', 'rabbit', 'wolf']);
+  expect(r.tipos).toEqual(['boar', 'deer', 'elephant', 'moose', 'piglet', 'rabbit', 'wolf']);
   expect(r.lobosPerto).toBe(false);
   expect(r.pertoDeBase).toBeGreaterThanOrEqual(2);
   expect(r.emTerra).toBe(true);
@@ -277,18 +277,18 @@ test('Caça: cada tipo de mapa tem os seus bichos (gazela na Planície e no Dese
     const G = window.game.G, { F, C } = window.__c, out = {};
     for (const t of ['lakes', 'river', 'plains', 'desert', 'hills', 'sea_edge']) {
       G.map.type = t; F.initFauna('normal', true);
-      const carne = G.fauna.reduce((n, a) => n + C.ANIMALS[a.type].food, 0);
+      const carne = G.fauna.filter(a => a.type !== 'elephant').reduce((n, a) => n + C.ANIMALS[a.type].food, 0);
       out[t] = { tipos: [...new Set(G.fauna.map(a => a.type))].sort().join(), carne };
     }
     G.map.type = 'desert'; F.initFauna('normal', false);
-    return { out, semLobo: G.fauna.some(a => a.type === 'wolf') };
+    return { out, semLobo: G.fauna.some(a => ['wolf', 'lion'].includes(a.type)) };
   });
-  expect(r.out.lakes.tipos).toBe('boar,deer,moose,rabbit,wolf');
-  expect(r.out.river.tipos).toBe(r.out.lakes.tipos);
+  expect(r.out.lakes.tipos).toBe('boar,deer,elephant,moose,piglet,rabbit,wolf');   // urso e pantera: raros, só do 96 para cima
   expect(r.out.sea_edge.tipos).toBe(r.out.lakes.tipos);
-  expect(r.out.plains.tipos).toBe('boar,deer,gazelle,rabbit,wolf');
-  expect(r.out.desert.tipos).toBe('camel,gazelle,rabbit,wolf');
-  expect(r.out.hills.tipos).toBe('boar,deer,rabbit,wolf');
+  expect(r.out.river.tipos).toBe('bear,boar,deer,elephant,piglet,rabbit,tiger');
+  expect(r.out.plains.tipos).toBe('buffalo,deer,elephant,gazelle,lion,rabbit');
+  expect(r.out.desert.tipos).toBe('camel,elephant,gazelle,lion,rabbit');
+  expect(r.out.hills.tipos).toBe('bear,boar,deer,elephant,piglet,rabbit,wolf');
   expect(r.semLobo).toBe(false);
   for (const m of Object.values(r.out)) { expect(m.carne).toBeGreaterThan(900); expect(m.carne).toBeLessThan(3200); }
 });
@@ -352,4 +352,77 @@ test('Caça: lobo não faz o Explorador da IA voltar para casa, e ele ainda expl
     return { goal: !!goal, same, flee, fleeHuman: s.fleeUntil > G.time };
   });
   expect(r).toEqual({ goal: true, same: true, flee: false, fleeHuman: true });
+});
+
+test('Caça fase 3: bateu num búfalo, vem a manada; a mãe defende o javali jovem; o Caçador deixa o filhote em paz', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const { E, F, campo } = window.__c, G = window.game.G, [cx, cy] = campo[0];
+    G.fauna = []; G.units = [];
+    const s = E.addUnit('soldier', cx - 3, cy, 0);
+    const manada = [0, 1, 2].map(i => F.addAnimal('buffalo', cx + i, cy + i * 0.8, 50)), outro = F.addAnimal('moose', cx + 1, cy + 3, 51);
+    F.animalHurt(manada[0], s);
+    const todos = manada.every(a => a.state === 'chase' && a.target === s), alce = outro.state;
+    G.fauna = []; G.units = [];
+    const v = E.addUnit('villager', cx - 2, cy, 0);
+    const n = F.spawnDebug('piglet', cx, cy), mae = G.fauna.find(a => a.type === 'boar'), filho = G.fauna.find(a => a.type === 'piglet');
+    for (let t = 0; t < 1; t += 0.1) window.game.updateGame(0.1);   // a névoa abre em volta do aldeão
+    v.hunter = true; v.state = 'idle'; v.fleeUntil = 0; mae.state = 'idle'; mae.target = null;
+    const cacaComMae = F.hunterJob(v);
+    F.animalHurt(filho, v);
+    const defende = mae && mae.state === 'chase' && mae.target === v;
+    mae.dead = true;
+    const cacaSemMae = F.hunterJob(v);
+    return { todos, alce, n, defende, cacaComMae, cacaSemMae: cacaSemMae && cacaSemMae.kind };
+  });
+  expect(r.todos).toBe(true);
+  expect(r.alce).toBe('idle');
+  expect(r.n).toBeGreaterThanOrEqual(3);
+  expect(r.defende).toBe(true);
+  expect(r.cacaComMae).toBe(null);
+  expect(r.cacaSemMae).toBe('hunt');
+});
+
+test('Caça fase 3: tigre de tocaia some na névoa, ruge antes e só aparece de perto', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const { E, F, campo } = window.__c, G = window.game.G, [cx, cy] = campo[0];
+    const fog = await import('/js/fog.js');
+    G.fauna = []; G.units = []; G.fog.on = true;
+    const tigre = F.addAnimal('tiger', cx + 3, cy, 9);
+    const v = E.addUnit('villager', cx - 4, cy, 0); v.thinkTimer = 1e9;   // a 7 casas: ouve, mas não vê
+    const passo = s => { for (let t = 0; t < s; t += 0.1) { tigre.x = tigre.home.x; tigre.y = tigre.home.y; v.x = v.x0; v.y = cy; window.game.updateGame(0.1); } };
+    v.x0 = cx - 4; passo(2.5);
+    G.fog.vis && G.fog.vis.fill && G.fog.vis.fill(1);
+    const escondido = tigre.hid && !fog.canSee(tigre), rugiu = !!tigre.growlT, aviso = document.getElementById('toast').textContent, quieto = tigre.state !== 'chase';
+    v.x0 = cx - 0.5; v.x = v.x0; passo(1.2);
+    return { escondido, rugiu, aviso, quieto, atacou: tigre.state === 'chase', aparece: !tigre.hid && fog.canSee(tigre) };
+  });
+  expect(r.escondido).toBe(true);
+  expect(r.rugiu).toBe(true);
+  expect(r.aviso).toContain('Rugido');
+  expect(r.quieto).toBe(true);
+  expect(r.atacou).toBe(true);
+  expect(r.aparece).toBe(true);
+});
+
+test('Caça fase 3: elefantes ao alcance dos dois lados em todo tipo de mapa, Justo e Livre, e não repõem', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const falhas = [], M = await import('/js/map.js'), P = await import('/js/pathfinding.js'), { app, startGame } = window.game, tipos = Object.keys(M.MAP_TYPES);
+    for (const type of tipos) for (const fair of [true, false]) {
+      app.mapCode = M.mapCode({ seed: 11, size: 48, fair, type });
+      startGame('normal'); app.paused = true;
+      const G = window.game.G, e = G.fauna.filter(a => a.type === 'elephant');
+      for (const team of [0, 1]) {
+        const b = G.buildings.find(o => o.team === team), u = G.units.find(o => o.team === team);
+        const meus = e.filter(a => Math.hypot(a.x - b.x - b.size / 2, a.y - b.y - b.size / 2) < 48 && P.sameLand(u, a));
+        if (meus.length < 2) falhas.push(`${type} ${fair ? 'justo' : 'livre'} time ${team}: ${meus.length}`);
+      }
+      if (G.map.type !== type || G.faunaWant.elephant || G.faunaWant.piglet) falhas.push(type + ': mapa errado ou repõe');
+    }
+    return { falhas, tipos: tipos.length };
+  });
+  expect(r.tipos).toBeGreaterThanOrEqual(6);
+  expect(r.falhas).toEqual([]);
 });

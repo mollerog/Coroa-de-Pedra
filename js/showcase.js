@@ -175,8 +175,8 @@ const gesto = fase => a => a.type === 'rabbit' ? naFase(fase, 0.5, a.id * 2.3) :
 const posesDoBicho = tipo => {
   const manso = ANIMALS[tipo].cat === 'peaceful', corre = manso ? 'flee' : 'chase';
   return [
-    [tipo === 'gazelle' ? 'parada' : 'parado', {}, gesto(-Math.PI / 2)],
-    ...(tipo === 'wolf' ? [] : [[tipo === 'rabbit' ? 'em pé' : 'pastando', {}, gesto(Math.PI / 2)]]),
+    [ANIMALS[tipo].stalk ? 'de tocaia' : tipo === 'gazelle' ? 'parada' : 'parado', {}, gesto(-Math.PI / 2)],
+    ...(ANIMALS[tipo].cat === 'aggressive' ? [] : [[tipo === 'rabbit' ? 'em pé' : 'pastando', {}, gesto(Math.PI / 2)]]),
     ['andando', { walking: true, state: 'wander' }, passoBicho(0.1)],
     ['correndo 1', { walking: true, state: corre }, passoBicho(0.25, true)],
     ['correndo 2', { walking: true, state: corre }, passoBicho(0.75, true)],

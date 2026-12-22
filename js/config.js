@@ -693,23 +693,25 @@ export const ANIMALS = {
   gazelle: { name: 'Gazela', cat: 'peaceful', hp: 20, spd: 1.0, run: 3.0, dmg: 0, rng: 1, cd: 1, food: 80, group: [4, 6], groupSmall: [3, 4], sight: 4, need: 1, herd: true, barH: 37 },
   moose: { name: 'Alce', cat: 'reactive', hp: 90, spd: 0.8, run: 1.8, dmg: 9, rng: 1, cd: 1.6, food: 220, group: [1, 1], sight: 3, need: 5, leash: 10, barH: 52 },
   camel: { name: 'Camelo selvagem', cat: 'reactive', hp: 80, spd: 0.8, run: 1.6, dmg: 7, rng: 1, cd: 1.6, food: 200, group: [2, 3], groupSmall: [1, 2], sight: 3, need: 5, leash: 10, barH: 47 },
-  buffalo: { name: 'Búfalo', cat: 'reactive', hp: 120, spd: 0.7, run: 1.7, dmg: 10, rng: 1, cd: 1.8, food: 160, group: [5, 8], groupSmall: [3, 4], sight: 3, need: 10, leash: 10, herd: true, barH: 46 },   // bateu em um, vem a manada
-  bear: { name: 'Urso', cat: 'reactive', hp: 160, spd: 0.8, run: 1.8, dmg: 14, rng: 1, cd: 1.5, food: 250, group: [1, 1], sight: 3, need: 8, leash: 10, wood: true, barH: 38 },
-  lion: { name: 'Leão', cat: 'aggressive', hp: 110, spd: 0.9, run: 2.4, dmg: 12, rng: 1, cd: 1.2, food: 200, group: [1, 2], groupSmall: [1, 1], sight: 6, aggro: 6, leash: 14, need: 7, barH: 36 },
-  // Tocaia (`stalk`): parado ou andando devagar, só aparece a `stalk` casas de alguém; antes disso, o rugido avisa
-  tiger: { name: 'Tigre', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 6, wood: true, barH: 34 },
-  panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 6, wood: true, barH: 32 },
-  elephant: { name: 'Elefante', cat: 'reactive', hp: 320, spd: 0.6, run: 1.5, dmg: 24, rng: 1, cd: 2.0, food: 450, group: [1, 2], sight: 3, need: 12, leash: 10, herd: true, barH: 80 },
-  piglet: { name: 'Javali jovem', cat: 'peaceful', hp: 18, spd: 0.9, run: 1.9, dmg: 0, rng: 1, cd: 1, food: 70, group: [2, 3], groupSmall: [2, 2], sight: 4, need: 3, mother: 'boar', barH: 18 },   // nasce com a mãe; se apanha, ela vem
+  buffalo: { name: 'Búfalo', cat: 'reactive', hp: 120, spd: 0.7, run: 1.7, dmg: 10, rng: 1, cd: 1.8, food: 160, group: [5, 8], groupSmall: [3, 4], sight: 3, need: 99, squad: 10, leash: 10, herd: true, barH: 38 },   // bateu em um, vem a manada
+  bear: { name: 'Urso', cat: 'reactive', hp: 160, spd: 0.8, run: 1.8, dmg: 14, rng: 1, cd: 1.5, food: 250, group: [1, 1], sight: 3, need: 7, leash: 10, wood: true, barH: 37 },
+  lion: { name: 'Leão', cat: 'aggressive', hp: 110, spd: 0.9, run: 2.4, dmg: 12, rng: 1, cd: 1.2, food: 200, group: [1, 2], groupSmall: [1, 1], sight: 6, aggro: 6, leash: 14, need: 7, barH: 35 },
+  // `squad` = só com tropa desse tamanho (o grupo todo revida). Tocaia (`stalk`): parado ou andando devagar, só aparece a `stalk` casas de alguém; antes disso, o rugido avisa
+  tiger: { name: 'Tigre', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 32 },
+  panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 30 },
+  elephant: { name: 'Elefante', cat: 'reactive', hp: 300, spd: 0.6, run: 1.5, dmg: 18, rng: 1, cd: 2.0, food: 300, group: [2, 3], groupSmall: [2, 2], sight: 3, need: 99, squad: 10, leash: 10, herd: true, once: true, barH: 54 },   // `once`: não repõe
+  piglet: { name: 'Javali jovem', cat: 'peaceful', hp: 18, spd: 0.9, run: 1.9, dmg: 0, rng: 1, cd: 1, food: 70, group: [2, 3], groupSmall: [2, 2], sight: 4, need: 3, mother: 'boar', once: true, barH: 20 },   // nasce com a mãe; se apanha, ela vem
 };
 // Quais bichos cada tipo de mapa tem: grupos por 48x48 no Normal. `base` = o grupo pacífico que nasce perto de cada Base.
 // A carne total por mapa fica perto da fase 1 (~1800 no 48). Mapa sem linha própria (os de Mar) usa a de Lagos.
-const WOODS = { base: 'deer', rabbit: 2, deer: 2, boar: 2, moose: 1, wolf: 1 };
+// `near` = um grupo garantido ao alcance de cada Base, em todo mapa. Valor 0,5 = raro (só do 96 para cima no Justo).
+const WOODS = { base: 'deer', near: 'elephant', rabbit: 2, deer: 2, boar: 1, piglet: 1, moose: 1, wolf: 1, bear: 0.5, panther: 0.5 };
 export const WILDLIFE = {
-  lakes: WOODS, river: WOODS,
-  plains: { base: 'deer', rabbit: 2, deer: 1, gazelle: 2, boar: 2, wolf: 1 },
-  desert: { base: 'gazelle', rabbit: 1, gazelle: 2, camel: 2, wolf: 1 },   // lobo fica até o leão (fase 3)
-  hills: { base: 'deer', rabbit: 2, deer: 3, boar: 2, wolf: 1 },
+  lakes: WOODS,
+  river: { base: 'deer', near: 'elephant', rabbit: 2, deer: 2, piglet: 1, bear: 1, moose: 0.5, tiger: 1, wolf: 0.5 },
+  plains: { base: 'deer', near: 'elephant', rabbit: 2, deer: 1, gazelle: 2, buffalo: 1, boar: 0.5, lion: 1, wolf: 0.5 },
+  desert: { base: 'gazelle', near: 'elephant', rabbit: 1, gazelle: 2, camel: 2, lion: 1 },
+  hills: { base: 'deer', near: 'elephant', rabbit: 2, deer: 2, piglet: 1, bear: 1, wolf: 1, panther: 0.5 },
 };
 export const FAUNA = {
   amount: { off: 0, few: 0.5, normal: 1, many: 1.6 },   // Nova partida: multiplica WILDLIFE
@@ -720,6 +722,7 @@ export const FAUNA = {
   rot: 120,              // carcaça sem coletor estraga em 120 s (volta a zero se alguém coletar)
   herd: 8,               // raio em que um da espécie reativa socorre o que apanha
   respawn: [90, 240], respawnMax: 1.0,   // pacífico/reativo repõe devagar (predador nunca)
+  growl: 9, growlEvery: 45,   // fera de tocaia: ruge quando algo seu chega a 9 casas (de novo, só depois de 45 s)
   hunterRange: 16,       // Caçador procura presa até aqui
   perigo: 20,            // s entre avisos de perigo
 };

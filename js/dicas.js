@@ -47,7 +47,7 @@ const HINTS = {
     text: () => `Postura do exército: ${touch() ? 'selecione as tropas e use o botão Postura' : 'selecione as tropas e aperte V'}. Defensiva reage e volta ao posto; Agressiva persegue; Manter não sai do lugar; Sem ataque não luta sozinha. Tropa andando fica alerta e luta o que chegar perto.` },
   hunt: { ...base, prio: 3, text: () => touch() ? 'Caça à vista: selecione aldeões e toque no bicho para caçar. Eles trazem a carne sozinhos; um Depósito perto rende mais. Marque um aldeão como Caçador (botão Caçador) e ele caça sozinho.'
     : 'Caça à vista: selecione aldeões e clique com o botão direito no bicho. Eles trazem a carne sozinhos; um Depósito perto rende mais. Marque um aldeão como Caçador (botão Caçador) e ele caça sozinho.' },
-  wild: { ...base, prio: 0, text: () => 'Bicho agressivo: ataca primeiro quem chega perto, em matilha, e não entra perto dos seus prédios. Lobo é mais rápido que aldeão: fuja para perto da Base ou da Torre, ou enfrente com tropa.' },
+  wild: { ...base, prio: 0, text: () => 'Bicho agressivo: ataca primeiro quem chega perto e não entra perto dos seus prédios. Lobo, leão, tigre e pantera são mais rápidos que aldeão, e os dois últimos ficam escondidos no mato: ouviu o rugido, afaste os aldeões. Fuja para perto da Base ou da Torre, ou enfrente com tropa.' },
   wall: { ...base, text: () => 'Muralha: o Portão vai em cima de uma peça de muralha, e só as suas tropas passam por ele. Sem portão, nem você passa.' },
   fog: { ...base, taught: true, text: () => 'Névoa de guerra: você só vê onde suas unidades enxergam. O preto é inexplorado: mande o Explorador (ou um soldado) revelar o mapa.' },
   explore: { ...base, prio: 4, valid: () => G.units.some(u => u.team === 0 && u.type === 'scout' && !u.explore),
