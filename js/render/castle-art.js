@@ -7,9 +7,8 @@
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { G, cityOn } from '../state.js';
 import { track, ctx } from './draw.js';
-import { EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, campfire, cloth, cone, corbels, crown, face, gableRoof, gateAt, ground, ivy, lathe, lerp, lid, log, near, oval, pad, pen, pennant, rampart, rock, sack, scene, shape, slit, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, CANVAS, DARK, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, campfire, cloth, cone, corbels, crown, face, gableRoof, gateAt, ground, ivy, lathe, lerp, lid, log, near, oval, pad, pen, pennant, rampart, rock, sack, scene, shape, slit, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 
-const GRAY = '#b3afa8', HONEY = '#e6d4ab', DARK = '#8f8084', WARM = '#cdc3ae', SLATE = '#56657f', TILE = '#b9683c', THATCH = '#cda254', LOGS = '#96683f', PLASTER = '#f0e4c8', BEAM = '#5e3d26', CANVAS = '#ece0c2', GOLD = '#e9b93a';
 const stoneOf = (b, c) => (b.type === 'camp' ? DARK : c);
 const hasSlits = b => cityOn(b.team, 'arrowslits');
 // Parede da frente para as rachaduras do dano (casas a partir do centro)

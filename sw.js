@@ -40,6 +40,7 @@ const ARQUIVOS = [
   'js/render/build-kit.js',
   'js/render/buildings.js',
   'js/render/castle-art.js',
+  'js/render/homes-art.js',
   'js/render/cache.js',
   'js/render/draw.js',
   'js/render/flora.js',

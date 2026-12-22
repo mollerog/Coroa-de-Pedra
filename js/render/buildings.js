@@ -14,6 +14,7 @@ import { drawResource } from './sprites.js';
 import { dockSide } from '../pesca.js';
 import { drawPenned } from './units-art.js';
 import { drawCastleArt } from './castle-art.js';
+import { drawHouseArt, drawStoreArt, drawFarmArt } from './homes-art.js';
 const SHADOW = 'rgba(0,0,0,.2)';   // oclusão sob o lote (a sombra projetada vem do passe de sombras)
 const SHINGLE = roof('#6e5034', '#56402a', 'wood');
 const BARRACKS_STONE = faces('#c3bba9', 'stone');
@@ -50,7 +51,7 @@ function drawPlain(b) {
 }
 
 function drawBody(b) {
-  if (b.type === 'farm') return drawFarm(b);
+  if (b.type === 'farm') return b.look === 'caixas' ? drawFarm(b) : drawFarmArt(b, eraOf(b), farmState(b));
   if (b.progress < 1 && b.upgradeFrom) return drawUpgrade(b);
   if (b.progress < 1) return drawConstruction(b);
   // Pesquisa "Muralhas de pedra" em andamento: a pedra sobe em toda a madeira
@@ -97,10 +98,22 @@ export function buildingSig(b) {
 
 // Desenho com cache (o normal no jogo); ícones e prévias usam drawBuilding
 export function drawBuildingCached(b) {
+  if (b.type === 'farm' && style.cache && b.look !== 'caixas') return drawFarmCached(b);
   const sig = style.cache && buildingSig(b);
   if (!sig) return drawBuilding(b);
   const s = b.size;
-  drawCached(b, sig, worldToScreen(b.x, b.y), b.type === 'dock' ? [s * 32 + 64, 60 + s * 25, s * 32 + 64, s * 32 + 64] : [s * 32 + 6, 60 + s * 25, s * 32 + 6, s * 32 + 6], () => drawBuilding(b));   // Doca: o píer passa do lote
+  drawCached(b, sig, worldToScreen(b.x, b.y), b.type === 'dock' ? [s * 32 + 64, 60 + s * 25, s * 32 + 64, s * 32 + 64] : [s * 32 + 6, (b.type === 'house' || b.type === 'store' ? 82 : 60) + s * 25, s * 32 + 6, s * 32 + 6], () => drawBuilding(b));   // Doca: o píer passa do lote
+}
+
+// Fazenda: a imagem guardada é por estado (era, time, pesquisas, degrau da plantação), não por
+// prédio: as iguais dividem a mesma, em 3 variações
+function farmState(b) {
+  const plow = cityOn(b.team, 'plow'), rot = cityOn(b.team, 'rotation'), full = BUILDINGS.farm.food + (plow ? PLOW_FOOD : 0) + (rot ? PLOW_FOOD : 0);
+  return { plow, rot, grow: Math.min(6, Math.ceil((b.progress < 1 ? b.progress : b.amount / full) * 6)) };
+}
+function drawFarmCached(b) {
+  const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3].join('|');
+  drawCached(sig, sig, worldToScreen(b.x, b.y), [70, 14, 70, 72], () => drawBuilding(b));
 }
 
 function drawConstruction(b) {
@@ -526,6 +539,7 @@ function drawLibrary(b) {
 // Cresce de cabana a sobrado de pedra.
 function drawHouse(b) {
   const { x, y, team } = b, era = eraOf(b);
+  if (b.look !== 'caixas') return drawHouseArt(b, era);   // abaixo, o desenho antigo (até a v0.108.0)
   floor(x, y, 2, 2, SHADOW);
   const X = x + 0.45, Y = y + 0.3, W = 1.1, D = 1.4, F = Y + D, R = X + W, C = X + W / 2;
   const door = (h, fill, trim) => { panelL(C - 0.24, C + 0.24, F + 0.001, 0, h + 1.3, trim); panelL(C - 0.18, C + 0.18, F + 0.002, 0, h, fill); };
@@ -597,6 +611,7 @@ function drawHouse(b) {
 // direita. De alpendre aberto a armazém de pedra com guincho.
 function drawStore(b) {
   const { x, y, team } = b, era = eraOf(b), z = cam.zoom;
+  if (b.look !== 'caixas') return drawStoreArt(b, era);   // abaixo, o desenho antigo (até a v0.108.0)
   floor(x, y, 2, 2, SHADOW);
   const X = x + 0.2, Y = y + 0.35, W = 1.5, D = 1.2, F = Y + D, R = X + W;
   const sack = (wx, wy, c = '#d9c49a') => { const p = worldToScreen(wx, wy); ellipse(p[0], p[1] - 3 * z, 4.5 * z, 3.6 * z, c); ellipse(p[0] - 1 * z, p[1] - 4.5 * z, 2 * z, 1.2 * z, '#efe0bd'); };
@@ -1892,7 +1907,7 @@ const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18], corral: [0.3, 18], beasthouse: [0.3, 22], fold: [0.3, 12],
   blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], temple: [0.25, 24], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], mon_abund: [0.5, 30], mon_guerra: [0.5, 30], mon_saber: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
-const TOP = { corral: [0, 0, 46, 48, 58], beasthouse: [0, 0, 0, 58, 72], fold: [0, 34, 36, 38, 42], keep: [62, 60, 72, 110, 140], camp: [62, 60, 72, 110, 140], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 106, 128], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do telhado (o fogo do dano nasce nele)
+const TOP = { house: [44, 42, 47, 60, 62], store: [39, 41, 44, 46, 58], corral: [0, 0, 46, 48, 58], beasthouse: [0, 0, 0, 58, 72], fold: [0, 34, 36, 38, 42], keep: [62, 60, 72, 110, 140], camp: [62, 60, 72, 110, 140], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 106, 128], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do telhado (o fogo do dano nasce nele)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
 function rubbleMats(era, type) {
   if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];

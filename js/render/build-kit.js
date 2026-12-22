@@ -14,6 +14,8 @@ import { ctx, style, animated } from './draw.js';
 import { rng } from './materials.js';
 
 export const OUT = '#2a1b13', EDGE_PX = Math.hypot(32, 16), RX = 32 * Math.SQRT2, PI = Math.PI;
+// Materiais comuns às construções (a era escolhe)
+export const GRAY = '#b3afa8', HONEY = '#e6d4ab', DARK = '#8f8084', WARM = '#cdc3ae', SLATE = '#56657f', TILE = '#b9683c', THATCH = '#cda254', LOGS = '#96683f', PLASTER = '#f0e4c8', BEAM = '#5e3d26', CANVAS = '#ece0c2', GOLD = '#e9b93a';
 export const lerp = (a, b, t) => a + (b - a) * t;
 let f = 1, org = [0, 0], late = [];
 export let near = true;                       // de longe só a forma (textura viraria ruído)
