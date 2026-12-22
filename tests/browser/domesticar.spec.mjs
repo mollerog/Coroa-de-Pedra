@@ -31,8 +31,8 @@ async function montar(jogo, { era = 3, semente = 5 } = {}) {
 test('dados: domesticado 0 vagas e não luta; Elefante de guerra 3 vagas; Cercado Era III 5×5, guarda 5', async ({ jogo }) => {
   await montar(jogo);
   const r = await jogo.evaluate(() => { const { C, B } = window.__t, u = C.UNITS, tem = Object.keys(C.ANIMALS).filter(k => C.ANIMALS[k].tame).sort();
-    return { pop: [B.popOf('tameelephant'), B.popOf('warelephant'), B.popOf('soldier')], era: [C.BUILDINGS.corral.age, u.warelephant.age], cap: C.CORRAL.cap, size: C.BUILDINGS.corral.size, tem, sup: u.tameelephant.support }; });
-  expect(r).toEqual({ pop: [0, 3, 1], era: [3, 4], cap: 5, size: 5, tem: ['buffalo', 'camel', 'elephant'], sup: true });
+    return { pop: [B.popOf('tameelephant'), B.popOf('warelephant'), B.popOf('soldier')], era: [C.BUILDINGS.corral.age, u.warelephant.age], cap: C.BUILDINGS.corral.pen.cap, size: C.BUILDINGS.corral.size, tem, sup: u.tameelephant.support }; });
+  expect(r).toEqual({ pop: [0, 3, 1], era: [3, 4], cap: 5, size: 5, tem: ['buffalo', 'camel', 'elephant', 'goat', 'sheep'], sup: true });
 });
 
 test('aldeão domestica em 3 rodadas, o elefante se solta entre elas sem atacar, vira azul com a mesma parte da vida e o aldeão volta à coleta; Adestramento corta 40%', async ({ jogo }) => {

@@ -16,6 +16,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Doca (`dock`) | Economia | II | 120 madeira | 25 | 600 | 3×3 (em terra, encostada na água grande) | — | 5 |
 | Posto avançado (`outpost`) | Economia | II | 100 madeira + 50 pedra | 30 | 600 (840 com Estacada) | 3×3 | — | 8 |
 | Mina (`mine`) | Economia | II | 75 madeira | 15 | 300 | 1×1 (em cima da jazida) | — | 5 |
+| Aprisco (`fold`) | Economia | II | 120 madeira | 22 | 400 | 3×3 | — | 5 |
 | Serraria (`sawmill`) | Economia | II | 100 madeira | 20 | 400 | 2×2 (em cima de 4 árvores) | — | 5 |
 | Torre de vigia (`watch`) | Defesa | II | 80 madeira + 25 pedra | 16 | 270 | 1×1 | — | 14 (16/18 com pesquisa) |
 | Mercado (`market`) | Economia | II | 175 madeira | 30 | 500 | 3×3 | — | 5 |
@@ -147,8 +148,15 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Era IV. Treina **Catapulta** (Era IV) e **Bombarda** (Era V). Pesquisa: Contrapeso (Era V).
 - **Pré-requisito:** Ferreiro pronto (`req` em `BUILDINGS`).
 
+### Aprisco
+- Era II, no máximo **2 por jogador**. Guarda até **8 ovelhas ou cabras domesticadas** (aparecem no pátio); com ele cheio, as outras esperam do lado de fora. As duas têm a mesma função; cada tipo de mapa tem uma delas (ver 10).
+- **Comida sem aldeão:** 0,07 por segundo por animal (`FOLD.food`), 4,2 por minuto; cheio, 34 por minuto. Medido: uma Fazenda com 1 aldeão, sem Moinho, dá 59 por minuto, ou seja, o Aprisco cheio rende 57% de uma Fazenda.
+- **Cria:** com 2 ou mais da mesma espécie lá dentro, nasce uma a cada 45 s (`FOLD.breed`) até encher. De 2 a 8 leva 4 min 30 s.
+- Se cair ou for derrubado, o rebanho fica solto no lugar, ainda seu, e o inimigo pode matá-lo. Fora do Aprisco não rende nem procria.
+- Some do menu em partida sem rebanho (caça em Nenhuma, Debug IAs).
+
 ### Cercado
-- Era III. Guarda até **5 animais domesticados**, misturados ou não (aparecem no pátio); com ele cheio, os outros esperam do lado de fora. Sem limite de Cercados.
+- Era III. Guarda até **5 animais domesticados** (elefante, camelo e búfalo; ovelha e cabra vão no Aprisco), misturados ou não (aparecem no pátio); com ele cheio, os outros esperam do lado de fora. Sem limite de Cercados.
 - Treina com os guardados: camelo vira **Camelo de guerra** e búfalo vira **Carro de bois** (Era III); elefante vira **Elefante de guerra** (Era IV). O botão só aparece se o mapa tiver o animal. Cada treino gasta 1 guardado, que sai do Cercado como tropa quando o treino termina.
 - Pesquisas: Adestramento (III), Elefante encouraçado (IV), Elefante real (V).
 - Se cair ou for derrubado, os guardados ficam soltos no lugar, ainda seus.

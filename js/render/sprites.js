@@ -613,6 +613,11 @@ function drawUnitFar(u, color) {
     if (u.type === 'warcamel') { ctx.fillRect(-4, -38, 8, 14); ctx.fillStyle = SKIN; ctx.fillRect(-2.5, -43, 5, 5); ctx.fillStyle = '#8a6a45'; ctx.fillRect(-6, -56, 1.8, 32); }
     return;
   }
+  if (u.type === 'tamesheep' || u.type === 'tamegoat') {
+    ctx.fillStyle = u.type === 'tamesheep' ? '#efe6d0' : '#9c8468'; ctx.fillRect(-8, -13, 15, 9); ctx.fillStyle = '#4e4037'; ctx.fillRect(6, -14, 5, 6); ctx.fillRect(-6, -4, 2.5, 4); ctx.fillRect(3, -4, 2.5, 4);
+    ctx.fillStyle = color; ctx.fillRect(-4, -15, 7, 6);
+    return;
+  }
   if (UNITS[u.type].big) {   // corpo cinza, tromba e manta do time; o de guerra leva a torre
     ctx.fillStyle = '#8b8680'; ctx.fillRect(-19, -35, 34, 20); ctx.fillRect(-17, -16, 8, 16); ctx.fillRect(5, -16, 8, 16); ctx.fillRect(12, -40, 14, 18); ctx.fillRect(22, -24, 5, 18);
     ctx.fillStyle = color; ctx.fillRect(-13, -38, 22, 15);

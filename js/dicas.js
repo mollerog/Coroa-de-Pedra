@@ -11,7 +11,7 @@ import { G, app, prefs } from './state.js';
 import { AGES, MAX_POP, DEF, TECH_QUEUE_MAX } from './config.js';
 import { popUsed, popCap } from './buildings.js';
 import { canSee } from './fog.js';
-import { tameOf, tamingOn } from './domesticar.js';
+import { tameOf, tamingOn, penOn } from './domesticar.js';
 const canSeeAnimal = a => canSee(a);
 
 const SHOW = 10;        // s na tela
@@ -52,6 +52,7 @@ const HINTS = {
     text: () => `Transporte: para embarcar, selecione a tropa e ${touch() ? 'toque' : 'clique com o botão direito'} nele. Para descer, selecione o Transporte e ${touch() ? 'toque' : 'clique com o botão direito'} em terra. Ele não luta, e se afundar todos a bordo morrem: mande Galés junto.` },
   hunt: { ...base, prio: 3, text: () => touch() ? 'Caça à vista: selecione aldeões e toque no bicho para caçar. Eles trazem a carne sozinhos; um Depósito perto rende mais. No botão Profissão, escolha Caçador e ele caça sozinho.'
     : 'Caça à vista: selecione aldeões e clique com o botão direito no bicho. Eles trazem a carne sozinhos; um Depósito perto rende mais. No botão Profissão, escolha Caçador e ele caça sozinho.' },
+  flock: { ...base, prio: 3, valid: () => penOn('fold') && !mine().some(b => b.type === 'fold'), text: () => 'Ovelhas ou cabras à vista: mande só aldeões nelas para domesticar (rápido e barato). Construa um Aprisco (Era II, aba Economia) e leve-as para dentro: rendem comida sem ocupar aldeão e, com 2, procriam.' },
   tame: { ...base, prio: 3, valid: () => tamingOn(), text: () => `Animal domesticável à vista (elefante, camelo ou búfalo). ${touch() ? 'Toque nele e use Domesticar' : 'Clique nele e use Domesticar, ou selecione um aldeão e clique com o botão direito nele'}. Tropa ou luta por perto o assusta: mande só o aldeão e proteja de longe. Cada rodada gasta comida. Depois leve-o ao Cercado (Era III, aba Militar), que treina uma unidade com ele.` },
   wild: { ...base, prio: 0, text: () => 'Bicho agressivo: ataca primeiro quem chega perto e não entra perto dos seus prédios. Lobo, leão, tigre e pantera são mais rápidos que aldeão, e os dois últimos ficam escondidos no mato: ouviu o rugido, afaste os aldeões. O crocodilo só ataca na beira de rio e de lago grande. Fuja para perto da Base ou da Torre, ou enfrente com tropa.' },
   wall: { ...base, text: () => 'Muralha: o Portão vai em cima de uma peça de muralha, e só as suas tropas passam por ele. Sem portão, nem você passa.' },
@@ -113,7 +114,8 @@ function look() {
     const vs = G.units.filter(u => u.team === 0 && u.type === 'villager');
     if (G.fauna.some(a => DEF[a.type].cat === 'peaceful' && canSeeAnimal(a) && vs.some(u => Math.hypot(a.x - u.x, a.y - u.y) < 12))) hint('hunt');
   }
-  if (age >= 3 && (G.fauna || []).some(a => tameOf(a) && canSeeAnimal(a))) hint('tame');
+  if ((G.fauna || []).some(a => tameOf(a) && !DEF[a.type].flock && age >= tameOf(a).age && canSeeAnimal(a))) hint('tame');
+  if (age >= 2 && (G.fauna || []).some(a => DEF[a.type].flock && canSeeAnimal(a))) hint('flock');
   if (G.res.food < 25 && G.time > 60) hint('short', 'Comida acabando: aldeões e tropas gastam comida. Ponha mais aldeões nas frutas ou construa Fazendas.');
   const b = mine();
   if (b.some(x => x.type === 'barracks' && x.progress >= 1)) hint('barracks');

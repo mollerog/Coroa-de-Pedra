@@ -118,6 +118,13 @@ Vale para o animal que tiver `tame` em `ANIMALS` (`{ time, rounds, food, unit, a
 - **Barra em 3 rodadas:** 60 s encostado nele (36 s com Adestramento), 20 s por rodada. No fim da 1ª e da 2ª ele se solta e se afasta (10 casas, depois 6: vai cansando) e o aldeão vai atrás sozinho. O elefante nunca ataca quem o domestica. Rodada vencida não se perde: se o aldeão apanha, volta ao começo da rodada atual; com o animal bravo ou longe, só ela escorre. Mandar o aldeão fazer outra coisa, ou ele morrer, perde tudo. Se ele sair da vista, o aldeão vai ao último lugar em que foi visto.
 - **Depois:** o elefante fica com as cores do time e a mesma parte da vida, ocupa 0 de população e espera a sua ordem. O aldeão volta para o que coletava.
 - **Cercado:** selecione o domesticado e clique no Cercado (ver 02).
+
+### Ovelha e cabra
+- Domesticáveis desde a **Era II** (antes disso a ordem do aldeão é caçar), em 2 rodadas de 8 s e **10 de comida por rodada** (20 ao todo). Entre as rodadas ela se afasta 5 casas. O susto por tropa ou luta vale igual.
+- O rebanho selvagem foge de quem chega perto, mas **deixa chegar o aldeão que vem domesticar**. Medido em 7 mapas pequenos com 2 aldeões: 2 ovelhas em 32 a 45 s; num deles uma fera matou um dos aldeões no caminho.
+- Leve-as ao **Aprisco** (ver 02), que rende comida e faz as crias.
+- **Caçador e IA não caçam mais ovelha nem cabra sozinhos.** Você ainda pode: botão Atacar e um toque nela.
+- **IA (Normal e Difícil):** faz 1 Aprisco quando vê um rebanho, domestica 3 e deixa a cria encher o resto.
 - **Camelo antes da Era III:** a ordem do aldeão continua sendo caçar.
 - **IA:** Normal quer até 2 e Difícil até 4 de cada espécie (`elephants` em `DIFFICULTY`), a partir da Era III e só com animal que ela viu; não usa o búfalo (`noAi`). Na prática é raro: nas simulações de 35 min no Difícil, sem ninguém atacar, o primeiro Elefante de guerra saiu entre 20 e 33 min. Fácil não usa.
 

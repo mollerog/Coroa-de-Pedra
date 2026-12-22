@@ -15,7 +15,7 @@ import { redrawMinimapBase } from './render/minimap.js';
 import { hint } from './dicas.js';
 import { dockProblem, launchTile } from './pesca.js';
 import { upgradeShips } from './navio.js';
-import { penFree, spendMount } from './domesticar.js';
+import { penFree, spendMount, updateFold } from './domesticar.js';
 
 export const popOf = type => UNITS[type].pop ?? 1;   // vagas que a unidade ocupa (domesticado 0, Elefante de guerra 3)
 export const popUsed = (team = 0) => everyone().reduce((n, u) => u.team === team ? n + popOf(u.type) : n, 0);
@@ -42,6 +42,7 @@ export function updateBuilding(b, dt) {
   updateBuildingDefense(b, dt);
   if (b.research) updateResearch(b, dt);
   if (DEF[b.type].aura) updateAura(b, dt);
+  if (b.type === 'fold') updateFold(b, dt);
   // Avançando de era: o castelo não treina nada até terminar
   if (b.advancing) { updateAge(b, dt); return; }
   if (b.cityResearch) { updateCity(b, dt); if (DEF[b.type].base) return; }   // só a Base para de treinar; os outros prédios treinam junto

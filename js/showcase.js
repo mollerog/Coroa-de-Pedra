@@ -28,7 +28,7 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 // Colunas da esquerda para a direita na tela. Trechos de muralha/paliçada
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
-  'base', 'camp', 'house', 'farm', 'mill', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
+  'base', 'camp', 'house', 'farm', 'mill', 'fold', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'archery', 'stable', 'corral', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
 ];
@@ -91,6 +91,7 @@ function coluna(c, cx, cy, team, era, flip) {
     return;
   }
   if (c === 'corral') extra.pen = flip ? ['tameelephant', 'tamecamel', 'tamebuffalo', 'tamecamel', 'tameelephant'] : ['tameelephant', 'tameelephant'];   // em cima com 2 guardados, embaixo cheio
+  if (c === 'fold') extra.pen = flip ? Array(8).fill('tamegoat') : ['tamesheep', 'tamesheep', 'tamesheep'];   // em cima 3 ovelhas, embaixo cheio de cabras
   return por(c, x, y, team, era, extra);
 }
 
@@ -162,6 +163,8 @@ const UNIDADES = [
   ['warcamel', [parado, ['galopando', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO]]],
   ['tamebuffalo', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
   ['oxcart', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['tamesheep', [parado, ['pastando', {}, () => 14.4], ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['tamegoat', [parado, ['pastando', {}, () => 14.4], ['andando', { walking: true }, passo(1.25 * TAU)]]],
   ['healer', [...pe, ['curando', { working: true }, u => Math.PI / 20]]],
   ['priest', [...pe, ['convertendo', { working: true }, u => Math.PI / 24]]],
   ['catapult', [['carregada', {}], roda, ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],

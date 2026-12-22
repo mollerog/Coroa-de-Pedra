@@ -11,7 +11,7 @@ import { G, cam, cityOn, troopTier } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
 import { drawCached } from './cache.js';
 import { shade } from './palette.js';
-import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBuffalo, drawCamel, drawElephant, SIZE, WHITE } from './fauna-art.js';
+import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBuffalo, drawCamel, drawElephant, drawGoat, drawSheep, SIZE, WHITE } from './fauna-art.js';
 import { toolOf, drawHaul, chargeUp } from './sprites.js';
 
 const OUT = '#2a1b13', SKIN = '#e6bb91', SKIN_DK = '#c48f66', HAIR = '#5a3a22';
@@ -715,17 +715,32 @@ function drawOx(f, color, era) {
   at(9, 0, 0, ox);
 }
 
-// Guardado no Cercado: parado, dentro do cache do prédio (render/buildings.js)
+// ---------- ovelha e cabra do time ----------
+// Pano do time no lombo, coleira e sino. Paradas, pastam (como as selvagens).
+const FLOCK_CLOTH = { tamesheep: 'M-5.2-15.6C-3.4-17.2.2-17.4 2.2-15.6C3.4-12.6 3.2-9.4 2.2-6.4C.2-5.2-3-5.2-5-6.4C-6.2-9.4-6.2-12.8-5.2-15.6Z', tamegoat: 'M-5.4-16C-2.6-15.6.4-15.7 2.6-16.2C3.6-13.2 3.4-10 2.6-7C0-6.4-3-6.8-5-7.6C-6-10.4-6-13.4-5.4-16Z' };
+function drawFlock(f, color, era) {
+  const sheep = f.type === 'tamesheep', k = SIZE[sheep ? 'sheep' : 'goat'], trim = era >= 5 ? GOLD : '#ece2c8';
+  ctx.scale(k, k);
+  (sheep ? drawSheep : drawGoat)(f, beastCoat(f), {
+    body() {
+      part(FLOCK_CLOTH[f.type], color, () => { ellipse(-3.8, -13, 1.4, 3, tint(color, 1.25)); line(sheep ? 'M-6-8C-3.4-6.6.2-6.6 3-8' : 'M-6-9.2C-3.4-8.2.4-8 3.2-8.8', trim, 1); }, 0.7);
+      if (sheep) { line('M6-14.6C8-12.4 8-9 5.8-6.4', OUT, 2.4); line('M6-14.6C8-12.4 8-9 5.8-6.4', color, 1.6); dot(6.6, -5.6, 1.25, OUT); dot(6.6, -5.6, 0.85, GOLD); }
+    },
+    head() { if (!sheep) { line('M-2.6-1.8C-2.2.6-1.2 2.4.6 3.2', OUT, 2); line('M-2.6-1.8C-2.2.6-1.2 2.4.6 3.2', color, 1.3); dot(0.2, 4.2, 1.1, OUT); dot(0.2, 4.2, 0.75, GOLD); } },
+  });
+}
+
+// Guardado no Cercado ou no Aprisco (small: pasta, cada um numa pose): parado, dentro do cache do prédio (render/buildings.js)
 export function drawPenned(type, team, i, sx, sy) {
-  const now = G.time, u = { type, team, id: i, state: 'tame', phase: i * 1.3, tier: 0, cooldown: 9, attackAnim: 0 };
+  const small = FIGURES[type] === drawFlock, now = G.time, u = { type, team, id: i, state: small ? 'idle' : 'tame', phase: i * 1.3, tier: 0, cooldown: 9, attackAnim: 0 };
   G.time = 0; near = cam.zoom >= 0.7;
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom * (i % 2 ? -0.86 : 0.86), cam.zoom * 0.86);
-  ellipse(0, 0, 21, 6, 'rgba(12,16,8,.28)'); FIGURES[type](u, TEAM_COLORS[team], 3);
+  ellipse(0, 0, small ? 10 : 21, small ? 3 : 6, 'rgba(12,16,8,.28)'); FIGURES[type](u, TEAM_COLORS[team], 3);
   ctx.restore(); G.time = now;
 }
 
 export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, archer: drawBowman, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
-  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx };
+  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock };
 
 // ---------- quadros guardados ----------
 // Desenhar em curvas custa ~10× o boneco antigo. Por isso cada pose vira um quadro
@@ -737,12 +752,12 @@ const hauls = u => !!u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || 
 const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
-  const beast = [drawMount, drawCamelMount, drawOx].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
+  const beast = [drawMount, drawCamelMount, drawOx, drawFlock].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
   const f = { type: u.type, team: u.team, id: 0, tier: tierOf(u), walking: !!u.walking, working: !!kind || (cleric && !!u.working), state: u.state, gatherType: u.gatherType, carry: u.carry ? 1 : 0, carryType: u.carry ? u.carryType : null, hitFlash: u.hitFlash > 0 ? 1 : 0, attackAnim: 0, cooldown: 9 };
   let k = 0, T = 0;
   if (beast) {   // passo em 12 quadros; parado, tromba e orelha num vaivém de 16
-    const trunk = FIGURES[u.type] === drawMount, gallop = u.type === 'warcamel' && f.walking, v = gallop ? 2.6 : f.walking ? 1.25 : 0.2, n = f.walking ? STEPS : trunk ? 16 : 1; k = Math.floor(frac(G.time * v + u.id * 0.16) * n);
-    T = f.walking ? k / n / v : 0; f.phase = k / n * TAU; f.state = f.state === 'attack' ? 'attack' : 'tame'; f.mad = f.state === 'attack' && !f.walking; if (gallop) f.state = 'flee';   // galope = corrida do bicho
+    const small = FIGURES[u.type] === drawFlock, graze = small && !f.walking, trunk = FIGURES[u.type] === drawMount, gallop = u.type === 'warcamel' && f.walking, v = gallop ? 2.6 : f.walking ? 1.25 : graze ? 0.35 / TAU : 0.2, n = f.walking ? STEPS : graze ? 24 : trunk ? 16 : 1; k = Math.floor(frac(G.time * v + u.id * 0.16) * n);
+    T = f.walking || graze ? k / n / v : 0; f.id = small ? 1 : 0; f.phase = k / n * TAU; f.state = f.state === 'attack' ? 'attack' : graze ? 'idle' : 'tame'; f.mad = f.state === 'attack' && !f.walking; if (gallop) f.state = 'flee';   // galope = corrida do bicho
   }
   else if (siege) { if (f.walking) { const v = WHEEL * SPOKES / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 6); T = k / 6 / v; } }   // a roda se repete a cada raio
   else if (f.walking) { const v = horse ? 2.55 : 2.07; k = Math.floor(frac(G.time * v + u.id * 0.16) * STEPS); T = k / STEPS / v; }
@@ -769,6 +784,7 @@ function boxOf(f) {
   if (f.type === 'tamecamel') return [22, 42, 28, 6];
   if (f.type === 'warcamel') return hit ? [30, 64, 54, 6] : [26, 72, 34, 6];
   if (f.type === 'tamebuffalo') return [22, 36, 28, 6];
+  if (f.type === 'tamesheep' || f.type === 'tamegoat') return [16, 28, 18, 5];
   if (f.type === 'oxcart') return [40, 40, 38, 6];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];
   if (f.type === 'lancer' || f.type === 'royalknight') return hit || f.charged ? [22, 46, 46, 6] : [20, 62, 20, 6];

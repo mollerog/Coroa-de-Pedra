@@ -248,6 +248,11 @@ export const UNITS = {
               support: true, noConvert: true, tamed: true, barH: 50, strong: 'Não luta · leve ao Cercado para treinar o Camelo de guerra' },
   tamebuffalo: { name: 'Búfalo domesticado', short: 'Búfalo', hp: 120, spd: 1.2, dmg: 0, rng: 1, cd: 1, cost: {}, time: 0, age: 3, pop: 0,
               support: true, noConvert: true, tamed: true, barH: 42, strong: 'Não luta · leve ao Cercado para montar o Carro de bois' },
+  // Ovelha e cabra domesticadas: a mesma função, uma em cada tipo de mapa. Vão para o Aprisco (ver FOLD).
+  tamesheep: { name: 'Ovelha domesticada', short: 'Ovelha', hp: 22, spd: 1.3, dmg: 0, rng: 1, cd: 1, cost: {}, time: 0, age: 2, pop: 0,
+              support: true, noConvert: true, tamed: true, barH: 28, strong: 'Não luta · leve ao Aprisco: rende comida e, com 2, procria' },
+  tamegoat: { name: 'Cabra domesticada', short: 'Cabra', hp: 24, spd: 1.3, dmg: 0, rng: 1, cd: 1, cost: {}, time: 0, age: 2, pop: 0,
+              support: true, noConvert: true, tamed: true, barH: 35, strong: 'Não luta · leve ao Aprisco: rende comida e, com 2, procria' },
   warcamel: { name: 'Camelo de guerra', short: 'Camelo', hp: 75, spd: 2.25, dmg: 3, rng: 1, cd: 1.1, cost: { food: 60, gold: 40 }, time: 18, age: 3, mount: 'tamecamel',
               melee: true, mounted: true, bonus: { cavalry: 14 }, barH: 62, strong: 'Forte contra tudo que é montado · fraco contra infantaria e Arqueiro' },
   // Carro de bois: ponto de entrega que anda (drop, como o Depósito). Não luta.
@@ -390,18 +395,21 @@ export const BUILDINGS = {
   mon_abund:  { name: 'Monumento da Abundância', short: 'Abundância', hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument', req: ['citadel'] },
   mon_guerra: { name: 'Monumento da Guerra',     short: 'Guerra',     hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument', req: ['citadel'] },
   mon_saber:  { name: 'Monumento do Saber',      short: 'Saber',      hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument', req: ['citadel'] },
-  // Cercado (Era III): guarda até CORRAL.cap domesticados e treina o Elefante de guerra. Só com caça ligada na partida.
-  corral:   { name: 'Cercado', hp: 600, size: 5, cost: { wood: 250, stone: 50 }, buildTime: 35, age: 3, train: ['warcamel', 'oxcart', 'warelephant'], pen: true },
+  // Aprisco (Era II): guarda ovelhas e cabras domesticadas, que rendem comida sem aldeão e procriam (ver FOLD).
+  fold:     { name: 'Aprisco', hp: 400, size: 3, cost: { wood: 120 }, buildTime: 22, age: 2, max: 2, pen: { cap: 8, takes: ['tamesheep', 'tamegoat'] } },
+  // Cercado (Era III): guarda até `pen.cap` domesticados (os tipos de `pen.takes`) e treina o Elefante de guerra. Só com caça ligada na partida.
+  corral:   { name: 'Cercado', hp: 600, size: 5, cost: { wood: 250, stone: 50 }, buildTime: 35, age: 3, train: ['warcamel', 'oxcart', 'warelephant'], pen: { cap: 5, takes: ['tameelephant', 'tamecamel', 'tamebuffalo'] } },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
 // Domesticar (js/domesticar.js): o animal precisa de `tame` em ANIMALS (time = s da barra, rounds = rodadas, unit = no que vira, age = era).
 // Entre as rodadas o animal se solta e se afasta `away[rodada]` casas, cada vez menos (cansa); nunca ataca o domesticador.
-// Longe ou apanhando, só se perde a rodada atual. fast = tempo com Adestramento; cap = guardados por Cercado
+// Longe ou apanhando, só se perde a rodada atual. fast = tempo com Adestramento. `tame.away` no animal troca a distância
 // Susto: tropa de qualquer time a `troop` casas dele, ou luta/caça a `fight` casas nos últimos `calm` s, faz a rodada recomeçar
 // (outra comida: `tame.food` por rodada, em ANIMALS) e ele foge `flee` casas. Aldeão, Explorador, Monge, domesticado e barco não assustam.
 export const TAMING = { reach: 1.4, near: 2.2, away: [10, 6], fast: 0.6, scare: { troop: 7, fight: 9, calm: 3, flee: 12 } };
-export const CORRAL = { cap: 5 };
+// Aprisco: food = comida por segundo de cada animal guardado; breed = segundos por cria, com 2 ou mais da mesma espécie lá dentro (até pen.cap)
+export const FOLD = { food: 0.07, breed: 45 };
 // Elites (Cidadela): limite de vivas por tipo e por time (conta a fila), +vida da Couraça, +dano das Lâminas
 // Bônus de altura (Relevo): cada nível de diferença entre atacante e alvo muda o dano em 20% (máx. ±2 níveis)
 export const HEIGHT = { dmg: 0.2 };
@@ -580,7 +588,7 @@ export const CITY_TECHS = {
 export const AGES = [
   { name: 'Era do Acampamento', short: 'Era I',   base: { name: 'Acampamento', hp: 800 } },
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 500 },                        time: 40,
-    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Campo de arqueiros, Ferreiro, Torre, Torre de vigia, Portões de madeira, Mina, Mercado, Moinho, Serraria, Doca, Posto avançado e pesquisas de coleta' },
+    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Campo de arqueiros, Ferreiro, Torre, Torre de vigia, Portões de madeira, Mina, Mercado, Moinho, Aprisco (domesticar ovelha e cabra), Serraria, Doca, Posto avançado e pesquisas de coleta' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 800, stone: 300, gold: 300 }, time: 65,
     base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Espadachim, Besteiro, Estábulo/Cavaleiro e Arqueiro a cavalo, Transporte, Capela/Monge, Biblioteca, Oficina de cantaria, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, Cercado (domesticar elefante, camelo e búfalo; Camelo de guerra e Carro de bois), novas pesquisas e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 1200, wood: 500, stone: 500, gold: 500 }, time: 90,
@@ -592,12 +600,12 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { transport: 7, fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { transport: 7, fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
-  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'market', 'library', 'deepmine', 'deepquarry', 'mon_abund', 'mon_guerra', 'mon_saber'] },
+  eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'fold', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'market', 'library', 'deepmine', 'deepquarry', 'mon_abund', 'mon_guerra', 'mon_saber'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
   mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'temple', 'corral', 'siege', 'citadel'] },
 };
@@ -632,6 +640,7 @@ export const BUILD_TIPS = {
   masonry: 'Melhora a vida de muralha, portões de pedra, Torre e Balista. Máximo 1.',
   chapel: 'Treina o Monge e cura quem está perto e fora de combate. Perto dela (8 casas), converter uma unidade sua leva o dobro do tempo.',
   temple: 'Treina o Sacerdote, que converte inimigos para o seu time, e pesquisa Devoção, que protege o seu exército da conversão. Exige a Capela pronta.',
+  fold: 'Guarda até 8 ovelhas ou cabras domesticadas. Elas rendem comida sem ocupar aldeão e, com 2 da mesma espécie, procriam até encher. Se ele cair, o rebanho fica solto.',
   corral: 'Guarda até 5 animais domesticados e treina com eles, 1 por treino: camelo vira Camelo de guerra, búfalo vira Carro de bois e, na Era IV, elefante vira Elefante de guerra. Domestique com aldeões.',
   siege: 'Treina Catapulta e Bombarda. Precisa de Ferreiro pronto.',
   mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
@@ -734,7 +743,7 @@ export const JOBS = {
   tamer:    { name: 'Domesticador', many: 'Domesticadores', icon: 'tamer', flag: 'tamer', sub: 'quando chamar', desc: 'vai quando você toca num elefante e manda Domesticar' },
 };
 export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro', stone: 'pedra' };
-export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando', convert: 'Convertendo', tame: 'Domesticando', enter: 'Indo ao Cercado' };
+export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando', convert: 'Convertendo', tame: 'Domesticando', enter: 'Indo ser guardado' };
 
 // ---------------------------------------------------------------------
 // CAÇA (js/fauna.js): animais do mapa, lista própria G.fauna (kind 'a', team 2)
@@ -759,8 +768,8 @@ export const ANIMALS = {
   panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 30 },
   elephant: { name: 'Elefante', cat: 'reactive', hp: 300, spd: 0.6, run: 1.5, dmg: 18, rng: 1, cd: 2.0, food: 300, group: [2, 2], sight: 3, need: 99, squad: 10, leash: 10, herd: true, once: true, barH: 54, tame: { time: 60, rounds: 3, food: 50, unit: 'tameelephant', age: 3 } },   // quantos e como voltam: FAUNA.near
   // Rebanho (WILDLIFE.flock): um por lado, na mesma terra da Base; quem falta volta a nascer perto do rebanho. `top` = no alto do platô, se o mapa tiver
-  sheep: { name: 'Ovelha', cat: 'peaceful', hp: 22, spd: 0.7, run: 1.7, dmg: 0, rng: 1, cd: 1, food: 60, group: [4, 5], groupSmall: [3, 4], sight: 4, need: 1, herd: true, flock: true, barH: 25 },
-  goat: { name: 'Cabra', cat: 'peaceful', hp: 24, spd: 0.8, run: 2.2, dmg: 0, rng: 1, cd: 1, food: 50, group: [4, 5], groupSmall: [3, 4], sight: 4, need: 1, herd: true, flock: true, top: true, barH: 32 },
+  sheep: { name: 'Ovelha', cat: 'peaceful', hp: 22, spd: 0.7, run: 1.7, dmg: 0, rng: 1, cd: 1, food: 60, group: [4, 5], groupSmall: [3, 4], sight: 4, need: 1, herd: true, flock: true, barH: 25, fem: true, tame: { time: 16, rounds: 2, food: 10, unit: 'tamesheep', age: 2, away: 5 } },
+  goat: { name: 'Cabra', cat: 'peaceful', hp: 24, spd: 0.8, run: 2.2, dmg: 0, rng: 1, cd: 1, food: 50, group: [4, 5], groupSmall: [3, 4], sight: 4, need: 1, herd: true, flock: true, top: true, barH: 32, fem: true, tame: { time: 16, rounds: 2, food: 10, unit: 'tamegoat', age: 2, away: 5 } },
   // `swim` = vive na água doce (WATER em fauna.js): nada em `run`, em terra só vai a 1 casa da margem e devagar (`land` = parte da velocidade)
   crocodile: { name: 'Crocodilo', cat: 'aggressive', hp: 130, spd: 0.7, run: 2.2, land: 0.6, dmg: 16, rng: 1, cd: 2.0, food: 250, group: [1, 1], sight: 6, aggro: 3, stalk: 3, growl: 7, growlEvery: 120, leash: 7, need: 7, swim: true, barH: 22 },
   piglet: { name: 'Javali jovem', cat: 'peaceful', hp: 18, spd: 0.9, run: 1.9, dmg: 0, rng: 1, cd: 1, food: 70, group: [2, 3], groupSmall: [2, 2], sight: 4, need: 3, mother: 'boar', once: true, barH: 20 },   // nasce com a mãe; se apanha, ela vem

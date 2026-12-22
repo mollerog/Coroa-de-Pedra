@@ -347,7 +347,7 @@ function think(a, d) {
   }
   if (a.state === 'flee' || a.state === 'return') return;
   if (cat === 'peaceful') {
-    const u = nearestUnit(a, G.time - a.scareT < 3 ? FAUNA.scareAgain + 1 : FAUNA.scare);
+    const u = nearestUnit(a, G.time - a.scareT < 3 ? FAUNA.scareAgain + 1 : FAUNA.scare, d.tame && (v => v.state !== 'tame' && !DEF[v.type].tamed));   // rebanho deixa chegar quem vem domesticar
     if (u && G.time >= a.tiredUntil) {
       if (G.time - a.scareT > FAUNA.calm) a.flees = 0;
       if (a.flees >= FAUNA.fleeLimit) { a.tiredUntil = G.time + FAUNA.tired; a.flees = 0; a.state = 'idle'; return; }
@@ -503,7 +503,8 @@ export function huntOrder(units, a) {
 // A mãe viva por perto de um filhote (ou undefined)
 export const motherOf = a => ANIMALS[a.type].mother && G.fauna.find(o => o.type === ANIMALS[a.type].mother && !o.dead && dist(o, a) <= 14);
 // Presa que o Caçador e a IA pegam sozinhos: pacífica e sem mãe para defender
-export const isEasyPrey = a => !a.dead && catOf(a) === 'peaceful' && !motherOf(a);
+// (ovelha e cabra não: são para domesticar; caçar só por ordem)
+export const isEasyPrey = a => !a.dead && catOf(a) === 'peaceful' && !ANIMALS[a.type].tame && !motherOf(a);
 // Depois do abate: o aldeão vai para a carcaça do animal
 export function afterKill(u, a) {
   const r = a.carcass;

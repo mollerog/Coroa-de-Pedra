@@ -22,9 +22,9 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { CORRAL, DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING } from './config.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING } from './config.js';
 import { isEasyPrey } from './fauna.js';
-import { angry, penCount, penFree, scares, startEnter, startTame, stopTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
+import { angry, penCap, penCount, penFree, penOn, scares, startEnter, startTame, stopTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
 import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo, findPath, landAt, sameLand } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
@@ -184,6 +184,7 @@ function think(team, dt) {
   defenses(ctx);
   if (!underAttack) economy(ctx);
   elephants(ctx, underAttack);
+  shepherd(ctx, underAttack);
   assignIdleVillagers(ctx);
   rebalanceVillagers(ctx);
   naval(ctx, ME, pickBuilders, noAttack(d));
@@ -595,6 +596,38 @@ function economy(ctx) {
   }
 }
 
+// Onde a IA lembra de ter visto cada animal domesticável dos tipos `takes`, perto da Base dela e longe da sua
+function tameSpots(center, takes) {
+  const ai = AI, seen = ai.herd ||= {}, foe = ai.intel.base, spots = [];   // id → último lugar em que viu
+  const wants = a => tameOf(a) && !tameOf(a).noAi && takes.includes(tameOf(a).unit);
+  for (const a of G.fauna) if (wants(a) && teamSees(ME, a.x, a.y)) seen[a.id] = { x: a.x, y: a.y };
+  for (const [id, p] of Object.entries(seen)) {
+    const a = G.fauna.find(o => o.id === +id);
+    if (!a || (teamSees(ME, p.x, p.y) && !teamSees(ME, a.x, a.y))) { delete seen[id]; continue; }   // morreu, foi domesticado ou saiu de lá
+    if (wants(a) && Math.hypot(p.x - center.x, p.y - center.y) < TAME_RADIUS && sameLand(center, p) && !(foe && Math.hypot(p.x - foe.x, p.y - foe.y) < 20)) spots.push({ a, p });
+  }
+  return spots;
+}
+
+// 3b''. APRISCO (Normal e Difícil, Era II): 1 Aprisco quando sabe de um rebanho; domestica FLOCK_AI e a cria enche o resto
+const FLOCK_AI = 3;
+function shepherd(ctx, underAttack) {
+  const { d, villagers, buildings, center } = ctx, ai = AI;
+  if (!d.elephants || ageOf(ME) < BUILDINGS.fold.age || !penOn('fold')) return;
+  const takes = BUILDINGS.fold.pen.takes, spots = tameSpots(center, takes), fold = buildings.find(b => b.type === 'fold');
+  const loose = G.units.filter(u => u.team === ME && !u.dead && takes.includes(u.type)), taming = villagers.filter(u => u.state === 'tame' && takes.includes(tameOf(u.target)?.unit)).length;
+  if (!fold) {
+    if (!underAttack && (spots.length || loose.length) && villagers.length >= d.barracksAt + 2 && buildings.some(b => b.type === 'barracks') && (ai.res.wood || 0) >= BUILDINGS.fold.cost.wood + 60) build('fold', pickBuilders(villagers, 2), ctx);
+    return;
+  }
+  if (fold.progress >= 1 && penCount(fold) < penCap(fold)) for (const u of loose) if (u.state === 'idle') startEnter(u, fold);
+  if (underAttack || fold.progress < 1 || taming >= 2 || penCount(fold) + loose.length + taming >= FLOCK_AI || G.time < (ai.flockRest || 0)) return;
+  const calm = p => !G.units.some(u => scares(u) && Math.hypot(u.x - p.x, u.y - p.y) < TAMING.scare.troop + 3 && (u.team === ME || teamSees(ME, u.x, u.y)));
+  const next = spots.filter(({ a, p }) => !tamedBy(a) && !angry(a) && (ai.res.food || 0) >= 2 * tameOf(a).food + 30 && calm(p)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
+  const free = next && villagers.filter(u => u.state === 'idle' || u.state === 'gather');
+  if (free && free.length) { startTame(closest(free, next.p), next.a, next.p); ai.flockRest = G.time + 15; }
+}
+
 // ---------------------------------------------------------------------
 // 3b'. DOMESTICAR (Normal e Difícil, Era III): elefante e camelo (Carro de bois ela não usa: `noAi`). Lembra onde viu (só o que enxergou), faz o Cercado,
 // manda aldeões domesticar e leva os domesticados para dentro. `d.elephants` = quantos quer ter de cada espécie, contando tudo.
@@ -602,17 +635,9 @@ function economy(ctx) {
 function elephants(ctx, underAttack) {
   const { d, villagers, buildings, center } = ctx, ai = AI;
   if (!d.elephants || ageOf(ME) < BUILDINGS.corral.age || !tamingOn()) return;
-  const seen = ai.herd ||= {};   // id → último lugar em que viu
-  for (const a of G.fauna) if (tameOf(a) && !tameOf(a).noAi && teamSees(ME, a.x, a.y)) seen[a.id] = { x: a.x, y: a.y };
-  const spots = [];
-  for (const [id, p] of Object.entries(seen)) {
-    const a = G.fauna.find(o => o.id === +id);
-    if (!a || (teamSees(ME, p.x, p.y) && !teamSees(ME, a.x, a.y))) { delete seen[id]; continue; }   // morreu, foi domesticado ou saiu de lá
-    const foe = ai.intel.base;
-    if (Math.hypot(p.x - center.x, p.y - center.y) < TAME_RADIUS && sameLand(center, p) && !(foe && Math.hypot(p.x - foe.x, p.y - foe.y) < 20)) spots.push({ a, p });
-  }
-  const own = G.units.filter(u => u.team === ME && !u.dead), loose = own.filter(u => UNITS[u.type].tamed);
-  const pens = buildings.filter(b => BUILDINGS[b.type].pen), taming = villagers.filter(u => u.state === 'tame').length;
+  const takes = BUILDINGS.corral.pen.takes, spots = tameSpots(center, takes);
+  const own = G.units.filter(u => u.team === ME && !u.dead), loose = own.filter(u => takes.includes(u.type));
+  const pens = buildings.filter(b => b.type === 'corral'), taming = villagers.filter(u => u.state === 'tame').length;
   // Quantos já tem daquela espécie: soltos, em doma, guardados e já em tropa
   const have = a => { const t = tameOf(a).unit;
     return loose.filter(u => u.type === t).length + villagers.filter(u => u.state === 'tame' && u.target?.type === a.type).length + own.filter(u => UNITS[u.type].mount === t).length + pens.reduce((n, b) => n + (b.pen || []).filter(k => k === t).length, 0); };
@@ -622,7 +647,7 @@ function elephants(ctx, underAttack) {
       build('corral', pickBuilders(villagers, 3), ctx);
     return;
   }
-  const home = pens.find(b => b.progress >= 1 && penCount(b) < CORRAL.cap);
+  const home = pens.find(b => b.progress >= 1 && penCount(b) < penCap(b));
   if (home) for (const u of loose) if (u.state === 'idle') startEnter(u, home);
   for (const u of villagers) if (u.state === 'tame' && u.tmScares >= 3) { stopTame(u); ai.tameRest = G.time + 60; }   // assustaram demais: tenta outra hora
   if (underAttack || !home || taming >= 2 || villagers.length < d.barracksAt + 4) return;
@@ -789,7 +814,7 @@ function trainUnits(ctx, underAttack) {
   if (villagers.length < d.armyAt && !underAttack) return;
   // Elefante de guerra (Era IV) e Camelo de guerra (Cercado): 1 por domesticado guardado; o limite vem de quantos ela domestica (`elephants`).
   // Vem antes do teto do exército e de juntar para a era: o domesticado já custou trabalho e não pode ficar parado no Cercado
-  const pen = buildings.find(b => BUILDINGS[b.type].pen && b.progress >= 1 && !b.queue.length && penCount(b));
+  const pen = buildings.find(b => b.type === 'corral' && b.progress >= 1 && !b.queue.length && penCount(b));
   const rider = pen && BUILDINGS.corral.train.find(t => ageOf(ME) >= UNITS[t].age && penFree(pen, UNITS[t].mount) > 0);
   if (rider) queueUnit(pen, rider);
   // Teto do exército em casa: o próximo ataque + 2, ou um pouco mais que o

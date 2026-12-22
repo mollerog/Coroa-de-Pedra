@@ -24,6 +24,8 @@
 | Camelo domesticado (`tamecamel`) | (domesticar) | III | — | — | 75 | 1,5 | 0 | — | — | 5 | — |
 | Carro de bois (`oxcart`) | Cercado (só na Planície) | III | 75 madeira + 1 búfalo domesticado | 18 | 160 | 1,1 | 0 | — | — | 6 | — |
 | Búfalo domesticado (`tamebuffalo`) | (domesticar) | III | — | — | 120 | 1,2 | 0 | — | — | 5 | — |
+| Ovelha domesticada (`tamesheep`) | (domesticar) | II | — | — | 22 | 1,3 | 0 | — | — | 4 | — |
+| Cabra domesticada (`tamegoat`) | (domesticar) | II | — | — | 24 | 1,3 | 0 | — | — | 4 | — |
 | Galé (`galley`) | Doca | II | 130 madeira | 20 | 110 | 2,2 | 8 | 5 | 1,8 | 8 | — |
 | Catapulta naval (`siegeship`) | Doca | IV | 220 madeira + 120 ouro | 36 | 150 | 1,5 | 10 (+90 em prédio) | 7 | 4,5 | 8 | área 1,2 casa (metade do dano) |
 | Transporte (`transport`) | Doca | III | 150 madeira | 25 | 140 | 2,0 | 0 | — | — | 7 | leva 10 (20 e 30 com pesquisa) |
@@ -148,8 +150,8 @@ Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais
 ### Sacerdote
 Não luta. Converte sozinho uma unidade inimiga por vez para o seu time, da classe que você escolher (ver Conversão em 01) e cura 2 de vida por segundo. **No máximo 2 vivos por time**, contando a fila.
 
-### Elefante, camelo e búfalo domesticados
-Só anda e obedece: não luta, não é convertido e pode ser morto. Leve-o ao Cercado (selecione-o e clique no Cercado). Ver Domesticar em 10.
+### Animais domesticados
+Só andam e obedecem: não lutam, não são convertidos e podem ser mortos. Selecione e clique na construção: elefante, camelo e búfalo vão no Cercado; ovelha e cabra, no Aprisco. Ver Domesticar em 10.
 
 ### Elefante de guerra
 Lento e forte contra grupos: o pisão fere quem está em volta do alvo. Conta como **montado**, então Lanceiro (e Arcabuzeiro, Balista) tem bônus contra ele. No Transporte ocupa 3 lugares, como uma máquina de cerco. Lutas simuladas com o mesmo gasto (1500 de cada lado, campo aberto, Ferreiro 2, 10 lutas): vence Espadachim, Arqueiro, Besteiro, Cavaleiro, Lanceiro a cavalo e Campeão 10 em 10; perde para Lanceiro e Arqueiro a cavalo 10 em 10, mesmo no nível máximo. A conta não inclui o trabalho de domesticar.

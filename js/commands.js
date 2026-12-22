@@ -7,7 +7,7 @@ import { G, inBounds, tileIndex, oreOf, prefs } from './state.js';
 import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen, animalAtScreen } from './selection.js';
 import { huntOrder } from './fauna.js';
-import { tameLock, tameOf, tameOrder, startEnter } from './domesticar.js';
+import { tameLock, tameOf, tameOrder, penOrder } from './domesticar.js';
 import { moveUnits, ordered } from './movement.js';
 import { startConvert } from './conversao.js';
 import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep } from './units.js';
@@ -143,10 +143,10 @@ export function commandAt(sx, sy) {
     return true;
   }
 
-  // Domesticados + Cercado: entram e ficam guardados
+  // Domesticados + Cercado ou Aprisco: entram e ficam guardados
   if (target && target.kind === 'b' && target.team === 0 && DEF[target.type].pen) {
     const herd = units.filter(u => DEF[u.type].tamed);
-    herd.forEach(u => startEnter(u, target));
+    if (herd.length) penOrder(herd, target);
     if (herd.length === units.length) return true;
     for (const u of herd) military.splice(military.indexOf(u), 1);
   }
