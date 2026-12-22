@@ -125,7 +125,7 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
 
 ## Pendências fora da arte
 
-- O que o Age of Empires 1 tem e o nosso não (só possibilidades, nada aprovado): `docs/jogo/11-pendencias-age1.md`.
+- O que o Age of Empires 1 tem e o nosso não (só possibilidades, nada aprovado): `docs/jogo/11-pendencias-age1.md`. O mesmo para o Age 2: `docs/jogo/12-pendencias-age2.md`.
 - "Aldeão não alcança a mina do meio": não foi reproduzido; aguardando o usuário descrever o que acontece.
 - IA acumulando recursos: falta uma etapa de balanceamento.
 - IA sem Moinho em ~4% das partidas (3/80 na v0.93.0, 4/80 na v0.94.0): `millBestSpot` exige lote livre encostado em ≥ 2 Fazendas e às vezes não há nenhum.
