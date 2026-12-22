@@ -48,7 +48,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (falta de
 - **F**: troca a formação (vale para a próxima ordem).
 - **V**: troca a postura da seleção (Agressiva, Defensiva, Manter, Sem ataque).
 - **T**: troca quem o Sacerdote selecionado converte (Livre, Infantaria, Arqueiros, Cavalaria, Cerco, Aldeões).
-- **H**: volta para a Base. **C**: seleciona os encarregados de obras (dois toques vão até um deles e alternam).
+- **H**: volta para a Base. **C**: seleciona os construtores (dois toques vão até um deles e alternam).
 - **Esc**: sai do modo atual, fecha painel ou desseleciona; sem nada, abre a pausa. **P**: pausa.
 - **Delete**: cancela a obra selecionada ou derruba o prédio pronto (duas vezes).
 - **Shift+1…9** (ou Ctrl): cria grupo. **1…9**: seleciona o grupo (duas vezes: vai até ele).

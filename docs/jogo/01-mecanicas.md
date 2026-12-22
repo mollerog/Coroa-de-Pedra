@@ -64,15 +64,16 @@
 - **Obra prioritária:** uma por time. Quem fica livre vai para ela antes de qualquer outra; se ninguém estiver construindo, chama até 3 aldeões.
 - **Cancelar obra** (botão ou Delete): devolve a parte do custo que falta construir. Num portão em obra, a peça de muralha que estava embaixo volta, com a vida que tinha (de pedra, se Muralhas de pedra terminou nesse meio tempo).
 - Unidade inimiga no lote impede a fundação. As suas, se estiverem em cima, saem para a casa livre mais perto que alcançam a pé (sem atravessar muralha, prédio, água ou portão alheio); no empate, para o lado da própria Base. Sem casa alcançável, a colocação é recusada sem gastar nada. Ver também as regras de colocação em `02-construcoes.md` (terreno explorado e 8 casas da Base inimiga).
-- **Caçador:** aldeão marcado (botão do arco, no lugar do Encarregado: não são os dois) que caça sozinho bichos pacíficos e coleta a carcaça. Ver [10-caca.md](10-caca.md).
-- **Encarregado de obras:** aldeão marcado (botão do martelo) que constrói fundações e conserta prédios sozinho, a até 10 casas das suas construções, só quando não houve dano há 10 s e não tem inimigo a menos de 8 casas. Ele larga o conserto se o inimigo chegar. Não posiciona prédios.
+- **Profissões:** botão Profissão com aldeões selecionados: **Coletor** (padrão de todos), **Construtor** ou **Caçador**, uma por vez. O ícone do botão mostra a atual; o painel Aldeões conta e seleciona cada grupo. Tabela `JOBS` em `config.js`.
+- **Caçador:** caça sozinho bichos pacíficos e coleta a carcaça. Ver [10-caca.md](10-caca.md).
+- **Construtor** (antes Encarregado): constrói fundações e conserta prédios sozinho, a até 10 casas das suas construções, só quando não houve dano há 10 s e não tem inimigo a menos de 8 casas. Ele larga o conserto se o inimigo chegar. Não posiciona prédios.
 
 ## Conserto
 
 - Aldeão conserta prédio danificado gastando **madeira**. Botão Consertar chama até 3 aldeões.
 - Consertar do zero levaria **1,5×** o tempo de obra com 1 aldeão (mesmo retorno decrescente da obra) e custaria **metade do valor** do prédio em madeira. O valor soma todos os recursos do custo (comida, madeira, ouro e pedra); a Base, que não tem custo, vale 300. Exemplos do zero: Paliçada 2, Muralha de pedra 4, Casa 15, Torre 55, Balista 125 de madeira.
 - Sem madeira, o conserto para.
-- A Fazenda também se conserta: pelo botão Consertar, com aldeão na ordem direta (Fazenda ferida = consertar; inteira = trabalhar nela) e pelo encarregado. O estoque de comida não muda.
+- A Fazenda também se conserta: pelo botão Consertar, com aldeão na ordem direta (Fazenda ferida = consertar; inteira = trabalhar nela) e pelo Construtor. O estoque de comida não muda.
 
 ## Derrubar prédio pronto
 

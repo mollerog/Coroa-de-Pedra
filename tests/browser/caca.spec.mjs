@@ -179,7 +179,7 @@ test('Caça: carcaça só estraga sem coletor e o relógio zera quando alguém v
   expect(r.sumiu).toBe(true);
 });
 
-test('Caça: Caçador caça sozinho o bicho pacífico, não o javali; Encarregado e Caçador não juntos', async ({ jogo }) => {
+test('Caça: Caçador caça sozinho o bicho pacífico, não o javali; uma profissão por vez', async ({ jogo }) => {
   await montar(jogo);
   const r = await jogo.evaluate(() => {
     const { E, F, campo } = window.__c, G = window.game.G;
@@ -198,18 +198,34 @@ test('Caça: Caçador caça sozinho o bicho pacífico, não o javali; Encarregad
   expect(r.miraDeer).toBe(true);
   expect(r.miraJavali).toBe(false);
   expect(r.javali).toBe(true);
-  // botões: Caçador liga e desliga, e desliga o Encarregado
+  // botões: Profissão troca Construtor por Caçador, e Coletor tira os dois
   await jogo.evaluate(async () => {
     const G = window.game.G, ui = await import('/js/ui.js');
     const v = G.units.find(u => u.team === 0 && u.type === 'villager');
     v.builder = true; G.selection = [v]; ui.refreshActions(); ui.updateUI();
   });
-  await jogo.click('#btnHunter');
+  await jogo.click('#btnJob'); await jogo.click('[data-action="job:hunter"]');
   const a = await jogo.evaluate(() => { const v = window.game.G.selection[0]; return { hunter: !!v.hunter, builder: !!v.builder }; });
   expect(a).toEqual({ hunter: true, builder: false });
-  await jogo.click('#btnBuilder');
+  await jogo.click('#btnJob'); await jogo.click('[data-action="job:builder"]');
   const b = await jogo.evaluate(() => { const v = window.game.G.selection[0]; return { hunter: !!v.hunter, builder: !!v.builder }; });
   expect(b).toEqual({ hunter: false, builder: true });
+  await jogo.click('#btnJob');
+  expect(await jogo.locator('#actions [data-action^="job:"]').count()).toBe(3);
+  await jogo.click('[data-action="job:gatherer"]');
+  const c = await jogo.evaluate(() => { const v = window.game.G.selection[0]; return { hunter: !!v.hunter, builder: !!v.builder, modo: !!window.game.G.jobMode }; });
+  expect(c).toEqual({ hunter: false, builder: false, modo: false });
+  // painel Aldeões: uma linha por profissão, e tocar nela seleciona o grupo
+  const d = await jogo.evaluate(async () => {
+    const G = window.game.G, ui = await import('/js/ui.js'), vs = G.units.filter(u => u.team === 0 && u.type === 'villager');
+    vs.forEach(v => { v.builder = v.hunter = false; }); vs[0].builder = true; vs[1].hunter = true; G.selection = [];
+    document.getElementById('btnIdle').click(); ui.updateUI();
+    const n = Object.fromEntries([...document.querySelectorAll('#vmgr [data-vm^="job:"]')].map(b => [b.dataset.vm, +b.querySelector('b').textContent]));
+    document.querySelector('#vmgr [data-vm="job:builder"]').click();
+    return { n, total: vs.length, sel: G.selection.length === 1 && G.selection[0] === vs[0] };
+  });
+  expect(d.n).toEqual({ 'job:gatherer': d.total - 2, 'job:builder': 1, 'job:hunter': 1 });
+  expect(d.sel).toBe(true);
 });
 
 test('Caça: salvar e continuar mantém bichos, carcaça e ordens', async ({ jogo }) => {

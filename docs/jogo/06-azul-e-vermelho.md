@@ -32,7 +32,7 @@
 | Trapaças do Debug mestre | valem (as que você marcar) | não |
 | Debug Infinity (recursos sem fim, 10× mais rápido) | vale | não |
 | Avisos e sons | todos ("Você está sendo atacado!", pesquisa pronta etc.) | nenhum, só alguns avisos sobre ele ("O inimigo chegou à Era…", tambores de guerra) |
-| Ordens (clique, botões, derrubar, prioridade, encarregado) | sim | a IA faz as próprias decisões; não usa derrubar, prioridade nem encarregado |
+| Ordens (clique, botões, derrubar, prioridade, Construtor) | sim | a IA faz as próprias decisões; não usa derrubar, prioridade nem Construtor |
 
 ## O que a IA (Vermelho) nunca faz
 

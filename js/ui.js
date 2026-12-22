@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES } from './config.js';
+import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats } from './state.js';
 import { initFog, fogView, fogOn } from './fog.js';
@@ -136,6 +136,7 @@ function currentActions() {
   if (G.spectate) return [];   // Debug IAs: você só assiste
   if (G.placing) return placingActions();
   if (G.groupMode) return groupActions();
+  if (G.jobMode) return jobActions();
   if (G.attackMove) return [
     { id: 'hint', icon: 'attack', label: isTouch() ? 'Toque no destino' : 'Clique no destino', sub: 'o exército luta no caminho', inert: true },
     { id: 'cancelamove', icon: 'cancel', label: 'Cancelar', sub: 'ataque' }];
@@ -153,6 +154,27 @@ function groupActions() {
   list.push({ id: 'cancelgroup', icon: 'cancel', label: 'Cancelar', sub: 'grupo' });
   return list;
 }
+// Profissão dos aldeões selecionados: uma peça por profissão
+const selVillagers = () => G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
+export const jobOf = v => Object.keys(JOBS).find(j => JOBS[j].flag && v[JOBS[j].flag]) || 'gatherer';
+const jobShown = j => j !== 'hunter' || !!G.fauna && (!!G.fauna.length || G.faunaOn != null);
+function jobActions() {
+  const vs = selVillagers();
+  return [...Object.entries(JOBS).filter(([j]) => jobShown(j)).map(([j, d]) => {
+    const n = vs.filter(v => jobOf(v) === j).length, all = n === vs.length;
+    return { id: 'job:' + j, icon: d.icon, tile: true, cls: all ? 'job main' : 'job', label: d.name, sub: all ? 'atual' : n ? `${n} de ${vs.length}` : d.sub, title: `${d.name}: ${d.desc}` };
+  }), { id: 'canceljob', icon: 'cancel', tile: true, label: 'Cancelar', sub: 'profissão' }];
+}
+function setJob(job) {
+  const vs = selVillagers(), d = JOBS[job], flag = d.flag;
+  for (const v of vs) {
+    if (jobOf(v) === job) continue;
+    for (const o of Object.values(JOBS)) if (o.flag) v[o.flag] = false;
+    if (flag) { v[flag] = true; v[flag + 'Timer'] = 0; }
+  }
+  if (vs.length) toast(`Profissão ${d.name} para ${vs.length > 1 ? vs.length + ' aldeões' : '1 aldeão'}: ${d.desc}`);
+}
+
 // Tipo mais comum do grupo (para o ícone)
 function groupIconType(g) {
   const count = {};
@@ -403,6 +425,8 @@ function onActionClick(e) {
     }
     case 'setgroup': controlGroup(arg, true); G.groupMode = false; sfx('click'); break;
     case 'cancelgroup': G.groupMode = false; break;
+    case 'job': setJob(arg); G.jobMode = false; sfx('click'); break;
+    case 'canceljob': G.jobMode = false; break;
     case 'rotate': rotateWall(); break;
     case 'cancel': G.placing = null; G.placeAt = false; G.lineStart = null; break;
     case 'amove': G.attackMove = true; break;
@@ -558,7 +582,7 @@ function singleSelectionHtml(e) {
       return `${head}<small>${stateText(e)}${e.team ? '' : ` · ${loadOf(e)} de ${capOf(e)} lugares${aboard ? ': ' + aboard : ' · selecione a tropa e toque nele para embarcar'}`}</small>`;
     }
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
-    return `${head}<small>${e.builder ? 'Encarregado · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
+    return `${head}<small>${e.type === 'villager' && e.team === 0 && jobOf(e) !== 'gatherer' ? JOBS[jobOf(e)].name + ' · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }
   if (e.progress < 1) return `${head}<small>em construção ${Math.floor(e.progress * 100)}%</small>`;
   if (e.type === 'mine') {
@@ -838,11 +862,12 @@ export function updateUI() {
   $('btnGroup').hidden = !G.selection.some(e => e.team === 0 && e.kind === 'u');
   $('btnGroup').classList.toggle('on', !!G.groupMode);
   renderGroups();
-  const vsel = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
-  $('btnBuilder').hidden = !vsel.length;
-  $('btnBuilder').classList.toggle('on', vsel.length > 0 && vsel.every(v => v.builder));
-  $('btnHunter').hidden = !vsel.length || !G.fauna || !G.fauna.length && G.faunaOn == null;
-  $('btnHunter').classList.toggle('on', vsel.length > 0 && vsel.every(v => v.hunter));
+  const vsel = selVillagers();
+  if (G.jobMode && !vsel.length) { G.jobMode = false; refreshActions(); }
+  $('btnJob').hidden = !vsel.length;
+  $('btnJob').classList.toggle('on', !!G.jobMode);
+  const vjob = vsel.length && vsel.every(v => jobOf(v) === jobOf(vsel[0])) ? jobOf(vsel[0]) : 'gatherer';
+  if (vsel.length && $('btnJob').dataset.job !== vjob) { $('btnJob').dataset.job = vjob; $('btnJob').innerHTML = icon(JOBS[vjob].icon); }   // o ícone é a profissão atual
   $('btnRally').classList.toggle('on', !!G.rallyMode);
   $('btnSpeed').querySelector('span').textContent = app.speed + 'x';
 
@@ -882,8 +907,6 @@ export function decorateStatic() {
   put('btnStop', 'stop', '');
   put('btnRally', 'rally', '');
   put('btnGroup', 'group', '');
-  put('btnBuilder', 'builder', '');
-  put('btnHunter', 'hunter', '');
   put('btnClear', 'clear', '');
   for (const k of ['food', 'wood', 'gold', 'stone']) {
     const i = document.querySelector(`.res i.${k}`);
@@ -928,13 +951,13 @@ function popFullShortcut() {
   refreshActions(); updateUI();
 }
 
-// Tecla C: um toque seleciona os encarregados de obras sem mover a câmera;
+// Tecla C: um toque seleciona os construtores sem mover a câmera;
 // dois toques rápidos vão até um deles, e cada novo toque duplo passa ao próximo
 let builderIndex = 0, lastBuilderKey = 0;
 export function selectBuilder() {
   if (G.spectate) return false;   // Debug IAs: você só assiste
   const bs = G.units.filter(u => u.team === 0 && u.builder);
-  if (!bs.length) { toast('Nenhum encarregado: selecione um aldeão e use o botão do martelo'); return; }
+  if (!bs.length) { toast('Nenhum construtor: selecione um aldeão e escolha Construtor no botão Profissão'); return; }
   const now = performance.now();
   if (now - lastBuilderKey < 400) {
     const u = bs[builderIndex++ % bs.length];
@@ -951,7 +974,7 @@ export function selectBuilder() {
 
 // ---------- gerenciador de aldeões ----------
 // O botão "Aldeões" abre um painel: quantos coletam cada recurso, quantos
-// constroem/consertam, quem é encarregado e quem está parado. Tocar numa
+// constroem/consertam, a profissão de cada um e quem está parado. Tocar numa
 // linha seleciona aquele grupo; "Próximo parado" vai de um em um.
 const VILLAGER_ROWS = [
   ['idle', 'villager', 'Parados'],
@@ -976,11 +999,10 @@ export function closeVillagerPanel() { $('vmgr').hidden = true; $('btnIdle').cla
 function renderVillagerPanel() {
   const vs = myVillagers(), count = {};
   for (const u of vs) { const j = villagerJob(u); count[j] = (count[j] || 0) + 1; }
-  const builders = vs.filter(u => u.builder).length;
   const row = (id, ic, label, n, cls = '') => `<button data-vm="${id}" class="${cls}${n ? '' : ' none'}"${n ? '' : ' disabled'}>${icon(ic)}<span>${label}</span><b>${n}</b></button>`;
   const html = `<div class="vmhead"><b>Aldeões: ${vs.length}</b><button data-vm="next"${count.idle ? '' : ' disabled'}>Próximo parado</button></div>`
     + VILLAGER_ROWS.map(([id, ic, label]) => row(id, ic, label, count[id] || 0, id === 'idle' && count.idle ? 'warn' : '')).join('')
-    + row('builder', 'builder', 'Encarregados de obras', builders, 'sep')
+    + Object.entries(JOBS).filter(([j]) => jobShown(j)).map(([j, d], i) => row('job:' + j, d.icon, d.many, vs.filter(u => jobOf(u) === j).length, i ? '' : 'sep')).join('')
     + `<p class="dim"><small>Toque numa linha para selecionar o grupo</small></p>`;
   patch($('vmgr'), html);
 }
@@ -999,7 +1021,7 @@ function onVillagerPanel(e) {
   sfx('click');
   const id = b.dataset.vm;
   if (id === 'next') { nextIdle(); return; }   // o painel fica aberto para ir ao próximo
-  const vs = myVillagers().filter(u => id === 'builder' ? u.builder : villagerJob(u) === id);
+  const vs = myVillagers().filter(u => id.startsWith('job:') ? jobOf(u) === id.slice(4) : villagerJob(u) === id);
   if (!vs.length) return;
   G.selection = vs; G.placing = null; G.attackMove = false;
   if (vs.length === 1) centerOn(vs[0].x, vs[0].y);
@@ -1032,21 +1054,8 @@ function setupQuickButtons() {
   };
   $('btnMenu').onclick = showPauseMenu;
   $('btnSpeed').onclick = () => { cycleSpeed(1); };
-  $('btnBuilder').onclick = () => {
-    const vs = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
-    const on = !vs.every(v => v.builder);
-    vs.forEach(v => { v.builder = on; v.builderTimer = 0; if (on) v.hunter = false; });
-    toast(on ? `${vs.length > 1 ? vs.length + ' aldeões agora são encarregados' : 'Aldeão agora é encarregado'} de obras: constroem e consertam sozinhos (depois do ataque acabar)` : 'Deixou de ser encarregado de obras');
-    sfx('click'); updateUI();
-  };
-  $('btnHunter').onclick = () => {
-    const vs = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
-    const on = !vs.every(v => v.hunter);
-    vs.forEach(v => { v.hunter = on; v.hunterTimer = 0; if (on) v.builder = false; });
-    toast(on ? `${vs.length > 1 ? vs.length + ' aldeões agora são caçadores' : 'Aldeão agora é caçador'}: caçam sozinhos os bichos pacíficos por perto (não atacam os que revidam sem ordem)` : 'Deixou de ser caçador');
-    sfx('click'); updateUI();
-  };
-  $('btnGroup').onclick = () => { G.groupMode = !G.groupMode; G.placing = null; sfx('click'); refreshActions(); updateUI(); };
+  $('btnJob').onclick = () => { G.jobMode = !G.jobMode; G.groupMode = false; G.placing = null; G.attackMove = false; sfx('click'); refreshActions(); updateUI(); };
+  $('btnGroup').onclick = () => { G.groupMode = !G.groupMode; G.jobMode = false; G.placing = null; sfx('click'); refreshActions(); updateUI(); };
   $('groups').addEventListener('click', e => {
     const b = e.target.closest('[data-g]');
     if (b) { controlGroup(b.dataset.g, false); sfx('select'); }
@@ -1077,7 +1086,7 @@ const CONTROLS_HTML = `
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
   <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
   <li>F: trocar a formação do grupo (Retângulo, Linha, Coluna, Caixa, Espalhada); vale para a próxima ordem</li>
-  <li>X: Explorador explora sozinho (revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua para) · H: base · C: encarregados de obras (dois toques vão até eles) · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
+  <li>X: Explorador explora sozinho (revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua para) · H: base · C: construtores (dois toques vão até eles) · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); R espelha o prédio (só o desenho) · clique direito ou Esc para · + / −: velocidade do jogo</li>

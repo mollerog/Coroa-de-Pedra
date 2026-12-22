@@ -135,7 +135,7 @@ export function convertUnit(t, team) {
   const from = t.team;
   t.team = team;
   t.state = 'idle'; t.target = null; t.path = null; t.pathTarget = null; t.amove = null; t.resume = null; t.post = null;
-  t.raider = false; t.raidId = 0; t.auto = false; t.stance = undefined; t.explore = false; t.builder = false;
+  t.raider = false; t.raidId = 0; t.auto = false; t.stance = undefined; t.explore = false; t.builder = false; t.hunter = false;
   t.march = 0; t.slot = null; t.goal = null; t.job = null; t.carry = 0; t.carryType = null; t.cvReady = 0; t.spUntil = 0;
   for (const o of G.units) if (o.target === t && o !== t) {
     if (o.state === 'convert') stopConvert(o);

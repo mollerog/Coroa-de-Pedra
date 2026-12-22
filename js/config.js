@@ -675,6 +675,12 @@ export const WATCH = { sight: [14, 16, 18], cooldown: 20, group: 2, every: 0.5 }
 export const SAW = { amount: 3, speed: [1, 1.15, 1.30], more: 1.25 };
 
 // Textos
+// Profissões do aldeão (uma por vez; sem nenhuma = Coletor). `flag` = campo ligado na unidade. A IA também usa `hunter`.
+export const JOBS = {
+  gatherer: { name: 'Coletor', many: 'Coletores', icon: 'gatherer', flag: null, sub: 'padrão', desc: 'trabalha quando você manda' },
+  builder:  { name: 'Construtor', many: 'Construtores', icon: 'builder', flag: 'builder', sub: 'obra sozinho', desc: 'constrói e conserta sozinho por perto' },
+  hunter:   { name: 'Caçador', many: 'Caçadores', icon: 'hunter', flag: 'hunter', sub: 'caça sozinho', desc: 'caça sozinho, só os bichos que não revidam' },
+};
 export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro', stone: 'pedra' };
 export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando', convert: 'Convertendo' };
 

@@ -20,6 +20,7 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 | [08-modos-e-controles.md](08-modos-e-controles.md) | Modos de jogo (incluindo os de Debug), tipos de mapa e código do mapa, controles de PC e celular, salvar, app offline |
 | [09-divergencias.md](09-divergencias.md) | Pontos em que o código, os textos do jogo e o README antigo não batem |
 | [10-caca.md](10-caca.md) | Caça (v0.99.0): catorze bichos, quais em cada mapa, carcaça, Caçador, opções e Debug |
+| [11-pendencias-age1.md](11-pendencias-age1.md) | O que o Age of Empires 1 tem e o nosso não: possíveis pendências, sem compromisso |
 
 ## Convenções
 

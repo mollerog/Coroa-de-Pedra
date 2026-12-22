@@ -41,7 +41,7 @@ Todas ocupam **1 de população**.
 ## Uma por uma
 
 ### Aldeão
-Coleta, constrói, conserta. Pode atacar (dano 3), mas não recebe nenhuma pesquisa de combate e não tem armadura. Fica mais rápido com Carrinho de mão (+10%) e Carroça (+10% de novo). Pode virar **encarregado de obras**.
+Coleta, constrói, conserta. Pode atacar (dano 3), mas não recebe nenhuma pesquisa de combate e não tem armadura. Fica mais rápido com Carrinho de mão (+10%) e Carroça (+10% de novo). Tem uma profissão: **Coletor** (padrão), **Construtor** ou **Caçador**.
 
 ### Explorador
 Cavaleiro leve: o mais rápido do jogo (2,7) e a maior visão (12). Os dois lados começam com 1. Quase não luta. **Não conta como montado** (não leva o bônus contra montados e não ganha Ferraduras). O do Vermelho nunca luta e foge; o seu luta se mandado (ver [06-azul-e-vermelho.md](06-azul-e-vermelho.md)).
