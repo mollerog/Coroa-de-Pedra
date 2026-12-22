@@ -18,7 +18,7 @@ import { sfx } from './audio.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const tameOf = a => (a && a.kind === 'a' && !a.dead && ANIMALS[a.type].tame) || null;
-const angry = a => a.state === 'chase' || a.state === 'flee';
+export const angry = a => a.state === 'chase' || a.state === 'flee';
 // Há o que domesticar nesta partida? (Caça desligada ou Debug IAs: some o Cercado do menu)
 export const tamingOn = () => !!G.showcase || !!G.faunaNear || (G.fauna || []).some(a => ANIMALS[a.type].tame) || G.units.some(u => DEF[u.type].tamed);
 export const tameTime = (team, a) => ANIMALS[a.type].tame.time * (cityOn(team, 'taming') ? TAMING.fast : 1);
@@ -28,17 +28,18 @@ export function tameLock(team, a) {
   return !age ? 'Este animal não pode ser domesticado' : G.age[team] < age ? `Domesticar: requer ${AGES[age - 1].name}` : '';
 }
 
-export function startTame(u, a) {
+// at = onde o animal foi visto (a IA manda ao lugar lembrado, não ao real)
+export function startTame(u, a, at = a) {
   const back = u.state === 'gather' ? u.target : u.state === 'tame' ? u.tmBack : null;   // volta ao trabalho no fim
   ordered(u);
-  Object.assign(u, { state: 'tame', target: a, path: null, pathTarget: null, amove: null, explore: false, buildQueue: null, hunting: false, tmT: 0, tmHit: u.lastHit, tmBack: back });
+  Object.assign(u, { state: 'tame', target: a, path: null, pathTarget: null, amove: null, explore: false, buildQueue: null, hunting: false, tmT: 0, tmHit: u.lastHit, tmBack: back, tmAt: { x: at.x, y: at.y } });
 }
 function stopTame(u) {
   const r = u.tmBack;
   Object.assign(u, { state: 'idle', target: null, path: null, pathTarget: null, tmT: 0, tmBack: null });
   if (r && !r.dead) startGather(u, r);
 }
-const tamedBy = a => G.units.find(u => u.state === 'tame' && u.target === a);
+export const tamedBy = a => G.units.find(u => u.state === 'tame' && u.target === a);
 
 // Ordem com aldeões selecionados: um aldeão por animal. Os que sobram vão nos outros do grupo.
 export function tameOrder(villagers, a) {
@@ -70,11 +71,15 @@ export function callTamer(a) {
 
 export function updateTame(u, dt) {
   const a = u.target;
-  if (!tameOf(a) || !G.fauna.includes(a) || !teamSees(u.team, a.x, a.y)) { stopTame(u); return; }
+  if (!tameOf(a) || !G.fauna.includes(a)) { stopTame(u); return; }
+  // Fora da vista: vai até onde o animal foi visto por último e desiste se ele não estiver lá
+  const sees = teamSees(u.team, a.x, a.y);
+  if (sees) { u.tmAt.x = a.x; u.tmAt.y = a.y; }
+  else if (dist(u, u.tmAt) < 2.5) { if (u.team === 0) toast('O animal não está mais aqui'); stopTame(u); return; }
   if (u.lastHit !== u.tmHit) { u.tmHit = u.lastHit; u.tmT *= 1 - TAMING.hit; }
-  const k = reach(u, a, TAMING.reach, dt);
+  const k = reach(u, sees ? a : u.tmAt, TAMING.reach, dt);
   if (k === -1) { if (u.team === 0) toast('Não há caminho até o animal'); stopTame(u); return; }
-  if (k !== 1 || angry(a)) { u.tmT = Math.max(0, u.tmT - dt); return; }   // longe ou bravo: a barra escorre
+  if (k !== 1 || !sees || angry(a)) { u.tmT = Math.max(0, u.tmT - dt); return; }   // longe ou bravo: a barra escorre
   faceTarget(u, a.x, a.y);
   u.working = true;
   a.holdUntil = G.time + 0.5;   // o animal para enquanto é domesticado (fauna.js)

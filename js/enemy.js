@@ -22,8 +22,9 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP } from './config.js';
+import { CORRAL, DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP } from './config.js';
 import { isEasyPrey } from './fauna.js';
+import { angry, penCount, penFree, startEnter, startTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
 import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo, findPath, landAt, sameLand } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
@@ -39,6 +40,7 @@ import { sfx } from './audio.js';
 
 const THINK_INTERVAL = 1;          // segundos entre decisões
 const DEFENSE_RADIUS = 12;         // quão perto da fortaleza conta como invasão
+const TAME_RADIUS = 60;            // até onde um aldeão dele vai domesticar
 const RESOURCE_RADIUS = 18;        // até onde os aldeões dele vão buscar recursos
 const FAR_RESOURCE_RADIUS = 34;    // se acabou perto, vai buscar longe (e faz um Depósito lá)
 
@@ -180,6 +182,7 @@ function think(team, dt) {
   ctx.wantAge = advanceAge(ctx, underAttack);
   defenses(ctx);
   if (!underAttack) economy(ctx);
+  elephants(ctx, underAttack);
   assignIdleVillagers(ctx);
   rebalanceVillagers(ctx);
   naval(ctx, ME, pickBuilders, noAttack(d));
@@ -509,8 +512,10 @@ function economy(ctx) {
   // Melhorias da Torre/Balista: só no Debug IAs (única IA que as constrói) e com 2 ou mais do tipo
   const ups = !easy && G.spectate && d.towers && d.maxTech ? Object.entries(TOWER_UP).filter(([ty]) => buildings.filter(b => b.type === ty && b.progress >= 1).length >= 2).flatMap(([, t]) => t.techs) : [];
   // Templo: Devoção se já viu Sacerdote seu; depois Fervor
+  // Cercado: Couraça e Presas quando já tem 2 elefantes de guerra
+  const tusk = d.elephants && ctx.army.filter(u => u.type === 'warelephant').length >= 2 ? ['elearmor', 'tusks'] : [];
   const faith = d.priests ? [...(ai.sawPriest ? ['devotion', 'devotion2'] : []), 'fervor'] : [];
-  const list = easy ? ['plow'] : [...ECO_TECHS, ...faith, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(d.elite ? ELITE_TECHS : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
+  const list = easy ? ['plow'] : [...ECO_TECHS, ...tusk, ...faith, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(d.elite ? ELITE_TECHS : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
   for (const t of list) {
     if (cityDone(ME, t) || cityBusy(ME, t)) continue;
     const info = CITY_TECHS[t];
@@ -584,6 +589,39 @@ function economy(ctx) {
     else if (R.food < 80 && R.gold > 500 && marketPrice(ME, 'food').buy <= 140) marketTrade(ME, 'food', 'buy');
     else if (stoneShort(ctx) > 0 && R.gold > 400 && marketPrice(ME, 'stone').buy <= 140) marketTrade(ME, 'stone', 'buy');
   }
+}
+
+// ---------------------------------------------------------------------
+// 3b'. ELEFANTES (Normal e Difícil, Era III): lembra onde viu elefante (só o que enxergou), faz o Cercado,
+// manda aldeões domesticar e leva os domesticados para dentro. `d.elephants` = quantos quer ter, contando tudo.
+// ---------------------------------------------------------------------
+function elephants(ctx, underAttack) {
+  const { d, villagers, buildings, center } = ctx, ai = AI;
+  if (!d.elephants || ageOf(ME) < BUILDINGS.corral.age || !tamingOn()) return;
+  const seen = ai.herd ||= {};   // id → último lugar em que viu
+  for (const a of G.fauna) if (tameOf(a) && teamSees(ME, a.x, a.y)) seen[a.id] = { x: a.x, y: a.y };
+  const spots = [];
+  for (const [id, p] of Object.entries(seen)) {
+    const a = G.fauna.find(o => o.id === +id);
+    if (!a || (teamSees(ME, p.x, p.y) && !teamSees(ME, a.x, a.y))) { delete seen[id]; continue; }   // morreu, foi domesticado ou saiu de lá
+    const foe = ai.intel.base;
+    if (Math.hypot(p.x - center.x, p.y - center.y) < TAME_RADIUS && sameLand(center, p) && !(foe && Math.hypot(p.x - foe.x, p.y - foe.y) < 20)) spots.push({ a, p });
+  }
+  const own = G.units.filter(u => u.team === ME && !u.dead), loose = own.filter(u => UNITS[u.type].tamed);
+  const pens = buildings.filter(b => BUILDINGS[b.type].pen), taming = villagers.filter(u => u.state === 'tame').length;
+  const have = loose.length + taming + own.filter(u => u.type === 'warelephant').length + pens.reduce((n, b) => n + penCount(b), 0);
+  if (!pens.length) {
+    const cost = BUILDINGS.corral.cost, R = ai.res;
+    if (!underAttack && (spots.length || loose.length) && buildings.some(b => b.type === 'stable') && (R.wood || 0) >= cost.wood + (ctx.wantAge ? 250 : 60) && (R.stone || 0) >= cost.stone + (ctx.wantAge ? 300 : 0))
+      build('corral', pickBuilders(villagers, 3), ctx);
+    return;
+  }
+  const home = pens.find(b => b.progress >= 1 && penCount(b) < CORRAL.cap);
+  if (home) for (const u of loose) if (u.state === 'idle') startEnter(u, home);
+  if (underAttack || !home || taming >= 2 || have >= d.elephants || villagers.length < d.barracksAt + 4) return;
+  const next = spots.filter(({ a }) => !tamedBy(a) && !angry(a)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
+  const free = next && villagers.filter(u => u.state === 'idle' || u.state === 'gather');
+  if (free && free.length) startTame(closest(free, next.p), next.a, next.p);
 }
 
 function closest(units, target) {
@@ -768,6 +806,9 @@ function trainUnits(ctx, underAttack) {
   if (shop && !shop.queue.length && machines < d.siege && army.length >= 4) {
     queueUnit(shop, ageOf(ME) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || queueUnit(shop, 'catapult');
   }
+  // Elefante de guerra (Cercado, Era IV): 1 por domesticado guardado; o limite vem de quantos ela domestica (`elephants`)
+  const pen = buildings.find(b => BUILDINGS[b.type].pen && b.progress >= 1 && !b.queue.length && penFree(b, UNITS.warelephant.mount) > 0);
+  if (pen) queueUnit(pen, 'warelephant');
   // Elites (Cidadela): até d.elite de cada tipo, só com exército em casa e ouro de sobra (o limite de 5 vale em queueUnit)
   const hall = buildings.find(b => b.type === 'citadel' && b.progress >= 1);
   if (hall && d.elite && !hall.queue.length && army.length >= 6 && (AI.res.gold || 0) >= 200) {

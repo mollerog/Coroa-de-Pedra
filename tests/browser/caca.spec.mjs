@@ -211,7 +211,7 @@ test('Caça: Caçador caça sozinho o bicho pacífico, não o javali; uma profis
   const b = await jogo.evaluate(() => { const v = window.game.G.selection[0]; return { hunter: !!v.hunter, builder: !!v.builder }; });
   expect(b).toEqual({ hunter: false, builder: true });
   await jogo.click('#btnJob');
-  expect(await jogo.locator('#actions [data-action^="job:"]').count()).toBe(3);
+  expect(await jogo.locator('#actions [data-action^="job:"]').count()).toBe(4);
   await jogo.click('[data-action="job:gatherer"]');
   const c = await jogo.evaluate(() => { const v = window.game.G.selection[0]; return { hunter: !!v.hunter, builder: !!v.builder, modo: !!window.game.G.jobMode }; });
   expect(c).toEqual({ hunter: false, builder: false, modo: false });
@@ -224,7 +224,7 @@ test('Caça: Caçador caça sozinho o bicho pacífico, não o javali; uma profis
     document.querySelector('#vmgr [data-vm="job:builder"]').click();
     return { n, total: vs.length, sel: G.selection.length === 1 && G.selection[0] === vs[0] };
   });
-  expect(d.n).toEqual({ 'job:gatherer': d.total - 2, 'job:builder': 1, 'job:hunter': 1 });
+  expect(d.n).toEqual({ 'job:gatherer': d.total - 2, 'job:builder': 1, 'job:hunter': 1, 'job:tamer': 0 });
   expect(d.sel).toBe(true);
 });
 

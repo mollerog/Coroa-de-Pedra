@@ -18,7 +18,7 @@ import { moveUnits, ordered } from './movement.js';
 import { toast } from './ui.js';
 
 export const isTransport = u => u.type === 'transport';
-export const roomOf = u => DEF[u.type].siege ? TRANSPORT.siegeRoom : 1;
+export const roomOf = u => DEF[u.type].siege || DEF[u.type].big ? TRANSPORT.siegeRoom : 1;
 export const loadOf = t => (t.cargo || []).reduce((n, u) => n + roomOf(u), 0);
 export const capOf = t => shipStats(t.team, 'transport').cap;
 export const canBoard = u => !DEF[u.type].boat;
@@ -59,7 +59,7 @@ export function boardUnits(units, t) {
   t.landTo = null; t.unload = false;
   moveUnits(go, ...meet.shore, mine ? prefs.formation : 'rect');
   for (const u of go) { u.boardId = t.id; u.boardAt = meet.shore; u.boardUntil = G.time + TRANSPORT.wait + Math.hypot(u.x - meet.shore[0], u.y - meet.shore[1]) / (DEF[u.type].spd || 1); u.boardTry = 0; }
-  if (mine && go.length < units.filter(canBoard).length) toast(`Transporte: só cabem ${capOf(t)} lugares${units.some(u => DEF[u.type].siege) ? ` (máquina de cerco ocupa ${TRANSPORT.siegeRoom})` : ''}; o resto ficou`);
+  if (mine && go.length < units.filter(canBoard).length) toast(`Transporte: só cabem ${capOf(t)} lugares${units.some(u => roomOf(u) > 1) ? ` (cerco e elefante ocupam ${TRANSPORT.siegeRoom})` : ''}; o resto ficou`);
   return go.length;
 }
 function board(t, u) {

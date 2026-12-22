@@ -557,7 +557,7 @@ export function drawUnit(u) {
   const [sx, sy] = worldToScreen(u.x, u.y);
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
 
-  const big = u.type === 'tameelephant' || u.type === 'warelephant';
+  const big = UNITS[u.type].big;
   if (G.selection.includes(u)) {
     ctx.strokeStyle = u.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 1.5;
     const r = UNITS[u.type].ship ? 2.6 : big ? 2.4 : 1;
@@ -600,7 +600,7 @@ function drawBuilderMark(u) {
 // time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
 const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'] };
 function drawUnitFar(u, color) {
-  if (u.type === 'tameelephant' || u.type === 'warelephant') {   // corpo cinza, tromba e manta do time; o de guerra leva a torre
+  if (UNITS[u.type].big) {   // corpo cinza, tromba e manta do time; o de guerra leva a torre
     ctx.fillStyle = '#8b8680'; ctx.fillRect(-19, -35, 34, 20); ctx.fillRect(-17, -16, 8, 16); ctx.fillRect(5, -16, 8, 16); ctx.fillRect(12, -40, 14, 18); ctx.fillRect(22, -24, 5, 18);
     ctx.fillStyle = color; ctx.fillRect(-13, -38, 22, 15);
     if (u.type === 'warelephant') { ctx.fillStyle = '#9b6d42'; ctx.fillRect(-13, -51, 20, 13); ctx.fillStyle = color; ctx.fillRect(-7, -62, 8, 11); ctx.fillRect(-28, -68, 14, 10); }
