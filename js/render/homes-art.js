@@ -8,7 +8,7 @@
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { G, cam } from '../state.js';
 import { track, ctx, animated } from './draw.js';
-import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, ground, ivy, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, sack, scene, shape, stake, stones, toScreen, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, ivy, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, sack, scene, shape, soil, stake, stones, toScreen, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 
 const PLANK = '#a5774a', BOARD = '#7d4f2c', SHINGLE = '#8a6038';
 // Parede da frente para as rachaduras do dano (casas a partir do centro)
@@ -70,12 +70,11 @@ const sackAt = (x, y, k = 0.8) => { const [a, c] = P(x, y); sack(a, c, k); };
 const ridge = (rf, c, w = 3) => { pen(rf.ridge, OUT, w + 1.7); pen(rf.ridge, c, w); pen(rf.ridge.map(p => [p[0], p[1] - w * 0.3]), tone(c, 1.25), w * 0.3); };
 const lash = rf => { for (let i = 1; i < 12; i += 2) { const p = rf.ridge[i]; beam([[p[0] - 1.8, p[1] + 3], [p[0] + 1.4, p[1] - 2.8]], 1, '#a97c4c'); } };
 const flowers = (M, s, h) => { beam([M(s - 4.2, h), M(s + 4.2, h)], 1.8, BOARD); if (near) for (let i = -3; i <= 3; i += 2) { const p = M(s + i, h + 2); oval(p[0], p[1], 1.4, 1.2, Math.abs(i) === 1 ? '#e2574c' : '#5d9040'); } };
-const yard = (c = 'rgba(150,118,74,.6)', r = 0.95) => ground(r, c, 0.05, 0.7);
 
 // ================================================================ CASA
 // Era I: cabana redonda de troncos em pé com chapéu de palha
 function hut({ b, team, dark, clock }) {
-  yard();
+  soil(1.02);
   const r = 0.58, h = 23, H = 27, y = -0.06; front(b, -0.4, -0.46, 0.4, 0.36, h);
   for (const [d, k] of [[0, 2], [0.13, 2], [0.065, 5]]) log(P(0.62, -0.62 + d, k), P(0.92, -0.62 + d, k), 1.9);
   const M = lathe(0, y, [[0, r], [h * 0.6, r * 0.97], [h, r * 0.96]], LOGS, m => {
@@ -94,7 +93,7 @@ function hut({ b, team, dark, clock }) {
 }
 // Era II: chalé de tábuas sobre pedras, telhado de palha com a cumeeira do time
 function cottage({ b, team, dark, clock }) {
-  yard();
+  soil(1.02);
   const x0 = -0.56, x1 = 0.56, y0 = -0.74, y1 = 0.56, h = 18; front(b, x0, y0, x1, y1, h);
   const [FL, FR] = body(x0, x1, y0, y1, 0, h, PLANK, M => planks(M, 2, h, 3.6)), m = FL.len / 2;
   for (const [x, y] of [[x1, y0], [x0, y1], [x1, y1]]) beam([P(x, y, 1), P(x, y, h)], 2.2, BOARD);
@@ -110,7 +109,7 @@ function cottage({ b, team, dark, clock }) {
 }
 // Era III: enxaimel sobre pedra, telha, chaminé e floreira
 function timbered({ b, team, dark, clock }) {
-  pad(0.95, 'rgba(150,140,118,.75)', 0.4);
+  soil(1.02, { c: '#8a7a58' });
   const x0 = -0.58, x1 = 0.58, y0 = -0.74, y1 = 0.56, k = 5, h = 26, H = 23; front(b, x0, y0, x1, y1, h);
   const FLs = body(x0 - 0.03, x1 + 0.03, y0, y1 + 0.03, 0, k, WARM, M => stones(M, 0, M.len, 0, k, { row: 5, block: 8 }), 0);
   const [FL, FR] = body(x0, x1, y0, y1, k, h, PLASTER, M => timber(M, k, h, M.side === 'L' ? 4 : 4)), m = FL.len / 2;
@@ -186,9 +185,9 @@ function manor({ b, team, dark }) {
 // ================================================================ DEPÓSITO
 // Era I: alpendre aberto de palha com a carga à vista
 function shed({ b, team, dark, clock }) {
-  yard();
+  soil(1.02);
   const x0 = -0.8, x1 = 0.8, y0 = -0.62, y1 = 0.5, h = 25, post = (x, y) => beam([P(x, y), P(x, y, h + 1)], 3, LOGS);
-  ground(0.74, 'rgba(70,48,30,.45)', 0.03, 0.6);
+  soil(0.82, { c: '#46301e', k: 0.5, bits: 0 });
   post(x0, y0); post(0, y0); post(x1, y0);
   for (const y of [5, 11]) beam([P(x0, y0, y), P(x1, y0, y)], 1.8, tone(LOGS, 0.8));
   for (const [d, k] of [[0, 2.4], [0.15, 2.4], [0.3, 2.4], [0.075, 6], [0.225, 6], [0.15, 9.4]]) log(P(-0.72, -0.46 + d, k), P(-0.12, -0.46 + d, k), 2.3);
@@ -203,7 +202,7 @@ function shed({ b, team, dark, clock }) {
 }
 // Galpões das Eras II e III: corpo deitado, portão no meio, oitão com janelinha
 function barn({ b, team, dark, clock }) {
-  yard();
+  soil(1.02);
   const x0 = -0.78, x1 = 0.74, y0 = -0.64, y1 = 0.5, h = 26; front(b, x0, y0, x1, y1, h);
   const [FL, FR] = body(x0, x1, y0, y1, 0, h, PLANK, M => planks(M, 2, h, 3.8), 6), m = FL.len / 2;
   for (const [x, y] of [[x1, y0], [x0, y1], [x1, y1]]) beam([P(x, y, 1), P(x, y, h)], 2.2, BOARD);
@@ -223,7 +222,7 @@ function cargo(k) {
   sackAt(-0.72, 0.8, 0.85); sackAt(-0.54, 0.86, 0.7); 
 }
 function storehouse({ b, team, dark, clock }) {
-  pad(0.96, 'rgba(150,140,118,.75)', 0.36);
+  soil(1.02, { c: '#8a7a58' });
   const x0 = -0.78, x1 = 0.72, y0 = -0.64, y1 = 0.5, k = 5, h = 29, H = 19; front(b, x0, y0, x1, y1, h);
   const FLs = body(x0, x1 + 0.03, y0, y1 + 0.03, 0, k, WARM, M => stones(M, 0, M.len, 0, k, { row: 5, block: 8 }), 0);
   const [FL, FR] = body(x0, x1, y0, y1, k, h, PLASTER, M => timber(M, k, h, M.side === 'L' ? 5 : 3), 5), m = FL.len / 2;
@@ -277,7 +276,8 @@ function cargo2() { sackAt(-0.74, 0.82, 0.85); sackAt(-0.56, 0.88, 0.7); crate(0
 export function drawFarmArt(b, era, { grow, plow, rot }) {
   const team = TEAM_COLORS[b.team], dark = TEAM_COLORS_DARK[b.team], done = b.progress >= 1, sway = [];
   scene(b, () => {
-    pad(0.97, plow ? '#6a4629' : '#7b5534', 0.12, 1.4); pad(0.9, plow ? '#7a5230' : '#8a623c', 0.1);
+    if (era < 4) soil(1.04, { c: '#6f4e30', k: 0.95, sq: 0.2, wob: 0.012, bits: 0 }); else pad(0.95, plow ? '#6a4629' : '#7b5534', 0.12);
+    pad(0.9, plow ? '#7a5230' : '#8a623c', 0.1);
     fence(era, false);
     const N = 6, g = grow / 6;
     for (let r = 0; r < N; r++) {

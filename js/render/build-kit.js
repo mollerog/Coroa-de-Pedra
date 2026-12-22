@@ -334,6 +334,21 @@ export function ground(r, c, wob = 0.05, sq = 0.62) {
   trace(pts); ctx.fillStyle = c; ctx.fill(); return pts;
 }
 
+// Terra batida que se desfaz na grama: camadas quase transparentes, da beirada para o meio,
+// cada uma com o seu recorte. Cor da terra do próprio mapa (ground.js); nunca tem borda.
+export function soil(r, { c = '#80663f', k = 0.72, sq = 0.62, wob = 0.05, bits = 14 } = {}) {
+  const n = 11, m = 72, a0 = R() * 6, a1 = R() * 6, [cr, cg, cb] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), a = 1 - (1 - k) ** (1 / n);
+  const at = (t, q) => { const u = Math.cos(t), v = Math.sin(t), e = 1 / (Math.abs(u) ** (2 / sq) + Math.abs(v) ** (2 / sq)) ** (sq / 2), d = r * q * e * (1 + wob * (Math.sin(t * 3 + a0) + 0.7 * Math.sin(t * 7 + a1 + q * 2) + 0.5 * Math.sin(t * 13 + a0 * 3 - q * 3))); return P(d * u, d * v); };
+  ctx.fillStyle = `rgba(${cr},${cg},${cb},${a})`;
+  for (let i = 0; i < n; i++) { trace(Array.from({ length: m }, (_, j) => at(j / m * PI * 2, lerp(1, 0.7, i / (n - 1))))); ctx.fill(); }
+  if (!near) return;
+  for (let i = 0; i < bits; i++) {   // pedrinhas no meio, tufos de grama invadindo a beirada
+    const t = R() * PI * 2;
+    if (i % 3 === 0) { const p = at(t, 0.62 + R() * 0.2); oval(p[0], p[1], 0.9, 0.6, i % 2 ? '#8d826c' : '#5e4a2e'); }
+    else { const p = at(t, 0.74 + R() * 0.2), h = 2.6 + R() * 2; for (const d of [-1.7, 0, 1.6]) pen([p, [p[0] + d, p[1] - h * (d ? 0.75 : 1)]], i % 2 ? 'rgba(34,70,24,.6)' : 'rgba(104,142,62,.7)', 0.9); }
+  }
+}
+
 // Piso de cantos redondos e lados retos, paralelos às muralhas (praça, margem do fosso)
 export function pad(r, c, rad = 0.4, w = 0) {
   const pts = [];
