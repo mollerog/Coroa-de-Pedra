@@ -459,7 +459,7 @@ function drawEffects() {
 }
 
 const BASE_BAR = [76, 87, 149, 126, 172];   // altura da barra da Base em cada era
-const HOME_BAR = { house: [56, 52, 56, 68, 70], store: [52, 52, 56, 58, 66] };   // Casa e Depósito também crescem com a era
+const HOME_BAR = { house: [56, 52, 56, 76, 84], store: [52, 52, 56, 58, 66] };   // Casa e Depósito também crescem com a era
 function drawHealthBars(list) {
   const z = cam.zoom;
   for (const [, e] of list) {
