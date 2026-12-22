@@ -7,7 +7,7 @@
 // Uma tropa = um `kit` (elmo, proteção, escudo, arma) por era e nível (`tierOf`).
 // =====================================================================
 import { TEAM_COLORS_DARK, UNITS } from '../config.js';
-import { G, cam, cityOn } from '../state.js';
+import { G, cam, cityOn, troopTier } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
 import { drawCached } from './cache.js';
 import { shade } from './palette.js';
@@ -29,8 +29,7 @@ function stick(x0, y0, x1, y1, w, color) {
 }
 
 // Nível da tropa (0, 1, 2): `u.tier` manda (vitrine e ícones); senão, a pesquisa
-const TIER_TECH = { soldier: 'longspear', archer: 'longbow', cavalry: 'barding' };
-const tierOf = u => u.tier ?? (TIER_TECH[u.type] && cityOn(u.team, TIER_TECH[u.type]) ? 1 : 0);
+const tierOf = u => u.tier ?? troopTier(u.team, u.type);
 
 // ---------- corpo ----------
 const TORSO = 'M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4.2-3 3.8-1.2L-3.6-1C-4-3-4.4-5.4-3.9-7.6Z';

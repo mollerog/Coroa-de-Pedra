@@ -74,6 +74,21 @@ test('save de antes da evolução: Arco longo e Barda viram os níveis novos', a
   expect(r).toEqual([45, 125, 75, true, 2]);
 });
 
+test('Debug vitrine mostra todos os níveis, cada um com desenho e ícone próprios', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  await jogo.click('#showcaseBar [data-era="5"]');
+  await jogo.click('#showcaseBar [data-sec="unidades"]');
+  const r = await jogo.evaluate(async () => {
+    const { TROOPS } = await import('/js/config.js'), { ICONS } = await import('/js/render/icons.js'), G = window.game.G, faltam = [];
+    for (const [t, { tiers }] of Object.entries(TROOPS)) {
+      tiers.forEach((g, k) => { for (const team of [0, 1]) if (!G.units.some(u => u.type === t && u.tier === k && u.team === team)) faltam.push(g.name); if (!G.showcaseLabels.some(l => l.t === g.name)) faltam.push('rótulo ' + g.name); });
+      if (new Set(tiers.map((g, k) => ICONS[k ? t + '_' + k : t])).size !== tiers.length) faltam.push('ícone ' + t);
+    }
+    return faltam;
+  });
+  expect(r).toEqual([]);
+});
+
 for (const [nivel, quer, nao] of [['hard', ['longspear', 'halberd'], ['veteran']], ['normal', ['longspear'], ['halberd', 'veteran']], ['easy', [], ['longspear', 'halberd', 'veteran']]])
   test(`IA ${nivel}: evolui só a tropa que tem`, async ({ jogo }) => {
     await comecar(jogo, { nivel, semente: 5 });
