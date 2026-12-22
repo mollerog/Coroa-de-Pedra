@@ -1,4 +1,4 @@
-# Caça (v0.89.0, fase 1: veado, javali e lobo)
+# Caça (v0.90.0, fase 1: veado, javali e lobo)
 
 Código: `js/fauna.js` (comportamento), `js/render/fauna-art.js` (desenho), `ANIMALS` e `FAUNA` em `js/config.js`. Teste: `tests/browser/caca.spec.mjs`. Plano completo (14 animais, 4 fases): `caca/plano-caca.md` nos arquivos do projeto.
 
@@ -35,7 +35,7 @@ Para comparar: o aldeão tem 25 de vida, anda a 1,6 e bate 3 a cada 1,2 s. Medid
 
 ## Caçar
 
-- **Ordem:** com aldeões ou tropa selecionados, botão direito (PC) ou toque (celular) no bicho. Aldeão ataca, e ao matar vai para a **carcaça** (recurso `carcass`, comida) e coleta como qualquer recurso. Tropa só mata. Curandeiro anda.
+- **Ordem:** com aldeões ou tropa selecionados, botão direito (PC) ou toque (celular) no bicho. Aldeão ataca, e ao matar vai para a **carcaça** (recurso `carcass`, comida) e coleta como qualquer recurso. Tropa só mata. Monge anda.
 - **Aviso de ataque fraco:** ordem de aldeões (sem tropa) contra reativo ou agressivo com menos aldeões do que o sugerido mostra "Ataque fraco: ... O aldeão pode morrer".
 - **Carne:** 0,4 s por 1 de comida e **carga de 20** (o dobro do normal, `FAUNA.carry`; Carrinho e Carroça somam em cima). Entrega na Base, Depósito, Posto ou Doca (o Moinho não recebe).
 - **Carcaça estraga só sem coletor:** se ninguém está coletando, conta 120 s e some; com um aldeão coletando fica parada em zero; se ele sai, recomeça; se alguém volta, zera. O painel mostra o tempo.

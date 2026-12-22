@@ -8,6 +8,7 @@ import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen, animalAtScreen } from './selection.js';
 import { huntOrder } from './fauna.js';
 import { moveUnits, ordered } from './movement.js';
+import { startConvert } from './conversao.js';
 import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep } from './units.js';
 import { startFish, moveBoat, dropAtDock } from './pesca.js';
 
@@ -54,7 +55,7 @@ export function commandAt(sx, sy) {
   const military = units.filter(u => u.type !== 'villager' && !DEF[u.type].heal);
   G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: target && target.team === 1 ? '#ff5a48' : '#fff' });
 
-  // Animal: aldeões e tropa caçam (ou atacam o bicho); só o curandeiro anda
+  // Animal: aldeões e tropa caçam (ou atacam o bicho); só o monge anda
   const wild = animalAtScreen(sx, sy);
   if (wild && !(unitAtScreen(sx, sy, 0, 14))) {
     huntOrder(units, wild);
@@ -64,17 +65,29 @@ export function commandAt(sx, sy) {
     return true;
   }
 
-  // Curandeiro + unidade sua ferida: vai curar
+  // Monge + unidade sua ferida: vai curar
   const hurt = healers.length && unitAtScreen(sx, sy, 0);
   if (hurt && hurt.hp < hurt.maxHp && !healers.includes(hurt)) {
     healers.forEach(u => { u.state = 'heal'; u.target = hurt; u.path = null; u.amove = null; });
     if (healers.length === units.length) return true;
   }
 
-  // Inimigo: todos atacam (curandeiro só vai junto)
+  // Inimigo e Sacerdote: converte (se der); quem não é Sacerdote ataca
+  if (target && target.team === 1 && target.kind === 'u') {
+    const priests = healers.filter(u => DEF[u.type].priest);
+    if (priests.length) {
+      let why = '';
+      priests.forEach(p => { why = startConvert(p, target) || why; });
+      if (why) toast(why);
+      if (priests.length === units.length) return true;
+    }
+  }
+
+  // Inimigo: todos atacam (monge só vai junto)
   if (target && target.team === 1) {
     units.filter(u => !DEF[u.type].heal).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
-    if (healers.length) moveUnits(healers, tx, ty, prefs.formation);
+    const rest = healers.filter(u => u.state !== 'convert');
+    if (rest.length) moveUnits(rest, tx, ty, prefs.formation);
     return true;
   }
 

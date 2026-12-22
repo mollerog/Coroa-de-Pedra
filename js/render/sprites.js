@@ -382,6 +382,7 @@ export function drawUnit(u) {
   else if (u.type === 'champion') drawChampion(u, color);
   else if (u.type === 'soldier' || u.type === 'swordsman') drawSoldier(u, color, era);
   else if (u.type === 'healer') drawHealer(u, color);
+  else if (u.type === 'priest') drawPriest(u, color);
   else if (u.type === 'arquebus') drawArquebus(u, color);
   else drawArcher(u, color, era);
   // Encarregado de obras: martelinho em cima da cabeça
@@ -396,7 +397,7 @@ export function drawUnit(u) {
 // 4 a 6 px na tela: vira um boneco de poucos retângulos, sem passo nem
 // era. Ainda se lê o tipo pela silhueta (lança, arco, cavalo, cerco), o
 // time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
-const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-1, -16, 2, 7, '#f2efe6'] };
+const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'] };
 function drawUnitFar(u, color) {
   if (u.type === 'scout' || UNITS[u.type].mounted) {   // Explorador: cavalo claro, como no desenho completo
     ctx.fillStyle = u.type === 'scout' ? '#b68a52' : COAT[u.type]; ctx.fillRect(-9, -13, 18, 7); ctx.fillRect(-8, -6, 3, 6); ctx.fillRect(5, -6, 3, 6); ctx.fillRect(7, -17, 4, 6);   // cavalo
@@ -416,6 +417,7 @@ function drawUnitFar(u, color) {
   ctx.fillStyle = '#3b2c20'; ctx.fillRect(-3.5, -8, 7, 8);    // pernas
   ctx.fillStyle = color; ctx.fillRect(-4.5, -17, 9, 10);      // túnica
   ctx.fillStyle = SKIN; ctx.fillRect(-3, -23, 6, 6);          // cabeça
+  if (u.type === 'priest') { ctx.fillStyle = '#5b2f78'; ctx.fillRect(-6, -12, 12, 12); ctx.fillStyle = '#f4eedd'; ctx.fillRect(-3.5, -33, 7, 10); ctx.fillStyle = '#e9b93a'; ctx.fillRect(6, -34, 2, 34); }   // manto, mitra e báculo
   if (u.type === 'champion') { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-3, -24.5, 6, 1.6); ctx.fillStyle = '#c4cad1'; ctx.fillRect(4, -20, 3, 12); }   // pluma dourada e escudo
   const a = FAR_ARM[u.type];
   if (a) { ctx.fillStyle = a[4]; ctx.fillRect(a[0], a[1], a[2], a[3]); }
@@ -598,19 +600,44 @@ function drawArquebus(u, color) {
   ctx.restore();
 }
 
-// Curandeiro: túnica clara com a cor do time, capuz, cajado com luz verde
+// Monge (Capela, tipo interno `healer`; até a v0.87 "Curandeiro"): barba branca, hábito marrom, capa do time
+// e cajado com sol VERDE (verde = cura; dourado = conversão, do Sacerdote)
 function drawHealer(u, color) {
-  ctx.fillStyle = '#ece6d6'; ctx.beginPath(); ctx.roundRect(-5, -18, 10, 13, 2.5); ctx.fill();   // túnica comprida
-  ctx.fillStyle = color; ctx.fillRect(-1.2, -18, 2.4, 13);                                    // faixa do time
-  ctx.fillStyle = '#c9a24a'; ctx.fillRect(-5, -11, 10, 1.4);                                   // cordão
-  ctx.fillStyle = '#7a5530'; ctx.fillRect(-6.5, -12, 3, 3.4);                                  // bolsa de ervas
-  circle(0, -21, 3.4, SKIN);
-  ctx.fillStyle = '#ece6d6';                                                                   // capuz
-  ctx.beginPath(); ctx.arc(0, -21.5, 4.3, Math.PI * 1.05, Math.PI * 1.95); ctx.lineTo(3.8, -18); ctx.lineTo(-3.8, -18); ctx.fill();
-  line(6, -2, 6, -29, '#7a5530', 1.6);                                                         // cajado
-  const glow = u.working ? 3.2 + Math.sin(G.time * 10) * 0.8 : 2;
-  circle(6, -30, glow + 1.5, 'rgba(120,255,140,.35)');
-  circle(6, -30, glow, '#8dffa0');
+  const glow = u.working ? 1 + Math.sin(G.time * 10) * 0.25 : 0.55, gold = '#e9b93a';
+  line(8, -1, 8, -34, '#6b4a2b', 1.9);
+  circle(8, -38, 6.4 + glow * 2, `rgba(120,255,140,${0.18 + glow * 0.2})`);
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; line(8 + Math.cos(a) * 3.5, -38 + Math.sin(a) * 3.5, 8 + Math.cos(a) * 6.8, -38 + Math.sin(a) * 6.8, '#5fd97a', 1.5); }
+  circle(8, -38, 4, '#5fd97a'); circle(8, -38, 2.2, '#dcffe2');
+  poly([[-4.5, -19], [4.5, -19], [7.5, 0], [-7.5, 0]], '#4a3a30');   // hábito escuro
+  poly([[0.5, -19], [4.5, -19], [7.5, 0], [2.5, 0]], '#382b23');
+  poly([[-6.5, -13], [-4.6, -20], [4.6, -20], [6.5, -13], [0, -10]], color);   // capa curta do time
+  ctx.fillStyle = gold; ctx.fillRect(-7.3, -2, 14.6, 1.4);
+  circle(0, -23.5, 4, SKIN);
+  poly([[-4, -23], [4, -23], [2.8, -15], [0, -11.5], [-2.8, -15]], '#e9e5da');   // barba longa
+  ctx.fillStyle = '#2a211b'; ctx.fillRect(-1.9, -24.8, 1.1, 1.1); ctx.fillRect(1, -24.8, 1.1, 1.1);
+  ctx.fillStyle = '#e9e5da'; ctx.beginPath(); ctx.arc(0, -24.8, 4.3, Math.PI, 0); ctx.fill();     // cabelo
+  ctx.fillStyle = gold; ctx.fillRect(-4.3, -26.2, 8.6, 1.5);   // diadema
+  circle(6.8, -15, 1.7, SKIN);
+}
+
+// Sacerdote: desenho próprio (nada do Monge): vestes longas e escuras até o chão
+function drawPriest(u, color) {
+  const glow = u.working ? 1 + Math.sin(G.time * 12) * 0.25 : 0.55, gold = '#e9b93a';
+  // Bispo (escolha do Gabriel, 22/12): mitra alta, manto roxo com barra dourada e báculo curvo
+  line(8, -1, 8, -31, gold, 1.8);
+  circle(5.6, -34, 4.5 + glow * 2.4, `rgba(255,214,90,${0.18 + glow * 0.22})`);
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.9; ctx.beginPath(); ctx.arc(5.2, -32, 2.9, Math.PI * 0.65, Math.PI * 2.05); ctx.stroke();
+  poly([[-4, -19], [4, -19], [6, 0], [-6, 0]], '#efe8d6');                                         // alva
+  poly([[-4.8, -20], [-1.2, -19], [-2.4, 0], [-8, 0]], '#5b2f78'); poly([[4.8, -20], [1.2, -19], [2.4, 0], [8, 0]], '#46225e');   // manto aberto
+  line(-1.2, -19, -2.4, 0, gold, 1.2); line(1.2, -19, 2.4, 0, gold, 1.2);
+  ctx.fillStyle = gold; ctx.fillRect(-8, -1.6, 5.8, 1.6); ctx.fillRect(2.2, -1.6, 5.8, 1.6);
+  poly([[-5.6, -15.5], [-4.4, -20.5], [4.4, -20.5], [5.6, -15.5], [0, -12.5]], color);             // murça do time
+  circle(0, -23, 3.7, SKIN);
+  ctx.fillStyle = '#2a211b'; ctx.fillRect(-1.8, -23.9, 1, 1); ctx.fillRect(0.9, -23.9, 1, 1);
+  poly([[-4.2, -25], [-4.6, -30.5], [0, -37], [4.6, -30.5], [4.2, -25]], '#f4eedd');               // mitra
+  poly([[0, -25], [0, -37], [4.6, -30.5], [4.2, -25]], '#d8cfb8');
+  line(0, -25, 0, -36, gold, 1.5); line(-4.3, -25.6, 4.3, -25.6, gold, 1.7);
+  circle(7.2, -15, 1.7, SKIN);
 }
 
 // Lanceiro (5B): o tabardo é do time em todas as eras; a proteção muda.

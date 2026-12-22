@@ -36,12 +36,13 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Biblioteca (`library`) | Economia | III | 175 madeira + 75 ouro | 28 | 500 | 2×2 | — | 5 |
 | Oficina de cantaria (`masonry`) | Militar | III | 150 madeira + 100 pedra | 25 | 500 | 2×2 | — | 5 |
 | Capela (`chapel`) | Militar | III | 100 madeira + 80 pedra | 25 | 500 | 2×2 | — | 6 |
+| Templo (`temple`) | Militar | IV | 200 madeira + 200 pedra + 100 ouro | 40 | 700 | 3×3 | — | 5 |
 | Oficina de cerco (`siege`) | Militar | IV | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 5 |
 | Cidadela (`citadel`) | Militar | IV | 300 madeira + 300 pedra + 150 ouro | 70 | 2000 | 6×6 | — | 9 |
 
 ## Uma por uma
 
-**Pré-requisitos (`req`):** Cidadela = Quartel + Estábulo; Monumentos = Cidadela; Oficina de cerco = Ferreiro. Só prontos contam; o botão fica travado (cadeado) com o motivo e só barra construir de novo: o que já existe segue funcionando se o pré-requisito cair. Não vale no Debug construções.
+**Pré-requisitos (`req`):** Cidadela = Quartel + Estábulo; Monumentos = Cidadela; Oficina de cerco = Ferreiro; Templo = Capela. Só prontos contam; o botão fica travado (cadeado) com o motivo e só barra construir de novo: o que já existe segue funcionando se o pré-requisito cair. Não vale no Debug construções.
 
 ### Base (`keep` no Azul, `camp` no Vermelho)
 - Prédio principal: **perder a Base é perder a partida**. Não pode ser derrubada pelo dono.
@@ -60,7 +61,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 - **Doca**: Era II, 120 de madeira, 3×3, 600 de vida, 25 s de obra, no máximo 3. Vai em terra, encostada (lado a lado, sem contar as quinas) em **água grande** com pelo menos 3 casas de água livre em volta. Recebe comida (como Depósito) e treina o **Barco de pesca**.
 - **Água grande**: mar (água ligada à borda do mapa) com 20+ casas, ou lago/rio fechado com 60+ casas (`FISH` em `config.js`). Só nela nascem cardumes e só nela dá para construir Doca.
-- **Barco de pesca**: 60 de madeira, 12 s, 60 de vida, velocidade 2,0, 1 de população, visão 7. Só anda na água (busca de caminho própria em `js/pesca.js`), não luta e ninguém o ataca (não há combate naval). Pesca 1 de comida a cada 0,5 s, carrega 20 e entrega na Doca; sozinho ele procura o cardume mais perto e repete. Ordens: clicar no cardume = pescar, na água = navegar, na Doca (com carga) = entregar; Parar o deixa parado.
+- **Barco de pesca**: 60 de madeira, 12 s, 60 de vida, velocidade 2,0, 1 de população, visão 7. Só anda na água (busca de caminho própria em `js/pesca.js`), não luta (não há combate naval); tropa em terra só o ataca se ele estiver ao alcance dela, sem persegui-lo. Pesca 1 de comida a cada 0,5 s, carrega 20 e entrega na Doca; sozinho ele procura o cardume mais perto e repete. Ordens: clicar no cardume = pescar, na água = navegar, na Doca (com carga) = entregar; Parar o deixa parado.
 - **Cardume**: 350 de comida, finito, nasce a 2–7 casas da margem (em pares espelhados no começo), cerca de 1 por 45 casas de água grande (teto de 8, 16 e 32 por corpo d'água nos mapas 48, 96 e 192). Quando falta cardume, um novo surge em **outro** ponto da mesma água depois de 60 a 180 s (sorteado). A IA não pesca e não constrói Doca. Aldeão não pesca.
 - **Pesquisas da Doca**: Redes de linho, Casco largo e Velas de pano (ver `05-pesquisas.md`); cada uma muda o desenho do barco (rede a bordo, casco mais largo, vela maior com vela de proa) e a Doca ganha redes secando nas estacas. Também Viveiro (cercado de estacas ao lado do píer) e Pesca de arrasto (guincho e rede na popa do barco). Cardume é de todos: vale a pesquisa de quem a tiver (`fishTech`). O arrasto não muda os cardumes que já existem nem a velocidade de pesca. Barcos não se sobrepõem (v0.80.2).
 
@@ -139,11 +140,14 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - No desenho, a estrutura reforçada ganha um talude de pedra clara no pé (baixo no nível I, alto com degrau no III).
 
 ### Capela
-- Era III. Treina o **Curandeiro**. Cura sozinha +1 de vida por segundo quem está a até 4 casas e fora de combate há 5 s. Pesquisa: Ervas medicinais.
+- Era III. Treina o **Monge**. Cura sozinha +1 de vida por segundo quem está a até 4 casas e fora de combate há 5 s. Pesquisa: Ervas medicinais.
 
 ### Oficina de cerco
 - Era IV. Treina **Catapulta** (Era IV) e **Bombarda** (Era V). Pesquisa: Contrapeso (Era V).
 - **Pré-requisito:** Ferreiro pronto (`req` em `BUILDINGS`).
+
+### Templo
+- Era IV, exige a **Capela pronta**, no máximo 2. Treina o **Sacerdote** (converte inimigos). Não cura sozinho e ainda não tem pesquisas. A IA não constrói.
 
 ### Cidadela
 - Era IV, máximo 1 por jogador. **Pré-requisito:** Quartel e Estábulo prontos (obra não conta; se faltar um, o botão diz qual). Lote **6×6** que nasce inteiro e bloqueado (como o terreno 4×4 da Base). O desenho ocupa o 4×4 do meio na Era IV (muro, 2 torres e menagem, com andaime e blocos no anel) e passa a ocupar o 6×6 todo na Era V, sozinho e sem custo (4 torres de canto, portaria e menagem de dois andares). Não atira nem dá população. A Cantaria reforça a vida dela como a das muralhas.

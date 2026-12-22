@@ -90,11 +90,11 @@ function freeSpot(x, y, used, reach = null) {
 // anda até ela; a formação gira com o caminho. Vaga dentro de obstáculo:
 // a unidade segue o rastro do líder até a vaga ficar livre de novo.
 // Corpo a corpo na frente (ou por fora, na Caixa), quem atira atrás,
-// cerco e curandeiro no fundo (ou no meio). O grupo anda na velocidade
+// cerco e monge no fundo (ou no meio). O grupo anda na velocidade
 // do mais lento e espera quem ficou para trás.
 // O grupo não vai no save: ao carregar, cada um vai sozinho até a vaga final.
 // ---------------------------------------------------------------------
-const ROLE = { soldier: 0, swordsman: 0, champion: 0, royalknight: 0, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, villager: 1, archer: 2, arquebus: 2, healer: 3, catapult: 3, bombard: 3 };
+const ROLE = { soldier: 0, swordsman: 0, champion: 0, royalknight: 0, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, villager: 1, archer: 2, arquebus: 2, healer: 3, priest: 3, catapult: 3, bombard: 3 };
 const roleOf = u => ROLE[u.type] ?? 1;
 const SPACING = 1.05;
 const LAG = 4;            // casas longe da vaga = atrasado
@@ -339,7 +339,7 @@ function settle(m) {
       reach.add(i); queue.push([nx, ny]);
     }
   }
-  const list = m.members.filter(u => u.slot).sort((a, b) => a.slot[1] - b.slot[1] || Math.abs(a.slot[0]) - Math.abs(b.slot[0]));
+  const list = [...m.members].filter(u => u.slot).sort((a, b) => a.slot[1] - b.slot[1] || Math.abs(a.slot[0]) - Math.abs(b.slot[0]));
   for (const u of list) {
     const [ox, oy] = rotate(m.hx, m.hy, u.slot[0], u.slot[1]);
     const [px, py] = m.snake ? snakePoint(m, u.slot[0], u.slot[1]) : [m.x + ox, m.y + oy];

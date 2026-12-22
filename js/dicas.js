@@ -40,8 +40,8 @@ const HINTS = {
     text: () => 'Era V: dá para erguer um Monumento (aba Economia): Abundância, Guerra ou Saber. Só 1 por jogador, custa 1000 de cada recurso e dá bônus fortes e 3 melhorias. O inimigo vê no minimapa qual você está fazendo e vai atacá-lo.' },
   barracks: { ...base, text: () => 'Quartel pronto: treine Lanceiro (bom contra cavalo) e, na Era III, Espadachim (caça atiradores). Arqueiros saem do Campo de arqueiros.' },
   archery: { ...base, text: () => 'Campo de arqueiros pronto: treina Arqueiro (e Besteiro na Era III, forte contra cavalaria). Arqueiro agora sai daqui, não do Quartel.' },
-  healer: { ...base, text: () => touch() ? 'Curandeiro: selecione-o e toque numa tropa ferida para curar. Ele não luta: deixe atrás do exército.'
-    : 'Curandeiro: selecione-o e clique direito numa tropa ferida para curar. Ele não luta: deixe atrás do exército.' },
+  healer: { ...base, text: () => touch() ? 'Monge: selecione-o e toque numa tropa ferida para curar. Ele não luta: deixe atrás do exército.'
+    : 'Monge: selecione-o e clique direito numa tropa ferida para curar. Ele não luta: deixe atrás do exército.' },
   stance: { ...base, prio: 3, valid: () => G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3,
     text: () => `Postura do exército: ${touch() ? 'selecione as tropas e use o botão Postura' : 'selecione as tropas e aperte V'}. Defensiva reage e volta ao posto; Agressiva persegue; Manter não sai do lugar; Sem ataque não luta sozinha. Tropa andando fica alerta e luta o que chegar perto.` },
   hunt: { ...base, prio: 3, text: () => touch() ? 'Veado à vista: selecione aldeões e toque no bicho para caçar. Eles trazem a carne sozinhos; um Depósito perto rende mais. Marque um aldeão como Caçador (botão Caçador) e ele caça sozinho.'

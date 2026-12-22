@@ -44,7 +44,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Treino de recrutas (`drill`) | Quartel | III | 150 comida + 100 ouro | 35 | — | Quartel treina 25% mais rápido |
 | Lança longa (`longspear`) | Quartel | III | 150 comida + 75 ouro | 30 | — | Lanceiro +15 de vida (os que já existem também) |
 | Ferraduras (`horseshoe`) | Estábulo | III | 150 comida + 100 ouro | 35 | — | Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo 15% mais rápidos |
-| Ervas medicinais (`herbs`) | Capela | III | 100 comida + 100 ouro | 30 | — | Curandeiro e Capela curam 50% mais |
+| Ervas medicinais (`herbs`) | Capela | III | 100 comida + 100 ouro | 30 | — | Monge e Capela curam 50% mais |
 | Carroça (`cart`) | Base | IV | 300 comida + 150 madeira | 45 | Carrinho de mão | Carga +5 (20) e aldeão mais 10% rápido |
 | Arco longo (`longbow`) | Campo de arqueiros | IV | 200 madeira + 150 ouro | 45 | — | Arqueiro (a pé) +1 de alcance |
 | Rotação de culturas (`rotation`) | Depósito | IV | 250 madeira + 100 ouro | 40 | Arado | Fazenda +100 por plantio (Arado + Rotação: 300 → 500) |

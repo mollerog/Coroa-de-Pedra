@@ -18,6 +18,7 @@ import { isMonument, announceMonument } from './monumento.js';
 import { updateScout } from './explorar.js';
 import { updateBoat } from './pesca.js';
 import { hunterJob, startHunt } from './fauna.js';
+import { updateConvert } from './conversao.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
@@ -55,6 +56,7 @@ export function updateUnit(u, dt) {
     case 'build':  updateBuild(u, dt); break;
     case 'attack': updateAttack(u, dt); break;
     case 'heal':   updateHeal(u, dt); break;
+    case 'convert': updateConvert(u, dt); break;
   }
   // Caçador: parado, procura carcaça ou presa pacífica perto, a cada 1 s
   if (u.hunter && u.state === 'idle') {
@@ -78,7 +80,7 @@ export function updateUnit(u, dt) {
 }
 
 // ---------------------------------------------------------------------
-// CURANDEIRO: cura uma unidade por vez (a mais ferida por perto).
+// MONGE: cura uma unidade por vez (a mais ferida por perto).
 // Só procura sozinho quando está parado: uma ordem sua de andar vale.
 // ---------------------------------------------------------------------
 const HEAL_LOOK = 7;
@@ -105,7 +107,7 @@ function healerThink(u) {
 function updateHeal(u, dt) {
   const t = u.target;
   if (!t || t.dead || t.hp >= t.maxHp) { u.state = 'idle'; u.target = null; u.path = null; return; }
-  const k = reach(u, t, DEF[u.type].rng, dt);
+  const k = reach(u, t, DEF[u.type].healRng ?? DEF[u.type].rng, dt);
   if (k === -1) { u.healSkip = { id: t.id, until: G.time + 5 }; u.state = 'idle'; u.target = null; return; }
   if (k !== 1) return;
   faceTarget(u, t.x, t.y);

@@ -100,7 +100,7 @@ const armyPower = units => units.reduce((s, u) => s + (POWER[u.type] || 0), 0);
 // ---------------------------------------------------------------------
 export function raid(u) {
   side(u.team);
-  // Curandeiro não ataca: anda junto da tropa atacante mais perto
+  // Monge não ataca: anda junto da tropa atacante mais perto
   if (!isFighter(u)) {
     let best = null, bestD = 1e9;
     for (const o of G.units) {
@@ -186,7 +186,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
   }
   // Aldeão que saiu correndo atrás de alguém longe demais volta ao trabalho
   for (const v of villagers) if (v.state === 'attack' && Math.hypot(v.x - center.x, v.y - center.y) > DEFENSE_RADIUS + 4) { v.state = 'idle'; v.target = null; v.path = null; }
-  const intruders = G.units.filter(u => u.team === FOE && (
+  const intruders = G.units.filter(u => u.team === FOE && !UNITS[u.type].boat && (   // barco não invade: quem tem alcance atira nele sozinho
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
     buildings.some(b => distanceTo(u, b) < 4)));
   if (!intruders.length) return false;
@@ -747,7 +747,7 @@ function trainUnits(ctx, underAttack) {
     const pick = ['champion', 'royalknight'].filter(t => ageOf(ME) >= UNITS[t].age && eliteCount(ME, t) < d.elite);
     if (pick.length) queueUnit(hall, pick[Math.floor(Math.random() * pick.length)]);
   }
-  // Curandeiros: 1 para cada 5 tropas, até o limite da dificuldade
+  // Monges: 1 para cada 5 tropas, até o limite da dificuldade
   const chapel = buildings.find(b => b.type === 'chapel' && b.progress >= 1);
   const wantHealers = Math.min(d.healers, Math.floor(army.length / 5));
   if (chapel && !chapel.queue.length && ctx.healers.length < wantHealers) queueUnit(chapel, 'healer');
@@ -931,7 +931,7 @@ function send(group, kind, ctx, spot) {
     else raid(u);
   }
   if (kind === 'main') {
-    // curandeiros de casa acompanham o ataque grande
+    // monges de casa acompanham o ataque grande
     ctx.healers.filter(h => !h.raider && h.state === 'idle').forEach(h => { h.raider = true; h.raidId = raidId; });
     ai.attacks++;
     ai.nextAttackSize = Math.min(ctx.d.sendMax, ai.nextAttackSize + ctx.d.attackGrowth);
@@ -1053,7 +1053,7 @@ function watchRaiders({ d, center }) {
       G.units.filter(h => h.team === ME && h.raider && h.raidId === id && !isFighter(h)).forEach(goHome);
     }
   }
-  const targets = [...G.buildings.filter(b => b.team === FOE), ...G.units.filter(u => u.team === FOE)];
+  const targets = [...G.buildings.filter(b => b.team === FOE), ...G.units.filter(u => u.team === FOE && !UNITS[u.type].boat)];
   for (const u of G.units) {
     if (u.team !== ME || !u.raider || u.dead) continue;
     let near = 1e9;

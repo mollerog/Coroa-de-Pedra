@@ -105,7 +105,7 @@ export function setupInput() {
     if (k === 'v' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) cycleStance();
     if (k === 'f' && app.running && !app.paused && !e.ctrlKey && !e.metaKey && G.selection.filter(u => u.kind === 'u' && u.team === 0).length > 1) cycleFormation();
     // Q = atacar movendo (depois clique no destino). A é câmera (WASD).
-    if (k === 'q' && app.running && !app.paused && G.selection.some(u => u.kind === 'u' && u.team === 0 && u.type !== 'villager' && u.type !== 'healer')) {
+    if (k === 'q' && app.running && !app.paused && G.selection.some(u => u.kind === 'u' && u.team === 0 && u.type !== 'villager' && u.type !== 'healer' && u.type !== 'priest')) {
       G.attackMove = true; refreshActions();
     }
   });

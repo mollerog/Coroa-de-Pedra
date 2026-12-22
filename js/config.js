@@ -52,7 +52,7 @@ export const FORMATIONS = {
   rect:   { name: 'Retângulo', tip: 'corpo a corpo na frente, quem atira atrás' },
   line:   { name: 'Linha',     tip: 'larga e rasa: todos na frente ao mesmo tempo' },
   column: { name: 'Coluna',    tip: '2 de largura, em fila: boa para passagem estreita, ponte e portão' },
-  box:    { name: 'Caixa',     tip: 'corpo a corpo por fora; arqueiros, cerco e curandeiros protegidos no meio' },
+  box:    { name: 'Caixa',     tip: 'corpo a corpo por fora; arqueiros, cerco e monges protegidos no meio' },
   spread: { name: 'Espalhada', tip: 'vãos entre as unidades: a catapulta acerta menos gente' },
 };
 // Colocação: nenhuma construção (menos portão) a menos de 8 casas da Base inimiga,
@@ -103,7 +103,7 @@ export const FAR_GATHER_RADIUS = 26;
 //                      (0 = treina sem pensar, 0.9 = quase sempre reage)
 //   maxTech          = até que nível pesquisa no Ferreiro (0 = não pesquisa)
 //   maxAge           = até que era ele avança
-//   healers          = quantos curandeiros ele mantém (precisa de Capela)
+//   healers          = quantos monges ele mantém (precisa de Capela)
 //   siege            = quantas máquinas de cerco ele mantém
 // ---------------------------------------------------------------------
 // Onda travada: atacante que fica RAID_STUCK s sem chegar mais perto da sua
@@ -203,9 +203,9 @@ export const UNITS = {
   // Os dois lados começam com 1 e treinam outro na Base.
   // Barco de pesca (Doca): só anda na água, pesca Cardume e entrega comida na Doca (ver FISH e js/pesca.js). Não luta.
   fishboat: { name: 'Barco de pesca', short: 'Barco', hp: 60, spd: 2.0, dmg: 0, rng: 0, cd: 1, cost: { wood: 60 }, time: 12, age: 2,
-              boat: true, support: true, strong: 'Pesca cardumes e leva a comida à Doca · só anda na água · não luta' },
+              boat: true, support: true, noConvert: true, strong: 'Pesca cardumes e leva a comida à Doca · só anda na água · não luta' },
   scout:    { name: 'Explorador', hp: 50, spd: 2.7, dmg: 3, rng: 1, cd: 1.2, cost: { food: 60 },            time: 14,
-              melee: true, strong: 'Muito rápido e enxerga longe · fraco em combate: use para descobrir o inimigo' },
+              melee: true, noConvert: true, strong: 'Muito rápido e enxerga longe · fraco em combate: use para descobrir o inimigo' },
   // Artilharia (Oficina de cerco). siege = máquina: não usa pesquisas do
   // Ferreiro; vsBuilding = dano extra em construções; splash = raio (casas)
   // em que o tiro também acerta outras unidades (metade do dano).
@@ -220,14 +220,24 @@ export const UNITS = {
   // Elites (Cidadela): versões fortes das tropas comuns, caras, no máximo ELITE.cap vivas por tipo e por time.
   // Forja e Armadura do Ferreiro valem para elas; Couraça/Lâminas de elite vêm da Cidadela (ver ELITE).
   champion: { name: 'Campeão', hp: 220, spd: 1.65, dmg: 13, rng: 1, cd: 1.0, cost: { food: 140, gold: 160 }, time: 35, age: 4,
-              melee: true, elite: true, bonus: { archer: 6, crossbow: 6, arquebus: 6 }, strong: 'Infantaria de elite: forte contra atiradores · fraco contra cerco e tiro em massa · no máx. 5' },
+              melee: true, elite: true, noConvert: true, bonus: { archer: 6, crossbow: 6, arquebus: 6 }, strong: 'Infantaria de elite: forte contra atiradores · fraco contra cerco e tiro em massa · no máx. 5' },
   royalknight: { name: 'Cavaleiro real', short: 'Cav. real', hp: 180, spd: 2.9, dmg: 11, rng: 1, cd: 1.1, cost: { food: 160, gold: 240 }, time: 42, age: 5,
-              melee: true, mounted: true, elite: true, charge: { dmg: 28, run: 3, rest: 8 }, bonus: { archer: 8, horsearcher: 8 }, strong: 'Cavalaria de elite com carga (+28) · fraco contra Lanceiro, Balista e Besteiro · no máx. 5' },
-  // Curandeiro: não luta. heal = vida que devolve por segundo a UMA unidade
+              melee: true, mounted: true, elite: true, noConvert: true, charge: { dmg: 28, run: 3, rest: 8 }, bonus: { archer: 8, horsearcher: 8 }, strong: 'Cavalaria de elite com carga (+28) · fraco contra Lanceiro, Balista e Besteiro · no máx. 5' },
+  // Monge: não luta. heal = vida que devolve por segundo a UMA unidade
   // por vez, a até "rng" casas. support = não é tropa de combate.
-  healer:   { name: 'Curandeiro', hp: 30, spd: 1.5,  dmg: 0, rng: 2.5, cd: 1,   cost: { food: 40, gold: 60 },  time: 16,
-              heal: 4, support: true, strong: 'Cura uma tropa por vez · não luta: proteja-o atrás do exército' },
+  healer:   { name: 'Monge', hp: 30, spd: 1.5,  dmg: 0, rng: 2.5, cd: 1,   cost: { food: 40, gold: 60 },  time: 16,
+              heal: 4, support: true, noConvert: true, strong: 'Cura uma tropa por vez · não luta: proteja-o atrás do exército' },
+  // Sacerdote (Templo): cura pouco e CONVERTE inimigos para o seu time (ver CONVERT e js/conversao.js).
+  // rng = alcance da conversão; healRng = alcance da cura; cap = máximo vivos por time (conta a fila).
+  priest:   { name: 'Sacerdote', short: 'Sacerd.', hp: 40, spd: 1.4, dmg: 0, rng: 7, healRng: 2.5, cd: 1, cost: { food: 70, gold: 130 }, time: 30, age: 4,
+              heal: 2, support: true, priest: true, noConvert: true, cap: 2, strong: 'Converte inimigos para o seu time (devagar) e cura um pouco · não luta: proteja-o atrás do exército · no máx. 2' },
 };
+
+// Conversão (Sacerdote): tempo = base + custo total da unidade / per (s); ferida (< 50% de vida) leva hurt × isso.
+// Dano no Sacerdote tira hit do progresso; depois de converter ele descansa rest s. noConvert = imune.
+export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20 };
+// Segundos para um Sacerdote sozinho converter a unidade t agora
+export const convertTime = t => (CONVERT.base + Object.values(UNITS[t.type].cost).reduce((a, b) => a + b, 0) / CONVERT.per) * (t.hp < t.maxHp * 0.5 ? CONVERT.hurt : 1);
 
 // ---------------------------------------------------------------------
 // Pesquisas do Ferreiro (3 níveis cada; o 3º na Era IV). Valem só para o time que pesquisou.
@@ -281,7 +291,7 @@ export const BUILDINGS = {
   // Base do inimigo (Vermelho): mesmos números da sua Base
   camp:     { name: 'Base inimiga',      hp: 800,  size: 4, pop: 5, drop: true, train: ['villager', 'scout'], base: true },
   // Capela: cura +hp/s quem está a até r casas e fora de combate (não
-  // apanhou nos últimos "calm" segundos). Treina o Curandeiro.
+  // apanhou nos últimos "calm" segundos). Treina o Monge.
   masonry:  { name: 'Oficina de cantaria', short: 'Cantaria', hp: 500, size: 2, cost: { wood: 150, stone: 100 }, buildTime: 25, research: true, age: 3, max: 1 },
   // Biblioteca (Era III): só pesquisa (ver LIBRARY e CITY_TECHS copyist/copyist2/exchange); não treina nem recebe recursos.
   library:  { name: 'Biblioteca', hp: 500, size: 2, cost: { wood: 175, gold: 75 }, buildTime: 28, age: 3, max: 1 },
@@ -326,6 +336,8 @@ export const BUILDINGS = {
   outpost:  { name: 'Posto avançado', short: 'Posto', hp: 600, size: 3, cost: { wood: 100, stone: 50 }, buildTime: 30, age: 2, drop: true, train: ['villager'], max: 2 },
   // Cidadela (Era IV): lote 6×6 que nasce bloqueado; o desenho ocupa 4×4 na Era IV e o lote todo na V. Não atira.
   // Treina as elites (ver ELITE) e pesquisa as melhorias delas.
+  // Templo (Era IV, exige Capela pronta): treina o Sacerdote, que converte inimigos.
+  temple:   { name: 'Templo', hp: 700, size: 3, barH: 120, cost: { wood: 200, stone: 200, gold: 100 }, buildTime: 40, train: ['priest'], age: 4, max: 2, req: ['chapel'] },
   citadel:  { name: 'Cidadela', hp: 2000, size: 6, cost: { wood: 300, stone: 300, gold: 150 }, buildTime: 70, age: 4, max: 1, train: ['champion', 'royalknight'], req: ['barracks', 'stable'] },
   // Monumentos (Era V): 3 construções, só 1 por jogador (grupo `monument`: a fundação já conta). Cada uma dá um bônus imediato e
   // 3 melhorias pesquisadas nela (CITY_TECHS `mon_*`). Lote 6×6, não atira, não treina, não dá população. Ver MONUMENT.
@@ -386,7 +398,7 @@ export const CITY_TECHS = {
   horseshoe: { name: 'Ferraduras', short: 'Ferraduras', at: 'stable', icon: 'horseshoe', age: 3, time: 35, cost: { food: 150, gold: 100 },
     desc: 'Toda a cavalaria (Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo e Cavaleiro real) 15% mais rápida.' },
   herbs:   { name: 'Ervas medicinais', short: 'Ervas', at: 'chapel', icon: 'herbs', age: 3, time: 30, cost: { food: 100, gold: 100 },
-    desc: 'Curandeiro e Capela curam 50% mais.' },
+    desc: 'Monge e Capela curam 50% mais.' },
   pitsaw: { name: 'Serra de vaivém', short: 'Vaivém', at: 'sawmill', icon: 'pitsaw', age: 3, time: 35, cost: { wood: 150, gold: 75 },
     desc: 'Árvores da Serraria: +25% de madeira no que resta e corte 15% mais rápido.' },
   hydrosaw: { name: 'Serra hidráulica', short: 'Hidráulica', at: 'sawmill', icon: 'hydrosaw', age: 4, time: 45, cost: { wood: 250, gold: 150 }, needs: 'pitsaw',
@@ -464,7 +476,7 @@ export const CITY_TECHS = {
   mon_guerra_3: { name: 'Guarda de honra', short: 'Guarda', at: 'mon_guerra', icon: 'elitearmor', age: 5, time: 90, cost: { food: 4000, wood: 4000, stone: 4000, gold: 4000 }, needs: 'mon_guerra_2',
     desc: 'Mais 5% de dano e vida e até 8 elites vivas de cada tipo (em vez de 5).' },
   mon_saber_1: { name: 'Hospital de campanha', short: 'Hospital', at: 'mon_saber', icon: 'herbs', age: 5, time: 90, cost: { food: 2000, wood: 2000, stone: 2000, gold: 2000 },
-    desc: 'Curandeiro e Capela curam 50% mais.' },
+    desc: 'Monge e Capela curam 50% mais.' },
   mon_saber_2: { name: 'Olho do reino', short: 'Olho', at: 'mon_saber', icon: 'spyglass', age: 5, time: 90, cost: { food: 3000, wood: 3000, stone: 3000, gold: 3000 }, needs: 'mon_saber_1',
     desc: 'Visão de todas as unidades e prédios mais 20% maior (+40% no total).' },
   mon_saber_3: { name: 'Grande biblioteca', short: 'Biblioteca', at: 'mon_saber', icon: 'copyist2', age: 5, time: 90, cost: { food: 4000, wood: 4000, stone: 4000, gold: 4000 }, needs: 'mon_saber_2',
@@ -485,7 +497,7 @@ export const AGES = [
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 500 },                        time: 40,
     base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Campo de arqueiros, Ferreiro, Torre, Torre de vigia, Portões de madeira, Mina, Mercado, Moinho, Serraria, Doca, Posto avançado e pesquisas de coleta' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 800, stone: 300, gold: 300 }, time: 65,
-    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Espadachim, Besteiro, Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Curandeiro, Biblioteca, Oficina de cantaria, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, novas pesquisas e nível 2 do Ferreiro' },
+    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Espadachim, Besteiro, Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Monge, Biblioteca, Oficina de cantaria, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, novas pesquisas e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 1200, wood: 500, stone: 500, gold: 500 }, time: 90,
     base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Cidadela e Campeão, Lanceiro a cavalo, Oficina de cerco/Catapulta, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 2000, wood: 800, stone: 800, gold: 800 }, time: 115,
@@ -495,14 +507,14 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { fishboat: 7, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { fishboat: 7, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'market', 'library', 'deepmine', 'deepquarry', 'mon_abund', 'mon_guerra', 'mon_saber'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
-  mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'siege', 'citadel'] },
+  mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'temple', 'siege', 'citadel'] },
 };
 
 // Frase da dica de cada construção do menu (o nome vem de BUILDINGS)
@@ -533,7 +545,8 @@ export const BUILD_TIPS = {
   stable: 'Treina cavalaria: Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo.',
   blacksmith: 'Pesquisas de combate: ataque, flechas e armadura.',
   masonry: 'Melhora a vida de muralha, portões de pedra, Torre e Balista. Máximo 1.',
-  chapel: 'Treina o Curandeiro e cura quem está perto e fora de combate.',
+  chapel: 'Treina o Monge e cura quem está perto e fora de combate.',
+  temple: 'Treina o Sacerdote, que converte inimigos para o seu time. Exige a Capela pronta.',
   siege: 'Treina Catapulta e Bombarda. Precisa de Ferreiro pronto.',
   mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
   mon_guerra: 'Era V, só 1 Monumento por jogador. Tropas mais fortes e treino mais rápido; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
@@ -588,7 +601,7 @@ export const SAW = { amount: 3, speed: [1, 1.15, 1.30], more: 1.25 };
 
 // Textos
 export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro', stone: 'pedra' };
-export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando' };
+export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando', convert: 'Convertendo' };
 
 // ---------------------------------------------------------------------
 // CAÇA (js/fauna.js): animais do mapa, lista própria G.fauna (kind 'a', team 2)

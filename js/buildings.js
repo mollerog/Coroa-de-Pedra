@@ -312,8 +312,9 @@ export function queueUnit(b, type) {
 export const eliteCount = (team, type) => G.units.filter(u => u.team === team && u.type === type).length
   + G.buildings.reduce((n, p) => n + (p.team === team && !p.dead ? p.queue.filter(t => t === type).length : 0), 0);
 export const eliteCap = team => ELITE.cap + monBonus(team, 'eliteCap');   // Monumento da Guerra
-export const eliteFull = (team, type) => !!UNITS[type].elite && eliteCount(team, type) >= eliteCap(team);
-export const eliteText = type => `Limite de ${eliteCap(0)} ${UNITS[type].name} vivos (conta a fila)`;
+export const unitCap = (team, type) => UNITS[type].cap ?? (UNITS[type].elite ? eliteCap(team) : 0);   // 0 = sem limite (Sacerdote tem `cap` próprio)
+export const eliteFull = (team, type) => !!unitCap(team, type) && eliteCount(team, type) >= unitCap(team, type);
+export const eliteText = type => `Limite de ${unitCap(0, type)} ${UNITS[type].name} vivos (conta a fila)`;
 
 // Botão de treinar do jogador (com avisos)
 export function trainUnit(b, type) {
@@ -480,12 +481,12 @@ export const countOf = (team, type) => G.buildings.filter(b => b.team === team &
 // Monumento já em obra/pronto do time: os outros dois somem do menu (e voltam se ele cair ou a obra for cancelada)
 export const hiddenMon = (team, type) => !!DEF[type].group && countOf(team, type) > 0 && !G.buildings.some(b => b.team === team && !b.dead && b.type === type);
 // Pré-requisito de construção (`req`): só vale ter o prédio PRONTO (obra não conta). Só barra construir de novo: o que já existe segue funcionando. '' = livre. Debug construções fica fora.
-const NOUN = { barracks: 'Quartel', stable: 'Estábulo', blacksmith: 'Ferreiro', citadel: 'Cidadela' };
+const NOUN = { barracks: 'Quartel', stable: 'Estábulo', blacksmith: 'Ferreiro', citadel: 'Cidadela', chapel: 'Capela' };
 export function reqText(team, type) {
   const req = DEF[type].req;
   if (!req || G.showcase) return '';
   const miss = req.filter(t => !G.buildings.some(b => b.team === team && b.type === t && b.progress >= 1));
-  return miss.length ? `Precisa ${miss.length > 1 ? 'de ' + miss.map(t => NOUN[t]).join(' e ') : (miss[0] === 'citadel' ? 'da ' : 'do ') + NOUN[miss[0]]}` : '';
+  return miss.length ? `Precisa ${miss.length > 1 ? 'de ' + miss.map(t => NOUN[t]).join(' e ') : (miss[0] === 'citadel' || miss[0] === 'chapel' ? 'da ' : 'do ') + NOUN[miss[0]]}` : '';
 }
 export const overMax = (team, type) => !!DEF[type].max && countOf(team, type) >= DEF[type].max;
 
