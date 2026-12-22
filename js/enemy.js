@@ -22,7 +22,7 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { CORRAL, DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP } from './config.js';
+import { CORRAL, DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS } from './config.js';
 import { isEasyPrey } from './fauna.js';
 import { angry, penCount, penFree, startEnter, startTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
 import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
@@ -494,8 +494,10 @@ function manageBuildings(ctx) {
 // Fácil: só o Arado e sem Mercado.
 // ---------------------------------------------------------------------
 const ECO_TECHS = ['wheelbarrow', 'plow', 'axe', 'mining'];
-// Pacote B: Normal faz as da Era III; Difícil também Carroça e Arco longo
-const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'rotation'], B_LATE = ['millstone', 'windmill', 'pitsaw', 'hydrosaw', 'galleries', 'richvein', 'cart', 'longbow', 'barding', 'counterweight', 'mortar'];
+// Pacote B: Normal faz as da Era III; Difícil também as da Era IV em diante.
+// Evolução de tropa (TROOPS): só com `TROOP_MIN` ou mais daquela tropa viva
+const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'veteran', 'rotation'], B_LATE = ['millstone', 'windmill', 'pitsaw', 'hydrosaw', 'galleries', 'richvein', 'cart', 'longbow', 'halberd', 'barding', 'heavysword', 'heavycrossbow', 'counterweight', 'mortar'];
+const TROOP_MIN = 3, TROOP_OF = Object.fromEntries(Object.entries(TROOPS).flatMap(([type, t]) => t.techs.map(k => [k, type])));
 const ELITE_TECHS = ['elitearmor', 'eliteblades'];   // Cidadela: só quem treina elites (`elite`)
 function economy(ctx) {
   const { d, villagers, buildings, center } = ctx, ai = AI;
@@ -511,14 +513,14 @@ function economy(ctx) {
   const mon = d.elite && buildings.find(b => isMonument(b) && b.progress >= 1);   // melhorias do Monumento, em ordem
   // Melhorias da Torre/Balista: só no Debug IAs (única IA que as constrói) e com 2 ou mais do tipo
   const ups = !easy && G.spectate && d.towers && d.maxTech ? Object.entries(TOWER_UP).filter(([ty]) => buildings.filter(b => b.type === ty && b.progress >= 1).length >= 2).flatMap(([, t]) => t.techs) : [];
+  const tusk = d.elephants ? TROOPS.warelephant.techs : [];   // evolução do elefante: basta ter 2
   // Templo: Devoção se já viu Sacerdote seu; depois Fervor
-  // Cercado: Couraça e Presas quando já tem 2 elefantes de guerra
-  const tusk = d.elephants && ctx.army.filter(u => u.type === 'warelephant').length >= 2 ? ['elearmor', 'tusks'] : [];
   const faith = d.priests ? [...(ai.sawPriest ? ['devotion', 'devotion2'] : []), 'fervor'] : [];
   const list = easy ? ['plow'] : [...ECO_TECHS, ...tusk, ...faith, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(d.elite ? ELITE_TECHS : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
   for (const t of list) {
     if (cityDone(ME, t) || cityBusy(ME, t)) continue;
     const info = CITY_TECHS[t];
+    if (TROOP_OF[t] && ctx.army.filter(u => u.type === TROOP_OF[t]).length < (tusk.includes(t) ? 2 : TROOP_MIN)) continue;
     if (ageOf(ME) < info.age || !spare(info.cost) || (info.needs && !cityDone(ME, info.needs)) || needsTechText(ME, info)) continue;
     const where = buildings.find(b => b.progress >= 1 && cityAt(b, t) && !b.cityResearch && !b.advancing && !(b.queue && b.queue.length && DEF[b.type].base && villagers.length < d.maxVillagers));
     if (where && startCity(where, t)) break;

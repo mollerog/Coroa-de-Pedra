@@ -1,8 +1,8 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES, ELITE, TUSKS, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY } from './config.js';
-import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp, aiOf, shipStats, shipTier } from './state.js';
+import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY } from './config.js';
+import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
@@ -109,13 +109,12 @@ const SIEGE_MELEE_BONUS = 12;   // corpo a corpo desmonta máquina de cerco ráp
 export function attackOf(u, target) {
   const d = DEF[u.type], tech = G.tech[u.team];
   const ship = d.ship && shipStats(u.team, u.type);
-  let dmg = ship ? ship.dmg : d.dmg;
+  let dmg = (ship || troopStats(u.team, u.type) || d).dmg;
   if (u.type !== 'villager' && !d.siege && !d.ship) dmg += d.melee ? tech.melee * 2 : tech.ranged;
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
   if (target && target.kind === 'b' && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
-  if (u.type === 'warelephant' && cityOn(u.team, 'tusks')) dmg = Math.round(dmg * TUSKS);   // Presas de ferro
   dmg *= 1 + monBonus(u.team, 'dmg') + (target && target.kind === 'b' ? monBonus(u.team, 'vsBuilding') : 0);   // Monumento da Guerra
   return Math.max(1, Math.round(dmg * heightMul(u, target)) - armorOf(target));
 }
@@ -241,8 +240,8 @@ export function splashAround(u, t, tx, ty, r) {
   }
 }
 
-// Alcance com pesquisas (Arco longo: arqueiro +1)
-export const rangeOf = u => DEF[u.type].ship ? shipStats(u.team, u.type).rng : DEF[u.type].rng + ((u.type === 'archer' && cityOn(u.team, 'longbow')) || (u.type === 'catapult' && cityOn(u.team, 'counterweight')) ? 1 : 0);
+// Alcance com pesquisas (nível da tropa, Contrapeso)
+export const rangeOf = u => DEF[u.type].ship ? shipStats(u.team, u.type).rng : (troopStats(u.team, u.type) || DEF[u.type]).rng + (u.type === 'catapult' && cityOn(u.team, 'counterweight') ? 1 : 0);
 
 // Atualiza uma unidade no estado 'attack'
 export function updateAttack(u, dt) {

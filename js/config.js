@@ -389,7 +389,6 @@ export const BUILDINGS = {
 // hit = parte do progresso que o aldeão perde ao apanhar; fast = tempo com Adestramento; cap = guardados por Cercado
 export const TAMING = { reach: 1.4, hit: 0.25, fast: 0.6 };
 export const CORRAL = { cap: 5 };
-export const TUSKS = 1.25;   // Presas de ferro: dano do Elefante de guerra
 // Elites (Cidadela): limite de vivas por tipo e por time (conta a fila), +vida da Couraça, +dano das Lâminas
 // Bônus de altura (Relevo): cada nível de diferença entre atacante e alvo muda o dano em 20% (máx. ±2 níveis)
 export const HEIGHT = { dmg: 0.2 };
@@ -436,8 +435,12 @@ export const CITY_TECHS = {
     desc: 'Ouro e pedra 15% mais rápido.' },
   drill:   { name: 'Treino de recrutas', short: 'Recrutas', at: 'barracks', icon: 'drill', age: 3, time: 35, cost: { food: 150, gold: 100 },
     desc: 'O Quartel treina 25% mais rápido.' },
-  longbow: { name: 'Arco longo', short: 'Arco longo', at: 'archery', icon: 'longbow', age: 4, time: 45, cost: { wood: 200, gold: 150 },
-    desc: 'Arqueiros atiram 1 casa mais longe.' },
+  veteran: { name: 'Arqueiro veterano', short: 'Veterano', at: 'archery', icon: 'veteran', age: 3, time: 35, cost: { food: 150, wood: 100 },
+    desc: 'Os Arqueiros viram Arqueiros veteranos: 45 de vida em vez de 35 (os que já existem também). O preço não muda.' },
+  longbow: { name: 'Arqueiro longo', short: 'Arq. longo', at: 'archery', icon: 'longbow', age: 4, time: 45, cost: { wood: 200, gold: 150 }, needs: 'veteran',
+    desc: 'Os Arqueiros veteranos viram Arqueiros longos: atiram 1 casa mais longe, alcance 6 (os que já existem também). O preço não muda.' },
+  heavycrossbow: { name: 'Besteiro pesado', short: 'Best. pesado', at: 'archery', icon: 'heavycrossbow', age: 4, time: 50, cost: { food: 250, wood: 150, gold: 100 },
+    desc: 'Os Besteiros viram Besteiros pesados: 60 de vida e 14 de ataque (os que já existem também). O preço não muda.' },
   horseshoe: { name: 'Ferraduras', short: 'Ferraduras', at: 'stable', icon: 'horseshoe', age: 3, time: 35, cost: { food: 150, gold: 100 },
     desc: 'Toda a cavalaria (Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo e Cavaleiro real) 15% mais rápida.' },
   herbs:   { name: 'Ervas medicinais', short: 'Ervas', at: 'chapel', icon: 'herbs', age: 3, time: 30, cost: { food: 100, gold: 100 },
@@ -456,10 +459,10 @@ export const CITY_TECHS = {
     desc: 'Campeão e Cavaleiro real com +20% de dano (e de carga).' },
   taming: { name: 'Adestramento', short: 'Adestrar', at: 'corral', icon: 'taming', age: 3, time: 30, cost: { food: 200, gold: 75 },
     desc: 'Domesticar leva 40% menos tempo.' },
-  elearmor: { name: 'Couraça de elefante', short: 'Couraça', at: 'corral', icon: 'elearmor', age: 4, time: 45, cost: { food: 250, gold: 250 },
-    desc: 'Elefantes de guerra com +85 de vida (os que já existem também).' },
-  tusks: { name: 'Presas de ferro', short: 'Presas', at: 'corral', icon: 'tusks', age: 5, time: 50, cost: { food: 350, gold: 300 }, needs: 'elearmor',
-    desc: 'Elefantes de guerra com +25% de dano, também no pisão.' },
+  elearmor: { name: 'Elefante encouraçado', short: 'Encouraçado', at: 'corral', icon: 'elearmor', age: 4, time: 45, cost: { food: 250, gold: 250 },
+    desc: 'Os Elefantes de guerra viram Elefantes encouraçados: 425 de vida (os que já existem também). O preço não muda.' },
+  tusks: { name: 'Elefante real', short: 'Elef. real', at: 'corral', icon: 'tusks', age: 5, time: 50, cost: { food: 350, gold: 300 }, needs: 'elearmor',
+    desc: 'Os Elefantes encouraçados viram Elefantes reais, com presas de ferro: 18 de ataque, também no pisão. O preço não muda.' },
   fervor: { name: 'Fervor', short: 'Fervor', at: 'temple', icon: 'fervor', age: 4, time: 40, cost: { food: 200, gold: 200 },
     desc: 'Seus Sacerdotes convertem em 25% menos tempo.' },
   devotion: { name: 'Devoção', short: 'Devoção', at: 'temple', icon: 'devotion', age: 4, time: 45, cost: { food: 250, gold: 150 },
@@ -486,10 +489,14 @@ export const CITY_TECHS = {
     desc: 'As Fazendas coladas no Moinho são colhidas 40% mais rápido.' },
   rotation: { name: 'Rotação de culturas', short: 'Rotação', at: 'store', icon: 'rotation', age: 4, time: 40, cost: { wood: 250, gold: 100 }, needs: 'plow',
     desc: 'Fazendas rendem mais +100 de comida (Arado + Rotação: 300 → 500).' },
-  longspear: { name: 'Lança longa', short: 'Lança longa', at: 'barracks', icon: 'longspear', age: 3, time: 30, cost: { food: 150, gold: 75 },
-    desc: 'Lanceiros com +15 de vida (os que já existem também).' },
-  barding: { name: 'Barda', short: 'Barda', at: 'stable', icon: 'barding', age: 4, time: 45, cost: { food: 250, gold: 150 },
-    desc: 'Cavaleiros com +20 de vida (os que já existem também).' },
+  longspear: { name: 'Piqueiro', short: 'Piqueiro', at: 'barracks', icon: 'longspear', age: 3, time: 30, cost: { food: 150, gold: 75 },
+    desc: 'Os Lanceiros viram Piqueiros: 85 de vida em vez de 70 (os que já existem também). O preço não muda.' },
+  halberd: { name: 'Alabardeiro', short: 'Alabardeiro', at: 'barracks', icon: 'halberd', age: 4, time: 50, cost: { food: 300, gold: 150 }, needs: 'longspear',
+    desc: 'Os Piqueiros viram Alabardeiros: 100 de vida e 7 de ataque (os que já existem também). O preço não muda.' },
+  heavysword: { name: 'Espadachim pesado', short: 'Esp. pesado', at: 'barracks', icon: 'heavysword', age: 4, time: 50, cost: { food: 250, gold: 150 },
+    desc: 'Os Espadachins viram Espadachins pesados: 100 de vida e 10 de ataque (os que já existem também). O preço não muda.' },
+  barding: { name: 'Cavaleiro pesado', short: 'Cav. pesado', at: 'stable', icon: 'barding', age: 4, time: 45, cost: { food: 250, gold: 150 },
+    desc: 'Os Cavaleiros viram Cavaleiros pesados: 125 de vida e 8 de ataque (os que já existem também). O preço não muda.' },
   counterweight: { name: 'Contrapeso', short: 'Contrapeso', at: 'siege', icon: 'counterweight', age: 5, time: 50, cost: { wood: 200, gold: 200 },
     desc: 'Catapulta atira 1 casa mais longe (7 → 8).' },
   mortar:  { name: 'Argamassa rápida', short: 'Argamassa', at: 'masonry', icon: 'mortar', age: 4, time: 40, cost: { wood: 200, stone: 150 },
@@ -566,7 +573,7 @@ export const AGES = [
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 1200, wood: 500, stone: 500, gold: 500 }, time: 90,
     base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Cidadela e Campeão, Templo e Sacerdote, Lanceiro a cavalo, Elefante de guerra, Oficina de cerco/Catapulta, Catapulta naval, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 2000, wood: 800, stone: 800, gold: 800 }, time: 115,
-    base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda, Arcabuzeiro, Cavaleiro real, Contrapeso, Presas de ferro, Navio-canhão, Nau de transporte e Devoção II' },
+    base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda, Arcabuzeiro, Cavaleiro real, Contrapeso, Elefante real, Navio-canhão, Nau de transporte e Devoção II' },
 ];
 export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 esperando (a fila paga ao entrar)
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
@@ -674,8 +681,18 @@ export const TECH_B = { drill: 1.25, horseshoe: 1.15, herbs: 1.5 };
 // Moinho: velocidade de coleta das Fazendas coladas, por nível (Moinho, Mó de pedra, Moinho de vento)
 export const MILL = { speed: [1.15, 1.30, 1.40] };
 export const PLOW_FOOD = 100;   // Arado; a Rotação de culturas soma mais o mesmo
-// Pesquisas que dão vida a um tipo de tropa (vale também para as que já existem)
-export const HP_TECH = { elearmor: ['warelephant', 85], longspear: ['soldier', 15], barding: ['cavalry', 20] };
+// Tropas que evoluem por pesquisa (no prédio que as treina): cada pesquisa de `techs` leva ao nível seguinte de `tiers`, para as que já
+// existem também. O tipo interno e o preço não mudam. Só o que muda aqui; o resto (bônus, recarga, velocidade) continua em UNITS.
+// O nível 0 tem que ser igual a UNITS. Os ids longspear, longbow e barding são de antes da evolução (saves antigos).
+const tier = (name, plural, short, hp, dmg, rng) => ({ name, plural, short, hp, dmg, rng });
+export const TROOPS = {
+  soldier:   { techs: ['longspear', 'halberd'], tiers: [tier('Lanceiro', 'Lanceiros', '', 70, 6, 1), tier('Piqueiro', 'Piqueiros', '', 85, 6, 1), tier('Alabardeiro', 'Alabardeiros', '', 100, 7, 1)] },
+  archer:    { techs: ['veteran', 'longbow'], tiers: [tier('Arqueiro', 'Arqueiros', '', 35, 6, 5), tier('Arqueiro veterano', 'Arqueiros veteranos', 'Veterano', 45, 6, 5), tier('Arqueiro longo', 'Arqueiros longos', 'Arq. longo', 45, 6, 6)] },
+  swordsman: { techs: ['heavysword'], tiers: [tier('Espadachim', 'Espadachins', '', 80, 8, 1), tier('Espadachim pesado', 'Espadachins pesados', 'Esp. pesado', 100, 10, 1)] },
+  crossbow:  { techs: ['heavycrossbow'], tiers: [tier('Besteiro', 'Besteiros', '', 45, 11, 5), tier('Besteiro pesado', 'Besteiros pesados', 'Best. pesado', 60, 14, 5)] },
+  cavalry:   { techs: ['barding'], tiers: [tier('Cavaleiro', 'Cavaleiros', '', 90, 7, 1), tier('Cavaleiro pesado', 'Cavaleiros pesados', 'Cav. pesado', 125, 8, 1)] },
+  warelephant: { techs: ['elearmor', 'tusks'], tiers: [tier('Elefante de guerra', 'Elefantes de guerra', 'Elef. guerra', 340, 14, 1), tier('Elefante encouraçado', 'Elefantes encouraçados', 'Encouraçado', 425, 14, 1), tier('Elefante real', 'Elefantes reais', 'Elef. real', 425, 18, 1)] },
+};
 // Mina/Pedreira profunda: 1 de ouro/pedra a cada 1,8 s por aldeão (metade da jazida), até 3 aldeões
 export const DEEP_MINE = { gatherTime: 1.8, workers: 3 };
 // Mercado: lote de 100. Vender rende "sell" de ouro (começa 70, cai 4 por venda, mínimo 25);

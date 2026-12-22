@@ -7,7 +7,7 @@
 // Uma tropa = um `kit` (elmo, proteção, escudo, arma) por era e nível (`tierOf`).
 // =====================================================================
 import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS } from '../config.js';
-import { G, cam, cityOn } from '../state.js';
+import { G, cam, cityOn, troopTier } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
 import { drawCached } from './cache.js';
 import { shade } from './palette.js';
@@ -29,8 +29,7 @@ function stick(x0, y0, x1, y1, w, color) {
 }
 
 // Nível da tropa (0, 1, 2): `u.tier` manda (vitrine e ícones); senão, a pesquisa
-const TIER_TECH = { soldier: 'longspear', archer: 'longbow', cavalry: 'barding' };
-const tierOf = u => u.tier ?? (TIER_TECH[u.type] && cityOn(u.team, TIER_TECH[u.type]) ? 1 : 0);
+const tierOf = u => u.tier ?? troopTier(u.team, u.type);
 
 // ---------- corpo ----------
 const TORSO = 'M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4.2-3 3.8-1.2L-3.6-1C-4-3-4.4-5.4-3.9-7.6Z';
@@ -594,13 +593,13 @@ const gold = era => era >= 5 ? GOLD : '#ece2c8', WHEEL = 6;
 
 // ---------- elefante do time ----------
 // Domesticado: manta, faixa na testa e argola, nas cores do time. De guerra: caparazão, torre de madeira com lanceiro e condutor
-// no pescoço; Couraça = testeira e fileiras de placas; Presas de ferro = ponteiras de aço.
+// no pescoço; Encouraçado (nível 1) = testeira e fileiras de placas; Real (nível 2) = também ponteiras de aço nas presas.
 const MANTLE = 'M-6.4-24.4C-2.6-25.4 2-25.4 5-24.1C5.8-20.6 5.8-17.4 5.2-14.6C1.4-13.4-3.4-13.4-6.8-14.6C-7.4-18-7.2-21.4-6.4-24.4Z';
 const CAPARISON = 'M-11-21.2C-7-25-2-25.6 3-25.2C6-24.6 8-23.6 9.4-21.4C9.8-17 9.4-12.6 8.4-8.4C6.4-7-8.4-6.6-11.6-8.6C-12.6-13-12.4-17.6-11-21.2Z';
 const HEADBAND = 'M.2-8.7C1.8-8.5 2.8-7.4 3.8-6.6C4.8-6 5.5-5 6-3.9L4.6-3C3.4-4.8 1.6-6-.6-6.6Z', HEADPLATE = 'M-.6-8.7C1.6-8.8 2.8-7.4 3.8-6.6C5.6-5.6 6.5-3.4 6.6-1C6.7 .8 6.5 2.2 6 3.4L4.6 2.2C4.6-.4 3.6-2.6 1.2-3.8C-.2-4.8-1-6.4-.6-8.7Z';
 const TUSK_TIP = 'M6.6 6.9C8.2 6.9 9.8 6.4 11.4 5.2L14.6 2.6C13.4 6.4 10.4 8.6 6.9 8.9Z';
 function drawMount(f, color, era) {
-  const war = f.type === 'warelephant', W = f.hitFlash ? WHITE : null, k = SIZE.elephant, trim = era >= 5 ? GOLD : '#ece2c8', plates = f.tech[0] === '1', iron = f.tech[1] === '1';
+  const war = f.type === 'warelephant', W = f.hitFlash ? WHITE : null, k = SIZE.elephant, trim = era >= 5 ? GOLD : '#ece2c8', plates = f.tier > 0, iron = f.tier > 1;
   const hi = tint(color, 1.25), lo = tint(color, 0.7), b = blow(f);
   const man = (x, y, r, fn) => at(x, y, r, () => { ctx.scale(1 / k, 1 / k); fn(); });   // gente na escala das tropas
   ctx.scale(k, k);
@@ -659,7 +658,7 @@ function drawMount(f, color, era) {
 
 // Guardado no Cercado: parado, dentro do cache do prédio (render/buildings.js)
 export function drawPenned(type, team, i, sx, sy) {
-  const now = G.time, u = { type, team, id: i, state: 'tame', phase: i * 1.3, tech: '', cooldown: 9, attackAnim: 0 };
+  const now = G.time, u = { type, team, id: i, state: 'tame', phase: i * 1.3, tier: 0, cooldown: 9, attackAnim: 0 };
   G.time = 0; near = cam.zoom >= 0.7;
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom * (i % 2 ? -0.86 : 0.86), cam.zoom * 0.86);
   ellipse(0, 0, 21, 6, 'rgba(12,16,8,.28)'); FIGURES[type](u, TEAM_COLORS[team], 3);
@@ -677,7 +676,6 @@ export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsma
 const TOOL_RATE = { axe: 11, pick: 7, hammer: 13, sickle: 9, basket: 6 }, STEPS = 12, IDLE = 1.9;
 const hauls = u => !!u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || cityOn(u.team, 'cart'));
 const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
-const ELE_TECH = ['elearmor', 'tusks'];   // Couraça e Presas de ferro
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
   const beast = FIGURES[u.type] === drawMount, horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
@@ -700,8 +698,7 @@ function frameOf(u, era) {
     f.cooldown = Math.min(shoots ? 9 : 0.35, Math.max(0, Math.round(u.cooldown / q) * q));
   }
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
-  const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : u.type === 'warelephant' ? ELE_TECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : '';
-  f.tech = tech;
+  const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
   f.sig = ['uf', f.type, f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.hitFlash, f.charged, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
   f.T = T; return f;
 }

@@ -615,7 +615,11 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
         continue;
       }
       if (T.sea === 'coast') { if (distToBase(x, y) > 10 && coastAt(x, y, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; } continue; }
-      if (T.isles) { if (distToBase(x, y) > 10 && !isleAt(s, sx, sy, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; } continue; }
+      if (T.isles) {   // Livre: a ilha do Vermelho é a do Azul girada, só o ruído da costa é outro
+        const [ix, iy] = sx + sy > N - 1 ? [N - 1 - sx, N - 1 - sy] : [sx, sy];
+        if (distToBase(x, y) > 10 && !isleAt(s, ix, iy, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; }
+        continue;
+      }
       let u = (sx + 0.5) / N, v = (sy + 0.5) / N;
       if (u + v > 1) { u = 1 - u; v = 1 - v; }   // Livre: a forma do Vermelho é a do Azul girada, só o ruído é outro
       if (distToBase(x, y) > 10 && seaAt(T.sea, u, v, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; }
