@@ -82,3 +82,20 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 - Custo = 150 madeira + 100 pedra fixos, mais, para cada paliçada, portão ou portão largo de madeira que existir na hora, a diferença até a versão de pedra (paliçada → muralha: +8 de pedra; portão de madeira → de pedra: +50 de pedra; a madeira não é cobrada de novo porque a peça já a pagou).
 - Enquanto a pesquisa corre, o desenho mostra a pedra subindo nas peças. No fim, cada peça pronta ganha a diferença de vida (paliçada 150 → 700; portão 500 → 1000); a vida perdida continua perdida. Fundações ainda em obra mantêm a proporção.
 - Depois dela, Paliçada, Portão de madeira e Portão largo de madeira saem do menu.
+
+## Melhorias próprias da Torre e da Balista (v0.88.0)
+
+Feitas **na própria Torre ou Balista pronta** e valem para todas do tipo (inclusive as já construídas), só para o time que pesquisou. Os botões aparecem sempre no painel da torre; ficam travados ("requisito") até a pesquisa existente estar **feita** (fila não conta para Flechas/Alvenaria; para a cadeia da própria torre conta estar na fila do mesmo prédio). Cada uma exige a anterior.
+
+| Pesquisa (tipo) | Onde | Era | Custo | Tempo (s) | Precisa de | Efeito |
+|---|---|---|---|---|---|---|
+| Guarnição treinada (`tw1`) | Torre | III | 200 madeira + 150 pedra | 40 | Seteiras | Recarga da Torre 1,6 → 1,35 s |
+| Ponta perfurante (`tw2`) | Torre | IV | 350 madeira + 250 pedra + 150 ouro | 55 | `tw1` + Flechas de ferro 1 | Torre ignora 1 de armadura |
+| Salva cerrada (`tw3`) | Torre | V | 600 madeira + 400 pedra + 350 ouro | 75 | `tw2` + Alvenaria reforçada 2 | Recarga 1,35 → 1,15 s |
+| Torção reforçada (`bl1`) | Balista | IV | 250 madeira + 200 pedra + 120 ouro | 50 | Seteiras | Recarga da Balista 4,0 → 3,5 s |
+| Virote de ponta larga (`bl2`) | Balista | IV | 400 madeira + 300 pedra + 220 ouro | 65 | `bl1` + Flechas de ferro 1 | +4 de dano (22 → 26) |
+| Armação de ferro (`bl3`) | Balista | V | 650 madeira + 450 pedra + 400 ouro | 85 | `bl2` + Alvenaria reforçada 2 | Recarga 3,0 s e ignora 2 de armadura |
+
+- Soma-se a Flechas de ferro (+1 por nível) e a Seteiras (+1 alcance). Armadura ignorada só conta contra tropa (Cota de malha).
+- A IA só pesquisa no Debug IAs, com 2 ou mais torres do tipo prontas. Como ela faz no máximo 1 Balista, na prática só melhora a Torre.
+- Medido com tudo no máximo (Flechas 3 contra Cota de malha 3): Torre 3,1 → 5,2 de dano por segundo; Balista 5,5 → 9,2 (cerco: 15,5 → 22,4).

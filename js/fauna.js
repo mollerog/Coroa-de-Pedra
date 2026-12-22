@@ -77,7 +77,7 @@ function pickSpot(minGap, near = null) {
 }
 
 function spawnGroup(type, x, y) {
-  const d = ANIMALS[type], n = rolls(d.group), gid = G.nextId++, out = [];
+  const d = ANIMALS[type], n = rolls(MAP_SIZE <= 48 && d.groupSmall || d.group), gid = G.nextId++, out = [];
   for (let k = 0; k < n; k++) {
     for (let t = 0; t < 12; t++) {
       const px = x + rand(-2, 2), py = y + rand(-2, 2);

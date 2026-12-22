@@ -248,6 +248,11 @@ export const TECHS = {
             levels: [{ cost: { wood: 150, stone: 100 }, time: 35 }, { cost: { wood: 250, stone: 200 }, time: 50 }, { cost: { wood: 350, stone: 300, gold: 150 }, time: 65 }] },
 };
 // Cantaria: tipos que ganham a vida extra (por nível de TECHS.masonry) e a pressa da Argamassa rápida
+// Melhorias de Torre/Balista por nível feito (índice 0 = nenhuma): recarga (s), armadura ignorada e dano extra
+export const TOWER_UP = {
+  tower:      { techs: ['tw1', 'tw2', 'tw3'], cd: [1.6, 1.35, 1.35, 1.15], pierce: [0, 0, 1, 1], dmg: [0, 0, 0, 0] },
+  stonetower: { techs: ['bl1', 'bl2', 'bl3'], cd: [4.0, 3.5, 3.5, 3.0], pierce: [0, 0, 0, 2], dmg: [0, 0, 4, 4] },
+};
 export const MASONRY = { types: ['wall', 'stonegate', 'tower', 'stonetower', 'citadel'], bonus: [0, 0.15, 0.30, 0.50], speed: 1.5 };
 
 // ---------------------------------------------------------------------
@@ -272,7 +277,7 @@ export const BUILDINGS = {
   stonetower: { name: 'Balista', short: 'Balista',  hp: 1100, size: 1, cost: { wood: 60, stone: 150, gold: 40 }, buildTime: 30, rng: 8, dmg: 22, cd: 4.0, age: 4,
                 heavy: true, bonus: { cavalry: 18, catapult: 40, bombard: 40 } },
   // Oficina de cerco (Era IV): catapulta; na Era V, bombarda
-  siege:    { name: 'Oficina de cerco',  hp: 650,  size: 3, cost: { wood: 220, gold: 80 }, buildTime: 35, train: ['catapult', 'bombard'], age: 4 },
+  siege:    { name: 'Oficina de cerco',  hp: 650,  size: 3, cost: { wood: 220, gold: 80 }, buildTime: 35, train: ['catapult', 'bombard'], age: 4, req: ['blacksmith'] },
   // Base do inimigo (Vermelho): mesmos números da sua Base
   camp:     { name: 'Base inimiga',      hp: 800,  size: 4, pop: 5, drop: true, train: ['villager', 'scout'], base: true },
   // Capela: cura +hp/s quem está a até r casas e fora de combate (não
@@ -321,12 +326,12 @@ export const BUILDINGS = {
   outpost:  { name: 'Posto avançado', short: 'Posto', hp: 600, size: 3, cost: { wood: 100, stone: 50 }, buildTime: 30, age: 2, drop: true, train: ['villager'], max: 2 },
   // Cidadela (Era IV): lote 6×6 que nasce bloqueado; o desenho ocupa 4×4 na Era IV e o lote todo na V. Não atira.
   // Treina as elites (ver ELITE) e pesquisa as melhorias delas.
-  citadel:  { name: 'Cidadela', hp: 2000, size: 6, cost: { wood: 300, stone: 300, gold: 150 }, buildTime: 70, age: 4, max: 1, train: ['champion', 'royalknight'] },
+  citadel:  { name: 'Cidadela', hp: 2000, size: 6, cost: { wood: 300, stone: 300, gold: 150 }, buildTime: 70, age: 4, max: 1, train: ['champion', 'royalknight'], req: ['barracks', 'stable'] },
   // Monumentos (Era V): 3 construções, só 1 por jogador (grupo `monument`: a fundação já conta). Cada uma dá um bônus imediato e
   // 3 melhorias pesquisadas nela (CITY_TECHS `mon_*`). Lote 6×6, não atira, não treina, não dá população. Ver MONUMENT.
-  mon_abund:  { name: 'Monumento da Abundância', short: 'Abundância', hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument' },
-  mon_guerra: { name: 'Monumento da Guerra',     short: 'Guerra',     hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument' },
-  mon_saber:  { name: 'Monumento do Saber',      short: 'Saber',      hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument' },
+  mon_abund:  { name: 'Monumento da Abundância', short: 'Abundância', hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument', req: ['citadel'] },
+  mon_guerra: { name: 'Monumento da Guerra',     short: 'Guerra',     hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument', req: ['citadel'] },
+  mon_saber:  { name: 'Monumento do Saber',      short: 'Saber',      hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument', req: ['citadel'] },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -422,6 +427,20 @@ export const CITY_TECHS = {
     desc: 'Catapulta atira 1 casa mais longe (7 → 8).' },
   mortar:  { name: 'Argamassa rápida', short: 'Argamassa', at: 'masonry', icon: 'mortar', age: 4, time: 40, cost: { wood: 200, stone: 150 },
     desc: 'Muralha, Portões de pedra, Torre e Balista: obra e conserto 50% mais rápidos.' },
+  // Melhorias da própria Torre e da Balista (v0.88.0): valem para todas do tipo do time. Aparecem sempre no painel da torre
+  // (`show`), travadas até a pesquisa existente (`needs` = da cidade, `needsTech` = nível do Ferreiro/Cantaria) estar feita. Efeitos em TOWER_UP.
+  tw1: { name: 'Guarnição treinada', short: 'Guarnição', at: 'tower', icon: 'tw_rate', age: 3, time: 40, cost: { wood: 200, stone: 150 }, needs: 'arrowslits', show: true,
+    desc: 'Todas as Torres atiram mais rápido (recarga 1,6 → 1,35 s). Exige Seteiras (Base).' },
+  tw2: { name: 'Ponta perfurante', short: 'Perfurante', at: 'tower', icon: 'tw_pierce', age: 4, time: 55, cost: { wood: 350, stone: 250, gold: 150 }, needs: 'tw1', needsTech: { ranged: 1 }, show: true,
+    desc: 'As flechas das Torres ignoram 1 ponto de armadura. Exige Flechas de ferro 1 (Ferreiro).' },
+  tw3: { name: 'Salva cerrada', short: 'Salva', at: 'tower', icon: 'tw_volley', age: 5, time: 75, cost: { wood: 600, stone: 400, gold: 350 }, needs: 'tw2', needsTech: { masonry: 2 }, show: true,
+    desc: 'Todas as Torres atiram ainda mais rápido (recarga 1,35 → 1,15 s). Exige Alvenaria reforçada 2 (Cantaria).' },
+  bl1: { name: 'Torção reforçada', short: 'Torção', at: 'stonetower', icon: 'bl_rate', age: 4, time: 50, cost: { wood: 250, stone: 200, gold: 120 }, needs: 'arrowslits', show: true,
+    desc: 'Todas as Balistas recarregam mais rápido (4,0 → 3,5 s). Exige Seteiras (Base).' },
+  bl2: { name: 'Virote de ponta larga', short: 'Virote', at: 'stonetower', icon: 'bl_bolt', age: 4, time: 65, cost: { wood: 400, stone: 300, gold: 220 }, needs: 'bl1', needsTech: { ranged: 1 }, show: true,
+    desc: 'Todas as Balistas dão +4 de dano (22 → 26). Exige Flechas de ferro 1 (Ferreiro).' },
+  bl3: { name: 'Armação de ferro', short: 'Armação', at: 'stonetower', icon: 'bl_frame', age: 5, time: 85, cost: { wood: 650, stone: 450, gold: 400 }, needs: 'bl2', needsTech: { masonry: 2 }, show: true,
+    desc: 'Todas as Balistas recarregam em 3,0 s e ignoram 2 pontos de armadura. Exige Alvenaria reforçada 2 (Cantaria).' },
   nets: { name: 'Redes de linho', short: 'Redes', at: 'dock', icon: 'nets', age: 2, time: 30, cost: { wood: 100, food: 50 },
     desc: 'Barcos de pesca recolhem cada peixe 20% mais rápido (0,5 s → 0,4 s).' },
   hull: { name: 'Casco largo', short: 'Casco largo', at: 'dock', icon: 'hull', age: 3, time: 35, cost: { wood: 150, gold: 100 },
@@ -515,11 +534,11 @@ export const BUILD_TIPS = {
   blacksmith: 'Pesquisas de combate: ataque, flechas e armadura.',
   masonry: 'Melhora a vida de muralha, portões de pedra, Torre e Balista. Máximo 1.',
   chapel: 'Treina o Curandeiro e cura quem está perto e fora de combate.',
-  siege: 'Treina Catapulta e Bombarda.',
-  mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Aparece no minimapa do inimigo desde a obra.',
-  mon_guerra: 'Era V, só 1 Monumento por jogador. Tropas mais fortes e treino mais rápido; 3 melhorias. Aparece no minimapa do inimigo desde a obra.',
-  mon_saber: 'Era V, só 1 Monumento por jogador. Visão maior, pesquisas rápidas e cura; 3 melhorias. Aparece no minimapa do inimigo desde a obra.',
-  citadel: 'Treina as elites: Campeão (Era IV) e Cavaleiro real (Era V), até 5 vivas de cada. Não atira. Máximo 1.',
+  siege: 'Treina Catapulta e Bombarda. Precisa de Ferreiro pronto.',
+  mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
+  mon_guerra: 'Era V, só 1 Monumento por jogador. Tropas mais fortes e treino mais rápido; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
+  mon_saber: 'Era V, só 1 Monumento por jogador. Visão maior, pesquisas rápidas e cura; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
+  citadel: 'Treina as elites: Campeão (Era IV) e Cavaleiro real (Era V), até 5 vivas de cada. Não atira. Máximo 1. Precisa de Quartel e Estábulo prontos.',
 };
 
 // ---------------------------------------------------------------------
@@ -575,13 +594,13 @@ export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando
 // CAÇA (js/fauna.js): animais do mapa, lista própria G.fauna (kind 'a', team 2)
 //   cat: peaceful (só foge) | reactive (parado; revida se atacado ou se um da espécie apanha) | aggressive (ataca primeiro)
 //   spd = andando; run = correndo (fuga ou perseguição); aggro = raio em que ataca primeiro; food = carne da carcaça
-//   need = aldeões sugeridos para caçar sem perder gente; group = tamanho do grupo ao nascer; per48 = quantos por 48x48 (Normal)
+//   need = aldeões sugeridos para caçar sem perder gente; group = tamanho do grupo ao nascer (groupSmall no mapa de 48, que no Justo tem duas matilhas); per48 = quantos por 48x48 (Normal)
 //   Números de partida: calibrar com o simulador a cada fase.
 // ---------------------------------------------------------------------
 export const ANIMALS = {
   deer: { name: 'Veado', cat: 'peaceful', hp: 28, spd: 0.9, run: 2.4, dmg: 0, rng: 1, cd: 1, food: 100, group: [2, 3], per48: 3, sight: 4, need: 1 },
   boar: { name: 'Javali', cat: 'reactive', hp: 50, spd: 0.8, run: 1.9, dmg: 6, rng: 1, cd: 1.4, food: 150, group: [1, 1], per48: 2, sight: 3, need: 3, leash: 10 },
-  wolf: { name: 'Lobo', cat: 'aggressive', hp: 40, spd: 1.0, run: 2.1, dmg: 5, rng: 1, cd: 1.0, food: 60, group: [3, 5], per48: 1, sight: 6, aggro: 6, leash: 14, need: 4, flee: 0.25 },
+  wolf: { name: 'Lobo', cat: 'aggressive', hp: 40, spd: 1.0, run: 2.1, dmg: 5, rng: 1, cd: 1.0, food: 60, group: [3, 5], groupSmall: [2, 3], per48: 1, sight: 6, aggro: 6, leash: 14, need: 4, flee: 0.25 },
 };
 export const FAUNA = {
   amount: { off: 0, few: 0.5, normal: 1, many: 1.6 },   // Nova partida: multiplica per48

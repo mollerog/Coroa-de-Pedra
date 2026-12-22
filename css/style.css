@@ -331,6 +331,8 @@ body.hugemap #minimap { width: 280px; height: 212px; }
 #actions button.qitem { flex: none; }
 @media (max-width: 380px) { button.tile .n { font-size: 10px; } }
 #actions button.tile.rtile { flex: 0 1 76px; }
+#actions button.tile.rtile.cost3 { flex: 0 0 106px; }   /* Torre/Balista: custo de 3 recursos numa linha */
+#actions button.tile.costw { flex: 0 0 104px; }
 
 /* v0.13: botão "apagado" (toque explica o motivo), fila esperando casa,
    vida em número, aviso de ataque chegando, 7 itens de construção */
@@ -345,6 +347,7 @@ body.hugemap #minimap { width: 280px; height: 212px; }
 
 /* v0.14: velocidade, ponto de reunião, opções do menu, cadeado da era */
 #btnSpeed { min-height: 26px; height: 26px; padding: 0 8px; font-size: 13px; font-weight: 700; flex: none; font-variant-numeric: tabular-nums; }
+@media (max-width: 430px) { #selTools { gap: 4px; } #selTools button { width: 34px; } }
 #selTools button.on { border-color: var(--gold); background: #3b5a2a; }
 .opts { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
 .opts button { min-height: 34px; padding: 2px 12px; }

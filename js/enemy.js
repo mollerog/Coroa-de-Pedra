@@ -22,10 +22,10 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS } from './config.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP } from './config.js';
 import { G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
-import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice } from './buildings.js';
+import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter, teamSees } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
@@ -229,7 +229,7 @@ function reserveCitadel(ctx) {
     const ring = [];
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
     ring.sort(() => Math.random() - 0.5);
-    for (const [x, y] of ring) if (!placeProblem('citadel', x, y, ME) && hasBreathingRoom(x, y, 6)) { AI.citadelLot = [x, y]; return; }
+    for (const [x, y] of ring) if (!placeProblem('citadel', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.citadelLot = [x, y]; return; }
   }
 }
 // Monumento (Era V, só quem tem `elite`): guarda o lote 6×6 na Era IV (depois da Cidadela) para a base lotada não impedir. Agressiva faz o da Guerra, as outras o da Abundância.
@@ -241,18 +241,18 @@ function reserveMonument(ctx) {
     const ring = [];
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
     ring.sort(() => Math.random() - 0.5);
-    for (const [x, y] of ring) if (!overlap6([x, y], AI.citadelLot) && !placeProblem('mon_abund', x, y, ME) && hasBreathingRoom(x, y, 6)) { AI.monLot = [x, y]; return; }
+    for (const [x, y] of ring) if (!overlap6([x, y], AI.citadelLot) && !placeProblem('mon_abund', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.monLot = [x, y]; return; }
   }
 }
 const monumentType = () => styleOf(AI).aggressive ? 'mon_guerra' : 'mon_abund';
 function monumentWanted(ctx) {
   const { d, buildings } = ctx;
-  return !!d.elite && ageOf(ME) >= BUILDINGS.mon_abund.age && buildings.some(b => b.type === 'citadel') && !buildings.some(b => isMonument(b));
+  return !!d.elite && ageOf(ME) >= BUILDINGS.mon_abund.age && buildings.some(b => b.type === 'citadel' && b.progress >= 1) && !buildings.some(b => isMonument(b));
 }
 // Cidadela: só quem tem `elite` (Difícil e Debug), na Era IV+, depois de Quartel, Campo e Estábulo (vem antes da Era V: o Difícil fica muito tempo juntando ouro para ela)
 function citadelWanted(ctx) {
-  const { d, buildings } = ctx, has = t => buildings.some(b => b.type === t);
-  return !!d.elite && ageOf(ME) >= BUILDINGS.citadel.age && !has('citadel') && has('barracks') && has('archery') && has('stable');
+  const { d, buildings } = ctx, has = t => buildings.some(b => b.type === t), done = t => buildings.some(b => b.type === t && b.progress >= 1);
+  return !!d.elite && ageOf(ME) >= BUILDINGS.citadel.age && !has('citadel') && has('archery') && done('barracks') && done('stable');
 }
 function stoneShort(ctx) {
   const { d, buildings, wantAge } = ctx, a = ageOf(ME), has = t => buildings.some(b => b.type === t);
@@ -445,7 +445,7 @@ function manageBuildings(ctx) {
     build('masonry', pickBuilders(villagers, 1), ctx);
   }
   // Oficina de cerco (Era IV)
-  if (ageOf(ME) >= BUILDINGS.siege.age && d.siege && count('siege') === 0 && count('barracks') >= 1 && canAfford(BUILDINGS.siege.cost, ME)) {
+  if (ageOf(ME) >= BUILDINGS.siege.age && d.siege && count('siege') === 0 && count('barracks') >= 1 && buildings.some(b => b.type === 'blacksmith' && b.progress >= 1) && canAfford(BUILDINGS.siege.cost, ME)) {
     build('siege', pickBuilders(villagers, 2), ctx);
   }
   reserveCitadel(ctx);
@@ -482,11 +482,13 @@ function economy(ctx) {
 
   // Pesquisas (uma de cada vez)
   const mon = d.elite && buildings.find(b => isMonument(b) && b.progress >= 1);   // melhorias do Monumento, em ordem
-  const list = easy ? ['plow'] : [...ECO_TECHS, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : [])];
+  // Melhorias da Torre/Balista: só no Debug IAs (única IA que as constrói) e com 2 ou mais do tipo
+  const ups = !easy && G.spectate && d.towers && d.maxTech ? Object.entries(TOWER_UP).filter(([ty]) => buildings.filter(b => b.type === ty && b.progress >= 1).length >= 2).flatMap(([, t]) => t.techs) : [];
+  const list = easy ? ['plow'] : [...ECO_TECHS, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
   for (const t of list) {
     if (cityDone(ME, t) || cityBusy(ME, t)) continue;
     const info = CITY_TECHS[t];
-    if (ageOf(ME) < info.age || !spare(info.cost) || (info.needs && !cityDone(ME, info.needs))) continue;
+    if (ageOf(ME) < info.age || !spare(info.cost) || (info.needs && !cityDone(ME, info.needs)) || needsTechText(ME, info)) continue;
     const where = buildings.find(b => b.progress >= 1 && cityAt(b, t) && !b.cityResearch && !b.advancing && !(b.queue && b.queue.length && DEF[b.type].base && villagers.length < d.maxVillagers));
     if (where && startCity(where, t)) break;
   }
@@ -962,7 +964,8 @@ function scouting(ctx) {
   scouts.forEach((u, i) => {
     // Foge: tropa sua por perto ou apanhou agora
     const threat = G.units.some(o => o.team === FOE && o.type !== 'villager' && !o.dead && Math.hypot(o.x - u.x, o.y - u.y) < 5);
-    if (threat || G.time - (u.lastHit ?? -99) < 2) {
+    // (mordida de bicho não conta: ele é mais rápido e segue; fugir para casa o punha a ir e voltar pela mesma toca)
+    if (threat || (G.time - (u.lastHit ?? -99) < 2 && !(u.lastBite >= u.lastHit))) {
       if (!(u.fleeUntil > G.time)) { u.fleeUntil = G.time + 6; u.scoutGoal = null; moveUnits([u], Math.floor(center.x), Math.floor(center.y)); }
       return;
     }
@@ -986,8 +989,9 @@ function scouting(ctx) {
 // O anel só cresce quando acaba o que ver nele ou com o passar do tempo.
 const SCOUT_RING0 = 24, SCOUT_RING_STEP = 12, SCOUT_RING_RATE = 0.2;   // casas; casas por s
 function unexplored(u, center) {
-  const ring = Math.max(u.scRing || SCOUT_RING0, SCOUT_RING0 + G.time * SCOUT_RING_RATE);
-  for (let r = ring; r < MAP_SIZE * 1.5 + SCOUT_RING_STEP; r += SCOUT_RING_STEP) {
+  const max = MAP_SIZE * 1.5;   // o anel para no mapa inteiro (sem o teto, passado certo tempo a busca nem começava)
+  const ring = Math.min(max, Math.max(u.scRing || SCOUT_RING0, SCOUT_RING0 + G.time * SCOUT_RING_RATE));
+  for (let r = ring; r < max + SCOUT_RING_STEP; r += SCOUT_RING_STEP) {
     let best = null, bestS = 1e9;
     for (let y = 3; y < MAP_SIZE; y += 6) for (let x = 3; x < MAP_SIZE; x += 6) {
       if (aiSeenTile(x, y) || Math.hypot(x - center.x, y - center.y) > r) continue;

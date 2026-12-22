@@ -41,6 +41,8 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ## Uma por uma
 
+**Pré-requisitos (`req`):** Cidadela = Quartel + Estábulo; Monumentos = Cidadela; Oficina de cerco = Ferreiro. Só prontos contam; o botão fica travado (cadeado) com o motivo e só barra construir de novo: o que já existe segue funcionando se o pré-requisito cair. Não vale no Debug construções.
+
 ### Base (`keep` no Azul, `camp` no Vermelho)
 - Prédio principal: **perder a Base é perder a partida**. Não pode ser derrubada pelo dono.
 - Treina **Aldeão** e **Explorador**, recebe recursos, dá 5 de população.
@@ -141,9 +143,10 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Oficina de cerco
 - Era IV. Treina **Catapulta** (Era IV) e **Bombarda** (Era V). Pesquisa: Contrapeso (Era V).
+- **Pré-requisito:** Ferreiro pronto (`req` em `BUILDINGS`).
 
 ### Cidadela
-- Era IV, máximo 1 por jogador. Lote **6×6** que nasce inteiro e bloqueado (como o terreno 4×4 da Base). O desenho ocupa o 4×4 do meio na Era IV (muro, 2 torres e menagem, com andaime e blocos no anel) e passa a ocupar o 6×6 todo na Era V, sozinho e sem custo (4 torres de canto, portaria e menagem de dois andares). Não atira nem dá população. A Cantaria reforça a vida dela como a das muralhas.
+- Era IV, máximo 1 por jogador. **Pré-requisito:** Quartel e Estábulo prontos (obra não conta; se faltar um, o botão diz qual). Lote **6×6** que nasce inteiro e bloqueado (como o terreno 4×4 da Base). O desenho ocupa o 4×4 do meio na Era IV (muro, 2 torres e menagem, com andaime e blocos no anel) e passa a ocupar o 6×6 todo na Era V, sozinho e sem custo (4 torres de canto, portaria e menagem de dois andares). Não atira nem dá população. A Cantaria reforça a vida dela como a das muralhas.
 - Treina as **elites**: **Campeão** (Era IV) e **Cavaleiro real** (Era V), no máximo 5 vivas de cada por time (a fila conta). Pesquisas: Couraça de elite (Era IV) e Lâminas de elite (Era V).
 - Nome: "Cidadela" para não confundir com a Base da Era IV, que se chama Fortaleza.
 
@@ -175,7 +178,7 @@ A forma diz a função; o material diz a era. Todo prédio é redesenhado quando
 
 ## Monumentos (Era V)
 
-Três construções, só **1 por jogador** (a fundação já conta; ao começar uma, as outras somem do menu e voltam se a obra for cancelada ou o prédio cair). Lote 6×6, 3000 de vida, não atira, não treina, não dá população, 150 s de obra, **1000 de comida, madeira, pedra e ouro**. O inimigo vê o tipo no minimapa desde a obra. Derrubar não devolve nada; se cair, o dono perde o bônus e as melhorias (pode reconstruir e escolher de novo).
+Três construções que exigem a **Cidadela pronta** e só **1 por jogador** (a fundação já conta; ao começar uma, as outras somem do menu e voltam se a obra for cancelada ou o prédio cair). Lote 6×6, 3000 de vida, não atira, não treina, não dá população, 150 s de obra, **1000 de comida, madeira, pedra e ouro**. O inimigo vê o tipo no minimapa desde a obra. Derrubar não devolve nada; se cair, o dono perde o bônus e as melhorias (pode reconstruir e escolher de novo).
 
 Cada uma tem um bônus ao ficar pronta e 3 melhorias pesquisadas nela, em ordem (**2000, 3000 e 4000 de cada recurso**). Os números ficam em `MONUMENT` (config.js) e somam por nível:
 

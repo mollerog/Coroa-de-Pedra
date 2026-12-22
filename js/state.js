@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT } from './config.js';
+import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -101,6 +101,14 @@ export const infinite = () => infinityLevel() || cheat('infinite');
 // kind = 'train' | 'build' | 'research': ligado no Debug mestre, termina no quadro seguinte
 export const turbo = (team, kind) => kind && cheat(kind, team) ? 1e9 : team === 0 && infinityLevel() ? DEBUG_SPEED : 1;
 export const cityOn = (team, t) => !!(G.cityTech && G.cityTech[team] && G.cityTech[team][t]);
+// Torre/Balista: nível das melhorias próprias (as pesquisas são em cadeia) → recarga, armadura ignorada e dano extra
+export function towerUp(team, type) {
+  const t = TOWER_UP[type];
+  if (!t) return null;
+  let n = 0;
+  while (n < t.techs.length && cityOn(team, t.techs[n])) n++;
+  return { cd: t.cd[n], pierce: t.pierce[n], dmg: t.dmg[n] };
+}
 export const fishTech = tech => cityOn(0, tech) || cityOn(1, tech);   // cardume é de todos: vale a pesquisa de quem tiver (a IA não pesca)
 export const fishCarry = team => cityOn(team, 'hull') ? FISH.carryHull : FISH.carry;   // carga do barco de pesca
 

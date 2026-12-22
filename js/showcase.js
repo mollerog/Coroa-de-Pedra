@@ -104,7 +104,7 @@ const RECURSOS = [
   { d: -20, par: 0, itens: [...FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas A', t2: nm })), { tipo: 'stump', t: 'Toco', t2: 'árvore cortada' }] },
   { d: -32, par: 0, itens: [['cheio', 350], ['médio', 200], ['quase no fim', 60]].map(([nm, amount]) => ({ tipo: 'fish', amount, t: 'Cardume', t2: nm })) },
   { d: -24, par: 1, itens: FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas B', t2: nm })) },
-  // Caça (v0.87.0): parado, andando e correndo/atacando de cada bicho, e a carcaça fresca e estragando
+  // Caça (v0.89.0): parado, andando e correndo/atacando de cada bicho, e a carcaça fresca e estragando
   { d: -36, par: 0, itens: [['deer', 'Veado'], ['boar', 'Javali'], ['wolf', 'Lobo']].flatMap(([a, n]) => [['parado', 'idle', 1], ['andando', 'walk', 1], ['correndo', 'run', -1]].map(([nm, modo, face]) => ({ tipo: 'animal', a, modo, face, t: n, t2: nm }))) },
   { d: -40, par: 0, itens: [['deer', 'Veado'], ['boar', 'Javali'], ['wolf', 'Lobo']].flatMap(([a, n]) => [['fresca', 0], ['estragando', 80], ['podre', 115]].map(([nm, rotT]) => ({ tipo: 'carcass', a, rotT, t: 'Carcaça: ' + n.toLowerCase(), t2: nm }))) },
 ];
@@ -147,7 +147,7 @@ export function montarVitrine(era = 1, manterCamera = false) {
   G.spectate = true; G.showcase = true;
   G.aiBlue = createAIState('normal'); G.aiBlue.res = G.res;
   G.ai.thinkTimer = G.aiBlue.thinkTimer = 1e12;
-  const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true, pitsaw: true, hydrosaw: true, galleries: true, richvein: true, lookout: true, bell: true, spyglass: true, stockade: true, copyist: true, copyist2: true, exchange: true, nets: true, hull: true, sails: true, nursery: true, trawl: true } : {};
+  const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true, pitsaw: true, hydrosaw: true, galleries: true, richvein: true, lookout: true, bell: true, spyglass: true, stockade: true, copyist: true, copyist2: true, exchange: true, nets: true, hull: true, sails: true, nursery: true, trawl: true, tw1: true, tw2: true, tw3: true, bl1: true, bl2: true, bl3: true } : {};
   G.cityTech = [{ ...tec }, { ...tec }];
   for (const t of G.tech) t.masonry = opcoes.pesquisas ? 3 : 0;   // Alvenaria reforçada nível III (talude) com Pesquisas ligado
   initIntel();

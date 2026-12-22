@@ -1,4 +1,4 @@
-# Caça (v0.87.0, fase 1: veado, javali e lobo)
+# Caça (v0.89.0, fase 1: veado, javali e lobo)
 
 Código: `js/fauna.js` (comportamento), `js/render/fauna-art.js` (desenho), `ANIMALS` e `FAUNA` em `js/config.js`. Teste: `tests/browser/caca.spec.mjs`. Plano completo (14 animais, 4 fases): `caca/plano-caca.md` nos arquivos do projeto.
 
@@ -15,11 +15,11 @@ Animais do mapa que o aldeão caça para pegar comida. Ficam numa lista própria
 | Ataque (a cada) | 0 | 6 (1,4 s) | 5 (1,0 s) |
 | Velocidade andando / correndo | 0,9 / 2,4 | 0,8 / 1,9 | 1,0 / 2,1 |
 | Carne | 100 | 150 | 60 |
-| Grupo | 2–3 | 1 | 3–5 (matilha) |
+| Grupo | 2–3 | 1 | 3–5 (matilha; 2–3 no mapa de 48) |
 | Aldeões sugeridos | 1 | 3 | 4 |
 | Raio de ataque primeiro | | | 6 casas |
 
-Para comparar: o aldeão tem 25 de vida, anda a 1,6 e bate 3 a cada 1,2 s. Medido no simulador de teste (6 repetições): 1 aldeão mata 1 veado em ~30 s; 3 aldeões em ~19 s; 1 aldeão contra javali morre sempre; 2 matam e perdem 1 em 5 de 6; 3 perdem 1 em 1 de 6; 4 não perdem ninguém; 3 aldeões matam 1 lobo sem perdas, 1 morre.
+Para comparar: o aldeão tem 25 de vida, anda a 1,6 e bate 3 a cada 1,2 s. Medido no simulador de teste (6 repetições): 1 aldeão mata 1 veado em ~30 s; 3 aldeões em ~19 s; 1 aldeão contra javali morre sempre; 2 matam em 5 de 6, quase sempre perdendo 1; 3 perdem 1 em 1 de 6; 4 não perdem ninguém; 3 aldeões matam 1 lobo sem perdas, 1 morre.
 
 ## Comportamento
 

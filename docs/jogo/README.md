@@ -19,7 +19,7 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 | [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md) | Como a IA pensa e a tabela completa das dificuldades |
 | [08-modos-e-controles.md](08-modos-e-controles.md) | Modos de jogo (incluindo os de Debug), tipos de mapa e código do mapa, controles de PC e celular, salvar, app offline |
 | [09-divergencias.md](09-divergencias.md) | Pontos em que o código, os textos do jogo e o README antigo não batem |
-| [10-caca.md](10-caca.md) | Caça (v0.87.0): veado, javali e lobo, carcaça, Caçador, opções e Debug |
+| [10-caca.md](10-caca.md) | Caça (v0.89.0): veado, javali e lobo, carcaça, Caçador, opções e Debug |
 
 ## Convenções
 

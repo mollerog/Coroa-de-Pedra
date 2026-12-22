@@ -201,7 +201,9 @@ export function techProblem(b, kind, id) {
     if (busy && id === 'stonewalls') return b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com o prédio livre';
     const lock = ageLock(b.team, info.age);
     if (lock) return lock;
-    if (info.needs && !cityDone(b.team, info.needs) && !inOwnQueue(b, 'city', info.needs)) return 'Falta a pesquisa anterior';
+    if (info.needs && !cityDone(b.team, info.needs) && !inOwnQueue(b, 'city', info.needs)) return `Falta ${CITY_TECHS[info.needs].name}`;
+    const need = needsTechText(b.team, info);
+    if (need) return need;
     cost = cityCost(b.team, id);
   }
   if (!canAfford(cost, b.team)) return (b.team === 0 && missingText(cost)) || 'Recursos insuficientes';
@@ -326,8 +328,9 @@ export function trainUnit(b, type) {
 export function canPlace(type, x, y, team = 0) { return !placeProblem(type, x, y, team); }
 
 // Por que não dá para construir aqui ('' = dá)
-export function placeProblem(type, x, y, team = 0) {
+export function placeProblem(type, x, y, team = 0, skipReq = false) {
   const s = DEF[type].size;
+  if (!skipReq) { const r = reqText(team, type); if (r) return r.toLowerCase(); }
   if (overMax(team, type)) return `limite de ${DEF[type].max} por jogador`;
   // Portão largo: as 3 casas em linha precisam ser muralha pronta
   if (DEF[type].wide) return wideTiles(type, x, y) ? '' : `o portão largo vai em cima de 3 peças de ${DEF[DEF[type].onWall].name.toLowerCase()} prontas em linha`;
@@ -476,6 +479,14 @@ const sameKind = (a, b) => a === b || (!!DEF[a].group && DEF[a].group === DEF[b]
 export const countOf = (team, type) => G.buildings.filter(b => b.team === team && !b.dead && sameKind(b.type, type)).length;
 // Monumento já em obra/pronto do time: os outros dois somem do menu (e voltam se ele cair ou a obra for cancelada)
 export const hiddenMon = (team, type) => !!DEF[type].group && countOf(team, type) > 0 && !G.buildings.some(b => b.team === team && !b.dead && b.type === type);
+// Pré-requisito de construção (`req`): só vale ter o prédio PRONTO (obra não conta). Só barra construir de novo: o que já existe segue funcionando. '' = livre. Debug construções fica fora.
+const NOUN = { barracks: 'Quartel', stable: 'Estábulo', blacksmith: 'Ferreiro', citadel: 'Cidadela' };
+export function reqText(team, type) {
+  const req = DEF[type].req;
+  if (!req || G.showcase) return '';
+  const miss = req.filter(t => !G.buildings.some(b => b.team === team && b.type === t && b.progress >= 1));
+  return miss.length ? `Precisa ${miss.length > 1 ? 'de ' + miss.map(t => NOUN[t]).join(' e ') : (miss[0] === 'citadel' ? 'da ' : 'do ') + NOUN[miss[0]]}` : '';
+}
 export const overMax = (team, type) => !!DEF[type].max && countOf(team, type) >= DEF[type].max;
 
 // Canto da construção centrada no ponto (wx, wy) do mundo
@@ -698,6 +709,11 @@ export function cityCost(team, t) {
 }
 
 // Onde se pesquisa: 'base' (Base/acampamento) ou o tipo do prédio (ex.: 'store')
+// Pré-requisito vindo do Ferreiro/Cantaria (`needsTech`: { tecnologia: nível }). '' = cumprido; senão o que falta
+export function needsTechText(team, info) {
+  for (const [t, lvl] of Object.entries(info.needsTech || {})) if ((G.tech[team][t] || 0) < lvl) return `Falta ${TECHS[t].name} ${lvl}`;
+  return '';
+}
 export const cityAt = (b, t) => CITY_TECHS[t].at === 'base' ? !!DEF[b.type].base : b.type === CITY_TECHS[t].at;
 // Já está sendo pesquisada em algum prédio do time?
 export const cityBusy = (team, t) => G.buildings.some(o => o.team === team && !o.dead && inOwnQueue(o, 'city', t));
@@ -706,6 +722,7 @@ export function startCity(b, t) {
   if (!info || !cityAt(b, t) || b.progress < 1 || b.advancing || b.cityResearch || b.research || cityDone(b.team, t) || cityBusy(b.team, t)) return false;
   if (ageLock(b.team, info.age)) return false;
   if (info.needs && !cityDone(b.team, info.needs)) return false;
+  if (needsTechText(b.team, info)) return false;
   const cost = cityCost(b.team, t);
   if (!canAfford(cost, b.team)) return false;
   pay(cost, b.team);
