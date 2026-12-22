@@ -259,7 +259,7 @@ function olharPoses() {
 // com nome e versão. Só entra desenho que foi publicado ou que ele pediu para guardar; ajuste pequeno não conta.
 // Para guardar um: mantenha a função de desenho antiga, chamada por `b.look` em render/buildings.js, e some uma linha.
 const ANTIGOS = [
-  { tipo: 'keep', look: 'caixas', nome: 'Castelo de blocos', versao: 'até a v0.105.0' },
+  { tipo: 'keep', look: 'caixas', nome: 'Castelo de blocos', versao: 'até a v0.107.0' },
   { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
 ];
 const D_ANTIGOS = [38, 47];   // fileiras à frente dos prédios: Azul e Vermelho
