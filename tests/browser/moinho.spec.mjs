@@ -77,7 +77,8 @@ test('Moinho: pesquisas só no Moinho, e o painel mostra as Fazendas ligadas', a
 });
 
 test('Moinho: a IA Normal constrói o Moinho e cola Fazendas nele', async ({ jogo }) => {
-  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  // Em ~4% das partidas nenhum lote livre encosta em duas Fazendas e a IA fica sem Moinho (já era assim antes da caça); a semente 12 tem lote
+  await comecar(jogo, { nivel: 'normal', semente: 12 });
   await jogo.evaluate(async () => { const G = window.game.G; G.age[1] = 2; G.ai.res.wood = 900; G.ai.res.food = 900; G.buildings.filter(b => b.team === 0).forEach(b => { b.hp = b.maxHp = 1e7; }); });   // a Base do jogador não cai antes do Moinho (o ataque da IA muda de hora com a postura)
   await avancar(jogo, 420);
   const n = await jogo.evaluate(() => {

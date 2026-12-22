@@ -127,5 +127,6 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
 
 - "Aldeão não alcança a mina do meio": não foi reproduzido; aguardando o usuário descrever o que acontece.
 - IA acumulando recursos: falta uma etapa de balanceamento.
+- IA sem Moinho em ~4% das partidas (3/80 na v0.93.0, 4/80 na v0.94.0): `millBestSpot` exige lote livre encostado em ≥ 2 Fazendas e às vezes não há nenhum.
 - Playtest 0.19.5: balanceamento do Fácil validado só por simulação; falta uma partida humana até a Era III.
 - Correção das linhas no zoom de pinça: o usuário nunca confirmou.
