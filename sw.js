@@ -42,6 +42,7 @@ const ARQUIVOS = [
   'js/render/castle-art.js',
   'js/render/homes-art.js',
   'js/render/works-art.js',
+  'js/render/trade-art.js',
   'js/render/cache.js',
   'js/render/draw.js',
   'js/render/flora.js',

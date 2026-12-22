@@ -11,8 +11,8 @@ import { BOARD, PLANK, SHINGLE, crate, door, front, kit, lash, planks, ridge, sa
 
 // Chão por era: terra que some na grama (II e III), calçada de pedra (IV e V)
 const base = era => { if (era === 2) soil(1.02); else if (era === 3) soil(1.02, { c: '#8a7a58' }); else if (era === 4) pad(0.95, '#a39a86', 0.36, 1.2); else { pad(0.95, '#a3997c', 0.36, 1.2); pad(0.89, '#c9bd9c', 0.33); } };
-const roofOf = era => [0, 0, SHINGLE, TILE, SLATE, SLATE][era];
-const ring = (M, y, c, w) => pen(Array.from({ length: 13 }, (_, i) => M(lerp(-M.a, M.a, i / 12), y)), c, w);
+export const roofOf = era => [0, 0, SHINGLE, TILE, SLATE, SLATE][era];
+export const ring = (M, y, c, w) => pen(Array.from({ length: 13 }, (_, i) => M(lerp(-M.a, M.a, i / 12), y)), c, w);
 
 // ================================================================ MOINHO
 export const drawMillArt = (b, era, tier) => scene(b, () => mill(kit(b), era, tier));
@@ -150,22 +150,12 @@ export const drawMineArt = (b, era) => scene(b, () => mine(kit(b), era, b.ore ==
 function mine({ team, dark, clock }, era, grey) {
   soil(0.56, { c: grey ? '#7d7460' : '#80663f', bits: 8 });
   const ROCK = grey ? '#a5a096' : '#94806a', S = era === 5 ? HONEY : GRAY;
-  // morro: pedras encaixadas, da mais funda para a da frente, cada uma com topo claro e lado na sombra
-  const mass = (x, y, w, h, c, v = 0) => {
-    const [a, g] = P(x, y), at = ([u, k]) => [a + u * w, g + k * h], j = (u, k) => [u + Math.sin(u * 9 + k * 7 + v) * 0.05, k + Math.cos(u * 8 + v * 2) * 0.04];
-    const side = [[-1, 0.02], [-1.02, -0.26], [-0.86, -0.46], [-0.82, -0.66], [-0.52, -0.8], [-0.36, -0.96], [0.04, -1.02], [0.3, -0.9], [0.56, -0.82], [0.7, -0.58], [0.92, -0.44], [1.02, -0.14], [0.98, 0.06], [0.5, 0.18], [0, 0.2], [-0.6, 0.16]].map(([u, k]) => at(j(u, k)));
-    shape(side, c, () => {
-      shape([[0.3, -1.1], [0.2, -0.72], [0.42, -0.5], [0.26, -0.2], [0.4, 0.3], [1.3, 0.3], [1.3, -1.1]].map(at), tone(c, 0.78), null, 0);
-      shape([[0.7, -0.6], [0.6, -0.34], [0.78, -0.1], [0.7, 0.3], [1.3, 0.3], [1.3, -0.7]].map(at), tone(c, 0.64), null, 0);
-      shape([[-0.84, -0.7], [-0.5, -0.6], [-0.3, -0.72], [0.02, -0.66], [0.2, -0.76], [0.34, -1.1], [-0.6, -1.1]].map(at), tone(c, 1.24), null, 0);
-      if (near) for (const l of [[[-0.8, -0.44], [-0.56, -0.38], [-0.5, -0.2]], [[0.2, -0.72], [0.42, -0.5], [0.26, -0.2]], [[-0.3, -0.72], [-0.24, -0.56]]]) pen(l.map(at), 'rgba(40,24,20,.42)', 1);
-    }, 1.8);
-  };
+  // morro: pedras encaixadas, da mais funda para a da frente
   mass(0.1, -0.4, 13, 24, tone(ROCK, 0.92), 1); mass(-0.36, -0.12, 12, 21, tone(ROCK, 0.96), 2);
   const flagAt = P(-0.14, -0.14, 29); pennant(flagAt, 14, 14, team, dark, era >= 4, clock);
   mass(-0.12, -0.12, 19, 33, ROCK, 3); mass(0.26, -0.22, 12, 20, tone(ROCK, 1.03), 4); mass(0.38, 0.02, 7.5, 10, tone(ROCK, 0.98), 5);
   // veio à mostra: pepitas de tamanhos diferentes, saindo de uma fenda
-  const lump = (x, y, h, r) => { const p = P(x, y, h); if (grey) { rock(p[0], p[1], r * 1.25, '#d3cec2'); return; } oval(p[0], p[1], r, r * 0.82, '#e8b02c', 1.4); oval(p[0] - r * 0.3, p[1] - r * 0.3, r * 0.42, r * 0.3, '#ffe88f'); oval(p[0] + r * 0.4, p[1] + r * 0.3, r * 0.36, r * 0.26, '#b97d18'); };
+  const lump = ore(grey);
   pen([P(0.13, -0.18, 21), P(0.19, -0.15, 16), P(0.27, -0.14, 13), P(0.3, -0.1, 6)], 'rgba(34,20,16,.65)', 2.4);
   lump(0.2, -0.15, 15.4, 1.7); lump(0.15, -0.17, 19, 2.6); lump(0.3, -0.1, 9.4, 3.2); lump(0.36, -0.07, 6, 1.9);
   // boca do túnel, virada para a esquerda, com escoras ou arco de pedra
@@ -183,8 +173,7 @@ function mine({ team, dark, clock }, era, grey) {
   }
   if (era >= 4) bush(...P(-0.5, -0.04), 2.8);
   // trilho e carrinho cheio, saindo do túnel: as rodas correm em cima dos trilhos
-  const cx = -0.03; for (let i = 0; i < 6; i++) beam([P(cx - 0.15, y + 0.04 + i * 0.09, 0), P(cx + 0.15, y + 0.04 + i * 0.09, 0)], 1.2, BOARD);
-  for (const d of [-RAIL, RAIL]) { pen([P(cx + d, y + 0.01, 1), P(cx + d, 0.62, 1)], OUT, 2.2); pen([P(cx + d, y + 0.01, 1.3), P(cx + d, 0.62, 1.3)], '#a3a9b2', 1.2); }
+  const cx = -0.03; tracks(cx, y + 0.01, 0.62);
   cart(cx, 0.43, lump);
   lump(0.42, 0.24, 1, 2); lump(0.33, 0.33, 1, 1.5);
 }
@@ -193,9 +182,27 @@ function porch(m, M, h, c) {
   shape([a, b, back[1], back[0]], c, () => { for (let k = 1; k < 3; k++) pen([[lerp(a[0], back[0][0], k / 3), lerp(a[1], back[0][1], k / 3)], [lerp(b[0], back[1][0], k / 3), lerp(b[1], back[1][1], k / 3)]], 'rgba(36,18,16,.4)', 0.8); for (let i = 1; i < 6; i++) pen([M(m - 12 + i * 4, h - 2), M(m - 9 + i * 3, h + up)], 'rgba(36,18,16,.3)', 0.7); }, 1.6);
   pen([a, b], tone(c, 1.25), 1.2);
 }
+// Pedra grande, com topo claro e lado na sombra
+export const mass = (x, y, w, h, c, v = 0) => {
+  const [a, g] = P(x, y), at = ([u, k]) => [a + u * w, g + k * h], j = (u, k) => [u + Math.sin(u * 9 + k * 7 + v) * 0.05, k + Math.cos(u * 8 + v * 2) * 0.04];
+  const side = [[-1, 0.02], [-1.02, -0.26], [-0.86, -0.46], [-0.82, -0.66], [-0.52, -0.8], [-0.36, -0.96], [0.04, -1.02], [0.3, -0.9], [0.56, -0.82], [0.7, -0.58], [0.92, -0.44], [1.02, -0.14], [0.98, 0.06], [0.5, 0.18], [0, 0.2], [-0.6, 0.16]].map(([u, k]) => at(j(u, k)));
+  shape(side, c, () => {
+    shape([[0.3, -1.1], [0.2, -0.72], [0.42, -0.5], [0.26, -0.2], [0.4, 0.3], [1.3, 0.3], [1.3, -1.1]].map(at), tone(c, 0.78), null, 0);
+    shape([[0.7, -0.6], [0.6, -0.34], [0.78, -0.1], [0.7, 0.3], [1.3, 0.3], [1.3, -0.7]].map(at), tone(c, 0.64), null, 0);
+    shape([[-0.84, -0.7], [-0.5, -0.6], [-0.3, -0.72], [0.02, -0.66], [0.2, -0.76], [0.34, -1.1], [-0.6, -1.1]].map(at), tone(c, 1.24), null, 0);
+    if (near) for (const l of [[[-0.8, -0.44], [-0.56, -0.38], [-0.5, -0.2]], [[0.2, -0.72], [0.42, -0.5], [0.26, -0.2]], [[-0.3, -0.72], [-0.24, -0.56]]]) pen(l.map(at), 'rgba(40,24,20,.42)', 1);
+  }, 1.8);
+};
+// Minério: pepita de ouro ou pedra clara
+export const ore = grey => (x, y, h, r) => { const p = P(x, y, h); if (grey) { rock(p[0], p[1], r * 1.25, '#d3cec2'); return; } oval(p[0], p[1], r, r * 0.82, '#e8b02c', 1.4); oval(p[0] - r * 0.3, p[1] - r * 0.3, r * 0.42, r * 0.3, '#ffe88f'); oval(p[0] + r * 0.4, p[1] + r * 0.3, r * 0.36, r * 0.26, '#b97d18'); };
+// Trilho ao longo de y
+export function tracks(cx, y0, y1) {
+  for (let y = y0 + 0.03; y < y1 - 0.02; y += 0.09) beam([P(cx - 0.15, y, 0), P(cx + 0.15, y, 0)], 1.2, BOARD);
+  for (const d of [-RAIL, RAIL]) { pen([P(cx + d, y0, 1), P(cx + d, y1, 1)], OUT, 2.2); pen([P(cx + d, y0, 1.3), P(cx + d, y1, 1.3)], '#a3a9b2', 1.2); }
+}
 const RAIL = 0.095;   // meia bitola
 // Caçamba aberta, mais larga em cima, com as 4 paredes: fundo, carga dentro, frente e borda por último
-function cart(x, y, lump) {
+export function cart(x, y, lump) {
   const wd = '#96673e', iron = '#7b818a', h0 = 4.6, h1 = 11, at = (u, v, k, h) => P(x + u * lerp(0.095, 0.135, k), y + v * lerp(0.1, 0.145, k), h);
   const wheel = (u, v) => {   // roda de pé, virada para o lado, apoiada no trilho
     const o = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => i * Math.PI / 6), disc = (r, d) => o.map(a => P(x + u * RAIL + d, y + v * 0.075 + Math.cos(a) * r / EDGE_PX, 3.7 + Math.sin(a) * r));
