@@ -181,9 +181,9 @@ function mine({ team, dark, clock }, era, grey) {
     shape(arch(M, m, 11.8, 0, 15), '#1c1210', () => { const p = M(m + 1, 2); oval(p[0], p[1], 6, 4, 'rgba(255,160,70,.13)'); }, 1);
     shape([M(m - 1.8, 14.4), M(m - 2.6, 19.4), M(m + 2.6, 19.4), M(m + 1.8, 14.4)], era === 5 ? GOLD : tone(S, 1.22), null, 1.2);
   }
-  // trilho e carrinho cheio, saindo do túnel
-  const cx = -0.03; for (let i = 0; i < 5; i++) beam([P(cx - 0.13, y + 0.05 + i * 0.09, 0.3), P(cx + 0.13, y + 0.05 + i * 0.09, 0.3)], 1, BOARD);
-  for (const d of [-0.08, 0.08]) pen([P(cx + d, y + 0.02, 1), P(cx + d, 0.56, 1)], '#5f646c', 1.2);
+  // trilho e carrinho cheio, saindo do túnel: as rodas correm em cima dos trilhos
+  const cx = -0.03; for (let i = 0; i < 6; i++) beam([P(cx - 0.15, y + 0.04 + i * 0.09, 0), P(cx + 0.15, y + 0.04 + i * 0.09, 0)], 1.2, BOARD);
+  for (const d of [-RAIL, RAIL]) { pen([P(cx + d, y + 0.01, 1), P(cx + d, 0.62, 1)], OUT, 2.2); pen([P(cx + d, y + 0.01, 1.3), P(cx + d, 0.62, 1.3)], '#a3a9b2', 1.2); }
   cart(cx, 0.43, lump);
   lump(0.42, 0.24, 1, 2); lump(0.33, 0.33, 1, 1.5); if (era >= 4) bush(...P(-0.52, 0.06), 2.8);
 }
@@ -192,10 +192,24 @@ function porch(m, M, h, c) {
   shape([a, b, back[1], back[0]], c, () => { for (let k = 1; k < 3; k++) pen([[lerp(a[0], back[0][0], k / 3), lerp(a[1], back[0][1], k / 3)], [lerp(b[0], back[1][0], k / 3), lerp(b[1], back[1][1], k / 3)]], 'rgba(36,18,16,.4)', 0.8); for (let i = 1; i < 6; i++) pen([M(m - 12 + i * 4, h - 2), M(m - 9 + i * 3, h + up)], 'rgba(36,18,16,.3)', 0.7); }, 1.6);
   pen([a, b], tone(c, 1.25), 1.2);
 }
+const RAIL = 0.095;   // meia bitola
+// Caçamba aberta, mais larga em cima, com as 4 paredes: fundo, carga dentro, frente e borda por último
 function cart(x, y, lump) {
-  const w = 0.105, d = 0.1;
-  for (const [i, j] of [[-0.6, -0.5], [0.6, -0.5]]) { const p = P(x + w * i, y + d * j, 1.8); oval(p[0], p[1], 1.8, 1.8, '#4a4e56', 1); }
-  for (const M of [face('R', y - d, y + d, x + w), face('L', x - w, x + w, y + d)]) wallFace(M, 2.2, 7, '#8a5f3a', () => { pen([M(0, 4.6), M(M.len, 4.6)], 'rgba(40,20,10,.5)', 0.8); pen([M(0, 6.5), M(M.len, 6.5)], '#6b7078', 1.3); }, 1.5);
-  for (const [i, j, r] of [[-0.04, -0.05, 2], [0.05, -0.03, 1.9], [0, 0.04, 2.3]]) lump(x + i, y + j, 7.6, r);
-  for (const i of [-0.6, 0.6]) { const p = P(x + w * i, y + d * 1.05, 1.8); oval(p[0], p[1], 1.9, 1.9, '#5b6068', 1.1); oval(p[0], p[1], 0.6, 0.6, '#c9ccd2'); }
+  const wd = '#96673e', iron = '#7b818a', h0 = 4.6, h1 = 11, at = (u, v, k, h) => P(x + u * lerp(0.095, 0.135, k), y + v * lerp(0.1, 0.145, k), h);
+  const wheel = (u, v) => {   // roda de pé, virada para o lado, apoiada no trilho
+    const o = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => i * Math.PI / 6), disc = (r, d) => o.map(a => P(x + u * RAIL + d, y + v * 0.075 + Math.cos(a) * r / EDGE_PX, 3.7 + Math.sin(a) * r));
+    shape(disc(2.5, -0.02), '#3c4048', null, 1.2); shape(disc(2.5, 0.015), '#737983', null, 1); shape(disc(0.9, 0.02), '#d3d7dd', null, 0);
+  };
+  wheel(-1, -1); wheel(-1, 1);
+  const box = (k, h) => [at(-1, -1, k, h), at(1, -1, k, h), at(1, 1, k, h), at(-1, 1, k, h)], lo = box(0, h0), hi = box(1, h1);
+  // paredes do fundo, vistas por dentro
+  shape([lo[0], lo[1], hi[1], hi[0]], tone(wd, 0.62), null, 1.2); shape([lo[0], lo[3], hi[3], hi[0]], tone(wd, 0.5), null, 1.2);
+  pen([hi[3], hi[0], hi[1]], OUT, 2.4); pen([hi[3], hi[0], hi[1]], iron, 1.3);
+  for (const [i, j, r] of [[-0.045, -0.055, 1.9], [0.05, -0.045, 1.8], [-0.04, 0.045, 1.9], [0.035, 0.03, 2.3]]) lump(x + i, y + j, 10.4, r);
+  // paredes da frente, com tábuas e cantoneiras
+  const wall = (a, b, c, d, side) => shape([a, b, c, d], tone(wd, side === 'L' ? lit('L') : lit('R')), () => { for (const k of [0.36, 0.7]) pen([[lerp(a[0], d[0], k), lerp(a[1], d[1], k)], [lerp(b[0], c[0], k), lerp(b[1], c[1], k)]], 'rgba(40,20,10,.5)', 0.7); }, 1.3);
+  wheel(1, -1); wheel(1, 1);
+  wall(lo[1], lo[2], hi[2], hi[1], 'R'); wall(lo[3], lo[2], hi[2], hi[3], 'L');
+  pen([lo[2], hi[2]], iron, 1.2);
+  pen([hi[3], hi[2], hi[1]], OUT, 2.8); pen([hi[3], hi[2], hi[1]], tone(iron, 1.25), 1.5);
 }
