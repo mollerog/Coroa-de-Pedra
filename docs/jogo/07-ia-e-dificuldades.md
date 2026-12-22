@@ -11,7 +11,7 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 
 - Treina aldeões até `maxVillagers` (para de treinar se estiver sob ataque e já tiver 4).
 - Faz Casa quando faltam 2 de população; Fazendas quando há menos de 3 arbustos por perto (cerca de 0,4 a 0,45 Fazenda por aldeão).
-- **Cidadela (v0.70.0):** só quem tem `elite` (Difícil 2, Fácil e Normal 0; Debug e Debug IAs 2). Guarda um lote 6×6 perto da Base assim que o Quartel existe (`AI.citadelLot`; no mapa 48 depois não cabe), constrói na Era IV depois de Campo (qualquer fase) e de Quartel e Estábulo prontos, com ouro ≥ 250 e pedra ≥ 300 (a pedra entra em `stoneShort`; o treino de tropas espera o ouro, nunca sob ataque), e treina Campeão e Cavaleiro real até `elite` de cada. Não pesquisa as melhorias.
+- **Cidadela (v0.70.0):** só quem tem `elite` (Difícil 2, Fácil e Normal 0; Debug e Debug IAs 2). Guarda um lote 6×6 perto da Base assim que o Quartel existe (`AI.citadelLot`; no mapa 48 depois não cabe), constrói na Era IV depois de Campo (qualquer fase) e de Quartel e Estábulo prontos, com ouro ≥ 250 e pedra ≥ 300 (a pedra entra em `stoneShort`; o treino de tropas espera o ouro, nunca sob ataque), e treina Campeão e Cavaleiro real até `elite` de cada. Pesquisa Couraça de elite e Lâminas de elite.
 - **Monumento (v0.86.0):** só quem tem `elite` (Difícil e Debug). Guarda um lote 6×6 na Era IV (`AI.monLot`, depois do da Cidadela), constrói 1 na Era V com a Cidadela pronta, quando paga os 4 recursos (o treino espera se já tem ≥ 8 em casa e nunca sob ataque). Escolhe pelo perfil: Agressiva faz o da Guerra, as demais o da Abundância (o do Saber a IA não faz). Pesquisa as 3 melhorias em ordem, uma de cada vez, pela fila de pesquisas comum. Ataque: o Monumento do jogador é conhecido desde a fundação (aparece no minimapa) e a IA o prefere como alvo da incursão (−80 na distância). Medido: na prática a IA quase não chega à Era V em 40 min, então raramente aparece.
 - **Achar lote da IA (v0.86.0):** `findBuildSpot` só escolhe lote alcançável a pé por um aldeão (antes, uma Casa podia ficar numa fundação sem caminho e parar a população).
 - Quartel com `barracksAt` aldeões; Campo de arqueiros com `barracksAt + 1` aldeões (Fácil: `+ 4`) e Quartel pronto; Estábulo depois (ou antes, se você estiver cheio de arqueiros e ela reage); Ferreiro (só se `maxTech` > 0); 2º Quartel com `secondBarracksAt` aldeões; Capela e Oficina de cerco quando a era e a dificuldade permitem.
@@ -52,7 +52,7 @@ Nunca passa de `maxAge` e não avança sob ataque.
 | | Fácil | Normal | Difícil |
 |---|---|---|---|
 | Ferreiro | não usa | até nível 1 | até nível 3 |
-| Cidade | só Arado | Carrinho, Arado, Machado, Mineração, Seteiras, Serra, Poço escorado, Treino de recrutas, Ferraduras, Ervas, Lança longa, Rotação | tudo do Normal + Carroça, Arco longo, Barda, Contrapeso |
+| Cidade | só Arado | Carrinho, Arado, Machado, Mineração, Seteiras, Serra, Poço escorado, Treino de recrutas, Ferraduras, Ervas, Lança longa, Rotação | tudo do Normal + Carroça, Arco longo, Barda, Contrapeso, Couraça de elite, Lâminas de elite |
 
 A IA só faz a **Oficina de cantaria** no Debug IAs (onde ela faz torres), na Era III, depois da Capela e já com uma Torre/Balista e pedra de sobra. Pesquisa Alvenaria reforçada até o nível 1 (Normal) ou 2 (Difícil) e, no Difícil, a Argamassa rápida.
 
@@ -63,6 +63,7 @@ No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gasta
 ## Exército
 
 - Começa a treinar tropas com `armyAt` aldeões (ou na hora, se atacada). Teto em casa: o suficiente para o próximo ataque mais quem fica, até `maxArmy`.
+- **Juntando para a próxima era:** para de treinar tropas quando já tem `ageGuard` soldados em casa (Fácil 2, Normal e Difícil 6) e guarda o recurso. Sob ataque volta a treinar.
 - **Reação (`counter`):** a cada 20 s sorteia se vai treinar o que vence o tipo mais comum do seu exército (pelo que ela viu): contra Lanceiro → Arqueiro; contra Arqueiro → Cavaleiro; contra Cavaleiro, Arqueiro a cavalo → Cavaleiro; contra Lanceiro a cavalo → Lanceiro.
 - Sem reagir: o Quartel faz Lanceiro (na Era III+, 40% Espadachim se tem ouro; Fácil só Lanceiro) e o Campo faz Arqueiro (na Era III+, 45% Besteiro; na Era V, metade Arcabuzeiro; Fácil só Arqueiro). O Campo espera enquanto atiradores passam de 45% do exército (com 6+ tropas). No Estábulo: Fácil só Cavaleiro; Normal e Difícil sorteiam Lanceiro a cavalo (30%, Era IV+) e Arqueiro a cavalo (35%, Era III+), senão Cavaleiro.
 - **Sacerdote:** só o Difícil (e os modos de teste) faz o Templo, na Era IV, com Capela pronta e depois de começar a Cidadela; mantém `priests` (1) com pelo menos 6 tropas. Ele acompanha o ataque grande. Pesquisa Devoção se já viu um Sacerdote seu, e Fervor.
@@ -110,6 +111,7 @@ Valores de `DIFFICULTY` em `js/config.js`. Os modos Debug, Debug Infinity e Debu
 | `scoutRebuy` | 240 | 120 | 60 |
 | `secondBarracksAt` | 99 | 99 | 14 |
 | `maxArmy` | 8 | 14 | 34 |
+| `ageGuard` | 2 | 6 | 6 |
 | `counter` | 0 | 0,6 | 0,9 |
 | `maxTech` | 0 | 1 | 3 |
 | `maxAge` | 3 | 4 | 5 |
@@ -139,6 +141,7 @@ O que cada campo quer dizer:
 | `scouts` / `rescout` / `scoutRebuy` | Exploradores mantidos / intervalo para espiar de novo / espera para repor |
 | `secondBarracksAt` | aldeões para o 2º Quartel (99 = nunca) |
 | `maxArmy` | maior exército que junta |
+| `ageGuard` | soldados em casa antes de parar de treinar para juntar a próxima era |
 | `counter` | chance de treinar o contra do seu exército |
 | `maxTech` | nível máximo no Ferreiro |
 | `maxAge` | era máxima |

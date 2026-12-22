@@ -482,6 +482,7 @@ function manageBuildings(ctx) {
 const ECO_TECHS = ['wheelbarrow', 'plow', 'axe', 'mining'];
 // Pacote B: Normal faz as da Era III; Difícil também Carroça e Arco longo
 const B_TECHS = ['arrowslits', 'bowsaw', 'shaft', 'drill', 'horseshoe', 'herbs', 'longspear', 'rotation'], B_LATE = ['millstone', 'windmill', 'pitsaw', 'hydrosaw', 'galleries', 'richvein', 'cart', 'longbow', 'barding', 'counterweight', 'mortar'];
+const ELITE_TECHS = ['elitearmor', 'eliteblades'];   // Cidadela: só quem treina elites (`elite`)
 function economy(ctx) {
   const { d, villagers, buildings, center } = ctx, ai = AI;
   if (ageOf(ME) < 2 || !villagers.length) return;
@@ -498,7 +499,7 @@ function economy(ctx) {
   const ups = !easy && G.spectate && d.towers && d.maxTech ? Object.entries(TOWER_UP).filter(([ty]) => buildings.filter(b => b.type === ty && b.progress >= 1).length >= 2).flatMap(([, t]) => t.techs) : [];
   // Templo: Devoção se já viu Sacerdote seu; depois Fervor
   const faith = d.priests ? [...(ai.sawPriest ? ['devotion', 'devotion2'] : []), 'fervor'] : [];
-  const list = easy ? ['plow'] : [...ECO_TECHS, ...faith, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
+  const list = easy ? ['plow'] : [...ECO_TECHS, ...faith, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(d.elite ? ELITE_TECHS : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
   for (const t of list) {
     if (cityDone(ME, t) || cityBusy(ME, t)) continue;
     const info = CITY_TECHS[t];
@@ -725,8 +726,8 @@ function trainUnits(ctx, underAttack) {
   if (!underAttack && citadelWanted(ctx) && ctx.homeArmy.length >= 4 && (AI.res.gold || 0) < BUILDINGS.citadel.cost.gold + 100) return;
   // Monumento querido e ainda sem recursos: segura o treino (com exército já grande, nunca sob ataque)
   if (!underAttack && monumentWanted(ctx) && ctx.homeArmy.length >= 8 && !canAfford(BUILDINGS[monumentType()].cost, ME)) return;
-  // Juntando comida/ouro para a Era II: segura o exército (se já tiver um pouco)
-  if (ctx.wantAge && !underAttack && ctx.homeArmy.length >= 2) return;
+  // Juntando recursos para a próxima era: segura o treino depois de ter `ageGuard` soldados em casa
+  if (ctx.wantAge && !underAttack && ctx.homeArmy.length >= d.ageGuard) return;
   const wanted = counterPick(d);
   for (const b of buildings) {
     if (b.progress < 1 || b.queue.length >= 1 || !['barracks', 'archery', 'stable'].includes(b.type)) continue;
