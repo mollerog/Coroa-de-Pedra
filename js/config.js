@@ -104,6 +104,7 @@ export const FAR_GATHER_RADIUS = 26;
 //   maxTech          = até que nível pesquisa no Ferreiro (0 = não pesquisa)
 //   maxAge           = até que era ele avança
 //   healers          = quantos monges ele mantém (precisa de Capela)
+//   priests          = quantos Sacerdotes ele mantém (Era IV: constrói o Templo; ausente = não usa)
 //   siege            = quantas máquinas de cerco ele mantém
 // ---------------------------------------------------------------------
 // Onda travada: atacante que fica RAID_STUCK s sem chegar mais perto da sua
@@ -113,17 +114,17 @@ export const DEBUG_SPEED = 10;   // Debug Infinity: quanto mais rápido o jogado
 export const DIFFICULTY = {
   easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, courage: 1.6, rest: 300, sendMax: 5, keepFrac: 0.4, probeSize: 2, probeAfter: 240, restless: 360, harass: 0, harassGap: 999, opportunist: 0, retreatAt: 0.7, warn: 30, scouts: 1, rescout: 150, scoutRebuy: 240, secondBarracksAt: 99, maxArmy: 8, counter: 0, maxTech: 0, maxAge: 3, healers: 1, elite: 0, siege: 0 },
   normal: { name: 'Normal',  gatherBonus: 0.95, maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 4, attackGrowth: 2, courage: 1.2, rest: 180, sendMax: 12, keepFrac: 0.3, probeSize: 3, probeAfter: 150, restless: 300, harass: 3, harassGap: 240, opportunist: 0.8, retreatAt: 0.6, scouts: 1, rescout: 100, scoutRebuy: 120, secondBarracksAt: 99, maxArmy: 14, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, elite: 0, siege: 2 },
-  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, siege: 3 },
+  hard:   { name: 'Difícil', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3 },
   // Debug: evolui como o Difícil (até a Era V, exército grande), mas nunca
   // sai para atacar; só defende a própria base. Para testar o jogo.
-  debug:  { name: 'Debug',   gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, siege: 3, noAttack: true },
+  debug:  { name: 'Debug',   gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, noAttack: true },
   // Debug Infinity: igual ao Debug, e o jogador tem recursos sem fim e faz tudo 10× mais rápido
   // (era, pesquisas, treino e obras). Só para testar.
-  infinity: { name: 'Debug Infinity', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, siege: 3, noAttack: true, infinite: true },
+  infinity: { name: 'Debug Infinity', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, noAttack: true, infinite: true },
   // Debug mestre: a IA joga como no Difícil, e o jogador escolhe ao começar quais trapaças valem (CHEATS)
-  master: { name: 'Debug mestre', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, siege: 3, master: true },
+  master: { name: 'Debug mestre', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, master: true },
   // Debug IAs: só o cartão. A partida usa a dificuldade escolhida para cada lado (Azul e Vermelho)
-  spectate: { name: 'Debug IAs', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, siege: 3, spectate: true },
+  spectate: { name: 'Debug IAs', gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, spectate: true },
 };
 // Debug construções: vitrine com todos os prédios (Azul x Vermelho), sem IA e sem save (js/showcase.js)
 DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug construções', showcase: true };
@@ -239,7 +240,10 @@ export const UNITS = {
 // alvo do que ele; recua de corpo a corpo a menos de flee casas, a não ser que falte menos de finish s para converter.
 // spare: a tropa em luta automática poupa quem está sendo convertido com a vida nesta fração ou menos
 // (medido: 0 = a tropa mata o alvo antes, quase nenhuma conversão; 1 = o alvo bate de graça por tempo demais).
-export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20, look: 11, guard: 8, flee: 3, finish: 3, spare: 0.5 };
+// Pesquisas do Templo: fervor = tempo × 0,75 para quem converte; devotion = tempo × 1,5 e × 2 (I e II) nas unidades de quem pesquisou.
+// Terra consagrada: unidade a até ground casas do próprio Templo ou Capela pronta: tempo × holy. Tudo se multiplica (convertTime em conversao.js).
+export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20, look: 11, guard: 8, flee: 3, finish: 3, spare: 0.5,
+  fervor: 0.75, devotion: [1, 1.5, 2], ground: 8, holy: 2 };
 // Quem o Sacerdote converte sozinho (u.convClass; sem ela = Livre). types: null = qualquer um, menos aldeão
 export const CONVERT_CLASSES = {
   free:     { name: 'Livre',     icon: 'priest',   types: null, tip: 'a unidade mais cara por perto, nunca aldeão' },
@@ -250,7 +254,7 @@ export const CONVERT_CLASSES = {
   villager: { name: 'Aldeões',   icon: 'villager', types: ['villager'], tip: 'só Aldeões' },
 };
 // Segundos para um Sacerdote sozinho converter a unidade t agora
-export const convertTime = t => (CONVERT.base + Object.values(UNITS[t.type].cost).reduce((a, b) => a + b, 0) / CONVERT.per) * (t.hp < t.maxHp * 0.5 ? CONVERT.hurt : 1);
+export const baseConvertTime = t => (CONVERT.base + Object.values(UNITS[t.type].cost).reduce((a, b) => a + b, 0) / CONVERT.per) * (t.hp < t.maxHp * 0.5 ? CONVERT.hurt : 1);
 
 // ---------------------------------------------------------------------
 // Pesquisas do Ferreiro (3 níveis cada; o 3º na Era IV). Valem só para o time que pesquisou.
@@ -424,6 +428,12 @@ export const CITY_TECHS = {
     desc: 'Campeão e Cavaleiro real com +25% de vida (os que já existem também).' },
   eliteblades: { name: 'Lâminas de elite', short: 'Lâminas', at: 'citadel', icon: 'eliteblades', age: 5, time: 50, cost: { food: 300, gold: 350 }, needs: 'elitearmor',
     desc: 'Campeão e Cavaleiro real com +20% de dano (e de carga).' },
+  fervor: { name: 'Fervor', short: 'Fervor', at: 'temple', icon: 'fervor', age: 4, time: 40, cost: { food: 200, gold: 200 },
+    desc: 'Seus Sacerdotes convertem em 25% menos tempo.' },
+  devotion: { name: 'Devoção', short: 'Devoção', at: 'temple', icon: 'devotion', age: 4, time: 45, cost: { food: 250, gold: 150 },
+    desc: 'Protege o seu exército: converter uma unidade sua leva 50% mais tempo.' },
+  devotion2: { name: 'Devoção II', short: 'Devoção II', at: 'temple', icon: 'devotion2', age: 5, time: 60, cost: { food: 400, gold: 300 }, needs: 'devotion',
+    desc: 'Converter uma unidade sua leva o dobro do tempo (no total).' },
   copyist: { name: 'Copistas', short: 'Copistas', at: 'library', icon: 'copyist', age: 3, time: 35, cost: { wood: 150, gold: 100 },
     desc: 'Pesquisas dos seus prédios e avanço de era 15% mais rápidos.' },
   copyist2: { name: 'Copistas II', short: 'Copistas II', at: 'library', icon: 'copyist2', age: 4, time: 50, cost: { wood: 250, gold: 150 }, needs: 'copyist',
@@ -512,9 +522,9 @@ export const AGES = [
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 800, stone: 300, gold: 300 }, time: 65,
     base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Espadachim, Besteiro, Estábulo/Cavaleiro e Arqueiro a cavalo, Capela/Monge, Biblioteca, Oficina de cantaria, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, novas pesquisas e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 1200, wood: 500, stone: 500, gold: 500 }, time: 90,
-    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Cidadela e Campeão, Lanceiro a cavalo, Oficina de cerco/Catapulta, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
+    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Cidadela e Campeão, Templo e Sacerdote, Lanceiro a cavalo, Oficina de cerco/Catapulta, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 2000, wood: 800, stone: 800, gold: 800 }, time: 115,
-    base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda, Arcabuzeiro, Cavaleiro real e Contrapeso' },
+    base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda, Arcabuzeiro, Cavaleiro real, Contrapeso e Devoção II' },
 ];
 export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 esperando (a fila paga ao entrar)
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
@@ -558,8 +568,8 @@ export const BUILD_TIPS = {
   stable: 'Treina cavalaria: Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo.',
   blacksmith: 'Pesquisas de combate: ataque, flechas e armadura.',
   masonry: 'Melhora a vida de muralha, portões de pedra, Torre e Balista. Máximo 1.',
-  chapel: 'Treina o Monge e cura quem está perto e fora de combate.',
-  temple: 'Treina o Sacerdote, que converte inimigos para o seu time. Exige a Capela pronta.',
+  chapel: 'Treina o Monge e cura quem está perto e fora de combate. Perto dela (8 casas), converter uma unidade sua leva o dobro do tempo.',
+  temple: 'Treina o Sacerdote, que converte inimigos para o seu time, e pesquisa Devoção, que protege o seu exército da conversão. Exige a Capela pronta.',
   siege: 'Treina Catapulta e Bombarda. Precisa de Ferreiro pronto.',
   mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
   mon_guerra: 'Era V, só 1 Monumento por jogador. Tropas mais fortes e treino mais rápido; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',

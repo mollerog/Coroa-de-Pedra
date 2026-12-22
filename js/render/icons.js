@@ -149,6 +149,11 @@ function bookIcon(g) {
   g.strokeStyle = '#8a7a56'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(22, 58 + i * 10); g.lineTo(56, 65 + i * 10); g.moveTo(72, 65 + i * 10); g.lineTo(106, 58 + i * 10); g.stroke(); }
   g.fillStyle = '#f8f4e8'; g.strokeStyle = '#3d3d3d'; g.lineWidth = 3; g.beginPath(); g.moveTo(62, 90); g.lineTo(104, 22); g.lineTo(112, 28); g.lineTo(70, 98); g.closePath(); g.fill(); g.stroke();   // pena
 }
+function faithShield(g) {
+  g.fillStyle = '#6a3d8f'; g.strokeStyle = '#e7b53c'; g.lineWidth = 8;
+  g.beginPath(); g.moveTo(22, 24); g.lineTo(106, 24); g.lineTo(106, 66); g.quadraticCurveTo(106, 102, 64, 120); g.quadraticCurveTo(22, 102, 22, 66); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#f8f0d8'; g.fillRect(57, 36, 14, 66); g.fillRect(40, 52, 48, 14);
+}
 const ACTION_ICONS = {
   form_rect: g => formationIcon(g, grid(5, 3, 24, 40, 20, r => Math.min(r, 2))),
   form_line: g => formationIcon(g, grid(6, 2, 14, 54, 20)),
@@ -330,6 +335,18 @@ const ACTION_ICONS = {
     for (let y = 84; y > 30; y -= 8) { g.lineTo(60, y - 4); g.lineTo(52, y - 8); }
     g.closePath(); g.fill();
     g.fillStyle = '#6b6f73'; g.fillRect(30, 18, 68, 8);
+  },
+  // Templo: Fervor (chama dourada), Devoção (escudo com cruz; II ganha estrela)
+  fervor: g => {
+    g.fillStyle = '#d9572b'; g.beginPath(); g.moveTo(66, 8); g.bezierCurveTo(74, 40, 108, 54, 100, 90); g.bezierCurveTo(94, 116, 36, 120, 28, 88); g.bezierCurveTo(24, 64, 46, 58, 48, 36); g.bezierCurveTo(60, 44, 66, 30, 66, 8); g.closePath(); g.fill();
+    g.fillStyle = '#ffd65a'; g.beginPath(); g.moveTo(66, 48); g.bezierCurveTo(70, 68, 88, 74, 84, 94); g.bezierCurveTo(78, 112, 48, 112, 44, 92); g.bezierCurveTo(42, 78, 62, 72, 66, 48); g.closePath(); g.fill();
+  },
+  devotion: g => { faithShield(g); },
+  devotion2: g => {
+    faithShield(g);
+    g.fillStyle = '#e7b53c'; g.strokeStyle = '#7a5a12'; g.lineWidth = 3; g.beginPath();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? 8 : 18, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(102 + r * Math.cos(a), 26 + r * Math.sin(a)); }
+    g.closePath(); g.fill(); g.stroke();
   },
   // Copistas: livro aberto com pena (II: ganha uma estrela dourada)
   copyist: g => { bookIcon(g); },

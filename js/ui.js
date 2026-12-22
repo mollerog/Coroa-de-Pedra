@@ -328,7 +328,7 @@ function readyActions(b, fix) {
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
   const list = BUILDINGS[b.type].train.filter(t => !UNITS[t].age || ageOf(0) >= UNITS[t].age - 1).map(t => {
     const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t);
-    return { id: 'train:' + t, icon: t, tile: true, label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].short || UNITS[t].name, locked: locked || (capped ? eliteText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short ? UNITS[t].name + ' · ' + UNITS[t].strong : UNITS[t].strong,
+    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' ? 'rtile' : '', label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].short || UNITS[t].name, locked: locked || (capped ? eliteText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short ? UNITS[t].name + ' · ' + UNITS[t].strong : UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
@@ -361,8 +361,8 @@ let armed = null;   // { b, until } — 1º toque em Derrubar
 function demolishTile(b) {
   const back = refundOf(b), wall = b.wall || b.gate, ok = armed && armed.b === b && performance.now() < armed.until;
   const pop = DEF[b.type].pop || 0, over = pop && popUsed() > popCap() - pop ? ` · −${pop} pop` : '';
-  return { id: 'demolish', icon: 'cancel', tile: true, cls: (ok ? 'main' : '') + (TOWER_UP[b.type] ? ' costw' : ''), label: ok ? 'Confirmar?' : 'Derrubar',
-    sub: (Object.keys(back).length ? 'devolve ' + costHtml(back) : wall ? 'abre passagem' : 'não devolve') + over,
+  return { id: 'demolish', icon: 'cancel', tile: true, cls: (ok ? 'main' : '') + (TOWER_UP[b.type] || b.type === 'temple' ? ' costw' : ''), label: ok ? 'Confirmar?' : 'Derrubar',
+    sub: (Object.keys(back).length ? (b.type === 'temple' ? '+' : 'devolve ') + costHtml(back) : wall ? 'abre passagem' : 'não devolve') + over,
     locked: underAttack(b) ? 'Sob ataque: espere o combate acabar para derrubar' : '',
     title: ok ? 'Toque de novo para derrubar' : `Derruba ${wall ? 'esta peça' : 'o prédio'} e devolve ${Math.round(DEMOLISH.refund * 100)}% do custo × vida${wall ? '' : ' (toque duas vezes)'} — tecla Delete${pop ? '. A população máxima cai ' + pop : ''}` };
 }

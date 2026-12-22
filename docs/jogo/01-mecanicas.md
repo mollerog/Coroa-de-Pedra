@@ -132,6 +132,7 @@ mínimo 1
 - **Retaguarda:** recua de inimigo corpo a corpo a menos de 3 casas (menos em ordem sua ou faltando menos de 3 s), não entra na briga para curar e volta ao posto ou retoma a marcha quando a luta acaba. Mover em combate é retirada: 5 s sem converter.
 - Tempo = **8 s + custo total da unidade ÷ 10** (Aldeão 13 s, Lanceiro 16 s, Cavaleiro 19 s, Catapulta 35 s). Alvo abaixo de 50% de vida: 30% menos. Sem sorteio.
 - Cada vez que o Sacerdote apanha, perde 25% do progresso. Alvo fora do alcance: a barra escorre e ele vai atrás. Alvo fora da vista: cancela.
+- **Proteção:** o tempo se multiplica: Devoção ×1,5, Devoção II ×2, **terra consagrada** (unidade a até 8 casas do próprio Templo ou Capela prontos) ×2. Fervor de quem converte: ×0,75. O círculo dourado aparece ao selecionar ou colocar Templo e Capela.
 - A unidade troca de time com a vida que tinha, mesmo com a população cheia. Depois o Sacerdote descansa **20 s**.
 - **Imunes:** Monge, Sacerdote, Explorador, Campeão, Cavaleiro real, Barco de pesca e toda construção.
 

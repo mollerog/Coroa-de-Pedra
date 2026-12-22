@@ -51,6 +51,8 @@ No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gasta
 - Começa a treinar tropas com `armyAt` aldeões (ou na hora, se atacada). Teto em casa: o suficiente para o próximo ataque mais quem fica, até `maxArmy`.
 - **Reação (`counter`):** a cada 20 s sorteia se vai treinar o que vence o tipo mais comum do seu exército (pelo que ela viu): contra Lanceiro → Arqueiro; contra Arqueiro → Cavaleiro; contra Cavaleiro, Arqueiro a cavalo → Cavaleiro; contra Lanceiro a cavalo → Lanceiro.
 - Sem reagir: o Quartel faz Lanceiro (na Era III+, 40% Espadachim se tem ouro; Fácil só Lanceiro) e o Campo faz Arqueiro (na Era III+, 45% Besteiro; na Era V, metade Arcabuzeiro; Fácil só Arqueiro). O Campo espera enquanto atiradores passam de 45% do exército (com 6+ tropas). No Estábulo: Fácil só Cavaleiro; Normal e Difícil sorteiam Lanceiro a cavalo (30%, Era IV+) e Arqueiro a cavalo (35%, Era III+), senão Cavaleiro.
+- **Sacerdote:** só o Difícil (e os modos de teste) faz o Templo, na Era IV, com Capela pronta e depois de começar a Cidadela; mantém `priests` (1) com pelo menos 6 tropas. Ele acompanha o ataque grande. Pesquisa Devoção se já viu um Sacerdote seu, e Fervor.
+- **Contra o seu Sacerdote:** no Normal e no Difícil, cavalaria e atiradores que o veem vão nele antes (conta como 4 casas mais perto).
 - Monges: 1 a cada 5 tropas, até `healers`. Oficina de cerco só com Ferreiro pronto. Cerco: até `siege` máquinas (na Era V, metade Bombarda), com pelo menos 4 tropas.
 
 ## Ataque (sem hora marcada)

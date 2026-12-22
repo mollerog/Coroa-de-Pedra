@@ -151,13 +151,14 @@ function think(team, dt) {
 
   const d = limitsOf(ai);
   updateIntel();
+  if (!ai.sawPriest && Object.values(ai.intel.units).some(s => s.t === 'priest')) ai.sawPriest = true;   // lembra até o fim: pesquisa Devoção
   const mine = G.units.filter(u => u.team === ME);
   const ctx = {
     d, camp,
     center: { x: camp.x + camp.size / 2, y: camp.y + camp.size / 2 },
     villagers: mine.filter(u => u.type === 'villager'),
     army: mine.filter(isFighter),
-    healers: mine.filter(u => u.type === 'healer'),
+    healers: mine.filter(u => u.type === 'healer' || u.type === 'priest'),   // quem acompanha o exército sem lutar
     scouts: mine.filter(u => u.type === 'scout'),
     buildings: G.buildings.filter(b => b.team === ME),
   };
@@ -254,6 +255,10 @@ function citadelWanted(ctx) {
   const { d, buildings } = ctx, has = t => buildings.some(b => b.type === t), done = t => buildings.some(b => b.type === t && b.progress >= 1);
   return !!d.elite && ageOf(ME) >= BUILDINGS.citadel.age && !has('citadel') && has('archery') && done('barracks') && done('stable');
 }
+// Templo: só quem tem `priests` (Difícil e Debug), na Era IV+, com Capela pronta e depois de começar a Cidadela
+function templeWanted({ d, buildings }) {
+  return !!d.priests && ageOf(ME) >= BUILDINGS.temple.age && buildings.some(b => b.type === 'chapel' && b.progress >= 1) && buildings.some(b => b.type === 'citadel') && !buildings.some(b => b.type === 'temple');
+}
 function stoneShort(ctx) {
   const { d, buildings, wantAge } = ctx, a = ageOf(ME), has = t => buildings.some(b => b.type === t);
   let need = 0;
@@ -263,6 +268,7 @@ function stoneShort(ctx) {
   if (a >= BUILDINGS.chapel.age && d.healers && !has('chapel')) need += BUILDINGS.chapel.cost.stone;
   if (a >= BUILDINGS.deepmine.age && !has('deepmine')) need += BUILDINGS.deepmine.cost.stone;
   if (citadelWanted(ctx)) need += BUILDINGS.citadel.cost.stone;   // Cidadela
+  if (templeWanted(ctx)) need += BUILDINGS.temple.cost.stone;   // Templo
   if (monumentWanted(ctx)) need += BUILDINGS.mon_abund.cost.stone;   // Monumento
   const t = towerWanted(ctx);
   if (t) need += BUILDINGS[t.type].cost.stone;
@@ -456,6 +462,9 @@ function manageBuildings(ctx) {
   if (citadelWanted(ctx) && (AI.res.gold || 0) >= BUILDINGS.citadel.cost.gold + 100 && (AI.res.stone || 0) >= BUILDINGS.citadel.cost.stone && canAfford(BUILDINGS.citadel.cost, ME)) {
     build('citadel', pickBuilders(villagers, 3), ctx);
   }
+  if (templeWanted(ctx) && (AI.res.gold || 0) >= BUILDINGS.temple.cost.gold + 100 && canAfford(BUILDINGS.temple.cost, ME)) {
+    build('temple', pickBuilders(villagers, 2), ctx);
+  }
   // Segundo quartel (só no Difícil)
   if (count('barracks') === 1 && villagers.length >= d.secondBarracksAt && canAfford(BUILDINGS.barracks.cost, ME) && !unfinished('barracks')) {
     build('barracks', pickBuilders(villagers, 2), ctx);
@@ -484,7 +493,9 @@ function economy(ctx) {
   const mon = d.elite && buildings.find(b => isMonument(b) && b.progress >= 1);   // melhorias do Monumento, em ordem
   // Melhorias da Torre/Balista: só no Debug IAs (única IA que as constrói) e com 2 ou mais do tipo
   const ups = !easy && G.spectate && d.towers && d.maxTech ? Object.entries(TOWER_UP).filter(([ty]) => buildings.filter(b => b.type === ty && b.progress >= 1).length >= 2).flatMap(([, t]) => t.techs) : [];
-  const list = easy ? ['plow'] : [...ECO_TECHS, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
+  // Templo: Devoção se já viu Sacerdote seu; depois Fervor
+  const faith = d.priests ? [...(ai.sawPriest ? ['devotion', 'devotion2'] : []), 'fervor'] : [];
+  const list = easy ? ['plow'] : [...ECO_TECHS, ...faith, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
   for (const t of list) {
     if (cityDone(ME, t) || cityBusy(ME, t)) continue;
     const info = CITY_TECHS[t];
@@ -743,7 +754,10 @@ function trainUnits(ctx, underAttack) {
   // Monges: 1 para cada 5 tropas, até o limite da dificuldade
   const chapel = buildings.find(b => b.type === 'chapel' && b.progress >= 1);
   const wantHealers = Math.min(d.healers, Math.floor(army.length / 5));
-  if (chapel && !chapel.queue.length && ctx.healers.length < wantHealers) queueUnit(chapel, 'healer');
+  if (chapel && !chapel.queue.length && ctx.healers.filter(u => u.type === 'healer').length < wantHealers) queueUnit(chapel, 'healer');
+  // Sacerdote (Templo, Era IV): com exército para protegê-lo e ouro de sobra
+  const temple = d.priests && buildings.find(b => b.type === 'temple' && b.progress >= 1);
+  if (temple && !temple.queue.length && army.length >= 6 && (AI.res.gold || 0) >= UNITS.priest.cost.gold + 50 && eliteCount(ME, 'priest') < d.priests) queueUnit(temple, 'priest');
   research(ctx);
 }
 

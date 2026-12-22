@@ -17,7 +17,7 @@ import { hint } from './dicas.js';
 import { isMonument, announceMonument } from './monumento.js';
 import { updateScout } from './explorar.js';
 import { updateBoat } from './pesca.js';
-import { updateConvert, priestThink, priestFlees } from './conversao.js';
+import { updateConvert, priestThink, priestFlees, battleNear } from './conversao.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
@@ -95,7 +95,7 @@ function healerThink(u) {
   if (u.state !== 'idle') return;
   const t = healTarget(u);
   if (t) { u.state = 'heal'; u.target = t; u.path = null; return; }
-  if (u.raider) raid(u);   // inimigo: acompanha o ataque
+  if (u.raider && !(DEF[u.type].priest && battleNear(u))) raid(u);   // inimigo: acompanha o ataque (o Sacerdote não entra na briga)
 }
 
 function updateHeal(u, dt) {

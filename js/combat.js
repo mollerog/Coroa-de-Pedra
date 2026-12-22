@@ -1,8 +1,8 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { CONVERT, DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
-import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp } from './state.js';
+import { CONVERT, DIFFICULTY, DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
+import { G, tileIndex, cityOn, aiTeam, aiOf, monBonus, towerUp } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
@@ -52,11 +52,15 @@ export function nearestEnemy(pos, team, radius, seen = false) {
 }
 
 // Alvo para quem está em combate: soldados/arqueiros primeiro, aldeões depois (só o que o time vê)
+// IA que reage ao seu exército (Normal e Difícil): cavalaria e atiradores vão antes no Sacerdote inimigo que viram
+const huntsPriest = (pos, team) => !!pos.type && aiTeam(team) && (DEF[pos.type].mounted || DEF[pos.type].rng > 1.5) && !DEF[pos.type].siege && DIFFICULTY[aiOf(team).level].counter > 0;
 export function nearestThreat(pos, team, radius, skipId = 0) {
+  const hunts = huntsPriest(pos, team);
   let best = null, bestD = radius;
   for (const o of G.units) {
     if (o.team === team || o.dead || o.id === skipId || spared(team, o) || outOfReach(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
-    const d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
+    let d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
+    if (hunts && d < radius && DEF[o.type].priest) d -= 4;
     if (d < bestD) { bestD = d; best = o; }
   }
   return best;
@@ -223,7 +227,7 @@ export function updateAttack(u, dt) {
   const t = u.target;
   if (!t || t.dead) { endFight(u); return; }
   // Alvo sendo convertido: a luta automática vai em outro ou espera ao lado (ataque por ordem sua continua)
-  if (u.auto && t.kind === 'u' && spared(u.team, t)) {
+  if ((u.auto || aiTeam(u.team)) && t.kind === 'u' && spared(u.team, t)) {
     const other = nearestThreat(u, u.team, 6);
     if (other) engage(u, other); else { u.path = null; faceTarget(u, t.x, t.y); }
     return;

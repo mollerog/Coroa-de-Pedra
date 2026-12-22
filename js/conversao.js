@@ -8,15 +8,23 @@
 // marca o alvo (spBy/spUntil) para a luta automática do exército poupar (spared em combat.js).
 // Imunes: quem tem `noConvert` em UNITS (Monge, Sacerdote, Explorador, elites, barcos).
 // =====================================================================
-import { DEF, UNITS, CONVERT, CONVERT_CLASSES, convertTime } from './config.js';
-import { G } from './state.js';
+import { DEF, UNITS, CONVERT, CONVERT_CLASSES, baseConvertTime } from './config.js';
+import { G, cityOn, aiTeam } from './state.js';
 import { reach, faceTarget, ordered } from './movement.js';
 import { teamSees, endFight, isFighter, kiteAway } from './combat.js';
 import { toast } from './ui.js';
 import { sfx } from './audio.js';
 
 export const convertible = t => !!t && t.kind === 'u' && !t.dead && !UNITS[t.type].noConvert;
-export { convertTime };
+
+// Terra consagrada: perto do próprio Templo ou Capela pronta
+export const onHolyGround = t => G.buildings.some(b => (b.type === 'temple' || b.type === 'chapel') && b.team === t.team && b.progress >= 1 && !b.dead
+  && Math.hypot(b.x + b.size / 2 - t.x, b.y + b.size / 2 - t.y) <= CONVERT.ground);
+// Tempo para o time `by` converter t: base × Fervor de quem converte × Devoção e terra consagrada de quem defende
+export function convertTime(t, by = 1 - t.team) {
+  const dev = cityOn(t.team, 'devotion2') ? 2 : cityOn(t.team, 'devotion') ? 1 : 0;
+  return baseConvertTime(t) * (cityOn(by, 'fervor') ? CONVERT.fervor : 1) * CONVERT.devotion[dev] * (onHolyGround(t) ? CONVERT.holy : 1);
+}
 export const priestRest = p => Math.max(0, (p.cvReady || 0) - G.time);
 
 // Manda o Sacerdote converter t. Devolve '' se foi, ou o motivo.
@@ -40,7 +48,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inClass = (p, t) => { const c = CONVERT_CLASSES[p.convClass || 'free'].types; return c ? c.includes(t.type) : t.type !== 'villager'; };
 const value = t => Object.values(UNITS[t.type].cost).reduce((a, b) => a + b, 0);
 // Você mandou atacar este: o Sacerdote não disputa
-const orderedKill = (team, t) => G.units.some(o => o.team === team && o.state === 'attack' && o.target === t && !o.auto && isFighter(o));
+const orderedKill = (team, t) => !aiTeam(team) && G.units.some(o => o.team === team && o.state === 'attack' && o.target === t && !o.auto && isFighter(o));
 // Há tropa sua perto dele e mais perto do alvo do que ele? (só então ele avança)
 const covered = (p, t) => { const d = dist(p, t); return G.units.some(o => o.team === p.team && isFighter(o) && dist(o, p) <= CONVERT.guard && dist(o, t) < d - 0.5); };
 
@@ -60,7 +68,7 @@ function pickTarget(p) {
   return best;
 }
 // A tropa em volta dele está lutando com gente à vista?
-const battleNear = p => G.units.some(o => o.team === p.team && o.state === 'attack' && dist(o, p) <= CONVERT.guard)
+export const battleNear = p => G.units.some(o => o.team === p.team && o.state === 'attack' && dist(o, p) <= CONVERT.guard)
   && G.units.some(e => e.team !== p.team && !e.dead && dist(e, p) <= CONVERT.look && teamSees(p.team, e.x, e.y));
 
 // A cada 0,5 s. true = já decidiu (não cura agora)
@@ -73,12 +81,12 @@ export function priestThink(p) {
   const moving = p.state === 'move';
   if (moving && p.noAlert > G.time) return true;   // retirada
   // Andando: ordem de mover comum só para se a tropa em volta entrou em luta; em "atacar movendo", para também por um alvo
-  const battle = (moving || p.amove || p.resume) && battleNear(p);
-  if (moving && !battle && !p.amove) return true;
+  const battle = (moving || p.amove || p.resume || p.raider) && battleNear(p);
+  if (moving && !battle && !p.amove && !p.raider) return true;
   const t = priestRest(p) > 0 ? null : pickTarget(p);
-  if (moving && (t || battle)) { if (!p.amove && p.goal) p.resume = p.goal; p.path = null; p.state = 'idle'; p.march = 0; }
+  if (moving && (t || battle)) { if (!p.amove && !p.raider && p.goal) p.resume = p.goal; p.path = null; p.state = 'idle'; p.march = 0; }
   if (t) {
-    if (!p.post && !p.resume && !p.amove) p.post = { x: p.x, y: p.y };
+    if (!p.post && !p.resume && !p.amove && !p.raider) p.post = { x: p.x, y: p.y };
     startConvert(p, t, true);
     return true;
   }
@@ -95,7 +103,7 @@ export function priestThink(p) {
 export function priestFlees(p, dt) {
   if (p.state === 'move') return false;
   if (p.state === 'convert' && (!p.cvAuto || (convertible(p.target) && convertTime(p.target) - p.cvT < CONVERT.finish))) return false;
-  if (!p.post && !p.resume && !p.amove) { const x = p.x, y = p.y; if (!kiteAway(p, dt, CONVERT.flee)) return false; p.post = { x, y }; return true; }
+  if (!p.post && !p.resume && !p.amove && !p.raider) { const x = p.x, y = p.y; if (!kiteAway(p, dt, CONVERT.flee)) return false; p.post = { x, y }; return true; }
   return kiteAway(p, dt, CONVERT.flee);
 }
 
@@ -117,7 +125,7 @@ export function updateConvert(p, dt) {
   convertUnit(t, p.team);
   p.cvReady = G.time + CONVERT.rest;
   stopConvert(p);
-  if (from === 0) { toast('Uma unidade sua foi convertida!', 2); sfx('alert'); }
+  if (from === 0) { toast('Uma unidade sua foi convertida! Mate o Sacerdote inimigo · Devoção (Templo) protege', 2); sfx('alert'); }
   else if (p.team === 0) { toast(`${UNITS[t.type].name} convertido para o seu exército`); sfx('done'); }
 }
 

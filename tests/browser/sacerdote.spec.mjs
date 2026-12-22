@@ -58,7 +58,7 @@ test('converte o Lanceiro no tempo certo, mesma % de vida, ordens limpas, sai da
   const r = await jogo.evaluate(async code => {
     const { K, C, G, p, mk, step } = await eval(code);
     const e = mk('soldier'); e.stance = 'none'; e.hp = e.maxHp * 0.6;
-    const alvo = C.convertTime(e);   // 8 + 80/10 = 16 s
+    const alvo = C.baseConvertTime(e);   // 8 + 80/10 = 16 s
     G.selection = [e];
     const erro = K.startConvert(p, e);
     for (let t = 0; t < alvo - 1; t += 0.1) step(e);
@@ -91,7 +91,7 @@ test('ferida abaixo de 50% leva 30% menos; imunes recusam; Aldeão leva 13 s', a
     const { K, C, mk, p } = await eval(code);
     const a = mk('cavalry'), b = mk('cavalry'); b.hp = b.maxHp * 0.4;
     const imunes = ['healer', 'scout', 'champion'].map(t => K.startConvert(p, mk(t)));
-    return { cheia: C.convertTime(a), ferida: C.convertTime(b), vil: C.convertTime(mk('villager')), imunes };
+    return { cheia: C.baseConvertTime(a), ferida: C.baseConvertTime(b), vil: C.baseConvertTime(mk('villager')), imunes };
   }, montar);
   expect(r.cheia).toBeCloseTo(19, 5);      // 8 + (60+50)/10
   expect(r.ferida).toBeCloseTo(19 * 0.7, 5);
@@ -228,4 +228,94 @@ test('exército e Sacerdote juntos: a ordem num inimigo é de ataque; a marcha �
   expect(r.junto).toEqual(['attack', true, 'move']);
   expect(r.parou).toEqual(['convert', true, true]);
   expect(r.retomou).toBe('move');
+});
+
+// ---------- fase 3: pesquisas, terra consagrada e IA ----------
+test('Fervor, Devoção I/II e terra consagrada mudam o tempo e se multiplicam', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const r = await jogo.evaluate(async code => {
+    const { E, K, G, p, mk, keep } = await eval(code);
+    const e = mk('soldier'), out = [K.convertTime(e)], ck = G.cityTech;
+    ck[0].fervor = true; out.push(K.convertTime(e)); ck[0].fervor = false;
+    ck[1].devotion = true; out.push(K.convertTime(e));
+    ck[1].devotion2 = true; out.push(K.convertTime(e));
+    const minha = E.addUnit('soldier', e.x, e.y, 0); out.push(K.convertTime(minha));   // a Devoção do Vermelho não protege o Azul
+    const obra = E.addBuilding('temple', Math.floor(e.x) + 2, Math.floor(e.y), 1, 0.5); out.push(K.convertTime(e));
+    obra.progress = 1; out.push(K.convertTime(e));
+    e.x += 20; out.push(K.convertTime(e));
+    return out;
+  }, montar);
+  expect(r).toEqual([16, 12, 24, 32, 16, 32, 64, 32]);
+});
+
+test('Templo pesquisa Fervor e Devoção; Devoção II espera a Era V e a I', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const r = await jogo.evaluate(async code => {
+    const { E, G, keep } = await eval(code);
+    const B = await import('/js/buildings.js'), UI = await import('/js/ui.js');
+    const t = E.addBuilding('temple', keep.x + 8, keep.y + 8, 0, 1);
+    G.res = { food: 9000, wood: 9000, gold: 9000, stone: 9000 };
+    G.selection = [t]; UI.refreshActions(); UI.updateUI();
+    const botoes = document.querySelectorAll('#actions').length && document.getElementById('actions').textContent;
+    const cedo = B.startCity(t, 'devotion2'), ok = B.startCity(t, 'devotion');
+    for (let i = 0; i < 460; i++) window.game.updateGame(0.1);
+    G.age[0] = 5; const depois = B.startCity(t, 'devotion2');
+    return { botoes, cedo: !!cedo, ok: !!ok, tem: !!G.cityTech[0].devotion, depois: !!depois };
+  }, montar);
+  expect(r.botoes).toContain('Fervor'); expect(r.botoes).toContain('Devoção');
+  expect(r).toMatchObject({ cedo: false, ok: true, tem: true, depois: true });
+});
+
+test('IA Difícil: faz o Templo depois da Cidadela, treina 1 Sacerdote, pesquisa Devoção se viu o seu; Normal não faz', async ({ jogo }) => {
+  test.setTimeout(60000);
+  const jogar = async nivel => {
+    await comecar(jogo, { nivel, semente: 5 });
+    return jogo.evaluate(async () => {
+      const E = await import('/js/entities.js'), B = await import('/js/buildings.js'), G = window.game.G;
+      const camp = G.buildings.find(b => b.team === 1 && b.type === 'camp');
+      G.age[1] = 4; G.aiSeen.fill(1);
+      G.resources.filter(r => Math.hypot(r.x - camp.x, r.y - camp.y) < 16).forEach(r => E.removeResource ? E.removeResource(r) : 0);
+      const livre = (tipo, s) => { for (let r = 3; r < 22; r++) for (let dx = -r; dx <= r; dx++) for (const dy of [-r, r]) if (!B.placeProblem(tipo, camp.x + dx, camp.y + dy, 1, true)) return E.addBuilding(tipo, camp.x + dx, camp.y + dy, 1, 1); };
+      for (const t of ['citadel', 'chapel', 'barracks', 'archery', 'stable', 'house', 'house', 'house', 'house', 'house', 'house']) livre(t);
+      for (let i = 0; i < 8; i++) E.addUnit('soldier', camp.x + 5 + i * 0.4, camp.y + 5, 1);
+      G.ai.sawPriest = true;
+      let max = 0;
+      for (let i = 0; i < 2400; i++) { G.ai.res = { food: 3000, wood: 3000, gold: 3000, stone: 3000 }; window.game.updateGame(0.1); max = Math.max(max, G.units.filter(u => u.team === 1 && u.type === 'priest').length); }
+      return { templos: G.buildings.filter(b => b.team === 1 && b.type === 'temple').length, max, dev: !!G.cityTech[1].devotion };
+    });
+  };
+  expect(await jogar('hard')).toEqual({ templos: 1, max: 1, dev: true });
+  expect((await jogar('normal')).templos).toBe(0);
+});
+
+test('IA que reage: atirador vai antes no Sacerdote; Fácil não', async ({ jogo }) => {
+  const mira = async nivel => {
+    await comecar(jogo, { nivel, semente: 5 });
+    return jogo.evaluate(async code => {
+      const { E, G, p } = await eval(code);
+      const B = await import('/js/combat.js');
+      G.units = [p]; G.aiVis.fill(1);
+      const a = E.addUnit('archer', p.x + 5, p.y, 1); E.addUnit('soldier', p.x + 2, p.y, 0);
+      const s = E.addUnit('soldier', p.x + 5, p.y, 1);
+      return [B.nearestThreat(a, 1, 8).type, B.nearestThreat(s, 1, 8).type];
+    }, montar);
+  };
+  expect(await mira('normal')).toEqual(['priest', 'soldier']);
+  expect(await mira('easy')).toEqual(['soldier', 'soldier']);
+});
+
+test('tropa da IA também poupa o alvo do Sacerdote dela, e ele não larga o alvo por isso', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'hard', semente: 5 });
+  const r = await jogo.evaluate(async code => {
+    const { E, K, G, p } = await eval(code);
+    const B = await import('/js/combat.js');
+    const x = p.x, y = p.y; G.units = []; G.aiVis.fill(1);
+    const pr = E.addUnit('priest', x, y, 1), alvo = E.addUnit('cavalry', x + 3, y, 0), s = E.addUnit('soldier', x + 3.8, y, 1);
+    alvo.hp = alvo.maxHp * 0.5; const hp = alvo.hp;
+    s.raider = true; s.state = 'attack'; s.target = alvo;   // como raid() manda (sem u.auto)
+    K.startConvert(pr, alvo, true); K.updateConvert(pr, 0.1); K.priestThink(pr);
+    s.cooldown = 0; B.updateAttack(s, 0.1);
+    return { hp: alvo.hp === hp, segue: pr.target === alvo };
+  }, montar);
+  expect(r).toEqual({ hp: true, segue: true });
 });

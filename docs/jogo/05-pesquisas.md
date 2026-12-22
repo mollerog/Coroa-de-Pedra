@@ -53,6 +53,9 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Galerias (`galleries`) | Mina | III | 200 madeira + 100 ouro | 35 | — | Jazidas com Mina: +25% do que resta e coleta ×1,40 (em vez de ×1,25) |
 | Veio rico (`richvein`) | Mina | IV | 300 madeira + 200 ouro | 45 | Galerias | Mais +25% do que resta e coleta ×1,55 (no total) |
 | Moinho de vento (`windmill`) | Moinho | IV | 250 madeira + 150 ouro | 40 | Mó de pedra | Fazendas coladas no Moinho +40% de velocidade |
+| Fervor (`fervor`) | Templo | IV | 200 comida + 200 ouro | 40 | — | Seus Sacerdotes convertem em 25% menos tempo |
+| Devoção (`devotion`) | Templo | IV | 250 comida + 150 ouro | 45 | — | Converter uma unidade sua leva 50% mais tempo |
+| Devoção II (`devotion2`) | Templo | V | 400 comida + 300 ouro | 60 | Devoção | Converter uma unidade sua leva o dobro do tempo |
 | Couraça de elite (`elitearmor`) | Cidadela | IV | 200 comida + 250 ouro | 40 | — | Campeão e Cavaleiro real com +25% de vida (retroativo) |
 | Lâminas de elite (`eliteblades`) | Cidadela | V | 300 comida + 350 ouro | 50 | Couraça de elite | Campeão e Cavaleiro real com +20% de dano e de carga |
 | Copistas (`copyist`) | Biblioteca | III | 150 madeira + 100 ouro | 35 | — | Pesquisas de todos os seus prédios e avanço de era 15% mais rápidos |

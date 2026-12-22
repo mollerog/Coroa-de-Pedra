@@ -2,21 +2,27 @@
 // Uso: npm run sim:ias -- --azul hard --vermelho hard --partidas 6 --min 30 --mapa 48
 //      [--semente 1] [--paralelo 3] [--estiloAzul balanced|aggressive] [--estiloVermelho ...]
 //      [--trapacasAzul '{"infinite":true}'] [--trapacasVermelho '{}']
+//      [--sacerdoteAzul 0] [--sacerdoteVermelho 1]  (Sacerdotes da IA; mesma regra das elites abaixo)
 //      [--eliteAzul 0] [--eliteVermelho 2]  (elites por tipo da IA; só vale se os dois lados têm níveis diferentes, ex.: hard × master)
 const { args, rodar, tabela, versao } = require('./comum.cjs');
 
 async function simular(o) {
   const lados = [{ level: o.azul, cheats: JSON.parse(o.trapacasAzul), style: o.estiloAzul }, { level: o.vermelho, cheats: JSON.parse(o.trapacasVermelho), style: o.estiloVermelho }];
-  const { lista, segundos } = await rodar(o, page => page.evaluate(async ([sides, MIN, ELITE]) => {
+  const { lista, segundos } = await rodar(o, page => page.evaluate(async ([sides, MIN, ELITE, PADRE]) => {
     const S = await import('/js/state.js'), B = await import('/js/buildings.js'), C = await import('/js/config.js');
-    sides.forEach((sd, i) => { if (ELITE[i] !== '') C.DIFFICULTY[sd.level].elite = +ELITE[i]; });
+    sides.forEach((sd, i) => { if (ELITE[i] !== '') C.DIFFICULTY[sd.level].elite = +ELITE[i]; if (PADRE[i] !== '') C.DIFFICULTY[sd.level].priests = +PADRE[i]; });
     S.prefs.spect = { sides, fog: 'none' };
     const g = window.game; g.startGame('spectate'); g.app.running = false;
-    const G = () => S.G, log = { attacks: [0, 0], trace: [] };
+    const G = () => S.G, log = { attacks: [0, 0], trace: [], convertidas: [0, 0], sacerdotes: [0, 0] }, dono = new Map();
     let was = [0, 0], tick = 0;
     while (G().time < MIN * 60 && !G().over) {
       g.updateGame(0.1);
       if (++tick % 10) continue;
+      for (const u of G().units) {   // quem trocou de time, e quantos Sacerdotes cada lado treinou
+        if (!dono.has(u.id) && u.type === 'priest') log.sacerdotes[u.team]++;
+        if (dono.has(u.id) && dono.get(u.id) !== u.team) log.convertidas[u.team]++;
+        dono.set(u.id, u.team);
+      }
       for (const t of [0, 1]) { const n = G().units.some(u => u.team === t && u.raider && !u.dead) ? 1 : 0; if (n && !was[t]) log.attacks[t]++; was[t] = n; }
       if (tick % 3000 === 0) log.trace.push([Math.round(G().time / 60), ...[0, 1].map(t => `${B.ageOf(t)}/${G().units.filter(u => u.team === t && u.type === 'villager').length}v/${G().units.filter(u => u.team === t && u.type !== 'villager').length}a`)]);
     }
@@ -27,7 +33,7 @@ async function simular(o) {
     log.cidadelas = [0, 1].map(t => G().buildings.filter(b => b.team === t && b.type === 'citadel').length);
     log.vill = [0, 1].map(t => G().units.filter(u => u.team === t && u.type === 'villager').length);
     return log;
-  }, [lados, +o.min, [o.eliteAzul, o.eliteVermelho]]));
+  }, [lados, +o.min, [o.eliteAzul, o.eliteVermelho], [o.sacerdoteAzul, o.sacerdoteVermelho]]));
   const conta = k => lista.filter(r => r.result === k).length;
   return { lista, segundos, linha: {
     versao: versao(), azul: `${o.azul}/${o.estiloAzul}`, vermelho: `${o.vermelho}/${o.estiloVermelho}`, mapa: o.mapa, min: o.min, partidas: lista.length,
@@ -39,7 +45,7 @@ async function simular(o) {
 
 if (require.main === module) (async () => {
   const o = args({ azul: 'hard', vermelho: 'hard', partidas: 2, min: 40, mapa: 48, semente: 1, paralelo: 2,
-    estiloAzul: 'balanced', estiloVermelho: 'balanced', trapacasAzul: '{}', trapacasVermelho: '{}', eliteAzul: '', eliteVermelho: '', tipo: '' });
+    estiloAzul: 'balanced', estiloVermelho: 'balanced', trapacasAzul: '{}', trapacasVermelho: '{}', eliteAzul: '', eliteVermelho: '', sacerdoteAzul: '', sacerdoteVermelho: '', tipo: '' });
   const { linha, segundos } = await simular(o);
   console.log('\n' + tabela([linha]) + `\n(${segundos} s)`);
 })().catch(e => { console.error(e); process.exit(1); });
