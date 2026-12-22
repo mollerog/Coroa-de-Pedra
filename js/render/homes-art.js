@@ -364,23 +364,35 @@ function mureta(isFront, c, rich) {
   };
   // topo liso: só as duas beiradas ganham contorno, para as metades emendarem sem risco
   const cope = (outer, inner, ends) => { trace([...outer.map(p => P(...p, h)), ...inner.slice().reverse().map(p => P(...p, h))]); ctx.fillStyle = tone(c, 1.2); ctx.fill(); for (const l of [outer, inner]) pen(l.map(p => P(...p, h)), OUT, 1.3); for (const [p, q] of ends) pen([P(...p, h), P(...q, h)], OUT, 1.3); };
-  const post = (x, y, dirs, k = 0.8) => {
-    for (const [dx, dy] of dirs) for (const w of [5, 2.6]) pen([P(x + dx * 0.11 + (dy ? 0.05 : 0), y + dy * 0.11 + (dx ? 0.05 : 0), 1.4), P(x + dx * 0.11 + (dy ? 0.05 : 0), y + dy * 0.11 + (dx ? 0.05 : 0), h - 0.4)], 'rgba(40,24,20,.2)', w);
-    lathe(x, y, [[0, 0.128 * k], [2.4, 0.1 * k], [8.4, 0.098 * k], [9.4, 0.13 * k], [11, 0.13 * k]], c, m => { stones(m, -m.a, m.a, 0, 8.4, { row: 2.8, block: 5, all: 0.7 }); under(m, -m.a, m.a, 9.2, 2, 0.3); if (rich) pen([-1, -0.5, 0, 0.5, 1].map(a => m(m.a * a, 10.2)), GOLD, 1); }, 1.5);
-    lid(x, y, 0.13 * k, 11, tone(c, 1.2), 1.2);
+  const C = 0.92, T = 0.055, K = 0.85, prof = [[0, 0.128 * K], [2.4, 0.1 * K], [8.4, 0.098 * K], [9.4, 0.13 * K], [11, 0.13 * K]];
+  const post = (x, y, ball1 = true) => {
+    lathe(x, y, prof, c, m => { stones(m, -m.a, m.a, 0, 8.4, { row: 2.8, block: 5, all: 0.7 }); under(m, -m.a, m.a, 9.2, 2, 0.3); if (rich) pen([-1, -0.5, 0, 0.5, 1].map(a => m(m.a * a, 10.2)), GOLD, 1); }, 1.5);
+    lid(x, y, 0.13 * K, 11, tone(c, 1.2), 1.2); if (ball1) ball(P(x, y, 12.2), 1.7, rich ? tone(c, 1.12) : c);
   };
-  const cap = (x, y) => ball(P(x, y, 12.2), 1.7, rich ? tone(c, 1.12) : c);
-  if (!isFront) {
-    wall([...rim(I, ri, -1, 1, 135, 180), ...rim(I, ri, -1, -1, 180, 270), ...rim(I, ri, 1, -1, 270, 315)]);
-    cope([...rim(O, ro, -1, 1, 135, 180), ...rim(O, ro, -1, -1, 180, 270), ...rim(O, ro, 1, -1, 270, 315)], [...rim(I, ri, -1, 1, 135, 180), ...rim(I, ri, -1, -1, 180, 270), ...rim(I, ri, 1, -1, 270, 315)], []);
-    if (rich) { post(-0.92, -0.92, [[1, 0], [0, 1]]); cap(-0.92, -0.92); }
-    return;
+  // onde a mureta sai do pilar: `d` = distância do meio da parede, `y` = altura
+  const out = (d, y) => { const r = y < 2.4 ? lerp(prof[0][1], prof[1][1], y / 2.4) : prof[1][1]; return Math.sqrt(Math.max(0, r * r - d * d)); };
+  // Trecho reto que nasce num pilar e vem na direção de quem olha: o pilar é desenhado ANTES
+  // e a parede passa na frente dele, cortada na curva do pilar. No outro fim, o pilar vem depois.
+  const arm = (side, line, a0, a1) => {
+    const Q = (a, d, y) => side === 'L' ? P(a, line + d, y) : P(line + d, a, y), M = face(side, a0, a1, line + T), hs = [0, 0.8, 1.6, 2.4, h], ds = [1, 0.5, 0, -0.5, -1].map(k => k * T);
+    const seam = hs.map(y => Q(a0 + out(T, y), T, y)), arc = ds.map(d => Q(a0 + out(d, h), d, h));
+    shape([...seam, Q(a1, T, h), Q(a1, T, 0)], tone(c, lit(side)), () => { stones(M, 0, M.len, 0, h, { row: 2.7, block: 6, all: 0.7 }); for (const w of [6, 3]) pen(seam, 'rgba(40,24,20,.2)', w); }, 1.5);
+    shape([...arc, Q(a1, -T, h), Q(a1, T, h)], tone(c, 1.2), () => pen(arc, 'rgba(40,24,20,.28)', 3), 1.3);
+  };
+  if (rich) {
+    if (!isFront) { post(-C, -C); arm('L', -C, -C, C); arm('R', -C, -C, C); return; }
+    post(-C, C); post(C, -C); post(GAP, C);
+    arm('L', C, -C, -GAP); arm('L', C, GAP, C); arm('R', C, -C, C);
+    post(-GAP, C, false); post(C, C); return;
   }
-  const y = 0.79;   // as metades da frente entram um pouco nas de trás, já depois da quina
-  wall([...rim(O, ro, 1, -1, -45, 0), ...rim(O, ro, 1, 1, 0, 90), [G, O]]); wall([[-G, O], ...rim(O, ro, -1, 1, 90, 135)]);
-  cope([[y, -O], ...rim(O, ro, 1, -1, -90, 0), ...rim(O, ro, 1, 1, 0, 90), [G, O]], [[y, -I], ...rim(I, ri, 1, -1, -90, 0), ...rim(I, ri, 1, 1, 0, 90), [G, I]], [[[G, O], [G, I]]]);
-  cope([[-G, O], ...rim(O, ro, -1, 1, 90, 180), [-O, y]], [[-G, I], ...rim(I, ri, -1, 1, 90, 180), [-I, y]], [[[-G, O], [-G, I]]]);
-  if (rich) { post(-0.92, 0.92, [[1, 0]]); cap(-0.92, 0.92); post(0.92, -0.92, [[0, 1]]); cap(0.92, -0.92); }
-  post(-G, 0.92, [[-1, 0]]); post(G, 0.92, [[1, 0]]); cap(G, 0.92);
-  if (rich) { post(0.92, 0.92, [[-1, 0], [0, -1]]); cap(0.92, 0.92); }
+  if (!isFront) {
+    const ring = (A, r) => [...rim(A, r, -1, 1, 135, 180), ...rim(A, r, -1, -1, 180, 270), ...rim(A, r, 1, -1, 270, 315)];
+    wall(ring(I, ri)); cope(ring(O, ro), ring(I, ri), []); return;
+  }
+  const y = 0.79, start = [2, 1, 0, -1, -2].map(k => { const v = lerp(I, O, (k + 2) / 4); return [G + out(v - C, h), v]; });   // as metades da frente entram um pouco nas de trás, já depois da quina
+  post(G, C);
+  wall([...rim(O, ro, 1, -1, -45, 0), ...rim(O, ro, 1, 1, 0, 90), start[0]]); wall([[-G, O], ...rim(O, ro, -1, 1, 90, 135)]);
+  cope([[y, -O], ...rim(O, ro, 1, -1, -90, 0), ...rim(O, ro, 1, 1, 0, 90), ...start], [[y, -I], ...rim(I, ri, 1, -1, -90, 0), ...rim(I, ri, 1, 1, 0, 90), start[4]], []);
+  cope([[-G, O], ...rim(O, ro, -1, 1, 90, 180), [-O, y]], [[-G, I], ...rim(I, ri, -1, 1, 90, 180), [-I, y]], []);
+  post(-G, C, false);
 }

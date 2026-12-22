@@ -7,7 +7,7 @@
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { G, cityOn } from '../state.js';
 import { track, ctx } from './draw.js';
-import { BEAM, CANVAS, DARK, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, campfire, cloth, cone, corbels, crown, face, gableRoof, gateAt, ground, ivy, lathe, lerp, lid, log, near, oval, pad, pen, pennant, rampart, rock, sack, scene, shape, slit, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, CANVAS, DARK, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, campfire, cloth, cone, corbels, crown, face, gableRoof, gateAt, ivy, lathe, lerp, lid, log, near, oval, pad, pen, pennant, rampart, rock, sack, scene, shape, slit, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 
 const stoneOf = (b, c) => (b.type === 'camp' ? DARK : c);
 const hasSlits = b => cityOn(b.team, 'arrowslits');
@@ -21,7 +21,7 @@ export function drawCastleArt(b, era) {
 
 // ---------------------------------------------------------------- Era I
 function camp({ team, dark, clock }) {
-  ground(1.86, 'rgba(126,98,60,.55)', 0.05, 0.8); ground(1.5, 'rgba(150,118,74,.6)', 0.07, 0.9);
+  soil(2, { fade: 0.76, k: 0.8, bits: 44 }); soil(1.3, { c: '#957a50', k: 0.5, sq: 0.8, bits: 0 });   // mais pisada no meio
   // paliçada baixa e torta atrás do acampamento (acaba antes das toras e da barraca)
   for (let i = 0; i < 8; i++) stake(-1.84 + (i % 2) * 0.05, 0.42 - i * 0.29, 15 + (i * 7 % 5), 2.7);
   for (let i = 0; i < 7; i++) stake(-1.55 + i * 0.29, -1.84 + (i % 2) * 0.05, 15 + (i * 5 % 6), 2.7);
@@ -86,7 +86,7 @@ function fence(side, at, a0, a1, h = 17) {
   for (const y of [4, h * 0.65]) { beam([Q(a0, y), Q(a1, y)], 1.4, '#7a5432'); if (near) for (let i = 0; i <= n; i += 2) { const p = Q(lerp(a0, a1, i / n), y); pen([[p[0] - 1, p[1] - 1.4], [p[0] + 1, p[1] + 1.4]], '#dcc590', 0.9); } }
 }
 function hall({ b, team, dark, clock }) {
-  ground(1.94, 'rgba(128,100,62,.6)', 0.02, 0.4); ground(1.4, 'rgba(154,122,78,.6)', 0.06, 0.8);
+  soil(2.02, { fade: 0.86, k: 0.8, sq: 0.22, wob: 0.015, bits: 44 }); soil(1.6, { c: '#957a50', k: 0.5, sq: 0.6, bits: 0 });
   fence('R', -1.84, -1.84, 1.84); fence('L', -1.84, -1.84, 1.84);
   for (const [d, h] of [[0, 2.8], [0.18, 2.8], [0.09, 7]]) log(P(-1.5, -1.35 + d, h), P(-0.8, -1.35 + d, h), 2.8);
   const x0 = -1.26, x1 = 1.26, y0 = -0.98, y1 = 0.74, h = 30, HR = 35;
@@ -244,7 +244,7 @@ function gatehouse(gx, gy, gap, r, H, S, { trim, top, tower }) {
 }
 function fortress({ b, team, dark, clock, slits }) {
   const S = stoneOf(b, GRAY), W = 26, E = 1.52, t = 0.3, r = 0.4, F = E + r * 0.25;
-  pad(1.97, 'rgba(94,84,62,.62)', 0.5); pad(1.5, '#a39a86', 0.3);
+  soil(2.03, { c: '#7a6846', fade: 0.84, k: 0.8, sq: 0.36, wob: 0.025, bits: 44 }); pad(1.5, '#a39a86', 0.3);
   if (near) for (let i = 0; i < 70; i++) { const [px, py] = P((R() - 0.5) * 2.5, (R() - 0.5) * 2.5); oval(px, py, 3 + R() * 3, 1.4 + R(), i % 2 ? 'rgba(255,248,226,.18)' : 'rgba(60,48,46,.16)'); }
   const o = { team, dark, slits };
   drum(-E, -E, r, 32, S, { ...o, flagged: false });
