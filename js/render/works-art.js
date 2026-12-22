@@ -181,11 +181,12 @@ function mine({ team, dark, clock }, era, grey) {
     shape(arch(M, m, 11.8, 0, 15), '#1c1210', () => { const p = M(m + 1, 2); oval(p[0], p[1], 6, 4, 'rgba(255,160,70,.13)'); }, 1);
     shape([M(m - 1.8, 14.4), M(m - 2.6, 19.4), M(m + 2.6, 19.4), M(m + 1.8, 14.4)], era === 5 ? GOLD : tone(S, 1.22), null, 1.2);
   }
+  if (era >= 4) bush(...P(-0.5, -0.04), 2.8);
   // trilho e carrinho cheio, saindo do túnel: as rodas correm em cima dos trilhos
   const cx = -0.03; for (let i = 0; i < 6; i++) beam([P(cx - 0.15, y + 0.04 + i * 0.09, 0), P(cx + 0.15, y + 0.04 + i * 0.09, 0)], 1.2, BOARD);
   for (const d of [-RAIL, RAIL]) { pen([P(cx + d, y + 0.01, 1), P(cx + d, 0.62, 1)], OUT, 2.2); pen([P(cx + d, y + 0.01, 1.3), P(cx + d, 0.62, 1.3)], '#a3a9b2', 1.2); }
   cart(cx, 0.43, lump);
-  lump(0.42, 0.24, 1, 2); lump(0.33, 0.33, 1, 1.5); if (era >= 4) bush(...P(-0.52, 0.06), 2.8);
+  lump(0.42, 0.24, 1, 2); lump(0.33, 0.33, 1, 1.5);
 }
 function porch(m, M, h, c) {
   const a = M(m - 12, h - 2), b = M(m + 12, h - 2), up = 7, back = [M(m - 9, h + up), M(m + 9, h + up)];
