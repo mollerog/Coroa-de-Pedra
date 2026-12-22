@@ -529,7 +529,17 @@ const ACTION_ICONS = {
   // Mercado: vender (moeda saindo) e comprar (moeda entrando)
   sell: g => coinArrow(g, true),
   buy: g => coinArrow(g, false),
-  // Encarregado de obras: martelo
+  // Coletor (profissão): cesto de vime com frutas
+  gatherer: g => {
+    g.strokeStyle = '#6b4a2a'; g.lineWidth = 7; g.beginPath(); g.arc(64, 62, 38, Math.PI, 0); g.stroke();
+    for (const [x, y, c] of [[42, 58, '#d8343c'], [64, 50, '#e2b93b'], [86, 58, '#d8343c'], [54, 60, '#5fa83a'], [75, 60, '#c42a35']]) { g.fillStyle = c; g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#b07c3f'; g.beginPath(); g.moveTo(20, 62); g.lineTo(108, 62); g.lineTo(95, 108); g.lineTo(33, 108); g.closePath(); g.fill();
+    g.strokeStyle = '#7d5527'; g.lineWidth = 4;
+    for (const y of [76, 91]) { g.beginPath(); g.moveTo(25, y); g.lineTo(103, y); g.stroke(); }
+    for (const x of [44, 64, 84]) { g.beginPath(); g.moveTo(x, 64); g.lineTo(64 + (x - 64) * 0.8, 107); g.stroke(); }
+    g.fillStyle = '#d09a55'; g.beginPath(); g.roundRect(15, 58, 98, 10, 4); g.fill();
+  },
+  // Construtor: martelo
   builder: g => {
     g.save(); g.translate(64, 64); g.rotate(-Math.PI / 4);
     g.fillStyle = '#8a5a2b'; g.fillRect(-6, -10, 12, 66);

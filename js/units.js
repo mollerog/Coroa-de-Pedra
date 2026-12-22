@@ -296,7 +296,7 @@ function stopNoResources(u) {
     const what = u.gatherType === 'farm' ? 'fazenda livre' : RESOURCE_NAMES[RESOURCES[u.gatherType].gives];
     const n = G.units.filter(v => v.team === 0 && v.type === 'villager' && (v.state === 'idle' || v === u)).length;
     if (hunt && u.hunter) return;
-    if (hunt) { toast(`${n > 1 ? n + ' aldeões parados' : 'Aldeão parado'}: acabou a carne por perto (marque Caçador para caçar sozinho)`, 1); return; }
+    if (hunt) { toast(`${n > 1 ? n + ' aldeões parados' : 'Aldeão parado'}: acabou a carne por perto (escolha a profissão Caçador para caçar sozinho)`, 1); return; }
     hint('noresource');
     toast(`${n > 1 ? n + ' aldeões parados' : 'Aldeão parado'}: acabou ${what} por perto${food ? ' · construa Fazendas (cada uma ocupa 1 aldeão)' : ''}`, 1);
   }

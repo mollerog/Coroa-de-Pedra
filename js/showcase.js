@@ -142,7 +142,7 @@ const cavalo = [parado, ['galopando', { walking: true }, passo(16)]];
 const mira = ['mirando', { state: 'attack', cooldown: 0 }], tiro = cd => ['atirando', { ...TIRO, cooldown: cd }];
 // Só entram poses que o desenho distingue (a Catapulta e a Bombarda andam sem animação própria)
 const UNIDADES = [
-  ['villager', [...pe, ['encarregado', { builder: true }], ['construindo', { working: true, state: 'build' }, golpe(13)]]],
+  ['villager', [...pe, ['construtor', { builder: true }], ['construindo', { working: true, state: 'build' }, golpe(13)]]],
   ['villager', [trabalho('cortando árvore', 'tree', 11), trabalho('minerando', 'gold', 7), trabalho('colhendo frutas', 'berry', 6), trabalho('na Fazenda', 'farm', 9)]],
   ['villager', [carga('comida', 'food'), carga('madeira', 'wood'), carga('ouro', 'gold'), carga('pedra', 'stone')]],
   ['scout', [parado, ['galopando', { walking: true }, passo(18)], ['atacando', TIRO]]],

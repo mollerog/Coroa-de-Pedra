@@ -67,7 +67,7 @@ O lobo fica no Deserto só até a fase 3, que traz o leão.
 - **Aviso de ataque fraco:** ordem de aldeões (sem tropa) contra reativo ou agressivo com menos aldeões do que o sugerido mostra "Ataque fraco: ... O aldeão pode morrer".
 - **Carne:** 0,4 s por 1 de comida e **carga de 20** (o dobro do normal, `FAUNA.carry`; Carrinho e Carroça somam em cima). Entrega na Base, Depósito, Posto ou Doca (o Moinho não recebe).
 - **Carcaça estraga só sem coletor:** se ninguém está coletando, conta 120 s e some; com um aldeão coletando fica parada em zero; se ele sai, recomeça; se alguém volta, zera. O painel mostra o tempo.
-- **Caçador:** botão Caçador no aldeão (como o Encarregado; um aldeão não é os dois). Parado, procura a carcaça mais perto (até 16 casas) e, sem ela, uma presa **pacífica** à vista; não ataca reativo nem agressivo sozinho e espera se há lobo a menos de 8 casas da presa.
+- **Caçador:** profissão do aldeão (botão Profissão; uma por vez). Parado, procura a carcaça mais perto (até 16 casas) e, sem ela, uma presa **pacífica** à vista; não ataca reativo nem agressivo sozinho e espera se há lobo a menos de 8 casas da presa.
 - **IA:** Normal e Difícil marcam 1 (Normal) ou 2 (Difícil) caçadores quando veem presa pacífica a menos de 34 casas da Base e têm 8+ aldeões; sem presa, voltam ao trabalho. Fácil não caça. A tropa da IA enfrenta lobo como qualquer ameaça.
 
 ## Debug

@@ -5,7 +5,7 @@
 //   botão esquerdo  -> clique seleciona, arrastar faz caixa de seleção
 //   botão direito   -> clique dá ordem, arrastar move a câmera
 //   roda            -> zoom
-//   WASD / setas    -> move a câmera,  Esc -> cancela,  H -> castelo,  C -> encarregado
+//   WASD / setas    -> move a câmera,  Esc -> cancela,  H -> castelo,  C -> construtores
 // Celular:
 //   toque em unidade/prédio seu -> seleciona
 //   toque em outro lugar com unidades selecionadas -> dá a ordem
@@ -79,9 +79,9 @@ export function setupInput() {
     if (e.key === 'Escape' && G) {
       // Qualquer modo (construir, muralha, reunião, grupo, atacar movendo)
       // sai de uma vez, antes de fechar painel ou desselecionar
-      const mode = G.placing || G.lineStart || G.groupMode || G.rallyMode || G.attackMove;
+      const mode = G.placing || G.lineStart || G.groupMode || G.jobMode || G.rallyMode || G.attackMove;
       if (app.paused) resumeGame();
-      else if (mode) { G.placing = null; G.lineStart = null; G.placeAt = false; G.groupMode = false; G.rallyMode = false; G.attackMove = false; toast(null); }
+      else if (mode) { G.placing = null; G.lineStart = null; G.placeAt = false; G.groupMode = false; G.jobMode = false; G.rallyMode = false; G.attackMove = false; toast(null); }
       else if (vmgrOpen()) closeVillagerPanel();
       else if (G.selection.length) G.selection = [];
       else showPauseMenu();
@@ -100,7 +100,7 @@ export function setupInput() {
     if (k === 'p' && app.running) { if (app.paused) resumeGame(); else showPauseMenu(); }
     if (k === 'h' && app.running && !app.paused) goHome(true);
     if (k === 'r' && app.running && !app.paused && canRotate(G.placing) && !e.ctrlKey && !e.metaKey) { rotateWall(); refreshActions(); }
-    if (k === 'c' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) selectBuilder();   // encarregado de obras
+    if (k === 'c' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) selectBuilder();   // construtores
     if (k === 'x' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) toggleExplore();   // Explorador explora sozinho
     if (k === 'v' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) cycleStance();
     if (k === 't' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) setConvClass();   // classe que o Sacerdote converte
