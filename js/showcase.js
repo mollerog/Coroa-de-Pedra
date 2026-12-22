@@ -14,7 +14,7 @@
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
 import { G, cam, app, view, tileIndex } from './state.js';
-import { ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, UNITS, setMapSize } from './config.js';
+import { ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize } from './config.js';
 import { generateMap } from './map.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
 import { addAnimal } from './fauna.js';
@@ -140,15 +140,16 @@ const carga = (nome, tipo) => ['levando ' + nome, { walking: true, carry: 10, ca
 const pe = [parado, ['andando', { walking: true }, passo(13)]], luta = [...pe, ['atacando', TIRO]];
 const cavalo = [parado, ['galopando', { walking: true }, passo(16)]];
 const mira = ['mirando', { state: 'attack', cooldown: 0 }], tiro = cd => ['atirando', { ...TIRO, cooldown: cd }];
-// Só entram poses que o desenho distingue (a Catapulta e a Bombarda andam sem animação própria)
+// Só entram poses que o desenho distingue
+const roda = ['andando', { walking: true }, () => 0.05];
 const UNIDADES = [
   ['villager', [...pe, ['encarregado', { builder: true }], ['construindo', { working: true, state: 'build' }, golpe(13)]]],
   ['villager', [trabalho('cortando árvore', 'tree', 11), trabalho('minerando', 'gold', 7), trabalho('colhendo frutas', 'berry', 6), trabalho('na Fazenda', 'farm', 9)]],
   ['villager', [carga('comida', 'food'), carga('madeira', 'wood'), carga('ouro', 'gold'), carga('pedra', 'stone')]],
-  ['scout', [parado, ['galopando', { walking: true }, passo(18)], ['atacando', TIRO]]],
+  ['scout', [parado, ['galopando', { walking: true }, passo(16)], ['atacando', TIRO]]],
   ['soldier', luta], ['swordsman', luta], ['champion', luta],
   ['archer', [...pe, mira, tiro(1.4)]],
-  ['crossbow', [...pe, tiro(2.4)]],
+  ['crossbow', [...pe, mira, tiro(2.4)]],
   ['arquebus', [...pe, mira, tiro(2.8)]],
   ['cavalry', [...cavalo, ['atacando', TIRO]]],
   ['horsearcher', [...cavalo, mira, tiro(1.6)]],
@@ -156,8 +157,8 @@ const UNIDADES = [
   ['royalknight', [...cavalo, ['atacando', TIRO]]],
   ['healer', [...pe, ['curando', { working: true }, u => Math.PI / 20]]],
   ['priest', [...pe, ['convertendo', { working: true }, u => Math.PI / 24]]],
-  ['catapult', [['carregada', {}], ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
-  ['bombard', [['parada', {}], ['atirando', TIRO]]],
+  ['catapult', [['carregada', {}], roda, ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
+  ['bombard', [['parada', {}], roda, ['atirando', TIRO]]],
 ];
 const repouso = ['em repouso', {}];
 const navega = (nome, vel) => [nome, { walking: true }, passo(vel)];
@@ -166,8 +167,8 @@ const NAVIOS = [
   ...['galley', 'siegeship', 'transport'].flatMap(tipo => SHIPS[tipo].tiers.map((g, tier) =>
     [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), ...(tipo === 'transport' ? [] : [['atirando', TIRO]])]])),
 ];
-// Era em que cada nível de navio aparece (a era da pesquisa que leva a ele)
-const eraDoNavio = (tipo, tier) => tier ? CITY_TECHS[SHIPS[tipo].techs[tier - 1]].age : UNITS[tipo].age;
+// Era em que cada nível de navio ou de tropa que evolui aparece (a era da pesquisa que leva a ele)
+const eraDoNivel = (tipo, tier) => tier ? CITY_TECHS[(SHIPS[tipo] || TROOPS[tipo]).techs[tier - 1]].age : SHIPS[tipo] ? UNITS[tipo].age : eraDaUnidade(tipo);
 
 // Animais: a fase do passo e o gesto parado (pastar, ficar em pé) vêm do relógio e do id (ver fauna-art.js)
 const passoBicho = (fase, corre) => a => { const vel = a.type === 'rabbit' ? (corre ? 3.4 : 2) : corre ? 2.6 : 1.25; return naFase(fase * TAU, vel * TAU, a.id * 0.37 * TAU); };
@@ -210,13 +211,13 @@ function montarPoses(era) {
     });
     return;
   }
-  const linhas = mar ? NAVIOS.filter(([t, tier]) => naEra(t === 'fishboat' ? UNITS[t].age : eraDoNavio(t, tier))) : UNIDADES.map(([t, p]) => [t, undefined, p]).filter(([t]) => naEra(eraDaUnidade(t)));
+  const linhas = mar ? NAVIOS.filter(([t, tier]) => naEra(t === 'fishboat' ? UNITS[t].age : eraDoNivel(t, tier))) : UNIDADES.flatMap(([t, p]) => TROOPS[t] ? TROOPS[t].tiers.map((g, k) => [t, k, p]) : [[t, undefined, p]]).filter(([t, k]) => naEra(eraDoNivel(t, k)));
   const cols = mar ? 3 : COLS;
   const cor = por1(linhas.length, mar ? 2.8 : 1.5, mar ? 4 : 2.4, (x, y, tipo, tier, team, [nome, campos, inst]) => {
     const u = addUnit(tipo, x, y, team);
     if (tier !== undefined) u.tier = tier;
     trava(u, { face: team ? -1 : 1, stance: 'none', ...campos }, inst);
-    rotulo(x, y, tier === undefined ? UNITS[tipo].name : SHIPS[tipo].tiers[tier].name, nome);
+    rotulo(x, y, tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name, nome);
   });
   linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
 }
@@ -293,7 +294,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   G.aiBlue = createAIState('normal'); G.aiBlue.res = G.res;
   G.ai.thinkTimer = G.aiBlue.thinkTimer = 1e12;
   const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true, pitsaw: true, hydrosaw: true, galleries: true, richvein: true, lookout: true, bell: true, spyglass: true, stockade: true, copyist: true, copyist2: true, exchange: true, nets: true, hull: true, sails: true, nursery: true, trawl: true, tw1: true, tw2: true, tw3: true, bl1: true, bl2: true, bl3: true } : {};
-  if (opcoes.pesquisas && secao === 'unidades') Object.assign(tec, { axe: true, bowsaw: true, mining: true, wheelbarrow: true, cart: true, longspear: true, longbow: true, barding: true, counterweight: true });   // as que mudam o desenho da unidade
+  if (opcoes.pesquisas && secao === 'unidades') Object.assign(tec, { axe: true, bowsaw: true, mining: true, wheelbarrow: true, cart: true, counterweight: true });   // as que mudam o desenho da unidade
   G.cityTech = [{ ...tec }, { ...tec }];
   for (const t of G.tech) t.masonry = opcoes.pesquisas ? 3 : 0;   // Alvenaria reforçada nível III (talude) com Pesquisas ligado
   initIntel();

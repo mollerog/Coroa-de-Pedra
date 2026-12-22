@@ -117,13 +117,13 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Era IV. Tiro lento e pesado num alvo só, sem área: **22 de dano**, alcance 8, recarga 4 s. Bônus: **+18 contra montados**, **+40 contra Catapulta e Bombarda**. Mira primeiro em cerco, depois em montados, depois no mais perto. Ganha Seteiras e Flechas de ferro como a Torre. Como toda defesa, só atira no que o dono vê agora (com Seteiras, o alcance passa da própria visão).
 
 ### Quartel
-- Só corpo a corpo: **Lanceiro** (Era II) e **Espadachim** (Era III). Pesquisas: Treino de recrutas (+25% de ritmo de treino, só no Quartel), Lança longa.
+- Só corpo a corpo: **Lanceiro** (Era II) e **Espadachim** (Era III). Pesquisas: Treino de recrutas (+25% de ritmo de treino, só no Quartel), Piqueiro, Alabardeiro e Espadachim pesado.
 
 ### Campo de arqueiros
-- Era II, aba Militar. Treina **Arqueiro** (Era II), **Besteiro** (Era III) e **Arcabuzeiro** (Era V). Pesquisa: Arco longo. Sem ele não há Arqueiro: o Arqueiro a cavalo continua no Estábulo. Saves antigos carregam, mas é preciso construir um Campo para treinar arqueiros.
+- Era II, aba Militar. Treina **Arqueiro** (Era II), **Besteiro** (Era III) e **Arcabuzeiro** (Era V). Pesquisas: Arqueiro veterano, Arqueiro longo e Besteiro pesado. Sem ele não há Arqueiro: o Arqueiro a cavalo continua no Estábulo. Saves antigos carregam, mas é preciso construir um Campo para treinar arqueiros.
 
 ### Estábulo
-- Era III. Treina **Cavaleiro**, **Arqueiro a cavalo** (Era III) e **Lanceiro a cavalo** (Era IV). Pesquisas: Ferraduras e Barda.
+- Era III. Treina **Cavaleiro**, **Arqueiro a cavalo** (Era III) e **Lanceiro a cavalo** (Era IV). Pesquisas: Ferraduras e Cavaleiro pesado.
 
 ### Ferreiro
 - Pesquisas de combate em 3 níveis: Forja, Flechas de ferro, Cota de malha ([05-pesquisas.md](05-pesquisas.md)).

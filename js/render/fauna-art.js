@@ -11,31 +11,31 @@ import { worldToScreen } from '../camera.js';
 import { ctx, ellipse } from './draw.js';
 import { shade } from './palette.js';
 
-const TAU = Math.PI * 2;
-const dot = (x, y, r, c) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = c; ctx.fill(); };
+export const TAU = Math.PI * 2;
+export const dot = (x, y, r, c) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = c; ctx.fill(); };
 const paths = {};
-const P = d => paths[d] || (paths[d] = new Path2D(d));
-const fill = (d, c) => { ctx.fillStyle = c; ctx.fill(P(d)); };
-const line = (d, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(P(d)); };
-const at = (x, y, r, fn) => { ctx.save(); ctx.translate(x, y); if (r) ctx.rotate(r); fn(); ctx.restore(); };
-const clipped = (d, fn) => { ctx.save(); ctx.clip(P(d)); fn(); ctx.restore(); };
+export const P = d => paths[d] || (paths[d] = new Path2D(d));
+export const fill = (d, c) => { ctx.fillStyle = c; ctx.fill(P(d)); };
+export const line = (d, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(P(d)); };
+export const at = (x, y, r, fn) => { ctx.save(); ctx.translate(x, y); if (r) ctx.rotate(r); fn(); ctx.restore(); };
+export const clipped = (d, fn) => { ctx.save(); ctx.clip(P(d)); fn(); ctx.restore(); };
 
 // ---------- pernas ----------
 // Onde está a pata na fase p (0–1): apoiada vai para trás, no ar volta para a frente
-function paw(p, reach, lift, stance) {
+export function paw(p, reach, lift, stance) {
   p = ((p % 1) + 1) % 1;
   if (p < stance) return [reach * (1 - 2 * p / stance), 0];
   const q = (p - stance) / (1 - stance);
   return [reach * (2 * q - 1), -Math.sin(q * Math.PI) * lift];
 }
-function limb(x0, y0, x1, y1, w0, w1) {
+export function limb(x0, y0, x1, y1, w0, w1) {
   const a = Math.atan2(y1 - y0, x1 - x0), nx = -Math.sin(a), ny = Math.cos(a);
   ctx.moveTo(x0 + nx * w0, y0 + ny * w0); ctx.lineTo(x1 + nx * w1, y1 + ny * w1);
   ctx.arc(x1, y1, w1, a + Math.PI / 2, a - Math.PI / 2, true);
   ctx.lineTo(x0 - nx * w0, y0 - ny * w0); ctx.closePath();
 }
 // bend: 1 = dobra para trás (jarrete), -1 = para a frente (joelho da frente)
-function leg(hx, hy, fx, fy, bend, L, color, foot, outline) {
+export function leg(hx, hy, fx, fy, bend, L, color, foot, outline) {
   const dx = fx - hx, dy = fy - hy, a = L.up, b = L.low, d = Math.min(a + b - 0.05, Math.hypot(dx, dy)) || 1;
   const k = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - k * k)), ux = dx / d, uy = dy / d;
   const jx = hx + ux * k - uy * h * bend, jy = hy + uy * k + ux * h * bend;

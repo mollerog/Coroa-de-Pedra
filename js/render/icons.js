@@ -6,8 +6,8 @@
 // Os ícones de ação (atacar, parar, cancelar...) são desenhados aqui.
 // Cada ícone vira uma imagem PNG (data URL) de 128×128, gerada uma vez.
 // =====================================================================
-import { DEF, RESOURCES } from '../config.js';
-import { G, cam, view, shipTier } from '../state.js';
+import { DEF, RESOURCES, TROOPS } from '../config.js';
+import { G, cam, view, shipTier, troopTier } from '../state.js';
 import { ctx, setContext } from './draw.js';
 import { drawUnit, drawResource } from './sprites.js';
 import { drawBuilding } from './buildings.js';
@@ -30,6 +30,7 @@ export const ICONS = {};
 export const icon = (name, cls = 'ic') => {
   if (name === 'keep' && G && G.age) name = 'keep' + G.age[0];
   if (name === 'galley' && G) name = ['galley', 'wargalley', 'galleass'][shipTier(0)];   // o nível atual da sua Galé
+  if (TROOPS[name] && G && troopTier(0, name)) name += '_' + troopTier(0, name);   // tropa que evoluiu: o desenho do nível atual
   if (name === 'siegeship' && G && shipTier(0, 'siegeship')) name = 'cannonship';
   if (name === 'transport' && G) name = ['transport', 'transport2', 'transport3'][shipTier(0, 'transport')];
   return ICONS[name] ? `<img class="${cls}" src="${ICONS[name]}" alt="" draggable="false">` : '';
@@ -127,6 +128,11 @@ function arrow(g) {
 function heart(g, x, y) {
   g.fillStyle = '#d8323a'; g.strokeStyle = '#f3e9cf'; g.lineWidth = 4;
   g.beginPath(); g.moveTo(x, y + 22); g.bezierCurveTo(x - 30, y + 2, x - 18, y - 22, x, y - 8); g.bezierCurveTo(x + 18, y - 22, x + 30, y + 2, x, y + 22); g.closePath(); g.fill(); g.stroke();
+}
+// Divisas douradas (nível da tropa) no canto de baixo
+function rank(g, n) {
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  for (let k = 0; k < n; k++) for (const [c, w] of [['#3b2c10', 15], ['#f5c623', 9]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(76, 118 - k * 17); g.lineTo(96, 104 - k * 17); g.lineTo(116, 118 - k * 17); g.stroke(); }
 }
 function plus(g) {
   g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(100, 100, 24, 0, Math.PI * 2); g.fill();
@@ -301,7 +307,7 @@ const ACTION_ICONS = {
     g.beginPath(); g.moveTo(44, 46); g.lineTo(80, 58); g.quadraticCurveTo(78, 100, 44, 118); g.quadraticCurveTo(12, 100, 10, 58); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#f5c623'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('»', 44, 84);
   },
-  // Arco longo
+  // Arqueiro longo
   longbow: g => {
     g.strokeStyle = '#8a5a2b'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(38, 8); g.quadraticCurveTo(110, 64, 38, 120); g.stroke();
     g.strokeStyle = '#e9e2cf'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(38, 8); g.lineTo(38, 120); g.stroke();
@@ -504,19 +510,51 @@ const ACTION_ICONS = {
     }
     g.fillStyle = '#d4a93a'; g.beginPath(); g.arc(64, 56, 7, 0, Math.PI * 2); g.fill();
   },
-  // Lança longa: lança comprida com coração (vida)
+  // Piqueiro: lança comprida com coração (vida)
   longspear: g => {
     g.strokeStyle = '#8a5a2b'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(14, 118); g.lineTo(108, 16); g.stroke();
     g.fillStyle = '#c9ced4'; g.strokeStyle = '#4a4f55'; g.lineWidth = 3; g.beginPath(); g.moveTo(122, 4); g.lineTo(98, 16); g.lineTo(110, 28); g.closePath(); g.fill(); g.stroke();
     heart(g, 88, 88);
   },
-  // Barda: manta do cavalo (pano com franja) e coração
+  // Cavaleiro pesado: manta do cavalo (pano com franja) e coração
   barding: g => {
     g.fillStyle = '#2f5fd0'; g.strokeStyle = '#e9e2cf'; g.lineWidth = 5;
     g.beginPath(); g.moveTo(10, 30); g.lineTo(96, 30); g.lineTo(104, 92); g.lineTo(14, 92); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#f5c623'; for (let x = 18; x < 100; x += 14) { g.beginPath(); g.moveTo(x, 92); g.lineTo(x + 7, 106); g.lineTo(x + 14, 92); g.fill(); }
     g.fillStyle = '#9aa0a6'; g.fillRect(10, 30, 86, 12);
     heart(g, 96, 92);
+  },
+  // Alabardeiro: haste com machado e ponta
+  halberd: g => {
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(24, 120); g.lineTo(84, 28); g.stroke();
+    g.fillStyle = '#c9ced4'; g.strokeStyle = '#4a4f55'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(102, 2); g.lineTo(76, 26); g.lineTo(92, 36); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(72, 38); g.lineTo(88, 50); g.quadraticCurveTo(104, 66, 118, 60); g.quadraticCurveTo(112, 92, 78, 90); g.quadraticCurveTo(84, 70, 64, 56); g.closePath(); g.fill(); g.stroke();
+    rank(g, 2);
+  },
+  // Arqueiro veterano: arco curto e divisas
+  veteran: g => {
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(46, 12); g.quadraticCurveTo(108, 54, 46, 98); g.stroke();
+    g.strokeStyle = '#e9e2cf'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(46, 12); g.lineTo(46, 98); g.stroke();
+    g.strokeStyle = '#5a3a1c'; g.lineWidth = 5; g.beginPath(); g.moveTo(22, 54); g.lineTo(112, 54); g.stroke();
+    g.fillStyle = '#c9ced4'; g.beginPath(); g.moveTo(122, 54); g.lineTo(104, 46); g.lineTo(104, 62); g.closePath(); g.fill();
+    rank(g, 1);
+  },
+  // Espadachim pesado: espada larga e divisas
+  heavysword: g => {
+    g.fillStyle = '#d3d8dd'; g.strokeStyle = '#4a4f55'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(112, 10); g.lineTo(106, 36); g.lineTo(60, 84); g.lineTo(44, 68); g.lineTo(90, 20); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#e9b93a'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(34, 62); g.lineTo(66, 94); g.stroke();
+    g.strokeStyle = '#5a3b22'; g.lineWidth = 12; g.beginPath(); g.moveTo(44, 84); g.lineTo(22, 106); g.stroke();
+    rank(g, 1);
+  },
+  // Besteiro pesado: besta de aço e divisas
+  heavycrossbow: g => {
+    g.strokeStyle = '#5a3b22'; g.lineWidth = 14; g.lineCap = 'round'; g.beginPath(); g.moveTo(18, 104); g.lineTo(88, 34); g.stroke();
+    g.strokeStyle = '#9aa0a6'; g.lineWidth = 10; g.beginPath(); g.moveTo(44, 18); g.quadraticCurveTo(98, 24, 106, 80); g.stroke();
+    g.strokeStyle = '#e9e2cf'; g.lineWidth = 3; g.beginPath(); g.moveTo(44, 18); g.lineTo(56, 66); g.lineTo(106, 80); g.stroke();
+    g.fillStyle = '#c9ced4'; g.beginPath(); g.moveTo(116, 8); g.lineTo(90, 18); g.lineTo(106, 34); g.closePath(); g.fill();
+    rank(g, 1);
   },
   // Contrapeso: braço de catapulta com o peso e seta de alcance
   counterweight: g => {
@@ -601,6 +639,7 @@ const ACTION_ICONS = {
 
 export function buildIcons() {
   for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'archer', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'arquebus', 'fishboat']) ICONS[t] = unitIcon(t);
+  for (const [t, { techs }] of Object.entries(TROOPS)) techs.forEach((_, k) => { ICONS[t + '_' + (k + 1)] = unitIcon(t, k + 1); });
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { ICONS[k] = unitIcon('galley', tier); });
   ['transport', 'transport2', 'transport3'].forEach((k, tier) => { ICONS[k] = unitIcon('transport', tier); });
   ['siegeship', 'cannonship'].forEach((k, tier) => { ICONS[k] = unitIcon('siegeship', tier); });   // também são os ícones das pesquisas da Doca

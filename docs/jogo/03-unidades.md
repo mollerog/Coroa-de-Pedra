@@ -38,6 +38,27 @@ Todas ocupam **1 de população**.
 - Tropa **corpo a corpo** tira **+12** de dano em máquinas de cerco.
 - O texto curto que o jogo mostra na primeira vez que você treina cada tropa vem do campo `strong` de cada unidade.
 
+## Tropas que evoluem
+
+A pesquisa é feita no prédio que treina a tropa e vale para o time todo, inclusive para quem já está no mapa (ganha a vida a mais; o dano levado continua). Muda o nome, a vida, o ataque ou o alcance; preço, velocidade, recarga e bônus não mudam. Os números somam com o Ferreiro. Tabela no código: `TROOPS` (`js/config.js`); nível do time: `troopTier`/`troopStats` (`js/state.js`).
+
+| Tropa | Nível | Era | Vida | Ataque | Alcance |
+|---|---|---|---|---|---|
+| Lanceiro | (início) | II | 70 | 6 | 1 |
+| | Piqueiro (`longspear`) | III | 85 | 6 | 1 |
+| | Alabardeiro (`halberd`) | IV | 100 | 7 | 1 |
+| Arqueiro | (início) | II | 35 | 6 | 5 |
+| | Arqueiro veterano (`veteran`) | III | 45 | 6 | 5 |
+| | Arqueiro longo (`longbow`) | IV | 45 | 6 | 6 |
+| Espadachim | (início) | III | 80 | 8 | 1 |
+| | Espadachim pesado (`heavysword`) | IV | 100 | 10 | 1 |
+| Besteiro | (início) | III | 45 | 11 | 5 |
+| | Besteiro pesado (`heavycrossbow`) | IV | 60 | 14 | 5 |
+| Cavaleiro | (início) | III | 90 | 7 | 1 |
+| | Cavaleiro pesado (`barding`) | IV | 125 | 8 | 1 |
+
+Tropa convertida pelo Sacerdote passa ao nível do novo dono, com a mesma % de vida. Não evoluem: Arcabuzeiro, Arqueiro a cavalo, Lanceiro a cavalo e as elites.
+
 ## Uma por uma
 
 ### Aldeão
@@ -49,16 +70,16 @@ Cavaleiro leve: o mais rápido do jogo (2,7) e a maior visão (12). Os dois lado
 **Explorar sozinho (v0.60.0, `js/explorar.js`; botão **Explorar** ou tecla **X**, só com a névoa ligada):** revela o mapa aos poucos, em anéis a partir da sua Base (16 casas, +8 a cada anel acabado), indo ao ponto não visto mais perto (grade de 6 casas, 4 s parado em cada). Nunca escolhe destino a menos de 15 casas de prédio inimigo conhecido (Torre/Balista: alcance + 8) nem perto de tropa vista ou de onde foi atacado. Tropa inimiga a ≤ 9 casas: cancela o passo e volta à Base; a ≤ 6 casas ou ao levar dano: volta à Base, espera 45 s e retoma, com o lugar proibido por 3 min; atacado 2 vezes em 5 min: desliga. Qualquer ordem sua desliga; nesse modo ele não ataca. Ao acabar o que dá para explorar, volta e avisa.
 
 ### Lanceiro (`soldier`)
-Infantaria barata contra montados (+14). Lança longa dá +15 de vida (também para os que já existem).
+Infantaria barata contra montados (+14). Evolui para Piqueiro e Alabardeiro.
 
 ### Arqueiro
-Tiro a 5 casas, forte contra Lanceiro. Arco longo: +1 de alcance.
+Tiro a 5 casas, forte contra Lanceiro. Evolui para Arqueiro veterano e Arqueiro longo.
 
 ### Arcabuzeiro
 Elite da Era V: tiro fortíssimo (17) e lento (2,8 s), +6 contra montados.
 
 ### Cavaleiro
-Rápido e resistente, forte contra arqueiros. Barda dá +20 de vida (só ao Cavaleiro). Ferraduras: +15% de velocidade.
+Rápido e resistente, forte contra arqueiros. Evolui para Cavaleiro pesado. Ferraduras: +15% de velocidade.
 
 ### Arqueiro a cavalo
 Atira a 4 casas e **recua** de quem luta de perto enquanto recarrega. Forte contra Lanceiro e infantaria lenta; fraco contra Arqueiro, Cavaleiro e Catapulta.
@@ -130,12 +151,12 @@ Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de per
 |---|---|---|---|---|
 | Aldeão | — | — | — | Carrinho de mão, Carroça (velocidade e carga) |
 | Explorador | ✔ (é corpo a corpo) | — | ✔ | — |
-| Lanceiro | ✔ | — | ✔ | Lança longa (+15 vida), Treino de recrutas |
-| Espadachim | ✔ | — | ✔ | Treino de recrutas |
-| Arqueiro | — | ✔ | ✔ | Arco longo (+1 alcance) |
-| Besteiro | — | ✔ | ✔ | — |
+| Lanceiro | ✔ | — | ✔ | Evolução (Piqueiro, Alabardeiro), Treino de recrutas |
+| Espadachim | ✔ | — | ✔ | Evolução (Espadachim pesado), Treino de recrutas |
+| Arqueiro | — | ✔ | ✔ | Evolução (Arqueiro veterano, Arqueiro longo) |
+| Besteiro | — | ✔ | ✔ | Evolução (Besteiro pesado) |
 | Arcabuzeiro | — | ✔ | ✔ | — |
-| Cavaleiro | ✔ | — | ✔ | Ferraduras (+15% vel.), Barda (+20 vida) |
+| Cavaleiro | ✔ | — | ✔ | Ferraduras (+15% vel.), evolução (Cavaleiro pesado) |
 | Arqueiro a cavalo | — | ✔ | ✔ | Ferraduras |
 | Lanceiro a cavalo | ✔ | — | ✔ | Ferraduras |
 | Campeão | ✔ | — | ✔ | Couraça de elite (+25% vida), Lâminas de elite (+20% dano) |
@@ -149,4 +170,4 @@ A regra no código é: Forja vale para todo corpo a corpo que não é aldeão ne
 
 ## Aparência por era
 
-A túnica fica na cor do time; a partir da Era III, as mangas também. A ferramenta do aldeão segue o que ele está fazendo (machado, picareta etc.) e muda com Machado duplo, Serra de arco e Mineração. A proteção dos militares muda com a era: couro → malha → placa → friso dourado. Pesquisas visíveis: Lança longa (lança maior e flâmula), Arco longo (arco maior), Barda (placas no cavalo), Contrapeso (caixa na catapulta).
+A túnica fica na cor do time; a partir da Era III, as mangas também. A ferramenta do aldeão segue o que ele está fazendo (machado, picareta etc.) e muda com Machado duplo, Serra de arco e Mineração. A proteção dos militares muda com a era: couro → malha → placa → friso dourado. Pesquisas visíveis: Piqueiro (lança maior e flâmula), Arqueiro longo (arco maior), Cavaleiro pesado (placas no cavalo), Contrapeso (caixa na catapulta).
