@@ -77,7 +77,7 @@ export function naval(ctx, team, pickBuilders, peaceful) {
   if (!plan || !seaMap() || ageOf(team) < BUILDINGS.dock.age || !villagers.length) return;
   const docks = buildings.filter(b => b.type === 'dock' && !b.dead), done = docks.filter(b => b.progress >= 1);
   // Guardando para a próxima era: só gasta o que sobra
-  const spare = cost => Object.entries(cost).every(([k, v]) => (ai.res[k] || 0) >= v + (ctx.wantAge ? 200 : 60));
+  const spare = (cost, keep = ctx.wantAge ? 200 : 60) => Object.entries(cost).every(([k, v]) => (ai.res[k] || 0) >= v + keep);
   const waters = new Map();   // água → a Doca dela que a IA usa ali
   for (const b of done) { const l = waterOf(b); if (l >= 0 && !waters.has(l)) waters.set(l, b); }
   const foeDocks = G.buildings.filter(b => b.team === foe && b.type === 'dock' && aiKnows(b));
@@ -85,7 +85,7 @@ export function naval(ctx, team, pickBuilders, peaceful) {
   // 1ª Doca: depois do Quartel. 2ª: no mar onde ela viu a sua Doca, se for outro (só quem faz Galés)
   const other = plan.ships && done.length === 1 && docks.length === 1 && villagers.length >= 14 && foeDocks.map(waterOf).find(l => l >= 0 && !waters.has(l));
   const first = !docks.length && villagers.length >= 8 && buildings.some(b => b.type === 'barracks' && b.progress >= 1);
-  if ((first || other >= 0) && spare(BUILDINGS.dock.cost) && G.time >= (ai.dockTryAt || 0)) {
+  if ((first || other >= 0) && spare(BUILDINGS.dock.cost, overseas() ? 0 : undefined) && G.time >= (ai.dockTryAt || 0)) {
     ai.dockTryAt = G.time + DOCK_RETRY;
     const spot = dockSpot(center, team, villagers[0], first ? -1 : other);
     if (spot) {

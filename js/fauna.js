@@ -12,6 +12,7 @@
 import { ANIMALS, FAUNA, MAP_SIZE, DEF, BUILDINGS, RESOURCES } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, aiTeam } from './state.js';
 import { addResource, removeResource } from './entities.js';
+import { sameLand } from './pathfinding.js';
 import { damage, teamSees } from './combat.js';
 import { moveUnits, ordered } from './movement.js';
 import { canSee, tileVisible, fogOn } from './fog.js';
@@ -357,13 +358,13 @@ export function hunterJob(u) {
   if (u.state !== 'idle' || u.fleeUntil > G.time) return null;
   let best = null, bd = FAUNA.hunterRange;
   for (const r of G.resources) {
-    if (r.type !== 'carcass' || r.dead) continue;
+    if (r.type !== 'carcass' || r.dead || !sameLand(u, r)) continue;
     const d = Math.hypot(r.x + 0.5 - u.x, r.y + 0.5 - u.y);
     if (d < bd) { bd = d; best = r; }
   }
   if (best) return { kind: 'gather', target: best };
   for (const a of G.fauna) {
-    if (a.dead || catOf(a) !== 'peaceful' || !teamSees(u.team, a.x, a.y)) continue;
+    if (a.dead || catOf(a) !== 'peaceful' || !teamSees(u.team, a.x, a.y) || !sameLand(u, a)) continue;
     const d = dist(a, u);
     if (d < bd) { bd = d; best = a; }
   }

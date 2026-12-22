@@ -72,12 +72,31 @@ function board(t, u) {
 }
 
 // ---------- desembarcar ----------
+// A 1ª margem da lista com espaço atrás dela (ROOMY casas ligadas a pé): uma nesga de areia fechada pela mata prenderia o grupo
+const ROOMY = 60;
+function openShore(list) {
+  const seen = new Set();
+  let best = null, most = 0, tries = 0;
+  for (const s of list) {
+    if (seen.has(s.shore[1] * MAP_SIZE + s.shore[0])) continue;   // mesmo canto já medido
+    const q = [s.shore];
+    seen.add(s.shore[1] * MAP_SIZE + s.shore[0]);
+    for (let h = 0; h < q.length && q.length < ROOMY; h++) for (const [dx, dy] of SIDES) {
+      const x = q[h][0] + dx, y = q[h][1] + dy, j = y * MAP_SIZE + x;
+      if (walkable(x, y) && !seen.has(j)) { seen.add(j); q.push([x, y]); }
+    }
+    if (q.length >= ROOMY) return s;
+    if (q.length > most) { most = q.length; best = s; }
+    if (++tries >= 40) break;
+  }
+  return best;
+}
 // Encosta na margem mais perto de (x, y), na mesma terra se der, e todos descem e andam até lá
 export function landAtPoint(t, x, y) {
   if (!loadOf(t)) return false;
   const near = (a, b) => Math.hypot(a - x, b - y), land = landAt(x, y);
   const list = land >= 0 ? shores(t, near, land) : [];
-  const spot = list[0] || shores(t, near)[0];
+  const spot = openShore(list) || openShore(shores(t, near));
   if (!spot || !sailTo(t, ...spot.water)) { if (t.team === 0) toast('O Transporte não consegue encostar ali'); return false; }
   for (const u of boarders(t)) u.boardId = 0;
   t.unload = true; t.landTo = [x, y]; t.shore = spot.shore;

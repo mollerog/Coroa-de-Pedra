@@ -23,7 +23,7 @@
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
 import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP } from './config.js';
-import { G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
+import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
 import { distanceTo, findPath, landAt, sameLand } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter, teamSees } from './combat.js';
@@ -348,10 +348,12 @@ function nearestResource(type, pos, radius = RESOURCE_RADIUS) {
   for (const r of G.resources) {
     if (r.type !== type || !aiSeenTile(r.x, r.y) || !sameLand(pos, r)) continue;   // só o que ele já viu
     const d = Math.hypot(r.x + 0.5 - pos.x, r.y + 0.5 - pos.y);
-    if (d < bestD) { bestD = d; best = r; }
+    if (d < bestD && !walledIn(r)) { bestD = d; best = r; }
   }
   return best;
 }
+// Cercado (fruta no meio da mata): ninguém encosta nele até cair uma árvore ao lado
+const walledIn = r => { for (let y = r.y - 1; y <= r.y + 1; y++) for (let x = r.x - 1; x <= r.x + 1; x++) if ((x !== r.x || y !== r.y) && !isBlocked(x, y, ME)) return false; return true; };
 
 function sendToGather(u, kind, ctx) {
   if (kind === 'food') {
@@ -517,7 +519,7 @@ function economy(ctx) {
   }
   // Caça (Normal e Difícil): 1 (Normal) ou 2 (Difícil) caçadores quando há presa pacífica à vista perto da Base; sem presa, voltam ao trabalho
   if (!easy && G.fauna && G.faunaOn && G.faunaOn !== 'off') {
-    const prey = G.fauna.some(a => ANIMALS[a.type].cat === 'peaceful' && teamSees(ME, a.x, a.y) && Math.hypot(a.x - center.x, a.y - center.y) < 34) || G.resources.some(r => r.type === 'carcass' && Math.hypot(r.x - center.x, r.y - center.y) < 34);
+    const prey = G.fauna.some(a => ANIMALS[a.type].cat === 'peaceful' && teamSees(ME, a.x, a.y) && Math.hypot(a.x - center.x, a.y - center.y) < 34 && sameLand(center, a)) || G.resources.some(r => r.type === 'carcass' && Math.hypot(r.x - center.x, r.y - center.y) < 34 && sameLand(center, r));
     const hunters = villagers.filter(u => u.hunter), wantH = prey && villagers.length >= 8 ? (d.maxTech >= 3 ? 2 : 1) : 0;
     if (hunters.length > wantH) hunters.slice(wantH).forEach(u => { u.hunter = false; });
     else if (hunters.length < wantH) { const u = villagers.find(v => !v.hunter && !v.builder && (v.state === 'idle' || v.gatherType === 'berry')); if (u) u.hunter = true; }
@@ -911,7 +913,7 @@ function maybeAttack(ctx) {
     if (far) courage *= d.opportunist;
   }
   const pool = [...ready].sort((a, b) => (POWER[b.type] || 0) - (POWER[a.type] || 0)).slice(0, Math.min(avail, d.sendMax));
-  const need = Math.max(ctx.far ? Math.min(ai.nextAttackSize, liftRoom(ME)) : ai.nextAttackSize, 1);
+  const need = Math.max(ctx.far ? Math.min(ai.nextAttackSize, liftRoom(ME), 10) : ai.nextAttackSize, 1);
   // Agressiva: leva única com tudo o que pode mandar (nada de grupos pequenos
   // que morrem aos poucos); sem notícia do seu exército, ataca mesmo assim
   // Ilhas: sem Explorador do outro lado não dá para medir a sua força; vai com o grupo do tamanho que ela já mandaria
