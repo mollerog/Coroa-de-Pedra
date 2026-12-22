@@ -54,7 +54,7 @@ export function commandAt(sx, sy) {
   const military = units.filter(u => u.type !== 'villager' && !DEF[u.type].heal);
   G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: target && target.team === 1 ? '#ff5a48' : '#fff' });
 
-  // Curandeiro + unidade sua ferida: vai curar
+  // Monge + unidade sua ferida: vai curar
   const hurt = healers.length && unitAtScreen(sx, sy, 0);
   if (hurt && hurt.hp < hurt.maxHp && !healers.includes(hurt)) {
     healers.forEach(u => { u.state = 'heal'; u.target = hurt; u.path = null; u.amove = null; });
@@ -72,7 +72,7 @@ export function commandAt(sx, sy) {
     }
   }
 
-  // Inimigo: todos atacam (curandeiro só vai junto)
+  // Inimigo: todos atacam (monge só vai junto)
   if (target && target.team === 1) {
     units.filter(u => !DEF[u.type].heal).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
     const rest = healers.filter(u => u.state !== 'convert');

@@ -90,7 +90,7 @@ function freeSpot(x, y, used, reach = null) {
 // anda até ela; a formação gira com o caminho. Vaga dentro de obstáculo:
 // a unidade segue o rastro do líder até a vaga ficar livre de novo.
 // Corpo a corpo na frente (ou por fora, na Caixa), quem atira atrás,
-// cerco e curandeiro no fundo (ou no meio). O grupo anda na velocidade
+// cerco e monge no fundo (ou no meio). O grupo anda na velocidade
 // do mais lento e espera quem ficou para trás.
 // O grupo não vai no save: ao carregar, cada um vai sozinho até a vaga final.
 // ---------------------------------------------------------------------

@@ -19,7 +19,7 @@
 | Campeão (`champion`) | Cidadela | IV | 140 comida + 160 ouro | 35 | 220 | 1,65 | 13 | 1 | 1,0 | 7 | +6 vs Arqueiro, Besteiro e Arcabuzeiro |
 | Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro e Arqueiro a cavalo |
 | Barco de pesca (`fishboat`) | Doca | II | 60 madeira | 12 | 60 | 2,0 | 0 | — | — | 7 | — |
-| Curandeiro (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
+| Monge (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
 | Sacerdote (`priest`) | Templo | IV | 70 comida + 130 ouro | 30 | 40 | 1,4 | 0 (cura 2/s) | 7 (conversão) | — | 8 | — |
 | Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
 | Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |
@@ -69,8 +69,8 @@ Versões fortes das tropas comuns, feitas na Cidadela. **No máximo 5 vivas de c
 ### Barco de pesca
 Só anda na água e não luta; ninguém o ataca (não há combate naval), então as pesquisas de combate não fazem diferença para ele. Pesca cardume e leva a comida à Doca; pesquisas dele ficam na Doca (Redes de linho, Casco largo, Velas de pano, Viveiro, Pesca de arrasto; ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Não conta como tropa (`support`).
 
-### Curandeiro
-Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais). Com o Curandeiro selecionado, clique direito numa tropa ferida para mandar curar.
+### Monge
+Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais). Com o Monge selecionado, clique direito numa tropa ferida para mandar curar.
 
 ### Sacerdote
 Não luta. Converte uma unidade inimiga por vez para o seu time (ver Conversão em 01) e cura 2 de vida por segundo. **No máximo 2 vivos por time**, contando a fila.
@@ -97,7 +97,7 @@ Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de per
 | Lanceiro a cavalo | ✔ | — | ✔ | Ferraduras |
 | Campeão | ✔ | — | ✔ | Couraça de elite (+25% vida), Lâminas de elite (+20% dano) |
 | Cavaleiro real | ✔ | — | ✔ | Ferraduras, Couraça de elite, Lâminas de elite (+20% dano e carga) |
-| Curandeiro | — | — (não ataca) | ✔ | Ervas medicinais (cura ×1,5) |
+| Monge | — | — (não ataca) | ✔ | Ervas medicinais (cura ×1,5) |
 | Sacerdote | — | — (não ataca) | ✔ | Ervas medicinais (cura ×1,5) |
 | Catapulta | — | — | ✔ | Contrapeso (+1 alcance) |
 | Bombarda | — | — | ✔ | — |

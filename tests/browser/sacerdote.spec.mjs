@@ -118,7 +118,7 @@ test('dano no Sacerdote tira 25% do progresso', async ({ jogo }) => {
   expect(r.time).toBe(1);
 });
 
-test('ordem direta: botão direito num inimigo manda converter; Curandeiro não converte', async ({ jogo }) => {
+test('ordem direta: botão direito num inimigo manda converter; Monge não converte', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
   const r = await jogo.evaluate(async code => {
     const { E, G, p, mk } = await eval(code);

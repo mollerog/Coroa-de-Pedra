@@ -82,7 +82,7 @@ export function buildingSig(b) {
   if (b.type === 'watch') sig += '|v' + (cityOn(b.team, 'spyglass') ? 3 : cityOn(b.team, 'lookout') ? 2 : 1) + (cityOn(b.team, 'bell') ? 'b' : '');   // visão e sino
   if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
   if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
-  if (b.v) sig += '|v' + b.v;
+  if (b.look) sig += '|l' + b.look;   // desenho guardado (Debug construções)
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
   const mlvl = masonryLevel(b);
@@ -1482,11 +1482,10 @@ function roseL(cx, yf, h, r, rim) {
   for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2; poly([P(t - 0.3, 0.36), P(t - 0.33, 0.88), P(t + 0.33, 0.88), P(t + 0.3, 0.36)], VITRAL[i % 4]); }
   poly(ring(0.27), GILT[0]);
 }
-function drawTemple(b) { return b.v === 'B' ? drawTempleB(b) : drawTempleA(b); }
-
-// A · Catedral: nave altíssima de frente, duas torres com flechas, rosácea, vitrais e contrafortes
-function drawTempleA(b) {
-  const { x, y, team } = b, era = Math.max(4, eraOf(b)), V = era >= 5, z = cam.zoom, M = V ? ASHLAR : BLOCK, RF = SLATE_ROOF, trim = V ? GILT[1] : '#d8d3c6';
+// Catedral (escolha do Gabriel, 22/12): nave altíssima de frente, duas torres com flechas, rosácea, vitrais e contrafortes
+function drawTemple(b) {
+  if (b.look === 'cupola') return drawTempleCupola(b);
+  const { x, y, team } = b, era = Math.max(4, eraOf(b)), V = era >= 5, M = V ? ASHLAR : BLOCK, RF = SLATE_ROOF, trim = V ? GILT[1] : '#d8d3c6';
   floor(x, y, 3, 3, SHADOW);
   box(x + 0.12, y + 0.12, 2.76, 2.7, 3, SOCLE);
   const NH = V ? 52 : 46, AH = V ? 25 : 22, TH = V ? 82 : 70, SP = V ? 40 : 32;
@@ -1521,9 +1520,10 @@ function drawTempleA(b) {
   tower(x + 2.06);
 }
 
-// B · Cúpula: planta em cruz sobre plataforma, tambor com janelas, cúpula alta de cobre e pórtico de colunas
+// GUARDADO, fora da partida (Gabriel, 22/12: gostou e pode reaproveitar em outro prédio). Só aparece no Debug
+// construções (`look: 'cupola'`, seção Designs antigos). Cúpula: planta em cruz sobre plataforma, tambor com janelas, cúpula alta de cobre e pórtico de colunas
 const COPPER = ['#5c9a88', '#a8d6c5', '#3a6d60'], COPPER_ROOF = roof('#5c9a88', '#437a6b', 'slate');
-function drawTempleB(b) {
+function drawTempleCupola(b) {
   const { x, y, team } = b, era = Math.max(4, eraOf(b)), V = era >= 5, z = cam.zoom, M = V ? ASHLAR : BLOCK, trim = V ? GILT[1] : '#d8d3c6', RF = COPPER_ROOF;
   floor(x, y, 3, 3, SHADOW);
   box(x + 0.08, y + 0.08, 2.84, 2.84, 3, SOCLE); box(x + 0.22, y + 0.22, 2.56, 2.5, 3, M, 3);
@@ -1750,7 +1750,7 @@ const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18],
   blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], temple: [0.25, 24], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], mon_abund: [0.5, 30], mon_guerra: [0.5, 30], mon_saber: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
-const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 80, 92], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do alto (mesma da barra de vida)
+const TOP = { keep: [34, 52, 80, 92, 142], camp: [34, 52, 80, 92, 142], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 106, 128], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do alto (mesma da barra de vida)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
 function rubbleMats(era, type) {
   if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];

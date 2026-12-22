@@ -70,7 +70,7 @@ export function updateUnit(u, dt) {
 }
 
 // ---------------------------------------------------------------------
-// CURANDEIRO: cura uma unidade por vez (a mais ferida por perto).
+// MONGE: cura uma unidade por vez (a mais ferida por perto).
 // Só procura sozinho quando está parado: uma ordem sua de andar vale.
 // ---------------------------------------------------------------------
 const HEAL_LOOK = 7;

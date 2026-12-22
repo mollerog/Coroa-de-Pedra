@@ -46,7 +46,7 @@
 ## População
 
 - Cada **Casa** dá **5** e a **Base** dá **5**. O teto é do tamanho do mapa: **70** (Pequeno), **120** (Médio), **200** (Grande), igual para os dois lados.
-- Toda unidade ocupa 1 (aldeão, Explorador, Barco de pesca, máquina de cerco e Curandeiro também). Posto avançado, Doca e os demais prédios (fora Casa e Base) não dão população. Com a população cheia, a fila do prédio espera.
+- Toda unidade ocupa 1 (aldeão, Explorador, Barco de pesca, máquina de cerco e Monge também). Posto avançado, Doca e os demais prédios (fora Casa e Base) não dão população. Com a população cheia, a fila do prédio espera.
 - Derrubar uma Casa baixa o teto na hora; ninguém morre.
 
 ## Treino
@@ -119,7 +119,7 @@ mínimo 1
 
 ## Cura
 
-- **Curandeiro:** cura **4 de vida por segundo** em uma tropa por vez, a até 2,5 casas (×1,5 com Ervas medicinais). Não luta.
+- **Monge:** cura **4 de vida por segundo** em uma tropa por vez, a até 2,5 casas (×1,5 com Ervas medicinais). Não luta.
 - **Capela:** a cada 1 s, **+1 de vida** em toda unidade aliada a até 4 casas da borda dela que não levou dano há 5 s (×1,5 com Ervas medicinais).
 - **Sacerdote:** cura **2 de vida por segundo** (alcance 2,5; ×1,5 com Ervas medicinais).
 
@@ -129,7 +129,7 @@ mínimo 1
 - Tempo = **8 s + custo total da unidade ÷ 10** (Aldeão 13 s, Lanceiro 16 s, Cavaleiro 19 s, Catapulta 35 s). Alvo abaixo de 50% de vida: 30% menos. Sem sorteio.
 - Cada vez que o Sacerdote apanha, perde 25% do progresso. Alvo fora do alcance: a barra escorre e ele vai atrás. Alvo fora da vista: cancela.
 - A unidade troca de time com a vida que tinha, mesmo com a população cheia. Depois o Sacerdote descansa **20 s**.
-- **Imunes:** Curandeiro, Sacerdote, Explorador, Campeão, Cavaleiro real, Barco de pesca e toda construção.
+- **Imunes:** Monge, Sacerdote, Explorador, Campeão, Cavaleiro real, Barco de pesca e toda construção.
 
 ## Muralhas e portões
 
@@ -156,7 +156,7 @@ mínimo 1
 | Retângulo | corpo a corpo na frente, quem atira atrás (padrão; a IA usa sempre esta) |
 | Linha | larga e rasa: todos na frente |
 | Coluna | 2 de largura, em fila, seguindo o rastro do líder: boa para ponte e portão |
-| Caixa | corpo a corpo por fora; arqueiros, cerco e curandeiros no meio |
+| Caixa | corpo a corpo por fora; arqueiros, cerco e monges no meio |
 | Espalhada | vãos entre as unidades: a catapulta acerta menos gente |
 
 O grupo anda por um caminho só, a 90% da velocidade do mais lento, e sai andando sem esperar o grupo se arrumar.

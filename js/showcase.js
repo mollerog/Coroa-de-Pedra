@@ -119,6 +119,28 @@ function montarRecursos() {
     G.showcaseLabels.push({ x: x + 0.5, y: y + 0.5, t: it.t, t2: it.t2 });
   });
 }
+// Seção "Designs antigos" (regra do Gabriel, 22/12): quando o desenho de uma construção muda, o antigo fica aqui,
+// com nome e versão. Só entra desenho que foi publicado ou que ele pediu para guardar; ajuste pequeno não conta.
+// Para guardar um: mantenha a função de desenho antiga, chamada por `b.look` em render/buildings.js, e some uma linha.
+const ANTIGOS = [
+  { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
+];
+const D_ANTIGOS = [38, 45];   // fileiras à frente dos prédios: Azul e Vermelho
+function montarAntigos(era) {
+  const c0 = C0 - 12;
+  ANTIGOS.forEach(({ tipo, look, nome, versao }, k) => {
+    if (opcoes.daEra && era < ageOfType(tipo)) return;
+    const s = BUILDINGS[tipo].size, m = (k - (ANTIGOS.length - 1) / 2) * 7;
+    D_ANTIGOS.forEach((d, team) => {
+      const b = por(tipo, Math.round(c0 + m + d - s / 2), Math.round(c0 - m + d - s / 2), team, era, { look });
+      if (!team) G.showcaseLabels.push({ x: b.x + s + 0.1, y: b.y + s + 0.1, t: nome, t2: versao });
+    });
+  });
+}
+export function olharAntigos(zoom = view.w < 700 ? 0.7 : 1.1) {
+  const c = C0 - 12 + (D_ANTIGOS[0] + D_ANTIGOS[1]) / 2;
+  cam.zoom = zoom; cam.x = 0; cam.y = (c + c) * 16;
+}
 // Câmera na seção de recursos
 export function olharRecursos(zoom = view.w < 700 ? 0.6 : 1) {
   const c = C0 - 12 - 16;
@@ -155,6 +177,7 @@ export function montarVitrine(era = 1, manterCamera = false) {
     t += s + VAO;
   }
   montarRecursos();
+  montarAntigos(era);
   if (opcoes.dano === 3 && !opcoes.obra) {   // ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
     for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, era, t: 1, duration: Infinity });
     G.buildings = [];
@@ -191,7 +214,7 @@ function barra() {
     el.onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.ir) { if (b.dataset.ir === 'rec') olharRecursos(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75); }
+      if (b.dataset.ir) { if (b.dataset.ir === 'rec') olharRecursos(); else if (b.dataset.ir === 'ant') olharAntigos(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75); }
       else if (b.dataset.era) montarVitrine(+b.dataset.era, true);
       else if (b.dataset.dano) { opcoes.dano = (opcoes.dano + 1) % DANO.length; montarVitrine(eraAtual, true); }
       else { opcoes[b.dataset.op] = !opcoes[b.dataset.op]; montarVitrine(eraAtual, true); }
@@ -200,6 +223,6 @@ function barra() {
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
-    '<button data-ir="rec">Recursos</button><button data-ir="pre">Prédios</button>' + op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas') + op('obra', 'Obra') +
+    '<button data-ir="rec">Recursos</button><button data-ir="pre">Prédios</button><button data-ir="ant">Designs antigos</button>' + op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas') + op('obra', 'Obra') +
     `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>`;
 }

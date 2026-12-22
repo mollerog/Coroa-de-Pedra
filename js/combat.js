@@ -69,7 +69,7 @@ export function siegeTarget(u) {
   return e && canSee(e) ? e : null;
 }
 
-// Unidade que luta (aldeão e curandeiro não)
+// Unidade que luta (aldeão e monge não)
 // O Explorador do inimigo não conta como tropa: não revida, não socorre e não entra no exército dele
 export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && !DEF[u.type].support && !(u.type === 'scout' && aiTeam(u.team));
 
@@ -211,7 +211,7 @@ export const rangeOf = u => DEF[u.type].rng + ((u.type === 'archer' && cityOn(u.
 
 // Atualiza uma unidade no estado 'attack'
 export function updateAttack(u, dt) {
-  if (DEF[u.type].support) { u.state = 'idle'; u.target = null; u.path = null; return; }   // curandeiro não ataca
+  if (DEF[u.type].support) { u.state = 'idle'; u.target = null; u.path = null; return; }   // monge não ataca
   const t = u.target;
   if (!t || t.dead) { endFight(u); return; }
   const d = DEF[u.type], dist = distanceTo(u, t), rng = rangeOf(u);

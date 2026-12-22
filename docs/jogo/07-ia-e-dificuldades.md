@@ -51,14 +51,14 @@ No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gasta
 - Começa a treinar tropas com `armyAt` aldeões (ou na hora, se atacada). Teto em casa: o suficiente para o próximo ataque mais quem fica, até `maxArmy`.
 - **Reação (`counter`):** a cada 20 s sorteia se vai treinar o que vence o tipo mais comum do seu exército (pelo que ela viu): contra Lanceiro → Arqueiro; contra Arqueiro → Cavaleiro; contra Cavaleiro, Arqueiro a cavalo → Cavaleiro; contra Lanceiro a cavalo → Lanceiro.
 - Sem reagir: o Quartel faz Lanceiro (na Era III+, 40% Espadachim se tem ouro; Fácil só Lanceiro) e o Campo faz Arqueiro (na Era III+, 45% Besteiro; na Era V, metade Arcabuzeiro; Fácil só Arqueiro). O Campo espera enquanto atiradores passam de 45% do exército (com 6+ tropas). No Estábulo: Fácil só Cavaleiro; Normal e Difícil sorteiam Lanceiro a cavalo (30%, Era IV+) e Arqueiro a cavalo (35%, Era III+), senão Cavaleiro.
-- Curandeiros: 1 a cada 5 tropas, até `healers`. Oficina de cerco só com Ferreiro pronto. Cerco: até `siege` máquinas (na Era V, metade Bombarda), com pelo menos 4 tropas.
+- Monges: 1 a cada 5 tropas, até `healers`. Oficina de cerco só com Ferreiro pronto. Cerco: até `siege` máquinas (na Era V, metade Bombarda), com pelo menos 4 tropas.
 
 ## Ataque (sem hora marcada)
 
 - Nunca ataca antes da Era II nem antes de `firstAttackAt` segundos, e precisa ter achado a sua Base.
 - Sempre deixa `keepFrac` do exército em casa.
 - **Incursão (`harass`):** com aldeões seus vistos sem proteção, manda as tropas mais rápidas (`harass` unidades) contra eles, no máximo a cada `harassGap` s.
-- **Ataque grande:** quando a força que pode mandar é pelo menos `courage` × a sua força estimada e tem pelo menos `nextAttackSize` tropas (começa em `firstAttackSize` e cresce `attackGrowth` a cada ataque, até `sendMax`). Viu seu exército longe da sua base: a coragem exigida cai para `opportunist` × a normal. Os curandeiros de casa vão junto.
+- **Ataque grande:** quando a força que pode mandar é pelo menos `courage` × a sua força estimada e tem pelo menos `nextAttackSize` tropas (começa em `firstAttackSize` e cresce `attackGrowth` a cada ataque, até `sendMax`). Viu seu exército longe da sua base: a coragem exigida cai para `opportunist` × a normal. Os monges de casa vão junto.
 - **Sondagem:** grupo pequeno (`probeSize`) quando não vê seu exército há `probeAfter` s e está sem Explorador, ou quando está parada há `restless` s.
 - O grupo recua se a força dele cair abaixo de `retreatAt` × a sua naquele ponto. Atacante travado 25 s recebe nova ordem; se travar de novo, volta para casa.
 - Intervalo entre ataques: `rest` × um sorteio entre 0,8 e 1,5.
@@ -67,7 +67,7 @@ No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gasta
 
 ## Tabela completa das dificuldades
 
-Valores de `DIFFICULTY` em `js/config.js`. Os modos Debug, Debug Infinity e Debug mestre usam os números do Difícil (Debug e Debug Infinity com 1 Explorador em vez de 2, e nunca atacam). No Debug IAs, cada lado usa a dificuldade escolhida para ele (Fácil, Normal ou Difícil); com qualquer trapaça de aceleração, os tetos do lado sobem para 30 aldeões, exército 60, Era V, Ferreiro 3, 2º Quartel com 14, 3 curandeiros e 3 máquinas.
+Valores de `DIFFICULTY` em `js/config.js`. Os modos Debug, Debug Infinity e Debug mestre usam os números do Difícil (Debug e Debug Infinity com 1 Explorador em vez de 2, e nunca atacam). No Debug IAs, cada lado usa a dificuldade escolhida para ele (Fácil, Normal ou Difícil); com qualquer trapaça de aceleração, os tetos do lado sobem para 30 aldeões, exército 60, Era V, Ferreiro 3, 2º Quartel com 14, 3 monges e 3 máquinas.
 
 | Campo | Fácil | Normal | Difícil |
 |---|---|---|---|
@@ -126,7 +126,7 @@ O que cada campo quer dizer:
 | `counter` | chance de treinar o contra do seu exército |
 | `maxTech` | nível máximo no Ferreiro |
 | `maxAge` | era máxima |
-| `healers` / `siege` | curandeiros / máquinas de cerco mantidos |
+| `healers` / `siege` | monges / máquinas de cerco mantidos |
 
 ## Referência de força (simulação)
 

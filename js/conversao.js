@@ -4,7 +4,7 @@
 // base + custo total / per; ferida (< 50% de vida) leva menos. Sem sorteio.
 // Dano no Sacerdote tira parte do progresso; fora do alcance ele escorre e
 // o Sacerdote vai atrás; perder o alvo de vista cancela. Convertida: muda de time com a mesma % de vida (convertUnit).
-// Imunes: quem tem `noConvert` em UNITS (Curandeiro, Sacerdote, Explorador, elites, barcos).
+// Imunes: quem tem `noConvert` em UNITS (Monge, Sacerdote, Explorador, elites, barcos).
 // =====================================================================
 import { DEF, UNITS, CONVERT, convertTime } from './config.js';
 import { G } from './state.js';
