@@ -1,7 +1,9 @@
 // =====================================================================
-// NAVIOS DE GUERRA: Galé (Doca, Era II) e as duas melhorias dela
+// NAVIOS DE GUERRA: Galé (Doca, Era II) e navio de cerco (Era IV)
 //   - Galé -> Galé de guerra (III) -> Galeaça (IV): pesquisas da Doca que
 //     valem também para as que já existem. Números em GALLEY (config.js).
+//   - Catapulta naval -> Navio-canhão (V): cerco. Só mira ao alcance, prédio
+//     primeiro; sem postura, como a máquina de cerco de terra (SIEGE_SHIP).
 //   - Só anda na água (caminho de waterPath, em pesca.js). Mira sozinha:
 //     Galé inimiga, depois Barco de pesca; tropa e prédio na margem só se
 //     já estiverem ao alcance (não sai navegando atrás de quem está em terra).
@@ -14,14 +16,15 @@ import { G, tileIndex, inBounds, cityOn, shipStats } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { waterPath, waterBodies, freeWater } from './pesca.js';
 import { ordered, markRetreat, faceTarget } from './movement.js';
-import { teamSees, stanceOf, isAggressive, damage, attackOf, shootArrow } from './combat.js';
+import { teamSees, stanceOf, isAggressive, damage, attackOf, shootArrow, shootSiege, splashAround } from './combat.js';
 import { toast } from './ui.js';
 
 export const isShip = u => !!DEF[u.type].ship;
+export const isSiegeShip = u => isShip(u) && !!DEF[u.type].siege;
 const labelAt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return inBounds(x, y) ? waterBodies().label[tileIndex(x, y)] : -1; };
 const wet = (x, y) => freeWater(Math.floor(x), Math.floor(y));
 const centerOf = t => t.size ? [t.x + t.size / 2, t.y + t.size / 2] : [t.x, t.y];
-const reachOf = (u, t) => shipStats(u.team).rng + (t.size ? 0 : 0.2);
+const reachOf = (u, t) => shipStats(u.team, u.type).rng + (t.size ? 0 : 0.2);
 
 // ---------- caminho ----------
 // A reta entre dois pontos passa só por água livre (com folga para o casco)?
@@ -52,7 +55,7 @@ const pathTo = (u, isGoal) => straighten(u, waterPath(u.x, u.y, isGoal));
 function sail(u, dt) {
   const p = u.wpath && u.wpath[0];
   if (!p) { u.wpath = null; return true; }
-  const tx = p[0] + 0.5, ty = p[1] + 0.5, dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy), step = shipStats(u.team).spd * dt;
+  const tx = p[0] + 0.5, ty = p[1] + 0.5, dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy), step = shipStats(u.team, u.type).spd * dt;
   u.walking = true;
   if (Math.abs(dx - dy) > 0.01) u.face = dx - dy > 0 ? 1 : -1;
   const nx = d <= step ? tx : u.x + dx / d * step, ny = d <= step ? ty : u.y + dy / d * step;
@@ -134,7 +137,7 @@ function dockWater(b) {
 const dropped = (u, t) => u.dropId === t.id && u.dropUntil > G.time;
 // Galé inimiga, depois Barco de pesca (na mesma água, dentro do raio); senão tropa e por fim prédio, só ao alcance
 export function shipTarget(u, radius) {
-  const rng = shipStats(u.team).rng, mine = labelAt(u.x, u.y);
+  const rng = shipStats(u.team, u.type).rng, mine = labelAt(u.x, u.y);
   let best = null, bestR = 9, bestD = 1e9;
   for (const o of G.units) {
     if (o.team === u.team || o.dead || dropped(u, o)) continue;
@@ -144,13 +147,14 @@ export function shipTarget(u, radius) {
     const r = isShip(o) ? 0 : boat ? 1 : o.type === 'villager' ? 3 : 2;
     if (r < bestR || (r === bestR && d < bestD)) { best = o; bestR = r; bestD = d; }
   }
-  if (best) return best;
+  if (best && !isSiegeShip(u)) return best;
+  const unit = best; bestD = 1e9; best = null;
   for (const b of G.buildings) {
-    if (b.team === u.team || b.dead || b.wall || b.gate || b.walkable) continue;
+    if (b.team === u.team || b.dead || b.walkable || ((b.wall || b.gate) && !isSiegeShip(u))) continue;
     const d = distanceTo(u, b);
     if (d <= rng && d < bestD && teamSees(u.team, ...nearPoint(u, b))) { best = b; bestD = d; }
   }
-  return best;
+  return best || unit;   // cerco: prédio antes de tropa e navio
 }
 // Ponto do prédio mais perto do navio (é o que ele precisa ver)
 const nearPoint = (u, b) => [Math.max(b.x + 0.5, Math.min(b.x + b.size - 0.5, u.x)), Math.max(b.y + 0.5, Math.min(b.y + b.size - 0.5, u.y))];
@@ -161,16 +165,16 @@ function engageShip(u, t) {
   u.state = 'attack'; u.target = t; u.wpath = null; u.repathTimer = 0; u.auto = true;
 }
 
-// Casa de água de onde dá para acertar o alvo?
-function shotPath(u, t) {
+// Existe casa de água (a mesma do navio) de onde ele acerta o alvo? Devolve o teste de casa, ou null
+export function shotSpots(u, t) {
   const [cx, cy] = centerOf(t), rng = reachOf(u, t) - 0.4, mine = labelAt(u.x, u.y), w = waterBodies();
   const ok = (x, y) => (t.size ? distanceTo({ x: x + 0.5, y: y + 0.5 }, t) : Math.hypot(x + 0.5 - cx, y + 0.5 - cy)) <= rng;
   const R = Math.ceil(rng + (t.size || 0) / 2);
-  let any = false;
-  for (let y = Math.floor(cy) - R; y <= cy + R && !any; y++) for (let x = Math.floor(cx) - R; x <= cx + R; x++)
-    if (freeWater(x, y) && w.label[tileIndex(x, y)] === mine && ok(x, y)) { any = true; break; }
-  return any ? pathTo(u, ok) : null;
+  for (let y = Math.floor(cy) - R; y <= cy + R; y++) for (let x = Math.floor(cx) - R; x <= cx + R; x++)
+    if (freeWater(x, y) && w.label[tileIndex(x, y)] === mine && ok(x, y)) return ok;
+  return null;
 }
+const shotPath = (u, t) => { const ok = shotSpots(u, t); return ok && pathTo(u, ok); };
 
 function endShipFight(u) {
   u.target = null; u.state = 'idle'; u.wpath = null; u.auto = false;
@@ -186,24 +190,26 @@ function endShipFight(u) {
 function shipAttack(u, dt) {
   const t = u.target;
   if (!t || t.dead) { endShipFight(u); return; }
-  const s = shipStats(u.team), dist = distanceTo(u, t);
+  const s = shipStats(u.team, u.type), dist = distanceTo(u, t);
   if (dist <= reachOf(u, t)) {
     u.wpath = null;
     const [tx, ty] = centerOf(t);
     faceTarget(u, tx, ty);
     if (u.cooldown <= 0) {
       u.cooldown = s.cd; u.attackAnim = 0.3;
-      shootArrow(u.x, u.y, tx, ty, 16);
+      if (isSiegeShip(u)) shootSiege(u, tx, ty); else shootArrow(u.x, u.y, tx, ty, 16);
       damage(t, attackOf(u, t), u);
+      if (isSiegeShip(u)) splashAround(u, t, tx, ty, DEF[u.type].splash);
     }
     // batendo em prédio ou tropa e aparece um navio: vira para ele
-    if (u.auto && !DEF[t.type].ship && u.lookAt !== undefined && G.time >= u.lookAt) {
+    if (u.auto && !isSiegeShip(u) && !DEF[t.type].ship && u.lookAt !== undefined && G.time >= u.lookAt) {
       const e = shipTarget(u, s.rng + 0.2);
       if (e && e !== t && DEF[e.type].ship) engageShip(u, e);
     }
     if (u.lookAt === undefined || G.time >= u.lookAt) u.lookAt = G.time + 0.5;
     return;
   }
+  if (u.auto && isSiegeShip(u)) { endShipFight(u); return; }   // cerco não persegue
   if (u.auto && !isAggressive(u)) {
     const st = stanceOf(u);
     if (st === 'hold') { endShipFight(u); return; }
@@ -228,12 +234,12 @@ export function updateShip(u, dt) {
   u.thinkTimer -= dt;
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
-    const st = stanceOf(u), rng = shipStats(u.team).rng;
+    const st = stanceOf(u), rng = shipStats(u.team, u.type).rng;
     if (u.state === 'idle' && st !== 'none') {
-      const e = shipTarget(u, st === 'hold' ? rng + 0.2 : st === 'agg' ? rng + 4 : rng + 2);
+      const e = shipTarget(u, st === 'hold' || isSiegeShip(u) ? rng + 0.2 : st === 'agg' ? rng + 4 : rng + 2);
       if (e) engageShip(u, e);
-    } else if (u.state === 'move' && (isAggressive(u) || (st !== 'none' && st !== 'hold' && !(u.noAlert > G.time)))) {
-      const e = shipTarget(u, isAggressive(u) ? rng + 2 : rng);
+    } else if (u.state === 'move' && (isAggressive(u) || (!isSiegeShip(u) && st !== 'none' && st !== 'hold' && !(u.noAlert > G.time)))) {
+      const e = shipTarget(u, isAggressive(u) && !isSiegeShip(u) ? rng + 2 : rng);
       if (e && (isAggressive(u) || isShip(e))) engageShip(u, e);   // em ordem comum de andar só para para outro navio de guerra
     }
     repair(u);
@@ -248,7 +254,7 @@ export function shipHit(u, source) {
   if (st === 'none' || dropped(u, source) || source.dead) return;
   const near = distanceTo(u, source) <= reachOf(u, source);
   if (u.state === 'attack' && !(u.auto && u.target && u.target.kind === 'b')) return;
-  if (st === 'hold' || !DEF[source.type].boat ? near : u.state !== 'move' || isAggressive(u)) {
+  if (st === 'hold' || isSiegeShip(u) || !DEF[source.type].boat ? near : u.state !== 'move' || isAggressive(u)) {
     if (u.state === 'move' && !isAggressive(u) && u.noAlert > G.time) return;
     engageShip(u, source);
   }
@@ -260,8 +266,8 @@ function repair(u) {
   u.hp = Math.min(u.maxHp, u.hp + GALLEY.repair * 0.5);
   if (Math.random() < 0.3) G.effects.push({ kind: 'heal', x: u.x, y: u.y, t: 0, duration: 0.9 });
 }
-// Pesquisa pronta: as Galés que já existem ganham a vida a mais (o dano levado continua)
-export function upgradeShips(team, oldHp) {
-  const hp = shipStats(team).hp;
-  for (const u of G.units) if (u.team === team && isShip(u)) { u.maxHp += hp - oldHp; u.hp += hp - oldHp; }
+// Pesquisa pronta: os navios do tipo que já existem ganham a vida a mais (o dano levado continua)
+export function upgradeShips(team, type, oldHp) {
+  const hp = shipStats(team, type).hp;
+  for (const u of G.units) if (u.team === team && u.type === type) { u.maxHp += hp - oldHp; u.hp += hp - oldHp; }
 }

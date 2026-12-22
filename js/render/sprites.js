@@ -354,11 +354,7 @@ const HULLS = [
 function drawGalley(u, color, tier) {
   const { L, h, wood, oars } = HULLS[tier], id = u.id || 0, t = G.time;
   const bob = Math.sin(t * 1.9 + id) * 0.7, row = u.walking ? t * 5 + id : 0.6;
-  // sombra na água, espuma do casco e esteira
-  ellipse(3, 3, L + 3, 7.5, 'rgba(10,40,70,.34)');
-  ctx.globalAlpha = 0.45; ellipse(0, 2.2, L + 1, 5.6, '#ffffff'); ctx.globalAlpha = 1;
-  ellipse(0, 1.6, L - 1, 4.6, 'rgba(24,72,104,.75)');
-  if (u.walking) { ctx.globalAlpha = 0.4; ellipse(-L - 5, 2.4, 9, 2.6, '#ffffff'); ellipse(L + 5, 1.5, 4, 1.6, '#ffffff'); ctx.globalAlpha = 1; }
+  shipWater(u, L);
   ctx.translate(0, bob);
   const lit = shade(wood, 1.18), mid = shade(wood, 0.92), dark = shade(wood, 0.6), deck = shade('#c29a63', 0.92);
   // convés (visto de cima) e borda de trás
@@ -387,14 +383,8 @@ function drawGalley(u, color, tier) {
     const x = -L + 12 + k * (L * 2 - 20) / (n - 1), y = -h + 2.3 + (tier ? 0.4 : 0);
     circle(x + 0.4, y + 0.5, 2.7, 'rgba(20,14,8,.45)'); circle(x, y, 2.5, k % 2 ? '#efe4c8' : color); circle(x - 0.2, y - 0.2, 0.8, k % 2 ? color : '#efe4c8');
   }
-  // remos: entram e saem da água
   const near = cam.zoom >= 0.7;   // de longe saem as pás dos remos e a tripulação
-  ctx.lineCap = 'round';
-  for (let k = 0; k < oars; k++) {
-    const x = -L + 9 + k * (L * 2 - 17) / (oars - 1), a = Math.sin(row + k * 0.16) * (u.walking ? 3.4 : 0.8);
-    line(x, -3.4, x - 4 + a, 5.4 - Math.max(0, Math.cos(row)) * (u.walking ? 1.6 : 0), '#c9a46e', 1.1);
-    if (near) ellipse(x - 4 + a, 5.4 - Math.max(0, Math.cos(row)) * (u.walking ? 1.6 : 0), 1.5, 0.8, '#e2c793');
-  }
+  shipOars(u, L, oars, row, near);
   // proa: castelo com balista (níveis 1 e 2)
   if (tier) {
     const fx = L - 10, fy = -h - 4;
@@ -405,10 +395,82 @@ function drawGalley(u, color, tier) {
   } else if (u.attackAnim > 0) { line(L - 8, -h - 9, L - 1, -h - 10, '#6b4a2b', 1.2); }
   // tripulação no convés
   if (near) for (const x of tier === 2 ? [-L + 3, 0, L - 14] : [-L + 4, L - 12]) { const y = x < -L + 6 ? -h - sternH - 3 : -h - 0.5; ctx.fillStyle = color; ctx.fillRect(x - 1.6, y - 5, 3.4, 5); circle(x, y - 6.6, 1.7, SKIN); }
-  // flâmula na popa
-  line(-L - 1, -h - sternH - 3, -L - 2, -h - sternH - 13, '#4b3420', 1.1);
-  const w = Math.sin(t * 4 + id) * 1.2;
-  poly([[-L - 2, -h - sternH - 13], [-L - 11, -h - sternH - 11 + w], [-L - 1.6, -h - sternH - 8.4]], color);
+  sternFlag(L, h + sternH, color, id);
+}
+// Partes comuns aos navios de guerra: sombra na água, espuma do casco e esteira
+function shipWater(u, L) {
+  ellipse(3, 3, L + 3, 7.5, 'rgba(10,40,70,.34)');
+  ctx.globalAlpha = 0.45; ellipse(0, 2.2, L + 1, 5.6, '#ffffff'); ctx.globalAlpha = 1;
+  ellipse(0, 1.6, L - 1, 4.6, 'rgba(24,72,104,.75)');
+  if (u.walking) { ctx.globalAlpha = 0.4; ellipse(-L - 5, 2.4, 9, 2.6, '#ffffff'); ellipse(L + 5, 1.5, 4, 1.6, '#ffffff'); ctx.globalAlpha = 1; }
+}
+// remos: entram e saem da água
+function shipOars(u, L, oars, row, near) {
+  ctx.lineCap = 'round';
+  for (let k = 0; k < oars; k++) {
+    const x = -L + 9 + k * (L * 2 - 17) / (oars - 1), a = Math.sin(row + k * 0.16) * (u.walking ? 3.4 : 0.8);
+    line(x, -3.4, x - 4 + a, 5.4 - Math.max(0, Math.cos(row)) * (u.walking ? 1.6 : 0), '#c9a46e', 1.1);
+    if (near) ellipse(x - 4 + a, 5.4 - Math.max(0, Math.cos(row)) * (u.walking ? 1.6 : 0), 1.5, 0.8, '#e2c793');
+  }
+}
+// flâmula na popa (top = altura do castelo de popa)
+function sternFlag(L, top, color, id) {
+  line(-L - 1, -top - 3, -L - 2, -top - 13, '#4b3420', 1.1);
+  const w = Math.sin(G.time * 4 + id) * 1.2;
+  poly([[-L - 2, -top - 13], [-L - 11, -top - 11 + w], [-L - 1.6, -top - 8.4]], color);
+}
+// Navio de cerco: casco largo e pesado, vela só na popa, a máquina domina o convés da frente.
+//   0 Catapulta naval: casco claro, plataforma de tábuas com a catapulta
+//   1 Navio-canhão: casco escuro com cintas de ferro, amurada fechada e um canhão grande na proa
+const SIEGE_HULLS = [{ L: 26, h: 10, wood: '#8a6038', oars: 5 }, { L: 29, h: 13, wood: '#5b3f2a', oars: 6 }];
+function drawSiegeShip(u, color, tier) {
+  const { L, h, wood, oars } = SIEGE_HULLS[tier], id = u.id || 0, t = G.time, near = cam.zoom >= 0.7;
+  shipWater(u, L);
+  ctx.translate(0, Math.sin(t * 1.5 + id) * 0.6);
+  const lit = shade(wood, 1.2), mid = shade(wood, 0.94), dark = shade(wood, 0.6), iron = '#4a4e55';
+  // convés
+  poly([[-L, -h - 3], [L - 4, -h - 4], [L + 3, -h - 4], [L - 3, -h + 1.5], [-L + 2, -h + 2.5]], shade('#c29a63', 0.92));
+  line(-L, -h - 3, L + 2, -h - 4.6, dark, 1.6);
+  // mastro na popa, vela recolhida para trás da máquina
+  if (tier) lateen(-L + 13, -h - 2, 33, color, 18, Math.sin(t * 1.6 + id) * 0.8);
+  else mast(-L + 12, -h - 1, 29, color, 17, Math.sin(t * 1.6 + id) * 0.8, true);
+  // castelo de popa
+  const S = [6, 9][tier];
+  poly([[-L - 1, -h - 1], [-L + 9, -h], [-L + 9, -h - S], [-L - 2.5, -h - S - 2]], mid);
+  poly([[-L - 2.5, -h - S - 2], [-L + 9, -h - S], [-L + 8, -h - S - 2.4], [-L - 1.5, -h - S - 4]], lit);
+  if (tier) for (const x of [-L + 1, -L + 4.6]) { ctx.fillStyle = '#ffdf8a'; ctx.fillRect(x, -h - 6.6, 2, 3); }
+  // a máquina fica no convés, atrás da borda da frente
+  const shot = u.attackAnim > 0;
+  ctx.save();
+  if (!tier) {
+    ctx.translate(8, -h);
+    poly([[-13, 1], [13, 0], [12, -3], [-12, -2.2]], '#a67c4a'); ctx.fillStyle = '#6b4a2b'; ctx.fillRect(-12, -1.4, 24, 1.4);   // plataforma
+    line(-7, -2, 2, -17, '#5f4125', 2.6); line(10, -2, 2, -17, '#7a5530', 2.6); line(-4, -7, 7.6, -7, '#7a5530', 1.8);             // cavalete
+    ctx.translate(2, -16); ctx.rotate(shot ? -1.9 : u.cooldown > 1 ? -0.2 : -0.5);
+    line(-17, 0, 7, 0, '#5a3b22', 3); ctx.fillStyle = '#4b4038'; ctx.fillRect(4.5, -1, 6, 6.5);                                   // braço e contrapeso
+    ellipse(-17, -1.6, 4, 2.4, '#4b3420'); if (!shot) circle(-17, -3.8, 2.8, '#9a9288');                                          // concha e pedra
+  } else {
+    ctx.translate(10 - (shot ? 3 : 0), -h - 3);
+    ctx.fillStyle = '#6b4a2b'; ctx.beginPath(); ctx.roundRect(-10, -4, 17, 6, 1.5); ctx.fill();                                  // carreta
+    ctx.rotate(-0.12);
+    ctx.fillStyle = '#33363b'; ctx.beginPath(); ctx.roundRect(-13, -12, 31, 9, 3.6); ctx.fill();                                   // cano
+    ctx.fillStyle = '#5c6168'; ctx.fillRect(-10, -11.4, 26, 2);                                                                    // brilho em cima
+    ctx.fillStyle = '#d8b25a'; for (const x of [-8, 2, 13]) ctx.fillRect(x, -12.6, 2.4, 10.2);                                     // aros de bronze
+    circle(18, -7.5, 3.6, '#141618');
+    if (u.attackAnim > 0.15) { circle(24, -7.8, 5.5, '#ffb347'); circle(23, -7.8, 3, '#fff1c4'); }
+  }
+  ctx.restore();
+  // costado
+  poly([[-L - 1, -h - 1], [L - 1, -h + 0.5], [L + 4, -h - 3], [L + 2, 0.5], [-L + 5, 2.8], [-L + 1, 0]], mid);
+  poly([[-L - 1, -h - 1], [L - 1, -h + 0.5], [L + 4, -h - 3], [L + 3.4, -h - 0.4], [L - 1, -h + 3.2], [-L - 0.6, -h + 1.8]], lit);
+  poly([[-L + 0.6, -2], [L + 2.4, -1.8], [L + 2, 0.5], [-L + 5, 2.8], [-L + 1, 0]], dark);
+  // faixa do time no costado e cintas de ferro (Navio-canhão)
+  poly([[-L - 0.4, -h + 2.6], [L - 1, -h + 4], [L + 3, -h + 1], [L + 2.7, -h + 3], [L - 1, -h + 6.4], [-L, -h + 5]], color);
+  if (tier) for (const x of [-L + 7, -4, L - 11]) line(x, -h + 0.6, x + 0.6, 1.4, iron, 2);
+  else for (const x of [-L + 8, 0, L - 8]) line(x, -h + 0.6, x + 0.4, 1.2, dark, 1.2);
+  shipOars(u, L, oars, u.walking ? t * 4 + id : 0.6, near);
+  if (near) for (const x of [-L + 4, -6]) { const y = x < -L + 6 ? -h - S - 3 : -h - 0.5; ctx.fillStyle = color; ctx.fillRect(x - 1.6, y - 5, 3.4, 5); circle(x, y - 6.6, 1.7, SKIN); }
+  sternFlag(L, h + S, color, id);
 }
 // Mastro com vela quadrada enfunada: metade clara (luz da esquerda), metade em sombra
 function mast(x, y, H, color, W, wind, band) {
@@ -432,6 +494,13 @@ function lateen(x, y, H, color, W, wind) {
   ctx.fillStyle = shade(color === '#fff' ? '#ffffff' : color, 0.76); ctx.beginPath(); ctx.moveTo(...q); ctx.quadraticCurveTo(r[0] + b, (q[1] + r[1]) / 2, ...r); ctx.lineTo(r[0] - W * 0.34, r[1] + 0.8); ctx.fill();
   line(p[0] + W * 0.36, p[1] + 0.9, q[0] - W * 0.06, q[1] + 7, '#efe4c8', 2);
   line(p[0] - 1, p[1] + 1.4, q[0] + 1.4, q[1] - 2.4, '#5a3f26', 1.8);
+}
+function drawSiegeShipFar(color, tier) {   // de longe: casco, vela na popa e a máquina
+  const { L, h, wood } = SIEGE_HULLS[tier];
+  ctx.fillStyle = wood; ctx.fillRect(-L, -h, L * 2 + 3, h + 1);
+  ctx.fillStyle = color; ctx.fillRect(-L + 3, -h - 26, 17, 20);
+  if (tier) { ctx.fillStyle = '#2c2f33'; ctx.fillRect(-2, -h - 12, 30, 9); }
+  else { ctx.fillStyle = '#5a3b22'; ctx.fillRect(6, -h - 17, 8, 17); ctx.fillRect(-6, -h - 17, 22, 4); }
 }
 function drawGalleyFar(color, tier) {   // de longe: casco e vela
   const { L, h, wood } = HULLS[tier];
@@ -461,8 +530,9 @@ export function drawUnit(u) {
   const far = cam.zoom < FAR_ZOOM;
   if (UNITS[u.type].ship) {
     if (u.face < 0) ctx.scale(-1, 1);
-    const c = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], tier = u.tier ?? shipTier(u.team);
-    if (far) drawGalleyFar(c, tier); else drawGalley(u, c, tier);
+    const c = u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], tier = u.tier ?? shipTier(u.team, u.type);
+    if (u.type === 'siegeship') (far ? drawSiegeShipFar(c, tier) : drawSiegeShip(u, c, tier));
+    else if (far) drawGalleyFar(c, tier); else drawGalley(u, c, tier);
     ctx.restore(); return;
   }
   if (!far) ellipse(0, 0, 7, 3.5, 'rgba(0,0,0,.3)');   // de longe a sombra do chão (shadows.js) já basta

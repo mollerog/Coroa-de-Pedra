@@ -6,6 +6,8 @@
 //     sua. Num mar isolado, só pesca. O Difícil manda 1 Galé olhar o mar.
 //   - Sua Doca está noutro mar perto dela? Faz uma 2ª Doca lá.
 //   - Normal defende os barcos e a Doca; o Difícil também caça e ataca.
+//   - Era IV, Difícil: com 3 Galés, até 2 navios de cerco contra prédio seu
+//     que dê para acertar da água (mesmo que você não tenha navio nenhum).
 // Chamado uma vez por decisão da IA (think, em enemy.js). Os tetos ficam em
 // DIFFICULTY[nível].naval (config.js).
 // =====================================================================
@@ -15,7 +17,7 @@ import { distanceTo, findPath } from './pathfinding.js';
 import { createFoundation, canPlace, queueUnit, startCity, cityDone, cityBusy, ageOf } from './buildings.js';
 import { startBuild } from './units.js';
 import { waterBodies, dropAtDock, freeWater } from './pesca.js';
-import { isShip, moveShips, attackWithShips, shipsToDock } from './navio.js';
+import { isShip, isSiegeShip, moveShips, attackWithShips, shipsToDock, shotSpots } from './navio.js';
 import { aiKnows, aiSees, aiSeenTile } from './intel.js';
 import { MAP_TYPES } from './map.js';
 import { toast } from './ui.js';
@@ -85,20 +87,32 @@ export function naval(ctx, team, pickBuilders, peaceful) {
     }
   }
   const mine = G.units.filter(u => u.team === team && DEF[u.type].boat);
-  const all = { boats: mine.filter(u => !isShip(u)), ships: mine.filter(isShip) };
+  const all = { boats: mine.filter(u => !isShip(u)), ships: mine.filter(u => isShip(u) && !isSiegeShip(u)), sieges: mine.filter(isSiegeShip) };
   const queued = t => docks.reduce((n, b) => n + b.queue.filter(q => q === t).length, 0);
-  all.nBoats = all.boats.length + queued('fishboat'); all.nShips = all.ships.length + queued('galley');
+  all.nBoats = all.boats.length + queued('fishboat'); all.nShips = all.ships.length + queued('galley'); all.nSieges = all.sieges.length + queued('siegeship');
   for (const [water, dock] of waters) front(ctx, team, dock, water, all, foeDocks.filter(b => waterOf(b) === water), spare, peaceful);
 }
+
+// Prédios seus que ela conhece e um navio de cerco acerta desta água (refeito a cada 5 s; Doca e torre primeiro)
+function shoreTargets(sea, water, team) {
+  if (!(sea.shoreAt > G.time)) {
+    const i = waterBodies().list[water].tiles[0], N = MAP_SIZE, probe = { type: 'siegeship', team, x: i % N + 0.5, y: Math.floor(i / N) + 0.5 };
+    sea.shoreAt = G.time + 5;
+    sea.shore = G.buildings.filter(b => b.team !== team && !b.dead && !b.wall && !b.gate && !b.walkable && aiKnows(b) && shotSpots(probe, b)).map(b => b.id);
+  }
+  return G.buildings.filter(b => !b.dead && sea.shore.includes(b.id));
+}
+const SHORE_RANK = b => b.type === 'dock' ? 0 : DEF[b.type].rng ? 1 : 2;
 
 // Uma água: treino, defesa e ataque a partir da Doca dela
 function front({ d }, team, dock, water, all, foeDocks, spare, peaceful) {
   const plan = d.naval, ai = aiOf(team), foe = 1 - team, sea = (ai.sea ||= {})[water] ||= {};
   const here = u => bodyAt(u.x, u.y) === water;
-  const boats = all.boats.filter(here), ships = all.ships.filter(here);
+  const boats = all.boats.filter(here), ships = all.ships.filter(here), sieges = all.sieges.filter(here);
   const seen = G.units.filter(u => u.team === foe && DEF[u.type].boat && aiSees(u.x, u.y) && here(u));
   if (seen.length || foeDocks.length) sea.foeAt = G.time;
-  const contested = sea.foeAt !== undefined && G.time - sea.foeAt < 300;
+  const shore = plan.siege && ageOf(team) >= UNITS.siegeship.age ? shoreTargets(sea, water, team) : [];
+  const contested = (sea.foeAt !== undefined && G.time - sea.foeAt < 300) || shore.length > 0;
   const invaders = seen.filter(u => distanceTo(u, dock) < GUARD || boats.some(b => Math.hypot(b.x - u.x, b.y - u.y) < 9));
   const warships = invaders.filter(isShip).length, threat = warships > 0;
   // Mar perdido: com muito mais navio seu na porta, não gasta madeira em Galé que morre sozinha ao sair (espera LOST s)
@@ -109,7 +123,8 @@ function front({ d }, team, dock, water, all, foeDocks, spare, peaceful) {
   const wantShips = contested ? plan.ships : plan.hunt && ageOf(team) >= 3 && !all.nShips ? 1 : 0;
   if (!dock.queue.length) {
     const needShip = !lost && all.nShips < wantShips, needBoat = !threat && !lost && all.nBoats < plan.boats && G.resources.some(r => r.type === 'fish' && here(r));
-    if (needShip && (threat || !needBoat) && (threat ? canAfford(UNITS.galley.cost, team) : spare(UNITS.galley.cost))) { if (queueUnit(dock, 'galley')) all.nShips++; }
+    if (shore.length && !threat && !lost && ships.length >= 3 && all.nSieges < plan.siege && spare(UNITS.siegeship.cost)) { if (queueUnit(dock, 'siegeship')) all.nSieges++; }   // com 3 Galés de escolta
+    else if (needShip && (threat || !needBoat) && (threat ? canAfford(UNITS.galley.cost, team) : spare(UNITS.galley.cost))) { if (queueUnit(dock, 'galley')) all.nShips++; }
     else if (needBoat && spare(UNITS.fishboat.cost) && queueUnit(dock, 'fishboat')) all.nBoats++;
   }
   // Melhorias da Galé: com 2 ou mais navios na água
@@ -119,11 +134,13 @@ function front({ d }, team, dock, water, all, foeDocks, spare, peaceful) {
     break;
   }
 
+  if (sieges.length && !dock.cityResearch && !cityDone(team, 'cannonship') && !cityBusy(team, 'cannonship') && ageOf(team) >= CITY_TECHS.cannonship.age && spare(CITY_TECHS.cannonship.cost)) startCity(dock, 'cannonship');
+
   // Barco de pesca apanhando corre para a Doca
   for (const b of boats) if (G.time - (b.lastHit ?? -99) < 3 && b.bs !== 'back') dropAtDock(b, dock);
 
-  // Galé muito ferida volta para a Doca e só sai consertada
-  for (const s of ships) {
+  // Navio muito ferido volta para a Doca e só sai consertado
+  for (const s of [...ships, ...sieges]) {
     if (s.navalRest && s.hp >= s.maxHp * 0.95) { s.navalRest = false; s.dockTo = null; }
     if (s.hp < s.maxHp * 0.35 && !s.navalRest) { s.navalRest = true; shipsToDock([s], dock); }
   }
@@ -135,9 +152,18 @@ function front({ d }, team, dock, water, all, foeDocks, spare, peaceful) {
     return;
   }
   const idle = fit.filter(s => s.state === 'idle');
+  const goal = sieges.length && [...shore].sort((a, b) => SHORE_RANK(a) - SHORE_RANK(b) || distanceTo(sieges[0], a) - distanceTo(sieges[0], b))[0];
   if (plan.hunt && !peaceful) {
+    // Cerco parado sai atrás de um prédio seu quando há 3 Galés boas no mar; as Galés paradas vão junto (chegam antes)
+    const guns = sieges.filter(s => !s.navalRest && s.state === 'idle');
+    if (goal && guns.length && fit.length >= 3 && G.time >= (sea.siegeAt || 0)) {
+      sea.siegeAt = G.time + 15;
+      attackWithShips(guns, goal);
+      if (idle.length) moveShips(idle, Math.floor(goal.x + goal.size / 2), Math.floor(goal.y + goal.size / 2), true);
+      return;
+    }
     if (contested && idle.length === fit.length && fit.length >= 3 && fit.length >= seen.filter(isShip).length && G.time >= (sea.raidAt || 0)) {
-      const prey = seen.find(u => !isShip(u)) || foeDocks[0];
+      const prey = goal || seen.find(u => !isShip(u)) || foeDocks[0];
       if (prey) {
         sea.raidAt = G.time + 90;
         moveShips(fit, Math.floor(prey.x + (prey.size || 0) / 2), Math.floor(prey.y + (prey.size || 0) / 2), true);
@@ -148,7 +174,7 @@ function front({ d }, team, dock, water, all, foeDocks, spare, peaceful) {
     if (!contested && idle.length) { patrol(idle[0], water); return; }
   }
   // Sem o que fazer: junta perto da Doca
-  const away = idle.filter(s => distanceTo(s, dock) > 7);
+  const away = [...idle, ...sieges.filter(s => s.state === 'idle' && !s.navalRest)].filter(s => distanceTo(s, dock) > 7);
   if (away.length && G.time >= (sea.homeAt || 0)) { sea.homeAt = G.time + 30; moveShips(away, dock.x + 1, dock.y + 1, true); }
 }
 

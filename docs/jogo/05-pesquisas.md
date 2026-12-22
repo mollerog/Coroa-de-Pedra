@@ -64,6 +64,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Velas de pano (`sails`) | Doca | IV | 200 madeira + 100 ouro | 40 | Redes de linho | Barcos de pesca 20% mais rápidos (retroativo) |
 | Galé de guerra (`wargalley`) | Doca | III | 200 comida + 150 madeira | 45 | — | Galés: vida 110 → 170, dano 8 → 11, alcance 5 → 6 (retroativo) |
 | Galeaça (`galleass`) | Doca | IV | 350 comida + 250 madeira + 100 ouro | 60 | Galé de guerra | Galés: vida 240, dano 15, alcance 7 (retroativo) |
+| Navio-canhão (`cannonship`) | Doca | V | 400 comida + 300 madeira + 300 ouro | 70 | — | Catapultas navais: vida 150 → 220, +150 em prédio (era +90), alcance 7 → 8 (retroativo) |
 | Viveiro (`nursery`) | Doca | IV | 200 madeira + 150 ouro | 45 | — | Cardume que acaba volta em 40 a 120 s em vez de 60 a 180 s |
 | Pesca de arrasto (`trawl`) | Doca | V | 300 madeira + 200 ouro | 50 | Casco largo | Cardumes novos (os que rebrotam) nascem com 450 de comida em vez de 350 |
 | Copistas II (`copyist2`) | Biblioteca | IV | 250 madeira + 150 ouro | 50 | Copistas | Pesquisas e avanço de era 30% mais rápidos (no total) |

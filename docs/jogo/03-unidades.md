@@ -19,6 +19,7 @@
 | Campeão (`champion`) | Cidadela | IV | 140 comida + 160 ouro | 35 | 220 | 1,65 | 13 | 1 | 1,0 | 7 | +6 vs Arqueiro, Besteiro e Arcabuzeiro |
 | Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro e Arqueiro a cavalo |
 | Galé (`galley`) | Doca | II | 130 madeira | 20 | 110 | 2,2 | 8 | 5 | 1,8 | 8 | — |
+| Catapulta naval (`siegeship`) | Doca | IV | 220 madeira + 120 ouro | 36 | 150 | 1,5 | 10 (+90 em prédio) | 7 | 4,5 | 8 | área 1,2 casa (metade do dano) |
 | Barco de pesca (`fishboat`) | Doca | II | 60 madeira | 12 | 60 | 2,0 | 0 | — | — | 7 | — |
 | Monge (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
 | Sacerdote (`priest`) | Templo | IV | 70 comida + 130 ouro | 30 | 40 | 1,4 | 0 (cura 2/s) | 7 (conversão) | — | 8 | — |
@@ -79,6 +80,18 @@ Navio de guerra da Doca (`js/navio.js`, números em `GALLEY`). As pesquisas da D
 - **Mira sozinha:** Galé inimiga, depois Barco de pesca; tropa e prédio na margem só se já estiverem ao alcance. As posturas valem como nas tropas. Atacar movendo e grupo funcionam; não usa formação (cada uma vai para uma vaga a 2 casas da outra).
 - **Conserto grátis:** parada a até 2,5 casas da própria Doca e 8 s sem levar dano, recupera 3 de vida/s. Clicar na sua Doca com a Galé manda ela para lá. Monge não cura navio e Sacerdote não converte.
 - **Não usa o Ferreiro** (nem ataque nem armadura). Em terra, quem a para é Torre, Balista e atirador; corpo a corpo só a acerta colada na margem e nunca a persegue.
+
+### Catapulta naval (navio de cerco)
+Destrói prédio perto da água (`js/navio.js`, números em `SIEGE_SHIP`). A pesquisa Navio-canhão troca a catapulta por um canhão em todas, inclusive as que já existem; o preço não muda.
+
+| Nível | Era | Vida | Dano | Em prédio | Alcance | Recarga | Velocidade |
+|---|---|---|---|---|---|---|---|
+| Catapulta naval | IV | 150 | 10 | +90 | 7 | 4,5 | 1,5 |
+| Navio-canhão | V | 220 | 14 | +150 | 8 | 5 | 1,6 |
+
+- **Mira sozinha** como a máquina de cerco de terra: só no que já está ao alcance, prédio primeiro (também muralha e portão), sem perseguir. Não tem postura. Atacar movendo, grupo e conserto grátis na Doca funcionam como na Galé.
+- **Contras:** Galé (até a do 1º nível vence sozinha), Balista (+40) e corpo a corpo colado na margem (+12). Precisa de escolta.
+- **Alcance:** igual ao da Catapulta (7) e da Bombarda (8) de terra. No Litoral a Base fica a cerca de 8,5 a 10 casas da água e não é alcançada; no mapa Lagos, às vezes há lago a 7,4 casas da Base e o Navio-canhão chega nela.
 
 ### Barco de pesca
 Só anda na água e não luta; Galé, atirador, torre e Base inimigos acertam o barco que passar ao alcance (ninguém em terra o persegue). Pesca cardume e leva a comida à Doca; pesquisas dele ficam na Doca (Redes de linho, Casco largo, Velas de pano, Viveiro, Pesca de arrasto; ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Não conta como tropa (`support`).

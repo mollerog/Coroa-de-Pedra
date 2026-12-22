@@ -317,12 +317,20 @@ function nudge(u, dx, dy, wet) {   // tenta o empurrão inteiro, depois só em x
   else if (wet(u.x + dx, u.y)) u.x += dx;
   else if (wet(u.x, u.y + dy)) u.y += dy;
 }
+const JAM = 2;
 export function separateBoats(dt) {
   const boats = G.units.filter(u => UNITS[u.type].boat);
   if (boats.length < 2) return;
   const wet = (x, y) => inBounds(Math.floor(x), Math.floor(y)) && G.tile[tileIndex(Math.floor(x), Math.floor(y))] === 1 && !G.objectAt[tileIndex(Math.floor(x), Math.floor(y))];
+  // Engarrafamento (canal estreito com barco parado no meio): navio de guerra que quer andar e não sai do lugar por JAM s passa pelos outros do time por JAM s
+  for (const u of boats) {
+    if (!UNITS[u.type].ship || !u.wpath || !u.wpath.length) { u.jamT = 0; continue; }
+    if (!u.jamT || Math.hypot(u.x - u.jamX, u.y - u.jamY) > 0.6) { u.jamT = G.time; u.jamX = u.x; u.jamY = u.y; }
+    else if (G.time - u.jamT > JAM) { u.slip = G.time + JAM; u.jamT = 0; }
+  }
   for (let i = 0; i < boats.length; i++) for (let j = i + 1; j < boats.length; j++) {
     const a = boats[i], b = boats[j];
+    if (a.team === b.team && (a.slip > G.time || b.slip > G.time)) continue;
     let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
     const gap = UNITS[a.type].ship && UNITS[b.type].ship ? SHIP_GAP : BOAT_GAP;
     if (d >= gap) continue;

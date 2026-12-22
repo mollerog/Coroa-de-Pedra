@@ -146,3 +146,58 @@ test('IA no Litoral: faz Doca, pesca e, depois de ver sua Doca, faz Galés; fora
   const lagos = await joga('P-J-5');
   expect(lagos.doca).toBe(false); expect(lagos.barcos).toBe(0);
 });
+
+test('Navio de cerco: mira prédio primeiro, não persegue, canhão vale para os que existem e Galé vence', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const { E, B, V, P, w, casas, par, galé, passa, N } = window.__n, G = window.game.G, out = {}, S = await import('/js/state.js'), K = await import('/js/combat.js');
+    const limpa = () => { G.units = G.units.filter(u => !['galley', 'siegeship', 'fishboat'].includes(u.type)); };
+    const cerco = (c, t) => E.addUnit('siegeship', c[0] + 0.5, c[1] + 0.5, t);
+    // Doca inimiga e um navio a 5–6,5 casas dela
+    let d, c;
+    for (let y = 0; y < 45 && !c; y++) for (let x = 0; x < 45 && !c; x++) if (B.placeProblem('dock', x, y, 0) === '') { c = casas.find(k => { const q = Math.hypot(k[0] - x - 1, k[1] - y - 1); return q > 5 && q < 7; }); if (c) d = E.addBuilding('dock', x, y, 1, 1); }
+    let s = cerco(c, 0); const x0 = s.x, y0 = s.y, antes = d.hp;
+    const isca = galé(casas.filter(k => Math.hypot(k[0] - c[0], k[1] - c[1]) > 3).sort((a, b) => Math.hypot(a[0] - c[0], a[1] - c[1]) - Math.hypot(b[0] - c[0], b[1] - c[1]))[0], 1); isca.stance = 'none';
+    passa(2); out.primeiro = s.target === d; passa(4);
+    out.dano = antes - d.hp; out.parado = Math.hypot(s.x - x0, s.y - y0) < 1; out.emNavio = K.attackOf(s, isca);
+    G.buildings = G.buildings.filter(b => b !== d); limpa();
+    // alvo fora do alcance: fica parado
+    const [a, b] = par(9); s = cerco(a, 0); const p = E.addUnit('fishboat', b[0] + 0.5, b[1] + 0.5, 1); p.manual = true; passa(6);
+    out.quieto = s.state === 'idle' && p.hp === p.maxHp; limpa();
+    // Era V: canhão, também no que já existe
+    let doca = null;
+    for (let y = 0; y < 45 && !doca; y++) for (let x = 0; x < 45; x++) if (B.placeProblem('dock', x, y, 0) === '') { doca = E.addBuilding('dock', x, y, 0, 1); break; }
+    G.res = { food: 5000, wood: 5000, gold: 5000, stone: 5000 }; s = cerco(a, 0); s.hp -= 50; s.lastHit = G.time + 999;
+    out.cedo = B.startCity(doca, 'cannonship'); G.age[0] = 5; B.startCity(doca, 'cannonship'); passa(75);
+    out.canhao = [s.hp, s.maxHp, K.rangeOf(s), B.nameOf(s)];
+    out.fila = B.queueUnit(doca, 'siegeship'); limpa(); G.cityTech[0] = {};
+    // 1 Galé básica contra 1 Catapulta naval
+    const [m, n] = par(6); const cat = cerco(m, 0), g = galé(n, 1); V.attackWithShips([g], cat); passa(60);
+    out.duelo = [cat.dead === true, g.dead === true];
+    return out;
+  });
+  expect(r.primeiro).toBe(true); expect(r.dano).toBeGreaterThanOrEqual(100); expect(r.parado).toBe(true); expect(r.emNavio).toBe(10);
+  expect(r.quieto).toBe(true);
+  expect(r.cedo).toBeFalsy(); expect(r.canhao).toEqual([170, 220, 8, 'Navio-canhão']); expect(r.fila).toBeTruthy();
+  expect(r.duelo).toEqual([true, false]);
+});
+
+test('IA Difícil na Era IV: com prédio seu ao alcance da água, leva navio de cerco e acerta', async ({ jogo }) => {
+  test.setTimeout(120000);
+  await comecar(jogo, { nivel: 'hard', semente: 'P-J-T-1' });
+  const r = await jogo.evaluate(async () => {
+    const G = window.game.G, [N, B, E, S] = await Promise.all(['ia-naval', 'buildings', 'entities', 'state'].map(m => import(`/js/${m}.js`)));
+    G.units = G.units.filter(u => u.team !== 0 || u.type === 'villager');
+    const base = G.buildings.find(b => b.team === 0); base.hp = base.maxHp = 1e7;
+    const livres = (t, agua) => { const o = []; for (let y = 0; y < 45; y++) for (let x = 0; x < 45; x++) if (B.placeProblem('dock', x, y, t, true) === '' && (agua === undefined || N.waterOf({ x, y, size: 3 }) === agua)) o.push([x, y]); return o; };
+    G.fog.seen.fill(1); G.aiSeen.fill(1); G.age = [4, 4];
+    const kd = G.buildings.find(b => b.team === 1), l1 = livres(1).sort((a, b) => Math.hypot(a[0] - kd.x, a[1] - kd.y) - Math.hypot(b[0] - kd.x, b[1] - kd.y))[0];
+    const dela = E.addBuilding('dock', ...l1, 1, 1), agua = N.waterOf(dela);
+    const l0 = livres(0, agua).sort((a, b) => Math.hypot(a[0] - base.x, a[1] - base.y) - Math.hypot(b[0] - base.x, b[1] - base.y))[0], minha = E.addBuilding('dock', ...l0, 0, 1);
+    minha.hp = minha.maxHp = 1e6; let max = 0, tiro = false;
+    for (let i = 0; i < 6000 && !tiro; i++) { if (i % 50 === 0) for (const k of ['food', 'wood', 'gold', 'stone']) S.aiOf(1).res[k] = 3000; window.game.updateGame(0.1); const s = G.units.filter(u => u.team === 1 && u.type === 'siegeship'); max = Math.max(max, s.length); tiro = s.some(u => u.target === minha && u.lastStrike > 0); }
+    return { max, tiro, t: Math.round(G.time) };
+  });
+  expect(r.max).toBeGreaterThanOrEqual(1); expect(r.max).toBeLessThanOrEqual(2);
+  expect(r.tiro).toBe(true);
+});

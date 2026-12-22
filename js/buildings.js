@@ -1,7 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, HP_TECH, GALLEY, BASE_GAP, OUTPOST } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, HP_TECH, SHIPS, BASE_GAP, OUTPOST } from './config.js';
 import { isWall, isRamp } from './relief.js';
 import { isMonument, announceMonument } from './monumento.js';
 import { G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, shipStats } from './state.js';
@@ -101,7 +101,7 @@ export const nextAge = team => AGES[ageOf(team)] || null;   // AGES[1] = Era II
 // Dados da Base (nome, vida, flechas) na era atual do time
 export const baseInfo = team => AGES[ageOf(team) - 1].base;
 // Nome para mostrar: a Base usa o nome da era (Acampamento, Vila...)
-export const nameOf = e => DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type].ship ? shipStats(e.team).name : DEF[e.type].name;
+export const nameOf = e => DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type].ship ? shipStats(e.team, e.type).name : DEF[e.type].name;
 
 export function startAge(b) {
   const next = nextAge(b.team);
@@ -746,7 +746,7 @@ function updateCity(b, dt) {
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
   // Lança longa / Barda: a vida extra vale também para quem já existe
   if (r.tech === 'elitearmor') for (const u of G.units) if (u.team === b.team && DEF[u.type].elite) { const v = Math.round(DEF[u.type].hp * ELITE.hp); u.maxHp += v; u.hp += v; }   // Couraça: vale também para as que já existem
-  if (r.tech === 'wargalley' || r.tech === 'galleass') upgradeShips(b.team, GALLEY.tiers[r.tech === 'galleass' ? 1 : 0].hp);
+  for (const [type, s] of Object.entries(SHIPS)) if (s.techs.includes(r.tech)) upgradeShips(b.team, type, s.tiers[s.techs.indexOf(r.tech)].hp);
   if (HP_TECH[r.tech]) { const [type, v] = HP_TECH[r.tech]; for (const u of G.units) if (u.team === b.team && u.type === type) { u.maxHp += v; u.hp += v; } }
   startNext(b);
   if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }

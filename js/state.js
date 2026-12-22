@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, GALLEY } from './config.js';
+import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -111,8 +111,8 @@ export function towerUp(team, type) {
 }
 export const fishTech = tech => cityOn(0, tech) || cityOn(1, tech);   // cardume é de todos: vale a pesquisa de quem tiver (a IA não pesca)
 // Galé: nível do time (0 a 2) pelas pesquisas da Doca, e os números dele
-export const shipTier = team => cityOn(team, 'galleass') ? 2 : cityOn(team, 'wargalley') ? 1 : 0;
-export const shipStats = team => GALLEY.tiers[shipTier(team)];
+export const shipTier = (team, type = 'galley') => { const t = SHIPS[type].techs; for (let k = t.length; k > 0; k--) if (cityOn(team, t[k - 1])) return k; return 0; };
+export const shipStats = (team, type = 'galley') => SHIPS[type].tiers[shipTier(team, type)];
 export const fishCarry = team => cityOn(team, 'hull') ? FISH.carryHull : FISH.carry;   // carga do barco de pesca
 
 // Visão de um prédio (casas): a Torre de vigia pronta sobe com Atalaia alta e Luneta

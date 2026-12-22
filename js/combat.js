@@ -2,7 +2,7 @@
 // COMBATE
 // =====================================================================
 import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY } from './config.js';
-import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp, aiOf, shipStats } from './state.js';
+import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp, aiOf, shipStats, shipTier } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
@@ -107,10 +107,11 @@ export function armorOf(target) {
 const SIEGE_MELEE_BONUS = 12;   // corpo a corpo desmonta máquina de cerco rápido
 export function attackOf(u, target) {
   const d = DEF[u.type], tech = G.tech[u.team];
-  let dmg = d.ship ? shipStats(u.team).dmg : d.dmg;
+  const ship = d.ship && shipStats(u.team, u.type);
+  let dmg = ship ? ship.dmg : d.dmg;
   if (u.type !== 'villager' && !d.siege && !d.ship) dmg += d.melee ? tech.melee * 2 : tech.ranged;
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
-  if (target && target.kind === 'b' && d.vsBuilding) dmg += d.vsBuilding;
+  if (target && target.kind === 'b' && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
   dmg *= 1 + monBonus(u.team, 'dmg') + (target && target.kind === 'b' ? monBonus(u.team, 'vsBuilding') : 0);   // Monumento da Guerra
@@ -217,8 +218,8 @@ export function shootArrow(x0, y0, x1, y1, height = 14) {
 }
 
 // Pedra da catapulta (arco alto) ou bala da bombarda (rasante, com fumaça)
-function shootSiege(u, tx, ty) {
-  const ball = u.type === 'bombard';
+export function shootSiege(u, tx, ty) {
+  const ball = u.type === 'bombard' || (u.type === 'siegeship' && shipTier(u.team, 'siegeship') > 0);
   G.effects.push({ kind: ball ? 'ball' : 'rock', x0: u.x, y0: u.y, x1: tx, y1: ty, t: 0, duration: ball ? 0.35 : 0.8 });
   if (ball) G.effects.push({ kind: 'smoke', x: u.x + (u.face || 1) * 0.4, y: u.y - (u.face || 1) * 0.4, t: 0, duration: 0.9 });
   G.effects.push({ kind: 'dust', x: tx, y: ty, t: -(ball ? 0.35 : 0.8), duration: 0.6 });
@@ -230,7 +231,7 @@ function shootGun(u, tx, ty) {
   if (audible(u.x, u.y)) sfx('shot');
 }
 // Catapulta: quem está perto do alvo também leva metade do dano
-function splashAround(u, t, tx, ty, r) {
+export function splashAround(u, t, tx, ty, r) {
   for (const o of [...G.units]) {
     if (o === t || o.team === u.team || o.dead) continue;
     if (Math.hypot(o.x - tx, o.y - ty) <= r) damage(o, Math.max(1, Math.round(attackOf(u, o) / 2)), u);
@@ -238,7 +239,7 @@ function splashAround(u, t, tx, ty, r) {
 }
 
 // Alcance com pesquisas (Arco longo: arqueiro +1)
-export const rangeOf = u => DEF[u.type].ship ? shipStats(u.team).rng : DEF[u.type].rng + ((u.type === 'archer' && cityOn(u.team, 'longbow')) || (u.type === 'catapult' && cityOn(u.team, 'counterweight')) ? 1 : 0);
+export const rangeOf = u => DEF[u.type].ship ? shipStats(u.team, u.type).rng : DEF[u.type].rng + ((u.type === 'archer' && cityOn(u.team, 'longbow')) || (u.type === 'catapult' && cityOn(u.team, 'counterweight')) ? 1 : 0);
 
 // Atualiza uma unidade no estado 'attack'
 export function updateAttack(u, dt) {
