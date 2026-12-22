@@ -45,6 +45,10 @@ const HINTS = {
   priest: { ...base, text: () => `Sacerdote: converte sozinho quem chega perto, atrás do seu exército; a tropa fere o alvo até a metade da vida e para. Selecione-o para escolher a classe (cavalaria, arqueiros...) ou ${touch() ? 'toque' : 'clique direito'} num inimigo para mandar converter aquele.` },
   stance: { ...base, prio: 3, valid: () => G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3,
     text: () => `Postura do exército: ${touch() ? 'selecione as tropas e use o botão Postura' : 'selecione as tropas e aperte V'}. Defensiva reage e volta ao posto; Agressiva persegue; Manter não sai do lugar; Sem ataque não luta sozinha. Tropa andando fica alerta e luta o que chegar perto.` },
+  dock: { ...base, valid: () => mine().some(b => b.type === 'dock' && b.progress >= 1),
+    text: () => 'Doca pronta: o Barco de pesca traz comida sozinho e a Galé protege os barcos. Navio ferido se conserta de graça parado ao lado dela. Na Era III ela treina o Transporte, que leva tropa pela água.' },
+  transport: { ...base, prio: 2, valid: () => G.units.some(u => u.team === 0 && u.type === 'transport'),
+    text: () => `Transporte: para embarcar, selecione a tropa e ${touch() ? 'toque' : 'clique com o botão direito'} nele. Para descer, selecione o Transporte e ${touch() ? 'toque' : 'clique com o botão direito'} em terra. Ele não luta, e se afundar todos a bordo morrem: mande Galés junto.` },
   hunt: { ...base, prio: 3, text: () => touch() ? 'Caça à vista: selecione aldeões e toque no bicho para caçar. Eles trazem a carne sozinhos; um Depósito perto rende mais. Marque um aldeão como Caçador (botão Caçador) e ele caça sozinho.'
     : 'Caça à vista: selecione aldeões e clique com o botão direito no bicho. Eles trazem a carne sozinhos; um Depósito perto rende mais. Marque um aldeão como Caçador (botão Caçador) e ele caça sozinho.' },
   wild: { ...base, prio: 0, text: () => 'Bicho agressivo: ataca primeiro quem chega perto, em matilha, e não entra perto dos seus prédios. Lobo é mais rápido que aldeão: fuja para perto da Base ou da Torre, ou enfrente com tropa.' },
@@ -112,6 +116,8 @@ function look() {
   if (b.some(x => x.type === 'barracks' && x.progress >= 1)) hint('barracks');
   if (b.some(x => x.type === 'archery' && x.progress >= 1)) hint('archery');
   if (b.some(x => x.type === 'watch' && x.progress >= 1)) hint('watch');
+  if (b.some(x => x.type === 'dock' && x.progress >= 1)) hint('dock');
+  if (G.units.some(u => u.team === 0 && u.type === 'transport')) hint('transport');
   if (age >= 2 && G.time > 120) {   // aldeão carregado a mais de 18 casas de qualquer ponto de entrega
     const drops = b.filter(x => x.progress >= 1 && DEF[x.type].drop);
     if (G.units.some(u => u.team === 0 && u.type === 'villager' && u.carry > 0 && u.phase === 'drop' && drops.every(d => Math.hypot(d.x + d.size / 2 - u.x, d.y + d.size / 2 - u.y) > 18))) hint('outpost');

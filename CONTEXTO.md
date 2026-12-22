@@ -19,7 +19,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 | `js/entities.js` | `addBuilding`, `addUnit`, `kill`, `removeResource` |
 | `js/units.js` | Comportamento das unidades (coleta, obra, mina profunda) |
 | `js/combat.js` | `rangeOf`, `siegeTarget` |
-| `js/enemy.js`, `js/ia-naval.js` | IA (decisões; no mar) |
+| `js/enemy.js`, `js/ia-naval.js`, `js/ia-ilhas.js` | IA (decisões; no mar; colônia em ilha sem dono) |
 | `js/pesca.js`, `js/navio.js`, `js/transporte.js` | Água, Doca e Barco de pesca; Galé e navio de cerco; Transporte |
 | `js/intel.js` | Névoa e memória da IA |
 | `js/ui.js` | Menus, botões, ajuda |
@@ -127,6 +127,7 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
 
 ## Pendências fora da arte
 
+- **IA no mar (sem versão ainda, branch `feat/ia-mar`):** colônia em `ai.colony` (`phase` board → sail → work; `u.colony`/`b.colony` = número da ilha por `landAt`, que pode ser 0: compare com `null`), `naval.settlers` por dificuldade; `ctx.villagers`/`ctx.buildings` não incluem a colônia; ataque não usa o Transporte dela (`colonyLift`). Fora do Mar, `naval` só pesca e se defende (`LAKE_REACH` 18). Cardumes também no Debug IAs em qualquer mapa. Dicas `dock` e `transport`.
 - O que o Age of Empires 1 tem e o nosso não (só possibilidades, nada aprovado): `docs/jogo/11-pendencias-age1.md`.
 - "Aldeão não alcança a mina do meio": não foi reproduzido; aguardando o usuário descrever o que acontece.
 - IA acumulando recursos: falta uma etapa de balanceamento.

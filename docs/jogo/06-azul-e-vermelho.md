@@ -36,7 +36,7 @@
 
 ## O que a IA (Vermelho) nunca faz
 
-- **Não constrói:** Paliçada, Muralha de pedra, nenhum Portão, Torre nem Balista (no Debug IAs ela faz Torre e Balista), nem Torre de vigia, Posto avançado, Biblioteca. Doca, pesca e Galés ela só faz nos mapas de Mar. A Oficina de cantaria ela só faz no Debug IAs, e a Cidadela só no Difícil e nos modos Debug (`elite` > 0), como descrito em [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).
+- **Não constrói:** Paliçada, Muralha de pedra, nenhum Portão, Torre nem Balista (no Debug IAs ela faz Torre e Balista), nem Torre de vigia, Posto avançado, Biblioteca. Doca, pesca e Galés ela faz nos mapas de Mar; nos outros, só se houver água grande com cardume a até 18 casas da Base, e aí só pesca e se defende (não ataca pelo lago). No mapa Ilhas, do Normal em diante, manda um grupo de aldeões (4 no Normal, 5 no Difícil) a uma ilha sem dono na Era III: faz um Depósito, coleta ouro e pedra e depois muda de ilha ou volta. Uma ilha por vez; se perde o grupo, evita aquela ilha por 5 minutos. A Oficina de cantaria ela só faz no Debug IAs, e a Cidadela só no Difícil e nos modos Debug (`elite` > 0), como descrito em [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).
 - **Não pesquisa:** Muralhas de pedra. No Fácil, das pesquisas da cidade só faz Arado, e não usa o Ferreiro.
 - O Fácil só treina Cavaleiro no Estábulo (sem Arqueiro a cavalo nem Lanceiro a cavalo).
 - Pesquisas que a IA faz, por dificuldade, e o resto do comportamento: [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).

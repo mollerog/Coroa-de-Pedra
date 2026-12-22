@@ -117,3 +117,18 @@ test('aviso de ataque que já passou não aparece atrasado', async ({ jogo }) =>
   await andar(jogo, 8);
   expect(await visivel(jogo)).toBe(false);
 });
+
+test('Doca pronta e primeiro Transporte: uma dica para cada, uma vez só', async ({ jogo }) => {
+  await comPrefs(jogo, { v: 1, main: 'done', hints: {}, hintsOn: true });
+  await comecar(jogo, { nivel: 'easy', semente: 'P-J-I-1' });
+  const r = await jogo.evaluate(async () => {
+    const [E, D, P, S] = await Promise.all(['entities', 'dicas', 'pesca', 'state'].map(m => import(`/js/${m}.js`))), G = window.game.G, N = G.map.size, txt = [];
+    let lote = null;
+    for (let y = 0; y < N - 3 && !lote; y++) for (let x = 0; x < N - 3 && !lote; x++) if (x + y < N && !G.blocked[y * N + x] && !P.dockProblem(x, y, 3)) lote = [x, y];
+    const anda = s => { for (let t = 0; t < s; t += 0.5) { G.time += 0.5; D.tickHints(0.5); const el = document.getElementById('hint'); if (!el.hidden && txt.at(-1) !== el.textContent) txt.push(el.textContent); } };
+    const b = E.addBuilding('dock', ...lote, 0, 1); anda(60);
+    const [x, y] = P.launchTile(b); E.addUnit('transport', x + 0.5, y + 0.5, 0); anda(60);
+    return { doca: txt.filter(t => t.startsWith('Doca pronta')).length, nave: txt.filter(t => t.startsWith('Transporte: para embarcar')).length };
+  });
+  expect(r).toEqual({ doca: 1, nave: 1 });
+});

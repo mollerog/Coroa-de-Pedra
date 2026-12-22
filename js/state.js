@@ -109,7 +109,7 @@ export function towerUp(team, type) {
   while (n < t.techs.length && cityOn(team, t.techs[n])) n++;
   return { cd: t.cd[n], pierce: t.pierce[n], dmg: t.dmg[n] };
 }
-export const fishTech = tech => cityOn(0, tech) || cityOn(1, tech);   // cardume é de todos: vale a pesquisa de quem tiver (a IA não pesca)
+export const fishTech = tech => cityOn(0, tech) || cityOn(1, tech);   // cardume é de todos: vale a pesquisa de quem tiver
 // Galé: nível do time (0 a 2) pelas pesquisas da Doca, e os números dele
 export const shipTier = (team, type = 'galley') => { const t = SHIPS[type].techs; for (let k = t.length; k > 0; k--) if (cityOn(team, t[k - 1])) return k; return 0; };
 // Todas as unidades vivas, também as que estão a bordo de um Transporte (fora de G.units; ver transporte.js)
