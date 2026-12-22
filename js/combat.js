@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
+import { CONVERT, DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp } from './state.js';
 import { distanceTo, findPath } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -34,24 +34,28 @@ export function teamSees(team, x, y) {
 // e a tropa ficaria parada na margem). Prédio (pos sem type) atira pelo próprio alcance.
 const outOfReach = (pos, o) => !!DEF[o.type].boat && !!pos.type && Math.hypot(o.x - pos.x, o.y - pos.y) > rangeOf(pos) + 0.2;
 
+// Está sendo convertida por um Sacerdote deste time (conversao.js renova a marca): a luta automática poupa
+export const spared = (team, o) => o.spBy === team && o.spUntil > G.time && o.hp <= o.maxHp * CONVERT.spare;
+
 // Unidade inimiga mais próxima de "pos" dentro de "radius"
 // (seen: só as que o time vê agora, para as defesas)
 export function nearestEnemy(pos, team, radius, seen = false) {
-  let best = null, bestD = radius;
+  let best = null, bestD = radius, last = null;
   for (const o of G.units) {
     if (o.team === team || o.dead || outOfReach(pos, o)) continue;
     if (seen && !teamSees(team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
+    if (seen && d < radius && spared(team, o)) { last = o; continue; }   // defesa: em quem está sendo convertido, só se não houver outro
     if (d < bestD) { bestD = d; best = o; }
   }
-  return best;
+  return best || last;
 }
 
 // Alvo para quem está em combate: soldados/arqueiros primeiro, aldeões depois (só o que o time vê)
 export function nearestThreat(pos, team, radius, skipId = 0) {
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead || o.id === skipId || outOfReach(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
+    if (o.team === team || o.dead || o.id === skipId || spared(team, o) || outOfReach(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
     const d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
     if (d < bestD) { bestD = d; best = o; }
   }
@@ -132,7 +136,7 @@ const dropped = (u, t) => u.dropId === t.id && u.dropUntil > G.time;
 function threatSeen(u, radius) {
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === u.team || o.dead || outOfReach(u, o) || !teamSees(u.team, o.x, o.y)) continue;
+    if (o.team === u.team || o.dead || spared(u.team, o) || outOfReach(u, o) || !teamSees(u.team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y) + (o.type === 'villager' ? 3 : 0);
     if (d < bestD) { bestD = d; best = o; }
   }
@@ -152,7 +156,7 @@ export function damage(target, amount, source) {
     const st = stanceOf(target);
     const aggressive = isAggressive(target) || aiTeam(target.team) || (st !== 'hold' && st !== 'none' && !(target.noAlert > G.time));
     const busyWithBuilding = target.state === 'attack' && target.target && target.target.kind === 'b';
-    if (st === 'none' || dropped(target, source)) { /* não revida sozinha */ }
+    if (st === 'none' || dropped(target, source) || spared(target.team, source)) { /* não revida sozinha */ }
     else if (st === 'hold' && !isAggressive(target)) {
       if (target.state === 'idle' && distanceTo(target, source) <= rangeOf(target) + 0.4) engage(target, source);
     } else if (target.state === 'idle' || (aggressive && (target.state === 'move' || busyWithBuilding))) {
@@ -179,7 +183,7 @@ function callForHelp(victim, attacker) {
     if (o.team !== victim.team || !isFighter(o) || o.state !== 'idle' || o === victim) continue;
     if (Math.hypot(o.x - vx, o.y - vy) > HELP_RADIUS) continue;
     const st = stanceOf(o);
-    if (st === 'none' || st === 'hold' || dropped(o, attacker)) continue;
+    if (st === 'none' || st === 'hold' || dropped(o, attacker) || spared(o.team, attacker)) continue;
     engage(o, attacker);
   }
 }
@@ -218,6 +222,12 @@ export function updateAttack(u, dt) {
   if (DEF[u.type].support) { u.state = 'idle'; u.target = null; u.path = null; return; }   // monge não ataca
   const t = u.target;
   if (!t || t.dead) { endFight(u); return; }
+  // Alvo sendo convertido: a luta automática vai em outro ou espera ao lado (ataque por ordem sua continua)
+  if (u.auto && t.kind === 'u' && spared(u.team, t)) {
+    const other = nearestThreat(u, u.team, 6);
+    if (other) engage(u, other); else { u.path = null; faceTarget(u, t.x, t.y); }
+    return;
+  }
   const d = DEF[u.type], dist = distanceTo(u, t), rng = rangeOf(u);
   const tx = t.size ? t.x + t.size / 2 : t.x, ty = t.size ? t.y + t.size / 2 : t.y;
 
@@ -279,8 +289,8 @@ export function chargeReady(u) {
 
 // Recua (direto para trás, senão de lado) do inimigo de corpo a corpo mais perto
 const KITE_RADIUS = 1.8;
-function kiteAway(u, dt) {
-  let near = null, nd = KITE_RADIUS;
+export function kiteAway(u, dt, radius = KITE_RADIUS) {
+  let near = null, nd = radius;
   for (const o of G.units) {
     if (o.team === u.team || o.dead || !DEF[o.type].melee || !isFighter(o)) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y);
@@ -308,12 +318,12 @@ function wallInTheWay(u, goal) {
 // Balista: máquina de cerco primeiro, depois cavaleiro, depois o mais perto
 const HEAVY_RANK = u => DEF[u.type].siege ? 0 : DEF[u.type].mounted ? 1 : 2;
 function heavyTarget(pos, team, radius) {
-  let best = null, bestR = 3, bestD = radius;
+  let best = null, bestR = 9, bestD = radius;
   for (const o of G.units) {
     if (o.team === team || o.dead || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
     if (d >= radius) continue;
-    const r = HEAVY_RANK(o);
+    const r = HEAVY_RANK(o) + (spared(team, o) ? 4 : 0);   // sendo convertido: por último
     if (r < bestR || (r === bestR && d < bestD)) { best = o; bestR = r; bestD = d; }
   }
   return best;

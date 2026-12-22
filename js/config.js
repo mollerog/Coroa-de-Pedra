@@ -230,12 +230,25 @@ export const UNITS = {
   // Sacerdote (Templo): cura pouco e CONVERTE inimigos para o seu time (ver CONVERT e js/conversao.js).
   // rng = alcance da conversão; healRng = alcance da cura; cap = máximo vivos por time (conta a fila).
   priest:   { name: 'Sacerdote', short: 'Sacerd.', hp: 40, spd: 1.4, dmg: 0, rng: 7, healRng: 2.5, cd: 1, cost: { food: 70, gold: 130 }, time: 30, age: 4,
-              heal: 2, support: true, priest: true, noConvert: true, cap: 2, strong: 'Converte inimigos para o seu time (devagar) e cura um pouco · não luta: proteja-o atrás do exército · no máx. 2' },
+              heal: 2, support: true, priest: true, noConvert: true, cap: 2, strong: 'Converte sozinho inimigos para o seu time (devagar) e cura um pouco · não luta: proteja-o atrás do exército · no máx. 2' },
 };
 
 // Conversão (Sacerdote): tempo = base + custo total da unidade / per (s); ferida (< 50% de vida) leva hurt × isso.
 // Dano no Sacerdote tira hit do progresso; depois de converter ele descansa rest s. noConvert = imune.
-export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20 };
+// Sozinho (fase 2): procura alvo até look casas; só passa do alcance se houver tropa sua (a até guard casas) mais perto do
+// alvo do que ele; recua de corpo a corpo a menos de flee casas, a não ser que falte menos de finish s para converter.
+// spare: a tropa em luta automática poupa quem está sendo convertido com a vida nesta fração ou menos
+// (medido: 0 = a tropa mata o alvo antes, quase nenhuma conversão; 1 = o alvo bate de graça por tempo demais).
+export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20, look: 11, guard: 8, flee: 3, finish: 3, spare: 0.5 };
+// Quem o Sacerdote converte sozinho (u.convClass; sem ela = Livre). types: null = qualquer um, menos aldeão
+export const CONVERT_CLASSES = {
+  free:     { name: 'Livre',     icon: 'priest',   types: null, tip: 'a unidade mais cara por perto, nunca aldeão' },
+  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman'], tip: 'só Lanceiro e Espadachim' },
+  ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'crossbow', 'arquebus'], tip: 'só Arqueiro, Besteiro e Arcabuzeiro' },
+  cavalry:  { name: 'Cavalaria', icon: 'cavalry',  types: ['cavalry', 'horsearcher', 'lancer'], tip: 'só Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo' },
+  siege:    { name: 'Cerco',     icon: 'catapult', types: ['catapult', 'bombard'], tip: 'só Catapulta e Bombarda' },
+  villager: { name: 'Aldeões',   icon: 'villager', types: ['villager'], tip: 'só Aldeões' },
+};
 // Segundos para um Sacerdote sozinho converter a unidade t agora
 export const convertTime = t => (CONVERT.base + Object.values(UNITS[t.type].cost).reduce((a, b) => a + b, 0) / CONVERT.per) * (t.hp < t.maxHp * 0.5 ? CONVERT.hurt : 1);
 

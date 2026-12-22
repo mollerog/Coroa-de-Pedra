@@ -73,7 +73,7 @@ Só anda na água e não luta; não há combate naval, mas atirador, torre e Bas
 Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais). Com o Monge selecionado, clique direito numa tropa ferida para mandar curar.
 
 ### Sacerdote
-Não luta. Converte uma unidade inimiga por vez para o seu time (ver Conversão em 01) e cura 2 de vida por segundo. **No máximo 2 vivos por time**, contando a fila.
+Não luta. Converte sozinho uma unidade inimiga por vez para o seu time, da classe que você escolher (ver Conversão em 01) e cura 2 de vida por segundo. **No máximo 2 vivos por time**, contando a fila.
 
 ### Catapulta
 Destrói prédios (+55) e acerta grupos (metade do dano a até 1,2 casa do alvo). Indefesa de perto. Contrapeso: alcance 7 → 8. A sua, parada, só atira no que está ao alcance, prédio primeiro.

@@ -340,6 +340,7 @@ function drawConversions() {
     clearLift();
     ctx.strokeStyle = 'rgba(255,214,90,.7)'; ctx.lineWidth = 2 * z; ctx.setLineDash([5 * z, 4 * z]);
     ctx.beginPath(); ctx.moveTo(px, py - 30 * z); ctx.lineTo(tx, ty - 22 * z); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.ellipse(tx, ty, 15 * z, 7.5 * z, 0, 0, Math.PI * 2); ctx.stroke();   // anel no alvo
     const k = Math.min(1, p.cvT / convertTime(t)), w = 26 * z;
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(tx - w / 2 - 1, ty - 47 * z, w + 2, 6 * z);
     ctx.fillStyle = '#ffd65a'; ctx.fillRect(tx - w / 2, ty - 46 * z, w * k, 4 * z);

@@ -17,7 +17,7 @@ import { hint } from './dicas.js';
 import { isMonument, announceMonument } from './monumento.js';
 import { updateScout } from './explorar.js';
 import { updateBoat } from './pesca.js';
-import { updateConvert } from './conversao.js';
+import { updateConvert, priestThink, priestFlees } from './conversao.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
 
@@ -35,7 +35,8 @@ export function updateUnit(u, dt) {
   u.thinkTimer -= dt;
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
-    if (DEF[u.type].heal) healerThink(u);
+    if (DEF[u.type].priest && priestThink(u)) { /* converte, recua ou espera a tropa */ }
+    else if (DEF[u.type].heal) healerThink(u);
     else if (u.state === 'idle' && isFighter(u) && !u.explore) {
       // sua máquina de cerco: o que estiver ao alcance, prédio primeiro
       const st = stanceOf(u);
@@ -48,6 +49,8 @@ export function updateUnit(u, dt) {
       else if (u.raider) raid(u);
     } else if (isFighter(u) && !u.explore) lookForFight(u);
   }
+
+  if (DEF[u.type].priest && priestFlees(u, dt)) return;   // corpo a corpo chegando: recua
 
   switch (u.state) {
     case 'move':   updateMove(u, dt); break;
@@ -74,13 +77,14 @@ export function updateUnit(u, dt) {
 // Só procura sozinho quando está parado: uma ordem sua de andar vale.
 // ---------------------------------------------------------------------
 const HEAL_LOOK = 7;
+const inMelee = o => G.units.some(e => e.team !== o.team && !e.dead && isFighter(e) && Math.hypot(e.x - o.x, e.y - o.y) < 3);
 function healTarget(u) {
   let best = null, bestScore = 1e9;
   for (const o of G.units) {
     if (o === u || o.team !== u.team || o.dead || o.hp >= o.maxHp) continue;
     if (u.healSkip && u.healSkip.id === o.id && G.time < u.healSkip.until) continue;   // não deu para chegar há pouco
     const d = Math.hypot(o.x - u.x, o.y - u.y);
-    if (d > HEAL_LOOK) continue;
+    if (d > HEAL_LOOK || (DEF[u.type].priest && inMelee(o))) continue;   // Sacerdote não entra na briga para curar
     const score = d - (1 - o.hp / o.maxHp) * 8 - (isFighter(o) ? 2 : 0);   // mais ferido e tropa primeiro
     if (score < bestScore) { bestScore = score; best = o; }
   }

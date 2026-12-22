@@ -33,7 +33,7 @@ Recursos infinitos · treino imediato · construção imediata (quando o aldeão
 
 ## Mini tutoriais
 
-Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, prédio danificado, muralha/portão, Monge, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug construções.
+Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug construções.
 
 ## Controles no computador
 
@@ -43,6 +43,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (falta de
 - **Q** + clique: atacar movendo (o grupo luta com tudo no caminho).
 - **F**: troca a formação (vale para a próxima ordem).
 - **V**: troca a postura da seleção (Agressiva, Defensiva, Manter, Sem ataque).
+- **T**: troca quem o Sacerdote selecionado converte (Livre, Infantaria, Arqueiros, Cavalaria, Cerco, Aldeões).
 - **H**: volta para a Base. **C**: seleciona os encarregados de obras (dois toques vão até um deles e alternam).
 - **Esc**: sai do modo atual, fecha painel ou desseleciona; sem nada, abre a pausa. **P**: pausa.
 - **Delete**: cancela a obra selecionada ou derruba o prédio pronto (duas vezes).

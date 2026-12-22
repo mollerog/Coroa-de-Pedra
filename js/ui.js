@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, TOWER_UP, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
+import { CONVERT_CLASSES, DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, TOWER_UP, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES } from './config.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry } from './state.js';
 import { initFog, fogView, fogOn } from './fog.js';
 import { setExplore } from './explorar.js';
@@ -287,6 +287,15 @@ function mainActions() {
     const s = STANCES[first];
     list.push({ id: 'stance', icon: 'stance_' + first, tile: true, label: mixed ? 'Mista' : s.name, sub: 'postura', title: `Postura: ${mixed ? 'mista (toque para igualar)' : s.name + ' — ' + s.tip} · toque para trocar (V)` });
   }
+  // Sacerdote: quem ele converte sozinho. Só com Sacerdotes/Monges, um botão por classe; junto do exército, um botão que troca
+  const priests = units.filter(u => UNITS[u.type].priest);
+  if (priests.length) {
+    const cur = priests[0].convClass || 'free', mixed = priests.some(u => (u.convClass || 'free') !== cur);
+    if (units.every(u => UNITS[u.type].support)) for (const [k, c] of Object.entries(CONVERT_CLASSES)) {
+      const on = !mixed && k === cur;
+      list.push({ id: 'convclass:' + k, icon: c.icon, tile: true, cls: on ? 'on' : '', label: c.name, sub: on ? 'alvo atual' : 'converter', title: `Alvo do Sacerdote: ${c.name} — ${c.tip} (T troca)` });
+    } else list.push({ id: 'convclass', icon: CONVERT_CLASSES[cur].icon, tile: true, label: mixed ? 'Misto' : CONVERT_CLASSES[cur].name, sub: 'converter', title: `Alvo do Sacerdote: ${mixed ? 'misto (toque para igualar)' : CONVERT_CLASSES[cur].name + ' — ' + CONVERT_CLASSES[cur].tip} · toque para trocar (T)` });
+  }
   if (units.length > 1) {
     const f = FORMATIONS[prefs.formation];
     list.push({ id: 'formation', icon: 'form_' + prefs.formation, tile: true, label: f.name, sub: 'formação', title: `Formação: ${f.name} (${f.tip}) · toque para trocar (F)` });
@@ -395,6 +404,7 @@ function onActionClick(e) {
     case 'amove': G.attackMove = true; break;
     case 'formation': cycleFormation(); break;
     case 'stance': cycleStance(); break;
+    case 'convclass': setConvClass(arg); break;
     case 'explore': toggleExplore(); break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
@@ -530,7 +540,7 @@ function singleSelectionHtml(e) {
     // Tropas: ataque (com bônus do Ferreiro) e alcance
     const t = G.tech[e.team];
     const atk = u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
-    const stats = u.siege ? ` · ataque ${u.dmg} (+${u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
+    const stats = u.siege ? ` · ataque ${u.dmg} (+${u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}${e.cvReady > G.time ? ` · descansando ${Math.ceil(e.cvReady - G.time)} s` : ''}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor ? ' · armadura ' + t.armor : ''}` : '';
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
     return `${head}<small>${e.builder ? 'Encarregado · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }
@@ -611,6 +621,17 @@ export function cycleStance() {
   us.forEach(u => { u.stance = next; });
   const s = STANCES[next];
   toast(isTouch() ? `Postura: ${s.name}` : `Postura: ${s.name} · ${s.tip}`);
+  refreshActions();
+}
+
+// Classe que os Sacerdotes selecionados convertem sozinhos (sem k: a próxima; T)
+export function setConvClass(k) {
+  const ps = G.selection.filter(u => u.kind === 'u' && u.team === 0 && UNITS[u.type].priest);
+  if (!ps.length) return;
+  const keys = Object.keys(CONVERT_CLASSES), cur = ps[0].convClass || 'free', mixed = ps.some(u => (u.convClass || 'free') !== cur);
+  const next = CONVERT_CLASSES[k] ? k : mixed ? cur : keys[(keys.indexOf(cur) + 1) % keys.length];
+  ps.forEach(u => { u.convClass = next; });
+  toast(`Sacerdote converte: ${CONVERT_CLASSES[next].name} · ${CONVERT_CLASSES[next].tip}`);
   refreshActions();
 }
 
