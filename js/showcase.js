@@ -14,7 +14,7 @@
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
 import { WALL_AXES, WALL_STEP, G, cam, app, view, tileIndex } from './state.js';
-import { ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize } from './config.js';
+import { MAP_SIZE, ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize } from './config.js';
 import { generateMap } from './map.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
 import { addAnimal } from './fauna.js';
@@ -314,6 +314,27 @@ function montarAntigos(era) {
     });
   }));
 }
+// Barcos antigos (até a v0.112.0, ships-old.js): num trecho de água à frente dos bancos. [tipo, nível, era, nome]
+const D_BARCOS = [82, 87];
+const BARCOS_ANTIGOS = [['fishboat', undefined, 2, 'Pesca, Era II'], ['fishboat', undefined, 3, 'Pesca, Era III'], ['fishboat', undefined, 5, 'Pesca, Era V'],
+  ...['galley', 'siegeship', 'transport'].flatMap(t => SHIPS[t].tiers.map((g, k) => [t, k, eraDoNivel(t, k), g.name]))];
+function montarBarcosAntigos(era) {
+  const c0 = C0 - 12, meio = (D_BARCOS[0] + D_BARCOS[1]) / 2;
+  for (let j = 0; j < MAP_SIZE; j++) for (let i = 0; i < MAP_SIZE; i++) if (Math.abs((i + j) / 2 - c0 - meio) < 5.5 && Math.abs(i - j) / 2 < 15) { const q = tileIndex(i, j); G.tile[q] = 1; G.blocked[q] = 1; }
+  BARCOS_ANTIGOS.forEach(([tipo, tier, eraDele, nome], k) => {
+    if (opcoes.daEra && era < eraDele) return;
+    const m = (k - (BARCOS_ANTIGOS.length - 1) / 2) * 2.6;
+    D_BARCOS.forEach((d, team) => {
+      const x = c0 + m + d, y = c0 - m + d;
+      Object.assign(addUnit(tipo, x, y, team), { look: 'antigo', tier, era: eraDele, face: team ? -1 : 1, stance: 'none', pose: 0 });
+      if (!team) G.showcaseLabels.push({ x: x + 0.3, y: y + 0.3, t: nome, t2: 'até a v0.112.0' });
+    });
+  });
+}
+export function olharBarcosAntigos(zoom = view.w < 700 ? 0.7 : 0.72) {
+  const c = C0 - 12 + (D_BARCOS[0] + D_BARCOS[1]) / 2;
+  cam.zoom = zoom; cam.x = view.w < 700 ? -(BARCOS_ANTIGOS.length / 2) * 2.6 * 64 + (view.w / 2) / zoom : 0; cam.y = (c + c) * 16;   // celular: começa no 1º
+}
 export function olharAntigos(zoom = view.w < 700 ? 0.7 : 1.1) {
   const c = C0 - 12 + (D_ANTIGOS[0] + D_ANTIGOS[1] + BANCO) / 2;
   cam.zoom = zoom; cam.x = 0; cam.y = (c + c) * 16;
@@ -338,6 +359,7 @@ function montarPredios(era) {
   }
   montarRecursos();
   montarAntigos(era);
+  montarBarcosAntigos(era);
 }
 // Ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
 function emRuinas(era) {
@@ -429,7 +451,7 @@ function barra() {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.sec) montarVitrine(eraAtual, false, b.dataset.sec);
-      else if (b.dataset.ir) { if (secao !== 'predios') montarVitrine(eraAtual); if (b.dataset.ir === 'rec') olharRecursos(); else if (b.dataset.ir === 'ant') olharAntigos(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75); }
+      else if (b.dataset.ir) { if (secao !== 'predios') montarVitrine(eraAtual); if (b.dataset.ir === 'rec') olharRecursos(); else if (b.dataset.ir === 'ant') olharAntigos(); else if (b.dataset.ir === 'bar') olharBarcosAntigos(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75); }
       else if (b.dataset.era) montarVitrine(+b.dataset.era, true);
       else if (b.dataset.dano) { opcoes.dano = (opcoes.dano + 1) % DANO.length; montarVitrine(eraAtual, true); }
       else if (b.dataset.op === 'obra') { opcoes.obra = (opcoes.obra + 1) % OBRA.length; montarVitrine(eraAtual, true); }
@@ -439,7 +461,7 @@ function barra() {
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
-    '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button>' +
+    '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button><button data-ir="bar">Barcos antigos</button>' +
     [['muralhas', 'Muralhas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
     (secao === 'animais' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
     (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : op('movimento', 'Movimento'));

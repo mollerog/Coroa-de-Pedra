@@ -14,15 +14,16 @@ import { rng } from './materials.js';
 import { treeKind, treeShape, goldStage } from './flora.js';
 import { drawCarcass } from './fauna-art.js';
 import { ART, drawShip } from './ships-art.js';
+import { drawOldShip } from './ships-old.js';
 import { drawFigure } from './units-art.js';
 
 const SKIN = '#e3b98f';
 const CARRY_COLORS = { wood: '#8a5a2b', gold: '#f0c23a', stone: '#9d9a92', food: '#cc3b35' };
 
-function circle(x, y, r, fill) {
+export function circle(x, y, r, fill) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
 }
-function line(x0, y0, x1, y1, color, width) {
+export function line(x0, y0, x1, y1, color, width) {
   ctx.strokeStyle = color; ctx.lineWidth = width;
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
 }
@@ -325,6 +326,7 @@ export function drawUnit(u) {
     ctx.beginPath(); ctx.moveTo(-2.4, -46); ctx.lineTo(2.4, -46); ctx.lineTo(1.4, -37); ctx.lineTo(-1.4, -37); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, -33.5, 1.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
+  if (u.look === 'antigo') { drawOldShip(u, TEAM_COLORS[u.team], u.era); ctx.restore(); return; }   // Debug vitrine
   if (ART[u.type]) { ctx.restore(); return drawShip(u, u.era || (G.age ? G.age[u.team] : 1), sx, sy); }   // barcos e navios (ships-art.js)
   const far = cam.zoom < FAR_ZOOM;
   if (!far) {   // o desenho completo mora em units-art.js; de longe a sombra do chão (shadows.js) já basta
