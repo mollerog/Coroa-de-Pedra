@@ -6,7 +6,7 @@ const ligar = (jogo, tipo = 'lakes') => jogo.evaluate(t => { localStorage.setIte
 // Campo limpo com um baú guardado, a Capela pronta e a IA parada. `code` roda com o ambiente montado
 const montar = `(async ({ rare = false, band = ['wolf', 'wolf'], relic = 'wheat' } = {}) => {
   const [C, S, R, X, E, M] = await Promise.all(['config', 'state', 'reliquias', 'escolta', 'entities', 'combat'].map(f => import('/js/' + f + '.js'))), G = window.game.G;
-  G.ai.thinkTimer = 1e12; G.age = [3, 3]; G.tile.fill(0); G.rel.fill(0); G.blocked.fill(0); G.objectAt.fill(null); G.resources = []; G.units = []; G.guards = []; G.relics = { chests: [], ground: [] };
+  G.ai.thinkTimer = 1e12; G.age = [3, 3]; G.tile = new Uint8Array(G.tile.length); G.rel.fill(0); G.blocked.fill(0); G.objectAt.fill(null); G.resources = []; G.units = []; G.guards = []; G.relics = { chests: [], ground: [] };
   G.fog.on = false;
   for (const b of G.buildings) { b.x = b.team ? 42 : 2; b.y = b.team ? 42 : 2; }
   const chapel = E.addBuilding('chapel', 10, 10, 0, 1), chest = R.addChest(26, 12, rare, 0);
@@ -27,7 +27,7 @@ test('mapa: mesmos baús para o mesmo código, espelhados, guardiões iguais, co
   await comecar(jogo, { semente: 5 });
   const b = await ler();
   expect(b.c.map(c => [c.x, c.y])).toEqual(a.c.map(c => [c.x, c.y]));
-  expect(a.c.filter(c => !c.rare).length).toBe(4);
+  expect([2, 4]).toContain(a.c.filter(c => !c.rare).length);   // o segundo par comum só entra se não fechar passagem
   expect(a.c.filter(c => c.rare).length).toBe(2);
   for (let i = 0; i < a.c.length; i += 2) {
     const [p, q] = [a.c[i], a.c[i + 1]];
@@ -37,7 +37,7 @@ test('mapa: mesmos baús para o mesmo código, espelhados, guardiões iguais, co
     if (p.rare) expect(new Set(p.g.split(',')).size).toBe(2);   // dois tipos de bandido
   }
   expect(a.c.filter(c => c.relic).length).toBe(3);
-  expect(a.c.filter(c => c.gift).length).toBe(3);
+  expect(a.c.filter(c => c.gift).length).toBe(a.c.length - 3);
   expect(new Set(a.c.filter(c => c.relic).map(c => c.relic)).size).toBe(3);
 });
 
@@ -195,4 +195,31 @@ test('botões e textos: Coletar relíquia, Guardar, painel do baú e da Capela; 
   await jogo.evaluate(async () => { (await import('/js/showcase.js')).montarVitrine(4, false, 'reliquias'); });
   await jogo.waitForTimeout(300);
   expect(await jogo.evaluate(() => window.game.G.relics.chests.length)).toBe(16);
+});
+
+test('caminho dá a volta em baú guardado; sem volta possível, escolta fraca para e avisa', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    const { G, R, X, S, chest, step, many } = await montar({ band: ['wolf', 'wolf', 'wolf'] });
+    const P = await import('/js/pathfinding.js');
+    const menor = () => Math.min(...P.findPath(14, 13, { x: 40, y: 13, size: 1 }, false, false, 0).map(([x, y]) => P.distanceTo({ x: x + 0.5, y: y + 0.5 }, chest)));
+    const volta = menor(); const g = G.guards; G.guards = []; G.time += 1; const reto = menor(); G.guards = g; G.time += 1;
+    for (let y = 0; y < 48; y++) if (y < 10 || y > 17) for (const x of [24, 25]) G.blocked[S.tileIndex(x, y)] = 1;   // só passa pelo baú
+    const c2 = R.addChest(38, 12, false, 0); c2.relic = 'map';
+    const esc = many('templar', 2, 13, 14), monk = many('healer', 1, 14, 13)[0];
+    X.callEscort(monk); R.relicOrder([monk], c2, 0, 0); step(30);
+    const parou = [monk.state, monk.hp === monk.maxHp, G.guards.length, esc.every(e => !e.dead)];
+    many('templar', 5, 13, 16); X.callEscort(monk); R.relicOrder([monk], c2, 0, 0); step(60);
+    return { volta, reto, parou, passou: monk.relic || (G.buildings.find(b => b.relics) || {}).relics, guardas: G.guards.length };
+  `);
+  expect(r.volta).toBeGreaterThan(5);
+  expect(r.reto).toBeLessThan(2);
+  expect(r.parou).toEqual(['idle', true, 3, true]);
+  expect(r.guardas).toBe(0);
+  expect([r.passou].flat()).toEqual(['map']);
+});
+
+test('sem relíquias ligadas o caminho é o de sempre', async ({ jogo }) => {
+  await comecar(jogo, { semente: 5 });
+  expect(await jogo.evaluate(async () => (await import('/js/reliquias.js')).dangerMap(0))).toBe(null);
 });

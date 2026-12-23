@@ -177,6 +177,7 @@ export function damage(target, amount, source) {
   if (target.kind === 'u') amount /= 1 + monBonus(target.team, 'hp');   // Monumento da Guerra: vida a mais = dano menor (vale também para quem já existe)
   if (target.kind === 'b') amount *= 1 - relicBonus(target.team, 'cover');   // relíquia Escudo
   else if (target.type === 'templar' && nearRelic(target)) amount *= 1 - RELICS.ward.cut;
+  else if (target.trip && G.units.some(s => s.guardOf === target.id && Math.hypot(s.x - target.x, s.y - target.y) < 2.5)) amount *= 1 - RELICS.escort.cover;   // a escolta entra na frente do Monge
   target.hp -= amount;
   if (target.kind === 'a') beastHurt(target, source);   // fera com domador a caminho cai exausta em vez de morrer
   target.hitFlash = 0.15;

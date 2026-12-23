@@ -1,0 +1,70 @@
+# Relíquias
+
+Baús guardados pelo mapa. Alguns têm uma **relíquia**, que dá um bônus ao dono enquanto estiver numa Capela; outros só têm ouro ou comida. De fora são iguais: só se descobre o conteúdo depois de vencer os guardiões e abrir o baú. Números em `RELICS` e `OUTLAWS` (`js/config.js`); regras em `js/reliquias.js` e `js/escolta.js`.
+
+Ligadas pela caixa **Relíquias** em Nova partida (vem marcada). Não há relíquias no Tutorial nem no Debug IAs. **A IA ainda não disputa relíquias.**
+
+## Onde ficam
+
+- Lugares sorteados com a semente do mapa e espelhados: cada lado tem os mesmos baús à mesma distância. O conteúdo e os guardiões são sorteados a cada partida.
+- Quantidade (a segunda dupla de baús comuns do mapa pequeno só entra se não fechar as passagens):
+
+| Mapa | Baús comuns | Baús raros | Relíquias |
+|---|---|---|---|
+| Pequeno | 2 a 4 | 2 | 3 |
+| Médio | 4 | 4 | 5 |
+| Grande | 6 | 4 | 7 |
+| Ilhas | 2 (um por ilha de Base) | 0 | 2 |
+
+- Mapa apertado pode ficar com menos.
+- Ninguém constrói a menos de 6 casas de um baú ainda guardado.
+- Cada lugar tem um de 2 modelos de cenário, sorteado, sem ligação com o guardião.
+
+## Guardiões
+
+| Baú | Quem guarda |
+|---|---|
+| Comum | animais de um tipo: 6 lobos, 5 javalis, 2 ursos ou 3 leões, tigres ou panteras |
+| Raro | bandidos, sempre 2 tipos diferentes sorteados, cada um com o número da tabela abaixo (6 a 10 ao todo) |
+
+| Bandido | Quantos | Vida | Dano | Alcance | Recarga (s) |
+|---|---|---|---|---|---|
+| Salteador | 5 | 75 | 8 | 1 | 1,2 |
+| Gatuno | 5 | 50 | 7 | 1 | 0,9 |
+| Mateiro | 4 | 45 | 7 | 5 | 1,7 |
+| Brutamontes | 3 | 160 | 15 | 1 | 1,8 |
+| Desertor | 4 | 95 | 9 | 1 | 1,2 |
+| Mascarado | 3 | 50 | 12 | 5 | 2,4 |
+
+- Atacam quem chega a 5 casas, perseguem até 11 e voltam, recuperando vida (5% por segundo). Não ligam para o Explorador. Preferem tropa a Monge e Aldeão.
+- Não podem ser domados nem convertidos, e construção não atira neles.
+- Força aconselhada, mostrada no painel do baú: 5 soldados no comum, 11 no raro.
+
+## Abrir e levar
+
+- Com os guardiões mortos, um **Monge** ou qualquer soldado abre o baú em 3 s.
+- Sem relíquia: **300** (comum) ou **800** (raro) de ouro ou comida, direto no estoque.
+- Com relíquia: só o Monge carrega, a 80% da velocidade. Se ele morrer, a relíquia cai no chão e qualquer lado pode pegar.
+- Cada **Capela** guarda **2**. O pedestal do lado de fora só aparece com a relíquia nele. Se a Capela cair, as relíquias dela ficam no chão.
+
+## Escolta
+
+- No Monge, o botão **Coletar relíquia** chama os Templários livres (até 12). Você move só o Monge; eles o seguem e lutam por ele.
+- O Monge espera até 15 s por quem ainda está chegando, para a 7,5 casas do baú até a escolta vencer, e anda no ritmo dela.
+- Com um Templário colado (2,5 casas), o Monge leva metade do dano.
+- O caminho dá a volta nos outros baús guardados que você conhece. Se não houver volta, a escolta luta se tiver pelo menos 80% da força aconselhada; senão o Monge para e avisa.
+
+## Bônus
+
+| Relíquia | Baú | Bônus |
+|---|---|---|
+| Espiga dourada | comum | comida 8% mais rápido |
+| Machado antigo | comum | madeira 8% mais rápido |
+| Cálice | comum | Monge e Capela curam 25% mais |
+| Mapa antigo | comum | visão 10% maior |
+| Martelo do mestre | comum | obra e conserto 15% mais rápidos |
+| Espada | raro | tropas causam 5% mais dano |
+| Escudo | raro | prédios sofrem 10% menos dano |
+| Coroa | raro | pesquisas 10% mais rápidas |
+| Estandarte | raro | treino 10% mais rápido |
+| Balança | raro | ouro e pedra 8% mais rápido |

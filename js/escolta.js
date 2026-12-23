@@ -34,7 +34,11 @@ export function monkFell(m) { for (const s of escortsOf(m)) { s.guardOf = 0; s.g
 
 // Quem ataca: guardião do baú que o Monge quer abrir, guardião solto ou inimigo perto do Monge
 function threat(s, m) {
+  const biting = [...(G.fauna || []), ...(G.guards || [])].filter(a => a.target === m && !a.dead && !a.hid && dist(a, m) < 4).sort((a, b) => dist(a, s) - dist(b, s))[0];   // bicho ou bandido em cima do Monge vem primeiro
+  if (biting) return biting;
   const c = m.state === 'relic' && m.rj.kind === 'chest' && chestById(m.rj.id);
+  const via = m.state === 'relic' && m.rj.via && chestById(m.rj.via);   // outro baú que fecha o caminho
+  if (via && guarded(via)) return guardsOf(via).sort((a, b) => dist(a, s) - dist(b, s))[0];
   if (c && guarded(c) && distanceTo(m, c) < RELICS.hold + 2) return guardsOf(c).sort((a, b) => dist(a, s) - dist(b, s))[0];
   return nearestThreat({ x: m.x, y: m.y, type: s.type, team: s.team }, s.team, RELICS.escort.look);
 }
@@ -43,6 +47,8 @@ export function updateEscort(s, dt) {
   const spot = s.guardSpot, m = spot || G.units.find(u => u.id === s.guardOf);
   if (!m || (spot && G.time > spot.until)) { release(s, !!spot); return true; }
   if (s.state === 'attack' && s.target && !s.target.dead) {
+    s.esT = (s.esT || 0) - dt;
+    if (s.esT <= 0 && s.target.target !== m) { s.esT = 0.4; const t = threat(s, m); if (t && t.target === m && t !== s.target) { s.target = t; s.path = null; s.repathTimer = 0; } }
     if (dist(s, m) <= RELICS.escort.far) return false;
     s.target = null;
   }

@@ -335,6 +335,7 @@ body.hugemap #minimap { width: 280px; height: 212px; }
 :is(#actions, .acts) button.tile.rtile { flex: 0 1 76px; }
 :is(#actions, .acts) button.tile.rtile.cost3 { flex: 0 0 106px; }   /* Torre/Balista: custo de 3 recursos numa linha */
 :is(#actions, .acts) button.tile.costw { flex: 0 0 104px; }
+:is(#actions, .acts) button.tile.relic { flex: 0 0 112px; }
 :is(#actions, .acts) button.tile.job { flex: 0 1 80px; min-width: 70px; }   /* profissões: "Construtor" inteiro */
 
 /* v0.13: botão "apagado" (toque explica o motivo), fila esperando casa,

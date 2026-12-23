@@ -36,6 +36,7 @@
 | Transporte (`transport`) | Doca | III | 150 madeira | 25 | 140 | 2,0 | 0 | — | — | 7 | leva 10 (20 e 30 com pesquisa) |
 | Barco de pesca (`fishboat`) | Doca | II | 60 madeira | 12 | 60 | 2,0 | 0 | — | — | 7 | — |
 | Monge (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
+| Templário (`templar`) | Capela | III | 60 comida + 40 ouro | 16 | 95 | 1,5 | 6 (+7 em guardião de relíquia) | 1 | 1,2 | 6,5 | leva 25% menos dano a até 8 casas de uma Capela sua com relíquia |
 | Sacerdote (`priest`) | Templo | IV | 70 comida + 130 ouro | 30 | 40 | 1,4 | 0 (cura 2/s) | 7 (conversão) | — | 8 | — |
 | Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
 | Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |

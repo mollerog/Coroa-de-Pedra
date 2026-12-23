@@ -842,7 +842,7 @@ export const RELICS = {
   perChapel: 2, openTime: 3, slow: 0.8,   // Monge com a relíquia anda a 80%
   aggro: 5, leash: 11, rest: 0.05,        // guardião: vê a, persegue até, recupera por segundo longe da luta
   hold: 7.5, noBuild: 6,                  // Monge espera a esta distância do baú guardado; ninguém constrói mais perto que `noBuild`
-  escort: { max: 12, wait: 15, look: 6, far: 10, stay: 60 },
+  escort: { max: 12, wait: 15, look: 6, far: 10, stay: 60, cover: 0.5 },   // `cover`: com um da escolta colado, o Monge leva metade do dano
   ward: { radius: 8, cut: 0.25 },         // Templário perto de uma Capela sua com relíquia leva 25% menos dano
   advice: { common: 5, rare: 11 },
   dens: { wolf: 6, boar: 5, bear: 2, lion: 3, tiger: 3, panther: 3 },

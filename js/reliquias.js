@@ -12,8 +12,8 @@ import { DEF, MAP_SIZE, RELICS, WILDLIFE } from './config.js';
 import { G, inBounds, tileIndex, seededRandom, resourcesOf } from './state.js';
 import { findPath, distanceTo, sameLand } from './pathfinding.js';
 import { MAP_TYPES } from './map.js';
-import { reach, faceTarget, moveUnits, ordered } from './movement.js';
-import { damage, isFighter, shootArrow, teamSees } from './combat.js';
+import { reach, faceTarget, moveUnits, ordered, stepTowards } from './movement.js';
+import { damage, isFighter, nearestWild, shootArrow, teamSees } from './combat.js';
 import { stepTo, speedOf, perigoAt } from './fauna.js';
 import { callEscort, endTrip, escortsOf } from './escolta.js';
 import { canSee, fogOn, tileVisible } from './fog.js';
@@ -54,16 +54,34 @@ function clear(x, y, s, m, fell) {
 const NEEDED = new Set(['gold', 'stone', 'berry']);
 // Exigências, da melhor à mínima: folga, distância até a Base, até outro baú e até ouro/pedra/frutas
 const TRIES = [
-  { m: 2, base: 20, first: 32, gap: 14, goods: 6, even: 0.08 }, { m: 1, base: 18, first: 36, gap: 11, goods: 5, even: 0.14 },
-  { m: 1, base: 16, first: 44, gap: 9, goods: 3, even: 0.22 }, { m: 1, base: 15, first: 44, gap: 9, goods: 2, even: 0.25, fell: true },
-  { m: 1, base: 11, first: 99, gap: 7, goods: 0, even: 0.45, fell: true },   // `fell` = pode abrir uma clareira no mato
+  { m: 2, base: 20, first: 32, gap: 14, goods: 6, even: 0.08, open: true }, { m: 1, base: 18, first: 36, gap: 13, goods: 5, even: 0.14, open: true },
+  { m: 1, base: 16, first: 44, gap: 12, goods: 3, even: 0.22, open: true }, { m: 1, base: 15, first: 44, gap: 12, goods: 2, even: 0.3, fell: true, open: true },
+  { m: 1, base: 11, first: 99, gap: 9, goods: 0, even: 0.45, fell: true },   // `fell` = pode abrir uma clareira no mato
 ];
+// Dá para ir de uma Base à outra, e chegar a cada lugar, sem passar perto dos outros? (baú não fecha passagem)
+function roomy(sites, bases) {
+  const N = MAP_SIZE, r = RELICS.aggro, bad = new Uint8Array(N * N), seen = new Uint8Array(N * N);
+  sites.forEach((c, k) => { for (let y = c.y - r; y < c.y + c.size + r; y++) for (let x = c.x - r; x < c.x + c.size + r; x++) if (inBounds(x, y)) bad[tileIndex(x, y)] = k + 1; });
+  const from = u => tileIndex(Math.floor(u.x), Math.floor(u.y)), q = [from(bases[0].unit)], met = new Set();
+  if (bases.apart) q.push(from(bases[1].unit));
+  for (const i of q) seen[i] = 1;
+  while (q.length) {
+    const i = q.pop(), x = i % N;
+    for (const j of [x > 0 ? i - 1 : -1, x < N - 1 ? i + 1 : -1, i - N, i + N]) {
+      if (j < 0 || j >= N * N || seen[j] || G.blocked[j]) continue;
+      if (bad[j]) { met.add(bad[j]); continue; }
+      seen[j] = 1; q.push(j);
+    }
+  }
+  return !!seen[from(bases[1].unit)] && met.size === sites.length;
+}
 // Dois lugares, um de cada lado (no terreno Justo, espelhados). `first` = perto da Base; raro = à mesma distância das duas
-function findPair(rnd, bases, done, rare, first) {
+function findPair(rnd, bases, done, rare, first, must) {
   const N = MAP_SIZE, s = rare ? 4 : 3, fair = !G.map || G.map.fair, goods = G.resources.filter(r => NEEDED.has(r.type));
   const span = Math.hypot(bases[0].x - bases[1].x, bases[0].y - bases[1].y);
   const far = (x, y, list, d) => list.every(o => Math.hypot(o.x - x, o.y - y) >= d);
   for (const T of TRIES) {
+    if (!T.open && !must) break;
     const good = (x, y, side) => {
       if (!clear(x, y, s, T.m, T.fell)) return false;
       const c = { x: x + s / 2, y: y + s / 2 }, own = dist(c, bases[side]), foe = dist(c, bases[1 - side]);
@@ -71,14 +89,15 @@ function findPair(rnd, bases, done, rare, first) {
       if (!far(x, y, done, T.gap) || !far(x, y, goods, T.goods)) return false;
       return sameLand(bases[side].unit, c) && !!findPath(bases[side].unit.x, bases[side].unit.y, { x, y, size: s }) && !!findPath(bases[1 - side].unit.x, bases[1 - side].unit.y, { x, y, size: s }) === !bases.apart;
     };
+    const spaced = (...two) => !T.open || roomy([...done, ...two.map(p => ({ x: p.x, y: p.y, size: s }))], bases);
     const look = (side, avoid) => {
       for (let t = 0; t < 1500; t++) {
         const x = Math.floor(rnd() * N), y = Math.floor(rnd() * N);
         if (avoid && Math.hypot(avoid.x - x, avoid.y - y) < T.gap) continue;
         if (!good(x, y, side)) continue;
-        if (!fair || avoid) return { x, y };
+        if (!fair || avoid) { if (spaced({ x, y }, ...(avoid ? [avoid] : []))) return { x, y }; continue; }
         const mx = N - s - x, my = N - s - y;
-        if (Math.hypot(mx - x, my - y) >= T.gap && good(mx, my, 1 - side)) return { x, y, twin: { x: mx, y: my } };
+        if (Math.hypot(mx - x, my - y) >= T.gap && good(mx, my, 1 - side) && spaced({ x, y }, { x: mx, y: my })) return { x, y, twin: { x: mx, y: my } };
       }
       return null;
     };
@@ -137,11 +156,13 @@ export function initRelics() {
   const isles = !!(MAP_TYPES[G.map && G.map.type] || {}).isles, P = isles ? RELICS.isles : RELICS.count[MAP_SIZE];
   bases.apart = !sameLand(bases[0].unit, bases[1].unit);
   const rnd = seededRandom((((G.map && G.map.seed) || 1) ^ 0x2e11c5) >>> 0), done = [], pairs = [];
-  for (const rare of [false, true]) for (let k = 0; k < (rare ? P.rare : P.common) / 2; k++) {
-    const pair = findPair(rnd, bases, done, rare, !rare && k === 0);
+  // primeiro o par perto das Bases, depois os raros e o resto: num mapa apertado, o que não couber sem fechar passagem fica de fora
+  const plan = [[false, true, true], ...Array(P.rare / 2).fill(0).map((_, k) => [true, false, k === 0]), ...Array(P.common / 2 - 1).fill([false, false, false])];
+  for (const [rare, first, must] of plan) {
+    const pair = findPair(rnd, bases, done, rare, first, must);
     if (!pair) continue;
-    done.push(...pair);
-    pairs.push(pair.map(p => addChest(p.x, p.y, rare, rnd() < 0.5 ? 0 : 1)));
+    const two = pair.map(p => addChest(p.x, p.y, rare, rnd() < 0.5 ? 0 : 1));
+    done.push(...two); pairs.push(two);
   }
   // guardiões iguais nos dois lados do par
   for (const [a, b] of pairs) { const band = a.rare ? banditBand() : animalBand(); placeGuards(a, band); placeGuards(b, band); }
@@ -159,20 +180,21 @@ export function initRelics() {
 // ---------- um quadro ----------
 const isLand = u => !DEF[u.type].boat && !DEF[u.type].ship;
 const prey = (g, r) => {
-  let best = null, bd = r;
+  let best = null, bd = 99, near = false;
   for (const u of G.units) {
-    if (u.dead || !isLand(u) || u.type === 'scout' || dist(u, g.home) > RELICS.leash) continue;   // Explorador passa batido
-    const d = dist(u, g);
+    if (u.dead || !isLand(u) || u.type === 'scout' || dist(u, g.home) > RELICS.leash || dist(u, g) > r + 3) continue;   // Explorador passa batido
+    if (dist(u, g) <= r) near = true;
+    const d = dist(u, g) + (isFighter(u) ? 0 : 8);   // tropa primeiro: a escolta protege o Monge
     if (d < bd) { bd = d; best = u; }
   }
-  return best;
+  return near ? best : null;
 };
 function wake(g, u) { if (!g.dead && g.target !== u) { g.target = u; g.state = 'chase'; g.way = null; } }
 const wakeAll = (g, u) => { for (const o of G.guards) if (o.guard === g.guard && o.state !== 'chase') wake(o, u); };
 // Chamado por animalHurt: bateu em um, vêm todos (só o que está dentro do território)
 export function guardHurt(g, source) {
   g.calmT = G.time + 4;
-  if (source && source.kind === 'u' && !source.dead && isLand(source) && dist(source, g.home) <= RELICS.leash) { if (g.state !== 'chase') wake(g, source); wakeAll(g, source); }
+  if (source && source.kind === 'u' && !source.dead && isLand(source) && dist(source, g.home) <= RELICS.leash) { if (g.state !== 'chase' || !isFighter(g.target)) wake(g, source); wakeAll(g, source); }
 }
 // Anda até o ponto; parado por um obstáculo, contorna por um caminho
 function walk(g, x, y, run, dt) {
@@ -233,6 +255,22 @@ export function guardDead(g) {
   G.effects.push({ kind: 'dust', x: g.x, y: g.y, s: 0.6, t: 0, duration: 0.7 });
   const c = chestById(g.guard);
   if (c && !guarded(c) && canSee(g) && !G.spectate) { toast('Guardiões vencidos! Mande um Monge ou um soldado abrir o baú'); sfx('done'); }
+}
+
+// Casas perto de baú guardado que o time já viu (1 = perigo) ou null: o caminho dá a volta (findPath)
+const danger = [{}, {}];
+export function dangerMap(team) {
+  if (!G.relics || team < 0 || !G.relics.chests.length) return null;
+  const D = danger[team];
+  if (D.at === G.time && D.of === G.relics) return D.map;
+  const seen = team === 0 ? (G.fog && G.fog.on ? G.fog.seen : null) : G.aiSeen;
+  const list = G.relics.chests.filter(c => guarded(c) && (!seen || seen[tileIndex(c.x + 1, c.y + 1)])), key = list.map(c => c.id).join();
+  if (key !== D.key || D.of !== G.relics) {
+    D.key = key; D.map = list.length ? new Uint8Array(MAP_SIZE * MAP_SIZE) : null;
+    for (const c of list) for (let r = RELICS.aggro + 2, y = c.y - r; y < c.y + c.size + r; y++) for (let x = c.x - r; x < c.x + c.size + r; x++) if (inBounds(x, y)) D.map[tileIndex(x, y)] = 1;
+  }
+  D.at = G.time; D.of = G.relics;
+  return D.map;
 }
 
 let acc = 0;
@@ -355,13 +393,36 @@ export function collectRelic(m) {
 // Construir perto de baú guardado: ninguém (o jogador só é barrado por baú que já viu)
 export const nearGuarded = (team, x, y, s) => !!G.relics && G.relics.chests.some(c => Math.max(c.x - x - s, x - c.x - c.size, c.y - y - s, y - c.y - c.size) < RELICS.noBuild && (team !== 0 || canSee(c)) && (team === 0 ? lookOf(c).guarded : guarded(c)));
 
+// Outro baú guardado no caminho: o Monge para antes dele; escolta que dá conta abre passagem, fraca não vai. true = parou
+function blockedWay(u, j, o) {
+  const c = u.path && u.path.length && G.relics.chests.find(c => c !== o && guarded(c) && distanceTo(u, c) < RELICS.hold + 2.5 && u.path.slice(0, 12).some(([x, y]) => distanceTo({ x: x + 0.5, y: y + 0.5 }, c) < RELICS.aggro));
+  if (!c) { j.via = 0; return false; }
+  const n = escortsOf(u).length, need = Math.ceil((c.rare ? RELICS.advice.rare : RELICS.advice.common) * 0.8);
+  if (n < need) { say(u, `Outro baú guardado fecha o caminho: o Monge parou. Leve mais ${need - n} Templários ou limpe antes`, 1); idle(u); }
+  else if (j.via !== c.id) { j.via = c.id; u.trip && (u.trip.n = (u.trip.n || 0) + 1); say(u, 'Outro baú guardado no caminho: a escolta vai limpar primeiro'); }
+  return true;
+}
 export function updateRelicJob(u, dt) {
   const j = u.rj;
   if (!j || !G.relics) { idle(u); return; }
+  const foe = nearestGuard(u, u.team, 7);
+  if (foe) {   // guardião solto por perto: recua para fora do alcance dele e deixa a tropa resolver
+    u.path = null; u.pathTarget = null;
+    const dx = u.x - foe.home.x, dy = u.y - foe.home.y, d = Math.hypot(dx, dy) || 1;
+    if (d < RELICS.leash + 1.5) for (const t of [0, 0.7, -0.7, 1.4, -1.4]) { const c = Math.cos(t), n = Math.sin(t); if (stepTowards(u, u.x + (dx * c - dy * n) / d, u.y + (dx * n + dy * c) / d, dt)) break; }
+    return;
+  }
+  if (u.trip) {   // espera a escolta: no começo todos, no caminho a maior parte (até `wait` s)
+    const es = escortsOf(u), late = es.filter(s => dist(s, u) > 5).length;
+    if (late * 2 <= es.length) u.trip.lag = 0; else u.trip.lag = (u.trip.lag || 0) + dt;
+    if (late && (G.time < u.trip.wait || u.trip.lag && u.trip.lag < RELICS.escort.wait)) { u.path = null; u.pathTarget = null; return; }
+  }
+  if (u.trip && escortsOf(u).length && nearestWild(u, u.team, 5)) { u.path = null; u.pathTarget = null; return; }   // fera por perto: não anda na frente da escolta
   if (j.kind === 'store') {
     const b = G.buildings.find(o => o.id === j.id);
     if (!u.relic) { idle(u); return; }
     if (!b || !hasRoom(b)) { toChapel(u); return; }
+    if (blockedWay(u, j, null)) return;
     const k = reach(u, b, 1, dt);
     if (k === -1) { say(u, 'O Monge não acha caminho até a Capela', 1); idle(u); }
     if (k === 1) { store(u, b); idle(u); endTrip(u, true); }
@@ -373,7 +434,7 @@ export function updateRelicJob(u, dt) {
     const m = midOf(o);
     if (teamSees(u.team, m.x, m.y)) { say(u, o.relic ? 'Só um Monge carrega a relíquia' : 'O baú já está vazio'); idle(u); endTrip(u, true); return; }
   }
-  if (u.trip && G.time < u.trip.wait && escortsOf(u).some(s => dist(s, u) > 5)) { u.path = null; u.pathTarget = null; return; }   // espera a escolta juntar
+  if (blockedWay(u, j, o)) return;
   if (j.kind === 'chest' && guarded(o)) {   // guardiões vivos: para antes do alcance deles e espera a tropa vencer
     const m = midOf(o);
     if (distanceTo(u, o) > RELICS.hold + (j.held ? 1.5 : 0)) { if (reach(u, o, RELICS.hold, dt) === -1) { say(u, 'Sem caminho até o baú', 1); idle(u); } return; }

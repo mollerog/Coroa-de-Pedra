@@ -336,8 +336,8 @@ function mainActions() {
   if (monk) {
     const n = freeEscorts(monk).length + escortsOf(monk).length;
     if (monk.relic) list.push({ id: 'relicstore', icon: 'relic', tile: true, cls: 'main', label: 'Guardar', sub: 'na Capela', title: `Leva a relíquia à Capela com vaga mais perto (cada uma guarda ${RELICS.perChapel})` });
-    else list.push({ id: 'relicgo', icon: 'relic', tile: true, cls: 'main', label: 'Coletar relíquia', sub: n ? `${Math.min(n, RELICS.escort.max)} na escolta` : 'sem escolta', title: 'Chama os Templários livres (até 12) e vai ao baú conhecido mais perto. Eles o seguem e lutam; mova só o Monge. Toque em outro baú para trocar' });
-    if (monk.trip && escortsOf(monk).length) list.push({ id: 'relicend', icon: 'escort', tile: true, label: 'Dispensar', sub: 'a escolta', title: 'Os Templários voltam para onde estavam' });
+    else list.push({ id: 'relicgo', icon: 'relic', tile: true, cls: 'main relic', label: 'Coletar relíquia', sub: n ? `${Math.min(n, RELICS.escort.max)} na escolta` : 'sem escolta', title: 'Chama os Templários livres (até 12) e vai ao baú conhecido mais perto. Eles o seguem e lutam; mova só o Monge. Toque em outro baú para trocar' });
+    if (monk.trip && escortsOf(monk).length) list.push({ id: 'relicend', icon: 'escort', tile: true, label: 'Liberar', sub: 'a escolta', title: 'Os Templários voltam para onde estavam' });
   }
   const loaded = units.filter(u => isTransport(u) && loadOf(u));
   if (loaded.length) list.push({ id: 'unload', icon: 'transport', tile: true, cls: 'main', label: 'Descer', sub: loaded.length > 1 ? `${loaded.length} navios` : `${loadOf(loaded[0])} a bordo`, title: 'Encosta na margem mais perto e todos descem. Para escolher o lugar, toque em terra.' });

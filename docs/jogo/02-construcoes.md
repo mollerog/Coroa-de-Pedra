@@ -148,7 +148,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - No desenho, a estrutura reforçada ganha um talude de pedra clara no pé (baixo no nível I, alto com degrau no III).
 
 ### Capela
-- Era III. Treina o **Monge**. Cura sozinha +1 de vida por segundo quem está a até 4 casas e fora de combate há 5 s. Pesquisa: Ervas medicinais.
+- Era III. Treina o **Monge** e o **Templário**. Guarda até 2 relíquias, cada uma num pedestal do lado de fora (ver [12-reliquias.md](12-reliquias.md)). Cura sozinha +1 de vida por segundo quem está a até 4 casas e fora de combate há 5 s. Pesquisa: Ervas medicinais.
 
 ### Oficina de cerco
 - Era IV. Treina **Catapulta** (Era IV) e **Bombarda** (Era V). Pesquisa: Contrapeso (Era V).

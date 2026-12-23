@@ -11,6 +11,7 @@
 //                    mas caras (para achar qual peça quebrar)
 // Devolve uma lista de [x, y] ou null se não houver caminho.
 // =====================================================================
+import { dangerMap } from './reliquias.js';
 import { MAP_SIZE } from './config.js';
 import { G, tileIndex, inBounds, canWalk } from './state.js';
 
@@ -100,6 +101,7 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
   cost[start] = 0; cameFrom[start] = -1; seenAt[start] = g;
   heap.push(h(sx, sy), start);
 
+  const shy = dangerMap(team);   // volta de baú guardado que o time conhece: custa mais, mas passa se não houver outro jeito
   let visited = 0, best = start, bestH = h(sx, sy);
   let limit = maxNodes();
   while (heap.size) {
@@ -128,6 +130,7 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
         extra = 6 + G.objectAt[ni].hp / 40;   // quebrar custa tempo: prefere a peça mais fraca
       }
       if (dx && dy && !cornerOk(x, y, dx, dy, team)) continue;
+      if (shy && shy[ni]) extra += 12;
       const newCost = cost[i] + (dx && dy ? 1.414 : 1) + extra;
       if (newCost < costOf(ni)) {
         cost[ni] = newCost; seenAt[ni] = g;
