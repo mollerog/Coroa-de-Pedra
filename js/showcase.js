@@ -94,7 +94,7 @@ function coluna(c, cx, cy, team, era, flip) {
   }
   if (/^(house|farm|store)/.test(c)) return por(c.replace(/-.$/, ''), x, y, team, era, { ...extra, model: c.endsWith('-b') ? 1 : c.endsWith('-c') ? 2 : 0 });   // modelos em rodízio
   if (c === 'corral') extra.pen = flip ? ['tameelephant', 'tamecamel', 'tamebuffalo', 'tamecamel', 'tameelephant'] : ['tameelephant', 'tameelephant'];   // em cima com 2 guardados, embaixo cheio
-  if (c === 'beasthouse') { extra.beast = ['tamebear', 'tamelion', 'tametiger', 'tamepanther'][team + (flip ? 2 : 0)]; extra.pen = [extra.beast, extra.beast]; }   // uma espécie por fileira
+  if (c === 'beasthouse') extra.pen = Array(2).fill(['tamebear', 'tamelion', 'tametiger', 'tamepanther'][team + (flip ? 2 : 0)]);   // uma espécie por fileira
   if (c === 'fold') extra.pen = flip ? Array(8).fill('tamegoat') : ['tamesheep', 'tamesheep', 'tamesheep'];   // em cima 3 ovelhas, embaixo cheio de cabras
   return por(c, x, y, team, era, extra);
 }

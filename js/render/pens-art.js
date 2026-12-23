@@ -220,8 +220,8 @@ function beasts(o, era) {
   if (kind === 'tamebear') for (const [x, y] of [[-1.5, 0.24], [-1.44, 0.46]]) { const p = P(x, y, 6.6); shape([[p[0] + 4, p[1]], [p[0] + 8, p[1] - 3], [p[0] + 7.4, p[1] + 2.2]], '#7f9fb2', null, 1); oval(p[0], p[1], 5.4, 2.6, '#8fb0c2', 1.3); oval(p[0] - 0.6, p[1] + 0.8, 3.4, 1, '#dfe9ec'); oval(p[0] - 3.4, p[1] - 0.6, 0.6, 0.6, '#1d1a1c'); }   // urso: peixe
   else for (const [x, y, c] of [[-1.49, 0.26, '#a63a30'], [-1.44, 0.44, '#b8493c']]) { const p = P(x, y, 6.4); oval(p[0], p[1], 5, 3.2, c, 1.3); oval(p[0] - 1.4, p[1] - 0.9, 2, 1, '#e28a78'); beam([[p[0] + 4, p[1] - 0.6], [p[0] + 7.4, p[1] - 2.6]], 1.3, '#f1e8d2'); }
 }
-// ---------- o que o tratador montou no pátio para a espécie (b.beast) ----------
-const kindOf = b => b.beast || (b.pen || [])[0], none = () => {};
+// ---------- o que o tratador montou no pátio para a espécie guardada; vazia, pátio padrão ----------
+const kindOf = b => (b.pen || [])[0], none = () => {};
 // Tronco grosso todo arranhado
 function clawed(x, y) {
   lathe(x, y, [[0, 0.16], [4, 0.125], [23, 0.115]], '#7a5334', M => { for (let s = -M.a; s < M.a; s += 2.2) pen([M(s, 0), M(s + 0.4, 23)], 'rgba(40,22,12,.45)', 0.7); for (const [u, h] of [[-1.6, 16], [1.6, 10]]) for (const d of [-1.4, 0, 1.4]) pen([M(u + d - 0.8, h), M(u + d + 0.8, h - 5.4)], '#e8c08a', 1.1); }, 1.6);

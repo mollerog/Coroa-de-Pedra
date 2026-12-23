@@ -201,7 +201,6 @@ export function updateEnter(u, dt) {
     return;
   }
   (b.pen ||= []).push(u.type);
-  if (DEF[b.type].pen.single) b.beast = u.type;   // o tratador arruma o pátio para ela; fica assim até entrar outra espécie
   u.dead = true;   // sai do mapa sem morrer
   G.units = G.units.filter(o => o !== u);
   G.selection = G.selection.filter(o => o !== u);

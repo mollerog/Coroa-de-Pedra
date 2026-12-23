@@ -78,18 +78,17 @@ test('Casa das Feras: guarda só fera, treina a de guerra gastando a domada; ela
   expect(r).toEqual({ foi: 1, semTigre: false, treina: true, leao: 1, sobrou: 0, pop: 2, elefante: 1, soltas: 1 });
 });
 
-test('Casa das Feras: uma espécie por vez, outra espera esvaziar; o pátio lembra a última; save guarda', async ({ jogo }) => {
+test('Casa das Feras: uma espécie por vez, outra espera esvaziar', async ({ jogo }) => {
   await montar(jogo);
-  const r = await jogo.evaluate(async () => {
-    const { E, D, casa, roda } = window.__f; let G = window.game.G; const b = casa(0), nova = (t, i) => E.addUnit(t, b.x - 1, b.y + 4.5 + i, 0);
+  const r = await jogo.evaluate(() => {
+    const { E, D, casa, roda } = window.__f, b = casa(0), nova = (t, i) => E.addUnit(t, b.x - 1, b.y + 4.5 + i, 0);
     const l = nova('tamelion', 0); D.penOrder([l], b); roda(15, () => D.penCount(b));
     const t = nova('tametiger', 0), recusa = D.penOrder([t], b); D.startEnter(t, b); roda(15); const fora = [...b.pen], esperando = t.state === 'enter' && !t.dead;
-    D.penOrder([nova('tamelion', 1)], b); roda(15, () => D.penCount(b) === 2); const dois = [...b.pen], patio = b.beast;
-    b.pen = []; const vazia = b.beast; roda(5, () => D.penCount(b)); const trocou = [...b.pen, b.beast];
-    window.game.saveGame(); (await import('/js/save.js')).loadGame(); G = window.game.G;
-    return { recusa, fora, esperando, dois, patio, vazia, trocou, salvo: G.buildings.find(o => o.type === 'beasthouse').beast };
+    D.penOrder([nova('tamelion', 1)], b); roda(15, () => D.penCount(b) === 2); const dois = [...b.pen];
+    b.pen = []; roda(5, () => D.penCount(b)); const trocou = [...b.pen];
+    return { recusa, fora, esperando, dois, trocou };
   });
-  expect(r).toEqual({ recusa: 0, fora: ['tamelion'], esperando: true, dois: ['tamelion', 'tamelion'], patio: 'tamelion', vazia: 'tamelion', trocou: ['tametiger', 'tametiger'], salvo: 'tametiger' });
+  expect(r).toEqual({ recusa: 0, fora: ['tamelion'], esperando: true, dois: ['tamelion', 'tamelion'], trocou: ['tametiger'] });
 });
 
 test('Leão ruge: montado inimigo bate 35% menos por 8 s; infantaria não', async ({ jogo }) => {
