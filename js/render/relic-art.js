@@ -87,6 +87,20 @@ export function drawRelic(id, glow = true) {
   ART[id]();
 }
 
+// Baú sem relíquia: um monte de ouro ou de comida (some quando é recolhido). Origem no meio da boca do baú
+const TREASURE = {
+  gold() {
+    part('M-15-1.6C-11-6.4-5-9.4 0-9.6C6-9.4 11-5 15 .6C9 6.4 4 8 0 7.6C-6 6-11 2.6-15-1.6Z', GOLD_DK);
+    for (const [x, y] of [[-11, -2], [-6.6, -4.6], [-1.6, -6.8], [3.6, -6], [8, -3], [11.4, 0.4], [-8, 0.4], [-3.4, -2.4], [1.6, -3], [6, -0.4], [-4.4, 3], [0.6, 1], [4.4, 3.4], [0.4, 5], [8.2, 2.4]]) { ellipse(x, y, 2.7, 1.9, OUT); ellipse(x, y, 2.25, 1.5, GOLD); ellipse(x - 0.3, y - 0.3, 1.3, 0.75, GOLD_LT); }
+    at(-3.6, -7.4, -0.3, () => { ellipse(0, 0, 1.9, 2.6, OUT); ellipse(0, 0, 1.45, 2.1, GOLD_LT); }); gem(5.4, -7, 1.5, '#38a86a'); gem(-8.4, -3.8, 1.2, '#e24a86');
+  },
+  food() {
+    part('M-14-.6C-11-4.6-5-7 0-7.2C6-7 11-4 14 .6C9 5.8 4 7.4 0 7C-6 5.6-11 2.6-14-.6Z', '#8a6535');
+    part('M-12.4-3.4C-12.6-7.4-9-10.6-5.2-10.4C-1.6-10-.4-6.6-1.4-3.4C-4 .2-10 .4-12.4-3.4Z', '#c98a45', () => { ellipse(-8, -8, 3, 1.4, '#e8b46e'); line('M-9.6-9L-7.8-5.4M-6.2-10L-4.6-6', '#8a5426', 0.9); });   // pão
+    part('M2.4-9.4L12.4-4.4L11.6 .8L2-3.6Z', '#f0cf62', () => { fill('M2.4-9.4L12.4-4.4L12.2-2.6L2.2-7.4Z', '#f9e59a'); dot(5, -4.4, 0.8, '#c9a03a'); dot(9, -2.4, 0.7, '#c9a03a'); });   // queijo
+    for (const [x, y, c] of [[-6.4, 0.6, '#b9343f'], [-1.4, 3.6, '#7fae4a'], [3.8, 1.2, '#b9343f'], [-0.6, -2.6, '#7fae4a'], [6.8, 3, '#d9842f']]) { dot(x, y, 2.7, OUT); dot(x, y, 2.2, c); dot(x - 0.7, y - 0.8, 0.7, 'rgba(255,255,255,.6)'); line(`M${x} ${y - 2}L${x + 0.6} ${y - 3.4}`, '#4d331f', 0.7); }
+  },
+};
 // ---------------------------------------------------------------- baú
 // Arca de 0,62 x 0,4 casa com tampa redonda; `open` gira a tampa na dobradiça de trás. (wx, wy) = centro
 const H1 = 39;   // px de altura de uma casa em pé
@@ -115,7 +129,7 @@ function chest(wx, wy, { open = false, rare = false, relic = null } = {}) {
   if (open) lid();
   if (open) {   // por dentro: forro e luz
     shape([P(wx - w, wy - d, h), P(wx + w, wy - d, h), P(wx + w, wy + d, h), P(wx - w, wy + d, h)], '#2a1712', () => { const p = P(wx, wy, h - 1); for (const [r, a] of [[16, 0.3], [11, 0.4], [6, 0.6]]) oval(p[0], p[1], r, r / 2, rare ? `rgba(255,206,80,${a})` : `rgba(255,240,190,${a})`); }, 1.6);
-    if (relic) { const p = P(wx, wy, h); ctx.save(); ctx.translate(p[0], p[1] + 1); drawRelic(relic); ctx.restore(); }
+    if (relic) { const p = P(wx, wy, h); ctx.save(); ctx.translate(p[0], p[1] + 1); if (TREASURE[relic]) TREASURE[relic](); else drawRelic(relic); ctx.restore(); }
   }
   // corpo: frente (L) e lado (R), com cintas e cantoneiras
   for (const side of ['R', 'L']) {
