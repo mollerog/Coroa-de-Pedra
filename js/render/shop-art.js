@@ -1,12 +1,12 @@
 // =====================================================================
 // FERREIRO (Eras II a V), OFICINA DE CANTARIA (Eras III a V) e OFICINA DE CERCO (Eras IV e V), com as peças de build-kit.js
-//   Ferreiro: a boca acesa da forja no meio da fachada e a chaminé grossa por fora do oitão; bigorna, rebolo e tina no pátio
+//   Ferreiro: casa com porta e placa da bigorna; ao lado, telheiro aberto com a forja acesa e a chaminé; bigorna, rebolo e tina no pátio
 //   Cantaria: casa de porta larga e, ao lado, coluna pronta, blocos cortados e o cavalete que ergue a pedra
 //   Cerco: galpão de pedra com ala central de portão largo; no pátio, a máquina que está sendo montada, toras e munição
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, GOLD, GRAY, LOGS, EDGE_PX, OUT, P, arch, ball, barrel, beam, campfire, cloth, face, gableRoof, gateAt, lathe, lid, log, near, oval, pen, pennant, plume, rock, scene, shape, soil, stones, tone, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, LOGS, EDGE_PX, OUT, P, arch, ball, barrel, beam, campfire, cloth, face, gableRoof, gateAt, lathe, lerp, lid, log, near, oval, pen, pennant, plume, rock, scene, shape, soil, stones, tone, under, wallFace, windowAt } from './build-kit.js';
 import { barnDoor, door, footing, front, kit, ridge } from './homes-art.js';
 import { mass, ring, roofOf } from './works-art.js';
 import { block, paving, rope, stoneOf } from './trade-art.js';
@@ -19,47 +19,53 @@ const cap = era => era === 5 ? GOLD : '#c6ccd3';
 export const drawBlacksmithArt = (b, era) => scene(b, () => smithy(kit(b), era));
 function smithy({ b, team, dark, clock }, era) {
   if (era < 4) soil(1.04, { c: era === 2 ? '#75593a' : '#80705a', fade: 0.84 }); else paving(0.98, era);
-  const x0 = -0.88, x1 = 0.6, y0 = -0.86, y1 = 0.08, h = [0, 0, 28, 29, 30, 40][era], H = [0, 0, 18, 19, 19, 19][era], W = glassOf(era), S = era < 4 ? GRAY : stoneOf(era), c = wallOf(era);
+  const x0 = -0.92, x1 = -0.04, y0 = -0.88, y1 = 0.12, h = [0, 0, 29, 30, 32, 40][era], H = [0, 0, 19, 20, 20, 20][era], W = glassOf(era), S = era < 4 ? GRAY : stoneOf(era), c = wallOf(era);
   front(b, x0, y0, x1, y1, h);
   const Rr = face('R', y0, y1, x1), L = face('L', x0, x1, y1), m = L.len / 2;
-  wallFace(Rr, 0, h, c, () => { dress(Rr, h, era, 2); under(Rr, 0, Rr.len, h, 6, 0.34); });
-  wallFace(L, 0, h, c, () => { dress(L, h, era, 6); under(L, 0, L.len, h, 8, 0.36); });
-  for (const k of [-1, 1]) {
-    if (era < 4) windowAt(L, m + k * 19.6, 5, 9, 15.5, W); else cloth(L, m + k * 19.6, era === 5 ? 17.8 : 18.6, 6.8, 12.6, team, dark, era === 5);
-    if (era === 5) windowAt(L, m + k * 19.6, 5, 22.6, 29, W);
-  }
+  wallFace(Rr, 0, h, c, () => { dress(Rr, h, era, 3); under(Rr, 0, Rr.len, h, 8, 0.36); });
+  wallFace(L, 0, h, c, () => dress(L, h, era, 3));
   if (era === 2) footing(x0, x1, y0, y1, 12);
-  forge(L, m, S, era);
-  const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.13, sag: era === 2 ? 1.8 : 1.2, up: era === 2 ? 2.6 : 1.8, c: roofOf(era), thick: 2.6, board: boardOf(era), kind: { size: 5.6, row: 4.6 }, gable: gableOf(era, h, H, 18) });
-  crest(rf, era, team);
-  if (era < 4) pennant([rf.ridge[3][0], rf.ridge[3][1]], 13, 16, team, dark, false, clock);
-  stack(x1, -0.4, h + H + 9, S, era);
-  grinder(-0.76, 0.62); barrel(-0.14, 0.84, 0.95); anvil(0.7, 0.78, era);
+  shed(x1, 0.86, -0.78, 0.02, S, era);
+  if (era < 4) door(L, m, 10, 15.6, { frame: tone(BEAM, 1.1), trim: era === 3 ? team : undefined }); else gateAt(L, m, 9.6, 15.4, { stone: S, wood: '#7d4a2a', trim: era === 5 ? GOLD : undefined });
+  for (const k of [-1, 1]) if (era < 4) windowAt(L, m + k * 11.4, 3.6, 8.6, 14.4, W); else cloth(L, m + k * 11.2, era === 5 ? 29 : 25.4, 5.8, era === 5 ? 16.6 : 14, team, dark, era === 5);
+  sign(L, m, era === 5 ? 27.6 : era === 4 ? 24 : 23, era);
+  const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.12, sag: era === 2 ? 1.6 : 1.2, up: era === 2 ? 2.4 : 1.8, c: roofOf(era), thick: 2.6, board: boardOf(era), kind: { size: 5.6, row: 4.6 }, gable: gableOf(era, h, H, 16) });
+  crest(rf, era, team); if (era < 4) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 16, team, dark, false, clock);
+  grinder(-0.78, 0.66); barrel(1, -0.5, 0.9); anvil(0.82, 0.62, era);
 }
-// Boca da forja: arco de pedra, fornalha com brasa e o clarão no chão
-function forge(L, m, S, era) {
-  const g = L(m, 0), q = ctx.createRadialGradient(g[0], g[1] + 5, 1, g[0], g[1] + 5, 25); q.addColorStop(0, 'rgba(255,158,64,.5)'); q.addColorStop(1, 'rgba(255,140,50,0)');
-  ctx.save(); ctx.translate(0, (g[1] + 5) * 0.45); ctx.scale(1, 0.55); ctx.fillStyle = q; ctx.fillRect(g[0] - 30, g[1] - 25, 60, 60); ctx.restore();
-  shape(arch(L, m, 25, 0, 21), tone(S, 1.12), () => { if (near) for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; pen([L(m + Math.cos(a) * 9, 9 + Math.sin(a) * 9), L(m + Math.cos(a) * 15, 9 + Math.sin(a) * 15)], 'rgba(42,27,19,.45)', 0.7); } for (const d of [-1, 1]) for (const v of [3, 6.4]) pen([L(m + d * 9, v), L(m + d * 13, v)], 'rgba(42,27,19,.45)', 0.7); }, 1.6);
-  if (era === 5) shape(arch(L, m, 20, 0, 18.4), GOLD, null, 0.9);
-  shape(arch(L, m, 18.6, 0, 17.6), '#2b1410', () => {
-    const p = L(m, 8), r = ctx.createRadialGradient(p[0], p[1], 1, p[0], p[1], 13); r.addColorStop(0, '#ffb14a'); r.addColorStop(0.5, 'rgba(226,92,30,.75)'); r.addColorStop(1, 'rgba(120,34,16,0)'); ctx.fillStyle = r; ctx.fillRect(p[0] - 15, p[1] - 15, 30, 30);
-    shape([L(m - 7.6, 0), L(m - 7, 6.4), L(m + 7, 6.4), L(m + 7.6, 0)], '#7d6a5e', () => { for (const v of [3.2]) pen([L(m - 8, v), L(m + 8, v)], 'rgba(40,20,14,.6)', 0.8); for (const [s, v] of [[-3.4, 0], [3, 0], [0, 3.2], [-5.6, 3.2], [5.4, 3.2]]) pen([L(m + s, v), L(m + s, v + 3.2)], 'rgba(40,20,14,.6)', 0.8); }, 1.2);
-    for (const [s, k, col] of [[-4.6, 1.9, '#c8421c'], [-1.6, 2.3, '#f07a26'], [1.6, 2.2, '#ffb545'], [4.6, 1.9, '#d9541f']]) { const o = L(m + s, 7); oval(o[0], o[1], k, k * 0.85, col, 0.8); }
-  }, 1.4);
-  campfire(L(m, 7.4), 0.5);
+// Placa redonda com a bigorna, em cima da porta
+function sign(L, m, h, era) {
+  const o = q => Array.from({ length: 18 }, (_, i) => L(m + Math.cos(i * Math.PI / 9) * q, h + Math.sin(i * Math.PI / 9) * q)), a = (x, y) => L(m + x, h + y);
+  shape(o(4.6), era === 5 ? GOLD : '#8f8a80', null, 1.4); shape(o(3.6), '#f0e8d6', null, 0.7);
+  shape([a(-3, 1.4), a(2.4, 1.4), a(2.4, 0), a(0.8, -0.3), a(0.8, -1.2), a(1.8, -2.2), a(-1.8, -2.2), a(-0.8, -1.2), a(-0.8, -0.2)], '#4a4650', null, 0);
 }
-// Chaminé por fora do oitão: larga embaixo, ombro e cano, que passa na frente do beiral
-function stack(x, y, top, S, era) {
-  const D = 0.25, part = (r, d, h0, h1) => {
-    const R = face('R', y - r, y + r, x + d), F = face('L', x, x + d, y + r);
-    for (const M of [R, F]) wallFace(M, h0, h1, S, () => stones(M, 0, M.len, h0, h1, { row: 4.4, block: 7 }), 1.7);
-    shape([P(x, y - r, h1), P(x + d, y - r, h1), P(x + d, y + r, h1), P(x, y + r, h1)], tone(S, 1.14), null, 1.7);
-  };
-  part(0.27, D, 0, 25); part(0.19, D - 0.02, 25, top - 4);
-  const lip = (e, h0, h1, c) => { const a = x - e, z = x + D - 0.02 + e, r = 0.19 + e; for (const M of [face('R', y - r, y + r, z), face('L', a, z, y + r)]) wallFace(M, h0, h1, c, null, 1.5); shape([P(a, y - r, h1), P(z, y - r, h1), P(z, y + r, h1), P(a, y + r, h1)], tone(c, 1.12), null, 1.5); };
-  lip(0.045, top - 4, top, era === 5 ? GOLD : tone(S, 1.08));
-  const i = 0.05, k = x + D - 0.02; shape([P(x + i, y - 0.19 + i, top), P(k - i, y - 0.19 + i, top), P(k - i, y + 0.19 - i, top), P(x + i, y + 0.19 - i, top)], '#241614', null, 1); plume(P(x + D / 2, y, top + 2));
+// Telheiro aberto ao lado da casa: fornalha de pedra acesa, chaminé que sai pelo telhado e esteios
+function shed(x0, x1, y0, y1, S, era) {
+  const h = 26, H = 8, fx = 0.12, fz = 0.82, fy = -0.22, B = face('L', x0, x1, y0 + 0.04), wood = era === 5 ? '#8a5b36' : era === 2 ? LOGS : tone(BEAM, 1.25);
+  wallFace(B, 0, h, S, () => stones(B, 0, B.len, 0, h), 1.6);
+  const F = face('L', fx, fz, fy), G = face('R', y0 + 0.06, fy, fz), m = 8.2;   // boca à esquerda do esteio, para o fogo não ficar atrás dele
+  const g = P(0.38, fy + 0.22), q = ctx.createRadialGradient(0, 0, 1, 0, 0, 20); q.addColorStop(0, 'rgba(255,158,64,.55)'); q.addColorStop(1, 'rgba(255,140,50,0)');
+  ctx.save(); ctx.translate(g[0], g[1]); ctx.scale(1, 0.55); ctx.fillStyle = q; ctx.fillRect(-20, -20, 40, 40); ctx.restore();
+  for (const M of [G, F]) wallFace(M, 0, h, S, () => stones(M, 0, M.len, 0, h, { row: 4.4, block: 7 }), 1.6);
+  shape(arch(F, m, 13, 3, 16), tone(S, 1.16), null, 1.4); if (era === 5) shape(arch(F, m, 11.2, 3, 15), GOLD, null, 0.8);
+  shape(arch(F, m, 10, 3.4, 14.2), '#2b1410', () => {
+    const p = F(m, 7), r = ctx.createRadialGradient(p[0], p[1], 1, p[0], p[1], 8); r.addColorStop(0, '#ffb14a'); r.addColorStop(0.5, 'rgba(226,92,30,.75)'); r.addColorStop(1, 'rgba(120,34,16,0)'); ctx.fillStyle = r; ctx.fillRect(p[0] - 9, p[1] - 9, 18, 18);
+    for (const [s, k, col] of [[-3, 1.7, '#c8421c'], [-0.8, 1.9, '#f07a26'], [1.4, 1.8, '#ffb545'], [3.4, 1.6, '#d9541f']]) { const o = F(m + s, 4.6); oval(o[0], o[1], k, k * 0.85, col, 0.8); }
+  }, 1.2);
+  campfire(F(m, 5), 0.34);
+  stack(0.32, -0.6, h + 2, h + H + 27, S, era);
+  for (const x of [lerp(x0, x1, 0.12), x1 - 0.03]) {   // esteios da frente
+    if (era < 4) beam([P(x, y1 - 0.02), P(x, y1 - 0.02, h)], 3, wood);
+    else lathe(x, y1 - 0.02, [[0, 0.09], [3, 0.07], [h - 4, 0.065], [h, 0.09]], S, M => { stones(M, -M.a, M.a, 3, h - 4, { row: 5, block: 6 }); if (era === 5) ring(M, h - 3, GOLD, 1); }, 1.5);
+  }
+  const rf = gableRoof({ a0: x0 + 0.1, a1: x1, b0: y0, b1: y1, h, H, over: 0.09, sag: 0.6, up: 0.8, c: roofOf(era), thick: 2.4, board: boardOf(era), kind: { size: 5.2, row: 4.2 }, gable: gableOf(era, h, H, 14) });
+  ridge(rf, tone(roofOf(era), 1.16), 2.2); if (era > 2) ball([rf.tip[0], rf.tip[1] - 1.4], 1.5, cap(era));
+}
+// Chaminé: cano de pedra com boné; o telhado passa na frente do pé
+function stack(x, y, h0, top, S, era) {
+  const w = 0.2, box = (e, a, b, c, st) => { for (const M of [face('R', y - e, y + w + e, x + w + e), face('L', x - e, x + w + e, y + w + e)]) wallFace(M, a, b, c, st && (() => stones(M, 0, M.len, a, b, { row: 4, block: 6 })), 1.6); shape([P(x - e, y - e, b), P(x + w + e, y - e, b), P(x + w + e, y + w + e, b), P(x - e, y + w + e, b)], tone(c, 1.14), null, 1.5); };
+  box(0, h0, top - 4, S, true); box(0.04, top - 4, top, era === 5 ? GOLD : tone(S, 1.08));
+  const i = 0.03; shape([P(x + i, y + i, top), P(x + w - i, y + i, top), P(x + w - i, y + w - i, top), P(x + i, y + w - i, top)], '#241614', null, 1); plume(P(x + w / 2, y + w / 2, top + 2));
 }
 function anvil(x, y, era) {
   lathe(x, y, [[0, 0.15], [6, 0.135]], LOGS, m => { for (const s of [-4, 0, 4]) pen([m(s, 0), m(s, 6)], 'rgba(40,20,10,.4)', 0.7); }, 1.6); lid(x, y, 0.13, 6, '#d9b27c', 1.2);
