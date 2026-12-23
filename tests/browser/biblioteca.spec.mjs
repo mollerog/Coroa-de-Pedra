@@ -118,7 +118,7 @@ test('Debug vitrine: Biblioteca nas Eras III a V, Azul e Vermelho, espelhada, se
   for (const era of [3, 4, 5]) {
     await jogo.click(`#showcaseBar [data-era="${era}"]`);
     for (const pesq of [false, true]) {
-      r[era + (pesq ? 'p' : '')] = await jogo.evaluate(() => { const c = window.game.G.buildings.filter(b => b.type === 'library'); return { n: c.length, times: [...new Set(c.map(b => b.team))].sort().join(''), flip: c.filter(b => b.flip).length }; });
+      r[era + (pesq ? 'p' : '')] = await jogo.evaluate(() => { const c = window.game.G.buildings.filter(b => b.type === 'library' && !b.look); return { n: c.length, times: [...new Set(c.map(b => b.team))].sort().join(''), flip: c.filter(b => b.flip).length }; });
     }
   }
   for (const k of ['3', '4', '5']) expect(r[k]).toEqual({ n: 4, times: '01', flip: 2 });
