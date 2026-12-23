@@ -8,6 +8,7 @@ import { worldToScreen, mirror } from '../camera.js';
 import { ctx, box, pyramid, gable, floor, flag, doorway, ellipse, animated, style, poly, track } from './draw.js';
 import { STONE, DARK_STONE, PLASTER, WOOD, SCAFFOLD, WOOD_DARK, CANVAS, THATCH, TILE_ROOF, SLATE_ROOF, STAKE_TIP, LOG, TIMBER, SOCLE, GILT, faces, roof, sidePair } from './palette.js';
 import { seedOf } from './materials.js';
+import { drawGateArt, drawWallArt } from './wall-art.js';
 import { drawCached } from './cache.js';
 import { loneLinks } from './shadows.js';
 import { drawResource } from './sprites.js';
@@ -49,7 +50,7 @@ export function drawBuilding(b) {
 }
 
 function drawPlain(b) {
-  style.seed = b.id != null ? seedOf(b.id) : seedOf(b.x, b.y);
+  style.seed = (b.wall || b.gate) && b.look !== 'caixas' ? seedOf(wallVariant(b), 6) : b.id != null ? seedOf(b.id) : seedOf(b.x, b.y);
   style.ridge = b.team != null && TEAM_COLORS[b.team];   // cumeeira na cor do time (gable em draw.js)
   try { return drawBody(b); } finally { style.ridge = null; }
 }
@@ -65,7 +66,7 @@ function drawBody(b) {
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel, temple: drawTemple,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, corral: drawCorral, beasthouse: drawBeastHouse, fold: drawFold, citadel: drawCitadel, mon_abund: drawMonAbund, mon_guerra: drawMonGuerra, mon_saber: drawMonSaber, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
-  if (mlvl) drawPlinth(b, mlvl);
+  if (mlvl && !((b.wall || b.gate) && b.look !== 'caixas')) drawPlinth(b, mlvl);
   const lvl = damageLevel(b);
   if (!lvl) return draw(b);
   let boxes = track.boxes = [];
@@ -104,6 +105,7 @@ const TALL = new Set(['house', 'store', 'mill', 'sawmill', 'deepmine', 'deepquar
 // Desenho com cache (o normal no jogo); ícones e prévias usam drawBuilding
 export function drawBuildingCached(b) {
   if (b.type === 'farm' && style.cache && b.look !== 'caixas') return drawFarmCached(b);
+  if ((b.wall || b.gate) && style.cache && b.look !== 'caixas') return drawWallCached(b);
   const sig = style.cache && buildingSig(b);
   if (!sig) return drawBuilding(b);
   const s = b.size;
@@ -115,6 +117,21 @@ export function drawBuildingCached(b) {
 function farmState(b) {
   const plow = cityOn(b.team, 'plow'), rot = cityOn(b.team, 'rotation'), full = BUILDINGS.farm.food + (plow ? PLOW_FOOD : 0) + (rot ? PLOW_FOOD : 0);
   return { plow, rot, grow: Math.min(6, Math.ceil((b.progress < 1 ? b.progress : b.amount / full) * 6)) };
+}
+// Muralha e portão: as peças iguais dividem a mesma imagem (linhas longas têm centenas); subindo
+// para pedra, a imagem muda em 12 degraus. Obra e peça ferida (rachadura própria) ficam à parte.
+function drawWallCached(b) {
+  const rise = b.upgradeFrom ? b.progress : UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] || 0;
+  let sig = buildingSig(b), draw = b;
+  if (rise > 0) {
+    const n = Math.ceil(Math.min(1, rise) * 12), from = b.upgradeFrom || b.type;
+    draw = { ...b, progress: n / 12, type: b.upgradeFrom ? b.type : UPGRADE[b.type], upgradeFrom: from };
+    sig = [from, b.team, eraOf(b), wallLinks(b).map(Number).join(''), b.gate && gateOpen(b) ? 'o' : 'c', b.wg ? b.wax + b.wi + Number(mate(b, -1)) + Number(mate(b, 1)) : '', 'sobe', n].join('|');
+  }
+  if (!sig) return drawBuilding(b);
+  sig += '|r' + rawLinks(b).map(Number).join('') + 'v' + wallVariant(b) + (b.wg ? 'i' + b.wi : '');
+  const paint = () => rise > 0 ? drawUpgrade(draw) : drawBuilding(b);
+  drawCached(damageLevel(b) ? b : sig, sig, worldToScreen(b.x, b.y), [40, 62, 40, 42], paint);
 }
 function drawFarmCached(b) {
   const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3].join('|');
@@ -990,17 +1007,19 @@ function drawMill(b) {
 // MURALHAS: cada peça liga nas vizinhas (muralha ou portão do mesmo time).
 // b.links (ícones e prévia) = vizinhos já definidos: [x-1, x+1, y-1, y+1]
 // ---------------------------------------------------------------------
-function wallLinks(b) {
-  const L = b.links || [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
+function rawLinks(b) {
+  return b.links || [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
     const x = b.x + dx, y = b.y + dy;
     if (!inBounds(x, y)) return false;
     const o = G.objectAt[tileIndex(x, y)];
     return !!o && o.kind === 'b' && o.team === b.team && (o.wall || o.gate);
   });
-  return loneLinks(L, b.dir);
 }
+const wallLinks = b => loneLinks(rawLinks(b), b.dir);
+const wallVariant = b => (((b.x + b.y) % 4) + 4) % 4;   // mourão e seteira em ritmo ao longo da linha
 
 function drawWall(b) {
+  if (b.look !== 'caixas') return drawWallArt(b, eraOf(b), wallLinks(b), b.links ? [] : rawLinks(b), { stone: BUILDINGS[b.type].stone, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b), variant: wallVariant(b) });
   const { x, y } = b, [xm, xp, ym, yp] = wallLinks(b), era = eraOf(b);
   const stone = BUILDINGS[b.type].stone;
   if (!stone) {
@@ -1115,6 +1134,10 @@ function gateBands(alongY, px, py, w, d, H) {
 // está perto (as do inimigo não passam)
 function drawGate(b) {
   if (b.wg) return drawWideGate(b);
+  if (b.look !== 'caixas') {
+    const L = wallLinks(b);
+    return drawGateArt(b, eraOf(b), { stone: BUILDINGS[b.type].stone, ax: (L[2] || L[3]) && !(L[0] || L[1]) ? 'y' : 'x', open: gateOpen(b), lo: true, hi: true, mid: true, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b) });
+  }
   const { x, y, team } = b, [xm, xp, ym, yp] = wallLinks(b);
   const alongY = (ym || yp) && !(xm || xp);   // a muralha corre no eixo y
   const open = gateOpen(b), L = gateLook(b), stone = L.stone;
@@ -1158,6 +1181,7 @@ function drawGate(b) {
 // Portão largo (3 peças): pilares só nas pontas (pedra: torrinhas mais
 // altas), folha e viga/arco contínuos; a bandeira (ou o estandarte) fica na peça do meio
 function drawWideGate(b) {
+  if (b.look !== 'caixas') return drawGateArt(b, eraOf(b), { stone: BUILDINGS[b.type].stone, ax: b.wax, open: gateOpen(b), lo: !mate(b, -1), hi: !mate(b, 1), wide: true, mid: b.wi === 0, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b) });
   const { x, y, team } = b, alongY = b.wax === 'y', open = gateOpen(b), L = gateLook(b), stone = L.stone;
   floor(x, y, 1, 1, SHADOW);
   const H = b.wallH || (stone ? 28 : 22), P = L.P, door = stone ? WOOD : WOOD_DARK;

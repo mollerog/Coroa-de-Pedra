@@ -30,9 +30,9 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 const COLUNAS = [
   'base', 'camp', 'house', 'farm', 'mill', 'fold', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
-  'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
+  'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp', 'cerco:palisade', 'cerco:wall',   // cerco: 3x3 fechado, mostra as quinas
 ];
-const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
+const lado = c => c.startsWith('cerco:') ? 3 : c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
 const espelha = c => c !== 'farm';   // fazenda não espelha; muralha e portão não espelham, mas nas fileiras de baixo aparecem virados (eixo y)
 
 // Fileira na horizontal da tela = diagonal (x+1, y-1) do mapa; as fileiras
@@ -51,7 +51,7 @@ let secao = 'predios';               // 'predios' (com recursos e designs antigo
 const DANO = ['Inteiro', 'Danificado', 'Muito danificado', 'Ruína'], VIDA = [1, 0.7, 0.35];
 // Era em que cada tipo passa a existir (Base e Casa: I)
 const ageOfType = t => BUILDINGS[t].age || 1;
-const existe = (c, era) => !opcoes.daEra || era >= (c === 'base' || c === 'camp' ? 1 : c.startsWith('seg:') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace('-stone', '')));
+const existe = (c, era) => !opcoes.daEra || era >= (c === 'base' || c === 'camp' ? 1 : c.includes(':') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace('-stone', '')));
 
 function por(type, x, y, team, era, extra) {
   const b = addBuilding(type, x, y, team, 1);
@@ -74,6 +74,10 @@ function coluna(c, cx, cy, team, era, flip) {
     return d;
   }
   if (c.startsWith('mine')) { addResource(c === 'mine' ? 'gold' : 'stone', x, y); return por('mine', x, y, team, era, extra); }
+  if (c.startsWith('cerco:')) {
+    for (let i = 0; i < 9; i++) if (i !== 4) por(c.split(':')[1], x + i % 3, y + Math.floor(i / 3), team, era);
+    return;
+  }
   if (c.startsWith('seg:')) {
     const [, peca, molde] = c.split(':'), portao = peca === 'wall' ? 'stonegate' : 'gate';
     // fileiras de cima: trecho no eixo x; de baixo (flip): virado, no eixo y (tecla R no jogo)
@@ -275,16 +279,20 @@ const ANTIGOS = [
   { tipo: 'blacksmith', look: 'caixas', nome: 'Ferreiro de blocos', versao: 'até a v0.110.0' },
   { tipo: 'masonry', look: 'caixas', nome: 'Cantaria de blocos', versao: 'até a v0.110.0' },
   { tipo: 'siege', look: 'caixas', nome: 'Oficina de cerco de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'palisade', portao: 'gate', look: 'caixas', nome: 'Paliçada e portão de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'wall', portao: 'stonegate', look: 'caixas', nome: 'Muralha e portão de blocos', versao: 'até a v0.110.0' },
   { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
 ];
 const D_ANTIGOS = [38, 47];   // fileiras à frente dos prédios: Azul e Vermelho
 function montarAntigos(era) {
   const c0 = C0 - 12;
-  ANTIGOS.forEach(({ tipo, look, nome, versao }, k) => {
+  ANTIGOS.forEach(({ tipo, look, nome, versao, portao }, k) => {
     if (opcoes.daEra && era < ageOfType(tipo)) return;
     const s = BUILDINGS[tipo].size, m = (k - (ANTIGOS.length - 1) / 2) * 7;
     D_ANTIGOS.forEach((d, team) => {
-      const b = por(tipo, Math.round(c0 + m + d - s / 2), Math.round(c0 - m + d - s / 2), team, era, { look });
+      const x = Math.round(c0 + m + d - s / 2), y = Math.round(c0 - m + d - s / 2);
+      if (portao) { por(tipo, x - 1, y, team, era, { look }); por(tipo, x + 1, y, team, era, { look }); }   // trecho: peça, portão, peça
+      const b = por(portao || tipo, x, y, team, era, { look });
       if (!team) G.showcaseLabels.push({ x: b.x + s + 0.1, y: b.y + s + 0.1, t: nome, t2: versao });
     });
   });

@@ -63,7 +63,7 @@ function building(path, b) {
   if (b.progress < 1) { block(path, x + 0.3, y + 0.3, size - 0.6, size - 0.6, (4 + b.progress * 12) * b.progress); return; }
   if (b.wall || b.gate) {
     const stone = def.stone || (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0.5);
-    const h = b.gate ? (stone ? 28 : 22) : stone ? 26 : 14, T = stone ? 0.27 : 0.08;
+    const h = b.gate ? (stone ? 32 : 24) : stone ? 26 : 17, T = stone ? 0.27 : 0.08;
     const L = wallLinksOf(b);
     block(path, x + 0.5 - T, y + 0.5 - T, 2 * T, 2 * T, h);
     if (L[0]) block(path, x, y + 0.5 - T, 0.5, 2 * T, h);
