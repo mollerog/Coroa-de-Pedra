@@ -598,7 +598,7 @@ function singleSelectionHtml(e) {
   if (e.kind === 'b') e = fogView(e);   // prédio inimigo fora da vista: como foi visto por último
   if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}${e.type === 'carcass' ? (G.units.some(u => u.state === 'gather' && u.target === e) ? ' · sendo coletada' : ` · estraga em ${Math.max(0, Math.ceil(FAUNA.rot - (e.rotT || 0)))} s sem coletor`) : ''}</small>`;
   const name = nameOf(e) + (e.team ? ' (inimigo)' : '');
-  const head = `${icon(e.team === 0 ? e.type : '', 'ic-h')}${name} ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span>`;
+  const head = `${icon(e.team === 0 ? (e.fem ? 'villagerf' : e.type) : '', 'ic-h')}${name} ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span>`;
   if (e.kind === 'u') {
     const carry = e.carry && e.phase !== 'drop' ? ` · ${e.carry} de ${RESOURCE_NAMES[e.carryType]}` : '';
     const u = UNITS[e.type];

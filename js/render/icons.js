@@ -74,8 +74,8 @@ function fromSprite(draw, zoom) {
 }
 
 // O mundo (0,0) fica no centro; estas posições caem perto do meio da tela grande
-const unitIcon = (type, tier) => fromSprite(() => drawUnit({
-  id: 1, type, tier, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
+const unitIcon = (type, tier, fem) => fromSprite(() => drawUnit({
+  id: 1, type, tier, fem, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
   walking: false, working: false, hitFlash: 0, attackAnim: 0, carry: 0,
 }), 4);
 const buildingIcon = (type, era) => {
@@ -671,6 +671,7 @@ const ACTION_ICONS = {
 
 export function buildIcons() {
   for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'archer', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'arquebus', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'fishboat']) ICONS[t] = unitIcon(t);
+  ICONS.villagerf = unitIcon('villager', undefined, true);   // aldeã (painel da selecionada)
   for (const [t, { techs }] of Object.entries(TROOPS)) techs.forEach((_, k) => { ICONS[t + '_' + (k + 1)] = unitIcon(t, k + 1); });
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { ICONS[k] = unitIcon('galley', tier); });
   ['transport', 'transport2', 'transport3'].forEach((k, tier) => { ICONS[k] = unitIcon('transport', tier); });

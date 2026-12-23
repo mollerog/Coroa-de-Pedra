@@ -147,10 +147,13 @@ const cavalo = [parado, ['galopando', { walking: true }, passo(16)]];
 const mira = ['mirando', { state: 'attack', cooldown: 0 }], tiro = cd => ['atirando', { ...TIRO, cooldown: cd }];
 // Só entram poses que o desenho distingue
 const roda = ['andando', { walking: true }, () => 0.05];
+const ALDEAO = [   // aldeão e aldeã, as mesmas poses
+  [...pe, ['construtor', { builder: true }], ['construindo', { working: true, state: 'build' }, golpe(13)]],
+  [trabalho('cortando árvore', 'tree', 11), trabalho('minerando', 'gold', 7), trabalho('colhendo frutas', 'berry', 6), trabalho('na Fazenda', 'farm', 9)],
+  [carga('comida', 'food'), carga('madeira', 'wood'), carga('ouro', 'gold'), carga('pedra', 'stone')],
+];
 const UNIDADES = [
-  ['villager', [...pe, ['construtor', { builder: true }], ['construindo', { working: true, state: 'build' }, golpe(13)]]],
-  ['villager', [trabalho('cortando árvore', 'tree', 11), trabalho('minerando', 'gold', 7), trabalho('colhendo frutas', 'berry', 6), trabalho('na Fazenda', 'farm', 9)]],
-  ['villager', [carga('comida', 'food'), carga('madeira', 'wood'), carga('ouro', 'gold'), carga('pedra', 'stone')]],
+  ...[false, true].flatMap(fem => ALDEAO.map(poses => ['villager', poses.map(([n, campos, inst]) => [n, { ...campos, fem }, inst])])),
   ['scout', [parado, ['galopando', { walking: true }, passo(16)], ['atacando', TIRO]]],
   ['soldier', luta], ['swordsman', luta], ['champion', luta],
   ['archer', [...pe, mira, tiro(1.4)]],
@@ -243,7 +246,7 @@ function montarPoses(era) {
     const u = addUnit(tipo, x, y, team);
     if (tier !== undefined) u.tier = tier;
     trava(u, { face: team ? -1 : 1, stance: 'none', ...campos }, inst);
-    rotulo(x, y, tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name, nome);
+    rotulo(x, y, campos.fem ? 'Aldeã' : tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name, campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome);
   });
   linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
 }

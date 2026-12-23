@@ -80,6 +80,7 @@ export function addUnit(type, x, y, team) {
     repathTimer: 0, checkTimer: 0, stuckCount: 0,
     thinkTimer: Math.random() * 0.5,
   };
+  if (type === 'villager') u.fem = (G.born ||= [0, 0])[team]++ % 2 === 1;   // homem, mulher, homem, mulher… (só o desenho)
   G.units.push(u);
   return u;
 }

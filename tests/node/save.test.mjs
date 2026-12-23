@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { setMapSize } from '../../js/config.js';
 import { generateMap } from '../../js/map.js';
 import { G } from '../../js/state.js';
+import { addUnit } from '../../js/entities.js';
 import { saveGame, loadGame, clearSave, savedInfo } from '../../js/save.js';
 
 beforeEach(() => localStorage.clear());
@@ -73,4 +74,19 @@ test('save sem tamanho (antes dos mapas 96/192) carrega no 48; versão diferente
   assert.equal(savedInfo(), null);
   clearSave();
   assert.equal(localStorage.getItem('cp_save'), null);
+});
+
+test('aldeão e aldeã alternam por time, também depois de carregar e em save antigo', () => {
+  novo();
+  const fila = t => G.units.filter(u => u.type === 'villager' && u.team === t).map(u => u.fem ? 'F' : 'M').join('');
+  assert.deepEqual([fila(0), fila(1)], ['MFM', 'MFM']);
+  saveGame(); assert.equal(loadGame(), true);
+  addUnit('villager', 10, 10, 0); addUnit('villager', 10, 10, 0);
+  assert.equal(fila(0), 'MFMFM');
+  const d = JSON.parse(localStorage.getItem('cp_save'));
+  delete d.born; for (const u of d.units) delete u.fem;
+  localStorage.setItem('cp_save', JSON.stringify(d));
+  assert.equal(loadGame(), true);
+  addUnit('villager', 10, 10, 0);
+  assert.deepEqual([fila(0), fila(1)], ['MFMF', 'MFM']);
 });

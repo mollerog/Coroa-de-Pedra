@@ -316,7 +316,51 @@ function drawBowman(u, color, era) {
   });
 }
 
-// ---------- aldeão ----------
+// ---------- aldeão e aldeã ----------
+// `u.fem` = aldeã (alternam ao nascer, ver addUnit): vestido comprido com avental e cabelo no lugar do chapéu. Só desenho.
+const BODICE = 'M-3.5-7.7C-3-9.3-1.4-9.9.4-9.9C2.4-9.9 3.8-9.1 4.1-7.7C4.7-6.5 4.9-5.4 4.3-4.2C3.7-3.2 3.1-2.2 3-1.1L-2.9-.9C-2.9-2.6-3.7-5-3.5-7.7Z';
+const LOCKS = 'M3.1-2.3C2.6-4.9.3-5.6-1.5-5C-4-4.1-4.5-1.4-3.8 1C-3.4 2.5-2.5 2.9-1.6 2.6C-1.3 .2-.4-1.6 1.2-2.5C2-2.6 2.6-2.5 3.1-2.3Z', FHAIR = '#8a4b26';
+const lash = () => { if (near) { line('M1.6-.7L.8-1.2', '#22140c', 0.5); line('M1.7 1.5C2.1 2 2.6 2 3 1.5', '#b3493f', 0.6); } };
+const locks = () => part(LOCKS, FHAIR, near && (() => line('M-3.4-1.8C-2.4-3.8-.4-4.6 1.4-4.2', tint(FHAIR, 1.4), 0.8)));
+function braid(tie) {   // trança caída nas costas
+  const d = 'M-3.2 1.4C-4.8 3.2-5.2 5.6-4.8 8.4';
+  line(d, OUT, 3.2); line(d, FHAIR, 2.2); if (near) line('M-4.9 3.2L-3.4 3.8M-5.6 5L-4 5.4M-5.8 6.8L-4.2 7', tint(FHAIR, 0.62), 0.55);
+  dot(-4.8, 8.2, 1.35, OUT); dot(-4.8, 8.2, 0.95, tie);
+}
+const FEM_HATS = [
+  c => { braid(c); face(); lash(); locks(); line('M-3.9-1.6C-2-3.2.8-3.6 3-2.9', OUT, 1.7); line('M-3.9-1.6C-2-3.2.8-3.6 3-2.9', c, 1); },   // I: trança e faixa
+  c => {   // II: lenço amarrado atrás
+    braid(c); face(); lash(); locks();
+    part('M-3.6.6C-5-.2-6.6.2-7.4 1.6C-6.2 1.8-5.4 2.2-4.8 3C-4.2 2.4-3.6 1.6-3.6.6Z', '#efe3c2', null, 0.8);
+    part('M3.4-2.2C3-5.2.6-6.1-1.4-5.5C-4.2-4.6-4.9-1.8-4.2.8C-3.6 1.4-2.8 1-2.6.4C-2-1.4.4-2.6 3.4-2.2Z', '#efe3c2', () => { ellipse(-3.8, -0.4, 1.4, 2.6, '#cdbb90'); line('M-4.4.2C-3-2.6.4-3.8 3.6-3.2', c, 0.9); });
+  },
+  c => {   // III: véu de linho até o ombro
+    face(); lash();
+    part('M3.4-2.4C3-5.4.4-6.2-1.6-5.5C-4.4-4.6-4.9-1.8-4.7 1C-4.6 3.4-5.4 5-6 6.6C-3.4 7.6-.6 7-.2 5.4C.4 4.6.4 3.8-.4 2.8C-1.6 1-1-1.8 3.4-2.4Z', '#f3ecda', () => { ellipse(-4.4, 3, 1.6, 4.4, '#cfc4a8'); if (near) line('M-2.6-1C-2.8 1.6-2.8 4-3.4 6.6', '#cfc4a8', 0.6); });
+    line('M-4.4-2C-2.6-3.6.6-4.1 3.3-3.3', c, 1);
+  },
+  c => { bun(STEEL); face(); lash(); locks(); cap(c, '#efe3c2'); },   // IV: coque e touca do time
+  c => { bun(GOLD); face(); lash(); locks(); cap(c, GOLD); },         // V: a mesma, debruada de ouro
+];
+function bun(net) { dot(-4.4, 0.4, 2.7, OUT); dot(-4.4, 0.4, 2.25, FHAIR); if (near) line('M-6.2-.6L-3 1.8M-6.4 1L-3.4-1.2', net, 0.5); }
+function cap(c, trim) {
+  part('M2.4-3.2C2.2-5.8.2-6.6-1.6-6.1C-3.8-5.5-4.9-3.6-4.8-1.6C-2.8-3 .2-3.6 2.4-3.2Z', c, () => ellipse(-1.6, -5.6, 2.2, 1, hiOf(c)));
+  line('M-4.8-1.6C-2.8-3 .2-3.6 2.5-3.2', trim, 0.9);
+}
+// Saia sempre em pé, mesmo com o tronco inclinado; a barra acompanha o passo
+function dress(color, era, lean, sw) {
+  const s = Math.round(sw * 2) / 2 * 0.9, lo = tint(color, 0.68);
+  at(0, 0, -lean, () => {
+    part(`M-3-1.6L3.1-1.7C4 1 5 4 ${5.9 + s} 7.2C2.6 8.8-2.8 8.9 ${-6 + s} 7.4C-5.2 4.2-3.8 1.2-3-1.6Z`, color, () => {
+      ellipse(-3.2, 2, 1.6, 5, hiOf(color)); ellipse(6.2 + s, 4, 1.7, 7, lo); if (near) line('M-2.4 1L-3.8 8', lo, 0.6);
+      line(`M${-6.4 + s} 6.5C-2.8 7.9 2.6 7.8 ${6.4 + s} 6.2`, era >= 5 ? GOLD : lo, era >= 5 ? 1.2 : 0.8);
+    });
+    part(`M-.8-1.4L3-1.5C3.5 1.2 ${4 + s * 0.6} 3.4 ${4.3 + s * 0.8} 5.4C2.8 6.2.6 6.3 ${-1.2 + s * 0.6} 6C-1 3.4-1 1-.8-1.4Z`, era === 1 ? '#d9c79c' : '#f1e8d2', () => ellipse(4.6 + s * 0.7, 3, 1.1, 5, era === 1 ? '#b8a273' : '#cfc3a4'), 0.7);   // avental
+  });
+  part(BODICE, color, () => { ellipse(-1.6, -8.4, 2.6, 1.7, hiOf(color)); ellipse(4.6, -3, 1.4, 6, lo); if (era >= 3 && near) line('M.6-6.6L2.6-5.8M.6-4.8L2.4-4M2.6-6.6L.6-5.8M2.4-4.8L.6-4', era >= 5 ? GOLD : '#f1e8d2', 0.5); });
+  line('M-1.4-9.7C-.4-8 1.4-8 2.6-9.6', '#f1e8d2', 0.9);   // gola
+  line('M-3-1.2C-1.2-.6 1.4-.6 3.1-1.3', OUT, 1.9); line('M-3-1.2C-1.2-.6 1.4-.6 3.1-1.3', era === 1 ? '#d8c08a' : LEATHER, 1.1);
+}
 const VCLOTH = ['#e0cfa4', '#d8c59a'];
 function drawVillager(u, color, era) {
   const g = stride(u), dark = u.hitFlash > 0 ? '#fff' : TEAM_COLORS_DARK[u.team], sleeve = era >= 3 ? dark : VCLOTH[era - 1];
@@ -325,16 +369,20 @@ function drawVillager(u, color, era) {
   const b = blow(u), fight = !kind && !load && !haul && (b.v !== 0 || (u.state === 'attack' && !u.walking));
   const S = { axe: 11, pick: 7, hammer: 13, sickle: 9, basket: 6 }[kind] || 0, swing = Math.sin(t * S);   // 1 = ferramenta no alvo
   if (kind) { g.f = [2.8, 0]; g.n = [-2, 0]; g.y += 0.5 + (kind === 'sickle' || kind === 'basket' ? 1.4 : 0); }
+  if (u.fem && u.walking) for (const p of [g.n, g.f]) { p[0] *= 0.62; p[1] *= 0.45; }
+  ctx.save();
+  if (u.fem) { ctx.beginPath(); ctx.rect(-20, g.y + 6, 40, 20); ctx.clip(); }   // o joelho não fura a saia: só aparece o que passa da barra
   humanLeg(true, g, tint(legC, 0.72), tint(boot, 0.8)); humanLeg(false, g, legC, boot);
+  ctx.restore();
   const lean = kind === 'sickle' || kind === 'basket' ? 0.42 + swing * 0.05 : kind ? 0.12 + swing * 0.13 : load ? 0.1 : u.walking ? 0.05 : 0;
   at(0, g.y, lean, () => {
     const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), SKIN), armN = (x, y) => arm(-2.4, -7.6, x, y, 1, sleeve, SKIN);
     if (load === 'wood') { }   // vai no ombro, por cima
     else if (!kind && !haul && !load) armsF(3.6 + g.sw * 2.4, 0.4);
-    torso('tunic', u.team, color, era);
-    if (near && era >= 2) part('M-3.9-.2L-1.5 .1L-1.4 2.8C-2.2 3.5-3.6 3.3-4.2 2.6Z', LEATHER);   // bolsa
-    if (era >= 5) line('M-4.9 2.7C-2.4 3.7 2.6 3.6 5.2 2.5', GOLD, 0.9);
-    at(0.9, -13, -lean * 0.5, () => HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
+    if (u.fem) dress(color, era, lean, g.sw); else torso('tunic', u.team, color, era);
+    if (near && era >= 2 && !u.fem) part('M-3.9-.2L-1.5 .1L-1.4 2.8C-2.2 3.5-3.6 3.3-4.2 2.6Z', LEATHER);   // bolsa
+    if (era >= 5 && !u.fem) line('M-4.9 2.7C-2.4 3.7 2.6 3.6 5.2 2.5', GOLD, 0.9);
+    at(0.9, -13, -lean * 0.5, () => u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
     if (load) { carry(load, u, armsF, armN); return; }
     if (haul) { armsF(6, -1.4); armN(4.6, -0.6); return; }
     if (fight) {   // caça e defesa: lança curta de caçador
@@ -798,7 +846,7 @@ const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
   const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
-  const f = { type: u.type, team: u.team, id: 0, tier: tierOf(u), walking: !!u.walking, working: !!kind || (cleric && !!u.working), state: u.state, gatherType: u.gatherType, carry: u.carry ? 1 : 0, carryType: u.carry ? u.carryType : null, hitFlash: u.hitFlash > 0 ? 1 : 0, attackAnim: 0, cooldown: 9 };
+  const f = { type: u.type, team: u.team, id: 0, fem: !!u.fem, tier: tierOf(u), walking: !!u.walking, working: !!kind || (cleric && !!u.working), state: u.state, gatherType: u.gatherType, carry: u.carry ? 1 : 0, carryType: u.carry ? u.carryType : null, hitFlash: u.hitFlash > 0 ? 1 : 0, attackAnim: 0, cooldown: 9 };
   let k = 0, T = 0;
   if (beast) {   // passo em 12 quadros; parado, tromba e orelha num vaivém de 16
     const small = FIGURES[u.type] === drawFlock, graze = small && !f.walking, fera = FIGURES[u.type] === drawFera, trunk = FIGURES[u.type] === drawMount || fera, gallop = (u.type === 'warcamel' || fera && !UNITS[u.type].tamed) && f.walking, v = gallop ? 2.6 : f.walking ? 1.25 : graze ? 0.35 / TAU : fera ? 1.5 / TAU : 0.2, n = f.walking ? STEPS : graze ? 24 : trunk ? 16 : 1; k = Math.floor(frac(G.time * v + u.id * 0.16) * n);
@@ -818,7 +866,7 @@ function frameOf(u, era) {
   }
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
-  f.sig = ['uf', f.type, f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.hitFlash, f.charged, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
+  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.hitFlash, f.charged, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
   f.T = T; return f;
 }
 // caixa do quadro em px do mundo [esquerda, cima, direita, baixo]: cabe a arma na pose mais aberta
