@@ -170,30 +170,36 @@ function lighthouse({ b, team, dark, clock }, era, y0) {
 const E = 1.38;   // beira do pátio
 // Cercas do pátio. `fore` = os dois lados da frente (desenhados por último); a entrada fica no meio da face da esquerda
 function yard(era, fore, stock, team) {
-  const S = stoneOf(era), gap = 0.32;
+  const gap = 0.32;
   if (stock && era < 4) {
     const run = (side, a0, a1, at) => { const n = Math.round((a1 - a0) / 0.125); for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n), h = 17 + (i % 2 ? 1 : 0); side === 'L' ? stake(a, at, h, 2.5) : stake(at, a, h, 2.5); } const M = side === 'L' ? (a, h) => P(a, at, h) : (a, h) => P(at, a, h); for (const h of [5, 11]) pen([M(a0, h - 1), M(a1, h - 1)], '#dcc590', 1.2); };
     if (!fore) { run('L', -E, E, -E); run('R', -E, E, -E); return; }
     run('R', -E, E, E); run('L', -E, -gap - 0.12, E); run('L', gap + 0.12, E, E); gatePosts(gap, 25, era, team); return;
   }
-  if (stock) {
-    const o = { mh: 5, step: 0.32 }, t = 0.2, h = 14;
-    if (!fore) { rampart('L', -E, E, -E + t, t, h, S, { ...o, edge: 'far' }); rampart('R', -E, E, -E + t, t, h, S, { ...o, edge: 'far' }); return; }
-    rampart('R', -E, E, E, t, h, S, o); rampart('L', -E, -gap - 0.1, E, t, h, S, o); rampart('L', gap + 0.1, E, E, t, h, S, o); gatePosts(gap, 25, era, team); return;
-  }
-  const low = (side, a0, a1, at) => {
+  if (era >= 4) { stoneYard(era, fore, stock, team, gap); return; }
+  const c = era === 2 ? LOGS : PLANK, low = (side, a0, a1, at) => {
     const M = (a, h) => side === 'L' ? P(a, at, h) : P(at, a, h), n = Math.max(1, Math.round((a1 - a0) / 0.42));
-    if (era < 4) { const c = era === 2 ? LOGS : PLANK; for (const h of [3, 7]) beam([M(a0, h), M(a1, h)], 1.7, tone(c, 1.12)); for (let i = 0; i <= n; i++) beam([M(lerp(a0, a1, i / n), 0), M(lerp(a0, a1, i / n), 9.4)], 2.4, c); return; }
-    if (side === 'L') { block(a0, at - 0.12, a1 - a0, 0.12, 0, 6, S); block(a0 - 0.02, at - 0.14, a1 - a0 + 0.04, 0.16, 6, 1.8, tone(S, 1.14)); } else { block(at - 0.12, a0, 0.12, a1 - a0, 0, 6, S); block(at - 0.14, a0 - 0.02, 0.16, a1 - a0 + 0.04, 6, 1.8, tone(S, 1.14)); }
+    for (const h of [3, 7]) beam([M(a0, h), M(a1, h)], 1.7, tone(c, 1.12)); for (let i = 0; i <= n; i++) beam([M(lerp(a0, a1, i / n), 0), M(lerp(a0, a1, i / n), 9.4)], 2.4, c);
   };
   if (!fore) { low('L', -E, E, -E); low('R', -E, E, -E); return; }
   low('R', -E, E, E); low('L', -E, -gap, E); low('L', gap, E, E); gatePosts(gap, 15, era, team);
+}
+// Muro de pedra: cada lance morre num pilarete de quina, então nunca há emenda de muro com muro
+function stoneYard(era, fore, stock, team, gap) {
+  const S = stoneOf(era), t = stock ? 0.2 : 0.12, q = stock ? 0.15 : 0.11, c = E - t / 2, h = stock ? 14 : 6, e = c - q, g = gap + 0.09;
+  const post = (x, y) => { const k = stock ? 23 : 10; block(x - q, y - q, 2 * q, 2 * q, 0, k, S); if (stock) stones(face('L', x - q, x + q, y + q), 0, 2 * q * 35, 0, k, { row: 5, block: 8 }); block(x - q - 0.025, y - q - 0.025, 2 * q + 0.05, 2 * q + 0.05, k, 2, tone(S, 1.14)); };
+  const run = (side, a0, a1, at) => {
+    if (stock) { rampart(side, a0, a1, at + t / 2, t, h, S, { mh: 5, step: 0.32, edge: at < 0 ? 'far' : 'near' }); return; }
+    const w = a1 - a0, u = t + 0.04; side === 'L' ? block(a0, at - t / 2, w, t, 0, h, S) : block(at - t / 2, a0, t, w, 0, h, S); side === 'L' ? block(a0, at - u / 2, w, u, h, 1.8, tone(S, 1.14)) : block(at - u / 2, a0, u, w, h, 1.8, tone(S, 1.14));
+  };
+  if (!fore) { post(-c, -c); run('L', -e, e, -c); run('R', -e, e, -c); return; }
+  post(c, -c); post(-c, c); run('R', -e, e, c); run('L', -e, -g, c); run('L', g, e, c); gatePosts(gap, stock ? 25 : 15, era, team); post(c, c);
 }
 function gatePosts(g, h, era, team) {
   const S = stoneOf(era);
   for (const x of [-g, g]) {
     if (era < 4) { beam([P(x, E, 0), P(x, E, h)], 3.6, LOGS); const p = P(x, E, h); oval(p[0], p[1], 2.2, 1.5, tone(LOGS, 1.35), 1.1); }
-    else { block(x - 0.09, E - 0.14, 0.18, 0.18, 0, h, S); block(x - 0.11, E - 0.16, 0.22, 0.22, h, 2, tone(S, 1.14)); const p = P(x, E - 0.05, h + 4.4); ball(p, 2, era === 5 ? GOLD : '#c6ccd3'); }
+    else { const c = E - (h > 20 ? 0.1 : 0.06), q = h > 20 ? 0.12 : 0.1; block(x - q, c - q, 2 * q, 2 * q, 0, h, S); block(x - q - 0.02, c - q - 0.02, 2 * q + 0.04, 2 * q + 0.04, h, 2, tone(S, 1.14)); const p = P(x, c, h + 4.4); ball(p, 2, era === 5 ? GOLD : '#c6ccd3'); }
   }
   if (h > 20 && era < 4) { beam([P(-g - 0.1, E, h - 3), P(g + 0.1, E, h - 3)], 3, tone(LOGS, 1.1)); }
 }
@@ -202,8 +208,8 @@ function store(x0, y0, era) {
   const w = 0.78, d = 0.72, h = 17, c = era < 4 ? LOGS : tone(stoneOf(era), 1.05), x1 = x0 + w, y1 = y0 + d;
   const leg = (x, y) => era < 4 ? beam([P(x, y, 0), P(x, y, h)], 2.6, c) : lathe(x, y, [[0, 0.06], [2, 0.045], [h - 2, 0.04], [h, 0.06]], c, null, 1.4);
   leg(x1, y0); leg(x0, y1); barrel(x0 + 0.2, y0 + 0.24, 0.72); crate(x0 + 0.38, y0 + 0.1, 0.26, 8); crate(x0 + 0.42, y0 + 0.14, 0.18, 6, 8); sackAt(x0 + 0.26, y0 + 0.6, 0.72); sackAt(x0 + 0.52, y0 + 0.6, 0.72);
-  const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H: 12, over: 0.1, sag: 0.8, up: 1, c: roofOf(era), thick: 2.4, board: boardOf(era), kind: { size: 5, row: 4.2 }, gable: { c: wallOf(era), paint: G => { if (era === 2) for (let s = -14; s <= 14; s += 4) pen([G(s, h - 2), G(s, h + 12)], 'rgba(44,22,12,.5)', 0.8); } } });
-  leg(x1, y1); return rf;
+  leg(x1, y1);   // antes do telhado: o beiral passa na frente do alto dele
+  gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H: 12, over: 0.1, sag: 0.8, up: 1, c: roofOf(era), thick: 2.4, board: boardOf(era), kind: { size: 5, row: 4.2 }, gable: { c: wallOf(era), paint: G => { if (era === 2) for (let s = -14; s <= 14; s += 4) pen([G(s, h - 2), G(s, h + 12)], 'rgba(44,22,12,.5)', 0.8); } } });
 }
 function well(x, y, era) {
   const S = era < 4 ? WARM : stoneOf(era);
