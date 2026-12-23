@@ -252,9 +252,9 @@ const HABITAT = {
   },
   // Pantera: árvore seca com a carne pendurada e um estrado alto
   tamepanther() {
-    const B = '#6d5140', Q = (u, h) => { const p = P(1.44, 0.14, h); return [p[0] + u, p[1]]; }, limb = (pts, w) => { ctx.lineJoin = ctx.lineCap = 'round'; pen(pts, OUT, w + 2); pen(pts, B, w); pen(pts.map(p => [p[0] - w * 0.22, p[1]]), tone(B, 1.25), w * 0.25); };
+    const B = '#6d5140', Q = (u, h) => { const p = P(1.34, -0.02, h); return [p[0] + u, p[1]]; }, limb = (pts, w) => { ctx.lineJoin = ctx.lineCap = 'round'; pen(pts, OUT, w + 2); pen(pts, B, w); pen(pts.map(p => [p[0] - w * 0.22, p[1]]), tone(B, 1.25), w * 0.25); };
     limb([Q(0, 18), Q(8, 25), Q(15, 26)], 2.6); limb([Q(0, 24), Q(-6, 31), Q(-7, 38)], 2.2); limb([Q(7, 25), Q(9, 33)], 1.5); limb([Q(0, 0), Q(0.6, 12), Q(-0.6, 24), Q(-2, 36)], 4.6);
-    const r = Q(12.6, 25.4), m = Q(12.6, 15.6); pen([r, m], '#dcc590', 1.1); oval(m[0], m[1] + 1.6, 2.7, 3.8, '#a63a30', 1.2); oval(m[0] - 0.8, m[1] + 0.6, 0.9, 1.4, '#e28a78');
+    const r = Q(12.6, 25.4), m = Q(12.6, 17.6); pen([r, m], '#dcc590', 1.1); oval(m[0], m[1] + 1.6, 2.7, 3.8, '#a63a30', 1.2); oval(m[0] - 0.8, m[1] + 0.6, 0.9, 1.4, '#e28a78');
     for (const [x, y] of [[0.2, 1.1], [0.78, 0.72], [0.78, 1.1]]) beam([P(x, y, 0), P(x, y, 7)], 2, BEAM);
     for (const M of [face('R', 0.66, 1.16, 0.84), face('L', 0.14, 0.84, 1.16)]) wallFace(M, 7, 9.4, '#a97b4a', () => {}, 1.4);
     shape([P(0.14, 0.66, 9.4), P(0.84, 0.66, 9.4), P(0.84, 1.16, 9.4), P(0.14, 1.16, 9.4)], '#c49259', () => { for (const t of [0.79, 0.91, 1.03]) pen([P(0.14, t, 9.4), P(0.84, t, 9.4)], 'rgba(60,32,16,.5)', 0.8); }, 1.5);
