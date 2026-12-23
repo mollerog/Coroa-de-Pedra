@@ -14,6 +14,7 @@ import { beam, lerp, oval, pen, round, shape, tone, trace } from './build-kit.js
 
 const PI = Math.PI, TAU = PI * 2, INK = '#17231a', BARK = '#7a5232';
 let R = Math.random;
+export const seedTrees = s => { R = rng(s); };   // quem usa `crown` fora daqui escolhe a semente
 const some = (a, b) => a + (b - a) * R();
 
 export function drawTreeArt(species, v) {
@@ -56,7 +57,7 @@ function lump(x, y, r, k, thorny) {   // massa de borda recortada em folhas (tho
   }
   return p;
 }
-function crown(list, c, { leaf = 1.5, dense = 1.5, thorny = false } = {}) {
+export function crown(list, c, { leaf = 1.5, dense = 1.5, thorny = false } = {}) {
   const xs = list.flatMap(b => [b[0] - b[2], b[0] + b[2]]), ys = list.flatMap(b => [b[1] - b[2], b[1] + b[2]]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const all = list.map(([x, y, r, k = 1]) => [x, y, r, k, lump(x, y, r, k, thorny)]).sort((a, b) => a[1] - b[1]);

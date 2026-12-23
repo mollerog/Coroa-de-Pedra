@@ -12,6 +12,7 @@ import { drawCached } from './cache.js';
 import { shade } from './palette.js';
 import { rng } from './materials.js';
 import { treeKind, treeShape, goldStage } from './flora.js';
+import { drawBerryArt, drawFishArt, drawGoldArt, drawStoneArt } from './res-art.js';
 import { drawTreeArt } from './trees-art.js';
 import { drawCarcass } from './fauna-art.js';
 import { ART, drawShip } from './ships-art.js';
@@ -39,23 +40,24 @@ export function drawResource(r) {
   const [sx, sy] = worldToScreen(r.x + 0.5, r.y + 0.5);
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
   if (r.type === 'tree') { const k = treeKind(r); if (r.look) drawOldTree(r); else drawTreeArt(k.species, k.v); }
-  if (r.type === 'gold') drawGoldMine(r);
-  if (r.type === 'stone') drawStoneMine(r);
-  if (r.type === 'berry') drawBerryBush(r);
-  if (r.type === 'fish') drawFish(r);
+  if (r.look) { const old = { gold: drawGoldMine, stone: drawStoneMine, berry: drawBerryBush, fish: drawFish }[r.type]; if (old) old(r); }   // só no Debug vitrine
+  else if (r.type === 'gold') drawGoldArt(goldStage(r.amount), (r.x + r.y) & 1);
+  else if (r.type === 'stone') drawStoneArt(goldStage(r.amount), (r.x + r.y) & 1);
+  else if (r.type === 'berry') drawBerryArt(berryClusters(r), (r.x * 3 + r.y) % 2);
+  else if (r.type === 'fish') drawFishArt(r, G.time);
   if (r.type === 'carcass') drawCarcass(r);
   ctx.restore();
 }
 
 // Com cache: uma imagem por variação (árvore: espécie × 4; ouro: forma × estágio;
 // frutas: quantos cachos sobram). Todas as árvores iguais usam a mesma imagem.
-const RES_BOX = { tree: [36, 72, 36, 12], gold: [22, 30, 22, 10], stone: [22, 30, 22, 10], berry: [18, 24, 18, 9] };
+const RES_BOX = { tree: [36, 72, 36, 12], gold: [24, 34, 24, 12], stone: [24, 34, 24, 13], berry: [21, 28, 21, 10] };
 export function drawResourceCached(r) {
   if (!style.cache || r.type === 'fish' || r.type === 'carcass') return drawResource(r);   // cardume se mexe e carcaça estraga: fora do cache
-  let v = '';
-  if (r.type === 'tree') { const k = treeKind(r); v = (r.look || '') + k.species + k.v; }
-  else if (r.type === 'gold' || r.type === 'stone') v = ((r.x + r.y) & 1) + '' + goldStage(r.amount);
-  else if (r.type === 'berry') v = berryClusters(r) + '' + ((r.x * 3 + r.y) % 2);
+  let v = r.look || '';
+  if (r.type === 'tree') { const k = treeKind(r); v += k.species + k.v; }
+  else if (r.type === 'gold' || r.type === 'stone') v += ((r.x + r.y) & 1) + '' + goldStage(r.amount);
+  else if (r.type === 'berry') v += berryClusters(r) + '' + ((r.x * 3 + r.y) % 2);
   drawCached('res|' + r.type + v, 'r', worldToScreen(r.x + 0.5, r.y + 0.5), RES_BOX[r.type], () => drawResource(r), undefined, r.type === 'tree');
 }
 
@@ -201,6 +203,7 @@ export function drawStump(g, x, y, k = 1) {
   g.restore();
 }
 
+// Ouro, pedra, frutas e cardume até a v0.114.0 (os atuais: res-art.js); só no Debug vitrine
 // Jazida de ouro: rocha quente (ocre-marrom, nunca o cinza das pedras de enfeite)
 // com faces, veios e pepitas. Vai diminuindo com o estágio (flora.goldStage).
 function drawGoldMine(r) {
