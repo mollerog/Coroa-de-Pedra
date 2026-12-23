@@ -177,20 +177,21 @@ function portico({ b, team, dark, clock }) {
   pad(0.95, '#a3997c', 0.36, 1.2); pad(0.89, '#c9bd9c', 0.33); const S = HONEY, F = tone(S, 1.18), x0 = -0.82, x1 = 0.82, y0 = -0.82, y1 = 0.14, h = 39, H = 20; front(b, x0, y0, x1, y1, h);
   const [L, Rr] = body(x0, x1, y0, y1, 0, h, S, M => { stones(M, 0, M.len, 0, h); pen([M(0, 3.4), M(M.len, 3.4)], F, 2); pen([M(0, 22), M(M.len, 22)], GOLD, 1.5); }, 7), m = L.len / 2;
   for (const t of [0.27, 0.73]) { shelves(Rr, Rr.len * t, 7.4, 7, 18.4, F); windowAt(Rr, Rr.len * t, 5, 25.4, 32, { frame: F, glass: '#3a5fa6' }); }
-  for (const k of [-1, 1]) { shelves(L, m + k * 22.6, 7.2, 7, 18.4, F); windowAt(L, m + k * 22.6, 5, 24.4, 30, { frame: F, glass: '#3a5fa6' }); }
+  { const s = m + 22.6; shelves(L, s, 7.2, 7, 18.4, F); windowAt(L, s, 5, 24.4, 30, { frame: F, glass: '#3a5fa6' }); }   // do outro lado a varanda cobre a parede
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.12, sag: 1, up: 1.4, c: SLATE, thick: 2.7, board: '#8a6b3c', kind: { size: 5.6, row: 4.6 }, gable: gableOf(5, h, H, 18, G => { const p = G(-1, h + 5.4); oval(p[0], p[1], 2.4, 2.9, F, 1); oval(p[0], p[1], 1.4, 1.7, '#3a5fa6'); }) }); ridge(rf, tone(SLATE, 1.2), 2.4);
   for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.8);
   // lanterna de vidro na cumeeira, para a luz da sala de leitura
   const hr = h + H - 1, bm = (y0 + y1) / 2; saddle('x', 0, bm, 0.17, hr, 6, hr + 15.4, S, (M, k) => { shape([M(-k + 1.6, hr + 2.6), M(k - 1.6, hr + 2.6), M(k - 1.6, hr + 12.4), M(-k + 1.6, hr + 12.4)], '#f7d987', () => { for (const s of [-k / 3, k / 3]) pen([M(s, hr), M(s, hr + 13)], '#8a6b3c', 0.9); pen([M(-k, hr + 7), M(k, hr + 7)], '#8a6b3c', 0.8); }, 1); });
   const t = hip(0.24, hr + 17, 12, SLATE, { x: 0, y: bm, trim: GOLD, size: 4.4, row: 3.6 }); pennant([t[0], t[1] + 1.5], 11, 14, team, dark, true, clock); ball([t[0], t[1] + 0.4], 1.7);
-  // pórtico: degraus, porta ao fundo, quatro colunas e frontão com o livro dourado
-  const w = 0.44, y2 = 0.54, b0 = 6, ch = 27; block(-w - 0.05, y1, 2 * w + 0.1, y2 - y1 + 0.05, 0, 6, tone(S, 1.04)); for (let i = 0; i < 2; i++) block(-0.3, y2 + 0.05, 0.6, 0.2 - i * 0.1, 2 * i, 2, tone(S, 1.08));
-  // a parede da porta avança até quase as colunas: se ficasse recuada, a porta aparecia fora do vão do meio
-  const yv = y2 - 0.055, vw = w - 0.03, [V] = body(-vw, vw, y1, yv, b0, b0 + ch, S, M => { stones(M, 0, M.len, b0, b0 + ch); under(M, 0, M.len, b0 + ch, 5, 0.34); }, 0);
-  const D = (s, y) => V(s, y + b0); D.side = 'L'; gateAt(D, V.len / 2 - 0.5, 7.8, 15, { stone: S, wood: '#7d4a2a', trim: GOLD });
+  // varanda aberta: piso, porta na parede da casa, quatro colunas e frontão com o livro dourado
+  const w = 0.47, y2 = 0.45, b0 = 6, ch = 29; block(-w - 0.05, y1, 2 * w + 0.1, y2 - y1 + 0.05, 0, 6, tone(S, 1.04)); for (let i = 0; i < 2; i++) block(-0.3, y2 + 0.05, 0.6, 0.2 - i * 0.1, 2 * i, 2, tone(S, 1.08));
+  // a porta fica no fundo, um pouco para o lado de quem olha: no meio exato da parede, a coluna a taparia
+  const D = (s, y) => L(s, y + b0), ds = m - 0.23 * EDGE_PX; D.side = 'L'; gateAt(D, ds, 7.8, 13.4, { stone: S, wood: '#7d4a2a', trim: GOLD });
+  const sh = m + w * EDGE_PX; shape([D(m - w * EDGE_PX, 0), D(sh, 0), D(sh, ch), D(m - w * EDGE_PX, ch)], 'rgba(42,27,19,.26)', null, 0);
+  shape([P(-w, y1, b0), P(w, y1, b0), P(w, y1 + 0.14, b0), P(-w, y1 + 0.14, b0)], 'rgba(42,27,19,.2)', null, 0);
   const col = (x, y) => lathe(x, y, [[b0, 0.056], [b0 + 1.8, 0.046], [b0 + ch - 2.4, 0.038], [b0 + ch, 0.06]], F, null, 1.5);
-  for (const x of [-0.4, -0.235, 0.235, 0.4]) col(x, y2 - 0.02);
-  const e0 = b0 + ch, e1 = e0 + 5; body(-w - 0.03, w + 0.03, y1 + 0.13, y2 + 0.02, e0, e1, S, M => pen([M(0, e0 + 2.2), M(M.len, e0 + 2.2)], GOLD, 1.5), 0);
+  for (const x of [-0.43, -0.3, 0.3, 0.43]) col(x, y2 - 0.02);
+  const e0 = b0 + ch, e1 = e0 + 4; body(-w - 0.03, w + 0.03, y1 + 0.13, y2 + 0.02, e0, e1, S, M => pen([M(0, e0 + 1.9), M(M.len, e0 + 1.9)], GOLD, 1.5), 0);
   const pr = gableRoof({ axis: 'y', a0: y1, a1: y2 + 0.02, b0: -w - 0.03, b1: w + 0.03, h: e1, H: 15, over: 0.02, sag: 0.2, up: 0.4, into: rf.at, c: SLATE, thick: 2.4, board: F, kind: { size: 5, row: 4.2 }, gable: { c: S, paint: G => book(G, -0.6, e1 + 4.2, 0.74, GOLD) } }); ridge(pr, tone(SLATE, 1.2), 2.1); ball([pr.tip[0], pr.tip[1] - 1.4], 1.7);
   desk(-0.92, 0.48, 5); pile(0.72, 0.68, 0, 3, 1); bush(...P(0.8, 0.4), 3);
 }
