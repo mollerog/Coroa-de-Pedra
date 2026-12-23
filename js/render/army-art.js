@@ -6,7 +6,7 @@
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lit, near, oval, pen, pennant, scene, shape, slit, soil, stones, tone, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lit, near, oval, pen, pennant, scene, shape, slit, soil, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, barnDoor, door, footing, front, kit, lash, planks, ridge, timber } from './homes-art.js';
 import { ring, roofOf } from './works-art.js';
 import { paving, stoneOf } from './trade-art.js';
@@ -49,34 +49,47 @@ function barracks({ b, team, dark, clock }, era) {
   wallFace(Rr, 0, h, S2, () => { dress(Rr, h, era, 3); under(Rr, 0, Rr.len, h, 6, 0.34); });
   for (const t of [1 / 6, 0.5, 5 / 6]) { windowAt(Rr, Rr.len * t, 5, 9, 16, W); if (era === 5) windowAt(Rr, Rr.len * t, 5, 23, 30, W); }
   wallFace(L, 0, h, S2, () => { dress(L, h, era, 8); under(L, 0, L.len, h, 8, 0.36); });
-  for (const k of [-1, 1]) {   // de cada lado do pórtico: janela e escudo ou estandarte (na Era V o estandarte fica na torrinha)
-    windowAt(L, m + k * (era === 5 ? 25 : 25), era === 5 ? 4.6 : 5.4, 9, 16, W); if (era === 5) windowAt(L, m + k * 25, 4.6, 23, 30, W);
-    if (era < 4) shield(L, m + k * 35.4, 12.5, 4.2, team); else if (era === 4) cloth(L, m + k * 35, 20.5, 7.4, 14, team, dark);
+  for (const k of [-1, 1]) {   // de cada lado do pórtico: janela e escudo ou estandarte (na Era V, as torres levam o estandarte e a janela fica na ala)
+    if (era === 5) { for (const y of [9, 22]) windowAt(L, m + k * 38.4, 3.8, y, y + 7, W); continue; }
+    windowAt(L, m + k * 25, 5.4, 9, 16, W);
+    if (era < 4) shield(L, m + k * 35.4, 12.5, 4.2, team); else cloth(L, m + k * 35, 20.5, 7.4, 14, team, dark);
   }
+  if (era === 5) { gateAt(L, m - 0.6, 9, 15.5, { stone: S, wood: '#7d4a2a', trim: GOLD }); windowAt(L, m - 0.6, 4.8, 23, 30, W); }
   if (era === 2) footing(x0, x1, y0, y1, 13);
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.15, sag: era === 2 ? 2 : 1.4, up: era === 2 ? 3 : 2, c: roofOf(era), thick: 2.8, board: boardOf(era), kind: { size: 5.8, row: 4.8 }, gable: gableOf(era, h, H, 24) });
   crest(rf, era, team);
+  // Era V: duas torres de portaria saindo da parede, uma de cada lado do portão
+  if (era === 5) for (const x of [-0.62, 0.62]) turret(x, y1, h, rf.at, team, dark); else porch(b, era, y1, h, rf, team);
+  if (era < 4) pennant([rf.ridge[8][0], rf.ridge[8][1]], 14, 18, team, dark, false, clock);
+  spears(-1.18, -0.54, 1.1, era); post(0.88, 1.14, team, era);
+}
+// Pórtico das Eras II a IV
+function porch(b, era, y1, h, rf, team) {
+  const W = glassOf(era), S = stoneOf(era), S2 = wallOf(era);
   // pórtico no meio, com a porta: nasce da parede e do telhado grande
   const px = 0.27, py = y1 + 0.18, ph = h - 1, pH = 14, gh = ph - 7.5, F = face('L', -px, px, py), G = face('R', y1, py, px);
   wallFace(G, 0, gh, S2, () => { dress(G, gh, era, 1); under(G, 0, G.len, gh, 5, 0.34); });   // o lado para embaixo do beiral grande
   wallFace(F, 0, ph, S2, () => dress(F, ph, era, 2));
-  if (era >= 4) { gateAt(F, F.len / 2, 10.5, 17, { stone: S, wood: '#7d4a2a', trim: era === 5 ? GOLD : undefined }); if (era === 5) windowAt(F, F.len / 2, 5.4, 25, 33, W); } else door(F, F.len / 2, 11, 17, { frame: tone(BEAM, 1.1), trim: era === 3 ? team : undefined });
+  if (era >= 4) { gateAt(F, F.len / 2, 10.5, 17, { stone: S, wood: '#7d4a2a' }); } else door(F, F.len / 2, 11, 17, { frame: tone(BEAM, 1.1), trim: era === 3 ? team : undefined });
   const pr = gableRoof({ axis: 'y', a0: y1, a1: py, b0: -px, b1: px, h: ph, H: pH, over: 0.09, sag: 0.4, up: 0.8, into: rf.at, both: true, c: roofOf(era), thick: 2.4, board: boardOf(era), kind: { size: 5, row: 4.2 },
     gable: gableOf(era, ph, pH, 11, K => { if (era === 4) { const p = K(0, ph + 4.6); oval(p[0], p[1], 2.6, 3, tone(S, 1.2), 1); oval(p[0], p[1], 1.4, 1.7, '#2b3350'); } }) });
   if (era === 2) ridge(pr, team, 2.6); else { ridge(pr, tone(roofOf(era), 1.18), 2.2); ball([pr.tip[0], pr.tip[1] - 1.4], 1.6, era === 4 ? '#c6ccd3' : GOLD); }
-  if (era === 5) for (const x of [x0, x1]) turret(x, y1, h, team, dark);
-  if (era < 4) pennant([rf.ridge[8][0], rf.ridge[8][1]], 14, 18, team, dark, false, clock);
-  spears(-1.18, -0.54, 1.1, era); post(0.96, 1.06, team, era);
 }
-// Torre do canto na Era V: a parede e o telhado encostam nela (sombra no encontro), com o mesmo rodapé e a mesma cornija da casa
-function turret(x, y, h, team, dark) {
-  const r = 0.24, top = h + 17, w = r * EDGE_PX * 1.262, [cx, cy] = P(x, y), S = HONEY, k = tone(S, 1.2);
-  for (const [a, q] of [[7, 0.13], [3.5, 0.2]]) for (const d of x > 0 ? [-1, 1] : [Math.sign(P(1, 0)[0])]) pen([[cx + d * w, cy - 2], [cx + d * w, cy - h - 6]], `rgba(40,24,20,${q})`, a);
-  const M = lathe(x, y, [[0, r * 1.05], [3.4, r * 1.05], [3.8, r], [top - 8, r], [top - 4, r * 1.14], [top, r * 1.14]], S, m => {
-    stones(m, -m.a, m.a, 4, top - 8); ring(m, 3.4, k, 2); ring(m, h, k, 2.2); ring(m, h - 1.6, 'rgba(60,40,30,.35)', 0.8); ring(m, top - 4, GOLD, 1.2); under(m, -m.a, m.a, top, 4, 0.3);
+// Torre da Era V, metade dentro da parede: a parede, o beiral e o telhado passam na frente dela do lado de trás
+function turret(X, y1, h, at, team, dark) {
+  const r = 0.2, Y = y1 + 0.05, top = h + 21, over = 0.15, f = Math.sign(P(1, 0)[0]), k = tone(HONEY, 1.2), x = y => X + Math.sqrt(Math.max(0, r * r - (y - Y) ** 2));
+  const a = P(x(y1), y1), e = P(x(y1 + over), y1 + over, h - 3), line = [];
+  for (let i = 0; i <= 12; i++) {   // encontro com o telhado: da ponta do beiral até a lateral da torre
+    const y = lerp(y1 + over, Y - r * Math.SQRT1_2, i / 12); let lo = h - 3, hi = h + 30; for (let n = 0; n < 14; n++) { const q = (lo + hi) / 2; at(q) > y ? lo = q : hi = q; } line.push(P(x(y), y, lo));
+  }
+  const u = P(x(y1), y1 + over, h - 5.8), seam = [a, [a[0], u[1]], [e[0], e[1] + 2.8], e, ...line], z = seam[seam.length - 1];
+  const [cx, cy] = P(X, Y), w = r * EDGE_PX * 1.262; for (const [t, q] of [[6, 0.13], [3, 0.18]]) { pen([[cx - f * w, cy], [cx - f * w, cy - h - 8]], `rgba(40,24,20,${q})`, t); pen([...seam, [z[0], z[1] - 4]], `rgba(40,24,20,${q})`, t + 2); }
+  ctx.save(); trace([...seam, [z[0] + 12 * f, z[1]], [z[0] + 12 * f, z[1] - 90], [a[0] - 90 * f, z[1] - 90], [a[0] - 90 * f, a[1] + 40], [a[0], a[1] + 40]]); ctx.clip();
+  const M = lathe(X, Y, [[0, r * 1.05], [3.4, r * 1.05], [3.8, r], [top - 7, r], [top - 4, r * 1.16], [top, r * 1.16]], HONEY, m => {
+    stones(m, -m.a, m.a, 4, top - 7); ring(m, 3.4, k, 2); ring(m, h + 3, k, 2); ring(m, top - 4, GOLD, 1.2); under(m, -m.a, m.a, top, 4, 0.3);
   });
-  windowAt(M, 0, 5, h + 3, h + 9.5, glassOf(5)); cloth(M, 0, h - 5, 7.4, 18, team, dark, true); slit(M, 0, 9, 6);
-  ball(cone(x, y, r * 1.14, top, 22, roofOf(5), { size: 5.4, row: 4.6, rim: GOLD }), 1.8, GOLD);
+  windowAt(M, 0, 4.8, h + 7, h + 14, glassOf(5)); cloth(M, 0, h - 9.5, 5.6, 16, team, dark, true);
+  ball(cone(X, Y, r * 1.16, top, 21, roofOf(5), { size: 5.2, row: 4.4, rim: GOLD }), 1.7, GOLD); ctx.restore(); pen(seam, OUT, 1.5);
 }
 // Cavalete com lanças em pé
 function spears(x0, x1, y, era) {
