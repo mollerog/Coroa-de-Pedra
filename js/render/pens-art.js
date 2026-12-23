@@ -189,10 +189,10 @@ const AR = 1.74, RING = (() => {
   const turn = (cx, cy, q, a0, a1) => { for (let i = 0; i <= 14; i++) { const a = lerp(a0, a1, i / 14); add(cx + q * Math.cos(a), cy + q * Math.sin(a), a); } };
   side(-AR, -0.74, -AR, k, Math.PI); turn(-k, k, r, Math.PI, Math.PI / 2); side(-k, AR, k, AR, Math.PI / 2); turn(k, k, r, Math.PI / 2, 0); side(AR, k, AR, -1.02, 0); add(AR, -1.1, 0);
   return out;
-})(), isFront = p => p[2] + p[3] > 0.02, GAP = 0.56;
+})(), isFront = p => p[2] + p[3] > 0.02, GAP = 0.58;
 // Um trecho do muro curvo: a face (de fora na frente, de dentro no fundo), o topo e as pontas
 function curved(pts, S, h) {
-  const t = 0.075, fr = isFront(pts[pts.length >> 1]), at = (p, d, y) => P(p[0] + p[2] * d, p[1] + p[3] * d, y), d = fr ? t : -t, line = (q, y) => pts.map(p => at(p, q, y));
+  const t = 0.115, fr = isFront(pts[pts.length >> 1]), at = (p, d, y) => P(p[0] + p[2] * d, p[1] + p[3] * d, y), d = fr ? t : -t, line = (q, y) => pts.map(p => at(p, q, y));
   shape(line(d, 0).concat(line(d, h).reverse()), S, () => {
     for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i], v = P(p[2] + q[2], p[3] + q[3])[0] / 90 * (fr ? 1 : -1); trace([at(p, d, 0), at(q, d, 0), at(q, d, h), at(p, d, h)]); ctx.fillStyle = ctx.strokeStyle = tone(S, lerp(1.04, 0.66, Math.max(0, Math.min(1, 0.5 + v / 2)))); ctx.lineWidth = 0.6; ctx.fill(); ctx.stroke(); }
     if (!near) return; for (const y of [h / 3, h * 2 / 3]) pen(line(d, y), 'rgba(42,27,19,.26)', 0.7);
@@ -213,8 +213,8 @@ function beasts(o, era) {
   curved(RING.filter(p => !isFront(p)), S, 10);
   // poste com corrente e a carne
   stump(-0.3, -0.12, 13, 3.8, '#7a5334'); { const a = P(-0.26, -0.04, 9), c = P(-0.62, 0.3, 0), m = [(a[0] + c[0]) / 2, c[1] - 1]; ctx.setLineDash([2, 1.4]); pen([a, m, c], '#6d737c', 1.5); ctx.setLineDash([]); oval(a[0], a[1], 1.6, 1.6, '#8b919b', 0.9); }
-  trough(1.2, -0.16, 0.3, 0.5, 5, era === 5 ? S : '#8f6238', '#5a2a22', era === 5);
-  for (const [x, y, c] of [[1.32, -0.02, '#a63a30'], [1.37, 0.16, '#b8493c']]) { const p = P(x, y, 6.4); oval(p[0], p[1], 5, 3.2, c, 1.3); oval(p[0] - 1.4, p[1] - 0.9, 2, 1, '#e28a78'); beam([[p[0] + 4, p[1] - 0.6], [p[0] + 7.4, p[1] - 2.6]], 1.3, '#f1e8d2'); }
+  trough(0.8, -0.5, 0.3, 0.5, 5, era === 5 ? S : '#8f6238', '#5a2a22', era === 5);
+  for (const [x, y, c] of [[0.92, -0.36, '#a63a30'], [0.97, -0.18, '#b8493c']]) { const p = P(x, y, 6.4); oval(p[0], p[1], 5, 3.2, c, 1.3); oval(p[0] - 1.4, p[1] - 0.9, 2, 1, '#e28a78'); beam([[p[0] + 4, p[1] - 0.6], [p[0] + 7.4, p[1] - 2.6]], 1.3, '#f1e8d2'); }
 }
 // Jaula: arco gradeado com um par de olhos no escuro
 function cage(M, s, w, h, S, trim, eyes) {
@@ -256,10 +256,13 @@ function palaceDen(o, S) {
 // Frente da arena: o muro curvo dos dois lados do portão de ferro
 function arenaFront({ team, dark, clock }, era) {
   const S = stoneOf(era), rich = era === 5, f = RING.filter(isFront), gate = p => p[3] > 0.99 && Math.abs(p[0]) < GAP, i = f.findIndex(gate), j = f.length - 1 - [...f].reverse().findIndex(gate);
-  const end = x => [x, AR, 0, 1]; curved([...f.slice(0, i), end(-GAP)], S, 10);
-  const A = (x, h) => P(x, AR, h), top = x => 16 + 5 * Math.cos(x / GAP * Math.PI / 2);
-  for (let k = -4; k <= 4; k++) { const x = k * 0.096; beam([A(x, 0.6), A(x, top(x))], 1.2, IRON); const p = A(x, top(x) + 1); shape([[p[0] - 1.5, p[1] + 1.6], [p[0], p[1] - 2.2], [p[0] + 1.5, p[1] + 1.6]], rich ? GOLD : '#565b66', null, 0.8); }
-  for (const h of [3.4, 12.4]) beam([A(-GAP + 0.12, h), A(GAP - 0.12, h)], 1.5, IRON);
-  for (const x of [-GAP, GAP]) { plinth(x, AR, 0.14, 24, S, rich ? GOLD : '#c6ccd3'); const M = face('L', x - 0.14, x + 0.14, AR + 0.14); cloth(M, M.len / 2, 21, 6, 13, team, dark, rich); }
-  curved([end(GAP + 0.14), ...f.slice(j + 1).filter(p => p[0] > GAP + 0.16)], S, 10);   // sai do pilar para cá: por cima dele
+  const end = x => [x, AR, 0, 1]; curved([RING[RING.indexOf(f[0]) - 1], ...f.slice(0, i), end(-GAP)], S, 10);   // começa no último ponto do fundo: sem fresta na emenda
+  // portão de duas folhas, de face a face dos pilares, sobre uma soleira de pedra
+  const e = GAP - 0.16, A = (x, h) => P(x, AR, h), top = x => 15 + 4.5 * Math.cos(x / e * Math.PI / 2);
+  const leaf = () => {
+    for (let k = -5; k <= 5; k++) { const x = k * e / 5.5; beam([A(x, 2.4), A(x, top(x))], 1.1, IRON); const p = A(x, top(x) + 1); shape([[p[0] - 1.4, p[1] + 1.6], [p[0], p[1] - 2.2], [p[0] + 1.4, p[1] + 1.6]], rich ? GOLD : '#565b66', null, 0.8); }
+    for (const h of [3.6, 12.6]) beam([A(-e, h), A(e, h)], 1.7, '#454953'); for (const x of [-e + 0.03, 0, e - 0.03]) beam([A(x, 2.2), A(x, x ? 15 : 19.6)], 1.9, '#454953');
+  };
+  for (const x of [-GAP, GAP]) { if (x > 0) { block(-e, AR - 0.13, 2 * e, 0.26, 0, 1.8, tone(S, 1.06)); leaf(); } plinth(x, AR, 0.16, 24, S, rich ? GOLD : '#c6ccd3'); const M = face('L', x - 0.16, x + 0.16, AR + 0.16); cloth(M, M.len / 2, 21, 6, 13, team, dark, rich); }
+  curved([end(GAP + 0.16), ...f.slice(j + 1).filter(p => p[0] > GAP + 0.18)], S, 10);   // sai do pilar para cá: por cima dele
 }
