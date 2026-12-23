@@ -1,11 +1,11 @@
 // =====================================================================
 // DOCA e POSTO AVANÇADO (Eras II a V), lote 3x3 (de -1,5 a 1,5 a partir do centro), com as peças de build-kit.js
-//   Doca: casa em terra, cais na beira e píer sobre a água. II abrigo de canoa · III casa de enxaimel com sótão de redes · IV armazém de dois arcos · V arcada com farol
+//   Doca: casa em terra, cais na beira e píer sobre a água. II abrigo de canoa · III casa de enxaimel com sótão · IV armazém de dois arcos · V casa do porto com farol
 //   Posto: casa de recebimento, depósito aberto e pátio cercado. II cabana de toras · III casa com varanda · IV casa de pedra com chaminé · V solar com oitão central
 // O píer aponta sempre para a água de verdade (dockSide): o espelho do prédio não muda isso.
 // =====================================================================
 import { ctx, track } from './draw.js';
-import { BEAM, GOLD, GRAY, LOGS, PLASTER, SLATE, WARM, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, face, gableRoof, gateAt, lathe, lerp, lid, log, near, oval, pen, pennant, rampart, scene, shape, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, LOGS, PLASTER, SLATE, WARM, P, R, arch, ball, barrel, beam, bush, cloth, cone, face, gableRoof, gateAt, lathe, lerp, lid, log, near, oval, pen, pennant, rampart, scene, shape, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, body, crate, door, kit, planks, ridge, sackAt } from './homes-art.js';
 import { ring, roofOf } from './works-art.js';
 import { block, paving, stoneOf } from './trade-art.js';
@@ -36,25 +36,21 @@ function slab(x0, x1, y0, y1, h, S) {
 }
 // Estaca inteiriça, da água (ou de `h0`) até a ponta serrada
 const pile = (x, y, h, w = 3.4, c = LOGS, h0 = 0) => { beam([P(x, y, h0), P(x, y, h)], w, c); const p = P(x, y, h); oval(p[0], p[1], w * 0.62, w * 0.42, tone(c, 1.35), 1.1); };
-const bollard = (x, y, h) => { lathe(x, y, [[h, 0.05], [h + 3, 0.04], [h + 4.6, 0.062]], '#5b5f69', null, 1.4); };
+// Pilar de pedra inteiriço, da água até o capitel
+const pillar = (x, y, h, S, h0 = 0) => { lathe(x, y, [[h0, 0.085], [h0 + 3, 0.07], [h - 2, 0.066], [h, 0.07]], tone(S, 0.94), M => { for (let k = h0 + 4; k < h - 1; k += 4) ring(M, k, 'rgba(42,27,19,.32)', 0.8); }, 1.6); lathe(x, y, [[h - 0.6, 0.095], [h + 1.6, 0.09]], tone(S, 1.16), null, 1.4); lid(x, y, 0.085, h + 1.6, tone(S, 1.26), 1); };
 
 function pier(era, o, back) {
-  const w = 0.42, a = back ? -3.2 : 1.45, e = back ? -1.45 : 3.2, tip = back ? a + 0.12 : e - 0.12, h = era >= 4 ? 5 : 4, S = stoneOf(era);
-  if (era < 4) {
-    // estacas por fora do tablado: as de lá antes dele, as de cá por cima da beira, todas da água até o alto
-    const g = w + 0.05, ys = [0.1, 0.5, 0.95].map(t => lerp(back ? e : a, back ? a : e, t)), foot = -4;
-    const put = (x, y, up) => { const q = P(x, y, foot); oval(q[0], q[1], 4.6, 2, 'rgba(210,236,244,.45)'); pile(x, y, h + up, 3.6, LOGS, foot); };
-    ys.sort((m, n) => m - n); for (const y of ys) put(-g, y, 7);
-    boards(-w, w, a, e, h, 'y');
-    for (const y of ys) { const flag = y === ys[back ? 0 : 2]; put(g, y, flag ? 11 : 7); if (flag) { const m = P(g, y, h + 11); pennant(m, 13, 15, o.team, o.dark, false, o.clock); } }
-    return;
+  const w = 0.42, a = back ? -3.2 : 1.45, e = back ? -1.45 : 3.2, h = era >= 4 ? 5 : 4, S = stoneOf(era), wood = era < 4;
+  // pilares por fora do tablado: os de lá antes dele, os de cá por cima da beira, todos inteiros da água até o alto
+  const g = w + 0.05, ys = [0.1, 0.5, 0.95].map(t => lerp(back ? e : a, back ? a : e, t)).sort((m, n) => m - n), foot = -4;
+  const put = (x, y, up) => { const q = P(x, y, foot); oval(q[0], q[1], wood ? 4.6 : 6, wood ? 2 : 2.8, 'rgba(210,236,244,.45)'); wood ? pile(x, y, h + up, 3.6, LOGS, foot) : pillar(x, y, h + up, S, foot); };
+  for (const y of ys) put(-g, y, 7);
+  if (wood) boards(-w, w, a, e, h, 'y'); else slab(-w, w, a, e, h, S);
+  for (const y of ys) {
+    const tip = y === ys[back ? 0 : 2]; put(g, y, tip && wood ? 11 : 7); if (!tip) continue;
+    const m = P(g, y, h + (wood ? 11 : 9)); if (era < 5) { pennant(m, 13, 15, o.team, o.dark, false, o.clock); continue; }
+    lathe(g, y, [[h + 8, 0.045], [h + 17, 0.028]], '#4a4d57', null, 1.4); oval(m[0], m[1] - 11, 3, 3.6, '#ffe39a', 1.4); ball([m[0], m[1] - 15.6], 1.2);
   }
-  slab(-w, w, a, e, h, S);
-  const M = face('R', a, e, w); for (const t of [0.2, 0.5, 0.8]) shape(arch(M, M.len * t, 9, 0, 3.8), '#2a3a4c', null, 0.8);
-  for (const x of [-w + 0.09, w - 0.09]) for (const y of [lerp(a, e, 0.45), tip]) if (x < 0 || y !== tip) bollard(x, y, h);
-  const x = w - 0.09, m = P(x, tip, h);
-  if (era === 5) { lathe(x, tip, [[h, 0.05], [h + 13, 0.03]], '#4a4d57', null, 1.4); oval(m[0], m[1] - 16, 3, 3.6, '#ffe39a', 1.4); ball([m[0], m[1] - 20.6], 1.2); }
-  else { lathe(x, tip, [[h, 0.06], [h + 2.4, 0.04]], '#5b5f69', null, 1.4); pennant([m[0], m[1] - 2], 24, 15, o.team, o.dark, false, o.clock); }
 }
 // Guindaste: mastro, lança sobre a água e a carga pendurada
 function crane(x, y, dir, era) {
@@ -101,7 +97,7 @@ function dock(o, era, back, tech) {
   if (back) pier(era, o, back);
   const a = back ? -1.45 : 0.5, e = back ? -0.5 : 1.45, quay = () => {
     if (era < 4) { boards(-1.45, 1.45, a, e, z, 'x'); if (!back) for (const x of [-1.38, -0.93, 0.93, 1.38]) pile(x, e + 0.04, z + 5, 3.4, LOGS, -2); }
-    else { slab(-1.45, 1.45, a, e, z, S); const M = face('L', -1.45, 1.45, e), N = face('R', a, e, 1.45); stones(M, 0, M.len, 0, z, { row: 4 }); stones(N, 0, N.len, 0, z, { row: 4 }); if (!back) for (const x of [-1.32, -0.7, 0.7]) bollard(x, e - 0.1, z); }
+    else { slab(-1.45, 1.45, a, e, z, S); const M = face('L', -1.45, 1.45, e), N = face('R', a, e, 1.45); stones(M, 0, M.len, 0, z, { row: 4 }); stones(N, 0, N.len, 0, z, { row: 4 }); if (!back) for (const x of [-1.36, -0.93, 0.93, 1.36]) pillar(x, e + 0.04, z + 5, S, -2); }
   };
   quay();
   if (back) { crane(1.26, -1.16, -1, era); if (tech.nets) netRack(0.5, 1.12, -0.62, z); }
@@ -134,16 +130,16 @@ function fishSign(G, s, y, team) {
   const p = G(s, y); oval(p[0], p[1], 5.2, 5.2, BEAM, 1.3); oval(p[0], p[1], 4.1, 4.1, team, 0.6);
   const q = (a, c) => G(s + a, y + c); shape([q(-2.8, 0), q(-1, 1.5), q(1.2, 0.3), q(2.8, 1.4), q(2.8, -1.4), q(1.2, -0.3), q(-1, -1.5)], '#f3ead2', null, 0.6);
 }
-// III: enxaimel sobre pedra, porta no meio e o sótão das redes por cima
+// III: enxaimel sobre pedra, porta no meio e a janela do sótão por cima
 function netLoft({ b, team }, era, y0) {
   const x0 = -1.24, x1 = 0.5, y1 = y0 + 1.12, h = 26, H = 20, xm = (x0 + x1) / 2; front(b, x0, y0, x1, y1, h);
   const [L, Rr] = body(x0, x1, y0, y1, 0, h, PLASTER, M => dress(M, h, 3, M.side === 'L' ? 5 : 3)), m = L.len / 2, g = glassOf(3);
   windowAt(Rr, Rr.len / 2, 6, 9, 17, g); for (const k of [-1, 1]) windowAt(L, m + k * 12.5 * 1.98, 5.4, 9, 15.4, g);
   door(L, m, 10, 14, { trim: team });
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.13, sag: 1.3, up: 1.8, c: roofOf(3), thick: 2.7, board: BEAM, kind: roofKind, gable: gableOf(3, h, H, 22) }); crest(rf, 3, team);
-  // sótão: corpo que nasce na parede da frente, com porta de carga e roldana
+  // sótão: corpo que nasce na parede da frente, com janela
   const w = 0.3, yf = y1 + 0.1, l0 = 19, l1 = 35, D = body(xm - w, xm + w, y1 - 0.34, yf, l0, l1, PLASTER, M => { const c = tone(BEAM, 1.1); for (const s of [0, M.len]) beam([M(s, l0), M(s, l1)], 1.8, c); beam([M(0, l0 + 0.8), M(M.len, l0 + 0.8)], 2, c); beam([M(0, l1 - 0.8), M(M.len, l1 - 0.8)], 1.8, c); }, 3)[0];
-  shape([D(D.len / 2 - 4.6, l0 + 2.4), D(D.len / 2 + 4.6, l0 + 2.4), D(D.len / 2 + 4.6, l1 - 4), D(D.len / 2 - 4.6, l1 - 4)], '#8a5830', () => { for (const k of [-2.4, 2.4]) pen([D(D.len / 2 + k, l0), D(D.len / 2 + k, l1)], 'rgba(36,18,10,.55)', 0.7); pen([D(D.len / 2, l0), D(D.len / 2, l1)], '#24140c', 1.1); }, 1.3);
+  windowAt(D, D.len / 2, 7, l0 + 4, l1 - 3.4, g);
   const r2 = gableRoof({ axis: 'y', a0: y1 - 0.3, a1: yf, b0: xm - w, b1: xm + w, h: l1, H: 11, over: 0.08, sag: 0.2, up: 0.4, into: rf.at, c: roofOf(3), thick: 2.2, board: BEAM, kind: { size: 5, row: 4.2 }, gable: { c: PLASTER, paint: G => beam([G(0, l1), G(0, l1 + 11)], 1.6, BEAM) } }); ridge(r2, tone(roofOf(3), 1.14), 2);
 }
 // IV: armazém de pedra com dois portões em arco e o estandarte entre eles
@@ -155,11 +151,11 @@ function twinArches({ b, team, dark, clock }, era, y0) {
   cloth(L, m, 21, 7, 14.5, team, dark);
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.12, sag: 1, up: 1.4, c: SLATE, thick: 2.7, board: boardOf(4), kind: roofKind, gable: gableOf(4, h, H, 22, G => windowAt(G, 0, 4.4, h + 4, h + 10, { frame: F })) }); crest(rf, 4, team);
 }
-// V: arcada de mercadores com friso dourado e o farol encostado no oitão
+// V: casa do porto com friso dourado e o farol encostado no oitão
 function lighthouse({ b, team, dark, clock }, era, y0) {
   const S = stoneOf(5), F = tone(S, 1.2), x0 = -1.3, x1 = 0.3, y1 = y0 + 1.1, h = 37, H = 19; front(b, x0, y0, x1, y1, h);
   const [L, Rr] = body(x0, x1, y0, y1, 0, h, S, M => { stones(M, 0, M.len, 0, h); pen([M(0, 22), M(M.len, 22)], GOLD, 1.6); }, 6), m = L.len / 2;
-  for (const k of [-1, 0, 1]) { const s = m + k * 17.4; if (k) { shape(arch(L, s, 14, 0, 18.4), F, null, 1.4); shape(arch(L, s, 10.6, 0, 16.4), '#3a2a26', () => { const p = L(s, 1); oval(p[0], p[1], 8, 5, 'rgba(255,190,90,.35)'); }, 1); } else gateAt(L, s, 10, 15.6, { stone: S, wood: '#7d4a2a', trim: GOLD }); }
+  gateAt(L, m, 10.6, 15.6, { stone: S, wood: '#7d4a2a', trim: GOLD }); for (const k of [-1, 1]) windowAt(L, m + k * 17.4, 7, 7, 17.6, { frame: F, glass: '#3a5fa6' });
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.1, sag: 0.8, up: 1, c: SLATE, thick: 2.7, board: boardOf(5), kind: roofKind, gable: gableOf(5, h, H, 20) }); crest(rf, 5, team);
   const x = x1 + 0.2, y = (y0 + y1) / 2 + 0.04, r = 0.3, T = 70;
   const M = lathe(x, y, [[0, r + 0.06], [5, r + 0.01], [T * 0.5, r - 0.03], [T, r - 0.05]], S, M => { stones(M, -M.a, M.a, 0, T); ring(M, 5, F, 2.2); ring(M, 40, GOLD, 1.6); under(M, -M.a, M.a, T, 6, 0.36); });
