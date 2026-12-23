@@ -225,7 +225,7 @@ export function rampart(side, a0, a1, at, thick, h, c, { edge = 'near', mh = 6, 
 
 // ---------- telhados ----------
 // Escamas (telha, ardósia, tabuinha) ou feixes (palha) sobre uma superfície S(u, v): u no beiral, v rumo ao alto
-function scales(S, len, rise, { size = 6, row = 4.4, ink = 0.42, taper = null, straw = false } = {}) {
+export function scales(S, len, rise, { size = 6, row = 4.4, ink = 0.42, taper = null, straw = false } = {}) {
   if (!near) return;
   const rows = Math.max(2, Math.round(rise / row));
   for (let k = 0; k < rows; k++) {
