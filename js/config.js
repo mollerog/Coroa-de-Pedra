@@ -192,8 +192,8 @@ export const UNITS = {
               melee: true, bonus: { archer: 8, crossbow: 8, arquebus: 8 }, strong: 'Forte contra Arqueiro, Besteiro e Arcabuzeiro · fraco contra cavalaria' },
   // Templário (Capela): escolta do Monge que busca relíquias. `guard` = dano a mais contra os guardiões dos baús (js/reliquias.js).
   // Aguenta mais e bate menos que o Espadachim pelo mesmo custo: na guerra comum não compensa; perto de uma Capela com relíquia, defende melhor (RELICS.ward).
-  templar: { name: 'Templário', hp: 110, spd: 1.5, dmg: 6, rng: 1, cd: 1.2, cost: { food: 60, gold: 40 }, time: 16, age: 3,
-              melee: true, bonus: { guard: 8 }, strong: 'Escolta o Monge · forte contra os guardiões dos baús · fraco contra Arqueiro' },
+  templar: { name: 'Templário', hp: 95, spd: 1.5, dmg: 6, rng: 1, cd: 1.2, cost: { food: 60, gold: 40 }, time: 16, age: 3,
+              melee: true, bonus: { guard: 7 }, strong: 'Escolta o Monge · forte contra os guardiões dos baús · fraco contra Lanceiro e Espadachim' },
   // Besteiro (Campo de arqueiros, Era III): tiro pesado e lento, bom contra tudo que é montado.
   crossbow: { name: 'Besteiro', hp: 45, spd: 1.35, dmg: 11, rng: 5, cd: 2.4, cost: { food: 35, wood: 45, gold: 25 }, time: 18, age: 3,
               bonus: { cavalry: 8 }, strong: 'Tiro pesado contra cavalaria · lento · fraco de perto' },
@@ -833,5 +833,42 @@ export const FAUNA = {
   perigo: 20,            // s entre avisos de perigo
 };
 
-// Atalho: definição de qualquer unidade, construção ou animal pelo tipo
-export const DEF = { ...UNITS, ...BUILDINGS, ...ANIMALS };
+// Relíquias (js/reliquias.js e js/escolta.js): baús guardados por animais (comuns) ou bandidos (raros).
+// Distâncias em casas, tempos em segundos. `list` = as dez relíquias; o bônus vale para o time enquanto ela estiver numa Capela.
+export const RELICS = {
+  count: { 48: { common: 4, commonRelics: 2, rare: 2, rareRelics: 1 }, 96: { common: 4, commonRelics: 2, rare: 4, rareRelics: 3 }, 192: { common: 6, commonRelics: 4, rare: 4, rareRelics: 3 } },
+  isles: { common: 2, commonRelics: 2, rare: 0, rareRelics: 0 },   // Ilhas: um baú na ilha de cada Base
+  gift: { common: 300, rare: 800 },   // baú sem relíquia: ouro ou comida
+  perChapel: 2, openTime: 3, slow: 0.8,   // Monge com a relíquia anda a 80%
+  aggro: 5, leash: 11, rest: 0.05,        // guardião: vê a, persegue até, recupera por segundo longe da luta
+  hold: 7.5, noBuild: 6,                  // Monge espera a esta distância do baú guardado; ninguém constrói mais perto que `noBuild`
+  escort: { max: 12, wait: 15, look: 6, far: 10, stay: 60 },
+  ward: { radius: 8, cut: 0.25 },         // Templário perto de uma Capela sua com relíquia leva 25% menos dano
+  advice: { common: 5, rare: 11 },
+  dens: { wolf: 6, boar: 5, bear: 2, lion: 3, tiger: 3, panther: 3 },
+  bandits: { raider: 5, sneak: 5, woodsman: 4, brute: 3, deserter: 4, masked: 3 },   // dois tipos em cada acampamento
+  list: {
+    wheat: { name: 'Espiga dourada', text: 'comida 8% mais rápido', gFood: 0.08 },
+    axe: { name: 'Machado antigo', text: 'madeira 8% mais rápido', gWood: 0.08 },
+    chalice: { name: 'Cálice', text: 'Monge e Capela curam 25% mais', heal: 0.25 },
+    map: { name: 'Mapa antigo', text: 'visão 10% maior', sight: 0.1 },
+    hammer: { name: 'Martelo do mestre', text: 'obra e conserto 15% mais rápidos', build: 0.15 },
+    sword: { name: 'Espada', text: 'tropas causam 5% mais dano', dmg: 0.05, rare: true },
+    shield: { name: 'Escudo', text: 'prédios sofrem 10% menos dano', cover: 0.1, rare: true },
+    crown: { name: 'Coroa', text: 'pesquisas 10% mais rápidas', study: 0.1, rare: true },
+    banner: { name: 'Estandarte', text: 'treino 10% mais rápido', train: 0.1, rare: true },
+    scales: { name: 'Balança', text: 'ouro e pedra 8% mais rápido', gGold: 0.08, gStone: 0.08, rare: true },
+  },
+};
+// Bandidos: guardiões dos baús raros. Fora de ANIMALS: não são caça.
+export const OUTLAWS = {
+  raider: { name: 'Salteador', hp: 75, spd: 0.8, run: 1.7, dmg: 8, rng: 1, cd: 1.2, melee: true, barH: 33 },
+  sneak: { name: 'Gatuno', hp: 50, spd: 0.9, run: 2.1, dmg: 7, rng: 1, cd: 0.9, melee: true, barH: 33 },
+  woodsman: { name: 'Mateiro', hp: 45, spd: 0.8, run: 1.6, dmg: 7, rng: 5, cd: 1.7, barH: 33 },
+  brute: { name: 'Brutamontes', hp: 160, spd: 0.7, run: 1.4, dmg: 15, rng: 1, cd: 1.8, melee: true, barH: 42 },
+  deserter: { name: 'Desertor', hp: 95, spd: 0.8, run: 1.5, dmg: 9, rng: 1, cd: 1.2, melee: true, barH: 33 },
+  masked: { name: 'Mascarado', hp: 50, spd: 0.8, run: 1.6, dmg: 12, rng: 5, cd: 2.4, barH: 33 },
+};
+
+// Atalho: definição de qualquer unidade, construção, animal ou bandido pelo tipo
+export const DEF = { ...UNITS, ...BUILDINGS, ...ANIMALS, ...OUTLAWS };

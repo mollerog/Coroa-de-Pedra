@@ -6,9 +6,10 @@
 // exBad (destinos que não deram), exBack (voltando à Base), exWait,
 // exHits (quando foi atacado), exHitSeen.
 // =====================================================================
+import { guarded } from './reliquias.js';
 import { MAP_SIZE as N, DEF } from './config.js';
 import { G, inBounds, tileIndex, canWalk } from './state.js';
-import { fogOn, tileSeen, tileVisible } from './fog.js';
+import { fogOn, tileSeen, tileVisible, canSee } from './fog.js';
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
 import { hint } from './dicas.js';
@@ -41,6 +42,7 @@ export function safePoint(u, x, y) {
     const rng = DEF[s.type] && DEF[s.type].rng ? DEF[s.type].rng + EXPLORE.towerExtra : 0;
     if (d < Math.max(EXPLORE.baseSafe, rng) + s.size / 2) return false;
   }
+  if (G.relics) for (const c of G.relics.chests) if (guarded(c) && canSee(c) && Math.hypot(c.x + c.size / 2 - x, c.y + c.size / 2 - y) < 9) return false;
   for (const a of u.exAvoid || []) if (a.until > G.time && Math.hypot(a.x - x, a.y - y) < a.r) return false;
   for (const o of enemies(u)) if (Math.hypot(o.x - x, o.y - y) < EXPLORE.troopSee + 3) return false;
   return true;

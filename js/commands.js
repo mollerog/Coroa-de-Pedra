@@ -5,7 +5,8 @@
 import { BUILDINGS, DEF } from './config.js';
 import { G, inBounds, tileIndex, oreOf, prefs } from './state.js';
 import { screenToWorld } from './camera.js';
-import { unitAtScreen, objectAtScreen, animalAtScreen } from './selection.js';
+import { unitAtScreen, objectAtScreen, animalAtScreen, relicAtScreen } from './selection.js';
+import { relicOrder } from './reliquias.js';
 import { huntOrder } from './fauna.js';
 import { tameLock, tameOf, tameOrder, penOrder } from './domesticar.js';
 import { moveUnits, ordered } from './movement.js';
@@ -88,6 +89,10 @@ export function commandAt(sx, sy) {
   const villagers = units.filter(u => u.type === 'villager');
   const military = units.filter(u => u.type !== 'villager' && !DEF[u.type].heal);
   G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: target && target.team === 1 ? '#ff5a48' : '#fff' });
+
+  // Baú, relíquia no chão ou Capela sua com um Monge que leva relíquia (reliquias.js)
+  const drop = relicAtScreen(sx, sy);
+  if (!animalAtScreen(sx, sy) && (drop || target && (target.kind === 'c' || target.type === 'chapel' && target.team === 0 && healers.some(u => u.relic))) && relicOrder(units, drop || target, tx, ty)) return true;
 
   // Animal: aldeões e tropa caçam (ou atacam o bicho); só o monge anda
   const wild = animalAtScreen(sx, sy);

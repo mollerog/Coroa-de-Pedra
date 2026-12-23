@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST } from './config.js';
+import { DEF, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
 import { initFog, fogView, fogOn, canSee } from './fog.js';
@@ -15,6 +15,8 @@ import { icon } from './render/icons.js';
 import { setOldSkin } from './render/skin.js';
 import { kill } from './entities.js';
 import { adviceOf, spawnDebug } from './fauna.js';
+import { collectRelic, guardsOf, lookOf, toChapel } from './reliquias.js';
+import { endTrip, escortsOf, freeEscorts } from './escolta.js';
 import { beastCount, inThe, isBeast, toThe } from './feras.js';
 import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
 import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
@@ -329,6 +331,14 @@ function mainActions() {
     const on = scouts.every(u => u.explore);
     list.push({ id: 'explore', icon: 'scout', tile: true, cls: on ? 'on' : '', label: on ? 'Parar' : 'Explorar', sub: on ? 'explorando' : 'sozinho', title: on ? 'Parar de explorar sozinho (X)' : 'Explorar sozinho: revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base (X)' });
   }
+  // Monge: buscar relíquia com a escolta dos Templários (escolta.js)
+  const monk = G.relics && units.find(u => u.type === 'healer');
+  if (monk) {
+    const n = freeEscorts(monk).length + escortsOf(monk).length;
+    if (monk.relic) list.push({ id: 'relicstore', icon: 'relic', tile: true, cls: 'main', label: 'Guardar', sub: 'na Capela', title: `Leva a relíquia à Capela com vaga mais perto (cada uma guarda ${RELICS.perChapel})` });
+    else list.push({ id: 'relicgo', icon: 'relic', tile: true, cls: 'main', label: 'Coletar relíquia', sub: n ? `${Math.min(n, RELICS.escort.max)} na escolta` : 'sem escolta', title: 'Chama os Templários livres (até 12) e vai ao baú conhecido mais perto. Eles o seguem e lutam; mova só o Monge. Toque em outro baú para trocar' });
+    if (monk.trip && escortsOf(monk).length) list.push({ id: 'relicend', icon: 'escort', tile: true, label: 'Dispensar', sub: 'a escolta', title: 'Os Templários voltam para onde estavam' });
+  }
   const loaded = units.filter(u => isTransport(u) && loadOf(u));
   if (loaded.length) list.push({ id: 'unload', icon: 'transport', tile: true, cls: 'main', label: 'Descer', sub: loaded.length > 1 ? `${loaded.length} navios` : `${loadOf(loaded[0])} a bordo`, title: 'Encosta na margem mais perto e todos descem. Para escolher o lugar, toque em terra.' });
   const stancers = units.filter(canStance);
@@ -455,6 +465,11 @@ function onActionClick(e) {
     case 'cancelgroup': G.groupMode = false; break;
     case 'job': setJob(arg); G.jobMode = false; sfx('click'); break;
     case 'canceljob': G.jobMode = false; break;
+    case 'relicgo': case 'relicstore': case 'relicend': {
+      const m = G.selection.find(u => u.kind === 'u' && u.team === 0 && u.type === 'healer');
+      if (m) action === 'relicgo' ? collectRelic(m) : action === 'relicstore' ? toChapel(m) : endTrip(m, true);
+      break;
+    }
     case 'tame': callTamer(G.selection[0]); break;
     case 'tamemode': G.wildAttack = false; break;
     case 'wildattack': G.wildAttack = !G.wildAttack; break;
@@ -606,6 +621,13 @@ function renderSelection() {
 
 function singleSelectionHtml(e) {
   if (!e) return `<span class="dim">${isTouch() ? 'Toque numa unidade ou prédio' : 'Clique numa unidade ou prédio'}</span>`;
+  if (e.kind === 'c') {   // baú: só o que você já viu
+    const k = lookOf(e), n = guardsOf(e).length, who = guardsOf(e)[0];
+    return `${icon('relic', 'ic-h')}<b>${e.rare ? 'Baú raro' : 'Baú'}</b><small>${k.open ? (RELICS.list[k.relic] ? `${RELICS.list[k.relic].name}: ${RELICS.list[k.relic].text} · mande um Monge buscar` : 'vazio')
+      : k.guarded ? `guardado por ${who && canSee(who) ? `${n} ${OUTLAWS[who.type] ? (n > 1 ? 'bandidos' : 'bandido') : (n > 1 ? 'animais' : 'animal')}` : e.rare ? 'bandidos' : 'animais'} · sugestão: ${RELICS.advice[e.rare ? 'rare' : 'common']} soldados da Era III` : 'sem guardiões: um Monge ou soldado abre em 3 s'}</small>`;
+  }
+  if (e.kind === 'x') return `${icon('relic', 'ic-h')}<b>${RELICS.list[e.relic].name}</b><small>${RELICS.list[e.relic].text} · qualquer Monge pode pegar</small>`;
+  if (e.guard) return `<b>${DEF[e.type].name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>Guardião de um baú · ataque ${DEF[e.type].dmg}${DEF[e.type].rng > 1.5 ? ` · alcance ${DEF[e.type].rng}` : ''} · mexeu com um, vêm todos; longe do baú ele volta e se recupera</small>`;
   if (e.kind === 'a') {   // caça
     const d = ANIMALS[e.type], cat = { peaceful: 'Pacífico: só foge', reactive: 'Reage: revida se atacado', aggressive: 'Agressivo: ataca primeiro' }[d.cat] + (d.mother ? ', mas a mãe defende' : d.cat === 'reactive' && d.herd ? ', com o grupo todo' : d.swim ? ', só na beira da água' : '');
     const adv = d.cat === 'peaceful' && !d.mother ? '' : ` · sugestão: ${adviceOf(d)}`;
@@ -647,6 +669,7 @@ function singleSelectionHtml(e) {
     return `${head}<small>${what} sem fim · ${n} de ${DEEP_MINE.workers} aldeões · cada um tira 1 de ${what} a cada ${String(DEEP_MINE.gatherTime).replace('.', ',')} s</small>`;
   }
   if (BUILDINGS[e.type].pen && !e.team) return `${head}<small>${penCount(e)} de ${penCap(e)} guardados${penCount(e) ? ': ' + [...new Set(e.pen)].map(t => { const n = e.pen.filter(o => o === t).length; return `${n} ${UNITS[t].short.toLowerCase()}${n > 1 ? 's' : ''}`; }).join(', ') : ' · selecione um domesticado e toque aqui'}${BUILDINGS[e.type].pen.single ? ' · uma espécie por vez' : ''}${e.type === 'fold' && penCount(e) ? foldLine(e) : ''}</small>`;
+  if (e.type === 'chapel' && (e.relics || []).length) return `${head}<small>${e.team ? `guarda ${e.relics.length} de ${RELICS.perChapel} relíquias` : e.relics.map(id => `${RELICS.list[id].name}: ${RELICS.list[id].text}`).join(' · ')}</small>`;
   if (e.type === 'market') return `${head}<small>troca em lotes de ${MARKET.lot}; o preço piora a cada troca e volta aos poucos</small>`;
   if (e.type === 'mill') {
     const pct = Math.round((MILL.speed[millTier(e.team) - 1] - 1) * 100);
@@ -666,6 +689,10 @@ function stateText(u) {
   if (u.type === 'fishboat') return { idle: 'Parado', go: 'Indo ao cardume', fish: `Pescando (${u.carry}/${fishCarry(u.team)})`, back: `Levando ${u.carry} de comida à Doca`, mv: 'Navegando' }[u.bs || 'idle'];
   if (isTransport(u)) { const n = boarders(u).length; if (u.unload) return u.state === 'move' ? 'Levando a tropa' : 'Desembarcando'; if (n) return `Esperando ${n} para embarcar`; }
   if (UNITS[u.type].ship && u.state === 'move') return u.dockTo ? 'Indo à Doca se consertar' : 'Navegando';
+  if (u.state === 'relic' && u.rj) return u.rj.kind === 'store' ? `Levando à Capela: ${RELICS.list[u.relic]?.name || 'relíquia'}` : u.working ? 'Abrindo o baú' : u.rj.held && !u.path ? 'Esperando a escolta vencer os guardiões' : 'Indo buscar a relíquia';
+  if (u.relic) return `Carrega: ${RELICS.list[u.relic].name}`;
+  if (u.guardOf && u.state === 'escort') return 'Escoltando o Monge';
+  if (u.guardSpot && u.state === 'escort') return 'Guardando a relíquia caída';
   if (u.state === 'gather') {
     if (u.phase === 'drop') return `Levando ${u.carry} de ${RESOURCE_NAMES[u.carryType]}`;
     if (u.phase !== 'work') return 'Indo coletar';
@@ -1100,7 +1127,7 @@ function setupQuickButtons() {
   // Toque fora do painel fecha
   addEventListener('pointerdown', e => { if (vmgrOpen() && !e.target.closest('#vmgr, #btnIdle')) closeVillagerPanel(); });
   $('btnArmy').onclick = () => {
-    const army = G.units.filter(u => u.team === 0 && u.type !== 'villager');
+    const army = G.units.filter(u => u.team === 0 && u.type !== 'villager' && !u.guardOf && !u.trip && !u.relic);   // quem está numa viagem de relíquia fica fora
     if (!army.length) { toast('Você ainda não tem exército'); return; }
     G.selection = army; refreshActions(); updateUI();
   };
@@ -1296,6 +1323,8 @@ function showOverlay(html) {
   });
   const faunaAgg = $('overlayContent').querySelector('#optFaunaAgg');
   if (faunaAgg) faunaAgg.onchange = () => { prefs.faunaAgg = faunaAgg.checked; };
+  const rel = $('overlayContent').querySelector('#optRelics');
+  if (rel) rel.onchange = () => { prefs.relics = rel.checked; };
   const fog = $('overlayContent').querySelector('#optFog');
   if (fog) fog.onchange = () => { prefs.fog = fog.checked; };
   const vol = $('overlayContent').querySelector('#optVol');
@@ -1416,7 +1445,8 @@ function setupMapControls() {
 }
 const faunaHtml = () => `<div class="opts mapsizes"><span>Caça:</span>${[['off', 'Nenhuma'], ['few', 'Pouca'], ['normal', 'Normal'], ['many', 'Muita']].map(([k, n]) =>
   `<button class="${k === prefs.fauna ? 'main' : ''}" data-fauna="${k}">${n}</button>`).join('')}</div>
-  <label class="opts"><input type="checkbox" id="optFaunaAgg" ${prefs.faunaAgg ? 'checked' : ''}><span>Animais agressivos (lobos, felinos e crocodilos atacam quem chega perto)</span></label>`;
+  <label class="opts"><input type="checkbox" id="optFaunaAgg" ${prefs.faunaAgg ? 'checked' : ''}><span>Animais agressivos (lobos, felinos e crocodilos atacam quem chega perto)</span></label>
+  <label class="opts"><input type="checkbox" id="optRelics" ${prefs.relics ? 'checked' : ''}><span>Relíquias (baús guardados por animais e bandidos)</span></label>`;
 const fogHtml = () => `<label class="opts"><input type="checkbox" id="optFog" ${prefs.fog ? 'checked' : ''}><span>Névoa de guerra (só vê o que suas unidades enxergam)</span></label>`;
 function continueHtml() {
   const s = savedInfo();

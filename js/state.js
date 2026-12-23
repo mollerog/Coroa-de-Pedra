@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS } from './config.js';
+import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -46,6 +46,8 @@ export const prefs = {
   set fauna(v) { localStorage.setItem('cp_fauna', v); },
   get faunaAgg() { return localStorage.getItem('cp_faunaagg') !== '0'; },
   set faunaAgg(v) { localStorage.setItem('cp_faunaagg', v ? '1' : '0'); },
+  get relics() { return localStorage.getItem('cp_relics') !== '0'; },
+  set relics(v) { localStorage.setItem('cp_relics', v ? '1' : '0'); },
   // Mapas salvos: [{ code, name, gen, at }], o mais novo primeiro
   get maps() { try { const v = JSON.parse(localStorage.getItem('cp_maps')); return Array.isArray(v) ? v : []; } catch { return []; } },
   set maps(v) { try { localStorage.setItem('cp_maps', JSON.stringify(v.slice(0, 50))); } catch {} },
@@ -146,7 +148,7 @@ export const sightOf = b => b.type === 'watch' && b.progress >= 1 ? WATCH.sight[
 
 // Cantaria: vida máxima de uma estrutura de pedra do time (Alvenaria reforçada) e pressa de obra/conserto (Argamassa rápida)
 export const maxHpFor = (team, type) => Math.round(DEF[type].hp * (type === 'outpost' && cityOn(team, 'stockade') ? OUTPOST.hp : 1) * (MASONRY.types.includes(type) ? 1 + MASONRY.bonus[(G.tech[team] && G.tech[team].masonry) || 0] : 1));
-export const stoneSpeed = b => MASONRY.types.includes(b.type) && cityOn(b.team, 'mortar') ? MASONRY.speed : 1;
+export const stoneSpeed = b => (MASONRY.types.includes(b.type) && cityOn(b.team, 'mortar') ? MASONRY.speed : 1) * (1 + relicBonus(b.team, 'build'));
 
 // Mina em cima de uma jazida (pronta ou em obra) e a jazida de uma mina
 // Serraria em cima da árvore (ou null); `sawId` marca as 4 árvores sob ela
@@ -172,8 +174,22 @@ export function monState(team) {
   }
   return monNow[team] || null;
 }
+// Relíquias guardadas nas Capelas do time: soma dos bônus de RELICS.list, também guardada por tick
+let relKey = '', relOf = null, relNow = [{}, {}];
+export function relicBonus(team, key) {
+  if (!G.relics) return 0;
+  const k = G.time + ':' + G.buildings.length;
+  if (k !== relKey || relOf !== G.relics) {
+    relKey = k; relOf = G.relics; relNow = [{}, {}];
+    for (const b of G.buildings) if (b.relics && !b.dead && b.progress >= 1) for (const id of b.relics) for (const [n, v] of Object.entries(RELICS.list[id] || {})) if (typeof v === 'number') relNow[b.team][n] = (relNow[b.team][n] || 0) + v;
+  }
+  return (relNow[team] || {})[key] || 0;
+}
+// Monumento + relíquias (dano, cura, visão, pesquisa e treino existem nos dois)
 export function monBonus(team, key) {
-  const m = monState(team); if (!m) return 0;
-  let v = 0; for (let i = 0; i <= m.lvl; i++) v += MONUMENT[m.type][i][key] || 0;
+  const m = monState(team);
+  let v = relicBonus(team, key);
+  if (!m) return v;
+  for (let i = 0; i <= m.lvl; i++) v += MONUMENT[m.type][i][key] || 0;
   return v;
 }

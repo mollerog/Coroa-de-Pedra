@@ -23,7 +23,7 @@ export function unitAtScreen(sx, sy, team, radius = 20) {
 // Animal (caça) mais perto do ponto da tela
 export function animalAtScreen(sx, sy, radius = 22) {
   let best = null, bestD = radius * Math.max(cam.zoom, 0.8);
-  for (const a of G.fauna || []) {
+  for (const a of [...(G.fauna || []), ...(G.guards || [])]) {
     if (a.dead || !canSee(a)) continue;
     const [px, py] = worldToScreenH(a.x, a.y);
     const extra = Math.max(0, (DEF[a.type].barH || 27) - 27);   // bicho alto (alce, camelo): mira mais acima e alvo maior
@@ -31,6 +31,12 @@ export function animalAtScreen(sx, sy, radius = 22) {
     if (d < bestD) { bestD = d; best = a; }
   }
   return best;
+}
+
+// Relíquia caída no chão
+export function relicAtScreen(sx, sy) {
+  const near = o => { const [px, py] = worldToScreenH(o.x + 0.5, o.y + 0.5); return Math.hypot(px - sx, py - 8 * cam.zoom - sy); };
+  return ((G.relics && G.relics.ground) || []).filter(o => canSee(o) && near(o) < 20 * Math.max(cam.zoom, 0.8)).sort((a, b) => near(a) - near(b))[0] || null;
 }
 
 // Construção ou recurso no ponto da tela. Testa também um pouco abaixo,
@@ -49,7 +55,7 @@ export function objectAtScreen(sx, sy) {
   return null;
 }
 
-export const entityAtScreen = (sx, sy, radius) => unitAtScreen(sx, sy, undefined, radius) || animalAtScreen(sx, sy, radius) || objectAtScreen(sx, sy);
+export const entityAtScreen = (sx, sy, radius) => unitAtScreen(sx, sy, undefined, radius) || animalAtScreen(sx, sy, radius) || relicAtScreen(sx, sy) || objectAtScreen(sx, sy);
 
 const onScreen = u => {
   const [x, y] = worldToScreenH(u.x, u.y);

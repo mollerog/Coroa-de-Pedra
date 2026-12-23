@@ -1,0 +1,198 @@
+// Relíquias (js/reliquias.js, js/escolta.js): baús guardados, Monge com escolta de Templários, bônus na Capela, salvar.
+import { test, expect, comecar, avancar, atualizarHud } from './fixtures.mjs';
+
+const ligar = (jogo, tipo = 'lakes') => jogo.evaluate(t => { localStorage.setItem('cp_relics', '1'); localStorage.setItem('cp_type', t); localStorage.setItem('cp_fauna', 'off'); }, tipo);
+
+// Campo limpo com um baú guardado, a Capela pronta e a IA parada. `code` roda com o ambiente montado
+const montar = `(async ({ rare = false, band = ['wolf', 'wolf'], relic = 'wheat' } = {}) => {
+  const [C, S, R, X, E, M] = await Promise.all(['config', 'state', 'reliquias', 'escolta', 'entities', 'combat'].map(f => import('/js/' + f + '.js'))), G = window.game.G;
+  G.ai.thinkTimer = 1e12; G.age = [3, 3]; G.tile.fill(0); G.rel.fill(0); G.blocked.fill(0); G.objectAt.fill(null); G.resources = []; G.units = []; G.guards = []; G.relics = { chests: [], ground: [] };
+  G.fog.on = false;
+  for (const b of G.buildings) { b.x = b.team ? 42 : 2; b.y = b.team ? 42 : 2; }
+  const chapel = E.addBuilding('chapel', 10, 10, 0, 1), chest = R.addChest(26, 12, rare, 0);
+  if (relic) chest.relic = relic; else { chest.gift = 'gold'; chest.amount = 300; }
+  band.forEach((t, i) => R.addGuard(t, 25.2 + i * 1.2, 16, chest));
+  const step = s => { for (let t = 0; t < s; t += 0.1) { G.ai.thinkTimer = 1e12; window.game.updateGame(0.1); } };
+  const until = (f, max = 90) => { let t = 0; for (; t < max && !f(); t += 0.1) step(0.05); return t < max; };
+  const many = (t, n, x, y, team = 0) => Array.from({ length: n }, (_, i) => E.addUnit(t, x + i % 3, y + Math.floor(i / 3), team));
+  return { C, S, R, X, E, M, G, chapel, chest, step, until, many };
+})`;
+const cena = (jogo, code, arg) => jogo.evaluate(`(async arg => { const montar = ${montar}; ${code} })(${JSON.stringify(arg ?? null)})`);
+
+test('mapa: mesmos baús para o mesmo código, espelhados, guardiões iguais, conteúdo só em parte dos baús', async ({ jogo }) => {
+  await ligar(jogo);
+  const ler = () => jogo.evaluate(() => { const G = window.game.G; return { n: G.map.size, c: G.relics.chests.map(c => ({ x: c.x, y: c.y, s: c.size, rare: c.rare, relic: c.relic, gift: c.gift, g: G.guards.filter(g => g.guard === c.id).map(g => g.type).sort().join() })) }; });
+  await comecar(jogo, { semente: 5 });
+  const a = await ler();
+  await comecar(jogo, { semente: 5 });
+  const b = await ler();
+  expect(b.c.map(c => [c.x, c.y])).toEqual(a.c.map(c => [c.x, c.y]));
+  expect(a.c.filter(c => !c.rare).length).toBe(4);
+  expect(a.c.filter(c => c.rare).length).toBe(2);
+  for (let i = 0; i < a.c.length; i += 2) {
+    const [p, q] = [a.c[i], a.c[i + 1]];
+    expect([q.x, q.y]).toEqual([a.n - p.s - p.x, a.n - p.s - p.y]);
+    expect(q.g).toBe(p.g);
+    expect(p.g).not.toBe('');
+    if (p.rare) expect(new Set(p.g.split(',')).size).toBe(2);   // dois tipos de bandido
+  }
+  expect(a.c.filter(c => c.relic).length).toBe(3);
+  expect(a.c.filter(c => c.gift).length).toBe(3);
+  expect(new Set(a.c.filter(c => c.relic).map(c => c.relic)).size).toBe(3);
+});
+
+test('desligado em Nova partida: sem baús nem guardiões', async ({ jogo }) => {
+  await jogo.evaluate(() => localStorage.setItem('cp_relics', '0'));
+  await comecar(jogo, { semente: 5 });
+  expect(await jogo.evaluate(() => [!!window.game.G.relics, (window.game.G.guards || []).length])).toEqual([false, 0]);
+});
+
+test('Monge com Templários: chama, espera longe, a escolta vence, abre, guarda na Capela e todos voltam', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    const { G, R, X, S, chapel, chest, until, step, many } = await montar({ band: ['wolf', 'wolf', 'wolf'] });
+    const esc = many('templar', 5, 14, 14), monk = many('healer', 1, 16, 12)[0], antes = S.monBonus(0, 'gFood') + S.relicBonus(0, 'gFood');
+    R.collectRelic(monk);
+    const chamados = X.escortsOf(monk).length;
+    const lutou = until(() => !G.guards.length, 60), vidaMonge = monk.hp / monk.maxHp;
+    const pegou = until(() => monk.relic, 30), lento = (await import('/js/movement.js')).baseSpeed(monk) / 1.5;
+    const guardou = until(() => chapel.relics && chapel.relics.length, 60);
+    step(20);
+    return { chamados, lutou, vidaMonge, pegou, lento, guardou, relics: chapel.relics, antes, bonus: S.relicBonus(0, 'gFood'), livres: esc.every(e => !e.guardOf), volta: Math.max(...esc.filter(e => !e.dead).map(e => Math.hypot(e.x - 15, e.y - 14.5))), trip: monk.trip };
+  `);
+  expect(r).toMatchObject({ chamados: 5, lutou: true, vidaMonge: 1, pegou: true, guardou: true, relics: ['wheat'], antes: 0, bonus: 0.08, livres: true, trip: null });
+  expect(r.lento).toBeCloseTo(0.8, 2);
+  expect(r.volta).toBeLessThan(4);
+});
+
+test('Monge sozinho espera fora do alcance; guardião volta e se recupera', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    const { G, R, chest, step, many } = await montar();
+    const monk = many('healer', 1, 12, 14)[0];
+    R.collectRelic(monk); step(40);
+    const parado = [monk.hp === monk.maxHp, chest.open, G.guards.length];
+    const g = G.guards[0]; g.hp = 5; g.x += 6; g.state = 'return'; step(25);
+    return { parado, vida: g.hp === g.maxHp, casa: Math.hypot(g.x - g.home.x, g.y - g.home.y) };
+  `);
+  expect(r.parado).toEqual([true, false, 2]);
+  expect(r.vida).toBe(true);
+  expect(r.casa).toBeLessThan(2);
+});
+
+test('guardião: bateu em um vêm todos; não se doma, Torre não atira, persegue só até o limite', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    const { G, C, R, E, M, step, many } = await montar({ band: ['bear', 'bear'] });
+    const D = await import('/js/domesticar.js'), F = await import('/js/feras.js');
+    const [a, b] = G.guards, doma = [D.tameOf(a), F.isBeast(a)];
+    const t = E.addBuilding('tower', 30, 16, 0, 1); step(6);
+    const torre = [a.hp === a.maxHp, b.hp === b.maxHp];
+    const s = many('swordsman', 1, 26, 20)[0]; M.damage(a, 1, s);
+    const todos = [a.state, b.state];
+    (await import('/js/movement.js')).moveUnits([s], 5, 30); let longe = 0;
+    for (let i = 0; i < 200; i++) { step(0.05); longe = Math.max(longe, ...G.guards.map(g => Math.hypot(g.x - g.home.x, g.y - g.home.y))); }
+    return { doma, torre, todos, longe, volta: G.guards.map(g => g.state) };
+  `);
+  expect(r.doma).toEqual([null, false]);
+  expect(r.torre).toEqual([true, true]);
+  expect(r.todos).toEqual(['chase', 'chase']);
+  expect(r.longe).toBeLessThan(12.5);
+  expect(r.volta).not.toContain('chase');
+});
+
+test('soldado abre o baú com ouro; baú com relíquia fica à espera de um Monge', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    const { G, R, chest, until, step, many } = await montar({ band: [], relic: null });
+    const s = many('swordsman', 1, 20, 14)[0], ouro = G.res.gold;
+    R.relicOrder([s], chest, 26, 14); until(() => chest.open, 30);
+    const c2 = R.addChest(16, 24, false, 1); c2.relic = 'map';
+    R.relicOrder([s], c2, 16, 24); until(() => c2.open, 30); step(1);
+    return { ouro: G.res.gold - ouro, aberto: c2.open, ficou: c2.relic, mao: s.relic || null, estado: s.state };
+  `);
+  expect(r).toEqual({ ouro: 300, aberto: true, ficou: 'map', mao: null, estado: 'idle' });
+});
+
+test('Monge morto larga a relíquia, a escolta guarda o lugar e outro Monge pega; Capela cheia e Capela destruída', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    const { G, R, X, E, chapel, until, step, many } = await montar({ band: [] });
+    const esc = many('templar', 2, 14, 16), [m1, m2] = many('healer', 2, 15, 13);
+    R.collectRelic(m1); until(() => m1.relic, 60); E.kill(m1); step(3);
+    const chao = G.relics.ground.map(o => o.relic), guarda = esc.map(e => !!e.guardSpot);
+    chapel.relics = ['axe', 'map'];
+    R.relicOrder([m2], G.relics.ground[0], 0, 0); until(() => m2.relic, 60); step(2);
+    const cheia = [m2.relic, m2.state];
+    const nova = E.addBuilding('chapel', 14, 6, 0, 1); R.toChapel(m2); until(() => nova.relics, 60);
+    E.kill(chapel);
+    return { chao, guarda, cheia, nova: nova.relics, caiu: G.relics.ground.map(o => o.relic).sort() };
+  `);
+  expect(r).toEqual({ chao: ['wheat'], guarda: [true, true], cheia: ['wheat', 'idle'], nova: ['wheat'], caiu: ['axe', 'map'] });
+});
+
+test('bônus: cada relíquia mexe no que diz', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    const { G, S, M, E, chapel, many } = await montar({ band: [] });
+    const U = await import('/js/units.js'), v = many('villager', 1, 14, 14)[0], sw = many('swordsman', 1, 15, 15)[0], casa = E.addBuilding('house', 18, 18, 0, 1);
+    const ler = () => { G.time += 0.01; const h = casa.hp; M.damage(casa, 10, null); const dano = h - casa.hp; casa.hp = h;
+      const alvo = { kind: 'r', type: 'gold' };
+      return { food: U.gatherSpeed(v, { kind: 'r', type: 'berry' }, { gives: 'food' }), wood: U.gatherSpeed(v, { kind: 'r', type: 'tree' }, { gives: 'wood' }), gold: U.gatherSpeed(v, alvo, { gives: 'gold' }), stone: U.gatherSpeed(v, alvo, { gives: 'stone' }),
+        heal: S.monBonus(0, 'heal'), sight: S.monBonus(0, 'sight'), build: S.stoneSpeed(casa), dmg: S.monBonus(0, 'dmg'), dano, study: S.studySpeed(0), train: S.monBonus(0, 'train') }; };
+    const base = ler(), out = {};
+    for (const id of Object.keys((await import('/js/config.js')).RELICS.list)) { chapel.relics = [id]; const n = ler(); out[id] = Object.keys(n).filter(k => Math.abs(n[k] - base[k]) > 1e-9).join(); }
+    return out;
+  `);
+  expect(r).toEqual({ wheat: 'food', axe: 'wood', chalice: 'heal', map: 'sight', hammer: 'build', sword: 'dmg', shield: 'dano', crown: 'study', banner: 'train', scales: 'gold,stone' });
+});
+
+test('ordem direta tira o Templário da viagem; construir perto do baú guardado é recusado', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    const { G, R, X, E, many } = await montar();
+    const B = await import('/js/buildings.js'), V = await import('/js/movement.js');
+    const esc = many('templar', 3, 14, 14), monk = many('healer', 1, 13, 13)[0];
+    X.callEscort(monk); V.moveUnits([esc[0]], 8, 20);
+    G.fog.seen.fill(1);
+    const perto = B.placeProblem('house', 26, 20, 0); G.guards = []; const depois = B.placeProblem('house', 26, 20, 0);
+    return { escolta: X.escortsOf(monk).length, perto, depois };
+  `);
+  expect(r.escolta).toBe(2);
+  expect(r.perto).toContain('baú guardado');
+  expect(r.depois).toBe('');
+});
+
+test('salvar e continuar no meio da viagem: baús, guardiões, relíquia e escolta seguem', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    let { G, R, X, step, many } = await montar({ relic: 'crown' });
+    many('templar', 4, 14, 14); const monk = many('healer', 1, 16, 12)[0];
+    R.collectRelic(monk); step(3);
+    window.game.saveGame(); window.game.startGame('continue'); window.game.app.paused = true; G = window.game.G; G.ai.thinkTimer = 1e12;
+    const m = G.units.find(u => u.type === 'healer'), c = G.relics.chests[0], igual = [G.guards.length, X.escortsOf(m).length, m.state, G.objectAt[c.y * G.map.size + c.x] === c];
+    let t = 0; for (; t < 120 && !G.buildings.some(b => b.relics); t += 0.1) { G.ai.thinkTimer = 1e12; window.game.updateGame(0.1); }
+    return { igual, fim: G.buildings.find(b => b.relics)?.relics };
+  `);
+  expect(r.igual).toEqual([2, 4, 'relic', true]);
+  expect(r.fim).toEqual(['crown']);
+});
+
+test('botões e textos: Coletar relíquia, Guardar, painel do baú e da Capela; vitrine abre', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const antes = await cena(jogo, `const { G, many } = await montar(); many('templar', 2, 14, 14); G.selection = many('healer', 1, 12, 14);`);
+  await atualizarHud(jogo);
+  await expect(jogo.locator('[data-action="relicgo"]')).toContainText('2 na escolta');
+  await jogo.locator('[data-action="relicgo"]').click();
+  await atualizarHud(jogo);
+  await expect(jogo.locator('[data-action="relicend"]')).toBeVisible();
+  await jogo.evaluate(() => { const G = window.game.G; G.selection = [G.relics.chests[0]]; });
+  await atualizarHud(jogo);
+  await expect(jogo.locator('#selection')).toContainText('guardado por 2 animais');
+  await jogo.evaluate(() => { const G = window.game.G, c = G.buildings.find(b => b.type === 'chapel'); c.relics = ['sword']; G.selection = [c]; });
+  await atualizarHud(jogo);
+  await expect(jogo.locator('#selection')).toContainText('tropas causam 5% mais dano');
+  await jogo.evaluate(async () => { (await import('/js/showcase.js')).montarVitrine(4, false, 'reliquias'); });
+  await jogo.waitForTimeout(300);
+  expect(await jogo.evaluate(() => window.game.G.relics.chests.length)).toBe(16);
+});

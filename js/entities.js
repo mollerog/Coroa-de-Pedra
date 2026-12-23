@@ -12,6 +12,8 @@ import { sunk } from './transporte.js';
 import { isMonument, monumentFell } from './monumento.js';
 import { onAnimalDeath } from './fauna.js';
 import { releasePen } from './domesticar.js';
+import { dropRelic, chapelFell } from './reliquias.js';
+import { monkFell } from './escolta.js';
 
 // Marca (ou desmarca, com value = null) as casas ocupadas por e.
 // Construções "walkable" (fazenda) ocupam a casa mas não bloqueiam a passagem.
@@ -90,6 +92,8 @@ export function kill(e) {
   e.dead = true;
   if (e.kind === 'u') {
     G.units = G.units.filter(o => o !== e);
+    if (e.trip) monkFell(e);
+    if (e.relic) dropRelic(e);   // Monge com relíquia: fica no chão
     if (e.cargo) sunk(e);   // Transporte: leva junto quem está a bordo
   } else if (e.kind === 'a') {
     onAnimalDeath(e);   // caça: vira carcaça (fauna.js)
@@ -97,6 +101,7 @@ export function kill(e) {
     G.buildings = G.buildings.filter(o => o !== e);
     const over = DEF[e.type].onOre || DEF[e.type].onTree;   // Mina e Serraria ficam em cima de recurso: as casas não são delas
     if (!over) markTiles(e, null);
+    if (e.relics) chapelFell(e);
     if (e.pen) releasePen(e);   // Cercado: solta os domesticados
     if (!e.walkable && !over) (G.freed ||= []).push({ x: e.x, y: e.y, size: e.size });   // bloqueio caiu: refaz caminhos afetados (repathFreed)
     else if (DEF[e.type].onTree) { for (const r of G.resources) if (r.sawId === e.id) delete r.sawId; }

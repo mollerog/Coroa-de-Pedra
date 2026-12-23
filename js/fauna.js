@@ -27,6 +27,7 @@ import { toast } from './ui.js';
 import { sfx } from './audio.js';
 import { hint } from './dicas.js';
 import { isBeast, updateDown } from './feras.js';
+import { guardHurt, guardDead, guardOrder } from './reliquias.js';
 
 export const isWild = e => !!e && e.kind === 'a';
 export const catOf = a => ANIMALS[a.type].cat;
@@ -261,6 +262,7 @@ export function spawnDebug(type, x, y) {
 
 // Morte (chamada por kill em entities.js): tira da lista e deixa a carcaça
 export function onAnimalDeath(a) {
+  if (a.guard) { guardDead(a); return; }   // guardião de baú: sem carcaça
   G.fauna = G.fauna.filter(o => o !== a);
   const x = Math.floor(a.x), y = Math.floor(a.y);
   let spot = null;
@@ -280,14 +282,14 @@ export function onAnimalDeath(a) {
 // ---------- movimento ----------
 const okStep = (a, nx, ny, predator) => {
   const ix = Math.floor(nx), iy = Math.floor(ny);
-  if (ANIMALS[a.type].swim && isWater(nx, ny)) return !G.objectAt[tileIndex(ix, iy)] && !(predator && isSafe(nx, ny));
-  if (ANIMALS[a.type].swim && !nearWater(nx, ny, 1)) return false;   // só a 1 casa da água
+  if (DEF[a.type].swim && isWater(nx, ny)) return !G.objectAt[tileIndex(ix, iy)] && !(predator && isSafe(nx, ny));
+  if (DEF[a.type].swim && !nearWater(nx, ny, 1)) return false;   // só a 1 casa da água
   if (!inBounds(ix, iy) || !stepFree(a.x, a.y, nx, ny, 2) || G.tile[tileIndex(ix, iy)] === 1) return false;
   if (G.rel[tileIndex(ix, iy)] !== a.relOf) return false;
   return !(predator && isSafe(nx, ny));
 };
 // Anda até (gx, gy). true = chegou; false = andando; null = preso
-function stepTo(a, gx, gy, speed, dt, predator) {
+export function stepTo(a, gx, gy, speed, dt, predator) {
   const dx = gx - a.x, dy = gy - a.y, d = Math.hypot(dx, dy);
   if (d < 0.2) return true;
   const s = Math.min(d, speed * dt);
@@ -300,7 +302,7 @@ function stepTo(a, gx, gy, speed, dt, predator) {
   }
   return ++a.stuck > 4 ? null : false;
 }
-const speedOf = (a, run) => ANIMALS[a.type][run ? 'run' : 'spd'] * (a.hp < a.maxHp * FAUNA.wounded && ANIMALS[a.type].cat === 'peaceful' ? FAUNA.woundedSpd : 1) * (ANIMALS[a.type].swim && !isWater(a.x, a.y) ? ANIMALS[a.type].land : 1);
+export const speedOf = (a, run) => DEF[a.type][run ? 'run' : 'spd'] * (a.hp < a.maxHp * FAUNA.wounded && DEF[a.type].cat === 'peaceful' ? FAUNA.woundedSpd : 1) * (DEF[a.type].swim && !isWater(a.x, a.y) ? DEF[a.type].land : 1);
 
 // Ponto de fuga: a fleeMin–fleeMax casas, no sentido oposto a (fx, fy)
 function fleeGoal(a, fx, fy, far = 0) {
@@ -347,6 +349,7 @@ const nearestUnit = (a, radius, filter) => {
 
 // Chamado por damage() quando um animal apanha
 export function animalHurt(a, source) {
+  if (a.guard) { guardHurt(a, source); return; }
   if (a.dead || !source || a.down) return;   // exausta: não revida (feras.js)
   const d = ANIMALS[a.type];
   const unit = source.kind === 'u' ? source : null;
@@ -433,7 +436,7 @@ function updateAnimal(a, dt) {
 }
 
 // Quem apanha de bicho: avisa o jogador e o aldeão foge para a Base (não se for caçador atacando)
-function perigoAt(a, t) {
+export function perigoAt(a, t) {
   if (t.type === 'villager' && t.state !== 'attack' && !(t.state === 'tame' && isBeast(t.target)) && !(t.fleeUntil > G.time)) {
     const home = G.buildings.filter(b => b.team === t.team && b.progress >= 1 && DEF[b.type].drop && !b.dead).sort((p, q) => Math.hypot(p.x - t.x, p.y - t.y) - Math.hypot(q.x - t.x, q.y - t.y))[0];
     if (home) { t.fleeUntil = G.time + 5; moveUnits([t], Math.floor(home.x + home.size / 2), Math.floor(home.y + home.size / 2)); }
@@ -441,7 +444,7 @@ function perigoAt(a, t) {
   if (t.team === 0 && G.time - (G.faunaHitAt ?? -99) > 8) {
     G.faunaHitAt = G.time;
     G.alertAt = { x: t.x, y: t.y, time: G.time, watch: true, fauna: true };
-    toast(`${ANIMALS[a.type].name} atacando ${t.type === 'villager' ? 'um aldeão' : 'sua tropa'}!`, 2); sfx('alert');
+    toast(`${DEF[a.type].name} atacando ${t.type === 'villager' ? 'um aldeão' : 'sua tropa'}!`, 2); sfx('alert');
   }
 }
 
@@ -517,6 +520,7 @@ export function startHunt(u, a) {
 export const needOf = a => ANIMALS[a.type].need;
 export const adviceOf = d => d.squad ? `tropa de ${d.squad} ou mais` : `${d.need} aldeões ou uma tropa`;
 export function huntOrder(units, a) {
+  if (a.guard) return guardOrder(units, a);
   const d = ANIMALS[a.type];
   const hunters = units.filter(u => !DEF[u.type].heal);
   hunters.forEach(u => startHunt(u, a));

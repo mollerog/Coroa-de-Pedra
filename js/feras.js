@@ -14,7 +14,7 @@ import { toast } from './ui.js';
 import { sfx } from './audio.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-export const isBeast = a => !!a && a.kind === 'a' && !!ANIMALS[a.type].tame?.beast;
+export const isBeast = a => !!a && a.kind === 'a' && !a.guard && !!ANIMALS[a.type].tame?.beast;
 const tamerOf = (a, team) => G.units.find(u => u.state === 'tame' && u.target === a && u.team === team && !u.dead);
 
 // ---------- limite e requisitos ----------

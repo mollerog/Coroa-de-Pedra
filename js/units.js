@@ -4,7 +4,7 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
-import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed, monBonus } from './state.js';
+import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed, monBonus, relicBonus } from './state.js';
 import { distanceTo, sameLand } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget, stanceOf, engage, rangeOf, nearestBuilding } from './combat.js';
@@ -18,6 +18,8 @@ import { isMonument, announceMonument } from './monumento.js';
 import { updateScout } from './explorar.js';
 import { updateBoat } from './pesca.js';
 import { hunterJob, startHunt } from './fauna.js';
+import { updateRelicJob } from './reliquias.js';
+import { updateEscort } from './escolta.js';
 import { updateConvert, priestThink, priestFlees, battleNear } from './conversao.js';
 import { updateShip } from './navio.js';
 import { updateTame, updateEnter } from './domesticar.js';
@@ -61,6 +63,8 @@ export function updateUnit(u, dt) {
 
   if (DEF[u.type].priest && priestFlees(u, dt)) return;   // corpo a corpo chegando: recua
 
+  if ((u.guardOf || u.guardSpot) && updateEscort(u, dt)) return;   // Templário acompanhando o Monge
+
   switch (u.state) {
     case 'move':   updateMove(u, dt); break;
     case 'gather': updateGather(u, dt); break;
@@ -70,6 +74,7 @@ export function updateUnit(u, dt) {
     case 'convert': updateConvert(u, dt); break;
     case 'tame':   updateTame(u, dt); break;
     case 'enter':  updateEnter(u, dt); break;
+    case 'relic':  updateRelicJob(u, dt); break;
   }
   // Caçador: parado, procura carcaça ou presa pacífica perto, a cada 1 s
   if (u.hunter && u.state === 'idle') {
@@ -112,7 +117,7 @@ function healTarget(u) {
 }
 
 function healerThink(u) {
-  if (u.state !== 'idle') return;
+  if (u.state !== 'idle' || u.relic) return;   // com a relíquia nas mãos não cura
   const t = healTarget(u);
   if (t) { u.state = 'heal'; u.target = t; u.path = null; return; }
   if (u.raider && !(DEF[u.type].priest && battleNear(u))) raid(u);   // inimigo: acompanha o ataque (o Sacerdote não entra na briga)
@@ -120,7 +125,7 @@ function healerThink(u) {
 
 function updateHeal(u, dt) {
   const t = u.target;
-  if (!t || t.dead || t.hp >= t.maxHp) { u.state = 'idle'; u.target = null; u.path = null; return; }
+  if (!t || t.dead || t.hp >= t.maxHp || u.relic) { u.state = 'idle'; u.target = null; u.path = null; return; }
   const k = reach(u, t, DEF[u.type].healRng ?? DEF[u.type].rng, dt);
   if (k === -1) { u.healSkip = { id: t.id, until: G.time + 5 }; u.state = 'idle'; u.target = null; return; }
   if (k !== 1) return;
@@ -316,6 +321,7 @@ function stopNoResources(u) {
 
 // Carga e ritmo de coleta (pesquisas da cidade e Mina na jazida)
 export const carryCap = (team, r) => (CARRY_CAPACITY + (cityOn(team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cityOn(team, 'cart') ? WHEELBARROW.carry : 0)) * (r && r.type === 'carcass' ? FAUNA.carry : 1);   // carne: carga maior (FAUNA.carry)
+const RELIC_GATHER = { food: 'gFood', wood: 'gWood', gold: 'gGold', stone: 'gStone' };
 export function gatherSpeed(u, r, info) {
   let k = 1;
   if (!isFarm(r)) for (const [t, f] of GATHER_TECH[info.gives] || []) if (cityOn(u.team, t)) k *= f;
@@ -325,6 +331,7 @@ export function gatherSpeed(u, r, info) {
   if (sw && sw.team === u.team) k *= SAW.speed[sawTier(u.team) - 1];
   if (isFarm(r)) k *= millBonus(r);
   k *= 1 + monBonus(u.team, 'gather');   // Monumento da Abundância
+  k *= 1 + relicBonus(u.team, RELIC_GATHER[info.gives]);
   if (cheat('gather', u.team)) k *= 10;   // Debug mestre
   return k;
 }

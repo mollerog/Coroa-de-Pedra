@@ -3,6 +3,7 @@
 // O fundo (terreno + recursos) é desenhado numa imagem separada e só é
 // refeito quando algo muda (recurso acaba, construção nova).
 // =====================================================================
+import { lookOf } from '../reliquias.js';
 import { MAP_SIZE as N, TEAM_COLORS, DEF } from '../config.js';
 import { G, view, tileIndex } from '../state.js';
 import { screenToWorld, centerOn } from '../camera.js';
@@ -89,6 +90,15 @@ export function drawMinimap() {
     if (!canSee(a) || (DEF[a.type].cat !== 'aggressive' && !G.selection.includes(a))) continue;
     const [x, y] = toMini(a.x, a.y);
     mctx.fillStyle = DEF[a.type].cat === 'aggressive' ? '#ffb347' : '#e8d9a0'; mctx.fillRect(x - 2, y - 2, 4, 4);
+  }
+  // Baús conhecidos (dourado = raro, claro = comum; vazio some) e relíquias no chão
+  if (G.relics) for (const c of [...G.relics.chests, ...G.relics.ground]) {
+    if (!canSee(c)) continue;
+    const k = c.kind === 'c' && lookOf(c);
+    if (k && k.open && !k.relic) continue;
+    const [x, y] = toMini(c.x + c.size / 2, c.y + c.size / 2);
+    mctx.fillStyle = '#1b130a'; mctx.beginPath(); mctx.moveTo(x, y - 7); mctx.lineTo(x + 7, y); mctx.lineTo(x, y + 7); mctx.lineTo(x - 7, y); mctx.fill();
+    mctx.fillStyle = !k || c.rare ? '#ffd65a' : '#f1ead8'; mctx.beginPath(); mctx.moveTo(x, y - 5); mctx.lineTo(x + 5, y); mctx.lineTo(x, y + 5); mctx.lineTo(x - 5, y); mctx.fill();
   }
   // Ataque recente: círculo vermelho piscando no local
   if (G.alertAt && G.time - G.alertAt.time < 12) {

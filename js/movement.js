@@ -4,14 +4,14 @@
 // - movimento em formação (grupo)
 // - colisão suave entre unidades
 // =====================================================================
-import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE } from './config.js';
+import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn } from './state.js';
 import { findPath, distanceTo } from './pathfinding.js';
 
 // Velocidade base (aldeão com Carrinho de mão anda 10% mais rápido)
 export const baseSpeed = u => DEF[u.type].spd *
   (u.type === 'villager' ? (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.speed : 1) * (cityOn(u.team, 'cart') ? WHEELBARROW.speed : 1)
-    : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : 1);
+    : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : u.relic ? RELICS.slow : 1);   // Monge levando a relíquia
 const speedOf = u => (u.state === 'move' && u.groupSpeed) || baseSpeed(u);
 
 function faceTowards(u, dx, dy) {
@@ -143,7 +143,7 @@ function lineFree(ax, ay, bx, by, team) {
 }
 
 // Ordem direta do jogador (ou da IA): vale até o fim, sem limite de perseguição nem volta ao posto
-export function ordered(u) { u.auto = false; u.post = null; u.resume = null; u.hunting = false; u.boardId = 0; }
+export function ordered(u) { u.auto = false; u.post = null; u.resume = null; u.hunting = false; u.boardId = 0; u.guardOf = 0; u.guardSpot = null; u.backTo = null; }
 // Ordem de mover dada em combate ou com a unidade ferida = retirada: sem alerta por um tempo
 export function markRetreat(u) {
   if (u.state === 'attack' || G.time - (u.lastHit ?? -99) < STANCE.retreatHit) u.noAlert = G.time + STANCE.retreat;

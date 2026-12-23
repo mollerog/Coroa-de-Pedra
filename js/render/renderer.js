@@ -6,7 +6,10 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS, TAMING, BEAST, MODELS } from '../config.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS, TAMING, BEAST, MODELS, OUTLAWS, RELICS } from '../config.js';
+import { lookOf } from '../reliquias.js';
+import { drawBandit } from './bandits-art.js';
+import { drawCampArt, drawDenArt, drawRelic } from './relic-art.js';
 import { convertTime } from '../conversao.js';
 import { tameTime } from '../domesticar.js';
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
@@ -24,7 +27,7 @@ import { drawOldShot } from './shots-old.js';
 import { drawAnimal } from './fauna-art.js';
 import { drawBuilding, drawBuildingCached, drawRuin } from './buildings.js';
 import { siteBarH } from './site-art.js';
-import { beginFrame } from './cache.js';
+import { beginFrame, drawCached } from './cache.js';
 import { drawShadows } from './shadows.js';
 
 export const selectionBox = { active: false, x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -49,7 +52,11 @@ export function render() {
   // Fazenda é plana: fica atrás de tudo que está em cima dela
   for (const b of [...G.buildings, ...memories()]) if (visible(b.x + b.size / 2, b.y + b.size / 2) && canSee(b)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size + (b.type === 'mine' ? 0.01 : 0), b]);   // prédio inimigo fora da vista: a lembrança
   for (const u of G.units) if (visible(u.x, u.y) && canSee(u)) list.push([u.x + u.y, u]);
-  for (const a of G.fauna || []) if (visible(a.x, a.y) && canSee(a)) list.push([a.x + a.y, a]);   // caça
+  for (const a of [...(G.fauna || []), ...(G.guards || [])]) if (visible(a.x, a.y) && canSee(a)) list.push([a.x + a.y, a]);   // caça e guardiões de baú
+  if (G.relics) {
+    for (const c of G.relics.chests) if (visible(c.x + c.size / 2, c.y + c.size / 2) && canSee(c)) list.push([c.x + c.y + c.size, c]);
+    for (const o of G.relics.ground) if (visible(o.x + 0.5, o.y + 0.5) && canSee(o)) list.push([o.x + o.y + 1, o]);
+  }
 
   drawGround();
   list.sort((a, b) => a[0] - b[0]);
@@ -81,6 +88,7 @@ export function render() {
   drawEffects();
   drawConversions();
   drawTaming();
+  drawOpening();
   drawShowcaseLabels();
   drawHealthBars(list);
   drawSelectionBox();
@@ -108,13 +116,34 @@ function behindRelief(e) {
   return need === 3 ? 2 : need === 0 ? 0 : 1;
 }
 
+// Baú com o lugar em volta, como o jogador o viu por último
+function drawChest(c) {
+  const k = lookOf(c), s = c.size;
+  drawCached(c, [c.rare, c.model, k.open, k.relic || ''].join('|'), worldToScreen(c.x, c.y), [s * 32 + 14, 96, s * 32 + 14, s * 32 + 14], () => (c.rare ? drawCampArt : drawDenArt)(c, { open: k.open, relic: k.relic, model: c.model }));
+}
+// Relíquia caída no chão
+function drawLoose(o) {
+  const [x, y] = worldToScreen(o.x + 0.5, o.y + 0.5), z = cam.zoom;
+  ctx.save(); ctx.translate(x, y); ctx.scale(z * 1.15, z * 1.15); drawRelic(o.relic); ctx.restore();
+}
+// Monge abrindo: barra em cima do baú
+function drawOpening() {
+  if (!G.relics) return;
+  for (const c of G.relics.chests) if (!c.open && c.openT > 0 && canSee(c) && tileVisible(c.x + c.size / 2, c.y + c.size / 2)) {
+    liftFor(c); const [x, y] = worldToScreen(c.x + c.size / 2, c.y + c.size / 2);
+    bar(x, y - 44 * cam.zoom, 30 * cam.zoom, Math.min(1, c.openT / RELICS.openTime), '#f5c623'); clearLift();
+  }
+}
+
 function drawEntities(items) {
   const agora = G.time;
   for (const [, e] of items) {
     liftFor(e);
     if (e.pose !== undefined && !G.poseMotion) G.time = e.pose;   // Debug vitrine: figura travada numa pose
     if (e.kind === 'u') drawUnit(e);
-    else if (e.kind === 'a') drawAnimal(e);
+    else if (e.kind === 'a') { if (OUTLAWS[e.type]) drawBandit({ ...e, state: e.state === 'chase' && !e.walking ? 'attack' : e.state }, ...worldToScreen(e.x, e.y)); else drawAnimal(e); }
+    else if (e.kind === 'c') drawChest(e);
+    else if (e.kind === 'x') drawLoose(e);
     else if (e.kind === 'b') drawBuildingCached(e);
     else drawResourceCached(e);
     G.time = agora;
@@ -145,8 +174,8 @@ function drawSilhouettes(list) {
 
 function drawSelectedBuildingOutlines() {
   for (const b of G.selection) {
-    if (b.kind !== 'b' && b.kind !== 'r') continue;   // recurso (árvore, jazida, fruta): losango no chão
-    ctx.strokeStyle = b.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 2;
+    if (!'brcx'.includes(b.kind)) continue;   // recurso (árvore, jazida, fruta): losango no chão
+    ctx.strokeStyle = b.team === 1 ? '#ff7a6a' : '#fff'; ctx.lineWidth = 2;
     liftFor(b);
     ctx.beginPath();
     [worldToScreen(b.x, b.y), worldToScreen(b.x + b.size, b.y), worldToScreen(b.x + b.size, b.y + b.size), worldToScreen(b.x, b.y + b.size)]
@@ -444,9 +473,9 @@ function drawHealthBars(list) {
       const [x, y] = worldToScreen(e.x, e.y);
       bar(x, y - (ART[e.type] ? shipBar(e, e.era || G.age[e.team]) : DEF[e.type].ship ? 50 : DEF[e.type].barH || 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
     }
-    if (e.kind === 'a' && (selected || e.hp < e.maxHp) && !(ANIMALS[e.type].tame?.beast && G.units.some(u => u.state === 'tame' && u.target === e))) {   // fera em doma tem barra própria (drawTaming)
+    if (e.kind === 'a' && (selected || e.hp < e.maxHp) && !(!e.guard && ANIMALS[e.type].tame?.beast && G.units.some(u => u.state === 'tame' && u.target === e))) {   // fera em doma tem barra própria (drawTaming)
       const [x, y] = worldToScreen(e.x, e.y);
-      bar(x, y - (ANIMALS[e.type].barH || 27) * z, 18 * z, e.hp / e.maxHp, '#ffb347');
+      bar(x, y - (DEF[e.type].barH || 27) * z, 18 * z, e.hp / e.maxHp, '#ffb347');
     }
     // Prédios: uma barra por vez sempre que possível.
     //  em obra  -> só a amarela (progresso; a vida sobe junto)

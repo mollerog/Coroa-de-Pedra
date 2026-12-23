@@ -14,10 +14,11 @@
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
 import { WALL_AXES, WALL_STEP, G, cam, app, view, tileIndex } from './state.js';
-import { MAP_SIZE, ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize } from './config.js';
+import { MAP_SIZE, OUTLAWS, RELICS, ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize } from './config.js';
 import { generateMap } from './map.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
 import { addAnimal } from './fauna.js';
+import { addChest } from './reliquias.js';
 import { createAIState } from './enemy.js';
 import { initIntel } from './intel.js';
 import { initFog } from './fog.js';
@@ -49,7 +50,7 @@ const C0 = 96;                       // centro do mapa de 192 (a vitrine não ca
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
 export const opcoes = { daEra: false, pesquisas: false, obra: 0, dano: 0, movimento: false };
-let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao' | 'telas'
+let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao' | 'reliquias' | 'telas'
 // Botão Dano (6B): inteiro → danificado (70%) → muito danificado (35%) → ruína
 // Botão Obra: marcação do lote → paredes subindo → armação do telhado
 const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Paredes', 'Andaime', 'Telhado'];
@@ -261,6 +262,37 @@ function montarPoses(era) {
   });
   linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
 }
+// Seção Relíquias: lugares dos baús (2 modelos cada, fechado e aberto), bandidos nas poses, relíquias soltas e Capelas com os pedestais
+const POSES_BANDIDO = [['parado', {}], ['andando 1', { walking: true, state: 'wander' }, 0.12], ['andando 2', { walking: true, state: 'wander' }, 0.36], ['atacando', { state: 'chase', attackAnim: 0.15 }], ['recarregando', { state: 'chase', cooldown: 1 }]];
+function montarReliquias(era) {
+  G.relics = { chests: [], ground: [] };
+  const at = (m, d) => [C0 + m + d, C0 - m + d], rotulo = (x, y, t, t2) => G.showcaseLabels.push({ x, y, t, t2 });
+  const dentro = { false: ['wheat', 'food'], true: ['crown', 'gold'] };
+  [false, true].forEach((rare, lin) => [0, 1].forEach(model => [['fechado'], ['com relíquia', dentro[rare][0]], [`com ${rare ? 'ouro' : 'comida'}`, dentro[rare][1]], ['vazio', null]].forEach(([nome, tem], k) => {
+    const [x, y] = at(Math.round((k + model * 4 - 3.5) * 3.4), lin * 6 - 13), c = addChest(Math.floor(x), Math.floor(y), rare, model);
+    c.open = k > 0;
+    if (RELICS.list[tem]) c.relic = tem; else if (tem) { c.gave = tem; c.gaveT = 1e12; }
+    rotulo(c.x + c.size - 0.4, c.y + c.size - 0.4, `${rare ? 'Acampamento' : 'Animais'}, modelo ${model + 1}`, nome);
+  })));
+  Object.keys(OUTLAWS).forEach((tipo, k) => POSES_BANDIDO.forEach(([nome, campos, pose = 0], j) => {
+    const [x, y] = at((k % 3 * 5 + j - 7 + (k % 3 - 1) * 1.2) * 1.55, 0 + Math.floor(k / 3) * 2.6);
+    G.guards.push({ id: 900 + k, kind: 'a', type: tipo, guard: 1, team: 2, x, y, hp: 1, maxHp: 1, face: 1, state: 'idle', attackAnim: 0, cooldown: 0, ...campos, pose });
+    rotulo(x, y, OUTLAWS[tipo].name, nome);
+  }));
+  Object.entries(RELICS.list).forEach(([id, r], k) => {
+    const [x, y] = at((k - 4.5) * 2.4, 6);
+    G.relics.ground.push({ id: 800 + k, kind: 'x', type: 'relic', team: 2, relic: id, x: x - 0.5, y: y - 0.5, size: 1 });
+    rotulo(x, y, r.name, r.rare ? 'rara' : 'comum');
+  });
+  const e = Math.max(3, era);
+  [[], ['axe'], ['sword', 'chalice'], ['map', 'hammer'], ['shield', 'scales'], ['banner', 'crown']].forEach((list, k) => {
+    const [x, y] = at((k - 3) * 4, 10), b = addBuilding('chapel', Math.floor(x), Math.floor(y), k % 2, 1);
+    b.era = e; if (list.length) b.relics = list;
+    rotulo(b.x + 2, b.y + 2, 'Capela', list.length ? list.map(id => RELICS.list[id].name).join(' e ') : 'sem relíquia, sem pedestal');
+  });
+}
+function olharReliquias() { const cel = view.w < 700; cam.zoom = cel ? 0.8 : 0.95; cam.x = cel ? -380 : 0; cam.y = (C0 * 2 - 26) * 16 + (view.h / 2 - 190) / cam.zoom; }
+
 // Seção Tiros e pontes: cada tiro se repete, o atual à esquerda e o antigo (até a v0.115.0, shots-old.js) à direita;
 // embaixo, pontes em três direções: em cima as atuais, embaixo as mesmas casas no desenho antigo (`G.oldBridges`).
 // [quem atira, nome, alvo: 'terra' | 'agua' | 'predio' | nenhum (só a poeira de algo que cai)]
@@ -519,7 +551,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   setMapSize(192);
   generateMap(7, 'normal');
   G.tile.fill(0); G.blocked.fill(0); G.objectAt.fill(null);
-  G.units = []; G.buildings = []; G.resources = []; G.effects = []; G.selection = []; G.stumps = []; G.fauna = [];
+  G.units = []; G.buildings = []; G.resources = []; G.effects = []; G.selection = []; G.stumps = []; G.fauna = []; G.guards = []; G.relics = null;
   G.title = false; G.over = false;
   G.age = [era, era];
   // Como o Debug IAs: não salva e não aceita ordens; as IAs nunca pensam
@@ -533,7 +565,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   initIntel();
 
   G.showcaseLabels = [];
-  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else if (secao === 'chao') montarChao(); else if (secao === 'telas') { /* só o painel, ver telas() */ } else montarPoses(era);
+  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else if (secao === 'chao') montarChao(); else if (secao === 'reliquias') montarReliquias(era); else if (secao === 'telas') { /* só o painel, ver telas() */ } else montarPoses(era);
   if (opcoes.dano === 3 && !opcoes.obra) emRuinas(era);
   G.time = 12.3;
   initFog(false);
@@ -543,7 +575,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   hideOverlay();
   refreshActions();
   updateUI();
-  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao === 'chao') olharChao(); else if (secao === 'telas') { cam.zoom = 0.75; cam.x = 0; cam.y = C0 * 32; } else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
+  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao === 'chao') olharChao(); else if (secao === 'reliquias') olharReliquias(); else if (secao === 'telas') { cam.zoom = 0.75; cam.x = 0; cam.y = C0 * 32; } else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
   if (secao !== 'telas') visual(false);
   barra(); telas();
   return { era, predios: G.buildings.length, colunas: COLUNAS.length };
@@ -616,7 +648,7 @@ function barra() {
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
     '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button><button data-ir="bar">Barcos antigos</button><button data-ir="rea">Recursos antigos</button>' +
-    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
-    (secao === 'animais' || secao === 'tiros' || secao === 'relevo' || secao === 'chao' || secao === 'telas' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
+    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    (secao === 'animais' || secao === 'reliquias' || secao === 'tiros' || secao === 'relevo' || secao === 'chao' || secao === 'telas' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
     (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : secao === 'tiros' || secao === 'relevo' || secao === 'chao' ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
 }

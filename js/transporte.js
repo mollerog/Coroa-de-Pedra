@@ -9,6 +9,7 @@
 //   - Não luta. Níveis (10/20/30 lugares) em TRANSPORT, config.js.
 // Campos: no navio cargo, landTo, unload; na unidade boardId, boardAt, boardUntil.
 // =====================================================================
+import { dropRelic } from './reliquias.js';
 import { DEF, MAP_SIZE, TRANSPORT } from './config.js';
 import { G, tileIndex, inBounds, shipStats, prefs } from './state.js';
 import { findPath, landAt } from './pathfinding.js';
@@ -159,6 +160,7 @@ export function updateTransport(t, dt) {
 // Afundou (entities.js, kill): quem está a bordo morre junto
 export function sunk(t) {
   const n = (t.cargo || []).length;
+  for (const u of t.cargo || []) dropRelic({ ...u, x: t.x, y: t.y });   // vai parar na margem mais perto
   t.cargo = [];
   if (n && t.team === 0) toast(`Transporte afundou com ${n} a bordo!`, 2);
 }

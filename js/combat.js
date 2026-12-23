@@ -1,8 +1,8 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY } from './config.js';
-import { G, tileIndex, cityOn, aiTeam, monBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
+import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY, RELICS } from './config.js';
+import { G, tileIndex, cityOn, aiTeam, monBonus, relicBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
@@ -10,6 +10,7 @@ import { elevAt, hasRelief } from './relief.js';
 import { toast } from './ui.js';
 import { raid } from './enemy.js';
 import { animalHurt, afterKill } from './fauna.js';
+import { nearestGuard } from './reliquias.js';
 import { startGather } from './units.js';
 import { shipHit } from './navio.js';
 import { beastHurt, fearOf, heldBeast, pounce, unseen, wantedBeast } from './feras.js';
@@ -70,7 +71,7 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
     if (d < bestD) { bestD = d; best = o; }
   }
   const w = nearestWild(pos, team, bestD, skipId);   // bicho agressivo à vista também é ameaça (pacífico e reativo nunca)
-  return w || best;
+  return nearestGuard(pos, team, w ? Math.hypot(w.x - pos.x, w.y - pos.y) : bestD, skipId) || w || best;   // e guardião de baú que já está atacando
 }
 // Animal agressivo (lobo) que o time vê, dentro do raio
 export function nearestWild(pos, team, radius, skipId = 0) {
@@ -114,6 +115,7 @@ export function attackOf(u, target) {
   let dmg = (ship || troopStats(u.team, u.type) || d).dmg;
   if (u.type !== 'villager' && !d.siege && !d.ship) dmg += d.melee ? tech.melee * 2 : tech.ranged;
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
+  if (target && target.guard && d.bonus) dmg += d.bonus.guard || 0;   // Templário contra guardião de baú
   if (target && target.kind === 'b' && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
@@ -136,7 +138,7 @@ export const isAggressive = u => !!(u.raider || u.amove);
 
 // POSTURA (agg/def/hold/none). Quem marcha para lutar (atacante da IA, "atacar movendo") age como
 // agressivo; máquina de cerco já só atira ao alcance e fica fora do sistema.
-export const stanceOf = u => (u.raider || u.amove || DEF[u.type].siege) ? 'agg' : (u.stance || STANCE_DEFAULT);
+export const stanceOf = u => (u.raider || u.amove || u.guardOf || u.guardSpot || DEF[u.type].siege) ? 'agg' : (u.stance || STANCE_DEFAULT);
 // Mira automática (nunca ordem sua): guarda o posto da Defensiva e marca a luta como automática
 export function engage(u, t) {
   if ((u.state === 'idle' || u.state === 'move') && stanceOf(u) === 'def' && !u.post) u.post = { x: u.x, y: u.y };
@@ -167,9 +169,14 @@ function threatSeen(u, radius) {
   return best;
 }
 
+// Templário defende melhor perto de uma Capela sua com relíquia
+const nearRelic = u => G.buildings.some(b => b.team === u.team && b.relics && b.relics.length && b.progress >= 1 && distanceTo(u, b) <= RELICS.ward.radius);
+
 export function damage(target, amount, source) {
   if (target.dead) return;
   if (target.kind === 'u') amount /= 1 + monBonus(target.team, 'hp');   // Monumento da Guerra: vida a mais = dano menor (vale também para quem já existe)
+  if (target.kind === 'b') amount *= 1 - relicBonus(target.team, 'cover');   // relíquia Escudo
+  else if (target.type === 'templar' && nearRelic(target)) amount *= 1 - RELICS.ward.cut;
   target.hp -= amount;
   if (target.kind === 'a') beastHurt(target, source);   // fera com domador a caminho cai exausta em vez de morrer
   target.hitFlash = 0.15;

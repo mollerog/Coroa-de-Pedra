@@ -104,7 +104,9 @@ const ARQUIVOS = [
   'js/transporte.js',
   'js/ia-naval.js',
   'js/ia-ilhas.js',
-  'js/fauna.js'
+  'js/fauna.js',
+  'js/reliquias.js',
+  'js/escolta.js'
 ];
 
 self.addEventListener('install', e => {

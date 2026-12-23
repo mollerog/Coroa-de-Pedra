@@ -21,7 +21,7 @@ import { breakFree } from './fauna.js';
 import { awaitBeast, beastLock, inThe, isBeast, toThe } from './feras.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-export const tameOf = a => (a && a.kind === 'a' && !a.dead && ANIMALS[a.type].tame) || null;
+export const tameOf = a => (a && a.kind === 'a' && !a.guard && !a.dead && ANIMALS[a.type].tame) || null;
 export const angry = a => a.state === 'chase' || a.state === 'flee';
 // Há o que domesticar nesta partida? (Caça desligada ou Debug IAs: some o Cercado do menu)
 export const tamingOn = () => !!G.showcase || !!G.faunaNear || (G.fauna || []).some(a => ANIMALS[a.type].tame) || G.units.some(u => DEF[u.type].tamed);

@@ -8,6 +8,8 @@
 // marca o alvo (spBy/spUntil) para a luta automática do exército poupar (spared em combat.js).
 // Imunes: quem tem `noConvert` em UNITS (Monge, Sacerdote, Explorador, elites, barcos).
 // =====================================================================
+import { dropRelic } from './reliquias.js';
+import { endTrip } from './escolta.js';
 import { DEF, UNITS, CONVERT, CONVERT_CLASSES, baseConvertTime } from './config.js';
 import { G, cityOn, aiTeam } from './state.js';
 import { fitTroop } from './entities.js';
@@ -134,6 +136,9 @@ export function updateConvert(p, dt) {
 
 // Troca o time de uma unidade viva (mesma % de vida), largando tudo que ela fazia
 export function convertUnit(t, team) {
+  if (t.relic) dropRelic(t);
+  if (t.trip) endTrip(t, true);
+  t.guardOf = 0; t.guardSpot = null; t.backTo = null;
   const from = t.team;
   t.team = team;
   fitTroop(t, true);   // vida e nível passam a ser os do novo dono

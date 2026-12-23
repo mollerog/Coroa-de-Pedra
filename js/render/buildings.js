@@ -91,6 +91,7 @@ export function buildingSig(b) {
   if ((BUILDINGS[b.type].base || b.type === 'tower' || b.type === 'stonetower') && cityOn(b.team, 'arrowslits')) sig += '|s';   // Seteiras (Base, Torre e Balista)
   if (b.wall || b.gate) sig += '|' + wallLinks(b).map(Number).join('');
   if (b.gate) sig += gateOpen(b) ? 'o' : 'c';
+  if (b.relics) sig += '|r' + b.relics.join();   // relíquias nos pedestais
   if (b.wg) sig += '|w' + b.wax + Number(mate(b, -1)) + Number(mate(b, 1));
   if (b.type === 'dock') sig += '|k' + dockSide(b) + (cityOn(b.team, 'nets') ? 'n' : '') + (cityOn(b.team, 'nursery') ? 'v' : '');   // lado da água e redes secando
   if (b.type === 'mill') sig += '|m' + (cityOn(b.team, 'windmill') ? 3 : cityOn(b.team, 'millstone') ? 2 : 1);   // velas por nível
