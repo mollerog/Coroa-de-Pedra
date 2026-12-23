@@ -163,7 +163,7 @@ function stable({ b, team, dark, clock }, era) {
   front(b, x0 + 0.5, y0 + 0.5, x1 + 0.5, y1 + 0.5, h);
   const Rr = face('R', y0, y1, x1), L = face('L', x0, x1, y1), m = L.len / 2;
   const wall = M => { if (era > 3) return dress(M, h, era, 4); shape([M(0, 0), M(M.len, 0), M(M.len, 4.6), M(0, 4.6)], tone(WARM, lit(M.side)), () => stones(M, 0, M.len, 0, 4.6, { row: 4.6, block: 8 }), 1.2); for (let s = 3.4; s < M.len; s += 3.8) { pen([M(s, 5), M(s, h)], 'rgba(44,18,10,.5)', 0.8); pen([M(s + 1.1, 5), M(s + 1.1, h)], 'rgba(255,226,190,.18)', 0.7); } beam([M(0, 0), M(0, h)], 2, tone(BEAM, 1.15)); beam([M(M.len, 0), M(M.len, h)], 2, tone(BEAM, 1.15)); };
-  fence([[x1 + 0.06, y0 + 0.02], [1.32, y0 + 0.02], [1.32, 0.9]], wood);
+  fence([[x1 + 0.06, y0 + 0.02], [1.32, y0 + 0.02]], wood);
   wallFace(Rr, 0, h, c, () => { wall(Rr); under(Rr, 0, Rr.len, h, 8, 0.36); });
   const coat = ['#8a5632', '#e8e0d2', '#4a3a36']; for (let i = 2; i >= 0; i--) box(Rr, Rr.len * (i + 0.5) / 3, coat[i], era);
   wallFace(L, 0, h, c, () => wall(L));
@@ -175,18 +175,22 @@ function stable({ b, team, dark, clock }, era) {
       const q = (a, y) => G(a, h + y); shape([q(-6, 1.6), q(-6, 12), q(4.4, 12), q(4.4, 1.6)], boardOf(era), null, 1.3); shape([q(-4.6, 2), q(-4.6, 10.8), q(3, 10.8), q(3, 2)], '#2a1a12', () => { const p = q(-0.8, 2); oval(p[0], p[1], 5, 4.6, '#d9b25c'); if (near) for (let i = -3; i <= 3; i++) pen([q(i, 3), q(i * 1.3, 7)], '#a87c30', 0.7); }, 0.9);
     }) });
   crest(rf, era, team); if (era < 4) pennant([rf.ridge[4][0], rf.ridge[4][1]], 13, 18, team, dark, false, clock);
-  trough(0.88, -0.62); bales(0.96, 0.4);
-  fence([[1.32, 0.9], [1.32, 1.2], [0.36, 1.2]], wood);
+  trough(0.78, -0.72); bales(0.82, 0.42);
+  fence([[1.32, y0 + 0.02], [1.32, 1.2], [0.36, 1.2]], wood);   // a cerca da frente passa por cima do cocho e do feno
 }
 // Baia: meia porta com o cavalo olhando para fora
 function box(M, s, coat, era) {
   const w = 12, top = 20, fr = era >= 4 ? tone(stoneOf(era), 1.15) : tone(BEAM, 1.2), k = P(1, 0)[0] > 0 ? 1 : -1;
   shape(arch(M, s, w + 3.4, 0, top + 2, era >= 4 ? 1 : 0.35), fr, null, 1.4); shape(arch(M, s, w, 0, top, era >= 4 ? 1 : 0.35), '#241712', null, 1);
-  const [x, y] = M(s, 10), q = ([a, c]) => [x + a * k, y + c];
-  shape([[-4, 4], [-3.8, -3], [-1.4, -7.4], [-0.6, -9.6], [0.6, -7.6], [2.6, -6.6], [6.6, -1.6], [6.8, 0.6], [5, 1.5], [2.4, -0.8], [2, 4]].map(q), coat, () => { pen([[-3.4, 3], [-3, -3], [-0.8, -7]].map(q), coat === '#4a3a36' ? '#1f1614' : tone(coat, 0.6), 2.4); const n = q([6, 0]); oval(n[0], n[1], 1.6, 1.4, tone(coat, 0.72)); }, 1.4);
-  const e = q([2, -4.4]); oval(e[0], e[1], 0.7, 0.8, '#1a100c'); pen([[3.4, -5.6], [4.2, -1]].map(q), '#6b2f1c', 0.8);
+  const [x, y] = M(s - 0.8, 7.4), q = ([a, c]) => [x + a * k, y + c], mane = coat === '#4a3a36' ? '#1f1614' : tone(coat, 0.55);
+  shape([[-5.6, 6], [-5.4, -3], [-3.4, -8.4], [0.6, -10], [4, -5], [4, 6]].map(q), tone(coat, 0.86), () => pen([[-5, 5], [-4.6, -3], [-2.4, -8]].map(q), mane, 3), 1.4);   // pescoço, dentro da baia
   shape([M(s - w / 2, 0), M(s - w / 2, 9), M(s + w / 2, 9), M(s + w / 2, 0)], tone('#8a5830', lit(M.side)), () => { pen([M(s - w / 2, 1), M(s + w / 2, 8)], '#c99a62', 1.2); pen([M(s - w / 2, 8), M(s + w / 2, 1)], '#c99a62', 1.2); }, 1.2);
   beam([M(s - w / 2 - 0.6, 9), M(s + w / 2 + 0.6, 9)], 1.5, '#b98a55');
+  // a cabeça sai por cima da meia porta
+  shape([[-2.8, -6], [-1.8, -10], [-0.4, -13.4], [1.2, -10.4], [4.2, -8.2], [9.8, -1.4], [10.4, 1.4], [8.6, 3.2], [6, 2.4], [3.4, -1.2], [0, -2.6]].map(q), coat, () => {
+    pen([[-2.4, -6], [-1.4, -10.4], [2, -8.8]].map(q), mane, 2.2); const n = q([9.2, 1.4]); oval(n[0], n[1], 2.4, 2.4, tone(coat, 0.74), 0); pen([[5.6, -6.6], [4, -0.6]].map(q), '#6b2f1c', 1);
+  }, 1.5);
+  const e = q([2.4, -6.2]), n = q([9, 0.6]); oval(e[0], e[1], 0.9, 1, '#1a100c', 0); oval(n[0], n[1], 0.55, 0.6, '#1a100c', 0);
 }
 // Cerca de duas travessas
 function fence(pts, c) {
