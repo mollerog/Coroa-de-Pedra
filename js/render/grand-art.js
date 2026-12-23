@@ -87,20 +87,19 @@ function turret(x, y, r, h, S, rich) {
   windowAt(M, 0, 3.2, h - 19, h - 10, { frame: tone(S, 1.15), glass: rich ? '#3a5fa6' : '#2b3350', cross: false });
   const t = cone(x, y, r * 1.12, h, rich ? 27 : 21, SLATE, { rim: rich ? GOLD : undefined, size: 5, row: 4 }); ball(t, 1.8, rich ? GOLD : '#c6ccd3');
 }
-// Recorte de um torreão de quina: o que se desenhar depois não passa por cima dele, só a parede que nasce da frente da curva
-function embedded(x, y, r, wall, h, th, cone) {
-  const R = wall === 'R', Q = (d, s, k) => R ? P(x + d, y + s, k) : P(x + s, y + d, k), lip = Math.sqrt((r + 0.05) ** 2 - 0.05 ** 2);
+// Torreão de quina, desenhado depois do castelo: só fica de fora o pedaço que a parede cobre (ela nasce da frente da curva)
+function embedded(x, y, r, wall, h, draw) {
+  const Q = (d, s, k) => wall === 'R' ? P(x + d, y + s, k) : P(x + s, y + d, k), lip = Math.sqrt((r + 0.05) ** 2 - 0.05 ** 2);
   const curve = [Q(0.05, lip, 0), Q(0.05, lip, 5), Q(0, r, 5.4), Q(0, r, h)], arc = Array.from({ length: 7 }, (_, i) => { const a = Math.PI / 4 * i / 6; return Q(-r * Math.sin(a), r * Math.cos(a), h); });
-  const c = P(x, y), u = Math.sign(arc[6][0] - c[0]), X = (k, y0) => [c[0] + u * r * RX * k, c[1] - y0], tip = c[1] - th - cone - 6;
-  return { curve, poly: [...curve, ...arc, X(1, th - 6), X(1.24, th - 2), X(1.26, th - 1), X(1.1, th + 3), X(0.5, th + cone * 0.45), [c[0] + u * 2, tip], [c[0] - u * 60, tip], [c[0] - u * 60, c[1] + 40], [curve[0][0], c[1] + 40]] };
+  const c = P(x, y), u = Math.sign(arc[6][0] - c[0]), up = c[1] - 200;
+  pen(curve, 'rgba(40,24,20,.16)', 8); pen(curve, 'rgba(40,24,20,.2)', 4);
+  ctx.save(); trace([...curve, ...arc, [c[0] + u * 60, arc[6][1]], [c[0] + u * 60, up], [c[0] - u * 60, up], [c[0] - u * 60, c[1] + 40], [curve[0][0], c[1] + 40]]); ctx.clip(); draw(); ctx.restore(); pen([...curve, ...arc], OUT, 1.05);
 }
 function donjon(o, x, y, w, S, rich) {
   const { b, team, dark, clock } = o, h = rich ? 56 : 50, r = rich ? 0.24 : 0.19, F = tone(S, 1.17), g = rich ? '#3a5fa6' : '#2b3350'; front(b, x - w, y - w, x + w, y + w, h);
   // assentado no pátio: sombra de contato em volta e soco na parede
   for (const [k, al] of [[0.3, 0.13], [0.2, 0.16], [0.1, 0.22]]) { const c = `rgba(44,30,30,${al})`, e = w + k; shape([P(x - e, y - e), P(x + e, y - e), P(x + e, y + e), P(x - e, y + e)], c, null, 0); }
   if (rich) turret(x - w, y - w, r, h + 14, S, rich);   // na IV o telhado cobre o torreão de trás
-  const sides = [[x + w, y - w, 'R'], [x - w, y + w, 'L']].map(([a, c, k]) => { turret(a, c, r, h + 12, S, rich); return embedded(a, c, r, k, h, h + 12, rich ? 27 : 21); });
-  ctx.save(); ctx.beginPath(); ctx.rect(P(x, y)[0] - 400, P(x, y)[1] - 500, 800, 800); for (const { poly } of sides) { poly.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); } ctx.clip('evenodd');
   prism(x, y, w + 0.05, w + 0.05, 0, 5, tone(S, 0.97), M => stones(M, 0, M.len, 0, 5, { row: 5 })); top(x, y, w + 0.05, 5, tone(S, 1.14), 1.3);
   const [L, Rr] = prism(x, y, w, w, 5, h, S, M => { stones(M, 0, M.len, 5, h); band(M, rich ? 27 : 25, S, rich); under(M, 0, M.len, h, 6, 0.34); }), m = L.len / 2, d = 15.2;
   for (const k of [-1, 1]) { windowAt(Rr, m + k * 7.6, 6, 8, 18.6, { frame: F, glass: g }); if (!rich) continue; /* na IV os torreões cobrem as pontas da parede */ windowAt(Rr, m + k * d, 5.6, 32, 43, { frame: F, glass: g }); windowAt(L, m + k * d, 5.6, 32, 43, { frame: F, glass: g }); }
@@ -116,7 +115,7 @@ function donjon(o, x, y, w, S, rich) {
     for (const M of U) for (const k of [-1, 0, 1]) windowAt(M, M.len / 2 + k * 11.4, 5, h + 9, h + 23, { frame: F, glass: g });
     t = hip(v + 0.1, h2 + 1, 42, SLATE, { x, y, trim: GOLD, size: 6, row: 4.8 });
   } else t = hip(w - 0.1, h + 2, 42, SLATE, { x, y, size: 6, row: 4.8 });
-  fore(); for (const { curve } of sides) { pen(curve, 'rgba(40,24,20,.16)', 8); pen(curve, 'rgba(40,24,20,.2)', 4); pen(curve, OUT, 2.2); } ctx.restore();
+  fore(); for (const [a, c, k] of [[x + w, y - w, 'R'], [x - w, y + w, 'L']]) embedded(a, c, r, k, h, () => turret(a, c, r, h + 12, S, rich));
   turret(x + w, y + w, r, h + 8, S, rich);
   pennant([t[0], t[1] + 1], 20, 24, team, dark, rich, clock); ball(t, 2.3, rich ? GOLD : '#c6ccd3');
 }
@@ -152,13 +151,13 @@ function citadel(o, era) {
   }
   bastion(-E, -E, q, h, S, o, V, false);
   rampart('L', -a, a, -E + t, t, W, S, { edge: 'far' }); rampart('R', -a, a, -E + t, t, W, S, { edge: 'far' });
-  if (V) {   // alojamento dos campeões, encostado no muro do fundo
+  if (V) spears(-2.0, -1.45, 0.05, 5);
+  donjon(o, V ? -0.3 : 0.1, V ? -0.3 : 0.1, V ? 0.92 : 0.66, S, V);
+  if (V) {   // alojamento dos campeões, encostado no muro do fundo e à frente do torreão
     const x0 = 0.9, x1 = 1.68, y0 = -1.98, y1 = -1.1, H = 26, [L] = body(x0, x1, y0, y1, 0, H, S, M => stones(M, 0, M.len, 0, H)), m = L.len / 2;
     windowAt(L, m, 5.4, 8, 18, { frame: tone(S, 1.16), glass: '#3a5fa6' });
     crest(gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h: H, H: 18, over: 0.1, sag: 0.6, up: 1, c: SLATE, thick: 2.5, board: boardOf(5), kind: { size: 5.6, row: 4.6 }, gable: gableOf(5, H, 18, 17) }), 5, team);
-    spears(-2.0, -1.45, 0.05, 5);
   }
-  donjon(o, V ? -0.3 : 0.1, V ? -0.3 : 0.1, V ? 0.92 : 0.66, S, V);
   if (V) { post(-1.9, 1.0, team, 5, false); post(1.25, 0.2, team, 5); barrel(1.65, -0.55, 0.9); }
   bastion(-E, E, q, h, S, o, V); bastion(E, -E, q, h, S, o, V);
   front(b, -F, -F, F, F, W);
