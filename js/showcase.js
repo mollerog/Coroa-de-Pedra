@@ -280,6 +280,9 @@ const ANTIGOS = [
   { tipo: 'tower', look: 'caixas', nome: 'Torre de blocos', versao: 'até a v0.110.0' },
   { tipo: 'stonetower', look: 'caixas', nome: 'Balista de blocos', versao: 'até a v0.110.0' },
   { tipo: 'watch', look: 'caixas', nome: 'Torre de vigia de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'chapel', look: 'caixas', nome: 'Capela de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'library', look: 'caixas', nome: 'Biblioteca de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'temple', look: 'caixas', nome: 'Templo de blocos', versao: 'até a v0.110.0' },
   { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
 ];
 const D_ANTIGOS = [38, 47];   // fileiras à frente dos prédios: Azul e Vermelho

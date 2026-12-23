@@ -7,7 +7,7 @@
 // =====================================================================
 import { cityOn } from '../state.js';
 import { ctx, track } from './draw.js';
-import { BEAM, GOLD, GRAY, LOGS, EDGE_PX, OUT, P, PLASTER, SLATE, TILE, ball, beam, cloth, cone, corbels, crown, flat, lathe, lerp, lid, lit, near, oval, pen, pennant, rock, scales, scene, shape, slit, soil, stones, tone, under, windowAt, gateAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, LOGS, EDGE_PX, OUT, P, P as at, PLASTER, SLATE, TILE, ball, beam, cloth, cone, corbels, crown, flat, lathe, lerp, lid, lit, near, oval, pen, pennant, rock, scales, scene, shape, slit, soil, stones, tone, under, windowAt, gateAt } from './build-kit.js';
 import { PLANK, SHINGLE, door, kit, planks } from './homes-art.js';
 import { ring } from './works-art.js';
 import { block, stoneOf } from './trade-art.js';
@@ -37,7 +37,8 @@ function prism(w0, w1, h0, h1, c, paint, lw = 1.8) {
 }
 const deck = (w, h, c, lw = 1.5) => shape([P(-w, -w, h), P(w, -w, h), P(w, w, h), P(-w, w, h)], c, null, lw);
 // Telhado de quatro águas em curva, com o beiral que abre
-function hip(r, h, H, c, { trim, size = 5.4, row = 4.2 } = {}) {
+export function hip(r, h, H, c, { trim, size = 5.4, row = 4.2, x = 0, y: y0 = 0 } = {}) {
+  const P = (a, b, k) => at(a + x, b + y0, k);
   const drop = 2.6, q = v => r * (1 - v) * (1 + 0.16 * (1 - v)) / 1.16, y = v => lerp(h - drop, h + H, v), n = 10;
   const e = r, s = [P(-e, e, h - drop), P(e, e, h - drop), P(e, -e, h - drop)]; shape([...s, ...s.map(p => [p[0], p[1] + 2.2]).reverse()], tone(trim || c, 0.6), null, 1.6);
   for (const side of ['R', 'L']) {
