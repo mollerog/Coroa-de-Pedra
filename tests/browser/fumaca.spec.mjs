@@ -130,6 +130,20 @@ test('Debug vitrine: Relevo atual e antigo, com rampas dos quatro lados nos dois
   expect(r.antigas * 2).toBe(r.todas);
 });
 
+test('Debug vitrine: Chão atual e antigo lado a lado', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  await jogo.click('#showcaseBar [data-sec="chao"]');
+  const r = await jogo.evaluate(async () => {
+    const { G } = window.game, { render } = await import('/js/render/renderer.js'), { cam } = await import('/js/state.js');
+    for (const z of [0.3, 0.62, 1.4]) { cam.zoom = z; for (let i = 0; i < 4; i++) { render(); await new Promise(f => setTimeout(f, 180)); } }
+    const agua = G.tile.reduce((a, t, i) => a + (t === 1), 0), velha = [...G.oldGround].filter(i => G.tile[i] === 1).length;
+    return { agua, velha, casas: G.oldGround.size };
+  });
+  expect(r.casas).toBe(22 * 22);
+  expect(r.velha).toBeGreaterThan(40);
+  expect(r.velha * 2).toBe(r.agua);
+});
+
 test('Debug vitrine: Unidades, Animais e Navios em cada pose, travados', async ({ jogo }) => {
   await jogo.evaluate(() => window.game.startGame('showcase'));
   await jogo.click('#showcaseBar [data-era="5"]');

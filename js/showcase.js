@@ -47,7 +47,7 @@ const C0 = 96;                       // centro do mapa de 192 (a vitrine não ca
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
 export const opcoes = { daEra: false, pesquisas: false, obra: 0, dano: 0, movimento: false };
-let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo'
+let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao'
 // Botão Dano (6B): inteiro → danificado (70%) → muito danificado (35%) → ruína
 // Botão Obra: marcação do lote → paredes subindo → armação do telhado
 const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Paredes', 'Andaime', 'Telhado'];
@@ -337,6 +337,27 @@ function montarRelevo() {
 }
 function olharRelevo() { cam.zoom = view.w < 700 ? 0.4 : 0.52; cam.x = view.w < 700 ? -12 * 64 : 0; cam.y = C0 * 32; }
 
+// Seção Chão: o mesmo pedaço de terreno (lago, praia, areia aberta e mata) no desenho atual (esquerda) e no antigo (`G.oldGround`)
+const LADO_CHAO = 22;
+function montarChao() {
+  const n = LADO_CHAO; G.oldGround = new Set();
+  [-11, 11].forEach((m, old) => {
+    const X0 = Math.round(C0 + m - n / 2), Y0 = Math.round(C0 - m - n / 2), q = (x, y) => tileIndex(X0 + x, Y0 + y);
+    const lago = (x, y) => Math.min(Math.hypot(x - 7, (y - 8) * 0.8), Math.hypot(x - 11, y - 12)) - 4.2, areia = (x, y) => Math.hypot(x - 17, (y - 16) * 0.8) - 4;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const k = q(x, y), d = lago(x, y);
+      G.tile[k] = d < 0 ? 1 : d < 1.5 || areia(x, y) < 0 ? 2 : 0; G.blocked[k] = d < 0 ? 1 : 0;
+      if (old) G.oldGround.add(k);
+      if (!G.tile[k] && x > 13 && y < 9 && (x * 7 + y * 5) % 4 !== 0) addResource('tree', X0 + x, Y0 + y);
+    }
+    G.stumps.push([X0 + 13, Y0 + 5], [X0 + 14, Y0 + 9]);
+    const por = (t, x, y, team) => Object.assign(addUnit(t, X0 + x, Y0 + y, team), { stance: 'none' });
+    por('villager', 4, 17, 0); por('soldier', 6, 18.5, 0); por('cavalry', 8.5, 19, 1); por('archer', 17, 17, 1);
+    G.showcaseLabels.push({ x: X0 + n, y: Y0 + n, t: old ? 'Chão antigo' : 'Chão', t2: old ? 'até a v0.115.0' : 'atual' });
+  });
+}
+function olharChao() { cam.zoom = view.w < 700 ? 0.5 : 0.66; cam.x = view.w < 700 ? -11 * 64 : 0; cam.y = C0 * 32; }
+
 // Era da unidade: a dela ou a do prédio que a treina, a que vier depois
 const eraDaUnidade = t => UNITS[t].tamed ? UNITS[t].age : Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
 // Câmera das seções de poses: no computador, os dois lados; no celular, o Azul (ou os animais vivos)
@@ -510,7 +531,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   initIntel();
 
   G.showcaseLabels = [];
-  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else montarPoses(era);
+  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else if (secao === 'chao') montarChao(); else montarPoses(era);
   if (opcoes.dano === 3 && !opcoes.obra) emRuinas(era);
   G.time = 12.3;
   initFog(false);
@@ -520,7 +541,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   hideOverlay();
   refreshActions();
   updateUI();
-  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
+  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao === 'chao') olharChao(); else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
   barra();
   return { era, predios: G.buildings.length, colunas: COLUNAS.length };
 }
@@ -556,7 +577,7 @@ function barra() {
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
     '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button><button data-ir="bar">Barcos antigos</button><button data-ir="rea">Recursos antigos</button>' +
-    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
-    (secao === 'animais' || secao === 'tiros' || secao === 'relevo' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
-    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : secao === 'tiros' || secao === 'relevo' ? '' : op('movimento', 'Movimento'));
+    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    (secao === 'animais' || secao === 'tiros' || secao === 'relevo' || secao === 'chao' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
+    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : secao === 'tiros' || secao === 'relevo' || secao === 'chao' ? '' : op('movimento', 'Movimento'));
 }
