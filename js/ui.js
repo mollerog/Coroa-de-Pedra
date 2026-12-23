@@ -203,7 +203,7 @@ function placingActions() {
 // Girar a peça solta de muralha/portão, ou espelhar o prédio (R no computador)
 const rotateBtn = () => canMirror(G.placing)
   ? { id: 'rotate', icon: 'rotate', label: 'Espelhar', sub: isTouch() ? 'só o visual' : 'tecla R', title: 'Espelhar o prédio (muda só o desenho, não a área)' }
-  : ({ id: 'rotate', icon: 'rotate', label: 'Girar', sub: isTouch() ? 'peça solta' : 'tecla R', title: 'Girar a peça (vale para peça solta; numa linha ela segue a linha)' });
+  : ({ id: 'rotate', icon: 'rotate', label: 'Girar', sub: isLine(G.placing) && G.lineStart ? 'muda a quina' : isTouch() ? 'peça solta' : 'tecla R', title: 'Peça solta: gira. Linha: troca a quina entre o trecho reto e o da diagonal' });
 
 // Muralha: começo -> fim -> (celular) confirmar
 function lineActions(name, cancel, perPiece) {
@@ -212,7 +212,7 @@ function lineActions(name, cancel, perPiece) {
     sub: perPiece + ' /peça', title: touch ? 'Toque no começo da ' + name : 'Clique no começo, depois no fim (Esc: parar)', inert: true }, cancel];
   if (!touch) return [rotateBtn(), { id: 'hint', icon: G.placing, label: 'Clique no fim', sub: perPiece + ' /peça', title: 'Botão direito: recomeçar', inert: true }, cancel];
   const { ok, cost } = lineInfo(G.placing, plannedLine(...G.hover));
-  return [...(ok.length === 1 ? [rotateBtn()] : []), { id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: ok.length ? costHtml(cost) : 'lugar ruim', cls: 'main',
+  return [rotateBtn(), { id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: ok.length ? costHtml(cost) : 'lugar ruim', cls: 'main',
     title: `${ok.length} peça${ok.length > 1 ? 's' : ''} de ${name}`, locked: ok.length ? '' : 'Não dá aqui: caminho ocupado. Toque no mapa para mudar o fim' },
     { id: 'hint', icon: G.placing, label: 'Toque no fim', sub: `${ok.length} peça${ok.length === 1 ? '' : 's'} · muda o fim`, inert: true }, cancel];
 }

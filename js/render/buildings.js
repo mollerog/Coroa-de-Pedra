@@ -3,7 +3,7 @@
 // Cada construção é montada com caixas (box) e telhados (pyramid).
 // =====================================================================
 import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD, MASONRY, TILE_W, TILE_H } from '../config.js';
-import { G, cam, tileIndex, inBounds, cityOn } from '../state.js';
+import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, cam, tileIndex, inBounds, cityOn } from '../state.js';
 import { worldToScreen, mirror } from '../camera.js';
 import { ctx, box, pyramid, gable, floor, flag, doorway, ellipse, animated, style, poly, track } from './draw.js';
 import { STONE, DARK_STONE, PLASTER, WOOD, SCAFFOLD, WOOD_DARK, CANVAS, THATCH, TILE_ROOF, SLATE_ROOF, STAKE_TIP, LOG, TIMBER, SOCLE, GILT, faces, roof, sidePair } from './palette.js';
@@ -131,7 +131,7 @@ function drawWallCached(b) {
   if (!sig) return drawBuilding(b);
   sig += '|r' + rawLinks(b).map(Number).join('') + 'v' + wallVariant(b) + (inStair(b) ? 'e' : '') + (b.wg ? 'i' + b.wi : '');
   const paint = () => rise > 0 ? drawUpgrade(draw) : drawBuilding(b);
-  drawCached(damageLevel(b) ? b : sig, sig, worldToScreen(b.x, b.y), [40, 82, 40, 42], paint);
+  drawCached(damageLevel(b) ? b : sig, sig, worldToScreen(b.x, b.y), [40, 98, 40, 42], paint);
 }
 function drawFarmCached(b) {
   const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3].join('|');
@@ -1005,15 +1005,10 @@ function drawMill(b) {
 
 // ---------------------------------------------------------------------
 // MURALHAS: cada peça liga nas vizinhas (muralha ou portão do mesmo time).
-// b.links (ícones e prévia) = vizinhos já definidos: [x-1, x+1, y-1, y+1]
+// b.links (ícones e prévia) = vizinhos já definidos, na ordem de linksAt
 // ---------------------------------------------------------------------
 function rawLinks(b) {
-  return b.links || [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
-    const x = b.x + dx, y = b.y + dy;
-    if (!inBounds(x, y)) return false;
-    const o = G.objectAt[tileIndex(x, y)];
-    return !!o && o.kind === 'b' && o.team === b.team && (o.wall || o.gate);
-  });
+  return b.links || linksAt(b.x, b.y, isWallOf(b.team));
 }
 const wallLinks = b => loneLinks(rawLinks(b), b.dir);
 const wallVariant = b => (((b.x + b.y) % 4) + 4) % 4;   // mourão e seteira em ritmo ao longo da linha
@@ -1022,7 +1017,7 @@ const wallVariant = b => (((b.x + b.y) % 4) + 4) % 4;   // mourão e seteira em 
 const bent = L => (L[0] || L[1]) && (L[2] || L[3]);
 function inStair(b) {
   const L = !b.links && b.wall && rawLinks(b);
-  if (!L || !bent(L) || L.filter(Boolean).length !== 2) return false;
+  if (!L || !bent(L) || L.filter(Boolean).length !== 2) return false;   // só os 4 lados: na diagonal não há escadinha
   return [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy], i) => {
     const o = L[i] && G.objectAt[tileIndex(b.x + dx, b.y + dy)], K = o && o.wall && rawLinks(o);
     return !!K && !!bent(K) && K.filter(Boolean).length === 2;
@@ -1030,7 +1025,7 @@ function inStair(b) {
 }
 
 function drawWall(b) {
-  if (b.look !== 'caixas') return drawWallArt(b, eraOf(b), wallLinks(b), b.links ? [] : rawLinks(b), { stone: BUILDINGS[b.type].stone, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b), variant: wallVariant(b), stair: inStair(b) });
+  if (b.look !== 'caixas') return drawWallArt(b, eraOf(b), wallLinks(b), b.links && !b.inLine ? [] : rawLinks(b), { stone: BUILDINGS[b.type].stone, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b), variant: wallVariant(b), stair: inStair(b) });
   const { x, y } = b, [xm, xp, ym, yp] = wallLinks(b), era = eraOf(b);
   const stone = BUILDINGS[b.type].stone;
   if (!stone) {
@@ -1098,14 +1093,13 @@ function drawWall(b) {
 // Portão largo: as 3 peças olham o meio (wcx, wcy) e abrem juntas
 const gateOpen = b => {
   if (!G.units) return false;
-  const cx = (b.wg ? b.wcx : b.x) + 0.5, cy = (b.wg ? b.wcy : b.y) + 0.5;
-  const rx = b.wg && b.wax === 'x' ? 2.6 : 1.6, ry = b.wg && b.wax === 'y' ? 2.6 : 1.6;
-  return G.units.some(u => u.team === b.team && Math.abs(u.x - cx) < rx && Math.abs(u.y - cy) < ry);
+  const cx = (b.wg ? b.wcx : b.x) + 0.5, cy = (b.wg ? b.wcy : b.y) + 0.5, [dx, dy] = b.wg ? WALL_STEP[b.wax] : [0, 0];
+  return G.units.some(u => u.team === b.team && [-1, 0, 1].some(i => Math.abs(u.x - cx - dx * i) < 1.6 && Math.abs(u.y - cy - dy * i) < 1.6));
 };
 // Vizinha do mesmo portão largo (para não pôr pilar entre as peças)
 function mate(b, d) {
   if (b.mates) return b.mates[d < 0 ? 0 : 1];                 // prévia/ícone
-  const x = b.x + (b.wax === 'x' ? d : 0), y = b.y + (b.wax === 'y' ? d : 0);
+  const x = b.x + WALL_STEP[b.wax][0] * d, y = b.y + WALL_STEP[b.wax][1] * d;
   const o = inBounds(x, y) && G.objectAt[tileIndex(x, y)];
   return !!o && o.wg === b.wg;
 }
@@ -1141,13 +1135,16 @@ function gateBands(alongY, px, py, w, d, H) {
   }
 }
 
+// Eixo do portão: onde a muralha passa reto por ele; senão, onde há alguma vizinha
+const gateAxis = L => WALL_AXES.find((_, i) => L[2 * i] && L[2 * i + 1]) || WALL_AXES.find((_, i) => L[2 * i] || L[2 * i + 1]) || 'x';
+
 // Portão: dois pilares e a porta de madeira; abre quando uma unidade sua
 // está perto (as do inimigo não passam)
 function drawGate(b) {
   if (b.wg) return drawWideGate(b);
   if (b.look !== 'caixas') {
     const L = wallLinks(b);
-    return drawGateArt(b, eraOf(b), { stone: BUILDINGS[b.type].stone, ax: (L[2] || L[3]) && !(L[0] || L[1]) ? 'y' : 'x', open: gateOpen(b), lo: true, hi: true, mid: true, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b) });
+    return drawGateArt(b, eraOf(b), { stone: BUILDINGS[b.type].stone, ax: gateAxis(L), open: gateOpen(b), lo: true, hi: true, mid: true, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b) });
   }
   const { x, y, team } = b, [xm, xp, ym, yp] = wallLinks(b);
   const alongY = (ym || yp) && !(xm || xp);   // a muralha corre no eixo y
@@ -1225,9 +1222,9 @@ function drawWideGate(b) {
 
 // Prévia e ícone do portão largo: as 3 peças em volta da casa (b.x, b.y)
 function drawWidePreview(b) {
-  const ax = b.dir === 1 ? 'y' : 'x', type = BUILDINGS[b.type].wide;
+  const ax = WALL_AXES[b.dir || 0], type = BUILDINGS[b.type].wide, [dx, dy] = WALL_STEP[ax];
   for (const i of [-1, 0, 1]) drawWideGate({ ...b, type, gate: true, wg: 1, wi: i, wax: ax, wcx: b.x, wcy: b.y, mates: [i > -1, i < 1],
-    x: b.x + (ax === 'x' ? i : 0), y: b.y + (ax === 'y' ? i : 0) });
+    x: b.x + dx * i, y: b.y + dy * i });
 }
 
 // Reforço em andamento: a peça de madeira continua lá e a pedra vai subindo

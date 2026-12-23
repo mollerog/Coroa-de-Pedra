@@ -10,11 +10,11 @@ import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_
 import { convertTime } from '../conversao.js';
 import { tameTime } from '../domesticar.js';
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
-import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
+import { WALL_AXES, WALL_STEP, linksAt, G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { hasRelief, elevAt, lift, setLiftAt, clearLift, REL_H, flatLevel, isRamp } from '../relief.js';
 import { drawReliefA, drawReliefB, reliefTopsPath } from './relief.js';
-import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, lotProblem, exploredByPlayer } from '../buildings.js';
+import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, axisOf, lotProblem, exploredByPlayer } from '../buildings.js';
 import { ctx, ellipse, floor as floorBase, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
@@ -166,7 +166,7 @@ function drawPlacementTiles() {
   const s = DEF[G.placing].size, [gx, gy] = ghostPosition(...G.hover);
   if (DEF[G.placing].wide) {   // portão largo: as 3 casas (ou só a clicada, se não couber)
     const t = wideTiles(G.placing, gx, gy);
-    for (const [i, j] of t || [[gx, gy], ...(G.wallDir ? [[gx, gy - 1], [gx, gy + 1]] : [[gx - 1, gy], [gx + 1, gy]])])
+    for (const [i, j] of t || [-1, 0, 1].map(k => [gx + k * WALL_STEP[WALL_AXES[G.wallDir || 0]][0], gy + k * WALL_STEP[WALL_AXES[G.wallDir || 0]][1]]))
       floor(i, j, 1, 1, t ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
     return;
   }
@@ -277,8 +277,8 @@ function drawPlacementGhost() {
     ctx.globalAlpha = 0.6;
     for (const [i, j] of tiles.sort((a, b) => a[0] + a[1] - b[0] - b[1])) {
       if (!canPlace(G.placing, i, j)) continue;
-      const links = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => has.has((i + dx) + ',' + (j + dy)));
-      drawBuilding({ type: G.placing, team: 0, x: i, y: j, size: 1, progress: 1, wall: true, links, dir: G.wallDir });
+      const links = linksAt(i, j, (x, y) => has.has(x + ',' + y));
+      drawBuilding({ type: G.placing, team: 0, x: i, y: j, size: 1, progress: 1, wall: true, links, inLine: true, dir: G.wallDir });
     }
     ctx.globalAlpha = 1;
     if (G.lineStart) drawLineCost(tiles);
@@ -290,7 +290,7 @@ function drawPlacementGhost() {
   const d = BUILDINGS[G.placing];
   if (d.wide) {   // portão largo: a prévia segue o eixo da muralha
     const t = wideTiles(G.placing, gx, gy);
-    drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: 1, progress: 1, gate: true, dir: t ? (t[0][1] === gy ? 0 : 1) : G.wallDir });
+    drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: 1, progress: 1, gate: true, dir: t ? WALL_AXES.indexOf(axisOf(t)) : G.wallDir });
     ctx.globalAlpha = 1;
     return;
   }

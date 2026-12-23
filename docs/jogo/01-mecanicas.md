@@ -141,6 +141,8 @@ mínimo 1
 ## Muralhas e portões
 
 - Paliçada e Muralha de pedra são peças de 1 casa, postas em linha (clique no começo e no fim). Máximo por traço: **24 / 40 / 64** peças (Pequeno / Médio / Grande). A prévia mostra peças e custo total.
+- **Na diagonal:** o traço faz um trecho reto e um na diagonal, com uma quina só; **R / Girar** troca a quina de lado. Na diagonal as peças se tocam só pela ponta: ninguém passa entre elas, e uma linha diagonal gasta uma peça por casa andada nos dois eixos (antes, a escadinha gastava duas). Escadinhas de partidas salvas continuam como estavam.
+- Portão simples e portão largo também vão na diagonal, em cima de peças em linha.
 - Portão vai **em cima** de uma peça pronta da muralha certa (madeira na Paliçada, pedra na Muralha). Suas unidades passam, as do inimigo não.
 - Portão largo vai no meio de **3 peças** prontas em linha e vira 3 portões que abrem juntos (a vida é de cada peça).
 - A pesquisa **Muralhas de pedra** (Base, Era III) transforma toda paliçada e portão de madeira em pedra sem aldeões; depois disso a madeira some do menu.

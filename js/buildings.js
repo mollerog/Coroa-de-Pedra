@@ -4,7 +4,7 @@
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST } from './config.js';
 import { isWall, isRamp } from './relief.js';
 import { isMonument, announceMonument } from './monumento.js';
-import { G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, shipStats, troopStats, everyone } from './state.js';
+import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, shipStats, troopStats, everyone } from './state.js';
 import { addBuilding, addUnit, kill, fitTroops } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild, applyTiers } from './units.js';
@@ -470,7 +470,7 @@ function exitTiles(x, y, s, team) {
 }
 
 // Portão largo: a casa clicada é o meio; as vizinhas vão no eixo em que a
-// muralha corre (se correr nos dois, vale o giro: R / Girar)
+// muralha corre, também na diagonal (se correr em mais de um, vale o giro: R / Girar)
 const wallOk = (type, x, y) => {
   if (!inBounds(x, y)) return false;
   const o = G.objectAt[tileIndex(x, y)];
@@ -478,11 +478,18 @@ const wallOk = (type, x, y) => {
 };
 export function wideTiles(type, x, y) {
   if (!wallOk(type, x, y)) return null;
-  const ax = wallOk(type, x - 1, y) && wallOk(type, x + 1, y), ay = wallOk(type, x, y - 1) && wallOk(type, x, y + 1);
-  if (ax && (!ay || !G.wallDir)) return [[x - 1, y], [x, y], [x + 1, y]];
-  if (ay) return [[x, y - 1], [x, y], [x, y + 1]];
-  return null;
+  const L = linksAt(x, y, isWallOf(0));
+  const runs = WALL_AXES.filter((ax, i) => {
+    const [dx, dy] = WALL_STEP[ax];
+    return L[2 * i] && L[2 * i + 1] && wallOk(type, x - dx, y - dy) && wallOk(type, x + dx, y + dy);
+  });
+  if (!runs.length) return null;
+  const [dx, dy] = WALL_STEP[wideAxis(runs)];
+  return [[x - dx, y - dy], [x, y], [x + dx, y + dy]];
 }
+const wideAxis = runs => runs.includes(WALL_AXES[G.wallDir || 0]) ? WALL_AXES[G.wallDir || 0] : runs[0];
+// Eixo das 3 casas que wideTiles devolveu
+export const axisOf = ([[x0, y0], [x1, y1]]) => WALL_AXES.find(ax => WALL_STEP[ax][0] === x1 - x0 && WALL_STEP[ax][1] === y1 - y0);
 
 // Limite por jogador (Mercado 1, Mina profunda 2); conta as obras também
 // Grupo (Monumentos): os tipos do mesmo grupo dividem o limite, e a fundação já conta
@@ -534,7 +541,7 @@ export function placeBuilding(wx, wy) {
 // As 3 peças: tipo normal de portão, marcadas com o grupo (wg = id do meio),
 // a posição (wi = -1, 0, 1), o eixo (wax) e o meio (wcx, wcy)
 function placeWide(type, x, y) {
-  const tiles = wideTiles(type, x, y), ax = tiles[0][1] === y ? 'x' : 'y';
+  const tiles = wideTiles(type, x, y), ax = axisOf(tiles);
   const made = tiles.map(([tx, ty]) => {
     const under = G.objectAt[tileIndex(tx, ty)];
     kill(under);
@@ -542,7 +549,7 @@ function placeWide(type, x, y) {
     b.under = underOf(under);   // cancelar a obra devolve a peça
     return b;
   });
-  made.forEach((b, i) => Object.assign(b, { wg: made[1].id, wi: i - 1, wax: ax, wcx: x, wcy: y, dir: ax === 'x' ? 0 : 1 }));
+  made.forEach((b, i) => Object.assign(b, { wg: made[1].id, wi: i - 1, wax: ax, wcx: x, wcy: y, dir: WALL_AXES.indexOf(ax) }));
   toast(null);
   assignBuilders(G.selection.filter(e => e.type === 'villager'), u => {
     let best = made[1], bestD = 1e9;
@@ -588,16 +595,18 @@ const isTouchDevice = () => matchMedia('(pointer: coarse)').matches;
 // Paliçada e muralha de pedra: 1º clique/toque marca o começo, o 2º o fim.
 export const isLine = type => !!(type && DEF[type].wall);
 
-// Casas de (x0,y0) até (x1,y1) em "escada" (sem diagonal: a muralha fica
-// sem frestas e o desenho, contínuo). No máximo MAX_WALL_LINE peças.
-export function lineTiles(x0, y0, x1, y1) {
+// Casas de (x0,y0) até (x1,y1): um trecho reto e um na diagonal, com uma quina só.
+// `diagFirst` (R / Girar) põe a diagonal no começo. Duas peças que se tocam só pela
+// ponta não deixam ninguém passar (pathfinding e stepFree). No máximo MAX_WALL_LINE peças.
+export function lineTiles(x0, y0, x1, y1, diagFirst = false) {
   const tiles = [[x0, y0]];
   let x = x0, y = y0;
   const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0);
-  while ((x !== x1 || y !== y1) && tiles.length < MAX_WALL_LINE) {
-    // anda no eixo que está mais "atrasado" em relação à reta
-    const ex = dx ? Math.abs(x + sx - x0) / dx : 2, ey = dy ? Math.abs(y + sy - y0) / dy : 2;
-    if (x !== x1 && (y === y1 || ex <= ey)) x += sx; else y += sy;
+  const diag = Math.min(dx, dy), n = Math.max(dx, dy), straight = n - diag;
+  for (let i = 0; i < n && tiles.length < MAX_WALL_LINE; i++) {
+    const slant = diagFirst ? i < diag : i >= straight;
+    if (slant || dx > dy) x += sx;
+    if (slant || dy > dx) y += sy;
     tiles.push([x, y]);
   }
   return tiles;
@@ -610,13 +619,13 @@ export const canMirror = type => !!type && !isLine(type) && !DEF[type].gate && !
 export const canRotate = type => !!type && (isLine(type) || !!DEF[type].gate || canMirror(type));
 export function rotateWall() {
   if (canMirror(G.placing)) G.flip = G.flip ? 0 : 1;
-  else G.wallDir = G.wallDir ? 0 : 1;
+  else G.wallDir = ((G.wallDir || 0) + 1) % 4;   // peça solta: 4 direções; linha: troca a quina de lado
 }
 
 export function plannedLine(wx, wy) {
   const [ex, ey] = [Math.floor(wx), Math.floor(wy)];
   const [sx, sy] = G.lineStart || [ex, ey];
-  return lineTiles(sx, sy, ex, ey);
+  return lineTiles(sx, sy, ex, ey, !!((G.wallDir || 0) % 2));
 }
 
 // Resumo da linha: quantas peças dá para pôr e quanto custa

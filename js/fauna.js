@@ -15,7 +15,7 @@
 // Nasce depois do mapa (initFauna), nunca dentro de generateMap: o mapa não muda.
 // =====================================================================
 import { ANIMALS, BEAST, FAUNA, WILDLIFE, MAP_SIZE, DEF, BUILDINGS, RESOURCES } from './config.js';
-import { G, tileIndex, inBounds, isBlocked, aiTeam } from './state.js';
+import { G, tileIndex, inBounds, isBlocked, stepFree, aiTeam } from './state.js';
 import { addResource, removeResource } from './entities.js';
 import { findPath, sameLand } from './pathfinding.js';
 import { waterBodies } from './pesca.js';
@@ -282,7 +282,7 @@ const okStep = (a, nx, ny, predator) => {
   const ix = Math.floor(nx), iy = Math.floor(ny);
   if (ANIMALS[a.type].swim && isWater(nx, ny)) return !G.objectAt[tileIndex(ix, iy)] && !(predator && isSafe(nx, ny));
   if (ANIMALS[a.type].swim && !nearWater(nx, ny, 1)) return false;   // só a 1 casa da água
-  if (!inBounds(ix, iy) || isBlocked(ix, iy, 2) || G.tile[tileIndex(ix, iy)] === 1) return false;
+  if (!inBounds(ix, iy) || !stepFree(a.x, a.y, nx, ny, 2) || G.tile[tileIndex(ix, iy)] === 1) return false;
   if (G.rel[tileIndex(ix, iy)] !== a.relOf) return false;
   return !(predator && isSafe(nx, ny));
 };

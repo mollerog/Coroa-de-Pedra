@@ -13,7 +13,7 @@
 // Cartão "Debug vitrine" em Nova partida. Roda como o Debug IAs (não
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
-import { G, cam, app, view, tileIndex } from './state.js';
+import { WALL_AXES, WALL_STEP, G, cam, app, view, tileIndex } from './state.js';
 import { ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize } from './config.js';
 import { generateMap } from './map.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
@@ -30,9 +30,9 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 const COLUNAS = [
   'base', 'camp', 'house', 'farm', 'mill', 'fold', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
-  'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp', 'cerco:palisade', 'cerco:wall',   // cerco: 3x3 fechado, mostra as quinas
+  'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
 ];
-const lado = c => c.startsWith('cerco:') ? 3 : c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
+const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
 const espelha = c => c !== 'farm';   // fazenda não espelha; muralha e portão não espelham, mas nas fileiras de baixo aparecem virados (eixo y)
 
 // Fileira na horizontal da tela = diagonal (x+1, y-1) do mapa; as fileiras
@@ -46,7 +46,7 @@ const C0 = 96;                       // centro do mapa de 192 (a vitrine não ca
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
 export const opcoes = { daEra: false, pesquisas: false, obra: false, dano: 0, movimento: false };
-let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'unidades' | 'animais' | 'navios'
+let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios'
 // Botão Dano (6B): inteiro → danificado (70%) → muito danificado (35%) → ruína
 const DANO = ['Inteiro', 'Danificado', 'Muito danificado', 'Ruína'], VIDA = [1, 0.7, 0.35];
 // Era em que cada tipo passa a existir (Base e Casa: I)
@@ -74,10 +74,6 @@ function coluna(c, cx, cy, team, era, flip) {
     return d;
   }
   if (c.startsWith('mine')) { addResource(c === 'mine' ? 'gold' : 'stone', x, y); return por('mine', x, y, team, era, extra); }
-  if (c.startsWith('cerco:')) {
-    for (let i = 0; i < 9; i++) if (i !== 4) por(c.split(':')[1], x + i % 3, y + Math.floor(i / 3), team, era);
-    return;
-  }
   if (c.startsWith('seg:')) {
     const [, peca, molde] = c.split(':'), portao = peca === 'wall' ? 'stonegate' : 'gate';
     // fileiras de cima: trecho no eixo x; de baixo (flip): virado, no eixo y (tecla R no jogo)
@@ -321,11 +317,40 @@ function montarPredios(era) {
   }
   montarRecursos();
   montarAntigos(era);
-  if (opcoes.dano === 3 && !opcoes.obra) {   // ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
-    for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, era, t: 1, duration: Infinity });
-    G.buildings = [];
-  }
 }
+// Ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
+function emRuinas(era) {
+  for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, era, t: 1, duration: Infinity });
+  G.buildings = [];
+}
+
+// Seção Muralhas: recintos fechados de paliçada e de muralha, um reto e um na diagonal, cada um com
+// portão simples e largo nas duas direções. Azul fechado; no Vermelho há aldeões junto, então os portões abrem.
+// '.' = peça, 'g' = portão, 'G' = peça de portão largo. Cada lado: [x0, y0, dx, dy, molde]
+const RETO = [[-3, -3, 1, 0, '.......'], [-3, -2, 0, 1, '.....'], [3, -2, 0, 1, '..g..'], [-3, 3, 1, 0, '..GGG..']];
+const DIAGONAL = [[-5, 1, 1, -1, '.......'], [2, -4, 1, 1, '.g.'], [-4, 2, 1, 1, '.g.'], [-1, 5, 1, -1, '.GGG.g.']];
+const D_MUR = [-6, 6];
+function montarMuralhas(era) {
+  const c0 = C0;
+  [['palisade', RETO], ['palisade', DIAGONAL], ['wall', RETO], ['wall', DIAGONAL]].forEach(([tipo, planta], k) => {
+    const portao = tipo === 'wall' ? 'stonegate' : 'gate';
+    if (opcoes.daEra && era < ageOfType(tipo)) return;
+    D_MUR.forEach((d, team) => {
+      const m = Math.round((k - 1.5) * 10), cx = c0 + m + d, cy = c0 - m + d;
+      for (const [x0, y0, dx, dy, molde] of planta) {
+        const ax = WALL_AXES.find(a => WALL_STEP[a][0] === dx && WALL_STEP[a][1] === dy), largo = [];
+        [...molde].forEach((c, i) => {
+          const b = por(c === '.' || opcoes.daEra && era < ageOfType(portao) ? tipo : portao, cx + x0 + dx * i, cy + y0 + dy * i, team, era, { dir: WALL_AXES.indexOf(ax) });
+          if (c === 'G' && b.gate) largo.push(b);
+          if (team && b.gate && (c === 'g' || largo.length === 2)) addUnit('villager', b.x + 0.5 + (dy ? -1.1 : 0), b.y + 0.5 + (dy ? 0 : -1.1), team).manual = true;
+        });
+        largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: ax, wcx: largo[1].x, wcy: largo[1].y }));
+      }
+      if (!team) G.showcaseLabels.push({ x: cx + 5, y: cy + 5, t: `${BUILDINGS[tipo].name} ${planta === RETO ? 'reta' : 'na diagonal'}` });
+    });
+  });
+}
+function olharMuralhas(zoom = view.w < 700 ? 0.5 : 0.75) { cam.zoom = zoom; cam.x = 0; cam.y = 2 * C0 * 16; }
 
 // Monta a vitrine de UMA era (1 a 5). Chamar de novo troca a era.
 export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera ? secao : 'predios') {
@@ -347,7 +372,9 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   for (const t of G.tech) t.masonry = opcoes.pesquisas ? 3 : 0;   // Alvenaria reforçada nível III (talude) com Pesquisas ligado
   initIntel();
 
-  if (secao === 'predios') montarPredios(era); else montarPoses(era);
+  G.showcaseLabels = [];
+  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else montarPoses(era);
+  if (opcoes.dano === 3 && !opcoes.obra) emRuinas(era);
   G.time = 12.3;
   initFog(false);
   buildGround();
@@ -356,7 +383,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   hideOverlay();
   refreshActions();
   updateUI();
-  if (manterCamera) Object.assign(cam, camAntes); else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
+  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
   barra();
   return { era, predios: G.buildings.length, colunas: COLUNAS.length };
 }
@@ -391,7 +418,7 @@ function barra() {
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
     '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button>' +
-    [['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    [['muralhas', 'Muralhas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
     (secao === 'animais' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
-    (secao === 'predios' ? op('obra', 'Obra') + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : op('movimento', 'Movimento'));
+    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra') + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : op('movimento', 'Movimento'));
 }

@@ -9,7 +9,7 @@
 // =====================================================================
 import { treeKind, treeShape } from './flora.js';
 import { BUILDINGS, UPGRADE, TILE_W, TILE_H, DEF } from '../config.js';
-import { G, cam } from '../state.js';
+import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, cam } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { setLiftAt, clearLift } from '../relief.js';
 import { ctx } from './draw.js';
@@ -70,6 +70,10 @@ function building(path, b) {
     if (L[1]) block(path, x + 0.5, y + 0.5 - T, 0.5, 2 * T, h);
     if (L[2]) block(path, x + 0.5 - T, y, 2 * T, 0.5, h);
     if (L[3]) block(path, x + 0.5 - T, y + 0.5, 2 * T, 0.5, h);
+    for (let i = 4; i < 8; i++) if (L[i]) {   // na diagonal: blocos em fila até a ponta da casa
+      const [dx, dy] = WALL_STEP[WALL_AXES[i >> 1]], s = i % 2 ? 1 : -1, w = T * 0.8;
+      for (const q of [0.25, 0.42]) block(path, x + 0.5 + dx * s * q - w, y + 0.5 + dy * s * q - w, 2 * w, 2 * w, h);
+    }
     return;
   }
   const [h, inset] = def.base ? BASE_MASS[(b.era || (G.age ? G.age[b.team] : 1)) - 1] : MASS[b.type] || [20, 0.25];
@@ -78,18 +82,11 @@ function building(path, b) {
 
 function wallLinksOf(b) {
   if (b.links) return loneLinks(b.links, b.dir);
-  const N = G.objectAt.length ** 0.5;
-  const L = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
-    const x = b.x + dx, y = b.y + dy;
-    if (x < 0 || y < 0 || x >= N || y >= N) return false;
-    const o = G.objectAt[y * N + x];
-    return !!o && o.kind === 'b' && o.team === b.team && (o.wall || o.gate);
-  });
-  return loneLinks(L, b.dir);
+  return loneLinks(linksAt(b.x, b.y, isWallOf(b.team)), b.dir);
 }
 // Peça de muralha solta (sem vizinha): ocupa a casa inteira na direção
-// escolhida (b.dir: 0 = eixo x, 1 = eixo y; tecla R / botão Girar ao posicionar)
-export const loneLinks = (L, dir) => L.some(Boolean) ? L : dir === 1 ? [false, false, true, true] : [true, true, false, false];
+// escolhida (b.dir = posição em WALL_AXES; tecla R / botão Girar ao posicionar)
+export const loneLinks = (L, dir) => L.some(Boolean) ? L : Array.from({ length: 8 }, (_, i) => i >> 1 === (dir || 0));
 
 function tree(path, r) {
   const [sx, sy] = P(r.x + 0.5, r.y + 0.5), k = treeKind(r), t = treeShape(k.species, k.v);

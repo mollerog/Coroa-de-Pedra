@@ -66,6 +66,27 @@ export const inBounds = (x, y) => x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SI
 export const openGate = (o, team) => !!o && o.gate && o.team === team && (o.progress >= 1 || !!o.upgradeFrom);
 // A casa i é andável para o time? (sem time: portão bloqueia)
 export const canWalk = (i, team) => !G.blocked[i] || openGate(G.objectAt[i], team);
+// Passo de um ponto a outro: casa livre e, trocando de casa na diagonal, sem se espremer pela quina
+// de uma muralha (na diagonal as peças só se encostam nas pontas). Entre árvores ou na margem, passa.
+const isWallAt = (x, y) => { const o = inBounds(x, y) && G.objectAt[tileIndex(x, y)]; return !!o && !!(o.wall || o.gate); };
+export function stepFree(x0, y0, x1, y1, team) {
+  const ax = Math.floor(x0), ay = Math.floor(y0), bx = Math.floor(x1), by = Math.floor(y1);
+  if (isBlocked(bx, by, team)) return false;
+  if (ax === bx || ay === by || !isBlocked(bx, ay, team) || !isBlocked(ax, by, team)) return true;
+  return !isWallAt(bx, ay) && !isWallAt(ax, by);
+}
+
+// ---------- muralhas: direções ----------
+// x e y = os lados da casa; e = na diagonal, de lado a lado na tela; v = na diagonal, de cima a baixo na tela
+export const WALL_STEP = { x: [1, 0], y: [0, 1], e: [1, -1], v: [1, 1] };
+export const WALL_AXES = ['x', 'y', 'e', 'v'];
+// Ligações de uma peça, na ordem [x-, x+, y-, y+, e-, e+, v-, v+]. at(x, y) = há muralha do time ali?
+// Na diagonal só liga se nenhuma das duas casas entre elas tiver muralha (senão é quina ou escadinha).
+export function linksAt(x, y, at) {
+  const L = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
+  return [...L, !L[0] && !L[3] && at(x - 1, y + 1), !L[1] && !L[2] && at(x + 1, y - 1), !L[0] && !L[2] && at(x - 1, y - 1), !L[1] && !L[3] && at(x + 1, y + 1)];
+}
+export const isWallOf = team => (x, y) => { const o = inBounds(x, y) && G.objectAt[tileIndex(x, y)]; return !!o && o.kind === 'b' && o.team === team && !!(o.wall || o.gate); };
 export const isBlocked = (x, y, team) => !inBounds(x, y) || !canWalk(tileIndex(x, y), team);
 
 // Gerador de números aleatórios com "semente": a mesma semente gera o mesmo mapa

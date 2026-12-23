@@ -5,7 +5,7 @@
 // - colisão suave entre unidades
 // =====================================================================
 import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE } from './config.js';
-import { G, tileIndex, inBounds, isBlocked, cityOn } from './state.js';
+import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn } from './state.js';
 import { findPath, distanceTo } from './pathfinding.js';
 
 // Velocidade base (aldeão com Carrinho de mão anda 10% mais rápido)
@@ -65,7 +65,7 @@ export function stepTowards(u, tx, ty, dt) {
   const s = Math.min(d, baseSpeed(u) * dt);
   const nx = u.x + dx / d * s, ny = u.y + dy / d * s;
   faceTowards(u, dx, dy);
-  if (isBlocked(Math.floor(nx), Math.floor(ny), u.team)) return false;
+  if (!stepFree(u.x, u.y, nx, ny, u.team)) return false;
   u.x = nx; u.y = ny; u.walking = true;
   return true;
 }
@@ -133,7 +133,12 @@ const rotate = (fx, fy, side, back) => [-fy * side - fx * back, fx * side - fy *
 const tileFree = (x, y, team) => !isBlocked(Math.floor(x), Math.floor(y), team);
 function lineFree(ax, ay, bx, by, team) {
   const n = Math.ceil(Math.hypot(bx - ax, by - ay) * 4);
-  for (let i = 1; i <= n; i++) if (!tileFree(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, team)) return false;
+  let x = ax, y = ay;
+  for (let i = 1; i <= n; i++) {
+    const nx = ax + (bx - ax) * i / n, ny = ay + (by - ay) * i / n;
+    if (!stepFree(x, y, nx, ny, team)) return false;
+    x = nx; y = ny;
+  }
   return true;
 }
 
@@ -368,13 +373,13 @@ function marchStep(u, m, dt) {
   if (d < 0.03) return;   // na vaga, esperando o líder
   const s = Math.min(d, baseSpeed(u) * dt), sx = dx / d * s, sy = dy / d * s;
   faceTowards(u, dx, dy);
-  if (tileFree(u.x + sx, u.y + sy, u.team)) { u.blockT = 0; u.x += sx; u.y += sy; u.walking = true; return; }
+  if (stepFree(u.x, u.y, u.x + sx, u.y + sy, u.team)) { u.blockT = 0; u.x += sx; u.y += sy; u.walking = true; return; }
   // Encostou num obstáculo: desliza pelo lado livre, mas só um instante. Colado
   // numa muralha com a vaga do outro lado (portão entre torres), o deslize
   // "funciona" para sempre sem chegar a lugar nenhum e o desvio nunca era calculado.
   if ((u.blockT = (u.blockT || 0) + dt) < SLIDE_MAX) {
-    if (Math.abs(sx) > 1e-4 && tileFree(u.x + sx, u.y, u.team)) { u.x += sx; u.walking = true; return; }
-    if (Math.abs(sy) > 1e-4 && tileFree(u.x, u.y + sy, u.team)) { u.y += sy; u.walking = true; return; }
+    if (Math.abs(sx) > 1e-4 && stepFree(u.x, u.y, u.x + sx, u.y, u.team)) { u.x += sx; u.walking = true; return; }
+    if (Math.abs(sy) > 1e-4 && stepFree(u.x, u.y, u.x, u.y + sy, u.team)) { u.y += sy; u.walking = true; return; }
   }
   // Preso: calcula um desvio (poucos por quadro, para não engasgar)
   if (budgetT !== G.time) { budgetT = G.time; budget = ASTAR_PER_FRAME; }
@@ -431,7 +436,7 @@ const UNIT_RADIUS = 0.45;
 function shove(u, x, y) {
   if (!x && !y) return;
   const nx = u.x + x, ny = u.y + y;
-  if (!isBlocked(Math.floor(nx), Math.floor(ny), u.team)) { u.x = nx; u.y = ny; }
+  if (stepFree(u.x, u.y, nx, ny, u.team)) { u.x = nx; u.y = ny; }
 }
 
 // Quem está trabalhando (coletando, construindo, curando) também abre espaço,
