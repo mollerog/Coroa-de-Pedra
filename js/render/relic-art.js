@@ -149,14 +149,37 @@ function skull(x, y, k = 1) {   // caveira de boi
   part('M-2.6-6C-5-6.4-6.8-7.8-7.4-10C-5-9.4-3.4-8.4-1.6-8.2L1.6-8.2C3.4-8.4 5-9.4 7.4-10C6.8-7.8 5-6.4 2.6-6L1.6-1C.8.2-.8.2-1.6-1Z', '#ece2c8', () => { dot(-1.5, -5.4, 0.9, OUT); dot(1.5, -5.4, 0.9, OUT); line('M-.5-1.6L-.6-.8M.5-1.6L.6-.8', OUT, 0.5); ellipse(2.6, -3, 1, 3, '#c9bd9c'); });
   ctx.restore();
 }
-// Toca: baú comum entre pedras, ossos e capim amassado (3x3)
+// Local dos animais (3x3), 2 modelos sorteados (o.model), iguais para qualquer bicho: 0 = toca entre pedras e ossos · 1 = ninho ao pé da árvore oca
 export const drawDenArt = (b, o = {}) => scene(b, () => {
+  if (o.model) return hollow(o);
   soil(1.15, { c: '#7d7048', k: 0.55, bits: 22 });
   for (const [x, y, r, c] of [[-0.62, -0.5, 9, '#8f8a80'], [-0.2, -0.78, 11, '#99948a'], [0.3, -0.72, 8, '#878278'], [-0.86, -0.08, 6, '#99948a']]) { const p = P(x, y); rock(p[0], p[1], r, c); }
   chest(0, 0, { open: o.open, relic: o.relic });
   for (const [x, y, r, k] of [[0.62, 0.22, 0.4, 1], [0.44, 0.52, -0.7, 0.85], [-0.5, 0.6, 0.2, 0.95]]) bone(...P(x, y), r, k);
   skull(...P(-0.2, 0.86), 0.95);
 });
+
+// Modelo 1 dos animais: tronco oco e partido, raízes, ninho de palha em volta do baú e tronco caído
+function hollow(o) {
+  soil(1.15, { c: '#6f6a45', k: 0.55, bits: 22 });
+  const [x, y] = P(-0.42, -0.52), C = '#7d5c40';
+  const [lx, ly] = P(0.62, -0.62); log([lx - 13, ly - 5], [lx + 12, ly + 6], 5.4, '#7d5c40'); oval(lx - 4, ly - 6.4, 3.6, 1.6, '#6f9a45', 1); oval(lx + 3, ly - 3, 2.4, 1.2, '#7fae4a', 0.8);
+  oval(x + 6, y + 1, 26, 10, 'rgba(12,16,8,.28)');
+  shape([[x + 9, y - 36], [x + 20, y - 45], [x + 21, y - 54], [x + 23.4, y - 45.4], [x + 30, y - 47], [x + 23, y - 41], [x + 10, y - 27]], tone(C, 0.8), null, 1.8);   // galho seco
+  shape([[x - 19, y + 6], [x - 10, y - 1], [x - 10.6, y - 22], [x - 13.4, y - 34], [x - 23, y - 40], [x - 12, y - 38.6], [x - 9.4, y - 47], [x - 5, y - 41], [x - 1, y - 52], [x + 3, y - 43], [x + 8, y - 48], [x + 11, y - 30], [x + 10.6, y - 3], [x + 21, y + 4], [x + 11, y + 3.4], [x + 5, y + 8], [x - 1, y + 3.6], [x - 8, y + 8], [x - 10, y + 3.6]], C, () => {
+    shape([[x + 5, y - 60], [x + 40, y - 60], [x + 40, y + 12], [x + 7, y + 12]], tone(C, 0.72), null, 0.01); for (const [a, q, z] of [[-8, -2, -30], [8, -8, -38], [-6.6, -34, -44], [4, -36, -46]]) pen([[x + a, y + q], [x + a - 0.6, y + z]], tone(C, 0.55), 1);
+    shape([[x - 6, y + 2], [x - 6.4, y - 14], [x - 3, y - 24], [x + 1.6, y - 25], [x + 5, y - 15], [x + 5, y + 2]], '#1f140e', () => { pen([[x + 4, y - 14], [x + 4, y + 2]], '#3b2718', 1.6); }, 1.6);
+    pen([[x - 9, y - 34], [x - 10, y - 24]], tone(C, 1.35), 1.4);
+  }, 2.2);
+  for (const [dx, dy, r] of [[-10.4, -9, 3], [-10.8, -13, 2.4], [8.6, -25, 2.4]]) { oval(x + dx, y + dy, r, r * 0.55, '#d9a25a', 1.1); }   // orelhas-de-pau
+  for (const k of [-1, 0, 1]) pen([[x + 7.4 + k * 2, y - 17 - k], [x + 6 + k * 2, y - 10 - k]], '#e0b98a', 1);   // marcas de garra
+  // ninho de palha: anel de capim seco
+  const n = P(0.02, 0.04); oval(n[0], n[1] + 1, 32, 15.6, '#8a6a34', 1.8); oval(n[0], n[1], 28, 13, '#5f4826');
+  for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2, r = 0.93 + R() * 0.14, px = n[0] + Math.cos(a) * 30 * r, py = n[1] + 0.6 + Math.sin(a) * 14.4 * r, t = a + 1.3 + R() * 0.6; pen([[px - Math.cos(t) * 4.4, py - Math.sin(t) * 2.4], [px + Math.cos(t) * 4.4, py + Math.sin(t) * 2.4 - 1]], ['#d8b45c', '#b98f3e', '#a37a34'][i % 3], 1.3); }
+  chest(0, 0, { open: o.open, relic: o.relic });
+  for (const [a, c, r, k] of [[0.82, 0.16, 0.5, 0.9], [-0.62, 0.7, -0.5, 0.95]]) bone(...P(a, c), r, k);
+  skull(...P(0.52, 0.86), 0.9);
+}
 
 // Tenda de couro remendado: cumeeira ao longo de x ou y, boca virada para quem olha
 function tent(x, y, len, w, H, axis, c) {
@@ -171,8 +194,51 @@ function tent(x, y, len, w, H, axis, c) {
   shape(f, flat(c, lit(end), Math.min(...fy), Math.max(...fy)), () => { shape([Q(len, -w * 0.42, 0), Q(len, -w * 0.1, H * 0.62), Q(len, w * 0.34, 0)], '#241711', null, 1.2); shape([Q(len, w * 0.34, 0), Q(len, -w * 0.1, H * 0.62), Q(len, w * 0.56, H * 0.16)], tone(c, 1.14), null, 1); }, 2);
   for (const a of [0, len]) { const p = Q(a, 0, H); beam([[p[0] - 1.6, p[1] + 1.6], [p[0] + 3 * s, p[1] - 5]], 1.5, '#7c5233'); beam([[p[0] + 1.6, p[1] + 1.6], [p[0] - 3 * s, p[1] - 5]], 1.5, '#8f6238'); }
 }
-// Acampamento (4x4): duas tendas, fogueira, estacas e o baú raro no meio
+// Carroça coberta ao longo de x: caixa de tábuas, toldo em arco e duas rodas do lado de quem olha
+function wagon(x0, x1, y0, y1, c) {
+  const z0 = 8, z1 = 17, my = (y0 + y1) / 2, r = (y1 - y0) / 2, W = '#8a5c34';
+  { const p = P((x0 + x1) / 2, my); oval(p[0] + 5, p[1] + 3, 32, 14, 'rgba(12,16,8,.28)'); }
+  const wheel = (x, y) => { const Q = (a, k) => P(x + Math.cos(a) * 0.2 * k, y, 7.8 + Math.sin(a) * 7.8 * k), ring = k => [...Array(20)].map((_, i) => Q(i / 20 * Math.PI * 2, k)); shape(ring(1), '#4d331f', () => {}, 1.6); shape(ring(0.72), '#2a1b13', null, 0.6); for (let i = 0; i < 6; i++) pen([Q(i / 6 * Math.PI * 2, 0.8), Q(0, 0)], '#b98a55', 1.5); shape(ring(0.24), '#b98a55', null, 1); };
+  wheel(x0 + 0.26, y0); wheel(x1 - 0.2, y0);
+  const L = (s, q) => P(x0 + s * (x1 - x0), y1, q), E = (s, q) => P(x1, y1 - s * (y1 - y0), q);
+  shape([E(0, z0), E(1, z0), E(1, z1), E(0, z1)], tone(W, lit('R')), () => pen([E(0, 12.5), E(1, 12.5)], 'rgba(30,16,10,.5)', 0.9), 1.8);
+  shape([L(0, z0), L(1, z0), L(1, z1), L(0, z1)], tone(W, lit('L')), () => { pen([L(0, 12.5), L(1, 12.5)], 'rgba(30,16,10,.5)', 0.9); for (const s of [0.1, 0.5, 0.9]) pen([L(s, z0), L(s, z1)], tone(W, 0.66), 2); }, 1.8);
+  // toldo: arcos de trás para a frente, remendado
+  const arc = [...Array(13)].map((_, i) => { const a = Math.PI * i / 12; return [my + Math.cos(a) * r * 1.06, z1 + Math.sin(a) ** 0.8 * 21]; }), A = (x, [y, q]) => P(x, y, q), top = arc.slice(0, 10), pts = [...top.map(p => A(x0, p)), ...top.slice().reverse().map(p => A(x1, p))], ys = pts.map(p => p[1]);
+  shape([...arc.map(p => A(x1, p))], '#2b1c14', () => { const p = P(x1, my, z1 + 2); sack(p[0] - 2, p[1] + 1, 0.8); }, 2);
+  shape(pts, flat(c, lit('L') * 1.02, Math.min(...ys), Math.max(...ys)), () => { for (const k of [0.33, 0.67]) pen(top.map(p => A(x0 + (x1 - x0) * k, p)), tone(c, 0.7), 1.4);
+    const a = A(x0 + (x1 - x0) * 0.5, [my + r * 0.9, z1 + 11]); shape([[a[0] - 5, a[1] - 5], [a[0] + 5, a[1] - 1], [a[0] + 5, a[1] + 6], [a[0] - 5, a[1] + 2]], tone(c, 0.76), null, 0.9); if (near) for (const [dx, dy] of [[-5, -1], [5, 2], [0, -3], [0, 4]]) pen([[a[0] + dx - 1.2, a[1] + dy - 0.6], [a[0] + dx + 1.2, a[1] + dy + 0.6]], '#6b4a30', 0.9); }, 2);
+  pen(arc.map(p => A(x1, p)), OUT, 3.6); pen(arc.map(p => A(x1, p)), tone(c, 0.92), 2.2);
+  wheel(x0 + 0.26, y1 + 0.03); wheel(x1 - 0.2, y1 + 0.03);
+  beam([P(x1, my + 0.1, 8), P(x1 + 0.5, my + 0.14, 1)], 2, '#7c5233');   // varal caído
+}
+// Cavalete de espetos: trave com estacas cruzadas
+function spikes(x0, y0, x1, y1) {
+  for (const k of [0.12, 0.5, 0.88]) { const x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k, p = P(x, y); for (const d of [-1, 1]) { const a = [p[0] - d * 7, p[1] + d * 2.4 + 1], b = [p[0] + d * 6.6, p[1] - 14 + d * -1.6]; beam([a, b], 2.4, d < 0 ? '#7c5233' : '#9a6b40'); shape([[b[0] - 1.6, b[1] + 1.4], [b[0] + d * 3, b[1] - 5.4], [b[0] + 1.8, b[1] + 1.6]], '#dcb482', null, 1); } }
+  beam([P(x0, y0, 7), P(x1, y1, 7)], 2.4, '#8f6238');
+}
+// Modelo 1 dos bandidos
+function hideout(o) {
+  soil(1.75, { c: '#7f6a44', k: 0.7, bits: 34 });
+  // toldo preso em quatro varas, com cama de palha e carga roubada embaixo
+  const c = '#8c5a44', p0 = [0.28, -1.5], p1 = [1.34, -0.62];
+  beam([P(p0[0], p0[1]), P(p0[0], p0[1], 33)], 1.8, '#7c5233'); beam([P(p1[0], p0[1]), P(p1[0], p0[1], 33)], 1.8, '#7c5233');
+  { const a = P(0.98, -1.2); sack(a[0], a[1], 0.95); } barrel(0.52, -1.16, 0.9); crate(1.0, -0.86, 0.26, 10);
+  beam([P(p0[0], p1[1]), P(p0[0], p1[1], 22)], 1.8, '#8f6238'); beam([P(p1[0], p1[1]), P(p1[0], p1[1], 22)], 1.8, '#8f6238');
+  const T = (s, t) => P(p0[0] - 0.08 + s * (p1[0] - p0[0] + 0.16), p0[1] - 0.05 + t * (p1[1] - p0[1] + 0.14), 34 - t * 12 - Math.sin(Math.PI * s) * 2.6 - Math.sin(Math.PI * t) * 1.6), edge = [];
+  for (let i = 0; i <= 8; i++) edge.push(T(i / 8, 0)); for (let i = 1; i <= 4; i++) edge.push(T(1, i / 4)); for (let i = 8; i >= 0; i--) { const q = T(i / 8, 1); edge.push([q[0], q[1] + (i % 2 ? 4.4 : 1)]); } for (let i = 3; i > 0; i--) edge.push(T(0, i / 4));
+  const ey = edge.map(p => p[1]); shape(edge, flat(c, 1.05, Math.min(...ey), Math.max(...ey)), () => { for (const s of [0.34, 0.68]) pen([T(s, 0), T(s, 0.5), T(s, 1)], tone(c, 0.7), 1); const a = T(0.52, 0.55); shape([[a[0] - 6, a[1] - 2.4], [a[0] + 2, a[1] - 4.6], [a[0] + 7, a[1] + 1], [a[0] - 1, a[1] + 4]], tone(c, 1.32), null, 0.9); }, 2);
+  wagon(-1.5, -0.3, -0.98, -0.34, '#cdbb92');
+  chest(0.42, 0.3, { rare: true, open: o.open, relic: o.relic });
+  spikes(-1.52, 0.72, -0.9, 0.5); spikes(1.36, 0.64, 1.86, 0.26);
+  // fogueira com espeto de assar
+  const f = P(0.12, 1.2); for (let i = 0; i < 9; i++) { const t = i / 9 * Math.PI * 2, p = [f[0] + Math.cos(t) * 10, f[1] + Math.sin(t) * 5]; oval(p[0], p[1], 2.6, 2, i % 2 ? '#8f8a80' : '#a5a096', 1.3); }
+  log([f[0] - 6, f[1] + 1.4], [f[0] + 5, f[1] - 1], 1.7); campfire([f[0], f[1]], 0.8);
+  { const q = P(0.92, 1.24); log([q[0] + 8, q[1] - 4], [q[0] - 7, q[1] + 3], 3); }
+}
+// Acampamento (4x4), 2 modelos sorteados (o.model): 0 = duas tendas e estacas · 1 = carroça roubada, toldo e cavaletes de espeto
 export const drawCampArt = (b, o = {}) => scene(b, () => {
+  if (o.model) return hideout(o);
   soil(1.75, { c: '#7f6a44', k: 0.7, bits: 34 });
   // cerca de estacas só nos dois lados de trás, amarrada por uma travessa
   for (const Q of [t => [-1.62, -1.62 + t * 1.5], t => [-1.62 + t * 1.5, -1.62]]) {
@@ -195,6 +261,5 @@ export function pedestal(wx, wy, era, relic) {
   q(0.05, 0, 2, era === 3 ? '#99948a' : tone(S, 1.02)); q(-0.008, 2, h - 2, era === 3 ? '#a8a296' : S); q(0.035, h, 1.9, era === 3 ? '#8f6238' : tone(S, 1.14));
   if (era === 5) for (const k of ['L', 'R']) { const o = r + 0.035, a = k === 'L' ? [P(wx - o, wy + o, h + 1), P(wx + o, wy + o, h + 1)] : [P(wx + o, wy + o, h + 1), P(wx + o, wy - o, h + 1)]; pen(a, GOLD, 1); }
   const p = P(wx, wy, h + 1.9);
-  if (relic) { ctx.save(); ctx.translate(p[0], p[1] + 1.4); ctx.scale(0.98, 0.98); drawRelic(relic); ctx.restore(); }
-  else oval(p[0], p[1], 3, 1.5, 'rgba(60,46,34,.4)');   // vazio: a marca de onde ela fica
+  ctx.save(); ctx.translate(p[0], p[1] + 1.4); ctx.scale(0.98, 0.98); drawRelic(relic); ctx.restore();
 }

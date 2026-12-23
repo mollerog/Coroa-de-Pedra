@@ -14,8 +14,8 @@ import { dress, gableOf } from './army-art.js';
 import { hip } from './tower-art.js';
 import { pedestal } from './relic-art.js';
 
-export const drawChapelArt = (b, era) => scene(b, () => { [woodChapel, towerChapel, rotunda][era - 3](kit(b)); SPOTS.forEach(([x, y], i) => pedestal(x, y, era, b.relics && b.relics[i])); });
-const SPOTS = [[-0.64, 0.66], [0.64, 0.66]];   // um pedestal de cada lado da porta, para fora
+export const drawChapelArt = (b, era) => scene(b, () => { [woodChapel, towerChapel, rotunda][era - 3](kit(b)); SPOTS.forEach(([x, y], i) => { if (b.relics && b.relics[i]) pedestal(x, y, era, b.relics[i]); }); });
+const SPOTS = [[-0.64, 0.66], [0.64, 0.66]];   // um pedestal de cada lado da porta, para fora; só aparece com relíquia
 export const drawLibraryArt = (b, era) => scene(b, () => [bookHall, stepHall, portico][era - 3](kit(b)));
 export const drawTempleArt = (b, era) => scene(b, () => temple(kit(b), era));
 
@@ -104,7 +104,7 @@ function woodChapel({ b, team, dark, clock }) {
   ridge(rf, tone(TILE, 1.14), 2.4);
   const hr = h + H - 0.6, w = 0.155; saddle('y', 0.12, 0, w, hr, 6.4, hr + 18, '#a5774a', (M, k) => { for (const s of [-k + 1, k - 1]) pen([M(s, hr - 8), M(s, hr + 18)], BEAM, 2.2); pen([M(-k, hr + 2.4), M(k, hr + 2.4)], BEAM, 1.8); belfry(M, 0, 5.4, hr + 4, hr + 13, tone(BEAM, 1.1), arch, 0.8); });
   const t = hip(0.25, hr + 20, 17, TILE, { y: 0.12, size: 4.4, row: 3.6 }); cross([t[0], t[1] + 1], 1, '#d9b27c');
-  herbs([[0.74, -0.44, 3.2], [0.76, -0.14, 3], [0.74, 0.16, 3.3]]); pennant([rf.ridge[1][0], rf.ridge[1][1]], 14, 16, team, dark, false, clock);
+  herbs([[0.74, -0.44, 3.2], [0.76, -0.14, 3], [0.74, 0.16, 3.3], ...(b.relics && b.relics[0] ? [] : [[-0.66, 0.66, 3]])]); pennant([rf.ridge[1][0], rf.ridge[1][1]], 14, 16, team, dark, false, clock);
 }
 function towerChapel({ b, team, dark }) {
   pad(0.95, '#a39a86', 0.36, 1.2); const S = GRAY, F = tone(S, 1.16), x0 = -0.43, x1 = 0.43, y0 = -0.82, y1 = 0.2, h = 29, H = 24; front(b, x0, y0, x1, y1, h);
@@ -118,13 +118,13 @@ function towerChapel({ b, team, dark }) {
   gateAt(TL, m, 8, 15.4, { stone: S, wood: '#7d4a2a' }); cloth(TL, m, 40, 7, 13, team, dark); vitral(TR, m, 4.6, 27.6, 37.6, F);
   for (const M of [TR, TL]) belfry(M, m, 7.4, 46, 56.6, F, arch, 1.05);
   const t = hip(w + 0.1, T + 2, 27, SLATE, { y: cy, size: 5, row: 4 }); cross([t[0], t[1] + 1], 1.05, '#ded8c8');
-  herbs([[0.76, 0.26, 3.2], [0.76, -0.12, 3]]);
+  herbs([[-0.78, 0.7, 3.4], [0.66, 0.5, 3.4]].filter((_, i) => !(b.relics && b.relics[i])));
 }
 function rotunda({ b, team, dark }) {
   pad(0.95, '#a3997c', 0.36, 1.2); pad(0.89, '#c9bd9c', 0.33); const S = HONEY, F = tone(S, 1.18), Y = -0.12, r = 0.7, h = 25; front(b, -0.5, Y - 0.5, 0.5, Y + 0.5, h);
   const arc = (M, y, c, w) => ring(M, y, c, w);
   const A = lathe(0, Y, [[0, r + 0.05], [3.6, r + 0.05], [4, r], [h, r]], S, M => { stones(M, -M.a, M.a, 4, h); arc(M, 3.8, F, 2); arc(M, h - 2.4, GOLD, 1.5); under(M, -M.a, M.a, h, 5, 0.34); });
-  cloth(A, A.at('R') * 0.5, 20.6, 7, 13, team, dark, true);
+  cloth(A, A.at('R') * (b.relics && b.relics[1] ? 0.5 : 0.32), 20.6, 7, 13, team, dark, true);
   for (const k of [1, 1.62]) vitral(A, A.at('R') * k, 5, 8.6, 18.6, F);
   for (const k of [1.62]) vitral(A, A.at('L') * k, 5, 8.6, 18.6, F);
   // telhado em anel da nave baixa, tambor com janelas e cúpula de gomos
@@ -141,6 +141,7 @@ function rotunda({ b, team, dark }) {
   wallFace(L, 0, ph, S, () => { dressing(L); under(L, 0, L.len, ph, 3, 0.3); }); const m = L.len / 2, D = (a, y) => L(a, y + 4); D.side = 'L';
   gateAt(D, m, 8, 12, { stone: S, wood: '#7d4a2a', trim: GOLD }); steps(-0.21, 0.21, y1, S, 2);
   const pr = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: -w, b1: w, h: ph, H: pH, over: out, sag: 0, up: 0, into: meet, c: SLATE, thick: 2.2, board: F, kind: { size: 4.8, row: 4 }, gable: { c: S } }); ridge(pr, tone(SLATE, 1.2), 2); ball([pr.tip[0], pr.tip[1] - 1.4], 1.6);
+  [-0.58, 0.58].forEach((x, i) => { if (b.relics && b.relics[i]) return; const p = P(x, 0.72); block(x - 0.07, 0.65, 0.14, 0.14, 0, 5, S); bush(p[0], p[1] - 6, 3.2, '#4c7c35'); });
 }
 
 // ================================================================ BIBLIOTECA
