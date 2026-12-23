@@ -50,7 +50,7 @@ function barracks({ b, team, dark, clock }, era) {
   for (const t of [1 / 6, 0.5, 5 / 6]) { windowAt(Rr, Rr.len * t, 5, 9, 16, W); if (era === 5) windowAt(Rr, Rr.len * t, 5, 23, 30, W); }
   wallFace(L, 0, h, S2, () => { dress(L, h, era, 8); under(L, 0, L.len, h, 8, 0.36); });
   for (const k of [-1, 1]) {   // de cada lado do pórtico: janela e escudo ou estandarte (na Era V o estandarte fica na torrinha)
-    windowAt(L, m + k * (era === 5 ? 26.2 : 25), era === 5 ? 4.6 : 5.4, 9, 16, W); if (era === 5) windowAt(L, m + k * 26.2, 4.6, 23, 30, W);
+    windowAt(L, m + k * (era === 5 ? 25 : 25), era === 5 ? 4.6 : 5.4, 9, 16, W); if (era === 5) windowAt(L, m + k * 25, 4.6, 23, 30, W);
     if (era < 4) shield(L, m + k * 35.4, 12.5, 4.2, team); else if (era === 4) cloth(L, m + k * 35, 20.5, 7.4, 14, team, dark);
   }
   if (era === 2) footing(x0, x1, y0, y1, 13);
