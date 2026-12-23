@@ -205,7 +205,7 @@ function walls(era, x0, x1, y0, y1, h, bays = 3, gap = 0) {
 const entry = (era, M, s, team) => era === 2 ? door(M, s, 9.4, 13) : era === 3 ? door(M, s, 9.6, 14.6, { frame: tone(BEAM, 1.1), trim: team }) : gateAt(M, s, 9, 12.6, { stone: era === 4 ? GRAY : HONEY, wood: '#7d4a2a', ...(era === 5 && { trim: GOLD }) });
 const plot = era => era <= 3 ? soil(1.02, era === 3 ? { c: '#8a7a58' } : {}) : (pad(0.95, era === 4 ? '#a39a86' : '#a3997c', 0.36, 1.2), era === 5 && pad(0.89, '#c9bd9c', 0.33));
 // Oitão: tábuas (II), enxaimel (III e IV) ou pedra com óculo (V)
-const gableWall = (era, h, H, eye = true) => ({ c: era === 2 ? PLANK : era === 5 ? HONEY : PLASTER, paint: G => {
+export const gableWall = (era, h, H, eye = true) => ({ c: era === 2 ? PLANK : era === 5 ? HONEY : PLASTER, paint: G => {
   if (era === 2) { for (let s = -28; s <= 28; s += 4) pen([G(s, h - 2), G(s, h + H)], 'rgba(44,22,12,.5)', 0.8); beam([G(-28, h), G(28, h)], 2, BEAM); }
   else if (era === 5) stones(G, -28, 28, h, h + H);
   else { beam([G(-28, h), G(28, h)], 2.2, BEAM); beam([G(0, h), G(0, h + H)], 1.8, BEAM); const k = H * 0.62; beam([G(-k * 0.8, h), G(0, h + k)], 1.6, BEAM); beam([G(k * 0.8, h), G(0, h + k)], 1.6, BEAM); }

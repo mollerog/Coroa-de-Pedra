@@ -72,6 +72,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - **Pesquisas da Doca**: Redes de linho, Casco largo e Velas de pano (ver `05-pesquisas.md`); cada uma muda o desenho do barco (rede a bordo, casco mais largo, vela maior com vela de proa) e a Doca ganha redes secando nas estacas. Também Viveiro (cercado de estacas ao lado do píer) e Pesca de arrasto (guincho e rede na popa do barco). Cardume é de todos: vale a pesquisa de quem a tiver (`fishTech`). O arrasto não muda os cardumes que já existem nem a velocidade de pesca. Barcos não se sobrepõem (v0.80.2).
 
 ### Moinho
+- Dois desenhos em rodízio por jogador (só visual; mesmos números).
 - Era II, 100 de madeira, 2×2, 400 de vida, obra de 20 s. Vai em terreno livre; pode ser espelhado (R).
 - Cada Fazenda sua **pronta** que encosta nele (inclusive na diagonal; cabem 8 em volta) é colhida mais rápido: +15%, +30% com a Mó de pedra, +40% com o Moinho de vento. O bônus é só de velocidade (não muda a comida por plantio) e não acumula entre Moinhos.
 - Calculado na hora: Moinho em obra, derrubado ou do inimigo não dá nada; derrubar e refazer não repete bônus. Selecionado ou ao colocar, contorna em dourado as Fazendas ligadas; o painel mostra "ligadas: N de 8".

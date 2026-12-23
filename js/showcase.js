@@ -28,7 +28,7 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 // Colunas da esquerda para a direita na tela. Trechos de muralha/paliçada
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
-  'base', 'camp', 'house', 'house-b', 'house-c', 'farm', 'farm-b', 'farm-c', 'mill', 'fold', 'sawmill', 'dock', 'store', 'store-b', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
+  'base', 'camp', 'house', 'house-b', 'house-c', 'farm', 'farm-b', 'farm-c', 'mill', 'mill-b', 'fold', 'sawmill', 'dock', 'store', 'store-b', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
 ];
@@ -41,7 +41,7 @@ const LINHAS = [   // [deslocamento, time, espelhado]
   [0, 0, false], [7, 1, false],     // Azul e, de frente, Vermelho
   [17, 0, true], [24, 1, true],     // os mesmos espelhados
 ];
-const VAO = 1.1;
+const VAO = 1;
 const C0 = 96;                       // centro do mapa de 192 (a vitrine não cabe no de 96)
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
@@ -92,7 +92,7 @@ function coluna(c, cx, cy, team, era, flip) {
     if (largo.length) largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: ax, wcx: flip ? fixo : meio, wcy: flip ? meio : fixo }));
     return;
   }
-  if (/^(house|farm|store)/.test(c)) return por(c.replace(/-.$/, ''), x, y, team, era, { ...extra, model: c.endsWith('-b') ? 1 : c.endsWith('-c') ? 2 : 0 });   // modelos em rodízio
+  if (/^(house|farm|store|mill)/.test(c)) return por(c.replace(/-.$/, ''), x, y, team, era, { ...extra, model: c.endsWith('-b') ? 1 : c.endsWith('-c') ? 2 : 0 });   // modelos em rodízio
   if (c === 'corral') extra.pen = flip ? ['tameelephant', 'tamecamel', 'tamebuffalo', 'tamecamel', 'tameelephant'] : ['tameelephant', 'tameelephant'];   // em cima com 2 guardados, embaixo cheio
   if (c === 'beasthouse') extra.pen = Array(2).fill(['tamebear', 'tamelion', 'tametiger', 'tamepanther'][team + (flip ? 2 : 0)]);   // uma espécie por fileira
   if (c === 'fold') extra.pen = flip ? Array(8).fill('tamegoat') : ['tamesheep', 'tamesheep', 'tamesheep'];   // em cima 3 ovelhas, embaixo cheio de cabras
