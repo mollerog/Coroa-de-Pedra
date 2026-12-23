@@ -208,10 +208,12 @@ function buildWear() {
   }
 }
 
-export const groundStats = {};
+export const groundStats = { gen: 0 };   // gen: muda a cada chão novo (cliff-art.js refaz os paredões)
+// Cor e tipo do chão num ponto do mapa
+export const groundAt = (x, y) => sample(Math.min(N - 0.01, Math.max(0.01, x)), Math.min(N - 0.01, Math.max(0.01, y)));
 export function buildGround() {
   let t = performance.now();
-  sizeGround();
+  sizeGround(); groundStats.gen++;
   SEED = mapSeed();
   DESERT = !!(G.map && G.map.type === 'desert');
   W = new Float32Array(N * N); S = new Float32Array(N * N); D = new Float32Array(N * N);

@@ -39,6 +39,8 @@ const ARQUIVOS = [
   'js/pwa.js',
   'js/render/build-kit.js',
   'js/render/bridge-art.js',
+  'js/render/cliff-art.js',
+  'js/render/relief-old.js',
   'js/render/buildings.js',
   'js/render/castle-art.js',
   'js/render/homes-art.js',

@@ -194,23 +194,16 @@ function drawFog() {
   if (!fogOn()) return;
   if (hasRelief()) {   // topos de platô: a névoa vai na altura deles
     const L = REL_H * cam.zoom;
-    if (!G.rel.some(v => v === 3 || v === 8)) {
-      const tops = reliefTopsPath(L);
-      const outside = new Path2D(); outside.rect(0, 0, view.w, view.h); outside.addPath(tops);
-      ctx.save(); ctx.clip(outside, 'evenodd'); drawFogAt(ctx, 0); ctx.restore();
-      ctx.save(); ctx.clip(tops); drawFogAt(ctx, L); ctx.restore();
-      return;
-    }
-    // dois níveis: camada à parte (chão, topo do 1, topo do 2; cada um apaga o de baixo)
+    // camada à parte (chão, topo do 1, topo do 2): cada nível tira o de baixo e SOMA o seu ('lighter'); por cima sobrava um fio que entregava platô não visto
     const dpr = view.dpr, w = Math.round(view.w * dpr), h = Math.round(view.h * dpr);
     if (!fogLayer || fogLayer.width !== w || fogLayer.height !== h) { fogLayer = document.createElement('canvas'); fogLayer.width = w; fogLayer.height = h; }
     const c = fogLayer.getContext('2d'), t1 = reliefTopsPath(L, undefined, 1), t2 = reliefTopsPath(L, undefined, 2);
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawFogAt(c, 0);
     c.globalCompositeOperation = 'destination-out'; c.fill(t1); c.globalCompositeOperation = 'source-over';
-    c.save(); c.clip(t1); drawFogAt(c, L); c.restore();
+    c.save(); c.clip(t1); c.globalCompositeOperation = 'lighter'; drawFogAt(c, L); c.restore();
     c.globalCompositeOperation = 'destination-out'; c.fill(t2); c.globalCompositeOperation = 'source-over';
-    c.save(); c.clip(t2); drawFogAt(c, 2 * L); c.restore();
+    c.save(); c.clip(t2); c.globalCompositeOperation = 'lighter'; drawFogAt(c, 2 * L); c.restore();
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(fogLayer, 0, 0); ctx.restore();
     return;
   }

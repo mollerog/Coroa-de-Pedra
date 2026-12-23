@@ -47,7 +47,7 @@ const C0 = 96;                       // centro do mapa de 192 (a vitrine não ca
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
 export const opcoes = { daEra: false, pesquisas: false, obra: 0, dano: 0, movimento: false };
-let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros'
+let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo'
 // Botão Dano (6B): inteiro → danificado (70%) → muito danificado (35%) → ruína
 // Botão Obra: marcação do lote → paredes subindo → armação do telhado
 const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Paredes', 'Andaime', 'Telhado'];
@@ -316,6 +316,27 @@ export function tickVitrine(dt) {
 }
 function olharTiros(zoom = view.w < 700 ? 0.55 : 0.95) { cam.zoom = zoom; cam.x = view.w < 700 ? -190 : 0; cam.y = (C0 + 13 - TIROS.length * LIN_TIRO) * 32 + view.h / 2 / zoom - 190; }
 
+// Seção Relevo: o mesmo platô de dois níveis, com rampas dos quatro lados, no desenho atual (esquerda) e no antigo (`G.oldRelief`)
+const LADO_REL = 23;
+function montarRelevo() {
+  const n = LADO_REL, forma = (x, y, c, r) => Math.hypot((x - c) ** 2, (y - c) ** 2) ** 0.5 < r;
+  G.rel = new Uint8Array(MAP_SIZE * MAP_SIZE); G.oldRelief = new Set();
+  [-12, 12].forEach((m, old) => {
+    const X0 = Math.round(C0 + m - n / 2), Y0 = Math.round(C0 - m - n / 2), q = (x, y) => tileIndex(X0 + x, Y0 + y);
+    for (const [r, topo, parede, rampa] of [[11, 1, 2, 4], [6, 3, 8, 9]]) {
+      const tem = (x, y) => forma(x, y, n / 2 - 0.5, r), faces = [[1, 0, 1], [-1, 0, 0], [0, 1, 3], [0, -1, 2]];   // direção e código da rampa que sobe por ali
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (tem(x, y)) G.rel[q(x, y)] = faces.some(([a, b]) => !tem(x + a, y + b)) || [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([a, b]) => !tem(x + a, y + b)) ? parede : topo;
+      const c = n >> 1;
+      for (const [a, b, k] of faces) for (const s of [-1, 0, 1]) { let d = 0; while (tem(c + a * (d + 1) + (a ? 0 : s), c + b * (d + 1) + (b ? 0 : s))) d++; G.rel[q(c + a * d + (a ? 0 : s), c + b * d + (b ? 0 : s))] = rampa + k; if (d > 1) G.rel[q(c + a * (d - 1) + (a ? 0 : s), c + b * (d - 1) + (b ? 0 : s))] = topo; }
+    }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = G.rel[q(x, y)]; if (v === 2 || v === 8) G.blocked[q(x, y)] = 1; if (v && old) G.oldRelief.add(q(x, y)); }
+    const c = n / 2, por = (t, x, y, team) => Object.assign(addUnit(t, X0 + x, Y0 + y, team), { stance: 'none' });
+    por('swordsman', c, c, 0); por('archer', c + 1, c - 0.6, 0); por('cavalry', c, n - 0.4, 1); por('soldier', c + 7.6, c + 0.5, 1);
+    G.showcaseLabels.push({ x: X0 + n + 1, y: Y0 + n + 1, t: old ? 'Relevo antigo' : 'Relevo', t2: old ? 'até a v0.115.0' : 'atual' });
+  });
+}
+function olharRelevo() { cam.zoom = view.w < 700 ? 0.4 : 0.52; cam.x = view.w < 700 ? -12 * 64 : 0; cam.y = C0 * 32; }
+
 // Era da unidade: a dela ou a do prédio que a treina, a que vier depois
 const eraDaUnidade = t => UNITS[t].tamed ? UNITS[t].age : Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
 // Câmera das seções de poses: no computador, os dois lados; no celular, o Azul (ou os animais vivos)
@@ -489,7 +510,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   initIntel();
 
   G.showcaseLabels = [];
-  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else montarPoses(era);
+  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else montarPoses(era);
   if (opcoes.dano === 3 && !opcoes.obra) emRuinas(era);
   G.time = 12.3;
   initFog(false);
@@ -499,7 +520,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   hideOverlay();
   refreshActions();
   updateUI();
-  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
+  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
   barra();
   return { era, predios: G.buildings.length, colunas: COLUNAS.length };
 }
@@ -535,7 +556,7 @@ function barra() {
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
     '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button><button data-ir="bar">Barcos antigos</button><button data-ir="rea">Recursos antigos</button>' +
-    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
-    (secao === 'animais' || secao === 'tiros' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
-    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : secao === 'tiros' ? '' : op('movimento', 'Movimento'));
+    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    (secao === 'animais' || secao === 'tiros' || secao === 'relevo' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
+    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : secao === 'tiros' || secao === 'relevo' ? '' : op('movimento', 'Movimento'));
 }

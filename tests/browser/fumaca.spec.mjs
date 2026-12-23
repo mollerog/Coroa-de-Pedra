@@ -118,6 +118,18 @@ test('Debug vitrine: Tiros e pontes, atuais e antigos, repetem sem dano e sem er
   expect(r.pontes).toBeGreaterThan(r.antigas);
 });
 
+test('Debug vitrine: Relevo atual e antigo, com rampas dos quatro lados nos dois níveis', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  await jogo.click('#showcaseBar [data-sec="relevo"]');
+  const r = await jogo.evaluate(async () => {
+    const { G } = window.game, { render } = await import('/js/render/renderer.js'), { cam } = await import('/js/state.js');
+    for (const z of [0.3, 0.62, 1.4]) { cam.zoom = z; render(); render(); }
+    return { rampas: [4, 5, 6, 7, 9, 10, 11, 12].map(k => G.rel.filter(v => v === k).length), antigas: G.oldRelief.size, todas: G.rel.filter(v => v).length };
+  });
+  expect(r.rampas).toEqual(Array(8).fill(6));
+  expect(r.antigas * 2).toBe(r.todas);
+});
+
 test('Debug vitrine: Unidades, Animais e Navios em cada pose, travados', async ({ jogo }) => {
   await jogo.evaluate(() => window.game.startGame('showcase'));
   await jogo.click('#showcaseBar [data-era="5"]');
