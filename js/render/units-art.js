@@ -13,17 +13,19 @@ import { drawCached } from './cache.js';
 import { shade } from './palette.js';
 import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBear, drawBuffalo, drawCamel, drawCat, drawElephant, drawGoat, drawSheep, SIZE, WHITE } from './fauna-art.js';
 import { toolOf, drawHaul, chargeUp } from './sprites.js';
+import { drawRelic } from './relic-art.js';
 
-const OUT = '#2a1b13', SKIN = '#e6bb91', SKIN_DK = '#c48f66', HAIR = '#5a3a22';
-const STEEL = '#c6ccd3', STEEL_DK = '#8b939c', EDGE = '#f3f6f8', MAIL = '#8d949c', WOOD = '#7a5432', WOOD_LT = '#a97c4c', LEATHER = '#6e4a2c', GOLD = '#e9b93a';
+export const OUT = '#2a1b13', SKIN = '#e6bb91', SKIN_DK = '#c48f66', HAIR = '#5a3a22';
+export const STEEL = '#c6ccd3', STEEL_DK = '#8b939c', EDGE = '#f3f6f8', MAIL = '#8d949c', WOOD = '#7a5432', WOOD_LT = '#a97c4c', LEATHER = '#6e4a2c', GOLD = '#e9b93a';
 const cache = {};
-const tint = (c, k) => cache[c + k] || (cache[c + k] = shade(c, k));
-const lerp = (a, b, t) => a + (b - a) * t, clamp = t => Math.max(0, Math.min(1, t)), ease = t => t * t * (3 - 2 * t);
-let near = true;   // de perto (zoom ≥ 0,7): textura e enfeites; de longe só a forma
+export const tint = (c, k) => cache[c + k] || (cache[c + k] = shade(c, k));
+export const lerp = (a, b, t) => a + (b - a) * t, clamp = t => Math.max(0, Math.min(1, t)), ease = t => t * t * (3 - 2 * t);
+export let near = true;   // de perto (zoom ≥ 0,7): textura e enfeites; de longe só a forma
+export const setNear = v => { near = v; };   // quem desenha figura fora daqui (bandits-art.js)
 
 // peça = contorno por baixo + cor + pintura recortada na silhueta
-function part(d, color, paint, w = 0.95) { line(d, OUT, w); fill(d, color); if (paint) clipped(d, paint); }
-function stick(x0, y0, x1, y1, w, color) {
+export function part(d, color, paint, w = 0.95) { line(d, OUT, w); fill(d, color); if (paint) clipped(d, paint); }
+export function stick(x0, y0, x1, y1, w, color) {
   ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
   ctx.strokeStyle = OUT; ctx.lineWidth = w + 0.9; ctx.stroke(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke();
 }
@@ -32,23 +34,23 @@ function stick(x0, y0, x1, y1, w, color) {
 const tierOf = u => u.tier ?? troopTier(u.team, u.type);
 
 // ---------- corpo ----------
-const TORSO = 'M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4.2-3 3.8-1.2L-3.6-1C-4-3-4.4-5.4-3.9-7.6Z';
-const TUNIC = 'M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4-2.8 3.9-1.2C4.4.6 4.9 1.8 5.2 3C2.6 4.1-2.4 4.2-4.9 3.2C-4.6 1.8-4 .4-3.7-1.2C-4-3-4.4-5.4-3.9-7.6Z';
+export const TORSO = 'M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4.2-3 3.8-1.2L-3.6-1C-4-3-4.4-5.4-3.9-7.6Z';
+export const TUNIC = 'M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4-2.8 3.9-1.2C4.4.6 4.9 1.8 5.2 3C2.6 4.1-2.4 4.2-4.9 3.2C-4.6 1.8-4 .4-3.7-1.2C-4-3-4.4-5.4-3.9-7.6Z';
 const LONG = 'M-3.7-1.2L3.9-1.2C4.6.8 5.1 2.8 5.3 4.5C2.6 5.6-2.4 5.7-5 4.7C-4.7 2.8-4.2.6-3.7-1.2Z';                       // saia comprida da cota
 const TABARD = 'M-2.6-9.6C-.6-10.2 2-10.1 3.5-9.2C3.4-6 3-3.4 3-1.2C3.3.6 3.7 2.2 3.9 3.7C2 4.3-1 4.4-2.7 4C-2.5 2.4-2.2 1-2.2-1.2C-2.2-4-2.8-7-2.6-9.6Z';
 const FACE = 'M-2.7-.8C-2.6-3-.8-3.9.8-3.8C2.5-3.6 3.3-2.2 3.2-.8L4 .5C4 .9 3.6 1.1 3.2 1.1C3.2 2.5 2.2 3.4 1 3.3C-1.2 3.2-2.8 1.5-2.7-.8Z';
-const HAIRD = 'M2.6-2.6C1.6-4.6-1.2-4.8-2.5-3.2C-3.8-1.6-3.4 1-2.4 2.4C-1.6 2.2-1.2 1-1.1-.2C-.4-.8 0-1.6 .1-2.4C1-2 1.8-2.2 2.6-2.6Z';
+export const HAIRD = 'M2.6-2.6C1.6-4.6-1.2-4.8-2.5-3.2C-3.8-1.6-3.4 1-2.4 2.4C-1.6 2.2-1.2 1-1.1-.2C-.4-.8 0-1.6 .1-2.4C1-2 1.8-2.2 2.6-2.6Z';
 
 const LEG_N = { up: 5, low: 5.2, w0: 2, w1: 1.5, w2: 1.25, toe: 1.7 }, LEG_F = { ...LEG_N, w0: 1.8, w1: 1.35, w2: 1.15 };
 const HIP = -10.6;
 
 // passo: devolve a altura do quadril e os dois pés
-function stride(u) {
+export function stride(u) {
   const t = G.time * 2.07 + u.id * 0.16;   // mesmo ritmo do desenho antigo (13 rad/s)
   if (u.walking) return { t, y: HIP + 0.8 - Math.abs(Math.sin(t * TAU)) * 1.2, n: paw(t, 4.7, 3, 0.55), f: paw(t + 0.5, 4.7, 3, 0.55), sw: Math.cos(t * TAU) };
   return { t, y: HIP + Math.sin(G.time * 1.9 + u.id) * 0.12, n: [-1.1, 0], f: [1.5, 0], sw: 0 };
 }
-function humanLeg(far, g, pants, boot) {
+export function humanLeg(far, g, pants, boot) {
   const L = far ? LEG_F : LEG_N, hx = far ? 1.5 : -1.1, [fx, fy] = far ? g.f : g.n, y = g.y + 0.6;
   const X = hx * 0.4 + fx, Y = fy - (far ? 0.7 : 0);
   leg(hx, y, X, Y, -1, L, pants, boot, OUT); leg(hx, y, X, Y, -1, L, pants, boot);
@@ -58,7 +60,7 @@ function humanLeg(far, g, pants, boot) {
 const u0 = v => Math.max(-1, Math.min(1, v / 4));
 
 // braço: ombro → cotovelo → mão. bend 1 = cotovelo para trás e para baixo
-function arm(sx, sy, hx, hy, bend, sleeve, glove, w = 1.45) {
+export function arm(sx, sy, hx, hy, bend, sleeve, glove, w = 1.45) {
   const dx = hx - sx, dy = hy - sy, a = 4.5, b = 4.6, d = Math.min(a + b - 0.05, Math.hypot(dx, dy)) || 1, ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
   const k = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - k * k)), jx = sx + ux * k - uy * h * bend, jy = sy + uy * k + ux * h * bend;
   const X = sx + ux * d, Y = sy + uy * d;
@@ -68,7 +70,7 @@ function arm(sx, sy, hx, hy, bend, sleeve, glove, w = 1.45) {
   return [X, Y];
 }
 
-function face(beard) {
+export function face(beard) {
   part(FACE, SKIN, near && (() => { ellipse(-1.6, 1.4, 1.9, 2.6, 'rgba(150,88,52,.35)'); if (beard) fill('M-1.6 .8C0 1.4 1.8 1.6 3.4 1.2L3.4 4L-1.6 4Z', beard); }));
   dot(2, -0.5, 0.55, '#22140c');
   if (near) line('M1.2-1.6C1.8-1.9 2.4-1.9 2.8-1.6', HAIR, 0.55);
@@ -226,14 +228,14 @@ function sword(k, gold) {
   });
 }
 // rastro do golpe: meia-lua clara que some depressa
-function slash(p, r0, a0, a1) {
+export function slash(p, r0, a0, a1) {
   if (p <= 0 || p >= 1) return;
   ctx.globalAlpha = 0.5 * (1 - p); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, r0, a0, a1); ctx.arc(-2.6, 1.2, r0 * 0.86, a1, a0, true); ctx.fill(); ctx.globalAlpha = 1;
 }
 
 // Golpe: 0 = guarda, −1 = armado (recuo antes de bater), 1 = no alvo.
 // O dano sai quando attackAnim nasce (0,3 s): a arma já está no alvo no 1º quadro e volta devagar.
-function blow(u) {
+export function blow(u) {
   if (u.attackAnim > 0) { const p = 1 - u.attackAnim / 0.3; return { v: p < 0.1 ? 1 : lerp(1, 0.1, ease((p - 0.1) / 0.9)), p }; }
   if (u.state === 'attack' && !u.walking && u.cooldown < 0.35) return { v: -ease(clamp(1 - u.cooldown / 0.35)), p: 0 };
   return { v: 0, p: 0 };
@@ -282,7 +284,7 @@ function drawInfantry(u, color, era) {
 
 // ---------- arqueiro ----------
 // Parado segura o arco baixo; em combate vira de lado, estica o braço do arco e puxa a corda até o rosto.
-function bow(R, pull, nock) {
+export function bow(R, pull, nock) {
   const t = 1 - pull * 0.12, d = `M${-1.6 - pull * 1.4} ${-R * t}C${1.2} ${-R * 0.72} ${1.5} -2 .2 0C${1.5} 2 ${1.2} ${R * 0.72} ${-1.6 - pull * 1.4} ${R * t}`;
   const c = new Path2D(d);   // muda a cada quadro: fora do cache de caminhos
   ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.3; ctx.stroke(c); ctx.strokeStyle = WOOD_LT; ctx.lineWidth = 1.35; ctx.stroke(c);
@@ -569,6 +571,7 @@ function drawShooter(u, color, era) {
 // ---------- Monge e Sacerdote ----------
 const ROBE = 'M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-4 5-1 5.7 3C6.2 6 6.6 7.6 6.7 9C3 10.4-3.4 10.6-6.6 9.2C-6.2 6-5.2 2-4.3-1.4C-4.2-4-4.5-5.6-3.9-7.6Z';
 function drawCleric(u, color) {
+  if (u.relic) return carryRelic(u, color);
   const priest = u.type === 'priest', g = stride(u), on = u.working, glow = on ? 1 + Math.sin(G.time * 10) * 0.25 : 0.5, rgb = priest ? '255,214,90' : '120,255,140', cloth = priest ? '#efe8d6' : '#6a4a33';
   humanLeg(true, g, '#3a2a20', '#2a1c14'); humanLeg(false, g, '#4a3628', priest ? '#5b2f78' : '#6e4a2c');
   at(0, g.y, u.walking ? 0.04 : 0, () => {
@@ -588,6 +591,22 @@ function drawCleric(u, color) {
       else { dot(0, -23.6, 5 + glow * 2.2, `rgba(${rgb},${0.18 + glow * 0.2})`); const c = 'M0-30.2L0-17M-6.4-23.6L6.4-23.6M-4.6-28.2L4.6-19M4.6-28.2L-4.6-19'; line(c, OUT, 2.3); line(c, '#5fd97a', 1.3); dot(0, -23.6, 3.9, OUT); dot(0, -23.6, 3.4, '#5fd97a'); dot(-0.4, -24, 1.8, '#dcffe2'); }
     });
     arm(-2.6, -7.4, hx, hy, 1, cloth, SKIN, 1.7);
+  });
+}
+
+// Monge com a relíquia: as duas mãos num tampo acolchoado na frente do corpo e o cajado preso nas costas
+function carryRelic(u, color) {
+  const g = stride(u), cloth = '#6a4a33';
+  humanLeg(true, g, '#3a2a20', '#2a1c14'); humanLeg(false, g, '#4a3628', '#6e4a2c');
+  at(0, g.y, u.walking ? 0.03 : -0.02, () => {
+    at(-3.4, -5, -0.42, () => { stick(0, 13, 0, -16, 1.2, WOOD_LT); const c = 'M0-24.6L0-14M-5-19.6L5-19.6M-3.6-23.2L3.6-16M3.6-23.2L-3.6-16'; line(c, OUT, 2.2); line(c, '#5fd97a', 1.2); dot(0, -19.6, 3, OUT); dot(0, -19.6, 2.5, '#5fd97a'); });
+    arm(3.4, -7.4, 11, -1.8, 1, tint(cloth, 0.8), SKIN, 1.7);
+    part(ROBE, cloth, () => { ellipse(5.4, 1, 2.2, 11, tint(cloth, 0.7)); line('M-2 0L-3 9M.6 0L.8 10M3 0L4.2 9', tint(cloth, 0.76), 0.7); line('M-7 8.2C-3 9.8 3 9.6 7 8', GOLD, 1.1); });
+    line('M-4.2-.8C-1.6 0 2-.1 4.9-1', OUT, 1.9); line('M-4.2-.8C-1.6 0 2-.1 4.9-1', '#e6d8b0', 1.1);
+    part('M-5.2-5C-5-8.4-3-10.2.4-10.3C3.6-10.2 5.2-8.4 5.6-5.2C3.6-3.8 1.8-3.4.4-3C-1.4-3.4-3.6-3.8-5.2-5Z', color, () => { ellipse(-1.6, -8.8, 3, 1.6, hiOf(color)); ellipse(5, -5.6, 1.6, 4, tint(color, 0.7)); });
+    at(0.9, -13.2, 0, HATS.monk);
+    at(10.4, -2.4, 0, () => { ctx.scale(0.88, 0.88); part('M-5.6-1.4C-3-2.4 3-2.4 5.6-1.4C6.2 0 6 1.2 5.2 1.8C2.6 2.4-2.6 2.4-5.2 1.8C-6 1.2-6.2 0-5.6-1.4Z', color, () => { ellipse(-1.4, -1.2, 3.4, 0.7, hiOf(color)); line('M-5.4 1.2C-2.4 1.9 2.4 1.9 5.4 1.2', GOLD, 0.8); }); at(0, -1, 0, () => { ctx.scale(0.84, 0.84); drawRelic(u.relic); }); });
+    arm(-2.4, -7.2, 7.8, -1, 1, cloth, SKIN, 1.7);
   });
 }
 
@@ -863,9 +882,10 @@ function frameOf(u, era) {
     const q = shoots ? UNITS[u.type].cd / 10 : 0.07;
     f.cooldown = Math.min(shoots ? 9 : 0.35, Math.max(0, Math.round(u.cooldown / q) * q));
   }
+  f.relic = u.relic || '';
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
-  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.hitFlash, f.charged, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
+  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.hitFlash, f.charged, f.relic, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
   f.T = T; return f;
 }
 // caixa do quadro em px do mundo [esquerda, cima, direita, baixo]: cabe a arma na pose mais aberta
@@ -888,6 +908,7 @@ function boxOf(f) {
   if (f.type === 'champion') return hit ? [36, 52, 36, 6] : [19, 44, 17, 6];
   if (f.type === 'arquebus') return hit ? [16, 36, 40, 6] : [15, 38, 24, 6];
   if (f.type === 'crossbow') return [17, 36, 25, 6];
+  if (f.relic) return [24, 48, 30, 6];
   if (f.type === 'healer' || f.type === 'priest') return [17, 54, 17, 6];
   if (f.type === 'swordsman') return hit ? [28, 44, 28, 6] : [15, 36, 15, 6];
   if (f.type === 'archer') return [15, 36, 24, 6];

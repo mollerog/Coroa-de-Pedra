@@ -77,6 +77,8 @@ const ARQUIVOS = [
   'js/render/fauna-art.js',
   'js/render/units-art.js',
   'js/render/ships-art.js',
+  'js/render/bandits-art.js',
+  'js/render/relic-art.js',
   'js/render/trees-art.js',
   'js/render/res-art.js',
   'js/render/ships-old.js',

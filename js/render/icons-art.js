@@ -129,6 +129,17 @@ export const ART_ICONS = {
   longspear: g => { spear(g, 12, 118, 102, 26); heart(g, 90, 92); },
   longbow: g => { bow(g, 40, 58, 58); turn(g, 68, 64, 0, () => shaftArrow(g, 52)); },
   veteran: g => { bow(g, 40, 54, 56); turn(g, 68, 64, 0, () => shaftArrow(g, 52)); chevrons(g, 1); },
+  relic: g => {   // Coletar relíquia: baú com tranca e brilho por cima
+    for (const [x, y, k] of [[64, 24, 1], [24, 34, 0.5], [104, 34, 0.5]]) poly(g, [[x, y - 22 * k], [x + 5 * k, y - 5 * k], [x + 20 * k, y], [x + 5 * k, y + 5 * k], [x, y + 22 * k], [x - 5 * k, y + 5 * k], [x - 20 * k, y], [x - 5 * k, y - 5 * k]], '#ffe08a', 3 * k + 1);
+    poly(g, [[14, 80], [14, 50, 40, 50], [88, 50], [114, 50, 114, 80]], WOOD, 4); poly(g, [[14, 80], [114, 80], [110, 116], [18, 116]], WOOD2, 4);
+    line(g, [[24, 60], [104, 60]], 'rgba(255,220,170,.4)', 4); for (const x of [34, 94]) { line(g, [[x, 51], [x, 115]], INK, 14); line(g, [[x, 51], [x, 115]], GOLD, 8.5); }
+    line(g, [[15, 80], [113, 80]], INK, 12); line(g, [[16, 80], [112, 80]], GOLD, 7); poly(g, [[53, 72], [75, 72], [73, 95], [64, 100, 55, 95]], '#ffe08a', 4); dot(g, 64, 82, 3.6, 3.6, INK); line(g, [[64, 83], [64, 90]], INK, 3.4);
+  },
+  escort: g => {   // Função Escolta: escudo na frente do cajado do Monge
+    line(g, [[90, 120], [90, 40]], INK, 13); line(g, [[90, 120], [90, 40]], WOOD, 8);
+    for (const [c, w] of [[INK, 11], ['#5fd97a', 6]]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; line(g, [[90, 34], [90 + Math.cos(a) * 27, 34 + Math.sin(a) * 27]], c, w); }
+    dot(g, 90, 34, 14, 14, '#5fd97a', 4); dot(g, 86, 30, 5, 5, '#dcffe2'); shield(g, 48, 74, 0.86, BLUE, BLUE2, crossMark(g));
+  },
   hunter: g => { bow(g, 34, 56, 56); turn(g, 66, 64, 0, () => shaftArrow(g, 54)); },
   heavysword: g => { sword(g, 60, 60, Math.PI / 4, 1.08); chevrons(g, 1); },
   tw_volley: g => { for (const y of [28, 64, 100]) turn(g, 66, y, -0.1, () => shaftArrow(g, 54), 0.98); },
