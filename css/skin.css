@@ -1,0 +1,133 @@
+/* =====================================================================
+   Visual da interface: madeira no que se aperta, pergaminho no que se lê.
+   Só cor, textura e relevo. Tamanho e posição ficam em style.css, para que
+   o Debug vitrine possa desligar este arquivo e mostrar o visual antigo.
+   Texturas: js/render/skin.js.
+   ===================================================================== */
+:root {
+  --bar: #38241a; --bar2: #6a4527; --line: #8d6737; --ink: #f8eed6; --dim: #dcc9a2; --accent: #a52c1e; --gold: #f2c65a;
+  --edge: #170d07;
+  --trim: #c59a4b;
+  --bevel: inset 0 1px 0 rgba(255, 224, 164, .42), inset 1px 0 0 rgba(255, 224, 164, .16), inset 0 -2px 0 rgba(20, 9, 3, .42), 0 1px 2px rgba(0, 0, 0, .5);
+}
+html, body { background: #17100a; }
+
+/* ---------- barras ---------- */
+#top, #bottom { background: linear-gradient(rgba(255, 222, 170, .07), rgba(0, 0, 0, .22)), var(--wood-dark, none) var(--bar); border-color: var(--edge); }
+#top { box-shadow: inset 0 -1px 0 var(--trim), 0 2px 6px rgba(0, 0, 0, .4); position: relative; z-index: 1; }
+#bottom { box-shadow: inset 0 1px 0 var(--trim); }
+#top h1 { color: #f6dc9c; text-shadow: 0 1px 0 #000; }
+.res, #wave, #selection { text-shadow: 0 1px 1px rgba(0, 0, 0, .75); }
+#popBox.full, .cost.short { color: #ffab98; }
+#wave.alert { color: #ff9a85; }
+
+/* ---------- botões ---------- */
+button {
+  background: linear-gradient(rgba(255, 226, 170, .13), rgba(255, 226, 170, 0) 45%, rgba(0, 0, 0, .26)), var(--wood, none) var(--bar2);
+  border-color: var(--edge); box-shadow: var(--bevel); text-shadow: 0 1px 1px rgba(0, 0, 0, .8);
+}
+#quick button, #btnMenu, #groups button.grp, .menu-main button.wide {
+  background: linear-gradient(rgba(255, 226, 170, .13), rgba(255, 226, 170, 0) 45%, rgba(0, 0, 0, .26)), var(--wood, none) var(--bar2);
+}
+.menu-main button.wide { box-shadow: var(--bevel), 0 4px 12px rgba(0, 0, 0, .5); }
+#groups button.grp small { color: var(--dim); }
+button:hover:not(:disabled) { background: linear-gradient(rgba(255, 226, 170, .28), rgba(255, 226, 170, .1) 45%, rgba(0, 0, 0, .14)), var(--wood, none) var(--bar2); }
+button:active:not(:disabled):not(.inert) { box-shadow: inset 0 2px 4px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(0, 0, 0, .3); }
+button:disabled, :is(#actions, .acts) button.off { opacity: 1; filter: saturate(.35) brightness(.85); }
+button.inert { background: none; box-shadow: none; border-color: transparent; }
+
+/* ação principal: esmalte vermelho com friso dourado */
+button.main, button.main:hover:not(:disabled) {
+  background: linear-gradient(#c9412f, #a32a1c 55%, #7f1c12); border-color: var(--edge); color: #fff3dc;
+  box-shadow: inset 0 0 0 1px var(--trim), inset 0 2px 0 rgba(255, 210, 180, .28), inset 0 -3px 0 rgba(50, 5, 0, .4), 0 1px 2px rgba(0, 0, 0, .5);
+}
+button.main small, button.main.tile small { color: #ffe0c4; }
+/* escolhido ou ligado: chapa de ouro */
+.opts button.main, #showcaseBar button.main, .maprow button.main, .menu-main button.wide.main, #btnSelect.on,
+.opts button.main:hover:not(:disabled), #showcaseBar button.main:hover:not(:disabled), .menu-main button.wide.main:hover:not(:disabled), #btnSelect.on:hover:not(:disabled),
+:is(#actions, .acts) button.tabs span.on {
+  background: linear-gradient(#f8dc86, #e3b042 50%, #c18a28); color: #2c1807; border-color: var(--edge); text-shadow: 0 1px 0 rgba(255, 244, 200, .6);
+  box-shadow: inset 0 1px 0 #fff2bd, inset 0 -2px 0 rgba(110, 64, 6, .5), 0 1px 2px rgba(0, 0, 0, .5);
+}
+.opts button.main small, #showcaseBar button.main small, .menu-main button.wide.main small { color: #5a3a10; }
+.mapsizes button small { opacity: 1; }
+button.tile:not(.main) { background: linear-gradient(rgba(255, 226, 170, .13), rgba(0, 0, 0, .08) 48%, rgba(0, 0, 0, .42)), var(--wood, none) var(--bar2); }
+.menu-main button.wide.main { box-shadow: inset 0 1px 0 #fff2bd, inset 0 -3px 0 rgba(110, 64, 6, .5), 0 4px 12px rgba(0, 0, 0, .5); }
+#btnIdle.on, #selTools button.on, .on:is(#actions button[data-action^="convclass:"], #actions button[data-action="tamemode"], #actions button[data-action="wildattack"]) {
+  background: linear-gradient(rgba(242, 198, 90, .42), rgba(242, 198, 90, .16)), var(--wood, none) var(--bar2); border-color: var(--edge);
+  box-shadow: inset 0 0 0 2px var(--gold), 0 1px 2px rgba(0, 0, 0, .5);
+}
+#quick button.alert { background: linear-gradient(#c9412f, #8c2015); border-color: var(--edge); box-shadow: inset 0 0 0 1px #ffb39f, 0 1px 3px rgba(0, 0, 0, .6); }
+#quick button.pop { background: linear-gradient(#b9812a, #7d5012); box-shadow: inset 0 0 0 1px var(--gold), 0 1px 3px rgba(0, 0, 0, .6); }
+:is(#actions, .acts) button.tabs span { color: var(--ink); border-color: rgba(0, 0, 0, .5); }
+:is(#actions, .acts) button.tabs { background: var(--wood-dark, none) var(--bar); }
+
+/* fila de treino: encaixe fundo na madeira; o item em andamento ganha friso de ouro */
+:is(#actions, .acts) button.qitem { background: linear-gradient(rgba(0, 0, 0, .42), rgba(0, 0, 0, .2)), var(--wood-dark, none) var(--bar); border-style: solid; border-color: var(--edge); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 224, 164, .18); }
+:is(#actions, .acts) button.qitem.active { border-color: var(--edge); box-shadow: inset 0 0 0 1px var(--gold), inset 0 2px 5px rgba(0, 0, 0, .6); }
+:is(#actions, .acts) button.qitem.wait { border-color: var(--edge); box-shadow: inset 0 0 0 1px #e8705c, inset 0 2px 5px rgba(0, 0, 0, .6); }
+.hp, .qbar { background: #1b0f08; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
+.hp i { background: linear-gradient(#a5ea7c, #57b53f 60%, #3c8a2c); }
+.qbar i { background: linear-gradient(#ffe48f, #dba334); }
+
+/* ---------- minimapa: moldura ---------- */
+#minimap, body.bigmap #minimap, body.hugemap #minimap { border-color: var(--edge); background: #17100a; box-shadow: 0 0 0 2px #7c5630, 0 0 0 3px var(--trim), 0 0 0 4px var(--edge), 0 3px 10px rgba(0, 0, 0, .5); }
+
+/* ---------- painel dos aldeões: tábua ---------- */
+#vmgr { background: linear-gradient(rgba(255, 222, 170, .05), rgba(0, 0, 0, .2)), var(--wood-dark, none) var(--bar); border-color: var(--edge); box-shadow: inset 0 0 0 1px var(--trim), 0 8px 24px rgba(0, 0, 0, .55); }
+#vmgr > button { background: none; box-shadow: none; }
+#vmgr > button:hover:not(:disabled), #vmgr > button:focus-visible { background: rgba(255, 214, 140, .14); border-color: var(--trim); }
+#vmgr > button.none { filter: none; opacity: .5; }
+#vmgr > button.sep { border-top-color: var(--trim); }
+
+/* ---------- pergaminho: menus, avisos e dicas ---------- */
+#overlayContent, .menu-card, #tutPanel, #hint, #tip, #toast, .paper {
+  --ink: #35200f; --dim: #69502f; --gold: #8a2f14; --line: #a98650;
+  color: var(--ink); text-shadow: none; color-scheme: light; accent-color: #a8641c;
+}
+:is(#overlayContent, .menu-card, #tutPanel, #hint, .paper) button { --ink: #f8eed6; --dim: #dcc9a2; --gold: #f2c65a; }
+#overlayContent, .menu-card {
+  border: 5px solid transparent; border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(120, 74, 24, 0) 55%, rgba(120, 74, 24, .24)) padding-box, var(--paper, linear-gradient(#ead8ae, #ead8ae)) padding-box, var(--wood, linear-gradient(#6a4527, #6a4527)) border-box;
+  box-shadow: inset 0 0 0 1px #8b6430, 0 0 0 1px var(--edge), 0 10px 30px rgba(0, 0, 0, .55);
+}
+#overlayContent { padding: 18px 20px; }
+.menu-card { padding: 14px 16px; }
+#overlay.full #overlayContent { padding: 14px 18px; }
+#app.titlemode #overlayContent { box-shadow: none; }
+#overlay { background: rgba(18, 10, 4, .62); }
+#overlay h2, .menu-card h2 { color: #7a2412; }
+.menu-main, .title .tagline { --ink: #f8eed6; --dim: #e4d6b4; color: var(--ink); }
+.menu-main .version { color: #e4d6b4; }
+#overlayContent summary { color: #7a2412; }
+#overlayContent summary.levelcard, .debugmenu > summary { color: inherit; }
+#overlayContent .warn, .menu-card .warn { color: #9c2f10; }
+.seedrow input, .mapcode input, .maprow input { background: rgba(255, 250, 230, .55); border-color: #8b6430; box-shadow: inset 0 1px 3px rgba(80, 44, 10, .35); }
+.seedrow input::placeholder { color: #7a6240; }
+.maprow { background: rgba(110, 68, 22, .14); }
+
+/* cartões de dificuldade: tábua; o escolhido tem moldura de ouro */
+.levelcard, .levelcard:hover:not(:disabled) { background: linear-gradient(rgba(255, 226, 170, .1), rgba(0, 0, 0, .24)), var(--wood, none) var(--bar2); border-color: var(--edge); box-shadow: var(--bevel); }
+.levelcard:hover:not(:disabled) { filter: brightness(1.12); }
+summary.levelcard { text-shadow: 0 1px 1px rgba(0, 0, 0, .8); }
+.levelcard .lvinfo { color: #ecdcb8; }
+.levelcard .lvgo { color: var(--trim); }
+.levelcard .lvpips i { background: #2c190d; }
+.levelcard .lvpips i.on { background: #d8c49a; }
+.levelcard .lvtag { background: #f2c65a; text-shadow: none; }
+.levelcard.sel, .levelcard.sel:hover:not(:disabled) { border: 2px solid var(--edge); background: linear-gradient(90deg, rgba(242, 198, 90, .38), rgba(242, 198, 90, .06) 75%), var(--wood, none) var(--bar2); box-shadow: inset 0 0 0 2px #f2c65a, 0 2px 6px rgba(60, 30, 5, .5); }
+.levelcard.sel .lvpips i.on, .levelcard.sel .lvgo { background-color: #f2c65a; }
+.levelcard.sel .lvgo { background: none; color: #f2c65a; }
+.debuglist { border-left-color: #a98650; }
+
+/* avisos e dicas: bilhete de pergaminho */
+#tutPanel, #hint, #tip, #toast, .paper { background: var(--paper, none) #ead8ae; border-color: #4a2d16; box-shadow: inset 0 0 0 1px rgba(139, 100, 48, .55), 0 3px 10px rgba(0, 0, 0, .5); }
+#toast.urgent { background: linear-gradient(#b8301f, #841b10); border-color: var(--edge); color: #fff3dc; box-shadow: inset 0 0 0 1px #ffb39f, 0 3px 10px rgba(0, 0, 0, .5); }
+#tutPanel .tp-prog, #tutPanel .tp-ok { color: #37661c; }
+#tutPanel .tp-hint { color: #8a4708; }
+#hint::before { content: ''; width: 26px; height: 26px; margin: -1px -2px 0 -4px; background: var(--hint-icon) center / contain no-repeat; }
+#updateBar { background: linear-gradient(#f8dc86, #dba93c); color: #2c1807; box-shadow: inset 0 1px 0 #fff2bd, 0 0 0 1px var(--edge), 0 4px 14px rgba(0, 0, 0, .5); }
+#updateBar button { background: var(--wood, none) var(--bar2); color: #f8eed6; border-color: var(--edge); }
+#updateBar button.x { background: none; box-shadow: none; text-shadow: none; color: #2c1807; border-color: transparent; }
+#showcaseBar { background: var(--wood-dark, none) var(--bar); box-shadow: inset 0 0 0 1px var(--trim), 0 2px 8px rgba(0, 0, 0, .5); }
+#telas .aviso.paper { background: var(--paper, none) #ead8ae; border-color: #4a2d16; }

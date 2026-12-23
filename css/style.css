@@ -140,12 +140,12 @@ html, body {
 .cost i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 .cost.short { color: #ff7a6a; font-weight: 700; }
 /* item da fila: quadradinho com sigla, ✖ e barra de progresso */
-#actions button.qitem { min-width: 46px; padding: 3px 6px; border-style: dashed; font-size: 13px; gap: 3px; }
+:is(#actions, .acts) button.qitem { min-width: 46px; padding: 3px 6px; border-style: dashed; font-size: 13px; gap: 3px; }
 .qitem b { font-size: 10px; color: #ff8a7a; margin-left: 3px; }
 .qbar { display: block; width: 32px; height: 4px; background: rgba(0,0,0,.5); border-radius: 2px; overflow: hidden; }
 .qbar i { display: block; height: 100%; background: var(--gold); }
 button.inert { background: transparent; border-color: transparent; cursor: default; }
-#actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#actions, .acts { display: flex; flex-wrap: wrap; gap: 6px; }
 /* "−N" ao lado do recurso quando você gasta */
 .spent { color: #ff8a7a; font-size: 12px; margin-left: 3px; opacity: 0; transition: opacity .3s; }
 .spent.on { opacity: 1; }
@@ -172,7 +172,7 @@ summary { cursor: pointer; font-weight: 700; color: var(--gold); padding: 6px 0;
 #wave.alert { color: #ff6a55; }
 
 /* ---------- telas de início/fim ---------- */
-#overlay { position: absolute; inset: 0; display: none; place-items: center; background: rgba(5, 10, 6, .72); padding: 16px; }
+#overlay { position: absolute; inset: 0; z-index: 10; display: none; place-items: center; background: rgba(5, 10, 6, .72); padding: 16px; }
 #overlayContent {
   background: var(--bar); border: 1px solid var(--line); border-radius: 10px;
   padding: 22px 24px; max-width: 480px; max-height: 100%; overflow: auto;
@@ -191,7 +191,7 @@ summary { cursor: pointer; font-weight: 700; color: var(--gold); padding: 6px 0;
   #btnMenu { min-height: 40px; width: 40px; }
   #bottom { height: 146px; padding: 6px 8px; gap: 8px; }
   .chip { min-height: 34px; padding: 2px 9px; }
-  #actions button { min-height: 42px; padding: 3px 9px; font-size: 13px; }
+  :is(#actions, .acts) button { min-height: 42px; padding: 3px 9px; font-size: 13px; }
   #minimap { width: 96px; height: 73px; }
 }
 
@@ -222,8 +222,8 @@ button.wi .t small { display: flex; align-items: center; }
 .cost { margin-right: 6px; }
 
 /* item da fila: ícone grande, X no canto e barra que cresce embaixo */
-#actions button.qitem { position: relative; min-width: 0; width: 48px; height: 52px; padding: 4px 3px 9px; border-style: dashed; }
-#actions button.qitem.active { border-style: solid; border-color: var(--gold); }
+:is(#actions, .acts) button.qitem { position: relative; min-width: 0; width: 48px; height: 52px; padding: 4px 3px 9px; border-style: dashed; }
+:is(#actions, .acts) button.qitem.active { border-style: solid; border-color: var(--gold); }
 .qitem img.ic { width: 34px; height: 34px; }
 .qitem:not(.active) img.ic { opacity: .6; }
 img.qx { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; }
@@ -253,7 +253,7 @@ img.qx { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; 
 #selTools img.ic { width: 26px; height: 26px; }
 
 /* "peça" de ação: ícone em cima, nome e custo embaixo */
-#actions button.tile { width: 66px; min-height: 0; padding: 4px 2px 3px; gap: 1px; justify-content: flex-start; }
+:is(#actions, .acts) button.tile { width: 66px; min-height: 0; padding: 4px 2px 3px; gap: 1px; justify-content: flex-start; }
 button.tile img.ic { width: 32px; height: 32px; }
 button.tile .n { font-size: 12px; line-height: 1.1; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 button.tile small { font-size: 11px; display: flex; flex-wrap: wrap; justify-content: center; line-height: 1.1; }
@@ -269,7 +269,7 @@ button.main.tile small { color: #fff; }
   #quick button span { gap: 2px; }
   #quick button small { font-size: 11px; }
   #quick button img.ic { width: 24px; height: 24px; }
-  #actions button.tile { width: 62px; }
+  :is(#actions, .acts) button.tile { width: 62px; }
 }
 
 /* chip de grupo compacto: ícone + quantidade + vida (o ícone já diz o tipo) */
@@ -289,23 +289,23 @@ button.main.tile small { color: #fff; }
 #selection small { flex-basis: auto; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
 #selection > b, #selection > .hp, #selection > .hpn { flex: none; }   /* no celular o texto comprido espremia o nome */
 .chip { flex: none; min-height: 34px; height: 34px; }
-#actions { flex-wrap: nowrap; overflow: hidden; gap: 5px; }
+#actions, .acts { flex-wrap: nowrap; overflow: hidden; gap: 5px; }
 
 /* peça de ação compacta: ícone, nome, custo */
-#actions button.tile { width: 56px; height: 58px; padding: 3px 1px 2px; }
+:is(#actions, .acts) button.tile { width: 56px; height: 58px; padding: 3px 1px 2px; }
 button.tile img.ic { width: 28px; height: 28px; }
 button.tile .n { font-size: 11px; }
 button.tile small { font-size: 10px; flex-wrap: nowrap; }
 button.tile .cost img.ic-r { width: 11px; height: 11px; }
 
 /* item da fila compacto */
-#actions button.qitem { width: 40px; height: 58px; padding: 4px 2px 10px; }
+:is(#actions, .acts) button.qitem { width: 40px; height: 58px; padding: 4px 2px 10px; }
 .qitem img.ic { width: 30px; height: 30px; }
 img.qx { width: 16px; height: 16px; top: -5px; right: -5px; }
-#actions { padding-top: 5px; margin-top: -5px; padding-right: 5px; }   /* espaço para o X da fila não ser cortado */
+#actions, .acts { padding-top: 5px; margin-top: -5px; padding-right: 5px; }   /* espaço para o X da fila não ser cortado */
 
 /* dicas (posicionar construção, atacar movendo) em linha */
-#actions button.wi { height: 58px; }
+:is(#actions, .acts) button.wi { height: 58px; }
 
 #bottom { height: 120px; }
 @media (max-width: 560px) {
@@ -329,23 +329,23 @@ body.hugemap #minimap { width: 280px; height: 212px; }
 .chip .hp { width: 20px; }
 
 /* peças encolhem um pouco se não couberem (6 construções em 360 px) */
-#actions button.tile { flex: 0 1 56px; min-width: 47px; }
-#actions button.qitem { flex: none; }
+:is(#actions, .acts) button.tile { flex: 0 1 56px; min-width: 47px; }
+:is(#actions, .acts) button.qitem { flex: none; }
 @media (max-width: 380px) { button.tile .n { font-size: 10px; } }
-#actions button.tile.rtile { flex: 0 1 76px; }
-#actions button.tile.rtile.cost3 { flex: 0 0 106px; }   /* Torre/Balista: custo de 3 recursos numa linha */
-#actions button.tile.costw { flex: 0 0 104px; }
-#actions button.tile.job { flex: 0 1 80px; min-width: 70px; }   /* profissões: "Construtor" inteiro */
+:is(#actions, .acts) button.tile.rtile { flex: 0 1 76px; }
+:is(#actions, .acts) button.tile.rtile.cost3 { flex: 0 0 106px; }   /* Torre/Balista: custo de 3 recursos numa linha */
+:is(#actions, .acts) button.tile.costw { flex: 0 0 104px; }
+:is(#actions, .acts) button.tile.job { flex: 0 1 80px; min-width: 70px; }   /* profissões: "Construtor" inteiro */
 
 /* v0.13: botão "apagado" (toque explica o motivo), fila esperando casa,
    vida em número, aviso de ataque chegando, 7 itens de construção */
-#actions button.off { opacity: .55; cursor: help; }
-#actions button.off small { opacity: 1; }
-#actions button.qitem.wait { border-color: #e0574a; }
+:is(#actions, .acts) button.off { opacity: .55; cursor: help; }
+:is(#actions, .acts) button.off small { opacity: 1; }
+:is(#actions, .acts) button.qitem.wait { border-color: #e0574a; }
 .qitem .qw { position: absolute; left: 0; right: 0; top: 1px; font-size: 8px; line-height: 1; color: #fff; background: #b3372b; border-radius: 3px; padding: 1px 0; text-align: center; }
 .hpn { font-size: 10px; opacity: .8; margin-left: 4px; }
 #wave.soon { color: #ffd36a; }
-#actions button.tile { min-width: 44px; }
+:is(#actions, .acts) button.tile { min-width: 44px; }
 @media (max-width: 380px) { button.tile small { font-size: 9px; } button.tile .cost img.ic-r { width: 10px; height: 10px; } }
 
 /* v0.14: velocidade, ponto de reunião, opções do menu, cadeado da era */
@@ -362,10 +362,10 @@ small img.ic-r[src] { vertical-align: -2px; }
 @media (max-width: 600px) { #btnSpeed { display: none; } }
 
 /* v0.16: abas do menu de construção (coluna de 3 partes) */
-#actions button.tabs { flex: none; width: 58px; height: 58px; padding: 0; display: flex; flex-direction: column; gap: 0; overflow: hidden; }
-#actions button.tabs span { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; font-size: 10px; font-weight: 700; color: #cfd8c4; border-bottom: 1px solid rgba(0,0,0,.35); }
-#actions button.tabs span:last-child { border-bottom: 0; }
-#actions button.tabs span.on { background: var(--gold); color: #1b1408; }
+:is(#actions, .acts) button.tabs { flex: none; width: 58px; height: 58px; padding: 0; display: flex; flex-direction: column; gap: 0; overflow: hidden; }
+:is(#actions, .acts) button.tabs span { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; font-size: 10px; font-weight: 700; color: #cfd8c4; border-bottom: 1px solid rgba(0,0,0,.35); }
+:is(#actions, .acts) button.tabs span:last-child { border-bottom: 0; }
+:is(#actions, .acts) button.tabs span.on { background: var(--gold); color: #1b1408; }
 
 /* ---------- v0.17: tela de início ---------- */
 #app.titlemode { grid-template-rows: minmax(0, 1fr); }
@@ -444,9 +444,9 @@ small img.ic-r[src] { vertical-align: -2px; }
   .title .logo .crown { width: 64px; height: 64px; }
   .title:has(.menu-card) { justify-content: center; }
 }
-.menu-card label.opts { display: flex; flex-wrap: nowrap; gap: 10px; align-items: center; text-align: left; justify-content: flex-start; }
-.menu-card label.opts input { flex: none; width: 20px; height: 20px; }
-.menu-card label.opts span { flex: 1; }
+label.opts { display: flex; flex-wrap: nowrap; gap: 10px; align-items: center; text-align: left; justify-content: flex-start; }
+label.opts input { flex: none; width: 20px; height: 20px; }
+label.opts span { flex: 1; }
 /* atalhos dos grupos de controle */
 #groups { display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
 #groups:empty { display: none; }
@@ -455,7 +455,7 @@ small img.ic-r[src] { vertical-align: -2px; }
 #groups button.grp img { width: 22px; height: 22px; }
 #groups button.grp small { color: #e8ecdf; font-size: 12px; }
 .mapsizes button small { opacity: .7; font-size: 11px; }
-@media (max-width: 480px) { .mapsizes > span { flex-basis: 100%; text-align: center; } .mapsizes button { flex: 1; padding: 2px 6px; } }
+@media (max-width: 480px) { .mapsizes > span { flex-basis: 100%; text-align: center; } .mapsizes button { flex: 1 1 29%; padding: 3px 6px; } }
 /* Semente e mapas salvos */
 .seedrow input, .mapcode input, .maprow input { min-height: 34px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); color: inherit; font: inherit; font-size: 14px; }
 .seedrow input { flex: 1; min-width: 0; max-width: 300px; text-transform: uppercase; }
@@ -530,3 +530,37 @@ small img.ic-r[src] { vertical-align: -2px; }
 }
 #tip.on { opacity: 1; }
 #actions button[data-action^="convclass:"].on, #actions button[data-action="tamemode"].on, #actions button[data-action="wildattack"].on { border-color: var(--gold); background: #3b5a2a; }
+
+/* ---------- fileiras que deslizam ---------- */
+/* Ações e chips que não cabem na largura rolam de lado com o dedo ou a roda do mouse (antes ficavam cortados e
+   inalcançáveis no celular). A borda esmaece só do lado em que há mais (ui.js, `slide`) */
+#actions, .acts, #selection { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; overscroll-behavior: contain; }
+#actions::-webkit-scrollbar, #selection::-webkit-scrollbar { display: none; }
+#selection.more-r, #actions.more-r { mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); }
+#actions.more-l:not(.more-r), #selection.more-l:not(.more-r) { mask-image: linear-gradient(270deg, #000 calc(100% - 26px), transparent); }
+#actions.more-l.more-r, #selection.more-l.more-r { mask-image: linear-gradient(90deg, transparent, #000 26px, #000 calc(100% - 26px), transparent); }
+/* a peça alarga até o custo caber inteiro, em vez de invadir a vizinha; o nome comprido continua com reticências */
+:is(#actions, .acts) button.tile { flex: 0 0 auto; width: auto; min-width: 56px; padding: 3px 4px 2px; }
+:is(#actions, .acts) button.tile:is(.rtile, .job) { flex: 0 0 auto; min-width: 72px; }
+:is(#actions, .acts) button.tile .n { width: 0; min-width: 100%; text-align: center; }
+:is(#actions, .acts) button.tile .cost:last-child { margin-right: 0; }
+
+/* Debug vitrine, seção Telas e botões */
+#telas { display: none; position: absolute; inset: 0; overflow: auto; touch-action: pan-y; padding: 120px 16px 24px; }
+#app.showcase:not(.titlemode) #telas.on { display: block; }
+#app.showcase:has(#telas.on) #minimap { visibility: hidden; }
+#telas section { max-width: 1100px; margin: 0 auto 12px; }
+#telas h3 { margin: 0 0 6px; font: 700 17px Cinzel, serif; text-shadow: 0 1px 3px #000; }
+#telas .fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#telas .fila > button { flex: none; }
+#telas .acts { flex-wrap: wrap; }
+#telas .icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; padding: 10px; border-radius: 6px; background: var(--bar); }
+#telas .icones img { width: 40px; height: 40px; }
+#telas .menu-card { max-width: 520px; max-height: none; }
+#telas .aviso { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--line); background: rgba(10, 18, 12, .9); font-weight: 600; }
+@media (max-width: 560px) { #telas { padding: 190px 8px 16px; } }
+#actions button.tabs { position: sticky; left: 0; z-index: 1; }   /* as abas ficam à mão com a fileira rolada */
+#selection > img { flex: none; }
+#selection small { flex: none; overflow: visible; }   /* o texto comprido também desliza, em vez de terminar em "..." */
+/* celular deitado: o menu usa a janela toda; dentro do mapa sobravam ~150 px */
+@media (max-height: 480px) { #overlay { position: fixed; } }

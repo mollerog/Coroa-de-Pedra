@@ -12,6 +12,7 @@ import { savedInfo, clearSave, saveGame } from './save.js';
 import { centerOn } from './camera.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
+import { setOldSkin } from './render/skin.js';
 import { kill } from './entities.js';
 import { adviceOf, spawnDebug } from './fauna.js';
 import { beastCount, inThe, isBeast, toThe } from './feras.js';
@@ -536,6 +537,20 @@ function cancelQueued(b, i) {
   for (const [k, v] of Object.entries(UNITS[type].cost)) res[k] += v;
 }
 
+// Fileira que rola de lado (ações, chips): esmaece a borda onde há mais, e rola com a roda do mouse
+function slide(box) {
+  const far = box.scrollWidth - box.clientWidth, on = far > 2;
+  box.classList.toggle('more-l', on && box.scrollLeft > 2);
+  box.classList.toggle('more-r', on && box.scrollLeft < far - 2);
+}
+function setupSlides() {
+  for (const box of [$('actions'), $('selection')]) {
+    box.addEventListener('scroll', () => slide(box), { passive: true });
+    box.addEventListener('wheel', e => { box.scrollLeft += e.deltaY || e.deltaX; }, { passive: true });
+  }
+}
+
+let actionsOf = null;   // seleção que a fileira mostra: ao trocar, volta para o começo
 function renderActions() {
   const actions = currentActions(), key = actions.map(a => a.id).join('|');
   const box = $('actions');
@@ -560,6 +575,8 @@ function renderActions() {
     if (why) btn.dataset.why = why; else delete btn.dataset.why;
     btn.classList.toggle('inert', !!a.inert);
   });
+  if (actionsOf !== G.selection[0]) { actionsOf = G.selection[0]; box.scrollLeft = 0; }
+  slide(box); slide($('selection'));
 }
 
 // ---------- painel de seleção ----------
@@ -873,6 +890,7 @@ export function updateUI() {
   $('wave').classList.toggle('soon', drums);
   $('app').classList.toggle('spect', !!G.spectate);
   $('app').classList.toggle('showcase', !!G.showcase);
+  if (!G.showcase) usualLook();
   if (G.spectate) spectBar();
 
   farmHint();
@@ -931,6 +949,9 @@ function setSpectFog(mode) {
   if (mode === 'none') initFog(false);
   else { const t = mode === 'red' ? 1 : 0; initFog(true, t, t === 1 ? G.aiSeen : G.aiSeen0); }
 }
+
+// Saiu do Debug vitrine com o visual antigo ligado: volta ao de sempre
+function usualLook() { if (setOldSkin(false)) decorateStatic(); }
 
 // ---------- ícones nos elementos fixos do HTML ----------
 export function decorateStatic() {
@@ -1067,6 +1088,7 @@ function onVillagerPanel(e) {
 }
 
 function setupQuickButtons() {
+  setupSlides();
   $('btnIdle').onclick = () => {
     if (vmgrOpen()) { closeVillagerPanel(); return; }
     const btn = $('btnIdle'), panel = $('vmgr');
@@ -1500,6 +1522,7 @@ const levelCard = (id, d, i) => {
     <span class="lvgo" aria-hidden="true">›</span></button>`;
 };
 export function showIntro(panel = 'main') {
+  usualLook();
   $('app').classList.add('titlemode');
   const logo = `<div class="logo"><img class="crown" src="icons/coroa.svg" alt="" draggable="false"><h1>Coroa de Pedra</h1><p class="tagline">Erga um reino. Derrube o outro.</p></div>`;
   let body;

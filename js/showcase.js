@@ -24,7 +24,9 @@ import { initFog } from './fog.js';
 import { shootArrow, shootGun, shootSiege } from './combat.js';
 import { buildGround } from './render/ground.js';
 import { redrawMinimapBase } from './render/minimap.js';
-import { hideOverlay, refreshActions, updateUI } from './ui.js';
+import { decorateStatic, hideOverlay, refreshActions, updateUI } from './ui.js';
+import { ICONS, icon } from './render/icons.js';
+import { oldSkin, setOldSkin } from './render/skin.js';
 
 // Colunas da esquerda para a direita na tela. Trechos de muralha/paliçada
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
@@ -47,7 +49,7 @@ const C0 = 96;                       // centro do mapa de 192 (a vitrine não ca
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
 export const opcoes = { daEra: false, pesquisas: false, obra: 0, dano: 0, movimento: false };
-let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao'
+let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao' | 'telas'
 // Botão Dano (6B): inteiro → danificado (70%) → muito danificado (35%) → ruína
 // Botão Obra: marcação do lote → paredes subindo → armação do telhado
 const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Paredes', 'Andaime', 'Telhado'];
@@ -531,7 +533,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   initIntel();
 
   G.showcaseLabels = [];
-  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else if (secao === 'chao') montarChao(); else montarPoses(era);
+  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else if (secao === 'chao') montarChao(); else if (secao === 'telas') { /* só o painel, ver telas() */ } else montarPoses(era);
   if (opcoes.dano === 3 && !opcoes.obra) emRuinas(era);
   G.time = 12.3;
   initFog(false);
@@ -541,8 +543,9 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   hideOverlay();
   refreshActions();
   updateUI();
-  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao === 'chao') olharChao(); else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
-  barra();
+  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao === 'chao') olharChao(); else if (secao === 'telas') { cam.zoom = 0.75; cam.x = 0; cam.y = C0 * 32; } else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
+  if (secao !== 'telas') visual(false);
+  barra(); telas();
   return { era, predios: G.buildings.length, colunas: COLUNAS.length };
 }
 
@@ -553,6 +556,41 @@ export function olharFila(k, zoom = cam.zoom || 1) {
   cam.zoom = zoom;
   cam.x = (x - y) * 32;
   cam.y = (x + y) * 16;
+}
+
+// Troca a interface inteira entre a atual e a antiga; vale também para o menu de pausa aberto aqui
+function visual(antigo) {
+  if (!setOldSkin(antigo)) return;
+  decorateStatic(); refreshActions(); updateUI();
+}
+
+// Seção Telas e botões: amostra de cada peça da interface, em todos os estados, e todos os ícones
+function telas() {
+  let el = document.getElementById('telas');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'telas';
+    document.getElementById('game').after(el);   // por baixo do botão de menu
+  }
+  el.classList.toggle('on', secao === 'telas');
+  if (secao !== 'telas') { el.innerHTML = ''; return; }
+  const custo = (o, falta) => Object.entries(o).map(([k, v]) => `<span class="cost${falta === k ? ' short' : ''}">${icon(k, 'ic-r')}${v}</span>`).join('');
+  const peca = (ic, n, sub, cls = '') => `<button class="tile ${cls}">${icon(ic)}<span class="n">${n}</span><small>${sub}</small></button>`;
+  const fila = (ic, cls, k) => `<button class="qitem ${cls}">${icon(ic)}${icon('remove', 'qx')}${cls === 'wait' ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${k}%"></i></span></button>`;
+  const parte = (t, h) => `<section><h3>${t}</h3>${h}</section>`;
+  el.innerHTML =
+    parte('Botões de ação e fila de treino', `<div class="acts"><button class="tabs"><span class="on">Economia</span><span>Defesa</span><span>Militar</span></button>` +
+      peca('villager', 'Aldeão', custo({ food: 50 })) + peca('cavalry', 'Cavaleiro', custo({ food: 60, gold: 70 }, 'gold'), 'off') + peca('stonetower', 'Balista', custo({ wood: 50, gold: 60, stone: 125 })) +
+      peca('attack', 'Atacar', 'movendo') + peca('attack', 'Atacar', 'toque no mapa', 'main') + peca('stance_def', 'Defensiva', 'postura') + peca('form_line', 'Linha', 'formação') +
+      fila('soldier', 'active', 55) + fila('archer', '', 0) + fila('soldier', 'wait', 100) + '</div>') +
+    parte('Grupos e barra rápida', `<div class="fila">${[['soldier', 12, 90], ['archer', 8, 60], ['cavalry', 5, 30]].map(([t, n, v]) => `<button class="chip">${icon(t)}<span class="cn">${n}</span><span class="hp"><i style="width:${v}%"></i></span></button>`).join('')}` +
+      '<button>Botão comum</button><button disabled>Desligado</button></div>') +
+    parte('Menu', `<div class="menu-card"><h2>Nova partida</h2><p>Texto de leitura, com um trecho <span class="dim">mais apagado</span> e um <span class="warn">aviso</span>.</p>
+      <div class="opts mapsizes"><span>Mapa:</span><button class="main">Pequeno<small>48×48</small></button><button>Médio<small>96×96</small></button><button>Grande<small>192×192</small></button></div>
+      <div class="levelcards"><button class="levelcard"><span class="lvpips"><i class="on"></i><i></i><i></i></span><span class="lvtext"><span class="lvname">Fácil</span><span class="lvinfo">o inimigo cresce devagar</span></span><span class="lvgo">›</span></button>
+      <button class="levelcard sel"><span class="lvpips"><i class="on"></i><i class="on"></i><i></i></span><span class="lvtext"><span class="lvname">Normal <em class="lvtag">Recomendado</em></span><span class="lvinfo">equilibrado</span></span><span class="lvgo">›</span></button></div>
+      <button class="main wide">Continuar</button><button class="wide">Menu inicial</button></div>`) +
+    parte('Avisos', '<div class="fila"><span class="aviso paper">Casa pronta</span></div>') +
+    parte('Ícones', `<div class="icones">${Object.keys(ICONS).map(k => `<img src="${ICONS[k]}" alt="" title="${k}">`).join('')}</div>`);
 }
 
 // Barra flutuante: legenda, eras e opções (só aparece com #app.showcase, ver style.css)
@@ -567,6 +605,7 @@ function barra() {
       if (!b) return;
       if (b.dataset.sec) montarVitrine(eraAtual, false, b.dataset.sec);
       else if (b.dataset.ir) { if (secao !== 'predios') montarVitrine(eraAtual); if (b.dataset.ir === 'rec') olharRecursos(); else if (b.dataset.ir === 'ant') olharAntigos(); else if (b.dataset.ir === 'bar') olharBarcosAntigos(); else if (b.dataset.ir === 'rea') olharRecursos(undefined, D_REC_ANTIGOS); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75); }
+      else if (b.dataset.visual) { visual(!oldSkin); barra(); telas(); }
       else if (b.dataset.era) montarVitrine(+b.dataset.era, true);
       else if (b.dataset.dano) { opcoes.dano = (opcoes.dano + 1) % DANO.length; montarVitrine(eraAtual, true); }
       else if (b.dataset.op === 'obra') { opcoes.obra = (opcoes.obra + 1) % OBRA.length; montarVitrine(eraAtual, true); }
@@ -577,7 +616,7 @@ function barra() {
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
     '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button><button data-ir="bar">Barcos antigos</button><button data-ir="rea">Recursos antigos</button>' +
-    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
-    (secao === 'animais' || secao === 'tiros' || secao === 'relevo' || secao === 'chao' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
-    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : secao === 'tiros' || secao === 'relevo' || secao === 'chao' ? '' : op('movimento', 'Movimento'));
+    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    (secao === 'animais' || secao === 'tiros' || secao === 'relevo' || secao === 'chao' || secao === 'telas' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
+    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : secao === 'tiros' || secao === 'relevo' || secao === 'chao' ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
 }

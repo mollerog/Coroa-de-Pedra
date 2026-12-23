@@ -144,6 +144,43 @@ test('Debug vitrine: Chão atual e antigo lado a lado', async ({ jogo }) => {
   expect(r.velha * 2).toBe(r.agua);
 });
 
+test('Debug vitrine: Telas e botões no visual atual e no antigo, e o atual volta ao sair', async ({ jogo }) => {
+  const visual = () => jogo.evaluate(async () => {
+    const { ICONS } = await import('/js/render/icons.js');
+    return { antigo: document.getElementById('skin').disabled, icones: document.querySelectorAll('#telas .icones img').length, total: Object.keys(ICONS).length, ataque: ICONS.attack, menu: document.querySelector('#btnMenu img').src };
+  });
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  await jogo.click('#showcaseBar [data-sec="telas"]');
+  const novo = await visual();
+  expect(novo.antigo).toBe(false);
+  expect(novo.icones).toBe(novo.total);
+  await jogo.click('#showcaseBar [data-visual]');
+  const velho = await visual();
+  expect(velho.antigo).toBe(true);
+  expect(velho.ataque).not.toBe(novo.ataque);
+  await jogo.click('#btnMenu');
+  await jogo.click('#toTitle');
+  const depois = await visual();
+  expect(depois.antigo).toBe(false);
+  expect(depois.menu).toBe(novo.menu);
+});
+
+test('Fileira de ações que não cabe na tela rola até o último botão', async ({ jogo }) => {
+  await jogo.setViewportSize({ width: 390, height: 780 });
+  const r = await jogo.evaluate(async () => {
+    window.game.startGame('normal'); window.game.app.paused = true;
+    const { G } = window.game, ui = await import('/js/ui.js'), box = document.getElementById('actions');
+    G.age[0] = 5; G.selection = [G.units.find(u => u.team === 0 && u.type === 'villager')];
+    ui.refreshActions(); ui.updateUI();
+    const antes = box.classList.contains('more-r');
+    box.scrollLeft = 1e4; await new Promise(f => setTimeout(f, 100)); ui.updateUI();
+    const b = box.getBoundingClientRect(), fim = box.lastElementChild.getBoundingClientRect(), abas = box.querySelector('.tabs').getBoundingClientRect();
+    const estouro = [...box.querySelectorAll('.tile')].filter(e => e.querySelector('small') && e.querySelector('small').scrollWidth > e.clientWidth + 1).length;
+    return { antes, depois: box.classList.contains('more-r'), cabe: fim.right <= b.right + 1, abas: Math.abs(abas.left - b.left) < 2, estouro };
+  });
+  expect(r).toEqual({ antes: true, depois: false, cabe: true, abas: true, estouro: 0 });
+});
+
 test('Debug vitrine: Unidades, Animais e Navios em cada pose, travados', async ({ jogo }) => {
   await jogo.evaluate(() => window.game.startGame('showcase'));
   await jogo.click('#showcaseBar [data-era="5"]');

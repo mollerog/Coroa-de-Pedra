@@ -10,6 +10,7 @@ const FONTES = 'cp-fontes';
 const ARQUIVOS = [
   './',
   'index.html',
+  'css/skin.css',
   'css/style.css',
   'manifest.webmanifest',
   'icons/apple-touch-icon.png',
@@ -63,7 +64,10 @@ const ARQUIVOS = [
   'js/render/ground-old.js',
   'js/render/relief.js',
   'js/relief.js',
+  'js/render/icons-art.js',
+  'js/render/icons-base.js',
   'js/render/icons.js',
+  'js/render/skin.js',
   'js/render/materials.js',
   'js/render/minimap.js',
   'js/render/palette.js',

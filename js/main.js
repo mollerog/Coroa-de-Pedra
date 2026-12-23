@@ -24,7 +24,8 @@ import { render } from './render/renderer.js';
 import { drawMinimap, redrawMinimapBase } from './render/minimap.js';
 import { setupInput, updateKeyboardCamera } from './input.js';
 import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic, tickToasts, resetToasts, toast } from './ui.js';
-import { buildIcons } from './render/icons.js';
+import { buildIcons, warmIcons } from './render/icons.js';
+import { buildSkin } from './render/skin.js';
 import { setupTitleScene, updateTitle } from './title.js';
 import { montarVitrine, tickVitrine } from './showcase.js';
 import { initHints, tickHints, resetHints } from './dicas.js';
@@ -183,6 +184,7 @@ initHints();
 initTooltips();
 setupTitleScene(); // cena de fundo da tela inicial
 buildIcons();      // gera os ícones da interface a partir dos desenhos do jogo
+buildSkin();       // madeira e pergaminho dos botões e menus
 decorateStatic();
 showIntro(shouldOffer() ? 'offer' : 'main');   // primeira abertura: oferece o tutorial
 requestAnimationFrame(loop);
@@ -191,7 +193,7 @@ requestAnimationFrame(() => {
   const boot = document.getElementById('boot');
   if (!boot) return;
   boot.classList.add('out');
-  setTimeout(() => boot.remove(), 400);
+  setTimeout(() => { boot.remove(); warmIcons(); }, 400);
 });
 
 // Acesso para testes e depuração pelo console do navegador: window.game.G
