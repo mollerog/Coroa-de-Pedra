@@ -280,7 +280,7 @@ function palisade(era, L, real, straight, variant, lvl, stair) {
     for (let i = 0; i < n; i++) { const a = -0.5 + (i + 0.5) / n; if (a > a0 && a < a1) as.push(a); }
     // estaca mais grossa e alta a cada quatro casas: nasce na própria fila, atrás das travessas
     as.forEach((a, i) => { const big = tall && i === n / 2; pole(Q, a, era === 1 && !big ? (R() - 0.5) * 0.05 : 0, base ? base - 1.5 : 0, (big ? 22.5 : 17) + base * 0.6 + R() * (era === 1 ? 4.5 : 1.6) * (big ? 0.2 : 1), big ? 3.3 : r, tone(c, 0.93 + R() * 0.16), iron, lvl && (i === 2 || lvl > 1 && i === 5)); });
-    const s = lone ? as[0] - r / 32 + D : a0 === -0.5 ? a0 - 0.02 : ax === 'e' || ax === 'v' ? a0 : edge, e = lone ? as[L0] + r / 32 + D : a1;
+    const s = lone ? as[0] - r / 32 + D : a0 === -0.5 ? a0 - 0.02 : ax === 'e' || ax === 'v' ? a0 : edge, e = lone ? as[L0] + r / 32 + D : a1 === 0.5 ? a1 + 0.02 : a1;
     for (const h of rails) rail(Q, s, e, D, h, era === 1 ? 1.4 : 2.3, era === 1 ? '#cdb27a' : tone(c, 0.74));
     if (era > 1 && near) for (const a of as) if (a - D > (a0 === -0.5 ? -1 : 0.16) && Math.round(a * 16) % 4 === 1) for (const h of rails) { const p = Q(a, D, h); oval(p[0], p[1], 0.9, 0.9, iron ? '#c9ccd4' : '#3d2a1b'); }
   };
@@ -407,14 +407,14 @@ function stoneGate({ b, era, Q, ax, open, lo, hi, wide, mid, slope, lvl, team, d
 function frame({ era, Q, ax, open, lo, hi, wide, mid, c, H1, u0, u1, swing }) {
   const w = (wide ? 0.095 : 0.08) * SC(ax), F = 0.09, IN = 0.045, k = lum(ax), k2 = lumEnd(ax), wood = tone(c, 1.06), base = 5, st = stoneFor(era);
   const A = lo ? u0 + w : -0.5 - EPS, B = hi ? u1 - w : 0.5 + EPS, top = H1 - 3.4, straps = [top * 0.4, top * 0.72], strap = era >= 4 ? '#5b606c' : '#3c3a42';
-  const slab = (a0, a1, d, h0, h1, col, lw = 1.3) => {   // bloco reto: lado, topo e frente
-    shape([Q(a1, d, h0), Q(a1, -d, h0), Q(a1, -d, h1), Q(a1, d, h1)], tone(col, k2), null, lw);
-    shape([Q(a0, d, h1), Q(a1, d, h1), Q(a1, -d, h1), Q(a0, -d, h1)], tone(col, 1.12), null, lw);
+  const slab = (a0, a1, d, h0, h1, col, lw = 1.3, back = -d) => {   // bloco reto: lado, topo e frente
+    shape([Q(a1, d, h0), Q(a1, back, h0), Q(a1, back, h1), Q(a1, d, h1)], tone(col, k2), null, lw);
+    shape([Q(a0, d, h1), Q(a1, d, h1), Q(a1, back, h1), Q(a0, back, h1)], tone(col, 1.12), null, lw);
     shape([Q(a0, d, h0), Q(a1, d, h0), Q(a1, d, h1), Q(a0, d, h1)], tone(col, k), null, lw);
   };
   const jamb = (a, first) => {
     if (first) footing(ax, -0.5, a, era); else footing(ax, a, 0.5 + EPS, era);   // o soco da paliçada chega até o batente
-    slab(a - w - 0.025, a + w + 0.025, F + 0.04, 0, base, st);
+    slab(a - w - 0.025, a + w + 0.025, F + 0.04, 0, base, st, 1.3, ax === 'e' ? F : undefined);
     slab(a - w, a + w, F, base, H1, wood);
     if (near) { const M = frontOf(ax, a - w, a + w, F); pen([M(M.len * 0.38, base + 1), M(M.len * 0.38, H1 - 1)], tone(c, 0.8), 0.6); }
     for (const h of straps) if (h > base) { const e = a + w; pen([Q(a - w + 0.01, F, h), Q(e, F, h), Q(e, 0, h)], strap, 1.7); }
@@ -437,7 +437,7 @@ function frame({ era, Q, ax, open, lo, hi, wide, mid, c, H1, u0, u1, swing }) {
   if (hi) beam([Q(B, F, top - y), Q(B - r, F, top + 0.6)], 2, wood);
 }
 function woodGate({ era, Q, ax, open, lo, hi, wide, mid, lvl, team, dark, clock }) {
-  const c = WOODS[era], iron = era >= 4, base = era >= 3 ? 5 : 0, roofed = era >= 3, H1 = roofed ? (wide ? 25 : 23.5) : wide ? 22 : 20, r = wide ? 4.6 : 4.1, pa = 0.5 - SC(ax) * (roofed ? (wide ? 0.145 : 0.13) : wide ? 0.14 : 0.13);
+  const c = WOODS[era], iron = era >= 4, base = era >= 3 ? 5 : 0, roofed = era >= 3, H1 = roofed ? (wide ? 25 : 23.5) : wide ? 22 : 20, r = wide ? 4.6 : 4.1, pa = 0.5 - (roofed ? (wide ? 0.095 : 0.08) * SC(ax) - 0.01 : (r - 1.4) / (ax === 'e' ? 64 : 32));   // a beira do pilar encosta na última estaca da cerca vizinha
   const u0 = lo ? -pa : -0.5, u1 = hi ? pa : 0.5, A = lo ? u0 : -0.5 - EPS, B = hi ? u1 : 0.5 + EPS, leaf = H1 - (roofed ? 3 : 2);
   const post = a => corner(Q, a, era, base, roofed ? H1 + 1 : H1 + 9, r, era === 1 ? [10.5, H1 - 0.5] : iron ? [base + 4.5, base + 11] : [], spot(ax, a), roofed);
   const swing = a => {   // folha aberta para dentro
