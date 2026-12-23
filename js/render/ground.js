@@ -23,7 +23,7 @@ import { worldToScreen } from '../camera.js';
 import { ctx, style } from './draw.js';
 import { isStatic, shadowRect, bakeShadows } from './shadows.js';
 import { rng } from './materials.js';
-import { findBridges, drawBridge, bridgeRect, underBridge, banks } from './bridge-art.js';
+import { findBridges, drawBridge, bridgeRect, underBridge, banks, feet } from './bridge-art.js';
 
 const HW = TILE_W / 2, HH = TILE_H / 2;
 const CW = 512, CH = 256;                                // tamanho de um bloco (zoom 1)
@@ -92,7 +92,8 @@ function bilM(x, y) {
 function sample(x, y) {
   // longe de água/areia (a maior parte do mapa) pula as contas da margem
   const nearShore = bil(S, x, y) > 0.04;
-  const wv = nearShore ? bil(W, x, y) + (fbm(x * 0.9, y * 0.9, SEED) - 0.5) * 0.34 : 0;
+  let wv = nearShore ? bil(W, x, y) + (fbm(x * 0.9, y * 0.9, SEED) - 0.5) * 0.34 : 0;
+  if (wv > 0.3 && FEET.size) for (const [fx, fy] of FEET.get(Math.floor(y) * N + Math.floor(x)) || []) wv -= 1.1 * (1 - smooth(0.3, 0.95, Math.hypot(x - fx, y - fy)));   // pilarete de ponte: a margem avança até o pé dele
   if (wv > 0.5) {
     const depth = smooth(0.35, 0.95, bil(D, x, y) + (noise(x * 0.5, y * 0.5, SEED + 3) - 0.5) * 0.2);
     let c = mix(C.shallow, C.deep, depth);
@@ -151,6 +152,7 @@ function sample(x, y) {
 // ---------------------------------------------------------------------
 let field = null;                 // campo de cores (meia resolução)
 let waterSpots = [];              // brilhos animados da água
+let FEET = new Map();              // casa -> pés de pilarete de ponte ali perto
 let BRIDGES = [];                 // pontes inteiras (bridge-art.js) e o retângulo de cada uma
 let FOREST = null, FREE = null;   // FREE = casa vazia no começo (pedra de enfeite só aí)                // 1 = tinha árvore no começo da partida
 const chunks = new Map();         // índice do bloco -> imagem guardada
@@ -216,6 +218,8 @@ export function buildGround() {
   for (let i = 0; i < N * N; i++) { W[i] = G.tile[i] === 1 || (G.tile[i] === 4 && !G.oldBridges?.has(i)) ? 1 : 0; S[i] = G.tile[i] ? 1 : 0; }
   BRIDGES = findBridges(G.tile, N, G.oldBridges).map(b => ({ b, r: bridgeRect(toG, b) }));
   for (const { b } of BRIDGES) for (const [x, y] of banks(b)) { const i = idx(Math.floor(x), Math.floor(y)); W[i] = Math.min(W[i], 0.2); S[i] = 1; }
+  FEET = new Map();
+  for (const { b } of BRIDGES) for (const f of feet(b)) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = (Math.floor(f[1]) + j) * N + Math.floor(f[0]) + i; FEET.set(k, [...(FEET.get(k) || []), f]); }
   // profundidade: média da água em volta (5x5)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     let s = 0;
