@@ -210,7 +210,7 @@ function well(wx, wy) {
 // `joined` recorta a ponta da muralha na curva da parede da torre (perfil `prof`), com
 // sombra de contato: ela nasce de dentro da torre em vez de parecer encostada por cima.
 export function joined(side, x0, a1, F, t, W, S, prof, opt) {
-  const d = F + x0, rad = y => { let i = 1; while (i < prof.length - 1 && prof[i][0] < y) i++; const [y0, r0] = prof[i - 1], [y1, r1] = prof[i]; return lerp(r0, r1, Math.max(0, Math.min(1, (y - y0) / (y1 - y0)))); };
+  const d = opt?.d ?? F + x0, rad = y => { let i = 1; while (i < prof.length - 1 && prof[i][0] < y) i++; const [y0, r0] = prof[i - 1], [y1, r1] = prof[i]; return lerp(r0, r1, Math.max(0, Math.min(1, (y - y0) / (y1 - y0)))); };
   const at = y => { const a = x0 + Math.sqrt(rad(y) ** 2 - d * d); return side === 'L' ? P(a, F, y) : P(F, a, y); };
   const curve = Array.from({ length: 10 }, (_, i) => at(i / 9 * W)), up = at(W), far = side === 'L' ? P(a1, F, 0) : P(F, a1, 0);
   ctx.save(); trace([...curve, [up[0], up[1] - 40], [far[0], up[1] - 40], [far[0], far[1] + 1.2], [curve[0][0], curve[0][1] + 1.2]]); ctx.clip();
@@ -231,7 +231,7 @@ function drum(x, y, r, h, S, { mh = 6.5, team, dark, slits, n = 11, flagged = tr
 // Portaria: o pano do portão passa pelo eixo das duas torrinhas, que ficam afastadas o
 // bastante para nenhuma cobrir a porta vista na diagonal
 const GATE = 0.11;   // a torrinha da frente cobre um pedaço do pano: o arco vai para o meio do que sobra à vista
-export function gatehouse(gx, gy, gap, r, H, S, { trim, top, tower }) {
+function gatehouse(gx, gy, gap, r, H, S, { trim, top, tower }) {
   const M = face('L', gx - gap, gx + gap, gy), m = M.len / 2 - GATE * EDGE_PX;
   tower(gx - gap, gy);
   wallFace(M, 0, H, S, () => { stones(M, 0, M.len, 0, H, { block: 8 }); if (trim) pen([M(0, H - 3), M(M.len, H - 3)], trim, 1.6); });

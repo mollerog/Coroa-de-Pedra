@@ -7,12 +7,12 @@
 // =====================================================================
 import { ctx, track } from './draw.js';
 import { BEAM, EDGE_PX, GOLD, GRAY, HONEY, LOGS, OUT, P, R, RX, SLATE, arch, ball, barrel, beam, bush, campfire, cloth, cone, corbels, crown, face, flat, gableRoof, gateAt, lathe, lerp, lid, lit, near, oval, pad, pen, pennant, rampart, rock, scene, shape, soil, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
-import { body, kit, ridge, sackAt } from './homes-art.js';
+import { body, crate, kit, ridge, sackAt } from './homes-art.js';
 import { ring } from './works-art.js';
 import { block, paving, stoneOf } from './trade-art.js';
 import { STEEL, bale, boardOf, crest, gableOf, post, shield, spears } from './army-art.js';
 import { hip } from './tower-art.js';
-import { gatehouse, joined } from './castle-art.js';
+import { joined } from './castle-art.js';
 import { book, desk, shelves } from './faith-art.js';
 
 export const drawCitadelArt = (b, era) => scene(b, () => citadel(kit(b), era));
@@ -81,19 +81,23 @@ function bastion(x, y, q, h, S, o, rich, flagged = true) {
 }
 // Torreão redondo das quinas do donjon: nasce do chão e passa do telhado
 function turret(x, y, r, h, S, rich) {
-  const M = lathe(x, y, [[0, r * 1.2], [8, r], [h - 6, r], [h - 2, r * 1.22], [h, r * 1.22]], S, m => { stones(m, -m.a, m.a, 0, h - 5, { block: 8 }); corbels(m, -m.a, m.a, h - 2, 4); if (rich) { ring(m, h - 0.8, GOLD, 1.6); ring(m, h * 0.5, GOLD, 1.4); } });
+  lathe(x, y, [[0, r * 1.34], [5, r * 1.3]], tone(S, 0.97), m => stones(m, -m.a, m.a, 0, 5, { row: 5 })); lid(x, y, r * 1.3, 5, tone(S, 1.14), 1.4);   // soco à parte: num perfil só a curva afinava a torre
+  const M = lathe(x, y, [[5, r * 1.04], [h * 0.3, r * 1.01], [h * 0.6, r], [h - 9, r], [h - 6, r], [h - 2, r * 1.22], [h, r * 1.22]], S, m => { stones(m, -m.a, m.a, 6, h - 5, { block: 8 }); ring(m, 6.2, 'rgba(50,34,30,.4)', 1.6); corbels(m, -m.a, m.a, h - 2, 4); if (rich) { ring(m, h - 0.8, GOLD, 1.6); ring(m, h * 0.5, GOLD, 1.4); } });
   windowAt(M, 0, 3.2, h - 19, h - 10, { frame: tone(S, 1.15), glass: rich ? '#3a5fa6' : '#2b3350', cross: false });
   const t = cone(x, y, r * 1.12, h, rich ? 27 : 21, SLATE, { rim: rich ? GOLD : undefined, size: 5, row: 4 }); ball(t, 1.8, rich ? GOLD : '#c6ccd3');
 }
 function donjon(o, x, y, w, S, rich) {
   const { b, team, dark, clock } = o, h = rich ? 56 : 50, r = rich ? 0.24 : 0.19, F = tone(S, 1.17), g = rich ? '#3a5fa6' : '#2b3350'; front(b, x - w, y - w, x + w, y + w, h);
+  // assentado no pátio: sombra de contato em volta e o mesmo soco na parede e nos torreões
+  for (const [k, al] of [[0.3, 0.13], [0.2, 0.16], [0.1, 0.22]]) { const c = `rgba(44,30,30,${al})`, e = w + k; shape([P(x - e, y - e), P(x + e, y - e), P(x + e, y + e), P(x - e, y + e)], c, null, 0); for (const [u, v] of [[w, -w], [-w, w], [w, w]]) { const p = P(x + u, y + v); oval(p[0], p[1], (r * 1.34 + k) * RX, (r * 1.34 + k) * RX / 2, c); } }
   if (rich) turret(x - w, y - w, r, h + 14, S, rich);   // na IV o telhado cobre o torreão de trás
-  const [L, Rr] = prism(x, y, w, w, 0, h, S, M => { stones(M, 0, M.len, 0, h); band(M, rich ? 27 : 25, S, rich); under(M, 0, M.len, h, 6, 0.34); }), m = L.len / 2, d = 15.2;
+  prism(x, y, w + 0.05, w + 0.05, 0, 5, tone(S, 0.97), M => stones(M, 0, M.len, 0, 5, { row: 5 })); top(x, y, w + 0.05, 5, tone(S, 1.14), 1.3);
+  const [L, Rr] = prism(x, y, w, w, 5, h, S, M => { stones(M, 0, M.len, 5, h); band(M, rich ? 27 : 25, S, rich); under(M, 0, M.len, h, 6, 0.34); }), m = L.len / 2, d = 15.2;
   for (const k of [-1, 1]) { windowAt(Rr, m + k * 7.6, 6, 8, 18.6, { frame: F, glass: g }); if (!rich) continue; /* na IV os torreões cobrem as pontas da parede */(Rr, m + k * d, 5.6, 32, 43, { frame: F, glass: g }); windowAt(L, m + k * d, 5.6, 32, 43, { frame: F, glass: g }); }
   for (const M of [L, Rr]) cloth(M, m, h - 5.6, 9.4, 18, team, dark, rich);
-  if (rich) for (const k of [-1, 1]) shield(L, m + k * 15, 14, 4.2, team);
-  gateAt(L, m, 9.6, 16, { stone: S, wood: '#7d4a2a', trim: rich ? GOLD : team });
-  for (let i = 0; i < 2; i++) block(x - 0.26, y + w, 0.52, 0.2 - i * 0.1, i * 1.7, 1.7, tone(S, 1.1));
+  if (rich) for (const k of [-1, 1]) shield(L, m + k * 15, 16.5, 4.2, team);
+  const D = (s, q) => L(s, q + 5); D.side = 'L'; gateAt(D, m, 9.6, 16, { stone: S, wood: '#7d4a2a', trim: rich ? GOLD : team });
+  for (let i = 0; i < 3; i++) block(x - 0.26, y + w, 0.52, 0.3 - i * 0.09, i * 1.7, 1.7, tone(S, 1.1));
   for (const M of [L, Rr]) corbels(M, 0, M.len, h - 0.6, 5);
   const fore = merlons(x, y, w + 0.03, h, 5, S, 5);
   let t;
@@ -113,12 +117,24 @@ function scaffold(x, y, h, axis = 'x', len = 0.9) {
   for (const k of [h * 0.5, h]) { const q = [Q(-0.08, -0.03, k), Q(len + 0.08, -0.03, k), Q(len + 0.08, 0.3, k), Q(-0.08, 0.3, k)]; shape(q.map(p => [p[0], p[1] + 1.6]), tone(c, 0.7), null, 1.4); shape(q, tone(c, 1.1), () => pen([Q(-0.08, 0.13, k), Q(len + 0.08, 0.13, k)], 'rgba(44,22,12,.5)', 0.8), 1.2); }
 }
 const cut = (x, y, n = 3) => { const c = '#bdb8ae'; block(x, y, 0.3, 0.22, 0, 5, c); if (n > 1) block(x + 0.33, y + 0.02, 0.3, 0.22, 0, 5, tone(c, 0.95)); if (n > 2) block(x + 0.15, y + 0.01, 0.3, 0.22, 5, 5, c); };
+// Portaria num corpo só, saliente da muralha: o arco fica no meio da face, sem nada na frente
+function gatekeep(x, F, S, o, V, w = V ? 0.62 : 0.45, h = V ? 38 : 33) {
+  const y0 = F - 0.42, y1 = F + 0.13, e = 0.05, mh = 5, T = h + 5;
+  const [L] = body(x - w, x + w, y0, y1, 0, h, S, M => { stones(M, 0, M.len, 0, h); quoins(M, 1, h - 3, S); }, 6), m = L.len / 2;
+  gateAt(L, m, V ? 13 : 11, V ? 23 : 20, { stone: S, grille: true, trim: V ? GOLD : o.team });
+  if (V) for (const k of [-1, 1]) cloth(L, m + k * 15.4, h - 7, 7, 17, o.team, o.dark, true);
+  // parapeito saliente sobre mata-cães, com ameias iguais dos dois lados
+  for (const M of body(x - w - e, x + w + e, y0 - e, y1 + e, h, T, S, M => { stones(M, 0, M.len, h, T, { row: 5 }); if (V) pen([M(0, h + 2.5), M(M.len, h + 2.5)], GOLD, 1.5); }, 0)) corbels(M, 0, M.len, h - 0.2, 5);
+  const X0 = x - w - e, X1 = x + w + e, Y0 = y0 - e, Y1 = y1 + e, q = 0.14, n = V ? 5 : 4;
+  shape([P(X0, Y0, T), P(X1, Y0, T), P(X1, Y1, T), P(X0, Y1, T)], tone(S, 0.84), null, 1.5);
+  for (const yy of [Y0, Y1 - q]) { if (yy !== Y0) block(X1 - q, (Y0 + Y1 - q) / 2, q, q, T, mh, S); for (let i = 0; i < n; i++) block(lerp(X0, X1 - q, i / (n - 1)), yy, q, q, T, mh, S); if (yy === Y0) block(X0, (Y0 + Y1 - q) / 2, q, q, T, mh, S); }
+}
 function citadel(o, era) {
   const { b, team } = o, V = era === 5, S = stoneOf(era), E = V ? 2.4 : 1.5, q = V ? 0.46 : 0.36, t = V ? 0.34 : 0.28, W = V ? 27 : 23, F = E + q - 0.12, h = V ? 46 : 38, a = E - q;
   if (V) { soil(3.02, { c: '#8a7a58', fade: 0.94, k: 0.7, sq: 0.2, wob: 0.01, bits: 30 }); paving(E, 5); }
   else {
     soil(2.1, { c: '#7a6846', fade: 0.86, k: 0.8, sq: 0.3, wob: 0.02, bits: 40 }); paving(E, 4);
-    scaffold(-1.7, -2.75, 25); cut(0.7, -2.6); scaffold(-2.75, 0.3, 20, 'y'); cut(-2.7, -1.5, 2);
+    cut(-2.7, -1.5, 2);
   }
   bastion(-E, -E, q, h, S, o, V, false);
   rampart('L', -a, a, -E + t, t, W, S, { edge: 'far' }); rampart('R', -a, a, -E + t, t, W, S, { edge: 'far' });
@@ -134,19 +150,8 @@ function citadel(o, era) {
   front(b, -F, -F, F, F, W);
   const gild = M => V && pen([M(0, W - 4), M(M.len, W - 4)], GOLD, 1.4), M = rampart('R', -a, a, F, t, W, S, { paint: gild });
   for (const k of V ? [0.2, 0.5, 0.8] : [0.5]) cloth(M, M.len * k, W - 5, 9, V ? 16 : 14, team, o.dark, V);
-  const g = V ? 0.62 : 0.5, u = V ? 0.2 : 0.17; rampart('L', -a, -g, F, t, W, S, { paint: gild }); rampart('L', g, a, F, t, W, S, { paint: gild });
-  // portaria: pano recuado entre duas torrinhas quadradas; o arco fica no meio do que se vê
-  const gh = V ? 38 : 32, y = F - 0.04, small = x => {
-    prism(x, y, u, u, 0, gh + 4, S, m => { stones(m, 0, m.len, 0, gh + 4, { block: 8 }); if (V) band(m, 20, S, true); under(m, 0, m.len, gh + 4, 4, 0.3); });
-    prism(x, y, u, u + 0.05, gh + 1, gh + 4, S, null, 1.3); prism(x, y, u + 0.05, u + 0.05, gh + 4, gh + 8, S, m => V && pen([m(0, gh + 6), m(m.len, gh + 6)], GOLD, 1.3), 1.5);
-    const p = hip(u + 0.09, gh + 10, V ? 19 : 14, SLATE, { x, y, trim: V ? GOLD : undefined, size: 4.6, row: 3.8 }); ball(p, 1.7, V ? GOLD : '#c6ccd3');
-  };
-  small(-g); const w = g - u, G = face('L', -w, w, y + 0.06), c = G.len / 2 - (u - 0.06) / 2 * EDGE_PX;
-  wallFace(G, 0, gh, S, () => { stones(G, 0, G.len, 0, gh, { block: 8 }); under(G, 0, G.len, gh, 3, 0.2); });
-  gateAt(G, c, V ? 12 : 9.6, V ? 21 : 18, { stone: S, grille: true, trim: V ? GOLD : team });
-  shape([P(-w, y + 0.06, gh), P(w, y + 0.06, gh), P(w, y - 0.2, gh), P(-w, y - 0.2, gh)], tone(S, 1.15), null, 1.5);
-  for (const d of [-1, 0, 1]) { const s = G.len / 2 + d * w * EDGE_PX * 0.62; shape([G(s - 2.6, gh), G(s + 2.6, gh), G(s + 2.6, gh + 5), G(s - 2.6, gh + 5)], tone(S, 1.06), null, 1.5); }
-  small(g);
+  const gx = V ? 0 : -0.12, gw = V ? 0.62 : 0.45; rampart('L', -a, gx - gw, F, t, W, S, { paint: gild }); rampart('L', gx + gw, a, F, t, W, S, { paint: gild });
+  gatekeep(gx, F, S, o, V);
   bastion(E, E, q, h - 2, S, o, V);
   if (!V) { cut(-2.2, 2.35); scaffold(2.35, -1.0, 17, 'y'); cut(2.35, 0.9, 2); cut(1.3, 2.4); barrel(0.9, 2.55, 0.9); }
 }
@@ -154,7 +159,8 @@ function citadel(o, era) {
 // ================================================================ ABUNDÂNCIA
 const MARBLE = '#efe5cf', WATER = '#4fa9d4';
 const FRUIT = [['#cf3a34', 1], ['#e8962a', 1.05], ['#7fb23f', 0.95], ['#d9c13f', 0.9], ['#cf3a34', 0.9]];
-const fruit = (x, y, r, c) => { oval(x, y, r, r, c, 1.4); oval(x - r * 0.32, y - r * 0.36, r * 0.34, r * 0.28, 'rgba(255,255,255,.6)'); };
+const facing = () => Math.sign(P(1, 0)[0] - P(0, 0)[0]);   // -1 = desenho no espelho
+const fruit = (x, y, r, c) => { oval(x, y, r, r, c, 1.4); oval(x - r * 0.32 * Math.sign(ctx.getTransform().a), y - r * 0.36, r * 0.34, r * 0.28, 'rgba(255,255,255,.6)'); };
 function ear(p, q) { beam([p, q], 1, '#caa03c'); const a = Math.atan2(q[1] - p[1], q[0] - p[0]); for (let i = 0; i < 4; i++) for (const d of [-0.6, 0.6]) { const k = 2 + i * 2.6; ctx.save(); ctx.translate(q[0] + Math.cos(a) * k, q[1] + Math.sin(a) * k); ctx.rotate(a + d); oval(1.4, 0, 2.3, 1.2, '#f0c955', 0.9); ctx.restore(); } }
 // A cornucópia: chifre em curva, de pontinha enrolada e boca larga cheia de frutas
 function cornucopia([x, y]) {
@@ -194,18 +200,22 @@ function abundance(o) {
   as.forEach(a => { if (Math.cos(a) < -0.2) { const p = wheel(r0, a, H + t); oval(p[0], p[1] - 1, 3, 1.8, S, 1.4); ball([p[0], p[1] - 4.6], 3); } });
   // fonte: tanque largo, haste torneada e taça alta com a cornucópia
   lathe(0, 0, [[h, 1.5], [h + 3, 1.44], [h + 8, 1.44], [h + 11, 1.54]], S, M => { stones(M, -M.a, M.a, h, h + 9, { row: 9, block: 13, all: 0.3 }); ring(M, h + 9.4, GOLD, 1.7); }); const w0 = h + 11; lid(0, 0, 1.54, w0, F); lid(0, 0, 1.36, w0, tone(WATER, 0.72), 1.5);
-  { const [x, y] = P(0, 0, w0 - 2.4); ctx.save(); ctx.beginPath(); ctx.ellipse(x, y + 2.4 - 2.4, 1.36 * RX, 1.36 * RX / 2, 0, 0, 7); ctx.clip(); oval(x, y + 1.4, 1.36 * RX, 1.36 * RX / 2, WATER); for (const r of [0.55, 0.85, 1.12]) { ctx.beginPath(); ctx.ellipse(x, y + 1, r * RX, r * RX / 2, 0, 0.3 + r, 2.4 + r); ctx.strokeStyle = 'rgba(226,246,255,.65)'; ctx.lineWidth = 1.2; ctx.stroke(); } for (const [u, v] of [[-38, 8], [30, 14], [-14, 19], [44, 0], [8, 22]]) { oval(x + u, y + v, 4.6, 2.1, '#5d9a48', 0.9); if (u > 0) oval(x + u + 1, y + v - 1.2, 1.5, 1.2, '#f6cadb', 0.6); } ctx.restore(); }
+  { const [x, y] = P(0, 0, w0 - 2.4); ctx.save(); ctx.beginPath(); ctx.ellipse(x, y + 2.4 - 2.4, 1.36 * RX, 1.36 * RX / 2, 0, 0, 7); ctx.clip(); oval(x, y + 1.4, 1.36 * RX, 1.36 * RX / 2, WATER); for (const r of [0.55, 0.85, 1.12]) { ctx.beginPath(); ctx.ellipse(x, y + 1, r * RX, r * RX / 2, 0, 0.3 + r, 2.4 + r); ctx.strokeStyle = 'rgba(226,246,255,.65)'; ctx.lineWidth = 1.2; ctx.stroke(); } for (const [u, v] of [[-38, 8], [30, 14], [-14, 19], [44, 0], [8, 22]]) { const X = x + u * facing(); oval(X, y + v, 4.6, 2.1, '#5d9a48', 0.9); if (u > 0) oval(X + 1, y + v - 1.2, 1.5, 1.2, '#f6cadb', 0.6); } ctx.restore(); }
   lathe(0, 0, [[w0 - 1, 0.34], [w0 + 4, 0.22], [w0 + 10, 0.13], [w0 + 15, 0.17], [w0 + 20, 0.5], [w0 + 25, 0.74]], S, M => { ring(M, w0 + 23.6, GOLD, 1.7); for (const k of [-0.6, -0.3, 0, 0.3, 0.6]) pen([M(k * M.a, w0 + 16), M(k * M.a, w0 + 20), M(k * M.a, w0 + 22)], 'rgba(90,60,30,.3)', 1); });
   const w1 = w0 + 25; lid(0, 0, 0.74, w1, F); lid(0, 0, 0.62, w1, WATER, 1.3);
   for (const a of [-1.35, -0.85, -0.35, 0.35, 0.85, 1.35]) { const p = wheel(0.72, a, w1), q = wheel(1.0, a, w0 - 1), c = [lerp(p[0], q[0], 0.85), lerp(p[1], q[1], 0.2)], l = Array.from({ length: 9 }, (_, i) => { const u = i / 8, v = 1 - u; return [v * v * p[0] + 2 * u * v * c[0] + u * u * q[0], v * v * p[1] + 2 * u * v * c[1] + u * u * q[1]]; }); pen(l, 'rgba(120,196,230,.85)', 3.6); pen(l, 'rgba(236,250,255,.95)', 1.5); oval(q[0], q[1], 6, 2.6, 'rgba(240,252,255,.75)'); }
   lathe(0, 0, [[w1 - 1, 0.42], [w1 + 5, 0.38], [w1 + 8, 0.46]], S, M => ring(M, w1 + 7, GOLD, 1.4), 1.6); lid(0, 0, 0.46, w1 + 8, F, 1.4);
-  { const c = P(0, 0, w1 + 8);
-    for (const [u, v, q, k] of [[-13, -2, 4.6, 2], [-5, -5, 5, 0], [4, -4, 5, 3], [-8, 2.6, 5, 1], [1, 4, 5.2, 4], [-16, 3, 4, 3]]) fruit(c[0] + u, c[1] + v - 2, q, FRUIT[k][0]);
-    ctx.save(); ctx.translate(c[0] - 12, c[1] + 1); ctx.scale(1.36, 1.36); cornucopia([0, 1]); ctx.restore(); }
+  { const c = P(0, 0, w1 + 8), d = facing();
+    for (const [u, v, q, k] of [[-13, -2, 4.6, 2], [-5, -5, 5, 0], [4, -4, 5, 3], [-8, 2.6, 5, 1], [1, 4, 5.2, 4], [-16, 3, 4, 3]]) fruit(c[0] + u * d, c[1] + v - 2, q, FRUIT[k][0]);
+    ctx.save(); ctx.translate(c[0] - 12 * d, c[1] + 1); ctx.scale(1.36 * d, 1.36); cornucopia([0, 1]); ctx.restore(); }
   // pilares da ponta da colunata: estandarte do time e feixe de trigo dourado
   for (const s of [-1, 1]) { const [x, y] = spot(r0, s * 1.5), T = H + t + 1, M = lathe(x, y, [[h, 0.31], [h + 5, 0.26], [T - 5, 0.24], [T - 2, 0.31], [T, 0.31]], S, m => { stones(m, -m.a, m.a, h + 5, T - 5, { row: 7, all: 0.3 }); ring(m, T - 1, GOLD, 2); ring(m, h + 4, 'rgba(70,40,20,.35)', 1); }); lid(x, y, 0.31, T, F); cloth(M, 0, T - 8, 11, 28, team, dark, true);
     const p = P(x, y, T); lathe(x, y, [[T, 0.17], [T + 3, 0.15]], GOLD, null, 1.4); for (const d of [-7, 7, -3.6, 3.6, 0]) ear([p[0] + d * 0.25, p[1] - 3], [p[0] + d, p[1] - 15 + Math.abs(d) * 0.5]); beam([[p[0] - 2.6, p[1] - 8], [p[0] + 2.6, p[1] - 8]], 2, team); }
-  for (const [x, y] of [[-2.5, 2.5], [2.5, -2.5], [2.5, 2.5]]) { garden(x, y); planter(x, y); }
+  // um canto só com a colheita do dia: é o que muda de lado no espelho, junto com a cornucópia
+  { const full = (x, y, k) => { crate(x, y, 0.4, 9, 5, '#b98a55'); const p = P(x, y, 14); for (const [u, v, q] of [[-7, -1, 3.6], [0, -4.4, 3.6], [7, -1, 3.6], [-3.4, 1.4, 3.8], [3.6, 1.6, 3.8], [0, -1, 3.8]]) fruit(p[0] + u, p[1] + v, q, FRUIT[(k + Math.abs(Math.round(u + v))) % 5][0]); };
+    const p = P(-2.6, 2.0, 5); for (const d of [-9, 9, -5, 5, 0]) ear([p[0] + d * 0.3, p[1]], [p[0] + d, p[1] - 21 + Math.abs(d) * 0.5]); beam([[p[0] - 3.4, p[1] - 9], [p[0] + 3.4, p[1] - 9]], 2.4, team);
+    full(-2.2, 2.36, 1); full(-2.72, 2.4, 3); }
+  for (const [x, y] of [[2.5, -2.5], [2.5, 2.5]]) { garden(x, y); planter(x, y); }
 }
 
 // ================================================================ GUERRA
@@ -237,7 +247,7 @@ function war(o) {
   dais(S, null, [[2.94, 4]]); front(b, -Fr, -Fr, Fr, Fr, W);
   ctx.save(); ctx.translate(0, -4);
   drum(-E, -E, r, 50, S, o, null);   // sem fogo: fica atrás da espada
-  rampart('L', -E, E, -E + t, t, W, S, { edge: 'far' }); rampart('R', -E, E, -E + t, t, W, S, { edge: 'far' });
+  const prof = [[0, r * 1.22], [10, r * 1.04], [40, r * 0.92]]; for (const s of 'LR') joined(s, -E, E, -E + t, t, W, S, prof, { edge: 'far', d: t });   // nascem da curva da torre do fundo, sem ponta solta
   // o morro: três tambores de pedra com escudos, rochas e a espada
   const tier = (q, h0, h1, n, k) => { const M = lathe(0, 0, [[h0, q * 1.04], [h1 - 3, q], [h1 - 2, q * 1.03], [h1, q * 1.03]], S, m => { stones(m, -m.a, m.a, h0, h1 - 3); ring(m, h1 - 1, GOLD, 1.6); }); lid(0, 0, q * 1.03, h1, tone(S, 1.14)); for (let i = 0; i < n; i++) shield(M, lerp(-0.62, 0.62, i / (n - 1)) * M.a, (h0 + h1) / 2 - 1.4, k, i % 2 ? '#b98a2c' : team); };
   tier(1.5, 0, 13, 6, 4.6); tier(1.12, 13, 25, 4, 4.4); disk(0.76, 25, 31, S, GOLD);
@@ -246,10 +256,10 @@ function war(o) {
   const c = P(0, 0, 31); for (const [u, v, k] of [[-15, -3, 7], [14, -4, 7.4], [-5, -7, 6], [6, -7, 6]]) rock(c[0] + u, c[1] + v, k, '#7c7680');
   sword([c[0], c[1] - 1], 106); for (const [u, v, k] of [[-10, 4, 7], [9, 5, 7.6], [0, 7, 6.4], [-19, 3, 4.6], [19, 3, 4.4]]) rock(c[0] + u, c[1] + v, k, k > 7 ? '#8f8994' : '#837d88');
   drum(-E, E, r, 52, S, o, lamps); drum(E, -E, r, 52, S, o, lamps);
-  const prof = [[0, r * 1.22], [10, r * 1.04], [40, r * 0.92]], gild = m => pen([m(0, W - 4), m(m.len, W - 4)], GOLD, 1.3);
+  const gild = m => pen([m(0, W - 4), m(m.len, W - 4)], GOLD, 1.3);
   joined('L', -E, E, Fr, t, W, S, prof, { paint: gild }); const M = joined('R', -E, E, Fr, t, W, S, prof, { paint: gild }), at = y => (E - y) * EDGE_PX;
   for (const y of [0.9, 0.05, -0.8]) shield(M, at(y), 10.4, 5.4, team);
-  gatehouse(0.07, Fr + 0.12, 0.62, 0.17, 33, S, { trim: GOLD, tower: (x, y) => { const q = 0.17; lathe(x, y, [[0, q * 1.2], [6, q], [35, q], [39, q * 1.24], [42, q * 1.24]], S, m => { stones(m, -m.a, m.a, 0, 35, { block: 8 }); corbels(m, -m.a, m.a, 39, 4); ring(m, 40.6, GOLD, 1.5); }); crown(x, y, q * 1.24, 42, 4.6, S, 8, 0.06); } });
+  gatekeep(0, Fr, S, o, true, 0.6, 35);
   drum(E, E, r, 46, S, o, lamps); ctx.restore();
   for (const p of lamps) campfire([p[0], p[1] - 4], 1);
 }
