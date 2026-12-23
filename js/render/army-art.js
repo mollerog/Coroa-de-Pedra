@@ -103,10 +103,10 @@ export function spears(x0, x1, y, era) {
   beam([P(x0 - 0.05, y, 13), P(x1 + 0.05, y, 13)], 2, wood);
 }
 // Poste de treino: tronco enrolado em corda, com escudo, e a mesa de espadas ao lado
-export function post(x, y, team, era) {
+export function post(x, y, team, era, rack = true) {
   beam([P(x, y), P(x, y, 21)], 4.4, LOGS); for (const h of [15, 17, 19]) pen([[P(x, y, h)[0] - 2.4, P(x, y, h)[1] - 0.6], [P(x, y, h)[0] + 2.4, P(x, y, h)[1] + 0.6]], '#dcc08a', 1.3);
   shape(disc(x, y + 0.09, 9, 5.4), '#8a5f3a', null, 1.6); shape(disc(x, y + 0.1, 9, 4.3), team, () => { pen([P(x, y + 0.1, 4), P(x, y + 0.1, 14)], '#f3ead2', 1.5); pen([P(x - 0.14, y + 0.1, 9), P(x + 0.14, y + 0.1, 9)], '#f3ead2', 1.5); }, 0.9); const p = P(x, y + 0.1, 9); oval(p[0], p[1], 1.3, 1.4, '#d8dde3', 0.9);
-  // espadas fincadas num cepo
+  if (!rack) return;   // espadas fincadas num cepo
   const cx = x + 0.3, cy = y - 0.18; lathe(cx, cy, [[0, 0.13], [6, 0.12]], LOGS, null, 1.5); const [a, c] = P(cx, cy, 6); oval(a, c, 5.2, 2.7, '#d9b27c', 1.2);
   for (const d of [-2.2, 2]) { pen([[a + d, c], [a + d * 1.6, c - 11]], OUT, 2.8); pen([[a + d, c], [a + d * 1.6, c - 9]], STEEL, 1.6); pen([[a + d * 1.5 - 2.2, c - 9], [a + d * 1.5 + 2.2, c - 9]], era === 5 ? GOLD : '#6b4a2a', 1.5); }
 }
