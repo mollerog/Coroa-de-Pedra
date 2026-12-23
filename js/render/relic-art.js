@@ -159,26 +159,49 @@ export const drawDenArt = (b, o = {}) => scene(b, () => {
   skull(...P(-0.2, 0.86), 0.95);
 });
 
-// Modelo 1 dos animais: tronco oco e partido, raízes, ninho de palha em volta do baú e tronco caído
+// Modelo 1 dos animais: tronco oco e partido, raízes abraçando o baú, folhas secas, samambaias e tronco caído
+const FALL = ['#a8683a', '#c08a42', '#8a5430', '#b5763a', '#d0a050'];
+const curve = pts => { const out = []; for (let i = 0; i <= 12; i++) { const t = i / 12, u = 1 - t; out.push([0, 1].map(k => u * u * u * pts[0][k] + 3 * u * u * t * pts[1][k] + 3 * u * t * t * pts[2][k] + t * t * t * pts[3][k])); } return out; };
+function root(pts, w0, w1, c) {   // raiz que afina até entrar na terra
+  const m = curve(pts), a = [], b = [];
+  m.forEach((p, i) => { const q = m[Math.min(m.length - 1, i + 1)], o = m[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], d = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * i / 12) / 2; a.push([p[0] - dy / d * w, p[1] + dx / d * w]); b.unshift([p[0] + dy / d * w, p[1] - dx / d * w]); });
+  shape([...a, ...b], c, () => pen(m.slice(0, 9).map(p => [p[0] - 0.6, p[1] - w0 * 0.16]), tone(c, 1.28), 1), 1.8);
+}
+function fern(x, y, k = 1) {   // samambaia: frondes em arco com folíolos finos
+  for (const [a, l, c] of [[-1.3, 12, '#4a7a30'], [1.3, 12, '#4a7a30'], [-0.85, 14, '#5d8f3a'], [0.85, 14, '#5d8f3a'], [-0.35, 14, '#6ea045'], [0.4, 13, '#6ea045']]) {
+    const m = curve([[x, y], [x + Math.sin(a) * l * 0.3 * k, y - l * 0.6 * k], [x + Math.sin(a) * l * 0.8 * k, y - Math.cos(a) * l * k - 2], [x + Math.sin(a) * l * 1.2 * k, y - Math.cos(a) * l * 0.6 * k]]);
+    pen(m, '#2c4a1e', 1.6);
+    for (let i = 2; i < 12; i++) { const w = (12.6 - i) * 0.32 * k, q = m[i], o = m[i - 1], dx = q[0] - o[0], dy = q[1] - o[1], d = Math.hypot(dx, dy) || 1; for (const e of [-1, 1]) { const t = [q[0] - dy / d * w * e + dx / d * 1.2, q[1] + dx / d * w * e + dy / d * 1.2]; pen([q, t], '#2c4a1e', 1.9 * k); pen([q, t], c, 1.1 * k); } }
+    pen(m, '#8fbd5a', 0.6);
+  }
+}
+function leaves(n, inner, ox = -0.2, oy = -0.2) {   // folhas secas: muitas junto do tronco, poucas longe
+  for (let i = 0; i < n; i++) {
+    const a = R() * Math.PI * 2, r = (0.25 + R() ** 1.5 * 0.95) * inner, p = P(ox + Math.cos(a) * r, oy + Math.sin(a) * r), t = R() * 3, l = 1.3 + R() * 1.1;
+    ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(t); ellipse(0, 0, l + 0.4, l * 0.5 + 0.4, 'rgba(42,27,19,.55)'); ellipse(0, 0, l, l * 0.5, FALL[i % 5]); ctx.restore();
+  }
+}
 function hollow(o) {
-  soil(1.15, { c: '#6f6a45', k: 0.55, bits: 22 });
-  const [x, y] = P(-0.42, -0.52), C = '#7d5c40';
-  const [lx, ly] = P(0.62, -0.62); log([lx - 13, ly - 5], [lx + 12, ly + 6], 5.4, '#7d5c40'); oval(lx - 4, ly - 6.4, 3.6, 1.6, '#6f9a45', 1); oval(lx + 3, ly - 3, 2.4, 1.2, '#7fae4a', 0.8);
-  oval(x + 6, y + 1, 26, 10, 'rgba(12,16,8,.28)');
-  shape([[x + 9, y - 36], [x + 20, y - 45], [x + 21, y - 54], [x + 23.4, y - 45.4], [x + 30, y - 47], [x + 23, y - 41], [x + 10, y - 27]], tone(C, 0.8), null, 1.8);   // galho seco
-  shape([[x - 19, y + 6], [x - 10, y - 1], [x - 10.6, y - 22], [x - 13.4, y - 34], [x - 23, y - 40], [x - 12, y - 38.6], [x - 9.4, y - 47], [x - 5, y - 41], [x - 1, y - 52], [x + 3, y - 43], [x + 8, y - 48], [x + 11, y - 30], [x + 10.6, y - 3], [x + 21, y + 4], [x + 11, y + 3.4], [x + 5, y + 8], [x - 1, y + 3.6], [x - 8, y + 8], [x - 10, y + 3.6]], C, () => {
-    shape([[x + 5, y - 60], [x + 40, y - 60], [x + 40, y + 12], [x + 7, y + 12]], tone(C, 0.72), null, 0.01); for (const [a, q, z] of [[-8, -2, -30], [8, -8, -38], [-6.6, -34, -44], [4, -36, -46]]) pen([[x + a, y + q], [x + a - 0.6, y + z]], tone(C, 0.55), 1);
-    shape([[x - 6, y + 2], [x - 6.4, y - 14], [x - 3, y - 24], [x + 1.6, y - 25], [x + 5, y - 15], [x + 5, y + 2]], '#1f140e', () => { pen([[x + 4, y - 14], [x + 4, y + 2]], '#3b2718', 1.6); }, 1.6);
-    pen([[x - 9, y - 34], [x - 10, y - 24]], tone(C, 1.35), 1.4);
+  soil(1.15, { c: '#6b5f3e', k: 0.6, bits: 14 });
+  const [x, y] = P(-0.42, -0.52), C = '#77583e';
+  leaves(120, 1.12);
+  const [lx, ly] = P(0.66, -0.66); log([lx - 14, ly - 6], [lx + 11, ly + 6], 5, C); oval(lx - 5, ly - 7.2, 4.2, 1.7, '#6f9a45', 1); oval(lx + 3, ly - 3.2, 2.6, 1.2, '#7fae4a', 0.8);
+  oval(x + 6, y + 1, 26, 10, 'rgba(12,16,8,.26)'); fern(x - 24, y + 1, 1);
+  shape([...curve([[x + 6, y - 27], [x + 14, y - 32], [x + 17, y - 40], [x + 17.4, y - 52]]), ...curve([[x + 19.4, y - 45], [x + 21, y - 46], [x + 25, y - 47], [x + 30, y - 51]]), ...curve([[x + 25, y - 42], [x + 21, y - 38], [x + 17, y - 26], [x + 8, y - 18]])], tone(C, 0.8), null, 1.8);   // galho seco
+  const L = curve([[x - 22, y + 5], [x - 11, y + 1], [x - 8, y - 14], [x - 12, y - 30]]), T = [[x - 14, y - 38], [x - 20, y - 45], [x - 11.4, y - 42], [x - 9.6, y - 50], [x - 6, y - 43], [x - 3, y - 46.5], [x - 1, y - 54], [x + 2.6, y - 44], [x + 6.4, y - 48.6]], RR = curve([[x + 9.6, y - 34], [x + 8, y - 14], [x + 10, y - 2], [x + 23, y + 3]]);
+  shape([...L, ...T, ...RR, [x + 12, y + 4.6], [x + 4, y + 7], [x - 5, y + 6.6], [x - 14, y + 6]], C, () => {
+    shape([[x + 6, y - 60], [x + 40, y - 60], [x + 40, y + 12], [x + 8, y + 12], ...curve([[x + 8, y + 10], [x + 3, y - 8], [x + 7, y - 24], [x + 5, y - 44]])], tone(C, 0.74), null, 0.01);
+    for (const q of [[[x - 8, y - 34], [x - 5.6, y - 24], [x - 8.6, y - 14], [x - 11, y - 1]], [[x - 1, y - 46], [x + 1, y - 40], [x - 0.6, y - 34], [x + 1, y - 29]], [[x + 6.4, y - 40], [x + 5, y - 28], [x + 7.6, y - 12], [x + 10, y]], [[x - 5, y - 42], [x - 4, y - 38], [x - 5.4, y - 32], [x - 4.6, y - 28]]]) pen(curve(q), tone(C, 0.55), 1);
+    const H = [...curve([[x - 6.6, y + 5], [x - 5, y - 8], [x - 6.4, y - 20], [x - 0.6, y - 25]]), ...curve([[x - 0.6, y - 25], [x + 5, y - 21], [x + 3.4, y - 10], [x + 6, y + 6]])]; shape(H, '#1f140e', null, 1.8); pen(H.slice(14), tone(C, 1.2), 1);   // boca do oco
+    pen(curve([[x - 10.4, y - 32], [x - 7.4, y - 22], [x - 9.6, y - 12], [x - 13, y - 2]]), tone(C, 1.32), 1.3); oval(x - 10, y - 1, 5, 2.4, '#6f9a45'); oval(x + 9, y - 0.4, 5, 2, '#5d8238');   // musgo no pé
   }, 2.2);
-  for (const [dx, dy, r] of [[-10.4, -9, 3], [-10.8, -13, 2.4], [8.6, -25, 2.4]]) { oval(x + dx, y + dy, r, r * 0.55, '#d9a25a', 1.1); }   // orelhas-de-pau
-  for (const k of [-1, 0, 1]) pen([[x + 7.4 + k * 2, y - 17 - k], [x + 6 + k * 2, y - 10 - k]], '#e0b98a', 1);   // marcas de garra
-  // ninho de palha: anel de capim seco
-  const n = P(0.02, 0.04); oval(n[0], n[1] + 1, 32, 15.6, '#8a6a34', 1.8); oval(n[0], n[1], 28, 13, '#5f4826');
-  for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2, r = 0.93 + R() * 0.14, px = n[0] + Math.cos(a) * 30 * r, py = n[1] + 0.6 + Math.sin(a) * 14.4 * r, t = a + 1.3 + R() * 0.6; pen([[px - Math.cos(t) * 4.4, py - Math.sin(t) * 2.4], [px + Math.cos(t) * 4.4, py + Math.sin(t) * 2.4 - 1]], ['#d8b45c', '#b98f3e', '#a37a34'][i % 3], 1.3); }
+  for (const [dx, dy, r] of [[-9.6, -13, 3], [-10, -17, 2.3]]) { oval(x + dx, y + dy, r, r * 0.55, '#d9a25a', 1.1); oval(x + dx - 0.4, y + dy - 0.5, r * 0.6, r * 0.22, '#f0c98c'); }   // orelhas-de-pau
+  for (const k of [-1, 0, 1]) pen([[x + 7 + k * 1.9, y - 20 - k], [x + 5.8 + k * 1.9, y - 13.4 - k]], '#d9b083', 1);   // marcas de garra
+  root([[x - 12, y + 2], [x - 20, y + 5], [x - 25, y + 10], [x - 35, y + 13]], 6, 1.6, C); root([[x + 11, y + 1], [x + 27, y + 3], [x + 35, y + 11], [x + 33, y + 19]], 6, 1.8, tone(C, 0.9));
   chest(0, 0, { open: o.open, relic: o.relic });
-  for (const [a, c, r, k] of [[0.82, 0.16, 0.5, 0.9], [-0.62, 0.7, -0.5, 0.95]]) bone(...P(a, c), r, k);
-  skull(...P(0.52, 0.86), 0.9);
+  leaves(9, 0.34, 0.5, 0.62);
+  for (const [a, c, r, k] of [[0.82, 0.2, 0.5, 0.9], [-0.5, 0.74, -0.5, 0.95]]) bone(...P(a, c), r, k);
+  skull(...P(0.34, 0.86), 0.9); fern(...P(1.02, -0.2), 0.8);
 }
 
 // Tenda de couro remendado: cumeeira ao longo de x ou y, boca virada para quem olha
