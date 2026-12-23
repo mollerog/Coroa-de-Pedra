@@ -58,12 +58,12 @@ function evict() {
 //   draw   : função que desenha na tela atual (usa worldToScreen normal)
 //   spare  : chave de outra imagem que serve por um instante, se esta não couber no tempo do quadro
 // Devolve a chave da imagem usada.
-export function drawCached(key, sig, anchor, box, draw, spare) {
+export function drawCached(key, sig, anchor, box, draw, spare, must) {   // must: imagem que muitos dividem (árvores): a 1ª vez monta na hora, mesmo sem tempo no quadro
   const z = cam.zoom, dpr = view.dpr;
   let e = entries.get(key);
   const fresh = e && e.sig === sig && e.dpr === dpr;
   if (fresh && e.zoom === z) { blit(e, anchor, 1); cacheStats.hits++; return key; }
-  const canBuild = !settling && spent < REBUILD_MS;
+  const canBuild = (!settling && spent < REBUILD_MS) || (must && !fresh);
   if (!canBuild) {
     if (fresh) { blit(e, anchor, z / e.zoom); cacheStats.stale++; return key; }   // esticada por um instante
     const s = spare && entries.get(spare);

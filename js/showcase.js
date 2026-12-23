@@ -335,6 +335,19 @@ function montarBarcosAntigos(era) {
     });
   });
 }
+// Árvores antigas (até a v0.114.0, `look: 'antigo'` em render/sprites.js): duas fileiras à frente dos barcos antigos
+const D_ARVORES = [91, 95];
+function montarArvoresAntigas() {
+  [ESP, ESP_DESERTO].forEach((grupo, q) => grupo.flatMap(([e, n]) => [0, 1, 2, 3].map(v => [e, n, v])).forEach(([e, n, v], k) => {
+    const m = k * 2 - 11, x = C0 - 12 + m + D_ARVORES[q], y = C0 - 12 - m + D_ARVORES[q];
+    Object.assign(addResource('tree', x, y), { species: e, v, look: 'antigo' });
+    G.showcaseLabels.push({ x: x + 0.5, y: y + 0.5, t: `${n} ${v + 1}`, t2: 'até a v0.114.0' });
+  }));
+}
+export function olharArvoresAntigas(zoom = view.w < 700 ? 0.7 : 0.9) {
+  const c = C0 - 12 + (D_ARVORES[0] + D_ARVORES[1]) / 2;
+  cam.zoom = zoom; cam.x = view.w < 700 ? -11 * 64 + (view.w / 2 - 50) / zoom : 0; cam.y = (c + c) * 16;   // celular: começa na 1ª
+}
 export function olharBarcosAntigos(zoom = view.w < 700 ? 0.7 : 0.72) {
   const c = C0 - 12 + (D_BARCOS[0] + D_BARCOS[1]) / 2;
   cam.zoom = zoom; cam.x = view.w < 700 ? -(BARCOS_ANTIGOS.length / 2) * 2.6 * 64 + (view.w / 2) / zoom : 0; cam.y = (c + c) * 16;   // celular: começa no 1º
@@ -364,6 +377,7 @@ function montarPredios(era) {
   montarRecursos();
   montarAntigos(era);
   montarBarcosAntigos(era);
+  montarArvoresAntigas();
 }
 // Ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
 function emRuinas(era) {
@@ -461,7 +475,7 @@ function barra() {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.sec) montarVitrine(eraAtual, false, b.dataset.sec);
-      else if (b.dataset.ir) { if (secao !== 'predios') montarVitrine(eraAtual); if (b.dataset.ir === 'rec') olharRecursos(); else if (b.dataset.ir === 'ant') olharAntigos(); else if (b.dataset.ir === 'bar') olharBarcosAntigos(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75); }
+      else if (b.dataset.ir) { if (secao !== 'predios') montarVitrine(eraAtual); if (b.dataset.ir === 'rec') olharRecursos(); else if (b.dataset.ir === 'ant') olharAntigos(); else if (b.dataset.ir === 'bar') olharBarcosAntigos(); else if (b.dataset.ir === 'arv') olharArvoresAntigas(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75); }
       else if (b.dataset.era) montarVitrine(+b.dataset.era, true);
       else if (b.dataset.dano) { opcoes.dano = (opcoes.dano + 1) % DANO.length; montarVitrine(eraAtual, true); }
       else if (b.dataset.op === 'obra') { opcoes.obra = (opcoes.obra + 1) % OBRA.length; montarVitrine(eraAtual, true); }
@@ -471,7 +485,7 @@ function barra() {
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
-    '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button><button data-ir="bar">Barcos antigos</button>' +
+    '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button><button data-ir="bar">Barcos antigos</button><button data-ir="arv">Árvores antigas</button>' +
     [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
     (secao === 'animais' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
     (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : op('movimento', 'Movimento'));

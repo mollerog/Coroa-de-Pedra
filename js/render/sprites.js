@@ -12,6 +12,7 @@ import { drawCached } from './cache.js';
 import { shade } from './palette.js';
 import { rng } from './materials.js';
 import { treeKind, treeShape, goldStage } from './flora.js';
+import { drawTreeArt } from './trees-art.js';
 import { drawCarcass } from './fauna-art.js';
 import { ART, drawShip } from './ships-art.js';
 import { drawOldShip } from './ships-old.js';
@@ -37,7 +38,7 @@ export function line(x0, y0, x1, y1, color, width) {
 export function drawResource(r) {
   const [sx, sy] = worldToScreen(r.x + 0.5, r.y + 0.5);
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
-  if (r.type === 'tree') drawTree(r);
+  if (r.type === 'tree') { const k = treeKind(r); if (r.look) drawOldTree(r); else drawTreeArt(k.species, k.v); }
   if (r.type === 'gold') drawGoldMine(r);
   if (r.type === 'stone') drawStoneMine(r);
   if (r.type === 'berry') drawBerryBush(r);
@@ -48,14 +49,14 @@ export function drawResource(r) {
 
 // Com cache: uma imagem por variação (árvore: espécie × 4; ouro: forma × estágio;
 // frutas: quantos cachos sobram). Todas as árvores iguais usam a mesma imagem.
-const RES_BOX = { tree: [28, 64, 28, 12], gold: [22, 30, 22, 10], stone: [22, 30, 22, 10], berry: [18, 24, 18, 9] };
+const RES_BOX = { tree: [36, 72, 36, 12], gold: [22, 30, 22, 10], stone: [22, 30, 22, 10], berry: [18, 24, 18, 9] };
 export function drawResourceCached(r) {
   if (!style.cache || r.type === 'fish' || r.type === 'carcass') return drawResource(r);   // cardume se mexe e carcaça estraga: fora do cache
   let v = '';
-  if (r.type === 'tree') { const k = treeKind(r); v = k.species + k.v; }
+  if (r.type === 'tree') { const k = treeKind(r); v = (r.look || '') + k.species + k.v; }
   else if (r.type === 'gold' || r.type === 'stone') v = ((r.x + r.y) & 1) + '' + goldStage(r.amount);
   else if (r.type === 'berry') v = berryClusters(r) + '' + ((r.x * 3 + r.y) % 2);
-  drawCached('res|' + r.type + v, 'r', worldToScreen(r.x + 0.5, r.y + 0.5), RES_BOX[r.type], () => drawResource(r));
+  drawCached('res|' + r.type + v, 'r', worldToScreen(r.x + 0.5, r.y + 0.5), RES_BOX[r.type], () => drawResource(r), undefined, r.type === 'tree');
 }
 
 // Bolhas de folhagem: sombra embaixo/direita, corpo, luz em cima/esquerda
@@ -123,7 +124,8 @@ function drawScrub(t, rr) {
   foliage(blobs, '#928a45', t.tone, false);
 }
 
-function drawTree(r) {
+// Árvores até a v0.114.0 (as atuais: trees-art.js); só no Debug vitrine, Designs antigos
+function drawOldTree(r) {
   const { species, v } = treeKind(r), t = treeShape(species, v), rr = rng(t.seed);
   ellipse(1, 1, t.rx * 0.55, 2.6, 'rgba(0,0,0,.28)');   // contato; a sombra projetada vem do passe de sombras
   const top = -t.h, L = t.lean;
@@ -185,11 +187,18 @@ function drawTree(r) {
 
 // Toco que fica quando a árvore acaba (decoração do chão; ver ground.js)
 export function drawStump(g, x, y, k = 1) {
-  g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x + 1, y + 1, 5 * k, 2.2 * k, 0, 0, 6.283); g.fill();
-  g.fillStyle = '#5a3b22'; g.fillRect(x - 3.4 * k, y - 4 * k, 6.8 * k, 4 * k);
-  g.fillStyle = '#45301c'; g.fillRect(x + 0.6 * k, y - 4 * k, 2.8 * k, 4 * k);
-  g.fillStyle = '#c9a36a'; g.beginPath(); g.ellipse(x, y - 4 * k, 3.4 * k, 1.5 * k, 0, 0, 6.283); g.fill();
-  g.strokeStyle = 'rgba(110,74,38,.8)'; g.lineWidth = 0.6 * k; g.beginPath(); g.ellipse(x, y - 4 * k, 1.8 * k, 0.8 * k, 0, 0, 6.283); g.stroke();
+  const path = pts => { g.beginPath(); pts.forEach(([a, b, c, d], i) => i ? c === undefined ? g.lineTo(x + a * k, y + b * k) : g.quadraticCurveTo(x + a * k, y + b * k, x + c * k, y + d * k) : g.moveTo(x + a * k, y + b * k)); g.closePath(); };
+  const top = (r, c) => { g.beginPath(); g.ellipse(x, y - 5 * k, 3.6 * r * k, 1.7 * r * k, 0, 0, 6.283); g.fillStyle = c; g.fill(); };
+  g.save(); g.lineJoin = g.lineCap = 'round';
+  g.fillStyle = 'rgba(20,16,24,.3)'; g.beginPath(); g.ellipse(x + 1, y + 1, 7 * k, 2.6 * k, 0, 0, 6.283); g.fill();
+  path([[-6.4, 0.8], [-3.8, -0.6, -3.6, -5], [3.6, -5], [3.8, -0.6, 6.4, 0.8], [3.4, 0.2, 1, 2.2], [-1.6, 0.4, -3, 1.4], [-3.6, 0.2, -6.4, 0.8]]);
+  g.strokeStyle = '#2a1b13'; g.lineWidth = 1.8 * k; g.stroke();
+  g.beginPath(); g.ellipse(x, y - 5 * k, 3.6 * k, 1.7 * k, 0, 0, 6.283); g.stroke();
+  path([[-6.4, 0.8], [-3.8, -0.6, -3.6, -5], [3.6, -5], [3.8, -0.6, 6.4, 0.8], [3.4, 0.2, 1, 2.2], [-1.6, 0.4, -3, 1.4], [-3.6, 0.2, -6.4, 0.8]]);
+  const c = g.createLinearGradient(x - 4 * k, 0, x + 4 * k, 0); c.addColorStop(0, '#94683f'); c.addColorStop(0.5, '#74502f'); c.addColorStop(1, '#4d3322'); g.fillStyle = c; g.fill();
+  top(1, '#e0bd84'); g.strokeStyle = 'rgba(120,78,40,.8)'; g.lineWidth = 0.6 * k;
+  for (const r of [0.7, 0.38]) { g.beginPath(); g.ellipse(x, y - 5 * k, 3.6 * r * k, 1.7 * r * k, 0, 0, 6.283); g.stroke(); }
+  g.restore();
 }
 
 // Jazida de ouro: rocha quente (ocre-marrom, nunca o cinza das pedras de enfeite)

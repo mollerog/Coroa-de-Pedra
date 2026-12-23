@@ -92,7 +92,7 @@ test('Debug vitrine abre e troca de era sem erro', async ({ jogo }) => {
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   const rec = await jogo.evaluate(() => { const G = window.game.G, n = t => G.resources.filter(r => r.type === t).length;
     return { tree: n('tree'), gold: n('gold'), stone: n('stone'), berry: n('berry'), stumps: G.stumps.length, rot: G.showcaseLabels.length }; });
-  expect(rec).toEqual({ tree: 40, gold: 12, stone: 12, berry: 8, stumps: 1, rot: 97 });   // 52 + 34 dos Designs antigos + 11 barcos antigos (navios e animais têm seção própria)
+  expect(rec).toEqual({ tree: 64, gold: 12, stone: 12, berry: 8, stumps: 1, rot: 121 });   // 52 + 34 dos Designs antigos + 11 barcos antigos + 24 árvores antigas (navios e animais têm seção própria)
   // seção Muralhas: 2 recintos (reto e na diagonal) × paliçada e pedra × 2 times; portão largo nos eixos x e e
   await jogo.click('#showcaseBar [data-sec="muralhas"]');
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
