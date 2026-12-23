@@ -164,7 +164,7 @@ const ALDEAO = [   // aldeão e aldeã, as mesmas poses
 const UNIDADES = [
   ...[false, true].flatMap(fem => ALDEAO.map(poses => ['villager', poses.map(([n, campos, inst]) => [n, { ...campos, fem }, inst])])),
   ['scout', [parado, ['galopando', { walking: true }, passo(16)], ['atacando', TIRO]]],
-  ['soldier', luta], ['swordsman', luta], ['champion', luta],
+  ['soldier', luta], ['swordsman', luta], ['templar', luta], ['champion', luta],
   ['archer', [...pe, mira, tiro(1.4)]],
   ['crossbow', [...pe, mira, tiro(2.4)]],
   ['arquebus', [...pe, mira, tiro(2.8)]],
