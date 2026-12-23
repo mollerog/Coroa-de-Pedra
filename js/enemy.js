@@ -34,6 +34,7 @@ import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js'
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
 import { isMonument } from './monumento.js';
+import { shuffle } from './pesca.js';
 import { updateIntel, aiKnows, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
 import { tileVisible } from './fog.js';
 import { colony } from './ia-ilhas.js';
@@ -248,7 +249,7 @@ function reserveCitadel(ctx) {
   for (let r = 5; r <= 20; r++) {
     const ring = [];
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
-    ring.sort(() => Math.random() - 0.5);
+    shuffle(ring);
     for (const [x, y] of ring) if (!placeProblem('citadel', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.citadelLot = [x, y]; return; }
   }
 }
@@ -260,7 +261,7 @@ function reserveMonument(ctx) {
   for (let r = 6; r <= 22; r++) {
     const ring = [];
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
-    ring.sort(() => Math.random() - 0.5);
+    shuffle(ring);
     for (const [x, y] of ring) if (!overlap6([x, y], AI.citadelLot) && !placeProblem('mon_abund', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.monLot = [x, y]; return; }
   }
 }
@@ -782,7 +783,7 @@ function findBuildSpot(type, center) {
     for (let y = cy - r; y <= cy + r; y++)
       for (let x = cx - r; x <= cx + r; x++)
         if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
-    ring.sort(() => Math.random() - 0.5);
+    shuffle(ring);
     for (const [x, y] of ring) if (!inReserve(x, y) && canPlace(type, x, y, ME) && (!roomy || hasBreathingRoom(x, y, s)) && (!scout || findPath(scout.x, scout.y, { x, y, size: s }, false, false, ME))) return [x, y];   // alcançável: lote fechado por prédios/água deixava a obra parada
   }
   return null;

@@ -18,10 +18,10 @@ const robo = require('./robo.cjs'), ias = require('./ias.cjs');
     (tipo === 'robo' ? linhasRobo : linhasIas).push(linha);
     for (const r of lista) {
       if (r.erros.length) falhas.push(`${tipo} semente ${r.semente}: erro de página: ${r.erros.join(' | ')}`);
-      // IA parada: chegou ao fim do tempo (sem ninguém perder) com 4 aldeões ou menos.
+      // IA parada: nunca passou de 4 aldeões. Conta o máximo da partida: no fim, o robô pode ter matado os dela.
       // No IA×IA basta um lado ter crescido (a Agressiva pode matar os aldeões do outro).
-      const parado = tipo === 'robo' ? r.result === 'empate' && r.aiVill <= 4 : r.result === 'empate' && Math.max(...r.vill) <= 4;
-      if (parado) falhas.push(`${tipo} semente ${r.semente}: IA não cresceu (${JSON.stringify(tipo === 'robo' ? r.aiVill : r.vill)} aldeões aos ${o.min} min)`);
+      const parado = tipo === 'robo' ? r.aiVillMax <= 4 : r.result === 'empate' && Math.max(...r.vill) <= 4;
+      if (parado) falhas.push(`${tipo} semente ${r.semente}: IA não cresceu (${JSON.stringify(tipo === 'robo' ? r.aiVillMax : r.vill)} aldeões aos ${o.min} min)`);
     }
   }
   console.log('\n' + tabela(linhasRobo) + '\n\n' + tabela(linhasIas));

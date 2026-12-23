@@ -1,4 +1,5 @@
-# Suíte rápida a cada push e pull request: o mesmo `npm test` de rodar local.
+# A cada push e pull request: o mesmo `npm test` de rodar local.
+# Exceção: push em branch `arte/...` (só desenho) roda o `npm run test:rapido`; a bateria completa roda quando chega à main.
 # Sem segredos nem serviços externos: só o que está no repositório.
 name: Testes
 
@@ -40,7 +41,14 @@ jobs:
         if: steps.cache-pw.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
+      - name: Teste rápido (branch de arte)
+        if: startsWith(github.ref_name, 'arte/')
+        run: npm run test:rapido
+        env:
+          CI: true
+
       - name: npm test (Node + navegador + simulação curta)
+        if: ${{ !startsWith(github.ref_name, 'arte/') }}
         run: npm test
         env:
           CI: true

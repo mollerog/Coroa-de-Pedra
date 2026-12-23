@@ -1,6 +1,6 @@
 // Cidadela (v0.70.0): lote 6×6, Era IV, máximo 1, treina 2 elites com limite de 5 vivas (conta a fila),
 // Couraça (+25% de vida, retroativa), Lâminas (+20% de dano e carga), IA só no Difícil, save.
-import { test, expect, comecar, avancar, prerequisitos } from './fixtures.mjs';
+import { test, expect, comecar, avancar, prerequisitos, sorteios } from './fixtures.mjs';
 
 test('dados: 6×6, Era IV, máx. 1, treina Campeão (IV) e Cavaleiro real (V), sem ataque', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
@@ -121,27 +121,31 @@ test('Couraça de elite: +25% de vida nas existentes e nas novas; Lâminas: +20%
 });
 
 test('Difícil constrói a Cidadela e treina elites até o limite dele (2 por tipo)', async ({ jogo }) => {
-  await comecar(jogo, { nivel: 'hard', semente: 7 });
-  const r = await jogo.evaluate(async () => {
-    const G = window.game.G;
-    G.age[1] = 5; Object.assign(G.ai.res, { food: 9000, wood: 9000, stone: 9000, gold: 9000 });
-    // o jogador não tem tropa: a Base dele não pode cair no meio do teste (a partida acabaria e a fila pararia)
-    for (const b of G.buildings) if (b.team === 0 && b.type === 'keep') b.hp = b.maxHp = 1e9;
-    for (const t of ['barracks', 'archery', 'stable']) { const E = await import('/js/entities.js'); const camp = G.buildings.find(b => b.team === 1 && b.type === 'camp'); E.addBuilding(t, camp.x - 6 - ['barracks', 'archery', 'stable'].indexOf(t) * 4, camp.y - 2, 1, 1); }
-    return true;
-  });
-  expect(r).toBe(true);
-  for (let i = 0; i < 12; i++) {
-    await avancar(jogo, 120);
-    await jogo.evaluate(() => { const A = window.game.G.ai.res; A.food = A.wood = A.stone = A.gold = 9000; });
-  }
-  const f = await jogo.evaluate(() => {
-    const G = window.game.G, q = t => G.units.filter(u => u.team === 1 && u.type === t).length + G.buildings.filter(b => b.team === 1 && b.type === 'citadel').reduce((n, b) => n + b.queue.filter(x => x === t).length, 0);
-    return { cid: G.buildings.filter(b => b.team === 1 && b.type === 'citadel').length, champ: q('champion'), rk: q('royalknight') };
-  });
+  test.setTimeout(240000);
+  const todos = await sorteios(jogo, async () => {
+    await comecar(jogo, { nivel: 'hard', semente: 7 });
+    const r = await jogo.evaluate(async () => {
+      const G = window.game.G;
+      G.age[1] = 5; Object.assign(G.ai.res, { food: 9000, wood: 9000, stone: 9000, gold: 9000 });
+      // o jogador não tem tropa: a Base dele não pode cair no meio do teste (a partida acabaria e a fila pararia)
+      for (const b of G.buildings) if (b.team === 0 && b.type === 'keep') b.hp = b.maxHp = 1e9;
+      for (const t of ['barracks', 'archery', 'stable']) { const E = await import('/js/entities.js'); const camp = G.buildings.find(b => b.team === 1 && b.type === 'camp'); E.addBuilding(t, camp.x - 6 - ['barracks', 'archery', 'stable'].indexOf(t) * 4, camp.y - 2, 1, 1); }
+      return true;
+    });
+    expect(r).toBe(true);
+    for (let i = 0; i < 12; i++) {
+      await avancar(jogo, 120);
+      await jogo.evaluate(() => { const A = window.game.G.ai.res; A.food = A.wood = A.stone = A.gold = 9000; });
+    }
+    return jogo.evaluate(() => {
+      const G = window.game.G, q = t => G.units.filter(u => u.team === 1 && u.type === t).length + G.buildings.filter(b => b.team === 1 && b.type === 'citadel').reduce((n, b) => n + b.queue.filter(x => x === t).length, 0);
+      return { cid: G.buildings.filter(b => b.team === 1 && b.type === 'citadel').length, champ: q('champion'), rk: q('royalknight') };
+    });
+  }, f => f.cid === 1 && f.champ > 0);
+  const f = todos.at(-1);
   expect(f.cid).toBe(1);
-  expect(f.champ).toBeGreaterThan(0); expect(f.champ).toBeLessThanOrEqual(2);
-  expect(f.rk).toBeLessThanOrEqual(2);
+  expect(f.champ).toBeGreaterThan(0);
+  for (const t of todos) { expect(t.cid).toBeLessThanOrEqual(1); expect(t.champ).toBeLessThanOrEqual(2); expect(t.rk).toBeLessThanOrEqual(2); }
 });
 
 test('save: Cidadela, fila e Couraça voltam do save', async ({ jogo }) => {

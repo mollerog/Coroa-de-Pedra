@@ -67,7 +67,7 @@ function fishSpot(w, x, y) {
   return true;
 }
 const targetOf = body => Math.min(Math.ceil(body.size / FISH.perFish), Math.ceil(FISH.capPer48 * MAP_SIZE / 48));
-const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fishIn = (w, body) => G.resources.reduce((n, r) => n + (r.type === 'fish' && w.label[tileIndex(r.x, r.y)] === body.id ? 1 : 0), 0);
 
 // Começo da partida: cardumes em pares espelhados (giro de meia volta), como o resto dos recursos

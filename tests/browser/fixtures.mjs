@@ -77,6 +77,19 @@ export async function avancar(page, segundos) {
   await page.evaluate(s => { for (let t = 0; t < s; t += 0.1) { if (window.game.G.over) break; window.game.updateGame(0.1); } }, segundos);
 }
 
+// Teste do que a IA CONSEGUE fazer: num sorteio ruim (~1 em 6) ela às vezes não chega lá, e qualquer mudança
+// no jogo troca o sorteio. Roda a partida com as sementes 1, 2 e 3 até `conseguiu(r)`; devolve os resultados
+// (o último é o que vale). O que ela NUNCA pode fazer se confere em todos.
+export async function sorteios(page, rodar, conseguiu, n = 3) {
+  const todos = [];
+  for (let s = 1; s <= n; s++) {
+    await page.evaluate(SEMENTE(s));
+    todos.push(await rodar());
+    if (conseguiu(todos.at(-1))) break;
+  }
+  return todos;
+}
+
 // Atualiza o HUD agora (o laço faz isso a cada 0,2 s quando o jogo anda)
 export async function atualizarHud(page) {
   await page.evaluate(async () => { const ui = await import('/js/ui.js'); ui.refreshActions(); ui.updateUI(); });

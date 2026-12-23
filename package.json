@@ -7,6 +7,7 @@
     "test": "node tests/rodar-tudo.mjs",
     "test:node": "node --import ./tests/node/stub/register.mjs --test \"tests/node/*.test.mjs\"",
     "test:browser": "playwright test",
+    "test:rapido": "npm run test:node && playwright test tests/browser/fumaca.spec.mjs",
     "sim:curto": "node tools/sim/curto.cjs",
     "sim:robo": "node tools/sim/robo.cjs",
     "sim:ias": "node tools/sim/ias.cjs"

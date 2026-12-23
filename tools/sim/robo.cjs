@@ -111,6 +111,7 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
     if (thinkT <= 0) {
       thinkT = 1; think();
       for (const u of G().units) { if (dono.has(u.id) && dono.get(u.id) !== u.team) log.convertidas = (log.convertidas || 0) + 1; else if (!dono.has(u.id) && u.type === 'priest') log.sacerdotes = (log.sacerdotes || 0) + 1; dono.set(u.id, u.team); }
+      log.aiVillMax = Math.max(log.aiVillMax || 0, G().units.filter(u => u.team === 1 && u.type === 'villager').length);
       const raiders = G().units.filter(u => u.team === 1 && u.raider && !u.dead);
       if (raiders.length && !lastAiRaiders) log.attacks.push({ t: Math.round(G().time), n: raiders.length, kind: raiders[0].raidKind || 'onda' });
       lastAiRaiders = raiders.length;
