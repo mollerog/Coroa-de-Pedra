@@ -60,6 +60,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Fazenda
 - Três plantações em rodízio por jogador: trigo, cenoura e tomate (só visual; mesmos números).
+- Fazendas suas encostadas aparecem como uma roça só: cerca apenas por fora e entrada onde a frente está livre (só visual).
 - 1 fazendeiro por vez; dá para andar por cima. Rende 300 de comida por plantio (400 com Arado, 500 com Arado + Rotação de culturas). Replanta sozinha por 60 de madeira; sem madeira, some. Não pode ser espelhada.
 
 ### Doca e pesca

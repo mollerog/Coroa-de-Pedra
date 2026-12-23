@@ -122,9 +122,18 @@ export function drawBuildingCached(b) {
 
 // Fazenda: a imagem guardada é por estado (era, time, pesquisas, degrau da plantação), não por
 // prédio: as iguais dividem a mesma, em 3 variações. `b.model`: 0 trigo, 1 cenoura, 2 tomate
+// Fazendas prontas do mesmo time nas 12 casas em volta (grade 4x4, linha a linha): encostadas viram uma roça só
+function farmsAround(b) {
+  let s = '';
+  for (let j = -1; j < 3; j++) for (let i = -1; i < 3; i++) {
+    const x = b.x + i, y = b.y + j, e = b.progress < 1 || b.look || i >= 0 && i < 2 && j >= 0 && j < 2 || !inBounds(x, y) ? null : G.objectAt[tileIndex(x, y)];
+    s += e && e !== b && e.type === 'farm' && e.team === b.team && e.progress >= 1 && !e.dead && !e.look && (!b.ghost || G.fog.mem.has(e.id)) ? 1 : 0;
+  }
+  return s;
+}
 function farmState(b) {
   const plow = cityOn(b.team, 'plow'), rot = cityOn(b.team, 'rotation'), full = BUILDINGS.farm.food + (plow ? PLOW_FOOD : 0) + (rot ? PLOW_FOOD : 0);
-  return { plow, rot, grow: Math.min(6, Math.ceil((b.progress < 1 ? b.progress : b.amount / full) * 6)) };
+  return { near4: farmsAround(b), plow, rot, grow: Math.min(6, Math.ceil((b.progress < 1 ? b.progress : b.amount / full) * 6)) };
 }
 // Muralha e portão: as peças iguais dividem a mesma imagem (linhas longas têm centenas); subindo
 // para pedra, a imagem muda em 12 degraus. Obra e peça ferida (rachadura própria) ficam à parte.
@@ -142,7 +151,7 @@ function drawWallCached(b) {
   drawCached(damageLevel(b) ? b : sig, sig, worldToScreen(b.x, b.y), [40, 98, 40, 42], paint);
 }
 function drawFarmCached(b) {
-  const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3, b.model || 0].join('|');
+  const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3, b.model || 0, f.near4].join('|');
   drawCached(sig, sig, worldToScreen(b.x, b.y), [70, 14, 70, 72], () => drawBuilding(b));
 }
 

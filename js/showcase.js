@@ -396,6 +396,12 @@ function montarMuralhas(era) {
       if (!team) G.showcaseLabels.push({ x: cx + 5, y: cy + 5, t: `${BUILDINGS[tipo].name} ${planta === RETO ? 'reta' : 'na diagonal'}` });
     });
   });
+  // Fazendas encostadas: uma roça só, com cerca por fora (quadra cheia e, embaixo, desencontradas)
+  D_MUR.forEach((d, team) => {
+    const cx = c0 + 24 + d, cy = c0 - 24 + d;
+    (team ? [[0, 0], [2, 0], [4, 1], [0, 2], [2, 2], [1, 4]] : [[0, 0], [2, 0], [4, 0], [0, 2], [2, 2], [4, 2], [0, 4], [2, 4], [4, 4]]).forEach(([x, y], i) => por('farm', cx + x - 3, cy + y - 3, team, era, { model: (i + Math.floor(i / 3)) % 3 }));
+    if (!team) G.showcaseLabels.push({ x: cx + 4, y: cy + 4, t: 'Fazendas encostadas' });
+  });
 }
 function olharMuralhas(zoom = view.w < 700 ? 0.5 : 0.75) { cam.zoom = zoom; cam.x = 0; cam.y = 2 * C0 * 16; }
 
@@ -466,7 +472,7 @@ function barra() {
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
     '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button><button data-ir="bar">Barcos antigos</button>' +
-    [['muralhas', 'Muralhas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
     (secao === 'animais' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
     (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : op('movimento', 'Movimento'));
 }

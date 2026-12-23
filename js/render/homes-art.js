@@ -447,12 +447,13 @@ function tent({ b, team, dark, clock }) {
 // ================================================================ FAZENDA
 // Fica em cache por degraus de crescimento (`grow` 0 a 6); só algumas espigas e a
 // bandeirinha balançam, por cima. Muitas fazendas iguais dividem a mesma imagem.
-export function drawFarmArt(b, era, { grow, plow, rot }) {
-  const team = TEAM_COLORS[b.team], dark = TEAM_COLORS_DARK[b.team], done = b.progress >= 1, sway = [];
+export function drawFarmArt(b, era, { grow, plow, rot, near4 }) {
+  const team = TEAM_COLORS[b.team], dark = TEAM_COLORS_DARK[b.team], done = b.progress >= 1, sway = [], J = (i, j) => near4[(j + 1) * 4 + i + 1] === '1', joined = near4.includes('1'), lines = edges(J, era < 4 ? 0.93 : 0.92), open = !J(0, 2) && !J(1, 2);
   scene(b, () => {
     if (era < 4) soil(1.04, { c: '#6f4e30', k: 0.95, sq: 0.2, wob: 0.012, bits: 0 }); else pad(0.95, plow ? '#6a4629' : '#7b5534', 0.12);
+    if (joined) path(J);
     pad(0.9, plow ? '#7a5230' : '#8a623c', 0.1);
-    fence(era, false);
+    fence(era, false, lines, joined);
     const N = 6, g = grow / 6;
     for (let r = 0; r < N; r++) {
       const y = -0.7 + r * 0.28, line = (d, h) => Array.from({ length: 9 }, (_, i) => { const x = lerp(-0.8, 0.8, i / 8); return P(x, y + d + Math.sin(i * 1.3 + r) * 0.008, h); });
@@ -462,8 +463,8 @@ export function drawFarmArt(b, era, { grow, plow, rot }) {
       if (rot && r % 2) for (let i = 0; i < 7; i++) cabbage(...P(-0.72 + i * 0.24, y, 1), 1.9 + g * 2, b.model === 1);
       else if (b.model === 1) carrots(y, g); else if (b.model === 2) tomatoes(y, g, r); else wheat(y, g, r, sway);
     }
-    fence(era, true);
-    if (done) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
+    fence(era, true, lines, joined);
+    if (done && open) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
       if (era < 4) lathe(-0.2, 0.93, [[0, 0.06], [11, 0.052]], LOGS, null, 1.5);
       const p = era < 4 ? P(-0.2, 0.93, 10) : P(-GAP, 0.92, 11); pennant(p, 11, 12, team, dark, era === 5, 0);
     }
@@ -526,10 +527,34 @@ function breeze(pts, k) {
   for (const [x, y, i] of pts) { const d = Math.sin(t + i) * 1.3 * z; ctx.moveTo(x, y + 1.2 * z); ctx.lineTo(x + d, y - 1.5 * z); }
   ctx.lineCap = 'round'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.8 * z; ctx.stroke(); ctx.strokeStyle = '#ecd08a'; ctx.lineWidth = 1.8 * z; ctx.stroke();
 }
+// Fazendas do mesmo jogador encostadas formam uma roça só: cerca apenas por fora, trilha de terra entre elas e
+// entrada só onde a frente está livre. J(i, j) = há fazenda nessa casa em volta (o lote é 0..1, em volta é -1 e 2).
+// Devolve os lances de cerca [lado, linha, início, fim], já esticados até o encontro com os da vizinha
+function edges(J, C) {
+  const out = [], d = 1 - C;
+  for (const [side, o] of [['L', -1], ['R', -1], ['L', 2], ['R', 2]]) {
+    const at = (k, q) => side === 'L' ? J(k, q) : J(q, k), row = o < 0 ? 0 : 1, line = o < 0 ? -C : C, end = k => !at(k, row) ? C : at(k, o) ? 1 + d : 1;   // quina, canto para dentro ou seguindo reto
+    const f0 = !at(0, o), f1 = !at(1, o);
+    if (f0 || f1) out.push([side, line, f0 ? -end(-1) : -d, f1 ? end(2) : d]);
+  }
+  return out;
+}
+// Abre o vão da entrada no lance da frente, se ele estiver inteiro livre
+const split = (lines, gap) => lines.flatMap(l => l[0] === 'L' && l[1] > 0 && l[2] < -0.5 && l[3] > 0.5 ? [[l[0], l[1], l[2], -gap], [l[0], l[1], gap, l[3]]] : [l]);
+// Trilha de terra batida nas beiradas encostadas em outra fazenda
+function path(J) {
+  const c = '#a07a4e', q = (x0, y0, x1, y1) => { trace([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]); ctx.fillStyle = c; ctx.fill(); }, e = 1.02;
+  for (const k of [0, 1]) for (const [o, s] of [[-1, -1], [2, 1]]) {
+    const a = k ? 0 : -0.93, b = k ? 0.93 : 0;
+    if (J(k, o)) q(a, s * 0.85, b, s * e);
+    if (J(o, k)) q(s * 0.85, a, s * e, b);
+    const t = k ? 1 : -1; if (J(k, o) && J(k ? 2 : -1, k === (o > 0 ? 1 : 0) ? k : o > 0 ? 1 : 0)) q(t * 0.85, s * 0.85, t * e, s * e);
+  }
+}
 // Cerca: lados de trás antes da plantação, os da frente depois, com um vão de entrada
-function fence(era, isFront) {
-  if (era >= 4) { mureta(isFront, era === 5 ? HONEY : GRAY, era === 5); return; }
-  const E = 0.93, sides = isFront ? [['L', E, -E, -0.2], ['L', E, 0.2, E], ['R', E, -E, E]] : [['L', -E, -E, E], ['R', -E, -E, E]];
+function fence(era, isFront, lines, joined) {
+  if (era >= 4) { mureta(isFront, era === 5 ? HONEY : GRAY, era === 5, joined && lines); return; }
+  const sides = split(lines.filter(l => l[1] > 0 === isFront), 0.2);
   const at = (side, d, a, h) => side === 'L' ? P(a, d, h) : P(d, a, h);
   for (const [side, d, a0, a1] of sides) {
     const len = a1 - a0, n = Math.max(1, Math.round(len / (era === 3 ? 0.17 : 0.36))), Q = (t, h) => at(side, d, lerp(a0, a1, t), h);
@@ -550,7 +575,7 @@ function fence(era, isFront) {
 // `rim` = beirada arredondada, em sentido horário na tela; ângulo = para onde a parede olha.
 const GAP = 0.23;   // meio vão da entrada
 const rim = (A, r, sx, sy, a0, a1) => Array.from({ length: 7 }, (_, i) => { const a = lerp(a0, a1, i / 6) * Math.PI / 180; return [sx * (A - r) + Math.cos(a) * r, sy * (A - r) + Math.sin(a) * r]; });
-function mureta(isFront, c, rich) {
+function mureta(isFront, c, rich, lines) {
   const h = 5.4, O = 0.985, I = 0.875, ro = 0.17, ri = 0.06, G = GAP;
   // parede em pé ao longo de um caminho, pedras seguindo a curva
   const wall = path => {
@@ -581,6 +606,13 @@ function mureta(isFront, c, rich) {
     shape([...seam, Q(a1, T, h), Q(a1, T, 0)], tone(c, lit(side)), () => { stones(M, 0, M.len, 0, h, { row: 2.7, block: 6, all: 0.7 }); for (const w of [6, 3]) pen(seam, 'rgba(40,24,20,.2)', w); }, 1.5);
     shape([...arc, Q(a1, -T, h), Q(a1, T, h)], tone(c, 1.2), () => pen(arc, 'rgba(40,24,20,.28)', 3), 1.3);
   };
+  if (lines) {   // encostada em outra: pilar em cada ponta de lance
+    const segs = split(lines.filter(l => l[1] > 0 === isFront), GAP), pt = (l, a) => l[0] === 'L' ? [a, l[1]] : [l[1], a];
+    for (const l of segs) post(...pt(l, l[2]));
+    for (const l of segs) arm(...l);
+    for (const l of segs) post(...pt(l, l[3]), l[3] !== -GAP);
+    return;
+  }
   if (rich) {
     if (!isFront) { post(-C, -C); arm('L', -C, -C, C); arm('R', -C, -C, C); return; }
     post(-C, C); post(C, -C); post(GAP, C);
