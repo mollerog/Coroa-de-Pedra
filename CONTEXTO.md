@@ -42,7 +42,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 - **Simulação (`tools/sim/`, sementes fixas: o resultado se repete):** `npm run sim:robo -- --nivel hard --robo bom --partidas 12 --min 35 [--mapa 96] [--paralelo 4] [--ovr '{json}']` e `npm run sim:ias -- --azul hard --vermelho hard --partidas 6 --min 30 [--estiloVermelho aggressive]`; saída em tabela. `sim:curto` (no `npm test`) só confere erro e IA parada, não balanceamento. Referência v0.49.0 (48, sementes 1–12, 35 min, vitórias do robô): Fácil/fraco 0 V 0 D 12 E; Normal/médio 9/12; Normal/bom 11/12; Difícil/médio 0/12; Difícil/bom 3/12; IA×IA Difícil 3×3 em 6 (30 min).
 - **Arte:** `node tools/arte/linha-de-base.cjs galeria|medir|tudo <pasta>` (desempenho com CPU 4× mais lenta; o ruído entre rodadas é de ~10–15%).
 - **Release:**
-  1. Subir a versão nos dois arquivos e rodar `npm test` (tem que passar).
+  1. Subir a versão nos dois arquivos e rodar `npm test` (tem que passar). Mudança só de desenho: pular a bateria completa (decisão do Gabriel, 22/12); conferir só que o Debug vitrine abre sem erro (`fumaca.spec.mjs -g vitrine`), o CI roda o resto.
   2. Commit com os trailers de coautoria.
   3. `git -c push.negotiate=true push origin main`.
   4. Republicar o artefato com `publish_files` (só os arquivos alterados, `base_version` = a última).
