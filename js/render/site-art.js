@@ -1,0 +1,263 @@
+// =====================================================================
+// OBRA, DANO E RUÍNA em curva (redesenho, fase 12; peças de build-kit.js)
+// Comuns a todas as construções: a planta de cada tipo (SITE) segue a do desenho pronto, para a
+// obra crescer no lugar certo e a ruína sobrar no mesmo lugar. O material diz a era:
+//   I paus amarrados · II tábuas · III pedra embaixo, enxaimel em cima · IV e V pedra em fiadas
+// Obra em etapas: marcação com cordas, alicerce, paredes com andaime, armação do telhado.
+// Muralhas e portões em obra ficam em wall-art.js (a peça encaixa na vizinha).
+// =====================================================================
+import { ctx } from './draw.js';
+import { BEAM, GRAY, HONEY, OUT, P, R, SLATE, THATCH, TILE, PLASTER, barrel, beam, face, flat, lathe, lerp, lid, lit, log, near, oval, pen, rock, scene, shape, soil, stake, stones, tone, trace, under, wallFace } from './build-kit.js';
+import { PLANK, SHINGLE, planks } from './homes-art.js';
+import { block } from './trade-art.js';
+
+// Planta: [x, y, largura, fundo, altura da parede, forma]; casas a partir do canto do lote
+// forma: r = torre redonda, w = torre de vigia (quatro pés), a = recinto aberto, q = torre quadrada (os dois sem telhado)
+const SITE = {
+  keep: [0.5, 0.5, 3, 3, 28], camp: [0.5, 0.5, 3, 3, 28], house: [0.42, 0.28, 1.14, 1.26, 21], store: [0.24, 0.34, 1.46, 1.14, 24], barracks: [0.3, 0.3, 2.3, 1.3, 28], archery: [0.3, 0.3, 2.2, 1.2, 26], stable: [0.28, 0.3, 1.6, 1.9, 26],
+  blacksmith: [0.2, 0.2, 1.4, 1.1, 24], masonry: [0.2, 0.2, 1.4, 1.1, 24], siege: [0.28, 0.28, 2.4, 1.3, 30], library: [0.22, 0.24, 1.5, 1.1, 28], chapel: [0.46, 0.22, 1.04, 1.3, 26], temple: [0.42, 0.42, 2.1, 2.1, 38], market: [0.28, 0.3, 2.3, 1.2, 24],
+  mill: [0.46, 0.46, 0.84, 0.84, 42, 'r'], sawmill: [0.3, 0.3, 1.3, 1.2, 18], mine: [0.2, 0.2, 0.56, 0.56, 14], deepmine: [0.4, 0.3, 1.2, 1.2, 22], deepquarry: [0.4, 0.3, 1.2, 1.2, 22], dock: [0.36, 0.28, 1.5, 1.1, 24], outpost: [0.4, 0.4, 1.4, 1.1, 26],
+  tower: [0.18, 0.18, 0.62, 0.62, 38, 'r'], stonetower: [0.16, 0.16, 0.66, 0.66, 40, 'q'], watch: [0.24, 0.24, 0.52, 0.52, 46, 'w'], fold: [0.32, 0.32, 1.6, 0.9, 20], corral: [0.48, 0.44, 2.4, 1.36, 28], beasthouse: [0.8, 0.3, 2.6, 1.3, 30],
+  citadel: [0.55, 0.55, 4.9, 4.9, 32, 'a'], mon_abund: [1, 1, 4, 4, 26, 'a'], mon_guerra: [0.6, 0.6, 4.8, 4.8, 32, 'a'], mon_saber: [1, 1, 4, 4, 32, 'a'],
+};
+const STONY = { stonetower: 1, deepmine: 1, deepquarry: 1, masonry: 1 };
+const planta = b => { const s = b.size, [x, y, w, d, h, form] = SITE[b.type] || [0.25, 0.25, s - 0.5, s - 0.5, 22]; return { x0: x - s / 2, y0: y - s / 2, x1: x + w - s / 2, y1: y + d - s / 2, w, d, h, form, s }; };
+const stoneOf = era => era >= 5 ? HONEY : era === 4 ? GRAY : '#a8a093';
+const WOOD = '#a9794a', PALE = '#c69a62', BURNT = '#3c2f2a', CLAY = '#6f5a3c';
+const clamp = v => Math.max(0, Math.min(1, v));
+// Altura do canteiro em px (barra de progresso e sombra)
+export const siteHeight = b => { const p = planta(b); return p.h * clamp((b.progress - 0.12) / 0.6) + 8; };
+export const siteBarH = b => siteHeight(b) + b.size * 15 + (b.progress > 0.74 && !planta(b).form ? Math.min(planta(b).w, planta(b).d) * 14 : 0) + 10;
+export const siteBox = b => { const [x, y, w, d] = SITE[b.type] || [0.25, 0.25, b.size - 0.5, b.size - 0.5]; return [x, y, w, d]; };
+
+// ---------- parede de altura irregular ----------
+// hs = altura de cada trecho, de trás para a frente; t = grossura para dentro. O topo e os degraus
+// aparecem, então serve na parede de trás (vista por dentro) e na da frente.
+function course(side, a0, a1, at, t, hs, c, paint) {
+  const n = hs.length, A = i => lerp(a0, a1, i / n), Q = (a, d, h) => side === 'L' ? P(a, at - d, h) : P(at - d, a, h), k = lit(side), k2 = lit(side === 'L' ? 'R' : 'L');
+  const front = [Q(a0, 0, 0)], tops = [];
+  hs.forEach((h, i) => {
+    front.push(Q(A(i), 0, h), Q(A(i + 1), 0, h));
+    tops.push([[Q(A(i), 0, h), Q(A(i + 1), 0, h), Q(A(i + 1), t, h), Q(A(i), t, h)], tone(c, 1.16)]);
+    const next = i < n - 1 ? hs[i + 1] : 0;
+    if (h > next) tops.push([[Q(A(i + 1), 0, next), Q(A(i + 1), 0, h), Q(A(i + 1), t, h), Q(A(i + 1), t, next)], tone(c, k2 * 0.96)]);
+  });
+  front.push(Q(a1, 0, 0));
+  for (const [q] of tops) { trace(q); ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.stroke(); }
+  for (const [q, col] of tops) shape(q, col, null, 1);
+  const ys = front.map(p => p[1]);
+  shape(front, flat(c, k, Math.min(...ys), Math.max(...ys)), () => paint && paint(face(side, a0, a1, at)), 1.6);
+}
+const rough = M => stones(M, 0, M.len, 0, 60, { row: 6, block: 9, all: 0.6 });
+// Perfil em escada: `hi` no canto de trás, `lo` na ponta da frente
+const steps = (n, hi, lo, wild = 0) => Array.from({ length: n }, (_, i) => Math.max(2, Math.round((lerp(hi, lo, n > 1 ? i / (n - 1) : 0) + (R() - 0.5) * wild) / 6) * 6));
+const lash = p => { pen([[p[0] - 2, p[1] + 0.8], [p[0] + 2, p[1] - 0.8]], OUT, 2.8); pen([[p[0] - 1.8, p[1] + 0.8], [p[0] + 1.8, p[1] - 0.8]], '#dcc08a', 1.5); };
+
+// ---------- obra ----------
+// Andaime de varas ao longo de uma parede, com pranchas e escada de mão
+function scaffold(axis, a0, a1, at, h, ladder) {
+  const Q = (a, d, k) => axis === 'x' ? P(a, at + d, k) : P(at + d, a, k), D = 0.17, n = Math.max(1, Math.round((a1 - a0) / 0.75)), c = '#b98a55', A = i => lerp(a0, a1, i / n), levels = [];
+  for (let k = 13; k <= h; k += 13) levels.push(k);
+  if (!levels.length) levels.push(Math.max(6, h));
+  const top = levels[levels.length - 1];
+  for (let i = 0; i <= n; i++) beam([Q(A(i), 0, 0), Q(A(i), 0, top + 4)], 1.6, tone(c, 0.8));
+  levels.forEach(k => {
+    const q = [Q(a0 - 0.07, 0, k), Q(a1 + 0.07, 0, k), Q(a1 + 0.07, D, k), Q(a0 - 0.07, D, k)];
+    shape(q.map(p => [p[0], p[1] + 1.5]), tone(c, 0.66), null, 1.4);
+    shape(q, tone(c, 1.12), () => pen([Q(a0 - 0.07, D / 2, k), Q(a1 + 0.07, D / 2, k)], 'rgba(44,22,12,.5)', 0.7), 1.1);
+  });
+  beam([Q(a0, D, 1), Q(A(1), D, levels[0])], 1.1, tone(c, 0.88));
+  for (let i = 0; i <= n; i++) { beam([Q(A(i), D, 0), Q(A(i), D, top + 6)], 1.8, c); if (near) for (const k of levels) lash(Q(A(i), D, k)); }
+  if (ladder) { const f0 = lerp(a0, a1, 0.62), l = 0.09, e = D + 0.16, U = (s, t) => { const p = Q(f0 + s * l, e, 0), q = Q(f0 + s * l, D + 0.01, top + 5); return [lerp(p[0], q[0], t), lerp(p[1], q[1], t)]; }, m = Math.round(top / 4); for (let i = 1; i < m; i++) pen([U(-1, i / m), U(1, i / m)], OUT, 1.9), pen([U(-1, i / m), U(1, i / m)], '#d9b27c', 1); for (const s of [-1, 1]) beam([U(s, 0), U(s, 1)], 1.3, '#cda064'); }
+}
+// Parede de madeira em obra: soleira, esteios, frechal e o fechamento subindo
+function framed(side, a0, a1, at, h, fill, era) {
+  const M = face(side, a0, a1, at), n = Math.max(2, Math.round((a1 - a0) / 0.42)), w = M.len / n, c = era === 1 ? '#8f6a43' : era === 2 ? '#93653c' : BEAM, col = tone(c, side === 'L' ? 1.1 : 0.9), base = era === 3 ? 5 : era === 2 ? 3 : 0;
+  if (base) wallFace(M, 0, base, '#a8a093', () => stones(M, 0, M.len, 0, base, { row: 5, block: 6 }), 1.6);
+  if (fill > 0 && h > base + 5) {
+    if (era === 3) { const m = Math.floor(fill * n + 0.01); for (let i = 0; i < m; i++) { const j = side === 'L' ? i : n - 1 - i; shape([M(j * w, base), M((j + 1) * w, base), M((j + 1) * w, h - 1), M(j * w, h - 1)], tone(PLASTER, side === 'L' ? 1 : 0.8), null, 0); } }
+    else { const y = base + (h - base) * fill * 0.9; wallFace(M, base, y, era === 1 ? '#a8814f' : PLANK, () => planks(M, base, y, era === 1 ? 3 : 4), 1.5); }
+  }
+  for (let i = 0; i <= n; i++) beam([M(i * w, base), M(i * w, h + (era === 1 ? R() * 3 : 0))], era === 1 ? 2.1 : 1.9, col);
+  if (h > 10) { beam([M(0.5, h * 0.45), M(w * 0.9, h - 1)], 1.4, col); beam([M(M.len - 0.5, h * 0.45), M(M.len - w * 0.9, h - 1)], 1.4, col); }
+  beam([M(-1, h), M(M.len + 1, h)], 2.2, tone(col, 1.08));
+  if (era === 1 && near) for (let i = 0; i <= n; i++) lash(M(i * w, h));
+}
+// Armação do telhado: cumeeira e caibros, sem telha
+function rafters({ x0, x1, y0, y1, w, d }, h, k, era) {
+  const along = w >= d, a0 = along ? x0 : y0, a1 = along ? x1 : y1, b0 = along ? y0 : x0, b1 = along ? y1 : x1, m = (b0 + b1) / 2, H = h + (b1 - b0) * 17, n = Math.max(3, Math.round((a1 - a0) / 0.3)), Q = (a, b, y) => along ? P(a, b, y) : P(b, a, y), c = era === 1 ? '#a57c4e' : PALE, o = 0.07;
+  const L = Math.max(1, Math.round(n * k));
+  for (let i = 0; i <= L; i++) beam([Q(lerp(a0, a1, i / n), b0 - o, h - 1), Q(lerp(a0, a1, i / n), m, H)], 1.6, tone(c, 0.78));
+  beam([Q(a0 - 0.05, m, H), Q(lerp(a0, a1, L / n) + 0.05, m, H)], 2.4, tone(c, 1.1));
+  for (let i = 0; i <= L; i++) beam([Q(lerp(a0, a1, i / n), b1 + o, h - 2), Q(lerp(a0, a1, i / n), m, H)], 1.8, c);
+  if (k > 0.6) beam([Q(a0 - 0.03, lerp(b1, m, 0.45), lerp(h, H, 0.45)), Q(lerp(a0, a1, L / n), lerp(b1, m, 0.45), lerp(h, H, 0.45))], 1.2, tone(c, 0.92));
+}
+// Guindaste de madeira: mastro, lança e um bloco pendurado
+function crane(x, y, h, c) {
+  const a = P(x, y, 0), t = P(x, y, h), e = P(x + 0.1, y + 0.95, h + 9), r = P(x - 0.06, y - 0.42, h - 3), g = [e[0], e[1] + 20];
+  for (const [i, j] of [[0.26, 0], [0, 0.26]]) beam([P(x + i, y + j, 0), P(x, y, h * 0.45)], 1.6, tone(BEAM, 1.15));
+  beam([a, t], 3, '#8a5f38'); beam([r, e], 2.4, '#a9794a'); beam([P(x, y, h * 0.66), [lerp(t[0], e[0], 0.55), lerp(t[1], e[1], 0.55)]], 1.5, '#8a5f38');
+  pen([e, g], OUT, 1.7); pen([e, g], '#d8bd86', 0.9); oval(e[0], e[1], 1.7, 1.7, '#5b606c', 1.1);
+  shape([[g[0] - 5, g[1] + 1], [g[0], g[1] - 1.5], [g[0] + 5, g[1] + 1], [g[0] + 5, g[1] + 6], [g[0], g[1] + 8.5], [g[0] - 5, g[1] + 6]], c, () => { shape([[g[0], g[1] + 3.5], [g[0] + 6, g[1] + 0.6], [g[0] + 6, g[1] + 9], [g[0], g[1] + 9]], tone(c, 0.72), null, 0); }, 1.6);
+  pen([[g[0] - 5, g[1] + 1], [g[0], g[1] + 3.4], [g[0] + 5, g[1] + 1]], 'rgba(255,255,255,.4)', 0.8); pen([[g[0], g[1] - 1.5], [g[0], g[1] + 8]], '#d8bd86', 1);
+}
+// Material esperando na frente da obra; a pilha baixa conforme a obra anda
+function supplies(era, stony, x, y, p) {
+  const n = p < 0.4 ? 3 : p < 0.75 ? 2 : 1, c = stoneOf(era);
+  if (stony) { block(x, y, 0.21, 0.17, 0, 5, c); if (n > 1) block(x + 0.24, y + 0.01, 0.21, 0.17, 0, 5, tone(c, 0.94)); if (n > 2) block(x + 0.11, y + 0.01, 0.21, 0.17, 5, 5, c); return; }
+  const at = [[0, 0, 0], [0, 0.11, 0], [0, 0.055, 4.4]];
+  for (let i = 0; i < n; i++) { const [, j, h] = at[i]; log(P(x, y + j, 2.2 + h), P(x + 0.46, y + j, 2.2 + h), 2.3, era === 1 ? '#8f6a43' : PLANK); }
+}
+export const drawSiteArt = (b, era) => scene(b, () => site(b, era));
+function site(b, era) {
+  const pl = planta(b), { x0, y0, x1, y1, w, d, h, form, s } = pl, p = b.progress, stony = era >= 4 || STONY[b.type], c = stoneOf(era), big = s >= 3, E = stony ? 4 : era;
+  if (b.type !== 'mine') soil(s / 2 + 0.04, { k: 0.8, bits: 8 * s, c: '#8a6f46' });
+  if (p < 0.14) {   // marcação: valas, estacas e cordas
+    const q = [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)];
+    trace(q); ctx.strokeStyle = 'rgba(58,40,24,.75)'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = 'rgba(40,26,16,.5)'; ctx.lineWidth = 3; ctx.stroke();
+    const up = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]], T = i => { const [x, y] = P(...up[i]); return [x, y - 7]; };
+    stake(...up[0], 9, 1.7); for (const [i, j] of [[0, 1], [0, 2]]) { pen([T(i), T(j)], OUT, 1.7); pen([T(i), T(j)], '#e6cf9c', 0.9); }
+    stake(...up[1], 9, 1.7); stake(...up[2], 9, 1.7); for (const [i, j] of [[1, 3], [2, 3]]) { pen([T(i), T(j)], OUT, 1.7); pen([T(i), T(j)], '#e6cf9c', 0.9); }
+    stake(...up[3], 9, 1.7);
+    return supplies(era, stony, x0 + w * 0.3, y1 + Math.min(0.14, (s / 2 - y1) * 0.4), p);
+  }
+  const g = clamp((p - 0.14) / 0.58), H = 6 + (h - 6) * g, roof = clamp((p - 0.74) / 0.2), out = Math.min(0.09, (s / 2 - Math.max(x1, y1)) * 0.3);
+  if (b.type !== 'mine') shape([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], CLAY, () => { if (near) for (let i = 0; i < 10 * w * d; i++) { const q = P(lerp(x0, x1, R()), lerp(y0, y1, R())); oval(q[0], q[1], 1.3, 0.8, i % 2 ? '#5d4a30' : '#83704f'); } }, 1.2);
+  if (era < 3 && (form === 'w' || form === 'r')) legs(pl, H, era);
+  else if (form === 'r' || form === 'w') {
+    const r = w * 0.56, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    lathe(cx, cy, [[0, r + 0.04], [4, r + 0.01], [H, r]], c, M => { stones(M, -M.a, M.a, 0, H, { row: 6, block: 9 }); });
+    lid(cx, cy, r, H, tone(c, 1.14), 1.5); lid(cx, cy, r - 0.1, H, '#4a3a30', 1.2);
+    const n = 9; for (let i = 0; i < n; i++) if (i * 5 % 9 < 4) { const a = i / n * Math.PI * 2, q = P(cx + Math.cos(a) * (r - 0.05), cy + Math.sin(a) * (r - 0.05), H); rock(q[0], q[1], 2.6, c); }   // próxima fiada
+  } else if (stony) {
+    const n = v => Math.max(3, Math.round(v / 0.26)), t = Math.min(0.13, w * 0.16), full = g >= 1, hi = H, lo = full ? H : Math.max(6, H * (0.5 + 0.4 * g * g));
+    const prof = (v, a, z) => full ? steps(n(v), a, a) : steps(n(v), a, z);
+    course('L', x0, x1, y0 + t, t, prof(w, hi, lo), tone(c, 0.9), rough); course('R', y0 + t, y1, x0 + t, t, prof(d, hi, lo), tone(c, 0.9), rough);
+    if (form === 'a') {   // recinto grande: o torreão do meio sobe junto, com a pedra empilhada no pátio
+      const r = 0.95, I = H * 1.15, col = tone(c, 1.03);
+      if (p < 0.95) crane(-r - 0.5, -r + 0.5, h + 24, c);
+      course('L', -r, r, -r + t, t, steps(6, I, I * 0.7), tone(c, 0.9), rough); course('R', -r + t, r, -r + t, t, steps(6, I, I * 0.7), tone(c, 0.9), rough);
+      course('R', -r, r, r, t, steps(6, I * 0.7, I * 0.5), col, rough); course('L', -r, r, r, t, steps(6, I * 0.7, I * 0.5), col, rough);
+      supplies(era, true, r + 0.3, -0.4, p * 0.6); supplies(era, true, -0.7, r + 0.35, p * 0.6);
+    } else if (big && p < 0.95) crane((x0 + x1) / 2 - 0.1, (y0 + y1) / 2 - 0.1, h + 22, c);
+    const flip = v => v.reverse();
+    if (roof && form !== 'a') { const M = [...prof(w, hi, lo)]; course('R', y0, y1, x1, t, prof(d, hi, lo), c, rough); course('L', x0, x1, y1, t, M, c, rough); }
+    else { course('R', y0, y1 - 0.001, x1, t, prof(d, lo, lo * 0.8), c, rough); course('L', x0, x1, y1, t, flip(prof(w, lo * 0.8, lo)), c, rough); }
+  } else {
+    const fill = clamp((p - 0.38) / 0.4);
+    framed('L', x0, x1, y0, H, 0, E); framed('R', y0, y1, x0, H, 0, E);
+    framed('R', y0, y1, x1, H, fill, E); framed('L', x0, x1, y1, H, fill, E);
+  }
+  if (roof && !form) rafters(pl, H, roof, era);
+  if ((form !== 'w' || era > 2) && p > 0.28) {
+    const a = big ? 0.15 : 0.08;
+    scaffold('y', y0 + a, y1 - a, x1 + out, H * 0.86, false);
+    if (s >= 5 || form === 'r' || form === 'w') scaffold('x', x0 + a, lerp(x0, x1, s >= 5 ? 0.45 : 1) - a, y1 + out, H * 0.86, true);
+    else if (s > 1) scaffold('x', x0 + a, lerp(x0, x1, 0.5), y1 + out, H * 0.86, true);
+  }
+  const m = Math.min(0.3, Math.max(0.05, (s / 2 - y1) * 0.45));
+  if (s > 1) { supplies(era, stony, lerp(x0, x1, 0.62), y1 + m, p); if (big && stony) barrel(x1 + 0.1, y1 + 0.14, 0.85); }
+}
+// Torre de quatro pés com travessas em X
+function legs({ x0, y0, x1, y1 }, H, era) {
+  const c = era === 1 ? '#8f6a43' : '#94683e', X = (A, B) => { for (let k = 0; k + 12 < H; k += 15) { const e = Math.min(H - 2, k + 15); beam([P(...A, k + 2), P(...B, e)], 1.3, tone(c, 0.85)); beam([P(...B, k + 2), P(...A, e)], 1.3, tone(c, 0.95)); } };
+  X([x0, y0], [x1, y0]); X([x0, y0], [x0, y1]); beam([P(x0, y0), P(x0, y0, H)], 2.4, tone(c, 0.8));
+  X([x1, y0], [x1, y1]); X([x0, y1], [x1, y1]);
+  for (const q of [[x1, y0], [x0, y1], [x1, y1]]) beam([P(...q), P(...q, H + 3)], 2.7, c);
+  if (H > 30) { const o = 0.05, k = H - 6, q = [P(x0 - o, y0 - o, k), P(x1 + o, y0 - o, k), P(x1 + o, y1 + o, k), P(x0 - o, y1 + o, k)]; shape(q.map(p => [p[0], p[1] + 2]), tone(c, 0.7), null, 1.5); shape(q, PALE, () => { for (let i = 1; i < 5; i++) pen([P(x0 - o, lerp(y0, y1, i / 5), k), P(x1 + o, lerp(y0, y1, i / 5), k)], 'rgba(44,22,12,.45)', 0.7); }, 1.2); beam([P(x1, y1, k), P(x1, y1, H + 5)], 2.7, c); }
+}
+
+// ---------- entulho ----------
+// Material do entulho: [pedra ou madeira que cai da parede, telhado, viga]
+const debris = (era, stony) => ({ wall: stony ? stoneOf(era) : era === 3 ? '#a8a093' : null, roof: era >= 4 ? SLATE : era === 3 ? TILE : era === 2 ? SHINGLE : THATCH, wood: stony ? '#7c5a3a' : BURNT });
+function shard(x, y, r, c) {   // caco de telha ou tábua, meio de pé
+  const a = R() * 3, u = [Math.cos(a) * r, Math.sin(a) * r * 0.5], v = [-u[1] * 0.9, -r * 0.55];
+  shape([[x - u[0], y - u[1]], [x + u[0], y + u[1]], [x + u[0] + v[0], y + u[1] + v[1]], [x - u[0] + v[0] * 0.6, y - u[1] + v[1] * 0.8]], tone(c, 0.86 + R() * 0.3), null, 1.3);
+}
+function plankAt(x, y, l, a, c, w = 2.2) { const dx = Math.cos(a) * l, dy = Math.sin(a) * l * 0.5; beam([[x - dx, y - dy], [x + dx, y + dy - l * 0.12]], w, c); if (near) pen([[x - dx, y - dy - w * 0.25], [x + dx * 0.9, y + dy * 0.9 - l * 0.1 - w * 0.25]], tone(c, 1.3), 0.6); }
+// Monte: peças empilhadas do fundo para a frente, mais altas no meio
+function heap(x, y, r, k, m, big = 1) {   // big = tamanho das pedras (recinto grande)
+  const [cx, cy] = P(x, y), px = r * 45, n = Math.round(px * k * 2.3 / big), list = [];
+  oval(cx, cy + 1, px * 1.02, px * 0.53, 'rgba(38,26,18,.35)');
+  for (let i = 0; i < n; i++) { const a = R() * 6.28, q = Math.sqrt(R()), up = (1 - q) * px * 0.55; list.push([cx + Math.cos(a) * q * px, cy + Math.sin(a) * q * px * 0.5, up]); }
+  list.sort((a, b) => a[1] - b[1]);
+  list.forEach(([a, b, up], i) => {
+    const t = i % 7;
+    if (t === 2) shard(a, b - up, 4.4 * big, m.roof); else if (t === 5) plankAt(a, b - up - 1, (7 + R() * 4) * big, R() * 3, m.wood);
+    else if (m.wall) rock(a, b - up, (3 + R() * 3) * big, tone(m.wall, 0.88 + R() * 0.24)); else if (t % 2) plankAt(a, b - up, 5 + R() * 4, R() * 3, tone(R() < 0.5 ? BURNT : '#6b4a30', 1), 2); else shard(a, b - up, 4, m.roof);
+  });
+}
+
+// ---------- ruína ----------
+export const drawRuinArt = (b, era) => scene(b, () => ruin(b, era), b.flip ? -1 : 1);
+function ruin(b, era) {
+  const { x0, y0, x1, y1, w, d, h, form, s } = planta(b), wall = b.type === 'wall' || b.type === 'stonegate', line = wall || b.type === 'palisade' || b.type === 'gate', stony = era >= 4 || STONY[b.type] || wall, m = debris(era, stony), c = m.wall || '#8f8577';
+  soil(s / 2 + (line ? 0.02 : 0.06), { c: stony ? '#6f6352' : '#4e3d2c', k: 0.78, bits: 6 * s });
+  if (line) { heap(0, -0.04, 0.36, 0.95, m); if (!wall) for (const a of [-0.2, 0.16]) stump(a, -0.12, 9 + R() * 4); return; }
+  const t = Math.min(0.14, w * 0.17), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, n = v => Math.max(3, Math.round(v / 0.24)), char = M => { rough(M); under(M, 0, M.len, 40, 34, 0.12); };
+  if (stony || era === 3) {   // a quina de trás ainda de pé, quebrada em degraus
+    const hi = h * (stony ? 0.85 : 0.62);
+    course('L', x0, x0 + w * 0.8, y0 + t, t, steps(n(w * 0.8), hi, 4, 9), tone(c, 0.94), char); course('R', y0 + t, y0 + d * 0.72, x0 + t, t, steps(n(d * 0.72), hi * 0.9, 4, 9), tone(c, 0.94), char);
+  } else {
+    if (era === 2) { course('L', x0, x1, y0 + t, t, steps(4, 5, 3), '#a39c90', rough); course('R', y0 + t, y1, x0 + t, t, steps(4, 5, 3), '#a39c90', rough); }
+    for (const [i, j, k] of [[0, 0, 0.8], [0.5, 0, 0.45], [1, 0, 0.6], [0, 0.55, 0.5], [0, 1, 0.35]]) stump(lerp(x0, x1, i), lerp(y0, y1, j), h * k * (0.8 + R() * 0.3));
+  }
+  const r = Math.min(w, d) * (form === 'a' ? 0.2 : 0.4);
+  if (form === 'a') {   // recinto grande: resta um canto do torreão no meio, com o monte maior à frente
+    const q = w * 0.2, H = h * 1.15;
+    heap(lerp(x0, x1, 0.24), lerp(y0, y1, 0.3), r * 0.7, 0.62, m, 1.7); heap(lerp(x0, x1, 0.8), lerp(y0, y1, 0.26), r * 0.6, 0.62, m, 1.7);
+    course('L', -q, q, -q + t, t, steps(7, H, 6, 9), tone(c, 0.94), char); course('R', -q + t, q, -q + t, t, steps(7, H * 0.9, 6, 9), tone(c, 0.94), char);
+    heap(0.2, 0.2, r * 1.05, 0.72, m, 1.8); heap(lerp(x0, x1, 0.24), lerp(y0, y1, 0.76), r * 0.62, 0.62, m, 1.7); heap(lerp(x0, x1, 0.8), lerp(y0, y1, 0.72), r * 0.7, 0.62, m, 1.7);
+  }
+  else if (w > d * 1.4) { heap(lerp(x0, x1, 0.3), cy, r, 0.72, m); heap(lerp(x0, x1, 0.72), cy + 0.05, r * 0.9, 0.72, m); }
+  else if (d > w * 1.15) { heap(cx, lerp(y0, y1, 0.32), r, 0.72, m); heap(cx + 0.05, lerp(y0, y1, 0.72), r * 0.9, 0.72, m); }
+  else heap(cx + 0.03, cy + 0.03, Math.min(w, d) * 0.46, 0.75, m);
+  // vigas tombadas: apoiadas na quina que sobrou
+  const v = Math.min(w, d);
+  if (s > 1 && form !== 'a') for (const [u, e, k] of [[0.3, 0.52, 0.34], [0.44, 0.74, 0.24]]) { const a = P(x0 + 0.16, y0 + d * u, h * k), q = P(x0 + v * (0.55 + 0.3 * k), y0 + d * e, 7); beam([a, q], 3, m.wood); pen([[a[0], a[1] - 0.8], [q[0], q[1] - 0.8]], tone(m.wood, 1.35), 0.8); }
+  // restos baixos das paredes da frente, com falhas
+  if (stony || era >= 2) {
+    const f = stony ? 1 : 0.7, k = stony ? c : '#a39c90';
+    course('R', y0 + d * 0.1, y0 + d * 0.42, x1, t, steps(3, 9 * f, 4), k, rough); course('L', x0 + w * 0.02, x0 + w * 0.36, y1, t, steps(4, 11 * f, 4), k, rough);
+    course('L', x1 - w * 0.24, x1, y1, t, steps(3, 4, 9 * f), k, rough);
+  } else { stump(x1, y1, 7); stump(x0 + w * 0.5, y1, 5); }
+  for (let i = 0; i < Math.min(18, s * 6); i++) {   // pedaços espalhados pela frente do lote, sem formar fila
+    const o = R() * R() * 0.8 + 0.06, u = lerp(-s / 2 + 0.15, s / 2 - 0.1, R()), q = i % 2 ? P(u, Math.min(s / 2 - 0.06, y1 + o)) : P(Math.min(s / 2 - 0.06, x1 + o), u);
+    if (i % 4 === 3) shard(q[0], q[1], 3.6, m.roof); else if (m.wall) rock(q[0], q[1], (1.8 + R() * 1.6) * (s > 5 ? 1.7 : 1), m.wall); else plankAt(q[0], q[1], 4 + R() * 3, R() * 3, '#6b4a30', 1.8);
+  }
+}
+function stump(x, y, h) {   // esteio queimado, lascado na ponta
+  const [a, b] = P(x, y), r = 2.5;
+  shape([[a - r, b], [a - r, b - h + 3], [a - r * 0.4, b - h - 1], [a, b - h + 2], [a + r * 0.6, b - h - 2.5], [a + r, b - h + 2], [a + r, b], [a, b + r * 0.5]], '#5a4130', () => { pen([[a - r * 0.4, b], [a - r * 0.4, b - h]], '#80604a', 1); shape([[a - r - 1, b - h * 0.55], [a, b - h * 0.45], [a + r + 1, b - h * 0.6], [a + r + 1, b - h - 4], [a - r - 1, b - h - 4]], 'rgba(28,20,20,.75)', null, 0); }, 1.7);
+}
+
+// ---------- dano ----------
+// box = parede da frente [x, y, largura, fundo, altura, base] em casas do mapa; null = sem parede (tenda, muralha)
+export const drawDamageArt = (b, era, lvl, box, stony) => scene(b, () => damage(b, era, lvl, box, stony));
+function damage(b, era, lvl, box, stony) {
+  const s = b.size, m = debris(era, stony), o = [b.x + s / 2, b.y + s / 2], [x0, x1, y0, y1] = box ? [box[0] - o[0], box[0] + box[2] - o[0], box[1] - o[1], box[1] + box[3] - o[1]] : [-0.24 * s, 0.24 * s, -0.24 * s, 0.24 * s];
+  if (box) for (const side of ['R', 'L']) {
+    const M = face(side, side === 'L' ? x0 : y0, side === 'L' ? x1 : y1, side === 'L' ? y1 : x1), h = box[4], B = box[5];
+    // tudo nasce da quina da frente, o único ponto da parede sempre à vista e sem porta, janela ou anexo
+    const d = side === 'L' ? -1 : 1, c = side === 'L' ? M.len : 0, low = B < 10, stone = stony || era === 3, W = Math.min(8.5, M.len * 0.26), Y = Math.min(13, h * 0.42), k = lvl > 1 ? 1 : 0.6;
+    if (stone && (side === 'L' || lvl > 1 && !low)) crack(M, c + d * W * (lvl > 1 ? 0.3 : 0.75), B + (low && lvl > 1 ? Y * 0.9 : 0.5), h * (lvl > 1 && low ? 0.36 : 0.5), lvl);   // pedra racha
+    if (low && (lvl > 1 || !stone)) breach(M, c, d, B, W * k, Y * k, stone ? stoneOf(era) : null);                                                                  // madeira lasca já no primeiro dano
+  }
+  if (box && lvl > 1 && box[5] < 10) { const q = P(x1, y1, box[5]), c = m.wall || m.roof; for (const [dx, dy, r] of [[-5, -1.4, 2.6], [5.4, -1.2, 2.4], [0.4, 0.4, 3.2], [-2.6, 2.2, 2], [3.4, 2.4, 1.8]]) m.wall ? rock(q[0] + dx, q[1] + dy, r, c) : plankAt(q[0] + dx, q[1] + dy, r * 2, R() * 3, '#6b4a30', 1.9); }
+  // entulho na beira do lote, aos pés das duas paredes da frente
+  const e = s / 2 - 0.08, n = lvl === 1 ? 2 + s : 4 + 2 * s, put = (x, y, i) => { const q = P(x, y); if (i % 4 === 1) shard(q[0], q[1], lvl > 1 ? 4 : 3, m.roof); else if (i % 4 === 3 || !m.wall) plankAt(q[0], q[1] - 1, 3.4 + R() * 3, R() * 3, stony ? '#7c5a3a' : '#6b4a30', 1.9); else rock(q[0], q[1], (lvl > 1 ? 2.2 : 1.7) + R() * 1.6, m.wall); };
+  for (let i = 0; i < n; i++) put(e - R() * 0.1, lerp(y0, y1, (i + R()) / n), i);
+  for (let i = 0; i < n; i++) put(lerp(x0, x1, (i + R()) / n), e - R() * 0.1, i + 1);
+}
+function crack(M, s, h0, len, lvl) {
+  const n = Math.max(3, Math.round(len / 4.2)), q = Array.from({ length: n + 1 }, (_, i) => [s + (i % 2 ? 1 : -1) * (0.5 + R() * 0.9), h0 + len * i / n]);
+  pen(q.map(([a, y]) => M(a + 0.8, y - 0.3)), 'rgba(255,246,222,.35)', 0.7);
+  for (let i = 0; i < n; i++) pen([M(...q[i]), M(...q[i + 1])], '#241610', (lvl > 1 ? 1.7 : 1.4) * (1 - i / n * 0.6));   // nasce grossa e morre fina
+  const b = q[Math.floor(n / 2)]; pen([M(...b), M(b[0] - 2.4, b[1] + 1.8), M(b[0] - 3, b[1] + 4)], '#241610', 0.8);
+}
+// Quina da frente arrebentada junto ao chão: beirada clara em dentes e o escuro dentro. d = lado para onde o rombo abre
+function breach(M, s, d, h, w, H, c) {
+  const edge = k => [[0, H * 1.04], [0.3, H * 0.98], [0.42, H * 0.7], [0.74, H * 0.62], [0.8, H * 0.32], [1, H * 0.26], [1.04, 0]].map(([a, y]) => M(s + d * a * w * k, h + y * k));
+  shape([M(s, h), ...edge(1.22)], c ? tone(c, 1.14 * lit(M.side)) : '#c39a66', null, 1.3);
+  shape([M(s, h), ...edge(0.9)], '#2b1c18', () => { if (!c) for (const a of [0.25, 0.6]) pen([M(s + d * a * w, h), M(s + d * a * w, h + H)], '#6b4a30', 1.4); }, 0.9);
+}

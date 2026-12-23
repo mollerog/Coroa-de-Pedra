@@ -100,7 +100,7 @@ export function kill(e) {
     else if (DEF[e.type].onTree) { for (const r of G.resources) if (r.sawId === e.id) delete r.sawId; }
     else { const r = G.resources.find(o => o.id === e.oreId); if (r) delete r.mineId; }
     // pronto: vira ruína por 10 s (só desenho, ver drawRuin); obra: só a poeira
-    if (e.progress >= 1 && !e.walkable) G.effects.push({ kind: 'ruin', x: e.x, y: e.y, size: e.size, type: e.type, seed: e.id, era: e.era || (G.age ? G.age[e.team] : 1), t: 0, duration: RUIN_TIME });
+    if (e.progress >= 1 && !e.walkable) G.effects.push({ kind: 'ruin', x: e.x, y: e.y, size: e.size, type: e.type, seed: e.id, flip: !!e.flip, era: e.era || (G.age ? G.age[e.team] : 1), t: 0, duration: RUIN_TIME });
     else G.effects.push({ kind: 'dust', x: e.x + e.size / 2, y: e.y + e.size / 2, t: 0, duration: 0.8 });
     redrawMinimapBase();
     if (isMonument(e)) monumentFell(e);

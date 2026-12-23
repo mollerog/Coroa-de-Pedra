@@ -45,9 +45,11 @@ const VAO = 1.2;
 const C0 = 96;                       // centro do mapa de 192 (a vitrine não cabe no de 96)
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
-export const opcoes = { daEra: false, pesquisas: false, obra: false, dano: 0, movimento: false };
+export const opcoes = { daEra: false, pesquisas: false, obra: 0, dano: 0, movimento: false };
 let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios'
 // Botão Dano (6B): inteiro → danificado (70%) → muito danificado (35%) → ruína
+// Botão Obra: marcação do lote → paredes subindo → armação do telhado
+const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Paredes', 'Andaime', 'Telhado'];
 const DANO = ['Inteiro', 'Danificado', 'Muito danificado', 'Ruína'], VIDA = [1, 0.7, 0.35];
 // Era em que cada tipo passa a existir (Base e Casa: I)
 const ageOfType = t => BUILDINGS[t].age || 1;
@@ -56,7 +58,7 @@ const existe = (c, era) => !opcoes.daEra || era >= (c === 'base' || c === 'camp'
 function por(type, x, y, team, era, extra) {
   const b = addBuilding(type, x, y, team, 1);
   Object.assign(b, { era }, extra);
-  if (opcoes.obra) { b.progress = 0.55; b.hp = b.maxHp * 0.55; }
+  if (opcoes.obra) { b.progress = OBRA[opcoes.obra]; b.hp = b.maxHp * b.progress; }
   else if (opcoes.dano < 3) b.hp = b.maxHp * VIDA[opcoes.dano];
   return b;
 }
@@ -337,7 +339,7 @@ function montarPredios(era) {
 }
 // Ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
 function emRuinas(era) {
-  for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, era, t: 1, duration: Infinity });
+  for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, flip: b.flip, look: b.look, era, t: 1, duration: Infinity });
   G.buildings = [];
 }
 
@@ -428,6 +430,7 @@ function barra() {
       else if (b.dataset.ir) { if (secao !== 'predios') montarVitrine(eraAtual); if (b.dataset.ir === 'rec') olharRecursos(); else if (b.dataset.ir === 'ant') olharAntigos(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75); }
       else if (b.dataset.era) montarVitrine(+b.dataset.era, true);
       else if (b.dataset.dano) { opcoes.dano = (opcoes.dano + 1) % DANO.length; montarVitrine(eraAtual, true); }
+      else if (b.dataset.op === 'obra') { opcoes.obra = (opcoes.obra + 1) % OBRA.length; montarVitrine(eraAtual, true); }
       else { opcoes[b.dataset.op] = !opcoes[b.dataset.op]; montarVitrine(eraAtual, true); }
     };
   }
@@ -437,5 +440,5 @@ function barra() {
     '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button>' +
     [['muralhas', 'Muralhas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
     (secao === 'animais' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
-    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra') + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : op('movimento', 'Movimento'));
+    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : op('movimento', 'Movimento'));
 }

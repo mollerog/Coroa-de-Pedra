@@ -271,7 +271,7 @@ function footing(ax, a0, a1, era, end) {
   pen([Q(a0, t, 0), Q(a1, t, 0)], OUT, 1.3); pen([Q(a0, t, h), Q(a1, t, h)], 'rgba(42,27,19,.6)', 0.8);
   if (end) { shape([Q(a1, t, 0), Q(a1, -t, 0), Q(a1, -t, h), Q(a1, t, h)], tone(c, lumEnd(ax)), null, 1.2); pen([Q(a0, t, 0), Q(a0, t, h), Q(a0, -t, h)], OUT, 1.1); }
 }
-function palisade(era, L, real, straight, variant, lvl, stair) {
+function palisade(era, L, real, straight, variant, lvl, stair, grow = 1) {   // grow < 1 = em obra: as estacas ainda baixas vão subindo, a travessa vem no fim
   const c = WOODS[era], iron = era >= 4, base = era >= 3 ? 5 : 0, [xm, xp, ym, yp, em, ep, vm, vp] = L, r = era === 1 ? 2.75 : 2.5, PR = 4.4;
   const rails = era === 1 ? [11.4, 9.6] : [base + 4.5, base + 11], D = 0.09, edge = D + (PR + 0.6) / 32;   // edge: onde a travessa encosta na beira do mourão
   const arm = (ax, a0, a1, { lone, tall } = {}) => {
@@ -279,8 +279,9 @@ function palisade(era, L, real, straight, variant, lvl, stair) {
     if (base) (ax === 'v' ? spineFooting : footing)(ax, a0 - (a0 === -0.5 && !lone ? EPS : 0), a1 + (a1 === 0.5 && !lone ? EPS : 0), era, lone); else contact(Q, a0, a1);
     for (let i = 0; i < n; i++) { const a = -0.5 + (i + 0.5) / n; if (a > a0 && a < a1) as.push(a); }
     // estaca mais grossa e alta a cada quatro casas: nasce na própria fila, atrás das travessas
-    as.forEach((a, i) => { const big = tall && i === n / 2; pole(Q, a, era === 1 && !big ? (R() - 0.5) * 0.05 : 0, base ? base - 1.5 : 0, (big ? 22.5 : 17) + base * 0.6 + R() * (era === 1 ? 4.5 : 1.6) * (big ? 0.2 : 1), big ? 3.3 : r, tone(c, 0.93 + R() * 0.16), iron, lvl && (i === 2 || lvl > 1 && i === 5)); });
+    as.forEach((a, i) => { const big = tall && i === n / 2, low = grow < 1 && (i + 0.5) / as.length > grow * 1.25 ? 0.42 : 1; pole(Q, a, era === 1 && !big ? (R() - 0.5) * 0.05 : 0, base ? base - 1.5 : 0, ((big ? 22.5 : 17) + base * 0.6 + R() * (era === 1 ? 4.5 : 1.6) * (big ? 0.2 : 1)) * low, big ? 3.3 : r, tone(c, 0.93 + R() * 0.16), iron, lvl && (i === 2 || lvl > 1 && i === 5)); });
     const s = lone ? as[0] - r / 32 + D : a0 === -0.5 ? a0 - 0.02 : ax === 'e' || ax === 'v' ? a0 : edge, e = lone ? as[L0] + r / 32 + D : a1 === 0.5 ? a1 + 0.02 : a1;
+    if (grow < 0.85) return;
     for (const h of rails) rail(Q, s, e, D, h, era === 1 ? 1.4 : 2.3, era === 1 ? '#cdb27a' : tone(c, 0.74));
     if (era > 1 && near) for (const a of as) if (a - D > (a0 === -0.5 ? -1 : 0.16) && Math.round(a * 16) % 4 === 1) for (const h of rails) { const p = Q(a, D, h); oval(p[0], p[1], 0.9, 0.9, iron ? '#c9ccd4' : '#3d2a1b'); }
   };
@@ -302,10 +303,10 @@ function corner(Q, a, era, base, h, r, bands, at, flatTop) {
 
 // ---------- paliçada e muralha ----------
 // L = ligações usadas no desenho; real = há mesmo vizinha daquele lado (senão a ponta fecha)
-export function drawWallArt(b, era, L, real, { stone, slope = 0, lvl = 0, variant = 0, stair = false }) {
+export function drawWallArt(b, era, L, real, { stone, slope = 0, lvl = 0, variant = 0, stair = false, grow = 1 }) {
   scene(b, () => {
     const [xm, xp, ym, yp, em, ep, vm, vp] = L, n = L.filter(Boolean).length, straight = n === 2 && ['x', 'y', 'e', 'v'].find((_, i) => L[2 * i] && L[2 * i + 1]);
-    if (!stone) return palisade(era, L, real, straight, variant, lvl, stair);
+    if (!stone) return palisade(era, L, real, straight, variant, lvl, stair, grow);
     const c = stoneFor(era), rising = !!b.wallH, h = b.wallH || HT[Math.max(3, era)], o = { h, era, slope, teeth: !rising, gap: lvl > 1 && variant % 2 === 0 };   // muito ferida: falta uma ameia
     if (straight) {
       const ax = straight, i = 2 * 'xyev'.indexOf(ax), r0 = real[i], r1 = real[i + 1];
@@ -337,6 +338,18 @@ export function drawWallArt(b, era, L, real, { stone, slope = 0, lvl = 0, varian
 export function drawGateArt(b, era, { stone, ax, open, lo, hi, wide, mid, slope = 0, lvl = 0 }) {
   const team = TEAM_COLORS[b.team], dark = TEAM_COLORS_DARK[b.team];
   scene(b, () => (ax === 'v' ? spineGate : stone ? stoneGate : woodGate)({ stone, b, era, Q: line(ax), ax, open, lo, hi, wide, mid, slope, lvl, team, dark, clock: b.id || 0 }));
+}
+// Portão de madeira em obra: mourões, depois a verga escorada; as folhas esperam deitadas
+export function drawGateSiteArt(b, era, { ax, lo, hi, wide, grow }) {
+  scene(b, () => {
+    const Q = line(ax), c = WOODS[era], base = era >= 3 ? 5 : 0, H = (wide ? 25 : 23) * Math.min(1, 0.4 + grow), pa = 0.38, A = lo ? -pa : -0.5 - EPS, B = hi ? pa : 0.5 + EPS;
+    contact(Q, lo ? -0.5 : A, hi ? 0.5 : B);
+    const post = a => { if (grow < 0.75) beam([Q(a, 0.3, 0), Q(a, 0, H * 0.6)], 1.4, '#b98a55'); corner(Q, a, era, base, H, 4.2, era === 1 ? [10.5] : [], spot(ax, a), true); };
+    if (lo) post(A);
+    if (grow > 0.3) for (let i = 0; i < 3; i++) { const d = -0.12 + i * 0.12; beam([Q(A + 0.12, d, 2), Q(B - 0.12, d, 2)], 3, tone(c, 1.12 + i * 0.04)); }
+    if (grow > 0.55) rail(Q, A, B, 0, H - 1, 3.8, tone(c, 0.86));
+    if (hi) post(B);
+  });
 }
 // Altura do vão em `a`: arco junto de cada pilar, reto no meio do portão largo
 function vault(a, u0, u1, lo, hi, top, rise, reach) {

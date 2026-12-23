@@ -20,6 +20,7 @@ import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
 import { drawAnimal } from './fauna-art.js';
 import { drawBuilding, drawBuildingCached, drawRuin } from './buildings.js';
+import { siteBarH } from './site-art.js';
 import { beginFrame } from './cache.js';
 import { drawShadows } from './shadows.js';
 
@@ -479,7 +480,7 @@ function drawHealthBars(list) {
     //  pronto   -> verde só se estiver danificado; amarela se estiver treinando
     if (e.kind === 'b') {
       const [x, y] = worldToScreen(e.x + e.size / 2, e.y + e.size / 2);
-      const h = (DEF[e.type].base ? BASE_BAR[(G.age ? G.age[e.team] : 1) - 1] : HOME_BAR[e.type] ? HOME_BAR[e.type][(e.era || (G.age ? G.age[e.team] : 1)) - 1] : e.walkable ? 22 : e.gate ? 58 : e.wall ? 48 : DEF[e.type].barH || e.size * 24) * z;
+      const h = (e.progress < 1 && !e.wall && !e.gate && !e.walkable ? siteBarH(e) : DEF[e.type].base ? BASE_BAR[(G.age ? G.age[e.team] : 1) - 1] : HOME_BAR[e.type] ? HOME_BAR[e.type][(e.era || (G.age ? G.age[e.team] : 1)) - 1] : e.walkable ? 22 : e.gate ? 58 : e.wall ? 48 : DEF[e.type].barH || e.size * 24) * z;
       if (e.progress < 1) bar(x, y - h, 44 * z, e.progress, '#e7b53c');
       else {
         let row = 0;
@@ -518,8 +519,9 @@ function drawPriorityMarks() {
 }
 
 function sawDone(r) {
+  // na marcação do lote as árvores ainda aparecem; com as paredes subindo, não
   const m = G.buildings.find(b => b.id === r.sawId && !b.dead);
-  return !!m && m.progress >= 1;
+  return !!m && m.progress >= 0.14;
 }
 function mineDone(r) {
   const m = G.buildings.find(b => b.id === r.mineId && !b.dead);

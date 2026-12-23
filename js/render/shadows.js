@@ -14,6 +14,7 @@ import { worldToScreen } from '../camera.js';
 import { setLiftAt, clearLift } from '../relief.js';
 import { ctx } from './draw.js';
 import { SUN, SHADOW_FILL } from './palette.js';
+import { siteBox, siteHeight } from './site-art.js';
 
 // Altura (px do mundo) da massa principal de cada construção e recuo do
 // contorno dela dentro do lote
@@ -60,7 +61,7 @@ function building(path, b) {
   const { x, y, size } = b;
   if (b.walkable) return;
   const def = BUILDINGS[b.type];
-  if (b.progress < 1) { block(path, x + 0.3, y + 0.3, size - 0.6, size - 0.6, (4 + b.progress * 12) * b.progress); return; }
+  if (b.progress < 1) { const [i, j, w, d] = b.wall || b.gate ? [0.3, 0.3, 0.4, 0.4] : siteBox(b); block(path, x + i, y + j, w, d, siteHeight(b) * 0.7); return; }
   if (b.wall || b.gate) {
     const stone = def.stone || (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0.5);
     const h = b.gate ? (stone ? 32 : 24) : stone ? 26 : 17, T = stone ? 0.27 : 0.08;

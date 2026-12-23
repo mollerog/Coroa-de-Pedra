@@ -8,7 +8,7 @@ import { worldToScreen, mirror } from '../camera.js';
 import { ctx, box, pyramid, gable, floor, flag, doorway, ellipse, animated, style, poly, track } from './draw.js';
 import { STONE, DARK_STONE, PLASTER, WOOD, SCAFFOLD, WOOD_DARK, CANVAS, THATCH, TILE_ROOF, SLATE_ROOF, STAKE_TIP, LOG, TIMBER, SOCLE, GILT, faces, roof, sidePair } from './palette.js';
 import { seedOf } from './materials.js';
-import { drawGateArt, drawWallArt } from './wall-art.js';
+import { drawGateArt, drawGateSiteArt, drawWallArt } from './wall-art.js';
 import { drawCached } from './cache.js';
 import { loneLinks } from './shadows.js';
 import { drawResource } from './sprites.js';
@@ -21,6 +21,7 @@ import { drawMarketArt, drawDeepMineArt, drawDeepQuarryArt } from './trade-art.j
 import { drawBarracksArt, drawArcheryArt, drawStableArt } from './army-art.js';
 import { drawBeastHouseArt, drawCorralArt, drawFoldArt } from './pens-art.js';
 import { drawCitadelArt, drawMonumentArt } from './grand-art.js';
+import { drawDamageArt, drawRuinArt, drawSiteArt } from './site-art.js';
 import { drawDockArt, drawOutpostArt } from './shore-art.js';
 import { drawChapelArt, drawLibraryArt, drawTempleArt } from './faith-art.js';
 import { drawTowerArt, drawBallistaArt, drawWatchArt } from './tower-art.js';
@@ -82,6 +83,7 @@ function drawBody(b) {
 // Assinatura do desenho: tudo que muda a aparência de uma construção
 // pronta. null = não guardar em cache (obra, fazenda, reforço subindo).
 export function buildingSig(b) {
+  if (b.progress < 1 && !b.upgradeFrom && !b.walkable) return ['obra', b.type, b.team, eraOf(b), siteStep(b), b.wall || b.gate ? wallLinks(b).map(Number).join('') + (b.wg ? b.wax + b.wi : '') : '', +mirrored(b), b.look || ''].join('|');
   if (b.progress < 1 || b.walkable || b.upgradeFrom || b.wallH) return null;
   if (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0) return null;
   let sig = b.type + '|' + b.team;
@@ -126,7 +128,7 @@ function farmState(b) {
 // Muralha e portão: as peças iguais dividem a mesma imagem (linhas longas têm centenas); subindo
 // para pedra, a imagem muda em 12 degraus. Obra e peça ferida (rachadura própria) ficam à parte.
 function drawWallCached(b) {
-  const rise = b.upgradeFrom ? b.progress : UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] || 0;
+  const rise = b.upgradeFrom ? b.progress : b.progress >= 1 && UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] || 0;
   let sig = buildingSig(b), draw = b;
   if (rise > 0) {
     const n = Math.ceil(Math.min(1, rise) * 12), from = b.upgradeFrom || b.type;
@@ -143,8 +145,17 @@ function drawFarmCached(b) {
   drawCached(sig, sig, worldToScreen(b.x, b.y), [70, 14, 70, 72], () => drawBuilding(b));
 }
 
+// Obra: a imagem muda em 14 degraus de progresso (entre um e outro, fica em cache)
+const siteStep = b => Math.min(13, Math.floor(b.progress * 14));
 function drawConstruction(b) {
   const { x, y, size } = b;
+  if (b.look !== 'caixas') {
+    const progress = (siteStep(b) + 0.5) / 14, era = eraOf(b);
+    if (!b.wall && !b.gate) return drawSiteArt({ ...b, progress }, era);
+    if (BUILDINGS[b.type].stone) return (b.gate ? drawGate : drawWall)({ ...b, progress: 1, wallH: 3 + (b.gate ? 28 : 20) * progress });
+    if (b.wall) return drawWallArt(b, era, wallLinks(b), rawLinks(b), { stone: false, variant: wallVariant(b), stair: inStair(b), grow: progress });
+    return drawGateSiteArt(b, era, { ax: b.wg ? b.wax : gateAxis(wallLinks(b)), lo: !b.wg || !mate(b, -1), hi: !b.wg || !mate(b, 1), wide: !!b.wg, grow: progress });
+  }
   if (size === 1 && (b.wall || b.gate)) {   // peça de muralha em obra: só a base subindo
     floor(x + 0.1, y + 0.1, 0.8, 0.8, 'rgba(120,92,58,.6)');
     box(x + 0.3, y + 0.3, 0.4, 0.4, 3 + 9 * b.progress, SCAFFOLD);
@@ -2007,20 +2018,21 @@ function drawDamage(b, lvl, boxes) {
   const { x, y, size } = b, z = cam.zoom, era = eraOf(b), s0 = (b.id != null ? b.id : x * 31 + y) * 1.7;
   const wall = mainWall(b, boxes), top = topOf(b, era);
   const [X, Y, W, D, h, B] = wall || [x + size * 0.27, y + size * 0.27, size * 0.46, size * 0.46, 0, 0];   // sem parede (tenda): o meio do lote
-  const x0 = X, y0 = Y, x1 = X + W, y1 = Y + D;
-  if (wall) cracks(b, lvl, x0, y0, x1, y1, B, h, s0);
+  const x0 = X, y0 = Y, x1 = X + W, y1 = Y + D, old = b.look === 'caixas';
+  if (!old) drawDamageArt(b, era, lvl, wall, stony(era, b.type));
+  else if (wall) cracks(b, lvl, x0, y0, x1, y1, B, h, s0);
   // entulho no pé das paredes da frente
   const mats = rubbleMats(era, b.type), m = (lvl === 1 ? 2 : 4) + (lvl === 2 ? size : 0);
   const fy = y + size - 0.1, fx = x + size - 0.1;   // na beira do lote: telhado com beiral cobriria o pé da parede
-  rubble(x0 + 0.05, fy, x1 - 0.05, fy, m, mats, s0 + 21, lvl === 1 ? 2.5 : 4);
-  rubble(fx, y0 + 0.05, fx, y1 - 0.05, m, mats, s0 + 37, lvl === 1 ? 2.5 : 4);
+  if (old) rubble(x0 + 0.05, fy, x1 - 0.05, fy, m, mats, s0 + 21, lvl === 1 ? 2.5 : 4);
+  if (old) rubble(fx, y0 + 0.05, fx, y1 - 0.05, m, mats, s0 + 37, lvl === 1 ? 2.5 : 4);
   if (lvl === 2 && !b.ghost && !b.wall && !b.gate) {
     // pontos de tela já calculados aqui: o cache repete as partes animadas no lugar gravado
     const w = Math.min(W, D), smoke = stony(era, b.type), n = smoke ? 1 + (w > 1.5) : 1 + Math.min(Math.round(w), 3), pts = [];
     // fogo: no telhado do prédio; fumaça: sai do alto da parede ferida (pedra não queima)
     const roofTop = Math.max(B + h, ...boxes.map(q => q[5] + q[4]));   // alto da última caixa (parapeito, máquina)
     for (let k = 0; k < n; k++) pts.push(smoke ? lift(X + W * (0.3 + 0.4 * k), Y + D * (0.7 - 0.4 * k), roofTop + 2)
-      : roofPoint(x + size / 2, y + size / 2, B + h, Math.max(top, B + h + 4), w, 0.15 + 0.5 * rnd(s0 + k * 2.3), k % 2 ? 1 : -1));
+      : roofPoint(old || !wall ? x + size / 2 : X + W / 2, old || !wall ? y + size / 2 : Y + D / 2, B + h, Math.max(top, B + h + 4), w, 0.15 + 0.5 * rnd(s0 + k * 2.3), k % 2 ? 1 : -1));
     animated(smoke ? smokeAt : flamesAt, pts, w);
   }
 }
@@ -2062,12 +2074,12 @@ function roofPoint(cx, cy, eave, top, w, f, sgn) {
 function flamesAt(pts, w) {
   const z = cam.zoom, t = G.time;
   pts.forEach(([fx, fy], k) => {
-    const w2 = (3.5 + w * 1.5) * z, hg = (10 + w * 4 + Math.sin(t * 11 + k * 1.7) * 3) * z, sway = Math.sin(t * 7 + k) * 1.5 * z;
+    const v = k % 2 ? 0.72 : 1.15, w2 = (4 + w * 1.6) * z * v, hg = (12 + w * 5 + Math.sin(t * 11 + k * 1.7) * 2) * z * v, sway = Math.sin(t * 7 + k) * 1.5 * z;
     puffs(fx, fy - hg, 3, 'rgba(60,52,46,', 0.35, t * 0.5 + k * 0.37, w);
-    for (const [c, f] of [['#c4401c', 1], ['#ff8a2a', 0.7], ['#ffd36a', 0.4]]) {
-      ctx.fillStyle = c; ctx.beginPath();
-      ctx.moveTo(fx - w2 * f, fy); ctx.quadraticCurveTo(fx - w2 * f * 0.6, fy - hg * f * 0.6, fx + sway, fy - hg * f);
-      ctx.quadraticCurveTo(fx + w2 * f * 0.6, fy - hg * f * 0.6, fx + w2 * f, fy); ctx.fill();
+    for (const [c, f, o] of [['#c93f1a', 1, 0], ['#ff8f2c', 0.7, 1.3], ['#ffdf78', 0.4, 2.2]]) for (const d of [-1, 1, 0]) {   // três línguas em cada cor, tremendo fora de compasso
+      const H = hg * f * (d ? 0.62 : 1) * (1 + Math.sin(t * 7 + d * 2 + o + k) * 0.14), q = fx + d * w2 * 0.62 * f, r = w2 * 0.62 * f, l = sway * (0.6 + 0.4 * d);
+      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(q - r, fy); ctx.bezierCurveTo(q - r * 1.35, fy - H * 0.5, q - r * 0.2 + l, fy - H * 0.55, q + l, fy - H);
+      ctx.bezierCurveTo(q + r * 0.45 + l, fy - H * 0.55, q + r * 1.4, fy - H * 0.45, q + r, fy); ctx.quadraticCurveTo(q, fy + r * 0.7, q - r, fy); ctx.fill();
     }
   });
 }
@@ -2080,19 +2092,24 @@ function puffs(x, y, n, rgba, a, t, size, rise = 34) {
   const z = cam.zoom;
   for (let j = 0; j < n; j++) {
     const p = (t + j / n) % 1, r = (3 + size * 1.5 + 8 * p) * z;
-    ellipse(x + 8 * z * p * p, y - rise * z * p, r, r * 0.85, rgba + (a * Math.min(1, p * 4) * (1 - p)).toFixed(3) + ')');   // nasce transparente
+    const cx = x + (8 * p * p + Math.sin(j * 2.4 + p * 4) * 2.5) * z, cy = y - rise * z * p, al = a * Math.min(1, p * 4) * (1 - p), g = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.3, r * 0.1, cx, cy, r * 1.25);   // nasce transparente, sem borda dura
+    g.addColorStop(0, rgba + al.toFixed(3) + ')'); g.addColorStop(0.55, rgba + (al * 0.75).toFixed(3) + ')'); g.addColorStop(1, rgba + '0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r * 1.25, 0, 6.2832); ctx.fill();
   }
 }
 
 // Ruína: chão escuro, tocos de parede e entulho; some aos poucos nos 2 s finais
-// Fora da poeira e do sumiço, o entulho é parado: vai para o cache como um prédio
 export function drawRuin(f) {
-  const left = f.duration - f.t;
-  if (style.cache && f.t >= 0.8 && left >= 2) return drawCached(f, 'ruin', worldToScreen(f.x, f.y), [f.size * 32 + 6, 60 + f.size * 25, f.size * 32 + 6, f.size * 32 + 6], () => ruinBody(f, 1));
-  ruinBody(f, left < 2 ? Math.max(0, left / 2) : 1);
+  const left = f.duration - f.t, alpha = left < 2 ? Math.max(0, left / 2) : 1, m = f.size * 32 + 6;
+  if (f.look === 'caixas') ruinBody(f, alpha);
+  else {
+    ctx.save(); ctx.globalAlpha = alpha;   // some como uma imagem só, sem as peças aparecerem umas por dentro das outras
+    drawCached(f, 'ruin', worldToScreen(f.x, f.y), [m, 60, m, m], () => { style.seed = seedOf(f.seed || f.x * 31 + f.y); drawRuinArt(f, f.era || 1); });
+    ctx.restore();
+  }
   if (f.t < 0.8) {   // poeira da queda
     const k = f.t / 0.8, z = cam.zoom, [px, py] = worldToScreen(f.x + f.size / 2, f.y + f.size / 2);
-    ellipse(px, py - 20 * z * k, 40 * z * (0.5 + k), 20 * z * (0.5 + k), `rgba(90,80,70,${0.6 * (1 - k)})`);
+    for (const [dx, dy, r] of [[-0.5, 0.1, 0.7], [0.5, 0, 0.75], [0, -0.35, 0.85], [0.1, 0.3, 0.6]]) ellipse(px + dx * 44 * z * (0.5 + k), py + (dy * 22 - 16 * k) * z, 34 * r * z * (0.5 + k), 22 * r * z * (0.5 + k), `rgba(150,132,108,${0.42 * (1 - k)})`);
   }
 }
 function ruinBody(f, alpha) {
