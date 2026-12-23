@@ -233,11 +233,11 @@ function vault(a, u0, u1, lo, hi, top, rise, reach) {
   const d = Math.min(lo ? a - u0 : 9, hi ? u1 - a : 9), t = Math.max(0, 1 - Math.max(0, d) / reach);
   return top - rise * (1 - Math.sqrt(1 - t * t));
 }
-function planks(M, h, c, split, era) {
+function planks(M, h, c, split, era, bands = [0.24, 0.68]) {
   shape([M(0, 0), M(M.len, 0), M(M.len, h), M(0, h)], wash(M.side === 'L' ? 'x' : 'y', M(M.len, h), h, c, lit(M.side)), () => {
     for (let s = 0; s < M.len; s += 3.4) pen([M(s, 0), M(s, h)], 'rgba(36,20,12,.5)', 0.7);
-    for (const q of [0.24, 0.68]) { pen([M(0, h * q), M(M.len, h * q)], era >= 3 ? '#3c3a42' : tone(c, 0.66), era >= 3 ? 1.6 : 2.4); }
-    if (split != null) { pen([M(split, 0), M(split, h)], '#24140c', 1.2); for (const o of [-2.4, 2.4]) oval(...M(split + o, h * 0.46), 1.1, 1.1, era >= 5 ? GOLD : '#c9ccd4', 0.8); }
+    for (const q of bands) { pen([M(0, h * q), M(M.len, h * q)], era >= 3 ? '#3c3a42' : tone(c, 0.66), era >= 3 ? 1.6 : 2.4); }
+    if (split != null) { pen([M(split, 0), M(split, h)], '#24140c', 1.2); for (const o of [-2.4, 2.4]) oval(...M(split + o, h * 0.54), 1.1, 1.1, era >= 5 ? GOLD : '#c9ccd4', 0.8); }
   }, 0);
   pen([M(0, 0), M(M.len, 0)], OUT, 1.2);
 }
@@ -291,21 +291,57 @@ function stoneGate({ b, era, Q, ax, open, lo, hi, wide, mid, slope, lvl, team, d
   if (mid && era < 4 && !rising) pennant(Q(0, 0, h), 15, 14, team, dark, false, clock);
   if (lvl && (hi || lo)) crack(ax, hi ? u1 + w * 0.45 : u0 - w * 0.5, h, PT, lvl);
 }
+// Portão com telhado (Era III+): batentes quadrados, verga e mãos-francesas num quadro só, no mesmo
+// plano; a folha encaixa dentro dele e as ferragens seguem da folha para o batente
+function frame({ era, Q, ax, open, lo, hi, wide, mid, c, H1, u0, u1, swing }) {
+  const w = wide ? 0.095 : 0.08, F = 0.09, IN = 0.045, k = lit(SIDE[ax]), k2 = lit(OTHER[ax]), wood = tone(c, 1.06), base = 5, st = stoneFor(era);
+  const A = lo ? u0 + w : -0.5 - EPS, B = hi ? u1 - w : 0.5 + EPS, top = H1 - 3.4, straps = [top * 0.4, top * 0.72], strap = era >= 4 ? '#5b606c' : '#3c3a42';
+  const slab = (a0, a1, d, h0, h1, col, lw = 1.3) => {   // bloco reto: lado, topo e frente
+    shape([Q(a1, d, h0), Q(a1, -d, h0), Q(a1, -d, h1), Q(a1, d, h1)], tone(col, k2), null, lw);
+    shape([Q(a0, d, h1), Q(a1, d, h1), Q(a1, -d, h1), Q(a0, -d, h1)], tone(col, 1.12), null, lw);
+    shape([Q(a0, d, h0), Q(a1, d, h0), Q(a1, d, h1), Q(a0, d, h1)], tone(col, k), null, lw);
+  };
+  const jamb = (a, first) => {
+    if (first) footing(ax, -0.5, a, era); else footing(ax, a, 0.5 + EPS, era);   // o soco da paliçada chega até o batente
+    slab(a - w - 0.025, a + w + 0.025, F + 0.04, 0, base, st);
+    slab(a - w, a + w, F, base, H1, wood);
+    if (near) { const M = frontOf(ax, a - w, a + w, F); pen([M(M.len * 0.38, base + 1), M(M.len * 0.38, H1 - 1)], tone(c, 0.8), 0.6); }
+    for (const h of straps) if (h > base) { const e = a + w; pen([Q(a - w + 0.01, F, h), Q(e, F, h), Q(e, 0, h)], strap, 1.7); }
+  };
+  if (open) { if (lo) swing(A + 0.03); if (hi) swing(B + 0.02); }
+  shape([Q(A, F, 0), Q(B, F, 0), Q(B, -F, 0), Q(A, -F, 0)], tone(st, 0.9), null, 0); pen([Q(A, F, 0), Q(B, F, 0)], OUT, 1);   // soleira
+  if (lo) jamb(u0, true);
+  if (!open) {
+    planks(frontOf(ax, A, B, IN), top, tone(c, 0.92), mid ? (0 - A) * EDGE_PX : null, era, [0.4, 0.72]);
+    shape([Q(A, IN, top), Q(B, IN, top), Q(B, IN, top - 3), Q(A, IN, top - 3)], 'rgba(24,14,10,.3)', null, 0);   // sombra da verga na folha
+    if (lo) shape([Q(A, IN, 0), Q(A + 0.045, IN, 0), Q(A + 0.045, IN, top), Q(A, IN, top)], 'rgba(24,14,10,.25)', null, 0);
+  }
+  if (hi) jamb(u1, false);
+  // verga de batente a batente e uma mão-francesa em cada canto
+  const a0 = lo ? u0 - w : A, a1 = hi ? u1 + w : B;
+  shape([Q(a0, F, top), Q(a1, F, top), Q(a1, F, H1), Q(a0, F, H1)], tone(c, 0.98 * k), null, 0);
+  pen([Q(a0, F, top), Q(a1, F, top)], OUT, 1.1); if (lo) pen([Q(a0, F, top), Q(a0, F, H1)], OUT, 1.1); if (hi) pen([Q(a1, F, top), Q(a1, F, H1)], OUT, 1.1);
+  const r = wide ? 0.2 : 0.11, y = wide ? 7 : 4.6;
+  if (lo) beam([Q(A, F, top - y), Q(A + r, F, top + 0.6)], 2, wood);
+  if (hi) beam([Q(B, F, top - y), Q(B - r, F, top + 0.6)], 2, wood);
+}
 function woodGate({ era, Q, ax, open, lo, hi, wide, mid, lvl, team, dark, clock }) {
-  const c = WOODS[era], iron = era >= 4, base = era >= 3 ? 5 : 0, roofed = era >= 3, H1 = roofed ? (wide ? 25 : 23.5) : wide ? 22 : 20, r = wide ? 4.6 : 4.1, pa = wide ? 0.36 : 0.37;
+  const c = WOODS[era], iron = era >= 4, base = era >= 3 ? 5 : 0, roofed = era >= 3, H1 = roofed ? (wide ? 25 : 23.5) : wide ? 22 : 20, r = wide ? 4.6 : 4.1, pa = roofed ? (wide ? 0.355 : 0.37) : wide ? 0.36 : 0.37;
   const u0 = lo ? -pa : -0.5, u1 = hi ? pa : 0.5, A = lo ? u0 : -0.5 - EPS, B = hi ? u1 : 0.5 + EPS, leaf = H1 - (roofed ? 3 : 2);
   const post = a => corner(Q, a, era, base, roofed ? H1 + 1 : H1 + 9, r, era === 1 ? [10.5, H1 - 0.5] : iron ? [base + 4.5, base + 11] : [], ax === 'x' ? [a, 0] : [0, a], roofed);
   const swing = a => {   // folha aberta para dentro
     const l = wide ? 0.44 : 0.34, pts = [Q(a, 0, 0.5), Q(a, -l, 0.5), Q(a, -l, leaf), Q(a, 0, leaf)];
     shape(pts, tone(c, lit(OTHER[ax]) * 0.9), () => { for (let i = 1; i < 4; i++) pen([Q(a, -l * i / 4, 0), Q(a, -l * i / 4, leaf)], 'rgba(36,20,12,.5)', 0.7); for (const q of [0.24, 0.72]) pen([Q(a, 0, leaf * q), Q(a, -l, leaf * q)], era >= 3 ? '#3c3a42' : tone(c, 0.6), 1.7); }, 1.6);
   };
-  if (open) { if (lo) swing(u0 + 0.05); if (hi) swing(u1 + 0.03); }
-  if (roofed) shape([Q(lo ? -0.44 : A, 0.09), Q(hi ? 0.44 : B, 0.09), Q(hi ? 0.44 : B, -0.09), Q(lo ? -0.44 : A, -0.09)], tone(stoneFor(era), 0.92), null, 0);   // soleira
-  else contact(Q, lo ? -0.5 : A, hi ? 0.5 : B);
-  // folhas e verga entre os mourões: eles vêm depois e cobrem as pontas dos dois lados
-  if (!open) planks(frontOf(ax, A, B, 0), leaf, tone(c, 0.96), mid ? (0 - A) * EDGE_PX : null, era);
-  rail(Q, A, B, 0, H1, 3.8, tone(c, 0.8));
-  if (lo) post(u0); if (hi) post(u1);
+  if (roofed) frame({ era, Q, ax, open, lo, hi, wide, mid, c, H1, u0, u1, swing });
+  else {
+    if (open) { if (lo) swing(u0 + 0.05); if (hi) swing(u1 + 0.03); }
+    contact(Q, lo ? -0.5 : A, hi ? 0.5 : B);
+    // folhas e verga entre os mourões: eles vêm depois e cobrem as pontas dos dois lados
+    if (!open) planks(frontOf(ax, A, B, 0), leaf, tone(c, 0.96), mid ? (0 - A) * EDGE_PX : null, era);
+    rail(Q, A, B, 0, H1, 3.8, tone(c, 0.8));
+    if (lo) post(u0); if (hi) post(u1);
+  }
   if (roofed) {   // telhadinho ao longo da verga
     const rc = era === 3 ? TILE : SLATE, a0 = lo ? -0.5 : -0.5 - EPS, a1 = hi ? 0.5 : 0.5 + EPS, y0 = H1 + 2.4, y1 = H1 + 12, d = 0.24, S = (a, v) => Q(a, d * (1 - v), lerp(y0, y1, v) - Math.sin(v * Math.PI) * 0.9);
     if (hi) shape([Q(a1 - 0.03, d - 0.04, y0), Q(a1 - 0.03, -d + 0.04, y0), Q(a1 - 0.03, 0, y1 - 1)], tone(c, 0.7), null, 1.2);
