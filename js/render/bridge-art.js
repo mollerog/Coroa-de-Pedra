@@ -11,7 +11,7 @@ import { ctx, setContext } from './draw.js';
 import { rng, seedOf } from './materials.js';
 import { OUT, GRAY, lerp, shape, pen, beam, oval, tone, trace, round } from './build-kit.js';
 
-const WOOD = '#a9794a', DARKWOOD = '#7b5232', RAIL = 9.5, DEEP = 11, BODY = 0.13, FOOT = 0.175;   // BODY e FOOT: meia largura do pilarete e do soco (casas)
+const WOOD = '#a9794a', DARKWOOD = '#7b5232', RAIL = 9.5, BODY = 0.13, FOOT = 0.175;   // BODY e FOOT: meia largura do pilarete e do soco (casas)
 
 // Devolve uma ponte por grupo de casas: centro, direção, comprimento e largura
 export function findBridges(tile, N, skip) {
@@ -50,8 +50,8 @@ export function drawBridge(g, toG, b, far) {
 // Casas das cabeceiras: o chão mostra areia ali, para nenhum pilarete ficar dentro d'água
 export const banks = b => [-1, 1].flatMap(s => [[-0.1, 1], [-0.1, 0.5], [-0.1, 0], [0.4, 0.55], [0.4, 0]].flatMap(([e, t]) => [t, -t].map(c =>
   [b.x + b.u[0] * (b.L + e) * s + b.v[0] * b.B * c, b.y + b.u[1] * (b.L + e) * s + b.v[1] * b.B * c])));
-// Onde o pé de cada pilarete toca o chão (DEEP px abaixo do tabuado)
-export const feet = b => [-1, 1].flatMap(s => [-1, 1].map(c => [b.x + b.u[0] * (b.L - FOOT) * s + b.v[0] * b.B * c + DEEP / 32, b.y + b.u[1] * (b.L - FOOT) * s + b.v[1] * b.B * c + DEEP / 32]));
+// Onde o pé de cada pilarete toca o chão (um pouco para a frente, que é o lado que se vê)
+export const feet = b => [-1, 1].flatMap(s => [-1, 1].map(c => [b.x + b.u[0] * (b.L - FOOT) * s + b.v[0] * b.B * c + 0.12, b.y + b.u[1] * (b.L - FOOT) * s + b.v[1] * b.B * c + 0.12]));
 // O ponto (x, y) do mundo está debaixo do tabuado?
 export const underBridge = (b, x, y) => Math.abs((x - b.x) * b.u[0] + (y - b.y) * b.u[1]) < b.L && Math.abs((x - b.x) * b.v[0] + (y - b.y) * b.v[1]) < b.B + 0.1;
 // Retângulo que a ponte ocupa na imagem do chão
@@ -71,7 +71,7 @@ function paint(b, toG, far) {
   // terra pisada nas duas entradas, sem borda dura
   for (const s of [-1, 1]) { const [x, y] = Q(s * (L + 0.1), 0), r = B * 38; entrance(x, y, r); }
   // sombra na água e pilares de pedra
-  const drop = c => edge(c, 0).map(([x, y], i) => { const k = 1 - Math.abs(i / 8 - 1) ** 5; return [x + 5 * k, y + 10 * k]; });
+  const drop = c => edge(c, 0).map(([x, y], i) => { const k = 1 - (i / 8 - 1) ** 2; return [x + 5 * k, y + 10 * k]; });
   trace([...drop(-B), ...drop(B).reverse()]); ctx.fillStyle = 'rgba(14,30,46,.34)'; ctx.fill();
   const piers = Math.max(1, Math.round(wet * 2 / 2.3));
   for (let i = 0; i < piers; i++) {
@@ -87,12 +87,11 @@ function paint(b, toG, far) {
       }, 2);
     }
   }
-  // alicerce dos pilaretes: antes do tabuado, para o do fundo sumir atrás dele
-  const E = L - FOOT;
-  for (const c of [-B, B]) for (const s of [-1, 1]) footing(Q(s * E, c), u, v, R, far);
   // viga da frente e tabuado
-  const near = edge(B, 0), low = edge(B, -5.5).reverse();
-  shape([...near, ...low], tone(DARKWOOD, 0.82), () => { if (!far) pen(edge(B, -1.8), 'rgba(255,226,176,.22)', 0.9); }, 2);
+  // a viga afina até sumir nas cabeceiras: ali o tabuado encosta no chão, na mesma altura do pé dos pilaretes
+  const E = L - FOOT, sag = k => Array.from({ length: 33 }, (_, i) => { const a = lerp(-L, L, i / 32), t = Math.min(1, Math.max(0, (E - Math.abs(a)) / 0.9)); return Q(a, B, -5.5 * k * t * (2 - t)); });
+  const near = edge(B, 0), low = sag(1).reverse();
+  shape([...near, ...low], tone(DARKWOOD, 0.82), () => { if (!far) pen(sag(0.33), 'rgba(255,226,176,.22)', 0.9); }, 2);
   shape([...edge(-B, 0), ...near.slice().reverse()], WOOD, () => {
     for (let i = 0; i < n; i++) {
       const a0 = at(i), a1 = at(i + 1), p = [Q(a0, -B), Q(a1, -B), Q(a1, B), Q(a0, B)], k = 0.9 + R() * 0.24;
@@ -105,11 +104,12 @@ function paint(b, toG, far) {
     pen(edge(-B + 0.05, 0), 'rgba(30,18,12,.3)', 4);
   }, 2);
 
-  // corrimão e pilaretes, do fundo para a frente. O pilarete segue a direção da ponte, fecha a ponta da viga e do
+  for (const c of [-B, B]) for (const s of [-1, 1]) cast(Q(s * E, c), u, v);
+  // corrimão e pilaretes, do fundo para a frente. O pilarete segue a direção da ponte, nasce no chão ao lado do
   // tabuado, e o corrimão termina na FACE dele (nunca no meio)
   const F = E - BODY, posts = Math.max(2, Math.round(F * 2 / 0.95)), items = [];
   for (const c of [-B, B]) {
-    for (const s of [-1, 1]) { const q = Q(s * E, c); items.push([q[1], () => pillar(q, u, v, far, c > 0 ? -6 : 0)]); }
+    for (const s of [-1, 1]) { const q = Q(s * E, c); items.push([q[1], () => pillar(q, u, v, far)]); }
     for (let i = 0; i < posts; i++) {
       const a = lerp(-F, F, i / posts), a1 = lerp(-F, F, (i + 1) / posts), q = Q(a, c), bar = h => [0, 0.5, 1].map(t => Q(lerp(a, a1, t), c, h));
       if (i) items.push([q[1], () => beam([q, [q[0], q[1] - RAIL]], 2.6, DARKWOOD)]);
@@ -142,17 +142,13 @@ function block([x, y], u, v, far, r, h0, h1, k, joints) {
     pen([top[3], top[0], top[1]], 'rgba(255,250,232,.55)', 0.8);
   }, 2);
 }
-// Pilarete de pedra: soco, corpo e capitel. h0 = até onde o soco desce (o da frente fecha a ponta da viga)
-function pillar(q, u, v, far, h0) {
-  block(q, u, v, far, FOOT, h0, 2.5, 0.92); block(q, u, v, far, BODY, 2.5, 14.5, 1, [6.5, 10.5]); block(q, u, v, far, FOOT, 14.5, 17.5, 1.05);
+// Pilarete de pedra: soco (nasce no chão, h = 0), corpo e capitel
+function pillar(q, u, v, far) {
+  block(q, u, v, far, FOOT, 0, 4, 0.92); block(q, u, v, far, BODY, 4, 16, 1, [8, 12]); block(q, u, v, far, FOOT, 16, 19, 1.05);
 }
-// Alicerce: o pilarete não flutua. Sombra colada no pé e pedras soltas em volta; a margem avança até ali (`feet`)
-function footing(q, u, v, R, far) {
-  const x = q[0], y = q[1] + DEEP;
-  oval(x + 3, y + 1.5, 15, 6.2, 'rgba(40,28,20,.4)');
-  block(q, u, v, far, FOOT + 0.035, -DEEP, 0.5, 0.8, [-5.5]);
-  for (const [a, b, r] of [[-10.5, 1.5, 3.6], [-4.5, 5.4, 3], [4.5, 5.6, 3.7], [11, 2, 3.2]]) {
-    const X = x + a + R() - 0.5, Y = y + b, k = 0.86 + R() * 0.2, w = r * 1.15;
-    shape([[X - w, Y + r * 0.3], [X - w * 0.7, Y - r * 0.6], [X + w * 0.1, Y - r * 0.95], [X + w * 0.85, Y - r * 0.45], [X + w, Y + r * 0.35], [X, Y + r * 0.7]], tone(GRAY, k * 0.84), () => shape([[X - w, Y + r * 0.2], [X - w * 0.7, Y - r * 0.7], [X + w * 0.1, Y - r], [X + w * 0.2, Y - r * 0.1], [X - w * 0.2, Y + r * 0.5]], tone(GRAY, k * 1.12), null, 0), 1.6);
-  }
+// Sombra do pilarete deitada no chão, para a direita, saindo colada do pé
+function cast([x, y], u, v) {
+  const w = (Math.abs(u[0] - u[1]) + Math.abs(v[0] - v[1])) * FOOT * 32, h = (Math.abs(u[0] + u[1]) + Math.abs(v[0] + v[1])) * FOOT * 16;   // meia largura e meia altura do pé na tela
+  oval(x, y + 1, w + 2.5, h + 1.8, 'rgba(40,28,20,.3)');
+  oval(x + 7, y + 2.5, w + 6, h + 1, 'rgba(40,28,20,.2)');
 }
