@@ -16,7 +16,7 @@ import { bale, boardOf, crest, dress, gableOf, glassOf, wallOf } from './army-ar
 
 const FOLD = [[0.75, 1.75], [1.65, 1.6], [2.4, 1.95], [1.25, 2.2], [0.6, 2.45], [2.0, 2.4], [1.45, 2.58], [2.5, 1.5]];
 const PEN = [[3.7, 2.3], [1.5, 2.6], [2.75, 3.1], [1.45, 4.0], [3.85, 3.85]];
-const DEN = [[2.55, 2.15], [1.0, 2.5], [2.0, 3.1], [3.2, 3.1]];
+const DEN = [[2.55, 2.15], [1.4, 2.42], [2.0, 3.1], [3.2, 3.1]];
 const herd = (b, slots) => (b.pen || []).map((t, i) => [t, i, ...slots[i % slots.length]]).sort((p, q) => p[2] + p[3] - q[2] - q[3]).forEach(([t, i, u, v]) => drawPenned(t, b.team, i, ...worldToScreen(b.x + u, b.y + v)));
 const layers = (b, slots, back, fore) => { scene(b, () => back(kit(b))); herd(b, slots); scene(b, () => fore(kit(b))); };
 export const drawFoldArt = (b, era) => layers(b, FOLD, o => fold(o, era), () => foldYard(era, true));
@@ -214,8 +214,8 @@ function beasts(o, era) {
   (era === 5 ? palaceDen : stoneDen)(o, S);
   // poste com corrente e a carne
   stump(-0.3, -0.12, 13, 3.8, '#7a5334'); { const a = P(-0.26, -0.04, 9), c = P(-0.62, 0.3, 0), m = [(a[0] + c[0]) / 2, c[1] - 1]; ctx.setLineDash([2, 1.4]); pen([a, m, c], '#6d737c', 1.5); ctx.setLineDash([]); oval(a[0], a[1], 1.6, 1.6, '#8b919b', 0.9); }
-  trough(0.8, -0.5, 0.3, 0.5, 5, era === 5 ? S : '#8f6238', '#5a2a22', era === 5);
-  for (const [x, y, c] of [[0.92, -0.36, '#a63a30'], [0.97, -0.18, '#b8493c']]) { const p = P(x, y, 6.4); oval(p[0], p[1], 5, 3.2, c, 1.3); oval(p[0] - 1.4, p[1] - 0.9, 2, 1, '#e28a78'); beam([[p[0] + 4, p[1] - 0.6], [p[0] + 7.4, p[1] - 2.6]], 1.3, '#f1e8d2'); }
+  trough(-1.61, 0.12, 0.3, 0.5, 5, era === 5 ? S : '#8f6238', '#5a2a22', era === 5);
+  for (const [x, y, c] of [[-1.49, 0.26, '#a63a30'], [-1.44, 0.44, '#b8493c']]) { const p = P(x, y, 6.4); oval(p[0], p[1], 5, 3.2, c, 1.3); oval(p[0] - 1.4, p[1] - 0.9, 2, 1, '#e28a78'); beam([[p[0] + 4, p[1] - 0.6], [p[0] + 7.4, p[1] - 2.6]], 1.3, '#f1e8d2'); }
 }
 // Jaula: arco gradeado com um par de olhos no escuro
 function cage(M, s, w, h, S, trim, eyes) {
