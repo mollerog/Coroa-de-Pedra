@@ -159,7 +159,7 @@ function target(x, y, n, team) {
   for (const [u, v] of [[0.04, 1.5], [-0.09, -2.2], [0.1, -3.6]].slice(0, n)) { const a = P(x + u, y + 0.07, h + v), c = P(x + u, y + 0.3, h + v + 2.6); pen([a, c], OUT, 1.9); pen([a, c], '#c99a5c', 0.9); oval(c[0], c[1], 1.3, 1.1, '#f3ead2', 0.8); }
 }
 // Fardos de feno
-function bale(x, y, w, d, h, t = 7) {
+export function bale(x, y, w, d, h, t = 7) {
   for (const M of [face('R', y, y + d, x + w), face('L', x, x + w, y + d)]) wallFace(M, h, h + t, '#d9b25c', () => { if (near) for (let s = 1.5; s < M.len; s += 2.2) { const q = h + 1 + R() * (t - 3); pen([M(s, q), M(s + 1.6, q + 1)], 'rgba(120,80,24,.55)', 0.7); } for (const k of [0.28, 0.72]) pen([M(M.len * k, h), M(M.len * k, h + t)], '#8a5a2c', 1); }, 1.5);
   shape([P(x, y, h + t), P(x + w, y, h + t), P(x + w, y + d, h + t), P(x, y + d, h + t)], '#ecca78', () => { for (const k of [0.28, 0.72]) pen([P(x + w * k, y, h + t), P(x + w * k, y + d, h + t)], '#8a5a2c', 1); }, 1.5);
 }

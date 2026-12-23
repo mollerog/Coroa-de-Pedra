@@ -285,24 +285,29 @@ const ANTIGOS = [
   { tipo: 'temple', look: 'caixas', nome: 'Templo de blocos', versao: 'até a v0.110.0' },
   { tipo: 'dock', look: 'caixas', nome: 'Doca de blocos', versao: 'até a v0.111.0' },
   { tipo: 'outpost', look: 'caixas', nome: 'Posto avançado de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'fold', look: 'caixas', nome: 'Aprisco de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'corral', look: 'caixas', nome: 'Cercado de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'beasthouse', look: 'caixas', nome: 'Casa das Feras de blocos', versao: 'até a v0.111.0' },
   { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
 ];
-const D_ANTIGOS = [38, 47];   // fileiras à frente dos prédios: Azul e Vermelho
+// Fileiras à frente dos prédios, em bancos de duas (Azul e Vermelho): cada banco leva só o que cabe na largura do mapa
+const D_ANTIGOS = [36, 52, 68], BANCO = 8;
+const bancos = () => { let i = 0; return D_ANTIGOS.map(d => { const n = Math.floor((106 - d - BANCO) / 3.5) + 1; return ANTIGOS.slice(i, i += n); }); };
 function montarAntigos(era) {
   const c0 = C0 - 12;
-  ANTIGOS.forEach(({ tipo, look, nome, versao, portao }, k) => {
+  bancos().forEach((lista, q) => lista.forEach(({ tipo, look, nome, versao, portao }, k) => {
     if (opcoes.daEra && era < ageOfType(tipo)) return;
-    const s = BUILDINGS[tipo].size, m = (k - (ANTIGOS.length - 1) / 2) * 7;
-    D_ANTIGOS.forEach((d, team) => {
+    const s = BUILDINGS[tipo].size, m = (k - (lista.length - 1) / 2) * 7;
+    [D_ANTIGOS[q], D_ANTIGOS[q] + BANCO].forEach((d, team) => {
       const x = Math.round(c0 + m + d - s / 2), y = Math.round(c0 - m + d - s / 2);
       if (portao) { por(tipo, x - 1, y, team, era, { look }); por(tipo, x + 1, y, team, era, { look }); }   // trecho: peça, portão, peça
       const b = por(portao || tipo, x, y, team, era, { look });
       if (!team) G.showcaseLabels.push({ x: b.x + s + 0.1, y: b.y + s + 0.1, t: nome, t2: versao });
     });
-  });
+  }));
 }
 export function olharAntigos(zoom = view.w < 700 ? 0.7 : 1.1) {
-  const c = C0 - 12 + (D_ANTIGOS[0] + D_ANTIGOS[1]) / 2;
+  const c = C0 - 12 + (D_ANTIGOS[0] + D_ANTIGOS[1] + BANCO) / 2;
   cam.zoom = zoom; cam.x = 0; cam.y = (c + c) * 16;
 }
 // Câmera na seção de recursos
