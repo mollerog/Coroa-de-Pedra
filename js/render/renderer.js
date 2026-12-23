@@ -295,7 +295,7 @@ function drawPlacementGhost() {
     ctx.globalAlpha = 1;
     return;
   }
-  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir, flip: G.flip });
+  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir, flip: G.flip, model: G.placing === 'house' ? (G.homes ? G.homes[0] : 0) % 3 : 0 });
   ctx.globalAlpha = 1;
   // Não dá para construir: o motivo aparece em cima da prévia
   const why = placeProblem(G.placing, gx, gy);

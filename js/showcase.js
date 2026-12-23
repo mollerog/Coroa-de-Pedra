@@ -28,11 +28,11 @@ import { hideOverlay, refreshActions, updateUI } from './ui.js';
 // Colunas da esquerda para a direita na tela. Trechos de muralha/paliçada
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
-  'base', 'camp', 'house', 'farm', 'mill', 'fold', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
+  'base', 'camp', 'house', 'house-b', 'house-c', 'farm', 'mill', 'fold', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
 ];
-const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
+const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace(/-(stone|b|c)$/, '')].size;
 const espelha = c => c !== 'farm';   // fazenda não espelha; muralha e portão não espelham, mas nas fileiras de baixo aparecem virados (eixo y)
 
 // Fileira na horizontal da tela = diagonal (x+1, y-1) do mapa; as fileiras
@@ -53,7 +53,7 @@ const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Parede
 const DANO = ['Inteiro', 'Danificado', 'Muito danificado', 'Ruína'], VIDA = [1, 0.7, 0.35];
 // Era em que cada tipo passa a existir (Base e Casa: I)
 const ageOfType = t => BUILDINGS[t].age || 1;
-const existe = (c, era) => !opcoes.daEra || era >= (c === 'base' || c === 'camp' ? 1 : c.includes(':') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace('-stone', '')));
+const existe = (c, era) => !opcoes.daEra || era >= (c === 'base' || c === 'camp' ? 1 : c.includes(':') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace(/-(stone|b|c)$/, '')));
 
 function por(type, x, y, team, era, extra) {
   const b = addBuilding(type, x, y, team, 1);
@@ -92,6 +92,7 @@ function coluna(c, cx, cy, team, era, flip) {
     if (largo.length) largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: ax, wcx: flip ? fixo : meio, wcy: flip ? meio : fixo }));
     return;
   }
+  if (c.startsWith('house')) return por('house', x, y, team, era, { ...extra, model: c === 'house' ? 0 : c === 'house-b' ? 1 : 2 });   // os 3 modelos
   if (c === 'corral') extra.pen = flip ? ['tameelephant', 'tamecamel', 'tamebuffalo', 'tamecamel', 'tameelephant'] : ['tameelephant', 'tameelephant'];   // em cima com 2 guardados, embaixo cheio
   if (c === 'beasthouse') extra.pen = flip ? ['tamebear', 'tamelion', 'tametiger', 'tamepanther'] : ['tamelion', 'tamepanther'];
   if (c === 'fold') extra.pen = flip ? Array(8).fill('tamegoat') : ['tamesheep', 'tamesheep', 'tamesheep'];   // em cima 3 ovelhas, embaixo cheio de cabras
@@ -310,7 +311,7 @@ function montarAntigos(era) {
     [D_ANTIGOS[q], D_ANTIGOS[q] + BANCO].forEach((d, team) => {
       const x = Math.round(c0 + m + d - s / 2), y = Math.round(c0 - m + d - s / 2);
       if (portao) { por(tipo, x - 1, y, team, era, { look }); por(tipo, x + 1, y, team, era, { look }); }   // trecho: peça, portão, peça
-      const b = por(portao || tipo, x, y, team, era, { look });
+      const b = por(portao || tipo, x, y, team, era, { look, model: 0 });
       if (!team) G.showcaseLabels.push({ x: b.x + s + 0.1, y: b.y + s + 0.1, t: nome, t2: versao });
     });
   }));
@@ -342,7 +343,7 @@ function montarPredios(era) {
 }
 // Ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
 function emRuinas(era) {
-  for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, flip: b.flip, look: b.look, era, t: 1, duration: Infinity });
+  for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, flip: b.flip, look: b.look, model: b.model, era, t: 1, duration: Infinity });
   G.buildings = [];
 }
 

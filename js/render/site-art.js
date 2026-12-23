@@ -21,14 +21,15 @@ const SITE = {
   citadel: [0.55, 0.55, 4.9, 4.9, 32, 'a'], mon_abund: [1, 1, 4, 4, 26, 'a'], mon_guerra: [0.6, 0.6, 4.8, 4.8, 32, 'a'], mon_saber: [1, 1, 4, 4, 32, 'a'],
 };
 const STONY = { stonetower: 1, deepmine: 1, deepquarry: 1, masonry: 1 };
-const planta = b => { const s = b.size, [x, y, w, d, h, form] = SITE[b.type] || [0.25, 0.25, s - 0.5, s - 0.5, 22]; return { x0: x - s / 2, y0: y - s / 2, x1: x + w - s / 2, y1: y + d - s / 2, w, d, h, form, s }; };
+const HOUSES = [SITE.house, [0.26, 0.28, 1.2, 1.28, 21], [0.24, 0.4, 1.46, 1, 21]], siteOf = b => b.type === 'house' ? HOUSES[b.model || 0] : SITE[b.type];   // modelos da Casa
+const planta = b => { const s = b.size, [x, y, w, d, h, form] = siteOf(b) || [0.25, 0.25, s - 0.5, s - 0.5, 22]; return { x0: x - s / 2, y0: y - s / 2, x1: x + w - s / 2, y1: y + d - s / 2, w, d, h, form, s }; };
 const stoneOf = era => era >= 5 ? HONEY : era === 4 ? GRAY : '#a8a093';
 const WOOD = '#a9794a', PALE = '#c69a62', BURNT = '#3c2f2a', CLAY = '#6f5a3c';
 const clamp = v => Math.max(0, Math.min(1, v));
 // Altura do canteiro em px (barra de progresso e sombra)
 export const siteHeight = b => { const p = planta(b); return p.h * clamp((b.progress - 0.12) / 0.6) + 8; };
 export const siteBarH = b => siteHeight(b) + b.size * 15 + (b.progress > 0.74 && !planta(b).form ? Math.min(planta(b).w, planta(b).d) * 14 : 0) + 10;
-export const siteBox = b => { const [x, y, w, d] = SITE[b.type] || [0.25, 0.25, b.size - 0.5, b.size - 0.5]; return [x, y, w, d]; };
+export const siteBox = b => { const [x, y, w, d] = siteOf(b) || [0.25, 0.25, b.size - 0.5, b.size - 0.5]; return [x, y, w, d]; };
 
 // ---------- parede de altura irregular ----------
 // hs = altura de cada trecho, de trás para a frente; t = grossura para dentro. O topo e os degraus

@@ -83,7 +83,7 @@ function drawBody(b) {
 // Assinatura do desenho: tudo que muda a aparência de uma construção
 // pronta. null = não guardar em cache (obra, fazenda, reforço subindo).
 export function buildingSig(b) {
-  if (b.progress < 1 && !b.upgradeFrom && !b.walkable) return ['obra', b.type, b.team, eraOf(b), siteStep(b), b.wall || b.gate ? wallLinks(b).map(Number).join('') + (b.wg ? b.wax + b.wi : '') : '', +mirrored(b), b.look || ''].join('|');
+  if (b.progress < 1 && !b.upgradeFrom && !b.walkable) return ['obra', b.type, b.team, eraOf(b), siteStep(b), b.wall || b.gate ? wallLinks(b).map(Number).join('') + (b.wg ? b.wax + b.wi : '') : '', +mirrored(b), b.look || '', b.model || 0].join('|');
   if (b.progress < 1 || b.walkable || b.upgradeFrom || b.wallH) return null;
   if (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0) return null;
   let sig = b.type + '|' + b.team;
@@ -98,6 +98,7 @@ export function buildingSig(b) {
   if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
   if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
   if (b.pen) sig += '|n' + (b.pen || []).join();   // guardados à vista no pátio
+  if (b.model) sig += '|h' + b.model;   // modelo da Casa
   if (b.look) sig += '|l' + b.look;   // desenho guardado (Debug vitrine)
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
