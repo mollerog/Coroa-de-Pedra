@@ -11,24 +11,24 @@ import { BOARD, PLANK, barnDoor, door, footing, front, kit, lash, planks, ridge,
 import { ring, roofOf } from './works-art.js';
 import { paving, stoneOf } from './trade-art.js';
 
-const STEEL = '#c9d0d8';
-const ground = era => { if (era === 2) soil(1.5, { fade: 0.8 }); else if (era === 3) soil(1.5, { c: '#8a7a58', fade: 0.8 }); else paving(1.42, era); };
-const glassOf = era => ({ frame: era >= 4 ? tone(stoneOf(era), 1.15) : tone(BEAM, 1.1), glass: era === 5 ? '#3a5fa6' : era === 3 ? '#f2c766' : '#2b3350', cross: era >= 3, tip: era < 4 ? 0.7 : 1.2 });
-const wallOf = era => era === 2 ? PLANK : era === 3 ? PLASTER : stoneOf(era);
-const boardOf = era => era === 2 ? BOARD : era === 5 ? '#8a6b3c' : BEAM;
+export const STEEL = '#c9d0d8';
+export const ground = era => { if (era === 2) soil(1.5, { fade: 0.8 }); else if (era === 3) soil(1.5, { c: '#8a7a58', fade: 0.8 }); else paving(1.42, era); };
+export const glassOf = era => ({ frame: era >= 4 ? tone(stoneOf(era), 1.15) : tone(BEAM, 1.1), glass: era === 5 ? '#3a5fa6' : era === 3 ? '#f2c766' : '#2b3350', cross: era >= 3, tip: era < 4 ? 0.7 : 1.2 });
+export const wallOf = era => era === 2 ? PLANK : era === 3 ? PLASTER : stoneOf(era);
+export const boardOf = era => era === 2 ? BOARD : era === 5 ? '#8a6b3c' : BEAM;
 // Parede da era: tábuas, enxaimel sobre alicerce de pedra ou pedra
-function dress(M, h, era, bays) {
+export function dress(M, h, era, bays) {
   if (era === 2) planks(M, 0, h, 4);
   else if (era === 3) { shape([M(0, 0), M(M.len, 0), M(M.len, 5), M(0, 5)], tone(WARM, lit(M.side)), () => stones(M, 0, M.len, 0, 5, { row: 5, block: 8 }), 1.2); timber(M, 5, h, bays); }
   else { stones(M, 0, M.len, 0, h); if (era === 5) { pen([M(0, 3.4), M(M.len, 3.4)], tone(stoneOf(5), 1.2), 2); pen([M(0, 1.8), M(M.len, 1.8)], 'rgba(60,40,30,.35)', 0.8); } }
 }
 // Oitão da era
-const gableOf = (era, h, H, w, extra) => ({ c: wallOf(era), paint: G => {
+export const gableOf = (era, h, H, w, extra) => ({ c: wallOf(era), paint: G => {
   if (era === 2) for (let s = -w; s <= w; s += 4) pen([G(s, h - 2), G(s, h + H)], 'rgba(44,22,12,.5)', 0.8);
   else if (era === 3) { beam([G(0, h), G(0, h + H)], 1.7, BEAM); for (const d of [-1, 1]) beam([G(d * w * 0.55, h), G(0, h + H * 0.72)], 1.6, BEAM); } else stones(G, -w, w, h, h + H);
   beam([G(-w, h + 0.6), G(w, h + 0.6)], 2.2, era >= 4 ? tone(stoneOf(era), 1.15) : BEAM); extra && extra(G);
 } });
-function crest(rf, era, team, w = 2.4) {
+export function crest(rf, era, team, w = 2.4) {
   if (era === 2) { ridge(rf, team, 3.2); lash(rf); return; }
   ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), w); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.7, era === 4 ? '#c6ccd3' : GOLD);
 }
@@ -37,7 +37,7 @@ function shield(M, s, h, r, team) {
   const o = q => Array.from({ length: 16 }, (_, i) => M(s + Math.cos(i * Math.PI / 8) * q, h + Math.sin(i * Math.PI / 8) * q));
   shape(o(r), '#8a5f3a', null, 1.5); shape(o(r * 0.8), team, () => pen([M(s, h - r), M(s, h + r)], '#f3ead2', r * 0.4), 0.8); const p = M(s, h); oval(p[0], p[1], r * 0.28, r * 0.3, '#d8dde3', 0.9);
 }
-const disc = (x, y, h, r, d = 0) => Array.from({ length: 20 }, (_, i) => P(x + Math.cos(i * Math.PI / 10) * r / EDGE_PX, y + d, h + Math.sin(i * Math.PI / 10) * r));
+export const disc = (x, y, h, r, d = 0) => Array.from({ length: 20 }, (_, i) => P(x + Math.cos(i * Math.PI / 10) * r / EDGE_PX, y + d, h + Math.sin(i * Math.PI / 10) * r));
 
 // ================================================================ QUARTEL
 export const drawBarracksArt = (b, era) => scene(b, () => barracks(kit(b), era));

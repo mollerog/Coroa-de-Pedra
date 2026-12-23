@@ -107,7 +107,7 @@ function hut({ b, team, dark }, x0, x1, y0, y1, era) {
   const H = 13, rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.1, sag: 1, up: 1.4, c: roofOf(era), thick: 2.4, board: era === 5 ? '#8a6b3c' : BEAM, kind: { size: 5, row: 4.2 }, gable: { c: S, paint: G => { stones(G, -16, 16, h, h + H); beam([G(-16, h + 0.6), G(16, h + 0.6)], 1.8, tone(S, 1.15)); } } });
   ridge(rf, tone(roofOf(era), 1.2), 2.2); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.4], 1.5, era === 5 ? GOLD : '#c6ccd3');
 }
-const rope = (a, c, w = 1) => { pen([a, c], OUT, w + 0.8); pen([a, c], '#c9ab76', w * 0.7); };
+export const rope = (a, c, w = 1) => { pen([a, c], OUT, w + 0.8); pen([a, c], '#c9ab76', w * 0.7); };
 
 // ================================================================ POÇO DE OURO
 export const drawDeepMineArt = (b, era) => scene(b, () => deepMine(kit(b), era));
@@ -145,7 +145,7 @@ function bucket(x, y, h, lump) {
 // ================================================================ PEDREIRA PROFUNDA
 export const drawDeepQuarryArt = (b, era) => scene(b, () => quarry(kit(b), era));
 const ROCKY = '#bdb5a5';
-function block(x, y, w, d, h, t, c = '#d8d1c1') {   // bloco talhado
+export function block(x, y, w, d, h, t, c = '#d8d1c1') {   // bloco talhado
   for (const M of [face('R', y, y + d, x + w), face('L', x, x + w, y + d)]) wallFace(M, h, h + t, c, () => { if (near) pen([M(1.4, h + t - 1.6), M(M.len - 1.4, h + t - 1.6)], 'rgba(255,255,255,.35)', 0.8); }, 1.5);
   shape([P(x, y, h + t), P(x + w, y, h + t), P(x + w, y + d, h + t), P(x, y + d, h + t)], tone(c, 1.12), null, 1.5);
 }

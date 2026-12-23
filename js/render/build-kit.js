@@ -372,3 +372,12 @@ function blaze([x, y], k) {
   }
   ctx.restore();
 }
+// Fumaça da chaminé (fora do cache, como a fogueira)
+export function plume(p) { late.push([puffs, toScreen(p)]); }
+function puffs([x, y]) {
+  const z = cam.zoom;
+  for (let i = 0; i < 4; i++) {
+    const t = ((G ? G.time : 0) * 0.45 + i / 4) % 1;
+    ctx.fillStyle = `rgba(222,222,226,${0.5 * (1 - t) * Math.min(1, t * 6)})`; ctx.beginPath(); ctx.arc(x + (Math.sin(t * 5 + i) * 2.4 + t * 5) * z, y - t * 24 * z, (2.6 + t * 4.6) * z, 0, PI * 2); ctx.fill();
+  }
+}

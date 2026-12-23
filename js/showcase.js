@@ -272,6 +272,9 @@ const ANTIGOS = [
   { tipo: 'barracks', look: 'caixas', nome: 'Quartel de blocos', versao: 'até a v0.109.0' },
   { tipo: 'archery', look: 'caixas', nome: 'Campo de arqueiros de blocos', versao: 'até a v0.109.0' },
   { tipo: 'stable', look: 'caixas', nome: 'Estábulo de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'blacksmith', look: 'caixas', nome: 'Ferreiro de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'masonry', look: 'caixas', nome: 'Cantaria de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'siege', look: 'caixas', nome: 'Oficina de cerco de blocos', versao: 'até a v0.110.0' },
   { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
 ];
 const D_ANTIGOS = [38, 47];   // fileiras à frente dos prédios: Azul e Vermelho
