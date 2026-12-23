@@ -13,6 +13,7 @@ import { shade } from './palette.js';
 import { rng } from './materials.js';
 import { treeKind, treeShape, goldStage } from './flora.js';
 import { drawCarcass } from './fauna-art.js';
+import { ART, drawShip } from './ships-art.js';
 import { drawFigure } from './units-art.js';
 
 const SKIN = '#e3b98f';
@@ -568,6 +569,7 @@ export function drawUnit(u) {
     ctx.beginPath(); ctx.moveTo(-2.4, -46); ctx.lineTo(2.4, -46); ctx.lineTo(1.4, -37); ctx.lineTo(-1.4, -37); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, -33.5, 1.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
+  if (ART[u.type]) { ctx.restore(); return drawShip(u, u.era || (G.age ? G.age[u.team] : 1), sx, sy); }   // barcos novos (ships-art.js)
   if (u.type === 'fishboat') { if (u.face < 0) ctx.scale(-1, 1); drawFishBoat(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1)); ctx.restore(); return; }
   const far = cam.zoom < FAR_ZOOM;
   if (UNITS[u.type].ship) {

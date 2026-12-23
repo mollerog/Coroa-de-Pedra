@@ -18,6 +18,7 @@ import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, o
 import { ctx, ellipse, floor as floorBase, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
+import { ART, shipBar } from './ships-art.js';
 import { drawAnimal } from './fauna-art.js';
 import { drawBuilding, drawBuildingCached, drawRuin } from './buildings.js';
 import { siteBarH } from './site-art.js';
@@ -469,7 +470,7 @@ function drawHealthBars(list) {
     const color = e.team ? '#ff5a48' : '#6fdc6a';
     if (e.kind === 'u' && (selected || e.hp < e.maxHp)) {
       const [x, y] = worldToScreen(e.x, e.y);
-      bar(x, y - (DEF[e.type].ship ? 50 : DEF[e.type].barH || 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
+      bar(x, y - (ART[e.type] ? shipBar(e, e.era || G.age[e.team]) : DEF[e.type].ship ? 50 : DEF[e.type].barH || 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
     }
     if (e.kind === 'a' && (selected || e.hp < e.maxHp) && !(ANIMALS[e.type].tame?.beast && G.units.some(u => u.state === 'tame' && u.target === e))) {   // fera em doma tem barra própria (drawTaming)
       const [x, y] = worldToScreen(e.x, e.y);

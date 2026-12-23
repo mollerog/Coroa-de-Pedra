@@ -183,10 +183,12 @@ const UNIDADES = [
 ];
 const repouso = ['em repouso', {}];
 const navega = (nome, vel) => [nome, { walking: true }, passo(vel)];
+// Os redesenhados (ships-art.js) têm 16 direções: `dir` 0 = direita, 4 = de frente para quem olha, 12 = de costas
+const RUMOS = [['descendo', { walking: true, dir: 3 }], ['de frente', { walking: true, dir: 4 }], ['subindo', { walking: true, dir: 13 }], ['de costas', { walking: true, dir: 12 }]];
 const NAVIOS = [
-  ['fishboat', undefined, [repouso, navega('navegando', 7), ['com peixe', { carry: 20, carryType: 'food' }]]],
+  ['fishboat', undefined, [repouso, navega('navegando', 7), ['com peixe', { carry: 20, carryType: 'food' }], ['pescando', { bs: 'fish', carry: 8, carryType: 'food' }], ...RUMOS]],
   ...['galley', 'siegeship', 'transport'].flatMap(tipo => SHIPS[tipo].tiers.map((g, tier) =>
-    [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), ...(tipo === 'transport' ? [] : [['atirando', TIRO]])]])),
+    [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), ...(tipo === 'transport' ? [] : [['atirando', TIRO]]), ...(tipo === 'galley' ? RUMOS : [])]])),
 ];
 // Era em que cada nível de navio ou de tropa que evolui aparece (a era da pesquisa que leva a ele)
 const eraDoNivel = (tipo, tier) => tier ? CITY_TECHS[(SHIPS[tipo] || TROOPS[tipo]).techs[tier - 1]].age : SHIPS[tipo] ? UNITS[tipo].age : eraDaUnidade(tipo);
@@ -238,22 +240,22 @@ function montarPoses(era) {
     return;
   }
   const linhas = mar ? NAVIOS.filter(([t, tier]) => naEra(t === 'fishboat' ? UNITS[t].age : eraDoNivel(t, tier))) : UNIDADES.flatMap(([t, p]) => TROOPS[t] ? TROOPS[t].tiers.map((g, k) => [t, k, p]) : [[t, undefined, p]]).filter(([t, k]) => naEra(eraDoNivel(t, k)));
-  const cols = mar ? 3 : COLS;
-  const cor = por1(linhas.length, mar ? 2.8 : 1.5, mar ? 4 : 2.4, (x, y, tipo, tier, team, [nome, campos, inst]) => {
+  const cols = mar ? 8 : COLS;
+  const cor = por1(linhas.length, mar ? 1.9 : 1.5, mar ? 4 : 2.4, (x, y, tipo, tier, team, [nome, campos, inst]) => {
     const u = addUnit(tipo, x, y, team);
     if (tier !== undefined) u.tier = tier;
     trava(u, { face: team ? -1 : 1, stance: 'none', ...campos }, inst);
-    rotulo(x, y, tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name, nome);
+    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name, nome);
   });
-  linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
+  linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
 }
 // Era da unidade: a dela ou a do prédio que a treina, a que vier depois
 const eraDaUnidade = t => UNITS[t].tamed ? UNITS[t].age : Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
 // Câmera das seções de poses: no computador, os dois lados; no celular, o Azul (ou os animais vivos)
 function olharPoses() {
   const cel = view.w < 700, ys = G.showcaseLabels.map(l => (l.x + l.y) * 16), topo = Math.min(...ys);
-  cam.zoom = cel ? (secao === 'navios' ? 0.8 : 1.1) : { unidades: 1.6, animais: 1.25, navios: 1.1 }[secao];
-  cam.x = cel ? Math.min(...G.showcaseLabels.map(l => (l.x - l.y) * 32)) + (view.w / 2 - 50) / cam.zoom : 0;   // celular: começa na 1ª pose
+  cam.zoom = cel ? (secao === 'navios' ? 0.8 : 1.1) : { unidades: 1.6, animais: 1.25, navios: 0.88 }[secao];
+  cam.x = cel ? Math.min(...G.showcaseLabels.map(l => (l.x - l.y) * 32)) + (view.w / 2 - 50) / cam.zoom : secao === 'navios' ? -300 : 0;   // celular: começa na 1ª pose; navios: o Azul tem mais colunas (as direções)
   cam.y = topo + (view.h / 2 - (cel ? 190 : 150)) / cam.zoom;
 }
 
