@@ -8,7 +8,7 @@
 // =====================================================================
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { ctx } from './draw.js';
-import { BEAM, EDGE_PX, GOLD, GRAY, HONEY, OUT, P, R, SLATE, TILE, beam, cloth, corbels, crown, flat, lathe, lerp, lid, lit, near, oval, pen, pennant, scene, shape, stones, tone, under } from './build-kit.js';
+import { BEAM, EDGE_PX, GOLD, GRAY, HONEY, OUT, P, R, SLATE, TILE, beam, cloth, cone, corbels, crown, flat, lathe, lerp, lid, lit, near, oval, pen, pennant, scene, shape, stones, tone, under, windowAt } from './build-kit.js';
 
 const FIELD = '#aaa294', IRON = '#5b606c', CAPSTONE = '#d6cfbf';
 const stoneFor = era => era >= 5 ? HONEY : era === 4 ? GRAY : FIELD;
@@ -27,9 +27,10 @@ function wash(ax, p, h, c, k) {
 const fillFace = (pts, c, k, paint) => { const ys = pts.map(p => p[1]); shape(pts, flat(c, k, Math.min(...ys), Math.max(...ys)), paint, 0); };
 
 // ---------- pedra ----------
-const T = 0.2, H = 24, TR = 0.3;                        // meia espessura, altura e raio da torrinha
+const T = 0.2, HT = [0, 0, 0, 20, 24, 28], TR = 0.3;                        // meia espessura, altura e raio da torrinha
+const OUTW = 0.05;                                     // quanto o parapeito da Era V avança
 // Lance reto de a0 a a1. open0/open1 = continua na casa vizinha; arc = nasce da curva da torrinha
-function lance(ax, a0, a1, c, { h = H, era, open0, open1, arc, teeth = true, slope = 0, t = T, gap }) {
+function lance(ax, a0, a1, c, { h, era, open0, open1, arc, teeth = true, slope = 0, t = T, gap }) {
   const Q = line(ax), k = lit(SIDE[ax]), k2 = lit(OTHER[ax]), e0 = open0 ? EPS : 0, e1 = open1 ? EPS : 0, A = a0 - e0, B = a1 + e1;
   const from = d => arc ? Math.sqrt(Math.max(0, TR * TR - d * d)) : A;
   // alicerce em rampa: baixo na IV e V, alto e claro com a Alvenaria reforçada
@@ -42,46 +43,80 @@ function lance(ax, a0, a1, c, { h = H, era, open0, open1, arc, teeth = true, slo
     pen([Q(s0, t + out, 0), Q(B, t + out, 0)], OUT, 1.3); pen([Q(from(t), t, foot), Q(B, t, foot)], 'rgba(42,27,19,.55)', 0.8);
   }
   shape(wall, wash(ax, Q(B, t, h), h, c, k), () => {
-    const M = frontOf(ax, arc ? 0 : a0, a1, t); stones(M, arc ? from(t) * EDGE_PX : 0, M.len, foot, h - (era >= 5 ? 4.6 : 0), ROW(era));
-    under(M, 0, M.len + 1, h - (era >= 5 ? 4.6 : 0.4), 3, 0.17);
+    const M = frontOf(ax, arc ? 0 : a0, a1, t); stones(M, arc ? from(t) * EDGE_PX : 0, M.len, foot, h, ROW(era));
+    under(M, 0, M.len + 1, h - (era >= 5 && teeth ? 6.6 : 0.4), 3, 0.17);
   }, 0);
   if (!foot) pen([Q(arc ? 0.265 : A, t, 0), Q(B, t, 0)], OUT, 1.3);
-  if (era >= 5 && teeth) {   // cornija
-    shape([Q(from(t), t + 0.02, h - 4.6), Q(B, t + 0.02, h - 4.6), Q(B, t + 0.02, h), Q(from(t), t + 0.02, h)], tone(c, 1.08 * k), null, 0);
-    pen([Q(from(t), t + 0.02, h - 4.6), Q(B, t + 0.02, h - 4.6)], 'rgba(42,27,19,.6)', 0.9);
+  if (era >= 5 && teeth) {   // parapeito saliente sobre uma fileira de arquinhos (mata-cães)
+    const M = frontOf(ax, a0, a1, t + 0.01), s0 = arc ? from(t) * EDGE_PX : 0, st = M.len / Math.round((a1 - a0) * 6);
+    for (let q = st / 2; q < M.len; q += st) if (q > s0) shape([M(q - st * 0.32, h - 7), M(q - st * 0.32, h - 4), M(q, h - 2.8), M(q + st * 0.32, h - 4), M(q + st * 0.32, h - 7)], 'rgba(28,17,22,.6)', null, 0);
+    shape([Q(from(t), t + OUTW, h - 3.4), Q(B, t + OUTW, h - 3.4), Q(B, t + OUTW, h), Q(from(t), t + OUTW, h)], tone(c, 1.08 * k), null, 0);
+    pen([Q(from(t), t + OUTW, h - 3.4), Q(B, t + OUTW, h - 3.4)], OUT, 1);
   }
   // topo: passadiço
-  const top = []; for (const d of [t, t / 2, 0, -t / 2, -t]) top.push(Q(from(d), d, h));
-  top.push(Q(B, -t, h), Q(B, t, h));
+  const top = []; const tf = era >= 5 && teeth ? t + OUTW : t; for (const d of [tf, t / 2, 0, -t / 2, -t]) top.push(Q(from(d), d, h));
+  top.push(Q(B, -t, h), Q(B, tf, h));
   shape(top, tone(c, 0.93), () => pen([Q(A, 0, h), Q(B, 0, h)], tone(c, 1.06), 4.5), 0);
-  pen([Q(from(-t), -t, h), Q(B, -t, h)], OUT, 1.2); pen([Q(from(t), t, h), Q(B, t, h)], 'rgba(42,27,19,.7)', 0.9);
+  pen([Q(from(-t), -t, h), Q(B, -t, h)], OUT, 1.2); pen([Q(from(t), tf, h), Q(B, tf, h)], 'rgba(42,27,19,.7)', 0.9);
   if (!open1) {   // ponta à vista
     const o = foot ? out : 0, e = [Q(a1, t, h), Q(a1, t, foot), Q(a1, t + o, 0), Q(a1, -t - o, 0), Q(a1, -t, foot), Q(a1, -t, h)];
     fillFace(e, c, k2); pen([...e, e[0]], OUT, 1.1);
   }
   if (!open0 && !arc) pen([Q(a0, t + (foot ? out : 0), 0), Q(a0, t, foot), Q(a0, t, h), Q(a0, -t, h)], OUT, 1.2);
   if (!teeth) return;
-  for (const d0 of [-t, t - 0.1]) for (const m of [-1 / 3, 0, 1 / 3]) if (m - 0.09 >= from(d0 + 0.05) - 0.02 && m + 0.09 <= a1 + 0.01 && !(gap && d0 > 0 && m > 0.2)) merlon(ax, m, d0, h, c, era);
+  if (era === 3) { fence(ax, from(-t), B, -t, h); fence(ax, from(t), B, t + 0.015, h, true); return; }
+  for (const d0 of [-t, tf - 0.1]) for (const m of [-1 / 3, 0, 1 / 3]) if (m - 0.09 >= from(d0 + 0.05) - 0.02 && m + 0.09 <= a1 + 0.01 && !(gap && d0 > 0 && m > 0.2)) merlon(ax, m, d0, h, c, era);
+}
+// Parapeito de tábuas da Era III, preso na pedra por escoras
+function fence(ax, a0, a1, d, h, front) {
+  const Q = line(ax), c = '#8f673f', k = lit(SIDE[ax]), y = h + 6.6;
+  if (front) for (const m of [-1 / 3, 0, 1 / 3]) if (m > a0) beam([Q(m, d - 0.01, h - 4.6), Q(m, d + 0.03, h + 1)], 1.8, tone(c, 0.72));
+  shape([Q(a0, d, h - 0.6), Q(a1, d, h - 0.6), Q(a1, d, y), Q(a0, d, y)], tone(c, (front ? 1 : 0.72) * k), () => {
+    if (near) for (let i = -9; i <= 9; i++) { const m = i / 18; if (m > a0 && m < a1) pen([Q(m, d, h - 0.6), Q(m, d, y)], 'rgba(36,20,12,.5)', 0.7); }
+  }, 0);
+  pen([Q(a0, d, h - 0.6), Q(a1, d, h - 0.6)], OUT, 1);
+  rail(Q, a0, a1, d, y, 1.8, tone(c, 0.82));
 }
 // Ameia: um dente da grade de 3 por casa
 function merlon(ax, m, d0, h, c, era, w = 0.1, mh = 6) {
+  if (era >= 5) return swallow(ax, m, d0, h, c, w, mh + 1.6);
   const Q = line(ax), u = m - w, v = m + w, d1 = d0 + 0.1, y = h + mh, k = lit(SIDE[ax]), k2 = lit(OTHER[ax]);
   shape([Q(v, d1, h), Q(v, d0, h), Q(v, d0, y), Q(v, d1, y)], tone(c, k2 * 0.98), null, 1.5);
   shape([Q(u, d1, h), Q(v, d1, h), Q(v, d1, y - 0.5), Q(m, d1, y + (era === 3 ? 0.8 : 0.3)), Q(u, d1, y - 0.5)], tone(c, k * 1.03), null, 1.5);
   shape([Q(u, d1, y - 0.5), Q(m, d1, y + 0.4), Q(v, d1, y - 0.5), Q(v, d0, y - 0.5), Q(m, d0, y + 0.4), Q(u, d0, y - 0.5)], tone(c, 1.24), null, 1.2);
 }
+// Ameia da Era V: duas pontas com um corte no meio
+function swallow(ax, m, d0, h, c, w, mh) {
+  const Q = line(ax), u = m - w, v = m + w, d1 = d0 + 0.1, y = h + mh, k = lit(SIDE[ax]), k2 = lit(OTHER[ax]), top = [[u, y], [m, y - 3.4], [v, y]];
+  shape([Q(v, d1, h), Q(v, d0, h), Q(v, d0, y), Q(v, d1, y)], tone(c, k2 * 0.98), null, 1.5);
+  shape([...top.map(([a, q]) => Q(a, d1, q)), ...top.map(([a, q]) => Q(a, d0, q)).reverse()], tone(c, 1.24), null, 1.3);
+  shape([Q(u, d1, h), Q(v, d1, h), ...top.map(([a, q]) => Q(a, d1, q)).reverse()], tone(c, k * 1.04), null, 1.4);
+}
 // Torrinha das quinas, cruzamentos e pontas
+// Traço em escadinha: quina atrás de quina pediria uma torre por casa; ali vai só um arredondado na altura da muralha
+function bend(c, era, h, slope, rising) {
+  const r = 0.25, foot = slope ? 5 + slope * 2 : 4;
+  lathe(0, 0, [[0, r + (slope ? 0.1 : era >= 4 ? 0.05 : 0.03)], [foot, r + 0.012], [h, r]], c, M => { stones(M, -M.a, M.a, foot, h, ROW(era)); if (slope) trace2(M, foot); under(M, -M.a, M.a, h, 3, 0.17); });
+  if (rising) return lid(0, 0, r, h, tone(c, 1.12));
+  if (era > 3) return crown(0, 0, r + 0.04, h, era >= 5 ? 7 : 6, c, 7, 0.09);
+  lathe(0, 0, [[h - 0.6, r + 0.02], [h + 6.6, r + 0.02]], '#8f673f', M => { for (let i = -4; i <= 4; i++) pen([M(i * M.a / 4.5, h), M(i * M.a / 4.5, h + 6.6)], 'rgba(36,20,12,.5)', 0.7); }, 1.6);
+  lid(0, 0, r + 0.02, h + 6.6, '#a87c4e', 1.4); lid(0, 0, r - 0.045, h + 6, '#5a3f28', 0.8);
+}
 function turret(c, era, h, slope, rising) {
-  const top = rising ? h + 3 : h + 7, foot = slope ? 5 + slope * 2 : 4, out = slope ? 0.1 : era >= 4 ? 0.05 : 0.03;
+  const top = rising ? h + 3 : h + (era === 3 ? 10 : era === 4 ? 7 : 13), foot = slope ? 5 + slope * 2 : 4, out = slope ? 0.1 : era >= 4 ? 0.05 : 0.03;
   lathe(0, 0, [[0, TR + out], [foot, TR + 0.012], [top - 5, TR], [top, TR + (rising ? 0 : 0.035)]], c, M => {
     stones(M, -M.a, M.a, foot, top - (rising ? 0 : 5), ROW(era));
     if (slope) { trace2(M, foot); }
     if (rising) return;
     pen([-3, -2, -1, 0, 1, 2, 3].map(i => M(i * M.a / 3, top - 5)), 'rgba(42,27,19,.5)', 1);
     if (era >= 4) corbels(M, -M.a * 0.9, M.a * 0.9, top - 0.6, 4.6);
-    for (const s of ['L', 'R']) { const q = M.at(s); beam([M(q, 11), M(q, 18.5)], 1.2, '#17100f'); }
+    const y = era >= 5 ? 17 : 11; for (const s of ['L', 'R']) { const q = M.at(s); if (era === 3) windowAt(M, q, 3, h - 1, h + 5, { frame: '#7a5a38', cross: false }); else beam([M(q, y), M(q, y + 7.5)], 1.2, '#17100f'); }
+    if (era === 3) under(M, -M.a, M.a, top, 4, 0.3);
   });
-  if (rising) lid(0, 0, TR, top, tone(c, 1.12)); else crown(0, 0, TR + 0.035, top, 5.4, c, 9, 0.09);
+  if (rising) lid(0, 0, TR, top, tone(c, 1.12));
+  else if (era === 3) return () => { cone(0, 0, TR + 0.07, top - 1, 17, TILE); const p = P(0, 0, top + 16.5); oval(p[0], p[1], 1.5, 1.5, '#8a6236', 1); };   // o beiral cobre o começo do parapeito: vem depois dos lances
+  else if (era >= 5) { crown(0, 0, TR + 0.035, top, 4.6, c, 9, 0.09); cone(0, 0, TR - 0.05, top + 1, 21, SLATE); const p = P(0, 0, top + 22.5); oval(p[0], p[1], 1.8, 1.8, GOLD, 1.1); }
+  else crown(0, 0, TR + 0.035, top, 5.4, c, 9, 0.09);
 }
 // Alvenaria reforçada na torrinha: cinta clara no pé
 function trace2(M, foot) {
@@ -114,12 +149,13 @@ function rail(Q, a0, a1, d, h, w, c) {
   ctx.save(); const cap = (col, ww, o = 0) => { ctx.beginPath(); const p = Q(a0, d, h), q = Q(a1, d, h); ctx.moveTo(p[0], p[1] + o); ctx.lineTo(q[0], q[1] + o); ctx.lineCap = 'butt'; ctx.strokeStyle = col; ctx.lineWidth = ww; ctx.stroke(); };
   cap(OUT, w + 1.3); cap(c, w); cap(tone(c, 1.25), w * 0.3, -w * 0.25); ctx.restore();
 }
-// Amarração de corda (ou cinta de ferro) num mourão
-function lashAt(Q, a, d, h, r, iron) {
-  const [x, y] = Q(a, d, h), c = iron ? '#4b4f5a' : '#d8bf86';
-  for (const o of iron ? [0] : [-1.4, 0, 1.4]) { ctx.beginPath(); ctx.ellipse(x, y + o, r + 0.5, r * 0.5, 0, 0.1, Math.PI - 0.1); ctx.strokeStyle = OUT; ctx.lineWidth = iron ? 3 : 2; ctx.stroke(); }
-  for (const o of iron ? [0] : [-1.4, 0, 1.4]) { ctx.beginPath(); ctx.ellipse(x, y + o, r + 0.5, r * 0.5, 0, 0.1, Math.PI - 0.1); ctx.strokeStyle = c; ctx.lineWidth = iron ? 1.9 : 1; ctx.stroke(); }
+// Cinta em volta de um mourão, justa na largura dele: corda (voltas) ou ferro
+function bandAt(Q, a, d, h, r, iron) {
+  const [x, y] = Q(a, d, h), t = iron ? 1.3 : 2.1, arc = o => Array.from({ length: 9 }, (_, i) => { const k = Math.PI * i / 8; return [x - r * Math.cos(k), y + o + r * 0.5 * Math.sin(k)]; });
+  shape(arc(-t).concat(arc(t).reverse()), iron ? '#5b606c' : '#d2b67c', () => { if (iron) pen(arc(-t + 0.8), 'rgba(220,226,240,.5)', 0.6); else for (const o of [-0.7, 0.7]) pen(arc(o), 'rgba(70,44,22,.65)', 0.6); }, 1.1);
 }
+// Sombra de contato: assenta a madeira no chão
+function contact(Q, a0, a1) { shape([Q(a0, 0.13), Q(a1, 0.13), Q(a1, -0.04), Q(a0, -0.04)], 'rgba(34,26,14,.26)', null, 0); }
 // Soco de pedra baixo, da Era III em diante
 function footing(ax, a0, a1, era, end) {
   const t = 0.13;
@@ -129,50 +165,59 @@ function footing(ax, a0, a1, era, end) {
   pen([Q(a0, t, 0), Q(a1, t, 0)], OUT, 1.3); pen([Q(a0, t, h), Q(a1, t, h)], 'rgba(42,27,19,.6)', 0.8);
   if (end) { shape([Q(a1, t, 0), Q(a1, -t, 0), Q(a1, -t, h), Q(a1, t, h)], tone(c, lit(OTHER[ax])), null, 1.2); pen([Q(a0, t, 0), Q(a0, t, h), Q(a0, -t, h)], OUT, 1.1); }
 }
-function palisade(era, L, real, straight, variant, lvl) {
-  const c = WOODS[era], iron = era >= 4, base = era >= 3 ? 5 : 0, [xm, xp, ym, yp] = L, r = era === 1 ? 2.75 : 2.5;
-  const arm = (ax, a0, a1, lone) => {
+function palisade(era, L, real, straight, variant, lvl, stair) {
+  const c = WOODS[era], iron = era >= 4, base = era >= 3 ? 5 : 0, [xm, xp, ym, yp] = L, r = era === 1 ? 2.75 : 2.5, PR = 4.4;
+  const rails = era === 1 ? [11.4, 9.6] : [base + 4.5, base + 11], D = 0.09, edge = D + (PR + 0.6) / 32;   // edge: onde a travessa encosta na beira do mourão
+  const arm = (ax, a0, a1, { lone, tall } = {}) => {
     const Q = line(ax), as = [];
-    if (base) footing(ax, a0 - (a0 === -0.5 ? EPS : 0), a1 + (a1 === 0.5 && !lone ? EPS : 0), era, lone);
+    if (base) footing(ax, a0 - (a0 === -0.5 && !lone ? EPS : 0), a1 + (a1 === 0.5 && !lone ? EPS : 0), era, lone); else contact(Q, a0, a1);
     for (let i = 0; i < 8; i++) { const a = -0.4375 + i / 8; if (a > a0 && a < a1) as.push(a); }
-    as.forEach((a, i) => pole(Q, a, era === 1 ? (R() - 0.5) * 0.05 : 0, base ? base - 1.5 : 0, 17 + base * 0.6 + R() * (era === 1 ? 4.5 : 1.6), r, tone(c, 0.93 + R() * 0.16), iron, lvl && (i === 2 || lvl > 1 && i === 5)));
-    const s = a0 === -0.5 ? a0 - (lone ? 0 : 0.02) : a0, w = era === 1 ? 1.4 : 2.3;
-    for (const h of era === 1 ? [11.4, 9.6] : [base + 4.5, base + 11]) rail(Q, s, a1, 0.09, h, w, era === 1 ? '#cdb27a' : tone(c, 0.74));
-    if (era > 1 && near) for (const a of as) if (Math.round(a * 16) % 4 === 1) for (const h of [base + 4.5, base + 11]) { const p = Q(a, 0.09, h); oval(p[0], p[1], 0.9, 0.9, iron ? '#c9ccd4' : '#3d2a1b'); }
+    // estaca mais grossa e alta a cada quatro casas: nasce na própria fila, atrás das travessas
+    as.forEach((a, i) => { const big = tall && i === 4; pole(Q, a, era === 1 && !big ? (R() - 0.5) * 0.05 : 0, base ? base - 1.5 : 0, (big ? 22.5 : 17) + base * 0.6 + R() * (era === 1 ? 4.5 : 1.6) * (big ? 0.2 : 1), big ? 3.3 : r, tone(c, 0.93 + R() * 0.16), iron, lvl && (i === 2 || lvl > 1 && i === 5)); });
+    const s = lone ? as[0] - r / 32 + D : a0 === -0.5 ? a0 - 0.02 : edge, e = lone ? as[7] + r / 32 + D : a1;
+    for (const h of rails) rail(Q, s, e, D, h, era === 1 ? 1.4 : 2.3, era === 1 ? '#cdb27a' : tone(c, 0.74));
+    if (era > 1 && near) for (const a of as) if (a - D > (a0 === -0.5 ? -1 : 0.16) && Math.round(a * 16) % 4 === 1) for (const h of rails) { const p = Q(a, D, h); oval(p[0], p[1], 0.9, 0.9, iron ? '#c9ccd4' : '#3d2a1b'); }
   };
-  const post = () => {
-    const Q = line('x');
-    if (base) { const c = stoneFor(era); lathe(0, 0, [[0, 0.17], [base + 1.5, 0.15]], c, M => stones(M, -M.a, M.a, 0, base + 1.5, { row: 6, block: 6 }), 1.5); lid(0, 0, 0.15, base + 1.5, tone(c, 1.12), 1); }
-    pole(Q, 0, 0, base, 24 + base * 0.5, 3.9, tone(c, 1.06), iron);
-    for (const h of [base + 5.5, base + 12]) lashAt(Q, 0, 0, h, 3.9, iron);
-  };
-  if (straight) {
-    const ax = xm || xp ? 'x' : 'y'; arm(ax, -0.5, 0.5, !real.some(Boolean));
-    if (variant === 0) post();   // um mourão a cada quatro casas quebra a repetição
-    return;
-  }
-  if (xm) arm('x', -0.5, -0.04); if (ym) arm('y', -0.5, -0.04);
+  const post = () => corner(line('x'), 0, era, base, (stair ? 20 : 24) + base * 0.5, PR - (stair ? 0.8 : 0), era === 1 ? [10.5] : iron && !stair ? rails : [], [0, 0]);
+  if (straight) return arm(xm || xp ? 'x' : 'y', -0.5, 0.5, { lone: !real.some(Boolean), tall: variant === 0 });
+  if (xm) arm('x', -0.5, 0); if (ym) arm('y', -0.5, 0);
   post();
-  if (xp) arm('x', 0.1, 0.5); if (yp) arm('y', 0.1, 0.5);
+  if (xp) arm('x', base ? 0.12 : 0.1, 0.5); if (yp) arm('y', base ? 0.12 : 0.1, 0.5);
+}
+// Mourão de quina, ponta ou portão: no chão (I e II) ou num pé de pedra da altura do soco (III+)
+function corner(Q, a, era, base, h, r, bands, at, flatTop) {
+  const c = WOODS[era], iron = era >= 4;
+  if (base) { const s = stoneFor(era), k = (r + 3) / 45; lathe(...at, [[0, k + 0.012], [base + 0.6, k]], s, M => stones(M, -M.a, M.a, 0, base, { row: 5, block: 6 }), 1.5); lid(...at, k, base + 0.6, tone(s, 1.12), 1); }
+  else { const p = Q(a, 0, 0); oval(p[0], p[1] + 0.6, r + 2.6, r * 0.5 + 1.2, 'rgba(34,26,14,.3)'); }
+  if (flatTop) lathe(...at, [[base, r / 45], [h, r / 45]], tone(c, 1.05), null, 1.6);
+  else pole(Q, a, 0, base, h, r, tone(c, 1.05), iron);
+  for (const y of bands) bandAt(Q, a, 0, y, r, iron);
 }
 
 // ---------- paliçada e muralha ----------
 // L = ligações usadas no desenho; real = há mesmo vizinha daquele lado (senão a ponta fecha)
-export function drawWallArt(b, era, L, real, { stone, slope = 0, lvl = 0, variant = 0 }) {
+export function drawWallArt(b, era, L, real, { stone, slope = 0, lvl = 0, variant = 0, stair = false }) {
   scene(b, () => {
     const [xm, xp, ym, yp] = L, straight = (xm && xp && !ym && !yp) || (ym && yp && !xm && !xp);
-    if (!stone) return palisade(era, L, real, straight, variant, lvl);
-    const c = stoneFor(era), rising = !!b.wallH, h = b.wallH || H, o = { h, era, slope, teeth: !rising, gap: lvl > 1 && variant % 2 === 0 };   // muito ferida: falta uma ameia
+    if (!stone) return palisade(era, L, real, straight, variant, lvl, stair);
+    const c = stoneFor(era), rising = !!b.wallH, h = b.wallH || HT[Math.max(3, era)], o = { h, era, slope, teeth: !rising, gap: lvl > 1 && variant % 2 === 0 };   // muito ferida: falta uma ameia
     if (straight) {
       const ax = xm ? 'x' : 'y', [r0, r1] = ax === 'x' ? [real[0], real[1]] : [real[2], real[3]];
       lance(ax, -0.5, 0.5, c, { ...o, open0: r0, open1: r1 });
-      if (!rising && variant % 2 === 0) { const M = frontOf(ax, -0.5, 0.5, T), m = M.len / 2; beam([M(m, 9), M(m, 16.5)], 1.2, '#17100f'); if (near) pen([M(m - 1.7, 13), M(m + 1.7, 13)], '#17100f', 1.2); }   // seteira, casa sim, casa não
+      if (!rising) {   // ritmo ao longo da linha: III escora de madeira, IV seteira, V pilastra e estandarte
+        const M = frontOf(ax, -0.5, 0.5, T), m = M.len / 2, Q = line(ax);
+        if (era === 4 && variant % 2 === 0) { beam([M(m, 9), M(m, 16.5)], 1.2, '#17100f'); if (near) pen([M(m - 1.7, 13), M(m + 1.7, 13)], '#17100f', 1.2); }
+        if (era >= 5 && variant % 2) { const w = 0.085, d = T + 0.06, y = h - 7.4, k = lit(SIDE[ax]); shape([Q(w, d, 0), Q(w, T, 0), Q(w, T, y + 1), Q(w, d, y - 1)], tone(c, lit(OTHER[ax])), null, 1.2); shape([Q(-w, d, 0), Q(w, d, 0), Q(w, d, y - 1), Q(w, T, y + 1), Q(-w, T, y + 1), Q(-w, d, y - 1)], tone(c, 1.05 * k), null, 1.2); }
+        if (era >= 5 && variant === 0) cloth(M, m, h - 8, 8, 13, TEAM_COLORS[b.team], TEAM_COLORS_DARK[b.team], true);
+        if (era >= 5 && variant === 2) { beam([M(m, 9), M(m, 17)], 1.2, '#17100f'); if (near) pen([M(m - 1.7, 13), M(m + 1.7, 13)], '#17100f', 1.2); }
+      }
       if (lvl) crack(ax, [0.3, -0.24, 0.2, -0.32][variant], h, T, lvl);
       return;
     }
     if (xm) lance('x', -0.5, 0, c, { ...o, open0: true, open1: true }); if (ym) lance('y', -0.5, 0, c, { ...o, open0: true, open1: true });
-    turret(c, era, h, slope, rising);
+    const roof = (stair ? bend : turret)(c, era, h, slope, rising);
     if (xp) lance('x', 0, 0.5, c, { ...o, arc: true, open1: true }); if (yp) lance('y', 0, 0.5, c, { ...o, arc: true, open1: true });
+    if (roof) roof();
     if (lvl) { if (xp) crack('x', 0.38, h, T, lvl); if (yp) crack('y', 0.38, h, T, lvl); if (!xp && !yp) { const q = [P(0.2, 0.23, 24), P(0.24, 0.2, 18), P(0.19, 0.24, 13), P(0.24, 0.2, 7)]; pen(q, '#2a1b16', lvl > 1 ? 1.9 : 1.3); } }
   });
 }
@@ -197,7 +242,7 @@ function planks(M, h, c, split, era) {
   pen([M(0, 0), M(M.len, 0)], OUT, 1.2);
 }
 function stoneGate({ b, era, Q, ax, open, lo, hi, wide, mid, slope, lvl, team, dark, clock }) {
-  const c = stoneFor(era), rising = !!b.wallH, h = b.wallH || (wide ? 34 : 31), PT = 0.27, t = 0.2, w = wide ? 0.27 : 0.21, k = lit(SIDE[ax]), k2 = lit(OTHER[ax]);
+  const c = stoneFor(era), rising = !!b.wallH, h = b.wallH || (wide ? 34 : 31) + (era >= 5 ? 3 : 0), PT = 0.27, t = 0.2, w = wide ? 0.27 : 0.21, k = lit(SIDE[ax]), k2 = lit(OTHER[ax]);
   const u0 = lo ? -0.5 + w : -0.5, u1 = hi ? 0.5 - w : 0.5, top = wide ? 22 : 18.5, foot = slope ? 5 + slope * 2 : era >= 4 ? 4 : 0, e0 = lo ? 0 : EPS, e1 = hi ? 0 : EPS;
   const pier = (a0, a1, last) => {
     const ph = rising ? h : h + 6, M = frontOf(ax, a0, a1, PT);
@@ -209,6 +254,7 @@ function stoneGate({ b, era, Q, ax, open, lo, hi, wide, mid, slope, lvl, team, d
     // capitel e coruchéu baixo de quatro águas (ardósia ou telha): marca o portão de longe
     const o = 0.035, cap = [Q(a0 - o, PT + o, ph), Q(a1 + o, PT + o, ph), Q(a1 + o, -PT - o, ph), Q(a0 - o, -PT - o, ph)], up = p => [p[0], p[1] - 2.6];
     shape([cap[0], cap[1], cap[2], up(cap[2]), up(cap[1]), up(cap[0])], era >= 5 ? '#d9b45a' : tone(c, 1.12 * k), null, 1.5);
+    if (era === 4) { shape(cap.map(up), tone(c, 0.9), null, 1.2); for (const d0 of [-PT - o, -0.05, PT + o - 0.1]) for (const m of d0 === -0.05 ? [a1 - 0.03] : [a0 + 0.03, a1 - 0.03]) merlon(ax, m, d0, ph + 2.6, c, era, 0.06, 5.2); return; }   // pilar com ameias
     const m = (a0 + a1) / 2, rf = era === 3 ? TILE : SLATE, r1 = Q(m, PT * 0.45, ph + 12), r2 = Q(m, -PT * 0.45, ph + 12);
     shape([up(cap[1]), up(cap[2]), r2, r1], tone(rf, k2), null, 1.5); shape([up(cap[0]), up(cap[1]), r1], tone(rf, 1.06 * k), null, 1.5);
     pen([r1, r2], tone(rf, 1.3), 1.8);
@@ -231,12 +277,13 @@ function stoneGate({ b, era, Q, ax, open, lo, hi, wide, mid, slope, lvl, team, d
       if (near) for (let i = 1; i < n; i += 2) pen([arcs[i], [arcs[i][0], arcs[i][1] - 2.6]], 'rgba(42,27,19,.4)', 0.7);
     }, 0);
     pen(arcs, OUT, 1.3);
-    if (era >= 5 && !rising) { rail(Q, A, B, t + 0.01, h - 1.4, 2, tone(c, 1.14)); }
+    if (era >= 5 && !rising) rail(Q, A, B, t + 0.01, h - 1.4, 2, tone(c, 1.14));
     shape([Q(A, t, h), Q(B, t, h), Q(B, -t, h), Q(A, -t, h)], tone(c, 0.93), null, 0);
     pen([Q(A, -t, h), Q(B, -t, h)], OUT, 1.2); pen([Q(A, t, h), Q(B, t, h)], 'rgba(42,27,19,.7)', 0.9);
     if (!rising) {
       const grid = wide ? [-1 / 3, 0, 1 / 3] : [-0.17, 0.17];
-      for (const d0 of [-t, t - 0.1]) for (const m of grid) if (m - 0.09 >= u0 - 0.03 && m + 0.09 <= u1 + 0.03) merlon(ax, m, d0, h, c, era, 0.09, 5);
+      if (era === 3) { fence(ax, A, B, -t, h); fence(ax, A, B, t + 0.015, h, true); }
+      else for (const d0 of [-t, t - 0.1]) for (const m of grid) if (m - 0.09 >= u0 - 0.03 && m + 0.09 <= u1 + 0.03) merlon(ax, m, d0, h, c, era, 0.09, 5);
       if (mid && era >= 4) { const M = frontOf(ax, -0.5, 0.5, t + 0.012); cloth(M, M.len / 2, h - 0.8, wide ? 8 : 6.6, wide ? 9.6 : 8.6, team, dark, era >= 5); }
     }
   }
@@ -245,28 +292,22 @@ function stoneGate({ b, era, Q, ax, open, lo, hi, wide, mid, slope, lvl, team, d
   if (lvl && (hi || lo)) crack(ax, hi ? u1 + w * 0.45 : u0 - w * 0.5, h, PT, lvl);
 }
 function woodGate({ era, Q, ax, open, lo, hi, wide, mid, lvl, team, dark, clock }) {
-  const c = WOODS[era], iron = era >= 4, base = era >= 3 ? 6 : 0, roofed = era >= 3, H1 = wide ? 23 : 20, r = wide ? 4.4 : 3.8, pa = wide ? 0.36 : 0.385;
-  const u0 = lo ? -pa : -0.5, u1 = hi ? pa : 0.5, A = lo ? u0 : -0.5 - EPS, B = hi ? u1 : 0.5 + EPS, leaf = H1 - 4;
-  const post = a => {
-    if (base) { const s = stoneFor(era), X = ax === 'x' ? [a, 0] : [0, a]; lathe(...X, [[0, 0.15], [base, 0.13]], s, M => stones(M, -M.a, M.a, 0, base, { row: 6, block: 6 }), 1.5); lid(...X, 0.13, base, tone(s, 1.12), 1); }
-    pole(Q, a, 0, base ? base - 1 : 0, roofed ? H1 + 3 : H1 + 8, r, tone(c, 1.05), iron);
-    if (roofed) lashAt(Q, a, 0, base + 6, r, true);
-  };
+  const c = WOODS[era], iron = era >= 4, base = era >= 3 ? 5 : 0, roofed = era >= 3, H1 = roofed ? (wide ? 25 : 23.5) : wide ? 22 : 20, r = wide ? 4.6 : 4.1, pa = wide ? 0.36 : 0.37;
+  const u0 = lo ? -pa : -0.5, u1 = hi ? pa : 0.5, A = lo ? u0 : -0.5 - EPS, B = hi ? u1 : 0.5 + EPS, leaf = H1 - (roofed ? 3 : 2);
+  const post = a => corner(Q, a, era, base, roofed ? H1 + 1 : H1 + 9, r, era === 1 ? [10.5, H1 - 0.5] : iron ? [base + 4.5, base + 11] : [], ax === 'x' ? [a, 0] : [0, a], roofed);
   const swing = a => {   // folha aberta para dentro
     const l = wide ? 0.44 : 0.34, pts = [Q(a, 0, 0.5), Q(a, -l, 0.5), Q(a, -l, leaf), Q(a, 0, leaf)];
     shape(pts, tone(c, lit(OTHER[ax]) * 0.9), () => { for (let i = 1; i < 4; i++) pen([Q(a, -l * i / 4, 0), Q(a, -l * i / 4, leaf)], 'rgba(36,20,12,.5)', 0.7); for (const q of [0.24, 0.72]) pen([Q(a, 0, leaf * q), Q(a, -l, leaf * q)], era >= 3 ? '#3c3a42' : tone(c, 0.6), 1.7); }, 1.6);
   };
   if (open) { if (lo) swing(u0 + 0.05); if (hi) swing(u1 + 0.03); }
-  if (lo) post(u0);
-  if (!open) planks(frontOf(ax, A, B, 0.01), leaf, tone(c, 0.96), mid ? (0 - A) * EDGE_PX : null, era);
-  if (hi) post(u1);
-  // verga
-  const e0 = lo ? -0.5 : -0.52;
-  rail(Q, e0, 0.5, 0.06, H1, 3.6, tone(c, 0.82));
-  if (hi && !roofed) { const p = Q(0.5, 0.06, H1); oval(p[0], p[1], 1.5, 2.1, '#d9b27c', 1.1); }
-  if (!roofed) { for (const a of [lo && u0, hi && u1]) if (a !== false) lashAt(Q, a, 0.06, H1, r); }
-  else {   // telhadinho ao longo da verga
-    const rc = era === 3 ? TILE : SLATE, a0 = lo ? -0.53 : -0.5 - EPS, a1 = hi ? 0.53 : 0.5 + EPS, y0 = H1 + 2.4, y1 = H1 + 12, d = 0.27, S = (a, v) => Q(a, d * (1 - v), lerp(y0, y1, v) - Math.sin(v * Math.PI) * 0.9);
+  if (roofed) shape([Q(lo ? -0.44 : A, 0.09), Q(hi ? 0.44 : B, 0.09), Q(hi ? 0.44 : B, -0.09), Q(lo ? -0.44 : A, -0.09)], tone(stoneFor(era), 0.92), null, 0);   // soleira
+  else contact(Q, lo ? -0.5 : A, hi ? 0.5 : B);
+  // folhas e verga entre os mourões: eles vêm depois e cobrem as pontas dos dois lados
+  if (!open) planks(frontOf(ax, A, B, 0), leaf, tone(c, 0.96), mid ? (0 - A) * EDGE_PX : null, era);
+  rail(Q, A, B, 0, H1, 3.8, tone(c, 0.8));
+  if (lo) post(u0); if (hi) post(u1);
+  if (roofed) {   // telhadinho ao longo da verga
+    const rc = era === 3 ? TILE : SLATE, a0 = lo ? -0.5 : -0.5 - EPS, a1 = hi ? 0.5 : 0.5 + EPS, y0 = H1 + 2.4, y1 = H1 + 12, d = 0.24, S = (a, v) => Q(a, d * (1 - v), lerp(y0, y1, v) - Math.sin(v * Math.PI) * 0.9);
     if (hi) shape([Q(a1 - 0.03, d - 0.04, y0), Q(a1 - 0.03, -d + 0.04, y0), Q(a1 - 0.03, 0, y1 - 1)], tone(c, 0.7), null, 1.2);
     fillFace([S(a0, 0), S(a1, 0), S(a1, 0.5), S(a1, 1), S(a0, 1), S(a0, 0.5)], rc, lit(SIDE[ax]), () => {
       if (near) for (let q = 0; q < 3; q++) for (let i = -1; i < 7; i++) {
@@ -279,7 +320,7 @@ function woodGate({ era, Q, ax, open, lo, hi, wide, mid, lvl, team, dark, clock 
     if (lo) pen([S(a0, 0), S(a0, 0.5), S(a0, 1)], OUT, 1.2);
     if (hi) { beam([S(a1, 0), S(a1, 0.5), S(a1, 1)], 1.7, era >= 5 ? '#b98f45' : BEAM); beam([S(a1, 1), Q(a1, -d, y0)], 1.4, era >= 5 ? '#8a6b3c' : tone(BEAM, 0.8)); }
   }
-  if (mid) pennant(Q(0, roofed ? 0 : 0.06, roofed ? H1 + 12 : H1 + 1), wide ? 16 : 14, wide ? 16 : 14, team, dark, era >= 5, clock);
+  if (mid) pennant(Q(0, 0, roofed ? H1 + 12 : H1 + 1), wide ? 16 : 14, wide ? 16 : 14, team, dark, era >= 5, clock);
   if (lvl && !open && (mid || lvl > 1)) {   // tábuas lascadas
     const M = frontOf(ax, 0, 0.5, 0.012), s0 = mid ? 4.2 : -3, w = lvl > 1 ? 3 : 1.3, y = leaf * 0.42;
     shape([M(s0 - w * 0.5, y - 4), M(s0 + w * 0.4, y - 5.5), M(s0 + w, y - 1), M(s0 + w * 0.5, y + 2.5), M(s0 + w * 0.8, y + 6), M(s0, y + 4), M(s0 - w * 0.6, y + 7), M(s0 - w, y + 1)], '#1c100c', null, 0);

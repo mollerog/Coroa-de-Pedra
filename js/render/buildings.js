@@ -129,9 +129,9 @@ function drawWallCached(b) {
     sig = [from, b.team, eraOf(b), wallLinks(b).map(Number).join(''), b.gate && gateOpen(b) ? 'o' : 'c', b.wg ? b.wax + b.wi + Number(mate(b, -1)) + Number(mate(b, 1)) : '', 'sobe', n].join('|');
   }
   if (!sig) return drawBuilding(b);
-  sig += '|r' + rawLinks(b).map(Number).join('') + 'v' + wallVariant(b) + (b.wg ? 'i' + b.wi : '');
+  sig += '|r' + rawLinks(b).map(Number).join('') + 'v' + wallVariant(b) + (inStair(b) ? 'e' : '') + (b.wg ? 'i' + b.wi : '');
   const paint = () => rise > 0 ? drawUpgrade(draw) : drawBuilding(b);
-  drawCached(damageLevel(b) ? b : sig, sig, worldToScreen(b.x, b.y), [40, 62, 40, 42], paint);
+  drawCached(damageLevel(b) ? b : sig, sig, worldToScreen(b.x, b.y), [40, 82, 40, 42], paint);
 }
 function drawFarmCached(b) {
   const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3].join('|');
@@ -1018,8 +1018,19 @@ function rawLinks(b) {
 const wallLinks = b => loneLinks(rawLinks(b), b.dir);
 const wallVariant = b => (((b.x + b.y) % 4) + 4) % 4;   // mourão e seteira em ritmo ao longo da linha
 
+// Quina no meio de uma escadinha (traço na diagonal): alguma vizinha também é quina
+const bent = L => (L[0] || L[1]) && (L[2] || L[3]);
+function inStair(b) {
+  const L = !b.links && b.wall && rawLinks(b);
+  if (!L || !bent(L) || L.filter(Boolean).length !== 2) return false;
+  return [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy], i) => {
+    const o = L[i] && G.objectAt[tileIndex(b.x + dx, b.y + dy)], K = o && o.wall && rawLinks(o);
+    return !!K && !!bent(K) && K.filter(Boolean).length === 2;
+  });
+}
+
 function drawWall(b) {
-  if (b.look !== 'caixas') return drawWallArt(b, eraOf(b), wallLinks(b), b.links ? [] : rawLinks(b), { stone: BUILDINGS[b.type].stone, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b), variant: wallVariant(b) });
+  if (b.look !== 'caixas') return drawWallArt(b, eraOf(b), wallLinks(b), b.links ? [] : rawLinks(b), { stone: BUILDINGS[b.type].stone, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b), variant: wallVariant(b), stair: inStair(b) });
   const { x, y } = b, [xm, xp, ym, yp] = wallLinks(b), era = eraOf(b);
   const stone = BUILDINGS[b.type].stone;
   if (!stone) {
