@@ -174,7 +174,7 @@ function yard(era, fore, stock, team) {
   if (stock && era < 4) {
     const run = (side, a0, a1, at) => { const n = Math.round((a1 - a0) / 0.125); for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n), h = 17 + (i % 2 ? 1 : 0); side === 'L' ? stake(a, at, h, 2.5) : stake(at, a, h, 2.5); } const M = side === 'L' ? (a, h) => P(a, at, h) : (a, h) => P(at, a, h); for (const h of [5, 11]) pen([M(a0, h - 1), M(a1, h - 1)], '#dcc590', 1.2); };
     if (!fore) { run('L', -E, E, -E); run('R', -E, E, -E); return; }
-    run('R', -E, E, E); run('L', -E, -gap - 0.12, E); run('L', gap + 0.12, E, E); gatePosts(gap, 25, era, team); return;
+    run('R', -E, E, E); run('L', -E, -gap - 0.12, E); gatePosts(gap, 25, era, team); run('L', gap + 0.12, E, E); return;
   }
   if (era >= 4) { stoneYard(era, fore, stock, team, gap); return; }
   const c = era === 2 ? LOGS : PLANK, low = (side, a0, a1, at) => {
@@ -182,7 +182,7 @@ function yard(era, fore, stock, team) {
     for (const h of [3, 7]) beam([M(a0, h), M(a1, h)], 1.7, tone(c, 1.12)); for (let i = 0; i <= n; i++) beam([M(lerp(a0, a1, i / n), 0), M(lerp(a0, a1, i / n), 9.4)], 2.4, c);
   };
   if (!fore) { low('L', -E, E, -E); low('R', -E, E, -E); return; }
-  low('R', -E, E, E); low('L', -E, -gap, E); low('L', gap, E, E); gatePosts(gap, 15, era, team);
+  low('R', -E, E, E); low('L', -E, -gap, E); gatePosts(gap, 15, era, team); low('L', gap, E, E);
 }
 // Muro de pedra: cada lance morre num pilarete de quina, então nunca há emenda de muro com muro
 function stoneYard(era, fore, stock, team, gap) {
@@ -193,7 +193,7 @@ function stoneYard(era, fore, stock, team, gap) {
     const w = a1 - a0, u = t + 0.04; side === 'L' ? block(a0, at - t / 2, w, t, 0, h, S) : block(at - t / 2, a0, t, w, 0, h, S); side === 'L' ? block(a0, at - u / 2, w, u, h, 1.8, tone(S, 1.14)) : block(at - u / 2, a0, u, w, h, 1.8, tone(S, 1.14));
   };
   if (!fore) { post(-c, -c); run('L', -e, e, -c); run('R', -e, e, -c); return; }
-  post(c, -c); post(-c, c); run('R', -e, e, c); run('L', -e, -g, c); run('L', g, e, c); gatePosts(gap, stock ? 25 : 15, era, team); post(c, c);
+  post(c, -c); post(-c, c); run('R', -e, e, c); run('L', -e, -g, c); gatePosts(gap, stock ? 25 : 15, era, team); run('L', gap + (stock ? 0.12 : 0.1), e, c); post(c, c);
 }
 function gatePosts(g, h, era, team) {
   const S = stoneOf(era);

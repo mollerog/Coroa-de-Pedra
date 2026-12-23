@@ -30,12 +30,13 @@ const roofKind = { size: 5.8, row: 4.8 };
 // Os quatro lados de um pátio com a entrada no meio da face esquerda. post(x, y, tipo) e run(lado, a0, a1, em)
 function yard(E, gap, fore, post, run, leaf) {
   if (!fore) { post(-E, -E); run('L', -E, E, -E); run('R', -E, E, -E); return; }
-  post(E, -E); post(-E, E); run('R', -E, E, E); run('L', -E, -gap, E); run('L', gap, E, E); leaf(); for (const x of [-gap, gap]) post(x, E, true); post(E, E);
+  post(E, -E); post(-E, E); run('R', -E, E, E); run('L', -E, -gap, E); post(-gap, E, true); leaf(); post(gap, E, true); run('L', gap, E, E); post(E, E);   // do fundo para a frente: o lance que sai do pilar para cá passa na frente dele
 }
-// Folha da porteira: quadro com um X
-function leafAt(x0, x1, y, h0, h1, w = 1.8, c = '#a97c4c') {
-  const A = (x, h) => P(x, y, h); beam([A(x0, h0), A(x1, h1)], w * 0.8, tone(c, 0.9)); beam([A(x0, h1), A(x1, h0)], w * 0.8, tone(c, 0.9));
-  for (const h of [h0, h1]) beam([A(x0, h), A(x1, h)], w, c); for (const x of [x0, x1]) beam([A(x, h0 - 1), A(x, h1 + 1)], w, c);
+// Porteira de tábuas em pé, presa de pilar a pilar por duas travessas com ferragem
+function picket(x0, x1, y, h, n = 5) {
+  const w = (x1 - x0) / n, c = '#b98a55', A = (x, k) => P(x, y, k);
+  for (let i = 0; i < n; i++) { const a = x0 + w * i + 0.012, b = a + w - 0.024, t = h + 2.2 * Math.sin((i + 0.5) / n * Math.PI); shape([A(a, 1.2), A(b, 1.2), A(b, t), A((a + b) / 2, t + 1.4), A(a, t)], tone(c, i % 2 ? 1 : 1.08), null, 1.2); }
+  for (const k of [h * 0.3, h * 0.78]) { beam([A(x0 + 0.03, k), A(x1, k)], 1.6, '#8a5f38'); pen([A(x0 + 0.05, k), A(x0 + 0.16, k)], '#3c3a42', 1.4); }
 }
 const stump = (x, y, h, w, c = LOGS) => { beam([P(x, y, 0), P(x, y, h)], w, c); const p = P(x, y, h); oval(p[0], p[1], w * 0.62, w * 0.42, tone(c, 1.35), 1.1); };
 const plinth = (x, y, q, h, S, top) => { block(x - q, y - q, 2 * q, 2 * q, 0, h, S); block(x - q - 0.025, y - q - 0.025, 2 * q + 0.05, 2 * q + 0.05, h, 2, tone(S, 1.14)); if (top) ball(P(x, y, h + 4.2), 2, top); };
@@ -79,19 +80,19 @@ const straw = (n, x0, x1, y0, y1) => { if (near) for (let i = 0; i < n; i++) { c
 // ================================================================ APRISCO
 const DRY = '#b8ab93';
 function foldYard(era, fore) {
-  const E = 1.34, g = 0.42, S = era === 3 ? DRY : stoneOf(era), q = 0.105, H = [0, 0, 11, 12, 14, 15][era];
+  const E = 1.34, g = era === 2 ? 0.46 : 0.52, S = era === 3 ? DRY : stoneOf(era), q = 0.105, H = [0, 0, 11, 12, 14, 15][era];
   const post = (x, y, gate) => {
     if (era === 2) return stump(x, y, gate ? 15 : 12, gate ? 3.6 : 2.8);
     if (era === 3) { const h = gate ? 13 : 9; block(x - q, y - q, 2 * q, 2 * q, 0, h, S); const p = P(x, y, h + 1.4); oval(p[0], p[1], 5.2, 3.6, tone(S, 1.1), 1.5); return; }
     plinth(x, y, q, gate ? H : 9, S, gate && (era === 5 ? GOLD : '#c6ccd3'));
   };
   const run = (side, a0, a1, at) => {
-    const pad = era === 2 ? 0 : q; a0 += pad; a1 -= pad;
+    const pad = era === 2 ? 0.04 : q; a0 += pad; a1 -= pad;
     if (era === 2) return wattle(side, a0, a1, at);
     low(side, a0, a1, at, 0.14, era === 3 ? 6.4 : 5.6, S, era > 3 && tone(S, 1.14));
     if (era === 3) for (let n = Math.round((a1 - a0) / 0.13), i = 0; i < n; i++) { const a = lerp(a0, a1, (i + 0.5) / n), p = side === 'L' ? P(a, at, 7) : P(at, a, 7); oval(p[0], p[1], 3.5, 2.5 + (i % 3) * 0.35, tone(S, [1.12, 0.98, 1.05][i % 3]), 1.2); }
   };
-  yard(E, g, fore, post, run, () => leafAt(-g + 0.1, g - 0.1, E, 2.6, era === 2 ? 9 : 11, 1.6));
+  yard(E, g, fore, post, run, () => picket(-g + (era === 2 ? 0.05 : q), g - (era === 2 ? 0.05 : q), E, era === 2 ? 9.6 : 11));
 }
 // Varas trançadas entre estacas
 function wattle(side, a0, a1, at) {
@@ -125,7 +126,7 @@ function dairy({ team, dark, clock }, x, y) {
 
 // ================================================================ CERCADO
 function corralYard(o, era, fore) {
-  const E = 2.32, g = 0.68, S = stoneOf(era), rails = era === 3 ? LOGS : '#8a5f38', q = era === 5 ? 0.13 : 0.12;
+  const E = 2.32, g = 0.8, S = stoneOf(era), rails = era === 3 ? LOGS : '#8a5f38', q = era === 5 ? 0.13 : 0.12;
   const post = (x, y, gate) => {
     if (era === 3) { stump(x, y, gate ? 27 : 17, gate ? 6 : 4.8); if (near) for (const h of [4.4, 9, 13.4]) pen([P(x - 0.035, y + 0.035, h - 0.6), P(x + 0.035, y - 0.035, h + 0.6)], '#d9c08c', 1.2); return; }
     plinth(x, y, gate ? q + 0.05 : q, gate ? 25 : 15, S, gate && (era === 5 ? GOLD : '#c6ccd3'));
@@ -135,11 +136,11 @@ function corralYard(o, era, fore) {
     const n = Math.max(1, Math.round((a1 - a0) / 0.92)), st = (a1 - a0) / n, A = (a, h) => side === 'L' ? P(a, at, h) : P(at, a, h);
     for (let i = 0; i < n; i++) {
       const u = a0 + st * i, v = u + st; if (era === 5) low(side, u + q, v - q, at, 0.13, 5.4, S, tone(S, 1.14));
-      for (const h of era === 5 ? [9.4, 13] : [4.4, 9, 13.4]) beam([A(u, h), A(v, h)], 2.4, tone(rails, h > 11 ? 1.14 : 1));
+      for (const h of era === 5 ? [9.4, 13] : [4.4, 9, 13.4]) beam([A(u + (i ? 0 : a0 === g ? 0.05 : 0) + (era === 3 ? 0.07 : q + 0.03), h), A(v, h)], 2.4, tone(rails, h > 11 ? 1.14 : 1));   // nasce na face do pilar; o seguinte cobre a ponta
       if (i < n - 1) side === 'L' ? post(v, at) : post(at, v);
     }
   };
-  yard(E, g, fore, post, run, () => leafAt(-g + 0.2, g - 0.2, E, 3, 15, 2.2));
+  yard(E, g, fore, post, run, () => { const e = era === 3 ? 0.07 : q + 0.05; picket(-g + e, g - e, E, 16, 8); });
   if (fore && era === 3) { const p = P(-g, E, 27); pennant([p[0], p[1]], 12, 17, o.team, o.dark, false, o.clock); }
 }
 function corral(o, era) {
@@ -197,7 +198,8 @@ function curved(pts, S, h) {
     if (!near) return; for (const y of [h / 3, h * 2 / 3]) pen(line(d, y), 'rgba(42,27,19,.26)', 0.7);
     for (let i = 0; i < pts.length; i++) for (let k = 0; k < 3; k++) if ((i + k) % 2) pen([at(pts[i], d, h * k / 3), at(pts[i], d, h * (k + 1) / 3)], 'rgba(42,27,19,.22)', 0.7);
   }, 1.8);
-  const cap = (a, c, y, col) => { shape(line(a, y).concat(line(c, y).reverse()), col, null, 0); for (const q of [a, c]) pen(line(q, y), OUT, 0.9); };   // sem traço nas pontas: os dois meios se emendam cap(-t - 0.02, t + 0.02, h, tone(S, 0.9)); cap(-t - 0.02, t + 0.02, h + 1.8, tone(S, 1.16));
+  // tampa sem traço nas pontas: os dois meios se emendam
+  const cap = (a, c, y, col) => { shape(line(a, y).concat(line(c, y).reverse()), col, null, 0); for (const q of [a, c]) pen(line(q, y), OUT, 0.9); }; cap(-t - 0.02, t + 0.02, h, tone(S, 0.9)); cap(-t - 0.02, t + 0.02, h + 1.8, tone(S, 1.16));
   for (const p of pts) beam([at(p, 0, h + 2), at(p, 0, h + 8.4)], 0.9, IRON);
   pen(line(0, h + 5.4), OUT, 1.7); for (const p of pts) { const q = at(p, 0, h + 9.4); shape([[q[0] - 1.4, q[1] + 1.6], [q[0], q[1] - 2], [q[0] + 1.4, q[1] + 1.6]], '#565b66', null, 0.8); }
 }
@@ -254,9 +256,10 @@ function palaceDen(o, S) {
 // Frente da arena: o muro curvo dos dois lados do portão de ferro
 function arenaFront({ team, dark, clock }, era) {
   const S = stoneOf(era), rich = era === 5, f = RING.filter(isFront), gate = p => p[3] > 0.99 && Math.abs(p[0]) < GAP, i = f.findIndex(gate), j = f.length - 1 - [...f].reverse().findIndex(gate);
-  const end = x => [x, AR, 0, 1]; curved([...f.slice(j + 1).reverse(), end(GAP)].reverse(), S, 10); curved([...f.slice(0, i), end(-GAP)], S, 10);
+  const end = x => [x, AR, 0, 1]; curved([...f.slice(0, i), end(-GAP)], S, 10);
   const A = (x, h) => P(x, AR, h), top = x => 16 + 5 * Math.cos(x / GAP * Math.PI / 2);
   for (let k = -4; k <= 4; k++) { const x = k * 0.096; beam([A(x, 0.6), A(x, top(x))], 1.2, IRON); const p = A(x, top(x) + 1); shape([[p[0] - 1.5, p[1] + 1.6], [p[0], p[1] - 2.2], [p[0] + 1.5, p[1] + 1.6]], rich ? GOLD : '#565b66', null, 0.8); }
   for (const h of [3.4, 12.4]) beam([A(-GAP + 0.12, h), A(GAP - 0.12, h)], 1.5, IRON);
   for (const x of [-GAP, GAP]) { plinth(x, AR, 0.14, 24, S, rich ? GOLD : '#c6ccd3'); const M = face('L', x - 0.14, x + 0.14, AR + 0.14); cloth(M, M.len / 2, 21, 6, 13, team, dark, rich); }
+  curved([end(GAP + 0.14), ...f.slice(j + 1).filter(p => p[0] > GAP + 0.16)], S, 10);   // sai do pilar para cá: por cima dele
 }
