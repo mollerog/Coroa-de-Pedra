@@ -82,6 +82,13 @@ function desk(x, y, era) {
   block(x, y, w, d, 7, 1.8, c); flatBook(x + 0.15, y + 0.11, 9, 0.78, era === 5 ? '#2f5ea6' : '#a8362c'); pile(x + 0.33, y + 0.11, 8.8, 2, 1);
 }
 const steps = (x0, x1, y, S, n = 3) => { for (let i = 0; i < n; i++) block(x0, y, x1 - x0, 0.1 * (n - i), 2 * i, 2, tone(S, 1.08)); };
+// Contraforte: pilar encostado na parede, com a ponta em rampa (o lado da rampa também é fechado)
+function buttress(x, y, o, z, S) {
+  const t = 0.05, k = (a, e, q) => P(x + a, y + e, q), Rr = face('R', y - t, y + t, x + o), L = face('L', x, x + o, y + t);
+  wallFace(Rr, 0, z, S, () => stones(Rr, 0, Rr.len, 0, z, { row: 6, block: 7 }), 1.7);
+  shape([k(o, t, z), k(o, -t, z), k(0, -t, z + 6), k(0, t, z + 6)], tone(S, 1.2 * lit('R')), null, 1.5);
+  shape([k(0, t, 0), k(o, t, 0), k(o, t, z), k(0, t, z + 6)], tone(S, lit('L')), () => stones(L, 0, L.len, 0, z, { row: 6, block: 7 }), 1.7);
+}
 const herbs = list => list.forEach(([x, y, r], i) => { bush(...P(x, y), r, ['#5d8a3c', '#4c7c35'][i % 2]); if (near) { const p = P(x, y); for (const [a, d] of [[-1.6, -1.8], [1.4, -2.2], [0, -0.4]]) oval(p[0] + a, p[1] + d, 0.9, 0.9, i % 2 ? '#e9d34f' : '#e6e0f2', 0.5); } });
 
 // ================================================================ CAPELA
@@ -98,18 +105,18 @@ function woodChapel({ b, team, dark, clock }) {
   herbs([[0.74, -0.44, 3.2], [0.76, -0.14, 3], [0.74, 0.16, 3.3], [-0.66, 0.66, 3]]); pennant([rf.ridge[1][0], rf.ridge[1][1]], 14, 16, team, dark, false, clock);
 }
 function towerChapel({ b, team, dark }) {
-  pad(0.95, '#a39a86', 0.36, 1.2); const S = GRAY, F = tone(S, 1.16), x0 = -0.5, x1 = 0.5, y0 = -0.8, y1 = 0.3, h = 29, H = 24; front(b, x0, y0, x1, y1, h);
+  pad(0.95, '#a39a86', 0.36, 1.2); const S = GRAY, F = tone(S, 1.16), x0 = -0.43, x1 = 0.43, y0 = -0.82, y1 = 0.2, h = 29, H = 24; front(b, x0, y0, x1, y1, h);
   const [L, Rr] = body(x0, x1, y0, y1, 0, h, S, M => stones(M, 0, M.len, 0, h), 6);
-  for (const t of [0.33, 0.8]) vitral(Rr, Rr.len * t, 5.4, 9, 20, F);
-  const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.1, sag: 1, up: 1.4, c: SLATE, thick: 2.6, board: BEAM, kind: { size: 5.4, row: 4.4 }, gable: gableOf(4, h, H, 18) }); ridge(rf, tone(SLATE, 1.2), 2.2);
-  for (const y of [-0.76, -0.25, 0.24]) { block(x1, y - 0.05, 0.1, 0.1, 0, 15, S); const k = (a, z, q) => P(x1 + a, y + z, q); shape([k(0.1, 0.05, 15), k(0.1, -0.05, 15), k(0, -0.05, 22), k(0, 0.05, 22)], tone(S, 1.14), null, 1.3); }   // contrafortes
+  for (const y of [-0.13, -0.55]) vitral(Rr, (y1 - y) * EDGE_PX + 1.6, 5.4, 9, 20, F);
+  const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.02, sag: 1, up: 1.4, c: SLATE, thick: 2.2, board: F, kind: { size: 5.4, row: 4.4 }, gable: gableOf(4, h, H, 18) }); ridge(rf, tone(SLATE, 1.2), 2.2);
+  for (const y of [-0.76, -0.34, 0.08]) buttress(x1, y, 0.1, 14, S);
   // torre do sino na frente, com a porta
-  const w = 0.275, a0 = y1 - 0.12, a1 = a0 + 2 * w, T = 61, cy = (a0 + a1) / 2;
+  const w = 0.3, a0 = y1, a1 = a0 + 2 * w, T = 61, cy = (a0 + a1) / 2;
   const [TL, TR] = body(-w, w, a0, a1, 0, T, S, M => { stones(M, 0, M.len, 0, T); pen([M(0, 3.6), M(M.len, 3.6)], F, 2.2); for (const y of [23, 43]) { pen([M(0, y - 1.2), M(M.len, y - 1.2)], 'rgba(42,27,19,.4)', 1); pen([M(0, y), M(M.len, y)], F, 2); } }, 4), m = TL.len / 2;
   gateAt(TL, m, 8, 15.4, { stone: S, wood: '#7d4a2a' }); cloth(TL, m, 40, 7, 13, team, dark); vitral(TR, m, 4.6, 27.6, 37.6, F);
   for (const M of [TR, TL]) belfry(M, m, 7.4, 46, 56.6, F, arch, 1.05);
   const t = hip(w + 0.1, T + 2, 27, SLATE, { y: cy, size: 5, row: 4 }); cross([t[0], t[1] + 1], 1.05, '#ded8c8');
-  herbs([[-0.62, 0.52, 3.4], [0.62, 0.56, 3.4]]);
+  herbs([[-0.78, 0.7, 3.4], [0.66, 0.5, 3.4]]);
 }
 function rotunda({ b, team, dark }) {
   pad(0.95, '#a3997c', 0.36, 1.2); pad(0.89, '#c9bd9c', 0.33); const S = HONEY, F = tone(S, 1.18), Y = -0.12, r = 0.7, h = 25; front(b, -0.5, Y - 0.5, 0.5, Y + 0.5, h);
@@ -125,9 +132,13 @@ function rotunda({ b, team, dark }) {
   lathe(0, Y, [[d1 + 2, q], [d1 + 9, q * 0.96], [d1 + 17, q * 0.74], [d1 + 22, q * 0.42], [d1 + 24, 0.1]], SLATE, M => { for (const k of [-0.8, -0.42, 0, 0.42, 0.8]) pen([2, 7, 12, 17, 21, 24].map(y => M(k * M.a, d1 + y)), GOLD, 1.2); });
   const z = d1 + 23; lathe(0, Y, [[z, 0.1], [z + 7, 0.1]], S, M => { for (const s of [-2.4, 2.4]) belfry(M, s, 1.6, z + 1.4, z + 5.6, F); }, 1.4); cross(cone(0, Y, 0.11, z + 7, 7, GOLD, { size: 9, row: 9 }), 1, GOLD);
   // pórtico
-  const w = 0.25, y0 = Y + r - 0.12, y1 = 0.8, ph = 23; steps(-w - 0.02, w + 0.02, y1 - 0.02, S, 2);
-  const [L, Rr] = body(-w, w, y0, y1, 0, ph, S, M => stones(M, 0, M.len, 0, ph), 4), m = L.len / 2; { const D = (a, y) => L(a, y + 4); gateAt(D, m, 8.4, 13, { stone: S, wood: '#7d4a2a', trim: GOLD }); }
-  const pr = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: -w, b1: w, h: ph, H: 13, over: 0.03, sag: 0.3, up: 0.6, into: () => y0 - 0.02, both: true, c: SLATE, thick: 2.2, board: '#8a6b3c', kind: { size: 4.8, row: 4 }, gable: { c: S, paint: G => cross(G(-0.5, ph + 1.4), 0.55, GOLD) } }); ridge(pr, tone(SLATE, 1.2), 2); ball([pr.tip[0], pr.tip[1] - 1.4], 1.6);
+  const w = 0.29, y0 = 0.46, y1 = 0.72, ph = 23, pH = 12, out = 0.06;
+  const rr = q => lerp(r + 0.09, 0.46, Math.max(0, Math.min(1, (q - h + 1.6) / 12.6))), meet = q => { const x = (w + out) * (1 - Math.max(0, Math.min(1, (q - ph + 3) / (pH + 3)))); return Y + Math.sqrt(Math.max(0.04, rr(q) ** 2 - x * x)) - 0.03; };   // onde o telhadinho encosta no telhado redondo
+  const dressing = M => { stones(M, 0, M.len, 0, ph); pen([M(0, 3.6), M(M.len, 3.6)], F, 2); }, K = face('R', 0.52, y1, w), L = face('L', -w, w, y1);
+  shape([K(0, 0), K(K.len, 0), K(K.len, 15), K(0, 21)], flat(S, lit('R'), K(0, 21)[1], K(0, 0)[1]), () => dressing(K));   // o lado acaba embaixo do beiral redondo
+  wallFace(L, 0, ph, S, () => { dressing(L); under(L, 0, L.len, ph, 3, 0.3); }); const m = L.len / 2, D = (a, y) => L(a, y + 4); D.side = 'L';
+  gateAt(D, m, 8, 12, { stone: S, wood: '#7d4a2a', trim: GOLD }); steps(-0.21, 0.21, y1, S, 2);
+  const pr = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: -w, b1: w, h: ph, H: pH, over: out, sag: 0, up: 0, into: meet, both: true, c: SLATE, thick: 2.2, board: F, kind: { size: 4.8, row: 4 }, gable: { c: S } }); ridge(pr, tone(SLATE, 1.2), 2); ball([pr.tip[0], pr.tip[1] - 1.4], 1.6);
   for (const x of [-0.58, 0.58]) { const p = P(x, 0.72); block(x - 0.07, 0.65, 0.14, 0.14, 0, 5, S); bush(p[0], p[1] - 6, 3.2, '#4c7c35'); }
 }
 
@@ -211,8 +222,8 @@ function temple({ b, team, dark }, era) {
       const q = (x, z) => P(x, y, z), n = 10, a = [ax, 25], c = [lerp(ax, nx, 0.3), 38], e = [nx, 38], under = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, k = 1 - t; return q(k * k * a[0] + 2 * k * t * c[0] + t * t * e[0], k * k * a[1] + 2 * k * t * c[1] + t * t * e[1]); });
       shape([q(nx, 46), q(ax, 35.4), ...under], tone(S, 0.96), () => pen([q(nx, 45), q(ax, 34.4)], tone(S, 1.2), 1.6), 1.6);
     }
-    const o = V ? 0.13 : 0.1, z = V ? 35 : 19; body(ax, ax + o, y - 0.05, y + 0.05, 0, z, S, M => stones(M, 0, M.len, 0, z, { row: 6, block: 7 }), 0);
-    if (V) pinnacle(ax + o / 2, y, 0.06, z, 10); else shape([P(ax + o, y + 0.05, 19), P(ax + o, y - 0.05, 19), P(ax, y - 0.05, 24), P(ax, y + 0.05, 24)], tone(S, 1.14), null, 1.3);
+    if (!V) { buttress(ax, y, 0.1, 14, S); continue; }
+    body(ax, ax + 0.13, y - 0.05, y + 0.05, 0, 35, S, M => stones(M, 0, M.len, 0, 35, { row: 6, block: 7 }), 0); pinnacle(ax + 0.065, y, 0.06, 35, 10);
   }
   // a torre da esquerda passa na frente do beiral da fachada (só a parte que sai dela)
   const f = Math.sign(P(1, 0)[0]), cut = P(-tx + tw, y1)[0], far = cut - 200 * f; ctx.save(); trace([[cut, 200], [cut, -200], [far, -200], [far, 200]]); ctx.clip(); tower(-tx); ctx.restore();
