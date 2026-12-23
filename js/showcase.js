@@ -21,6 +21,7 @@ import { addAnimal } from './fauna.js';
 import { createAIState } from './enemy.js';
 import { initIntel } from './intel.js';
 import { initFog } from './fog.js';
+import { shootArrow, shootGun, shootSiege } from './combat.js';
 import { buildGround } from './render/ground.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { hideOverlay, refreshActions, updateUI } from './ui.js';
@@ -46,7 +47,7 @@ const C0 = 96;                       // centro do mapa de 192 (a vitrine não ca
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
 export const opcoes = { daEra: false, pesquisas: false, obra: 0, dano: 0, movimento: false };
-let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios'
+let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros'
 // Botão Dano (6B): inteiro → danificado (70%) → muito danificado (35%) → ruína
 // Botão Obra: marcação do lote → paredes subindo → armação do telhado
 const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Paredes', 'Andaime', 'Telhado'];
@@ -258,6 +259,63 @@ function montarPoses(era) {
   });
   linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
 }
+// Seção Tiros e pontes: cada tiro se repete, o atual à esquerda e o antigo (até a v0.115.0, shots-old.js) à direita;
+// embaixo, pontes em três direções: em cima as atuais, embaixo as mesmas casas no desenho antigo (`G.oldBridges`).
+// [quem atira, nome, alvo: 'terra' | 'agua' | 'predio' | nenhum (só a poeira de algo que cai)]
+const TIROS = [['archer', 'Arqueiro', 'terra'], ['crossbow', 'Besteiro', 'terra'], ['arquebus', 'Arcabuzeiro', 'terra'], ['tower', 'Torre', 'terra'], ['stonetower', 'Balista', 'terra'],
+  ['catapult', 'Catapulta', 'terra'], ['catapult', 'Catapulta num prédio', 'predio'], ['catapult', 'Catapulta na água', 'agua'], ['bombard', 'Bombarda', 'terra'], [null, 'Poeira de queda', null]];
+const LIN_TIRO = 3.9, D_PONTES = [19, 28];
+let tiros = [];
+const agua = (x, y) => { const q = tileIndex(x, y); G.tile[q] = 1; G.blocked[q] = 1; };
+function montarTiros() {
+  tiros = [];
+  const at = (m, d) => [C0 + m + d, C0 - m + d];
+  TIROS.forEach(([tipo, nome, alvo], lin) => [0, 1].forEach(old => {
+    const d = (lin - TIROS.length) * LIN_TIRO + 13, m = old ? 2.6 : -6.2, [x, y] = at(m, d), [ax, ay] = at(m + 3.4, d);
+    G.showcaseLabels.push({ x: x + 0.3, y: y + 0.3, t: nome, t2: old ? 'até a v0.115.0' : 'atual' });
+    if (!tipo) { tiros.push({ old, x: ax - 1.7, y: ay + 1.7, t: 0 }); return; }
+    let quem, em;
+    if (BUILDINGS[tipo]) { quem = addBuilding(tipo, Math.floor(x), Math.floor(y), 0, 1); quem.cooldown = 1e12; }   // só atira por aqui
+    else quem = Object.assign(addUnit(tipo, x, y, 0), { face: 1, stance: 'none', state: 'attack', pose: 0 });
+    if (alvo === 'predio') em = addBuilding('house', Math.floor(ax), Math.floor(ay), 1, 1);
+    else {
+      if (alvo === 'agua') for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (Math.hypot(i, j) < 2.4) agua(Math.floor(ax) + i, Math.floor(ay) + j);
+      em = Object.assign(addUnit(alvo === 'agua' ? 'fishboat' : 'swordsman', ax, ay, 1), { face: -1, stance: 'none', pose: 0 });
+    }
+    tiros.push({ old, quem, em, t: lin * 0.13 });
+  }));
+  G.oldBridges = new Set();
+  D_PONTES.forEach((d0, old) => {
+    for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+      const m = (x - y) / 2, d = (x + y + 1) / 2 - C0 - d0;
+      if (Math.abs(m) > 11 || Math.abs(d + 0.5 * Math.sin(m)) > 2.1) continue;
+      agua(x, y);
+      for (const [c, th] of [[-6.5, 0.6], [0, 0], [6.5, -0.6]]) if (Math.abs((m - c) * Math.cos(th) + d * Math.sin(th)) < 0.95) {
+        const q = tileIndex(x, y); G.tile[q] = 4; G.blocked[q] = 0; if (old) G.oldBridges.add(q);
+      }
+    }
+    const [x, y] = at(-9.6, d0 + 2.4); G.showcaseLabels.push({ x, y, t: old ? 'Pontes antigas' : 'Pontes', t2: old ? 'até a v0.115.0' : 'atuais' });
+  });
+}
+// Chamado a cada batida do jogo: dispara de novo cada tiro da seção (sem dano)
+export function tickVitrine(dt) {
+  if (secao !== 'tiros') return;
+  for (const s of tiros) {
+    if (s.quem) s.quem.attackAnim = Math.max(0, (s.quem.attackAnim || 0) - dt);
+    if ((s.t -= dt) > 0) continue;
+    s.t = 2;
+    const n = G.effects.length, u = s.quem;
+    if (!u) G.effects.push({ kind: 'dust', x: s.x, y: s.y, s: 1.4, t: 0, duration: 0.8 });
+    else {
+      const p = (u.size || 0) / 2, q = (s.em.size || 0) / 2, tx = s.em.x + q, ty = s.em.y + q;
+      u.attackAnim = 0.3;
+      if (UNITS[u.type]?.siege) shootSiege(u, tx, ty, s.em.size); else if (u.type === 'arquebus') shootGun(u, tx, ty); else shootArrow(u.x + p, u.y + p, tx, ty, u);
+    }
+    if (s.old) for (const f of G.effects.slice(n)) f.look = 'antigo';
+  }
+}
+function olharTiros(zoom = view.w < 700 ? 0.55 : 0.95) { cam.zoom = zoom; cam.x = view.w < 700 ? -190 : 0; cam.y = (C0 + 13 - TIROS.length * LIN_TIRO) * 32 + view.h / 2 / zoom - 190; }
+
 // Era da unidade: a dela ou a do prédio que a treina, a que vier depois
 const eraDaUnidade = t => UNITS[t].tamed ? UNITS[t].age : Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
 // Câmera das seções de poses: no computador, os dois lados; no celular, o Azul (ou os animais vivos)
@@ -431,7 +489,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   initIntel();
 
   G.showcaseLabels = [];
-  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else montarPoses(era);
+  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else montarPoses(era);
   if (opcoes.dano === 3 && !opcoes.obra) emRuinas(era);
   G.time = 12.3;
   initFog(false);
@@ -441,7 +499,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   hideOverlay();
   refreshActions();
   updateUI();
-  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
+  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
   barra();
   return { era, predios: G.buildings.length, colunas: COLUNAS.length };
 }
@@ -477,7 +535,7 @@ function barra() {
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
     '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button><button data-ir="bar">Barcos antigos</button><button data-ir="rea">Recursos antigos</button>' +
-    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
-    (secao === 'animais' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
-    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : op('movimento', 'Movimento'));
+    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    (secao === 'animais' || secao === 'tiros' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
+    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : secao === 'tiros' ? '' : op('movimento', 'Movimento'));
 }

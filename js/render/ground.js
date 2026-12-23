@@ -23,6 +23,7 @@ import { worldToScreen } from '../camera.js';
 import { ctx, style } from './draw.js';
 import { isStatic, shadowRect, bakeShadows } from './shadows.js';
 import { rng } from './materials.js';
+import { findBridges, drawBridge, bridgeRect, underBridge, banks } from './bridge-art.js';
 
 const HW = TILE_W / 2, HH = TILE_H / 2;
 const CW = 512, CH = 256;                                // tamanho de um bloco (zoom 1)
@@ -150,6 +151,7 @@ function sample(x, y) {
 // ---------------------------------------------------------------------
 let field = null;                 // campo de cores (meia resolução)
 let waterSpots = [];              // brilhos animados da água
+let BRIDGES = [];                 // pontes inteiras (bridge-art.js) e o retângulo de cada uma
 let FOREST = null, FREE = null;   // FREE = casa vazia no começo (pedra de enfeite só aí)                // 1 = tinha árvore no começo da partida
 const chunks = new Map();         // índice do bloco -> imagem guardada
 let chunkPx = 0, frame = 0, lastZoom = 0, zoomAt = -1e9, casters = new Map(), castKey = '';
@@ -211,7 +213,9 @@ export function buildGround() {
   SEED = mapSeed();
   DESERT = !!(G.map && G.map.type === 'desert');
   W = new Float32Array(N * N); S = new Float32Array(N * N); D = new Float32Array(N * N);
-  for (let i = 0; i < N * N; i++) { W[i] = G.tile[i] === 1 ? 1 : 0; S[i] = G.tile[i] ? 1 : 0; }
+  for (let i = 0; i < N * N; i++) { W[i] = G.tile[i] === 1 || (G.tile[i] === 4 && !G.oldBridges?.has(i)) ? 1 : 0; S[i] = G.tile[i] ? 1 : 0; }
+  BRIDGES = findBridges(G.tile, N, G.oldBridges).map(b => ({ b, r: bridgeRect(toG, b) }));
+  for (const { b } of BRIDGES) for (const [x, y] of banks(b)) { const i = idx(Math.floor(x), Math.floor(y)); W[i] = Math.min(W[i], 0.2); S[i] = 1; }
   // profundidade: média da água em volta (5x5)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     let s = 0;
@@ -249,7 +253,7 @@ export function buildGround() {
     const r = rng(SEED + x * 131 + y * 977);
     for (let k = 0; k < 2; k++) {
       const wx = x + 0.15 + r() * 0.7, wy = y + 0.15 + r() * 0.7;
-      if (sample(wx, wy).kind === 'water') waterSpots.push([wx, wy, r() * 6.28, 0.6 + r() * 0.8]);
+      if (sample(wx, wy).kind === 'water' && !BRIDGES.some(({ b }) => underBridge(b, wx, wy))) waterSpots.push([wx, wy, r() * 6.28, 0.6 + r() * 0.8]);
     }
   }
   groundStats.water = performance.now() - t;
@@ -270,8 +274,8 @@ export function tileColor(i) {
 // ---------------------------------------------------------------------
 const toG = (x, y) => [(x - y) * HW + OX, (x + y) * HH];
 
-// Pontes (tile 4): tábuas em cada casa e corrimão nas bordas que dão para a água
-function drawBridges(g, list) {
+// Ponte antiga (até a v0.115.0), só no Debug vitrine (`G.oldBridges` = casas): tábuas em cada casa e corrimão nas bordas que dão para a água
+function drawBridgeTiles(g, list) {
   if (!list.length) return;
   const isW = (x, y) => x >= 0 && y >= 0 && x < N && y < N && G.tile[tileIndex(x, y)] === 1;
   for (const [x, y] of list) {
@@ -322,7 +326,7 @@ function drawDetails(g, rect, z) {
       }
       continue;
     }
-    if (t === 4) { bridges.push([x, y]); continue; }   // ponte: desenhada no fim
+    if (t === 4) { if (G.oldBridges?.has(tileIndex(x, y))) bridges.push([x, y]); continue; }   // ponte: desenhada no fim
     const tufts = far ? 2 : 6;
     for (let k = 0; k < tufts; k++) {
       const [wx, wy, gx, gy] = pt(), s = sample(wx, wy);
@@ -373,7 +377,7 @@ function drawDetails(g, rect, z) {
       if (sample(wx, wy).kind !== 'water') { const a = r() * 3.1; P.stick.moveTo(gx - Math.cos(a) * 4, gy - Math.sin(a) * 2); P.stick.lineTo(gx + Math.cos(a) * 4, gy + Math.sin(a) * 2); }
     }
   }
-  drawBridges(g, bridges);
+  drawBridgeTiles(g, bridges);
   g.lineCap = 'round';
   g.lineWidth = 1.1; g.strokeStyle = 'rgba(22,52,16,.42)'; g.stroke(P.tuftD);
   g.strokeStyle = 'rgba(150,190,90,.35)'; g.stroke(P.tuftL);
@@ -393,6 +397,7 @@ function drawDetails(g, rect, z) {
     g.fillStyle = `rgb(${c})`; g.beginPath(); g.ellipse(x - 0.3, y - s * 0.7, s * 0.85, s * 0.55, 0, 0, 6.283); g.fill();
     g.fillStyle = `rgb(${c[0] * 1.35},${c[1] * 1.3},${c[2] * 1.3})`; g.beginPath(); g.ellipse(x - s * 0.4, y - s * 0.95, s * 0.4, s * 0.26, 0, 0, 6.283); g.fill();
   }
+  for (const { b, r } of BRIDGES) if (r[0] < rect[2] && r[2] > rect[0] && r[1] < rect[3] && r[3] > rect[1]) drawBridge(g, toG, b, far);
   // pedras de enfeite: duas faces (luz à esquerda) e um pouco de musgo
   for (const [x, y, s, a] of rocks) {
     g.fillStyle = 'rgba(16,26,10,.3)'; g.beginPath(); g.ellipse(x + s * 0.7, y + 0.5, s * 1.4, s * 0.45, 0, 0, 6.283); g.fill();

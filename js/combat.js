@@ -20,6 +20,7 @@ import { view } from './state.js';
 
 // Som só do que está na tela (e fora da névoa)
 function audible(x, y) {
+  if (G.showcase) return false;   // Debug vitrine: os tiros se repetem sem parar
   const [sx, sy] = worldToScreen(x, y);
   return sx > -40 && sx < view.w + 40 && sy > -40 && sy < view.h + 40 && tileVisible(x, y);
 }
@@ -217,22 +218,28 @@ function callForHelp(victim, attacker) {
   }
 }
 
-export function shootArrow(x0, y0, x1, y1, height = 14) {
-  G.effects.push({ kind: 'arrow', x0, y0, x1, y1, height, t: 0, duration: 0.3 });
+// Só desenho (render/shots-art.js): `by` = quem atirou; o tipo e o time dizem a altura de saída, a forma e a cor das penas
+export function shootArrow(x0, y0, x1, y1, by) {
+  G.effects.push({ kind: 'arrow', x0, y0, x1, y1, from: by.type, team: by.team, t: 0, duration: 0.3 });
   if (audible(x0, y0) || audible(x1, y1)) sfx('arrow');
 }
+// Fumaça no cano: a tropa de terra só olha para os lados; o navio aponta para o alvo
+function muzzleSmoke(u, tx, ty, extra) {
+  const ship = DEF[u.type].ship, dx = ship ? (tx - ty - u.x + u.y) * 2 : u.face || 1, dy = ship ? tx + ty - u.x - u.y : 0;
+  G.effects.push({ kind: 'smoke', x: u.x, y: u.y, dx, dy, from: u.type, t: 0, ...extra });
+}
 
-// Pedra da catapulta (arco alto) ou bala da bombarda (rasante, com fumaça)
-export function shootSiege(u, tx, ty) {
-  const ball = u.type === 'bombard' || (u.type === 'siegeship' && shipTier(u.team, 'siegeship') > 0);
-  G.effects.push({ kind: ball ? 'ball' : 'rock', x0: u.x, y0: u.y, x1: tx, y1: ty, t: 0, duration: ball ? 0.35 : 0.8 });
-  if (ball) G.effects.push({ kind: 'smoke', x: u.x + (u.face || 1) * 0.4, y: u.y - (u.face || 1) * 0.4, t: 0, duration: 0.9 });
-  G.effects.push({ kind: 'dust', x: tx, y: ty, t: -(ball ? 0.35 : 0.8), duration: 0.6 });
+// Pedra da catapulta (arco alto) ou bala da bombarda (rasante, com fumaça). size = tamanho do alvo, se for prédio (o impacto é na parede)
+export function shootSiege(u, tx, ty, size) {
+  const ball = u.type === 'bombard' || (u.type === 'siegeship' && shipTier(u.team, 'siegeship') > 0), h = size ? 16 : 0, fly = ball ? 0.35 : 0.8;
+  G.effects.push({ kind: ball ? 'ball' : 'rock', x0: u.x, y0: u.y, x1: tx, y1: ty, h, from: ball || u.type !== 'siegeship' ? u.type : 'catapult', t: 0, duration: fly });
+  if (ball) muzzleSmoke(u, tx, ty, { duration: 0.9 });
+  G.effects.push({ kind: 'dust', x: tx, y: ty, h, s: ball ? 0.85 : 0.75, hit: true, t: -fly, duration: 0.6 });
   if (audible(u.x, u.y) || audible(tx, ty)) sfx(ball ? 'boom' : 'thud');
 }
-function shootGun(u, tx, ty) {
-  G.effects.push({ kind: 'smoke', x: u.x + (u.face || 1) * 0.35, y: u.y - (u.face || 1) * 0.35, t: 0, duration: 0.7, small: true });
-  G.effects.push({ kind: 'tracer', x0: u.x, y0: u.y, x1: tx, y1: ty, t: 0, duration: 0.12 });
+export function shootGun(u, tx, ty) {
+  muzzleSmoke(u, tx, ty, { duration: 0.7, small: true });
+  G.effects.push({ kind: 'tracer', x0: u.x, y0: u.y, x1: tx, y1: ty, from: u.type, t: 0, duration: 0.12 });
   if (audible(u.x, u.y)) sfx('shot');
 }
 // Catapulta: quem está perto do alvo também leva metade do dano
@@ -279,10 +286,10 @@ export function updateAttack(u, dt) {
       u.cooldown = d.cd; u.attackAnim = 0.3;
       const charged = d.charge && chargeReady(u);   // carga: antes de damage(), que marca lastStrike
       if (d.charge) u.chargeRun = 0;
-      if (charged) { G.effects.push({ kind: 'dust', x: t.x, y: t.y, t: 0, duration: 0.5 }); if (audible(u.x, u.y)) sfx('thud'); }
-      if (d.siege) shootSiege(u, tx, ty);
+      if (charged) { G.effects.push({ kind: 'dust', x: t.x, y: t.y, s: 0.5, t: 0, duration: 0.5 }); if (audible(u.x, u.y)) sfx('thud'); }
+      if (d.siege) shootSiege(u, tx, ty, t.size);
       else if (u.type === 'arquebus') shootGun(u, tx, ty);
-      else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty);
+      else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty, u);
       else if (audible(u.x, u.y)) sfx('hit');
       damage(t, attackOf(u, t) + pounce(u) + (charged ? Math.round(d.charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0), u);
       if (d.splash) splashAround(u, t, tx, ty, d.splash);
@@ -384,7 +391,7 @@ export function updateBuildingDefense(b, dt) {
   if (!e) return;
   const up = towerUp(b.team, b.type);   // melhorias próprias da Torre/Balista (null nos outros)
   b.cooldown = up ? up.cd : d.cd;
-  shootArrow(center.x, center.y, e.x, e.y, d.heavy ? 60 : 40);
+  shootArrow(center.x, center.y, e.x, e.y, b);
   const bonus = d.bonus ? d.bonus[e.type] || (DEF[e.type].mounted && d.bonus.cavalry) || 0 : 0;   // bônus contra Cavaleiro vale para todo montado (como em attackOf)
   damage(e, Math.max(1, d.dmg + (up ? up.dmg : 0) + bonus + G.tech[b.team].ranged - Math.max(0, armorOf(e) - (up ? up.pierce : 0))), b);
 }

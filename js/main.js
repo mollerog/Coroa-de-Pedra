@@ -26,7 +26,7 @@ import { setupInput, updateKeyboardCamera } from './input.js';
 import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic, tickToasts, resetToasts, toast } from './ui.js';
 import { buildIcons } from './render/icons.js';
 import { setupTitleScene, updateTitle } from './title.js';
-import { montarVitrine } from './showcase.js';
+import { montarVitrine, tickVitrine } from './showcase.js';
 import { initHints, tickHints, resetHints } from './dicas.js';
 import { initTooltips } from './tooltip.js';
 import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutorialUI, shouldOffer } from './tutorial.js';
@@ -122,6 +122,7 @@ function updateGame(dt) {
   updateFish(dt);
   separateBoats(dt);
   updateFauna(dt);
+  if (G.showcase) tickVitrine(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
   if (G.tutorial) updateTutorial(dt); else updateAI(dt);
 }

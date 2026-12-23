@@ -269,7 +269,7 @@ export function onAnimalDeath(a) {
     const px = x + dx, py = y + dy;
     if (inBounds(px, py) && !G.objectAt[tileIndex(px, py)] && G.tile[tileIndex(px, py)] !== 1 && !G.blocked[tileIndex(px, py)]) spot = [px, py];
   }
-  G.effects.push({ kind: 'dust', x: a.x, y: a.y, t: 0, duration: 0.7 });
+  G.effects.push({ kind: 'dust', x: a.x, y: a.y, s: 0.6, t: 0, duration: 0.7 });
   if (!spot) return;
   const r = addResource('carcass', spot[0], spot[1]);
   r.amount = ANIMALS[a.type].food; r.from = a.type; r.rotT = 0; if (a.type === 'lion') r.lioness = a.id % 2 === 0; r.walkable = true;

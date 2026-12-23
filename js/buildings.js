@@ -136,7 +136,7 @@ function updateAge(b, dt) {
   // A Base cresce: mais vida (a vida perdida continua perdida) e flechas melhores
   const grow = next.base.hp - b.maxHp;
   b.maxHp = next.base.hp; b.hp += grow;
-  G.effects.push({ kind: 'dust', x: b.x + b.size / 2, y: b.y + b.size / 2, t: 0, duration: 1 });
+  G.effects.push({ kind: 'dust', x: b.x + b.size / 2, y: b.y + b.size / 2, s: 2, t: 0, duration: 1 });
   if (G.spectate) toast(`${TEAM_NAME[b.team]} chegou à ${next.name}`, 0, true);
   else if (b.team === 0) { toast(`${next.name}! Sua base virou ${next.base.name}. Liberado: ${next.unlocks}`, 1); sfx('age'); refreshActions(); }
   else toast(`O inimigo chegou à ${next.name}`);

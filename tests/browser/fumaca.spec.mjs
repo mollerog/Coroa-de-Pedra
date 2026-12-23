@@ -102,6 +102,22 @@ test('Debug vitrine abre e troca de era sem erro', async ({ jogo }) => {
   expect(await jogo.evaluate(() => window.game.G.buildings.filter(b => b.look).map(b => [b.type, b.look, b.team]))).toEqual([['keep', 'caixas', 0], ['keep', 'caixas', 1], ['house', 'caixas', 0], ['house', 'caixas', 1], ['store', 'caixas', 0], ['store', 'caixas', 1], ['farm', 'caixas', 0], ['farm', 'caixas', 1], ['mill', 'caixas', 0], ['mill', 'caixas', 1], ['sawmill', 'caixas', 0], ['sawmill', 'caixas', 1], ['mine', 'caixas', 0], ['mine', 'caixas', 1], ['market', 'caixas', 0], ['market', 'caixas', 1], ['deepmine', 'caixas', 0], ['deepmine', 'caixas', 1], ['deepquarry', 'caixas', 0], ['deepquarry', 'caixas', 1], ['barracks', 'caixas', 0], ['barracks', 'caixas', 1], ['archery', 'caixas', 0], ['archery', 'caixas', 1], ['stable', 'caixas', 0], ['stable', 'caixas', 1], ['blacksmith', 'caixas', 0], ['blacksmith', 'caixas', 1], ['masonry', 'caixas', 0], ['masonry', 'caixas', 1], ['siege', 'caixas', 0], ['siege', 'caixas', 1], ['palisade', 'caixas', 0], ['palisade', 'caixas', 0], ['gate', 'caixas', 0], ['palisade', 'caixas', 1], ['palisade', 'caixas', 1], ['gate', 'caixas', 1], ['wall', 'caixas', 0], ['wall', 'caixas', 0], ['stonegate', 'caixas', 0], ['wall', 'caixas', 1], ['wall', 'caixas', 1], ['stonegate', 'caixas', 1], ['tower', 'caixas', 0], ['tower', 'caixas', 1], ['stonetower', 'caixas', 0], ['stonetower', 'caixas', 1], ['watch', 'caixas', 0], ['watch', 'caixas', 1], ['chapel', 'caixas', 0], ['chapel', 'caixas', 1], ['library', 'caixas', 0], ['library', 'caixas', 1], ['temple', 'caixas', 0], ['temple', 'caixas', 1], ['dock', 'caixas', 0], ['dock', 'caixas', 1], ['outpost', 'caixas', 0], ['outpost', 'caixas', 1], ['fold', 'caixas', 0], ['fold', 'caixas', 1], ['corral', 'caixas', 0], ['corral', 'caixas', 1], ['beasthouse', 'caixas', 0], ['beasthouse', 'caixas', 1], ['citadel', 'caixas', 0], ['citadel', 'caixas', 1], ['mon_abund', 'caixas', 0], ['mon_abund', 'caixas', 1], ['mon_guerra', 'caixas', 0], ['mon_guerra', 'caixas', 1], ['mon_saber', 'caixas', 0], ['mon_saber', 'caixas', 1], ['temple', 'cupola', 0], ['temple', 'cupola', 1]]);
 });
 
+test('Debug vitrine: Tiros e pontes, atuais e antigos, repetem sem dano e sem erro', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  await jogo.click('#showcaseBar [data-sec="tiros"]');
+  const r = await jogo.evaluate(async () => {
+    const { G, updateGame } = window.game, { render } = await import('/js/render/renderer.js'), novos = new Set(), velhos = new Set();
+    for (let i = 0; i < 120; i++) { updateGame(0.05); if (i % 3 === 0) render(); for (const f of G.effects) (f.look ? velhos : novos).add(f.kind); }
+    return { novos: [...novos].sort(), velhos: [...velhos].sort(), feridos: [...G.units, ...G.buildings].filter(o => o.hp < o.maxHp).length, sobra: G.effects.length, pontes: G.tile.filter(t => t === 4).length, antigas: G.oldBridges.size };
+  });
+  expect(r.novos).toEqual(['arrow', 'ball', 'dust', 'rock', 'smoke', 'tracer']);
+  expect(r.velhos).toEqual(r.novos);
+  expect(r.feridos).toBe(0);
+  expect(r.sobra).toBeLessThan(60);
+  expect(r.antigas).toBeGreaterThan(10);
+  expect(r.pontes).toBeGreaterThan(r.antigas);
+});
+
 test('Debug vitrine: Unidades, Animais e Navios em cada pose, travados', async ({ jogo }) => {
   await jogo.evaluate(() => window.game.startGame('showcase'));
   await jogo.click('#showcaseBar [data-era="5"]');

@@ -552,7 +552,7 @@ function drawShooter(u, color, era) {
     at(hx, hy, ang, () => {
       if (gun) {
         stick(-3, 0.2, 13, 0.2, 1.7, WOOD); part('M-9.4 2.6L-8.4-.4L-2-1L-2 1.4L-5.6 1.8Z', WOOD_LT); stick(-2, -1, 16.4, -1, 1.2, '#565c64'); line('M-1-1.4L15-1.4', '#9aa1a9', 0.5); part('M-2.4-1.4L-1.4-4L-.4-3.6L-.6-1.4Z', '#b98f45', null, 0.6);
-        if (shot && u.attackAnim > 0.14) { const k = u.attackAnim / 0.3; part('M17-1L20-4L20.6-2L25-1L20.6.2L20 2Z', '#ffd35a', () => ellipse(18.6, -1, 2, 1.2, '#fff6cf')); ctx.globalAlpha = 0.5 * k; dot(23, -4, 3, '#eee'); dot(26, -2.4, 2.4, '#ddd'); ctx.globalAlpha = 1; }
+        if (shot && u.attackAnim > 0.14) part('M17-1L20-4L20.6-2L25-1L20.6.2L20 2Z', '#ffd35a', () => ellipse(18.6, -1, 2, 1.2, '#fff6cf'));   // a fumaça é efeito (shots-art.js)
         else if (shot) { ctx.globalAlpha = 0.45; dot(20, -4, 3.2, '#eee'); dot(24, -6, 3.8, '#e4e4e4'); ctx.globalAlpha = 1; }
       } else {
         const ready = !shot && (!fight || aim), k = tier ? 1.18 : 1; ctx.scale(k, k);
@@ -630,7 +630,6 @@ function drawEngine(u, color, era) {
         for (const x of [-8.6, -2.6, 4]) part(`M${x}-4.9L${x + 1.9}-4.9L${x + 1.9} 4.6L${x} 4.6Z`, era >= 5 ? GOLD : '#78818a', null, 0.8);
         part('M12-4.4L15-4.4L15 4.2L12 4.2Z', '#6a727b'); ellipse(15, -0.1, 1.4, 3, '#121416'); dot(-13, 0, 1.6, OUT); dot(-13, 0, 1.1, '#78818a');
         if (shot && p < 0.55) { part('M16.6-.2L20.4-5L21.2-2.2L27.4-.4L21.2 1.6L20.4 4.4Z', '#ffc14a', () => ellipse(18.6, -0.2, 3, 1.8, '#fff3c4')); }
-        if (shot) { ctx.globalAlpha = 0.5 * (1 - p * 0.5); dot(21, -5, 3.4 + p * 2, '#e9e9e9'); dot(25, -3, 2.8 + p * 2.4, '#dcdcdc'); ctx.globalAlpha = 1; }
       });
       part('M-6.4-10.4L2.6-12L3.4-5.6L.6-6.6L-1.2-4.8L-3.2-6L-5.4-4Z', color, () => { ellipse(-4, -9.8, 2.6, 1.3, hiOf(color)); line('M-6.6-9.2L3.4-11', gold(era), 0.9); });
     });

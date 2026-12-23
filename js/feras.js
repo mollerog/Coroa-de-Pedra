@@ -38,7 +38,7 @@ export const heldBeast = (a, team) => !!a.down && (a.downBy === team || !!tamerO
 export const wantedBeast = (a, team) => isBeast(a) && !a.down && !!tamerOf(a, team);
 function fall(a, team) {
   Object.assign(a, { down: true, downBy: team, state: 'idle', target: null, goal: null, hid: false });
-  G.effects.push({ kind: 'dust', x: a.x, y: a.y, t: 0, duration: 0.7 });
+  G.effects.push({ kind: 'dust', x: a.x, y: a.y, s: 0.7, t: 0, duration: 0.7 });
   if (team === 0) { toast(`${ANIMALS[a.type].name} caiu de exaustão: a tropa parou e o aldeão pode chegar perto`); sfx('done'); }
 }
 // Chamado por damage(): com domador do time que bateu, a fera não morre, cai exausta
@@ -94,7 +94,7 @@ export function pounce(u) {
   const p = UNITS[u.type].pounce;
   if (!p || G.time - (u.hidAt ?? -99) > 6) return 0;
   u.hidAt = -99;
-  G.effects.push({ kind: 'dust', x: u.x, y: u.y, t: 0, duration: 0.5 });
+  G.effects.push({ kind: 'dust', x: u.x, y: u.y, s: 0.5, t: 0, duration: 0.5 });
   return p;
 }
 // Rugido do leão: com montado inimigo perto, durante a luta. Quem ouve causa menos dano por um tempo (attackOf)

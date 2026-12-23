@@ -15,10 +15,12 @@ import { worldToScreen } from '../camera.js';
 import { hasRelief, elevAt, lift, setLiftAt, clearLift, REL_H, flatLevel, isRamp } from '../relief.js';
 import { drawReliefA, drawReliefB, reliefTopsPath } from './relief.js';
 import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, axisOf, lotProblem, exploredByPlayer } from '../buildings.js';
-import { ctx, ellipse, floor as floorBase, bar, flag, style } from './draw.js';
+import { ctx, floor as floorBase, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
 import { ART, shipBar } from './ships-art.js';
+import { drawShot } from './shots-art.js';
+import { drawOldShot } from './shots-old.js';
 import { drawAnimal } from './fauna-art.js';
 import { drawBuilding, drawBuildingCached, drawRuin } from './buildings.js';
 import { siteBarH } from './site-art.js';
@@ -408,27 +410,8 @@ function drawEffects() {
     if (f.t < 0) continue;   // efeito atrasado (ex.: poeira quando a pedra cai)
     setLiftAt(f.x ?? f.x1 ?? f.x0, f.y ?? f.y1 ?? f.y0, z);
     const k = f.t / f.duration;
-    if (f.kind === 'rock' || f.kind === 'ball') {   // pedra em arco alto / bala rasante
-      const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k;
-      const [px, py] = worldToScreen(x, y), lift = (f.kind === 'rock' ? 70 : 14) * Math.sin(k * Math.PI) * z + 10 * z * (1 - k);
-      ellipse(px, py - lift, (f.kind === 'rock' ? 4 : 3) * z, (f.kind === 'rock' ? 3.5 : 3) * z, f.kind === 'rock' ? '#7d756a' : '#222');
-    }
-    if (f.kind === 'tracer') {
-      const [ax, ay] = worldToScreen(f.x0, f.y0), [bx, by] = worldToScreen(f.x1, f.y1);
-      ctx.strokeStyle = `rgba(255,230,150,${1 - k})`; ctx.lineWidth = 1.2 * z;
-      ctx.beginPath(); ctx.moveTo(ax, ay - 16 * z); ctx.lineTo(bx, by - 12 * z); ctx.stroke();
-    }
-    if (f.kind === 'smoke') {
-      const [x, y] = worldToScreen(f.x, f.y), r = (f.small ? 5 : 10) * z * (0.6 + k);
-      ellipse(x, y - (f.small ? 18 : 14) * z - 10 * z * k, r, r * 0.8, `rgba(225,225,220,${0.75 * (1 - k)})`);
-    }
-    if (f.kind === 'arrow') {
-      const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k;
-      const p = worldToScreen(x, y), q = worldToScreen(x - (f.x1 - f.x0) * 0.08, y - (f.y1 - f.y0) * 0.08);
-      const lift = (f.height * (1 - k) + Math.sin(k * Math.PI) * 16) * z;   // arco da flecha
-      ctx.strokeStyle = '#2b1d10'; ctx.lineWidth = 1.6 * z;
-      ctx.beginPath(); ctx.moveTo(p[0], p[1] - lift); ctx.lineTo(q[0], q[1] - lift); ctx.stroke();
-    }
+    if (f.look === 'antigo') { drawOldShot(f, k); continue; }   // Debug vitrine
+    if (drawShot(f, k)) continue;   // tiros, fumaça e poeira (shots-art.js)
     if (f.kind === 'marker') {
       const [x, y] = worldToScreen(f.x, f.y), r = (1 - k) * 12 * z;
       ctx.strokeStyle = f.color; ctx.lineWidth = 2;
@@ -451,10 +434,6 @@ function drawEffects() {
       ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffd65a';
       ctx.fillRect(x - r, y - h - r / 3, r * 2, r * 0.66); ctx.fillRect(x - r / 3, y - h - r, r * 0.66, r * 2);
       ctx.globalAlpha = 1;
-    }
-    if (f.kind === 'dust') {
-      const [x, y] = worldToScreen(f.x, f.y);
-      ellipse(x, y - 20 * z * k, 40 * z * (0.5 + k), 20 * z * (0.5 + k), `rgba(90,80,70,${0.6 * (1 - k)})`);
     }
   }
   clearLift();
