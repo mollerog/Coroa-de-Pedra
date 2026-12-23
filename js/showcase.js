@@ -188,7 +188,7 @@ const RUMOS = [['descendo', { walking: true, dir: 3 }], ['de frente', { walking:
 const NAVIOS = [
   ['fishboat', undefined, [repouso, navega('navegando', 7), ['com peixe', { carry: 20, carryType: 'food' }], ['pescando', { bs: 'fish', carry: 8, carryType: 'food' }], ...RUMOS]],
   ...['galley', 'siegeship', 'transport'].flatMap(tipo => SHIPS[tipo].tiers.map((g, tier) =>
-    [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), ...(tipo === 'transport' ? [] : [['atirando', TIRO]]), ...(tipo === 'galley' ? RUMOS : [])]])),
+    [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), tipo === 'transport' ? ['com tropa', { cargo: Array.from({ length: g.cap }, () => ({ type: 'soldier', hp: 1, dead: true })) }] : ['atirando', TIRO], ...RUMOS]])),
 ];
 // Era em que cada nível de navio ou de tropa que evolui aparece (a era da pesquisa que leva a ele)
 const eraDoNivel = (tipo, tier) => tier ? CITY_TECHS[(SHIPS[tipo] || TROOPS[tipo]).techs[tier - 1]].age : SHIPS[tipo] ? UNITS[tipo].age : eraDaUnidade(tipo);

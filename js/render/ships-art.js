@@ -7,7 +7,7 @@
 // Ordem: água, remos de lá, porão, convés com tudo do fundo para a frente, costado de cá, escudos e remos de cá.
 // Cada quadro (barco, direção, fase) vai para o cache: campo novo lido pelo desenho TEM de entrar em `frameOf`.
 // =====================================================================
-import { TEAM_COLORS } from '../config.js';
+import { TEAM_COLORS, TRANSPORT } from '../config.js';
 import { G, cam, cityOn, shipTier } from '../state.js';
 import { ctx, canvas, style } from './draw.js';
 import { drawCached } from './cache.js';
@@ -370,20 +370,131 @@ function archer(x, y, z, color, shot, aiming) {
 // Popa que se enrola para dentro
 function curl(x, z, k) { beam(range(12, t => { const a = lerp(-0.4, 4.2, t), r = lerp(7, 2.4, t) * k; return at(x + 4.5 - Math.cos(a) * r, 0, z + 5 + Math.sin(a) * r * 1.05); }), 2.2 * k, '#c08a4c'); }
 
+// ---------- navio de cerco ----------
+//   0 Catapulta naval: casco largo, vela quadrada atrás e a catapulta no convés da proa
+//   1 Navio-canhão: casco alto com friso dourado, castelo com janelas, vela latina e a bombarda na proa
+const SIEGES = [
+  { hull: { L: 30, B: 11, H: 9, bow: 3.4, stern: 3, tail: 0.66, bul: 3.4 }, wood: '#8f6038', oars: 5 },
+  { hull: { L: 34, B: 12, H: 11, bow: 2.6, stern: 3, tail: 0.68, bul: 3.6 }, wood: '#6c4a30', oars: 6 },
+];
+// Bloco reto: só as faces viradas para quem olha
+function block(x0, x1, y0, y1, z0, z1, c) {
+  const P = (x, y, z) => at(x, y, z), ye = C >= 0 ? y1 : y0, xe = S >= 0 ? x1 : x0;
+  if (Math.abs(S) > 0.02) shape([P(xe, y0, z1), P(xe, y1, z1), P(xe, y1, z0), P(xe, y0, z0)], tone(c, light(S >= 0 ? 1 : -1, 0) * 0.9), null, 1.4);
+  if (Math.abs(C) > 0.02) shape([P(x0, ye, z1), P(x1, ye, z1), P(x1, ye, z0), P(x0, ye, z0)], tone(c, light(0, C >= 0 ? 1 : -1) * 0.9), null, 1.4);
+  shape([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], tone(c, 1.18), null, 1.4);
+}
+// Contorno convexo de um punhado de pontos da tela
+function hullPts(pts) {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = q => { const h = []; for (const v of q) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], v) <= 0) h.pop(); h.push(v); } h.pop(); return h; };
+  return half(p).concat(half([...p].reverse()));
+}
+// Cano deitado ao longo do barco: parts = [x, raio] da culatra à boca; z(x) = altura do eixo
+function barrel(parts, z, c, bands) {
+  const ring = (x, r, n = 20) => range(n, t => at(x, r * Math.cos(t * TAU), z(x) + r * Math.sin(t * TAU)));
+  const order = parts.slice(1).map((p, i) => [parts[i], p]); if (S < 0) order.reverse();
+  for (const [a, b] of order) shape(hullPts([...ring(...a), ...ring(...b)]), c, null, 1.6);
+  const seen = (x, r) => {   // só a metade que se vê
+    const g0 = Math.atan2(0.5, C); return range(12, t => { const g = g0 + lerp(-PI / 2, PI / 2, t); return at(x, r * Math.cos(g), z(x) + r * Math.sin(g)); }); };
+  const g = lerp(PI / 2, Math.atan2(0.5, C), 0.45); pen(parts.map(([x, r]) => at(x, r * 0.8 * Math.cos(g), z(x) + r * 0.8 * Math.sin(g))), 'rgba(255,255,255,.34)', 1.5);
+  for (const [x, r] of bands) { pen(seen(x, r + 0.3), OUT, 2.6); pen(seen(x, r + 0.3), GOLD, 1.5); }
+  const [mx, mr] = parts[parts.length - 1], [bx, br] = parts[0];
+  if (S > 0.05) { shape(ring(mx, mr), tone(c, 1.3), null, 1.4); shape(ring(mx, mr * 0.6), '#15161a', null, 0); }
+  else if (S < -0.05) { shape(ring(bx, br), tone(c, 1.12), null, 1.4); const k = at(bx - 1.6, 0, z(bx)); oval(k[0], k[1], 1.5, 1.5, tone(c, 1.3), 1.1); }
+}
+// Catapulta: stage 0 armada com a pedra, 1 recarregando, 2 acabou de atirar
+function catapult(x, z, stage) {
+  const top = z + 15, Y = 5.4, w = '#8a5c34', arm = [3.6, 3.2, 1.15][stage], long = 15.5, s = C >= 0 ? 1 : -1;
+  const leg = y => { beam([at(x - 7.5, y, z + 1.6), at(x, y, top)], 1.9, tone(w, 0.86)); beam([at(x + 7.5, y, z + 1.6), at(x, y, top)], 1.9, w); beam([at(x - 4.2, y, z + 8), at(x + 4.2, y, z + 8)], 1.3, tone(w, 0.92)); oval(...at(x, y, top), 1.5, 1.5, STEEL, 1); };
+  for (const y of [-Y * s, Y * s]) beam([at(x - 9.5, y, z + 1), at(x + 9.5, y, z + 1)], 2.2, tone(w, 0.8));
+  for (const e of [-8.5, 8.5]) beam([at(x + e, -Y, z + 1), at(x + e, Y, z + 1)], 2, tone(w, 0.9));
+  leg(-Y * s);
+  const P = r => at(x + Math.cos(arm) * r, 0, top - 0.6 + Math.sin(arm) * r * 0.86), cup = P(long), tail = P(-5);
+  const bar = () => { beam([P(-5), cup], 2.3, '#5f3e24'); beam([at(x, -Y, top), at(x, Y, top)], 1.7, '#6b4a2b'); };
+  const weight = () => { const [a, b] = tail; shape([[a - 3.6, b - 1], [a + 3.6, b - 1], [a + 3, b + 6], [a - 3, b + 6]], '#565b63', () => { oval(a + 3, b + 3, 2, 6, 'rgba(20,14,30,.3)'); if (near) pen([[a - 3, b + 1.4], [a + 3, b + 1.4]], '#9aa1aa', 0.9); }, 1.5); };
+  const bowl = () => { if (stage === 0) { oval(cup[0], cup[1] - 2.4, 3.1, 2.9, '#a7a39b', 1.4); oval(cup[0] - 0.9, cup[1] - 3.4, 1, 0.8, 'rgba(255,255,255,.5)'); } oval(cup[0], cup[1], 3.7, 2.1, '#7a5230', 1.4); };
+  if (S >= 0) { bowl(); bar(); weight(); } else { weight(); bar(); bowl(); }
+  leg(Y * s);
+}
+function siegeShip(f, color) {
+  const { tier, moving, stage } = f, g = SIEGES[tier], h = hullOf(g.hull), { L } = h, d = h.H - h.bul, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  water(h, moving);
+  ctx.translate(0, loop(0) * 0.6);
+  const man = (x, y, o) => put(x, y, () => sailor(x, y, d, color, o));
+  if (!tier) {
+    put(-10, 0, () => { const q = square(-10, d + 14, 40, d, 23, color, [[0.05, 0.27], [0.5, 0.72]]); rope(q, at(-L * 0.9, 0, h.z(-0.9) + 6)); streamer([q[0], q[1]], 10, 4.4, color); });
+    put(9, 0, () => catapult(9, d, stage));
+    man(22, 0, {});
+  } else {
+    put(-9, 0, () => { const q = lateen(-9, d + 14, 45, d, 27, color); streamer([q[0], q[1] - 3], 10, 4.4, color); });
+    put(14, 0, () => {
+      const r = stage === 2 ? -3 : 0;
+      for (const y of [-6.6, 6.6]) if (y * C < 0) block(3, 21, y - 1, y + 1, d, d + 2, '#7a5432');
+      block(4 + r, 20 + r, -3.4, 3.4, d + 1, d + 5.4, '#8a5c34');
+      barrel([[1 + r, 3.6], [4 + r, 4.4], [15 + r, 3.7], [27 + r, 3], [30 + r, 3.7]], x => d + 8.6 + (x - r - 4) * 0.13, '#4a4e57', [[6 + r, 4.3], [16 + r, 3.65]]);
+      if (stage === 2) { const m = at(34 + r, 0, d + 12.6); ctx.globalAlpha = 0.85; for (const [a, b, q] of [[-3, -3, 4.4], [3.6, -4.4, 3.8], [4, 2, 3.4], [-3.6, 2, 3]]) oval(m[0] + a, m[1] + b, q, q * 0.8, '#e6e2da'); ctx.globalAlpha = 1; shape(range(16, (t, i) => [m[0] + Math.cos(t * TAU) * (i % 2 ? 2.6 : 6), m[1] + Math.sin(t * TAU) * (i % 2 ? 2.2 : 5)]), '#ffcf5a', null, 0.9); oval(m[0], m[1], 2, 1.7, '#fff6d8'); }
+    });
+    man(-4, 0, {});
+  }
+  put(L * -0.86, 0, () => castle(h, -1, -0.62, tier ? 8 : 4.6, { wood: tone(g.wood, 1.05), color: tier ? null : color, gold: !!tier, windows: !!tier }, z => {
+    sailor(-L * 0.76, 0, z, color, {});
+    const p = at(-L * 0.95, 0, z), t = [p[0], p[1] - 15]; beam([p, t], 1.3, '#7a5432'); streamer(t, 11, 5.4, color);
+  }));
+  const row = s => oars(h, s, g.oars, -0.5, 0.42, moving, 9);
+  vessel(h, { wood: g.wood, gold: !!tier, color, band: tier ? [0.6, 0.72] : [0.62, 0.84], rows: [0.26, 0.45] }, items, { far: row, near: () => { if (Math.abs(C) <= 0.05) row(1), row(-1); }, near2: row });
+}
+
+// ---------- Transporte ----------
+//   0 barca aberta, uma vela   1 castelo de popa e duas velas   2 Nau: dois castelos, dourado e três mastros
+// Bojudo e sem escudos: quem enche o porão é a tropa (`load` = quantos aparecem; vazio mostra o convés)
+const CARGOS = [
+  { hull: { L: 27, B: 11.5, H: 8.6, bow: 4.6, stern: 4.4, tail: 0.5, bul: 5 }, wood: '#a87443', oars: 4 },
+  { hull: { L: 32, B: 13.5, H: 10.6, bow: 4, stern: 3, tail: 0.66, bul: 6 }, wood: '#8c5d36', oars: 5 },
+  { hull: { L: 39, B: 15.5, H: 13.4, bow: 3, stern: 3, tail: 0.68, bul: 7 }, wood: '#704a2d', oars: 6 },
+];
+const HOLD = [[-11, 14, 10], [-15, 18, 14], [-18, 18, 18]].map(([x0, x1, n]) => {   // lugares de pé: duas filas, do meio para as pontas
+  const m = n / 2, out = [1, -1].flatMap(s => range(m - 1, (t, i) => [lerp(x0, x1, t) + (i % 2 ? 0.8 : -0.8), s * (4.4 + (i % 2) * 0.8)]));
+  return out.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]));
+});
+function cargoShip(f, color) {
+  const { tier, moving, load } = f, g = CARGOS[tier], h = hullOf(g.hull), { L } = h, d = h.H - h.bul, k = [1, 1.12, 1.28][tier], items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  water(h, moving);
+  ctx.translate(0, loop(0) * 0.6);
+  HOLD[tier].slice(0, load).forEach(([x, y], i) => put(x, y * k, () => sailor(x, y * k, d, color, { hat: i % 3 === 2 ? 'cap' : 'helm' })));
+  const sq = (x, z0, z1, W, bands, s = 10) => put(x, 0, () => { const q = square(x, d + z0, z1, d, W, color, bands); streamer([q[0], q[1]], s, s * 0.44, color); return q; });
+  const two = [[0.3, 0.7]], three = [[0.05, 0.24], [0.42, 0.6], [0.78, 0.96]];
+  if (!load) for (const x of [[-12, 10], [-12, 13], [-14, 16]][tier]) put(x, 0, () => beam([at(x, -h.B * 0.8, d + 1), at(x, h.B * 0.8, d + 1)], 1.8, '#a97c4c'));
+  if (tier === 0) sq(0, 15, 41, 24, two);
+  else if (tier === 1) { sq(11, 17, 42, 19, two, 8); sq(-10, 17, 47, 21, two); }
+  else { sq(17, 20, 47, 20, three, 8); sq(-5, 20, 54, 23, three, 11); put(-26, 0, () => lateen(-26, h.H + 21, 48, h.H + 8, 14, color)); }
+  if (tier === 0) { put(-L * 0.64, 0, () => sailor(-L * 0.64, 0, h.z(-0.64) - 3, color, { hat: 'straw' })); put(-L, 0, () => curl(-L, h.z(-1) - 1, 0.62)); }
+  else put(L * -0.86, 0, () => castle(h, -1, tier === 2 ? -0.56 : -0.64, tier === 2 ? 9 : 6, { wood: tone(g.wood, 1.05), color: tier === 2 ? null : color, gold: tier === 2, windows: tier === 2 }, z => {
+    if (tier === 1) sailor(-L * 0.78, 0, z, color, {}); else sailor(-L * 0.78, 6 * (C >= 0 ? 1 : -1), z, color, {});
+    const p = at(-L * 0.95, 0, z), t = [p[0], p[1] - 14]; beam([p, t], 1.3, '#7a5432'); streamer(t, 12, 5.8, color);
+  }));
+  if (tier === 2) put(L * 0.76, 0, () => castle(h, 0.62, 0.9, 5, { wood: tone(g.wood, 1.05), gold: true }, z => sailor(L * 0.74, 0, z, color, {})));
+  const row = s => oars(h, s, g.oars, -0.46, 0.44, moving, 8 + tier);
+  vessel(h, { wood: g.wood, gold: tier === 2, color, band: tier === 2 ? [0.6, 0.72] : [0.6, 0.8], rows: [0.24, 0.42] }, items, { far: row, near: () => { if (Math.abs(C) <= 0.05) row(1), row(-1); }, near2: row });
+}
+
 // ---------- quadros ----------
-export const ART = { fishboat: fishBoat, galley };
+export const ART = { fishboat: fishBoat, galley, siegeship: siegeShip, transport: cargoShip };
 // Altura da barra de vida, acima do mastro
 export function shipBar(u, era) {
   const f = frameOf(u, era);
-  return f.type === 'galley' ? [52, 56, 65][f.tier] : f.era < 3 ? 30 : f.sails ? 50 : 43;
+  return f.tier !== undefined ? { galley: [52, 56, 65], siegeship: [55, 62], transport: [56, 62, 70] }[f.type][f.tier] : f.era < 3 ? 30 : f.sails ? 50 : 43;
 }
-const shown = new WeakMap();   // unidade -> chave da última imagem
-const BOX = { fishboat: [46, 54, 46, 26], galley: [62, 78, 62, 36] };
+const shown = new WeakMap(), alike = new Map();   // unidade -> chave da última imagem; e a última de cada tipo, time e direção
+const BOX = { fishboat: [46, 54, 46, 26], galley: [62, 78, 62, 36], siegeship: [66, 80, 66, 40], transport: [76, 90, 76, 46] };
 function frameOf(u, era) {
   const moving = !!u.walking, n = moving ? 8 : 6, dir = headingOf(u), phase = Math.floor(((G.time * (moving ? 0.85 : 0.36) + (u.id || 0) * 0.37) % 1 + 1) % 1 * n) / n;
   const f = { type: u.type, dir, phase, moving };
   if (u.type === 'fishboat') { const on = t => cityOn(u.team, t); Object.assign(f, { era: era >= 5 ? 5 : era >= 3 ? 3 : 2, nets: on('nets'), wide: on('hull'), sails: on('sails'), trawl: on('trawl'), fish: Math.min(4, Math.ceil((u.carry || 0) / 6)), fishing: u.bs === 'fish' }); }
-  else Object.assign(f, { tier: u.tier ?? shipTier(u.team, u.type), shot: u.attackAnim > 0 || (u.cooldown || 0) > 0.9, aiming: u.state === 'attack' || u.attackAnim > 0 || (u.cooldown || 0) > 0 });
+  else f.tier = u.tier ?? shipTier(u.team, u.type);
+  if (u.type === 'transport') { const n = u.cargo ? u.cargo.length : 0, room = HOLD[f.tier].length; f.load = Math.min(room, Math.ceil(n / TRANSPORT.tiers[f.tier].cap * room)); }
+  if (u.type === 'siegeship') f.stage = u.attackAnim > 0 ? 2 : u.cooldown > 1 ? 1 : 0;
+  if (u.type === 'galley') Object.assign(f, { shot: u.attackAnim > 0 || (u.cooldown || 0) > 0.9, aiming: u.state === 'attack' || u.attackAnim > 0 || (u.cooldown || 0) > 0 });
   return f;
 }
 // Chamado pelo drawUnit sem transformação: (sx, sy) = ponto do barco na água, na tela
@@ -396,5 +507,7 @@ export function drawShip(u, era, sx, sy) {
   };
   if (!style.cache || ctx.canvas !== canvas) return paint();   // ícones: direto
   // Muitos navios virando juntos: quem não cabe no tempo deste quadro repete a imagem anterior dele
-  shown.set(u, drawCached('ship|' + u.team + (flash ? '!' : '') + Object.values(f).join(), '', [sx, sy], BOX[f.type], paint, shown.get(u)));
+  // (ou a de um navio igual a ele, na mesma direção)
+  const kin = [u.team, f.type, f.tier, f.dir].join('|'), key = drawCached('ship|' + u.team + (flash ? '!' : '') + Object.values(f).join(), '', [sx, sy], BOX[f.type], paint, shown.get(u) || alike.get(kin));
+  if (key) { shown.set(u, key); if (!flash) alike.set(kin, key); }
 }
