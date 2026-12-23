@@ -157,7 +157,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Some do menu em partida sem rebanho (caça em Nenhuma, Debug IAs).
 
 ### Casa das Feras
-- Era IV, no máximo **1 por jogador**. Só com ela pronta dá para domar feras (urso, leão, tigre e pantera). Guarda até **4**; o botão de construir só aparece se o mapa tiver fera.
+- Era IV, no máximo **1 por jogador**. Só com ela pronta dá para domar feras (urso, leão, tigre e pantera). Guarda até **2**, **uma espécie por vez**: outra só entra quando a casa esvaziar (treinando as que estão lá). O pátio ganha detalhes da última espécie que entrou (só visual): urso com colmeia, toras e peixe; leão com laje de pedra e ossos; tigre com tanque e bambu; pantera com árvore seca e estrado. O botão de construir só aparece se o mapa tiver fera.
 - Treina com as guardadas: Urso, Leão, Tigre e Pantera de guerra. Cada treino gasta 1. Se cair ou for derrubada, as guardadas ficam soltas no lugar, ainda suas.
 
 ### Cercado

@@ -98,6 +98,7 @@ export function buildingSig(b) {
   if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
   if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
   if (b.pen) sig += '|n' + (b.pen || []).join();   // guardados à vista no pátio
+  if (b.beast) sig += '|b' + b.beast;   // Casa das Feras: pátio arrumado para a espécie
   if (b.model) sig += '|h' + b.model;   // modelo da Casa e do Depósito
   if (b.look) sig += '|l' + b.look;   // desenho guardado (Debug vitrine)
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra

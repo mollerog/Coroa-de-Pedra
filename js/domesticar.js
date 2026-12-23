@@ -164,16 +164,20 @@ function tamed(a, team) {
 export const penCount = b => (b.pen || []).length;
 export const penCap = b => DEF[b.type].pen.cap;
 export const penTakes = (b, type) => DEF[b.type].pen.takes.includes(type);
+// Casa das Feras (pen.single): só uma espécie por vez. Devolve a que está lá dentro e impede a entrada desta, ou null
+export const penRival = (b, type) => DEF[b.type].pen.single && (b.pen || []).find(t => t !== type) || null;
 // Guardados de um tipo que ainda não estão reservados pela fila de treino
 export const penFree = (b, mount) => (b.pen || []).filter(t => t === mount).length - b.queue.filter(t => UNITS[t].mount === mount).length;
 
 // Ordem de guardar: devolve quantos foram (cada construção só aceita os seus tipos)
 export function penOrder(herd, b) {
-  const go = herd.filter(u => penTakes(b, u.type)), no = herd.find(u => !penTakes(b, u.type));
+  const go = herd.filter(u => penTakes(b, u.type) && !penRival(b, u.type)), no = herd.find(u => !penTakes(b, u.type)), rival = herd.map(u => penTakes(b, u.type) && penRival(b, u.type)).find(Boolean);
   go.forEach(u => startEnter(u, b));
   if (no) toast(`${UNITS[no.type].short} não entra ${inThe(b.type)}: leve ${toThe(penFor(no.type).key)}`);
+  else if (rival) toast(rivalText(b, rival));
   return go.length;
 }
+const rivalText = (b, t) => `${DEF[b.type].name}: uma espécie por vez. Treine primeiro o que está lá dentro (${UNITS[t].short.toLowerCase()})`;
 export function startEnter(u, b) {
   ordered(u);
   Object.assign(u, { state: 'enter', target: b, path: null, pathTarget: null, amove: null, penWarned: false });
@@ -187,11 +191,17 @@ export function updateEnter(u, dt) {
   if (k !== 1) return;
   faceTarget(u, b.x + b.size / 2, b.y + b.size / 2);
   if (b.progress < 1) return;
+  const rival = penRival(b, u.type);
+  if (rival) {   // outra espécie entrou antes: espera esvaziar
+    if (u.team === 0 && !u.penWarned) { u.penWarned = true; toast(rivalText(b, rival)); }
+    return;
+  }
   if (penCount(b) >= penCap(b)) {
     if (u.team === 0 && !u.penWarned) { u.penWarned = true; toast(`${DEF[b.type].name} ${DEF[b.type].fem ? 'cheia' : 'cheio'} (${penCap(b)}): o animal espera do lado de fora`); }
     return;
   }
   (b.pen ||= []).push(u.type);
+  if (DEF[b.type].pen.single) b.beast = u.type;   // o tratador arruma o pátio para ela; fica assim até entrar outra espécie
   u.dead = true;   // sai do mapa sem morrer
   G.units = G.units.filter(o => o !== u);
   G.selection = G.selection.filter(o => o !== u);

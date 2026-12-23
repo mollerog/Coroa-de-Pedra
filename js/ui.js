@@ -629,7 +629,7 @@ function singleSelectionHtml(e) {
     const n = G.units.filter(u => u.state === 'gather' && u.target === e).length, what = RESOURCE_NAMES[BUILDINGS[e.type].gives];
     return `${head}<small>${what} sem fim · ${n} de ${DEEP_MINE.workers} aldeões · cada um tira 1 de ${what} a cada ${String(DEEP_MINE.gatherTime).replace('.', ',')} s</small>`;
   }
-  if (BUILDINGS[e.type].pen && !e.team) return `${head}<small>${penCount(e)} de ${penCap(e)} guardados${penCount(e) ? ': ' + [...new Set(e.pen)].map(t => { const n = e.pen.filter(o => o === t).length; return `${n} ${UNITS[t].short.toLowerCase()}${n > 1 ? 's' : ''}`; }).join(', ') : ' · selecione um domesticado e toque aqui'}${e.type === 'fold' && penCount(e) ? foldLine(e) : ''}</small>`;
+  if (BUILDINGS[e.type].pen && !e.team) return `${head}<small>${penCount(e)} de ${penCap(e)} guardados${penCount(e) ? ': ' + [...new Set(e.pen)].map(t => { const n = e.pen.filter(o => o === t).length; return `${n} ${UNITS[t].short.toLowerCase()}${n > 1 ? 's' : ''}`; }).join(', ') : ' · selecione um domesticado e toque aqui'}${BUILDINGS[e.type].pen.single ? ' · uma espécie por vez' : ''}${e.type === 'fold' && penCount(e) ? foldLine(e) : ''}</small>`;
   if (e.type === 'market') return `${head}<small>troca em lotes de ${MARKET.lot}; o preço piora a cada troca e volta aos poucos</small>`;
   if (e.type === 'mill') {
     const pct = Math.round((MILL.speed[millTier(e.team) - 1] - 1) * 100);

@@ -419,7 +419,7 @@ export const BUILDINGS = {
   // Cercado (Era III): guarda até `pen.cap` domesticados (os tipos de `pen.takes`) e treina o Elefante de guerra. Só com caça ligada na partida.
   corral:   { name: 'Cercado', hp: 600, size: 5, cost: { wood: 250, stone: 50 }, buildTime: 35, age: 3, train: ['warcamel', 'oxcart', 'warelephant'], pen: { cap: 5, takes: ['tameelephant', 'tamecamel', 'tamebuffalo'] } },
   // Casa das Feras (Era IV): sem ela pronta não se doma fera; guarda as domadas e treina as feras de guerra (js/feras.js).
-  beasthouse: { name: 'Casa das Feras', fem: true, hp: 800, size: 4, cost: { wood: 200, stone: 150 }, buildTime: 40, age: 4, max: 1, train: ['warbear', 'warlion', 'wartiger', 'warpanther'], pen: { cap: 4, takes: ['tamebear', 'tamelion', 'tametiger', 'tamepanther'] } },
+  beasthouse: { name: 'Casa das Feras', fem: true, hp: 800, size: 4, cost: { wood: 200, stone: 150 }, buildTime: 40, age: 4, max: 1, train: ['warbear', 'warlion', 'wartiger', 'warpanther'], pen: { cap: 2, single: true, takes: ['tamebear', 'tamelion', 'tametiger', 'tamepanther'] } },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },
 };
 
@@ -668,7 +668,7 @@ export const BUILD_TIPS = {
   chapel: 'Treina o Monge e cura quem está perto e fora de combate. Perto dela (8 casas), converter uma unidade sua leva o dobro do tempo.',
   temple: 'Treina o Sacerdote, que converte inimigos para o seu time, e pesquisa Devoção, que protege o seu exército da conversão. Exige a Capela pronta.',
   fold: 'Guarda até 8 ovelhas ou cabras domesticadas. Elas rendem comida sem ocupar aldeão e, com 2 da mesma espécie, procriam até encher. Se ele cair, o rebanho fica solto.',
-  beasthouse: 'Permite domar urso, leão, tigre e pantera, guarda até 4 e treina a fera de guerra de cada um, no máximo 2 vivas de cada. Para domar: a tropa bate até a fera cair exausta e o aldeão chega perto.',
+  beasthouse: 'Permite domar urso, leão, tigre e pantera, guarda até 2 da mesma espécie (outra só entra quando esvaziar) e treina a fera de guerra dela, no máximo 2 vivas de cada. Para domar: a tropa bate até a fera cair exausta e o aldeão chega perto.',
   corral: 'Guarda até 5 animais domesticados e treina com eles, 1 por treino: camelo vira Camelo de guerra, búfalo vira Carro de bois e, na Era IV, elefante vira Elefante de guerra. Domestique com aldeões.',
   siege: 'Treina Catapulta e Bombarda. Precisa de Ferreiro pronto.',
   mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',

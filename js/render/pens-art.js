@@ -16,12 +16,12 @@ import { bale, boardOf, crest, dress, gableOf, glassOf, wallOf } from './army-ar
 
 const FOLD = [[0.75, 1.75], [1.65, 1.6], [2.4, 1.95], [1.25, 2.2], [0.6, 2.45], [2.0, 2.4], [1.45, 2.58], [2.5, 1.5]];
 const PEN = [[3.7, 2.3], [1.5, 2.6], [2.75, 3.1], [1.45, 4.0], [3.85, 3.85]];
-const DEN = [[2.55, 2.15], [1.4, 2.42], [2.0, 3.1], [3.2, 3.1]];
+const DEN = [[2.55, 2.15], [1.4, 2.42], [2.0, 3.1], [3.2, 3.1]];   // 3 e 4 só em save antigo
 const herd = (b, slots) => (b.pen || []).map((t, i) => [t, i, ...slots[i % slots.length]]).sort((p, q) => p[2] + p[3] - q[2] - q[3]).forEach(([t, i, u, v]) => drawPenned(t, b.team, i, ...worldToScreen(b.x + u, b.y + v)));
 const layers = (b, slots, back, fore) => { scene(b, () => back(kit(b))); herd(b, slots); scene(b, () => fore(kit(b))); };
 export const drawFoldArt = (b, era) => layers(b, FOLD, o => fold(o, era), () => foldYard(era, true));
 export const drawCorralArt = (b, era) => layers(b, PEN, o => corral(o, era), o => corralYard(o, era, true));
-export const drawBeastHouseArt = (b, era) => layers(b, DEN, o => beasts(o, era), o => arenaFront(o, era));
+export const drawBeastHouseArt = (b, era) => layers(b, DEN, o => beasts(o, era), o => { (HABITAT[kindOf(b)] || none)(era); arenaFront(o, era); });
 
 const front = (b, x0, y0, x1, y1, h) => { const c = b.size / 2; if (track.boxes) track.boxes.push([b.x + c + x0, b.y + c + y0, x1 - x0, y1 - y0, h, 0]); };
 const roofKind = { size: 5.8, row: 4.8 };
@@ -212,10 +212,60 @@ function beasts(o, era) {
   curved(RING.filter(p => !isFront(p)), S, 10);
   keeper(o, -1.4, -0.85, 0.38, era === 5 ? 70 : 56, era);   // antes da casa: a parede dela nasce na curva da torre
   (era === 5 ? palaceDen : stoneDen)(o, S);
-  // poste com corrente e a carne
-  stump(-0.3, -0.12, 13, 3.8, '#7a5334'); { const a = P(-0.26, -0.04, 9), c = P(-0.62, 0.3, 0), m = [(a[0] + c[0]) / 2, c[1] - 1]; ctx.setLineDash([2, 1.4]); pen([a, m, c], '#6d737c', 1.5); ctx.setLineDash([]); oval(a[0], a[1], 1.6, 1.6, '#8b919b', 0.9); }
+  // poste com corrente e a comida
+  const kind = kindOf(o.b);
+  if (kind === 'tamebear') clawed(-0.3, -0.12); else stump(-0.3, -0.12, 13, 3.8, '#7a5334');
+  if (kind !== 'tamebear') { const a = P(-0.26, -0.04, 9), c = P(-0.62, 0.3, 0), m = [(a[0] + c[0]) / 2, c[1] - 1]; ctx.setLineDash([2, 1.4]); pen([a, m, c], '#6d737c', 1.5); ctx.setLineDash([]); oval(a[0], a[1], 1.6, 1.6, '#8b919b', 0.9); }
   trough(-1.61, 0.12, 0.3, 0.5, 5, era === 5 ? S : '#8f6238', '#5a2a22', era === 5);
-  for (const [x, y, c] of [[-1.49, 0.26, '#a63a30'], [-1.44, 0.44, '#b8493c']]) { const p = P(x, y, 6.4); oval(p[0], p[1], 5, 3.2, c, 1.3); oval(p[0] - 1.4, p[1] - 0.9, 2, 1, '#e28a78'); beam([[p[0] + 4, p[1] - 0.6], [p[0] + 7.4, p[1] - 2.6]], 1.3, '#f1e8d2'); }
+  if (kind === 'tamebear') for (const [x, y] of [[-1.5, 0.24], [-1.44, 0.46]]) { const p = P(x, y, 6.6); shape([[p[0] + 4, p[1]], [p[0] + 8, p[1] - 3], [p[0] + 7.4, p[1] + 2.2]], '#7f9fb2', null, 1); oval(p[0], p[1], 5.4, 2.6, '#8fb0c2', 1.3); oval(p[0] - 0.6, p[1] + 0.8, 3.4, 1, '#dfe9ec'); oval(p[0] - 3.4, p[1] - 0.6, 0.6, 0.6, '#1d1a1c'); }   // urso: peixe
+  else for (const [x, y, c] of [[-1.49, 0.26, '#a63a30'], [-1.44, 0.44, '#b8493c']]) { const p = P(x, y, 6.4); oval(p[0], p[1], 5, 3.2, c, 1.3); oval(p[0] - 1.4, p[1] - 0.9, 2, 1, '#e28a78'); beam([[p[0] + 4, p[1] - 0.6], [p[0] + 7.4, p[1] - 2.6]], 1.3, '#f1e8d2'); }
+}
+// ---------- o que o tratador montou no pátio para a espécie (b.beast) ----------
+const kindOf = b => b.beast || (b.pen || [])[0], none = () => {};
+// Tronco grosso todo arranhado
+function clawed(x, y) {
+  lathe(x, y, [[0, 0.16], [4, 0.125], [23, 0.115]], '#7a5334', M => { for (let s = -M.a; s < M.a; s += 2.2) pen([M(s, 0), M(s + 0.4, 23)], 'rgba(40,22,12,.45)', 0.7); for (const [u, h] of [[-1.6, 16], [1.6, 10]]) for (const d of [-1.4, 0, 1.4]) pen([M(u + d - 0.8, h), M(u + d + 0.8, h - 5.4)], '#e8c08a', 1.1); }, 1.6);
+  lid(x, y, 0.115, 23, '#d6a86c', 1.3); const p = P(x, y, 23); oval(p[0], p[1], 1.6, 1, '#b07f48');
+}
+const slab = (x, y, rx, ry, h, c) => { shape([...Array.from({ length: 13 }, (_, i) => { const a = -0.25 * Math.PI + i / 12 * Math.PI; return P(x + Math.cos(a) * rx, y + Math.sin(a) * ry, 0); }), ...Array.from({ length: 13 }, (_, i) => { const a = 0.75 * Math.PI - i / 12 * Math.PI; return P(x + Math.cos(a) * rx * 0.93, y + Math.sin(a) * ry * 0.93, h); })], tone(c, 0.78), null, 1.6); shape(disc(x, y, rx * 0.93, ry * 0.93, h), c, () => { if (near) for (const [u, v, q] of [[-0.4, 0.1, 0.5], [0.15, -0.35, 0.4]]) pen([P(x + u * rx, y + v * ry, h), P(x + (u + q) * rx, y + (v + 0.2) * ry, h)], 'rgba(60,44,34,.4)', 0.9); }, 1.5); };
+const disc = (x, y, rx, ry, h) => Array.from({ length: 24 }, (_, i) => { const a = i / 12 * Math.PI, k = 1 + 0.06 * Math.sin(a * 3 + 1); return P(x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k, h); });
+const bone = (x, y, k) => { const [a, b] = P(x, y, 1), q = [[a - 3.4, b + k], [a + 3.4, b - k]]; for (const [w, c] of [[3.4, OUT], [1.8, '#f1e8d2']]) { pen(q, c, w); for (const p of q) for (const d of [-0.9, 0.9]) oval(p[0], p[1] + d, w * 0.55, w * 0.5, c); } };
+const HABITAT = {
+  // Urso: colmeia num toco e toras para rolar
+  tamebear() {
+    stump(1.32, 0.42, 7, 8, '#8a5f38'); const [x, y] = P(1.32, 0.42, 7);
+    for (const [h, r] of [[1.6, 6.4], [5, 6], [8.2, 4.8], [11, 3]]) oval(x, y - h, r, 2.7, '#dba63f', 1.4);
+    for (const [h, r] of [[2.2, 4], [5.6, 3.6], [8.8, 2.6]]) oval(x - 1.4, y - h, r * 0.55, 0.8, '#f3cf78');
+    oval(x + 0.4, y - 3, 1.5, 1.5, '#3a2214'); if (near) for (const [u, v] of [[-9, -9], [8, -13], [10, -4]]) { oval(x + u, y + v, 1.2, 1, '#f0b428', 0.8); }
+    for (const [d, h] of [[0, 2.6], [0.19, 2.6], [0.095, 6.6]]) { const a = P(0.2, 0.84 + d, h), c = P(0.78, 0.84 + d, h); beam([a, c], 5, '#8d6239'); oval(a[0], a[1], 2, 2.6, '#d6a86c', 1.1); oval(a[0], a[1], 0.9, 1.2, '#b07f48'); }
+  },
+  // Leão: laje de pedra para tomar sol e ossos
+  tamelion() {
+    slab(0.8, 0.84, 0.42, 0.36, 4.4, '#b9a27c'); slab(0.88, 0.76, 0.27, 0.23, 9.4, '#cbb48c');
+    bone(0.02, 0.6, 1.2); bone(0.2, 0.62, -1); bone(1.4, 0.1, 1);
+  },
+  // Tigre: tanque de banho e touceira de bambu
+  tametiger() {
+    bamboo(1.42, 0.22);
+    shape(disc(0.5, 0.86, 0.55, 0.44, 0), '#9b9384', null, 1.7); shape(disc(0.5, 0.86, 0.55, 0.44, 2.4), '#c3bbaa', null, 1.3);
+    shape(disc(0.5, 0.86, 0.43, 0.33, 2.4), WATER, () => { for (const [u, v, w] of [[-0.16, 0.02, 0.2], [0.06, -0.1, 0.16], [0.08, 0.14, 0.14]]) pen([P(0.5 + u, 0.86 + v, 2), P(0.5 + u + w, 0.86 + v - w * 0.7, 2)], '#a8dbef', 1.2); }, 1.2);
+  },
+  // Pantera: árvore seca com a carne pendurada e um estrado alto
+  tamepanther() {
+    const B = '#6d5140', Q = (u, h) => { const p = P(1.44, 0.14, h); return [p[0] + u, p[1]]; }, limb = (pts, w) => { ctx.lineJoin = ctx.lineCap = 'round'; pen(pts, OUT, w + 2); pen(pts, B, w); pen(pts.map(p => [p[0] - w * 0.22, p[1]]), tone(B, 1.25), w * 0.25); };
+    limb([Q(0, 18), Q(8, 25), Q(15, 26)], 2.6); limb([Q(0, 24), Q(-6, 31), Q(-7, 38)], 2.2); limb([Q(7, 25), Q(9, 33)], 1.5); limb([Q(0, 0), Q(0.6, 12), Q(-0.6, 24), Q(-2, 36)], 4.6);
+    const r = Q(12.6, 25.4), m = Q(12.6, 15.6); pen([r, m], '#dcc590', 1.1); oval(m[0], m[1] + 1.6, 2.7, 3.8, '#a63a30', 1.2); oval(m[0] - 0.8, m[1] + 0.6, 0.9, 1.4, '#e28a78');
+    for (const [x, y] of [[0.2, 1.1], [0.78, 0.72], [0.78, 1.1]]) beam([P(x, y, 0), P(x, y, 7)], 2, BEAM);
+    for (const M of [face('R', 0.66, 1.16, 0.84), face('L', 0.14, 0.84, 1.16)]) wallFace(M, 7, 9.4, '#a97b4a', () => {}, 1.4);
+    shape([P(0.14, 0.66, 9.4), P(0.84, 0.66, 9.4), P(0.84, 1.16, 9.4), P(0.14, 1.16, 9.4)], '#c49259', () => { for (const t of [0.79, 0.91, 1.03]) pen([P(0.14, t, 9.4), P(0.84, t, 9.4)], 'rgba(60,32,16,.5)', 0.8); }, 1.5);
+  },
+};
+function bamboo(x, y) {
+  for (const [u, k, h] of [[-5, -3, 23], [4.6, 2.6, 25], [-1.6, -0.8, 30], [1.8, 1.4, 21]]) {
+    const a = P(x, y), p = [a[0] + u, a[1] + Math.abs(u) * 0.2], q = [p[0] + k, p[1] - h]; beam([p, q], 1.8, '#7fae45');
+    for (let i = 1; i < 5; i++) { const t = i / 5, c = [lerp(p[0], q[0], t), lerp(p[1], q[1], t)]; pen([[c[0] - 1.2, c[1]], [c[0] + 1.2, c[1]]], '#cfe08e', 0.8); }
+    for (const [d, e] of [[-6, 1.4], [6, 0.6], [-4.4, -4], [4, -4.6]]) shape([q, [q[0] + d * 0.5, q[1] + e * 0.5 - 1.5], [q[0] + d, q[1] + e], [q[0] + d * 0.45, q[1] + e * 0.5 + 0.9]], d < 0 ? '#8cc152' : '#6aa03c', null, 0.9);
+  }
 }
 // Jaula: arco gradeado com um par de olhos no escuro
 function cage(M, s, w, h, S, trim, eyes) {
