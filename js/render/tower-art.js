@@ -151,7 +151,7 @@ function bastion(o, slope) {
   gateAt(L, 0, 9, 15.6, { stone: S, wood: '#7d4a2a' }); slit(L, 0, 34, 8.6); cloth(Rr, 0, 42, 8.4, 14.6, team, dark);
   prism(w, W, h - 4, h + 1, S, M => corbels(M, 0, M.len, h + 0.6, 6), 1.4);
   prism(W, W, h + 1, h + 6, S, M => stones(M, 0, M.len, h + 1, h + 6, { row: 5, block: 11 }));
-  teeth(W, h + 6, 5, S)(); machine(h + 6, false);
+  const fore = teeth(W, h + 6, 5, S); mount(h + 6, false); fore(); machine(h + 6, false);
 }
 function drumBastion(o, slope) {
   const { b, slits, team, dark } = o, S = stoneOf(5), h = 50, r = 0.38, W = 0.455;
@@ -163,13 +163,17 @@ function drumBastion(o, slope) {
   gateAt(M, M.at('L'), 9, 16.4, { stone: S, wood: '#7d4a2a', trim: GOLD }); if (!slits) slit(M, M.at('L'), 35.4, 8.4);
   cloth(M, M.at('R'), 44, 8.4, 15.4, team, dark, true);
   lathe(0, 0, [[h - 3, r], [h + 1.6, W], [h + 7, W]], S, m => { corbels(m, -m.a * 0.97, m.a * 0.97, h + 1.8, 6); ring(m, h + 3.2, GOLD, 1.3); });
-  crown(0, 0, W, h + 7, 5, S, 11, 0.1); machine(h + 7, true);
+  crown(0, 0, W, h + 7, 5, S, 11, 0.1, true, () => mount(h + 7, true)); machine(h + 7, true);
 }
-// A máquina: disco giratório, pé, coronha, um arco só em curva, corda armada e o virote passando da boca
+// Disco giratório e pé, no piso: desenhar ANTES das ameias da frente
+function mount(h, rich) {
+  const w = '#a8743f';
+  lathe(0, 0, [[h, 0.25], [h + 3.4, 0.24]], tone(w, 0.8), m => ring(m, h + 1.8, rich ? GOLD : IRON, 1.2), 1.5); lid(0, 0, 0.24, h + 3.4, tone(w, 1.08), 1.3);
+  lathe(0, 0, [[h + 3.4, 0.11], [h + 14.6, 0.07]], tone(w, 0.85), null, 1.5);
+}
+// A máquina, acima das ameias: coronha, um arco só em curva, corda armada e o virote passando da boca
 function machine(h, rich) {
-  const w = '#a8743f', metal = rich ? GOLD : IRON, y = h + 13.6, Q = (a, d, e = 0) => P(a, d, y + e);
-  lathe(0, 0, [[h, 0.25], [h + 3.4, 0.24]], tone(w, 0.8), m => ring(m, h + 1.8, metal, 1.2), 1.5); lid(0, 0, 0.24, h + 3.4, tone(w, 1.08), 1.3);
-  lathe(0, 0, [[h + 3.4, 0.11], [y - 1, 0.07]], tone(w, 0.85), null, 1.5);
+  const w = '#a8743f', metal = rich ? GOLD : IRON, y = h + 15.6, Q = (a, d, e = 0) => P(a, d, y + e);
   beam([Q(-0.12, -0.42, 0.6), Q(0.12, -0.42, 0.6)], 1.8, metal);   // manivela
   beam([Q(0, -0.46), Q(0, 0.4)], 5.6, w); pen([Q(-0.03, -0.46, 1.7), Q(-0.03, 0.4, 1.7)], tone(w, 1.32), 1.4);
   const bow = Array.from({ length: 13 }, (_, i) => { const t = i / 6 - 1; return Q(t * 0.5, 0.33 - 0.36 * t * t, 2.4); }), nut = Q(0, -0.2, 3);

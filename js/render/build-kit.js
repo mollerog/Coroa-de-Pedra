@@ -187,7 +187,7 @@ export function cloth(M, s, h, w, len, team, dark, gold) {
 
 // ---------- ameias ----------
 // Coroa redonda: as de trás, o piso, as da frente. Cada dente tem face, topo e luz própria.
-export function crown(wx, wy, r, h, mh, c, n = 12, depth = 0.1, back = true) {
+export function crown(wx, wy, r, h, mh, c, n = 12, depth = 0.1, back = true, inside) {   // inside(): o que fica no piso, atrás das ameias da frente
   const [cx, cy] = P(wx, wy), ro = r * RX, ri = (r - depth) * RX, d = PI / n * 0.62;
   const q = (rr, a, y) => [cx + rr * Math.sin(a), cy + rr / 2 * Math.cos(a) - y];
   const arc = (rr, a, y) => [-1, -0.5, 0, 0.5, 1].map(t => q(rr, a + t * d, y));
@@ -200,6 +200,7 @@ export function crown(wx, wy, r, h, mh, c, n = 12, depth = 0.1, back = true) {
   };
   if (back) list.filter(a => Math.cos(a) < 0).forEach(tooth);   // sob um cone as de trás só sobrariam na beirada
   oval(cx, cy - h, ro, ro / 2, tone(c, 1.05), 1.4); oval(cx, cy - h + 0.8, ri, ri / 2, tone(c, 0.72));
+  if (inside) inside();
   list.filter(a => Math.cos(a) >= 0).forEach(tooth);
 }
 // Mata-cães: fileira de arquinhos escuros sob o parapeito saliente
