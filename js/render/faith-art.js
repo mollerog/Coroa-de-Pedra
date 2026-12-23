@@ -138,7 +138,7 @@ function rotunda({ b, team, dark }) {
   shape([K(0, 0), K(K.len, 0), K(K.len, 15), K(0, 21)], flat(S, lit('R'), K(0, 21)[1], K(0, 0)[1]), () => dressing(K));   // o lado acaba embaixo do beiral redondo
   wallFace(L, 0, ph, S, () => { dressing(L); under(L, 0, L.len, ph, 3, 0.3); }); const m = L.len / 2, D = (a, y) => L(a, y + 4); D.side = 'L';
   gateAt(D, m, 8, 12, { stone: S, wood: '#7d4a2a', trim: GOLD }); steps(-0.21, 0.21, y1, S, 2);
-  const pr = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: -w, b1: w, h: ph, H: pH, over: out, sag: 0, up: 0, into: meet, both: true, c: SLATE, thick: 2.2, board: F, kind: { size: 4.8, row: 4 }, gable: { c: S } }); ridge(pr, tone(SLATE, 1.2), 2); ball([pr.tip[0], pr.tip[1] - 1.4], 1.6);
+  const pr = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: -w, b1: w, h: ph, H: pH, over: out, sag: 0, up: 0, into: meet, c: SLATE, thick: 2.2, board: F, kind: { size: 4.8, row: 4 }, gable: { c: S } }); ridge(pr, tone(SLATE, 1.2), 2); ball([pr.tip[0], pr.tip[1] - 1.4], 1.6);
   for (const x of [-0.58, 0.58]) { const p = P(x, 0.72); block(x - 0.07, 0.65, 0.14, 0.14, 0, 5, S); bush(p[0], p[1] - 6, 3.2, '#4c7c35'); }
 }
 
@@ -154,7 +154,7 @@ function bookHall({ b, team, dark, clock }) {
   const F = face('L', -w, w, y2); wallFace(F, 0, ph, PLASTER, () => dress(F, ph, 3, 1)); door(F, F.len / 2, 8.4, 14, { frame: fr, trim: team }); book(F, F.len / 2, 22.4, 0.9, '#a8362c');
   const pr = gableRoof({ axis: 'y', a0: y1, a1: y2, b0: -w, b1: w, h: ph, H: 13, over: 0.09, sag: 0.3, up: 0.7, into: rf.at, both: true, c: TILE, thick: 2.3, board: BEAM, kind: { size: 5, row: 4.2 }, gable: { c: PLASTER, paint: K => { beam([K(0, ph), K(0, ph + 13)], 1.6, BEAM); beam([K(-14, ph + 0.6), K(14, ph + 0.6)], 2, BEAM); } } }); ridge(pr, tone(TILE, 1.16), 2.1);
   pennant([rf.ridge[9][0], rf.ridge[9][1]], 14, 17, team, dark, false, clock);
-  desk(-0.84, 0.44, 3); crate(0.66, 0.5, 0.24, 7); pile(0.66, 0.5, 7.4, 2, 0); pile(0.42, 0.66, 0, 3, 2);
+  desk(-0.84, 0.44, 3); crate(0.66, 0.5, 0.24, 7); pile(0.78, 0.62, 7, 2, 0); pile(0.4, 0.74, 0, 3, 2);
 }
 // Frontão em degraus: a parede da frente sobe mais que o telhado
 function stepHall({ b, team, dark }) {
@@ -185,12 +185,14 @@ function portico({ b, team, dark, clock }) {
   const t = hip(0.24, hr + 17, 12, SLATE, { x: 0, y: bm, trim: GOLD, size: 4.4, row: 3.6 }); pennant([t[0], t[1] + 1.5], 11, 14, team, dark, true, clock); ball([t[0], t[1] + 0.4], 1.7);
   // pórtico: degraus, porta ao fundo, quatro colunas e frontão com o livro dourado
   const w = 0.44, y2 = 0.54, b0 = 6, ch = 27; block(-w - 0.05, y1, 2 * w + 0.1, y2 - y1 + 0.05, 0, 6, tone(S, 1.04)); for (let i = 0; i < 2; i++) block(-0.3, y2 + 0.05, 0.6, 0.2 - i * 0.1, 2 * i, 2, tone(S, 1.08));
-  const D = (s, y) => L(s, y + b0); D.side = 'L'; gateAt(D, m, 9, 15.6, { stone: S, wood: '#7d4a2a', trim: GOLD });
-  const col = (x, y) => { lathe(x, y, [[b0, 0.062], [b0 + 1.8, 0.05], [b0 + ch - 2.4, 0.042], [b0 + ch, 0.066]], F, null, 1.5); };
-  col(w - 0.05, y1 + 0.08); for (const x of [-1, -0.36, 0.36, 1]) col(x * (w - 0.05), y2 - 0.05);
+  // a parede da porta avança até quase as colunas: se ficasse recuada, a porta aparecia fora do vão do meio
+  const yv = y2 - 0.055, vw = w - 0.03, [V] = body(-vw, vw, y1, yv, b0, b0 + ch, S, M => { stones(M, 0, M.len, b0, b0 + ch); under(M, 0, M.len, b0 + ch, 5, 0.34); }, 0);
+  const D = (s, y) => V(s, y + b0); D.side = 'L'; gateAt(D, V.len / 2 - 0.5, 7.8, 15, { stone: S, wood: '#7d4a2a', trim: GOLD });
+  const col = (x, y) => lathe(x, y, [[b0, 0.056], [b0 + 1.8, 0.046], [b0 + ch - 2.4, 0.038], [b0 + ch, 0.06]], F, null, 1.5);
+  for (const x of [-0.4, -0.235, 0.235, 0.4]) col(x, y2 - 0.02);
   const e0 = b0 + ch, e1 = e0 + 5; body(-w - 0.03, w + 0.03, y1 + 0.13, y2 + 0.02, e0, e1, S, M => pen([M(0, e0 + 2.2), M(M.len, e0 + 2.2)], GOLD, 1.5), 0);
-  const pr = gableRoof({ axis: 'y', a0: y1, a1: y2 + 0.02, b0: -w - 0.03, b1: w + 0.03, h: e1, H: 15, over: 0.02, sag: 0.2, up: 0.4, into: rf.at, both: true, c: SLATE, thick: 2.4, board: F, kind: { size: 5, row: 4.2 }, gable: { c: S, paint: G => book(G, -0.6, e1 + 4.2, 0.74, GOLD) } }); ridge(pr, tone(SLATE, 1.2), 2.1); ball([pr.tip[0], pr.tip[1] - 1.4], 1.7);
-  desk(-0.94, 0.6, 5); pile(0.72, 0.68, 0, 3, 1); bush(...P(0.8, 0.4), 3);
+  const pr = gableRoof({ axis: 'y', a0: y1, a1: y2 + 0.02, b0: -w - 0.03, b1: w + 0.03, h: e1, H: 15, over: 0.02, sag: 0.2, up: 0.4, into: rf.at, c: SLATE, thick: 2.4, board: F, kind: { size: 5, row: 4.2 }, gable: { c: S, paint: G => book(G, -0.6, e1 + 4.2, 0.74, GOLD) } }); ridge(pr, tone(SLATE, 1.2), 2.1); ball([pr.tip[0], pr.tip[1] - 1.4], 1.7);
+  desk(-0.92, 0.48, 5); pile(0.72, 0.68, 0, 3, 1); bush(...P(0.8, 0.4), 3);
 }
 
 // ================================================================ TEMPLO
