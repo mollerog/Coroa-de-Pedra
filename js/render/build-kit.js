@@ -74,12 +74,12 @@ function smooth(prof) {
   };
 }
 export function lathe(wx, wy, prof, color, paint, w = 2) {
-  const [cx, cy] = P(wx, wy), r = smooth(prof), h0 = prof[0][0], h1 = prof[prof.length - 1][0], n = 14, pts = [];
+  const [cx, cy] = P(wx, wy), r = smooth(prof), h0 = prof[0][0], h1 = prof[prof.length - 1][0], n = 14, pts = [], g = prof[0][1] > 0.95 ? 40 : 12;   // corpo largo: mais pontos, para a curva não virar polígono
   const rx = h => Math.max(0, r(h)) * RX;
   for (let i = 0; i <= n; i++) { const h = lerp(h0, h1, i / n); pts.push([cx - rx(h), cy - h]); }
   for (let i = 1; i < 8; i++) { const a = PI + PI * i / 8; pts.push([cx + rx(h1) * Math.cos(a), cy - h1 + rx(h1) / 2 * Math.sin(a)]); }
   for (let i = n; i >= 0; i--) { const h = lerp(h0, h1, i / n); pts.push([cx + rx(h), cy - h]); }
-  for (let i = 1; i < 12; i++) { const a = PI * i / 12; pts.push([cx + rx(h0) * Math.cos(a), cy - h0 + rx(h0) / 2 * Math.sin(a)]); }
+  for (let i = 1; i < g; i++) { const a = PI * i / g; pts.push([cx + rx(h0) * Math.cos(a), cy - h0 + rx(h0) / 2 * Math.sin(a)]); }
   const top = Math.max(...prof.map(q => q[1])) * RX, base = prof[0][1] * RX || 1;
   // M: s em px medidos no raio de referência; s = 0 é a frente
   const M = (s, h) => { const a = s / top; return [cx + rx(h) * Math.sin(a) * f, cy + rx(h) / 2 * Math.cos(a) - h]; };

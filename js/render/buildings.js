@@ -20,6 +20,7 @@ import { drawMillArt, drawSawmillArt, drawMineArt } from './works-art.js';
 import { drawMarketArt, drawDeepMineArt, drawDeepQuarryArt } from './trade-art.js';
 import { drawBarracksArt, drawArcheryArt, drawStableArt } from './army-art.js';
 import { drawBeastHouseArt, drawCorralArt, drawFoldArt } from './pens-art.js';
+import { drawCitadelArt, drawMonumentArt } from './grand-art.js';
 import { drawDockArt, drawOutpostArt } from './shore-art.js';
 import { drawChapelArt, drawLibraryArt, drawTempleArt } from './faith-art.js';
 import { drawTowerArt, drawBallistaArt, drawWatchArt } from './tower-art.js';
@@ -2159,6 +2160,7 @@ function monBase(b, inset2 = 0.55, h1 = 5, h2 = 4) {
   box(x + inset2, y + inset2, 6 - 2 * inset2, 6 - 2 * inset2, h2, MP.A, h1);
 }
 function drawMonAbund(b) {
+  if (b.look !== 'caixas') return drawMonumentArt(b);
   monPalette(0);
   const { x, y, team } = b, cx = x + 3, cy = y + 3;
   monBase(b, 0.5, 5, 4);                                               // plataforma de dois degraus (topo em 9)
@@ -2199,6 +2201,7 @@ function drawMonAbund(b) {
 }
 
 function drawMonGuerra(b) {
+  if (b.look !== 'caixas') return drawMonumentArt(b);
   monPalette(1);
   const { x, y, team } = b, cx = x + 3, cy = y + 3, M = MP.A;
   monBase(b, 0.4, 5, 5);                                                // plataforma e pátio (topo em 10)
@@ -2242,6 +2245,7 @@ function drawMonGuerra(b) {
 }
 
 function drawMonSaber(b) {
+  if (b.look !== 'caixas') return drawMonumentArt(b);
   monPalette(2);
   const { x, y, team } = b, cx = x + 3, cy = y + 3;
   monBase(b, 0.4, 5, 4);                                                // plataforma (topo em 9)
@@ -2285,6 +2289,7 @@ function drawMonSaber(b) {
 // preenche os 6×6, com 4 torres de canto, portaria e menagem alta de dois andares. Peça provisória da rodada A.
 // ---------------------------------------------------------------------
 function drawCitadel(b) {
+  if (b.look !== 'caixas') return drawCitadelArt(b, Math.max(4, eraOf(b)));
   const { x, y, team } = b, era = Math.max(4, eraOf(b)), full = era >= 5, S = full ? 6 : 4, o = full ? 0 : 1, X = x + o, Y = y + o, t = 0.42;
   const M = full ? ASHLAR : BLOCK, RF = SLATE_ROOF, z = cam.zoom;
   const Hw = full ? 21 : 16, Hf = full ? 13 : 10, HT = full ? 38 : 28, TW = 1.0;

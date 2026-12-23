@@ -164,7 +164,7 @@ test('Debug vitrine: Cidadela nas Eras IV e V, Azul e Vermelho, espelhada, sem e
   const r = {};
   for (const era of [3, 4, 5]) {
     await jogo.click(`#showcaseBar [data-era="${era}"]`);
-    r[era] = await jogo.evaluate(() => { const c = window.game.G.buildings.filter(b => b.type === 'citadel'); return { n: c.length, times: [...new Set(c.map(b => b.team))].sort().join(''), flip: c.filter(b => b.flip).length }; });
+    r[era] = await jogo.evaluate(() => { const c = window.game.G.buildings.filter(b => b.type === 'citadel' && !b.look); return { n: c.length, times: [...new Set(c.map(b => b.team))].sort().join(''), flip: c.filter(b => b.flip).length }; });
   }
   expect(r[4]).toEqual({ n: 4, times: '01', flip: 2 });
   expect(r[5]).toEqual({ n: 4, times: '01', flip: 2 });

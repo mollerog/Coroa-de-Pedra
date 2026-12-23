@@ -57,7 +57,7 @@ function saddle(axis, a0, bm, w, hr, dr, h1, c, paint) {
   for (const [f, M, pts] of [A, B]) { const ys = pts.map(p => p[1]); shape(pts, flat(c, lit(f), Math.min(...ys), Math.max(...ys)), () => paint(M, k), 1.7); }
 }
 // Janela alta com as estantes de dentro à mostra
-function shelves(M, s, w, h0, h1, frame, form = arch) {
+export function shelves(M, s, w, h0, h1, frame, form = arch) {
   shape(form(M, s, w + 3, h0 - 1.2, h1 + 1.6), frame, null, 1.5);
   shape(form(M, s, w, h0, h1), '#5a3a22', () => {
     for (let y = h0; y < h1; y += 5.4) {
@@ -69,15 +69,15 @@ function shelves(M, s, w, h0, h1, frame, form = arch) {
   pen([M(s, h0), M(s, h1)], frame, 1.1); pen([M(s - w / 2 - 2, h0 - 1.4), M(s + w / 2 + 2, h0 - 1.4)], tone(frame, 1.2), 1.4);
 }
 // Livro aberto na parede (o emblema da casa) ou em cima da mesa
-function book(M, s, h, k, cover) {
+export function book(M, s, h, k, cover) {
   const Q = (a, y) => M(s + a * k, h + y * k);
   shape([Q(-5.6, -2.6), Q(-0.4, -3.6), Q(0.4, -3.6), Q(5.6, -2.6), Q(5.6, 3.4), Q(0, 2.2), Q(-5.6, 3.4)], cover, null, 1.3);
   for (const d of [-1, 1]) shape([Q(0, -2.6), Q(d * 4.8, -1.8), Q(d * 4.8, 3.4), Q(d * 2.4, 3.6), Q(0, 2.6)], '#f6ecd0', () => { if (near) for (const y of [0.1, 1.6]) pen([Q(d * 1.2, y), Q(d * 4, y + 0.5)], 'rgba(90,60,40,.6)', 0.7); }, 0.8);
 }
-const flatBook = (x, y, h, k, cover) => book((a, u) => P(x + a / EDGE_PX, y - u / EDGE_PX, h), 0, 0, k, cover);
-const pile = (x, y, h, n, c) => { for (let i = 0; i < n; i++) block(x - 0.07 + (i % 2) * 0.012, y - 0.05, 0.14, 0.11, h + i * 2, 2, SPINE[(c + i) % 5]); };
+export const flatBook = (x, y, h, k, cover) => book((a, u) => P(x + a / EDGE_PX, y - u / EDGE_PX, h), 0, 0, k, cover);
+export const pile = (x, y, h, n, c) => { for (let i = 0; i < n; i++) block(x - 0.07 + (i % 2) * 0.012, y - 0.05, 0.14, 0.11, h + i * 2, 2, SPINE[(c + i) % 5]); };
 // Mesa de leitura
-function desk(x, y, era) {
+export function desk(x, y, era) {
   const w = 0.42, d = 0.22, c = '#8f6238'; for (const [a, e] of [[0.03, d - 0.03], [w - 0.03, 0.03], [w - 0.03, d - 0.03]]) beam([P(x + a, y + e), P(x + a, y + e, 7)], 2, tone(c, 0.85));
   block(x, y, w, d, 7, 1.8, c); flatBook(x + 0.15, y + 0.11, 9, 0.78, era === 5 ? '#2f5ea6' : '#a8362c'); pile(x + 0.33, y + 0.11, 8.8, 2, 1);
 }

@@ -288,11 +288,15 @@ const ANTIGOS = [
   { tipo: 'fold', look: 'caixas', nome: 'Aprisco de blocos', versao: 'até a v0.111.0' },
   { tipo: 'corral', look: 'caixas', nome: 'Cercado de blocos', versao: 'até a v0.111.0' },
   { tipo: 'beasthouse', look: 'caixas', nome: 'Casa das Feras de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'citadel', look: 'caixas', nome: 'Cidadela de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'mon_abund', look: 'caixas', nome: 'Monumento da Abundância de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'mon_guerra', look: 'caixas', nome: 'Monumento da Guerra de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'mon_saber', look: 'caixas', nome: 'Monumento do Saber de blocos', versao: 'até a v0.111.0' },
   { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
 ];
 // Fileiras à frente dos prédios, em bancos de duas (Azul e Vermelho): cada banco leva só o que cabe na largura do mapa
 const D_ANTIGOS = [36, 52, 68], BANCO = 8;
-const bancos = () => { let i = 0; return D_ANTIGOS.map(d => { const n = Math.floor((106 - d - BANCO) / 3.5) + 1; return ANTIGOS.slice(i, i += n); }); };
+const bancos = () => { let i = 0; return D_ANTIGOS.map(d => { const n = Math.floor((102 - d - BANCO) / 3.5) + 1; return ANTIGOS.slice(i, i += n); }); };
 function montarAntigos(era) {
   const c0 = C0 - 12;
   bancos().forEach((lista, q) => lista.forEach(({ tipo, look, nome, versao, portao }, k) => {

@@ -33,7 +33,7 @@ export function crest(rf, era, team, w = 2.4) {
   ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), w); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.7, era === 4 ? '#c6ccd3' : GOLD);
 }
 // Escudo redondo pendurado na parede
-function shield(M, s, h, r, team) {
+export function shield(M, s, h, r, team) {
   const o = q => Array.from({ length: 16 }, (_, i) => M(s + Math.cos(i * Math.PI / 8) * q, h + Math.sin(i * Math.PI / 8) * q));
   shape(o(r), '#8a5f3a', null, 1.5); shape(o(r * 0.8), team, () => pen([M(s, h - r), M(s, h + r)], '#f3ead2', r * 0.4), 0.8); const p = M(s, h); oval(p[0], p[1], r * 0.28, r * 0.3, '#d8dde3', 0.9);
 }
@@ -92,7 +92,7 @@ function turret(X, y1, h, at, team, dark) {
   ball(cone(X, Y, r * 1.16, top, 21, roofOf(5), { size: 5.2, row: 4.4, rim: GOLD }), 1.7, GOLD); ctx.restore(); pen(seam, OUT, 1.5);
 }
 // Cavalete com lanças em pé
-function spears(x0, x1, y, era) {
+export function spears(x0, x1, y, era) {
   const wood = era >= 4 ? '#6e4a2c' : LOGS;
   for (const x of [x0, x1]) { beam([P(x, y - 0.12), P(x, y, 13)], 1.9, wood); beam([P(x, y + 0.12), P(x, y, 13)], 1.9, wood); }
   beam([P(x0 - 0.05, y, 4), P(x1 + 0.05, y, 4)], 1.7, wood);
@@ -103,7 +103,7 @@ function spears(x0, x1, y, era) {
   beam([P(x0 - 0.05, y, 13), P(x1 + 0.05, y, 13)], 2, wood);
 }
 // Poste de treino: tronco enrolado em corda, com escudo, e a mesa de espadas ao lado
-function post(x, y, team, era) {
+export function post(x, y, team, era) {
   beam([P(x, y), P(x, y, 21)], 4.4, LOGS); for (const h of [15, 17, 19]) pen([[P(x, y, h)[0] - 2.4, P(x, y, h)[1] - 0.6], [P(x, y, h)[0] + 2.4, P(x, y, h)[1] + 0.6]], '#dcc08a', 1.3);
   shape(disc(x, y + 0.09, 9, 5.4), '#8a5f3a', null, 1.6); shape(disc(x, y + 0.1, 9, 4.3), team, () => { pen([P(x, y + 0.1, 4), P(x, y + 0.1, 14)], '#f3ead2', 1.5); pen([P(x - 0.14, y + 0.1, 9), P(x + 0.14, y + 0.1, 9)], '#f3ead2', 1.5); }, 0.9); const p = P(x, y + 0.1, 9); oval(p[0], p[1], 1.3, 1.4, '#d8dde3', 0.9);
   // espadas fincadas num cepo
