@@ -10,9 +10,9 @@ import { BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, 
 import { BOARD, PLANK, crate, front, kit, lash, planks, ridge, sackAt, timber } from './homes-art.js';
 import { cart, mass, ore, ring, roofOf, tracks } from './works-art.js';
 
-const stoneOf = era => era === 5 ? HONEY : GRAY;
+export const stoneOf = era => era === 5 ? HONEY : GRAY;
 // Praça calçada, com algumas lajes marcadas
-function paving(r, era) {
+export function paving(r, era) {
   if (era === 4) pad(r, '#a39a86', 0.36, 1.2); else { pad(r, '#a3997c', 0.36, 1.2); pad(r - 0.06, '#c9bd9c', 0.33); }
   if (!near) return;
   for (let i = 0; i < r * 14; i++) { const x = (R() * 2 - 1) * (r - 0.35), y = (R() * 2 - 1) * (r - 0.35), w = 0.13 + R() * 0.08; pen([P(x, y), P(x + w, y), P(x + w, y + w * 0.8), P(x, y + w * 0.8), P(x, y)], era === 4 ? 'rgba(60,54,44,.2)' : 'rgba(110,84,40,.22)', 0.8); }

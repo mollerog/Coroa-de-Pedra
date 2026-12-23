@@ -459,7 +459,7 @@ function drawEffects() {
 }
 
 const BASE_BAR = [76, 87, 149, 126, 172];   // altura da barra da Base em cada era
-const HOME_BAR = { house: [56, 52, 56, 76, 84], store: [52, 52, 56, 58, 66], mill: [90, 90, 94, 92, 96], sawmill: [66, 66, 66, 60, 60], mine: [54, 54, 54, 54, 54], market: [82, 82, 88, 98, 102], deepmine: [72, 72, 72, 72, 72], deepquarry: [64, 64, 64, 64, 66] };   // estes também crescem com a era
+const HOME_BAR = { barracks: [88, 88, 92, 95, 105], archery: [90, 90, 93, 95, 102], stable: [94, 94, 94, 95, 103], house: [56, 52, 56, 76, 84], store: [52, 52, 56, 58, 66], mill: [90, 90, 94, 92, 96], sawmill: [66, 66, 66, 60, 60], mine: [54, 54, 54, 54, 54], market: [82, 82, 88, 98, 102], deepmine: [72, 72, 72, 72, 72], deepquarry: [64, 64, 64, 64, 66] };   // estes também crescem com a era
 function drawHealthBars(list) {
   const z = cam.zoom;
   for (const [, e] of list) {

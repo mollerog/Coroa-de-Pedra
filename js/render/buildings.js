@@ -17,6 +17,7 @@ import { drawCastleArt } from './castle-art.js';
 import { drawHouseArt, drawStoreArt, drawFarmArt } from './homes-art.js';
 import { drawMillArt, drawSawmillArt, drawMineArt } from './works-art.js';
 import { drawMarketArt, drawDeepMineArt, drawDeepQuarryArt } from './trade-art.js';
+import { drawBarracksArt, drawArcheryArt, drawStableArt } from './army-art.js';
 const SHADOW = 'rgba(0,0,0,.2)';   // oclusão sob o lote (a sombra projetada vem do passe de sombras)
 const SHINGLE = roof('#6e5034', '#56402a', 'wood');
 const BARRACKS_STONE = faces('#c3bba9', 'stone');
@@ -98,7 +99,7 @@ export function buildingSig(b) {
   return sig;
 }
 
-const TALL = new Set(['house', 'store', 'mill', 'sawmill', 'deepmine', 'deepquarry']);   // desenho mais alto que a folga comum
+const TALL = new Set(['house', 'store', 'mill', 'sawmill', 'deepmine', 'deepquarry', 'barracks', 'archery', 'stable']);   // desenho mais alto que a folga comum
 // Desenho com cache (o normal no jogo); ícones e prévias usam drawBuilding
 export function drawBuildingCached(b) {
   if (b.type === 'farm' && style.cache && b.look !== 'caixas') return drawFarmCached(b);
@@ -1226,6 +1227,7 @@ function eraDoor(era, team, c, half, yf, h) {
 // Quartel (3x3, Era II+): salão comprido de lado (cumeeira em x) e, na
 // frente, o pátio de treino com cavalete de lanças e boneco de palha.
 function drawBarracks(b) {
+  if (b.look !== 'caixas') return drawBarracksArt(b, Math.max(2, eraOf(b)));
   const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom;
   floor(x, y, 3, 3, SHADOW);
   const X = x + 0.3, Y = y + 0.3, W = 2.4, D = 1.45, F = Y + D, R = X + W;
@@ -1258,6 +1260,7 @@ function drawBarracks(b) {
 // (vão escuro entre postes), três alvos de palha no pátio e a flâmula do time.
 // Não confunde com o Quartel: mais baixo, sem porta, com alvos em vez de lanças.
 function drawArchery(b) {
+  if (b.look !== 'caixas') return drawArcheryArt(b, Math.max(2, eraOf(b)));
   const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom;
   floor(x, y, 3, 3, SHADOW);
   const X = x + 0.3, Y = y + 0.25, W = 2.4, D = 1.0, F = Y + D, R = X + W;
@@ -1291,6 +1294,7 @@ function drawArchery(b) {
 // vermelhas e telha · IV pedra e ardósia · V pedra lavrada.
 const HAY = ['#e2c55a', '#c4a43c', '#a68a2e'];
 function drawStable(b) {
+  if (b.look !== 'caixas') return drawStableArt(b, Math.max(3, eraOf(b)));
   const { x, y, team } = b, era = Math.max(3, eraOf(b)), z = cam.zoom;
   floor(x, y, 3, 3, SHADOW);
   const X = x + 0.35, Y = y + 0.3, W = 1.6, D = 2.15, F = Y + D, R = X + W, C = X + W / 2;
@@ -1916,7 +1920,7 @@ const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor
 const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2, 16], barracks: [0.2, 20], archery: [0.25, 14], stable: [0.2, 18], corral: [0.3, 18], beasthouse: [0.3, 22], fold: [0.3, 12],
   blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], temple: [0.25, 24], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], mon_abund: [0.5, 30], mon_guerra: [0.5, 30], mon_saber: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
-const TOP = { market: [50, 50, 52, 58, 60], deepmine: [44, 44, 44, 44, 46], deepquarry: [46, 46, 46, 46, 48], mill: [56, 56, 60, 66, 70], sawmill: [44, 44, 44, 44, 44], house: [44, 42, 47, 67, 65], store: [39, 41, 44, 46, 58], corral: [0, 0, 46, 48, 58], beasthouse: [0, 0, 0, 58, 72], fold: [0, 34, 36, 38, 42], keep: [62, 60, 72, 110, 140], camp: [62, 60, 72, 110, 140], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 106, 128], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do telhado (o fogo do dano nasce nele)
+const TOP = { barracks: [48, 48, 51, 54, 62], archery: [44, 44, 46, 48, 54], stable: [54, 54, 54, 55, 62], market: [50, 50, 52, 58, 60], deepmine: [44, 44, 44, 44, 46], deepquarry: [46, 46, 46, 46, 48], mill: [56, 56, 60, 66, 70], sawmill: [44, 44, 44, 44, 44], house: [44, 42, 47, 67, 65], store: [39, 41, 44, 46, 58], corral: [0, 0, 46, 48, 58], beasthouse: [0, 0, 0, 58, 72], fold: [0, 34, 36, 38, 42], keep: [62, 60, 72, 110, 140], camp: [62, 60, 72, 110, 140], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 106, 128], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do telhado (o fogo do dano nasce nele)
 const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
 function rubbleMats(era, type) {
   if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];

@@ -50,7 +50,7 @@ export function door(M, s, w, h, { frame = BEAM, wood = '#8a5830', trim } = {}) 
   shape(arch(M, s, w, 0, h), wood, () => { for (const d of [-0.28, 0, 0.28]) pen([M(s + d * w, 0), M(s + d * w, h)], 'rgba(36,18,10,.6)', 0.7); for (const q of [0.3, 0.68]) pen([M(s - w / 2, h * q), M(s + w / 2, h * q)], '#3c3a42', 1.1); const k = M(s + w * 0.26, h * 0.46); oval(k[0], k[1], 0.9, 0.9, GOLD, 0.7); }, 1.2);
 }
 // Portão largo de duas folhas com travessas em X (galpão)
-function barnDoor(M, s, w, h, { frame = BEAM, wood = '#8a5830', team } = {}) {
+export function barnDoor(M, s, w, h, { frame = BEAM, wood = '#8a5830', team } = {}) {
   const Q = (a, y) => M(s + a, y), k = w / 2;
   shape([Q(-k - 2.2, 0), Q(-k - 2.2, h + 2.4), Q(k + 2.2, h + 2.4), Q(k + 2.2, 0)], frame, null, 1.5);
   if (team) shape([Q(-k - 0.8, 0), Q(-k - 0.8, h + 1.1), Q(k + 0.8, h + 1.1), Q(k + 0.8, 0)], team, null, 0.7);
