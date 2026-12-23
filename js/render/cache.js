@@ -56,21 +56,26 @@ function evict() {
 //   anchor : ponto da tela (no zoom atual) que prende a imagem
 //   box    : [esquerda, cima, direita, baixo] em px do mundo (zoom 1) a partir do anchor
 //   draw   : função que desenha na tela atual (usa worldToScreen normal)
-export function drawCached(key, sig, anchor, box, draw) {
+//   spare  : chave de outra imagem que serve por um instante, se esta não couber no tempo do quadro
+// Devolve a chave da imagem usada.
+export function drawCached(key, sig, anchor, box, draw, spare) {
   const z = cam.zoom, dpr = view.dpr;
   let e = entries.get(key);
   const fresh = e && e.sig === sig && e.dpr === dpr;
-  if (fresh && e.zoom === z) { blit(e, anchor, 1); cacheStats.hits++; return; }
+  if (fresh && e.zoom === z) { blit(e, anchor, 1); cacheStats.hits++; return key; }
   const canBuild = !settling && spent < REBUILD_MS;
   if (!canBuild) {
-    if (fresh) { blit(e, anchor, z / e.zoom); cacheStats.stale++; return; }   // esticada por um instante
-    draw(); cacheStats.direct++; return;
+    if (fresh) { blit(e, anchor, z / e.zoom); cacheStats.stale++; return key; }   // esticada por um instante
+    const s = spare && entries.get(spare);
+    if (s && s.dpr === dpr) { blit(s, anchor, z / s.zoom); cacheStats.stale++; return spare; }
+    draw(); cacheStats.direct++; return null;
   }
   const t0 = performance.now();
   e = build(key, e, sig, anchor, box, draw);
   spent += performance.now() - t0;
   cacheStats.builds++;
   blit(e, anchor, 1);
+  return key;
 }
 
 function build(key, old, sig, anchor, box, draw) {

@@ -55,9 +55,11 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Ao subir de era, ganha a vida máxima nova; o dano já levado continua.
 
 ### Casa
+- Três desenhos em rodízio por jogador (só visual; mesmos números).
 - +5 de população. A única forma de subir o teto (até o limite do mapa).
 
 ### Fazenda
+- Três plantações em rodízio por jogador: trigo, cenoura e tomate (só visual; mesmos números).
 - 1 fazendeiro por vez; dá para andar por cima. Rende 300 de comida por plantio (400 com Arado, 500 com Arado + Rotação de culturas). Replanta sozinha por 60 de madeira; sem madeira, some. Não pode ser espelhada.
 
 ### Doca e pesca
@@ -93,6 +95,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Faz as pesquisas Serra de vaivém e Serra hidráulica (ver [05-pesquisas.md](05-pesquisas.md)).
 
 ### Depósito
+- Dois desenhos em rodízio por jogador (só visual; mesmos números).
 - Recebe recursos (como a Base). Faz as pesquisas de coleta: Machado duplo, Serra de arco, Mineração, Poço escorado, Arado, Rotação de culturas.
 
 ### Mina
