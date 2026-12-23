@@ -4,9 +4,8 @@
 //   Posto: casa de recebimento, depósito aberto e pátio cercado. II cabana de toras · III casa com varanda · IV casa de pedra com chaminé · V solar com oitão central
 // O píer aponta sempre para a água de verdade (dockSide): o espelho do prédio não muda isso.
 // =====================================================================
-import { G } from '../state.js';
-import { track } from './draw.js';
-import { BEAM, GOLD, GRAY, LOGS, PLASTER, SLATE, WARM, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, face, gableRoof, gateAt, lathe, lerp, lid, log, near, oval, pen, pennant, rampart, scene, shape, soil, stake, stones, tone, under, wallFace, windowAt } from './build-kit.js';
+import { ctx, track } from './draw.js';
+import { BEAM, GOLD, GRAY, LOGS, PLASTER, SLATE, WARM, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, face, gableRoof, gateAt, lathe, lerp, lid, log, near, oval, pen, pennant, rampart, scene, shape, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, body, crate, door, kit, planks, ridge, sackAt } from './homes-art.js';
 import { ring, roofOf } from './works-art.js';
 import { block, paving, stoneOf } from './trade-art.js';
@@ -35,25 +34,27 @@ function slab(x0, x1, y0, y1, h, S) {
     for (let j = 0; j <= m; j++) { const y = lerp(y0, y1, j / m); pen([P(x0, y, h), P(x1, y, h)], c, 0.8); for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, (i + (j % 2) / 2) / n); pen([P(x, y, h), P(x, y + (y1 - y0) / m, h)], c, 0.8); } }
   }, 0.8);
 }
-const pile = (x, y, h, w = 3.4, c = LOGS) => { beam([P(x, y, 0), P(x, y, h)], w, c); const p = P(x, y, h); oval(p[0], p[1], w * 0.62, w * 0.42, tone(c, 1.35), 1.1); };
+// Estaca inteiriça, da água (ou de `h0`) até a ponta serrada
+const pile = (x, y, h, w = 3.4, c = LOGS, h0 = 0) => { beam([P(x, y, h0), P(x, y, h)], w, c); const p = P(x, y, h); oval(p[0], p[1], w * 0.62, w * 0.42, tone(c, 1.35), 1.1); };
 const bollard = (x, y, h) => { lathe(x, y, [[h, 0.05], [h + 3, 0.04], [h + 4.6, 0.062]], '#5b5f69', null, 1.4); };
 
 function pier(era, o, back) {
   const w = 0.42, a = back ? -3.2 : 1.45, e = back ? -1.45 : 3.2, tip = back ? a + 0.12 : e - 0.12, h = era >= 4 ? 5 : 4, S = stoneOf(era);
   if (era < 4) {
-    for (const y of [0.2, 0.62, 0.97]) { const q = lerp(a, e, y); pen([P(w, q, h - 1), P(w, q, -1)], OUT, 4.6); pen([P(w, q, h - 1), P(w, q, -1)], tone(LOGS, 0.8), 3); }
-    if (!back) for (const x of [-w, w]) { pen([P(x, e, h - 1), P(x, e, -1)], OUT, 4.6); pen([P(x, e, h - 1), P(x, e, -1)], LOGS, 3); }
+    // estacas por fora do tablado: as de lá antes dele, as de cá por cima da beira, todas da água até o alto
+    const g = w + 0.05, ys = [0.1, 0.5, 0.95].map(t => lerp(back ? e : a, back ? a : e, t)), foot = -4;
+    const put = (x, y, up) => { const q = P(x, y, foot); oval(q[0], q[1], 4.6, 2, 'rgba(210,236,244,.45)'); pile(x, y, h + up, 3.6, LOGS, foot); };
+    ys.sort((m, n) => m - n); for (const y of ys) put(-g, y, 7);
     boards(-w, w, a, e, h, 'y');
-  } else {
-    slab(-w, w, a, e, h, S);
-    const M = face('R', a, e, w); for (const t of [0.2, 0.5, 0.8]) shape(arch(M, M.len * t, 9, 0, 3.8), '#2a3a4c', null, 0.8);
+    for (const y of ys) { const flag = y === ys[back ? 0 : 2]; put(g, y, flag ? 11 : 7); if (flag) { const m = P(g, y, h + 11); pennant(m, 13, 15, o.team, o.dark, false, o.clock); } }
+    return;
   }
-  const post = (x, y) => era < 4 ? pile(x, y, h + 6) : bollard(x, y, h);
-  for (const x of [-w + 0.07, w - 0.07]) for (const y of [lerp(a, e, 0.45), tip]) if (x < 0 || y !== tip) post(x, y);
-  const m = P(w - 0.07, tip, h);
-  if (era === 5) { lathe(w - 0.07, tip, [[h, 0.05], [h + 13, 0.03]], '#4a4d57', null, 1.4); const p = P(w - 0.07, tip, h + 16); oval(p[0], p[1], 3, 3.6, '#ffe39a', 1.4); ball([p[0], p[1] - 4.6], 1.2); }
-  else pile(w - 0.07, tip, h + 10, 3.2);
-  if (era < 5) pennant([m[0], m[1] - 9], 14, 15, o.team, o.dark, false, o.clock);
+  slab(-w, w, a, e, h, S);
+  const M = face('R', a, e, w); for (const t of [0.2, 0.5, 0.8]) shape(arch(M, M.len * t, 9, 0, 3.8), '#2a3a4c', null, 0.8);
+  for (const x of [-w + 0.09, w - 0.09]) for (const y of [lerp(a, e, 0.45), tip]) if (x < 0 || y !== tip) bollard(x, y, h);
+  const x = w - 0.09, m = P(x, tip, h);
+  if (era === 5) { lathe(x, tip, [[h, 0.05], [h + 13, 0.03]], '#4a4d57', null, 1.4); oval(m[0], m[1] - 16, 3, 3.6, '#ffe39a', 1.4); ball([m[0], m[1] - 20.6], 1.2); }
+  else { lathe(x, tip, [[h, 0.06], [h + 2.4, 0.04]], '#5b5f69', null, 1.4); pennant([m[0], m[1] - 2], 24, 15, o.team, o.dark, false, o.clock); }
 }
 // Guindaste: mastro, lança sobre a água e a carga pendurada
 function crane(x, y, dir, era) {
@@ -83,8 +84,8 @@ function nursery(x0, x1, y0, y1) {
   rail([x1, y0], [x1, y1]); posts([x1, y0], [x1, y1]); rail([x0, y1], [x1, y1]); posts([x0, y1], [x1, y1], 2);
 }
 // Canoa em terra, a proa para quem olha
-function canoe(x, y, k = 1) {
-  const Q = (a, b, h) => P(x + a * k, y + b * k, h), n = 10, rim = [], keel = [];
+function canoe(x, y) {
+  const Q = (a, b, h) => P(x + a, y + b, h), n = 10, rim = [], keel = [];
   const wide = t => 0.13 * Math.sin(Math.PI * t) ** 0.6, up = t => 5 + 4 * (2 * t - 1) ** 2;
   for (let i = 0; i <= n; i++) { const t = i / n; rim.push(Q(wide(t), (t - 0.5) * 0.9, up(t))); keel.push(Q(wide(t) * 0.5, (t - 0.5) * 0.8, 0.6 + 5 * (2 * t - 1) ** 6)); }
   const far = []; for (let i = n; i >= 0; i--) { const t = i / n; far.push(Q(-wide(t), (t - 0.5) * 0.9, up(t))); }
@@ -92,8 +93,6 @@ function canoe(x, y, k = 1) {
   shape(rim.concat(far), '#5a3a22', () => { for (const t of [0.35, 0.65]) pen([Q(-0.2, (t - 0.5) * 0.9, 5), Q(0.2, (t - 0.5) * 0.9, 5)], '#b98a55', 1.8); }, 1.5);
   pen(rim, '#c0905a', 1.1);
 }
-// Peixes no varal, ao lado do depósito
-const fishes = (p, q) => { beam([p, q], 1.2, LOGS); for (const t of [0.2, 0.5, 0.8]) { const a = [lerp(p[0], q[0], t), lerp(p[1], q[1], t) + 4]; oval(a[0], a[1], 1.5, 3.2, '#a9bcc8', 0.9); shape([[a[0], a[1] + 2.6], [a[0] - 1.6, a[1] + 5.4], [a[0] + 1.6, a[1] + 5.4]], '#8ba2b2', null, 0.7); } };
 
 function dock(o, era, back, tech) {
   const S = stoneOf(era), z = 4;
@@ -101,7 +100,7 @@ function dock(o, era, back, tech) {
   if (back && tech.nursery) nursery(-1.4, -0.75, -3, -1.75);
   if (back) pier(era, o, back);
   const a = back ? -1.45 : 0.5, e = back ? -0.5 : 1.45, quay = () => {
-    if (era < 4) { boards(-1.45, 1.45, a, e, z, 'x'); if (!back) for (const x of [-1.38, -0.8, 0.8, 1.38]) pile(x, e - 0.04, z + 4, 3); }
+    if (era < 4) { boards(-1.45, 1.45, a, e, z, 'x'); if (!back) for (const x of [-1.38, -0.93, 0.93, 1.38]) pile(x, e + 0.04, z + 5, 3.4, LOGS, -2); }
     else { slab(-1.45, 1.45, a, e, z, S); const M = face('L', -1.45, 1.45, e), N = face('R', a, e, 1.45); stones(M, 0, M.len, 0, z, { row: 4 }); stones(N, 0, N.len, 0, z, { row: 4 }); if (!back) for (const x of [-1.32, -0.7, 0.7]) bollard(x, e - 0.1, z); }
   };
   quay();
@@ -124,8 +123,11 @@ function canoeShed({ b, team, dark }, era, y0) {
   for (const [x, y] of [[x1, y0], [x0, y1], [x1, y1]]) beam([P(x, y, 0), P(x, y, h)], 2.4, BOARD);
   shape(arch(L, m, 27, 0, 18.4, 0.5), BEAM, null, 1.5); shape(arch(L, m, 23, 0, 16.4, 0.5), '#2b1a16', () => { const p = L(m, 2); oval(p[0], p[1], 15, 6, 'rgba(190,130,70,.3)'); }, 1);
   const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.13, sag: 1.8, up: 2.6, c: roofOf(2), thick: 2.8, board: BOARD, kind: roofKind,
-    gable: gableOf(2, h, H, 28, G => { fishSign(G, 0, h + 9.4, team); }) });
-  crest(rf, 2, team); canoe((x0 + x1) / 2, y1 + 0.2, 1);
+    gable: gableOf(2, h, H, 28, G => { fishSign(G, -2.6, h + 7.2, team); }) });
+  crest(rf, 2, team);
+  // a canoa: o fundo dela só aparece pela boca do abrigo; o que está fora, da soleira para a frente
+  const clip = pts => { ctx.save(); trace(pts); ctx.clip(); canoe((x0 + x1) / 2, y1 + 0.2); ctx.restore(); };
+  clip(arch(L, m, 23, 0, 16.4, 0.5)); clip([L(-40, 1), L(L.len + 40, 1), L(L.len + 40, -60), L(-40, -60)]);
 }
 // Placa redonda com o peixe, na cor do time
 function fishSign(G, s, y, team) {
@@ -142,7 +144,7 @@ function netLoft({ b, team }, era, y0) {
   // sótão: corpo que nasce na parede da frente, com porta de carga e roldana
   const w = 0.3, yf = y1 + 0.1, l0 = 19, l1 = 35, D = body(xm - w, xm + w, y1 - 0.34, yf, l0, l1, PLASTER, M => { const c = tone(BEAM, 1.1); for (const s of [0, M.len]) beam([M(s, l0), M(s, l1)], 1.8, c); beam([M(0, l0 + 0.8), M(M.len, l0 + 0.8)], 2, c); beam([M(0, l1 - 0.8), M(M.len, l1 - 0.8)], 1.8, c); }, 3)[0];
   shape([D(D.len / 2 - 4.6, l0 + 2.4), D(D.len / 2 + 4.6, l0 + 2.4), D(D.len / 2 + 4.6, l1 - 4), D(D.len / 2 - 4.6, l1 - 4)], '#8a5830', () => { for (const k of [-2.4, 2.4]) pen([D(D.len / 2 + k, l0), D(D.len / 2 + k, l1)], 'rgba(36,18,10,.55)', 0.7); pen([D(D.len / 2, l0), D(D.len / 2, l1)], '#24140c', 1.1); }, 1.3);
-  const r2 = gableRoof({ axis: 'y', a0: y1 - 0.3, a1: yf, b0: xm - w, b1: xm + w, h: l1, H: 11, over: 0.08, sag: 0.2, up: 0.4, into: rf.at, c: roofOf(3), thick: 2.2, board: BEAM, kind: { size: 5, row: 4.2 }, gable: { c: PLASTER, paint: G => fishSign(G, 0, l1 + 2.6, team) } }); ridge(r2, tone(roofOf(3), 1.14), 2);
+  const r2 = gableRoof({ axis: 'y', a0: y1 - 0.3, a1: yf, b0: xm - w, b1: xm + w, h: l1, H: 11, over: 0.08, sag: 0.2, up: 0.4, into: rf.at, c: roofOf(3), thick: 2.2, board: BEAM, kind: { size: 5, row: 4.2 }, gable: { c: PLASTER, paint: G => beam([G(0, l1), G(0, l1 + 11)], 1.6, BEAM) } }); ridge(r2, tone(roofOf(3), 1.14), 2);
 }
 // IV: armazém de pedra com dois portões em arco e o estandarte entre eles
 function twinArches({ b, team, dark, clock }, era, y0) {
