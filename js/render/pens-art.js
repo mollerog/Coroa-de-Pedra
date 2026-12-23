@@ -183,11 +183,11 @@ function greatStalls({ b, team, dark }, era) {
 
 // ================================================================ CASA DAS FERAS
 const IRON = '#30333b';
-// Contorno da arena, cantos redondos: [x, y, normal x, normal y], do pé da casa ao pé da torre
+// Contorno da arena, cantos redondos: [x, y, normal x, normal y], do pé da torre (esquerda) à quina da casa (direita)
 const AR = 1.74, RING = (() => {
   const r = 0.95, k = AR - r, out = [], add = (x, y, a) => out.push([x, y, Math.cos(a), Math.sin(a)]), side = (x0, y0, x1, y1, a) => { for (let i = 0; i < 8; i++) add(lerp(x0, x1, i / 8), lerp(y0, y1, i / 8), a); };
   const turn = (cx, cy, q, a0, a1) => { for (let i = 0; i <= 14; i++) { const a = lerp(a0, a1, i / 14); add(cx + q * Math.cos(a), cy + q * Math.sin(a), a); } };
-  side(-AR, -0.74, -AR, k, Math.PI); turn(-k, k, r, Math.PI, Math.PI / 2); side(-k, AR, k, AR, Math.PI / 2); turn(k, k, r, Math.PI / 2, 0); side(AR, k, AR, -1.02, 0); add(AR, -1.1, 0);
+  side(-AR, -0.86, -AR, k, Math.PI); turn(-k, k, r, Math.PI, Math.PI / 2); side(-k, AR, k, AR, Math.PI / 2); turn(k, k, r, Math.PI / 2, 0); side(AR, k, AR, -0.66, 0); add(AR, -0.72, 0);
   return out;
 })(), isFront = p => p[2] + p[3] > 0.02, GAP = 0.58;
 // Um trecho do muro curvo: a face (de fora na frente, de dentro no fundo), o topo e as pontas
@@ -205,12 +205,13 @@ function curved(pts, S, h) {
 }
 function beasts(o, era) {
   const S = stoneOf(era); soil(2, { c: '#8a7a58', fade: 0.86 });
-  shape(RING.map(p => P(p[0], p[1])), '#d3b377', () => {
+  shape([...RING.map(p => P(p[0], p[1])), P(AR, -0.95), P(-AR, -0.95)], '#d3b377', () => {
     const rim = RING.map(p => P(p[0], p[1])); pen(rim, 'rgba(120,84,40,.4)', 13); pen(rim, 'rgba(120,84,40,.25)', 22);
     if (near) for (let i = 0; i < 42; i++) { const p = P((R() * 2 - 1) * 1.4, lerp(-0.5, 1.5, R())); if (i % 4) oval(p[0], p[1], 2.4, 1, i % 2 ? '#bf9d60' : '#e4c98f'); else for (const d of [-2, 0, 2]) pen([[p[0] + d, p[1]], [p[0] + d + 2.4, p[1] + 1.8]], '#a5824a', 0.8); }
   }, 0);
-  (era === 5 ? palaceDen : stoneDen)(o, S);
   curved(RING.filter(p => !isFront(p)), S, 10);
+  keeper(o, -1.4, -0.85, 0.38, era === 5 ? 70 : 56, era);   // antes da casa: a parede dela nasce na curva da torre
+  (era === 5 ? palaceDen : stoneDen)(o, S);
   // poste com corrente e a carne
   stump(-0.3, -0.12, 13, 3.8, '#7a5334'); { const a = P(-0.26, -0.04, 9), c = P(-0.62, 0.3, 0), m = [(a[0] + c[0]) / 2, c[1] - 1]; ctx.setLineDash([2, 1.4]); pen([a, m, c], '#6d737c', 1.5); ctx.setLineDash([]); oval(a[0], a[1], 1.6, 1.6, '#8b919b', 0.9); }
   trough(0.8, -0.5, 0.3, 0.5, 5, era === 5 ? S : '#8f6238', '#5a2a22', era === 5);
@@ -227,31 +228,31 @@ function cage(M, s, w, h, S, trim, eyes) {
     for (const y of [h * 0.3, h * 0.66]) { pen([M(s - w / 2, y), M(s + w / 2, y)], OUT, 2.3); pen([M(s - w / 2, y), M(s + w / 2, y)], '#8b919b', 1.2); }
   }, 1.3);
 }
-// Torre redonda do tratador, encostada no oitão da casa
+// Torre redonda do tratador, na ponta esquerda da casa; porta, janela e estandarte no mesmo eixo
 function keeper({ team, dark, clock }, x, y, r, T, era) {
-  const S = stoneOf(era), rich = era === 5, F = tone(S, 1.17), g = { frame: F, glass: rich ? '#3a5fa6' : '#2b3350', cross: false }, c = M => M.at('L') * 0.9;
+  const S = stoneOf(era), rich = era === 5, F = tone(S, 1.17), g = { frame: F, glass: rich ? '#3a5fa6' : '#2b3350', cross: false }, c = M => M.at('L') * 0.62;
   const M = lathe(x, y, [[0, r + 0.07], [6, r + 0.01], [T, r - 0.03]], S, M => { stones(M, -M.a, M.a, 0, T); ring(M, 6, F, 2.2); if (rich) ring(M, 33, GOLD, 1.6); under(M, -M.a, M.a, T, 8, 0.36); });
-  door(M, c(M), 9, 14.6, { trim: rich ? GOLD : undefined }); for (const y of [T - 17, T - 33]) windowAt(M, M.at('R') * 0.62, 4.4, y, y + 8.4, g); cloth(M, c(M), T - 6, 8.4, rich ? 22 : 19, team, dark, rich);
+  door(M, c(M), 9, 14.6, { trim: rich ? GOLD : undefined }); windowAt(M, c(M), 4.4, 21.4, rich ? 30 : 28, g); cloth(M, c(M), T - 6, 8.4, rich ? 22 : 16, team, dark, rich);
   const p = cone(x, y, r, T + 1, rich ? 36 : 30, SLATE, { size: 5.4, row: 4.6, rim: rich ? GOLD : undefined }); ball([p[0], p[1] - 1], 2, rich ? GOLD : '#c6ccd3');
 }
-const DX0 = -1.84, DY0 = -1.84, DY1 = -0.72;
+const DX0 = -1.05, DX1 = 1.86, DY0 = -1.84, DY1 = -0.72;
 // IV: casa de três jaulas
 function stoneDen(o, S) {
-  const { b, team, dark } = o, F = tone(S, 1.17), x0 = DX0, x1 = 1.08, y0 = DY0, y1 = DY1, h = 33, H = 22; front(b, x0, y0, x1, y1, h);
-  const L = body(x0, x1, y0, y1, 0, h, S, M => stones(M, 0, M.len, 0, h), 6)[0], m = L.len / 2;
+  const { b, team, dark } = o, F = tone(S, 1.17), x0 = DX0, x1 = DX1, y0 = DY0, y1 = DY1, h = 33, H = 22; front(b, x0, y0, x1, y1, h);
+  const [L, Rr] = body(x0, x1, y0, y1, 0, h, S, M => stones(M, 0, M.len, 0, h), 6), m = L.len / 2;
+  for (const t of [0.28, 0.72]) windowAt(Rr, Rr.len * t, 5.4, 11, 20, { frame: F });
   for (const k of [-1, 0, 1]) cage(L, m + k * 33.4, 17, 20, S, null, k ? 0 : null); for (const k of [-1, 1]) cloth(L, m + k * 16.7, 23.6, 6.6, 14, team, dark);
-  const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.12, sag: 1.1, up: 1.5, c: SLATE, thick: 2.8, board: boardOf(4), kind: { size: 6, row: 5 }, gable: gableOf(4, h, H, 22) }); crest(rf, 4, team);
-  keeper(o, x1 + 0.3, (y0 + y1) / 2 + 0.06, 0.38, 56, 4);
+  const rf = gableRoof({ a0: x0 + 0.08, a1: x1, b0: y0, b1: y1, h, H, over: 0.12, sag: 1.1, up: 1.5, c: SLATE, thick: 2.8, board: boardOf(4), kind: { size: 6, row: 5 }, gable: gableOf(4, h, H, 22) }); crest(rf, 4, team);
 }
 // V: a jaula do meio cresce num corpo avançado, com oitão
 function palaceDen(o, S) {
-  const { b, team } = o, F = tone(S, 1.2), x0 = DX0, x1 = 1.08, y0 = DY0, y1 = DY1 - 0.1, h = 37, H = 21, xm = (x0 + x1) / 2; front(b, x0, y0, x1, y1, h);
-  const L = body(x0, x1, y0, y1, 0, h, S, M => { stones(M, 0, M.len, 0, h); pen([M(0, 28.4), M(M.len, 28.4)], GOLD, 1.6); }, 6)[0], m = L.len / 2;
+  const { b, team } = o, F = tone(S, 1.2), x0 = DX0, x1 = DX1, y0 = DY0, y1 = DY1, h = 37, H = 21, xm = (x0 + x1) / 2; front(b, x0, y0, x1, y1, h);
+  const [L, Rr] = body(x0, x1, y0, y1, 0, h, S, M => { stones(M, 0, M.len, 0, h); pen([M(0, 28.4), M(M.len, 28.4)], GOLD, 1.6); }, 6), m = L.len / 2;
+  for (const t of [0.28, 0.72]) windowAt(Rr, Rr.len * t, 5.4, 11, 21, { frame: F, glass: '#3a5fa6' });
   for (const k of [-1, 1]) cage(L, m + k * 35.4, 17.6, 20, S, GOLD, 0);
-  const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.1, sag: 0.9, up: 1.1, c: SLATE, thick: 2.8, board: boardOf(5), kind: { size: 6, row: 5 }, gable: gableOf(5, h, H, 21) }); crest(rf, 5, team);
+  const rf = gableRoof({ a0: x0 + 0.08, a1: x1, b0: y0, b1: y1, h, H, over: 0.1, sag: 0.9, up: 1.1, c: SLATE, thick: 2.8, board: boardOf(5), kind: { size: 6, row: 5 }, gable: gableOf(5, h, H, 21) }); crest(rf, 5, team);
   const w = 0.44, yf = y1 + 0.16, t = 41, C = body(xm - w, xm + w, y1, yf, 0, t, S, M => { stones(M, 0, M.len, 0, t); pen([M(0, 34.6), M(M.len, 34.6)], GOLD, 1.6); }, 4)[0]; cage(C, C.len / 2, 19, 25, S, GOLD, 0);
   const r2 = gableRoof({ axis: 'y', a0: y1, a1: yf, b0: xm - w, b1: xm + w, h: t, H: 15, over: 0.08, sag: 0.3, up: 0.5, into: rf.at, c: SLATE, thick: 2.4, board: F, kind: { size: 5.2, row: 4.4 }, gable: { c: S, paint: G => { const p = G(0, t + 5); oval(p[0], p[1], 3.4, 3.6, GOLD, 1.1); oval(p[0], p[1], 2, 2.2, team, 0.7); } } }); ridge(r2, tone(SLATE, 1.2), 2.2); ball([r2.tip[0], r2.tip[1] - 1.6], 1.9);
-  keeper(o, x1 + 0.3, (y0 + y1) / 2 + 0.06, 0.38, 70, 5);
 }
 // Frente da arena: o muro curvo dos dois lados do portão de ferro
 function arenaFront({ team, dark, clock }, era) {
