@@ -101,8 +101,24 @@ test('modelos da Casa em rodízio por time, também depois de carregar e em save
   saveGame(); assert.equal(loadGame(), true);
   casa(13); assert.equal(fila(), '01201');
   const d = JSON.parse(localStorage.getItem('cp_save'));
-  saveGame(); delete d.homes; for (const b of d.buildings) delete b.model;
+  saveGame(); delete d.models; for (const b of d.buildings) delete b.model;
   localStorage.setItem('cp_save', JSON.stringify(d));
   assert.equal(loadGame(), true);
   casa(16); assert.equal(fila(), '01201');
+});
+
+test('plantações da Fazenda em rodízio por time, também depois de carregar e em save antigo', () => {
+  novo();
+  const fila = () => G.buildings.filter(b => b.type === 'farm' && b.team === 0).map(b => b.model).join('');
+  const roca = x => addBuilding('farm', x, 1, 0, 1);
+  roca(1); roca(4); addBuilding('farm', 1, 5, 1, 1); roca(7); roca(10);
+  assert.equal(fila(), '0120');
+  assert.equal(G.buildings.find(b => b.type === 'farm' && b.team === 1).model, 0);
+  saveGame(); assert.equal(loadGame(), true);
+  roca(13); assert.equal(fila(), '01201');
+  const d = JSON.parse(localStorage.getItem('cp_save'));
+  saveGame(); delete d.models; for (const b of d.buildings) delete b.model;
+  localStorage.setItem('cp_save', JSON.stringify(d));
+  assert.equal(loadGame(), true);
+  roca(16); assert.equal(fila(), '01201');
 });

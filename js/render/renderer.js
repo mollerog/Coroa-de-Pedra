@@ -6,7 +6,7 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS, TAMING, BEAST } from '../config.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS, TAMING, BEAST, MODELS } from '../config.js';
 import { convertTime } from '../conversao.js';
 import { tameTime } from '../domesticar.js';
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
@@ -295,7 +295,7 @@ function drawPlacementGhost() {
     ctx.globalAlpha = 1;
     return;
   }
-  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir, flip: G.flip, model: G.placing === 'house' ? (G.homes ? G.homes[0] : 0) % 3 : 0 });
+  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir, flip: G.flip, model: MODELS[G.placing] ? (G.models?.[G.placing]?.[0] || 0) % MODELS[G.placing] : 0 });
   ctx.globalAlpha = 1;
   // Não dá para construir: o motivo aparece em cima da prévia
   const why = placeProblem(G.placing, gx, gy);

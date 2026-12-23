@@ -627,6 +627,8 @@ export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; n�
 // Visão (névoa de guerra): quantas casas cada um enxerga
 export const SIGHT = { transport: 7, fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
+// Construções com mais de um desenho, em rodízio por time (`b.model`; só visual)
+export const MODELS = { house: 3, farm: 3, store: 2 };
 export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stable', 'blacksmith'];
 // Menu de construção em abas (no celular não cabe tudo numa linha)
 export const BUILD_TABS = {

@@ -98,7 +98,7 @@ export function buildingSig(b) {
   if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
   if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
   if (b.pen) sig += '|n' + (b.pen || []).join();   // guardados à vista no pátio
-  if (b.model) sig += '|h' + b.model;   // modelo da Casa
+  if (b.model) sig += '|h' + b.model;   // modelo da Casa e do Depósito
   if (b.look) sig += '|l' + b.look;   // desenho guardado (Debug vitrine)
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
   if (mirrored(b)) sig += '|f';
@@ -121,7 +121,7 @@ export function drawBuildingCached(b) {
 }
 
 // Fazenda: a imagem guardada é por estado (era, time, pesquisas, degrau da plantação), não por
-// prédio: as iguais dividem a mesma, em 3 variações
+// prédio: as iguais dividem a mesma, em 3 variações. `b.model`: 0 trigo, 1 cenoura, 2 tomate
 function farmState(b) {
   const plow = cityOn(b.team, 'plow'), rot = cityOn(b.team, 'rotation'), full = BUILDINGS.farm.food + (plow ? PLOW_FOOD : 0) + (rot ? PLOW_FOOD : 0);
   return { plow, rot, grow: Math.min(6, Math.ceil((b.progress < 1 ? b.progress : b.amount / full) * 6)) };
@@ -142,7 +142,7 @@ function drawWallCached(b) {
   drawCached(damageLevel(b) ? b : sig, sig, worldToScreen(b.x, b.y), [40, 98, 40, 42], paint);
 }
 function drawFarmCached(b) {
-  const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3].join('|');
+  const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3, b.model || 0].join('|');
   drawCached(sig, sig, worldToScreen(b.x, b.y), [70, 14, 70, 72], () => drawBuilding(b));
 }
 

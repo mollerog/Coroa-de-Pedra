@@ -8,7 +8,7 @@
 import { initIntel } from './intel.js';
 import { packMemory, unpackMemory, seedMemory } from './fog.js';
 import { addStoneToOldMap } from './map.js';
-import { MAP_SIZE as N, setMapSize } from './config.js';
+import { MAP_SIZE as N, setMapSize, MODELS } from './config.js';
 import { G, setGame, tileIndex } from './state.js';
 import { fitTroops } from './entities.js';
 import { isWall } from './relief.js';
@@ -38,7 +38,7 @@ export function saveGame() {
   if (!G || G.over || G.spectate || G.tutorial || !G.units.length) return false;   // Debug IAs e Tutorial não salvam
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(), size: N,
-    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, born: G.born, homes: G.homes, nextId: G.nextId,
+    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, born: G.born, models: G.models, nextId: G.nextId,
     lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null, fishOn: G.fishOn || undefined,
     faunaOn: G.faunaOn, faunaAgg: G.faunaAgg, faunaWant: G.faunaWant, faunaNear: G.faunaNear, faunaFlock: G.faunaFlock, faunaBeasts: G.faunaBeasts,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
@@ -100,8 +100,8 @@ export function loadGame() {
   }
   g.born = d.born || [0, 0];
   if (!d.born) for (const u of g.units) if (u.type === 'villager') u.fem = g.born[u.team]++ % 2 === 1;   // save de antes da aldeã
-  g.homes = d.homes || [0, 0];
-  if (!d.homes) for (const b of g.buildings) if (b.type === 'house') b.model = g.homes[b.team]++ % 3;   // save de antes dos 3 modelos da Casa
+  g.models = d.models || {};
+  if (!d.models) for (const b of g.buildings) if (MODELS[b.type]) b.model = (g.models[b.type] ||= [0, 0])[b.team]++ % MODELS[b.type];   // save de antes dos modelos
   setGame(g);
   fitTroops(0); fitTroops(1);   // save de antes da evolução das tropas: vida e níveis certos
   // Lembrança dos prédios inimigos (save antigo: lembra como estão agora os já vistos)

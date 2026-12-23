@@ -16,7 +16,7 @@ export const front = (b, x0, y0, x1, y1, h) => { if (track.boxes) track.boxes.pu
 export const kit = b => ({ b, team: TEAM_COLORS[b.team], dark: TEAM_COLORS_DARK[b.team], clock: (b.id || 0) * 1.7 });
 // Casa: três modelos da mesma família (`b.model`): 0 = oitão na frente, 1 = com puxado do lado, 2 = deitada, com a entrada saliente
 export const drawHouseArt = (b, era) => scene(b, () => b.model === 1 ? (era === 1 ? twinHut : annexHouse)(kit(b), era) : b.model === 2 ? (era === 1 ? longHut : longHouse)(kit(b), era) : [hut, cottage, timbered, townhouse, manor][era - 1](kit(b)));
-export const drawStoreArt = (b, era) => scene(b, () => [shed, barn, storehouse, stoneStore, warehouse][era - 1](kit(b)));
+export const drawStoreArt = (b, era) => scene(b, () => b.model ? (era === 1 ? tent : sideStore)(kit(b), era) : [shed, barn, storehouse, stoneStore, warehouse][era - 1](kit(b)));
 
 // ---------- peças comuns ----------
 // Tábuas deitadas (parede de madeira)
@@ -213,10 +213,10 @@ const gableWall = (era, h, H, eye = true) => ({ c: era === 2 ? PLANK : era === 5
 } });
 const topping = (era, rf, team, w = 2.4) => { ridge(rf, era === 2 ? team : tone(roofC(era), era === 3 ? 1.14 : 1.2), era === 2 ? w + 0.8 : w); if (era === 2) lash(rf); else ball([rf.tip[0], rf.tip[1] - 1.6], w * 0.68, era === 4 ? '#c6ccd3' : GOLD); };
 // Telhado de uma água encostado na parede do lado: cai de (xa, h1) para (xb, h0)
-function penthouse(era, xa, xb, y0, y1, h0, h1) {
-  const o = 0.08, S = (u, v) => P(lerp(xb + 0.1, xa, v), lerp(y1 + o, y0 - o, u), lerp(h0 - 2, h1, v * 0.8 + v * v * 0.2)), line = fn => Array.from({ length: 9 }, (_, i) => fn(i / 8)), c = roofC(era);
+function penthouse(era, xa, xb, y0, y1, h0, h1, c = roofC(era), kind = scale(era)) {
+  const o = 0.08, S = (u, v) => P(lerp(xb + 0.1, xa, v), lerp(y1 + o, y0 - o, u), lerp(h0 - 2, h1, v * 0.8 + v * v * 0.2)), line = fn => Array.from({ length: 9 }, (_, i) => fn(i / 8));
   const eave = line(u => S(u, 0)); shape(eave.concat(eave.map(p => [p[0], p[1] + 2.4]).reverse()), tone(c, 0.5 * lit('R')), null, 1.8);
-  shape(eave.concat(line(v => S(1, v)), line(u => S(1 - u, 1)), line(v => S(0, 1 - v))), tone(c, lit('R')), () => { scales(S, (y1 - y0) * EDGE_PX, Math.hypot((xb - xa) * 16, h1 - h0) * 1.1, scale(era)); pen(line(u => S(u, 0.04)), 'rgba(255,240,210,.35)', 1.4); });
+  shape(eave.concat(line(v => S(1, v)), line(u => S(1 - u, 1)), line(v => S(0, 1 - v))), tone(c, lit('R')), () => { scales(S, (y1 - y0) * EDGE_PX, Math.hypot((xb - xa) * 16, h1 - h0) * 1.1, kind); pen(line(u => S(u, 0.04)), 'rgba(255,240,210,.35)', 1.4); });
   beam(line(v => S(0, v)), 2.4, tone(boardC(era), 1.05));
 }
 // Modelo 1: casa estreita e um puxado baixo no lado direito
@@ -400,6 +400,50 @@ function bigStore({ b, team, dark }, S, h, rich) {
 }
 function cargo2() { sackAt(-0.74, 0.82, 0.85); sackAt(-0.56, 0.88, 0.7); crate(0.7, -0.66, 0.2, 7); barrel(0.84, -0.26, 0.74); }
 
+// Modelo 1: oitão na frente com o portão, e a carga debaixo de um telheiro aberto do lado
+function sideStore({ b, team, dark, clock }, era) {
+  plot(era);
+  const x0 = -0.78, x1 = 0.3, xw = 0.8, y0 = -0.76, y1 = 0.56, ys = 0.4, h = [0, 0, 27, 30, 30, 39][era], H = 21, hw = 18.4, hi = 24.6, tiles = era === 2 ? [SHINGLE, { size: 5, row: 4.6 }] : [roofC(era), scale(era)], S = era === 4 ? GRAY : HONEY, wood = era <= 3; front(b, x0, y0, x1, y1, h);
+  const [FL, FR] = walls(era, x0, x1, y0, y1, h, 4, 14), m = FL.len / 2;
+  if (wood) barnDoor(era === 3 ? (s, y) => FL(s, y).map((v, i) => v + (i ? 0.5 : 0)) : FL, m, 18, era === 2 ? 13.4 : 14.4, era === 3 ? { frame: tone(BEAM, 1.1), team } : {});
+  else gateAt(FL, m, 16, 13.4, { stone: S, wood: '#7d4a2a', trim: era === 5 ? GOLD : undefined });
+  if (era === 5) { for (const M of [FR, FL]) { pen([M(0, 22.4), M(M.len, 22.4)], tone(S, 1.2), 2.2); pen([M(0, h - 3), M(M.len, h - 3)], GOLD, 1.6); } pane(FL, m, 6, 25, 32.4, 5, true); }
+  if (!wood) for (const d of [-1, 1]) cloth(FL, m + d * 13, h - (era === 5 ? 5 : 3), 6.4, 13, team, dark, era === 5);
+  // telheiro: a carga fica entre a parede e os esteios
+  crate(0.4, -0.64, 0.27, 8); crate(0.42, -0.3, 0.27, 8); barrel(0.62, 0.1, 0.9); sackAt(0.44, 0.34, 0.85);
+  const c = wood ? tone(BEAM, 1.25) : BEAM;
+  for (const y of [y0 + 0.08, (y0 + ys) / 2 + 0.04, ys]) { if (!wood) lathe(xw, y, [[0, 0.062], [4, 0.052]], S, null, 1.3); beam([P(xw, y, wood ? 0 : 3.6), P(xw, y, hw)], 2.4, c); }
+  beam([P(xw, y0, hw - 0.6), P(xw, ys, hw - 0.6)], 2, c); beam([P(x1, ys, hi - 1.4), P(xw, ys, hw - 0.6)], 1.8, c);
+  penthouse(era, x1, xw, y0 + 0.04, ys, hw, hi, ...tiles);
+  const g = gableWall(era, h, H, false), rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.12, sag: 1.8, up: era === 2 ? 3 : 2, c: tiles[0], thick: 2.7, board: boardC(era), kind: tiles[1], gable: { ...g, paint: G => { g.paint(G); loft(G, h, era); } } });
+  topping(era, rf, team);
+  if (wood) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
+  sackAt(-0.76, 0.82, 0.8); sackAt(-0.6, 0.88, 0.66);
+}
+// Portinhola do sótão no meio do oitão
+function loft(G, h, era) {
+  const c = era <= 3 ? tone(BEAM, 1.1) : era === 4 ? BEAM : tone(HONEY, 1.18), Q = (a, y) => G(a * 0.86 - 1, h + y * 0.8);
+  shape([Q(-4.4, 1.6), Q(-4.4, 11), Q(4.4, 11), Q(4.4, 1.6)], c, null, 1.2); shape([Q(-3, 2.6), Q(-3, 9.8), Q(3, 9.8), Q(3, 2.6)], '#8a5830', () => { pen([Q(-3, 2.6), Q(3, 9.8)], '#b07c48', 1); pen([Q(-3, 9.8), Q(3, 2.6)], '#b07c48', 1); }, 0.8);
+  pen([Q(0, 2.6), Q(0, 9.8)], '#24140c', 1);
+}
+// Modelo 1 na Era I: alpendre de palha virado de frente
+function tent({ b, team, dark, clock }) {
+  soil(1.02); soil(0.82, { c: '#46301e', k: 0.5, bits: 0 });
+  const x0 = -0.58, x1 = 0.58, y0 = -0.78, y1 = 0.6, h = 23, post = (x, y) => beam([P(x, y), P(x, y, h + 1)], 3, LOGS);
+  post(x0, y0); post(x1, y0); for (const y of [5, 11]) beam([P(x0, y0, y), P(x1, y0, y)], 1.8, tone(LOGS, 0.8));
+  post(x0, (y0 + y1) / 2);
+  for (const [d, k] of [[0, 2.4], [0.15, 2.4], [0.3, 2.4], [0.075, 6], [0.225, 6], [0.15, 9.4]]) log(P(-0.4 + d, -0.62, k), P(-0.4 + d, -0.06, k), 2.3);
+  crate(0.18, -0.58, 0.28, 8); crate(0.18, -0.22, 0.28, 8); crate(0.2, -0.4, 0.24, 7, 8);
+  barrel(0.3, 0.32, 0.85); sackAt(-0.34, 0.26); sackAt(-0.12, 0.34, 0.9);
+  post(x1, (y0 + y1) / 2);
+  for (const x of [x0, x1]) { post(x, y1); const p = P(x, y1, 10); pen([[p[0] - 2.2, p[1]], [p[0] + 2.2, p[1]]], team, 3); }
+  const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H: 20, over: 0.13, sag: 2.4, up: 3.4, c: THATCH, thick: 3.2, board: BOARD, kind: { straw: true, size: 4.4, row: 5, ink: 0.34 },
+    gable: { c: PLANK, paint: G => { for (let s = -24; s <= 24; s += 4) pen([G(s, h - 2), G(s, h + 20)], 'rgba(44,22,12,.5)', 0.8); beam([G(-24, h), G(24, h)], 2, BEAM); } } });
+  ridge(rf, tone(THATCH, 0.8), 3); lash(rf);
+  pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
+  sackAt(-0.8, 0.72); crate(0.76, 0.3, 0.2, 7);
+}
+
 // ================================================================ FAZENDA
 // Fica em cache por degraus de crescimento (`grow` 0 a 6); só algumas espigas e a
 // bandeirinha balançam, por cima. Muitas fazendas iguais dividem a mesma imagem.
@@ -415,8 +459,8 @@ export function drawFarmArt(b, era, { grow, plow, rot }) {
       pen(line(0.07, 0), plow ? 'rgba(48,28,16,.75)' : 'rgba(60,36,20,.5)', plow ? 4.4 : 3); pen(line(0, 1.2), plow ? '#9a6c42' : '#9c7046', plow ? 4 : 3);   // sulco e leiva
       if (plow) pen(line(-0.03, 2.4), 'rgba(255,226,176,.35)', 1);
       if (!grow) continue;
-      if (rot && r % 2) for (let i = 0; i < 7; i++) cabbage(...P(-0.72 + i * 0.24, y, 1), 1.9 + g * 2);
-      else wheat(y, g, r, sway);
+      if (rot && r % 2) for (let i = 0; i < 7; i++) cabbage(...P(-0.72 + i * 0.24, y, 1), 1.9 + g * 2, b.model === 1);
+      else if (b.model === 1) carrots(y, g); else if (b.model === 2) tomatoes(y, g, r); else wheat(y, g, r, sway);
     }
     fence(era, true);
     if (done) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
@@ -426,8 +470,36 @@ export function drawFarmArt(b, era, { grow, plow, rot }) {
   });
   if (sway.length && near) animated(breeze, sway, (b.x + b.y) * 0.7);
 }
-function cabbage(x, y, r) {
-  oval(x, y - r * 0.4, r * 1.25, r, '#4c8038', 1.1); oval(x - r * 0.45, y - r * 0.6, r * 0.6, r * 0.55, '#7cb052'); oval(x + r * 0.35, y - r * 0.75, r * 0.55, r * 0.45, '#92c266'); oval(x, y - r * 0.5, r * 0.4, r * 0.34, '#b4d88a');
+// Rotação de culturas: repolho entre as fileiras (roxo na roça de cenoura, para não sumir no verde da rama)
+function cabbage(x, y, r, red) {
+  const [a, b, c, d] = red ? ['#6d3f78', '#9a62a4', '#b27fba', '#d9b3dc'] : ['#4c8038', '#7cb052', '#92c266', '#b4d88a'];
+  oval(x, y - r * 0.4, r * 1.25, r, a, 1.1); oval(x - r * 0.45, y - r * 0.6, r * 0.6, r * 0.55, b); oval(x + r * 0.35, y - r * 0.75, r * 0.55, r * 0.45, c); oval(x, y - r * 0.5, r * 0.4, r * 0.34, d);
+}
+// Fileira de cenoura: rama que se abre em leque e o ombro laranja saindo da terra
+function carrots(y, g) {
+  const n = 7, h = 3 + g * 4, rama = new Path2D(), brilho = new Path2D(), pes = [];
+  for (let i = 0; i < n; i++) {
+    const [x, y0] = P(-0.72 + i * 0.24, y + (R() - 0.5) * 0.03, 1), root = g > 0.3 ? 1.3 + g * 1.9 : 0; pes.push([x, y0, root]);
+    for (let k = -2; k <= 2; k++) {
+      const s = 0.88 + R() * 0.24, tx = x + k * (0.9 + g * 1.1) * s, ty = y0 - root - h * s * (1 - Math.abs(k) * 0.17), q = k === -1 || k === 0 ? brilho : null;
+      rama.moveTo(x, y0 - root); rama.quadraticCurveTo(x + k * 0.5, ty + 1, tx, ty);
+      if (q) { q.moveTo(x + k * 0.3, y0 - root - h * 0.35); q.quadraticCurveTo(x + k * 0.5, ty + 1.4, tx, ty + 0.5); }
+    }
+  }
+  ctx.lineCap = 'round'; ctx.strokeStyle = OUT; ctx.lineWidth = 3; ctx.stroke(rama); ctx.strokeStyle = '#4f8a35'; ctx.lineWidth = 1.8; ctx.stroke(rama); ctx.strokeStyle = '#93c956'; ctx.lineWidth = 0.9; ctx.stroke(brilho);
+  for (const [x, y0, r] of pes) if (r) { oval(x, y0 - r * 0.45, r, r * 0.95, '#ee7f24', 1.2); oval(x - r * 0.35, y0 - r * 0.7, r * 0.35, r * 0.3, '#ffc07a'); }
+}
+// Fileira de tomate: moita redonda amarrada numa estaca, com os frutos à vista
+function tomatoes(y, g, r) {
+  const n = 6, h = 3 + g * 6;
+  for (let i = 0; i < n; i++) {
+    const [x, y0] = P(-0.72 + i * 0.288, y + (R() - 0.5) * 0.03, 0.8), w = 1.9 + g * 2.9;
+    beam([[x, y0], [x + 0.4, y0 - 5 - h * 0.85]], 1.1, '#b98a55');
+    oval(x, y0 - h * 0.45, w, h * 0.5, '#4f9038', 1.2); oval(x - w * 0.3, y0 - h * 0.62, w * 0.55, h * 0.28, '#74b64c'); if (near) oval(x + w * 0.35, y0 - h * 0.78, w * 0.3, h * 0.12, '#9ad267');
+    if (g < 0.3) continue;
+    const c = g < 0.5 ? '#c9a03a' : '#e03a24', q = 0.8 + g * 0.75;   // pouco crescida: ainda amarelando
+    for (const [a, b] of (i + r) % 2 ? [[-0.5, 0.28], [0.45, 0.42], [-0.12, 0.72]] : [[0.48, 0.24], [-0.45, 0.5], [0.2, 0.72]]) { oval(x + a * w, y0 - h * b, q, q, c, 0.9); if (near) oval(x + a * w - q * 0.3, y0 - h * b - q * 0.35, q * 0.35, q * 0.3, '#ffb39a'); }
+  }
 }
 // Fileira de trigo: touceiras de topo redondo, hastes que se abrem e espigas pendendo
 function wheat(y, g, r, sway) {

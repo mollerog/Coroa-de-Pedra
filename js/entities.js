@@ -3,7 +3,7 @@
 // Três tipos de "entidade":
 //   kind 'u' = unidade, kind 'b' = construção, kind 'r' = recurso
 // =====================================================================
-import { DEF, RESOURCES, PLOW_FOOD, TROOPS, ELITE, RUIN_TIME } from './config.js';
+import { DEF, RESOURCES, PLOW_FOOD, TROOPS, ELITE, RUIN_TIME, MODELS } from './config.js';
 import { G, tileIndex, cityOn, maxHpFor, shipStats, troopStats, everyone } from './state.js';
 import { isWall } from './relief.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
@@ -33,7 +33,7 @@ export function addBuilding(type, x, y, team, progress) {
     maxHp: maxHpFor(team, type), hp: progress ? maxHpFor(team, type) : maxHpFor(team, type) * 0.1, progress,
     queue: [], queueTime: 0, cooldown: 0,
   };
-  if (type === 'house') b.model = (G.homes ||= [0, 0])[team]++ % 3;   // os 3 modelos da Casa, em rodízio (só o desenho)
+  if (MODELS[type]) { const n = (G.models ||= {})[type] ||= [0, 0]; b.model = n[team]++ % MODELS[type]; }   // modelos em rodízio (só o desenho)
   if (!d.onOre && !d.onTree) markTiles(b, b);
   else if (d.onTree) {   // Serraria: fica em cima de 4 árvores; as casas continuam sendo das árvores
     b.treeIds = [];
