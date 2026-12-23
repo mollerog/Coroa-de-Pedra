@@ -117,22 +117,21 @@ function scaffold(x, y, h, axis = 'x', len = 0.9) {
   for (const k of [h * 0.5, h]) { const q = [Q(-0.08, -0.03, k), Q(len + 0.08, -0.03, k), Q(len + 0.08, 0.3, k), Q(-0.08, 0.3, k)]; shape(q.map(p => [p[0], p[1] + 1.6]), tone(c, 0.7), null, 1.4); shape(q, tone(c, 1.1), () => pen([Q(-0.08, 0.13, k), Q(len + 0.08, 0.13, k)], 'rgba(44,22,12,.5)', 0.8), 1.2); }
 }
 const cut = (x, y, n = 3) => { const c = '#bdb8ae'; block(x, y, 0.3, 0.22, 0, 5, c); if (n > 1) block(x + 0.33, y + 0.02, 0.3, 0.22, 0, 5, tone(c, 0.95)); if (n > 2) block(x + 0.15, y + 0.01, 0.3, 0.22, 5, 5, c); };
-// Portão da Cidadela: pano recuado entre duas torrinhas quadradas, que avançam à frente da muralha
-function twinGate(gx, F, a, t, W, S, o, V, gild) {
-  const g = V ? 0.7 : 0.56, u = V ? 0.21 : 0.18, y = F + 0.02, gy = F - (V ? 0.04 : 0.02), gh = V ? 30 : 26, th = gh + (V ? 14 : 11), x0 = gx - g + u, x1 = gx + g - u;
-  rampart('L', -a, gx - g, F, t, W, S, { paint: gild }); rampart('L', gx + g, a, F, t, W, S, { paint: gild });
-  const small = x => {
-    prism(x, y, u, u, 0, th, S, m => { stones(m, 0, m.len, 0, th, { block: 8 }); if (V) band(m, 20, S, true); under(m, 0, m.len, th, 4, 0.3); });
-    prism(x, y, u, u + 0.05, th - 3, th, S, null, 1.3); prism(x, y, u + 0.05, u + 0.05, th, th + 4, S, m => V && pen([m(0, th + 2), m(m.len, th + 2)], GOLD, 1.3), 1.5);
-    const p = hip(u + 0.09, th + 6, V ? 19 : 14, SLATE, { x, y, trim: V ? GOLD : undefined, size: 4.6, row: 3.8 }); ball(p, 1.7, V ? GOLD : '#c6ccd3');
+// Muralha com portão numa peça só: as duas torrinhas ficam DENTRO da linha do muro (eixo d atrás da face).
+// Da esquerda para a direita, cada trecho nasce recortado na curva da torrinha anterior e termina atrás da seguinte.
+function gateWall({ to, F, t, W, S, x, g, q, gh, th, hw, H, trim, paint, start, tower }) {
+  const d = q * 0.2, A = x - g, B = x + g, fl = h => q * (h < 9 ? lerp(1.26, 1.04, h / 9) : h < 16 ? lerp(1.04, 1, (h - 9) / 7) : 1), side = 1.414 * q;
+  const seg = (x0, x1, h, end, opt) => {
+    const at = y => P(x0 + Math.sqrt(fl(y) ** 2 - d * d), F, y), curve = Array.from({ length: 12 }, (_, i) => at(i / 11 * h)), a0 = Math.atan2(d, Math.sqrt(q * q - d * d));
+    const arc = Array.from({ length: 9 }, (_, i) => { const a = lerp(a0, -Math.PI / 4, i / 8); return P(x0 + q * Math.cos(a), F - d + q * Math.sin(a), h); }), up = arc[8], far = P(x1, F, 0), top = P(x1, F, h);
+    ctx.save(); trace([...curve, ...arc, [up[0], up[1] - 60], [far[0], up[1] - 60], [far[0], Math.max(far[1], top[1]) + 1.4], [curve[0][0], curve[0][1] + 1.4]]); ctx.clip();
+    const M = rampart('L', x0, x1, F, t, h, S, { m0: x0 + d + side + 0.03, m1: end, paint, ...opt }); pen(curve, 'rgba(40,24,20,.16)', 9); pen(curve, 'rgba(40,24,20,.2)', 4.5); pen([...curve.slice(-1), ...arc, [up[0], up[1] - 14]], OUT, 1.8); pen(curve, OUT, 2.2); ctx.restore(); return M;
   };
-  small(gx - g);   // a torrinha de trás primeiro: o pano nasce da face dela, e a da frente fecha a outra ponta
-  const G = face('L', x0, x1, gy), c = (G.len - (y + u - gy) * EDGE_PX) / 2, Q = (x, d, h) => P(x, gy - d, h);
-  wallFace(G, 0, gh, S, () => { stones(G, 0, G.len, 0, gh, { block: 8 }); pen([G(0, 0), G(0, gh)], 'rgba(40,24,20,.3)', 8); under(G, 0, G.len, gh, 3, 0.2); });
-  gateAt(G, c, V ? 11 : 9, V ? 21 : 18, { stone: S, grille: true, trim: V ? GOLD : o.team });
-  shape([Q(x0, 0, gh), Q(x1, 0, gh), Q(x1, 0.3, gh), Q(x0, 0.3, gh)], tone(S, 1.15), null, 1.5);
-  for (let i = 0; i < 3; i++) block(lerp(x0 + 0.03, x1 - (y + u - gy) - 0.14, i / 2), gy - 0.13, 0.13, 0.13, gh, 5, S);
-  small(gx + g);
+  const lathed = a => { lathe(a, F - d, [[0, q * 1.26], [9, q * 1.04], [16, q], [th * 0.6, q], [th - 10, q], [th - 6, q], [th - 2, q * 1.22], [th, q * 1.22]], S, m => { stones(m, -m.a, m.a, 0, th - 6, { block: 8 }); corbels(m, -m.a, m.a, th - 3, 4); if (trim === GOLD) ring(m, th - 1, GOLD, 1.5); }); tower(a, F - d, q, th); };
+  start(A, A + d - side - 0.02); lathed(A);
+  const M = seg(A, B, gh, B + d - side - 0.03, { step: 0.24, mh: 5, paint: paint && (m => pen([m(0, gh - 4), m(m.len, gh - 4)], GOLD, 1.4)) });
+  gateAt(M, (q + 2 * g + d - side) / 2 * EDGE_PX, hw, H, { stone: S, grille: true, trim }); lathed(B);
+  seg(B, to, W, to);
 }
 function citadel(o, era) {
   const { b, team } = o, V = era === 5, S = stoneOf(era), E = V ? 2.4 : 1.5, q = V ? 0.46 : 0.36, t = V ? 0.34 : 0.28, W = V ? 27 : 23, F = E + q - 0.12, h = V ? 46 : 38, a = E - q;
@@ -155,7 +154,8 @@ function citadel(o, era) {
   front(b, -F, -F, F, F, W);
   const gild = M => V && pen([M(0, W - 4), M(M.len, W - 4)], GOLD, 1.4), M = rampart('R', -a, a, F, t, W, S, { paint: gild });
   for (const k of V ? [0.2, 0.5, 0.8] : [0.5]) cloth(M, M.len * k, W - 5, 9, V ? 16 : 14, team, o.dark, V);
-  twinGate(V ? 0 : -0.06, F, a, t, W, S, o, V, gild);
+gateWall({ to: a, F, t, W, S, x: V ? 0 : -0.04, g: V ? 0.62 : 0.52, q: V ? 0.2 : 0.17, gh: V ? 34 : 29, th: V ? 48 : 41, hw: V ? 11.4 : 9.6, H: V ? 22 : 19, trim: V ? GOLD : team, paint: V && gild, start: (x1, m1) => rampart('L', -a, x1, F, t, W, S, { paint: gild, m1 }),
+    tower: (x, y, r, h) => ball(cone(x, y, r * 1.14, h, V ? 23 : 18, SLATE, { rim: V ? GOLD : undefined, size: 5, row: 4 }), 1.7, V ? GOLD : '#c6ccd3') });
   bastion(E, E, q, h - 2, S, o, V);
   if (!V) { cut(-2.2, 2.35); scaffold(2.35, -1.0, 17, 'y'); cut(2.35, 0.9, 2); cut(1.3, 2.4); barrel(0.9, 2.55, 0.9); }
 }
@@ -261,14 +261,9 @@ function war(o) {
   sword([c[0], c[1] - 1], 106); for (const [u, v, k] of [[-10, 4, 7], [9, 5, 7.6], [0, 7, 6.4], [-19, 3, 4.6], [19, 3, 4.4]]) rock(c[0] + u, c[1] + v, k, k > 7 ? '#8f8994' : '#837d88');
   drum(-E, E, r, 52, S, o, lamps); drum(E, -E, r, 52, S, o, lamps);
   const gild = m => pen([m(0, W - 4), m(m.len, W - 4)], GOLD, 1.3);
-  joined('L', -E, E, Fr, t, W, S, prof, { paint: gild }); const M = joined('R', -E, E, Fr, t, W, S, prof, { paint: gild }), at = y => (E - y) * EDGE_PX;
+  const M = joined('R', -E, E, Fr, t, W, S, prof, { paint: gild }), at = y => (E - y) * EDGE_PX;
   for (const y of [0.9, 0.05, -0.8]) shield(M, at(y), 10.4, 5.4, team);
-  // portão: o pano corre por trás das duas torrinhas redondas, que ficam inteiras à frente dele
-  { const g = 0.66, q = 0.18, gh = 31, gy = Fr + 0.03, ty = gy + q * 0.72, G = face('L', -g, g, gy), Q = (x, d, h) => P(x, gy - d, h), k0 = -g + q * 0.72, k1 = g - q * 2.15, c = ((k0 + k1) / 2 + g) * EDGE_PX;
-    wallFace(G, 0, gh, S, () => { stones(G, 0, G.len, 0, gh, { block: 8 }); pen([G(0, gh - 3.4), G(G.len, gh - 3.4)], GOLD, 1.4); under(G, 0, G.len, gh, 3, 0.2); });
-    gateAt(G, c, 10, 20, { stone: S, grille: true, trim: GOLD }); shape([Q(-g, 0, gh), Q(g, 0, gh), Q(g, 0.32, gh), Q(-g, 0.32, gh)], tone(S, 1.15), null, 1.5);
-    for (let i = 0; i < 3; i++) block(lerp(k0 + 0.05, k1 - 0.17, i / 2), gy - 0.13, 0.13, 0.13, gh, 5, S);
-    for (const x of [-g, g]) { lathe(x, ty, [[0, q * 1.2], [6, q * 1.03], [16, q], [30, q], [36, q], [40, q * 1.24], [44, q * 1.24]], S, m => { stones(m, -m.a, m.a, 0, 36, { block: 8 }); corbels(m, -m.a, m.a, 40, 4); ring(m, 42, GOLD, 1.5); }); crown(x, ty, q * 1.24, 44, 4.6, S, 8, 0.06); } }
+  gateWall({ to: E, F: Fr, t, W, S, x: 0, g: 0.6, q: 0.2, gh: 31, th: 45, hw: 10.6, H: 20.6, trim: GOLD, paint: gild, start: (x1, m1) => joined('L', -E, x1, Fr, t, W, S, prof, { paint: gild, m1 }), tower: (x, y, q, h) => crown(x, y, q * 1.22, h, 4.8, S, 8, 0.06) });
   drum(E, E, r, 46, S, o, lamps); ctx.restore();
   for (const p of lamps) campfire([p[0], p[1] - 4], 1);
 }
@@ -286,8 +281,9 @@ function wisdom(o) {
   corner(-w, -w);
   const [L, Rr] = body(-w, w, -w, w, 0, h, S, M => { stones(M, 0, M.len, 0, h, { all: 0.35 }); pen([M(0, 3.6), M(M.len, 3.6)], F, 2.4); pen([M(0, h - 6), M(M.len, h - 6)], GOLD, 1.8); pen([M(0, h - 7.6), M(M.len, h - 7.6)], 'rgba(70,40,20,.35)', 0.9); }, 5), m = L.len / 2;
   const pilaster = (M, s) => { shape([M(s - 2.6, 0), M(s + 2.6, 0), M(s + 2.6, h - 7), M(s - 2.6, h - 7)], tone(S, 1.14 * lit(M.side)), null, 1.3); for (const y of [2.4, h - 8]) pen([M(s - 3.4, y), M(s + 3.4, y)], F, 2); };
-  for (const [M, list] of [[Rr, [-36, -12, 12, 36]], [L, [-39, 39]]]) for (const d of list) shelves(M, m + d, 9.4, 8, 35, F);
-  for (const d of [-24, 0, 24]) pilaster(Rr, m + d); for (const d of [-27.6, 27.6]) pilaster(L, m + d);
+  // centradas no trecho de parede que se vê entre as torres (a da frente cobre mais que a do lado)
+  for (const [M, list] of [[Rr, [-33.5, -7.5, 18.5, 44.5]], [L, [-46, 39]]]) for (const d of list) shelves(M, m + d, 8.4, 8, 35, F);
+  for (const d of [-20.5, 5.5, 31.5]) pilaster(Rr, m + d); for (const d of [-27.6, 27.6]) pilaster(L, m + d);
   body(-w - 0.05, w + 0.05, -w - 0.05, w + 0.05, h, h + 3, F, () => {}, 0); top(0, 0, w + 0.05, h + 3, tone(S, 1.1)); const z = h + 3;
   // terraço com balaustrada; a torre sobe em três andares redondos de arcos
   const rail = (side, at) => { const Q = (a, y) => side === 'L' ? P(a, at, y) : P(at, a, y); for (let a = -w + 0.21; a < w - 0.1; a += 0.17) beam([Q(a, z), Q(a, z + 6)], 1.7, tone(S, side === 'L' ? 1.16 : 1)); beam([Q(-w + 0.1, z + 7), Q(w - 0.1, z + 7)], 2.4, F); };

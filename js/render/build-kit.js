@@ -210,13 +210,13 @@ export function corbels(M, s0, s1, h, step = 5) {
   for (let i = 0; i < n; i++) { const s = lerp(s0, s1, (i + 0.5) / n), w = (s1 - s0) / n * 0.62; trace(arch(M, s, w, h - 3.4, h)); ctx.fillStyle = 'rgba(28,17,22,.62)'; ctx.fill(); }
 }
 // Lance de muralha: face, passadiço e ameias na beira de fora (near = beira da frente)
-export function rampart(side, a0, a1, at, thick, h, c, { edge = 'near', mh = 6, step = 0.36, paint } = {}) {
+export function rampart(side, a0, a1, at, thick, h, c, { edge = 'near', mh = 6, step = 0.36, paint, m0 = a0, m1 = a1 } = {}) {   // m0..m1 = trecho com ameias
   const M = face(side, a0, a1, at), Q = (a, d, y) => side === 'L' ? P(a, at - d, y) : P(at - d, a, y);
   wallFace(M, 0, h, c, () => { stones(M, 0, M.len, 0, h); under(M, 0, M.len, h, 3, 0.16); if (paint) paint(M); });
   shape([Q(a0, 0, h), Q(a1, 0, h), Q(a1, thick, h), Q(a0, thick, h)], tone(c, 1.1), () => pen([Q(a0, thick * 0.55, h), Q(a1, thick * 0.55, h)], tone(c, 0.86), 5), 1.6);
-  const n = Math.max(1, Math.round((a1 - a0) / step)), st = (a1 - a0) / n, dp = 0.13, d0 = edge === 'near' ? -0.02 : thick - dp, k = lit(side), k2 = lit(side === 'L' ? 'R' : 'L');
+  const n = Math.max(1, Math.round((m1 - m0) / step)), st = (m1 - m0) / n, dp = 0.13, d0 = edge === 'near' ? -0.02 : thick - dp, k = lit(side), k2 = lit(side === 'L' ? 'R' : 'L');
   for (let i = 0; i < n; i++) {
-    const u = a0 + st * (i + 0.2), v = u + st * 0.6, y = h + mh + (R() - 0.5) * 0.8, m = (u + v) / 2;
+    const u = m0 + st * (i + 0.2), v = u + st * 0.6, y = h + mh + (R() - 0.5) * 0.8, m = (u + v) / 2;
     shape([Q(v, d0, h), Q(v, d0 + dp, h), Q(v, d0 + dp, y), Q(v, d0, y)], tone(c, k2 * 0.98), null, 1.5);
     shape([Q(u, d0, h), Q(v, d0, h), Q(v, d0, y - 0.6), Q(m, d0, y + 0.5), Q(u, d0, y - 0.6)], tone(c, k * 1.02), null, 1.5);
     shape([Q(u, d0, y - 0.6), Q(m, d0, y + 0.5), Q(v, d0, y - 0.6), Q(v, d0 + dp, y - 0.6), Q(m, d0 + dp, y + 0.5), Q(u, d0 + dp, y - 0.6)], tone(c, 1.22), null, 1.2);
