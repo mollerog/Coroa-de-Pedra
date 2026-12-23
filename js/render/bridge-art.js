@@ -11,7 +11,7 @@ import { ctx, setContext } from './draw.js';
 import { rng, seedOf } from './materials.js';
 import { OUT, GRAY, lerp, shape, pen, beam, oval, tone, trace, round } from './build-kit.js';
 
-const WOOD = '#a9794a', DARKWOOD = '#7b5232', RAIL = 9.5;
+const WOOD = '#a9794a', DARKWOOD = '#7b5232', RAIL = 9.5, BODY = 0.13, FOOT = 0.175;   // BODY e FOOT: meia largura do pilarete e do soco (casas)
 
 // Devolve uma ponte por grupo de casas: centro, direção, comprimento e largura
 export function findBridges(tile, N, skip) {
@@ -100,17 +100,19 @@ function paint(b, toG, far) {
     pen(edge(-B + 0.05, 0), 'rgba(30,18,12,.3)', 4);
   }, 2);
 
-  // corrimão e pilaretes, do fundo para a frente; o corrimão nasce na face do pilarete
-  const posts = Math.max(2, Math.round(L * 2 / 0.95)), items = [];
+  // corrimão e pilaretes, do fundo para a frente. O pilarete segue a direção da ponte, fecha a ponta da viga e do
+  // tabuado, e o corrimão termina na FACE dele (nunca no meio)
+  const E = L - FOOT, F = E - BODY, posts = Math.max(2, Math.round(F * 2 / 0.95)), items = [];
   for (const c of [-B, B]) {
-    for (let i = 0; i <= posts; i++) {
-      const a = lerp(-L, L, i / posts), end = i === 0 || i === posts, q = Q(a, c);
-      items.push([q[1], end ? () => pillar(q, far) : () => beam([q, [q[0], q[1] - RAIL]], 2.6, DARKWOOD)]);
-      if (i === posts) continue;
-      const a1 = lerp(-L, L, (i + 1) / posts), mid = (Q(a, c)[1] + Q(a1, c)[1]) / 2, bar = h => [0, 0.5, 1].map(t => Q(lerp(a, a1, t), c, h));
-      items.push([mid + 0.01, () => {
+    for (const s of [-1, 1]) { const q = Q(s * E, c); items.push([q[1], () => pillar(q, u, v, far)]); }
+    for (let i = 0; i < posts; i++) {
+      const a = lerp(-F, F, i / posts), a1 = lerp(-F, F, (i + 1) / posts), q = Q(a, c), bar = h => [0, 0.5, 1].map(t => Q(lerp(a, a1, t), c, h));
+      if (i) items.push([q[1], () => beam([q, [q[0], q[1] - RAIL]], 2.6, DARKWOOD)]);
+      items.push([(q[1] + Q(a1, c)[1]) / 2 + 0.01, () => {
+        ctx.lineCap = 'butt';   // corta rente na pedra
         if (!far) beam(bar(RAIL * 0.5), 1.3, tone(DARKWOOD, 1.05));
         beam(bar(RAIL), 2.4, tone(WOOD, 1.02)); pen(bar(RAIL + 0.7), 'rgba(255,236,196,.55)', 0.8);
+        ctx.lineCap = 'round';
       }]);
     }
   }
@@ -122,13 +124,23 @@ function entrance(x, y, r) {
   const g = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r); g.addColorStop(0, 'rgba(142,118,80,.75)'); g.addColorStop(1, 'rgba(142,118,80,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
-// Pilarete de pedra: base, corpo e capitel
-function pillar([x, y], far) {
-  const w = 4.6, h = 15;
-  oval(x + 3, y + 2, 8, 3.4, 'rgba(20,16,24,.28)');
-  const block = (r, y0, y1, k) => shape([[x - r, y0], [x - r, y1], [x, y1 - r * 0.42], [x + r, y1], [x + r, y0], [x, y0 + r * 0.42]], round(x - r, x + r, tone(GRAY, k)), null, 1.9);
-  block(w + 1.4, y + 1.5, y - 2.5, 0.92); block(w, y - 2, y - h, 1);
-  if (!far) for (const q of [0.35, 0.68]) pen([[x - w, y - h * q], [x, y - h * q + 1.9], [x + w, y - h * q]], 'rgba(52,44,46,.42)', 0.8);
-  block(w + 1.2, y - h + 0.5, y - h - 3, 1.06);
-  shape([[x - w - 1.2, y - h - 3], [x, y - h - 5.4], [x + w + 1.2, y - h - 3], [x, y - h - 0.6]], tone(GRAY, 1.24), null, 1.2);
+// Pilarete de pedra, quadrado e virado como a ponte: soco (desce até o chão, na frente da viga), corpo e capitel
+function pillar([x, y], u, v, far) {
+  // quatro quinas na tela, a partir da mais perto de quem olha: [frente, direita, fundo, esquerda]
+  const ring = r => {
+    const p = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const X = (u[0] * a + v[0] * b) * r, Y = (u[1] * a + v[1] * b) * r; return [x + (X - Y) * 32, y + (X + Y) * 16]; });
+    const f = p.reduce((m, q, i) => q[1] > p[m][1] ? i : m, 0), n = p[(f + 1) % 4], o = p[(f + 3) % 4];
+    return n[0] > o[0] ? [p[f], n, p[(f + 2) % 4], o] : [p[f], o, p[(f + 2) % 4], n];
+  };
+  const up = (p, h) => [p[0], p[1] - h];
+  const block = (r, h0, h1, k, joints) => {
+    const [f, d, b, e] = ring(r), top = [f, d, b, e].map(p => up(p, h1)), c = tone(GRAY, k);
+    shape([up(e, h0), up(f, h0), up(d, h0), top[1], top[2], top[3]], c, () => {
+      const face = (p, q, m) => { shape([up(p, h0), up(q, h0), up(q, h1), up(p, h1)], tone(c, m), null, 0); if (!far) for (const h of joints || []) pen([up(p, h), up(q, h)], 'rgba(52,44,46,.42)', 0.8); };
+      face(e, f, 1.08); face(f, d, 0.74); shape(top, tone(c, 1.24), null, 0);
+      pen([top[3], top[0], top[1]], 'rgba(255,250,232,.55)', 0.8);
+    }, 2);
+  };
+  oval(x + 4, y + 5, 11, 4.6, 'rgba(20,16,24,.26)');
+  block(FOOT, -6, 2.5, 0.92); block(BODY, 2.5, 14.5, 1, [6.5, 10.5]); block(FOOT, 14.5, 17.5, 1.05);
 }
