@@ -35,6 +35,10 @@ Recursos infinitos · treino imediato · construção imediata (quando o aldeão
 - Névoa: nenhuma, a do Azul ou a do Vermelho. Velocidade 1×, 2×, 4× ou 8×. Placar no alto.
 - Você não dá ordens; os avisos falam em "Azul" e "Vermelho". Esse modo **não salva** e não apaga o save que existe.
 
+## Fim da partida
+
+Mostra **O que pesou** (até 3 fatos medidos: exército com mais que o dobro do outro por 1 min ou mais, 8 ou mais aldeões perdidos de diferença, muitas tropas mortas por animais e bandidos, era alcançada mais de 2 min antes), os gráficos de **Exército** (custo das tropas de combate vivas, sem contar melhorias) e **Economia** (recursos colhidos por minuto), as **Eras** e a tabela de perdas. Muralhas e portões não contam em prédios perdidos. **Jogar de novo** repete a dificuldade e as escolhas num mapa novo; **Opções** abre Nova partida. Não aparece no Tutorial nem no Debug IAs, e quem sai no meio não vê a tela.
+
 ## Mini tutoriais
 
 Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, primeira Doca, primeiro Transporte, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug vitrine.

@@ -10,6 +10,7 @@
 // =====================================================================
 import { ANIMALS, AGES, BUILDINGS, DEF, FOLD, TAMING, UNITS } from './config.js';
 import { G, canAfford, cityOn, pay, resourcesOf } from './state.js';
+import { harvested } from './stats.js';
 import { sameLand } from './pathfinding.js';
 import { reach, faceTarget, ordered, stepTowards } from './movement.js';
 import { isFighter, teamSees } from './combat.js';
@@ -223,7 +224,7 @@ export function updateFold(b, dt) {
   if (!n) return;
   b.foldFood = (b.foldFood || 0) + n * FOLD.food * dt;
   const pay = Math.floor(b.foldFood);
-  if (pay) { b.foldFood -= pay; resourcesOf(b.team).food += pay; }
+  if (pay) { b.foldFood -= pay; resourcesOf(b.team).food += pay; harvested(b.team, pay); }
   const kind = breeder(b);
   b.breedT = kind ? (b.breedT || 0) + dt : 0;
   if (kind && b.breedT >= FOLD.breed) { b.breedT = 0; b.pen.push(kind); if (b.team === 0) refreshActions(); }
