@@ -41,7 +41,7 @@ const HINTS = {
   monument: { ...base, prio: 4, valid: () => G.age[0] >= 5 && !mine().some(b => DEF[b.type].group === 'monument'),
     text: () => 'Era V: dá para erguer um Monumento (aba Economia): Abundância, Guerra ou Saber. Só 1 por jogador, custa 1000 de cada recurso e dá bônus fortes e 3 melhorias. O inimigo vê no minimapa qual você está fazendo e vai atacá-lo.' },
   barracks: { ...base, text: () => 'Quartel pronto: treine Lanceiro (bom contra cavalo) e, na Era III, Espadachim (caça atiradores). Arqueiros saem do Campo de arqueiros.' },
-  archery: { ...base, text: () => 'Campo de arqueiros pronto: treina Arqueiro (e Besteiro na Era III, forte contra cavalaria). Arqueiro agora sai daqui, não do Quartel.' },
+  archery: { ...base, text: () => 'Campo de arqueiros pronto: treina Arqueiro e Escaramuçador (barato, só bom contra quem atira; e Besteiro na Era III, forte contra cavalaria). Arqueiro agora sai daqui, não do Quartel.' },
   healer: { ...base, text: () => touch() ? 'Monge: selecione-o e toque numa tropa ferida para curar. Ele não luta: deixe atrás do exército.'
     : 'Monge: selecione-o e clique direito numa tropa ferida para curar. Ele não luta: deixe atrás do exército.' },
   priest: { ...base, text: () => `Sacerdote: converte sozinho quem chega perto, atrás do seu exército; a tropa fere o alvo até a metade da vida e para. Selecione-o para escolher a classe (cavalaria, arqueiros...) ou ${touch() ? 'toque' : 'clique direito'} num inimigo para mandar converter aquele.` },

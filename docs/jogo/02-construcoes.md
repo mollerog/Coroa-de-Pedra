@@ -132,7 +132,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Só corpo a corpo: **Lanceiro** (Era II) e **Espadachim** (Era III). Pesquisas: Treino de recrutas (+25% de ritmo de treino, só no Quartel), Piqueiro, Alabardeiro e Espadachim pesado.
 
 ### Campo de arqueiros
-- Era II, aba Militar. Treina **Arqueiro** (Era II), **Besteiro** (Era III) e **Arcabuzeiro** (Era V). Pesquisas: Arqueiro veterano, Arqueiro longo e Besteiro pesado. Sem ele não há Arqueiro: o Arqueiro a cavalo continua no Estábulo. Saves antigos carregam, mas é preciso construir um Campo para treinar arqueiros.
+- Era II, aba Militar. Treina **Arqueiro** e **Escaramuçador** (Era II), **Besteiro** (Era III) e **Arcabuzeiro** (Era V). Pesquisas: Arqueiro veterano, Arqueiro longo e Besteiro pesado. Sem ele não há Arqueiro: o Arqueiro a cavalo continua no Estábulo. Saves antigos carregam, mas é preciso construir um Campo para treinar arqueiros.
 
 ### Estábulo
 - Era III. Treina **Cavaleiro**, **Arqueiro a cavalo** (Era III) e **Lanceiro a cavalo** (Era IV). Pesquisas: Ferraduras e Cavaleiro pesado.

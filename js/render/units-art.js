@@ -95,6 +95,12 @@ const HATS = {
     line('M-2.9-2.9C-.8-2.2 2-2.4 3.4-2.9', gold ? GOLD : '#c9b48a', 0.8);
     if (near) { line('M-1.6-3.6C-3.4-5.4-5.2-6.6-6.8-6.8', OUT, 1.5); line('M-1.6-3.6C-3.4-5.4-5.2-6.6-6.8-6.8', gold ? GOLD : '#efe6d0', 0.8); }
   },
+  band(c) {   // Escaramuçador II: cabelo solto e faixa do time amarrada atrás
+    face(); fill(HAIRD, HAIR);
+    part('M3-2.4C2.8-5 .6-5.9-1.4-5.2C-3.8-4.4-4.6-1.8-3.8.8C-3.4 2-2.6 2.2-1.8 1.8C-1.6 0-1-1.6 .4-2.4Z', HAIR, () => ellipse(-1.4, -4.4, 2.2, 1, tint(HAIR, 1.5)));
+    part('M-3.8-2.2C-5.4-1.8-6.6-.8-7.4.8C-5.8.8-4.6.2-3.6-.8Z', c, null, 0.8);
+    line('M-4-1.9C-2-3.4.8-3.7 3.2-3', OUT, 2.3); line('M-4-1.9C-2-3.4.8-3.7 3.2-3', c, 1.5);
+  },
   leather() {
     face(HAIR);
     part('M-3.1.8C-3.8-2.8-2-5.2.6-5.1C2.8-5 3.7-3.4 3.5-1.9L.6-1.7L.2 1.4L-1.8 2Z', '#80573a', () => { ellipse(-0.6, -4.4, 2.6, 1.1, '#a97c55'); });
@@ -375,6 +381,38 @@ function drawBowman(u, color, era) {
     if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.4 : ny, 1, K.sleeve, SKIN);
     else arm(-2.6, -7.6, -3.8 - g.sw * 1.8, 0.4, 1, K.sleeve, SKIN);
     if (tier) pauldronL(tier === 2 ? STEEL : '#8a5c38');
+  });
+}
+
+// ---------- Escaramuçador ----------
+// Dardos nas costas e um na mão, broquel pequeno e pouca roupa: em combate arma o braço atrás da cabeça e arremessa.
+function javelin() {   // origem = mão; aponta para cima
+  stick(0, 8, 0, -12, 0.8, '#c89c62'); part('M-1.3-11.6L0-16.4L1.3-11.6L0-10.6Z', STEEL, null, 0.8);
+}
+function drawSkirmisher(u, color, era) {
+  const g = stride(u), shot = u.attackAnim > 0, fight = u.state === 'attack' && !u.walking, p = shot ? 1 - u.attackAnim / 0.3 : 0;
+  const wind = fight && !shot ? ease(clamp(1.3 - u.cooldown / (UNITS.skirmisher.cd * 0.5))) : 0, sleeve = era >= 4 ? MAIL : SKIN;
+  if (shot) { g.f = [4.4, 0]; g.n = [-3.2, 0]; g.y += 0.9; } else if (fight) { g.f = [2.8, 0]; g.n = [-2.8, 0]; g.y += 0.4; }
+  humanLeg(true, g, tint(pants, 0.7), tint(BOOT, 0.8)); humanLeg(false, g, pants, BOOT);
+  at(0, g.y, shot ? 0.2 - p * 0.1 : -wind * 0.16 + (u.walking ? 0.07 : 0), () => {
+    at(-4.2, -3.6, -0.3, () => {   // feixe de dardos nas costas
+      for (const [x, a] of [[-1.4, -0.13], [0, 0], [1.4, 0.13]]) at(x, 0, a, () => { stick(0, 4, 0, -14, 0.7, '#c89c62'); part('M-1.1-13.4L0-17.4L1.1-13.4Z', STEEL, null, 0.7); });
+      part('M-2.4-4L2.4-4L1.8 4.6L-1.8 4.6Z', LEATHER, () => line('M-3-2.4L3-2.4M-3 2.6L3 2.6', era >= 5 ? GOLD : '#a97c4c', 0.8));
+    });
+    const sx = shot ? 3.4 : fight ? 7.4 : 6, sy = (shot ? -3.6 : fight ? -7 : -4) + g.sw * 0.4;
+    arm(3.4, -7.8, sx - 1, sy, 1, tint(sleeve, 0.78), SKIN);
+    torso('tunic', u.team, color, era);
+    if (era >= 3) part('M-3.8-7.6C-3.3-9.2-1.4-9.8.4-9.8C2.6-9.8 4-8.8 4.4-7.4C4.6-5 4.2-3 3.8-1.2L-3.6-1C-4-3.4-4.3-5.4-3.8-7.6Z', '#9a6a40', () => { ellipse(-1.8, -8, 2.6, 1.6, '#c08c5a'); ellipse(4.4, -4, 1.6, 6, '#6b4526'); if (era >= 5) line('M-4-2.4L5-2.6', GOLD, 0.9); });   // colete de couro
+    line('M-3.4-8.4L3.6-2', OUT, 1.7); line('M-3.4-8.4L3.6-2', '#ece2c8', 1);
+    at(0.9, -13, 0, () => {
+      HATS[era >= 4 ? 'kettle' : era === 3 ? 'leather' : 'band'](color, era >= 5);
+      if (era >= 3) part('M-1.6-4.2C-3-7-5.2-8.6-7.8-8.4C-7-6-5-4.2-2.4-3.2Z', color, null, 0.8);   // pena
+    });
+    at(sx, sy, 0, () => { ctx.scale(0.8, 0.72); shield('round', color, era); });
+    // mão do dardo: ao lado do corpo, atrás da cabeça, e solta na frente
+    const hx = shot ? lerp(7.6, 2, ease(p)) : lerp(-5 + g.sw * 0.8, -6.4, wind), hy = shot ? lerp(-10.6, -3.4, ease(p)) : lerp(-3, -13, wind);
+    if (!shot) at(hx, hy, lerp(0.1 + g.sw * 0.04, 1.42, wind), javelin);
+    arm(-2.6, -7.6, hx, hy, wind > 0.4 ? -1 : 1, sleeve, SKIN);
   });
 }
 
@@ -909,7 +947,7 @@ export function drawPenned(type, team, i, sx, sy) {
   ctx.restore(); G.time = now;
 }
 
-export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
+export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
   champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
 
@@ -973,6 +1011,7 @@ function boxOf(f) {
   if (f.type === 'templar') return hit ? [28, 44, 28, 6] : [18, 38, 16, 6];
   if (f.type === 'swordsman' || f.type === 'warden') return hit ? [28, 44, 28, 6] : [15, 36, 15, 6];
   if (f.type === 'archer') return [15, 36, 24, 6];
+  if (f.type === 'skirmisher') return hit ? [28, 40, 24, 6] : [18, 38, 18, 6];
   return f.working || hit ? [18, 38, 32, 6] : [16, 34, 15, 6];
 }
 // Chamado pelo drawUnit sem transformação: (sx, sy) = pé da figura na tela
