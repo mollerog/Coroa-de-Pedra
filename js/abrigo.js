@@ -51,6 +51,8 @@ const byId = (list, id) => id && list.find(o => o.id === id && !o.dead) || null;
 function gatherAgain(u, type, home, target, drop) {   // sem alvo, updateGather procura outro igual por perto
   Object.assign(u, { state: 'gather', gatherType: type, home, target, phase: drop && u.carry ? 'drop' : 'go', dropOff: null, skip: null, job: null, buildQueue: null });
 }
+// O trabalho de quem já o largou (indo ao abrigo, fugindo, se defendendo) é o guardado, não o de agora
+export const workOf = u => u.state === 'shelter' || u.state === 'flee' || (u.state === 'attack' && u.auto && u.type === 'villager') ? u.shBack : jobNow(u);
 function backToWork(u) {
   const w = u.shBack;
   u.shBack = null;
@@ -69,7 +71,7 @@ function backToWork(u) {
 
 // ---------- ir e entrar ----------
 function sendIn(u, b) {
-  const back = u.state === 'shelter' ? u.shBack : jobNow(u);
+  const back = workOf(u);
   if (u.trip) endTrip(u, true);
   ordered(u);
   Object.assign(u, { state: 'shelter', target: b, shBack: back, path: null, pathTarget: null, amove: null, explore: false, raider: false, buildQueue: null, job: null, march: 0, slot: null, goal: null, stuckCount: 0 });
@@ -97,14 +99,14 @@ export function hide(units, only = null) {
 const SEARCHES = 4;
 let searchAt = -1, searches = 0;
 const maySearch = () => { if (searchAt !== G.time) { searchAt = G.time; searches = 0; } return searches++ < SEARCHES; };
-const giveUp = u => { u.state = 'idle'; u.target = null; u.path = null; u.pathTarget = null; u.shNo = null; backToWork(u); };
+export const resumeWork = u => { u.state = 'idle'; u.target = null; u.path = null; u.pathTarget = null; u.shNo = null; backToWork(u); };
 
 export function updateShelter(u, dt) {
   let b = u.target;
   const tower = toTower(u);   // mandado a uma torre: se não der, volta ao que fazia, não corre para outro abrigo
   if (!b || !usable(b, u.team)) {   // caiu no caminho: procura outro
     b = tower ? null : nearestShelter(u, u.shNo || []);
-    if (!b) { giveUp(u); return; }
+    if (!b) { resumeWork(u); return; }
     u.target = b; u.path = null; u.pathTarget = null;
   }
   if (distanceTo(u, b) > 1.2 && (!u.path || u.pathTarget !== b) && !maySearch()) return;
@@ -112,7 +114,7 @@ export function updateShelter(u, dt) {
   if (k === 0) return;
   if (k === -1 || insideOf(b).length >= shelterCap(b)) {
     const no = [...(u.shNo || []), b.id], other = tower ? null : nearestShelter(u, no);
-    if (!other) { giveUp(u); return; }
+    if (!other) { resumeWork(u); return; }
     u.shNo = no; u.target = other; u.path = null; u.pathTarget = null;
     return;
   }
@@ -172,7 +174,7 @@ export function ring(team = 0) {
 export function allClear(team = 0) {
   (G.bell ||= [false, false])[team] = false;
   let n = 0;
-  for (const u of G.units.filter(u => u.team === team && isVillager(u) && u.state === 'shelter' && !toTower(u))) { giveUp(u); n++; }
+  for (const u of G.units.filter(u => u.team === team && isVillager(u) && u.state === 'shelter' && !toTower(u))) { resumeWork(u); n++; }
   for (const b of sheltersOf(team)) n += release(b, isVillager);
   sfx('done');
   toast('Perigo passou: de volta ao trabalho');

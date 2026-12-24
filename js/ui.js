@@ -735,6 +735,7 @@ function stateText(u) {
   if (u.state === 'attack' && pinned(u)) return 'Travada: soldado inimigo encostado';
   if (u.guardOf && u.state === 'escort') return 'Escoltando o Monge';
   if (u.guardSpot && u.state === 'escort') return 'Guardando a relíquia caída';
+  if (u.state === 'flee') return 'Fugindo: volta ao trabalho quando o perigo passar';
   if (u.state === 'ward') return 'Escoltando aldeões';
   if (u.state === 'gather') {
     if (u.phase === 'drop') return `Levando ${u.carry} de ${RESOURCE_NAMES[u.carryType]}`;

@@ -9,8 +9,9 @@ import { kill } from './entities.js';
 import { elevAt, hasRelief } from './relief.js';
 import { toast } from './ui.js';
 import { raid } from './enemy.js';
-import { defenseOf, extraArrows } from './abrigo.js';
 import { isRam, ramPower, ramShield } from './ariete.js';
+import { defenseOf, extraArrows, resumeWork } from './abrigo.js';
+import { villagerHurt } from './fuga.js';
 import { animalHurt, afterKill } from './fauna.js';
 import { nearestGuard } from './reliquias.js';
 import { startGather } from './units.js';
@@ -222,6 +223,7 @@ export function damage(target, amount, source) {
       engage(target, source);
     }
   }
+  if (target.type === 'villager' && target.hp > 0 && source && !source.dead && source.kind === 'u' && source.team !== target.team) villagerHurt(target, source);
   // Pedido de ajuda: militares parados perto de quem apanhou vão socorrer
   if (source && !source.dead && (source.kind === 'u' || source.kind === 'a') && source.team !== target.team && target.kind !== 'a') callForHelp(target, source);
   if (target.team === 0 && source && source.team === 1) {
@@ -467,6 +469,7 @@ function hitFrom(b, e, d, up) {
 // o próximo alvo; "atacar movendo" continua até o destino.
 export function endFight(u) {
   u.target = null; u.state = 'idle'; u.path = null;
+  if (u.type === 'villager' && u.auto && u.shBack) { u.auto = false; u.post = null; resumeWork(u); return; }   // se defendeu: volta ao trabalho
   if (u.raider) { raid(u); return; }
   if (u.amove) {
     const dest = u.amove;
