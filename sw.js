@@ -104,6 +104,7 @@ const ARQUIVOS = [
   'js/transporte.js',
   'js/ia-naval.js',
   'js/ia-ilhas.js',
+  'js/ia-reliquias.js',
   'js/fauna.js',
   'js/reliquias.js',
   'js/escolta.js'

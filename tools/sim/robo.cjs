@@ -96,6 +96,7 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
     // contra-ataque
     if (army.length >= P.attackAt && !foes.length) {
       const camp = G().buildings.find(b => b.type === 'camp');
+      log.aiVillAtk ??= G().units.filter(u => u.team === 1 && u.type === 'villager').length;   // aldeões da IA antes do 1º ataque do robô
       for (const u of army) if (u.state === 'idle') { u.amove = true; u.state = 'attack'; u.target = camp; u.path = null; }
     }
     // junta exército parado perto da base

@@ -22,7 +22,7 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING, BEAST } from './config.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING, BEAST, RELICS } from './config.js';
 import { isEasyPrey } from './fauna.js';
 import { angry, penCap, penCount, penFree, penOn, scares, startEnter, startTame, stopTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
 import { beastCount, heldBeast, isBeast } from './feras.js';
@@ -37,6 +37,8 @@ import { isMonument } from './monumento.js';
 import { updateIntel, aiKnows, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
 import { tileVisible } from './fog.js';
 import { colony } from './ia-ilhas.js';
+import { relics, relicPrize } from './ia-reliquias.js';
+import { chestNear } from './reliquias.js';
 import { naval, landing, startLanding, liftRoom, overseas } from './ia-naval.js';
 import { sfx } from './audio.js';
 
@@ -125,11 +127,12 @@ export function raid(u) {
   let target = siege ? null : nearestThreat(u, ME, styleOf(AI).aggressive ? 10 : 8);
   if (!target) {
     let bestD = 1e9;
+    const d0 = DIFFICULTY[AI.level];
     for (const b of G.buildings) {
       // o Monumento é público (minimapa): a IA o conhece e o prefere a qualquer outro prédio
       if (b.team !== FOE || !(aiKnows(b) || isMonument(b)) || !sameLand(u, b)) continue;   // só o que ele já viu (e na terra em que está)
       // Muralha não é alvo por si: só é quebrada se estiver no caminho
-      const d = distanceTo(u, b) + (b.wall || b.gate ? 40 : 0) - (siege && BUILDINGS[b.type].rng ? 6 : 0) - (isMonument(b) ? 80 : 0);
+      const d = distanceTo(u, b) + (b.wall || b.gate ? 40 : 0) - (siege && BUILDINGS[b.type].rng ? 6 : 0) - (isMonument(b) ? 80 : 0) - (relicPrize(b, AI, d0) ? 40 : 0);
       if (d < bestD) { bestD = d; target = b; }
     }
   }
@@ -169,7 +172,7 @@ function think(team, dt) {
     scouts: mine.filter(u => u.type === 'scout'),
     buildings: G.buildings.filter(b => b.team === ME && b.colony == null),
   };
-  ctx.homeArmy = ctx.army.filter(u => !u.raider && !u.embark && !u.beastHunt);   // quem não saiu para atacar
+  ctx.homeArmy = ctx.army.filter(u => !u.raider && !u.embark && !u.beastHunt && !u.relicHunt && !u.guardOf);   // quem não saiu para atacar
 
   ctx.far = overseas();   // Bases em ilhas separadas: só ataca de Transporte
   if (ctx.far) {
@@ -191,6 +194,7 @@ function think(team, dt) {
   rebalanceVillagers(ctx);
   naval(ctx, ME, pickBuilders, noAttack(d));
   colony(ME, ctx, d.naval && d.naval.settlers, !underAttack, ctx.villagers.length >= d.maxVillagers - 2);
+  ctx.relicNeed = noAttack(d) ? 0 : relics(ctx, ai, ME, underAttack, type => build(type, pickBuilders(ctx.villagers, 1), ctx));   // tropa que ela quer ter em casa para buscar um baú
   trainUnits(ctx, underAttack);
   scouting(ctx);
   if (!underAttack) { gatherArmy(ctx); maybeAttack(ctx); }
@@ -208,7 +212,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
   for (const v of villagers) if (v.state === 'attack' && Math.hypot(v.x - center.x, v.y - center.y) > DEFENSE_RADIUS + 4) { v.state = 'idle'; v.target = null; v.path = null; }
   const intruders = G.units.filter(u => u.team === FOE && !u.hid && !UNITS[u.type].boat && (   // barco não invade: quem tem alcance atira nele sozinho
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
-    buildings.some(b => distanceTo(u, b) < 4)));
+    buildings.some(b => distanceTo(u, b) < 4)) && !(armyPower([u]) < 0.4 && chestNear(ME, u.x, u.y, RELICS.aggro + 1)));   // aldeão ou Explorador ao lado de um baú guardado: não vale a tropa
   if (!intruders.length) return false;
   AI.alarmAt = G.time;   // viu perigo perto (Debug IAs: libera as torres)
 
@@ -868,7 +872,7 @@ function trainUnits(ctx, underAttack) {
   if (rider) queueUnit(pen, rider);
   // Teto do exército em casa: o próximo ataque + 2, ou um pouco mais que o
   // seu exército. Sem isso ele junta tropas sem limite enquanto espera.
-  if (!underAttack && ctx.homeArmy.length >= armyCap(d)) return;
+  if (!underAttack && ctx.homeArmy.length >= Math.max(armyCap(d), Math.min(d.maxArmy, Math.ceil(ctx.relicNeed)))) return;
   // Cidadela querida e ainda sem ouro/pedra: segura o treino para o ouro não escoar nas tropas (nunca sob ataque)
   if (!underAttack && citadelWanted(ctx) && ctx.homeArmy.length >= 4 && (AI.res.gold || 0) < BUILDINGS.citadel.cost.gold + 100) return;
   // Monumento querido e ainda sem recursos: segura o treino (com exército já grande, nunca sob ataque)
@@ -986,9 +990,11 @@ function research({ d, buildings }) {
 // 5. EXÉRCITO: junta na frente da base e decide quando atacar
 // ---------------------------------------------------------------------
 function rallyPoint(center) {
-  // 4 casas na direção do meio do mapa
-  const mid = MAP_SIZE / 2, dx = mid - center.x, dy = mid - center.y, len = Math.hypot(dx, dy) || 1;
-  return [Math.floor(center.x + dx / len * 4), Math.floor(center.y + dy / len * 4)];
+  // 4 casas na direção do meio do mapa; com baú guardado por perto, gira em volta da Base até sair de perto dele
+  const mid = MAP_SIZE / 2, turn = Math.atan2(mid - center.y, mid - center.x);
+  const at = a => [Math.floor(center.x + Math.cos(a) * 4), Math.floor(center.y + Math.sin(a) * 4)];
+  for (const k of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) { const p = at(turn + k); if (inBounds(...p) && !chestNear(ME, ...p, RELICS.leash)) return p; }
+  return at(turn);
 }
 
 function gatherArmy({ center, homeArmy, healers }) {

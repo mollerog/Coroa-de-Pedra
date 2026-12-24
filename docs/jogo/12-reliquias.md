@@ -1,8 +1,8 @@
 # Relíquias
 
-Baús guardados pelo mapa. Alguns têm uma **relíquia**, que dá um bônus ao dono enquanto estiver numa Capela; outros só têm ouro ou comida. De fora são iguais: só se descobre o conteúdo depois de vencer os guardiões e abrir o baú. Números em `RELICS` e `OUTLAWS` (`js/config.js`); regras em `js/reliquias.js` e `js/escolta.js`.
+Baús guardados pelo mapa. Alguns têm uma **relíquia**, que dá um bônus ao dono enquanto estiver numa Capela; outros só têm ouro ou comida. De fora são iguais: só se descobre o conteúdo depois de vencer os guardiões e abrir o baú. Números em `RELICS` e `OUTLAWS` (`js/config.js`); regras em `js/reliquias.js`, `js/escolta.js` e `js/ia-reliquias.js` (IA).
 
-Ligadas pela caixa **Relíquias** em Nova partida (vem marcada). Não há relíquias no Tutorial nem no Debug IAs. **A IA ainda não disputa relíquias.**
+Ligadas pela caixa **Relíquias** em Nova partida (vem marcada). Não há relíquias no Tutorial.
 
 ## Onde ficam
 
@@ -36,7 +36,8 @@ Ligadas pela caixa **Relíquias** em Nova partida (vem marcada). Não há relíq
 | Desertor | 4 | 95 | 9 | 1 | 1,2 |
 | Mascarado | 3 | 50 | 12 | 5 | 2,4 |
 
-- Atacam quem chega a 5 casas, perseguem até 11 e voltam, recuperando vida (5% por segundo). Não ligam para o Explorador. Preferem tropa a Monge e Aldeão.
+- Atacam quem chega a 5 casas do baú, perseguem até 11 e voltam, recuperando vida (5% por segundo). Não ligam para Explorador, animal domesticado nem aldeão (só se o aldeão atacar primeiro). Preferem tropa a Monge.
+- Tropa parada só reage a guardião que saiu do acampamento ou que está a 4 casas dela.
 - Não podem ser domados nem convertidos, e construção não atira neles.
 - Força aconselhada, mostrada no painel do baú: 5 soldados no comum, 11 no raro.
 
@@ -68,3 +69,18 @@ Ligadas pela caixa **Relíquias** em Nova partida (vem marcada). Não há relíq
 | Coroa | raro | pesquisas 10% mais rápidas |
 | Estandarte | raro | treino 10% mais rápido |
 | Balança | raro | ouro e pedra 8% mais rápido |
+
+## A IA
+
+Só usa o que viu e não sabe o que tem no baú fechado. Começa na Era III, com Capela e Monge prontos, e só com tropa suficiente em casa (`relics` em `DIFFICULTY`).
+
+| Dificuldade | O que busca |
+|---|---|
+| Fácil | nada |
+| Normal | baús comuns do lado dela; 1 Capela |
+| Difícil e Debug mestre | todos; até 3 Templários acompanham o Monge; até 3 Capelas; nos ataques, prefere Capela sua que ela viu com relíquia |
+| Debug e Debug Infinity | nada (não sai da base) |
+
+- Manda soldados com cerca de 1,3 vez a força sugerida, vence os guardiões, abre o baú e só então o Monge sai de casa.
+- Perdendo, recua, espera 180 s e volta com mais gente. Se a Base é atacada antes da luta, a tropa volta para defender.
+- Também aproveita baú já aberto e relíquia caída que viu, se não houver tropa ou torre sua por perto.

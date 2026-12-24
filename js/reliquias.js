@@ -56,6 +56,7 @@ const NEEDED = new Set(['gold', 'stone', 'berry']);
 const TRIES = [
   { m: 2, base: 20, first: 32, gap: 14, goods: 6, even: 0.08, open: true }, { m: 1, base: 18, first: 36, gap: 13, goods: 5, even: 0.14, open: true },
   { m: 1, base: 16, first: 44, gap: 12, goods: 3, even: 0.22, open: true }, { m: 1, base: 15, first: 44, gap: 12, goods: 2, even: 0.3, fell: true, open: true },
+  { m: 1, base: 13, first: 60, gap: 10, goods: 1, even: 0.5, fell: true, open: true }, { m: 1, base: 11, first: 99, gap: 9, goods: 0, even: 0.7, fell: true, open: true },
   { m: 1, base: 11, first: 99, gap: 9, goods: 0, even: 0.45, fell: true },   // `fell` = pode abrir uma clareira no mato
 ];
 // Dá para ir de uma Base à outra, e chegar a cada lugar, sem passar perto dos outros? (baú não fecha passagem)
@@ -179,11 +180,14 @@ export function initRelics() {
 
 // ---------- um quadro ----------
 const isLand = u => !DEF[u.type].boat && !DEF[u.type].ship;
-const prey = (g, r) => {
+// Passam batidos: Explorador, animal domesticado e aldeão (só se ele atacar primeiro). Sem isso, quem coleta por perto morria um a um
+export const harmless = u => u.type === 'scout' || DEF[u.type].tamed || (u.type === 'villager' && !(u.state === 'attack' && u.target && u.target.guard));
+// Dormindo, enxergam a `aggro` casas do BAÚ (não de cada guardião): a mesma beirada que os caminhos evitam (dangerMap)
+const prey = (g, r, c = null) => {
   let best = null, bd = 99, near = false;
   for (const u of G.units) {
-    if (u.dead || !isLand(u) || u.type === 'scout' || dist(u, g.home) > RELICS.leash || dist(u, g) > r + 3) continue;   // Explorador passa batido
-    if (dist(u, g) <= r) near = true;
+    if (u.dead || !isLand(u) || harmless(u) || dist(u, g.home) > RELICS.leash || dist(u, g) > r + (c ? 8 : 3)) continue;
+    if (c ? distanceTo(u, c) < r : dist(u, g) <= r) near = true;
     const d = dist(u, g) + (isFighter(u) ? 0 : 8);   // tropa primeiro: a escolta protege o Monge
     if (d < bd) { bd = d; best = u; }
   }
@@ -233,7 +237,7 @@ function updateGuard(g, dt) {
   }
   if ((g.thinkT -= dt) <= 0) {
     g.thinkT = 0.4 + Math.random() * 0.2;
-    const u = prey(g, RELICS.aggro);
+    const u = prey(g, RELICS.aggro, chestById(g.guard));
     if (u) { wake(g, u); wakeAll(g, u); return; }
     if (g.state === 'idle' && Math.random() < 0.12) { g.goal = [g.home.x + Math.random() * 1.6 - 0.8, g.home.y + Math.random() * 1.6 - 0.8]; g.state = 'wander'; g.roamT = G.time + 3; }
   }
@@ -246,9 +250,14 @@ export function nearestGuard(pos, team, radius, skipId = 0) {
   for (const g of G.guards || []) {
     if (g.dead || g.state !== 'chase' || g.id === skipId || !teamSees(team, g.x, g.y)) continue;
     const d = Math.hypot(g.x - pos.x, g.y - pos.y);
+    if (d > 4 && dist(g, g.home) < 2.5) continue;   // brigando dentro do acampamento: ninguém corre para lá por conta própria, um a um
     if (d < bd) { bd = d; best = g; }
   }
   return best;
+}
+// Baú guardado que o time conhece a menos de `r` casas do ponto (a IA não se reúne nem persegue ali)
+export function chestNear(team, x, y, r) {
+  return !!G.relics && !!dangerMap(team) && G.relics.chests.some(c => guarded(c) && dist(midOf(c), { x, y }) < r + c.size / 2 && dangerMap(team)[tileIndex(c.x, c.y)]);
 }
 export function guardDead(g) {
   G.guards = G.guards.filter(o => o !== g);
@@ -257,17 +266,19 @@ export function guardDead(g) {
   if (c && !guarded(c) && canSee(g) && !G.spectate) { toast('Guardiões vencidos! Mande um Monge ou um soldado abrir o baú'); sfx('done'); }
 }
 
-// Casas perto de baú guardado que o time já viu (1 = perigo) ou null: o caminho dá a volta (findPath)
+// Casas perto de baú guardado que o time já viu (casas a mais que vale andar para não pisar ali) ou null: o caminho dá a volta (findPath).
+// Pouco de propósito: com um valor alto a volta podia cruzar o mapa inteiro, até pela Base inimiga
 const danger = [{}, {}];
 export function dangerMap(team) {
   if (!G.relics || team < 0 || !G.relics.chests.length) return null;
   const D = danger[team];
   if (D.at === G.time && D.of === G.relics) return D.map;
-  const seen = team === 0 ? (G.fog && G.fog.on ? G.fog.seen : null) : G.aiSeen;
+  const seen = team === 0 ? G.spectate ? G.aiSeen0 : (G.fog && G.fog.on ? G.fog.seen : null) : G.aiSeen;
   const list = G.relics.chests.filter(c => guarded(c) && (!seen || seen[tileIndex(c.x + 1, c.y + 1)])), key = list.map(c => c.id).join();
   if (key !== D.key || D.of !== G.relics) {
     D.key = key; D.map = list.length ? new Uint8Array(MAP_SIZE * MAP_SIZE) : null;
-    for (const c of list) for (let r = RELICS.aggro + 2, y = c.y - r; y < c.y + c.size + r; y++) for (let x = c.x - r; x < c.x + c.size + r; x++) if (inBounds(x, y)) D.map[tileIndex(x, y)] = 1;
+    // por dentro (onde o guardião enxerga) custa bem mais que pela beirada, senão cortar pelo meio sairia igual
+    for (const [r, v] of [[RELICS.aggro + 2, 1], [RELICS.aggro, 5]]) for (const c of list) for (let y = c.y - r; y < c.y + c.size + r; y++) for (let x = c.x - r; x < c.x + c.size + r; x++) if (inBounds(x, y)) D.map[tileIndex(x, y)] = v;
   }
   D.at = G.time; D.of = G.relics;
   return D.map;

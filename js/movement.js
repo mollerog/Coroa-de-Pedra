@@ -7,6 +7,7 @@
 import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn } from './state.js';
 import { findPath, distanceTo } from './pathfinding.js';
+import { harmless } from './reliquias.js';
 
 // Velocidade base (aldeão com Carrinho de mão anda 10% mais rápido)
 export const baseSpeed = u => DEF[u.type].spd *
@@ -47,8 +48,8 @@ export function reach(u, target, range, dt) {
     u.pathTarget = target;
     // Construção "walkable" (fazenda): entra nela. Senão: para ao lado.
     u.path = target.walkable && range === 0
-      ? findPath(u.x, u.y, { x: target.x + Math.floor(target.size / 2), y: target.y + Math.floor(target.size / 2) }, true, false, u.team)
-      : findPath(u.x, u.y, target, false, false, u.team);
+      ? findPath(u.x, u.y, { x: target.x + Math.floor(target.size / 2), y: target.y + Math.floor(target.size / 2) }, true, false, u.team, false, harmless(u))
+      : findPath(u.x, u.y, target, false, false, u.team, false, harmless(u));
     if (!u.path) { u.pathTarget = null; return -1; }
   }
   if (followPath(u, dt)) {
@@ -242,9 +243,9 @@ function sendTo(u, sx, sy, tx, ty, groupSpeed) {
   u.state = 'move'; u.target = null; u.job = null; u.amove = null;
   u.groupSpeed = groupSpeed; u.march = 0; u.slot = null; u.goal = [sx, sy];
   u.stuckCount = 0; u.checkTimer = 0; u.bestD = null; u.noGain = 0;
-  u.path = findPath(u.x, u.y, { x: sx, y: sy }, true, false, u.team)
-        || findPath(u.x, u.y, { x: sx, y: sy, size: 1 }, false, false, u.team)
-        || findPath(u.x, u.y, { x: tx, y: ty, size: 1 }, false, true, u.team);   // inalcançável: vai o mais perto possível
+  u.path = findPath(u.x, u.y, { x: sx, y: sy }, true, false, u.team, false, harmless(u))
+        || findPath(u.x, u.y, { x: sx, y: sy, size: 1 }, false, false, u.team, false, harmless(u))
+        || findPath(u.x, u.y, { x: tx, y: ty, size: 1 }, false, true, u.team, false, harmless(u));   // inalcançável: vai o mais perto possível
   if (!u.path) u.state = 'idle';
 }
 
@@ -385,7 +386,7 @@ function marchStep(u, m, dt) {
   if (budgetT !== G.time) { budgetT = G.time; budget = ASTAR_PER_FRAME; }
   if (budget <= 0 || G.time < (u.repathAt || 0)) return;
   budget--;
-  u.path = findPath(u.x, u.y, { x: Math.floor(gx), y: Math.floor(gy) }, true, true, u.team);
+  u.path = findPath(u.x, u.y, { x: Math.floor(gx), y: Math.floor(gy) }, true, true, u.team, false, harmless(u));
   u.detour = DETOUR_CHECK;
   if (!u.path || u.path.length < 2) u.repathAt = G.time + 1;   // não achou desvio: tenta de novo daqui a 1 s
 }
@@ -555,7 +556,7 @@ export function repathFreed() {
     const len = lenOf(u.x, u.y, tiles);
     if (!helps(u.x, u.y, ex, ey, len)) continue;
     budget--;
-    const p = findPath(u.x, u.y, { x: Math.floor(ex), y: Math.floor(ey) }, true, false, u.team);
+    const p = findPath(u.x, u.y, { x: Math.floor(ex), y: Math.floor(ey) }, true, false, u.team, false, harmless(u));
     if (p && p.length && lenOf(u.x, u.y, p.map(([px, py]) => [px + 0.5, py + 0.5])) < len - 1) { u.path = p; u.detour = DETOUR_CHECK; }
   }
   for (const m of marches.values()) {

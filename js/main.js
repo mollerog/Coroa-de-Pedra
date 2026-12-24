@@ -74,7 +74,7 @@ function startGame(level) {
     G.ai.style = spect.sides[1].style || 'balanced';
   }
   if (!tut) initFish();   // pesca: cardumes na água grande
-  if (!spect && !tut && prefs.relics) { initRelics(); redrawMinimapBase(); }   // baús com relíquias (a IA ainda não disputa: fora do Debug IAs)
+  if (!tut && prefs.relics) { initRelics(); redrawMinimapBase(); }   // baús com relíquias
   if (!spect && !tut) initFauna(prefs.fauna, prefs.faunaAgg);   // caça: bichos conforme o tipo de mapa (Nova partida: Fauna)
   initIntel();
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);

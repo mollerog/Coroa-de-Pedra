@@ -223,3 +223,51 @@ test('sem relíquias ligadas o caminho é o de sempre', async ({ jogo }) => {
   await comecar(jogo, { semente: 5 });
   expect(await jogo.evaluate(async () => (await import('/js/reliquias.js')).dangerMap(0))).toBe(null);
 });
+
+test('guardiões não ligam para aldeão nem Explorador; reagem ao soldado e ao aldeão que ataca', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    const { G, R, chest, step, many } = await montar();
+    const v = many('villager', 1, 24, 13)[0], s = many('scout', 1, 24, 14)[0];
+    step(10);
+    const calmo = [v.hp === v.maxHp, s.hp === s.maxHp, G.guards.every(g => g.state !== 'chase')];
+    R.guardOrder([v], G.guards[0]); step(4);
+    return { calmo, bravo: v.dead || v.hp < v.maxHp };
+  `);
+  expect(r).toEqual({ calmo: [true, true, true], bravo: true });
+});
+
+// IA (js/ia-reliquias.js): base no canto de baixo, baú perto dela, exército e Monge prontos
+const ia = (nivel, corpo) => `
+  const { G, C, E, R, S, many, chest } = await montar(${corpo.op || '{}'});
+  const I = await import('/js/intel.js');
+  G.relics.chests = []; G.guards = []; G.blocked.fill(0); G.objectAt.fill(null);
+  G.ai.res = { food: 900, wood: 100, gold: 900, stone: 0 };
+  const cap = E.addBuilding('chapel', 36, 40, 1, 1), longe = R.addChest(28, 30, ${!!corpo.raro}, 0); longe.relic = 'wheat';
+  ${corpo.livre ? '' : `for (let i = 0; i < 3; i++) R.addGuard('wolf', 27 + i, 34, longe);`}
+  many('villager', 6, 43, 36, 1); const tropa = many('swordsman', 22, 38, 36, 1), monge = many('healer', 1, 37, 44, 1)[0];
+  ${corpo.cego ? '' : 'G.aiSeen.fill(1);'}
+  const roda = (s, f) => { let t = 0; G.ai.thinkTimer = 0; for (; t < s && !(f && f()); t += 0.1) window.game.updateGame(0.1); return t; };
+  ${corpo.code}`;
+
+test('IA: Normal vence os guardiões do baú comum do lado dela e guarda a relíquia', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5, nivel: 'normal' });
+  const r = await cena(jogo, ia('normal', { code: `
+    roda(150, () => cap.relics && cap.relics.length);
+    return { cap: cap.relics, livres: G.units.every(u => !u.relicHunt) || roda(3) > 0 && G.units.every(u => !u.relicHunt), bonus: S.relicBonus(1, 'gFood') };` }));
+  expect(r).toEqual({ cap: ['wheat'], livres: true, bonus: 0.08 });
+});
+
+test('IA: só busca o que viu; Normal não vai ao raro; Fácil não busca; Difícil vai ao raro', async ({ jogo }) => {
+  await ligar(jogo);
+  const caso = async (nivel, corpo) => { await comecar(jogo, { semente: 5, nivel }); return cena(jogo, ia(nivel, { ...corpo, code: `roda(20); return G.units.filter(u => u.relicHunt).length > 0;` })); };
+  expect(await caso('normal', { cego: true })).toBe(false);
+  expect(await caso('normal', { raro: true })).toBe(false);
+  expect(await caso('easy', {})).toBe(false);
+  expect(await caso('hard', { raro: true })).toBe(true);
+});
+
+test('Debug IAs: baús no mapa e as duas IAs jogam sem erro', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 3, nivel: 'spectate' });
+  expect(await jogo.evaluate(() => { const G = window.game.G; for (let i = 0; i < 3000; i++) window.game.updateGame(0.1); return [G.relics.chests.length > 0, G.spectate]; })).toEqual([true, true]);
+});
