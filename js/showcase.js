@@ -519,14 +519,16 @@ function emRuinas(era) {
 // '.' = peça, 'g' = portão, 'G' = peça de portão largo. Cada lado: [x0, y0, dx, dy, molde]
 const RETO = [[-3, -3, 1, 0, '.......'], [-3, -2, 0, 1, '.....'], [3, -2, 0, 1, '..g..'], [-3, 3, 1, 0, '..GGG..']];
 const DIAGONAL = [[-5, 1, 1, -1, '.......'], [2, -4, 1, 1, '.g.'], [-4, 2, 1, 1, '.g.'], [-1, 5, 1, -1, '.GGG.g.']];
+// Oito quinas entre trecho reto e trecho na diagonal
+const MISTA = [[-1, -3, 1, 0, '...'], [2, -2, 1, 1, '..'], [3, 0, 0, 1, '..'], [1, 3, 1, -1, '..'], [-1, 3, 1, 0, '..'], [-3, 1, 1, 1, '..'], [-3, -1, 0, 1, '..'], [-2, -2, 1, -1, '.']];
 const D_MUR = [-6, 6];
 function montarMuralhas(era) {
   const c0 = C0;
-  [['palisade', RETO], ['palisade', DIAGONAL], ['wall', RETO], ['wall', DIAGONAL]].forEach(([tipo, planta], k) => {
+  [['palisade', RETO], ['palisade', DIAGONAL], ['wall', RETO], ['wall', DIAGONAL], ['wall', MISTA]].forEach(([tipo, planta], k) => {
     const portao = tipo === 'wall' ? 'stonegate' : 'gate';
     if (opcoes.daEra && era < ageOfType(tipo)) return;
     D_MUR.forEach((d, team) => {
-      const m = Math.round((k - 1.5) * 10), cx = c0 + m + d, cy = c0 - m + d;
+      const m = planta === MISTA ? -25 : Math.round((k - 1.5) * 10), cx = c0 + m + d, cy = c0 - m + d;
       for (const [x0, y0, dx, dy, molde] of planta) {
         const ax = WALL_AXES.find(a => WALL_STEP[a][0] === dx && WALL_STEP[a][1] === dy), largo = [];
         [...molde].forEach((c, i) => {
@@ -536,7 +538,7 @@ function montarMuralhas(era) {
         });
         largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: ax, wcx: largo[1].x, wcy: largo[1].y }));
       }
-      if (!team) G.showcaseLabels.push({ x: cx + 5, y: cy + 5, t: `${BUILDINGS[tipo].name} ${planta === RETO ? 'reta' : 'na diagonal'}` });
+      if (!team) G.showcaseLabels.push({ x: cx + 5, y: cy + 5, t: `${BUILDINGS[tipo].name} ${planta === RETO ? 'reta' : planta === MISTA ? 'reta com diagonal' : 'na diagonal'}` });
     });
   });
   // Fazendas encostadas: uma roça só, com cerca por fora (quadra cheia e, embaixo, desencontradas)

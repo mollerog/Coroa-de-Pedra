@@ -40,16 +40,18 @@ const fillFace = (pts, c, k, paint) => { const ys = pts.map(p => p[1]); shape(pt
 
 // ---------- pedra ----------
 const T = 0.2, HT = [0, 0, 0, 20, 24, 28], TR = 0.3;                        // meia espessura, altura e raio da torrinha
+const BEND = { r: 0.34, at: 0.11 };                     // quina entre um trecho reto e um na diagonal: torrinha mais larga e puxada para quem olha
 const OUTW = 0.05;                                     // quanto o parapeito da Era V avança
 // Lance reto de a0 a a1. open0/open1 = continua na casa vizinha; arc = nasce da curva da torrinha
 function lance(ax, a0, a1, c, { h, era, open0, open1, arc, teeth = true, slope = 0, t = T, gap }) {
   const Q = line(ax), k = lum(ax), k2 = lumEnd(ax), e0 = open0 ? EPS : 0, e1 = open1 ? EPS : 0, A = a0 - e0, B = a1 + e1;
-  const from = d => arc ? Math.sqrt(Math.max(0, TR * TR - d * d)) : A;
+  const ring = (d, r) => arc.at + Math.sqrt(Math.max(0, r * r - (d - arc.at) ** 2)), from = d => arc ? ring(d, arc.r + (arc.at && d < 0 ? 0.03 : 0)) : A;   // na quina com diagonal, a beira de trás some sob a coroa
   // alicerce em rampa: baixo na IV e V, alto e claro com a Alvenaria reforçada
-  const foot = slope ? 5 + slope * 2 : era >= 4 ? 4 : 0, out = slope ? 0.09 : 0.04;
+  const foot = slope ? 5 + slope * 2 : era >= 4 ? 4 : 0, out = slope ? 0.09 : 0.04; let foot0 = Q(from(t), t, 0);
   const wall = [Q(from(t), t, foot), Q(B, t, foot), Q(B, t, h), Q(from(t), t, h)];
   if (foot) {
-    const s0 = arc ? Math.sqrt((TR + (slope ? 0.1 : 0.05)) ** 2 - (t + out) ** 2) : A;
+    const s0 = arc ? Math.min(0.5, ring(t + out, arc.r + (slope ? 0.1 : 0.05))) : A;
+    foot0 = Q(s0, t + out, 0);
     shape([Q(s0, t + out, 0), Q(B, t + out, 0), Q(B, t, foot), Q(from(t), t, foot)], tone(slope ? CAPSTONE : c, 0.93 * k), null, 0);
     if (near) for (let i = 0; i < 3; i++) { const a = -0.36 + i / 3 + 0.03; if (a > s0 && a < B) pen([Q(a, t + out, 0.5), Q(a, t, foot)], 'rgba(42,27,19,.3)', 0.7); }
     pen([Q(s0, t + out, 0), Q(B, t + out, 0)], OUT, 1.3); pen([Q(from(t), t, foot), Q(B, t, foot)], 'rgba(42,27,19,.55)', 0.8);
@@ -58,7 +60,8 @@ function lance(ax, a0, a1, c, { h, era, open0, open1, arc, teeth = true, slope =
     const M = frontOf(ax, arc ? 0 : a0, a1, t); stones(M, arc ? from(t) * PX[ax] : 0, M.len, foot, h, ROW(era));
     under(M, 0, M.len + 1, h - (era >= 5 && teeth ? 6.6 : 0.4), 3, 0.17);
   }, 0);
-  if (!foot) pen([Q(arc ? 0.265 : A, t, 0), Q(B, t, 0)], OUT, 1.3);
+  if (!foot) pen([Q(arc ? ring(t, arc.r + 0.03) : A, t, 0), Q(B, t, 0)], OUT, 1.3);
+  if (arc && arc.at) pen([foot0, Q(from(t), t, foot), Q(from(t), t, h)], OUT, 1.1);   // onde o lance sai da curva da torrinha
   if (era >= 5 && teeth) {   // parapeito saliente sobre uma fileira de arquinhos (mata-cães)
     const M = frontOf(ax, a0, a1, t + 0.01), s0 = arc ? from(t) * PX[ax] : 0, st = M.len / Math.round((a1 - a0) * 6 / SC(ax));
     for (let q = st / 2; q < M.len; q += st) if (q > s0) shape([M(q - st * 0.32, h - 7), M(q - st * 0.32, h - 4), M(q, h - 2.8), M(q + st * 0.32, h - 4), M(q + st * 0.32, h - 7)], 'rgba(28,17,22,.6)', null, 0);
@@ -116,21 +119,22 @@ function bend(c, era, h, slope, rising) {
   lathe(0, 0, [[h - 0.6, r + 0.02], [h + 6.6, r + 0.02]], '#8f673f', M => { for (let i = -4; i <= 4; i++) pen([M(i * M.a / 4.5, h), M(i * M.a / 4.5, h + 6.6)], 'rgba(36,20,12,.5)', 0.7); }, 1.6);
   lid(0, 0, r + 0.02, h + 6.6, '#a87c4e', 1.4); lid(0, 0, r - 0.045, h + 6, '#5a3f28', 0.8);
 }
-function turret(c, era, h, slope, rising) {
+function turret(c, era, h, slope, rising, { r: TR, at }, blind) {
   const top = rising ? h + 3 : h + (era === 3 ? 10 : era === 4 ? 7 : 13), foot = slope ? 5 + slope * 2 : 4, out = slope ? 0.1 : era >= 4 ? 0.05 : 0.03;
-  lathe(0, 0, [[0, TR + out], [foot, TR + 0.012], [top - 5, TR], [top, TR + (rising ? 0 : 0.035)]], c, M => {
+  lathe(at, at, [[0, TR + out], [foot, TR + 0.012], [top - 5, TR], [top, TR + (rising ? 0 : 0.035)]], c, M => {
     stones(M, -M.a, M.a, foot, top - (rising ? 0 : 5), ROW(era));
     if (slope) { trace2(M, foot); }
     if (rising) return;
     pen([-3, -2, -1, 0, 1, 2, 3].map(i => M(i * M.a / 3, top - 5)), 'rgba(42,27,19,.5)', 1);
     if (era >= 4) corbels(M, -M.a * 0.9, M.a * 0.9, top - 0.6, 4.6);
+    if (blind) return era === 3 ? under(M, -M.a, M.a, top, 4, 0.3) : undefined;   // o lance que vem para cá tampa as seteiras
     const y = era >= 5 ? 17 : 11; for (const s of ['L', 'R']) { const q = M.at(s); if (era === 3) windowAt(M, q, 3, h - 1, h + 5, { frame: '#7a5a38', cross: false }); else beam([M(q, y), M(q, y + 7.5)], 1.2, '#17100f'); }
     if (era === 3) under(M, -M.a, M.a, top, 4, 0.3);
   });
-  if (rising) lid(0, 0, TR, top, tone(c, 1.12));
-  else if (era === 3) return () => { cone(0, 0, TR + 0.07, top - 1, 17, TILE); const p = P(0, 0, top + 16.5); oval(p[0], p[1], 1.5, 1.5, '#8a6236', 1); };   // o beiral cobre o começo do parapeito: vem depois dos lances
-  else if (era >= 5) { crown(0, 0, TR + 0.035, top, 4.6, c, 9, 0.09); cone(0, 0, TR - 0.05, top + 1, 21, SLATE); const p = P(0, 0, top + 22.5); oval(p[0], p[1], 1.8, 1.8, GOLD, 1.1); }
-  else crown(0, 0, TR + 0.035, top, 5.4, c, 9, 0.09);
+  if (rising) lid(at, at, TR, top, tone(c, 1.12));
+  else if (era === 3) return () => { cone(at, at, TR + 0.07, top - 1, 17, TILE); const p = P(at, at, top + 16.5); oval(p[0], p[1], 1.5, 1.5, '#8a6236', 1); };   // o beiral cobre o começo do parapeito: vem depois dos lances
+  else if (era >= 5) { crown(at, at, TR + 0.035, top, 4.6, c, 9, 0.09); cone(at, at, TR - 0.05, top + 1, 21, SLATE); const p = P(at, at, top + 22.5); oval(p[0], p[1], 1.8, 1.8, GOLD, 1.1); }
+  else crown(at, at, TR + 0.035, top, 5.4, c, 9, 0.09);
 }
 // Alvenaria reforçada na torrinha: cinta clara no pé
 function trace2(M, foot) {
@@ -157,7 +161,7 @@ function spineBox(a0, a1, w, h0, h1, c, paint, lw = 1.4) {
 }
 function spine(a0, a1, c, { h, era, open0, open1, arc, teeth = true, slope = 0 }) {
   const e0 = open0 ? EPS : 0, e1 = open1 ? EPS : 0, A = a0 - e0, B = a1 + e1, foot = slope ? 5 + slope * 2 : era >= 4 ? 4 : 0, out = slope ? 0.09 : 0.04;
-  const from = d => arc ? Math.sqrt(Math.max(0, TR * TR - d * d)) * D2 : A, w = era >= 5 && teeth ? T + OUTW : T;
+  const from = d => arc ? arc.at + Math.sqrt(Math.max(0, arc.r ** 2 - d * d)) * D2 : A, w = era >= 5 && teeth ? T + OUTW : T;
   for (const s of [1, -1]) if (foot) shape([S(from(T), s * (T + out), 0), S(B, s * (T + out), 0), S(B, s * T, foot), S(from(T), s * T, foot)], tone(slope ? CAPSTONE : c, s > 0 ? 0.95 : 0.78), null, 1);
   const top = []; for (const k of [1, 0.6, 0, -0.6, -1]) top.push(S(from(w * k), w * k, h));
   top.push(S(B, -w, h), S(B, w, h));
@@ -322,12 +326,13 @@ export function drawWallArt(b, era, L, real, { stone, slope = 0, lvl = 0, varian
       if (lvl) crack(ax, [0.3, -0.24, 0.2, -0.32][variant], h, T, lvl);
       return;
     }
+    const arc = (em || ep || vm || vp) && (xp || yp) ? BEND : { r: TR, at: 0 };
     if (vm) spine(-0.5, 0, c, { ...o, open0: true, open1: true });
     if (xm) lance('x', -0.5, 0, c, { ...o, open0: true, open1: true }); if (ym) lance('y', -0.5, 0, c, { ...o, open0: true, open1: true });
     if (em) lance('e', -0.5, 0, c, { ...o, open0: true, open1: true }); if (ep) lance('e', 0, 0.5, c, { ...o, open0: true, open1: true });
-    const roof = (stair ? bend : turret)(c, era, h, slope, rising);
-    if (xp) lance('x', 0, 0.5, c, { ...o, arc: true, open1: true }); if (yp) lance('y', 0, 0.5, c, { ...o, arc: true, open1: true });
-    if (vp) spine(0, 0.5, c, { ...o, arc: true, open1: true });
+    const roof = stair ? bend(c, era, h, slope, rising) : turret(c, era, h, slope, rising, arc, vp);
+    if (xp) lance('x', 0, 0.5, c, { ...o, arc, open1: true }); if (yp) lance('y', 0, 0.5, c, { ...o, arc, open1: true });
+    if (vp) spine(0, 0.5, c, { ...o, arc, open1: true });
     if (roof) roof();
     if (lvl) { if (xp) crack('x', 0.38, h, T, lvl); if (yp) crack('y', 0.38, h, T, lvl); if (!xp && !yp) { const q = [P(0.2, 0.23, 24), P(0.24, 0.2, 18), P(0.19, 0.24, 13), P(0.24, 0.2, 7)]; pen(q, '#2a1b16', lvl > 1 ? 1.9 : 1.3); } }
   });
