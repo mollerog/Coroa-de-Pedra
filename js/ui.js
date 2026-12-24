@@ -23,7 +23,7 @@ import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
 import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
-import { rangeOf, isFighter } from './combat.js';
+import { rangeOf, isFighter, pinned } from './combat.js';
 import { markTutorial, skipStep, TUTORIAL_SUMMARY } from './tutorial.js';
 import { resetHints, hintsHtml, setupHintsOptions } from './dicas.js';
 import { registerSW, hasSW, fetchWaiting, activateAndReload, resetSW } from './pwa.js';
@@ -691,6 +691,7 @@ function stateText(u) {
   if (UNITS[u.type].ship && u.state === 'move') return u.dockTo ? 'Indo à Doca se consertar' : 'Navegando';
   if (u.state === 'relic' && u.rj) return u.rj.kind === 'store' ? `Levando à Capela: ${RELICS.list[u.relic]?.name || 'relíquia'}` : u.working ? 'Abrindo o baú' : u.rj.held && !u.path ? 'Esperando a escolta vencer os guardiões' : 'Indo buscar a relíquia';
   if (u.relic) return `Carrega: ${RELICS.list[u.relic].name}`;
+  if (u.state === 'attack' && pinned(u)) return 'Travada: soldado inimigo encostado';
   if (u.guardOf && u.state === 'escort') return 'Escoltando o Monge';
   if (u.guardSpot && u.state === 'escort') return 'Guardando a relíquia caída';
   if (u.state === 'gather') {

@@ -178,10 +178,10 @@ Caçador de cavalaria. Também é **montado**, então Lanceiro, Besteiro, Arcabu
 Ponto de entrega que anda: os aldeões entregam nele qualquer recurso, como num Depósito, se for o ponto mais perto. Mande-o para o lado da mata ou da mina; se ele andar, quem está levando carga vai atrás. Não luta, pode ser morto, ocupa 1 de população e 3 lugares no Transporte. Medido: 8 aldeões na mata longe da Base juntaram 330 de madeira em 3 min sem nada por perto, 1210 com o carro ao lado e 1210 com um Depósito.
 
 ### Catapulta
-Destrói prédios (+55) e acerta grupos (metade do dano a até 1,2 casa do alvo). Indefesa de perto. Contrapeso: alcance 7 → 8. A sua, parada, só atira no que está ao alcance, prédio primeiro.
+Destrói prédios (+55) e acerta grupos (metade do dano a até 1,2 casa do alvo). Indefesa de perto: não atira em tropa a menos de 3 casas e trava com soldado inimigo encostado. Contrapeso: alcance 7 → 8. A sua, parada, só atira no que está ao alcance, prédio primeiro.
 
 ### Bombarda
-Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de perto.
+Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de perto (mesma regra da Catapulta).
 
 ## Quais pesquisas valem para cada unidade
 

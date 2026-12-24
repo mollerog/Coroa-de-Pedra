@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY, RELICS } from './config.js';
+import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus, relicBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -60,24 +60,29 @@ export function nearestEnemy(pos, team, radius, seen = false) {
 
 // Alvo para quem está em combate: soldados/arqueiros primeiro, aldeões depois (só o que o time vê)
 // IA que reage ao seu exército (Normal e Difícil): cavalaria e atiradores vão antes no Sacerdote inimigo que viram
+// Alcance mínimo (Catapulta e Bombarda): tropa ou bicho perto demais para ela acertar
+export const tooClose = (u, t) => !!t && !t.size && !!u.type && Math.hypot(t.x - u.x, t.y - u.y) < (DEF[u.type].minRng || 0);
+// Soldado inimigo encostado na máquina: ela não atira em nada, nem em prédio (o Explorador não conta)
+export const pinned = u => !!DEF[u.type].minRng && G.units.some(o => o.team !== u.team && !o.dead && o.type !== 'scout' && isFighter(o) && !unseen(o, u.team) && Math.hypot(o.x - u.x, o.y - u.y) < SIEGE_PIN);
 const huntsPriest = (pos, team) => !!pos.type && aiTeam(team) && (DEF[pos.type].mounted || DEF[pos.type].rng > 1.5) && !DEF[pos.type].siege && DIFFICULTY[aiOf(team).level].counter > 0;
 export function nearestThreat(pos, team, radius, skipId = 0) {
   const hunts = huntsPriest(pos, team);
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead || o.id === skipId || unseen(o, team) || spared(team, o) || outOfReach(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
+    if (o.team === team || o.dead || o.id === skipId || unseen(o, team) || spared(team, o) || outOfReach(pos, o) || tooClose(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
     let d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
     if (hunts && d < radius && DEF[o.type].priest) d -= 4;
     if (d < bestD) { bestD = d; best = o; }
   }
   const w = nearestWild(pos, team, bestD, skipId);   // bicho agressivo à vista também é ameaça (pacífico e reativo nunca)
-  return nearestGuard(pos, team, w ? Math.hypot(w.x - pos.x, w.y - pos.y) : bestD, skipId) || w || best;   // e guardião de baú que já está atacando
+  const g = nearestGuard(pos, team, w ? Math.hypot(w.x - pos.x, w.y - pos.y) : bestD, skipId);
+  return (tooClose(pos, g) ? null : g) || w || best;   // e guardião de baú que já está atacando
 }
 // Animal agressivo (lobo) que o time vê, dentro do raio
 export function nearestWild(pos, team, radius, skipId = 0) {
   let best = null, bestD = radius;
   for (const a of G.fauna || []) {
-    if (a.dead || a.hid || a.id === skipId || heldBeast(a, team) || (ANIMALS[a.type].cat !== 'aggressive' && !wantedBeast(a, team)) || !teamSees(team, a.x, a.y)) continue;
+    if (a.dead || a.hid || a.id === skipId || tooClose(pos, a) || heldBeast(a, team) || (ANIMALS[a.type].cat !== 'aggressive' && !wantedBeast(a, team)) || !teamSees(team, a.x, a.y)) continue;
     const d = Math.hypot(a.x - pos.x, a.y - pos.y);
     if (d < bestD) { bestD = d; best = a; }
   }
@@ -192,7 +197,7 @@ export function damage(target, amount, source) {
     const st = stanceOf(target);
     const aggressive = isAggressive(target) || aiTeam(target.team) || (st !== 'hold' && st !== 'none' && !(target.noAlert > G.time));
     const busyWithBuilding = target.state === 'attack' && target.target && target.target.kind === 'b';
-    if (st === 'none' || dropped(target, source) || spared(target.team, source)) { /* não revida sozinha */ }
+    if (st === 'none' || dropped(target, source) || spared(target.team, source) || tooClose(target, source)) { /* não revida sozinha */ }
     else if (st === 'hold' && !isAggressive(target)) {
       if (target.state === 'idle' && distanceTo(target, source) <= rangeOf(target) + 0.4) engage(target, source);
     } else if (target.state === 'idle' || (aggressive && (target.state === 'move' || busyWithBuilding))) {
@@ -221,7 +226,7 @@ function callForHelp(victim, attacker) {
     if (DEF[o.type].ship) { shipHit(o, attacker); continue; }
     if (outOfReach(o, attacker)) continue;
     const st = stanceOf(o);
-    if (st === 'none' || st === 'hold' || dropped(o, attacker) || spared(o.team, attacker)) continue;
+    if (st === 'none' || st === 'hold' || dropped(o, attacker) || spared(o.team, attacker) || tooClose(o, attacker)) continue;
     engage(o, attacker);
   }
 }
@@ -283,6 +288,15 @@ export function updateAttack(u, dt) {
   const d = DEF[u.type], dist = distanceTo(u, t), rng = rangeOf(u);
   const tx = t.size ? t.x + t.size / 2 : t.x, ty = t.size ? t.y + t.size / 2 : t.y;
 
+  // Máquina de cerco com o alvo perto demais: troca por outro ao alcance; sem outro, larga (ordem sua: espera ele se afastar)
+  if (tooClose(u, t)) {
+    const other = siegeTarget(u);
+    if (other) engage(u, other);
+    else if (u.auto || aiTeam(u.team)) endFight(u);
+    else { u.path = null; faceTarget(u, tx, ty); }
+    return;
+  }
+
   // Arqueiro a cavalo: recarregando com inimigo de corpo a corpo colado, recua
   if (d.kite && u.cooldown > 0.25 && kiteAway(u, dt)) return;
 
@@ -290,7 +304,7 @@ export function updateAttack(u, dt) {
   if (dist <= rng + (t.size ? 0 : 0.2)) {
     u.path = null;
     faceTarget(u, tx, ty);
-    if (u.cooldown <= 0) {
+    if (u.cooldown <= 0 && !pinned(u)) {
       u.cooldown = d.cd; u.attackAnim = 0.3;
       const charged = d.charge && chargeReady(u);   // carga: antes de damage(), que marca lastStrike
       if (d.charge) u.chargeRun = 0;
