@@ -478,15 +478,96 @@ function cargoShip(f, color) {
   vessel(h, { wood: g.wood, gold: tier === 2, color, band: tier === 2 ? [0.6, 0.72] : [0.6, 0.8], rows: [0.24, 0.42] }, items, { far: row, near: () => { if (Math.abs(C) <= 0.05) row(1), row(-1); }, near2: row });
 }
 
+// ---------- Navio de fogo ----------
+//   0 casco alcatroado, um sifão com cabeça de dragão na proa, caldeira e potes de piche
+//   1 maior: castelo de popa, proa chapeada de bronze, dragão de chifres dourados e caldeira com chaminé
+const FIRES = [
+  { hull: { L: 25, B: 8.4, H: 7.4, bow: 4, stern: 5, tail: 0.42, bul: 3.4 }, wood: '#584740', oars: 5 },
+  { hull: { L: 30, B: 10, H: 10, bow: 3, stern: 3, tail: 0.62, bul: 3.8 }, wood: '#4b3a36', oars: 6 },
+];
+const BRONZE = '#c0803a', solid = (pts, c, k = 1.5) => shape(hullPts(pts.map(p => at(...p))), c, null, k);
+// Labareda: base em p, altura H; lean = para onde a ponta cai
+function tongue([x, y], w, H, lean = 0) {
+  for (const [c, k] of [['#d9481c', 1], ['#ff9530', 0.7], ['#ffe07a', 0.4]]) {
+    const W = w * k, h = H * k * (1 + loop(k) * 0.14), l = lean * k + loop(k * 0.6) * 0.8;
+    ctx.beginPath(); ctx.moveTo(x - W, y); ctx.bezierCurveTo(x - W * 1.2, y - h * 0.5, x + l - W * 0.2, y - h * 0.6, x + l, y - h); ctx.bezierCurveTo(x + l + W * 0.4, y - h * 0.55, x + W * 1.2, y - h * 0.45, x + W, y); ctx.closePath(); ctx.fillStyle = c; ctx.fill();
+  }
+}
+// Cabeça de dragão em cobre velho, boca aberta para a proa: (x, z) = nuca
+const COPPER = '#4f9a80';
+function dragon(x, z, k, horn, shot) {
+  const P = (a, y, b) => [x + a * k, y * k, z + b * k], front = S >= -0.05, both = q => q.flatMap(([a, y, b]) => [P(a, y, b), P(a, -y, b)]);
+  const jaw = () => {
+    solid(both([[-1, 2.2, -2.8], [-1, 2.2, -0.6], [4, 1.9, -5], [4, 1.9, -3], [9.4, 1, -7.2], [9.8, 0.9, -5.8]]), tone(COPPER, 0.78));
+    pen([at(...P(1, 0, -1.6)), at(...P(8.8, 0, -5.9))], '#8f2f22', 2 * k);
+  };
+  // crista de lâminas na nuca e chifres deitados para trás
+  const crest = () => [[-1.4, 4, -5.2, 6.4], [-3.4, 1.4, -7.6, 2.6], [-4.4, -1.4, -8, -2]].forEach(([a, b, c, e]) => shape([at(...P(a, 0, b)), at(...P(c, 0, e)), at(...P(a - 1.6, 0, b - 2.8))], '#d9622e', null, 1.2));
+  const horns = side => { for (const y of [-1, 1]) if (y * C * side >= 0) beam([at(...P(-0.6, y * 2.4, 3.2)), at(...P(-3.8, y * 4.4, 5.2)), at(...P(-8, y * 5.8, 6.4))], 1.5 * k, horn); };
+  const skull = () => {
+    const back = () => solid(both([[-3, 2.6, 2.6], [-3, 2.4, -2], [0.6, 2.8, 4.2], [3.4, 2.4, 4.4], [4.6, 2, 2.6], [4, 2.2, -0.8]]), COPPER, 1.7);
+    const snout = () => {
+      solid(both([[2.6, 2, 2.8], [2.6, 2.1, -1], [9.6, 1.5, 2.2], [11, 1.4, 1.4], [11.2, 1.3, -0.6]]), tone(COPPER, 1.08), 1.7);
+      for (const y of [-1, 1]) if (front || y * C > 0.2) { const n = at(...P(10.2, y * 1.3, 2)); oval(n[0], n[1], 1.1 * k, 0.9 * k, tone(COPPER, 1.25), 0.9); }
+      if (near) for (const y of [-1, 1]) if (y * C > -0.35) for (const t of [5, 7.4, 9.8]) shape([at(...P(t - 0.9, y * 1.6, -0.7)), at(...P(t + 0.9, y * 1.6, -0.7)), at(...P(t + 0.2, y * 1.5, -2.7))], '#fff6dc', null, 0.7);
+    };
+    if (front) { back(); snout(); } else { snout(); back(); }
+    for (const y of [-1, 1]) if (front ? y * C > -0.35 : y * C > 0.2) {   // olho apertado sob a sobrancelha
+      const e = at(...P(2.8, y * 2.5, 2.5)); oval(e[0], e[1], 1.35 * k, 0.95 * k, '#ffe07a', 0.9); oval(e[0], e[1], 0.4 * k, 0.8 * k, '#7a1c10');
+      beam([at(...P(0.6, y * 2.7, 4)), at(...P(4.8, y * 2.2, 2.9))], 1 * k, horn);
+    }
+  };
+  const mouth = () => { const m = at(...P(9.4, 0, -3)); oval(m[0], m[1], (shot ? 6.5 : 3.6) * k, (shot ? 5.5 : 3.2) * k, 'rgba(255,170,60,.35)'); tongue([m[0], m[1] + 1.6], (shot ? 3 : 1.5) * k, (shot ? 8 : 4.4) * k, C * (shot ? 6 : 1.6)); };
+  if (front) { const ahead = Math.abs(C) < 0.5; crest(); horns(-1); if (ahead) horns(1); jaw(); skull(); if (!ahead) horns(1); mouth(); } else { mouth(); jaw(); horns(-1); skull(); crest(); horns(1); }
+}
+// Caldeira de pé no convés, com a boca acesa virada para quem olha
+function boiler(x, z, r, H, stack) {
+  const [a, b] = at(x, 0, z), t = b - H, e = r * 0.5;
+  if (stack) { beam([[a, t], [a, t - 10]], 3.2, '#4a4e57'); oval(a, t - 11, 2.3, 1, '#2a2c33', 1); for (let i = 0; i < 3; i++) { const v = (i + ph) / 3; ctx.globalAlpha = 0.6 * (1 - v); oval(a - C * v * 9, t - 13 - v * 12, 2 + v * 3, 1.8 + v * 2.6, '#8d8a90'); } ctx.globalAlpha = 1; }
+  shape(range(12, v => [a + r * Math.cos(v * PI), b + e * Math.sin(v * PI)]).concat(range(12, v => [a - r * Math.cos(v * PI), t - e * Math.sin(v * PI)])), BRONZE, () => {
+    oval(a + r * 0.9, b - H / 2, r * 0.62, H, 'rgba(40,16,20,.34)'); oval(a - r * 0.5, b - H / 2, r * 0.16, H * 0.42, 'rgba(255,240,206,.5)');
+    for (const q of [0.22, 0.86]) pen(range(10, v => [a - r * Math.cos(v * PI), b - H * q + e * Math.sin(v * PI)]), '#7a4a22', 1.4);
+  }, 1.7);
+  if (!stack) { oval(a, t, r * 0.92, e * 0.9, '#8a5526', 1.2); oval(a, t + 0.2, r * 0.6, e * 0.55, '#ff9530'); }
+  oval(a, b - H * 0.44, 2.3, 2.2, '#3a1c16', 1); oval(a, b - H * 0.42, 1.6, 1.4 + loop(0.3) * 0.2, '#ff9530'); oval(a, b - H * 0.36, 0.9, 0.7, '#ffe07a');
+}
+function jar(x, y, z) { const [a, b] = at(x, y, z); oval(a, b - 2.6, 2.5, 2.8, '#a4532f', 1.4); oval(a - 0.8, b - 3.4, 0.7, 1, 'rgba(255,255,255,.4)'); oval(a, b - 5.2, 1.3, 0.8, '#1d1518', 0.9); }
+function fireShip(f, color) {
+  const { tier, moving, shot } = f, g = FIRES[tier], h = hullOf(g.hull), { L } = h, d = h.H - h.bul, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  water(h, moving);
+  ctx.translate(0, loop(0) * 0.6);
+  const m = tier ? -7 : -8, x0 = L * 0.42, x1 = L * 0.96, z0 = d + 5, z1 = h.z(0.96) + (tier ? 7 : 5.5), k = tier ? 1.22 : 1;
+  put(m, 0, () => { const q = lateen(m, d + 13, tier ? 45 : 38, d, tier ? 27 : 23, color, '#ffb13d'); streamer([q[0], q[1] - 2], 10, 4.4, color); });
+  put(tier ? 5 : 3.5, 0, () => boiler(tier ? 5 : 3.5, d, tier ? 5.4 : 4.4, tier ? 9.5 : 7.5, !!tier));
+  for (const [x, y] of tier ? [[-1.5, 5.6], [-1.5, -5.6], [-14, 5.4], [-14, -5.4]] : [[-3, 4.4], [-3, -4.4]]) put(x, y, () => jar(x, y, d));
+  // tubo e cabeça saem por cima da borda da proa (vindo para cá, a cabeça passa na frente do casco)
+  const head = () => dragon(x1, z1, k * 1.12, tier ? GOLD : CREAM, shot);
+  put(L * 0.8, 0, () => {
+    const tube = () => { post(L * 0.72, 0, d, lerp(z0, z1, 0.55), 2.2, '#6b4a2b'); barrel([[x0, 2.7 * k], [x0 + 4, 2.2 * k], [x1, 2 * k]], x => lerp(z0, z1, (x - x0) / (x1 - x0)), COPPER, [[x0 + 5, 2.2 * k], [x1 - 3, 2 * k]]); };
+    if (S < -0.05) head();
+    tube();
+  });
+  for (const y of tier ? [5.6, -5.6] : [4.6]) put(x0 - 2, y, () => sailor(x0 - 2, y, d, color, { arm: () => at(x0 + 3, y * 0.4, z0 + 2 + (moving ? 0 : loop(0.2) * 1.2)) }));   // quem bombeia
+  if (tier) put(L * -0.86, 0, () => castle(h, -1, -0.62, 6.5, { wood: tone(g.wood, 1.15), gold: true, windows: true }, z => {
+    sailor(-L * 0.76, 0, z, color, {});
+    const p = at(-L * 0.95, 0, z), t = [p[0], p[1] - 14]; beam([p, t], 1.3, '#7a5432'); streamer(t, 11, 5.4, color);
+  })); else { put(-L * 0.66, 0, () => sailor(-L * 0.66, 0, h.z(-0.66) - 3, color, {})); put(-L, 0, () => curl(-L, h.z(-1) - 1, 0.72)); }
+  const row = s => oars(h, s, g.oars, -0.5, 0.36, moving, 8 + tier);
+  // chapas de bronze na proa, contra o próprio fogo
+  const plate = (s, [i0, i1]) => { const a = Math.max(i0, tier ? 13 : 15); if (i1 - a < 1) return; const q = strip(h, s, [a, i1], tier ? 0.3 : 0.5, 0.94); shape(q, tone(BRONZE, light(...sideNormal(h, s, 0.8))), null, 1.1); if (near) for (let i = a; i < i1; i++) oval(...h.p(s, U(i + 0.5), 0.8), 0.55, 0.55, '#ffe2a0'); };
+  vessel(h, { wood: g.wood, rim: '#8a5c38', gold: !!tier, color, band: tier ? [0.56, 0.7] : [0.6, 0.84], rows: [0.26, 0.44] }, items, { far: row, near: (s, r) => { plate(s, r); if (Math.abs(C) <= 0.05) row(1), row(-1); }, near2: row });
+  if (S >= -0.05) head();
+}
+
 // ---------- quadros ----------
-export const ART = { fishboat: fishBoat, galley, siegeship: siegeShip, transport: cargoShip };
+export const ART = { fishboat: fishBoat, galley, siegeship: siegeShip, transport: cargoShip, fireship: fireShip };
 // Altura da barra de vida, acima do mastro
 export function shipBar(u, era) {
   const f = frameOf(u, era);
-  return f.tier !== undefined ? { galley: [52, 56, 65], siegeship: [55, 62], transport: [56, 62, 70] }[f.type][f.tier] : f.era < 3 ? 30 : f.sails ? 50 : 43;
+  return f.tier !== undefined ? { galley: [52, 56, 65], siegeship: [55, 62], transport: [56, 62, 70], fireship: [54, 61] }[f.type][f.tier] : f.era < 3 ? 30 : f.sails ? 50 : 43;
 }
 const shown = new WeakMap(), alike = new Map();   // unidade -> chave da última imagem; e a última de cada tipo, time e direção
-const BOX = { fishboat: [46, 54, 46, 26], galley: [62, 78, 62, 36], siegeship: [66, 80, 66, 40], transport: [76, 90, 76, 46] };
+const BOX = { fishboat: [46, 54, 46, 26], galley: [62, 78, 62, 36], siegeship: [66, 80, 66, 40], transport: [76, 90, 76, 46], fireship: [66, 80, 66, 40] };
 function frameOf(u, era) {
   const moving = !!u.walking, n = moving ? 8 : 6, dir = headingOf(u), phase = Math.floor(((G.time * (moving ? 0.85 : 0.36) + (u.id || 0) * 0.37) % 1 + 1) % 1 * n) / n;
   const f = { type: u.type, dir, phase, moving };
@@ -494,6 +575,7 @@ function frameOf(u, era) {
   else f.tier = u.tier ?? shipTier(u.team, u.type);
   if (u.type === 'transport') { const n = u.cargo ? u.cargo.length : 0, room = HOLD[f.tier].length; f.load = Math.min(room, Math.ceil(n / TRANSPORT.tiers[f.tier].cap * room)); }
   if (u.type === 'siegeship') f.stage = u.attackAnim > 0 ? 2 : u.cooldown > 1 ? 1 : 0;
+  if (u.type === 'fireship') f.shot = u.attackAnim > 0 || (u.cooldown || 0) > 0;
   if (u.type === 'galley') Object.assign(f, { shot: u.attackAnim > 0 || (u.cooldown || 0) > 0.9, aiming: u.state === 'attack' || u.attackAnim > 0 || (u.cooldown || 0) > 0 });
   return f;
 }

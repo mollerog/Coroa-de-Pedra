@@ -20,7 +20,7 @@ const PI = Math.PI, TAU = PI * 2;
 // De onde sai cada tiro: [altura, quanto à frente do atirador]. Prédio que cresce com a era: uma altura por era.
 const FROM = {
   tower: [[58, 58, 58, 58, 66], 14], stonetower: [78, 10], keep: [[30, 52, 78, 78, 96], 0], camp: [[30, 52, 78, 78, 96], 0], outpost: [[40, 40, 44, 50, 54], 0], citadel: [[80, 80, 80, 80, 112], 0],
-  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], bombard: [20, 25], siegeship: [16, 20], arquebus: [19, 17],
+  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17],
 };
 const HAND = [18, 11];                                   // arqueiro e besteiro
 const muzzle = f => {
@@ -183,6 +183,28 @@ function drawSmoke(f, k) {
   });
 }
 
-const ART = { arrow: drawArrow, rock: drawRock, ball: drawBall, tracer: drawTracer, smoke: drawSmoke, dust: drawDust };
+// Jato do navio de fogo: labaredas que saem da boca do dragão, crescem pelo caminho e lambem o alvo
+const BLAZE = [['#c93a18', 1], ['#ff8a24', 0.74], ['#ffd45e', 0.46], ['#fff4c4', 0.2]];
+function flameFigure(v, layer) {   // v = 0 a 3: contornos diferentes, para o fogo não parecer repetido
+  return figure('flame' + v + layer, 32, 28, 16, 14, () => {
+    const r = rng(seedOf(v, 7)), [c, k] = BLAZE[layer], p = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU, R = 11.4 * k * (0.72 + r() * 0.42); return [Math.cos(a) * R * 1.15, Math.sin(a) * R]; }), mid = i => [(p[i % 9][0] + p[(i + 1) % 9][0]) / 2, (p[i % 9][1] + p[(i + 1) % 9][1]) / 2];
+    ctx.beginPath(); ctx.moveTo(...mid(8)); p.forEach((q, i) => ctx.quadraticCurveTo(q[0], q[1], ...mid(i))); ctx.fillStyle = c; ctx.fill();
+  });
+}
+function drawFlame(f, k) {
+  const p = path(f, () => 0, 12), big = f.tier ? 1.25 : 1;
+  placed(p.o, p.d + 60, () => {
+    const n = 12;
+    ctx.globalAlpha = Math.min(1, k * 5) * Math.min(1, (1 - k) * 4);   // acende e apaga
+    // uma cor por vez, da de fora para a de dentro: as labaredas se juntam num jato só
+    for (let c = 0; c < BLAZE.length; c++) for (let i = 0; i < n; i++) {
+      const t = (i / n + k * 1.6) % 1, [x, y] = p.at(t), s = (0.24 + t * 0.9) * big * (c && t > 0.8 ? 1 - (t - 0.8) * c * 1.4 : 1), w = Math.sin(i * 2.6 + k * 14) * 6 * t;
+      ctx.save(); ctx.translate(x + w * 0.4, y + w * 0.7 - t * 3); ctx.rotate(i * 1.9 + k * 3); ctx.scale(s, s); flameFigure(i % 4, c)(0, 0); ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  });
+}
+
+const ART = { flame: drawFlame, arrow: drawArrow, rock: drawRock, ball: drawBall, tracer: drawTracer, smoke: drawSmoke, dust: drawDust };
 // true = era um tiro e já foi desenhado
 export function drawShot(f, k) { const fn = ART[f.kind]; if (fn) fn(f, k); return !!fn; }
