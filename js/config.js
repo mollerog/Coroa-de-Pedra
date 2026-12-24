@@ -931,7 +931,7 @@ export const YIELD = { chance: 0.5, left: 1 / 3, odds: 2, radius: 8, wait: 90, l
 // Bandido recrutado: os mesmos números do guardião, andando na velocidade de corrida dele. Não se treina, e `outlaw` o deixa
 // fora das pesquisas do Ferreiro
 for (const [t, { run, ...o }] of Object.entries(OUTLAWS)) {
-  UNITS['ex_' + t] = { ...o, spd: run, cost: { gold: t === 'brute' ? 80 : 40 }, time: 0, outlaw: t, strong: 'Bandido recrutado: não recebe melhorias do Ferreiro' };
+  UNITS['ex_' + t] = { ...o, spd: run, cost: { gold: t === 'brute' ? 120 : 40 }, time: 0, outlaw: t, strong: 'Bandido recrutado: não recebe melhorias do Ferreiro' };
 }
 
 // Atalho: definição de qualquer unidade, construção, animal ou bandido pelo tipo

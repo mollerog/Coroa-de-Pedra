@@ -45,7 +45,7 @@ Ligadas pela caixa **Relíquias** em Nova partida (vem marcada). Não há relíq
 
 - Metade dos bandos de bandidos é do tipo que se rende. Só se descobre na hora. No terreno Justo os dois acampamentos do par dão no mesmo; no Livre cada um sorteia o seu. Animais nunca se rendem.
 - Acontece com cerca de 1/3 do bando vivo (2 ou 3) e pelo menos 2 soldados de um time para cada um deles, a até 8 casas. O baú já pode ser aberto.
-- Uma bandeira branca marca cada rendido. Toque nele (ou no baú) para decidir: **Recrutar** (40 de ouro cada, Brutamontes 80), **Só este** ou **Mandar embora** (de graça). Em 90 s sem decisão, vão embora.
+- Uma bandeira branca marca cada rendido. Toque nele (ou no baú) para decidir: **Recrutar** (40 de ouro cada, Brutamontes 120), **Só este** ou **Mandar embora** (de graça). Em 90 s sem decisão, vão embora.
 - Recrutado ocupa 1 de população, fica com a vida que tinha e os números da tabela, andando na velocidade de corrida dele. Não recebe Forja, Flechas nem Cota e não pode ser treinado. Uma peça da roupa passa para a cor do time.
 - A IA recruta os que cabem no ouro e na população dela e manda o resto embora.
 
