@@ -41,6 +41,30 @@ test('mapa: mesmos baús para o mesmo código, espelhados, guardiões iguais, co
   expect(new Set(a.c.filter(c => c.relic).map(c => c.relic)).size).toBe(3);
 });
 
+test('terreno Livre: baús sorteados para cada lado, sem espelho, com caminhada parecida e guardiões próprios', async ({ jogo }) => {
+  await ligar(jogo);
+  let diferentes = 0, pares = 0;
+  for (const semente of [5, 105, 205, 305]) {
+    await comecar(jogo, { semente, terreno: 'free' });
+    const r = await jogo.evaluate(async () => {
+      const G = window.game.G, { findPath } = await import('/js/pathfinding.js'), N = G.map.size, u = [0, 1].map(t => G.units.find(o => o.team === t));
+      const anda = (o, c) => { let x = o.x, y = o.y, d = 0; for (const [a, b] of findPath(o.x, o.y, c)) { d += Math.hypot(a - x, b - y); x = a; y = b; } return d; };
+      const c = G.relics.chests.map((c, i) => ({ x: c.x, y: c.y, s: c.size, rare: c.rare, anda: anda(u[i % 2], c), g: G.guards.filter(g => g.guard === c.id).map(g => g.type).sort().join() }));
+      return { fair: G.map.fair, n: N, c };
+    });
+    expect(r.fair).toBe(false);
+    expect(r.c.length).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < r.c.length; i += 2) {
+      const [p, q] = [r.c[i], r.c[i + 1]];
+      expect(Math.hypot(r.n - p.s - p.x - q.x, r.n - p.s - p.y - q.y)).toBeGreaterThanOrEqual(2);
+      expect(p.g).not.toBe(''); expect(q.g).not.toBe('');
+      if (!p.rare) expect(Math.max(p.anda, q.anda) / Math.min(p.anda, q.anda)).toBeLessThan(1.8);
+      pares++; if (p.g !== q.g) diferentes++;
+    }
+  }
+  expect(diferentes).toBeGreaterThan(pares / 3);
+});
+
 test('desligado em Nova partida: sem baús nem guardiões', async ({ jogo }) => {
   await jogo.evaluate(() => localStorage.setItem('cp_relics', '0'));
   await comecar(jogo, { semente: 5 });

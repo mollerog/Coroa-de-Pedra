@@ -71,7 +71,7 @@ const targetOf = body => Math.min(Math.ceil(body.size / FISH.perFish), Math.ceil
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fishIn = (w, body) => G.resources.reduce((n, r) => n + (r.type === 'fish' && w.label[tileIndex(r.x, r.y)] === body.id ? 1 : 0), 0);
 
-// Começo da partida: cardumes em pares espelhados (giro de meia volta), como o resto dos recursos
+// Começo da partida: no Justo, cardumes em pares espelhados (giro de meia volta), como o resto dos recursos; no Livre, soltos
 export function initFish() {
   G.fishOn = true; G.fishT = null;
   const w = waterBodies(), N = MAP_SIZE;
@@ -84,6 +84,7 @@ export function initFish() {
       const x = i % N, y = (i - x) / N;
       if (!fishSpot(w, x, y)) continue;
       addResource('fish', x, y); have++;
+      if (G.map && !G.map.fair) continue;
       const mx = N - 1 - x, my = N - 1 - y;
       if ((mx !== x || my !== y) && have < want && fishSpot(w, mx, my)) { addResource('fish', mx, my); have++; }
     }

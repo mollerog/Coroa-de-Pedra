@@ -65,7 +65,8 @@ function distToBase(x, y) {
 
 // Versão do gerador: muda quando a mesma semente passa a gerar outro mapa
 // (os mapas salvos guardam a versão e avisam quando ela é antiga).
-export const MAP_GEN = 2;
+// O Justo segue na 2; o Livre passou à 3 quando deixou de espelhar os recursos.
+export const mapGen = fair => fair ? 2 : 3;
 
 // Tipos de mapa. Lagos é o mapa de sempre (mesma semente, mesmo mapa): não
 // mexa nos números dele. Os outros só mudam a receita (água, mata).
@@ -120,9 +121,10 @@ export const DEFAULT_TYPE = 'lakes';
 
 // O mesmo grupo em (x, y) e no ponto espelhado (giro de meia volta no
 // centro): cada casa só entra se a espelhada também puder, então os dois
-// lados ficam iguais casa por casa, mesmo no terreno Livre.
+// lados ficam iguais casa por casa. No terreno Livre, cada lado é sorteado (placeApart).
 let KEEPOUT = null;   // casas junto das pontes do Rio: sem recurso nem árvore (null nos outros tipos)
 function placePair(rnd, type, cx, cy, count) {
+  if (!G.map.fair) return placeApart(rnd, type, cx, cy, count);
   const spots = [];
   for (let y = cy - 4; y <= cy + 4; y++) for (let x = cx - 4; x <= cx + 4; x++)
     if (inBounds(x, y)) spots.push([x, y, Math.hypot(x - cx, y - cy) + rnd() * 1.2]);
@@ -137,6 +139,94 @@ function placePair(rnd, type, cx, cy, count) {
     addResource(type, x, y); addResource(type, mx, my);
     placed++;
   }
+}
+
+// ---------- Livre: nada em par, mas parecido para os dois ----------
+// Cada lado sorteia o próprio lugar, com a mesma quantidade e distâncias A PÉ parecidas. Perto da Base: a distância
+// pedida, em qualquer direção. No resto: qualquer lugar da metade de cada um. `apart.failed` = um grupo não coube.
+const LOOSE = { wood: 1.25, walk: 1.2, woodR: 18 };   // diferença máxima aceita entre os lados (evenEnough)
+let apart = null;
+const keeps = () => [PLAYER_KEEP, ENEMY_KEEP].map(k => [k[0] + 2, k[1] + 2]);
+function walkFrom([kx, ky]) {   // casas a pé, sem diagonal, desde a Base (−1 = não chega)
+  const d = new Int32Array(N * N).fill(-1), q = [];
+  const visit = (x, y, v) => { if (inBounds(x, y) && !G.blocked[tileIndex(x, y)] && d[tileIndex(x, y)] < 0) { d[tileIndex(x, y)] = v; q.push(x, y); } };
+  for (let i = -1; i <= 4; i++) for (const [x, y] of [[i, -1], [i, 4], [-1, i], [4, i]]) visit(kx - 2 + x, ky - 2 + y, 0);
+  for (let h = 0; h < q.length; h += 2) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) visit(q[h] + dx, q[h + 1] + dy, d[tileIndex(q[h], q[h + 1])] + 1);
+  return d;
+}
+// As `count` casas livres mais juntas em volta de (cx, cy); null se não couber um grupo junto (`spread` casas)
+function groupAt(rnd, cx, cy, count, side, spread = 3.6) {
+  const K = keeps()[side], out = [];
+  for (let y = cy - 4; y <= cy + 4; y++) for (let x = cx - 4; x <= cx + 4; x++) {
+    if (!inBounds(x, y)) continue;
+    const i = tileIndex(x, y), sx = side ? K[0] - 1 - x : x - K[0], sy = side ? K[1] - 1 - y : y - K[1];
+    if (G.blocked[i] || G.objectAt[i] || G.tile[i] === 1 || (KEEPOUT && KEEPOUT[i]) || apart.walk[side][i] < 0 || distToBase(x, y) < 5.1) continue;
+    if (sx >= 0 && sy >= -2 && Math.hypot(sx, sy) < 6) continue;   // frente da Base: é onde nascem os aldeões e o Explorador
+    out.push([x, y, Math.hypot(x - cx, y - cy) + rnd() * 1.2]);
+  }
+  out.sort((a, b) => a[2] - b[2]);
+  return out.length >= count && out[count - 1][2] <= spread ? out.slice(0, count) : null;
+}
+function placeApart(rnd, type, cx, cy, count) {
+  if (count < 1 || apart.failed) return;
+  if (!apart.walk) apart.walk = keeps().map(walkFrom);
+  const K = keeps(), d0 = Math.hypot(cx - K[0][0], cy - K[0][1]), near = d0 < 16, isles = MAP_TYPES[G.map.type].isles;
+  let ref = null;
+  for (const side of [0, 1]) {
+    // Ilhas: o ponto do desenho está na ilha da Base ou numa sem dono?
+    const [px, py] = side ? [N - 1 - cx, N - 1 - cy] : [cx, cy], home = isles && nearby(px, py, 3, i => apart.walk[side][i] >= 0);
+    let ok = null;
+    for (let t = 0; t < 4000 && !ok; t++) {
+      const slack = 1 + t / 1500;
+      let x, y;
+      if (near) {
+        const a = rnd() * Math.PI * 2, d = d0 * (0.94 + rnd() * 0.12);
+        x = Math.round(K[side][0] + Math.cos(a) * d); y = Math.round(K[side][1] + Math.sin(a) * d);
+      } else if (isles) {   // Ilhas: na mesma ilha do desenho, em volta do ponto dele
+        const j = () => Math.round((rnd() * 2 - 1) * Math.min(6, 2 + t / 100));
+        x = px + j(); y = py + j();
+      } else { x = Math.floor(rnd() * N); y = Math.floor(rnd() * N); }
+      if (x < 2 || y < 2 || x > N - 3 || y > N - 3) continue;
+      const own = apart.walk[side][tileIndex(x, y)], foe = apart.walk[1 - side][tileIndex(x, y)];
+      if (near ? own < 0 || own > d0 * 1.6 * slack : !isles && (own < 20 || own > foe)) continue;
+      if (apart.groups.some(g => Math.hypot(g[0] - x, g[1] - y) < (near ? 5 : isles ? 2 : g[2] === type ? 9 : 6) / slack)) continue;
+      if (!near && !isles && ref && (Math.abs(own - ref[0]) > ref[0] * 0.1 * slack || Math.abs(foe - ref[1]) > ref[1] * 0.15 * slack)) continue;
+      ok = isles && !near ? looseGroup(rnd, x, y, count, i => apart.walk[side][i] >= 0 === home) : groupAt(rnd, x, y, count, side);
+      if (ok) { apart.groups.push([x, y, type]); ref = ref || [own, foe]; }
+    }
+    if (!ok) { apart.failed = true; return; }
+    for (const [x, y] of ok) addResource(type, x, y);
+  }
+}
+function nearby(cx, cy, r, test) {
+  for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (inBounds(x, y) && test(tileIndex(x, y))) return true;
+  return false;
+}
+// Lugar aonde não se chega a pé (ilha sem dono, clareira escondida): só vale caber
+function looseGroup(rnd, cx, cy, count, also = () => true) {
+  const out = [];
+  for (let y = cy - 4; y <= cy + 4; y++) for (let x = cx - 4; x <= cx + 4; x++)
+    if (inBounds(x, y) && !G.blocked[tileIndex(x, y)] && !G.objectAt[tileIndex(x, y)] && G.tile[tileIndex(x, y)] !== 1 && distToBase(x, y) >= 5.1 && also(tileIndex(x, y))) out.push([x, y, Math.hypot(x - cx, y - cy) + rnd() * 1.2]);
+  out.sort((a, b) => a[2] - b[2]);
+  return out.length >= count ? out.slice(0, count) : null;
+}
+// Livre: recusa o mapa que saiu muito melhor para um lado (madeira perto da Base, caminho até ouro, frutas e pedra)
+const ratio = (a, b) => Math.max(a, b) / Math.max(1, Math.min(a, b));
+// `coming` = árvores que ainda vão entrar perto de cada Base (conferir cedo poupa montar o resto de um mapa ruim)
+const evenWood = (coming = 0) => ratio(...keeps().map(k => coming + G.resources.filter(r => r.type === 'tree' && Math.hypot(r.x + 0.5 - k[0], r.y + 0.5 - k[1]) < LOOSE.woodR).length)) <= LOOSE.wood;
+function evenEnough() {
+  if (!evenWood()) return false;
+  const K = keeps();
+  if (MAP_TYPES[G.map.type].isles) return true;   // o resto da ilha já sai com a mesma quantidade
+  const walk = K.map(walkFrom);   // de novo: agora com as árvores e os recursos no lugar
+  return ['gold', 'berry', 'stone'].every(type => ratio(...walk.map(d => {
+    const far = G.resources.filter(r => r.type === type).map(r => {
+      const around = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => inBounds(r.x + a, r.y + b)).map(([a, b]) => d[tileIndex(r.x + a, r.y + b)]).filter(v => v >= 0);
+      return around.length ? Math.min(...around) : 3 * N;
+    }).sort((a, b) => a - b);
+    const mine = far.slice(0, far.length >> 1);   // a metade mais perto: a que esse lado vai colher
+    return mine.reduce((sum, v) => sum + v, 0) / mine.length;
+  })) <= LOOSE.walk);
 }
 
 // Jazidas de pedra: 4 blocos atrás de cada Base (do lado oposto ao ouro) e,
@@ -398,8 +488,9 @@ function carveWoods(rnd, s, fair, W) {
 }
 
 // Clareiras escondidas: ouro no meio da mata, sem ligação com nenhuma passagem (`wall` casas de árvore em volta, ou mais);
-// só se chega cortando. Sempre em pares girados, também no Livre. Devolve os centros de um lado.
-function hideGlades(rnd, open, H) {
+// só se chega cortando. No Justo, em pares girados (devolve os centros de um lado); no Livre, uma de cada lado, sorteada
+// à parte, a uma distância parecida da Base (devolve todas).
+function hideGlades(rnd, open, H, fair) {
   const R = Math.ceil(H.r + H.wall) + 1, spots = [], done = [];
   const fits = (cx, cy) => {
     if (distToBase(cx, cy) < H.base) return false;
@@ -409,15 +500,24 @@ function hideGlades(rnd, open, H) {
     }
     return true;
   };
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(x, y) && fits(N - 1 - x, N - 1 - y)) spots.push([x, y, rnd()]);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(x, y) && (!fair || fits(N - 1 - x, N - 1 - y))) spots.push([x, y, rnd()]);
   spots.sort((a, b) => a[2] - b[2]);
-  for (const [x, y] of spots) {
+  if (!fair) {
+    const K = keeps(), away = (p, k) => Math.hypot(p[0] - K[k][0], p[1] - K[k][1]), side = p => away(p, 0) <= away(p, 1) ? 0 : 1;
+    const clear = (p, ...more) => [...done, ...more].every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) >= H.gap);
+    for (const a of spots) {
+      if (done.length >= 2 * H.pairs[N]) break;
+      if (side(a) || !clear(a)) continue;
+      const b = spots.find(p => side(p) && Math.abs(away(p, 1) - away(a, 0)) <= away(a, 0) * 0.15 && clear(p, a));
+      if (b) done.push(a, b);
+    }
+  } else for (const [x, y] of spots) {
     if (done.length >= H.pairs[N]) break;
     if (Math.hypot(2 * x - N + 1, 2 * y - N + 1) < H.gap || done.some(([a, b]) => Math.min(Math.hypot(a - x, b - y), Math.hypot(N - 1 - a - x, N - 1 - b - y)) < H.gap)) continue;
     done.push([x, y]);
   }
   for (const [cx, cy] of done) for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++)
-    if (Math.hypot(x - cx, y - cy) <= H.r) open[tileIndex(x, y)] = open[tileIndex(N - 1 - x, N - 1 - y)] = 1;
+    if (Math.hypot(x - cx, y - cy) <= H.r) { open[tileIndex(x, y)] = 1; if (fair) open[tileIndex(N - 1 - x, N - 1 - y)] = 1; }
   return done;
 }
 
@@ -674,17 +774,18 @@ function fillSmallGrass(min) {
 // Tenta gerar um mapa. Devolve false se os dois castelos ficaram
 // sem caminho entre si (aí o main.js tenta outra semente).
 // fair = terreno Justo: água e matas da metade do Vermelho são o espelho
-// das da metade do Azul. Sem ele (Livre), o terreno sai todo do acaso.
+// das da metade do Azul, e todo recurso sai em par. Sem ele (Livre), cada lado sai do
+// acaso, e devolve false também se um lado ficou bem melhor que o outro (evenEnough).
 export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_TYPE) {
   const T = MAP_TYPES[type] || MAP_TYPES[DEFAULT_TYPE];
   const rnd = seededRandom(seed);
   setGame(newGameState(level));
-  G.map = { seed, size: N, fair, gen: MAP_GEN, type: T === MAP_TYPES.lakes ? 'lakes' : type };
+  G.map = { seed, size: N, fair, gen: mapGen(fair), type: T === MAP_TYPES.lakes ? 'lakes' : type };
   const { s, near } = layout();
   // casa "dona" do sorteio: no Justo, a metade do Vermelho copia a do Azul
   const src = (x, y) => !fair || x + y < N - 1 || (x + y === N - 1 && x <= y) ? [x, y] : [N - 1 - x, N - 1 - y];
 
-  KEEPOUT = null;
+  KEEPOUT = null; apart = { walk: null, groups: [], failed: false };
   const waterNoise = makeNoise(rnd, T.waterGrid * s);
   const forestNoise = makeNoise(rnd, T.forestGrid * s);
   const shadeNoise = makeNoise(rnd, 14 * s);
@@ -705,7 +806,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     KEEPOUT = G.lane;
     hiddenRnd = seededRandom(seed + 7919);   // sorteio à parte: o resto do mapa sai igual com ou sem elas
     const H = T.woods.hidden;
-    for (const [r, wall] of H.sizes) if (!hidden || !hidden.length) hidden = hideGlades(hiddenRnd, glades, { ...H, r, wall });   // mata apertada: uma menor
+    for (const [r, wall] of H.sizes) if (!hidden || !hidden.length) hidden = hideGlades(hiddenRnd, glades, { ...H, r, wall }, fair);   // mata apertada: uma menor
   }
   if (T.river) carveRiver(rnd, s, fair);
   if (T.relief) { carveRelief(rnd, s, fair, src, T.relief); if (!G.rel.some(v => v >= 4)) return false; }   // sem platô com rampa: próxima semente
@@ -851,7 +952,10 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   }
   if (T.minGrass) fillSmallGrass(T.minGrass);   // Deserto: cada mancha de grama tem no mínimo `minGrass` casas
   if (glades) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = tileIndex(x, y); if (!glades[i] && G.tile[i] !== 1) addResource('tree', x, y); }
-  if (hidden) for (const [x, y] of hidden) placePair(hiddenRnd, 'gold', x, y, T.woods.hidden.gold);
+  if (hidden) for (const [x, y] of hidden) {
+    if (fair) placePair(hiddenRnd, 'gold', x, y, T.woods.hidden.gold);
+    else for (const [gx, gy] of looseGroup(hiddenRnd, x, y, T.woods.hidden.gold) || []) addResource('gold', gx, gy);
+  }
   // Florestas + árvores soltas (no Justo, a árvore da casa espelhada vem junto)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const [sx, sy] = src(x, y);
@@ -873,7 +977,9 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   }
 
   // Perto do jogador e, espelhado, perto do inimigo (o mesmo para os dois: justo)
-  for (const [type, x0, y0, n] of T.near || [['berry', 13, 7, 6], ['gold', 6, 14, 5], ['tree', 15, 14, 16], ['tree', 3, 16, 8]])
+  const nearList = T.near || [['berry', 13, 7, 6], ['gold', 6, 14, 5], ['tree', 15, 14, 16], ['tree', 3, 16, 8]];
+  if (!fair && !evenWood(nearList.reduce((sum, [type, , , n]) => sum + (type === 'tree' ? n : 0), 0))) return false;
+  for (const [type, x0, y0, n] of nearList)
     placePair(rnd, type, x0 + near, y0 + near, n);
   // No meio do mapa: o desenho do mapa de 48 repetido em cada bloco de
   // 48x48, e cada bloco ganha o espelho do bloco oposto (os dois lados ficam
@@ -911,6 +1017,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     }
     if (!achou) return false;
   }
+  if (!fair && (apart.failed || !evenEnough())) return false;
 
   // Unidades iniciais: 3 aldeões e 1 Explorador para cada lado, o do
   // Vermelho no ponto espelhado (começo igual para os dois)

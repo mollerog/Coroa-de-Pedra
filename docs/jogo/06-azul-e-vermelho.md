@@ -1,6 +1,6 @@
 # 06 · Azul e Vermelho: o que muda entre os times
 
-**Resumo honesto:** o jogo **não tem facções**. Os dois times têm exatamente as mesmas unidades, construções, custos, números, pesquisas e eras, começam com os mesmos recursos (200 comida, 200 madeira, 100 ouro, 0 pedra), 3 aldeões e 1 Explorador, e o mapa é espelhado para que os dois tenham os mesmos recursos por perto. O que muda é **quem controla** cada lado e algumas regras que valem só para o jogador humano ou só para a IA. Está tudo listado abaixo.
+**Resumo honesto:** o jogo **não tem facções**. Os dois times têm exatamente as mesmas unidades, construções, custos, números, pesquisas e eras, começam com os mesmos recursos (200 comida, 200 madeira, 100 ouro, 0 pedra), 3 aldeões e 1 Explorador, e o mapa é espelhado no terreno Justo (no Livre, sorteado com equilíbrio) para que os dois tenham os mesmos recursos por perto. O que muda é **quem controla** cada lado e algumas regras que valem só para o jogador humano ou só para a IA. Está tudo listado abaixo.
 
 ## Identidade
 
