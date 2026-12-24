@@ -465,6 +465,7 @@ function drawEffects() {
 
 const BASE_BAR = [76, 87, 149, 126, 172];   // altura da barra da Base em cada era
 const HOME_BAR = { citadel: [131, 131, 131, 131, 179], mon_abund: [132, 132, 132, 132, 132], mon_guerra: [192, 192, 192, 192, 192], mon_saber: [212, 212, 212, 212, 212], fold: [64, 64, 68, 74, 88], corral: [104, 104, 104, 104, 104], beasthouse: [138, 138, 138, 138, 158], dock: [72, 72, 76, 84, 112], outpost: [82, 82, 86, 90, 98], chapel: [106, 106, 106, 108, 104], library: [88, 88, 88, 88, 100], temple: [116, 116, 116, 116, 142], tower: [92, 92, 96, 100, 124], stonetower: [94, 94, 94, 94, 98], watch: [108, 108, 110, 122, 122], blacksmith: [75, 75, 78, 79, 89], masonry: [78, 78, 78, 81, 90], siege: [99, 99, 99, 99, 106], barracks: [88, 88, 92, 95, 108], archery: [90, 90, 93, 95, 102], stable: [94, 94, 94, 95, 103], house: [56, 52, 56, 76, 84], store: [52, 52, 56, 58, 66], mill: [90, 90, 94, 92, 96], sawmill: [66, 66, 66, 60, 60], mine: [54, 54, 54, 54, 54], market: [82, 82, 88, 98, 102], deepmine: [72, 72, 72, 72, 72], deepquarry: [64, 64, 64, 64, 66] };   // estes também crescem com a era
+const barHeight = e => e.progress < 1 && !e.wall && !e.gate && !e.walkable ? siteBarH(e) : DEF[e.type].base ? BASE_BAR[(G.age ? G.age[e.team] : 1) - 1] : HOME_BAR[e.type] ? HOME_BAR[e.type][(e.era || (G.age ? G.age[e.team] : 1)) - 1] : e.walkable ? 22 : e.gate ? 58 : e.wall ? 48 : DEF[e.type].barH || e.size * 24;
 function drawHealthBars(list) {
   const z = cam.zoom;
   for (const [, e] of list) {
@@ -484,7 +485,7 @@ function drawHealthBars(list) {
     //  pronto   -> verde só se estiver danificado; amarela se estiver treinando
     if (e.kind === 'b') {
       const [x, y] = worldToScreen(e.x + e.size / 2, e.y + e.size / 2);
-      const h = (e.progress < 1 && !e.wall && !e.gate && !e.walkable ? siteBarH(e) : DEF[e.type].base ? BASE_BAR[(G.age ? G.age[e.team] : 1) - 1] : HOME_BAR[e.type] ? HOME_BAR[e.type][(e.era || (G.age ? G.age[e.team] : 1)) - 1] : e.walkable ? 22 : e.gate ? 58 : e.wall ? 48 : DEF[e.type].barH || e.size * 24) * z;
+      const h = barHeight(e) * z;
       if (e.progress < 1) bar(x, y - h, 44 * z, e.progress, '#e7b53c');
       else {
         let row = 0;
@@ -498,7 +499,7 @@ function drawHealthBars(list) {
   clearLift();
 }
 
-// Gente abrigada (só as suas; no Debug IAs, dos dois): "3/15" pequeno, no chão, na ponta da direita do lote (na da frente cobria quem sai), só com alguém dentro
+// Gente abrigada (só as suas; no Debug IAs, dos dois): "3/15" pequeno, no alto da construção, logo acima das barras (embaixo se misturava com a gente em volta), só com alguém dentro
 const FAR_COUNT = 0.45;   // mais longe que isso o número não dá para ler
 function drawInside(list) {
   const z = cam.zoom;
@@ -509,8 +510,8 @@ function drawInside(list) {
   for (const [, b] of list) {
     if (b.kind !== 'b' || b.ghost || (b.team && !G.spectate) || !insideOf(b).length) continue;
     liftFor(b);
-    const [x, y0] = worldToScreen(b.x + b.size, b.y + 0.5), text = `${insideOf(b).length}/${shelterCap(b)}`;
-    const y = y0 + 8, w = ctx.measureText(text).width + 8;
+    const [x, y0] = worldToScreen(b.x + b.size / 2, b.y + b.size / 2), text = `${insideOf(b).length}/${shelterCap(b)}`;
+    const y = y0 - barHeight(b) * z - 11, w = ctx.measureText(text).width + 8;
     ctx.globalAlpha = 0.72; ctx.fillStyle = '#17100a'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 7, w, 14, 4); ctx.fill();
     ctx.globalAlpha = 0.95; ctx.fillStyle = '#f3e6c8'; ctx.fillText(text, x, y + 0.5);
   }
