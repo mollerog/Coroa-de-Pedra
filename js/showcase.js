@@ -14,7 +14,7 @@
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
 import { WALL_AXES, WALL_STEP, G, cam, app, view, tileIndex } from './state.js';
-import { MAP_SIZE, OUTLAWS, RELICS, ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize } from './config.js';
+import { MAP_SIZE, OUTLAWS, RELICS, ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize, MERC } from './config.js';
 import { generateMap } from './map.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
 import { addAnimal } from './fauna.js';
@@ -34,7 +34,7 @@ import { oldSkin, setOldSkin } from './render/skin.js';
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
   'base', 'camp', 'house', 'house-b', 'house-c', 'farm', 'farm-b', 'farm-c', 'mill', 'mill-b', 'fold', 'sawmill', 'dock', 'store', 'store-b', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
-  'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
+  'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'tavern', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
 ];
 const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace(/-(stone|b|c)$/, '')].size;
@@ -174,6 +174,7 @@ const UNIDADES = [
   ['roper', [...cavalo, mira, tiro(1.8)]],
   ['crossbow', [...pe, mira, tiro(2.4)]],
   ['arquebus', [...pe, mira, tiro(2.8)]],
+  ['axeman', luta], ['slinger', [...pe, mira, tiro(1.5)]], ['paveser', [...pe, mira, tiro(2.4)]], ['greatsword', luta], ['blackknight', [...cavalo, ['atacando', TIRO]]],   // mercenários
   ...['raider', 'sneak', 'brute', 'deserter'].map(t => ['ex_' + t, luta]),   // bandidos recrutados
   ['ex_woodsman', [...pe, mira, tiro(1.4)]],
   ['ex_masked', [...pe, mira, tiro(2)]],
@@ -419,7 +420,7 @@ function montarChao() {
 function olharChao() { cam.zoom = view.w < 700 ? 0.5 : 0.66; cam.x = view.w < 700 ? -11 * 64 : 0; cam.y = C0 * 32; }
 
 // Era da unidade: a dela ou a do prédio que a treina, a que vier depois
-const eraDaUnidade = t => UNITS[t].outlaw ? 1 : UNITS[t].tamed ? UNITS[t].age : Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
+const eraDaUnidade = t => UNITS[t].outlaw ? 1 : UNITS[t].merc ? Math.min(...Object.entries(MERC.groups).filter(([, g]) => g.some(([m]) => m === t)).map(([e]) => +e)) : UNITS[t].tamed ? UNITS[t].age : Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
 // Câmera das seções de poses: no computador, os dois lados; no celular, o Azul (ou os animais vivos)
 function olharPoses() {
   const cel = view.w < 700, ys = G.showcaseLabels.map(l => (l.x + l.y) * 16), topo = Math.min(...ys);

@@ -377,7 +377,8 @@ function drawWardMark(u) {
 // 4 a 6 px na tela: vira um boneco de poucos retângulos, sem passo nem
 // era. Ainda se lê o tipo pela silhueta (lança, arco, cavalo, cerco), o
 // time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
-const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], templar: [3.5, -26, 1.8, 18, '#c9ced4'], warden: [3.5, -23, 3, 13, '#a97c4c'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], ambusher: [3.5, -21, 2, 13, '#7a4a22'], cleaver: [3.5, -29, 4.5, 17, '#8a6a45'], skirmisher: [-5, -28, 1.6, 20, '#c89c62'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'],
+const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], templar: [3.5, -26, 1.8, 18, '#c9ced4'], warden: [3.5, -23, 3, 13, '#a97c4c'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], skirmisher: [-5, -28, 1.6, 20, '#c89c62'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'], ambusher: [3.5, -21, 2, 13, '#7a4a22'], cleaver: [3.5, -29, 4.5, 17, '#8a6a45'], 
+  axeman: [3.5, -25, 3, 13, '#c6ccd3'], slinger: [3.5, -24, 1.8, 12, '#8a6a45'], paveser: [3.5, -21, 5, 17, '#e9e1cc'], greatsword: [3.5, -33, 2.2, 28, '#c9ced4'], blackknight: [3.5, -29, 3, 14, '#3b3f4a'],
   ex_raider: [3.5, -27, 3, 16, '#8a6a45'], ex_sneak: [3.5, -18, 2, 8, '#c9ced4'], ex_woodsman: [3.5, -21, 2, 13, '#7a4a22'], ex_brute: [3.5, -29, 4, 18, '#7a5a32'], ex_deserter: [3.5, -31, 1.8, 26, '#8a6a45'], ex_masked: [3.5, -21, 2, 13, '#5a3a1a'] };
 function drawUnitFar(u, color) {
   if (u.type === 'oxcart') {   // carro atrás, búfalo na frente
@@ -480,5 +481,5 @@ function wheel(x, y, r) {
 }
 
 // Pelagem no boneco de longe: a mesma ideia do desenho completo (HORSE_C em units-art.js)
-const COAT = { scout: '#c89c5e', cavalry: '#8a5a32', horsearcher: '#a8743f', lancer: '#4f3322', royalknight: '#e4ded2', roper: '#b9a37e' };
+const COAT = { scout: '#c89c5e', cavalry: '#8a5a32', horsearcher: '#a8743f', lancer: '#4f3322', royalknight: '#e4ded2', roper: '#b9a37e', blackknight: '#35302f' };
 export const chargeUp = u => { const c = UNITS[u.type].charge; return !!c && (u.chargeRun || 0) >= c.run && G.time - (u.lastStrike ?? -99) >= c.rest; };

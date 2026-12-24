@@ -24,7 +24,7 @@
 // =====================================================================
 import { villages } from './ia-aldeias.js';
 import { garrisonPower, garrisonsOf, hide, insideOf, release, sheltersOf } from './abrigo.js';
-import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING, BEAST, RELICS } from './config.js';
+import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING, BEAST, RELICS, MERC } from './config.js';
 import { isEasyPrey } from './fauna.js';
 import { angry, penCap, penCount, penFree, penOn, scares, startEnter, startTame, stopTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
 import { beastCount, heldBeast, isBeast } from './feras.js';
@@ -37,6 +37,7 @@ import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js'
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
 import { isMonument } from './monumento.js';
+import { hire, bandCount, bandLimit } from './mercenarios.js';
 import { updateIntel, aiKnows, aiSees, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
 import { tileVisible } from './fog.js';
 import { colony } from './ia-ilhas.js';
@@ -204,6 +205,8 @@ function think(team, dt) {
   naval(ctx, ME, pickBuilders, noAttack(d));
   colony(ME, ctx, d.naval && d.naval.settlers, !underAttack, ctx.villagers.length >= d.maxVillagers - 2);
   ctx.relicNeed = noAttack(d) ? 0 : relics(ctx, ai, ME, underAttack, type => build(type, pickBuilders(ctx.villagers, 1), ctx));   // tropa que ela quer ter em casa para buscar um baú
+  ai.mercRoom = 0;
+  if (d.mercs) mercenaries(ctx);
   villages(ctx, ai, ME, underAttack, noAttack(d));
   trainUnits(ctx, underAttack);
   scouting(ctx);
@@ -450,7 +453,7 @@ function manageBuildings(ctx) {
   const count = type => buildings.filter(b => b.type === type).length;
 
   // Casa quando faltar espaço de população
-  if (popCap(ME) - popUsed(ME) <= 2 && popCap(ME) < MAX_POP && !unfinished('house') && canAfford(BUILDINGS.house.cost, ME)) {
+  if (popCap(ME) - popUsed(ME) <= 2 + (AI.mercRoom || 0) && popCap(ME) < MAX_POP && !unfinished('house') && canAfford(BUILDINGS.house.cost, ME)) {
     build('house', pickBuilders(villagers, 1), ctx);
   }
   // Fazendas: quando as frutas perto da base estão acabando, faz fazendas
@@ -554,7 +557,8 @@ function economy(ctx) {
   const tusk = d.elephants ? TROOPS.warelephant.techs : [];   // evolução do elefante: basta ter 2
   // Templo: Devoção se já viu Sacerdote seu; depois Fervor
   const faith = d.priests ? [...(ai.sawPriest ? ['devotion', 'devotion2'] : []), 'fervor'] : [];
-  const list = easy ? ['plow'] : [...ECO_TECHS, ...tusk, ...faith, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(d.elite ? ELITE_TECHS : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups];
+  const list = easy ? ['plow'] : [...ECO_TECHS, ...tusk, ...faith, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(d.elite ? ELITE_TECHS : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups,
+    ...(d.mercs && ctx.army.some(u => u.band) ? ['veteran1', 'contract', ...(d.elite ? ['veteran2'] : [])] : [])];
   for (const t of list) {
     if (cityDone(ME, t) || cityBusy(ME, t)) continue;
     const info = CITY_TECHS[t];
@@ -766,6 +770,23 @@ function build(type, builders, ctx, at = ctx.center) {
   return true;
 }
 
+// Mercenários: com ouro sobrando (acima do que a próxima era pede) faz a Taverna e contrata o grupo da maior era; prefere o de 10
+function mercenaries(ctx) {
+  const { d, buildings, villagers } = ctx, age = Math.min(5, ageOf(ME));
+  if (age < 2) return;
+  const gold = AI.res.gold || 0, keep = 150 + (ctx.wantAge ? nextAge(ME)?.cost.gold || 0 : 0);
+  const tav = buildings.find(b => b.type === 'tavern');
+  if (!tav) {
+    // com muralha em obra, a Taverna espera ela fechar (ou a Era IV): antes disso tomava o lugar de casa e fazenda e deixava buraco
+    if (age < 4 && AI.wall && AI.wall.ring && AI.wall.ring.some(([x, y]) => inBounds(x, y) && !G.blocked[tileIndex(x, y)])) return;
+    if (villagers.length >= 10 && gold >= keep + MERC.price[age][5] && AI.res.wood >= BUILDINGS.tavern.cost.wood + 100) build('tavern', pickBuilders(villagers, 1), ctx);
+    return;
+  }
+  if (tav.progress < 1) return;
+  if (gold >= keep + MERC.price[age][5] && bandCount(ME) < bandLimit()) AI.mercRoom = 5;
+  for (const n of [10, 5]) if (gold >= keep + MERC.price[age][n]) { hire(tav, age, n); break; }
+}
+
 // Moinho: lugares onde uma Fazenda (2x2) encosta nele, também na diagonal; os alinhados primeiro (encaixam 8)
 const touchOffsets = [-2, 0, 2, -1, 1].flatMap(dx => [-2, 0, 2, -1, 1].map(dy => [dx, dy])).filter(([dx, dy]) => Math.max(Math.abs(dx), Math.abs(dy)) === 2);
 function millSpot() {
@@ -918,6 +939,8 @@ function trainUnits(ctx, underAttack) {
   if (!underAttack && monumentWanted(ctx) && ctx.homeArmy.length >= 8 && !canAfford(BUILDINGS[monumentType()].cost, ME)) return;
   // Juntando recursos para a próxima era: segura o treino depois de ter `ageGuard` soldados em casa
   if (ctx.wantAge && !underAttack && ctx.homeArmy.length >= d.ageGuard) return;
+  // Vai contratar mercenários: deixa vaga para o grupo de 5 (senão a tropa dela enche a população antes)
+  if (!underAttack && AI.mercRoom && popCap(ME) - popUsed(ME) <= AI.mercRoom) return;
   const wanted = counterPick(d);
   for (const b of buildings) {
     if (b.progress < 1 || b.queue.length >= 1 || !['barracks', 'archery', 'stable'].includes(b.type)) continue;

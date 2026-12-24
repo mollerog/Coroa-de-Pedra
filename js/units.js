@@ -622,6 +622,7 @@ function nextFoundation(u) {
 
 function finishBuilding(b) {
   if (isMonument(b)) announceMonument(b, 'done');
+  if (b.type === 'tavern') b.since = G.time;   // a espera dos mercenários conta daqui
   // Mina pronta: a jazida rende +50% (o que sobrou)
   // Só uma vez por jazida: derrubar e refazer a mina não dá o bônus de novo
   if (DEF[b.type].onOre) { const r = oreOf(b); if (r && !r.mineBoost) { r.amount = Math.round(r.amount * MINE.amount); r.mineBoost = 1; } }

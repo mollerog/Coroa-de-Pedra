@@ -19,7 +19,7 @@ import { siteBox, siteHeight } from './site-art.js';
 // Altura (px do mundo) da massa principal de cada construção e recuo do
 // contorno dela dentro do lote
 const MASS = {
-  house: [34, 0.24], store: [32, 0.22], outpost: [30, 0.2], library: [26, 0.2], barracks: [32, 0.25], archery: [32, 0.25], stable: [26, 0.3], corral: [16, 0.3], beasthouse: [26, 0.3], fold: [12, 0.3], blacksmith: [20, 0.2], masonry: [20, 0.2],
+  house: [34, 0.24], store: [32, 0.22], outpost: [30, 0.2], library: [26, 0.2], tavern: [32, 0.25], barracks: [32, 0.25], archery: [32, 0.25], stable: [26, 0.3], corral: [16, 0.3], beasthouse: [26, 0.3], fold: [12, 0.3], blacksmith: [20, 0.2], masonry: [20, 0.2],
   tower: [52, 0.16], stonetower: [60, 0.08], siege: [28, 0.25], chapel: [30, 0.2], temple: [62, 0.2], mine: [12, 0.1], market: [34, 0.3], mill: [58, 0.25], watch: [66, 0.24], sawmill: [28, 0.2], deepmine: [30, 0.15], deepquarry: [30, 0.15],
 };
 const BASE_MASS = [[26, 1.15], [34, 0.7], [42, 0.55], [40, 0.3], [48, 0.35]];   // por era

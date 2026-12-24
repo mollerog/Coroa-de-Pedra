@@ -72,7 +72,7 @@ export function fitTroops(team) {
 
 export function addUnit(type, x, y, team) {
   const d = DEF[type];
-  let hp = TROOPS[type] ? troopStats(team, type).hp : d.hp;   // nível da tropa (evolução)
+  let hp = troopStats(team, type)?.hp ?? d.hp;   // nível da tropa (evolução)
   if (d.ship) hp = shipStats(team, type).hp;   // navio: o nível vem das pesquisas da Doca
   if (d.elite && cityOn(team, 'elitearmor')) hp += Math.round(d.hp * ELITE.hp);   // Couraça de elite
   const u = {

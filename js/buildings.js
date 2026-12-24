@@ -22,6 +22,7 @@ import { hint } from './dicas.js';
 import { dockProblem, launchTile } from './pesca.js';
 import { upgradeShips } from './navio.js';
 import { penFree, spendMount, updateFold } from './domesticar.js';
+import { updateTavern } from './mercenarios.js';
 
 export const popOf = type => UNITS[type].pop ?? 1;   // vagas que a unidade ocupa (domesticado 0, Elefante de guerra 3)
 export const popUsed = (team = 0) => everyone().reduce((n, u) => u.team === team ? n + popOf(u.type) : n, 0);
@@ -50,6 +51,7 @@ export function updateBuilding(b, dt) {
   if (b.research) updateResearch(b, dt);
   if (DEF[b.type].aura) updateAura(b, dt);
   if (b.type === 'fold') updateFold(b, dt);
+  if (b.type === 'tavern') updateTavern(b, dt);
   // Avançando de era: o castelo não treina nada até terminar
   if (b.advancing) { updateAge(b, dt); return; }
   if (b.cityResearch) { updateCity(b, dt); if (DEF[b.type].base) return; }   // só a Base para de treinar; os outros prédios treinam junto
@@ -100,7 +102,7 @@ function updateAura(b, dt) {
 }
 
 // Ponto de reunião: tropa anda até lá; aldeão coleta se for recurso
-function sendToRally(u, rally) {
+export function sendToRally(u, rally) {
   const r = rally.target;
   if (r && !r.dead && u.type === 'villager' && (r.kind === 'r' || r.type === 'farm')) { startGather(u, r); return; }
   moveUnits([u], Math.floor(rally.x), Math.floor(rally.y));
@@ -785,7 +787,7 @@ function updateCity(b, dt) {
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
   if (r.tech === 'elitearmor') for (const u of everyone()) if (u.team === b.team && DEF[u.type].elite) { const v = Math.round(DEF[u.type].hp * ELITE.hp); u.maxHp += v; u.hp += v; }   // Couraça: vale também para as que já existem
   for (const [type, s] of Object.entries(SHIPS)) if (s.techs.includes(r.tech)) upgradeShips(b.team, type, s.tiers[s.techs.indexOf(r.tech)].hp);
-  if (Object.values(TROOPS).some(t => t.techs.includes(r.tech))) fitTroops(b.team);   // evolução: vale também para quem já existe
+  if (Object.values(TROOPS).some(t => t.techs.includes(r.tech)) || r.tech.startsWith('veteran')) fitTroops(b.team);   // evolução: vale também para quem já existe
   startNext(b);
   if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }
 }

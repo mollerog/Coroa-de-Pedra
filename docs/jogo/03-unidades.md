@@ -237,3 +237,28 @@ A regra no código é: Forja vale para todo corpo a corpo que não é aldeão ne
 ## Aparência por era
 
 A túnica fica na cor do time; a partir da Era III, as mangas também. A ferramenta do aldeão segue o que ele está fazendo (machado, picareta etc.) e muda com Machado duplo, Serra de arco e Mineração. A proteção dos militares muda com a era: couro → malha → placa → friso dourado. Pesquisas visíveis: Piqueiro (lança maior e flâmula), Arqueiro longo (arco maior), Cavaleiro pesado (placas no cavalo), Contrapeso (caixa na catapulta).
+
+## Mercenários (Taverna)
+
+Não se treinam e não recebem melhorias do Ferreiro. Cada era libera um grupo novo; os antigos continuam à venda.
+
+| Grupo | Composição de 10 (o de 5 leva 3 + 2) | 5 | 10 | Chega em |
+|---|---|---|---|---|
+| Era II | 6 Machadeiros + 4 Fundeiros | 400 ouro | 800 ouro | 25 s |
+| Era III | 6 Machadeiros + 4 Paveseiros | 600 | 1200 | 10 s |
+| Era IV | 6 Paveseiros + 4 Montantes | 800 | 1600 | 10 s |
+| Era V | 6 Montantes + 4 Cavaleiros negros | 1000 | 2000 | 10 s |
+
+| Mercenário | Vida | Dano | Alcance | Recarga | Especial |
+|---|---|---|---|---|---|
+| Machadeiro | 85 | 8 | 1 | 1,0 s | +6 em construção |
+| Fundeiro | 45 | 6 | 5 | 1,5 s | +3 contra Lanceiro |
+| Paveseiro | 80 | 10 | 5 | 2,4 s | leva metade do dano de tiro; +6 contra montado |
+| Montante | 120 | 14 | 1 | 1,5 s | fere com metade do dano quem está em volta; +4 contra Lanceiro |
+| Cavaleiro negro | 160 | 13 | 1 | 1,2 s | montado; +5 contra atiradores |
+
+- **Espera:** 5 mercenários ficam prontos 3 min depois da Taverna pronta (ou do último contrato); 10, depois de 6 min. Contrato rápido tira um terço.
+- **Limite de grupos vivos:** 2 no mapa pequeno, 3 no médio, 5 no grande.
+- **Liberar** (2 toques, na Taverna ou com mercenários selecionados): o grupo vai embora, sem devolver ouro, e abre a vaga. Não zera a espera.
+- **Veteranos I e II:** +15% e +30% de vida e dano, também para quem já está no mapa.
+- Cada mercenário ocupa 1 de população. Convertido por Sacerdote, sai da conta dos grupos.

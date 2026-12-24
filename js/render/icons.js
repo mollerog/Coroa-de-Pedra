@@ -84,7 +84,7 @@ function fromSprite(draw, zoom, bust = 0) {
 }
 
 // O mundo (0,0) fica no centro; estas posições caem perto do meio da tela grande
-const ON_FOOT = new Set(['villager', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'skirmisher', 'crossbow', 'arquebus', 'champion', 'healer', 'priest', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked']);
+const ON_FOOT = new Set(['villager', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'skirmisher', 'crossbow', 'arquebus', 'champion', 'healer', 'priest', 'axeman', 'slinger', 'paveser', 'greatsword', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked']);
 const unitIcon = (type, tier, fem) => fromSprite(() => drawUnit({
   id: 1, type, tier, fem, era: 3, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
   walking: false, working: false, hitFlash: 0, attackAnim: 0, carry: 0,
@@ -139,7 +139,7 @@ export function buildIcons(old = false) {
       return url;
     } });
   };
-  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'roper', 'skirmisher', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'ram', 'arquebus', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'fishboat']) put(t, () => unitIcon(t));
+  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'roper', 'skirmisher', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'ram', 'arquebus', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked', 'axeman', 'slinger', 'paveser', 'greatsword', 'blackknight', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'fishboat']) put(t, () => unitIcon(t));
   put('villagerf', () => unitIcon('villager', undefined, true));   // aldeã (painel da selecionada)
   for (const [t, { techs }] of Object.entries(TROOPS)) techs.forEach((_, k) => { put(t + '_' + (k + 1), () => unitIcon(t, k + 1)); });
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { put(k, () => unitIcon('galley', tier)); });
@@ -147,9 +147,9 @@ export function buildIcons(old = false) {
   ['fireship', 'heavyfire'].forEach((k, tier) => { put(k, () => unitIcon('fireship', tier)); });
   ['siegeship', 'cannonship'].forEach((k, tier) => { put(k, () => unitIcon('siegeship', tier)); });   // também são os ícones das pesquisas da Doca
   // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
-  const ICON_ERA = { corral: 3, beasthouse: 4, fold: 2, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
+  const ICON_ERA = { tavern: 3, corral: 3, beasthouse: 4, fold: 2, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
   for (let era = 1; era <= 5; era++) put('keep' + era, () => buildingIcon('keep', era));
-  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'watch', 'outpost', 'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'fold', 'blacksmith', 'masonry', 'library', 'mon_abund', 'mon_guerra', 'mon_saber', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'temple', 'stonetower', 'siege', 'mine', 'market', 'mill', 'sawmill', 'dock', 'deepmine', 'deepquarry', 'citadel', 'widegate', 'widestonegate']) put(t, () => buildingIcon(t, ICON_ERA[t]));
+  for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'watch', 'outpost', 'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'fold', 'blacksmith', 'tavern', 'masonry', 'library', 'mon_abund', 'mon_guerra', 'mon_saber', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'temple', 'stonetower', 'siege', 'mine', 'market', 'mill', 'sawmill', 'dock', 'deepmine', 'deepquarry', 'citadel', 'widegate', 'widestonegate']) put(t, () => buildingIcon(t, ICON_ERA[t]));
   put('wood', () => resourceIcon('tree', 1));     // árvore redonda
   put('stone', () => resourceIcon('stone', 1));   // bloco de pedreira (cinza-areia)
   for (const [name, paint] of Object.entries(old ? BASE_ICONS : { ...BASE_ICONS, ...ART_ICONS })) put(name, () => drawn(paint));

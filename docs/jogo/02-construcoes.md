@@ -146,6 +146,11 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Os bônus valem do time e ficam depois de pesquisados, mesmo se a Biblioteca cair. Tem fila de pesquisas própria (3), como os outros prédios.
 - A IA **não** constrói; ela pode destruí-la como qualquer prédio. Mini dica `library` quando uma fila de pesquisas está cheia na Era III e ainda não há Biblioteca.
 
+### Taverna (mercenários)
+- `tavern`, Era II, aba Militar, 150 madeira + 50 pedra, 30 s, 500 de vida, 3×3, máximo 1.
+- Vende grupos de mercenários por ouro (ver **Mercenários** em `03-unidades.md`). Pesquisas: Veteranos I (III) e II (V), Contrato rápido (IV).
+- A IA (Normal, Difícil e Debug) constrói e contrata quando tem ouro sobrando.
+
 ### Oficina de cantaria
 - Era III. **Não extrai nem recebe pedra**; só pesquisa melhorias para as estruturas de pedra: **Muralha, Portões de pedra (simples e largo), Torre e Balista**. Máximo **1** por jogador. Uma pesquisa por vez (Alvenaria e Argamassa não andam juntas).
 - Pesquisas: Alvenaria reforçada (3 níveis) e Argamassa rápida ([05-pesquisas.md](05-pesquisas.md)). A Base não ganha vida extra.

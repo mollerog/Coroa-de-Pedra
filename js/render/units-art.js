@@ -14,6 +14,7 @@ import { shade } from './palette.js';
 import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBear, drawBuffalo, drawCamel, drawCat, drawElephant, drawGoat, drawSheep, SIZE, WHITE } from './fauna-art.js';
 import { toolOf, drawHaul, chargeUp } from './sprites.js';
 import { drawRelic } from './relic-art.js';
+import { MERCS, PRETO } from './merc-art.js';
 
 export const OUT = '#2a1b13', SKIN = '#e6bb91', SKIN_DK = '#c48f66', HAIR = '#5a3a22';
 export const STEEL = '#c6ccd3', STEEL_DK = '#8b939c', EDGE = '#f3f6f8', MAIL = '#8d949c', WOOD = '#7a5432', WOOD_LT = '#a97c4c', LEATHER = '#6e4a2c', GOLD = '#e9b93a';
@@ -599,7 +600,7 @@ function carry(type, u, armF, armN) {
 }
 
 // ---------- cavalo ----------
-const HORSE = {
+export const HORSE = {
   reach: 3.6,
   hind: { x: -7.6, y: -13, foot: -0.6, up: 6.6, low: 7.2, w0: 2.9, w1: 1.2, w2: 0.9, toe: 0.7 },
   fore: { x: 6.4, y: -12.4, foot: 0.3, up: 6, low: 6.9, w0: 2.1, w1: 1.15, w2: 0.9, toe: 0.7 },
@@ -610,7 +611,7 @@ const HORSE = {
   ear: 'M-1.2-2.6C-1.6-4.4-1.2-5.8-.2-6.9C.8-5.6 1.2-4.2.8-2.6Z',
   tail: 'M-10.4-16.8C-13.4-17.4-15.4-14.4-15.4-10.8C-15.4-8-16.2-6-17.2-4.6C-14.4-4.4-12.4-6.4-11.8-9C-11.4-11.2-11.2-13-10-14.2Z',
 };
-const HORSE_C = {
+export const HORSE_C = {
   cavalry: { body: '#93602f', light: '#bd8549', belly: '#6d4522', leg: '#7a4e28', farLeg: '#4a2f1a', hoof: '#1d130d', mane: '#33211a' },       // castanho
   scout: { body: '#c89c5e', light: '#e4c088', belly: '#a27a45', leg: '#ad8450', farLeg: '#6d5230', hoof: '#2a1c12', mane: '#f0e2c0' },          // baio claro, crina branca
   horsearcher: { body: '#b5713a', light: '#dc9a5a', belly: '#8a5228', leg: '#9b5f30', farLeg: '#5f3a1e', hoof: '#21150e', mane: '#6d3a1c' },   // alazão
@@ -620,11 +621,11 @@ const HORSE_C = {
 };
 const CLOTH_LONG = 'M-8.6-18C-4-17.2 3-17.2 6.4-18.2C7.6-14 7.6-9 6.6-4.6C2.4-3.4-5-3.4-9.2-4.8C-10-9.4-9.6-14-8.6-18Z', CLOTH_SMALL = 'M-5.6-18.4C-2.6-17.6 1.6-17.4 4.6-18.4C5.2-16 5.2-13.6 4.8-11.4C1.6-10.4-3.4-10.6-6-11.6C-6.4-14-6.2-16.2-5.6-18.4Z';
 const CLOTH = 'M-6.6-18.4C-3-17.6 2-17.4 5.6-18.4C6.4-15 6.4-11.4 5.8-7.6C2-6.6-4.2-6.8-7.2-7.8C-7.6-11.6-7.4-15.2-6.6-18.4Z';
-function horseGait(u) {
+export function horseGait(u) {
   const t = G.time * 2.55 + u.id * 0.16, run = u.walking, ph = [0, 0.5, 0.1, 0.6];
   return { t, run, y: run ? -0.8 - Math.sin(t * TAU) * 1.2 : 0, tilt: run ? Math.cos(t * TAU) * 0.055 : 0, feet: ph.map((p, i) => run ? paw(t + p, 7, 4.4, 0.42) : [[0.9, -0.6, -0.6, 0.5][i], 0]) };
 }
-function horseLegs(g, C, far) {
+export function horseLegs(g, C, far) {
   for (const out of [OUT, null]) for (const i of far ? [0, 1] : [2, 3]) {
     const L = i % 2 ? HORSE.fore : HORSE.hind, o = far ? 1.7 : 0, [fx, fy] = g.feet[i];
     leg(L.x + o, L.y + g.y, L.x + o + L.foot + fx, fy - (far ? 1.1 : 0), i % 2 ? -1 : 1, L, far ? C.farLeg : C.leg, C.hoof, out);
@@ -1078,7 +1079,8 @@ export function drawPenned(type, team, i, sx, sy) {
   ctx.restore(); G.time = now;
 }
 
-export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, ambusher: drawAmbusher, cleaver: drawCleaver, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, roper: drawRider, royalknight: drawRider,
+const drawMercFig = (u, color) => MERCS[u.type](u, color);   // mercenários: desenho próprio (merc-art.js)
+export const FIGURES = { axeman: drawMercFig, slinger: drawMercFig, paveser: drawMercFig, greatsword: drawMercFig, blackknight: drawMercFig, villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider, ambusher: drawAmbusher, cleaver: drawCleaver, roper: drawRider,
   champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
 
@@ -1092,7 +1094,7 @@ const hauls = u => !!u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || 
 const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
-  const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard' || u.type === 'ram', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
+  const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type] || u.type === 'blackknight', cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard' || u.type === 'ram', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
   const f = { type: u.type, team: u.team, id: 0, fem: !!u.fem, tier: tierOf(u), walking: !!u.walking, working: !!kind || (cleric && !!u.working), state: u.state, gatherType: u.gatherType, carry: u.carry ? 1 : 0, carryType: u.carry ? u.carryType : null, hitFlash: u.hitFlash > 0 ? 1 : 0, attackAnim: 0, cooldown: 9 };
   let k = 0, T = 0;
   if (beast) {   // passo em 12 quadros; parado, tromba e orelha num vaivém de 16
@@ -1121,6 +1123,11 @@ function frameOf(u, era) {
 // caixa do quadro em px do mundo [esquerda, cima, direita, baixo]: cabe a arma na pose mais aberta
 function boxOf(f) {
   const hit = f.attackAnim > 0 || f.state === 'attack';
+  if (f.type === 'blackknight') return hit ? [36, 70, 42, 8] : [26, 56, 28, 8];
+  if (f.type === 'greatsword') return hit ? [44, 60, 46, 8] : [24, 44, 28, 8];
+  if (f.type === 'axeman') return hit ? [30, 46, 32, 8] : [20, 40, 22, 8];
+  if (f.type === 'slinger') return [28, 48, 34, 8];
+  if (f.type === 'paveser') return [20, 40, 36, 8];
   if (f.type === 'warelephant') return [36, 100, 56, 8];
   if (f.type === 'tameelephant') return [28, 48, 46, 8];
   if (FIGURES[f.type] === drawFera) return f.type.endsWith('bear') ? (hit ? [24, 44, 36, 6] : [20, 32, 26, 6]) : [30, 36, 32, 6];

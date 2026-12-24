@@ -23,6 +23,7 @@ import { drawBeastHouseArt, drawCorralArt, drawFoldArt } from './pens-art.js';
 import { drawCitadelArt, drawMonumentArt } from './grand-art.js';
 import { drawDamageArt, drawRuinArt, drawSiteArt } from './site-art.js';
 import { drawDockArt, drawOutpostArt } from './shore-art.js';
+import { drawTavernArt } from './tavern-art.js';
 import { drawChapelArt, drawLibraryArt, drawTempleArt } from './faith-art.js';
 import { drawTowerArt, drawBallistaArt, drawWatchArt } from './tower-art.js';
 import { drawBlacksmithArt, drawMasonryArt, drawSiegeArt } from './shop-art.js';
@@ -68,7 +69,7 @@ function drawBody(b) {
   // Pesquisa "Muralhas de pedra" em andamento: a pedra sobe em toda a madeira
   const rise = UPGRADE[b.type] && G.wallRise && G.wallRise[b.team];
   if (rise > 0) return drawUpgrade({ ...b, upgradeFrom: b.type, type: UPGRADE[b.type], progress: rise });
-  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, library: drawLibrary, tower: drawTower,
+  const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, library: drawLibrary, tavern: drawTavern, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel, temple: drawTemple,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, corral: drawCorral, beasthouse: drawBeastHouse, fold: drawFold, citadel: drawCitadel, mon_abund: drawMonAbund, mon_guerra: drawMonGuerra, mon_saber: drawMonSaber, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
@@ -110,7 +111,7 @@ export function buildingSig(b) {
   return sig;
 }
 
-const TALL = new Set(['house', 'store', 'mill', 'sawmill', 'deepmine', 'deepquarry', 'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'siege', 'tower', 'stonetower', 'watch', 'chapel', 'library', 'temple', 'outpost', 'fold', 'corral', 'beasthouse']);   // desenho mais alto que a folga comum
+const TALL = new Set(['house', 'store', 'mill', 'sawmill', 'deepmine', 'deepquarry', 'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'siege', 'tower', 'stonetower', 'watch', 'chapel', 'library', 'tavern', 'temple', 'outpost', 'fold', 'corral', 'beasthouse']);   // desenho mais alto que a folga comum
 // Desenho com cache (o normal no jogo); ícones e prévias usam drawBuilding
 export function drawBuildingCached(b) {
   if (b.type === 'farm' && style.cache && b.look !== 'caixas') return drawFarmCached(b);
@@ -560,6 +561,7 @@ function drawMasonryShop(b) {
 // Biblioteca (2x2, Era III+): salão comprido de janelas altas (vitral), lanterna de luz na cumeeira
 // (IV–V) e, no pátio, mesa de leitura com livros. III enxaimel e telha · IV pedra e ardósia · V pedra lavrada e dourado.
 const BOOK_RED = faces('#7a2f2f'), BOOK_BLUE = faces('#2f4f7a'), BOOK_PAGE = faces('#efe3c2');
+const drawTavern = b => drawTavernArt(b, Math.max(2, eraOf(b)));
 function drawLibrary(b) {
   if (b.look !== 'caixas') return drawLibraryArt(b, Math.max(3, eraOf(b)));
   const { x, y, team } = b, era = Math.max(3, eraOf(b));
