@@ -11,6 +11,7 @@ import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath } from './movement.js';
 import { isFighter, engage, teamSees } from './combat.js';
 import { unseen } from './feras.js';
+import { covered } from './guarda.js';
 import { sheltersOf, workOf, resumeWork } from './abrigo.js';
 
 const WORK = ['idle', 'gather', 'build', 'tame'];
@@ -19,7 +20,8 @@ const weak = s => s.type === 'scout' || s.type === 'villager';
 // Ordem sua vale mais: andando ou atacando porque você mandou, ou logo depois de uma ordem (`brave`), ele não foge
 const free = v => !v.dead && !v.boardId && !(v.brave > G.time) && (WORK.includes(v.state) || fightsAlone(v) || (v.state === 'attack' && v.hunting) || (aiTeam(v.team) && (v.state === 'move' || v.state === 'attack')));
 // Decisão de fugir num lugar só: vale para quem apanhou e para os colegas ao lado
-export const shouldFlee = (v, source) => !weak(source) && free(v);
+// (com um Guarda colado e pelo menos meia vida, confia nele e segue trabalhando)
+export const shouldFlee = (v, source) => !weak(source) && free(v) && !(covered(v) && v.hp >= v.maxHp / 2);
 
 export const obey = units => { for (const u of units) if (u.type === 'villager') u.brave = G.time + FLEE.brave; };
 

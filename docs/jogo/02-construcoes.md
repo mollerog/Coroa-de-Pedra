@@ -49,7 +49,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Base (`keep` no Azul, `camp` no Vermelho)
 - Prédio principal: **perder a Base é perder a partida**. Não pode ser derrubada pelo dono.
-- Treina **Aldeão** e **Explorador**, recebe recursos, dá 5 de população.
+- Treina **Aldeão**, **Explorador** e, da Era II em diante, **Guarda**, recebe recursos, dá 5 de população.
 - Avança de era e faz as pesquisas da cidade marcadas "Base" (Carrinho de mão, Carroça, Seteiras, Muralhas de pedra). Enquanto isso, não treina.
 - Muda de nome, vida e flechas a cada era (tabela em [04-eras.md](04-eras.md)): Acampamento (não atira) → Vila → Cidade → Fortaleza → Castelo.
 - Abriga 15 pessoas: até +3 flechas (ver Recuar e abrigos em [01-mecanicas.md](01-mecanicas.md)).

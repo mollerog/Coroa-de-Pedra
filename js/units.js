@@ -21,6 +21,7 @@ import { updateBoat } from './pesca.js';
 import { hunterJob, startHunt } from './fauna.js';
 import { updateRelicJob } from './reliquias.js';
 import { updateEscort } from './escolta.js';
+import { updateWard } from './guarda.js';
 import { updateConvert, priestThink, priestFlees, battleNear } from './conversao.js';
 import { updateShip } from './navio.js';
 import { updateTame, updateEnter } from './domesticar.js';
@@ -70,6 +71,8 @@ export function updateUnit(u, dt) {
   if (DEF[u.type].priest && priestFlees(u, dt)) return;   // corpo a corpo chegando: recua
 
   if ((u.guardOf || u.guardSpot) && updateEscort(u, dt)) return;   // Templário acompanhando o Monge
+
+  if (u.wardOf && updateWard(u, dt)) return;   // Guarda escoltando um aldeão
 
   switch (u.state) {
     case 'move':   updateMove(u, dt); break;

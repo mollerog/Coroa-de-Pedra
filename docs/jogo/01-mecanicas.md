@@ -127,6 +127,14 @@ mínimo 1
 - Dentro: não levam dano, não se curam e contam na população. Cada flecha a mais é igual à da construção. Um número pequeno ("7/15") aparece em cima só com gente dentro.
 - Construção derrubada ou destruída: todos saem vivos ao lado dela. Perder a Base continua sendo perder a partida.
 
+## Escolta de aldeões (`js/guarda.js`, números em `WARD`)
+
+- Com aldeões selecionados e algum Guarda vivo, aparece **Escolta**: cada toque manda 1 Guarda livre (o mais perto) para cada aldeão, começando por quem tem menos. Tocar de novo manda mais. **Liberar** devolve os Guardas à Base. O aldeão escoltado mostra um escudo pequeno.
+- O Guarda fica em volta do **lugar de trabalho** do aldeão (não o segue a cada entrega) e muda de lugar com ele. Aldeão abrigado: espera do lado de fora.
+- Defende **todos** os aldeões seus que trabalham por ali: ataca inimigo visto a até 6 casas e quem bate num deles, e larga o alvo quando se afasta 8 casas do lugar.
+- Até 6 casas de um aldeão seu: +3 de dano e 25% menos dano recebido. Aldeão com Guarda em serviço a até 2,5 casas leva **metade** do dano.
+- O aldeão morreu: passa para outro a até 10 casas (o que tiver menos escolta); sem nenhum, volta à Base. Ordem direta no Guarda encerra a escolta.
+
 ### Quem luta sozinho
 
 - A cada 0,5 s, tropa parada procura inimigo por perto e ataca; tropa que leva dano parada revida (conforme a postura).
@@ -138,11 +146,12 @@ mínimo 1
 - Sem caminho até o alvo por causa de muralha, a tropa ataca a peça de muralha ou portão que fica no caminho.
 - Na escolha de alvo, tropa tem preferência: o aldeão conta como se estivesse 3 casas mais longe.
 
-## Aldeão atacado (v0.121.0, `js/fuga.js`, números em `FLEE`)
+## Aldeão atacado (v0.123.0, `js/fuga.js`, números em `FLEE`)
 
 - **Golpe de tropa ou navio:** o aldeão larga o trabalho e corre para o abrigo mais perto (Base, Posto avançado ou Cidadela), mas não entra: entrar é com o Recuar ou o Abrigar. Colegas a até 3 casas fogem junto. Se o inimigo estiver entre ele e o abrigo, corre para outro abrigo ou para o lado contrário; já ao lado do abrigo, dá a volta nele.
 - **Volta sozinho** ao mesmo trabalho, com o que carregava, depois de 6 s sem inimigo de luta à vista a 7 casas dele e a 5 do lugar do trabalho.
 - **Explorador ou aldeão inimigo:** só quem apanhou se defende, e depois volta ao trabalho.
+- **Com um Guarda em serviço a menos de 2,5 casas**, ele segue trabalhando enquanto tiver pelo menos metade da vida; abaixo disso, foge. Os Guardas ficam segurando o lugar.
 - **Sua ordem vale mais:** quem você mandou andar ou atacar não foge, e quem acabou de receber uma ordem segue nela por 10 s.
 - Mordida de animal e flecha de construção não provocam fuga. A regra é a mesma para a IA, em todas as dificuldades.
 

@@ -81,3 +81,21 @@ test('Fuga vai no save e termina depois de carregar', async ({ jogo }) => {
   await avancar(jogo, 8);
   expect(await jogo.evaluate(() => window.game.G.units.filter(u => u.team === 0 && u.type === 'villager').map(u => [u.state, u.gatherType]))).toEqual([['gather', 'tree'], ['gather', 'tree'], ['gather', 'tree']]);
 });
+
+test('Com Guarda colado: segue trabalhando até meia vida; abaixo disso foge e o Guarda segura o lugar', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const W = await import('/js/guarda.js'), { C, E, v, inimigo } = __f;
+    const g = __f.g = E.addUnit('warden', Math.floor(v[0].x), Math.floor(v[0].y), 0); g.x = v[0].x + 0.5; g.y = v[0].y; W.sendWardens([v[0]]);
+    window.game.updateGame(0.1); __f.lugar = { ...v[0].wdWork };
+    const s = __f.s = inimigo('soldier'); s.hp = s.maxHp = 500;
+    v[1].x = v[2].x = v[0].x; v[1].y = v[2].y = v[0].y;
+    C.damage(v[0], 2, s); const cheio = v.map(u => u.state);
+    v[0].hp = v[0].maxHp * 0.4; C.damage(v[0], 1, s);
+    return { cheio, ferido: v.map(u => u.state) };
+  });
+  expect(r).toEqual({ cheio: ['gather', 'gather', 'gather'], ferido: ['flee', 'gather', 'gather'] });
+  await avancar(jogo, 4);
+  const f = await jogo.evaluate(() => { const { g, v, lugar } = __f; return { guarda: Math.hypot(g.x - lugar.x, g.y - lugar.y), aldeao: Math.hypot(v[0].x - lugar.x, v[0].y - lugar.y) }; });
+  expect(f.guarda).toBeLessThan(7); expect(f.aldeao).toBeGreaterThan(3);
+});
