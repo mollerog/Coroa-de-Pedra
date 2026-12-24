@@ -789,6 +789,9 @@ export const LIBRARY = { cut: [0, 0.15, 0.30], exchange: { sell: 80, buy: 90 } }
 // order: só entra quem você mandar (Recuar e Perigo passou não mexem). A flecha a mais da Balista é a da Torre, no ritmo da Torre
 export const SHELTER = { keep: { cap: 15, per: 5, max: 3 }, camp: { cap: 15, per: 5, max: 3 }, outpost: { cap: 10, per: 5, max: 2 }, citadel: { cap: 20, per: 5, max: 4 },
   tower: { cap: 3, per: 3, max: 1, order: true }, stonetower: { cap: 3, per: 3, max: 1, order: true } };
+// Aldeão atacado (js/fuga.js), em casas e segundos: mates = colegas que fogem junto; near = inimigo que ainda conta como perigo; work = o mesmo, em volta do trabalho;
+// close = perto assim, corre de novo; beside = já está ao lado do abrigo; run = quanto corre sem abrigo; calm = sem perigo, volta; brave = depois de uma ordem sua, não foge
+export const FLEE = { mates: 3, near: 7, work: 5, close: 4, beside: 3, run: 9, calm: 6, brave: 10, every: 0.5 };
 export const OUTPOST = { minOwnBase: 16, hp: 1.4, arrow: { rng: 6, dmg: 3, cd: 1.6 } };
 export const WATCH = { sight: [14, 16, 18], cooldown: 20, group: 2, every: 0.5 };
 export const SAW = { amount: 3, speed: [1, 1.15, 1.30], more: 1.25 };

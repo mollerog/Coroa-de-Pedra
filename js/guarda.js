@@ -55,6 +55,7 @@ function placeOf(v) {
     if (v.phase === 'drop' && v.wdWork) return v.wdWork;
     if (t && dist(mid(t), v) < WARD.near + 2) return v.wdWork = mid(t);
   } else if (v.state === 'build' && t && dist(mid(t), v) < WARD.near) return mid(t);
+  if (v.state === 'flee' && v.wdWork) return v.wdWork;   // fugiu: os Guardas seguram o lugar para onde ele volta
   if (v.state !== 'gather') v.wdWork = null;
   return { x: v.x, y: v.y, r: 0 };
 }
