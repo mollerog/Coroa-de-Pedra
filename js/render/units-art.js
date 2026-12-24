@@ -684,10 +684,11 @@ function drawEngine(u, color, era) {
 // Aríete: tronco pendurado por cordas dentro de uma cabana com rodas. Telhado: III couro cru, IV tábuas com cintas de ferro,
 // V chapas. Ponta: III e IV ferro liso, V cabeça de carneiro. O tronco recua antes do golpe (cooldown ≤ 1) e avança batendo.
 const SLOPE = 'M-20.5-13.4L13-13.4C13.6-18.6 14.8-23.4 17-28.4L-14.6-28.4C-17.4-23.6-19.4-18.6-20.5-13.4Z', GABLE = 'M12.4-14C13.2-19 14.6-23.8 17-28.8C19.6-25 21.6-20.6 22.6-16.4Z', MOUTH = 'M12.6-15L21-17L20.6-7.6L13-5.6Z';
+const RAM_SIZE = 1.7;   // cabem 6 soldados dentro (fase 5)
 function drawRam(u, color, era) {
   const turn = u.walking ? G.time * WHEEL : 0.3, jolt = u.walking ? Math.sin(turn * SPOKES) * 0.35 : 0, shot = u.attackAnim > 0, p = shot ? 1 - u.attackAnim / 0.3 : 0;
   const sw = shot ? lerp(-6, 7, Math.min(1, p * 2.2)) * (p > 0.6 ? lerp(1, 0.4, (p - 0.6) / 0.4) : 1) : u.state === 'attack' && u.cooldown <= 1 ? -6 : 0;   // balanço do tronco
-  ctx.scale(1.2, 1.2); ellipse(1, 0, 19, 5, 'rgba(0,0,0,.25)');
+  ctx.scale(RAM_SIZE, RAM_SIZE); ellipse(1, 0, 19, 5, 'rgba(0,0,0,.25)');
   wheel(-9.4, -6, 4.2, turn, true); wheel(15, -6, 4.2, turn, true);
   at(0, jolt, 0, () => {
     beam(-12, -9.4, 19, -9.4, 2, tint(WOOD_LT, 0.6)); beam(19.4, -9, 19.8, -16.4, 1.8, tint(WOOD_LT, 0.65)); beam(-14, -9, -14.6, -18, 1.8, tint(WOOD_LT, 0.65));
@@ -976,7 +977,7 @@ function boxOf(f) {
   if (f.type === 'tamesheep' || f.type === 'tamegoat') return [16, 28, 18, 5];
   if (f.type === 'oxcart') return [40, 40, 38, 6];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];
-  if (f.type === 'ram') return [36, 42, 52, 9];
+  if (f.type === 'ram') return [40, 54, 62, 12];
   if (f.type === 'lancer' || f.type === 'royalknight') return hit || f.charged ? [22, 46, 46, 6] : [20, 62, 20, 6];
   if (f.type === 'scout') return hit ? [22, 44, 34, 6] : [20, 50, 20, 6];
   if (f.type === 'horsearcher') return [20, 46, 26, 6];
