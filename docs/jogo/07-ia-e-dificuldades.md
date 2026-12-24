@@ -14,7 +14,7 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 - **Cidadela (v0.70.0):** só quem tem `elite` (Difícil 2, Fácil e Normal 0; Debug e Debug IAs 2). Guarda um lote 6×6 perto da Base assim que o Quartel existe (`AI.citadelLot`; no mapa 48 depois não cabe), constrói na Era IV depois de Campo (qualquer fase) e de Quartel e Estábulo prontos, com ouro ≥ 250 e pedra ≥ 300 (a pedra entra em `stoneShort`; o treino de tropas espera o ouro, nunca sob ataque), e treina Campeão e Cavaleiro real até `elite` de cada. Pesquisa Couraça de elite e Lâminas de elite.
 - **Monumento (v0.86.0):** só quem tem `elite` (Difícil e Debug). Guarda um lote 6×6 na Era IV (`AI.monLot`, depois do da Cidadela), constrói 1 na Era V com a Cidadela pronta, quando paga os 4 recursos (o treino espera se já tem ≥ 8 em casa e nunca sob ataque). Escolhe pelo perfil: Agressiva faz o da Guerra, as demais o da Abundância (o do Saber a IA não faz). Pesquisa as 3 melhorias em ordem, uma de cada vez, pela fila de pesquisas comum. Ataque: o Monumento do jogador é conhecido desde a fundação (aparece no minimapa) e a IA o prefere como alvo da incursão (−80 na distância). Medido: na prática a IA quase não chega à Era V em 40 min, então raramente aparece.
 - **Relíquias:** Normal busca as comuns do lado dela; Difícil busca todas. Ver [12-reliquias.md](12-reliquias.md).
-- **Achar lote da IA (v0.86.0):** `findBuildSpot` só escolhe lote alcançável a pé por um aldeão (antes, uma Casa podia ficar numa fundação sem caminho e parar a população).
+- **Achar lote da IA (v0.86.0):** `findBuildSpot` só escolhe lote alcançável a pé por um aldeão (antes, uma Casa podia ficar numa fundação sem caminho e parar a população). Também não constrói onde fecharia a saída de um prédio ou de uma unidade dela, em qualquer mapa.
 - Quartel com `barracksAt` aldeões; Campo de arqueiros com `barracksAt + 1` aldeões (Fácil: `+ 4`) e Quartel pronto; Estábulo depois (ou antes, se você estiver cheio de arqueiros e ela reage); Ferreiro (só se `maxTech` > 0); 2º Quartel com `secondBarracksAt` aldeões; Capela e Oficina de cerco quando a era e a dificuldade permitem.
 - Faz Depósito longe quando o recurso perto acaba, Mina em jazida, Poço de ouro quando o ouro do mapa perto fica abaixo de 1200, Pedreira profunda quando falta pedra e a do mapa perto tem menos de 400, e Mercado (menos no Fácil). No Mercado vende o que sobra por ouro, compra comida e compra pedra quando falta.
 - Guardando para a próxima era, só gasta o que passar de 250 acima do custo (senão, 60).
@@ -22,6 +22,7 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 - Caça (Normal e Difícil): marca 1 (Normal) ou 2 (Difícil) aldeões como Caçador quando vê presa pacífica a menos de 34 casas da Base e tem 8+ aldeões (`economy` em `enemy.js`); Fácil não caça. Detalhes em [10-caca.md](10-caca.md).
 - Moinho (Normal e Difícil, Era II, com 3 ou mais Fazendas): põe onde encosta em mais Fazendas dele (mínimo 2) e depois as Fazendas novas vão coladas nele. Só o Difícil faz Mó de pedra e Moinho de vento. O Fácil não usa Moinho.
 - Manda aldeões para a pedra (15%) só quando falta pedra para a próxima era, a Capela ou a Poço de ouro.
+- **Torres (`towers`, `ballista`):** Fácil nenhuma, Normal até 2 Torres, Difícil e Debug até 3 Torres e 1 Balista (Era IV). Uma obra por vez, com 45 s entre elas (`AI_TOWER`), primeiro perto da Base e depois perto das minas e depósitos onde os aldeões dela trabalham. Começa na Era II se viu inimigo por perto nos últimos 5 minutos; sem perigo, só na Era III. Torre derrubada é refeita. No Debug IAs a quantidade vem do jeito de jogar (`AI_STYLES`).
 - Conserta prédio com menos de 90% de vida, 1 aldeão por prédio, 10 s depois do último dano, se tiver pelo menos 40 de madeira.
 
 ## Mar (só nos mapas de Mar, `js/ia-naval.js`)
@@ -65,7 +66,7 @@ Nunca passa de `maxAge` e não avança sob ataque.
 
 A IA só evolui uma tropa se tiver 3 ou mais dela vivas, e segue guardando para a próxima era antes de gastar com isso.
 
-A IA só faz a **Oficina de cantaria** no Debug IAs (onde ela faz torres), na Era III, depois da Capela e já com uma Torre/Balista e pedra de sobra. Pesquisa Alvenaria reforçada até o nível 1 (Normal) ou 2 (Difícil) e, no Difícil, a Argamassa rápida.
+A IA só faz a **Oficina de cantaria** no Difícil (`towerTech`; no Debug IAs, qualquer lado), na Era III, depois da Capela e já com uma Torre/Balista e pedra de sobra. Pesquisa Alvenaria reforçada até o nível 1 (Normal) ou 2 (Difícil) e, no Difícil, a Argamassa rápida.
 
 A IA **não** constrói a Biblioteca (nem pesquisa Copistas ou Letras de câmbio); só o jogador usa.
 

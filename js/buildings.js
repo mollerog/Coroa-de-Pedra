@@ -34,7 +34,7 @@ export function spawnTileNear(b) {
     for (let y = b.y - r; y < b.y + b.size + r; y++)
       for (let x = b.x - r; x < b.x + b.size + r; x++)
         if (inBounds(x, y) && !G.blocked[tileIndex(x, y)]) spots.push([x, y]);
-  if (G.lane) spots = withExit(spots);
+  if (G.lane || aiTeam(b.team)) spots = withExit(spots);
   // Prefere a frente (lado de baixo na tela)
   spots.sort((a, c) => (c[0] + c[1]) - (a[0] + a[1]));
   return spots.length ? spots[Math.floor(Math.random() * Math.min(4, spots.length))] : [b.x, b.y + b.size];
@@ -396,7 +396,7 @@ export function placeProblem(type, x, y, team = 0, skipReq = false) {
   }
   if (DEF[type].dock) { const dp = dockProblem(x, y, s); if (dp) return dp; }
   const up = unitProblem(type, x, y, team);
-  if (up || !G.lane || !aiTeam(team) || DEF[type].walkable) return up;
+  if (up || !aiTeam(team) || DEF[type].walkable) return up;
   return sealsWay(x, y, s, team) ? 'fecharia a própria saída' : '';
 }
 const baseGapText = `perto demais da Base inimiga (mínimo ${BASE_GAP} casas)`;
@@ -686,8 +686,9 @@ export function createFoundation(type, x, y, team) {
   // Tira de dentro quem estiver em cima da fundação (fazenda não precisa).
   // As casas de saída são calculadas antes de o lote virar obstáculo.
   const inside = DEF[type].walkable ? [] : G.units.filter(u => u.x >= x && u.x < x + s && u.y >= y && u.y < y + s);
-  const exits = inside.length ? exitTiles(x, y, s, team) : [];
+  let exits = inside.length ? exitTiles(x, y, s, team) : [];
   const b = addBuilding(type, x, y, team, 0);
+  if (exits.length && aiTeam(team)) exits = withExit(exits);
   for (const u of inside) {
     const [sx, sy] = pushOutTile(b, u, exits);
     u.x = sx + 0.5; u.y = sy + 0.5; u.path = null;

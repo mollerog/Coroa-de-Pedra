@@ -2,7 +2,7 @@
 // PASSAGENS DA FLORESTA DENSA (G.lane; null nos outros mapas)
 // 1 = trilha dentro da clareira da Base: só a IA respeita
 // 2 = passagem reservada: ninguém constrói nela, só muralha e portão
-// Aqui também fica a conferência que impede a IA de fechar a própria saída.
+// Aqui também fica a conferência que impede a IA de fechar a própria saída, em qualquer mapa.
 // =====================================================================
 import { MAP_SIZE } from './config.js';
 import { G, tileIndex, inBounds, canWalk } from './state.js';
@@ -11,32 +11,51 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const isBarrier = o => !!o && o.kind === 'b' && (o.wall || o.gate);   // muralha se quebra: não conta como saída fechada
 const open = i => !G.blocked[i] || isBarrier(G.objectAt[i]);
 
-// Casas ligadas às passagens reservadas, só com passos retos. `lot` = lote imaginado como já construído.
+const WIDE = 300;   // sem passagens reservadas, um trecho com pelo menos isto de casas livres conta como "lá fora"
+
+// Casas com saída, só com passos retos: ligadas às passagens reservadas ou, nos outros mapas, a um trecho grande de chão.
+// `lot` = lote imaginado como já construído.
 function reached(lot) {
   const N = MAP_SIZE, seen = new Uint8Array(N * N), q = [];
   const ok = i => open(i) && !(lot && lot(i % N, Math.floor(i / N)));
+  if (!G.lane) {
+    for (let s = 0; s < N * N; s++) {
+      if (seen[s] || !ok(s)) continue;
+      q.length = 0; q.push(s); seen[s] = 1;
+      for (let h = 0; h < q.length; h++) spread(q[h]);
+      if (q.length < WIDE) for (const i of q) seen[i] = 2;   // vão fechado: visto, mas sem saída
+    }
+    for (let i = 0; i < N * N; i++) if (seen[i] === 2) seen[i] = 0;
+    return seen;
+  }
   for (let i = 0; i < N * N; i++) if (G.lane[i] === 2 && ok(i)) { seen[i] = 1; q.push(i); }
-  while (q.length) {
-    const i = q.pop(), x = i % N, y = (i - x) / N;
+  while (q.length) spread(q.pop());
+  return seen;
+
+  function spread(i) {
+    const x = i % N, y = (i - x) / N;
     for (const [dx, dy] of DIRS) {
       if (!inBounds(x + dx, y + dy)) continue;
       const j = tileIndex(x + dx, y + dy);
       if (!seen[j] && ok(j)) { seen[j] = 1; q.push(j); }
     }
   }
-  return seen;
 }
 
-// O lote s×s em (x, y) deixaria uma construção ou unidade do time sem saída?
-export function sealsWay(x, y, s, team) {
-  // teste barato: se as casas livres em volta do lote são um trecho só, nada se separa
+// Construir no lote s×s em (x, y) pode separar o chão em volta? (as casas livres em volta não são um trecho só; vale em qualquer mapa)
+export function splitsAround(x, y, s) {
   const ring = [];
   for (let i = x - 1; i < x + s; i++) ring.push([i, y - 1]);
   for (let j = y - 1; j < y + s; j++) ring.push([x + s, j]);
   for (let i = x + s; i > x - 1; i--) ring.push([i, y + s]);
   for (let j = y + s; j > y - 1; j--) ring.push([x - 1, j]);
   const free = ring.map(([i, j]) => inBounds(i, j) && open(tileIndex(i, j)));
-  if (free.filter((f, k) => f && !free[(k + 1) % free.length]).length <= 1 && free.some(Boolean)) return false;
+  return free.filter((f, k) => f && !free[(k + 1) % free.length]).length > 1 || !free.some(Boolean);
+}
+
+// O lote s×s em (x, y) deixaria uma construção ou unidade do time sem saída?
+export function sealsWay(x, y, s, team) {
+  if (!splitsAround(x, y, s)) return false;   // teste barato: nada se separa
 
   const lot = (i, j) => i >= x && i < x + s && j >= y && j < y + s;
   const before = reached(null), after = reached(lot);
@@ -45,7 +64,7 @@ export function sealsWay(x, y, s, team) {
       if (inBounds(i, j) && seen[tileIndex(i, j)]) return true;
     return false;
   };
-  if (!touches({ x, y, size: s }, after)) return true;   // o próprio lote ficaria fechado
+  if ((G.lane || touches({ x, y, size: s }, before)) && !touches({ x, y, size: s }, after)) return true;   // o próprio lote ficaria fechado
   for (const b of G.buildings) if (b.team === team && !b.dead && !b.walkable && !isBarrier(b) && touches(b, before) && !touches(b, after)) return true;
   for (const u of G.units) {
     if (u.team !== team) continue;

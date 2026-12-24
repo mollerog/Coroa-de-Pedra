@@ -113,5 +113,5 @@ Feitas **na própria Torre ou Balista pronta** e valem para todas do tipo (inclu
 | Armação de ferro (`bl3`) | Balista | V | 650 madeira + 450 pedra + 400 ouro | 85 | `bl2` + Alvenaria reforçada 2 | Recarga 3,0 s e ignora 2 de armadura |
 
 - Soma-se a Flechas de ferro (+1 por nível) e a Seteiras (+1 alcance). Armadura ignorada só conta contra tropa (Cota de malha).
-- A IA só pesquisa no Debug IAs, com 2 ou mais torres do tipo prontas. Como ela faz no máximo 1 Balista, na prática só melhora a Torre.
+- A IA só pesquisa no Difícil e no Debug IAs, com 2 ou mais torres do tipo prontas. Como ela faz no máximo 1 Balista, na prática só melhora a Torre.
 - Medido com tudo no máximo (Flechas 3 contra Cota de malha 3): Torre 3,1 → 5,2 de dano por segundo; Balista 5,5 → 9,2 (cerco: 15,5 → 22,4).

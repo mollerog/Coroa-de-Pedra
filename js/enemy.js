@@ -75,7 +75,7 @@ function limitsOf(ai) {
 // Debug IAs: jeito de jogar do lado (AI_STYLES); fora dele é sempre Equilibrada
 const styleOf = ai => (G.spectate && AI_STYLES[ai.style]) || AI_STYLES.balanced;
 function withStyle(d, st) {
-  const L = { ...d, towers: st.towers, ballista: st.ballista, aggressive: !!st.aggressive };
+  const L = { ...d, towers: st.towers, ballista: st.ballista, towerTech: true, aggressive: !!st.aggressive };
   for (const [k, v] of Object.entries(st.cap || {})) L[k] = Math.min(L[k] ?? v, v);
   for (const [k, v] of Object.entries(st.floor || {})) L[k] = Math.max(L[k] || 0, v);
   for (const [k, v] of Object.entries(st.mul || {})) L[k] = k === 'maxArmy' ? Math.round(L[k] * v) : L[k] * v;
@@ -236,7 +236,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
     buildings.some(b => distanceTo(u, b) < 4)) && !(armyPower([u]) < 0.4 && chestNear(ME, u.x, u.y, RELICS.aggro + 1)));   // aldeão ou Explorador ao lado de um baú guardado: não vale a tropa
   if (!intruders.length) return false;
-  AI.alarmAt = G.time;   // viu perigo perto (Debug IAs: libera as torres)
+  AI.alarmAt = G.time;   // viu perigo perto (libera as torres)
 
   // Invasor fraco (um Explorador, um aldeão) e ninguém para defender: até 3
   // aldeões perto dele largam o trabalho e o enfrentam. Invasor fraco não
@@ -493,8 +493,8 @@ function manageBuildings(ctx) {
       villagers.length >= d.barracksAt + 4 && canAfford(BUILDINGS.chapel.cost, ME)) {
     build('chapel', pickBuilders(villagers, 1), ctx);
   }
-  // Oficina de cantaria (Era III): só quem já faz defesas de pedra (Debug IAs) e depois da Capela
-  if (G.spectate && d.towers && d.maxTech && ageOf(ME) >= BUILDINGS.masonry.age && count('masonry') === 0 && buildings.some(isTower) &&
+  // Oficina de cantaria (Era III): só quem já faz defesas de pedra (`towerTech`) e depois da Capela
+  if (d.towerTech && d.towers && d.maxTech && ageOf(ME) >= BUILDINGS.masonry.age && count('masonry') === 0 && buildings.some(isTower) &&
       !unfinished('chapel') && !ctx.wantAge && (AI.res.stone || 0) >= BUILDINGS.masonry.cost.stone + 100 && canAfford(BUILDINGS.masonry.cost, ME)) {
     build('masonry', pickBuilders(villagers, 1), ctx);
   }
@@ -542,8 +542,8 @@ function economy(ctx) {
 
   // Pesquisas (uma de cada vez)
   const mon = d.elite && buildings.find(b => isMonument(b) && b.progress >= 1);   // melhorias do Monumento, em ordem
-  // Melhorias da Torre/Balista: só no Debug IAs (única IA que as constrói) e com 2 ou mais do tipo
-  const ups = !easy && G.spectate && d.towers && d.maxTech ? Object.entries(TOWER_UP).filter(([ty]) => buildings.filter(b => b.type === ty && b.progress >= 1).length >= 2).flatMap(([, t]) => t.techs) : [];
+  // Melhorias da Torre/Balista: só com `towerTech` e 2 ou mais do tipo
+  const ups = !easy && d.towerTech && d.towers && d.maxTech ? Object.entries(TOWER_UP).filter(([ty]) => buildings.filter(b => b.type === ty && b.progress >= 1).length >= 2).flatMap(([, t]) => t.techs) : [];
   const tusk = d.elephants ? TROOPS.warelephant.techs : [];   // evolução do elefante: basta ter 2
   // Templo: Devoção se já viu Sacerdote seu; depois Fervor
   const faith = d.priests ? [...(ai.sawPriest ? ['devotion', 'devotion2'] : []), 'fervor'] : [];
@@ -834,14 +834,14 @@ function hasBreathingRoom(x, y, s) {
 }
 
 // ---------------------------------------------------------------------
-// 3c. DEFESAS (só no Debug IAs por enquanto): Torre perto da Base e das
+// 3c. DEFESAS: Torre perto da Base e das
 // minas/depósitos onde os aldeões dele trabalham, depois de ver perigo
 // (AI_TOWER.alarm s) ou a partir da Era III; Balista perto da Base na Era IV.
-// Quantas: AI_STYLES (Equilibrada 3 + 1 Balista, Agressiva 1). Uma obra por vez.
+// Quantas: `towers`/`ballista` da dificuldade (no Debug IAs, AI_STYLES). Uma obra por vez.
 // ---------------------------------------------------------------------
 const isTower = b => b.type === 'tower' || b.type === 'stonetower';
 function towerWanted({ d, villagers, buildings, center, wantAge }) {
-  if (!G.spectate || !d.towers || ageOf(ME) < BUILDINGS.tower.age || !villagers.length) return null;
+  if (!d.towers || ageOf(ME) < BUILDINGS.tower.age || !villagers.length) return null;
   if (buildings.some(b => isTower(b) && b.progress < 1) || G.time - (AI.towerAt ?? -999) < AI_TOWER.gap) return null;
   const alarmed = G.time - (AI.alarmAt ?? -999) < AI_TOWER.alarm;
   if (!alarmed && (ageOf(ME) < 3 || wantAge)) return null;
