@@ -4,6 +4,7 @@
 // Uso: npm run sim:robo -- --nivel hard --robo bom --partidas 12 --min 35 --mapa 48
 //      [--semente 1] [--paralelo 3] [--ovr '{"gatherBonus":1.1}']  (ovr sobrescreve DIFFICULTY do nível)
 //      [--guardas 4]  (v0.120+: o robô mantém até N Guardas escoltando os aldeões)
+//      [--revolucao 1|2]  (o robô pesquisa a Revolução; 1 = também usa o Defender contra até 3 inimigos; 2 = só pesquisa)
 const { args, rodar, tabela, versao } = require('./comum.cjs');
 
 const BOTS = {
@@ -17,7 +18,7 @@ const BOTS = {
 
 const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
   const B = await import('/js/buildings.js'), U = await import('/js/units.js'), S = await import('/js/state.js'),
-        C = await import('/js/config.js'), M = await import('/js/movement.js'), W = await import('/js/guarda.js');
+        C = await import('/js/config.js'), M = await import('/js/movement.js'), W = await import('/js/guarda.js'), F = await import('/js/fuga.js');
   Object.assign(C.DIFFICULTY[LEVEL], OVR); const g = window.game; g.startGame(LEVEL); g.app.running = false;
   const G = () => S.G;
   const log = { attacks: [], firstContact: null, scoutFoundAt: null, result: 'empate', minArmyAtHit: null };
@@ -70,6 +71,14 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
       for (const s of W.freeWardens(0)) {
         const load = v => mine.filter(x => x.wardOf && x.wdP && near(x.wdP, v) < 6).length * 10 - vills.filter(o => near(o, v) < 6).length;
         const v = vills.filter(v => v.state === 'gather').sort((a, b) => load(a) - load(b))[0]; if (v) W.sendWardens([v]);
+      }
+    }
+    // Revolução (--revolucao 1): pesquisa com 10+ aldeões; Defender só com 6+ aldeões ali e no máximo 4 inimigos
+    if (P.revolucao && B.ageOf(0) >= 2 && vills.length >= 10) {
+      if (!S.cityOn(0, 'revolt')) { if (!keep.cityResearch && !keep.advancing) B.startCity(keep, 'revolt'); }
+      else if (P.revolucao === 1) for (const v of vills) {
+        const foes = G().units.filter(o => o.team === 1 && o.type !== 'scout' && near(o, v) < 14), mates = vills.filter(o => near(o, v) < C.REVOLT.look);
+        if (foes.length && foes.length <= 3 && foes.some(o => near(o, v) < C.REVOLT.look) && mates.length >= 6) log.defesas = (log.defesas || 0) + F.defend(mates);
       }
     }
     // casas
@@ -142,18 +151,19 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
 
 async function simular(o) {
   const { lista, segundos } = await rodar(o, page =>
-    page.evaluate(`${botCode}(${JSON.stringify({ ...BOTS[o.robo], guardas: +o.guardas || 0 })}, ${JSON.stringify(o.nivel)}, ${+o.min}, false, ${o.ovr || '{}'})`));
+    page.evaluate(`${botCode}(${JSON.stringify({ ...BOTS[o.robo], guardas: +o.guardas || 0, revolucao: +o.revolucao || 0 })}, ${JSON.stringify(o.nivel)}, ${+o.min}, false, ${o.ovr || '{}'})`));
   const conta = k => lista.filter(r => r.result === k).length;
   return { lista, segundos, linha: {
     versao: versao(), dificuldade: o.nivel, robo: o.robo, mapa: o.mapa, min: o.min, partidas: lista.length,
     'vitórias robô': conta('vitória'), 'derrotas robô': conta('derrota'), empates: conta('empate'),
     'tempo médio (min)': (lista.reduce((s, r) => s + r.end, 0) / lista.length / 60).toFixed(1),
+    ...(+o.revolucao ? { defesas: lista.reduce((s, r) => s + (r.defesas || 0), 0) } : {}),
     erros: lista.reduce((s, r) => s + r.erros.length, 0),
   } };
 }
 
 if (require.main === module) (async () => {
-  const o = args({ nivel: 'normal', robo: 'medio', partidas: 4, min: 35, mapa: 48, semente: 1, paralelo: 2, ovr: '', tipo: '', terreno: 'justo', guardas: 0 });
+  const o = args({ nivel: 'normal', robo: 'medio', partidas: 4, min: 35, mapa: 48, semente: 1, paralelo: 2, ovr: '', tipo: '', terreno: 'justo', guardas: 0, revolucao: 0 });
   if (!BOTS[o.robo]) throw new Error('--robo: fraco, medio, bom ou elite');
   const { linha, segundos } = await simular(o);
   console.log('\n' + tabela([linha]) + `\n(${segundos} s)`);

@@ -149,6 +149,14 @@ mínimo 1
 - Sem caminho até o alvo por causa de muralha, a tropa ataca a peça de muralha ou portão que fica no caminho.
 - Na escolha de alvo, tropa tem preferência: o aldeão conta como se estivesse 3 casas mais longe.
 
+## Revolução e Defender (v0.132.0, `js/fuga.js`, números em `REVOLT`)
+
+- **Revolução** é uma pesquisa da Base (Era II, 150 comida + 50 ouro). Vale para todos os aldeões do time, atuais e futuros. Eles continuam sendo aldeões.
+- **Bônus** a até 6 casas de uma construção pronta sua (muralha e portão não contam): dano 4 em vez de 3 contra tropa e bicho (caçando, não muda) e leva 30% menos dano. Não soma com o corte do Guarda.
+- **Defender** (aldeões selecionados): cada um ataca o inimigo mais perto que o time vê, a até 8 casas, **sem fugir**. Caindo o alvo, passa ao próximo; sem ninguém perto, volta ao que fazia. Persegue no máximo 8 casas. **Trabalhar** interrompe.
+- Sem apertar o botão, nada muda: aldeão atacado continua fugindo. Ordem de andar encerra a defesa.
+- A IA não usa (nem a pesquisa, nem o botão).
+
 ## Aldeão atacado (v0.124.0, `js/fuga.js`, números em `FLEE`)
 
 - **Golpe de tropa ou navio:** o aldeão larga o trabalho e corre para o abrigo mais perto (Base, Posto avançado ou Cidadela), mas não entra: entrar é com o Recuar ou o Abrigar. Colegas a até 3 casas fogem junto. Se o inimigo estiver entre ele e o abrigo, corre para outro abrigo ou para o lado contrário; já ao lado do abrigo, dá a volta nele.
@@ -156,6 +164,7 @@ mínimo 1
 - **Explorador ou aldeão inimigo:** só quem apanhou se defende, e depois volta ao trabalho.
 - **Com um Guarda em serviço a menos de 2,5 casas**, ele segue trabalhando enquanto tiver pelo menos metade da vida; abaixo disso, foge. Os Guardas ficam segurando o lugar.
 - **Sua ordem vale mais:** quem você mandou andar ou atacar não foge, e quem acabou de receber uma ordem segue nela por 10 s.
+- Quem está no **Defender** não foge até acabar.
 - Mordida de animal e flecha de construção não provocam fuga. A regra é a mesma para a IA, em todas as dificuldades.
 
 ## Cura

@@ -4,12 +4,14 @@
 // sozinho ao que fazia quando o perigo passa. De Explorador e de aldeão
 // inimigo ele se defende. Vale para os dois lados. Bicho não conta: caçar
 // é levar mordida. Números em FLEE (config.js).
+// REVOLUÇÃO (pesquisa da Base, números em REVOLT): o aldeão luta melhor perto
+// das suas construções e ganha o botão Defender, que troca a fuga pela luta.
 // =====================================================================
-import { FLEE, MAP_SIZE } from './config.js';
-import { G, tileIndex, inBounds, aiTeam } from './state.js';
+import { FLEE, MAP_SIZE, REVOLT } from './config.js';
+import { G, tileIndex, inBounds, aiTeam, cityOn } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
-import { followPath } from './movement.js';
-import { isFighter, engage, teamSees } from './combat.js';
+import { followPath, ordered } from './movement.js';
+import { isFighter, engage, nearestThreat, teamSees } from './combat.js';
 import { unseen } from './feras.js';
 import { covered } from './guarda.js';
 import { sheltersOf, workOf, resumeWork } from './abrigo.js';
@@ -17,13 +19,44 @@ import { sheltersOf, workOf, resumeWork } from './abrigo.js';
 const WORK = ['idle', 'gather', 'build', 'tame'];
 const fightsAlone = u => u.state === 'attack' && u.auto;   // se defendendo por conta própria
 const weak = s => s.type === 'scout' || s.type === 'villager';
+// Lutando pelo botão Defender: não foge até acabar
+export const defending = u => !!u.milit && fightsAlone(u);
 // Ordem sua vale mais: andando ou atacando porque você mandou, ou logo depois de uma ordem (`brave`), ele não foge
-const free = v => !v.dead && !v.boardId && !(v.brave > G.time) && (WORK.includes(v.state) || fightsAlone(v) || (v.state === 'attack' && v.hunting) || (aiTeam(v.team) && (v.state === 'move' || v.state === 'attack')));
+const free = v => !v.dead && !defending(v) && !v.boardId && !(v.brave > G.time) && (WORK.includes(v.state) || fightsAlone(v) || (v.state === 'attack' && v.hunting) || (aiTeam(v.team) && (v.state === 'move' || v.state === 'attack')));
 // Decisão de fugir num lugar só: vale para quem apanhou e para os colegas ao lado
 // (com um Guarda colado e pelo menos meia vida, confia nele e segue trabalhando)
 export const shouldFlee = (v, source) => !weak(source) && free(v) && !(covered(v) && v.hp >= v.maxHp / 2);
 
 export const obey = units => { for (const u of units) if (u.type === 'villager') u.brave = G.time + FLEE.brave; };
+
+// ---------- Revolução ----------
+// Aldeão com a pesquisa e perto de uma construção pronta do time: é quando o bônus vale
+export const militia = v => v.type === 'villager' && cityOn(v.team, 'revolt') && G.buildings.some(b => b.team === v.team && b.progress >= 1 && !b.wall && !b.gate && distanceTo(v, b) <= REVOLT.near);
+
+// Botão Defender: cada um vai no inimigo mais perto que o time vê. Devolve quantos foram
+export function defend(units) {
+  let n = 0;
+  for (const v of units) {
+    if (v.type !== 'villager' || v.dead || defending(v)) continue;
+    const foe = nearestThreat(v, v.team, REVOLT.look);
+    if (!foe) continue;
+    const back = workOf(v);
+    ordered(v);
+    Object.assign(v, { shBack: back, milit: true, flAt: undefined, path: null, pathTarget: null, post: { x: v.x, y: v.y }, buildQueue: null, job: null, amove: null, march: 0, slot: null, goal: null });
+    engage(v, foe);
+    n++;
+  }
+  return n;
+}
+// Fim de uma luta do Defender (chamado por endFight): caiu o alvo e há outro perto, segue; senão volta ao trabalho
+export function defendOn(v, last) {
+  const foe = last && last.dead ? nearestThreat(v, v.team, REVOLT.look) : null;
+  if (foe) { engage(v, foe); return; }
+  standDown([v]);
+}
+export function standDown(units) {
+  for (const v of units) if (v.milit) { v.milit = false; v.auto = false; v.post = null; resumeWork(v); }
+}
 
 // Chamado por damage() quando um aldeão apanha de uma unidade inimiga
 export function villagerHurt(v, source) {
@@ -31,7 +64,7 @@ export function villagerHurt(v, source) {
   if (weak(source)) {
     if (!free(v) || v.state === 'attack') return;
     v.shBack = workOf(v);
-    Object.assign(v, { hunting: false, post: { x: v.x, y: v.y }, resume: null, buildQueue: null, job: null });
+    Object.assign(v, { milit: false, hunting: false, post: { x: v.x, y: v.y }, resume: null, buildQueue: null, job: null });
     engage(v, source);
     return;
   }
@@ -39,7 +72,7 @@ export function villagerHurt(v, source) {
 }
 function flee(v, source) {
   v.shBack = workOf(v);
-  Object.assign(v, { state: 'flee', target: null, path: null, pathTarget: null, hunting: false, auto: false, post: null, resume: null, buildQueue: null, job: null, amove: null, march: 0, slot: null, goal: null, flAt: G.time, flT: FLEE.every });
+  Object.assign(v, { state: 'flee', milit: false, target: null, path: null, pathTarget: null, hunting: false, auto: false, post: null, resume: null, buildQueue: null, job: null, amove: null, march: 0, slot: null, goal: null, flAt: G.time, flT: FLEE.every });
   plan(v, source);
 }
 
