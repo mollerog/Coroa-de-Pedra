@@ -167,6 +167,7 @@ const UNIDADES = [
   ['scout', [parado, ['galopando', { walking: true }, passo(16)], ['atacando', TIRO]]],
   ['soldier', luta], ['swordsman', luta], ['templar', luta], ['warden', luta], ['champion', luta],
   ['archer', [...pe, mira, tiro(1.4)]],
+  ['skirmisher', [...pe, mira, tiro(1.6)]],
   ['crossbow', [...pe, mira, tiro(2.4)]],
   ['arquebus', [...pe, mira, tiro(2.8)]],
   ['cavalry', [...cavalo, ['atacando', TIRO]]],
@@ -297,7 +298,7 @@ function olharReliquias() { const cel = view.w < 700; cam.zoom = cel ? 0.8 : 0.9
 // Seção Tiros e pontes: cada tiro se repete, o atual à esquerda e o antigo (até a v0.115.0, shots-old.js) à direita;
 // embaixo, pontes em três direções: em cima as atuais, embaixo as mesmas casas no desenho antigo (`G.oldBridges`).
 // [quem atira, nome, alvo: 'terra' | 'agua' | 'predio' | nenhum (só a poeira de algo que cai)]
-const TIROS = [['archer', 'Arqueiro', 'terra'], ['crossbow', 'Besteiro', 'terra'], ['arquebus', 'Arcabuzeiro', 'terra'], ['tower', 'Torre', 'terra'], ['stonetower', 'Balista', 'terra'],
+const TIROS = [['archer', 'Arqueiro', 'terra'], ['skirmisher', 'Escaramuçador', 'terra'], ['crossbow', 'Besteiro', 'terra'], ['arquebus', 'Arcabuzeiro', 'terra'], ['tower', 'Torre', 'terra'], ['stonetower', 'Balista', 'terra'],
   ['catapult', 'Catapulta', 'terra'], ['catapult', 'Catapulta num prédio', 'predio'], ['catapult', 'Catapulta na água', 'agua'], ['bombard', 'Bombarda', 'terra'], ['ram', 'Aríete num prédio', 'predio'], [null, 'Poeira de queda', null]];
 const LIN_TIRO = 3.9, D_PONTES = [19, 28];
 let tiros = [];

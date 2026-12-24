@@ -8,16 +8,17 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Aldeão (`villager`) | Base | I | 50 comida | 10 | 25 | 1,6 | 3 | 1 | 1,2 | 6 | — |
 | Explorador (`scout`) | Base | I | 60 comida | 14 | 50 | 2,7 | 3 | 1 | 1,2 | 12 | — |
-| Lanceiro (`soldier`) | Quartel | II | 60 comida + 20 ouro | 14 | 70 | 1,45 | 6 | 1 | 1,0 | 6,5 | +14 vs montados |
-| Espadachim (`swordsman`) | Quartel | III | 60 comida + 40 ouro | 16 | 80 | 1,4 | 8 | 1 | 1,2 | 6,5 | +8 vs Arqueiro, Besteiro e Arcabuzeiro |
+| Lanceiro (`soldier`) | Quartel | II | 60 comida + 20 madeira | 14 | 70 | 1,45 | 6 | 1 | 1,0 | 6,5 | +14 vs montados |
+| Espadachim (`swordsman`) | Quartel | III | 60 comida + 40 ouro | 16 | 80 | 1,4 | 8 | 1 | 1,2 | 6,5 | +8 vs Arqueiro, Escaramuçador, Besteiro e Arcabuzeiro |
 | Arqueiro (`archer`) | Campo de arqueiros | II | 30 comida + 40 madeira | 12 | 35 | 1,5 | 6 | 5 | 1,4 | 8 | +6 vs Lanceiro, +4 vs Arqueiro a cavalo |
+| Escaramuçador (`skirmisher`) | Campo de arqueiros | II | 25 comida + 35 madeira | 12 | 40 | 1,5 | 3 | 5 | 1,6 | 8 | +4 vs Arqueiro, Besteiro e Arcabuzeiro, +3 vs Arqueiro a cavalo |
 | Besteiro (`crossbow`) | Campo de arqueiros | III | 35 comida + 45 madeira + 25 ouro | 18 | 45 | 1,35 | 11 | 5 | 2,4 | 8 | +8 vs montados |
 | Arcabuzeiro (`arquebus`) | Campo de arqueiros | V | 70 comida + 70 ouro | 20 | 60 | 1,35 | 17 | 6 | 2,8 | 8 | +6 vs montados |
-| Cavaleiro (`cavalry`) | Estábulo | III | 60 comida + 50 ouro | 18 | 90 | 2,3 | 7 | 1 | 1,1 | 7 | +6 vs Arqueiro, +6 vs Arqueiro a cavalo |
+| Cavaleiro (`cavalry`) | Estábulo | III | 60 comida + 50 ouro | 18 | 90 | 2,3 | 7 | 1 | 1,1 | 7 | +6 vs Arqueiro, Escaramuçador e Arqueiro a cavalo |
 | Arqueiro a cavalo (`horsearcher`) | Estábulo | III | 50 madeira + 70 ouro | 22 | 60 | 2,0 | 4 | 4 | 1,6 | 8 | — |
 | Lanceiro a cavalo (`lancer`) | Estábulo | IV | 70 comida + 60 ouro | 22 | 100 | 2,4 | 6 (+18 na carga) | 1 | 1,3 | 7 | — |
-| Campeão (`champion`) | Cidadela | IV | 140 comida + 160 ouro | 35 | 220 | 1,65 | 13 | 1 | 1,0 | 7 | +6 vs Arqueiro, Besteiro e Arcabuzeiro |
-| Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro e Arqueiro a cavalo |
+| Campeão (`champion`) | Cidadela | IV | 140 comida + 160 ouro | 35 | 220 | 1,65 | 13 | 1 | 1,0 | 7 | +6 vs Arqueiro, Escaramuçador, Besteiro e Arcabuzeiro |
+| Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro, Escaramuçador e Arqueiro a cavalo |
 | Elefante de guerra (`warelephant`) | Cercado | IV | 200 comida + 100 ouro + 1 domesticado | 35 | 340 | 1,2 | 14 | 1 | 1,8 | 7 | pisão: metade do dano a até 1 casa do alvo |
 | Elefante domesticado (`tameelephant`) | (domesticar) | III | — | — | 300 | 1,1 | 0 | — | — | 5 | — |
 | Camelo de guerra (`warcamel`) | Cercado (só no Deserto) | III | 60 comida + 40 ouro + 1 camelo domesticado | 18 | 75 | 2,25 | 3 | 1 | 1,1 | 7 | +14 vs montado |
@@ -53,6 +54,8 @@ Todas ocupam **1 de população**, menos o Elefante de guerra (**3**), as feras 
 - Duelos 5 contra 5 medidos quando a cavalaria nova entrou (v0.43.0): Arqueiro e Cavaleiro vencem o Arqueiro a cavalo, que vence o Lanceiro; o Lanceiro vence o Lanceiro a cavalo, que vence Arqueiro e cerco e empata com o Cavaleiro.
 - Tropa **corpo a corpo** tira **+12** de dano em máquinas de cerco.
 - O texto curto que o jogo mostra na primeira vez que você treina cada tropa vem do campo `strong` de cada unidade.
+
+**Escaramuçador (Era II, sem ouro):** a resposta barata a quem atira. Medido com o mesmo gasto (840 de cada lado, 12 lutas): vence 12 em 12 contra Arqueiro (também veterano e longo), Besteiro, Arcabuzeiro e Arqueiro a cavalo, e perde 12 em 12 para Lanceiro, Guarda, Cavaleiro e Espadachim. Não evolui por pesquisa.
 
 ## Tropas que evoluem
 

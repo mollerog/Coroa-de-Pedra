@@ -115,7 +115,7 @@ const STEPS = [
     skip: () => grant('barracks'), ok: 'Quartel pronto.' },
   { n: 7, title: 'Treine 2 Lanceiros', text: () => 'Selecione o Quartel e toque em Lanceiro duas vezes. Lanceiro é bom contra cavalo.',
     hint: () => 'O círculo marca o Quartel.', focus: () => built('barracks'),
-    enter: () => ensure({ food: 120, gold: 40 }), hi: () => ({ el: selected(e => e.type === 'barracks').length ? '[data-action="train:soldier"]' : null, at: selected(e => e.type === 'barracks').length ? null : built('barracks') }),
+    enter: () => ensure({ food: 120, wood: 40 }), hi: () => ({ el: selected(e => e.type === 'barracks').length ? '[data-action="train:soldier"]' : null, at: selected(e => e.type === 'barracks').length ? null : built('barracks') }),
     progress: () => `Soldados: ${Math.min(2, army().length)}/2`, done: () => army().length >= 2,
     skip: () => { const b = built('barracks') || keep(); for (let i = army().length; i < 2; i++) { const [x, y] = spawnTileNear(b); addUnit('soldier', x + 0.5, y + 0.5, 0); } },
     ok: 'Exército pronto!' },
@@ -137,7 +137,7 @@ const STEPS = [
     skip: () => { const c = camp(); if (c) reveal(c.x + 2, c.y + 2, 7); }, ok: 'Achou! Escurecido = já visto, mas sem ninguém olhando agora.' },
   { n: 10, title: 'Derrube a base vermelha', text: () => 'Ataque movendo até a base inimiga: o exército derruba o guarda no caminho. Precisa de mais gente? Treine no Quartel.',
     hint: () => t('Exército → Q → clique na base vermelha (ou clique direito nela).', 'Exército → ⚔ Atacar → toque na base vermelha.'),
-    enter: () => ensure({ food: 240, gold: 80 }), tick: () => { if (!army().length) ensure({ food: 120, gold: 40 }); },   // perdeu o exército: dá para treinar de novo
+    enter: () => ensure({ food: 240, wood: 80 }), tick: () => { if (!army().length) ensure({ food: 120, wood: 40 }); },   // perdeu o exército: dá para treinar de novo
     focus: () => camp(), hi: () => ({ el: !selected(isFighter).length ? '#btnArmy' : null, at: camp() }),
     progress: () => { const c = camp(); return c ? `Base inimiga: ${Math.ceil(c.hp / c.maxHp * 100)}%` : ''; },
     done: () => !camp(), skip: () => { const c = camp(); if (c) kill(c); }, ok: '' },

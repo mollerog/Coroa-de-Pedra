@@ -924,7 +924,7 @@ function trainUnits(ctx, underAttack) {
     // recurso para ela em vez de treinar outra coisa.
     if (wanted && list.includes(wanted)) { queueUnit(b, wanted); continue; }
     const type = defaultUnit(b, army, d);
-    queueUnit(b, type) || list.some(t => t !== type && queueUnit(b, t));
+    queueUnit(b, type) || list.some(t => t !== type && t !== 'skirmisher' && queueUnit(b, t));   // Escaramuçador só como resposta a atirador
   }
   trainMachine(ctx, d.siege);
   // Elites (Cidadela): até d.elite de cada tipo, só com exército em casa e ouro de sobra (o limite de 5 vale em queueUnit)
@@ -955,21 +955,23 @@ function trainMachine({ d, army, buildings }, max) {
 // perde para o Cavaleiro; Lanceiro a cavalo perde para o Lanceiro.
 // A cada 20 s sorteia (com chance "counter") se vai treinar o que vence o
 // tipo mais comum do seu exército. A decisão vale pelos 20 s inteiros.
-const COUNTER = { soldier: 'archer', archer: 'cavalry', cavalry: 'soldier', horsearcher: 'cavalry', lancer: 'soldier' };
+const COUNTER = { soldier: 'archer', archer: 'cavalry', cavalry: 'soldier', horsearcher: 'cavalry', lancer: 'soldier', skirmisher: 'soldier' };
 const COUNTER_PERIOD = 20;
-const RANGED = ['archer', 'crossbow', 'arquebus'];
+const RANGED = ['archer', 'skirmisher', 'crossbow', 'arquebus'];
 function counterPick(d) {
   const ai = AI;
   if (G.time >= (ai.counterUntil || 0)) {
     ai.counterUntil = G.time + COUNTER_PERIOD;
     ai.reacting = !!d.counter && Math.random() < d.counter;
+    ai.darts = Math.random() < 0.5;   // contra atiradores, com Estábulo pronto: metade das vezes Escaramuçador, metade Cavaleiro
   }
   if (!ai.reacting) return null;
   const count = playerEstimate().counts;   // pelo que ele viu
   const [top, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
   if (!n) return null;
-  // Cavaleiro só na Era II: antes disso, sem preferência
-  return COUNTER[top] === 'cavalry' && ageOf(ME) < 2 ? null : COUNTER[top];
+  // Muito atirador: sem Estábulo pronto (Era II) a resposta é o Escaramuçador
+  if (top === 'archer' && (ai.darts || !G.buildings.some(b => b.team === ME && b.type === 'stable' && b.progress >= 1))) return 'skirmisher';
+  return COUNTER[top];
 }
 
 // O seu exército (pelo que ele viu) tem pelo menos 3 deste tipo e ele é o mais comum?
