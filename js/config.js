@@ -115,12 +115,13 @@ export const FAR_GATHER_RADIUS = 26;
 // base e sem bater em nada recebe nova ordem; se travar de novo, volta para casa
 export const RAID_STUCK = 25;
 export const DEBUG_SPEED = 10;   // Debug Infinity: quanto mais rápido o jogador faz as coisas
+// villages: aldeias (ia-aldeias.js): `contest` = também disputa a sua; `raze` = destrói a que já foi dela. Sem a chave (Fácil), ignora.
 // relics: busca relíquias (ia-reliquias.js): rare = também as dos bandidos, margin = tropa sobre a sugerida, keep = quantos ficam em casa,
 // escort = Templários para o Monge, chapels = até quantas Capelas, raid = ataca Capela sua com relíquia
 export const DIFFICULTY = {
   easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, courage: 1.6, rest: 300, sendMax: 5, keepFrac: 0.4, probeSize: 2, probeAfter: 240, restless: 360, harass: 0, harassGap: 999, opportunist: 0, retreatAt: 0.7, warn: 30, scouts: 1, rescout: 150, scoutRebuy: 240, secondBarracksAt: 99, maxArmy: 8, ageGuard: 2, counter: 0, maxTech: 0, maxAge: 3, healers: 1, elite: 0, siege: 1 },
-  normal: { name: 'Normal', refuge: true, relics: { rare: false, margin: 1.3, keep: 3, escort: 0, chapels: 1 },  elephants: 2, gatherBonus: 0.95, maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 4, attackGrowth: 2, courage: 1.2, rest: 180, sendMax: 12, keepFrac: 0.3, probeSize: 3, probeAfter: 150, restless: 300, harass: 3, harassGap: 240, opportunist: 0.8, retreatAt: 0.6, scouts: 1, rescout: 100, scoutRebuy: 120, secondBarracksAt: 99, maxArmy: 14, ageGuard: 6, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, elite: 0, siege: 2, towers: 2 },
-  hard:   { name: 'Difícil', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, towers: 3, ballista: 1, towerTech: true, walls: true },
+  normal: { name: 'Normal', villages: {}, refuge: true, relics: { rare: false, margin: 1.3, keep: 3, escort: 0, chapels: 1 },  elephants: 2, gatherBonus: 0.95, maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 4, attackGrowth: 2, courage: 1.2, rest: 180, sendMax: 12, keepFrac: 0.3, probeSize: 3, probeAfter: 150, restless: 300, harass: 3, harassGap: 240, opportunist: 0.8, retreatAt: 0.6, scouts: 1, rescout: 100, scoutRebuy: 120, secondBarracksAt: 99, maxArmy: 14, ageGuard: 6, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, elite: 0, siege: 2, towers: 2 },
+  hard:   { name: 'Difícil', villages: { contest: true, raze: true }, refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, towers: 3, ballista: 1, towerTech: true, walls: true },
   // Debug: evolui como o Difícil (até a Era V, exército grande), mas nunca
   // sai para atacar; só defende a própria base. Para testar o jogo.
   debug:  { name: 'Debug', refuge: true,   elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, towers: 3, ballista: 1, towerTech: true, walls: true, noAttack: true },
@@ -128,9 +129,9 @@ export const DIFFICULTY = {
   // (era, pesquisas, treino e obras). Só para testar.
   infinity: { name: 'Debug Infinity', refuge: true, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, noAttack: true, infinite: true },
   // Debug mestre: a IA joga como no Difícil, e o jogador escolhe ao começar quais trapaças valem (CHEATS)
-  master: { name: 'Debug mestre', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, master: true },
+  master: { name: 'Debug mestre', villages: { contest: true, raze: true }, refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, master: true },
   // Debug IAs: só o cartão. A partida usa a dificuldade escolhida para cada lado (Azul e Vermelho)
-  spectate: { name: 'Debug IAs', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, spectate: true },
+  spectate: { name: 'Debug IAs', villages: { contest: true, raze: true }, refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, spectate: true },
 };
 // IA na água (js/ia-naval.js; fora dos mapas de Mar só pesca e se defende): teto de Barcos de pesca, de navios de guerra (ships; `fires` deles podem ser Navio de fogo) e de navios de cerco (siege) e de Transportes (só com as Bases em ilhas separadas); hunt = sai para caçar e atacar; settlers = aldeões que manda a uma ilha sem dono (js/ia-ilhas.js)
 for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boats: 2, ships: 0, transports: 1, settlers: 0 } : k === 'normal' ? { boats: 3, ships: 3, fires: 1, transports: 1, settlers: 4 } : { boats: 4, ships: 6, fires: 2, siege: 2, transports: 2, settlers: 5, hunt: true };
@@ -205,6 +206,9 @@ export const UNITS = {
   // Escaramuçador (Campo de arqueiros, Era II): dardos. Sem ouro; só serve contra quem atira, fraco contra todo o resto.
   skirmisher: { name: 'Escaramuçador', short: 'Escaram.', hp: 40, spd: 1.5, dmg: 3, rng: 5, cd: 1.6, cost: { food: 25, wood: 35 }, time: 12, age: 2,
               bonus: { archer: 4, crossbow: 4, arquebus: 4, horsearcher: 3 }, strong: 'Forte contra quem atira: Arqueiro, Besteiro, Arcabuzeiro e Arqueiro a cavalo · fraco contra todo o resto' },
+  // Emboscador: tropa do povo da mata, treinada só na aldeia aliada (aldeias.js). Não ocupa população (`pop: 0`);
+  // `ambush`: parado junto de árvore fica escondido, e o 1º tiro de lá vem com `pounce` de dano a mais
+  ambusher: { name: 'Emboscador', short: 'Embosc.', hp: 40, spd: 1.5, dmg: 4, rng: 5, cd: 1.6, cost: { food: 40, wood: 40 }, time: 30, age: 2, pop: 0, ambush: true, pounce: 6, strong: 'Escondido parado junto de árvore: o 1º tiro de lá tira 6 a mais' },
   // Espadachim (Quartel, Era III): corpo a corpo que caça atirador a pé; sem bônus contra cavalo.
   swordsman: { name: 'Espadachim', hp: 80, spd: 1.4, dmg: 8, rng: 1, cd: 1.2, cost: { food: 60, gold: 40 }, time: 16, age: 3,
               melee: true, bonus: { archer: 8, skirmisher: 8, crossbow: 8, arquebus: 8 }, strong: 'Forte contra Arqueiro, Escaramuçador, Besteiro e Arcabuzeiro · fraco contra cavalaria' },
@@ -334,7 +338,7 @@ export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20, look:
 export const CONVERT_CLASSES = {
   free:     { name: 'Livre',     icon: 'priest',   types: null, tip: 'a unidade mais cara por perto, nunca aldeão' },
   infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden'], tip: 'só Lanceiro, Espadachim, Templário e Guarda' },
-  ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'skirmisher', 'crossbow', 'arquebus'], tip: 'só Arqueiro, Escaramuçador, Besteiro e Arcabuzeiro' },
+  ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'ambusher', 'skirmisher', 'crossbow', 'arquebus'], tip: 'só Arqueiro, Emboscador, Escaramuçador, Besteiro e Arcabuzeiro' },
   cavalry:  { name: 'Cavalaria', icon: 'cavalry',  types: ['cavalry', 'horsearcher', 'lancer', 'warcamel'], tip: 'só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo e Camelo de guerra' },
   siege:    { name: 'Cerco',     icon: 'catapult', types: ['ram', 'catapult', 'bombard'], tip: 'só Aríete, Catapulta e Bombarda' },
   villager: { name: 'Aldeões',   icon: 'villager', types: ['villager'], tip: 'só Aldeões' },
@@ -660,7 +664,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, skirmisher: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, skirmisher: 8, ambusher: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 // Construções com mais de um desenho, em rodízio por time (`b.model`; só visual)
 export const MODELS = { house: 3, farm: 3, store: 2, mill: 2 };
@@ -889,6 +893,14 @@ export const WARD = { near: 6, close: 2.5, look: 6, leash: 8, pass: 10, dmg: 3, 
 
 // Relíquias (js/reliquias.js e js/escolta.js): baús guardados por animais (comuns) ou bandidos (raros).
 // Distâncias em casas, tempos em segundos. `list` = as dez relíquias; o bônus vale para o time enquanto ela estiver numa Capela.
+// Aldeias neutras (aldeias.js). `count` = quantas por lado de mapa; alcances em casas, medidos da beira da aldeia
+export const VILLAGE = {
+  size: 4, hp: 1500, age: 2, cost: { food: 200 }, gift: 2, cap: 5, queue: 5, sight: 7,
+  count: { 48: 2, 96: 2, 192: 4 }, noBuild: 5, near: 3,
+  take: { radius: 6, foes: 5, time: 30 },
+  types: { mata: { name: 'Aldeia da mata', troop: 'ambusher' } },
+};
+
 export const RELICS = {
   count: { 48: { common: 4, commonRelics: 2, rare: 2, rareRelics: 1 }, 96: { common: 4, commonRelics: 2, rare: 4, rareRelics: 3 }, 192: { common: 6, commonRelics: 4, rare: 4, rareRelics: 3 } },
   isles: { common: 2, commonRelics: 2, rare: 0, rareRelics: 0 },   // Ilhas: um baú na ilha de cada Base

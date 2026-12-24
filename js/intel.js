@@ -10,7 +10,7 @@
 //   units = suas unidades vistas: tipo, posição e quando
 // A memória envelhece: o que ele não vê há muito tempo vale cada vez menos.
 // =====================================================================
-import { MAP_SIZE as N, SIGHT, DEF } from './config.js';
+import { MAP_SIZE as N, SIGHT, DEF, VILLAGE } from './config.js';
 import { G, tileIndex, inBounds, aiOf, sightOf, monBonus } from './state.js';
 
 const MEMORY = 240;   // segundos: depois disso uma unidade vista é esquecida
@@ -60,6 +60,7 @@ export function updateIntel() {
   const mk = 1 + monBonus(ME, 'sight');   // Monumento do Saber
   for (const u of G.units) if (u.team === ME) stamp(u.x, u.y, (SIGHT[u.type] || SIGHT.default) * mk);
   for (const b of G.buildings) if (b.team === ME) stamp(b.x + b.size / 2, b.y + b.size / 2, sightOf(b) * mk + b.size / 2);
+  for (const v of G.villages || []) if (v.owner === ME) stamp(v.x + v.size / 2, v.y + v.size / 2, VILLAGE.sight * mk);
 
   if (!intel.base) {
     const keep = G.buildings.find(b => b.team === FOE && DEF[b.type].base && !b.dead);
@@ -79,7 +80,7 @@ export function updateIntel() {
 }
 
 // Força do seu exército pelo que ele viu (aldeão não conta)
-export const POWER = { soldier: 1, swordsman: 1.1, templar: 1, warden: 0.7, crossbow: 1, archer: 0.8, skirmisher: 0.6, cavalry: 1.2, horsearcher: 1.1, lancer: 1.3, champion: 3, royalknight: 3.2, warelephant: 4, tameelephant: 0, warcamel: 1.1, tamecamel: 0, tamebuffalo: 0, tamesheep: 0, tamegoat: 0, tamebear: 0, tamelion: 0, tametiger: 0, tamepanther: 0, warbear: 3, warlion: 2.4, wartiger: 2.2, warpanther: 1.8, oxcart: 0, arquebus: 1.6, ram: 0.3, catapult: 1, bombard: 1, scout: 0.3, transport: 0, healer: 0.3, priest: 0.5, villager: 0 };
+export const POWER = { soldier: 1, swordsman: 1.1, templar: 1, warden: 0.7, crossbow: 1, archer: 0.8, ambusher: 0.8, skirmisher: 0.6, cavalry: 1.2, horsearcher: 1.1, lancer: 1.3, champion: 3, royalknight: 3.2, warelephant: 4, tameelephant: 0, warcamel: 1.1, tamecamel: 0, tamebuffalo: 0, tamesheep: 0, tamegoat: 0, tamebear: 0, tamelion: 0, tametiger: 0, tamepanther: 0, warbear: 3, warlion: 2.4, wartiger: 2.2, warpanther: 1.8, oxcart: 0, arquebus: 1.6, ram: 0.3, catapult: 1, bombard: 1, scout: 0.3, transport: 0, healer: 0.3, priest: 0.5, villager: 0 };
 export function playerEstimate() {
   const intel = aiOf(ME).intel || newIntel();
   const counts = { soldier: 0, archer: 0, skirmisher: 0, cavalry: 0, horsearcher: 0, lancer: 0 };
@@ -87,7 +88,7 @@ export function playerEstimate() {
   for (const id in intel.units) {
     const s = intel.units[id];
     power += POWER[s.t] || 0;
-    const k = s.t === 'crossbow' ? 'archer' : s.t === 'swordsman' || s.t === 'templar' || s.t === 'warden' || s.t === 'champion' ? 'soldier' : s.t === 'royalknight' || s.t === 'warelephant' || s.t === 'warcamel' ? 'cavalry' : s.t;   // Besteiro conta como arqueiro, Espadachim como lanceiro
+    const k = s.t === 'crossbow' || s.t === 'ambusher' ? 'archer' : s.t === 'swordsman' || s.t === 'templar' || s.t === 'warden' || s.t === 'champion' ? 'soldier' : s.t === 'royalknight' || s.t === 'warelephant' || s.t === 'warcamel' ? 'cavalry' : s.t;   // Besteiro conta como arqueiro, Espadachim como lanceiro
     if (counts[k] !== undefined) counts[k]++;
   }
   // Torres e Base que ele já viu também contam (atiram em quem chega)

@@ -3,6 +3,7 @@
 // O fundo (terreno + recursos) é desenhado numa imagem separada e só é
 // refeito quando algo muda (recurso acaba, construção nova).
 // =====================================================================
+import { lookOfVillage } from '../aldeias.js';
 import { lookOf } from '../reliquias.js';
 import { MAP_SIZE as N, TEAM_COLORS, DEF } from '../config.js';
 import { G, view, tileIndex } from '../state.js';
@@ -90,6 +91,13 @@ export function drawMinimap() {
     if (!canSee(a) || (DEF[a.type].cat !== 'aggressive' && !G.selection.includes(a))) continue;
     const [x, y] = toMini(a.x, a.y);
     mctx.fillStyle = DEF[a.type].cat === 'aggressive' ? '#ffb347' : '#e8d9a0'; mctx.fillRect(x - 2, y - 2, 4, 4);
+  }
+  // Aldeias conhecidas: losango com a cor de quem manda (neutra: palha; destruída: cinza)
+  for (const v of G.villages || []) {
+    if (!canSee(v)) continue;
+    const k = lookOfVillage(v), [x, y] = toMini(v.x + v.size / 2, v.y + v.size / 2);
+    mctx.fillStyle = '#1b130a'; mctx.beginPath(); mctx.moveTo(x, y - 9); mctx.lineTo(x + 9, y); mctx.lineTo(x, y + 9); mctx.lineTo(x - 9, y); mctx.fill();
+    mctx.fillStyle = k.ruined ? '#7a7670' : k.owner === null ? '#e0c178' : TEAM_COLORS[k.owner]; mctx.fillRect(x - 3.5, y - 3.5, 7, 7);
   }
   // Baús conhecidos (dourado = raro, claro = comum; vazio some) e relíquias no chão
   if (G.relics) for (const c of [...G.relics.chests, ...G.relics.ground]) {

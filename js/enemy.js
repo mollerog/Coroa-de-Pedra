@@ -22,6 +22,7 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
+import { villages } from './ia-aldeias.js';
 import { garrisonPower, garrisonsOf, hide, insideOf, release, sheltersOf } from './abrigo.js';
 import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING, BEAST, RELICS } from './config.js';
 import { isEasyPrey } from './fauna.js';
@@ -175,7 +176,7 @@ function think(team, dt) {
     scouts: mine.filter(u => u.type === 'scout'),
     buildings: G.buildings.filter(b => b.team === ME && b.colony == null),
   };
-  ctx.homeArmy = ctx.army.filter(u => !u.raider && !u.embark && !u.beastHunt && !u.relicHunt && !u.guardOf);   // quem não saiu para atacar
+  ctx.homeArmy = ctx.army.filter(u => !u.raider && !u.embark && !u.beastHunt && !u.relicHunt && !u.villageJob && !u.guardOf);   // quem não saiu para atacar
 
   ctx.far = overseas();   // Bases em ilhas separadas: só ataca de Transporte
   if (ctx.far) {
@@ -203,6 +204,7 @@ function think(team, dt) {
   naval(ctx, ME, pickBuilders, noAttack(d));
   colony(ME, ctx, d.naval && d.naval.settlers, !underAttack, ctx.villagers.length >= d.maxVillagers - 2);
   ctx.relicNeed = noAttack(d) ? 0 : relics(ctx, ai, ME, underAttack, type => build(type, pickBuilders(ctx.villagers, 1), ctx));   // tropa que ela quer ter em casa para buscar um baú
+  villages(ctx, ai, ME, underAttack, noAttack(d));
   trainUnits(ctx, underAttack);
   scouting(ctx);
   if (!underAttack) { gatherArmy(ctx); maybeAttack(ctx); }
@@ -962,7 +964,7 @@ function trainMachine({ d, army, buildings }, max) {
 // tipo mais comum do seu exército. A decisão vale pelos 20 s inteiros.
 const COUNTER = { soldier: 'archer', archer: 'cavalry', cavalry: 'soldier', horsearcher: 'cavalry', lancer: 'soldier', skirmisher: 'soldier' };
 const COUNTER_PERIOD = 20;
-const RANGED = ['archer', 'skirmisher', 'crossbow', 'arquebus'];
+const RANGED = ['archer', 'ambusher', 'skirmisher', 'crossbow', 'arquebus'];
 function counterPick(d) {
   const ai = AI;
   if (G.time >= (ai.counterUntil || 0)) {

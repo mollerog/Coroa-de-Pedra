@@ -113,6 +113,9 @@ const ARQUIVOS = [
   'js/ia-reliquias.js',
   'js/fauna.js',
   'js/reliquias.js',
+  'js/aldeias.js',
+  'js/ia-aldeias.js',
+  'js/render/village-art.js',
   'js/escolta.js',
   'js/guarda.js'
 ];

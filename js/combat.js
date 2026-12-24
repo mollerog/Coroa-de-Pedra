@@ -134,7 +134,7 @@ export function attackOf(u, target, extra = 0) {
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
   if (u.type === 'warden' && atHome(u)) dmg += WARD.dmg;   // Guarda perto de um aldeão seu
   if (target && target.guard && d.bonus) dmg += d.bonus.guard || 0;   // Templário contra guardião de baú
-  if (target && target.kind === 'b' && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding + (isRam(u) ? ramPower(u) : 0);
+  if (target && (target.kind === 'b' || target.kind === 'v') && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding + (isRam(u) ? ramPower(u) : 0);
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
   dmg *= fearOf(u);   // assustado pelo rugido do Leão de guerra

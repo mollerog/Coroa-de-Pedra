@@ -3,6 +3,7 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
+import { updateRaze, updateAmbush } from './aldeias.js';
 import { STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
 import { shutIn } from './passagem.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, stoneSpeed, monBonus, relicBonus } from './state.js';
@@ -43,6 +44,7 @@ export function updateUnit(u, dt) {
   if (u.attackAnim > 0) u.attackAnim -= dt;
   if (u.type === 'fishboat') { updateBoat(u, dt); return; }   // barco: só anda na água (pesca.js)
   if (DEF[u.type].ship) { updateShip(u, dt); return; }        // Galé (navio.js)
+  if (DEF[u.type].ambush) updateAmbush(u);
   if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
 
   if (u.state === 'flee') { updateFlee(u, dt); return; }         // aldeão atacado (fuga.js)
@@ -86,6 +88,7 @@ export function updateUnit(u, dt) {
     case 'tame':   updateTame(u, dt); break;
     case 'enter':  updateEnter(u, dt); break;
     case 'relic':  updateRelicJob(u, dt); break;
+    case 'raze':   updateRaze(u, dt); break;
     case 'ride':   updateRide(u, dt); break;
   }
   // Caçador: parado, procura carcaça ou presa pacífica perto, a cada 1 s

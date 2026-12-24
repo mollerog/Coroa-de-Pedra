@@ -48,6 +48,8 @@ export const prefs = {
   set faunaAgg(v) { localStorage.setItem('cp_faunaagg', v ? '1' : '0'); },
   get relics() { return localStorage.getItem('cp_relics') !== '0'; },
   set relics(v) { localStorage.setItem('cp_relics', v ? '1' : '0'); },
+  get villages() { return localStorage.getItem('cp_villages') !== '0'; },
+  set villages(v) { localStorage.setItem('cp_villages', v ? '1' : '0'); },
   // Mapas salvos: [{ code, name, gen, at }], o mais novo primeiro
   get maps() { try { const v = JSON.parse(localStorage.getItem('cp_maps')); return Array.isArray(v) ? v : []; } catch { return []; } },
   set maps(v) { try { localStorage.setItem('cp_maps', JSON.stringify(v.slice(0, 50))); } catch {} },

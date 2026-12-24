@@ -43,6 +43,7 @@ export const test = base.extend({
     page.on('requestfailed', r => erros.push(`requestfailed: ${r.url()}`));
     await page.addInitScript(SEMENTE(semente));
     await page.addInitScript(() => { if (!localStorage.getItem('cp_relics')) localStorage.setItem('cp_relics', '0'); });   // baús mudam o terreno livre dos testes antigos; reliquias.spec.mjs liga
+    await page.addInitScript(() => { if (!localStorage.getItem('cp_villages')) localStorage.setItem('cp_villages', '0'); });   // idem com as aldeias; aldeias.spec.mjs liga
     await servir(page);
     await use(erros);
     if (erros.length) {

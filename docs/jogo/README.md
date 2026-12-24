@@ -22,6 +22,7 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 | [10-caca.md](10-caca.md) | Caça (v0.104.0): dezessete bichos, quais em cada mapa, carcaça, Caçador, opções e Debug |
 | [11-pendencias-age1.md](11-pendencias-age1.md) | O que o Age of Empires 1 tem e o nosso não: possíveis pendências, sem compromisso |
 | [12-reliquias.md](12-reliquias.md) | Relíquias: baús, guardiões, Monge, escolta dos Templários e bônus |
+| [13-aldeias.md](13-aldeias.md) | Aldeias neutras: aliança, Emboscador, tomada e destruição |
 
 ## Convenções
 

@@ -416,6 +416,39 @@ function drawSkirmisher(u, color, era) {
   });
 }
 
+// ---------- Emboscador (povo da mata) ----------
+// Capuz de couro verde, capa de folhas, rosto coberto até o nariz e arco curto; a cor do time fica na túnica.
+const LEAF = ['#5d7f34', '#7a9a3f', '#43602a'];
+const leafAt = (x, y, r, k) => at(x, y, r, () => part('M0-2.3C1.6-1.4 1.8 .8 0 2.6C-1.8 .8-1.6-1.4 0-2.3Z', LEAF[k % 3], null, 0.6));
+function drawAmbusher(u, color, era) {
+  const g = stride(u), fight = u.state === 'attack' && !u.walking, shot = u.attackAnim > 0, aim = fight || shot;
+  const pull = fight && !shot ? ease(clamp(1.15 - u.cooldown / UNITS.ambusher.cd)) : 0;
+  if (aim) { g.f = [3.4, 0]; g.n = [-2.8, 0]; g.y += 1.3; }   // agachado, um pé à frente
+  humanLeg(true, g, tint('#54482f', 0.7), tint(BOOT, 0.8)); humanLeg(false, g, '#54482f', BOOT);
+  at(0, g.y, aim ? 0.04 : u.walking ? 0.09 : 0, () => {
+    // capa de folhas nas costas e aljava
+    part('M-3-9.4C-5.4-7.6-6.8-3.4-7 2.6L-5 1.2L-3.8 3.4L-2.2 1.4C-2-2.6-1.6-6.4-.6-9Z', '#4c6b2c');
+    for (const [x, y, r, k] of [[-4.6, -5.8, 0.7, 1], [-5.6, -2, 0.4, 0], [-4, -0.2, 0.2, 2], [-6, 1, 0.5, 1]]) leafAt(x, y, r, k);
+    at(-3.8, -5.6, -0.6, () => { line('M-.8-6L-1.2-9M.8-6L1-9.4', '#e8dfc4', 1); part('M-1.5-6.2L1.7-6.2L1.3 2.6L-1.1 2.6Z', LEATHER, null, 0.8); });
+    const bx = aim ? 9.4 : 6.6 + g.sw * 0.4, by = aim ? -8.6 : -3.2, nx = lerp(bx - 1.7, 1.6, pull);
+    arm(3.2, -7.8, bx, by, aim ? 0.6 : 1, tint('#7a6a45', 0.8), SKIN);
+    torso('tunic', u.team, color, era);
+    if (near) line('M-3.4-8.4L3.6-2', OUT, 1.6); line('M-3.4-8.4L3.6-2', LEATHER, 1);
+    for (const [x, y, r, k] of [[-3.4, -8.8, 1.1, 0], [-1.4, -9.6, 0.5, 1], [3.4, -8.8, -1, 2]]) leafAt(x, y, r, k);   // folhas nos ombros
+    at(0.9, -13, 0, () => {
+      face();
+      part('M-2.4 1.2C-.4.4 2 .4 3.6 1L3.2 3.6C1.6 4.6-.4 4.6-1.6 3.6Z', '#3f4f28', null, 0.8);   // pano no rosto
+      part('M3.6-2.2C3.2-4.8 1-6.2-1.2-5.6C-3.8-4.8-5.6-2.8-8.2-2.6C-6-1.4-5 .4-4.6 2.2C-3.8 3.6-2.8 4-1.8 3.6C-1.6 1.2-1 -1 .6-1.9C1.6-2.4 2.6-2.4 3.6-2.2Z', '#55702f', () => { ellipse(-1, -4.6, 3, 1.2, '#7d9b48'); });
+      leafAt(-4.4, -2.6, 1.9, 1); leafAt(-2.6, -4.6, 2.5, 0);
+    });
+    at(bx, by, aim ? 0 : 0.32, () => bow(8.4, pull, aim ? [nx - bx, 0] : [-1.6, 0]));
+    dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
+    if (pull > 0.1) { stick(nx, by, nx + 10, by, 0.5, '#d8c08a'); at(nx, by, 0, () => part('M10-1.2L13 0L10 1.2Z', STEEL, null, 0.7)); }
+    if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.2 : by, 1, '#7a6a45', SKIN);
+    else arm(-2.6, -7.6, -3.8 - g.sw * 1.8, 0.4, 1, '#7a6a45', SKIN);
+  });
+}
+
 // ---------- aldeão e aldeã ----------
 // `u.fem` = aldeã (alternam ao nascer, ver addUnit): vestido comprido com avental e cabelo no lugar do chapéu. Só desenho.
 const BODICE = 'M-3.5-7.7C-3-9.3-1.4-9.9.4-9.9C2.4-9.9 3.8-9.1 4.1-7.7C4.7-6.5 4.9-5.4 4.3-4.2C3.7-3.2 3.1-2.2 3-1.1L-2.9-.9C-2.9-2.6-3.7-5-3.5-7.7Z';
@@ -997,7 +1030,7 @@ export function drawPenned(type, team, i, sx, sy) {
   ctx.restore(); G.time = now;
 }
 
-export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
+export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, ambusher: drawAmbusher, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
   champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
 
@@ -1063,6 +1096,7 @@ function boxOf(f) {
   if (f.type === 'templar') return hit ? [28, 44, 28, 6] : [18, 38, 16, 6];
   if (f.type === 'swordsman' || f.type === 'warden') return hit ? [28, 44, 28, 6] : [15, 36, 15, 6];
   if (f.type === 'archer') return [15, 36, 24, 6];
+  if (f.type === 'ambusher') return [17, 36, 24, 6];
   if (f.type === 'skirmisher') return hit ? [28, 40, 24, 6] : [18, 38, 18, 6];
   return f.working || hit ? [18, 38, 32, 6] : [16, 34, 15, 6];
 }

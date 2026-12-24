@@ -6,7 +6,9 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS, TAMING, BEAST, MODELS, OUTLAWS, RAM, RELICS } from '../config.js';
+import { lookOfVillage, troopOf } from '../aldeias.js';
+import { drawVillageArt } from './village-art.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS, TAMING, BEAST, MODELS, OUTLAWS, RAM, RELICS, UNITS } from '../config.js';
 import { lookOf } from '../reliquias.js';
 import { drawBandit } from './bandits-art.js';
 import { drawCampArt, drawDenArt, drawRelic } from './relic-art.js';
@@ -55,6 +57,7 @@ export function render() {
   for (const b of [...G.buildings, ...memories()]) if (visible(b.x + b.size / 2, b.y + b.size / 2) && canSee(b)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size + (b.type === 'mine' ? 0.01 : 0), b]);   // prédio inimigo fora da vista: a lembrança
   for (const u of G.units) if (visible(u.x, u.y) && canSee(u)) list.push([u.x + u.y, u]);
   for (const a of [...(G.fauna || []), ...(G.guards || [])]) if (visible(a.x, a.y) && canSee(a)) list.push([a.x + a.y, a]);   // caça e guardiões de baú
+  for (const v of G.villages || []) if (visible(v.x + v.size / 2, v.y + v.size / 2) && canSee(v)) list.push([v.x + v.y + v.size, v]);
   if (G.relics) {
     for (const c of G.relics.chests) if (visible(c.x + c.size / 2, c.y + c.size / 2) && canSee(c)) list.push([c.x + c.y + c.size, c]);
     for (const o of G.relics.ground) if (visible(o.x + 0.5, o.y + 0.5) && canSee(o)) list.push([o.x + o.y + 1, o]);
@@ -124,6 +127,11 @@ function drawChest(c) {
   const k = lookOf(c), s = c.size;
   drawCached(c, [c.rare, c.model, k.open, k.relic || ''].join('|'), worldToScreen(c.x, c.y), [s * 32 + 14, 96, s * 32 + 14, s * 32 + 14], () => (c.rare ? drawCampArt : drawDenArt)(c, { open: k.open, relic: k.relic, model: c.model }));
 }
+// Aldeia: o desenho usa o dono que o jogador viu por último (bandeira) e as ruínas
+function drawVillage(v) {
+  const k = lookOfVillage(v), s = v.size;
+  drawCached(v, [v.type, k.owner, k.ruined].join('|'), worldToScreen(v.x, v.y), [s * 32 + 14, 120, s * 32 + 14, s * 32 + 14], () => drawVillageArt(v, k));
+}
 // Relíquia caída no chão
 function drawLoose(o) {
   const [x, y] = worldToScreen(o.x + 0.5, o.y + 0.5), z = cam.zoom;
@@ -146,6 +154,7 @@ function drawEntities(items) {
     if (e.kind === 'u') drawUnit(e);
     else if (e.kind === 'a') { if (OUTLAWS[e.type]) drawBandit({ ...e, state: e.state === 'chase' && !e.walking ? 'attack' : e.state }, ...worldToScreen(e.x, e.y)); else drawAnimal(e); }
     else if (e.kind === 'c') drawChest(e);
+    else if (e.kind === 'v') drawVillage(e);
     else if (e.kind === 'x') drawLoose(e);
     else if (e.kind === 'b') drawBuildingCached(e);
     else drawResourceCached(e);
@@ -177,7 +186,7 @@ function drawSilhouettes(list) {
 
 function drawSelectedBuildingOutlines() {
   for (const b of G.selection) {
-    if (!'brcx'.includes(b.kind)) continue;   // recurso (árvore, jazida, fruta): losango no chão
+    if (!'brcxv'.includes(b.kind)) continue;   // recurso (árvore, jazida, fruta): losango no chão
     ctx.strokeStyle = b.team === 1 ? '#ff7a6a' : '#fff'; ctx.lineWidth = 2;
     liftFor(b);
     ctx.beginPath();
@@ -480,6 +489,11 @@ function drawHealthBars(list) {
     if (e.kind === 'a' && (selected || e.hp < e.maxHp) && !(!e.guard && ANIMALS[e.type].tame?.beast && G.units.some(u => u.state === 'tame' && u.target === e))) {   // fera em doma tem barra própria (drawTaming)
       const [x, y] = worldToScreen(e.x, e.y);
       bar(x, y - (DEF[e.type].barH || 27) * z, 18 * z, e.hp / e.maxHp, '#ffb347');
+    }
+    if (e.kind === 'v' && !e.ruined && e.owner !== null) {   // aldeia: vida se danificada; treino (só a sua)
+      const [x, y] = worldToScreen(e.x + e.size / 2, e.y + e.size / 2), top = y - 86 * z;
+      if (selected || e.hp < e.maxHp) bar(x, top, 44 * z, e.hp / e.maxHp, e.owner ? '#ff5a48' : '#6fdc6a');
+      else if (e.owner === 0 && e.queue) bar(x, top, 44 * z, e.queueT / UNITS[troopOf(e)].time, '#f5c623');
     }
     // Prédios: uma barra por vez sempre que possível.
     //  em obra  -> só a amarela (progresso; a vida sobe junto)

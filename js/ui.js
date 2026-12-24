@@ -2,10 +2,11 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS } from './config.js';
+import { lookOfVillage, villageName, troopOf, troopsOf, allyProblem, ally, trainInVillage, trainProblem, cancelTrain } from './aldeias.js';
+import { DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, VILLAGE } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, everyone, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
-import { initFog, fogView, fogOn, canSee } from './fog.js';
+import { initFog, fogView, fogOn, canSee, tileVisible } from './fog.js';
 import { setExplore } from './explorar.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
@@ -61,7 +62,7 @@ function morph(el, src, deep = true) {
 }
 // Aprisco: comida por minuto e a próxima cria
 const foldLine = b => ` · +${Math.round(penCount(b) * FOLD.food * 60)} de comida por minuto · ${breeder(b) ? `cria em ${Math.max(1, Math.ceil(FOLD.breed - (b.breedT || 0)))} s` : penCount(b) >= penCap(b) ? 'cheio, não procria' : 'para procriar: 2 da mesma espécie'}`;
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', ambusher: 'Emboscadores', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -298,6 +299,7 @@ function wardTiles(vs) {
 
 function mainActions() {
   if (G.selection.length === 1 && tameOf(G.selection[0]) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
+  if (G.selection.length === 1 && G.selection[0].kind === 'v') return G.spectate ? [] : villageTiles(G.selection[0]);
   const own = G.selection.filter(e => e.team === 0);
 
   // Um prédio pronto que treina unidades: botões de treino + fila
@@ -344,6 +346,9 @@ function mainActions() {
     });
   }
   if (units.some(u => u.type !== 'villager' && !UNITS[u.type].support)) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
+  // Destruir aldeia: ordem à parte (tocar numa aldeia inimiga com a tropa é TOMAR)
+  if (units.some(u => u.type !== 'villager' && !UNITS[u.type].support && !UNITS[u.type].boat) && (G.villages || []).some(v => canSee(v) && lookOfVillage(v).owner === 1))
+    list.push({ id: 'raze', icon: 'cancel', tile: true, cls: G.razeMode ? 'on' : '', label: 'Destruir', sub: 'aldeia', title: 'Destruir aldeia: ligue e toque na aldeia inimiga. Ela vira ruína para sempre. Sem o botão, tocar nela é tomar' });
   const scouts = units.filter(u => u.type === 'scout');
   if (scouts.length && fogOn()) {
     const on = scouts.every(u => u.explore);
@@ -437,6 +442,24 @@ function readyActions(b, fix) {
   return list;
 }
 
+// Aldeia selecionada: fazer aliança, ou treinar o guerreiro dela + fila
+function villageTiles(v) {
+  const k = lookOfVillage(v), t = troopOf(v), d = UNITS[t];
+  if (k.ruined) return [];
+  if (k.owner === null) {
+    const why = allyProblem(v);
+    return [{ id: 'vally', icon: t, tile: true, cls: 'main', label: 'Fazer aliança', sub: costHtml(VILLAGE.cost), cost: VILLAGE.cost, locked: why,
+      title: `Aliança com a ${villageName(v)}: ${v.met[0] ? '' : `${VILLAGE.gift} ${d.name} na hora e `}treino de ${d.name}. ${d.strong}. Não ocupa população` }];
+  }
+  if (v.owner !== 0) return [];
+  const full = v.queue >= VILLAGE.queue;
+  const list = [{ id: 'vtrain', icon: t, tile: true, label: `${d.short} ${troopsOf(v)}/${VILLAGE.cap}`, sub: costHtml(d.cost), cost: d.cost, full,
+    locked: troopsOf(v) + v.queue >= VILLAGE.cap && !full ? `Limite de ${VILLAGE.cap} vivos por aldeia (conta a fila)` : '', title: `${d.name}: ${d.strong}. Não ocupa população` }];
+  for (let i = 0; i < v.queue; i++) list.push({ id: 'vunqueue:' + i, cls: 'qitem' + (i ? '' : ' active'), raw: true,
+    label: `${icon(t)}${icon('remove', 'qx')}<span class="qbar"><i style="width:${i ? 0 : Math.floor(v.queueT / d.time * 100)}%"></i></span>`, title: `${d.name} (${i ? 'na fila' : 'treinando'}) — toque para cancelar` });
+  return list;
+}
+
 // Derrubar um prédio pronto: devolve DEMOLISH.refund do custo × vida; precisa de 2 toques
 // (o 1º arma por DEMOLISH.confirm s). Peça de muralha cai num toque só.
 const refundOf = b => BUILDINGS[b.type].group === 'monument' ? {} : Object.fromEntries(Object.entries(BUILDINGS[b.type].cost)
@@ -506,6 +529,10 @@ function onActionClick(e) {
     case 'rotate': rotateWall(); break;
     case 'cancel': G.placing = null; G.placeAt = false; G.lineStart = null; break;
     case 'amove': G.attackMove = true; break;
+    case 'vally': if (!ally(G.selection[0])) toast(allyProblem(G.selection[0]) || 'Não dá para fazer a aliança agora'); break;
+    case 'vtrain': if (!trainInVillage(G.selection[0])) toast(trainProblem(G.selection[0])); break;
+    case 'vunqueue': cancelTrain(G.selection[0]); break;
+    case 'raze': G.razeMode = !G.razeMode; if (G.razeMode) toast('Toque na aldeia inimiga para destruir'); break;
     case 'formation': cycleFormation(); break;
     case 'stance': cycleStance(); break;
     case 'convclass': setConvClass(arg); break;
@@ -656,6 +683,14 @@ function singleSelectionHtml(e) {
     const k = lookOf(e), n = guardsOf(e).length, who = guardsOf(e)[0];
     return `${icon('relic', 'ic-h')}<b>${e.rare ? 'Baú raro' : 'Baú'}</b><small>${k.open ? (RELICS.list[k.relic] ? `${RELICS.list[k.relic].name}: ${RELICS.list[k.relic].text} · mande um Monge buscar` : 'vazio')
       : k.guarded ? `guardado por ${who && canSee(who) ? `${n} ${OUTLAWS[who.type] ? (n > 1 ? 'bandidos' : 'bandido') : (n > 1 ? 'animais' : 'animal')}` : e.rare ? 'bandidos' : 'animais'} · sugestão: ${RELICS.advice[e.rare ? 'rare' : 'common']} soldados da Era III` : 'sem guardiões: um Monge ou soldado abre em 3 s'}</small>`;
+  }
+  if (e.kind === 'v') {   // aldeia: dono e ruína como você os viu por último
+    const k = lookOfVillage(e), live = !fogOn() || tileVisible(e.x + e.size / 2, e.y + e.size / 2), troop = UNITS[troopOf(e)].name;
+    const hp = live && !k.ruined && k.owner !== null ? ` ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span>` : '';
+    const text = k.ruined ? 'destruída' : k.owner === null ? `neutra · leve alguém até ela e faça a aliança (Era II) para treinar ${troop}`
+      : k.owner === 0 ? `sua aliada · ${troopsOf(e)} de ${VILLAGE.cap} guerreiros vivos${e.loseT ? ` · <b>sendo tomada: ${Math.ceil(VILLAGE.take.time - e.loseT)} s</b>` : ''}`
+      : `aliada do inimigo · para tomar, fique ${VILLAGE.take.time} s ao lado com ${VILLAGE.take.foes} soldados e sem defensor${e.loseT && live ? `: <b>faltam ${Math.ceil(VILLAGE.take.time - e.loseT)} s</b>` : ''}`;
+    return `${icon(troopOf(e), 'ic-h')}<b>${villageName(e)}</b>${hp}<small>${text}</small>`;
   }
   if (e.kind === 'x') return `${icon('relic', 'ic-h')}<b>${RELICS.list[e.relic].name}</b><small>${RELICS.list[e.relic].text} · qualquer Monge pode pegar</small>`;
   if (e.guard) return `<b>${DEF[e.type].name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>Guardião de um baú · ataque ${DEF[e.type].dmg}${DEF[e.type].rng > 1.5 ? ` · alcance ${DEF[e.type].rng}` : ''} · mexeu com um, vêm todos; longe do baú ele volta e se recupera</small>`;
@@ -1389,6 +1424,8 @@ function showOverlay(html) {
   if (faunaAgg) faunaAgg.onchange = () => { prefs.faunaAgg = faunaAgg.checked; };
   const rel = $('overlayContent').querySelector('#optRelics');
   if (rel) rel.onchange = () => { prefs.relics = rel.checked; };
+  const vil = $('overlayContent').querySelector('#optVillages');
+  if (vil) vil.onchange = () => { prefs.villages = vil.checked; };
   const fog = $('overlayContent').querySelector('#optFog');
   if (fog) fog.onchange = () => { prefs.fog = fog.checked; };
   const vol = $('overlayContent').querySelector('#optVol');
@@ -1511,7 +1548,8 @@ function setupMapControls() {
 const faunaHtml = () => `<div class="opts mapsizes"><span>Caça:</span>${[['off', 'Nenhuma'], ['few', 'Pouca'], ['normal', 'Normal'], ['many', 'Muita']].map(([k, n]) =>
   `<button class="${k === prefs.fauna ? 'main' : ''}" data-fauna="${k}">${n}</button>`).join('')}</div>
   <label class="opts"><input type="checkbox" id="optFaunaAgg" ${prefs.faunaAgg ? 'checked' : ''}><span>Animais agressivos (lobos, felinos e crocodilos atacam quem chega perto)</span></label>
-  <label class="opts"><input type="checkbox" id="optRelics" ${prefs.relics ? 'checked' : ''}><span>Relíquias (baús guardados por animais e bandidos)</span></label>`;
+  <label class="opts"><input type="checkbox" id="optRelics" ${prefs.relics ? 'checked' : ''}><span>Relíquias (baús guardados por animais e bandidos)</span></label>
+  <label class="opts"><input type="checkbox" id="optVillages" ${prefs.villages ? 'checked' : ''}><span>Aldeias neutras (povos para fazer aliança)</span></label>`;
 const fogHtml = () => `<label class="opts"><input type="checkbox" id="optFog" ${prefs.fog ? 'checked' : ''}><span>Névoa de guerra (só vê o que suas unidades enxergam)</span></label>`;
 function continueHtml() {
   const s = savedInfo();

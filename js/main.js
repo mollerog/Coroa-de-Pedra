@@ -4,6 +4,7 @@
 // a cada quadro (~60 por segundo) atualiza a lógica e redesenha a tela.
 // =====================================================================
 import { initRelics, updateRelics } from './reliquias.js';
+import { initVillages, updateVillages } from './aldeias.js';
 import { G, cam, view, app, prefs, infinite, cheat } from './state.js';
 import { initFog, updateFog } from './fog.js';
 import { updateWatch } from './vigia.js';
@@ -77,6 +78,8 @@ function startGame(level) {
   }
   if (!tut) initFish();   // pesca: cardumes na água grande
   if (!tut && prefs.relics) { initRelics(); redrawMinimapBase(); }   // baús com relíquias
+  G.villages = [];
+  if (!tut && prefs.villages) { initVillages(); redrawMinimapBase(); }   // aldeias neutras (depois dos baús: ficam longe deles)
   if (!spect && !tut) initFauna(prefs.fauna, prefs.faunaAgg);   // caça: bichos conforme o tipo de mapa (Nova partida: Fauna)
   initIntel();
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);
@@ -129,6 +132,7 @@ function updateGame(dt) {
   separateBoats(dt);
   updateFauna(dt);
   updateRelics(dt);
+  updateVillages(dt);
   updateStats();
   if (G.showcase) tickVitrine(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);

@@ -1,6 +1,8 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
+import { nearVillage } from './aldeias.js';
+import { VILLAGE } from './config.js';
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS } from './config.js';
 import { nearGuarded } from './reliquias.js';
 import { isWall, isRamp } from './relief.js';
@@ -367,6 +369,7 @@ export function placeProblem(type, x, y, team = 0, skipReq = false) {
   if (nearEnemyBase(team, x, y, s)) return baseGapText;
   if (nearOwnBase(type, team, x, y, s)) return ownGapText;
   if (nearGuarded(team, x, y, s)) return `perto demais de um baú guardado (mínimo ${RELICS.noBuild} casas)`;
+  if (nearVillage(team, x, y, s)) return `perto demais de uma aldeia (mínimo ${VILLAGE.noBuild} casas)`;
   // Mina: só em cima de uma jazida de ouro ou de pedra sem mina
   if (DEF[type].onOre) {
     const o = G.objectAt[tileIndex(x, y)];

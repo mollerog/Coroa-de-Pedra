@@ -13,6 +13,7 @@ import { G, setGame, tileIndex, everyone } from './state.js';
 import { fitTroops } from './entities.js';
 import { isWall } from './relief.js';
 import { markChest } from './reliquias.js';
+import { markVillage } from './aldeias.js';
 
 const KEY = 'cp_save';
 const SAVE_VERSION = 2;   // 2: base 4x4 e 5 eras (salvos antigos não servem)
@@ -50,7 +51,7 @@ export function saveGame() {
     tile: Array.from(G.tile), lane: G.lane ? Array.from(G.lane).join('') : undefined, rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
     fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join(''), mem: packMemory() } : null,
     aiSeen: G.aiSeen ? Array.from(G.aiSeen).join('') : null,
-    units: G.units.map(packEntity), fauna: (G.fauna || []).map(packEntity), guards: (G.guards || []).map(packEntity), relics: G.relics || undefined, buildings: G.buildings.map(packEntity), resources: G.resources.map(packResource),
+    units: G.units.map(packEntity), fauna: (G.fauna || []).map(packEntity), guards: (G.guards || []).map(packEntity), relics: G.relics || undefined, villages: G.villages?.length ? G.villages : undefined, buildings: G.buildings.map(packEntity), resources: G.resources.map(packResource),
   };
   try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
   catch { return false; }   // sem espaço / modo privado: ignora
@@ -80,14 +81,14 @@ export function loadGame() {
     time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, stats: d.stats, age: d.age || [1, 1], nextId: d.nextId,
     tile: Uint8Array.from(d.tile), lane: d.lane ? Uint8Array.from(d.lane) : null, rel: d.rel ? Uint8Array.from(d.rel) : new Uint8Array(N * N), shade: Float32Array.from(d.shade),
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
-    units: d.units, fauna: d.fauna || [], guards: d.guards || [], relics: d.relics || null, faunaOn: d.faunaOn, faunaAgg: d.faunaAgg, faunaWant: d.faunaWant, faunaNear: d.faunaNear, faunaFlock: d.faunaFlock, faunaBeasts: d.faunaBeasts, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
+    units: d.units, fauna: d.fauna || [], guards: d.guards || [], relics: d.relics || null, villages: d.villages || [], faunaOn: d.faunaOn, faunaAgg: d.faunaAgg, faunaWant: d.faunaWant, faunaNear: d.faunaNear, faunaFlock: d.faunaFlock, faunaBeasts: d.faunaBeasts, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
     over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, map: d.map || null,
     groups: {}, fishOn: !!d.fishOn, bell: d.bell || null,
   };
   // água bloqueia; construções (menos fazenda) e recursos ocupam as casas
   for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 || isWall(g.rel[i]) ? 1 : 0;
   const byId = new Map();
-  for (const e of [...g.units, ...g.fauna, ...g.guards, ...g.buildings, ...g.resources]) byId.set(e.id, e);
+  for (const e of [...g.units, ...g.fauna, ...g.guards, ...g.buildings, ...g.resources, ...g.villages]) byId.set(e.id, e);
   for (const b of g.buildings) for (const u of b.shelter || []) byId.set(u.id, u);   // abrigados continuam nos grupos
   for (const e of [...g.buildings, ...g.resources]) {
     for (let y = e.y; y < e.y + e.size; y++) for (let x = e.x; x < e.x + e.size; x++) {
@@ -97,6 +98,7 @@ export function loadGame() {
     }
   }
   if (g.relics) for (const c of g.relics.chests) markChest(c, g);
+  for (const v of g.villages) markVillage(v, g);
   const unref = v => (v && v.$ref) ? byId.get(v.$ref) || null : v;
   for (const e of [...g.units, ...g.fauna, ...g.guards, ...g.buildings]) {
     for (const k of REF_FIELDS) if (k in e) e[k] = unref(e[k]);

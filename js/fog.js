@@ -6,7 +6,7 @@
 // Casas nunca vistas ficam pretas; vistas mas fora da visão, escurecidas.
 // A névoa vale só para você: o inimigo (IA) joga sem ela.
 // =====================================================================
-import { MAP_SIZE as N, SIGHT } from './config.js';
+import { MAP_SIZE as N, SIGHT, VILLAGE } from './config.js';
 import { G, tileIndex, inBounds, sightOf, monBonus } from './state.js';
 
 export const fogOn = () => !!(G && G.fog && G.fog.on);
@@ -94,6 +94,7 @@ export function updateFog(dt, force = false) {
   const mk = 1 + monBonus(f.team || 0, 'sight');   // Monumento do Saber
   for (const u of G.units) if (u.team === (f.team || 0)) stamp(f, u.x, u.y, (SIGHT[u.type] || SIGHT.default) * mk);
   for (const b of G.buildings) if (b.team === (f.team || 0)) stamp(f, b.x + b.size / 2, b.y + b.size / 2, sightOf(b) * mk + b.size / 2);
+  for (const v of G.villages || []) if (v.owner === (f.team || 0)) stamp(f, v.x + v.size / 2, v.y + v.size / 2, VILLAGE.sight * mk);
   updateMemory();
 }
 

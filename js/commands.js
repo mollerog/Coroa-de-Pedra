@@ -2,6 +2,8 @@
 // ORDENS: o que acontece quando o jogador manda as unidades selecionadas
 // para algum lugar (clique direito no PC, toque no chão no celular)
 // =====================================================================
+import { razable, razeOrder, goToVillage } from './aldeias.js';
+import { VILLAGE } from './config.js';
 import { BUILDINGS, DEF } from './config.js';
 import { shutIn } from './passagem.js';
 import { G, inBounds, tileIndex, oreOf, prefs } from './state.js';
@@ -99,6 +101,18 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
   const villagers = units.filter(u => u.type === 'villager');
   const military = units.filter(u => u.type !== 'villager' && !DEF[u.type].heal);
   G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: target && target.team === 1 ? '#ff5a48' : '#fff' });
+
+  // Aldeia neutra ou aliada: a tropa vai até ela. Inimiga: vai tomar (ou destruir, com o botão ligado)
+  const raze = G.razeMode;
+  G.razeMode = false;   // o botão Destruir aldeia vale um toque
+  if (target && target.kind === 'v') {
+    const foe = razable(target);
+    if (foe) G.effects[G.effects.length - 1].color = '#ff5a48';
+    if (raze && foe && razeOrder(military, target)) { follow([...healers, ...villagers], tx, ty); return true; }
+    goToVillage(units, target);
+    if (foe && military.length) toast(`Para tomar: vença os defensores e fique ${VILLAGE.take.time} s ao lado com ${VILLAGE.take.foes} soldados`);
+    return true;
+  }
 
   // Baú, relíquia no chão ou Capela sua com um Monge que leva relíquia (reliquias.js)
   const drop = relicAtScreen(sx, sy);
