@@ -811,9 +811,16 @@ function findBuildSpot(type, center) {
         if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
     ring.sort(() => Math.random() - 0.5);
     // Lote inalcançável (fechado por prédios ou água) deixava a obra parada. A checagem mais cara (canPlace) fica por último.
-    for (const [x, y] of ring) if (!inReserve(x, y) && (!reach || reach({ x, y, size: s })) && (!roomy || hasBreathingRoom(x, y, s)) && canPlace(type, x, y, ME)) return [x, y];
+    for (const [x, y] of ring) if (vacant(x, y, s) && !inReserve(x, y) && (!reach || reach({ x, y, size: s })) && (!roomy || hasBreathingRoom(x, y, s)) && canPlace(type, x, y, ME)) return [x, y];
   }
   return null;
+}
+
+// Descarte rápido: casa ocupada, água ou fora do mapa (canPlace recusaria do mesmo jeito, bem mais devagar)
+function vacant(x, y, s) {
+  if (!inBounds(x, y) || !inBounds(x + s - 1, y + s - 1)) return false;
+  for (let j = y; j < y + s; j++) for (let i = x; i < x + s; i++) if (G.blocked[tileIndex(i, j)]) return false;
+  return true;
 }
 
 function hasBreathingRoom(x, y, s) {
