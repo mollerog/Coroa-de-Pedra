@@ -52,7 +52,7 @@ export function noteLoss(e, source) {
   const st = statsOf();
   if (e.kind === 'b') { if (e.progress >= 1 && !e.wall && !e.gate) st.blds[e.team]++; return; }
   if (e.kind !== 'u') return;
-  for (const u of [e, ...(e.cargo || [])]) {   // Transporte afundado leva quem está a bordo
+  for (const u of [e, ...(e.type !== 'ram' && e.cargo || [])]) {   // Transporte afundado leva quem está a bordo
     if (u.type === 'villager') st.vill[u.team].push(Math.round(G.time));
     else if (isTroop(u)) { st.troops[u.team]++; if (source && source.team > 1) st.wild[u.team]++; }
   }

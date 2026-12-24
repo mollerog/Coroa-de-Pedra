@@ -137,7 +137,7 @@ export function raid(u) {
       if (d < bestD) { bestD = d; target = b; }
     }
   }
-  if (!target) target = nearestEnemy(u, ME, 12);
+  if (!target && u.type !== 'ram') target = nearestEnemy(u, ME, 12);
   if (target) { u.state = 'attack'; u.target = target; u.path = null; return; }
   // Não conhece nada seu: vai até onde viu a sua base, senão volta para casa
   const base = AI.intel && AI.intel.base;
@@ -471,7 +471,7 @@ function manageBuildings(ctx) {
   if (stableOk && count('barracks') >= 1 && count('stable') === 0 && villagers.length >= d.barracksAt + 3 && canAfford(BUILDINGS.stable.cost, ME) && !unfinished('barracks')) {
     build('stable', pickBuilders(villagers, 2), ctx);
   }
-  if (d.maxTech > 0 && count('stable') >= 1 && count('blacksmith') === 0 && villagers.length >= d.barracksAt + 5 && canAfford(BUILDINGS.blacksmith.cost, ME)) {
+  if ((d.maxTech > 0 || (d.siege && ageOf(ME) >= BUILDINGS.siege.age)) && count('stable') >= 1 && count('blacksmith') === 0 && villagers.length >= d.barracksAt + 5 && canAfford(BUILDINGS.blacksmith.cost, ME)) {
     build('blacksmith', pickBuilders(villagers, 1), ctx);
   }
   // Depósito perto de mina/floresta distante (senão o vai e vem leva uma eternidade)
@@ -497,8 +497,8 @@ function manageBuildings(ctx) {
       !unfinished('chapel') && !ctx.wantAge && (AI.res.stone || 0) >= BUILDINGS.masonry.cost.stone + 100 && canAfford(BUILDINGS.masonry.cost, ME)) {
     build('masonry', pickBuilders(villagers, 1), ctx);
   }
-  // Oficina de cerco (Era IV)
-  if (ageOf(ME) >= BUILDINGS.siege.age && d.siege && count('siege') === 0 && count('barracks') >= 1 && buildings.some(b => b.type === 'blacksmith' && b.progress >= 1) && canAfford(BUILDINGS.siege.cost, ME)) {
+  // Oficina de cerco (Era III; não atrasa a troca de era)
+  if (ageOf(ME) >= BUILDINGS.siege.age && !ctx.wantAge && d.siege && count('siege') === 0 && count('barracks') >= 1 && buildings.some(b => b.type === 'blacksmith' && b.progress >= 1) && canAfford(BUILDINGS.siege.cost, ME)) {
     build('siege', pickBuilders(villagers, 2), ctx);
   }
   reserveCitadel(ctx);
@@ -915,11 +915,12 @@ function trainUnits(ctx, underAttack) {
     const type = defaultUnit(b, army, d);
     queueUnit(b, type) || list.some(t => t !== type && queueUnit(b, t));
   }
-  // Máquinas de cerco: até o limite da dificuldade (bombarda na Era V)
+  // Máquinas de cerco: até o limite da dificuldade (só aríete na Era III; depois, 1 em cada 3 é aríete; bombarda na Era V)
   const shop = buildings.find(b => b.type === 'siege' && b.progress >= 1);
   const machines = army.filter(u => UNITS[u.type].siege).length;
   if (shop && !shop.queue.length && machines < d.siege && army.length >= 4) {
-    queueUnit(shop, ageOf(ME) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || queueUnit(shop, 'catapult');
+    const ram = ageOf(ME) < UNITS.catapult.age || Math.random() < 1 / 3;
+    queueUnit(shop, ram ? 'ram' : ageOf(ME) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || (!ram && queueUnit(shop, 'catapult'));
   }
   // Elites (Cidadela): até d.elite de cada tipo, só com exército em casa e ouro de sobra (o limite de 5 vale em queueUnit)
   const hall = buildings.find(b => b.type === 'citadel' && b.progress >= 1);

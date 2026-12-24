@@ -26,6 +26,7 @@ import { updateConvert, priestThink, priestFlees, battleNear } from './conversao
 import { updateShip } from './navio.js';
 import { updateTame, updateEnter } from './domesticar.js';
 import { updateShelter } from './abrigo.js';
+import { updateRide } from './ariete.js';
 import { updateRoar, updateStalk } from './feras.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
@@ -57,10 +58,10 @@ export function updateUnit(u, dt) {
       // sua máquina de cerco: o que estiver ao alcance, prédio primeiro
       const st = stanceOf(u);
       const e = st === 'none' ? null
-        : u.team === 0 && DEF[u.type].siege ? siegeTarget(u)
+        : u.type === 'ram' || (u.team === 0 && DEF[u.type].siege) ? siegeTarget(u)
         : st === 'hold' ? nearestThreat(u, u.team, rangeOf(u) + 0.4)
         : nearestThreat(u, u.team, aiTeam(u.team) ? 7 : 6, u.dropUntil > G.time ? u.dropId : 0);
-      const bld = !e && st !== 'none' && !DEF[u.type].siege ? nearestBuilding(u, st === 'hold' ? rangeOf(u) + 0.2 : STANCE.bldRadius) : null;
+      const bld = !e && st !== 'none' && (!DEF[u.type].siege || u.type === 'ram') ? nearestBuilding(u, st === 'hold' ? rangeOf(u) + 0.2 : STANCE.bldRadius) : null;
       if (e || bld) engage(u, e || bld);
       else if (u.raider) raid(u);
     } else if (isFighter(u) && !u.explore) lookForFight(u);
@@ -82,6 +83,7 @@ export function updateUnit(u, dt) {
     case 'tame':   updateTame(u, dt); break;
     case 'enter':  updateEnter(u, dt); break;
     case 'relic':  updateRelicJob(u, dt); break;
+    case 'ride':   updateRide(u, dt); break;
   }
   // Caçador: parado, procura carcaça ou presa pacífica perto, a cada 1 s
   if (u.hunter && u.state === 'idle') {

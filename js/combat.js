@@ -10,6 +10,7 @@ import { elevAt, hasRelief } from './relief.js';
 import { toast } from './ui.js';
 import { raid } from './enemy.js';
 import { defenseOf, extraArrows } from './abrigo.js';
+import { isRam, ramPower, ramShield } from './ariete.js';
 import { animalHurt, afterKill } from './fauna.js';
 import { nearestGuard } from './reliquias.js';
 import { startGather } from './units.js';
@@ -73,7 +74,7 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
   let best = null, bestD = radius;
   for (const o of G.units) {
     if (o.team === team || o.dead || o.id === skipId || unseen(o, team) || spared(team, o) || outOfReach(pos, o) || tooClose(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
-    let d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0);
+    let d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0) + (isRam(o) && DEF[pos.type]?.rng > 1.5 && !DEF[pos.type].siege ? 4 : 0);   // atirador deixa o aríete por último
     if (hunts && d < radius && DEF[o.type].priest) d -= 4;
     if (d < bestD) { bestD = d; best = o; }
   }
@@ -102,7 +103,7 @@ export function siegeTarget(u) {
     const d = distanceTo(u, b);
     if (d < bestD) { bestD = d; best = b; }
   }
-  if (best) return best;
+  if (best || isRam(u)) return best;
   const e = nearestThreat(u, u.team, rng + 0.2);
   return e && canSee(e) ? e : null;
 }
@@ -132,12 +133,13 @@ export function attackOf(u, target, extra = 0) {
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
   if (u.type === 'warden' && atHome(u)) dmg += WARD.dmg;   // Guarda perto de um aldeão seu
   if (target && target.guard && d.bonus) dmg += d.bonus.guard || 0;   // Templário contra guardião de baú
-  if (target && target.kind === 'b' && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding;
+  if (target && target.kind === 'b' && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding + (isRam(u) ? ramPower(u) : 0);
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
   dmg *= fearOf(u);   // assustado pelo rugido do Leão de guerra
   dmg *= 1 + monBonus(u.team, 'dmg') + (target && target.kind === 'b' ? monBonus(u.team, 'vsBuilding') : 0);   // Monumento da Guerra
-  return Math.max(1, Math.round((Math.round(dmg * heightMul(u, target)) + extra) * sturdyMul(u, target)) - armorOf(target));
+  const hit = Math.max(1, Math.round((Math.round(dmg * heightMul(u, target)) + extra) * sturdyMul(u, target)) - armorOf(target));
+  return d.rng > 1.5 && !d.siege ? ramShield(target, hit) : hit;
 }
 
 // Altura: quem bate de cima causa mais dano, quem bate de baixo causa menos (só com relevo)
@@ -157,6 +159,7 @@ export const isAggressive = u => !!(u.raider || u.amove);
 export const stanceOf = u => (u.raider || u.amove || u.guardOf || u.guardSpot || u.wardOf || DEF[u.type].siege) ? 'agg' : (u.stance || STANCE_DEFAULT);
 // Mira automática (nunca ordem sua): guarda o posto da Defensiva e marca a luta como automática
 export function engage(u, t) {
+  if (isRam(u) && t.kind !== 'b') return;
   if ((u.state === 'idle' || u.state === 'move') && stanceOf(u) === 'def' && !u.post) u.post = { x: u.x, y: u.y };
   u.state = 'attack'; u.target = t; u.path = null; u.repathTimer = 0; u.auto = true;
 }
@@ -210,7 +213,7 @@ export function damage(target, amount, source) {
     const st = stanceOf(target);
     const aggressive = isAggressive(target) || aiTeam(target.team) || (st !== 'hold' && st !== 'none' && !(target.noAlert > G.time));
     const busyWithBuilding = target.state === 'attack' && target.target && target.target.kind === 'b';
-    if (st === 'none' || dropped(target, source) || spared(target.team, source) || tooClose(target, source)) { /* não revida sozinha */ }
+    if (isRam(target) || st === 'none' || dropped(target, source) || spared(target.team, source) || tooClose(target, source)) { /* não revida sozinha */ }
     else if (st === 'hold' && !isAggressive(target)) {
       if (target.state === 'idle' && distanceTo(target, source) <= rangeOf(target) + 0.4) engage(target, source);
     } else if (target.state === 'idle' || (aggressive && (target.state === 'move' || busyWithBuilding))) {
@@ -264,6 +267,12 @@ export function shootSiege(u, tx, ty, size) {
   G.effects.push({ kind: 'dust', x: tx, y: ty, h, s: ball ? 0.85 : 0.75, hit: true, t: -fly, duration: 0.6 });
   if (audible(u.x, u.y) || audible(tx, ty)) sfx(ball ? 'boom' : 'thud');
 }
+// Aríete: lascas e poeira onde a ponta encosta na parede
+export function ramHit(u, t) {
+  const x = Math.max(t.x, Math.min(t.x + t.size, u.x)), y = Math.max(t.y, Math.min(t.y + t.size, u.y));
+  G.effects.push({ kind: 'dust', x, y, h: 8, s: 0.6, hit: true, t: -0.12, duration: 0.5 });
+  if (audible(u.x, u.y)) sfx('thud');
+}
 export function shootGun(u, tx, ty) {
   muzzleSmoke(u, tx, ty, { duration: 0.7, small: true });
   G.effects.push({ kind: 'tracer', x0: u.x, y0: u.y, x1: tx, y1: ty, from: u.type, t: 0, duration: 0.12 });
@@ -289,7 +298,7 @@ export function updateAttack(u, dt) {
     u.hunting = false;
     if (r) { startGather(u, r); return; }
   }
-  if (!t || t.dead) { endFight(u); return; }
+  if (!t || t.dead || (isRam(u) && t.kind !== 'b')) { endFight(u); return; }
   if (t.kind === 'a' && t.down && heldBeast(t, u.team) && (u.auto || G.units.some(o => o.state === 'tame' && o.target === t && o.team === u.team))) { endFight(u); return; }   // exausta: a tropa segura o golpe
   if (t.kind === 'u' && unseen(t, u.team)) { endFight(u); return; }   // sumiu de vista (tigre, pantera)
   if (t.kind === 'a' && Math.hypot(u.x - t.x, u.y - t.y) > 16) { endFight(u); return; }   // a caça fugiu longe: desiste
@@ -323,7 +332,8 @@ export function updateAttack(u, dt) {
       const charged = d.charge && chargeReady(u);   // carga: antes de damage(), que marca lastStrike
       if (d.charge) u.chargeRun = 0;
       if (charged) { G.effects.push({ kind: 'dust', x: t.x, y: t.y, s: 0.5, t: 0, duration: 0.5 }); if (audible(u.x, u.y)) sfx('thud'); }
-      if (d.siege) shootSiege(u, tx, ty, t.size);
+      if (isRam(u)) ramHit(u, t);
+      else if (d.siege) shootSiege(u, tx, ty, t.size);
       else if (u.type === 'arquebus') shootGun(u, tx, ty);
       else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty, u);
       else if (audible(u.x, u.y)) sfx('hit');
@@ -449,7 +459,8 @@ function crewArrow(b, center, dt) {
 }
 function hitFrom(b, e, d, up) {
   const bonus = d.bonus ? d.bonus[e.type] || (DEF[e.type].mounted && d.bonus.cavalry) || 0 : 0;   // bônus contra Cavaleiro vale para todo montado (como em attackOf)
-  damage(e, Math.max(1, d.dmg + (up ? up.dmg : 0) + bonus + G.tech[b.team].ranged - Math.max(0, armorOf(e) - (up ? up.pierce : 0))), b);
+  const hit = Math.max(1, d.dmg + (up ? up.dmg : 0) + bonus + G.tech[b.team].ranged - Math.max(0, armorOf(e) - (up ? up.pierce : 0)));
+  damage(e, d.heavy ? hit : ramShield(e, hit), b);
 }
 
 // Acabou a luta (alvo morreu ou ficou inalcançável): atacante da IA escolhe

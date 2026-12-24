@@ -22,7 +22,7 @@ import { addChest } from './reliquias.js';
 import { createAIState } from './enemy.js';
 import { initIntel } from './intel.js';
 import { initFog } from './fog.js';
-import { shootArrow, shootGun, shootSiege } from './combat.js';
+import { ramHit, shootArrow, shootGun, shootSiege } from './combat.js';
 import { buildGround } from './render/ground.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { decorateStatic, hideOverlay, refreshActions, updateUI } from './ui.js';
@@ -298,7 +298,7 @@ function olharReliquias() { const cel = view.w < 700; cam.zoom = cel ? 0.8 : 0.9
 // embaixo, pontes em três direções: em cima as atuais, embaixo as mesmas casas no desenho antigo (`G.oldBridges`).
 // [quem atira, nome, alvo: 'terra' | 'agua' | 'predio' | nenhum (só a poeira de algo que cai)]
 const TIROS = [['archer', 'Arqueiro', 'terra'], ['crossbow', 'Besteiro', 'terra'], ['arquebus', 'Arcabuzeiro', 'terra'], ['tower', 'Torre', 'terra'], ['stonetower', 'Balista', 'terra'],
-  ['catapult', 'Catapulta', 'terra'], ['catapult', 'Catapulta num prédio', 'predio'], ['catapult', 'Catapulta na água', 'agua'], ['bombard', 'Bombarda', 'terra'], [null, 'Poeira de queda', null]];
+  ['catapult', 'Catapulta', 'terra'], ['catapult', 'Catapulta num prédio', 'predio'], ['catapult', 'Catapulta na água', 'agua'], ['bombard', 'Bombarda', 'terra'], ['ram', 'Aríete num prédio', 'predio'], [null, 'Poeira de queda', null]];
 const LIN_TIRO = 3.9, D_PONTES = [19, 28];
 let tiros = [];
 const agua = (x, y) => { const q = tileIndex(x, y); G.tile[q] = 1; G.blocked[q] = 1; };
@@ -344,7 +344,7 @@ export function tickVitrine(dt) {
     else {
       const p = (u.size || 0) / 2, q = (s.em.size || 0) / 2, tx = s.em.x + q, ty = s.em.y + q;
       u.attackAnim = 0.3;
-      if (UNITS[u.type]?.siege) shootSiege(u, tx, ty, s.em.size); else if (u.type === 'arquebus') shootGun(u, tx, ty); else shootArrow(u.x + p, u.y + p, tx, ty, u);
+      if (u.type === 'ram') ramHit(u, s.em); else if (UNITS[u.type]?.siege) shootSiege(u, tx, ty, s.em.size); else if (u.type === 'arquebus') shootGun(u, tx, ty); else shootArrow(u.x + p, u.y + p, tx, ty, u);
     }
     if (s.old) for (const f of G.effects.slice(n)) f.look = 'antigo';
   }

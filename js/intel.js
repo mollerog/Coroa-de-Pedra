@@ -79,7 +79,7 @@ export function updateIntel() {
 }
 
 // Força do seu exército pelo que ele viu (aldeão não conta)
-export const POWER = { soldier: 1, swordsman: 1.1, templar: 1, warden: 0.7, crossbow: 1, archer: 0.8, cavalry: 1.2, horsearcher: 1.1, lancer: 1.3, champion: 3, royalknight: 3.2, warelephant: 4, tameelephant: 0, warcamel: 1.1, tamecamel: 0, tamebuffalo: 0, tamesheep: 0, tamegoat: 0, tamebear: 0, tamelion: 0, tametiger: 0, tamepanther: 0, warbear: 3, warlion: 2.4, wartiger: 2.2, warpanther: 1.8, oxcart: 0, arquebus: 1.6, catapult: 1, bombard: 1, scout: 0.3, transport: 0, healer: 0.3, priest: 0.5, villager: 0 };
+export const POWER = { soldier: 1, swordsman: 1.1, templar: 1, warden: 0.7, crossbow: 1, archer: 0.8, cavalry: 1.2, horsearcher: 1.1, lancer: 1.3, champion: 3, royalknight: 3.2, warelephant: 4, tameelephant: 0, warcamel: 1.1, tamecamel: 0, tamebuffalo: 0, tamesheep: 0, tamegoat: 0, tamebear: 0, tamelion: 0, tametiger: 0, tamepanther: 0, warbear: 3, warlion: 2.4, wartiger: 2.2, warpanther: 1.8, oxcart: 0, arquebus: 1.6, ram: 0.3, catapult: 1, bombard: 1, scout: 0.3, transport: 0, healer: 0.3, priest: 0.5, villager: 0 };
 export function playerEstimate() {
   const intel = aiOf(ME).intel || newIntel();
   const counts = { soldier: 0, archer: 0, cavalry: 0, horsearcher: 0, lancer: 0 };

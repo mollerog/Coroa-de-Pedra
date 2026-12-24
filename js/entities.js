@@ -15,6 +15,7 @@ import { releasePen } from './domesticar.js';
 import { dropRelic, chapelFell } from './reliquias.js';
 import { monkFell } from './escolta.js';
 import { release } from './abrigo.js';
+import { leaveRam } from './ariete.js';
 
 // Marca (ou desmarca, com value = null) as casas ocupadas por e.
 // Construções "walkable" (fazenda) ocupam a casa mas não bloqueiam a passagem.
@@ -95,7 +96,8 @@ export function kill(e) {
     G.units = G.units.filter(o => o !== e);
     if (e.trip) monkFell(e);
     if (e.relic) dropRelic(e);   // Monge com relíquia: fica no chão
-    if (e.cargo) sunk(e);   // Transporte: leva junto quem está a bordo
+    if (e.type === 'ram') leaveRam(e);   // Aríete: os soldados de dentro saem vivos
+    else if (e.cargo) sunk(e);   // Transporte: leva junto quem está a bordo
   } else if (e.kind === 'a') {
     onAnimalDeath(e);   // caça: vira carcaça (fauna.js)
   } else if (e.kind === 'b') {
