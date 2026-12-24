@@ -304,7 +304,7 @@ function offerTiles(c) {
   const out = [{ id: 'recruit', icon: 'ex_' + all[0].type, tile: true, cls: 'main rtile', label: list.length > 1 ? `Recrutar ${list.length}` : 'Recrutar', sub: costHtml(list.length ? cost : recruitCost(all[0])), locked: why,
     title: `Entram para o seu exército com a vida que têm; ocupam população e não recebem melhorias do Ferreiro${list.length && list.length < all.length ? `. Só ${list.length} de ${all.length} cabem no seu ouro ou população` : ''}` }];
   if (one) out.push({ id: 'recruitone', icon: 'ex_' + e.type, tile: true, cls: 'rtile', label: 'Só este', sub: costHtml(recruitCost(e)), locked: affordable([e], 0).list.length ? '' : noRoom(0) ? 'População cheia: construa Casas' : missingText(recruitCost(e)), title: `Recrutar só este ${DEF[e.type].name}` });
-  out.push({ id: 'letgo', icon: 'cancel', tile: true, cls: 'rtile', label: 'Mandar embora', sub: 'de graça', title: 'Vão embora e não voltam' });
+  out.push({ id: 'letgo', icon: 'cancel', tile: true, cls: 'rtile', label: 'Mandar', sub: 'embora', title: 'Vão embora e não voltam' });
   return out;
 }
 
