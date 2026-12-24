@@ -4,6 +4,7 @@
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS } from './config.js';
 import { nearGuarded } from './reliquias.js';
 import { isWall, isRamp } from './relief.js';
+import { sealsWay, withExit } from './passagem.js';
 import { isMonument, announceMonument } from './monumento.js';
 import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, shipStats, troopStats, everyone } from './state.js';
 import { addBuilding, addUnit, kill, fitTroops } from './entities.js';
@@ -27,11 +28,12 @@ export const popCap = (team = 0) => cheat('pop', team) ? MAX_POP : Math.min(MAX_
 
 // Uma casa livre ao redor da construção (para nascer unidade)
 export function spawnTileNear(b) {
-  const spots = [];
+  let spots = [];
   for (let r = 1; r < 5 && !spots.length; r++)
     for (let y = b.y - r; y < b.y + b.size + r; y++)
       for (let x = b.x - r; x < b.x + b.size + r; x++)
         if (inBounds(x, y) && !G.blocked[tileIndex(x, y)]) spots.push([x, y]);
+  if (G.lane) spots = withExit(spots);
   // Prefere a frente (lado de baixo na tela)
   spots.sort((a, c) => (c[0] + c[1]) - (a[0] + a[1]));
   return spots.length ? spots[Math.floor(Math.random() * Math.min(4, spots.length))] : [b.x, b.y + b.size];
@@ -386,12 +388,15 @@ export function placeProblem(type, x, y, team = 0, skipReq = false) {
     if (o) return 'tem construção no caminho';
     if (G.tile[tileIndex(i, j)] === 1) return 'tem água no caminho';
     if (G.tile[tileIndex(i, j)] === 4 && !DEF[type].wall && !DEF[type].gate) return 'a ponte só aceita muralha e portão';
+    if (G.lane && !DEF[type].wall && (G.lane[tileIndex(i, j)] === 2 || (G.lane[tileIndex(i, j)] && aiTeam(team)))) return 'a passagem da mata só aceita muralha e portão';
     if (isWall(G.rel[tileIndex(i, j)])) return 'paredão: não dá para construir';
     if (isRamp(G.rel[tileIndex(i, j)]) && !DEF[type].wall && !DEF[type].gate) return 'a rampa só aceita muralha e portão';
     if (G.blocked[tileIndex(i, j)]) return 'terreno ocupado';
   }
   if (DEF[type].dock) { const dp = dockProblem(x, y, s); if (dp) return dp; }
-  return unitProblem(type, x, y, team);
+  const up = unitProblem(type, x, y, team);
+  if (up || !G.lane || !aiTeam(team) || DEF[type].walkable) return up;
+  return sealsWay(x, y, s, team) ? 'fecharia a própria saída' : '';
 }
 const baseGapText = `perto demais da Base inimiga (mínimo ${BASE_GAP} casas)`;
 const ownGapText = `perto demais da sua Base: o Posto avançado fica a pelo menos ${OUTPOST.minOwnBase} casas dela`;

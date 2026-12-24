@@ -2,7 +2,7 @@
 
 ## Tela inicial
 
-Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; e, em teste, seis versões de **Mar**) e o terreno (Justo/Livre) e se a **névoa** do jogador fica ligada. Também dá para **continuar** a partida salva.
+Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; Floresta densa, mata fechada com poucas passagens; e, em teste, seis versões de **Mar**) e o terreno (Justo/Livre) e se a **névoa** do jogador fica ligada. Também dá para **continuar** a partida salva.
 
 ## Modos
 
@@ -83,7 +83,7 @@ Passar o mouse num botão mostra a dica do jogo (nome e uma frase; no menu de co
 O jogo é um PWA: depois da primeira visita abre sem internet (service worker `sw.js`, cache por versão). O app instalado abre em paisagem. Nas Opções e na pausa há o botão "Tela cheia" (só onde o navegador permite; no iPhone não aparece). Versão nova: faixa "Nova versão X · Atualizar" durante a partida; no menu inicial atualiza sozinho. A partida salva não é perdida.
 
 
-**Código do mapa:** `P-J-482913` = tamanho (P/M/G), terreno (J/L) e semente. Lagos não leva letra de tipo; os outros levam a sua antes da semente (`P-J-A-482913` = Planície, `P-J-D-482913` = Deserto, `P-J-R-482913` = Rio, `P-J-H-482913` = Relevo; Mar de teste: `S` Mar de lado (sorteado: cada borda tem mar pequeno, médio, grande ou nenhum, no meio da borda; mais lagos e rios sinuosos), `M` Mar solto (sorteado, sem espelho: 1 a 3 trechos de mar em cantos livres e bordas), `C` Canto, `B` Lateral, `E` Estreito, `N` Península). Só o número vale com o tamanho, o terreno e o tipo escolhidos no menu.
+**Código do mapa:** `P-J-482913` = tamanho (P/M/G), terreno (J/L) e semente. Lagos não leva letra de tipo; os outros levam a sua antes da semente (`P-J-A-482913` = Planície, `P-J-D-482913` = Deserto, `P-J-R-482913` = Rio, `P-J-H-482913` = Relevo, `P-J-F-482913` = Floresta densa; Mar de teste: `S` Mar de lado (sorteado: cada borda tem mar pequeno, médio, grande ou nenhum, no meio da borda; mais lagos e rios sinuosos), `M` Mar solto (sorteado, sem espelho: 1 a 3 trechos de mar em cantos livres e bordas), `C` Canto, `B` Lateral, `E` Estreito, `N` Península). Só o número vale com o tamanho, o terreno e o tipo escolhidos no menu.
 
 **Lagos mínimos (v0.77.0):** na Planície todo lago tem pelo menos 15 casas de água; no Rio os lagos pequenos têm de 5 a 20 casas; no Deserto cada mancha de grama tem pelo menos 25 casas, com árvores de deserto na areia e árvores comuns na grama, e a areia tem tons diferentes.
 

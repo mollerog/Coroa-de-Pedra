@@ -211,7 +211,7 @@ function drawPlacementTiles() {
     // Casa não explorada fica vermelha sem olhar o que tem nela (não revela a névoa)
     const d = DEF[G.placing];
     const ok = d.onTree ? canPlace(G.placing, gx, gy) : d.onWall || d.onOre ? canPlace(G.placing, i, j)
-      : !lotBad && !overMax(0, G.placing) && inBounds(i, j) && exploredByPlayer(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
+      : !lotBad && !overMax(0, G.placing) && inBounds(i, j) && exploredByPlayer(i, j) && !(G.lane && G.lane[tileIndex(i, j)] === 2 && !DEF[G.placing].wall) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
     floor(i, j, 1, 1, ok ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
   }
 }
