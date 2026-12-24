@@ -172,6 +172,7 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
 - "Aldeão não alcança a mina do meio": não foi reproduzido; aguardando o usuário descrever o que acontece.
 - IA acumulando recursos: falta uma etapa de balanceamento.
 - IA sem Moinho em ~4% das partidas (3/80 na v0.93.0, 4/80 na v0.94.0): `millBestSpot` exige lote livre encostado em ≥ 2 Fazendas e às vezes não há nenhum.
+- IA lenta ao procurar lote (antigo, medido na v0.122.0): `findBuildSpot` faz uma busca de caminho por lote livre mas inalcançável, até centenas de milhares por partida no Difícil, Era V, mapa 48; o tempo da mesma partida varia de 4 a 60 s e às vezes estoura o teste "Difícil constrói a Cidadela…" (2 em 16). Saída provável: marcar uma vez as casas alcançáveis e consultar. Não corrigido.
 - IA nas Ilhas: no mapa P-J-I-1 às vezes não desembarca em 15 min (1 de 3 sorteios, igual na v0.103.0); nos mapas 2 a 4, 9 de 9. O teste usa o mapa 2; causa não investigada.
 - Teste "IA nas Ilhas: ocupa uma ilha sem dono" é intermitente (`grupo` às vezes sai falso: falhou 1 em 6 na v0.105.0 e 17 em 18 na v0.103.0; derrubou o CI da v0.105.0). Não corrigido.
 - Teste "Difícil constrói a Cidadela…" (`cidadela.spec.mjs`) é intermitente: 2 falhas em 11 na v0.107.0, 0 em 10 na v0.106.0; medindo o tempo sem Campeão, as duas versões são iguais (8 a 37%, 6 partidas cada). Não corrigido.
