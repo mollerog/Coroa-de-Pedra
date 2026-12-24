@@ -471,7 +471,7 @@ function manageBuildings(ctx) {
   if (stableOk && count('barracks') >= 1 && count('stable') === 0 && villagers.length >= d.barracksAt + 3 && canAfford(BUILDINGS.stable.cost, ME) && !unfinished('barracks')) {
     build('stable', pickBuilders(villagers, 2), ctx);
   }
-  if ((d.maxTech > 0 || (d.siege && ageOf(ME) >= BUILDINGS.siege.age)) && count('stable') >= 1 && count('blacksmith') === 0 && villagers.length >= d.barracksAt + 5 && canAfford(BUILDINGS.blacksmith.cost, ME)) {
+  if ((d.maxTech > 0 || (d.siege && ageOf(ME) >= BUILDINGS.siege.age)) && count('stable') >= 1 && count('blacksmith') === 0 && villagers.length >= Math.min(d.barracksAt + 5, d.maxVillagers) && canAfford(BUILDINGS.blacksmith.cost, ME)) {
     build('blacksmith', pickBuilders(villagers, 1), ctx);
   }
   // Depósito perto de mina/floresta distante (senão o vai e vem leva uma eternidade)
@@ -891,6 +891,7 @@ function trainUnits(ctx, underAttack) {
   if (fang) queueUnit(den, fang);
   const rider = pen && BUILDINGS.corral.train.find(t => ageOf(ME) >= UNITS[t].age && penFree(pen, UNITS[t].mount) > 0);
   if (rider) queueUnit(pen, rider);
+  if (!ctx.wantAge) trainMachine(ctx, 1);   // a 1ª máquina vem antes do teto: com o exército cheio (Fácil) ela nunca sairia
   // Teto do exército em casa: o próximo ataque + 2, ou um pouco mais que o
   // seu exército. Sem isso ele junta tropas sem limite enquanto espera.
   if (!underAttack && ctx.homeArmy.length >= Math.max(armyCap(d), Math.min(d.maxArmy, Math.ceil(ctx.relicNeed)))) return;
@@ -915,13 +916,7 @@ function trainUnits(ctx, underAttack) {
     const type = defaultUnit(b, army, d);
     queueUnit(b, type) || list.some(t => t !== type && queueUnit(b, t));
   }
-  // Máquinas de cerco: até o limite da dificuldade (só aríete na Era III; depois, 1 em cada 3 é aríete; bombarda na Era V)
-  const shop = buildings.find(b => b.type === 'siege' && b.progress >= 1);
-  const machines = army.filter(u => UNITS[u.type].siege).length;
-  if (shop && !shop.queue.length && machines < d.siege && army.length >= 4) {
-    const ram = ageOf(ME) < UNITS.catapult.age || Math.random() < 1 / 3;
-    queueUnit(shop, ram ? 'ram' : ageOf(ME) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || (!ram && queueUnit(shop, 'catapult'));
-  }
+  trainMachine(ctx, d.siege);
   // Elites (Cidadela): até d.elite de cada tipo, só com exército em casa e ouro de sobra (o limite de 5 vale em queueUnit)
   const hall = buildings.find(b => b.type === 'citadel' && b.progress >= 1);
   if (hall && d.elite && !hall.queue.length && army.length >= 6 && (AI.res.gold || 0) >= 200) {
@@ -936,6 +931,14 @@ function trainUnits(ctx, underAttack) {
   const temple = d.priests && buildings.find(b => b.type === 'temple' && b.progress >= 1);
   if (temple && !temple.queue.length && army.length >= 6 && (AI.res.gold || 0) >= UNITS.priest.cost.gold + 50 && eliteCount(ME, 'priest') < d.priests) queueUnit(temple, 'priest');
   research(ctx);
+}
+
+// Máquinas de cerco, até `max`: só aríete na Era III; depois, 1 em cada 3 é aríete (bombarda na Era V)
+function trainMachine({ d, army, buildings }, max) {
+  const shop = buildings.find(b => b.type === 'siege' && b.progress >= 1);
+  if (!shop || !d.siege || shop.queue.length || army.length < 4 || army.filter(u => UNITS[u.type].siege).length >= max) return;
+  const ram = ageOf(ME) < UNITS.catapult.age || Math.random() < 1 / 3;
+  queueUnit(shop, ram ? 'ram' : ageOf(ME) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || (!ram && queueUnit(shop, 'catapult'));
 }
 
 // Triângulo: Lanceiro > Cavaleiro > Arqueiro > Lanceiro. Arqueiro a cavalo

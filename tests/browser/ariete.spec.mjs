@@ -92,3 +92,35 @@ test('Toque no celular: soldado selecionado + aríete entra; botão Sair solta; 
   await jogo.locator('[data-action="leaveram"]').click();
   expect(await jogo.evaluate(() => [__r.R.crewOf(__r.ram).length, __r.G.units.includes(__r.s)])).toEqual([0, true]);
 });
+
+for (const nivel of ['easy', 'normal']) test(`IA ${nivel}: na Era III treina aríete e manda no prédio, não na tropa`, async ({ jogo }) => {
+  await comecar(jogo, { nivel, semente: 5 });
+  const r = await jogo.evaluate(async () => {
+    const [E, B, S, R] = await Promise.all(['entities', 'buildings', 'state', 'enemy'].map(m => import(`/js/${m}.js`)));
+    const G = S.G, camp = G.buildings.find(b => b.type === 'camp'), keep = G.buildings.find(b => b.type === 'keep');
+    G.age[1] = 3;
+    const livre = (x, y) => Array.from({ length: 25 }, (_, i) => [x - 1 + i % 5, y - 1 + Math.floor(i / 5)]).every(([a, b]) => S.inBounds(a, b) && !G.blocked[S.tileIndex(a, b)] && !G.objectAt[S.tileIndex(a, b)]);
+    const lote = t => { for (let r = 4; r < 24; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (livre(camp.x + dx, camp.y + dy)) return E.addBuilding(t, camp.x + dx, camp.y + dy, 1, 1); };
+    const oficina = lote('siege'); lote('house'); lote('house'); lote('house');
+    for (let i = 0; i < 6; i++) { const [x, y] = B.spawnTileNear(camp); E.addUnit('villager', x, y, 1); }
+    for (let i = 0; i < 5; i++) { const [x, y] = B.spawnTileNear(camp); E.addUnit('soldier', x, y, 1); }
+    let ram = null;
+    for (let t = 0; t < 120 && !ram; t += 0.1) { G.ai.res = { food: 500, wood: 900, gold: 900, stone: 0 }; window.game.updateGame(0.1); ram = G.units.find(u => u.team === 1 && u.type === 'ram'); }
+    const o = { oficina: !!oficina, treinou: !!ram };
+    if (!ram) return o;
+    // perto da Base do jogador, com um soldado colado: vai no prédio
+    const [x, y] = B.spawnTileNear(keep), s = E.addUnit('soldier', x, y, 0);
+    ram.x = s.x + 0.6; ram.y = s.y; ram.raider = true; G.aiSeen.fill(1); G.aiVis.fill(1);
+    R.raid(ram);
+    return { ...o, alvo: ram.target && ram.target.kind };
+  });
+  expect(r).toEqual({ oficina: true, treinou: true, alvo: 'b' });
+});
+
+test('Aríete convertido solta os soldados, que continuam do dono', async ({ jogo }) => {
+  await montar(jogo);
+  await jogo.evaluate(() => { const { un, R } = __r; __r.ram = un('ram', 2, 2); __r.s = un('soldier', 3, 4); R.rideOrder([__r.s], __r.ram); });
+  await avancar(jogo, 4);
+  const r = await jogo.evaluate(async () => { const { ram, s, G } = __r, antes = ram.cargo.length, V = await import('/js/conversao.js'); V.convertUnit(ram, 1); return { antes, time: ram.team, solto: G.units.includes(s) && s.team === 0 }; });
+  expect(r).toEqual({ antes: 1, time: 1, solto: true });
+});
