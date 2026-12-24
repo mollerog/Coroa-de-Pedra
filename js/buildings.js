@@ -5,8 +5,9 @@ import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRAD
 import { nearGuarded } from './reliquias.js';
 import { isWall, isRamp } from './relief.js';
 import { sealsWay, withExit } from './passagem.js';
+import { onWallPlan } from './ia-muralha.js';
 import { isMonument, announceMonument } from './monumento.js';
-import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, shipStats, troopStats, everyone } from './state.js';
+import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, aiOf, shipStats, troopStats, everyone } from './state.js';
 import { addBuilding, addUnit, kill, fitTroops } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild, applyTiers } from './units.js';
@@ -394,9 +395,10 @@ export function placeProblem(type, x, y, team = 0, skipReq = false) {
     if (isRamp(G.rel[tileIndex(i, j)]) && !DEF[type].wall && !DEF[type].gate) return 'a rampa só aceita muralha e portão';
     if (G.blocked[tileIndex(i, j)]) return 'terreno ocupado';
   }
+  if (aiTeam(team) && !DEF[type].wall && onWallPlan(aiOf(team), x, y, s)) return 'no traçado da muralha';
   if (DEF[type].dock) { const dp = dockProblem(x, y, s); if (dp) return dp; }
   const up = unitProblem(type, x, y, team);
-  if (up || !aiTeam(team) || DEF[type].walkable) return up;
+  if (up || !aiTeam(team) || DEF[type].walkable || DEF[type].wall) return up;   // muralha da IA: os portões vêm antes (ia-muralha.js)
   return sealsWay(x, y, s, team) ? 'fecharia a própria saída' : '';
 }
 const baseGapText = `perto demais da Base inimiga (mínimo ${BASE_GAP} casas)`;
@@ -547,18 +549,23 @@ export function placeBuilding(wx, wy) {
   return true;
 }
 
-// As 3 peças: tipo normal de portão, marcadas com o grupo (wg = id do meio),
-// a posição (wi = -1, 0, 1), o eixo (wax) e o meio (wcx, wcy)
-function placeWide(type, x, y) {
-  const tiles = wideTiles(type, x, y), ax = axisOf(tiles);
+// As peças de muralha dadas viram obra de portão (já pago). Largo: 3 peças do tipo normal de portão, marcadas
+// com o grupo (wg = id do meio), a posição (wi = -1, 0, 1), o eixo (wax) e o meio (wcx, wcy)
+export function wallToGate(type, tiles, team) {
   const made = tiles.map(([tx, ty]) => {
     const under = G.objectAt[tileIndex(tx, ty)];
     kill(under);
-    const b = createFoundation(DEF[type].wide, tx, ty, 0);
+    const b = createFoundation(DEF[type].wide || type, tx, ty, team);
     b.under = underOf(under);   // cancelar a obra devolve a peça
     return b;
   });
+  if (!DEF[type].wide) return made;
+  const ax = axisOf(tiles), [x, y] = tiles[1];
   made.forEach((b, i) => Object.assign(b, { wg: made[1].id, wi: i - 1, wax: ax, wcx: x, wcy: y, dir: WALL_AXES.indexOf(ax) }));
+  return made;
+}
+function placeWide(type, x, y) {
+  const made = wallToGate(type, wideTiles(type, x, y), 0);
   toast(null);
   assignBuilders(G.selection.filter(e => e.type === 'villager'), u => {
     let best = made[1], bestD = 1e9;

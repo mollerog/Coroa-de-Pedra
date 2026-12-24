@@ -39,6 +39,7 @@ import { isMonument } from './monumento.js';
 import { updateIntel, aiKnows, aiSees, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
 import { tileVisible } from './fog.js';
 import { colony } from './ia-ilhas.js';
+import { walls, wallStone } from './ia-muralha.js';
 import { relics, relicPrize } from './ia-reliquias.js';
 import { chestNear } from './reliquias.js';
 import { naval, landing, startLanding, liftRoom, overseas } from './ia-naval.js';
@@ -75,7 +76,7 @@ function limitsOf(ai) {
 // Debug IAs: jeito de jogar do lado (AI_STYLES); fora dele é sempre Equilibrada
 const styleOf = ai => (G.spectate && AI_STYLES[ai.style]) || AI_STYLES.balanced;
 function withStyle(d, st) {
-  const L = { ...d, towers: st.towers, ballista: st.ballista, towerTech: true, aggressive: !!st.aggressive };
+  const L = { ...d, towers: st.towers, ballista: st.ballista, towerTech: true, walls: d.walls && !st.aggressive, aggressive: !!st.aggressive };
   for (const [k, v] of Object.entries(st.cap || {})) L[k] = Math.min(L[k] ?? v, v);
   for (const [k, v] of Object.entries(st.floor || {})) L[k] = Math.max(L[k] || 0, v);
   for (const [k, v] of Object.entries(st.mul || {})) L[k] = k === 'maxArmy' ? Math.round(L[k] * v) : L[k] * v;
@@ -192,6 +193,7 @@ function think(team, dt) {
   manageBuildings(ctx);
   ctx.wantAge = advanceAge(ctx, underAttack);
   defenses(ctx);
+  walls(ctx, ai, ME, underAttack, pickBuilders);
   if (!underAttack) economy(ctx);
   elephants(ctx, underAttack);
   shepherd(ctx, underAttack);
@@ -317,6 +319,7 @@ function stoneShort(ctx) {
   if (monumentWanted(ctx)) need += BUILDINGS.mon_abund.cost.stone;   // Monumento
   const t = towerWanted(ctx);
   if (t) need += BUILDINGS[t.type].cost.stone;
+  need += wallStone(ctx, AI, ME);   // muralha e portões
   return Math.max(0, need - (AI.res.stone || 0));
 }
 
@@ -425,16 +428,18 @@ function manageBuildings(ctx) {
 
   // Obras abandonadas (construtor morreu ou foi coletar)
   for (const b of buildings) {
-    if (b.progress >= 1 || G.units.some(u => u.state === 'build' && u.target === b)) continue;
+    if (b.progress >= 1 || b.wall || b.gate || G.units.some(u => u.state === 'build' && u.target === b)) continue;   // muralha: `walls`
     const helper = closest(villagers.filter(u => u.state !== 'build'), b);
     if (helper) startBuild(helper, b);
   }
 
   // Conserta prédio danificado depois que o ataque acabou (1 aldeão por prédio)
+  let masons = G.units.filter(u => u.team === ME && u.state === 'build' && u.target && (u.target.wall || u.target.gate) && u.target.progress >= 1).length;   // muralha: no máximo 2 peças em conserto por vez
   for (const b of buildings) {
     if (b.progress < 1 || b.type === 'farm' || b.hp >= b.maxHp * 0.9 || G.time - (b.lastHit ?? -99) < 10) continue;
     if (G.units.some(u => u.state === 'build' && u.target === b) || ctx.d.repairs === false) continue;
     if (AI.res.wood < 40) break;
+    if ((b.wall || b.gate) && ++masons > 2) continue;
     const helper = closest(villagers.filter(u => u.state !== 'build'), b);
     if (helper) startBuild(helper, b);
   }
