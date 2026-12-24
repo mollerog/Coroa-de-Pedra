@@ -209,7 +209,7 @@ function shipAttack(u, dt) {
     faceTarget(u, tx, ty);
     if (u.cooldown <= 0) {
       u.cooldown = s.cd; u.attackAnim = 0.3;
-      if (isSiegeShip(u)) shootSiege(u, tx, ty); else shootArrow(u.x, u.y, tx, ty, 16);
+      if (isSiegeShip(u)) shootSiege(u, tx, ty, t.size); else shootArrow(u.x, u.y, tx, ty, u);
       damage(t, attackOf(u, t), u);
       if (isSiegeShip(u)) splashAround(u, t, tx, ty, DEF[u.type].splash);
     }

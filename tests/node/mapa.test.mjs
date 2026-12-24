@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { setMapSize, MAP_SIZES } from '../../js/config.js';
 import { generateMap, mapCode, parseMapCode } from '../../js/map.js';
 import { G } from '../../js/state.js';
+import { findPath } from '../../js/pathfinding.js';
+import { shutIn } from '../../js/passagem.js';
 
 const TAMANHOS = Object.values(MAP_SIZES).map(m => m.n);   // 48, 96, 192
 
@@ -193,6 +195,44 @@ for (const n of TAMANHOS) {
   });
 }
 
+// Floresta densa: mata fechada, passagens reservadas livres, espelhada, cada Base com 2 saídas ou mais
+for (const n of TAMANHOS) {
+  test(`Floresta densa (${n}): mata fechada, espelhada, com caminho e 2+ saídas por Base`, () => {
+    for (const seed of n === 192 ? [11, 22] : [11, 22, 33, 44, 55, 66]) {
+      setMapSize(n);
+      assert.ok(generateMap(seed, 'normal', true, 'forest'), `semente ${seed} sem caminho`);
+      assert.match(mapCode(G.map), /^[PMG]-J-F-\d+$/);
+      const N = G.map.size, T = N * N;
+      assert.ok(G.resources.filter(r => r.type === 'tree').length / T > 0.45, 'mata rala demais');
+      for (let i = 0; i < T; i++) {
+        assert.equal(G.tile[i], G.tile[T - 1 - i], `terreno não espelha em ${i % N},${Math.floor(i / N)}`);
+        assert.equal(G.lane[i], G.lane[T - 1 - i], 'passagem não espelha');
+        if (G.lane[i] === 2) assert.ok(!G.blocked[i], `passagem ocupada em ${i % N},${Math.floor(i / N)}`);
+      }
+      const casa = new Map(G.resources.map(r => [`${r.x},${r.y}`, r.type]));
+      for (const r of G.resources) assert.equal(casa.get(`${N - 1 - r.x},${N - 1 - r.y}`), r.type, `${r.type} sem par em ${r.x},${r.y}`);
+      // clareiras escondidas: ouro igual dos dois lados, a que nenhuma Base chega a pé
+      const escondido = G.resources.filter(r => r.type === 'gold' && shutIn(r, 0));
+      assert.ok(escondido.length >= { 48: 6, 96: 18, 192: 60 }[n], `semente ${seed}: ${escondido.length} jazidas escondidas`);
+      for (const r of escondido.slice(0, 8)) for (const b of G.buildings) assert.equal(findPath(b.x - 1, b.y - 1, r), null, `chega-se a pé ao ouro escondido em ${r.x},${r.y}`);
+      // saídas: trechos separados de passagem que cruzam um anel fora da clareira da Base (o melhor entre alguns raios)
+      const k = G.buildings.find(b => b.team === 0), cx = k.x + k.size / 2, cy = k.y + k.size / 2;
+      const saidas = Math.max(...[12, 13, 14, 15, 16].map(raio => {
+        const anel = new Set();
+        for (let i = 0; i < T; i++) { const d = Math.hypot(i % N + .5 - cx, Math.floor(i / N) + .5 - cy); if (d >= raio && d < raio + 1.5 && !G.blocked[i]) anel.add(i); }
+        let n = 0;
+        while (anel.size) {
+          const q = [anel.values().next().value]; let lane = false; anel.delete(q[0]);
+          while (q.length) { const i = q.pop(); if (G.lane[i]) lane = true; for (const d of [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N]) if (anel.delete(i + d)) q.push(i + d); }
+          if (lane) n++;
+        }
+        return n;
+      }));
+      assert.ok(saidas >= 2, `semente ${seed}: Base com ${saidas} saída(s)`);
+    }
+  });
+}
+
 // Rio: rio e pontes iguais dos dois lados, pontes andáveis, sem recurso na ponte, com caminho entre as bases
 for (const n of TAMANHOS) {
   test(`Rio (${n}): rio espelhado, pontes andáveis, sem recurso na ponte e com caminho`, () => {
@@ -265,5 +305,20 @@ for (const n of TAMANHOS) test(`Ilhas (${n}): Bases separadas, recursos iguais d
     assert.ok(ca.gold >= 6 && ca.stone >= 4 && ca.tree >= 100, `ilha pobre: ${JSON.stringify(ca)}`);
     const donos = new Set([landAt(a.x, a.y), landAt(b.x, b.y)]);
     assert.ok(G.resources.some(r => r.type === 'gold' && !donos.has(landAt(r.x, r.y))), 'ilhas sem dono sem ouro');
+  }
+});
+
+// Regressão (v0.96.0): no Livre a ilha do Vermelho saía só com o círculo da Base (41% da do Azul no 48, 3% no 192)
+for (const n of TAMANHOS) test(`Ilhas (${n}), terreno Livre: as duas ilhas têm tamanho parecido e o mesmo ouro, pedra e frutas`, () => {
+  for (const seed of [7, 11, 22, 33]) {
+    setMapSize(n);
+    assert.ok(generateMap(seed, 'normal', false, 'sea_isles'), `semente ${seed} recusada`);
+    const N = G.map.size, azul = landAt(9, 9), verm = landAt(N - 10, N - 10);
+    assert.notEqual(azul, verm, 'as Bases se alcançam a pé');
+    const casas = [0, 0], conta = [{}, {}], lado = l => l === azul ? 0 : l === verm ? 1 : -1;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (G.tile[y * N + x] !== 1) { const k = lado(landAt(x, y)); if (k >= 0) casas[k]++; }
+    for (const r of G.resources) { const k = lado(landAt(r.x, r.y)); if (k >= 0 && r.type !== 'tree') conta[k][r.type] = (conta[k][r.type] || 0) + 1; }
+    assert.ok(Math.min(...casas) / Math.max(...casas) > 0.8, `ilhas desiguais: ${casas} (semente ${seed})`);
+    assert.deepEqual(conta[0], conta[1], `recursos diferentes entre as ilhas (semente ${seed})`);
   }
 });

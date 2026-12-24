@@ -13,27 +13,31 @@
 // Cartão "Debug vitrine" em Nova partida. Roda como o Debug IAs (não
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
-import { G, cam, app, view, tileIndex } from './state.js';
-import { ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, UNITS, setMapSize } from './config.js';
+import { WALL_AXES, WALL_STEP, G, cam, app, view, tileIndex } from './state.js';
+import { MAP_SIZE, OUTLAWS, RELICS, ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize } from './config.js';
 import { generateMap } from './map.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
 import { addAnimal } from './fauna.js';
+import { addChest } from './reliquias.js';
 import { createAIState } from './enemy.js';
 import { initIntel } from './intel.js';
 import { initFog } from './fog.js';
+import { shootArrow, shootGun, shootSiege } from './combat.js';
 import { buildGround } from './render/ground.js';
 import { redrawMinimapBase } from './render/minimap.js';
-import { hideOverlay, refreshActions, updateUI } from './ui.js';
+import { decorateStatic, hideOverlay, refreshActions, updateUI } from './ui.js';
+import { ICONS, icon } from './render/icons.js';
+import { oldSkin, setOldSkin } from './render/skin.js';
 
 // Colunas da esquerda para a direita na tela. Trechos de muralha/paliçada
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
-  'base', 'camp', 'house', 'farm', 'mill', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
-  'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
-  'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',
+  'base', 'camp', 'house', 'house-b', 'house-c', 'farm', 'farm-b', 'farm-c', 'mill', 'mill-b', 'fold', 'sawmill', 'dock', 'store', 'store-b', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
+  'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
+  'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
 ];
-const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace('-stone', '')].size;
-const espelha = c => c !== 'farm';   // fazenda não espelha; muralha e portão não espelham, mas nas fileiras de baixo aparecem virados (eixo y)
+const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace(/-(stone|b|c)$/, '')].size;
+const espelha = c => !c.startsWith('farm');   // fazenda não espelha; muralha e portão não espelham, mas nas fileiras de baixo aparecem virados (eixo y)
 
 // Fileira na horizontal da tela = diagonal (x+1, y-1) do mapa; as fileiras
 // seguintes descem na tela (diagonal x+1, y+1). Distância entre centros:
@@ -41,22 +45,24 @@ const LINHAS = [   // [deslocamento, time, espelhado]
   [0, 0, false], [7, 1, false],     // Azul e, de frente, Vermelho
   [17, 0, true], [24, 1, true],     // os mesmos espelhados
 ];
-const VAO = 1.2;
+const VAO = 1;
 const C0 = 96;                       // centro do mapa de 192 (a vitrine não cabe no de 96)
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
-export const opcoes = { daEra: false, pesquisas: false, obra: false, dano: 0, movimento: false };
-let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'unidades' | 'animais' | 'navios'
+export const opcoes = { daEra: false, pesquisas: false, obra: 0, dano: 0, movimento: false };
+let secao = 'predios';               // 'predios' (com recursos e designs antigos) | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao' | 'reliquias' | 'telas'
 // Botão Dano (6B): inteiro → danificado (70%) → muito danificado (35%) → ruína
+// Botão Obra: marcação do lote → paredes subindo → armação do telhado
+const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Paredes', 'Andaime', 'Telhado'];
 const DANO = ['Inteiro', 'Danificado', 'Muito danificado', 'Ruína'], VIDA = [1, 0.7, 0.35];
 // Era em que cada tipo passa a existir (Base e Casa: I)
 const ageOfType = t => BUILDINGS[t].age || 1;
-const existe = (c, era) => !opcoes.daEra || era >= (c === 'base' || c === 'camp' ? 1 : c.startsWith('seg:') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace('-stone', '')));
+const existe = (c, era) => !opcoes.daEra || era >= (c === 'base' || c === 'camp' ? 1 : c.includes(':') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace(/-(stone|b|c)$/, '')));
 
 function por(type, x, y, team, era, extra) {
   const b = addBuilding(type, x, y, team, 1);
   Object.assign(b, { era }, extra);
-  if (opcoes.obra) { b.progress = 0.55; b.hp = b.maxHp * 0.55; }
+  if (opcoes.obra) { b.progress = OBRA[opcoes.obra]; b.hp = b.maxHp * b.progress; }
   else if (opcoes.dano < 3) b.hp = b.maxHp * VIDA[opcoes.dano];
   return b;
 }
@@ -90,6 +96,10 @@ function coluna(c, cx, cy, team, era, flip) {
     if (largo.length) largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: ax, wcx: flip ? fixo : meio, wcy: flip ? meio : fixo }));
     return;
   }
+  if (/^(house|farm|store|mill)/.test(c)) return por(c.replace(/-.$/, ''), x, y, team, era, { ...extra, model: c.endsWith('-b') ? 1 : c.endsWith('-c') ? 2 : 0 });   // modelos em rodízio
+  if (c === 'corral') extra.pen = flip ? ['tameelephant', 'tamecamel', 'tamebuffalo', 'tamecamel', 'tameelephant'] : ['tameelephant', 'tameelephant'];   // em cima com 2 guardados, embaixo cheio
+  if (c === 'beasthouse') extra.pen = Array(2).fill(['tamebear', 'tamelion', 'tametiger', 'tamepanther'][team + (flip ? 2 : 0)]);   // uma espécie por fileira
+  if (c === 'fold') extra.pen = flip ? Array(8).fill('tamegoat') : ['tamesheep', 'tamesheep', 'tamesheep'];   // em cima 3 ovelhas, embaixo cheio de cabras
   return por(c, x, y, team, era, extra);
 }
 
@@ -108,19 +118,24 @@ const RECURSOS = [
   { d: -32, par: 0, itens: [['cheio', 350], ['médio', 200], ['quase no fim', 60]].map(([nm, amount]) => ({ tipo: 'fish', amount, t: 'Cardume', t2: nm })) },
   { d: -24, par: 1, itens: FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas B', t2: nm })) },
 ];
+const D_REC_ANTIGOS = -34;   // árvores e recursos até a v0.114.0 (`look: 'antigo'` em render/sprites.js): as mesmas fileiras, mais atrás
 function montarRecursos() {
   G.showcaseLabels = [];
+  fileirasDeRecursos(0); fileirasDeRecursos(D_REC_ANTIGOS, 'antigo');
+}
+function fileirasDeRecursos(atras, look) {
   const c0 = C0 - 12;
   for (const { d, par, itens, passo = 3 } of RECURSOS) itens.forEach((it, k) => {
-    const m = (k - Math.floor(itens.length / 2)) * passo, x = Math.round(c0 + m + d), y = Math.round(c0 - m + d) + par;
-    if (it.tipo === 'stump') G.stumps.push([x, y]);
+    const m = (k - Math.floor(itens.length / 2)) * passo, x = Math.round(c0 + m + d + atras), y = Math.round(c0 - m + d + atras) + par;
+    if (it.tipo === 'stump') { if (look) return; G.stumps.push([x, y]); }
     else {
       if (it.tipo === 'fish') for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) { const q = tileIndex(i, j); G.tile[q] = 1; G.blocked[q] = 1; }   // água sob o cardume
       const r = addResource(it.tipo, x, y);
       if (it.amount) r.amount = it.amount;
+      if (look) r.look = look;
       if (it.tipo === 'tree') { r.species = it.e; r.v = it.v; }
     }
-    G.showcaseLabels.push({ x: x + 0.5, y: y + 0.5, t: it.t, t2: it.t2 });
+    G.showcaseLabels.push({ x: x + 0.5, y: y + 0.5, t: it.t, t2: look ? 'até a v0.114.0' : it.t2 });
   });
 }
 // ---------------------------------------------------------------------
@@ -140,47 +155,73 @@ const carga = (nome, tipo) => ['levando ' + nome, { walking: true, carry: 10, ca
 const pe = [parado, ['andando', { walking: true }, passo(13)]], luta = [...pe, ['atacando', TIRO]];
 const cavalo = [parado, ['galopando', { walking: true }, passo(16)]];
 const mira = ['mirando', { state: 'attack', cooldown: 0 }], tiro = cd => ['atirando', { ...TIRO, cooldown: cd }];
-// Só entram poses que o desenho distingue (a Catapulta e a Bombarda andam sem animação própria)
+// Só entram poses que o desenho distingue
+const roda = ['andando', { walking: true }, () => 0.05];
+const ALDEAO = [   // aldeão e aldeã, as mesmas poses
+  [...pe, ['construtor', { builder: true }], ['construindo', { working: true, state: 'build' }, golpe(13)]],
+  [trabalho('cortando árvore', 'tree', 11), trabalho('minerando', 'gold', 7), trabalho('colhendo frutas', 'berry', 6), trabalho('na Fazenda', 'farm', 9)],
+  [carga('comida', 'food'), carga('madeira', 'wood'), carga('ouro', 'gold'), carga('pedra', 'stone')],
+];
 const UNIDADES = [
-  ['villager', [...pe, ['encarregado', { builder: true }], ['construindo', { working: true, state: 'build' }, golpe(13)]]],
-  ['villager', [trabalho('cortando árvore', 'tree', 11), trabalho('minerando', 'gold', 7), trabalho('colhendo frutas', 'berry', 6), trabalho('na Fazenda', 'farm', 9)]],
-  ['villager', [carga('comida', 'food'), carga('madeira', 'wood'), carga('ouro', 'gold'), carga('pedra', 'stone')]],
-  ['scout', [parado, ['galopando', { walking: true }, passo(18)], ['atacando', TIRO]]],
-  ['soldier', luta], ['swordsman', luta], ['champion', luta],
+  ...[false, true].flatMap(fem => ALDEAO.map(poses => ['villager', poses.map(([n, campos, inst]) => [n, { ...campos, fem }, inst])])),
+  ['scout', [parado, ['galopando', { walking: true }, passo(16)], ['atacando', TIRO]]],
+  ['soldier', luta], ['swordsman', luta], ['templar', luta], ['warden', luta], ['champion', luta],
   ['archer', [...pe, mira, tiro(1.4)]],
-  ['crossbow', [...pe, tiro(2.4)]],
+  ['crossbow', [...pe, mira, tiro(2.4)]],
   ['arquebus', [...pe, mira, tiro(2.8)]],
   ['cavalry', [...cavalo, ['atacando', TIRO]]],
   ['horsearcher', [...cavalo, mira, tiro(1.6)]],
   ['lancer', [...cavalo, ['carga pronta', { walking: true, chargeRun: 99 }, passo(16)], ['atacando', TIRO]]],
   ['royalknight', [...cavalo, ['atacando', TIRO]]],
+  ['tameelephant', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['warelephant', [parado, ['andando', { walking: true }, passo(1.25 * TAU)], ['atacando', TIRO]]],
+  ['tamecamel', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['warcamel', [parado, ['galopando', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO]]],
+  ['tamebuffalo', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['oxcart', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['tamesheep', [parado, ['pastando', {}, () => 14.4], ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['tamegoat', [parado, ['pastando', {}, () => 14.4], ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['tamebear', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['warbear', [parado, ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO]]],
+  ['tamelion', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['warlion', [parado, ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO]]],
+  ['tametiger', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['wartiger', [parado, ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO], ['escondido', { hid: true }]]],
+  ['tamepanther', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['warpanther', [parado, ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO], ['escondido', { hid: true }]]],
   ['healer', [...pe, ['curando', { working: true }, u => Math.PI / 20]]],
   ['priest', [...pe, ['convertendo', { working: true }, u => Math.PI / 24]]],
-  ['catapult', [['carregada', {}], ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
-  ['bombard', [['parada', {}], ['atirando', TIRO]]],
+  ['catapult', [['carregada', {}], roda, ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
+  ['bombard', [['parada', {}], roda, ['atirando', TIRO]]],
 ];
 const repouso = ['em repouso', {}];
 const navega = (nome, vel) => [nome, { walking: true }, passo(vel)];
+// Os redesenhados (ships-art.js) têm 16 direções: `dir` 0 = direita, 4 = de frente para quem olha, 12 = de costas
+const RUMOS = [['descendo', { walking: true, dir: 3 }], ['de frente', { walking: true, dir: 4 }], ['subindo', { walking: true, dir: 13 }], ['de costas', { walking: true, dir: 12 }]];
 const NAVIOS = [
-  ['fishboat', undefined, [repouso, navega('navegando', 7), ['com peixe', { carry: 20, carryType: 'food' }]]],
+  ['fishboat', undefined, [repouso, navega('navegando', 7), ['com peixe', { carry: 20, carryType: 'food' }], ['pescando', { bs: 'fish', carry: 8, carryType: 'food' }], ...RUMOS]],
   ...['galley', 'siegeship', 'transport'].flatMap(tipo => SHIPS[tipo].tiers.map((g, tier) =>
-    [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), ...(tipo === 'transport' ? [] : [['atirando', TIRO]])]])),
+    [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), tipo === 'transport' ? ['com tropa', { cargo: Array.from({ length: g.cap }, () => ({ type: 'soldier', hp: 1, dead: true })) }] : ['atirando', TIRO], ...RUMOS]])),
 ];
-// Era em que cada nível de navio aparece (a era da pesquisa que leva a ele)
-const eraDoNavio = (tipo, tier) => tier ? CITY_TECHS[SHIPS[tipo].techs[tier - 1]].age : UNITS[tipo].age;
+// Era em que cada nível de navio ou de tropa que evolui aparece (a era da pesquisa que leva a ele)
+const eraDoNivel = (tipo, tier) => tier ? CITY_TECHS[(SHIPS[tipo] || TROOPS[tipo]).techs[tier - 1]].age : SHIPS[tipo] ? UNITS[tipo].age : eraDaUnidade(tipo);
 
 // Animais: a fase do passo e o gesto parado (pastar, ficar em pé) vêm do relógio e do id (ver fauna-art.js)
 const passoBicho = (fase, corre) => a => { const vel = a.type === 'rabbit' ? (corre ? 3.4 : 2) : corre ? 2.6 : 1.25; return naFase(fase * TAU, vel * TAU, a.id * 0.37 * TAU); };
 const gesto = fase => a => a.type === 'rabbit' ? naFase(fase, 0.5, a.id * 2.3) : naFase(fase, 0.35, a.id * 1.7);
 const posesDoBicho = tipo => {
+  if (ANIMALS[tipo].swim) return [   // na água (o chão vira água embaixo) e em terra
+    ['de tocaia', { agua: true }, gesto(-Math.PI / 2)], ['nadando', { agua: true, walking: true, state: 'chase' }, passoBicho(0.1, true)], ['bote na água', { agua: true, state: 'chase', attackAnim: 0.15 }, gesto(-Math.PI / 2)],
+    ['andando', { walking: true, state: 'wander' }, passoBicho(0.1)], ['atacando', { state: 'chase', attackAnim: 0.15 }, gesto(-Math.PI / 2)]];
   const manso = ANIMALS[tipo].cat === 'peaceful', corre = manso ? 'flee' : 'chase';
   return [
-    [tipo === 'gazelle' ? 'parada' : 'parado', {}, gesto(-Math.PI / 2)],
-    ...(tipo === 'wolf' ? [] : [[tipo === 'rabbit' ? 'em pé' : 'pastando', {}, gesto(Math.PI / 2)]]),
+    [ANIMALS[tipo].stalk ? 'de tocaia' : ['gazelle', 'sheep', 'goat'].includes(tipo) ? 'parada' : 'parado', {}, gesto(-Math.PI / 2)],
+    ...(ANIMALS[tipo].cat === 'aggressive' ? [] : [[tipo === 'rabbit' ? 'em pé' : 'pastando', {}, gesto(Math.PI / 2)]]),
     ['andando', { walking: true, state: 'wander' }, passoBicho(0.1)],
     ['correndo 1', { walking: true, state: corre }, passoBicho(0.25, true)],
     ['correndo 2', { walking: true, state: corre }, passoBicho(0.75, true)],
     ...(manso ? [] : [['atacando', { state: 'chase', attackAnim: 0.15 }, gesto(-Math.PI / 2)]]),
+    ...(ANIMALS[tipo].tame?.beast ? [['exausta', { down: true }, gesto(-Math.PI / 2)]] : []),
   ];
 };
 const CARCACAS = [['carcaça inteira', 1, 0], ['pela metade', 0.5, 0], ['quase no fim', 0.12, 0], ['estragando', 0.5, 80], ['podre', 0.5, 115]];   // [nome, carne que resta, rotT]
@@ -197,7 +238,8 @@ function montarPoses(era) {
   const trava = (e, campos, instante) => { Object.assign(e, campos); e.pose = instante ? instante(e) : 0; return e; };
 
   if (secao === 'animais') {
-    const bichos = Object.keys(ANIMALS), cor = por1(bichos.length, 1.4, 2.5, (x, y, tipo, [nome, campos, inst]) => {
+    const bichos = Object.keys(ANIMALS), cor = por1(bichos.length, 1.4, 2.5, (x, y, tipo, [nome, { agua, ...campos }, inst]) => {
+      if (agua) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i - j < 2) G.tile[tileIndex(Math.floor(x) + i, Math.floor(y) + j)] = 1;   // a casa da próxima pose fica de fora: em terra, ela seca
       trava(addAnimal(tipo, x, y), { face: 1, ...campos }, inst); rotulo(x, y, ANIMALS[tipo].name, nome);
     });
     const morto = por1(bichos.length, 1.4, 2.5, (x, y, tipo, [nome, resta, rotT]) => {
@@ -210,23 +252,153 @@ function montarPoses(era) {
     });
     return;
   }
-  const linhas = mar ? NAVIOS.filter(([t, tier]) => naEra(t === 'fishboat' ? UNITS[t].age : eraDoNavio(t, tier))) : UNIDADES.map(([t, p]) => [t, undefined, p]).filter(([t]) => naEra(eraDaUnidade(t)));
-  const cols = mar ? 3 : COLS;
-  const cor = por1(linhas.length, mar ? 2.8 : 1.5, mar ? 4 : 2.4, (x, y, tipo, tier, team, [nome, campos, inst]) => {
+  const linhas = mar ? NAVIOS.filter(([t, tier]) => naEra(t === 'fishboat' ? UNITS[t].age : eraDoNivel(t, tier))) : UNIDADES.flatMap(([t, p]) => TROOPS[t] ? TROOPS[t].tiers.map((g, k) => [t, k, p]) : [[t, undefined, p]]).filter(([t, k]) => naEra(eraDoNivel(t, k)));
+  const cols = mar ? 8 : COLS;
+  const cor = por1(linhas.length, mar ? 1.9 : 1.5, mar ? 4 : 2.4, (x, y, tipo, tier, team, [nome, campos, inst]) => {
     const u = addUnit(tipo, x, y, team);
     if (tier !== undefined) u.tier = tier;
     trava(u, { face: team ? -1 : 1, stance: 'none', ...campos }, inst);
-    rotulo(x, y, tier === undefined ? UNITS[tipo].name : SHIPS[tipo].tiers[tier].name, nome);
+    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), campos.fem ? 'Aldeã' : tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name, campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome);
   });
-  linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
+  linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
 }
+// Seção Relíquias: lugares dos baús (2 modelos cada, fechado e aberto), bandidos nas poses, relíquias soltas e Capelas com os pedestais
+const POSES_BANDIDO = [['parado', {}], ['andando 1', { walking: true, state: 'wander' }, 0.12], ['andando 2', { walking: true, state: 'wander' }, 0.36], ['atacando', { state: 'chase', attackAnim: 0.15 }], ['recarregando', { state: 'chase', cooldown: 1 }]];
+function montarReliquias(era) {
+  G.relics = { chests: [], ground: [] };
+  const at = (m, d) => [C0 + m + d, C0 - m + d], rotulo = (x, y, t, t2) => G.showcaseLabels.push({ x, y, t, t2 });
+  const dentro = { false: ['wheat', 'food'], true: ['crown', 'gold'] };
+  [false, true].forEach((rare, lin) => [0, 1].forEach(model => [['fechado'], ['com relíquia', dentro[rare][0]], [`com ${rare ? 'ouro' : 'comida'}`, dentro[rare][1]], ['vazio', null]].forEach(([nome, tem], k) => {
+    const [x, y] = at(Math.round((k + model * 4 - 3.5) * 3.4), lin * 6 - 13), c = addChest(Math.floor(x), Math.floor(y), rare, model);
+    c.open = k > 0;
+    if (RELICS.list[tem]) c.relic = tem; else if (tem) { c.gave = tem; c.gaveT = 1e12; }
+    rotulo(c.x + c.size - 0.4, c.y + c.size - 0.4, `${rare ? 'Acampamento' : 'Animais'}, modelo ${model + 1}`, nome);
+  })));
+  Object.keys(OUTLAWS).forEach((tipo, k) => POSES_BANDIDO.forEach(([nome, campos, pose = 0], j) => {
+    const [x, y] = at((k % 3 * 5 + j - 7 + (k % 3 - 1) * 1.2) * 1.55, 0 + Math.floor(k / 3) * 2.6);
+    G.guards.push({ id: 900 + k, kind: 'a', type: tipo, guard: 1, team: 2, x, y, hp: 1, maxHp: 1, face: 1, state: 'idle', attackAnim: 0, cooldown: 0, ...campos, pose });
+    rotulo(x, y, OUTLAWS[tipo].name, nome);
+  }));
+  Object.entries(RELICS.list).forEach(([id, r], k) => {
+    const [x, y] = at((k - 4.5) * 2.4, 6);
+    G.relics.ground.push({ id: 800 + k, kind: 'x', type: 'relic', team: 2, relic: id, x: x - 0.5, y: y - 0.5, size: 1 });
+    rotulo(x, y, r.name, r.rare ? 'rara' : 'comum');
+  });
+  const e = Math.max(3, era);
+  [[], ['axe'], ['sword', 'chalice'], ['map', 'hammer'], ['shield', 'scales'], ['banner', 'crown']].forEach((list, k) => {
+    const [x, y] = at((k - 3) * 4, 10), b = addBuilding('chapel', Math.floor(x), Math.floor(y), k % 2, 1);
+    b.era = e; if (list.length) b.relics = list;
+    rotulo(b.x + 2, b.y + 2, 'Capela', list.length ? list.map(id => RELICS.list[id].name).join(' e ') : 'sem relíquia, sem pedestal');
+  });
+}
+function olharReliquias() { const cel = view.w < 700; cam.zoom = cel ? 0.8 : 0.95; cam.x = cel ? -380 : 0; cam.y = (C0 * 2 - 26) * 16 + (view.h / 2 - 190) / cam.zoom; }
+
+// Seção Tiros e pontes: cada tiro se repete, o atual à esquerda e o antigo (até a v0.115.0, shots-old.js) à direita;
+// embaixo, pontes em três direções: em cima as atuais, embaixo as mesmas casas no desenho antigo (`G.oldBridges`).
+// [quem atira, nome, alvo: 'terra' | 'agua' | 'predio' | nenhum (só a poeira de algo que cai)]
+const TIROS = [['archer', 'Arqueiro', 'terra'], ['crossbow', 'Besteiro', 'terra'], ['arquebus', 'Arcabuzeiro', 'terra'], ['tower', 'Torre', 'terra'], ['stonetower', 'Balista', 'terra'],
+  ['catapult', 'Catapulta', 'terra'], ['catapult', 'Catapulta num prédio', 'predio'], ['catapult', 'Catapulta na água', 'agua'], ['bombard', 'Bombarda', 'terra'], [null, 'Poeira de queda', null]];
+const LIN_TIRO = 3.9, D_PONTES = [19, 28];
+let tiros = [];
+const agua = (x, y) => { const q = tileIndex(x, y); G.tile[q] = 1; G.blocked[q] = 1; };
+function montarTiros() {
+  tiros = [];
+  const at = (m, d) => [C0 + m + d, C0 - m + d];
+  TIROS.forEach(([tipo, nome, alvo], lin) => [0, 1].forEach(old => {
+    const d = (lin - TIROS.length) * LIN_TIRO + 13, m = old ? 2.6 : -6.2, [x, y] = at(m, d), [ax, ay] = at(m + 3.4, d);
+    G.showcaseLabels.push({ x: x + 0.3, y: y + 0.3, t: nome, t2: old ? 'até a v0.115.0' : 'atual' });
+    if (!tipo) { tiros.push({ old, x: ax - 1.7, y: ay + 1.7, t: 0 }); return; }
+    let quem, em;
+    if (BUILDINGS[tipo]) { quem = addBuilding(tipo, Math.floor(x), Math.floor(y), 0, 1); quem.cooldown = 1e12; }   // só atira por aqui
+    else quem = Object.assign(addUnit(tipo, x, y, 0), { face: 1, stance: 'none', state: 'attack', pose: 0 });
+    if (alvo === 'predio') em = addBuilding('house', Math.floor(ax), Math.floor(ay), 1, 1);
+    else {
+      if (alvo === 'agua') for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (Math.hypot(i, j) < 2.4) agua(Math.floor(ax) + i, Math.floor(ay) + j);
+      em = Object.assign(addUnit(alvo === 'agua' ? 'fishboat' : 'swordsman', ax, ay, 1), { face: -1, stance: 'none', pose: 0 });
+    }
+    tiros.push({ old, quem, em, t: lin * 0.13 });
+  }));
+  G.oldBridges = new Set();
+  D_PONTES.forEach((d0, old) => {
+    for (let y = 0; y < MAP_SIZE; y++) for (let x = 0; x < MAP_SIZE; x++) {
+      const m = (x - y) / 2, d = (x + y + 1) / 2 - C0 - d0;
+      if (Math.abs(m) > 11 || Math.abs(d + 0.5 * Math.sin(m)) > 2.1) continue;
+      agua(x, y);
+      for (const [c, th] of [[-6.5, 0.6], [0, 0], [6.5, -0.6]]) if (Math.abs((m - c) * Math.cos(th) + d * Math.sin(th)) < 0.95) {
+        const q = tileIndex(x, y); G.tile[q] = 4; G.blocked[q] = 0; if (old) G.oldBridges.add(q);
+      }
+    }
+    const [x, y] = at(-9.6, d0 + 2.4); G.showcaseLabels.push({ x, y, t: old ? 'Pontes antigas' : 'Pontes', t2: old ? 'até a v0.115.0' : 'atuais' });
+  });
+}
+// Chamado a cada batida do jogo: dispara de novo cada tiro da seção (sem dano)
+export function tickVitrine(dt) {
+  if (secao !== 'tiros') return;
+  for (const s of tiros) {
+    if (s.quem) s.quem.attackAnim = Math.max(0, (s.quem.attackAnim || 0) - dt);
+    if ((s.t -= dt) > 0) continue;
+    s.t = 2;
+    const n = G.effects.length, u = s.quem;
+    if (!u) G.effects.push({ kind: 'dust', x: s.x, y: s.y, s: 1.4, t: 0, duration: 0.8 });
+    else {
+      const p = (u.size || 0) / 2, q = (s.em.size || 0) / 2, tx = s.em.x + q, ty = s.em.y + q;
+      u.attackAnim = 0.3;
+      if (UNITS[u.type]?.siege) shootSiege(u, tx, ty, s.em.size); else if (u.type === 'arquebus') shootGun(u, tx, ty); else shootArrow(u.x + p, u.y + p, tx, ty, u);
+    }
+    if (s.old) for (const f of G.effects.slice(n)) f.look = 'antigo';
+  }
+}
+function olharTiros(zoom = view.w < 700 ? 0.55 : 0.95) { cam.zoom = zoom; cam.x = view.w < 700 ? -190 : 0; cam.y = (C0 + 13 - TIROS.length * LIN_TIRO) * 32 + view.h / 2 / zoom - 190; }
+
+// Seção Relevo: o mesmo platô de dois níveis, com rampas dos quatro lados, no desenho atual (esquerda) e no antigo (`G.oldRelief`)
+const LADO_REL = 23;
+function montarRelevo() {
+  const n = LADO_REL, forma = (x, y, c, r) => Math.hypot((x - c) ** 2, (y - c) ** 2) ** 0.5 < r;
+  G.rel = new Uint8Array(MAP_SIZE * MAP_SIZE); G.oldRelief = new Set();
+  [-12, 12].forEach((m, old) => {
+    const X0 = Math.round(C0 + m - n / 2), Y0 = Math.round(C0 - m - n / 2), q = (x, y) => tileIndex(X0 + x, Y0 + y);
+    for (const [r, topo, parede, rampa] of [[11, 1, 2, 4], [6, 3, 8, 9]]) {
+      const tem = (x, y) => forma(x, y, n / 2 - 0.5, r), faces = [[1, 0, 1], [-1, 0, 0], [0, 1, 3], [0, -1, 2]];   // direção e código da rampa que sobe por ali
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (tem(x, y)) G.rel[q(x, y)] = faces.some(([a, b]) => !tem(x + a, y + b)) || [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([a, b]) => !tem(x + a, y + b)) ? parede : topo;
+      const c = n >> 1;
+      for (const [a, b, k] of faces) for (const s of [-1, 0, 1]) { let d = 0; while (tem(c + a * (d + 1) + (a ? 0 : s), c + b * (d + 1) + (b ? 0 : s))) d++; G.rel[q(c + a * d + (a ? 0 : s), c + b * d + (b ? 0 : s))] = rampa + k; if (d > 1) G.rel[q(c + a * (d - 1) + (a ? 0 : s), c + b * (d - 1) + (b ? 0 : s))] = topo; }
+    }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = G.rel[q(x, y)]; if (v === 2 || v === 8) G.blocked[q(x, y)] = 1; if (v && old) G.oldRelief.add(q(x, y)); }
+    const c = n / 2, por = (t, x, y, team) => Object.assign(addUnit(t, X0 + x, Y0 + y, team), { stance: 'none' });
+    por('swordsman', c, c, 0); por('archer', c + 1, c - 0.6, 0); por('cavalry', c, n - 0.4, 1); por('soldier', c + 7.6, c + 0.5, 1);
+    G.showcaseLabels.push({ x: X0 + n + 1, y: Y0 + n + 1, t: old ? 'Relevo antigo' : 'Relevo', t2: old ? 'até a v0.115.0' : 'atual' });
+  });
+}
+function olharRelevo() { cam.zoom = view.w < 700 ? 0.4 : 0.52; cam.x = view.w < 700 ? -12 * 64 : 0; cam.y = C0 * 32; }
+
+// Seção Chão: o mesmo pedaço de terreno (lago, praia, areia aberta e mata) no desenho atual (esquerda) e no antigo (`G.oldGround`)
+const LADO_CHAO = 22;
+function montarChao() {
+  const n = LADO_CHAO; G.oldGround = new Set();
+  [-11, 11].forEach((m, old) => {
+    const X0 = Math.round(C0 + m - n / 2), Y0 = Math.round(C0 - m - n / 2), q = (x, y) => tileIndex(X0 + x, Y0 + y);
+    const lago = (x, y) => Math.min(Math.hypot(x - 7, (y - 8) * 0.8), Math.hypot(x - 11, y - 12)) - 4.2, areia = (x, y) => Math.hypot(x - 17, (y - 16) * 0.8) - 4;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const k = q(x, y), d = lago(x, y);
+      G.tile[k] = d < 0 ? 1 : d < 1.5 || areia(x, y) < 0 ? 2 : 0; G.blocked[k] = d < 0 ? 1 : 0;
+      if (old) G.oldGround.add(k);
+      if (!G.tile[k] && x > 13 && y < 9 && (x * 7 + y * 5) % 4 !== 0) addResource('tree', X0 + x, Y0 + y);
+    }
+    G.stumps.push([X0 + 13, Y0 + 5], [X0 + 14, Y0 + 9]);
+    const por = (t, x, y, team) => Object.assign(addUnit(t, X0 + x, Y0 + y, team), { stance: 'none' });
+    por('villager', 4, 17, 0); por('soldier', 6, 18.5, 0); por('cavalry', 8.5, 19, 1); por('archer', 17, 17, 1);
+    G.showcaseLabels.push({ x: X0 + n, y: Y0 + n, t: old ? 'Chão antigo' : 'Chão', t2: old ? 'até a v0.115.0' : 'atual' });
+  });
+}
+function olharChao() { cam.zoom = view.w < 700 ? 0.5 : 0.66; cam.x = view.w < 700 ? -11 * 64 : 0; cam.y = C0 * 32; }
+
 // Era da unidade: a dela ou a do prédio que a treina, a que vier depois
-const eraDaUnidade = t => Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
+const eraDaUnidade = t => UNITS[t].tamed ? UNITS[t].age : Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
 // Câmera das seções de poses: no computador, os dois lados; no celular, o Azul (ou os animais vivos)
 function olharPoses() {
   const cel = view.w < 700, ys = G.showcaseLabels.map(l => (l.x + l.y) * 16), topo = Math.min(...ys);
-  cam.zoom = cel ? (secao === 'navios' ? 0.8 : 1.1) : { unidades: 1.6, animais: 1.25, navios: 1.1 }[secao];
-  cam.x = cel ? Math.min(...G.showcaseLabels.map(l => (l.x - l.y) * 32)) + (view.w / 2 - 50) / cam.zoom : 0;   // celular: começa na 1ª pose
+  cam.zoom = cel ? (secao === 'navios' ? 0.8 : 1.1) : { unidades: 1.6, animais: 1.25, navios: 0.88 }[secao];
+  cam.x = cel ? Math.min(...G.showcaseLabels.map(l => (l.x - l.y) * 32)) + (view.w / 2 - 50) / cam.zoom : secao === 'navios' ? -300 : 0;   // celular: começa na 1ª pose; navios: o Azul tem mais colunas (as direções)
   cam.y = topo + (view.h / 2 - (cel ? 190 : 150)) / cam.zoom;
 }
 
@@ -234,27 +406,85 @@ function olharPoses() {
 // com nome e versão. Só entra desenho que foi publicado ou que ele pediu para guardar; ajuste pequeno não conta.
 // Para guardar um: mantenha a função de desenho antiga, chamada por `b.look` em render/buildings.js, e some uma linha.
 const ANTIGOS = [
+  { tipo: 'keep', look: 'caixas', nome: 'Castelo de blocos', versao: 'até a v0.107.0' },
+  { tipo: 'house', look: 'caixas', nome: 'Casa de blocos', versao: 'até a v0.108.1' },
+  { tipo: 'store', look: 'caixas', nome: 'Depósito de blocos', versao: 'até a v0.108.1' },
+  { tipo: 'farm', look: 'caixas', nome: 'Fazenda antiga', versao: 'até a v0.108.1' },
+  { tipo: 'mill', look: 'caixas', nome: 'Moinho de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'sawmill', look: 'caixas', nome: 'Serraria de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'mine', look: 'caixas', nome: 'Mina de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'market', look: 'caixas', nome: 'Mercado de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'deepmine', look: 'caixas', nome: 'Poço de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'deepquarry', look: 'caixas', nome: 'Pedreira de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'barracks', look: 'caixas', nome: 'Quartel de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'archery', look: 'caixas', nome: 'Campo de arqueiros de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'stable', look: 'caixas', nome: 'Estábulo de blocos', versao: 'até a v0.109.0' },
+  { tipo: 'blacksmith', look: 'caixas', nome: 'Ferreiro de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'masonry', look: 'caixas', nome: 'Cantaria de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'siege', look: 'caixas', nome: 'Oficina de cerco de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'palisade', portao: 'gate', look: 'caixas', nome: 'Paliçada e portão de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'wall', portao: 'stonegate', look: 'caixas', nome: 'Muralha e portão de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'tower', look: 'caixas', nome: 'Torre de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'stonetower', look: 'caixas', nome: 'Balista de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'watch', look: 'caixas', nome: 'Torre de vigia de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'chapel', look: 'caixas', nome: 'Capela de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'library', look: 'caixas', nome: 'Biblioteca de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'temple', look: 'caixas', nome: 'Templo de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'dock', look: 'caixas', nome: 'Doca de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'outpost', look: 'caixas', nome: 'Posto avançado de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'fold', look: 'caixas', nome: 'Aprisco de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'corral', look: 'caixas', nome: 'Cercado de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'beasthouse', look: 'caixas', nome: 'Casa das Feras de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'citadel', look: 'caixas', nome: 'Cidadela de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'mon_abund', look: 'caixas', nome: 'Monumento da Abundância de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'mon_guerra', look: 'caixas', nome: 'Monumento da Guerra de blocos', versao: 'até a v0.111.0' },
+  { tipo: 'mon_saber', look: 'caixas', nome: 'Monumento do Saber de blocos', versao: 'até a v0.111.0' },
   { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
 ];
-const D_ANTIGOS = [38, 45];   // fileiras à frente dos prédios: Azul e Vermelho
+// Fileiras à frente dos prédios, em bancos de duas (Azul e Vermelho): cada banco leva só o que cabe na largura do mapa
+const D_ANTIGOS = [36, 52, 68], BANCO = 8;
+const bancos = () => { let i = 0; return D_ANTIGOS.map(d => { const n = Math.floor((102 - d - BANCO) / 3.5) + 1; return ANTIGOS.slice(i, i += n); }); };
 function montarAntigos(era) {
   const c0 = C0 - 12;
-  ANTIGOS.forEach(({ tipo, look, nome, versao }, k) => {
+  bancos().forEach((lista, q) => lista.forEach(({ tipo, look, nome, versao, portao }, k) => {
     if (opcoes.daEra && era < ageOfType(tipo)) return;
-    const s = BUILDINGS[tipo].size, m = (k - (ANTIGOS.length - 1) / 2) * 7;
-    D_ANTIGOS.forEach((d, team) => {
-      const b = por(tipo, Math.round(c0 + m + d - s / 2), Math.round(c0 - m + d - s / 2), team, era, { look });
+    const s = BUILDINGS[tipo].size, m = (k - (lista.length - 1) / 2) * 7;
+    [D_ANTIGOS[q], D_ANTIGOS[q] + BANCO].forEach((d, team) => {
+      const x = Math.round(c0 + m + d - s / 2), y = Math.round(c0 - m + d - s / 2);
+      if (portao) { por(tipo, x - 1, y, team, era, { look }); por(tipo, x + 1, y, team, era, { look }); }   // trecho: peça, portão, peça
+      const b = por(portao || tipo, x, y, team, era, { look, model: 0 });
       if (!team) G.showcaseLabels.push({ x: b.x + s + 0.1, y: b.y + s + 0.1, t: nome, t2: versao });
+    });
+  }));
+}
+// Barcos antigos (até a v0.112.0, ships-old.js): num trecho de água à frente dos bancos. [tipo, nível, era, nome]
+const D_BARCOS = [82, 87];
+const BARCOS_ANTIGOS = [['fishboat', undefined, 2, 'Pesca, Era II'], ['fishboat', undefined, 3, 'Pesca, Era III'], ['fishboat', undefined, 5, 'Pesca, Era V'],
+  ...['galley', 'siegeship', 'transport'].flatMap(t => SHIPS[t].tiers.map((g, k) => [t, k, eraDoNivel(t, k), g.name]))];
+function montarBarcosAntigos(era) {
+  const c0 = C0 - 12, meio = (D_BARCOS[0] + D_BARCOS[1]) / 2;
+  for (let j = 0; j < MAP_SIZE; j++) for (let i = 0; i < MAP_SIZE; i++) if (Math.abs((i + j) / 2 - c0 - meio) < 5.5 && Math.abs(i - j) / 2 < 15) { const q = tileIndex(i, j); G.tile[q] = 1; G.blocked[q] = 1; }
+  BARCOS_ANTIGOS.forEach(([tipo, tier, eraDele, nome], k) => {
+    if (opcoes.daEra && era < eraDele) return;
+    const m = (k - (BARCOS_ANTIGOS.length - 1) / 2) * 2.6;
+    D_BARCOS.forEach((d, team) => {
+      const x = c0 + m + d, y = c0 - m + d;
+      Object.assign(addUnit(tipo, x, y, team), { look: 'antigo', tier, era: eraDele, face: team ? -1 : 1, stance: 'none', pose: 0 });
+      if (!team) G.showcaseLabels.push({ x: x + 0.3, y: y + 0.3, t: nome, t2: 'até a v0.112.0' });
     });
   });
 }
+export function olharBarcosAntigos(zoom = view.w < 700 ? 0.7 : 0.72) {
+  const c = C0 - 12 + (D_BARCOS[0] + D_BARCOS[1]) / 2;
+  cam.zoom = zoom; cam.x = view.w < 700 ? -(BARCOS_ANTIGOS.length / 2) * 2.6 * 64 + (view.w / 2) / zoom : 0; cam.y = (c + c) * 16;   // celular: começa no 1º
+}
 export function olharAntigos(zoom = view.w < 700 ? 0.7 : 1.1) {
-  const c = C0 - 12 + (D_ANTIGOS[0] + D_ANTIGOS[1]) / 2;
+  const c = C0 - 12 + (D_ANTIGOS[0] + D_ANTIGOS[1] + BANCO) / 2;
   cam.zoom = zoom; cam.x = 0; cam.y = (c + c) * 16;
 }
 // Câmera na seção de recursos
-export function olharRecursos(zoom = view.w < 700 ? 0.6 : 1) {
-  const c = C0 - 12 - 16;
+export function olharRecursos(zoom = view.w < 700 ? 0.6 : 1, atras = 0) {
+  const c = C0 - 12 - 16 + atras;
   cam.zoom = zoom; cam.x = 0; cam.y = (c + c) * 16;
 }
 
@@ -272,11 +502,47 @@ function montarPredios(era) {
   }
   montarRecursos();
   montarAntigos(era);
-  if (opcoes.dano === 3 && !opcoes.obra) {   // ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
-    for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, era, t: 1, duration: Infinity });
-    G.buildings = [];
-  }
+  montarBarcosAntigos(era);
 }
+// Ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
+function emRuinas(era) {
+  for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, flip: b.flip, look: b.look, model: b.model, era, t: 1, duration: Infinity });
+  G.buildings = [];
+}
+
+// Seção Muralhas: recintos fechados de paliçada e de muralha, um reto e um na diagonal, cada um com
+// portão simples e largo nas duas direções. Azul fechado; no Vermelho há aldeões junto, então os portões abrem.
+// '.' = peça, 'g' = portão, 'G' = peça de portão largo. Cada lado: [x0, y0, dx, dy, molde]
+const RETO = [[-3, -3, 1, 0, '.......'], [-3, -2, 0, 1, '.....'], [3, -2, 0, 1, '..g..'], [-3, 3, 1, 0, '..GGG..']];
+const DIAGONAL = [[-5, 1, 1, -1, '.......'], [2, -4, 1, 1, '.g.'], [-4, 2, 1, 1, '.g.'], [-1, 5, 1, -1, '.GGG.g.']];
+const D_MUR = [-6, 6];
+function montarMuralhas(era) {
+  const c0 = C0;
+  [['palisade', RETO], ['palisade', DIAGONAL], ['wall', RETO], ['wall', DIAGONAL]].forEach(([tipo, planta], k) => {
+    const portao = tipo === 'wall' ? 'stonegate' : 'gate';
+    if (opcoes.daEra && era < ageOfType(tipo)) return;
+    D_MUR.forEach((d, team) => {
+      const m = Math.round((k - 1.5) * 10), cx = c0 + m + d, cy = c0 - m + d;
+      for (const [x0, y0, dx, dy, molde] of planta) {
+        const ax = WALL_AXES.find(a => WALL_STEP[a][0] === dx && WALL_STEP[a][1] === dy), largo = [];
+        [...molde].forEach((c, i) => {
+          const b = por(c === '.' || opcoes.daEra && era < ageOfType(portao) ? tipo : portao, cx + x0 + dx * i, cy + y0 + dy * i, team, era, { dir: WALL_AXES.indexOf(ax) });
+          if (c === 'G' && b.gate) largo.push(b);
+          if (team && b.gate && (c === 'g' || largo.length === 2)) addUnit('villager', b.x + 0.5 + (dy ? -1.1 : 0), b.y + 0.5 + (dy ? 0 : -1.1), team).manual = true;
+        });
+        largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: ax, wcx: largo[1].x, wcy: largo[1].y }));
+      }
+      if (!team) G.showcaseLabels.push({ x: cx + 5, y: cy + 5, t: `${BUILDINGS[tipo].name} ${planta === RETO ? 'reta' : 'na diagonal'}` });
+    });
+  });
+  // Fazendas encostadas: uma roça só, com cerca por fora (quadra cheia e, embaixo, desencontradas)
+  D_MUR.forEach((d, team) => {
+    const cx = c0 + 24 + d, cy = c0 - 24 + d;
+    (team ? [[0, 0], [2, 0], [4, 1], [0, 2], [2, 2], [1, 4]] : [[0, 0], [2, 0], [4, 0], [0, 2], [2, 2], [4, 2], [0, 4], [2, 4], [4, 4]]).forEach(([x, y], i) => por('farm', cx + x - 3, cy + y - 3, team, era, { model: (i + Math.floor(i / 3)) % 3 }));
+    if (!team) G.showcaseLabels.push({ x: cx + 4, y: cy + 4, t: 'Fazendas encostadas' });
+  });
+}
+function olharMuralhas(zoom = view.w < 700 ? 0.5 : 0.75) { cam.zoom = zoom; cam.x = 0; cam.y = 2 * C0 * 16; }
 
 // Monta a vitrine de UMA era (1 a 5). Chamar de novo troca a era.
 export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera ? secao : 'predios') {
@@ -285,7 +551,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   setMapSize(192);
   generateMap(7, 'normal');
   G.tile.fill(0); G.blocked.fill(0); G.objectAt.fill(null);
-  G.units = []; G.buildings = []; G.resources = []; G.effects = []; G.selection = []; G.stumps = []; G.fauna = [];
+  G.units = []; G.buildings = []; G.resources = []; G.effects = []; G.selection = []; G.stumps = []; G.fauna = []; G.guards = []; G.relics = null;
   G.title = false; G.over = false;
   G.age = [era, era];
   // Como o Debug IAs: não salva e não aceita ordens; as IAs nunca pensam
@@ -293,12 +559,14 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   G.aiBlue = createAIState('normal'); G.aiBlue.res = G.res;
   G.ai.thinkTimer = G.aiBlue.thinkTimer = 1e12;
   const tec = opcoes.pesquisas ? { arrowslits: true, plow: true, rotation: true, millstone: true, windmill: true, pitsaw: true, hydrosaw: true, galleries: true, richvein: true, lookout: true, bell: true, spyglass: true, stockade: true, copyist: true, copyist2: true, exchange: true, nets: true, hull: true, sails: true, nursery: true, trawl: true, tw1: true, tw2: true, tw3: true, bl1: true, bl2: true, bl3: true } : {};
-  if (opcoes.pesquisas && secao === 'unidades') Object.assign(tec, { axe: true, bowsaw: true, mining: true, wheelbarrow: true, cart: true, longspear: true, longbow: true, barding: true, counterweight: true });   // as que mudam o desenho da unidade
+  if (opcoes.pesquisas && secao === 'unidades') Object.assign(tec, { axe: true, bowsaw: true, mining: true, wheelbarrow: true, cart: true, counterweight: true });   // as que mudam o desenho da unidade
   G.cityTech = [{ ...tec }, { ...tec }];
   for (const t of G.tech) t.masonry = opcoes.pesquisas ? 3 : 0;   // Alvenaria reforçada nível III (talude) com Pesquisas ligado
   initIntel();
 
-  if (secao === 'predios') montarPredios(era); else montarPoses(era);
+  G.showcaseLabels = [];
+  if (secao === 'predios') montarPredios(era); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else if (secao === 'chao') montarChao(); else if (secao === 'reliquias') montarReliquias(era); else if (secao === 'telas') { /* só o painel, ver telas() */ } else montarPoses(era);
+  if (opcoes.dano === 3 && !opcoes.obra) emRuinas(era);
   G.time = 12.3;
   initFog(false);
   buildGround();
@@ -307,8 +575,9 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   hideOverlay();
   refreshActions();
   updateUI();
-  if (manterCamera) Object.assign(cam, camAntes); else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
-  barra();
+  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao === 'chao') olharChao(); else if (secao === 'reliquias') olharReliquias(); else if (secao === 'telas') { cam.zoom = 0.75; cam.x = 0; cam.y = C0 * 32; } else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
+  if (secao !== 'telas') visual(false);
+  barra(); telas();
   return { era, predios: G.buildings.length, colunas: COLUNAS.length };
 }
 
@@ -319,6 +588,41 @@ export function olharFila(k, zoom = cam.zoom || 1) {
   cam.zoom = zoom;
   cam.x = (x - y) * 32;
   cam.y = (x + y) * 16;
+}
+
+// Troca a interface inteira entre a atual e a antiga; vale também para o menu de pausa aberto aqui
+function visual(antigo) {
+  if (!setOldSkin(antigo)) return;
+  decorateStatic(); refreshActions(); updateUI();
+}
+
+// Seção Telas e botões: amostra de cada peça da interface, em todos os estados, e todos os ícones
+function telas() {
+  let el = document.getElementById('telas');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'telas';
+    document.getElementById('game').after(el);   // por baixo do botão de menu
+  }
+  el.classList.toggle('on', secao === 'telas');
+  if (secao !== 'telas') { el.innerHTML = ''; return; }
+  const custo = (o, falta) => Object.entries(o).map(([k, v]) => `<span class="cost${falta === k ? ' short' : ''}">${icon(k, 'ic-r')}${v}</span>`).join('');
+  const peca = (ic, n, sub, cls = '') => `<button class="tile ${cls}">${icon(ic)}<span class="n">${n}</span><small>${sub}</small></button>`;
+  const fila = (ic, cls, k) => `<button class="qitem ${cls}">${icon(ic)}${icon('remove', 'qx')}${cls === 'wait' ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${k}%"></i></span></button>`;
+  const parte = (t, h) => `<section><h3>${t}</h3>${h}</section>`;
+  el.innerHTML =
+    parte('Botões de ação e fila de treino', `<div class="acts"><button class="tabs"><span class="on">Economia</span><span>Defesa</span><span>Militar</span></button>` +
+      peca('villager', 'Aldeão', custo({ food: 50 })) + peca('cavalry', 'Cavaleiro', custo({ food: 60, gold: 70 }, 'gold'), 'off') + peca('stonetower', 'Balista', custo({ wood: 50, gold: 60, stone: 125 })) +
+      peca('attack', 'Atacar', 'movendo') + peca('attack', 'Atacar', 'toque no mapa', 'main') + peca('stance_def', 'Defensiva', 'postura') + peca('form_line', 'Linha', 'formação') +
+      fila('soldier', 'active', 55) + fila('archer', '', 0) + fila('soldier', 'wait', 100) + '</div>') +
+    parte('Grupos e barra rápida', `<div class="fila">${[['soldier', 12, 90], ['archer', 8, 60], ['cavalry', 5, 30]].map(([t, n, v]) => `<button class="chip">${icon(t)}<span class="cn">${n}</span><span class="hp"><i style="width:${v}%"></i></span></button>`).join('')}` +
+      '<button>Botão comum</button><button disabled>Desligado</button></div>') +
+    parte('Menu', `<div class="menu-card"><h2>Nova partida</h2><p>Texto de leitura, com um trecho <span class="dim">mais apagado</span> e um <span class="warn">aviso</span>.</p>
+      <div class="opts mapsizes"><span>Mapa:</span><button class="main">Pequeno<small>48×48</small></button><button>Médio<small>96×96</small></button><button>Grande<small>192×192</small></button></div>
+      <div class="levelcards"><button class="levelcard"><span class="lvpips"><i class="on"></i><i></i><i></i></span><span class="lvtext"><span class="lvname">Fácil</span><span class="lvinfo">o inimigo cresce devagar</span></span><span class="lvgo">›</span></button>
+      <button class="levelcard sel"><span class="lvpips"><i class="on"></i><i class="on"></i><i></i></span><span class="lvtext"><span class="lvname">Normal <em class="lvtag">Recomendado</em></span><span class="lvinfo">equilibrado</span></span><span class="lvgo">›</span></button></div>
+      <button class="main wide">Continuar</button><button class="wide">Menu inicial</button></div>`) +
+    parte('Avisos', '<div class="fila"><span class="aviso paper">Casa pronta</span></div>') +
+    parte('Ícones', `<div class="icones">${Object.keys(ICONS).map(k => `<img src="${ICONS[k]}" alt="" title="${k}">`).join('')}</div>`);
 }
 
 // Barra flutuante: legenda, eras e opções (só aparece com #app.showcase, ver style.css)
@@ -332,17 +636,19 @@ function barra() {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.sec) montarVitrine(eraAtual, false, b.dataset.sec);
-      else if (b.dataset.ir) { if (secao !== 'predios') montarVitrine(eraAtual); if (b.dataset.ir === 'rec') olharRecursos(); else if (b.dataset.ir === 'ant') olharAntigos(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75); }
+      else if (b.dataset.ir) { if (secao !== 'predios') montarVitrine(eraAtual); if (b.dataset.ir === 'rec') olharRecursos(); else if (b.dataset.ir === 'ant') olharAntigos(); else if (b.dataset.ir === 'bar') olharBarcosAntigos(); else if (b.dataset.ir === 'rea') olharRecursos(undefined, D_REC_ANTIGOS); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75); }
+      else if (b.dataset.visual) { visual(!oldSkin); barra(); telas(); }
       else if (b.dataset.era) montarVitrine(+b.dataset.era, true);
       else if (b.dataset.dano) { opcoes.dano = (opcoes.dano + 1) % DANO.length; montarVitrine(eraAtual, true); }
+      else if (b.dataset.op === 'obra') { opcoes.obra = (opcoes.obra + 1) % OBRA.length; montarVitrine(eraAtual, true); }
       else { opcoes[b.dataset.op] = !opcoes[b.dataset.op]; montarVitrine(eraAtual, true); }
     };
   }
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
-    '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button>' +
-    [['unidades', 'Unidades'], ['animais', 'Animais'], ['navios', 'Navios']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
-    (secao === 'animais' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
-    (secao === 'predios' ? op('obra', 'Obra') + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : op('movimento', 'Movimento'));
+    '<button data-ir="pre">Construções</button><button data-ir="rec">Recursos</button><button data-ir="ant">Designs antigos</button><button data-ir="bar">Barcos antigos</button><button data-ir="rea">Recursos antigos</button>' +
+    [['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    (secao === 'animais' || secao === 'reliquias' || secao === 'tiros' || secao === 'relevo' || secao === 'chao' || secao === 'telas' ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
+    (secao === 'predios' || secao === 'muralhas' ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : secao === 'tiros' || secao === 'relevo' || secao === 'chao' ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
 }

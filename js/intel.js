@@ -69,9 +69,9 @@ export function updateIntel() {
   for (const u of G.units) {
     if (u.team !== FOE) continue;
     ids.add(u.id);
-    if (!aiSees(u.x, u.y)) continue;
+    if (u.hid || !aiSees(u.x, u.y)) continue;
     intel.units[u.id] = { t: u.type, x: u.x, y: u.y, at: G.time };
-    if (u.type !== 'villager' && !DEF[u.type].boat) intel.armySeenAt = G.time;
+    if (u.type !== 'villager' && !DEF[u.type].boat && !DEF[u.type].tamed) intel.armySeenAt = G.time;
   }
   // Esquece o que é velho demais. Unidade que morreu também sai (simplificação:
   // na prática ele quase sempre vê a morte, porque foi ele que matou).
@@ -79,7 +79,7 @@ export function updateIntel() {
 }
 
 // Força do seu exército pelo que ele viu (aldeão não conta)
-export const POWER = { soldier: 1, swordsman: 1.1, crossbow: 1, archer: 0.8, cavalry: 1.2, horsearcher: 1.1, lancer: 1.3, champion: 3, royalknight: 3.2, arquebus: 1.6, catapult: 1, bombard: 1, scout: 0.3, transport: 0, healer: 0.3, priest: 0.5, villager: 0 };
+export const POWER = { soldier: 1, swordsman: 1.1, templar: 1, warden: 0.7, crossbow: 1, archer: 0.8, cavalry: 1.2, horsearcher: 1.1, lancer: 1.3, champion: 3, royalknight: 3.2, warelephant: 4, tameelephant: 0, warcamel: 1.1, tamecamel: 0, tamebuffalo: 0, tamesheep: 0, tamegoat: 0, tamebear: 0, tamelion: 0, tametiger: 0, tamepanther: 0, warbear: 3, warlion: 2.4, wartiger: 2.2, warpanther: 1.8, oxcart: 0, arquebus: 1.6, catapult: 1, bombard: 1, scout: 0.3, transport: 0, healer: 0.3, priest: 0.5, villager: 0 };
 export function playerEstimate() {
   const intel = aiOf(ME).intel || newIntel();
   const counts = { soldier: 0, archer: 0, cavalry: 0, horsearcher: 0, lancer: 0 };
@@ -87,7 +87,7 @@ export function playerEstimate() {
   for (const id in intel.units) {
     const s = intel.units[id];
     power += POWER[s.t] || 0;
-    const k = s.t === 'crossbow' ? 'archer' : s.t === 'swordsman' || s.t === 'champion' ? 'soldier' : s.t === 'royalknight' ? 'cavalry' : s.t;   // Besteiro conta como arqueiro, Espadachim como lanceiro
+    const k = s.t === 'crossbow' ? 'archer' : s.t === 'swordsman' || s.t === 'templar' || s.t === 'warden' || s.t === 'champion' ? 'soldier' : s.t === 'royalknight' || s.t === 'warelephant' || s.t === 'warcamel' ? 'cavalry' : s.t;   // Besteiro conta como arqueiro, Espadachim como lanceiro
     if (counts[k] !== undefined) counts[k]++;
   }
   // Torres e Base que ele já viu também contam (atiram em quem chega)
@@ -98,6 +98,6 @@ export function playerEstimate() {
 // Lugares onde ele viu seus aldeões há pouco e sem tropa sua por perto
 export function exposedVillagers(maxAge = 25, guardRadius = 7) {
   const intel = aiOf(ME).intel || newIntel(), list = Object.values(intel.units).filter(s => G.time - s.at <= maxAge);
-  const guards = list.filter(s => s.t !== 'villager' && !DEF[s.t].boat);
+  const guards = list.filter(s => s.t !== 'villager' && !DEF[s.t].boat && !DEF[s.t].tamed);
   return list.filter(s => s.t === 'villager' && !guards.some(g => Math.hypot(g.x - s.x, g.y - s.y) < guardRadius));
 }

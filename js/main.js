@@ -3,10 +3,12 @@
 // Cria a partida, liga os controles e roda o "game loop":
 // a cada quadro (~60 por segundo) atualiza a lógica e redesenha a tela.
 // =====================================================================
+import { initRelics, updateRelics } from './reliquias.js';
 import { G, cam, view, app, prefs, infinite, cheat } from './state.js';
 import { initFog, updateFog } from './fog.js';
 import { updateWatch } from './vigia.js';
 import { updateMon } from './monumento.js';
+import { updateBell } from './abrigo.js';
 import { updateFish, initFish, separateBoats } from './pesca.js';
 import { initFauna, updateFauna } from './fauna.js';
 import { initIntel } from './intel.js';
@@ -24,9 +26,11 @@ import { render } from './render/renderer.js';
 import { drawMinimap, redrawMinimapBase } from './render/minimap.js';
 import { setupInput, updateKeyboardCamera } from './input.js';
 import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic, tickToasts, resetToasts, toast } from './ui.js';
-import { buildIcons } from './render/icons.js';
+import { buildIcons, warmIcons } from './render/icons.js';
+import { buildSkin } from './render/skin.js';
 import { setupTitleScene, updateTitle } from './title.js';
-import { montarVitrine } from './showcase.js';
+import { montarVitrine, tickVitrine } from './showcase.js';
+import { updateStats } from './stats.js';
 import { initHints, tickHints, resetHints } from './dicas.js';
 import { initTooltips } from './tooltip.js';
 import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutorialUI, shouldOffer } from './tutorial.js';
@@ -71,7 +75,8 @@ function startGame(level) {
     G.aiBlue.style = spect.sides[0].style || 'balanced';   // jeito de jogar (AI_STYLES)
     G.ai.style = spect.sides[1].style || 'balanced';
   }
-  if (!tut && (!spect || (MAP_TYPES[G.map.type] || {}).sea)) initFish();   // pesca: cardumes na água grande (no Debug IAs, só nos mapas de Mar, onde a IA pesca)
+  if (!tut) initFish();   // pesca: cardumes na água grande
+  if (!tut && prefs.relics) { initRelics(); redrawMinimapBase(); }   // baús com relíquias
   if (!spect && !tut) initFauna(prefs.fauna, prefs.faunaAgg);   // caça: bichos conforme o tipo de mapa (Nova partida: Fauna)
   initIntel();
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);
@@ -119,9 +124,13 @@ function updateGame(dt) {
   if (G.freed) repathFreed();
   updateWatch(dt);
   updateMon(dt);
+  updateBell();
   updateFish(dt);
   separateBoats(dt);
   updateFauna(dt);
+  updateRelics(dt);
+  updateStats();
+  if (G.showcase) tickVitrine(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
   if (G.tutorial) updateTutorial(dt); else updateAI(dt);
 }
@@ -182,6 +191,7 @@ initHints();
 initTooltips();
 setupTitleScene(); // cena de fundo da tela inicial
 buildIcons();      // gera os ícones da interface a partir dos desenhos do jogo
+buildSkin();       // madeira e pergaminho dos botões e menus
 decorateStatic();
 showIntro(shouldOffer() ? 'offer' : 'main');   // primeira abertura: oferece o tutorial
 requestAnimationFrame(loop);
@@ -190,7 +200,7 @@ requestAnimationFrame(() => {
   const boot = document.getElementById('boot');
   if (!boot) return;
   boot.classList.add('out');
-  setTimeout(() => boot.remove(), 400);
+  setTimeout(() => { boot.remove(); warmIcons(); }, 400);
 });
 
 // Acesso para testes e depuração pelo console do navegador: window.game.G

@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS } from './config.js';
+import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -39,13 +39,15 @@ export const prefs = {
   get terrain() { return localStorage.getItem('cp_terrain') !== 'free'; },
   set terrain(v) { localStorage.setItem('cp_terrain', v ? 'fair' : 'free'); },
   // Tipo de mapa (MAP_TYPES em map.js): 'lakes' (padrão), 'plains', 'desert' ou 'river'
-  get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert', 'river', 'hills', 'sea_edge', 'sea_free', 'sea_corner', 'sea_side', 'sea_strait', 'sea_peninsula'].includes(v) ? v : 'lakes'; },
+  get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert', 'river', 'hills', 'forest', 'sea_edge', 'sea_free', 'sea_corner', 'sea_side', 'sea_strait', 'sea_coast', 'sea_peninsula', 'sea_isles'].includes(v) ? v : 'lakes'; },
   set mapType(v) { localStorage.setItem('cp_type', v); },
   // Caça (js/fauna.js): quantidade de fauna e se há bichos agressivos
   get fauna() { const v = localStorage.getItem('cp_fauna'); return ['off', 'few', 'many'].includes(v) ? v : 'normal'; },
   set fauna(v) { localStorage.setItem('cp_fauna', v); },
   get faunaAgg() { return localStorage.getItem('cp_faunaagg') !== '0'; },
   set faunaAgg(v) { localStorage.setItem('cp_faunaagg', v ? '1' : '0'); },
+  get relics() { return localStorage.getItem('cp_relics') !== '0'; },
+  set relics(v) { localStorage.setItem('cp_relics', v ? '1' : '0'); },
   // Mapas salvos: [{ code, name, gen, at }], o mais novo primeiro
   get maps() { try { const v = JSON.parse(localStorage.getItem('cp_maps')); return Array.isArray(v) ? v : []; } catch { return []; } },
   set maps(v) { try { localStorage.setItem('cp_maps', JSON.stringify(v.slice(0, 50))); } catch {} },
@@ -66,6 +68,27 @@ export const inBounds = (x, y) => x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SI
 export const openGate = (o, team) => !!o && o.gate && o.team === team && (o.progress >= 1 || !!o.upgradeFrom);
 // A casa i é andável para o time? (sem time: portão bloqueia)
 export const canWalk = (i, team) => !G.blocked[i] || openGate(G.objectAt[i], team);
+// Passo de um ponto a outro: casa livre e, trocando de casa na diagonal, sem se espremer pela quina
+// de uma muralha (na diagonal as peças só se encostam nas pontas). Entre árvores ou na margem, passa.
+const isWallAt = (x, y) => { const o = inBounds(x, y) && G.objectAt[tileIndex(x, y)]; return !!o && !!(o.wall || o.gate); };
+export function stepFree(x0, y0, x1, y1, team) {
+  const ax = Math.floor(x0), ay = Math.floor(y0), bx = Math.floor(x1), by = Math.floor(y1);
+  if (isBlocked(bx, by, team)) return false;
+  if (ax === bx || ay === by || !isBlocked(bx, ay, team) || !isBlocked(ax, by, team)) return true;
+  return !isWallAt(bx, ay) && !isWallAt(ax, by);
+}
+
+// ---------- muralhas: direções ----------
+// x e y = os lados da casa; e = na diagonal, de lado a lado na tela; v = na diagonal, de cima a baixo na tela
+export const WALL_STEP = { x: [1, 0], y: [0, 1], e: [1, -1], v: [1, 1] };
+export const WALL_AXES = ['x', 'y', 'e', 'v'];
+// Ligações de uma peça, na ordem [x-, x+, y-, y+, e-, e+, v-, v+]. at(x, y) = há muralha do time ali?
+// Na diagonal só liga se nenhuma das duas casas entre elas tiver muralha (senão é quina ou escadinha).
+export function linksAt(x, y, at) {
+  const L = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
+  return [...L, !L[0] && !L[3] && at(x - 1, y + 1), !L[1] && !L[2] && at(x + 1, y - 1), !L[0] && !L[2] && at(x - 1, y - 1), !L[1] && !L[3] && at(x + 1, y + 1)];
+}
+export const isWallOf = team => (x, y) => { const o = inBounds(x, y) && G.objectAt[tileIndex(x, y)]; return !!o && o.kind === 'b' && o.team === team && !!(o.wall || o.gate); };
 export const isBlocked = (x, y, team) => !inBounds(x, y) || !canWalk(tileIndex(x, y), team);
 
 // Gerador de números aleatórios com "semente": a mesma semente gera o mesmo mapa
@@ -109,12 +132,19 @@ export function towerUp(team, type) {
   while (n < t.techs.length && cityOn(team, t.techs[n])) n++;
   return { cd: t.cd[n], pierce: t.pierce[n], dmg: t.dmg[n] };
 }
-export const fishTech = tech => cityOn(0, tech) || cityOn(1, tech);   // cardume é de todos: vale a pesquisa de quem tiver (a IA não pesca)
+export const fishTech = tech => cityOn(0, tech) || cityOn(1, tech);   // cardume é de todos: vale a pesquisa de quem tiver
 // Galé: nível do time (0 a 2) pelas pesquisas da Doca, e os números dele
 export const shipTier = (team, type = 'galley') => { const t = SHIPS[type].techs; for (let k = t.length; k > 0; k--) if (cityOn(team, t[k - 1])) return k; return 0; };
-// Todas as unidades vivas, também as que estão a bordo de um Transporte (fora de G.units; ver transporte.js)
-export const everyone = () => G.units.some(u => u.cargo && u.cargo.length) ? G.units.flatMap(u => u.cargo && u.cargo.length ? [u, ...u.cargo] : [u]) : G.units;
+// Todas as unidades vivas, também as que estão a bordo de um Transporte ou abrigadas numa construção (fora de G.units; ver transporte.js e abrigo.js)
+export const everyone = () => {
+  const list = G.units.some(u => u.cargo && u.cargo.length) ? G.units.flatMap(u => u.cargo && u.cargo.length ? [u, ...u.cargo] : [u]) : G.units;
+  const inside = G.buildings.filter(b => b.shelter && b.shelter.length);
+  return inside.length ? [...list, ...inside.flatMap(b => b.shelter)] : list;
+};
 export const shipStats = (team, type = 'galley') => SHIPS[type].tiers[shipTier(team, type)];
+// Tropas que evoluem: nível do time (0 a 2) pelas pesquisas e os números dele (null se o tipo não evolui)
+export const troopTier = (team, type) => { const t = TROOPS[type] ? TROOPS[type].techs : []; for (let k = t.length; k > 0; k--) if (cityOn(team, t[k - 1])) return k; return 0; };
+export const troopStats = (team, type) => TROOPS[type] ? TROOPS[type].tiers[troopTier(team, type)] : null;
 export const fishCarry = team => cityOn(team, 'hull') ? FISH.carryHull : FISH.carry;   // carga do barco de pesca
 
 // Visão de um prédio (casas): a Torre de vigia pronta sobe com Atalaia alta e Luneta
@@ -122,7 +152,7 @@ export const sightOf = b => b.type === 'watch' && b.progress >= 1 ? WATCH.sight[
 
 // Cantaria: vida máxima de uma estrutura de pedra do time (Alvenaria reforçada) e pressa de obra/conserto (Argamassa rápida)
 export const maxHpFor = (team, type) => Math.round(DEF[type].hp * (type === 'outpost' && cityOn(team, 'stockade') ? OUTPOST.hp : 1) * (MASONRY.types.includes(type) ? 1 + MASONRY.bonus[(G.tech[team] && G.tech[team].masonry) || 0] : 1));
-export const stoneSpeed = b => MASONRY.types.includes(b.type) && cityOn(b.team, 'mortar') ? MASONRY.speed : 1;
+export const stoneSpeed = b => (MASONRY.types.includes(b.type) && cityOn(b.team, 'mortar') ? MASONRY.speed : 1) * (1 + relicBonus(b.team, 'build'));
 
 // Mina em cima de uma jazida (pronta ou em obra) e a jazida de uma mina
 // Serraria em cima da árvore (ou null); `sawId` marca as 4 árvores sob ela
@@ -148,8 +178,22 @@ export function monState(team) {
   }
   return monNow[team] || null;
 }
+// Relíquias guardadas nas Capelas do time: soma dos bônus de RELICS.list, também guardada por tick
+let relKey = '', relOf = null, relNow = [{}, {}];
+export function relicBonus(team, key) {
+  if (!G.relics) return 0;
+  const k = G.time + ':' + G.buildings.length;
+  if (k !== relKey || relOf !== G.relics) {
+    relKey = k; relOf = G.relics; relNow = [{}, {}];
+    for (const b of G.buildings) if (b.relics && !b.dead && b.progress >= 1) for (const id of b.relics) for (const [n, v] of Object.entries(RELICS.list[id] || {})) if (typeof v === 'number') relNow[b.team][n] = (relNow[b.team][n] || 0) + v;
+  }
+  return (relNow[team] || {})[key] || 0;
+}
+// Monumento + relíquias (dano, cura, visão, pesquisa e treino existem nos dois)
 export function monBonus(team, key) {
-  const m = monState(team); if (!m) return 0;
-  let v = 0; for (let i = 0; i <= m.lvl; i++) v += MONUMENT[m.type][i][key] || 0;
+  const m = monState(team);
+  let v = relicBonus(team, key);
+  if (!m) return v;
+  for (let i = 0; i <= m.lvl; i++) v += MONUMENT[m.type][i][key] || 0;
   return v;
 }

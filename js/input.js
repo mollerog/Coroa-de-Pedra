@@ -5,7 +5,7 @@
 //   botão esquerdo  -> clique seleciona, arrastar faz caixa de seleção
 //   botão direito   -> clique dá ordem, arrastar move a câmera
 //   roda            -> zoom
-//   WASD / setas    -> move a câmera,  Esc -> cancela,  H -> castelo,  C -> encarregado
+//   WASD / setas    -> move a câmera,  Esc -> cancela,  H -> castelo,  C -> construtores
 // Celular:
 //   toque em unidade/prédio seu -> seleciona
 //   toque em outro lugar com unidades selecionadas -> dá a ordem
@@ -14,7 +14,7 @@
 //   construir: escolhe no menu, toca no mapa e confirma no painel
 //   muralha: toca no começo, toca no fim (pode tocar de novo) e confirma
 // =====================================================================
-import { BUILDINGS } from './config.js';
+import { BUILDINGS, UNITS } from './config.js';
 import { G, cam, app } from './state.js';
 import { screenToWorld, clampCamera, zoomAt, clampZoom } from './camera.js';
 import { canvas } from './render/draw.js';
@@ -23,8 +23,9 @@ import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt, attackMoveAt } from './commands.js';
 import { placeBuilding, placeWall, isLine, canRotate, rotateWall } from './buildings.js';
-import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, cycleFormation, cycleStance, setConvClass, toggleExplore, vmgrOpen, closeVillagerPanel, toast } from './ui.js';
+import { refreshActions, toggleBell, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, cycleFormation, cycleStance, setConvClass, toggleExplore, vmgrOpen, closeVillagerPanel, toast } from './ui.js';
 import { sfx } from './audio.js';
+import { shelterCap, shelterOrder } from './abrigo.js';
 
 export const keysDown = new Set();
 
@@ -79,9 +80,9 @@ export function setupInput() {
     if (e.key === 'Escape' && G) {
       // Qualquer modo (construir, muralha, reunião, grupo, atacar movendo)
       // sai de uma vez, antes de fechar painel ou desselecionar
-      const mode = G.placing || G.lineStart || G.groupMode || G.rallyMode || G.attackMove;
+      const mode = G.placing || G.lineStart || G.groupMode || G.jobMode || G.rallyMode || G.attackMove || G.wildAttack || G.shelterPick;
       if (app.paused) resumeGame();
-      else if (mode) { G.placing = null; G.lineStart = null; G.placeAt = false; G.groupMode = false; G.rallyMode = false; G.attackMove = false; toast(null); }
+      else if (mode) { G.placing = null; G.lineStart = null; G.placeAt = false; G.groupMode = false; G.jobMode = false; G.rallyMode = false; G.attackMove = false; G.wildAttack = false; G.shelterPick = false; toast(null); }
       else if (vmgrOpen()) closeVillagerPanel();
       else if (G.selection.length) G.selection = [];
       else showPauseMenu();
@@ -98,9 +99,10 @@ export function setupInput() {
     if ((e.key === '+' || e.key === '=') && app.running && !app.paused) cycleSpeed(1);
     if ((e.key === '-' || e.key === '_') && app.running && !app.paused) cycleSpeed(-1);
     if (k === 'p' && app.running) { if (app.paused) resumeGame(); else showPauseMenu(); }
+    if (k === 'b' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) toggleBell();   // Recuar
     if (k === 'h' && app.running && !app.paused) goHome(true);
     if (k === 'r' && app.running && !app.paused && canRotate(G.placing) && !e.ctrlKey && !e.metaKey) { rotateWall(); refreshActions(); }
-    if (k === 'c' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) selectBuilder();   // encarregado de obras
+    if (k === 'c' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) selectBuilder();   // construtores
     if (k === 'x' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) toggleExplore();   // Explorador explora sozinho
     if (k === 'v' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) cycleStance();
     if (k === 't' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) setConvClass();   // classe que o Sacerdote converte
@@ -204,6 +206,15 @@ function onUp(e) {
     refreshActions(); updateUI();
     return;
   }
+  // Abrigar: o próximo toque escolhe a Base, o Posto ou a Cidadela (fora deles, cancela)
+  if (G.shelterPick) {
+    G.shelterPick = false;
+    const b = d.button !== 2 && objectAtScreen(x, y);
+    if (b && b.team === 0 && b.progress >= 1 && shelterCap(b)) { if (shelterOrder(G.selection.filter(u => u.kind === 'u' && u.team === 0), b)) sfx('order'); }
+    else toast('Abrigar cancelado');
+    refreshActions(); updateUI();
+    return;
+  }
   // Escolhendo o ponto de reunião (botão bandeira)
   if (G.rallyMode) {
     if (d.button === 2) G.rallyMode = false;
@@ -256,6 +267,7 @@ function onTap(x, y) {
   const buildingIsOrder = hasUnits && ownBuilding &&
     (ownBuilding.progress < 1 || (BUILDINGS[ownBuilding.type].drop && G.selection.some(o => o.carry)) ||
      (ownBuilding.hp < ownBuilding.maxHp && ownBuilding.type !== 'farm' && G.selection.some(o => o.type === 'villager')) ||
+     (BUILDINGS[ownBuilding.type].pen && G.selection.some(o => o.kind === 'u' && UNITS[o.type].tamed)) ||
      ((ownBuilding.type === 'mine' || BUILDINGS[ownBuilding.type].deep) && G.selection.some(o => o.type === 'villager')));
 
   if (ownUnit || (ownBuilding && !buildingIsOrder)) { selectAt(x, y, false, true); refreshActions(); return; }

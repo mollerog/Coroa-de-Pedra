@@ -17,12 +17,15 @@
 // A água ganha um brilho animado, leve, por cima.
 // =====================================================================
 import { drawStump } from './sprites.js';
+import { drawNature, drawGlints } from './ground-art.js';
+import { drawOldNature } from './ground-old.js';
 import { MAP_SIZE as N, TILE_W, TILE_H, BUILDINGS } from '../config.js';
 import { G, cam, view, tileIndex } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, style } from './draw.js';
 import { isStatic, shadowRect, bakeShadows } from './shadows.js';
 import { rng } from './materials.js';
+import { findBridges, drawBridge, bridgeRect, underBridge, banks, feet } from './bridge-art.js';
 
 const HW = TILE_W / 2, HH = TILE_H / 2;
 const CW = 512, CH = 256;                                // tamanho de um bloco (zoom 1)
@@ -79,6 +82,23 @@ function bil(A, x, y) {
   const a = A[idx(ix, iy)], b = A[idx(ix + 1, iy)], c = A[idx(ix, iy + 1)], d = A[idx(ix + 1, iy + 1)];
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
+// O mesmo com curva suave (B-spline quadrática): a margem sai arredondada, sem quina reta de casa em casa.
+// Um pouco do bilinear fica, para um lago de uma casa só não sumir.
+function curve(A, x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y), u = x - ix, v = y - iy;
+  const X = [(1 - u) * (1 - u) / 2, 0, u * u / 2], Y = [(1 - v) * (1 - v) / 2, 0, v * v / 2];
+  X[1] = 1 - X[0] - X[2]; Y[1] = 1 - Y[0] - Y[2];
+  let s = 0;
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) s += A[idx(ix + i - 1, iy + j - 1)] * X[i] * Y[j];
+  return s * 0.72 + bil(A, x, y) * 0.28;
+}
+// Quanto há de água num ponto: acima de 0,5 é água
+function waterAt(x, y, smoothed = true) {
+  let wv = (smoothed ? curve : bil)(W, x, y) + (fbm(x * 0.9, y * 0.9, SEED) - 0.5) * (smoothed ? 0.3 : 0.34) + (smoothed ? (noise(x * 2.1, y * 2.1, SEED + 9) - 0.5) * 0.13 : 0);   // recortes pequenos da margem
+  if (wv > 0.3 && FEET.size) for (const [fx, fy] of FEET.get(Math.floor(y) * N + Math.floor(x)) || []) wv -= 1.1 * (1 - smooth(0.3, 0.95, Math.hypot(x - fx, y - fy)));   // pilarete de ponte: a margem avança até o pé dele
+  return wv;
+}
+const isOld = (x, y) => !!G.oldGround && G.oldGround.has(idx(Math.floor(x), Math.floor(y)));   // chão antigo, só no Debug vitrine
 function bilM(x, y) {
   const n = N * MR, fx = x * MR - 0.5, fy = y * MR - 0.5, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy;
   const at = (i, j) => M[(j < 0 ? 0 : j >= n ? n - 1 : j) * n + (i < 0 ? 0 : i >= n ? n - 1 : i)];
@@ -91,11 +111,15 @@ function bilM(x, y) {
 function sample(x, y) {
   // longe de água/areia (a maior parte do mapa) pula as contas da margem
   const nearShore = bil(S, x, y) > 0.04;
-  const wv = nearShore ? bil(W, x, y) + (fbm(x * 0.9, y * 0.9, SEED) - 0.5) * 0.34 : 0;
+  const old = isOld(x, y), wv = nearShore ? waterAt(x, y, !old) : 0;
   if (wv > 0.5) {
     const depth = smooth(0.35, 0.95, bil(D, x, y) + (noise(x * 0.5, y * 0.5, SEED + 3) - 0.5) * 0.2);
     let c = mix(C.shallow, C.deep, depth);
-    c = mix(c, C.foam, (1 - clamp01((wv - 0.5) / 0.06)) * 0.5);
+    if (old) c = mix(c, C.foam, (1 - clamp01((wv - 0.5) / 0.06)) * 0.5);
+    else {   // manchas largas mais claras e mais escuras: a água funda não fica uma cor só
+      const k = 0.88 + 0.24 * fbm(x * 0.28, y * 0.28 + 3, SEED + 5);
+      c = [c[0] * k, c[1] * k, c[2] * k];
+    }
     return { kind: 'water', c, edge: wv - 0.5 };
   }
   const big = noise(x * 0.11, y * 0.11, SEED + 11), mid = noise(x * 0.32, y * 0.32, SEED + 13);
@@ -128,7 +152,7 @@ function sample(x, y) {
   let sand = 0;
   if (nearShore) {
     // Deserto: a borda da grama serpenteia mais (ruído grosso + fino), senão as manchas grandes ficam de quinas retas
-    const sv = bil(S, x, y) + (DESERT
+    const sv = (old ? bil : curve)(S, x, y) + (DESERT
       ? (fbm(x * 0.3 + 9, y * 0.3, SEED + 37) - 0.5) * 0.9 + (fbm(x * 1.2, y * 1.2 + 5, SEED + 39) - 0.5) * 0.3
       : (fbm(x * 0.8 + 9, y * 0.8, SEED + 31) - 0.5) * 0.34);
     sand = smooth(0.42, 0.56, sv);
@@ -150,6 +174,9 @@ function sample(x, y) {
 // ---------------------------------------------------------------------
 let field = null;                 // campo de cores (meia resolução)
 let waterSpots = [];              // brilhos animados da água
+let FEET = new Map();              // casa -> pés de pilarete de ponte ali perto
+let BRIDGES = [];                 // pontes inteiras (bridge-art.js) e o retângulo de cada uma
+let SEA = null, SALT = false;      // SEA = casas de água que ligam à borda do mapa num mapa de mar (sem junco nem vitória-régia)
 let FOREST = null, FREE = null;   // FREE = casa vazia no começo (pedra de enfeite só aí)                // 1 = tinha árvore no começo da partida
 const chunks = new Map();         // índice do bloco -> imagem guardada
 let chunkPx = 0, frame = 0, lastZoom = 0, zoomAt = -1e9, casters = new Map(), castKey = '';
@@ -171,7 +198,7 @@ function buildWear() {
   for (const [bx, by] of bases) {
     // trilha até o centro do mapa e até o ouro mais perto
     const gold = G.resources.filter(o => o.type === 'gold').sort((a, b) => Math.hypot(a.x - bx, a.y - by) - Math.hypot(b.x - bx, b.y - by))[0];
-    const goals = [[N / 2 + (bx < N / 2 ? -6 : 6), N / 2 + (by < N / 2 ? -6 : 6)]];
+    const goals = G.lane ? [] : [[N / 2 + (bx < N / 2 ? -6 : 6), N / 2 + (by < N / 2 ? -6 : 6)]];   // Floresta densa: as trilhas são as passagens
     if (gold) goals.push([gold.x + 0.5, gold.y + 0.5]);
     for (const [gx, gy] of goals) {
       let px = bx, py = by;
@@ -194,6 +221,7 @@ function buildWear() {
     }
   };
   for (const [bx, by] of bases) paint(bx - 4.3, by - 4.3, bx + 4.3, by + 4.3, (x, y) => 0.9 * (1 - smooth(1.4, 4.3, Math.hypot(x - bx, y - by))));
+  if (G.lane) for (let i = 0; i < N * N; i++) if (G.lane[i]) { const x0 = i % N + 0.5, y0 = Math.floor(i / N) + 0.5; paint(x0 - 1.1, y0 - 1.1, x0 + 1.1, y0 + 1.1, (x, y) => 0.42 * (1 - smooth(0.3, 1.1, Math.hypot(x - x0, y - y0)))); }
   for (const [gx, gy] of golds) paint(gx - 1.7, gy - 1.7, gx + 1.7, gy + 1.7, (x, y) => 0.7 * (1 - smooth(0.4, 1.7, Math.hypot(x - gx, y - gy))));
   for (const [ax, ay, bx2, by2] of segs) {
     const dx = bx2 - ax, dy = by2 - ay, L = dx * dx + dy * dy || 1;
@@ -204,19 +232,33 @@ function buildWear() {
   }
 }
 
-export const groundStats = {};
+export const groundStats = { gen: 0 };   // gen: muda a cada chão novo (cliff-art.js refaz os paredões)
+// Cor e tipo do chão num ponto do mapa
+export const groundAt = (x, y) => sample(Math.min(N - 0.01, Math.max(0.01, x)), Math.min(N - 0.01, Math.max(0.01, y)));
 export function buildGround() {
   let t = performance.now();
-  sizeGround();
+  sizeGround(); groundStats.gen++;
   SEED = mapSeed();
   DESERT = !!(G.map && G.map.type === 'desert');
   W = new Float32Array(N * N); S = new Float32Array(N * N); D = new Float32Array(N * N);
-  for (let i = 0; i < N * N; i++) { W[i] = G.tile[i] === 1 ? 1 : 0; S[i] = G.tile[i] ? 1 : 0; }
+  for (let i = 0; i < N * N; i++) { W[i] = G.tile[i] === 1 || (G.tile[i] === 4 && !G.oldBridges?.has(i)) ? 1 : 0; S[i] = G.tile[i] ? 1 : 0; }
+  BRIDGES = findBridges(G.tile, N, G.oldBridges).map(b => ({ b, r: bridgeRect(toG, b) }));
+  for (const { b } of BRIDGES) for (const [x, y] of banks(b)) { const i = idx(Math.floor(x), Math.floor(y)); W[i] = Math.min(W[i], 0.2); S[i] = 1; }
+  FEET = new Map();
+  for (const { b } of BRIDGES) for (const f of feet(b)) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = (Math.floor(f[1]) + j) * N + Math.floor(f[0]) + i; FEET.set(k, [...(FEET.get(k) || []), f]); }
   // profundidade: média da água em volta (5x5)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     let s = 0;
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) s += W[idx(x + i, y + j)];
     D[y * N + x] = s / 25;
+  }
+  // mar: água ligada à borda, só nos mapas de mar
+  SALT = /^sea/.test(G.map?.type || ''); SEA = new Uint8Array(N * N);
+  if (SALT) {
+    const open = [];
+    const add = (x, y) => { if (x < 0 || y < 0 || x >= N || y >= N) return; const i = y * N + x; if (G.tile[i] === 1 && !SEA[i]) { SEA[i] = 1; open.push(i); } };
+    for (let k = 0; k < N; k++) { add(k, 0); add(k, N - 1); add(0, k); add(N - 1, k); }
+    while (open.length) { const i = open.pop(), x = i % N, y = (i - x) / N; add(x + 1, y); add(x - 1, y); add(x, y + 1); add(x, y - 1); }
   }
   // floresta do começo da partida (para a vegetação baixa nas bordas)
   FOREST = new Uint8Array(N * N); FREE = new Uint8Array(N * N);
@@ -249,7 +291,7 @@ export function buildGround() {
     const r = rng(SEED + x * 131 + y * 977);
     for (let k = 0; k < 2; k++) {
       const wx = x + 0.15 + r() * 0.7, wy = y + 0.15 + r() * 0.7;
-      if (sample(wx, wy).kind === 'water') waterSpots.push([wx, wy, r() * 6.28, 0.6 + r() * 0.8]);
+      if (sample(wx, wy).kind === 'water' && !BRIDGES.some(({ b }) => underBridge(b, wx, wy))) waterSpots.push([wx, wy, r() * 6.28, 0.6 + r() * 0.8, isOld(wx, wy)]);
     }
   }
   groundStats.water = performance.now() - t;
@@ -270,8 +312,8 @@ export function tileColor(i) {
 // ---------------------------------------------------------------------
 const toG = (x, y) => [(x - y) * HW + OX, (x + y) * HH];
 
-// Pontes (tile 4): tábuas em cada casa e corrimão nas bordas que dão para a água
-function drawBridges(g, list) {
+// Ponte antiga (até a v0.115.0), só no Debug vitrine (`G.oldBridges` = casas): tábuas em cada casa e corrimão nas bordas que dão para a água
+function drawBridgeTiles(g, list) {
   if (!list.length) return;
   const isW = (x, y) => x >= 0 && y >= 0 && x < N && y < N && G.tile[tileIndex(x, y)] === 1;
   for (const [x, y] of list) {
@@ -301,11 +343,23 @@ function drawBridges(g, list) {
   }
 }
 
+// Consultas ao terreno para os enfeites (ground-art.js)
+const terrain = {
+  tile: (x, y) => G.tile[y * N + x],
+  water: (x, y) => waterAt(x, y),
+  kind: (x, y) => sample(x, y).kind,
+  noise: (x, y, s) => noise(x, y, SEED + s),
+  shore(x, y) { const w = W[y * N + x]; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (W[idx(x + i, y + j)] !== w) return true; return false; },
+  calm: (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = idx(x + i, y + j); if (G.tile[k] === 4 || SEA[k]) return false; } return true; },
+  still: (x, y) => !SEA[y * N + x] && G.map?.type !== 'river',
+  woods(x, y) { if (FOREST[y * N + x]) return 0; let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) n += FOREST[idx(x + i, y + j)]; return n; },
+  free: (x, y) => FREE[y * N + x],
+  dense: (x, y) => !!G.lane && G.objectAt[y * N + x]?.type === 'tree',   // mata fechada da Floresta densa
+  get seed() { return SEED; }, get desert() { return DESERT; }, get salt() { return SALT; },
+};
+
 function drawDetails(g, rect, z) {
-  const far = z < 0.62;
-  const P = { tuftD: new Path2D(), tuftL: new Path2D(), sand: new Path2D(), wave: new Path2D(), stick: new Path2D() };
-  const dots = [];   // [x, y, r, cor]
-  const shrubs = [], ferns = [], rocks = [], bridges = [];
+  const tiles = [], olds = [], bridges = [];
   // casas cujo centro pode cair no retângulo (+ folga): a = x − y, b = x + y
   const a0 = (rect[0] - 40 - OX) / HW, a1 = (rect[2] + 40 - OX) / HW, b0 = (rect[1] - 30) / HH, b1 = (rect[3] + 30) / HH;
   const x0 = Math.max(0, Math.floor((a0 + b0) / 2 - 1)), x1 = Math.min(N - 1, Math.ceil((a1 + b1) / 2)),
@@ -313,94 +367,13 @@ function drawDetails(g, rect, z) {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const [cx, cy] = toG(x + 0.5, y + 0.5);
     if (cx < rect[0] - 40 || cx > rect[2] + 40 || cy < rect[1] - 30 || cy > rect[3] + 30) continue;
-    const t = G.tile[tileIndex(x, y)], r = rng(SEED * 31 + x * 7919 + y * 104729);
-    const pt = () => { const wx = x + 0.1 + r() * 0.8, wy = y + 0.1 + r() * 0.8; return [wx, wy, ...toG(wx, wy)]; };
-    if (t === 1) {                                   // água: ondinhas paradas
-      if (r() < 0.55) {
-        const [wx, wy, gx, gy] = pt();
-        if (sample(wx, wy).kind === 'water') { P.wave.moveTo(gx - 6, gy); P.wave.quadraticCurveTo(gx, gy - 3, gx + 6, gy); }
-      }
-      continue;
-    }
-    if (t === 4) { bridges.push([x, y]); continue; }   // ponte: desenhada no fim
-    const tufts = far ? 2 : 6;
-    for (let k = 0; k < tufts; k++) {
-      const [wx, wy, gx, gy] = pt(), s = sample(wx, wy);
-      if (s.kind === 'grass') {
-        const p = r() < 0.6 ? P.tuftD : P.tuftL, h = 3 + r() * 3;
-        p.moveTo(gx - 2, gy); p.lineTo(gx - 3, gy - h * 0.8);
-        p.moveTo(gx, gy); p.lineTo(gx + 0.5, gy - h);
-        p.moveTo(gx + 2, gy); p.lineTo(gx + 3.2, gy - h * 0.7);
-      } else if (s.kind === 'sand' && !far && r() < 0.35) {
-        P.sand.moveTo(gx - 4, gy); P.sand.quadraticCurveTo(gx, gy - 1.5, gx + 4, gy);
-      } else if (s.kind === 'dirt' && !far && r() < 0.4) {
-        dots.push([gx, gy, 0.9 + r() * 0.8, 'rgba(70,54,34,.55)']);
-      }
-    }
-    if (far) continue;
-    // borda da floresta: arbustos baixos e samambaias (verdes, sem fruto: não parecem recurso)
-    if (FOREST && !FOREST[y * N + x]) {
-      let n = 0;
-      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) n += FOREST[idx(x + i, y + j)];
-      if (n >= 2 && r() < 0.35 + n * 0.08) {
-        const [wx, wy, gx, gy] = pt();
-        if (sample(wx, wy).kind === 'grass') shrubs.push([gx, gy, 2.6 + r() * 2.2, r()]);
-        if (r() < 0.5) { const [, , fx, fy] = pt(); ferns.push([fx, fy, r()]); }
-      }
-    }
-    // flores (brancas, lilás, azuis), pedrinhas e gravetos: raros
-    const roll = r();
-    if (roll < 0.06) {
-      const [wx, wy, gx, gy] = pt();
-      if (sample(wx, wy).kind === 'grass') {
-        const col = ['#f1efe6', '#c9b3e6', '#9cc3ef'][Math.floor(r() * 3)];
-        for (let k = 0; k < 3; k++) dots.push([gx + (r() - 0.5) * 7, gy + (r() - 0.5) * 3, 1.15, col]);
-      }
-    } else if (roll < 0.1) {
-      const [, , gx, gy] = pt();
-      for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) {
-        const ox = (r() - 0.5) * 8, oy = (r() - 0.5) * 3, rr = 1.2 + r() * 1.3;
-        dots.push([gx + ox + 0.4, gy + oy + 0.5, rr, 'rgba(40,36,30,.35)']);
-        dots.push([gx + ox, gy + oy, rr, '#9c978c']);
-        dots.push([gx + ox - rr * 0.3, gy + oy - rr * 0.35, rr * 0.4, '#c8c3b6']);
-      }
-    } else if (roll < 0.112) {
-      // pedra de enfeite maior: cinza-fria com musgo (o ouro é ocre e tem brilho amarelo)
-      const [wx, wy, gx, gy] = pt();
-      if (sample(wx, wy).kind === 'grass' && FREE && FREE[y * N + x]) rocks.push([gx, gy, 3 + r() * 2.5, r()]);
-    } else if (roll < 0.125) {
-      const [wx, wy, gx, gy] = pt();
-      if (sample(wx, wy).kind !== 'water') { const a = r() * 3.1; P.stick.moveTo(gx - Math.cos(a) * 4, gy - Math.sin(a) * 2); P.stick.lineTo(gx + Math.cos(a) * 4, gy + Math.sin(a) * 2); }
-    }
+    (isOld(x, y) ? olds : tiles).push([x, y]);
+    if (G.oldBridges?.has(tileIndex(x, y))) bridges.push([x, y]);
   }
-  drawBridges(g, bridges);
-  g.lineCap = 'round';
-  g.lineWidth = 1.1; g.strokeStyle = 'rgba(22,52,16,.42)'; g.stroke(P.tuftD);
-  g.strokeStyle = 'rgba(150,190,90,.35)'; g.stroke(P.tuftL);
-  g.strokeStyle = 'rgba(150,126,80,.35)'; g.stroke(P.sand);
-  g.lineWidth = 1.1; g.strokeStyle = 'rgba(210,235,255,.18)'; g.stroke(P.wave);
-  g.lineWidth = 1.3; g.strokeStyle = 'rgba(92,66,38,.8)'; g.stroke(P.stick);
-  for (const [x, y, rr, col] of dots) { g.fillStyle = col; g.beginPath(); g.arc(x, y, rr, 0, 6.283); g.fill(); }
-  // samambaias: leque de traços verdes
-  g.lineWidth = 1; g.strokeStyle = 'rgba(40,92,36,.85)'; g.beginPath();
-  for (const [x, y, a] of ferns) for (let k = -2; k <= 2; k++) { const t = k * 0.42 + (a - 0.5) * 0.3; g.moveTo(x, y); g.quadraticCurveTo(x + Math.sin(t) * 4, y - 4, x + Math.sin(t) * 7, y - 3 + Math.abs(k)); }
-  g.stroke();
-  // arbustos baixos: corpo escuro, luz em cima à esquerda
-  for (const [x, y, s, a] of shrubs) {
-    const c = a < 0.5 ? [48, 98, 44] : [58, 108, 48];
-    g.fillStyle = 'rgba(16,26,10,.28)'; g.beginPath(); g.ellipse(x + s * 0.6, y + 0.6, s * 1.3, s * 0.5, 0, 0, 6.283); g.fill();
-    g.fillStyle = `rgb(${c[0] * 0.75},${c[1] * 0.75},${c[2] * 0.75})`; g.beginPath(); g.ellipse(x + 0.6, y - s * 0.45, s * 1.1, s * 0.7, 0, 0, 6.283); g.fill();
-    g.fillStyle = `rgb(${c})`; g.beginPath(); g.ellipse(x - 0.3, y - s * 0.7, s * 0.85, s * 0.55, 0, 0, 6.283); g.fill();
-    g.fillStyle = `rgb(${c[0] * 1.35},${c[1] * 1.3},${c[2] * 1.3})`; g.beginPath(); g.ellipse(x - s * 0.4, y - s * 0.95, s * 0.4, s * 0.26, 0, 0, 6.283); g.fill();
-  }
-  // pedras de enfeite: duas faces (luz à esquerda) e um pouco de musgo
-  for (const [x, y, s, a] of rocks) {
-    g.fillStyle = 'rgba(16,26,10,.3)'; g.beginPath(); g.ellipse(x + s * 0.7, y + 0.5, s * 1.4, s * 0.45, 0, 0, 6.283); g.fill();
-    const top = y - s * (1.1 + a * 0.4);
-    g.fillStyle = '#7d817f'; g.beginPath(); g.moveTo(x - s, y); g.lineTo(x - s * 0.7, top + s * 0.3); g.lineTo(x + s * 0.1, top); g.lineTo(x + s, y - s * 0.3); g.lineTo(x + s * 0.6, y + s * 0.2); g.closePath(); g.fill();
-    g.fillStyle = '#a3a7a3'; g.beginPath(); g.moveTo(x - s, y); g.lineTo(x - s * 0.7, top + s * 0.3); g.lineTo(x + s * 0.1, top); g.lineTo(x - s * 0.05, y - s * 0.25); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(70,110,50,.7)'; g.beginPath(); g.ellipse(x - s * 0.25, top + s * 0.35, s * 0.4, s * 0.18, -0.3, 0, 6.283); g.fill();
-  }
+  drawNature(g, tiles, terrain, z, toG);
+  if (olds.length) drawOldNature(g, olds, terrain, z, toG);
+  drawBridgeTiles(g, bridges);
+  for (const { b, r } of BRIDGES) if (r[0] < rect[2] && r[2] > rect[0] && r[1] < rect[3] && r[3] > rect[1]) drawBridge(g, toG, b, z < 0.62);
 }
 
 // Tocos das árvores cortadas (só desenho; somem ao carregar um jogo salvo)
@@ -573,18 +546,19 @@ function drawWaterGlints() {
   const z = cam.zoom;
   if (z < 0.55 || !waterSpots.length) return;
   const t = G.time, m = 30 * z;
-  ctx.lineWidth = 1.4 * z; ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(235,248,255,.42)';
-  ctx.beginPath();
+  const list = [];
   let any = false;
-  for (const [wx, wy, ph, sp] of waterSpots) {
+  ctx.lineWidth = 1.4 * z; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(235,248,255,.42)'; ctx.beginPath();
+  for (const [wx, wy, ph, sp, old] of waterSpots) {
     const a = Math.sin(t * sp + ph);
     if (a < 0.8) continue;
     const [sx, sy] = worldToScreen(wx, wy);
     if (sx < -m || sy < -m || sx > view.w + m || sy > view.h + m) continue;
+    if (!old) { list.push([sx, sy, (a - 0.8) * 5]); continue; }
     const L = (a - 0.8) * 22 * z;
     ctx.moveTo(sx - L, sy); ctx.lineTo(sx + L, sy);
     any = true;
   }
   if (any) ctx.stroke();
+  if (list.length) drawGlints(ctx, list, z);
 }

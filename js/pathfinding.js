@@ -11,6 +11,7 @@
 //                    mas caras (para achar qual peça quebrar)
 // Devolve uma lista de [x, y] ou null se não houver caminho.
 // =====================================================================
+import { dangerMap } from './reliquias.js';
 import { MAP_SIZE } from './config.js';
 import { G, tileIndex, inBounds, canWalk } from './state.js';
 
@@ -53,11 +54,12 @@ function lands() {
   return land = { tile, n: N, label, sizes };
 }
 export const landAt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return inBounds(x, y) ? lands().label[tileIndex(x, y)] : -1; };
+export const landSizes = () => lands().sizes;   // casas de cada terra (índice = landAt)
 const landOf = e => e.size ? landAt(e.x + e.size / 2, e.y + e.size / 2) : landAt(e.x, e.y);
 // Dá para ir de um ao outro sem barco? (na dúvida, com um deles na água, sim: quem chama decide)
 export const sameLand = (a, b) => { const p = landOf(a), q = landOf(b); return p < 0 || q < 0 || p === q; };
 
-export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1, breach = false) {
+export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1, breach = false, calm = false) {
   sx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sx)));
   sy = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sy)));
   const size = goal.size || 1;
@@ -99,6 +101,7 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
   cost[start] = 0; cameFrom[start] = -1; seenAt[start] = g;
   heap.push(h(sx, sy), start);
 
+  const shy = calm ? null : dangerMap(team);   // volta de baú guardado que o time conhece: custa mais, mas passa se não houver outro jeito
   let visited = 0, best = start, bestH = h(sx, sy);
   let limit = maxNodes();
   while (heap.size) {
@@ -127,6 +130,7 @@ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1
         extra = 6 + G.objectAt[ni].hp / 40;   // quebrar custa tempo: prefere a peça mais fraca
       }
       if (dx && dy && !cornerOk(x, y, dx, dy, team)) continue;
+      if (shy) extra += shy[ni];
       const newCost = cost[i] + (dx && dy ? 1.414 : 1) + extra;
       if (newCost < costOf(ni)) {
         cost[ni] = newCost; seenAt[ni] = g;

@@ -3,14 +3,18 @@
 // Três tipos de "entidade":
 //   kind 'u' = unidade, kind 'b' = construção, kind 'r' = recurso
 // =====================================================================
-import { DEF, RESOURCES, PLOW_FOOD, HP_TECH, ELITE, RUIN_TIME } from './config.js';
-import { G, tileIndex, cityOn, maxHpFor, shipStats } from './state.js';
+import { DEF, RESOURCES, PLOW_FOOD, TROOPS, ELITE, RUIN_TIME, MODELS } from './config.js';
+import { G, tileIndex, cityOn, maxHpFor, shipStats, troopStats, everyone } from './state.js';
 import { isWall } from './relief.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
 import { showEndScreen, toast } from './ui.js';
 import { sunk } from './transporte.js';
 import { isMonument, monumentFell } from './monumento.js';
 import { onAnimalDeath } from './fauna.js';
+import { releasePen } from './domesticar.js';
+import { dropRelic, chapelFell } from './reliquias.js';
+import { monkFell } from './escolta.js';
+import { release } from './abrigo.js';
 
 // Marca (ou desmarca, com value = null) as casas ocupadas por e.
 // Construções "walkable" (fazenda) ocupam a casa mas não bloqueiam a passagem.
@@ -32,6 +36,7 @@ export function addBuilding(type, x, y, team, progress) {
     maxHp: maxHpFor(team, type), hp: progress ? maxHpFor(team, type) : maxHpFor(team, type) * 0.1, progress,
     queue: [], queueTime: 0, cooldown: 0,
   };
+  if (MODELS[type]) { const n = (G.models ||= {})[type] ||= [0, 0]; b.model = n[team]++ % MODELS[type]; }   // modelos em rodízio (só o desenho)
   if (!d.onOre && !d.onTree) markTiles(b, b);
   else if (d.onTree) {   // Serraria: fica em cima de 4 árvores; as casas continuam sendo das árvores
     b.treeIds = [];
@@ -50,10 +55,23 @@ export function addResource(type, x, y) {
   return r;
 }
 
+// Tropas que evoluem: acerta a vida máxima pelo nível do time (dono). Pesquisa pronta: a vida a mais entra inteira e o dano
+// levado continua. keepShare (conversão): mantém a mesma % de vida.
+export function fitTroop(u, keepShare) {
+  const s = troopStats(u.team, u.type);
+  if (!s || u.maxHp === s.hp) return;
+  u.hp = keepShare ? u.hp * s.hp / u.maxHp : Math.max(1, u.hp + s.hp - u.maxHp);
+  u.maxHp = s.hp;
+}
+// Os níveis são em cadeia: quem tem o de cima tem os de baixo (save de antes da evolução: Arco longo sem Arqueiro veterano)
+export function fitTroops(team) {
+  for (const { techs } of Object.values(TROOPS)) for (let k = techs.length - 1; k > 0; k--) if (cityOn(team, techs[k])) G.cityTech[team][techs[k - 1]] = true;
+  for (const u of everyone()) if (u.team === team) fitTroop(u);
+}
+
 export function addUnit(type, x, y, team) {
   const d = DEF[type];
-  let hp = d.hp;   // Lança longa / Barda
-  for (const [t, [ut, v]] of Object.entries(HP_TECH)) if (ut === type && cityOn(team, t)) hp += v;
+  let hp = TROOPS[type] ? troopStats(team, type).hp : d.hp;   // nível da tropa (evolução)
   if (d.ship) hp = shipStats(team, type).hp;   // navio: o nível vem das pesquisas da Doca
   if (d.elite && cityOn(team, 'elitearmor')) hp += Math.round(d.hp * ELITE.hp);   // Couraça de elite
   const u = {
@@ -66,6 +84,7 @@ export function addUnit(type, x, y, team) {
     repathTimer: 0, checkTimer: 0, stuckCount: 0,
     thinkTimer: Math.random() * 0.5,
   };
+  if (type === 'villager') u.fem = (G.born ||= [0, 0])[team]++ % 2 === 1;   // homem, mulher, homem, mulher… (só o desenho)
   G.units.push(u);
   return u;
 }
@@ -74,6 +93,8 @@ export function kill(e) {
   e.dead = true;
   if (e.kind === 'u') {
     G.units = G.units.filter(o => o !== e);
+    if (e.trip) monkFell(e);
+    if (e.relic) dropRelic(e);   // Monge com relíquia: fica no chão
     if (e.cargo) sunk(e);   // Transporte: leva junto quem está a bordo
   } else if (e.kind === 'a') {
     onAnimalDeath(e);   // caça: vira carcaça (fauna.js)
@@ -81,12 +102,15 @@ export function kill(e) {
     G.buildings = G.buildings.filter(o => o !== e);
     const over = DEF[e.type].onOre || DEF[e.type].onTree;   // Mina e Serraria ficam em cima de recurso: as casas não são delas
     if (!over) markTiles(e, null);
+    if (e.relics) chapelFell(e);
+    if (e.shelter) release(e);   // abrigados saem vivos
+    if (e.pen) releasePen(e);   // Cercado: solta os domesticados
     if (!e.walkable && !over) (G.freed ||= []).push({ x: e.x, y: e.y, size: e.size });   // bloqueio caiu: refaz caminhos afetados (repathFreed)
     else if (DEF[e.type].onTree) { for (const r of G.resources) if (r.sawId === e.id) delete r.sawId; }
     else { const r = G.resources.find(o => o.id === e.oreId); if (r) delete r.mineId; }
     // pronto: vira ruína por 10 s (só desenho, ver drawRuin); obra: só a poeira
-    if (e.progress >= 1 && !e.walkable) G.effects.push({ kind: 'ruin', x: e.x, y: e.y, size: e.size, type: e.type, seed: e.id, era: e.era || (G.age ? G.age[e.team] : 1), t: 0, duration: RUIN_TIME });
-    else G.effects.push({ kind: 'dust', x: e.x + e.size / 2, y: e.y + e.size / 2, t: 0, duration: 0.8 });
+    if (e.progress >= 1 && !e.walkable) G.effects.push({ kind: 'ruin', x: e.x, y: e.y, size: e.size, type: e.type, seed: e.id, flip: !!e.flip, model: e.model, era: e.era || (G.age ? G.age[e.team] : 1), t: 0, duration: RUIN_TIME });
+    else G.effects.push({ kind: 'dust', x: e.x + e.size / 2, y: e.y + e.size / 2, s: 0.5 + e.size * 0.3, t: 0, duration: 0.8 });
     redrawMinimapBase();
     if (isMonument(e)) monumentFell(e);
     if (e.type === 'keep') showEndScreen(false);

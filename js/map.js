@@ -21,6 +21,7 @@ function newGameState(level) {
     res: { ...START_RESOURCES },
     tile: new Uint8Array(N * N),        // tipo de terreno
     shade: new Float32Array(N * N),     // variação de cor da grama
+    lane: null,                         // Floresta densa: passagens reservadas (ver passagem.js)
     rel: new Uint8Array(N * N),         // relevo (ver relief.js): 0 baixo, 1 topo de platô, 2 paredão, 4..7 rampa
     blocked: new Uint8Array(N * N),     // 1 = ninguém passa
     objectAt: new Array(N * N).fill(null), // construção/recurso em cada casa
@@ -89,6 +90,11 @@ export const MAP_TYPES = {
   // ravinas. Altura também muda o dano (HEIGHT em config.js). Ver relief.js. Simétrico no Justo.
   hills: { name: 'Relevo', hint: 'platôs, paredões e rampas', letter: 'H', waterGrid: 8, water: 0.12, minLake: 10, forestGrid: 10, forest: 0.7, stray: 0.006,
     relief: { grid: 3, big: 0.64, smallGrid: 7, small: 0.83, up: { grid: 4, big: 0.45, smallGrid: 9, small: 0.7 } } },
+  // Floresta densa: mata fechada (ninguém atravessa) com clareiras ligadas por passagens estreitas. `woods` em casas:
+  // raio da clareira da Base, meia largura da passagem, raio das outras clareiras; extra = chance de cada passagem além das necessárias.
+  forest: { name: 'Floresta densa', hint: 'mata fechada, poucas passagens', letter: 'F', waterGrid: 9, water: 0.11, minLake: 5, forestGrid: 10, forest: 2, stray: 0,
+    woods: { base: 11, pass: 1.5, glade: 4, extra: 0.35, hidden: { sizes: [[2.3, 3], [2.3, 2], [1.5, 2]], gold: 4, base: 14, gap: 12, pairs: { 48: 1, 96: 3, 192: 10 } } },
+    mid: [['gold', 24, 23, 6], ['gold', 10, 37, 5], ['berry', 20, 27, 5]], midExtra: [['gold', 37, 10, 5], ['berry', 27, 20, 5]] },
   // MAR (teste da etapa 1): água que nasce na BORDA do mapa (nunca cercada de terra: isso
   // seria lago). Cinco formas pré-definidas, todas giradas em meia volta no Justo.
   // `sea` = forma; `beach` = largura máxima da praia de areia. Só o que a Base alcança a pé
@@ -323,6 +329,96 @@ function carveRelief(rnd, s, fair, src, R) {
   }
   if (!seen[tileIndex(ENEMY_KEEP[0] + 1, ENEMY_KEEP[1] + 1)]) return;   // sem caminho: o gerador recusa a semente adiante
   for (let i = 0; i < N * N; i++) if (!seen[i] && !G.blocked[i]) { G.rel[i] = G.rel[i] === 3 || G.rel[i] >= 9 ? 8 : 2; G.blocked[i] = 1; }
+}
+
+// Floresta densa. Clareiras nos lugares das jazidas (repetidas em cada bloco de 48), ligadas por passagens entre vizinhas:
+// as necessárias para tudo se alcançar, mais algumas (W.extra), e pelo menos 2, afastadas, saindo de cada Base. Preenche G.lane e
+// devolve as casas abertas; o resto vira árvore. No Justo tudo sai em pares girados de meia volta.
+const GLADES = [[24, 24], [10, 37], [18, 28], [38, 11], [30, 20]];
+function carveWoods(rnd, s, fair, W) {
+  const open = new Uint8Array(N * N), wob = makeNoise(rnd, 16 * s), c = PLAYER_KEEP[0] + 2, nodes = [];
+  const bases = [[c, c], [N - c, N - c]], spots = [bases[0]];
+  for (let by = 0; by < s; by++) for (let bx = 0; bx < s; bx++) for (const [x, y] of GLADES) spots.push([bx * 48 + x, by * 48 + y]);
+  const same = (p, q) => p[0] === q[0] && p[1] === q[1], turn = p => [N - p[0], N - p[1]];
+  for (const p of spots) {
+    if (p !== bases[0] && bases.some(b => Math.hypot(p[0] - b[0], p[1] - b[1]) <= W.base + 3)) continue;
+    for (const q of [p, turn(p)]) if (!nodes.some(o => same(o, q))) nodes.push(q);
+  }
+  const twin = nodes.map(p => nodes.findIndex(o => same(o, turn(p)))), B = twin[0];
+  const d2 = (a, b) => (nodes[a][0] - nodes[b][0]) ** 2 + (nodes[a][1] - nodes[b][1]) ** 2;
+  // vizinhas: nenhuma outra clareira dentro do círculo que tem as duas nas pontas (passagens não se cruzam)
+  const edges = [];
+  for (let a = 0; a < nodes.length; a++) for (let b = a + 1; b < nodes.length; b++)
+    if (nodes.every((_, k) => k === a || k === b || d2(a, k) + d2(b, k) >= d2(a, b))) edges.push({ a, b, r: rnd() });
+  edges.sort((p, q) => p.r - q.r);
+  const up = nodes.map((_, i) => i), root = i => up[i] === i ? i : (up[i] = root(up[i]));
+  const used = new Map();
+  const use = (a, b) => {
+    const k = Math.min(a, b) + ',' + Math.max(a, b);
+    if (used.has(k)) return;
+    used.set(k, [a, b]); up[root(a)] = root(b);
+  };
+  const link = ({ a, b }) => { use(a, b); if (fair) use(twin[a], twin[b]); };
+  for (const e of edges) if (root(e.a) !== root(e.b) || rnd() < W.extra) link(e);
+  // saídas da Base: pelo menos duas em direções afastadas (> 30°), senão viram uma passagem só; se faltar, abre até a clareira mais perto que sirva
+  const dir = (k, o) => Math.atan2(nodes[o][1] - nodes[k][1], nodes[o][0] - nodes[k][0]);
+  const apart = (a, b) => Math.cos(a - b) < Math.cos(Math.PI / 6);
+  for (const k of [0, B]) {
+    const exits = [...used.values()].filter(e => e.includes(k)).map(([a, b]) => dir(k, a === k ? b : a));
+    if (exits.some(v => exits.some(w => apart(v, w)))) continue;
+    const b = nodes.map((_, i) => i).filter(i => i !== k && exits.some(v => apart(v, dir(k, i)))).sort((p, q) => d2(k, p) - d2(k, q))[0];
+    if (b !== undefined) link({ a: k, b });
+  }
+
+  G.lane = new Uint8Array(N * N);
+  const disk = (cx, cy, r, lane) => {
+    for (let y = Math.max(1, Math.floor(cy - r - 2)); y <= Math.min(N - 2, cy + r + 2); y++) for (let x = Math.max(1, Math.floor(cx - r - 2)); x <= Math.min(N - 2, cx + r + 2); x++) {
+      const n = fair && x + y > N - 1 ? wob(N - 1 - x, N - 1 - y) : wob(x, y);
+      if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) >= r + (n - 0.5) * r * 0.35) continue;
+      const i = tileIndex(x, y);
+      open[i] = 1;
+      if (lane) G.lane[i] = distToBase(x, y) < 7 ? 1 : 2;
+    }
+  };
+  for (const [a, b] of used.values()) {
+    const p = nodes[a], q = nodes[b], L = Math.hypot(q[0] - p[0], q[1] - p[1]), bend = (wob(p[0], q[1]) - 0.5) * 14;
+    if (fair && twin[a] < a && twin[b] !== a) continue;   // a girada sai do espelho, no fim
+    for (let t = 0; t <= L; t += 0.5) {
+      const u = t / L, k = Math.sin(Math.PI * u) * bend;
+      disk(p[0] + (q[0] - p[0]) * u - (q[1] - p[1]) / L * k, p[1] + (q[1] - p[1]) * u + (q[0] - p[0]) / L * k, W.pass, true);
+    }
+  }
+  nodes.forEach((p, k) => disk(p[0], p[1], k === 0 || k === B ? W.base : W.glade, false));
+  if (fair) for (let i = 0; i < N * N; i++) {
+    const j = N * N - 1 - i;
+    if (open[i]) open[j] = 1;
+    if (G.lane[i]) G.lane[j] = G.lane[i];
+  }
+  return open;
+}
+
+// Clareiras escondidas: ouro no meio da mata, sem ligação com nenhuma passagem (`wall` casas de árvore em volta, ou mais);
+// só se chega cortando. Sempre em pares girados, também no Livre. Devolve os centros de um lado.
+function hideGlades(rnd, open, H) {
+  const R = Math.ceil(H.r + H.wall) + 1, spots = [], done = [];
+  const fits = (cx, cy) => {
+    if (distToBase(cx, cy) < H.base) return false;
+    for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
+      if (Math.hypot(x - cx, y - cy) >= H.r + H.wall + 0.5) continue;
+      if (!inBounds(x, y) || open[tileIndex(x, y)] || G.tile[tileIndex(x, y)] === 1) return false;
+    }
+    return true;
+  };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(x, y) && fits(N - 1 - x, N - 1 - y)) spots.push([x, y, rnd()]);
+  spots.sort((a, b) => a[2] - b[2]);
+  for (const [x, y] of spots) {
+    if (done.length >= H.pairs[N]) break;
+    if (Math.hypot(2 * x - N + 1, 2 * y - N + 1) < H.gap || done.some(([a, b]) => Math.min(Math.hypot(a - x, b - y), Math.hypot(N - 1 - a - x, N - 1 - b - y)) < H.gap)) continue;
+    done.push([x, y]);
+  }
+  for (const [cx, cy] of done) for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++)
+    if (Math.hypot(x - cx, y - cy) <= H.r) open[tileIndex(x, y)] = open[tileIndex(N - 1 - x, N - 1 - y)] = 1;
+  return done;
 }
 
 // Código do mapa, por exemplo "P-J-482913": tamanho (P/M/G = 48/96/192),
@@ -601,6 +697,16 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     if (waterNoise(...src(x, y)) < T.water && distToBase(x, y) > 10) { G.tile[i] = 1; G.blocked[i] = 1; }
   }
   if (T.minLake) dropSmallLakes(T.minLake);
+  let hidden = null, hiddenRnd = null;
+  const glades = T.woods ? carveWoods(rnd, s, fair, T.woods) : null;
+  if (glades) {
+    for (let i = 0; i < N * N; i++) if (glades[i] && G.tile[i] === 1) { G.tile[i] = 0; G.blocked[i] = 0; }
+    dropSmallLakes(T.minLake);   // o que a passagem deixou de um lago cortado
+    KEEPOUT = G.lane;
+    hiddenRnd = seededRandom(seed + 7919);   // sorteio à parte: o resto do mapa sai igual com ou sem elas
+    const H = T.woods.hidden;
+    for (const [r, wall] of H.sizes) if (!hidden || !hidden.length) hidden = hideGlades(hiddenRnd, glades, { ...H, r, wall });   // mata apertada: uma menor
+  }
   if (T.river) carveRiver(rnd, s, fair);
   if (T.relief) { carveRelief(rnd, s, fair, src, T.relief); if (!G.rel.some(v => v >= 4)) return false; }   // sem platô com rampa: próxima semente
   // Mar: forma pelo ruído na casa "dona" (no Justo o Vermelho é o giro do Azul); depois só
@@ -615,7 +721,11 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
         continue;
       }
       if (T.sea === 'coast') { if (distToBase(x, y) > 10 && coastAt(x, y, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; } continue; }
-      if (T.isles) { if (distToBase(x, y) > 10 && !isleAt(s, sx, sy, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; } continue; }
+      if (T.isles) {   // Livre: a ilha do Vermelho é a do Azul girada, só o ruído da costa é outro
+        const [ix, iy] = sx + sy > N - 1 ? [N - 1 - sx, N - 1 - sy] : [sx, sy];
+        if (distToBase(x, y) > 10 && !isleAt(s, ix, iy, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; }
+        continue;
+      }
       let u = (sx + 0.5) / N, v = (sy + 0.5) / N;
       if (u + v > 1) { u = 1 - u; v = 1 - v; }   // Livre: a forma do Vermelho é a do Azul girada, só o ruído é outro
       if (distToBase(x, y) > 10 && seaAt(T.sea, u, v, coarse(sx, sy), fine(sx, sy))) { G.tile[i] = 1; G.blocked[i] = 1; }
@@ -740,6 +850,8 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     if (nearWater) G.tile[i] = 2;
   }
   if (T.minGrass) fillSmallGrass(T.minGrass);   // Deserto: cada mancha de grama tem no mínimo `minGrass` casas
+  if (glades) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = tileIndex(x, y); if (!glades[i] && G.tile[i] !== 1) addResource('tree', x, y); }
+  if (hidden) for (const [x, y] of hidden) placePair(hiddenRnd, 'gold', x, y, T.woods.hidden.gold);
   // Florestas + árvores soltas (no Justo, a árvore da casa espelhada vem junto)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const [sx, sy] = src(x, y);
@@ -784,7 +896,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   addBuilding('keep', ...PLAYER_KEEP, 0, 1);
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
   if (!T.isles && !findPath(PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2, camp)) return false;
-  if (T.river || T.relief || (T.sea && !T.isles)) {   // rio, relevo e mar: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
+  if (T.woods || T.river || T.relief || (T.sea && !T.isles)) {   // rio, relevo e mar: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
     const seen = new Uint8Array(N * N), q = [[PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2]];
     let achou = false;
     seen[tileIndex(q[0][0], q[0][1])] = 1;

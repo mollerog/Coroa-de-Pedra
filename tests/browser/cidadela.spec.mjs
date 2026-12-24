@@ -2,7 +2,7 @@
 // Couraça (+25% de vida, retroativa), Lâminas (+20% de dano e carga), IA só no Difícil, save.
 import { test, expect, comecar, avancar, prerequisitos } from './fixtures.mjs';
 
-test('dados: 6×6, Era IV, máx. 1, treina Campeão (IV) e Cavaleiro real (V), sem ataque', async ({ jogo }) => {
+test('dados: 6×6, Era IV, máx. 1, treina Campeão (IV) e Cavaleiro real (V), atira 1 flecha (v0.118.0)', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
   await prerequisitos(jogo, ['barracks', 'stable']);
   const r = await jogo.evaluate(async () => {
@@ -11,7 +11,7 @@ test('dados: 6×6, Era IV, máx. 1, treina Campeão (IV) e Cavaleiro real (V), s
       masonry: C.MASONRY.types.includes('citadel'), diff: Object.fromEntries(Object.entries(C.DIFFICULTY).map(([k, v]) => [k, v.elite])) };
   });
   expect(r.b).toMatchObject({ size: 6, age: 4, max: 1, hp: 2000, train: ['champion', 'royalknight'] });
-  expect(r.b.rng).toBeUndefined();
+  expect(r.b).toMatchObject({ rng: 7, dmg: 6, cd: 1.5 });
   expect(r.ch).toMatchObject({ age: 4, hp: 220, elite: true, melee: true });
   expect(r.rk).toMatchObject({ age: 5, hp: 180, elite: true, mounted: true, charge: { dmg: 28 } });
   expect(r.elite).toEqual({ cap: 5, hp: 0.25, dmg: 0.2 });
@@ -164,7 +164,7 @@ test('Debug vitrine: Cidadela nas Eras IV e V, Azul e Vermelho, espelhada, sem e
   const r = {};
   for (const era of [3, 4, 5]) {
     await jogo.click(`#showcaseBar [data-era="${era}"]`);
-    r[era] = await jogo.evaluate(() => { const c = window.game.G.buildings.filter(b => b.type === 'citadel'); return { n: c.length, times: [...new Set(c.map(b => b.team))].sort().join(''), flip: c.filter(b => b.flip).length }; });
+    r[era] = await jogo.evaluate(() => { const c = window.game.G.buildings.filter(b => b.type === 'citadel' && !b.look); return { n: c.length, times: [...new Set(c.map(b => b.team))].sort().join(''), flip: c.filter(b => b.flip).length }; });
   }
   expect(r[4]).toEqual({ n: 4, times: '01', flip: 2 });
   expect(r[5]).toEqual({ n: 4, times: '01', flip: 2 });

@@ -92,10 +92,93 @@ test('Debug vitrine abre e troca de era sem erro', async ({ jogo }) => {
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   const rec = await jogo.evaluate(() => { const G = window.game.G, n = t => G.resources.filter(r => r.type === t).length;
     return { tree: n('tree'), gold: n('gold'), stone: n('stone'), berry: n('berry'), stumps: G.stumps.length, rot: G.showcaseLabels.length }; });
-  expect(rec).toEqual({ tree: 40, gold: 12, stone: 12, berry: 8, stumps: 1, rot: 53 });   // 52 + 1 dos Designs antigos (navios e animais têm seção própria)
+  expect(rec).toEqual({ tree: 64, gold: 20, stone: 20, berry: 16, stumps: 1, rot: 148 });   // 52 + 34 dos Designs antigos + 11 barcos antigos + 51 recursos antigos (navios e animais têm seção própria)
+  // seção Muralhas: 2 recintos (reto e na diagonal) × paliçada e pedra × 2 times; portão largo nos eixos x e e
+  await jogo.click('#showcaseBar [data-sec="muralhas"]');
+  await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  expect(await jogo.evaluate(() => { const g = window.game.G.buildings.filter(b => b.gate); return [g.length, [...new Set(g.map(b => b.wax || '-'))].sort().join('')]; })).toEqual([40, '-ex']);
   await jogo.click('#showcaseBar [data-ir="ant"]');
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-  expect(await jogo.evaluate(() => window.game.G.buildings.filter(b => b.look).map(b => [b.type, b.look, b.team]))).toEqual([['temple', 'cupola', 0], ['temple', 'cupola', 1]]);
+  expect(await jogo.evaluate(() => window.game.G.buildings.filter(b => b.look).map(b => [b.type, b.look, b.team]))).toEqual([['keep', 'caixas', 0], ['keep', 'caixas', 1], ['house', 'caixas', 0], ['house', 'caixas', 1], ['store', 'caixas', 0], ['store', 'caixas', 1], ['farm', 'caixas', 0], ['farm', 'caixas', 1], ['mill', 'caixas', 0], ['mill', 'caixas', 1], ['sawmill', 'caixas', 0], ['sawmill', 'caixas', 1], ['mine', 'caixas', 0], ['mine', 'caixas', 1], ['market', 'caixas', 0], ['market', 'caixas', 1], ['deepmine', 'caixas', 0], ['deepmine', 'caixas', 1], ['deepquarry', 'caixas', 0], ['deepquarry', 'caixas', 1], ['barracks', 'caixas', 0], ['barracks', 'caixas', 1], ['archery', 'caixas', 0], ['archery', 'caixas', 1], ['stable', 'caixas', 0], ['stable', 'caixas', 1], ['blacksmith', 'caixas', 0], ['blacksmith', 'caixas', 1], ['masonry', 'caixas', 0], ['masonry', 'caixas', 1], ['siege', 'caixas', 0], ['siege', 'caixas', 1], ['palisade', 'caixas', 0], ['palisade', 'caixas', 0], ['gate', 'caixas', 0], ['palisade', 'caixas', 1], ['palisade', 'caixas', 1], ['gate', 'caixas', 1], ['wall', 'caixas', 0], ['wall', 'caixas', 0], ['stonegate', 'caixas', 0], ['wall', 'caixas', 1], ['wall', 'caixas', 1], ['stonegate', 'caixas', 1], ['tower', 'caixas', 0], ['tower', 'caixas', 1], ['stonetower', 'caixas', 0], ['stonetower', 'caixas', 1], ['watch', 'caixas', 0], ['watch', 'caixas', 1], ['chapel', 'caixas', 0], ['chapel', 'caixas', 1], ['library', 'caixas', 0], ['library', 'caixas', 1], ['temple', 'caixas', 0], ['temple', 'caixas', 1], ['dock', 'caixas', 0], ['dock', 'caixas', 1], ['outpost', 'caixas', 0], ['outpost', 'caixas', 1], ['fold', 'caixas', 0], ['fold', 'caixas', 1], ['corral', 'caixas', 0], ['corral', 'caixas', 1], ['beasthouse', 'caixas', 0], ['beasthouse', 'caixas', 1], ['citadel', 'caixas', 0], ['citadel', 'caixas', 1], ['mon_abund', 'caixas', 0], ['mon_abund', 'caixas', 1], ['mon_guerra', 'caixas', 0], ['mon_guerra', 'caixas', 1], ['mon_saber', 'caixas', 0], ['mon_saber', 'caixas', 1], ['temple', 'cupola', 0], ['temple', 'cupola', 1]]);
+});
+
+test('Debug vitrine: Tiros e pontes, atuais e antigos, repetem sem dano e sem erro', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  await jogo.click('#showcaseBar [data-sec="tiros"]');
+  const r = await jogo.evaluate(async () => {
+    const { G, updateGame } = window.game, { render } = await import('/js/render/renderer.js'), novos = new Set(), velhos = new Set();
+    for (let i = 0; i < 120; i++) { updateGame(0.05); if (i % 3 === 0) render(); for (const f of G.effects) (f.look ? velhos : novos).add(f.kind); }
+    return { novos: [...novos].sort(), velhos: [...velhos].sort(), feridos: [...G.units, ...G.buildings].filter(o => o.hp < o.maxHp).length, sobra: G.effects.length, pontes: G.tile.filter(t => t === 4).length, antigas: G.oldBridges.size };
+  });
+  expect(r.novos).toEqual(['arrow', 'ball', 'dust', 'rock', 'smoke', 'tracer']);
+  expect(r.velhos).toEqual(r.novos);
+  expect(r.feridos).toBe(0);
+  expect(r.sobra).toBeLessThan(60);
+  expect(r.antigas).toBeGreaterThan(10);
+  expect(r.pontes).toBeGreaterThan(r.antigas);
+});
+
+test('Debug vitrine: Relevo atual e antigo, com rampas dos quatro lados nos dois níveis', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  await jogo.click('#showcaseBar [data-sec="relevo"]');
+  const r = await jogo.evaluate(async () => {
+    const { G } = window.game, { render } = await import('/js/render/renderer.js'), { cam } = await import('/js/state.js');
+    for (const z of [0.3, 0.62, 1.4]) { cam.zoom = z; render(); render(); }
+    return { rampas: [4, 5, 6, 7, 9, 10, 11, 12].map(k => G.rel.filter(v => v === k).length), antigas: G.oldRelief.size, todas: G.rel.filter(v => v).length };
+  });
+  expect(r.rampas).toEqual(Array(8).fill(6));
+  expect(r.antigas * 2).toBe(r.todas);
+});
+
+test('Debug vitrine: Chão atual e antigo lado a lado', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  await jogo.click('#showcaseBar [data-sec="chao"]');
+  const r = await jogo.evaluate(async () => {
+    const { G } = window.game, { render } = await import('/js/render/renderer.js'), { cam } = await import('/js/state.js');
+    for (const z of [0.3, 0.62, 1.4]) { cam.zoom = z; for (let i = 0; i < 4; i++) { render(); await new Promise(f => setTimeout(f, 180)); } }
+    const agua = G.tile.reduce((a, t, i) => a + (t === 1), 0), velha = [...G.oldGround].filter(i => G.tile[i] === 1).length;
+    return { agua, velha, casas: G.oldGround.size };
+  });
+  expect(r.casas).toBe(22 * 22);
+  expect(r.velha).toBeGreaterThan(40);
+  expect(r.velha * 2).toBe(r.agua);
+});
+
+test('Debug vitrine: Telas e botões no visual atual e no antigo, e o atual volta ao sair', async ({ jogo }) => {
+  const visual = () => jogo.evaluate(async () => {
+    const { ICONS } = await import('/js/render/icons.js');
+    return { antigo: document.getElementById('skin').disabled, icones: document.querySelectorAll('#telas .icones img').length, total: Object.keys(ICONS).length, ataque: ICONS.attack, menu: document.querySelector('#btnMenu img').src };
+  });
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  await jogo.click('#showcaseBar [data-sec="telas"]');
+  const novo = await visual();
+  expect(novo.antigo).toBe(false);
+  expect(novo.icones).toBe(novo.total);
+  await jogo.click('#showcaseBar [data-visual]');
+  const velho = await visual();
+  expect(velho.antigo).toBe(true);
+  expect(velho.ataque).not.toBe(novo.ataque);
+  await jogo.click('#btnMenu');
+  await jogo.click('#toTitle');
+  const depois = await visual();
+  expect(depois.antigo).toBe(false);
+  expect(depois.menu).toBe(novo.menu);
+});
+
+test('Fileira de ações que não cabe na tela rola até o último botão', async ({ jogo }) => {
+  await jogo.setViewportSize({ width: 390, height: 780 });
+  const r = await jogo.evaluate(async () => {
+    window.game.startGame('normal'); window.game.app.paused = true;
+    const { G } = window.game, ui = await import('/js/ui.js'), box = document.getElementById('actions');
+    G.age[0] = 5; G.selection = [G.units.find(u => u.team === 0 && u.type === 'villager')];
+    ui.refreshActions(); ui.updateUI();
+    const antes = box.classList.contains('more-r');
+    box.scrollLeft = 1e4; await new Promise(f => setTimeout(f, 100)); ui.updateUI();
+    const b = box.getBoundingClientRect(), fim = box.lastElementChild.getBoundingClientRect(), abas = box.querySelector('.tabs').getBoundingClientRect();
+    const estouro = [...box.querySelectorAll('.tile')].filter(e => e.querySelector('small') && e.querySelector('small').scrollWidth > e.clientWidth + 1).length;
+    return { antes, depois: box.classList.contains('more-r'), cabe: fim.right <= b.right + 1, abas: Math.abs(abas.left - b.left) < 2, estouro };
+  });
+  expect(r).toEqual({ antes: true, depois: false, cabe: true, abas: true, estouro: 0 });
 });
 
 test('Debug vitrine: Unidades, Animais e Navios em cada pose, travados', async ({ jogo }) => {

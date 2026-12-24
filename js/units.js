@@ -3,8 +3,10 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
-import { STANCE, DEF, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
-import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed, monBonus } from './state.js';
+import { STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
+import { shutIn } from './passagem.js';
+import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, stoneSpeed, monBonus, relicBonus } from './state.js';
+import { deliver } from './stats.js';
 import { distanceTo, sameLand } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget, stanceOf, engage, rangeOf, nearestBuilding } from './combat.js';
@@ -18,10 +20,17 @@ import { isMonument, announceMonument } from './monumento.js';
 import { updateScout } from './explorar.js';
 import { updateBoat } from './pesca.js';
 import { hunterJob, startHunt } from './fauna.js';
+import { updateRelicJob } from './reliquias.js';
+import { updateEscort } from './escolta.js';
+import { updateWard } from './guarda.js';
 import { updateConvert, priestThink, priestFlees, battleNear } from './conversao.js';
 import { updateShip } from './navio.js';
+import { updateTame, updateEnter } from './domesticar.js';
+import { updateShelter } from './abrigo.js';
+import { updateRoar, updateStalk } from './feras.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
+const CART_RANGE = 1.6;   // entregar no Carro de bois: distância até o meio dele (o caminho para na casa ao lado)
 
 export function updateUnit(u, dt) {
   if (u.pose !== undefined) return;   // figura travada do Debug vitrine (showcase.js)
@@ -34,11 +43,15 @@ export function updateUnit(u, dt) {
   if (DEF[u.type].ship) { updateShip(u, dt); return; }        // Galé (navio.js)
   if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
 
+  if (u.state === 'shelter') { updateShelter(u, dt); return; }   // indo se abrigar: não para por nada
+
   // A cada 0,5 s, unidades militares paradas procuram inimigos por perto;
   // as que marcham para lutar também olham em volta
   u.thinkTimer -= dt;
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
+    if (DEF[u.type].stalk) updateStalk(u);
+    if (DEF[u.type].roar) updateRoar(u);
     if (DEF[u.type].priest && priestThink(u)) { /* converte, recua ou espera a tropa */ }
     else if (DEF[u.type].heal) healerThink(u);
     else if (u.state === 'idle' && isFighter(u) && !u.explore) {
@@ -56,6 +69,10 @@ export function updateUnit(u, dt) {
 
   if (DEF[u.type].priest && priestFlees(u, dt)) return;   // corpo a corpo chegando: recua
 
+  if ((u.guardOf || u.guardSpot) && updateEscort(u, dt)) return;   // Templário acompanhando o Monge
+
+  if (u.wardOf && updateWard(u, dt)) return;   // Guarda escoltando um aldeão
+
   switch (u.state) {
     case 'move':   updateMove(u, dt); break;
     case 'gather': updateGather(u, dt); break;
@@ -63,6 +80,9 @@ export function updateUnit(u, dt) {
     case 'attack': updateAttack(u, dt); break;
     case 'heal':   updateHeal(u, dt); break;
     case 'convert': updateConvert(u, dt); break;
+    case 'tame':   updateTame(u, dt); break;
+    case 'enter':  updateEnter(u, dt); break;
+    case 'relic':  updateRelicJob(u, dt); break;
   }
   // Caçador: parado, procura carcaça ou presa pacífica perto, a cada 1 s
   if (u.hunter && u.state === 'idle') {
@@ -105,7 +125,7 @@ function healTarget(u) {
 }
 
 function healerThink(u) {
-  if (u.state !== 'idle') return;
+  if (u.state !== 'idle' || u.relic) return;   // com a relíquia nas mãos não cura
   const t = healTarget(u);
   if (t) { u.state = 'heal'; u.target = t; u.path = null; return; }
   if (u.raider && !(DEF[u.type].priest && battleNear(u))) raid(u);   // inimigo: acompanha o ataque (o Sacerdote não entra na briga)
@@ -113,7 +133,7 @@ function healerThink(u) {
 
 function updateHeal(u, dt) {
   const t = u.target;
-  if (!t || t.dead || t.hp >= t.maxHp) { u.state = 'idle'; u.target = null; u.path = null; return; }
+  if (!t || t.dead || t.hp >= t.maxHp || u.relic) { u.state = 'idle'; u.target = null; u.path = null; return; }
   const k = reach(u, t, DEF[u.type].healRng ?? DEF[u.type].rng, dt);
   if (k === -1) { u.healSkip = { id: t.id, until: G.time + 5 }; u.state = 'idle'; u.target = null; return; }
   if (k !== 1) return;
@@ -198,12 +218,17 @@ export function startGather(u, resource) {
   u.home = { x: resource.x + 0.5, y: resource.y + 0.5 };
 }
 
-function nearestDropOff(u) {
+function nearestDropOff(u, carts = true) {
   let best = null, bestD = 1e9;
   for (const b of G.buildings) {
     if (b.team !== u.team || b.progress < 1 || !BUILDINGS[b.type].drop || !sameLand(u, b)) continue;
     const d = distanceTo(u, b);
     if (d < bestD) { bestD = d; best = b; }
+  }
+  if (carts) for (const c of G.units) {   // Carro de bois
+    if (!UNITS[c.type].drop || c.team !== u.team || c.dead || !sameLand(u, c)) continue;
+    const d = distanceTo(u, c);
+    if (d < bestD) { bestD = d; best = c; }
   }
   return best;
 }
@@ -226,7 +251,7 @@ export function findNextResource(u, type) {
     let busy = 0;
     for (const v of G.units) if (v !== u && v.state === 'gather' && v.target === r) busy++;
     const score = d + busy * 1.5 + (exposed(r) ? 0 : 4);   // prefere as da borda
-    if (score < bestScore) { bestScore = score; best = r; }
+    if (score < bestScore && !shutIn(r, u.team, u)) { bestScore = score; best = r; }
   }
   // Acabaram as frutas? Vai para uma fazenda livre.
   if (!best && type === 'berry') {
@@ -246,7 +271,7 @@ function farResource(u, home, type) {
     const d = Math.hypot(r.x + 0.5 - home.x, r.y + 0.5 - home.y);
     if (d > FAR_GATHER_RADIUS || enemy.some(b => Math.hypot(b.x + b.size / 2 - r.x, b.y + b.size / 2 - r.y) < 10)) continue;
     const score = d + (exposed(r) ? 0 : 4);
-    if (score < bestScore) { bestScore = score; best = r; }
+    if (score < bestScore && !shutIn(r, u.team, u)) { bestScore = score; best = r; }
   }
   return best;
 }
@@ -296,7 +321,7 @@ function stopNoResources(u) {
     const what = u.gatherType === 'farm' ? 'fazenda livre' : RESOURCE_NAMES[RESOURCES[u.gatherType].gives];
     const n = G.units.filter(v => v.team === 0 && v.type === 'villager' && (v.state === 'idle' || v === u)).length;
     if (hunt && u.hunter) return;
-    if (hunt) { toast(`${n > 1 ? n + ' aldeões parados' : 'Aldeão parado'}: acabou a carne por perto (marque Caçador para caçar sozinho)`, 1); return; }
+    if (hunt) { toast(`${n > 1 ? n + ' aldeões parados' : 'Aldeão parado'}: acabou a carne por perto (escolha a profissão Caçador para caçar sozinho)`, 1); return; }
     hint('noresource');
     toast(`${n > 1 ? n + ' aldeões parados' : 'Aldeão parado'}: acabou ${what} por perto${food ? ' · construa Fazendas (cada uma ocupa 1 aldeão)' : ''}`, 1);
   }
@@ -304,6 +329,7 @@ function stopNoResources(u) {
 
 // Carga e ritmo de coleta (pesquisas da cidade e Mina na jazida)
 export const carryCap = (team, r) => (CARRY_CAPACITY + (cityOn(team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cityOn(team, 'cart') ? WHEELBARROW.carry : 0)) * (r && r.type === 'carcass' ? FAUNA.carry : 1);   // carne: carga maior (FAUNA.carry)
+const RELIC_GATHER = { food: 'gFood', wood: 'gWood', gold: 'gGold', stone: 'gStone' };
 export function gatherSpeed(u, r, info) {
   let k = 1;
   if (!isFarm(r)) for (const [t, f] of GATHER_TECH[info.gives] || []) if (cityOn(u.team, t)) k *= f;
@@ -313,6 +339,7 @@ export function gatherSpeed(u, r, info) {
   if (sw && sw.team === u.team) k *= SAW.speed[sawTier(u.team) - 1];
   if (isFarm(r)) k *= millBonus(r);
   k *= 1 + monBonus(u.team, 'gather');   // Monumento da Abundância
+  k *= 1 + relicBonus(u.team, RELIC_GATHER[info.gives]);
   if (cheat('gather', u.team)) k *= 10;   // Debug mestre
   return k;
 }
@@ -356,12 +383,16 @@ function updateGather(u, dt) {
       u.path = null;
       if (!b) { u.state = 'idle'; if (u.team === 0) toast('Sem Base ou Depósito para entregar recursos'); return; }
     }
-    const k = reach(u, b, WORK_RANGE, dt);
+    // Carro de bois que andou desde que o caminho foi feito: escolhe de novo o ponto mais perto
+    if (b.kind === 'u' && u.path && Math.hypot(b.x - u.dropAt?.x, b.y - u.dropAt?.y) > 1.5) { u.path = null; b = u.dropOff = nearestDropOff(u); }
+    if (b.kind === 'u' && !u.path) u.dropAt = { x: b.x, y: b.y };
+    const k = reach(u, b, b.kind === 'u' ? CART_RANGE : WORK_RANGE, dt);
     if (k === 1) {
       // O inimigo recebe o bônus/penalidade da dificuldade
-      if (u.carry) resourcesOf(u.team)[u.carryType] += u.carry * (aiTeam(u.team) ? aiOf(u.team).gatherBonus : 1);
+      if (u.carry) deliver(u);
       u.carry = 0; u.phase = 'go'; u.dropOff = null;
-    } else if (k < 0) u.state = 'idle';
+    } else if (k < 0 && b.kind === 'u' && (b = nearestDropOff(u, false))) { u.dropOff = b; u.path = null; }   // carro cercado de gente: vai ao prédio
+    else if (k < 0) u.state = 'idle';
     return;
   }
 
@@ -468,7 +499,7 @@ function updateBuild(u, dt) {
   u.working = true;
   faceTarget(u, b.x + b.size / 2, b.y + b.size / 2);
   if (u.carry && b.progress >= 1 && DEF[b.type].drop) {   // chegou na Base/Depósito carregando: entrega antes de consertar
-    resourcesOf(u.team)[u.carryType] += u.carry * (aiTeam(u.team) ? aiOf(u.team).gatherBonus : 1);
+    deliver(u);
     u.carry = 0;
   }
   if (b.progress >= 1) {

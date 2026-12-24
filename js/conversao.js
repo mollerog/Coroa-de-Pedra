@@ -8,8 +8,12 @@
 // marca o alvo (spBy/spUntil) para a luta automática do exército poupar (spared em combat.js).
 // Imunes: quem tem `noConvert` em UNITS (Monge, Sacerdote, Explorador, elites, barcos).
 // =====================================================================
+import { dropRelic } from './reliquias.js';
+import { endTrip } from './escolta.js';
 import { DEF, UNITS, CONVERT, CONVERT_CLASSES, baseConvertTime } from './config.js';
 import { G, cityOn, aiTeam } from './state.js';
+import { fitTroop } from './entities.js';
+import { nameOf } from './buildings.js';
 import { sameLand } from './pathfinding.js';
 import { reach, faceTarget, ordered } from './movement.js';
 import { teamSees, endFight, isFighter, kiteAway } from './combat.js';
@@ -127,15 +131,19 @@ export function updateConvert(p, dt) {
   p.cvReady = G.time + CONVERT.rest;
   stopConvert(p);
   if (from === 0) { toast('Uma unidade sua foi convertida! Mate o Sacerdote inimigo · Devoção (Templo) protege', 2); sfx('alert'); }
-  else if (p.team === 0) { toast(`${UNITS[t.type].name} convertido para o seu exército`); sfx('done'); }
+  else if (p.team === 0) { toast(`${nameOf(t)} convertido para o seu exército`); sfx('done'); }
 }
 
 // Troca o time de uma unidade viva (mesma % de vida), largando tudo que ela fazia
 export function convertUnit(t, team) {
+  if (t.relic) dropRelic(t);
+  if (t.trip) endTrip(t, true);
+  t.wardOf = 0; t.guardOf = 0; t.guardSpot = null; t.backTo = null;
   const from = t.team;
   t.team = team;
+  fitTroop(t, true);   // vida e nível passam a ser os do novo dono
   t.state = 'idle'; t.target = null; t.path = null; t.pathTarget = null; t.amove = null; t.resume = null; t.post = null;
-  t.raider = false; t.raidId = 0; t.auto = false; t.stance = undefined; t.explore = false; t.builder = false;
+  t.raider = false; t.raidId = 0; t.auto = false; t.stance = undefined; t.explore = false; t.builder = false; t.hunter = false; t.tamer = false; t.tmBack = null;
   t.march = 0; t.slot = null; t.goal = null; t.job = null; t.carry = 0; t.carryType = null; t.cvReady = 0; t.spUntil = 0;
   for (const o of G.units) if (o.target === t && o !== t) {
     if (o.state === 'convert') stopConvert(o);

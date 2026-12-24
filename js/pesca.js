@@ -6,12 +6,13 @@
 //   - Cardume: recurso `fish` (350 de comida), finito. Quando falta cardume
 //     na água, outro nasce depois de um tempo sorteado, em OUTRO lugar.
 //   - Barco: só anda na água (busca de caminho própria), pesca ao lado do
-//     cardume e entrega a comida na Doca. A IA só pesca nos mapas de Mar (ia-naval.js).
+//     cardume e entrega a comida na Doca. A IA também pesca (ia-naval.js).
 // Nada disso vai no save além das entidades: a água grande é recalculada
 // do chão (G.tile) e a hora do próximo cardume é sorteada de novo.
 // =====================================================================
 import { FISH, MAP_SIZE, UNITS } from './config.js';
-import { G, cityOn, fishCarry, fishTech, tileIndex, inBounds, resourcesOf, aiTeam, aiOf } from './state.js';
+import { G, cityOn, fishCarry, fishTech, tileIndex, inBounds } from './state.js';
+import { deliver } from './stats.js';
 import { addResource, removeResource } from './entities.js';
 import { toast } from './ui.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
@@ -294,7 +295,7 @@ export function updateBoat(u, dt) {
       const b = G.buildings.find(o => o.id === u.dockId && !o.dead && o.progress >= 1);
       if (!b) { goDock(u); return; }
       if (atDock(b, b.size)(Math.floor(u.x), Math.floor(u.y))) {
-        if (u.carry) resourcesOf(u.team).food += u.carry * (aiTeam(u.team) ? aiOf(u.team).gatherBonus : 1);
+        if (u.carry) deliver(u, 'food');
         u.carry = 0; u.wpath = null;
         if (u.target && !u.target.dead) { u.skipFish = null; setBs(u, 'go'); } else { setBs(u, 'idle'); u.manual = false; u.thinkTimer = 0; }
         return;

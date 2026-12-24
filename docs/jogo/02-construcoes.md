@@ -16,6 +16,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Doca (`dock`) | Economia | II | 120 madeira | 25 | 600 | 3×3 (em terra, encostada na água grande) | — | 5 |
 | Posto avançado (`outpost`) | Economia | II | 100 madeira + 50 pedra | 30 | 600 (840 com Estacada) | 3×3 | — | 8 |
 | Mina (`mine`) | Economia | II | 75 madeira | 15 | 300 | 1×1 (em cima da jazida) | — | 5 |
+| Aprisco (`fold`) | Economia | II | 120 madeira | 22 | 400 | 3×3 | — | 5 |
 | Serraria (`sawmill`) | Economia | II | 100 madeira | 20 | 400 | 2×2 (em cima de 4 árvores) | — | 5 |
 | Torre de vigia (`watch`) | Defesa | II | 80 madeira + 25 pedra | 16 | 270 | 1×1 | — | 14 (16/18 com pesquisa) |
 | Mercado (`market`) | Economia | II | 175 madeira | 30 | 500 | 3×3 | — | 5 |
@@ -37,6 +38,8 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Oficina de cantaria (`masonry`) | Militar | III | 150 madeira + 100 pedra | 25 | 500 | 2×2 | — | 5 |
 | Capela (`chapel`) | Militar | III | 100 madeira + 80 pedra | 25 | 500 | 2×2 | — | 6 |
 | Templo (`temple`) | Militar | IV | 200 madeira + 200 pedra + 100 ouro | 40 | 700 | 3×3 | — | 5 |
+| Cercado (`corral`) | Militar | III | 250 madeira + 50 pedra | 35 | 600 | 5×5 | — | 6 |
+| Casa das Feras (`beasthouse`) | Militar | IV | 200 madeira + 150 pedra | 40 | 800 | 4×4 | — | 6 |
 | Oficina de cerco (`siege`) | Militar | IV | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 5 |
 | Cidadela (`citadel`) | Militar | IV | 300 madeira + 300 pedra + 150 ouro | 70 | 2000 | 6×6 | — | 9 |
 
@@ -46,15 +49,19 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Base (`keep` no Azul, `camp` no Vermelho)
 - Prédio principal: **perder a Base é perder a partida**. Não pode ser derrubada pelo dono.
-- Treina **Aldeão** e **Explorador**, recebe recursos, dá 5 de população.
+- Treina **Aldeão**, **Explorador** e, da Era II em diante, **Guarda**, recebe recursos, dá 5 de população.
 - Avança de era e faz as pesquisas da cidade marcadas "Base" (Carrinho de mão, Carroça, Seteiras, Muralhas de pedra). Enquanto isso, não treina.
 - Muda de nome, vida e flechas a cada era (tabela em [04-eras.md](04-eras.md)): Acampamento (não atira) → Vila → Cidade → Fortaleza → Castelo.
+- Abriga 15 pessoas: até +3 flechas (ver Recuar e abrigos em [01-mecanicas.md](01-mecanicas.md)).
 - Ao subir de era, ganha a vida máxima nova; o dano já levado continua.
 
 ### Casa
+- Três desenhos em rodízio por jogador (só visual; mesmos números).
 - +5 de população. A única forma de subir o teto (até o limite do mapa).
 
 ### Fazenda
+- Três plantações em rodízio por jogador: trigo, cenoura e tomate (só visual; mesmos números).
+- Fazendas suas encostadas aparecem como uma roça só: cerca apenas por fora e entrada onde a frente está livre (só visual).
 - 1 fazendeiro por vez; dá para andar por cima. Rende 300 de comida por plantio (400 com Arado, 500 com Arado + Rotação de culturas). Replanta sozinha por 60 de madeira; sem madeira, some. Não pode ser espelhada.
 
 ### Doca e pesca
@@ -66,6 +73,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - **Pesquisas da Doca**: Redes de linho, Casco largo e Velas de pano (ver `05-pesquisas.md`); cada uma muda o desenho do barco (rede a bordo, casco mais largo, vela maior com vela de proa) e a Doca ganha redes secando nas estacas. Também Viveiro (cercado de estacas ao lado do píer) e Pesca de arrasto (guincho e rede na popa do barco). Cardume é de todos: vale a pesquisa de quem a tiver (`fishTech`). O arrasto não muda os cardumes que já existem nem a velocidade de pesca. Barcos não se sobrepõem (v0.80.2).
 
 ### Moinho
+- Dois desenhos em rodízio por jogador (só visual; mesmos números).
 - Era II, 100 de madeira, 2×2, 400 de vida, obra de 20 s. Vai em terreno livre; pode ser espelhado (R).
 - Cada Fazenda sua **pronta** que encosta nele (inclusive na diagonal; cabem 8 em volta) é colhida mais rápido: +15%, +30% com a Mó de pedra, +40% com o Moinho de vento. O bônus é só de velocidade (não muda a comida por plantio) e não acumula entre Moinhos.
 - Calculado na hora: Moinho em obra, derrubado ou do inimigo não dá nada; derrubar e refazer não repete bônus. Selecionado ou ao colocar, contorna em dourado as Fazendas ligadas; o painel mostra "ligadas: N de 8".
@@ -81,6 +89,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - **Recebe todos os recursos** (como Base e Depósito) e **treina só Aldeão** (mesmo custo e tempo da Base, fila de 5). Não treina tropa, não cura, não avisa de inimigo e não tem as pesquisas de economia (essas ficam no Depósito, que continua existindo).
 - Regras de colocação: as de sempre (casa explorada; 8 casas da Base inimiga) e **no mínimo 16 casas da sua própria Base** (borda a borda; `OUTPOST.minOwnBase`). **Máximo 2** por jogador.
 - Pesquisa **Estacada** (Era III, 120 madeira + 60 pedra, 30 s): +40% de vida (também nos já construídos) e passa a atirar flechas fracas (alcance 6, dano 3, a cada 1,6 s), só no que o dono vê. A Cantaria não afeta o Posto.
+- Abriga 10 pessoas; com a Estacada, até +2 flechas.
 - A IA **não** constrói; ela pode destruí-lo como qualquer prédio. Mini dica `outpost` quando um aldeão carregado está a mais de 18 casas de qualquer entrega.
 
 ### Serraria
@@ -90,6 +99,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Faz as pesquisas Serra de vaivém e Serra hidráulica (ver [05-pesquisas.md](05-pesquisas.md)).
 
 ### Depósito
+- Dois desenhos em rodízio por jogador (só visual; mesmos números).
 - Recebe recursos (como a Base). Faz as pesquisas de coleta: Machado duplo, Serra de arco, Mineração, Poço escorado, Arado, Rotação de culturas.
 
 ### Mina
@@ -112,18 +122,20 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Torre
 - Defesa barata: atira sozinha, **5 de dano**, alcance 6, recarga 1,6 s. Ganha +1 de alcance com Seteiras e +1 de dano por nível de Flechas de ferro.
+- Com 3 pessoas dentro (só por ordem), atira 2 flechas.
 
 ### Balista (tipo interno `stonetower`)
 - Era IV. Tiro lento e pesado num alvo só, sem área: **22 de dano**, alcance 8, recarga 4 s. Bônus: **+18 contra montados**, **+40 contra Catapulta e Bombarda**. Mira primeiro em cerco, depois em montados, depois no mais perto. Ganha Seteiras e Flechas de ferro como a Torre. Como toda defesa, só atira no que o dono vê agora (com Seteiras, o alcance passa da própria visão).
+- Com 3 pessoas dentro (só por ordem), atira também a flecha simples da Torre, no ritmo dela.
 
 ### Quartel
-- Só corpo a corpo: **Lanceiro** (Era II) e **Espadachim** (Era III). Pesquisas: Treino de recrutas (+25% de ritmo de treino, só no Quartel), Lança longa.
+- Só corpo a corpo: **Lanceiro** (Era II) e **Espadachim** (Era III). Pesquisas: Treino de recrutas (+25% de ritmo de treino, só no Quartel), Piqueiro, Alabardeiro e Espadachim pesado.
 
 ### Campo de arqueiros
-- Era II, aba Militar. Treina **Arqueiro** (Era II), **Besteiro** (Era III) e **Arcabuzeiro** (Era V). Pesquisa: Arco longo. Sem ele não há Arqueiro: o Arqueiro a cavalo continua no Estábulo. Saves antigos carregam, mas é preciso construir um Campo para treinar arqueiros.
+- Era II, aba Militar. Treina **Arqueiro** (Era II), **Besteiro** (Era III) e **Arcabuzeiro** (Era V). Pesquisas: Arqueiro veterano, Arqueiro longo e Besteiro pesado. Sem ele não há Arqueiro: o Arqueiro a cavalo continua no Estábulo. Saves antigos carregam, mas é preciso construir um Campo para treinar arqueiros.
 
 ### Estábulo
-- Era III. Treina **Cavaleiro**, **Arqueiro a cavalo** (Era III) e **Lanceiro a cavalo** (Era IV). Pesquisas: Ferraduras e Barda.
+- Era III. Treina **Cavaleiro**, **Arqueiro a cavalo** (Era III) e **Lanceiro a cavalo** (Era IV). Pesquisas: Ferraduras e Cavaleiro pesado.
 
 ### Ferreiro
 - Pesquisas de combate em 3 níveis: Forja, Flechas de ferro, Cota de malha ([05-pesquisas.md](05-pesquisas.md)).
@@ -140,17 +152,35 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - No desenho, a estrutura reforçada ganha um talude de pedra clara no pé (baixo no nível I, alto com degrau no III).
 
 ### Capela
-- Era III. Treina o **Monge**. Cura sozinha +1 de vida por segundo quem está a até 4 casas e fora de combate há 5 s. Pesquisa: Ervas medicinais.
+- Era III. Treina o **Monge** e o **Templário**. Guarda até 2 relíquias, cada uma num pedestal do lado de fora (ver [12-reliquias.md](12-reliquias.md)). Cura sozinha +1 de vida por segundo quem está a até 4 casas e fora de combate há 5 s. Pesquisa: Ervas medicinais.
 
 ### Oficina de cerco
 - Era IV. Treina **Catapulta** (Era IV) e **Bombarda** (Era V). Pesquisa: Contrapeso (Era V).
 - **Pré-requisito:** Ferreiro pronto (`req` em `BUILDINGS`).
 
+### Aprisco
+- Era II, no máximo **2 por jogador**. Guarda até **8 ovelhas ou cabras domesticadas** (aparecem no pátio); com ele cheio, as outras esperam do lado de fora. As duas têm a mesma função; cada tipo de mapa tem uma delas (ver 10).
+- **Comida sem aldeão:** 0,07 por segundo por animal (`FOLD.food`), 4,2 por minuto; cheio, 34 por minuto. Medido: uma Fazenda com 1 aldeão, sem Moinho, dá 59 por minuto, ou seja, o Aprisco cheio rende 57% de uma Fazenda.
+- **Cria:** com 2 ou mais da mesma espécie lá dentro, nasce uma a cada 45 s (`FOLD.breed`) até encher. De 2 a 8 leva 4 min 30 s.
+- Se cair ou for derrubado, o rebanho fica solto no lugar, ainda seu, e o inimigo pode matá-lo. Fora do Aprisco não rende nem procria.
+- Some do menu em partida sem rebanho (caça em Nenhuma, Debug IAs).
+
+### Casa das Feras
+- Era IV, no máximo **1 por jogador**. Só com ela pronta dá para domar feras (urso, leão, tigre e pantera). Guarda até **2**, **uma espécie por vez**: outra só entra quando a casa esvaziar (treinando as que estão lá). O pátio ganha detalhes da espécie guardada (só visual; vazia, volta ao padrão): urso com colmeia, toras e peixe; leão com laje de pedra e ossos; tigre com tanque e bambu; pantera com árvore seca e estrado. O botão de construir só aparece se o mapa tiver fera.
+- Treina com as guardadas: Urso, Leão, Tigre e Pantera de guerra. Cada treino gasta 1. Se cair ou for derrubada, as guardadas ficam soltas no lugar, ainda suas.
+
+### Cercado
+- Era III. Guarda até **5 animais domesticados** (elefante, camelo e búfalo; ovelha e cabra vão no Aprisco), misturados ou não (aparecem no pátio); com ele cheio, os outros esperam do lado de fora. Sem limite de Cercados.
+- Treina com os guardados: camelo vira **Camelo de guerra** e búfalo vira **Carro de bois** (Era III); elefante vira **Elefante de guerra** (Era IV). O botão só aparece se o mapa tiver o animal. Cada treino gasta 1 guardado, que sai do Cercado como tropa quando o treino termina.
+- Pesquisas: Adestramento (III), Elefante encouraçado (IV), Elefante real (V).
+- Se cair ou for derrubado, os guardados ficam soltos no lugar, ainda seus.
+- Não aparece no menu em partida sem caça (Nenhuma) nem no Debug IAs.
+
 ### Templo
 - Era IV, exige a **Capela pronta**, no máximo 2. Treina o **Sacerdote** (converte inimigos). Não cura sozinho. Pesquisas: Fervor e Devoção (Era IV), Devoção II (Era V). Até 8 casas dele (e da Capela), converter uma unidade sua leva o dobro do tempo. A IA só constrói no Difícil e nos modos de teste.
 
 ### Cidadela
-- Era IV, máximo 1 por jogador. **Pré-requisito:** Quartel e Estábulo prontos (obra não conta; se faltar um, o botão diz qual). Lote **6×6** que nasce inteiro e bloqueado (como o terreno 4×4 da Base). O desenho ocupa o 4×4 do meio na Era IV (muro, 2 torres e menagem, com andaime e blocos no anel) e passa a ocupar o 6×6 todo na Era V, sozinho e sem custo (4 torres de canto, portaria e menagem de dois andares). Não atira nem dá população. A Cantaria reforça a vida dela como a das muralhas.
+- Era IV, máximo 1 por jogador. **Pré-requisito:** Quartel e Estábulo prontos (obra não conta; se faltar um, o botão diz qual). Lote **6×6** que nasce inteiro e bloqueado (como o terreno 4×4 da Base). O desenho ocupa o 4×4 do meio na Era IV (muro, 2 torres e menagem, com andaime e blocos no anel) e passa a ocupar o 6×6 todo na Era V, sozinho e sem custo (4 torres de canto, portaria e menagem de dois andares). Atira 1 flecha (alcance 7, dano 6, a cada 1,5 s), abriga 20 pessoas (até +4 flechas, ver [01-mecanicas.md](01-mecanicas.md)) e não dá população. A Cantaria reforça a vida dela como a das muralhas.
 - Treina as **elites**: **Campeão** (Era IV) e **Cavaleiro real** (Era V), no máximo 5 vivas de cada por time (a fila conta). Pesquisas: Couraça de elite (Era IV) e Lâminas de elite (Era V).
 - Nome: "Cidadela" para não confundir com a Base da Era IV, que se chama Fortaleza.
 

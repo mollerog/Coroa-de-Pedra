@@ -23,7 +23,7 @@
 | Tropa parada procura inimigo | até 6 casas | até 7 casas |
 | Revide e posturas | pela postura da unidade (padrão Defensiva); andando, reage pelo alerta em marcha | as mesmas posturas e regras; atacantes (`raider`) agem como Agressiva e revidam batendo em prédio |
 | Explorador | luta como tropa (revida, socorre) | **não luta**: não revida, não socorre, não conta como exército e foge |
-| Máquina de cerco parada | atira só no que está ao alcance, prédio primeiro (não sai andando) | vai atrás da tropa inimiga mais perto (até 7 casas) |
+| Máquina de cerco parada | atira só no que está ao alcance, prédio primeiro (não sai andando) | vai atrás da tropa inimiga mais perto (de 3 a 7 casas) |
 | Formação | você escolhe (Retângulo, Linha, Coluna, Caixa, Espalhada) | sempre Retângulo |
 | Era máxima | V | Fácil III, Normal IV, Difícil V |
 | Ataca antes da Era II | pode | nunca |
@@ -32,11 +32,11 @@
 | Trapaças do Debug mestre | valem (as que você marcar) | não |
 | Debug Infinity (recursos sem fim, 10× mais rápido) | vale | não |
 | Avisos e sons | todos ("Você está sendo atacado!", pesquisa pronta etc.) | nenhum, só alguns avisos sobre ele ("O inimigo chegou à Era…", tambores de guerra) |
-| Ordens (clique, botões, derrubar, prioridade, encarregado) | sim | a IA faz as próprias decisões; não usa derrubar, prioridade nem encarregado |
+| Ordens (clique, botões, derrubar, prioridade, Construtor) | sim | a IA faz as próprias decisões; não usa derrubar, prioridade nem Construtor |
 
 ## O que a IA (Vermelho) nunca faz
 
-- **Não constrói:** Paliçada, Muralha de pedra, nenhum Portão, Torre nem Balista (no Debug IAs ela faz Torre e Balista), nem Torre de vigia, Posto avançado, Biblioteca. Doca, pesca e Galés ela só faz nos mapas de Mar. A Oficina de cantaria ela só faz no Debug IAs, e a Cidadela só no Difícil e nos modos Debug (`elite` > 0), como descrito em [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).
+- **Não constrói:** Paliçada, Muralha de pedra, nenhum Portão, Torre nem Balista (no Debug IAs ela faz Torre e Balista), nem Torre de vigia, Posto avançado, Biblioteca. Doca, pesca e Galés ela faz nos mapas de Mar; nos outros, só se houver água grande com cardume a até 18 casas da Base, e aí só pesca e se defende (não ataca pelo lago). No mapa Ilhas, do Normal em diante, manda um grupo de aldeões (4 no Normal, 5 no Difícil) a uma ilha sem dono na Era III: faz um Depósito, coleta ouro e pedra e depois muda de ilha ou volta. Uma ilha por vez; se perde o grupo, evita aquela ilha por 5 minutos. A Oficina de cantaria ela só faz no Debug IAs, e a Cidadela só no Difícil e nos modos Debug (`elite` > 0), como descrito em [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).
 - **Não pesquisa:** Muralhas de pedra. No Fácil, das pesquisas da cidade só faz Arado, e não usa o Ferreiro.
 - O Fácil só treina Cavaleiro no Estábulo (sem Arqueiro a cavalo nem Lanceiro a cavalo).
 - Pesquisas que a IA faz, por dificuldade, e o resto do comportamento: [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).

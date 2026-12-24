@@ -16,7 +16,7 @@ export function updateWatch(dt) {
     const r = sightOf(b), cx = b.x + b.size / 2, cy = b.y + b.size / 2, bell = cityOn(0, 'bell');
     let n = 0, fx = 0, fy = 0;
     for (const u of G.units) {
-      if (u.team !== 1 || u.dead || (u.type === 'scout' && !bell)) continue;
+      if (u.team !== 1 || u.dead || u.hid || (u.type === 'scout' && !bell)) continue;
       if (Math.hypot(u.x - cx, u.y - cy) > r) continue;
       n++; fx += u.x; fy += u.y;
     }

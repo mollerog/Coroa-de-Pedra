@@ -3,10 +3,13 @@
 // para algum lugar (clique direito no PC, toque no chão no celular)
 // =====================================================================
 import { BUILDINGS, DEF } from './config.js';
+import { shutIn } from './passagem.js';
 import { G, inBounds, tileIndex, oreOf, prefs } from './state.js';
 import { screenToWorld } from './camera.js';
-import { unitAtScreen, objectAtScreen, animalAtScreen } from './selection.js';
+import { unitAtScreen, objectAtScreen, animalAtScreen, relicAtScreen } from './selection.js';
+import { relicOrder } from './reliquias.js';
 import { huntOrder } from './fauna.js';
+import { tameLock, tameOf, tameOrder, penOrder } from './domesticar.js';
 import { moveUnits, ordered } from './movement.js';
 import { startConvert } from './conversao.js';
 import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep } from './units.js';
@@ -15,7 +18,7 @@ import { landAt } from './pathfinding.js';
 import { startFish, moveBoat, dropAtDock } from './pesca.js';
 import { isShip, moveShips, attackWithShips, shipsToDock } from './navio.js';
 
-import { RESOURCE_SEARCH_RADIUS, DEEP_MINE } from './config.js';
+import { ANIMALS, RESOURCE_SEARCH_RADIUS, DEEP_MINE } from './config.js';
 import { toast } from './ui.js';
 
 // Uma das árvores vivas sob a serraria
@@ -88,10 +91,17 @@ export function commandAt(sx, sy) {
   const military = units.filter(u => u.type !== 'villager' && !DEF[u.type].heal);
   G.effects.push({ kind: 'marker', x: wx, y: wy, t: 0, duration: 0.5, color: target && target.team === 1 ? '#ff5a48' : '#fff' });
 
+  // Baú, relíquia no chão ou Capela sua com um Monge que leva relíquia (reliquias.js)
+  const drop = relicAtScreen(sx, sy);
+  if (!animalAtScreen(sx, sy) && (drop || target && (target.kind === 'c' || target.type === 'chapel' && target.team === 0 && healers.some(u => u.relic))) && relicOrder(units, drop || target, tx, ty)) return true;
+
   // Animal: aldeões e tropa caçam (ou atacam o bicho); só o monge anda
   const wild = animalAtScreen(sx, sy);
-  if (wild && !(unitAtScreen(sx, sy, 0, 14))) {
-    huntOrder(units, wild);
+  const strike = G.wildAttack;
+  G.wildAttack = false;   // o botão Atacar vale um toque
+  if (wild && units.some(u => !DEF[u.type].tamed) && !(unitAtScreen(sx, sy, 0, 14))) {
+    if (!strike && tameOf(wild) && villagers.length === units.length && !(tameLock(0, wild) && !ANIMALS[wild.type].squad)) tameOrder(villagers, wild);   // só aldeões e animal domesticável: domesticar é o padrão (camelo antes da Era III: caça)
+    else huntOrder(units.filter(u => !DEF[u.type].tamed), wild);
     G.effects.pop();
     G.effects.push({ kind: 'marker', x: wild.x, y: wild.y, t: 0, duration: 0.5, color: '#ffb347' });
     if (healers.length) moveUnits(healers, tx, ty, prefs.formation);
@@ -134,9 +144,19 @@ export function commandAt(sx, sy) {
     return true;
   }
   if (target && target.kind === 'r') {
-    villagers.forEach(u => startGather(u, target));
+    const shut = villagers.filter(u => shutIn(target, 0, u));
+    if (shut.length) toast('Cercado pela mata: corte as árvores em volta para abrir caminho');
+    villagers.forEach(u => { if (!shut.includes(u)) startGather(u, target); });
     moveUnits([...military, ...healers], tx, ty, prefs.formation);
     return true;
+  }
+
+  // Domesticados + Cercado ou Aprisco: entram e ficam guardados
+  if (target && target.kind === 'b' && target.team === 0 && DEF[target.type].pen) {
+    const herd = units.filter(u => DEF[u.type].tamed);
+    if (herd.length) penOrder(herd, target);
+    if (herd.length === units.length) return true;
+    for (const u of herd) military.splice(military.indexOf(u), 1);
   }
 
   // Construção nossa

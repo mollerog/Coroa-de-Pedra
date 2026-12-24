@@ -6,20 +6,29 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
-import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS } from '../config.js';
+import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS, TAMING, BEAST, MODELS, OUTLAWS, RELICS } from '../config.js';
+import { lookOf } from '../reliquias.js';
+import { drawBandit } from './bandits-art.js';
+import { drawCampArt, drawDenArt, drawRelic } from './relic-art.js';
 import { convertTime } from '../conversao.js';
+import { tameTime } from '../domesticar.js';
+import { insideOf, shelterCap } from '../abrigo.js';
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
-import { G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
+import { WALL_AXES, WALL_STEP, linksAt, G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { hasRelief, elevAt, lift, setLiftAt, clearLift, REL_H, flatLevel, isRamp } from '../relief.js';
 import { drawReliefA, drawReliefB, reliefTopsPath } from './relief.js';
-import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, lotProblem, exploredByPlayer } from '../buildings.js';
-import { ctx, ellipse, floor as floorBase, bar, flag, style } from './draw.js';
+import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, axisOf, lotProblem, exploredByPlayer } from '../buildings.js';
+import { ctx, floor as floorBase, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
+import { ART, shipBar } from './ships-art.js';
+import { drawShot } from './shots-art.js';
+import { drawOldShot } from './shots-old.js';
 import { drawAnimal } from './fauna-art.js';
 import { drawBuilding, drawBuildingCached, drawRuin } from './buildings.js';
-import { beginFrame } from './cache.js';
+import { siteBarH } from './site-art.js';
+import { beginFrame, drawCached } from './cache.js';
 import { drawShadows } from './shadows.js';
 
 export const selectionBox = { active: false, x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -44,7 +53,11 @@ export function render() {
   // Fazenda é plana: fica atrás de tudo que está em cima dela
   for (const b of [...G.buildings, ...memories()]) if (visible(b.x + b.size / 2, b.y + b.size / 2) && canSee(b)) list.push([b.walkable ? b.x + b.y - 1 : b.x + b.y + b.size + (b.type === 'mine' ? 0.01 : 0), b]);   // prédio inimigo fora da vista: a lembrança
   for (const u of G.units) if (visible(u.x, u.y) && canSee(u)) list.push([u.x + u.y, u]);
-  for (const a of G.fauna || []) if (visible(a.x, a.y) && canSee(a)) list.push([a.x + a.y, a]);   // caça
+  for (const a of [...(G.fauna || []), ...(G.guards || [])]) if (visible(a.x, a.y) && canSee(a)) list.push([a.x + a.y, a]);   // caça e guardiões de baú
+  if (G.relics) {
+    for (const c of G.relics.chests) if (visible(c.x + c.size / 2, c.y + c.size / 2) && canSee(c)) list.push([c.x + c.y + c.size, c]);
+    for (const o of G.relics.ground) if (visible(o.x + 0.5, o.y + 0.5) && canSee(o)) list.push([o.x + o.y + 1, o]);
+  }
 
   drawGround();
   list.sort((a, b) => a[0] - b[0]);
@@ -75,8 +88,11 @@ export function render() {
   drawPlacementGhost();
   drawEffects();
   drawConversions();
+  drawTaming();
+  drawOpening();
   drawShowcaseLabels();
   drawHealthBars(list);
+  drawInside(list);
   drawSelectionBox();
   clearLift();
 }
@@ -102,13 +118,34 @@ function behindRelief(e) {
   return need === 3 ? 2 : need === 0 ? 0 : 1;
 }
 
+// Baú com o lugar em volta, como o jogador o viu por último
+function drawChest(c) {
+  const k = lookOf(c), s = c.size;
+  drawCached(c, [c.rare, c.model, k.open, k.relic || ''].join('|'), worldToScreen(c.x, c.y), [s * 32 + 14, 96, s * 32 + 14, s * 32 + 14], () => (c.rare ? drawCampArt : drawDenArt)(c, { open: k.open, relic: k.relic, model: c.model }));
+}
+// Relíquia caída no chão
+function drawLoose(o) {
+  const [x, y] = worldToScreen(o.x + 0.5, o.y + 0.5), z = cam.zoom;
+  ctx.save(); ctx.translate(x, y); ctx.scale(z * 1.15, z * 1.15); drawRelic(o.relic); ctx.restore();
+}
+// Monge abrindo: barra em cima do baú
+function drawOpening() {
+  if (!G.relics) return;
+  for (const c of G.relics.chests) if (!c.open && c.openT > 0 && canSee(c) && tileVisible(c.x + c.size / 2, c.y + c.size / 2)) {
+    liftFor(c); const [x, y] = worldToScreen(c.x + c.size / 2, c.y + c.size / 2);
+    bar(x, y - 44 * cam.zoom, 30 * cam.zoom, Math.min(1, c.openT / RELICS.openTime), '#f5c623'); clearLift();
+  }
+}
+
 function drawEntities(items) {
   const agora = G.time;
   for (const [, e] of items) {
     liftFor(e);
     if (e.pose !== undefined && !G.poseMotion) G.time = e.pose;   // Debug vitrine: figura travada numa pose
     if (e.kind === 'u') drawUnit(e);
-    else if (e.kind === 'a') drawAnimal(e);
+    else if (e.kind === 'a') { if (OUTLAWS[e.type]) drawBandit({ ...e, state: e.state === 'chase' && !e.walking ? 'attack' : e.state }, ...worldToScreen(e.x, e.y)); else drawAnimal(e); }
+    else if (e.kind === 'c') drawChest(e);
+    else if (e.kind === 'x') drawLoose(e);
     else if (e.kind === 'b') drawBuildingCached(e);
     else drawResourceCached(e);
     G.time = agora;
@@ -139,8 +176,8 @@ function drawSilhouettes(list) {
 
 function drawSelectedBuildingOutlines() {
   for (const b of G.selection) {
-    if (b.kind !== 'b' && b.kind !== 'r') continue;   // recurso (árvore, jazida, fruta): losango no chão
-    ctx.strokeStyle = b.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 2;
+    if (!'brcx'.includes(b.kind)) continue;   // recurso (árvore, jazida, fruta): losango no chão
+    ctx.strokeStyle = b.team === 1 ? '#ff7a6a' : '#fff'; ctx.lineWidth = 2;
     liftFor(b);
     ctx.beginPath();
     [worldToScreen(b.x, b.y), worldToScreen(b.x + b.size, b.y), worldToScreen(b.x + b.size, b.y + b.size), worldToScreen(b.x, b.y + b.size)]
@@ -164,7 +201,7 @@ function drawPlacementTiles() {
   const s = DEF[G.placing].size, [gx, gy] = ghostPosition(...G.hover);
   if (DEF[G.placing].wide) {   // portão largo: as 3 casas (ou só a clicada, se não couber)
     const t = wideTiles(G.placing, gx, gy);
-    for (const [i, j] of t || [[gx, gy], ...(G.wallDir ? [[gx, gy - 1], [gx, gy + 1]] : [[gx - 1, gy], [gx + 1, gy]])])
+    for (const [i, j] of t || [-1, 0, 1].map(k => [gx + k * WALL_STEP[WALL_AXES[G.wallDir || 0]][0], gy + k * WALL_STEP[WALL_AXES[G.wallDir || 0]][1]]))
       floor(i, j, 1, 1, t ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
     return;
   }
@@ -174,7 +211,7 @@ function drawPlacementTiles() {
     // Casa não explorada fica vermelha sem olhar o que tem nela (não revela a névoa)
     const d = DEF[G.placing];
     const ok = d.onTree ? canPlace(G.placing, gx, gy) : d.onWall || d.onOre ? canPlace(G.placing, i, j)
-      : !lotBad && !overMax(0, G.placing) && inBounds(i, j) && exploredByPlayer(i, j) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
+      : !lotBad && !overMax(0, G.placing) && inBounds(i, j) && exploredByPlayer(i, j) && !(G.lane && G.lane[tileIndex(i, j)] === 2 && !DEF[G.placing].wall) && !G.blocked[tileIndex(i, j)] && !G.objectAt[tileIndex(i, j)];
     floor(i, j, 1, 1, ok ? 'rgba(120,255,140,.35)' : 'rgba(255,80,60,.45)');
   }
 }
@@ -188,23 +225,16 @@ function drawFog() {
   if (!fogOn()) return;
   if (hasRelief()) {   // topos de platô: a névoa vai na altura deles
     const L = REL_H * cam.zoom;
-    if (!G.rel.some(v => v === 3 || v === 8)) {
-      const tops = reliefTopsPath(L);
-      const outside = new Path2D(); outside.rect(0, 0, view.w, view.h); outside.addPath(tops);
-      ctx.save(); ctx.clip(outside, 'evenodd'); drawFogAt(ctx, 0); ctx.restore();
-      ctx.save(); ctx.clip(tops); drawFogAt(ctx, L); ctx.restore();
-      return;
-    }
-    // dois níveis: camada à parte (chão, topo do 1, topo do 2; cada um apaga o de baixo)
+    // camada à parte (chão, topo do 1, topo do 2): cada nível tira o de baixo e SOMA o seu ('lighter'); por cima sobrava um fio que entregava platô não visto
     const dpr = view.dpr, w = Math.round(view.w * dpr), h = Math.round(view.h * dpr);
     if (!fogLayer || fogLayer.width !== w || fogLayer.height !== h) { fogLayer = document.createElement('canvas'); fogLayer.width = w; fogLayer.height = h; }
     const c = fogLayer.getContext('2d'), t1 = reliefTopsPath(L, undefined, 1), t2 = reliefTopsPath(L, undefined, 2);
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawFogAt(c, 0);
     c.globalCompositeOperation = 'destination-out'; c.fill(t1); c.globalCompositeOperation = 'source-over';
-    c.save(); c.clip(t1); drawFogAt(c, L); c.restore();
+    c.save(); c.clip(t1); c.globalCompositeOperation = 'lighter'; drawFogAt(c, L); c.restore();
     c.globalCompositeOperation = 'destination-out'; c.fill(t2); c.globalCompositeOperation = 'source-over';
-    c.save(); c.clip(t2); drawFogAt(c, 2 * L); c.restore();
+    c.save(); c.clip(t2); c.globalCompositeOperation = 'lighter'; drawFogAt(c, 2 * L); c.restore();
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(fogLayer, 0, 0); ctx.restore();
     return;
   }
@@ -275,8 +305,8 @@ function drawPlacementGhost() {
     ctx.globalAlpha = 0.6;
     for (const [i, j] of tiles.sort((a, b) => a[0] + a[1] - b[0] - b[1])) {
       if (!canPlace(G.placing, i, j)) continue;
-      const links = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => has.has((i + dx) + ',' + (j + dy)));
-      drawBuilding({ type: G.placing, team: 0, x: i, y: j, size: 1, progress: 1, wall: true, links, dir: G.wallDir });
+      const links = linksAt(i, j, (x, y) => has.has(x + ',' + y));
+      drawBuilding({ type: G.placing, team: 0, x: i, y: j, size: 1, progress: 1, wall: true, links, inLine: true, dir: G.wallDir });
     }
     ctx.globalAlpha = 1;
     if (G.lineStart) drawLineCost(tiles);
@@ -288,11 +318,11 @@ function drawPlacementGhost() {
   const d = BUILDINGS[G.placing];
   if (d.wide) {   // portão largo: a prévia segue o eixo da muralha
     const t = wideTiles(G.placing, gx, gy);
-    drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: 1, progress: 1, gate: true, dir: t ? (t[0][1] === gy ? 0 : 1) : G.wallDir });
+    drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: 1, progress: 1, gate: true, dir: t ? WALL_AXES.indexOf(axisOf(t)) : G.wallDir });
     ctx.globalAlpha = 1;
     return;
   }
-  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir, flip: G.flip });
+  drawBuilding({ type: G.placing, team: 0, x: gx, y: gy, size: d.size, progress: 1, amount: d.food || 0, walkable: !!d.walkable, gate: !!d.gate, dir: G.wallDir, flip: G.flip, model: MODELS[G.placing] ? (G.models?.[G.placing]?.[0] || 0) % MODELS[G.placing] : 0 });
   ctx.globalAlpha = 1;
   // Não dá para construir: o motivo aparece em cima da prévia
   const why = placeProblem(G.placing, gx, gy);
@@ -367,33 +397,45 @@ function drawConversions() {
   }
 }
 
+// Aldeão domesticando: anel e barra verde no animal
+function drawTaming() {
+  const z = cam.zoom;
+  for (const u of G.units) {
+    const a = u.state === 'tame' && u.target;
+    if (!a || a.dead || !tileVisible(a.x, a.y)) continue;
+    liftFor(a); const [x, y] = worldToScreen(a.x, a.y); clearLift();
+    if (ANIMALS[a.type].tame.beast) {   // fera: até onde bater (marca na barra de vida) ou, exausta, quanto falta para ela levantar
+      const w = 34 * z, h = ((ANIMALS[a.type].barH || 27) + 2) * z, k = Math.min(1, a.hp / a.maxHp), m = a.down ? BEAST.rise : BEAST.weak;
+      ctx.fillStyle = '#10190f'; ctx.fillRect(x - w / 2 - 1, y - h - z, w + 2, 8 * z);   // opaca: cobre a barra comum do bicho ferido
+      ctx.fillStyle = a.down ? '#ffb347' : '#e8573f'; ctx.fillRect(x - w / 2, y - h, w * k, 6 * z);
+      ctx.fillStyle = '#fff'; ctx.fillRect(x - w / 2 + w * m - z, y - h - z, 2 * z, 8 * z);
+      if (a.down && !(u.tmT > 0)) { ctx.strokeStyle = 'rgba(150,226,120,.85)'; ctx.lineWidth = 2 * z; ctx.beginPath(); ctx.ellipse(x, y, 24 * z, 11 * z, 0, 0, Math.PI * 2); ctx.stroke(); }
+    } else if (u.team === 0) {   // seu domador: até onde a tropa assusta (vermelho = acabou de se assustar)
+      const r = TAMING.scare.troop * Math.SQRT2, scared = G.time - u.tmScareT < 3;
+      ctx.strokeStyle = scared ? 'rgba(232,72,48,.9)' : 'rgba(255,236,170,.5)'; ctx.lineWidth = (scared ? 2.5 : 1.5) * z;
+      ctx.setLineDash([10 * z, 8 * z]);
+      ctx.beginPath(); ctx.ellipse(x, y, r * TILE_W / 2 * z, r * TILE_H / 2 * z, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (!(u.tmT > 0)) continue;
+    const w = 30 * z, h = ((ANIMALS[a.type].barH || 27) + (ANIMALS[a.type].tame.beast ? 10 : 7)) * z;
+    ctx.strokeStyle = 'rgba(150,226,120,.75)'; ctx.lineWidth = 2 * z;
+    ctx.beginPath(); ctx.ellipse(x, y, 26 * z, 12 * z, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - w / 2 - 1, y - h - z, w + 2, 6 * z);
+    ctx.fillStyle = '#8fe07a'; ctx.fillRect(x - w / 2, y - h, w * Math.min(1, u.tmT / tameTime(u.team, a)), 4 * z);
+    const n = ANIMALS[a.type].tame.rounds; ctx.fillStyle = 'rgba(0,0,0,.75)';   // uma divisão por rodada
+    for (let i = 1; i < n; i++) ctx.fillRect(x - w / 2 + w * i / n - z / 2, y - h, z, 4 * z);
+  }
+}
+
 function drawEffects() {
   const z = cam.zoom;
   for (const f of G.effects) {
     if (f.t < 0) continue;   // efeito atrasado (ex.: poeira quando a pedra cai)
     setLiftAt(f.x ?? f.x1 ?? f.x0, f.y ?? f.y1 ?? f.y0, z);
     const k = f.t / f.duration;
-    if (f.kind === 'rock' || f.kind === 'ball') {   // pedra em arco alto / bala rasante
-      const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k;
-      const [px, py] = worldToScreen(x, y), lift = (f.kind === 'rock' ? 70 : 14) * Math.sin(k * Math.PI) * z + 10 * z * (1 - k);
-      ellipse(px, py - lift, (f.kind === 'rock' ? 4 : 3) * z, (f.kind === 'rock' ? 3.5 : 3) * z, f.kind === 'rock' ? '#7d756a' : '#222');
-    }
-    if (f.kind === 'tracer') {
-      const [ax, ay] = worldToScreen(f.x0, f.y0), [bx, by] = worldToScreen(f.x1, f.y1);
-      ctx.strokeStyle = `rgba(255,230,150,${1 - k})`; ctx.lineWidth = 1.2 * z;
-      ctx.beginPath(); ctx.moveTo(ax, ay - 16 * z); ctx.lineTo(bx, by - 12 * z); ctx.stroke();
-    }
-    if (f.kind === 'smoke') {
-      const [x, y] = worldToScreen(f.x, f.y), r = (f.small ? 5 : 10) * z * (0.6 + k);
-      ellipse(x, y - (f.small ? 18 : 14) * z - 10 * z * k, r, r * 0.8, `rgba(225,225,220,${0.75 * (1 - k)})`);
-    }
-    if (f.kind === 'arrow') {
-      const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k;
-      const p = worldToScreen(x, y), q = worldToScreen(x - (f.x1 - f.x0) * 0.08, y - (f.y1 - f.y0) * 0.08);
-      const lift = (f.height * (1 - k) + Math.sin(k * Math.PI) * 16) * z;   // arco da flecha
-      ctx.strokeStyle = '#2b1d10'; ctx.lineWidth = 1.6 * z;
-      ctx.beginPath(); ctx.moveTo(p[0], p[1] - lift); ctx.lineTo(q[0], q[1] - lift); ctx.stroke();
-    }
+    if (f.look === 'antigo') { drawOldShot(f, k); continue; }   // Debug vitrine
+    if (drawShot(f, k)) continue;   // tiros, fumaça e poeira (shots-art.js)
     if (f.kind === 'marker') {
       const [x, y] = worldToScreen(f.x, f.y), r = (1 - k) * 12 * z;
       ctx.strokeStyle = f.color; ctx.lineWidth = 2;
@@ -405,21 +447,25 @@ function drawEffects() {
       ctx.fillRect(x - r, y - h - r / 3, r * 2, r * 0.66); ctx.fillRect(x - r / 3, y - h - r, r * 0.66, r * 2);
       ctx.globalAlpha = 1;
     }
+    if (f.kind === 'roar') {   // rugido do Leão de guerra: anéis que se abrem até o alcance
+      const [x, y] = worldToScreen(f.x, f.y), R = f.r * Math.SQRT2 * TILE_W / 2 * z;
+      ctx.strokeStyle = '#ffdf8a';
+      for (const d of [0, 0.18, 0.36]) { const q = k - d; if (q <= 0) continue; ctx.globalAlpha = Math.max(0, 0.8 * (1 - q)); ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.ellipse(x, y, R * q, R * q / 2, 0, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
     if (f.kind === 'convert') {   // cruz dourada subindo no convertido
       const [x, y] = worldToScreen(f.x, f.y), r = 5 * z, h = (24 + k * 22) * z;
       ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffd65a';
       ctx.fillRect(x - r, y - h - r / 3, r * 2, r * 0.66); ctx.fillRect(x - r / 3, y - h - r, r * 0.66, r * 2);
       ctx.globalAlpha = 1;
     }
-    if (f.kind === 'dust') {
-      const [x, y] = worldToScreen(f.x, f.y);
-      ellipse(x, y - 20 * z * k, 40 * z * (0.5 + k), 20 * z * (0.5 + k), `rgba(90,80,70,${0.6 * (1 - k)})`);
-    }
   }
   clearLift();
 }
 
-const BASE_BAR = [48, 52, 80, 92, 142];   // altura da barra da Base em cada era
+const BASE_BAR = [76, 87, 149, 126, 172];   // altura da barra da Base em cada era
+const HOME_BAR = { citadel: [131, 131, 131, 131, 179], mon_abund: [132, 132, 132, 132, 132], mon_guerra: [192, 192, 192, 192, 192], mon_saber: [212, 212, 212, 212, 212], fold: [64, 64, 68, 74, 88], corral: [104, 104, 104, 104, 104], beasthouse: [138, 138, 138, 138, 158], dock: [72, 72, 76, 84, 112], outpost: [82, 82, 86, 90, 98], chapel: [106, 106, 106, 108, 104], library: [88, 88, 88, 88, 100], temple: [116, 116, 116, 116, 142], tower: [92, 92, 96, 100, 124], stonetower: [94, 94, 94, 94, 98], watch: [108, 108, 110, 122, 122], blacksmith: [75, 75, 78, 79, 89], masonry: [78, 78, 78, 81, 90], siege: [99, 99, 99, 99, 106], barracks: [88, 88, 92, 95, 108], archery: [90, 90, 93, 95, 102], stable: [94, 94, 94, 95, 103], house: [56, 52, 56, 76, 84], store: [52, 52, 56, 58, 66], mill: [90, 90, 94, 92, 96], sawmill: [66, 66, 66, 60, 60], mine: [54, 54, 54, 54, 54], market: [82, 82, 88, 98, 102], deepmine: [72, 72, 72, 72, 72], deepquarry: [64, 64, 64, 64, 66] };   // estes também crescem com a era
+const barHeight = e => e.progress < 1 && !e.wall && !e.gate && !e.walkable ? siteBarH(e) : DEF[e.type].base ? BASE_BAR[(G.age ? G.age[e.team] : 1) - 1] : HOME_BAR[e.type] ? HOME_BAR[e.type][(e.era || (G.age ? G.age[e.team] : 1)) - 1] : e.walkable ? 22 : e.gate ? 58 : e.wall ? 48 : DEF[e.type].barH || e.size * 24;
 function drawHealthBars(list) {
   const z = cam.zoom;
   for (const [, e] of list) {
@@ -428,18 +474,18 @@ function drawHealthBars(list) {
     const color = e.team ? '#ff5a48' : '#6fdc6a';
     if (e.kind === 'u' && (selected || e.hp < e.maxHp)) {
       const [x, y] = worldToScreen(e.x, e.y);
-      bar(x, y - (DEF[e.type].ship ? 50 : 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
+      bar(x, y - (ART[e.type] ? shipBar(e, e.era || G.age[e.team]) : DEF[e.type].ship ? 50 : DEF[e.type].barH || 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
     }
-    if (e.kind === 'a' && (selected || e.hp < e.maxHp)) {
+    if (e.kind === 'a' && (selected || e.hp < e.maxHp) && !(!e.guard && ANIMALS[e.type].tame?.beast && G.units.some(u => u.state === 'tame' && u.target === e))) {   // fera em doma tem barra própria (drawTaming)
       const [x, y] = worldToScreen(e.x, e.y);
-      bar(x, y - (ANIMALS[e.type].barH || 27) * z, 18 * z, e.hp / e.maxHp, '#ffb347');
+      bar(x, y - (DEF[e.type].barH || 27) * z, 18 * z, e.hp / e.maxHp, '#ffb347');
     }
     // Prédios: uma barra por vez sempre que possível.
     //  em obra  -> só a amarela (progresso; a vida sobe junto)
     //  pronto   -> verde só se estiver danificado; amarela se estiver treinando
     if (e.kind === 'b') {
       const [x, y] = worldToScreen(e.x + e.size / 2, e.y + e.size / 2);
-      const h = (DEF[e.type].base ? BASE_BAR[(G.age ? G.age[e.team] : 1) - 1] : e.walkable ? 22 : e.wall || e.gate ? 38 : DEF[e.type].barH || e.size * 24) * z;
+      const h = barHeight(e) * z;
       if (e.progress < 1) bar(x, y - h, 44 * z, e.progress, '#e7b53c');
       else {
         let row = 0;
@@ -450,6 +496,26 @@ function drawHealthBars(list) {
       }
     }
   }
+  clearLift();
+}
+
+// Gente abrigada (só as suas; no Debug IAs, dos dois): "3/15" pequeno, no alto da construção, logo acima das barras (embaixo se misturava com a gente em volta), só com alguém dentro
+const FAR_COUNT = 0.45;   // mais longe que isso o número não dá para ler
+function drawInside(list) {
+  const z = cam.zoom;
+  if (z < FAR_COUNT) return;
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `600 ${Math.max(9, 10 * Math.min(1.3, z))}px sans-serif`;
+  for (const [, b] of list) {
+    if (b.kind !== 'b' || b.ghost || (b.team && !G.spectate) || !insideOf(b).length) continue;
+    liftFor(b);
+    const [x, y0] = worldToScreen(b.x + b.size / 2, b.y + b.size / 2), text = `${insideOf(b).length}/${shelterCap(b)}`;
+    const y = y0 - barHeight(b) * z - 11, w = ctx.measureText(text).width + 8;
+    ctx.globalAlpha = 0.72; ctx.fillStyle = '#17100a'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 7, w, 14, 4); ctx.fill();
+    ctx.globalAlpha = 0.95; ctx.fillStyle = '#f3e6c8'; ctx.fillText(text, x, y + 0.5);
+  }
+  ctx.restore();
   clearLift();
 }
 
@@ -478,8 +544,9 @@ function drawPriorityMarks() {
 }
 
 function sawDone(r) {
+  // na marcação do lote as árvores ainda aparecem; com as paredes subindo, não
   const m = G.buildings.find(b => b.id === r.sawId && !b.dead);
-  return !!m && m.progress >= 1;
+  return !!m && m.progress >= 0.14;
 }
 function mineDone(r) {
   const m = G.buildings.find(b => b.id === r.mineId && !b.dead);

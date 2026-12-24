@@ -4,14 +4,15 @@
 // - movimento em formação (grupo)
 // - colisão suave entre unidades
 // =====================================================================
-import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE } from './config.js';
-import { G, tileIndex, inBounds, isBlocked, cityOn } from './state.js';
+import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS } from './config.js';
+import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn } from './state.js';
 import { findPath, distanceTo } from './pathfinding.js';
+import { harmless } from './reliquias.js';
 
 // Velocidade base (aldeão com Carrinho de mão anda 10% mais rápido)
 export const baseSpeed = u => DEF[u.type].spd *
   (u.type === 'villager' ? (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.speed : 1) * (cityOn(u.team, 'cart') ? WHEELBARROW.speed : 1)
-    : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : 1);
+    : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : u.relic ? RELICS.slow : 1);   // Monge levando a relíquia
 const speedOf = u => (u.state === 'move' && u.groupSpeed) || baseSpeed(u);
 
 function faceTowards(u, dx, dy) {
@@ -47,8 +48,8 @@ export function reach(u, target, range, dt) {
     u.pathTarget = target;
     // Construção "walkable" (fazenda): entra nela. Senão: para ao lado.
     u.path = target.walkable && range === 0
-      ? findPath(u.x, u.y, { x: target.x + Math.floor(target.size / 2), y: target.y + Math.floor(target.size / 2) }, true, false, u.team)
-      : findPath(u.x, u.y, target, false, false, u.team);
+      ? findPath(u.x, u.y, { x: target.x + Math.floor(target.size / 2), y: target.y + Math.floor(target.size / 2) }, true, false, u.team, false, harmless(u))
+      : findPath(u.x, u.y, target, false, false, u.team, false, harmless(u));
     if (!u.path) { u.pathTarget = null; return -1; }
   }
   if (followPath(u, dt)) {
@@ -65,7 +66,7 @@ export function stepTowards(u, tx, ty, dt) {
   const s = Math.min(d, baseSpeed(u) * dt);
   const nx = u.x + dx / d * s, ny = u.y + dy / d * s;
   faceTowards(u, dx, dy);
-  if (isBlocked(Math.floor(nx), Math.floor(ny), u.team)) return false;
+  if (!stepFree(u.x, u.y, nx, ny, u.team)) return false;
   u.x = nx; u.y = ny; u.walking = true;
   return true;
 }
@@ -94,7 +95,7 @@ function freeSpot(x, y, used, reach = null) {
 // do mais lento e espera quem ficou para trás.
 // O grupo não vai no save: ao carregar, cada um vai sozinho até a vaga final.
 // ---------------------------------------------------------------------
-const ROLE = { soldier: 0, swordsman: 0, champion: 0, royalknight: 0, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, villager: 1, archer: 2, arquebus: 2, healer: 3, priest: 3, catapult: 3, bombard: 3 };
+const ROLE = { soldier: 0, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, warden: 0, wartiger: 0, warpanther: 0, oxcart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, villager: 1, archer: 2, arquebus: 2, healer: 3, priest: 3, catapult: 3, bombard: 3 };
 const roleOf = u => ROLE[u.type] ?? 1;
 const SPACING = 1.05;
 const LAG = 4;            // casas longe da vaga = atrasado
@@ -133,12 +134,17 @@ const rotate = (fx, fy, side, back) => [-fy * side - fx * back, fx * side - fy *
 const tileFree = (x, y, team) => !isBlocked(Math.floor(x), Math.floor(y), team);
 function lineFree(ax, ay, bx, by, team) {
   const n = Math.ceil(Math.hypot(bx - ax, by - ay) * 4);
-  for (let i = 1; i <= n; i++) if (!tileFree(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, team)) return false;
+  let x = ax, y = ay;
+  for (let i = 1; i <= n; i++) {
+    const nx = ax + (bx - ax) * i / n, ny = ay + (by - ay) * i / n;
+    if (!stepFree(x, y, nx, ny, team)) return false;
+    x = nx; y = ny;
+  }
   return true;
 }
 
 // Ordem direta do jogador (ou da IA): vale até o fim, sem limite de perseguição nem volta ao posto
-export function ordered(u) { u.auto = false; u.post = null; u.resume = null; u.hunting = false; u.boardId = 0; }
+export function ordered(u) { u.auto = false; u.post = null; u.resume = null; u.hunting = false; u.boardId = 0; u.guardOf = 0; u.guardSpot = null; u.backTo = null; u.wardOf = 0; }
 // Ordem de mover dada em combate ou com a unidade ferida = retirada: sem alerta por um tempo
 export function markRetreat(u) {
   if (u.state === 'attack' || G.time - (u.lastHit ?? -99) < STANCE.retreatHit) u.noAlert = G.time + STANCE.retreat;
@@ -237,9 +243,9 @@ function sendTo(u, sx, sy, tx, ty, groupSpeed) {
   u.state = 'move'; u.target = null; u.job = null; u.amove = null;
   u.groupSpeed = groupSpeed; u.march = 0; u.slot = null; u.goal = [sx, sy];
   u.stuckCount = 0; u.checkTimer = 0; u.bestD = null; u.noGain = 0;
-  u.path = findPath(u.x, u.y, { x: sx, y: sy }, true, false, u.team)
-        || findPath(u.x, u.y, { x: sx, y: sy, size: 1 }, false, false, u.team)
-        || findPath(u.x, u.y, { x: tx, y: ty, size: 1 }, false, true, u.team);   // inalcançável: vai o mais perto possível
+  u.path = findPath(u.x, u.y, { x: sx, y: sy }, true, false, u.team, false, harmless(u))
+        || findPath(u.x, u.y, { x: sx, y: sy, size: 1 }, false, false, u.team, false, harmless(u))
+        || findPath(u.x, u.y, { x: tx, y: ty, size: 1 }, false, true, u.team, false, harmless(u));   // inalcançável: vai o mais perto possível
   if (!u.path) u.state = 'idle';
 }
 
@@ -368,19 +374,19 @@ function marchStep(u, m, dt) {
   if (d < 0.03) return;   // na vaga, esperando o líder
   const s = Math.min(d, baseSpeed(u) * dt), sx = dx / d * s, sy = dy / d * s;
   faceTowards(u, dx, dy);
-  if (tileFree(u.x + sx, u.y + sy, u.team)) { u.blockT = 0; u.x += sx; u.y += sy; u.walking = true; return; }
+  if (stepFree(u.x, u.y, u.x + sx, u.y + sy, u.team)) { u.blockT = 0; u.x += sx; u.y += sy; u.walking = true; return; }
   // Encostou num obstáculo: desliza pelo lado livre, mas só um instante. Colado
   // numa muralha com a vaga do outro lado (portão entre torres), o deslize
   // "funciona" para sempre sem chegar a lugar nenhum e o desvio nunca era calculado.
   if ((u.blockT = (u.blockT || 0) + dt) < SLIDE_MAX) {
-    if (Math.abs(sx) > 1e-4 && tileFree(u.x + sx, u.y, u.team)) { u.x += sx; u.walking = true; return; }
-    if (Math.abs(sy) > 1e-4 && tileFree(u.x, u.y + sy, u.team)) { u.y += sy; u.walking = true; return; }
+    if (Math.abs(sx) > 1e-4 && stepFree(u.x, u.y, u.x + sx, u.y, u.team)) { u.x += sx; u.walking = true; return; }
+    if (Math.abs(sy) > 1e-4 && stepFree(u.x, u.y, u.x, u.y + sy, u.team)) { u.y += sy; u.walking = true; return; }
   }
   // Preso: calcula um desvio (poucos por quadro, para não engasgar)
   if (budgetT !== G.time) { budgetT = G.time; budget = ASTAR_PER_FRAME; }
   if (budget <= 0 || G.time < (u.repathAt || 0)) return;
   budget--;
-  u.path = findPath(u.x, u.y, { x: Math.floor(gx), y: Math.floor(gy) }, true, true, u.team);
+  u.path = findPath(u.x, u.y, { x: Math.floor(gx), y: Math.floor(gy) }, true, true, u.team, false, harmless(u));
   u.detour = DETOUR_CHECK;
   if (!u.path || u.path.length < 2) u.repathAt = G.time + 1;   // não achou desvio: tenta de novo daqui a 1 s
 }
@@ -431,7 +437,7 @@ const UNIT_RADIUS = 0.45;
 function shove(u, x, y) {
   if (!x && !y) return;
   const nx = u.x + x, ny = u.y + y;
-  if (!isBlocked(Math.floor(nx), Math.floor(ny), u.team)) { u.x = nx; u.y = ny; }
+  if (stepFree(u.x, u.y, nx, ny, u.team)) { u.x = nx; u.y = ny; }
 }
 
 // Quem está trabalhando (coletando, construindo, curando) também abre espaço,
@@ -550,7 +556,7 @@ export function repathFreed() {
     const len = lenOf(u.x, u.y, tiles);
     if (!helps(u.x, u.y, ex, ey, len)) continue;
     budget--;
-    const p = findPath(u.x, u.y, { x: Math.floor(ex), y: Math.floor(ey) }, true, false, u.team);
+    const p = findPath(u.x, u.y, { x: Math.floor(ex), y: Math.floor(ey) }, true, false, u.team, false, harmless(u));
     if (p && p.length && lenOf(u.x, u.y, p.map(([px, py]) => [px + 0.5, py + 0.5])) < len - 1) { u.path = p; u.detour = DETOUR_CHECK; }
   }
   for (const m of marches.values()) {

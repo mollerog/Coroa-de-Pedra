@@ -10,22 +10,29 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0d1810">
+<meta name="theme-color" content="#2b1b12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Fonte sem travar o desenho da página (aparece quando chegar) -->
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/skin.css" id="skin">
 <!-- Todos os módulos de uma vez (senão o navegador baixa em cascata, um
      nível de import por vez). Ao criar um arquivo .js novo, inclua aqui. -->
 <link rel="modulepreload" href="js/main.js">
 <link rel="modulepreload" href="js/vigia.js">
 <link rel="modulepreload" href="js/monumento.js">
 <link rel="modulepreload" href="js/conversao.js">
+<link rel="modulepreload" href="js/domesticar.js">
+<link rel="modulepreload" href="js/feras.js">
 <link rel="modulepreload" href="js/pesca.js">
 <link rel="modulepreload" href="js/navio.js">
 <link rel="modulepreload" href="js/transporte.js">
+<link rel="modulepreload" href="js/abrigo.js">
 <link rel="modulepreload" href="js/ia-naval.js">
+<link rel="modulepreload" href="js/ia-ilhas.js">
+<link rel="modulepreload" href="js/ia-reliquias.js">
 <link rel="modulepreload" href="js/fauna.js">
+<link rel="modulepreload" href="js/stats.js">
 <link rel="modulepreload" href="js/tooltip.js">
 <link rel="modulepreload" href="js/audio.js">
 <link rel="modulepreload" href="js/buildings.js">
@@ -39,18 +46,44 @@
 <link rel="modulepreload" href="js/entities.js">
 <link rel="modulepreload" href="js/explorar.js">
 <link rel="modulepreload" href="js/fog.js">
+<link rel="modulepreload" href="js/reliquias.js">
+<link rel="modulepreload" href="js/escolta.js">
+<link rel="modulepreload" href="js/guarda.js">
 <link rel="modulepreload" href="js/input.js">
 <link rel="modulepreload" href="js/map.js">
 <link rel="modulepreload" href="js/movement.js">
+<link rel="modulepreload" href="js/passagem.js">
 <link rel="modulepreload" href="js/pathfinding.js">
+<link rel="modulepreload" href="js/render/build-kit.js">
+<link rel="modulepreload" href="js/render/bridge-art.js">
+<link rel="modulepreload" href="js/render/cliff-art.js">
+<link rel="modulepreload" href="js/render/relief-old.js">
 <link rel="modulepreload" href="js/render/buildings.js">
+<link rel="modulepreload" href="js/render/castle-art.js">
+<link rel="modulepreload" href="js/render/homes-art.js">
+<link rel="modulepreload" href="js/render/works-art.js">
+<link rel="modulepreload" href="js/render/trade-art.js">
+<link rel="modulepreload" href="js/render/army-art.js">
+<link rel="modulepreload" href="js/render/shop-art.js">
+<link rel="modulepreload" href="js/render/tower-art.js">
+<link rel="modulepreload" href="js/render/faith-art.js">
+<link rel="modulepreload" href="js/render/shore-art.js">
+<link rel="modulepreload" href="js/render/pens-art.js">
+<link rel="modulepreload" href="js/render/grand-art.js">
+<link rel="modulepreload" href="js/render/site-art.js">
+<link rel="modulepreload" href="js/render/wall-art.js">
 <link rel="modulepreload" href="js/render/cache.js">
 <link rel="modulepreload" href="js/render/draw.js">
 <link rel="modulepreload" href="js/render/flora.js">
 <link rel="modulepreload" href="js/render/ground.js">
+<link rel="modulepreload" href="js/render/ground-art.js">
+<link rel="modulepreload" href="js/render/ground-old.js">
 <link rel="modulepreload" href="js/render/relief.js">
 <link rel="modulepreload" href="js/relief.js">
 <link rel="modulepreload" href="js/render/icons.js">
+<link rel="modulepreload" href="js/render/icons-art.js">
+<link rel="modulepreload" href="js/render/icons-base.js">
+<link rel="modulepreload" href="js/render/skin.js">
 <link rel="modulepreload" href="js/render/materials.js">
 <link rel="modulepreload" href="js/render/minimap.js">
 <link rel="modulepreload" href="js/render/palette.js">
@@ -58,6 +91,15 @@
 <link rel="modulepreload" href="js/render/shadows.js">
 <link rel="modulepreload" href="js/render/sprites.js">
 <link rel="modulepreload" href="js/render/fauna-art.js">
+<link rel="modulepreload" href="js/render/units-art.js">
+<link rel="modulepreload" href="js/render/ships-art.js">
+<link rel="modulepreload" href="js/render/bandits-art.js">
+<link rel="modulepreload" href="js/render/relic-art.js">
+<link rel="modulepreload" href="js/render/trees-art.js">
+<link rel="modulepreload" href="js/render/res-art.js">
+<link rel="modulepreload" href="js/render/ships-old.js">
+<link rel="modulepreload" href="js/render/shots-art.js">
+<link rel="modulepreload" href="js/render/shots-old.js">
 <link rel="modulepreload" href="js/save.js">
 <link rel="modulepreload" href="js/selection.js">
 <link rel="modulepreload" href="js/showcase.js">
@@ -71,7 +113,7 @@
 <style>
   /* Tela de carregamento: aparece antes de qualquer código, some quando o jogo fica pronto */
   #boot { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-    background: radial-gradient(ellipse at 50% 40%, #1d3a22 0%, #0d1810 70%); color: #f3e3b5; font-family: Georgia, 'Times New Roman', serif; transition: opacity .35s; }
+    background: radial-gradient(ellipse at 50% 40%, #4a2f1c 0%, #1a100a 70%); color: #f3e3b5; font-family: Georgia, 'Times New Roman', serif; transition: opacity .35s; }
   #boot.out { opacity: 0; pointer-events: none; }
   #boot .crown { width: 72px; height: 66px; filter: drop-shadow(0 3px 4px #0009); }
   #boot h2 { margin: 0; font-size: clamp(28px, 7vw, 52px); letter-spacing: .04em; text-shadow: 0 3px 0 #0006; }
@@ -106,6 +148,7 @@
       <button id="btnIdle" title="Aldeões: o que cada um está fazendo">Aldeões <small id="idleCount">0</small></button>
       <button id="btnArmy" title="Selecionar exército">Exército</button>
       <button id="btnHome" title="Ir até o castelo e selecioná-lo (H)">Castelo</button>
+      <button id="btnBell" class="bell" title="Recuar: todos os aldeões vão para a Base, o Posto avançado e a Cidadela (B)">Recuar</button>
       <button id="btnSelect" class="touch-only" title="Selecionar área com o dedo">▢ Área</button>
       <button id="btnAlert" class="alert" hidden title="Levar a câmera até o ataque">⚔ Ir até o ataque</button>
       <button id="btnPop" class="alert pop" hidden title="População cheia: construir uma casa">🏠 Pop. cheia</button>
@@ -122,8 +165,7 @@
       <div id="selRow">
         <div id="selection"></div>
         <div id="selTools">
-          <button id="btnBuilder" hidden title="Encarregado de obras: constrói e conserta sozinho, depois volta ao que fazia">Encarregado</button>
-          <button id="btnHunter" hidden title="Caçador: caça sozinho os bichos pacíficos por perto e traz a carne (não é encarregado de obras ao mesmo tempo)">Caçador</button>
+          <button id="btnJob" hidden title="Profissão: Coletor (padrão), Construtor, Caçador ou Domesticador">Profissão</button>
           <button id="btnGroup" hidden title="Salvar a seleção num grupo (no computador também: Shift+1…9)">Grupo</button>
           <button id="btnRally" hidden title="Ponto de reunião: onde as unidades novas vão se juntar (clique direito no mapa também define)">Reunião</button>
           <button id="btnStop" hidden title="Parar">Parar</button>

@@ -19,9 +19,10 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 | [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md) | Como a IA pensa e a tabela completa das dificuldades |
 | [08-modos-e-controles.md](08-modos-e-controles.md) | Modos de jogo (incluindo os de Debug), tipos de mapa e código do mapa, controles de PC e celular, salvar, app offline |
 | [09-divergencias.md](09-divergencias.md) | Pontos em que o código, os textos do jogo e o README antigo não batem |
-| [10-caca.md](10-caca.md) | Caça (v0.97.0): sete bichos, quais em cada mapa, carcaça, Caçador, opções e Debug |
+| [10-caca.md](10-caca.md) | Caça (v0.104.0): dezessete bichos, quais em cada mapa, carcaça, Caçador, opções e Debug |
 | [11-pendencias-age1.md](11-pendencias-age1.md) | O que o Age of Empires 1 tem e o nosso não: possíveis pendências, sem compromisso |
-| [12-pendencias-age2.md](12-pendencias-age2.md) | O mesmo para o Age of Empires 2, mais os nomes e números que coincidem |
+| [12-reliquias.md](12-reliquias.md) | Relíquias: baús, guardiões, Monge, escolta dos Templários e bônus |
+| [13-pendencias-age2.md](13-pendencias-age2.md) | O mesmo para o Age of Empires 2, mais os nomes e números que coincidem |
 
 ## Convenções
 

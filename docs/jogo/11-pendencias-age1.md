@@ -1,10 +1,12 @@
 # 11 · O que o Age of Empires 1 tem e o nosso não
 
-Lista de consulta, conferida no código da **v0.98.0** em 22/12/2026. São **possibilidades**: nada aqui está aprovado nem na fila. O jogo não pretende ser uma cópia do Age of Empires 1.
+Lista de consulta, conferida no código da **v0.123.0** em 24/12/2026. São **possibilidades**: o que o Gabriel já decidiu está em "Para o futuro" e "Descartado". O jogo não pretende ser uma cópia do Age of Empires 1.
 
 Quando algo entrar no jogo, mova a linha para "Já entrou", com a versão.
 
-## Mudam o jogo
+## Para o futuro
+
+Decidido pelo Gabriel em 23 e 24/12/2026, sem data.
 
 | O que falta | Como é no Age of Empires 1 | No nosso hoje |
 |---|---|---|
@@ -13,32 +15,15 @@ Quando algo entrar no jogo, mova a linha para "Já entrou", com a versão.
 | Editor de cenários | Criar mapas e missões próprias [2] | Só código do mapa e mapas salvos |
 | Mais jogadores | Até 8, em rede [1] | Você contra 1 IA |
 | Aliados e tributo | Aliado, neutro ou inimigo; enviar recurso paga taxa de 25% [2] | Não existe |
-| Vitória por Ruínas ou Artefatos | Vence quem controlar todos os do mapa [2] | Só derrubar a Base |
-| Vitória por pontos ou tempo | Opções da partida [2] | Não existe |
-
-## Menores
-
-| O que falta | Como é no Age of Empires 1 | No nosso hoje |
-|---|---|---|
 | Comércio naval | Barco troca com a Doca de outro jogador; quanto mais longe, mais ouro [2] | Só o Mercado |
-| Segunda Base | Outros Centros da Cidade, com o Centro Governamental [3] | 1 Base; o Posto avançado recebe recursos e treina Aldeão |
-| 2 prédios para avançar de era | Exige 2 prédios diferentes da era atual [2] | Só o custo |
-| Alcance mínimo do cerco | A catapulta não acerta quem está colado nela [4] | Atira a qualquer distância |
-| Armadura por tipo de tropa | Pesquisas separadas para infantaria, arqueiro e cavalaria, mais escudos [3] | Uma Cota de malha para todos |
-
-## Já encaminhado
-
-Conta como resolvido nesta lista, mas **ainda não está no jogo publicado** (22/12/2026). Ao publicar, mova para "Já entrou".
-
-| O que | Como vai ser |
-|---|---|
-| Elefante de guerra | Aldeão domestica o elefante selvagem, que vai para um cercado e vira tropa |
-| Infantaria e arqueiro que evoluem | Pesquisa transforma a tropa na versão seguinte |
 
 ## Descartado
 
 - **Infantaria de falange e carro de guerra:** das três tropas conversadas, só o elefante vai ser feito (22/12/2026).
 - **Vitória por Maravilha:** o Gabriel não quis (21/12/2026). A ideia virou os 3 Monumentos, que dão bônus.
+- **Vitória por Ruínas ou Artefatos, por pontos ou por tempo:** a vitória segue sendo só derrubar a Base (24/12/2026). As relíquias dão bônus.
+- **Segunda Base:** o Posto avançado, que recebe recursos e treina Aldeão, já faz esse papel (24/12/2026).
+- **2 prédios para avançar de era** e **armadura por tipo de tropa** (24/12/2026).
 
 ## Já entrou
 
@@ -52,6 +37,10 @@ Conta como resolvido nesta lista, mas **ainda não está no jogo publicado** (22
 | Navios de guerra | v0.91.0 e v0.95.0 |
 | Caça | v0.94.0 e v0.97.0 |
 | Transporte e mapa de Ilhas | v0.96.0 |
+| Infantaria e arqueiro que evoluem | v0.100.0 |
+| Elefante de guerra (domesticado) | v0.103.0 |
+| Relíquias (com bônus, não vitória) | v0.117.0 |
+| Alcance mínimo do cerco | v0.118.0 |
 
 ## Fontes
 

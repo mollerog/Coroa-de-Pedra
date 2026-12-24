@@ -1,11 +1,13 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, HP_TECH, SHIPS, BASE_GAP, OUTPOST } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS } from './config.js';
+import { nearGuarded } from './reliquias.js';
 import { isWall, isRamp } from './relief.js';
+import { sealsWay, withExit } from './passagem.js';
 import { isMonument, announceMonument } from './monumento.js';
-import { G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, shipStats, everyone } from './state.js';
-import { addBuilding, addUnit, kill } from './entities.js';
+import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, monBonus, maxHpFor, tileIndex, inBounds, isBlocked, canAfford, pay, resourcesOf, mineAt, sawAt, cityOn, studySpeed, turbo, cheat, TEAM_NAME, aiTeam, shipStats, troopStats, everyone } from './state.js';
+import { addBuilding, addUnit, kill, fitTroops } from './entities.js';
 import { updateBuildingDefense } from './combat.js';
 import { startBuild, startGather, busyBuilding, queueBuild, applyTiers } from './units.js';
 import { moveUnits } from './movement.js';
@@ -15,18 +17,23 @@ import { redrawMinimapBase } from './render/minimap.js';
 import { hint } from './dicas.js';
 import { dockProblem, launchTile } from './pesca.js';
 import { upgradeShips } from './navio.js';
+import { penFree, spendMount, updateFold } from './domesticar.js';
 
-export const popUsed = (team = 0) => everyone().filter(u => u.team === team).length;
+export const popOf = type => UNITS[type].pop ?? 1;   // vagas que a unidade ocupa (domesticado 0, Elefante de guerra 3)
+export const popUsed = (team = 0) => everyone().reduce((n, u) => u.team === team ? n + popOf(u.type) : n, 0);
+// A próxima unidade da fila não cabe na população?
+export const popBlocked = b => !!b.queue.length && popUsed(b.team) + popOf(b.queue[0]) > popCap(b.team);
 export const popCap = (team = 0) => cheat('pop', team) ? MAX_POP : Math.min(MAX_POP,
   G.buildings.reduce((sum, b) => sum + (b.team === team && b.progress >= 1 ? DEF[b.type].pop || 0 : 0), 0));
 
 // Uma casa livre ao redor da construção (para nascer unidade)
 export function spawnTileNear(b) {
-  const spots = [];
+  let spots = [];
   for (let r = 1; r < 5 && !spots.length; r++)
     for (let y = b.y - r; y < b.y + b.size + r; y++)
       for (let x = b.x - r; x < b.x + b.size + r; x++)
         if (inBounds(x, y) && !G.blocked[tileIndex(x, y)]) spots.push([x, y]);
+  if (G.lane) spots = withExit(spots);
   // Prefere a frente (lado de baixo na tela)
   spots.sort((a, c) => (c[0] + c[1]) - (a[0] + a[1]));
   return spots.length ? spots[Math.floor(Math.random() * Math.min(4, spots.length))] : [b.x, b.y + b.size];
@@ -38,6 +45,7 @@ export function updateBuilding(b, dt) {
   updateBuildingDefense(b, dt);
   if (b.research) updateResearch(b, dt);
   if (DEF[b.type].aura) updateAura(b, dt);
+  if (b.type === 'fold') updateFold(b, dt);
   // Avançando de era: o castelo não treina nada até terminar
   if (b.advancing) { updateAge(b, dt); return; }
   if (b.cityResearch) { updateCity(b, dt); if (DEF[b.type].base) return; }   // só a Base para de treinar; os outros prédios treinam junto
@@ -45,8 +53,8 @@ export function updateBuilding(b, dt) {
   // Fila de treino
   if (!b.queue.length) return;
   const unit = UNITS[b.queue[0]];
-  if (popUsed(b.team) >= popCap(b.team)) {
-    if (!b.popWarned && b.team === 0) toast('Limite de população: construa Casas');
+  if (popBlocked(b)) {
+    if (!b.popWarned && b.team === 0) toast(popOf(b.queue[0]) > 1 ? `Limite de população: ${unit.name} ocupa ${popOf(b.queue[0])} vagas. Construa Casas` : 'Limite de população: construa Casas');
     b.popWarned = true;
     return;
   }
@@ -61,6 +69,7 @@ export function updateBuilding(b, dt) {
   }
   b.queueTime = 0; b.popWarned = false; b.wetWarned = false;
   const type = b.queue.shift();
+  if (UNITS[type].mount) spendMount(b, UNITS[type].mount);   // o domesticado sai do Cercado como tropa
   const [x, y] = wet || spawnTileNear(b);
   const u = addUnit(type, x + 0.5, y + 0.5, b.team);
   if (b.rally && !boat) sendToRally(u, b.rally);
@@ -68,7 +77,7 @@ export function updateBuilding(b, dt) {
   // Primeira vez que você treina cada tropa: explica contra quem ela é forte
   if (b.team === 0 && UNITS[type].strong && !(G.seen ||= {})[type]) {
     G.seen[type] = true;
-    toast(`${UNITS[type].name}: ${UNITS[type].strong}`);
+    toast(`${nameOf(u)}: ${UNITS[type].strong}`);
   }
 }
 
@@ -101,7 +110,7 @@ export const nextAge = team => AGES[ageOf(team)] || null;   // AGES[1] = Era II
 // Dados da Base (nome, vida, flechas) na era atual do time
 export const baseInfo = team => AGES[ageOf(team) - 1].base;
 // Nome para mostrar: a Base usa o nome da era (Acampamento, Vila...)
-export const nameOf = e => DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type].ship ? shipStats(e.team, e.type).name : DEF[e.type].name;
+export const nameOf = e => DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type].ship ? shipStats(e.team, e.type).name : troopStats(e.team, e.type)?.name || DEF[e.type].name;
 
 export function startAge(b) {
   const next = nextAge(b.team);
@@ -130,7 +139,7 @@ function updateAge(b, dt) {
   // A Base cresce: mais vida (a vida perdida continua perdida) e flechas melhores
   const grow = next.base.hp - b.maxHp;
   b.maxHp = next.base.hp; b.hp += grow;
-  G.effects.push({ kind: 'dust', x: b.x + b.size / 2, y: b.y + b.size / 2, t: 0, duration: 1 });
+  G.effects.push({ kind: 'dust', x: b.x + b.size / 2, y: b.y + b.size / 2, s: 2, t: 0, duration: 1 });
   if (G.spectate) toast(`${TEAM_NAME[b.team]} chegou à ${next.name}`, 0, true);
   else if (b.team === 0) { toast(`${next.name}! Sua base virou ${next.base.name}. Liberado: ${next.unlocks}`, 1); sfx('age'); refreshActions(); }
   else toast(`O inimigo chegou à ${next.name}`);
@@ -304,6 +313,7 @@ function masonryHp(team) {
 export function queueUnit(b, type) {
   if (b.queue.length >= 5 || !canAfford(UNITS[type].cost, b.team) || eliteFull(b.team, type)) return false;
   if (UNITS[type].age && ageOf(b.team) < UNITS[type].age) return false;   // ainda não tem a era
+  if (UNITS[type].mount && penFree(b, UNITS[type].mount) < 1) return false;   // 1 domesticado guardado por treino
   pay(UNITS[type].cost, b.team);
   b.queue.push(type);
   return true;
@@ -317,11 +327,13 @@ export const unitCap = (team, type) => UNITS[type].cap ?? (UNITS[type].elite ? e
 export const eliteFull = (team, type) => !!unitCap(team, type) && eliteCount(team, type) >= unitCap(team, type);
 export const eliteText = type => `Limite de ${unitCap(0, type)} ${UNITS[type].name} vivos (conta a fila)`;
 
+export const mountText = type => `Guarde aqui 1 ${UNITS[UNITS[type].mount].name.toLowerCase()} para treinar (1 por treino)`;
 // Botão de treinar do jogador (com avisos)
 export function trainUnit(b, type) {
   const locked = ageLock(0, UNITS[type].age);
   if (locked) { toast(locked); return; }
   if (eliteFull(0, type)) { toast(eliteText(type)); return; }
+  if (UNITS[type].mount && penFree(b, UNITS[type].mount) < 1) { toast(mountText(type)); return; }
   if (b.queue.length >= 5) { toast('Fila cheia (máximo 5)'); return; }
   if (!queueUnit(b, type)) { toast(missingText(UNITS[type].cost) || 'Recursos insuficientes'); hint('short', `Falta recurso: ${missingText(UNITS[type].cost) || 'veja os números no alto'}. Ponha mais aldeões coletando o que falta.`); }
 }
@@ -352,6 +364,7 @@ export function placeProblem(type, x, y, team = 0, skipReq = false) {
   }
   if (nearEnemyBase(team, x, y, s)) return baseGapText;
   if (nearOwnBase(type, team, x, y, s)) return ownGapText;
+  if (nearGuarded(team, x, y, s)) return `perto demais de um baú guardado (mínimo ${RELICS.noBuild} casas)`;
   // Mina: só em cima de uma jazida de ouro ou de pedra sem mina
   if (DEF[type].onOre) {
     const o = G.objectAt[tileIndex(x, y)];
@@ -370,16 +383,20 @@ export function placeProblem(type, x, y, team = 0, skipReq = false) {
   }
   for (let j = y; j < y + s; j++) for (let i = x; i < x + s; i++) {
     const o = G.objectAt[tileIndex(i, j)];
+    if (o && o.kind === 'c') return 'tem um baú no caminho';
     if (o && o.kind === 'r') return o.type === 'tree' ? 'tem árvore no caminho' : 'tem recurso no caminho';
     if (o) return 'tem construção no caminho';
     if (G.tile[tileIndex(i, j)] === 1) return 'tem água no caminho';
     if (G.tile[tileIndex(i, j)] === 4 && !DEF[type].wall && !DEF[type].gate) return 'a ponte só aceita muralha e portão';
+    if (G.lane && !DEF[type].wall && (G.lane[tileIndex(i, j)] === 2 || (G.lane[tileIndex(i, j)] && aiTeam(team)))) return 'a passagem da mata só aceita muralha e portão';
     if (isWall(G.rel[tileIndex(i, j)])) return 'paredão: não dá para construir';
     if (isRamp(G.rel[tileIndex(i, j)]) && !DEF[type].wall && !DEF[type].gate) return 'a rampa só aceita muralha e portão';
     if (G.blocked[tileIndex(i, j)]) return 'terreno ocupado';
   }
   if (DEF[type].dock) { const dp = dockProblem(x, y, s); if (dp) return dp; }
-  return unitProblem(type, x, y, team);
+  const up = unitProblem(type, x, y, team);
+  if (up || !G.lane || !aiTeam(team) || DEF[type].walkable) return up;
+  return sealsWay(x, y, s, team) ? 'fecharia a própria saída' : '';
 }
 const baseGapText = `perto demais da Base inimiga (mínimo ${BASE_GAP} casas)`;
 const ownGapText = `perto demais da sua Base: o Posto avançado fica a pelo menos ${OUTPOST.minOwnBase} casas dela`;
@@ -461,7 +478,7 @@ function exitTiles(x, y, s, team) {
 }
 
 // Portão largo: a casa clicada é o meio; as vizinhas vão no eixo em que a
-// muralha corre (se correr nos dois, vale o giro: R / Girar)
+// muralha corre, também na diagonal (se correr em mais de um, vale o giro: R / Girar)
 const wallOk = (type, x, y) => {
   if (!inBounds(x, y)) return false;
   const o = G.objectAt[tileIndex(x, y)];
@@ -469,11 +486,18 @@ const wallOk = (type, x, y) => {
 };
 export function wideTiles(type, x, y) {
   if (!wallOk(type, x, y)) return null;
-  const ax = wallOk(type, x - 1, y) && wallOk(type, x + 1, y), ay = wallOk(type, x, y - 1) && wallOk(type, x, y + 1);
-  if (ax && (!ay || !G.wallDir)) return [[x - 1, y], [x, y], [x + 1, y]];
-  if (ay) return [[x, y - 1], [x, y], [x, y + 1]];
-  return null;
+  const L = linksAt(x, y, isWallOf(0));
+  const runs = WALL_AXES.filter((ax, i) => {
+    const [dx, dy] = WALL_STEP[ax];
+    return L[2 * i] && L[2 * i + 1] && wallOk(type, x - dx, y - dy) && wallOk(type, x + dx, y + dy);
+  });
+  if (!runs.length) return null;
+  const [dx, dy] = WALL_STEP[wideAxis(runs)];
+  return [[x - dx, y - dy], [x, y], [x + dx, y + dy]];
 }
+const wideAxis = runs => runs.includes(WALL_AXES[G.wallDir || 0]) ? WALL_AXES[G.wallDir || 0] : runs[0];
+// Eixo das 3 casas que wideTiles devolveu
+export const axisOf = ([[x0, y0], [x1, y1]]) => WALL_AXES.find(ax => WALL_STEP[ax][0] === x1 - x0 && WALL_STEP[ax][1] === y1 - y0);
 
 // Limite por jogador (Mercado 1, Mina profunda 2); conta as obras também
 // Grupo (Monumentos): os tipos do mesmo grupo dividem o limite, e a fundação já conta
@@ -525,7 +549,7 @@ export function placeBuilding(wx, wy) {
 // As 3 peças: tipo normal de portão, marcadas com o grupo (wg = id do meio),
 // a posição (wi = -1, 0, 1), o eixo (wax) e o meio (wcx, wcy)
 function placeWide(type, x, y) {
-  const tiles = wideTiles(type, x, y), ax = tiles[0][1] === y ? 'x' : 'y';
+  const tiles = wideTiles(type, x, y), ax = axisOf(tiles);
   const made = tiles.map(([tx, ty]) => {
     const under = G.objectAt[tileIndex(tx, ty)];
     kill(under);
@@ -533,7 +557,7 @@ function placeWide(type, x, y) {
     b.under = underOf(under);   // cancelar a obra devolve a peça
     return b;
   });
-  made.forEach((b, i) => Object.assign(b, { wg: made[1].id, wi: i - 1, wax: ax, wcx: x, wcy: y, dir: ax === 'x' ? 0 : 1 }));
+  made.forEach((b, i) => Object.assign(b, { wg: made[1].id, wi: i - 1, wax: ax, wcx: x, wcy: y, dir: WALL_AXES.indexOf(ax) }));
   toast(null);
   assignBuilders(G.selection.filter(e => e.type === 'villager'), u => {
     let best = made[1], bestD = 1e9;
@@ -579,16 +603,18 @@ const isTouchDevice = () => matchMedia('(pointer: coarse)').matches;
 // Paliçada e muralha de pedra: 1º clique/toque marca o começo, o 2º o fim.
 export const isLine = type => !!(type && DEF[type].wall);
 
-// Casas de (x0,y0) até (x1,y1) em "escada" (sem diagonal: a muralha fica
-// sem frestas e o desenho, contínuo). No máximo MAX_WALL_LINE peças.
-export function lineTiles(x0, y0, x1, y1) {
+// Casas de (x0,y0) até (x1,y1): um trecho reto e um na diagonal, com uma quina só.
+// `diagFirst` (R / Girar) põe a diagonal no começo. Duas peças que se tocam só pela
+// ponta não deixam ninguém passar (pathfinding e stepFree). No máximo MAX_WALL_LINE peças.
+export function lineTiles(x0, y0, x1, y1, diagFirst = false) {
   const tiles = [[x0, y0]];
   let x = x0, y = y0;
   const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0);
-  while ((x !== x1 || y !== y1) && tiles.length < MAX_WALL_LINE) {
-    // anda no eixo que está mais "atrasado" em relação à reta
-    const ex = dx ? Math.abs(x + sx - x0) / dx : 2, ey = dy ? Math.abs(y + sy - y0) / dy : 2;
-    if (x !== x1 && (y === y1 || ex <= ey)) x += sx; else y += sy;
+  const diag = Math.min(dx, dy), n = Math.max(dx, dy), straight = n - diag;
+  for (let i = 0; i < n && tiles.length < MAX_WALL_LINE; i++) {
+    const slant = diagFirst ? i < diag : i >= straight;
+    if (slant || dx > dy) x += sx;
+    if (slant || dy > dx) y += sy;
     tiles.push([x, y]);
   }
   return tiles;
@@ -601,13 +627,13 @@ export const canMirror = type => !!type && !isLine(type) && !DEF[type].gate && !
 export const canRotate = type => !!type && (isLine(type) || !!DEF[type].gate || canMirror(type));
 export function rotateWall() {
   if (canMirror(G.placing)) G.flip = G.flip ? 0 : 1;
-  else G.wallDir = G.wallDir ? 0 : 1;
+  else G.wallDir = ((G.wallDir || 0) + 1) % 4;   // peça solta: 4 direções; linha: troca a quina de lado
 }
 
 export function plannedLine(wx, wy) {
   const [ex, ey] = [Math.floor(wx), Math.floor(wy)];
   const [sx, sy] = G.lineStart || [ex, ey];
-  return lineTiles(sx, sy, ex, ey);
+  return lineTiles(sx, sy, ex, ey, !!((G.wallDir || 0) % 2));
 }
 
 // Resumo da linha: quantas peças dá para pôr e quanto custa
@@ -744,10 +770,9 @@ function updateCity(b, dt) {
   if (r.tech === 'stonewalls') { stoneWalls(b.team); G.wallRise[b.team] = 0; }
   if (r.tech === 'stockade') masonryHp(b.team);   // +40% de vida também nos postos que já existem
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
-  // Lança longa / Barda: a vida extra vale também para quem já existe
   if (r.tech === 'elitearmor') for (const u of everyone()) if (u.team === b.team && DEF[u.type].elite) { const v = Math.round(DEF[u.type].hp * ELITE.hp); u.maxHp += v; u.hp += v; }   // Couraça: vale também para as que já existem
   for (const [type, s] of Object.entries(SHIPS)) if (s.techs.includes(r.tech)) upgradeShips(b.team, type, s.tiers[s.techs.indexOf(r.tech)].hp);
-  if (HP_TECH[r.tech]) { const [type, v] = HP_TECH[r.tech]; for (const u of everyone()) if (u.team === b.team && u.type === type) { u.maxHp += v; u.hp += v; } }
+  if (Object.values(TROOPS).some(t => t.techs.includes(r.tech))) fitTroops(b.team);   // evolução: vale também para quem já existe
   startNext(b);
   if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }
 }

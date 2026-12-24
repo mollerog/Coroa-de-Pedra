@@ -18,16 +18,31 @@
 | Lanceiro a cavalo (`lancer`) | Estábulo | IV | 70 comida + 60 ouro | 22 | 100 | 2,4 | 6 (+18 na carga) | 1 | 1,3 | 7 | — |
 | Campeão (`champion`) | Cidadela | IV | 140 comida + 160 ouro | 35 | 220 | 1,65 | 13 | 1 | 1,0 | 7 | +6 vs Arqueiro, Besteiro e Arcabuzeiro |
 | Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro e Arqueiro a cavalo |
+| Elefante de guerra (`warelephant`) | Cercado | IV | 200 comida + 100 ouro + 1 domesticado | 35 | 340 | 1,2 | 14 | 1 | 1,8 | 7 | pisão: metade do dano a até 1 casa do alvo |
+| Elefante domesticado (`tameelephant`) | (domesticar) | III | — | — | 300 | 1,1 | 0 | — | — | 5 | — |
+| Camelo de guerra (`warcamel`) | Cercado (só no Deserto) | III | 60 comida + 40 ouro + 1 camelo domesticado | 18 | 75 | 2,25 | 3 | 1 | 1,1 | 7 | +14 vs montado |
+| Camelo domesticado (`tamecamel`) | (domesticar) | III | — | — | 75 | 1,5 | 0 | — | — | 5 | — |
+| Carro de bois (`oxcart`) | Cercado (só na Planície) | III | 75 madeira + 1 búfalo domesticado | 18 | 160 | 1,1 | 0 | — | — | 6 | — |
+| Búfalo domesticado (`tamebuffalo`) | (domesticar) | III | — | — | 120 | 1,2 | 0 | — | — | 5 | — |
+| Ovelha domesticada (`tamesheep`) | (domesticar) | II | — | — | 22 | 1,3 | 0 | — | — | 4 | — |
+| Cabra domesticada (`tamegoat`) | (domesticar) | II | — | — | 24 | 1,3 | 0 | — | — | 4 | — |
+| Urso de guerra (`warbear`) | Casa das Feras | IV | 160 comida + 80 ouro + 1 urso domado | 28 | 340 | 1,35 | 10 | 1 | 1,5 | 7 | aguenta muito |
+| Leão de guerra (`warlion`) | Casa das Feras | IV | 160 comida + 100 ouro + 1 leão domado | 28 | 190 | 2,1 | 13 | 1 | 1,2 | 7 | ruge |
+| Tigre de guerra (`wartiger`) | Casa das Feras | IV | 140 comida + 110 ouro + 1 tigre domado | 28 | 150 | 2,1 | 13 | 1 | 1,0 | 7 | invisível até 4 casas; bote de +30 |
+| Pantera de guerra (`warpanther`) | Casa das Feras | IV | 140 comida + 90 ouro + 1 pantera domada | 28 | 120 | 2,5 | 10 | 1 | 0,9 | 8 | invisível até 2,5 casas; +8 vs atiradores, Monge e Sacerdote, +6 vs Aldeão |
+| Feras domadas (`tamebear`, `tamelion`, `tametiger`, `tamepanther`) | (domar) | IV | — | — | como a selvagem | — | 0 | — | — | — | — |
 | Galé (`galley`) | Doca | II | 130 madeira | 20 | 110 | 2,2 | 8 | 5 | 1,8 | 8 | — |
 | Catapulta naval (`siegeship`) | Doca | IV | 220 madeira + 120 ouro | 36 | 150 | 1,5 | 10 (+90 em prédio) | 7 | 4,5 | 8 | área 1,2 casa (metade do dano) |
 | Transporte (`transport`) | Doca | III | 150 madeira | 25 | 140 | 2,0 | 0 | — | — | 7 | leva 10 (20 e 30 com pesquisa) |
 | Barco de pesca (`fishboat`) | Doca | II | 60 madeira | 12 | 60 | 2,0 | 0 | — | — | 7 | — |
 | Monge (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
+| Guarda (`warden`) | Base | II | 50 comida + 40 madeira | 14 | 70 | 1,7 | 5 (+3 perto de aldeão seu) | 1 | 1,2 | 6,5 | leva 25% menos dano perto de aldeão seu |
+| Templário (`templar`) | Capela | III | 60 comida + 40 ouro | 16 | 95 | 1,5 | 6 (+7 em guardião de relíquia) | 1 | 1,2 | 6,5 | leva 25% menos dano a até 8 casas de uma Capela sua com relíquia |
 | Sacerdote (`priest`) | Templo | IV | 70 comida + 130 ouro | 30 | 40 | 1,4 | 0 (cura 2/s) | 7 (conversão) | — | 8 | — |
 | Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
 | Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |
 
-Todas ocupam **1 de população**.
+Todas ocupam **1 de população**, menos o Elefante de guerra (**3**), as feras de guerra (**2**) e o domesticado (**0**).
 
 ## O triângulo e os contras
 
@@ -38,10 +53,39 @@ Todas ocupam **1 de população**.
 - Tropa **corpo a corpo** tira **+12** de dano em máquinas de cerco.
 - O texto curto que o jogo mostra na primeira vez que você treina cada tropa vem do campo `strong` de cada unidade.
 
+## Tropas que evoluem
+
+A pesquisa é feita no prédio que treina a tropa e vale para o time todo, inclusive para quem já está no mapa (ganha a vida a mais; o dano levado continua). Muda o nome, a vida, o ataque ou o alcance; preço, velocidade, recarga e bônus não mudam. Os números somam com o Ferreiro. Tabela no código: `TROOPS` (`js/config.js`); nível do time: `troopTier`/`troopStats` (`js/state.js`).
+
+| Tropa | Nível | Era | Vida | Ataque | Alcance |
+|---|---|---|---|---|---|
+| Lanceiro | (início) | II | 70 | 6 | 1 |
+| | Piqueiro (`longspear`) | III | 85 | 6 | 1 |
+| | Alabardeiro (`halberd`) | IV | 100 | 7 | 1 |
+| Arqueiro | (início) | II | 35 | 6 | 5 |
+| | Arqueiro veterano (`veteran`) | III | 45 | 6 | 5 |
+| | Arqueiro longo (`longbow`) | IV | 45 | 6 | 6 |
+| Espadachim | (início) | III | 80 | 8 | 1 |
+| | Espadachim pesado (`heavysword`) | IV | 100 | 10 | 1 |
+| Besteiro | (início) | III | 45 | 11 | 5 |
+| | Besteiro pesado (`heavycrossbow`) | IV | 60 | 14 | 5 |
+| Cavaleiro | (início) | III | 90 | 7 | 1 |
+| | Cavaleiro pesado (`barding`) | IV | 125 | 8 | 1 |
+| Elefante de guerra | (início) | IV | 340 | 14 | 1 |
+| | Elefante encouraçado (`elearmor`) | IV | 425 | 14 | 1 |
+| | Elefante real (`tusks`) | V | 425 | 18 | 1 |
+
+Tropa convertida pelo Sacerdote passa ao nível do novo dono, com a mesma % de vida. Não evoluem: Arcabuzeiro, Arqueiro a cavalo, Lanceiro a cavalo e as elites.
+
 ## Uma por uma
 
 ### Aldeão
-Coleta, constrói, conserta. Pode atacar (dano 3), mas não recebe nenhuma pesquisa de combate e não tem armadura. Fica mais rápido com Carrinho de mão (+10%) e Carroça (+10% de novo). Pode virar **encarregado de obras**.
+- Nascem alternando aparência masculina e feminina (só visual; mesmos números).
+Coleta, constrói, conserta. Pode atacar (dano 3), mas não recebe nenhuma pesquisa de combate e não tem armadura. Fica mais rápido com Carrinho de mão (+10%) e Carroça (+10% de novo). Tem uma profissão: **Coletor** (padrão), **Construtor** ou **Caçador**.
+
+### Guarda
+
+Escolta aldeões. Regras em [01-mecanicas.md](01-mecanicas.md) (Escolta de aldeões). Longe deles perde para o Lanceiro em número igual. A IA não usa.
 
 ### Explorador
 Cavaleiro leve: o mais rápido do jogo (2,7) e a maior visão (12). Os dois lados começam com 1. Quase não luta. **Não conta como montado** (não leva o bônus contra montados e não ganha Ferraduras). O do Vermelho nunca luta e foge; o seu luta se mandado (ver [06-azul-e-vermelho.md](06-azul-e-vermelho.md)).
@@ -49,16 +93,16 @@ Cavaleiro leve: o mais rápido do jogo (2,7) e a maior visão (12). Os dois lado
 **Explorar sozinho (v0.60.0, `js/explorar.js`; botão **Explorar** ou tecla **X**, só com a névoa ligada):** revela o mapa aos poucos, em anéis a partir da sua Base (16 casas, +8 a cada anel acabado), indo ao ponto não visto mais perto (grade de 6 casas, 4 s parado em cada). Nunca escolhe destino a menos de 15 casas de prédio inimigo conhecido (Torre/Balista: alcance + 8) nem perto de tropa vista ou de onde foi atacado. Tropa inimiga a ≤ 9 casas: cancela o passo e volta à Base; a ≤ 6 casas ou ao levar dano: volta à Base, espera 45 s e retoma, com o lugar proibido por 3 min; atacado 2 vezes em 5 min: desliga. Qualquer ordem sua desliga; nesse modo ele não ataca. Ao acabar o que dá para explorar, volta e avisa.
 
 ### Lanceiro (`soldier`)
-Infantaria barata contra montados (+14). Lança longa dá +15 de vida (também para os que já existem).
+Infantaria barata contra montados (+14). Evolui para Piqueiro e Alabardeiro.
 
 ### Arqueiro
-Tiro a 5 casas, forte contra Lanceiro. Arco longo: +1 de alcance.
+Tiro a 5 casas, forte contra Lanceiro. Evolui para Arqueiro veterano e Arqueiro longo.
 
 ### Arcabuzeiro
 Elite da Era V: tiro fortíssimo (17) e lento (2,8 s), +6 contra montados.
 
 ### Cavaleiro
-Rápido e resistente, forte contra arqueiros. Barda dá +20 de vida (só ao Cavaleiro). Ferraduras: +15% de velocidade.
+Rápido e resistente, forte contra arqueiros. Evolui para Cavaleiro pesado. Ferraduras: +15% de velocidade.
 
 ### Arqueiro a cavalo
 Atira a 4 casas e **recua** de quem luta de perto enquanto recarrega. Forte contra Lanceiro e infantaria lenta; fraco contra Arqueiro, Cavaleiro e Catapulta.
@@ -118,11 +162,31 @@ Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais
 ### Sacerdote
 Não luta. Converte sozinho uma unidade inimiga por vez para o seu time, da classe que você escolher (ver Conversão em 01) e cura 2 de vida por segundo. **No máximo 2 vivos por time**, contando a fila.
 
+### Animais domesticados
+Só andam e obedecem: não lutam, não são convertidos e podem ser mortos. Selecione e clique na construção: elefante, camelo e búfalo vão no Cercado; ovelha e cabra, no Aprisco. Ver Domesticar em 10.
+
+### Elefante de guerra
+Lento e forte contra grupos: o pisão fere quem está em volta do alvo. Conta como **montado**, então Lanceiro (e Arcabuzeiro, Balista) tem bônus contra ele. No Transporte ocupa 3 lugares, como uma máquina de cerco. Lutas simuladas com o mesmo gasto (1500 de cada lado, campo aberto, Ferreiro 2, 10 lutas): vence Espadachim, Arqueiro, Besteiro, Cavaleiro, Lanceiro a cavalo e Campeão 10 em 10; perde para Lanceiro e Arqueiro a cavalo 10 em 10, mesmo no nível máximo. A conta não inclui o trabalho de domesticar.
+
+### Feras de guerra
+Máximo de **2 de cada** por jogador, contando domadas soltas, guardadas, em tropa e em doma. Não são montadas (o bônus do Lanceiro não vale) nem podem ser convertidas. Código em `js/feras.js`.
+- **Urso:** aguenta dano na frente. Só perde para o Lanceiro (ganhou 2 em 8); com o Espadachim é parelho (6 em 8).
+- **Leão:** na luta, com montado inimigo a até 5 casas, ruge (a cada 20 s): eles causam 35% menos dano por 8 s. Perde para Lanceiro e Espadachim.
+- **Tigre:** o inimigo só o vê a 4 casas (ou depois de bater ou apanhar, por 4 s). O primeiro golpe ao sair do esconderijo dá +30. Perde para infantaria e Elefante de guerra.
+- **Pantera:** o inimigo só a vê a 2,5 casas. Caça atirador, Monge, Sacerdote e aldeão. Perde para todo o resto que luta de perto.
+- Lutas simuladas: 4 feras contra o mesmo gasto (sem contar a comida da doma), Era IV, Ferreiro 2, 8 lutas por par.
+
+### Camelo de guerra
+Caçador de cavalaria. Também é **montado**, então Lanceiro, Besteiro, Arcabuzeiro e Balista têm bônus contra ele. Lutas simuladas com o mesmo gasto (1200 de cada lado, campo aberto, Eras III, IV e V com Ferreiro 1, 2 e 3, 8 lutas cada): vence Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Cavaleiro real e Arcabuzeiro 8 em 8; perde para Lanceiro, Espadachim, Arqueiro e Besteiro 8 em 8. A conta não inclui o trabalho de domesticar.
+
+### Carro de bois
+Ponto de entrega que anda: os aldeões entregam nele qualquer recurso, como num Depósito, se for o ponto mais perto. Mande-o para o lado da mata ou da mina; se ele andar, quem está levando carga vai atrás. Não luta, pode ser morto, ocupa 1 de população e 3 lugares no Transporte. Medido: 8 aldeões na mata longe da Base juntaram 330 de madeira em 3 min sem nada por perto, 1210 com o carro ao lado e 1210 com um Depósito.
+
 ### Catapulta
-Destrói prédios (+55) e acerta grupos (metade do dano a até 1,2 casa do alvo). Indefesa de perto. Contrapeso: alcance 7 → 8. A sua, parada, só atira no que está ao alcance, prédio primeiro.
+Destrói prédios (+55) e acerta grupos (metade do dano a até 1,2 casa do alvo). Indefesa de perto: não atira em tropa a menos de 3 casas e trava com soldado inimigo encostado. Contrapeso: alcance 7 → 8. A sua, parada, só atira no que está ao alcance, prédio primeiro.
 
 ### Bombarda
-Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de perto.
+Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de perto (mesma regra da Catapulta).
 
 ## Quais pesquisas valem para cada unidade
 
@@ -130,12 +194,13 @@ Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de per
 |---|---|---|---|---|
 | Aldeão | — | — | — | Carrinho de mão, Carroça (velocidade e carga) |
 | Explorador | ✔ (é corpo a corpo) | — | ✔ | — |
-| Lanceiro | ✔ | — | ✔ | Lança longa (+15 vida), Treino de recrutas |
-| Espadachim | ✔ | — | ✔ | Treino de recrutas |
-| Arqueiro | — | ✔ | ✔ | Arco longo (+1 alcance) |
-| Besteiro | — | ✔ | ✔ | — |
+| Lanceiro | ✔ | — | ✔ | Evolução (Piqueiro, Alabardeiro), Treino de recrutas |
+| Guarda | ✔ | — | ✔ | — |
+| Espadachim | ✔ | — | ✔ | Evolução (Espadachim pesado), Treino de recrutas |
+| Arqueiro | — | ✔ | ✔ | Evolução (Arqueiro veterano, Arqueiro longo) |
+| Besteiro | — | ✔ | ✔ | Evolução (Besteiro pesado) |
 | Arcabuzeiro | — | ✔ | ✔ | — |
-| Cavaleiro | ✔ | — | ✔ | Ferraduras (+15% vel.), Barda (+20 vida) |
+| Cavaleiro | ✔ | — | ✔ | Ferraduras (+15% vel.), evolução (Cavaleiro pesado) |
 | Arqueiro a cavalo | — | ✔ | ✔ | Ferraduras |
 | Lanceiro a cavalo | ✔ | — | ✔ | Ferraduras |
 | Campeão | ✔ | — | ✔ | Couraça de elite (+25% vida), Lâminas de elite (+20% dano) |
@@ -149,4 +214,4 @@ A regra no código é: Forja vale para todo corpo a corpo que não é aldeão ne
 
 ## Aparência por era
 
-A túnica fica na cor do time; a partir da Era III, as mangas também. A ferramenta do aldeão segue o que ele está fazendo (machado, picareta etc.) e muda com Machado duplo, Serra de arco e Mineração. A proteção dos militares muda com a era: couro → malha → placa → friso dourado. Pesquisas visíveis: Lança longa (lança maior e flâmula), Arco longo (arco maior), Barda (placas no cavalo), Contrapeso (caixa na catapulta).
+A túnica fica na cor do time; a partir da Era III, as mangas também. A ferramenta do aldeão segue o que ele está fazendo (machado, picareta etc.) e muda com Machado duplo, Serra de arco e Mineração. A proteção dos militares muda com a era: couro → malha → placa → friso dourado. Pesquisas visíveis: Piqueiro (lança maior e flâmula), Arqueiro longo (arco maior), Cavaleiro pesado (placas no cavalo), Contrapeso (caixa na catapulta).

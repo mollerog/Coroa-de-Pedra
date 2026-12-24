@@ -8,15 +8,17 @@
 import { initIntel } from './intel.js';
 import { packMemory, unpackMemory, seedMemory } from './fog.js';
 import { addStoneToOldMap } from './map.js';
-import { MAP_SIZE as N, setMapSize } from './config.js';
-import { G, setGame, tileIndex } from './state.js';
+import { MAP_SIZE as N, setMapSize, MODELS } from './config.js';
+import { G, setGame, tileIndex, everyone } from './state.js';
+import { fitTroops } from './entities.js';
 import { isWall } from './relief.js';
+import { markChest } from './reliquias.js';
 
 const KEY = 'cp_save';
 const SAVE_VERSION = 2;   // 2: base 4x4 e 5 eras (salvos antigos não servem)
 
 // Campos que apontam para outra entidade
-const REF_FIELDS = ['target', 'dropOff'];
+const REF_FIELDS = ['target', 'dropOff', 'tmBack'];
 // Campos que não vale a pena salvar (são recalculados)
 const SKIP_FIELDS = ['skip', 'dead'];
 
@@ -32,19 +34,23 @@ function packEntity(e) {
   }
   return o;
 }
+// Árvore comum vira [id, x, y, madeira]: na Floresta densa grande são ~27 mil. As que têm algo a mais (Serraria) vão inteiras.
+const TREE_KEYS = 'amount,id,kind,size,type,x,y';
+const packResource = r => r.type === 'tree' && !r.dead && Object.keys(r).filter(k => !SKIP_FIELDS.includes(k)).sort().join() === TREE_KEYS ? [r.id, r.x, r.y, r.amount] : packEntity(r);
+const unpackResource = r => Array.isArray(r) ? { id: r[0], kind: 'r', type: 'tree', x: r[1], y: r[2], size: 1, amount: r[3] } : r;
 
 export function saveGame() {
-  if (!G || G.over || G.spectate || G.tutorial || !G.units.length) return false;   // Debug IAs e Tutorial não salvam
+  if (!G || G.over || G.spectate || G.tutorial || !everyone().length) return false;   // Debug IAs e Tutorial não salvam
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(), size: N,
-    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, nextId: G.nextId,
-    lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null, fishOn: G.fishOn || undefined,
-    faunaOn: G.faunaOn, faunaAgg: G.faunaAgg, faunaWant: G.faunaWant,
+    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, stats: G.stats, age: G.age, born: G.born, models: G.models, nextId: G.nextId,
+    lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null, fishOn: G.fishOn || undefined, bell: G.bell || undefined,
+    faunaOn: G.faunaOn, faunaAgg: G.faunaAgg, faunaWant: G.faunaWant, faunaNear: G.faunaNear, faunaFlock: G.faunaFlock, faunaBeasts: G.faunaBeasts,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
-    tile: Array.from(G.tile), rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
+    tile: Array.from(G.tile), lane: G.lane ? Array.from(G.lane).join('') : undefined, rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
     fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join(''), mem: packMemory() } : null,
     aiSeen: G.aiSeen ? Array.from(G.aiSeen).join('') : null,
-    units: G.units.map(packEntity), fauna: (G.fauna || []).map(packEntity), buildings: G.buildings.map(packEntity), resources: G.resources.map(packEntity),
+    units: G.units.map(packEntity), fauna: (G.fauna || []).map(packEntity), guards: (G.guards || []).map(packEntity), relics: G.relics || undefined, buildings: G.buildings.map(packEntity), resources: G.resources.map(packResource),
   };
   try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
   catch { return false; }   // sem espaço / modo privado: ignora
@@ -67,20 +73,22 @@ export function loadGame() {
   let d;
   try { d = JSON.parse(localStorage.getItem(KEY)); } catch { return false; }
   if (!d || d.v !== SAVE_VERSION) return false;
+  d.resources = d.resources.map(unpackResource);
   setMapSize(d.size || 48);   // save de antes dos tamanhos: mapa de 48
 
   const g = {
-    time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, age: d.age || [1, 1], nextId: d.nextId,
-    tile: Uint8Array.from(d.tile), rel: d.rel ? Uint8Array.from(d.rel) : new Uint8Array(N * N), shade: Float32Array.from(d.shade),
+    time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, stats: d.stats, age: d.age || [1, 1], nextId: d.nextId,
+    tile: Uint8Array.from(d.tile), lane: d.lane ? Uint8Array.from(d.lane) : null, rel: d.rel ? Uint8Array.from(d.rel) : new Uint8Array(N * N), shade: Float32Array.from(d.shade),
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
-    units: d.units, fauna: d.fauna || [], faunaOn: d.faunaOn, faunaAgg: d.faunaAgg, faunaWant: d.faunaWant, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
+    units: d.units, fauna: d.fauna || [], guards: d.guards || [], relics: d.relics || null, faunaOn: d.faunaOn, faunaAgg: d.faunaAgg, faunaWant: d.faunaWant, faunaNear: d.faunaNear, faunaFlock: d.faunaFlock, faunaBeasts: d.faunaBeasts, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
     over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, map: d.map || null,
-    groups: {}, fishOn: !!d.fishOn,
+    groups: {}, fishOn: !!d.fishOn, bell: d.bell || null,
   };
   // água bloqueia; construções (menos fazenda) e recursos ocupam as casas
   for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 || isWall(g.rel[i]) ? 1 : 0;
   const byId = new Map();
-  for (const e of [...g.units, ...g.fauna, ...g.buildings, ...g.resources]) byId.set(e.id, e);
+  for (const e of [...g.units, ...g.fauna, ...g.guards, ...g.buildings, ...g.resources]) byId.set(e.id, e);
+  for (const b of g.buildings) for (const u of b.shelter || []) byId.set(u.id, u);   // abrigados continuam nos grupos
   for (const e of [...g.buildings, ...g.resources]) {
     for (let y = e.y; y < e.y + e.size; y++) for (let x = e.x; x < e.x + e.size; x++) {
       const i = tileIndex(x, y);
@@ -88,8 +96,9 @@ export function loadGame() {
       if (!e.walkable) g.blocked[i] = 1;
     }
   }
+  if (g.relics) for (const c of g.relics.chests) markChest(c, g);
   const unref = v => (v && v.$ref) ? byId.get(v.$ref) || null : v;
-  for (const e of [...g.units, ...g.fauna, ...g.buildings]) {
+  for (const e of [...g.units, ...g.fauna, ...g.guards, ...g.buildings]) {
     for (const k of REF_FIELDS) if (k in e) e[k] = unref(e[k]);
     if (e.rally) e.rally.target = unref(e.rally.target);
   }
@@ -97,7 +106,12 @@ export function loadGame() {
   if (d.fog) {
     g.fog = { on: d.fog.on, seen: Uint8Array.from(d.fog.seen, c => c === '1' ? 1 : 0), vis: new Uint8Array(N * N), timer: 0, dirty: true };
   }
+  g.born = d.born || [0, 0];
+  if (!d.born) for (const u of g.units) if (u.type === 'villager') u.fem = g.born[u.team]++ % 2 === 1;   // save de antes da aldeã
+  g.models = d.models || {};
+  if (!d.models) for (const b of g.buildings) if (MODELS[b.type]) b.model = (g.models[b.type] ||= [0, 0])[b.team]++ % MODELS[b.type];   // save de antes dos modelos
   setGame(g);
+  fitTroops(0); fitTroops(1);   // save de antes da evolução das tropas: vida e níveis certos
   // Lembrança dos prédios inimigos (save antigo: lembra como estão agora os já vistos)
   if (g.fog) { if (d.fog.mem) unpackMemory(d.fog.mem); else seedMemory(); }
   // Save de antes da pedra: 0 de pedra e jazidas nas casas livres

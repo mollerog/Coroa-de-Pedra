@@ -64,15 +64,16 @@
 - **Obra prioritária:** uma por time. Quem fica livre vai para ela antes de qualquer outra; se ninguém estiver construindo, chama até 3 aldeões.
 - **Cancelar obra** (botão ou Delete): devolve a parte do custo que falta construir. Num portão em obra, a peça de muralha que estava embaixo volta, com a vida que tinha (de pedra, se Muralhas de pedra terminou nesse meio tempo).
 - Unidade inimiga no lote impede a fundação. As suas, se estiverem em cima, saem para a casa livre mais perto que alcançam a pé (sem atravessar muralha, prédio, água ou portão alheio); no empate, para o lado da própria Base. Sem casa alcançável, a colocação é recusada sem gastar nada. Ver também as regras de colocação em `02-construcoes.md` (terreno explorado e 8 casas da Base inimiga).
-- **Caçador:** aldeão marcado (botão do arco, no lugar do Encarregado: não são os dois) que caça sozinho bichos pacíficos e coleta a carcaça. Ver [10-caca.md](10-caca.md).
-- **Encarregado de obras:** aldeão marcado (botão do martelo) que constrói fundações e conserta prédios sozinho, a até 10 casas das suas construções, só quando não houve dano há 10 s e não tem inimigo a menos de 8 casas. Ele larga o conserto se o inimigo chegar. Não posiciona prédios.
+- **Profissões:** botão Profissão com aldeões selecionados: **Coletor** (padrão de todos), **Construtor**, **Caçador** ou **Domesticador**, uma por vez. O Domesticador nunca sai sozinho: ele é o chamado quando você toca num elefante e manda Domesticar. O ícone do botão mostra a atual; o painel Aldeões conta e seleciona cada grupo. Tabela `JOBS` em `config.js`.
+- **Caçador:** caça sozinho bichos pacíficos e coleta a carcaça. Ver [10-caca.md](10-caca.md).
+- **Construtor** (antes Encarregado): constrói fundações e conserta prédios sozinho, a até 10 casas das suas construções, só quando não houve dano há 10 s e não tem inimigo a menos de 8 casas. Ele larga o conserto se o inimigo chegar. Não posiciona prédios.
 
 ## Conserto
 
 - Aldeão conserta prédio danificado gastando **madeira**. Botão Consertar chama até 3 aldeões.
 - Consertar do zero levaria **1,5×** o tempo de obra com 1 aldeão (mesmo retorno decrescente da obra) e custaria **metade do valor** do prédio em madeira. O valor soma todos os recursos do custo (comida, madeira, ouro e pedra); a Base, que não tem custo, vale 300. Exemplos do zero: Paliçada 2, Muralha de pedra 4, Casa 15, Torre 55, Balista 125 de madeira.
 - Sem madeira, o conserto para.
-- A Fazenda também se conserta: pelo botão Consertar, com aldeão na ordem direta (Fazenda ferida = consertar; inteira = trabalhar nela) e pelo encarregado. O estoque de comida não muda.
+- A Fazenda também se conserta: pelo botão Consertar, com aldeão na ordem direta (Fazenda ferida = consertar; inteira = trabalhar nela) e pelo Construtor. O estoque de comida não muda.
 
 ## Derrubar prédio pronto
 
@@ -99,13 +100,40 @@ mínimo 1
 - **Carga:** o 1º golpe depois de correr **3 casas** sem ter batido há **8 s** dá **+18** no Lanceiro a cavalo e **+28** no Cavaleiro real.
 - **Altura (v0.84.0, só no tipo de mapa Relevo):** cada nível de diferença entre quem bate e o alvo muda o dano em **20%** (de cima +20% por nível, de baixo −20%; no máximo ±2 níveis). Vale para todo ataque de unidade (corpo a corpo ou à distância, contra unidade ou prédio), medido pela casa onde cada um está. Alcance e visão não mudam. Torre, Balista e Base não usam. Sem relevo, o fator é 1 (`HEIGHT.dmg` em `config.js`, `heightMul` em `combat.js`).
 - **Catapulta:** quem está a até **1,2 casa** do alvo também leva metade do dano. A Bombarda não tem área.
+- **Cerco de perto:** Catapulta e Bombarda não atiram em tropa nem em bicho a menos de **3 casas** (`minRng`); trocam por outro alvo ao alcance ou, se a ordem foi sua, esperam ele se afastar. Com soldado inimigo encostado (menos de **1,5 casa**, `SIEGE_PIN`; Explorador e aldeão não contam), não atiram em nada, nem em prédio. Prédio não tem mínimo. Vale igual para a IA. Não vale para a Catapulta naval nem para a Balista.
 - **Arqueiro a cavalo:** recarregando e com inimigo corpo a corpo a até **1,8 casa**, recua (para trás ou de lado) em vez de ficar parado.
 
 ### Construções que atiram
 
-- Base (a partir da Era II), Torre e Balista atiram sozinhas no inimigo mais perto (a Balista prefere cerco, depois montados, depois o mais perto).
+- Base (a partir da Era II), Torre, Balista, Cidadela e Posto avançado com Estacada atiram sozinhas no inimigo mais perto (a Balista prefere cerco, depois montados, depois o mais perto).
 - Dano = dano do prédio + bônus contra o alvo + nível de Flechas de ferro − armadura do alvo (mínimo 1).
-- O alcance é medido do centro do prédio e soma **1,5** ao alcance da tabela (+1 com Seteiras).
+- O alcance é medido do centro do prédio e soma **1,5** ao alcance da tabela (Cidadela, por ser maior: 2,5) (+1 com Seteiras; no Posto também).
+
+## Recuar e abrigos (v0.119.0, `js/abrigo.js`, números em `SHELTER`)
+
+| Construção | Lugares | Flechas a mais (1 a cada 5 pessoas) |
+|---|---|---|
+| Base | 15 | até +3 (a tenda da Era I não atira: só esconde) |
+| Posto avançado | 10 | até +2 (só com a Estacada) |
+| Cidadela | 20 | até +4 (além da flecha que ela já atira vazia) |
+| Torre | 3 | +1 com 3 pessoas (igual à dela, com as melhorias) |
+| Balista | 3 | +1 com 3 pessoas: a flecha simples da Torre (alcance 6, dano 5, a cada 1,6 s), sem mexer no virote |
+
+- **Torre e Balista só por ordem:** o Recuar não manda ninguém para elas e o Perigo passou não tira ninguém; a gente fica até você usar Soltar. A Torre de vigia não abriga. A IA não põe gente em torres, mas conta as flechas das suas ao decidir recuar.
+
+- **Recuar** (sino vermelho no alto da tela, tecla **B**): todos os aldeões do mapa vão ao abrigo com vaga mais perto, sem limite de distância. Quem não cabe, ou está em outra ilha, continua trabalhando. Quem está a bordo de um Transporte não é chamado.
+- **Perigo passou** (o mesmo botão): saem só os aldeões; cada um volta ao que fazia, com o que levava. Se o recurso acabou, procura outro igual por perto; se a obra acabou, volta à coleta de antes.
+- **Abrigar** (com unidades selecionadas, depois toque no abrigo): aldeões e tropa a pé, também Explorador, Monge e Sacerdote. Montados, animais, máquinas e barcos não entram, nem quem leva uma relíquia. A tropa sai só pelo **Soltar**, no painel da construção (que solta todos).
+- Dentro: não levam dano, não se curam e contam na população. Cada flecha a mais é igual à da construção. Um número pequeno ("7/15") aparece em cima só com gente dentro.
+- Construção derrubada ou destruída: todos saem vivos ao lado dela. Perder a Base continua sendo perder a partida.
+
+## Escolta de aldeões (`js/guarda.js`, números em `WARD`)
+
+- Com aldeões selecionados e algum Guarda vivo, aparece **Escolta**: cada toque manda 1 Guarda livre (o mais perto) para cada aldeão, começando por quem tem menos. Tocar de novo manda mais. **Liberar** devolve os Guardas à Base. O aldeão escoltado mostra um escudo pequeno.
+- O Guarda fica em volta do **lugar de trabalho** do aldeão (não o segue a cada entrega) e muda de lugar com ele. Aldeão abrigado: espera do lado de fora.
+- Defende **todos** os aldeões seus que trabalham por ali: ataca inimigo visto a até 6 casas e quem bate num deles, e larga o alvo quando se afasta 8 casas do lugar.
+- Até 6 casas de um aldeão seu: +3 de dano e 25% menos dano recebido. Aldeão com Guarda em serviço a até 2,5 casas leva **metade** do dano.
+- O aldeão morreu: passa para outro a até 10 casas (o que tiver menos escolta); sem nenhum, volta à Base. Ordem direta no Guarda encerra a escolta.
 
 ### Quem luta sozinho
 
@@ -135,11 +163,13 @@ mínimo 1
 - Cada vez que o Sacerdote apanha, perde 25% do progresso. Alvo fora do alcance: a barra escorre e ele vai atrás. Alvo fora da vista: cancela.
 - **Proteção:** o tempo se multiplica: Devoção ×1,5, Devoção II ×2, **terra consagrada** (unidade a até 8 casas do próprio Templo ou Capela prontos) ×2. Fervor de quem converte: ×0,75. O círculo dourado aparece ao selecionar ou colocar Templo e Capela.
 - A unidade troca de time com a vida que tinha, mesmo com a população cheia. Depois o Sacerdote descansa **20 s**.
-- **Imunes:** Monge, Sacerdote, Explorador, Campeão, Cavaleiro real, Barco de pesca e toda construção.
+- **Imunes:** animais domesticados, Carro de bois, Monge, Sacerdote, Explorador, Campeão, Cavaleiro real, Barco de pesca e toda construção.
 
 ## Muralhas e portões
 
 - Paliçada e Muralha de pedra são peças de 1 casa, postas em linha (clique no começo e no fim). Máximo por traço: **24 / 40 / 64** peças (Pequeno / Médio / Grande). A prévia mostra peças e custo total.
+- **Na diagonal:** o traço faz um trecho reto e um na diagonal, com uma quina só; **R / Girar** troca a quina de lado. Na diagonal as peças se tocam só pela ponta: ninguém passa entre elas, e uma linha diagonal gasta uma peça por casa andada nos dois eixos (antes, a escadinha gastava duas). Escadinhas de partidas salvas continuam como estavam.
+- Portão simples e portão largo também vão na diagonal, em cima de peças em linha.
 - Portão vai **em cima** de uma peça pronta da muralha certa (madeira na Paliçada, pedra na Muralha). Suas unidades passam, as do inimigo não.
 - Portão largo vai no meio de **3 peças** prontas em linha e vira 3 portões que abrem juntos (a vida é de cada peça).
 - A pesquisa **Muralhas de pedra** (Base, Era III) transforma toda paliçada e portão de madeira em pedra sem aldeões; depois disso a madeira some do menu.
@@ -189,9 +219,12 @@ Escolhido na tela inicial junto do tamanho (`MAP_TYPES` em `js/map.js`). A água
 | Deserto | D | chão de areia com manchas de grama (mínimo 25 casas), quase sem água, recursos poucos e mais longe, árvores de deserto | 0,4% / 0,2% / 0,3% |
 | Rio | R | um rio com meandros entre as Bases, com pontes prontas; lagos de 5 a 20 casas; no 192 há 2 rios extras | 11% / 8% / 15% |
 | Relevo | H | platôs com paredão e rampas (1 nível; 2 níveis nos mapas médio e grande); dá bônus de altura | 2% / 3% / 3% |
+| Floresta densa | F | mata fechada: clareiras com as jazidas, ligadas por passagens de cerca de 3 casas; cada Base com 2 saídas ou mais (raramente elas se juntam numa só) | 1% / 2% / 2% |
 | Ilhas | I | cada Base na sua ilha, com ilhas sem dono no meio; só se atravessa de Transporte | 29% / 40% / 38% (48 / 96 / 192) |
 | Mar (7 formas, em teste) | S, M, T, C, B, E, N | água que nasce na borda do mapa; permite Doca e pesca | de 13% (Estreito) a 38% (Península) |
 
 - **Relevo:** o topo de um platô tem 1 nível de altura (ou 2). O **paredão** em volta é rocha bloqueada (ninguém passa nem constrói) e as **rampas** de 3 casas que cortam o paredão são andáveis, e nelas só se constrói muralha e portão. Recursos e árvores podem estar no topo. O bônus de altura de combate está em "Combate" acima.
+- **Floresta densa (v0.122.0):** árvore em toda casa fora das clareiras (57% / 69% / 72% do mapa). As **passagens são reservadas**: nelas só se constrói muralha e portão, que podem fechá-las; o inimigo precisa quebrar a muralha ou dar a volta. Cortar árvores abre caminho novo. A IA também não constrói onde fecharia a própria saída; o jogador pode. `G.lane` (vai no save), `carveWoods` em `map.js` e `passagem.js`.
+- **Clareira escondida (Floresta densa, v0.123.0):** 4 jazidas de ouro (400 cada) no meio da mata, sem passagem até elas; há 2 / 6 / 20 no mapa de 48 / 96 / 192, em pares iguais para os dois lados também no terreno Livre. Só se chega cortando árvores (2 a 4 de espessura no ponto mais fino; 5 aldeões com Depósito ao lado levam cerca de 1 minuto). Ordem de colher ouro ainda cercado mostra um aviso, e ninguém vai para lá sozinho. A IA ignora o ouro cercado, mas usa o que já tiver sido aberto. Nenhum animal ou baú nasce lá dentro; no Livre, raramente, um baú abre a clareira. `hideGlades` em `map.js`, `shutIn` em `passagem.js`.
 - **Ponte** (Rio): casa andável já pronta no mapa; só muralha e portão podem ser construídos nela.
 - **Mar:** pesca com Doca e Barco de pesca (ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Só a água grande (mar de 20+ casas ou lago/rio fechado de 60+) tem cardume.

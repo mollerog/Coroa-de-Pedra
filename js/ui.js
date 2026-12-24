@@ -2,23 +2,31 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES } from './config.js';
+import { DEF, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
-import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats } from './state.js';
-import { initFog, fogView, fogOn } from './fog.js';
+import { G, app, prefs, cam, everyone, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
+import { initFog, fogView, fogOn, canSee } from './fog.js';
 import { setExplore } from './explorar.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
 import { centerOn } from './camera.js';
+import { endStatsHtml } from './stats.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
+import { setOldSkin } from './render/skin.js';
 import { kill } from './entities.js';
-import { spawnDebug } from './fauna.js';
+import { adviceOf, spawnDebug } from './fauna.js';
+import { collectRelic, guardsOf, lookOf, toChapel } from './reliquias.js';
+import { endTrip, escortsOf, freeEscorts } from './escolta.js';
+import { freeWardens, freeWardensOf, sendWardens, wardensOf } from './guarda.js';
+import { allClear, bellOn, canShelter, defenseOf, extraArrows, insideOf, release, ring, shelterCap } from './abrigo.js';
+import { beastCount, inThe, isBeast, toThe } from './feras.js';
+import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
 import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
-import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText } from './buildings.js';
+import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
-import { rangeOf, isFighter } from './combat.js';
+import { rangeOf, isFighter, pinned } from './combat.js';
 import { markTutorial, skipStep, TUTORIAL_SUMMARY } from './tutorial.js';
 import { resetHints, hintsHtml, setupHintsOptions } from './dicas.js';
 import { registerSW, hasSW, fetchWaiting, activateAndReload, resetSW } from './pwa.js';
@@ -50,7 +58,9 @@ function morph(el, src, deep = true) {
   }
   while (a.length > b.length) el.removeChild(el.lastChild);
 }
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', royalknight: 'Cavaleiros reais' };
+// Aprisco: comida por minuto e a próxima cria
+const foldLine = b => ` · +${Math.round(penCount(b) * FOLD.food * 60)} de comida por minuto · ${breeder(b) ? `cria em ${Math.max(1, Math.ceil(FOLD.breed - (b.breedT || 0)))} s` : penCount(b) >= penCap(b) ? 'cheio, não procria' : 'para procriar: 2 da mesma espécie'}`;
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -136,9 +146,14 @@ function currentActions() {
   if (G.spectate) return [];   // Debug IAs: você só assiste
   if (G.placing) return placingActions();
   if (G.groupMode) return groupActions();
+  if (G.jobMode) return jobActions();
   if (G.attackMove) return [
     { id: 'hint', icon: 'attack', label: isTouch() ? 'Toque no destino' : 'Clique no destino', sub: 'o exército luta no caminho', inert: true },
     { id: 'cancelamove', icon: 'cancel', label: 'Cancelar', sub: 'ataque' }];
+  if (G.shelterPick && !G.selection.some(e => e.kind === 'u' && e.team === 0)) G.shelterPick = false;
+  if (G.shelterPick) return [
+    { id: 'hint', icon: 'bell', label: isTouch() ? 'Toque no abrigo' : 'Clique no abrigo', sub: 'Base, Posto, Cidadela, Torre ou Balista', inert: true },
+    { id: 'cancelshelter', icon: 'cancel', label: 'Cancelar', sub: 'abrigar' }];
   return mainActions();
 }
 
@@ -153,6 +168,27 @@ function groupActions() {
   list.push({ id: 'cancelgroup', icon: 'cancel', label: 'Cancelar', sub: 'grupo' });
   return list;
 }
+// Profissão dos aldeões selecionados: uma peça por profissão
+const selVillagers = () => G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
+export const jobOf = v => Object.keys(JOBS).find(j => JOBS[j].flag && v[JOBS[j].flag]) || 'gatherer';
+const jobShown = j => j === 'tamer' ? tamingOn() : j !== 'hunter' || !!G.fauna && (!!G.fauna.length || G.faunaOn != null);
+function jobActions() {
+  const vs = selVillagers();
+  return [...Object.entries(JOBS).filter(([j]) => jobShown(j)).map(([j, d]) => {
+    const n = vs.filter(v => jobOf(v) === j).length, all = n === vs.length;
+    return { id: 'job:' + j, icon: d.icon, tile: true, cls: all ? 'job main' : 'job', label: d.name, sub: all ? 'atual' : n ? `${n} de ${vs.length}` : d.sub, title: `${d.name}: ${d.desc}` };
+  }), { id: 'canceljob', icon: 'cancel', tile: true, label: 'Cancelar', sub: 'profissão' }];
+}
+function setJob(job) {
+  const vs = selVillagers(), d = JOBS[job], flag = d.flag;
+  for (const v of vs) {
+    if (jobOf(v) === job) continue;
+    for (const o of Object.values(JOBS)) if (o.flag) v[o.flag] = false;
+    if (flag) { v[flag] = true; v[flag + 'Timer'] = 0; }
+  }
+  if (vs.length) toast(`Profissão ${d.name} para ${vs.length > 1 ? vs.length + ' aldeões' : '1 aldeão'}: ${d.desc}`);
+}
+
 // Tipo mais comum do grupo (para o ícone)
 function groupIconType(g) {
   const count = {};
@@ -177,7 +213,7 @@ function placingActions() {
 // Girar a peça solta de muralha/portão, ou espelhar o prédio (R no computador)
 const rotateBtn = () => canMirror(G.placing)
   ? { id: 'rotate', icon: 'rotate', label: 'Espelhar', sub: isTouch() ? 'só o visual' : 'tecla R', title: 'Espelhar o prédio (muda só o desenho, não a área)' }
-  : ({ id: 'rotate', icon: 'rotate', label: 'Girar', sub: isTouch() ? 'peça solta' : 'tecla R', title: 'Girar a peça (vale para peça solta; numa linha ela segue a linha)' });
+  : ({ id: 'rotate', icon: 'rotate', label: 'Girar', sub: isLine(G.placing) && G.lineStart ? 'muda a quina' : isTouch() ? 'peça solta' : 'tecla R', title: 'Peça solta: gira. Linha: troca a quina entre o trecho reto e o da diagonal' });
 
 // Muralha: começo -> fim -> (celular) confirmar
 function lineActions(name, cancel, perPiece) {
@@ -186,7 +222,7 @@ function lineActions(name, cancel, perPiece) {
     sub: perPiece + ' /peça', title: touch ? 'Toque no começo da ' + name : 'Clique no começo, depois no fim (Esc: parar)', inert: true }, cancel];
   if (!touch) return [rotateBtn(), { id: 'hint', icon: G.placing, label: 'Clique no fim', sub: perPiece + ' /peça', title: 'Botão direito: recomeçar', inert: true }, cancel];
   const { ok, cost } = lineInfo(G.placing, plannedLine(...G.hover));
-  return [...(ok.length === 1 ? [rotateBtn()] : []), { id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: ok.length ? costHtml(cost) : 'lugar ruim', cls: 'main',
+  return [rotateBtn(), { id: 'confirm', icon: 'confirm', label: 'Confirmar', sub: ok.length ? costHtml(cost) : 'lugar ruim', cls: 'main',
     title: `${ok.length} peça${ok.length > 1 ? 's' : ''} de ${name}`, locked: ok.length ? '' : 'Não dá aqui: caminho ocupado. Toque no mapa para mudar o fim' },
     { id: 'hint', icon: G.placing, label: 'Toque no fim', sub: `${ok.length} peça${ok.length === 1 ? '' : 's'} · muda o fim`, inert: true }, cancel];
 }
@@ -213,7 +249,7 @@ function cityTiles(b) {
     // Torre/Balista: a trava diz o que falta (pesquisa anterior, Seteiras na Base, Flechas, Alvenaria)
     const prior = info.show && !locked ? (info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs) ? `Falta ${CITY_TECHS[info.needs].name}` : '') || needsTechText(0, info) : '';
     const why = locked || prior || (full ? (t === 'stonewalls' ? (b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com a Base livre') : 'Fila cheia (máximo 3)') : '');
-    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: info.show && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
+    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: (info.show || info.at === 'archery') && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : prior ? `${icon('lock', 'ic-r')}requisito` : busy ? 'em outro prédio' : full ? (t === 'stonewalls' ? 'só com a Base livre' : 'fila cheia') : costHtml(cost),
       title: `${info.name} (${info.time} s): ${info.desc}${isBase ? ' A base para de treinar enquanto isso.' : ''}${b.advancing ? ' A Base está avançando de era: entra na fila, já paga e começa quando a era terminar.' : working ? ' Entra na fila e já paga; cancelar devolve tudo.' : ''}` });
   }
@@ -233,7 +269,34 @@ function marketTiles() {
   return list;
 }
 
+// Animal selecionado que dá para domesticar: chama um aldeão
+const tameTile = (a, id, cls = '') => {
+  const lock = tameLock(0, a);
+  if (isBeast(a)) return { id, icon: 'tamer', tile: true, cls: 'job ' + cls, label: 'Domar', locked: lock,
+    sub: lock ? `${icon('lock', 'ic-r')}${G.age[0] < tameOf(a).age ? AGES[tameOf(a).age - 1].short : beastCount(0, a.type) >= BEAST.max ? `máx. ${BEAST.max}` : 'Casa das Feras'}` : `${icon('food', 'ic-r')}${tameOf(a).food}/rodada`,
+    title: `Domar: a tropa bate até a fera cair exausta (${Math.round(BEAST.weak * 100)}% da vida) e para sozinha; o aldeão espera longe e então chega perto por ${Math.round(tameTime(0, a))} s, com ${tameOf(a).food * tameOf(a).rounds} de comida ao todo. Ela recupera vida e, com ${Math.round(BEAST.rise * 100)}%, levanta e ataca: bata de novo. Máximo de ${BEAST.max} de cada fera` };
+  return { id, icon: 'tamer', tile: true, cls: 'job ' + cls, label: 'Domesticar', sub: lock ? `${icon('lock', 'ic-r')}${AGES[tameOf(a).age - 1].short}` : `${icon('food', 'ic-r')}${tameOf(a).food}/rodada`, locked: lock,
+    title: `Domesticar: ${ANIMALS[a.type].tame.rounds} rodadas, ${Math.round(tameTime(0, a))} s e ${ANIMALS[a.type].tame.food * ANIMALS[a.type].tame.rounds} de comida ao todo. Entre elas ${ANIMALS[a.type].fem ? 'a' : 'o'} ${ANIMALS[a.type].name.toLowerCase()} se solta e o aldeão vai atrás. Tropa a menos de ${TAMING.scare.troop} casas ou luta por perto ${ANIMALS[a.type].fem ? 'a' : 'o'} assusta e a rodada recomeça` };
+};
+// Aldeões selecionados com animal domesticável à vista: Domesticar é o padrão; Atacar vale para o próximo toque
+function wildTiles() {
+  const v = G.selection[0], a = G.fauna && G.fauna.filter(o => tameOf(o) && !((ANIMALS[o.type].flock || isBeast(o)) && tameLock(0, o)) && canSee(o)).sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
+  if (!a) return [];
+  return [tameTile(a, 'tamemode', G.wildAttack ? '' : 'on'),
+    { id: 'wildattack', icon: 'attack', tile: true, cls: G.wildAttack ? 'job on' : 'job', label: 'Atacar', sub: G.wildAttack ? 'toque nele' : 'só 1 toque', title: 'O próximo toque num animal domesticável é ataque, não domesticação' }];
+}
+
+// Aldeões selecionados: mandar um Guarda para cada um e soltar a escolta (só aparece com algum Guarda vivo)
+function wardTiles(vs) {
+  const free = freeWardens(0).length, n = vs.reduce((a, v) => a + wardensOf(v).length, 0), list = [];
+  if (free || n) list.push({ id: 'ward', icon: 'escort', tile: true, cls: free ? 'main' : '', label: n ? `Escolta (${n})` : 'Escolta', sub: free ? `${free} livre${free > 1 ? 's' : ''}` : 'nenhum livre',
+    title: 'Manda 1 Guarda livre para cada aldeão selecionado, começando por quem não tem. Toque de novo para mandar mais. Eles protegem todos os aldeões que trabalham por perto' });
+  if (n) list.push({ id: 'wardend', icon: 'cancel', tile: true, label: 'Liberar', sub: `${n} Guarda${n > 1 ? 's' : ''}`, title: 'Fim da escolta: os Guardas voltam para a Base' });
+  return list;
+}
+
 function mainActions() {
+  if (G.selection.length === 1 && tameOf(G.selection[0]) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
   const own = G.selection.filter(e => e.team === 0);
 
   // Um prédio pronto que treina unidades: botões de treino + fila
@@ -241,7 +304,8 @@ function mainActions() {
     const b = own[0];
     if (b.progress < 1 && b.upgradeFrom) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Cancelar reforço', sub: `devolve ${Math.round((1 - b.progress) * 100)}%`, title: 'Volta a ser de madeira e devolve parte do ouro (tecla Delete)' }];
     const fix = repairAction(b);
-    if (fix && !b.wall && !b.gate && !BUILDINGS[b.type].research && !BUILDINGS[b.type].train) return [fix, demolishTile(b)];
+    const crew = insideOf(b).length, out = crew ? [{ id: 'freeall', icon: 'bell', tile: true, cls: 'main', label: 'Soltar', sub: `${crew} dentro`, title: 'Todos saem; os aldeões voltam ao que faziam' }] : [];
+    if (fix && !b.wall && !b.gate && !BUILDINGS[b.type].research && !BUILDINGS[b.type].train) return [...out, fix, demolishTile(b)];
     if (b.progress < 1) return [{ id: 'priority', icon: 'builder', tile: true, cls: b.priority ? 'main' : '', label: b.priority ? 'Prioritária' : 'Prioridade',
       sub: b.priority ? 'toque: tirar' : 'fazer primeiro', title: b.priority ? 'Esta obra é a primeira da fila. Toque para tirar a prioridade.'
         : 'Faz esta obra primeiro: quem está em outra obra vem para cá (a outra espera) e, se ninguém estiver construindo, chama até 3 aldeões' },
@@ -256,7 +320,7 @@ function mainActions() {
       list.push(demolishTile(b));
       return list;
     }
-    const list = readyActions(b, fix);
+    const list = [...out, ...readyActions(b, fix)];
     if (!DEF[b.type].base) list.push(demolishTile(b));
     return list;
   }
@@ -270,7 +334,8 @@ function mainActions() {
     // Coluna de abas: um botão com 3 partes (data-tab)
     list.push({ id: 'tabs', cls: 'tabs', raw: true, title: 'Tipo de construção',
       label: Object.entries(BUILD_TABS).map(([k, t]) => `<span data-tab="${k}" class="${k === tab ? 'on' : ''}">${t.label}</span>`).join('') });
-    BUILD_TABS[tab].items.filter(t => !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0)) && !hiddenMon(0, t)).forEach(t => {
+    list.push(...wardTiles(units), ...wildTiles());
+    BUILD_TABS[tab].items.filter(t => !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0)) && !hiddenMon(0, t) && (!BUILDINGS[t].pen || penOn(t))).forEach(t => {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '') || reqText(0, t);
       const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : reqText(0, t) ? `${icon('lock', 'ic-r')}${reqText(0, t).replace(/^Precisa (do|da|de) /, '')}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
       // botão estreito: nome curto (o nome inteiro e a descrição ficam na dica)
@@ -283,6 +348,15 @@ function mainActions() {
     const on = scouts.every(u => u.explore);
     list.push({ id: 'explore', icon: 'scout', tile: true, cls: on ? 'on' : '', label: on ? 'Parar' : 'Explorar', sub: on ? 'explorando' : 'sozinho', title: on ? 'Parar de explorar sozinho (X)' : 'Explorar sozinho: revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base (X)' });
   }
+  // Monge: buscar relíquia com a escolta dos Templários (escolta.js)
+  const monk = G.relics && units.find(u => u.type === 'healer');
+  if (monk) {
+    const n = freeEscorts(monk).length + escortsOf(monk).length;
+    if (monk.relic) list.push({ id: 'relicstore', icon: 'relic', tile: true, cls: 'main', label: 'Guardar', sub: 'na Capela', title: `Leva a relíquia à Capela com vaga mais perto (cada uma guarda ${RELICS.perChapel})` });
+    else list.push({ id: 'relicgo', icon: 'relic', tile: true, cls: 'main relic', label: 'Coletar relíquia', sub: n ? `${Math.min(n, RELICS.escort.max)} na escolta` : 'sem escolta', title: 'Chama os Templários livres (até 12) e vai ao baú conhecido mais perto. Eles o seguem e lutam; mova só o Monge. Toque em outro baú para trocar' });
+    if (monk.trip && escortsOf(monk).length) list.push({ id: 'relicend', icon: 'escort', tile: true, label: 'Liberar', sub: 'a escolta', title: 'Os Templários voltam para onde estavam' });
+  }
+  if (!G.tutorial && units.some(canShelter)) list.push({ id: 'shelter', icon: 'bell', tile: true, label: 'Abrigar', sub: 'entrar', title: 'Abrigar: depois toque na Base, no Posto avançado, na Cidadela, na Torre ou na Balista. Ficam lá dentro, a salvo, até você soltar. A cada 5 pessoas (3 na torre), 1 flecha a mais' });
   const loaded = units.filter(u => isTransport(u) && loadOf(u));
   if (loaded.length) list.push({ id: 'unload', icon: 'transport', tile: true, cls: 'main', label: 'Descer', sub: loaded.length > 1 ? `${loaded.length} navios` : `${loadOf(loaded[0])} a bordo`, title: 'Encosta na margem mais perto e todos descem. Para escolher o lugar, toque em terra.' });
   const stancers = units.filter(canStance);
@@ -322,6 +396,10 @@ function techChips(b) {
 }
 const trainPaused = b => !!b.advancing || (!!b.cityResearch && !!BUILDINGS[b.type].base);   // só a Base para de treinar durante a pesquisa
 
+// Nome atual da sua tropa (o nível da evolução muda o nome) e o plural
+const nowName = (t, short) => { const s = troopStats(0, t) || DEF[t]; return (short && s.short) || s.name; };
+const nowPlural = t => troopStats(0, t)?.plural || PLURAL[t] || DEF[t].name;
+
 // Prédio pronto (menos muralha): pesquisas, cidade, mercado ou treino + fila
 function readyActions(b, fix) {
   if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
@@ -330,9 +408,9 @@ function readyActions(b, fix) {
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
-  const list = BUILDINGS[b.type].train.filter(t => !UNITS[t].age || ageOf(0) >= UNITS[t].age - 1).map(t => {
-    const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t);
-    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' ? 'rtile' : '', label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? (shipStats(0, t).name === UNITS[t].name && UNITS[t].short) || shipStats(0, t).name : UNITS[t].short || UNITS[t].name, locked: locked || (capped ? eliteText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short ? UNITS[t].name + ' · ' + UNITS[t].strong : UNITS[t].strong,
+  const list = BUILDINGS[b.type].train.filter(t => (!UNITS[t].age || ageOf(0) >= UNITS[t].age - 1) && (!UNITS[t].mount || mountOn(UNITS[t].mount))).map(t => {
+    const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t), mount = UNITS[t].mount, noMount = mount && !locked && penFree(b, mount) < 1;
+    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || UNITS[t].mount ? 'rtile' : '', label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? (shipStats(0, t).name === UNITS[t].name && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + UNITS[t].strong : UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
@@ -343,13 +421,13 @@ function readyActions(b, fix) {
   if (b.advancing) list.push({ id: 'unage', cls: 'qitem active', raw: true, title: `Avançando para a ${next.name} — toque para cancelar`,
     label: `${icon('age')}${icon('remove', 'qx')}<span class="qbar"><i style="width:${Math.floor(b.advancing.time / next.time * 100)}%"></i></span>` });
   // Fila: ícone da unidade, barra que cresce com o treino e um X no canto (toque cancela)
-  const waiting = b.queue.length && popUsed() >= popCap() && !trainPaused(b);
+  const waiting = popBlocked(b) && !trainPaused(b);
   // Tela estreita com muitos botões: mostra só o começo da fila e um "+N"
   const room = view.w < 420 && list.length + (DEF[b.type].base ? 0 : 1) >= 3 ? 3 : 5;   // +1: o botão Derrubar
   b.queue.slice(0, b.queue.length > room ? room - 1 : 5).forEach((t, i) => list.push({
     id: 'unqueue:' + i, cls: 'qitem' + (i === 0 && !trainPaused(b) ? ' active' : '') + (i === 0 && waiting ? ' wait' : ''), raw: true,
     label: `${icon(t)}${icon('remove', 'qx')}${i === 0 && waiting ? '<span class="qw">sem casa</span>' : ''}<span class="qbar"><i style="width:${i === 0 ? Math.floor(b.queueTime / UNITS[t].time * 100) : 0}%"></i></span>`,
-    title: UNITS[t].name + (i === 0 ? (waiting ? ' (parado: população cheia, construa Casas)' : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
+    title: nowName(t) + (i === 0 ? (waiting ? ` (parado: população cheia${popOf(t) > 1 ? `, ele ocupa ${popOf(t)} vagas` : ''}, construa Casas)` : ' (treinando)') : ' (na fila)') + ' — toque para cancelar',
   }));
   if (fix) list.unshift(fix);
   if (b.queue.length > room) list.push({ id: 'qmore', cls: 'qitem', inert: true, label: `+${b.queue.length - room + 1}`, title: `Mais ${b.queue.length - room + 1} na fila` });
@@ -403,6 +481,25 @@ function onActionClick(e) {
     }
     case 'setgroup': controlGroup(arg, true); G.groupMode = false; sfx('click'); break;
     case 'cancelgroup': G.groupMode = false; break;
+    case 'job': setJob(arg); G.jobMode = false; sfx('click'); break;
+    case 'canceljob': G.jobMode = false; break;
+    case 'relicgo': case 'relicstore': case 'relicend': {
+      const m = G.selection.find(u => u.kind === 'u' && u.team === 0 && u.type === 'healer');
+      if (m) action === 'relicgo' ? collectRelic(m) : action === 'relicstore' ? toChapel(m) : endTrip(m, true);
+      break;
+    }
+    case 'ward': {
+      const n = sendWardens(selVillagers());
+      toast(n ? `${n > 1 ? n + ' Guardas a caminho' : 'Guarda a caminho'}` : freeWardens(0).length ? 'Nenhum Guarda livre chega até aí' : 'Nenhum Guarda livre: treine mais na Base');
+      break;
+    }
+    case 'wardend': freeWardensOf(selVillagers()); break;
+    case 'shelter': G.shelterPick = true; break;
+    case 'cancelshelter': G.shelterPick = false; break;
+    case 'freeall': release(G.selection[0]); break;
+    case 'tame': callTamer(G.selection[0]); break;
+    case 'tamemode': G.wildAttack = false; break;
+    case 'wildattack': G.wildAttack = !G.wildAttack; break;
     case 'rotate': rotateWall(); break;
     case 'cancel': G.placing = null; G.placeAt = false; G.lineStart = null; break;
     case 'amove': G.attackMove = true; break;
@@ -482,6 +579,20 @@ function cancelQueued(b, i) {
   for (const [k, v] of Object.entries(UNITS[type].cost)) res[k] += v;
 }
 
+// Fileira que rola de lado (ações, chips): esmaece a borda onde há mais, e rola com a roda do mouse
+function slide(box) {
+  const far = box.scrollWidth - box.clientWidth, on = far > 2;
+  box.classList.toggle('more-l', on && box.scrollLeft > 2);
+  box.classList.toggle('more-r', on && box.scrollLeft < far - 2);
+}
+function setupSlides() {
+  for (const box of [$('actions'), $('selection')]) {
+    box.addEventListener('scroll', () => slide(box), { passive: true });
+    box.addEventListener('wheel', e => { box.scrollLeft += e.deltaY || e.deltaX; }, { passive: true });
+  }
+}
+
+let actionsOf = null;   // seleção que a fileira mostra: ao trocar, volta para o começo
 function renderActions() {
   const actions = currentActions(), key = actions.map(a => a.id).join('|');
   const box = $('actions');
@@ -506,6 +617,8 @@ function renderActions() {
     if (why) btn.dataset.why = why; else delete btn.dataset.why;
     btn.classList.toggle('inert', !!a.inert);
   });
+  if (actionsOf !== G.selection[0]) { actionsOf = G.selection[0]; box.scrollLeft = 0; }
+  slide(box); slide($('selection'));
 }
 
 // ---------- painel de seleção ----------
@@ -520,7 +633,7 @@ function renderSelection() {
     if (key !== selectionKey) {
       selectionKey = key;
       box.innerHTML = Object.entries(groups).map(([t, l]) =>
-        `<button class="chip" data-type="${t}" title="${l.length} ${l.length > 1 ? PLURAL[t] || DEF[t].name : DEF[t].name} (toque para selecionar só estes)">${icon(t)}<span class="cn">${l.length}</span><span class="hp"><i></i></span></button>`).join('');
+        `<button class="chip" data-type="${t}" title="${l.length} ${l.length > 1 ? nowPlural(t) : nowName(t)} (toque para selecionar só estes)">${icon(t)}<span class="cn">${l.length}</span><span class="hp"><i></i></span></button>`).join('');
     }
     for (const [t, l] of Object.entries(groups)) {
       const avg = l.reduce((s, e) => s + e.hp / e.maxHp, 0) / l.length;
@@ -535,32 +648,44 @@ function renderSelection() {
 
 function singleSelectionHtml(e) {
   if (!e) return `<span class="dim">${isTouch() ? 'Toque numa unidade ou prédio' : 'Clique numa unidade ou prédio'}</span>`;
+  if (e.kind === 'c') {   // baú: só o que você já viu
+    const k = lookOf(e), n = guardsOf(e).length, who = guardsOf(e)[0];
+    return `${icon('relic', 'ic-h')}<b>${e.rare ? 'Baú raro' : 'Baú'}</b><small>${k.open ? (RELICS.list[k.relic] ? `${RELICS.list[k.relic].name}: ${RELICS.list[k.relic].text} · mande um Monge buscar` : 'vazio')
+      : k.guarded ? `guardado por ${who && canSee(who) ? `${n} ${OUTLAWS[who.type] ? (n > 1 ? 'bandidos' : 'bandido') : (n > 1 ? 'animais' : 'animal')}` : e.rare ? 'bandidos' : 'animais'} · sugestão: ${RELICS.advice[e.rare ? 'rare' : 'common']} soldados da Era III` : 'sem guardiões: um Monge ou soldado abre em 3 s'}</small>`;
+  }
+  if (e.kind === 'x') return `${icon('relic', 'ic-h')}<b>${RELICS.list[e.relic].name}</b><small>${RELICS.list[e.relic].text} · qualquer Monge pode pegar</small>`;
+  if (e.guard) return `<b>${DEF[e.type].name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>Guardião de um baú · ataque ${DEF[e.type].dmg}${DEF[e.type].rng > 1.5 ? ` · alcance ${DEF[e.type].rng}` : ''} · mexeu com um, vêm todos; longe do baú ele volta e se recupera</small>`;
   if (e.kind === 'a') {   // caça
-    const d = ANIMALS[e.type], cat = { peaceful: 'Pacífico: só foge', reactive: 'Reage: revida se atacado', aggressive: 'Agressivo: ataca primeiro' }[d.cat];
-    const adv = d.cat === 'peaceful' ? '' : ` · sugestão: ${d.need} aldeões ou tropa`;
+    const d = ANIMALS[e.type], cat = { peaceful: 'Pacífico: só foge', reactive: 'Reage: revida se atacado', aggressive: 'Agressivo: ataca primeiro' }[d.cat] + (d.mother ? ', mas a mãe defende' : d.cat === 'reactive' && d.herd ? ', com o grupo todo' : d.swim ? ', só na beira da água' : '');
+    const adv = d.cat === 'peaceful' && !d.mother ? '' : ` · sugestão: ${adviceOf(d)}`;
     const dmg = d.dmg ? ` · ataque ${d.dmg}` : '';
-    return `<b>${d.name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${cat}${dmg} · carne ${d.food}${adv}</small>`;
+    return `<b>${d.name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${isBeast(e) ? (e.down ? 'Exausta: o aldeão já pode domar · ' : 'Dá para domar: primeiro enfraqueça com tropa · ') : tameOf(e) ? 'Dá para domesticar · ' : ''}${cat}${dmg} · carne ${d.food}${adv}</small>`;
   }
   if (e.kind === 'b') e = fogView(e);   // prédio inimigo fora da vista: como foi visto por último
   if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}${e.type === 'carcass' ? (G.units.some(u => u.state === 'gather' && u.target === e) ? ' · sendo coletada' : ` · estraga em ${Math.max(0, Math.ceil(FAUNA.rot - (e.rotT || 0)))} s sem coletor`) : ''}</small>`;
   const name = nameOf(e) + (e.team ? ' (inimigo)' : '');
-  const head = `${icon(e.team === 0 ? e.type : '', 'ic-h')}${name} ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span>`;
+  const head = `${icon(e.team === 0 ? (e.fem ? 'villagerf' : e.type) : '', 'ic-h')}${name} ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span>`;
   if (e.kind === 'u') {
     const carry = e.carry && e.phase !== 'drop' ? ` · ${e.carry} de ${RESOURCE_NAMES[e.carryType]}` : '';
     const u = UNITS[e.type];
     // Tropas: ataque (com bônus do Ferreiro) e alcance
     const t = G.tech[e.team];
-    const atk = u.ship ? shipStats(e.team, e.type).dmg : u.dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
+    const atk = u.ship ? shipStats(e.team, e.type).dmg : (troopStats(e.team, e.type) || u).dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
     const stats = u.siege ? ` · ataque ${u.ship ? atk : u.dmg} (+${u.ship ? shipStats(e.team, e.type).vsBuilding : u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}${e.cvReady > G.time ? ` · descansando ${Math.ceil(e.cvReady - G.time)} s` : ''}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor && !u.boat ? ' · armadura ' + t.armor : ''}` : '';
     if (isTransport(e)) {   // quem está a bordo
       const by = {}; for (const c of e.team ? [] : e.cargo || []) by[c.type] = (by[c.type] || 0) + 1;
-      const aboard = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? PLURAL[t] : UNITS[t].name}`).join(', ');
+      const aboard = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? nowPlural(t) : nowName(t)}`).join(', ');
       return `${head}<small>${stateText(e)}${e.team ? '' : ` · ${loadOf(e)} de ${capOf(e)} lugares${aboard ? ': ' + aboard : ' · selecione a tropa e toque nele para embarcar'}`}</small>`;
     }
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
-    return `${head}<small>${e.builder ? 'Encarregado · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
+    return `${head}<small>${e.type === 'villager' && e.team === 0 && jobOf(e) !== 'gatherer' ? JOBS[jobOf(e)].name + ' · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }
   if (e.progress < 1) return `${head}<small>em construção ${Math.floor(e.progress * 100)}%</small>`;
+  if (shelterCap(e) && !e.team && insideOf(e).length) {   // quem está abrigado e o que isso soma
+    const by = {}; for (const u of insideOf(e)) by[u.type] = (by[u.type] || 0) + 1;
+    const x = defenseOf(e).rng ? extraArrows(e) : 0;
+    return `${head}<small>${insideOf(e).length} de ${shelterCap(e)} lugares: ${Object.entries(by).map(([t, k]) => `${k} ${(k > 1 ? nowPlural(t) : nowName(t)).toLowerCase()}`).join(', ')}${x ? ` · +${x} flecha${x > 1 ? 's' : ''}` : ''}</small>`;
+  }
   if (e.type === 'mine') {
     const r = oreOf(e), n = r ? G.units.filter(u => u.state === 'gather' && u.target === r).length : 0;
     const what = RESOURCE_NAMES[e.ore || 'gold'];
@@ -575,6 +700,8 @@ function singleSelectionHtml(e) {
     const n = G.units.filter(u => u.state === 'gather' && u.target === e).length, what = RESOURCE_NAMES[BUILDINGS[e.type].gives];
     return `${head}<small>${what} sem fim · ${n} de ${DEEP_MINE.workers} aldeões · cada um tira 1 de ${what} a cada ${String(DEEP_MINE.gatherTime).replace('.', ',')} s</small>`;
   }
+  if (BUILDINGS[e.type].pen && !e.team) return `${head}<small>${penCount(e)} de ${penCap(e)} guardados${penCount(e) ? ': ' + [...new Set(e.pen)].map(t => { const n = e.pen.filter(o => o === t).length; return `${n} ${UNITS[t].short.toLowerCase()}${n > 1 ? 's' : ''}`; }).join(', ') : ' · selecione um domesticado e toque aqui'}${BUILDINGS[e.type].pen.single ? ' · uma espécie por vez' : ''}${e.type === 'fold' && penCount(e) ? foldLine(e) : ''}</small>`;
+  if (e.type === 'chapel' && (e.relics || []).length) return `${head}<small>${e.team ? `guarda ${e.relics.length} de ${RELICS.perChapel} relíquias` : e.relics.map(id => `${RELICS.list[id].name}: ${RELICS.list[id].text}`).join(' · ')}</small>`;
   if (e.type === 'market') return `${head}<small>troca em lotes de ${MARKET.lot}; o preço piora a cada troca e volta aos poucos</small>`;
   if (e.type === 'mill') {
     const pct = Math.round((MILL.speed[millTier(e.team) - 1] - 1) * 100);
@@ -594,6 +721,12 @@ function stateText(u) {
   if (u.type === 'fishboat') return { idle: 'Parado', go: 'Indo ao cardume', fish: `Pescando (${u.carry}/${fishCarry(u.team)})`, back: `Levando ${u.carry} de comida à Doca`, mv: 'Navegando' }[u.bs || 'idle'];
   if (isTransport(u)) { const n = boarders(u).length; if (u.unload) return u.state === 'move' ? 'Levando a tropa' : 'Desembarcando'; if (n) return `Esperando ${n} para embarcar`; }
   if (UNITS[u.type].ship && u.state === 'move') return u.dockTo ? 'Indo à Doca se consertar' : 'Navegando';
+  if (u.state === 'relic' && u.rj) return u.rj.kind === 'store' ? `Levando à Capela: ${RELICS.list[u.relic]?.name || 'relíquia'}` : u.working ? 'Abrindo o baú' : u.rj.held && !u.path ? 'Esperando a escolta vencer os guardiões' : 'Indo buscar a relíquia';
+  if (u.relic) return `Carrega: ${RELICS.list[u.relic].name}`;
+  if (u.state === 'attack' && pinned(u)) return 'Travada: soldado inimigo encostado';
+  if (u.guardOf && u.state === 'escort') return 'Escoltando o Monge';
+  if (u.guardSpot && u.state === 'escort') return 'Guardando a relíquia caída';
+  if (u.state === 'ward') return 'Escoltando aldeões';
   if (u.state === 'gather') {
     if (u.phase === 'drop') return `Levando ${u.carry} de ${RESOURCE_NAMES[u.carryType]}`;
     if (u.phase !== 'work') return 'Indo coletar';
@@ -602,6 +735,13 @@ function stateText(u) {
   if (u.state === 'build' && u.target && u.target.progress >= 1) return 'Consertando' + fila;
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) <= u.target.size / 2 + 1.2) return 'Construindo' + fila;
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) > u.target.size / 2 + 1.2) return 'Indo construir';
+  if (u.state === 'enter' && u.target && !u.path && u.target.progress < 1) return `Esperando a obra: ${BUILDINGS[u.target.type].name}`;
+  if (u.state === 'enter' && u.target && !u.path && penCount(u.target) >= penCap(u.target)) return `Esperando vaga ${inThe(u.target.type)}`;
+  if (u.state === 'enter' && u.target) return `Indo ${toThe(u.target.type)}`;
+  if (u.state === 'tame' && isBeast(u.target) && !u.target.down) return 'Esperando a tropa enfraquecer a fera';
+  if (u.state === 'tame' && u.tmHungry) return 'Esperando comida para o animal';
+  if (u.state === 'tame' && G.time - u.tmScareT < 4) return 'O animal se assustou: afaste a tropa';
+  if (u.state === 'tame') return u.working ? `Domesticando (${Math.floor(100 * u.tmT / tameTime(u.team, u.target))}%)` : 'Indo domesticar';
   return STATE_NAMES[u.state];
 }
 
@@ -678,10 +818,10 @@ export function controlGroup(n, assign) {
     refreshActions(); updateUI();
     return;
   }
-  const list = (G.groups[n] || []).filter(e => !e.dead);
+  const list = (G.groups[n] || []).filter(e => !e.dead || everyone().includes(e));
   G.groups[n] = list;
   if (!list.length) { toast(isTouch() ? `Grupo ${n} vazio: selecione unidades e toque em Grupo` : `Grupo ${n} vazio (crie com Shift+${n})`); return; }
-  G.selection = [...list]; G.placing = null; G.attackMove = false;
+  G.selection = list.filter(e => !e.dead); G.placing = null; G.attackMove = false;
   const now = performance.now();
   if (lastGroupKey.n === n && now - lastGroupKey.t < 400) {
     const cx = list.reduce((s, e) => s + e.x + (e.size || 0) / 2, 0) / list.length;
@@ -811,6 +951,7 @@ export function updateUI() {
   $('wave').classList.toggle('soon', drums);
   $('app').classList.toggle('spect', !!G.spectate);
   $('app').classList.toggle('showcase', !!G.showcase);
+  if (!G.showcase) usualLook();
   if (G.spectate) spectBar();
 
   farmHint();
@@ -829,6 +970,15 @@ export function updateUI() {
   $('btnHome').title = keepIdle ? 'A base está parada: treine aldeões! (H)' : 'Ir até a base e selecioná-la (H)';
   // Ícone do botão Base acompanha a era
   if ($('btnHome').dataset.era !== String(ageOf(0))) { $('btnHome').dataset.era = ageOf(0); $('btnHome').querySelector('img')?.replaceWith(document.createRange().createContextualFragment(icon('keep'))); }
+  const bell = bellOn(0);
+  $('btnBell').hidden = !!G.tutorial;
+  $('btnBell').classList.toggle('on', bell);
+  $('btnBell').classList.toggle('call', !bell && !!G.alertAt && !G.alertAt.watch && G.time - G.alertAt.time < ALERT_SECONDS);
+  const bellText = bell ? 'Perigo passou' : 'Recuar', bellSpan = $('btnBell').querySelector('span');
+  if (bellSpan && bellSpan.textContent !== bellText) {
+    bellSpan.textContent = bellText;
+    $('btnBell').title = bell ? 'Perigo passou: os aldeões saem e voltam ao que faziam (B)' : 'Recuar: todos os aldeões vão para a Base, o Posto avançado e a Cidadela (B)';
+  }
   $('btnAlert').hidden = !(G.alertAt && G.time - G.alertAt.time < ALERT_SECONDS);
   $('btnSelect').classList.toggle('on', app.selectMode);
   $('btnClear').hidden = !G.selection.length;
@@ -838,11 +988,12 @@ export function updateUI() {
   $('btnGroup').hidden = !G.selection.some(e => e.team === 0 && e.kind === 'u');
   $('btnGroup').classList.toggle('on', !!G.groupMode);
   renderGroups();
-  const vsel = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
-  $('btnBuilder').hidden = !vsel.length;
-  $('btnBuilder').classList.toggle('on', vsel.length > 0 && vsel.every(v => v.builder));
-  $('btnHunter').hidden = !vsel.length || !G.fauna || !G.fauna.length && G.faunaOn == null;
-  $('btnHunter').classList.toggle('on', vsel.length > 0 && vsel.every(v => v.hunter));
+  const vsel = selVillagers();
+  if (G.jobMode && !vsel.length) { G.jobMode = false; refreshActions(); }
+  $('btnJob').hidden = !vsel.length;
+  $('btnJob').classList.toggle('on', !!G.jobMode);
+  const vjob = vsel.length && vsel.every(v => jobOf(v) === jobOf(vsel[0])) ? jobOf(vsel[0]) : 'gatherer';
+  if (vsel.length && $('btnJob').dataset.job !== vjob) { $('btnJob').dataset.job = vjob; $('btnJob').innerHTML = icon(JOBS[vjob].icon); }   // o ícone é a profissão atual
   $('btnRally').classList.toggle('on', !!G.rallyMode);
   $('btnSpeed').querySelector('span').textContent = app.speed + 'x';
 
@@ -869,12 +1020,16 @@ function setSpectFog(mode) {
   else { const t = mode === 'red' ? 1 : 0; initFog(true, t, t === 1 ? G.aiSeen : G.aiSeen0); }
 }
 
+// Saiu do Debug vitrine com o visual antigo ligado: volta ao de sempre
+function usualLook() { if (setOldSkin(false)) decorateStatic(); }
+
 // ---------- ícones nos elementos fixos do HTML ----------
 export function decorateStatic() {
   const put = (id, name, text) => { const el = $(id); if (el) el.innerHTML = icon(name) + (text ? `<span>${text}</span>` : ''); };
   put('btnIdle', 'villager', 'Aldeões <small id="idleCount">0</small>');
   put('btnArmy', 'soldier', 'Exército');
   put('btnHome', 'keep', 'Base');
+  put('btnBell', 'bell', 'Recuar');
   put('btnSelect', 'area', 'Área');
   put('btnAlert', 'attack', 'Ir até o ataque');
   put('btnPop', 'house', 'Pop. cheia');
@@ -882,8 +1037,6 @@ export function decorateStatic() {
   put('btnStop', 'stop', '');
   put('btnRally', 'rally', '');
   put('btnGroup', 'group', '');
-  put('btnBuilder', 'builder', '');
-  put('btnHunter', 'hunter', '');
   put('btnClear', 'clear', '');
   for (const k of ['food', 'wood', 'gold', 'stone']) {
     const i = document.querySelector(`.res i.${k}`);
@@ -896,6 +1049,11 @@ export function decorateStatic() {
 // ---------- botões rápidos ----------
 // Centraliza a câmera no castelo. Com select = true, também seleciona
 // o castelo (para treinar aldeões rápido).
+export function toggleBell() {
+  if (G.spectate || G.tutorial || G.over) return;
+  bellOn(0) ? allClear(0) : ring(0);
+  refreshActions(); updateUI();
+}
 export function toggleExplore() {
   const scouts = G.selection.filter(u => u.kind === 'u' && u.team === 0 && u.type === 'scout');
   if (!scouts.length) return;
@@ -928,13 +1086,13 @@ function popFullShortcut() {
   refreshActions(); updateUI();
 }
 
-// Tecla C: um toque seleciona os encarregados de obras sem mover a câmera;
+// Tecla C: um toque seleciona os construtores sem mover a câmera;
 // dois toques rápidos vão até um deles, e cada novo toque duplo passa ao próximo
 let builderIndex = 0, lastBuilderKey = 0;
 export function selectBuilder() {
   if (G.spectate) return false;   // Debug IAs: você só assiste
   const bs = G.units.filter(u => u.team === 0 && u.builder);
-  if (!bs.length) { toast('Nenhum encarregado: selecione um aldeão e use o botão do martelo'); return; }
+  if (!bs.length) { toast('Nenhum construtor: selecione um aldeão e escolha Construtor no botão Profissão'); return; }
   const now = performance.now();
   if (now - lastBuilderKey < 400) {
     const u = bs[builderIndex++ % bs.length];
@@ -951,7 +1109,7 @@ export function selectBuilder() {
 
 // ---------- gerenciador de aldeões ----------
 // O botão "Aldeões" abre um painel: quantos coletam cada recurso, quantos
-// constroem/consertam, quem é encarregado e quem está parado. Tocar numa
+// constroem/consertam, a profissão de cada um e quem está parado. Tocar numa
 // linha seleciona aquele grupo; "Próximo parado" vai de um em um.
 const VILLAGER_ROWS = [
   ['idle', 'villager', 'Parados'],
@@ -976,11 +1134,10 @@ export function closeVillagerPanel() { $('vmgr').hidden = true; $('btnIdle').cla
 function renderVillagerPanel() {
   const vs = myVillagers(), count = {};
   for (const u of vs) { const j = villagerJob(u); count[j] = (count[j] || 0) + 1; }
-  const builders = vs.filter(u => u.builder).length;
   const row = (id, ic, label, n, cls = '') => `<button data-vm="${id}" class="${cls}${n ? '' : ' none'}"${n ? '' : ' disabled'}>${icon(ic)}<span>${label}</span><b>${n}</b></button>`;
   const html = `<div class="vmhead"><b>Aldeões: ${vs.length}</b><button data-vm="next"${count.idle ? '' : ' disabled'}>Próximo parado</button></div>`
     + VILLAGER_ROWS.map(([id, ic, label]) => row(id, ic, label, count[id] || 0, id === 'idle' && count.idle ? 'warn' : '')).join('')
-    + row('builder', 'builder', 'Encarregados de obras', builders, 'sep')
+    + Object.entries(JOBS).filter(([j]) => jobShown(j)).map(([j, d], i) => row('job:' + j, d.icon, d.many, vs.filter(u => jobOf(u) === j).length, i ? '' : 'sep')).join('')
     + `<p class="dim"><small>Toque numa linha para selecionar o grupo</small></p>`;
   patch($('vmgr'), html);
 }
@@ -999,7 +1156,7 @@ function onVillagerPanel(e) {
   sfx('click');
   const id = b.dataset.vm;
   if (id === 'next') { nextIdle(); return; }   // o painel fica aberto para ir ao próximo
-  const vs = myVillagers().filter(u => id === 'builder' ? u.builder : villagerJob(u) === id);
+  const vs = myVillagers().filter(u => id.startsWith('job:') ? jobOf(u) === id.slice(4) : villagerJob(u) === id);
   if (!vs.length) return;
   G.selection = vs; G.placing = null; G.attackMove = false;
   if (vs.length === 1) centerOn(vs[0].x, vs[0].y);
@@ -1007,6 +1164,7 @@ function onVillagerPanel(e) {
 }
 
 function setupQuickButtons() {
+  setupSlides();
   $('btnIdle').onclick = () => {
     if (vmgrOpen()) { closeVillagerPanel(); return; }
     const btn = $('btnIdle'), panel = $('vmgr');
@@ -1018,11 +1176,12 @@ function setupQuickButtons() {
   // Toque fora do painel fecha
   addEventListener('pointerdown', e => { if (vmgrOpen() && !e.target.closest('#vmgr, #btnIdle')) closeVillagerPanel(); });
   $('btnArmy').onclick = () => {
-    const army = G.units.filter(u => u.team === 0 && u.type !== 'villager');
+    const army = G.units.filter(u => u.team === 0 && u.type !== 'villager' && !u.guardOf && !u.wardOf && !u.trip && !u.relic);   // quem está numa viagem de relíquia fica fora
     if (!army.length) { toast('Você ainda não tem exército'); return; }
     G.selection = army; refreshActions(); updateUI();
   };
   $('btnHome').onclick = () => goHome(true);
+  $('btnBell').onclick = toggleBell;
   $('btnAlert').onclick = () => { if (G.alertAt) centerOn(G.alertAt.x, G.alertAt.y); };
   $('btnPop').onclick = popFullShortcut;
   $('btnSelect').onclick = () => {
@@ -1032,21 +1191,8 @@ function setupQuickButtons() {
   };
   $('btnMenu').onclick = showPauseMenu;
   $('btnSpeed').onclick = () => { cycleSpeed(1); };
-  $('btnBuilder').onclick = () => {
-    const vs = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
-    const on = !vs.every(v => v.builder);
-    vs.forEach(v => { v.builder = on; v.builderTimer = 0; if (on) v.hunter = false; });
-    toast(on ? `${vs.length > 1 ? vs.length + ' aldeões agora são encarregados' : 'Aldeão agora é encarregado'} de obras: constroem e consertam sozinhos (depois do ataque acabar)` : 'Deixou de ser encarregado de obras');
-    sfx('click'); updateUI();
-  };
-  $('btnHunter').onclick = () => {
-    const vs = G.selection.filter(e => e.kind === 'u' && e.team === 0 && e.type === 'villager');
-    const on = !vs.every(v => v.hunter);
-    vs.forEach(v => { v.hunter = on; v.hunterTimer = 0; if (on) v.builder = false; });
-    toast(on ? `${vs.length > 1 ? vs.length + ' aldeões agora são caçadores' : 'Aldeão agora é caçador'}: caçam sozinhos os bichos pacíficos por perto (não atacam os que revidam sem ordem)` : 'Deixou de ser caçador');
-    sfx('click'); updateUI();
-  };
-  $('btnGroup').onclick = () => { G.groupMode = !G.groupMode; G.placing = null; sfx('click'); refreshActions(); updateUI(); };
+  $('btnJob').onclick = () => { G.jobMode = !G.jobMode; G.groupMode = false; G.placing = null; G.attackMove = false; sfx('click'); refreshActions(); updateUI(); };
+  $('btnGroup').onclick = () => { G.groupMode = !G.groupMode; G.jobMode = false; G.placing = null; sfx('click'); refreshActions(); updateUI(); };
   $('groups').addEventListener('click', e => {
     const b = e.target.closest('[data-g]');
     if (b) { controlGroup(b.dataset.g, false); sfx('select'); }
@@ -1058,7 +1204,7 @@ function setupQuickButtons() {
   };
   $('btnClear').onclick = () => { G.selection = []; G.attackMove = false; refreshActions(); updateUI(); };
   $('btnStop').onclick = () => {
-    G.selection.forEach(u => { if (u.kind === 'u' && u.team === 0) { u.state = 'idle'; u.path = null; u.target = null; u.amove = null; u.auto = false; u.post = null; u.resume = null; } });
+    G.selection.forEach(u => { if (u.kind === 'u' && u.team === 0) { u.state = 'idle'; u.path = null; u.target = null; u.amove = null; u.wardOf = 0; u.auto = false; u.post = null; u.resume = null; } });
     refreshActions(); updateUI();
   };
 }
@@ -1077,7 +1223,7 @@ const CONTROLS_HTML = `
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
   <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
   <li>F: trocar a formação do grupo (Retângulo, Linha, Coluna, Caixa, Espalhada); vale para a próxima ordem</li>
-  <li>X: Explorador explora sozinho (revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua para) · H: base · C: encarregados de obras (dois toques vão até eles) · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
+  <li>X: Explorador explora sozinho (revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua para) · H: base · C: construtores (dois toques vão até eles) · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); R espelha o prédio (só o desenho) · clique direito ou Esc para · + / −: velocidade do jogo</li>
@@ -1101,6 +1247,8 @@ const CONTROLS_HTML = `
   <li>Obra prioritária: toque na fundação e use Prioridade</li>
   <li>Prédio danificado: toque nele e use Consertar, ou selecione aldeões e toque no prédio</li>
   <li>Muralha: toque onde começa, toque onde termina e confirme (Girar muda a direção de uma peça solta ou do portão)</li>
+  <li>Recuar (sino, no alto; tecla B): todos os aldeões se escondem na Base (15), no Posto avançado (10) e na Cidadela (20). Toque de novo e eles voltam ao trabalho</li>
+  <li>Abrigar (com unidades a pé selecionadas): toque no abrigo; a cada 5 pessoas dentro, 1 flecha a mais. Torre e Balista: 3 pessoas, 1 flecha a mais, e só saem quando você mandar. Soltar fica no painel da construção</li>
   <li>Bandeira (com prédio selecionado): ponto de reunião das unidades novas</li>
   <li>Grupos: selecione unidades, toque em Grupo e escolha a vaga · os atalhos ficam no alto da tela (dois toques: vai até o grupo)</li>
   <li>Arraste um dedo para mover a câmera; use pinça para zoom</li></ul>`;
@@ -1170,7 +1318,9 @@ function showOverlay(html) {
   closeVillagerPanel();
   $('overlayContent').innerHTML = html;
   $('overlay').style.display = 'grid';
-  $('overlay').classList.toggle('full', !!$('overlayContent').querySelector('.tutend'));   // fim do tutorial: janela toda, sem rolagem
+  const end = !!$('overlayContent').querySelector('.endscroll');
+  $('overlayContent').classList.toggle('endgame', end);
+  $('overlay').classList.toggle('full', end || !!$('overlayContent').querySelector('.tutend'));   // fim da partida e do tutorial: janela toda
   $('overlayContent').querySelectorAll('[data-level]').forEach(btn => {
     btn.onclick = () => {
       lastLevel = btn.dataset.level; levelPicked = true;
@@ -1227,6 +1377,8 @@ function showOverlay(html) {
   });
   const faunaAgg = $('overlayContent').querySelector('#optFaunaAgg');
   if (faunaAgg) faunaAgg.onchange = () => { prefs.faunaAgg = faunaAgg.checked; };
+  const rel = $('overlayContent').querySelector('#optRelics');
+  if (rel) rel.onchange = () => { prefs.relics = rel.checked; };
   const fog = $('overlayContent').querySelector('#optFog');
   if (fog) fog.onchange = () => { prefs.fog = fog.checked; };
   const vol = $('overlayContent').querySelector('#optVol');
@@ -1347,7 +1499,8 @@ function setupMapControls() {
 }
 const faunaHtml = () => `<div class="opts mapsizes"><span>Caça:</span>${[['off', 'Nenhuma'], ['few', 'Pouca'], ['normal', 'Normal'], ['many', 'Muita']].map(([k, n]) =>
   `<button class="${k === prefs.fauna ? 'main' : ''}" data-fauna="${k}">${n}</button>`).join('')}</div>
-  <label class="opts"><input type="checkbox" id="optFaunaAgg" ${prefs.faunaAgg ? 'checked' : ''}><span>Animais agressivos (lobos atacam quem chega perto)</span></label>`;
+  <label class="opts"><input type="checkbox" id="optFaunaAgg" ${prefs.faunaAgg ? 'checked' : ''}><span>Animais agressivos (lobos, felinos e crocodilos atacam quem chega perto)</span></label>
+  <label class="opts"><input type="checkbox" id="optRelics" ${prefs.relics ? 'checked' : ''}><span>Relíquias (baús guardados por animais e bandidos)</span></label>`;
 const fogHtml = () => `<label class="opts"><input type="checkbox" id="optFog" ${prefs.fog ? 'checked' : ''}><span>Névoa de guerra (só vê o que suas unidades enxergam)</span></label>`;
 function continueHtml() {
   const s = savedInfo();
@@ -1400,7 +1553,7 @@ export function showPauseMenu() {
     if (b.dataset.fspawn === 'kill') { for (const a of [...G.fauna]) { a.hp = 0; kill(a); } toast('Todos os bichos mortos'); return; }
     const [wx, wy] = screenToWorld(view.w / 2, view.h / 2);
     const n = spawnDebug(b.dataset.fspawn, wx, wy);
-    toast(n ? `${n} gerado${n > 1 ? 's' : ''} no meio da tela` : 'Sem espaço livre aqui');
+    toast(n ? `${n} gerado${n > 1 ? 's' : ''} no meio da tela` : b.dataset.fspawn === 'crocodile' ? 'Sem lago grande nem rio por perto' : 'Sem espaço livre aqui');
   }; });
 }
 
@@ -1426,7 +1579,7 @@ const LEVEL_INFO = {
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
 const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>
   `<label class="opts"><input type="checkbox" data-cheat="${k}" ${on[k] ? 'checked' : ''}><span>${name}</span></label>`).join(''); };
-const faunaDebugHtml = () => `<details><summary>Caça (Debug mestre)</summary><div class="opts">${[['rabbit', 'Gerar coelhos'], ['deer', 'Gerar veado'], ['gazelle', 'Gerar gazelas'], ['boar', 'Gerar javali'], ['moose', 'Gerar alce'], ['camel', 'Gerar camelos'], ['wolf', 'Gerar lobos'], ['kill', 'Matar todos']].map(([k, n]) =>
+const faunaDebugHtml = () => `<details><summary>Caça (Debug mestre)</summary><div class="opts">${[['rabbit', 'Gerar coelhos'], ['deer', 'Gerar veado'], ['gazelle', 'Gerar gazelas'], ['boar', 'Gerar javali'], ['moose', 'Gerar alce'], ['camel', 'Gerar camelos'], ['wolf', 'Gerar lobos'], ['buffalo', 'Gerar búfalos'], ['bear', 'Gerar urso'], ['lion', 'Gerar leão'], ['tiger', 'Gerar tigre'], ['panther', 'Gerar pantera'], ['piglet', 'Gerar javali jovem'], ['elephant', 'Gerar elefantes'], ['sheep', 'Gerar ovelhas'], ['goat', 'Gerar cabras'], ['crocodile', 'Gerar crocodilo'], ['kill', 'Matar todos']].map(([k, n]) =>
   `<button data-fspawn="${k}">${n}</button>`).join('')}</div></details>`;
 const cheatsOn = () => { const c = G.ai.cheats || {}; const l = CHEATS.filter(([k]) => c[k]).map(([, n]) => n);
   return G.ai.level === 'master' ? `<p class="dim"><small>Trapaças: ${l.length ? l.join(' · ') : 'nenhuma'}</small></p>` : ''; };
@@ -1453,6 +1606,7 @@ const levelCard = (id, d, i) => {
     <span class="lvgo" aria-hidden="true">›</span></button>`;
 };
 export function showIntro(panel = 'main') {
+  usualLook();
   $('app').classList.add('titlemode');
   const logo = `<div class="logo"><img class="crown" src="icons/coroa.svg" alt="" draggable="false"><h1>Coroa de Pedra</h1><p class="tagline">Erga um reino. Derrube o outro.</p></div>`;
   let body;
@@ -1541,14 +1695,7 @@ export function showEndScreen(won) {
   }
   clearSave();
   sfx(won ? 'win' : 'lose');
-  showOverlay(`<h2>${won ? 'Vitória!' : 'Derrota'}</h2>
-  <p>${won ? 'A base inimiga caiu. O reino é seu.' : 'Sua base foi destruída.'}</p>
-  <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)} · ataques inimigos: ${G.ai.attacks}</p>
-  ${mapCodeHtml()}
-  <p><b>Jogar de novo</b></p>
-  ${mapHtml(false)}
-  ${levelButtons()}
-  ${fogHtml()}
-  ${faunaHtml()}
-  <button class="wide" id="toTitle">Menu inicial</button>`);
+  showOverlay(`<div class="endhead"><h2>${won ? 'Vitória!' : 'Derrota'}</h2><p class="dim">${DIFFICULTY[G.ai.level].name} · ${formatTime(G.time)} de jogo</p></div>
+  <div class="endscroll">${endStatsHtml(won, icon, mapCodeHtml())}</div>
+  <div class="endbtns"><button class="main" id="restart">Jogar de novo</button><button data-panel="new">Opções</button><button id="toTitle">Menu inicial</button></div>`);
 }

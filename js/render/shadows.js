@@ -9,19 +9,20 @@
 // =====================================================================
 import { treeKind, treeShape } from './flora.js';
 import { BUILDINGS, UPGRADE, TILE_W, TILE_H, DEF } from '../config.js';
-import { G, cam } from '../state.js';
+import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, cam } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { setLiftAt, clearLift } from '../relief.js';
 import { ctx } from './draw.js';
 import { SUN, SHADOW_FILL } from './palette.js';
+import { siteBox, siteHeight } from './site-art.js';
 
 // Altura (px do mundo) da massa principal de cada construção e recuo do
 // contorno dela dentro do lote
 const MASS = {
-  house: [24, 0.25], store: [18, 0.2], outpost: [30, 0.2], library: [26, 0.2], barracks: [32, 0.25], archery: [32, 0.25], stable: [26, 0.3], blacksmith: [20, 0.2], masonry: [20, 0.2],
-  tower: [44, 0.12], stonetower: [62, 0.1], siege: [28, 0.25], chapel: [30, 0.2], temple: [62, 0.2], mine: [12, 0.1], market: [16, 0.3], mill: [58, 0.25], watch: [60, 0.1], sawmill: [28, 0.2], deepmine: [30, 0.15], deepquarry: [30, 0.15],
+  house: [34, 0.24], store: [32, 0.22], outpost: [30, 0.2], library: [26, 0.2], barracks: [32, 0.25], archery: [32, 0.25], stable: [26, 0.3], corral: [16, 0.3], beasthouse: [26, 0.3], fold: [12, 0.3], blacksmith: [20, 0.2], masonry: [20, 0.2],
+  tower: [52, 0.16], stonetower: [60, 0.08], siege: [28, 0.25], chapel: [30, 0.2], temple: [62, 0.2], mine: [12, 0.1], market: [34, 0.3], mill: [58, 0.25], watch: [66, 0.24], sawmill: [28, 0.2], deepmine: [30, 0.15], deepquarry: [30, 0.15],
 };
-const BASE_MASS = [[16, 1.3], [24, 0.6], [32, 0.4], [44, 0.25], [52, 0.2]];   // por era
+const BASE_MASS = [[26, 1.15], [34, 0.7], [42, 0.55], [40, 0.3], [48, 0.35]];   // por era
 
 // Projeção usada agora: a tela (por quadro) ou a imagem do chão (zoom 1)
 let P = worldToScreen, Z = () => cam.zoom;
@@ -60,16 +61,20 @@ function building(path, b) {
   const { x, y, size } = b;
   if (b.walkable) return;
   const def = BUILDINGS[b.type];
-  if (b.progress < 1) { block(path, x + 0.3, y + 0.3, size - 0.6, size - 0.6, (4 + b.progress * 12) * b.progress); return; }
+  if (b.progress < 1) { const [i, j, w, d] = b.wall || b.gate ? [0.3, 0.3, 0.4, 0.4] : siteBox(b); block(path, x + i, y + j, w, d, siteHeight(b) * 0.7); return; }
   if (b.wall || b.gate) {
     const stone = def.stone || (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0.5);
-    const h = b.gate ? (stone ? 28 : 22) : stone ? 26 : 14, T = stone ? 0.27 : 0.08;
+    const h = b.gate ? (stone ? 32 : 24) : stone ? 26 : 17, T = stone ? 0.27 : 0.08;
     const L = wallLinksOf(b);
     block(path, x + 0.5 - T, y + 0.5 - T, 2 * T, 2 * T, h);
     if (L[0]) block(path, x, y + 0.5 - T, 0.5, 2 * T, h);
     if (L[1]) block(path, x + 0.5, y + 0.5 - T, 0.5, 2 * T, h);
     if (L[2]) block(path, x + 0.5 - T, y, 2 * T, 0.5, h);
     if (L[3]) block(path, x + 0.5 - T, y + 0.5, 2 * T, 0.5, h);
+    for (let i = 4; i < 8; i++) if (L[i]) {   // na diagonal: blocos em fila até a ponta da casa
+      const [dx, dy] = WALL_STEP[WALL_AXES[i >> 1]], s = i % 2 ? 1 : -1, w = T * 0.8;
+      for (const q of [0.25, 0.42]) block(path, x + 0.5 + dx * s * q - w, y + 0.5 + dy * s * q - w, 2 * w, 2 * w, h);
+    }
     return;
   }
   const [h, inset] = def.base ? BASE_MASS[(b.era || (G.age ? G.age[b.team] : 1)) - 1] : MASS[b.type] || [20, 0.25];
@@ -78,18 +83,11 @@ function building(path, b) {
 
 function wallLinksOf(b) {
   if (b.links) return loneLinks(b.links, b.dir);
-  const N = G.objectAt.length ** 0.5;
-  const L = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
-    const x = b.x + dx, y = b.y + dy;
-    if (x < 0 || y < 0 || x >= N || y >= N) return false;
-    const o = G.objectAt[y * N + x];
-    return !!o && o.kind === 'b' && o.team === b.team && (o.wall || o.gate);
-  });
-  return loneLinks(L, b.dir);
+  return loneLinks(linksAt(b.x, b.y, isWallOf(b.team)), b.dir);
 }
 // Peça de muralha solta (sem vizinha): ocupa a casa inteira na direção
-// escolhida (b.dir: 0 = eixo x, 1 = eixo y; tecla R / botão Girar ao posicionar)
-export const loneLinks = (L, dir) => L.some(Boolean) ? L : dir === 1 ? [false, false, true, true] : [true, true, false, false];
+// escolhida (b.dir = posição em WALL_AXES; tecla R / botão Girar ao posicionar)
+export const loneLinks = (L, dir) => L.some(Boolean) ? L : Array.from({ length: 8 }, (_, i) => i >> 1 === (dir || 0));
 
 function tree(path, r) {
   const [sx, sy] = P(r.x + 0.5, r.y + 0.5), k = treeKind(r), t = treeShape(k.species, k.v);
@@ -142,7 +140,7 @@ export function drawShadows(list) {
     if (e.kind === 'u') {
       if (DEF[e.type].ship) continue;   // na água a sombra vem com o próprio navio
       const [sx, sy] = worldToScreen(e.x, e.y);
-      const big = DEF[e.type].mounted || e.type === 'catapult' || e.type === 'bombard' ? 1.5 : 1;
+      const big = DEF[e.type].mounted || DEF[e.type].big || e.type === 'catapult' || e.type === 'bombard' ? 1.5 : 1;
       blob(path, sx, sy, 11 * big, 6 * big, 2.6 * big);
     } else if (!isStatic(e)) {
       if (e.kind === 'b') building(path, e);

@@ -9,6 +9,7 @@
 //   - Não luta. Níveis (10/20/30 lugares) em TRANSPORT, config.js.
 // Campos: no navio cargo, landTo, unload; na unidade boardId, boardAt, boardUntil.
 // =====================================================================
+import { dropRelic } from './reliquias.js';
 import { DEF, MAP_SIZE, TRANSPORT } from './config.js';
 import { G, tileIndex, inBounds, shipStats, prefs } from './state.js';
 import { findPath, landAt } from './pathfinding.js';
@@ -18,7 +19,7 @@ import { moveUnits, ordered } from './movement.js';
 import { toast } from './ui.js';
 
 export const isTransport = u => u.type === 'transport';
-export const roomOf = u => DEF[u.type].siege ? TRANSPORT.siegeRoom : 1;
+export const roomOf = u => DEF[u.type].siege || DEF[u.type].big ? TRANSPORT.siegeRoom : 1;
 export const loadOf = t => (t.cargo || []).reduce((n, u) => n + roomOf(u), 0);
 export const capOf = t => shipStats(t.team, 'transport').cap;
 export const canBoard = u => !DEF[u.type].boat;
@@ -59,7 +60,7 @@ export function boardUnits(units, t) {
   t.landTo = null; t.unload = false;
   moveUnits(go, ...meet.shore, mine ? prefs.formation : 'rect');
   for (const u of go) { u.boardId = t.id; u.boardAt = meet.shore; u.boardUntil = G.time + TRANSPORT.wait + Math.hypot(u.x - meet.shore[0], u.y - meet.shore[1]) / (DEF[u.type].spd || 1); u.boardTry = 0; }
-  if (mine && go.length < units.filter(canBoard).length) toast(`Transporte: só cabem ${capOf(t)} lugares${units.some(u => DEF[u.type].siege) ? ` (máquina de cerco ocupa ${TRANSPORT.siegeRoom})` : ''}; o resto ficou`);
+  if (mine && go.length < units.filter(canBoard).length) toast(`Transporte: só cabem ${capOf(t)} lugares${units.some(u => roomOf(u) > 1) ? ` (cerco e elefante ocupam ${TRANSPORT.siegeRoom})` : ''}; o resto ficou`);
   return go.length;
 }
 function board(t, u) {
@@ -159,6 +160,7 @@ export function updateTransport(t, dt) {
 // Afundou (entities.js, kill): quem está a bordo morre junto
 export function sunk(t) {
   const n = (t.cargo || []).length;
+  for (const u of t.cargo || []) dropRelic({ ...u, x: t.x, y: t.y });   // vai parar na margem mais perto
   t.cargo = [];
   if (n && t.team === 0) toast(`Transporte afundou com ${n} a bordo!`, 2);
 }

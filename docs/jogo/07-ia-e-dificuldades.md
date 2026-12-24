@@ -13,6 +13,7 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 - Faz Casa quando faltam 2 de população; Fazendas quando há menos de 3 arbustos por perto (cerca de 0,4 a 0,45 Fazenda por aldeão).
 - **Cidadela (v0.70.0):** só quem tem `elite` (Difícil 2, Fácil e Normal 0; Debug e Debug IAs 2). Guarda um lote 6×6 perto da Base assim que o Quartel existe (`AI.citadelLot`; no mapa 48 depois não cabe), constrói na Era IV depois de Campo (qualquer fase) e de Quartel e Estábulo prontos, com ouro ≥ 250 e pedra ≥ 300 (a pedra entra em `stoneShort`; o treino de tropas espera o ouro, nunca sob ataque), e treina Campeão e Cavaleiro real até `elite` de cada. Pesquisa Couraça de elite e Lâminas de elite.
 - **Monumento (v0.86.0):** só quem tem `elite` (Difícil e Debug). Guarda um lote 6×6 na Era IV (`AI.monLot`, depois do da Cidadela), constrói 1 na Era V com a Cidadela pronta, quando paga os 4 recursos (o treino espera se já tem ≥ 8 em casa e nunca sob ataque). Escolhe pelo perfil: Agressiva faz o da Guerra, as demais o da Abundância (o do Saber a IA não faz). Pesquisa as 3 melhorias em ordem, uma de cada vez, pela fila de pesquisas comum. Ataque: o Monumento do jogador é conhecido desde a fundação (aparece no minimapa) e a IA o prefere como alvo da incursão (−80 na distância). Medido: na prática a IA quase não chega à Era V em 40 min, então raramente aparece.
+- **Relíquias:** Normal busca as comuns do lado dela; Difícil busca todas. Ver [12-reliquias.md](12-reliquias.md).
 - **Achar lote da IA (v0.86.0):** `findBuildSpot` só escolhe lote alcançável a pé por um aldeão (antes, uma Casa podia ficar numa fundação sem caminho e parar a população).
 - Quartel com `barracksAt` aldeões; Campo de arqueiros com `barracksAt + 1` aldeões (Fácil: `+ 4`) e Quartel pronto; Estábulo depois (ou antes, se você estiver cheio de arqueiros e ela reage); Ferreiro (só se `maxTech` > 0); 2º Quartel com `secondBarracksAt` aldeões; Capela e Oficina de cerco quando a era e a dificuldade permitem.
 - Faz Depósito longe quando o recurso perto acaba, Mina em jazida, Poço de ouro quando o ouro do mapa perto fica abaixo de 1200, Pedreira profunda quando falta pedra e a do mapa perto tem menos de 400, e Mercado (menos no Fácil). No Mercado vende o que sobra por ouro, compra comida e compra pedra quando falta.
@@ -58,7 +59,9 @@ Nunca passa de `maxAge` e não avança sob ataque.
 | | Fácil | Normal | Difícil |
 |---|---|---|---|
 | Ferreiro | não usa | até nível 1 | até nível 3 |
-| Cidade | só Arado | Carrinho, Arado, Machado, Mineração, Seteiras, Serra, Poço escorado, Treino de recrutas, Ferraduras, Ervas, Lança longa, Rotação | tudo do Normal + Carroça, Arco longo, Barda, Contrapeso, Couraça de elite, Lâminas de elite |
+| Cidade | só Arado | Carrinho, Arado, Machado, Mineração, Seteiras, Serra, Poço escorado, Treino de recrutas, Ferraduras, Ervas, Piqueiro, Arqueiro veterano, Rotação | tudo do Normal + Carroça, Alabardeiro, Arqueiro longo, Espadachim pesado, Besteiro pesado, Cavaleiro pesado, Contrapeso, Couraça de elite, Lâminas de elite |
+
+A IA só evolui uma tropa se tiver 3 ou mais dela vivas, e segue guardando para a próxima era antes de gastar com isso.
 
 A IA só faz a **Oficina de cantaria** no Debug IAs (onde ela faz torres), na Era III, depois da Capela e já com uma Torre/Balista e pedra de sobra. Pesquisa Alvenaria reforçada até o nível 1 (Normal) ou 2 (Difícil) e, no Difícil, a Argamassa rápida.
 
@@ -83,7 +86,8 @@ No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gasta
 - **Incursão (`harass`):** com aldeões seus vistos sem proteção, manda as tropas mais rápidas (`harass` unidades) contra eles, no máximo a cada `harassGap` s.
 - **Ataque grande:** quando a força que pode mandar é pelo menos `courage` × a sua força estimada e tem pelo menos `nextAttackSize` tropas (começa em `firstAttackSize` e cresce `attackGrowth` a cada ataque, até `sendMax`). Viu seu exército longe da sua base: a coragem exigida cai para `opportunist` × a normal. Os monges de casa vão junto.
 - **Sondagem:** grupo pequeno (`probeSize`) quando não vê seu exército há `probeAfter` s e está sem Explorador, ou quando está parada há `restless` s.
-- O grupo recua se a força dele cair abaixo de `retreatAt` × a sua naquele ponto. Atacante travado 25 s recebe nova ordem; se travar de novo, volta para casa.
+- O grupo recua se a força dele cair abaixo de `retreatAt` × a sua naquele ponto. Atacante travado 25 s recebe nova ordem; se travar de novo, volta para casa. As flechas **a mais** da gente abrigada ali contam como tropa sua (`garrisonPower`), e a incursão vai embora se todos os aldeões por perto se esconderam.
+- **Abrigar aldeões (`refuge`, v0.119.0; Normal, Difícil e modos de teste, não no Fácil):** só os aldeões com tropa sua a menos de 7 casas, e só se ela for mais forte que a dele ali perto; um Explorador sozinho não basta e cerco não conta. Saem depois de 6 s sem perigo em volta da construção. Ela não põe tropa em abrigo.
 - Intervalo entre ataques: `rest` × um sorteio entre 0,8 e 1,5.
 - **Fácil:** toca "tambores de guerra" 30 s antes de cada ataque (`warn`).
 - **Defesa:** inimigo a menos de 12 casas da Base dela, ou a menos de 4 de um prédio, faz o exército de casa ir para cima. Invasor fraco (Explorador, aldeão) sem tropa para defender é enfrentado por até 3 aldeões e não trava a economia.

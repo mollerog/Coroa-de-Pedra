@@ -11,6 +11,8 @@ import { G, app, prefs } from './state.js';
 import { AGES, MAX_POP, DEF, TECH_QUEUE_MAX } from './config.js';
 import { popUsed, popCap } from './buildings.js';
 import { canSee } from './fog.js';
+import { tameOf, tamingOn, penOn } from './domesticar.js';
+import { isBeast } from './feras.js';
 const canSeeAnimal = a => canSee(a);
 
 const SHOW = 10;        // s na tela
@@ -23,8 +25,8 @@ const mine = () => G.buildings.filter(b => b.team === 0 && !b.dead);
 // prio: menor = passa na frente; valid: a situação ainda vale (senão a dica some da fila sem aparecer)
 const base = { v: 1, taught: false, prio: 3, valid: () => true };
 const HINTS = {
-  attack: { ...base, prio: 0, taught: true, valid: () => G.alertAt && !G.alertAt.watch && G.time - G.alertAt.time < 10,
-    text: () => 'Você está sendo atacado! O botão vermelho "⚔ Ir até o ataque" (no alto) leva a câmera até lá; selecione o Exército e mande atacar.' },
+  attack: { ...base, v: 2, prio: 0, taught: true, valid: () => G.alertAt && !G.alertAt.watch && G.time - G.alertAt.time < 10,
+    text: () => 'Você está sendo atacado! O botão vermelho "⚔ Ir até o ataque" (no alto) leva a câmera até lá; selecione o Exército e mande atacar. O botão Recuar (sino) esconde todos os aldeões; toque de novo quando o perigo passar.' },
   short: { ...base, prio: 1, text: () => 'Falta recurso. Ponha mais aldeões coletando o que falta (veja os números no alto da tela).' },
   noresource: { ...base, prio: 1, text: () => 'Aldeões parados porque o recurso acabou. Mande-os para outro (frutas, árvores ou jazida) ou construa Fazendas: comida sem fim.' },
   popfull: { ...base, prio: 1, taught: true, valid: () => popUsed() >= popCap() && popCap() < MAX_POP,
@@ -45,11 +47,20 @@ const HINTS = {
   priest: { ...base, text: () => `Sacerdote: converte sozinho quem chega perto, atrás do seu exército; a tropa fere o alvo até a metade da vida e para. Selecione-o para escolher a classe (cavalaria, arqueiros...) ou ${touch() ? 'toque' : 'clique direito'} num inimigo para mandar converter aquele.` },
   stance: { ...base, prio: 3, valid: () => G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3,
     text: () => `Postura do exército: ${touch() ? 'selecione as tropas e use o botão Postura' : 'selecione as tropas e aperte V'}. Defensiva reage e volta ao posto; Agressiva persegue; Manter não sai do lugar; Sem ataque não luta sozinha. Tropa andando fica alerta e luta o que chegar perto.` },
-  hunt: { ...base, prio: 3, text: () => touch() ? 'Caça à vista: selecione aldeões e toque no bicho para caçar. Eles trazem a carne sozinhos; um Depósito perto rende mais. Marque um aldeão como Caçador (botão Caçador) e ele caça sozinho.'
-    : 'Caça à vista: selecione aldeões e clique com o botão direito no bicho. Eles trazem a carne sozinhos; um Depósito perto rende mais. Marque um aldeão como Caçador (botão Caçador) e ele caça sozinho.' },
-  wild: { ...base, prio: 0, text: () => 'Bicho agressivo: ataca primeiro quem chega perto, em matilha, e não entra perto dos seus prédios. Lobo é mais rápido que aldeão: fuja para perto da Base ou da Torre, ou enfrente com tropa.' },
+  dock: { ...base, valid: () => mine().some(b => b.type === 'dock' && b.progress >= 1),
+    text: () => 'Doca pronta: o Barco de pesca traz comida sozinho e a Galé protege os barcos. Navio ferido se conserta de graça parado ao lado dela. Na Era III ela treina o Transporte, que leva tropa pela água.' },
+  transport: { ...base, prio: 2, valid: () => G.units.some(u => u.team === 0 && u.type === 'transport'),
+    text: () => `Transporte: para embarcar, selecione a tropa e ${touch() ? 'toque' : 'clique com o botão direito'} nele. Para descer, selecione o Transporte e ${touch() ? 'toque' : 'clique com o botão direito'} em terra. Ele não luta, e se afundar todos a bordo morrem: mande Galés junto.` },
+  hunt: { ...base, prio: 3, text: () => touch() ? 'Caça à vista: selecione aldeões e toque no bicho para caçar. Eles trazem a carne sozinhos; um Depósito perto rende mais. No botão Profissão, escolha Caçador e ele caça sozinho.'
+    : 'Caça à vista: selecione aldeões e clique com o botão direito no bicho. Eles trazem a carne sozinhos; um Depósito perto rende mais. No botão Profissão, escolha Caçador e ele caça sozinho.' },
+  flock: { ...base, prio: 3, valid: () => penOn('fold') && !mine().some(b => b.type === 'fold'), text: () => 'Ovelhas ou cabras à vista: mande só aldeões nelas para domesticar (rápido e barato). Construa um Aprisco (Era II, aba Economia) e leve-as para dentro: rendem comida sem ocupar aldeão e, com 2, procriam.' },
+  tame: { ...base, prio: 3, valid: () => tamingOn(), text: () => `Animal domesticável à vista (elefante, camelo ou búfalo). ${touch() ? 'Toque nele e use Domesticar' : 'Clique nele e use Domesticar, ou selecione um aldeão e clique com o botão direito nele'}. Tropa ou luta por perto o assusta: mande só o aldeão e proteja de longe. Cada rodada gasta comida. Depois leve-o ao Cercado (Era III, aba Militar), que treina uma unidade com ele.` },
+  beast: { ...base, prio: 3, valid: () => penOn('beasthouse') && !mine().some(b => b.type === 'beasthouse'), text: () => 'Era IV: urso, leão, tigre e pantera podem ser domados. Construa a Casa das Feras (aba Militar), mande um aldeão domar a fera e a tropa atacá-la: ela cai exausta, a tropa para e o aldeão chega perto. No máximo 2 de cada.' },
+  wild: { ...base, prio: 0, text: () => 'Bicho agressivo: ataca primeiro quem chega perto e não entra perto dos seus prédios. Lobo, leão, tigre e pantera são mais rápidos que aldeão, e os dois últimos ficam escondidos no mato: ouviu o rugido, afaste os aldeões. O crocodilo só ataca na beira de rio e de lago grande. Fuja para perto da Base ou da Torre, ou enfrente com tropa.' },
+  relic: { ...base, prio: 2, valid: () => !!G.relics, text: () => 'Baú guardado: vença os guardiões e um Monge ou soldado pode abri-lo. Pode ter uma relíquia (bônus para o jogo todo) ou só ouro e comida. Na Era III, a Capela treina o Monge, que carrega a relíquia, e o Templário, que escolta: selecione o Monge e use Coletar relíquia.' },
   wall: { ...base, text: () => 'Muralha: o Portão vai em cima de uma peça de muralha, e só as suas tropas passam por ele. Sem portão, nem você passa.' },
   fog: { ...base, taught: true, text: () => 'Névoa de guerra: você só vê onde suas unidades enxergam. O preto é inexplorado: mande o Explorador (ou um soldado) revelar o mapa.' },
+  warden: { ...base, prio: 2, valid: () => G.units.some(u => u.type === 'warden' && u.team === 0 && !u.wardOf), text: () => 'Guarda pronto: selecione um ou mais aldeões e use o botão Escolta. Ele protege todos os aldeões que trabalham por perto; longe deles, luta mal.' },
   explore: { ...base, prio: 4, valid: () => G.units.some(u => u.team === 0 && u.type === 'scout' && !u.explore),
     text: () => `Seu Explorador pode explorar sozinho: selecione-o e use o botão Explorar${touch() ? '' : ' (X)'}. Ele evita o inimigo e volta à Base se for atacado.` },
   autosave: { ...base, prio: 5, text: () => 'A partida é salva sozinha: dá para fechar e continuar depois pelo botão Continuar do menu inicial.' },
@@ -107,11 +118,16 @@ function look() {
     const vs = G.units.filter(u => u.team === 0 && u.type === 'villager');
     if (G.fauna.some(a => DEF[a.type].cat === 'peaceful' && canSeeAnimal(a) && vs.some(u => Math.hypot(a.x - u.x, a.y - u.y) < 12))) hint('hunt');
   }
+  if ((G.fauna || []).some(a => tameOf(a) && !DEF[a.type].flock && !isBeast(a) && age >= tameOf(a).age && canSeeAnimal(a))) hint('tame');
+  if (age >= 2 && (G.fauna || []).some(a => DEF[a.type].flock && canSeeAnimal(a))) hint('flock');
+  if (age >= 4 && penOn('beasthouse')) hint('beast');
   if (G.res.food < 25 && G.time > 60) hint('short', 'Comida acabando: aldeões e tropas gastam comida. Ponha mais aldeões nas frutas ou construa Fazendas.');
   const b = mine();
   if (b.some(x => x.type === 'barracks' && x.progress >= 1)) hint('barracks');
   if (b.some(x => x.type === 'archery' && x.progress >= 1)) hint('archery');
   if (b.some(x => x.type === 'watch' && x.progress >= 1)) hint('watch');
+  if (b.some(x => x.type === 'dock' && x.progress >= 1)) hint('dock');
+  if (G.units.some(u => u.team === 0 && u.type === 'transport')) hint('transport');
   if (age >= 2 && G.time > 120) {   // aldeão carregado a mais de 18 casas de qualquer ponto de entrega
     const drops = b.filter(x => x.progress >= 1 && DEF[x.type].drop);
     if (G.units.some(u => u.team === 0 && u.type === 'villager' && u.carry > 0 && u.phase === 'drop' && drops.every(d => Math.hypot(d.x + d.size / 2 - u.x, d.y + d.size / 2 - u.y) > 18))) hint('outpost');
@@ -122,6 +138,7 @@ function look() {
   if (G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3) hint('stance');
   if (b.some(x => x.progress >= 1 && x.hp < x.maxHp * 0.75)) hint('damaged');
   if (G.units.some(u => u.team === 0 && u.type === 'healer')) hint('healer');
+  if (G.units.some(u => u.team === 0 && u.type === 'warden')) hint('warden');
   if (G.units.some(u => u.team === 0 && u.type === 'priest')) hint('priest');
   if (G.time > 45) hint('autosave');
 }

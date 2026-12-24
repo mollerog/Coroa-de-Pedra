@@ -98,6 +98,7 @@ test('Pesca: água pequena não tem cardume e a partida com barco salva', async 
 });
 
 test('Pesca: vários barcos pescando não ficam um sobre o outro', async ({ jogo }) => {
+  await jogo.evaluate(() => localStorage.setItem('cp_fauna', 'off'));   // sem caça: o sorteio não muda quando entram bichos novos (o resultado varia: ver CONTEXTO)
   await montar(jogo, 'P-J-C-6');
   const r = await jogo.evaluate(() => {
     const { E, P, ok } = window.__p, G = window.game.G;

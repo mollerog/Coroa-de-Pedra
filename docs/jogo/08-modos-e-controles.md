@@ -2,7 +2,7 @@
 
 ## Tela inicial
 
-Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; e, em teste, seis versões de **Mar**) e o terreno (Justo/Livre) e se a **névoa** do jogador fica ligada. Também dá para **continuar** a partida salva.
+Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; Floresta densa, mata fechada com poucas passagens e clareiras de ouro escondidas; e, em teste, seis versões de **Mar**) e o terreno (Justo/Livre) e se a **névoa** do jogador fica ligada. Também dá para **continuar** a partida salva.
 
 ## Modos
 
@@ -15,12 +15,12 @@ Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 9
 | Debug Infinity | igual ao Debug, e você tem recursos sem fim e faz tudo **10× mais rápido** (era, pesquisa, treino, obra) |
 | Debug mestre | IA joga como no Difícil; ao começar, você marca as trapaças que valem para você |
 | Debug IAs | duas IAs jogam entre si e você só assiste |
-| Debug vitrine | vitrine com todos os prédios (também os que a era ainda não libera) em fileiras Azul e Vermelho, de frente e espelhados, sem IA e sem save; barra com Eras I–V, Só da era, Pesquisas (liga as pesquisas com visual), Obra (55%), Dano (inteiro, 70%, 35%, ruína), Construções, Recursos (árvores, jazidas, frutas, cardume), Unidades, Animais e Navios (cada um em cada pose que o desenho tem, travados e com rótulo; Movimento solta a animação no lugar), Designs antigos (desenhos trocados ou guardados, com nome e versão; hoje o Templo de cúpula) |
+| Debug vitrine | vitrine com todos os prédios (também os que a era ainda não libera) em fileiras Azul e Vermelho, de frente e espelhados, sem IA e sem save; barra com Eras I–V, Só da era, Pesquisas (liga as pesquisas com visual), Obra (55%), Dano (inteiro, 70%, 35%, ruína), Construções, Recursos (árvores, jazidas, frutas, cardume), Unidades, Animais e Navios (cada um em cada pose que o desenho tem, travados e com rótulo; Movimento solta a animação no lugar), Designs antigos (desenhos trocados ou guardados, com nome e versão; as construções de antes do redesenho e o Templo de cúpula), Barcos antigos e recursos e árvores antigos (os de antes da v0.113.0) |
 | Tutorial | botão no menu (e oferta na primeira abertura): partida guiada em 10 passos no mapa pequeno fixo, sem IA de verdade; não salva e não apaga o save |
 
 ### Caça nos modos
 
-Nova partida tem **Caça** (Nenhuma, Pouca, Normal, Muita) e a caixa "Animais agressivos". Tutorial, Debug IAs e Debug vitrine não geram animais (a vitrine só desenha). No Debug mestre, o menu de pausa tem "Caça (Debug mestre)" para gerar bichos e matar todos. Ver [10-caca.md](10-caca.md).
+Nova partida tem **Caça** (Nenhuma, Pouca, Normal, Muita) e a caixa "Animais agressivos". Tutorial, Debug IAs e Debug vitrine não geram animais (a vitrine só desenha). No Debug mestre, o menu de pausa tem "Caça (Debug mestre)" para gerar bichos e matar todos. Ver [10-caca.md](10-caca.md). A caixa **Relíquias** liga os baús (não valem no Tutorial). Ver [12-reliquias.md](12-reliquias.md).
 
 ### Trapaças do Debug mestre
 
@@ -35,9 +35,13 @@ Recursos infinitos · treino imediato · construção imediata (quando o aldeão
 - Névoa: nenhuma, a do Azul ou a do Vermelho. Velocidade 1×, 2×, 4× ou 8×. Placar no alto.
 - Você não dá ordens; os avisos falam em "Azul" e "Vermelho". Esse modo **não salva** e não apaga o save que existe.
 
+## Fim da partida
+
+Mostra **O que pesou** (até 3 fatos medidos: exército com mais que o dobro do outro por 1 min ou mais, 8 ou mais aldeões perdidos de diferença, muitas tropas mortas por animais e bandidos, era alcançada mais de 2 min antes), os gráficos de **Exército** (custo das tropas de combate vivas, sem contar melhorias) e **Economia** (recursos colhidos por minuto), as **Eras** e a tabela de perdas. Muralhas e portões não contam em prédios perdidos. **Jogar de novo** repete a dificuldade e as escolhas num mapa novo; **Opções** abre Nova partida. Não aparece no Tutorial nem no Debug IAs, e quem sai no meio não vê a tela.
+
 ## Mini tutoriais
 
-Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug vitrine.
+Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, primeira Doca, primeiro Transporte, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, primeiro Guarda (Escolta), Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug vitrine.
 
 ## Controles no computador
 
@@ -48,7 +52,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (falta de
 - **F**: troca a formação (vale para a próxima ordem).
 - **V**: troca a postura da seleção (Agressiva, Defensiva, Manter, Sem ataque).
 - **T**: troca quem o Sacerdote selecionado converte (Livre, Infantaria, Arqueiros, Cavalaria, Cerco, Aldeões).
-- **H**: volta para a Base. **C**: seleciona os encarregados de obras (dois toques vão até um deles e alternam).
+- **H**: volta para a Base. **C**: seleciona os construtores (dois toques vão até um deles e alternam).
 - **Esc**: sai do modo atual, fecha painel ou desseleciona; sem nada, abre a pausa. **P**: pausa.
 - **Delete**: cancela a obra selecionada ou derruba o prédio pronto (duas vezes).
 - **Shift+1…9** (ou Ctrl): cria grupo. **1…9**: seleciona o grupo (duas vezes: vai até ele).
@@ -59,8 +63,10 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (falta de
 
 - Toque seleciona (toque duplo: todas do mesmo tipo). Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem.
 - **▢ Área**: arrasta o dedo para selecionar várias. **⚔ Atacar** + toque no destino: atacar movendo.
+- **Recuar** (sino, no alto; no PC, tecla B) e **Abrigar**: ver [01-mecanicas.md](01-mecanicas.md).
+- **Escolta** e **Liberar** (com aldeões selecionados e algum Guarda; no PC, os mesmos botões): ver [01-mecanicas.md](01-mecanicas.md).
 - **Explorar** (com o Explorador selecionado; no PC, tecla X): ele explora sozinho, longe do inimigo. **Formação** (com 2 ou mais unidades). **Bandeira** (com prédio selecionado): ponto de reunião.
-- Construir: escolhe, toca no mapa e confirma; **Espelhar** vira o desenho. Muralha: toca no começo, no fim e confirma (**Girar** muda a peça solta ou o portão).
+- Construir: escolhe, toca no mapa e confirma; **Espelhar** vira o desenho. Muralha: toca no começo, no fim e confirma (**Girar** muda a peça solta ou o portão e, no traço, troca a quina entre o trecho reto e o da diagonal).
 - **Grupo**: escolhe a vaga; os atalhos ficam no alto da tela.
 - Um dedo move a câmera; pinça dá zoom.
 
@@ -77,7 +83,7 @@ Passar o mouse num botão mostra a dica do jogo (nome e uma frase; no menu de co
 O jogo é um PWA: depois da primeira visita abre sem internet (service worker `sw.js`, cache por versão). O app instalado abre em paisagem. Nas Opções e na pausa há o botão "Tela cheia" (só onde o navegador permite; no iPhone não aparece). Versão nova: faixa "Nova versão X · Atualizar" durante a partida; no menu inicial atualiza sozinho. A partida salva não é perdida.
 
 
-**Código do mapa:** `P-J-482913` = tamanho (P/M/G), terreno (J/L) e semente. Lagos não leva letra de tipo; os outros levam a sua antes da semente (`P-J-A-482913` = Planície, `P-J-D-482913` = Deserto, `P-J-R-482913` = Rio, `P-J-H-482913` = Relevo; Mar de teste: `S` Mar de lado (sorteado: cada borda tem mar pequeno, médio, grande ou nenhum, no meio da borda; mais lagos e rios sinuosos), `M` Mar solto (sorteado, sem espelho: 1 a 3 trechos de mar em cantos livres e bordas), `C` Canto, `B` Lateral, `E` Estreito, `N` Península). Só o número vale com o tamanho, o terreno e o tipo escolhidos no menu.
+**Código do mapa:** `P-J-482913` = tamanho (P/M/G), terreno (J/L) e semente. Lagos não leva letra de tipo; os outros levam a sua antes da semente (`P-J-A-482913` = Planície, `P-J-D-482913` = Deserto, `P-J-R-482913` = Rio, `P-J-H-482913` = Relevo, `P-J-F-482913` = Floresta densa; Mar de teste: `S` Mar de lado (sorteado: cada borda tem mar pequeno, médio, grande ou nenhum, no meio da borda; mais lagos e rios sinuosos), `M` Mar solto (sorteado, sem espelho: 1 a 3 trechos de mar em cantos livres e bordas), `C` Canto, `B` Lateral, `E` Estreito, `N` Península). Só o número vale com o tamanho, o terreno e o tipo escolhidos no menu.
 
 **Lagos mínimos (v0.77.0):** na Planície todo lago tem pelo menos 15 casas de água; no Rio os lagos pequenos têm de 5 a 20 casas; no Deserto cada mancha de grama tem pelo menos 25 casas, com árvores de deserto na areia e árvores comuns na grama, e a areia tem tons diferentes.
 
@@ -87,4 +93,4 @@ O jogo é um PWA: depois da primeira visita abre sem internet (service worker `s
 
 **Mar (teste, v0.75.0):** água que nasce na borda do mapa (nunca cercada de terra: isso é lago). Só o que a Base alcança a pé fica terra; o resto vira mar. Os mapas de Mar levam alguns lagos pequenos em terra (1 a 3% do mapa) e a Península leva ilhas pequenas e vazias no mar (decoração, até haver barco de transporte); a praia larga é só do mar. Praia de areia de até 3 casas. A pesca já funciona no Mar: Doca na praia e Barco de pesca nos cardumes ([02-construcoes.md](02-construcoes.md#doca-e-pesca)); há Galés (combate naval) e a IA também usa o mar; falta o barco de transporte. Água medida (média de 6 sementes, mapa 48 / 96 / 192): Mar de lado 17% / 14% / 18%, Mar solto 15% / 18% / 22%, Canto 21% / 25% / 23%, Lateral 22% / 25% / 24%, Estreito 13% / 16% / 15%, Península 38% / 36% / 36%. **Litoral (T, v0.91.0):** feito para navios. Dois mares iguais, cada um costeando uma borda desde perto de uma Base até perto da outra; a água começa a 11–14 casas do centro das duas Bases nos três tamanhos (nas outras formas, no 96 e no 192, isso não acontecia). Água 35% / 35% / 34%. As outras formas seguem marcadas como "em teste" no menu.
 
-**Ilhas (letra I):** as duas Bases ficam em ilhas separadas e iguais, com comida, madeira, ouro e pedra para chegar à Era III sem sair dela. Entre elas há ilhas sem dono com ouro e pedra (2 no 48, 3 no 96, 5 no 192). Ninguém atravessa a pé: precisa de Doca e Transporte. O menu marca o tipo junto dos mapas de Mar.
+**Ilhas (letra I):** as duas Bases ficam em ilhas separadas e iguais, com comida, madeira, ouro e pedra para chegar à Era III sem sair dela. Entre elas há ilhas sem dono com ouro e pedra (2 no 48, 3 no 96, 5 no 192). Ninguém atravessa a pé: precisa de Doca e Transporte. O menu marca o tipo junto dos mapas de Mar. No terreno Livre, a costa e as matas de cada ilha saem diferentes, mas o tamanho fica parecido (diferença medida de até 10%) e o ouro, a pedra e as frutas são os mesmos dos dois lados.

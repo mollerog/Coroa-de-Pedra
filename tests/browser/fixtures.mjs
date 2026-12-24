@@ -42,6 +42,7 @@ export const test = base.extend({
     page.on('console', m => { if (m.type() === 'error') erros.push(`console: ${m.text()}`); });
     page.on('requestfailed', r => erros.push(`requestfailed: ${r.url()}`));
     await page.addInitScript(SEMENTE(semente));
+    await page.addInitScript(() => { if (!localStorage.getItem('cp_relics')) localStorage.setItem('cp_relics', '0'); });   // baús mudam o terreno livre dos testes antigos; reliquias.spec.mjs liga
     await servir(page);
     await use(erros);
     if (erros.length) {
