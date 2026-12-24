@@ -18,6 +18,7 @@ import { setOldSkin } from './render/skin.js';
 import { kill } from './entities.js';
 import { adviceOf, spawnDebug } from './fauna.js';
 import { collectRelic, guardsOf, lookOf, toChapel } from './reliquias.js';
+import { affordable, noRoom, offerOf, recruit, recruitCost, sendAway, yieldedOf } from './rendicao.js';
 import { endTrip, escortsOf, freeEscorts } from './escolta.js';
 import { freeWardens, freeWardensOf, sendWardens, wardensOf } from './guarda.js';
 import { crewOf, isRam, leaveRam, ramPower } from './ariete.js';
@@ -62,7 +63,7 @@ function morph(el, src, deep = true) {
 }
 // Aprisco: comida por minuto e a próxima cria
 const foldLine = b => ` · +${Math.round(penCount(b) * FOLD.food * 60)} de comida por minuto · ${breeder(b) ? `cria em ${Math.max(1, Math.ceil(FOLD.breed - (b.breedT || 0)))} s` : penCount(b) >= penCap(b) ? 'cheio, não procria' : 'para procriar: 2 da mesma espécie'}`;
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', ambusher: 'Emboscadores', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
+const PLURAL = { ex_raider: 'Salteadores', ex_sneak: 'Gatunos', ex_woodsman: 'Mateiros', ex_brute: 'Brutamontes', ex_deserter: 'Desertores', ex_masked: 'Mascarados', villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', ambusher: 'Emboscadores', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -297,7 +298,20 @@ function wardTiles(vs) {
   return list;
 }
 
+// Bandidos rendidos (rendicao.js): o baú ou um deles selecionado decide por todos; com um só na mira dá para levar só ele
+function offerTiles(c) {
+  const e = G.selection[0], all = yieldedOf(c), { list, cost } = affordable(all, 0), one = e.yielded && all.length > 1;
+  const why = list.length ? '' : noRoom(0) ? 'População cheia: construa Casas' : `Falta ouro: ${recruitCost(all[0]).gold} por este bandido`;
+  const out = [{ id: 'recruit', icon: 'ex_' + all[0].type, tile: true, cls: 'main rtile', label: list.length > 1 ? `Recrutar ${list.length}` : 'Recrutar', sub: costHtml(list.length ? cost : recruitCost(all[0])), locked: why,
+    title: `Entram para o seu exército com a vida que têm; ocupam população e não recebem melhorias do Ferreiro${list.length && list.length < all.length ? `. Só ${list.length} de ${all.length} cabem no seu ouro ou população` : ''}` }];
+  if (one) out.push({ id: 'recruitone', icon: 'ex_' + e.type, tile: true, cls: 'rtile', label: 'Só este', sub: costHtml(recruitCost(e)), locked: affordable([e], 0).list.length ? '' : noRoom(0) ? 'População cheia: construa Casas' : missingText(recruitCost(e)), title: `Recrutar só este ${DEF[e.type].name}` });
+  out.push({ id: 'letgo', icon: 'cancel', tile: true, cls: 'rtile', label: 'Mandar', sub: 'embora', title: 'Vão embora e não voltam' });
+  return out;
+}
+
 function mainActions() {
+  const offer = G.selection.length === 1 && offerOf(G.selection[0]);
+  if (offer) return offerTiles(offer);
   if (G.selection.length === 1 && tameOf(G.selection[0]) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
   if (G.selection.length === 1 && G.selection[0].kind === 'v') return G.spectate ? [] : villageTiles(G.selection[0]);
   const own = G.selection.filter(e => e.team === 0);
@@ -519,6 +533,16 @@ function onActionClick(e) {
       toast(n ? `${n > 1 ? n + ' Guardas a caminho' : 'Guarda a caminho'}` : freeWardens(0).length ? 'Nenhum Guarda livre chega até aí' : 'Nenhum Guarda livre: treine mais na Base');
       break;
     }
+    case 'recruit': case 'recruitone': case 'letgo': {
+      const e = G.selection[0], c = offerOf(e);
+      if (!c) break;
+      if (action === 'letgo') { sendAway(yieldedOf(c)); G.selection = []; break; }
+      const made = recruit(action === 'recruitone' ? [e] : yieldedOf(c), 0);
+      if (!made.length) break;
+      G.selection = made; sfx('done');
+      toast(`${made.length > 1 ? `${made.length} bandidos entraram` : `${nameOf(made[0])} entrou`} para o seu exército${yieldedOf(c).length ? ` · ${yieldedOf(c).length} ainda espera${yieldedOf(c).length > 1 ? 'm' : ''}` : ''}`);
+      break;
+    }
     case 'wardend': freeWardensOf(selVillagers()); break;
     case 'shelter': G.shelterPick = true; break;
     case 'cancelshelter': G.shelterPick = false; break;
@@ -679,6 +703,12 @@ function renderSelection() {
 
 function singleSelectionHtml(e) {
   if (!e) return `<span class="dim">${isTouch() ? 'Toque numa unidade ou prédio' : 'Clique numa unidade ou prédio'}</span>`;
+  const offer = offerOf(e);
+  if (offer) {
+    const n = yieldedOf(offer).length, left = Math.max(0, Math.ceil(offer.offer.until - G.time));
+    return `<b>${e.kind === 'c' ? (n > 1 ? `${n} bandidos rendidos` : 'Bandido rendido') : `${DEF[e.type].name} rendido`}</b>${e.kind === 'c' ? '' : ` ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span>`}<small>${n > 1 ? `Vão embora` : 'Vai embora'} em ${left} s se você não decidir${e.kind === 'c' ? '' : ` · ataque ${DEF[e.type].dmg}${DEF[e.type].rng > 1.5 ? ` · alcance ${DEF[e.type].rng}` : ''}`} · o baú já pode ser aberto</small>`;
+  }
+  if (e.yielded) return `<b>${DEF[e.type].name} rendido</b><small>Largou as armas</small>`;
   if (e.kind === 'c') {   // baú: só o que você já viu
     const k = lookOf(e), n = guardsOf(e).length, who = guardsOf(e)[0];
     return `${icon('relic', 'ic-h')}<b>${e.rare ? 'Baú raro' : 'Baú'}</b><small>${k.open ? (RELICS.list[k.relic] ? `${RELICS.list[k.relic].name}: ${RELICS.list[k.relic].text} · mande um Monge buscar` : 'vazio')
@@ -709,8 +739,8 @@ function singleSelectionHtml(e) {
     const u = UNITS[e.type];
     // Tropas: ataque (com bônus do Ferreiro) e alcance
     const t = G.tech[e.team];
-    const atk = u.ship ? shipStats(e.team, e.type).dmg : (troopStats(e.team, e.type) || u).dmg + (u.rng > 1 ? t.ranged : t.melee * 2);
-    const stats = u.siege ? ` · ataque ${u.ship ? atk : u.dmg} (+${u.ship ? shipStats(e.team, e.type).vsBuilding : u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}${e.cvReady > G.time ? ` · descansando ${Math.ceil(e.cvReady - G.time)} s` : ''}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor && !u.boat ? ' · armadura ' + t.armor : ''}` : '';
+    const atk = u.ship ? shipStats(e.team, e.type).dmg : (troopStats(e.team, e.type) || u).dmg + (u.outlaw ? 0 : u.rng > 1 ? t.ranged : t.melee * 2);
+    const stats = u.siege ? ` · ataque ${u.ship ? atk : u.dmg} (+${u.ship ? shipStats(e.team, e.type).vsBuilding : u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}${e.cvReady > G.time ? ` · descansando ${Math.ceil(e.cvReady - G.time)} s` : ''}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor && !u.boat && !u.outlaw ? ' · armadura ' + t.armor : ''}` : '';
     if (isTransport(e)) {   // quem está a bordo
       const by = {}; for (const c of e.team ? [] : e.cargo || []) by[c.type] = (by[c.type] || 0) + 1;
       const aboard = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? nowPlural(t) : nowName(t)}`).join(', ');
