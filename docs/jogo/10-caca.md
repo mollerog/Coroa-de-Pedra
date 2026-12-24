@@ -74,6 +74,7 @@ Grupos por 48×48 no Normal (`WILDLIFE` em `config.js`). Mapas de Mar usam a lin
 | Planície | 2 | 1 | 2 | 0,5 | | | | 1 | | 0,5 | 1 | | | veado |  | ovelha |
 | Deserto | 1 | | 2 | | | | 2 | | | | 1 | | | gazela |  | cabra |
 | Relevo | 2 | 2 | | | 1 | | | | 1 | 1 | | | 0,5 | veado |  | cabra |
+| Floresta densa | 2 | 2 | | 2 | 1 | 1 | | | 1 | 2 | | | 0,5 | veado |  | ovelha |
 
 **Rebanho (`flock`):** um grupo de ovelhas ou de cabras de cada lado, em todo tipo de mapa, no Justo e no Livre, num lugar aonde dá para ir a pé. No Relevo, as cabras preferem o alto dos platôs. Bicho que falta volta aos poucos para o mesmo lado (`G.faunaFlock`, vai no save). Nenhuma tira o rebanho.
 

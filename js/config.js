@@ -824,6 +824,7 @@ export const WILDLIFE = {
   river: { base: 'deer', near: 'elephant', flock: 'sheep', crocodile: 2, rabbit: 2, deer: 2, piglet: 1, bear: 1, moose: 0.5, tiger: 1, wolf: 0.5 },
   plains: { base: 'deer', near: 'elephant', flock: 'sheep', rabbit: 2, deer: 1, gazelle: 2, buffalo: 1, boar: 0.5, lion: 1, wolf: 0.5 },
   desert: { base: 'gazelle', near: 'elephant', flock: 'goat', rabbit: 1, gazelle: 2, camel: 2, lion: 1 },
+  forest: { base: 'deer', near: 'elephant', flock: 'sheep', rabbit: 2, deer: 2, boar: 2, piglet: 1, moose: 1, wolf: 2, bear: 1, panther: 0.5 },
   hills: { base: 'deer', near: 'elephant', flock: 'goat', rabbit: 2, deer: 2, piglet: 1, bear: 1, wolf: 1, panther: 0.5 },
 };
 export const FAUNA = {
