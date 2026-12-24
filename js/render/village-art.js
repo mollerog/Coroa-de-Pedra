@@ -13,18 +13,18 @@ const HIDE = '#c49a6c', BONE = '#e8dfc4';
 // Parede de toras deitadas com as pontas cruzadas nos cantos
 const logWall = M => { for (let y = 4; y < 24; y += 4.6) { pen([M(0, y), M(M.len, y)], 'rgba(36,18,10,.65)', 1); pen([M(0, y + 1.6), M(M.len, y + 1.6)], 'rgba(255,224,170,.22)', 1); } };
 function longhouse(k) {
-  const x0 = -1.62, x1 = 0.32, y0 = -1.62, y1 = -0.34, h = 23;
+  const x0 = -1.72, x1 = 0.02, y0 = -1.62, y1 = -0.34, h = 23;
   const FR = face('R', y0, y1, x1), FL = face('L', x0, x1, y1);
   for (const M of [FR, FL]) wallFace(M, 0, h, LOGS, () => { logWall(M); under(M, 0, M.len, h, 6, 0.32); });
   door(FL, FL.len * 0.56, 13, 18, { trim: k.owner === null ? undefined : TEAM_COLORS[k.owner] });
   for (const s of [FL.len * 0.2, FL.len * 0.86]) { shape(arch(FL, s, 7, 8, 15), BEAM, null, 1.2); shape(arch(FL, s, 4.4, 9, 14), '#2b1a16', null, 0.6); }
   for (let y = 3; y < h; y += 4.6) for (const [x, yy] of [[x1, y1], [x0, y1]]) { const p = P(x, yy, y); oval(p[0], p[1], 2.2, 2, '#d9b27c', 1.2); oval(p[0], p[1], 0.9, 0.8, '#9a6e44'); }
-  const roof = gableRoof({ axis: 'x', a0: x0, a1: x1, b0: y0, b1: y1, h, H: 30, over: 0.2, sag: 4, up: 6, c: THATCH, kind: { straw: true, size: 4.4, row: 5, ink: 0.34 }, thick: 2.8, gable: { c: LOGS, paint: G => { for (let y = h + 5; y < h + 26; y += 4.6) pen([G(-22, y), G(22, y)], 'rgba(36,18,10,.5)', 0.8); } } });
-  // galhada no oitão e forquilhas na cumeeira
-  for (const t of [roof.tip, roof.tail]) for (const d of [-1, 1]) beam([[t[0], t[1] + 1], [t[0] + d * 6.5, t[1] - 8]], 1.6, BEAM);
-  const a = P(x1 + 0.2, (y0 + y1) / 2, h + 21);
-  for (const d of [-1, 1]) { pen([a, [a[0] + d * 5, a[1] - 3], [a[0] + d * 8, a[1] - 9]], OUT, 2.8); pen([a, [a[0] + d * 5, a[1] - 3], [a[0] + d * 8, a[1] - 9]], BONE, 1.5); pen([[a[0] + d * 5, a[1] - 3], [a[0] + d * 4, a[1] - 9]], BONE, 1.3); }
-  oval(a[0], a[1], 2.4, 2.8, BONE, 1.3);
+  const roof = gableRoof({ axis: 'x', a0: x0, a1: x1, b0: y0, b1: y1, h, H: 26, over: 0.08, sag: 1, up: 0, c: THATCH, kind: { straw: true, size: 4.4, row: 5, ink: 0.34 }, thick: 2.2, both: true, board: '#8a6436', gable: { c: LOGS, paint: G => { for (let y = h + 5; y < h + 26; y += 4.6) pen([G(-22, y), G(22, y)], 'rgba(36,18,10,.5)', 0.8); } } });
+  // forquilhas curtas na cumeeira e a caveira pregada na parede do oitão
+  for (const t of [roof.tip, roof.tail]) for (const d of [-1, 1]) beam([[t[0], t[1] + 1], [t[0] + d * 4, t[1] - 5]], 1.4, BEAM);
+  const a = FR(FR.len * 0.64, h + 6);
+  for (const d of [-1, 1]) { const horn = [a, [a[0] + d * 4.4, a[1] - 1], [a[0] + d * 6, a[1] - 6]]; pen(horn, OUT, 2.4); pen(horn, BONE, 1.3); }
+  oval(a[0], a[1] + 0.6, 2, 2.6, BONE, 1.2);
   return roof;
 }
 function roundHut(x, y, r, h, H) {
@@ -72,15 +72,15 @@ export const drawVillageArt = (v, k) => scene(v, () => {
   soil(1.95, { c: '#80663f', k: 0.62, bits: 30, fade: 0.82 });
   for (const [x, y, r] of [[-1.75, 0.3, 3.4], [-1.5, 0.55, 2.4], [1.75, -1.3, 3.2], [0.7, -1.75, 2.8]]) { const p = P(x, y); bush(p[0], p[1] - r, r * 1.3); }
   longhouse(k);
-  roundHut(1.18, -0.86, 0.46, 17, 21);
-  if (k.owner !== null) pennant(P(0.5, -0.1), 46, 18, team, dark, false, v.id % 7);
+  roundHut(1.46, -0.3, 0.42, 16, 19);
+  if (k.owner !== null) pennant(P(0.3, -0.06), 40, 18, team, dark, false, v.id % 7);
   roundHut(-1.12, 0.78, 0.48, 17, 22);
   // fogueira no meio do terreiro
   const [fx, fy] = P(0.16, 0.24);
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; rock(fx + Math.cos(a) * 9, fy + Math.sin(a) * 4.6, 2.6, '#9a958c'); }
   log([fx - 6, fy + 1], [fx + 5, fy - 3], 1.6); log([fx - 5, fy - 3], [fx + 6, fy + 1], 1.6);
   campfire([fx, fy - 2], 0.8);
-  hideRack(1.34, 0.42);
+  hideRack(1.3, 0.55);
   totem(0.2, 1.42, 32, team);
   totem(1.28, 1.14, 25, team);
   for (const [x, y] of [[-0.4, 1.6], [1.7, 0.95]]) log(P(x - 0.22, y, 2), P(x + 0.22, y - 0.16, 2), 2.4);
