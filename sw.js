@@ -36,6 +36,7 @@ const ARQUIVOS = [
   'js/main.js',
   'js/map.js',
   'js/movement.js',
+  'js/passagem.js',
   'js/pathfinding.js',
   'js/pwa.js',
   'js/render/build-kit.js',

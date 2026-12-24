@@ -228,9 +228,11 @@ Escolhido na tela inicial junto do tamanho (`MAP_TYPES` em `js/map.js`). A água
 | Deserto | D | chão de areia com manchas de grama (mínimo 25 casas), quase sem água, recursos poucos e mais longe, árvores de deserto | 0,4% / 0,2% / 0,3% |
 | Rio | R | um rio com meandros entre as Bases, com pontes prontas; lagos de 5 a 20 casas; no 192 há 2 rios extras | 11% / 8% / 15% |
 | Relevo | H | platôs com paredão e rampas (1 nível; 2 níveis nos mapas médio e grande); dá bônus de altura | 2% / 3% / 3% |
+| Floresta densa | F | mata fechada: clareiras com as jazidas, ligadas por passagens de cerca de 3 casas; cada Base com 2 saídas ou mais (raramente elas se juntam numa só) | 1% / 2% / 2% |
 | Ilhas | I | cada Base na sua ilha, com ilhas sem dono no meio; só se atravessa de Transporte | 29% / 40% / 38% (48 / 96 / 192) |
 | Mar (7 formas, em teste) | S, M, T, C, B, E, N | água que nasce na borda do mapa; permite Doca e pesca | de 13% (Estreito) a 38% (Península) |
 
 - **Relevo:** o topo de um platô tem 1 nível de altura (ou 2). O **paredão** em volta é rocha bloqueada (ninguém passa nem constrói) e as **rampas** de 3 casas que cortam o paredão são andáveis, e nelas só se constrói muralha e portão. Recursos e árvores podem estar no topo. O bônus de altura de combate está em "Combate" acima.
+- **Floresta densa (v0.122.0):** árvore em toda casa fora das clareiras (57% / 69% / 72% do mapa). As **passagens são reservadas**: nelas só se constrói muralha e portão, que podem fechá-las; o inimigo precisa quebrar a muralha ou dar a volta. Cortar árvores abre caminho novo. A IA também não constrói onde fecharia a própria saída; o jogador pode. `G.lane` (vai no save), `carveWoods` em `map.js` e `passagem.js`.
 - **Ponte** (Rio): casa andável já pronta no mapa; só muralha e portão podem ser construídos nela.
 - **Mar:** pesca com Doca e Barco de pesca (ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Só a água grande (mar de 20+ casas ou lago/rio fechado de 60+) tem cardume.
