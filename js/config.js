@@ -243,7 +243,7 @@ export const UNITS = {
   catapult: { name: 'Catapulta', hp: 90,  spd: 0.85, dmg: 9,  rng: 7, cd: 4.5, cost: { wood: 180, gold: 90 },  time: 30, age: 4,
               siege: true, minRng: 3, vsBuilding: 55, splash: 1.2, strong: 'Destrói prédios e atinge grupos · indefesa de perto' },
   // Aríete (js/ariete.js): encosta e arromba prédio, não luta com tropa; até RAM.cap soldados dentro.
-  ram:      { name: 'Aríete',    hp: 200, spd: 0.9, dmg: 2, rng: 1, cd: 5, cost: { wood: 180, gold: 40 }, time: 28, age: 3, barH: 52,
+  ram:      { name: 'Aríete',    hp: 320, spd: 0.9, dmg: 2, rng: 1, cd: 5, cost: { wood: 180, gold: 40 }, time: 28, age: 3, barH: 52,
               siege: true, vsBuilding: 88, strong: 'Arromba muralha, portão e prédio · leva até 4 soldados dentro · flecha quase não fura · indefeso contra corpo a corpo' },
   bombard:  { name: 'Bombarda',  hp: 130, spd: 0.7,  dmg: 12, rng: 8, cd: 5.5, cost: { wood: 160, gold: 220 }, time: 36, age: 5,
               siege: true, minRng: 3, vsBuilding: 140, strong: 'Arrasa muralhas e castelos · lenta e indefesa de perto' },

@@ -39,6 +39,7 @@
 | Guarda (`warden`) | Base | II | 50 comida + 40 madeira | 14 | 70 | 1,7 | 5 (+3 perto de aldeão seu) | 1 | 1,2 | 6,5 | leva 25% menos dano perto de aldeão seu |
 | Templário (`templar`) | Capela | III | 60 comida + 40 ouro | 16 | 95 | 1,5 | 6 (+7 em guardião de relíquia) | 1 | 1,2 | 6,5 | leva 25% menos dano a até 8 casas de uma Capela sua com relíquia |
 | Sacerdote (`priest`) | Templo | IV | 70 comida + 130 ouro | 30 | 40 | 1,4 | 0 (cura 2/s) | 7 (conversão) | — | 8 | — |
+| Aríete (`ram`) | Oficina de cerco | III | 180 madeira + 40 ouro | 28 | 320 | 0,9 (até 1,22) | 2 (+88 em prédio; até +148 com 4 dentro) | 1 | 5 | 6 | flecha tira 1; leva 4 soldados |
 | Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
 | Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |
 
@@ -182,6 +183,9 @@ Caçador de cavalaria. Também é **montado**, então Lanceiro, Besteiro, Arcabu
 ### Carro de bois
 Ponto de entrega que anda: os aldeões entregam nele qualquer recurso, como num Depósito, se for o ponto mais perto. Mande-o para o lado da mata ou da mina; se ele andar, quem está levando carga vai atrás. Não luta, pode ser morto, ocupa 1 de população e 3 lugares no Transporte. Medido: 8 aldeões na mata longe da Base juntaram 330 de madeira em 3 min sem nada por perto, 1210 com o carro ao lado e 1210 com um Depósito.
 
+### Aríete
+Encosta e arromba prédio, muralha e portão. Quase não sente flecha, mas 5 soldados de perto o derrubam em uns 4 a 10 s: precisa de escolta. Até 4 soldados a pé dentro (regras em 01). Parado, bate no prédio inimigo perto dele. Tempo para derrubar, vazio e com 4: Muralha de pedra 36 e 21 s, Portão de pedra 56 e 31 s, Torre 21 e 10 s, Balista 61 e 36 s. Sem pesquisa própria; o desenho muda por era (couro, tábuas com ferro, chapas).
+
 ### Catapulta
 Destrói prédios (+55) e acerta grupos (metade do dano a até 1,2 casa do alvo). Indefesa de perto: não atira em tropa a menos de 3 casas e trava com soldado inimigo encostado. Contrapeso: alcance 7 → 8. A sua, parada, só atira no que está ao alcance, prédio primeiro.
 
@@ -207,6 +211,7 @@ Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de per
 | Cavaleiro real | ✔ | — | ✔ | Ferraduras, Couraça de elite, Lâminas de elite (+20% dano e carga) |
 | Monge | — | — (não ataca) | ✔ | Ervas medicinais (cura ×1,5) |
 | Sacerdote | — | — (não ataca) | ✔ | Ervas medicinais (cura ×1,5) |
+| Aríete | — | — | ✔ | — |
 | Catapulta | — | — | ✔ | Contrapeso (+1 alcance) |
 | Bombarda | — | — | ✔ | — |
 

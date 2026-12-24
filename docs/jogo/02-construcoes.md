@@ -40,7 +40,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Templo (`temple`) | Militar | IV | 200 madeira + 200 pedra + 100 ouro | 40 | 700 | 3×3 | — | 5 |
 | Cercado (`corral`) | Militar | III | 250 madeira + 50 pedra | 35 | 600 | 5×5 | — | 6 |
 | Casa das Feras (`beasthouse`) | Militar | IV | 200 madeira + 150 pedra | 40 | 800 | 4×4 | — | 6 |
-| Oficina de cerco (`siege`) | Militar | IV | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 5 |
+| Oficina de cerco (`siege`) | Militar | III | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 5 |
 | Cidadela (`citadel`) | Militar | IV | 300 madeira + 300 pedra + 150 ouro | 70 | 2000 | 6×6 | — | 9 |
 
 ## Uma por uma
@@ -125,7 +125,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Com 3 pessoas dentro (só por ordem), atira 2 flechas.
 
 ### Balista (tipo interno `stonetower`)
-- Era IV. Tiro lento e pesado num alvo só, sem área: **22 de dano**, alcance 8, recarga 4 s. Bônus: **+18 contra montados**, **+40 contra Catapulta e Bombarda**. Mira primeiro em cerco, depois em montados, depois no mais perto. Ganha Seteiras e Flechas de ferro como a Torre. Como toda defesa, só atira no que o dono vê agora (com Seteiras, o alcance passa da própria visão).
+- Era IV. Tiro lento e pesado num alvo só, sem área: **22 de dano**, alcance 8, recarga 4 s. Bônus: **+18 contra montados**, **+40 contra Aríete, Catapulta e Bombarda**. Mira primeiro em cerco, depois em montados, depois no mais perto. Ganha Seteiras e Flechas de ferro como a Torre. Como toda defesa, só atira no que o dono vê agora (com Seteiras, o alcance passa da própria visão).
 - Com 3 pessoas dentro (só por ordem), atira também a flecha simples da Torre, no ritmo dela.
 
 ### Quartel
@@ -155,7 +155,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Era III. Treina o **Monge** e o **Templário**. Guarda até 2 relíquias, cada uma num pedestal do lado de fora (ver [12-reliquias.md](12-reliquias.md)). Cura sozinha +1 de vida por segundo quem está a até 4 casas e fora de combate há 5 s. Pesquisa: Ervas medicinais.
 
 ### Oficina de cerco
-- Era IV. Treina **Catapulta** (Era IV) e **Bombarda** (Era V). Pesquisa: Contrapeso (Era V).
+- Era III. Treina **Aríete** (Era III), **Catapulta** (Era IV) e **Bombarda** (Era V). Pesquisa: Contrapeso (Era V).
 - **Pré-requisito:** Ferreiro pronto (`req` em `BUILDINGS`).
 
 ### Aprisco

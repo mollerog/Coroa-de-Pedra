@@ -684,7 +684,7 @@ function singleSelectionHtml(e) {
     if (isRam(e) && !e.team) {   // quem está dentro
       const by = {}; for (const c of crewOf(e)) by[c.type] = (by[c.type] || 0) + 1;
       const crew = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? nowPlural(t) : nowName(t)}`).join(', ');
-      return `${head}<small>${stateText(e)} · ataque ${u.dmg} (+${u.vsBuilding + ramPower(e)} em prédios) · ${crewOf(e).length} de ${RAM.cap} dentro${crew ? ': ' + crew : ' · selecione soldados a pé e toque nele para entrarem'}</small>`;
+      return `${head}<small>${stateText(e)} · ${crewOf(e).length} de ${RAM.cap} dentro${crew ? ': ' + crew : ''} · ataque +${u.vsBuilding + ramPower(e)} em prédios${crew ? '' : ' · selecione soldados a pé e toque nele para entrarem'}</small>`;
     }
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
     return `${head}<small>${e.type === 'villager' && e.team === 0 && jobOf(e) !== 'gatherer' ? JOBS[jobOf(e)].name + ' · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
