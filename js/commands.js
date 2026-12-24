@@ -19,6 +19,7 @@ import { isShip, moveShips, attackWithShips, shipsToDock } from './navio.js';
 
 import { ANIMALS, RESOURCE_SEARCH_RADIUS, DEEP_MINE } from './config.js';
 import { toast } from './ui.js';
+import { obey } from './fuga.js';
 
 // Uma das árvores vivas sob a serraria
 const sawTree = b => (b.treeIds || []).map(id => G.resources.find(r => r.id === id && !r.dead)).find(Boolean) || null;
@@ -47,6 +48,7 @@ export function commandAt(sx, sy) {
   const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
   if (!units.length) return false;
   units.forEach(u => { u.explore = false; });   // ordem sua interrompe o Explorar
+  obey(units);
   const [wx, wy] = screenToWorld(sx, sy);
   const tx = Math.floor(wx), ty = Math.floor(wy);
   if (!inBounds(tx, ty)) return true;

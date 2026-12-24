@@ -184,8 +184,8 @@ function think(team, dt) {
   }
   watchRaiders(ctx);
   if (d.refuge) refuge(ctx);
-  // Quem se abriga não recebe ordem, mas conta como aldeão (`hiding`)
-  ctx.villagers = ctx.villagers.filter(u => u.state !== 'shelter');
+  // Quem se abriga ou foge não recebe ordem, mas conta como aldeão (`hiding`)
+  ctx.villagers = ctx.villagers.filter(u => u.state !== 'shelter' && u.state !== 'flee');
   ctx.hiding = everyone().filter(u => u.team === ME && u.type === 'villager' && u.colony == null).length - ctx.villagers.length;
   const underAttack = defend(ctx);
   manageBuildings(ctx);

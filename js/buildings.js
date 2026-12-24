@@ -12,6 +12,7 @@ import { startBuild, startGather, busyBuilding, queueBuild, applyTiers } from '.
 import { moveUnits } from './movement.js';
 import { sfx } from './audio.js';
 import { toast, refreshActions, missingText } from './ui.js';
+import { obey } from './fuga.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { hint } from './dicas.js';
 import { dockProblem, launchTile } from './pesca.js';
@@ -585,6 +586,7 @@ export function restoreUnder(b) {
 // Quem já está numa obra termina ela primeiro: a nova entra na fila dele
 function assignBuilders(villagers, pick) {
   let queued = 0;
+  if (villagers[0]?.team === 0) obey(villagers);
   for (const u of villagers) {
     const b = pick(u);
     if (busyBuilding(u) && u.target !== b) { queueBuild(u, b); queued++; }

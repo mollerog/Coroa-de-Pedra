@@ -24,6 +24,7 @@ import { updateConvert, priestThink, priestFlees, battleNear } from './conversao
 import { updateShip } from './navio.js';
 import { updateTame, updateEnter } from './domesticar.js';
 import { updateShelter } from './abrigo.js';
+import { updateFlee } from './fuga.js';
 import { updateRoar, updateStalk } from './feras.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
@@ -40,6 +41,7 @@ export function updateUnit(u, dt) {
   if (DEF[u.type].ship) { updateShip(u, dt); return; }        // Galé (navio.js)
   if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
 
+  if (u.state === 'flee') { updateFlee(u, dt); return; }         // aldeão atacado (fuga.js)
   if (u.state === 'shelter') { updateShelter(u, dt); return; }   // indo se abrigar: não para por nada
 
   // A cada 0,5 s, unidades militares paradas procuram inimigos por perto;
