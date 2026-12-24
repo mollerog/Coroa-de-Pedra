@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN } from './config.js';
+import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, WARD } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus, relicBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -14,6 +14,7 @@ import { animalHurt, afterKill } from './fauna.js';
 import { nearestGuard } from './reliquias.js';
 import { startGather } from './units.js';
 import { shipHit } from './navio.js';
+import { atHome, covered, wardHelp } from './guarda.js';
 import { beastHurt, fearOf, heldBeast, pounce, unseen, wantedBeast } from './feras.js';
 import { sfx } from './audio.js';
 import { tileVisible, canSee, fogOn } from './fog.js';
@@ -121,6 +122,7 @@ export function attackOf(u, target) {
   let dmg = (ship || troopStats(u.team, u.type) || d).dmg;
   if (u.type !== 'villager' && !d.siege && !d.ship) dmg += d.melee ? tech.melee * 2 : tech.ranged;
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
+  if (u.type === 'warden' && atHome(u)) dmg += WARD.dmg;   // Guarda perto de um aldeão seu
   if (target && target.guard && d.bonus) dmg += d.bonus.guard || 0;   // Templário contra guardião de baú
   if (target && target.kind === 'b' && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding;
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
@@ -144,7 +146,7 @@ export const isAggressive = u => !!(u.raider || u.amove);
 
 // POSTURA (agg/def/hold/none). Quem marcha para lutar (atacante da IA, "atacar movendo") age como
 // agressivo; máquina de cerco já só atira ao alcance e fica fora do sistema.
-export const stanceOf = u => (u.raider || u.amove || u.guardOf || u.guardSpot || DEF[u.type].siege) ? 'agg' : (u.stance || STANCE_DEFAULT);
+export const stanceOf = u => (u.raider || u.amove || u.guardOf || u.guardSpot || u.wardOf || DEF[u.type].siege) ? 'agg' : (u.stance || STANCE_DEFAULT);
 // Mira automática (nunca ordem sua): guarda o posto da Defensiva e marca a luta como automática
 export function engage(u, t) {
   if ((u.state === 'idle' || u.state === 'move') && stanceOf(u) === 'def' && !u.post) u.post = { x: u.x, y: u.y };
@@ -184,6 +186,8 @@ export function damage(target, amount, source) {
   if (target.kind === 'b') amount *= 1 - relicBonus(target.team, 'cover');   // relíquia Escudo
   else if (target.type === 'templar' && nearRelic(target)) amount *= 1 - RELICS.ward.cut;
   else if (target.trip && G.units.some(s => s.guardOf === target.id && Math.hypot(s.x - target.x, s.y - target.y) < 2.5)) amount *= 1 - RELICS.escort.cover;   // a escolta entra na frente do Monge
+  else if (target.type === 'warden' && atHome(target)) amount *= 1 - WARD.cut;
+  else if (covered(target)) amount *= 1 - WARD.cover;   // o Guarda entra na frente do aldeão
   target.hp -= amount;
   if (target.kind === 'a') beastHurt(target, source);   // fera com domador a caminho cai exausta em vez de morrer
   target.hitFlash = 0.15;
@@ -220,6 +224,7 @@ export function damage(target, amount, source) {
 
 const HELP_RADIUS = 7;
 function callForHelp(victim, attacker) {
+  wardHelp(victim, attacker);
   const vx = victim.size ? victim.x + victim.size / 2 : victim.x, vy = victim.size ? victim.y + victim.size / 2 : victim.y;
   for (const o of G.units) {
     if (o.team !== victim.team || !isFighter(o) || o.state !== 'idle' || o === victim) continue;

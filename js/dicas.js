@@ -60,6 +60,7 @@ const HINTS = {
   relic: { ...base, prio: 2, valid: () => !!G.relics, text: () => 'Baú guardado: vença os guardiões e um Monge ou soldado pode abri-lo. Pode ter uma relíquia (bônus para o jogo todo) ou só ouro e comida. Na Era III, a Capela treina o Monge, que carrega a relíquia, e o Templário, que escolta: selecione o Monge e use Coletar relíquia.' },
   wall: { ...base, text: () => 'Muralha: o Portão vai em cima de uma peça de muralha, e só as suas tropas passam por ele. Sem portão, nem você passa.' },
   fog: { ...base, taught: true, text: () => 'Névoa de guerra: você só vê onde suas unidades enxergam. O preto é inexplorado: mande o Explorador (ou um soldado) revelar o mapa.' },
+  warden: { ...base, prio: 2, valid: () => G.units.some(u => u.type === 'warden' && u.team === 0 && !u.wardOf), text: () => 'Guarda pronto: selecione um ou mais aldeões e use o botão Escolta. Ele protege todos os aldeões que trabalham por perto; longe deles, luta mal.' },
   explore: { ...base, prio: 4, valid: () => G.units.some(u => u.team === 0 && u.type === 'scout' && !u.explore),
     text: () => `Seu Explorador pode explorar sozinho: selecione-o e use o botão Explorar${touch() ? '' : ' (X)'}. Ele evita o inimigo e volta à Base se for atacado.` },
   autosave: { ...base, prio: 5, text: () => 'A partida é salva sozinha: dá para fechar e continuar depois pelo botão Continuar do menu inicial.' },
@@ -137,6 +138,7 @@ function look() {
   if (G.units.filter(u => u.team === 0 && u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].siege && u.type !== 'scout').length >= 3) hint('stance');
   if (b.some(x => x.progress >= 1 && x.hp < x.maxHp * 0.75)) hint('damaged');
   if (G.units.some(u => u.team === 0 && u.type === 'healer')) hint('healer');
+  if (G.units.some(u => u.team === 0 && u.type === 'warden')) hint('warden');
   if (G.units.some(u => u.team === 0 && u.type === 'priest')) hint('priest');
   if (G.time > 45) hint('autosave');
 }

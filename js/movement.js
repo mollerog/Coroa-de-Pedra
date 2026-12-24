@@ -95,7 +95,7 @@ function freeSpot(x, y, used, reach = null) {
 // do mais lento e espera quem ficou para trás.
 // O grupo não vai no save: ao carregar, cada um vai sozinho até a vaga final.
 // ---------------------------------------------------------------------
-const ROLE = { soldier: 0, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, wartiger: 0, warpanther: 0, oxcart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, villager: 1, archer: 2, arquebus: 2, healer: 3, priest: 3, catapult: 3, bombard: 3 };
+const ROLE = { soldier: 0, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, warden: 0, wartiger: 0, warpanther: 0, oxcart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, villager: 1, archer: 2, arquebus: 2, healer: 3, priest: 3, catapult: 3, bombard: 3 };
 const roleOf = u => ROLE[u.type] ?? 1;
 const SPACING = 1.05;
 const LAG = 4;            // casas longe da vaga = atrasado
@@ -144,7 +144,7 @@ function lineFree(ax, ay, bx, by, team) {
 }
 
 // Ordem direta do jogador (ou da IA): vale até o fim, sem limite de perseguição nem volta ao posto
-export function ordered(u) { u.auto = false; u.post = null; u.resume = null; u.hunting = false; u.boardId = 0; u.guardOf = 0; u.guardSpot = null; u.backTo = null; }
+export function ordered(u) { u.auto = false; u.post = null; u.resume = null; u.hunting = false; u.boardId = 0; u.guardOf = 0; u.guardSpot = null; u.backTo = null; u.wardOf = 0; }
 // Ordem de mover dada em combate ou com a unidade ferida = retirada: sem alerta por um tempo
 export function markRetreat(u) {
   if (u.state === 'attack' || G.time - (u.lastHit ?? -99) < STANCE.retreatHit) u.noAlert = G.time + STANCE.retreat;

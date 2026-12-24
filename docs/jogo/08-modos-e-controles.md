@@ -37,7 +37,7 @@ Recursos infinitos · treino imediato · construção imediata (quando o aldeão
 
 ## Mini tutoriais
 
-Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, primeira Doca, primeiro Transporte, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug vitrine.
+Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, primeira Doca, primeiro Transporte, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, primeiro Guarda (Escolta), Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug vitrine.
 
 ## Controles no computador
 
@@ -60,6 +60,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (falta de
 - Toque seleciona (toque duplo: todas do mesmo tipo). Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem.
 - **▢ Área**: arrasta o dedo para selecionar várias. **⚔ Atacar** + toque no destino: atacar movendo.
 - **Recuar** (sino, no alto; no PC, tecla B) e **Abrigar**: ver [01-mecanicas.md](01-mecanicas.md).
+- **Escolta** e **Liberar** (com aldeões selecionados e algum Guarda; no PC, os mesmos botões): ver [01-mecanicas.md](01-mecanicas.md).
 - **Explorar** (com o Explorador selecionado; no PC, tecla X): ele explora sozinho, longe do inimigo. **Formação** (com 2 ou mais unidades). **Bandeira** (com prédio selecionado): ponto de reunião.
 - Construir: escolhe, toca no mapa e confirma; **Espelhar** vira o desenho. Muralha: toca no começo, no fim e confirma (**Girar** muda a peça solta ou o portão e, no traço, troca a quina entre o trecho reto e o da diagonal).
 - **Grupo**: escolhe a vaga; os atalhos ficam no alto da tela.

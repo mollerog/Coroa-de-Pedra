@@ -138,7 +138,7 @@ export function updateConvert(p, dt) {
 export function convertUnit(t, team) {
   if (t.relic) dropRelic(t);
   if (t.trip) endTrip(t, true);
-  t.guardOf = 0; t.guardSpot = null; t.backTo = null;
+  t.wardOf = 0; t.guardOf = 0; t.guardSpot = null; t.backTo = null;
   const from = t.team;
   t.team = team;
   fitTroop(t, true);   // vida e nível passam a ser os do novo dono

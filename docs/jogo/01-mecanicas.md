@@ -127,6 +127,14 @@ mínimo 1
 - Dentro: não levam dano, não se curam e contam na população. Cada flecha a mais é igual à da construção. Um número pequeno ("7/15") aparece em cima só com gente dentro.
 - Construção derrubada ou destruída: todos saem vivos ao lado dela. Perder a Base continua sendo perder a partida.
 
+## Escolta de aldeões (`js/guarda.js`, números em `WARD`)
+
+- Com aldeões selecionados e algum Guarda vivo, aparece **Escolta**: cada toque manda 1 Guarda livre (o mais perto) para cada aldeão, começando por quem tem menos. Tocar de novo manda mais. **Liberar** devolve os Guardas à Base. O aldeão escoltado mostra um escudo pequeno.
+- O Guarda fica em volta do **lugar de trabalho** do aldeão (não o segue a cada entrega) e muda de lugar com ele. Aldeão abrigado: espera do lado de fora.
+- Defende **todos** os aldeões seus que trabalham por ali: ataca inimigo visto a até 6 casas e quem bate num deles, e larga o alvo quando se afasta 8 casas do lugar.
+- Até 6 casas de um aldeão seu: +3 de dano e 25% menos dano recebido. Aldeão com Guarda em serviço a até 2,5 casas leva **metade** do dano.
+- O aldeão morreu: passa para outro a até 10 casas (o que tiver menos escolta); sem nenhum, volta à Base. Ordem direta no Guarda encerra a escolta.
+
 ### Quem luta sozinho
 
 - A cada 0,5 s, tropa parada procura inimigo por perto e ataca; tropa que leva dano parada revida (conforme a postura).

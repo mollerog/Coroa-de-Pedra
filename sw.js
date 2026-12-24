@@ -108,7 +108,8 @@ const ARQUIVOS = [
   'js/ia-reliquias.js',
   'js/fauna.js',
   'js/reliquias.js',
-  'js/escolta.js'
+  'js/escolta.js',
+  'js/guarda.js'
 ];
 
 self.addEventListener('install', e => {
