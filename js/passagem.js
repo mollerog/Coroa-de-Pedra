@@ -5,7 +5,7 @@
 // Aqui também fica a conferência que impede a IA de fechar a própria saída.
 // =====================================================================
 import { MAP_SIZE } from './config.js';
-import { G, tileIndex, inBounds } from './state.js';
+import { G, tileIndex, inBounds, canWalk } from './state.js';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const isBarrier = o => !!o && o.kind === 'b' && (o.wall || o.gate);   // muralha se quebra: não conta como saída fechada
@@ -60,3 +60,21 @@ export function withExit(spots) {
   const seen = reached(null), ok = spots.filter(([x, y]) => seen[tileIndex(x, y)]);
   return ok.length ? ok : spots;
 }
+
+// Vão pequeno fechado por mata (clareira escondida): saindo da casa (x, y), menos de POCKET casas andáveis.
+// Olha as árvores de agora: cortou a última, deixa de ser. Nos outros mapas é sempre falso. `u` = quem quer ir (já lá dentro, não conta).
+const POCKET = 60, AROUND = [...DIRS, [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const ore = o => !!o && o.kind === 'r' && o.type !== 'tree';   // jazida no meio de outras não é clareira fechada
+export function pocket(x, y, team = 0, u = null) {
+  if (!G.lane) return false;
+  const q = [[x, y]], seen = new Set([tileIndex(x, y)]);
+  for (let h = 0; h < q.length; h++) for (const [dx, dy] of AROUND) {
+    const i = q[h][0] + dx, j = q[h][1] + dy;
+    if (!inBounds(i, j) || seen.has(tileIndex(i, j)) || !(canWalk(tileIndex(i, j), team) || ore(G.objectAt[tileIndex(i, j)]))) continue;
+    if (q.push([i, j]) > POCKET) return false;
+    seen.add(tileIndex(i, j));
+  }
+  return !(u && seen.has(tileIndex(Math.floor(u.x), Math.floor(u.y))));
+}
+// Jazida, fruta ou carcaça a que o time (ou a unidade `u`) não chega sem cortar árvore
+export const shutIn = (r, team, u = null) => !!G.lane && r.type !== 'tree' && r.type !== 'fish' && pocket(r.x, r.y, team, u);

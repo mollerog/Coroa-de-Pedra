@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { setMapSize, MAP_SIZES } from '../../js/config.js';
 import { generateMap, mapCode, parseMapCode } from '../../js/map.js';
 import { G } from '../../js/state.js';
+import { findPath } from '../../js/pathfinding.js';
+import { shutIn } from '../../js/passagem.js';
 
 const TAMANHOS = Object.values(MAP_SIZES).map(m => m.n);   // 48, 96, 192
 
@@ -209,6 +211,10 @@ for (const n of TAMANHOS) {
       }
       const casa = new Map(G.resources.map(r => [`${r.x},${r.y}`, r.type]));
       for (const r of G.resources) assert.equal(casa.get(`${N - 1 - r.x},${N - 1 - r.y}`), r.type, `${r.type} sem par em ${r.x},${r.y}`);
+      // clareiras escondidas: ouro igual dos dois lados, a que nenhuma Base chega a pé
+      const escondido = G.resources.filter(r => r.type === 'gold' && shutIn(r, 0));
+      assert.ok(escondido.length >= { 48: 6, 96: 18, 192: 60 }[n], `semente ${seed}: ${escondido.length} jazidas escondidas`);
+      for (const r of escondido.slice(0, 8)) for (const b of G.buildings) assert.equal(findPath(b.x - 1, b.y - 1, r), null, `chega-se a pé ao ouro escondido em ${r.x},${r.y}`);
       // saídas: trechos separados de passagem que cruzam um anel fora da clareira da Base (o melhor entre alguns raios)
       const k = G.buildings.find(b => b.team === 0), cx = k.x + k.size / 2, cy = k.y + k.size / 2;
       const saidas = Math.max(...[12, 13, 14, 15, 16].map(raio => {

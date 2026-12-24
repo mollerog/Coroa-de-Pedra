@@ -3,6 +3,7 @@
 // para algum lugar (clique direito no PC, toque no chão no celular)
 // =====================================================================
 import { BUILDINGS, DEF } from './config.js';
+import { shutIn } from './passagem.js';
 import { G, inBounds, tileIndex, oreOf, prefs } from './state.js';
 import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen, animalAtScreen, relicAtScreen } from './selection.js';
@@ -151,7 +152,9 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
     return true;
   }
   if (target && target.kind === 'r') {
-    villagers.forEach(u => startGather(u, target));
+    const shut = villagers.filter(u => shutIn(target, 0, u));
+    if (shut.length) toast('Cercado pela mata: corte as árvores em volta para abrir caminho');
+    villagers.forEach(u => { if (!shut.includes(u)) startGather(u, target); });
     moveUnits([...military, ...healers], tx, ty, prefs.formation);
     return true;
   }

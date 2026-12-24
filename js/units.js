@@ -4,6 +4,7 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
+import { shutIn } from './passagem.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, stoneSpeed, monBonus, relicBonus } from './state.js';
 import { deliver } from './stats.js';
 import { distanceTo, sameLand } from './pathfinding.js';
@@ -252,7 +253,7 @@ export function findNextResource(u, type) {
     let busy = 0;
     for (const v of G.units) if (v !== u && v.state === 'gather' && v.target === r) busy++;
     const score = d + busy * 1.5 + (exposed(r) ? 0 : 4);   // prefere as da borda
-    if (score < bestScore) { bestScore = score; best = r; }
+    if (score < bestScore && !shutIn(r, u.team, u)) { bestScore = score; best = r; }
   }
   // Acabaram as frutas? Vai para uma fazenda livre.
   if (!best && type === 'berry') {
@@ -272,7 +273,7 @@ function farResource(u, home, type) {
     const d = Math.hypot(r.x + 0.5 - home.x, r.y + 0.5 - home.y);
     if (d > FAR_GATHER_RADIUS || enemy.some(b => Math.hypot(b.x + b.size / 2 - r.x, b.y + b.size / 2 - r.y) < 10)) continue;
     const score = d + (exposed(r) ? 0 : 4);
-    if (score < bestScore) { bestScore = score; best = r; }
+    if (score < bestScore && !shutIn(r, u.team, u)) { bestScore = score; best = r; }
   }
   return best;
 }
