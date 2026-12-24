@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS } from './config.js';
+import { DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, everyone, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
 import { initFog, fogView, fogOn, canSee } from './fog.js';
@@ -18,6 +18,7 @@ import { kill } from './entities.js';
 import { adviceOf, spawnDebug } from './fauna.js';
 import { collectRelic, guardsOf, lookOf, toChapel } from './reliquias.js';
 import { endTrip, escortsOf, freeEscorts } from './escolta.js';
+import { defend, defending, standDown } from './fuga.js';
 import { freeWardens, freeWardensOf, sendWardens, wardensOf } from './guarda.js';
 import { crewOf, isRam, leaveRam, ramPower } from './ariete.js';
 import { allClear, bellOn, canShelter, defenseOf, extraArrows, insideOf, release, ring, shelterCap } from './abrigo.js';
@@ -296,6 +297,14 @@ function wardTiles(vs) {
   return list;
 }
 
+// Revolução pesquisada: os aldeões selecionados enfrentam quem está perto e depois voltam ao trabalho
+function defendTile(vs) {
+  if (!cityDone(0, 'revolt')) return [];
+  const n = vs.filter(defending).length;
+  if (n) return [{ id: 'standdown', icon: 'builder', tile: true, cls: 'on long', label: 'Trabalhar', sub: `${n} lutando`, title: 'Param de lutar e voltam ao que faziam' }];
+  return [{ id: 'defend', icon: 'revolt', tile: true, cls: 'long', label: 'Defender', sub: 'enfrentar', title: `Defender: enfrentam o inimigo a até ${REVOLT.look} casas, sem fugir, e depois voltam ao trabalho. Seguram um ataque pequeno; contra um exército, use o Recuar` }];
+}
+
 function mainActions() {
   if (G.selection.length === 1 && tameOf(G.selection[0]) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
   const own = G.selection.filter(e => e.team === 0);
@@ -335,7 +344,7 @@ function mainActions() {
     // Coluna de abas: um botão com 3 partes (data-tab)
     list.push({ id: 'tabs', cls: 'tabs', raw: true, title: 'Tipo de construção',
       label: Object.entries(BUILD_TABS).map(([k, t]) => `<span data-tab="${k}" class="${k === tab ? 'on' : ''}">${t.label}</span>`).join('') });
-    list.push(...wardTiles(units), ...wildTiles());
+    list.push(...defendTile(units), ...wardTiles(units), ...wildTiles());
     BUILD_TABS[tab].items.filter(t => !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0)) && !hiddenMon(0, t) && (!BUILDINGS[t].pen || penOn(t))).forEach(t => {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '') || reqText(0, t);
       const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : reqText(0, t) ? `${icon('lock', 'ic-r')}${reqText(0, t).replace(/^Precisa (do|da|de) /, '')}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
@@ -496,6 +505,12 @@ function onActionClick(e) {
       toast(n ? `${n > 1 ? n + ' Guardas a caminho' : 'Guarda a caminho'}` : freeWardens(0).length ? 'Nenhum Guarda livre chega até aí' : 'Nenhum Guarda livre: treine mais na Base');
       break;
     }
+    case 'defend': {
+      const vs = selVillagers(), n = defend(vs);
+      toast(!n ? 'Nenhum inimigo à vista perto deles' : n < vs.length ? `${n} de ${vs.length} aldeões na defesa: os outros estão longe` : n > 1 ? `${n} aldeões na defesa` : 'Aldeão na defesa');
+      break;
+    }
+    case 'standdown': standDown(selVillagers()); break;
     case 'wardend': freeWardensOf(selVillagers()); break;
     case 'shelter': G.shelterPick = true; break;
     case 'cancelshelter': G.shelterPick = false; break;
@@ -736,6 +751,7 @@ function stateText(u) {
   if (u.guardOf && u.state === 'escort') return 'Escoltando o Monge';
   if (u.guardSpot && u.state === 'escort') return 'Guardando a relíquia caída';
   if (u.state === 'flee') return 'Fugindo: volta ao trabalho quando o perigo passar';
+  if (defending(u)) return 'Defendendo: volta ao trabalho depois';
   if (u.state === 'ward') return 'Escoltando aldeões';
   if (u.state === 'gather') {
     if (u.phase === 'drop') return `Levando ${u.carry} de ${RESOURCE_NAMES[u.carryType]}`;
@@ -1258,6 +1274,7 @@ const CONTROLS_HTML = `
   <li>Prédio danificado: toque nele e use Consertar, ou selecione aldeões e toque no prédio</li>
   <li>Muralha: toque onde começa, toque onde termina e confirme (Girar muda a direção de uma peça solta ou do portão)</li>
   <li>Recuar (sino, no alto; tecla B): todos os aldeões se escondem na Base (15), no Posto avançado (10) e na Cidadela (20). Toque de novo e eles voltam ao trabalho</li>
+  <li>Defender (com aldeões selecionados, depois da pesquisa Revolução na Base): enfrentam quem estiver perto e voltam ao trabalho</li>
   <li>Abrigar (com unidades a pé selecionadas): toque no abrigo; a cada 5 pessoas dentro, 1 flecha a mais. Torre e Balista: 3 pessoas, 1 flecha a mais, e só saem quando você mandar. Soltar fica no painel da construção</li>
   <li>Bandeira (com prédio selecionado): ponto de reunião das unidades novas</li>
   <li>Grupos: selecione unidades, toque em Grupo e escolha a vaga · os atalhos ficam no alto da tela (dois toques: vai até o grupo)</li>

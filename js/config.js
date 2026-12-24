@@ -492,6 +492,8 @@ export const UPGRADE = { palisade: 'wall', gate: 'stonegate' };
 export const CITY_TECHS = {
   wheelbarrow: { name: 'Carrinho de mão', short: 'Carrinho', at: 'base', icon: 'wheelbarrow', age: 2, time: 30, cost: { food: 150, wood: 50 },
     desc: 'Aldeões carregam 15 em vez de 10 e andam 10% mais rápido.' },
+  revolt: { name: 'Revolução', short: 'Revolução', at: 'base', icon: 'revolt', age: 2, time: 30, cost: { food: 150, gold: 50 },
+    desc: 'Perto das suas construções, seus aldeões batem mais forte (4 em vez de 3) e levam 30% menos dano. Libera o botão Defender: os selecionados enfrentam quem estiver perto e voltam ao trabalho.' },
   axe:     { name: 'Machado duplo', short: 'Machado', at: 'store', icon: 'axe', age: 2, time: 25, cost: { food: 100, wood: 50 },
     desc: 'Aldeões cortam madeira 15% mais rápido.' },
   mining:  { name: 'Mineração', short: 'Mineração', at: 'store', icon: 'pick', age: 2, time: 25, cost: { food: 100, wood: 75 },
@@ -805,6 +807,10 @@ export const SHELTER = { keep: { cap: 15, per: 5, max: 3 }, camp: { cap: 15, per
 // Aldeão atacado (js/fuga.js), em casas e segundos: mates = colegas que fogem junto; near = inimigo que ainda conta como perigo; work = o mesmo, em volta do trabalho;
 // close = perto assim, corre de novo; beside = já está ao lado do abrigo; run = quanto corre sem abrigo; calm = sem perigo, volta; brave = depois de uma ordem sua, não foge
 export const FLEE = { mates: 3, near: 7, work: 5, close: 4, beside: 3, run: 9, calm: 6, brave: 10, every: 0.5 };
+// Revolução (js/fuga.js), pesquisa da Base: aldeão a até `near` casas de uma construção sua (muralha e portão não contam) bate `dmg` a mais em
+// tropa e bicho e leva `cut` a menos de dano (não soma com o Guarda). Botão Defender: procura inimigo a até `look` casas. `near` tem de
+// ficar abaixo de BASE_GAP: senão um Depósito na porta do inimigo daria o bônus para atacar a Base dele
+export const REVOLT = { near: 6, dmg: 1, cut: 0.3, look: 8 };
 export const OUTPOST = { minOwnBase: 16, hp: 1.4, arrow: { rng: 6, dmg: 3, cd: 1.6 } };
 export const WATCH = { sight: [14, 16, 18], cooldown: 20, group: 2, every: 0.5 };
 export const SAW = { amount: 3, speed: [1, 1.15, 1.30], more: 1.25 };

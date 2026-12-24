@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, STURDY, WARD } from './config.js';
+import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, STURDY, WARD, REVOLT } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus, relicBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -11,7 +11,7 @@ import { toast } from './ui.js';
 import { raid } from './enemy.js';
 import { isRam, ramPower, ramShield } from './ariete.js';
 import { defenseOf, extraArrows, resumeWork } from './abrigo.js';
-import { villagerHurt } from './fuga.js';
+import { defending, defendOn, militia, villagerHurt } from './fuga.js';
 import { animalHurt, afterKill } from './fauna.js';
 import { nearestGuard } from './reliquias.js';
 import { startGather } from './units.js';
@@ -133,6 +133,7 @@ export function attackOf(u, target, extra = 0) {
   if (u.type !== 'villager' && !d.siege && !d.ship) dmg += d.melee ? tech.melee * 2 : tech.ranged;
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
   if (u.type === 'warden' && atHome(u)) dmg += WARD.dmg;   // Guarda perto de um aldeão seu
+  if (u.type === 'villager' && target && target.kind !== 'b' && !u.hunting && militia(u)) dmg += REVOLT.dmg;   // Revolução (caçar não muda)
   if (target && target.guard && d.bonus) dmg += d.bonus.guard || 0;   // Templário contra guardião de baú
   if (target && target.kind === 'b' && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding + (isRam(u) ? ramPower(u) : 0);
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
@@ -200,6 +201,7 @@ export function damage(target, amount, source) {
   else if (target.trip && G.units.some(s => s.guardOf === target.id && Math.hypot(s.x - target.x, s.y - target.y) < 2.5)) amount *= 1 - RELICS.escort.cover;   // a escolta entra na frente do Monge
   else if (target.type === 'warden' && atHome(target)) amount *= 1 - WARD.cut;
   else if (covered(target)) amount *= 1 - WARD.cover;   // o Guarda entra na frente do aldeão
+  else if (militia(target)) amount *= 1 - REVOLT.cut;   // Revolução: não soma com o Guarda
   target.hp -= amount;
   if (target.kind === 'a') beastHurt(target, source);   // fera com domador a caminho cai exausta em vez de morrer
   target.hitFlash = 0.15;
@@ -473,7 +475,9 @@ function hitFrom(b, e, d, up) {
 // Acabou a luta (alvo morreu ou ficou inalcançável): atacante da IA escolhe
 // o próximo alvo; "atacar movendo" continua até o destino.
 export function endFight(u) {
+  const last = u.target, militant = defending(u);
   u.target = null; u.state = 'idle'; u.path = null;
+  if (militant) { defendOn(u, last); return; }   // botão Defender
   if (u.type === 'villager' && u.auto && u.shBack) { u.auto = false; u.post = null; resumeWork(u); return; }   // se defendeu: volta ao trabalho
   if (u.raider) { raid(u); return; }
   if (u.amove) {

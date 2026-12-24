@@ -135,6 +135,17 @@ export const ART_ICONS = {
     line(g, [[24, 60], [104, 60]], 'rgba(255,220,170,.4)', 4); for (const x of [34, 94]) { line(g, [[x, 51], [x, 115]], INK, 14); line(g, [[x, 51], [x, 115]], GOLD, 8.5); }
     line(g, [[15, 80], [113, 80]], INK, 12); line(g, [[16, 80], [112, 80]], GOLD, 7); poly(g, [[53, 72], [75, 72], [73, 95], [64, 100, 55, 95]], '#ffe08a', 4); dot(g, 64, 82, 3.6, 3.6, INK); line(g, [[64, 83], [64, 90]], INK, 3.4);
   },
+  revolt: g => {   // Revolução: forcado e tocha cruzados
+    turn(g, 60, 66, 0.5, () => {
+      line(g, [[0, 58], [0, -18]], INK, 14); line(g, [[0, 58], [0, -18]], WOOD, 9);
+      for (const [c, w] of [[INK, 12], [STEEL, 6.5]]) { line(g, [[-22, -56], [-22, -26], [-22, -14, 0, -14], [22, -14, 22, -26], [22, -56]], c, w); line(g, [[0, -14], [0, -60]], c, w); }
+    });
+    turn(g, 68, 70, -0.55, () => {
+      line(g, [[0, 54], [0, -6]], INK, 17); line(g, [[0, 54], [0, -6]], WOOD2, 12);
+      poly(g, [[-15, -8], [-26, -34, -4, -66], [2, -48, 12, -52], [26, -30, 15, -8]], '#e8642a', 4); poly(g, [[-8, -10], [-12, -28, 0, -44], [12, -26, 8, -10]], '#ffd45a');
+      poly(g, [[-15, -12], [15, -12], [12, 6], [-12, 6]], GOLD, 4);
+    });
+  },
   escort: g => {   // Função Escolta: escudo na frente do cajado do Monge
     line(g, [[90, 120], [90, 40]], INK, 13); line(g, [[90, 120], [90, 40]], WOOD, 8);
     for (const [c, w] of [[INK, 11], ['#5fd97a', 6]]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; line(g, [[90, 34], [90 + Math.cos(a) * 27, 34 + Math.sin(a) * 27]], c, w); }

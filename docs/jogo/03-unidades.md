@@ -86,7 +86,7 @@ Tropa convertida pelo Sacerdote passa ao nível do novo dono, com a mesma % de v
 
 ### Aldeão
 - Nascem alternando aparência masculina e feminina (só visual; mesmos números).
-Coleta, constrói, conserta. Pode atacar (dano 3), mas não recebe nenhuma pesquisa de combate e não tem armadura. Fica mais rápido com Carrinho de mão (+10%) e Carroça (+10% de novo). Tem uma profissão: **Coletor** (padrão), **Construtor** ou **Caçador**.
+Coleta, constrói, conserta. Pode atacar (dano 3), mas não recebe pesquisa de Ferreiro e não tem armadura; a única que ajuda na luta é a Revolução, na Base (ver [01-mecanicas.md](01-mecanicas.md)). Fica mais rápido com Carrinho de mão (+10%) e Carroça (+10% de novo). Tem uma profissão: **Coletor** (padrão), **Construtor** ou **Caçador**.
 
 ### Guarda
 

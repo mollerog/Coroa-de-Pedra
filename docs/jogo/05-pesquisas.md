@@ -32,6 +32,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 
 | Pesquisa (tipo) | Onde | Era | Custo | Tempo (s) | Precisa de | Efeito |
 |---|---|---|---|---|---|---|
+| Revolução (`revolt`) | Base | II | 150 comida + 50 ouro | 30 | — | Aldeão perto de construção sua: dano +1 e leva 30% menos. Libera o botão Defender (ver [01-mecanicas.md](01-mecanicas.md)) |
 | Carrinho de mão (`wheelbarrow`) | Base | II | 150 comida + 50 madeira | 30 | — | Aldeão carrega 15 em vez de 10 e anda 10% mais rápido |
 | Machado duplo (`axe`) | Depósito | II | 100 comida + 50 madeira | 25 | — | Madeira 15% mais rápida |
 | Mineração (`mining`) | Depósito | II | 100 comida + 75 madeira | 25 | — | Ouro e pedra 15% mais rápidos |
