@@ -20,6 +20,7 @@ import { sfx } from './audio.js';
 import { tileVisible, canSee, fogOn } from './fog.js';
 import { worldToScreen } from './camera.js';
 import { view } from './state.js';
+import { noteLoss } from './stats.js';
 
 // Som só do que está na tela (e fora da névoa)
 function audible(x, y) {
@@ -217,7 +218,7 @@ export function damage(target, amount, source) {
     G.alertAt = { x, y, time: G.time };
     if (G.time - G.lastAlert > 10) { G.lastAlert = G.time; toast('Você está sendo atacado!', 2); sfx('alert'); }
   }
-  if (target.hp <= 0) kill(target);
+  if (target.hp <= 0) { noteLoss(target, source); kill(target); }
 }
 
 const HELP_RADIUS = 7;

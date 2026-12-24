@@ -30,6 +30,7 @@ import { buildIcons, warmIcons } from './render/icons.js';
 import { buildSkin } from './render/skin.js';
 import { setupTitleScene, updateTitle } from './title.js';
 import { montarVitrine, tickVitrine } from './showcase.js';
+import { updateStats } from './stats.js';
 import { initHints, tickHints, resetHints } from './dicas.js';
 import { initTooltips } from './tooltip.js';
 import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutorialUI, shouldOffer } from './tutorial.js';
@@ -128,6 +129,7 @@ function updateGame(dt) {
   separateBoats(dt);
   updateFauna(dt);
   updateRelics(dt);
+  updateStats();
   if (G.showcase) tickVitrine(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
   if (G.tutorial) updateTutorial(dt); else updateAI(dt);
