@@ -23,7 +23,6 @@ Quando algo entrar no jogo, mova a linha para "Já entrou", com a versão.
 | Comércio naval | Barco troca com a Doca de outro jogador; quanto mais longe, mais ouro [2] | Só o Mercado |
 | Segunda Base | Outros Centros da Cidade, com o Centro Governamental [3] | 1 Base; o Posto avançado recebe recursos e treina Aldeão |
 | 2 prédios para avançar de era | Exige 2 prédios diferentes da era atual [2] | Só o custo |
-| Alcance mínimo do cerco | A catapulta não acerta quem está colado nela [4] | Atira a qualquer distância |
 | Armadura por tipo de tropa | Pesquisas separadas para infantaria, arqueiro e cavalaria, mais escudos [3] | Uma Cota de malha para todos |
 
 ## Já encaminhado

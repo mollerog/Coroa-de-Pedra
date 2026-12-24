@@ -100,6 +100,7 @@ mínimo 1
 - **Carga:** o 1º golpe depois de correr **3 casas** sem ter batido há **8 s** dá **+18** no Lanceiro a cavalo e **+28** no Cavaleiro real.
 - **Altura (v0.84.0, só no tipo de mapa Relevo):** cada nível de diferença entre quem bate e o alvo muda o dano em **20%** (de cima +20% por nível, de baixo −20%; no máximo ±2 níveis). Vale para todo ataque de unidade (corpo a corpo ou à distância, contra unidade ou prédio), medido pela casa onde cada um está. Alcance e visão não mudam. Torre, Balista e Base não usam. Sem relevo, o fator é 1 (`HEIGHT.dmg` em `config.js`, `heightMul` em `combat.js`).
 - **Catapulta:** quem está a até **1,2 casa** do alvo também leva metade do dano. A Bombarda não tem área.
+- **Cerco de perto:** Catapulta e Bombarda não atiram em tropa nem em bicho a menos de **3 casas** (`minRng`); trocam por outro alvo ao alcance ou, se a ordem foi sua, esperam ele se afastar. Com soldado inimigo encostado (menos de **1,5 casa**, `SIEGE_PIN`; Explorador e aldeão não contam), não atiram em nada, nem em prédio. Prédio não tem mínimo. Vale igual para a IA. Não vale para a Catapulta naval nem para a Balista.
 - **Arqueiro a cavalo:** recarregando e com inimigo corpo a corpo a até **1,8 casa**, recua (para trás ou de lado) em vez de ficar parado.
 
 ### Construções que atiram
@@ -108,7 +109,7 @@ mínimo 1
 - Dano = dano do prédio + bônus contra o alvo + nível de Flechas de ferro − armadura do alvo (mínimo 1).
 - O alcance é medido do centro do prédio e soma **1,5** ao alcance da tabela (Cidadela, por ser maior: 2,5) (+1 com Seteiras; no Posto também).
 
-## Recuar e abrigos (v0.118.0, `js/abrigo.js`, números em `SHELTER`)
+## Recuar e abrigos (v0.119.0, `js/abrigo.js`, números em `SHELTER`)
 
 | Construção | Lugares | Flechas a mais (1 a cada 5 pessoas) |
 |---|---|---|
