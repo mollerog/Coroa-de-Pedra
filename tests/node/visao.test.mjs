@@ -16,7 +16,7 @@ test('Lanceiro vê além da distância em que reage (6 casas)', () => {
 });
 
 test('todo combatente vê além da distância do alerta das posturas', () => {
-  for (const t of ['soldier', 'swordsman', 'archer', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'arquebus', 'catapult', 'bombard'])
+  for (const t of ['soldier', 'swordsman', 'archer', 'skirmisher', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'arquebus', 'catapult', 'bombard'])
     assert.ok(SIGHT[t] >= STANCE.alertFar, `${t}: visão ${SIGHT[t]} < alerta ${STANCE.alertFar}`);
 });
 

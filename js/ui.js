@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS } from './config.js';
+import { DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, everyone, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
 import { initFog, fogView, fogOn, canSee } from './fog.js';
@@ -19,6 +19,7 @@ import { adviceOf, spawnDebug } from './fauna.js';
 import { collectRelic, guardsOf, lookOf, toChapel } from './reliquias.js';
 import { endTrip, escortsOf, freeEscorts } from './escolta.js';
 import { freeWardens, freeWardensOf, sendWardens, wardensOf } from './guarda.js';
+import { crewOf, isRam, leaveRam, ramPower } from './ariete.js';
 import { allClear, bellOn, canShelter, defenseOf, extraArrows, insideOf, release, ring, shelterCap } from './abrigo.js';
 import { beastCount, inThe, isBeast, toThe } from './feras.js';
 import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
@@ -60,7 +61,7 @@ function morph(el, src, deep = true) {
 }
 // Aprisco: comida por minuto e a próxima cria
 const foldLine = b => ` · +${Math.round(penCount(b) * FOLD.food * 60)} de comida por minuto · ${breeder(b) ? `cria em ${Math.max(1, Math.ceil(FOLD.breed - (b.breedT || 0)))} s` : penCount(b) >= penCap(b) ? 'cheio, não procria' : 'para procriar: 2 da mesma espécie'}`;
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -359,6 +360,8 @@ function mainActions() {
   if (!G.tutorial && units.some(canShelter)) list.push({ id: 'shelter', icon: 'bell', tile: true, label: 'Abrigar', sub: 'entrar', title: 'Abrigar: depois toque na Base, no Posto avançado, na Cidadela, na Torre ou na Balista. Ficam lá dentro, a salvo, até você soltar. A cada 5 pessoas (3 na torre), 1 flecha a mais' });
   const loaded = units.filter(u => isTransport(u) && loadOf(u));
   if (loaded.length) list.push({ id: 'unload', icon: 'transport', tile: true, cls: 'main', label: 'Descer', sub: loaded.length > 1 ? `${loaded.length} navios` : `${loadOf(loaded[0])} a bordo`, title: 'Encosta na margem mais perto e todos descem. Para escolher o lugar, toque em terra.' });
+  const crewed = units.filter(u => isRam(u) && crewOf(u).length), crew = crewed.reduce((n, r) => n + crewOf(r).length, 0);
+  if (crew) list.push({ id: 'leaveram', icon: 'ram', tile: true, cls: 'main', label: 'Sair', sub: `${crew} dentro`, title: 'Os soldados saem do aríete e ficam em volta dele' });
   const stancers = units.filter(canStance);
   if (stancers.length) {
     const first = stanceKey(stancers[0]), mixed = stancers.some(u => stanceKey(u) !== first);
@@ -508,6 +511,7 @@ function onActionClick(e) {
     case 'convclass': setConvClass(arg); break;
     case 'explore': toggleExplore(); break;
     case 'unload': G.selection.filter(u => u.kind === 'u' && u.team === 0 && isTransport(u) && loadOf(u)).forEach(t => landAtPoint(t, Math.floor(t.x), Math.floor(t.y))); break;
+    case 'leaveram': G.selection.filter(u => u.kind === 'u' && u.team === 0 && isRam(u)).forEach(leaveRam); break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
       if (overMax(0, arg)) { toast(`Limite de ${BUILDINGS[arg].max} ${BUILDINGS[arg].name} por jogador`); return; }
@@ -676,6 +680,11 @@ function singleSelectionHtml(e) {
       const by = {}; for (const c of e.team ? [] : e.cargo || []) by[c.type] = (by[c.type] || 0) + 1;
       const aboard = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? nowPlural(t) : nowName(t)}`).join(', ');
       return `${head}<small>${stateText(e)}${e.team ? '' : ` · ${loadOf(e)} de ${capOf(e)} lugares${aboard ? ': ' + aboard : ' · selecione a tropa e toque nele para embarcar'}`}</small>`;
+    }
+    if (isRam(e) && !e.team) {   // quem está dentro
+      const by = {}; for (const c of crewOf(e)) by[c.type] = (by[c.type] || 0) + 1;
+      const crew = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? nowPlural(t) : nowName(t)}`).join(', ');
+      return `${head}<small>${stateText(e)} · ${crewOf(e).length} de ${RAM.cap} dentro${crew ? ': ' + crew : ''} · ataque +${u.vsBuilding + ramPower(e)} em prédios${crew ? '' : ' · selecione soldados a pé e toque nele para entrarem'}</small>`;
     }
     const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
     return `${head}<small>${e.type === 'villager' && e.team === 0 && jobOf(e) !== 'gatherer' ? JOBS[jobOf(e)].name + ' · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;

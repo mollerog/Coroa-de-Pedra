@@ -95,6 +95,12 @@ const HATS = {
     line('M-2.9-2.9C-.8-2.2 2-2.4 3.4-2.9', gold ? GOLD : '#c9b48a', 0.8);
     if (near) { line('M-1.6-3.6C-3.4-5.4-5.2-6.6-6.8-6.8', OUT, 1.5); line('M-1.6-3.6C-3.4-5.4-5.2-6.6-6.8-6.8', gold ? GOLD : '#efe6d0', 0.8); }
   },
+  band(c) {   // Escaramuçador II: cabelo solto e faixa do time amarrada atrás
+    face(); fill(HAIRD, HAIR);
+    part('M3-2.4C2.8-5 .6-5.9-1.4-5.2C-3.8-4.4-4.6-1.8-3.8.8C-3.4 2-2.6 2.2-1.8 1.8C-1.6 0-1-1.6 .4-2.4Z', HAIR, () => ellipse(-1.4, -4.4, 2.2, 1, tint(HAIR, 1.5)));
+    part('M-3.8-2.2C-5.4-1.8-6.6-.8-7.4.8C-5.8.8-4.6.2-3.6-.8Z', c, null, 0.8);
+    line('M-4-1.9C-2-3.4.8-3.7 3.2-3', OUT, 2.3); line('M-4-1.9C-2-3.4.8-3.7 3.2-3', c, 1.5);
+  },
   leather() {
     face(HAIR);
     part('M-3.1.8C-3.8-2.8-2-5.2.6-5.1C2.8-5 3.7-3.4 3.5-1.9L.6-1.7L.2 1.4L-1.8 2Z', '#80573a', () => { ellipse(-0.6, -4.4, 2.6, 1.1, '#a97c55'); });
@@ -375,6 +381,38 @@ function drawBowman(u, color, era) {
     if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.4 : ny, 1, K.sleeve, SKIN);
     else arm(-2.6, -7.6, -3.8 - g.sw * 1.8, 0.4, 1, K.sleeve, SKIN);
     if (tier) pauldronL(tier === 2 ? STEEL : '#8a5c38');
+  });
+}
+
+// ---------- Escaramuçador ----------
+// Dardos nas costas e um na mão, broquel pequeno e pouca roupa: em combate arma o braço atrás da cabeça e arremessa.
+function javelin() {   // origem = mão; aponta para cima
+  stick(0, 8, 0, -12, 0.8, '#c89c62'); part('M-1.3-11.6L0-16.4L1.3-11.6L0-10.6Z', STEEL, null, 0.8);
+}
+function drawSkirmisher(u, color, era) {
+  const g = stride(u), shot = u.attackAnim > 0, fight = u.state === 'attack' && !u.walking, p = shot ? 1 - u.attackAnim / 0.3 : 0;
+  const wind = fight && !shot ? ease(clamp(1.3 - u.cooldown / (UNITS.skirmisher.cd * 0.5))) : 0, sleeve = era >= 4 ? MAIL : SKIN;
+  if (shot) { g.f = [4.4, 0]; g.n = [-3.2, 0]; g.y += 0.9; } else if (fight) { g.f = [2.8, 0]; g.n = [-2.8, 0]; g.y += 0.4; }
+  humanLeg(true, g, tint(pants, 0.7), tint(BOOT, 0.8)); humanLeg(false, g, pants, BOOT);
+  at(0, g.y, shot ? 0.2 - p * 0.1 : -wind * 0.16 + (u.walking ? 0.07 : 0), () => {
+    at(-4.2, -3.6, -0.3, () => {   // feixe de dardos nas costas
+      for (const [x, a] of [[-1.4, -0.13], [0, 0], [1.4, 0.13]]) at(x, 0, a, () => { stick(0, 4, 0, -14, 0.7, '#c89c62'); part('M-1.1-13.4L0-17.4L1.1-13.4Z', STEEL, null, 0.7); });
+      part('M-2.4-4L2.4-4L1.8 4.6L-1.8 4.6Z', LEATHER, () => line('M-3-2.4L3-2.4M-3 2.6L3 2.6', era >= 5 ? GOLD : '#a97c4c', 0.8));
+    });
+    const sx = shot ? 3.4 : fight ? 7.4 : 6, sy = (shot ? -3.6 : fight ? -7 : -4) + g.sw * 0.4;
+    arm(3.4, -7.8, sx - 1, sy, 1, tint(sleeve, 0.78), SKIN);
+    torso('tunic', u.team, color, era);
+    if (era >= 3) part('M-3.8-7.6C-3.3-9.2-1.4-9.8.4-9.8C2.6-9.8 4-8.8 4.4-7.4C4.6-5 4.2-3 3.8-1.2L-3.6-1C-4-3.4-4.3-5.4-3.8-7.6Z', '#9a6a40', () => { ellipse(-1.8, -8, 2.6, 1.6, '#c08c5a'); ellipse(4.4, -4, 1.6, 6, '#6b4526'); if (era >= 5) line('M-4-2.4L5-2.6', GOLD, 0.9); });   // colete de couro
+    line('M-3.4-8.4L3.6-2', OUT, 1.7); line('M-3.4-8.4L3.6-2', '#ece2c8', 1);
+    at(0.9, -13, 0, () => {
+      HATS[era >= 4 ? 'kettle' : era === 3 ? 'leather' : 'band'](color, era >= 5);
+      if (era >= 3) part('M-1.6-4.2C-3-7-5.2-8.6-7.8-8.4C-7-6-5-4.2-2.4-3.2Z', color, null, 0.8);   // pena
+    });
+    at(sx, sy, 0, () => { ctx.scale(0.8, 0.72); shield('round', color, era); });
+    // mão do dardo: ao lado do corpo, atrás da cabeça, e solta na frente
+    const hx = shot ? lerp(7.6, 2, ease(p)) : lerp(-5 + g.sw * 0.8, -6.4, wind), hy = shot ? lerp(-10.6, -3.4, ease(p)) : lerp(-3, -13, wind);
+    if (!shot) at(hx, hy, lerp(0.1 + g.sw * 0.04, 1.42, wind), javelin);
+    arm(-2.6, -7.6, hx, hy, wind > 0.4 ? -1 : 1, sleeve, SKIN);
   });
 }
 
@@ -715,6 +753,56 @@ function drawEngine(u, color, era) {
     wheel(1.4, -5.2, 5.2, turn);
   }
 }
+// Aríete: tronco pendurado por cordas dentro de uma cabana com rodas. Telhado: III couro cru, IV tábuas com cintas de ferro,
+// V chapas. Ponta: III e IV ferro liso, V cabeça de carneiro. O tronco recua antes do golpe (cooldown ≤ 1) e avança batendo.
+const SLOPE = 'M-20.5-13.4L13-13.4C13.6-18.6 14.8-23.4 17-28.4L-14.6-28.4C-17.4-23.6-19.4-18.6-20.5-13.4Z', GABLE = 'M12.4-14C13.2-19 14.6-23.8 17-28.8C19.6-25 21.6-20.6 22.6-16.4Z', MOUTH = 'M12.6-15L21-17L20.6-7.6L13-5.6Z';
+const RAM_SIZE = 1.5;   // cabem 4 soldados dentro
+function drawRam(u, color, era) {
+  const turn = u.walking ? G.time * WHEEL : 0.3, jolt = u.walking ? Math.sin(turn * SPOKES) * 0.35 : 0, shot = u.attackAnim > 0, p = shot ? 1 - u.attackAnim / 0.3 : 0;
+  const sw = shot ? lerp(-6, 7, Math.min(1, p * 2.2)) * (p > 0.6 ? lerp(1, 0.4, (p - 0.6) / 0.4) : 1) : u.state === 'attack' && u.cooldown <= 1 ? -6 : 0;   // balanço do tronco
+  ctx.scale(RAM_SIZE, RAM_SIZE); ellipse(1, 0, 19, 5, 'rgba(0,0,0,.25)');
+  wheel(-9.4, -6, 4.2, turn, true); wheel(15, -6, 4.2, turn, true);
+  at(0, jolt, 0, () => {
+    beam(-12, -9.4, 19, -9.4, 2, tint(WOOD_LT, 0.6)); beam(19.4, -9, 19.8, -16.4, 1.8, tint(WOOD_LT, 0.65)); beam(-14, -9, -14.6, -18, 1.8, tint(WOOD_LT, 0.65));
+    fill('M-18-14.6L14-14.6L14-8L-16-8Z', '#2b1c12');   // sombra por dentro
+    // frente fechada: boca escura, travessa embaixo e empena de tábuas; o tronco sai pela boca, por cima de tudo isso
+    part(MOUTH, '#2b1c12'); beam(20.6, -8, 21, -16.6, 1.6, tint(WOOD_LT, 0.75)); beam(14, -6.6, 20.8, -8.4, 2, tint(WOOD_LT, 0.8));
+    part(GABLE, era >= 5 ? STEEL_DK : tint(WOOD_LT, 0.78), near && (() => line('M15.2-29L15-13M17.4-29L17.4-13M19.6-29L19.8-13', era >= 5 ? '#59626b' : '#5a3b22', 0.6)));
+    line('M17-28.4C19.4-24.8 21.4-20.6 22.4-16.4', OUT, 2.6); line('M17-28.4C19.4-24.8 21.4-20.6 22.4-16.4', era >= 5 ? GOLD : WOOD_LT, 1.6);
+    // tronco, cordas e ponta
+    const cord = x => { stick(x, -19, x + 1 + sw, -12.6, 0.9, '#d9c79c'); };
+    cord(-10); cord(8);
+    at(sw, 0, 0, () => {
+      part('M-17-14.4L21-14.4L21-8.6L-17-8.6C-18.6-10-18.6-13-17-14.4Z', '#8f6238', () => { ellipse(2, -13.6, 21, 1.2, '#b98a55'); ellipse(2, -8.8, 21, 1.4, '#5f3e22'); if (near) line('M-12-11.4L-3-11M2-12L12-11.6', '#6b4526', 0.6); });
+      for (const x of [-9, 9]) part(`M${x - 1}-14.9L${x + 1.4}-14.9L${x + 1.4}-8.1L${x - 1}-8.1Z`, '#d9c79c', null, 0.7);
+      at(21, -11.5, 0, () => (era >= 5 ? ramHead : ironHead)(era));
+    });
+    // cabana
+    beam(-17.4, -8, -18.4, -15, 2); beam(13, -8, 13.6, -15, 2); beam(-2.4, -8, -2.4, -14, 1.7);
+    part('M-19-9L15-9L15-5.4L-19-5.4Z', WOOD_LT, () => { fill('M-20-6.7L16-6.7L16-5L-20-5Z', WOOD); if (near) line('M-11-9L-11-5.4M5-9L5-5.4', '#5a3b22', 0.7); });
+    roof(era);
+    part('M-7.6-28.6L4.4-28.6C3-24.4 2.2-20.4 1.8-15.6L-1.2-17.6L-4.4-15L-7.4-17.6L-10.6-15.6C-10-20.2-9-24.4-7.6-28.6Z', color, () => { ellipse(-4.6, -26.6, 4, 2.4, hiOf(color)); ellipse(2.8, -20, 1.6, 6, tint(color, 0.72)); line('M-11.4-18.8L-7.4-20L-4.4-17.4L-1.2-20L2.6-18', gold(era), 1); });   // pano do time
+    beam(-15, -28.4, 17.4, -28.4, 1.9, era >= 5 ? GOLD : '#8a5f38');   // cumeeira
+  });
+  wheel(-12.6, -4.8, 4.8, turn); wheel(9, -4.8, 4.8, turn);
+}
+function roof(era) {
+  if (era >= 5) part(SLOPE, STEEL, () => { fill('M-22-17.6L14-17.6L14-13L-22-13Z', STEEL_DK); if (near) { line('M-19.6-18.2L13.6-18.2M-17.6-23.4L15-23.4', '#59626b', 0.8); line('M-13-28L-15.6-18.4M-3-28L-4-13.4M7-28L5.6-13.4M-9-23.4L-11-13.4M2-23.4L1-13.4M11.6-23.4L9.6-13.4', '#707a84', 0.6); for (let i = 0; i < 9; i++) dot(-18 + i * 3.8, -14.7, 0.5, EDGE); } });
+  else if (era === 4) part(SLOPE, '#9b6d42', () => { fill('M-22-17L14-17L14-13L-22-13Z', '#7a5432'); if (near) line('M-19.4-18.6L13.4-18.6M-17.6-23.4L15-23.4', '#5a3b22', 0.7); line('M-12.4-28.4C-14.4-23.6-15.8-18.6-16.6-13.4M12.6-28.4C11-23.6 9.8-18.6 9.2-13.4', '#4a4f55', 2); });
+  else part('M-20.8-13C-18.6-12-16.4-13.6-14-12.6C-11-11.6-8.6-13.6-5.6-12.6C-2-11.4 1-13.6 4.4-12.6C7.4-11.8 10-13.4 13-12.8C13.6-18.6 14.8-23.4 17-28.4L-14.6-28.4C-17.4-23.6-19.4-18.6-20.8-13Z', '#a87b52', () => {   // couros costurados
+    ellipse(-14, -24, 5, 4, '#c19468'); ellipse(9.6, -17, 5, 4.4, '#8a6040'); ellipse(-13, -15, 6, 2.6, '#8a6040'); if (near) { line('M-10-28.4C-12.6-23-12-18-13.8-12.6M6.4-28.4C5.4-23 6-18 4.4-12.6', '#5a3b22', 0.8); line('M-12.4-23.6L-10-23M-13.4-18.6L-10.8-18.2M4.4-23.6L6.8-23M4-18.4L6.4-18', '#e6d3ac', 0.6); }
+  });
+}
+function ironHead(era) {
+  part('M-3-3.6L1.4-3.6C4.4-3.4 6-1.8 6-.2C6 1.6 4.4 3.2 1.4 3.4L-3 3.4Z', '#7d868f', () => { ellipse(0.6, -2.4, 3.6, 1, EDGE); ellipse(1, 2.8, 4, 1.2, '#4a5058'); });
+  part('M-4-4L-2.4-4L-2.4 3.8L-4 3.8Z', era >= 4 ? STEEL : '#59626b', null, 0.7);
+}
+function ramHead() {   // cabeça de carneiro
+  part('M-3.4-3.6C-.6-4.8 2.4-4.6 4.4-2.8C6.4-1.4 8.2.6 8.6 2.4C8.4 4 6.6 4.4 4.8 3.8C2 3.8-1 4-3.4 3.6Z', STEEL, () => { ellipse(2, -3.6, 4, 1, EDGE); ellipse(2, 3.8, 5, 1.2, STEEL_DK); });
+  dot(4.4, -0.9, 0.6, '#17191c'); if (near) line('M7 2.6L8.4 2.2', '#17191c', 0.6);
+  const horn = 'M1.8-3.4C-1.6-5-3.8-2.4-2.6.4C-1.6 2.6 1.4 2.6 1.9.6C2.2-.8.8-1.6-.2-.8'; line(horn, OUT, 2.9); line(horn, GOLD, 1.9);
+  part('M-4.8-4L-3.4-4L-3.4 3.8L-4.8 3.8Z', GOLD, null, 0.7);
+}
 const gold = era => era >= 5 ? GOLD : '#ece2c8', WHEEL = 6;
 
 // ---------- elefante do time ----------
@@ -909,8 +997,8 @@ export function drawPenned(type, team, i, sx, sy) {
   ctx.restore(); G.time = now;
 }
 
-export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
-  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
+export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
+  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
 
 // ---------- quadros guardados ----------
@@ -923,7 +1011,7 @@ const hauls = u => !!u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || 
 const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
-  const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
+  const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard' || u.type === 'ram', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
   const f = { type: u.type, team: u.team, id: 0, fem: !!u.fem, tier: tierOf(u), walking: !!u.walking, working: !!kind || (cleric && !!u.working), state: u.state, gatherType: u.gatherType, carry: u.carry ? 1 : 0, carryType: u.carry ? u.carryType : null, hitFlash: u.hitFlash > 0 ? 1 : 0, attackAnim: 0, cooldown: 9 };
   let k = 0, T = 0;
   if (beast) {   // passo em 12 quadros; parado, tromba e orelha num vaivém de 16
@@ -937,6 +1025,7 @@ function frameOf(u, era) {
   else if (horse) { const v = IDLE / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 8); T = k / 8 / v; }
   if (u.attackAnim > 0) f.attackAnim = Math.ceil(Math.min(1, u.attackAnim / 0.3) * 8) / 8 * 0.3 - 0.01;
   else if (u.type === 'catapult') f.cooldown = u.cooldown > 1 ? 3 : 0;
+  else if (u.type === 'ram') f.cooldown = u.state === 'attack' && u.cooldown <= 1 ? 0 : 3;
   else if (siege) f.cooldown = 0;
   else if (u.state === 'attack' && !u.walking) {   // recarga: só o que muda a pose (recuo antes do golpe, corda puxada)
     const q = shoots ? UNITS[u.type].cd / 10 : 0.07;
@@ -960,6 +1049,7 @@ function boxOf(f) {
   if (f.type === 'tamesheep' || f.type === 'tamegoat') return [16, 28, 18, 5];
   if (f.type === 'oxcart') return [40, 40, 38, 6];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];
+  if (f.type === 'ram') return [40, 54, 62, 12];
   if (f.type === 'lancer' || f.type === 'royalknight') return hit || f.charged ? [22, 46, 46, 6] : [20, 62, 20, 6];
   if (f.type === 'scout') return hit ? [22, 44, 34, 6] : [20, 50, 20, 6];
   if (f.type === 'horsearcher') return [20, 46, 26, 6];
@@ -973,6 +1063,7 @@ function boxOf(f) {
   if (f.type === 'templar') return hit ? [28, 44, 28, 6] : [18, 38, 16, 6];
   if (f.type === 'swordsman' || f.type === 'warden') return hit ? [28, 44, 28, 6] : [15, 36, 15, 6];
   if (f.type === 'archer') return [15, 36, 24, 6];
+  if (f.type === 'skirmisher') return hit ? [28, 40, 24, 6] : [18, 38, 18, 6];
   return f.working || hit ? [18, 38, 32, 6] : [16, 34, 15, 6];
 }
 // Chamado pelo drawUnit sem transformação: (sx, sy) = pé da figura na tela

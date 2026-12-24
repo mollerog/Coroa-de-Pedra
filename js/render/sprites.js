@@ -370,7 +370,7 @@ function drawWardMark(u) {
 // 4 a 6 px na tela: vira um boneco de poucos retângulos, sem passo nem
 // era. Ainda se lê o tipo pela silhueta (lança, arco, cavalo, cerco), o
 // time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
-const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], templar: [3.5, -26, 1.8, 18, '#c9ced4'], warden: [3.5, -23, 3, 13, '#a97c4c'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'] };
+const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], templar: [3.5, -26, 1.8, 18, '#c9ced4'], warden: [3.5, -23, 3, 13, '#a97c4c'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], skirmisher: [-5, -28, 1.6, 20, '#c89c62'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'] };
 function drawUnitFar(u, color) {
   if (u.type === 'oxcart') {   // carro atrás, búfalo na frente
     ctx.fillStyle = '#9b6d42'; ctx.fillRect(-32, -21, 26, 12); ctx.fillStyle = '#4b3524'; ctx.fillRect(-26, -13, 13, 13); ctx.fillStyle = color; ctx.fillRect(-26, -22, 14, 8);
@@ -411,7 +411,7 @@ function drawUnitFar(u, color) {
     if (u.type === 'royalknight') { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-2.5, -29, 5, 2); ctx.fillRect(-9, -8, 18, 1.5); }   // pluma e manta douradas
     return;
   }
-  if (u.type === 'catapult' || u.type === 'bombard') {
+  if (u.type === 'catapult' || u.type === 'bombard' || u.type === 'ram') {
     ctx.fillStyle = '#7a5a32'; ctx.fillRect(-11, -11, 22, 8);
     ctx.fillStyle = '#3b2c20'; ctx.fillRect(-10, -4, 20, 4);
     ctx.fillStyle = color; ctx.fillRect(-3, -17, 7, 6);

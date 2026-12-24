@@ -20,6 +20,7 @@ import { isShip, moveShips, attackWithShips, shipsToDock } from './navio.js';
 
 import { ANIMALS, RESOURCE_SEARCH_RADIUS, DEEP_MINE } from './config.js';
 import { toast } from './ui.js';
+import { canRide, isRam, rideOrder } from './ariete.js';
 import { obey } from './fuga.js';
 
 // Uma das árvores vivas sob a serraria
@@ -44,7 +45,7 @@ function follow(healers, tx, ty) {
   healers.forEach(u => { u.noAlert = 0; });
 }
 
-export function commandAt(sx, sy) {
+export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríete seu tocado com o dedo (raio de toque maior)
   if (G.spectate) return false;   // Debug IAs: você só assiste
   const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
   if (!units.length) return false;
@@ -79,10 +80,16 @@ export function commandAt(sx, sy) {
     if (!units.length) return true;
   }
   // Tropa selecionada e toque num Transporte seu: embarca
-  const lift = unitAtScreen(sx, sy, 0);
+  const lift = onto || unitAtScreen(sx, sy, 0);
   if (lift && isTransport(lift)) {
     G.effects.push({ kind: 'marker', x: lift.x, y: lift.y, t: 0, duration: 0.5, color: '#8fd3ff' });
     boardUnits(units, lift);
+    return true;
+  }
+  // Soldados a pé e toque num Aríete seu: entram nele
+  if (lift && isRam(lift) && !units.includes(lift) && units.some(canRide)) {
+    G.effects.push({ kind: 'marker', x: lift.x, y: lift.y, t: 0, duration: 0.5, color: '#8fd3ff' });
+    rideOrder(units, lift);
     return true;
   }
   // Outra ilha: a pé não dá
@@ -134,8 +141,9 @@ export function commandAt(sx, sy) {
   // Inimigo: todos atacam (monge só vai junto)
   if (target && target.team === 1) {
     if (there !== here && there >= 0 && here >= 0 && !units.some(u => DEF[u.type].rng > 1.5 && Math.hypot(u.x - wx, u.y - wy) <= DEF[u.type].rng + 3)) { moveUnits(units, tx, ty, prefs.formation); return true; }   // noutra ilha: vai até a margem
-    units.filter(u => !DEF[u.type].heal).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
-    follow(healers, tx, ty);
+    const rams = target.kind === 'u' ? units.filter(isRam) : [];   // aríete não bate em tropa: só acompanha
+    units.filter(u => !DEF[u.type].heal && !rams.includes(u)).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
+    follow([...healers, ...rams], tx, ty);
     return true;
   }
 

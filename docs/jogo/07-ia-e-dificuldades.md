@@ -75,11 +75,11 @@ No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gasta
 
 - Começa a treinar tropas com `armyAt` aldeões (ou na hora, se atacada). Teto em casa: o suficiente para o próximo ataque mais quem fica, até `maxArmy`.
 - **Juntando para a próxima era:** para de treinar tropas quando já tem `ageGuard` soldados em casa (Fácil 2, Normal e Difícil 6) e guarda o recurso. Sob ataque volta a treinar.
-- **Reação (`counter`):** a cada 20 s sorteia se vai treinar o que vence o tipo mais comum do seu exército (pelo que ela viu): contra Lanceiro → Arqueiro; contra Arqueiro → Cavaleiro; contra Cavaleiro, Arqueiro a cavalo → Cavaleiro; contra Lanceiro a cavalo → Lanceiro.
+- **Reação (`counter`):** a cada 20 s sorteia se vai treinar o que vence o tipo mais comum do seu exército (pelo que ela viu): contra Lanceiro → Arqueiro; contra Arqueiro (ou Besteiro) → Escaramuçador se ela não tem Estábulo pronto, e com Estábulo metade das vezes Escaramuçador, metade Cavaleiro; contra Escaramuçador → Lanceiro; contra Cavaleiro, Arqueiro a cavalo → Cavaleiro; contra Lanceiro a cavalo → Lanceiro.
 - Sem reagir: o Quartel faz Lanceiro (na Era III+, 40% Espadachim se tem ouro; Fácil só Lanceiro) e o Campo faz Arqueiro (na Era III+, 45% Besteiro; na Era V, metade Arcabuzeiro; Fácil só Arqueiro). O Campo espera enquanto atiradores passam de 45% do exército (com 6+ tropas). No Estábulo: Fácil só Cavaleiro; Normal e Difícil sorteiam Lanceiro a cavalo (30%, Era IV+) e Arqueiro a cavalo (35%, Era III+), senão Cavaleiro.
 - **Sacerdote:** só o Difícil (e os modos de teste) faz o Templo, na Era IV, com Capela pronta e depois de começar a Cidadela; mantém `priests` (1) com pelo menos 6 tropas. Ele acompanha o ataque grande. Pesquisa Devoção se já viu um Sacerdote seu, e Fervor.
 - **Contra o seu Sacerdote:** no Normal e no Difícil, cavalaria e atiradores que o veem vão nele antes (conta como 4 casas mais perto).
-- Monges: 1 a cada 5 tropas, até `healers`. Oficina de cerco só com Ferreiro pronto. Cerco: até `siege` máquinas (na Era V, metade Bombarda), com pelo menos 4 tropas.
+- Monges: 1 a cada 5 tropas, até `healers`. Oficina de cerco só com Ferreiro pronto. A Oficina sai na Era III, sem atrasar a troca de era (a Fácil faz o Ferreiro nessa era só para isso). Cerco: até `siege` máquinas com pelo menos 4 tropas: a 1ª sai mesmo com o exército cheio; na Era III só Aríete (vazio); depois, 1 em cada 3 é Aríete, e na Era V metade das outras é Bombarda.
 
 ## Ataque (sem hora marcada)
 
@@ -128,7 +128,7 @@ Valores de `DIFFICULTY` em `js/config.js`. Os modos Debug, Debug Infinity e Debu
 | `maxTech` | 0 | 1 | 3 |
 | `maxAge` | 3 | 4 | 5 |
 | `healers` | 1 | 2 | 3 |
-| `siege` | 0 | 2 | 3 |
+| `siege` | 1 | 2 | 3 |
 | `warn` | 30 | — | — |
 
 O que cada campo quer dizer:

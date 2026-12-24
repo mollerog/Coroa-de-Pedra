@@ -11,6 +11,7 @@
 // =====================================================================
 import { dropRelic } from './reliquias.js';
 import { DEF, MAP_SIZE, TRANSPORT } from './config.js';
+import { leaveRam } from './ariete.js';
 import { G, tileIndex, inBounds, shipStats, prefs } from './state.js';
 import { findPath, landAt } from './pathfinding.js';
 import { waterBodies, freeWater } from './pesca.js';
@@ -46,6 +47,7 @@ export function shores(t, cost, land = -1) {
 // ---------- embarcar ----------
 // Manda `units` para o Transporte (até caber). Devolve quantas vão.
 export function boardUnits(units, t) {
+  for (const r of units) if (r.type === 'ram') leaveRam(r);   // a bordo vai vazio: os de dentro descem na praia
   let room = capOf(t) - loadOf(t) - boarders(t).filter(u => !units.includes(u)).reduce((n, u) => n + roomOf(u), 0);
   const go = [], mine = t.team === 0;
   for (const u of units) if (canBoard(u) && u.team === t.team && roomOf(u) <= room) { go.push(u); room -= roomOf(u); }

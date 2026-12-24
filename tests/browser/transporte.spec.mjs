@@ -134,3 +134,19 @@ test('IA pesca no lago grande perto da Base (mapa Lagos) e não faz Galé sem am
   });
   expect(r).toEqual({ barcos: true, pescou: true, gale: 0 });
 });
+
+test('Toque no celular: tropa selecionada + toque no Transporte embarca (não troca a seleção)', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'debug', semente: 'P-J-I-2' }); await cena(jogo);
+  const p = await jogo.evaluate(async () => {
+    const { G, S, nave, tropa } = window.K, cam = await import('/js/camera.js'), t = window.K.t = nave();
+    window.game.app.paused = true; G.fog.vis.fill(1); G.fog.seen.fill(1);
+    G.selection = window.K.us = tropa('soldier', 3);
+    S.cam.x = (t.x - t.y) * 32; S.cam.y = (t.x + t.y) * 16;
+    const [x, y] = cam.worldToScreen(t.x, t.y), r = document.querySelector('#game').getBoundingClientRect();
+    return { x: r.left + x, y: r.top + y - 12 };
+  });
+  const toque = await jogo.context().newCDPSession(jogo);
+  await toque.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] });
+  await toque.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  expect(await jogo.evaluate(() => [window.K.T.boarders(window.K.t).length, window.K.G.selection.length])).toEqual([3, 3]);
+});

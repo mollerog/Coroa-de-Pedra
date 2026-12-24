@@ -26,6 +26,8 @@ import { placeBuilding, placeWall, isLine, canRotate, rotateWall } from './build
 import { refreshActions, toggleBell, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, cycleFormation, cycleStance, setConvClass, toggleExplore, vmgrOpen, closeVillagerPanel, toast } from './ui.js';
 import { sfx } from './audio.js';
 import { shelterCap, shelterOrder } from './abrigo.js';
+import { canRide, isRam } from './ariete.js';
+import { canBoard, isTransport } from './transporte.js';
 
 export const keysDown = new Set();
 
@@ -270,8 +272,11 @@ function onTap(x, y) {
      (BUILDINGS[ownBuilding.type].pen && G.selection.some(o => o.kind === 'u' && UNITS[o.type].tamed)) ||
      ((ownBuilding.type === 'mine' || BUILDINGS[ownBuilding.type].deep) && G.selection.some(o => o.type === 'villager')));
 
-  if (ownUnit || (ownBuilding && !buildingIsOrder)) { selectAt(x, y, false, true); refreshActions(); return; }
-  if (hasUnits) { if (commandAt(x, y)) sfx('order'); return; }
+  // Tropa selecionada e toque num Transporte ou Aríete seu: é ordem de entrar
+  const mine = G.selection.filter(o => o.kind === 'u' && o.team === 0);
+  const boarding = ownUnit && !mine.includes(ownUnit) && (isRam(ownUnit) ? mine.some(canRide) : isTransport(ownUnit) && mine.some(canBoard));
+  if ((ownUnit && !boarding) || (ownBuilding && !ownUnit && !buildingIsOrder)) { selectAt(x, y, false, true); refreshActions(); return; }
+  if (hasUnits) { if (commandAt(x, y, boarding ? ownUnit : null)) sfx('order'); return; }
   selectAt(x, y, false, true);
   refreshActions();
 }

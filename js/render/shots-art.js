@@ -20,7 +20,7 @@ const PI = Math.PI, TAU = PI * 2;
 // De onde sai cada tiro: [altura, quanto à frente do atirador]. Prédio que cresce com a era: uma altura por era.
 const FROM = {
   tower: [[58, 58, 58, 58, 66], 14], stonetower: [78, 10], keep: [[30, 52, 78, 78, 96], 0], camp: [[30, 52, 78, 78, 96], 0], outpost: [[40, 40, 44, 50, 54], 0], citadel: [[80, 80, 80, 80, 112], 0],
-  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17],
+  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17], skirmisher: [22, 9],
 };
 const HAND = [18, 11];                                   // arqueiro e besteiro
 const muzzle = f => {
@@ -62,6 +62,7 @@ function figure(id, w, h, cx, cy, draw) {
 const DARTS = {
   arrow: { len: 18, w: 1.3, tip: 4.6, tw: 1.9, fin: 4.6, wood: '#a8733f' },
   bolt: { len: 13, w: 1.9, tip: 4.4, tw: 2.1, fin: 3.6, wood: '#8a5a32' },        // besteiro
+  javelin: { len: 23, w: 1.7, tip: 5.4, tw: 2.2, fin: 3.2, wood: '#b98652' },      // dardo do Escaramuçador
   heavy: { len: 31, w: 2.8, tip: 8.5, tw: 3.8, fin: 7.5, wood: '#96683f' },       // Balista
 };
 function dart(D, team) {   // ponta em (0, 0), haste para trás (-x)
@@ -73,8 +74,8 @@ function dart(D, team) {   // ponta em (0, 0), haste para trás (-x)
   shape([[0, 0], [-tip, -tw], [-tip * 0.72, 0], [-tip, tw]], '#c3cad2', () => shape([[0, 0], [-tip, -tw], [-tip * 0.72, 0]], '#f2f5f7', null, 0), 1.4);
 }
 function drawArrow(f, k) {
-  const kind = f.from === 'stonetower' ? 'heavy' : f.from === 'crossbow' ? 'bolt' : 'arrow', D = DARTS[kind];
-  const p = path(f, d => kind === 'arrow' ? Math.min(24, 6 + d * 0.06) : Math.min(9, d * 0.03), 12);
+  const kind = f.from === 'stonetower' ? 'heavy' : f.from === 'crossbow' ? 'bolt' : f.from === 'skirmisher' ? 'javelin' : 'arrow', D = DARTS[kind];
+  const p = path(f, d => kind === 'arrow' || kind === 'javelin' ? Math.min(24, 6 + d * 0.06) : Math.min(9, d * 0.03), 12);
   placed(p.o, p.d + 120, () => {
     const a = p.at(k), b = p.at(Math.min(1, k + 0.03)), c = p.at(Math.max(0, k - 0.03)), s = p.floor(k);
     const ang = Math.atan2(b[1] - c[1], b[0] - c[0]), cs = Math.cos(ang), sn = Math.sin(ang);

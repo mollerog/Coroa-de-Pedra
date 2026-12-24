@@ -8,16 +8,17 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Aldeão (`villager`) | Base | I | 50 comida | 10 | 25 | 1,6 | 3 | 1 | 1,2 | 6 | — |
 | Explorador (`scout`) | Base | I | 60 comida | 14 | 50 | 2,7 | 3 | 1 | 1,2 | 12 | — |
-| Lanceiro (`soldier`) | Quartel | II | 60 comida + 20 ouro | 14 | 70 | 1,45 | 6 | 1 | 1,0 | 6,5 | +14 vs montados |
-| Espadachim (`swordsman`) | Quartel | III | 60 comida + 40 ouro | 16 | 80 | 1,4 | 8 | 1 | 1,2 | 6,5 | +8 vs Arqueiro, Besteiro e Arcabuzeiro |
+| Lanceiro (`soldier`) | Quartel | II | 60 comida + 20 madeira | 14 | 70 | 1,45 | 6 | 1 | 1,0 | 6,5 | +14 vs montados |
+| Espadachim (`swordsman`) | Quartel | III | 60 comida + 40 ouro | 16 | 80 | 1,4 | 8 | 1 | 1,2 | 6,5 | +8 vs Arqueiro, Escaramuçador, Besteiro e Arcabuzeiro |
 | Arqueiro (`archer`) | Campo de arqueiros | II | 30 comida + 40 madeira | 12 | 35 | 1,5 | 6 | 5 | 1,4 | 8 | +6 vs Lanceiro, +4 vs Arqueiro a cavalo |
+| Escaramuçador (`skirmisher`) | Campo de arqueiros | II | 25 comida + 35 madeira | 12 | 40 | 1,5 | 3 | 5 | 1,6 | 8 | +4 vs Arqueiro, Besteiro e Arcabuzeiro, +3 vs Arqueiro a cavalo |
 | Besteiro (`crossbow`) | Campo de arqueiros | III | 35 comida + 45 madeira + 25 ouro | 18 | 45 | 1,35 | 11 | 5 | 2,4 | 8 | +8 vs montados |
 | Arcabuzeiro (`arquebus`) | Campo de arqueiros | V | 70 comida + 70 ouro | 20 | 60 | 1,35 | 17 | 6 | 2,8 | 8 | +6 vs montados |
-| Cavaleiro (`cavalry`) | Estábulo | III | 60 comida + 50 ouro | 18 | 90 | 2,3 | 7 | 1 | 1,1 | 7 | +6 vs Arqueiro, +6 vs Arqueiro a cavalo |
+| Cavaleiro (`cavalry`) | Estábulo | III | 60 comida + 50 ouro | 18 | 90 | 2,3 | 7 | 1 | 1,1 | 7 | +6 vs Arqueiro, Escaramuçador e Arqueiro a cavalo |
 | Arqueiro a cavalo (`horsearcher`) | Estábulo | III | 50 madeira + 70 ouro | 22 | 60 | 2,0 | 4 | 4 | 1,6 | 8 | — |
 | Lanceiro a cavalo (`lancer`) | Estábulo | IV | 70 comida + 60 ouro | 22 | 100 | 2,4 | 6 (+18 na carga) | 1 | 1,3 | 7 | — |
-| Campeão (`champion`) | Cidadela | IV | 140 comida + 160 ouro | 35 | 220 | 1,65 | 13 | 1 | 1,0 | 7 | +6 vs Arqueiro, Besteiro e Arcabuzeiro |
-| Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro e Arqueiro a cavalo |
+| Campeão (`champion`) | Cidadela | IV | 140 comida + 160 ouro | 35 | 220 | 1,65 | 13 | 1 | 1,0 | 7 | +6 vs Arqueiro, Escaramuçador, Besteiro e Arcabuzeiro |
+| Cavaleiro real (`royalknight`) | Cidadela | V | 160 comida + 240 ouro | 42 | 180 | 2,9 | 11 (+28 na carga) | 1 | 1,1 | 7 | +8 vs Arqueiro, Escaramuçador e Arqueiro a cavalo |
 | Elefante de guerra (`warelephant`) | Cercado | IV | 200 comida + 100 ouro + 1 domesticado | 35 | 340 | 1,2 | 14 | 1 | 1,8 | 7 | pisão: metade do dano a até 1 casa do alvo |
 | Elefante domesticado (`tameelephant`) | (domesticar) | III | — | — | 300 | 1,1 | 0 | — | — | 5 | — |
 | Camelo de guerra (`warcamel`) | Cercado (só no Deserto) | III | 60 comida + 40 ouro + 1 camelo domesticado | 18 | 75 | 2,25 | 3 | 1 | 1,1 | 7 | +14 vs montado |
@@ -40,6 +41,7 @@
 | Guarda (`warden`) | Base | II | 50 comida + 40 madeira | 14 | 70 | 1,7 | 5 (+3 perto de aldeão seu) | 1 | 1,2 | 6,5 | leva 25% menos dano perto de aldeão seu |
 | Templário (`templar`) | Capela | III | 60 comida + 40 ouro | 16 | 95 | 1,5 | 6 (+7 em guardião de relíquia) | 1 | 1,2 | 6,5 | leva 25% menos dano a até 8 casas de uma Capela sua com relíquia |
 | Sacerdote (`priest`) | Templo | IV | 70 comida + 130 ouro | 30 | 40 | 1,4 | 0 (cura 2/s) | 7 (conversão) | — | 8 | — |
+| Aríete (`ram`) | Oficina de cerco | III | 180 madeira + 40 ouro | 28 | 320 | 0,9 (até 1,22) | 2 (+88 em prédio; até +148 com 4 dentro) | 1 | 5 | 6 | flecha tira 1; leva 4 soldados |
 | Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
 | Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |
 
@@ -53,6 +55,8 @@ Todas ocupam **1 de população**, menos o Elefante de guerra (**3**), as feras 
 - Duelos 5 contra 5 medidos quando a cavalaria nova entrou (v0.43.0): Arqueiro e Cavaleiro vencem o Arqueiro a cavalo, que vence o Lanceiro; o Lanceiro vence o Lanceiro a cavalo, que vence Arqueiro e cerco e empata com o Cavaleiro.
 - Tropa **corpo a corpo** tira **+12** de dano em máquinas de cerco.
 - O texto curto que o jogo mostra na primeira vez que você treina cada tropa vem do campo `strong` de cada unidade.
+
+**Escaramuçador (Era II, sem ouro):** a resposta barata a quem atira. Medido com o mesmo gasto (840 de cada lado, 12 lutas): vence 12 em 12 contra Arqueiro (também veterano e longo), Besteiro, Arcabuzeiro e Arqueiro a cavalo, e perde 12 em 12 para Lanceiro, Guarda, Cavaleiro e Espadachim. Não evolui por pesquisa.
 
 ## Tropas que evoluem
 
@@ -196,6 +200,9 @@ Caçador de cavalaria. Também é **montado**, então Lanceiro, Besteiro, Arcabu
 ### Carro de bois
 Ponto de entrega que anda: os aldeões entregam nele qualquer recurso, como num Depósito, se for o ponto mais perto. Mande-o para o lado da mata ou da mina; se ele andar, quem está levando carga vai atrás. Não luta, pode ser morto, ocupa 1 de população e 3 lugares no Transporte. Medido: 8 aldeões na mata longe da Base juntaram 330 de madeira em 3 min sem nada por perto, 1210 com o carro ao lado e 1210 com um Depósito.
 
+### Aríete
+Encosta e arromba prédio, muralha e portão. Quase não sente flecha, mas 5 soldados de perto o derrubam em uns 4 a 10 s: precisa de escolta. Até 4 soldados a pé dentro (regras em 01). Parado, bate no prédio inimigo perto dele. Tempo para derrubar, vazio e com 4: Muralha de pedra 36 e 21 s, Portão de pedra 56 e 31 s, Torre 21 e 10 s, Balista 61 e 36 s. Sem pesquisa própria; o desenho muda por era (couro, tábuas com ferro, chapas).
+
 ### Catapulta
 Destrói prédios (+55) e acerta grupos (metade do dano a até 1,2 casa do alvo). Indefesa de perto: não atira em tropa a menos de 3 casas e trava com soldado inimigo encostado. Contrapeso: alcance 7 → 8. A sua, parada, só atira no que está ao alcance, prédio primeiro.
 
@@ -221,6 +228,7 @@ Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de per
 | Cavaleiro real | ✔ | — | ✔ | Ferraduras, Couraça de elite, Lâminas de elite (+20% dano e carga) |
 | Monge | — | — (não ataca) | ✔ | Ervas medicinais (cura ×1,5) |
 | Sacerdote | — | — (não ataca) | ✔ | Ervas medicinais (cura ×1,5) |
+| Aríete | — | — | ✔ | — |
 | Catapulta | — | — | ✔ | Contrapeso (+1 alcance) |
 | Bombarda | — | — | ✔ | — |
 

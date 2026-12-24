@@ -16,6 +16,7 @@ import { fitTroop } from './entities.js';
 import { nameOf } from './buildings.js';
 import { sameLand } from './pathfinding.js';
 import { reach, faceTarget, ordered } from './movement.js';
+import { leaveRam } from './ariete.js';
 import { teamSees, endFight, isFighter, kiteAway } from './combat.js';
 import { toast } from './ui.js';
 import { sfx } from './audio.js';
@@ -140,6 +141,7 @@ export function convertUnit(t, team) {
   if (t.trip) endTrip(t, true);
   t.wardOf = 0; t.guardOf = 0; t.guardSpot = null; t.backTo = null;
   const from = t.team;
+  if (t.type === 'ram') leaveRam(t);   // só a máquina muda de lado
   t.team = team;
   fitTroop(t, true);   // vida e nível passam a ser os do novo dono
   t.state = 'idle'; t.target = null; t.path = null; t.pathTarget = null; t.amove = null; t.resume = null; t.post = null;

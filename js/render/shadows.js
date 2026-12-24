@@ -140,7 +140,7 @@ export function drawShadows(list) {
     if (e.kind === 'u') {
       if (DEF[e.type].ship) continue;   // na água a sombra vem com o próprio navio
       const [sx, sy] = worldToScreen(e.x, e.y);
-      const big = DEF[e.type].mounted || DEF[e.type].big || e.type === 'catapult' || e.type === 'bombard' ? 1.5 : 1;
+      const big = DEF[e.type].mounted || DEF[e.type].big || e.type === 'catapult' || e.type === 'bombard' || e.type === 'ram' ? 1.5 : 1;
       blob(path, sx, sy, 11 * big, 6 * big, 2.6 * big);
     } else if (!isStatic(e)) {
       if (e.kind === 'b') building(path, e);
