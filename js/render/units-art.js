@@ -683,7 +683,7 @@ function drawEngine(u, color, era) {
 }
 // Aríete: tronco pendurado por cordas dentro de uma cabana com rodas. Telhado: III couro cru, IV tábuas com cintas de ferro,
 // V chapas. Ponta: III e IV ferro liso, V cabeça de carneiro. O tronco recua antes do golpe (cooldown ≤ 1) e avança batendo.
-const SLOPE = 'M-20.5-13.4L13-13.4C13.6-18.6 14.8-23.4 17-28.4L-14.6-28.4C-17.4-23.6-19.4-18.6-20.5-13.4Z', GABLE = 'M13-13.4C13.6-18.6 14.8-23.4 17-28.4C19.4-24.8 21.2-20.6 22.2-16.2L20-15.2C19-18.8 18-21.4 16.8-23.6C15.8-20.2 15.2-16.8 15-13Z';
+const SLOPE = 'M-20.5-13.4L13-13.4C13.6-18.6 14.8-23.4 17-28.4L-14.6-28.4C-17.4-23.6-19.4-18.6-20.5-13.4Z', GABLE = 'M12.4-14C13.2-19 14.6-23.8 17-28.8C19.6-25 21.6-20.6 22.6-16.4Z', MOUTH = 'M12.6-15L21-17L20.6-7.6L13-5.6Z';
 function drawRam(u, color, era) {
   const turn = u.walking ? G.time * WHEEL : 0.3, jolt = u.walking ? Math.sin(turn * SPOKES) * 0.35 : 0, shot = u.attackAnim > 0, p = shot ? 1 - u.attackAnim / 0.3 : 0;
   const sw = shot ? lerp(-6, 7, Math.min(1, p * 2.2)) * (p > 0.6 ? lerp(1, 0.4, (p - 0.6) / 0.4) : 1) : u.state === 'attack' && u.cooldown <= 1 ? -6 : 0;   // balanço do tronco
@@ -691,7 +691,11 @@ function drawRam(u, color, era) {
   wheel(-9.4, -6, 4.2, turn, true); wheel(15, -6, 4.2, turn, true);
   at(0, jolt, 0, () => {
     beam(-12, -9.4, 19, -9.4, 2, tint(WOOD_LT, 0.6)); beam(19.4, -9, 19.8, -16.4, 1.8, tint(WOOD_LT, 0.65)); beam(-14, -9, -14.6, -18, 1.8, tint(WOOD_LT, 0.65));
-    fill('M-18-14.6L14-14.6L19-17L19-9L-16-8Z', 'rgba(26,16,10,.82)');   // sombra por dentro
+    fill('M-18-14.6L14-14.6L14-8L-16-8Z', '#2b1c12');   // sombra por dentro
+    // frente fechada: boca escura, travessa embaixo e empena de tábuas; o tronco sai pela boca, por cima de tudo isso
+    part(MOUTH, '#2b1c12'); beam(20.6, -8, 21, -16.6, 1.6, tint(WOOD_LT, 0.75)); beam(14, -6.6, 20.8, -8.4, 2, tint(WOOD_LT, 0.8));
+    part(GABLE, era >= 5 ? STEEL_DK : tint(WOOD_LT, 0.78), near && (() => line('M15.2-29L15-13M17.4-29L17.4-13M19.6-29L19.8-13', era >= 5 ? '#59626b' : '#5a3b22', 0.6)));
+    line('M17-28.4C19.4-24.8 21.4-20.6 22.4-16.4', OUT, 2.6); line('M17-28.4C19.4-24.8 21.4-20.6 22.4-16.4', era >= 5 ? GOLD : WOOD_LT, 1.6);
     // tronco, cordas e ponta
     const cord = x => { stick(x, -19, x + 1 + sw, -12.6, 0.9, '#d9c79c'); };
     cord(-10); cord(8);
@@ -703,7 +707,6 @@ function drawRam(u, color, era) {
     // cabana
     beam(-17.4, -8, -18.4, -15, 2); beam(13, -8, 13.6, -15, 2); beam(-2.4, -8, -2.4, -14, 1.7);
     part('M-19-9L15-9L15-5.4L-19-5.4Z', WOOD_LT, () => { fill('M-20-6.7L16-6.7L16-5L-20-5Z', WOOD); if (near) line('M-11-9L-11-5.4M5-9L5-5.4', '#5a3b22', 0.7); });
-    part(GABLE, tint(WOOD_LT, 0.8));
     roof(era);
     part('M-7.6-28.6L4.4-28.6C3-24.4 2.2-20.4 1.8-15.6L-1.2-17.6L-4.4-15L-7.4-17.6L-10.6-15.6C-10-20.2-9-24.4-7.6-28.6Z', color, () => { ellipse(-4.6, -26.6, 4, 2.4, hiOf(color)); ellipse(2.8, -20, 1.6, 6, tint(color, 0.72)); line('M-11.4-18.8L-7.4-20L-4.4-17.4L-1.2-20L2.6-18', gold(era), 1); });   // pano do time
     beam(-15, -28.4, 17.4, -28.4, 1.9, era >= 5 ? GOLD : '#8a5f38');   // cumeeira
