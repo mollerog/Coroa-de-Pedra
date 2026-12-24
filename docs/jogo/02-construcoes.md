@@ -122,9 +122,11 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Torre
 - Defesa barata: atira sozinha, **5 de dano**, alcance 6, recarga 1,6 s. Ganha +1 de alcance com Seteiras e +1 de dano por nível de Flechas de ferro.
+- Com 3 pessoas dentro (só por ordem), atira 2 flechas.
 
 ### Balista (tipo interno `stonetower`)
 - Era IV. Tiro lento e pesado num alvo só, sem área: **22 de dano**, alcance 8, recarga 4 s. Bônus: **+18 contra montados**, **+40 contra Catapulta e Bombarda**. Mira primeiro em cerco, depois em montados, depois no mais perto. Ganha Seteiras e Flechas de ferro como a Torre. Como toda defesa, só atira no que o dono vê agora (com Seteiras, o alcance passa da própria visão).
+- Com 3 pessoas dentro (só por ordem), atira também a flecha simples da Torre, no ritmo dela.
 
 ### Quartel
 - Só corpo a corpo: **Lanceiro** (Era II) e **Espadachim** (Era III). Pesquisas: Treino de recrutas (+25% de ritmo de treino, só no Quartel), Piqueiro, Alabardeiro e Espadachim pesado.

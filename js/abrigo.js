@@ -1,7 +1,7 @@
 // =====================================================================
 // ABRIGOS: aldeões e tropa a pé se escondem na Base, no Posto avançado e
 // na Cidadela. O botão Recuar chama todos os aldeões; a tropa só entra por
-// ordem (botão Abrigar). Quem está dentro sai do mapa (`dead: true`, fora de
+// ordem (botão Abrigar). Na Torre e na Balista (`order`), todos só por ordem. Quem está dentro sai do mapa (`dead: true`, fora de
 // G.units, em `b.shelter`), não leva dano, não se cura e conta na população
 // (`everyone()` em state.js). Números em SHELTER (config.js).
 // =====================================================================
@@ -19,7 +19,10 @@ import { sfx } from './audio.js';
 export const insideOf = b => b.shelter || [];
 export const shelterCap = b => SHELTER[b.type] ? SHELTER[b.type].cap : 0;
 const usable = (b, team) => b.team === team && !!SHELTER[b.type] && b.progress >= 1 && !b.dead;
-export const sheltersOf = team => G.buildings.filter(b => usable(b, team));
+export const garrisonsOf = team => G.buildings.filter(b => usable(b, team));                  // todas, com as torres
+const byOrder = b => !!SHELTER[b.type].order;
+export const sheltersOf = team => garrisonsOf(team).filter(b => !byOrder(b));                 // as que o Recuar usa
+const toTower = u => u.state === 'shelter' && !!u.target && byOrder(u.target);
 // Só quem anda a pé; montaria, animal, máquina e barco ficam de fora
 export const canShelter = u => { const d = DEF[u.type]; return u.kind === 'u' && !d.mounted && !d.mount && !d.siege && !d.big && !d.tamed && !d.boat && !d.ship && !u.relic; };
 const comingTo = (b, except) => G.units.filter(u => u !== except && u.state === 'shelter' && u.target === b).length;
@@ -30,7 +33,8 @@ export const extraArrows = b => { const s = SHELTER[b.type]; return s ? Math.min
 // Como a construção atira agora: a Base conforme a era (a tenda da Era I não atira), o Posto só com a Estacada
 export const defenseOf = b => DEF[b.type].base ? AGES[(G.age ? G.age[b.team] : 1) - 1].base : b.type === 'outpost' ? (cityOn(b.team, 'stockade') ? OUTPOST.arrow : {}) : DEF[b.type];
 // O que essas flechas a mais valem em tropa (1 = um Lanceiro): a IA soma ao decidir se recua
-export const garrisonPower = b => { const n = extraArrows(b), d = n && defenseOf(b); return n && d.rng ? n * d.dmg / d.cd / 5 : 0; };
+export const extraOf = b => { const d = defenseOf(b); return d.heavy ? DEF.tower : d; };       // que flecha é a de mais: na Balista, a da Torre
+export const garrisonPower = b => { const n = extraArrows(b), d = n && extraOf(b); return n && d.rng ? n * d.dmg / d.cd / 5 : 0; };
 
 // ---------- o que cada um fazia, para voltar depois ----------
 // Só valores simples (ids, números): vai no save dentro da construção
@@ -97,8 +101,9 @@ const giveUp = u => { u.state = 'idle'; u.target = null; u.path = null; u.pathTa
 
 export function updateShelter(u, dt) {
   let b = u.target;
+  const tower = toTower(u);   // mandado a uma torre: se não der, volta ao que fazia, não corre para outro abrigo
   if (!b || !usable(b, u.team)) {   // caiu no caminho: procura outro
-    b = nearestShelter(u, u.shNo || []);
+    b = tower ? null : nearestShelter(u, u.shNo || []);
     if (!b) { giveUp(u); return; }
     u.target = b; u.path = null; u.pathTarget = null;
   }
@@ -106,7 +111,7 @@ export function updateShelter(u, dt) {
   const k = reach(u, b, 1.2, dt);
   if (k === 0) return;
   if (k === -1 || insideOf(b).length >= shelterCap(b)) {
-    const no = [...(u.shNo || []), b.id], other = nearestShelter(u, no);
+    const no = [...(u.shNo || []), b.id], other = tower ? null : nearestShelter(u, no);
     if (!other) { giveUp(u); return; }
     u.shNo = no; u.target = other; u.path = null; u.pathTarget = null;
     return;
@@ -156,7 +161,7 @@ export function release(b, who = () => true) {
 const isVillager = u => u.type === 'villager';
 export const bellOn = team => !!(G.bell && G.bell[team]);
 export function ring(team = 0) {
-  const all = G.units.filter(u => u.team === team && isVillager(u) && !u.dead), going = all.filter(u => u.state === 'shelter').length;
+  const all = G.units.filter(u => u.team === team && isVillager(u) && !u.dead && !toTower(u)), going = all.filter(u => u.state === 'shelter').length;
   const n = hide(all.filter(u => u.state !== 'shelter')) + going, left = all.length - n;
   if (!n) { toast(all.length ? 'Os abrigos estão cheios ou fora do alcance' : 'Nenhum aldeão fora dos abrigos'); return 0; }
   (G.bell ||= [false, false])[team] = true;
@@ -167,7 +172,7 @@ export function ring(team = 0) {
 export function allClear(team = 0) {
   (G.bell ||= [false, false])[team] = false;
   let n = 0;
-  for (const u of G.units.filter(u => u.team === team && isVillager(u) && u.state === 'shelter')) { giveUp(u); n++; }
+  for (const u of G.units.filter(u => u.team === team && isVillager(u) && u.state === 'shelter' && !toTower(u))) { giveUp(u); n++; }
   for (const b of sheltersOf(team)) n += release(b, isVillager);
   sfx('done');
   toast('Perigo passou: de volta ao trabalho');
@@ -175,7 +180,7 @@ export function allClear(team = 0) {
 }
 // Ninguém mais dentro nem a caminho (você soltou um por um, ou a construção caiu): o botão volta ao normal
 export function updateBell() {
-  if (bellOn(0) && !G.units.some(u => u.team === 0 && isVillager(u) && u.state === 'shelter') && !sheltersOf(0).some(b => insideOf(b).some(isVillager))) G.bell[0] = false;
+  if (bellOn(0) && !G.units.some(u => u.team === 0 && isVillager(u) && u.state === 'shelter' && !toTower(u)) && !sheltersOf(0).some(b => insideOf(b).some(isVillager))) G.bell[0] = false;
 }
 
 // Botão Abrigar + toque na construção: vale para aldeões e tropa a pé

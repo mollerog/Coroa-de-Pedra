@@ -150,7 +150,7 @@ function currentActions() {
     { id: 'cancelamove', icon: 'cancel', label: 'Cancelar', sub: 'ataque' }];
   if (G.shelterPick && !G.selection.some(e => e.kind === 'u' && e.team === 0)) G.shelterPick = false;
   if (G.shelterPick) return [
-    { id: 'hint', icon: 'bell', label: isTouch() ? 'Toque no abrigo' : 'Clique no abrigo', sub: 'Base, Posto ou Cidadela', inert: true },
+    { id: 'hint', icon: 'bell', label: isTouch() ? 'Toque no abrigo' : 'Clique no abrigo', sub: 'Base, Posto, Cidadela, Torre ou Balista', inert: true },
     { id: 'cancelshelter', icon: 'cancel', label: 'Cancelar', sub: 'abrigar' }];
   return mainActions();
 }
@@ -293,7 +293,8 @@ function mainActions() {
     const b = own[0];
     if (b.progress < 1 && b.upgradeFrom) return [{ id: 'demolish', icon: 'cancel', tile: true, label: 'Cancelar reforço', sub: `devolve ${Math.round((1 - b.progress) * 100)}%`, title: 'Volta a ser de madeira e devolve parte do ouro (tecla Delete)' }];
     const fix = repairAction(b);
-    if (fix && !b.wall && !b.gate && !BUILDINGS[b.type].research && !BUILDINGS[b.type].train) return [fix, demolishTile(b)];
+    const crew = insideOf(b).length, out = crew ? [{ id: 'freeall', icon: 'bell', tile: true, cls: 'main', label: 'Soltar', sub: `${crew} dentro`, title: 'Todos saem; os aldeões voltam ao que faziam' }] : [];
+    if (fix && !b.wall && !b.gate && !BUILDINGS[b.type].research && !BUILDINGS[b.type].train) return [...out, fix, demolishTile(b)];
     if (b.progress < 1) return [{ id: 'priority', icon: 'builder', tile: true, cls: b.priority ? 'main' : '', label: b.priority ? 'Prioritária' : 'Prioridade',
       sub: b.priority ? 'toque: tirar' : 'fazer primeiro', title: b.priority ? 'Esta obra é a primeira da fila. Toque para tirar a prioridade.'
         : 'Faz esta obra primeiro: quem está em outra obra vem para cá (a outra espera) e, se ninguém estiver construindo, chama até 3 aldeões' },
@@ -308,8 +309,7 @@ function mainActions() {
       list.push(demolishTile(b));
       return list;
     }
-    const list = readyActions(b, fix), n = insideOf(b).length;
-    if (n) list.unshift({ id: 'freeall', icon: 'bell', tile: true, cls: 'main', label: 'Soltar', sub: `${n} dentro`, title: 'Todos saem; os aldeões voltam ao que faziam' });
+    const list = [...out, ...readyActions(b, fix)];
     if (!DEF[b.type].base) list.push(demolishTile(b));
     return list;
   }
@@ -345,7 +345,7 @@ function mainActions() {
     else list.push({ id: 'relicgo', icon: 'relic', tile: true, cls: 'main relic', label: 'Coletar relíquia', sub: n ? `${Math.min(n, RELICS.escort.max)} na escolta` : 'sem escolta', title: 'Chama os Templários livres (até 12) e vai ao baú conhecido mais perto. Eles o seguem e lutam; mova só o Monge. Toque em outro baú para trocar' });
     if (monk.trip && escortsOf(monk).length) list.push({ id: 'relicend', icon: 'escort', tile: true, label: 'Liberar', sub: 'a escolta', title: 'Os Templários voltam para onde estavam' });
   }
-  if (!G.tutorial && units.some(canShelter)) list.push({ id: 'shelter', icon: 'bell', tile: true, label: 'Abrigar', sub: 'entrar', title: 'Abrigar: depois toque na Base, no Posto avançado ou na Cidadela. Ficam lá dentro, a salvo, até você soltar. A cada 5 pessoas, 1 flecha a mais' });
+  if (!G.tutorial && units.some(canShelter)) list.push({ id: 'shelter', icon: 'bell', tile: true, label: 'Abrigar', sub: 'entrar', title: 'Abrigar: depois toque na Base, no Posto avançado, na Cidadela, na Torre ou na Balista. Ficam lá dentro, a salvo, até você soltar. A cada 5 pessoas (3 na torre), 1 flecha a mais' });
   const loaded = units.filter(u => isTransport(u) && loadOf(u));
   if (loaded.length) list.push({ id: 'unload', icon: 'transport', tile: true, cls: 'main', label: 'Descer', sub: loaded.length > 1 ? `${loaded.length} navios` : `${loadOf(loaded[0])} a bordo`, title: 'Encosta na margem mais perto e todos descem. Para escolher o lugar, toque em terra.' });
   const stancers = units.filter(canStance);
@@ -1229,7 +1229,7 @@ const CONTROLS_HTML = `
   <li>Prédio danificado: toque nele e use Consertar, ou selecione aldeões e toque no prédio</li>
   <li>Muralha: toque onde começa, toque onde termina e confirme (Girar muda a direção de uma peça solta ou do portão)</li>
   <li>Recuar (sino, no alto; tecla B): todos os aldeões se escondem na Base (15), no Posto avançado (10) e na Cidadela (20). Toque de novo e eles voltam ao trabalho</li>
-  <li>Abrigar (com unidades a pé selecionadas): toque no abrigo; a cada 5 pessoas dentro, 1 flecha a mais. Soltar fica no painel da construção</li>
+  <li>Abrigar (com unidades a pé selecionadas): toque no abrigo; a cada 5 pessoas dentro, 1 flecha a mais. Torre e Balista: 3 pessoas, 1 flecha a mais, e só saem quando você mandar. Soltar fica no painel da construção</li>
   <li>Bandeira (com prédio selecionado): ponto de reunião das unidades novas</li>
   <li>Grupos: selecione unidades, toque em Grupo e escolha a vaga · os atalhos ficam no alto da tela (dois toques: vai até o grupo)</li>
   <li>Arraste um dedo para mover a câmera; use pinça para zoom</li></ul>`;

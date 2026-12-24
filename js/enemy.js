@@ -22,7 +22,7 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { garrisonPower, hide, insideOf, release, sheltersOf } from './abrigo.js';
+import { garrisonPower, garrisonsOf, hide, insideOf, release, sheltersOf } from './abrigo.js';
 import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING, BEAST, RELICS } from './config.js';
 import { isEasyPrey } from './fauna.js';
 import { angry, penCap, penCount, penFree, penOn, scares, startEnter, startTame, stopTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
@@ -1256,7 +1256,7 @@ function watchRaiders(ctx) {
     const cx = list.reduce((a, u) => a + u.x, 0) / list.length, cy = list.reduce((a, u) => a + u.y, 0) / list.length;
     const foes = G.units.filter(o => o.team === FOE && !o.dead && isFighter(o) && Math.hypot(o.x - cx, o.y - cy) < 8);
     // Flechas a mais pela gente abrigada ali contam como tropa sua; incursão não insiste com todo mundo escondido
-    const arrows = sheltersOf(FOE).filter(b => distanceTo({ x: cx, y: cy }, b) < 8 && aiSees(b.x + b.size / 2, b.y + b.size / 2)).reduce((s, b) => s + garrisonPower(b), 0);
+    const arrows = garrisonsOf(FOE).filter(b => distanceTo({ x: cx, y: cy }, b) < 8 && aiSees(b.x + b.size / 2, b.y + b.size / 2)).reduce((s, b) => s + garrisonPower(b), 0);
     const ratio = armyPower(list) / Math.max(0.01, armyPower(foes) + arrows);
     const hidden = kind === 'harass' && arrows > 0 && !G.units.some(o => o.team === FOE && o.type === 'villager' && !o.dead && Math.hypot(o.x - cx, o.y - cy) < 10);
     const limit = kind === 'probe' ? 1 : kind === 'harass' ? 0.8 : d.retreatAt;

@@ -159,3 +159,43 @@ for (const [nivel, usa] of [['hard', true], ['normal', true], ['easy', false]]) 
   const r = await jogo.evaluate(() => { __i.forEach(u => __a.E.kill(u)); for (let t = 0; t < 12; t += 0.1) window.game.updateGame(0.1); return { dentro: __a.dentro(__c), fora: window.game.G.units.filter(u => u.team === 1 && u.type === 'villager').length }; });
   expect(r.dentro).toBe(0); expect(r.fora).toBeGreaterThan(0);
 });
+
+test('Torre e Balista: 3 por ordem dão 1 flecha a mais; Recuar e Perigo passou não mexem nelas; Soltar solta', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { A, lote, gente } = __a, G = window.game.G; G.age[0] = 4;
+    const t = lote('tower', 6), b = lote('stonetower', 7), v = gente('villager', 5, 0, t), s = gente('soldier', 3, 0, b), c = gente('cavalry', 1, 0, b);
+    Object.assign(window.__a, { t, b, v, s });
+    const n = [A.shelterOrder(v, t), A.shelterOrder([...s, ...c], b)];
+    A.ring(0);   // os 3 a caminho da Torre seguem para ela
+    return { n, naTorre: v.filter(u => u.target === t).length };
+  });
+  expect(r).toEqual({ n: [3, 3], naTorre: 3 });
+  await avancar(jogo, 15);
+  const s = await jogo.evaluate(async () => {
+    const { A, E, t, b, dentro, keep } = __a, G = window.game.G, M = await import('/js/combat.js'), out = { cheias: [dentro(t), dentro(b)], base: dentro(keep) > 0 };
+    // 8 s de tiro num alvo ao lado, só com a construção pedida: conta as flechas por tipo
+    const tiros = q => { const u = E.addUnit('soldier', q.x + 2, q.y, 1); u.x = q.x + 2.5; u.y = q.y + 0.5; u.hp = u.maxHp = 9999; G.fog.vis.fill(1); G.effects = []; q.cooldown = 0; q.crewCd = 0;
+      for (let i = 0; i < 80; i++) M.updateBuildingDefense(q, 0.1); E.kill(u); return G.effects.filter(f => f.kind === 'arrow').reduce((o, f) => (o[f.from] = (o[f.from] || 0) + 1, o), {}); };
+    out.torre = tiros(t); out.balista = tiros(b);
+    A.allClear(0); out.depois = [dentro(t), dentro(b), dentro(keep)];
+    const g = t.shelter; t.shelter = g.slice(0, 2); out.com2 = tiros(t); t.shelter = g;
+    A.release(t); A.release(b); out.soltas = [dentro(t), dentro(b)];
+    return out;
+  });
+  expect(s.cheias).toEqual([3, 3]); expect(s.base).toBe(true);
+  expect(s.torre).toEqual({ tower: 10 }); expect(s.com2).toEqual({ tower: 5 });
+  expect(s.balista).toEqual({ stonetower: 2, tower: 5 });
+  expect(s.depois).toEqual([3, 3, 0]); expect(s.soltas).toEqual([0, 0]);
+});
+
+test('Torre ferida com gente dentro mostra Soltar; torre perdida no caminho devolve ao trabalho', async ({ jogo }) => {
+  await montar(jogo);
+  await jogo.evaluate(() => { const { A, lote, gente, U } = __a, G = window.game.G; G.age[0] = 4; const t = lote('tower', 6), v = gente('villager', 3, 0, t); v.forEach(u => U.startGather(u, G.resources.find(r => r.type === 'tree'))); A.hide(v, t); Object.assign(window.__a, { t, v }); });
+  await avancar(jogo, 8);
+  await jogo.evaluate(() => { __a.t.hp = 200; window.game.G.selection = [__a.t]; }); await atualizarHud(jogo);
+  await expect(jogo.locator('#selection')).toContainText('3 de 3 lugares');
+  await jogo.locator('[data-action="freeall"]').click();
+  const r = await jogo.evaluate(() => { const { A, E, t, v } = __a, fora = v.every(u => u.state === 'gather'); A.hide(v, t); E.kill(t); window.game.updateGame(0.1); return { fora, volta: v.every(u => u.state === 'gather') }; });
+  expect(r).toEqual({ fora: true, volta: true });
+});

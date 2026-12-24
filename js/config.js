@@ -663,8 +663,8 @@ export const BUILD_TIPS = {
   wall: 'Muralha de pedra, em linha. Bloqueia todo mundo.',
   stonegate: 'Vai sobre a muralha de pedra: abre para o seu time e fica fechado para o inimigo.',
   widestonegate: 'Três portões de pedra lado a lado, que abrem juntos.',
-  tower: 'Atira flechas sozinha no que o seu time vê.',
-  stonetower: 'Tiro lento e pesado num alvo só: forte contra cavalaria e cerco.',
+  tower: 'Atira flechas sozinha no que o seu time vê. Com 3 pessoas dentro (Abrigar), atira 2 flechas.',
+  stonetower: 'Tiro lento e pesado num alvo só: forte contra cavalaria e cerco. Com 3 pessoas dentro (Abrigar), atira também flechas comuns.',
   watch: 'Não ataca: enxerga longe e avisa quando um grupo inimigo chega perto.',
   barracks: 'Treina Lanceiro e Espadachim (corpo a corpo).',
   archery: 'Treina Arqueiro, Besteiro e Arcabuzeiro (tiro).',
@@ -765,7 +765,9 @@ export const MINE = { amount: 1.5, speed: [1.25, 1.40, 1.55], more: 1.25 };
 // Biblioteca: corte no tempo das pesquisas e do avanço de era por nível (Copistas I, II); Letras de câmbio: teto do preço do Mercado
 export const LIBRARY = { cut: [0, 0.15, 0.30], exchange: { sell: 80, buy: 90 } };
 // Abrigos (js/abrigo.js): cap = lugares; a cada `per` pessoas dentro, 1 flecha a mais, até `max` (só onde a construção já atira)
-export const SHELTER = { keep: { cap: 15, per: 5, max: 3 }, camp: { cap: 15, per: 5, max: 3 }, outpost: { cap: 10, per: 5, max: 2 }, citadel: { cap: 20, per: 5, max: 4 } };
+// order: só entra quem você mandar (Recuar e Perigo passou não mexem). A flecha a mais da Balista é a da Torre, no ritmo da Torre
+export const SHELTER = { keep: { cap: 15, per: 5, max: 3 }, camp: { cap: 15, per: 5, max: 3 }, outpost: { cap: 10, per: 5, max: 2 }, citadel: { cap: 20, per: 5, max: 4 },
+  tower: { cap: 3, per: 3, max: 1, order: true }, stonetower: { cap: 3, per: 3, max: 1, order: true } };
 export const OUTPOST = { minOwnBase: 16, hp: 1.4, arrow: { rng: 6, dmg: 3, cd: 1.6 } };
 export const WATCH = { sight: [14, 16, 18], cooldown: 20, group: 2, every: 0.5 };
 export const SAW = { amount: 3, speed: [1, 1.15, 1.30], more: 1.25 };

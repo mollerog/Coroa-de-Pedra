@@ -390,9 +390,10 @@ function heavyTarget(pos, team, radius) {
 export function updateBuildingDefense(b, dt) {
   const d = defenseOf(b);   // Base conforme a era, Posto só com a Estacada
   if (!d.rng) return;
+  const center = { x: b.x + b.size / 2, y: b.y + b.size / 2 };
+  if (d.heavy && extraArrows(b)) crewArrow(b, center, dt);
   b.cooldown -= dt;
   if (b.cooldown > 0) return;
-  const center = { x: b.x + b.size / 2, y: b.y + b.size / 2 };
   const r = d.rng + (cityOn(b.team, 'arrowslits') ? 1 : 0) + Math.max(1.5, b.size / 2 - 0.5);   // Seteiras: +1
   // Torre, Balista e Base só atiram no que o dono vê agora (decisão de 14/12)
   const pick = () => (d.heavy ? heavyTarget(center, b.team, r) : nearestEnemy(center, b.team, r, true)) || nearestWild(center, b.team, r);
@@ -401,12 +402,23 @@ export function updateBuildingDefense(b, dt) {
   const up = towerUp(b.team, b.type);   // melhorias próprias da Torre/Balista (null nos outros)
   b.cooldown = up ? up.cd : d.cd;
   // Uma flecha, mais uma a cada 5 abrigados (extraArrows); se o alvo cai, a seguinte vai em outro
-  for (let i = 0, n = extraArrows(b); i <= n; i++) {
+  for (let i = 0, n = d.heavy ? 0 : extraArrows(b); i <= n; i++) {
     if (i && e.dead && !(e = pick())) break;
     const side = i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.35 : 0;   // só desenho: saem lado a lado
     shootArrow(center.x + side, center.y - side, e.x + side * 0.3, e.y - side * 0.3, b);
     hitFrom(b, e, d, up);
   }
+}
+// Balista com 3 pessoas dentro: além do virote, no tempo dele, sai a flecha da Torre (alcance, dano e ritmo dela)
+function crewArrow(b, center, dt) {
+  b.crewCd = (b.crewCd || 0) - dt;
+  if (b.crewCd > 0) return;
+  const d = DEF.tower, r = d.rng + (cityOn(b.team, 'arrowslits') ? 1 : 0) + 1.5;
+  const e = nearestEnemy(center, b.team, r, true) || nearestWild(center, b.team, r);
+  if (!e) return;
+  b.crewCd = d.cd;
+  shootArrow(center.x, center.y, e.x, e.y, { type: 'tower', team: b.team });
+  hitFrom(b, e, d, null);
 }
 function hitFrom(b, e, d, up) {
   const bonus = d.bonus ? d.bonus[e.type] || (DEF[e.type].mounted && d.bonus.cavalry) || 0 : 0;   // bônus contra Cavaleiro vale para todo montado (como em attackOf)

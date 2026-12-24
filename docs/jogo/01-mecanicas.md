@@ -115,6 +115,10 @@ mínimo 1
 | Base | 15 | até +3 (a tenda da Era I não atira: só esconde) |
 | Posto avançado | 10 | até +2 (só com a Estacada) |
 | Cidadela | 20 | até +4 (além da flecha que ela já atira vazia) |
+| Torre | 3 | +1 com 3 pessoas (igual à dela, com as melhorias) |
+| Balista | 3 | +1 com 3 pessoas: a flecha simples da Torre (alcance 6, dano 5, a cada 1,6 s), sem mexer no virote |
+
+- **Torre e Balista só por ordem:** o Recuar não manda ninguém para elas e o Perigo passou não tira ninguém; a gente fica até você usar Soltar. A Torre de vigia não abriga. A IA não põe gente em torres, mas conta as flechas das suas ao decidir recuar.
 
 - **Recuar** (sino vermelho no alto da tela, tecla **B**): todos os aldeões do mapa vão ao abrigo com vaga mais perto, sem limite de distância. Quem não cabe, ou está em outra ilha, continua trabalhando. Quem está a bordo de um Transporte não é chamado.
 - **Perigo passou** (o mesmo botão): saem só os aldeões; cada um volta ao que fazia, com o que levava. Se o recurso acabou, procura outro igual por perto; se a obra acabou, volta à coleta de antes.
