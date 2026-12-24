@@ -200,6 +200,9 @@ export const UNITS = {
   // Aguenta mais e bate menos que o Espadachim pelo mesmo custo: na guerra comum não compensa; perto de uma Capela com relíquia, defende melhor (RELICS.ward).
   templar: { name: 'Templário', hp: 95, spd: 1.5, dmg: 6, rng: 1, cd: 1.2, cost: { food: 60, gold: 40 }, time: 16, age: 3,
               melee: true, bonus: { guard: 7 }, strong: 'Escolta o Monge · forte contra os guardiões dos baús · fraco contra Lanceiro e Espadachim' },
+  // Guarda (Base, Era II): escolta aldeões (guarda.js). Sem ouro; forte só perto de um aldeão seu (WARD)
+  warden:  { name: 'Guarda', hp: 70, spd: 1.7, dmg: 5, rng: 1, cd: 1.2, cost: { food: 50, wood: 40 }, time: 14, age: 2,
+              melee: true, strong: 'Protege aldeões: bate mais forte e aguenta mais perto deles · fraco longe deles' },
   // Besteiro (Campo de arqueiros, Era III): tiro pesado e lento, bom contra tudo que é montado.
   crossbow: { name: 'Besteiro', hp: 45, spd: 1.35, dmg: 11, rng: 5, cd: 2.4, cost: { food: 35, wood: 45, gold: 25 }, time: 18, age: 3,
               bonus: { cavalry: 8 }, strong: 'Tiro pesado contra cavalaria · lento · fraco de perto' },
@@ -315,7 +318,7 @@ export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20, look:
 // Quem o Sacerdote converte sozinho (u.convClass; sem ela = Livre). types: null = qualquer um, menos aldeão
 export const CONVERT_CLASSES = {
   free:     { name: 'Livre',     icon: 'priest',   types: null, tip: 'a unidade mais cara por perto, nunca aldeão' },
-  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar'], tip: 'só Lanceiro, Espadachim e Templário' },
+  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden'], tip: 'só Lanceiro, Espadachim, Templário e Guarda' },
   ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'crossbow', 'arquebus'], tip: 'só Arqueiro, Besteiro e Arcabuzeiro' },
   cavalry:  { name: 'Cavalaria', icon: 'cavalry',  types: ['cavalry', 'horsearcher', 'lancer', 'warcamel'], tip: 'só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo e Camelo de guerra' },
   siege:    { name: 'Cerco',     icon: 'catapult', types: ['catapult', 'bombard'], tip: 'só Catapulta e Bombarda' },
@@ -358,7 +361,7 @@ export const MASONRY = { types: ['wall', 'stonegate', 'tower', 'stonetower', 'ci
 // ---------------------------------------------------------------------
 export const BUILDINGS = {
   // Base (prédio principal): nome, vida e flechas mudam com a era (ver AGES)
-  keep:     { name: 'Base',              hp: 800,  size: 4, pop: 5, drop: true, train: ['villager', 'scout'], base: true },
+  keep:     { name: 'Base',              hp: 800,  size: 4, pop: 5, drop: true, train: ['villager', 'scout', 'warden'], base: true },
   house:    { name: 'Casa',              hp: 300,  size: 2, pop: 5, cost: { wood: 30 },  buildTime: 12 },
   store:    { name: 'Depósito',          hp: 350,  size: 2, drop: true, cost: { wood: 60 }, buildTime: 15 },
   barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'swordsman'], age: 2 },
@@ -628,7 +631,7 @@ export const CITY_TECHS = {
 export const AGES = [
   { name: 'Era do Acampamento', short: 'Era I',   base: { name: 'Acampamento', hp: 800 } },
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 500 },                        time: 40,
-    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Quartel, Campo de arqueiros, Ferreiro, Torre, Torre de vigia, Portões de madeira, Mina, Mercado, Moinho, Aprisco (domesticar ovelha e cabra), Serraria, Doca, Posto avançado e pesquisas de coleta' },
+    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Guarda (escolta aldeões), Quartel, Campo de arqueiros, Ferreiro, Torre, Torre de vigia, Portões de madeira, Mina, Mercado, Moinho, Aprisco (domesticar ovelha e cabra), Serraria, Doca, Posto avançado e pesquisas de coleta' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 800, stone: 300, gold: 300 }, time: 65,
     base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Espadachim, Besteiro, Estábulo/Cavaleiro e Arqueiro a cavalo, Transporte, Capela/Monge, Biblioteca, Oficina de cantaria, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, Cercado (domesticar elefante, camelo e búfalo; Camelo de guerra e Carro de bois), novas pesquisas e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 1200, wood: 500, stone: 500, gold: 500 }, time: 90,
@@ -640,7 +643,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { transport: 7, fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { transport: 7, fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 // Construções com mais de um desenho, em rodízio por time (`b.model`; só visual)
 export const MODELS = { house: 3, farm: 3, store: 2, mill: 2 };
@@ -830,6 +833,7 @@ export const WILDLIFE = {
   river: { base: 'deer', near: 'elephant', flock: 'sheep', crocodile: 2, rabbit: 2, deer: 2, piglet: 1, bear: 1, moose: 0.5, tiger: 1, wolf: 0.5 },
   plains: { base: 'deer', near: 'elephant', flock: 'sheep', rabbit: 2, deer: 1, gazelle: 2, buffalo: 1, boar: 0.5, lion: 1, wolf: 0.5 },
   desert: { base: 'gazelle', near: 'elephant', flock: 'goat', rabbit: 1, gazelle: 2, camel: 2, lion: 1 },
+  forest: { base: 'deer', near: 'elephant', flock: 'sheep', rabbit: 2, deer: 2, boar: 2, piglet: 1, moose: 1, wolf: 2, bear: 1, panther: 0.5 },
   hills: { base: 'deer', near: 'elephant', flock: 'goat', rabbit: 2, deer: 2, piglet: 1, bear: 1, wolf: 1, panther: 0.5 },
 };
 export const FAUNA = {
@@ -847,6 +851,11 @@ export const FAUNA = {
   hunterRange: 16,       // Caçador procura presa até aqui
   perigo: 20,            // s entre avisos de perigo
 };
+
+// Guarda (js/guarda.js), em casas: near = até onde conta como perto de um aldeão; close = colado (cobre o aldeão); look = até
+// onde procura inimigo; leash = até onde persegue; pass = até onde procura outro aldeão quando o dele morre.
+// Perto: `dmg` a mais no golpe e `cut` a menos no dano que leva. cover = corte no dano do aldeão coberto
+export const WARD = { near: 6, close: 2.5, look: 6, leash: 8, pass: 10, dmg: 3, cut: 0.25, cover: 0.5 };
 
 // Relíquias (js/reliquias.js e js/escolta.js): baús guardados por animais (comuns) ou bandidos (raros).
 // Distâncias em casas, tempos em segundos. `list` = as dez relíquias; o bônus vale para o time enquanto ela estiver numa Capela.

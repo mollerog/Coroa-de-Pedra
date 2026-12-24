@@ -34,19 +34,23 @@ function packEntity(e) {
   }
   return o;
 }
+// Árvore comum vira [id, x, y, madeira]: na Floresta densa grande são ~27 mil. As que têm algo a mais (Serraria) vão inteiras.
+const TREE_KEYS = 'amount,id,kind,size,type,x,y';
+const packResource = r => r.type === 'tree' && !r.dead && Object.keys(r).filter(k => !SKIP_FIELDS.includes(k)).sort().join() === TREE_KEYS ? [r.id, r.x, r.y, r.amount] : packEntity(r);
+const unpackResource = r => Array.isArray(r) ? { id: r[0], kind: 'r', type: 'tree', x: r[1], y: r[2], size: 1, amount: r[3] } : r;
 
 export function saveGame() {
   if (!G || G.over || G.spectate || G.tutorial || !everyone().length) return false;   // Debug IAs e Tutorial não salvam
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(), size: N,
-    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, born: G.born, models: G.models, nextId: G.nextId,
+    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, stats: G.stats, age: G.age, born: G.born, models: G.models, nextId: G.nextId,
     lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null, fishOn: G.fishOn || undefined, bell: G.bell || undefined,
     faunaOn: G.faunaOn, faunaAgg: G.faunaAgg, faunaWant: G.faunaWant, faunaNear: G.faunaNear, faunaFlock: G.faunaFlock, faunaBeasts: G.faunaBeasts,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
-    tile: Array.from(G.tile), rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
+    tile: Array.from(G.tile), lane: G.lane ? Array.from(G.lane).join('') : undefined, rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
     fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join(''), mem: packMemory() } : null,
     aiSeen: G.aiSeen ? Array.from(G.aiSeen).join('') : null,
-    units: G.units.map(packEntity), fauna: (G.fauna || []).map(packEntity), guards: (G.guards || []).map(packEntity), relics: G.relics || undefined, buildings: G.buildings.map(packEntity), resources: G.resources.map(packEntity),
+    units: G.units.map(packEntity), fauna: (G.fauna || []).map(packEntity), guards: (G.guards || []).map(packEntity), relics: G.relics || undefined, buildings: G.buildings.map(packEntity), resources: G.resources.map(packResource),
   };
   try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
   catch { return false; }   // sem espaço / modo privado: ignora
@@ -69,11 +73,12 @@ export function loadGame() {
   let d;
   try { d = JSON.parse(localStorage.getItem(KEY)); } catch { return false; }
   if (!d || d.v !== SAVE_VERSION) return false;
+  d.resources = d.resources.map(unpackResource);
   setMapSize(d.size || 48);   // save de antes dos tamanhos: mapa de 48
 
   const g = {
-    time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, age: d.age || [1, 1], nextId: d.nextId,
-    tile: Uint8Array.from(d.tile), rel: d.rel ? Uint8Array.from(d.rel) : new Uint8Array(N * N), shade: Float32Array.from(d.shade),
+    time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, stats: d.stats, age: d.age || [1, 1], nextId: d.nextId,
+    tile: Uint8Array.from(d.tile), lane: d.lane ? Uint8Array.from(d.lane) : null, rel: d.rel ? Uint8Array.from(d.rel) : new Uint8Array(N * N), shade: Float32Array.from(d.shade),
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, fauna: d.fauna || [], guards: d.guards || [], relics: d.relics || null, faunaOn: d.faunaOn, faunaAgg: d.faunaAgg, faunaWant: d.faunaWant, faunaNear: d.faunaNear, faunaFlock: d.faunaFlock, faunaBeasts: d.faunaBeasts, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
     over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, map: d.map || null,

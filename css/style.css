@@ -569,3 +569,42 @@ label.opts span { flex: 1; }
 #selection small { flex: none; overflow: visible; }   /* o texto comprido também desliza, em vez de terminar em "..." */
 /* celular deitado: o menu usa a janela toda; dentro do mapa sobravam ~150 px */
 @media (max-height: 480px) { #overlay { position: fixed; } }
+
+/* ---------- fim da partida: estatísticas (js/stats.js) ---------- */
+#overlay.full #overlayContent.endgame { max-width: 900px; width: 100%; max-height: 100%; padding: 12px 14px; display: flex; flex-direction: column; overflow: hidden; }
+.endgame h2 { font-size: 26px; }
+.endgame .endhead p { margin: 0 0 8px; font-size: 14px; }
+.endgame h3 { margin: 0 0 4px; font: 700 15px Cinzel, serif; color: var(--gold); }
+.endscroll { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; gap: 10px; align-content: start; }
+.endscroll section { min-width: 0; }
+.endscroll small.dim { display: block; padding-top: 4px; }
+.fact { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-size: 15px; line-height: 1.25; }
+.fact .ic { width: 30px; height: 30px; flex: none; }
+.legend { display: flex; gap: 14px; font-size: 13px; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+.dot.t0, .eras.t0 i { background: #2c5fb0; } .dot.t1, .eras.t1 i { background: #b3261e; }
+.gt { margin-top: 6px; font-size: 14px; } .gt small { color: var(--dim); }
+.gp { position: relative; height: 84px; margin-top: 3px; }
+.gp svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gp line { stroke: var(--dim); stroke-opacity: .28; stroke-width: 1; vector-effect: non-scaling-stroke; } .gp line.base { stroke-opacity: .8; }
+.gp polyline { fill: none; stroke-width: 2.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.gp .t0 { stroke: #2c5fb0; } .gp .t1 { stroke: #b3261e; }
+.gp span { position: absolute; left: 0; transform: translateY(-100%); font-size: 11px; line-height: 1.1; color: var(--dim); } .gp span.top { transform: none; padding-top: 1px; }
+.eras { display: flex; gap: 2px; height: 17px; margin-top: 3px; }
+.eras i { min-width: 0; overflow: hidden; border-radius: 2px; font: 700 11px/17px Cinzel, serif; color: #fff; text-align: center; }
+.axis { position: relative; height: 15px; } .axis span { position: absolute; font-size: 11px; color: var(--dim); }
+.nums table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.nums :is(td, th) { padding: 4px 2px; text-align: right; font-weight: 500; border-bottom: 1px solid rgba(90, 55, 15, .2); }
+.nums :is(td, th):first-child { text-align: left; } .nums th { font-size: 13px; color: var(--dim); } .nums td + td { font-weight: 700; font-variant-numeric: tabular-nums; }
+.endbtns { display: flex; gap: 8px; margin-top: 8px; padding: 2px; } .endbtns button { flex: 1; min-height: 46px; }
+@media (max-width: 699px) { #overlay.full:has(.endgame) { padding: 8px; } }
+@media (min-width: 700px) {
+  .endscroll { grid-template: 'weigh charts' auto 'nums charts' 1fr / 1fr 1fr; gap: 8px 22px; }
+  .weigh { grid-area: weigh; } .charts { grid-area: charts; } .nums { grid-area: nums; }
+}
+@media (max-height: 480px) {
+  #overlay.full:has(.endgame) { padding: 6px; }
+  .endgame .endhead { display: flex; gap: 12px; align-items: baseline; } .endgame h2 { font-size: 21px; } .endgame .endhead p { margin: 0; }
+  .gp { height: 66px; } .fact { font-size: 14px; padding: 2px 0; } .nums table { font-size: 14px; } .nums :is(td, th) { padding: 2px; }
+  .endbtns { margin-top: 5px; } .endbtns button { min-height: 40px; }
+}

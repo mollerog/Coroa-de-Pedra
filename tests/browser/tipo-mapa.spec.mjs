@@ -4,16 +4,17 @@ import { test, expect, comecar } from './fixtures.mjs';
 test('Nova partida tem o seletor Tipo e o padrão é Lagos', async ({ jogo }) => {
   await jogo.evaluate(async () => (await import('/js/ui.js')).showIntro('new'));
   const botoes = await jogo.locator('[data-maptype]').allTextContents();
-  expect(botoes.length).toBe(13);   // 5 tipos + 7 versões de Mar (teste) + Ilhas
+  expect(botoes.length).toBe(14);   // 6 tipos + 7 versões de Mar (teste) + Ilhas
   expect(botoes[0]).toContain('Lagos');
   expect(botoes[1]).toContain('Planície');
   expect(botoes[2]).toContain('Deserto');
   expect(botoes[3]).toContain('Rio');
   expect(botoes[4]).toContain('Relevo');
-  expect(botoes[5]).toContain('Mar de lado');
-  expect(botoes[6]).toContain('Mar solto');
-  expect(botoes[10]).toContain('Litoral');
-  expect(botoes[11]).toContain('Península');
+  expect(botoes[5]).toContain('Floresta densa');
+  expect(botoes[6]).toContain('Mar de lado');
+  expect(botoes[7]).toContain('Mar solto');
+  expect(botoes[11]).toContain('Litoral');
+  expect(botoes[12]).toContain('Península');
   await expect(jogo.locator('[data-maptype="lakes"]')).toHaveClass(/main/);
   await jogo.locator('[data-maptype="plains"]').click();
   await expect(jogo.locator('[data-maptype="plains"]')).toHaveClass(/main/);

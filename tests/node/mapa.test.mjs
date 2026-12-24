@@ -193,6 +193,40 @@ for (const n of TAMANHOS) {
   });
 }
 
+// Floresta densa: mata fechada, passagens reservadas livres, espelhada, cada Base com 2 saídas ou mais
+for (const n of TAMANHOS) {
+  test(`Floresta densa (${n}): mata fechada, espelhada, com caminho e 2+ saídas por Base`, () => {
+    for (const seed of n === 192 ? [11, 22] : [11, 22, 33, 44, 55, 66]) {
+      setMapSize(n);
+      assert.ok(generateMap(seed, 'normal', true, 'forest'), `semente ${seed} sem caminho`);
+      assert.match(mapCode(G.map), /^[PMG]-J-F-\d+$/);
+      const N = G.map.size, T = N * N;
+      assert.ok(G.resources.filter(r => r.type === 'tree').length / T > 0.45, 'mata rala demais');
+      for (let i = 0; i < T; i++) {
+        assert.equal(G.tile[i], G.tile[T - 1 - i], `terreno não espelha em ${i % N},${Math.floor(i / N)}`);
+        assert.equal(G.lane[i], G.lane[T - 1 - i], 'passagem não espelha');
+        if (G.lane[i] === 2) assert.ok(!G.blocked[i], `passagem ocupada em ${i % N},${Math.floor(i / N)}`);
+      }
+      const casa = new Map(G.resources.map(r => [`${r.x},${r.y}`, r.type]));
+      for (const r of G.resources) assert.equal(casa.get(`${N - 1 - r.x},${N - 1 - r.y}`), r.type, `${r.type} sem par em ${r.x},${r.y}`);
+      // saídas: trechos separados de passagem que cruzam um anel fora da clareira da Base (o melhor entre alguns raios)
+      const k = G.buildings.find(b => b.team === 0), cx = k.x + k.size / 2, cy = k.y + k.size / 2;
+      const saidas = Math.max(...[12, 13, 14, 15, 16].map(raio => {
+        const anel = new Set();
+        for (let i = 0; i < T; i++) { const d = Math.hypot(i % N + .5 - cx, Math.floor(i / N) + .5 - cy); if (d >= raio && d < raio + 1.5 && !G.blocked[i]) anel.add(i); }
+        let n = 0;
+        while (anel.size) {
+          const q = [anel.values().next().value]; let lane = false; anel.delete(q[0]);
+          while (q.length) { const i = q.pop(); if (G.lane[i]) lane = true; for (const d of [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N]) if (anel.delete(i + d)) q.push(i + d); }
+          if (lane) n++;
+        }
+        return n;
+      }));
+      assert.ok(saidas >= 2, `semente ${seed}: Base com ${saidas} saída(s)`);
+    }
+  });
+}
+
 // Rio: rio e pontes iguais dos dois lados, pontes andáveis, sem recurso na ponte, com caminho entre as bases
 for (const n of TAMANHOS) {
   test(`Rio (${n}): rio espelhado, pontes andáveis, sem recurso na ponte e com caminho`, () => {

@@ -198,7 +198,7 @@ function buildWear() {
   for (const [bx, by] of bases) {
     // trilha até o centro do mapa e até o ouro mais perto
     const gold = G.resources.filter(o => o.type === 'gold').sort((a, b) => Math.hypot(a.x - bx, a.y - by) - Math.hypot(b.x - bx, b.y - by))[0];
-    const goals = [[N / 2 + (bx < N / 2 ? -6 : 6), N / 2 + (by < N / 2 ? -6 : 6)]];
+    const goals = G.lane ? [] : [[N / 2 + (bx < N / 2 ? -6 : 6), N / 2 + (by < N / 2 ? -6 : 6)]];   // Floresta densa: as trilhas são as passagens
     if (gold) goals.push([gold.x + 0.5, gold.y + 0.5]);
     for (const [gx, gy] of goals) {
       let px = bx, py = by;
@@ -221,6 +221,7 @@ function buildWear() {
     }
   };
   for (const [bx, by] of bases) paint(bx - 4.3, by - 4.3, bx + 4.3, by + 4.3, (x, y) => 0.9 * (1 - smooth(1.4, 4.3, Math.hypot(x - bx, y - by))));
+  if (G.lane) for (let i = 0; i < N * N; i++) if (G.lane[i]) { const x0 = i % N + 0.5, y0 = Math.floor(i / N) + 0.5; paint(x0 - 1.1, y0 - 1.1, x0 + 1.1, y0 + 1.1, (x, y) => 0.42 * (1 - smooth(0.3, 1.1, Math.hypot(x - x0, y - y0)))); }
   for (const [gx, gy] of golds) paint(gx - 1.7, gy - 1.7, gx + 1.7, gy + 1.7, (x, y) => 0.7 * (1 - smooth(0.4, 1.7, Math.hypot(x - gx, y - gy))));
   for (const [ax, ay, bx2, by2] of segs) {
     const dx = bx2 - ax, dy = by2 - ay, L = dx * dx + dy * dy || 1;
@@ -353,6 +354,7 @@ const terrain = {
   still: (x, y) => !SEA[y * N + x] && G.map?.type !== 'river',
   woods(x, y) { if (FOREST[y * N + x]) return 0; let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) n += FOREST[idx(x + i, y + j)]; return n; },
   free: (x, y) => FREE[y * N + x],
+  dense: (x, y) => !!G.lane && G.objectAt[y * N + x]?.type === 'tree',   // mata fechada da Floresta densa
   get seed() { return SEED; }, get desert() { return DESERT; }, get salt() { return SALT; },
 };
 

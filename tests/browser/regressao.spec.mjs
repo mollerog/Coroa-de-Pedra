@@ -54,7 +54,7 @@ test('banner de ataque: partida nova começa sem aviso nem botão herdados', asy
   await perder(jogo);   // perde com o aviso ainda na tela
   await expect(jogo.locator('#overlay')).toContainText('Derrota');
   // "Jogar de novo" pela tela de fim (botão de verdade) e confere aos 0:00
-  await jogo.evaluate(() => { document.querySelector('#overlay [data-level="normal"]').click(); window.game.app.paused = true; });
+  await jogo.evaluate(() => { document.querySelector('#overlay #restart').click(); window.game.app.paused = true; });
   await expect(jogo.locator('#overlay')).toBeHidden();
   expect(await jogo.evaluate(() => window.game.G.time)).toBe(0);
   await atualizarHud(jogo);

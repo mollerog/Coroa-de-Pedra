@@ -128,6 +128,14 @@ mínimo 1
 - Dentro: não levam dano, não se curam e contam na população. Cada flecha a mais é igual à da construção. Um número pequeno ("7/15") aparece em cima só com gente dentro.
 - Construção derrubada ou destruída: todos saem vivos ao lado dela. Perder a Base continua sendo perder a partida.
 
+## Escolta de aldeões (`js/guarda.js`, números em `WARD`)
+
+- Com aldeões selecionados e algum Guarda vivo, aparece **Escolta**: cada toque manda 1 Guarda livre (o mais perto) para cada aldeão, começando por quem tem menos. Tocar de novo manda mais. **Liberar** devolve os Guardas à Base. O aldeão escoltado mostra um escudo pequeno.
+- O Guarda fica em volta do **lugar de trabalho** do aldeão (não o segue a cada entrega) e muda de lugar com ele. Aldeão abrigado: espera do lado de fora.
+- Defende **todos** os aldeões seus que trabalham por ali: ataca inimigo visto a até 6 casas e quem bate num deles, e larga o alvo quando se afasta 8 casas do lugar.
+- Até 6 casas de um aldeão seu: +3 de dano e 25% menos dano recebido. Aldeão com Guarda em serviço a até 2,5 casas leva **metade** do dano.
+- O aldeão morreu: passa para outro a até 10 casas (o que tiver menos escolta); sem nenhum, volta à Base. Ordem direta no Guarda encerra a escolta.
+
 ### Quem luta sozinho
 
 - A cada 0,5 s, tropa parada procura inimigo por perto e ataca; tropa que leva dano parada revida (conforme a postura).
@@ -212,9 +220,11 @@ Escolhido na tela inicial junto do tamanho (`MAP_TYPES` em `js/map.js`). A água
 | Deserto | D | chão de areia com manchas de grama (mínimo 25 casas), quase sem água, recursos poucos e mais longe, árvores de deserto | 0,4% / 0,2% / 0,3% |
 | Rio | R | um rio com meandros entre as Bases, com pontes prontas; lagos de 5 a 20 casas; no 192 há 2 rios extras | 11% / 8% / 15% |
 | Relevo | H | platôs com paredão e rampas (1 nível; 2 níveis nos mapas médio e grande); dá bônus de altura | 2% / 3% / 3% |
+| Floresta densa | F | mata fechada: clareiras com as jazidas, ligadas por passagens de cerca de 3 casas; cada Base com 2 saídas ou mais (raramente elas se juntam numa só) | 1% / 2% / 2% |
 | Ilhas | I | cada Base na sua ilha, com ilhas sem dono no meio; só se atravessa de Transporte | 29% / 40% / 38% (48 / 96 / 192) |
 | Mar (7 formas, em teste) | S, M, T, C, B, E, N | água que nasce na borda do mapa; permite Doca e pesca | de 13% (Estreito) a 38% (Península) |
 
 - **Relevo:** o topo de um platô tem 1 nível de altura (ou 2). O **paredão** em volta é rocha bloqueada (ninguém passa nem constrói) e as **rampas** de 3 casas que cortam o paredão são andáveis, e nelas só se constrói muralha e portão. Recursos e árvores podem estar no topo. O bônus de altura de combate está em "Combate" acima.
+- **Floresta densa (v0.122.0):** árvore em toda casa fora das clareiras (57% / 69% / 72% do mapa). As **passagens são reservadas**: nelas só se constrói muralha e portão, que podem fechá-las; o inimigo precisa quebrar a muralha ou dar a volta. Cortar árvores abre caminho novo. A IA também não constrói onde fecharia a própria saída; o jogador pode. `G.lane` (vai no save), `carveWoods` em `map.js` e `passagem.js`.
 - **Ponte** (Rio): casa andável já pronta no mapa; só muralha e portão podem ser construídos nela.
 - **Mar:** pesca com Doca e Barco de pesca (ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Só a água grande (mar de 20+ casas ou lago/rio fechado de 60+) tem cardume.

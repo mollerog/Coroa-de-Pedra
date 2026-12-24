@@ -181,6 +181,10 @@ export function drawNature(g, tiles, q, z, toG) {
       } else if (s === 'dirt' && !far && r() < 0.5) { grit.moveTo(gx + 1.1, gy); grit.ellipse(gx, gy, 0.8 + r() * 0.6, 0.5 + r() * 0.3, 0, 0, TAU); }
     }
     if (far) continue;
+    if (q.dense(x, y)) {   // mata fechada: mato entre os troncos, para não parecer que dá para passar
+      for (const [a, b] of [[0.98, 0.5], [0.5, 0.98], [0.95, 0.95]]) { const [u, v] = toG(x + a + (r() - 0.5) * 0.2, y + b + (r() - 0.5) * 0.2); put(v, shrub, u, v, 5.5 + r() * 2.5); }
+      continue;
+    }
     const [wx, wy, gx, gy] = pt(), s = q.kind(wx, wy), roll = r(), edge = q.woods(x, y), free = q.free(x, y);
     if (edge >= 2 && s === 'grass') {   // beira da mata
       if (r() < 0.2 + edge * 0.05) put(gy, shrub, gx, gy, 3.6 + r() * 2);

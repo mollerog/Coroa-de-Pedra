@@ -2,7 +2,7 @@
 
 ## Tela inicial
 
-Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; e, em teste, seis versões de **Mar**) e o terreno (Justo/Livre) e se a **névoa** do jogador fica ligada. Também dá para **continuar** a partida salva.
+Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; Floresta densa, mata fechada com poucas passagens; e, em teste, seis versões de **Mar**) e o terreno (Justo/Livre) e se a **névoa** do jogador fica ligada. Também dá para **continuar** a partida salva.
 
 ## Modos
 
@@ -35,9 +35,13 @@ Recursos infinitos · treino imediato · construção imediata (quando o aldeão
 - Névoa: nenhuma, a do Azul ou a do Vermelho. Velocidade 1×, 2×, 4× ou 8×. Placar no alto.
 - Você não dá ordens; os avisos falam em "Azul" e "Vermelho". Esse modo **não salva** e não apaga o save que existe.
 
+## Fim da partida
+
+Mostra **O que pesou** (até 3 fatos medidos: exército com mais que o dobro do outro por 1 min ou mais, 8 ou mais aldeões perdidos de diferença, muitas tropas mortas por animais e bandidos, era alcançada mais de 2 min antes), os gráficos de **Exército** (custo das tropas de combate vivas, sem contar melhorias) e **Economia** (recursos colhidos por minuto), as **Eras** e a tabela de perdas. Muralhas e portões não contam em prédios perdidos. **Jogar de novo** repete a dificuldade e as escolhas num mapa novo; **Opções** abre Nova partida. Não aparece no Tutorial nem no Debug IAs, e quem sai no meio não vê a tela.
+
 ## Mini tutoriais
 
-Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, primeira Doca, primeiro Transporte, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug vitrine.
+Avisos curtos na partida, na primeira vez que cada situação acontece (falta de recurso, recurso acabou, população cheia, ataque, era nova, primeiro Quartel, primeiro Campo de arqueiros, primeira Doca, primeiro Transporte, prédio danificado, muralha/portão, Monge, Sacerdote, névoa, 3 tropas ou mais (postura), Explorador (Explorar sozinho), Torre de vigia pronta, primeiro Guarda (Escolta), Posto avançado (aldeão andando longe para entregar), Biblioteca (fila de pesquisas cheia na Era III), salvamento automático). Um de cada vez, somem sozinhos e ficam registrados no aparelho. Quem fez o Tutorial já tem população cheia, Era II, ataque e névoa como vistos. Nas Opções (e na pausa): interruptor "Mini tutoriais na partida" e botão "Ver os mini tutoriais de novo". Não aparecem no Tutorial nem nos modos Debug IAs e Debug vitrine.
 
 ## Controles no computador
 
@@ -60,6 +64,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (falta de
 - Toque seleciona (toque duplo: todas do mesmo tipo). Com unidades selecionadas, toque no chão, recurso ou inimigo para dar a ordem.
 - **▢ Área**: arrasta o dedo para selecionar várias. **⚔ Atacar** + toque no destino: atacar movendo.
 - **Recuar** (sino, no alto; no PC, tecla B) e **Abrigar**: ver [01-mecanicas.md](01-mecanicas.md).
+- **Escolta** e **Liberar** (com aldeões selecionados e algum Guarda; no PC, os mesmos botões): ver [01-mecanicas.md](01-mecanicas.md).
 - **Explorar** (com o Explorador selecionado; no PC, tecla X): ele explora sozinho, longe do inimigo. **Formação** (com 2 ou mais unidades). **Bandeira** (com prédio selecionado): ponto de reunião.
 - Construir: escolhe, toca no mapa e confirma; **Espelhar** vira o desenho. Muralha: toca no começo, no fim e confirma (**Girar** muda a peça solta ou o portão e, no traço, troca a quina entre o trecho reto e o da diagonal).
 - **Grupo**: escolhe a vaga; os atalhos ficam no alto da tela.
@@ -78,7 +83,7 @@ Passar o mouse num botão mostra a dica do jogo (nome e uma frase; no menu de co
 O jogo é um PWA: depois da primeira visita abre sem internet (service worker `sw.js`, cache por versão). O app instalado abre em paisagem. Nas Opções e na pausa há o botão "Tela cheia" (só onde o navegador permite; no iPhone não aparece). Versão nova: faixa "Nova versão X · Atualizar" durante a partida; no menu inicial atualiza sozinho. A partida salva não é perdida.
 
 
-**Código do mapa:** `P-J-482913` = tamanho (P/M/G), terreno (J/L) e semente. Lagos não leva letra de tipo; os outros levam a sua antes da semente (`P-J-A-482913` = Planície, `P-J-D-482913` = Deserto, `P-J-R-482913` = Rio, `P-J-H-482913` = Relevo; Mar de teste: `S` Mar de lado (sorteado: cada borda tem mar pequeno, médio, grande ou nenhum, no meio da borda; mais lagos e rios sinuosos), `M` Mar solto (sorteado, sem espelho: 1 a 3 trechos de mar em cantos livres e bordas), `C` Canto, `B` Lateral, `E` Estreito, `N` Península). Só o número vale com o tamanho, o terreno e o tipo escolhidos no menu.
+**Código do mapa:** `P-J-482913` = tamanho (P/M/G), terreno (J/L) e semente. Lagos não leva letra de tipo; os outros levam a sua antes da semente (`P-J-A-482913` = Planície, `P-J-D-482913` = Deserto, `P-J-R-482913` = Rio, `P-J-H-482913` = Relevo, `P-J-F-482913` = Floresta densa; Mar de teste: `S` Mar de lado (sorteado: cada borda tem mar pequeno, médio, grande ou nenhum, no meio da borda; mais lagos e rios sinuosos), `M` Mar solto (sorteado, sem espelho: 1 a 3 trechos de mar em cantos livres e bordas), `C` Canto, `B` Lateral, `E` Estreito, `N` Península). Só o número vale com o tamanho, o terreno e o tipo escolhidos no menu.
 
 **Lagos mínimos (v0.77.0):** na Planície todo lago tem pelo menos 15 casas de água; no Rio os lagos pequenos têm de 5 a 20 casas; no Deserto cada mancha de grama tem pelo menos 25 casas, com árvores de deserto na areia e árvores comuns na grama, e a areia tem tons diferentes.
 

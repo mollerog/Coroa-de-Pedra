@@ -10,6 +10,7 @@ import { setExplore } from './explorar.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
 import { centerOn } from './camera.js';
+import { endStatsHtml } from './stats.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { setOldSkin } from './render/skin.js';
@@ -17,6 +18,7 @@ import { kill } from './entities.js';
 import { adviceOf, spawnDebug } from './fauna.js';
 import { collectRelic, guardsOf, lookOf, toChapel } from './reliquias.js';
 import { endTrip, escortsOf, freeEscorts } from './escolta.js';
+import { freeWardens, freeWardensOf, sendWardens, wardensOf } from './guarda.js';
 import { allClear, bellOn, canShelter, defenseOf, extraArrows, insideOf, release, ring, shelterCap } from './abrigo.js';
 import { beastCount, inThe, isBeast, toThe } from './feras.js';
 import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
@@ -58,7 +60,7 @@ function morph(el, src, deep = true) {
 }
 // Aprisco: comida por minuto e a próxima cria
 const foldLine = b => ` · +${Math.round(penCount(b) * FOLD.food * 60)} de comida por minuto · ${breeder(b) ? `cria em ${Math.max(1, Math.ceil(FOLD.breed - (b.breedT || 0)))} s` : penCount(b) >= penCap(b) ? 'cheio, não procria' : 'para procriar: 2 da mesma espécie'}`;
-const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
+const PLURAL = { villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -284,6 +286,15 @@ function wildTiles() {
     { id: 'wildattack', icon: 'attack', tile: true, cls: G.wildAttack ? 'job on' : 'job', label: 'Atacar', sub: G.wildAttack ? 'toque nele' : 'só 1 toque', title: 'O próximo toque num animal domesticável é ataque, não domesticação' }];
 }
 
+// Aldeões selecionados: mandar um Guarda para cada um e soltar a escolta (só aparece com algum Guarda vivo)
+function wardTiles(vs) {
+  const free = freeWardens(0).length, n = vs.reduce((a, v) => a + wardensOf(v).length, 0), list = [];
+  if (free || n) list.push({ id: 'ward', icon: 'escort', tile: true, cls: free ? 'main' : '', label: n ? `Escolta (${n})` : 'Escolta', sub: free ? `${free} livre${free > 1 ? 's' : ''}` : 'nenhum livre',
+    title: 'Manda 1 Guarda livre para cada aldeão selecionado, começando por quem não tem. Toque de novo para mandar mais. Eles protegem todos os aldeões que trabalham por perto' });
+  if (n) list.push({ id: 'wardend', icon: 'cancel', tile: true, label: 'Liberar', sub: `${n} Guarda${n > 1 ? 's' : ''}`, title: 'Fim da escolta: os Guardas voltam para a Base' });
+  return list;
+}
+
 function mainActions() {
   if (G.selection.length === 1 && tameOf(G.selection[0]) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
   const own = G.selection.filter(e => e.team === 0);
@@ -323,7 +334,7 @@ function mainActions() {
     // Coluna de abas: um botão com 3 partes (data-tab)
     list.push({ id: 'tabs', cls: 'tabs', raw: true, title: 'Tipo de construção',
       label: Object.entries(BUILD_TABS).map(([k, t]) => `<span data-tab="${k}" class="${k === tab ? 'on' : ''}">${t.label}</span>`).join('') });
-    list.push(...wildTiles());
+    list.push(...wardTiles(units), ...wildTiles());
     BUILD_TABS[tab].items.filter(t => !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0)) && !hiddenMon(0, t) && (!BUILDINGS[t].pen || penOn(t))).forEach(t => {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '') || reqText(0, t);
       const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : reqText(0, t) ? `${icon('lock', 'ic-r')}${reqText(0, t).replace(/^Precisa (do|da|de) /, '')}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
@@ -477,6 +488,12 @@ function onActionClick(e) {
       if (m) action === 'relicgo' ? collectRelic(m) : action === 'relicstore' ? toChapel(m) : endTrip(m, true);
       break;
     }
+    case 'ward': {
+      const n = sendWardens(selVillagers());
+      toast(n ? `${n > 1 ? n + ' Guardas a caminho' : 'Guarda a caminho'}` : freeWardens(0).length ? 'Nenhum Guarda livre chega até aí' : 'Nenhum Guarda livre: treine mais na Base');
+      break;
+    }
+    case 'wardend': freeWardensOf(selVillagers()); break;
     case 'shelter': G.shelterPick = true; break;
     case 'cancelshelter': G.shelterPick = false; break;
     case 'freeall': release(G.selection[0]); break;
@@ -709,6 +726,7 @@ function stateText(u) {
   if (u.state === 'attack' && pinned(u)) return 'Travada: soldado inimigo encostado';
   if (u.guardOf && u.state === 'escort') return 'Escoltando o Monge';
   if (u.guardSpot && u.state === 'escort') return 'Guardando a relíquia caída';
+  if (u.state === 'ward') return 'Escoltando aldeões';
   if (u.state === 'gather') {
     if (u.phase === 'drop') return `Levando ${u.carry} de ${RESOURCE_NAMES[u.carryType]}`;
     if (u.phase !== 'work') return 'Indo coletar';
@@ -1158,7 +1176,7 @@ function setupQuickButtons() {
   // Toque fora do painel fecha
   addEventListener('pointerdown', e => { if (vmgrOpen() && !e.target.closest('#vmgr, #btnIdle')) closeVillagerPanel(); });
   $('btnArmy').onclick = () => {
-    const army = G.units.filter(u => u.team === 0 && u.type !== 'villager' && !u.guardOf && !u.trip && !u.relic);   // quem está numa viagem de relíquia fica fora
+    const army = G.units.filter(u => u.team === 0 && u.type !== 'villager' && !u.guardOf && !u.wardOf && !u.trip && !u.relic);   // quem está numa viagem de relíquia fica fora
     if (!army.length) { toast('Você ainda não tem exército'); return; }
     G.selection = army; refreshActions(); updateUI();
   };
@@ -1186,7 +1204,7 @@ function setupQuickButtons() {
   };
   $('btnClear').onclick = () => { G.selection = []; G.attackMove = false; refreshActions(); updateUI(); };
   $('btnStop').onclick = () => {
-    G.selection.forEach(u => { if (u.kind === 'u' && u.team === 0) { u.state = 'idle'; u.path = null; u.target = null; u.amove = null; u.auto = false; u.post = null; u.resume = null; } });
+    G.selection.forEach(u => { if (u.kind === 'u' && u.team === 0) { u.state = 'idle'; u.path = null; u.target = null; u.amove = null; u.wardOf = 0; u.auto = false; u.post = null; u.resume = null; } });
     refreshActions(); updateUI();
   };
 }
@@ -1300,7 +1318,9 @@ function showOverlay(html) {
   closeVillagerPanel();
   $('overlayContent').innerHTML = html;
   $('overlay').style.display = 'grid';
-  $('overlay').classList.toggle('full', !!$('overlayContent').querySelector('.tutend'));   // fim do tutorial: janela toda, sem rolagem
+  const end = !!$('overlayContent').querySelector('.endscroll');
+  $('overlayContent').classList.toggle('endgame', end);
+  $('overlay').classList.toggle('full', end || !!$('overlayContent').querySelector('.tutend'));   // fim da partida e do tutorial: janela toda
   $('overlayContent').querySelectorAll('[data-level]').forEach(btn => {
     btn.onclick = () => {
       lastLevel = btn.dataset.level; levelPicked = true;
@@ -1675,14 +1695,7 @@ export function showEndScreen(won) {
   }
   clearSave();
   sfx(won ? 'win' : 'lose');
-  showOverlay(`<h2>${won ? 'Vitória!' : 'Derrota'}</h2>
-  <p>${won ? 'A base inimiga caiu. O reino é seu.' : 'Sua base foi destruída.'}</p>
-  <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)} · ataques inimigos: ${G.ai.attacks}</p>
-  ${mapCodeHtml()}
-  <p><b>Jogar de novo</b></p>
-  ${mapHtml(false)}
-  ${levelButtons()}
-  ${fogHtml()}
-  ${faunaHtml()}
-  <button class="wide" id="toTitle">Menu inicial</button>`);
+  showOverlay(`<div class="endhead"><h2>${won ? 'Vitória!' : 'Derrota'}</h2><p class="dim">${DIFFICULTY[G.ai.level].name} · ${formatTime(G.time)} de jogo</p></div>
+  <div class="endscroll">${endStatsHtml(won, icon, mapCodeHtml())}</div>
+  <div class="endbtns"><button class="main" id="restart">Jogar de novo</button><button data-panel="new">Opções</button><button id="toTitle">Menu inicial</button></div>`);
 }

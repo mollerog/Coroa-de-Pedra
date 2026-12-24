@@ -4,7 +4,8 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
-import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, aiOf, stoneSpeed, monBonus, relicBonus } from './state.js';
+import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, stoneSpeed, monBonus, relicBonus } from './state.js';
+import { deliver } from './stats.js';
 import { distanceTo, sameLand } from './pathfinding.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget, stanceOf, engage, rangeOf, nearestBuilding } from './combat.js';
@@ -20,6 +21,7 @@ import { updateBoat } from './pesca.js';
 import { hunterJob, startHunt } from './fauna.js';
 import { updateRelicJob } from './reliquias.js';
 import { updateEscort } from './escolta.js';
+import { updateWard } from './guarda.js';
 import { updateConvert, priestThink, priestFlees, battleNear } from './conversao.js';
 import { updateShip } from './navio.js';
 import { updateTame, updateEnter } from './domesticar.js';
@@ -67,6 +69,8 @@ export function updateUnit(u, dt) {
   if (DEF[u.type].priest && priestFlees(u, dt)) return;   // corpo a corpo chegando: recua
 
   if ((u.guardOf || u.guardSpot) && updateEscort(u, dt)) return;   // Templário acompanhando o Monge
+
+  if (u.wardOf && updateWard(u, dt)) return;   // Guarda escoltando um aldeão
 
   switch (u.state) {
     case 'move':   updateMove(u, dt); break;
@@ -384,7 +388,7 @@ function updateGather(u, dt) {
     const k = reach(u, b, b.kind === 'u' ? CART_RANGE : WORK_RANGE, dt);
     if (k === 1) {
       // O inimigo recebe o bônus/penalidade da dificuldade
-      if (u.carry) resourcesOf(u.team)[u.carryType] += u.carry * (aiTeam(u.team) ? aiOf(u.team).gatherBonus : 1);
+      if (u.carry) deliver(u);
       u.carry = 0; u.phase = 'go'; u.dropOff = null;
     } else if (k < 0 && b.kind === 'u' && (b = nearestDropOff(u, false))) { u.dropOff = b; u.path = null; }   // carro cercado de gente: vai ao prédio
     else if (k < 0) u.state = 'idle';
@@ -494,7 +498,7 @@ function updateBuild(u, dt) {
   u.working = true;
   faceTarget(u, b.x + b.size / 2, b.y + b.size / 2);
   if (u.carry && b.progress >= 1 && DEF[b.type].drop) {   // chegou na Base/Depósito carregando: entrega antes de consertar
-    resourcesOf(u.team)[u.carryType] += u.carry * (aiTeam(u.team) ? aiOf(u.team).gatherBonus : 1);
+    deliver(u);
     u.carry = 0;
   }
   if (b.progress >= 1) {

@@ -3,6 +3,7 @@
 // tem semente fixa (mapa e Math.random), então o resultado se repete.
 // Uso: npm run sim:robo -- --nivel hard --robo bom --partidas 12 --min 35 --mapa 48
 //      [--semente 1] [--paralelo 3] [--ovr '{"gatherBonus":1.1}']  (ovr sobrescreve DIFFICULTY do nível)
+//      [--guardas 4]  (v0.120+: o robô mantém até N Guardas escoltando os aldeões)
 const { args, rodar, tabela, versao } = require('./comum.cjs');
 
 const BOTS = {
@@ -16,7 +17,7 @@ const BOTS = {
 
 const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
   const B = await import('/js/buildings.js'), U = await import('/js/units.js'), S = await import('/js/state.js'),
-        C = await import('/js/config.js'), M = await import('/js/movement.js');
+        C = await import('/js/config.js'), M = await import('/js/movement.js'), W = await import('/js/guarda.js');
   Object.assign(C.DIFFICULTY[LEVEL], OVR); const g = window.game; g.startGame(LEVEL); g.app.running = false;
   const G = () => S.G;
   const log = { attacks: [], firstContact: null, scoutFoundAt: null, result: 'empate', minArmyAtHit: null };
@@ -43,7 +44,7 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
     const keep = G().buildings.find(b => b.type === 'keep'); if (!keep) return;
     const kc = { x: keep.x + 2, y: keep.y + 2 };
     const mine = G().units.filter(u => u.team === 0);
-    const vills = mine.filter(u => u.type === 'villager'), army = mine.filter(u => u.type !== 'villager' && u.type !== 'scout');
+    const vills = mine.filter(u => u.type === 'villager'), army = mine.filter(u => u.type !== 'villager' && u.type !== 'scout' && u.type !== 'warden');
     const my = G().buildings.filter(b => b.team === 0);
     const has = t => my.some(b => b.type === t), done = t => my.some(b => b.type === t && b.progress >= 1);
     const unf = t => my.some(b => b.type === t && b.progress < 1);
@@ -61,6 +62,14 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
       if (B.ageOf(0) >= 4 && !has('citadel')) build('citadel', vills, keep);
       for (const b of my) if (b.type === 'citadel' && b.progress >= 1 && !b.queue.length) {
         (B.ageOf(0) >= 5 && Math.random() < 0.5 && B.queueUnit(b, 'royalknight')) || B.queueUnit(b, 'champion');
+      }
+    }
+    // Guardas (--guardas N): treina na Base com 10+ aldeões e reparte pelos lugares de trabalho
+    if (P.guardas && B.ageOf(0) >= 2 && !keep.advancing && vills.length >= 10) {
+      if (!keep.queue.length && mine.filter(u => u.type === 'warden').length < P.guardas) B.queueUnit(keep, 'warden');
+      for (const s of W.freeWardens(0)) {
+        const load = v => mine.filter(x => x.wardOf && x.wdP && near(x.wdP, v) < 6).length * 10 - vills.filter(o => near(o, v) < 6).length;
+        const v = vills.filter(v => v.state === 'gather').sort((a, b) => load(a) - load(b))[0]; if (v) W.sendWardens([v]);
       }
     }
     // casas
@@ -124,6 +133,7 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
   log.end = Math.round(G().time); log.n = C.MAP_SIZE;
   log.playerArmy = G().units.filter(u => u.team === 0 && u.type !== 'villager').length;
   log.aiArmy = G().units.filter(u => u.team === 1 && u.type !== 'villager').length;
+  log.vill = G().units.filter(u => u.team === 0 && u.type === 'villager').length;
   log.aiVill = G().units.filter(u => u.team === 1 && u.type === 'villager').length;
   log.playerBuildingsLost = 0;
   log.ages = [B.ageOf(0), B.ageOf(1)]; log.aiRes = Object.fromEntries(Object.entries(G().ai.res).map(([k, v]) => [k, Math.round(v)]));
@@ -132,7 +142,7 @@ const botCode = `(async (P, LEVEL, MINUTES, process_debug, OVR) => {
 
 async function simular(o) {
   const { lista, segundos } = await rodar(o, page =>
-    page.evaluate(`${botCode}(${JSON.stringify(BOTS[o.robo])}, ${JSON.stringify(o.nivel)}, ${+o.min}, false, ${o.ovr || '{}'})`));
+    page.evaluate(`${botCode}(${JSON.stringify({ ...BOTS[o.robo], guardas: +o.guardas || 0 })}, ${JSON.stringify(o.nivel)}, ${+o.min}, false, ${o.ovr || '{}'})`));
   const conta = k => lista.filter(r => r.result === k).length;
   return { lista, segundos, linha: {
     versao: versao(), dificuldade: o.nivel, robo: o.robo, mapa: o.mapa, min: o.min, partidas: lista.length,
@@ -143,7 +153,7 @@ async function simular(o) {
 }
 
 if (require.main === module) (async () => {
-  const o = args({ nivel: 'normal', robo: 'medio', partidas: 4, min: 35, mapa: 48, semente: 1, paralelo: 2, ovr: '', tipo: '' });
+  const o = args({ nivel: 'normal', robo: 'medio', partidas: 4, min: 35, mapa: 48, semente: 1, paralelo: 2, ovr: '', tipo: '', guardas: 0 });
   if (!BOTS[o.robo]) throw new Error('--robo: fraco, medio, bom ou elite');
   const { linha, segundos } = await simular(o);
   console.log('\n' + tabela([linha]) + `\n(${segundos} s)`);
