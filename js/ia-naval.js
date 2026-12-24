@@ -8,6 +8,8 @@
 //     sua. Num mar isolado, só pesca. O Difícil manda 1 Galé olhar o mar.
 //   - Sua Doca está noutro mar perto dela? Faz uma 2ª Doca lá.
 //   - Normal defende os barcos e a Doca; o Difícil também caça e ataca.
+//   - Navio de fogo (Era III), dentro do teto de navios de guerra: Normal 1, ao
+//     ver navio de guerra seu; Difícil até 2, ao ver 2 ou mais juntos.
 //   - Bases em ilhas separadas (mapa Ilhas): da Era III em diante faz Transporte,
 //     embarca o grupo de ataque, desembarca numa praia longe das suas torres e
 //     luta até o fim (não há volta). Ver landing(), chamada por enemy.js.
@@ -35,6 +37,7 @@ const DOCK_RETRY = 20;    // s entre buscas que não acharam lugar
 const GUARD = 14;         // navio seu a esta distância da Doca ou de um barco dela = invasão
 const LOST = 150;         // s sem fazer Galé depois de ver o mar dominado
 const isShip = u => anyShip(u) && !isTransport(u);   // navio de guerra
+const isFire = u => !!DEF[u.type].burns;
 const keepOf = team => G.buildings.find(b => b.team === team && DEF[b.type].base && !b.dead);
 // As duas Bases estão em terras separadas pela água?
 export const overseas = () => { const a = keepOf(0), b = keepOf(1); return !!a && !!b && !sameLand(a, b); };
@@ -104,7 +107,7 @@ export function naval(ctx, team, pickBuilders, peaceful) {
   const mine = G.units.filter(u => u.team === team && DEF[u.type].boat);
   const all = { boats: mine.filter(u => !isShip(u)), ships: mine.filter(u => isShip(u) && !isSiegeShip(u)), sieges: mine.filter(isSiegeShip), lifts: mine.filter(isTransport) };
   const queued = t => docks.reduce((n, b) => n + b.queue.filter(q => q === t).length, 0);
-  all.nBoats = all.boats.length + queued('fishboat'); all.nShips = all.ships.length + queued('galley'); all.nSieges = all.sieges.length + queued('siegeship'); all.nLifts = all.lifts.length + queued('transport');
+  all.nBoats = all.boats.length + queued('fishboat'); all.nShips = all.ships.length + queued('galley') + queued('fireship'); all.nFires = all.ships.filter(isFire).length + queued('fireship'); all.nSieges = all.sieges.length + queued('siegeship'); all.nLifts = all.lifts.length + queued('transport');
   for (const [water, dock] of waters) front(plan, team, dock, water, all, foeDocks.filter(b => waterOf(b) === water), spare, peaceful);
 }
 
@@ -126,6 +129,7 @@ function front(plan, team, dock, water, all, foeDocks, spare, peaceful) {
   const boats = all.boats.filter(here), ships = all.ships.filter(here), sieges = all.sieges.filter(here);
   const seen = G.units.filter(u => u.team === foe && DEF[u.type].boat && aiSees(u.x, u.y) && here(u));
   if (seen.length || foeDocks.length) sea.foeAt = G.time;
+  if (seen.filter(isShip).length >= (plan.hunt ? 2 : 1)) sea.fleetAt = G.time;   // frota sua: vale um Navio de fogo
   const shore = plan.siege && ageOf(team) >= UNITS.siegeship.age ? shoreTargets(sea, water, team) : [];
   const contested = (sea.foeAt !== undefined && G.time - sea.foeAt < 300) || shore.length > 0;
   const invaders = seen.filter(u => distanceTo(u, dock) < GUARD || boats.some(b => Math.hypot(b.x - u.x, b.y - u.y) < 9));
@@ -138,11 +142,14 @@ function front(plan, team, dock, water, all, foeDocks, spare, peaceful) {
   const far = overseas();
   const wantShips = contested ? plan.ships : (plan.hunt || (far && plan.ships)) && ageOf(team) >= (far ? 2 : 3) && !all.nShips ? 1 : 0;
   const wantLifts = far && !peaceful && ageOf(team) >= UNITS.transport.age && G.units.filter(u => u.team === team && !DEF[u.type].boat && u.type !== 'villager' && u.type !== 'scout').length >= 4 ? plan.transports || 0 : 0;
+  // Navio de fogo no lugar de uma Galé: só com uma Galé na água (ele não atira de longe) e com ouro na mão
+  const fire = sea.fleetAt !== undefined && G.time - sea.fleetAt < 300 && all.nFires < (plan.fires || 0) && ageOf(team) >= UNITS.fireship.age && ships.some(s => !isFire(s)) && canAfford(UNITS.fireship.cost, team);
+  const kind = fire ? 'fireship' : 'galley';
   if (!dock.queue.length) {
     const needShip = !lost && all.nShips < wantShips, needBoat = !threat && !lost && all.nBoats < plan.boats && G.resources.some(r => r.type === 'fish' && here(r));
     if (shore.length && !threat && !lost && ships.length >= 3 && all.nSieges < plan.siege && spare(UNITS.siegeship.cost)) { if (queueUnit(dock, 'siegeship')) all.nSieges++; }   // com 3 Galés de escolta
     else if (!threat && all.nLifts < wantLifts && canAfford(UNITS.transport.cost, team)) { if (queueUnit(dock, 'transport')) all.nLifts++; }
-    else if (needShip && (threat || !needBoat) && (threat ? canAfford(UNITS.galley.cost, team) : spare(UNITS.galley.cost))) { if (queueUnit(dock, 'galley')) all.nShips++; }
+    else if (needShip && (threat || !needBoat) && (threat ? canAfford(UNITS[kind].cost, team) : spare(UNITS[kind].cost))) { if (queueUnit(dock, kind)) { all.nShips++; if (kind === 'fireship') all.nFires++; } }
     else if (needBoat && spare(UNITS.fishboat.cost) && queueUnit(dock, 'fishboat')) all.nBoats++;
   }
   // Melhorias da Galé: com 2 ou mais navios na água
@@ -152,6 +159,7 @@ function front(plan, team, dock, water, all, foeDocks, spare, peaceful) {
     break;
   }
 
+  if (contested && plan.hunt && ships.filter(isFire).length >= 2 && !dock.cityResearch && !cityDone(team, 'heavyfire') && !cityBusy(team, 'heavyfire') && ageOf(team) >= CITY_TECHS.heavyfire.age && spare(CITY_TECHS.heavyfire.cost)) startCity(dock, 'heavyfire');
   if (sieges.length && !dock.cityResearch && !cityDone(team, 'cannonship') && !cityBusy(team, 'cannonship') && ageOf(team) >= CITY_TECHS.cannonship.age && spare(CITY_TECHS.cannonship.cost)) startCity(dock, 'cannonship');
 
   // Transporte maior: quem joga para valer (Normal só o 2º nível)

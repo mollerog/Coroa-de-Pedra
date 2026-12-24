@@ -243,6 +243,11 @@ export function shootArrow(x0, y0, x1, y1, by) {
   G.effects.push({ kind: 'arrow', x0, y0, x1, y1, from: by.type, team: by.team, t: 0, duration: 0.3 });
   if (audible(x0, y0) || audible(x1, y1)) sfx('arrow');
 }
+// Jato do Navio de fogo: do dragão da proa até o alvo
+export function shootFlame(u, tx, ty) {
+  G.effects.push({ kind: 'flame', x0: u.x, y0: u.y, x1: tx, y1: ty, from: u.type, tier: shipTier(u.team, u.type), team: u.team, t: 0, duration: 0.9 });
+  if (audible(u.x, u.y)) sfx('flame');
+}
 // Fumaça no cano: a tropa de terra só olha para os lados; o navio aponta para o alvo
 function muzzleSmoke(u, tx, ty, extra) {
   const ship = DEF[u.type].ship, dx = ship ? (tx - ty - u.x + u.y) * 2 : u.face || 1, dy = ship ? tx + ty - u.x - u.y : 0;

@@ -22,7 +22,7 @@ import { addChest } from './reliquias.js';
 import { createAIState } from './enemy.js';
 import { initIntel } from './intel.js';
 import { initFog } from './fog.js';
-import { shootArrow, shootGun, shootSiege } from './combat.js';
+import { shootArrow, shootFlame, shootGun, shootSiege } from './combat.js';
 import { buildGround } from './render/ground.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { decorateStatic, hideOverlay, refreshActions, updateUI } from './ui.js';
@@ -200,7 +200,7 @@ const navega = (nome, vel) => [nome, { walking: true }, passo(vel)];
 const RUMOS = [['descendo', { walking: true, dir: 3 }], ['de frente', { walking: true, dir: 4 }], ['subindo', { walking: true, dir: 13 }], ['de costas', { walking: true, dir: 12 }]];
 const NAVIOS = [
   ['fishboat', undefined, [repouso, navega('navegando', 7), ['com peixe', { carry: 20, carryType: 'food' }], ['pescando', { bs: 'fish', carry: 8, carryType: 'food' }], ...RUMOS]],
-  ...['galley', 'siegeship', 'transport'].flatMap(tipo => SHIPS[tipo].tiers.map((g, tier) =>
+  ...['galley', 'fireship', 'siegeship', 'transport'].flatMap(tipo => SHIPS[tipo].tiers.map((g, tier) =>
     [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), tipo === 'transport' ? ['com tropa', { cargo: Array.from({ length: g.cap }, () => ({ type: 'soldier', hp: 1, dead: true })) }] : ['atirando', TIRO], ...RUMOS]])),
 ];
 // Era em que cada nível de navio ou de tropa que evolui aparece (a era da pesquisa que leva a ele)
@@ -295,9 +295,9 @@ function olharReliquias() { const cel = view.w < 700; cam.zoom = cel ? 0.8 : 0.9
 
 // Seção Tiros e pontes: cada tiro se repete, o atual à esquerda e o antigo (até a v0.115.0, shots-old.js) à direita;
 // embaixo, pontes em três direções: em cima as atuais, embaixo as mesmas casas no desenho antigo (`G.oldBridges`).
-// [quem atira, nome, alvo: 'terra' | 'agua' | 'predio' | nenhum (só a poeira de algo que cai)]
+// [quem atira, nome, alvo: 'terra' | 'agua' | 'predio' | 'mar' (quem atira também está na água) | nenhum (só a poeira de algo que cai)]
 const TIROS = [['archer', 'Arqueiro', 'terra'], ['crossbow', 'Besteiro', 'terra'], ['arquebus', 'Arcabuzeiro', 'terra'], ['tower', 'Torre', 'terra'], ['stonetower', 'Balista', 'terra'],
-  ['catapult', 'Catapulta', 'terra'], ['catapult', 'Catapulta num prédio', 'predio'], ['catapult', 'Catapulta na água', 'agua'], ['bombard', 'Bombarda', 'terra'], [null, 'Poeira de queda', null]];
+  ['catapult', 'Catapulta', 'terra'], ['catapult', 'Catapulta num prédio', 'predio'], ['catapult', 'Catapulta na água', 'agua'], ['bombard', 'Bombarda', 'terra'], ['fireship', 'Navio de fogo', 'mar'], [null, 'Poeira de queda', null]];
 const LIN_TIRO = 3.9, D_PONTES = [19, 28];
 let tiros = [];
 const agua = (x, y) => { const q = tileIndex(x, y); G.tile[q] = 1; G.blocked[q] = 1; };
@@ -306,6 +306,7 @@ function montarTiros() {
   const at = (m, d) => [C0 + m + d, C0 - m + d];
   TIROS.forEach(([tipo, nome, alvo], lin) => [0, 1].forEach(old => {
     const d = (lin - TIROS.length) * LIN_TIRO + 13, m = old ? 2.6 : -6.2, [x, y] = at(m, d), [ax, ay] = at(m + 3.4, d);
+    if (old && tipo === 'fireship') return;   // nasceu com os tiros novos: não tem antigo
     G.showcaseLabels.push({ x: x + 0.3, y: y + 0.3, t: nome, t2: old ? 'até a v0.115.0' : 'atual' });
     if (!tipo) { tiros.push({ old, x: ax - 1.7, y: ay + 1.7, t: 0 }); return; }
     let quem, em;
@@ -313,8 +314,9 @@ function montarTiros() {
     else quem = Object.assign(addUnit(tipo, x, y, 0), { face: 1, stance: 'none', state: 'attack', pose: 0 });
     if (alvo === 'predio') em = addBuilding('house', Math.floor(ax), Math.floor(ay), 1, 1);
     else {
+      if (alvo === 'mar') for (let k = -1.2; k < 3.6; k += 0.5) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (Math.hypot(i, j) < 2.1) agua(Math.floor(x + k) + i, Math.floor(y - k) + j);
       if (alvo === 'agua') for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (Math.hypot(i, j) < 2.4) agua(Math.floor(ax) + i, Math.floor(ay) + j);
-      em = Object.assign(addUnit(alvo === 'agua' ? 'fishboat' : 'swordsman', ax, ay, 1), { face: -1, stance: 'none', pose: 0 });
+      em = Object.assign(addUnit(alvo === 'agua' || alvo === 'mar' ? 'fishboat' : 'swordsman', alvo === 'mar' ? x + 1.9 : ax, alvo === 'mar' ? y - 1.9 : ay, 1), { face: -1, stance: 'none', pose: 0 });
     }
     tiros.push({ old, quem, em, t: lin * 0.13 });
   }));
@@ -343,7 +345,7 @@ export function tickVitrine(dt) {
     else {
       const p = (u.size || 0) / 2, q = (s.em.size || 0) / 2, tx = s.em.x + q, ty = s.em.y + q;
       u.attackAnim = 0.3;
-      if (UNITS[u.type]?.siege) shootSiege(u, tx, ty, s.em.size); else if (u.type === 'arquebus') shootGun(u, tx, ty); else shootArrow(u.x + p, u.y + p, tx, ty, u);
+      if (UNITS[u.type]?.burns) { shootFlame(u, tx, ty); u.target = s.em; } else if (UNITS[u.type]?.siege) shootSiege(u, tx, ty, s.em.size); else if (u.type === 'arquebus') shootGun(u, tx, ty); else shootArrow(u.x + p, u.y + p, tx, ty, u);
     }
     if (s.old) for (const f of G.effects.slice(n)) f.look = 'antigo';
   }

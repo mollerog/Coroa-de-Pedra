@@ -92,7 +92,7 @@ test('IA nas Ilhas: faz Doca e Transporte, embarca, desembarca na ilha do jogado
     for (let i = 0; i < 9000 && !golpe; i++) {
       if (i % 50 === 0) for (const k of ['food', 'wood', 'gold', 'stone']) S.aiOf(1).res[k] = 1500;
       window.game.updateGame(0.1);
-      const la = G.units.filter(u => u.team === 1 && !['transport', 'galley', 'fishboat', 'siegeship'].includes(u.type) && F.sameLand(u, base) && F.landAt(u.x, u.y) >= 0);
+      const la = G.units.filter(u => u.team === 1 && !['transport', 'galley', 'fireship', 'fishboat', 'siegeship'].includes(u.type) && F.sameLand(u, base) && F.landAt(u.x, u.y) >= 0);
       naIlha = Math.max(naIlha, la.length); naves = Math.max(naves, G.units.filter(u => u.team === 1 && u.type === 'transport').length);
       golpe = la.some(u => u.raider && u.lastStrike > 0);
     }

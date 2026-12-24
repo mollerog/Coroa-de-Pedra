@@ -201,3 +201,71 @@ test('IA Difícil na Era IV: com prédio seu ao alcance da água, leva navio de 
   expect(r.max).toBeGreaterThanOrEqual(1); expect(r.max).toBeLessThanOrEqual(2);
   expect(r.tiro).toBe(true);
 });
+
+test('Navio de fogo: só barco e Doca, chega perto, e a pesquisa vale para os que existem', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const { E, B, V, C, casas, par, galé, passa } = window.__n, G = window.game.G, out = {}, K = await import('/js/combat.js'), ui = await import('/js/ui.js');
+    const limpa = () => { G.units = G.units.filter(u => !['galley', 'fireship', 'fishboat', 'soldier'].includes(u.type)); G.effects = []; };
+    const fogo = (c, t) => E.addUnit('fireship', c[0] + 0.5, c[1] + 0.5, t);
+    let lote = null;
+    for (let y = 0; y < 45 && !lote; y++) for (let x = 0; x < 45; x++) if (B.placeProblem('dock', x, y, 0) === '') { lote = [x, y]; break; }
+    const perto = casas.find(k => { const q = Math.hypot(k[0] - lote[0] - 1, k[1] - lote[1] - 1); return q > 3 && q < 6; });
+    // casa e soldado inimigos ao lado: ignora, mesmo mandado; a Doca, queima
+    let casa = E.addBuilding('store', ...lote, 1, 1), f = fogo(perto, 0);
+    const s = E.addUnit('soldier', f.x + 1, f.y, 1); s.stance = 'none';
+    passa(3); out.ignora = f.state; V.attackWithShips([f], casa); V.attackWithShips([f], s); passa(1);
+    out.recusa = [f.state, casa.hp === casa.maxHp, s.hp === s.maxHp];
+    const antes = f.hp; V.shipHit(f, s); out.semRevide = f.state; f.hp = antes;
+    E.kill(casa); limpa();
+    const d = E.addBuilding('dock', ...lote, 1, 1); f = fogo(perto, 0); V.attackWithShips([f], d);
+    let chama = false; for (let i = 0; i < 120; i++) { passa(0.1); chama ||= G.effects.some(e => e.kind === 'flame' && e.from === 'fireship'); }
+    out.doca = [d.hp < d.maxHp, chama]; limpa(); d.team = 0;
+    // sozinho, vai atrás da Galé que vê e ganha dela; em Manter posição espera
+    const [a, b] = par(6); f = fogo(a, 0); let g = galé(b, 1); g.stance = 'hold'; passa(40);
+    out.duelo = [g.dead === true, !f.dead, C.UNITS.galley.rng > K.rangeOf(f)]; limpa();
+    f = fogo(a, 0); f.stance = 'hold'; const p = E.addUnit('fishboat', b[0] + 0.5, b[1] + 0.5, 1); p.manual = true; passa(5);
+    out.manter = [f.state, p.hp === p.maxHp]; limpa();
+    // botão na Doca, treino e pesquisa
+    G.res = { food: 5000, wood: 5000, gold: 5000, stone: 5000 }; G.selection = [d]; ui.refreshActions(); ui.updateUI();
+    out.texto = document.getElementById('actions').innerText;
+    f = fogo(a, 0); f.hp -= 50; f.lastHit = G.time + 999; G.cityTech[0] = {};
+    G.age[0] = 3; out.cedo = B.startCity(d, 'heavyfire'); G.age[0] = 4; B.startCity(d, 'heavyfire'); passa(52);
+    out.pesado = [f.hp, f.maxHp, K.attackOf(f, null), B.nameOf(f)];
+    G.age[0] = 2; out.eraII = B.queueUnit(d, 'fireship'); G.age[0] = 3; out.eraIII = B.queueUnit(d, 'fireship');
+    return out;
+  });
+  expect(r.ignora).toBe('idle'); expect(r.recusa).toEqual(['idle', true, true]); expect(r.semRevide).toBe('idle');
+  expect(r.doca).toEqual([true, true]);
+  expect(r.duelo).toEqual([true, true, true]); expect(r.manter).toEqual(['idle', true]);
+  expect(r.texto).toMatch(/Nav\. fogo/); expect(r.texto).toMatch(/Fogo pesado/);
+  expect(r.cedo).toBeFalsy(); expect(r.pesado).toEqual([190, 240, 15, 'Navio de fogo pesado']);
+  expect(r.eraII).toBeFalsy(); expect(r.eraIII).toBeTruthy();
+});
+
+test('IA faz Navio de fogo contra a sua frota: Fácil nenhum, Normal até 1, Difícil até 2, sem passar do teto', async ({ jogo }) => {
+  test.setTimeout(120000);
+  const joga = async (nivel, galés) => {
+    await comecar(jogo, { nivel, semente: 'P-J-T-1' });
+    return jogo.evaluate(async galés => {
+      const G = window.game.G, [N, B, E, S, P] = await Promise.all(['ia-naval', 'buildings', 'entities', 'state', 'pesca'].map(m => import(`/js/${m}.js`)));
+      G.units = G.units.filter(u => u.team !== 0 || u.type === 'villager'); G.fog.seen.fill(1); G.aiSeen.fill(1); G.age = [3, 3];
+      const base = G.buildings.find(b => b.team === 0); base.hp = base.maxHp = 1e7;
+      const kd = G.buildings.find(b => b.team === 1), w = P.waterBodies(), n = G.map.size;
+      let lote = null, bd = 1e9;
+      for (let y = 0; y < 45; y++) for (let x = 0; x < 45; x++) { const q = Math.hypot(x - kd.x, y - kd.y); if (q < bd && B.placeProblem('dock', x, y, 1, true) === '') { bd = q; lote = [x, y]; } }
+      const dela = E.addBuilding('dock', ...lote, 1, 1), agua = N.waterOf(dela); dela.hp = dela.maxHp = 1e6;
+      // sua frota parada à vista da Doca dela, sem atirar e difícil de afundar
+      const vagas = w.list[agua].tiles.map(i => [i % n, Math.floor(i / n)]).filter(([x, y]) => P.freeWater(x, y) && (x + y) % 2 === 0).sort((a, b) => Math.hypot(a[0] - lote[0], a[1] - lote[1]) - Math.hypot(b[0] - lote[0], b[1] - lote[1])).filter(([x, y]) => Math.hypot(x - lote[0], y - lote[1]) > 5);
+      for (let i = 0; i < galés; i++) { const g = E.addUnit('galley', vagas[i][0] + 0.5, vagas[i][1] + 0.5, 0); g.stance = 'none'; g.hp = g.maxHp = 1e6; }
+      if (S.aiOf(1).level === 'hard') for (const c of vagas.slice(galés, galés + 2)) E.addUnit('galley', c[0] + 0.5, c[1] + 0.5, 1).hp = 1e6;   // sem nenhuma Galé, ela dá o mar por perdido e não faz navio
+      const vivos = t => G.units.filter(u => u.team === 1 && u.type === t).length; let fogo = 0, frota = 0;
+      for (let i = 0; i < 2400; i++) { if (i % 50 === 0) for (const k of ['food', 'wood', 'gold', 'stone']) S.aiOf(1).res[k] = 3000; window.game.updateGame(0.1); fogo = Math.max(fogo, vivos('fireship')); frota = Math.max(frota, vivos('fireship') + vivos('galley')); }
+      return { fogo, frota };
+    }, galés);
+  };
+  expect(await joga('easy', 2)).toEqual({ fogo: 0, frota: 0 });
+  expect(await joga('normal', 1)).toEqual({ fogo: 1, frota: 3 });
+  const um = await joga('hard', 1); expect(um.fogo).toBe(0);
+  const dois = await joga('hard', 2); expect(dois.fogo).toBe(2); expect(dois.frota).toBeLessThanOrEqual(6);
+});

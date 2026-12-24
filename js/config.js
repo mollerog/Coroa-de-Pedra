@@ -129,8 +129,8 @@ export const DIFFICULTY = {
   // Debug IAs: só o cartão. A partida usa a dificuldade escolhida para cada lado (Azul e Vermelho)
   spectate: { name: 'Debug IAs', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, spectate: true },
 };
-// IA na água (js/ia-naval.js; fora dos mapas de Mar só pesca e se defende): teto de Barcos de pesca, de Galés e de navios de cerco (siege) e de Transportes (só com as Bases em ilhas separadas); hunt = sai para caçar e atacar; settlers = aldeões que manda a uma ilha sem dono (js/ia-ilhas.js)
-for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boats: 2, ships: 0, transports: 1, settlers: 0 } : k === 'normal' ? { boats: 3, ships: 3, transports: 1, settlers: 4 } : { boats: 4, ships: 6, siege: 2, transports: 2, settlers: 5, hunt: true };
+// IA na água (js/ia-naval.js; fora dos mapas de Mar só pesca e se defende): teto de Barcos de pesca, de navios de guerra (ships; `fires` deles podem ser Navio de fogo) e de navios de cerco (siege) e de Transportes (só com as Bases em ilhas separadas); hunt = sai para caçar e atacar; settlers = aldeões que manda a uma ilha sem dono (js/ia-ilhas.js)
+for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boats: 2, ships: 0, transports: 1, settlers: 0 } : k === 'normal' ? { boats: 3, ships: 3, fires: 1, transports: 1, settlers: 4 } : { boats: 4, ships: 6, fires: 2, siege: 2, transports: 2, settlers: 5, hunt: true };
 // Debug vitrine: vitrine com todos os prédios (Azul x Vermelho), sem IA e sem save (js/showcase.js)
 DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug vitrine', showcase: true };
 // Debug IAs: dificuldades que cada lado pode ter
@@ -221,6 +221,9 @@ export const UNITS = {
   // Galé (Doca): navio de guerra. Os números são do 1º nível; os três níveis ficam em GALLEY (ver js/navio.js).
   galley:   { name: 'Galé', hp: 110, spd: 2.2, dmg: 8, rng: 5, cd: 1.8, cost: { wood: 130 }, time: 20, age: 2,
               boat: true, ship: true, noConvert: true, strong: 'Domina a água: caça Galés e Barcos de pesca e atira em quem está na margem · fraca contra Torre, Balista e atiradores em terra' },
+  // Navio de fogo (Doca, Era III): cospe fogo de perto; `burns` = só mira barco e a Doca. Níveis em FIRE_SHIP.
+  fireship: { name: 'Navio de fogo', short: 'Nav. fogo', hp: 170, spd: 2.6, dmg: 11, rng: 2, cd: 1, cost: { wood: 80, gold: 50 }, time: 20, age: 3,
+              boat: true, ship: true, burns: true, noConvert: true, strong: 'Queima navios de perto: vence a Galé no mesmo número · mais rápido que ela · só ataca barcos e a Doca · perde se estiver em menor número e para Torre e Balista' },
   // Navio de cerco (Doca, Era IV): catapulta no convés; na Era V a pesquisa cannonship troca por canhão. Níveis em SIEGE_SHIP.
   siegeship: { name: 'Catapulta naval', short: 'Cat. naval', hp: 150, spd: 1.5, dmg: 10, rng: 7, cd: 4.5, cost: { wood: 220, gold: 120 }, time: 36, age: 4,
               boat: true, ship: true, siege: true, noConvert: true, vsBuilding: 90, splash: 1.2, strong: 'Destrói prédios perto da água · lenta: precisa de Galés de escolta · fraca contra Galé e Balista' },
@@ -411,7 +414,7 @@ export const BUILDINGS = {
   sawmill:  { name: 'Serraria',          hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2, onTree: true },
   mill:     { name: 'Moinho',            hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2 },
   // Doca (Era II): em terra, encostada na água grande (ver FISH); treina o Barco de pesca (e recebe a comida dele) e a Galé.
-  dock:     { name: 'Doca',              hp: 600,  size: 3, cost: { wood: 120 }, buildTime: 25, age: 2, drop: true, train: ['fishboat', 'galley', 'transport', 'siegeship'], max: 3, dock: true },
+  dock:     { name: 'Doca',              hp: 600,  size: 3, cost: { wood: 120 }, buildTime: 25, age: 2, drop: true, train: ['fishboat', 'galley', 'fireship', 'transport', 'siegeship'], max: 3, dock: true },
   // Torre de vigia (Era II): não ataca; enxerga longe (ver WATCH) e avisa quando inimigos chegam perto.
   watch:    { name: 'Torre de vigia', short: 'Vigia', hp: 270, size: 1, cost: { wood: 80, stone: 25 }, buildTime: 16, age: 2 },
   // Posto avançado (Era II): mini base longe da Base: recebe todos os recursos e treina Aldeão (ver OUTPOST). Não dá população.
@@ -587,6 +590,8 @@ export const CITY_TECHS = {
     desc: 'As Galés viram Galés de guerra: 170 de vida, 11 de dano, alcance 6 (as que já existem também). O preço não muda.' },
   galleass: { name: 'Galeaça', short: 'Galeaça', at: 'dock', icon: 'galleass', age: 4, time: 60, cost: { food: 350, wood: 250, gold: 100 }, needs: 'wargalley',
     desc: 'As Galés de guerra viram Galeaças: 240 de vida, 15 de dano, alcance 7 (as que já existem também). O preço não muda.' },
+  heavyfire: { name: 'Navio de fogo pesado', short: 'Fogo pesado', at: 'dock', icon: 'heavyfire', age: 4, time: 50, cost: { food: 250, wood: 150, gold: 100 },
+    desc: 'Os Navios de fogo ficam pesados: 240 de vida, 15 de dano (os que já existem também). O preço não muda.' },
   cannonship: { name: 'Navio-canhão', short: 'Navio-canhão', at: 'dock', icon: 'cannonship', age: 5, time: 70, cost: { food: 400, wood: 300, gold: 300 },
     desc: 'As Catapultas navais viram Navios-canhão: 220 de vida, +150 em prédios, alcance 8 (as que já existem também). O preço não muda.' },
   transport2: { name: 'Transporte grande', short: 'Transp. grande', at: 'dock', icon: 'transport2', age: 4, time: 50, cost: { food: 250, wood: 250 },
@@ -627,7 +632,7 @@ export const AGES = [
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 500 },                        time: 40,
     base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Guarda (escolta aldeões), Quartel, Campo de arqueiros, Ferreiro, Torre, Torre de vigia, Portões de madeira, Mina, Mercado, Moinho, Aprisco (domesticar ovelha e cabra), Serraria, Doca, Posto avançado e pesquisas de coleta' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 800, stone: 300, gold: 300 }, time: 65,
-    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Espadachim, Besteiro, Estábulo/Cavaleiro e Arqueiro a cavalo, Transporte, Capela/Monge, Biblioteca, Oficina de cantaria, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, Cercado (domesticar elefante, camelo e búfalo; Camelo de guerra e Carro de bois), novas pesquisas e nível 2 do Ferreiro' },
+    base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Espadachim, Besteiro, Estábulo/Cavaleiro e Arqueiro a cavalo, Transporte, Navio de fogo, Capela/Monge, Biblioteca, Oficina de cantaria, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, Cercado (domesticar elefante, camelo e búfalo; Camelo de guerra e Carro de bois), novas pesquisas e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 1200, wood: 500, stone: 500, gold: 500 }, time: 90,
     base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Cidadela e Campeão, Templo e Sacerdote, Lanceiro a cavalo, Elefante de guerra, Oficina de cerco/Catapulta, Catapulta naval, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 2000, wood: 800, stone: 800, gold: 800 }, time: 115,
@@ -637,7 +642,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { transport: 7, fishboat: 7, galley: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 // Construções com mais de um desenho, em rodízio por time (`b.model`; só visual)
 export const MODELS = { house: 3, farm: 3, store: 2, mill: 2 };
@@ -653,7 +658,7 @@ export const BUILD_TABS = {
 export const BUILD_TIPS = {
   house: '+5 de população.',
   farm: 'Comida sem fim, 1 fazendeiro por vez. Replanta sozinha por 60 de madeira.',
-  dock: 'Em terra, encostada na água grande (mar ou lago de 60+ casas). Treina Barcos de pesca, que levam comida dos cardumes, Galés, os navios de guerra, na Era III o Transporte e na Era IV a Catapulta naval.',
+  dock: 'Em terra, encostada na água grande (mar ou lago de 60+ casas). Treina Barcos de pesca, que levam comida dos cardumes, Galés, os navios de guerra, na Era III o Transporte e o Navio de fogo e na Era IV a Catapulta naval.',
   mill: 'As Fazendas coladas nele são colhidas mais rápido.',
   sawmill: 'Vai em cima de 4 árvores em quadrado, que passam a render o triplo de madeira.',
   store: 'Recebe recursos e faz as pesquisas de coleta.',
@@ -712,6 +717,16 @@ export const GALLEY = {
   ],
   repair: 3, repairRange: 2.5, repairCalm: 8,   // conserto grátis: vida por s, casas até a Doca, s sem levar dano
 };
+// Navio de fogo (js/navio.js): mesma vida e dano por tiro da Galé do nível, mas bate quase 2x mais rápido e só de perto.
+// Medido (32 lutas): 4 contra 4 Galés vence sempre, 4 contra 6 perde sempre. look = casas em que procura alvo sozinho (com o alcance de 2, só reagia encostado).
+export const FIRE_SHIP = {
+  techs: ['heavyfire'],
+  tiers: [
+    { name: 'Navio de fogo',        hp: 170, dmg: 11, rng: 2, cd: 1, spd: 2.6 },
+    { name: 'Navio de fogo pesado', hp: 240, dmg: 15, rng: 2, cd: 1, spd: 2.6 },
+  ],
+  look: 5,
+};
 // Navio de cerco (js/navio.js). Alcance igual ao da Catapulta e da Bombarda de terra: com 9, no Litoral pequeno
 // (Base a 8,5 casas da água) dava para derrubar a Base sem desembarcar ninguém.
 export const SIEGE_SHIP = {
@@ -731,7 +746,7 @@ export const TRANSPORT = {
   ],
   siegeRoom: 3, reach: 2.7, wait: 40, every: 0.15,   // reach = casas para subir a bordo; wait = s esperando quem falta; every = s por unidade embarcando ou descendo
 };
-export const SHIPS = { galley: GALLEY, siegeship: SIEGE_SHIP, transport: TRANSPORT };
+export const SHIPS = { galley: GALLEY, fireship: FIRE_SHIP, siegeship: SIEGE_SHIP, transport: TRANSPORT };
 // Pesca: só em água grande (mar: ligada à borda do mapa, ≥ minSea casas; lago ou rio fechado: ≥ minLake). Cardume finito que
 // nasce a shoreMin–shoreMax casas da margem e rebrota em outro lugar depois de um tempo sorteado (regrow).
 export const FISH = { minSea: 20, minLake: 60, perFish: 45, capPer48: 8, shoreMin: 2, shoreMax: 7, regrow: [60, 180], regrowNursery: [40, 120], bigAmount: 450, carry: 20,

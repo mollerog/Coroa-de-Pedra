@@ -32,6 +32,7 @@
 | Pantera de guerra (`warpanther`) | Casa das Feras | IV | 140 comida + 90 ouro + 1 pantera domada | 28 | 120 | 2,5 | 10 | 1 | 0,9 | 8 | invisível até 2,5 casas; +8 vs atiradores, Monge e Sacerdote, +6 vs Aldeão |
 | Feras domadas (`tamebear`, `tamelion`, `tametiger`, `tamepanther`) | (domar) | IV | — | — | como a selvagem | — | 0 | — | — | — | — |
 | Galé (`galley`) | Doca | II | 130 madeira | 20 | 110 | 2,2 | 8 | 5 | 1,8 | 8 | — |
+| Navio de fogo (`fireship`) | Doca | III | 80 madeira + 50 ouro | 20 | 170 | 2,6 | 11 | 2 | 1 | 8 | só ataca barcos e a Doca |
 | Catapulta naval (`siegeship`) | Doca | IV | 220 madeira + 120 ouro | 36 | 150 | 1,5 | 10 (+90 em prédio) | 7 | 4,5 | 8 | área 1,2 casa (metade do dano) |
 | Transporte (`transport`) | Doca | III | 150 madeira | 25 | 140 | 2,0 | 0 | — | — | 7 | leva 10 (20 e 30 com pesquisa) |
 | Barco de pesca (`fishboat`) | Doca | II | 60 madeira | 12 | 60 | 2,0 | 0 | — | — | 7 | — |
@@ -125,6 +126,19 @@ Navio de guerra da Doca (`js/navio.js`, números em `GALLEY`). As pesquisas da D
 - **Mira sozinha:** Galé inimiga, depois Barco de pesca; tropa e prédio na margem só se já estiverem ao alcance. As posturas valem como nas tropas. Atacar movendo e grupo funcionam; não usa formação (cada uma vai para uma vaga a 2 casas da outra).
 - **Conserto grátis:** parada a até 2,5 casas da própria Doca e 8 s sem levar dano, recupera 3 de vida/s. Clicar na sua Doca com a Galé manda ela para lá. Monge não cura navio e Sacerdote não converte.
 - **Não usa o Ferreiro** (nem ataque nem armadura). Em terra, quem a para é Torre, Balista e atirador; corpo a corpo só a acerta colada na margem e nunca a persegue.
+
+### Navio de fogo
+Navio de luta de perto (`js/navio.js`, números em `FIRE_SHIP`). A pesquisa Navio de fogo pesado vale também para os que já existem; o preço não muda.
+
+| Nível | Era | Vida | Dano | Alcance | Recarga | Velocidade |
+|---|---|---|---|---|---|---|
+| Navio de fogo | III | 170 | 11 | 2 | 1 | 2,6 |
+| Navio de fogo pesado | IV | 240 | 15 | 2 | 1 | 2,6 |
+
+- **Só ataca barcos e a Doca.** Tropa, torre, Base e outros prédios ele ignora, mesmo com ordem sua (aparece um aviso), e não revida quem atira de terra.
+- **Mira sozinho** como a Galé, procurando a até 5 casas mais a folga da postura; em Manter posição só solta fogo no que encosta. Conserto grátis na Doca, grupo e atacar movendo funcionam como na Galé.
+- **Contas (32 lutas cada, simuladas, sem ninguém controlando):** 4 contra 4 Galés de guerra vence sempre, com 2,3 de sobra; 4 contra 6 perde sempre; 3 com 3 Galés vence 6 Galés sempre. Os mesmos resultados saem com o pesado contra Galeaças. Sem a pesquisa, 4 perdem sempre para 4 Galeaças.
+- **Contras:** número maior de Galés, Torre e Balista.
 
 ### Catapulta naval (navio de cerco)
 Destrói prédio perto da água (`js/navio.js`, números em `SIEGE_SHIP`). A pesquisa Navio-canhão troca a catapulta por um canhão em todas, inclusive as que já existem; o preço não muda.

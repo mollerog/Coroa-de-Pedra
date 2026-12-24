@@ -26,6 +26,7 @@ export const icon = (name, cls = 'ic') => {
   if (name === 'keep' && G && G.age) name = 'keep' + G.age[0];
   if (name === 'galley' && G) name = ['galley', 'wargalley', 'galleass'][shipTier(0)];   // o nível atual da sua Galé
   if (TROOPS[name] && G && troopTier(0, name)) name += '_' + troopTier(0, name);   // tropa que evoluiu: o desenho do nível atual
+  if (name === 'fireship' && G && shipTier(0, 'fireship')) name = 'heavyfire';
   if (name === 'siegeship' && G && shipTier(0, 'siegeship')) name = 'cannonship';
   if (name === 'transport' && G) name = ['transport', 'transport2', 'transport3'][shipTier(0, 'transport')];
   return ICONS[name] ? `<img class="${cls}" src="${ICONS[name]}" alt="" draggable="false">` : '';
@@ -143,6 +144,7 @@ export function buildIcons(old = false) {
   for (const [t, { techs }] of Object.entries(TROOPS)) techs.forEach((_, k) => { put(t + '_' + (k + 1), () => unitIcon(t, k + 1)); });
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { put(k, () => unitIcon('galley', tier)); });
   ['transport', 'transport2', 'transport3'].forEach((k, tier) => { put(k, () => unitIcon('transport', tier)); });
+  ['fireship', 'heavyfire'].forEach((k, tier) => { put(k, () => unitIcon('fireship', tier)); });
   ['siegeship', 'cannonship'].forEach((k, tier) => { put(k, () => unitIcon('siegeship', tier)); });   // também são os ícones das pesquisas da Doca
   // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
   const ICON_ERA = { corral: 3, beasthouse: 4, fold: 2, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };

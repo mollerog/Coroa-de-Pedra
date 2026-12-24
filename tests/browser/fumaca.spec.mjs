@@ -110,8 +110,8 @@ test('Debug vitrine: Tiros e pontes, atuais e antigos, repetem sem dano e sem er
     for (let i = 0; i < 120; i++) { updateGame(0.05); if (i % 3 === 0) render(); for (const f of G.effects) (f.look ? velhos : novos).add(f.kind); }
     return { novos: [...novos].sort(), velhos: [...velhos].sort(), feridos: [...G.units, ...G.buildings].filter(o => o.hp < o.maxHp).length, sobra: G.effects.length, pontes: G.tile.filter(t => t === 4).length, antigas: G.oldBridges.size };
   });
-  expect(r.novos).toEqual(['arrow', 'ball', 'dust', 'rock', 'smoke', 'tracer']);
-  expect(r.velhos).toEqual(r.novos);
+  expect(r.novos).toEqual(['arrow', 'ball', 'dust', 'flame', 'rock', 'smoke', 'tracer']);
+  expect(r.velhos).toEqual(r.novos.filter(k => k !== 'flame'));   // a chama nasceu com o desenho novo
   expect(r.feridos).toBe(0);
   expect(r.sobra).toBeLessThan(60);
   expect(r.antigas).toBeGreaterThan(10);

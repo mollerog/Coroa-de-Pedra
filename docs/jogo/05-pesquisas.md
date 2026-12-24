@@ -71,6 +71,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Velas de pano (`sails`) | Doca | IV | 200 madeira + 100 ouro | 40 | Redes de linho | Barcos de pesca 20% mais rápidos (retroativo) |
 | Galé de guerra (`wargalley`) | Doca | III | 200 comida + 150 madeira | 45 | — | Galés: vida 110 → 170, dano 8 → 11, alcance 5 → 6 (retroativo) |
 | Galeaça (`galleass`) | Doca | IV | 350 comida + 250 madeira + 100 ouro | 60 | Galé de guerra | Galés: vida 240, dano 15, alcance 7 (retroativo) |
+| Navio de fogo pesado (`heavyfire`) | Doca | IV | 250 comida + 150 madeira + 100 ouro | 50 | — | Navios de fogo: vida 170 → 240, dano 11 → 15 (retroativo) |
 | Navio-canhão (`cannonship`) | Doca | V | 400 comida + 300 madeira + 300 ouro | 70 | — | Catapultas navais: vida 150 → 220, +150 em prédio (era +90), alcance 7 → 8 (retroativo) |
 | Transporte grande (`transport2`) | Doca | IV | 250 comida + 250 madeira | 50 | — | Transportes: 10 → 20 lugares, vida 220 (retroativo) |
 | Nau de transporte (`transport3`) | Doca | V | 400 comida + 400 madeira + 150 ouro | 60 | Transporte grande | Transportes: 30 lugares, vida 320 (retroativo) |

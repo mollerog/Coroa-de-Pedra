@@ -1,9 +1,11 @@
 // =====================================================================
-// NAVIOS DE GUERRA: Galé (Doca, Era II) e navio de cerco (Era IV)
+// NAVIOS DE GUERRA: Galé (Doca, Era II), Navio de fogo (III) e navio de cerco (IV)
 //   - Galé -> Galé de guerra (III) -> Galeaça (IV): pesquisas da Doca que
 //     valem também para as que já existem. Números em GALLEY (config.js).
 //   - Catapulta naval -> Navio-canhão (V): cerco. Só mira ao alcance, prédio
 //     primeiro; sem postura, como a máquina de cerco de terra (SIEGE_SHIP).
+//   - Navio de fogo -> pesado (IV): luta de perto e só contra barco e Doca
+//     (`burns` em config.js, canHit aqui). Números em FIRE_SHIP.
 //   - Transporte (Era III): desarmado, leva tropa (transporte.js).
 //   - Só anda na água (caminho de waterPath, em pesca.js). Mira sozinha:
 //     Galé inimiga, depois Barco de pesca; tropa e prédio na margem só se
@@ -12,17 +14,21 @@
 //   - Parada ao lado da própria Doca e fora de combate, se conserta de graça.
 // Campos na unidade (vão no save sozinhos): wpath, amove, post, resume, dockTo.
 // =====================================================================
-import { DEF, GALLEY, MAP_SIZE, STANCE } from './config.js';
+import { DEF, FIRE_SHIP, GALLEY, MAP_SIZE, STANCE } from './config.js';
 import { G, tileIndex, inBounds, cityOn, shipStats } from './state.js';
 import { distanceTo } from './pathfinding.js';
 import { waterPath, waterBodies, freeWater } from './pesca.js';
 import { isTransport, updateTransport } from './transporte.js';
 import { ordered, markRetreat, faceTarget } from './movement.js';
-import { teamSees, stanceOf, isAggressive, damage, attackOf, shootArrow, shootSiege, splashAround } from './combat.js';
+import { teamSees, stanceOf, isAggressive, damage, attackOf, shootArrow, shootFlame, shootSiege, splashAround } from './combat.js';
 import { toast } from './ui.js';
 
 export const isShip = u => !!DEF[u.type].ship;
 export const isSiegeShip = u => isShip(u) && !!DEF[u.type].siege;
+// O navio pode atacar este alvo? O Navio de fogo só queima barco e Doca
+export const canHit = (u, t) => !DEF[u.type].burns || !!DEF[t.type].boat || t.type === 'dock';
+// Distância em que procura alvo sozinho, antes da folga de cada postura
+const lookOf = u => DEF[u.type].burns ? FIRE_SHIP.look : shipStats(u.team, u.type).rng;
 const labelAt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return inBounds(x, y) ? waterBodies().label[tileIndex(x, y)] : -1; };
 const wet = (x, y) => freeWater(Math.floor(x), Math.floor(y));
 const centerOf = t => t.size ? [t.x + t.size / 2, t.y + t.size / 2] : [t.x, t.y];
@@ -125,6 +131,9 @@ export function sailTo(u, x, y) {
   return true;
 }
 export function attackWithShips(ships, target) {
+  const able = ships.filter(u => canHit(u, target));
+  if (able.length < ships.length && ships[0].team === 0) toast('Navio de fogo só ataca barcos e a Doca');
+  ships = able;
   for (const u of ships) {
     if (isTransport(u)) continue;   // desarmado
     ordered(u); u.state = 'attack'; u.target = target; u.wpath = null; u.amove = null; u.dockTo = null; u.repathTimer = 0; }
@@ -152,7 +161,7 @@ export function shipTarget(u, radius) {
   const rng = shipStats(u.team, u.type).rng, mine = labelAt(u.x, u.y);
   let best = null, bestR = 9, bestD = 1e9;
   for (const o of G.units) {
-    if (o.team === u.team || o.dead || dropped(u, o)) continue;
+    if (o.team === u.team || o.dead || dropped(u, o) || !canHit(u, o)) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y), boat = DEF[o.type].boat;
     if (d > (boat ? radius : rng + 0.2) || !teamSees(u.team, o.x, o.y)) continue;
     if (boat && d > rng + 0.2 && labelAt(o.x, o.y) !== mine) continue;   // barco noutra água: não há caminho
@@ -162,7 +171,7 @@ export function shipTarget(u, radius) {
   if (best && !isSiegeShip(u)) return best;
   const unit = best; bestD = 1e9; best = null;
   for (const b of G.buildings) {
-    if (b.team === u.team || b.dead || b.walkable || ((b.wall || b.gate) && !isSiegeShip(u))) continue;
+    if (b.team === u.team || b.dead || b.walkable || !canHit(u, b) || ((b.wall || b.gate) && !isSiegeShip(u))) continue;
     const d = distanceTo(u, b);
     if (d <= rng && d < bestD && teamSees(u.team, ...nearPoint(u, b))) { best = b; bestD = d; }
   }
@@ -209,13 +218,13 @@ function shipAttack(u, dt) {
     faceTarget(u, tx, ty);
     if (u.cooldown <= 0) {
       u.cooldown = s.cd; u.attackAnim = 0.3;
-      if (isSiegeShip(u)) shootSiege(u, tx, ty, t.size); else shootArrow(u.x, u.y, tx, ty, u);
+      if (isSiegeShip(u)) shootSiege(u, tx, ty, t.size); else if (DEF[u.type].burns) shootFlame(u, tx, ty); else shootArrow(u.x, u.y, tx, ty, u);
       damage(t, attackOf(u, t), u);
       if (isSiegeShip(u)) splashAround(u, t, tx, ty, DEF[u.type].splash);
     }
     // batendo em prédio ou tropa e aparece um navio: vira para ele
     if (u.auto && !isSiegeShip(u) && !DEF[t.type].ship && u.lookAt !== undefined && G.time >= u.lookAt) {
-      const e = shipTarget(u, s.rng + 0.2);
+      const e = shipTarget(u, lookOf(u) + 0.2);
       if (e && e !== t && DEF[e.type].ship && !isTransport(e)) engageShip(u, e);
     }
     if (u.lookAt === undefined || G.time >= u.lookAt) u.lookAt = G.time + 0.5;
@@ -253,12 +262,12 @@ export function updateShip(u, dt) {
   u.thinkTimer -= dt;
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
-    const st = stanceOf(u), rng = shipStats(u.team, u.type).rng;
+    const st = stanceOf(u), rng = shipStats(u.team, u.type).rng, look = lookOf(u);
     if (u.state === 'idle' && st !== 'none') {
-      const e = shipTarget(u, st === 'hold' || isSiegeShip(u) ? rng + 0.2 : st === 'agg' ? rng + 4 : rng + 2);
+      const e = shipTarget(u, st === 'hold' || isSiegeShip(u) ? rng + 0.2 : st === 'agg' ? look + 4 : look + 2);
       if (e) engageShip(u, e);
     } else if (u.state === 'move' && (isAggressive(u) || (!isSiegeShip(u) && st !== 'none' && st !== 'hold' && !(u.noAlert > G.time)))) {
-      const e = shipTarget(u, isAggressive(u) && !isSiegeShip(u) ? rng + 2 : rng);
+      const e = shipTarget(u, isAggressive(u) && !isSiegeShip(u) ? look + 2 : look);
       if (e && (isAggressive(u) || isShip(e))) engageShip(u, e);   // em ordem comum de andar só para para outro navio de guerra
     }
     repair(u);
@@ -269,7 +278,7 @@ export function updateShip(u, dt) {
 }
 // Apanhou parada (ou marchando para lutar): revida, se o atirador for alcançável
 export function shipHit(u, source) {
-  if (isTransport(u)) return;
+  if (isTransport(u) || !canHit(u, source)) return;
   const st = stanceOf(u);
   if (st === 'none' || dropped(u, source) || source.dead) return;
   const near = distanceTo(u, source) <= reachOf(u, source);
