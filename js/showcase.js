@@ -170,7 +170,7 @@ const UNIDADES = [
   ['archer', [...pe, mira, tiro(1.4)]],
   ['skirmisher', [...pe, mira, tiro(1.6)]],
   ['ambusher', [...pe, mira, tiro(1.6), ['escondido', { hid: true }]]],
-  ['axeman', luta],
+  ['cleaver', luta],
   ['roper', [...cavalo, mira, tiro(1.8)]],
   ['crossbow', [...pe, mira, tiro(2.4)]],
   ['arquebus', [...pe, mira, tiro(2.8)]],

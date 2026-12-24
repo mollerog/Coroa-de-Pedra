@@ -184,14 +184,14 @@ test('povos: o par é do mesmo povo, muda de um mapa para outro e cada um treina
     for (const [povo, x] of [['serra', 30], ['estepe', 10]]) { const w = V.addVillage(x, 8, povo); w.owner = 0; V.trainInVillage(w); step(C.UNITS[V.troopOf(w)].time + 1); out[povo] = G.units.filter(u => u.village === w.id || u.type === V.troopOf(w)).map(u => u.type)[0]; }
     return out;
   `);
-  expect(r).toEqual({ serra: 'axeman', estepe: 'roper' });
+  expect(r).toEqual({ serra: 'cleaver', estepe: 'roper' });
 });
 
-test('Machadeiro bate mais em infantaria; o laço do Laçador deixa o alvo lento por um tempo', async ({ jogo }) => {
+test('Quebra-escudo bate mais em infantaria; o laço do Laçador deixa o alvo lento por um tempo', async ({ jogo }) => {
   await ligar(jogo); await comecar(jogo, { semente: 5 });
   const r = await cena(jogo, `
     const { C, E, M, step } = await montar();
-    const a = E.addUnit('axeman', 30, 30, 0), lanca = E.addUnit('soldier', 30, 33, 1), arco = E.addUnit('archer', 33, 30, 1);
+    const a = E.addUnit('cleaver', 30, 30, 0), lanca = E.addUnit('soldier', 30, 33, 1), arco = E.addUnit('archer', 33, 30, 1);
     const bonus = M.attackOf(a, lanca) - M.attackOf(a, arco);
     for (const u of [a, lanca, arco]) u.dead = true;
     const l = E.addUnit('roper', 10, 10, 0), alvo = E.addUnit('soldier', 10, 13, 1); alvo.stance = 'none';

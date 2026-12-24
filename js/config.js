@@ -209,8 +209,8 @@ export const UNITS = {
   // Emboscador: tropa do povo da mata, treinada só na aldeia aliada (aldeias.js). Não ocupa população (`pop: 0`);
   // `ambush`: parado junto de árvore fica escondido, e o 1º tiro de lá vem com `pounce` de dano a mais
   ambusher: { name: 'Emboscador', short: 'Embosc.', hp: 40, spd: 1.5, dmg: 4, rng: 5, cd: 1.6, cost: { food: 40, wood: 40 }, time: 30, age: 2, pop: 0, ambush: true, pounce: 6, strong: 'Escondido parado junto de árvore: o 1º tiro de lá tira 6 a mais' },
-  // Machadeiro (povo da serra): machado de duas mãos, o corpo a corpo que vence infantaria
-  axeman:   { name: 'Machadeiro', short: 'Machad.', hp: 75, spd: 1.35, dmg: 7, rng: 1, cd: 1.3, cost: { food: 60, wood: 30 }, time: 30, age: 2, pop: 0,
+  // Quebra-escudo (povo da serra): machado de duas mãos, o corpo a corpo que vence infantaria
+  cleaver:   { name: 'Quebra-escudo', short: 'Q.-escudo', hp: 75, spd: 1.35, dmg: 7, rng: 1, cd: 1.3, cost: { food: 60, wood: 30 }, time: 30, age: 2, pop: 0,
               melee: true, bonus: { soldier: 7, swordsman: 7 }, strong: 'Forte contra Lanceiro e Espadachim · fraco contra cavalaria' },
   // Laçador (povo da estepe): montado; `slow` = quem é laçado anda a `mul` da velocidade por `time` s
   roper:    { name: 'Laçador', hp: 70, spd: 2.3, dmg: 3, rng: 4, cd: 1.8, cost: { food: 70, wood: 40 }, time: 35, age: 2, pop: 0,
@@ -343,7 +343,7 @@ export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20, look:
 // Quem o Sacerdote converte sozinho (u.convClass; sem ela = Livre). types: null = qualquer um, menos aldeão
 export const CONVERT_CLASSES = {
   free:     { name: 'Livre',     icon: 'priest',   types: null, tip: 'a unidade mais cara por perto, nunca aldeão' },
-  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden', 'axeman', 'ex_raider', 'ex_sneak', 'ex_brute', 'ex_deserter'], tip: 'só Lanceiro, Espadachim, Templário, Guarda, Machadeiro e bandido recrutado que luta de perto' },
+  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden', 'cleaver', 'ex_raider', 'ex_sneak', 'ex_brute', 'ex_deserter'], tip: 'só Lanceiro, Espadachim, Templário, Guarda, Quebra-escudo e bandido recrutado que luta de perto' },
   ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'ambusher', 'skirmisher', 'crossbow', 'arquebus', 'ex_woodsman', 'ex_masked'], tip: 'só Arqueiro, Emboscador, Escaramuçador, Besteiro, Arcabuzeiro, Mateiro e Mascarado' },
   cavalry:  { name: 'Cavalaria', icon: 'cavalry',  types: ['cavalry', 'horsearcher', 'lancer', 'roper', 'warcamel'], tip: 'só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Laçador e Camelo de guerra' },
   siege:    { name: 'Cerco',     icon: 'catapult', types: ['ram', 'catapult', 'bombard'], tip: 'só Aríete, Catapulta e Bombarda' },
@@ -670,7 +670,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, skirmisher: 8, ambusher: 8, axeman: 6.5, roper: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, ex_raider: 6.5, ex_sneak: 6.5, ex_woodsman: 8, ex_brute: 6.5, ex_deserter: 6.5, ex_masked: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, skirmisher: 8, ambusher: 8, cleaver: 6.5, roper: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, ex_raider: 6.5, ex_sneak: 6.5, ex_woodsman: 8, ex_brute: 6.5, ex_deserter: 6.5, ex_masked: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 // Construções com mais de um desenho, em rodízio por time (`b.model`; só visual)
 export const MODELS = { house: 3, farm: 3, store: 2, mill: 2 };
@@ -906,7 +906,7 @@ export const VILLAGE = {
   take: { radius: 6, foes: 5, time: 30 },
   types: {
     mata: { name: 'Aldeia da mata', troop: 'ambusher' },
-    serra: { name: 'Aldeia da serra', troop: 'axeman' },
+    serra: { name: 'Aldeia da serra', troop: 'cleaver' },
     estepe: { name: 'Aldeia da estepe', troop: 'roper' },
   },
 };

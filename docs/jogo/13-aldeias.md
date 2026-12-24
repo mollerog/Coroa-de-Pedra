@@ -17,7 +17,7 @@ Povos com casa e tropa próprias, com quem dá para fazer aliança. Liga/desliga
 | Povo | Tropa | Custo e treino | Vida, dano, alcance | O que faz |
 |---|---|---|---|---|
 | Mata | Emboscador | 40 comida + 40 madeira, 30 s | 40, 4, 5 | parado junto de árvore fica escondido; o 1º tiro de lá tira 6 a mais |
-| Serra | Machadeiro | 60 comida + 30 madeira, 30 s | 75, 7, corpo a corpo | +7 contra Lanceiro e Espadachim |
+| Serra | Quebra-escudo | 60 comida + 30 madeira, 30 s | 75, 7, corpo a corpo | +7 contra Lanceiro e Espadachim |
 | Estepe | Laçador (montado) | 70 comida + 40 madeira, 35 s | 70, 3, 4 | o alvo anda a 60% por 3 s |
 
 - O Emboscador é revelado por quem chega a 2 casas; atirar ou apanhar o revela por 4 s.
@@ -35,4 +35,4 @@ Povos com casa e tropa próprias, com quem dá para fazer aliança. Liga/desliga
 | Normal | faz aliança com a do lado dela, treina e defende |
 | Difícil | disputa todas e tenta tomar a sua; só destrói uma que já foi dela |
 
-Números em `VILLAGE` e `UNITS.ambusher`, `axeman`, `roper` (`js/config.js`). Código: `js/aldeias.js`, `js/ia-aldeias.js`, `js/render/village-art.js`.
+Números em `VILLAGE` e `UNITS.ambusher`, `cleaver`, `roper` (`js/config.js`). Código: `js/aldeias.js`, `js/ia-aldeias.js`, `js/render/village-art.js`.

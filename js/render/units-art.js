@@ -449,7 +449,7 @@ function drawAmbusher(u, color, era) {
   });
 }
 
-// ---------- Machadeiro (povo da serra) ----------
+// ---------- Quebra-escudo (povo da serra) ----------
 // Machado grande de duas mãos, barba ruiva comprida, manto de pele cinza; a cor do time fica na túnica.
 // O machado é desenhado depois dos dois braços (só as mãos por cima do cabo): a lâmina nunca some atrás do corpo.
 function axe() {
@@ -457,7 +457,7 @@ function axe() {
   part('M.4-13.4C3-16.4 6.6-15.6 8.2-13C7-11 7-8.6 8.4-6.4C5.4-6 2.6-7.8 .4-9.4Z', STEEL, () => { line('M8-13C6.8-11 6.8-8.6 8.2-6.6', EDGE, 1.1); ellipse(2, -11, 1.4, 3, STEEL_DK); });
   part('M-.4-12.8L-3.2-11.4L-.4-10Z', STEEL_DK, null, 0.8);
 }
-function drawAxeman(u, color, era) {
+function drawCleaver(u, color, era) {
   const g = stride(u), b = blow(u), lunge = Math.max(0, b.v) * 2.2, sleeve = era >= 4 ? MAIL : SKIN;
   if (!u.walking && b.v) { g.f = [1.6 + lunge, 0]; g.n = [-1.4 - Math.abs(b.v) * 1.4, 0]; g.y += Math.max(0, b.v) * 0.8; }
   humanLeg(true, g, tint('#5a5550', 0.7), tint(BOOT, 0.8)); humanLeg(false, g, '#5a5550', BOOT);
@@ -1078,7 +1078,7 @@ export function drawPenned(type, team, i, sx, sy) {
   ctx.restore(); G.time = now;
 }
 
-export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, ambusher: drawAmbusher, axeman: drawAxeman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, roper: drawRider, royalknight: drawRider,
+export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, ambusher: drawAmbusher, cleaver: drawCleaver, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, roper: drawRider, royalknight: drawRider,
   champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
 
@@ -1146,7 +1146,7 @@ function boxOf(f) {
   if (f.type === 'swordsman' || f.type === 'warden') return hit ? [28, 44, 28, 6] : [15, 36, 15, 6];
   if (f.type === 'archer') return [15, 36, 24, 6];
   if (f.type === 'ambusher') return [17, 36, 24, 6];
-  if (f.type === 'axeman') return hit ? [30, 48, 32, 6] : [17, 42, 22, 6];
+  if (f.type === 'cleaver') return hit ? [30, 48, 32, 6] : [17, 42, 22, 6];
   if (f.type === 'skirmisher') return hit ? [28, 40, 24, 6] : [18, 38, 18, 6];
   return f.working || hit ? [18, 38, 32, 6] : [16, 34, 15, 6];
 }
