@@ -93,7 +93,7 @@ export const MAP_TYPES = {
   // Floresta densa: mata fechada (ninguém atravessa) com clareiras ligadas por passagens estreitas. `woods` em casas:
   // raio da clareira da Base, meia largura da passagem, raio das outras clareiras; extra = chance de cada passagem além das necessárias.
   forest: { name: 'Floresta densa', hint: 'mata fechada, poucas passagens', letter: 'F', waterGrid: 9, water: 0.11, minLake: 5, forestGrid: 10, forest: 2, stray: 0,
-    woods: { base: 11, pass: 1.5, glade: 4, extra: 0.35 },
+    woods: { base: 11, pass: 1.5, glade: 4, extra: 0.35, hidden: { sizes: [[2.3, 3], [2.3, 2], [1.5, 2]], gold: 4, base: 14, gap: 12, pairs: { 48: 1, 96: 3, 192: 10 } } },
     mid: [['gold', 24, 23, 6], ['gold', 10, 37, 5], ['berry', 20, 27, 5]], midExtra: [['gold', 37, 10, 5], ['berry', 27, 20, 5]] },
   // MAR (teste da etapa 1): água que nasce na BORDA do mapa (nunca cercada de terra: isso
   // seria lago). Cinco formas pré-definidas, todas giradas em meia volta no Justo.
@@ -397,6 +397,30 @@ function carveWoods(rnd, s, fair, W) {
   return open;
 }
 
+// Clareiras escondidas: ouro no meio da mata, sem ligação com nenhuma passagem (`wall` casas de árvore em volta, ou mais);
+// só se chega cortando. Sempre em pares girados, também no Livre. Devolve os centros de um lado.
+function hideGlades(rnd, open, H) {
+  const R = Math.ceil(H.r + H.wall) + 1, spots = [], done = [];
+  const fits = (cx, cy) => {
+    if (distToBase(cx, cy) < H.base) return false;
+    for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
+      if (Math.hypot(x - cx, y - cy) >= H.r + H.wall + 0.5) continue;
+      if (!inBounds(x, y) || open[tileIndex(x, y)] || G.tile[tileIndex(x, y)] === 1) return false;
+    }
+    return true;
+  };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(x, y) && fits(N - 1 - x, N - 1 - y)) spots.push([x, y, rnd()]);
+  spots.sort((a, b) => a[2] - b[2]);
+  for (const [x, y] of spots) {
+    if (done.length >= H.pairs[N]) break;
+    if (Math.hypot(2 * x - N + 1, 2 * y - N + 1) < H.gap || done.some(([a, b]) => Math.min(Math.hypot(a - x, b - y), Math.hypot(N - 1 - a - x, N - 1 - b - y)) < H.gap)) continue;
+    done.push([x, y]);
+  }
+  for (const [cx, cy] of done) for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++)
+    if (Math.hypot(x - cx, y - cy) <= H.r) open[tileIndex(x, y)] = open[tileIndex(N - 1 - x, N - 1 - y)] = 1;
+  return done;
+}
+
 // Código do mapa, por exemplo "P-J-482913": tamanho (P/M/G = 48/96/192),
 // terreno (J = Justo, L = Livre) e semente. O mesmo código gera o mesmo mapa
 // (na mesma versão do gerador).
@@ -673,11 +697,15 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     if (waterNoise(...src(x, y)) < T.water && distToBase(x, y) > 10) { G.tile[i] = 1; G.blocked[i] = 1; }
   }
   if (T.minLake) dropSmallLakes(T.minLake);
+  let hidden = null, hiddenRnd = null;
   const glades = T.woods ? carveWoods(rnd, s, fair, T.woods) : null;
   if (glades) {
     for (let i = 0; i < N * N; i++) if (glades[i] && G.tile[i] === 1) { G.tile[i] = 0; G.blocked[i] = 0; }
     dropSmallLakes(T.minLake);   // o que a passagem deixou de um lago cortado
     KEEPOUT = G.lane;
+    hiddenRnd = seededRandom(seed + 7919);   // sorteio à parte: o resto do mapa sai igual com ou sem elas
+    const H = T.woods.hidden;
+    for (const [r, wall] of H.sizes) if (!hidden || !hidden.length) hidden = hideGlades(hiddenRnd, glades, { ...H, r, wall });   // mata apertada: uma menor
   }
   if (T.river) carveRiver(rnd, s, fair);
   if (T.relief) { carveRelief(rnd, s, fair, src, T.relief); if (!G.rel.some(v => v >= 4)) return false; }   // sem platô com rampa: próxima semente
@@ -823,6 +851,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   }
   if (T.minGrass) fillSmallGrass(T.minGrass);   // Deserto: cada mancha de grama tem no mínimo `minGrass` casas
   if (glades) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = tileIndex(x, y); if (!glades[i] && G.tile[i] !== 1) addResource('tree', x, y); }
+  if (hidden) for (const [x, y] of hidden) placePair(hiddenRnd, 'gold', x, y, T.woods.hidden.gold);
   // Florestas + árvores soltas (no Justo, a árvore da casa espelhada vem junto)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const [sx, sy] = src(x, y);

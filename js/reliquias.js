@@ -9,6 +9,7 @@
 // A escolta dos Templários fica em escolta.js.
 // =====================================================================
 import { DEF, MAP_SIZE, RELICS, WILDLIFE } from './config.js';
+import { shutIn } from './passagem.js';
 import { G, inBounds, tileIndex, seededRandom, resourcesOf } from './state.js';
 import { findPath, distanceTo, sameLand } from './pathfinding.js';
 import { MAP_TYPES } from './map.js';
@@ -78,7 +79,7 @@ function roomy(sites, bases) {
 }
 // Dois lugares, um de cada lado (no terreno Justo, espelhados). `first` = perto da Base; raro = à mesma distância das duas
 function findPair(rnd, bases, done, rare, first, must) {
-  const N = MAP_SIZE, s = rare ? 4 : 3, fair = !G.map || G.map.fair, goods = G.resources.filter(r => NEEDED.has(r.type));
+  const N = MAP_SIZE, s = rare ? 4 : 3, fair = !G.map || G.map.fair, goods = G.resources.filter(r => NEEDED.has(r.type)), hidden = goods.filter(r => shutIn(r, 0));   // hidden: abrir mato para o baú não pode abrir a clareira escondida
   const span = Math.hypot(bases[0].x - bases[1].x, bases[0].y - bases[1].y);
   const far = (x, y, list, d) => list.every(o => Math.hypot(o.x - x, o.y - y) >= d);
   for (const T of TRIES) {
@@ -87,7 +88,7 @@ function findPair(rnd, bases, done, rare, first, must) {
       if (!clear(x, y, s, T.m, T.fell)) return false;
       const c = { x: x + s / 2, y: y + s / 2 }, own = dist(c, bases[side]), foe = dist(c, bases[1 - side]);
       if (Math.min(own, foe) < T.base || (rare ? Math.abs(own - foe) > span * T.even : own >= foe) || (first && own > T.first)) return false;
-      if (!far(x, y, done, T.gap) || !far(x, y, goods, T.goods)) return false;
+      if (!far(x, y, done, T.gap) || !far(x, y, goods, T.goods) || !far(x + s / 2, y + s / 2, hidden, 7)) return false;
       return sameLand(bases[side].unit, c) && !!findPath(bases[side].unit.x, bases[side].unit.y, { x, y, size: s }) && !!findPath(bases[1 - side].unit.x, bases[1 - side].unit.y, { x, y, size: s }) === !bases.apart;
     };
     const spaced = (...two) => !T.open || roomy([...done, ...two.map(p => ({ x: p.x, y: p.y, size: s }))], bases);
