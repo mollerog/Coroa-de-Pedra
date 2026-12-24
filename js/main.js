@@ -8,6 +8,7 @@ import { G, cam, view, app, prefs, infinite, cheat } from './state.js';
 import { initFog, updateFog } from './fog.js';
 import { updateWatch } from './vigia.js';
 import { updateMon } from './monumento.js';
+import { updateBell } from './abrigo.js';
 import { updateFish, initFish, separateBoats } from './pesca.js';
 import { initFauna, updateFauna } from './fauna.js';
 import { initIntel } from './intel.js';
@@ -122,6 +123,7 @@ function updateGame(dt) {
   if (G.freed) repathFreed();
   updateWatch(dt);
   updateMon(dt);
+  updateBell();
   updateFish(dt);
   separateBoats(dt);
   updateFauna(dt);

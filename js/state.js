@@ -135,8 +135,12 @@ export function towerUp(team, type) {
 export const fishTech = tech => cityOn(0, tech) || cityOn(1, tech);   // cardume é de todos: vale a pesquisa de quem tiver
 // Galé: nível do time (0 a 2) pelas pesquisas da Doca, e os números dele
 export const shipTier = (team, type = 'galley') => { const t = SHIPS[type].techs; for (let k = t.length; k > 0; k--) if (cityOn(team, t[k - 1])) return k; return 0; };
-// Todas as unidades vivas, também as que estão a bordo de um Transporte (fora de G.units; ver transporte.js)
-export const everyone = () => G.units.some(u => u.cargo && u.cargo.length) ? G.units.flatMap(u => u.cargo && u.cargo.length ? [u, ...u.cargo] : [u]) : G.units;
+// Todas as unidades vivas, também as que estão a bordo de um Transporte ou abrigadas numa construção (fora de G.units; ver transporte.js e abrigo.js)
+export const everyone = () => {
+  const list = G.units.some(u => u.cargo && u.cargo.length) ? G.units.flatMap(u => u.cargo && u.cargo.length ? [u, ...u.cargo] : [u]) : G.units;
+  const inside = G.buildings.filter(b => b.shelter && b.shelter.length);
+  return inside.length ? [...list, ...inside.flatMap(b => b.shelter)] : list;
+};
 export const shipStats = (team, type = 'galley') => SHIPS[type].tiers[shipTier(team, type)];
 // Tropas que evoluem: nível do time (0 a 2) pelas pesquisas e os números dele (null se o tipo não evolui)
 export const troopTier = (team, type) => { const t = TROOPS[type] ? TROOPS[type].techs : []; for (let k = t.length; k > 0; k--) if (cityOn(team, t[k - 1])) return k; return 0; };

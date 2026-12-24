@@ -116,18 +116,18 @@ export const DEBUG_SPEED = 10;   // Debug Infinity: quanto mais rápido o jogado
 // escort = Templários para o Monge, chapels = até quantas Capelas, raid = ataca Capela sua com relíquia
 export const DIFFICULTY = {
   easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, courage: 1.6, rest: 300, sendMax: 5, keepFrac: 0.4, probeSize: 2, probeAfter: 240, restless: 360, harass: 0, harassGap: 999, opportunist: 0, retreatAt: 0.7, warn: 30, scouts: 1, rescout: 150, scoutRebuy: 240, secondBarracksAt: 99, maxArmy: 8, ageGuard: 2, counter: 0, maxTech: 0, maxAge: 3, healers: 1, elite: 0, siege: 0 },
-  normal: { name: 'Normal', relics: { rare: false, margin: 1.3, keep: 3, escort: 0, chapels: 1 },  elephants: 2, gatherBonus: 0.95, maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 4, attackGrowth: 2, courage: 1.2, rest: 180, sendMax: 12, keepFrac: 0.3, probeSize: 3, probeAfter: 150, restless: 300, harass: 3, harassGap: 240, opportunist: 0.8, retreatAt: 0.6, scouts: 1, rescout: 100, scoutRebuy: 120, secondBarracksAt: 99, maxArmy: 14, ageGuard: 6, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, elite: 0, siege: 2 },
-  hard:   { name: 'Difícil', relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3 },
+  normal: { name: 'Normal', refuge: true, relics: { rare: false, margin: 1.3, keep: 3, escort: 0, chapels: 1 },  elephants: 2, gatherBonus: 0.95, maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 4, attackGrowth: 2, courage: 1.2, rest: 180, sendMax: 12, keepFrac: 0.3, probeSize: 3, probeAfter: 150, restless: 300, harass: 3, harassGap: 240, opportunist: 0.8, retreatAt: 0.6, scouts: 1, rescout: 100, scoutRebuy: 120, secondBarracksAt: 99, maxArmy: 14, ageGuard: 6, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, elite: 0, siege: 2 },
+  hard:   { name: 'Difícil', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3 },
   // Debug: evolui como o Difícil (até a Era V, exército grande), mas nunca
   // sai para atacar; só defende a própria base. Para testar o jogo.
-  debug:  { name: 'Debug',   elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, noAttack: true },
+  debug:  { name: 'Debug', refuge: true,   elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, noAttack: true },
   // Debug Infinity: igual ao Debug, e o jogador tem recursos sem fim e faz tudo 10× mais rápido
   // (era, pesquisas, treino e obras). Só para testar.
-  infinity: { name: 'Debug Infinity', elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, noAttack: true, infinite: true },
+  infinity: { name: 'Debug Infinity', refuge: true, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, noAttack: true, infinite: true },
   // Debug mestre: a IA joga como no Difícil, e o jogador escolhe ao começar quais trapaças valem (CHEATS)
-  master: { name: 'Debug mestre', relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, master: true },
+  master: { name: 'Debug mestre', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, master: true },
   // Debug IAs: só o cartão. A partida usa a dificuldade escolhida para cada lado (Azul e Vermelho)
-  spectate: { name: 'Debug IAs', relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, spectate: true },
+  spectate: { name: 'Debug IAs', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, spectate: true },
 };
 // IA na água (js/ia-naval.js; fora dos mapas de Mar só pesca e se defende): teto de Barcos de pesca, de Galés e de navios de cerco (siege) e de Transportes (só com as Bases em ilhas separadas); hunt = sai para caçar e atacar; settlers = aldeões que manda a uma ilha sem dono (js/ia-ilhas.js)
 for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boats: 2, ships: 0, transports: 1, settlers: 0 } : k === 'normal' ? { boats: 3, ships: 3, transports: 1, settlers: 4 } : { boats: 4, ships: 6, siege: 2, transports: 2, settlers: 5, hunt: true };
@@ -410,11 +410,11 @@ export const BUILDINGS = {
   watch:    { name: 'Torre de vigia', short: 'Vigia', hp: 270, size: 1, cost: { wood: 80, stone: 25 }, buildTime: 16, age: 2 },
   // Posto avançado (Era II): mini base longe da Base: recebe todos os recursos e treina Aldeão (ver OUTPOST). Não dá população.
   outpost:  { name: 'Posto avançado', short: 'Posto', hp: 600, size: 3, cost: { wood: 100, stone: 50 }, buildTime: 30, age: 2, drop: true, train: ['villager'], max: 2 },
-  // Cidadela (Era IV): lote 6×6 que nasce bloqueado; o desenho ocupa 4×4 na Era IV e o lote todo na V. Não atira.
+  // Cidadela (Era IV): lote 6×6 que nasce bloqueado; o desenho ocupa 4×4 na Era IV e o lote todo na V. Atira 1 flecha e abriga gente (SHELTER).
   // Treina as elites (ver ELITE) e pesquisa as melhorias delas.
   // Templo (Era IV, exige Capela pronta): treina o Sacerdote, que converte inimigos.
   temple:   { name: 'Templo', hp: 700, size: 3, barH: 120, cost: { wood: 200, stone: 200, gold: 100 }, buildTime: 40, train: ['priest'], age: 4, max: 2, req: ['chapel'] },
-  citadel:  { name: 'Cidadela', hp: 2000, size: 6, cost: { wood: 300, stone: 300, gold: 150 }, buildTime: 70, age: 4, max: 1, train: ['champion', 'royalknight'], req: ['barracks', 'stable'] },
+  citadel:  { name: 'Cidadela', hp: 2000, size: 6, cost: { wood: 300, stone: 300, gold: 150 }, buildTime: 70, rng: 7, dmg: 6, cd: 1.5, age: 4, max: 1, train: ['champion', 'royalknight'], req: ['barracks', 'stable'] },
   // Monumentos (Era V): 3 construções, só 1 por jogador (grupo `monument`: a fundação já conta). Cada uma dá um bônus imediato e
   // 3 melhorias pesquisadas nela (CITY_TECHS `mon_*`). Lote 6×6, não atira, não treina, não dá população. Ver MONUMENT.
   mon_abund:  { name: 'Monumento da Abundância', short: 'Abundância', hp: 3000, size: 6, cost: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, buildTime: 150, age: 5, max: 1, group: 'monument', req: ['citadel'] },
@@ -480,7 +480,7 @@ export const CITY_TECHS = {
   cart:    { name: 'Carroça', short: 'Carroça', at: 'base', icon: 'cart', age: 4, time: 45, cost: { food: 300, wood: 150 }, needs: 'wheelbarrow',
     desc: 'Mais +5 de carga (20) e aldeões mais 10% rápidos.' },
   arrowslits: { name: 'Seteiras', short: 'Seteiras', at: 'base', icon: 'arrowslits', age: 3, time: 30, cost: { wood: 100, stone: 100 },
-    desc: 'Base, Torre e Balista atiram 1 casa mais longe.' },
+    desc: 'Base, Torre, Balista e Cidadela atiram 1 casa mais longe.' },
   bowsaw:  { name: 'Serra de arco', short: 'Serra', at: 'store', icon: 'saw', age: 3, time: 35, cost: { food: 150, wood: 100 }, needs: 'axe',
     desc: 'Madeira mais 15% rápida.' },
   shaft:   { name: 'Poço escorado', short: 'Poço', at: 'store', icon: 'shaft', age: 3, time: 35, cost: { food: 200, wood: 100 }, needs: 'mining',
@@ -651,7 +651,7 @@ export const BUILD_TIPS = {
   mill: 'As Fazendas coladas nele são colhidas mais rápido.',
   sawmill: 'Vai em cima de 4 árvores em quadrado, que passam a render o triplo de madeira.',
   store: 'Recebe recursos e faz as pesquisas de coleta.',
-  outpost: 'Recebe recursos e treina Aldeão, longe da Base (mínimo 16 casas). Máximo 2.',
+  outpost: 'Recebe recursos e treina Aldeão, longe da Base (mínimo 16 casas). Abriga 10 pessoas. Máximo 2.',
   mine: 'Vai em cima de uma jazida de ouro ou pedra: rende mais e coleta mais rápido.',
   library: 'Pesquisas que aceleram as outras pesquisas e o avanço de era, e melhoram o Mercado. Máximo 1.',
   market: 'Troca comida, madeira e pedra por ouro, e o contrário. Máximo 1.',
@@ -680,7 +680,7 @@ export const BUILD_TIPS = {
   mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
   mon_guerra: 'Era V, só 1 Monumento por jogador. Tropas mais fortes e treino mais rápido; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
   mon_saber: 'Era V, só 1 Monumento por jogador. Visão maior, pesquisas rápidas e cura; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
-  citadel: 'Treina as elites: Campeão (Era IV) e Cavaleiro real (Era V), até 5 vivas de cada. Não atira. Máximo 1. Precisa de Quartel e Estábulo prontos.',
+  citadel: 'Treina as elites: Campeão (Era IV) e Cavaleiro real (Era V), até 5 vivas de cada. Atira e abriga 20 pessoas (até +4 flechas). Máximo 1. Precisa de Quartel e Estábulo prontos.',
 };
 
 // ---------------------------------------------------------------------
@@ -764,6 +764,8 @@ export const MINE = { amount: 1.5, speed: [1.25, 1.40, 1.55], more: 1.25 };
 // Posto avançado: mínimo de casas até a SUA Base (borda a borda); a Estacada (Era III) dá vida e flecha fraca
 // Biblioteca: corte no tempo das pesquisas e do avanço de era por nível (Copistas I, II); Letras de câmbio: teto do preço do Mercado
 export const LIBRARY = { cut: [0, 0.15, 0.30], exchange: { sell: 80, buy: 90 } };
+// Abrigos (js/abrigo.js): cap = lugares; a cada `per` pessoas dentro, 1 flecha a mais, até `max` (só onde a construção já atira)
+export const SHELTER = { keep: { cap: 15, per: 5, max: 3 }, camp: { cap: 15, per: 5, max: 3 }, outpost: { cap: 10, per: 5, max: 2 }, citadel: { cap: 20, per: 5, max: 4 } };
 export const OUTPOST = { minOwnBase: 16, hp: 1.4, arrow: { rng: 6, dmg: 3, cd: 1.6 } };
 export const WATCH = { sight: [14, 16, 18], cooldown: 20, group: 2, every: 0.5 };
 export const SAW = { amount: 3, speed: [1, 1.15, 1.30], more: 1.25 };
@@ -777,7 +779,7 @@ export const JOBS = {
   tamer:    { name: 'Domesticador', many: 'Domesticadores', icon: 'tamer', flag: 'tamer', sub: 'quando chamar', desc: 'vai quando você toca num elefante e manda Domesticar' },
 };
 export const RESOURCE_NAMES = { food: 'comida', wood: 'madeira', gold: 'ouro', stone: 'pedra' };
-export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando', convert: 'Convertendo', tame: 'Domesticando', enter: 'Indo ser guardado' };
+export const STATE_NAMES = { idle: 'Parado', move: 'Andando', gather: 'Coletando', build: 'Construindo', attack: 'Atacando', heal: 'Curando', convert: 'Convertendo', tame: 'Domesticando', enter: 'Indo ser guardado', shelter: 'Indo se abrigar' };
 
 // ---------------------------------------------------------------------
 // CAÇA (js/fauna.js): animais do mapa, lista própria G.fauna (kind 'a', team 2)

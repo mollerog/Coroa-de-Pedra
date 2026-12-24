@@ -104,9 +104,23 @@ mínimo 1
 
 ### Construções que atiram
 
-- Base (a partir da Era II), Torre e Balista atiram sozinhas no inimigo mais perto (a Balista prefere cerco, depois montados, depois o mais perto).
+- Base (a partir da Era II), Torre, Balista, Cidadela e Posto avançado com Estacada atiram sozinhas no inimigo mais perto (a Balista prefere cerco, depois montados, depois o mais perto).
 - Dano = dano do prédio + bônus contra o alvo + nível de Flechas de ferro − armadura do alvo (mínimo 1).
-- O alcance é medido do centro do prédio e soma **1,5** ao alcance da tabela (+1 com Seteiras).
+- O alcance é medido do centro do prédio e soma **1,5** ao alcance da tabela (Cidadela, por ser maior: 2,5) (+1 com Seteiras; no Posto também).
+
+## Recuar e abrigos (v0.118.0, `js/abrigo.js`, números em `SHELTER`)
+
+| Construção | Lugares | Flechas a mais (1 a cada 5 pessoas) |
+|---|---|---|
+| Base | 15 | até +3 (a tenda da Era I não atira: só esconde) |
+| Posto avançado | 10 | até +2 (só com a Estacada) |
+| Cidadela | 20 | até +4 (além da flecha que ela já atira vazia) |
+
+- **Recuar** (sino vermelho no alto da tela, tecla **B**): todos os aldeões do mapa vão ao abrigo com vaga mais perto, sem limite de distância. Quem não cabe, ou está em outra ilha, continua trabalhando. Quem está a bordo de um Transporte não é chamado.
+- **Perigo passou** (o mesmo botão): saem só os aldeões; cada um volta ao que fazia, com o que levava. Se o recurso acabou, procura outro igual por perto; se a obra acabou, volta à coleta de antes.
+- **Abrigar** (com unidades selecionadas, depois toque no abrigo): aldeões e tropa a pé, também Explorador, Monge e Sacerdote. Montados, animais, máquinas e barcos não entram, nem quem leva uma relíquia. A tropa sai só pelo **Soltar**, no painel da construção (que solta todos).
+- Dentro: não levam dano, não se curam e contam na população. Cada flecha a mais é igual à da construção. Um número pequeno ("7/15") aparece em cima só com gente dentro.
+- Construção derrubada ou destruída: todos saem vivos ao lado dela. Perder a Base continua sendo perder a partida.
 
 ### Quem luta sozinho
 

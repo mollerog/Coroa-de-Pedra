@@ -22,11 +22,12 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
+import { garrisonPower, hide, insideOf, release, sheltersOf } from './abrigo.js';
 import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING, BEAST, RELICS } from './config.js';
 import { isEasyPrey } from './fauna.js';
 import { angry, penCap, penCount, penFree, penOn, scares, startEnter, startTame, stopTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
 import { beastCount, heldBeast, isBeast } from './feras.js';
-import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME } from './state.js';
+import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME, everyone } from './state.js';
 import { distanceTo, findPath, landAt, sameLand } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter, teamSees } from './combat.js';
@@ -34,7 +35,7 @@ import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js'
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
 import { isMonument } from './monumento.js';
-import { updateIntel, aiKnows, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
+import { updateIntel, aiKnows, aiSees, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
 import { tileVisible } from './fog.js';
 import { colony } from './ia-ilhas.js';
 import { relics, relicPrize } from './ia-reliquias.js';
@@ -182,6 +183,10 @@ function think(team, dt) {
     if (!ai.intel.base && keep && G.time >= d.firstAttackAt) ai.intel.base = { x: keep.x + keep.size / 2, y: keep.y + keep.size / 2 };
   }
   watchRaiders(ctx);
+  if (d.refuge) refuge(ctx);
+  // Quem se abriga não recebe ordem, mas conta como aldeão (`hiding`)
+  ctx.villagers = ctx.villagers.filter(u => u.state !== 'shelter');
+  ctx.hiding = everyone().filter(u => u.team === ME && u.type === 'villager' && u.colony == null).length - ctx.villagers.length;
   const underAttack = defend(ctx);
   manageBuildings(ctx);
   ctx.wantAge = advanceAge(ctx, underAttack);
@@ -203,6 +208,22 @@ function think(team, dt) {
 // ---------------------------------------------------------------------
 // 1. DEFESA
 // ---------------------------------------------------------------------
+// ABRIGAR (Normal e Difícil): só os aldeões com tropa sua em cima, e só se a
+// tropa dele ali perto não dá conta; um Explorador sozinho não para a economia.
+// Saem quando a construção fica REFUGE.calm s sem perigo em volta.
+const REFUGE = { near: 7, watch: 10, guard: 8, power: 0.75, calm: 6 };
+function refuge({ villagers, army }) {
+  const foes = G.units.filter(o => o.team === FOE && !o.dead && !o.hid && isFighter(o) && !UNITS[o.type].siege && !UNITS[o.type].boat && aiSees(o.x, o.y));
+  const power = (list, x, y, r) => armyPower(list.filter(o => Math.hypot(o.x - x, o.y - y) < r));
+  const danger = (x, y, r) => { const p = foes.length ? power(foes, x, y, r) : 0; return p >= REFUGE.power && p > power(army, x, y, REFUGE.guard); };
+  if (foes.length) hide(villagers.filter(v => v.state !== 'shelter' && !v.boardId && danger(v.x, v.y, REFUGE.near)));
+  for (const b of sheltersOf(ME)) {
+    if (!insideOf(b).length) { delete b.calmAt; continue; }
+    if (danger(b.x + b.size / 2, b.y + b.size / 2, REFUGE.watch)) b.calmAt = 0;
+    else if (!b.calmAt) b.calmAt = G.time;
+    else if (G.time - b.calmAt >= REFUGE.calm) { release(b); delete b.calmAt; }
+  }
+}
 function defend({ d, center, buildings, homeArmy, villagers }) {
   // Debug: quem perseguiu longe demais volta (defender não é invadir)
   if (noAttack(d)) for (const u of homeArmy) {
@@ -856,12 +877,12 @@ function trainUnits(ctx, underAttack) {
 
   // Aldeões (para de treinar se estiver sendo atacado e já tiver o básico)
   const queuedVillagers = camp.queue.length;
-  if (villagers.length + queuedVillagers < d.maxVillagers && queuedVillagers < 1 && !(underAttack && villagers.length >= 4)) {
+  if (villagers.length + ctx.hiding + queuedVillagers < d.maxVillagers && queuedVillagers < 1 && !(underAttack && villagers.length >= 4)) {
     queueUnit(camp, 'villager');
   }
 
   // Exército: só depois de ter aldeões suficientes (ou se estiver sendo atacado)
-  if (villagers.length < d.armyAt && !underAttack) return;
+  if (villagers.length + ctx.hiding < d.armyAt && !underAttack) return;
   // Elefante de guerra (Era IV) e Camelo de guerra (Cercado): 1 por domesticado guardado; o limite vem de quantos ela domestica (`elephants`).
   // Vem antes do teto do exército e de juntar para a era: o domesticado já custou trabalho e não pode ficar parado no Cercado
   const pen = buildings.find(b => b.type === 'corral' && b.progress >= 1 && !b.queue.length && penCount(b));
@@ -1234,11 +1255,14 @@ function watchRaiders(ctx) {
     const kind = list[0].raidKind, size = list[0].raidSize || list.length;
     const cx = list.reduce((a, u) => a + u.x, 0) / list.length, cy = list.reduce((a, u) => a + u.y, 0) / list.length;
     const foes = G.units.filter(o => o.team === FOE && !o.dead && isFighter(o) && Math.hypot(o.x - cx, o.y - cy) < 8);
-    const ratio = armyPower(list) / Math.max(0.01, armyPower(foes));
+    // Flechas a mais pela gente abrigada ali contam como tropa sua; incursão não insiste com todo mundo escondido
+    const arrows = sheltersOf(FOE).filter(b => distanceTo({ x: cx, y: cy }, b) < 8 && aiSees(b.x + b.size / 2, b.y + b.size / 2)).reduce((s, b) => s + garrisonPower(b), 0);
+    const ratio = armyPower(list) / Math.max(0.01, armyPower(foes) + arrows);
+    const hidden = kind === 'harass' && arrows > 0 && !G.units.some(o => o.team === FOE && o.type === 'villager' && !o.dead && Math.hypot(o.x - cx, o.y - cy) < 10);
     const limit = kind === 'probe' ? 1 : kind === 'harass' ? 0.8 : d.retreatAt;
     const lost = list.length < size * (kind === 'main' ? 0.75 : 1);
     const late = kind === 'harass' && G.time > (list[0].raidUntil || 0);
-    if (((lost && foes.length && ratio < limit) || late) && !ctx.far) {   // do outro lado do mar não há para onde recuar
+    if (((lost && (foes.length || arrows) && ratio < limit) || late || hidden) && !ctx.far) {   // do outro lado do mar não há para onde recuar
       list.forEach(goHome);
       G.units.filter(h => h.team === ME && h.raider && h.raidId === id && !isFighter(h)).forEach(goHome);
     }

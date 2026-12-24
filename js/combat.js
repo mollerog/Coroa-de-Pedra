@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, AGES, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, OUTPOST, ANIMALS, CONVERT, DIFFICULTY, RELICS } from './config.js';
+import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus, relicBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -9,6 +9,7 @@ import { kill } from './entities.js';
 import { elevAt, hasRelief } from './relief.js';
 import { toast } from './ui.js';
 import { raid } from './enemy.js';
+import { defenseOf, extraArrows } from './abrigo.js';
 import { animalHurt, afterKill } from './fauna.js';
 import { nearestGuard } from './reliquias.js';
 import { startGather } from './units.js';
@@ -387,19 +388,27 @@ function heavyTarget(pos, team, radius) {
 
 // Construções com defesa (castelo, fortaleza) atiram sozinhas
 export function updateBuildingDefense(b, dt) {
-  // A Base atira conforme a era (a tenda da Era I não atira)
-  const d = DEF[b.type].base ? AGES[(G.age ? G.age[b.team] : 1) - 1].base : b.type === 'outpost' ? (cityOn(b.team, 'stockade') ? OUTPOST.arrow : {}) : DEF[b.type];
+  const d = defenseOf(b);   // Base conforme a era, Posto só com a Estacada
   if (!d.rng) return;
   b.cooldown -= dt;
   if (b.cooldown > 0) return;
   const center = { x: b.x + b.size / 2, y: b.y + b.size / 2 };
-  const r = d.rng + (cityOn(b.team, 'arrowslits') ? 1 : 0) + 1.5;   // Seteiras: +1
+  const r = d.rng + (cityOn(b.team, 'arrowslits') ? 1 : 0) + Math.max(1.5, b.size / 2 - 0.5);   // Seteiras: +1
   // Torre, Balista e Base só atiram no que o dono vê agora (decisão de 14/12)
-  const e = (d.heavy ? heavyTarget(center, b.team, r) : nearestEnemy(center, b.team, r, true)) || nearestWild(center, b.team, r);
+  const pick = () => (d.heavy ? heavyTarget(center, b.team, r) : nearestEnemy(center, b.team, r, true)) || nearestWild(center, b.team, r);
+  let e = pick();
   if (!e) return;
   const up = towerUp(b.team, b.type);   // melhorias próprias da Torre/Balista (null nos outros)
   b.cooldown = up ? up.cd : d.cd;
-  shootArrow(center.x, center.y, e.x, e.y, b);
+  // Uma flecha, mais uma a cada 5 abrigados (extraArrows); se o alvo cai, a seguinte vai em outro
+  for (let i = 0, n = extraArrows(b); i <= n; i++) {
+    if (i && e.dead && !(e = pick())) break;
+    const side = i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.35 : 0;   // só desenho: saem lado a lado
+    shootArrow(center.x + side, center.y - side, e.x + side * 0.3, e.y - side * 0.3, b);
+    hitFrom(b, e, d, up);
+  }
+}
+function hitFrom(b, e, d, up) {
   const bonus = d.bonus ? d.bonus[e.type] || (DEF[e.type].mounted && d.bonus.cavalry) || 0 : 0;   // bônus contra Cavaleiro vale para todo montado (como em attackOf)
   damage(e, Math.max(1, d.dmg + (up ? up.dmg : 0) + bonus + G.tech[b.team].ranged - Math.max(0, armorOf(e) - (up ? up.pierce : 0))), b);
 }

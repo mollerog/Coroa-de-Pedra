@@ -23,8 +23,9 @@ import { minimap, minimapJump } from './render/minimap.js';
 import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt, attackMoveAt } from './commands.js';
 import { placeBuilding, placeWall, isLine, canRotate, rotateWall } from './buildings.js';
-import { refreshActions, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, cycleFormation, cycleStance, setConvClass, toggleExplore, vmgrOpen, closeVillagerPanel, toast } from './ui.js';
+import { refreshActions, toggleBell, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, cycleFormation, cycleStance, setConvClass, toggleExplore, vmgrOpen, closeVillagerPanel, toast } from './ui.js';
 import { sfx } from './audio.js';
+import { shelterCap, shelterOrder } from './abrigo.js';
 
 export const keysDown = new Set();
 
@@ -79,9 +80,9 @@ export function setupInput() {
     if (e.key === 'Escape' && G) {
       // Qualquer modo (construir, muralha, reunião, grupo, atacar movendo)
       // sai de uma vez, antes de fechar painel ou desselecionar
-      const mode = G.placing || G.lineStart || G.groupMode || G.jobMode || G.rallyMode || G.attackMove || G.wildAttack;
+      const mode = G.placing || G.lineStart || G.groupMode || G.jobMode || G.rallyMode || G.attackMove || G.wildAttack || G.shelterPick;
       if (app.paused) resumeGame();
-      else if (mode) { G.placing = null; G.lineStart = null; G.placeAt = false; G.groupMode = false; G.jobMode = false; G.rallyMode = false; G.attackMove = false; G.wildAttack = false; toast(null); }
+      else if (mode) { G.placing = null; G.lineStart = null; G.placeAt = false; G.groupMode = false; G.jobMode = false; G.rallyMode = false; G.attackMove = false; G.wildAttack = false; G.shelterPick = false; toast(null); }
       else if (vmgrOpen()) closeVillagerPanel();
       else if (G.selection.length) G.selection = [];
       else showPauseMenu();
@@ -98,6 +99,7 @@ export function setupInput() {
     if ((e.key === '+' || e.key === '=') && app.running && !app.paused) cycleSpeed(1);
     if ((e.key === '-' || e.key === '_') && app.running && !app.paused) cycleSpeed(-1);
     if (k === 'p' && app.running) { if (app.paused) resumeGame(); else showPauseMenu(); }
+    if (k === 'b' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) toggleBell();   // Recuar
     if (k === 'h' && app.running && !app.paused) goHome(true);
     if (k === 'r' && app.running && !app.paused && canRotate(G.placing) && !e.ctrlKey && !e.metaKey) { rotateWall(); refreshActions(); }
     if (k === 'c' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) selectBuilder();   // construtores
@@ -201,6 +203,15 @@ function onUp(e) {
   if (G.attackMove) {
     G.attackMove = false;
     if (d.button !== 2) attackMoveAt(x, y);
+    refreshActions(); updateUI();
+    return;
+  }
+  // Abrigar: o próximo toque escolhe a Base, o Posto ou a Cidadela (fora deles, cancela)
+  if (G.shelterPick) {
+    G.shelterPick = false;
+    const b = d.button !== 2 && objectAtScreen(x, y);
+    if (b && b.team === 0 && b.progress >= 1 && shelterCap(b)) { if (shelterOrder(G.selection.filter(u => u.kind === 'u' && u.team === 0), b)) sfx('order'); }
+    else toast('Abrigar cancelado');
     refreshActions(); updateUI();
     return;
   }

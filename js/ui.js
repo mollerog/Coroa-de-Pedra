@@ -4,7 +4,7 @@
 // =====================================================================
 import { DEF, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
-import { G, app, prefs, cam, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
+import { G, app, prefs, cam, everyone, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
 import { initFog, fogView, fogOn, canSee } from './fog.js';
 import { setExplore } from './explorar.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
@@ -17,6 +17,7 @@ import { kill } from './entities.js';
 import { adviceOf, spawnDebug } from './fauna.js';
 import { collectRelic, guardsOf, lookOf, toChapel } from './reliquias.js';
 import { endTrip, escortsOf, freeEscorts } from './escolta.js';
+import { allClear, bellOn, canShelter, defenseOf, extraArrows, insideOf, release, ring, shelterCap } from './abrigo.js';
 import { beastCount, inThe, isBeast, toThe } from './feras.js';
 import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
 import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
@@ -147,6 +148,10 @@ function currentActions() {
   if (G.attackMove) return [
     { id: 'hint', icon: 'attack', label: isTouch() ? 'Toque no destino' : 'Clique no destino', sub: 'o exército luta no caminho', inert: true },
     { id: 'cancelamove', icon: 'cancel', label: 'Cancelar', sub: 'ataque' }];
+  if (G.shelterPick && !G.selection.some(e => e.kind === 'u' && e.team === 0)) G.shelterPick = false;
+  if (G.shelterPick) return [
+    { id: 'hint', icon: 'bell', label: isTouch() ? 'Toque no abrigo' : 'Clique no abrigo', sub: 'Base, Posto ou Cidadela', inert: true },
+    { id: 'cancelshelter', icon: 'cancel', label: 'Cancelar', sub: 'abrigar' }];
   return mainActions();
 }
 
@@ -303,7 +308,8 @@ function mainActions() {
       list.push(demolishTile(b));
       return list;
     }
-    const list = readyActions(b, fix);
+    const list = readyActions(b, fix), n = insideOf(b).length;
+    if (n) list.unshift({ id: 'freeall', icon: 'bell', tile: true, cls: 'main', label: 'Soltar', sub: `${n} dentro`, title: 'Todos saem; os aldeões voltam ao que faziam' });
     if (!DEF[b.type].base) list.push(demolishTile(b));
     return list;
   }
@@ -339,6 +345,7 @@ function mainActions() {
     else list.push({ id: 'relicgo', icon: 'relic', tile: true, cls: 'main relic', label: 'Coletar relíquia', sub: n ? `${Math.min(n, RELICS.escort.max)} na escolta` : 'sem escolta', title: 'Chama os Templários livres (até 12) e vai ao baú conhecido mais perto. Eles o seguem e lutam; mova só o Monge. Toque em outro baú para trocar' });
     if (monk.trip && escortsOf(monk).length) list.push({ id: 'relicend', icon: 'escort', tile: true, label: 'Liberar', sub: 'a escolta', title: 'Os Templários voltam para onde estavam' });
   }
+  if (!G.tutorial && units.some(canShelter)) list.push({ id: 'shelter', icon: 'bell', tile: true, label: 'Abrigar', sub: 'entrar', title: 'Abrigar: depois toque na Base, no Posto avançado ou na Cidadela. Ficam lá dentro, a salvo, até você soltar. A cada 5 pessoas, 1 flecha a mais' });
   const loaded = units.filter(u => isTransport(u) && loadOf(u));
   if (loaded.length) list.push({ id: 'unload', icon: 'transport', tile: true, cls: 'main', label: 'Descer', sub: loaded.length > 1 ? `${loaded.length} navios` : `${loadOf(loaded[0])} a bordo`, title: 'Encosta na margem mais perto e todos descem. Para escolher o lugar, toque em terra.' });
   const stancers = units.filter(canStance);
@@ -470,6 +477,9 @@ function onActionClick(e) {
       if (m) action === 'relicgo' ? collectRelic(m) : action === 'relicstore' ? toChapel(m) : endTrip(m, true);
       break;
     }
+    case 'shelter': G.shelterPick = true; break;
+    case 'cancelshelter': G.shelterPick = false; break;
+    case 'freeall': release(G.selection[0]); break;
     case 'tame': callTamer(G.selection[0]); break;
     case 'tamemode': G.wildAttack = false; break;
     case 'wildattack': G.wildAttack = !G.wildAttack; break;
@@ -654,6 +664,11 @@ function singleSelectionHtml(e) {
     return `${head}<small>${e.type === 'villager' && e.team === 0 && jobOf(e) !== 'gatherer' ? JOBS[jobOf(e)].name + ' · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }
   if (e.progress < 1) return `${head}<small>em construção ${Math.floor(e.progress * 100)}%</small>`;
+  if (shelterCap(e) && !e.team && insideOf(e).length) {   // quem está abrigado e o que isso soma
+    const by = {}; for (const u of insideOf(e)) by[u.type] = (by[u.type] || 0) + 1;
+    const x = defenseOf(e).rng ? extraArrows(e) : 0;
+    return `${head}<small>${insideOf(e).length} de ${shelterCap(e)} lugares: ${Object.entries(by).map(([t, k]) => `${k} ${(k > 1 ? nowPlural(t) : nowName(t)).toLowerCase()}`).join(', ')}${x ? ` · +${x} flecha${x > 1 ? 's' : ''}` : ''}</small>`;
+  }
   if (e.type === 'mine') {
     const r = oreOf(e), n = r ? G.units.filter(u => u.state === 'gather' && u.target === r).length : 0;
     const what = RESOURCE_NAMES[e.ore || 'gold'];
@@ -784,10 +799,10 @@ export function controlGroup(n, assign) {
     refreshActions(); updateUI();
     return;
   }
-  const list = (G.groups[n] || []).filter(e => !e.dead);
+  const list = (G.groups[n] || []).filter(e => !e.dead || everyone().includes(e));
   G.groups[n] = list;
   if (!list.length) { toast(isTouch() ? `Grupo ${n} vazio: selecione unidades e toque em Grupo` : `Grupo ${n} vazio (crie com Shift+${n})`); return; }
-  G.selection = [...list]; G.placing = null; G.attackMove = false;
+  G.selection = list.filter(e => !e.dead); G.placing = null; G.attackMove = false;
   const now = performance.now();
   if (lastGroupKey.n === n && now - lastGroupKey.t < 400) {
     const cx = list.reduce((s, e) => s + e.x + (e.size || 0) / 2, 0) / list.length;
@@ -936,6 +951,15 @@ export function updateUI() {
   $('btnHome').title = keepIdle ? 'A base está parada: treine aldeões! (H)' : 'Ir até a base e selecioná-la (H)';
   // Ícone do botão Base acompanha a era
   if ($('btnHome').dataset.era !== String(ageOf(0))) { $('btnHome').dataset.era = ageOf(0); $('btnHome').querySelector('img')?.replaceWith(document.createRange().createContextualFragment(icon('keep'))); }
+  const bell = bellOn(0);
+  $('btnBell').hidden = !!G.tutorial;
+  $('btnBell').classList.toggle('on', bell);
+  $('btnBell').classList.toggle('call', !bell && !!G.alertAt && !G.alertAt.watch && G.time - G.alertAt.time < ALERT_SECONDS);
+  const bellText = bell ? 'Perigo passou' : 'Recuar', bellSpan = $('btnBell').querySelector('span');
+  if (bellSpan && bellSpan.textContent !== bellText) {
+    bellSpan.textContent = bellText;
+    $('btnBell').title = bell ? 'Perigo passou: os aldeões saem e voltam ao que faziam (B)' : 'Recuar: todos os aldeões vão para a Base, o Posto avançado e a Cidadela (B)';
+  }
   $('btnAlert').hidden = !(G.alertAt && G.time - G.alertAt.time < ALERT_SECONDS);
   $('btnSelect').classList.toggle('on', app.selectMode);
   $('btnClear').hidden = !G.selection.length;
@@ -986,6 +1010,7 @@ export function decorateStatic() {
   put('btnIdle', 'villager', 'Aldeões <small id="idleCount">0</small>');
   put('btnArmy', 'soldier', 'Exército');
   put('btnHome', 'keep', 'Base');
+  put('btnBell', 'bell', 'Recuar');
   put('btnSelect', 'area', 'Área');
   put('btnAlert', 'attack', 'Ir até o ataque');
   put('btnPop', 'house', 'Pop. cheia');
@@ -1005,6 +1030,11 @@ export function decorateStatic() {
 // ---------- botões rápidos ----------
 // Centraliza a câmera no castelo. Com select = true, também seleciona
 // o castelo (para treinar aldeões rápido).
+export function toggleBell() {
+  if (G.spectate || G.tutorial || G.over) return;
+  bellOn(0) ? allClear(0) : ring(0);
+  refreshActions(); updateUI();
+}
 export function toggleExplore() {
   const scouts = G.selection.filter(u => u.kind === 'u' && u.team === 0 && u.type === 'scout');
   if (!scouts.length) return;
@@ -1132,6 +1162,7 @@ function setupQuickButtons() {
     G.selection = army; refreshActions(); updateUI();
   };
   $('btnHome').onclick = () => goHome(true);
+  $('btnBell').onclick = toggleBell;
   $('btnAlert').onclick = () => { if (G.alertAt) centerOn(G.alertAt.x, G.alertAt.y); };
   $('btnPop').onclick = popFullShortcut;
   $('btnSelect').onclick = () => {
@@ -1197,6 +1228,8 @@ const CONTROLS_HTML = `
   <li>Obra prioritária: toque na fundação e use Prioridade</li>
   <li>Prédio danificado: toque nele e use Consertar, ou selecione aldeões e toque no prédio</li>
   <li>Muralha: toque onde começa, toque onde termina e confirme (Girar muda a direção de uma peça solta ou do portão)</li>
+  <li>Recuar (sino, no alto; tecla B): todos os aldeões se escondem na Base (15), no Posto avançado (10) e na Cidadela (20). Toque de novo e eles voltam ao trabalho</li>
+  <li>Abrigar (com unidades a pé selecionadas): toque no abrigo; a cada 5 pessoas dentro, 1 flecha a mais. Soltar fica no painel da construção</li>
   <li>Bandeira (com prédio selecionado): ponto de reunião das unidades novas</li>
   <li>Grupos: selecione unidades, toque em Grupo e escolha a vaga · os atalhos ficam no alto da tela (dois toques: vai até o grupo)</li>
   <li>Arraste um dedo para mover a câmera; use pinça para zoom</li></ul>`;

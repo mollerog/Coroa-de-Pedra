@@ -52,6 +52,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Treina **Aldeão** e **Explorador**, recebe recursos, dá 5 de população.
 - Avança de era e faz as pesquisas da cidade marcadas "Base" (Carrinho de mão, Carroça, Seteiras, Muralhas de pedra). Enquanto isso, não treina.
 - Muda de nome, vida e flechas a cada era (tabela em [04-eras.md](04-eras.md)): Acampamento (não atira) → Vila → Cidade → Fortaleza → Castelo.
+- Abriga 15 pessoas: até +3 flechas (ver Recuar e abrigos em [01-mecanicas.md](01-mecanicas.md)).
 - Ao subir de era, ganha a vida máxima nova; o dano já levado continua.
 
 ### Casa
@@ -88,6 +89,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - **Recebe todos os recursos** (como Base e Depósito) e **treina só Aldeão** (mesmo custo e tempo da Base, fila de 5). Não treina tropa, não cura, não avisa de inimigo e não tem as pesquisas de economia (essas ficam no Depósito, que continua existindo).
 - Regras de colocação: as de sempre (casa explorada; 8 casas da Base inimiga) e **no mínimo 16 casas da sua própria Base** (borda a borda; `OUTPOST.minOwnBase`). **Máximo 2** por jogador.
 - Pesquisa **Estacada** (Era III, 120 madeira + 60 pedra, 30 s): +40% de vida (também nos já construídos) e passa a atirar flechas fracas (alcance 6, dano 3, a cada 1,6 s), só no que o dono vê. A Cantaria não afeta o Posto.
+- Abriga 10 pessoas; com a Estacada, até +2 flechas.
 - A IA **não** constrói; ela pode destruí-lo como qualquer prédio. Mini dica `outpost` quando um aldeão carregado está a mais de 18 casas de qualquer entrega.
 
 ### Serraria
@@ -176,7 +178,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Era IV, exige a **Capela pronta**, no máximo 2. Treina o **Sacerdote** (converte inimigos). Não cura sozinho. Pesquisas: Fervor e Devoção (Era IV), Devoção II (Era V). Até 8 casas dele (e da Capela), converter uma unidade sua leva o dobro do tempo. A IA só constrói no Difícil e nos modos de teste.
 
 ### Cidadela
-- Era IV, máximo 1 por jogador. **Pré-requisito:** Quartel e Estábulo prontos (obra não conta; se faltar um, o botão diz qual). Lote **6×6** que nasce inteiro e bloqueado (como o terreno 4×4 da Base). O desenho ocupa o 4×4 do meio na Era IV (muro, 2 torres e menagem, com andaime e blocos no anel) e passa a ocupar o 6×6 todo na Era V, sozinho e sem custo (4 torres de canto, portaria e menagem de dois andares). Não atira nem dá população. A Cantaria reforça a vida dela como a das muralhas.
+- Era IV, máximo 1 por jogador. **Pré-requisito:** Quartel e Estábulo prontos (obra não conta; se faltar um, o botão diz qual). Lote **6×6** que nasce inteiro e bloqueado (como o terreno 4×4 da Base). O desenho ocupa o 4×4 do meio na Era IV (muro, 2 torres e menagem, com andaime e blocos no anel) e passa a ocupar o 6×6 todo na Era V, sozinho e sem custo (4 torres de canto, portaria e menagem de dois andares). Atira 1 flecha (alcance 7, dano 6, a cada 1,5 s), abriga 20 pessoas (até +4 flechas, ver [01-mecanicas.md](01-mecanicas.md)) e não dá população. A Cantaria reforça a vida dela como a das muralhas.
 - Treina as **elites**: **Campeão** (Era IV) e **Cavaleiro real** (Era V), no máximo 5 vivas de cada por time (a fila conta). Pesquisas: Couraça de elite (Era IV) e Lâminas de elite (Era V).
 - Nome: "Cidadela" para não confundir com a Base da Era IV, que se chama Fortaleza.
 

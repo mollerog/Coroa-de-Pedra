@@ -25,8 +25,8 @@ const mine = () => G.buildings.filter(b => b.team === 0 && !b.dead);
 // prio: menor = passa na frente; valid: a situação ainda vale (senão a dica some da fila sem aparecer)
 const base = { v: 1, taught: false, prio: 3, valid: () => true };
 const HINTS = {
-  attack: { ...base, prio: 0, taught: true, valid: () => G.alertAt && !G.alertAt.watch && G.time - G.alertAt.time < 10,
-    text: () => 'Você está sendo atacado! O botão vermelho "⚔ Ir até o ataque" (no alto) leva a câmera até lá; selecione o Exército e mande atacar.' },
+  attack: { ...base, v: 2, prio: 0, taught: true, valid: () => G.alertAt && !G.alertAt.watch && G.time - G.alertAt.time < 10,
+    text: () => 'Você está sendo atacado! O botão vermelho "⚔ Ir até o ataque" (no alto) leva a câmera até lá; selecione o Exército e mande atacar. O botão Recuar (sino) esconde todos os aldeões; toque de novo quando o perigo passar.' },
   short: { ...base, prio: 1, text: () => 'Falta recurso. Ponha mais aldeões coletando o que falta (veja os números no alto da tela).' },
   noresource: { ...base, prio: 1, text: () => 'Aldeões parados porque o recurso acabou. Mande-os para outro (frutas, árvores ou jazida) ou construa Fazendas: comida sem fim.' },
   popfull: { ...base, prio: 1, taught: true, valid: () => popUsed() >= popCap() && popCap() < MAX_POP,

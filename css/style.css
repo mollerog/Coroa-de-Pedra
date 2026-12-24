@@ -78,6 +78,10 @@ html, body {
 @media (pointer: coarse) { .touch-only { display: flex !important; } }
 #btnSelect.on { background: var(--gold); color: #1a1a1a; border-color: var(--gold); }
 #quick button.alert { background: #a3261b; border-color: #ff7a6a; animation: pulse 1s infinite; }
+/* Recuar: vermelho, sempre à mão; pisca quando você está sendo atacado; aberto = chapa de ouro (Perigo passou) */
+#quick button.bell { background: #a3261b; border-color: #ff7a6a; }
+#quick button.bell.call { animation: pulse 1s infinite; }
+#quick button.bell.on { background: var(--gold); color: #1a1a1a; text-shadow: none; border-color: var(--gold); }
 #quick button.pop { background: #7a5212; border-color: var(--gold); }
 #btnIdle.idle small { color: var(--gold); font-weight: 800; }
 #btnIdle.on { border-color: var(--gold); }

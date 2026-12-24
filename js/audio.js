@@ -76,6 +76,8 @@ const SOUNDS = {
   boom:   t => { noise(t, 0.5, 0.6, 500, 0.7, 'lowpass'); tone(t, 80, 35, 0.45, 0.35); },
   roar:   t => { tone(t, 120, 62, 0.75, 0.26, 'sawtooth'); noise(t, 0.8, 0.4, 260, 0.8, 'lowpass'); },   // Leão de guerra
   shot:   t => { noise(t, 0.16, 0.45, 2200, 1.2); tone(t, 180, 60, 0.08, 0.12, 'square'); },
+  // Sino de recuar: três badaladas
+  bell:   t => { for (let i = 0; i < 3; i++) { tone(t + i * 0.32, 660, 655, 0.7, 0.16); tone(t + i * 0.32, 1580, 1570, 0.4, 0.06); tone(t + i * 0.32, 2790, 2770, 0.2, 0.03); } },
   // Corneta de alerta: duas notas graves
   alert:  t => { tone(t, 196, 196, 0.35, 0.18, 'sawtooth'); tone(t + 0.38, 147, 147, 0.5, 0.18, 'sawtooth'); },
   age:    t => { [392, 494, 587, 784].forEach((f, i) => tone(t + i * 0.14, f, f, 0.35, 0.13, 'triangle')); },

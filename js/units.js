@@ -23,6 +23,7 @@ import { updateEscort } from './escolta.js';
 import { updateConvert, priestThink, priestFlees, battleNear } from './conversao.js';
 import { updateShip } from './navio.js';
 import { updateTame, updateEnter } from './domesticar.js';
+import { updateShelter } from './abrigo.js';
 import { updateRoar, updateStalk } from './feras.js';
 
 const WORK_RANGE = 0.9;   // distância para coletar/construir/entregar
@@ -38,6 +39,8 @@ export function updateUnit(u, dt) {
   if (u.type === 'fishboat') { updateBoat(u, dt); return; }   // barco: só anda na água (pesca.js)
   if (DEF[u.type].ship) { updateShip(u, dt); return; }        // Galé (navio.js)
   if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
+
+  if (u.state === 'shelter') { updateShelter(u, dt); return; }   // indo se abrigar: não para por nada
 
   // A cada 0,5 s, unidades militares paradas procuram inimigos por perto;
   // as que marcham para lutar também olham em volta

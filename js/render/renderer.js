@@ -12,6 +12,7 @@ import { drawBandit } from './bandits-art.js';
 import { drawCampArt, drawDenArt, drawRelic } from './relic-art.js';
 import { convertTime } from '../conversao.js';
 import { tameTime } from '../domesticar.js';
+import { insideOf, shelterCap } from '../abrigo.js';
 import { fogOn, canSee, memories, tileVisible } from '../fog.js';
 import { WALL_AXES, WALL_STEP, linksAt, G, cam, view, tileIndex, inBounds, canAfford } from '../state.js';
 import { worldToScreen } from '../camera.js';
@@ -91,6 +92,7 @@ export function render() {
   drawOpening();
   drawShowcaseLabels();
   drawHealthBars(list);
+  drawInside(list);
   drawSelectionBox();
   clearLift();
 }
@@ -493,6 +495,26 @@ function drawHealthBars(list) {
       }
     }
   }
+  clearLift();
+}
+
+// Gente abrigada (só as suas; no Debug IAs, dos dois): "3/15" pequeno, no chão, na ponta da direita do lote (na da frente cobria quem sai), só com alguém dentro
+const FAR_COUNT = 0.45;   // mais longe que isso o número não dá para ler
+function drawInside(list) {
+  const z = cam.zoom;
+  if (z < FAR_COUNT) return;
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `600 ${Math.max(9, 10 * Math.min(1.3, z))}px sans-serif`;
+  for (const [, b] of list) {
+    if (b.kind !== 'b' || b.ghost || (b.team && !G.spectate) || !insideOf(b).length) continue;
+    liftFor(b);
+    const [x, y0] = worldToScreen(b.x + b.size, b.y + 0.5), text = `${insideOf(b).length}/${shelterCap(b)}`;
+    const y = y0 + 8, w = ctx.measureText(text).width + 8;
+    ctx.globalAlpha = 0.72; ctx.fillStyle = '#17100a'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 7, w, 14, 4); ctx.fill();
+    ctx.globalAlpha = 0.95; ctx.fillStyle = '#f3e6c8'; ctx.fillText(text, x, y + 0.5);
+  }
+  ctx.restore();
   clearLift();
 }
 

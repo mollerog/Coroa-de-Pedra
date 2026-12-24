@@ -86,7 +86,8 @@ No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gasta
 - **Incursão (`harass`):** com aldeões seus vistos sem proteção, manda as tropas mais rápidas (`harass` unidades) contra eles, no máximo a cada `harassGap` s.
 - **Ataque grande:** quando a força que pode mandar é pelo menos `courage` × a sua força estimada e tem pelo menos `nextAttackSize` tropas (começa em `firstAttackSize` e cresce `attackGrowth` a cada ataque, até `sendMax`). Viu seu exército longe da sua base: a coragem exigida cai para `opportunist` × a normal. Os monges de casa vão junto.
 - **Sondagem:** grupo pequeno (`probeSize`) quando não vê seu exército há `probeAfter` s e está sem Explorador, ou quando está parada há `restless` s.
-- O grupo recua se a força dele cair abaixo de `retreatAt` × a sua naquele ponto. Atacante travado 25 s recebe nova ordem; se travar de novo, volta para casa.
+- O grupo recua se a força dele cair abaixo de `retreatAt` × a sua naquele ponto. Atacante travado 25 s recebe nova ordem; se travar de novo, volta para casa. As flechas **a mais** da gente abrigada ali contam como tropa sua (`garrisonPower`), e a incursão vai embora se todos os aldeões por perto se esconderam.
+- **Abrigar aldeões (`refuge`, v0.118.0; Normal, Difícil e modos de teste, não no Fácil):** só os aldeões com tropa sua a menos de 7 casas, e só se ela for mais forte que a dele ali perto; um Explorador sozinho não basta e cerco não conta. Saem depois de 6 s sem perigo em volta da construção. Ela não põe tropa em abrigo.
 - Intervalo entre ataques: `rest` × um sorteio entre 0,8 e 1,5.
 - **Fácil:** toca "tambores de guerra" 30 s antes de cada ataque (`warn`).
 - **Defesa:** inimigo a menos de 12 casas da Base dela, ou a menos de 4 de um prédio, faz o exército de casa ir para cima. Invasor fraco (Explorador, aldeão) sem tropa para defender é enfrentado por até 3 aldeões e não trava a economia.

@@ -9,7 +9,7 @@ import { initIntel } from './intel.js';
 import { packMemory, unpackMemory, seedMemory } from './fog.js';
 import { addStoneToOldMap } from './map.js';
 import { MAP_SIZE as N, setMapSize, MODELS } from './config.js';
-import { G, setGame, tileIndex } from './state.js';
+import { G, setGame, tileIndex, everyone } from './state.js';
 import { fitTroops } from './entities.js';
 import { isWall } from './relief.js';
 import { markChest } from './reliquias.js';
@@ -36,11 +36,11 @@ function packEntity(e) {
 }
 
 export function saveGame() {
-  if (!G || G.over || G.spectate || G.tutorial || !G.units.length) return false;   // Debug IAs e Tutorial não salvam
+  if (!G || G.over || G.spectate || G.tutorial || !everyone().length) return false;   // Debug IAs e Tutorial não salvam
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(), size: N,
     time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, born: G.born, models: G.models, nextId: G.nextId,
-    lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null, fishOn: G.fishOn || undefined,
+    lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null, fishOn: G.fishOn || undefined, bell: G.bell || undefined,
     faunaOn: G.faunaOn, faunaAgg: G.faunaAgg, faunaWant: G.faunaWant, faunaNear: G.faunaNear, faunaFlock: G.faunaFlock, faunaBeasts: G.faunaBeasts,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
     tile: Array.from(G.tile), rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
@@ -77,12 +77,13 @@ export function loadGame() {
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, fauna: d.fauna || [], guards: d.guards || [], relics: d.relics || null, faunaOn: d.faunaOn, faunaAgg: d.faunaAgg, faunaWant: d.faunaWant, faunaNear: d.faunaNear, faunaFlock: d.faunaFlock, faunaBeasts: d.faunaBeasts, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
     over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, map: d.map || null,
-    groups: {}, fishOn: !!d.fishOn,
+    groups: {}, fishOn: !!d.fishOn, bell: d.bell || null,
   };
   // água bloqueia; construções (menos fazenda) e recursos ocupam as casas
   for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 || isWall(g.rel[i]) ? 1 : 0;
   const byId = new Map();
   for (const e of [...g.units, ...g.fauna, ...g.guards, ...g.buildings, ...g.resources]) byId.set(e.id, e);
+  for (const b of g.buildings) for (const u of b.shelter || []) byId.set(u.id, u);   // abrigados continuam nos grupos
   for (const e of [...g.buildings, ...g.resources]) {
     for (let y = e.y; y < e.y + e.size; y++) for (let x = e.x; x < e.x + e.size; x++) {
       const i = tileIndex(x, y);
