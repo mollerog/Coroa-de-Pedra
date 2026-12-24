@@ -91,6 +91,7 @@ export function render() {
   drawConversions();
   drawTaming();
   drawOpening();
+  drawYielded();
   drawShowcaseLabels();
   drawHealthBars(list);
   drawInside(list);
@@ -128,6 +129,12 @@ function drawChest(c) {
 function drawLoose(o) {
   const [x, y] = worldToScreen(o.x + 0.5, o.y + 0.5), z = cam.zoom;
   ctx.save(); ctx.translate(x, y); ctx.scale(z * 1.15, z * 1.15); drawRelic(o.relic); ctx.restore();
+}
+// Bandido rendido: bandeira branca fincada ao lado (rendicao.js)
+function drawYielded() {
+  for (const g of G.guards || []) if (g.yielded && !g.leaveT && canSee(g) && tileVisible(g.x, g.y)) {
+    liftFor(g); const [x, y] = worldToScreen(g.x, g.y); flag([x - 11 * cam.zoom, y + 2 * cam.zoom], 44, '#f7f3e6', G.time); clearLift();
+  }
 }
 // Monge abrindo: barra em cima do baú
 function drawOpening() {

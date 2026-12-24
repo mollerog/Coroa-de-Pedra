@@ -170,6 +170,9 @@ const UNIDADES = [
   ['skirmisher', [...pe, mira, tiro(1.6)]],
   ['crossbow', [...pe, mira, tiro(2.4)]],
   ['arquebus', [...pe, mira, tiro(2.8)]],
+  ...['raider', 'sneak', 'brute', 'deserter'].map(t => ['ex_' + t, luta]),   // bandidos recrutados
+  ['ex_woodsman', [...pe, mira, tiro(1.4)]],
+  ['ex_masked', [...pe, mira, tiro(2)]],
   ['cavalry', [...cavalo, ['atacando', TIRO]]],
   ['horsearcher', [...cavalo, mira, tiro(1.6)]],
   ['lancer', [...cavalo, ['carga pronta', { walking: true, chargeRun: 99 }, passo(16)], ['atacando', TIRO]]],
@@ -270,7 +273,7 @@ function montarReliquias(era) {
   G.relics = { chests: [], ground: [] };
   const at = (m, d) => [C0 + m + d, C0 - m + d], rotulo = (x, y, t, t2) => G.showcaseLabels.push({ x, y, t, t2 });
   const dentro = { false: ['wheat', 'food'], true: ['crown', 'gold'] };
-  [false, true].forEach((rare, lin) => [0, 1].forEach(model => [['fechado'], ['com relíquia', dentro[rare][0]], [`com ${rare ? 'ouro' : 'comida'}`, dentro[rare][1]], ['vazio', null]].forEach(([nome, tem], k) => {
+  [false, true].forEach((rare, lin) => [0, 1].forEach(model => [['fechado'], ['com relíquia', dentro[rare][0]], model ? ['com segredo de ferreiro', 'tech'] : [`com ${rare ? 'ouro' : 'comida'}`, dentro[rare][1]], ['vazio', null]].forEach(([nome, tem], k) => {
     const [x, y] = at(Math.round((k + model * 4 - 3.5) * 3.4), lin * 6 - 13), c = addChest(Math.floor(x), Math.floor(y), rare, model);
     c.open = k > 0;
     if (RELICS.list[tem]) c.relic = tem; else if (tem) { c.gave = tem; c.gaveT = 1e12; }
@@ -281,14 +284,19 @@ function montarReliquias(era) {
     G.guards.push({ id: 900 + k, kind: 'a', type: tipo, guard: 1, team: 2, x, y, hp: 1, maxHp: 1, face: 1, state: 'idle', attackAnim: 0, cooldown: 0, ...campos, pose });
     rotulo(x, y, OUTLAWS[tipo].name, nome);
   }));
+  Object.keys(OUTLAWS).forEach((tipo, k) => {
+    const [x, y] = at((k - 2.5) * 2.4, 5.2);
+    G.guards.push({ id: 920 + k, kind: 'a', type: tipo, guard: 1, team: 2, x, y, hp: 1, maxHp: 1, face: 1, state: 'idle', yielded: true, attackAnim: 0, cooldown: 0, pose: 0 });
+    rotulo(x, y, OUTLAWS[tipo].name, 'rendido');
+  });
   Object.entries(RELICS.list).forEach(([id, r], k) => {
-    const [x, y] = at((k - 4.5) * 2.4, 6);
+    const [x, y] = at((k - 4.5) * 2.4, 7.4);
     G.relics.ground.push({ id: 800 + k, kind: 'x', type: 'relic', team: 2, relic: id, x: x - 0.5, y: y - 0.5, size: 1 });
     rotulo(x, y, r.name, r.rare ? 'rara' : 'comum');
   });
   const e = Math.max(3, era);
   [[], ['axe'], ['sword', 'chalice'], ['map', 'hammer'], ['shield', 'scales'], ['banner', 'crown']].forEach((list, k) => {
-    const [x, y] = at((k - 3) * 4, 10), b = addBuilding('chapel', Math.floor(x), Math.floor(y), k % 2, 1);
+    const [x, y] = at((k - 3) * 4, 11), b = addBuilding('chapel', Math.floor(x), Math.floor(y), k % 2, 1);
     b.era = e; if (list.length) b.relics = list;
     rotulo(b.x + 2, b.y + 2, 'Capela', list.length ? list.map(id => RELICS.list[id].name).join(' e ') : 'sem relíquia, sem pedestal');
   });
@@ -397,7 +405,7 @@ function montarChao() {
 function olharChao() { cam.zoom = view.w < 700 ? 0.5 : 0.66; cam.x = view.w < 700 ? -11 * 64 : 0; cam.y = C0 * 32; }
 
 // Era da unidade: a dela ou a do prédio que a treina, a que vier depois
-const eraDaUnidade = t => UNITS[t].tamed ? UNITS[t].age : Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
+const eraDaUnidade = t => UNITS[t].outlaw ? 1 : UNITS[t].tamed ? UNITS[t].age : Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
 // Câmera das seções de poses: no computador, os dois lados; no celular, o Azul (ou os animais vivos)
 function olharPoses() {
   const cel = view.w < 700, ys = G.showcaseLabels.map(l => (l.x + l.y) * 16), topo = Math.min(...ys);
@@ -519,14 +527,16 @@ function emRuinas(era) {
 // '.' = peça, 'g' = portão, 'G' = peça de portão largo. Cada lado: [x0, y0, dx, dy, molde]
 const RETO = [[-3, -3, 1, 0, '.......'], [-3, -2, 0, 1, '.....'], [3, -2, 0, 1, '..g..'], [-3, 3, 1, 0, '..GGG..']];
 const DIAGONAL = [[-5, 1, 1, -1, '.......'], [2, -4, 1, 1, '.g.'], [-4, 2, 1, 1, '.g.'], [-1, 5, 1, -1, '.GGG.g.']];
+// Oito quinas entre trecho reto e trecho na diagonal
+const MISTA = [[-1, -3, 1, 0, '...'], [2, -2, 1, 1, '..'], [3, 0, 0, 1, '..'], [1, 3, 1, -1, '..'], [-1, 3, 1, 0, '..'], [-3, 1, 1, 1, '..'], [-3, -1, 0, 1, '..'], [-2, -2, 1, -1, '.']];
 const D_MUR = [-6, 6];
 function montarMuralhas(era) {
   const c0 = C0;
-  [['palisade', RETO], ['palisade', DIAGONAL], ['wall', RETO], ['wall', DIAGONAL]].forEach(([tipo, planta], k) => {
+  [['palisade', RETO], ['palisade', DIAGONAL], ['wall', RETO], ['wall', DIAGONAL], ['wall', MISTA]].forEach(([tipo, planta], k) => {
     const portao = tipo === 'wall' ? 'stonegate' : 'gate';
     if (opcoes.daEra && era < ageOfType(tipo)) return;
     D_MUR.forEach((d, team) => {
-      const m = Math.round((k - 1.5) * 10), cx = c0 + m + d, cy = c0 - m + d;
+      const m = planta === MISTA ? -25 : Math.round((k - 1.5) * 10), cx = c0 + m + d, cy = c0 - m + d;
       for (const [x0, y0, dx, dy, molde] of planta) {
         const ax = WALL_AXES.find(a => WALL_STEP[a][0] === dx && WALL_STEP[a][1] === dy), largo = [];
         [...molde].forEach((c, i) => {
@@ -536,7 +546,7 @@ function montarMuralhas(era) {
         });
         largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: ax, wcx: largo[1].x, wcy: largo[1].y }));
       }
-      if (!team) G.showcaseLabels.push({ x: cx + 5, y: cy + 5, t: `${BUILDINGS[tipo].name} ${planta === RETO ? 'reta' : 'na diagonal'}` });
+      if (!team) G.showcaseLabels.push({ x: cx + 5, y: cy + 5, t: `${BUILDINGS[tipo].name} ${planta === RETO ? 'reta' : planta === MISTA ? 'reta com diagonal' : 'na diagonal'}` });
     });
   });
   // Fazendas encostadas: uma roça só, com cerca por fora (quadra cheia e, embaixo, desencontradas)

@@ -1,6 +1,6 @@
 # 06 · Azul e Vermelho: o que muda entre os times
 
-**Resumo honesto:** o jogo **não tem facções**. Os dois times têm exatamente as mesmas unidades, construções, custos, números, pesquisas e eras, começam com os mesmos recursos (200 comida, 200 madeira, 100 ouro, 0 pedra), 3 aldeões e 1 Explorador, e o mapa é espelhado para que os dois tenham os mesmos recursos por perto. O que muda é **quem controla** cada lado e algumas regras que valem só para o jogador humano ou só para a IA. Está tudo listado abaixo.
+**Resumo honesto:** o jogo **não tem facções**. Os dois times têm exatamente as mesmas unidades, construções, custos, números, pesquisas e eras, começam com os mesmos recursos (200 comida, 200 madeira, 100 ouro, 0 pedra), 3 aldeões e 1 Explorador, e o mapa é espelhado no terreno Justo (no Livre, sorteado com equilíbrio) para que os dois tenham os mesmos recursos por perto. O que muda é **quem controla** cada lado e algumas regras que valem só para o jogador humano ou só para a IA. Está tudo listado abaixo.
 
 ## Identidade
 
@@ -36,7 +36,7 @@
 
 ## O que a IA (Vermelho) nunca faz
 
-- **Não constrói:** Paliçada, Muralha de pedra, nenhum Portão, nem Torre de vigia, Posto avançado, Biblioteca. Torre e Balista ela faz só no Normal e no Difícil (ver [07](07-ia-e-dificuldades.md)). Doca, pesca e Galés ela faz nos mapas de Mar; nos outros, só se houver água grande com cardume a até 18 casas da Base, e aí só pesca e se defende (não ataca pelo lago). No mapa Ilhas, do Normal em diante, manda um grupo de aldeões (4 no Normal, 5 no Difícil) a uma ilha sem dono na Era III: faz um Depósito, coleta ouro e pedra e depois muda de ilha ou volta. Uma ilha por vez; se perde o grupo, evita aquela ilha por 5 minutos. A Oficina de cantaria ela só faz no Debug IAs, e a Cidadela só no Difícil e nos modos Debug (`elite` > 0), como descrito em [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).
+- **Não constrói:** Paliçada, Portão de madeira, Torre de vigia, Posto avançado, Biblioteca. Muralha e portão de pedra ela faz só no Difícil. Torre e Balista ela faz só no Normal e no Difícil (ver [07](07-ia-e-dificuldades.md)). Doca, pesca e Galés ela faz nos mapas de Mar; nos outros, só se houver água grande com cardume a até 18 casas da Base, e aí só pesca e se defende (não ataca pelo lago). No mapa Ilhas, do Normal em diante, manda um grupo de aldeões (4 no Normal, 5 no Difícil) a uma ilha sem dono na Era III: faz um Depósito, coleta ouro e pedra e depois muda de ilha ou volta. Uma ilha por vez; se perde o grupo, evita aquela ilha por 5 minutos. A Oficina de cantaria ela só faz no Debug IAs, e a Cidadela só no Difícil e nos modos Debug (`elite` > 0), como descrito em [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).
 - **Não pesquisa:** Muralhas de pedra. No Fácil, das pesquisas da cidade só faz Arado, e não usa o Ferreiro.
 - O Fácil só treina Cavaleiro no Estábulo (sem Arqueiro a cavalo nem Lanceiro a cavalo).
 - Pesquisas que a IA faz, por dificuldade, e o resto do comportamento: [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).

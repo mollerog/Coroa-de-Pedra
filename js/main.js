@@ -36,7 +36,7 @@ import { initTooltips } from './tooltip.js';
 import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutorialUI, shouldOffer } from './tutorial.js';
 
 // Gera um mapa válido (tenta as sementes seguintes se os castelos ficarem
-// isolados). Com um código digitado, usa o tamanho, o terreno e a semente
+// isolados; no Livre, também se um lado sair bem melhor: por isso tenta mais). Com um código digitado, usa o tamanho, o terreno e a semente
 // dele; o Debug IAs sorteia sempre no terreno Justo. Devolve um aviso se a
 // semente digitada não serviu.
 function newMap(level, spect) {
@@ -46,8 +46,8 @@ function newMap(level, spect) {
   const fair = want ? want.fair : spect || prefs.terrain, first = want ? want.seed : Math.random() * 1e6 | 0;
   const type = want ? want.type : prefs.mapType;
   let note = '';
-  for (let i = 0; i < 40; i++) if (generateMap((first + i) % 1e9, level, fair, type)) {
-    if (want && i) note = `A semente ${want.seed} deixa as bases sem caminho; usei ${mapCode(G.map)}`;
+  for (let i = 0; i < (fair ? 40 : 150); i++) if (generateMap((first + i) % 1e9, level, fair, type)) {
+    if (want && i) note = `A semente ${want.seed} ${fair ? 'deixa as bases sem caminho' : 'não dá um mapa equilibrado'}; usei ${mapCode(G.map)}`;
     break;
   }
   buildGround();

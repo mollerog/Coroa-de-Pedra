@@ -109,6 +109,7 @@ export const FAR_GATHER_RADIUS = 26;
 //   siege            = quantas máquinas de cerco ele mantém
 //   towers, ballista = até quantas Torres e Balistas constrói (ausente = nenhuma; no Debug IAs vale o de AI_STYLES)
 //   towerTech        = faz a Oficina de cantaria e as melhorias da Torre/Balista
+//   walls            = cerca a cidade com Muralha de pedra e portões (js/ia-muralha.js)
 // ---------------------------------------------------------------------
 // Onda travada: atacante que fica RAID_STUCK s sem chegar mais perto da sua
 // base e sem bater em nada recebe nova ordem; se travar de novo, volta para casa
@@ -119,10 +120,10 @@ export const DEBUG_SPEED = 10;   // Debug Infinity: quanto mais rápido o jogado
 export const DIFFICULTY = {
   easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, courage: 1.6, rest: 300, sendMax: 5, keepFrac: 0.4, probeSize: 2, probeAfter: 240, restless: 360, harass: 0, harassGap: 999, opportunist: 0, retreatAt: 0.7, warn: 30, scouts: 1, rescout: 150, scoutRebuy: 240, secondBarracksAt: 99, maxArmy: 8, ageGuard: 2, counter: 0, maxTech: 0, maxAge: 3, healers: 1, elite: 0, siege: 1 },
   normal: { name: 'Normal', refuge: true, relics: { rare: false, margin: 1.3, keep: 3, escort: 0, chapels: 1 },  elephants: 2, gatherBonus: 0.95, maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 4, attackGrowth: 2, courage: 1.2, rest: 180, sendMax: 12, keepFrac: 0.3, probeSize: 3, probeAfter: 150, restless: 300, harass: 3, harassGap: 240, opportunist: 0.8, retreatAt: 0.6, scouts: 1, rescout: 100, scoutRebuy: 120, secondBarracksAt: 99, maxArmy: 14, ageGuard: 6, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, elite: 0, siege: 2, towers: 2 },
-  hard:   { name: 'Difícil', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, towers: 3, ballista: 1, towerTech: true },
+  hard:   { name: 'Difícil', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, towers: 3, ballista: 1, towerTech: true, walls: true },
   // Debug: evolui como o Difícil (até a Era V, exército grande), mas nunca
   // sai para atacar; só defende a própria base. Para testar o jogo.
-  debug:  { name: 'Debug', refuge: true,   elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, towers: 3, ballista: 1, towerTech: true, noAttack: true },
+  debug:  { name: 'Debug', refuge: true,   elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, towers: 3, ballista: 1, towerTech: true, walls: true, noAttack: true },
   // Debug Infinity: igual ao Debug, e o jogador tem recursos sem fim e faz tudo 10× mais rápido
   // (era, pesquisas, treino e obras). Só para testar.
   infinity: { name: 'Debug Infinity', refuge: true, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, noAttack: true, infinite: true },
@@ -154,6 +155,10 @@ export const AI_STYLES = {
 // e das minas/depósitos onde os aldeões dela trabalham. Só depois de ver perigo
 // (invasão, incursão ou Explorador inimigo perto) ou a partir da Era III.
 export const AI_TOWER = { alarm: 300, gap: 45, near: 6 };
+// Muralha da IA (js/ia-muralha.js): half = metade do quadrado em volta da Base, reach = prédios até esta distância do centro ficam dentro, margin = folga entre eles e a muralha,
+// slide = afastamentos testados em cada lado para gastar menos, max = peças no máximo (senão desiste), outside = trecho de chão que precisa
+// de portão, crew = pedreiros, batch = peças por vez, tries = contornos conferidos por vez, retry = s até tentar de novo
+export const AI_WALL = { half: 8, reach: 11, margin: 2, slide: [0, 1, 3, 5], max: 75, outside: 40, crew: 4, batch: 8, tries: 15, retry: 60 };
 // Debug IAs: trapaças que aceleram; com qualquer uma delas o lado sobe os tetos para BOOST_LIMITS
 // (nunca abaixo dos da própria dificuldade). O teto de população do mapa continua valendo.
 export const BOOST_CHEATS = ['infinite', 'train', 'build', 'research', 'gather', 'pop'];
@@ -328,8 +333,8 @@ export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20, look:
 // Quem o Sacerdote converte sozinho (u.convClass; sem ela = Livre). types: null = qualquer um, menos aldeão
 export const CONVERT_CLASSES = {
   free:     { name: 'Livre',     icon: 'priest',   types: null, tip: 'a unidade mais cara por perto, nunca aldeão' },
-  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden'], tip: 'só Lanceiro, Espadachim, Templário e Guarda' },
-  ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'skirmisher', 'crossbow', 'arquebus'], tip: 'só Arqueiro, Escaramuçador, Besteiro e Arcabuzeiro' },
+  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden', 'ex_raider', 'ex_sneak', 'ex_brute', 'ex_deserter'], tip: 'só Lanceiro, Espadachim, Templário, Guarda e bandido recrutado que luta de perto' },
+  ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'skirmisher', 'crossbow', 'arquebus', 'ex_woodsman', 'ex_masked'], tip: 'só Arqueiro, Escaramuçador, Besteiro, Arcabuzeiro, Mateiro e Mascarado' },
   cavalry:  { name: 'Cavalaria', icon: 'cavalry',  types: ['cavalry', 'horsearcher', 'lancer', 'warcamel'], tip: 'só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo e Camelo de guerra' },
   siege:    { name: 'Cerco',     icon: 'catapult', types: ['ram', 'catapult', 'bombard'], tip: 'só Aríete, Catapulta e Bombarda' },
   villager: { name: 'Aldeões',   icon: 'villager', types: ['villager'], tip: 'só Aldeões' },
@@ -657,7 +662,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, skirmisher: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, skirmisher: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, ex_raider: 6.5, ex_sneak: 6.5, ex_woodsman: 8, ex_brute: 6.5, ex_deserter: 6.5, ex_masked: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 // Construções com mais de um desenho, em rodízio por time (`b.model`; só visual)
 export const MODELS = { house: 3, farm: 3, store: 2, mill: 2 };
@@ -894,6 +899,7 @@ export const RELICS = {
   count: { 48: { common: 4, commonRelics: 2, rare: 2, rareRelics: 1 }, 96: { common: 4, commonRelics: 2, rare: 4, rareRelics: 3 }, 192: { common: 6, commonRelics: 4, rare: 4, rareRelics: 3 } },
   isles: { common: 2, commonRelics: 2, rare: 0, rareRelics: 0 },   // Ilhas: um baú na ilha de cada Base
   gift: { common: 300, rare: 800 },   // baú sem relíquia: ouro ou comida
+  techChance: 0.4, techMax: { common: 2, rare: 3 },   // dos sem relíquia, os que trazem um nível de Forja, Flechas ou Cota (até o nível)
   perChapel: 2, openTime: 3, slow: 0.8,   // Monge com a relíquia anda a 80%
   aggro: 5, leash: 11, rest: 0.05,        // guardião: vê a, persegue até, recupera por segundo longe da luta
   hold: 7.5, noBuild: 6,                  // Monge espera a esta distância do baú guardado; ninguém constrói mais perto que `noBuild`
@@ -924,6 +930,15 @@ export const OUTLAWS = {
   deserter: { name: 'Desertor', hp: 95, spd: 0.8, run: 1.5, dmg: 9, rng: 1, cd: 1.2, melee: true, barH: 33 },
   masked: { name: 'Mascarado', hp: 50, spd: 0.8, run: 1.6, dmg: 12, rng: 5, cd: 2.4, barH: 33 },
 };
+
+// Rendição (js/rendicao.js): chance = bandos que se rendem; left = fração do bando ainda viva; odds = soldados por bandido
+// a até radius casas; wait = s para decidir; leave = s andando antes de sumir; aiDelay = s que a IA leva para decidir
+export const YIELD = { chance: 0.5, left: 1 / 3, odds: 2, radius: 8, wait: 90, leave: 4, aiDelay: 1.5 };
+// Bandido recrutado: os mesmos números do guardião, andando na velocidade de corrida dele. Não se treina, e `outlaw` o deixa
+// fora das pesquisas do Ferreiro
+for (const [t, { run, ...o }] of Object.entries(OUTLAWS)) {
+  UNITS['ex_' + t] = { ...o, spd: run, cost: { gold: t === 'brute' ? 120 : 40 }, time: 0, outlaw: t, strong: 'Bandido recrutado: não recebe melhorias do Ferreiro' };
+}
 
 // Atalho: definição de qualquer unidade, construção, animal ou bandido pelo tipo
 export const DEF = { ...UNITS, ...BUILDINGS, ...ANIMALS, ...OUTLAWS };

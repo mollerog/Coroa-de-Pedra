@@ -18,6 +18,7 @@ import { drawCarcass } from './fauna-art.js';
 import { ART, drawShip } from './ships-art.js';
 import { drawOldShip } from './ships-old.js';
 import { drawFigure } from './units-art.js';
+import { drawBandit } from './bandits-art.js';
 
 const SKIN = '#e3b98f';
 const CARRY_COLORS = { wood: '#8a5a2b', gold: '#f0c23a', stone: '#9d9a92', food: '#cc3b35' };
@@ -343,6 +344,7 @@ export function drawUnit(u) {
   const far = cam.zoom < FAR_ZOOM;
   if (!far) {   // o desenho completo mora em units-art.js; de longe a sombra do chão (shadows.js) já basta
     ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)'); drawBuilderMark(u); drawWardMark(u); ctx.restore();
+    if (UNITS[u.type].outlaw) return drawBandit({ ...u, type: UNITS[u.type].outlaw }, sx, sy, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team]);   // bandido recrutado
     return drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy);
   }
   if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda
@@ -370,7 +372,8 @@ function drawWardMark(u) {
 // 4 a 6 px na tela: vira um boneco de poucos retângulos, sem passo nem
 // era. Ainda se lê o tipo pela silhueta (lança, arco, cavalo, cerco), o
 // time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
-const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], templar: [3.5, -26, 1.8, 18, '#c9ced4'], warden: [3.5, -23, 3, 13, '#a97c4c'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], skirmisher: [-5, -28, 1.6, 20, '#c89c62'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'] };
+const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], templar: [3.5, -26, 1.8, 18, '#c9ced4'], warden: [3.5, -23, 3, 13, '#a97c4c'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], skirmisher: [-5, -28, 1.6, 20, '#c89c62'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'],
+  ex_raider: [3.5, -27, 3, 16, '#8a6a45'], ex_sneak: [3.5, -18, 2, 8, '#c9ced4'], ex_woodsman: [3.5, -21, 2, 13, '#7a4a22'], ex_brute: [3.5, -29, 4, 18, '#7a5a32'], ex_deserter: [3.5, -31, 1.8, 26, '#8a6a45'], ex_masked: [3.5, -21, 2, 13, '#5a3a1a'] };
 function drawUnitFar(u, color) {
   if (u.type === 'oxcart') {   // carro atrás, búfalo na frente
     ctx.fillStyle = '#9b6d42'; ctx.fillRect(-32, -21, 26, 12); ctx.fillStyle = '#4b3524'; ctx.fillRect(-26, -13, 13, 13); ctx.fillStyle = color; ctx.fillRect(-26, -22, 14, 8);

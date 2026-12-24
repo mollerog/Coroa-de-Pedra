@@ -1,12 +1,12 @@
 # Relíquias
 
-Baús guardados pelo mapa. Alguns têm uma **relíquia**, que dá um bônus ao dono enquanto estiver numa Capela; outros só têm ouro ou comida. De fora são iguais: só se descobre o conteúdo depois de vencer os guardiões e abrir o baú. Números em `RELICS` e `OUTLAWS` (`js/config.js`); regras em `js/reliquias.js`, `js/escolta.js` e `js/ia-reliquias.js` (IA).
+Baús guardados pelo mapa. Alguns têm uma **relíquia**, que dá um bônus ao dono enquanto estiver numa Capela; outros só têm ouro ou comida. De fora são iguais: só se descobre o conteúdo depois de vencer os guardiões e abrir o baú. Números em `RELICS` e `OUTLAWS` (`js/config.js`); regras em `js/reliquias.js`, `js/rendicao.js`, `js/escolta.js` e `js/ia-reliquias.js` (IA).
 
 Ligadas pela caixa **Relíquias** em Nova partida (vem marcada). Não há relíquias no Tutorial.
 
 ## Onde ficam
 
-- Lugares sorteados com a semente do mapa e espelhados: cada lado tem os mesmos baús à mesma distância. O conteúdo e os guardiões são sorteados a cada partida.
+- Lugares sorteados com a semente do mapa. No Justo, espelhados: cada lado tem os mesmos baús à mesma distância, com guardiões iguais. No Livre, cada lado tem a mesma quantidade em lugares próprios, os comuns a uma caminhada parecida da Base, com guardiões diferentes. O conteúdo e os guardiões são sorteados a cada partida.
 - Quantidade (a segunda dupla de baús comuns do mapa pequeno só entra se não fechar as passagens):
 
 | Mapa | Baús comuns | Baús raros | Relíquias |
@@ -41,10 +41,19 @@ Ligadas pela caixa **Relíquias** em Nova partida (vem marcada). Não há relíq
 - Não podem ser domados nem convertidos, e construção não atira neles.
 - Força aconselhada, mostrada no painel do baú: 5 soldados no comum, 11 no raro.
 
+## Rendição
+
+- Metade dos bandos de bandidos é do tipo que se rende. Só se descobre na hora. No terreno Justo os dois acampamentos do par dão no mesmo; no Livre cada um sorteia o seu. Animais nunca se rendem.
+- Acontece com cerca de 1/3 do bando vivo (2 ou 3) e pelo menos 2 soldados de um time para cada um deles, a até 8 casas. O baú já pode ser aberto.
+- Uma bandeira branca marca cada rendido. Toque nele (ou no baú) para decidir: **Recrutar** (40 de ouro cada, Brutamontes 120), **Só este** ou **Mandar embora** (de graça). Em 90 s sem decisão, vão embora.
+- Recrutado ocupa 1 de população, fica com a vida que tinha e os números da tabela, andando na velocidade de corrida dele. Não recebe Forja, Flechas nem Cota e não pode ser treinado. Uma peça da roupa passa para a cor do time.
+- A IA recruta os que cabem no ouro e na população dela e manda o resto embora.
+
 ## Abrir e levar
 
 - Com os guardiões mortos, um **Monge** ou qualquer soldado abre o baú em 3 s.
-- Sem relíquia: **300** (comum) ou **800** (raro) de ouro ou comida, direto no estoque.
+- Sem relíquia, 60% das vezes: **300** (comum) ou **800** (raro) de ouro ou comida, direto no estoque.
+- Nas outras 40%, o **segredo de um ferreiro**: o próximo nível de Forja, Flechas de ferro ou Cota de malha que a sua era permite, na hora, para sempre e mesmo sem Ferreiro. Se o nível custa menos que os 300 ou 800, a diferença vem em ouro. O baú comum só vai até o nível 2. Pesquisa que já está em andamento ou na fila não é sorteada; sem nenhum nível para dar, vem ouro ou comida.
 - Com relíquia: só o Monge carrega, a 80% da velocidade. Se ele morrer, a relíquia cai no chão e qualquer lado pode pegar.
 - Cada **Capela** guarda **2**. O pedestal do lado de fora só aparece com a relíquia nele. Se a Capela cair, as relíquias dela ficam no chão.
 

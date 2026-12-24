@@ -116,7 +116,7 @@ export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && 
 // ---------- dano: base + pesquisa + bônus do triângulo - armadura ----------
 const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';
 export function armorOf(target) {
-  return isTroop(target) && !DEF[target.type].ship ? G.tech[target.team].armor : 0;
+  return isTroop(target) && !DEF[target.type].ship && !DEF[target.type].outlaw ? G.tech[target.team].armor : 0;
 }
 const SIEGE_MELEE_BONUS = 12;   // corpo a corpo desmonta máquina de cerco rápido
 // Pedra (`sturdy`) segura tropa comum; quem é de cerco e o elefante passam direto
@@ -130,7 +130,7 @@ export function attackOf(u, target, extra = 0) {
   const d = DEF[u.type], tech = G.tech[u.team];
   const ship = d.ship && shipStats(u.team, u.type);
   let dmg = (ship || troopStats(u.team, u.type) || d).dmg;
-  if (u.type !== 'villager' && !d.siege && !d.ship) dmg += d.melee ? tech.melee * 2 : tech.ranged;
+  if (u.type !== 'villager' && !d.siege && !d.ship && !d.outlaw) dmg += d.melee ? tech.melee * 2 : tech.ranged;
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
   if (u.type === 'warden' && atHome(u)) dmg += WARD.dmg;   // Guarda perto de um aldeão seu
   if (u.type === 'villager' && target && target.kind !== 'b' && !u.hunting && militia(u)) dmg += REVOLT.dmg;   // Revolução (caçar não muda)
@@ -194,7 +194,7 @@ function threatSeen(u, radius) {
 const nearRelic = u => G.buildings.some(b => b.team === u.team && b.relics && b.relics.length && b.progress >= 1 && distanceTo(u, b) <= RELICS.ward.radius);
 
 export function damage(target, amount, source) {
-  if (target.dead) return;
+  if (target.dead || target.yielded) return;
   if (target.kind === 'u') amount /= 1 + monBonus(target.team, 'hp');   // Monumento da Guerra: vida a mais = dano menor (vale também para quem já existe)
   if (target.kind === 'b') amount *= 1 - relicBonus(target.team, 'cover');   // relíquia Escudo
   else if (target.type === 'templar' && nearRelic(target)) amount *= 1 - RELICS.ward.cut;
@@ -307,7 +307,7 @@ export function updateAttack(u, dt) {
     u.hunting = false;
     if (r) { startGather(u, r); return; }
   }
-  if (!t || t.dead || (isRam(u) && t.kind !== 'b')) { endFight(u); return; }
+  if (!t || t.dead || t.yielded || (isRam(u) && t.kind !== 'b')) { endFight(u); return; }
   if (t.kind === 'a' && t.down && heldBeast(t, u.team) && (u.auto || G.units.some(o => o.state === 'tame' && o.target === t && o.team === u.team))) { endFight(u); return; }   // exausta: a tropa segura o golpe
   if (t.kind === 'u' && unseen(t, u.team)) { endFight(u); return; }   // sumiu de vista (tigre, pantera)
   if (t.kind === 'a' && Math.hypot(u.x - t.x, u.y - t.y) > 16) { endFight(u); return; }   // a caça fugiu longe: desiste

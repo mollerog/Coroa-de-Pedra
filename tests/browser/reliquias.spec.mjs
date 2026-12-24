@@ -41,6 +41,30 @@ test('mapa: mesmos baús para o mesmo código, espelhados, guardiões iguais, co
   expect(new Set(a.c.filter(c => c.relic).map(c => c.relic)).size).toBe(3);
 });
 
+test('terreno Livre: baús sorteados para cada lado, sem espelho, com caminhada parecida e guardiões próprios', async ({ jogo }) => {
+  await ligar(jogo);
+  let diferentes = 0, pares = 0;
+  for (const semente of [5, 105, 205, 305]) {
+    await comecar(jogo, { semente, terreno: 'free' });
+    const r = await jogo.evaluate(async () => {
+      const G = window.game.G, { findPath } = await import('/js/pathfinding.js'), N = G.map.size, u = [0, 1].map(t => G.units.find(o => o.team === t));
+      const anda = (o, c) => { let x = o.x, y = o.y, d = 0; for (const [a, b] of findPath(o.x, o.y, c)) { d += Math.hypot(a - x, b - y); x = a; y = b; } return d; };
+      const c = G.relics.chests.map((c, i) => ({ x: c.x, y: c.y, s: c.size, rare: c.rare, anda: anda(u[i % 2], c), g: G.guards.filter(g => g.guard === c.id).map(g => g.type).sort().join() }));
+      return { fair: G.map.fair, n: N, c };
+    });
+    expect(r.fair).toBe(false);
+    expect(r.c.length).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < r.c.length; i += 2) {
+      const [p, q] = [r.c[i], r.c[i + 1]];
+      expect(Math.hypot(r.n - p.s - p.x - q.x, r.n - p.s - p.y - q.y)).toBeGreaterThanOrEqual(2);
+      expect(p.g).not.toBe(''); expect(q.g).not.toBe('');
+      if (!p.rare) expect(Math.max(p.anda, q.anda) / Math.min(p.anda, q.anda)).toBeLessThan(1.8);
+      pares++; if (p.g !== q.g) diferentes++;
+    }
+  }
+  expect(diferentes).toBeGreaterThan(pares / 3);
+});
+
 test('desligado em Nova partida: sem baús nem guardiões', async ({ jogo }) => {
   await jogo.evaluate(() => localStorage.setItem('cp_relics', '0'));
   await comecar(jogo, { semente: 5 });
@@ -270,4 +294,96 @@ test('IA: só busca o que viu; Normal não vai ao raro; Fácil não busca; Difí
 test('Debug IAs: baús no mapa e as duas IAs jogam sem erro', async ({ jogo }) => {
   await ligar(jogo); await comecar(jogo, { semente: 3, nivel: 'spectate' });
   expect(await jogo.evaluate(() => { const G = window.game.G; for (let i = 0; i < 3000; i++) window.game.updateGame(0.1); return [G.relics.chests.length > 0, G.spectate]; })).toEqual([true, true]);
+});
+
+// ---------- rendição (rendicao.js) e baú com melhoria ----------
+const render = `
+  const Y = await import('/js/rendicao.js');
+  const bando = async (tropa, team = 0, extra = {}) => {
+    const m = await montar({ rare: true, band: ['raider', 'raider', 'raider', 'brute', 'brute', 'woodsman'], relic: null, ...extra });
+    m.chest.band = 6; m.chest.yields = true;
+    m.S.resourcesOf(team).gold = 1000;
+    for (let i = 0; i < 4; i++) m.E.addBuilding('house', 4 + i * 3, 20, team, 1);
+    m.troop = m.many('soldier', tropa, 25, 18, team);
+    for (const g of m.G.guards.slice(2)) m.E.kill(g);   // sobram 2 salteadores
+    return m;
+  };`;
+
+test('rendição: 1/3 vivo e o dobro de soldados larga as armas; com menos, segue lutando; animal nunca', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `${render}
+    let m = await bando(3); m.step(0.6);
+    const pouca = m.G.guards.filter(g => g.yielded).length;
+    m = await bando(4); m.step(0.6);
+    const { G, chest } = m, rendidos = G.guards.filter(g => g.yielded).length, vida = G.guards[0].hp;
+    m.M.damage(G.guards[0], 50, m.troop[0]);
+    const intacto = G.guards[0].hp === vida; m.troop.forEach(u => { u.state = 'attack'; u.target = G.guards[0]; }); m.step(0.3);
+    const parou = m.troop.every(u => u.state !== 'attack'), aberto = !m.R.guarded(chest), espera = chest.offer.team;
+    m.step(100);
+    return { pouca, rendidos, intacto, parou, aberto, espera, foram: G.guards.length, fim: chest.offer };`);
+  expect(r).toEqual({ pouca: 0, rendidos: 2, intacto: true, parou: true, aberto: true, espera: 0, foram: 0, fim: null });
+  const bicho = await cena(jogo, `${render}
+    const m = await montar({ band: ['wolf'] }); Y.rollYields([[m.chest, m.chest]]);
+    m.many('soldier', 8, 25, 18); m.step(0.6);
+    return [!!m.chest.yields, m.G.guards.some(g => g.yielded)];`);
+  expect(bicho).toEqual([false, false]);
+});
+
+test('rendição: Justo dá o mesmo nos dois lados, Livre sorteia cada um', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `${render}
+    const { G } = await montar({ rare: true, band: ['raider'] }), out = {};
+    for (const fair of [true, false]) {
+      G.map.fair = fair; let sim = 0, iguais = 0;
+      for (let i = 0; i < 400; i++) { const p = [{ id: -1, rare: true }, { id: -2, rare: true }]; Y.rollYields([p]); sim += p[0].yields + p[1].yields; iguais += p[0].yields === p[1].yields; }
+      out[fair] = { sim: sim / 800, iguais: iguais / 400 };
+    }
+    return out;`);
+  expect(r.true.iguais).toBe(1);
+  expect(r.false.iguais).toBeGreaterThan(0.4); expect(r.false.iguais).toBeLessThan(0.6);
+  for (const k of ['true', 'false']) { expect(r[k].sim).toBeGreaterThan(0.4); expect(r[k].sim).toBeLessThan(0.6); }
+});
+
+test('recrutar pelos botões: paga, ocupa população, sem melhorias do Ferreiro; mandar embora é grátis; salva', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  await cena(jogo, `${render}
+    const m = await bando(4); m.G.tech[0] = { ...m.G.tech[0], melee: 2, armor: 1 }; m.step(0.6); m.G.guards[0].hp = 40;
+    window.m = m; window.game.app.paused = true; m.G.selection = [m.G.guards[0]];`);
+  await atualizarHud(jogo);
+  await expect(jogo.locator('#selection')).toContainText('Salteador rendido');
+  await expect(jogo.locator('[data-action="recruit"]')).toContainText('Recrutar 2');
+  await jogo.click('[data-action="recruitone"]');
+  const r = await jogo.evaluate(async () => {
+    const { G, S, M, many } = window.m, { popUsed } = await import('/js/buildings.js'), u = G.units.find(o => o.type === 'ex_raider'), foe = many('soldier', 1, 40, 5, 1)[0];
+    return { ouro: S.resourcesOf(0).gold, vida: u.hp, pop: popUsed(0), dano: M.attackOf(u, foe), dele: M.attackOf(foe, u), base: 6 + G.tech[1].melee * 2, sel: G.selection[0] === u, resta: G.guards.length };
+  });
+  expect(r).toMatchObject({ ouro: 960, vida: 40, pop: 5, dano: 8 - 0, sel: true, resta: 1 });
+  expect(r.dele).toBe(r.base);
+  const s = await jogo.evaluate(() => { window.game.saveGame(); return JSON.parse(localStorage.getItem('cp_save')); });
+  expect(s.guards[0].yielded).toBe(true); expect(s.relics.chests[0].offer.team).toBe(0);
+  await jogo.evaluate(() => { const { G } = window.m; G.selection = [G.relics.chests[0]]; window.m.S.resourcesOf(0).gold = 10; });
+  await atualizarHud(jogo);
+  await expect(jogo.locator('[data-action="recruit"]')).toHaveClass(/off/);
+  await jogo.click('[data-action="letgo"]');
+  expect(await jogo.evaluate(() => { window.m.step(5); const { G, S } = window.m; return [G.guards.length, S.resourcesOf(0).gold, G.relics.chests[0].offer]; })).toEqual([0, 10, null]);
+});
+
+test('IA recruta os que cabem no ouro e na população e manda o resto embora', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  expect(await cena(jogo, `${render}
+    const m = await bando(4, 1); m.S.resourcesOf(1).gold = 50; m.step(8);
+    return [m.G.units.filter(u => u.type === 'ex_raider' && u.team === 1).length, Math.floor(m.S.resourcesOf(1).gold), m.G.guards.length];`)).toEqual([1, 10, 0]);
+});
+
+test('baú com melhoria: nível seguinte de graça, troco em ouro, limites da era e do baú; sem nível, recurso', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const abrir = (rare, age, tech) => cena(jogo, `const [rare, age, tech] = arg, m = await montar({ rare, band: [], relic: null }), { G, S, chest } = m;
+    G.age = [age, age]; Object.assign(G.tech[0], tech); chest.gift = 'tech'; chest.amount = rare ? 800 : 300;
+    const r = S.resourcesOf(0), antes = r.gold + r.food, u = m.many('soldier', 1, 24, 13)[0];
+    m.R.relicOrder([u], chest, 26, 12); m.until(() => chest.open, 20);
+    return { tech: ['melee', 'ranged', 'armor'].map(k => G.tech[0][k]), ganho: r.gold + r.food - antes, dado: chest.gave };`, [rare, age, tech]);
+  expect(await abrir(false, 2, { melee: 0, ranged: 1, armor: 1 })).toEqual({ tech: [1, 1, 1], ganho: 150, dado: 'tech' });
+  expect(await abrir(true, 4, { melee: 2, ranged: 3, armor: 3 })).toEqual({ tech: [3, 3, 3], ganho: 250, dado: 'tech' });
+  const cheio = await abrir(false, 5, { melee: 2, ranged: 2, armor: 2 });
+  expect(cheio.tech).toEqual([2, 2, 2]); expect(cheio.ganho).toBe(300); expect(['gold', 'food']).toContain(cheio.dado);
 });

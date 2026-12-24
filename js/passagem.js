@@ -7,13 +7,13 @@
 import { MAP_SIZE } from './config.js';
 import { G, tileIndex, inBounds, canWalk } from './state.js';
 
-const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]], DIAGS = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
 const isBarrier = o => !!o && o.kind === 'b' && (o.wall || o.gate);   // muralha se quebra: não conta como saída fechada
 const open = i => !G.blocked[i] || isBarrier(G.objectAt[i]);
 
 const WIDE = 300;   // sem passagens reservadas, um trecho com pelo menos isto de casas livres conta como "lá fora"
 
-// Casas com saída, só com passos retos: ligadas às passagens reservadas ou, nos outros mapas, a um trecho grande de chão.
+// Casas com saída: ligadas às passagens reservadas (só com passos retos) ou, nos outros mapas, a um trecho grande de chão.
 // `lot` = lote imaginado como já construído.
 function reached(lot) {
   const N = MAP_SIZE, seen = new Uint8Array(N * N), q = [];
@@ -38,6 +38,12 @@ function reached(lot) {
       if (!inBounds(x + dx, y + dy)) continue;
       const j = tileIndex(x + dx, y + dy);
       if (!seen[j] && ok(j)) { seen[j] = 1; q.push(j); }
+    }
+    if (G.lane) return;
+    for (const [dx, dy] of DIAGS) {   // entre árvores ou na margem dá para passar na diagonal (stepFree): esse vão também tem saída
+      if (!inBounds(x + dx, y + dy)) continue;
+      const j = tileIndex(x + dx, y + dy);
+      if (!seen[j] && ok(j) && !isBarrier(G.objectAt[tileIndex(x + dx, y)]) && !isBarrier(G.objectAt[tileIndex(x, y + dy)])) { seen[j] = 1; q.push(j); }
     }
   }
 }
@@ -82,7 +88,7 @@ export function withExit(spots) {
 
 // Vão pequeno fechado por mata (clareira escondida): saindo da casa (x, y), menos de POCKET casas andáveis.
 // Olha as árvores de agora: cortou a última, deixa de ser. Nos outros mapas é sempre falso. `u` = quem quer ir (já lá dentro, não conta).
-const POCKET = 60, AROUND = [...DIRS, [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const POCKET = 60, AROUND = [...DIRS, ...DIAGS];
 const ore = o => !!o && o.kind === 'r' && o.type !== 'tree';   // jazida no meio de outras não é clareira fechada
 export function pocket(x, y, team = 0, u = null) {
   if (!G.lane) return false;
