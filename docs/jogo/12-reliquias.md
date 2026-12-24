@@ -6,7 +6,7 @@ Ligadas pela caixa **Relíquias** em Nova partida (vem marcada). Não há relíq
 
 ## Onde ficam
 
-- Lugares sorteados com a semente do mapa e espelhados: cada lado tem os mesmos baús à mesma distância. O conteúdo e os guardiões são sorteados a cada partida.
+- Lugares sorteados com a semente do mapa. No Justo, espelhados: cada lado tem os mesmos baús à mesma distância, com guardiões iguais. No Livre, cada lado tem a mesma quantidade em lugares próprios, os comuns a uma caminhada parecida da Base, com guardiões diferentes. O conteúdo e os guardiões são sorteados a cada partida.
 - Quantidade (a segunda dupla de baús comuns do mapa pequeno só entra se não fechar as passagens):
 
 | Mapa | Baús comuns | Baús raros | Relíquias |

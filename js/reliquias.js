@@ -53,13 +53,15 @@ function clear(x, y, s, m, fell) {
   return true;
 }
 const NEEDED = new Set(['gold', 'stone', 'berry']);
-// Exigências, da melhor à mínima: folga, distância até a Base, até outro baú e até ouro/pedra/frutas
+// Exigências, da melhor à mínima: folga, distância até a Base, até outro baú e até ouro/pedra/frutas;
+// `walk` = diferença aceita entre as caminhadas dos dois lados (só no Livre)
 const TRIES = [
-  { m: 2, base: 20, first: 32, gap: 14, goods: 6, even: 0.08, open: true }, { m: 1, base: 18, first: 36, gap: 13, goods: 5, even: 0.14, open: true },
-  { m: 1, base: 16, first: 44, gap: 12, goods: 3, even: 0.22, open: true }, { m: 1, base: 15, first: 44, gap: 12, goods: 2, even: 0.3, fell: true, open: true },
-  { m: 1, base: 13, first: 60, gap: 10, goods: 1, even: 0.5, fell: true, open: true }, { m: 1, base: 11, first: 99, gap: 9, goods: 0, even: 0.7, fell: true, open: true },
-  { m: 1, base: 11, first: 99, gap: 9, goods: 0, even: 0.45, fell: true },   // `fell` = pode abrir uma clareira no mato
+  { m: 2, base: 20, first: 32, gap: 14, goods: 6, even: 0.08, walk: 0.15, open: true }, { m: 1, base: 18, first: 36, gap: 13, goods: 5, even: 0.14, walk: 0.15, open: true },
+  { m: 1, base: 16, first: 44, gap: 12, goods: 3, even: 0.22, walk: 0.2, open: true }, { m: 1, base: 15, first: 44, gap: 12, goods: 2, even: 0.3, walk: 0.25, fell: true, open: true },
+  { m: 1, base: 13, first: 60, gap: 10, goods: 1, even: 0.5, walk: 0.4, fell: true, open: true }, { m: 1, base: 11, first: 99, gap: 9, goods: 0, even: 0.7, walk: 0.5, fell: true, open: true },
+  { m: 1, base: 11, first: 99, gap: 9, goods: 0, even: 0.45, walk: 0.5, fell: true },   // `fell` = pode abrir uma clareira no mato
 ];
+const wayLength = (from, path) => path.reduce((o, [x, y]) => ({ x, y, d: o.d + Math.hypot(o.x - x, o.y - y) }), { x: from.x, y: from.y, d: 0 }).d;
 // Dá para ir de uma Base à outra, e chegar a cada lugar, sem passar perto dos outros? (baú não fecha passagem)
 function roomy(sites, bases) {
   const N = MAP_SIZE, r = RELICS.aggro, bad = new Uint8Array(N * N), seen = new Uint8Array(N * N);
@@ -77,7 +79,7 @@ function roomy(sites, bases) {
   }
   return !!seen[from(bases[1].unit)] && met.size === sites.length;
 }
-// Dois lugares, um de cada lado (no terreno Justo, espelhados). `first` = perto da Base; raro = à mesma distância das duas
+// Dois lugares, um de cada lado (no Justo, espelhados; no Livre, sorteados à parte, a uma caminhada parecida da Base). `first` = perto da Base; raro = à mesma distância das duas
 function findPair(rnd, bases, done, rare, first, must) {
   const N = MAP_SIZE, s = rare ? 4 : 3, fair = !G.map || G.map.fair, goods = G.resources.filter(r => NEEDED.has(r.type)), hidden = goods.filter(r => shutIn(r, 0));   // hidden: abrir mato para o baú não pode abrir a clareira escondida
   const span = Math.hypot(bases[0].x - bases[1].x, bases[0].y - bases[1].y);
@@ -89,13 +91,17 @@ function findPair(rnd, bases, done, rare, first, must) {
       const c = { x: x + s / 2, y: y + s / 2 }, own = dist(c, bases[side]), foe = dist(c, bases[1 - side]);
       if (Math.min(own, foe) < T.base || (rare ? Math.abs(own - foe) > span * T.even : own >= foe) || (first && own > T.first)) return false;
       if (!far(x, y, done, T.gap) || !far(x, y, goods, T.goods) || !far(x + s / 2, y + s / 2, hidden, 7)) return false;
-      return sameLand(bases[side].unit, c) && !!findPath(bases[side].unit.x, bases[side].unit.y, { x, y, size: s }) && !!findPath(bases[1 - side].unit.x, bases[1 - side].unit.y, { x, y, size: s }) === !bases.apart;
+      const way = sameLand(bases[side].unit, c) && findPath(bases[side].unit.x, bases[side].unit.y, { x, y, size: s });
+      if (!way) return false;
+      if (!fair && !rare) { const w = wayLength(bases[side].unit, way); if (ref == null) lastWay = w; else if (Math.max(w, ref) > Math.min(w, ref) * (1 + T.walk)) return false; }
+      return !!findPath(bases[1 - side].unit.x, bases[1 - side].unit.y, { x, y, size: s }) === !bases.apart;
     };
     const spaced = (...two) => !T.open || roomy([...done, ...two.map(p => ({ x: p.x, y: p.y, size: s }))], bases);
     const look = (side, avoid) => {
       for (let t = 0; t < 1500; t++) {
         const x = Math.floor(rnd() * N), y = Math.floor(rnd() * N);
         if (avoid && Math.hypot(avoid.x - x, avoid.y - y) < T.gap) continue;
+        if (!fair && avoid && Math.hypot(N - s - avoid.x - x, N - s - avoid.y - y) < (T.goods ? 6 : 2)) continue;   // Livre: nem perto do ponto espelhado
         if (!good(x, y, side)) continue;
         if (!fair || avoid) { if (spaced({ x, y }, ...(avoid ? [avoid] : []))) return { x, y }; continue; }
         const mx = N - s - x, my = N - s - y;
@@ -103,7 +109,9 @@ function findPair(rnd, bases, done, rare, first, must) {
       }
       return null;
     };
-    const a = look(0), b = a && (a.twin || look(1, a));
+    let ref = null, lastWay = 0;
+    const a = look(0); ref = lastWay;
+    const b = a && (a.twin || look(1, a));
     if (a && b) return [{ x: a.x, y: a.y }, { x: b.x, y: b.y }];
   }
   return null;
@@ -166,8 +174,9 @@ export function initRelics() {
     const two = pair.map(p => addChest(p.x, p.y, rare, rnd() < 0.5 ? 0 : 1));
     done.push(...two); pairs.push(two);
   }
-  // guardiões iguais nos dois lados do par
-  for (const [a, b] of pairs) { const band = a.rare ? banditBand() : animalBand(); placeGuards(a, band); placeGuards(b, band); }
+  // guardiões: no Justo, iguais nos dois lados do par; no Livre, sorteados para cada baú
+  const band = c => c.rare ? banditBand() : animalBand();
+  for (const [a, b] of pairs) { const first = band(a); placeGuards(a, first); placeGuards(b, G.map.fair ? first : band(b)); }
   // conteúdo: nos comuns, a mesma quantidade de relíquias para cada lado; nos raros, longe igual das duas Bases, tanto faz
   const ids = { false: shuffle(Object.keys(RELICS.list).filter(k => !RELICS.list[k].rare)), true: shuffle(Object.keys(RELICS.list).filter(k => RELICS.list[k].rare)) };
   const give = (list, n) => shuffle([...list]).forEach((c, i) => {

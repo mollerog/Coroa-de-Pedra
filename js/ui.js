@@ -23,7 +23,7 @@ import { crewOf, isRam, leaveRam, ramPower } from './ariete.js';
 import { allClear, bellOn, canShelter, defenseOf, extraArrows, insideOf, release, ring, shelterCap } from './abrigo.js';
 import { beastCount, inThe, isBeast, toThe } from './feras.js';
 import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
-import { mapCode, parseMapCode, MAP_GEN, MAP_TYPES } from './map.js';
+import { mapCode, parseMapCode, mapGen, MAP_TYPES } from './map.js';
 import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
@@ -1442,7 +1442,7 @@ const sizeHtml = () => `<div class="opts mapsizes"><span>Mapa:</span>${Object.en
 let mapsBack = 'new';
 // Terreno Justo/Livre (não aparece no Debug IAs, que é sempre Justo) e
 // campo de semente; o código digitado vale para a próxima partida
-const terrainHtml = () => `<div class="opts mapsizes"><span>Terreno:</span>${[['fair', 'Justo', 'lagos e matas espelhados'], ['free', 'Livre', 'tudo sorteado']].map(([k, n, t]) =>
+const terrainHtml = () => `<div class="opts mapsizes"><span>Terreno:</span>${[['fair', 'Justo', 'os dois lados iguais'], ['free', 'Livre', 'cada lado diferente']].map(([k, n, t]) =>
   `<button class="${(k === 'fair') === prefs.terrain ? 'main' : ''}" data-terrain="${k}">${n} <small>${t}</small></button>`).join('')}</div>`;
 const seedHtml = back => (mapsBack = back, `<div class="opts seedrow"><input type="text" id="optSeed" inputmode="text" autocomplete="off" spellcheck="false" maxlength="16"
   placeholder="Semente (vazio = mapa sorteado)" value="${esc(app.mapCode)}"><button data-panel="maps">Mapas salvos</button></div>
@@ -1463,7 +1463,8 @@ function codeOk() {
   return ok;
 }
 // Código do mapa atual (pausa e fim): copiar e salvar na lista
-const savedMap = code => prefs.maps.find(m => m.code === code && m.gen === MAP_GEN);
+const genOf = code => { const p = parseMapCode(code); return mapGen(!p || p.fair); };
+const savedMap = code => prefs.maps.find(m => m.code === code && m.gen === genOf(code));
 function mapCodeHtml() {
   if (!G.map) return '';
   const code = mapCode(G.map), s = savedMap(code);
@@ -1478,7 +1479,7 @@ function mapsHtml() {
   return `<div class="maplist">${list.map((m, i) => { const p = parseMapCode(m.code, 48, true);
     return `<div class="maprow"><input type="text" data-mname="${i}" maxlength="40" placeholder="Sem nome" value="${esc(m.name)}">
     <small>${m.code} · ${p ? sizeName(p.size) : ''} · ${p ? MAP_TYPES[p.type].name : ''} · ${p && p.fair ? 'Justo' : 'Livre'} · ${new Date(m.at).toLocaleDateString('pt-BR')}</small>
-    ${m.gen !== MAP_GEN ? '<small class="warn">Salvo numa versão antiga do jogo: o mapa pode sair diferente.</small>' : ''}
+    ${m.gen !== genOf(m.code) ? '<small class="warn">Salvo numa versão antiga do jogo: o mapa pode sair diferente.</small>' : ''}
     <span><button class="main" data-muse="${i}">Usar</button><button data-mdel="${i}">Apagar</button></span></div>`; }).join('')}</div>`;
 }
 function setupMapControls() {
@@ -1494,12 +1495,12 @@ function setupMapControls() {
   const save = root.querySelector('#saveMap');
   if (save) save.onclick = () => {
     sfx('click');
-    prefs.maps = [{ code: mapCode(G.map), name: '', gen: MAP_GEN, at: Date.now() }, ...prefs.maps.filter(m => m.code !== mapCode(G.map))];
+    prefs.maps = [{ code: mapCode(G.map), name: '', gen: mapGen(G.map.fair), at: Date.now() }, ...prefs.maps.filter(m => m.code !== mapCode(G.map))];
     const box = root.querySelector('.mapcode'); box.outerHTML = mapCodeHtml(); setupMapControls();
     const name = root.querySelector('#mapName'); if (name) name.focus();
   };
   const name = root.querySelector('#mapName');
-  if (name) name.onchange = () => { const l = prefs.maps, m = l.find(m => m.code === mapCode(G.map) && m.gen === MAP_GEN); if (m) { m.name = name.value.trim(); prefs.maps = l; } };
+  if (name) name.onchange = () => { const l = prefs.maps, m = l.find(m => m.code === mapCode(G.map) && m.gen === mapGen(G.map.fair)); if (m) { m.name = name.value.trim(); prefs.maps = l; } };
   root.querySelectorAll('[data-mname]').forEach(f => { f.onchange = () => { const l = prefs.maps; if (l[f.dataset.mname]) { l[f.dataset.mname].name = f.value.trim(); prefs.maps = l; } }; });
   root.querySelectorAll('[data-muse]').forEach(b => { b.onclick = () => { sfx('click'); app.mapCode = prefs.maps[b.dataset.muse].code; showIntro(mapsBack); }; });
   root.querySelectorAll('[data-mdel]').forEach(b => { b.onclick = () => {

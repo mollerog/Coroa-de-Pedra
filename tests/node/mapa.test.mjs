@@ -46,10 +46,22 @@ for (const n of TAMANHOS) {
     }
   });
 
-  test(`terreno Livre: recursos espelhados mesmo assim (${n})`, () => {
-    const s = valida(n, 4000, false), N = G.map.size;
-    const casa = new Map(G.resources.filter(r => r.type !== 'tree').map(r => [`${r.x},${r.y}`, r.type]));
-    for (const [k, t] of casa) { const [x, y] = k.split(',').map(Number); assert.equal(casa.get(`${N - 1 - x},${N - 1 - y}`), t); }
+  test(`terreno Livre: nada em par, mesma quantidade e distâncias parecidas para os dois lados (${n})`, () => {
+    for (const tipo of ['lakes', 'river', 'forest']) {
+      setMapSize(n);
+      let s = 4000; while (!generateMap(s, 'normal', false, tipo)) assert.ok(++s < 4150, `${tipo}: nenhum mapa equilibrado em 150 sementes`);
+      const N = G.map.size, casa = new Map(G.resources.filter(r => r.type !== 'tree').map(r => [`${r.x},${r.y}`, r.type]));
+      const pares = [...casa].filter(([k, t]) => { const [x, y] = k.split(',').map(Number); return casa.get(`${N - 1 - x},${N - 1 - y}`) === t; }).length;
+      assert.ok(pares / casa.size < 0.3, `${tipo}: ${pares} de ${casa.size} recursos ainda em par (semente ${s})`);
+      const bases = ['keep', 'camp'].map(t => G.buildings.find(b => b.type === t));
+      const perto = (tipoR, raio) => bases.map(b => G.resources.filter(r => r.type === tipoR && Math.hypot(r.x + .5 - b.x - 2, r.y + .5 - b.y - 2) < raio).length);
+      const [a, b] = perto('tree', 18);
+      assert.ok(Math.max(a, b) / Math.min(a, b) <= 1.25, `${tipo}: árvores perto da Base ${a} × ${b} (semente ${s})`);
+      for (const t of ['gold', 'berry', 'stone']) {
+        assert.ok(Math.min(...perto(t, 16)) >= 3, `${tipo}: ${t} longe de uma das Bases (semente ${s})`);
+        for (const u of G.units) assert.ok(!casa.has(`${Math.floor(u.x)},${Math.floor(u.y)}`), 'unidade em cima de recurso');
+      }
+    }
   });
 
   test(`código do mapa vai e volta (${n}, Justo e Livre)`, () => {
@@ -117,22 +129,23 @@ const LAGOS_ANTES = {
  "48-J-7": "sem-caminho",
  "48-J-100": "b83636e4d5b967d3",
  "48-J-482913": "c6abfa72930c7635",
- "48-L-7": "sem-caminho",
- "48-L-100": "e88417f5f3463e51",
- "48-L-482913": "ca5573d7dbd9f22a",
+ "48-L-11": "9ab73371c3dbd1c0",
+ "48-L-100": "5761ba1fedc535df",
+ "48-L-482915": "1696503ace433a05",
  "96-J-7": "0056e11072495dfa",
  "96-J-100": "1a1322d68f1e44fa",
  "96-J-482913": "62614a9c4d95c369",
- "96-L-7": "e1284cd965461184",
- "96-L-100": "c3fbfd72fe9a7409",
- "96-L-482913": "sem-caminho",
+ "96-L-9": "6b551c3540533c2c",
+ "96-L-104": "96c00008f22c23f8",
+ "96-L-482929": "a493ab11fb7f5bbd",
  "192-J-7": "98f21a328642e0d6",
  "192-J-100": "sem-caminho",
  "192-J-482913": "f669f1bc9a950c9a",
- "192-L-7": "a698cbc67f920c9e",
- "192-L-100": "sem-caminho",
- "192-L-482913": "f111addc409e9b0c"
+ "192-L-7": "71be745493c2e90b",
+ "192-L-101": "c14d23cc6c9cca21",
+ "192-L-482916": "6e2ab28d68c6c50c"
 };
+// As sementes L foram refeitas quando o Livre deixou de espelhar os recursos; as J são as de sempre
 test('Lagos gera o mesmo mapa de antes dos tipos de mapa', async () => {
   const { createHash } = await import('node:crypto');
   for (const [chave, esperado] of Object.entries(LAGOS_ANTES)) {
@@ -310,9 +323,10 @@ for (const n of TAMANHOS) test(`Ilhas (${n}): Bases separadas, recursos iguais d
 
 // Regressão (v0.96.0): no Livre a ilha do Vermelho saía só com o círculo da Base (41% da do Azul no 48, 3% no 192)
 for (const n of TAMANHOS) test(`Ilhas (${n}), terreno Livre: as duas ilhas têm tamanho parecido e o mesmo ouro, pedra e frutas`, () => {
-  for (const seed of [7, 11, 22, 33]) {
+  for (const primeira of [7, 1011, 2022, 3033]) {
     setMapSize(n);
-    assert.ok(generateMap(seed, 'normal', false, 'sea_isles'), `semente ${seed} recusada`);
+    let seed = primeira;   // o Livre recusa semente desigual: vale a primeira equilibrada
+    while (!generateMap(seed, 'normal', false, 'sea_isles')) assert.ok(++seed < primeira + 150, `nenhuma semente boa a partir de ${primeira}`);
     const N = G.map.size, azul = landAt(9, 9), verm = landAt(N - 10, N - 10);
     assert.notEqual(azul, verm, 'as Bases se alcançam a pé');
     const casas = [0, 0], conta = [{}, {}], lado = l => l === azul ? 0 : l === verm ? 1 : -1;

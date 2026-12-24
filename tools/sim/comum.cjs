@@ -24,7 +24,7 @@ const SEMENTE = seed => `(() => { let a = ${seed} >>> 0; Math.random = () => { a
   let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();`;
 
 // Abre o jogo numa página nova: Math.random com a semente, mapa pelo código
-async function abrir(browser, { semente, mapa, tipo }) {
+async function abrir(browser, { semente, mapa, tipo, terreno }) {
   const page = await browser.newPage();
   const erros = [];
   page.on('pageerror', e => erros.push(e.message));
@@ -38,14 +38,14 @@ async function abrir(browser, { semente, mapa, tipo }) {
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.goto('http://jogo.local/');
   await page.waitForFunction(() => window.game);
-  await page.evaluate(([pref, code]) => { localStorage.setItem('cp_map', pref); window.game.app.mapCode = code; }, [PREF[mapa], `${LETRA[mapa]}-J-${TIPO_LETRA[tipo || ''] || ''}${semente}`]);
+  await page.evaluate(([pref, code]) => { localStorage.setItem('cp_map', pref); window.game.app.mapCode = code; }, [PREF[mapa], `${LETRA[mapa]}-${terreno === 'livre' ? 'L' : 'J'}-${TIPO_LETRA[tipo || ''] || ''}${semente}`]);
   return { page, erros };
 }
 
 // Roda `partidas` partidas (semente, semente+1, ...) com no máximo `paralelo` ao mesmo tempo
 // letra do tipo de mapa no código (vazio = Lagos)
 const TIPO_LETRA = { '': '', lakes: '', plains: 'A-', forest: 'F-', desert: 'D-', river: 'R-', hills: 'H-', sea_coast: 'T-', sea_isles: 'I-', sea_edge: 'S-', sea_free: 'M-', sea_corner: 'C-', sea_side: 'B-', sea_strait: 'E-', sea_peninsula: 'N-' };
-async function rodar({ partidas, paralelo, semente, mapa, tipo }, jogar) {
+async function rodar({ partidas, paralelo, semente, mapa, tipo, terreno }, jogar) {
   if (!((tipo || '') in TIPO_LETRA)) throw new Error('--tipo: ' + Object.keys(TIPO_LETRA).filter(Boolean).join(', '));
   if (!LETRA[mapa]) throw new Error('--mapa tem que ser 48, 96 ou 192');
   const browser = await chromium.launch();
@@ -55,7 +55,7 @@ async function rodar({ partidas, paralelo, semente, mapa, tipo }, jogar) {
   await Promise.all(Array.from({ length: Math.max(1, Math.min(paralelo, partidas)) }, async () => {
     while (prox < partidas) {
       const i = prox++, s = semente + i;
-      const { page, erros } = await abrir(browser, { semente: s, mapa, tipo });
+      const { page, erros } = await abrir(browser, { semente: s, mapa, tipo, terreno });
       const r = await jogar(page);
       r.semente = s; r.erros = [...new Set(erros)].slice(0, 3);
       out[i] = r;
