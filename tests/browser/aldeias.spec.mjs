@@ -152,3 +152,18 @@ test('IA: Normal faz aliança com a do lado dela e treina; Difícil manda tomar 
   expect(r.normal.fila).toBeGreaterThan(1);
   expect(r).toMatchObject({ tomar: 'take', destruir: 'raze' });
 });
+
+test('mapa: no terreno Livre não há espelho, e cada lado tem a sua a uma distância parecida', async ({ jogo }) => {
+  await ligar(jogo);
+  let soltas = 0;
+  for (const semente of [3, 5, 9]) {
+    await comecar(jogo, { semente, terreno: 'free' });
+    const r = await jogo.evaluate(() => { const G = window.game.G, b = [0, 1].map(t => G.buildings.find(o => o.team === t && o.size === 4)); return { fair: G.map.fair, n: G.map.size, v: G.villages.map((v, k) => ({ x: v.x, y: v.y, d: Math.hypot(v.x - b[k % 2].x, v.y - b[k % 2].y) })) }; });
+    expect(r.fair).toBeFalsy();
+    expect(r.v.length).toBe(2);
+    const [p, q] = r.v;
+    if (q.x !== r.n - 4 - p.x || q.y !== r.n - 4 - p.y) soltas++;
+    expect(Math.abs(p.d - q.d) / p.d).toBeLessThanOrEqual(0.65);
+  }
+  expect(soltas).toBeGreaterThan(0);
+});

@@ -46,9 +46,10 @@ function clear(x, y, fell) {
   return true;
 }
 // Exigências, da melhor à mínima: distância até a Base, até outra aldeia ou baú e até ouro/pedra/frutas; `fell` = pode abrir clareira
+// `even` = no Livre, quanto a distância até a Base pode diferir entre os dois lados
 const TRIES = [
-  { base: 20, gap: 16, goods: 4 }, { base: 17, gap: 13, goods: 3 }, { base: 16, gap: 12, goods: 2, fell: true },
-  { base: 14, gap: 10, goods: 0, fell: true }, { base: 12, gap: 8, goods: 0, fell: true },
+  { base: 20, gap: 16, goods: 4, even: 0.15 }, { base: 17, gap: 13, goods: 3, even: 0.2 }, { base: 16, gap: 12, goods: 2, even: 0.25, fell: true },
+  { base: 14, gap: 10, goods: 0, even: 0.35, fell: true }, { base: 12, gap: 8, goods: 0, even: 0.6, fell: true },
 ];
 const NEEDED = new Set(['gold', 'stone', 'berry']);
 const open = (bases, lot) => {   // a aldeia no lugar não fecha o caminho entre as Bases
@@ -68,6 +69,10 @@ function findSpot(rnd, bases, done, side, fair) {
       if (!clear(x, y, T.fell)) return false;
       const c = { x: x + s / 2, y: y + s / 2 }, own = dist(c, bases[side]), foe = dist(c, bases[1 - side]);
       if (Math.min(own, foe) < T.base || own >= foe) return false;
+      if (!fair && side) {   // Livre: a do 2º lado fica a uma distância parecida com a do 1º
+        const ref = dist(midOf(done[done.length - 1]), bases[0]);
+        if (Math.abs(own - ref) > ref * T.even) return false;
+      }
       if (others.some(o => Math.hypot(o.x - x, o.y - y) < T.gap) || goods.some(o => Math.hypot(o.x - x, o.y - y) < T.goods)) return false;
       return sameLand(bases[side].unit, c) && !!findPath(bases[side].unit.x, bases[side].unit.y, { x, y, size: s });
     };
