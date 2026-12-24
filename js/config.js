@@ -156,6 +156,9 @@ export const AI_TOWER = { alarm: 300, gap: 45, near: 6 };
 // (nunca abaixo dos da própria dificuldade). O teto de população do mapa continua valendo.
 export const BOOST_CHEATS = ['infinite', 'train', 'build', 'research', 'gather', 'pop'];
 export const SIEGE_PIN = 1.5;   // casas: soldado inimigo a menos disto trava a Catapulta e a Bombarda
+// Pedra resiste a tropa comum: fração do dano em prédio com `sturdy` (muralha, portão de pedra, Torre e Balista).
+// Máquina de cerco, navio de cerco e Elefante de guerra (`big`) batem com o dano cheio. Base e Cidadela ficam de fora.
+export const STURDY = { melee: 0.4, ranged: 0.2 };
 export const BOOST_LIMITS = { maxVillagers: 30, maxArmy: 60, maxAge: 5, maxTech: 3, secondBarracksAt: 14, healers: 3, siege: 3 };
 // Trapaças do Debug mestre (só para o jogador). Ficam em G.ai.cheats e só valem quando a partida é 'master'.
 export const CHEATS = [
@@ -360,11 +363,11 @@ export const BUILDINGS = {
   stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry', 'horsearcher', 'lancer'], age: 3 },
   blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true, age: 2 },
   // Torre: defesa barata, atira flechas sozinha (como o castelo)
-  tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 50, stone: 60 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6, age: 2 },
+  tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 50, stone: 60 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6, age: 2, sturdy: true },
   // Balista (Era IV; tipo interno "stonetower"): tiro lento e pesado num alvo só,
   // sem área. Mira primeiro em cerco, depois em cavaleiro (heavy em combat.js).
   stonetower: { name: 'Balista', short: 'Balista',  hp: 1100, size: 1, cost: { wood: 60, stone: 150, gold: 40 }, buildTime: 30, rng: 8, dmg: 22, cd: 4.0, age: 4,
-                heavy: true, bonus: { cavalry: 18, catapult: 40, bombard: 40, siegeship: 40 } },
+                heavy: true, sturdy: true, bonus: { cavalry: 18, catapult: 40, bombard: 40, siegeship: 40 } },
   // Oficina de cerco (Era IV): catapulta; na Era V, bombarda
   siege:    { name: 'Oficina de cerco',  hp: 650,  size: 3, cost: { wood: 220, gold: 80 }, buildTime: 35, train: ['catapult', 'bombard'], age: 4, req: ['blacksmith'] },
   // Base do inimigo (Vermelho): mesmos números da sua Base
@@ -385,8 +388,8 @@ export const BUILDINGS = {
   palisade: { name: 'Paliçada', short: 'Paliçada',          hp: 150,  size: 1, cost: { wood: 4 }, buildTime: 4, wall: true },
   // Portões vão EM CIMA de uma peça de muralha já existente (onWall): a peça vira portão
   gate:     { name: 'Portão de madeira', short: 'Portão', hp: 500,  size: 1, cost: { wood: 40 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade' },
-  wall:     { name: 'Muralha de pedra', short: 'Muralha',  hp: 700,  size: 1, cost: { stone: 8 }, buildTime: 8, wall: true, stone: true, age: 3 },
-  stonegate:{ name: 'Portão de pedra', short: 'Portão pedra', hp: 1000, size: 1, cost: { wood: 30, stone: 50 }, buildTime: 18, gate: true, stone: true, age: 3, onWall: 'wall' },
+  wall:     { name: 'Muralha de pedra', short: 'Muralha',  hp: 700,  size: 1, cost: { stone: 8 }, buildTime: 8, wall: true, stone: true, sturdy: true, age: 3 },
+  stonegate:{ name: 'Portão de pedra', short: 'Portão pedra', hp: 1000, size: 1, cost: { wood: 30, stone: 50 }, buildTime: 18, gate: true, stone: true, sturdy: true, age: 3, onWall: 'wall' },
   // Portão largo (1x3): três peças de portão lado a lado, que abrem juntas.
   // Não existe prédio desse tipo: ao construir, vira 3 peças do tipo em "wide".
   widegate: { name: 'Portão largo de madeira', short: 'Largo', hp: 500, size: 1, cost: { wood: 120 }, buildTime: 14, gate: true, age: 2, onWall: 'palisade', wide: 'gate' },
@@ -663,7 +666,7 @@ export const BUILD_TIPS = {
   palisade: 'Muralha barata de madeira, em linha. Bloqueia todo mundo.',
   gate: 'Vai sobre a paliçada: abre para o seu time e fica fechado para o inimigo.',
   widegate: 'Três portões de madeira lado a lado, que abrem juntos.',
-  wall: 'Muralha de pedra, em linha. Bloqueia todo mundo.',
+  wall: 'Muralha de pedra, em linha. Bloqueia todo mundo e resiste a tropa comum.',
   stonegate: 'Vai sobre a muralha de pedra: abre para o seu time e fica fechado para o inimigo.',
   widestonegate: 'Três portões de pedra lado a lado, que abrem juntos.',
   tower: 'Atira flechas sozinha no que o seu time vê. Com 3 pessoas dentro (Abrigar), atira 2 flechas.',

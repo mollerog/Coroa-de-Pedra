@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN } from './config.js';
+import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, STURDY } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus, relicBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -115,7 +115,14 @@ export function armorOf(target) {
   return isTroop(target) && !DEF[target.type].ship ? G.tech[target.team].armor : 0;
 }
 const SIEGE_MELEE_BONUS = 12;   // corpo a corpo desmonta máquina de cerco rápido
-export function attackOf(u, target) {
+// Pedra (`sturdy`) segura tropa comum; quem é de cerco e o elefante passam direto
+export function sturdyMul(u, target) {
+  const d = DEF[u.type];
+  if (!target || target.kind !== 'b' || !DEF[target.type].sturdy || d.siege || d.big) return 1;
+  return d.rng > 1.5 ? STURDY.ranged : STURDY.melee;
+}
+// extra = dano somado só neste golpe (carga, bote)
+export function attackOf(u, target, extra = 0) {
   const d = DEF[u.type], tech = G.tech[u.team];
   const ship = d.ship && shipStats(u.team, u.type);
   let dmg = (ship || troopStats(u.team, u.type) || d).dmg;
@@ -127,7 +134,7 @@ export function attackOf(u, target) {
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
   dmg *= fearOf(u);   // assustado pelo rugido do Leão de guerra
   dmg *= 1 + monBonus(u.team, 'dmg') + (target && target.kind === 'b' ? monBonus(u.team, 'vsBuilding') : 0);   // Monumento da Guerra
-  return Math.max(1, Math.round(dmg * heightMul(u, target)) - armorOf(target));
+  return Math.max(1, Math.round((Math.round(dmg * heightMul(u, target)) + extra) * sturdyMul(u, target)) - armorOf(target));
 }
 
 // Altura: quem bate de cima causa mais dano, quem bate de baixo causa menos (só com relevo)
@@ -314,7 +321,7 @@ export function updateAttack(u, dt) {
       else if (u.type === 'arquebus') shootGun(u, tx, ty);
       else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty, u);
       else if (audible(u.x, u.y)) sfx('hit');
-      damage(t, attackOf(u, t) + pounce(u) + (charged ? Math.round(d.charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0), u);
+      damage(t, attackOf(u, t, pounce(u) + (charged ? Math.round(d.charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0)), u);
       if (d.splash) splashAround(u, t, tx, ty, d.splash);
     }
     return;

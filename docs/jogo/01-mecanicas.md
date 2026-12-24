@@ -100,6 +100,7 @@ mínimo 1
 - **Carga:** o 1º golpe depois de correr **3 casas** sem ter batido há **8 s** dá **+18** no Lanceiro a cavalo e **+28** no Cavaleiro real.
 - **Altura (v0.84.0, só no tipo de mapa Relevo):** cada nível de diferença entre quem bate e o alvo muda o dano em **20%** (de cima +20% por nível, de baixo −20%; no máximo ±2 níveis). Vale para todo ataque de unidade (corpo a corpo ou à distância, contra unidade ou prédio), medido pela casa onde cada um está. Alcance e visão não mudam. Torre, Balista e Base não usam. Sem relevo, o fator é 1 (`HEIGHT.dmg` em `config.js`, `heightMul` em `combat.js`).
 - **Catapulta:** quem está a até **1,2 casa** do alvo também leva metade do dano. A Bombarda não tem área.
+- **Pedra resiste a tropa comum:** em Muralha de pedra, Portão de pedra, Torre e Balista, quem luta de perto causa **40%** do dano e quem atira causa **20%** (mínimo 1). Máquina de cerco, navio de cerco e Elefante de guerra causam o dano cheio. Base, Cidadela e o que é de madeira não mudam.
 - **Cerco de perto:** Catapulta e Bombarda não atiram em tropa nem em bicho a menos de **3 casas** (`minRng`); trocam por outro alvo ao alcance ou, se a ordem foi sua, esperam ele se afastar. Com soldado inimigo encostado (menos de **1,5 casa**, `SIEGE_PIN`; Explorador e aldeão não contam), não atiram em nada, nem em prédio. Prédio não tem mínimo. Vale igual para a IA. Não vale para a Catapulta naval nem para a Balista.
 - **Arqueiro a cavalo:** recarregando e com inimigo corpo a corpo a até **1,8 casa**, recua (para trás ou de lado) em vez de ficar parado.
 
