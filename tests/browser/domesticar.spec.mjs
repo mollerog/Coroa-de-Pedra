@@ -239,7 +239,7 @@ test('IA Normal: vê elefantes, faz o Cercado, domestica, guarda e treina; Fáci
   await montar(jogo, { era: 4 });
   const roda = nivel => jogo.evaluate(async nivel => {
     const { E, F, campo, roda } = window.__t, G = window.game.G, base = G.buildings.find(b => b.team === 1 && window.__t.C.DEF[b.type].base);
-    const [cx, cy] = campo.sort((p, q) => Math.hypot(p[0] - base.x, p[1] - base.y) - Math.hypot(q[0] - base.x, q[1] - base.y))[0];
+    const longe = p => Math.hypot(p[0] - base.x, p[1] - base.y), [cx, cy] = campo.filter(p => longe(p) > 20).sort((p, q) => longe(p) - longe(q))[0];   // longe da tropa dela, que assusta (como na partida: FAUNA.near)
     window.__t.limpa([cx, cy]); G.units = G.units.filter(u => u.team === 0); G.fauna = []; G.ai.level = nivel; G.ai.thinkTimer = 0; G.ai.herd = {};
     for (const [i, t] of ['stable', 'barracks'].entries()) if (!G.buildings.some(b => b.team === 1 && b.type === t)) { const s = window.__t.B; for (let y = base.y - 9; y < base.y + 12; y++) for (let x = base.x - 9; x < base.x + 12; x++) if (!G.buildings.some(b => b.team === 1 && b.type === t) && s.canPlace(t, x, y, 1)) E.addBuilding(t, x, y, 1, 1); }
     for (let i = 0; i < 14; i++) E.addUnit('villager', base.x - 1, base.y + 4, 1);
