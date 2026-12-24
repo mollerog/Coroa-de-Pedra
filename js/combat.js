@@ -116,7 +116,7 @@ export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && 
 // ---------- dano: base + pesquisa + bônus do triângulo - armadura ----------
 const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';
 export function armorOf(target) {
-  return isTroop(target) && !DEF[target.type].ship && !DEF[target.type].outlaw ? G.tech[target.team].armor : 0;
+  return isTroop(target) && !DEF[target.type].ship && !DEF[target.type].outlaw && !DEF[target.type].merc ? G.tech[target.team].armor : 0;
 }
 const SIEGE_MELEE_BONUS = 12;   // corpo a corpo desmonta máquina de cerco rápido
 // Pedra (`sturdy`) segura tropa comum; quem é de cerco e o elefante passam direto
@@ -130,7 +130,7 @@ export function attackOf(u, target, extra = 0) {
   const d = DEF[u.type], tech = G.tech[u.team];
   const ship = d.ship && shipStats(u.team, u.type);
   let dmg = (ship || troopStats(u.team, u.type) || d).dmg;
-  if (u.type !== 'villager' && !d.siege && !d.ship && !d.outlaw) dmg += d.melee ? tech.melee * 2 : tech.ranged;
+  if (u.type !== 'villager' && !d.siege && !d.ship && !d.outlaw && !d.merc) dmg += d.melee ? tech.melee * 2 : tech.ranged;
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
   if (u.type === 'warden' && atHome(u)) dmg += WARD.dmg;   // Guarda perto de um aldeão seu
   if (u.type === 'villager' && target && target.kind !== 'b' && !u.hunting && militia(u)) dmg += REVOLT.dmg;   // Revolução (caçar não muda)
@@ -141,8 +141,11 @@ export function attackOf(u, target, extra = 0) {
   dmg *= fearOf(u);   // assustado pelo rugido do Leão de guerra
   dmg *= 1 + monBonus(u.team, 'dmg') + (target && target.kind === 'b' ? monBonus(u.team, 'vsBuilding') : 0);   // Monumento da Guerra
   const hit = Math.max(1, Math.round((Math.round(dmg * heightMul(u, target)) + extra) * sturdyMul(u, target)) - armorOf(target));
-  return d.rng > 1.5 && !d.siege ? ramShield(target, hit) : hit;
+  return d.rng > 1.5 && !d.siege ? paviseShield(target, ramShield(target, hit)) : hit;
 }
+
+// Pavês do Paveseiro: segura parte do tiro
+export const paviseShield = (target, hit) => target && target.kind === 'u' && DEF[target.type].pavise ? Math.max(1, Math.round(hit * DEF[target.type].pavise)) : hit;
 
 // Altura: quem bate de cima causa mais dano, quem bate de baixo causa menos (só com relevo)
 const posOf = e => e.size ? [e.x + e.size / 2, e.y + e.size / 2] : [e.x, e.y];
@@ -469,7 +472,7 @@ function crewArrow(b, center, dt) {
 function hitFrom(b, e, d, up) {
   const bonus = d.bonus ? d.bonus[e.type] || (DEF[e.type].mounted && d.bonus.cavalry) || 0 : 0;   // bônus contra Cavaleiro vale para todo montado (como em attackOf)
   const hit = Math.max(1, d.dmg + (up ? up.dmg : 0) + bonus + G.tech[b.team].ranged - Math.max(0, armorOf(e) - (up ? up.pierce : 0)));
-  damage(e, d.heavy ? hit : ramShield(e, hit), b);
+  damage(e, paviseShield(e, d.heavy ? hit : ramShield(e, hit)), b);
 }
 
 // Acabou a luta (alvo morreu ou ficou inalcançável): atacante da IA escolhe

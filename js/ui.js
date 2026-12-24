@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT } from './config.js';
+import { MERC, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, everyone, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
 import { initFog, fogView, fogOn, canSee } from './fog.js';
@@ -28,6 +28,7 @@ import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penCap, penF
 import { mapCode, parseMapCode, mapGen, MAP_TYPES } from './map.js';
 import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
 import { screenToWorld } from './camera.js';
+import { hire, hireProblem, hireCost, waitLeft, bandCount, bandLimit, bandsOf, bandText, dismissBand, clock as mmss } from './mercenarios.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
 import { rangeOf, isFighter, pinned } from './combat.js';
 import { markTutorial, skipStep, TUTORIAL_SUMMARY } from './tutorial.js';
@@ -63,7 +64,7 @@ function morph(el, src, deep = true) {
 }
 // Aprisco: comida por minuto e a próxima cria
 const foldLine = b => ` · +${Math.round(penCount(b) * FOLD.food * 60)} de comida por minuto · ${breeder(b) ? `cria em ${Math.max(1, Math.ceil(FOLD.breed - (b.breedT || 0)))} s` : penCount(b) >= penCap(b) ? 'cheio, não procria' : 'para procriar: 2 da mesma espécie'}`;
-const PLURAL = { ex_raider: 'Salteadores', ex_sneak: 'Gatunos', ex_woodsman: 'Mateiros', ex_brute: 'Brutamontes', ex_deserter: 'Desertores', ex_masked: 'Mascarados', villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
+const PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros', ex_raider: 'Salteadores', ex_sneak: 'Gatunos', ex_woodsman: 'Mateiros', ex_brute: 'Brutamontes', ex_deserter: 'Desertores', ex_masked: 'Mascarados', villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -317,6 +318,35 @@ function offerTiles(c) {
   return out;
 }
 
+// Taverna: os grupos das eras já alcançadas (a mais nova primeiro), o que está a caminho, liberar e as pesquisas
+let armedBand = null;   // { band, until } — 1º toque em Liberar
+const armedOn = band => armedBand && armedBand.band === String(band) && performance.now() < armedBand.until;
+const MERC_ICON = { 2: 'axeman', 3: 'paveser', 4: 'greatsword', 5: 'blackknight' };   // a novidade de cada era
+function tavernActions(b) {
+  const list = [], h = b.hire, out = [];
+  if (!h) for (let era = Math.min(5, ageOf(0)); era >= 2; era--) for (const n of [10, 5]) {
+    const why = hireProblem(b, era, n), left = waitLeft(b, n), full = bandCount(0) >= bandLimit();
+    list.push({ id: `hire:${era}:${n}`, icon: MERC_ICON[era], tile: true, cls: 'rtile', label: `${n} · ${AGES[era - 1].short}`, cost: hireCost(era, n), locked: why,
+      sub: full ? 'limite' : left > 0 ? mmss(left) : costHtml(hireCost(era, n)), title: `${bandText(era, n)} por ${MERC.price[era][n]} de ouro` });
+  }
+  else list.push({ id: 'hiring', cls: 'qitem active', raw: true, inert: true, title: `A caminho: ${bandText(h.era, h.n)}`,
+    label: `${icon(MERC_ICON[h.era])}<span class="qbar"><i style="width:${h.time ? Math.min(100, Math.floor(h.t / h.time * 100)) : 100}%"></i></span>` });
+  let k = 0;
+  for (const [band, men] of bandsOf(0)) { k++; out.push({ id: `release:${band}`, icon: men[0].type, tile: true, cls: armedOn(band) ? 'main' : '', label: armedOn(band) ? 'Confirmar?' : 'Liberar',
+    sub: `grupo ${k}: ${men.length}`, title: `Grupo ${k}, ${men.length} vivos: vão embora de vez, sem devolver ouro, e abrem vaga para outro grupo` }); }
+  // com o limite cheio, Liberar vem primeiro (no celular a fileira não cabe inteira)
+  return [...(bandCount(0) >= bandLimit() ? [...out, ...list] : [...list, ...out]), ...cityTiles(b), ...techChips(b)];
+}
+// Liberar pede 2 toques (não tem volta)
+function releaseBands(bands) {
+  const key = bands.join();
+  if (!armedOn(key)) { armedBand = { band: key, until: performance.now() + DEMOLISH.confirm * 1000 }; setTimeout(() => { refreshActions(); updateUI(); }, DEMOLISH.confirm * 1000); return; }
+  armedBand = null;
+  const n = bands.reduce((s, band) => s + dismissBand(0, band), 0);
+  toast(n > 1 ? `${n} mercenários foram embora` : 'O mercenário foi embora');
+}
+const selectedBands = units => [...new Set(units.filter(u => u.band && u.team === 0).map(u => u.band))];
+
 function mainActions() {
   const offer = G.selection.length === 1 && offerOf(G.selection[0]);
   if (offer) return offerTiles(offer);
@@ -366,6 +396,9 @@ function mainActions() {
       list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].short || BUILDINGS[t].name, title: BUILD_TIPS[t] ? `${BUILDINGS[t].name}: ${BUILD_TIPS[t]}` : BUILDINGS[t].name, sub, cost: BUILDINGS[t].cost, locked });
     });
   }
+  const bands = selectedBands(units);
+  if (bands.length) { const n = bands.reduce((s, band) => s + (bandsOf(0).get(band) || []).length, 0), on = armedOn(bands.join());
+    list.push({ id: 'releasesel', icon: 'cancel', tile: true, cls: on ? 'main' : '', label: on ? 'Confirmar?' : 'Liberar', sub: `${bands.length > 1 ? bands.length + ' grupos' : 'o grupo'} (${n})`, title: 'Os mercenários do grupo vão embora de vez, sem devolver ouro, e abrem vaga para outro' }); }
   if (units.some(u => u.type !== 'villager' && !UNITS[u.type].support)) list.push({ id: 'amove', icon: 'attack', tile: true, label: 'Atacar', title: 'Atacar movendo: o exército anda até o destino lutando com tudo no caminho (Q)' });
   const scouts = units.filter(u => u.type === 'scout');
   if (scouts.length && fogOn()) {
@@ -431,6 +464,7 @@ function readyActions(b, fix) {
   if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
   if (BUILDINGS[b.type].research) { const l = [...researchActions(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
   if (['store', 'mill', 'sawmill', 'mine', 'watch', 'library', 'tower', 'stonetower'].includes(b.type)) { const l = [...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
+  if (b.type === 'tavern') { const l = tavernActions(b); return fix ? [fix, ...l] : l; }
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
@@ -569,6 +603,9 @@ function onActionClick(e) {
     case 'age': if (!startAge(G.selection[0])) toast(missingText(nextAge(0).cost) || 'Não dá para avançar agora'); break;
     case 'unage': cancelAge(G.selection[0]); break;
     case 'demolish': demolish(G.selection[0]); break;
+    case 'hire': { const [era, n] = arg.split(':').map(Number), why = hireProblem(G.selection[0], era, n); if (why) toast(why); else hire(G.selection[0], era, n); break; }
+    case 'release': releaseBands([Number(arg)]); break;
+    case 'releasesel': releaseBands(selectedBands(G.selection)); break;
     case 'trade': {
       const [action, res] = arg.split(':'), why = marketTrade(0, res, action);
       if (why) toast(why); else sfx('place');
@@ -719,7 +756,7 @@ function singleSelectionHtml(e) {
     const u = UNITS[e.type];
     // Tropas: ataque (com bônus do Ferreiro) e alcance
     const t = G.tech[e.team];
-    const atk = u.ship ? shipStats(e.team, e.type).dmg : (troopStats(e.team, e.type) || u).dmg + (u.outlaw ? 0 : u.rng > 1 ? t.ranged : t.melee * 2);
+    const atk = u.ship ? shipStats(e.team, e.type).dmg : (troopStats(e.team, e.type) || u).dmg + (u.outlaw || u.merc ? 0 : u.rng > 1 ? t.ranged : t.melee * 2);
     const stats = u.siege ? ` · ataque ${u.ship ? atk : u.dmg} (+${u.ship ? shipStats(e.team, e.type).vsBuilding : u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}${e.cvReady > G.time ? ` · descansando ${Math.ceil(e.cvReady - G.time)} s` : ''}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor && !u.boat && !u.outlaw ? ' · armadura ' + t.armor : ''}` : '';
     if (isTransport(e)) {   // quem está a bordo
       const by = {}; for (const c of e.team ? [] : e.cargo || []) by[c.type] = (by[c.type] || 0) + 1;
@@ -756,6 +793,7 @@ function singleSelectionHtml(e) {
   }
   if (BUILDINGS[e.type].pen && !e.team) return `${head}<small>${penCount(e)} de ${penCap(e)} guardados${penCount(e) ? ': ' + [...new Set(e.pen)].map(t => { const n = e.pen.filter(o => o === t).length; return `${n} ${UNITS[t].short.toLowerCase()}${n > 1 ? 's' : ''}`; }).join(', ') : ' · selecione um domesticado e toque aqui'}${BUILDINGS[e.type].pen.single ? ' · uma espécie por vez' : ''}${e.type === 'fold' && penCount(e) ? foldLine(e) : ''}</small>`;
   if (e.type === 'chapel' && (e.relics || []).length) return `${head}<small>${e.team ? `guarda ${e.relics.length} de ${RELICS.perChapel} relíquias` : e.relics.map(id => `${RELICS.list[id].name}: ${RELICS.list[id].text}`).join(' · ')}</small>`;
+  if (e.type === 'tavern' && !e.team) return `${head}<small>${bandCount(0)} de ${bandLimit()} grupos vivos${e.hire ? ' · um grupo a caminho' : ''} · quanto mais tempo desde o último contrato, maior o grupo que dá para levar</small>`;
   if (e.type === 'market') return `${head}<small>troca em lotes de ${MARKET.lot}; o preço piora a cada troca e volta aos poucos</small>`;
   if (e.type === 'mill') {
     const pct = Math.round((MILL.speed[millTier(e.team) - 1] - 1) * 100);
@@ -927,6 +965,7 @@ export function demolish(b) {
     const res = resourcesOf(0);
     for (const t of b.queue || []) for (const [k, v] of Object.entries(UNITS[t].cost)) res[k] += v;
     b.queue = [];
+    if (b.hire) { res.gold += MERC.price[b.hire.era][b.hire.n]; b.hire = null; }
     cancelAllTech(b);
     const back = refundOf(b);
     for (const [k, v] of Object.entries(back)) res[k] += v;

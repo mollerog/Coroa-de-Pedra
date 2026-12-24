@@ -119,18 +119,18 @@ export const DEBUG_SPEED = 10;   // Debug Infinity: quanto mais rápido o jogado
 // escort = Templários para o Monge, chapels = até quantas Capelas, raid = ataca Capela sua com relíquia
 export const DIFFICULTY = {
   easy:   { name: 'Fácil',   gatherBonus: 0.75, maxVillagers: 10, barracksAt: 6, armyAt: 7, firstAttackAt: 480, firstAttackSize: 3, attackGrowth: 1, courage: 1.6, rest: 300, sendMax: 5, keepFrac: 0.4, probeSize: 2, probeAfter: 240, restless: 360, harass: 0, harassGap: 999, opportunist: 0, retreatAt: 0.7, warn: 30, scouts: 1, rescout: 150, scoutRebuy: 240, secondBarracksAt: 99, maxArmy: 8, ageGuard: 2, counter: 0, maxTech: 0, maxAge: 3, healers: 1, elite: 0, siege: 1 },
-  normal: { name: 'Normal', refuge: true, relics: { rare: false, margin: 1.3, keep: 3, escort: 0, chapels: 1 },  elephants: 2, gatherBonus: 0.95, maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 4, attackGrowth: 2, courage: 1.2, rest: 180, sendMax: 12, keepFrac: 0.3, probeSize: 3, probeAfter: 150, restless: 300, harass: 3, harassGap: 240, opportunist: 0.8, retreatAt: 0.6, scouts: 1, rescout: 100, scoutRebuy: 120, secondBarracksAt: 99, maxArmy: 14, ageGuard: 6, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, elite: 0, siege: 2, towers: 2 },
-  hard:   { name: 'Difícil', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, towers: 3, ballista: 1, towerTech: true, walls: true },
+  normal: { mercs: true, name: 'Normal', refuge: true, relics: { rare: false, margin: 1.3, keep: 3, escort: 0, chapels: 1 },  elephants: 2, gatherBonus: 0.95, maxVillagers: 16, barracksAt: 5, armyAt: 6, firstAttackAt: 300, firstAttackSize: 4, attackGrowth: 2, courage: 1.2, rest: 180, sendMax: 12, keepFrac: 0.3, probeSize: 3, probeAfter: 150, restless: 300, harass: 3, harassGap: 240, opportunist: 0.8, retreatAt: 0.6, scouts: 1, rescout: 100, scoutRebuy: 120, secondBarracksAt: 99, maxArmy: 14, ageGuard: 6, counter: 0.6, maxTech: 1, maxAge: 4, healers: 2, elite: 0, siege: 2, towers: 2 },
+  hard:   { mercs: true, name: 'Difícil', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, towers: 3, ballista: 1, towerTech: true, walls: true },
   // Debug: evolui como o Difícil (até a Era V, exército grande), mas nunca
   // sai para atacar; só defende a própria base. Para testar o jogo.
-  debug:  { name: 'Debug', refuge: true,   elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, towers: 3, ballista: 1, towerTech: true, walls: true, noAttack: true },
+  debug:  { mercs: true, name: 'Debug', refuge: true,   elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, towers: 3, ballista: 1, towerTech: true, walls: true, noAttack: true },
   // Debug Infinity: igual ao Debug, e o jogador tem recursos sem fim e faz tudo 10× mais rápido
   // (era, pesquisas, treino e obras). Só para testar.
-  infinity: { name: 'Debug Infinity', refuge: true, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, noAttack: true, infinite: true },
+  infinity: { mercs: true, name: 'Debug Infinity', refuge: true, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 1, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, noAttack: true, infinite: true },
   // Debug mestre: a IA joga como no Difícil, e o jogador escolhe ao começar quais trapaças valem (CHEATS)
-  master: { name: 'Debug mestre', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, master: true },
+  master: { mercs: true, name: 'Debug mestre', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, master: true },
   // Debug IAs: só o cartão. A partida usa a dificuldade escolhida para cada lado (Azul e Vermelho)
-  spectate: { name: 'Debug IAs', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, spectate: true },
+  spectate: { mercs: true, name: 'Debug IAs', refuge: true, relics: { rare: true, margin: 1.25, keep: 4, escort: 3, chapels: 3, raid: true }, elephants: 4, gatherBonus: 1.25, maxVillagers: 22, barracksAt: 5, armyAt: 6, firstAttackAt: 240, firstAttackSize: 5, attackGrowth: 3, courage: 1.0, rest: 60, sendMax: 30, keepFrac: 0.35, probeSize: 3, probeAfter: 100, restless: 240, harass: 4, harassGap: 150, opportunist: 0.7, retreatAt: 0.5, scouts: 2, rescout: 60, scoutRebuy: 60, secondBarracksAt: 14, maxArmy: 34, ageGuard: 6, counter: 0.9, maxTech: 3, maxAge: 5, healers: 3, elite: 2, priests: 1, siege: 3, spectate: true },
 };
 // IA na água (js/ia-naval.js; fora dos mapas de Mar só pesca e se defende): teto de Barcos de pesca, de navios de guerra (ships; `fires` deles podem ser Navio de fogo) e de navios de cerco (siege) e de Transportes (só com as Bases em ilhas separadas); hunt = sai para caçar e atacar; settlers = aldeões que manda a uma ilha sem dono (js/ia-ilhas.js)
 for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boats: 2, ships: 0, transports: 1, settlers: 0 } : k === 'normal' ? { boats: 3, ships: 3, fires: 1, transports: 1, settlers: 4 } : { boats: 4, ships: 6, fires: 2, siege: 2, transports: 2, settlers: 5, hunt: true };
@@ -310,6 +310,19 @@ export const UNITS = {
               melee: true, noConvert: true, stalk: 4, pounce: 30, barH: 35, strong: 'Invisível até 4 casas do inimigo · o bote (1º golpe) dá +30 · fraco contra infantaria' },
   warpanther: { name: 'Pantera de guerra', short: 'Pantera', hp: 120, spd: 2.5, dmg: 10, rng: 1, cd: 0.9, cost: { food: 140, gold: 90 }, time: 28, age: 4, pop: 2, mount: 'tamepanther',
               melee: true, noConvert: true, stalk: 2.5, bonus: { villager: 6, archer: 8, skirmisher: 8, crossbow: 8, arquebus: 8, healer: 8, priest: 8 }, barH: 33, strong: 'Invisível até 2,5 casas do inimigo · caça atiradores, Monges, Sacerdotes e aldeões · frágil contra infantaria' },
+  // Mercenários (Taverna, js/mercenarios.js): não se treinam; vêm em grupo, pagos em ouro, e não recebem melhorias do Ferreiro
+  // (`merc`). `cost` = a parte de cada um no preço do grupo de 10 (conversão e estatísticas). pavise = fração do dano de tiro
+  // que leva; cleave = o golpe pega os outros inimigos a até r casas do alvo, com essa fração do dano
+  axeman:     { name: 'Machadeiro', short: 'Machad.', hp: 85, spd: 1.55, dmg: 8, rng: 1, cd: 1.0, cost: { gold: 80 }, time: 0, merc: true, melee: true, vsBuilding: 6,
+              strong: 'Mercenário · bom contra construções de madeira · não recebe melhorias do Ferreiro' },
+  slinger:    { name: 'Fundeiro', hp: 45, spd: 1.6, dmg: 6, rng: 5, cd: 1.5, cost: { gold: 80 }, time: 0, merc: true, bonus: { soldier: 3 },
+              strong: 'Mercenário · atira pedras de longe, bom contra Lanceiro · frágil' },
+  paveser:    { name: 'Paveseiro', hp: 80, spd: 1.25, dmg: 10, rng: 5, cd: 2.4, cost: { gold: 120 }, time: 0, merc: true, pavise: 0.5, bonus: { cavalry: 6 },
+              strong: 'Mercenário · o pavês corta pela metade o dano de flecha · lento, fraco de perto' },
+  greatsword: { name: 'Montante', hp: 120, spd: 1.45, dmg: 14, rng: 1, cd: 1.5, cost: { gold: 160 }, time: 0, merc: true, melee: true, splash: 1.1, bonus: { soldier: 4 },
+              strong: 'Mercenário · o golpe largo pega os inimigos em volta · fraco contra atiradores' },
+  blackknight: { name: 'Cavaleiro negro', short: 'Cav. negro', hp: 160, spd: 2.4, dmg: 13, rng: 1, cd: 1.2, cost: { gold: 200 }, time: 0, merc: true, melee: true, mounted: true, barH: 50,
+              bonus: { archer: 5, skirmisher: 5, horsearcher: 5 }, strong: 'Mercenário · cavalaria pesada · fraco contra Lanceiro' },
   // Monge: não luta. heal = vida que devolve por segundo a UMA unidade
   // por vez, a até "rng" casas. support = não é tropa de combate.
   healer:   { name: 'Monge', hp: 30, spd: 1.5,  dmg: 0, rng: 2.5, cd: 1,   cost: { food: 40, gold: 60 },  time: 16,
@@ -333,9 +346,9 @@ export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20, look:
 // Quem o Sacerdote converte sozinho (u.convClass; sem ela = Livre). types: null = qualquer um, menos aldeão
 export const CONVERT_CLASSES = {
   free:     { name: 'Livre',     icon: 'priest',   types: null, tip: 'a unidade mais cara por perto, nunca aldeão' },
-  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden', 'ex_raider', 'ex_sneak', 'ex_brute', 'ex_deserter'], tip: 'só Lanceiro, Espadachim, Templário, Guarda e bandido recrutado que luta de perto' },
-  ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'skirmisher', 'crossbow', 'arquebus', 'ex_woodsman', 'ex_masked'], tip: 'só Arqueiro, Escaramuçador, Besteiro, Arcabuzeiro, Mateiro e Mascarado' },
-  cavalry:  { name: 'Cavalaria', icon: 'cavalry',  types: ['cavalry', 'horsearcher', 'lancer', 'warcamel'], tip: 'só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo e Camelo de guerra' },
+  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden', 'ex_raider', 'ex_sneak', 'ex_brute', 'ex_deserter', 'axeman', 'greatsword'], tip: 'só Lanceiro, Espadachim, Templário, Guarda, Machadeiro, Montante e bandido recrutado que luta de perto' },
+  ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'skirmisher', 'crossbow', 'arquebus', 'ex_woodsman', 'ex_masked', 'slinger', 'paveser'], tip: 'só Arqueiro, Escaramuçador, Besteiro, Arcabuzeiro, Mateiro, Mascarado, Fundeiro e Paveseiro' },
+  cavalry:  { name: 'Cavalaria', icon: 'cavalry',  types: ['cavalry', 'horsearcher', 'lancer', 'warcamel', 'blackknight'], tip: 'só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Camelo de guerra e Cavaleiro negro' },
   siege:    { name: 'Cerco',     icon: 'catapult', types: ['ram', 'catapult', 'bombard'], tip: 'só Aríete, Catapulta e Bombarda' },
   villager: { name: 'Aldeões',   icon: 'villager', types: ['villager'], tip: 'só Aldeões' },
 };
@@ -397,6 +410,7 @@ export const BUILDINGS = {
   // apanhou nos últimos "calm" segundos). Treina o Monge.
   masonry:  { name: 'Oficina de cantaria', short: 'Cantaria', hp: 500, size: 2, cost: { wood: 150, stone: 100 }, buildTime: 25, research: true, age: 3, max: 1 },
   // Biblioteca (Era III): só pesquisa (ver LIBRARY e CITY_TECHS copyist/copyist2/exchange); não treina nem recebe recursos.
+  tavern:   { name: 'Taverna', fem: true, hp: 500, size: 3, cost: { wood: 150, stone: 50 }, buildTime: 30, age: 2, max: 1 },
   library:  { name: 'Biblioteca', hp: 500, size: 2, cost: { wood: 175, gold: 75 }, buildTime: 28, age: 3, max: 1 },
   chapel:   { name: 'Capela',            hp: 500,  size: 2, cost: { wood: 100, stone: 80 }, buildTime: 25, train: ['healer', 'templar'], age: 3,
               aura: { r: 4, hp: 1, calm: 5 } },
@@ -550,6 +564,13 @@ export const CITY_TECHS = {
     desc: 'Protege o seu exército: converter uma unidade sua leva 50% mais tempo.' },
   devotion2: { name: 'Devoção II', short: 'Devoção II', at: 'temple', icon: 'devotion2', age: 5, time: 60, cost: { food: 400, gold: 300 }, needs: 'devotion',
     desc: 'Converter uma unidade sua leva o dobro do tempo (no total).' },
+  // Taverna: valem para os mercenários que já estão no mapa e para os próximos
+  veteran1: { name: 'Veteranos I', short: 'Veteranos', at: 'tavern', icon: 'axeman', age: 3, time: 30, cost: { food: 150, gold: 200 },
+    desc: 'Mercenários com 15% mais vida e dano.' },
+  veteran2: { name: 'Veteranos II', short: 'Veteranos II', at: 'tavern', icon: 'greatsword', age: 5, time: 45, cost: { food: 300, gold: 400 }, needs: 'veteran1',
+    desc: 'Mercenários com 30% mais vida e dano (no total).' },
+  contract: { name: 'Contrato rápido', short: 'Contrato', at: 'tavern', icon: 'gold', age: 4, time: 30, cost: { gold: 250 },
+    desc: 'A Taverna junta um grupo novo em dois terços do tempo.' },
   copyist: { name: 'Copistas', short: 'Copistas', at: 'library', icon: 'copyist', age: 3, time: 35, cost: { wood: 150, gold: 100 },
     desc: 'Pesquisas dos seus prédios e avanço de era 15% mais rápidos.' },
   copyist2: { name: 'Copistas II', short: 'Copistas II', at: 'library', icon: 'copyist2', age: 4, time: 50, cost: { wood: 250, gold: 150 }, needs: 'copyist',
@@ -662,7 +683,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, skirmisher: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, ex_raider: 6.5, ex_sneak: 6.5, ex_woodsman: 8, ex_brute: 6.5, ex_deserter: 6.5, ex_masked: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { tavern: 6, axeman: 6.5, slinger: 8, paveser: 8, greatsword: 6.5, blackknight: 7, transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, skirmisher: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, ex_raider: 6.5, ex_sneak: 6.5, ex_woodsman: 8, ex_brute: 6.5, ex_deserter: 6.5, ex_masked: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 // Construções com mais de um desenho, em rodízio por time (`b.model`; só visual)
 export const MODELS = { house: 3, farm: 3, store: 2, mill: 2 };
@@ -671,7 +692,7 @@ export const BUILD_MENU = ['house', 'farm', 'store', 'tower', 'barracks', 'stabl
 export const BUILD_TABS = {
   eco: { label: 'Economia', items: ['house', 'farm', 'mill', 'fold', 'sawmill', 'dock', 'store', 'outpost', 'mine', 'market', 'library', 'deepmine', 'deepquarry', 'mon_abund', 'mon_guerra', 'mon_saber'] },
   def: { label: 'Defesa',   items: ['palisade', 'gate', 'widegate', 'wall', 'stonegate', 'widestonegate', 'tower', 'stonetower', 'watch'] },
-  mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'chapel', 'temple', 'corral', 'beasthouse', 'siege', 'citadel'] },
+  mil: { label: 'Militar',  items: ['barracks', 'archery', 'stable', 'blacksmith', 'tavern', 'masonry', 'chapel', 'temple', 'corral', 'beasthouse', 'siege', 'citadel'] },
 };
 
 // Frase da dica de cada construção do menu (o nome vem de BUILDINGS)
@@ -700,6 +721,7 @@ export const BUILD_TIPS = {
   barracks: 'Treina Lanceiro e Espadachim (corpo a corpo).',
   archery: 'Treina Arqueiro, Escaramuçador, Besteiro e Arcabuzeiro (tiro).',
   stable: 'Treina cavalaria: Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo.',
+  tavern: 'Contrata grupos de mercenários com ouro: a cada era um grupo novo. Pesquisas próprias. Máximo 1.',
   blacksmith: 'Pesquisas de combate: ataque, flechas e armadura.',
   masonry: 'Melhora a vida de muralha, portões de pedra, Torre e Balista. Máximo 1.',
   chapel: 'Treina o Monge e o Templário, guarda até 2 relíquias e cura quem está perto e fora de combate. Perto dela (8 casas), converter uma unidade sua leva o dobro do tempo.',
@@ -939,6 +961,16 @@ export const YIELD = { chance: 0.5, left: 1 / 3, odds: 2, radius: 8, wait: 90, l
 for (const [t, { run, ...o }] of Object.entries(OUTLAWS)) {
   UNITS['ex_' + t] = { ...o, spd: run, cost: { gold: t === 'brute' ? 120 : 40 }, time: 0, outlaw: t, strong: 'Bandido recrutado: não recebe melhorias do Ferreiro' };
 }
+
+// Mercenários (js/mercenarios.js). groups: era → [tipo, quantos num grupo de 10] (o de 5 leva 3 + 2). price: ouro por 5 e por 10.
+// wait: s desde a Taverna pronta ou o último contrato; arrive: s até o grupo sair (Era II demora mais). limit: grupos vivos por
+// tamanho do mapa. veteran: vida e dano por nível das pesquisas. quick: espera com o Contrato rápido
+export const MERC = {
+  groups: { 2: [['axeman', 6], ['slinger', 4]], 3: [['axeman', 6], ['paveser', 4]], 4: [['paveser', 6], ['greatsword', 4]], 5: [['greatsword', 6], ['blackknight', 4]] },
+  price: { 2: { 5: 400, 10: 800 }, 3: { 5: 600, 10: 1200 }, 4: { 5: 800, 10: 1600 }, 5: { 5: 1000, 10: 2000 } },
+  wait: { 5: 180, 10: 360 }, arrive: { 2: 25, 3: 10, 4: 10, 5: 10 }, limit: { 48: 2, 96: 3, 192: 5 },
+  veteran: [1, 1.15, 1.3], quick: 2 / 3,
+};
 
 // Atalho: definição de qualquer unidade, construção, animal ou bandido pelo tipo
 export const DEF = { ...UNITS, ...BUILDINGS, ...ANIMALS, ...OUTLAWS };

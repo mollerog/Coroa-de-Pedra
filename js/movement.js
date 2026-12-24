@@ -96,7 +96,7 @@ function freeSpot(x, y, used, reach = null) {
 // do mais lento e espera quem ficou para trás.
 // O grupo não vai no save: ao carregar, cada um vai sozinho até a vaga final.
 // ---------------------------------------------------------------------
-const ROLE = { soldier: 0, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, warden: 0, wartiger: 0, warpanther: 0, ex_raider: 0, ex_sneak: 0, ex_brute: 0, ex_deserter: 0, ex_woodsman: 2, ex_masked: 2, oxcart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, villager: 1, archer: 2, skirmisher: 2, arquebus: 2, healer: 3, priest: 3, ram: 0, catapult: 3, bombard: 3 };
+const ROLE = { soldier: 0, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, warden: 0, wartiger: 0, warpanther: 0, ex_raider: 0, ex_sneak: 0, ex_brute: 0, ex_deserter: 0, ex_woodsman: 2, ex_masked: 2, axeman: 0, greatsword: 0, blackknight: 0, slinger: 2, paveser: 2, oxcart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, villager: 1, archer: 2, skirmisher: 2, arquebus: 2, healer: 3, priest: 3, ram: 0, catapult: 3, bombard: 3 };
 const roleOf = u => ROLE[u.type] ?? 1;
 const SPACING = 1.05;
 const LAG = 4;            // casas longe da vaga = atrasado

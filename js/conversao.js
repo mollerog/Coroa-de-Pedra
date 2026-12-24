@@ -143,6 +143,7 @@ export function convertUnit(t, team) {
   const from = t.team;
   if (t.type === 'ram') leaveRam(t);   // só a máquina muda de lado
   t.team = team;
+  t.band = 0;   // mercenário convertido sai da conta dos grupos
   fitTroop(t, true);   // vida e nível passam a ser os do novo dono
   t.state = 'idle'; t.target = null; t.path = null; t.pathTarget = null; t.amove = null; t.resume = null; t.post = null;
   t.raider = false; t.raidId = 0; t.auto = false; t.stance = undefined; t.explore = false; t.builder = false; t.hunter = false; t.tamer = false; t.tmBack = null;

@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS } from './config.js';
+import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS, MERC } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -144,7 +144,13 @@ export const everyone = () => {
 export const shipStats = (team, type = 'galley') => SHIPS[type].tiers[shipTier(team, type)];
 // Tropas que evoluem: nível do time (0 a 2) pelas pesquisas e os números dele (null se o tipo não evolui)
 export const troopTier = (team, type) => { const t = TROOPS[type] ? TROOPS[type].techs : []; for (let k = t.length; k > 0; k--) if (cityOn(team, t[k - 1])) return k; return 0; };
-export const troopStats = (team, type) => TROOPS[type] ? TROOPS[type].tiers[troopTier(team, type)] : null;
+// Mercenários: o nível vem das pesquisas da Taverna (vida e dano)
+export const mercTier = team => cityOn(team, 'veteran2') ? 2 : cityOn(team, 'veteran1') ? 1 : 0;
+function mercStats(team, type) {
+  const d = DEF[type], k = MERC.veteran[mercTier(team)];
+  return { name: d.name, hp: Math.round(d.hp * k), dmg: Math.round(d.dmg * k) };
+}
+export const troopStats = (team, type) => TROOPS[type] ? TROOPS[type].tiers[troopTier(team, type)] : DEF[type] && DEF[type].merc ? mercStats(team, type) : null;
 export const fishCarry = team => cityOn(team, 'hull') ? FISH.carryHull : FISH.carry;   // carga do barco de pesca
 
 // Visão de um prédio (casas): a Torre de vigia pronta sobe com Atalaia alta e Luneta

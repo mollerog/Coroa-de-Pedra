@@ -116,3 +116,11 @@ Feitas **na própria Torre ou Balista pronta** e valem para todas do tipo (inclu
 - Soma-se a Flechas de ferro (+1 por nível) e a Seteiras (+1 alcance). Armadura ignorada só conta contra tropa (Cota de malha).
 - A IA só pesquisa no Difícil e no Debug IAs, com 2 ou mais torres do tipo prontas. Como ela faz no máximo 1 Balista, na prática só melhora a Torre.
 - Medido com tudo no máximo (Flechas 3 contra Cota de malha 3): Torre 3,1 → 5,2 de dano por segundo; Balista 5,5 → 9,2 (cerco: 15,5 → 22,4).
+
+## Taverna
+
+| Pesquisa | Era | Custo | Tempo | Efeito |
+|---|---|---|---|---|
+| Veteranos I | III | 150 comida + 200 ouro | 30 s | mercenários com +15% de vida e dano |
+| Contrato rápido | IV | 250 ouro | 30 s | espera da Taverna em 2/3 |
+| Veteranos II | V | 300 comida + 400 ouro | 45 s | +30% no total (exige Veteranos I) |
