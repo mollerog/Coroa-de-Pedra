@@ -39,7 +39,7 @@ export function saveGame() {
   if (!G || G.over || G.spectate || G.tutorial || !everyone().length) return false;   // Debug IAs e Tutorial não salvam
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(), size: N,
-    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, age: G.age, born: G.born, models: G.models, nextId: G.nextId,
+    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, stats: G.stats, age: G.age, born: G.born, models: G.models, nextId: G.nextId,
     lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null, fishOn: G.fishOn || undefined, bell: G.bell || undefined,
     faunaOn: G.faunaOn, faunaAgg: G.faunaAgg, faunaWant: G.faunaWant, faunaNear: G.faunaNear, faunaFlock: G.faunaFlock, faunaBeasts: G.faunaBeasts,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
@@ -72,7 +72,7 @@ export function loadGame() {
   setMapSize(d.size || 48);   // save de antes dos tamanhos: mapa de 48
 
   const g = {
-    time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, age: d.age || [1, 1], nextId: d.nextId,
+    time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, stats: d.stats, age: d.age || [1, 1], nextId: d.nextId,
     tile: Uint8Array.from(d.tile), rel: d.rel ? Uint8Array.from(d.rel) : new Uint8Array(N * N), shade: Float32Array.from(d.shade),
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, fauna: d.fauna || [], guards: d.guards || [], relics: d.relics || null, faunaOn: d.faunaOn, faunaAgg: d.faunaAgg, faunaWant: d.faunaWant, faunaNear: d.faunaNear, faunaFlock: d.faunaFlock, faunaBeasts: d.faunaBeasts, buildings: d.buildings, resources: d.resources, effects: [], selection: [],

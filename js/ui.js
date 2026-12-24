@@ -10,6 +10,7 @@ import { setExplore } from './explorar.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
 import { savedInfo, clearSave, saveGame } from './save.js';
 import { centerOn } from './camera.js';
+import { endStatsHtml } from './stats.js';
 import { VERSION, VERSION_DATE } from './version.js';
 import { icon } from './render/icons.js';
 import { setOldSkin } from './render/skin.js';
@@ -1317,7 +1318,9 @@ function showOverlay(html) {
   closeVillagerPanel();
   $('overlayContent').innerHTML = html;
   $('overlay').style.display = 'grid';
-  $('overlay').classList.toggle('full', !!$('overlayContent').querySelector('.tutend'));   // fim do tutorial: janela toda, sem rolagem
+  const end = !!$('overlayContent').querySelector('.endscroll');
+  $('overlayContent').classList.toggle('endgame', end);
+  $('overlay').classList.toggle('full', end || !!$('overlayContent').querySelector('.tutend'));   // fim da partida e do tutorial: janela toda
   $('overlayContent').querySelectorAll('[data-level]').forEach(btn => {
     btn.onclick = () => {
       lastLevel = btn.dataset.level; levelPicked = true;
@@ -1692,14 +1695,7 @@ export function showEndScreen(won) {
   }
   clearSave();
   sfx(won ? 'win' : 'lose');
-  showOverlay(`<h2>${won ? 'Vitória!' : 'Derrota'}</h2>
-  <p>${won ? 'A base inimiga caiu. O reino é seu.' : 'Sua base foi destruída.'}</p>
-  <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)} · ataques inimigos: ${G.ai.attacks}</p>
-  ${mapCodeHtml()}
-  <p><b>Jogar de novo</b></p>
-  ${mapHtml(false)}
-  ${levelButtons()}
-  ${fogHtml()}
-  ${faunaHtml()}
-  <button class="wide" id="toTitle">Menu inicial</button>`);
+  showOverlay(`<div class="endhead"><h2>${won ? 'Vitória!' : 'Derrota'}</h2><p class="dim">${DIFFICULTY[G.ai.level].name} · ${formatTime(G.time)} de jogo</p></div>
+  <div class="endscroll">${endStatsHtml(won, icon, mapCodeHtml())}</div>
+  <div class="endbtns"><button class="main" id="restart">Jogar de novo</button><button data-panel="new">Opções</button><button id="toTitle">Menu inicial</button></div>`);
 }

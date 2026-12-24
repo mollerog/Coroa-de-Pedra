@@ -4,7 +4,7 @@
 // Regras: arquivos do jogo saem do cache da versão (código sempre da mesma versão); version.json e sw.js nunca
 // passam por aqui (o aviso de atualização precisa da rede); o worker novo espera (não troca no meio da partida)
 // até o jogador tocar em "Atualizar" (mensagem SKIP_WAITING) ou fechar o jogo.
-const VERSAO = '0.119.0';
+const VERSAO = '0.120.0';
 const CACHE = 'cp-v' + VERSAO;
 const FONTES = 'cp-fontes';
 const ARQUIVOS = [
@@ -89,6 +89,7 @@ const ARQUIVOS = [
   'js/showcase.js',
   'js/state.js',
   'js/title.js',
+  'js/stats.js',
   'js/tooltip.js',
   'js/tutorial.js',
   'js/ui.js',
