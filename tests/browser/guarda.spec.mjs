@@ -80,10 +80,13 @@ test('aldeão morre: passa a outro perto; sem nenhum, volta à Base; ordem diret
     M.moveUnits([gs[0]], 20, 20); const ordem = gs[0].wardOf;
     W.sendWardens([vs[1]]); const solta = W.freeWardensOf([vs[1]]), depois = gs.map(g => g.wardOf);
     W.sendWardens([vs[1]]); W.sendWardens([vs[1]]); step(8);
+    const ok = window.game.saveGame() && SV.loadGame(), salvos = window.game.G.units.filter(u => u.wardOf === vs[1].id).length;
+    gs.splice(0, 2, ...window.game.G.units.filter(u => u.type === 'warden')); vs[1] = window.game.G.units.find(u => u.id === vs[1].id); step(3);
     E.kill(vs[1]); step(40);
     const base = G.buildings.find(b => b.type === 'keep');
-    return { passou, ordem, solta, depois, base: Math.max(...gs.map(g => Math.hypot(g.x - base.x - 2, g.y - base.y - 2))), livres: W.freeWardens(0).length };`);
+    return { ok, salvos, passou, ordem, solta, depois, base: Math.max(...gs.map(g => Math.hypot(g.x - base.x - 2, g.y - base.y - 2))), livres: W.freeWardens(0).length };`);
   expect(r.passou).toEqual([true, true]);
+  expect([r.ok, r.salvos]).toEqual([true, 2]);
   expect(r.ordem).toBe(0);
   expect(r.solta).toBe(2);
   expect(r.depois).toEqual([0, 0]);

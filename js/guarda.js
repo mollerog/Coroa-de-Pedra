@@ -15,7 +15,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const isWarden = u => u.type === 'warden';
 export const wardensOf = v => G.units.filter(s => s.wardOf === v.id && !s.dead);
 export const freeWardens = team => G.units.filter(s => isWarden(s) && s.team === team && !s.dead && !s.wardOf && s.state !== 'shelter');
-// Aldeão com Guarda em serviço colado: leva menos dano (e não foge logo no primeiro golpe)
+// Aldeão com Guarda em serviço colado: leva menos dano
 export const covered = v => v.type === 'villager' && G.units.some(s => s.wardOf && s.team === v.team && !s.dead && dist(s, v) < WARD.close);
 // Perto de um aldeão seu o Guarda bate mais forte e aguenta mais
 export const atHome = s => G.units.some(v => v.type === 'villager' && v.team === s.team && !v.dead && dist(v, s) <= WARD.near);

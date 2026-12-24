@@ -847,8 +847,8 @@ export const FAUNA = {
 
 // Guarda (js/guarda.js), em casas: near = até onde conta como perto de um aldeão; close = colado (cobre o aldeão); look = até
 // onde procura inimigo; leash = até onde persegue; pass = até onde procura outro aldeão quando o dele morre.
-// Perto: `dmg` a mais no golpe e `cut` a menos no dano que leva. cover = corte no dano do aldeão coberto; flee = abaixo dessa vida ele foge mesmo assim
-export const WARD = { near: 6, close: 2.5, look: 6, leash: 8, pass: 10, dmg: 3, cut: 0.25, cover: 0.5, flee: 0.5 };
+// Perto: `dmg` a mais no golpe e `cut` a menos no dano que leva. cover = corte no dano do aldeão coberto
+export const WARD = { near: 6, close: 2.5, look: 6, leash: 8, pass: 10, dmg: 3, cut: 0.25, cover: 0.5 };
 
 // Relíquias (js/reliquias.js e js/escolta.js): baús guardados por animais (comuns) ou bandidos (raros).
 // Distâncias em casas, tempos em segundos. `list` = as dez relíquias; o bônus vale para o time enquanto ela estiver numa Capela.
