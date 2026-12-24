@@ -2,7 +2,7 @@
 
 ## Tela inicial
 
-Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; Floresta densa, mata fechada com poucas passagens; e, em teste, seis versões de **Mar**) e o terreno (Justo/Livre) e se a **névoa** do jogador fica ligada. Também dá para **continuar** a partida salva.
+Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; Floresta densa, mata fechada com poucas passagens e clareiras de ouro escondidas; e, em teste, seis versões de **Mar**) e o terreno (Justo/Livre) e se a **névoa** do jogador fica ligada. Também dá para **continuar** a partida salva.
 
 ## Modos
 

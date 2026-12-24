@@ -102,3 +102,77 @@ test('Salvar e carregar mantém passagens, árvores e a Serraria; árvore comum 
   expect(r.igual).toBe(true);
   expect(r.compactas).toBeGreaterThan(r.arvores - 10);
 });
+
+test('Clareira escondida: nenhum bicho, guardião ou baú nasce nela', async ({ jogo }) => {
+  test.setTimeout(120000);
+  let ouro = 0;
+  for (const semente of ['P-J-F-1', 'P-J-F-3', 'P-J-F-7', 'P-L-F-9', 'M-J-F-4']) {
+    await jogo.evaluate(() => { localStorage.setItem('cp_fauna', 'many'); localStorage.setItem('cp_relics', '1'); });
+    await comecar(jogo, { semente, mapa: semente[0] === 'M' ? 'medium' : 'small', terreno: semente[2] === 'J' ? 'fair' : 'free' });
+    const r = await jogo.evaluate(async () => {
+      const G = window.game.G, P = await import('/js/passagem.js'), dentro = o => P.pocket(Math.floor(o.x) - (o.kind === 'c' ? 1 : 0), Math.floor(o.y) - (o.kind === 'c' ? 1 : 0), 0);   // baú: a casa livre ao lado
+      return { ouro: G.resources.filter(o => o.type === 'gold' && P.shutIn(o, 0)).length, bichos: G.fauna.length, guardas: G.guards.length,
+        presos: [...G.fauna.filter(a => !['crocodile'].includes(a.type)), ...G.guards, ...G.relics.chests].filter(dentro).map(o => o.type) };
+    });
+    ouro += r.ouro;
+    if (semente[2] === 'J') expect(r.ouro).toBeGreaterThanOrEqual(6);   // abrir mato para um baú não abre a clareira
+    expect(r.bichos).toBeGreaterThan(0);
+    expect(r.guardas).toBeGreaterThan(0);
+    expect(r.presos).toEqual([]);
+  }
+  expect(ouro).toBeGreaterThan(30);
+});
+
+test('Clareira escondida: o aldeão avisa que está cercada e, com o caminho cortado, colhe', async ({ jogo }) => {
+  await comecar(jogo, { semente: SEMENTE });
+  const r = await jogo.evaluate(async () => {
+    const { G } = window.game, P = await import('/js/passagem.js'), W = await import('/js/pathfinding.js'), U = await import('/js/units.js'), E = await import('/js/entities.js'), N = G.map.size;
+    const { commandAt } = await import('/js/commands.js'), C = await import('/js/camera.js');
+    G.fog.on = false; G.fog.seen.fill(1);
+    const v = G.units.find(u => u.team === 0 && u.type === 'villager');
+    const ouro = G.resources.filter(o => o.type === 'gold' && P.shutIn(o, 0)).sort((a, b) => Math.hypot(a.x - v.x, a.y - v.y) - Math.hypot(b.x - v.x, b.y - v.y))[0];
+    const antes = { caminho: !!W.findPath(v.x, v.y, ouro, false, false, 0), estado: v.state };
+    // a ordem direta não manda o aldeão para outro ouro qualquer
+    G.selection = [v];
+    const s = C.worldToScreen(ouro.x + 0.5, ouro.y + 0.5);
+    commandAt(s.x ?? s[0], s.y ?? s[1]);
+    antes.alvo = v.target === ouro; antes.aviso = document.getElementById('toast').textContent;
+    // quem fica sem ouro também não escolhe o ouro cercado
+    v.home = { x: ouro.x, y: ouro.y };
+    const auto = U.findNextResource(v, 'gold');
+    antes.auto = !!auto && P.shutIn(auto, 0);
+    // corta uma fileira de árvores até fora
+    for (let k = 1; k < 20 && P.shutIn(ouro, 0); k++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = ouro.x + dx * k, y = ouro.y + dy * k, o = x > 0 && y > 0 && x < N && y < N && G.objectAt[y * N + x];
+      if (o && o.type === 'tree') E.removeResource(o);
+    }
+    U.startGather(v, ouro);
+    const tinha = ouro.amount;
+    for (let t = 0; t < 900 && ouro.amount === tinha; t++) window.game.updateGame(0.1);
+    return { antes, cercado: P.shutIn(ouro, 0), colheu: ouro.amount < tinha };
+  });
+  expect(r.antes.caminho).toBe(false);
+  expect(r.antes.alvo).toBe(false);
+  expect(r.antes.aviso).toContain('Cercado pela mata');
+  expect(r.antes.auto).toBe(false);
+  expect(r.cercado).toBe(false);
+  expect(r.colheu).toBe(true);
+});
+
+test('Clareira escondida: a IA não manda aldeão ao ouro cercado', async ({ jogo }) => {
+  test.setTimeout(120000);
+  await comecar(jogo, { nivel: 'hard', semente: SEMENTE });
+  const r = await jogo.evaluate(async () => {
+    const G = window.game.G, P = await import('/js/passagem.js');
+    let mandou = 0, ouro = 0;
+    G.aiSeen.fill(1);
+    while (G.time < 12 * 60 && !G.over) {
+      window.game.updateGame(0.1);
+      if (Math.round(G.time * 10) % 20) continue;
+      for (const u of G.units) if (u.team === 1 && u.state === 'gather' && u.target?.type === 'gold') { ouro++; if (P.shutIn(u.target, 1, u)) mandou++; }
+    }
+    return { mandou, ouro };
+  });
+  expect(r.ouro).toBeGreaterThan(0);
+  expect(r.mandou).toBe(0);
+});

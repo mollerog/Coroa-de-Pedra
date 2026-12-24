@@ -27,6 +27,7 @@ import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS
 import { isEasyPrey } from './fauna.js';
 import { angry, penCap, penCount, penFree, penOn, scares, startEnter, startTame, stopTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
 import { beastCount, heldBeast, isBeast } from './feras.js';
+import { shutIn } from './passagem.js';
 import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME, everyone } from './state.js';
 import { distanceTo, reachFrom, landAt, sameLand } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
@@ -382,7 +383,7 @@ function nearestResource(type, pos, radius = RESOURCE_RADIUS) {
   for (const r of G.resources) {
     if (r.type !== type || !aiSeenTile(r.x, r.y) || !sameLand(pos, r)) continue;   // só o que ele já viu
     const d = Math.hypot(r.x + 0.5 - pos.x, r.y + 0.5 - pos.y);
-    if (d < bestD && !walledIn(r)) { bestD = d; best = r; }
+    if (d < bestD && !walledIn(r) && !shutIn(r, ME)) { bestD = d; best = r; }
   }
   return best;
 }
@@ -600,7 +601,7 @@ function economy(ctx) {
   // Mina profunda (Era IV): quando o ouro do mapa perto da Base está acabando
   if (ageOf(ME) >= BUILDINGS.deepmine.age && !unfinished('deepmine') && buildings.filter(b => b.type === 'deepmine').length < BUILDINGS.deepmine.max && spare(BUILDINGS.deepmine.cost)) {
     let left = 0;
-    for (const r of G.resources) if (r.type === 'gold' && aiSeenTile(r.x, r.y) && Math.hypot(r.x - center.x, r.y - center.y) < RESOURCE_RADIUS) left += r.amount;
+    for (const r of G.resources) if (r.type === 'gold' && aiSeenTile(r.x, r.y) && Math.hypot(r.x - center.x, r.y - center.y) < RESOURCE_RADIUS && !shutIn(r, ME)) left += r.amount;
     if (left < 1200) build('deepmine', pickBuilders(villagers, 2), ctx);
   }
   // Pedreira profunda (Era IV): só uma, quando falta pedra e a do mapa perto está acabando

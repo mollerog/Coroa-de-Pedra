@@ -146,7 +146,7 @@ mínimo 1
 - Sem caminho até o alvo por causa de muralha, a tropa ataca a peça de muralha ou portão que fica no caminho.
 - Na escolha de alvo, tropa tem preferência: o aldeão conta como se estivesse 3 casas mais longe.
 
-## Aldeão atacado (v0.123.0, `js/fuga.js`, números em `FLEE`)
+## Aldeão atacado (v0.124.0, `js/fuga.js`, números em `FLEE`)
 
 - **Golpe de tropa ou navio:** o aldeão larga o trabalho e corre para o abrigo mais perto (Base, Posto avançado ou Cidadela), mas não entra: entrar é com o Recuar ou o Abrigar. Colegas a até 3 casas fogem junto. Se o inimigo estiver entre ele e o abrigo, corre para outro abrigo ou para o lado contrário; já ao lado do abrigo, dá a volta nele.
 - **Volta sozinho** ao mesmo trabalho, com o que carregava, depois de 6 s sem inimigo de luta à vista a 7 casas dele e a 5 do lugar do trabalho.
@@ -234,5 +234,6 @@ Escolhido na tela inicial junto do tamanho (`MAP_TYPES` em `js/map.js`). A água
 
 - **Relevo:** o topo de um platô tem 1 nível de altura (ou 2). O **paredão** em volta é rocha bloqueada (ninguém passa nem constrói) e as **rampas** de 3 casas que cortam o paredão são andáveis, e nelas só se constrói muralha e portão. Recursos e árvores podem estar no topo. O bônus de altura de combate está em "Combate" acima.
 - **Floresta densa (v0.122.0):** árvore em toda casa fora das clareiras (57% / 69% / 72% do mapa). As **passagens são reservadas**: nelas só se constrói muralha e portão, que podem fechá-las; o inimigo precisa quebrar a muralha ou dar a volta. Cortar árvores abre caminho novo. A IA também não constrói onde fecharia a própria saída; o jogador pode. `G.lane` (vai no save), `carveWoods` em `map.js` e `passagem.js`.
+- **Clareira escondida (Floresta densa, v0.123.0):** 4 jazidas de ouro (400 cada) no meio da mata, sem passagem até elas; há 2 / 6 / 20 no mapa de 48 / 96 / 192, em pares iguais para os dois lados também no terreno Livre. Só se chega cortando árvores (2 a 4 de espessura no ponto mais fino; 5 aldeões com Depósito ao lado levam cerca de 1 minuto). Ordem de colher ouro ainda cercado mostra um aviso, e ninguém vai para lá sozinho. A IA ignora o ouro cercado, mas usa o que já tiver sido aberto. Nenhum animal ou baú nasce lá dentro; no Livre, raramente, um baú abre a clareira. `hideGlades` em `map.js`, `shutIn` em `passagem.js`.
 - **Ponte** (Rio): casa andável já pronta no mapa; só muralha e portão podem ser construídos nela.
 - **Mar:** pesca com Doca e Barco de pesca (ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Só a água grande (mar de 20+ casas ou lago/rio fechado de 60+) tem cardume.

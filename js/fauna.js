@@ -15,6 +15,7 @@
 // Nasce depois do mapa (initFauna), nunca dentro de generateMap: o mapa não muda.
 // =====================================================================
 import { ANIMALS, BEAST, FAUNA, WILDLIFE, MAP_SIZE, DEF, BUILDINGS, RESOURCES } from './config.js';
+import { pocket } from './passagem.js';
 import { G, tileIndex, inBounds, isBlocked, stepFree, aiTeam } from './state.js';
 import { addResource, removeResource } from './entities.js';
 import { findPath, sameLand } from './pathfinding.js';
@@ -84,7 +85,7 @@ function pickSpot(minGap, near = null, wood = false, top = false) {
     else { x = Math.floor(Math.random() * N); y = Math.floor(Math.random() * N); }
     if (!landOk(x, y, top && t < 320 ? 1 : 0) || baseGap(x + 0.5, y + 0.5) < minGap) continue;
     if (near && near.unit && !sameLand(near.unit, { x: x + 0.5, y: y + 0.5 })) continue;
-    if (wood && t < 320 && !inWood(x, y)) continue;
+    if (pocket(x, y) || (wood && t < 320 && !inWood(x, y))) continue;   // (clareira escondida não tem bicho)
     if (bs.length && minGap > 15 && baseGap(x + 0.5, y + 0.5) < FAUNA.minBaseDist) continue;
     return [x, y];
   }
