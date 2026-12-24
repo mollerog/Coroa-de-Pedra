@@ -174,7 +174,7 @@ export function techItems(b) {
   return a ? [a, ...(b.techQ || [])] : [...(b.techQ || [])];
 }
 // Onde essa pesquisa (TECHS) está em andamento ou na fila, no time
-function techInFlight(team, tech) {
+export function techInFlight(team, tech) {
   const out = [];
   for (const o of G.buildings) if (o.team === team) for (const it of techItems(o)) if (it.kind === 'tech' && it.tech === tech) out.push({ o, level: it.level });
   return out;

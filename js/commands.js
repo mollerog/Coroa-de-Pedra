@@ -6,7 +6,7 @@ import { BUILDINGS, DEF } from './config.js';
 import { shutIn } from './passagem.js';
 import { G, inBounds, tileIndex, oreOf, prefs } from './state.js';
 import { screenToWorld } from './camera.js';
-import { unitAtScreen, objectAtScreen, animalAtScreen, relicAtScreen } from './selection.js';
+import { unitAtScreen, objectAtScreen, animalAtScreen, relicAtScreen, yieldedAtScreen } from './selection.js';
 import { relicOrder } from './reliquias.js';
 import { huntOrder } from './fauna.js';
 import { tameLock, tameOf, tameOrder, penOrder } from './domesticar.js';
@@ -19,7 +19,7 @@ import { startFish, moveBoat, dropAtDock } from './pesca.js';
 import { isShip, moveShips, attackWithShips, shipsToDock } from './navio.js';
 
 import { ANIMALS, RESOURCE_SEARCH_RADIUS, DEEP_MINE } from './config.js';
-import { toast } from './ui.js';
+import { toast, refreshActions } from './ui.js';
 import { canRide, isRam, rideOrder } from './ariete.js';
 import { obey } from './fuga.js';
 
@@ -49,6 +49,8 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
   if (G.spectate) return false;   // Debug IAs: você só assiste
   const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
   if (!units.length) return false;
+  const given = !onto && yieldedAtScreen(sx, sy);   // bandido rendido: abre a decisão em vez de dar ordem
+  if (given) { G.selection = [given]; refreshActions(); return true; }
   units.forEach(u => { u.explore = false; });   // ordem sua interrompe o Explorar
   obey(units);
   const [wx, wy] = screenToWorld(sx, sy);

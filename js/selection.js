@@ -2,6 +2,7 @@
 // SELEÇÃO: descobrir o que está embaixo do dedo/mouse e selecionar
 // =====================================================================
 import { DEF } from './config.js';
+import { offerOf } from './rendicao.js';
 import { G, cam, view, tileIndex, inBounds, mineAt, sawAt } from './state.js';
 import { worldToScreen, worldToScreenH, screenToWorld } from './camera.js';
 import { canSee, fogView } from './fog.js';
@@ -33,6 +34,11 @@ export function animalAtScreen(sx, sy, radius = 22) {
   return best;
 }
 
+// Bandido rendido que espera a sua decisão (raio curto: há tropa sua em volta)
+export function yieldedAtScreen(sx, sy) {
+  const near = g => { const [px, py] = worldToScreenH(g.x, g.y); return Math.hypot(px - sx, py - (DEF[g.type].barH / 2) * cam.zoom - sy); };
+  return (G.guards || []).filter(g => offerOf(g) && canSee(g) && near(g) < 17 * Math.max(cam.zoom, 0.8)).sort((a, b) => near(a) - near(b))[0] || null;
+}
 // Relíquia caída no chão
 export function relicAtScreen(sx, sy) {
   const near = o => { const [px, py] = worldToScreenH(o.x + 0.5, o.y + 0.5); return Math.hypot(px - sx, py - 8 * cam.zoom - sy); };
@@ -66,6 +72,8 @@ const onScreen = u => {
 // selecionam todas do mesmo tipo visíveis na tela.
 let lastTap = { time: 0, type: null };
 export function selectAt(sx, sy, additive, touch) {
+  const given = !additive && yieldedAtScreen(sx, sy);
+  if (given) { G.selection = [given]; return; }
   const e = entityAtScreen(sx, sy, touch ? 28 : 20);
   if (!e) { if (!additive) G.selection = []; return; }
 

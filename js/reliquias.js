@@ -8,7 +8,7 @@
 //   - O lugar segue o código do mapa; o conteúdo é sorteado a cada partida. Vem depois de generateMap: o mapa não muda.
 // A escolta dos Templários fica em escolta.js.
 // =====================================================================
-import { DEF, MAP_SIZE, RELICS, WILDLIFE } from './config.js';
+import { DEF, MAP_SIZE, RELICS, TECHS, TECH_LEVEL_AGE, WILDLIFE } from './config.js';
 import { shutIn } from './passagem.js';
 import { G, inBounds, tileIndex, seededRandom, resourcesOf } from './state.js';
 import { findPath, distanceTo, sameLand } from './pathfinding.js';
@@ -16,6 +16,8 @@ import { MAP_TYPES } from './map.js';
 import { reach, faceTarget, moveUnits, ordered, stepTowards } from './movement.js';
 import { damage, isFighter, nearestWild, shootArrow, teamSees } from './combat.js';
 import { stepTo, speedOf, perigoAt } from './fauna.js';
+import { ageOf, techInFlight } from './buildings.js';
+import { checkYield, rollYields, updateOffer, updateYielded } from './rendicao.js';
 import { callEscort, endTrip, escortsOf } from './escolta.js';
 import { canSee, fogOn, tileVisible } from './fog.js';
 import { toast, refreshActions } from './ui.js';
@@ -26,8 +28,8 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const midOf = c => ({ x: c.x + c.size / 2, y: c.y + c.size / 2 });
 export const relicInfo = id => RELICS.list[id];
 export const chestById = id => G.relics && G.relics.chests.find(c => c.id === id);
-export const guardsOf = c => (G.guards || []).filter(g => g.guard === c.id);
-export const guarded = c => !c.open && (G.guards || []).some(g => g.guard === c.id);
+export const guardsOf = c => (G.guards || []).filter(g => g.guard === c.id && !g.yielded);   // rendidos não guardam mais nada (rendicao.js)
+export const guarded = c => !c.open && (G.guards || []).some(g => g.guard === c.id && !g.yielded);
 // O que o jogador sabe do baú: atualiza só com ele à vista (fora da névoa)
 export function lookOf(c) {
   const m = midOf(c);
@@ -168,11 +170,12 @@ export function initRelics() {
   }
   // guardiões iguais nos dois lados do par
   for (const [a, b] of pairs) { const band = a.rare ? banditBand() : animalBand(); placeGuards(a, band); placeGuards(b, band); }
+  rollYields(pairs);
   // conteúdo: nos comuns, a mesma quantidade de relíquias para cada lado; nos raros, longe igual das duas Bases, tanto faz
   const ids = { false: shuffle(Object.keys(RELICS.list).filter(k => !RELICS.list[k].rare)), true: shuffle(Object.keys(RELICS.list).filter(k => RELICS.list[k].rare)) };
   const give = (list, n) => shuffle([...list]).forEach((c, i) => {
     if (i < n && ids[c.rare].length) c.relic = ids[c.rare].pop();
-    else { c.gift = pick(['gold', 'food']); c.amount = RELICS.gift[c.rare ? 'rare' : 'common']; }
+    else { c.gift = Math.random() < RELICS.techChance ? 'tech' : pick(['gold', 'food']); c.amount = RELICS.gift[c.rare ? 'rare' : 'common']; }
   });
   const common = pairs.filter(p => !p[0].rare);
   for (const side of [0, 1]) give(common.map(p => p[side]), P.commonRelics / 2);
@@ -264,7 +267,8 @@ export function guardDead(g) {
   G.guards = G.guards.filter(o => o !== g);
   G.effects.push({ kind: 'dust', x: g.x, y: g.y, s: 0.6, t: 0, duration: 0.7 });
   const c = chestById(g.guard);
-  if (c && !guarded(c) && canSee(g) && !G.spectate) { toast('Guardiões vencidos! Mande um Monge ou um soldado abrir o baú'); sfx('done'); }
+  checkYield(c);
+  if (c && !c.offer && !guarded(c) && canSee(g) && !G.spectate) { toast('Guardiões vencidos! Mande um Monge ou um soldado abrir o baú'); sfx('done'); }
 }
 
 // Casas perto de baú guardado que o time já viu (casas a mais que vale andar para não pisar ali) ou null: o caminho dá a volta (findPath).
@@ -288,9 +292,10 @@ export function dangerMap(team) {
 let acc = 0;
 export function updateRelics(dt) {
   if (!G.relics || G.showcase) return;
-  for (const g of [...G.guards]) if (!g.dead) updateGuard(g, dt);
+  for (const g of [...G.guards]) if (!g.dead) (g.yielded ? updateYielded : updateGuard)(g, dt);
   if ((acc += dt) < 0.5) return;
   acc = 0;
+  for (const c of G.relics.chests) updateOffer(c);
   for (const c of G.relics.chests) if (!c.told && !c.open && G.fog && G.fog.on && canSee(c)) {
     c.told = true;
     if (guarded(c)) { toast(c.rare ? 'Acampamento de bandidos à vista: eles guardam um baú raro' : 'Baú guardado por animais à vista', 1); hint('relic'); }
@@ -300,9 +305,22 @@ export function updateRelics(dt) {
 // ---------- baú, chão, Monge e Capela ----------
 export const isCarrier = u => !!u && u.kind === 'u' && u.type === 'healer';
 const text = id => `${relicInfo(id).name} (${relicInfo(id).text})`;
+// Segredo de ferreiro: o próximo nível de Forja, Flechas ou Cota que a era permite, na hora e de graça (mesmo sem Ferreiro).
+// O que faltar para o valor do baú vem em ouro. false = não há nível para dar
+function openScroll(c, u) {
+  const t = u.team, kind = c.rare ? 'rare' : 'common', next = k => G.tech[t][k] + 1;
+  const can = ['melee', 'ranged', 'armor'].filter(k => next(k) <= Math.min(RELICS.techMax[kind], TECHS[k].levels.length) && TECH_LEVEL_AGE[next(k) - 1] <= ageOf(t) && !techInFlight(t, k).length);
+  if (!can.length) return false;
+  const k = pick(can), lvl = next(k), rest = Math.max(0, c.amount - Object.values(TECHS[k].levels[lvl - 1].cost).reduce((a, b) => a + b, 0));
+  G.tech[t][k] = lvl; resourcesOf(t).gold += rest;
+  c.gave = 'tech'; c.gaveT = G.time;
+  if (t === 0) { toast(`O baú tinha o segredo de um ferreiro: ${TECHS[k].name} ${lvl}${rest ? ` e +${rest} de ouro` : ''}`, 1); sfx('done'); refreshActions(); }
+  return true;
+}
 function openChest(c, u) {
   c.open = true;
   G.effects.push({ kind: 'dust', ...midOf(c), s: 0.8, t: 0, duration: 0.7 });
+  if (c.gift === 'tech') { if (openScroll(c, u)) { c.gift = null; return; } c.gift = pick(['gold', 'food']); }
   if (c.gift) {
     resourcesOf(u.team)[c.gift] += c.amount; c.gave = c.gift; c.gaveT = G.time;
     if (u.team === 0) { toast(`O baú não tinha relíquia: +${c.amount} de ${c.gift === 'gold' ? 'ouro' : 'comida'}`); sfx('done'); }
@@ -370,6 +388,7 @@ export function knownGoal(u) {
 const say1 = (us, t, p = 0) => { if (us.some(u => u.team === 0)) toast(t, p); };
 // Ordem direta de atacar um guardião: todos que lutam (e aldeões) vão; quem cura fica
 export function guardOrder(units, g) {
+  if (g.yielded) { say1(units, 'Eles se renderam: não lutam mais'); return 0; }
   const go = units.filter(u => !DEF[u.type].heal && !DEF[u.type].support);
   for (const u of go) { ordered(u); Object.assign(u, { state: 'attack', target: g, path: null, repathTimer: 0, amove: null }); }
   const c = chestById(g.guard), need = c && c.rare ? RELICS.advice.rare : RELICS.advice.common;
