@@ -50,6 +50,7 @@ function clear(x, y, fell) {
 const TRIES = [
   { base: 20, gap: 16, goods: 4, even: 0.15 }, { base: 17, gap: 13, goods: 3, even: 0.2 }, { base: 16, gap: 12, goods: 2, even: 0.25, fell: true },
   { base: 14, gap: 10, goods: 0, even: 0.35, fell: true }, { base: 12, gap: 8, goods: 0, even: 0.6, fell: true },
+  { base: 11, gap: 6, goods: 0, even: 1, fell: true },   // último recurso: mapa de mar apertado
 ];
 const NEEDED = new Set(['gold', 'stone', 'berry']);
 const open = (bases, lot) => {   // a aldeia no lugar não fecha o caminho entre as Bases
@@ -69,7 +70,7 @@ function findSpot(rnd, bases, done, side, fair) {
       if (!clear(x, y, T.fell)) return false;
       const c = { x: x + s / 2, y: y + s / 2 }, own = dist(c, bases[side]), foe = dist(c, bases[1 - side]);
       if (Math.min(own, foe) < T.base || own >= foe) return false;
-      if (!fair && side) {   // Livre: a do 2º lado fica a uma distância parecida com a do 1º
+      if (!fair && side && done.length) {   // Livre: a do 2º lado fica a uma distância parecida com a do 1º
         const ref = dist(midOf(done[done.length - 1]), bases[0]);
         if (Math.abs(own - ref) > ref * T.even) return false;
       }
@@ -108,8 +109,13 @@ export function initVillages() {
   if (bases.some(b => !b || !b.unit)) return;
   bases.apart = !sameLand(bases[0].unit, bases[1].unit);
   const rnd = seededRandom((((G.map && G.map.seed) || 1) ^ 0x71a9e) >>> 0), fair = !G.map || G.map.fair, count = VILLAGE.count[MAP_SIZE] || 2;
-  for (let k = 0; G.villages.length < count && k < count; k++) {
-    const spot = findSpot(rnd, bases, G.villages, k % 2, fair);
+  // Sempre aos pares, uma mais perto de cada Base: se não couber para um lado, o outro também fica sem
+  for (let k = 0; k < count / 2; k++) {
+    let spot = findSpot(rnd, bases, G.villages, 0, fair);
+    if (spot && !fair) {
+      const other = findSpot(rnd, bases, [...G.villages, { ...spot[0], size: VILLAGE.size }], 1, fair);
+      spot = other && open(bases, [spot[0], other[0]]) ? [spot[0], other[0]] : null;
+    }
     if (spot) for (const p of spot) addVillage(p.x, p.y);
   }
 }
