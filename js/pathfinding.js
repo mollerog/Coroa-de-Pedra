@@ -154,24 +154,49 @@ function reachable(start, isGoal, team, breach, key) {
   if (reachAt.length !== total) { reachAt = new Uint32Array(total); stack = new Int32Array(total); rgen = 0; }
   if (++rgen === 0xffffffff) { reachAt.fill(0); rgen = 1; }
   const r = rgen;
+  if (flood(start, reachAt, r, team, breach, isGoal)) return true;
+  noWay = { g: G, t: G.time, key, r };
+  return false;
+}
+
+// Marca com r, em mark, toda casa a que se chega a pé saindo de start. Com isGoal, para (true) ao achar uma casa objetivo.
+function flood(start, mark, r, team, breach, isGoal) {
   let n = 0;
-  stack[n++] = start; reachAt[start] = r;
+  stack[n++] = start; mark[start] = r;
   while (n) {
     const i = stack[--n], x = i % MAP_SIZE, y = (i / MAP_SIZE) | 0;
-    if (isGoal(x, y)) return true;
+    if (isGoal && isGoal(x, y)) return true;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue;
       const nx = x + dx, ny = y + dy;
       if (!inBounds(nx, ny)) continue;
       const ni = tileIndex(nx, ny);
-      if (reachAt[ni] === r) continue;
+      if (mark[ni] === r) continue;
       if (!canWalk(ni, team) && !(breach && breakable(ni, team))) continue;
       if (dx && dy && !cornerOk(x, y, dx, dy, team)) continue;
-      reachAt[ni] = r; stack[n++] = ni;
+      mark[ni] = r; stack[n++] = ni;
     }
   }
-  noWay = { g: G, t: G.time, key, r };
   return false;
+}
+
+// Um teste para muitos lugares: devolve chega(goal), com a mesma resposta de !!findPath(sx, sy, goal, false, false, team).
+// Varre o mapa uma vez só, na primeira pergunta. Vale só enquanto nada muda: use e jogue fora.
+export function reachFrom(sx, sy, team) {
+  const at = v => Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(v)));
+  let mark = null;
+  return ({ x, y, size = 1 }) => {
+    if (!mark) {
+      const total = MAP_SIZE * MAP_SIZE;
+      if (stack.length !== total) stack = new Int32Array(total);
+      flood(tileIndex(at(sx), at(sy)), mark = new Uint8Array(total), 1, team, false);
+    }
+    for (let j = y - 1; j <= y + size; j++) for (let i = x - 1; i <= x + size; i++) {
+      const inside = i >= x && i < x + size && j >= y && j < y + size;
+      if (!inside && inBounds(i, j) && mark[tileIndex(i, j)]) return true;
+    }
+    return false;
+  };
 }
 
 function buildPath(cameFrom, start, end) {

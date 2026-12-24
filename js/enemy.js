@@ -28,7 +28,7 @@ import { isEasyPrey } from './fauna.js';
 import { angry, penCap, penCount, penFree, penOn, scares, startEnter, startTame, stopTame, tameOf, tamedBy, tamingOn } from './domesticar.js';
 import { beastCount, heldBeast, isBeast } from './feras.js';
 import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME, everyone } from './state.js';
-import { distanceTo, findPath, landAt, sameLand } from './pathfinding.js';
+import { distanceTo, reachFrom, landAt, sameLand } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter, teamSees } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
@@ -800,6 +800,7 @@ function findBuildSpot(type, center) {
   const lots = [type !== 'citadel' && AI.citadelLot, DEF[type].group !== 'monument' && AI.monLot].filter(Boolean);
   const inReserve = (x, y) => lots.some(rs => x < rs[0] + 6 && rs[0] < x + s && y < rs[1] + 6 && rs[1] < y + s);
   const scout = G.units.find(u => u.team === ME && u.type === 'villager' && u.colony == null);   // de onde testar se o lote é alcançável a pé
+  const reach = scout && reachFrom(scout.x, scout.y, ME);
   const cx = Math.floor(center.x - s / 2), cy = Math.floor(center.y - s / 2);
   // 1ª tentativa: com folga em volta; se a base lotou, aceita sem folga
   for (const roomy of [true, false]) for (let r = 2; r <= 18; r++) {
@@ -808,7 +809,8 @@ function findBuildSpot(type, center) {
       for (let x = cx - r; x <= cx + r; x++)
         if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
     ring.sort(() => Math.random() - 0.5);
-    for (const [x, y] of ring) if (!inReserve(x, y) && canPlace(type, x, y, ME) && (!roomy || hasBreathingRoom(x, y, s)) && (!scout || findPath(scout.x, scout.y, { x, y, size: s }, false, false, ME))) return [x, y];   // alcançável: lote fechado por prédios/água deixava a obra parada
+    // Lote inalcançável (fechado por prédios ou água) deixava a obra parada. A checagem mais cara (canPlace) fica por último.
+    for (const [x, y] of ring) if (!inReserve(x, y) && (!reach || reach({ x, y, size: s })) && (!roomy || hasBreathingRoom(x, y, s)) && canPlace(type, x, y, ME)) return [x, y];
   }
   return null;
 }
