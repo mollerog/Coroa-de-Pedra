@@ -237,6 +237,9 @@ export const UNITS = {
   // soldado inimigo encostado (SIEGE_PIN) a máquina não atira em nada.
   catapult: { name: 'Catapulta', hp: 90,  spd: 0.85, dmg: 9,  rng: 7, cd: 4.5, cost: { wood: 180, gold: 90 },  time: 30, age: 4,
               siege: true, minRng: 3, vsBuilding: 55, splash: 1.2, strong: 'Destrói prédios e atinge grupos · indefesa de perto' },
+  // Aríete (fase 2 do cerco de verdade; por ora só o desenho): encosta e arromba prédio, quase não sente flecha.
+  ram:      { name: 'Aríete',    hp: 200, spd: 0.9, dmg: 2, rng: 1, cd: 5, cost: { wood: 180, gold: 40 }, time: 28, age: 3,
+              siege: true, vsBuilding: 88, strong: 'Arromba muralha, portão e prédio · quase não sente flecha · indefeso contra corpo a corpo' },
   bombard:  { name: 'Bombarda',  hp: 130, spd: 0.7,  dmg: 12, rng: 8, cd: 5.5, cost: { wood: 160, gold: 220 }, time: 36, age: 5,
               siege: true, minRng: 3, vsBuilding: 140, strong: 'Arrasa muralhas e castelos · lenta e indefesa de perto' },
   // Unidade de elite (Era V, no Quartel): tiro forte e lento

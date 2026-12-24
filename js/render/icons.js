@@ -138,7 +138,7 @@ export function buildIcons(old = false) {
       return url;
     } });
   };
-  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'templar', 'archer', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'arquebus', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'fishboat']) put(t, () => unitIcon(t));
+  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'templar', 'archer', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'ram', 'arquebus', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'fishboat']) put(t, () => unitIcon(t));
   put('villagerf', () => unitIcon('villager', undefined, true));   // aldeã (painel da selecionada)
   for (const [t, { techs }] of Object.entries(TROOPS)) techs.forEach((_, k) => { put(t + '_' + (k + 1), () => unitIcon(t, k + 1)); });
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { put(k, () => unitIcon('galley', tier)); });

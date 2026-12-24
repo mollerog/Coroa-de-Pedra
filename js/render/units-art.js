@@ -681,6 +681,52 @@ function drawEngine(u, color, era) {
     wheel(1.4, -5.2, 5.2, turn);
   }
 }
+// Aríete: tronco pendurado por cordas dentro de uma cabana com rodas. Telhado: III couro cru, IV tábuas com cintas de ferro,
+// V chapas. Ponta: III e IV ferro liso, V cabeça de carneiro. O tronco recua antes do golpe (cooldown ≤ 1) e avança batendo.
+const SLOPE = 'M-20.5-13.4L13-13.4C13.6-18.6 14.8-23.4 17-28.4L-14.6-28.4C-17.4-23.6-19.4-18.6-20.5-13.4Z', GABLE = 'M13-13.4C13.6-18.6 14.8-23.4 17-28.4C19.4-24.8 21.2-20.6 22.2-16.2L20-15.2C19-18.8 18-21.4 16.8-23.6C15.8-20.2 15.2-16.8 15-13Z';
+function drawRam(u, color, era) {
+  const turn = u.walking ? G.time * WHEEL : 0.3, jolt = u.walking ? Math.sin(turn * SPOKES) * 0.35 : 0, shot = u.attackAnim > 0, p = shot ? 1 - u.attackAnim / 0.3 : 0;
+  const sw = shot ? lerp(-6, 7, Math.min(1, p * 2.2)) * (p > 0.6 ? lerp(1, 0.4, (p - 0.6) / 0.4) : 1) : u.state === 'attack' && u.cooldown <= 1 ? -6 : 0;   // balanço do tronco
+  ctx.scale(1.2, 1.2); ellipse(1, 0, 19, 5, 'rgba(0,0,0,.25)');
+  wheel(-9.4, -6, 4.2, turn, true); wheel(15, -6, 4.2, turn, true);
+  at(0, jolt, 0, () => {
+    beam(-12, -9.4, 19, -9.4, 2, tint(WOOD_LT, 0.6)); beam(19.4, -9, 19.8, -16.4, 1.8, tint(WOOD_LT, 0.65)); beam(-14, -9, -14.6, -18, 1.8, tint(WOOD_LT, 0.65));
+    fill('M-18-14.6L14-14.6L19-17L19-9L-16-8Z', 'rgba(26,16,10,.82)');   // sombra por dentro
+    // tronco, cordas e ponta
+    const cord = x => { stick(x, -19, x + 1 + sw, -12.6, 0.9, '#d9c79c'); };
+    cord(-10); cord(8);
+    at(sw, 0, 0, () => {
+      part('M-17-14.4L21-14.4L21-8.6L-17-8.6C-18.6-10-18.6-13-17-14.4Z', '#8f6238', () => { ellipse(2, -13.6, 21, 1.2, '#b98a55'); ellipse(2, -8.8, 21, 1.4, '#5f3e22'); if (near) line('M-12-11.4L-3-11M2-12L12-11.6', '#6b4526', 0.6); });
+      for (const x of [-9, 9]) part(`M${x - 1}-14.9L${x + 1.4}-14.9L${x + 1.4}-8.1L${x - 1}-8.1Z`, '#d9c79c', null, 0.7);
+      at(21, -11.5, 0, () => (era >= 5 ? ramHead : ironHead)(era));
+    });
+    // cabana
+    beam(-17.4, -8, -18.4, -15, 2); beam(13, -8, 13.6, -15, 2); beam(-2.4, -8, -2.4, -14, 1.7);
+    part('M-19-9L15-9L15-5.4L-19-5.4Z', WOOD_LT, () => { fill('M-20-6.7L16-6.7L16-5L-20-5Z', WOOD); if (near) line('M-11-9L-11-5.4M5-9L5-5.4', '#5a3b22', 0.7); });
+    part(GABLE, tint(WOOD_LT, 0.8));
+    roof(era);
+    part('M-7.6-28.6L4.4-28.6C3-24.4 2.2-20.4 1.8-15.6L-1.2-17.6L-4.4-15L-7.4-17.6L-10.6-15.6C-10-20.2-9-24.4-7.6-28.6Z', color, () => { ellipse(-4.6, -26.6, 4, 2.4, hiOf(color)); ellipse(2.8, -20, 1.6, 6, tint(color, 0.72)); line('M-11.4-18.8L-7.4-20L-4.4-17.4L-1.2-20L2.6-18', gold(era), 1); });   // pano do time
+    beam(-15, -28.4, 17.4, -28.4, 1.9, era >= 5 ? GOLD : '#8a5f38');   // cumeeira
+  });
+  wheel(-12.6, -4.8, 4.8, turn); wheel(9, -4.8, 4.8, turn);
+}
+function roof(era) {
+  if (era >= 5) part(SLOPE, STEEL, () => { fill('M-22-17.6L14-17.6L14-13L-22-13Z', STEEL_DK); if (near) { line('M-19.6-18.2L13.6-18.2M-17.6-23.4L15-23.4', '#59626b', 0.8); line('M-13-28L-15.6-18.4M-3-28L-4-13.4M7-28L5.6-13.4M-9-23.4L-11-13.4M2-23.4L1-13.4M11.6-23.4L9.6-13.4', '#707a84', 0.6); for (let i = 0; i < 9; i++) dot(-18 + i * 3.8, -14.7, 0.5, EDGE); } });
+  else if (era === 4) part(SLOPE, '#9b6d42', () => { fill('M-22-17L14-17L14-13L-22-13Z', '#7a5432'); if (near) line('M-19.4-18.6L13.4-18.6M-17.6-23.4L15-23.4', '#5a3b22', 0.7); line('M-12.4-28.4C-14.4-23.6-15.8-18.6-16.6-13.4M12.6-28.4C11-23.6 9.8-18.6 9.2-13.4', '#4a4f55', 2); });
+  else part('M-20.8-13C-18.6-12-16.4-13.6-14-12.6C-11-11.6-8.6-13.6-5.6-12.6C-2-11.4 1-13.6 4.4-12.6C7.4-11.8 10-13.4 13-12.8C13.6-18.6 14.8-23.4 17-28.4L-14.6-28.4C-17.4-23.6-19.4-18.6-20.8-13Z', '#a87b52', () => {   // couros costurados
+    ellipse(-14, -24, 5, 4, '#c19468'); ellipse(9.6, -17, 5, 4.4, '#8a6040'); ellipse(-13, -15, 6, 2.6, '#8a6040'); if (near) { line('M-10-28.4C-12.6-23-12-18-13.8-12.6M6.4-28.4C5.4-23 6-18 4.4-12.6', '#5a3b22', 0.8); line('M-12.4-23.6L-10-23M-13.4-18.6L-10.8-18.2M4.4-23.6L6.8-23M4-18.4L6.4-18', '#e6d3ac', 0.6); }
+  });
+}
+function ironHead(era) {
+  part('M-3-3.6L1.4-3.6C4.4-3.4 6-1.8 6-.2C6 1.6 4.4 3.2 1.4 3.4L-3 3.4Z', '#7d868f', () => { ellipse(0.6, -2.4, 3.6, 1, EDGE); ellipse(1, 2.8, 4, 1.2, '#4a5058'); });
+  part('M-4-4L-2.4-4L-2.4 3.8L-4 3.8Z', era >= 4 ? STEEL : '#59626b', null, 0.7);
+}
+function ramHead() {   // cabeça de carneiro
+  part('M-3.4-3.6C-.6-4.8 2.4-4.6 4.4-2.8C6.4-1.4 8.2.6 8.6 2.4C8.4 4 6.6 4.4 4.8 3.8C2 3.8-1 4-3.4 3.6Z', STEEL, () => { ellipse(2, -3.6, 4, 1, EDGE); ellipse(2, 3.8, 5, 1.2, STEEL_DK); });
+  dot(4.4, -0.9, 0.6, '#17191c'); if (near) line('M7 2.6L8.4 2.2', '#17191c', 0.6);
+  const horn = 'M1.8-3.4C-1.6-5-3.8-2.4-2.6.4C-1.6 2.6 1.4 2.6 1.9.6C2.2-.8.8-1.6-.2-.8'; line(horn, OUT, 2.9); line(horn, GOLD, 1.9);
+  part('M-4.8-4L-3.4-4L-3.4 3.8L-4.8 3.8Z', GOLD, null, 0.7);
+}
 const gold = era => era >= 5 ? GOLD : '#ece2c8', WHEEL = 6;
 
 // ---------- elefante do time ----------
@@ -876,7 +922,7 @@ export function drawPenned(type, team, i, sx, sy) {
 }
 
 export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, archer: drawBowman, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
-  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
+  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
 
 // ---------- quadros guardados ----------
@@ -889,7 +935,7 @@ const hauls = u => !!u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || 
 const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
-  const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
+  const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type], cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard' || u.type === 'ram', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
   const f = { type: u.type, team: u.team, id: 0, fem: !!u.fem, tier: tierOf(u), walking: !!u.walking, working: !!kind || (cleric && !!u.working), state: u.state, gatherType: u.gatherType, carry: u.carry ? 1 : 0, carryType: u.carry ? u.carryType : null, hitFlash: u.hitFlash > 0 ? 1 : 0, attackAnim: 0, cooldown: 9 };
   let k = 0, T = 0;
   if (beast) {   // passo em 12 quadros; parado, tromba e orelha num vaivém de 16
@@ -903,6 +949,7 @@ function frameOf(u, era) {
   else if (horse) { const v = IDLE / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 8); T = k / 8 / v; }
   if (u.attackAnim > 0) f.attackAnim = Math.ceil(Math.min(1, u.attackAnim / 0.3) * 8) / 8 * 0.3 - 0.01;
   else if (u.type === 'catapult') f.cooldown = u.cooldown > 1 ? 3 : 0;
+  else if (u.type === 'ram') f.cooldown = u.state === 'attack' && u.cooldown <= 1 ? 0 : 3;
   else if (siege) f.cooldown = 0;
   else if (u.state === 'attack' && !u.walking) {   // recarga: só o que muda a pose (recuo antes do golpe, corda puxada)
     const q = shoots ? UNITS[u.type].cd / 10 : 0.07;
@@ -926,6 +973,7 @@ function boxOf(f) {
   if (f.type === 'tamesheep' || f.type === 'tamegoat') return [16, 28, 18, 5];
   if (f.type === 'oxcart') return [40, 40, 38, 6];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];
+  if (f.type === 'ram') return [36, 42, 52, 9];
   if (f.type === 'lancer' || f.type === 'royalknight') return hit || f.charged ? [22, 46, 46, 6] : [20, 62, 20, 6];
   if (f.type === 'scout') return hit ? [22, 44, 34, 6] : [20, 50, 20, 6];
   if (f.type === 'horsearcher') return [20, 46, 26, 6];

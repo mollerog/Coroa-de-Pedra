@@ -402,7 +402,7 @@ function drawUnitFar(u, color) {
     if (u.type === 'royalknight') { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-2.5, -29, 5, 2); ctx.fillRect(-9, -8, 18, 1.5); }   // pluma e manta douradas
     return;
   }
-  if (u.type === 'catapult' || u.type === 'bombard') {
+  if (u.type === 'catapult' || u.type === 'bombard' || u.type === 'ram') {
     ctx.fillStyle = '#7a5a32'; ctx.fillRect(-11, -11, 22, 8);
     ctx.fillStyle = '#3b2c20'; ctx.fillRect(-10, -4, 20, 4);
     ctx.fillStyle = color; ctx.fillRect(-3, -17, 7, 6);

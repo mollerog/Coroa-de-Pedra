@@ -192,6 +192,7 @@ const UNIDADES = [
   ['healer', [...pe, ['curando', { working: true }, u => Math.PI / 20]]],
   ['priest', [...pe, ['convertendo', { working: true }, u => Math.PI / 24]]],
   ['catapult', [['carregada', {}], roda, ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
+  ['ram', [['parado', {}], roda, ['tomando impulso', { state: 'attack', cooldown: 0 }], ['batendo', TIRO]]],
   ['bombard', [['parada', {}], roda, ['atirando', TIRO]]],
 ];
 const repouso = ['em repouso', {}];
