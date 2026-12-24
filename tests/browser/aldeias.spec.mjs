@@ -167,3 +167,38 @@ test('mapa: no terreno Livre não há espelho, e cada lado tem a sua a uma dist�
   }
   expect(soltas).toBeGreaterThan(0);
 });
+
+test('povos: o par é do mesmo povo, muda de um mapa para outro e cada um treina a sua tropa', async ({ jogo }) => {
+  await ligar(jogo);
+  const vistos = new Set();
+  for (const semente of [5, 9, 20, 31, 47, 60]) {
+    await comecar(jogo, { semente });
+    const t = await jogo.evaluate(() => window.game.G.villages.map(v => v.type));
+    expect(new Set(t).size).toBeLessThanOrEqual(1);
+    t.forEach(x => vistos.add(x));
+  }
+  expect(vistos.size).toBeGreaterThan(1);
+  const r = await cena(jogo, `
+    const { G, V, C, v, step } = await montar();
+    const out = {};
+    for (const [povo, x] of [['serra', 30], ['estepe', 10]]) { const w = V.addVillage(x, 8, povo); w.owner = 0; V.trainInVillage(w); step(C.UNITS[V.troopOf(w)].time + 1); out[povo] = G.units.filter(u => u.village === w.id || u.type === V.troopOf(w)).map(u => u.type)[0]; }
+    return out;
+  `);
+  expect(r).toEqual({ serra: 'axeman', estepe: 'roper' });
+});
+
+test('Machadeiro bate mais em infantaria; o laço do Laçador deixa o alvo lento por um tempo', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    const { C, E, M, step } = await montar();
+    const a = E.addUnit('axeman', 30, 30, 0), lanca = E.addUnit('soldier', 30, 33, 1), arco = E.addUnit('archer', 33, 30, 1);
+    const bonus = M.attackOf(a, lanca) - M.attackOf(a, arco);
+    for (const u of [a, lanca, arco]) u.dead = true;
+    const l = E.addUnit('roper', 10, 10, 0), alvo = E.addUnit('soldier', 10, 13, 1); alvo.stance = 'none';
+    let t = 0; while (alvo.hp === alvo.maxHp && t < 10) { step(0.1); t += 0.1; }
+    const Mv = await import('/js/movement.js'), laçado = Mv.roped(alvo);
+    l.dead = true; step(C.UNITS.roper.slow.time + 0.3);
+    return { bonus, laçado, depois: Mv.roped(alvo) };
+  `);
+  expect(r).toEqual({ bonus: 7, laçado: 0.6, depois: 1 });
+});

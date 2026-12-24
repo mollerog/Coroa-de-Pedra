@@ -109,14 +109,16 @@ export function initVillages() {
   if (bases.some(b => !b || !b.unit)) return;
   bases.apart = !sameLand(bases[0].unit, bases[1].unit);
   const rnd = seededRandom((((G.map && G.map.seed) || 1) ^ 0x71a9e) >>> 0), fair = !G.map || G.map.fair, count = VILLAGE.count[MAP_SIZE] || 2;
-  // Sempre aos pares, uma mais perto de cada Base: se não couber para um lado, o outro também fica sem
+  // Sempre aos pares, uma mais perto de cada Base: se não couber para um lado, o outro também fica sem.
+  // O povo é do par (os dois lados têm o mesmo); no mapa Grande os dois pares são de povos diferentes
+  const peoples = Object.keys(VILLAGE.types), first = Math.floor(seededRandom((((G.map && G.map.seed) || 1) ^ 0x5e11a) >>> 0)() * peoples.length);
   for (let k = 0; k < count / 2; k++) {
     let spot = findSpot(rnd, bases, G.villages, 0, fair);
     if (spot && !fair) {
       const other = findSpot(rnd, bases, [...G.villages, { ...spot[0], size: VILLAGE.size }], 1, fair);
       spot = other && open(bases, [spot[0], other[0]]) ? [spot[0], other[0]] : null;
     }
-    if (spot) for (const p of spot) addVillage(p.x, p.y);
+    if (spot) for (const p of spot) addVillage(p.x, p.y, peoples[(first + k) % peoples.length]);
   }
 }
 

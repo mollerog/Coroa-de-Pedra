@@ -170,6 +170,8 @@ const UNIDADES = [
   ['archer', [...pe, mira, tiro(1.4)]],
   ['skirmisher', [...pe, mira, tiro(1.6)]],
   ['ambusher', [...pe, mira, tiro(1.6), ['escondido', { hid: true }]]],
+  ['axeman', luta],
+  ['roper', [...cavalo, mira, tiro(1.8)]],
   ['crossbow', [...pe, mira, tiro(2.4)]],
   ['arquebus', [...pe, mira, tiro(2.8)]],
   ...['raider', 'sneak', 'brute', 'deserter'].map(t => ['ex_' + t, luta]),   // bandidos recrutados
@@ -307,13 +309,13 @@ function olharReliquias() { const cel = view.w < 700; cam.zoom = cel ? 0.8 : 0.9
 
 // Seção Aldeias: a aldeia neutra, aliada de cada lado e destruída
 function montarAldeias() {
-  [['Aldeia da mata', 'neutra', null], ['Aldeia da mata', 'sua aliada', 0], ['Aldeia da mata', 'aliada do inimigo', 1], ['Aldeia da mata', 'destruída', 'x']].forEach(([nome, t2, dono], k) => {
-    const m = (k - 1.5) * 3 - 1, v = addVillage(Math.floor(C0 + m) - 2, Math.floor(C0 - m) - 2);
+  [['mata', 'Aldeia da mata'], ['serra', 'Aldeia da serra'], ['estepe', 'Aldeia da estepe']].forEach(([povo, nome], lin) => [['neutra', null], ['sua aliada', 0], ['aliada do inimigo', 1], ['destruída', 'x']].forEach(([t2, dono], col) => {
+    const m = (col - 1.5) * 3 - 1, d = (lin - 1) * 6, v = addVillage(Math.floor(C0 + m + d) - 2, Math.floor(C0 - m + d) - 2, povo);
     if (dono === 'x') v.ruined = true; else v.owner = dono;
     G.showcaseLabels.push({ x: v.x + v.size - 0.2, y: v.y + v.size - 0.2, t: nome, t2 });
-  });
+  }));
 }
-function olharAldeias() { cam.zoom = view.w < 700 ? 0.55 : 1.1; cam.x = 0; cam.y = C0 * 32; }
+function olharAldeias() { cam.zoom = view.w < 700 ? 0.4 : 0.75; cam.x = 0; cam.y = C0 * 32; }
 
 // Seção Tiros e pontes: cada tiro se repete, o atual à esquerda e o antigo (até a v0.115.0, shots-old.js) à direita;
 // embaixo, pontes em três direções: em cima as atuais, embaixo as mesmas casas no desenho antigo (`G.oldBridges`).

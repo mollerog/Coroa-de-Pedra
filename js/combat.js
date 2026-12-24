@@ -201,6 +201,8 @@ export function damage(target, amount, source) {
   else if (target.type === 'warden' && atHome(target)) amount *= 1 - WARD.cut;
   else if (covered(target)) amount *= 1 - WARD.cover;   // o Guarda entra na frente do aldeão
   target.hp -= amount;
+  const slow = source && source.kind === 'u' && DEF[source.type].slow;   // laço do Laçador: só quem anda em terra
+  if (slow && target.kind === 'u' && !DEF[target.type].ship && !DEF[target.type].boat) target.slowUntil = G.time + slow.time;
   if (target.kind === 'a') beastHurt(target, source);   // fera com domador a caminho cai exausta em vez de morrer
   target.hitFlash = 0.15;
   target.lastHit = G.time;   // reparo e cura da Capela esperam o combate acabar
@@ -252,7 +254,7 @@ function callForHelp(victim, attacker) {
 
 // Só desenho (render/shots-art.js): `by` = quem atirou; o tipo e o time dizem a altura de saída, a forma e a cor das penas
 export function shootArrow(x0, y0, x1, y1, by) {
-  G.effects.push({ kind: 'arrow', x0, y0, x1, y1, from: by.type, team: by.team, t: 0, duration: 0.3 });
+  G.effects.push({ kind: by.type === 'roper' ? 'lasso' : 'arrow', x0, y0, x1, y1, from: by.type, team: by.team, t: 0, duration: by.type === 'roper' ? 0.45 : 0.3 });
   if (audible(x0, y0) || audible(x1, y1)) sfx('arrow');
 }
 // Jato do Navio de fogo: do dragão da proa até o alvo

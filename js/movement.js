@@ -4,7 +4,7 @@
 // - movimento em formação (grupo)
 // - colisão suave entre unidades
 // =====================================================================
-import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS } from './config.js';
+import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS, UNITS } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn } from './state.js';
 import { findPath, distanceTo } from './pathfinding.js';
 import { harmless } from './reliquias.js';
@@ -14,7 +14,9 @@ import { ramSpeed } from './ariete.js';
 export const baseSpeed = u => (DEF[u.type].spd + (u.type === 'ram' ? ramSpeed(u) : 0)) *
   (u.type === 'villager' ? (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.speed : 1) * (cityOn(u.team, 'cart') ? WHEELBARROW.speed : 1)
     : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : u.relic ? RELICS.slow : 1);   // Monge levando a relíquia
-const speedOf = u => (u.state === 'move' && u.groupSpeed) || baseSpeed(u);
+// Laçado pelo Laçador: anda mais devagar por um tempo
+export const roped = u => u.slowUntil > G.time ? UNITS.roper.slow.mul : 1;
+const speedOf = u => ((u.state === 'move' && u.groupSpeed) || baseSpeed(u)) * roped(u);
 
 function faceTowards(u, dx, dy) {
   // Na tela, "direita" é quando (dx - dy) é positivo
@@ -64,7 +66,7 @@ export function reach(u, target, range, dt) {
 export function stepTowards(u, tx, ty, dt) {
   const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
   if (d < 0.01) return;
-  const s = Math.min(d, baseSpeed(u) * dt);
+  const s = Math.min(d, baseSpeed(u) * roped(u) * dt);
   const nx = u.x + dx / d * s, ny = u.y + dy / d * s;
   faceTowards(u, dx, dy);
   if (!stepFree(u.x, u.y, nx, ny, u.team)) return false;
@@ -96,7 +98,7 @@ function freeSpot(x, y, used, reach = null) {
 // do mais lento e espera quem ficou para trás.
 // O grupo não vai no save: ao carregar, cada um vai sozinho até a vaga final.
 // ---------------------------------------------------------------------
-const ROLE = { soldier: 0, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, warden: 0, wartiger: 0, warpanther: 0, ex_raider: 0, ex_sneak: 0, ex_brute: 0, ex_deserter: 0, ex_woodsman: 2, ex_masked: 2, oxcart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, ambusher: 2, villager: 1, archer: 2, skirmisher: 2, arquebus: 2, healer: 3, priest: 3, ram: 0, catapult: 3, bombard: 3 };
+const ROLE = { soldier: 0, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, warden: 0, wartiger: 0, warpanther: 0, ex_raider: 0, ex_sneak: 0, ex_brute: 0, ex_deserter: 0, ex_woodsman: 2, ex_masked: 2, oxcart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, ambusher: 2, axeman: 0, roper: 2, villager: 1, archer: 2, skirmisher: 2, arquebus: 2, healer: 3, priest: 3, ram: 0, catapult: 3, bombard: 3 };
 const roleOf = u => ROLE[u.type] ?? 1;
 const SPACING = 1.05;
 const LAG = 4;            // casas longe da vaga = atrasado
@@ -373,7 +375,7 @@ function marchStep(u, m, dt) {
   }
   u.path = null;
   if (d < 0.03) return;   // na vaga, esperando o líder
-  const s = Math.min(d, baseSpeed(u) * dt), sx = dx / d * s, sy = dy / d * s;
+  const s = Math.min(d, baseSpeed(u) * roped(u) * dt), sx = dx / d * s, sy = dy / d * s;
   faceTowards(u, dx, dy);
   if (stepFree(u.x, u.y, u.x + sx, u.y + sy, u.team)) { u.blockT = 0; u.x += sx; u.y += sy; u.walking = true; return; }
   // Encostou num obstáculo: desliza pelo lado livre, mas só um instante. Colado

@@ -20,7 +20,7 @@ const PI = Math.PI, TAU = PI * 2;
 // De onde sai cada tiro: [altura, quanto à frente do atirador]. Prédio que cresce com a era: uma altura por era.
 const FROM = {
   tower: [[58, 58, 58, 58, 66], 14], stonetower: [78, 10], keep: [[30, 52, 78, 78, 96], 0], camp: [[30, 52, 78, 78, 96], 0], outpost: [[40, 40, 44, 50, 54], 0], citadel: [[80, 80, 80, 80, 112], 0],
-  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17], skirmisher: [22, 9], ambusher: [21, 9],
+  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17], skirmisher: [22, 9], ambusher: [21, 9], roper: [34, 6],
 };
 const HAND = [18, 11];                                   // arqueiro e besteiro
 const muzzle = f => {
@@ -206,6 +206,16 @@ function drawFlame(f, k) {
   });
 }
 
-const ART = { flame: drawFlame, arrow: drawArrow, rock: drawRock, ball: drawBall, tracer: drawTracer, smoke: drawSmoke, dust: drawDust };
+// Laço do Laçador: a corda estica até o alvo e a volta cai em cima dele
+function drawLasso(f, k) {
+  const p = path(f, d => Math.min(16, d * 0.08), 10);
+  placed(p.o, p.d + 60, () => {
+    const t = Math.min(1, k * 1.5), [x0, y0] = p.at(0), [x, y] = p.at(t), rope = [[x0, y0], [(x0 + x) / 2, (y0 + y) / 2 + 5 * (1 - t)], [x, y]], loop = 4 + 4 * t;
+    pen(rope, OUT, 2.4); pen(rope, '#e2c68c', 1.2);
+    for (const [c, w] of [[OUT, 2.6], ['#e2c68c', 1.3]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(x, y, loop, loop * 0.45, 0, 0, TAU); ctx.stroke(); }
+  });
+}
+
+const ART = { lasso: drawLasso, flame: drawFlame, arrow: drawArrow, rock: drawRock, ball: drawBall, tracer: drawTracer, smoke: drawSmoke, dust: drawDust };
 // true = era um tiro e já foi desenhado
 export function drawShot(f, k) { const fn = ART[f.kind]; if (fn) fn(f, k); return !!fn; }

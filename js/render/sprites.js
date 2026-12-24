@@ -343,7 +343,7 @@ export function drawUnit(u) {
   if (ART[u.type]) { ctx.restore(); return drawShip(u, u.era || (G.age ? G.age[u.team] : 1), sx, sy); }   // barcos e navios (ships-art.js)
   const far = cam.zoom < FAR_ZOOM;
   if (!far) {   // o desenho completo mora em units-art.js; de longe a sombra do chão (shadows.js) já basta
-    ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)'); drawBuilderMark(u); drawWardMark(u); ctx.restore();
+    ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)'); drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();
     if (UNITS[u.type].outlaw) return drawBandit({ ...u, type: UNITS[u.type].outlaw }, sx, sy, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team]);   // bandido recrutado
     return drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy);
   }
@@ -360,6 +360,11 @@ function drawBuilderMark(u) {
 }
 
 // Aldeão com escolta: escudo pequeno em cima da cabeça, ao lado do martelo do Construtor
+// laço nas pernas: está mais lento
+function drawRopedMark(u) {
+  if (!(u.slowUntil > G.time)) return;
+  for (const [c, w] of [['#2a1b13', 2.6], ['#e2c68c', 1.3]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(0, -4, 8, 3, 0, 0, Math.PI * 2); ctx.moveTo(7, -2.6); ctx.lineTo(13, 1); ctx.stroke(); }
+}
 function drawWardMark(u) {
   if (u.type !== 'villager' || u.team !== 0 || !G.units.some(s => s.wardOf === u.id)) return;
   ctx.save(); ctx.translate(u.builder ? 8 : 0, -36);
@@ -372,7 +377,7 @@ function drawWardMark(u) {
 // 4 a 6 px na tela: vira um boneco de poucos retângulos, sem passo nem
 // era. Ainda se lê o tipo pela silhueta (lança, arco, cavalo, cerco), o
 // time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
-const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], templar: [3.5, -26, 1.8, 18, '#c9ced4'], warden: [3.5, -23, 3, 13, '#a97c4c'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], ambusher: [3.5, -21, 2, 13, '#7a4a22'], skirmisher: [-5, -28, 1.6, 20, '#c89c62'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'],
+const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], templar: [3.5, -26, 1.8, 18, '#c9ced4'], warden: [3.5, -23, 3, 13, '#a97c4c'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], ambusher: [3.5, -21, 2, 13, '#7a4a22'], axeman: [3.5, -29, 4.5, 17, '#8a6a45'], skirmisher: [-5, -28, 1.6, 20, '#c89c62'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'],
   ex_raider: [3.5, -27, 3, 16, '#8a6a45'], ex_sneak: [3.5, -18, 2, 8, '#c9ced4'], ex_woodsman: [3.5, -21, 2, 13, '#7a4a22'], ex_brute: [3.5, -29, 4, 18, '#7a5a32'], ex_deserter: [3.5, -31, 1.8, 26, '#8a6a45'], ex_masked: [3.5, -21, 2, 13, '#5a3a1a'] };
 function drawUnitFar(u, color) {
   if (u.type === 'oxcart') {   // carro atrás, búfalo na frente
@@ -475,5 +480,5 @@ function wheel(x, y, r) {
 }
 
 // Pelagem no boneco de longe: a mesma ideia do desenho completo (HORSE_C em units-art.js)
-const COAT = { scout: '#c89c5e', cavalry: '#8a5a32', horsearcher: '#a8743f', lancer: '#4f3322', royalknight: '#e4ded2' };
+const COAT = { scout: '#c89c5e', cavalry: '#8a5a32', horsearcher: '#a8743f', lancer: '#4f3322', royalknight: '#e4ded2', roper: '#b9a37e' };
 export const chargeUp = u => { const c = UNITS[u.type].charge; return !!c && (u.chargeRun || 0) >= c.run && G.time - (u.lastStrike ?? -99) >= c.rest; };

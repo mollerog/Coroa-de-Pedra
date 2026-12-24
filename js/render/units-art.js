@@ -449,6 +449,41 @@ function drawAmbusher(u, color, era) {
   });
 }
 
+// ---------- Machadeiro (povo da serra) ----------
+// Machado grande de duas mãos, barba ruiva comprida, manto de pele cinza; a cor do time fica na túnica.
+// O machado é desenhado depois dos dois braços (só as mãos por cima do cabo): a lâmina nunca some atrás do corpo.
+function axe() {
+  stick(0, 5, 0, -14, 1.5, WOOD);
+  part('M.4-13.4C3-16.4 6.6-15.6 8.2-13C7-11 7-8.6 8.4-6.4C5.4-6 2.6-7.8 .4-9.4Z', STEEL, () => { line('M8-13C6.8-11 6.8-8.6 8.2-6.6', EDGE, 1.1); ellipse(2, -11, 1.4, 3, STEEL_DK); });
+  part('M-.4-12.8L-3.2-11.4L-.4-10Z', STEEL_DK, null, 0.8);
+}
+function drawAxeman(u, color, era) {
+  const g = stride(u), b = blow(u), lunge = Math.max(0, b.v) * 2.2, sleeve = era >= 4 ? MAIL : SKIN;
+  if (!u.walking && b.v) { g.f = [1.6 + lunge, 0]; g.n = [-1.4 - Math.abs(b.v) * 1.4, 0]; g.y += Math.max(0, b.v) * 0.8; }
+  humanLeg(true, g, tint('#5a5550', 0.7), tint(BOOT, 0.8)); humanLeg(false, g, '#5a5550', BOOT);
+  at(lunge, g.y, (u.walking ? 0.06 : 0) + b.v * 0.16, () => {
+    part('M-2.6-9.8C-6.2-8.6-7.8-4.6-7.4.8L-5.6-.8L-4.6 1.6L-3 .2C-3-3.2-2.4-6.8-1-9.2Z', '#8d8a86', () => ellipse(-5.6, -3, 1.2, 4, '#b4b0aa'));   // manto de pele
+    const swing = b.v !== 0;
+    const ang = b.v > 0 ? lerp(-0.6, 2.1, b.v) : swing ? lerp(0.5, -0.9, -b.v) : 0.55 + g.sw * 0.06;
+    const hx = b.v > 0 ? lerp(-2, 5.4, b.v) : swing ? lerp(1.4, -3, -b.v) : 1.4, hy = b.v > 0 ? lerp(-13, -4.6, b.v) : swing ? lerp(-4.6, -12.6, -b.v) : -4.2 + g.sw * 0.4;
+    const fx = hx - Math.sin(ang) * 3.4, fy = hy + Math.cos(ang) * 3.4;   // mão de trás, mais perto da ponta do cabo
+    arm(3.4, -7.8, hx, hy, 1, tint(sleeve, 0.75), SKIN);
+    torso('tunic', u.team, color, era);
+    if (era >= 3) line('M-3.4-8.4L3.6-2', LEATHER, 1.4);
+    part('M-4-8C-3-10.6.8-11 3.8-9.8C3.4-8.6 2-8 .4-8.4C-1-7.4-2.8-7-4-8Z', '#a5a19b');   // gola de pele
+    at(0.9, -13, b.v * -0.06, () => {
+      face();
+      part('M-.6.8C1 0 2.8.2 4 .8C4.4 3.2 3.4 6 1.8 7.4C1 6-.2 6.2-.8 4.8C-1.6 3.4-1.4 1.8-.6.8Z', '#b4552a', () => line('M1.6 1.6L1.8 6', '#d8794a', 0.7), 0.8);   // barba
+      if (era >= 4) HATS.nasal(color, era >= 5);
+      else part('M-3.8-1.6C-3.8-5.6-1.4-7 .8-6.8C3.2-6.6 4.4-4.6 4.2-2.2C1.6-3.4-1.2-3.2-3.8-1.6Z', '#6d4a30', () => line('M.4-6.6L.2-2.8', '#3f2a1a', 0.8));
+    });
+    if (b.v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 23, -1.75, 0.4));
+    arm(-2.6, -7.6, fx, fy, 1, sleeve, SKIN);
+    at(hx, hy, ang, () => { ctx.scale(1.05, 1.05); axe(); });
+    for (const [x, y] of [[hx, hy], [fx, fy]]) { dot(x, y, 1.7, OUT); dot(x, y, 1.2, SKIN); }
+  });
+}
+
 // ---------- aldeão e aldeã ----------
 // `u.fem` = aldeã (alternam ao nascer, ver addUnit): vestido comprido com avental e cabelo no lugar do chapéu. Só desenho.
 const BODICE = 'M-3.5-7.7C-3-9.3-1.4-9.9.4-9.9C2.4-9.9 3.8-9.1 4.1-7.7C4.7-6.5 4.9-5.4 4.3-4.2C3.7-3.2 3.1-2.2 3-1.1L-2.9-.9C-2.9-2.6-3.7-5-3.5-7.7Z';
@@ -579,6 +614,7 @@ const HORSE_C = {
   cavalry: { body: '#93602f', light: '#bd8549', belly: '#6d4522', leg: '#7a4e28', farLeg: '#4a2f1a', hoof: '#1d130d', mane: '#33211a' },       // castanho
   scout: { body: '#c89c5e', light: '#e4c088', belly: '#a27a45', leg: '#ad8450', farLeg: '#6d5230', hoof: '#2a1c12', mane: '#f0e2c0' },          // baio claro, crina branca
   horsearcher: { body: '#b5713a', light: '#dc9a5a', belly: '#8a5228', leg: '#9b5f30', farLeg: '#5f3a1e', hoof: '#21150e', mane: '#6d3a1c' },   // alazão
+  roper: { body: '#b9a37e', light: '#ded0ac', belly: '#94805c', leg: '#8f7a55', farLeg: '#55472f', hoof: '#241a10', mane: '#2b211a' },         // baio amarelo, crina escura
   lancer: { body: '#4b3529', light: '#71523f', belly: '#33231a', leg: '#3f2c22', farLeg: '#251811', hoof: '#120b07', mane: '#16100d' },         // murzelo
   royalknight: { body: '#e4ded2', light: '#ffffff', belly: '#b9b1a2', leg: '#cfc7b8', farLeg: '#8d8577', hoof: '#3a322a', mane: '#f8f4ea' },    // branco
 };
@@ -595,7 +631,7 @@ function horseLegs(g, C, far) {
   }
 }
 function drawRider(u, color, era) {
-  const type = u.type, royal = type === 'royalknight', scout = type === 'scout', bowman = type === 'horsearcher', lance = royal || type === 'lancer';
+  const type = u.type, royal = type === 'royalknight', scout = type === 'scout', bowman = type === 'horsearcher', roper = type === 'roper', lance = royal || type === 'lancer';
   const C = HORSE_C[type], S = HORSE, g = horseGait(u), b = blow(u), tier = royal ? 1 : type === 'cavalry' ? tierOf(u) : 0, gold = royal || era >= 5, plate = royal || (era >= 4 && !scout && !bowman);
   const barde = royal ? '#e2b647' : STEEL, bardeHi = royal ? '#fbe29a' : EDGE, bardeDk = royal ? '#9c7420' : STEEL_DK;
   ellipse(0, 0, 13, 4.4, 'rgba(0,0,0,.22)');
@@ -626,7 +662,7 @@ function drawRider(u, color, era) {
     if (tier) part('M5-17.6C7.4-18.8 10-18 10.8-16C11.4-13.2 10.8-10.8 9.4-9C7.6-8 6-8.2 5-8.8C5.8-11.6 5.8-14.6 5-17.6Z', barde, () => { ellipse(9.8, -15, 1.4, 3, bardeHi); line('M5-13.6L11-14.4M5-10.8L11-11.6', bardeDk, 0.7); });
     part('M-5.4-18.6C-5.6-20.4-4.8-21-4-20.6C-2-19 1.6-19 3-20.4C3.8-20.8 4.4-20 4-18.6C1.4-17.2-3-17.2-5.4-18.6Z', LEATHER);   // sela
     // cavaleiro: perna no estribo e tronco
-    const hipY = -19 - (g.run ? Math.max(0, Math.sin(g.t * TAU + 1)) * 0.7 : 0), light = scout || (bowman && era <= 3);
+    const hipY = -19 - (g.run ? Math.max(0, Math.sin(g.t * TAU + 1)) * 0.7 : 0), light = scout || roper || (bowman && era <= 3);
     const sleeve = plate ? STEEL : scout ? '#d9c79c' : light ? '#d9c79c' : MAIL, glove = plate ? STEEL : LEATHER, legC = plate ? STEEL_DK : light ? pants : '#5f5a55', bootC = plate ? '#5d646c' : BOOT, RL = { ...LEG_N, up: 5.6, low: 6 };
     leg(-0.6, hipY + 0.6, 2.8, -8.4, -1, RL, legC, bootC, OUT); leg(-0.6, hipY + 0.6, 2.8, -8.4, -1, RL, legC, bootC);
     const couch = lance && (u.charged || b.v > 0);
@@ -640,6 +676,18 @@ function drawRider(u, color, era) {
         at(bx, by, aim ? 0 : 0.4, () => bow(8.4, pull, aim ? [nx - bx, 0] : [-1.6, 0])); dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
         if (pull > 0.1) { stick(nx, by, nx + 10.4, by, 0.5, '#d8c08a'); at(nx, by, 0, () => part('M10.4-1.2L13.4 0L10.4 1.2Z', STEEL, null, 0.7)); }
         if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.6 : by, 1, sleeve, SKIN); else arm(-2.6, -7.6, 1.6, -1.8, 1, sleeve, SKIN);
+        return;
+      }
+      if (roper) {   // Laçador: gorro de pele, corda enrolada na mão de perto e o laço girando antes de lançar
+        const fight = u.state === 'attack' && !g.run, shot = u.attackAnim > 0, spin = fight && !shot && u.cooldown < UNITS.roper.cd * 0.6;
+        arm(3.4, -7.8, 6.6, -3, 1, tint(sleeve, 0.75), glove);
+        torso('leatherR', u.team, color, era);
+        at(0.9, -13, 0, () => { face(); fill(HAIRD, HAIR); part('M-3.6-2.2C-3.6-6.4-1-7.6 1-7.4C3.6-7.2 4.6-5 4.4-2.6C2-4-1-4-3.6-2.2Z', '#8a6440', () => ellipse(1, -6.4, 3, 1.2, '#b58c5c')); part('M-4.4-2.6C-2-4.4 2.4-4.6 5-3C4.6-1.8 3.8-1.6 3-2C1-2.8-1.6-2.6-3.4-1C-4.2-1.2-4.6-1.8-4.4-2.6Z', '#d8c4a0'); part('M-2.4-6.8C-4-9.8-6-10.4-8-10C-6.6-8.4-5.6-6.2-3.6-5Z', color, null, 0.8); });
+        const hx = shot ? 8.4 : spin ? -2.4 : -4.6, hy = shot ? -8 : spin ? -14 : -3.2;
+        arm(-2.6, -7.6, hx, hy, spin ? -1 : 1, sleeve, glove);
+        const rope = (d, w = 1) => { line(d, OUT, 1.5 + w); line(d, '#e2c68c', w); };
+        if (spin) rope(`M${hx} ${hy}L-2-20C-12-20-13-27-3-27C8-27 9-20-2-20`, 1.1);
+        else if (!shot) rope(`M${hx - 2.6} ${hy + 1}a3 3.6 0 1 0 6 0a3 3.6 0 1 0 -6 0M${hx - 1.6} ${hy + 1.4}a2 2.6 0 1 0 4 0`);
         return;
       }
       arm(3.4, -7.8, 6.6, -3, 1, tint(sleeve, 0.75), glove);
@@ -1030,7 +1078,7 @@ export function drawPenned(type, team, i, sx, sy) {
   ctx.restore(); G.time = now;
 }
 
-export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, ambusher: drawAmbusher, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
+export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, ambusher: drawAmbusher, axeman: drawAxeman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, roper: drawRider, royalknight: drawRider,
   champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
 
@@ -1086,6 +1134,7 @@ function boxOf(f) {
   if (f.type === 'lancer' || f.type === 'royalknight') return hit || f.charged ? [22, 46, 46, 6] : [20, 62, 20, 6];
   if (f.type === 'scout') return hit ? [22, 44, 34, 6] : [20, 50, 20, 6];
   if (f.type === 'horsearcher') return [20, 46, 26, 6];
+  if (f.type === 'roper') return [28, 62, 40, 6];
   if (HORSE_C[f.type]) return hit ? [28, 50, 28, 6] : [20, 46, 20, 6];
   if (f.type === 'soldier') return hit ? [24, 34, 46, 6] : [16, f.tier ? 50 : 44, 14, 6];
   if (f.type === 'champion') return hit ? [36, 52, 36, 6] : [19, 44, 17, 6];
@@ -1097,6 +1146,7 @@ function boxOf(f) {
   if (f.type === 'swordsman' || f.type === 'warden') return hit ? [28, 44, 28, 6] : [15, 36, 15, 6];
   if (f.type === 'archer') return [15, 36, 24, 6];
   if (f.type === 'ambusher') return [17, 36, 24, 6];
+  if (f.type === 'axeman') return hit ? [30, 48, 32, 6] : [17, 42, 22, 6];
   if (f.type === 'skirmisher') return hit ? [28, 40, 24, 6] : [18, 38, 18, 6];
   return f.working || hit ? [18, 38, 32, 6] : [16, 34, 15, 6];
 }
@@ -1111,5 +1161,25 @@ export function drawFigure(u, color, era, sx, sy) {
   if (haul) paint(() => drawHaul(u, false));
   if (style.cache && ctx.canvas === canvas) drawCached(f.sig, '', [sx, sy], boxOf(f).map(v => v * k), figure); else figure();   // ícones: direto
   if (haul) paint(() => drawHaul(u, true));
+  ctx.restore();
+}
+
+// ---------- bichos do terreiro (aldeias da serra e da estepe) ----------
+export function tiedHorse(x, y, coat, side = 1) {
+  const C = HORSE_C[coat], g = horseGait({ type: 'cavalry', walking: false, id: 0, x: 0, y: 0, state: 'idle' });
+  ctx.save(); ctx.translate(x, y); ctx.scale(side, 1); near = true;
+  ellipse(0, 0, 13, 4.4, 'rgba(0,0,0,.22)');
+  horseLegs(g, C, true); at(-10, -16, 0, () => { ctx.translate(10, 16); part(HORSE.tail, C.mane); }); horseLegs(g, C, false);
+  at(8, -15.6, 0.42, () => {
+    line(HORSE.neck, OUT, 0.95); fill(HORSE.neck, C.body);
+    at(4, -9.4, 0.3, () => { part(HORSE.ear, C.body); part(HORSE.head, C.body, () => ellipse(7.6, 5, 2, 1.8, C.belly)); dot(1.9, -0.5, 0.75, '#140c08'); });
+    part(HORSE.mane, C.mane, null, 0.7);
+  });
+  part(HORSE.trunk, C.body, () => { ellipse(0, -8.2, 11, 2.4, C.belly); ellipse(-7, -17.6, 5, 2, C.light); });
+  ctx.restore();
+}
+export function yardGoat(x, y, color, side = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(side, 1); near = true;
+  drawFlock({ type: 'tamegoat', team: 0, id: 0, state: 'idle', walking: false, phase: 0, x: 0, y: 0, hitFlash: 0, T: 0 }, color, 3);
   ctx.restore();
 }
