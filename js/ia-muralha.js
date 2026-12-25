@@ -137,21 +137,35 @@ function pickGates(team, R, ring, camp, buildings, spots) {
   const cut = i => i && !home.has(i) && !reached.has(i);
   if (sizes.some((n, i) => cut(i) && n >= AI_WALL.outside && ring.some(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => of(x + dx, y + dy) === i)))) return null;
   const lost = (x, y, s) => { for (let j = y - 1; j <= y + s; j++) for (let i = x - 1; i <= x + s; i++) if (of(i, j) && !cut(of(i, j))) return false; return true; };
-  if (buildings.some(b => !b.wall && !b.gate && !DEF[b.type].dock && lost(b.x, b.y, b.size))) return null;
+  // Doca fica na água e Serraria no meio das árvores: não têm chão livre em volta e não contam
+  if (buildings.some(b => !b.wall && !b.gate && !DEF[b.type].dock && !DEF[b.type].onTree && lost(b.x, b.y, b.size))) return null;
   return gates;
 }
 
-function plan(ai, team, { camp, center, buildings }) {
-  let tries = 0, one = null;   // prefere 2 portões; com 1 só, fica com o contorno mais barato
+// Busca em levas: os contornos mais baratos são quase iguais e costumam falhar juntos (no 192 só o 49º servia),
+// mas testar muitos de uma vez travava o jogo. Cada chamada testa `tries` com lugar de portão e a seguinte continua.
+const searches = new WeakMap();   // só na memória: ao carregar um save, a busca recomeça
+function* search(ai, team, { camp, center, buildings }) {
+  let tries = 0, waves = 1, one = null;   // prefere 2 portões; com 1 só, fica com o contorno mais barato da leva
   for (const R of outlines(team, center, buildings, [ai.citadelLot, ai.monLot])) {
     const spots = gateSpots(R, team);
     if (!spots.length) continue;
-    if (++tries > AI_WALL.tries) break;
+    if (++tries > AI_WALL.tries) {
+      if (one || waves++ >= AI_WALL.waves) break;
+      tries = 1;
+      yield;
+    }
     const ring = outline(R).filter(p => inBounds(...p)), gates = pickGates(team, R, ring, camp, buildings, spots);
     if (gates && gates.length > 1) return { ring, gates };
     if (gates) one ||= { ring, gates };
   }
   return one;
+}
+// Devolve undefined enquanto ainda há contorno a testar
+function plan(ai, team, ctx) {
+  const it = searches.get(ai) || search(ai, team, ctx), { done, value } = it.next();
+  if (done) searches.delete(ai); else searches.set(ai, it);
+  return done ? value : undefined;
 }
 
 // ---------- as obras ----------
@@ -196,8 +210,9 @@ export function walls(ctx, ai, team, underAttack, pickBuilders) {
     // decide cedo, com a cidade pequena: os prédios seguintes já respeitam o contorno (onWallPlan)
     if (ageOf(team) < 2 || !buildings.some(b => b.type === 'barracks')) return;
     if (G.time < (ai.wallRetry || 0)) return;
-    ai.wall = plan(ai, team, ctx);
-    if (!ai.wall) ai.wallRetry = G.time + AI_WALL.retry;   // sem contorno bom agora: a cidade cresce, tenta de novo
+    const found = plan(ai, team, ctx);
+    if (found) ai.wall = found;
+    else if (found === null) ai.wallRetry = G.time + AI_WALL.retry;   // sem contorno bom agora: a cidade cresce, tenta de novo
     return;
   }
   // só ergue com a era, a primeira torre e a economia de pé
@@ -218,7 +233,10 @@ export function walls(ctx, ai, team, underAttack, pickBuilders) {
   };
   call(open);
   if (open.length > 2) return;
-  const saved = ctx.wantAge && ageOf(team) < 4 ? nextAge(team).cost.stone || 0 : 0;   // a Era IV vem antes; a V demora demais para esperar
+  // a Era IV vem antes, mas a pedra dela só é guardada quando o resto do custo já está pago (antes guardava sempre, e a muralha
+  // não saía). A V demora demais para esperar
+  const age = ctx.wantAge && ageOf(team) < 4 ? nextAge(team).cost : null;
+  const saved = age && canAfford({ ...age, stone: 0 }, team) ? age.stone || 0 : 0;
   const afford = cost => canAfford({ ...cost, stone: (cost.stone || 0) + saved }, team);
   const put = tiles => {
     const made = [];

@@ -159,7 +159,7 @@ export const AI_TOWER = { alarm: 300, gap: 45, near: 6 };
 // Muralha da IA (js/ia-muralha.js): half = metade do quadrado em volta da Base, reach = prédios até esta distância do centro ficam dentro, margin = folga entre eles e a muralha,
 // slide = afastamentos testados em cada lado para gastar menos, max = peças no máximo (senão desiste), outside = trecho de chão que precisa
 // de portão, crew = pedreiros, batch = peças por vez, tries = contornos conferidos por vez, retry = s até tentar de novo
-export const AI_WALL = { half: 8, reach: 11, margin: 2, slide: [0, 1, 3, 5], max: 75, outside: 40, crew: 4, batch: 8, tries: 15, retry: 60 };
+export const AI_WALL = { half: 8, reach: 11, margin: 2, slide: [0, 1, 3, 5], max: 75, outside: 40, crew: 4, batch: 8, tries: 15, waves: 10, retry: 60 };
 // Debug IAs: trapaças que aceleram; com qualquer uma delas o lado sobe os tetos para BOOST_LIMITS
 // (nunca abaixo dos da própria dificuldade). O teto de população do mapa continua valendo.
 export const BOOST_CHEATS = ['infinite', 'train', 'build', 'research', 'gather', 'pop'];
