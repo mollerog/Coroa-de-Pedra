@@ -697,13 +697,15 @@ export function createFoundation(type, x, y, team) {
   const s = DEF[type].size;
   // Tira de dentro quem estiver em cima da fundação (fazenda não precisa).
   // As casas de saída são calculadas antes de o lote virar obstáculo.
-  const inside = DEF[type].walkable ? [] : G.units.filter(u => u.x >= x && u.x < x + s && u.y >= y && u.y < y + s);
+  // Bicho também sai: antes ficava desenhado em cima da obra, sem conseguir andar
+  const inside = DEF[type].walkable ? [] : [...G.units, ...(G.fauna || []), ...(G.guards || [])].filter(u => u.x >= x && u.x < x + s && u.y >= y && u.y < y + s);
   let exits = inside.length ? exitTiles(x, y, s, team) : [];
   const b = addBuilding(type, x, y, team, 0);
   if (exits.length && aiTeam(team)) exits = withExit(exits);
   for (const u of inside) {
     const [sx, sy] = pushOutTile(b, u, exits);
     u.x = sx + 0.5; u.y = sy + 0.5; u.path = null;
+    if (u.kind === 'a') u.home = { x: u.x, y: u.y };
   }
   redrawMinimapBase();
   if (isMonument(b)) announceMonument(b, 'start');

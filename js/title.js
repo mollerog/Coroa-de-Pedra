@@ -340,6 +340,90 @@ const HUNT = {
 const SCENES = [CASTLE, VILLAGE, SIEGE, TOWN, VILLAGES, RELIC_HUNT, HARBOR, HUNT];
 export const SCENE_NAMES = ['Castelo', 'Vila', 'Cerco', 'Cidade', 'Aldeias', 'Baús e relíquias', 'Porto', 'Caça e doma'];
 
+// ---- Ninguém atravessa nada: o menu não roda a lógica do jogo, então quem está parado sai de dentro
+// das construções e matas, e quem anda ganha uma rota que dá a volta nelas ----
+const BIG = /elephant|camel|oxcart|cavalry|knight|bear|lion|catapult|bombard/;   // corpo largo: folga maior
+const roomOf = type => BIG.test(type) ? 0.8 : 0.3;
+const floats = type => DEF[type].ship || DEF[type].boat;
+function solid(x, y, r) {
+  for (const dx of [-r, 0, r]) for (const dy of [-r, 0, r]) {
+    const i = Math.floor(x + dx), j = Math.floor(y + dy);
+    if (!inBounds(i, j) || G.blocked[tileIndex(i, j)]) return true;
+    const o = G.objectAt[tileIndex(i, j)];
+    if (o && !o.walkable) return true;
+  }
+  return false;
+}
+// Ponto livre mais perto de (x, y)
+function freeNear(x, y, r) {
+  if (!solid(x, y, r)) return [x, y];
+  for (let d = 0.25; d < 8; d += 0.25) for (let k = 0; k < 16; k++) {
+    const px = x + Math.cos(k * Math.PI / 8) * d, py = y + Math.sin(k * Math.PI / 8) * d;
+    if (!solid(px, py, r)) return [px, py];
+  }
+  return [x, y];
+}
+const clearLine = (a, b, r) => {
+  const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2);
+  for (let k = 0; k <= n; k++) if (solid(a[0] + (b[0] - a[0]) * k / (n || 1), a[1] + (b[1] - a[1]) * k / (n || 1), r)) return false;
+  return true;
+};
+// Caminho de a até b (grade de meia casa, em largura), depois esticado em retas; null se não há
+function route(a, b, r) {
+  if (clearLine(a, b, r)) return [a, b];
+  const W = 96, cell = p => Math.round(p[1] * 2) * W + Math.round(p[0] * 2), pos = c => [(c % W) / 2, Math.floor(c / W) / 2];
+  const start = cell(a), goal = cell(b), from = new Map([[start, start]]), queue = [start];
+  for (let q = 0; q < queue.length && !from.has(goal); q++) {
+    const c = queue[q];
+    for (const d of [1, -1, W, -W, W + 1, W - 1, -W + 1, -W - 1]) {
+      const n = c + d, [x, y] = pos(n);
+      if (from.has(n) || n < 0 || n >= W * W || (n !== goal && solid(x, y, r))) continue;
+      from.set(n, c); queue.push(n);
+    }
+  }
+  if (!from.has(goal)) return null;
+  const pts = [b];
+  for (let c = from.get(goal); c !== start; c = from.get(c)) pts.push(pos(c));
+  pts.push(a); pts.reverse();
+  const out = [a];
+  for (let i = 0; i < pts.length - 1;) {
+    let j = pts.length - 1;
+    while (j > i + 1 && !clearLine(pts[i], pts[j], r)) j--;
+    out.push(pts[i = j]);
+  }
+  return out;
+}
+const lengthOf = pts => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+function keepOut() {
+  const moving = new Set([...walkers.filter(w => !w.still).map(w => w.u), ...patrol]);
+  for (const e of [...G.units, ...G.fauna, ...G.guards]) {
+    if (moving.has(e) || floats(e.type)) continue;
+    // trabalhador fica colado na obra ou no recurso: folga menor
+    [e.x, e.y] = freeNear(e.x, e.y, e.working ? 0.05 : roomOf(e.type));
+  }
+  for (const w of walkers) {
+    if (w.still || floats(w.u.type)) continue;
+    const straight = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+    for (const r of [roomOf(w.u.type), 0.3, 0.05]) {
+      w.pts = route(freeNear(...w.a, r), freeNear(...w.b, r), r);
+      if (w.pts) break;
+    }
+    w.pts ||= [freeNear(...w.a, 0.05)];
+    w.len = lengthOf(w.pts);
+    if (w.len > straight) w.sp *= straight / w.len;   // rota mais comprida: mesmo passo no chão
+  }
+}
+// Ponto a uma fração s da rota, e o trecho em que ele está
+function along(pts, len, s) {
+  let left = s * len;
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1], q = pts[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (left <= d || i === pts.length - 1) { const k = d ? Math.min(1, left / d) : 0; return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, q[0] - p[0], q[1] - p[1]]; }
+    left -= d;
+  }
+  return [...pts[0], 1, 0];
+}
+
 // pick: cena escolhida (Debug vitrine); sem ele, sorteia
 export function setupTitleScene(pick) {
   setMapSize(48);   // a cena de fundo é sempre no mapa pequeno
@@ -359,6 +443,7 @@ export function setupTitleScene(pick) {
   corner.type = 'house'; kill(corner);
   far.type = 'camp'; far.team = 1;
   scene.setup();
+  keepOut();
   buildGround();
   t0 = 0;
   cam.zoom = narrow() && scene.cel || scene.zoom * (view.w < 700 ? 0.78 : 1);
@@ -379,8 +464,10 @@ export function updateTitle(dt) {
       continue;
     }
     const ang = t0 * w.sp + w.ph, s = 0.5 + 0.5 * Math.sin(ang);
-    u.x = w.a[0] + (w.b[0] - w.a[0]) * s; u.y = w.a[1] + (w.b[1] - w.a[1]) * s;
-    const d = (w.b[0] - w.b[1]) - (w.a[0] - w.a[1]);
+    let dir = [w.b[0] - w.a[0], w.b[1] - w.a[1]];
+    if (w.pts) { const p = along(w.pts, w.len, s); u.x = p[0]; u.y = p[1]; dir = [p[2], p[3]]; }
+    else { u.x = w.a[0] + dir[0] * s; u.y = w.a[1] + dir[1] * s; }
+    const d = dir[0] - dir[1];
     u.face = Math.cos(ang) * (Math.abs(d) < 0.01 ? 1 : d) > 0 ? 1 : -1;
     u.walking = true;
     if (DEF[u.type].ship || DEF[u.type].boat) {   // barco: o casco aponta para onde navega (16 direções, na tela)

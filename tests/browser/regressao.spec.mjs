@@ -220,3 +220,40 @@ test('grupo espalhado de aldeões não recua para se juntar', async ({ jogo }) =
   });
   expect(recuo).toBeLessThan(0.6);   // antes: o da frente recuava ~2 casas até o líder
 });
+
+test('menu: ninguém aparece dentro de construção, mata ou jazida nos fundos', async ({ jogo: page }) => {
+  const dentro = await page.evaluate(async () => {
+    const T = await import('/js/title.js'), S = await import('/js/state.js');
+    window.game.app.paused = true;
+    const ruins = [];
+    for (let n = 0; n < T.SCENE_NAMES.length; n++) {
+      T.setupTitleScene(n);
+      const G = S.G;
+      for (let k = 0; k < 600; k++) {
+        T.updateTitle(0.2);
+        for (const e of [...G.units, ...G.fauna, ...G.guards]) {
+          const o = G.objectAt[S.tileIndex(Math.floor(e.x), Math.floor(e.y))];
+          if (o && !o.walkable) ruins.push(`${T.SCENE_NAMES[n]}: ${e.type} em ${o.type}`);
+        }
+      }
+    }
+    return [...new Set(ruins)];
+  });
+  expect(dentro).toEqual([]);
+});
+
+test('obra em cima de bicho: ele sai do lote', async ({ jogo: page }) => {
+  const r = await page.evaluate(async () => {
+    const B = await import('/js/buildings.js'), F = await import('/js/fauna.js'), S = await import('/js/state.js');
+    const { startGame, app } = window.game;
+    startGame('normal'); app.paused = true;
+    const G = window.game.G;
+    const livre = (x, y) => { for (let j = y; j < y + 3; j++) for (let i = x; i < x + 3; i++) if (G.blocked[S.tileIndex(i, j)] || G.objectAt[S.tileIndex(i, j)]) return false; return true; };
+    let x = 0, y = 0;
+    for (y = 10; y < 40; y++) { for (x = 10; x < 40 && !livre(x, y); x++); if (x < 40) break; }
+    const a = F.addAnimal('deer', x + 1.5, y + 1.5);
+    B.createFoundation('barracks', x, y, 0);
+    return { dentro: a.x >= x && a.x < x + 3 && a.y >= y && a.y < y + 3, casa: a.home.x === a.x && a.home.y === a.y };
+  });
+  expect(r).toEqual({ dentro: false, casa: true });
+});
