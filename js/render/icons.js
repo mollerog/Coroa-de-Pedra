@@ -94,7 +94,7 @@ const buildingIcon = (type, era) => {
   // Muralha/portão: o ícone mostra um trecho ligado dos dois lados
   const links = d.wall || d.gate ? [true, true, false, false] : undefined;
   return fromSprite(() => drawBuilding({
-    id: 1, type, team: 0, era, links, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
+    id: 1, icon: true, type, team: 0, era, links, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
     walkable: !!d.walkable, amount: d.food || 0, hp: 1, maxHp: 1, queue: [], pen: d.pen && [d.pen.takes[0], d.pen.takes[0]],
   }), 1.6);
 };
