@@ -31,6 +31,19 @@
         "predio/siege/era3/t0/dano2": "720x720:3f8e2a68:27de200b",
         "predio/siege/era3/t0/pesquisas/alvenaria3": "720x720:af47c66a:61026f1b"
       }
+    },
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (003)",
+      "pecas": {
+        "predio/deepquarry/era4/t0": "720x720:c13d8323:40bd570c",
+        "predio/deepquarry/era4/t0/espelho": "720x720:fcc2052b:a93284ce",
+        "predio/deepquarry/era4/t1": "720x720:ffa42d1a:fb67ff9f",
+        "predio/deepquarry/era4/t1/espelho": "720x720:70a040d6:1e67ae5b",
+        "predio/deepquarry/era4/t0/dano1": "720x720:18daee15:b47bec7a",
+        "predio/deepquarry/era4/t0/dano2": "720x720:57036038:ca9a750b",
+        "predio/deepquarry/era4/t0/pesquisas/alvenaria3": "720x720:c13d8323:40bd570c"
+      }
     }
   ],
  "familias": [

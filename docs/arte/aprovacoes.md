@@ -27,3 +27,13 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - **Regra nova, palavras de Gabriel:** "toda construção deve permitir a identificação visual do time, mas essa identificação precisa respeitar a arquitetura, a época e o estilo da construção. Não devemos sacrificar a beleza do desenho para cumprir uma regra de decoração."
 - Não existe mais obrigação de faixa na cumeeira. As 87 correções não serão aplicadas. Desenhos atuais ficam até proposta individual aprovada.
 - Revisão: 13 das 87 com problema real de leitura, 2 limítrofes; fora da lista, Moinho de torre e Balista nas Eras IV e V (julgamento pelas imagens, zoom 1, não testado em partida).
+
+## 003 · Pedreira profunda · Era IV (D2)
+- Alteração: bandeirinha do time no mastro do guindaste. `js/render/trade-art.js` (`quarry`); `js/render/icons.js` marca o ícone do menu para ele não mudar.
+- Proposta 1, enviada em 25/12/2026. Imagens em `aprovacoes/003/`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 20:42 (BRT).
+- Palavras: "Aprovo o design da Pedreira profunda — Era IV, exatamente como apresentado." "Mantenha a bandeirinha na posição atual, sem elevar o mastro e sem outros ajustes."
+- Verificação: trava pixel a pixel sem erros; só 7 peças novas, todas da Pedreira profunda Era IV; ícone, outras construções e eras sem mudança.
+- Ressalva conhecida: no zoom 0,6 a bandeirinha azul perde contraste contra o telhado de ardósia.
+- Desenho anterior: sem a bandeirinha (commit `df9aa5c`).
+- Publicação: não autorizada.
