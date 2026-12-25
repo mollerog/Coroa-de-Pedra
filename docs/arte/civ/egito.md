@@ -1,12 +1,12 @@
 # Perfil cultural: Egípcio (arena de teste, fora do jogo base)
 
-Complementa `../PADRAO.md`, que é superior a ele. O que está marcado **[P]** ainda não foi confirmado. Marcas: **[G]** Gabriel · **[C]** código · **[H]** fato histórico com fonte · **[P]** proposta.
+**Perfil aprovado pelo Gabriel em 25/12/2026.** Complementa `../PADRAO.md`, que é superior a ele. A aprovação não autoriza criar o kit egípcio, extrair componentes nem alterar desenhos. Marcas: **[G]** Gabriel · **[C]** código · **[H]** fato histórico com fonte.
 
 ## Recorte
 - **Novo Império** (c. 1550 a 1070 a.C.) como referência principal, com exceções documentadas e elementos mitológicos e fantásticos. **[G]**
 - Um visual só por enquanto; o perfil deve poder ganhar eras sem refazer o que existe. **[G]** Para isso, material e ornamento ficam descritos separados da forma.
 
-## Arquitetura **[H]**
+## Arquitetura **[H]** **[G]**
 Fonte: [Digital Karnak, UCSC](https://digitalkarnak.ucsc.edu/wp-content/uploads/2020/11/architecturalfeatures.pdf).
 - **Pilono:** portal de duas torres trapezoidais de faces inclinadas, com passagem no meio.
 - **Pátio** aberto com colunata, seguido de **sala de colunas** de teto plano.
@@ -15,19 +15,19 @@ Fonte: [Digital Karnak, UCSC](https://digitalkarnak.ucsc.edu/wp-content/uploads/
 - **Obelisco** de quatro faces com ponta piramidal, às vezes dourada, muitas vezes em par.
 - **Mastros** altos com panos coloridos na frente do pilono.
 
-Tradução para o jogo **[P]**: volumes largos e horizontais, telhado plano, paredes inclinadas, altura concentrada atrás. Cantos suavizados pelo padrão global, mesmo que o original fosse reto.
+Tradução para o jogo **[G]**: volumes largos e horizontais, telhado plano, paredes inclinadas, altura concentrada atrás. Cantos suavizados pelo padrão global, mesmo que o original fosse reto.
 
-## Materiais e cores **[P]**
+## Materiais e cores **[G]**
 Arenito e calcário claros, tijolo cru, granito avermelhado, linho, ouro, azul-lápis, verde-faiança. Os números entram quando houver um kit egípcio (ver catálogo); hoje cada desenho repete os seus.
 
 ## Ornamentos
-Lótus, papiro, disco solar, faixas pintadas, cornija com riscos. **[P]**
+Lótus, papiro, disco solar, faixas pintadas, cornija com riscos. **[G]**
 
 ## Personagens
-- Linho claro, saiote, pele à mostra; bronze e couro. **[P]**
-- Cor do time em faixa, escudo ou pano, com as cores de `config.js`. **[P]**
-- **Khopesh** e **medjai** são do período. **[P]**
-- **Nemes** era toucado real, usado só por faraós ([FIT](https://fashionhistory.fitnyc.edu/nemes-headdress/)). **[H]** Regra: o Guarda de khopesh já aprovado mantém o nemes; soldado comum novo não usa, salvo autorização específica; personagens reais e faraós podem usar. **[G]**
+- Linho claro, saiote, pele à mostra; bronze e couro. **[G]**
+- Cor do time em faixa, escudo ou pano, com as cores de `config.js`. **[G]**
+- **Khopesh** e **medjai** são do período. **[G]**
+- **Nemes:** toucado de caráter régio, associado à representação de governantes e figuras reais ([FIT](https://fashionhistory.fitnyc.edu/nemes-headdress/)). **[H]** Regra: o Guarda de khopesh já aprovado mantém o nemes; soldados comuns novos não usam, salvo autorização específica; personagens reais e faraós podem utilizá-lo. **[G]**
 
 ## Exceções documentadas
 | Elemento | Por quê |
@@ -36,8 +36,8 @@ Lótus, papiro, disco solar, faixas pintadas, cornija com riscos. **[P]**
 | Serpopardo | Motivo pré-dinástico, da época da Paleta de Narmer ([Wikipedia](https://en.wikipedia.org/wiki/Serpopard)). **[H]** Entra como criatura fantástica. |
 | Ammit, Leoa de Sekhmet, Enfaixado, Naja gigante | Mitologia e fantasia. **[G]** |
 
-## Proibido **[P]**
-Telhado inclinado de telha ou palha, ameias medievais, arco ogival ou de aduelas aparente, enxaimel; cópia de Age of Mythology (Esfinge, Múmia, homem-escorpião, escaravelho gigante) **[G]**.
+## Proibido **[G]**
+Telhado inclinado de telha ou palha, ameias medievais, arco ogival ou de aduelas aparente, enxaimel; cópia de Age of Mythology (Esfinge, Múmia, homem-escorpião, escaravelho gigante).
 
 ## Desvios conhecidos das artes atuais (não corrigir sem autorização) **[C]**
 - Chefões com contorno visível de cerca de 2 px, o dobro das construções.
