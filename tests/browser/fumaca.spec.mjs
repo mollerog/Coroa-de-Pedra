@@ -87,22 +87,21 @@ test('Debug vitrine abre e troca de era sem erro', async ({ jogo }) => {
     await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // desenha a era nova
   }
   expect(await jogo.evaluate(() => window.game.G.showcase && window.game.G.spectate)).toBeTruthy();
-  // cada aba tem o seu mapa: Construções não leva rótulos, recursos antigos nem barcos antigos
-  const conta = () => jogo.evaluate(() => { const G = window.game.G, n = t => G.resources.filter(r => r.type === t).length;
-    return { predios: G.buildings.length, barcos: G.units.filter(u => u.look).length, tree: n('tree'), gold: n('gold'), stone: n('stone'), berry: n('berry'), stumps: G.stumps.length, rot: G.showcaseLabels.length }; });
-  expect((await conta()).rot).toBe(0);
+  // antigos na mesma aba do atual: Construções não leva recursos; Recursos e Navios trazem os dois desenhos
+  const conta = () => jogo.evaluate(() => { const G = window.game.G, n = (t, look) => G.resources.filter(r => r.type === t && r.look === look).length;
+    return { predios: G.buildings.length, barcos: G.units.filter(u => u.look).length, tree: [n('tree'), n('tree', 'antigo')], gold: [n('gold'), n('gold', 'antigo')], stumps: G.stumps.length }; });
   const aba = async id => { await jogo.click(`#showcaseBar [data-sec="${id}"]`); await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); return conta(); };
-  expect(await aba('recursos')).toEqual({ predios: 0, barcos: 0, tree: 24, gold: 8, stone: 8, berry: 8, stumps: 1, rot: 52 });
-  expect(await aba('recantigos')).toEqual({ predios: 0, barcos: 0, tree: 24, gold: 8, stone: 8, berry: 8, stumps: 0, rot: 51 });
-  const barcos = await aba('barcos');
-  expect([barcos.predios, barcos.barcos, barcos.rot]).toEqual([0, 22, 11]);
+  expect(await aba('recursos')).toEqual({ predios: 0, barcos: 0, tree: [24, 24], gold: [8, 8], stumps: 1 });
+  const navios = await aba('navios');
+  expect([navios.predios, navios.barcos]).toEqual([0, 18]);
   // seção Muralhas: 2 recintos (reto e na diagonal) × paliçada e pedra × 2 times; portão largo nos eixos x e e
   await jogo.click('#showcaseBar [data-sec="muralhas"]');
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   expect(await jogo.evaluate(() => { const g = window.game.G.buildings.filter(b => b.gate); return [g.length, [...new Set(g.map(b => b.wax || '-'))].sort().join('')]; })).toEqual([40, '-ex']);
-  await jogo.click('#showcaseBar [data-sec="antigos"]');
-  await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-  expect(await jogo.evaluate(() => window.game.G.buildings.filter(b => b.look).map(b => [b.type, b.look, b.team]))).toEqual([['keep', 'caixas', 0], ['keep', 'caixas', 1], ['house', 'caixas', 0], ['house', 'caixas', 1], ['store', 'caixas', 0], ['store', 'caixas', 1], ['farm', 'caixas', 0], ['farm', 'caixas', 1], ['mill', 'caixas', 0], ['mill', 'caixas', 1], ['sawmill', 'caixas', 0], ['sawmill', 'caixas', 1], ['mine', 'caixas', 0], ['mine', 'caixas', 1], ['market', 'caixas', 0], ['market', 'caixas', 1], ['deepmine', 'caixas', 0], ['deepmine', 'caixas', 1], ['deepquarry', 'caixas', 0], ['deepquarry', 'caixas', 1], ['barracks', 'caixas', 0], ['barracks', 'caixas', 1], ['archery', 'caixas', 0], ['archery', 'caixas', 1], ['stable', 'caixas', 0], ['stable', 'caixas', 1], ['blacksmith', 'caixas', 0], ['blacksmith', 'caixas', 1], ['masonry', 'caixas', 0], ['masonry', 'caixas', 1], ['siege', 'caixas', 0], ['siege', 'caixas', 1], ['palisade', 'caixas', 0], ['palisade', 'caixas', 0], ['gate', 'caixas', 0], ['palisade', 'caixas', 1], ['palisade', 'caixas', 1], ['gate', 'caixas', 1], ['wall', 'caixas', 0], ['wall', 'caixas', 0], ['stonegate', 'caixas', 0], ['wall', 'caixas', 1], ['wall', 'caixas', 1], ['stonegate', 'caixas', 1], ['tower', 'caixas', 0], ['tower', 'caixas', 1], ['stonetower', 'caixas', 0], ['stonetower', 'caixas', 1], ['watch', 'caixas', 0], ['watch', 'caixas', 1], ['chapel', 'caixas', 0], ['chapel', 'caixas', 1], ['library', 'caixas', 0], ['library', 'caixas', 1], ['temple', 'caixas', 0], ['temple', 'caixas', 1], ['dock', 'caixas', 0], ['dock', 'caixas', 1], ['outpost', 'caixas', 0], ['outpost', 'caixas', 1], ['fold', 'caixas', 0], ['fold', 'caixas', 1], ['corral', 'caixas', 0], ['corral', 'caixas', 1], ['beasthouse', 'caixas', 0], ['beasthouse', 'caixas', 1], ['citadel', 'caixas', 0], ['citadel', 'caixas', 1], ['mon_abund', 'caixas', 0], ['mon_abund', 'caixas', 1], ['mon_guerra', 'caixas', 0], ['mon_guerra', 'caixas', 1], ['mon_saber', 'caixas', 0], ['mon_saber', 'caixas', 1], ['temple', 'cupola', 0], ['temple', 'cupola', 1]]);
+  await aba('predios');
+  // cada antigo continua lá, na aba Construções
+  const antigos = await jogo.evaluate(() => [...new Set(window.game.G.buildings.filter(b => b.look).map(b => `${b.type} ${b.look}`))].sort());
+  expect(antigos).toEqual(['keep', 'house', 'store', 'farm', 'mill', 'sawmill', 'mine', 'market', 'deepmine', 'deepquarry', 'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'siege', 'palisade', 'gate', 'wall', 'stonegate', 'tower', 'stonetower', 'watch', 'chapel', 'library', 'temple', 'dock', 'outpost', 'fold', 'corral', 'beasthouse', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber'].map(t => `${t} caixas`).concat('temple cupola').sort());
 });
 
 test('Debug vitrine: Tiros e pontes, atuais e antigos, repetem sem dano e sem erro', async ({ jogo }) => {
@@ -246,4 +245,11 @@ test('código de mapa sem caminho entre as bases: usa a semente seguinte e avisa
   expect(r.seed).toBeGreaterThan(1);
   expect(r).toMatchObject({ size: 48, fair: true });
   await expect(jogo.locator('#toast')).toContainText(`A semente 1 deixa as bases sem caminho; usei P-J-${r.seed}`);
+});
+
+test('Debug vitrine: cada coluna de Construções tem nome e versão', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('showcase'));
+  const r = await jogo.evaluate(() => window.game.G.showcaseLabels.map(l => [l.t, l.t2]));
+  expect(r.length).toBeGreaterThan(40);
+  for (const [nome, versao] of r) { expect(nome).toBeTruthy(); expect(versao, nome).toMatch(/^(atual, desde|antigo, (até|guardado))/); }
 });

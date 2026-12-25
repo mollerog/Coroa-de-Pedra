@@ -2,7 +2,7 @@
 // DEBUG VITRINE (até a v0.96.0, "Debug construções")
 // TODOS os prédios em qualquer era (mesmo os que ainda não existem nela),
 // em 4 fileiras: Azul e, de frente, Vermelho; depois os dois espelhados
-// (o outro lado do prédio). Variações: Mina no ouro e na pedra, portões
+// (o outro lado do prédio), em duas faixas. Os desenhos antigos ficam acima do atual de cada um. Variações: Mina no ouro e na pedra, portões
 // simples e largos, Base inimiga. A barra #showcaseBar troca a era e liga
 // pesquisas com visual (Seteiras, Arado, Rotação, Alvenaria III), o estado "em obra", o
 // dano (inteiro, danificado, muito danificado, ruína), Recursos (seção atrás
@@ -46,12 +46,33 @@ const LINHAS = [   // [deslocamento, time, espelhado]
   [0, 0, false], [7, 1, false],     // Azul e, de frente, Vermelho
   [17, 0, true], [24, 1, true],     // os mesmos espelhados
 ];
+// Aba Construções: nome e versão em que o desenho atual foi publicado. Redesenhou de verdade? Atualize aqui
+// (e guarde o antigo em ANTIGOS); ajuste de cor ou correção não muda a versão.
+const DESENHO = {
+  '0.108.0': ['base', 'camp'],
+  '0.109.0': ['house', 'farm', 'store'],
+  '0.110.0': ['mill', 'sawmill', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry', 'barracks', 'archery', 'stable'],
+  '0.111.0': ['blacksmith', 'masonry', 'siege', 'library', 'chapel', 'temple', 'tower', 'stonetower', 'watch', 'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp'],
+  '0.112.0': ['dock', 'outpost', 'fold', 'corral', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber'],
+  '0.114.0': ['house-b', 'house-c', 'farm-b', 'farm-c', 'store-b', 'beasthouse'],
+  '0.115.0': ['mill-b'],
+  '0.133.0': ['tavern'],
+};
+const NOMES = {
+  camp: 'Base inimiga', 'house-b': 'Casa com puxado', 'house-c': 'Casa deitada', farm: 'Fazenda de trigo', 'farm-b': 'Fazenda de cenoura', 'farm-c': 'Fazenda de tomate',
+  'store-b': 'Depósito, modelo 2', 'mill-b': 'Moinho, modelo 2', mine: 'Mina de ouro', 'mine-stone': 'Mina de pedra',
+  'seg:palisade:pgp': 'Paliçada e portão', 'seg:palisade:pGGGp': 'Paliçada, portão largo', 'seg:wall:pgp': 'Muralha e portão', 'seg:wall:pGGGp': 'Muralha, portão largo',
+};
+export function legendaDe(c) {
+  const v = Object.keys(DESENHO).find(k => DESENHO[k].includes(c));
+  return { t: NOMES[c] || BUILDINGS[c === 'base' ? 'keep' : c].name, t2: v ? 'atual, desde v' + v : 'atual' };
+}
 const VAO = 1;
 const C0 = 96;                       // centro do mapa de 192 (a vitrine não cabe no de 96)
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
 export const opcoes = { daEra: false, pesquisas: false, obra: 0, dano: 0, movimento: false };
-let secao = 'predios';               // uma aba por mapa: 'predios' | 'recursos' | 'antigos' | 'barcos' | 'recantigos' | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao' | 'reliquias' | 'aldeias' | 'telas'
+let secao = 'predios';               // uma aba por mapa: 'predios' | 'recursos' | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao' | 'reliquias' | 'aldeias' | 'telas'
 // Botão Dano (6B): inteiro → danificado (70%) → muito danificado (35%) → ruína
 // Botão Obra: marcação do lote → paredes subindo → armação do telhado
 const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Paredes', 'Andaime', 'Telhado'];
@@ -68,8 +89,8 @@ function por(type, x, y, team, era, extra) {
   return b;
 }
 
-function coluna(c, cx, cy, team, era, flip) {
-  const s = lado(c), x = Math.round(cx - s / 2), y = Math.round(cy - s / 2), extra = flip ? { flip: true } : {};
+function coluna(c, cx, cy, team, era, flip, look) {
+  const s = lado(c), x = Math.round(cx - s / 2), y = Math.round(cy - s / 2), extra = { ...(flip && { flip: true }), ...(look && { look }) };
   if (c === 'base') return por('keep', x, y, team, era, extra);
   if (c === 'camp') return por('camp', x, y, team, era, extra);
   if (c === 'sawmill') { for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) addResource('tree', x + i, y + j); return por('sawmill', x, y, team, era, extra); }   // 4 árvores sob a serraria
@@ -91,7 +112,7 @@ function coluna(c, cx, cy, team, era, flip) {
     const portaoOk = !opcoes.daEra || era >= ageOfType(portao);
     if (molde.includes('G') && !largoOk) return;   // "Só da era": portão largo ainda não existe
     [...molde].forEach((m, k) => {
-      const b = por(m === 'p' || !portaoOk ? peca : portao, ...at(k), team, era, { dir: flip ? 1 : 0 });
+      const b = por(m === 'p' || !portaoOk ? peca : portao, ...at(k), team, era, { dir: flip ? 1 : 0, ...(look && { look }) });
       if (m === 'G' && portaoOk) largo.push(b);
     });
     if (largo.length) largo.forEach((b, i) => Object.assign(b, { wg: largo[1].id, wi: i - 1, wax: ax, wcx: flip ? fixo : meio, wcy: flip ? meio : fixo }));
@@ -119,12 +140,15 @@ const RECURSOS = [
   { d: -32, par: 0, itens: [['cheio', 350], ['médio', 200], ['quase no fim', 60]].map(([nm, amount]) => ({ tipo: 'fish', amount, t: 'Cardume', t2: nm })) },
   { d: -24, par: 1, itens: FRU.map(([nm, amount]) => ({ tipo: 'berry', amount, t: 'Frutas B', t2: nm })) },
 ];
-// look 'antigo' = árvores e recursos até a v0.114.0 (render/sprites.js)
-function montarRecursos(look) {
-  const c0 = C0 - 12;
-  for (const { d, par, itens, passo = 3 } of RECURSOS) itens.forEach((it, k) => {
+// Cada fileira atual tem logo abaixo a mesma com o desenho até a v0.114.0 (`r.look`, render/sprites.js)
+const D_REC = 30, PASSO_REC = 11, ANTIGO_REC = 5;   // 1ª fileira, distância entre grupos e do antigo ao atual
+function montarRecursos() {
+  const c0 = C0;
+  [...RECURSOS].sort((a, b) => b.d - a.d).forEach(({ par, itens, passo = 3 }, fileira) => [undefined, 'antigo'].forEach(look => itens.forEach((it, k) => {
+    const d = D_REC - fileira * PASSO_REC + (look ? ANTIGO_REC : 0);
     const m = (k - Math.floor(itens.length / 2)) * passo, x = Math.round(c0 + m + d), y = Math.round(c0 - m + d) + par;
-    if (it.tipo === 'stump') { if (look) return; G.stumps.push([x, y]); }
+    let ver = look ? 'antigo, até v0.114.0' : 'atual, desde v0.115.0';
+    if (it.tipo === 'stump') { if (look) return; G.stumps.push([x, y]); ver = 'atual'; }
     else {
       if (it.tipo === 'fish') for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) { const q = tileIndex(i, j); G.tile[q] = 1; G.blocked[q] = 1; }   // água sob o cardume
       const r = addResource(it.tipo, x, y);
@@ -132,8 +156,8 @@ function montarRecursos(look) {
       if (look) r.look = look;
       if (it.tipo === 'tree') { r.species = it.e; r.v = it.v; }
     }
-    G.showcaseLabels.push({ x: x + 0.5, y: y + 0.5, t: it.t, t2: look ? 'até a v0.114.0' : it.t2 });
-  });
+    G.showcaseLabels.push({ x: x + 0.5, y: y + 0.5, t: it.t2 ? `${it.t}, ${it.t2}` : it.t, t2: ver });
+  })));
 }
 // ---------------------------------------------------------------------
 // Poses travadas: Unidades, Animais e Navios
@@ -240,7 +264,7 @@ function montarPoses(era) {
   if (mar) { G.tile.fill(1); G.blocked.fill(1); }
   // col, lin → mapa: a coluna corre na horizontal da tela, a linha desce
   const por1 = (n, vaoC, vaoL, fn) => (col, lin, ...r) => { const m = col * vaoC, d = (lin - (n - 1) / 2) * vaoL; return fn(C0 + m + d, C0 - m + d, ...r); };
-  const rotulo = (x, y, t, t2) => G.showcaseLabels.push({ x, y, t, t2 });
+  const rotulo = (x, y, t, t2, w) => G.showcaseLabels.push({ x, y, t, t2, w });
   const trava = (e, campos, instante) => { Object.assign(e, campos); e.pose = instante ? instante(e) : 0; return e; };
 
   if (secao === 'animais') {
@@ -264,9 +288,23 @@ function montarPoses(era) {
     const u = addUnit(tipo, x, y, team);
     if (tier !== undefined) u.tier = tier;
     trava(u, { face: team ? -1 : 1, stance: 'none', ...campos }, inst);
-    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), campos.fem ? 'Aldeã' : tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name, campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome);
+    const atual = mar && nome === repouso[0] ? `, atual v${tipo === 'fireship' ? '0.127.0' : '0.113.0'}` : '';
+    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), campos.fem ? 'Aldeã' : tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name, (campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome) + atual, mar ? 1.9 * 64 : undefined);
   });
   linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
+  if (mar) barcosAntigos(era, linhas, por1(linhas.length, 1.9, 4, (x, y, a, team) => {
+    Object.assign(addUnit(a.tipo, x, y, team), { look: 'antigo', tier: a.tier, era: a.era, face: team ? -1 : 1, stance: 'none', pose: 0 });
+    rotulo(x + 0.3, y + 0.3, a.nome, 'antigo, até v0.112.0', 1.9 * 64);
+  }));
+}
+// Barcos até a v0.112.0 (ships-old.js): um de cada lado, nas pontas da linha do atual. O de pesca mudava com a era.
+function barcosAntigos(era, linhas, por) {
+  linhas.forEach(([tipo, tier], lin) => {
+    if (tipo === 'fireship') return;   // nasceu depois: não tem antigo
+    const pesca = tipo === 'fishboat', eraDele = pesca ? (era >= 5 ? 5 : era >= 3 ? 3 : 2) : eraDoNivel(tipo, tier);
+    const a = { tipo, tier, era: eraDele, nome: pesca ? `Pesca, Era ${['II', 'III', '', 'V'][eraDele - 2]}` : SHIPS[tipo].tiers[tier].name };
+    por(-9.3, lin, a, 0); por(5.3, lin, a, 1);
+  });
 }
 // Seção Relíquias: lugares dos baús (2 modelos cada, fechado e aberto), bandidos nas poses, relíquias soltas e Capelas com os pedestais
 const POSES_BANDIDO = [['parado', {}], ['andando 1', { walking: true, state: 'wander' }, 0.12], ['andando 2', { walking: true, state: 'wander' }, 0.36], ['atacando', { state: 'chase', attackAnim: 0.15 }], ['recarregando', { state: 'chase', cooldown: 1 }]];
@@ -440,13 +478,14 @@ const eraDaUnidade = t => UNITS[t].outlaw ? 1 : UNITS[t].merc ? Math.min(...Obje
 function olharPoses() {
   const cel = view.w < 700, ys = G.showcaseLabels.map(l => (l.x + l.y) * 16), topo = Math.min(...ys);
   cam.zoom = cel ? (secao === 'navios' ? 0.8 : 1.1) : { unidades: 1.6, animais: 1.25, navios: 0.88 }[secao];
-  cam.x = cel ? Math.min(...G.showcaseLabels.map(l => (l.x - l.y) * 32)) + (view.w / 2 - 50) / cam.zoom : secao === 'navios' ? -300 : 0;   // celular: começa na 1ª pose; navios: o Azul tem mais colunas (as direções)
+  cam.x = cel ? Math.min(...G.showcaseLabels.map(l => (l.x - l.y) * 32)) + (view.w / 2 - 50) / cam.zoom : secao === 'navios' ? -520 : 0;   // celular: começa na 1ª pose; navios: o Azul tem mais colunas (as direções)
   cam.y = topo + (view.h / 2 - (cel ? 190 : 150)) / cam.zoom;
 }
 
-// Seção "Designs antigos" (regra do Gabriel, 22/12): quando o desenho de uma construção muda, o antigo fica aqui,
+// Designs antigos (regra do Gabriel, 22/12): quando o desenho de uma construção muda, o antigo fica na vitrine, acima do atual,
 // com nome e versão. Só entra desenho que foi publicado ou que ele pediu para guardar; ajuste pequeno não conta.
-// Para guardar um: mantenha a função de desenho antiga, chamada por `b.look` em render/buildings.js, e some uma linha.
+// Para guardar um: mantenha a função de desenho antiga, chamada por `b.look` em render/buildings.js, some uma linha
+// aqui e suba a versão do atual em DESENHO.
 const ANTIGOS = [
   { tipo: 'keep', look: 'caixas', nome: 'Castelo de blocos', versao: 'até a v0.107.0' },
   { tipo: 'house', look: 'caixas', nome: 'Casa de blocos', versao: 'até a v0.108.1' },
@@ -483,65 +522,42 @@ const ANTIGOS = [
   { tipo: 'mon_saber', look: 'caixas', nome: 'Monumento do Saber de blocos', versao: 'até a v0.111.0' },
   { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
 ];
-// Fileiras à frente dos prédios, em bancos de duas (Azul e Vermelho): cada banco leva só o que cabe na largura do mapa
-const D_ANTIGOS = [36, 52, 68], BANCO = 8;
-const bancos = () => { let i = 0; return D_ANTIGOS.map(d => { const n = Math.floor((102 - d - BANCO) / 3.5) + 1; return ANTIGOS.slice(i, i += n); }); };
-function montarAntigos(era) {
-  const c0 = C0 - 12;
-  bancos().forEach((lista, q) => lista.forEach(({ tipo, look, nome, versao, portao }, k) => {
-    if (opcoes.daEra && era < ageOfType(tipo)) return;
-    const s = BUILDINGS[tipo].size, m = (k - (lista.length - 1) / 2) * 7;
-    [D_ANTIGOS[q], D_ANTIGOS[q] + BANCO].forEach((d, team) => {
-      const x = Math.round(c0 + m + d - s / 2), y = Math.round(c0 - m + d - s / 2);
-      if (portao) { por(tipo, x - 1, y, team, era, { look }); por(tipo, x + 1, y, team, era, { look }); }   // trecho: peça, portão, peça
-      const b = por(portao || tipo, x, y, team, era, { look, model: 0 });
-      if (!team) G.showcaseLabels.push({ x: b.x + s + 0.1, y: b.y + s + 0.1, t: nome, t2: versao });
-    });
-  }));
-}
-// Barcos antigos (até a v0.112.0, ships-old.js): num trecho de água à frente dos bancos. [tipo, nível, era, nome]
-const D_BARCOS = [82, 87];
-const BARCOS_ANTIGOS = [['fishboat', undefined, 2, 'Pesca, Era II'], ['fishboat', undefined, 3, 'Pesca, Era III'], ['fishboat', undefined, 5, 'Pesca, Era V'],
-  ...['galley', 'siegeship', 'transport'].flatMap(t => SHIPS[t].tiers.map((g, k) => [t, k, eraDoNivel(t, k), g.name]))];
-function montarBarcosAntigos(era) {
-  const c0 = C0 - 12, meio = (D_BARCOS[0] + D_BARCOS[1]) / 2;
-  for (let j = 0; j < MAP_SIZE; j++) for (let i = 0; i < MAP_SIZE; i++) if (Math.abs((i + j) / 2 - c0 - meio) < 5.5 && Math.abs(i - j) / 2 < 15) { const q = tileIndex(i, j); G.tile[q] = 1; G.blocked[q] = 1; }
-  BARCOS_ANTIGOS.forEach(([tipo, tier, eraDele, nome], k) => {
-    if (opcoes.daEra && era < eraDele) return;
-    const m = (k - (BARCOS_ANTIGOS.length - 1) / 2) * 2.6;
-    D_BARCOS.forEach((d, team) => {
-      const x = c0 + m + d, y = c0 - m + d;
-      Object.assign(addUnit(tipo, x, y, team), { look: 'antigo', tier, era: eraDele, face: team ? -1 : 1, stance: 'none', pose: 0 });
-      if (!team) G.showcaseLabels.push({ x: x + 0.3, y: y + 0.3, t: nome, t2: 'até a v0.112.0' });
-    });
-  });
-}
-export function olharBarcosAntigos(zoom = view.w < 700 ? 0.7 : 0.72) {
-  const c = C0 - 12 + (D_BARCOS[0] + D_BARCOS[1]) / 2;
-  cam.zoom = zoom; cam.x = view.w < 700 ? -(BARCOS_ANTIGOS.length / 2) * 2.6 * 64 + (view.w / 2) / zoom : 0; cam.y = (c + c) * 16;   // celular: começa no 1º
-}
-export function olharAntigos(zoom = view.w < 700 ? 0.7 : 1.1) {
-  const c = C0 - 12 + (D_ANTIGOS[0] + D_ANTIGOS[1] + BANCO) / 2;
-  cam.zoom = zoom; cam.x = 0; cam.y = (c + c) * 16;
-}
-// Câmera na seção de recursos
+// Câmera na seção de recursos: nas primeiras fileiras (árvores)
 export function olharRecursos(zoom = view.w < 700 ? 0.6 : 1) {
-  const c = C0 - 12 - 16;
+  const c = C0 + D_REC - PASSO_REC / 2;
   cam.zoom = zoom; cam.x = 0; cam.y = (c + c) * 16;
 }
 
-// Aba Construções: só os prédios atuais
+// Aba Construções, em duas faixas (metade das colunas em cada). Na faixa, de cima para baixo: os antigos,
+// o atual (Azul e Vermelho) e o espelhado. O antigo fica logo acima do atual, para comparar.
+const D_FAIXA = 50, D_ANTIGO = [-10, -17], C_PRED = C0 - 28;
+const colunaDe = a => a.tipo === 'keep' ? 'base' : a.portao ? `seg:${a.tipo}:pgp` : a.tipo;
 function montarPredios(era) {
-  const total = COLUNAS.reduce((t, c) => t + lado(c), 0) + VAO * (COLUNAS.length - 1);
-  let t = -total / 2;                // posição ao longo da fileira, centrada no mapa
   fila = [];
-  const c0 = C0 - 12;                // as 4 fileiras ficam em volta do centro
-  for (const c of COLUNAS) {
-    const s = lado(c), m = t + s / 2;
-    for (const [d, team, flip] of LINHAS) if ((!flip || espelha(c)) && existe(c, era)) coluna(c, c0 + m + d, c0 - m + d, team, era, flip);
-    fila.push({ x: c0 + m, y: c0 - m });
-    t += s + VAO;
-  }
+  const largura = l => l.reduce((t, c) => t + lado(c), 0) + VAO * (l.length - 1);
+  let meio = 0;
+  while (largura(COLUNAS.slice(0, meio)) < largura(COLUNAS) / 2) meio++;
+  [COLUNAS.slice(0, meio), COLUNAS.slice(meio)].forEach((faixa, f) => {
+    let t = -largura(faixa) / 2;       // posição ao longo da fileira, centrada no mapa
+    for (const c of faixa) {
+      const s = lado(c), m = t + s / 2, c0 = C_PRED + f * D_FAIXA;
+      t += s + VAO;
+      fila.push({ x: c0 + m, y: c0 - m });
+      for (const [d, team, flip] of LINHAS) if ((!flip || espelha(c)) && existe(c, era)) coluna(c, c0 + m + d, c0 - m + d, team, era, flip);
+      const largoFalta = c.endsWith('pGGGp') && !existe(c.includes(':wall:') ? 'widestonegate' : 'widegate', era);
+      if (!existe(c, era) || largoFalta) continue;
+      // legenda à frente do prédio; `w` = largura que a coluna tem, para não invadir a vizinha
+      const rotulo = (d, t, t2) => { const k = d + (c.startsWith('seg:') ? s / 4 + 0.6 : s / 2 + 0.1); G.showcaseLabels.push({ x: c0 + m + k, y: c0 - m + k, w: (s + VAO) * 64, t, t2 }); };
+      const { t: nome, t2 } = legendaDe(c);
+      rotulo(0, nome, t2);
+      const velhos = ANTIGOS.filter(a => colunaDe(a) === c);
+      velhos.forEach((a, i) => {
+        // um antigo: Azul e, atrás, Vermelho; dois ou mais: um por fileira, só o Azul
+        (velhos.length > 1 ? [0] : [0, 1]).forEach(team => coluna(c, c0 + m + D_ANTIGO[i + team], c0 - m + D_ANTIGO[i + team], team, era, false, a.look));
+        rotulo(D_ANTIGO[i], a.nome, 'antigo, ' + a.versao);
+      });
+    }
+  });
 }
 // Ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
 function emRuinas(era) {
@@ -619,7 +635,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   initIntel();
 
   G.showcaseLabels = [];
-  if (secao === 'predios') montarPredios(era); else if (secao === 'recursos') montarRecursos(); else if (secao === 'recantigos') montarRecursos('antigo'); else if (secao === 'antigos') montarAntigos(era); else if (secao === 'barcos') montarBarcosAntigos(era); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else if (secao === 'chao') montarChao(); else if (secao === 'reliquias') montarReliquias(era); else if (secao === 'aldeias') montarAldeias(); else if (secao === 'telas') { /* só o painel, ver telas() */ } else montarPoses(era);
+  if (secao === 'predios') montarPredios(era); else if (secao === 'recursos') montarRecursos(); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else if (secao === 'chao') montarChao(); else if (secao === 'reliquias') montarReliquias(era); else if (secao === 'aldeias') montarAldeias(); else if (secao === 'telas') { /* só o painel, ver telas() */ } else montarPoses(era);
   if (opcoes.dano === 3 && !opcoes.obra) emRuinas(era);
   G.time = 12.3;
   initFog(false);
@@ -629,16 +645,16 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   hideOverlay();
   refreshActions();
   updateUI();
-  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'recursos' || secao === 'recantigos') olharRecursos(); else if (secao === 'antigos') olharAntigos(); else if (secao === 'barcos') olharBarcosAntigos(); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao === 'chao') olharChao(); else if (secao === 'reliquias') olharReliquias(); else if (secao === 'aldeias') olharAldeias(); else if (secao === 'telas') { cam.zoom = 0.75; cam.x = 0; cam.y = C0 * 32; } else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
+  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'recursos') olharRecursos(); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao === 'chao') olharChao(); else if (secao === 'reliquias') olharReliquias(); else if (secao === 'aldeias') olharAldeias(); else if (secao === 'telas') { cam.zoom = 0.75; cam.x = 0; cam.y = C0 * 32; } else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
   if (secao !== 'telas') visual(false);
   barra(); telas();
   return { era, predios: G.buildings.length, colunas: COLUNAS.length };
 }
 
-// Câmera na fileira: k = 0 (começo, Base) a 1 (fim, muralhas), entre o Azul e o Vermelho
+// Câmera nas colunas: k = 0 (começo, Base) a 1 (fim, muralhas, na 2ª faixa), entre o Azul e o Vermelho
 export function olharFila(k, zoom = cam.zoom || 1) {
-  const a = fila[0], b = fila[fila.length - 1];
-  const x = a.x + (b.x - a.x) * k + 5, y = a.y + (b.y - a.y) * k + 5;
+  const p = fila[Math.round(k * (fila.length - 1))];
+  const x = p.x - 2, y = p.y - 2;   // entre o antigo e o Vermelho atual
   cam.zoom = zoom;
   cam.x = (x - y) * 32;
   cam.y = (x + y) * 16;
@@ -700,7 +716,7 @@ function barra() {
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
   el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
-    [['predios', 'Construções'], ['recursos', 'Recursos'], ['antigos', 'Designs antigos'], ['barcos', 'Barcos antigos'], ['recantigos', 'Recursos antigos'], ['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['aldeias', 'Aldeias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
-    (['recursos', 'recantigos', 'animais', 'reliquias', 'aldeias', 'tiros', 'relevo', 'chao', 'telas'].includes(secao) ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
-    (['predios', 'antigos', 'muralhas'].includes(secao) ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : ['recursos', 'recantigos', 'tiros', 'relevo', 'chao'].includes(secao) ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
+    [['predios', 'Construções'], ['recursos', 'Recursos'], ['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['aldeias', 'Aldeias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    (['recursos', 'animais', 'reliquias', 'aldeias', 'tiros', 'relevo', 'chao', 'telas'].includes(secao) ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
+    (['predios', 'muralhas'].includes(secao) ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : ['recursos', 'tiros', 'relevo', 'chao'].includes(secao) ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
 }
