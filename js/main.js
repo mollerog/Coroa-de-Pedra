@@ -13,6 +13,7 @@ import { updateBell } from './abrigo.js';
 import { updateFish, initFish, separateBoats } from './pesca.js';
 import { initFauna, updateFauna } from './fauna.js';
 import { initIntel } from './intel.js';
+import { updateTrails } from './trilhas.js';
 import { saveGame, loadGame, clearSave } from './save.js';
 import { unlockAudio } from './audio.js';
 import { generateMap, parseMapCode, mapCode, MAP_TYPES } from './map.js';
@@ -121,6 +122,7 @@ function updateGame(dt) {
   if (infinite()) for (const k of ['food', 'wood', 'gold', 'stone']) G.res[k] = 99999;   // Debug Infinity
   if (G.spectate && cheat('infinite', 1)) for (const k of ['food', 'wood', 'gold', 'stone']) G.ai.res[k] = 99999;
   updateFog(dt);
+  if (!G.showcase && !G.tutorial) updateTrails(dt);
   for (const b of [...G.buildings]) if (!b.dead) updateBuilding(b, dt);
   for (const u of [...G.units]) if (!u.dead) updateUnit(u, dt);
   separateUnits(dt);

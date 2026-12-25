@@ -26,6 +26,8 @@ import { ctx, style } from './draw.js';
 import { isStatic, shadowRect, bakeShadows } from './shadows.js';
 import { rng } from './materials.js';
 import { free } from './cache.js';
+import { redrawMinimapTiles } from './minimap.js';
+import { TRAIL } from '../trilhas.js';
 import { findBridges, drawBridge, bridgeRect, underBridge, banks, feet } from './bridge-art.js';
 
 const HW = TILE_W / 2, HH = TILE_H / 2;
@@ -190,48 +192,88 @@ function mapSeed() {
   return (h >>> 0) % 100000;
 }
 
-// Máscara de terra batida: bases, trilhas saindo delas e chão das minas
+// Máscara de terra batida: bases, chão das minas e passagens da mata (fixa, M0)
+// mais os caminhos que surgem com o uso (trilhas.js), pintados por cima (M).
+let M0 = null;
+// cada forma só mexe nas células em volta dela (e dentro de `clip`, em casas)
+function paint(x0, y0, x1, y1, f, clip) {
+  const n = N * MR;
+  if (clip) { x0 = Math.max(x0, clip[0]); y0 = Math.max(y0, clip[1]); x1 = Math.min(x1, clip[2]); y1 = Math.min(y1, clip[3]); }
+  const i0 = Math.max(0, Math.floor(x0 * MR)), i1 = Math.min(n - 1, Math.ceil(x1 * MR));
+  const j0 = Math.max(0, Math.floor(y0 * MR)), j1 = Math.min(n - 1, Math.ceil(y1 * MR));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const v = f((i + 0.5) / MR, (j + 0.5) / MR), o = j * n + i;
+    if (v > M[o]) M[o] = v;
+  }
+}
+function paintTrails(clip) {
+  for (const p of G.trails?.paths || []) for (let k = 0; k < p.seen.length; k++) {
+    if (!p.seen[k]) continue;
+    const [ax, ay] = p.pts[k], [bx, by] = p.pts[k + 1], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1, v = 0.66 * p.seen[k] / TRAIL.levels;
+    paint(Math.min(ax, bx) - 0.6, Math.min(ay, by) - 0.6, Math.max(ax, bx) + 0.6, Math.max(ay, by) + 0.6, (x, y) => {
+      const t = clamp01(((x - ax) * dx + (y - ay) * dy) / L), d = Math.hypot(x - ax - dx * t, y - ay - dy * t);
+      return v * (1 - smooth(0.12, 0.55, d));
+    }, clip);
+  }
+}
 function buildWear() {
   const n = N * MR;
   M = new Float32Array(n * n);
   const bases = G.buildings.filter(b => BUILDINGS[b.type] && BUILDINGS[b.type].base).map(b => [b.x + b.size / 2, b.y + b.size / 2]);
-  const segs = [];
-  const r = rng(SEED * 7 + 1);
-  for (const [bx, by] of bases) {
-    // trilha até o centro do mapa e até o ouro mais perto
-    const gold = G.resources.filter(o => o.type === 'gold').sort((a, b) => Math.hypot(a.x - bx, a.y - by) - Math.hypot(b.x - bx, b.y - by))[0];
-    const goals = G.lane ? [] : [[N / 2 + (bx < N / 2 ? -6 : 6), N / 2 + (by < N / 2 ? -6 : 6)]];   // Floresta densa: as trilhas são as passagens
-    if (gold) goals.push([gold.x + 0.5, gold.y + 0.5]);
-    for (const [gx, gy] of goals) {
-      let px = bx, py = by;
-      const steps = Math.max(2, Math.round(Math.hypot(gx - bx, gy - by) / 1.6));
-      for (let k = 1; k <= steps; k++) {
-        const t = k / steps, side = (r() - 0.5) * 1.1 * Math.sin(t * Math.PI);
-        const nx = bx + (gx - bx) * t + side, ny = by + (gy - by) * t - side;
-        segs.push([px, py, nx, ny]); px = nx; py = ny;
-      }
-    }
-  }
   const golds = G.resources.filter(o => o.type === 'gold' || o.type === 'stone').map(o => [o.x + 0.5, o.y + 0.5]);
-  // cada forma só mexe nas células em volta dela
-  const paint = (x0, y0, x1, y1, f) => {
-    const i0 = Math.max(0, Math.floor(x0 * MR)), i1 = Math.min(n - 1, Math.ceil(x1 * MR));
-    const j0 = Math.max(0, Math.floor(y0 * MR)), j1 = Math.min(n - 1, Math.ceil(y1 * MR));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const v = f((i + 0.5) / MR, (j + 0.5) / MR), o = j * n + i;
-      if (v > M[o]) M[o] = v;
-    }
-  };
   for (const [bx, by] of bases) paint(bx - 4.3, by - 4.3, bx + 4.3, by + 4.3, (x, y) => 0.9 * (1 - smooth(1.4, 4.3, Math.hypot(x - bx, y - by))));
   if (G.lane) for (let i = 0; i < N * N; i++) if (G.lane[i]) { const x0 = i % N + 0.5, y0 = Math.floor(i / N) + 0.5; paint(x0 - 1.1, y0 - 1.1, x0 + 1.1, y0 + 1.1, (x, y) => 0.42 * (1 - smooth(0.3, 1.1, Math.hypot(x - x0, y - y0)))); }
   for (const [gx, gy] of golds) paint(gx - 1.7, gy - 1.7, gx + 1.7, gy + 1.7, (x, y) => 0.7 * (1 - smooth(0.4, 1.7, Math.hypot(x - gx, y - gy))));
-  for (const [ax, ay, bx2, by2] of segs) {
-    const dx = bx2 - ax, dy = by2 - ay, L = dx * dx + dy * dy || 1;
-    paint(Math.min(ax, bx2) - 0.6, Math.min(ay, by2) - 0.6, Math.max(ax, bx2) + 0.6, Math.max(ay, by2) + 0.6, (x, y) => {
-      const t = clamp01(((x - ax) * dx + (y - ay) * dy) / L), d = Math.hypot(x - ax - dx * t, y - ay - dy * t);
-      return 0.62 * (1 - smooth(0.12, 0.5, d));
-    });
+  M0 = M.slice();
+  paintTrails();
+  G.trailDirty = [];
+  pending.clear();
+}
+
+// Caminho que mudou durante a partida: repinta aos poucos, em quadrados de 2×2 casas
+const pending = new Set(), BLOCK = 2;
+function repaintTrails() {
+  for (const [x0, y0, x1, y1] of G.trailDirty || []) {
+    for (let j = Math.floor((y0 - 1) / BLOCK); j <= Math.floor((y1 + 1) / BLOCK); j++)
+      for (let i = Math.floor((x0 - 1) / BLOCK); i <= Math.floor((x1 + 1) / BLOCK); i++)
+        if (i >= 0 && j >= 0 && i * BLOCK < N && j * BLOCK < N) pending.add(j * N + i);
   }
+  G.trailDirty = [];
+  if (!pending.size) return;
+  const t0 = performance.now(), g = field.getContext('2d'), n = N * MR;
+  for (const key of pending) {
+    if (performance.now() - t0 > 3) break;
+    pending.delete(key);
+    const x = (key % N) * BLOCK, y = Math.floor(key / N) * BLOCK, x1 = Math.min(N, x + BLOCK), y1 = Math.min(N, y + BLOCK);
+    for (let j = y * MR; j < y1 * MR; j++) M.set(M0.subarray(j * n + x * MR, j * n + x1 * MR), j * n + x * MR);
+    paintTrails([x, y, x1 - 0.5 / MR, y1 - 0.5 / MR]);
+    // retângulo do losango das casas, na imagem do chão
+    const R = [(x - y1) * HW + OX, (x + y) * HH, (x1 - y) * HW + OX, (x1 + y1) * HH];
+    const px = Math.max(0, Math.floor(R[0] * RES)), py = Math.max(0, Math.floor(R[1] * RES));
+    paintField(g, px, py, Math.min(field.width, Math.ceil(R[2] * RES)) - px, Math.min(field.height, Math.ceil(R[3] * RES)) - py);
+    for (const [k, e] of chunks) {
+      const [ci, cj] = k.split(',').map(Number), C2 = chunkRect(ci, cj);
+      if (R[2] >= C2[0] && R[0] <= C2[2] && R[3] >= C2[1] && R[1] <= C2[3]) (e.patch ||= []).push(R);
+    }
+    redrawMinimapTiles({ x, y, size: BLOCK });
+  }
+  groundStats.trail = performance.now() - t0;
+}
+
+// Campo de cores, ponto a ponto, em meia resolução, num retângulo dele
+function paintField(g, sx, sy, w, h) {
+  if (w <= 0 || h <= 0) return;
+  const img = g.createImageData(w, h), px = img.data;
+  for (let j = 0; j < h; j++) {
+    const py = sy + j, b = (py + 0.5) / RES / HH;
+    for (let i = 0; i < w; i++) {
+      const qx = sx + i, a = ((qx + 0.5) / RES - OX) / HW, x = (a + b) / 2, y = (b - a) / 2;
+      if (x < -0.6 || y < -0.6 || x > N + 0.6 || y > N + 0.6) continue;   // passa da borda: o bloco recorta certinho
+      const c = sample(Math.min(N - 0.01, Math.max(0.01, x)), Math.min(N - 0.01, Math.max(0.01, y))).c, d = (hash(qx, py, SEED + 41) - 0.5) * 6, o = (j * w + i) * 4;
+      px[o] = c[0] + d; px[o + 1] = c[1] + d; px[o + 2] = c[2] + d; px[o + 3] = 255;
+    }
+  }
+  g.putImageData(img, sx, sy);
 }
 
 export const groundStats = { gen: 0 };   // gen: muda a cada chão novo (cliff-art.js refaz os paredões)
@@ -278,22 +320,11 @@ export function buildGround() {
   buildWear();
   groundStats.wear = performance.now() - t; t = performance.now();
 
-  // Campo de cores, ponto a ponto, em meia resolução
   const fw = Math.ceil(GW * RES), fh = Math.ceil(GH * RES);
   if (field) free(field);
   field = document.createElement('canvas');
   field.width = fw; field.height = fh;
-  const g = field.getContext('2d'), img = g.createImageData(fw, fh), px = img.data;
-  for (let py = 0; py < fh; py++) {
-    const b = (py + 0.5) / RES / HH;
-    for (let qx = 0; qx < fw; qx++) {
-      const a = ((qx + 0.5) / RES - OX) / HW, x = (a + b) / 2, y = (b - a) / 2;
-      if (x < -0.6 || y < -0.6 || x > N + 0.6 || y > N + 0.6) continue;   // passa da borda: o bloco recorta certinho
-      const c = sample(Math.min(N - 0.01, Math.max(0.01, x)), Math.min(N - 0.01, Math.max(0.01, y))).c, j = (hash(qx, py, SEED + 41) - 0.5) * 6, o = (py * fw + qx) * 4;
-      px[o] = c[0] + j; px[o + 1] = c[1] + j; px[o + 2] = c[2] + j; px[o + 3] = 255;
-    }
-  }
-  g.putImageData(img, 0, 0);
+  paintField(field.getContext('2d'), 0, 0, fw, fh);
   groundStats.field = performance.now() - t; t = performance.now();
 
   // brilhos da água: um ou dois por casa de água
@@ -493,6 +524,7 @@ export function drawGround() {
   if (z !== lastZoom) { lastZoom = z; zoomAt = now; }
   const settling = now - zoomAt < SETTLE_MS;
   updateCasters();
+  repaintTrails();
   const [ox, oy] = worldToScreen(0, 0);
   const Ox = Math.round((ox - OX * z) * dpr), Oy = Math.round(oy * dpr);   // canto da imagem do chão, em pixel físico
   const s = z * dpr, W0 = view.w * dpr, H0 = view.h * dpr;
