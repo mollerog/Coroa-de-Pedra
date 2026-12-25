@@ -14,7 +14,7 @@ Comparada com a referência (v0.141.0): 8.010 de 8.011 peças idênticas, sem er
 
 Recomendação (não aplicada):
 1. Não manter uma segunda referência: ela não acrescenta desenho nenhum e criaria duas verdades. Quando a v0.141.1 for autorizada a entrar na `main`, avançar a referência única para esse commit.
-2. Antes disso, esconder o número da versão na captura do menu. Hoje toda publicação acusaria diferença em uma peça aprovada.
+2. Feito em 25/12, autorizado pelo Gabriel: na captura do menu o número da versão vira `0.0.0`. A data na mesma linha continua comparada, então uma publicação em outro dia ainda acusa o menu.
 3. O contorno branco da pirâmide selecionada não está coberto. Se for aprovado, entra como variante.
 
 ## Desenhos feitos fora do jogo: captura repetível (solução futura, não aplicada)
