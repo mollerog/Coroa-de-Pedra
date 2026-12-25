@@ -253,3 +253,17 @@ test('Debug vitrine: cada coluna de Construções tem nome e versão', async ({ 
   expect(r.length).toBeGreaterThan(40);
   for (const [nome, versao] of r) { expect(nome).toBeTruthy(); expect(versao, nome).toMatch(/^(atual, desde|antigo, (até|guardado))/); }
 });
+
+test('Debug vitrine: Fundos do menu passa pelas 8 cenas, deitado e em pé', async ({ page, erros }) => {
+  await abrir(page);
+  for (const viewport of [{ width: 1280, height: 760 }, { width: 390, height: 760 }]) {
+    await page.setViewportSize(viewport);
+    await page.evaluate(async () => { const s = await import('/js/showcase.js'); s.montarVitrine(1); s.montarVitrine(1, false, 'fundos'); });
+    for (let i = 0; i < 8; i++) {
+      await page.waitForTimeout(150);
+      await page.click('#showcaseBar button[data-fundo]');
+    }
+  }
+  await page.click('#showcaseBar button[data-sec="predios"]');
+  expect(await page.evaluate(() => window.game.G.title)).toBe(false);
+});
