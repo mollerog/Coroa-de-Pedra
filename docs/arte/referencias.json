@@ -18,6 +18,19 @@
         "predio/mon_saber/era5/t0/pesquisas/alvenaria3": "720x720:c7a68690:e0a77c51",
         "icone/mon_saber": "31386:77db4f6"
       }
+    },
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (002)",
+      "pecas": {
+        "predio/siege/era3/t0": "720x720:af47c66a:61026f1b",
+        "predio/siege/era3/t0/espelho": "720x720:dfb860f4:f83836c7",
+        "predio/siege/era3/t1": "720x720:e735a500:6f038e3d",
+        "predio/siege/era3/t1/espelho": "720x720:8a5e2971:fefe3af2",
+        "predio/siege/era3/t0/dano1": "720x720:7d0678e2:8105f91b",
+        "predio/siege/era3/t0/dano2": "720x720:3f8e2a68:27de200b",
+        "predio/siege/era3/t0/pesquisas/alvenaria3": "720x720:af47c66a:61026f1b"
+      }
     }
   ],
  "familias": [
