@@ -57,6 +57,11 @@ html, body {
 @media (max-width: 560px) { #showcaseBar { flex-wrap: wrap; max-width: calc(100% - 70px); left: 8px; transform: none; padding: 3px 5px; } #showcaseBar span { display: none; } #showcaseBar button { min-width: 0; padding: 3px 7px; } }
 #app.showcase:not(.titlemode) #showcaseBar { display: flex; }
 #app.showcase #spectBar { display: none; }
+/* Aba Fundos do menu: tela cheia como no menu; ficam só a barra da vitrine e o botão de menu */
+#app.fundos:not(.titlemode) { grid-template-rows: minmax(0, 1fr); }
+#app.fundos:not(.titlemode) #top { display: contents; }
+#app.fundos:not(.titlemode) #top > :not(#btnMenu), #app.fundos:not(.titlemode) #bottom, #app.fundos:not(.titlemode) #quick, #app.fundos:not(.titlemode) #toast { display: none; }
+#app.fundos:not(.titlemode) #btnMenu { position: absolute; top: auto; right: 8px; bottom: 8px; z-index: 6; }
 #app.spect #top .res, #app.spect #quick > button, #app.spect #btnStop, #app.spect #btnRally,
 #app.spect #btnGroup, #app.spect #btnJob, #app.spect #groups { display: none !important; }
 .spectcols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }

@@ -1081,6 +1081,7 @@ export function updateUI() {
   $('wave').classList.toggle('soon', drums);
   $('app').classList.toggle('spect', !!G.spectate);
   $('app').classList.toggle('showcase', !!G.showcase);
+  $('app').classList.toggle('fundos', !!G.showcaseFundo);
   if (!G.showcase) usualLook();
   if (G.spectate) spectBar();
 

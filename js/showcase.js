@@ -10,12 +10,14 @@
 // "Só da era" (esconde o que ainda não se constrói naquela era).
 // Unidades, Animais e Navios são seções à parte (montarPoses): o mapa é refeito só com eles, um
 // em cada pose que o desenho tem, travados (`e.pose`); o botão Movimento solta a animação no lugar.
+// Fundos do menu: as cenas da tela de início, uma de cada vez (o botão Tela troca).
 // Cartão "Debug vitrine" em Nova partida. Roda como o Debug IAs (não
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
 import { WALL_AXES, WALL_STEP, G, cam, app, view, tileIndex } from './state.js';
 import { MAP_SIZE, OUTLAWS, RELICS, ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize, MERC } from './config.js';
 import { generateMap } from './map.js';
+import { SCENE_NAMES, setupTitleScene } from './title.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
 import { addAnimal } from './fauna.js';
 import { addChest } from './reliquias.js';
@@ -72,7 +74,8 @@ const C0 = 96;                       // centro do mapa de 192 (a vitrine não ca
 let fila = [];                       // centro de cada coluna na 1ª fileira (para a câmera)
 export let eraAtual = 1;
 export const opcoes = { daEra: false, pesquisas: false, obra: 0, dano: 0, movimento: false };
-let secao = 'predios';               // uma aba por mapa: 'predios' | 'recursos' | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao' | 'reliquias' | 'aldeias' | 'telas'
+let secao = 'predios';               // uma aba por mapa: 'predios' | 'recursos' | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao' | 'reliquias' | 'aldeias' | 'telas' | 'fundos'
+let fundo = 0;                       // cena mostrada na aba Fundos do menu
 // Botão Dano (6B): inteiro → danificado (70%) → muito danificado (35%) → ruína
 // Botão Obra: marcação do lote → paredes subindo → armação do telhado
 const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Paredes', 'Andaime', 'Telhado'];
@@ -617,6 +620,7 @@ function chao() {
 export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera ? secao : 'predios') {
   eraAtual = era; secao = qual;
   const camAntes = { x: cam.x, y: cam.y, zoom: cam.zoom };
+  if (qual === 'fundos') return montarFundo();
   setMapSize(192);
   generateMap(7, 'normal');
   G.tile.fill(0); G.blocked.fill(0); G.objectAt.fill(null);
@@ -649,6 +653,21 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   if (secao !== 'telas') visual(false);
   barra(); telas();
   return { era, predios: G.buildings.length, colunas: COLUNAS.length };
+}
+
+// Aba Fundos do menu: a cena da tela de início, do jeito que o menu a desenha (G.title), sem o painel
+function montarFundo() {
+  setupTitleScene(fundo);
+  G.spectate = true; G.showcase = true; G.showcaseFundo = true;
+  G.ai.thinkTimer = 1e12;
+  app.running = true; app.paused = false; app.selectMode = false; app.speed = 1;
+  hideOverlay();
+  refreshActions();
+  updateUI();
+  visual(false);
+  redrawMinimapBase();
+  barra(); telas();
+  return { era: eraAtual, predios: G.buildings.length, colunas: COLUNAS.length };
 }
 
 // Câmera nas colunas: k = 0 (começo, Base) a 1 (fim, muralhas, na 2ª faixa), entre o Azul e o Vermelho
@@ -706,6 +725,7 @@ function barra() {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.sec) montarVitrine(eraAtual, false, b.dataset.sec);
+      else if (b.dataset.fundo) { fundo = (fundo + 1) % SCENE_NAMES.length; montarFundo(); }
       else if (b.dataset.visual) { visual(!oldSkin); barra(); telas(); }
       else if (b.dataset.era) montarVitrine(+b.dataset.era, true);
       else if (b.dataset.dano) { opcoes.dano = (opcoes.dano + 1) % DANO.length; montarVitrine(eraAtual, true); }
@@ -714,9 +734,11 @@ function barra() {
     };
   }
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
-  el.innerHTML = `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
-    ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('') +
-    [['predios', 'Construções'], ['recursos', 'Recursos'], ['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['aldeias', 'Aldeias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
-    (['recursos', 'animais', 'reliquias', 'aldeias', 'tiros', 'relevo', 'chao', 'telas'].includes(secao) ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
-    (['predios', 'muralhas'].includes(secao) ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : ['recursos', 'tiros', 'relevo', 'chao'].includes(secao) ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
+  const fundos = secao === 'fundos';   // cada cena tem as suas eras
+  el.innerHTML = (fundos ? '' : `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
+    ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('')) +
+    [['predios', 'Construções'], ['recursos', 'Recursos'], ['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['aldeias', 'Aldeias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões'], ['fundos', 'Fundos do menu']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    (fundos ? `<button data-fundo="1" class="main">Tela ${fundo + 1} de ${SCENE_NAMES.length}: ${SCENE_NAMES[fundo]} ›</button>` : '') +
+    (['fundos', 'recursos', 'animais', 'reliquias', 'aldeias', 'tiros', 'relevo', 'chao', 'telas'].includes(secao) ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
+    (['predios', 'muralhas'].includes(secao) ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : ['fundos', 'recursos', 'tiros', 'relevo', 'chao'].includes(secao) ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
 }
