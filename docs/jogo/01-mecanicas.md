@@ -250,3 +250,7 @@ Escolhido na tela inicial junto do tamanho (`MAP_TYPES` em `js/map.js`). A água
 - **Clareira escondida (Floresta densa, v0.123.0):** 4 jazidas de ouro (400 cada) no meio da mata, sem passagem até elas; há 2 / 6 / 20 no mapa de 48 / 96 / 192, metade para cada lado (no Justo, em pares iguais; no Livre, em lugares sorteados a distâncias parecidas da Base). Só se chega cortando árvores (2 a 4 de espessura no ponto mais fino; 5 aldeões com Depósito ao lado levam cerca de 1 minuto). Ordem de colher ouro ainda cercado mostra um aviso, e ninguém vai para lá sozinho. A IA ignora o ouro cercado, mas usa o que já tiver sido aberto. Nenhum animal ou baú nasce lá dentro; no Livre, raramente, um baú abre a clareira. `hideGlades` em `map.js`, `shutIn` em `passagem.js`.
 - **Ponte** (Rio): casa andável já pronta no mapa; só muralha e portão podem ser construídos nela.
 - **Mar:** pesca com Doca e Barco de pesca (ver [02-construcoes.md](02-construcoes.md#doca-e-pesca)). Só a água grande (mar de 20+ casas ou lago/rio fechado de 60+) tem cardume.
+
+## Caminhos de terra
+
+Só desenho, não mudam velocidade nem regra. Onde aldeões trabalham por 90 s nasce um caminho da Base (passando pelo Depósito junto do ponto) até lá. Teto por time: 2 de árvore, 1 de ouro, 1 de pedra e 2 de fazendas ou poços. Depois de 3 minutos sem ninguém, a grama volta. O caminho inimigo só muda onde você está vendo. Números em `js/trilhas.js`.
