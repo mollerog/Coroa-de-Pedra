@@ -38,8 +38,8 @@ export const prefs = {
   // Terreno: true = Justo (espelhado, padrão), false = Livre
   get terrain() { return localStorage.getItem('cp_terrain') !== 'free'; },
   set terrain(v) { localStorage.setItem('cp_terrain', v ? 'fair' : 'free'); },
-  // Tipo de mapa (MAP_TYPES em map.js): 'lakes' (padrão), 'plains', 'desert' ou 'river'
-  get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert', 'river', 'hills', 'forest', 'sea_edge', 'sea_free', 'sea_corner', 'sea_side', 'sea_strait', 'sea_coast', 'sea_peninsula', 'sea_isles'].includes(v) ? v : 'lakes'; },
+  // Tipo de mapa do menu: 'lakes' (padrão), um tipo de MAP_TYPES ou 'sea' (forma do mar sorteada; SEA_PICK em map.js)
+  get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert', 'river', 'hills', 'forest', 'sea_isles'].includes(v) ? v : /^sea(_|$)/.test(v) ? 'sea' : 'lakes'; },
   set mapType(v) { localStorage.setItem('cp_type', v); },
   // Caça (js/fauna.js): quantidade de fauna e se há bichos agressivos
   get fauna() { const v = localStorage.getItem('cp_fauna'); return ['off', 'few', 'many'].includes(v) ? v : 'normal'; },

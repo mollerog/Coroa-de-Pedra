@@ -6,7 +6,7 @@ const SEMENTE = 'P-J-F-3';
 test('Tipos de mapa: a escolha de cada um no menu é lembrada', async ({ jogo }) => {
   const errados = await jogo.evaluate(async () => {
     const { prefs } = await import('/js/state.js'), { MAP_TYPES } = await import('/js/map.js');
-    return Object.keys(MAP_TYPES).filter(t => { prefs.mapType = t; return prefs.mapType !== t; });
+    return Object.keys(MAP_TYPES).filter(t => { prefs.mapType = t; return prefs.mapType !== (MAP_TYPES[t].sea && !MAP_TYPES[t].isles ? 'sea' : t); });
   });
   expect(errados).toEqual([]);
 });

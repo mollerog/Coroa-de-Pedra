@@ -4,17 +4,7 @@ import { test, expect, comecar } from './fixtures.mjs';
 test('Nova partida tem o seletor Tipo e o padrão é Lagos', async ({ jogo }) => {
   await jogo.evaluate(async () => (await import('/js/ui.js')).showIntro('new'));
   const botoes = await jogo.locator('[data-maptype]').allTextContents();
-  expect(botoes.length).toBe(14);   // 6 tipos + 7 versões de Mar (teste) + Ilhas
-  expect(botoes[0]).toContain('Lagos');
-  expect(botoes[1]).toContain('Planície');
-  expect(botoes[2]).toContain('Deserto');
-  expect(botoes[3]).toContain('Rio');
-  expect(botoes[4]).toContain('Relevo');
-  expect(botoes[5]).toContain('Floresta densa');
-  expect(botoes[6]).toContain('Mar de lado');
-  expect(botoes[7]).toContain('Mar solto');
-  expect(botoes[11]).toContain('Litoral');
-  expect(botoes[12]).toContain('Península');
+  expect(botoes.map(t => t.split(' ')[0])).toEqual(['Lagos', 'Planície', 'Deserto', 'Rio', 'Relevo', 'Floresta', 'Mar', 'Ilhas']);
   await expect(jogo.locator('[data-maptype="lakes"]')).toHaveClass(/main/);
   await jogo.locator('[data-maptype="plains"]').click();
   await expect(jogo.locator('[data-maptype="plains"]')).toHaveClass(/main/);
@@ -60,4 +50,27 @@ test('Mar: código com a letra abre o mapa de mar e o desenho não dá erro', as
     expect(r.agua).toBeGreaterThan(0.1);
     await jogo.waitForTimeout(300);
   }
+});
+
+test('Mar no menu: a forma é sorteada, sempre com mar, e o mesmo número repete o mapa', async ({ jogo }) => {
+  const r = await jogo.evaluate(async () => {
+    const { app, startGame } = window.game, M = await import('/js/map.js'), falhas = [], formas = new Set();
+    localStorage.setItem('cp_type', 'sea_corner');   // escolha antiga guardada vira "Mar"
+    const { prefs } = await import('/js/state.js'), antiga = prefs.mapType;
+    for (const [terreno, sementes] of [['fair', 5], ['free', 7]]) {
+      localStorage.setItem('cp_terrain', terreno);
+      for (let s = 0; s < sementes; s++) {
+        const jogar = () => { app.mapCode = String(700 + s); startGame('normal'); app.paused = true; return M.mapCode(window.game.G.map); };
+        const a = jogar(), G = window.game.G, mar = M.computeSea().reduce((n, v) => n + v, 0) / G.tile.length;
+        formas.add(G.map.type);
+        if (M.typeName(G.map.type) !== 'Mar' || mar < 0.03 || jogar() !== a) falhas.push(`${a}: mar ${mar.toFixed(2)}`);
+        if (terreno === 'fair' && !M.seaDraw(48, true).includes(G.map.type)) falhas.push(a + ': forma sem espelho no Justo');
+      }
+    }
+    return { antiga, falhas, formas: formas.size, grandes: [M.seaDraw(96, false), M.seaDraw(192, true)] };
+  });
+  expect(r.antiga).toBe('sea');
+  expect(r.falhas).toEqual([]);
+  expect(r.formas).toBeGreaterThanOrEqual(5);
+  expect(r.grandes).toEqual([['sea_side', 'sea_coast', 'sea_peninsula'], ['sea_coast']]);
 });

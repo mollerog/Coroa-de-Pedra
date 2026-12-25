@@ -25,7 +25,7 @@ Pontos em que o código, os textos do jogo e o README não batiam, achados ao mo
 2. **Texto de Ferraduras** não citava o Cavaleiro real (que ganha os 15%, `movement.js` vale para todo `mounted`). Corrigido em `CITY_TECHS.horseshoe`.
 3. **Avisos de era (`unlocks`)** estavam incompletos nas Eras II e III. Corrigidos em `AGES` (Campo de arqueiros, Torre de vigia, Moinho, Serraria, Doca, Posto avançado; Espadachim, Besteiro, Oficina de cantaria).
 4. **Comentários velhos** em `config.js` ("Mina profunda" no lugar de Poço de ouro, tipo `deepmine`) e em `map.js` ("sem bônus de altura" no Relevo). Corrigidos.
-5. **Mapas de Mar são "em teste".** As seis formas aparecem no menu, mas o plano da pesca ainda tem decisões em aberto; números de água medidos em 6 sementes por tamanho.
+5. **Mapas de Mar.** No menu há só "Mar" (forma sorteada); o plano da pesca ainda tem decisões em aberto; números de água medidos em 6 sementes por tamanho.
 
 ## Em aberto
 
