@@ -96,7 +96,7 @@ export const MAP_TYPES = {
   forest: { name: 'Floresta densa', hint: 'mata fechada, poucas passagens', letter: 'F', waterGrid: 9, water: 0.11, minLake: 5, forestGrid: 10, forest: 2, stray: 0,
     woods: { base: 11, pass: 1.5, glade: 4, extra: 0.35, hidden: { sizes: [[2.3, 3], [2.3, 2], [1.5, 2]], gold: 4, base: 14, gap: 12, pairs: { 48: 1, 96: 3, 192: 10 } } },
     mid: [['gold', 24, 23, 6], ['gold', 10, 37, 5], ['berry', 20, 27, 5]], midExtra: [['gold', 37, 10, 5], ['berry', 27, 20, 5]] },
-  // MAR (teste da etapa 1): água que nasce na BORDA do mapa (nunca cercada de terra: isso
+  // MAR: no menu é uma opção só ("Mar"), e a forma é sorteada (seaDraw). Água que nasce na BORDA do mapa (nunca cercada de terra: isso
   // seria lago). Cinco formas pré-definidas, todas giradas em meia volta no Justo.
   // `sea` = forma; `beach` = largura máxima da praia de areia. Só o que a Base alcança a pé
   // continua terra (o resto vira mar: sem ilha inalcançável enquanto não há barco de transporte).
@@ -118,6 +118,22 @@ export const MAP_TYPES = {
   sea_isles: { name: 'Ilhas', hint: 'cada Base na sua ilha: só se chega de Transporte', letter: 'I', sea: 'isles', isles: true, beach: 2, waterGrid: 14, water: 0, forestGrid: 10, forest: 0.62, stray: 0.012, mid: [], midExtra: [], stone: [5, 0] },
 };
 export const DEFAULT_TYPE = 'lakes';
+
+// "Mar" no menu: não é um tipo de mapa, é o sorteio entre as formas de mar. Cada tamanho só
+// sorteia forma com água a até 30 casas da Base (além disso a IA não faz Doca, ver DOCK_REACH) e,
+// no Justo, só as espelhadas (Mar solto e Mar de lado põem mais mar de um lado).
+export const SEA_PICK = 'sea';
+const SEA_DRAW = {
+  48: ['sea_corner', 'sea_side', 'sea_strait', 'sea_coast', 'sea_peninsula'],
+  96: ['sea_side', 'sea_coast', 'sea_peninsula'],
+  192: ['sea_coast'],
+};
+const SEA_DRAW_FREE = { 48: ['sea_free', 'sea_edge'] };
+export const seaDraw = (size, fair) => [...SEA_DRAW[size], ...(fair ? [] : SEA_DRAW_FREE[size] || [])];
+// A forma sai da semente: o mesmo número com "Mar" no menu dá sempre o mesmo mapa
+export const pickSea = (seed, size, fair) => { const l = seaDraw(size, fair); return l[seed % l.length]; };
+// Nome para mostrar: a forma do mar não aparece para o jogador
+export const typeName = type => { const T = MAP_TYPES[type] || MAP_TYPES[DEFAULT_TYPE]; return T.sea && !T.isles ? 'Mar' : T.name; };
 
 // O mesmo grupo em (x, y) e no ponto espelhado (giro de meia volta no
 // centro): cada casa só entra se a espelhada também puder, então os dois

@@ -26,7 +26,7 @@ import { crewOf, isRam, leaveRam, ramPower } from './ariete.js';
 import { allClear, bellOn, canShelter, defenseOf, extraArrows, insideOf, release, ring, shelterCap } from './abrigo.js';
 import { beastCount, inThe, isBeast, toThe } from './feras.js';
 import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
-import { mapCode, parseMapCode, mapGen, MAP_TYPES } from './map.js';
+import { mapCode, parseMapCode, mapGen, typeName, SEA_PICK, MAP_TYPES } from './map.js';
 import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
 import { screenToWorld } from './camera.js';
 import { hire, hireProblem, hireCost, waitLeft, bandCount, bandLimit, bandsOf, bandText, dismissBand, clock as mmss } from './mercenarios.js';
@@ -1515,6 +1515,9 @@ function showOverlay(html) {
   if (vil) vil.onchange = () => { prefs.villages = vil.checked; };
   const fog = $('overlayContent').querySelector('#optFog');
   if (fog) fog.onchange = () => { prefs.fog = fog.checked; };
+  const rules = $('overlayContent').querySelector('.rules');
+  if (rules) rules.addEventListener("click", () => { $('rulesNote').textContent = rulesNote(); });
+  if (rules) rules.addEventListener("change", () => { $('rulesNote').textContent = rulesNote(); });
   const vol = $('overlayContent').querySelector('#optVol');
   if (vol) vol.oninput = () => { setVolume(vol.value / 100); if (audio.muted && vol.value > 0) setMuted(false); sfx('click'); syncMute(); };
   const mute = $('overlayContent').querySelector('#optMute');
@@ -1572,8 +1575,10 @@ const seedHtml = back => (mapsBack = back, `<div class="opts seedrow"><input typ
   placeholder="Semente (vazio = mapa sorteado)" value="${esc(app.mapCode)}"><button data-panel="maps">Mapas salvos</button></div>
   <p class="warn" id="seedErr" hidden><small>Código inválido. Use algo como P-J-482913 (ou P-J-A-482913 na Planície; ou só o número).</small></p>`);
 // Tipo de mapa (Lagos, Planície...), vale para a próxima partida
-const typeHtml = () => [['Tipo:', t => !t.sea], ['Mar (teste):', t => t.sea]].map(([label, keep]) => `<div class="opts mapsizes"><span>${label}</span>${Object.entries(MAP_TYPES).filter(([, t]) => keep(t)).map(([k, t]) =>
-  `<button class="${k === prefs.mapType ? 'main' : ''}" data-maptype="${k}">${t.name} <small>${t.hint}</small></button>`).join('')}</div>`).join('');
+const typeChoices = () => Object.entries(MAP_TYPES).flatMap(([k, t]) => !t.sea ? [[k, t.name, t.hint]] : t.isles
+  ? [[SEA_PICK, 'Mar', 'sorteado a cada partida'], [k, t.name, t.hint]] : []);
+const typeHtml = () => `<div class="opts mapsizes"><span>Tipo:</span>${typeChoices().map(([k, name, hint]) =>
+  `<button class="${k === prefs.mapType ? 'main' : ''}" data-maptype="${k}">${name} <small>${hint}</small></button>`).join('')}</div>`;
 const mapHtml = spect => sizeHtml() + typeHtml() + (spect ? '' : terrainHtml()) + seedHtml(spect ? 'spectate' : 'new');
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Código digitado ok? (vazio também vale: sorteia)
@@ -1592,7 +1597,7 @@ const savedMap = code => prefs.maps.find(m => m.code === code && m.gen === genOf
 function mapCodeHtml() {
   if (!G.map) return '';
   const code = mapCode(G.map), s = savedMap(code);
-  return `<div class="opts mapcode"><span>Mapa: <b>${code}</b> <small>(${(MAP_TYPES[G.map.type] || MAP_TYPES.lakes).name} · ${G.map.fair ? 'Justo' : 'Livre'})</small></span>
+  return `<div class="opts mapcode"><span>Mapa: <b>${code}</b> <small>(${typeName(G.map.type)} · ${G.map.fair ? 'Justo' : 'Livre'})</small></span>
     <button id="copyCode">Copiar</button>
     ${s ? `<small>Salvo ✓</small><input type="text" id="mapName" maxlength="40" placeholder="Nome (opcional)" value="${esc(s.name)}">` : '<button id="saveMap">Salvar este mapa</button>'}</div>`;
 }
@@ -1602,7 +1607,7 @@ function mapsHtml() {
   if (!list.length) return '<p class="dim">Nenhum mapa salvo ainda. Na pausa ou no fim da partida, toque em <b>Salvar este mapa</b>.</p>';
   return `<div class="maplist">${list.map((m, i) => { const p = parseMapCode(m.code, 48, true);
     return `<div class="maprow"><input type="text" data-mname="${i}" maxlength="40" placeholder="Sem nome" value="${esc(m.name)}">
-    <small>${m.code} · ${p ? sizeName(p.size) : ''} · ${p ? MAP_TYPES[p.type].name : ''} · ${p && p.fair ? 'Justo' : 'Livre'} · ${new Date(m.at).toLocaleDateString('pt-BR')}</small>
+    <small>${m.code} · ${p ? sizeName(p.size) : ''} · ${p ? typeName(p.type) : ''} · ${p && p.fair ? 'Justo' : 'Livre'} · ${new Date(m.at).toLocaleDateString('pt-BR')}</small>
     ${m.gen !== genOf(m.code) ? '<small class="warn">Salvo numa versão antiga do jogo: o mapa pode sair diferente.</small>' : ''}
     <span><button class="main" data-muse="${i}">Usar</button><button data-mdel="${i}">Apagar</button></span></div>`; }).join('')}</div>`;
 }
@@ -1638,6 +1643,10 @@ const faunaHtml = () => `<div class="opts mapsizes"><span>Caça:</span>${[['off'
   <label class="opts"><input type="checkbox" id="optRelics" ${prefs.relics ? 'checked' : ''}><span>Relíquias (baús guardados por animais e bandidos)</span></label>
   <label class="opts"><input type="checkbox" id="optVillages" ${prefs.villages ? 'checked' : ''}><span>Aldeias neutras (povos para fazer aliança)</span></label>`;
 const fogHtml = () => `<label class="opts"><input type="checkbox" id="optFog" ${prefs.fog ? 'checked' : ''}><span>Névoa de guerra (só vê o que suas unidades enxergam)</span></label>`;
+// "Regras da partida": ajustes finos, recolhidos. Fechada, o título avisa o que está fora do padrão.
+const rulesNote = () => [!prefs.fog && 'sem névoa', prefs.fauna !== 'normal' && `caça: ${{ off: 'nenhuma', few: 'pouca', many: 'muita' }[prefs.fauna]}`,
+  !prefs.faunaAgg && 'animais mansos', !prefs.relics && 'sem relíquias', !prefs.villages && 'sem aldeias'].filter(Boolean).join(' · ');
+const rulesHtml = () => `<details class="rules"><summary>Regras da partida <small id="rulesNote">${rulesNote()}</small></summary>${fogHtml()}${faunaHtml()}</details>`;
 function continueHtml() {
   const s = savedInfo();
   if (!s) return '';
@@ -1764,8 +1773,7 @@ export function showIntro(panel = 'main') {
         <span class="lvgo" aria-hidden="true">▾</span></summary>
         <div class="debuglist">${Object.entries(DIFFICULTY).filter(([id]) => isDebugLevel(id)).map(([id, d]) => levelCard(id, d, 0)).join('')}</div>
       </details></div>
-    ${fogHtml()}
-    ${faunaHtml()}
+    ${rulesHtml()}
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva.</small></p>' : ''}
     <button class="wide" data-panel="main">Voltar</button></div>`;
   else if (panel === 'master') body = `<div class="menu-card">

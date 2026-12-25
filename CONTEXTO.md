@@ -180,6 +180,7 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
 - **Economia (v0.25.1):** ouro 1,2 s e madeira 0,8 s por unidade (antes 0,9 e 0,7); seu aldeão sem recurso igual por perto vai até `FAR_GATHER_RADIUS` (só no que já viu, longe da base inimiga); dica de Fazenda quando frutas/comida acabam.
 - **Atualizar versão:** com service worker o botão espera o worker novo instalar, ativa e recarrega; sem ele (ou se falhar) `resetSW` + rebaixa página e módulos com `cache: 'reload'`; se a versão não mudar, o aviso não volta na sessão. Módulo JS novo: `modulepreload` no `index.html` E `ARQUIVOS` no `sw.js`.
 
+- **Mar sorteado e Regras da partida (branch `feat/mar-sorteado`, não publicada):** o menu tem só Mar e Ilhas; `prefs.mapType` 'sea' → `pickSea` (`map.js`, lista por tamanho e terreno em `SEA_DRAW`: só formas a ≤ 30 casas da Base, por causa do `DOCK_REACH`; no Justo só as espelhadas). O código com a letra segue abrindo a forma exata. Névoa, caça, animais agressivos, relíquias e aldeias ficam num `<details class="rules">`.
 - **Caminhos de terra (v0.135.0):** `js/trilhas.js` (regras e números em `TRAIL`) cria caminhos Base → Depósito → ponto onde aldeão trabalha 90 s (2 árvore, 1 ouro, 1 pedra, 2 fazenda/poço por time); somem 3 min sem uso; só desenho; `ground.js` repinta aos poucos (`repaintTrails`); substituem as duas retas antigas. Teste `caminhos.spec.mjs`.
 
 ## Pendências fora da arte

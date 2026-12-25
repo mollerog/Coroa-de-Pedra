@@ -175,6 +175,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 button.main { background: var(--accent); border-color: #f07a6c; }
 button.wide { width: 100%; font-size: 17px; margin-top: 8px; }
 details { margin-top: 14px; }
+.rules > summary small { font-weight: 400; margin-left: 6px; opacity: .85; }
 summary { cursor: pointer; font-weight: 700; color: var(--gold); padding: 6px 0; }
 .levels { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .levels button { flex: 1; font-size: 16px; padding: 8px 14px; }
