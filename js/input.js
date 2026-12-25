@@ -35,6 +35,7 @@ const pointers = new Map();   // dedos/mouse pressionados
 let drag = null;              // arrasto em andamento
 let pinch = null;             // pinça em andamento
 let mouseAt = null;           // posição do mouse na janela (borda da tela move câmera)
+const EXIT_BAND = 80;       // saída até esta distância de uma borda conta como saída por ela
 const DRAG_THRESHOLD = 8;     // px antes de contar como arrasto
 const ZOOM_STEP = 1.12, WHEEL_GAP = 70;   // zoom da roda: 12% por passo, no máximo 1 passo a cada 70 ms
 
@@ -42,6 +43,16 @@ const localPos = e => {
   const r = canvas.getBoundingClientRect();
   return [e.clientX - r.left, e.clientY - r.top];
 };
+
+// Ponto da borda por onde o mouse saiu; null se sumiu no meio da tela
+// (um aviso do sistema que abre por cima do jogo, por exemplo)
+function exitEdge(x, y) {
+  const d = [x, innerWidth - x, y, innerHeight - y], near = Math.min(...d);
+  if (near > EXIT_BAND) return null;
+  const i = d.indexOf(near);
+  x = Math.max(0, Math.min(innerWidth, x)); y = Math.max(0, Math.min(innerHeight, y));
+  return [i === 0 ? 0 : i === 1 ? innerWidth : x, i === 2 ? 0 : i === 3 ? innerHeight : y];
+}
 
 export function setupInput() {
   canvas.addEventListener('pointerdown', onDown);
@@ -57,7 +68,13 @@ export function setupInput() {
   // A borda é a da janela, não a do canvas: a barra de cima e o painel de baixo
   // ficam entre o canvas e a borda da tela, e o mouse lá não contava
   addEventListener('pointermove', e => { mouseAt = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null; });
-  document.addEventListener('pointerout', e => { if (!e.relatedTarget) mouseAt = null; });   // saiu da janela
+  // Saiu da janela por uma borda: a câmera segue naquela direção até o mouse voltar.
+  // Em janela, acima ficam as barras do navegador e abaixo a barra de tarefas:
+  // o mouse passa direto pela faixa da borda (dos lados o monitor o segura nela)
+  document.addEventListener('pointerout', e => {
+    if (e.relatedTarget || e.pointerType !== 'mouse') return;
+    mouseAt = document.hasFocus() ? exitEdge(e.clientX, e.clientY) : null;
+  });
   addEventListener('blur', () => { mouseAt = null; });
   // Roda: um nível de zoom (ZOOM_STEP) por vez, no máximo um a cada
   // WHEEL_GAP ms. Um giro rápido (muitos eventos) não pula do mapa

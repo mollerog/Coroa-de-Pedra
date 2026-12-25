@@ -257,3 +257,31 @@ test('obra em cima de bicho: ele sai do lote', async ({ jogo: page }) => {
   });
   expect(r).toEqual({ dentro: false, casa: true });
 });
+
+test('mouse que sai da janela por cima ou por baixo continua movendo a câmera', async ({ jogo: page }) => {
+  await comecar(page);
+  const { width: w, height: h } = page.viewportSize();
+  const andar = () => page.evaluate(async () => {
+    const { cam, app } = await import('/js/state.js');
+    const { centerOn } = await import('/js/camera.js');
+    const { updateKeyboardCamera } = await import('/js/input.js');
+    centerOn(24, 24);
+    const x = cam.x, y = cam.y;
+    app.paused = false; updateKeyboardCamera(0.1); app.paused = true;
+    return [Math.sign(Math.round(cam.x - x)), Math.sign(Math.round(cam.y - y))];
+  });
+  const sair = async (dentro, fora) => { await page.mouse.move(...dentro); await page.mouse.move(...fora); return andar(); };
+
+  // barra do navegador, barra de tarefas e os lados de uma janela solta
+  expect(await sair([w / 2, 40], [w / 2, -60])).toEqual([0, -1]);
+  expect(await sair([w / 2, h - 40], [w / 2, h + 40])).toEqual([0, 1]);
+  expect(await sair([40, h / 2], [-60, h / 2])).toEqual([-1, 0]);
+  expect(await sair([w - 40, h / 2], [w + 60, h / 2])).toEqual([1, 0]);
+
+  // voltou para o meio: para; perdeu o foco (clicou na barra): para
+  await page.mouse.move(w / 2, h / 2);
+  expect(await andar()).toEqual([0, 0]);
+  await sair([w / 2, 40], [w / 2, -60]);
+  await page.evaluate(() => dispatchEvent(new Event('blur')));
+  expect(await andar()).toEqual([0, 0]);
+});
