@@ -278,6 +278,12 @@ test('mouse que sai da janela por cima ou por baixo continua movendo a câmera',
   expect(await sair([40, h / 2], [-60, h / 2])).toEqual([-1, 0]);
   expect(await sair([w - 40, h / 2], [w + 60, h / 2])).toEqual([1, 0]);
 
+  // nos botões do topo não sobe; na última linha (tela cheia) sobe
+  await page.mouse.move(w / 2, 10);
+  expect(await andar()).toEqual([0, 0]);
+  await page.mouse.move(w / 2, 0);
+  expect(await andar()).toEqual([0, -1]);
+
   // voltou para o meio: para; perdeu o foco (clicou na barra): para
   await page.mouse.move(w / 2, h / 2);
   expect(await andar()).toEqual([0, 0]);

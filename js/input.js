@@ -35,6 +35,7 @@ const pointers = new Map();   // dedos/mouse pressionados
 let drag = null;              // arrasto em andamento
 let pinch = null;             // pinça em andamento
 let mouseAt = null;           // posição do mouse na janela (borda da tela move câmera)
+const TOP_EDGE = 3;         // px da faixa de cima que rola a câmera
 const EXIT_BAND = 80;       // saída até esta distância de uma borda conta como saída por ela
 const DRAG_THRESHOLD = 8;     // px antes de contar como arrasto
 const ZOOM_STEP = 1.12, WHEEL_GAP = 70;   // zoom da roda: 12% por passo, no máximo 1 passo a cada 70 ms
@@ -177,7 +178,9 @@ export function updateKeyboardCamera(dt) {
   if (mouseAt && !drag && app.running && !app.paused) {
     const E = 14, [mx, my] = mouseAt;
     if (mx < E) cam.x -= speed; else if (mx > innerWidth - E) cam.x += speed;
-    if (my < E) cam.y -= speed; else if (my > innerHeight - E) cam.y += speed;
+    // Em cima a faixa é só a última linha: os botões da barra (velocidade) ficam ali.
+    // Em janela quem rola é a saída do mouse; em tela cheia ele para em y = 0
+    if (my < TOP_EDGE) cam.y -= speed; else if (my > innerHeight - E) cam.y += speed;
   }
   if (keysDown.has('a') || keysDown.has('arrowleft')) cam.x -= speed;
   if (keysDown.has('d') || keysDown.has('arrowright')) cam.x += speed;
