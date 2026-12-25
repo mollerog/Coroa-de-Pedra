@@ -287,3 +287,17 @@ test('borda da tela: em janela o mouse só rola para os lados; em tela cheia rol
   expect(await em(w / 2, 10)).toEqual([0, 0]);              // botão de velocidade
   expect(await em(w / 2, h - 1)).toEqual([0, 1]);
 });
+
+test('ordem de desenho: a Fazenda vem depois do que encosta nela por trás, e antes do que está na frente', async ({ jogo: page }) => {
+  const r = await page.evaluate(async () => {
+    const { farmsInFront } = await import('/js/render/renderer.js');
+    const predio = (x, y, size, extra) => [x + y + size, { kind: 'b', x, y, size, ...extra }];
+    const fazenda = (x, y) => [x + y - 1, { kind: 'b', x, y, size: 2, walkable: true }];
+    const moinho = predio(20, 20, 2), farm = fazenda(22, 21), frente = predio(24, 21, 2);
+    const mina = [25 + 17 + 1.01, { kind: 'b', x: 25, y: 17, size: 1 }], farm2 = fazenda(25, 18);
+    const aldeao = [22.2 + 21.2, { kind: 'u', x: 22.2, y: 21.2 }];
+    farmsInFront([moinho, farm, frente, mina, farm2, aldeao]);
+    return [farm[0] > moinho[0], frente[0] > farm[0], farm2[0] > mina[0], aldeao[0] > farm[0]];
+  });
+  expect(r).toEqual([true, true, true, true]);
+});

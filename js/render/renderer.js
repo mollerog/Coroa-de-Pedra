@@ -63,6 +63,7 @@ export function render() {
     for (const o of G.relics.ground) if (visible(o.x + 0.5, o.y + 0.5) && canSee(o)) list.push([o.x + o.y + 1, o]);
   }
 
+  farmsInFront(list);
   drawGround();
   list.sort((a, b) => a[0] - b[0]);
   let rest = list;
@@ -100,6 +101,25 @@ export function render() {
   drawInside(list);
   drawSelectionBox();
   clearLift();
+}
+
+// Fazenda é plana mas tem muro em pé: vem depois do que encosta nela por trás, e quem está nela vem depois dela
+export function farmsInFront(list) {
+  const farms = list.filter(it => it[1].walkable).sort((a, b) => a[1].x + a[1].y - b[1].x - b[1].y);
+  for (const f of farms) {
+    const F = f[1];
+    for (const [key, e] of list) {
+      if (e === F || e.kind === 'u' || e.kind === 'a') continue;
+      const s = e.size || 1;
+      const touches = e.x <= F.x + F.size && e.x + s >= F.x && e.y <= F.y + F.size && e.y + s >= F.y;
+      const behind = (e.x + s <= F.x || e.y + s <= F.y) && e.x < F.x + F.size && e.y < F.y + F.size;
+      if (touches && behind) f[0] = Math.max(f[0], key + 0.001);
+    }
+    for (const it of list) {
+      const u = it[1];
+      if ((u.kind === 'u' || u.kind === 'a') && u.x >= F.x && u.x < F.x + F.size && u.y >= F.y && u.y < F.y + F.size) it[0] = Math.max(it[0], f[0] + 0.001);
+    }
+  }
 }
 
 // Altura de desenho de uma entidade: pela casa do meio dela
