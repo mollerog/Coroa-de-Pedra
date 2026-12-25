@@ -92,7 +92,7 @@ Também corrijo D1: na Era III a porta tem, sim, moldura na cor do time. A falta
 ### J6. Ruína de paliçada vira entulho de pedra da III em diante
 - **Referência:** "o material diz a era". O código escolhe o entulho pela era de propósito.
 - **Classificação:** decisão artística intencional. **Impacto:** nenhum no jogo. **Encaminhamento:** preservar.
-- **Evidência:** `rubbleMats` em `buildings.js`; `muros-ruina.png` (nos PDFs).
+- **Evidência:** `rubbleMats` em `buildings.js`; `muros-ruina.png` (pasta de evidências da auditoria).
 
 ### J7. Fazenda em obra parece pronta
 - **Referência:** nenhuma regra. **Classificação:** ponto subjetivo. **Impacto:** o jogador pode achar que já produz; há barra de obra. **Encaminhamento:** investigar jogando.
