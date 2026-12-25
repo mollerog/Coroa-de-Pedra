@@ -17,7 +17,7 @@ const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
 export function statsOf() {
   return G.stats ||= { t0: G.time, s: [], got: [0, 0], eras: [0, 1].map(t => [[G.age ? G.age[t] : 1, G.time]]), vill: [[], []], troops: [0, 0], wild: [0, 0], blds: [0, 0] };
 }
-const off = () => G.over || G.showcase || G.tutorial || G.spectate;
+const off = () => G.over || G.showcase || G.tutorial || G.spectate || G.egypt;
 
 // Tropa de combate (o que conta como exército): sem aldeão, Explorador, curandeiros, animais mansos e barcos de trabalho
 const fights = u => u.type !== 'villager' && u.type !== 'scout' && !DEF[u.type].support;

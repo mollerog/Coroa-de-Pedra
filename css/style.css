@@ -621,3 +621,6 @@ label.opts span { flex: 1; }
   .gp { height: 66px; } .fact { font-size: 14px; padding: 2px 0; } .nums table { font-size: 14px; } .nums :is(td, th) { padding: 2px; }
   .endbtns { margin-top: 5px; } .endbtns button { min-height: 40px; }
 }
+
+/* Debug expansão (js/egito.js): sem economia na arena, só o exército */
+#app.egito:not(.titlemode) .res, #app.egito:not(.titlemode) :is(#btnIdle, #btnHome, #btnBell, #btnPop) { display: none !important; }

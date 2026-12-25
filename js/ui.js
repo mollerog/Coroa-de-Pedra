@@ -1081,6 +1081,7 @@ export function updateUI() {
   $('wave').classList.toggle('soon', drums);
   $('app').classList.toggle('spect', !!G.spectate);
   $('app').classList.toggle('showcase', !!G.showcase);
+  $('app').classList.toggle('egito', !!G.egypt);
   $('app').classList.toggle('fundos', !!G.showcaseFundo);
   if (!G.showcase) usualLook();
   if (G.spectate) spectBar();
@@ -1662,6 +1663,15 @@ export function showPauseMenu() {
   <p class="dim">Troque a era na barra de cima. Nada aqui é salvo.</p>
   <button class="main wide" id="resume">Continuar</button>
   <button class="wide" id="toTitle">Menu inicial</button>`);
+  if (G.egypt) {
+    showOverlay(`<h2>Pausado · Debug expansão</h2>
+  <p class="dim">Teste da expansão egípcia. Nada aqui é salvo.</p>
+  <button class="main wide" id="resume">Continuar</button>
+  <button class="wide" id="egAgain">Recomeçar a arena</button>
+  <button class="wide" id="toTitle">Menu inicial</button>`);
+    $('egAgain').onclick = () => { app.paused = false; onStart('egito'); };
+    return;
+  }
   if (G.tutorial) return showOverlay(`<h2>Pausado · Tutorial</h2>
   <p class="dim">O tutorial não é salvo e não mexe na sua partida salva.</p>
   <button class="main wide" id="resume">Continuar</button>
@@ -1720,6 +1730,7 @@ const LEVEL_INFO = {
   master: 'o inimigo joga como no Difícil, e você escolhe quais trapaças valem nesta partida',
   spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
   showcase: 'construções, unidades, animais e navios em cada era e em cada pose; só para olhar',
+  egito: 'teste da expansão egípcia: suas tropas e 2 chefões contra 10 inimigos',
 };
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
 const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>
@@ -1740,10 +1751,10 @@ const spectInfo = () => [0, 1].map(t => { const a = aiOf(t), l = CHEATS.filter((
 // cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
 let levelPicked = false;
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
-const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase); };
+const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt); };
 const levelCard = (id, d, i) => {
   const sel = id === lastLevel;
-  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate || DIFFICULTY[id].showcase ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate || DIFFICULTY[id].showcase || DIFFICULTY[id].egypt ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
   const tag = sel ? `<em class="lvtag">${levelPicked ? 'Última escolha' : 'Recomendado'}</em>` : '';
   return `<button class="levelcard${sel ? ' sel' : ''}" data-level="${id}" aria-label="${d.name}: ${LEVEL_INFO[id]}">
     <span class="lvpips" aria-hidden="true">${pips}</span>

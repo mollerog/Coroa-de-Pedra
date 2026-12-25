@@ -4,6 +4,7 @@
 // (0, 0) é o pé da unidade e a escala do zoom já está aplicada.
 // Para trocar por imagens no futuro, é aqui que se mexe.
 // =====================================================================
+import { drawEgypt, isEgyptArt } from './egypt-art.js';
 import { TEAM_COLORS, CARRY_CAPACITY, WHEELBARROW, UNITS, FAR_ZOOM } from '../config.js';
 import { G, cam, cityOn } from '../state.js';
 import { worldToScreen } from '../camera.js';
@@ -331,7 +332,7 @@ export function drawUnit(u) {
   const big = UNITS[u.type].big;
   if (G.selection.includes(u)) {
     ctx.strokeStyle = u.team ? '#ff7a6a' : '#fff'; ctx.lineWidth = 1.5;
-    const r = UNITS[u.type].ship ? 2.6 : big ? 2.4 : 1;
+    const r = UNITS[u.type].ship ? 2.6 : big ? (UNITS[u.type].egypt ? 4 : 2.4) : 1;
     ctx.beginPath(); ctx.ellipse(0, 0, 10 * r, 5 * r, 0, 0, Math.PI * 2); ctx.stroke();
   }
   if (u.alertAt && G.time - u.alertAt < 1.2 && u.team === 0) {   // alerta: inimigo à vista durante a marcha
@@ -341,6 +342,7 @@ export function drawUnit(u) {
   }
   if (u.look === 'antigo') { drawOldShip(u, TEAM_COLORS[u.team], u.era); ctx.restore(); return; }   // Debug vitrine
   if (ART[u.type]) { ctx.restore(); return drawShip(u, u.era || (G.age ? G.age[u.team] : 1), sx, sy); }   // barcos e navios (ships-art.js)
+  if (isEgyptArt(u.type)) { ctx.restore(); return drawEgypt(u, sx, sy); }   // Debug expansão
   const far = cam.zoom < FAR_ZOOM;
   if (!far) {   // o desenho completo mora em units-art.js; de longe a sombra do chão (shadows.js) já basta
     ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)'); drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();

@@ -32,6 +32,7 @@ import { buildIcons, warmIcons } from './render/icons.js';
 import { buildSkin } from './render/skin.js';
 import { setupTitleScene, updateTitle } from './title.js';
 import { montarVitrine, tickVitrine } from './showcase.js';
+import { montarArena, tickArena } from './egito.js';
 import { updateStats } from './stats.js';
 import { initHints, tickHints, resetHints } from './dicas.js';
 import { initTooltips } from './tooltip.js';
@@ -63,6 +64,7 @@ function newMap(level, spect) {
 function startGame(level) {
   if (level === 'continue') return continueGame();
   if (level === 'showcase') { resetToasts(); montarVitrine(1); return; }   // Debug vitrine: não toca no save
+  if (level === 'egito') { resetToasts(); montarArena(); return; }   // Debug expansão: não toca no save
   // Debug IAs: o Vermelho é o G.ai de sempre; o Azul (time 0) ganha um estado
   // de IA próprio que usa os recursos do time 0 (G.res). Não salva nem apaga o save.
   const spect = level === 'spectate' ? prefs.spect : null;
@@ -126,7 +128,7 @@ function updateGame(dt) {
   if (infinite()) for (const k of ['food', 'wood', 'gold', 'stone']) G.res[k] = 99999;   // Debug Infinity
   if (G.spectate && cheat('infinite', 1)) for (const k of ['food', 'wood', 'gold', 'stone']) G.ai.res[k] = 99999;
   updateFog(dt);
-  if (!G.showcase && !G.tutorial) updateTrails(dt);
+  if (!G.showcase && !G.tutorial && !G.egypt) updateTrails(dt);
   for (const b of [...G.buildings]) if (!b.dead) updateBuilding(b, dt);
   for (const u of [...G.units]) if (!u.dead) updateUnit(u, dt);
   separateUnits(dt);
@@ -142,7 +144,7 @@ function updateGame(dt) {
   updateStats();
   if (G.showcase) tickVitrine(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
-  if (G.tutorial) updateTutorial(dt); else updateAI(dt);
+  if (G.egypt) tickArena(); else if (G.tutorial) updateTutorial(dt); else updateAI(dt);
 }
 
 function resize() {

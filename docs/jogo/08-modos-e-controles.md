@@ -16,6 +16,7 @@ Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 9
 | Debug mestre | IA joga como no Difícil; ao começar, você marca as trapaças que valem para você |
 | Debug IAs | duas IAs jogam entre si e você só assiste |
 | Debug vitrine | vitrine com todos os prédios (também os que a era ainda não libera) em fileiras Azul e Vermelho, de frente e espelhados, sem IA e sem save; barra com Eras I–V, Só da era, Pesquisas (liga as pesquisas com visual), Obra (55%), Dano (inteiro, 70%, 35%, ruína), Construções, Recursos (árvores, jazidas, frutas, cardume), Unidades, Animais e Navios (cada um em cada pose que o desenho tem, travados e com rótulo; Movimento solta a animação no lugar), Designs antigos (desenhos trocados ou guardados, com nome e versão; as construções de antes do redesenho e o Templo de cúpula), Barcos antigos e recursos e árvores antigos (os de antes da v0.113.0) |
+| Debug expansão | teste da expansão egípcia, fora do jogo base: Guarda de khopesh, Arqueiro medjai, Enfaixado, Serpopardo, Naja do faraó, Ammit e Leoa de Sekhmet contra 10 inimigos, com duas pirâmides de cenário. Sem IA, sem economia e sem save; recomeça pelo menu de pausa |
 | Tutorial | botão no menu (e oferta na primeira abertura): partida guiada em 10 passos no mapa pequeno fixo, sem IA de verdade; não salva e não apaga o save |
 
 ### Caça nos modos

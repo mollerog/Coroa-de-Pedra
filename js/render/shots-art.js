@@ -20,7 +20,7 @@ const PI = Math.PI, TAU = PI * 2;
 // De onde sai cada tiro: [altura, quanto à frente do atirador]. Prédio que cresce com a era: uma altura por era.
 const FROM = {
   tower: [[58, 58, 58, 58, 66], 14], stonetower: [78, 10], keep: [[30, 52, 78, 78, 96], 0], camp: [[30, 52, 78, 78, 96], 0], outpost: [[40, 40, 44, 50, 54], 0], citadel: [[80, 80, 80, 80, 112], 0],
-  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17], skirmisher: [22, 9], ambusher: [21, 9], roper: [34, 6],
+  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17], skirmisher: [22, 9], eg_cobra: [24, 12], ambusher: [21, 9], roper: [34, 6],
 };
 const HAND = [18, 11];                                   // arqueiro e besteiro
 const muzzle = f => {
@@ -74,6 +74,17 @@ function dart(D, team) {   // ponta em (0, 0), haste para trás (-x)
   shape([[0, 0], [-tip, -tw], [-tip * 0.72, 0], [-tip, tw]], '#c3cad2', () => shape([[0, 0], [-tip, -tw], [-tip * 0.72, 0]], '#f2f5f7', null, 0), 1.4);
 }
 function drawArrow(f, k) {
+  if (f.from === 'eg_cobra') {   // veneno da Naja (Debug expansão)
+    const p = path(f, () => 6, 12);
+    placed(p.o, p.d + 40, () => {
+      for (let i = 0; i < 4; i++) {
+        const [x, y] = p.at(Math.max(0, k - i * 0.09)), r = 2.4 - i * 0.4;
+        ctx.fillStyle = '#2f4a12'; ctx.beginPath(); ctx.arc(x, y, r + 0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a5e23c'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    return;
+  }
   const kind = f.from === 'stonetower' ? 'heavy' : f.from === 'crossbow' ? 'bolt' : f.from === 'skirmisher' ? 'javelin' : 'arrow', D = DARTS[kind];
   const p = path(f, d => kind === 'arrow' || kind === 'javelin' ? Math.min(24, 6 + d * 0.06) : Math.min(9, d * 0.03), 12);
   placed(p.o, p.d + 120, () => {

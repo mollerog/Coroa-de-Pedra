@@ -41,7 +41,7 @@ const packResource = r => r.type === 'tree' && !r.dead && Object.keys(r).filter(
 const unpackResource = r => Array.isArray(r) ? { id: r[0], kind: 'r', type: 'tree', x: r[1], y: r[2], size: 1, amount: r[3] } : r;
 
 export function saveGame() {
-  if (!G || G.over || G.spectate || G.tutorial || !everyone().length) return false;   // Debug IAs e Tutorial não salvam
+  if (!G || G.over || G.spectate || G.tutorial || G.egypt || !everyone().length) return false;   // Debug IAs e Tutorial não salvam
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(), size: N,
     time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, stats: G.stats, age: G.age, born: G.born, models: G.models, nextId: G.nextId,

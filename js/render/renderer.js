@@ -24,6 +24,7 @@ import { drawReliefA, drawReliefB, reliefTopsPath } from './relief.js';
 import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, axisOf, lotProblem, exploredByPlayer } from '../buildings.js';
 import { ctx, floor as floorBase, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
+import { drawEgyptProp } from './egypt-art.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
 import { ART, shipBar } from './ships-art.js';
 import { drawShot } from './shots-art.js';
@@ -63,6 +64,7 @@ export function render() {
     for (const o of G.relics.ground) if (visible(o.x + 0.5, o.y + 0.5) && canSee(o)) list.push([o.x + o.y + 1, o]);
   }
 
+  for (const p of G.egypt?.props || []) if (visible(p.x + p.size / 2, p.y + p.size / 2)) list.push([p.x + p.y + p.size, p]);   // Debug expansão: pirâmides
   farmsInFront(list);
   drawGround();
   list.sort((a, b) => a[0] - b[0]);
@@ -184,6 +186,7 @@ function drawEntities(items) {
     else if (e.kind === 'v') drawVillage(e);
     else if (e.kind === 'x') drawLoose(e);
     else if (e.kind === 'b') drawBuildingCached(e);
+    else if (e.kind === 'p') drawEgyptProp(e);
     else drawResourceCached(e);
     G.time = agora;
   }

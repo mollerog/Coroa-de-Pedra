@@ -82,7 +82,7 @@ export function markTaught() {
   for (const [id, h] of Object.entries(HINTS)) if (h.taught) p.hints[id] = h.v;
   p.taughtMarked = true; prefs.tutorial = p;
 }
-const active = () => !!G && app.running && !G.over && !G.spectate && !G.showcase && !G.tutorial && !G.title;
+const active = () => !!G && app.running && !G.over && !G.spectate && !G.showcase && !G.tutorial && !G.title && !G.egypt;
 const seen = id => (prefs.tutorial.hints[id] || 0) >= HINTS[id].v;
 
 // Pede uma dica (a mesma só entra uma vez na fila e uma vez na vida)
