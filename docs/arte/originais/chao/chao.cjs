@@ -1,0 +1,7 @@
+// uso: node chao.cjs <prefixo> <tipo> <semente>
+require('./base.cjs')(async([tipo,seed])=>{const I=m=>import('/js/'+m);const [st,re,dr,mp,gr,fog,en]=await Promise.all(['state.js','render/renderer.js','render/draw.js','map.js','render/ground.js','fog.js','entities.js'].map(I));
+const {app,cam}=st,raf=()=>new Promise(r=>requestAnimationFrame(r)),o={};window.game.startGame('normal');app.running=false;app.paused=true;for(;seed<60;seed++)if(mp.generateMap(seed,'normal',true,tipo)!==false)break;const G=st.G,N=48;G.showcase=true;G.spectate=true;G.showcaseLabels=[];G.units=[];G.age=[4,4];G.time=12.3;fog.initFog(false);gr.buildGround();
+let best=[24,24],bs=-1;for(let y=8;y<40;y++)for(let x=8;x<40;x++){let w=0;for(let j=-4;j<5;j++)for(let i=-4;i<5;i++)if(G.tile[(y+j)*N+x+i]===1)w++;const s=-Math.abs(w-34)-Math.hypot(x-24,y-24)*.2;if(w&&s>bs||bs===-1&&w){bs=s;best=[x,y];}}
+const L=p=>G.tile[(p[1]|0)*N+(p[0]|0)]!==1&&!G.blocked[(p[1]|0)*N+(p[0]|0)];let k=0;for(const t of ['soldier','archer','cavalry','villager'])for(let a=0;a<40;a++){const p=[best[0]+Math.cos(a*2.4+k)*(1+a*.15),best[1]+Math.sin(a*2.4+k)*(1+a*.15)];if(L(p)){Object.assign(en.addUnit(t,p[0],p[1],k%2),{stance:'none'});k++;break;}}
+const see=async(n,z,p)=>{cam.zoom=z;cam.x=(p[0]-p[1])*32;cam.y=(p[0]+p[1])*16;for(let q=0;q<45;q++){re.render();await raf();}o[n]=dr.canvas.toDataURL('image/png');};
+await see(tipo+'_perto',1.7,best);await see(tipo+'_longe',.6,[24,24]);return o;},[process.argv[3]||'lakes',+(process.argv[4]||5)],{width:1200,height:800},process.argv[2]+'_');

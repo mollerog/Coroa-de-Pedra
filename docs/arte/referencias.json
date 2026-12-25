@@ -1,0 +1,578 @@
+{
+ "leia": "Fonte da lista de referências. REFERENCIAS.md é gerado daqui: node tools/arte/trava.cjs --lista",
+ "referencia": {
+  "commit": "df9aa5c",
+  "versao": "0.141.0"
+ },
+ "mudancasAprovadas": [],
+ "familias": [
+  {
+   "nome": "Tiros antigos",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Guardados como desenho antigo",
+   "pecas": [
+    "^efeito/.*/antigo$"
+   ],
+   "arquivos": [
+    "js/render/shots-old.js"
+   ]
+  },
+  {
+   "nome": "Carro antigo do aldeão e Barco de pesca com pesquisas",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Sem aprovação registrada",
+   "pecas": [
+    "^unidade/villager/.*/carro-antigo/",
+    "^navio/fishboat/.*/pesquisas/"
+   ],
+   "arquivos": [
+    "js/render/sprites.js",
+    "js/render/ships-art.js"
+   ]
+  },
+  {
+   "nome": "Monge carregando relíquia",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "Relíquias: \"TODOS os desenhos aprovados\" (23/12)",
+   "pecas": [
+    "^unidade/healer/.*/reliquia/"
+   ],
+   "arquivos": [
+    "js/render/units-art.js"
+   ]
+  },
+  {
+   "nome": "Desenhos antigos de construções (blocos, cúpula, duas cabanas)",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Publicados e guardados por sua regra de 22/12; não são o padrão atual",
+   "pecas": [
+    "^predio/.*/antigo-",
+    "^muro/.*/antigo$"
+   ],
+   "arquivos": [
+    "js/render/buildings.js"
+   ]
+  },
+  {
+   "nome": "Casa da Era I (casa de palha)",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "24/12: você escolheu a opção A e tocou em Publicar",
+   "pecas": [
+    "^predio/house/era1/t[01](/espelho|/dano\\d|/obra[\\d.]+|/pesquisas)?$"
+   ],
+   "arquivos": [
+    "js/render/homes-art.js"
+   ]
+  },
+  {
+   "nome": "Obra, dano e ruína das construções",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "Rodada 12 APROVADA (23/12 01h18)",
+   "pecas": [
+    "^predio/.*/(dano\\d|obra[\\d.]+|ruina)(/|$)"
+   ],
+   "arquivos": [
+    "js/render/site-art.js"
+   ]
+  },
+  {
+   "nome": "Casa (modelos e Eras II a V), Depósito, Fazenda",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Rodada 1 e modelos novos (v0.109.0 e v0.114.0) publicados; não achei frase sua aprovando o desenho",
+   "pecas": [
+    "^predio/(house|store|farm)/"
+   ],
+   "arquivos": [
+    "js/render/homes-art.js"
+   ]
+  },
+  {
+   "nome": "Fazendas encostadas (roça única)",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "23/12: v0.115.0, \"tudo aprovado\"; 24/12 você escolheu o canto em vinco",
+   "pecas": [
+    "^muro/fazendas/"
+   ],
+   "arquivos": [
+    "js/render/homes-art.js"
+   ]
+  },
+  {
+   "nome": "Castelo (Base) nas 5 eras",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Publicado na v0.108.0; não achei frase sua aprovando o desenho",
+   "pecas": [
+    "^predio/(keep|camp)/"
+   ],
+   "arquivos": [
+    "js/render/castle-art.js",
+    "js/render/build-kit.js"
+   ]
+  },
+  {
+   "nome": "Capela com relíquias nos pedestais",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "Relíquias: \"TODOS os desenhos aprovados\" (23/12)",
+   "pecas": [
+    "^predio/chapel/.*/(wheat|axe|hammer|sword|shield|crown|banner|chalice|map|scales)$"
+   ],
+   "arquivos": [
+    "js/render/relic-art.js"
+   ]
+  },
+  {
+   "nome": "Segundo modelo do Moinho",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "v0.115.0, \"tudo aprovado\" (23/12)",
+   "pecas": [
+    "^predio/mill/.*/m1"
+   ],
+   "arquivos": [
+    "js/render/works-art.js"
+   ]
+  },
+  {
+   "nome": "Casa das Feras com pátio por espécie",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Publicada na v0.114.0; sem frase sobre o pátio",
+   "pecas": [
+    "^predio/beasthouse/.*tame"
+   ],
+   "arquivos": [
+    "js/render/pens-art.js"
+   ]
+  },
+  {
+   "nome": "Taverna",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Publicada com \"Pode publicar\"; sem aprovação do desenho registrada",
+   "pecas": [
+    "^predio/tavern/"
+   ],
+   "arquivos": [
+    "js/render/tavern-art.js"
+   ]
+  },
+  {
+   "nome": "Construções das rodadas 2 a 11 (Moinho até Monumentos)",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "Cada rodada APROVADA por você em 22 e 23/12",
+   "pecas": [
+    "^predio/(mill|sawmill|mine|market|deepmine|deepquarry|barracks|archery|stable|blacksmith|masonry|siege|tower|stonetower|watch|chapel|library|temple|dock|outpost|fold|corral|beasthouse|citadel|mon_abund|mon_guerra|mon_saber)/"
+   ],
+   "arquivos": [
+    "js/render/works-art.js",
+    "js/render/trade-art.js",
+    "js/render/army-art.js",
+    "js/render/shop-art.js",
+    "js/render/tower-art.js",
+    "js/render/faith-art.js",
+    "js/render/shore-art.js",
+    "js/render/pens-art.js",
+    "js/render/grand-art.js"
+   ]
+  },
+  {
+   "nome": "Paliçada, muralha e portões (retos e na diagonal)",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "Rodada 6 \"ficou excelente\" (22/12); diagonal: você mandou seguir",
+   "pecas": [
+    "^muro/(palisade|wall)/"
+   ],
+   "arquivos": [
+    "js/render/wall-art.js"
+   ]
+  },
+  {
+   "nome": "Carrinho de mão e Carroça do aldeão",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Redesenhados na v0.137.2; sem aprovação registrada",
+   "pecas": [
+    "^unidade/villager/.*/(wheelbarrow|cart)$"
+   ],
+   "arquivos": [
+    "js/render/units-art.js"
+   ]
+  },
+  {
+   "nome": "Aldeã",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Publicada na v0.114.0; sem frase sua sobre o desenho",
+   "pecas": [
+    "^unidade/villager/.*/aldea/"
+   ],
+   "arquivos": [
+    "js/render/units-art.js"
+   ]
+  },
+  {
+   "nome": "Bonecos de longe (zoom afastado)",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Publicados; sem aprovação registrada",
+   "pecas": [
+    "^unidade/.*/zoom0\\.3$"
+   ],
+   "arquivos": [
+    "js/render/sprites.js"
+   ]
+  },
+  {
+   "nome": "Aldeão, Lanceiro, Espadachim, Arqueiro, Cavaleiro (nível básico)",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "22/12: \"Ficou perfeito esse design\" sobre essas 5",
+   "pecas": [
+    "^unidade/(villager|soldier|swordsman|archer|cavalry)/(?!.*nivel[1-9])"
+   ],
+   "arquivos": [
+    "js/render/units-art.js"
+   ]
+  },
+  {
+   "nome": "Templário",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "\"ficou excelente\" (23/12)",
+   "pecas": [
+    "^unidade/templar/"
+   ],
+   "arquivos": [
+    "js/render/units-art.js"
+   ]
+  },
+  {
+   "nome": "Sacerdote",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "22/12: você escolheu o Sacerdote A",
+   "pecas": [
+    "^unidade/priest/"
+   ],
+   "arquivos": [
+    "js/render/units-art.js"
+   ]
+  },
+  {
+   "nome": "Machadeiro, Fundeiro, Paveseiro, Montante",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "24/12: você aprovou um por um",
+   "pecas": [
+    "^unidade/(axeman|slinger|paveser|greatsword)/"
+   ],
+   "arquivos": [
+    "js/render/merc-art.js"
+   ]
+  },
+  {
+   "nome": "Bandidos recrutados",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "Desenhos dos bandidos aprovados com as relíquias (23/12)",
+   "pecas": [
+    "^unidade/ex_"
+   ],
+   "arquivos": [
+    "js/render/bandits-art.js"
+   ]
+  },
+  {
+   "nome": "Aríete",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "23/12: desenho aceito, maior, \"Ok, perfeito\"",
+   "pecas": [
+    "^unidade/ram/"
+   ],
+   "arquivos": [
+    "js/render/units-art.js"
+   ]
+  },
+  {
+   "nome": "Demais tropas, níveis evoluídos e animais domados",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Publicados; as outras 11 da v0.99.0 você ainda não tinha visto, e as posteriores não têm frase sobre o desenho (Elefante de guerra: \"Muito bom, perfeito, pode publicar\")",
+   "pecas": [
+    "^unidade/"
+   ],
+   "arquivos": [
+    "js/render/units-art.js"
+   ]
+  },
+  {
+   "nome": "Barcos antigos",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Guardados a seu pedido (23/12); não são o padrão atual",
+   "pecas": [
+    "^navio/.*/antigo$"
+   ],
+   "arquivos": [
+    "js/render/ships-old.js"
+   ]
+  },
+  {
+   "nome": "Barco de pesca, Galé (3 níveis), Navio de fogo",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "Rodada 1 APROVADA (23/12); Navio de fogo \"Aprovado\" (24/12)",
+   "pecas": [
+    "^navio/(fishboat|galley|fireship)/"
+   ],
+   "arquivos": [
+    "js/render/ships-art.js"
+   ]
+  },
+  {
+   "nome": "Navio de cerco e Transporte",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Rodada 2 saiu com \"Pode publicar\"; confirmar o desenho",
+   "pecas": [
+    "^navio/"
+   ],
+   "arquivos": [
+    "js/render/ships-art.js"
+   ]
+  },
+  {
+   "nome": "Veado, javali, lobo, búfalo, urso, leão, tigre, pantera, javali jovem, elefante",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "22/12: padrão dos animais aprovado; fase 3 \"desenhos aprovados\"",
+   "pecas": [
+    "^animal/(deer|boar|wolf|buffalo|bear|lion|tiger|panther|piglet|elephant)/"
+   ],
+   "arquivos": [
+    "js/render/fauna-art.js"
+   ]
+  },
+  {
+   "nome": "Coelho, gazela, alce, camelo, ovelha, cabra, crocodilo",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Fases 2 e 4 saíram com \"Pode publicar\"; confirmar o desenho",
+   "pecas": [
+    "^animal/"
+   ],
+   "arquivos": [
+    "js/render/fauna-art.js"
+   ]
+  },
+  {
+   "nome": "Bandido rendido (bandeira)",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Publicado; sem aprovação registrada",
+   "pecas": [
+    "^bandido/.*/rendido$"
+   ],
+   "arquivos": [
+    "js/render/bandits-art.js"
+   ]
+  },
+  {
+   "nome": "Bandidos",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "Desenhos aprovados com as relíquias (23/12)",
+   "pecas": [
+    "^bandido/"
+   ],
+   "arquivos": [
+    "js/render/bandits-art.js"
+   ]
+  },
+  {
+   "nome": "Árvores e recursos antigos",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Guardados como desenho antigo",
+   "pecas": [
+    "^recurso/.*/antigo$"
+   ],
+   "arquivos": [
+    "js/render/sprites.js"
+   ]
+  },
+  {
+   "nome": "Toco de árvore",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Sem aprovação registrada",
+   "pecas": [
+    "^recurso/toco$"
+   ],
+   "arquivos": [
+    "js/render/sprites.js"
+   ]
+  },
+  {
+   "nome": "Árvores, ouro, pedra, frutas, cardume",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "v0.115.0, \"tudo aprovado\" (23/12)",
+   "pecas": [
+    "^recurso/"
+   ],
+   "arquivos": [
+    "js/render/trees-art.js",
+    "js/render/res-art.js"
+   ]
+  },
+  {
+   "nome": "Baús, lugares e relíquias",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "Relíquias: \"TODOS os desenhos aprovados\" (23/12)",
+   "pecas": [
+    "^reliquia/"
+   ],
+   "arquivos": [
+    "js/render/relic-art.js"
+   ]
+  },
+  {
+   "nome": "Aldeias neutras",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Publicadas com \"Beleza, pode publicar\"; confirmar o desenho",
+   "pecas": [
+    "^aldeia/"
+   ],
+   "arquivos": [
+    "js/render/village-art.js"
+   ]
+  },
+  {
+   "nome": "Tiros e efeitos",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "23/12: \"vamos manter assim por enquanto\"",
+   "pecas": [
+    "^efeito/"
+   ],
+   "arquivos": [
+    "js/render/shots-art.js"
+   ]
+  },
+  {
+   "nome": "Chão, água, enfeites, platôs e rampas",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Aceitos ao passar de fase e publicados; confirmar como referência",
+   "pecas": [
+    "^cena/",
+    "^sombra/"
+   ],
+   "arquivos": [
+    "js/render/ground-art.js",
+    "js/render/ground.js",
+    "js/render/shadows.js",
+    "js/render/cliff-art.js",
+    "js/render/bridge-art.js"
+   ]
+  },
+  {
+   "nome": "Ícones",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Publicados; várias escolhas minhas que você ainda não tinha visto",
+   "pecas": [
+    "^icone/"
+   ],
+   "arquivos": [
+    "js/render/icons-art.js",
+    "js/render/icons.js"
+   ]
+  },
+  {
+   "nome": "Menu e telas",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "24/12: \"o design do menu está ótimo\"",
+   "pecas": [
+    "^tela/"
+   ],
+   "arquivos": [
+    "css/style.css",
+    "css/skin.css",
+    "js/render/skin.js"
+   ]
+  },
+  {
+   "nome": "Egito na arena: pirâmides antigas, Ammit, Guarda de khopesh, Serpopardo, Arqueiro medjai, Enfaixado, Naja, Leoa de Sekhmet",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "25/12: aprovados um a um",
+   "pecas": [
+    "^egito/"
+   ],
+   "arquivos": [
+    "js/render/egypt-art.js"
+   ]
+  },
+  {
+   "nome": "Templo em terraços (fora do jogo)",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "25/12 15h54 \"ficou bem legal\", 15h56 \"tá aprovado\"",
+   "pecas": [],
+   "arquivos": [
+    "docs/arte/originais/egito/templo-terracos.cjs",
+    "docs/arte/originais/egito/25-templo-terracos-v2.png"
+   ]
+  },
+  {
+   "nome": "Pirâmides no padrão das construções (fora do jogo)",
+   "status": "aprovada",
+   "modificar": false,
+   "evidencia": "25/12 15h56 \"tá aprovado\"",
+   "pecas": [],
+   "arquivos": [
+    "docs/arte/originais/egito/piramides-padrao.cjs",
+    "docs/arte/originais/egito/24-piramides-padrao.png"
+   ]
+  },
+  {
+   "nome": "Obelisco, Casa de embalsamar, Colosso e Anúbis",
+   "status": "candidata",
+   "modificar": true,
+   "evidencia": "Aguardando sua aprovação (25/12)",
+   "pecas": [],
+   "arquivos": [
+    "docs/arte/originais/egito/obelisco.cjs",
+    "docs/arte/originais/egito/casa-colosso-v4.cjs"
+   ]
+  },
+  {
+   "nome": "Estudos anteriores e descartados (templos de pilonos, versões antigas das figuras, rascunhos)",
+   "status": "experimental",
+   "modificar": true,
+   "evidencia": "Estudos; as cópias ficam guardadas, o original pode evoluir",
+   "pecas": [],
+   "arquivos": [
+    "docs/arte/originais/"
+   ]
+  }
+ ]
+}

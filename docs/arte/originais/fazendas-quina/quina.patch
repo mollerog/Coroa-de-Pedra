@@ -1,0 +1,17 @@
+diff --git a/js/render/homes-art.js b/js/render/homes-art.js
+index 011c819..dc2145b 100644
+--- a/js/render/homes-art.js
++++ b/js/render/homes-art.js
+@@ -608,8 +608,11 @@ function mureta(isFront, c, rich, lines) {
+   };
+   if (lines) {   // encostada em outra: pilar em cada ponta de lance
+     const segs = split(lines.filter(l => l[1] > 0 === isFront), GAP), pt = (l, a) => l[0] === 'L' ? [a, l[1]] : [l[1], a];
+-    for (const l of segs) post(...pt(l, l[2]));
++    // canto em V para quem olha (dividido com a vizinha de trás): o pilar vai por cima dos dois muros, inteiro como os outros
++    const vee = l => l[1] > 0 && Math.abs(l[2] - (C - 2)) < 1e-6;
++    for (const l of segs) if (!vee(l)) post(...pt(l, l[2]));
+     for (const l of segs) arm(...l);
++    for (const l of segs) if (vee(l)) post(...pt(l, l[2]));
+     for (const l of segs) post(...pt(l, l[3]), l[3] !== -GAP);
+     return;
+   }

@@ -1,0 +1,3 @@
+// uso: node icones.cjs <prefixo> : folha com todos os ícones, grandes e no tamanho do botão
+require('./base.cjs')(async()=>{const {ICONS}=await import('/js/render/icons.js');const n=Object.keys(ICONS),L=14,W=100,H=112;const c=document.createElement('canvas');c.width=L*W;c.height=Math.ceil(n.length/L)*H;const g=c.getContext('2d');g.fillStyle='#3a2a1c';g.fillRect(0,0,c.width,c.height);g.font='11px sans-serif';g.textAlign='center';g.imageSmoothingQuality='high';
+let i=0;for(const k of n){const m=new Image();m.src=ICONS[k];await m.decode();const x=i%L*W,y=(i/L|0)*H;g.drawImage(m,x+2,y+4,66,66);g.drawImage(m,x+68,y+38,30,30);g.fillStyle='#eee';g.fillText(k,x+50,y+86);i++;}return {icones:c.toDataURL()};},0,undefined,process.argv[2]+'_');

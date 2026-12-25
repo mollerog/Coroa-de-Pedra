@@ -1,0 +1,247 @@
+// MERCENÁRIOS da Taverna: figura própria, com a cor do time em peças grandes. Mesmo corpo, passo e golpe das tropas.
+import { G, cam } from '../state.js';
+import { ctx, canvas, ellipse, style } from './draw.js';
+import { drawCached } from './cache.js';
+import { TAU, dot, fill, line, at, clipped } from './fauna-art.js';
+import { TEAM_COLORS } from '../config.js';
+import { OUT, STEEL, STEEL_DK, EDGE, WOOD_LT, LEATHER, GOLD, TUNIC, near, setNear, tint, lerp, part, stick, stride, humanLeg, arm, blow, slash, HORSE, horseGait, horseLegs } from './units-art.js';
+
+const TAN = '#dba67c', TAN_DK = '#b07a55', BLOND = '#d9a441', BLOND_HI = '#f3cd77', BLOND_LO = '#a8752a', FUR = '#8b8078', FUR_HI = '#b9afa4', FUR_LO = '#5d544e';
+// Machadeiro: elmo de óculos, barba loira em trança, pele de lobo, escudo nas costas e um machado em cada mão
+function axeman(u, C) {
+  const g = stride(u), b = blow(u), v = b.v, l = Math.max(0, v) * 2.4;
+  if (!u.walking && v) { g.f = [1.5 + l * 1.1, 0]; g.n = [-1.1 - Math.abs(v) * 1.6, 0]; g.y += Math.max(0, v) * 0.7; }
+  humanLeg(true, g, '#4f3e2e', '#3a2a1e'); humanLeg(false, g, '#6b563f', '#513c2a');
+  at(l, g.y, (u.walking ? 0.05 : 0) + v * 0.14, () => {
+    // escudo redondo nas costas
+    at(-5.6, -5.4, -0.12, () => {
+      ellipse(0, 0, 5.2, 6.6, OUT); ellipse(0, 0, 4.7, 6.1, WOOD_LT); ellipse(0, 0, 4, 5.4, C); ellipse(-1.2, -2, 1.8, 2.2, tint(C, 1.28));
+      if (near) line('M-3.8-1.8L-.4 0L-3.6 2.4M-.4-5.2L-.4 5.2', '#f0e6cc', 0.8);
+    });
+    // mão de longe: machado erguido à frente
+    const fx = v > 0 ? lerp(5.6, 7.6, v) : 6.4 + g.sw * 1.3, fy = v > 0 ? -3.4 : -3.8, fa = v > 0 ? 0.95 : 0.5 + Math.min(0, v) * 0.5;
+    arm(3.3, -7.6, fx, fy, 1, TAN_DK, LEATHER, 1.55); at(fx, fy, fa, hatchet);
+    // túnica do time com barra clara
+    part(TUNIC, C, () => { ellipse(-1.8, -8, 3, 2, tint(C, 1.28)); ellipse(4.6, -2, 1.7, 8, tint(C, 0.68)); line('M-5 2.6C-2.4 3.6 2.6 3.5 5.4 2.4', '#f0e6cc', 1.3); if (near) line('M-2 .6L-2.4 2.4M.6 .8L.6 2.8M2.8 .6L3.4 2.2', tint(C, 0.62), 0.6); });
+    line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', OUT, 2.7); line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', LEATHER, 1.8); dot(1.6, -0.7, 1.25, OUT); dot(1.6, -0.7, 0.95, GOLD);
+    // pele de lobo nos ombros, em pontas
+    part('M-5.6-5.6C-5.8-8.8-3-10.6.4-10.6C3.6-10.5 5.6-8.8 5.8-6L4.6-6.4L4.2-4.6L2.8-5.8L1.8-3.8L.4-5.2L-.8-3.4L-2-5.2L-3.2-3.8L-4-5.6Z', FUR, () => { ellipse(-2, -9.4, 3.4, 1.3, FUR_HI); ellipse(5.2, -7, 1.5, 3, FUR_LO); if (near) line('M-3.8-8L-4.2-6.4M-2-8.4L-2-6.8M0-8L0-6.2M2-8.2L2.2-6.4M3.8-7.6L4.2-6.2', FUR_LO, 0.55); });
+    at(0.9, -13.2, v * -0.05, () => {
+      part('M-2.7-.8C-2.6-3-.8-3.9.8-3.8C2.5-3.6 3.3-2.2 3.2-.8L4 .5C4 .9 3.6 1.1 3.2 1.1C3.2 2.5 2.2 3.4 1 3.3C-1.2 3.2-2.8 1.5-2.7-.8Z', TAN);
+      part('M-3-1.4C-4.2.4-4.4 2.6-3.8 4.6C-2.8 4.2-2 3-1.6 1.2L-1.4-1.2Z', BLOND, null, 0.8);
+      dot(2.1, -0.2, 0.5, '#1d110a');
+      // barba em trança
+      part('M-1.8.4C-.4 1.3 2 1.2 3.8.8C4.3 2.8 3.6 4.6 2.4 5.6L2 7.6L1 9L.2 7.6L-.2 5.8C-1.6 4.6-2.2 2.4-1.8.4Z', BLOND, () => { ellipse(-0.4, 2.2, 0.9, 1.8, BLOND_HI); ellipse(3.6, 3.2, 0.9, 2.6, BLOND_LO); if (near) line('M.8 2.4L1 5M2.2 2.2L1.8 4.8', BLOND_LO, 0.5); });
+      line('M-.2 5.9L2.4 5.9', OUT, 1.6); line('M-.1 5.9L2.3 5.9', GOLD, 0.9); line('M1.7 1.7L3 1.6', '#94503a', 0.6);
+      // elmo cônico com óculos de ferro
+      part('M-3.4-1.4C-3.2-4.4-1-6.4.5-7.6C2.2-6.4 3.8-4.4 3.9-1.6Z', STEEL, () => { fill('M.8-8L4.6-1L2-1.4Z', STEEL_DK); ellipse(-1.2, -4, 0.7, 1.7, EDGE); });
+      line('M.5-7.4L.9-1.7', OUT, 1.7); line('M.5-7.4L.9-1.7', '#b98f45', 1); line('M-3.4-1.6L3.9-1.8', OUT, 2.2); line('M-3.4-1.6L3.9-1.8', '#b98f45', 1.3);
+      if (near) { line('M.7-1.2C.4 .7 1.4 1.2 2.3 1.1C3.4 1 3.9 .1 3.7-1.3', OUT, 1.5); line('M.7-1.2C.4 .7 1.4 1.2 2.3 1.1C3.4 1 3.9 .1 3.7-1.3', '#b98f45', 0.8); }   // aro em volta do olho
+    });
+    // mão de perto: o golpe
+    const hx = v > 0 ? lerp(-3.4, 4.8, v) : lerp(-5.4 - g.sw * 1.2, -4.2, -v), hy = v > 0 ? lerp(-13, -6.4, v) : lerp(-1.6, -12.6, -v), ang = v > 0 ? lerp(-0.5, 1.7, v) : lerp(-0.62, -0.95, -v);
+    if (v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 16, -1.75, 0.2));
+    arm(-2.8, -7.4, hx, hy, 1, TAN, LEATHER, 1.65);
+    if (near) { ellipse(-3.4, -5.8, 0.9, 0.6, '#efc39c'); }
+    part('M-5.7-5.8C-5.8-8.6-4.2-10.2-2-9.9C-.6-9.6 0-8.4-.2-6.8L-1.2-5.6L-2.2-6.6L-3.2-5L-4.2-6.4Z', FUR, () => ellipse(-3.2, -9, 1.6, 0.8, FUR_HI), 0.85);
+    // a arma vai na frente do braço e do ombro, com a mão por cima do cabo; parado, a lâmina aponta para fora
+    at(hx, hy, ang, () => { if (!v) ctx.scale(-1, 1); hatchet(); });
+    dot(hx, hy, 1.7, OUT); dot(hx, hy, 1.25, LEATHER);
+  });
+}
+function hatchet() {   // machado de barba: lâmina que desce
+  stick(0, 3, 0, -8.6, 1.15, WOOD_LT); if (near) line('M-.7 1.6L.7 1.2M-.7 .4L.7 0', LEATHER, 0.8);
+  part('M-.8-9.2L1-9.4C2.6-9.8 4-10.8 5-12C6-9.4 5.8-5.6 4.6-3C3.8-4.6 2.6-5.6 1-6L-.8-6Z', STEEL, () => { ellipse(1.2, -7.8, 1.2, 2.6, STEEL_DK); line('M5-12C6-9.4 5.8-5.6 4.6-3', EDGE, 1.4); });
+  part('M-.8-9L-2-8.6L-2-6.6L-.8-6.2Z', STEEL_DK, null, 0.7);
+}
+// Fundeiro: cabelo ruivo em rabo, faixa do time na testa, pintura no rosto, saco de pedras e a funda
+const RED = '#b9582c', RED_HI = '#e08a4c', HIDE = '#a9825a';
+function slinger(u, C) {
+  const g = stride(u), fight = u.state === 'attack' && !u.walking, shot = u.attackAnim > 0, spin = fight && !shot && u.cooldown < 0.9;
+  if (spin || shot) { g.f = [3, 0]; g.n = [-2.6, 0]; g.y += 0.4; }
+  humanLeg(true, g, '#57493a', '#3a2a1e'); humanLeg(false, g, '#75624a', '#513c2a');
+  at(shot ? 0.6 : 0, g.y, shot ? 0.12 : spin ? -0.08 : u.walking ? 0.06 : 0, () => {
+    // capa curta do time nas costas
+    part('M-3.2-9C-5.6-6-6.4-1-7.6 3.6L-5.6 2.8L-4.8 4.8L-3 3.4L-1.6 4C-1.4 0-1.2-5-.6-9Z', tint(C, 0.82), () => { ellipse(-4.8, -2, 1.2, 5, C); if (near) line('M-3.4-5L-4.6 3', tint(C, 0.6), 0.6); });
+    // mão de longe: segura uma pedra, pronta
+    const fx = spin ? 7.4 : shot ? 3.4 : 5.8 + g.sw * 1.2, fy = spin ? -8.4 : shot ? -1.6 : -3.4;
+    arm(3.3, -7.6, fx, fy, 1, TAN_DK, LEATHER, 1.4); stone(fx + 0.6, fy - 1.2);
+    part(TUNIC, HIDE, () => { ellipse(-1.8, -8, 3, 2, '#c9a579'); ellipse(4.6, -2, 1.7, 8, '#7d5e3e'); line('M-5 2.6C-2.4 3.6 2.6 3.5 5.4 2.4', C, 2); if (near) line('M-2 .4L-2.4 2M.8 .6L.8 2.4', '#7d5e3e', 0.6); });
+    line('M-3.4-9L3.6-1.6', OUT, 2.6); line('M-3.4-9L3.6-1.6', C, 1.8);   // tira do saco, na cor do time
+    line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', OUT, 2.4); line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', LEATHER, 1.6);
+    at(0.9, -13.2, shot ? 0.08 : 0, () => {
+      part('M-2.6-2C-5-1.6-6.8.6-7 4C-6.8 5.6-6 6.4-4.8 7C-5 4.6-4.2 2.6-2.4 1.4Z', RED, () => ellipse(-4.8, .6, .8, 2.4, RED_HI), 0.85);   // rabo de cavalo
+      part('M-2.7-.8C-2.6-3-.8-3.9.8-3.8C2.5-3.6 3.3-2.2 3.2-.8L4 .5C4 .9 3.6 1.1 3.2 1.1C3.2 2.5 2.2 3.4 1 3.3C-1.2 3.2-2.8 1.5-2.7-.8Z', TAN);
+      dot(2.1, -0.3, 0.55, '#1d110a'); line('M1.1-1.6L3.1-1.2', '#5a2a16', 0.7); line('M.6 .9L2.6 .7', tint(C, 0.8), 0.9); line('M1.8 2.1L3 2', '#8c4a3a', 0.55);
+      part('M-3.1-1C-3.6-4-1.4-5.4.8-5.2C2.8-5 3.9-3.8 3.6-2.4C2-3 .2-2.6-.6-1.6C-1.4-.6-1.4.8-2.4 1.4C-3 .6-3.1-.2-3.1-1Z', RED, () => ellipse(-0.6, -4.2, 2.4, 0.9, RED_HI));
+      line('M-3.1-2.4C-1-3.6 1.6-3.6 3.6-2.8', OUT, 2.2); line('M-3.1-2.4C-1-3.6 1.6-3.6 3.6-2.8', C, 1.4);
+      part('M-3-2.6C-4.4-3-5.6-2.4-6.4-1C-5-1.2-4-1-3.2-1.4Z', C, null, 0.7);
+    });
+    // saco de pedras na cintura
+    at(2.4, 0.8, -0.1, () => { part('M-2-1.6L2-1.6C3 .6 3 2.6 1.8 3.6C.4 4.4-1.4 4.2-2.4 3.2C-3 1.8-2.8 .2-2-1.6Z', '#7a5432', () => ellipse(-1, .4, 1, 1.4, '#a97c4c'), 0.9); stone(-0.8, -2); stone(1, -1.8); });
+    // mão de perto e a funda, sempre na frente
+    const hx = spin ? 0.6 : shot ? 8.2 : -4.6 - g.sw * 1.4, hy = spin ? -19 : shot ? -9.4 : -1.6;
+    arm(-2.6, -7.6, hx, hy, spin ? -1 : 1, TAN, LEATHER, 1.5);
+    if (spin) {
+      const a = (1 - u.cooldown / 0.9) * 9 + 0.6, px = hx + Math.cos(a) * 9, py = hy + Math.sin(a) * 3.6;
+      ctx.globalAlpha = 0.55; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(hx, hy, 9, 3.6, 0, a - 2.6, a - 0.3); ctx.stroke(); ctx.globalAlpha = 1;
+      sling(hx, hy, px, py, true);
+    } else if (shot) { sling(hx, hy, hx + 5, hy + 4.6, false); const k = 1 - u.attackAnim / 0.3; line(`M${hx + 4 + k * 7} ${hy - 1.6}L${hx + 8 + k * 7} ${hy - 1.8}`, 'rgba(255,255,255,.6)', 0.9); stone(hx + 9 + k * 7, hy - 1.8); }
+    else sling(hx, hy, hx - 0.6 - g.sw * 1.6, hy + 7.4, true);
+    dot(hx, hy, 1.5, OUT); dot(hx, hy, 1.1, LEATHER);
+  });
+}
+const stone = (x, y) => { dot(x, y, 1.35, OUT); dot(x, y, 0.95, '#a9adb0'); dot(x - 0.3, y - 0.3, 0.35, '#e4e7e9'); };
+function sling(hx, hy, px, py, loaded) {   // dois cordões e a bolsa de couro
+  for (const d of [-0.9, 0.9]) { line(`M${hx} ${hy}L${px + d} ${py}`, OUT, 1.3); line(`M${hx} ${hy}L${px + d} ${py}`, '#e0cfa4', 0.6); }
+  part(`M${px - 1.9} ${py - .4}C${px - 1.2} ${py + 2} ${px + 1.2} ${py + 2} ${px + 1.9} ${py - .4}Z`, '#6e4a2c', null, 0.7);
+  if (loaded) stone(px, py);
+}
+// Paveseiro: celada de aço com cauda, gambesão, besta e o pavês (escudo do tamanho do corpo) na cor do time
+function paveser(u, C) {
+  const g = stride(u), fight = u.state === 'attack' && !u.walking, shot = u.attackAnim > 0, aim = shot || (fight && u.cooldown < 0.9), load = fight && !aim;
+  if (fight || shot) { g.f = [2.6, 0]; g.n = [-2.8, 0]; g.y += 0.8; }
+  humanLeg(true, g, '#4a4a52', '#2e2620'); humanLeg(false, g, '#66666f', '#43362c');
+  at(shot ? -0.7 : 0, g.y, u.walking ? 0.05 : 0, () => {
+    const lift = u.walking ? -1.6 - Math.abs(g.sw) * 0.6 : 0, foot = -g.y - 0.3 + lift;   // parado, o pavês apoia no chão
+    arm(3.3, -7.6, 7.2, -3 + lift, 1, '#8b7a5c', LEATHER, 1.4);
+    part(TUNIC, '#bfa97f', () => { ellipse(-1.8, -8, 3, 2, '#dcc89c'); ellipse(4.6, -2, 1.7, 8, '#8f7b58'); if (near) line('M-2.6-9L-3.4 3M-.8-9.6L-1.4 3.4M1.2-9.6L1 3.4M3-9L3.4 3', '#8f7b58', 0.5); });
+    line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', OUT, 2.4); line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', LEATHER, 1.6);
+    at(-3.4, 1, 0.15, () => { part('M-1.8-1L1.8-1L1.4 4.4L-1.4 4.4Z', '#5a3d25', () => line('M-2 .6L2 .6', C, 1.2), 0.9); line('M-.8-1.2L-.8-3.4M.8-1.2L.8-3.6', '#f3ead2', 1.1); });   // virotes
+    at(0.9, -13, shot ? -0.05 : 0, () => {
+      part('M-2.7-.8C-2.6-3-.8-3.9.8-3.8C2.5-3.6 3.3-2.2 3.2-.8L4 .5C4 .9 3.6 1.1 3.2 1.1C3.2 2.5 2.2 3.4 1 3.3C-1.2 3.2-2.8 1.5-2.7-.8Z', TAN);
+      part('M-1.8 1C0 2 2.4 1.9 3.8 1.2C3.8 3 2.6 4.4 1 4.6C-.8 4.2-1.8 2.8-1.8 1Z', '#3b2a1e', null, 0.7);
+      dot(2, -0.2, 0.55, '#1d110a');
+      part('M-3.6-1C-3.8-4.6-1.2-6.4.8-6.2C3.2-6 4.6-3.8 4.4-1.4L2.2-1.6C-.4-1.4-2.4-.6-3.6.6L-6.4 1.6C-5.4.4-4.4-.4-3.6-1Z', STEEL, () => { ellipse(3.4, -3, 1.4, 3, STEEL_DK); ellipse(-1, -4.6, 1.2, 1.3, EDGE); });
+      line('M.6-1.9L4.4-1.8', OUT, 1.1);
+      part('M-.6-6C-2-8.6-5-9-7-7.2C-5-7.2-3.6-6.2-2.4-4.6Z', C, null, 0.8);
+    });
+    // pavês: cobre pernas e barriga; a besta passa por cima dele
+    const d = `M5.2-7.6C7-10.4 12-10.4 14-7.6L13.6 ${foot - 1.4}C11.6 ${foot + .4} 8 ${foot + .4} 5.8 ${foot - 1.4}Z`;
+    line(d, OUT, 2.8); line(d, STEEL_DK, 1.8); fill(d, C);
+    line(`M9.6-9.4L9.8 ${foot - .4}`, tint(C, 1.3), 2.2); line(`M12.6-7L12.4 ${foot - 2}`, tint(C, 0.66), 1.6);
+    fill('M7.4-2.6L8.8-.8L9.7-3L10.8-.8L12.2-2.6L11.8 1.6L7.8 1.6Z', '#f3ead2');
+    if (near) for (const y of [-6.6, foot - 2.6]) for (const x of [7, 12.4]) dot(x, y, 0.55, EDGE);
+    // mão de perto e a besta, sempre na frente
+    const hx = aim ? 4.4 : load ? 2.6 : -5.4 - g.sw * 0.6, hy = aim ? -10.6 : load ? -4 : -3.6, ang = aim ? 0 : load ? 1.3 : -1.75;
+    arm(-2.6, -7.6, hx, hy, 1, '#bfa97f', LEATHER, 1.5);
+    at(hx, hy, ang, () => { ctx.scale(0.85, 0.85); crossbow(!shot && (!fight || aim)); });
+    dot(hx, hy, 1.5, OUT); dot(hx, hy, 1.1, LEATHER);
+    if (shot) { const k = 1 - u.attackAnim / 0.3; line(`M${13 + k * 8} ${hy - .7}L${18 + k * 8} ${hy - .7}`, '#f3ead2', 0.9); }
+  });
+}
+function crossbow(ready) {
+  stick(-7, 0.4, 7.4, 0, 2, WOOD_LT);
+  const c = 'M4.4-7C7.2-4.4 7.6-2 7.4 0C7.6 2 7.2 4.4 4.4 7'; line(c, OUT, 2.8); line(c, STEEL, 1.6);
+  line(ready ? 'M4.4-7L-1.6 0L4.4 7' : 'M4.4-7L4.4 7', '#f1ead8', 0.7);
+  if (ready) { line('M-1.6-.8L9.6-.8', OUT, 1.5); line('M-1.6-.8L9.6-.8', '#e0cfa4', 0.8); part('M9.2-2L12.6-.8L9.2.4Z', STEEL, null, 0.7); }
+}
+// Montante: boina larga com duas plumas, mangas bufantes e uma perna na cor do time, peitoral de aço e a espada de duas mãos
+function greatsword(u, C) {
+  const g = stride(u), b = blow(u), v = b.v, l = Math.max(0, v) * 2.6, hit = v !== 0;
+  if (!u.walking) { g.f = hit ? [2 + l, 0] : [2.6, 0]; g.n = hit ? [-2.6 - Math.abs(v), 0] : [-2.6, 0]; }
+  humanLeg(true, g, '#3b332c', '#241a14'); humanLeg(false, g, C, '#3d291b');
+  at(l, g.y, (u.walking ? 0.05 : 0) + v * 0.15, () => {
+    // mão: parado, a espada fica de ponta no chão à frente; andando, atravessada; no golpe, da nuca até a frente
+    const rest = !hit && !u.walking;
+    const hx = hit ? (v > 0 ? lerp(-3, 6, v) : lerp(4, -3, -v)) : rest ? 7.4 : 3.4, hy = hit ? (v > 0 ? lerp(-13, -5.4, v) : lerp(-3, -12, -v)) : rest ? -6.6 : -3.4;
+    const ang = hit ? (v > 0 ? lerp(-0.7, 1.75, v) : lerp(0.75, -0.95, -v)) : rest ? Math.PI : 0.7;
+    const h2x = hx - Math.sin(ang) * 3.4, h2y = hy + Math.cos(ang) * 3.4;
+    const puff = (x, y, r) => { dot(x, y, r + 0.6, OUT); dot(x, y, r, C); dot(x - 0.6, y - 0.7, r * 0.45, tint(C, 1.35)); if (near) line(`M${x - 1} ${y - 1.6}L${x - .6} ${y + 1.8}M${x + 1} ${y - 1.6}L${x + 1.3} ${y + 1.6}`, '#f3ead2', 0.7); };
+    arm(3.4, -7.8, h2x, h2y, 1, tint(C, 0.7), LEATHER, 1.6);
+    part(TUNIC, '#4a3a2c', () => ellipse(4.6, -2, 1.7, 8, '#2f241a'));
+    part('M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4.2-3 3.8-1.6L-3.4-1.4C-3.8-3.4-4.4-5.4-3.9-7.6Z', STEEL, () => { ellipse(4.4, -4, 1.7, 5, STEEL_DK); ellipse(-2, -7.4, 1.4, 1.8, EDGE); line('M1-9.6L1.4-1.6', STEEL_DK, 0.7); });
+    line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', OUT, 2.6); line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', LEATHER, 1.8); dot(1.6, -0.7, 0.9, GOLD);
+    at(0.9, -13, v * -0.05, () => {
+      part('M-2.7-.8C-2.6-3-.8-3.9.8-3.8C2.5-3.6 3.3-2.2 3.2-.8L4 .5C4 .9 3.6 1.1 3.2 1.1C3.2 2.5 2.2 3.4 1 3.3C-1.2 3.2-2.8 1.5-2.7-.8Z', TAN);
+      part('M-3-1.6C-4 .6-3.8 2.6-3 4C-2 3-1.6 1.4-1.4-.8Z', '#4b3524', null, 0.7);
+      part('M.2 1.6C1.6 1.2 3 1.4 4.4 2.2C3.2 2.2 2.6 2.8 2.2 2.6C1.4 2.8.8 2.4.2 1.6Z', '#4b3524', null, 0.6);   // bigode
+      dot(2.1, -0.3, 0.55, '#1d110a');
+      // plumas e boina
+      part('M-2.6-4C-5-9.4-10-9.6-11.6-5.4C-9.4-6.8-7.6-6.4-6.4-4.6C-5.4-3.4-4-3-2.6-4Z', C, () => line('M-3-4.4C-5.6-7.8-8.4-8-10.6-5.8', tint(C, 1.4), 0.8), 0.9);
+      part('M-1.8-4.6C-2.6-9.6-6.4-11.4-9-10C-6.6-9.6-5-8.4-4.4-6.4C-3.8-5-3-4.4-1.8-4.6Z', '#f3ead2', null, 0.9);
+      part('M-6-2.6C-5.4-5.6-2-6.6 1.4-6.4C5-6.2 7.2-4.6 6.6-2.8C3.6-1.8-2.4-1.6-6-2.6Z', '#2f2a35', () => ellipse(-0.6, -5.2, 3.6, 1.1, '#554c60'));
+      line('M-4.6-2.6C-1.4-1.9 2.6-2 5.4-2.8', C, 1.2);
+    });
+    if (v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 27, -1.9, 0.7));   // golpe largo: pega vários
+    arm(-2.6, -7.6, hx, hy, 1, C, LEATHER, 1.7);
+    puff(-3.4, -7.4, 2.7); puff(3.6, -8.2, 1.9);
+    // a espada vai na frente de tudo, com as duas mãos no cabo
+    at(hx, hy, ang, bigSword);
+    for (const [x, y] of [[h2x, h2y], [hx, hy]]) { dot(x, y, 1.6, OUT); dot(x, y, 1.2, LEATHER); }
+  });
+}
+function bigSword() {
+  line('M0-1L0 5.6', OUT, 2.6); line('M0-1L0 5.6', LEATHER, 1.6); dot(0, 6.4, 1.7, OUT); dot(0, 6.4, 1.2, GOLD);
+  part('M-1.5-1.8L-1.5-5.2L-2.8-6.4L-1.5-7.4L-1.4-16.4L0-19.6L1.4-16.4L1.5-7.4L2.8-6.4L1.5-5.2L1.5-1.8Z', STEEL, () => { line('M-.7-2L-.6-17', EDGE, 0.9); line('M.6-2L.5-17', STEEL_DK, 0.7); });
+  line('M-4.8-1.4L4.8-1.4', OUT, 2.8); line('M-4.8-1.4L4.8-1.4', '#b98f45', 1.7); dot(-4.8, -1.4, 1, GOLD); dot(4.8, -1.4, 1, GOLD);
+}
+// Cavaleiro negro: cavalo negro com testeira de ferro, armadura negra, elmo de chifres e mangual; o time vai no manto, na pluma e no escudo
+const NIGHT = '#3b3f4a', NIGHT_HI = '#7d8596', NIGHT_DK = '#23262e';
+const PRETO = { body: '#35302f', light: '#5c5452', belly: '#1f1b1b', leg: '#2e2929', farLeg: '#1a1717', hoof: '#0d0b0b', mane: '#141112' };
+const DRAPE = 'M-11.2-16.8C-6-15.6 2-15.8 7.2-17.4C9-13.4 9.4-8.6 8.8-3.6L6.6-6L4.6-2.8L2.2-5.6L-.2-2.4L-2.6-5.4L-5.2-2.4L-7.4-5.6L-10.6-3C-11.8-7.4-12-12.4-11.2-16.8Z';
+function blackknight(u, C) {
+  const S = HORSE, H = PRETO, g = horseGait(u), b = blow(u), v = b.v;
+  ellipse(0, 0, 13.6, 4.6, 'rgba(0,0,0,.24)');
+  const nod = g.run ? 0.26 + Math.sin(g.t * TAU) * 0.09 : Math.sin(G.time * 1.9 + u.id) * 0.04;
+  const neck = fn => at(8, -15.6, nod, fn), head = fn => neck(() => at(4, -9.4, g.run ? -0.12 : 0.1, fn));
+  horseLegs(g, H, true);
+  at(0, g.y, g.tilt, () => at(-10, -16, g.run ? 0.5 + Math.sin(g.t * TAU) * 0.18 : 0.06, () => { ctx.translate(10, 16); part(S.tail, H.mane); }));
+  horseLegs(g, H, false);
+  at(0, g.y, g.tilt, () => {
+    neck(() => line(S.neck, OUT, 0.95));
+    part(S.trunk, H.body, () => { ellipse(-7, -17.6, 5, 2, H.light); ellipse(8, -17, 3, 1.8, H.light); });
+    neck(() => {
+      fill(S.neck, H.body);
+      part('M-2.8-2C-1-4.4.4-7.4 1.8-9.6L6.4-8.4C6.6-5 5.6-.4 3.4 3.4C.6 3.4-2 1-2.8-2Z', NIGHT, () => { ellipse(5.6, -3, 1.4, 7, NIGHT_HI); line('M-3-1.6L6 1.4M-1.2-4.2L7-1.8M.4-7L7.4-5', NIGHT_DK, 0.9); });
+    });
+    head(() => {
+      part(S.ear, H.body);
+      part(S.head, H.body, () => ellipse(7.6, 5, 2, 1.8, H.belly));
+      part('M-1.8-3C.4-4.2 2.4-3 3.6-1.8L8 2.4L6.6 3.6C4.2 2.2 1.4 1.2-.8.8Z', NIGHT, () => line('M0-2.4L7 2.6', NIGHT_HI, 1), 0.8);
+      part('M1.6-3.2L4.4-7.6L3.8-2.2Z', STEEL, null, 0.7);   // esporão na testa
+      dot(1.9, -0.5, 0.8, '#e0492e'); dot(7.7, 4, 0.4, '#000');
+      line('M4.6-1L3.4 4.4M-1.6 1.8L4.2 2.6', OUT, 0.8); if (near) line('M3.9 3.2C1-.2-2 6-6 8', LEATHER, 0.6);
+    });
+    neck(() => part(S.mane, H.mane, null, 0.7));
+    // manto do time, comprido e rasgado em pontas
+    part(DRAPE, C, () => { ellipse(-5, -13, 3, 4, tint(C, 1.25)); ellipse(7.8, -9, 1.8, 8, tint(C, 0.66)); line('M-12-13.6C-6-12.4 2-12.6 10-14', NIGHT_DK, 1.4); if (near) line('M-6-12L-6.4-4M.4-12L.2-4', tint(C, 0.7), 0.7); });
+    part('M5-17.6C7.4-18.8 10-18 10.8-16C11.4-13.2 10.8-10.8 9.4-9C7.6-8 6-8.2 5-8.8C5.8-11.6 5.8-14.6 5-17.6Z', NIGHT, () => { ellipse(9.8, -15, 1.3, 3, NIGHT_HI); line('M5-13.6L11-14.4M5-10.8L11-11.6', NIGHT_DK, 0.8); });
+    part('M-6-18.6C-6.2-21.4-4.8-22-4-21.2C-2-19.4 1.6-19.4 3.2-21C4-21.6 4.6-20.6 4.2-18.6C1.4-17.2-3-17.2-6-18.6Z', NIGHT_DK);   // sela
+    const hipY = -19.4 - (g.run ? Math.max(0, Math.sin(g.t * TAU + 1)) * 0.7 : 0), RL = { up: 5.6, low: 6, w0: 2.3, w1: 1.5, w2: 1.3, toe: 2 };
+    const thigh = () => { line(`M-.6 ${hipY + .6}L3.8 ${hipY + 5}L2.8-8.6L5.4-8.2`, OUT, 4.2); line(`M-.6 ${hipY + .6}L3.8 ${hipY + 5}L2.8-8.6`, NIGHT, 2.8); line('M2.8-8.6L5.4-8.2', NIGHT_DK, 2.6); dot(3.8, hipY + 5, 1.5, NIGHT_HI); };
+    thigh();
+    at(-0.4, hipY, (g.run ? 0.12 : 0) + v * 0.18, () => {
+      const hx = v > 0 ? lerp(-2, 7, v) : lerp(3.6, -3, -v), hy = v > 0 ? lerp(-15, -6, v) : lerp(-2.4, -14, -v);
+      arm(3.4, -7.8, 7.4, -2.6, 1, NIGHT_DK, NIGHT_DK, 1.7);
+      // peitoral negro
+      part('M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4.2-3 3.8-1.2L-3.6-1C-4-3-4.4-5.4-3.9-7.6Z', NIGHT, () => { ellipse(4.6, -4, 1.6, 5, NIGHT_DK); ellipse(-2, -7.4, 1.3, 1.9, NIGHT_HI); line('M1-9.6L1.4-1.4', NIGHT_HI, 0.6); });
+      line('M-3.6-1.4C-1.4-.7 1.8-.7 3.8-1.5', OUT, 2.6); line('M-3.6-1.4C-1.4-.7 1.8-.7 3.8-1.5', C, 1.7);
+      // elmo fechado com chifres e pluma do time
+      at(0.9, -13, v * -0.06, () => {
+        part('M-1.6-5C-3-10.4-8.6-11.8-12-8.2C-9-8.8-7.2-8-6.4-6.2C-8-6-9-5-9.4-3.4C-7-4.6-4.6-4.4-2.4-3Z', C, () => line('M-2.4-5.4C-5-9-8.6-9.6-11-8', tint(C, 1.4), 0.8), 0.9);
+        part('M-3.4-2.4C-3.2-5.4-1-6.6 1-6.4C3.2-6.2 4.4-4.6 4.4-2.4L4.6 2.6C3 3.8-1.4 4-3 2.8Z', NIGHT, () => { ellipse(-1.4, -3.6, 1, 2.4, NIGHT_HI); ellipse(4, 0, 1, 4, NIGHT_DK); });
+        line('M.4-1.4L4.4-1.2', OUT, 1.8); dot(2.6, -1.3, 0.55, '#ff8a4a'); if (near) for (const y of [1, 2.2]) dot(3, y, 0.35, '#000');
+        part('M-1.4-5.4C-3-7.4-3.2-9.6-2-11.4C-1.8-9.2-.6-7.8 1-6.4Z', '#e9e1cc', null, 0.8);
+        part('M2.4-5.8C4.6-6.6 6.2-8.4 6-11C7.6-8.8 7-5.8 4.2-4.2Z', '#e9e1cc', null, 0.8);
+      });
+      if (v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 22, -1.75, 0.5));
+      // escudo pontudo do time no braço de trás
+      at(-4.8, -4.6, -0.1, () => { const d = 'M-3.6-5L3.6-5L3.4 1C2.6 3.8 1 5.4 0 6.2C-1 5.4-2.6 3.8-3.4 1Z'; line(d, OUT, 2.4); line(d, STEEL_DK, 1.4); fill(d, C); clipped(d, () => { ellipse(-2, -2, 1.2, 3, tint(C, 1.28)); fill('M-4-1.6L4-1.6L4 .6L-4 .6Z', NIGHT_DK); }); });
+      // braço de perto e o mangual, sempre na frente
+      arm(-2.6, -7.6, hx, hy, 1, NIGHT, NIGHT_DK, 1.8);
+      part('M-5.6-6C-5.8-9.2-3.8-10.6-1.8-10.2C-.2-9.8.6-8.4.4-6.8C-1.6-5.6-3.8-5.6-5.6-6Z', NIGHT, () => ellipse(-3.2, -9, 1.6, .9, NIGHT_HI), 0.9);
+      part('M-4.6-9.4L-6.4-12.8L-2.8-10.2Z', STEEL, null, 0.7);
+      const ha = v > 0 ? lerp(-0.6, 1.5, v) : lerp(1.95, -0.9, -v), tx = hx + Math.sin(ha) * 6.4, ty = hy - Math.cos(ha) * 6.4;
+      const ca = v > 0 ? lerp(-1.5, 2.1, v) : v < 0 ? lerp(3.1, -1.9, -v) : 3.05 + (g.run ? Math.sin(g.t * TAU) * 0.3 : 0);
+      const bx = tx + Math.sin(ca) * 6.2, by = ty - Math.cos(ca) * 6.2;
+      at(hx, hy, ha, () => stick(0, 2.4, 0, -6.4, 1.4, WOOD_LT));
+      line(`M${tx} ${ty}L${bx} ${by}`, OUT, 1.9); line(`M${tx} ${ty}L${bx} ${by}`, STEEL_DK, 0.9); if (near) for (const k of [0.3, 0.6]) dot(lerp(tx, bx, k), lerp(ty, by, k), 0.6, EDGE);
+      for (let i = 0; i < 8; i++) { const a = i * TAU / 8, c = Math.cos(a), s = Math.sin(a); line(`M${bx + c * 1.8} ${by + s * 1.8}L${bx + c * 4} ${by + s * 4}`, OUT, 1.7); line(`M${bx + c * 1.8} ${by + s * 1.8}L${bx + c * 3.6} ${by + s * 3.6}`, STEEL, 0.7); }
+      dot(bx, by, 2.8, OUT); dot(bx, by, 2.2, '#8b939c'); dot(bx - 0.7, by - 0.7, 0.8, EDGE);
+      dot(hx, hy, 1.7, OUT); dot(hx, hy, 1.25, NIGHT);
+    });
+  });
+}
+export const MERCS = { axeman, slinger, paveser, greatsword, blackknight };
+export function drawMerc(u, sx, sy) { const z = cam.zoom; setNear(z >= 0.7); ctx.save(); ctx.translate(sx, sy); ctx.scale(z * (u.face < 0 ? -1 : 1), z); MERCS[u.type](u, TEAM_COLORS[u.team || 0]); ctx.restore(); }

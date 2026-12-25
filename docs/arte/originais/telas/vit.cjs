@@ -1,0 +1,21 @@
+const R='/home/user/coroa-de-pedra/';const {chromium}=require(R+'node_modules/@playwright/test');const fs=require('fs'),path=require('path');
+const [,,modo]=process.argv;const V={pc:{width:1280,height:1500},cel:{width:390,height:780}}[modo];
+const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
+(async()=>{const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'});
+const c=await b.newContext({viewport:V,hasTouch:modo!=='pc',isMobile:modo!=='pc',serviceWorkers:'block'});const p=await c.newPage();
+p.on('pageerror',e=>console.log('ERR',e.stack));
+await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.host!=='jogo.local'){if(/fonts\.(googleapis|gstatic)/.test(u.host))return r.continue().catch(()=>{});return r.fulfill({status:200,body:''});}const f=path.join(R,u.pathname==='/'?'index.html':u.pathname);fs.existsSync(f)?r.fulfill({contentType:T[path.extname(f)]||'text/plain',body:fs.readFileSync(f)}):r.fulfill({status:404,body:''})});
+await p.goto('http://jogo.local/');await p.waitForFunction(()=>window.game&&!document.getElementById('boot'));await p.waitForTimeout(400);
+const s=async n=>{await p.waitForTimeout(250);await p.screenshot({path:`/home/user/prev/v_${modo}_${n}.png`});};
+p.setDefaultTimeout(5000);await s('oferta');
+await p.evaluate(()=>window.game.startGame('tutorial'));await p.waitForTimeout(1200);await s('tutorial');
+await p.evaluate(async()=>{window.game.startGame('normal');const h=document.getElementById('hint');});
+await p.evaluate(()=>window.game.startGame('showcase'));await p.click('[data-sec=telas]');await s('novo');await p.click('[data-visual]');await s('velho');
+await p.click('#btnMenu');await s('pausavelha');
+const old=await p.evaluate(()=>document.getElementById('skin').disabled);await p.click('#toTitle');await p.waitForTimeout(400);console.log('antigo ligado',old,'ao sair',await p.evaluate(()=>document.getElementById('skin').disabled));
+await p.evaluate(async()=>{const u=await import('/js/ui.js');u.showIntro('spectate');});await s('spect');
+await p.evaluate(async()=>{const u=await import('/js/ui.js');u.showIntro('master');});await s('master');
+await p.evaluate(async()=>{const st=await import('/js/state.js');window.game.startGame('normal');window.game.app.paused=true;const u=await import('/js/ui.js');const d=await import('/js/dicas.js');st.G.time=20;d.resetHints&&d.resetHints();window.game.app.paused=false;d.hint('barracks');for(let i=0;i<20;i++)d.tickHints(.5*0+1);window.game.app.paused=true;st.G.age[0]=5;st.G.selection=[st.G.units.find(u=>u.team===0&&u.type==='villager')];u.refreshActions();u.updateUI();u.toast('Sua Base está sendo atacada',2);});await s('dica');
+if(modo==='cel'){const cdp=await c.newCDPSession(p);await cdp.send('Input.synthesizeScrollGesture',{x:250,y:740,xDistance:-300,yDistance:0,gestureSourceType:'touch'});console.log('rolou',await p.evaluate(()=>[document.getElementById('actions').scrollLeft,document.getElementById('actions').className]));await s('rolada');}
+await p.evaluate(async()=>{const u=await import('/js/ui.js');u.showEndScreen(true);});await s('fim');
+await b.close();})();

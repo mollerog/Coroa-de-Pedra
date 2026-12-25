@@ -1,0 +1,104 @@
+diff --git a/js/config.js b/js/config.js
+index a00dfd2..4f3d94b 100644
+--- a/js/config.js
++++ b/js/config.js
+@@ -197,6 +197,8 @@ export const UNITS = {
+   // Aguenta mais e bate menos que o Espadachim pelo mesmo custo: na guerra comum não compensa; perto de uma Capela com relíquia, defende melhor (RELICS.ward).
+   templar: { name: 'Templário', hp: 95, spd: 1.5, dmg: 6, rng: 1, cd: 1.2, cost: { food: 60, gold: 40 }, time: 16, age: 3,
+               melee: true, bonus: { guard: 7 }, strong: 'Escolta o Monge · forte contra os guardiões dos baús · fraco contra Lanceiro e Espadachim' },
++  // Guarda (Base, Era II): escolta aldeões. Ainda não é treinado em lugar nenhum: só desenho
++  warden:  { name: 'Guarda', hp: 70, spd: 1.55, dmg: 5, rng: 1, cd: 1.2, cost: { food: 50, wood: 40 }, time: 14, age: 2, melee: true, strong: 'Protege aldeões' },
+   // Besteiro (Campo de arqueiros, Era III): tiro pesado e lento, bom contra tudo que é montado.
+   crossbow: { name: 'Besteiro', hp: 45, spd: 1.35, dmg: 11, rng: 5, cd: 2.4, cost: { food: 35, wood: 45, gold: 25 }, time: 18, age: 3,
+               bonus: { cavalry: 8 }, strong: 'Tiro pesado contra cavalaria · lento · fraco de perto' },
+diff --git a/js/render/units-art.js b/js/render/units-art.js
+index 0631b05..e5519ae 100644
+--- a/js/render/units-art.js
++++ b/js/render/units-art.js
+@@ -217,6 +217,34 @@ function templarShield(color, era) {
+   dot(0.2, -2.6, 1.6, OUT); dot(0.2, -2.6, 1.15, rim);
+ }
+ 
++// ---------- Guarda (escolta dos aldeões): escudo de tábuas do tamanho do corpo, porrete e corneta ----------
++function doorShield(color, era) {
++  const d = 'M-5-7.4C-2.4-8.8 2.8-8.8 5.4-7.4L5.2 8C2.6 9.2-2.2 9.2-4.8 8Z', rim = era >= 5 ? GOLD : era >= 4 ? STEEL : era === 3 ? STEEL_DK : LEATHER;
++  line(d, OUT, 2.8); line(d, rim, 1.7); fill(d, WOOD_LT);
++  clipped(d, () => {
++    ellipse(5, 1, 1.9, 11, tint(WOOD_LT, 0.7)); if (near) line('M-2.4-9L-2.4 10M.3-9L.3 10M3-9L3 10', tint(WOOD_LT, 0.6), 0.6);
++    fill('M-6-4.6L6-4.6L6 4.4L-6 4.4Z', color); fill('M-6-4.6L-1.6-4.6L-3 4.4L-6 4.4Z', tint(color, 1.25)); fill('M4-4.6L6-4.6L6 4.4L4 4.4Z', tint(color, 0.7));
++    line('M-6-4.6L6-4.6M-6 4.4L6 4.4', '#ece2c8', 0.9);
++  });
++  if (near) for (const y of [-6.3, 6.3]) for (const x of [-3.2, 0.3, 3.6]) dot(x, y, 0.55, era >= 5 ? GOLD : era >= 3 ? EDGE : STEEL_DK);
++  // casinha: quem ele protege
++  line('M-2.8 .2L.3-2.8L3.4 .2M-1.8 0L-1.8 2.9L2.4 2.9L2.4 0', OUT, 2.1); line('M-2.8 .2L.3-2.8L3.4 .2M-1.8 0L-1.8 2.9L2.4 2.9L2.4 0', '#fff3d6', 1.1);
++}
++function club(era) {
++  if (era >= 4) {   // maça de ferro com abas
++    stick(0, 3.4, 0, -8.6, 1.1, WOOD); const m = era >= 5 ? GOLD : STEEL_DK;
++    part('M-1.4-8.4L-3.7-10.4L-3.7-13L-1.2-15.4L1.2-15.4L3.7-13L3.7-10.4L1.4-8.4Z', STEEL, () => { line('M0-15.4L0-8.4M-2-14.4L-2-9M2-14.4L2-9', STEEL_DK, 0.7); ellipse(-2.4, -12, 0.7, 1.8, EDGE); }); dot(0, -16, 1.2, OUT); dot(0, -16, 0.8, m); return;
++  }
++  part('M-.9 3.4L-1.2-4C-2.6-7.6-3-12-2-14.6C-.8-15.9 1.2-15.9 2.2-14.4C3-11.8 2.6-7.6 1.2-4L.9 3.4Z', WOOD_LT, () => ellipse(2, -10, 1.1, 6, tint(WOOD_LT, 0.68)));
++  if (era === 3) { line('M-2.4-7.8L2.4-7.8M-2.7-12.6L2.6-12.6', OUT, 2); line('M-2.4-7.8L2.4-7.8M-2.7-12.6L2.6-12.6', STEEL, 1.2); }
++  if (near) for (const [x, y] of [[-1.2, -13.8], [1, -11], [-1, -9.6]]) dot(x, y, 0.5, era === 3 ? EDGE : '#7a5630');
++}
++function horn(era) {   // corneta de alarme, pendurada nas costas
++  line('M-3.4-8.6L3.4-1.8', OUT, 1.6); line('M-3.4-8.6L3.4-1.8', LEATHER, 1);
++  part('M-2.6-2.4C-4.8-.8-7-1.4-8-3.8C-8.7-5.6-9.6-6.2-10.8-5.8C-10.6-2-8 2.2-4.8 1.8C-3.4 1.6-2.4 0-2-1.4Z', '#e9dcb8', () => ellipse(-5.6, 1.2, 3, 1, '#b9a67a'), 0.9);
++  line('M-10.7-6L-8.2-4.6', era >= 5 ? GOLD : STEEL_DK, 1.2);
++}
++
+ // ---------- escudos (origem = mão de longe) ----------
+ function shield(kind, color, era) {
+   if (kind === 'round') {
+@@ -268,6 +296,7 @@ export function blow(u) {
+ const pants = '#6b5641', BOOT = '#3d291b';
+ function kitOf(u, era) {
+   if (u.type === 'templar') return { armor: era >= 5 ? 'plate' : 'mail', hat: 'great', shield: 'cross', sleeve: era >= 5 ? STEEL : MAIL, templar: true };
++  if (u.type === 'warden') return { armor: ['padded', 'padded', 'padded', 'mail', 'mail'][era - 1], hat: era <= 2 ? 'hood' : 'kettle', shield: 'door', sleeve: era <= 3 ? '#cbb68c' : MAIL, warden: true };
+   if (u.type === 'soldier') return { armor: ['padded', 'padded', 'mail', 'plate', 'plate'][era - 1], hat: ['leather', 'leather', 'nasal', 'bascinet', 'bascinet'][era - 1], shield: tierOf(u) === 2 ? null : era <= 2 ? 'round' : era === 3 ? 'kite' : 'heater', sleeve: ['#cbb68c', '#cbb68c', MAIL, STEEL, STEEL][era - 1] };
+   if (u.type === 'champion') return { armor: 'plate', hat: 'crest', shield: 'heater', sleeve: STEEL, blade: 1.5, big: 1.22, gold: true };
+   if (u.type === 'swordsman') return { armor: era <= 3 ? 'mail' : 'plate', hat: era <= 3 ? 'coif' : 'helm', shield: era <= 3 ? 'round' : 'heater', sleeve: era <= 3 ? MAIL : STEEL };
+@@ -288,8 +317,9 @@ function drawInfantry(u, color, era) {
+     if (!two) arm(3.4, -7.8, sx - 1, sy, 1, tint(K.sleeve, 0.75), glove);
+     else if (!b.v) arm(3.4, -7.8, 4.4 + g.sw * 2, 0.2, 1, tint(K.sleeve, 0.75), glove);
+     if (K.templar) templarBody(color, era); else torso(K.armor, u.team, color, era);
++    if (K.warden) horn(era);
+     at(0.9, -13, b.v * -0.06, () => HATS[K.hat](color, era >= 5));
+-    if (!two) at(sx, sy, -0.04 + g.sw * 0.03, () => { const k = K.big || (!spearman && tier ? 1.15 : 1); ctx.scale(k, k); if (K.templar) templarShield(color, era); else shield(K.shield, color, era); });
++    if (!two) at(sx, sy, -0.04 + g.sw * 0.03, () => { const k = K.big || (!spearman && tier ? 1.15 : 1); ctx.scale(k, k); if (K.templar) templarShield(color, era); else if (K.warden) at(0.7, 2.1, 0, () => { ctx.scale(0.92, 0.92); doorShield(color, era); }); else shield(K.shield, color, era); });
+     if (spearman) {
+       const hit = b.v !== 0, reach = Math.max(0, b.v), back = Math.max(0, -b.v);
+       const hx = hit ? 1 + reach * 5.4 - back * 5 : -5.2 + g.sw * 0.5, hy = hit ? -5.6 : -3.2, ang = hit ? 1.5 : 0.03 + g.sw * 0.02;
+@@ -301,8 +331,12 @@ function drawInfantry(u, color, era) {
+       const ang = b.v > 0 ? lerp(-0.5, 1.75, b.v) : lerp(-0.22, -0.95, -b.v) + g.sw * 0.06;
+       const hx = b.v > 0 ? lerp(-3.4, 4.6, b.v) : lerp(-5, -4.6, -b.v) + g.sw * 0.6, hy = b.v > 0 ? lerp(-13, -6.6, b.v) : lerp(-3, -12.4, -b.v);
+       if (b.v > 0) at(-0.6, -7.4, 0, () => slash(b.p, K.blade ? 26 : 20, -1.75, 0.2));
+-      at(hx, hy, ang, () => sword(K.blade || (tier ? 1.22 : 1), era >= 5));
+-      arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove);
++      if (K.warden) {   // porrete é grosso: passa na frente do braço, e só a mão fecha por cima do cabo
++        arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove); at(hx, hy, ang, () => club(era)); dot(hx, hy, 1.95, OUT); dot(hx, hy, 1.4, glove);
++      } else {
++        at(hx, hy, ang, () => sword(K.blade || (tier ? 1.22 : 1), era >= 5));
++        arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove);
++      }
+     }
+     if (plate) pauldron(era);
+   });
+@@ -875,7 +909,7 @@ export function drawPenned(type, team, i, sx, sy) {
+   ctx.restore(); G.time = now;
+ }
+ 
+-export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, archer: drawBowman, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
++export const FIGURES = { villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider,
+   champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
+   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
+ 
+@@ -937,7 +971,7 @@ function boxOf(f) {
+   if (f.relic) return [24, 48, 30, 6];
+   if (f.type === 'healer' || f.type === 'priest') return [17, 54, 17, 6];
+   if (f.type === 'templar') return hit ? [28, 44, 28, 6] : [18, 38, 16, 6];
+-  if (f.type === 'swordsman') return hit ? [28, 44, 28, 6] : [15, 36, 15, 6];
++  if (f.type === 'swordsman' || f.type === 'warden') return hit ? [28, 44, 28, 6] : [15, 36, 15, 6];
+   if (f.type === 'archer') return [15, 36, 24, 6];
+   return f.working || hit ? [18, 38, 32, 6] : [16, 34, 15, 6];
+ }

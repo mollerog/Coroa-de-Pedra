@@ -1,0 +1,6 @@
+require('./base.cjs')(async(size)=>{const I=m=>import('/js/'+m);const [st,re,mp,gr,fog,cf]=await Promise.all(['state.js','render/renderer.js','map.js','render/ground.js','fog.js','config.js'].map(I));const {cam,app}=st,raf=()=>new Promise(r=>requestAnimationFrame(r)),o={};
+window.game.startGame('normal');app.running=false;cf.setMapSize(size);let seed=10;for(;seed<60&&!(mp.generateMap(seed,'normal',true,'hills')&&st.G.rel.some(v=>v>=9));seed++);const G=st.G;fog.initFog(false);gr.buildGround();const N=size;
+for(const old of [1,0]){G.oldRelief=old?new Set(G.rel.map((v,i)=>i)):null;gr.buildGround();cam.zoom=1;cam.x=0;cam.y=N*16;let t=performance.now();re.render();const first=performance.now()-t;for(let k=0;k<40;k++){re.render();await raf();}
+let s=[];for(let k=0;k<60;k++){t=performance.now();re.render();s.push(performance.now()-t);await raf();}s.sort((a,b)=>a-b);const par=s[30];s=[];for(let k=0;k<150;k++){cam.x+=12;cam.y+=(k%100<50?6:-6);t=performance.now();re.render();s.push(performance.now()-t);await raf();}s.sort((a,b)=>a-b);
+o[size+(old?' antigo':' novo')]=JSON.stringify({primeiro:first|0,parado:+par.toFixed(1),andandoMed:+s[75].toFixed(1),andandoMax:s.slice(-5).map(v=>v|0)});}
+return o;},+process.argv[2],{width:900,height:800});

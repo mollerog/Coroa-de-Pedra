@@ -1,0 +1,22 @@
+// uso: node gerar.cjs <pc|cel>
+const R='/home/user/coroa-de-pedra/';const {chromium}=require(R+'node_modules/@playwright/test');const fs=require('fs'),path=require('path');
+const modo=process.argv[2];const V={pc:{width:1280,height:800},cel:{width:390,height:780}}[modo];
+const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
+(async()=>{const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'});
+const c=await b.newContext({viewport:V,hasTouch:modo!=='pc',isMobile:modo!=='pc',deviceScaleFactor:modo==='pc'?1:2,serviceWorkers:'block'});const p=await c.newPage();
+p.on('pageerror',e=>console.log('ERR',e.stack));
+await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.host!=='jogo.local')return /fonts\.(googleapis|gstatic)/.test(u.host)?r.continue().catch(()=>{}):r.fulfill({status:200,body:''});const f=path.join(R,u.pathname==='/'?'index.html':u.pathname);fs.existsSync(f)?r.fulfill({contentType:T[path.extname(f)]||'text/plain',body:fs.readFileSync(f)}):r.fulfill({status:404,body:''})});
+await p.addInitScript(()=>{localStorage.setItem('cp_tut',JSON.stringify({v:1,main:'declined',hints:{},hintsOn:false}));localStorage.setItem('cp_relics','0');});
+await p.goto('http://jogo.local/');await p.waitForFunction(()=>window.game&&!document.getElementById('boot'));
+const s=async n=>{await p.waitForTimeout(350);await p.screenshot({path:`/mnt/project-files/fuga/${modo}-${n}.png`});};
+await p.evaluate(async()=>{window.game.app.mapCode='5';window.game.startGame('debug');const [st,en,ui,un,cb]=await Promise.all(['state','entities','ui','units','combat'].map(m=>import(`/js/${m}.js`)));const G=st.G;Object.assign(window,{st,en,ui,un,cb});
+G.age[0]=3;G.fog.seen.fill(1);G.ai.thinkTimer=1e9;G.units.slice().forEach(en.kill);G.fauna=[];G.effects=[];const B=window.B=G.buildings.find(b=>b.type==='keep');
+const far=r=>Math.hypot(r.x-B.x,r.y-B.y),T=G.resources.filter(r=>r.type==='tree'&&far(r)>9&&far(r)<16).sort((a,b)=>far(a)-far(b))[0];window.T=T;
+const o=[];for(let r=1;r<5&&o.length<5;r++)for(let x=T.x-r;x<=T.x+r;x++)for(let y=T.y-r;y<=T.y+r;y++)if(o.length<5&&!G.blocked[y*48+x]&&far({x,y})<far(T)&&!o.some(q=>q[0]===x&&q[1]===y))o.push([x,y]);
+window.V=o.map(([x,y])=>{const u=en.addUnit('villager',x,y,0);un.startGather(u,T);return u;});
+const s=c=>{G.seen={};G.effects=G.effects||[];};const cx=(B.x+T.x+1)/2,cy=(B.y+T.y+1)/2;st.cam.x=(cx-cy)*32;st.cam.y=(cx+cy)*16;st.cam.zoom=1.15;window.game.app.paused=true;
+for(let i=0;i<50;i++)window.game.updateGame(.1);
+window.S=[0,1,2].map(i=>{const u=en.addUnit('soldier',Math.min(46,T.x+Math.sign(T.x-B.x)*1+(i%2)),Math.min(46,T.y+Math.sign(T.y-B.y)*1+(i>>1)),1);u.hp=u.maxHp=140;u.x=V[0].x+Math.sign(T.x-B.x)*(.9+i*.3);u.y=V[0].y+.5-i*.6;return u;});V.forEach(v=>v.maxHp=v.hp=60);cb.engage(S[0],V[0]);});
+const roda=n=>p.evaluate(n=>{for(let i=0;i<n*10;i++)window.game.updateGame(.1);st.G.selection=[V.find(v=>!v.dead)];ui.refreshActions();ui.updateUI();return V.map(v=>v.state+(v.dead?'X':''))+' | '+S.map(u=>u.state+(u.dead?'X':''));},n);
+console.log(await roda(.6));await s('1-golpe');console.log(await roda(3));await s('2-fuga');await p.evaluate(()=>S.forEach(u=>u.dead||en.kill(u)));console.log(await roda(9));await s('3-volta');
+await b.close();})();

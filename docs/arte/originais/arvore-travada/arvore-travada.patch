@@ -1,0 +1,227 @@
+From 4e088f10e6c43d28f580bc0b121863035a32e55f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 02:57:56 +0000
+Subject: [PATCH] =?UTF-8?q?Fim=20da=20travadinha=20quando=20a=20=C3=A1rvor?=
+ =?UTF-8?q?e=20cai=20(remendo=20no=20ch=C3=A3o=20e=20no=20minimapa)=20e=20?=
+ =?UTF-8?q?Debug=20mestre:=20popula=C3=A7=C3=A3o=20sem=20casas?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MFs1AeZ7PYX9akuSAAsDgN
+---
+ CONTEXTO.md          |  3 ++-
+ js/buildings.js      |  4 ++--
+ js/config.js         |  1 +
+ js/entities.js       |  4 ++--
+ js/render/ground.js  | 52 ++++++++++++++++++++++++++++++++++----------
+ js/render/minimap.js | 27 +++++++++++++++--------
+ 6 files changed, 66 insertions(+), 25 deletions(-)
+
+diff --git a/CONTEXTO.md b/CONTEXTO.md
+index 17c9552..0d6b958 100644
+--- a/CONTEXTO.md
++++ b/CONTEXTO.md
+@@ -86,7 +86,8 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
+ - **Unidades (5A):** a era vem de `u.era` ou `G.age[time]`. A túnica fica na cor do time, e as mangas também a partir da Era III. A ferramenta segue `u.state`/`u.gatherType`. Nada de cor ou estado derivado guardado na unidade (o save copia todos os campos).
+ - **Derrubar prédio pronto (v0.34.0):** `demolish` em `ui.js`. Todo prédio menos a Base (`DEF.base`; perder a Base é derrota). Devolve `DEMOLISH.refund` (50%) do custo × vida; bloqueado `DEMOLISH.calm` s após levar dano (`lastHit`); 2 toques (ou Delete 2×) em até `DEMOLISH.confirm` s, muralha/portão num toque. Fila, pesquisa do Ferreiro e do Depósito voltam 100% antes. Casa: o teto cai na hora, ninguém morre.
+ - **Debug Infinity:** recursos infinitos e tudo acelerado, só para o jogador.
+-- **Debug mestre (`master`):** IA como no Difícil; o jogador marca trapaças (`CHEATS` em `config.js`) num painel ao começar. Ficam em `G.ai.cheats` (vão no save) e só valem por `cheat(k)` (`state.js`), que exige a partida `master` e o time 0. Imediato = `turbo(team, 'train'|'build'|'research')` devolve 1e9. Última escolha em `prefs.cheats`.
++- **Debug mestre (`master`):** IA como no Difícil; o jogador marca trapaças (`CHEATS` em `config.js`) num painel ao começar. Ficam em `G.ai.cheats` (vão no save) e só valem por `cheat(k)` (`state.js`), que exige a partida `master` e o time 0. Imediato = `turbo(team, 'train'|'build'|'research')` devolve 1e9. Última escolha em `prefs.cheats`. A opção `pop` dispensa casas, mas mantém o teto do mapa (`MAX_POP`).
++- **Chão em blocos:** quando algo parado some/aparece (árvore cai, prédio novo), `updateCasters` marca só um remendo (`e.patch`) e `patchChunk` repinta aquele retângulo; refazer o bloco inteiro dava travadinha a cada árvore. `drawDetails` só varre as casas perto do retângulo. O minimapa repinta só as casas do recurso que acabou (`redrawMinimapTiles`).
+ - **Ondas (v0.25.1):** `waveCap` (só no Fácil) limita toda onda a mínimo + 1, até 6; Fácil com `attackGap` 270 s (ondas ~8:00, ~12:30, ~17:00). Atacante travado `RAID_STUCK` s recebe nova ordem e, se travar de novo, volta para casa. O banner mostra o cronômetro da próxima onda (`nextWaveIn`, é o mínimo) nos últimos 3 min.
+ - **Avisos (v0.25.1):** fila curta, tempo contado pelo laço (`tickToasts`), prio 2 = urgente em vermelho; `resetToasts` ao iniciar/continuar.
+ - **Câmera (v0.26.1):** `clampCamera` = centro dentro do losango + tela dentro do retângulo do losango (dá para chegar às 4 pontas; a v0.25.1 cortava o topo e a base em tela larga); zoom mínimo = o mapa ocupar a tela; roda em passos de 12% (no máximo 1 a cada 70 ms).
+diff --git a/js/buildings.js b/js/buildings.js
+index 1e7bd3d..f7484cc 100644
+--- a/js/buildings.js
++++ b/js/buildings.js
+@@ -2,7 +2,7 @@
+ // CONSTRUÇÕES: produção de unidades, população e posicionamento
+ // =====================================================================
+ import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, MARKET, RESOURCE_NAMES, TECH_B, HP_TECH } from './config.js';
+-import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt, cityOn, turbo } from './state.js';
++import { G, tileIndex, inBounds, canAfford, pay, resourcesOf, mineAt, cityOn, turbo, cheat } from './state.js';
+ import { addBuilding, addUnit, kill } from './entities.js';
+ import { updateBuildingDefense } from './combat.js';
+ import { startBuild, startGather, busyBuilding, queueBuild } from './units.js';
+@@ -12,7 +12,7 @@ import { toast, refreshActions, missingText } from './ui.js';
+ import { redrawMinimapBase } from './render/minimap.js';
+ 
+ export const popUsed = (team = 0) => G.units.filter(u => u.team === team).length;
+-export const popCap = (team = 0) => Math.min(MAX_POP,
++export const popCap = (team = 0) => team === 0 && cheat('pop') ? MAX_POP : Math.min(MAX_POP,
+   G.buildings.reduce((sum, b) => sum + (b.team === team && b.progress >= 1 ? DEF[b.type].pop || 0 : 0), 0));
+ 
+ // Uma casa livre ao redor da construção (para nascer unidade)
+diff --git a/js/config.js b/js/config.js
+index 5eccbd7..22449d1 100644
+--- a/js/config.js
++++ b/js/config.js
+@@ -89,6 +89,7 @@ export const CHEATS = [
+   ['gold', 'Jazidas de ouro acabam no primeiro golpe (a mina profunda continua sem fim)'],
+   ['farm', 'Fazendas acabam na hora'],
+   ['noAttack', 'Inimigo não ataca'],
++  ['pop', 'População sem precisar de casas (vale o teto do mapa: 70, 120 ou 200)'],
+ ];
+ 
+ // ---------------------------------------------------------------------
+diff --git a/js/entities.js b/js/entities.js
+index cf3ef64..ef65c31 100644
+--- a/js/entities.js
++++ b/js/entities.js
+@@ -5,7 +5,7 @@
+ // =====================================================================
+ import { DEF, RESOURCES, PLOW_FOOD, HP_TECH } from './config.js';
+ import { G, tileIndex, cityOn } from './state.js';
+-import { redrawMinimapBase } from './render/minimap.js';
++import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
+ import { showEndScreen, toast } from './ui.js';
+ 
+ // Marca (ou desmarca, com value = null) as casas ocupadas por e.
+@@ -85,5 +85,5 @@ export function removeResource(r) {
+   G.resources = G.resources.filter(o => o !== r);
+   markTiles(r, null);
+   G.selection = G.selection.filter(o => o !== r);
+-  redrawMinimapBase();
++  redrawMinimapTiles(r);
+ }
+diff --git a/js/render/ground.js b/js/render/ground.js
+index a16bb77..0c9c055 100644
+--- a/js/render/ground.js
++++ b/js/render/ground.js
+@@ -259,7 +259,11 @@ function drawDetails(g, rect, z) {
+   const P = { tuftD: new Path2D(), tuftL: new Path2D(), sand: new Path2D(), wave: new Path2D(), stick: new Path2D() };
+   const dots = [];   // [x, y, r, cor]
+   const shrubs = [], ferns = [], rocks = [];
+-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
++  // casas cujo centro pode cair no retângulo (+ folga): a = x − y, b = x + y
++  const a0 = (rect[0] - 40 - OX) / HW, a1 = (rect[2] + 40 - OX) / HW, b0 = (rect[1] - 30) / HH, b1 = (rect[3] + 30) / HH;
++  const x0 = Math.max(0, Math.floor((a0 + b0) / 2 - 1)), x1 = Math.min(N - 1, Math.ceil((a1 + b1) / 2)),
++    y0 = Math.max(0, Math.floor((b0 - a1) / 2 - 1)), y1 = Math.min(N - 1, Math.ceil((b1 - a0) / 2));
++  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+     const [cx, cy] = toG(x + 0.5, y + 0.5);
+     if (cx < rect[0] - 40 || cx > rect[2] + 40 || cy < rect[1] - 30 || cy > rect[3] + 30) continue;
+     const t = G.tile[tileIndex(x, y)], r = rng(SEED * 31 + x * 7919 + y * 104729);
+@@ -374,22 +378,46 @@ function buildChunk(i, j, k, old) {
+   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+   const g = canvas.getContext('2d');
+   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
++  const M = MARGIN / s;
++  paintGround(g, s, U0, V0, [R[0] - M, R[1] - M, R[2] + M, R[3] + M], z);
++  if (old) chunkPx -= old.px;
++  const e = { canvas, zoom: z, dpr: view.dpr, U0, V0, w, h, used: frame, px: cw * ch, dirty: false };
++  chunks.set(k, e); chunkPx += e.px;
++  return e;
++}
++
++// Pinta o chão (campo, detalhes, tocos, sombras assadas) dentro do retângulo RM (coordenadas do chão)
++function paintGround(g, s, U0, V0, RM, z) {
+   g.setTransform(s, 0, 0, s, MARGIN - U0, MARGIN - V0);
+   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+   // recorte no losango do mapa: borda lisa (o campo passa um pouco dela)
+   g.beginPath(); g.moveTo(OX, 0); g.lineTo(GW, GH / 2); g.lineTo(OX, GH); g.lineTo(0, GH / 2); g.closePath(); g.clip();
+   const pad = 2 + Math.ceil(MARGIN / s * RES);
+-  const sx = Math.max(0, R[0] * RES - pad), sy = Math.max(0, R[1] * RES - pad);
+-  const sw = Math.min(field.width - sx, (R[2] - R[0]) * RES + 2 * pad), sh = Math.min(field.height - sy, (R[3] - R[1]) * RES + 2 * pad);
+-  g.drawImage(field, sx, sy, sw, sh, sx / RES, sy / RES, sw / RES, sh / RES);
+-  const M = MARGIN / s, RM = [R[0] - M, R[1] - M, R[2] + M, R[3] + M];
++  const sx = Math.max(0, Math.floor(RM[0] * RES) - pad), sy = Math.max(0, Math.floor(RM[1] * RES) - pad);
++  const sw = Math.min(field.width - sx, Math.ceil((RM[2] - RM[0]) * RES) + 2 * pad), sh = Math.min(field.height - sy, Math.ceil((RM[3] - RM[1]) * RES) + 2 * pad);
++  if (sw > 0 && sh > 0) g.drawImage(field, sx, sy, sw, sh, sx / RES, sy / RES, sw / RES, sh / RES);
+   if (style.detail) drawDetails(g, RM, z);
+   drawStumps(g, RM);
+   if (style.shadows) bakeShadows(g, OX, casters.values(), RM);
+-  if (old) chunkPx -= old.px;
+-  const e = { canvas, zoom: z, dpr: view.dpr, U0, V0, w, h, used: frame, px: cw * ch, dirty: false };
+-  chunks.set(k, e); chunkPx += e.px;
+-  return e;
++}
++
++// Remendo: refaz só o pedaço do bloco que mudou (árvore caiu, prédio novo).
++// Refazer o bloco inteiro a cada árvore derrubada dava uma travadinha.
++function patchChunk(e, rects) {
++  const s = e.zoom * e.dpr, g = e.canvas.getContext('2d');
++  let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
++  for (const r of rects) { u0 = Math.min(u0, r[0]); v0 = Math.min(v0, r[1]); u1 = Math.max(u1, r[2]); v1 = Math.max(v1, r[3]); }
++  // em pixel do bloco, inteiro, com 2 px de folga e dentro dele
++  const px0 = Math.max(0, Math.floor(u0 * s) - e.U0 + MARGIN - 2), py0 = Math.max(0, Math.floor(v0 * s) - e.V0 + MARGIN - 2);
++  const px1 = Math.min(e.canvas.width, Math.ceil(u1 * s) - e.U0 + MARGIN + 2), py1 = Math.min(e.canvas.height, Math.ceil(v1 * s) - e.V0 + MARGIN + 2);
++  if (px1 <= px0 || py1 <= py0) return;
++  g.save();
++  g.setTransform(1, 0, 0, 1, 0, 0);
++  g.beginPath(); g.rect(px0, py0, px1 - px0, py1 - py0); g.clip();
++  g.clearRect(px0, py0, px1 - px0, py1 - py0);
++  const k = 1 / s, RM = [(px0 - MARGIN + e.U0) * k, (py0 - MARGIN + e.V0) * k, (px1 - MARGIN + e.U0) * k, (py1 - MARGIN + e.V0) * k];
++  paintGround(g, s, e.U0, e.V0, RM, e.zoom);
++  g.restore();
+ }
+ 
+ function evictChunks() {
+@@ -417,7 +445,8 @@ function updateCasters() {
+   if (first) return;
+   for (const [k, e] of chunks) {
+     const [i, j] = k.split(',').map(Number), R = chunkRect(i, j);
+-    if (touched.some(t => t[2] >= R[0] && t[0] <= R[2] && t[3] >= R[1] && t[1] <= R[3])) e.dirty = true;
++    const hit = touched.filter(t => t[2] >= R[0] && t[0] <= R[2] && t[3] >= R[1] && t[1] <= R[3]);
++    if (hit.length) (e.patch ||= []).push(...hit);
+   }
+ }
+ 
+@@ -442,7 +471,8 @@ export function drawGround() {
+     const k = i + ',' + j;
+     let e = chunks.get(k);
+     const ok = e && e.zoom === z && e.dpr === dpr;
+-    if ((!ok || e.dirty) && !settling && spent < REBUILD_MS) {
++    if (ok && e.patch && !e.dirty) { patchChunk(e, e.patch); e.patch = null; }
++    else if ((!ok || e.dirty || e.patch) && !settling && spent < REBUILD_MS) {
+       const t0 = performance.now();
+       e = buildChunk(i, j, k, e);
+       spent += performance.now() - t0;
+diff --git a/js/render/minimap.js b/js/render/minimap.js
+index 159ac2a..c3d9691 100644
+--- a/js/render/minimap.js
++++ b/js/render/minimap.js
+@@ -26,20 +26,29 @@ function fromMini(px, py) {
+   return [(a + b) / 2, (b - a) / 2];
+ }
+ 
++function paintTile(g, x, y) {
++  const i = tileIndex(x, y), o = G.objectAt[i];
++  if (fogOn() && !G.fog.seen[i]) return;   // nunca visto: fica preto
++  g.fillStyle = o && o.kind === 'r' ? RESOURCE_COLORS[o.type] : tileColor(i);
++  const a = toMini(x, y), b = toMini(x + 1, y), c = toMini(x + 1, y + 1), d = toMini(x, y + 1);
++  g.beginPath();
++  g.moveTo(a[0], a[1] - 0.3); g.lineTo(b[0] + 0.3, b[1]); g.lineTo(c[0], c[1] + 0.3); g.lineTo(d[0] - 0.3, d[1]);
++  g.fill();
++}
++
+ export function redrawMinimapBase() {
+   if (!G) return;
+   if (!base) { base = document.createElement('canvas'); base.width = minimap.width; base.height = minimap.height; }
+   const g = base.getContext('2d');
+   g.clearRect(0, 0, base.width, base.height);
+-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+-    const i = tileIndex(x, y), o = G.objectAt[i];
+-    if (fogOn() && !G.fog.seen[i]) continue;   // nunca visto: fica preto
+-    g.fillStyle = o && o.kind === 'r' ? RESOURCE_COLORS[o.type] : tileColor(i);
+-    const a = toMini(x, y), b = toMini(x + 1, y), c = toMini(x + 1, y + 1), d = toMini(x, y + 1);
+-    g.beginPath();
+-    g.moveTo(a[0], a[1] - 0.3); g.lineTo(b[0] + 0.3, b[1]); g.lineTo(c[0], c[1] + 0.3); g.lineTo(d[0] - 0.3, d[1]);
+-    g.fill();
+-  }
++  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) paintTile(g, x, y);
++}
++
++// Só as casas de um objeto (recurso que acabou): repintar o mapa todo a cada árvore pesava
++export function redrawMinimapTiles(e) {
++  if (!G || !base) return redrawMinimapBase();
++  const g = base.getContext('2d');
++  for (let y = e.y; y < e.y + (e.size || 1); y++) for (let x = e.x; x < e.x + (e.size || 1); x++) paintTile(g, x, y);
+ }
+ 
+ export function drawMinimap() {
+-- 
+2.43.0
+
