@@ -186,4 +186,6 @@ function quarry(k, era) {
   const hang = P(-0.24, 0.26, 26); rope([g[0], g[1] + 2], hang); for (const u of [-0.12, 0.12]) rope(hang, P(-0.24 + u, 0.26, 20));
   block(-0.38, 0.16, 0.28, 0.2, 13, 7);
   ball(m(top + 2), 2, era === 5 ? GOLD : '#c6ccd3');
+  // O mastro do guindaste leva a bandeirinha do time (Era IV: o estandarte da casa do guincho quase não se lê; o ícone do menu fica como estava)
+  if (era === 4 && !k.b.icon) pennant(m(top + 3), 13, 15, k.team, k.dark, false, k.clock);
 }
