@@ -293,6 +293,8 @@ function wisdom(o) {
   // centradas no trecho de parede que se vê entre as torres (a da frente cobre mais que a do lado)
   for (const [M, list] of [[Rr, [-33.5, -7.5, 18.5, 44.5]], [L, [-46, 39]]]) for (const d of list) shelves(M, m + d, 8.4, 8, 35, F);
   for (const d of [-20.5, 5.5, 31.5]) pilaster(Rr, m + d); for (const d of [-27.6, 27.6]) pilaster(L, m + d);
+  // estandartes do time nas três pilastras da parede do lado (na da frente o pórtico tamparia o par)
+  for (const d of [-20.5, 5.5, 31.5]) cloth(Rr, m + d, h - 9, 9, 26, team, dark, true);
   body(-w - 0.05, w + 0.05, -w - 0.05, w + 0.05, h, h + 3, F, () => {}, 0); top(0, 0, w + 0.05, h + 3, tone(S, 1.1)); const z = h + 3;
   // terraço com balaustrada; a torre sobe em três andares redondos de arcos
   const rail = (side, at) => { const Q = (a, y) => side === 'L' ? P(a, at, y) : P(at, a, y); for (let a = -w + 0.21; a < w - 0.1; a += 0.17) beam([Q(a, z), Q(a, z + 6)], 1.7, tone(S, side === 'L' ? 1.16 : 1)); beam([Q(-w + 0.1, z + 7), Q(w - 0.1, z + 7)], 2.4, F); };
