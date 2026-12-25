@@ -191,7 +191,7 @@ function town({ b, team, dark, clock, slits }) {
   }
   const step = (s, y) => FL(s, y + 3 * rise); step.side = 'L'; step.len = FL.len;
   gateAt(step, m, 12, 12.8, { stone: S, wood: '#7d4a2a', trim: team });
-  gableRoof({ axis: 'y', a0: y1 + ov, a1: y1 + ov + 0.1, b0: -0.25, b1: 0.49, h: 35, H: 7, over: 0.06, sag: 0, up: 0, into: () => y1 + ov, both: true, c: team, thick: 2.2, board: tone(team, 0.92), kind: { size: 5, row: 4 }, gable: { c: PLASTER, paint: G => { const p = G(0, 37); oval(p[0], p[1], 1.9, 2, GOLD, 1.1); } } });
+  gableRoof({ axis: 'y', a0: y1 + ov, a1: y1 + ov + 0.1, b0: -0.25, b1: 0.49, h: 35, H: 7, over: 0.06, sag: 0, up: 0, into: () => y1 + ov, both: true, c: b.icon ? team : TILE, thick: 2.2, board: b.icon ? tone(team, 0.92) : BEAM, kind: { size: 5, row: 4 }, gable: { c: PLASTER, paint: G => { const p = G(0, 37); oval(p[0], p[1], 1.9, 2, GOLD, 1.1); } } });
   if (slits) { for (const s of [m - 29.5, m + 29.5]) slit(FL, s, 8, 9); slit(FR, 22, 8, 9); slit(FR, 40, 8, 9); slit(T, T.at('L'), 24); slit(T, T.at('R'), 24); }
   ivy(FL, 0.5, 0, 22, 6);
   // vida na praça: poço, barris, moita e lampião
