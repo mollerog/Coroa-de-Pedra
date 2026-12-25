@@ -163,9 +163,14 @@ function gateWall({ to, F, t, W, S, x, g, q, gh, th, hw, H, trim, paint, start, 
   const M = seg(A, B, gh, B + d - side - 0.03, { step: 0.24, mh: 5, paint: paint && (m => pen([m(0, gh - 4), m(m.len, gh - 4)], GOLD, 1.4)) });
   gateAt(M, (q + 2 * g + d - side) / 2 * EDGE_PX, hw, H, { stone: S, grille: true, trim }); lathed(B);
   seg(B, to, W, to);
-  if (skirt) {   // rampa do pano depois do portão: cortada na linha em que encontra o pé redondo da torrinha
-    const curve = Array.from({ length: 9 }, (_, i) => { const y = i / 8 * foot, z = skirt.out * (1 - i / 8); return P(B + Math.sqrt(fl(y) ** 2 - (d + z) ** 2), F + z, y); }), low = curve[0], high = curve[8], far = P(to + 0.3, F, 0);
-    ctx.save(); trace([...curve, [high[0], high[1] - 8], [far[0], high[1] - 60], [far[0], far[1] + 30], [low[0], low[1] + 30]]); ctx.clip(); skirt.right(B); ctx.restore(); pen(curve, OUT, 1.1);
+  if (skirt) {   // rampa do pano depois do portão: passa por trás do pé da torrinha, como do outro lado. O pano cobre
+    // o fuste deste lado, então o pé é redesenhado até `lado`, o espelho da beirada que aparece no outro
+    const junta = Array.from({ length: 9 }, (_, i) => P(B + Math.sqrt(fl(i / 8 * foot) ** 2 - d * d), F, i / 8 * foot)), low = junta[0], high = junta[8], far = P(to + 0.3, F, 0), dir = Math.sign(far[0] - low[0]);
+    ctx.save(); trace([...junta, [high[0], high[1] - 8], [far[0], high[1] - 60], [far[0], far[1] + 30], [low[0], low[1] + 30]]); ctx.clip(); skirt.right(B); ctx.restore();
+    const [cx, cy] = P(B, F - d), lado = Array.from({ length: 9 }, (_, i) => { const h = i / 8 * foot, r = fl(h) * RX, x = high[0] + dir * (fl(h) - fl(foot)) * RX; return [x, cy - h + Math.sqrt(Math.max(0, r * r - (x - cx) ** 2)) / 2]; }), pe = lado[0], alto = lado[8];
+    const dentro = junta.map(p => [p[0] - dir * 2, p[1]]), topo = alto[1] - 2;
+    ctx.save(); trace([...dentro, [dentro[8][0], topo], [alto[0], topo], ...[...lado].reverse(), [pe[0], pe[1] + 8], [dentro[0][0], pe[1] + 8]]); ctx.clip(); lathed(B); ctx.restore();
+    pen(lado, OUT, 1.5);
   }
 }
 function citadel(o, era, masonry) {
