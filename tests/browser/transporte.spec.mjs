@@ -103,6 +103,7 @@ test('IA nas Ilhas: faz Doca e Transporte, embarca, desembarca na ilha do jogado
 
 test('IA nas Ilhas: ocupa uma ilha sem dono, faz Depósito, coleta e volta quando o ouro acaba', async ({ jogo }) => {
   test.setTimeout(120000);
+  await jogo.evaluate(() => window.__resemear());
   await comecar(jogo, { nivel: 'hard', semente: 'P-J-I-2' });
   const r = await jogo.evaluate(async () => {
     const G = window.game.G, N = G.map.size, [F, S] = await Promise.all(['pathfinding', 'state'].map(m => import(`/js/${m}.js`)));
