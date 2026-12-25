@@ -28,6 +28,7 @@ const ARQUIVOS = [
   'js/config.js',
   'js/dicas.js',
   'js/enemy.js',
+  'js/trilhas.js',
   'js/entities.js',
   'js/explorar.js',
   'js/fog.js',

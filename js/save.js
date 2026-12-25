@@ -49,6 +49,7 @@ export function saveGame() {
     faunaOn: G.faunaOn, faunaAgg: G.faunaAgg, faunaWant: G.faunaWant, faunaNear: G.faunaNear, faunaFlock: G.faunaFlock, faunaBeasts: G.faunaBeasts,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
     tile: Array.from(G.tile), lane: G.lane ? Array.from(G.lane).join('') : undefined, rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
+    trails: G.trails,
     fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join(''), mem: packMemory() } : null,
     aiSeen: G.aiSeen ? Array.from(G.aiSeen).join('') : null,
     units: G.units.map(packEntity), fauna: (G.fauna || []).map(packEntity), guards: (G.guards || []).map(packEntity), relics: G.relics || undefined, villages: G.villages?.length ? G.villages : undefined, buildings: G.buildings.map(packEntity), resources: G.resources.map(packResource),
@@ -83,7 +84,7 @@ export function loadGame() {
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, fauna: d.fauna || [], guards: d.guards || [], relics: d.relics || null, villages: d.villages || [], faunaOn: d.faunaOn, faunaAgg: d.faunaAgg, faunaWant: d.faunaWant, faunaNear: d.faunaNear, faunaFlock: d.faunaFlock, faunaBeasts: d.faunaBeasts, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
     over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, map: d.map || null,
-    groups: {}, fishOn: !!d.fishOn, bell: d.bell || null,
+    trails: d.trails, groups: {}, fishOn: !!d.fishOn, bell: d.bell || null,
   };
   // água bloqueia; construções (menos fazenda) e recursos ocupam as casas
   for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 || isWall(g.rel[i]) ? 1 : 0;
