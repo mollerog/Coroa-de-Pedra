@@ -8,7 +8,7 @@
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { G, cam } from '../state.js';
 import { track, ctx, animated } from './draw.js';
-import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, ivy, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, sack, scales, scene, shape, soil, stake, stones, toScreen, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, ivy, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, sack, scales, scene, shape, soil, stake, standard, stones, toScreen, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 
 export const PLANK = '#a5774a', BOARD = '#7d4f2c', SHINGLE = '#8a6038';
 // Parede da frente para as rachaduras do dano (casas a partir do centro)
@@ -122,8 +122,9 @@ function timbered({ b, team, dark, clock }) {
     gable: { c: PLASTER, paint: G => { beam([G(-24, h), G(24, h)], 2.2, BEAM); beam([G(-13, h), G(0, h + 20)], 1.7, BEAM); beam([G(13, h), G(0, h + 20)], 1.7, BEAM); beam([G(0, h + 13), G(0, h + H)], 1.8, BEAM); windowAt(G, -0.6, 4.8, h + 2.6, h + 9.6, { frame: BEAM, glass: '#f2c766', tip: 0.7 }); } } });
   ridge(rf, tone(TILE, 1.14), 2.4); ball([rf.tip[0], rf.tip[1] - 1.6], 1.6);
   chimney(0.3, -0.44, h + 8, h + 31);
-  pennant([rf.ridge[9][0], rf.ridge[9][1]], 13, 15, team, dark, false, clock);
+  if (b.icon) pennant([rf.ridge[9][0], rf.ridge[9][1]], 13, 15, team, dark, false, clock);
   bush(...P(0.84, -0.2), 4); bush(...P(0.86, 0.12), 3.4, '#5d8a3c');
+  if (!b.icon) standard(-0.8, 0.8, 38, { team, dark }, false, 8, 16);
 }
 // Era IV: térreo de pedra, andar de enxaimel avançado, ardósia e estandarte
 function townhouse({ b, team, dark }) {
@@ -378,8 +379,9 @@ function storehouse({ b, team, dark, clock }) {
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.13, sag: 1.6, up: 2, c: TILE, thick: 2.6, board: BEAM, kind: { size: 5.4, row: 4.4 },
     gable: { c: PLASTER, paint: G => { beam([G(-24, h), G(24, h)], 2.2, BEAM); beam([G(-12, h), G(0, h + 17)], 1.7, BEAM); beam([G(12, h), G(0, h + 17)], 1.7, BEAM); beam([G(0, h), G(0, h + H)], 1.7, BEAM); } } });
   ridge(rf, tone(TILE, 1.14), 2.4); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6);
-  pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
+  if (b.icon) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
   cargo(1);
+  if (!b.icon) standard(-0.96, 0.98, 38, { team, dark }, false, 8, 16);
 }
 // Guincho do sótão no oitão: a porta e a viga saem da parede, por trás da tábua do telhado
 function hoist(x, y, h, c) {

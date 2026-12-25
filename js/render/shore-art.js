@@ -5,7 +5,7 @@
 // O píer aponta sempre para a água de verdade (dockSide): o espelho do prédio não muda isso.
 // =====================================================================
 import { ctx, track } from './draw.js';
-import { BEAM, GOLD, GRAY, LOGS, PLASTER, SLATE, WARM, P, R, arch, ball, barrel, beam, bush, cloth, cone, face, gableRoof, gateAt, lathe, lerp, lid, log, near, oval, pen, pennant, rampart, scene, shape, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, LOGS, PLASTER, SLATE, WARM, P, R, arch, ball, barrel, beam, bush, cloth, cone, face, gableRoof, gateAt, lathe, lerp, lid, log, near, oval, pen, pennant, rampart, scene, shape, soil, stake, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, body, crate, door, kit, planks, ridge, sackAt } from './homes-art.js';
 import { ring, roofOf } from './works-art.js';
 import { block, paving, stoneOf } from './trade-art.js';
@@ -217,10 +217,6 @@ function well(x, y, era) {
   for (const k of [-1, 1]) beam([P(x + k * 0.15, y - k * 0.15, 6), P(x + k * 0.15, y - k * 0.15, 18)], 2, BEAM);
   beam([P(x - 0.15, y + 0.15, 15), P(x + 0.15, y - 0.15, 15)], 1.7, LOGS); pen([P(x, y, 15), P(x, y, 9)], '#e0cfa4', 1);
   const q = P(x, y, 9); shape([[q[0] - 2.2, q[1] - 3], [q[0] + 2.2, q[1] - 3], [q[0] + 1.6, q[1] + 1], [q[0] - 1.6, q[1] + 1]], '#a5774a', null, 1.2);
-}
-// Mastro alto com o estandarte grande: o que se vê de longe
-function standard(x, y, h, o, gold) {
-  beam([P(x, y, 0), P(x, y, h)], 2.6, '#8a6236'); const M = face('L', x, x + 1, y); cloth(M, 0, h - 4, 12, 24, o.team, o.dark, gold); ball(P(x, y, h + 1.6), 2, gold ? GOLD : '#c9b48a');
 }
 function outpost(o, era, stock) {
   if (era === 2) soil(1.5, { fade: 0.86 }); else if (era === 3) soil(1.5, { c: '#8a7a58', fade: 0.86 }); else paving(1.4, era);

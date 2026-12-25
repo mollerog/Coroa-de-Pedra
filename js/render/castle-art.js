@@ -7,7 +7,7 @@
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { G, cityOn } from '../state.js';
 import { track, ctx } from './draw.js';
-import { BEAM, CANVAS, DARK, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, campfire, cloth, cone, corbels, crown, face, gableRoof, gateAt, ivy, lathe, lerp, lid, log, near, oval, pad, pen, pennant, rampart, rock, sack, scene, shape, slit, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, CANVAS, DARK, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, campfire, cloth, cone, corbels, crown, face, gableRoof, gateAt, ivy, lathe, lerp, lid, log, near, oval, pad, pen, pennant, rampart, rock, sack, scene, shape, slit, standard, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 
 const stoneOf = (b, c) => (b.type === 'camp' ? DARK : c);
 const hasSlits = b => cityOn(b.team, 'arrowslits');
@@ -146,8 +146,8 @@ function town({ b, team, dark, clock, slits }) {
   const T = lathe(tx, ty, [[0, 0.58], [8, 0.5], [TH - 12, 0.46], [TH - 7, 0.54], [TH, 0.54]], S, M => { stones(M, -M.a, M.a, 0, TH - 12); stones(M, -M.a, M.a, TH - 7, TH, { row: 7 }); under(M, -M.a, M.a, TH, 5, 0.35); corbels(M, -M.a, M.a, TH - 7, 5.4); });
   const bell = side => { const s = T.at(side); shape(arch(T, s, 11, TH - 31, TH - 14), tone(S, 1.15), null, 1.4); shape(arch(T, s, 8, TH - 30, TH - 15.4), '#221620', () => { const p = T(s, TH - 23); shape([[p[0] - 3.2, p[1] + 3.4], [p[0] - 2, p[1] - 1], [p[0] - 1, p[1] - 3.4], [p[0] + 1, p[1] - 3.4], [p[0] + 2, p[1] - 1], [p[0] + 3.2, p[1] + 3.4]], GOLD, () => pen([[p[0] - 1, p[1] - 2], [p[0] - 1.4, p[1] + 3]], '#fff0b8', 1), 1.2); oval(p[0], p[1] + 4, 1, 1, '#8a5f1c'); }, 1); };
   bell('L'); bell('R');
-  const top = cone(tx, ty, 0.54, TH, 32, team, { rim: tone(team, 1.3) });
-  ball(top, 2.2); pennant([top[0], top[1]], 17, 22, team, dark, false, clock);
+  const top = cone(tx, ty, 0.54, TH, 32, b.icon ? team : TILE, { rim: tone(b.icon ? team : TILE, 1.3) });
+  ball(top, 2.2); if (b.icon) pennant([top[0], top[1]], 17, 22, team, dark, false, clock);
   // corpo: térreo de pedra, andar de enxaimel que avança sobre a rua
   const x0 = -1.37, x1 = 1.37, y0 = -0.72, y1 = 1.02, h1 = 26, h2 = 45, ov = 0.1;
   front(b, x0, y0, x1, y1, h1);
@@ -196,6 +196,7 @@ function town({ b, team, dark, clock, slits }) {
   ivy(FL, 0.5, 0, 22, 6);
   // vida na praça: poço, barris, moita e lampião
   well(-1.45, 1.52); bush(...P(1.72, 0.1), 5.6); bush(...P(1.75, -0.35), 4.6, '#5d8a3c'); barrel(1.02, 1.5); barrel(1.26, 1.5, 0.86); const [sx, sy] = P(1.14, 1.72); sack(sx, sy, 0.8);
+  if (!b.icon) standard(-1.74, 1.82, 54, { team, dark }, false);
 }
 function well(wx, wy) {
   const [x, y] = P(wx, wy);
