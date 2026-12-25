@@ -22,7 +22,6 @@ async function cidade(jogo, nivel, minutos, semente = 6) {
 }
 
 test('IA Difícil fecha a cidade com os portões prontos antes; ela sai, o jogador só quebrando', async ({ jogo }) => {
-  await jogo.evaluate(() => window.__resemear());
   const r = await cidade(jogo, 'hard', 16);
   expect(r.fechado).toBe(true);
   expect(r.fechouSemPortao).toBe(false);

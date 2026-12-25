@@ -35,20 +35,24 @@ test('anota exército, colheita, perdas e eras; abrigado conta; vai no save', as
   expect(r.st.eras[0].map(e => e[0])).toEqual([1, 2]);
 });
 
-test('derrota: fatos, gráficos e tabela; Jogar de novo e Opções funcionam', async ({ jogo }) => {
-  await comecar(jogo);
-  await avancar(jogo, 40);
-  await montar(jogo, false);
-  const o = jogo.locator('#overlayContent');
-  await expect(o).toContainText('Derrota');
-  await expect(o).toContainText('Você perdeu 9 aldeões; ele, nenhum');
-  await expect(o.locator('polyline')).toHaveCount(4);
-  await expect(o.locator('.nums')).toContainText(/Tropas perdidas\s*1\s*0/);
-  await expect(o.locator('.nums')).toContainText(/animais e bandidos\s*1\s*0/);
-  await expect(o.locator('.nums')).toContainText(/Prédios perdidos\s*1\s*0/);
-  await o.locator('[data-panel="new"]').click();
-  await expect(jogo.locator('#overlay')).toContainText('Nova partida');
-  await expect(o).not.toHaveClass(/endgame/);
+// Sensível ao sorteio: a tabela conta perdas para animais, que dependem da semente
+test.describe(() => {
+  test.use({ semente: 3 });
+  test('derrota: fatos, gráficos e tabela; Jogar de novo e Opções funcionam', async ({ jogo }) => {
+    await comecar(jogo);
+    await avancar(jogo, 40);
+    await montar(jogo, false);
+    const o = jogo.locator('#overlayContent');
+    await expect(o).toContainText('Derrota');
+    await expect(o).toContainText('Você perdeu 9 aldeões; ele, nenhum');
+    await expect(o.locator('polyline')).toHaveCount(4);
+    await expect(o.locator('.nums')).toContainText(/Tropas perdidas\s*1\s*0/);
+    await expect(o.locator('.nums')).toContainText(/animais e bandidos\s*1\s*0/);
+    await expect(o.locator('.nums')).toContainText(/Prédios perdidos\s*1\s*0/);
+    await o.locator('[data-panel="new"]').click();
+    await expect(jogo.locator('#overlay')).toContainText('Nova partida');
+    await expect(o).not.toHaveClass(/endgame/);
+  });
 });
 
 test('vitória no celular em pé e deitado: botões na tela e sem rolagem de lado', async ({ jogo }) => {

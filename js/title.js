@@ -424,8 +424,25 @@ function along(pts, len, s) {
   return [...pts[0], 1, 0];
 }
 
+// Sorteio próprio do menu: a cena de fundo não gasta o Math.random da partida
+// (senão mexer no menu muda o sorteio das partidas, inclusive as dos testes)
+let menuSeed = crypto.getRandomValues(new Uint32Array(1))[0];
+function menuRandom() {
+  menuSeed = (menuSeed + 0x6D2B79F5) >>> 0;
+  let t = Math.imul(menuSeed ^ (menuSeed >>> 15), 1 | menuSeed);
+  t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function ownRandom(fn) {
+  const game = Math.random;
+  Math.random = menuRandom;
+  try { return fn(); } finally { Math.random = game; }
+}
+
 // pick: cena escolhida (Debug vitrine); sem ele, sorteia
-export function setupTitleScene(pick) {
+export function setupTitleScene(pick) { ownRandom(() => setupScene(pick)); }
+
+function setupScene(pick) {
   setMapSize(48);   // a cena de fundo é sempre no mapa pequeno
   let n = pick;
   if (n === undefined) do { n = Math.floor(Math.random() * SCENES.length); } while (n === lastScene && SCENES.length > 1);
@@ -447,11 +464,13 @@ export function setupTitleScene(pick) {
   buildGround();
   t0 = 0;
   cam.zoom = narrow() && scene.cel || scene.zoom * (view.w < 700 ? 0.78 : 1);
-  updateTitle(0);
+  tickScene(0);
 }
 
 // A cada quadro: tempo (bandeiras, fogo), batedores e câmera
-export function updateTitle(dt) {
+export function updateTitle(dt) { ownRandom(() => tickScene(dt)); }
+
+function tickScene(dt) {
   t0 += dt;
   G.time += dt;
   G.effects = [];
