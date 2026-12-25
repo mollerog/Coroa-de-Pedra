@@ -25,6 +25,7 @@ import { worldToScreen } from '../camera.js';
 import { ctx, style } from './draw.js';
 import { isStatic, shadowRect, bakeShadows } from './shadows.js';
 import { rng } from './materials.js';
+import { free } from './cache.js';
 import { findBridges, drawBridge, bridgeRect, underBridge, banks, feet } from './bridge-art.js';
 
 const HW = TILE_W / 2, HH = TILE_H / 2;
@@ -277,6 +278,7 @@ export function buildGround() {
 
   // Campo de cores, ponto a ponto, em meia resolução
   const fw = Math.ceil(GW * RES), fh = Math.ceil(GH * RES);
+  if (field) free(field);
   field = document.createElement('canvas');
   field.width = fw; field.height = fh;
   const g = field.getContext('2d'), img = g.createImageData(fw, fh), px = img.data;
@@ -303,7 +305,7 @@ export function buildGround() {
     }
   }
   groundStats.water = performance.now() - t;
-  chunks.clear(); chunkPx = 0; casters = new Map(); castKey = '';
+  chunks.forEach(e => free(e.canvas)); chunks.clear(); chunkPx = 0; casters = new Map(); castKey = '';
 }
 
 // Cor de uma casa para o minimapa (mesma paleta do chão)
@@ -410,7 +412,7 @@ function buildChunk(i, j, k, old) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
   const M = MARGIN / s;
   paintGround(g, s, U0, V0, [R[0] - M, R[1] - M, R[2] + M, R[3] + M], z);
-  if (old) chunkPx -= old.px;
+  if (old) { chunkPx -= old.px; if (old.canvas !== canvas) free(old.canvas); }
   const e = { canvas, zoom: z, dpr: view.dpr, U0, V0, w, h, used: frame, px: cw * ch, dirty: false };
   chunks.set(k, e); chunkPx += e.px;
   return e;
@@ -454,7 +456,7 @@ function evictChunks() {
   if (chunkPx <= BUDGET_PX) return;
   for (const [k, e] of [...chunks].sort((a, b) => a[1].used - b[1].used)) {
     if (chunkPx <= BUDGET_PX * 0.8 || e.used >= frame) break;
-    chunks.delete(k); chunkPx -= e.px;
+    chunks.delete(k); chunkPx -= e.px; free(e.canvas);
   }
 }
 

@@ -15,6 +15,7 @@ import { REL_H, cornerH, flatLevel, isRamp } from '../relief.js';
 import { ctx, setContext } from './draw.js';
 import { groundAt, groundStats } from './ground.js';
 import { rng, seedOf } from './materials.js';
+import { free } from './cache.js';
 import { OUT, lerp, shape, pen, oval, tone, trace, bush } from './build-kit.js';
 
 const SUB = 4, ROCK = ['#a89a84', '#9c8f7c', '#b0a592', '#97886f'], GAP = '#3b3029', EARTH = '#77593a', BLOCK = 512;
@@ -191,6 +192,7 @@ function mouth({ n, S, W, front, lo }) {   // por cima dos topos: trilha que con
 let built = null;
 function plan() {
   if (built && built.rel === G.rel && built.gen === groundStats.gen) return built;
+  if (built) built.done.forEach(e => free(e.c));
   built = { rel: G.rel, gen: groundStats.gen, tops: [], items: new Map(), done: new Map(), px: 0 };
   for (const lvl of [1, 2]) {
     const loops = outline(lvl), path = new Path2D(), add = (layer, z, pts, m, draw) => {
@@ -253,9 +255,9 @@ export function drawCliffs(lvl, layer) {
     if (!p.items.has(key)) continue;
     let e = p.done.get(key);
     // zoom novo: usa o bloco que já existe até sobrar tempo no quadro para refazer
-    if (!e || (e.s !== s && performance.now() - t0 < 4)) { if (e) p.px -= e.c.width ** 2; e = { s, c: bake(key, i, j, s) }; p.px += e.c.width ** 2; p.done.set(key, e); }
+    if (!e || (e.s !== s && performance.now() - t0 < 4)) { if (e) { p.px -= e.c.width ** 2; free(e.c); } e = { s, c: bake(key, i, j, s) }; p.px += e.c.width ** 2; p.done.set(key, e); }
     e.used = frame;
     ctx.drawImage(e.c, ox + i * BLOCK * z, oy + j * BLOCK * z, BLOCK * z, BLOCK * z);
   }
-  if (p.px > 2.4e7) for (const [k, e] of [...p.done].sort((a, b) => a[1].used - b[1].used)) { if (p.px < 1.8e7 || e.used >= frame - 1) break; p.px -= e.c.width ** 2; p.done.delete(k); }
+  if (p.px > 2.4e7) for (const [k, e] of [...p.done].sort((a, b) => a[1].used - b[1].used)) { if (p.px < 1.8e7 || e.used >= frame - 1) break; p.px -= e.c.width ** 2; p.done.delete(k); free(e.c); }
 }

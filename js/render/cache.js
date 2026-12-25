@@ -35,10 +35,13 @@ export function beginFrame() {
   if (frame % 120 === 0) sweep(frame - 240);
 }
 
-export function clearCache() { entries.clear(); pixels = 0; }
+// Canvas descartado só libera a memória da placa de vídeo quando o navegador resolve limpar; zerar solta na hora
+export const free = c => { c.width = c.height = 0; };
+
+export function clearCache() { entries.forEach(e => free(e.canvas)); entries.clear(); pixels = 0; }
 
 function sweep(olderThan) {
-  for (const [k, e] of entries) if (e.used < olderThan) { entries.delete(k); pixels -= e.px; }
+  for (const [k, e] of entries) if (e.used < olderThan) { entries.delete(k); pixels -= e.px; free(e.canvas); }
 }
 
 function evict() {
@@ -46,7 +49,7 @@ function evict() {
   const list = [...entries].sort((a, b) => a[1].used - b[1].used);
   for (const [k, e] of list) {
     if (pixels <= BUDGET_PX * 0.8 || e.used >= frame) break;
-    entries.delete(k); pixels -= e.px;
+    entries.delete(k); pixels -= e.px; free(e.canvas);
   }
 }
 
@@ -94,7 +97,7 @@ function build(key, old, sig, anchor, box, draw) {
   const saved = ctx, rec = [];
   setContext(c); live.rec = rec;
   try { draw(); } finally { live.rec = null; setContext(saved); }
-  if (old) pixels -= old.px;
+  if (old) { pixels -= old.px; if (old.canvas !== canvas) free(old.canvas); }
   const e = { canvas, sig, zoom: z, dpr, L, T, ax: anchor[0], ay: anchor[1], rec, used: frame, px: canvas.width * canvas.height };
   entries.set(key, e);
   pixels += e.px;
