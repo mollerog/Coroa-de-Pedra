@@ -269,3 +269,22 @@ test('IA faz Navio de fogo contra a sua frota: Fácil nenhum, Normal até 1, Dif
   const um = await joga('hard', 1); expect(um.fogo).toBe(0);
   const dois = await joga('hard', 2); expect(dois.fogo).toBe(2); expect(dois.frota).toBeLessThanOrEqual(6);
 });
+
+test('IA no Médio e no Grande: faz a Doca no mar mesmo longe da Base', async ({ jogo }) => {
+  test.setTimeout(180000);
+  const r = await jogo.evaluate(async () => {
+    const { app, startGame, updateGame } = window.game, P = await import('/js/pesca.js'), out = [];
+    for (const cod of ['M-J-C-11', 'G-J-C-11']) {
+      app.mapCode = cod; startGame('hard'); app.paused = true;
+      const G = window.game.G, meu = G.buildings.find(b => b.team === 0); meu.hp = meu.maxHp = 1e9;
+      let d = null;
+      for (let t = 0; t < 12000 && !d; t++) { updateGame(0.1); d = G.buildings.find(b => b.team === 1 && b.type === 'dock'); }
+      const w = P.waterBodies(), N = G.map.size;
+      let mar = false;
+      if (d) for (let y = d.y - 1; y <= d.y + 3; y++) for (let x = d.x - 1; x <= d.x + 3; x++) { const l = w.label[y * N + x]; if (l >= 0 && w.list[l].sea) mar = true; }
+      out.push({ cod, doca: !!d, mar });
+    }
+    return out;
+  });
+  expect(r).toEqual([{ cod: 'M-J-C-11', doca: true, mar: true }, { cod: 'G-J-C-11', doca: true, mar: true }]);
+});

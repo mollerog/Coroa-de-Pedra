@@ -31,7 +31,8 @@ import { colonyLift } from './ia-ilhas.js';
 import { MAP_TYPES } from './map.js';
 import { toast } from './ui.js';
 
-const DOCK_REACH = 30;    // até quantas casas da Base ela procura lugar para a Doca
+// Até quantas casas da Base ela procura lugar para a Doca nos mapas de Mar, por tamanho do mapa (o mar fica mais longe nos grandes)
+const DOCK_REACH = { 48: 45, 96: 80, 192: 140 };
 const LAKE_REACH = 18;    // idem, fora dos mapas de Mar (lago longe demais fica no caminho do inimigo)
 const DOCK_RETRY = 20;    // s entre buscas que não acharam lugar
 const GUARD = 14;         // navio seu a esta distância da Doca ou de um barco dela = invasão
@@ -57,9 +58,10 @@ const bodyAt = (x, y) => waterBodies().label[tileIndex(Math.floor(x), Math.floor
 
 // Lugar da Doca: o mais perto da Base, na água grande, já visto e aonde dá para ir a pé (water: só nesta água; -1 = qualquer; fora do Mar, só água com cardume)
 function dockSpot(center, team, villager, water) {
-  const sea = seaMap(), reach = sea ? DOCK_REACH : LAKE_REACH, w = waterBodies();
+  const sea = seaMap(), reach = sea ? DOCK_REACH[MAP_SIZE] : LAKE_REACH, w = waterBodies();
   const fish = sea ? null : new Set(G.resources.filter(r => r.type === 'fish').map(r => w.label[tileIndex(r.x, r.y)]));
   if (fish && !fish.size) return null;
+  const onlySea = sea && water < 0 && w.list.some(l => l.ok && l.sea);   // há mar: lago perto não serve, espera ver o mar
   const list = [], cx = Math.floor(center.x), cy = Math.floor(center.y);
   for (let y = Math.max(0, cy - reach); y <= Math.min(MAP_SIZE - 3, cy + reach); y++)
     for (let x = Math.max(0, cx - reach); x <= Math.min(MAP_SIZE - 3, cx + reach); x++) {
@@ -69,7 +71,7 @@ function dockSpot(center, team, villager, water) {
       let l = -1;
       for (let k = 0; k < 3 && l < 0; k++) for (const [i, j] of [[x - 1, y + k], [x + 3, y + k], [x + k, y - 1], [x + k, y + 3]])
         if (inBounds(i, j) && w.label[tileIndex(i, j)] >= 0 && w.list[w.label[tileIndex(i, j)]].ok) { l = w.label[tileIndex(i, j)]; break; }
-      if (l < 0 || (water >= 0 && l !== water) || (fish && !fish.has(l))) continue;
+      if (l < 0 || (water >= 0 && l !== water) || (fish && !fish.has(l)) || (onlySea && !w.list[l].sea)) continue;
       list.push([x, y, d - (w.list[l].sea ? 6 : 0)]);   // mar vale mais que lago
     }
   list.sort((a, b) => a[2] - b[2]);
