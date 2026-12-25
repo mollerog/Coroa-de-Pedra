@@ -163,11 +163,9 @@ function gateWall({ to, F, t, W, S, x, g, q, gh, th, hw, H, trim, paint, start, 
   const M = seg(A, B, gh, B + d - side - 0.03, { step: 0.24, mh: 5, paint: paint && (m => pen([m(0, gh - 4), m(m.len, gh - 4)], GOLD, 1.4)) });
   gateAt(M, (q + 2 * g + d - side) / 2 * EDGE_PX, hw, H, { stone: S, grille: true, trim }); lathed(B);
   seg(B, to, W, to);
-  if (skirt) {   // rampas dos panos dos dois lados do portão: cada uma é cortada na linha em que encontra o pé redondo da torrinha
-    for (const [cx, k, end, draw] of [[A, -1, skirt.from, skirt.left], [B, 1, to, skirt.right]]) {
-      const curve = Array.from({ length: 9 }, (_, i) => { const y = i / 8 * foot, z = skirt.out * (1 - i / 8); return P(cx + k * Math.sqrt(fl(y) ** 2 - (d + z) ** 2), F + z, y); }), low = curve[0], high = curve[8], far = P(end + k * 0.3, F, 0);
-      ctx.save(); trace([...curve, [high[0], high[1] - 8], [far[0], high[1] - 60], [far[0], far[1] + 30], [low[0], low[1] + 30]]); ctx.clip(); draw(k < 0 ? A : B); ctx.restore(); pen(curve, OUT, 1.1);
-    }
+  if (skirt) {   // rampa do pano depois do portão: cortada na linha em que encontra o pé redondo da torrinha
+    const curve = Array.from({ length: 9 }, (_, i) => { const y = i / 8 * foot, z = skirt.out * (1 - i / 8); return P(B + Math.sqrt(fl(y) ** 2 - (d + z) ** 2), F + z, y); }), low = curve[0], high = curve[8], far = P(to + 0.3, F, 0);
+    ctx.save(); trace([...curve, [high[0], high[1] - 8], [far[0], high[1] - 60], [far[0], far[1] + 30], [low[0], low[1] + 30]]); ctx.clip(); skirt.right(B); ctx.restore(); pen(curve, OUT, 1.1);
   }
 }
 function citadel(o, era, masonry) {
@@ -193,8 +191,8 @@ function citadel(o, era, masonry) {
   const k0 = 0.095 + slope * 0.02, a0 = -a + 0.015;   // onde a rampa do pano encontra a da torre do canto
   if (slope) { talus('R', a0, a, F, th, out, k0); miter('R', a0, F, th, out, k0, E, -E, q, slope); }
   for (const k of V ? [0.2, 0.5, 0.8] : [0.5]) cloth(M, M.len * k, slope ? W - 3 : W - 5, 9, V ? 16 : slope ? 12 : 14, team, o.dark, V);
-gateWall({ to: a, F, t, W, S, x: V ? -0.45 : -0.04, g: V ? 0.58 : 0.52, q: V ? 0.2 : 0.17, gh: V ? 34 : 29, th: V ? 48 : 41, hw: V ? 11.4 : 9.6, H: V ? 22 : 19, foot: slope && th, trim: V ? GOLD : team, paint: V && gild, start: (x1, m1) => rampart('L', -a, x1, F, t, W, S, { paint: gild, m1 }),
-    skirt: slope ? { out, from: -a, left: x => { talus('L', a0, x, F, th, out, k0); miter('L', a0, F, th, out, k0, -E, E, q, slope); }, right: x => talus('L', x, a, F, th, out) } : null,
+gateWall({ to: a, F, t, W, S, x: V ? -0.45 : -0.04, g: V ? 0.58 : 0.52, q: V ? 0.2 : 0.17, gh: V ? 34 : 29, th: V ? 48 : 41, hw: V ? 11.4 : 9.6, H: V ? 22 : 19, foot: slope && th, trim: V ? GOLD : team, paint: V && gild, start: (x1, m1) => { rampart('L', -a, x1, F, t, W, S, { paint: gild, m1 }); if (slope) { talus('L', a0, x1, F, th, out, k0); miter('L', a0, F, th, out, k0, -E, E, q, slope); } },   // a torrinha é desenhada depois: a rampa passa por trás dela
+    skirt: slope ? { out, right: x => talus('L', x, a, F, th, out) } : null,
     tower: (x, y, r, h) => ball(cone(x, y, r * 1.14, h, V ? 23 : 18, SLATE, { rim: V ? GOLD : undefined, size: 5, row: 4 }), 1.7, V ? GOLD : '#c6ccd3') });
   bastion(E, E, q, h - 2, S, o, V, true, slope);
   if (!V) { cut(-2.2, 2.35); scaffold(2.35, -1.0, 17, 'y'); cut(2.35, 0.9, 2); cut(1.3, 2.4); barrel(0.9, 2.55, 0.9); }
