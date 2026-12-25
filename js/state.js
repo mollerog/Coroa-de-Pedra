@@ -17,7 +17,7 @@ export const view = { w: 0, h: 0, dpr: 1 };
 
 // running: partida em andamento (falso na tela inicial e na de fim)
 // paused: menu de pausa aberto
-// frozen: tempo parado pelo Espaço, sem menu (câmera e ordens seguem valendo)
+// frozen: tempo parado pelo Espaço, sem menu (só câmera e menu respondem)
 // selectMode: no celular, arrastar o dedo seleciona área em vez de mover a câmera
 // speed: velocidade do jogo (1, 1.5 ou 2)
 // mapCode: código de mapa digitado para a próxima partida (vazio = sorteia)

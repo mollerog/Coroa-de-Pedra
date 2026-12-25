@@ -83,8 +83,18 @@ mapa no limite de baixo: ${floor ? 'sim' : 'não'} | agora ${now()}`;
   });
 }
 
+// Tempo parado (Espaço): os botões do jogo não respondem. Ficam de fora o mapa
+// (câmera; as ações dele são barradas em onUp), o minimapa e o menu
+function blockWhileFrozen(e) {
+  if (!app.frozen || !app.running || app.paused || G.over) return;
+  if (e.target.closest?.('#game, #minimap, #overlay, #btnMenu')) return;
+  e.stopPropagation();
+  e.preventDefault();
+}
+
 export function setupInput() {
   setupMouseProbe();
+  for (const type of ['pointerdown', 'click', 'contextmenu']) addEventListener(type, blockWhileFrozen, true);
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
@@ -130,7 +140,13 @@ export function setupInput() {
     if (e.code === 'Space' && app.running && !app.paused && !G.over) {
       e.preventDefault();
       document.activeElement?.blur();
-      if (!e.repeat) app.frozen = !app.frozen;
+      if (!e.repeat) { app.frozen = !app.frozen; drag = null; selectionBox.active = false; }
+      return;
+    }
+    // Tempo parado: nenhuma ação. Só a câmera (keysDown acima) e o menu
+    if (app.frozen && app.running && !app.paused) {
+      if (k === 'p' || e.key === 'Escape') showPauseMenu();
+      return;
     }
     if (e.key === 'Escape' && G) {
       // Qualquer modo (construir, muralha, reunião, grupo, atacar movendo)
@@ -226,7 +242,7 @@ function onMove(e) {
   if (Math.hypot(dx, dy) > DRAG_THRESHOLD) drag.moved = true;
   if (!drag.moved) return;
 
-  const boxSelect = drag.touch ? app.selectMode && !G.placing : drag.button === 0;
+  const boxSelect = app.frozen ? false : drag.touch ? app.selectMode && !G.placing : drag.button === 0;
   if (!boxSelect) {
     cam.x = drag.cam[0] - dx / cam.zoom;
     cam.y = drag.cam[1] - dy / cam.zoom;
@@ -253,6 +269,7 @@ function onUp(e) {
     return;
   }
   if (d.moved) return;   // foi só arrasto de câmera
+  if (app.frozen) return;   // tempo parado: sem seleção, ordem ou construção
 
   // Atacar movendo: o próximo toque/clique é o destino (botão direito cancela)
   if (G.attackMove) {
