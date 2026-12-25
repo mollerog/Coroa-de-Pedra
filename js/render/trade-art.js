@@ -136,6 +136,9 @@ function deepMine(k, era) {
   leg(...F); leg(...E); tie(F, E, 0.42); tie(W, F, 1, 2.2); tie(N, E, 1, 2.2); tie(F, E, 1, 2.4);
   tracks(0.02, 0.47, 1); cart(0.02, 0.73, gold);
   gold(0.5, 0.62, 1, 2.2); gold(0.6, 0.54, 1, 1.6);
+  // A perna de trás do castelete leva a bandeirinha do time (o ícone do menu fica como estava)
+  if (era === 4 && !k.b.icon) pennant(on(...N, 1), 13, 15, k.team, k.dark, false, k.clock);
+  if (era === 5 && !k.b.icon) pennant(on(...N, 1), 13, 15, k.team, k.dark, true, k.clock);
 }
 function bucket(x, y, h, lump) {
   const a = P(x, y, h + 9); rope([a[0], a[1]], P(x - 0.09, y, h + 5)); rope([a[0], a[1]], P(x + 0.09, y, h + 5));
@@ -188,4 +191,5 @@ function quarry(k, era) {
   ball(m(top + 2), 2, era === 5 ? GOLD : '#c6ccd3');
   // O mastro do guindaste leva a bandeirinha do time (Era IV: o estandarte da casa do guincho quase não se lê; o ícone do menu fica como estava)
   if (era === 4 && !k.b.icon) pennant(m(top + 3), 13, 15, k.team, k.dark, false, k.clock);
+  if (era === 5 && !k.b.icon) pennant(m(top + 3), 13, 15, k.team, k.dark, true, k.clock);
 }
