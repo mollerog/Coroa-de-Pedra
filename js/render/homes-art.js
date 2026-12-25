@@ -600,16 +600,19 @@ function mureta(isFront, c, rich, lines) {
   const out = (d, y) => { const r = y < 2.4 ? lerp(prof[0][1], prof[1][1], y / 2.4) : prof[1][1]; return Math.sqrt(Math.max(0, r * r - d * d)); };
   // Trecho reto que nasce num pilar e vem na direção de quem olha: o pilar é desenhado ANTES
   // e a parede passa na frente dele, cortada na curva do pilar. No outro fim, o pilar vem depois.
-  const arm = (side, line, a0, a1) => {
+  const arm = (side, line, a0, a1, vee) => {
     const Q = (a, d, y) => side === 'L' ? P(a, line + d, y) : P(line + d, a, y), M = face(side, a0, a1, line + T), hs = [0, 0.8, 1.6, 2.4, h], ds = [1, 0.5, 0, -0.5, -1].map(k => k * T);
-    const seam = hs.map(y => Q(a0 + out(T, y), T, y)), arc = ds.map(d => Q(a0 + out(d, h), d, h));
+    const seam = hs.map(y => Q(a0 + (vee ? T : out(T, y)), T, y)),   // em V, os dois muros se fecham num vinco reto
+      arc = ds.map(d => Q(a0 + out(d, h), d, h));
     shape([...seam, Q(a1, T, h), Q(a1, T, 0)], tone(c, lit(side)), () => { stones(M, 0, M.len, 0, h, { row: 2.7, block: 6, all: 0.7 }); for (const w of [6, 3]) pen(seam, 'rgba(40,24,20,.2)', w); }, 1.5);
     shape([...arc, Q(a1, -T, h), Q(a1, T, h)], tone(c, 1.2), () => pen(arc, 'rgba(40,24,20,.28)', 3), 1.3);
   };
   if (lines) {   // encostada em outra: pilar em cada ponta de lance
     const segs = split(lines.filter(l => l[1] > 0 === isFront), GAP), pt = (l, a) => l[0] === 'L' ? [a, l[1]] : [l[1], a];
-    for (const l of segs) post(...pt(l, l[2]));
-    for (const l of segs) arm(...l);
+    // canto em V para quem olha (dividido com a vizinha): só a de trás desenha o pilar; repetir na outra cobriria o muro dela
+    const at = (l, a) => l[1] > 0 && Math.abs(l[2] - a) < 1e-6, near = C - 1, far = C - 2;
+    for (const l of segs) if (!at(l, far)) post(...pt(l, l[2]));
+    for (const l of segs) arm(...l, at(l, near) || at(l, far));
     for (const l of segs) post(...pt(l, l[3]), l[3] !== -GAP);
     return;
   }
