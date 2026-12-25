@@ -47,7 +47,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (falta de
 
 - Arrastar com o botão esquerdo seleciona; clique duplo seleciona todas do mesmo tipo na tela.
 - Clique direito: mover, coletar, construir, consertar ou atacar. Com prédio selecionado: ponto de reunião.
-- Câmera: WASD ou setas, clique direito e arrastar, ou mouse na borda da tela. Roda do mouse: zoom.
+- Câmera: WASD ou setas, clique direito e arrastar, ou mouse na borda da tela (para os lados sempre; para cima e para baixo só em tela cheia). Roda do mouse: zoom.
 - **Q** + clique: atacar movendo (o grupo luta com tudo no caminho).
 - **F**: troca a formação (vale para a próxima ordem).
 - **V**: troca a postura da seleção (Agressiva, Defensiva, Manter, Sem ataque).

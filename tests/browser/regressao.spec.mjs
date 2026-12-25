@@ -258,7 +258,7 @@ test('obra em cima de bicho: ele sai do lote', async ({ jogo: page }) => {
   expect(r).toEqual({ dentro: false, casa: true });
 });
 
-test('mouse que sai da janela por cima ou por baixo continua movendo a câmera', async ({ jogo: page }) => {
+test('borda da tela: em janela o mouse só rola para os lados; em tela cheia rola também para cima e para baixo', async ({ jogo: page }) => {
   await comecar(page);
   const { width: w, height: h } = page.viewportSize();
   const andar = () => page.evaluate(async () => {
@@ -270,18 +270,20 @@ test('mouse que sai da janela por cima ou por baixo continua movendo a câmera',
     app.paused = false; updateKeyboardCamera(0.1); app.paused = true;
     return [Math.sign(Math.round(cam.x - x)), Math.sign(Math.round(cam.y - y))];
   });
-  const sair = async (dentro, fora) => { await page.mouse.move(...dentro); await page.mouse.move(...fora); return andar(); };
+  const em = async (x, y) => { await page.mouse.move(x, y); return andar(); };
 
-  // barra do navegador, barra de tarefas e os lados de uma janela solta
-  expect(await sair([w / 2, 40], [w / 2, -60])).toEqual([0, -1]);
-  expect(await sair([w / 2, h - 40], [w / 2, h + 40])).toEqual([0, 1]);
-  expect(await sair([40, h / 2], [-60, h / 2])).toEqual([-1, 0]);
-  expect(await sair([w - 40, h / 2], [w + 60, h / 2])).toEqual([1, 0]);
+  expect(await em(w / 2, 0)).toEqual([0, 0]);
+  expect(await em(w / 2, h - 1)).toEqual([0, 0]);
+  expect(await em(0, h / 2)).toEqual([-1, 0]);
+  expect(await em(w - 1, h / 2)).toEqual([1, 0]);
+  expect(await em(0, 0)).toEqual([-1, 0]);                  // canto: só de lado
+  await page.mouse.move(w / 2, 40);
+  expect(await em(w / 2, -60)).toEqual([0, 0]);             // foi para as abas
+  await page.mouse.move(40, 40);
+  expect(await em(30, -60)).toEqual([0, 0]);
 
-  // voltou para o meio: para; perdeu o foco (clicou na barra): para
-  await page.mouse.move(w / 2, h / 2);
-  expect(await andar()).toEqual([0, 0]);
-  await sair([w / 2, 40], [w / 2, -60]);
-  await page.evaluate(() => dispatchEvent(new Event('blur')));
-  expect(await andar()).toEqual([0, 0]);
+  await page.evaluate(() => Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => document.documentElement }));
+  expect(await em(w / 2, 0)).toEqual([0, -1]);
+  expect(await em(w / 2, 10)).toEqual([0, 0]);              // botão de velocidade
+  expect(await em(w / 2, h - 1)).toEqual([0, 1]);
 });
