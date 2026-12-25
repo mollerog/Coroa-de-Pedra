@@ -1,4 +1,5 @@
-# Suíte rápida a cada push e pull request: o mesmo `npm test` de rodar local.
+# A cada push e pull request: as mesmas 3 partes do `npm test` local. Os testes de
+# navegador vão repartidos em 3 máquinas, para não estourar o limite de tempo.
 # Sem segredos nem serviços externos: só o que está no repositório.
 name: Testes
 
@@ -10,9 +11,38 @@ permissions:
   contents: read
 
 jobs:
-  testes:
+  logica:
+    name: lógica e simulação curta
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # A simulação curta usa o navegador do Playwright
+      - name: Instalar o Chromium
+        run: npx playwright install --with-deps chromium
+
+      - run: npm run test:node
+      - run: npm run sim:curto
+        if: ${{ !cancelled() }}
+        env:
+          CI: true
+
+  navegador:
+    name: navegador ${{ matrix.parte }} de 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false            # uma parte que falha não cancela as outras
+      matrix:
+        parte: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
 
@@ -40,8 +70,8 @@ jobs:
         if: steps.cache-pw.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      - name: npm test (Node + navegador + simulação curta)
-        run: npm test
+      - name: Testes de navegador
+        run: npm run test:browser -- --shard=${{ matrix.parte }}/3
         env:
           CI: true
 
@@ -50,6 +80,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: resultados-dos-testes
+          name: resultados-dos-testes-${{ matrix.parte }}
           path: test-results/
           retention-days: 14
