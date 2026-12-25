@@ -172,6 +172,8 @@ function citadel(o, era, masonry) {
 gateWall({ to: a, F, t, W, S, x: V ? -0.45 : -0.04, g: V ? 0.58 : 0.52, q: V ? 0.2 : 0.17, gh: V ? 34 : 29, th: V ? 48 : 41, hw: V ? 11.4 : 9.6, H: V ? 22 : 19, trim: V ? GOLD : team, paint: foot || (V && gild), lvl, start: (x1, m1) => rampart('L', -a, x1, F, t, W, S, { paint: foot || gild, m1 }),
     tower: (x, y, r, h) => ball(cone(x, y, r * 1.14, h, V ? 23 : 18, SLATE, { rim: V ? GOLD : undefined, size: 5, row: 4 }), 1.7, V ? GOLD : '#c6ccd3') });
   bastion(E, E, q, h - 2, S, o, V, true, lvl);
+  // Entulho de obra encostado onde o muro da esquerda encontra a torre do canto: esconde o encaixe (pedido do Gabriel)
+  if (!V) { cut(-a - 0.02, F + 0.14, 2); barrel(-a + 0.28, F + 0.2, 1.4); }
   if (!V) { cut(-2.2, 2.35); scaffold(2.35, -1.0, 17, 'y'); cut(2.35, 0.9, 2); cut(1.3, 2.4); barrel(0.9, 2.55, 0.9); }
 }
 
