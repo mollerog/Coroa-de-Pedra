@@ -88,8 +88,8 @@ async function telas(browser, raiz) {
   const res = new Map();
   const foto = async nome => {
     await page.waitForTimeout(400);
-    // Só no menu: o número da versão vira um fixo (muda a cada publicação e não é desenho). O resto da linha segue comparado.
-    if (nome === 'menu') await page.evaluate(() => { for (const p of document.querySelectorAll('.version')) p.textContent = p.textContent.replace(/\d+\.\d+\.\d+/, '0.0.0'); });
+    // Só no menu: número e data da versão viram fixos (mudam a cada publicação e não são desenho). O resto da linha segue comparado.
+    if (nome === 'menu') await page.evaluate(() => { for (const p of document.querySelectorAll('.version')) p.textContent = p.textContent.replace(/\d+\.\d+\.\d+/, '0.0.0').replace(/\d{2}\/\d{2}\/\d{4}/, '00/00/0000'); });
     const png = await page.screenshot();
     res.set('tela/' + nome, { hash: sha(png.toString('base64')), aviso: '', url: 'data:image/png;base64,' + png.toString('base64') });
   };
