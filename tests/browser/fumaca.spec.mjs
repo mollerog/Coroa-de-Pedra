@@ -101,7 +101,7 @@ test('Debug vitrine abre e troca de era sem erro', async ({ jogo }) => {
   await aba('predios');
   // cada antigo continua lá, na aba Construções
   const antigos = await jogo.evaluate(() => [...new Set(window.game.G.buildings.filter(b => b.look).map(b => `${b.type} ${b.look}`))].sort());
-  expect(antigos).toEqual(['keep', 'house', 'store', 'farm', 'mill', 'sawmill', 'mine', 'market', 'deepmine', 'deepquarry', 'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'siege', 'palisade', 'gate', 'wall', 'stonegate', 'tower', 'stonetower', 'watch', 'chapel', 'library', 'temple', 'dock', 'outpost', 'fold', 'corral', 'beasthouse', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber'].map(t => `${t} caixas`).concat('temple cupola').sort());
+  expect(antigos).toEqual(['keep', 'house', 'store', 'farm', 'mill', 'sawmill', 'mine', 'market', 'deepmine', 'deepquarry', 'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'siege', 'palisade', 'gate', 'wall', 'stonegate', 'tower', 'stonetower', 'watch', 'chapel', 'library', 'temple', 'dock', 'outpost', 'fold', 'corral', 'beasthouse', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber'].map(t => `${t} caixas`).concat('temple cupola', 'house gemeas').sort());
 });
 
 test('Debug vitrine: Tiros e pontes, atuais e antigos, repetem sem dano e sem erro', async ({ jogo }) => {
