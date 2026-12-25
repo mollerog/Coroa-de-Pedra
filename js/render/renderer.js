@@ -382,16 +382,30 @@ function drawRuins(visible) {
 }
 
 // Rótulos da seção de recursos do Debug vitrine (só aparece com G.showcase)
+// Quebra por palavra para caber em `max` px (uma palavra maior que isso fica inteira)
+function quebra(txt, max) {
+  const linhas = [];
+  for (const p of txt.split(' ')) {
+    const junto = linhas.length && linhas[linhas.length - 1] + ' ' + p;
+    if (junto && ctx.measureText(junto).width <= max) linhas[linhas.length - 1] = junto; else linhas.push(p);
+  }
+  return linhas;
+}
 function drawShowcaseLabels() {
   if (!G.showcase || !G.showcaseLabels) return;
   ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (const l of G.showcaseLabels) {
     const [x, y] = worldToScreen(l.x, l.y);
     if (x < -80 || x > view.w + 80 || y < -40 || y > view.h + 80) continue;
-    const yy = y + 8 * cam.zoom;
+    let yy = y + 8 * cam.zoom;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.fillStyle = '#f3e6c4';
-    ctx.strokeText(l.t, x, yy); ctx.fillText(l.t, x, yy);
-    if (l.t2) { ctx.strokeText(l.t2, x, yy + 14); ctx.fillStyle = '#c9c1a8'; ctx.fillText(l.t2, x, yy + 14); }
+    // com largura `w` (colunas lado a lado) o texto quebra em linhas; afastado demais, some em vez de embolar
+    if (l.w && cam.zoom < 0.45) continue;
+    const linhas = txt => l.w ? quebra(txt, l.w * cam.zoom - 6) : [txt];
+    for (const p of linhas(l.t)) { ctx.strokeText(p, x, yy); ctx.fillText(p, x, yy); yy += 14; }
+    if (!l.t2) continue;
+    ctx.fillStyle = '#c9c1a8';
+    for (const p of linhas(l.t2)) { ctx.strokeText(p, x, yy); ctx.fillText(p, x, yy); yy += 14; }
   }
 }
 
