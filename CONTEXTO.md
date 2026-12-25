@@ -56,7 +56,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
   4. Republicar o artefato com `publish_files` (só os arquivos alterados, `base_version` = a última).
   - Módulo JS novo precisa de uma linha `modulepreload` em `index.html`.
 
-## Plano de arte (`.claude/skills/aoe2-isometric-art-director/PLANO_DE_DESENVOLVIMENTO.md`)
+## Plano de arte antigo (histórico: `.claude/skills/aoe2-isometric-art-director/PLANO_DE_DESENVOLVIMENTO.md`)
 
 | Etapa | Estado |
 |---|---|
@@ -185,7 +185,8 @@ O relatório de cada etapa de arte deve trazer: resumo, antes e depois, o que fi
 - **Caminhos de terra (v0.135.0):** `js/trilhas.js` (regras e números em `TRAIL`) cria caminhos Base → Depósito → ponto onde aldeão trabalha 90 s (2 árvore, 1 ouro, 1 pedra, 2 fazenda/poço por time); somem 3 min sem uso; só desenho; `ground.js` repinta aos poucos (`repaintTrails`); substituem as duas retas antigas. Teste `caminhos.spec.mjs`.
 - **Debug expansão (v0.141.0, pedido do Gabriel 25/12):** teste de uma expansão egípcia, FORA do jogo base (sem IA, sem save, sem estatísticas). `js/egito.js` = as 7 unidades (só registradas em `UNITS` ao abrir a arena; prefixo `eg_`), arena 48 de areia contra 10 inimigos, 2 pirâmides só de cenário; `js/render/egypt-art.js` = desenhos aprovados por ele um a um (originais em `egito/` nos arquivos do projeto), quadros em cache. Chefões (Ammit, Leoa) ainda sem habilidade própria e números sem balanceamento. Nada disso entra no jogo base sem ele pedir. Teste `egito.spec.mjs`.
 
-- **Trava de arte (Etapa 0 do sistema de direção artística, aprovada 25/12; a Etapa 1 NÃO está autorizada):** `node tools/arte/trava.cjs` (~2 min) compara pixel a pixel cada peça do jogo com o commit de referência; saída 0 igual, 1 diferença sem aprovação, 2 erro técnico. Relatório em `test-results/trava/`. Situação de cada arte (aprovada/candidata/experimental, o que pode mudar) em `docs/arte/referencias.json` e `REFERENCIAS.md` (`--lista` regenera). Diferença intencional só com aprovação do Gabriel, registrada em `mudancasAprovadas`; nunca promover candidata sem ele confirmar. Regra do Gabriel (25/12): toda variante nova aprovada entra na cobertura (`tools/arte/trava/cena.js`). Pendências da trava em `docs/arte/PROTECAO.md`. Originais dos desenhos feitos fora do jogo: `docs/arte/originais/` (não sobrescrever). Não está no CI.
+- **Trava de arte (Etapa 0 do sistema de direção artística, aprovada 25/12):** `node tools/arte/trava.cjs` (~2 min) compara pixel a pixel cada peça do jogo com o commit de referência; saída 0 igual, 1 diferença sem aprovação, 2 erro técnico. Relatório em `test-results/trava/`. Situação de cada arte (aprovada/candidata/experimental, o que pode mudar) em `docs/arte/referencias.json` e `REFERENCIAS.md` (`--lista` regenera). Diferença intencional só com aprovação do Gabriel, registrada em `mudancasAprovadas`; nunca promover candidata sem ele confirmar. Regra do Gabriel (25/12): toda variante nova aprovada entra na cobertura (`tools/arte/trava/cena.js`). Pendências da trava em `docs/arte/PROTECAO.md`. Originais dos desenhos feitos fora do jogo: `docs/arte/originais/` (não sobrescrever). Não está no CI.
+- **Direção de arte (Etapa 1, 25/12, aguarda aprovação):** regras em `docs/arte/PADRAO.md` (só muda com autorização do Gabriel), perfis em `docs/arte/civ/`, componentes em `docs/arte/CATALOGO.md`. Skill curta; técnica em `references/tecnica.md`. Etapa 2 (pranchas) e seguintes NÃO autorizadas.
 
 ## Pendências fora da arte
 

@@ -1,6 +1,8 @@
 # Plano de desenvolvimento visual — Coroa de Pedra
 ## Versão revisada e consolidada
 
+> **Histórico.** Plano antigo de arte (etapas 0 a 8), em boa parte executado e desatualizado. As regras em vigor estão em `docs/arte/PADRAO.md`. A "Etapa 1" daqui não é a do sistema de direção artística.
+
 ## 1. Objetivo
 
 Elevar a qualidade visual de **Coroa de Pedra**, aproximando sua atmosfera dos grandes RTS medievais clássicos, com mais profundidade, variedade, leitura visual e identidade histórica ao longo das cinco eras.
