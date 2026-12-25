@@ -15,7 +15,8 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 // Gerador com semente (mulberry32), injetado antes de qualquer código do jogo
-const SEMENTE = seed => `(() => { let a = ${seed} >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0;
+// window.__resemear(): volta à semente. A cena de fundo do menu gasta Math.random; teste sensível ao sorteio chama antes de começar.
+const SEMENTE = seed => `(() => { let a = ${seed} >>> 0; window.__resemear = () => { a = ${seed} >>> 0; }; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0;
   let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();`;
 
 export async function servir(page) {

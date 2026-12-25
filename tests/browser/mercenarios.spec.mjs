@@ -62,6 +62,7 @@ test('Melhorias valem para quem já existe, Ferreiro não; pavês corta a flecha
 });
 
 test('IA com ouro sobrando faz a Taverna e contrata', async ({ jogo }) => {
+  await jogo.evaluate(() => window.__resemear());
   await comecar(jogo, { nivel: 'hard', semente: 5, mapa: 'medium' });   // no pequeno o exército dela enche a população
   const r = await jogo.evaluate(async () => {
     const G = window.game.G;

@@ -191,6 +191,7 @@ test('Pesca: Viveiro encurta a rebrota e Pesca de arrasto faz cardume novo nasce
 });
 
 test('Barco perto da margem não trava o ataque da IA; atirador ao alcance acerta', async ({ jogo }) => {
+  await jogo.evaluate(() => window.__resemear());
   await montar(jogo, 'P-J-C-6');
   const r = await jogo.evaluate(async () => {
     const { E, P } = window.__p, EN = await import('/js/enemy.js'), G = window.game.G, N = G.map.size, w = P.waterBodies();
