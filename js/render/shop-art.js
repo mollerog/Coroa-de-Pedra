@@ -1,5 +1,5 @@
 // =====================================================================
-// FERREIRO (Eras II a V), OFICINA DE CANTARIA (Eras III a V) e OFICINA DE CERCO (Eras IV e V), com as peças de build-kit.js
+// FERREIRO (Eras II a V), OFICINA DE CANTARIA (Eras III a V) e OFICINA DE CERCO (Eras III a V), com as peças de build-kit.js
 //   Ferreiro: casa com porta e placa da bigorna; ao lado, telheiro aberto com a forja acesa e a chaminé; bigorna, rebolo e tina no pátio
 //   Cantaria: casa de porta larga e, ao lado, coluna pronta, blocos cortados e o cavalete que ergue a pedra
 //   Cerco: galpão de pedra com ala central de portão largo; no pátio, a máquina que está sendo montada, toras e munição
@@ -132,27 +132,45 @@ function bench(x, y, cut) {
 // ================================================================ OFICINA DE CERCO
 export const drawSiegeArt = (b, era) => scene(b, () => siege(kit(b), era));
 function siege({ b, team, dark }, era) {
-  paving(1.42, era);
-  const x0 = -1.24, x1 = 1.2, y0 = -1.24, y1 = -0.1, h = era === 5 ? 42 : 35, H = 25, S = stoneOf(era), W = glassOf(era), k = tone(S, 1.2);
+  if (era < 4) soil(1.42, { c: '#80705a', fade: 0.9 }); else paving(1.42, era);
+  const x0 = -1.24, x1 = 1.2, y0 = -1.24, y1 = -0.1, h = era === 5 ? 42 : era === 4 ? 35 : 32, H = era < 4 ? 23 : 25, S = era < 4 ? GRAY : stoneOf(era), c0 = wallOf(era), W = glassOf(era), k = era < 4 ? BEAM : tone(S, 1.2);
   front(b, x0 + 0.5, y0 + 0.5, x1 + 0.5, y1 + 0.5, h);
   const Rr = face('R', y0, y1, x1), L = face('L', x0, x1, y1), m = L.len / 2;
-  wallFace(Rr, 0, h, S, () => { dress(Rr, h, era, 3); under(Rr, 0, Rr.len, h, 7, 0.34); });
-  gateAt(Rr, Rr.len / 2, 11, 17, { stone: S, wood: '#7d4a2a', trim: era === 5 ? GOLD : undefined });
+  wallFace(Rr, 0, h, c0, () => { dress(Rr, h, era, 3); under(Rr, 0, Rr.len, h, 7, 0.34); });
+  if (era < 4) door(Rr, Rr.len / 2, 11, 17, { frame: tone(BEAM, 1.1), trim: team });
+  else gateAt(Rr, Rr.len / 2, 11, 17, { stone: S, wood: '#7d4a2a', trim: era === 5 ? GOLD : undefined });
   if (era === 5) for (const t of [0.24, 0.76]) windowAt(Rr, Rr.len * t, 5, 25, 32, W);
-  wallFace(L, 0, h, S, () => { dress(L, h, era, 8); under(L, 0, L.len, h, 8, 0.36); });
-  for (const d of [-1, 1]) { if (era === 5) for (const v of [8.6, 22]) windowAt(L, m + d * 37, 5, v, v + 7.4, W); else cloth(L, m + d * 36.4, 21.6, 7.4, 14.6, team, dark); }
+  wallFace(L, 0, h, c0, () => { dress(L, h, era, 8); under(L, 0, L.len, h, 8, 0.36); });
+  for (const d of [-1, 1]) { if (era < 4) windowAt(L, m + d * 37, 5, 10, 19, W); else if (era === 5) for (const v of [8.6, 22]) windowAt(L, m + d * 37, 5, v, v + 7.4, W); else cloth(L, m + d * 36.4, 21.6, 7.4, 14.6, team, dark); }
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.15, sag: 1.4, up: 2, c: roofOf(era), thick: 2.8, board: boardOf(era), kind: { size: 6, row: 5 }, gable: gableOf(era, h, H, 22) });
-  crest(rf, era, team);
+  crest(rf, era, team); if (era < 4) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 16, team, dark, false, b.id * 1.7 || 0);
   // ala central: portão largo por onde saem as máquinas
   const px = 0.52, py = y1 + 0.2, ph = h - 1, pH = 22, F = face('L', -px, px, py), G = face('R', y1, py, px), gh = ph - 7.5, c = F.len / 2;
-  wallFace(G, 0, gh, S, () => { dress(G, gh, era, 1); under(G, 0, G.len, gh, 5, 0.34); }); wallFace(F, 0, ph, S, () => dress(F, ph, era, 3));
+  wallFace(G, 0, gh, c0, () => { dress(G, gh, era, 1); under(G, 0, G.len, gh, 5, 0.34); }); wallFace(F, 0, ph, c0, () => dress(F, ph, era, 3));
   barnDoor(F, c, 21, 21, { frame: k, wood: '#7d4a2a', team: era === 5 ? GOLD : team });
   if (era === 5) for (const d of [-1, 1]) cloth(F, c + d * 11.4, 35.8, 5.6, 11, team, dark, true);
-  gear((q, v) => F(c + q, v), era === 5 ? 30.6 : 28.2, era);
+  gear((q, v) => F(c + q, v), era === 5 ? 30.6 : era === 4 ? 28.2 : 26.4, era);
   const pr = gableRoof({ axis: 'y', a0: y1, a1: py, b0: -px, b1: px, h: ph, H: pH, over: 0.1, sag: 0.5, up: 1, into: rf.at, both: true, c: roofOf(era), thick: 2.6, board: boardOf(era), kind: { size: 5.6, row: 4.6 }, gable: gableOf(era, ph, pH, 18) });
   ridge(pr, tone(roofOf(era), 1.2), 2.4); ball([pr.tip[0], pr.tip[1] - 1.6], 1.7, cap(era));
-  logs(-1.16, 0.62); shot(-0.12, 1.18, era);
+  logs(-1.16, 0.62); if (era < 4) return ram(0.86, 0.96);
+  shot(-0.12, 1.18, era);
   if (era === 5) bombard(0.94, 0.92); else catapult(0.94, 0.94);
+}
+// Aríete em montagem (Era III, a única máquina que se treina nela): tronco ferrado pendurado, telhado de couro só na metade de trás
+function ram(x, y) {
+  const w = '#a8743f', hide = '#a87b52', a = 0.46, d = 0.2, T = 24;
+  for (const u of [-0.3, 0.3]) wheel(x + u, y - d, 4.6, '#6c727c');
+  beam([P(x - a, y - d, 6), P(x + a, y - d, 6)], 2.8, tone(w, 0.8));
+  for (const u of [-0.36, 0.32]) beam([P(x + u, y - d, 6), P(x + u, y, T)], 2.2, tone(w, 0.8));
+  for (const u of [-a + 0.03, a - 0.03]) beam([P(x + u, y - d, 6), P(x + u, y + d, 6)], 2.6, w);
+  log(P(x - 0.42, y, 12), P(x + 0.52, y, 12), 3.8, '#8f6238');
+  for (const u of [-0.24, 0.2]) rope(P(x + u, y, T), P(x + u, y, 15));
+  { const p = P(x + 0.55, y, 12); oval(p[0], p[1], 3.6, 4.4, '#7d868f', 1.4); oval(p[0] - 1, p[1] - 1.4, 1.2, 1.1, '#c6ccd3'); }
+  for (const u of [-0.36, 0.32]) beam([P(x + u, y + d, 6), P(x + u, y, T)], 2.4, w);
+  { const Q = (u, v) => P(x - 0.46 + u * 0.5, y + v * (d + 0.06), T + 1 - v * (T - 9) + (v === 1 ? (u * 8 % 2 < 1 ? 1.4 : -1.2) : 0));   // couro cru, de beirada irregular e remendado
+    shape([Q(0, 0), Q(1, 0), ...Array.from({ length: 9 }, (_, i) => Q(1 - i / 8, 1))], '#c19468', () => { for (const [u, v, r, c] of [[0.24, 0.62, 3.6, '#8a6040'], [0.7, 0.3, 3.2, '#d8b488'], [0.82, 0.8, 2.8, '#8a6040']]) { const o = Q(u, v); oval(o[0], o[1], r, r * 0.8, c, 0); } pen([Q(0.5, 0), Q(0.46, 0.5), Q(0.54, 1)], '#4a2c18', 1); for (let k = 1; k < 8; k++) { const o = Q(0.48 + (k % 2) * 0.06, k / 8); pen([[o[0] - 1.6, o[1]], [o[0] + 1.6, o[1]]], '#4a2c18', 0.7); } }, 1.5); }
+  beam([P(x - 0.46, y, T + 1), P(x + 0.4, y, T + 1)], 2.6, w);
+  beam([P(x - a, y + d, 6), P(x + a, y + d, 6)], 2.8, w); for (const u of [-0.3, 0.3]) wheel(x + u, y + d + 0.05, 4.6, '#6c727c');
 }
 // Roda dentada em cima do portão
 function gear(K, h, era) {
