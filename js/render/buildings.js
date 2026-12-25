@@ -73,7 +73,7 @@ function drawBody(b) {
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel, temple: drawTemple,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, corral: drawCorral, beasthouse: drawBeastHouse, fold: drawFold, citadel: drawCitadel, mon_abund: drawMonAbund, mon_guerra: drawMonGuerra, mon_saber: drawMonSaber, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
   const mlvl = masonryLevel(b);
-  if (mlvl && (b.look === 'caixas' || !(b.wall || b.gate || b.type === 'tower' || b.type === 'stonetower'))) drawPlinth(b, mlvl);
+  if (mlvl && (b.look === 'caixas' || !(b.wall || b.gate || b.type === 'tower' || b.type === 'stonetower' || (b.type === 'citadel' && eraOf(b) < 5)))) drawPlinth(b, mlvl);
   const lvl = damageLevel(b);
   if (!lvl) return draw(b);
   let boxes = track.boxes = [];
@@ -2319,7 +2319,7 @@ function drawMonSaber(b) {
 // preenche os 6×6, com 4 torres de canto, portaria e menagem alta de dois andares. Peça provisória da rodada A.
 // ---------------------------------------------------------------------
 function drawCitadel(b) {
-  if (b.look !== 'caixas') return drawCitadelArt(b, Math.max(4, eraOf(b)));
+  if (b.look !== 'caixas') return drawCitadelArt(b, Math.max(4, eraOf(b)), masonryLevel(b));
   const { x, y, team } = b, era = Math.max(4, eraOf(b)), full = era >= 5, S = full ? 6 : 4, o = full ? 0 : 1, X = x + o, Y = y + o, t = 0.42;
   const M = full ? ASHLAR : BLOCK, RF = SLATE_ROOF, z = cam.zoom;
   const Hw = full ? 21 : 16, Hf = full ? 13 : 10, HT = full ? 38 : 28, TW = 1.0;
