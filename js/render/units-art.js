@@ -531,11 +531,15 @@ function dress(color, era, lean, sw) {
   line('M-3-1.2C-1.2-.6 1.4-.6 3.1-1.3', OUT, 1.9); line('M-3-1.2C-1.2-.6 1.4-.6 3.1-1.3', era === 1 ? '#d8c08a' : LEATHER, 1.1);
 }
 const VCLOTH = ['#e0cfa4', '#d8c59a'];
+// Aldeão com carga: ao golpear (caça ou defesa) ela some das mãos; parado, fica pousada no chão. O saldo não muda.
+const strikes = u => !u.working && (u.attackAnim > 0 || (u.state === 'attack' && !u.walking));
+const rests = u => !!u.carry && !u.working && !u.walking && u.state === 'idle';
 function drawVillager(u, color, era) {
   const g = stride(u), dark = u.hitFlash > 0 ? '#fff' : TEAM_COLORS_DARK[u.team], sleeve = era >= 3 ? dark : VCLOTH[era - 1];
-  const haul = hauls(u), kind = u.working ? toolOf(u) : null, load = u.carry && !u.working && !haul ? u.carryType : null;
+  const haul = hauls(u), kind = u.working ? toolOf(u) : null, load = u.carry && !u.working && !haul && !strikes(u) && !rests(u) ? u.carryType : null;
   const t = G.time + u.id * 0.37, legC = era === 1 ? '#9a8262' : pants, boot = era === 1 ? '#8a6a45' : BOOT;
-  const b = blow(u), fight = !kind && !load && !haul && (b.v !== 0 || (u.state === 'attack' && !u.walking));
+  const b = blow(u), fight = !kind && !load && (b.v !== 0 || strikes(u));
+  if (rests(u) && !haul) grounded(u.carryType);
   const S = { axe: 11, pick: 7, hammer: 13, sickle: 9, basket: 6 }[kind] || 0, swing = Math.sin(t * S);   // 1 = ferramenta no alvo
   if (kind) { g.f = [2.8, 0]; g.n = [-2, 0]; g.y += 0.5 + (kind === 'sickle' || kind === 'basket' ? 1.4 : 0); }
   if (u.fem && u.walking) for (const p of [g.n, g.f]) { p[0] *= 0.62; p[1] *= 0.45; }
@@ -547,13 +551,13 @@ function drawVillager(u, color, era) {
   at(0, g.y, lean, () => {
     const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), SKIN), armN = (x, y) => arm(-2.4, -7.6, x, y, 1, sleeve, SKIN);
     if (load === 'wood') { }   // vai no ombro, por cima
-    else if (!kind && !haul && !load) armsF(3.6 + g.sw * 2.4, 0.4);
+    else if (!kind && (!haul || fight) && !load) armsF(3.6 + g.sw * 2.4, 0.4);
     if (u.fem) dress(color, era, lean, g.sw); else torso('tunic', u.team, color, era);
     if (near && era >= 2 && !u.fem) part('M-3.9-.2L-1.5 .1L-1.4 2.8C-2.2 3.5-3.6 3.3-4.2 2.6Z', LEATHER);   // bolsa
     if (era >= 5 && !u.fem) line('M-4.9 2.7C-2.4 3.7 2.6 3.6 5.2 2.5', GOLD, 0.9);
     at(0.9, -13, -lean * 0.5, () => u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
     if (load) { carry(load, u, armsF, armN); return; }
-    if (haul) { armsF(6, -1.4); armN(4.6, -0.6); return; }
+    if (haul && !fight) { armsF(6, -1.4); armN(4.6, -0.6); return; }
     if (fight) {   // caça e defesa: lança curta de caçador
       const v = b.v, hx = 1 + Math.max(0, v) * 5 + Math.min(0, v) * 4, hy = -5.4;
       at(hx, hy, 1.45, () => { ctx.scale(0.72, 0.72); spear(0, color); }); armN(hx, hy); return;
@@ -597,6 +601,16 @@ function carry(type, u, armF, armN) {
   if (type === 'stone') part('M2.4-6.8L7.6-7.6L10.2-6L10-1.6L4.8-.6L2.4-2.2Z', '#c4bcab', () => { fill('M5-5.4L10.4-6.4L10.4-1L5 0Z', '#988f80'); fill('M2-6.8L7.6-8L10.4-6L5-5.2Z', '#ded7c7'); });
   else { for (const [x, y, c] of [[4, -5.4, '#d8323a'], [6.4, -6.2, '#e0b04a'], [8.6, -5.4, '#d8323a'], [5.2, -6.8, '#7fae4a']]) { dot(x, y, 1.9, OUT); dot(x, y, 1.5, c); } part('M2.2-4.8L10.4-4.8L9.2-.4L3.4-.4Z', '#b98f55', near && (() => line('M2.4-3.2L10.2-3.2M3-1.8L9.8-1.8', '#8a6535', 0.6))); }
   armN(4.2, -1);
+}
+
+// Carga pousada no chão, atrás do pé: toras, saco de ouro, bloco de pedra ou cesto de comida
+function grounded(type) {
+  at(-10, 0, 0, () => {
+    if (type === 'wood') for (const [x, y, c] of [[0, -1.4, '#8a5f38'], [0.8, -3.6, '#9b6d42']]) at(x, y, 0, () => { part('M-5-1.3L4.6-1.3C6-1.3 6 1.3 4.6 1.3L-5 1.3C-6-1-6-1-5-1.3Z', c, () => line('M-5-.6L4-.6', tint(c, 1.35), 0.6)); ellipse(4.8, 0, 0.9, 1.2, '#e2bd86'); });
+    else if (type === 'gold') { part('M-4 .4C-5.4-3-3.4-5.4-.8-5.8L0-7.2L1.4-5.8C3.8-5 4.6-2 3.6 .4C1.6 1.4-2 1.4-4 .4Z', '#c7a876', () => ellipse(-1.6, -3.6, 2.2, 1.8, '#e2c99a')); for (const [x, y] of [[4.4, 0], [3, 1], [-3.6, 1.2]]) { dot(x, y, 1.35, OUT); dot(x, y, 1, '#f5c623'); } }
+    else if (type === 'stone') part('M-4.4-3.8L1-4.6L4-3L3.8 .6L-1.6 1.4L-4.4-.4Z', '#c4bcab', () => { fill('M-1.4-2.4L4.4-3.4L4.4 1L-1.6 2Z', '#988f80'); fill('M-5-4L1-5L4.4-3L-1.4-2Z', '#ded7c7'); });
+    else { for (const [x, y, c] of [[-2.4, -3.8, '#d8323a'], [0, -4.6, '#e0b04a'], [2.2, -3.8, '#d8323a'], [-1.2, -5.2, '#7fae4a']]) { dot(x, y, 1.9, OUT); dot(x, y, 1.5, c); } part('M-4.2-3.2L4-3.2L2.8 1.2L-3 1.2Z', '#b98f55', near && (() => line('M-4-1.6L3.8-1.6M-3.4-.2L3.4-.2', '#8a6535', 0.6))); }
+  });
 }
 
 // ---------- cavalo ----------
@@ -1114,10 +1128,11 @@ function frameOf(u, era) {
     const q = shoots ? UNITS[u.type].cd / 10 : 0.07;
     f.cooldown = Math.min(shoots ? 9 : 0.35, Math.max(0, Math.round(u.cooldown / q) * q));
   }
+  f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
-  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.hitFlash, f.charged, f.relic, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
+  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.hitFlash, f.charged, f.relic, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
   f.T = T; return f;
 }
 // caixa do quadro em px do mundo [esquerda, cima, direita, baixo]: cabe a arma na pose mais aberta
@@ -1165,9 +1180,11 @@ export function drawFigure(u, color, era, sx, sy) {
   ctx.save();
   if (u.hid) ctx.globalAlpha = 0.5;   // Tigre e Pantera de guerra escondidos: você os vê, o inimigo não
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
-  if (haul) paint(() => drawHaul(u, false));
+  // na luta o Carrinho de mão fica para trás, para não tampar a lança
+  const cartAt = front => paint(() => { if (front && strikes(u)) ctx.translate(-26, 0); drawHaul(u, front); });
+  if (haul) cartAt(false);
   if (style.cache && ctx.canvas === canvas) drawCached(f.sig, '', [sx, sy], boxOf(f).map(v => v * k), figure); else figure();   // ícones: direto
-  if (haul) paint(() => drawHaul(u, true));
+  if (haul) cartAt(true);
   ctx.restore();
 }
 
