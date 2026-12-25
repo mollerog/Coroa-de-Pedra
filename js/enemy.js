@@ -242,6 +242,10 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
   const intruders = G.units.filter(u => u.team === FOE && !u.hid && !UNITS[u.type].boat && (   // barco não invade: quem tem alcance atira nele sozinho
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
     buildings.some(b => distanceTo(u, b) < 4)) && !(armyPower([u]) < 0.4 && chestNear(ME, u.x, u.y, RELICS.aggro + 1)));   // aldeão ou Explorador ao lado de um baú guardado: não vale a tropa
+  // Soldado de casa que foi longe atrás de alguém larga a perseguição e volta: um invasor sozinho arrastava o exército pelo mapa
+  const far = u => Math.hypot(u.x - center.x, u.y - center.y) > DEFENSE_RADIUS * 2;
+  const chasing = homeArmy.filter(u => u.state === 'attack' && u.target?.kind === 'u' && !u.boardId && far(u));
+  if (chasing.length) moveUnits(chasing, ...rallyPoint(center));
   if (!intruders.length) return false;
   AI.alarmAt = G.time;   // viu perigo perto (libera as torres)
 
@@ -256,6 +260,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
     for (const v of near.slice(0, Math.max(0, 3 - busy))) { v.state = 'attack'; v.target = e; v.path = null; v.job = null; }
   }
   for (const u of homeArmy) {
+    if (far(u)) continue;   // quem está longe não é chamado de volta para perseguir o invasor
     if (u.state === 'attack' && u.target && !u.target.dead && u.target.team === FOE) continue;
     let best = null, bestD = 1e9;
     for (const e of intruders) {
@@ -1089,7 +1094,8 @@ function maybeAttack(ctx) {
   if (!intel.base && !G.buildings.some(b => b.team === FOE && (aiKnows(b) || isMonument(b)))) return;   // ainda não achou você
   // Quem está em casa e livre; parte sempre fica defendendo
   const ready = homeArmy.filter(u => (u.state === 'idle' || u.state === 'move') && Math.hypot(u.x - center.x, u.y - center.y) < 16);
-  const keep = Math.max(1, Math.ceil(homeArmy.length * d.keepFrac));
+  // A reserva de casa sai de quem está à mão (até o teto): contando todo mundo, inclusive quem está longe, sobrava quase ninguém
+  const keep = Math.max(1, Math.ceil(Math.min(ready.length, d.maxArmy) * d.keepFrac));
   let avail = ready.length - keep;
   if (ctx.far) avail = Math.min(avail, liftRoom(ME));   // só o que cabe nos Transportes
   if (avail <= 0) return;
@@ -1116,6 +1122,13 @@ function maybeAttack(ctx) {
     if (far) courage *= d.opportunist;
   }
   const pool = [...ready].sort((a, b) => (POWER[b.type] || 0) - (POWER[a.type] || 0)).slice(0, Math.min(avail, d.sendMax));
+  // Nunca exige um ataque maior do que ela consegue juntar (antes `nextAttackSize` crescia até `sendMax` e travava os ataques grandes)
+  ai.nextAttackSize = Math.min(ai.nextAttackSize, Math.max(d.probeSize, Math.floor(d.maxArmy * (1 - d.keepFrac)) - 2));
+  // Exército cheio (Normal e Difícil): ataque total, com as máquinas, sem esperar vencer com folga
+  if (!ctx.far && d.maxTech && ready.length >= d.maxArmy * 0.85) {
+    const rank = u => UNITS[u.type].siege ? 9 : POWER[u.type] || 0;
+    return order([...ready].sort((a, b) => rank(b) - rank(a)).slice(0, ready.length - Math.ceil(d.maxArmy * 0.15)), 'main', ctx);
+  }
   const need = Math.max(ctx.far ? Math.min(ai.nextAttackSize, liftRoom(ME), 10) : ai.nextAttackSize, 1);
   // Agressiva: leva única com tudo o que pode mandar (nada de grupos pequenos
   // que morrem aos poucos); sem notícia do seu exército, ataca mesmo assim
@@ -1284,8 +1297,8 @@ function directionFrom(units) {
 }
 
 // ---------------------------------------------------------------------
-// ONDA TRAVADA: atacante que passa RAID_STUCK s sem chegar mais perto do
-// jogador e sem bater em nada recebe uma ordem nova; se travar de novo,
+// ONDA TRAVADA: atacante que passa RAID_STUCK s sem sair do lugar, sem chegar
+// mais perto do jogador e sem bater em nada recebe uma ordem nova; se travar de novo,
 // desiste e volta para casa. Sem atacantes, a onda acabou.
 // ---------------------------------------------------------------------
 function watchRaiders(ctx) {
@@ -1318,8 +1331,11 @@ function watchRaiders(ctx) {
     if (u.team !== ME || !u.raider || u.dead) continue;
     let near = 1e9;
     for (const t of targets) near = Math.min(near, distanceTo(u, t));
-    const s = u.raidWatch ||= { best: near, at: G.time, tries: 0 };
-    if (near < s.best - 1 || G.time - (u.lastStrike ?? -99) < 3) { s.best = Math.min(s.best, near); s.at = G.time; continue; }
+    const s = u.raidWatch ||= { best: near, at: G.time, tries: 0, x: u.x, y: u.y };
+    // Andando não é travado: quem contorna um lago passa muito tempo sem chegar mais perto em linha reta
+    const moved = Math.hypot(u.x - s.x, u.y - s.y) > 5;
+    if (moved) s.tries = 0;
+    if (moved || near < s.best - 1 || G.time - (u.lastStrike ?? -99) < 3) { s.best = Math.min(s.best, near); s.at = G.time; s.x = u.x; s.y = u.y; continue; }
     if (G.time - s.at < RAID_STUCK) continue;
     if (!s.tries++ || (ctx.far && landAt(u.x, u.y) !== landAt(center.x, center.y))) { u.state = 'idle'; u.target = null; u.path = null; raid(u); s.best = near; s.at = G.time; continue; }
     goHome(u);
