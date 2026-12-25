@@ -6,7 +6,7 @@
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lit, near, oval, pen, pennant, scene, shape, slit, soil, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lit, near, oval, pen, pennant, scene, shape, slit, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, barnDoor, door, footing, front, kit, lash, planks, ridge, timber } from './homes-art.js';
 import { ring, roofOf } from './works-art.js';
 import { paving, stoneOf } from './trade-art.js';
@@ -60,8 +60,9 @@ function barracks({ b, team, dark, clock }, era) {
   crest(rf, era, team);
   // Era V: duas torres de portaria saindo da parede, uma de cada lado do portão
   if (era === 5) for (const x of [-0.62, 0.62]) turret(x, y1, h, rf.at, team, dark); else porch(b, era, y1, h, rf, team);
-  if (era < 4) pennant([rf.ridge[8][0], rf.ridge[8][1]], 14, 18, team, dark, false, clock);
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[8][0], rf.ridge[8][1]], 14, 18, team, dark, false, clock);
   spears(-1.18, -0.54, 1.1, era); post(0.88, 1.14, team, era);
+  if (era === 3 && !b.icon) standard(-1.2, 1.36, 46, { team, dark }, false, 10, 20);
 }
 // Pórtico das Eras II a IV
 function porch(b, era, y1, h, rf, team) {

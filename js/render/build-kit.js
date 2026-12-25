@@ -185,6 +185,11 @@ export function cloth(M, s, h, w, len, team, dark, gold) {
   beam([M(s - w / 2 - 1.4, h + 0.4), M(s + w / 2 + 1.4, h + 0.4)], 1.5, gold ? '#e9b93a' : '#8a6236');
 }
 
+// Mastro com o estandarte do time: o que se vê de longe
+export function standard(x, y, h, o, gold, w = 12, len = 24) {
+  beam([P(x, y, 0), P(x, y, h)], 2.6, '#8a6236'); const M = face('L', x, x + 1, y); cloth(M, 0, h - 4, w, len, o.team, o.dark, gold); ball(P(x, y, h + 1.6), 2, gold ? GOLD : '#c9b48a');
+}
+
 // ---------- ameias ----------
 // Coroa redonda: as de trás, o piso, as da frente. Cada dente tem face, topo e luz própria.
 export function crown(wx, wy, r, h, mh, c, n = 12, depth = 0.1, back = true, inside) {   // inside(): o que fica no piso, atrás das ameias da frente
