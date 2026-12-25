@@ -4,7 +4,22 @@
   "commit": "df9aa5c",
   "versao": "0.141.0"
  },
- "mudancasAprovadas": [],
+ "mudancasAprovadas": [
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (001)",
+      "pecas": {
+        "predio/mon_saber/era5/t0": "720x720:c7a68690:e0a77c51",
+        "predio/mon_saber/era5/t0/espelho": "720x720:2ec4a3fa:e91fa749",
+        "predio/mon_saber/era5/t1": "720x720:620922a1:5eab83f8",
+        "predio/mon_saber/era5/t1/espelho": "720x720:c124a9b7:f91e3bd2",
+        "predio/mon_saber/era5/t0/dano1": "720x720:b42bee6d:28df7382",
+        "predio/mon_saber/era5/t0/dano2": "720x720:101745e0:67c0b4b3",
+        "predio/mon_saber/era5/t0/pesquisas/alvenaria3": "720x720:c7a68690:e0a77c51",
+        "icone/mon_saber": "31386:77db4f6"
+      }
+    }
+  ],
  "familias": [
   {
    "nome": "Tiros antigos",
