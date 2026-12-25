@@ -24,7 +24,7 @@ import { createAIState } from './enemy.js';
 import { initIntel } from './intel.js';
 import { initFog } from './fog.js';
 import { ramHit, shootArrow, shootFlame, shootGun, shootSiege } from './combat.js';
-import { buildGround } from './render/ground.js';
+import { buildGround, groundStats, refreshChunks } from './render/ground.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { decorateStatic, hideOverlay, refreshActions, updateUI } from './ui.js';
 import { ICONS, icon } from './render/icons.js';
@@ -573,6 +573,18 @@ function montarMuralhas(era) {
 }
 function olharMuralhas(zoom = view.w < 700 ? 0.5 : 0.75) { cam.zoom = zoom; cam.x = 0; cam.y = 2 * C0 * 16; }
 
+// Refazer o chão do mapa de 192 leva quase 1 s: quando o terreno é o mesmo (trocar de era,
+// Obra, Dano...), aproveita o que está pronto. `gen` diz se outra partida mexeu nele.
+let chaoFeito = '';
+function chao() {
+  let h = 0;
+  for (let i = 0; i < G.tile.length; i++) if (G.tile[i]) h = (Math.imul(h, 31) + i * 8 + G.tile[i]) | 0;
+  const chave = [secao, opcoes.daEra, opcoes.dano === 3 && !opcoes.obra, h].join('|');
+  if (chave + '|' + groundStats.gen === chaoFeito) return refreshChunks();
+  buildGround();
+  chaoFeito = chave + '|' + groundStats.gen;
+}
+
 // Monta a vitrine de UMA era (1 a 5). Chamar de novo troca a era.
 export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera ? secao : 'predios') {
   eraAtual = era; secao = qual;
@@ -598,7 +610,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   if (opcoes.dano === 3 && !opcoes.obra) emRuinas(era);
   G.time = 12.3;
   initFog(false);
-  buildGround();
+  chao();
   redrawMinimapBase();
   app.running = true; app.paused = false; app.selectMode = false; app.speed = 1;
   hideOverlay();

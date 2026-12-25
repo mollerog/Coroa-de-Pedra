@@ -233,6 +233,12 @@ function buildWear() {
 }
 
 export const groundStats = { gen: 0 };   // gen: muda a cada chão novo (cliff-art.js refaz os paredões)
+// Mesmo terreno com outras coisas em cima (Debug vitrine): o chão fica, só os blocos
+// são repintados aos poucos, com as sombras novas
+export function refreshChunks() {
+  casters = new Map(); castKey = '';
+  for (const e of chunks.values()) e.dirty = true;
+}
 // Cor e tipo do chão num ponto do mapa
 export const groundAt = (x, y) => sample(Math.min(N - 0.01, Math.max(0.01, x)), Math.min(N - 0.01, Math.max(0.01, y)));
 export function buildGround() {
