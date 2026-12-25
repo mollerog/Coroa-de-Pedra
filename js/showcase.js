@@ -187,8 +187,18 @@ const ALDEAO = [   // aldeão e aldeã, as mesmas poses
   [trabalho('cortando árvore', 'tree', 11), trabalho('minerando', 'gold', 7), trabalho('colhendo frutas', 'berry', 6), trabalho('na Fazenda', 'farm', 9)],
   [carga('comida', 'food'), carga('madeira', 'wood'), carga('ouro', 'gold'), carga('pedra', 'stone')],
 ];
+// Carga pousada (parado) e os veículos das pesquisas, o desenho atual ao lado do antigo
+const POUSADA = ['comida', 'madeira', 'ouro', 'pedra'].map((n, i) => ['parado com ' + n, { carry: 10, carryType: ['food', 'wood', 'gold', 'stone'][i] }]);
+const veiculo = (haul, nome, fem, linha) => linha.flatMap(([n, campos, tipo, inst]) => [false, true].map(haulOld =>
+  [haulOld ? 'até v0.137.1' : 'desde v0.137.2', { ...campos, haul, haulOld, fem, carry: 20, carryType: tipo, titulo: nome + (haulOld ? ' antigo' : ' atual') }, inst]));
+const VEICULOS = [['wheelbarrow', 'Carrinho', false], ['cart', 'Carroça', true]].flatMap(([haul, nome, fem]) => [
+  veiculo(haul, nome, fem, [['andando', { walking: true }, 'wood', passo(13)], ['parado', {}, 'food']]),
+  veiculo(haul, nome, fem, [['atacando', TIRO, 'stone'], ['andando', { walking: true }, 'gold', passo(13)]]),
+]);
 const UNIDADES = [
   ...[false, true].flatMap(fem => ALDEAO.map(poses => ['villager', poses.map(([n, campos, inst]) => [n, { ...campos, fem }, inst])])),
+  ['villager', POUSADA],
+  ...VEICULOS.map(poses => ['villager', poses]),
   ['scout', [parado, ['galopando', { walking: true }, passo(16)], ['atacando', TIRO]]],
   ['soldier', luta], ['swordsman', luta], ['templar', luta], ['warden', luta], ['champion', luta],
   ['archer', [...pe, mira, tiro(1.4)]],
@@ -293,7 +303,7 @@ function montarPoses(era) {
     if (tier !== undefined) u.tier = tier;
     trava(u, { face: team ? -1 : 1, stance: 'none', ...campos }, inst);
     const atual = mar && nome === repouso[0] ? `, atual v${tipo === 'fireship' ? '0.127.0' : '0.113.0'}` : '';
-    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), campos.fem ? 'Aldeã' : tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name, (campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome) + atual, mar ? 1.9 * 64 : undefined);
+    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), campos.titulo || (campos.fem ? 'Aldeã' : tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name), (campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome) + atual, mar ? 1.9 * 64 : undefined);
   });
   linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
   if (mar) barcosAntigos(era, linhas, por1(linhas.length, 1.9, 4, (x, y, a, team) => {

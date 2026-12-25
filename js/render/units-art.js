@@ -12,7 +12,7 @@ import { ctx, canvas, ellipse, style } from './draw.js';
 import { drawCached } from './cache.js';
 import { shade } from './palette.js';
 import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBear, drawBuffalo, drawCamel, drawCat, drawElephant, drawGoat, drawSheep, SIZE, WHITE } from './fauna-art.js';
-import { toolOf, chargeUp } from './sprites.js';
+import { toolOf, chargeUp, drawHaulAntigo } from './sprites.js';
 import { drawRelic } from './relic-art.js';
 import { MERCS, PRETO } from './merc-art.js';
 
@@ -652,17 +652,17 @@ function wagon(type, color, n, turn, rest) {
   wheel(-17, -6.4, 6.6, turn);
 }
 function paintHaul(u, sx, sy, front) {
-  const cart = cityOn(u.team, 'cart');
+  const cart = u.haul ? u.haul === 'cart' : cityOn(u.team, 'cart');
   if (cart === front) return;
   const cap = CARRY_CAPACITY + (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cart ? WHEELBARROW.carry : 0);
   const n = Math.max(1, Math.min(4, Math.round(u.carry / cap * 4))), z = cam.zoom, hit = strikes(u), rest = hit || rests(u);
   const k = u.walking && !rest ? Math.floor(frac(G.time * 9 * SPOKES / TAU + u.id * 0.16) * 4) : 0, turn = k / 4 * TAU / SPOKES;
   // parado, o veículo fica um pouco afastado; na luta o Carrinho fica para trás, para não tampar a lança
   const dx = cart ? (rest ? -2 : 0) : hit ? -26 : rest ? 3 : 0;
-  const figure = () => { near = z >= 0.7; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); ctx.translate(dx, 0); if (cart) wagon(u.carryType, TEAM_COLORS[u.team], n, turn, rest); else barrow(u.carryType, TEAM_COLORS[u.team], n, turn); ctx.restore(); };
+  const figure = () => { near = z >= 0.7; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); ctx.translate(dx, 0); if (u.haulOld) drawHaulAntigo(u, front, cart); else if (cart) wagon(u.carryType, TEAM_COLORS[u.team], n, turn, rest); else barrow(u.carryType, TEAM_COLORS[u.team], n, turn); ctx.restore(); };
   if (!style.cache || ctx.canvas !== canvas) return figure();
   const box = cart ? [32, 30, 7, 3] : [Math.max(2, 2 - dx), 26, Math.max(2, 24 + dx), 3];
-  drawCached(['haul', cart ? 'c' : 'b', u.team, u.carryType, n, k, rest ? 1 : 0, dx, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], box, figure);
+  drawCached(['haul', cart ? 'c' : 'b', u.team, u.carryType, n, k, rest ? 1 : 0, u.haulOld ? 1 : 0, dx, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], box, figure);
 }
 
 // ---------- cavalo ----------
@@ -1156,7 +1156,7 @@ export const FIGURES = { axeman: drawMercFig, slinger: drawMercFig, paveser: dra
 // golpe em 8. `frameOf` reduz a unidade ao que o desenho lê; campo novo lido por um
 // desenho daqui TEM de entrar na `sig`, senão a figura sai com a pose de outra.
 const TOOL_RATE = { axe: 11, pick: 7, hammer: 13, sickle: 9, basket: 6 }, STEPS = 12, IDLE = 1.9;
-const hauls = u => !!u.carry && !u.working && (cityOn(u.team, 'wheelbarrow') || cityOn(u.team, 'cart'));
+const hauls = u => !!u.carry && !u.working && (u.haul || cityOn(u.team, 'wheelbarrow') || cityOn(u.team, 'cart'));   // u.haul: Debug vitrine
 const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
@@ -1180,11 +1180,12 @@ function frameOf(u, era) {
     const q = shoots ? UNITS[u.type].cd / 10 : 0.07;
     f.cooldown = Math.min(shoots ? 9 : 0.35, Math.max(0, Math.round(u.cooldown / q) * q));
   }
+  f.haul = u.haul;
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
-  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.hitFlash, f.charged, f.relic, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
+  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.haul, f.hitFlash, f.charged, f.relic, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
   f.T = T; return f;
 }
 // caixa do quadro em px do mundo [esquerda, cima, direita, baixo]: cabe a arma na pose mais aberta
