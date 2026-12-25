@@ -203,6 +203,10 @@ const TOWN = {
 const MID = 24;
 const at = (h, v) => [MID + (v + h) / 2, MID + (v - h) / 2];
 const tile = (h, v) => at(h, v).map(Math.round);
+// Celular em pé: entre o título e os botões sobra um quadro estreito (h de -8 a 8, v de -13 a 13),
+// então as cenas novas têm um segundo arranjo, empilhado. P(deitado, em pé)
+const narrow = () => view.h > view.w;
+const P = (pc, cel) => narrow() ? cel : pc;
 // Abre o terreno da cena inteira: sem lagos, matas nem jazidas do mapa sorteado no meio (sem tocos)
 function field(r = 15) {
   for (let y = MID - r; y < MID + r; y++) for (let x = MID - r; x < MID + r; x++) {
@@ -229,45 +233,50 @@ function trail(...pts) {
 const unit = (type, h, v, extra, team = 0) => Object.assign(addUnit(type, ...at(h, v), team), extra);
 const animal = (type, h, v, face = 1) => Object.assign(addAnimal(type, ...at(h, v)), { face, hid: false });
 const roam = (type, a, b, sp, ph = 0, team = 0) => walker(type, at(...a), at(...b), sp, ph, team);
-const drift = (a, amp = 1.5) => t => at((view.w >= 800 ? a[0] : 0) + Math.sin(t * 2 * Math.PI / 100) * amp, a[1] + Math.cos(t * 2 * Math.PI / 100) * amp * 0.6);
+const drift = (a, amp = 1.5) => t => {
+  const [h, v] = P([view.w >= 800 ? a[0] : 0, a[1]], [0, -3]), k = P(amp, 0.6), ang = t * 2 * Math.PI / 100;
+  return at(h + Math.sin(ang) * k, v + Math.cos(ang) * k * 0.6);
+};
 
 // ---- Cena 5: aldeias neutras, taverna e mercenários (Era III) ----
 const VILLAGES = {
-  zoom: 0.95, age: [3, 3],
+  zoom: 0.95, cel: 0.68, age: [3, 3],
   setup() {
     field();
     const village = (h, v, type, owner) => { const [x, y] = tile(h, v); addVillage(x - 2, y - 2, type).owner = owner; };
-    village(9, -6, 'mata', 0); village(-7, -10, 'serra', null); village(-9, 10, 'estepe', 0);
-    put('tavern', ...tile(2, 4));
-    put('house', ...tile(9, 8)); put('house', ...tile(13, 3)); put('store', ...tile(4, 12));
-    trail([2, 6], [4, 0], [9, -2]); trail([2, 6], [-4, 7], [-8, 11]); trail([2, 6], [8, 10], [15, 10]);
+    village(...P([9, -6], [4, -9]), 'mata', 0); village(...P([-7, -10], [-5, -10]), 'serra', null); village(...P([-9, 10], [-5, 10]), 'estepe', 0);
+    put('tavern', ...tile(...P([2, 4], [0, -2])));
+    put('house', ...tile(...P([9, 8], [5, 7]))); put('house', ...tile(...P([13, 3], [6, -2]))); put('store', ...tile(...P([4, 12], [2, 10])));
+    const door = P([2, 6], [0, 5]);
+    trail(door, P([4, 0], [4, -2]), P([9, -2], [4, -6])); trail(door, P([-4, 7], [-4, 0]), P([-8, 11], [-5, -7])); trail(door, P([8, 10], [-2, 8]), P([15, 10], [-5, 10]));
     grove(16, -8); grove(0, -16, 12); grove(-17, 0, 12); grove(6, 19); grove(18, 14);
-    ['axeman', 'slinger', 'paveser', 'greatsword'].forEach((t, k) => unit(t, -1 + k * 1.8, 9 + (k % 2), { face: k < 2 ? 1 : -1 }));
-    roam('villager', [3, 7], [9, -2], 0.3, 0); roam('villager', [1, 7], [-8, 11], 0.25, 2); roam('villager', [6, 8], [14, 10], 0.35, 4);
-    roam('ambusher', [6, -1], [13, -1], 0.3, 1); roam('roper', [-6, 13], [2, 16], 0.2, 0); roam('cleaver', [-10, -6], [-4, -5], 0.3, 2);
-    roam('blackknight', [12, -12], [-2, -3], 0.18, 3);
+    ['axeman', 'slinger', 'paveser', 'greatsword'].forEach((t, k) => unit(t, ...P([-1 + k * 1.8, 9 + (k % 2)], [-3 + k * 1.8, 6 + (k % 2)]), { face: k < 2 ? 1 : -1 }));
+    roam('villager', P([3, 7], [1, 5]), P([9, -2], [4, -5]), 0.3, 0); roam('villager', P([1, 7], [-1, 5]), P([-8, 11], [-4, 8]), 0.25, 2); roam('villager', P([6, 8], [3, 6]), P([14, 10], [6, 12]), 0.35, 4);
+    roam('ambusher', P([6, -1], [2, -6]), P([13, -1], [7, -5]), 0.3, 1); roam('roper', P([-6, 13], [-6, 14]), P([2, 16], [1, 14]), 0.2, 0); roam('cleaver', P([-10, -6], [-7, -6]), P([-4, -5], [-2, -6]), 0.3, 2);
+    roam('blackknight', P([12, -12], [6, -12]), P([-2, -3], [-5, -2]), 0.18, 3);
   },
   cam: drift([4, 1]),
 };
 
 // ---- Cena 6: baús e relíquias: a escolta chega ao acampamento dos bandidos (Era IV) ----
 const RELIC_HUNT = {
-  zoom: 1.15, age: [4, 4],
+  zoom: 1.15, cel: 0.82, age: [4, 4],
   setup() {
     field();
     G.relics = { chests: [], ground: [] };
     const chest = (h, v, rare, model) => { const [x, y] = tile(h, v); return addChest(x - 2, y - 2, rare, model); };
-    const camp = chest(8, -6, true, 0);
-    [['brute', 4, -3, 1], ['raider', 6, -1, 1], ['masked', 12, -2, -1], ['deserter', 3, -7, 1]].forEach(([t, h, v, face]) => { addGuard(t, ...at(h, v), camp).face = face; });
-    const got = chest(-9, 8, true, 1);
+    const camp = chest(...P([8, -6], [1, -8]), true, 0);
+    [['brute', [4, -3], [-3, -5], 1], ['raider', [6, -1], [0, -3], 1], ['masked', [12, -2], [6, -5], -1], ['deserter', [3, -7], [-5, -8], 1]].forEach(([t, pc, cel, face]) => { addGuard(t, ...at(...P(pc, cel)), camp).face = face; });
+    const got = chest(...P([-9, 8], [-3, 8]), true, 1);
     got.open = true; got.relic = 'crown';
-    G.relics.ground.push({ id: G.nextId++, kind: 'x', type: 'relic', team: 2, relic: 'crown', x: at(-6, 10)[0] - 0.5, y: at(-6, 10)[1] - 0.5, size: 1 });
-    const [cx, cy] = tile(10, 10);
+    const [rx, ry] = at(...P([-6, 10], [0, 10]));
+    G.relics.ground.push({ id: G.nextId++, kind: 'x', type: 'relic', team: 2, relic: 'crown', x: rx - 0.5, y: ry - 0.5, size: 1 });
+    const [cx, cy] = tile(...P([10, 10], [5, 6]));
     const chapel = addBuilding('chapel', cx, cy, 0, 1); chapel.relics = ['sword', 'chalice']; chapel.era = 4;
-    unit('priest', -6, 12); unit('templar', -4, 11); unit('templar', -8, 12);
-    ['templar', 'swordsman', 'swordsman', 'crossbow', 'crossbow', 'priest'].forEach((t, k) => unit(t, -3 + (k % 3) * 2 - Math.floor(k / 3), 3 + Math.floor(k / 3) * 2.2, { face: 1 }));
-    roam('scout', [-12, -4], [-1, -8], 0.22, 0);
-    animal('wolf', -12, -10); animal('wolf', -9, -12); animal('wolf', -13, -13, -1);
+    unit('priest', ...P([-6, 12], [0, 12])); unit('templar', ...P([-4, 11], [2, 11])); unit('templar', ...P([-8, 12], [-2, 12]));
+    ['templar', 'swordsman', 'swordsman', 'crossbow', 'crossbow', 'priest'].forEach((t, k) => unit(t, ...P([-3 + (k % 3) * 2 - Math.floor(k / 3), 3 + Math.floor(k / 3) * 2.2], [-1 + (k % 3) * 2.2 - Math.floor(k / 3), 1 + Math.floor(k / 3) * 2.4]), { face: 1 }));
+    roam('scout', P([-12, -4], [-7, -1]), P([-1, -8], [6, -1]), 0.22, 0);
+    for (const [pc, cel, face] of [[[-12, -10], [-5, -12], 1], [[-9, -12], [-2, -13], 1], [[-13, -13], [-6, -14], -1]]) animal('wolf', ...P(pc, cel), face);
     grove(16, -12, 12); grove(0, -15, 12); grove(16, 2); grove(-18, 0, 12); grove(1, 17); grove(-14, 18);
   },
   cam: drift([4, 0]),
@@ -275,7 +284,7 @@ const RELIC_HUNT = {
 
 // ---- Cena 7: o porto (Era V): doca, pesca, frota e desembarque ----
 const HARBOR = {
-  zoom: 0.95, age: [5, 5],
+  zoom: 0.95, cel: 0.7, age: [5, 5],
   setup() {
     field(18);
     G.seaGround = new Set();
@@ -288,19 +297,19 @@ const HARBOR = {
       else { G.tile[i] = 1; G.blocked[i] = 1; G.seaGround.add(i); }
     }
     G.stumps = [];
-    put('dock', ...tile(2, -2));
-    put('keep', ...tile(9, 11)); put('market', ...tile(0, 9)); put('house', ...tile(14, 6)); put('house', ...tile(4, 16)); put('store', ...tile(-6, 12));
-    trail([3, 2], [4, 8], [9, 12]); trail([4, 8], [-5, 13]);
-    for (const [h, v] of [[-9, -6], [13, -12], [-1, -14]]) { const [x, y] = tile(h, v); addResource('fish', x, y); }
-    const boat = (type, h, v, dir, extra, team = 0) => unit(type, h, v, { dir, ...extra }, team);
-    boat('fishboat', -8, -5, 4, { bs: 'fish', carry: 8, carryType: 'food' });
-    boat('fishboat', 11, -11, 6, { bs: 'fish', carry: 8, carryType: 'food' });
-    roam('galley', [-12, -12], [2, -10], 0.12, 0); roam('galley', [-10, -16], [4, -14], 0.12, 0.6);
-    roam('transport', [-4, -4], [-13, 1], 0.14, 1);
-    roam('siegeship', [8, -18], [16, -16], 0.15, 0);
-    roam('fireship', [-2, -20], [8, -21], 0.2, 2, 1); boat('galley', 14, -20, 6, {}, 1);
-    roam('villager', [3, 3], [8, 10], 0.35, 0); roam('villager', [-5, 12], [2, 8], 0.3, 2);
-    ['swordsman', 'swordsman', 'crossbow', 'cavalry'].forEach((t, k) => unit(t, -10 + k * 1.8, 8 + (k % 2), { face: -1 }));
+    put('dock', ...tile(...P([2, -2], [0, -2])));
+    put('keep', ...tile(...P([9, 11], [1, 5]))); put('market', ...tile(...P([0, 9], [-5, 7]))); put('house', ...tile(...P([14, 6], [6, 5]))); put('house', ...tile(...P([4, 16], [-5, 13]))); put('store', ...tile(...P([-6, 12], [6, 11])));
+    trail(P([3, 2], [1, 3]), P([4, 8], [-3, 8]), P([9, 12], [0, 14])); trail(P([4, 8], [-3, 8]), P([-5, 13], [-6, 13]));
+    for (const [pc, cel] of [[[-9, -6], [-4, -6]], [[13, -12], [6, -8]], [[-1, -14], [-2, -12]]]) { const [x, y] = tile(...P(pc, cel)); addResource('fish', x, y); }
+    const boat = (type, pos, dir, extra, team = 0) => unit(type, ...pos, { dir, ...extra }, team);
+    boat('fishboat', P([-8, -5], [-5, -4]), 4, { bs: 'fish', carry: 8, carryType: 'food' });
+    boat('fishboat', P([11, -11], [5, -7]), 6, { bs: 'fish', carry: 8, carryType: 'food' });
+    roam('galley', P([-12, -12], [-6, -9]), P([2, -10], [3, -10]), 0.12, 0); roam('galley', P([-10, -16], [-5, -13]), P([4, -14], [3, -15]), 0.12, 0.6);
+    roam('transport', P([-4, -4], [-2, -4]), P([-13, 1], [-7, -1]), 0.14, 1);
+    roam('siegeship', P([8, -18], [3, -5]), P([16, -16], [7, -6]), 0.15, 0);
+    roam('fireship', P([-2, -20], [-3, -17]), P([8, -21], [3, -17]), 0.2, 2, 1); boat('galley', P([14, -20], [6, -15]), 6, {}, 1);
+    roam('villager', P([3, 3], [1, 3]), P([8, 10], [-2, 10]), 0.35, 0); roam('villager', P([-5, 12], [-4, 12]), P([2, 8], [3, 10]), 0.3, 2);
+    ['swordsman', 'swordsman', 'crossbow', 'cavalry'].forEach((t, k) => unit(t, ...P([-10 + k * 1.8, 8 + (k % 2)], [3 + k * 1.3, 4 - k * 0.5]), { face: -1 }));
     grove(17, 14, 12); grove(-14, 17, 12); grove(12, 19);
   },
   cam: drift([5, -1]),
@@ -308,21 +317,21 @@ const HARBOR = {
 
 // ---- Cena 8: caça e doma (Era III): manadas, caçadores e animais nos cercados ----
 const HUNT = {
-  zoom: 1.0, age: [3, 2],
+  zoom: 1.0, cel: 0.74, age: [3, 2],
   setup() {
     field();
     const pen = (type, h, v, animals) => { const [x, y] = tile(h, v); const b = addBuilding(type, x, y, 0, 1); b.pen = animals; };
-    pen('corral', 8, 2, ['tameelephant', 'tamecamel', 'tamebuffalo']);
-    pen('fold', 2, 9, ['tamesheep', 'tamesheep', 'tamegoat', 'tamegoat', 'tamesheep']);
-    pen('beasthouse', 13, 9, ['tamebear', 'tamebear']);
-    put('house', ...tile(14, -2)); put('store', ...tile(7, 13));
-    trail([8, 4], [2, 3], [-3, -1]); trail([8, 4], [8, 12], [4, 12]);
-    for (const [h, v] of [[-9, -6], [-7, -5], [-10, -3], [-6, -8]]) animal('gazelle', h, v, h < -8 ? 1 : -1);
-    animal('elephant', -12, 8); animal('elephant', -9, 10, -1); animal('bear', 4, -14, -1); animal('boar', -2, 12);
-    animal('lion', -16, -10); animal('rabbit', -1, -3, -1);
-    unit('archer', -4, -2, { state: 'attack', face: -1 }); unit('archer', -3, 0, { state: 'attack', face: -1 }); unit('villager', -4, 1, { face: -1 });
-    roam('warelephant', [1, -6], [13, -9], 0.16, 0); roam('warcamel', [-8, 2], [1, 16], 0.18, 2); roam('oxcart', [3, 4], [8, 13], 0.2, 1);
-    roam('villager', [9, 6], [2, 9], 0.3, 3); roam('warbear', [14, 14], [6, 18], 0.25, 0);
+    pen('corral', ...P([8, 2], [2, 1]), ['tameelephant', 'tamecamel', 'tamebuffalo']);
+    pen('fold', ...P([2, 9], [-5, 3]), ['tamesheep', 'tamesheep', 'tamegoat', 'tamegoat', 'tamesheep']);
+    pen('beasthouse', ...P([13, 9], [-1, 9]), ['tamebear', 'tamebear']);
+    put('house', ...tile(...P([14, -2], [6, 10]))); put('store', ...tile(...P([7, 13], [-7, 11])));
+    trail(P([8, 4], [2, 6]), P([2, 3], [0, 0]), P([-3, -1], [-2, -4])); trail(P([8, 4], [2, 6]), P([8, 12], [0, 11]), P([4, 12], [-6, 13]));
+    for (const [pc, cel] of [[[-9, -6], [-5, -7]], [[-7, -5], [-3, -6]], [[-10, -3], [-6, -4]], [[-6, -8], [-3, -9]]]) animal('gazelle', ...P(pc, cel), pc[0] < -8 ? 1 : -1);
+    animal('elephant', ...P([-12, 8], [3, -10])); animal('elephant', ...P([-9, 10], [6, -8]), -1); animal('bear', ...P([4, -14], [-2, -13]), -1); animal('boar', ...P([-2, 12], [-7, 1]));
+    animal('lion', ...P([-16, -10], [-6, -12])); animal('rabbit', ...P([-1, -3], [-4, -1]), -1);
+    unit('archer', ...P([-4, -2], [0, -4]), { state: 'attack', face: -1 }); unit('archer', ...P([-3, 0], [1, -2]), { state: 'attack', face: -1 }); unit('villager', ...P([-4, 1], [-1, -1]), { face: -1 });
+    roam('warelephant', P([1, -6], [2, -6]), P([13, -9], [7, -3]), 0.16, 0); roam('warcamel', P([-8, 2], [-7, 8]), P([1, 16], [-2, 14]), 0.18, 2); roam('oxcart', P([3, 4], [-1, 2]), P([8, 13], [1, 9]), 0.2, 1);
+    roam('villager', P([9, 6], [3, 5]), P([2, 9], [-3, 7]), 0.3, 3); roam('warbear', P([14, 14], [3, 13]), P([6, 18], [7, 14]), 0.25, 0);
     grove(-2, -16, 12); grove(17, -12, 12); grove(-18, 0, 12); grove(-8, 18); grove(19, 3);
   },
   cam: drift([4, 0]),
@@ -352,7 +361,7 @@ export function setupTitleScene(pick) {
   scene.setup();
   buildGround();
   t0 = 0;
-  cam.zoom = scene.zoom * (view.w < 700 ? 0.78 : 1);
+  cam.zoom = narrow() && scene.cel || scene.zoom * (view.w < 700 ? 0.78 : 1);
   updateTitle(0);
 }
 
