@@ -38,7 +38,7 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 | Transportes (só nas Ilhas, Era III) | 1 | 1, até o Transporte grande | até 2, até a Nau |
 | Sai para caçar e atacar a sua Doca | não | não (só defende) | sim, com 3 ou mais |
 
-- Doca na Era II, depois do Quartel e com 8 aldeões, no mar já visto mais perto da Base (até 30 casas).
+- Doca na Era II, depois do Quartel e com 8 aldeões, no mar já visto mais perto da Base (até 45, 80 ou 140 casas no mapa 48, 96 ou 192). Se o mapa tem mar, ela não usa lago para a 1ª Doca.
 - Galés só depois de ver barco ou Doca sua **na mesma água**; se a sua Doca está noutro mar ao alcance dela, faz uma 2ª Doca lá. O Difícil manda 1 Galé olhar o mar na Era III.
 - Navio de fogo: Era III em diante, com pelo menos 1 Galé no mar. O Normal faz ao ver um navio de guerra seu; o Difícil, ao ver 2 ou mais juntos. O Difícil pesquisa o pesado quando tem 2.
 - Navio de cerco: só com 3 navios de guerra de escolta e quando conhece um prédio seu que dá para acertar da água (Doca primeiro, depois torre e Base, depois o mais perto). Da Era IV em diante, ter prédio na margem já basta para ela montar frota, mesmo que você não tenha navio.
