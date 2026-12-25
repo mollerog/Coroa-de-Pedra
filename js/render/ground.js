@@ -123,6 +123,7 @@ function sample(x, y) {
     }
     return { kind: 'water', c, edge: wv - 0.5 };
   }
+  const desert = DESERT || !!G.desertGround?.has(idx(Math.floor(x), Math.floor(y)));   // conjunto: só no Debug vitrine
   const big = noise(x * 0.11, y * 0.11, SEED + 11), mid = noise(x * 0.32, y * 0.32, SEED + 13);
   let c = mix(C.grassCool, C.grassWarm, smooth(0.2, 0.8, big));
   c = mix(c, C.grassDry, smooth(0.6, 0.86, mid) * 0.55);
@@ -153,13 +154,13 @@ function sample(x, y) {
   let sand = 0;
   if (nearShore) {
     // Deserto: a borda da grama serpenteia mais (ruído grosso + fino), senão as manchas grandes ficam de quinas retas
-    const sv = (old ? bil : curve)(S, x, y) + (DESERT
+    const sv = (old ? bil : curve)(S, x, y) + (desert
       ? (fbm(x * 0.3 + 9, y * 0.3, SEED + 37) - 0.5) * 0.9 + (fbm(x * 1.2, y * 1.2 + 5, SEED + 39) - 0.5) * 0.3
       : (fbm(x * 0.8 + 9, y * 0.8, SEED + 31) - 0.5) * 0.34);
     sand = smooth(0.42, 0.56, sv);
     if (sand > 0) {
       let base = C.sand;
-      if (DESERT) {   // Deserto: dunas largas de tons diferentes (clara → ocre), faixas rosadas e manchas de chão batido
+      if (desert) {   // Deserto: dunas largas de tons diferentes (clara → ocre), faixas rosadas e manchas de chão batido
         base = mix(C.dPale, C.dOchre, smooth(0.32, 0.68, noise(x * 0.045, y * 0.045, SEED + 41)));
         base = mix(base, C.dRose, smooth(0.6, 0.8, noise(x * 0.16, y * 0.16, SEED + 43)) * 0.6);
         base = mix(base, C.dHard, smooth(0.7, 0.86, noise(x * 0.5, y * 0.2, SEED + 47)) * 0.5);
@@ -263,6 +264,7 @@ export function buildGround() {
   }
   // mar: água ligada à borda, só nos mapas de mar
   SALT = /^sea/.test(G.map?.type || ''); SEA = new Uint8Array(N * N);
+  if (G.seaGround) for (const i of G.seaGround) SEA[i] = 1;   // Debug vitrine: mar no meio do mapa
   if (SALT) {
     const open = [];
     const add = (x, y) => { if (x < 0 || y < 0 || x >= N || y >= N) return; const i = y * N + x; if (G.tile[i] === 1 && !SEA[i]) { SEA[i] = 1; open.push(i); } };
@@ -365,7 +367,9 @@ const terrain = {
   woods(x, y) { if (FOREST[y * N + x]) return 0; let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) n += FOREST[idx(x + i, y + j)]; return n; },
   free: (x, y) => FREE[y * N + x],
   dense: (x, y) => !!G.lane && G.objectAt[y * N + x]?.type === 'tree',   // mata fechada da Floresta densa
-  get seed() { return SEED; }, get desert() { return DESERT; }, get salt() { return SALT; },
+  get seed() { return SEED; },
+  desert: (x, y) => DESERT || !!G.desertGround?.has(y * N + x),
+  salt: (x, y) => SALT || !!G.seaGround && [-2, 0, 2].some(j => [-2, 0, 2].some(i => G.seaGround.has(idx(x + i, y + j)))),
 };
 
 function drawDetails(g, rect, z) {

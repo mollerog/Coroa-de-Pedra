@@ -398,26 +398,45 @@ function montarRelevo() {
 }
 function olharRelevo() { cam.zoom = view.w < 700 ? 0.4 : 0.52; cam.x = view.w < 700 ? -12 * 64 : 0; cam.y = C0 * 32; }
 
-// Seção Chão: o mesmo pedaço de terreno (lago, praia, areia aberta e mata) no desenho atual (esquerda) e no antigo (`G.oldGround`)
-const LADO_CHAO = 22;
+// Seção Chão: o mesmo mapa dividido em pedaços, um por tipo de chão, mais o desenho antigo (`G.oldGround`)
+const LADO_CHAO = 14, VAO_CHAO = 15;
+const dist = (x, y, cx, cy) => Math.hypot(x - cx, y - cy);
+const faixaRio = (x, y) => Math.abs(x - 6.5 - Math.sin(y * 0.55) * 1.3);
+// [nome, casa a casa: tile (0 grama, 1 água, 2 areia, 4 ponte), extras]
+const CHAOS = [
+  ['Grama', () => 0, { arvores: (x, y) => x > 8 && y < 6, tocos: [[7, 3], [8, 7]] }],
+  ['Terra batida (minas)', () => 0, { jazidas: [['gold', 3, 4], ['gold', 5, 5], ['stone', 9, 9], ['stone', 8, 11], ['gold', 10, 3]] }],
+  ['Floresta densa', () => 0, { arvores: (x, y) => Math.abs(x - y) > 2, mata: true }],
+  ['Deserto', (x, y) => dist(x, y, 3.5, 10) < 2.6 ? 0 : 2, { deserto: true }],
+  ['Praia e lago', (x, y) => { const d = dist(x, y, 6, 6) - 3.6; return d < 0 ? 1 : d < 1.6 || dist(x, y, 10, 10) < 2.6 ? 2 : 0; }],
+  ['Mar', (x, y) => y < 6 + Math.sin(x * 0.6) ? 1 : y < 8.5 + Math.sin(x * 0.6) ? 2 : 0, { mar: true }],
+  ['Rio e ponte', (x, y) => faixaRio(x, y) < 2 ? (y === 7 || y === 8 ? 4 : 1) : 0],
+  ['Chão antigo', (x, y) => { const d = dist(x, (y - 6) * 0.8 + 6, 6, 6) - 3.4; return d < 0 ? 1 : d < 1.5 || dist(x, y, 10, 10) < 3 ? 2 : 0; }, { antigo: true, t2: 'até a v0.115.0' }],
+];
 function montarChao() {
-  const n = LADO_CHAO; G.oldGround = new Set();
-  [-11, 11].forEach((m, old) => {
-    const X0 = Math.round(C0 + m - n / 2), Y0 = Math.round(C0 - m - n / 2), q = (x, y) => tileIndex(X0 + x, Y0 + y);
-    const lago = (x, y) => Math.min(Math.hypot(x - 7, (y - 8) * 0.8), Math.hypot(x - 11, y - 12)) - 4.2, areia = (x, y) => Math.hypot(x - 17, (y - 16) * 0.8) - 4;
+  const n = LADO_CHAO; G.oldGround = new Set(); G.desertGround = new Set(); G.seaGround = new Set(); G.lane = null;
+  CHAOS.forEach(([nome, chaoDe, extra = {}], p) => {
+    // duas fileiras de quatro: m corre na horizontal da tela, d na vertical
+    const m = (p % 4 - 1.5) * VAO_CHAO, d = (Math.floor(p / 4) - 0.5) * VAO_CHAO;
+    const X0 = Math.round(C0 + m + d - n / 2), Y0 = Math.round(C0 - m + d - n / 2);
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const k = q(x, y), d = lago(x, y);
-      G.tile[k] = d < 0 ? 1 : d < 1.5 || areia(x, y) < 0 ? 2 : 0; G.blocked[k] = d < 0 ? 1 : 0;
-      if (old) G.oldGround.add(k);
-      if (!G.tile[k] && x > 13 && y < 9 && (x * 7 + y * 5) % 4 !== 0) addResource('tree', X0 + x, Y0 + y);
+      const k = tileIndex(X0 + x, Y0 + y), t = chaoDe(x, y);
+      G.tile[k] = t; G.blocked[k] = t === 1 ? 1 : 0;
+      if (extra.antigo) G.oldGround.add(k);
+      if (extra.deserto) G.desertGround.add(k);
+      if (extra.mar && t === 1) G.seaGround.add(k);
+      if (extra.mata && !G.lane) G.lane = new Uint8Array(MAP_SIZE * MAP_SIZE);
+      if (extra.mata && Math.abs(x - y) <= 2) G.lane[k] = 2;   // a passagem
+      if (!t && extra.arvores?.(x, y) && (extra.mata || (x * 7 + y * 5) % 4)) addResource('tree', X0 + x, Y0 + y);
     }
-    G.stumps.push([X0 + 13, Y0 + 5], [X0 + 14, Y0 + 9]);
+    for (const [x, y] of extra.tocos || []) G.stumps.push([X0 + x, Y0 + y]);
+    for (const [tipo, x, y] of extra.jazidas || []) addResource(tipo, X0 + x, Y0 + y);
     const por = (t, x, y, team) => Object.assign(addUnit(t, X0 + x, Y0 + y, team), { stance: 'none' });
-    por('villager', 4, 17, 0); por('soldier', 6, 18.5, 0); por('cavalry', 8.5, 19, 1); por('archer', 17, 17, 1);
-    G.showcaseLabels.push({ x: X0 + n, y: Y0 + n, t: old ? 'Chão antigo' : 'Chão', t2: old ? 'até a v0.115.0' : 'atual' });
+    if (!extra.mata) { por('villager', 2.5, 12.5, 0); por('soldier', 12.5, 12.5, 1); } else { por('villager', 4.5, 4.5, 0); por('soldier', 9.5, 9.5, 1); }
+    G.showcaseLabels.push({ x: X0 + n, y: Y0 + n, t: nome, t2: extra.t2 });
   });
 }
-function olharChao() { cam.zoom = view.w < 700 ? 0.5 : 0.66; cam.x = view.w < 700 ? -11 * 64 : 0; cam.y = C0 * 32; }
+function olharChao() { const cel = view.w < 700; cam.zoom = cel ? 0.5 : 0.66; cam.x = cel ? -1.5 * VAO_CHAO * 64 : -VAO_CHAO * 64 * 0.5; cam.y = C0 * 32 - VAO_CHAO * 16; }
 
 // Era da unidade: a dela ou a do prédio que a treina, a que vier depois
 const eraDaUnidade = t => UNITS[t].outlaw ? 1 : UNITS[t].merc ? Math.min(...Object.entries(MERC.groups).filter(([, g]) => g.some(([m]) => m === t)).map(([e]) => +e)) : UNITS[t].tamed ? UNITS[t].age : Math.max(UNITS[t].age || 1, Math.min(...Object.values(BUILDINGS).filter(b => b.train && b.train.includes(t)).map(b => b.age || 1)));
@@ -593,6 +612,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   generateMap(7, 'normal');
   G.tile.fill(0); G.blocked.fill(0); G.objectAt.fill(null);
   G.units = []; G.buildings = []; G.resources = []; G.effects = []; G.selection = []; G.stumps = []; G.fauna = []; G.guards = []; G.relics = null; G.villages = [];
+  G.desertGround = G.seaGround = G.lane = null;
   G.title = false; G.over = false;
   G.age = [era, era];
   // Como o Debug IAs: não salva e não aceita ordens; as IAs nunca pensam

@@ -153,6 +153,7 @@ export function drawNature(g, tiles, q, z, toG) {
       }
     }
     if (t === 4) continue;
+    const desert = q.desert(x, y);
     if (t === 1) {
       const [wx, wy, gx, gy] = pt(), w = q.water(wx, wy);
       if (w > 0.68 && q.noise(wx * 0.22, wy * 0.22, 77) > 0.42) {   // marola: uma crista larga e outra menor atrás
@@ -197,11 +198,11 @@ export function drawNature(g, tiles, q, z, toG) {
       else if (roll < 0.066 && free) stones(gx, gy, 2.7, ['#85898a', '#b1b5b2']);
       else if (roll < 0.075) put(gy, branch, gx, gy);
     } else if (s === 'sand') {
-      const beach = !q.desert && q.water(wx, wy) > 0.12;
-      if (roll < 0.03) stones(gx, gy, 1.4, q.desert ? ['#a5815a', '#d0ad80'] : ['#9d9484', '#cbc3b1']);
-      else if (roll < 0.075 && beach && q.salt) put(gy, shell, gx, gy);
-      else if (roll < (q.desert ? 0.036 : 0.083)) put(gy, branch, gx, gy);
-      else if (q.desert && roll < 0.17 && q.noise(wx * 0.3, wy * 0.3, 85) > 0.5) {   // tufo seco
+      const beach = !desert && q.water(wx, wy) > 0.12;
+      if (roll < 0.03) stones(gx, gy, 1.4, desert ? ['#a5815a', '#d0ad80'] : ['#9d9484', '#cbc3b1']);
+      else if (roll < 0.075 && beach && q.salt(x, y)) put(gy, shell, gx, gy);
+      else if (roll < (desert ? 0.036 : 0.083)) put(gy, branch, gx, gy);
+      else if (desert && roll < 0.17 && q.noise(wx * 0.3, wy * 0.3, 85) > 0.5) {   // tufo seco
         for (let i = 0; i < 5; i++) { const f = i / 4 - 0.5, h = 5 + r() * 2.5; dry.moveTo(gx + f * 3, gy); dry.quadraticCurveTo(gx + f * 5, gy - h * 0.7, gx + f * 12, gy - h * (1 - Math.abs(f) * 0.8)); }
       }
     } else if (s === 'dirt' && roll < 0.1) stones(gx, gy, 1.4, ['#84745c', '#ad9a7a']);
