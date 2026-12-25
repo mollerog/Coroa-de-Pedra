@@ -233,6 +233,8 @@ function buildWear() {
 }
 
 export const groundStats = { gen: 0 };   // gen: muda a cada chão novo (cliff-art.js refaz os paredões)
+// A placa de vídeo pode jogar fora o desenho guardado; aí o chão tem de ser refeito
+export const groundOk = () => !!field && field.getContext('2d').getImageData(field.width >> 1, field.height >> 1, 1, 1).data[3] > 0;
 // Mesmo terreno com outras coisas em cima (Debug vitrine): o chão fica, só os blocos
 // são repintados aos poucos, com as sombras novas
 export function refreshChunks() {

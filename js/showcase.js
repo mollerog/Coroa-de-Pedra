@@ -24,7 +24,7 @@ import { createAIState } from './enemy.js';
 import { initIntel } from './intel.js';
 import { initFog } from './fog.js';
 import { ramHit, shootArrow, shootFlame, shootGun, shootSiege } from './combat.js';
-import { buildGround, groundStats, refreshChunks } from './render/ground.js';
+import { buildGround, groundOk, groundStats, refreshChunks } from './render/ground.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { decorateStatic, hideOverlay, refreshActions, updateUI } from './ui.js';
 import { ICONS, icon } from './render/icons.js';
@@ -580,7 +580,7 @@ function chao() {
   let h = 0;
   for (let i = 0; i < G.tile.length; i++) if (G.tile[i]) h = (Math.imul(h, 31) + i * 8 + G.tile[i]) | 0;
   const chave = [secao, opcoes.daEra, opcoes.dano === 3 && !opcoes.obra, h].join('|');
-  if (chave + '|' + groundStats.gen === chaoFeito) return refreshChunks();
+  if (chave + '|' + groundStats.gen === chaoFeito && groundOk()) return refreshChunks();
   buildGround();
   chaoFeito = chave + '|' + groundStats.gen;
 }
