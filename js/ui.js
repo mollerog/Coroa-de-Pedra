@@ -766,6 +766,7 @@ function singleSelectionHtml(e) {
     return `${icon('relic', 'ic-h')}<b>${e.rare ? 'Baú raro' : 'Baú'}</b><small>${k.open ? (RELICS.list[k.relic] ? `${RELICS.list[k.relic].name}: ${RELICS.list[k.relic].text} · mande um Monge buscar` : 'vazio')
       : k.guarded ? `guardado por ${who && canSee(who) ? `${n} ${OUTLAWS[who.type] ? (n > 1 ? 'bandidos' : 'bandido') : (n > 1 ? 'animais' : 'animal')}` : e.rare ? 'bandidos' : 'animais'} · sugestão: ${RELICS.advice[e.rare ? 'rare' : 'common']} soldados da Era III` : 'sem guardiões: um Monge ou soldado abre em 3 s'}</small>`;
   }
+  if (e.kind === 'p') return `<b>${e.name}</b><small>Só cenário por enquanto: não produz nada e não pode ser atacada</small>`;   // Debug expansão
   if (e.kind === 'v') {   // aldeia: dono e ruína como você os viu por último
     const k = lookOfVillage(e), live = !fogOn() || tileVisible(e.x + e.size / 2, e.y + e.size / 2), troop = UNITS[troopOf(e)].name;
     const hp = live && !k.ruined && k.owner !== null ? ` ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span>` : '';

@@ -216,7 +216,7 @@ function drawSilhouettes(list) {
 
 function drawSelectedBuildingOutlines() {
   for (const b of G.selection) {
-    if (!'brcxv'.includes(b.kind)) continue;   // recurso (árvore, jazida, fruta): losango no chão
+    if (!'brcxvp'.includes(b.kind)) continue;   // recurso (árvore, jazida, fruta): losango no chão
     ctx.strokeStyle = b.team === 1 ? '#ff7a6a' : '#fff'; ctx.lineWidth = 2;
     liftFor(b);
     ctx.beginPath();

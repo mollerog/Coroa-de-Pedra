@@ -49,7 +49,7 @@ export function montarArena() {
   initIntel();
   G.aiVis = G.aiVis0 = null;   // sem IA pensando aqui: os inimigos enxergam o que está perto
   // pirâmides ao fundo (só cenário: ocupam as casas)
-  G.egypt.props = [{ kind: 'p', x: C - 12, y: C - 6, size: 5 }, { kind: 'p', x: C - 5, y: C - 10, size: 3 }];
+  G.egypt.props = [{ kind: 'p', x: C - 12, y: C - 6, size: 5, name: 'Pirâmide grande (5x5)' }, { kind: 'p', x: C - 5, y: C - 10, size: 3, name: 'Pirâmide pequena (3x3)' }];
   for (const p of G.egypt.props) for (let y = p.y; y < p.y + p.size; y++) for (let x = p.x; x < p.x + p.size; x++) G.blocked[tileIndex(x, y)] = 1;
   // as duas tropas frente a frente: na tela, a sua à esquerda e a inimiga à direita.
   // u = direção "para o inimigo" (+x −y), v = ao longo da linha (+x +y)

@@ -20,7 +20,7 @@ import { screenToWorld, clampCamera, zoomAt, clampZoom } from './camera.js';
 import { canvas } from './render/draw.js';
 import { selectionBox } from './render/renderer.js';
 import { minimap, minimapJump } from './render/minimap.js';
-import { unitAtScreen, objectAtScreen, selectAt, selectInBox } from './selection.js';
+import { unitAtScreen, objectAtScreen, propAtScreen, selectAt, selectInBox } from './selection.js';
 import { commandAt, attackMoveAt } from './commands.js';
 import { placeBuilding, placeWall, isLine, canRotate, rotateWall } from './buildings.js';
 import { refreshActions, toggleBell, goHome, showPauseMenu, resumeGame, updateUI, demolish, cycleSpeed, controlGroup, setRallyAt, selectBuilder, cycleFormation, cycleStance, setConvClass, toggleExplore, vmgrOpen, closeVillagerPanel, toast } from './ui.js';
@@ -334,7 +334,7 @@ function onTap(x, y) {
   // Tropa selecionada e toque num Transporte ou Aríete seu: é ordem de entrar
   const mine = G.selection.filter(o => o.kind === 'u' && o.team === 0);
   const boarding = ownUnit && !mine.includes(ownUnit) && (isRam(ownUnit) ? mine.some(canRide) : isTransport(ownUnit) && mine.some(canBoard));
-  if ((ownUnit && !boarding) || (ownBuilding && !ownUnit && !buildingIsOrder)) { selectAt(x, y, false, true); refreshActions(); return; }
+  if ((ownUnit && !boarding) || (ownBuilding && !ownUnit && !buildingIsOrder) || (!ownUnit && propAtScreen(x, y))) { selectAt(x, y, false, true); refreshActions(); return; }
   if (hasUnits) { if (commandAt(x, y, boarding ? ownUnit : null)) sfx('order'); return; }
   selectAt(x, y, false, true);
   refreshActions();
