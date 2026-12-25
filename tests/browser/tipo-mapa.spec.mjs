@@ -64,13 +64,12 @@ test('Mar no menu: a forma é sorteada, sempre com mar, e o mesmo número repete
         const a = jogar(), G = window.game.G, mar = M.computeSea().reduce((n, v) => n + v, 0) / G.tile.length;
         formas.add(G.map.type);
         if (M.typeName(G.map.type) !== 'Mar' || mar < 0.03 || jogar() !== a) falhas.push(`${a}: mar ${mar.toFixed(2)}`);
-        if (terreno === 'fair' && !M.seaDraw(48, true).includes(G.map.type)) falhas.push(a + ': forma sem espelho no Justo');
       }
     }
-    return { antiga, falhas, formas: formas.size, grandes: [M.seaDraw(96, false), M.seaDraw(192, true)] };
+    return { antiga, falhas, formas: formas.size, sorteio: M.SEA_DRAW.length };
   });
   expect(r.antiga).toBe('sea');
   expect(r.falhas).toEqual([]);
   expect(r.formas).toBeGreaterThanOrEqual(5);
-  expect(r.grandes).toEqual([['sea_side', 'sea_coast', 'sea_peninsula'], ['sea_coast']]);
+  expect(r.sorteio).toBe(7);
 });

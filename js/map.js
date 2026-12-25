@@ -119,19 +119,12 @@ export const MAP_TYPES = {
 };
 export const DEFAULT_TYPE = 'lakes';
 
-// "Mar" no menu: não é um tipo de mapa, é o sorteio entre as formas de mar. Cada tamanho só
-// sorteia forma com água a até 30 casas da Base (além disso a IA não faz Doca, ver DOCK_REACH) e,
-// no Justo, só as espelhadas (Mar solto e Mar de lado põem mais mar de um lado).
+// "Mar" no menu: não é um tipo de mapa, é o sorteio entre as formas de mar, todas em qualquer
+// tamanho e terreno (decisão do Gabriel, 25/12, mesmo com a IA sem Doca onde o mar fica longe).
 export const SEA_PICK = 'sea';
-const SEA_DRAW = {
-  48: ['sea_corner', 'sea_side', 'sea_strait', 'sea_coast', 'sea_peninsula'],
-  96: ['sea_side', 'sea_coast', 'sea_peninsula'],
-  192: ['sea_coast'],
-};
-const SEA_DRAW_FREE = { 48: ['sea_free', 'sea_edge'] };
-export const seaDraw = (size, fair) => [...SEA_DRAW[size], ...(fair ? [] : SEA_DRAW_FREE[size] || [])];
+export const SEA_DRAW = Object.keys(MAP_TYPES).filter(k => MAP_TYPES[k].sea && !MAP_TYPES[k].isles);
 // A forma sai da semente: o mesmo número com "Mar" no menu dá sempre o mesmo mapa
-export const pickSea = (seed, size, fair) => { const l = seaDraw(size, fair); return l[seed % l.length]; };
+export const pickSea = seed => SEA_DRAW[seed % SEA_DRAW.length];
 // Nome para mostrar: a forma do mar não aparece para o jogador
 export const typeName = type => { const T = MAP_TYPES[type] || MAP_TYPES[DEFAULT_TYPE]; return T.sea && !T.isles ? 'Mar' : T.name; };
 

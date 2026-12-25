@@ -48,7 +48,7 @@ function newMap(level, spect) {
   const fair = want ? want.fair : spect || prefs.terrain, first = want ? want.seed : Math.random() * 1e6 | 0;
   let type = want ? want.type : prefs.mapType;
   const drawn = type === SEA_PICK;   // "Mar": sorteia a forma
-  if (drawn) type = pickSea(first, MAP_SIZE, fair);
+  if (drawn) type = pickSea(first);
   let note = '';
   for (let i = 0; i < (fair ? 40 : 150); i++) if (generateMap((first + i) % 1e9, level, fair, type)) {
     if (drawn && type === 'sea_edge' && computeSea().reduce((n, v) => n + v, 0) < MAP_SIZE * MAP_SIZE * 0.03) continue;   // essa forma às vezes sai sem mar
