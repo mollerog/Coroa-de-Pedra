@@ -55,6 +55,7 @@ A tabela descreve o que está no código **[C]**. Não engrossar nem afinar arte
 ### Cor
 - Time azul #2f6fd6 (sombra #1d4b9a) e vermelho #c8372d (sombra #86241b), de `config.js`. Todo desenho importa essas cores, não repete o número. **[C]**
 - A cor do time é a mais forte da cena e não vira enfeite. Telhado ou cenário não pode se confundir com ela. **[C]**
+- Toda construção deixa identificar o time (estandarte, bandeira, escudo, detalhe decorativo) respeitando arquitetura, época e estilo, sem sacrificar a beleza. Faixa na cumeeira não é obrigatória: só quando fizer sentido estético e arquitetônico. **[G]** (25/12/2026)
 - Recurso coletável é inconfundível: enfeite do terreno nunca é amarelo nem vermelho. **[C]**
 
 ### Originalidade

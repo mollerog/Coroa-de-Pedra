@@ -20,3 +20,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Fora do escopo, por decisão de Gabriel: ícone do menu e ruína continuam como estão (propostas separadas, se necessário).
 - Desenho anterior: a Era III era igual à Era IV, que continua no jogo (commit `df9aa5c`).
 - Publicação: não autorizada.
+
+## Diretriz D2 · identificação do time (25/12/2026 20:32 e 20:35 BRT)
+- **Regra anterior** (pedido do Gabriel, registrada no `CONTEXTO.md`, v0.47.6): "faixa na cumeeira de todo telhado de duas águas (`style.ridge`)"; telhado de quatro águas não ganhava faixa. Os telhados redesenhados a partir da v0.108.0 só a mantiveram em parte das Eras I e II.
+- **Auditoria:** o achado D2 apontou faltas da Era III em diante; o levantamento de 25/12 contou 87 combinações de construção e era, incluindo Era I.
+- **Regra nova, palavras de Gabriel:** "toda construção deve permitir a identificação visual do time, mas essa identificação precisa respeitar a arquitetura, a época e o estilo da construção. Não devemos sacrificar a beleza do desenho para cumprir uma regra de decoração."
+- Não existe mais obrigação de faixa na cumeeira. As 87 correções não serão aplicadas. Desenhos atuais ficam até proposta individual aprovada.
+- Revisão: 13 das 87 com problema real de leitura, 2 limítrofes; fora da lista, Moinho de torre e Balista nas Eras IV e V (julgamento pelas imagens, zoom 1, não testado em partida).

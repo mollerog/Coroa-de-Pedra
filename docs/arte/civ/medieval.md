@@ -29,7 +29,7 @@ Pedra em fiadas levemente tortas, com blocos de tamanhos variados; nunca grade r
 Estandarte com dobras e ponta em rabo de andorinha, coroa, ameia, arco de aduelas, rosácea e vitral (religiosas), hera, barris, sacos, toras. Poucos e junto da parede.
 
 ## Cor do time **[C]**
-Eras I a III: porta e bandeirinha. IV e V: estandarte. No Castelo, também o telhado principal.
+Eras I a III: porta e bandeirinha. IV e V: estandarte. No Castelo, também o telhado principal. Onde isso não se lê, vale a regra do PADRAO (bandeira ou estandarte, caso a caso, com aprovação). Faixa na cumeeira não é obrigatória.
 
 ## Personagens **[C]**
 - Proteção evolui com a era: couro, malha, placa, friso dourado.
