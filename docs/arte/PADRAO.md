@@ -82,4 +82,4 @@ O conferidor automático e as pranchas **não existem ainda** (etapas futuras). 
 ## Mudanças neste padrão
 | Data | Mudança | Autorização |
 |---|---|---|
-| 25/12/2026 | Primeira versão (Etapa 1) | Aguarda aprovação do Gabriel |
+| 25/12/2026 | Primeira versão (Etapa 1) | Aprovado pelo Gabriel como identidade artística global |

@@ -1,6 +1,6 @@
 # Perfil cultural: Egípcio (arena de teste, fora do jogo base)
 
-Complementa `../PADRAO.md`. Marcas: **[G]** Gabriel · **[C]** código · **[H]** fato histórico com fonte · **[P]** proposta.
+Complementa `../PADRAO.md`, que é superior a ele. O que está marcado **[P]** ainda não foi confirmado. Marcas: **[G]** Gabriel · **[C]** código · **[H]** fato histórico com fonte · **[P]** proposta.
 
 ## Recorte
 - **Novo Império** (c. 1550 a 1070 a.C.) como referência principal, com exceções documentadas e elementos mitológicos e fantásticos. **[G]**
@@ -27,7 +27,7 @@ Lótus, papiro, disco solar, faixas pintadas, cornija com riscos. **[P]**
 - Linho claro, saiote, pele à mostra; bronze e couro. **[P]**
 - Cor do time em faixa, escudo ou pano, com as cores de `config.js`. **[P]**
 - **Khopesh** e **medjai** são do período. **[P]**
-- **Nemes** é toucado real: só faraós o usavam ([FIT](https://fashionhistory.fitnyc.edu/nemes-headdress/)). **[H]** O Guarda de khopesh, já aprovado, usa nemes. Fica como está; soldado comum novo não deve usar, salvo decisão sua. **[P]**
+- **Nemes** era toucado real, usado só por faraós ([FIT](https://fashionhistory.fitnyc.edu/nemes-headdress/)). **[H]** Regra: o Guarda de khopesh já aprovado mantém o nemes; soldado comum novo não usa, salvo autorização específica; personagens reais e faraós podem usar. **[G]**
 
 ## Exceções documentadas
 | Elemento | Por quê |

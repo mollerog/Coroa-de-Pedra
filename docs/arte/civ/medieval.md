@@ -1,9 +1,9 @@
 # Perfil cultural: Medieval (jogo base)
 
-Complementa `../PADRAO.md`. Marcas: **[G]** Gabriel · **[C]** código · **[P]** proposta.
+**Perfil aprovado pelo Gabriel em 25/12/2026.** Complementa `../PADRAO.md`, que é superior a ele. Marcas: **[G]** Gabriel · **[C]** código · **[P]** proposta.
 
 ## Recorte
-- Europa ocidental, séculos XI a XV. **[P]**
+- Europa ocidental, séculos XI a XV, mantendo as exceções abaixo. **[G]**
 - Exceções já no jogo **[C]**: pólvora no fim do período (Arcabuzeiro, Bombarda), animais que não são da região (elefante, camelo, leão, tigre, pantera, crocodilo, búfalo) e Monumentos de fantasia.
 - O jogo não é reconstituição: o recorte orienta, a leitura no mapa manda.
 
@@ -37,4 +37,4 @@ Eras I a III: porta e bandeirinha. IV e V: estandarte. No Castelo, também o tel
 - Armas na mão de perto, escudo na de longe. Tipo se lê pela arma e pela silhueta.
 
 ## Proibido
-Telhado ou ornamento oriental, armadura ou peça moderna, elemento egípcio (pilono, hieróglifo, nemes). **[P]**
+Telhado ou ornamento oriental, armadura ou peça moderna, elemento egípcio (pilono, hieróglifo, nemes). **[G]**

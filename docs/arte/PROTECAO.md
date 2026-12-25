@@ -1,6 +1,6 @@
 # Trava de arte: regras e pendências
 
-Etapa 0 aprovada pelo Gabriel em 25/12/2026; Etapa 1 (documentos) autorizada no mesmo dia. A Etapa 2 depende de autorização explícita.
+Etapa 0 aprovada pelo Gabriel em 25/12/2026; Etapa 1 (documentos) aprovada no mesmo dia. A Etapa 2 depende de autorização explícita.
 
 ## Regras
 

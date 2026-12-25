@@ -27,7 +27,7 @@
 Parte do que está em `build-kit.js` é medieval e não global. Uma civilização nova não usa a segunda tabela sem decidir isso.
 
 ## Culturais: Egípcio
-**Ainda não há kit.** `egypt-art.js` reaproveita a anatomia global, mas cada desenho é um bloco isolado que repete cores (linho, bronze, time) e peças. Nemes, khopesh e escudo vivem dentro do Guarda. As construções aprovadas fora do jogo têm código próprio.
+**Ainda não há kit; fica para uma etapa futura (decisão do Gabriel, 25/12).** `egypt-art.js` reaproveita a anatomia global, mas cada desenho é um bloco isolado que repete cores (linho, bronze, time) e peças. Nemes, khopesh e escudo vivem dentro do Guarda. As construções aprovadas fora do jogo têm código próprio.
 
 Candidatos ao futuro kit egípcio **[P]**: cores do perfil, saiote e linho, cornija côncava e toro, coluna de papiro, parede inclinada, disco solar. Extrair isso mexe em `egypt-art.js` e só com autorização, provando pela trava que nada mudou.
 
