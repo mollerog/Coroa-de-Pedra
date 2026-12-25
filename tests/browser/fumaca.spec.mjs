@@ -87,17 +87,20 @@ test('Debug vitrine abre e troca de era sem erro', async ({ jogo }) => {
     await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // desenha a era nova
   }
   expect(await jogo.evaluate(() => window.game.G.showcase && window.game.G.spectate)).toBeTruthy();
-  // seção de recursos: 24 árvores (12 de mata + 12 do Deserto, +16 sob as 4 Serrarias), 16 jazidas (+4 de ouro e 4 de pedra sob as Minas), 8 frutas, 1 toco, todos com rótulo
-  await jogo.click('#showcaseBar [data-ir="rec"]');
-  await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const rec = await jogo.evaluate(() => { const G = window.game.G, n = t => G.resources.filter(r => r.type === t).length;
-    return { tree: n('tree'), gold: n('gold'), stone: n('stone'), berry: n('berry'), stumps: G.stumps.length, rot: G.showcaseLabels.length }; });
-  expect(rec).toEqual({ tree: 64, gold: 20, stone: 20, berry: 16, stumps: 1, rot: 148 });   // 52 + 34 dos Designs antigos + 11 barcos antigos + 51 recursos antigos (navios e animais têm seção própria)
+  // cada aba tem o seu mapa: Construções não leva rótulos, recursos antigos nem barcos antigos
+  const conta = () => jogo.evaluate(() => { const G = window.game.G, n = t => G.resources.filter(r => r.type === t).length;
+    return { predios: G.buildings.length, barcos: G.units.filter(u => u.look).length, tree: n('tree'), gold: n('gold'), stone: n('stone'), berry: n('berry'), stumps: G.stumps.length, rot: G.showcaseLabels.length }; });
+  expect((await conta()).rot).toBe(0);
+  const aba = async id => { await jogo.click(`#showcaseBar [data-sec="${id}"]`); await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); return conta(); };
+  expect(await aba('recursos')).toEqual({ predios: 0, barcos: 0, tree: 24, gold: 8, stone: 8, berry: 8, stumps: 1, rot: 52 });
+  expect(await aba('recantigos')).toEqual({ predios: 0, barcos: 0, tree: 24, gold: 8, stone: 8, berry: 8, stumps: 0, rot: 51 });
+  const barcos = await aba('barcos');
+  expect([barcos.predios, barcos.barcos, barcos.rot]).toEqual([0, 22, 11]);
   // seção Muralhas: 2 recintos (reto e na diagonal) × paliçada e pedra × 2 times; portão largo nos eixos x e e
   await jogo.click('#showcaseBar [data-sec="muralhas"]');
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   expect(await jogo.evaluate(() => { const g = window.game.G.buildings.filter(b => b.gate); return [g.length, [...new Set(g.map(b => b.wax || '-'))].sort().join('')]; })).toEqual([40, '-ex']);
-  await jogo.click('#showcaseBar [data-ir="ant"]');
+  await jogo.click('#showcaseBar [data-sec="antigos"]');
   await jogo.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   expect(await jogo.evaluate(() => window.game.G.buildings.filter(b => b.look).map(b => [b.type, b.look, b.team]))).toEqual([['keep', 'caixas', 0], ['keep', 'caixas', 1], ['house', 'caixas', 0], ['house', 'caixas', 1], ['store', 'caixas', 0], ['store', 'caixas', 1], ['farm', 'caixas', 0], ['farm', 'caixas', 1], ['mill', 'caixas', 0], ['mill', 'caixas', 1], ['sawmill', 'caixas', 0], ['sawmill', 'caixas', 1], ['mine', 'caixas', 0], ['mine', 'caixas', 1], ['market', 'caixas', 0], ['market', 'caixas', 1], ['deepmine', 'caixas', 0], ['deepmine', 'caixas', 1], ['deepquarry', 'caixas', 0], ['deepquarry', 'caixas', 1], ['barracks', 'caixas', 0], ['barracks', 'caixas', 1], ['archery', 'caixas', 0], ['archery', 'caixas', 1], ['stable', 'caixas', 0], ['stable', 'caixas', 1], ['blacksmith', 'caixas', 0], ['blacksmith', 'caixas', 1], ['masonry', 'caixas', 0], ['masonry', 'caixas', 1], ['siege', 'caixas', 0], ['siege', 'caixas', 1], ['palisade', 'caixas', 0], ['palisade', 'caixas', 0], ['gate', 'caixas', 0], ['palisade', 'caixas', 1], ['palisade', 'caixas', 1], ['gate', 'caixas', 1], ['wall', 'caixas', 0], ['wall', 'caixas', 0], ['stonegate', 'caixas', 0], ['wall', 'caixas', 1], ['wall', 'caixas', 1], ['stonegate', 'caixas', 1], ['tower', 'caixas', 0], ['tower', 'caixas', 1], ['stonetower', 'caixas', 0], ['stonetower', 'caixas', 1], ['watch', 'caixas', 0], ['watch', 'caixas', 1], ['chapel', 'caixas', 0], ['chapel', 'caixas', 1], ['library', 'caixas', 0], ['library', 'caixas', 1], ['temple', 'caixas', 0], ['temple', 'caixas', 1], ['dock', 'caixas', 0], ['dock', 'caixas', 1], ['outpost', 'caixas', 0], ['outpost', 'caixas', 1], ['fold', 'caixas', 0], ['fold', 'caixas', 1], ['corral', 'caixas', 0], ['corral', 'caixas', 1], ['beasthouse', 'caixas', 0], ['beasthouse', 'caixas', 1], ['citadel', 'caixas', 0], ['citadel', 'caixas', 1], ['mon_abund', 'caixas', 0], ['mon_abund', 'caixas', 1], ['mon_guerra', 'caixas', 0], ['mon_guerra', 'caixas', 1], ['mon_saber', 'caixas', 0], ['mon_saber', 'caixas', 1], ['temple', 'cupola', 0], ['temple', 'cupola', 1]]);
 });
@@ -207,7 +210,7 @@ test('Debug vitrine: Unidades, Animais e Navios em cada pose, travados', async (
     expect((await ver()).parado).toBe(true);
     await jogo.click('#showcaseBar [data-op="movimento"]');
   }
-  await jogo.click('#showcaseBar [data-ir="rec"]');   // volta para os prédios
+  await jogo.click('#showcaseBar [data-sec="predios"]');   // volta para os prédios
   expect(await jogo.evaluate(() => window.game.G.buildings.length)).toBeGreaterThan(50);
 });
 
