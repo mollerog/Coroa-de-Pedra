@@ -15,7 +15,7 @@ export const PLANK = '#a5774a', BOARD = '#7d4f2c', SHINGLE = '#8a6038';
 export const front = (b, x0, y0, x1, y1, h) => { if (track.boxes) track.boxes.push([b.x + 1 + x0, b.y + 1 + y0, x1 - x0, y1 - y0, h, 0]); };
 export const kit = b => ({ b, team: TEAM_COLORS[b.team], dark: TEAM_COLORS_DARK[b.team], clock: (b.id || 0) * 1.7 });
 // Casa: três modelos da mesma família (`b.model`): 0 = oitão na frente, 1 = com puxado do lado, 2 = deitada, com a entrada saliente
-export const drawHouseArt = (b, era) => scene(b, () => b.model === 1 ? (era === 1 ? twinHut : annexHouse)(kit(b), era) : b.model === 2 ? (era === 1 ? longHut : longHouse)(kit(b), era) : [hut, cottage, timbered, townhouse, manor][era - 1](kit(b)));
+export const drawHouseArt = (b, era) => scene(b, () => b.model === 1 ? (era === 1 ? (b.look === 'gemeas' ? twinHut : strawHouse) : annexHouse)(kit(b), era) : b.model === 2 ? (era === 1 ? longHut : longHouse)(kit(b), era) : [hut, cottage, timbered, townhouse, manor][era - 1](kit(b)));
 export const drawStoreArt = (b, era) => scene(b, () => b.model ? (era === 1 ? tent : sideStore)(kit(b), era) : [shed, barn, storehouse, stoneStore, warehouse][era - 1](kit(b)));
 
 // ---------- peças comuns ----------
@@ -278,7 +278,23 @@ function longHouse({ b, team, dark, clock }, era) {
   if (era <= 3) pennant([rf.ridge[2][0], rf.ridge[2][1]], 13, 15, team, dark, false, clock);
   if (era === 2) { barrel(0.88, -0.3, 0.72); sackAt(-0.66, 0.66, 0.7); } else { bush(...P(0.86, -0.3), 3.8); bush(...P(0.87, 0), 3.2, '#5d8a3c'); if (era === 3) sackAt(-0.66, 0.68, 0.66); else barrel(-0.66, 0.66, 0.66); }
 }
-// Era I, modelo 1: duas cabanas redondas geminadas, a de trás menor
+// Era I, modelo 1: casa de oitão com a palha descendo quase até o chão
+function strawHouse({ b, team, dark, clock }) {
+  soil(1.02);
+  const x0 = -0.66, x1 = 0.54, y0 = -0.72, y1 = 0.48, h = 6, H = 41; front(b, x0, y0, x1, y1, h + 8);
+  for (const [d, k] of [[0, 2], [0.13, 2], [0.065, 5]]) log(P(0.66, -0.5 + d, k), P(0.96, -0.5 + d, k), 1.9);
+  const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.045, sag: 2.2, up: 4, c: THATCH, thick: 3.2, board: '#8a5f3a', both: true, kind: { straw: true, size: 4.4, row: 5, ink: 0.34 },
+    gable: { c: LOGS, paint: G => { for (let s = -26; s <= 26; s += 4.4) pen([G(s, h - 2), G(s, h + H)], 'rgba(40,20,12,.6)', 0.9); beam([G(-26, h + 14), G(26, h + 14)], 2, '#8a5f3a'); const p = G(0, h + 22); oval(p[0], p[1], 2.8, 3.4, BEAM, 1.2); oval(p[0], p[1], 1.8, 2.4, '#25161a'); } } });
+  const [FL] = body(x0, x1, y0, y1, 0, h, LOGS, M => { for (let s = 3; s < M.len; s += 4.4) pen([M(s, 0), M(s, h)], 'rgba(40,20,12,.6)', 0.9); }, 0);
+  const s = FL.len / 2, M = (q, y) => FL(s + (q - s) * 1.12, y * 1.12);   // porta um pouco maior que a das cabanas
+  shape(arch(M, s, 13, 0, 14.6), tone(BEAM, 1.1), null, 1.5); shape(arch(M, s, 9.6, 0, 12.6), '#2b1a16', () => { const p = M(s, 1); oval(p[0], p[1], 6, 5, 'rgba(255,160,70,.35)'); }, 1);
+  shape([M(s - 4.6, 11), M(s - 4.6, 1), M(s - 1.6, 1.4), M(s - 0.4, 7), M(s + 1.4, 12), M(s - 2, 12.6)], team, () => pen([M(s - 2.6, 1), M(s - 1.6, 12)], dark, 1.1), 1.1);
+  ridge(rf, tone(THATCH, 0.8), 3); lash(rf);
+  for (const k of [-1, 1]) beam([P((x0 + x1) / 2, y1 + 0.05, h + H - 1), P((x0 + x1) / 2 + k * 0.13, y1 + 0.05, h + H + 9)], 2, '#8a5f3a');   // pontas cruzadas da cumeeira
+  pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 15, team, dark, false, clock);
+  sackAt(-0.78, 0.7); sackAt(0.66, 0.62, 0.7);
+}
+// Modelo 1 até a v0.135.3 (`look: 'gemeas'`, só na vitrine): duas cabanas redondas geminadas, a de trás menor
 function twinHut({ b, team, dark, clock }) {
   soil(1.02);
   const round = (x, y, r, h, H) => {

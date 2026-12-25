@@ -63,7 +63,8 @@ const NOMES = {
   'store-b': 'Depósito, modelo 2', 'mill-b': 'Moinho, modelo 2', mine: 'Mina de ouro', 'mine-stone': 'Mina de pedra',
   'seg:palisade:pgp': 'Paliçada e portão', 'seg:palisade:pGGGp': 'Paliçada, portão largo', 'seg:wall:pgp': 'Muralha e portão', 'seg:wall:pGGGp': 'Muralha, portão largo',
 };
-export function legendaDe(c) {
+export function legendaDe(c, era) {
+  if (c === 'house-b' && era === 1) return { t: 'Casa de palha', t2: 'atual, desde v0.136.0' };   // só o desenho da Era I mudou
   const v = Object.keys(DESENHO).find(k => DESENHO[k].includes(c));
   return { t: NOMES[c] || BUILDINGS[c === 'base' ? 'keep' : c].name, t2: v ? 'atual, desde v' + v : 'atual' };
 }
@@ -521,6 +522,7 @@ const ANTIGOS = [
   { tipo: 'mon_guerra', look: 'caixas', nome: 'Monumento da Guerra de blocos', versao: 'até a v0.111.0' },
   { tipo: 'mon_saber', look: 'caixas', nome: 'Monumento do Saber de blocos', versao: 'até a v0.111.0' },
   { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
+  { tipo: 'house', col: 'house-b', era: 1, look: 'gemeas', nome: 'Casa de duas cabanas', versao: 'até a v0.135.3' },
 ];
 // Câmera na seção de recursos: nas primeiras fileiras (árvores)
 export function olharRecursos(zoom = view.w < 700 ? 0.6 : 1) {
@@ -531,7 +533,7 @@ export function olharRecursos(zoom = view.w < 700 ? 0.6 : 1) {
 // Aba Construções, em duas faixas (metade das colunas em cada). Na faixa, de cima para baixo: os antigos,
 // o atual (Azul e Vermelho) e o espelhado. O antigo fica logo acima do atual, para comparar.
 const D_FAIXA = 50, D_ANTIGO = [-10, -17], C_PRED = C0 - 28;
-const colunaDe = a => a.tipo === 'keep' ? 'base' : a.portao ? `seg:${a.tipo}:pgp` : a.tipo;
+const colunaDe = a => a.col ? a.col : a.tipo === 'keep' ? 'base' : a.portao ? `seg:${a.tipo}:pgp` : a.tipo;
 function montarPredios(era) {
   fila = [];
   const largura = l => l.reduce((t, c) => t + lado(c), 0) + VAO * (l.length - 1);
@@ -548,9 +550,9 @@ function montarPredios(era) {
       if (!existe(c, era) || largoFalta) continue;
       // legenda à frente do prédio; `w` = largura que a coluna tem, para não invadir a vizinha
       const rotulo = (d, t, t2) => { const k = d + (c.startsWith('seg:') ? s / 4 + 0.6 : s / 2 + 0.1); G.showcaseLabels.push({ x: c0 + m + k, y: c0 - m + k, w: (s + VAO) * 64, t, t2 }); };
-      const { t: nome, t2 } = legendaDe(c);
+      const { t: nome, t2 } = legendaDe(c, era);
       rotulo(0, nome, t2);
-      const velhos = ANTIGOS.filter(a => colunaDe(a) === c);
+      const velhos = ANTIGOS.filter(a => colunaDe(a) === c && (!a.era || a.era === era));
       velhos.forEach((a, i) => {
         // um antigo: Azul e, atrás, Vermelho; dois ou mais: um por fileira, só o Azul
         (velhos.length > 1 ? [0] : [0, 1]).forEach(team => coluna(c, c0 + m + D_ANTIGO[i + team], c0 - m + D_ANTIGO[i + team], team, era, false, a.look));
