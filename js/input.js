@@ -126,6 +126,12 @@ export function setupInput() {
     if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;   // digitando semente ou nome de mapa
     const k = e.key.toLowerCase();
     keysDown.add(k);
+    // Espaço: para o tempo sem abrir menu. preventDefault para não "clicar" no botão que ficou com o foco
+    if (e.code === 'Space' && app.running && !app.paused && !G.over) {
+      e.preventDefault();
+      document.activeElement?.blur();
+      if (!e.repeat) app.frozen = !app.frozen;
+    }
     if (e.key === 'Escape' && G) {
       // Qualquer modo (construir, muralha, reunião, grupo, atacar movendo)
       // sai de uma vez, antes de fechar painel ou desselecionar

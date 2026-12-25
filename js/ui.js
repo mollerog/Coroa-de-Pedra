@@ -1354,7 +1354,7 @@ const CONTROLS_HTML = `
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
   <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
   <li>F: trocar a formação do grupo (Retângulo, Linha, Coluna, Caixa, Espalhada); vale para a próxima ordem</li>
-  <li>X: Explorador explora sozinho (revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua para) · H: base · C: construtores (dois toques vão até eles) · Esc: cancelar/desselecionar · P: pausar · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
+  <li>X: Explorador explora sozinho (revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua para) · H: base · C: construtores (dois toques vão até eles) · Esc: cancelar/desselecionar · Espaço: parar o tempo (você ainda dá ordens) · P: menu de pausa · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
   <li>Ao construir, cada clique põe uma (dá para pôr várias seguidas); R espelha o prédio (só o desenho) · clique direito ou Esc para · + / −: velocidade do jogo</li>

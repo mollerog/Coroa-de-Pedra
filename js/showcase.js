@@ -657,7 +657,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   initFog(false);
   chao();
   redrawMinimapBase();
-  app.running = true; app.paused = false; app.selectMode = false; app.speed = 1;
+  app.running = true; app.paused = false; app.frozen = false; app.selectMode = false; app.speed = 1;
   hideOverlay();
   refreshActions();
   updateUI();
@@ -672,7 +672,7 @@ function montarFundo() {
   setupTitleScene(fundo);
   G.spectate = true; G.showcase = true; G.showcaseFundo = true;
   G.ai.thinkTimer = 1e12;
-  app.running = true; app.paused = false; app.selectMode = false; app.speed = 1;
+  app.running = true; app.paused = false; app.frozen = false; app.selectMode = false; app.speed = 1;
   hideOverlay();
   refreshActions();
   updateUI();

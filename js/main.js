@@ -100,6 +100,7 @@ function startGame(level) {
   hideOverlay();
   app.running = true;
   app.paused = false;
+  app.frozen = false;
   app.selectMode = false;
   updateUI();
 }
@@ -115,7 +116,7 @@ function continueGame() {
   goHome();
   refreshActions();
   hideOverlay();
-  app.running = true; app.paused = false; app.selectMode = false; app.speed = 1;
+  app.running = true; app.paused = false; app.frozen = false; app.selectMode = false; app.speed = 1;
   updateUI();
 }
 
@@ -154,6 +155,7 @@ function resize() {
   if (G) render();
 }
 
+const frozenBadge = document.getElementById('frozen');
 let lastTime = performance.now(), uiTimer = 0, minimapTimer = 0, saveTimer = 20;
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);   // limita para não "pular" se a aba travar
@@ -161,7 +163,7 @@ function loop(now) {
   if (G && G.title) updateTitle(dt);   // tela de início: só a cena de fundo
   else if (G) {
     updateKeyboardCamera(dt);
-    if (app.running && !app.paused) {
+    if (app.running && !app.paused && !app.frozen) {
       // Velocidade 1,5x/2x: mais passos pequenos (não um passo grande)
       const steps = Math.ceil(app.speed), step = dt * app.speed / steps;
       for (let i = 0; i < steps && app.running; i++) updateGame(step);
@@ -171,6 +173,7 @@ function loop(now) {
     if (app.running && !app.paused && (uiTimer -= dt) <= 0) { uiTimer = 0.2; updateUI(); }
     if ((minimapTimer -= dt) <= 0) { minimapTimer = 0.25; drawMinimap(); }
   }
+  frozenBadge.hidden = !(app.frozen && app.running && !app.paused && !G.over && !G.title);
   tickToasts();
   tickTutorialUI();
   render();
@@ -189,7 +192,7 @@ resize();
 setupInput();
 // Volta para a tela de início (monta a cena de fundo de novo)
 function toTitle() {
-  app.running = false; app.paused = false;
+  app.running = false; app.paused = false; app.frozen = false;
   setupTitleScene();
   showIntro();
 }

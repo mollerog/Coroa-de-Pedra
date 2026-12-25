@@ -122,6 +122,12 @@ html, body {
   padding: 6px 14px; font-weight: 600; pointer-events: none; opacity: 0; transition: opacity .3s;
   white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis;
 }
+#frozen {
+  position: absolute; left: 50%; top: 56px; transform: translateX(-50%);
+  background: rgba(10, 18, 12, .9); border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 14px; font-weight: 700; pointer-events: none; white-space: nowrap;
+}
+#frozen[hidden] { display: none; }
 #toast.urgent { background: rgba(110, 16, 10, .95); border-color: #ff6a55; color: #fff; font-size: 1.05em; }
 
 /* ---------- painel de baixo ---------- */
