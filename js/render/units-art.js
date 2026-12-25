@@ -6,13 +6,13 @@
 // O tronco tem a origem no quadril: serve igual a pé e montado.
 // Uma tropa = um `kit` (elmo, proteção, escudo, arma) por era e nível (`tierOf`).
 // =====================================================================
-import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS } from '../config.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS, CARRY_CAPACITY, WHEELBARROW } from '../config.js';
 import { G, cam, cityOn, troopTier } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
 import { drawCached } from './cache.js';
 import { shade } from './palette.js';
 import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBear, drawBuffalo, drawCamel, drawCat, drawElephant, drawGoat, drawSheep, SIZE, WHITE } from './fauna-art.js';
-import { toolOf, drawHaul, chargeUp } from './sprites.js';
+import { toolOf, chargeUp } from './sprites.js';
 import { drawRelic } from './relic-art.js';
 import { MERCS, PRETO } from './merc-art.js';
 
@@ -551,13 +551,13 @@ function drawVillager(u, color, era) {
   at(0, g.y, lean, () => {
     const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), SKIN), armN = (x, y) => arm(-2.4, -7.6, x, y, 1, sleeve, SKIN);
     if (load === 'wood') { }   // vai no ombro, por cima
-    else if (!kind && (!haul || fight) && !load) armsF(3.6 + g.sw * 2.4, 0.4);
+    else if (!kind && (!haul || fight || rests(u)) && !load) armsF(3.6 + g.sw * 2.4, 0.4);
     if (u.fem) dress(color, era, lean, g.sw); else torso('tunic', u.team, color, era);
     if (near && era >= 2 && !u.fem) part('M-3.9-.2L-1.5 .1L-1.4 2.8C-2.2 3.5-3.6 3.3-4.2 2.6Z', LEATHER);   // bolsa
     if (era >= 5 && !u.fem) line('M-4.9 2.7C-2.4 3.7 2.6 3.6 5.2 2.5', GOLD, 0.9);
     at(0.9, -13, -lean * 0.5, () => u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
     if (load) { carry(load, u, armsF, armN); return; }
-    if (haul && !fight) { armsF(6, -1.4); armN(4.6, -0.6); return; }
+    if (haul && !fight && !rests(u)) { armsF(6, -1.4); armN(4.6, -0.6); return; }
     if (fight) {   // caça e defesa: lança curta de caçador
       const v = b.v, hx = 1 + Math.max(0, v) * 5 + Math.min(0, v) * 4, hy = -5.4;
       at(hx, hy, 1.45, () => { ctx.scale(0.72, 0.72); spear(0, color); }); armN(hx, hy); return;
@@ -611,6 +611,58 @@ function grounded(type) {
     else if (type === 'stone') part('M-4.4-3.8L1-4.6L4-3L3.8 .6L-1.6 1.4L-4.4-.4Z', '#c4bcab', () => { fill('M-1.4-2.4L4.4-3.4L4.4 1L-1.6 2Z', '#988f80'); fill('M-5-4L1-5L4.4-3L-1.4-2Z', '#ded7c7'); });
     else { for (const [x, y, c] of [[-2.4, -3.8, '#d8323a'], [0, -4.6, '#e0b04a'], [2.2, -3.8, '#d8323a'], [-1.2, -5.2, '#7fae4a']]) { dot(x, y, 1.9, OUT); dot(x, y, 1.5, c); } part('M-4.2-3.2L4-3.2L2.8 1.2L-3 1.2Z', '#b98f55', near && (() => line('M-4-1.6L3.8-1.6M-3.4-.2L3.4-.2', '#8a6535', 0.6))); }
   });
+}
+
+// ---------- Carrinho de mão e Carroça (pesquisas da Base) ----------
+// O Carrinho vai empurrado na frente; a Carroça (que o substitui) vem puxada atrás. O monte cresce com a carga (`n` 1 a 4).
+// `rest` = solto no chão (aldeão parado ou golpeando): a Carroça baixa os varais.
+function heap(type, x0, x1, y, n) {
+  const w = x1 - x0, xs = [0.28, 0.72, 0.5, 0.5], ys = [0, 0, -2.6, -4.8];
+  for (let i = 0; i < n; i++) {
+    const x = x0 + w * xs[i], yy = y + ys[i];
+    if (type === 'wood') for (const [dx, dy, c] of [[-0.6, -1, '#8a5f38'], [0.8, -3, '#9b6d42']]) at(x + dx, yy + dy, i % 2 ? 0.08 : -0.06, () => { const h = w * 0.3; part(`M${-h}-1.2L${h}-1.2C${h + 1.4}-1.2 ${h + 1.4} 1.2 ${h} 1.2L${-h} 1.2C${-h - 1}-1-${h + 1}-1 ${-h}-1.2Z`, c, () => line(`M${-h}-.5L${h - 1}-.5`, tint(c, 1.35), 0.6), 0.7); ellipse(h + 0.2, 0, 0.8, 1.1, '#e2bd86'); });
+    else if (type === 'gold') at(x, yy, 0, () => { part('M-3.4.6C-4.6-2.4-3-4.6-.8-5L0-6.4L1.2-5C3.2-4.4 4.2-2 3.2.6Z', '#c7a876', () => ellipse(-1.4, -3, 1.8, 1.5, '#e2c99a'), 0.7); for (const [a, b] of [[-3.2, 0], [2.8, -0.4], [0.2, 0.2]]) { dot(a, b, 1.5, OUT); dot(a, b, 1.1, '#f5c623'); dot(a - 0.3, b - 0.4, 0.45, '#fff3b0'); } });
+    else if (type === 'stone') at(x, yy, i % 2 ? 0.1 : -0.08, () => part('M-3.6-3.2L1-4L3.6-2.8L3.4.6L-1.4 1.2L-3.6-.2Z', '#c4bcab', () => { fill('M-1.2-2L4-3L4 1L-1.4 1.6Z', '#988f80'); fill('M-4-3.4L1-4.4L4-2.8L-1.2-1.8Z', '#ded7c7'); }, 0.7));
+    else at(x, yy, 0, () => { for (const [a, b, r, c] of [[-2, -1.2, 2, '#d8323a'], [1.8, -0.9, 2.3, '#e08a34'], [0.2, -3.2, 1.8, '#d8323a'], [3, -3, 1.3, '#7fae4a'], [-3, -3, 1.3, '#7fae4a']]) { dot(a, b, r + 0.45, OUT); dot(a, b, r, c); dot(a - r * 0.3, b - r * 0.4, r * 0.3, tint(c, 1.35)); } });
+  }
+}
+function barrow(type, color, n, turn) {
+  line('M4.4-11.4L17-3.8', OUT, 2.4); line('M4.4-11.4L17-3.8', WOOD_LT, 1.4);   // varal até o eixo
+  line('M9.4-7L8.2-.4', OUT, 2.4); line('M9.4-7L8.2-.4', WOOD, 1.4);             // pé
+  heap(type, 7.6, 18.6, -11.6, n);
+  part('M6.2-12.2L20.2-11.6L17-5.6L9.4-6.2Z', WOOD_LT, () => {
+    fill('M5-8.4L21-7.8L21-4L5-4Z', WOOD);
+    if (near) line('M10-12L11.2-6M13.6-11.8L13.8-6M17.2-11.6L16.2-5.8', '#5a3b22', 0.6);
+    line('M7-9.6L19.4-9', color, 1.5);
+  });
+  line('M5.9-12.3L20.4-11.7', OUT, 2); line('M5.9-12.3L20.4-11.7', STEEL_DK, 1);   // aro de ferro
+  wheel(17, -4, 3.8, turn);
+}
+function wagon(type, color, n, turn, rest) {
+  wheel(-13.6, -7.4, 6, turn, true);
+  const tip = rest ? 'L2-1' : 'L4.8-11.2';
+  line('M-8-10.4' + tip, OUT, 2.6); line('M-8-10.4' + tip, WOOD_LT, 1.6);        // varais
+  heap(type, -25.4, -8.6, -15.4, n);
+  part('M-27.4-16.4L-6.6-16.4L-7.8-8L-26-8Z', WOOD_LT, () => {
+    fill('M-29-10.8L-5-10.8L-5-6L-29-6Z', WOOD); line('M-28-13.6L-6-13.6', '#5a3b22', 0.7);
+    if (near) line('M-21.6-16L-21.4-8M-12.4-16L-12.6-8', '#5a3b22', 0.6);
+  });
+  part('M-22-16.8L-13-16.8L-13.4-10.4L-15.4-11.6L-17.5-10.2L-19.6-11.6L-21.6-10.4Z', color, () => line('M-23-15.2L-12-15.2', '#ece2c8', 1), 0.8);   // pano do time
+  for (const x of [-27, -7]) { stick(x, -8.4, x, -18, 1.7, WOOD); dot(x, -18, 1.1, STEEL_DK); }
+  wheel(-17, -6.4, 6.6, turn);
+}
+function paintHaul(u, sx, sy, front) {
+  const cart = cityOn(u.team, 'cart');
+  if (cart === front) return;
+  const cap = CARRY_CAPACITY + (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cart ? WHEELBARROW.carry : 0);
+  const n = Math.max(1, Math.min(4, Math.round(u.carry / cap * 4))), z = cam.zoom, hit = strikes(u), rest = hit || rests(u);
+  const k = u.walking && !rest ? Math.floor(frac(G.time * 9 * SPOKES / TAU + u.id * 0.16) * 4) : 0, turn = k / 4 * TAU / SPOKES;
+  // parado, o veículo fica um pouco afastado; na luta o Carrinho fica para trás, para não tampar a lança
+  const dx = cart ? (rest ? -2 : 0) : hit ? -26 : rest ? 3 : 0;
+  const figure = () => { near = z >= 0.7; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); ctx.translate(dx, 0); if (cart) wagon(u.carryType, TEAM_COLORS[u.team], n, turn, rest); else barrow(u.carryType, TEAM_COLORS[u.team], n, turn); ctx.restore(); };
+  if (!style.cache || ctx.canvas !== canvas) return figure();
+  const box = cart ? [32, 30, 7, 3] : [Math.max(2, 2 - dx), 26, Math.max(2, 24 + dx), 3];
+  drawCached(['haul', cart ? 'c' : 'b', u.team, u.carryType, n, k, rest ? 1 : 0, dx, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], box, figure);
 }
 
 // ---------- cavalo ----------
@@ -1180,11 +1232,9 @@ export function drawFigure(u, color, era, sx, sy) {
   ctx.save();
   if (u.hid) ctx.globalAlpha = 0.5;   // Tigre e Pantera de guerra escondidos: você os vê, o inimigo não
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
-  // na luta o Carrinho de mão fica para trás, para não tampar a lança
-  const cartAt = front => paint(() => { if (front && strikes(u)) ctx.translate(-26, 0); drawHaul(u, front); });
-  if (haul) cartAt(false);
+  if (haul) paintHaul(u, sx, sy, false);
   if (style.cache && ctx.canvas === canvas) drawCached(f.sig, '', [sx, sy], boxOf(f).map(v => v * k), figure); else figure();   // ícones: direto
-  if (haul) cartAt(true);
+  if (haul) paintHaul(u, sx, sy, true);
   ctx.restore();
 }
 
