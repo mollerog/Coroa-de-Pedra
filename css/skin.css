@@ -131,3 +131,25 @@ summary.levelcard { text-shadow: 0 1px 1px rgba(0, 0, 0, .8); }
 #updateBar button.x { background: none; box-shadow: none; text-shadow: none; color: #2c1807; border-color: transparent; }
 #showcaseBar { background: var(--wood-dark, none) var(--bar); box-shadow: inset 0 0 0 1px var(--trim), 0 2px 8px rgba(0, 0, 0, .5); }
 #telas .aviso.paper { background: var(--paper, none) #ead8ae; border-color: #4a2d16; }
+
+/* ---------- barra de rolagem: tábua com friso de ouro numa canaleta funda ----------
+   Só com mouse: no toque a barra do sistema é fina e some sozinha. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 14px; height: 14px; }
+  ::-webkit-scrollbar-track {
+    background: linear-gradient(90deg, rgba(23, 13, 7, .32), rgba(23, 13, 7, .12)); border-radius: 7px;
+    box-shadow: inset 0 0 0 1px rgba(23, 13, 7, .45);
+  }
+  ::-webkit-scrollbar-thumb {
+    min-height: 36px; border: 1px solid var(--edge); border-radius: 7px;
+    background: linear-gradient(90deg, rgba(255, 226, 170, .2), rgba(0, 0, 0, .28)), var(--wood, none) var(--bar2);
+    box-shadow: inset 0 0 0 1px var(--trim);
+  }
+  ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { box-shadow: inset 0 0 0 2px var(--gold); }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  #overlayContent::-webkit-scrollbar-track, .menu-card::-webkit-scrollbar-track { margin: 4px 0; }
+  /* Firefox não aceita o desenho acima: só as cores. No Chrome, scrollbar-color apagaria o desenho. */
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-color: var(--bar2) rgba(23, 13, 7, .35); }
+  }
+}
