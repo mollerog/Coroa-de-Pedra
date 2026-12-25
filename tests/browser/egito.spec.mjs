@@ -32,3 +32,18 @@ test('Debug expansão: recomeçar pela pausa, sair e começar uma partida normal
   const r = await jogo.evaluate(() => ({ egypt: !!window.game.G.egypt, classe: document.getElementById('app').classList.contains('egito'), save: window.game.saveGame(), age: window.game.G.age[0], eg: window.game.G.units.filter(u => u.type.startsWith('eg_')).length }));
   expect(r).toEqual({ egypt: false, classe: false, save: true, age: 1, eg: 0 });
 });
+
+test('Debug expansão: clicar numa pirâmide seleciona e mostra o nome, mesmo com tropa selecionada', async ({ jogo }) => {
+  await jogo.evaluate(() => { window.game.startGame('egito'); });
+  await jogo.click('#btnArmy');
+  for (const i of [0, 1]) {
+    const p = await jogo.evaluate(async i => {
+      const cam = await import('/js/camera.js'), G = window.game.G, p = G.egypt.props[i];
+      const [x, y] = cam.worldToScreen(p.x + p.size / 2, p.y + p.size / 2);
+      const r = document.querySelector('canvas').getBoundingClientRect();
+      return { x: r.left + x, y: r.top + y - 50, name: p.name };
+    }, i);
+    await jogo.mouse.click(p.x, p.y);
+    await expect(jogo.locator('#selection')).toContainText(p.name);
+  }
+});
