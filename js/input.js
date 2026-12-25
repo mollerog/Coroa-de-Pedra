@@ -54,7 +54,37 @@ function exitEdge(x, y) {
   return [i === 0 ? 0 : i === 1 ? innerWidth : x, i === 2 ? 0 : i === 3 ? innerHeight : y];
 }
 
+// F8: mostra o que o navegador diz sobre o mouse, para achar falhas de rolagem
+// pela borda que só aparecem no computador do jogador
+function setupMouseProbe() {
+  let box = null, timer = 0, move = '-', out = '-', blur = '-';
+  const at = e => `${Math.round(e.clientX)},${Math.round(e.clientY)}`;
+  const now = () => (performance.now() / 1000).toFixed(1) + 's';
+  addEventListener('pointermove', e => { move = `${at(e)} em ${now()}`; });
+  document.addEventListener('pointerout', e => { if (!e.relatedTarget) out = `${at(e)} em ${now()}`; });
+  addEventListener('blur', () => { blur = now(); });
+  const show = () => {
+    const y = cam.y; cam.y += 1; clampCamera(); const floor = cam.y === y; cam.y = y;
+    box.textContent = `janela ${innerWidth}x${innerHeight} (escala ${devicePixelRatio})
+último movimento ${move}
+última saída ${out}
+perdeu o foco ${blur} | tem foco: ${document.hasFocus() ? 'sim' : 'não'}
+câmera segue ${mouseAt ? mouseAt.map(Math.round).join(',') : 'nada'}
+mapa no limite de baixo: ${floor ? 'sim' : 'não'} | agora ${now()}`;
+  };
+  addEventListener('keydown', e => {
+    if (e.key !== 'F8') return;
+    e.preventDefault();
+    if (box) { box.remove(); box = null; clearInterval(timer); return; }
+    box = document.body.appendChild(document.createElement('pre'));
+    box.id = 'mouseProbe';
+    box.style.cssText = 'position:fixed;left:8px;top:60px;z-index:999;margin:0;padding:8px;background:#000c;color:#fff;font:13px monospace;pointer-events:none';
+    show(); timer = setInterval(show, 200);
+  });
+}
+
 export function setupInput() {
+  setupMouseProbe();
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
