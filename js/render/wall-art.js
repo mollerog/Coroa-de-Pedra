@@ -455,7 +455,7 @@ function frame({ era, Q, ax, open, lo, hi, wide, mid, c, H1, u0, u1, swing }) {
   if (lo) beam([Q(A, F, top - y), Q(A + r, F, top + 0.6)], 2, wood);
   if (hi) beam([Q(B, F, top - y), Q(B - r, F, top + 0.6)], 2, wood);
 }
-function woodGate({ era, Q, ax, open, lo, hi, wide, mid, lvl, team, dark, clock }) {
+function woodGate({ b, era, Q, ax, open, lo, hi, wide, mid, lvl, team, dark, clock }) {
   const c = WOODS[era], iron = era >= 4, base = era >= 3 ? 5 : 0, roofed = era >= 3, H1 = roofed ? (wide ? 25 : 23.5) : wide ? 22 : 20, r = wide ? 4.6 : 4.1, pa = 0.5 - (roofed ? (wide ? 0.095 : 0.08) * SC(ax) - 0.01 : (r - 1.4) / (ax === 'e' ? 64 : 32));   // a beira do pilar encosta na última estaca da cerca vizinha
   const u0 = lo ? -pa : -0.5, u1 = hi ? pa : 0.5, A = lo ? u0 : -0.5 - EPS, B = hi ? u1 : 0.5 + EPS, leaf = H1 - (roofed ? 3 : 2);
   const post = a => corner(Q, a, era, base, roofed ? H1 + 1 : H1 + 9, r, era === 1 ? [10.5, H1 - 0.5] : iron ? [base + 4.5, base + 11] : [], spot(ax, a), roofed);
@@ -486,8 +486,8 @@ function woodGate({ era, Q, ax, open, lo, hi, wide, mid, lvl, team, dark, clock 
     if (lo) pen([S(a0, 0), S(a0, 0.5), S(a0, 1)], OUT, 1.2);
     if (hi) { beam([S(a1, 0), S(a1, 0.5), S(a1, 1)], 1.7, era >= 5 ? '#b98f45' : BEAM); beam([S(a1, 1), Q(a1, -d, y0)], 1.4, era >= 5 ? '#8a6b3c' : tone(BEAM, 0.8)); }
   }
-  if (!roofed) { if (lo) pennant(Q(u0, 0, H1 + 8), 13, 13, team, dark, false, clock); }
-  else if (mid) pennant(Q(0, 0, H1 + 12), wide ? 16 : 14, wide ? 16 : 14, team, dark, era >= 5, clock);
+  if (!roofed && !b.icon) { if (lo) pennant(Q(u0, 0, H1 + 8), 13, 13, team, dark, false, clock); }   // ícone do menu não muda
+  else if (mid) pennant(Q(0, 0, roofed ? H1 + 12 : H1 + 1), wide ? 16 : 14, wide ? 16 : 14, team, dark, era >= 5, clock);
   if (lvl && !open && (mid || lvl > 1)) {   // tábuas lascadas
     const M = frontOf(ax, 0, 0.5, 0.012), s0 = mid ? 4.2 : -3, w = lvl > 1 ? 3 : 1.3, y = leaf * 0.42;
     shape([M(s0 - w * 0.5, y - 4), M(s0 + w * 0.4, y - 5.5), M(s0 + w, y - 1), M(s0 + w * 0.5, y + 2.5), M(s0 + w * 0.8, y + 6), M(s0, y + 4), M(s0 - w * 0.6, y + 7), M(s0 - w, y + 1)], '#1c100c', null, 0);
