@@ -84,6 +84,8 @@ export function arm(sx, sy, hx, hy, bend, sleeve, glove, w = 1.45) {
 
 // mão por cima do cabo: nas tropas do conserto a arma é desenhada DEPOIS do braço, nunca por trás dele
 const grip = (x, y, glove) => { dot(x, y, 1.5, OUT); dot(x, y, 1.15, glove); };
+// o que cai sobre o ombro (capuz, cota, cabelo, lenço) passa por cima do braço: redesenha a cabeça só na área do ombro
+function sobreOmbro(sx, sy, cabeca) { ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, 3.4, 0, TAU); ctx.clip(); cabeca(); ctx.restore(); }
 export function face(beard) {
   part(FACE, SKIN, near && (() => { ellipse(-1.6, 1.4, 1.9, 2.6, 'rgba(150,88,52,.35)'); if (beard) fill('M-1.6 .8C0 1.4 1.8 1.6 3.4 1.2L3.4 4L-1.6 4Z', beard); }));
   dot(2, -0.5, 0.55, '#22140c');
@@ -338,7 +340,10 @@ function drawInfantry(u, color, era) {
     else if (!b.v) arm(3.4, -7.8, 4.4 + g.sw * 2, 0.2, 1, tint(K.sleeve, 0.75), glove);
     if (K.templar) templarBody(color, era); else torso(K.armor, u.team, color, era);
     if (K.warden) horn(era);
-    at(0.9, -13, b.v * -0.06, () => HATS[K.hat](color, era >= 5));
+    const cabeca = () => at(0.9, -13, b.v * -0.06, () => HATS[K.hat](color, era >= 5));
+    cabeca();
+    // Templário sem ombreira (Era IV): o manto da capa cobre o ombro
+    const sobre = () => { sobreOmbro(-2.6, -7.6, cabeca); if (K.templar && !plate) part('M.6-9.8C-2.6-10.3-4.6-9-5.2-6.6C-5.4-5.6-5-4.8-4.4-4.6C-3-5.6-1-6 .2-7C1-7.8 1.2-9 .6-9.8Z', tint(color, 0.8), () => line('M-4.6-5.4C-3-6.4-1.2-6.8 0-7.8', LINEN, 0.8)); };
     if (!two) at(sx, sy, -0.04 + g.sw * 0.03, () => { const k = K.big || (!spearman && tier ? 1.15 : 1); ctx.scale(k, k); if (K.templar) templarShield(color, era); else if (K.warden) at(0.7, 2.1, 0, () => { ctx.scale(0.92, 0.92); doorShield(color, era); }); else shield(K.shield, color, era); });
     if (spearman) {
       const hit = b.v !== 0, reach = Math.max(0, b.v), back = Math.max(0, -b.v);
@@ -346,7 +351,7 @@ function drawInfantry(u, color, era) {
       
       if (two && hit) arm(3.4, -7.8, hx + 5, hy - 0.4, 1, tint(K.sleeve, 0.85), glove);   // alabarda: as duas mãos na haste
       arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove);
-      if (plate) pauldron(era);
+      sobre(); if (plate) pauldron(era);
       at(hx, hy, ang, () => spear(tier, color));
       grip(hx, hy, glove); if (two && hit) grip(hx + 5, hy - 0.4, glove);
     } else {
@@ -354,10 +359,10 @@ function drawInfantry(u, color, era) {
       const hx = b.v > 0 ? lerp(-3.4, 4.6, b.v) : lerp(-5, -4.6, -b.v) + g.sw * 0.6, hy = b.v > 0 ? lerp(-13, -6.6, b.v) : lerp(-3, -12.4, -b.v);
       if (b.v > 0) at(-0.6, -7.4, 0, () => slash(b.p, K.blade ? 26 : 20, -1.75, 0.2));
       if (K.warden) {   // porrete é grosso: passa na frente do braço, e só a mão fecha por cima do cabo
-        arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove); at(hx, hy, ang, () => club(era)); dot(hx, hy, 1.95, OUT); dot(hx, hy, 1.4, glove);
+        arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove); sobre(); at(hx, hy, ang, () => club(era)); dot(hx, hy, 1.95, OUT); dot(hx, hy, 1.4, glove);
       } else {
         arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove);
-        if (plate) pauldron(era);
+        sobre(); if (plate) pauldron(era);
         at(hx, hy, ang, () => sword(K.blade || (tier ? 1.22 : 1), era >= 5));
         grip(hx, hy, glove);
       }
@@ -392,9 +397,12 @@ function drawBowman(u, color, era) {
       line('M-1.4-9.6L.6-7.4L2.6-9.6', color, 1.7);
     }
     if (near) line('M-3.4-8.4L3.6-2', OUT, 1.6); line('M-3.4-8.4L3.6-2', LEATHER, 1);
-    at(0.9, -13, 0, () => { HATS[K.hat](dark, era >= 5); if (tier) part('M-1.6-4.2C-3-7.4-5.6-9.4-8.8-9.2C-8-6.6-5.4-4.4-2.4-3.2Z', tier === 2 ? '#fff6e0' : color, null, 0.8); });
+    const cabeca = () => at(0.9, -13, 0, () => { HATS[K.hat](dark, era >= 5); if (tier) part('M-1.6-4.2C-3-7.4-5.6-9.4-8.8-9.2C-8-6.6-5.4-4.4-2.4-3.2Z', tier === 2 ? '#fff6e0' : color, null, 0.8); });
+    cabeca();
     if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.4 : ny, 1, K.sleeve, SKIN);
     else arm(-2.6, -7.6, -3.8 - g.sw * 1.8, 0.4, 1, K.sleeve, SKIN);
+    sobreOmbro(-2.6, -7.6, cabeca);
+    if (shot) grip(-1.6, -9.4, SKIN);   // a mão que soltou a corda fica na frente do capuz
     if (tier) pauldronL(tier === 2 ? STEEL : '#8a5c38');
     at(bx, by, aim ? 0 : 0.32, () => bow(R, pull, aim ? [nx - bx, 0] : [-1.6, 0]));
     dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
@@ -422,14 +430,16 @@ function drawSkirmisher(u, color, era) {
     torso('tunic', u.team, color, era);
     if (era >= 3) part('M-3.8-7.6C-3.3-9.2-1.4-9.8.4-9.8C2.6-9.8 4-8.8 4.4-7.4C4.6-5 4.2-3 3.8-1.2L-3.6-1C-4-3.4-4.3-5.4-3.8-7.6Z', '#9a6a40', () => { ellipse(-1.8, -8, 2.6, 1.6, '#c08c5a'); ellipse(4.4, -4, 1.6, 6, '#6b4526'); if (era >= 5) line('M-4-2.4L5-2.6', GOLD, 0.9); });   // colete de couro
     line('M-3.4-8.4L3.6-2', OUT, 1.7); line('M-3.4-8.4L3.6-2', '#ece2c8', 1);
-    at(0.9, -13, 0, () => {
+    const cabeca = () => at(0.9, -13, 0, () => {
       HATS[era >= 4 ? 'kettle' : era === 3 ? 'leather' : 'band'](color, era >= 5);
       if (era >= 3) part('M-1.6-4.2C-3-7-5.2-8.6-7.8-8.4C-7-6-5-4.2-2.4-3.2Z', color, null, 0.8);   // pena
     });
+    cabeca();
     at(sx, sy, 0, () => { ctx.scale(0.8, 0.72); shield('round', color, era); });
     // mão do dardo: ao lado do corpo, atrás da cabeça, e solta na frente
     const hx = shot ? lerp(7.6, 2, ease(p)) : lerp(-5 + g.sw * 0.8, -6.4, wind), hy = shot ? lerp(-10.6, -3.4, ease(p)) : lerp(-3, -13, wind);
     arm(-2.6, -7.6, hx, hy, wind > 0.4 ? -1 : 1, sleeve, SKIN);
+    sobreOmbro(-2.6, -7.6, cabeca);
     if (!shot) { at(hx, hy, lerp(0.1 + g.sw * 0.04, 1.42, wind), javelin); grip(hx, hy, SKIN); }
   });
 }
@@ -566,13 +576,14 @@ function drawVillager(u, color, era) {
   ctx.restore();
   const lean = kind === 'sickle' || kind === 'basket' ? 0.42 + swing * 0.05 : kind ? 0.12 + swing * 0.13 : load ? 0.1 : u.walking ? 0.05 : 0;
   at(0, g.y, lean, () => {
-    const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), SKIN), armN = (x, y) => arm(-2.4, -7.6, x, y, 1, sleeve, SKIN);
+    const cabeca = () => at(0.9, -13, -lean * 0.5, () => u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
+    const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), SKIN), armN = (x, y) => { arm(-2.4, -7.6, x, y, 1, sleeve, SKIN); if (!load) sobreOmbro(-2.4, -7.6, cabeca); };
     if (load === 'wood') { }   // vai no ombro, por cima
     else if (!kind && (!haul || fight || rests(u)) && !load) armsF(3.6 + g.sw * 2.4, 0.4);
     if (u.fem) dress(color, era, lean, g.sw); else torso('tunic', u.team, color, era);
     if (near && era >= 2 && !u.fem) part('M-3.9-.2L-1.5 .1L-1.4 2.8C-2.2 3.5-3.6 3.3-4.2 2.6Z', LEATHER);   // bolsa
     if (era >= 5 && !u.fem) line('M-4.9 2.7C-2.4 3.7 2.6 3.6 5.2 2.5', GOLD, 0.9);
-    at(0.9, -13, -lean * 0.5, () => u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
+    cabeca();
     if (load) { carry(load, u, armsF, armN); return; }
     if (haul && !fight && !rests(u)) { armsF(6, -1.4); armN(4.6, -0.6); return; }
     if (fight) {   // caça e defesa: lança curta de caçador
@@ -813,10 +824,12 @@ function drawShooter(u, color, era) {
     arm(3.2, -7.8, hx, hy, 1, tint(sleeve, 0.78), gun ? SKIN : LEATHER);
     torso(armor, u.team, color, gun ? 5 : era);
     if (gun) { line('M-3.4-8.4L3.8-1.6', OUT, 1.9); line('M-3.4-8.4L3.8-1.6', LEATHER, 1.2); if (near) for (const [x, y] of [[-1.8, -6], [0.2, -4.2], [2.2, -2.4]]) part(`M${x - 0.7} ${y}L${x + 0.7} ${y}L${x + 0.7} ${y + 2}L${x - 0.7} ${y + 2}Z`, '#d8c08a', null, 0.6); }   // bandoleira com cargas
-    if (!gun && tier) pauldronL(STEEL);
-    at(0.9, -13, aim ? 0.06 : 0, () => HATS[gun ? 'morion' : tier ? 'bascinet' : 'kettle'](color, era >= 5));
+    const cabeca = () => at(0.9, -13, aim ? 0.06 : 0, () => HATS[gun ? 'morion' : tier ? 'bascinet' : 'kettle'](color, era >= 5));
+    cabeca();
     const tx = aim ? 0.2 : load ? 1.2 : 1.4, ty = aim ? -7.6 : load ? -2.6 : -1.6, mao = gun ? SKIN : LEATHER;
     arm(-2.4, -7.6, tx, ty, 1, sleeve, mao);
+    sobreOmbro(-2.4, -7.6, cabeca);
+    if (!gun && tier) pauldronL(STEEL);
     at(hx, hy, ang, () => {
       if (gun) {
         stick(-3, 0.2, 13, 0.2, 1.7, WOOD); part('M-9.4 2.6L-8.4-.4L-2-1L-2 1.4L-5.6 1.8Z', WOOD_LT); stick(-2, -1, 16.4, -1, 1.2, '#565c64'); line('M-1-1.4L15-1.4', '#9aa1a9', 0.5); part('M-2.4-1.4L-1.4-4L-.4-3.6L-.6-1.4Z', '#b98f45', null, 0.6);
