@@ -447,7 +447,10 @@ export function falcon(X,dr,TEAM,TEAMD,step=null,hit=null){
  if(hit){const c=g();c.translate(hit.dx,-55);c.rotate(hit.a);c.translate(0,55);}   // quem chama guarda o contexto
  // asa de trás, erguida
  const WING='M4-60C-4-78-14-96-30-108C-36-113-42-111-39-105C-47-108-51-103-45-98C-53-99-55-93-48-89C-54-88-54-82-46-79C-50-76-48-70-41-70C-42-65-36-61-30-62C-22-52-12-46-4-46Z';
- part(WING,BR,()=>{for(const d of['M-6-58L-42-103','M-10-54L-47-95','M-12-51L-48-87','M-14-49L-44-77','M-12-48L-36-66'])line(d,BRD,1.3);line('M2-60C-6-78-16-94-30-105',MD,3.4);});
+ // no golpe e no mergulho as asas batem: giram no ombro (hit.wing, em radianos)
+ const wing=(c,veio,risco,turn)=>{const x=g();x.save();x.translate(-6,-56);x.rotate(turn);x.translate(6,56);
+   part(WING,c,()=>{for(const d of['M-6-58L-42-103','M-10-54L-47-95','M-12-51L-48-87','M-14-49L-44-77','M-12-48L-36-66'])line(d,risco,1.3);line('M2-60C-6-78-16-94-30-105',veio,3.4);});x.restore();};
+ wing(BR,MD,BRD,hit?.wing??0);
  // pernas e garras (atrás do corpo, para nascerem dele)
  for(const[x,c,ph]of[[-6,'#b98220',.5],[9,'#e8a92e',0]]){const t=step===null?0:(step+ph)%1,sw=step===null?0:t<.5?8*(1-4*t):-8*Math.cos((t-.5)*2*Math.PI),up=t<.5?0:Math.sin((t-.5)*2*Math.PI)*7,fx=x+sw;
    const D=`M${x} -30L${x+1+sw*.5} ${-7-up}L${fx-7} ${-up}M${x+1+sw*.5} ${-7-up}L${fx+2} ${1-up}M${x+1+sw*.5} ${-7-up}L${fx+11} ${-up}`;line(D,LINE,7);line(D,c,4.2);for(const[cx,cy]of[[fx-7,-up],[fx+2,1-up],[fx+11,-up]])line(`M${cx} ${cy}l1.6 2.4`,LINE,1.8);
@@ -462,6 +465,7 @@ export function falcon(X,dr,TEAM,TEAMD,step=null,hit=null){
    for(const d of['M-6-50Q-18-34-40-9','M0-46Q-10-32-34-8','M-10-56Q-22-40-36-22'])line(d,BRD,1.4);
    line('M-2-62C12-56 10-40-2-30C-14-22-30-12-48-4',BRD,2);
    el(10,-88,14,7,'rgba(255,220,170,.22)');for(const d of['M-40 3L-30-12','M-33-1L-24-13'])line(d,BRD,1.6);});
+ if(hit?.wing!==undefined)wing(MD,'#e2b46a',BRD,hit.wing*1.15-.22);   // a asa de perto se abre junto
  // bico curvo
  part('M27-85C35-84 42-80 41-72C40-68 38-66 36-67C36.6-70 35-72 32-72C30-70 28-70 26-71C28-75 29-80 27-85Z','#e8a92e',()=>{fill('M36-78C41-76 42-70 37-66L35-72Z','#3a2a18');line('M28-75L37-74','#7a5410',1);},1.6);
  // olho com a marca de Hórus

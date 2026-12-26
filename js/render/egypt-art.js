@@ -501,13 +501,14 @@ const ART = {
 const STEPS = 10;
 // golpe dos deuses e do Falcão: armar (r), bater (h) e voltar (f); no ar (a) o Falcão mergulha de bico
 const D = Math.PI / 180, pose = (a, tilt = 0, dx = 0, g) => ({ a: a * D, tilt: tilt * D, dx, g });
+const flap = (a, wing, dx = 0) => ({ ...pose(a, 0, dx), wing: wing * D });
 const HITS = {   // braço, arma na mão, avanço e altura da haste onde a mão pega
   eg_god_anubis: { r: pose(-36, 24, -4), h: pose(28, -8, 9), f: pose(12, 0, 4) },          // ergue a balança e a abate
   eg_god_seth: { r: pose(4, 82, -16, -72), h: pose(-6, 86, 14, -62), f: pose(-2, 52, 6, -70) },   // recolhe e estoca
   eg_god_sekhmet: { r: pose(-48, 30, -4, -55), h: pose(20, 48, 8, -48), f: pose(12, 30, 4, -60) },  // golpe de cima
   eg_god_sobek: { r: pose(-46, 28, -4, -52), h: pose(20, 46, 8, -46), f: pose(12, 28, 4, -58) },
   eg_god_horus: { r: pose(8, 76, -16, -58), h: pose(-8, 80, 10, -50), f: pose(-4, 45, 4, -66) },  // recolhe e aponta
-  eg_falcon: { r: pose(-5, 0, -5), h: pose(24, 0, 10), f: pose(10, 0, 4), a: pose(34) },
+  eg_falcon: { r: flap(-5, 22, -5), h: flap(24, -68, 10), f: flap(10, -30, 4), a0: flap(34, 20), a1: flap(34, -22), a2: flap(34, -66), a3: flap(34, -22) },
 };
 function stillArt(A, x, y, f, team, step = null, hit = null) {
   const c = dr.ctx;
@@ -526,7 +527,7 @@ function poseOf(u, cd) {
   const walk = G.time - m.at < 0.12;
   const hit = u.attackAnim > 0, ready = !hit && u.state === 'attack' && u.cooldown < 0.35 && !walk;
   if (ART[u.type].still) {   // passo no ritmo da velocidade da figura
-    const act = u.act && ART[u.type].still === falcon ? 'a' : hit ? (u.attackAnim > 0.15 ? 'h' : 'f') : ready && !u.act ? 'r' : null;
+    const act = u.act && ART[u.type].still === falcon ? 'a' + Math.floor(G.time * 14 % 4) : hit ? (u.attackAnim > 0.15 ? 'h' : 'f') : ready && !u.act ? 'r' : null;
     if (act) return { mode: act, m: act, k: null, rise: null, walk: false };
     const k = walk ? Math.floor((G.time * UNITS[u.type].spd * 0.85 + u.id * 0.17) % 1 * STEPS) : null;
     return { mode: walk ? 'w' + k : 'i', m: walk ? 'w' : 'i', k: walk ? k / STEPS : null, rise: null, walk };
