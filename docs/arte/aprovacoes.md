@@ -152,3 +152,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADA** por Gabriel em 26/12/2026 00:20 (BRT), no cartão "Aprovar as roças das Eras IV e V com o pilar corrigido?": "Aprovar e publicar".
 - Verificação: trava (`muro/fazendas`), só as 2 escadas mudam.
 - Publicação: autorizada (v0.145.3).
+
+## 019 · Fazenda sozinha · Eras I a V · trigo, cenoura, tomate
+- Sem mudança de desenho: aprovação das peças como estão (portões da v0.145.0). Só o Azul.
+- Imagem em `aprovacoes/019/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 26/12/2026 00:27 (BRT), no cartão "Aprovar a fazenda sozinha como está, nas 5 eras e 3 plantações?": "Aprovar as 15".
+- Nota: a v0.145.3 (aprovação 018) também devolveu a bola aos pilares dos portões da fazenda sozinha das Eras IV e V. A imagem desta aprovação já mostra esse desenho.

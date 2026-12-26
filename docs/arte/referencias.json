@@ -567,6 +567,27 @@
     "muro/fazendas/quadra/era5": "960x640:3af2e764:2f764877",
     "muro/fazendas/desencontradas/era5": "960x640:70b9a27a:d1b83f3b"
    }
+  },
+  {
+   "data": "2026-12-26",
+   "evidencia": "docs/arte/aprovacoes.md (019)",
+   "pecas": {
+    "predio/farm/era1/t0": "720x720:94d297c2:2ece18ef",
+    "predio/farm/era1/t0/m1": "720x720:54fa427b:19f394d2",
+    "predio/farm/era1/t0/m2": "720x720:30170d69:55676c0c",
+    "predio/farm/era2/t0": "720x720:1b235a33:11d1fa7a",
+    "predio/farm/era2/t0/m1": "720x720:11f811c7:73deefe2",
+    "predio/farm/era2/t0/m2": "720x720:1d427d3b:4e3cc82a",
+    "predio/farm/era3/t0": "720x720:9bbf654c:c28f1d07",
+    "predio/farm/era3/t0/m1": "720x720:69791a42:722c6831",
+    "predio/farm/era3/t0/m2": "720x720:732a1690:b17e8389",
+    "predio/farm/era4/t0": "720x720:16f11fa2:b36d0e3b",
+    "predio/farm/era4/t0/m1": "720x720:4abf71fe:79e55f01",
+    "predio/farm/era4/t0/m2": "720x720:2d37e10b:b739510e",
+    "predio/farm/era5/t0": "720x720:761735ea:e315dc23",
+    "predio/farm/era5/t0/m1": "720x720:9c718707:9f976db0",
+    "predio/farm/era5/t0/m2": "720x720:5f020f1f:c9e082b6"
+   }
   }
  ],
  "familias": [
