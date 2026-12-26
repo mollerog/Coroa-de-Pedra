@@ -146,6 +146,7 @@ if (process.argv.includes('--lista')) {
     // mudancasAprovadas: [{ data, evidencia, pecas: { id: hash } }] — vale só a aparência exata que foi aprovada
     const aprovadas = Object.assign({}, ...(MANIFESTO.mudancasAprovadas || []).map(m => m.pecas));
     const pendentes = mudou.filter(m => aprovadas[m.id] !== m.hash);
+    for (const m of mudou) m.antes = A.res.get(m.id)?.hash;
 
     fs.rmSync(saida, { recursive: true, force: true });
     fs.mkdirSync(saida, { recursive: true });
@@ -164,6 +165,7 @@ if (process.argv.includes('--lista')) {
     const esperadas = Object.assign({}, ...AGUARDANDO.map(g => g.pecas));
     const novas = pendentes.filter(m => esperadas[m.id] !== m.hash);
     const aguardando = AGUARDANDO.map(g => ({ motivo: g.motivo, desde: g.desde, pecas: pendentes.filter(m => g.pecas[m.id] === m.hash).map(m => m.id) })).filter(g => g.pecas.length);
+    if (process.env.GITHUB_ACTIONS) for (const m of pendentes.filter(m => m.id.startsWith('predio/dock/'))) for (const [lado, v] of [['antes', A], ['depois', B]]) console.log('IMG', lado, m.id, await v.page.evaluate(async i => (await import('/tools/arte/trava/cena.js')).imagem(i), m.id));
     const porStatus = {};
     for (const id of B.res.keys()) { const s = familiaDe(id)?.status || 'sem família'; porStatus[s] = (porStatus[s] || 0) + 1; }
     const relatorio = {
