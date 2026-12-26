@@ -378,6 +378,36 @@
     "predio/fold/era2/t0/dano2": "720x720:c491cdcc:26359f33",
     "predio/fold/era2/t0/pesquisas": "720x720:fa35e260:a501c09f"
    }
+  },
+  {
+   "data": "2026-12-25",
+   "evidencia": "docs/arte/aprovacoes.md (011)",
+   "pecas": {
+    "muro/palisade/reta/era1/t0": "960x640:a3cc8fc9:d8927e60",
+    "muro/palisade/reta/era1/t0/aberto": "960x640:b961553f:53c162ba",
+    "muro/palisade/reta/era1/t0/ferido": "960x640:aa2fae25:f69f0c2e",
+    "muro/palisade/reta/era1/t0/alvenaria": "960x640:a3cc8fc9:d8927e60",
+    "muro/palisade/reta/era1/t0/subindo": "960x640:9fe52725:45f23f4a",
+    "muro/palisade/reta/era1/t1": "960x640:8283ead8:fd2abb77",
+    "muro/palisade/reta/era2/t0": "960x640:2f0f47d4:19b9e125",
+    "muro/palisade/reta/era2/t0/aberto": "960x640:d65591c:99b1a4f3",
+    "muro/palisade/reta/era2/t0/ferido": "960x640:12130a4c:25e84daf",
+    "muro/palisade/reta/era2/t0/alvenaria": "960x640:2f0f47d4:19b9e125",
+    "muro/palisade/reta/era2/t0/subindo": "960x640:bceadf38:721f938f",
+    "muro/palisade/reta/era2/t1": "960x640:1338d6a1:3e521e3c",
+    "muro/palisade/diagonal/era1/t0": "960x640:69a73a31:a59709a2",
+    "muro/palisade/diagonal/era1/t0/aberto": "960x640:d84edbf9:4b1aeda0",
+    "muro/palisade/diagonal/era1/t0/ferido": "960x640:49735b7e:f9eb2d9f",
+    "muro/palisade/diagonal/era1/t0/alvenaria": "960x640:69a73a31:a59709a2",
+    "muro/palisade/diagonal/era1/t0/subindo": "960x640:f4dbba80:daaa4ccf",
+    "muro/palisade/diagonal/era1/t1": "960x640:64d51f7d:21385136",
+    "muro/palisade/diagonal/era2/t0": "960x640:813cb36f:76faadfc",
+    "muro/palisade/diagonal/era2/t0/aberto": "960x640:f24b729:91f7e022",
+    "muro/palisade/diagonal/era2/t0/ferido": "960x640:63859706:448cc72d",
+    "muro/palisade/diagonal/era2/t0/alvenaria": "960x640:813cb36f:76faadfc",
+    "muro/palisade/diagonal/era2/t0/subindo": "960x640:75250759:96aa3abe",
+    "muro/palisade/diagonal/era2/t1": "960x640:af757ae7:f29bf590"
+   }
   }
  ],
  "familias": [

@@ -94,3 +94,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:19 (BRT): "Beleza, todos aprovados."
 - Verificação: trava sem erros técnicos; 142 peças novas, só Eras II, IV e V dessas construções.
 - Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 011 · Portões de paliçada · Eras I e II
+- Alteração: a bandeirinha sai da verga sobre o vão (parecia flutuar com o portão aberto) e vai para o topo de um mourão (`wall-art.js`). Ícones inalterados.
+- Imagens em `aprovacoes/011/`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 21:27 (BRT): "Eu gostei da proposta que você deu." (dito em resposta ao pedido "Aprova?").
+- Verificação: trava sem erros; 24 peças, só paliçada nas Eras I e II.
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
