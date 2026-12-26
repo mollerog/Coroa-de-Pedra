@@ -114,17 +114,21 @@ function woodsman(u) {
     arm(3.2, -7.8, bx, by, aim ? 0.6 : 1, '#8f7a4e', TAN);
     part(TUNIC, '#a78f5c', () => { ellipse(-1.8, -8, 2.8, 1.8, '#c7b07c'); ellipse(4.6, -2, 1.6, 8, '#7d6a40'); patch(1.4, 2.2, '#7d6a40'); });
     belt('#46331f');
-    part('M-5-5.8C-4.8-8.8-2.8-10.4.4-10.4C3.4-10.3 5-8.8 5.4-6.2L4-6.6L3-5L1.4-6.2L0-4.6L-1.6-6L-3.2-4.6Z', T(CLOAK), () => { ellipse(-1.8, -9, 3, 1.3, T(CLOAK_HI, 1.28)); ellipse(5, -6.4, 1.4, 3, T(CLOAK_LO, 0.7)); });   // gola em pontas, como folhas
-    at(0.9, -13, 0, () => {
+    const gola = () => part('M-5-5.8C-4.8-8.8-2.8-10.4.4-10.4C3.4-10.3 5-8.8 5.4-6.2L4-6.6L3-5L1.4-6.2L0-4.6L-1.6-6L-3.2-4.6Z', T(CLOAK), () => { ellipse(-1.8, -9, 3, 1.3, T(CLOAK_HI, 1.28)); ellipse(5, -6.4, 1.4, 3, T(CLOAK_LO, 0.7)); });   // gola em pontas, como folhas
+    gola();
+    const cabeca = () => at(0.9, -13, 0, () => {
       head(TAN);
       part('M-.8 1.2C.8 1.8 2.4 1.7 3.7 1.2C3.8 2.8 2.8 4.4 1 4.6C-.4 4.4-1 2.8-.8 1.2Z', '#7a5230', null, 0.6);
       part('M3.2-2.5C2.6-5 .4-5.9-1.6-5.2C-4-4.4-4.8-1.8-4.5.8C-4.4 2.6-4.8 3.6-5.2 4.8C-2.6 5.8 1.4 5.6 3.6 4.7C2.2 3.8.8 3.1.2 1.5C-.3-.3.5-2.1 3.2-2.5Z', T(CLOAK), () => { ellipse(-1.2, -4.6, 3, 1.1, T(CLOAK_HI, 1.28)); ellipse(-3.8, 2.6, 1.5, 3, T(CLOAK_LO, 0.7)); });
       for (const [x, y, r] of [[-2.6, -5.2, -0.9], [-4.4, -3.2, -1.5], [-.4, -5.8, -0.4]]) at(x, y, r, () => part('M0 0C1.6-1 1.6-3 0-4.4C-1.6-3-1.6-1 0 0Z', '#93a94f', near && (() => line('M0-.4L0-3.6', CLOAK_LO, 0.4)), 0.7));   // folhas no capuz
     });
+    cabeca();
+    if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.4 : by, 1, '#a78f5c', TAN); else arm(-2.6, -7.6, -3.8 - g.sw * 1.8, 0.4, 1, '#a78f5c', TAN);
+    sobreOmbro(-2.6, -7.6, () => { gola(); cabeca(); });
+    if (shot) grip(-1.6, -9.4, TAN);
     at(bx, by, aim ? 0 : 0.32, () => bow(9.8, pull, aim ? [nx - bx, 0] : [-1.6, 0]));
     dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
-    if (pull > 0.1) { stick(nx, by, nx + 10.4, by, 0.5, '#d8c08a'); at(nx, by, 0, () => part('M10.4-1.2L13.4 0L10.4 1.2Z', STEEL, null, 0.7)); }
-    if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.4 : by, 1, '#a78f5c', TAN); else arm(-2.6, -7.6, -3.8 - g.sw * 1.8, 0.4, 1, '#a78f5c', TAN);
+    if (pull > 0.1) { stick(nx, by, nx + 10.4, by, 0.5, '#d8c08a'); at(nx, by, 0, () => part('M10.4-1.2L13.4 0L10.4 1.2Z', STEEL, null, 0.7)); grip(nx - 0.4, by, TAN); }
   });
 }
 
@@ -151,9 +155,10 @@ function brute(u) {
     });
     const hx = rest ? -4.6 + g.sw * 0.6 : c.hx, hy = rest ? -2.4 : c.hy, ang = rest ? -0.5 : c.ang;
     if (b.v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 20, -1.75, 0.2));
-    at(hx, hy, ang, club); arm(-3.4, -7.4, hx, hy, 1, S, S, 1.9);
+    arm(-3.4, -7.4, hx, hy, 1, S, S, 1.9);
     part('M-5.9-5.6C-6-8.4-4.2-10-2-9.8C-.4-9.5.2-8.2 0-6.6C-1.8-5.4-4.2-5-5.9-5.6Z', '#6a6d70', () => ellipse(-3.4, -8.8, 1.6, 0.9, '#a5a9ad'));   // ombreira de ferro
     part('M-4.6-8.8L-5.4-11.6L-3-9.7Z', STEEL, null, 0.8);
+    at(hx, hy, ang, club); grip(hx, hy, S);
   });
 }
 function club() {
@@ -172,19 +177,22 @@ function deserter(u) {
     part('M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4-2.8 3.9-1.2C4.4.6 4.9 1.8 5.2 3L3.6 4.8L2.4 3L.8 5.2L-.6 3.4L-2.4 5L-3.2 3L-4.9 3.6C-4.6 1.8-4 .4-3.7-1.2C-4-3-4.4-5.4-3.9-7.6Z', '#b3a487', () => { ellipse(4.6, -2, 1.7, 8, '#83765c'); if (near) line('M-2.6-9L-3.2 3.4M-.8-9.6L-1.2 4M1.2-9.6L1 4M3-9L3.2 3', '#83765c', 0.5); patch(-1.8, 1.4, '#6d6a60'); });
     part('M-3.8-7.6C-3.3-9.2-1.4-9.8.4-9.8C2.6-9.8 4-8.8 4.4-7.4C4.4-6 4.2-5 3.8-4.2L2.4-5L1.2-3.4L-.4-4.6L-2-3.2L-3.8-4.6Z', '#858077', near && (() => line('M-4-8L5-8M-4-6.8L5-6.8M-4-5.6L5-5.6M-4-4.4L4-4.4', RUST, 0.45)));   // resto de malha com ferrugem
     belt('#4b3526');
-    at(0.9, -13, b.v * -0.06, () => {
+    const cabeca = () => at(0.9, -13, b.v * -0.06, () => {
       head(PALE); if (near) for (const [x, y] of [[0.4, 1.8], [1.4, 2.4], [2.4, 2], [0, 0.8], [1.8, 1.4]]) dot(x, y, 0.28, '#7a5a44');   // barba por fazer
       fill(HAIR_BACK, '#4b382a');
       part('M-3.1-2.2C-3-5-1-6.6.6-6.5C2.4-6.4 3.6-4.8 3.6-2.2Z', '#9a8574', () => { ellipse(3, -3.6, 1.7, 3, '#6e5a4c'); ellipse(-1.2, -4.8, 1, 1, '#c5b5a6'); fill('M.2-6.6L1.8-4.6L.8-3L2.6-2L3.8-4Z', RUST); });
       part('M-5.4-1C-3.8-2.9 4.2-3.2 6.2-1.6L5-.9L4.2-1.4L3-.5C.4-.3-3.6-.3-5.4-1Z', '#8f7a69', () => { ellipse(-3, -1, 1.8, 0.8, RUST); });
     });
+    cabeca();
     at(sx, sy, 0.08 + g.sw * 0.03, brokenShield);
     const v = b.v, hit = v !== 0, r = Math.max(0, v), k = Math.max(0, -v), hx = hit ? 1 + r * 5.4 - k * 5 : -5.2 + g.sw * 0.5, hy = hit ? -5.6 : -3.2;
+    arm(-2.6, -7.6, hx, hy, 1, sleeve, LEATHER);
+    sobreOmbro(-2.6, -7.6, cabeca);
     at(hx, hy, hit ? 1.5 : 0.05 + g.sw * 0.02, () => {
       stick(0, 12, 0, -19, 1.15, WOOD); part('M-.8-18.4L-2.1-21.4L-.3-26.6L2-22L.7-18.4Z', IRON, () => { fill('M0-27L.2-18L3-18L3-24Z', '#6a6d70'); ellipse(-0.8, -20.6, 0.8, 1.2, RUST); });
       if (near) line('M-.9-15.4L.9-15M-.9-16.6L.9-16.2M-.9-17.6L.9-17.2', '#d8c08a', 0.7); part('M.4-16.4C2.4-16 3.4-14 2.8-11.6L1.8-12.8L1-11.4Z', T('#c9b48a'), null, 0.6);   // trapo amarrado
     });
-    arm(-2.6, -7.6, hx, hy, 1, sleeve, LEATHER);
+    grip(hx, hy, LEATHER);
   });
 }
 const HAIR_BACK = 'M2.6-2.6C1.6-4.6-1.2-4.8-2.5-3.2C-3.8-1.6-3.8 1-3 3.2C-1.8 2.6-1.2 1-1.1-.2C-.4-.8 0-1.6 .1-2.4C1-2 1.8-2.2 2.6-2.6Z';

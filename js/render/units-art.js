@@ -64,7 +64,8 @@ const u0 = v => Math.max(-1, Math.min(1, v / 4));
 // JUNTO: tropas cujo braço nasce do tronco (sem contorno na raiz do ombro). Entram por lote, só depois de aprovadas;
 // quando todas entrarem, a lista sai e vale para todo braço.
 const JUNTO = new Set(['villager', 'soldier', 'swordsman', 'champion', 'warden', 'templar', 'archer', 'skirmisher', 'crossbow', 'arquebus',
-  'healer','priest','axeman','slinger','paveser','greatsword','ambusher','cleaver','raider','sneak']);
+  'healer','priest','axeman','slinger','paveser','greatsword','ambusher','cleaver','raider','sneak',
+  'cavalry','scout','horsearcher','lancer','royalknight','roper','blackknight','woodsman','brute','deserter']);
 let junto = false, RAIZ_TRONCO;
 export const setJunto = type => { junto = JUNTO.has(type); if (junto) RAIZ_TRONCO ||= new Path2D(TORSO); };
 export function arm(sx, sy, hx, hy, bend, sleeve, glove, w = 1.45) {
@@ -191,12 +192,13 @@ HATS.helm.body = gold => {
 };
 
 // ---------- proteção (tronco) ----------
+const golaR = color => part('M-3.6-8.6C-1.4-10.2 2.6-10.2 4.2-8.4C3.6-6.4 1.8-5.6 .2-5.6C-1.6-5.6-3-6.6-3.6-8.6Z', color, () => ellipse(-1.2, -9, 2.4, 1.1, hiOf(color)), 0.8);   // gola larga do time (montado leve)
 function torso(kind, team, color, era) {
   if (kind.endsWith('R')) {   // montado: sem saia, o tabardo acaba na cintura
     const p = kind === 'plateR', c = p ? STEEL : kind === 'leatherR' ? '#8a5c38' : MAIL;
     part(TORSO, c, kind === 'leatherR' ? () => { ellipse(-1.8, -8, 3, 2, '#b07c50'); ellipse(4.4, -4, 1.7, 6, '#5c3a22'); } : p ? () => ellipse(4.4, -4, 1.7, 5, STEEL_DK) : near && mesh);
     if (kind !== 'leatherR') part('M-2.6-9.6C-.6-10.2 2-10.1 3.5-9.2C3.4-6 3-3.4 3.2.4L-2.4.6C-2.2-4-2.8-7-2.6-9.6Z', color, () => { ellipse(-1.4, -8.4, 2.2, 1.8, tint(color, 1.28)); ellipse(3.4, -3, 1.2, 6, tint(color, 0.68)); }, 0.7);
-    if (kind === 'leatherR') { part('M-3.6-8.6C-1.4-10.2 2.6-10.2 4.2-8.4C3.6-6.4 1.8-5.6 .2-5.6C-1.6-5.6-3-6.6-3.6-8.6Z', color, () => ellipse(-1.2, -9, 2.4, 1.1, hiOf(color)), 0.8); }   // gola larga do time
+    if (kind === 'leatherR') golaR(color);
     line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', OUT, 2); line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', era >= 5 ? GOLD : LEATHER, 1.2);
     return;
   }
@@ -772,23 +774,28 @@ function drawRider(u, color, era) {
     const couch = lance && (u.charged || b.v > 0);
     at(-0.4, hipY, (g.run ? 0.12 : 0) + (couch ? 0.12 : 0) + (bowman ? 0 : b.v * 0.16), () => {
       ctx.scale(0.95, 0.95);
-      const body = () => { torso(plate ? 'plateR' : light ? 'leatherR' : 'mailR', u.team, color, era); at(0.9, -13, 0, () => HATS[royal ? 'crest' : scout ? 'hood' : bowman ? (era <= 3 ? 'hood' : 'kettle') : era <= 3 ? 'coif' : 'helm'](scout ? color : bowman ? TEAM_COLORS_DARK[u.team] : color, gold)); };
+      const cabeca = () => at(0.9, -13, 0, () => HATS[royal ? 'crest' : scout ? 'hood' : bowman ? (era <= 3 ? 'hood' : 'kettle') : era <= 3 ? 'coif' : 'helm'](scout ? color : bowman ? TEAM_COLORS_DARK[u.team] : color, gold));
+      const body = () => { torso(plate ? 'plateR' : light ? 'leatherR' : 'mailR', u.team, color, era); cabeca(); };
+      const sobre = (gola = true) => sobreOmbro(-2.6, -7.6, () => { if (gola && light && !plate) golaR(color); cabeca(); });   // gola e capuz por cima do braço
       if (bowman) {
         const fight = u.state === 'attack' && !g.run, shot = u.attackAnim > 0, pull = fight && !shot ? ease(clamp(1.15 - u.cooldown / UNITS.horsearcher.cd)) : 0, aim = fight || shot, bx = aim ? 9.4 : 6.6, by = aim ? -9 : -4.6, nx = lerp(bx - 1.7, 1.6, pull);
         at(-4.4, -4.6, -0.42, () => { line('M-1-6.4L-1.4-9.4M.4-6.4L.4-9.8M1.4-6.4L2-9', '#f1ead8', 0.9); part('M-1.7-6.6L1.9-6.6L1.5 3.6L-1.3 3.6Z', LEATHER); });
         arm(3.2, -7.8, bx, by, 0.7, tint(sleeve, 0.78), SKIN); body();
-        at(bx, by, aim ? 0 : 0.4, () => bow(8.4, pull, aim ? [nx - bx, 0] : [-1.6, 0])); dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
-        if (pull > 0.1) { stick(nx, by, nx + 10.4, by, 0.5, '#d8c08a'); at(nx, by, 0, () => part('M10.4-1.2L13.4 0L10.4 1.2Z', STEEL, null, 0.7)); }
         if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.6 : by, 1, sleeve, SKIN); else arm(-2.6, -7.6, 1.6, -1.8, 1, sleeve, SKIN);
+        sobre(!aim); if (shot) grip(-1.6, -9.6, SKIN); if (!aim) grip(1.6, -1.8, SKIN);
+        at(bx, by, aim ? 0 : 0.4, () => bow(8.4, pull, aim ? [nx - bx, 0] : [-1.6, 0])); dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
+        if (pull > 0.1) { stick(nx, by, nx + 10.4, by, 0.5, '#d8c08a'); at(nx, by, 0, () => part('M10.4-1.2L13.4 0L10.4 1.2Z', STEEL, null, 0.7)); grip(nx - 0.4, by, SKIN); }
         return;
       }
       if (roper) {   // Laçador: gorro de pele, corda enrolada na mão de perto e o laço girando antes de lançar
         const fight = u.state === 'attack' && !g.run, shot = u.attackAnim > 0, spin = fight && !shot && u.cooldown < UNITS.roper.cd * 0.6;
         arm(3.4, -7.8, 6.6, -3, 1, tint(sleeve, 0.75), glove);
         torso('leatherR', u.team, color, era);
-        at(0.9, -13, 0, () => { face(); fill(HAIRD, HAIR); part('M-3.6-2.2C-3.6-6.4-1-7.6 1-7.4C3.6-7.2 4.6-5 4.4-2.6C2-4-1-4-3.6-2.2Z', '#8a6440', () => ellipse(1, -6.4, 3, 1.2, '#b58c5c')); part('M-4.4-2.6C-2-4.4 2.4-4.6 5-3C4.6-1.8 3.8-1.6 3-2C1-2.8-1.6-2.6-3.4-1C-4.2-1.2-4.6-1.8-4.4-2.6Z', '#d8c4a0'); part('M-2.4-6.8C-4-9.8-6-10.4-8-10C-6.6-8.4-5.6-6.2-3.6-5Z', color, null, 0.8); });
+        const gorro = () => at(0.9, -13, 0, () => { face(); fill(HAIRD, HAIR); part('M-3.6-2.2C-3.6-6.4-1-7.6 1-7.4C3.6-7.2 4.6-5 4.4-2.6C2-4-1-4-3.6-2.2Z', '#8a6440', () => ellipse(1, -6.4, 3, 1.2, '#b58c5c')); part('M-4.4-2.6C-2-4.4 2.4-4.6 5-3C4.6-1.8 3.8-1.6 3-2C1-2.8-1.6-2.6-3.4-1C-4.2-1.2-4.6-1.8-4.4-2.6Z', '#d8c4a0'); part('M-2.4-6.8C-4-9.8-6-10.4-8-10C-6.6-8.4-5.6-6.2-3.6-5Z', color, null, 0.8); });
+        gorro();
         const hx = shot ? 8.4 : spin ? -2.4 : -4.6, hy = shot ? -8 : spin ? -14 : -3.2;
         arm(-2.6, -7.6, hx, hy, spin ? -1 : 1, sleeve, glove);
+        sobreOmbro(-2.6, -7.6, () => { if (!shot) golaR(color); gorro(); }); grip(hx, hy, glove);   // braço esticado passa na frente da gola
         const rope = (d, w = 1) => { line(d, OUT, 1.5 + w); line(d, '#e2c68c', w); };
         if (spin) rope(`M${hx} ${hy}L-2-20C-12-20-13-27-3-27C8-27 9-20-2-20`, 1.1);
         else if (!shot) rope(`M${hx - 2.6} ${hy + 1}a3 3.6 0 1 0 6 0a3 3.6 0 1 0 -6 0M${hx - 1.6} ${hy + 1.4}a2 2.6 0 1 0 4 0`);
@@ -799,20 +806,21 @@ function drawRider(u, color, era) {
       if (lance || scout) {   // lança: em pé; baixa quando a carga está pronta ou no golpe
         const v = b.v, low = couch || v !== 0, hx = low ? 0.6 + Math.max(0, v) * 4 + Math.min(0, v) * 3 : -4.8, hy = low ? -4.6 : -3.4;
         if (lance) at(5.8, -4.6, 0, () => { const k = royal ? 0.82 : 0.68; ctx.scale(k, k); shield('heater', color, gold ? 5 : 4); });
+        arm(-2.6, -7.6, hx, hy, 1, sleeve, glove);
+        sobre(); if (plate) pauldron(gold ? 5 : era);
         at(hx, hy, low ? 1.5 : -0.06, () => {
           if (scout) { ctx.scale(0.8, 0.8); spear(0, color); if (era >= 3) part('M.6-19L8-17.6L6-16L8-14.2L.6-14Z', color); return; }
           stick(0, 10, 0, -29, 1.5, royal ? '#efe6d0' : WOOD_LT); if (royal) line('M-.7 8L.7 4M-.7 0L.7-4M-.7-8L.7-12M-.7-16L.7-20', color, 0.9);
           part('M-2.4-2.4L2.4-2.4L1 1L-1 1Z', gold ? GOLD : STEEL_DK);   // guarda-mão
           part('M-1.6-28.6L0-35L1.6-28.6Z', STEEL); part('M.6-27.6L10-25.8L7.6-23.6L10-21.2L.6-21Z', color, near && (() => line('M1-24.4L7-23.8', gold ? GOLD : '#ece2c8', 0.9)));
         });
-        arm(-2.6, -7.6, hx, hy, 1, sleeve, glove);
-        if (plate) pauldron(gold ? 5 : era); return;
+        grip(hx, hy, glove); return;
       }
       const ang = b.v > 0 ? lerp(-0.6, 2, b.v) : lerp(-0.15, -1, -b.v), hx = b.v > 0 ? lerp(-4, 3.4, b.v) : -5, hy = b.v > 0 ? lerp(-12.6, -4.4, b.v) : lerp(-4.6, -12.4, -b.v);
       if (b.v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 21, -1.75, 0.45));
-      at(hx, hy, ang, () => sword(1.15, gold));
       arm(-2.6, -7.6, hx, hy, 1, sleeve, glove);
-      if (plate) pauldron(era);
+      sobre(); if (plate) pauldron(era);
+      at(hx, hy, ang, () => sword(1.15, gold)); grip(hx, hy, glove);
     });
   });
 }
