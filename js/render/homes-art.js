@@ -485,7 +485,8 @@ export function drawFarmArt(b, era, { grow, plow, rot, near4 }) {
       else if (b.model === 1) carrots(y, g); else if (b.model === 2) tomatoes(y, g, r); else wheat(y, g, r, sway);
     }
     fence(era, true, lines, joined);
-    if (done && open) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
+    if (done && open && era === 3 && !b.icon) standard(-0.2, 0.93, 34, { team, dark }, false, 8, 15);
+    else if (done && open) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
       if (era < 4) lathe(-0.2, 0.93, [[0, 0.06], [11, 0.052]], LOGS, null, 1.5);
       const p = era < 4 ? P(-0.2, 0.93, 10) : P(-GAP, 0.92, 11); pennant(p, 11, 12, team, dark, era === 5, 0);
     }

@@ -7,7 +7,7 @@
 // =====================================================================
 import { cityOn } from '../state.js';
 import { ctx, track } from './draw.js';
-import { BEAM, GOLD, GRAY, LOGS, EDGE_PX, OUT, P, P as at, PLASTER, SLATE, TILE, ball, beam, cloth, cone, corbels, crown, flat, lathe, lerp, lid, lit, near, oval, pen, pennant, rock, scales, scene, shape, slit, soil, stones, tone, under, windowAt, gateAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, LOGS, EDGE_PX, OUT, P, P as at, PLASTER, SLATE, TILE, ball, beam, cloth, cone, corbels, crown, flat, lathe, lerp, lid, lit, near, oval, pen, pennant, rock, scales, scene, shape, slit, soil, standard, stones, tone, under, windowAt, gateAt } from './build-kit.js';
 import { PLANK, SHINGLE, door, kit, planks } from './homes-art.js';
 import { ring } from './works-art.js';
 import { block, stoneOf } from './trade-art.js';
@@ -15,11 +15,11 @@ import { STEEL } from './army-art.js';
 
 const CAPSTONE = '#d6cfbf', IRON = '#59606b';
 const setup = b => ({ ...kit(b), slits: cityOn(b.team, 'arrowslits') });
-export const drawTowerArt = (b, era, slope) => scene(b, () => [logTower, roundTower, squareTower, spireTower][era - 2](setup(b), slope));
+export const drawTowerArt = (b, era, slope) => scene(b, () => era === 3 ? ped(setup(b), o => roundTower(o, slope)) : [logTower, roundTower, squareTower, spireTower][era - 2](setup(b), slope));
 export const drawBallistaArt = (b, era, slope) => scene(b, () => (era < 5 ? bastion : drumBastion)(setup(b), slope));
 export const drawWatchArt = (b, era) => scene(b, () => {
   const t = b.team, o = { ...kit(b), lift: cityOn(t, 'lookout') ? 7 : 0, bell: cityOn(t, 'bell'), scope: cityOn(t, 'spyglass') };
-  [legsWatch, millWatch, lanternWatch, domeWatch][era - 2](o);
+  if (era === 3) ped(o, millWatch); else [legsWatch, millWatch, lanternWatch, domeWatch][era - 2](o);
 });
 // Parede da frente para as rachaduras do dano (casas a partir do centro)
 const front = (b, w, h, base = 0) => { if (track.boxes) track.boxes.push([b.x + 0.5 - w, b.y + 0.5 - w, 2 * w, 2 * w, h, base]); };
@@ -63,7 +63,9 @@ function teeth(w, h, mh, c) {
   back.forEach(q => put(...q));
   return () => fore.sort((a, b) => a[0] + a[1] - b[0] - b[1]).forEach(q => put(...q));
 }
-const flagAt = (p, o, gold) => pennant(p, 13, 15, o.team, o.dark, gold, o.clock);
+const flagAt = (p, o, gold) => { if (!o.noFlag) pennant(p, 13, 15, o.team, o.dark, gold, o.clock); };
+// Era III: no lugar da bandeirinha, estandarte em pedestal ao lado (o ícone do menu não muda)
+const ped = (o, draw) => { if (o.b.icon) return draw(o); draw({ ...o, noFlag: true }); standard(-0.54, 0.44, 36, o, false, 8, 15); };
 
 // ================================================================ TORRE
 function logTower(o, slope) {
