@@ -1,7 +1,7 @@
 // Expansão egípcia (só no modo "Debug expansão", js/egito.js): desenho das 5 tropas e dos 4 chefões.
 // Cada pose vira um quadro em cache (o contorno único dos chefões é caro demais para montar a cada quadro).
 import { G, cam, view } from '../state.js';
-import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS } from '../config.js';
 import { godAnubis, godSeth, godSekhmet, godSobek, godHorus, falcon, aura } from './egypt-gods.js';
 import * as dr from './draw.js';
 import { fill, line, clipped, at, leg, paw, dot, TAU } from './fauna-art.js';
@@ -488,7 +488,7 @@ const ART = {
   eg_sobek: { s: .698, box: [95, 92, 18], fn: (o, x, y, s, f, color) => art_bosses.croc(x, y, s, o, color, f) },
   eg_ammit: { s: 2.95 * .514, box: [52, 54, 9], fn: (o, x, y, s, f) => art_ammit(x, y, s, f, o) },
   eg_sekhmet: { s: 3.2 * .464, box: [38, 54, 8], fn: (o, x, y, s, f) => art_leoa(x, y, s, f, o) },
-  // chefes (deuses) e o Falcão: figura de uma pose só; o movimento é o balanço e o avanço em drawEgypt
+  // chefes (deuses) e o Falcão: figura desenhada de pé; ao andar mudam as pernas, ao atacar avança (drawEgypt)
   eg_falcon: { s: 1.242 * 70 / 115, box: [56, 120, 8], still: falcon },
   eg_god_anubis: { s: 130 / 141, box: [76, 156, 9], still: godAnubis, glow: ['40,215,190', '20,150,130', '205,255,238'] },
   eg_god_seth: { s: 130 / 150, box: [80, 172, 9], still: godSeth, glow: ['175,80,225', '118,45,170', '232,190,255'] },
@@ -496,11 +496,13 @@ const ART = {
   eg_god_sobek: { s: 135 / 150, box: [80, 172, 9], still: godSobek, glow: ['150,215,40', '100,150,20', '235,255,170'] },
   eg_god_horus: { s: 135 / 152, box: [86, 172, 9], still: godHorus, glow: ['255,232,140', '214,168,40', '255,250,215'] },
 };
-// figura de uma pose só, desenhada nos protótipos a partir dos pés olhando para a direita
-function stillArt(A, x, y, f, team) {
+// figura desenhada nos protótipos a partir dos pés, olhando para a direita; só as pernas mudam ao andar
+// (`step` = fase da caminhada; null = parado)
+const STEPS = 10;
+function stillArt(A, x, y, f, team, step = null) {
   const c = dr.ctx;
   c.save(); c.translate(x, y); c.scale(A.s * f, A.s);
-  A.still(c, dr, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
+  A.still(c, dr, TEAM_COLORS[team], TEAM_COLORS_DARK[team], step);
   c.restore();
 }
 const TEAM = ['#2f6fd6', '#c23b32'];
@@ -512,7 +514,10 @@ function poseOf(u, cd) {
   if (!m) last.set(u, m = { x: u.x, y: u.y, at: G.time, born: G.time });
   if (Math.hypot(u.x - m.x, u.y - m.y) > 0.004) { m.x = u.x; m.y = u.y; m.at = G.time; }
   const walk = G.time - m.at < 0.12;
-  if (ART[u.type].still) return { mode: 'i', m: 'i', k: 0, rise: null, walk };
+  if (ART[u.type].still) {   // passo no ritmo da velocidade da figura
+    const k = walk ? Math.floor((G.time * UNITS[u.type].spd * 0.85 + u.id * 0.17) % 1 * STEPS) : null;
+    return { mode: walk ? 'w' + k : 'i', m: walk ? 'w' : 'i', k: walk ? k / STEPS : null, rise: null, walk };
+  }
   const k = Math.floor((G.time * (u.type === 'eg_ammit' ? 0.9 : 1.6) + u.id * 0.17) % 1 * 8) / 8;
   const hit = u.attackAnim > 0, ready = !hit && u.state === 'attack' && u.cooldown < 0.3 && !walk;
   const mode = walk ? 'w' : hit ? 'h' : ready ? 'r' : 'i';
@@ -538,7 +543,7 @@ function frame(type, team, face, p, z) {
   const s = Math.max(0.5, Math.round(z * view.dpr * 4) / 4), key = [type, team, face, p.mode, s].join('|');
   let f = frames.get(key);
   if (f) return f;
-  if (frames.size > 500) frames.clear();
+  if (frames.size > 900) frames.clear();
   const A = ART[type], [hw, top, bottom] = A.box, k = A.s * s;
   const cv = document.createElement('canvas');
   cv.width = Math.ceil(2 * hw * k); cv.height = Math.ceil((top + bottom) * k);
@@ -547,7 +552,7 @@ function frame(type, team, face, p, z) {
   dr.setContext(c);
   try {
     G.time = 1.2; setNear(true);
-    if (A.still) stillArt(A, hw * A.s, top * A.s, face, team);
+    if (A.still) stillArt(A, hw * A.s, top * A.s, face, team, p.m === 'w' ? p.k : null);
     else A.fn(optsOf(type, p), hw * A.s, top * A.s, A.s, face, TEAM[team]);
   }
   finally { G.time = t; dr.setContext(main); }
@@ -584,7 +589,7 @@ export function drawEgypt(u, sx, sy) {
   let dx = 0, dy = 0;
   if (A.still) {
     if (u.attackAnim > 0) dx = face * Math.sin(u.attackAnim / 0.3 * Math.PI) * 9 * z;
-    else if (p.walk) dy = -Math.abs(Math.sin(G.time * 7 + u.id)) * 4 * z;
+    else if (p.walk) dy = -Math.abs(Math.sin(p.k * Math.PI * 2)) * 1.8 * z;   // o corpo sobe no meio do passo
   }
   const f = frame(u.type, u.team, face, p, z);
   const put = () => c.drawImage(f.cv, sx + dx - f.x * z, sy + dy - f.y * z, f.w * z, f.h * z);

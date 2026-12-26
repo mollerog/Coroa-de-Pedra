@@ -1,7 +1,18 @@
 // Deuses egípcios e Falcão de Hórus (Debug expansão): desenhos aprovados pelo Gabriel em 26/12, copiados dos protótipos sem mudança.
 // Pés em 0,0; olham para a direita. `dr.ctx` é o contexto em uso; `aura(x, t, C)` é a energia atrás dos chefes (t = 0..1).
 
-export function godAnubis(X,dr,TEAM,TEAMD){
+// Caminhada: `step` = fase 0..1 (null = parado, o desenho aprovado). O quadril fica; o pé volta apoiado no chão e
+// avança no ar. Devolve a perna [quadril, joelho, panturrilha, tornozelo] e a altura do pé.
+const STRIDE = 13, LIFT = 9;
+function stride(pts, phase) {
+  const [hip, knee, calf, ankle] = pts, f = ((phase % 1) + 1) % 1, stance = f < 0.5;
+  const t = stance ? f * 2 : (f - 0.5) * 2, lift = stance ? 0 : Math.sin(t * Math.PI) * LIFT;
+  const ax = hip[0] + (stance ? STRIDE * (1 - 2 * t) : -STRIDE * Math.cos(t * Math.PI)), ay = -4 - lift;
+  const kx = hip[0] + (ax - hip[0]) * 0.48 + 2.5 + lift * 0.6, ky = hip[1] + (ay - hip[1]) * 0.45 - lift * 0.25;
+  return { pts: [hip, [kx, ky, knee[2]], [kx + (ax - kx) * 0.45 - 1.4, ky + (ay - ky) * 0.45, calf[2]], [ax, ay, ankle[2]]], x: ax, y: -lift };
+}
+
+export function godAnubis(X,dr,TEAM,TEAMD,step=null){
  const TAU=Math.PI*2, LINE='#2a1b13';
  const SK='#a8673f',SKL='#c4825a',SKD='#7c4527', BK='#2b2730',BKL='#55506a',BKD='#19161e';
  const GOLD='#e8b53c',GOLDL='#fbe08a',GOLDD='#9c6f1d',LINEN='#f3ebd5',LINEND='#c9b990',BLUE='#27517e',TURQ='#3aa39a';
@@ -22,20 +33,20 @@ export function godAnubis(X,dr,TEAM,TEAMD){
    const risco=(col,k,wk)=>{x.strokeStyle=col;x.lineWidth=Math.min(...pts.slice(0,3).map(q=>q[2]))*wk;x.lineCap='round';x.lineJoin='round';x.beginPath();pts.forEach(([a,b2,r],i)=>i?x.lineTo(a+k*r,b2):x.moveTo(a+k*r,b2));x.stroke();};
    if(hi)risco(hi,-.42,.55);if(sh)risco(sh,.46,.6);};
  const footPath=(x,y)=>`M${x-4} ${y-4}C${x-5} ${y-1} ${x-5} ${y} ${x-3} ${y}L${x+10} ${y}C${x+12} ${y} ${x+11} ${y-2.6} ${x+8} ${y-3}C${x+5} ${y-3.6} ${x+3} ${y-5} ${x+2} ${y-7}Z`;
- const leg=(pts,fx,c,hi,sh)=>{line(footPath(fx,0),LINE,1.7);limb(pts,c,null,null,'line');fill(footPath(fx,0),c);limb(pts,c,hi,sh,'fill');};
+ const leg=(pts,fx,c,hi,sh,phase=0)=>{let fy=0;if(step!==null){const w=stride(pts,step+phase);pts=w.pts;fx=w.x;fy=w.y;}line(footPath(fx,fy),LINE,1.7);limb(pts,c,null,null,'line');fill(footPath(fx,fy),c);limb(pts,c,hi,sh,'fill');return pts[3];};
  const band=(x,y,rx,a,c)=>{const q=g();q.save();q.translate(x,y);q.rotate(a);part(`M${-rx} -1.8Q0 ${-.2} ${rx} -1.8L${rx} 1.8Q0 3.4 ${-rx} 1.8Z`,c,()=>line(`M${-rx} 0Q0 1.6 ${rx} 0`,GOLD,1.1),1.3);q.restore();};
 
  el(-1,0,27,6,'rgba(40,25,5,.30)');
  // --- perna e braço de trás ---
- leg([[-6,-58,6.4],[-11,-33,4.4],[-14,-20,4.6],[-18,-4,2.6]],-18,SKD,null,'rgba(40,18,8,.35)');
+ leg([[-6,-58,6.4],[-11,-33,4.4],[-14,-20,4.6],[-18,-4,2.6]],-18,SKD,null,'rgba(40,18,8,.35)',.5);
  const TORSO='M-4-98C-7-93-13-92-15-86C-15-80-10-76-8.6-70C-8-66-9-63-9-61L8-61C7.6-64 7.4-67 8.4-71C10-76 15-79 15-86C13-92 7-93 4-98Z';
  const FAR=[[-9,-88,5.6],[-20,-74,3.6],[-22,-60,2.6],[-22,-55,2.9]];
  const NEAR=[[9.6,-87,6],[21,-73,4.2],[39,-81,3],[43,-83,3.2]];
  // pano da cabeça, ponta de trás (atrás do ombro)
  part('M-4-108C-13-106-15-94-13-80L-5-80C-6-90-4-98 2-102Z',BLUE,()=>{for(let y=-104;y<-78;y+=4.4)line(`M-18 ${y}L4 ${y+1.6}`,GOLD,1.7);});
  // --- perna da frente ---
- leg([[3,-58,7],[8,-34,4.6],[9,-21,4.9],[11,-4,2.7]],11,SK,'rgba(255,214,170,.45)','rgba(70,30,12,.30)');
- band(10.6,-9,3.6,0,TEAM);
+ const ankle=leg([[3,-58,7],[8,-34,4.6],[9,-21,4.9],[11,-4,2.7]],11,SK,'rgba(255,214,170,.45)','rgba(70,30,12,.30)');
+ band(ankle[0]-.4,ankle[1]-5,3.6,0,TEAM);
  // --- tronco e braços: um contorno só, sem emenda no ombro ---
  line(TORSO,LINE,1.7);limb(FAR,SKD,null,null,'line');limb(NEAR,SK,null,null,'line');
  limb(FAR,SKD,'rgba(255,200,150,.22)','rgba(40,18,8,.35)','fill');band(-15,-80,3.9,.66,TEAMD);
@@ -83,7 +94,7 @@ export function godAnubis(X,dr,TEAM,TEAMD){
  el(45,-83.6,3,2.6,LINE);el(45,-83.6,2.2,1.8,SKL);
 }
 
-export function godSeth(X,dr,TEAM,TEAMD){
+export function godSeth(X,dr,TEAM,TEAMD,step=null){
  const TAU=Math.PI*2, LINE='#2a1b13';
  const SK='#b4603a',SKL='#d07f55',SKD='#833d22', BK='#8e2f24',BKL='#c2583f',BKD='#3d100c', CLOTH='#5b3a78', DARK='#4a2f3f',DARKD='#2e1c28';
  const GOLD='#e8b53c',GOLDL='#fbe08a',GOLDD='#9c6f1d',LINEN='#f3ebd5',LINEND='#c9b990',BLUE='#27517e',TURQ='#3aa39a';
@@ -104,16 +115,16 @@ export function godSeth(X,dr,TEAM,TEAMD){
    const risco=(col,k,wk)=>{x.strokeStyle=col;x.lineWidth=Math.min(...pts.slice(0,3).map(q=>q[2]))*wk;x.lineCap='round';x.lineJoin='round';x.beginPath();pts.forEach(([a,b2,r],i)=>i?x.lineTo(a+k*r,b2):x.moveTo(a+k*r,b2));x.stroke();};
    if(hi)risco(hi,-.42,.55);if(sh)risco(sh,.46,.6);};
  const footPath=(x,y)=>`M${x-4} ${y-4}C${x-5} ${y-1} ${x-5} ${y} ${x-3} ${y}L${x+10} ${y}C${x+12} ${y} ${x+11} ${y-2.6} ${x+8} ${y-3}C${x+5} ${y-3.6} ${x+3} ${y-5} ${x+2} ${y-7}Z`;
- const leg=(pts,fx,c,hi,sh)=>{line(footPath(fx,0),LINE,1.7);limb(pts,c,null,null,'line');fill(footPath(fx,0),c);limb(pts,c,hi,sh,'fill');};
+ const leg=(pts,fx,c,hi,sh,phase=0)=>{let fy=0;if(step!==null){const w=stride(pts,step+phase);pts=w.pts;fx=w.x;fy=w.y;}line(footPath(fx,fy),LINE,1.7);limb(pts,c,null,null,'line');fill(footPath(fx,fy),c);limb(pts,c,hi,sh,'fill');return pts[3];};
  const band=(x,y,rx,a,c)=>{const q=g();q.save();q.translate(x,y);q.rotate(a);part(`M${-rx} -1.8Q0 ${-.2} ${rx} -1.8L${rx} 1.8Q0 3.4 ${-rx} 1.8Z`,c,()=>line(`M${-rx} 0Q0 1.6 ${rx} 0`,GOLD,1.1),1.3);q.restore();};
 
  el(-1,0,28,6,'rgba(40,25,5,.30)');
  const TAIL='M-9-60C-20-56-26-46-31-38L-42-22';line(TAIL,LINE,5);line(TAIL,BK,3.2);
  line('M-42-22L-50-19M-42-22L-43-13',LINE,4.6);line('M-42-22L-50-19M-42-22L-43-13',BK,2.8);
- leg([[-6,-58,6.6],[-12,-33,4.6],[-16,-20,4.8],[-21,-4,2.7]],-21,SKD,null,'rgba(20,5,0,.3)');
+ leg([[-6,-58,6.6],[-12,-33,4.6],[-16,-20,4.8],[-21,-4,2.7]],-21,SKD,null,'rgba(20,5,0,.3)',.5);
  part('M-4-108C-13-106-15-94-13-80L-5-80C-6-90-4-98 2-102Z',CLOTH,()=>{for(let y=-104;y<-78;y+=4.4)line(`M-18 ${y}L4 ${y+1.6}`,GOLD,1.7);});
- leg([[3,-58,7.2],[9,-34,4.8],[11,-21,5],[15,-4,2.8]],15,SK,'rgba(255,214,170,.45)','rgba(70,30,12,.28)');
- band(14.4,-9,3.8,0,TEAM);
+ const ankle=leg([[3,-58,7.2],[9,-34,4.8],[11,-21,5],[15,-4,2.8]],15,SK,'rgba(255,214,170,.45)','rgba(70,30,12,.28)');
+ band(ankle[0]-.4,ankle[1]-5,3.8,0,TEAM);
  const TORSO='M-4-98C-7-93-13-92-15-86C-15-80-10-76-8.6-70C-8-66-9-63-9-61L8-61C7.6-64 7.4-67 8.4-71C10-76 15-79 15-86C13-92 7-93 4-98Z';
  const FAR=[[-9,-88,5.6],[-20,-74,3.6],[-22,-60,2.6],[-22,-55,2.9]];
  const NEAR=[[9.6,-87,6],[27,-73,4.2],[49,-77,3],[53,-79,3.2]];
@@ -148,7 +159,7 @@ export function godSeth(X,dr,TEAM,TEAMD){
  band(44.6,-75.8,3.6,1.25,GOLD);band(14.4,-81,4.8,-.6,TEAM);
 }
 
-export function godSekhmet(X,dr,TEAM,TEAMD){
+export function godSekhmet(X,dr,TEAM,TEAMD,step=null){
  const TAU=Math.PI*2, LINE='#2a1b13';
  const SK='#cf9a5c',SKL='#e8bd7c',SKD='#9a6a38', BK='#d6a34f',BKL='#efcc85',BKD='#4a2c14', MUZ='#f3e3bd', DR='#e0792a',DRD='#a9521a',DRL='#f6a04a';
  const GOLD='#e8b53c',GOLDL='#fbe08a',GOLDD='#9c6f1d',LINEN='#f3ebd5',LINEND='#c9b990',BLUE='#27517e',TURQ='#3aa39a';
@@ -169,18 +180,18 @@ export function godSekhmet(X,dr,TEAM,TEAMD){
    const risco=(col,k,wk)=>{x.strokeStyle=col;x.lineWidth=Math.min(...pts.slice(0,3).map(q=>q[2]))*wk;x.lineCap='round';x.lineJoin='round';x.beginPath();pts.forEach(([a,b2,r],i)=>i?x.lineTo(a+k*r,b2):x.moveTo(a+k*r,b2));x.stroke();};
    if(hi)risco(hi,-.42,.55);if(sh)risco(sh,.46,.6);};
  const footPath=(x,y)=>`M${x-4} ${y-4}C${x-5} ${y-1} ${x-5} ${y} ${x-3} ${y}L${x+10} ${y}C${x+12} ${y} ${x+11} ${y-2.6} ${x+8} ${y-3}C${x+5} ${y-3.6} ${x+3} ${y-5} ${x+2} ${y-7}Z`;
- const leg=(pts,fx,c,hi,sh)=>{line(footPath(fx,0),LINE,1.7);limb(pts,c,null,null,'line');fill(footPath(fx,0),c);limb(pts,c,hi,sh,'fill');};
+ const leg=(pts,fx,c,hi,sh,phase=0)=>{let fy=0;if(step!==null){const w=stride(pts,step+phase);pts=w.pts;fx=w.x;fy=w.y;}line(footPath(fx,fy),LINE,1.7);limb(pts,c,null,null,'line');fill(footPath(fx,fy),c);limb(pts,c,hi,sh,'fill');return pts[3];};
  const band=(x,y,rx,a,c)=>{const q=g();q.save();q.translate(x,y);q.rotate(a);part(`M${-rx} -1.8Q0 ${-.2} ${rx} -1.8L${rx} 1.8Q0 3.4 ${-rx} 1.8Z`,c,()=>line(`M${-rx} 0Q0 1.6 ${rx} 0`,GOLD,1.1),1.3);q.restore();};
 
  el(-1,0,27,6,'rgba(40,25,5,.30)');
  const HI='rgba(255,230,190,.45)',SH='rgba(90,45,10,.28)';
  // cauda de leoa, atrás do vestido
  const TAIL='M-9-58C-24-56-30-40-26-28C-24-20-28-14-34-13';line(TAIL,LINE,4.6);line(TAIL,SK,2.9);el(-35,-12.6,4.4,3,LINE,-.4);el(-35,-12.6,3.6,2.3,BKD,-.4);
- leg([[-6,-58,5.6],[-12,-33,3.8],[-16,-20,3.9],[-21,-4,2.3]],-21,SKD,null,'rgba(90,45,10,.3)');
+ leg([[-6,-58,5.6],[-12,-33,3.8],[-16,-20,3.9],[-21,-4,2.3]],-21,SKD,null,'rgba(90,45,10,.3)',.5);
  // pano da cabeça, ponta de trás
  part('M-4-108C-14-106-18-92-16-76L-6-76C-7-89-4-98 2-102Z',BLUE,()=>{for(let y=-104;y<-74;y+=4.4)line(`M-20 ${y}L4 ${y+1.6}`,GOLD,1.7);});
- leg([[4,-58,6.2],[11,-34,4],[13,-21,4.2],[16,-4,2.4]],16,SK,HI,SH);
- band(15.6,-9,3.2,0,GOLD);
+ const ankle=leg([[4,-58,6.2],[11,-34,4],[13,-21,4.2],[16,-4,2.4]],16,SK,HI,SH);
+ band(ankle[0]-.4,ankle[1]-5,3.2,0,GOLD);
  const TORSO='M-4-98C-6-94-11-92-12.6-87C-13-82-7-76-6-70C-5.6-67-7-63-8.6-60L9-60C7.6-64 5.6-67 6-71C7-75 12-76 12.6-80C14-83 12-86 12.6-87C11-92 6-94 4-98Z';
  const FAR=[[-8,-88,4.6],[-19,-75,3],[-22,-61,2.2],[-22,-56,2.6]];
  const NEAR=[[9,-87,5],[21,-74,3.6],[37,-80,2.7],[41,-82,3]];
@@ -229,7 +240,7 @@ export function godSekhmet(X,dr,TEAM,TEAMD){
  band(33.6,-78.8,3.2,1.2,GOLD);band(14,-81,4.4,-.7,TEAM);
 }
 
-export function godSobek(X,dr,TEAM,TEAMD){
+export function godSobek(X,dr,TEAM,TEAMD,step=null){
  const TAU=Math.PI*2, LINE='#2a1b13';
  const SK='#5f8a45',SKL='#8fb461',SKD='#3f602f', BK='#5f8a45',BKL='#8fb461',BKD='#29421f', BELLY='#d9cd8c';
  const GOLD='#e8b53c',GOLDL='#fbe08a',GOLDD='#9c6f1d',LINEN='#f3ebd5',LINEND='#c9b990',BLUE='#27517e',TURQ='#3aa39a';
@@ -250,16 +261,16 @@ export function godSobek(X,dr,TEAM,TEAMD){
    const risco=(col,k,wk)=>{x.strokeStyle=col;x.lineWidth=Math.min(...pts.slice(0,3).map(q=>q[2]))*wk;x.lineCap='round';x.lineJoin='round';x.beginPath();pts.forEach(([a,b2,r],i)=>i?x.lineTo(a+k*r,b2):x.moveTo(a+k*r,b2));x.stroke();};
    if(hi)risco(hi,-.42,.55);if(sh)risco(sh,.46,.6);};
  const footPath=(x,y)=>`M${x-4} ${y-4}C${x-5} ${y-1} ${x-5} ${y} ${x-3} ${y}L${x+10} ${y}C${x+12} ${y} ${x+11} ${y-2.6} ${x+8} ${y-3}C${x+5} ${y-3.6} ${x+3} ${y-5} ${x+2} ${y-7}Z`;
- const leg=(pts,fx,c,hi,sh)=>{line(footPath(fx,0),LINE,1.7);limb(pts,c,null,null,'line');fill(footPath(fx,0),c);limb(pts,c,hi,sh,'fill');};
+ const leg=(pts,fx,c,hi,sh,phase=0)=>{let fy=0;if(step!==null){const w=stride(pts,step+phase);pts=w.pts;fx=w.x;fy=w.y;}line(footPath(fx,fy),LINE,1.7);limb(pts,c,null,null,'line');fill(footPath(fx,fy),c);limb(pts,c,hi,sh,'fill');return pts[3];};
  const band=(x,y,rx,a,c)=>{const q=g();q.save();q.translate(x,y);q.rotate(a);part(`M${-rx} -1.8Q0 ${-.2} ${rx} -1.8L${rx} 1.8Q0 3.4 ${-rx} 1.8Z`,c,()=>line(`M${-rx} 0Q0 1.6 ${rx} 0`,GOLD,1.1),1.3);q.restore();};
 
  el(-1,0,30,6.5,'rgba(40,25,5,.30)');
  const HI='rgba(230,255,170,.38)',SH='rgba(10,30,5,.30)';
- leg([[-6,-58,7.6],[-11,-33,5.4],[-14,-20,5.6],[-18,-4,3.4]],-18,SKD,null,'rgba(10,30,5,.35)');
+ leg([[-6,-58,7.6],[-11,-33,5.4],[-14,-20,5.6],[-18,-4,3.4]],-18,SKD,null,'rgba(10,30,5,.35)',.5);
  // pano da cabeça, ponta de trás
  part('M-4-108C-13-106-16-94-14-78L-5-78C-6-90-4-98 2-102Z',TURQ,()=>{for(let y=-104;y<-76;y+=4.4)line(`M-18 ${y}L4 ${y+1.6}`,GOLD,1.7);});
- leg([[3,-58,8.4],[8,-34,5.6],[9,-21,6],[11,-4,3.6]],11,SK,HI,SH);
- band(10.6,-9,4.4,0,TEAM);
+ const ankle=leg([[3,-58,8.4],[8,-34,5.6],[9,-21,6],[11,-4,3.6]],11,SK,HI,SH);
+ band(ankle[0]-.4,ankle[1]-5,4.4,0,TEAM);
  const TORSO='M-5-99C-9-93-17-93-19-85C-19-78-13-74-11-69C-10-66-11-63-11-61L10-61C9.6-64 9.4-67 10.6-71C13-76 19-78 19-85C17-93 9-93 5-99Z';
  const FAR=[[-12,-88,7],[-23,-74,4.6],[-25,-60,3.4],[-25,-55,3.6]];
  const NEAR=[[12.6,-87,7.4],[25,-72,5.4],[38,-77,4],[42,-79,4.2]];
@@ -310,7 +321,7 @@ export function godSobek(X,dr,TEAM,TEAMD){
  band(34.6,-76,4.8,1.3,GOLD);band(17.4,-81.4,6,-.62,TEAM);
 }
 
-export function godHorus(X,dr,TEAM,TEAMD){
+export function godHorus(X,dr,TEAM,TEAMD,step=null){
  const TAU=Math.PI*2, LINE='#2a1b13';
  const SK='#b9774a',SKL='#d89a68',SKD='#8a5230', BK='#f2ead8',BKL='#ffffff',BKD='#2a2018', CLOTH='#1f7a72', WA='#8a5a2e',WB='#c98f45',WC='#efd9a6';
  const GOLD='#e8b53c',GOLDL='#fbe08a',GOLDD='#9c6f1d',LINEN='#f3ebd5',LINEND='#c9b990',BLUE='#27517e',TURQ='#3aa39a';
@@ -331,7 +342,7 @@ export function godHorus(X,dr,TEAM,TEAMD){
    const risco=(col,k,wk)=>{x.strokeStyle=col;x.lineWidth=Math.min(...pts.slice(0,3).map(q=>q[2]))*wk;x.lineCap='round';x.lineJoin='round';x.beginPath();pts.forEach(([a,b2,r],i)=>i?x.lineTo(a+k*r,b2):x.moveTo(a+k*r,b2));x.stroke();};
    if(hi)risco(hi,-.42,.55);if(sh)risco(sh,.46,.6);};
  const footPath=(x,y)=>`M${x-4} ${y-4}C${x-5} ${y-1} ${x-5} ${y} ${x-3} ${y}L${x+10} ${y}C${x+12} ${y} ${x+11} ${y-2.6} ${x+8} ${y-3}C${x+5} ${y-3.6} ${x+3} ${y-5} ${x+2} ${y-7}Z`;
- const leg=(pts,fx,c,hi,sh)=>{line(footPath(fx,0),LINE,1.7);limb(pts,c,null,null,'line');fill(footPath(fx,0),c);limb(pts,c,hi,sh,'fill');};
+ const leg=(pts,fx,c,hi,sh,phase=0)=>{let fy=0;if(step!==null){const w=stride(pts,step+phase);pts=w.pts;fx=w.x;fy=w.y;}line(footPath(fx,fy),LINE,1.7);limb(pts,c,null,null,'line');fill(footPath(fx,fy),c);limb(pts,c,hi,sh,'fill');return pts[3];};
  const band=(x,y,rx,a,c)=>{const q=g();q.save();q.translate(x,y);q.rotate(a);part(`M${-rx} -1.8Q0 ${-.2} ${rx} -1.8L${rx} 1.8Q0 3.4 ${-rx} 1.8Z`,c,()=>line(`M${-rx} 0Q0 1.6 ${rx} 0`,GOLD,1.1),1.3);q.restore();};
 
  el(-3,0,32,6.5,'rgba(40,25,5,.30)');
@@ -340,10 +351,10 @@ export function godHorus(X,dr,TEAM,TEAMD){
  part(WING,WB,()=>{fill('M-6-93C-18-108-36-124-58-132L-66-128C-44-116-30-102-20-88C-16-84-10-84-6-86Z',WA);
    for(const d of['M-20-102L-64-121','M-22-97L-66-111','M-22-93L-62-101','M-21-89L-55-92','M-19-86L-47-85','M-17-84L-37-79','M-14-83L-26-76'])line(d,'#6d431f',1.2);
    line('M-12-96C-26-108-40-118-58-127',WC,3);for(const[a,b]of[[-58,-119],[-57,-108],[-51,-98],[-43,-91],[-34,-85]])el(a,b,2.6,1.3,WC,.5);},2);
- leg([[-6,-58,6.6],[-12,-33,4.6],[-16,-20,4.8],[-21,-4,2.7]],-21,SKD,null,'rgba(20,5,0,.3)');
+ leg([[-6,-58,6.6],[-12,-33,4.6],[-16,-20,4.8],[-21,-4,2.7]],-21,SKD,null,'rgba(20,5,0,.3)',.5);
  part('M-4-108C-13-106-15-94-13-80L-5-80C-6-90-4-98 2-102Z',CLOTH,()=>{for(let y=-104;y<-78;y+=4.4)line(`M-18 ${y}L4 ${y+1.6}`,GOLD,1.7);});
- leg([[3,-58,7.2],[9,-34,4.8],[11,-21,5],[15,-4,2.8]],15,SK,'rgba(255,220,175,.45)','rgba(70,30,12,.28)');
- band(14.4,-9,3.8,0,TEAM);
+ const ankle=leg([[3,-58,7.2],[9,-34,4.8],[11,-21,5],[15,-4,2.8]],15,SK,'rgba(255,220,175,.45)','rgba(70,30,12,.28)');
+ band(ankle[0]-.4,ankle[1]-5,3.8,0,TEAM);
  const TORSO='M-4-98C-7-93-13-92-15-86C-15-80-10-76-8.6-70C-8-66-9-63-9-61L8-61C7.6-64 7.4-67 8.4-71C10-76 15-79 15-86C13-92 7-93 4-98Z';
  const FAR=[[-9,-88,5.6],[-20,-74,3.6],[-22,-60,2.6],[-22,-55,2.9]];
  const NEAR=[[9.6,-87,6],[21,-73,4.2],[38,-77,3],[42,-79,3.2]];
@@ -381,7 +392,7 @@ export function godHorus(X,dr,TEAM,TEAMD){
  band(33.8,-75.8,3.6,1.25,GOLD);band(14.4,-81,4.8,-.6,TEAM);
 }
 
-export function falcon(X,dr,TEAM,TEAMD){
+export function falcon(X,dr,TEAM,TEAMD,step=null){
  const LINE='#2a1b13',GOLD='#e8b53c',GOLDL='#fbe08a',BR='#8a5a2e',BRD='#5f3b1a',MD='#c98f45',CR='#f2ead8',TAU=6.28318;
  const g=()=>dr.ctx,P=d=>new Path2D(d);
  const fill=(d,c)=>{g().fillStyle=c;g().fill(P(d));};
@@ -394,8 +405,9 @@ export function falcon(X,dr,TEAM,TEAMD){
  const WING='M4-60C-4-78-14-96-30-108C-36-113-42-111-39-105C-47-108-51-103-45-98C-53-99-55-93-48-89C-54-88-54-82-46-79C-50-76-48-70-41-70C-42-65-36-61-30-62C-22-52-12-46-4-46Z';
  part(WING,BR,()=>{for(const d of['M-6-58L-42-103','M-10-54L-47-95','M-12-51L-48-87','M-14-49L-44-77','M-12-48L-36-66'])line(d,BRD,1.3);line('M2-60C-6-78-16-94-30-105',MD,3.4);});
  // pernas e garras (atrás do corpo, para nascerem dele)
- for(const[x,c]of[[-6,'#b98220'],[9,'#e8a92e']]){const D=`M${x} -30L${x+1} -7L${x-7} 0M${x+1} -7L${x+2} 1M${x+1} -7L${x+11} 0`;line(D,LINE,7);line(D,c,4.2);for(const[cx,cy]of[[x-7,0],[x+2,1],[x+11,0]])line(`M${cx} ${cy}l1.6 2.4`,LINE,1.8);
-   part(`M${x-2} -15L${x+4.6} -15L${x+4.8} -10.6L${x-1.8} -10.6Z`,TEAM,null,1.6);}
+ for(const[x,c,ph]of[[-6,'#b98220',.5],[9,'#e8a92e',0]]){const t=step===null?0:(step+ph)%1,sw=step===null?0:t<.5?8*(1-4*t):-8*Math.cos((t-.5)*2*Math.PI),up=t<.5?0:Math.sin((t-.5)*2*Math.PI)*7,fx=x+sw;
+   const D=`M${x} -30L${x+1+sw*.5} ${-7-up}L${fx-7} ${-up}M${x+1+sw*.5} ${-7-up}L${fx+2} ${1-up}M${x+1+sw*.5} ${-7-up}L${fx+11} ${-up}`;line(D,LINE,7);line(D,c,4.2);for(const[cx,cy]of[[fx-7,-up],[fx+2,1-up],[fx+11,-up]])line(`M${cx} ${cy}l1.6 2.4`,LINE,1.8);
+   {const b=x+sw*.3,y=up*.5;part(`M${b-2} ${-15-y}L${b+4.6} ${-15-y}L${b+4.8} ${-10.6-y}L${b-1.8} ${-10.6-y}Z`,TEAM,null,1.6);}}
  // corpo, cabeça e cauda: um contorno só
  const BODY='M-48-5C-38-18-30-34-23-46C-17-58-7-64-3-70C-5-84 4-94 16-93C26-92 32-86 32-78C32-71 28-68 23-66C30-58 32-46 27-35C22-24 12-19 1-19C-6-19-12-17-18-12L-40 2C-45 5-52 1-48-5Z';
  part(BODY,BR,()=>{fill('M14-80C30-76 36-48 24-30C14-18 2-20-2-24C10-34 14-52 8-66Z',CR);
