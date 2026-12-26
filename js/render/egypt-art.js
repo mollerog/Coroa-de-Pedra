@@ -499,10 +499,20 @@ const ART = {
 // figura desenhada nos protótipos a partir dos pés, olhando para a direita; só as pernas mudam ao andar
 // (`step` = fase da caminhada; null = parado)
 const STEPS = 10;
-function stillArt(A, x, y, f, team, step = null) {
+// golpe dos deuses e do Falcão: armar (r), bater (h) e voltar (f); no ar (a) o Falcão mergulha de bico
+const D = Math.PI / 180, pose = (a, tilt = 0, dx = 0, g) => ({ a: a * D, tilt: tilt * D, dx, g });
+const HITS = {   // braço, arma na mão, avanço e altura da haste onde a mão pega
+  eg_god_anubis: { r: pose(-36, 24, -4), h: pose(28, -8, 9), f: pose(12, 0, 4) },          // ergue a balança e a abate
+  eg_god_seth: { r: pose(4, 82, -16, -72), h: pose(-6, 86, 14, -62), f: pose(-2, 52, 6, -70) },   // recolhe e estoca
+  eg_god_sekhmet: { r: pose(-48, 30, -4, -55), h: pose(20, 48, 8, -48), f: pose(12, 30, 4, -60) },  // golpe de cima
+  eg_god_sobek: { r: pose(-46, 28, -4, -52), h: pose(20, 46, 8, -46), f: pose(12, 28, 4, -58) },
+  eg_god_horus: { r: pose(8, 76, -16, -58), h: pose(-8, 80, 10, -50), f: pose(-4, 45, 4, -66) },  // recolhe e aponta
+  eg_falcon: { r: pose(-5, 0, -5), h: pose(24, 0, 10), f: pose(10, 0, 4), a: pose(34) },
+};
+function stillArt(A, x, y, f, team, step = null, hit = null) {
   const c = dr.ctx;
   c.save(); c.translate(x, y); c.scale(A.s * f, A.s);
-  A.still(c, dr, TEAM_COLORS[team], TEAM_COLORS_DARK[team], step);
+  A.still(c, dr, TEAM_COLORS[team], TEAM_COLORS_DARK[team], step, hit);
   c.restore();
 }
 const TEAM = ['#2f6fd6', '#c23b32'];
@@ -514,12 +524,18 @@ function poseOf(u, cd) {
   if (!m) last.set(u, m = { x: u.x, y: u.y, at: G.time, born: G.time });
   if (Math.hypot(u.x - m.x, u.y - m.y) > 0.004) { m.x = u.x; m.y = u.y; m.at = G.time; }
   const walk = G.time - m.at < 0.12;
+  const hit = u.attackAnim > 0, ready = !hit && u.state === 'attack' && u.cooldown < 0.35 && !walk;
   if (ART[u.type].still) {   // passo no ritmo da velocidade da figura
+    const act = u.act && ART[u.type].still === falcon ? 'a' : hit ? (u.attackAnim > 0.15 ? 'h' : 'f') : ready && !u.act ? 'r' : null;
+    if (act) return { mode: act, m: act, k: null, rise: null, walk: false };
     const k = walk ? Math.floor((G.time * UNITS[u.type].spd * 0.85 + u.id * 0.17) % 1 * STEPS) : null;
     return { mode: walk ? 'w' + k : 'i', m: walk ? 'w' : 'i', k: walk ? k / STEPS : null, rise: null, walk };
   }
   const k = Math.floor((G.time * (u.type === 'eg_ammit' ? 0.9 : 1.6) + u.id * 0.17) % 1 * 8) / 8;
-  const hit = u.attackAnim > 0, ready = !hit && u.state === 'attack' && u.cooldown < 0.3 && !walk;
+  if (u.act) {   // salto da Leoa e investida do Apófis: uma pose própria enquanto dura
+    const m = u.act.t < 0 ? 'r' : u.type === 'eg_apophis' ? 'h' : 'j';
+    return { mode: 'x' + m, m, k: 0, rise: null };
+  }
   const mode = walk ? 'w' : hit ? 'h' : ready ? 'r' : 'i';
   // o Enfaixado sai da areia quando a arena começa
   const rise = (u.type === 'eg_mummy' || u.type === 'eg_apophis') && G.time - m.born < 1.2 ? Math.floor((G.time - m.born) * 8) / 10 : null;
@@ -536,6 +552,7 @@ function optsOf(type, p) {
   if (type === 'eg_serpopard') return walk ? { walk: k } : hit ? { pose: 'strike' } : ready ? { pose: 'coil' } : {};
   if (type === 'eg_cobra') return walk ? { walk: k } : hit ? { pose: 'spit' } : ready ? { pose: 'coil' } : {};
   if (type === 'eg_ammit') return walk ? { walk: k, jaw: 0.15 } : ready ? { jaw: 1, head: -0.14 } : hit ? { jaw: 0.1, head: 0.08 } : { jaw: 0.45, head: 0.05 };
+  if (m === 'j') return { run: 1, t: 0.5 };   // Leoa esticada no ar
   return walk ? { run: 1, t: k } : hit || ready ? { bite: 1, t: 0.6 } : { t: 0.3 };
 }
 
@@ -544,7 +561,8 @@ function frame(type, team, face, p, z) {
   let f = frames.get(key);
   if (f) return f;
   if (frames.size > 900) frames.clear();
-  const A = ART[type], [hw, top, bottom] = A.box, k = A.s * s;
+  const A = ART[type], hit = A.still ? HITS[type]?.[p.m] ?? null : null;
+  const [w0, t0, bottom] = A.box, hw = hit ? w0 * 1.9 : w0, top = hit ? t0 + 30 : t0, k = A.s * s;   // a arma esticada passa da caixa parada
   const cv = document.createElement('canvas');
   cv.width = Math.ceil(2 * hw * k); cv.height = Math.ceil((top + bottom) * k);
   const c = cv.getContext('2d'), main = dr.ctx, t = G.time;
@@ -552,7 +570,7 @@ function frame(type, team, face, p, z) {
   dr.setContext(c);
   try {
     G.time = 1.2; setNear(true);
-    if (A.still) stillArt(A, hw * A.s, top * A.s, face, team, p.m === 'w' ? p.k : null);
+    if (A.still) stillArt(A, hw * A.s, top * A.s, face, team, p.m === 'w' ? p.k : null, hit);
     else A.fn(optsOf(type, p), hw * A.s, top * A.s, A.s, face, TEAM[team]);
   }
   finally { G.time = t; dr.setContext(main); }
@@ -588,11 +606,16 @@ export function drawEgypt(u, sx, sy) {
   }
   let dx = 0, dy = 0;
   if (A.still) {
-    if (u.attackAnim > 0) dx = face * Math.sin(u.attackAnim / 0.3 * Math.PI) * 9 * z;
+    if (u.attackAnim > 0 && !u.act) dx = face * Math.sin(u.attackAnim / 0.3 * Math.PI) * 9 * z;
     else if (p.walk) dy = -Math.abs(Math.sin(p.k * Math.PI * 2)) * 1.8 * z;   // o corpo sobe no meio do passo
   }
   const f = frame(u.type, u.team, face, p, z);
-  const put = () => c.drawImage(f.cv, sx + dx - f.x * z, sy + dy - f.y * z, f.w * z, f.h * z);
+  // Apófis não tem pernas: andando ou investindo, o corpo ondula em fatias
+  const wave = u.type === 'eg_apophis' && (p.walk || p.m === 'w' || u.act?.t > 0);
+  const put = !wave ? () => c.drawImage(f.cv, sx + dx - f.x * z, sy + dy - f.y * z, f.w * z, f.h * z) : () => {
+    const N = 24, sw = f.cv.width / N, dw = f.w * z / N;
+    for (let i = 0; i < N; i++) c.drawImage(f.cv, i * sw, 0, sw, f.cv.height, sx - f.x * z + i * dw, sy - f.y * z + Math.sin(G.time * 9 - i * 0.55 * face) * 2.6 * z, dw + 0.6, f.h * z);
+  };
   put();
   if (u.hitFlash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; put(); c.restore(); }
 }
