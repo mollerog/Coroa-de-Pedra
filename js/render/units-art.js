@@ -1090,6 +1090,7 @@ const beastCoat = f => f.hitFlash ? WHITE : null;
 function drawCamelMount(f, color, era) {
   const war = f.type === 'warcamel', trim = era >= 5 ? GOLD : '#ece2c8', hi = tint(color, 1.25), lo = tint(color, 0.7), b = blow(f);
   ctx.scale(SIZE.camel, SIZE.camel);
+  let frente = null;
   drawCamel(f, beastCoat(f), {
     body() {
       if (!war) { part(CAMEL_SMALL, color, () => { ellipse(-1.6, -19, 1.4, 4, hi); line('M-4.2-14.6C-2-13.8.8-13.8 3.2-14.6', trim, 1); }, 0.7); return; }
@@ -1104,10 +1105,12 @@ function drawCamelMount(f, color, era) {
         torso(plate ? 'mailR' : 'leatherR', f.team, color, era); const cabeca = () => at(0.9, -13, 0, () => HATS[plate ? 'coif' : 'hood'](color, era >= 5)); cabeca();
         const hx = low ? 0.6 + Math.max(0, b.v) * 5 + Math.min(0, b.v) * 3 : -4.8, hy = low ? -5 : -3.6;
         arm(-2.6, -7.6, hx, hy, 1, sleeve, LEATHER); sobreOmbro(-2.6, -7.6, cabeca);
-        at(hx, hy, low ? 1.75 : -0.06, () => { stick(0, 9, 0, -24, 1.3, WOOD_LT); part('M-1.6-23.4L0-30.4L1.6-23.4L0-22Z', STEEL); if (!low) part('M.6-21.4L8-20L6-18L8-15.6L.6-15.4Z', color, near && (() => line('M1-18.4L6-18', trim, 0.8)), 0.7); });
-        grip(hx, hy, LEATHER);
+        const lanca = () => { at(hx, hy, low ? 1.75 : -0.06, () => { stick(0, 9, 0, -24, 1.3, WOOD_LT); part('M-1.6-23.4L0-30.4L1.6-23.4L0-22Z', STEEL); if (!low) part('M.6-21.4L8-20L6-18L8-15.6L.6-15.4Z', color, near && (() => line('M1-18.4L6-18', trim, 0.8)), 0.7); });
+          grip(hx, hy, LEATHER); };
+        if (low) frente = () => at(0.1, -23.8, (f.walking ? 0.1 : 0) + b.v * 0.14, lanca); else lanca();
       });
     },
+    front() { if (frente) frente(); },
     head() {   // cabresto, borla e argola
       line('M3.8-2.6L3 3M-1.6 1.6L3.2 1.4', OUT, 1.6); line('M3.8-2.6L3 3M-1.6 1.6L3.2 1.4', color, 1);
       dot(3.2, 3.2, 0.9, OUT); dot(3.2, 3.2, 0.6, GOLD); if (war) { line('M3.2 3.6L2.8 6.6', OUT, 1.8); line('M3.2 3.6L2.8 6.6', color, 1.1); }
