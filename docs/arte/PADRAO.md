@@ -62,6 +62,13 @@ A tabela descreve o que está no código **[C]**. Não engrossar nem afinar arte
 ### Originalidade
 - Nada copiado de outro jogo (Age of Empires, Age of Mythology e outros). **[G]**
 
+### Figuras de gente (toda unidade, atual ou nova) **[G]**
+- Corpo numa peça só: o braço nasce do tronco, sem bola ou contorno no ombro. Automático em `arm()`.
+- Pé de tropa é bota com sola; cavalo tem casco e coxa unida ao corpo. Bota automática em `humanLeg()`; no cavalo, `casco: true` e `coxas()`.
+- A arma fica na frente do braço, com a mão por cima do cabo (`grip`). **Manual em cada figura nova.**
+- Roupa, capuz, cabelo, alça, gola e adereço que caem no ombro passam por cima do braço (`sobreOmbro`). **Manual.** Exceção: cabelo que já passava por trás (trança da aldeã, eras I e II).
+- Conferir todas as poses (parado, andando, preparando, golpeando, voltando), azul e vermelho.
+
 ## 2. Como validar
 
 O conferidor automático e as pranchas **não existem ainda** (etapas futuras). Hoje existe só a trava (`node tools/arte/trava.cjs`), que acusa mudança em peça existente.
@@ -86,3 +93,4 @@ O conferidor automático e as pranchas **não existem ainda** (etapas futuras). 
 |---|---|---|
 | 25/12/2026 | Primeira versão (Etapa 1) | Aprovado pelo Gabriel como identidade artística global |
 | 25/12/2026 | Identificação do time por era (I a III), telhado sem cor do time, guia `CONSTRUCOES.md` | Decisões dele em 25/12; pediu o guia no GitHub |
+| 26/12/2026 | Figuras de gente: braço, ombro, roupa, arma e pés | Pedido do Gabriel: padrão para todas as unidades novas |
