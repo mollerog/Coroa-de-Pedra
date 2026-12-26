@@ -368,8 +368,8 @@ export function drawCamel(a, W, dress) {
       line('M-8.6-18.6L-9.2-16.4M-5.8-19L-6.4-16.8M-3-18.8L-3.6-16.6M0-19L-.6-16.8M3-19.4L2.4-17M6-19.4L5.4-17', 'rgba(104,68,34,.45)', 0.6);
     });
     fill(S.tuft1, C.dark); fill(S.tuft2, C.dark);
-    if (dress) dress.body();
     neck(() => { fill(S.mane, C.dark); fill(S.neck, C.body); if (!W) clipped(S.neck, () => { line('M5.3-11.8C5-7.6 4.8-4.4 3-2.2C1.4-.8-.6-.8-2.4-2', C.light, 1.1); line('M8.7-9C9.4-4 9.6 0 7.4 3C5.4 5.2 2 5.6-.6 4.4', 'rgba(92,58,26,.25)', 1.2); }); });
+    if (dress) dress.body();   // o pano e o cavaleiro ficam por cima da raiz do pescoço
     head(() => {
       fill(S.head, C.body);
       if (!W) clipped(S.head, () => { ellipse(1.6, -3, 3.6, 1.1, C.light); ellipse(7.6, 2 + chew, 2.6, 1.6, C.light); ellipse(0.4, 3, 3, 1, C.belly); });
