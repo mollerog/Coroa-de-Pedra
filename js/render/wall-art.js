@@ -239,7 +239,8 @@ function spineGate({ stone, era, open, lo, hi, wide, mid, slope, team, dark, clo
     }
     rail(S, a0, a1, 0, y1 + 0.2, 2.3, tone(rc, 1.2));
   }
-  if (mid && !rising) pennant(S(0, 0, roofed ? H + 12 : H + 1), 15, 14, team, dark, era >= 5, clock);
+  if (!stone && !roofed) { if (lo && !rising) pennant(S((far[0] + far[1]) / 2, 0, H + 8), 13, 13, team, dark, false, clock); }
+  else if (mid && !rising) pennant(S(0, 0, roofed ? H + 12 : H + 1), 15, 14, team, dark, era >= 5, clock);
 }
 
 // ---------- madeira ----------
@@ -485,7 +486,8 @@ function woodGate({ era, Q, ax, open, lo, hi, wide, mid, lvl, team, dark, clock 
     if (lo) pen([S(a0, 0), S(a0, 0.5), S(a0, 1)], OUT, 1.2);
     if (hi) { beam([S(a1, 0), S(a1, 0.5), S(a1, 1)], 1.7, era >= 5 ? '#b98f45' : BEAM); beam([S(a1, 1), Q(a1, -d, y0)], 1.4, era >= 5 ? '#8a6b3c' : tone(BEAM, 0.8)); }
   }
-  if (mid) pennant(Q(0, 0, roofed ? H1 + 12 : H1 + 1), wide ? 16 : 14, wide ? 16 : 14, team, dark, era >= 5, clock);
+  if (!roofed) { if (lo) pennant(Q(u0, 0, H1 + 8), 13, 13, team, dark, false, clock); }
+  else if (mid) pennant(Q(0, 0, H1 + 12), wide ? 16 : 14, wide ? 16 : 14, team, dark, era >= 5, clock);
   if (lvl && !open && (mid || lvl > 1)) {   // tábuas lascadas
     const M = frontOf(ax, 0, 0.5, 0.012), s0 = mid ? 4.2 : -3, w = lvl > 1 ? 3 : 1.3, y = leaf * 0.42;
     shape([M(s0 - w * 0.5, y - 4), M(s0 + w * 0.4, y - 5.5), M(s0 + w, y - 1), M(s0 + w * 0.5, y + 2.5), M(s0 + w * 0.8, y + 6), M(s0, y + 4), M(s0 - w * 0.6, y + 7), M(s0 - w, y + 1)], '#1c100c', null, 0);
