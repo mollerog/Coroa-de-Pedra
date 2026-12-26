@@ -58,3 +58,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:01 (BRT): "Base está aprovada. Caso modelo 2 aprovado. Casa modelo 3 aprovado. Depósito modelo 2 aprovado. Serraria aprovada."
 - Verificação: trava sem erros; 33 peças (Base 7, Base inimiga 7, Casa 8, Depósito 4, Serraria 7).
 - Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 006 · Mercado · Era III
+- Alteração: estandarte em pedestal no lugar da bandeirinha (`js/render/trade-art.js`). Ícone do menu inalterado.
+- Imagem em `aprovacoes/006/`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 21:05 (BRT): "Mercado aprovado."
+- Verificação: trava sem erros; 7 peças, só do Mercado Era III.
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.

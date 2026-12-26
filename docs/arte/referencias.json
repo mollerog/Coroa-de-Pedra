@@ -110,6 +110,19 @@
     "predio/sawmill/era3/t0/dano2": "720x720:753f13c3:2c7f5036",
     "predio/sawmill/era3/t0/pesquisas/alvenaria3": "720x720:9891fabb:4a017da0"
    }
+  },
+  {
+   "data": "2026-12-25",
+   "evidencia": "docs/arte/aprovacoes.md (006)",
+   "pecas": {
+    "predio/market/era3/t0": "720x720:18061d:a011a7da",
+    "predio/market/era3/t0/espelho": "720x720:2a2cc89d:2829edc4",
+    "predio/market/era3/t1": "720x720:1330bd3b:7a030d5e",
+    "predio/market/era3/t1/espelho": "720x720:e8e0fc0:be3f97",
+    "predio/market/era3/t0/dano1": "720x720:7d2038f0:4952b6cd",
+    "predio/market/era3/t0/dano2": "720x720:2393a768:7528e7ad",
+    "predio/market/era3/t0/pesquisas/alvenaria3": "720x720:18061d:a011a7da"
+   }
   }
  ],
  "familias": [
