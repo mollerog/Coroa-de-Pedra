@@ -649,7 +649,7 @@ function mureta(isFront, c, rich, lines, door) {
     const at = (l, a) => l[1] > 0 && Math.abs(l[2] - a) < 1e-6, near = C - 1, far = C - 2;
     for (const l of segs) if (!at(l, far)) post(...pt(l, l[2]));
     for (const l of segs) arm(...l, at(l, near) || at(l, far));
-    for (const l of segs) post(...pt(l, l[3]), l[3] !== -GAP);
+    for (const l of segs) post(...pt(l, l[3]), !(l[3] === -GAP && onDoor(l, door[0])));   // só o pilar da bandeira fica sem bola
     return;
   }
   if (rich) {
