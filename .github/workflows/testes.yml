@@ -1,5 +1,5 @@
-# A cada push e pull request: as mesmas 3 partes do `npm test` local. Os testes de
-# navegador vão repartidos em 3 máquinas, para não estourar o limite de tempo.
+# A cada push e pull request: as mesmas 3 partes do `npm test` local e a trava de arte.
+# Os testes de navegador vão repartidos em 3 máquinas, para não estourar o limite de tempo.
 # Sem segredos nem serviços externos: só o que está no repositório.
 name: Testes
 
@@ -34,6 +34,34 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           CI: true
+
+  arte:
+    name: trava de arte
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # a trava desenha também o commit de referência
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - name: Instalar o Chromium
+        run: npx playwright install --with-deps chromium
+
+      - run: node tools/arte/trava.cjs
+
+      - name: Guardar o antes e depois
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: trava-de-arte
+          path: test-results/trava/
+          retention-days: 14
 
   navegador:
     name: navegador ${{ matrix.parte }} de 3

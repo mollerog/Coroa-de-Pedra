@@ -57,6 +57,8 @@ Regra: nada marcado como "não" muda de aparência sem aprovação do Gabriel. S
 | Chão, água, enfeites, platôs e rampas | não, sem aprovação | Aceitos ao passar de fase e publicados; confirmar como referência |
 | Ícones | não, sem aprovação | Publicados; várias escolhas minhas que você ainda não tinha visto |
 | Obelisco, Casa de embalsamar, Colosso e Anúbis | sim | Aguardando sua aprovação (25/12) |
+| Apófis e Crocodilo de Sobek (arena de teste) | não, sem aprovação | Na arena desde a v0.144.0; sem registro em aprovacoes.md |
+| Construções egípcias na arena (templo, casa de embalsamar, Colosso, obelisco) | não, sem aprovação | Na arena desde a v0.144.0; falta conferir o desenho do jogo e registrar |
 
 ## Experimentais (estudos)
 

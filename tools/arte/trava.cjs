@@ -12,6 +12,8 @@
 //
 // Saída: relatório em test-results/trava/ (relatorio.json e antes-depois.html).
 // Código de saída: 0 igual, 1 há diferença não aprovada, 2 erro técnico.
+// Peças em docs/arte/aguardando.json (diferença que o Gabriel ainda não avaliou) não contam
+// como aprovadas: saem com 0 só na aparência exata anotada, e são avisadas em toda execução.
 // Precisa do Playwright com Chromium (npm ci && npx playwright install chromium).
 // =====================================================================
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -22,6 +24,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 const RAIZ = path.resolve(__dirname, '..', '..');
 const arg = nome => { const i = process.argv.indexOf('--' + nome); return i < 0 ? null : process.argv[i + 1]; };
 const MANIFESTO = JSON.parse(fs.readFileSync(path.join(RAIZ, 'docs/arte/referencias.json'), 'utf8'));
+const AGUARDANDO = JSON.parse(fs.readFileSync(path.join(RAIZ, 'docs/arte/aguardando.json'), 'utf8')).grupos;
 const ref = arg('ref') || MANIFESTO.referencia.commit;
 const alvo = path.resolve(arg('alvo') || RAIZ);
 const so = arg('so');
@@ -158,11 +161,14 @@ if (process.argv.includes('--lista')) {
       }
     }
     fs.writeFileSync(path.join(saida, 'antes-depois.html'), html);
+    const esperadas = Object.assign({}, ...AGUARDANDO.map(g => g.pecas));
+    const novas = pendentes.filter(m => esperadas[m.id] !== m.hash);
+    const aguardando = AGUARDANDO.map(g => ({ motivo: g.motivo, desde: g.desde, pecas: pendentes.filter(m => g.pecas[m.id] === m.hash).map(m => m.id) })).filter(g => g.pecas.length);
     const porStatus = {};
     for (const id of B.res.keys()) { const s = familiaDe(id)?.status || 'sem família'; porStatus[s] = (porStatus[s] || 0) + 1; }
     const relatorio = {
       referencia: ref, navegador: browser.version(), pagina: PAGINA, pecas: B.res.size, porStatus,
-      diferentes: mudou.length, pendentes: pendentes.length, errosTecnicos: tecnicos, errosDePagina: B.erros, semFamilia, avisos, mudou,
+      diferentes: mudou.length, pendentes: pendentes.length, semAprovacaoNovas: novas.length, aguardando, errosTecnicos: tecnicos, errosDePagina: B.erros, semFamilia, avisos, mudou,
     };
     fs.writeFileSync(path.join(saida, 'relatorio.json'), JSON.stringify(relatorio, null, 1));
 
@@ -170,9 +176,19 @@ if (process.argv.includes('--lista')) {
     console.log(`erros técnicos: ${tecnicos.length} | erros de página: ${B.erros.length} | sem família: ${semFamilia.length} | vazias ou cortadas: ${avisos.length}`);
     for (const t of tecnicos.slice(0, 10)) console.log('  erro', t.id, t.erro);
     console.log(`diferentes da referência: ${mudou.length} | sem aprovação: ${pendentes.length}`);
-    for (const m of pendentes.slice(0, 20)) console.log('  ', m.o, m.id, '·', familiaDe(m.id)?.status || 'sem família');
+    const n = pendentes.length - novas.length;
+    if (n) {
+      console.log(`\nAGUARDANDO A AVALIAÇÃO DO GABRIEL (não aprovadas): ${n}`);
+      for (const g of aguardando) console.log(`  ${g.pecas.length} desde ${g.desde}: ${g.motivo}`);
+      if (process.env.GITHUB_ACTIONS) {
+        console.log(`::warning title=Trava de arte::${n} peças ainda não aprovadas, aguardando avaliação (docs/arte/aguardando.json)`);
+        fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Trava de arte: ${n} peças NÃO aprovadas, aguardando avaliação\n\n` + aguardando.map(g => `- ${g.pecas.length}: ${g.motivo}\n`).join(''));
+      }
+    }
+    if (novas.length) console.log(`\nDIFERENÇAS NOVAS, sem aprovação nem registro de espera: ${novas.length}`);
+    for (const m of novas.slice(0, 20)) console.log('  ', m.o, m.id, '·', familiaDe(m.id)?.status || 'sem família');
     console.log('relatório em ' + path.relative(RAIZ, saida));
-    codigo = tecnicos.length || B.erros.length ? 2 : pendentes.length ? 1 : 0;
+    codigo = tecnicos.length || B.erros.length ? 2 : novas.length || semFamilia.length ? 1 : 0;
     if (codigo === 1) console.log('\nDiferença de aparência só vale com aprovação do Gabriel. A trava não julga se ficou bonito: isso é avaliação humana.');
   } catch (e) {
     console.error('Erro técnico da trava:', e.message);

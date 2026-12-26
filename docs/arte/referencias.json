@@ -1067,7 +1067,8 @@
    "modificar": false,
    "evidencia": "25/12: aprovados um a um",
    "pecas": [
-    "^egito/"
+    "^egito/eg_(guard|medjai|mummy|serpopard|cobra|ammit|sekhmet)/",
+    "^egito/piramide/"
    ],
    "arquivos": [
     "js/render/egypt-art.js"
@@ -1104,6 +1105,30 @@
    "arquivos": [
     "docs/arte/originais/egito/obelisco.cjs",
     "docs/arte/originais/egito/casa-colosso-v4.cjs"
+   ]
+  },
+  {
+   "nome": "Apófis e Crocodilo de Sobek (arena de teste)",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Na arena desde a v0.144.0; sem registro em aprovacoes.md",
+   "pecas": [
+    "^egito/eg_(apophis|sobek)/"
+   ],
+   "arquivos": [
+    "js/render/egypt-art.js"
+   ]
+  },
+  {
+   "nome": "Construções egípcias na arena (templo, casa de embalsamar, Colosso, obelisco)",
+   "status": "candidata",
+   "modificar": false,
+   "evidencia": "Na arena desde a v0.144.0; falta conferir o desenho do jogo e registrar",
+   "pecas": [
+    "^egito/(temple|house|colossus|obelisk)/"
+   ],
+   "arquivos": [
+    "js/render/egypt-buildings.js"
    ]
   },
   {
