@@ -1183,7 +1183,7 @@ function drawFera(f, color, era) {
         line(bear ? 'M-11.4-8.6C-5-7.2 3-7 8.4-8.2' : 'M-10.4-9.6C-6-8.6-1-7.2 6.8-7.6', trim, 1.2);
         if (!bear) for (const [px, py] of [[-6.4, -12.4], [-1.6, -11.6], [3.4, -11.8]]) { dot(px, py, 1.15, trim); dot(px, py, 0.55, lo); }
       }, 0.8);
-      line(bear ? 'M8-19.4C10.4-15.6 10-10 7.2-6.6' : 'M6.6-17C9-13.8 8.4-9.4 5.8-6.4', OUT, 2.4); line(bear ? 'M8-19.4C10.4-15.6 10-10 7.2-6.6' : 'M6.6-17C9-13.8 8.4-9.4 5.8-6.4', LEATHER, 1.6);   // peitoral
+      if (kind === 'lion') { line('M6.6-17C9-13.8 8.4-9.4 5.8-6.4', OUT, 2.4); line('M6.6-17C9-13.8 8.4-9.4 5.8-6.4', LEATHER, 1.6); }   // peitoral só no leão: nos outros a coleira já é a faixa
     },
     neck() {
       if (kind === 'lion') return;   // a juba cobre

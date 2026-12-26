@@ -193,8 +193,8 @@ function drawBoar(a, W) {
 const WOLF = {
   reach: 3,
   lift: 0.8,
-  hind: { x: -6.8, y: -10, foot: -0.7, up: 5.2, low: 5.4, w0: 2.1, w1: 0.95, w2: 0.75, toe: 1.1 },
-  fore: { x: 5, y: -9.4, foot: 0.3, up: 4.6, low: 4.95, w0: 1.6, w1: 0.9, w2: 0.75, toe: 1.1 },
+  hind: { x: -6.8, y: -10, foot: -0.7, up: 5.2, low: 5.4, w0: 2.7, w1: 1.35, w2: 1.05, toe: 1.2, pad: true },
+  fore: { x: 5, y: -9.4, foot: 0.3, up: 4.6, low: 4.95, w0: 2.2, w1: 1.3, w2: 1.05, toe: 1.2, pad: true },
   trunk: 'M-9.8-12.2C-9.2-14.4-6-14.6-3-14.2C0-14 2-14.6 4.6-15.6C7.4-16 9.4-13.6 9.2-10.6C8.6-7.4 6.6-6 4.4-6.1C1.4-6.4-1.8-8-4-8.6C-5.4-6.8-8.6-6.4-9.6-8.6C-10.2-10-10.2-11.2-9.8-12.2Z',
   neck: 'M-4.6-2.6C-2.6-4.4 0-6.4 3-7.2L6.6-2.6C6.2-1 6.4 0 5 1.2L5.2 2.6L3.6 2.8L3.4 4.6L1.6 4.4L.8 6.2C-2 5.4-4.4 1.8-4.6-2.6Z',
   head: 'M-3.6-.6C-3.2-3-.4-3.7 1.6-3C2.8-2.6 3.2-1.9 4-1.6L7.6-1.1C8.7-.8 8.8 1.1 7.8 1.6L4.6 2.5C2.6 3.7-.6 3.9-2.2 3C-3.5 2.2-3.8.9-3.6-.6Z',
@@ -219,11 +219,11 @@ function drawWolf(a, W) {
     const pelo = () => {
       ellipse(0, -6.6, 9, 2.6, C.belly);
       ellipse(-1.6, -14.8, 9.4, 2.7, C.dark);                           // manta escura no lombo
-      line('M-7-12.4L-8-10.8M-4.4-12.6L-5.4-11M-1.8-12.6L-2.8-11M.8-12.8L-.2-11.2M3.2-13.2L2.2-11.4', C.dark, 0.7);
-      line('M-5.6-10L-6.6-8.6M-2-10.2L-3-8.8M1.6-10L.6-8.4M4.4-10.6L3.4-9', C.light, 0.6);
+      line('M-2.2-12.6L-3.2-11M.4-12.8L-.6-11.2M2.8-13L1.8-11.4', C.dark, 0.7);
+      line('M-1.2-10.2L-2.2-8.8M1.4-10L.4-8.4', C.light, 0.6);
     };
     if (!W) clipped(S.trunk, pelo);
-    if (W) coxasUnidas(S, g, C, g.tilt, g.y, () => {}); else coxaCheia(S, g, C, g.tilt, g.y, [1.9, 1.8]);   // pata numa peça só com o corpo
+    if (W) coxasUnidas(S, g, C, g.tilt, g.y, () => {}); else coxaCheia(S, g, C, g.tilt, g.y, [1.6, 1.5]);   // pata numa peça só com o corpo
     neck(() => { fill(S.neck, C.body); if (!W) clipped(S.neck, () => { ellipse(4.6, 1.4, 3.2, 5, C.belly); ellipse(-1.8, -5.6, 4.6, 2, C.dark); line('M-2-2.4L-2.8 0M0-3L-.6-.4M1.8-2.6L1.2 0M-.6 1L-1 3M1.4 1.2L1 3.4', C.dark, 0.6); }); });
     head(() => {
       at(2.4, -0.5, 0.1, () => fill(S.ear, C.dark));                    // orelha de lá
@@ -275,7 +275,8 @@ function drawGazelle(a, W) {
       line('M-8.4-15.6C-8-14-8-12.6-8.4-11', C.dark, 0.6);
     };
     if (!W) clipped(S.trunk, pelo);
-    if (W) coxasUnidas(S, g, C, g.tilt, g.y, () => {}); else coxaCheia(S, g, C, g.tilt, g.y, [2.3, 2], 1);   // pata numa peça só com o corpo
+    coxasUnidas(S, g, C, g.tilt, g.y, () => { if (!W) pelo(); });   // a frente fica assim
+    if (!W) coxaCheia(S, g, C, g.tilt, g.y, [1.55, 0], 1, [2]);   // pata numa peça só com o corpo
     neck(() => { fill(S.neck, C.body); if (!W) clipped(S.neck, () => { ellipse(4.5, -4, 1.4, 7.5, C.belly); ellipse(-1.2, -5.4, 1.2, 6, C.light); }); });
     head(() => {
       fill(S.head, C.body);
@@ -312,13 +313,16 @@ function drawMoose(a, W) {
     line(S.horn, C.line, 1.1); fill(S.horn, W ? '#fff' : far ? '#a08a63' : '#dcc594');
     if (!W && !far) clipped(S.horn, () => { line('M-3.6-1.4C-6-2.2-8.8-4.2-10.2-7.4', 'rgba(104,74,40,.5)', 1.2); line('M-2.2-4.8C-3.4-5.6-4.6-6.6-6.2-7.2', 'rgba(104,74,40,.4)', 0.6); line('M-1.2-12C-1.5-9.4-1.9-7-2.6-5', '#f4e6c2', 0.9); });
   });
+  const dorso = lombo([9, -20.4], nk, [1, -22], [6, -26.6], [3.6, -6], [6, 2], [6, -13]);
+  const sombraPescoco = () => { ellipse(-1, -5.8, 5, 1.8, C.light); ellipse(4.4, 3.4, 3, 4.4, C.belly); line('M-2.4-2.2L-3 .6M.4-2.8L-.2 .4M3-3L2.6 0M0 2.2L-.3 4.6', 'rgba(24,14,8,.45)', 0.65); };
   legsOf(g, S, C, true, C.line); legsOf(g, S, C, true);
   at(0, g.y, g.tilt * 0.6, () => head(() => horn(true)));
   legsOf(g, S, C, false, C.line);
-  at(0, g.y, g.tilt * 0.6, () => { line(S.tail, C.line, 1); line(S.trunk, C.line, 0.95); neck(() => line(S.neck, C.line, 0.95)); head(() => { line(S.bell, C.line, 1); line(S.ear, C.line, 1.1); line(S.head, C.line, 0.95); }); });
+  at(0, g.y, g.tilt * 0.6, () => { line(S.tail, C.line, 1); line(S.trunk, C.line, 0.95); contornaLombo(dorso, C.line, 0.95); head(() => { line(S.bell, C.line, 1); line(S.ear, C.line, 1.1); line(S.head, C.line, 0.95); }); });
   legsOf(g, S, C, false);
   at(0, g.y, g.tilt * 0.6, () => {
     fill(S.tail, C.dark);
+    pintaLombo(dorso, C.body, 9, -20.4, nk, W ? null : sombraPescoco);
     fill(S.trunk, C.body);
     const pelo = () => {
       ellipse(-1, -11.8, 11, 2.8, C.belly);
@@ -328,7 +332,6 @@ function drawMoose(a, W) {
     };
     if (!W) clipped(S.trunk, pelo);
     if (W) coxasUnidas(S, g, C, g.tilt * 0.6, g.y, () => {}); else coxaCheia(S, g, C, g.tilt * 0.6, g.y, [1.6, 1.6]);   // pata numa peça só com o corpo
-    neck(() => { fill(S.neck, C.body); if (!W) clipped(S.neck, () => { ellipse(-1, -5.8, 5, 1.8, C.light); ellipse(4.4, 3.4, 3, 4.4, C.belly); line('M-2.4-2.2L-3 .6M.4-2.8L-.2 .4M3-3L2.6 0M0 2.2L-.3 4.6', 'rgba(24,14,8,.45)', 0.65); }); });
     head(() => {
       fill(S.bell, C.dark);
       fill(S.head, C.body);
@@ -520,7 +523,7 @@ export function drawCat(a, W, kind, dress) {
     if (dress?.body) dress.body();
     neck(() => {
       if (!liso) { fill(S.neck, C.body); if (!W) clipped(S.neck, sombraPescoco); }
-      if (dress?.neck) dress.neck();
+      if (dress?.neck && !liso) dress.neck();
     });
     head(() => {
       if (male) {
@@ -542,8 +545,9 @@ export function drawCat(a, W, kind, dress) {
       fill('M6-.9C6.8-1 7.4-.5 7.3.2C6.8.6 6.2.4 6-.1Z', W ? '#fff' : kind === 'panther' ? '#0a0a0d' : '#7a3a30');     // nariz
       if (!W) { ellipse(2.3, -1, 0.95, 0.62, '#140c08'); dot(2.45, -1.05, 0.46, chase ? '#ffb01f' : kind === 'panther' ? '#b9e04a' : '#e6b43c'); line('M3 .9L4.6.7', 'rgba(20,12,8,.3)', 0.35); }
       fill(S.ear, C.body); if (!W) at(-0.6, -1.5, 0, () => { ctx.scale(0.58, 0.62); fill(S.ear, kind === 'panther' ? '#4a3c40' : '#7a4c34'); });
-      if (dress?.head) dress.head();
+      if (dress?.head && !liso) dress.head();
     });
+    if (liso) { if (dress?.neck) neck(() => dress.neck()); if (dress?.head) head(() => dress.head()); }   // coleira por cima da cabeça
   });
 }
 
@@ -590,8 +594,6 @@ export function drawBear(a, W, dress) {
     };
     if (!W) clipped(S.trunk, pelo);
     if (!a.down && !hit) coxasUnidas(S, g, C, g.tilt * 0.8, g.y, () => { if (!W) pelo(); });   // pata numa peça só com o corpo
-    if (dress?.body) dress.body();
-    neck(() => { if (dress?.neck) dress.neck(); });
     head(() => {
       at(2.8, 0, 0.12, () => fill(S.ear, C.dark));
       if (snap) {
@@ -603,8 +605,11 @@ export function drawBear(a, W, dress) {
       ellipse(8.5, -0.5, 1.05, 0.8, W ? '#fff' : '#17100c');
       if (!W) { dot(2.7, -1.5, 0.7, '#120a05'); dot(2.9, -1.7, 0.24, a.state === 'chase' ? '#ff7a3a' : '#fff'); }
       fill(S.ear, C.body); if (!W) at(-0.7, -1.7, 0, () => { ctx.scale(0.56, 0.6); fill(S.ear, C.dark); });
-      if (dress?.head) dress.head();
     });
+    // adereços passam por cima da cabeça e do corpo
+    if (dress?.body) dress.body();
+    neck(() => { if (dress?.neck) dress.neck(); });
+    if (dress?.head) head(() => dress.head());
   });
 }
 
@@ -696,19 +701,20 @@ function snout(p, C, out, W) {
 // `dress` veste o elefante do time (units-art.js): body = entre o tronco e a cabeça; head = sobre a testa; ivory = nas presas
 // Coxa cheia (perna fina em corpo alto): larga no quadril, afina até a junta, sem contorno sobre o tronco,
 // e passa do tom do corpo ao da perna, para a pata nascer do bicho em vez de parecer espetada por baixo.
-function coxaCheia(S, g, C, giro, sobe, larg, desce = 0) {   // desce: começa a cor mais baixo, para não apagar faixa do flanco
+function coxaCheia(S, g, C, giro, sobe, larg, desce = 0, so = [2, 3]) {   // so: quais pernas (2 = trás)   // desce: começa a cor mais baixo, para não apagar faixa do flanco
   ctx.save(); ctx.rotate(-giro); ctx.translate(0, -sobe);
   const m = new DOMMatrix().translate(0, sobe).rotate(giro * 180 / Math.PI), fora = new Path2D(); fora.rect(-60, -60, 120, 120); fora.addPath(new Path2D(S.trunk), m);
-  const formas = [2, 3].map(i => {
+  const formas = so.map(i => {
     const hind = i === 2, L = hind ? S.hind : S.fore, [fx, fy] = g.feet[i], hx = L.x, hy = L.y + g.bob, x = L.x + L.foot + fx, bend = hind ? 1 : -1;
     const dx = x - hx, dy = fy - hy, d = Math.min(L.up + L.low - 0.05, Math.hypot(dx, dy)) || 1, k = (L.up * L.up - L.low * L.low + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L.up * L.up - k * k));
     const jx = hx + dx / d * k - dy / d * h * bend, jy = hy + dy / d * k + dx / d * h * bend, A = L.w0 * larg[hind ? 0 : 1], w = L.w1, p = new Path2D();
-    p.moveTo(hx - A, hy - 2); p.quadraticCurveTo(hx - A * 0.2, hy - 5, hx + A, hy - 2); p.bezierCurveTo(hx + A, hy + 1.6, jx + w, jy - 2.6, jx + w, jy);
-    p.quadraticCurveTo(jx, jy + w * 1.1, jx - w, jy); p.bezierCurveTo(jx - w, jy - 2.6, hx - A, hy + 1.6, hx - A, hy - 2); p.closePath();
-    return { p, hy, jy };
+    p.moveTo(hx - A, hy - 2); p.quadraticCurveTo(hx - A * 0.2, hy - 5, hx + A, hy - 2); p.bezierCurveTo(hx + A * 0.8, hy + 1.2, jx + w, jy - 3.4, jx + w, jy);
+    p.quadraticCurveTo(jx, jy + w * 1.1, jx - w, jy); p.bezierCurveTo(jx - w, jy - 3.4, hx - A * 0.8, hy + 1.2, hx - A, hy - 2); p.closePath();
+    const lados = new Path2D(); lados.moveTo(hx + A, hy - 2); lados.bezierCurveTo(hx + A * 0.8, hy + 1.2, jx + w, jy - 3.4, jx + w, jy); lados.moveTo(hx - A, hy - 2); lados.bezierCurveTo(hx - A * 0.8, hy + 1.2, jx - w, jy - 3.4, jx - w, jy);
+    return { p, lados, hy, jy };
   });
-  ctx.save(); ctx.clip(fora, 'evenodd'); ctx.strokeStyle = C.line; ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; for (const f of formas) ctx.stroke(f.p); legsOf(g, S, C, false, C.line); ctx.restore();
-  legsOf(g, S, C, false);
+  ctx.save(); ctx.clip(fora, 'evenodd'); ctx.strokeStyle = C.line; ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; for (const f of formas) ctx.stroke(f.lados); if (so.length > 1) legsOf(g, S, C, false, C.line); ctx.restore();
+  if (so.length > 1) legsOf(g, S, C, false);
   for (const f of formas) {
     const y0 = f.hy - 4 + desce * 3.6, gr = ctx.createLinearGradient(0, y0, 0, f.jy + 1), at3 = y => Math.max(0, Math.min(1, (y - y0) / (f.jy + 1 - y0)));
     gr.addColorStop(0, C.body + '00'); gr.addColorStop(at3(f.hy - 0.5 + desce * 2), C.body); gr.addColorStop(at3(f.hy + 3), C.body); gr.addColorStop(1, C.leg);
