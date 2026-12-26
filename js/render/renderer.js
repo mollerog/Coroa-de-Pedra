@@ -24,7 +24,7 @@ import { drawReliefA, drawReliefB, reliefTopsPath } from './relief.js';
 import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, axisOf, lotProblem, exploredByPlayer } from '../buildings.js';
 import { ctx, floor as floorBase, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
-import { drawEgyptProp } from './egypt-art.js';
+import { drawEgyptProp } from './egypt-buildings.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
 import { ART, shipBar } from './ships-art.js';
 import { drawShot } from './shots-art.js';
@@ -216,7 +216,7 @@ function drawSilhouettes(list) {
 
 function drawSelectedBuildingOutlines() {
   for (const b of G.selection) {
-    if (!'brcxv'.includes(b.kind)) continue;   // recurso (árvore, jazida, fruta): losango no chão
+    if (!'brcxvp'.includes(b.kind)) continue;   // recurso (árvore, jazida, fruta): losango no chão
     ctx.strokeStyle = b.team === 1 ? '#ff7a6a' : '#fff'; ctx.lineWidth = 2;
     liftFor(b);
     ctx.beginPath();
