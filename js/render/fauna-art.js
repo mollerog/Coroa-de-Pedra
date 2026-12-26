@@ -39,11 +39,15 @@ export function leg(hx, hy, fx, fy, bend, L, color, foot, outline) {
   const dx = fx - hx, dy = fy - hy, a = L.up, b = L.low, d = Math.min(a + b - 0.05, Math.hypot(dx, dy)) || 1;
   const k = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - k * k)), ux = dx / d, uy = dy / d;
   const jx = hx + ux * k - uy * h * bend, jy = hy + uy * k + ux * h * bend;
-  ctx.beginPath(); limb(hx, hy, jx, jy, L.w0, L.w1); limb(jx, jy, fx, fy - (L.pad ? 1.4 : 0.6), L.w1, L.w2);
+  ctx.beginPath(); limb(hx, hy, jx, jy, L.w0, L.w1); limb(jx, jy, fx, fy - (L.pad ? 1.4 : L.casco ? 1.9 : 0.6), L.w1, L.w2);
+  if (outline === 'forma') return;   // só o caminho, para recortar
   if (L.pad) { ctx.moveTo(fx + L.toe * 0.45 + L.w2 + 0.5, fy - 1.1); ctx.ellipse(fx + L.toe * 0.45, fy - 1.1, L.w2 + 0.5, 1.2, 0, 0, TAU, true); }   // pata macia: sola larga no lugar do casco
-  if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; ctx.stroke(); return; }
+  // casco: parede que abre para baixo, pinça à frente, sola chata e a coroa clara onde o pelo acaba
+  const x0 = fx - L.w2, x1 = fx + L.w2, casco = () => { ctx.beginPath(); ctx.moveTo(x0 + 0.05, fy - 1.8); ctx.lineTo(x1 + 0.05, fy - 1.8); ctx.quadraticCurveTo(x1 + 0.4, fy - 0.9, x1 + 0.8, fy - 0.15); ctx.quadraticCurveTo(x1 + 0.8, fy, x1 + 0.5, fy); ctx.lineTo(x0 - 0.15, fy); ctx.quadraticCurveTo(x0 - 0.35, fy, x0 - 0.3, fy - 0.25); ctx.quadraticCurveTo(x0 - 0.2, fy - 1.1, x0 + 0.05, fy - 1.8); ctx.closePath(); };
+  if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; ctx.stroke(); if (L.casco) { casco(); ctx.lineWidth = 0.65; ctx.stroke(); } return; }
   ctx.fillStyle = color; ctx.fill();
   if (L.pad) { ctx.strokeStyle = foot; ctx.lineWidth = 0.5; ctx.lineCap = 'round'; ctx.beginPath(); for (const k of [0.15, 0.95]) { ctx.moveTo(fx + L.toe * 0.45 + L.w2 * k, fy - 1.3); ctx.lineTo(fx + L.toe * 0.45 + L.w2 * k + 0.15, fy - 0.35); } ctx.stroke(); return; }
+  if (L.casco) { casco(); ctx.fillStyle = foot; ctx.fill(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,240,215,.4)'; ctx.lineWidth = 0.35; ctx.beginPath(); ctx.moveTo(x0 + 0.25, fy - 1.65); ctx.lineTo(x1, fy - 1.65); ctx.stroke(); return; }
   ctx.fillStyle = foot; ctx.beginPath(); ctx.moveTo(fx - L.w2 - 0.2, fy - 1.5); ctx.lineTo(fx + L.w2, fy - 1.5); ctx.lineTo(fx + L.w2 + L.toe, fy); ctx.lineTo(fx - L.w2 - 0.2, fy); ctx.fill();
 }
 

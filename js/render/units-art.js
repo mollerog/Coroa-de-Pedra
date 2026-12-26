@@ -707,8 +707,8 @@ function paintHaul(u, sx, sy, front) {
 // ---------- cavalo ----------
 export const HORSE = {
   reach: 3.6,
-  hind: { x: -7.6, y: -13, foot: -0.6, up: 6.6, low: 7.2, w0: 2.9, w1: 1.2, w2: 0.9, toe: 0.7 },
-  fore: { x: 6.4, y: -12.4, foot: 0.3, up: 6, low: 6.9, w0: 2.1, w1: 1.15, w2: 0.9, toe: 0.7 },
+  hind: { x: -7.6, y: -13, foot: -0.6, up: 6.6, low: 7.2, w0: 2.9, w1: 1.2, w2: 0.9, toe: 0.7, casco: true },
+  fore: { x: 6.4, y: -12.4, foot: 0.3, up: 6, low: 6.9, w0: 2.1, w1: 1.15, w2: 0.9, toe: 0.7, casco: true },
   trunk: 'M-11.4-14.4C-11.4-17.6-8.6-18.8-5.4-18.2C-2.6-17.6 0-17.2 2.8-17.6C5.4-18.4 8.2-18.8 9.8-17C11.4-15 11-11.6 9.4-9.8C7.4-8.2 4.6-8.4 2-8.6C-1.4-8.8-4-9.4-6-9.6C-8-8.6-10.4-9.2-11-11.2C-11.4-12.4-11.4-13.4-11.4-14.4Z',
   neck: 'M-4.4-1.2C-2.4-3.4-.6-7 1.2-9.8C2.4-11.4 4.6-11.2 6-9.6C6.8-7.6 6.6-5.4 6-3C5.4-.6 4.6 2.2 2.8 4.4C.2 5.4-4 2.6-4.4-1.2Z',
   mane: 'M3.4-11.4C1-11.6-.6-9.4-2-6.8C-3-4.8-4.4-3-6.2-1.8C-5.2-1-4.4-1.2-3.6-1.6L-3.2.4C-2-.6-1.4-1.6-.8-2.8L.2-1.2C1-3.4 1.4-5.2 2.2-7C2.8-8.4 3.8-9.8 4.6-10.6Z',
@@ -736,6 +736,18 @@ export function horseLegs(g, C, far) {
     leg(L.x + o, L.y + g.y, L.x + o + L.foot + fx, fy - (far ? 1.1 : 0), i % 2 ? -1 : 1, L, far ? C.farLeg : C.leg, C.hoof, out);
   }
 }
+// a coxa de perto sai do tronco: sem o contorno do corpo cortando a pata. `sombras` = as mesmas do tronco
+export function coxas(g, C, sombras) {
+  ctx.save(); ctx.rotate(-g.tilt); ctx.translate(0, -g.y);
+  const T = new Path2D(HORSE.trunk), m = new DOMMatrix().translate(0, g.y).rotate(g.tilt * 180 / Math.PI), fora = new Path2D(), dentro = new Path2D();
+  fora.rect(-60, -60, 120, 120); fora.addPath(T, m); dentro.addPath(T, m);
+  const pata = (i, out) => { const L = i % 2 ? HORSE.fore : HORSE.hind, [fx, fy] = g.feet[i]; leg(L.x, L.y + g.y, L.x + L.foot + fx, fy, i % 2 ? -1 : 1, L, C.leg, C.hoof, out); };
+  ctx.save(); ctx.clip(fora, 'evenodd'); pata(2, OUT); pata(3, OUT); ctx.restore();
+  pata(2); pata(3);
+  ctx.clip(dentro);
+  for (const i of [2, 3]) { ctx.save(); pata(i, 'forma'); ctx.clip(); at(0, g.y, g.tilt, () => { fill(HORSE.trunk, C.body); clipped(HORSE.trunk, sombras); }); ctx.restore(); }
+  ctx.restore();
+}
 function drawRider(u, color, era) {
   const type = u.type, royal = type === 'royalknight', scout = type === 'scout', bowman = type === 'horsearcher', roper = type === 'roper', lance = royal || type === 'lancer';
   const C = HORSE_C[type], S = HORSE, g = horseGait(u), b = blow(u), tier = royal ? 1 : type === 'cavalry' ? tierOf(u) : 0, gold = royal || era >= 5, plate = royal || (era >= 4 && !scout && !bowman);
@@ -749,6 +761,7 @@ function drawRider(u, color, era) {
   at(0, g.y, g.tilt, () => {
     neck(() => line(S.neck, OUT, 0.95));
     part(S.trunk, C.body, () => { ellipse(0, -8.2, 11, 2.4, C.belly); ellipse(-7, -17.6, 5, 2, C.light); ellipse(8, -17, 3, 1.8, C.light); });
+    coxas(g, C, () => { ellipse(0, -8.2, 11, 2.4, C.belly); ellipse(-7, -17.6, 5, 2, C.light); ellipse(8, -17, 3, 1.8, C.light); });
     neck(() => {
       fill(S.neck, C.body); clipped(S.neck, () => { ellipse(5.8, -3, 1.5, 7, C.light); });
       if (tier) { part('M-2.8-2C-1-4.4.4-7.4 1.8-9.6L6.4-8.4C6.6-5 5.6-.4 3.4 3.4C.6 3.4-2 1-2.8-2Z', barde, () => { ellipse(5.6, -3, 1.6, 7, bardeHi); line('M-3-1.6L6 1.4M-1.2-4.2L7-1.8M.4-7L7.4-5', bardeDk, 0.8); }); if (gold) line('M-2.4-1.4C-1 1 1.4 2.8 3.4 3', GOLD, 0.8); }

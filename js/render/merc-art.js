@@ -2,7 +2,7 @@
 import { G } from '../state.js';
 import { ctx, ellipse } from './draw.js';
 import { TAU, dot, fill, line, at, clipped } from './fauna-art.js';
-import { OUT, STEEL, STEEL_DK, EDGE, WOOD_LT, LEATHER, GOLD, TUNIC, near, tint, lerp, part, stick, stride, humanLeg, arm, blow, slash, sobreOmbro, HORSE, horseGait, horseLegs } from './units-art.js';
+import { OUT, STEEL, STEEL_DK, EDGE, WOOD_LT, LEATHER, GOLD, TUNIC, near, tint, lerp, part, stick, stride, humanLeg, arm, blow, slash, sobreOmbro, HORSE, horseGait, horseLegs, coxas } from './units-art.js';
 
 const TAN = '#dba67c', TAN_DK = '#b07a55', BLOND = '#d9a441', BLOND_HI = '#f3cd77', BLOND_LO = '#a8752a', FUR = '#8b8078', FUR_HI = '#b9afa4', FUR_LO = '#5d544e';
 // Machadeiro: elmo de óculos, barba loira em trança, pele de lobo, escudo nas costas e um machado em cada mão
@@ -191,6 +191,7 @@ function blackknight(u, C) {
   at(0, g.y, g.tilt, () => {
     neck(() => line(S.neck, OUT, 0.95));
     part(S.trunk, H.body, () => { ellipse(-7, -17.6, 5, 2, H.light); ellipse(8, -17, 3, 1.8, H.light); });
+    coxas(g, H, () => { ellipse(-7, -17.6, 5, 2, H.light); ellipse(8, -17, 3, 1.8, H.light); });
     neck(() => {
       fill(S.neck, H.body);
       part('M-2.8-2C-1-4.4.4-7.4 1.8-9.6L6.4-8.4C6.6-5 5.6-.4 3.4 3.4C.6 3.4-2 1-2.8-2Z', NIGHT, () => { ellipse(5.6, -3, 1.4, 7, NIGHT_HI); line('M-3-1.6L6 1.4M-1.2-4.2L7-1.8M.4-7L7.4-5', NIGHT_DK, 0.9); });
