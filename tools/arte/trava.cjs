@@ -150,7 +150,7 @@ if (process.argv.includes('--lista')) {
     }
     // mudancasAprovadas: [{ data, evidencia, pecas: { id: hash } }] — vale só a aparência exata que foi aprovada
     const aprovadas = Object.assign({}, ...(MANIFESTO.mudancasAprovadas || []).map(m => m.pecas));
-    const igualAAprovada = m => aprovadas[m.id] === m.hash || EQUIVALENTES[m.id]?.[m.hash] === aprovadas[m.id];
+    const igualAAprovada = m => !!aprovadas[m.id] && (aprovadas[m.id] === m.hash || EQUIVALENTES[m.id]?.[m.hash] === aprovadas[m.id]);
     const pendentes = mudou.filter(m => !igualAAprovada(m));
     for (const m of mudou) m.antes = A.res.get(m.id)?.hash;
 
