@@ -577,7 +577,7 @@ function drawVillager(u, color, era) {
   const lean = kind === 'sickle' || kind === 'basket' ? 0.42 + swing * 0.05 : kind ? 0.12 + swing * 0.13 : load ? 0.1 : u.walking ? 0.05 : 0;
   at(0, g.y, lean, () => {
     const cabeca = () => at(0.9, -13, -lean * 0.5, () => u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
-    const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), SKIN), armN = (x, y) => { arm(-2.4, -7.6, x, y, 1, sleeve, SKIN); if (!load) sobreOmbro(-2.4, -7.6, cabeca); };
+    const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), SKIN), armN = (x, y) => { arm(-2.4, -7.6, x, y, 1, sleeve, SKIN); if (!load && !(u.fem && era === 1)) sobreOmbro(-2.4, -7.6, cabeca); /* a trança da era I passa por trás */ };
     if (load === 'wood') { }   // vai no ombro, por cima
     else if (!kind && (!haul || fight || rests(u)) && !load) armsF(3.6 + g.sw * 2.4, 0.4);
     if (u.fem) dress(color, era, lean, g.sw); else torso('tunic', u.team, color, era);
