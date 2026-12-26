@@ -378,6 +378,7 @@ export function drawCamel(a, W, dress) {
       fill(S.ear, C.body); if (!W) at(-0.8, -1.4, 0, () => { ctx.scale(0.55, 0.6); fill(S.ear, C.belly); });
       if (dress) dress.head();
     });
+    if (dress && dress.front) dress.front();   // a arma do cavaleiro passa na frente da cabeça do bicho
   });
 }
 
