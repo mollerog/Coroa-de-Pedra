@@ -475,6 +475,16 @@ export function drawFarmArt(b, era, { grow, plow, rot, near4, door }) {
     if (joined) path(J);
     pad(0.9, plow ? '#7a5230' : '#8a623c', 0.1);
     fence(era, false, lines, joined, door);
+    // portão dos fundos (B ou L): o mourão do time fica atrás da plantação, então entra antes dela
+    const d0 = door[0], post = d0 && (DOOR[d0][0] === 'L' ? [-0.2, DOOR[d0][1] * 0.93] : [DOOR[d0][1] * 0.93, -0.2]);
+    const behind = !!d0 && DOOR[d0][1] < 0 && era < 4, marker = () => {
+      if (done && d0 && era === 3 && !b.icon) standard(...post, 34, { team, dark }, false, 8, 15);
+      else if (done && d0) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
+        if (era < 4) lathe(...post, [[0, 0.06], [11, 0.052]], LOGS, null, 1.5);
+        const p = era < 4 ? P(...post, 10) : doorAt(d0, 0.92, -GAP, 11); pennant(p, 11, 12, team, dark, era === 5, 0);
+      }
+    };
+    if (behind) marker();
     const N = 6, g = grow / 6;
     for (let r = 0; r < N; r++) {
       const y = -0.7 + r * 0.28, line = (d, h) => Array.from({ length: 9 }, (_, i) => { const x = lerp(-0.8, 0.8, i / 8); return P(x, y + d + Math.sin(i * 1.3 + r) * 0.008, h); });
@@ -485,12 +495,7 @@ export function drawFarmArt(b, era, { grow, plow, rot, near4, door }) {
       else if (b.model === 1) carrots(y, g); else if (b.model === 2) tomatoes(y, g, r); else wheat(y, g, r, sway);
     }
     fence(era, true, lines, joined, door);
-    const d0 = door[0], post = d0 && (DOOR[d0][0] === 'L' ? [-0.2, DOOR[d0][1] * 0.93] : [DOOR[d0][1] * 0.93, -0.2]);
-    if (done && d0 && era === 3 && !b.icon) standard(...post, 34, { team, dark }, false, 8, 15);
-    else if (done && d0) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
-      if (era < 4) lathe(...post, [[0, 0.06], [11, 0.052]], LOGS, null, 1.5);
-      const p = era < 4 ? P(...post, 10) : doorAt(d0, 0.92, -GAP, 11); pennant(p, 11, 12, team, dark, era === 5, 0);
-    }
+    if (!behind) marker();
   });
   if (sway.length && near) animated(breeze, sway, (b.x + b.y) * 0.7);
 }
