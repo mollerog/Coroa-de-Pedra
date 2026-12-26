@@ -39,12 +39,19 @@ export function leg(hx, hy, fx, fy, bend, L, color, foot, outline) {
   const dx = fx - hx, dy = fy - hy, a = L.up, b = L.low, d = Math.min(a + b - 0.05, Math.hypot(dx, dy)) || 1;
   const k = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - k * k)), ux = dx / d, uy = dy / d;
   const jx = hx + ux * k - uy * h * bend, jy = hy + uy * k + ux * h * bend;
-  ctx.beginPath(); limb(hx, hy, jx, jy, L.w0, L.w1); limb(jx, jy, fx, fy - (L.pad ? 1.4 : L.casco || L.bota ? 1.9 : 0.6), L.w1, L.w2);
+  ctx.beginPath(); limb(hx, hy, jx, jy, L.w0, L.w1); limb(jx, jy, fx, fy - (L.pad ? 1.4 : L.casco || L.bota || L.unha ? 1.9 : 0.6), L.w1, L.w2);
   if (outline === 'forma') return;   // só o caminho, para recortar
   if (L.pad) { ctx.moveTo(fx + L.toe * 0.45 + L.w2 + 0.5, fy - 1.1); ctx.ellipse(fx + L.toe * 0.45, fy - 1.1, L.w2 + 0.5, 1.2, 0, 0, TAU, true); }   // pata macia: sola larga no lugar do casco
   // casco: parede que abre para baixo, pinça à frente, sola chata e a coroa clara onde o pelo acaba
   const x0 = fx - L.w2, x1 = fx + L.w2, casco = () => { ctx.beginPath(); ctx.moveTo(x0 + 0.05, fy - 1.8); ctx.lineTo(x1 + 0.05, fy - 1.8); ctx.quadraticCurveTo(x1 + 0.4, fy - 0.9, x1 + 0.8, fy - 0.15); ctx.quadraticCurveTo(x1 + 0.8, fy, x1 + 0.5, fy); ctx.lineTo(x0 - 0.15, fy); ctx.quadraticCurveTo(x0 - 0.35, fy, x0 - 0.3, fy - 0.25); ctx.quadraticCurveTo(x0 - 0.2, fy - 1.1, x0 + 0.05, fy - 1.8); ctx.closePath(); };
   const bota = () => { ctx.beginPath(); ctx.moveTo(x0, fy - 2.5); ctx.lineTo(x1, fy - 2.5); ctx.quadraticCurveTo(x1 + 0.05, fy - 1.6, x1 + 0.7, fy - 1.4); ctx.quadraticCurveTo(x1 + L.toe + 0.3, fy - 1.1, x1 + L.toe + 0.2, fy - 0.35); ctx.quadraticCurveTo(x1 + L.toe + 0.15, fy, x1 + L.toe - 0.4, fy); ctx.lineTo(x0 - 0.1, fy); ctx.quadraticCurveTo(x0 - 0.45, fy - 0.1, x0 - 0.35, fy - 0.8); ctx.quadraticCurveTo(x0 - 0.2, fy - 1.5, x0, fy - 2.5); ctx.closePath(); };
+  if (L.unha) {   // elefante: coluna que alarga num pé redondo, com três unhas apoiadas na sola
+    const pe = () => { ctx.beginPath(); ctx.moveTo(x0 + 0.1, fy - 2.6); ctx.lineTo(x1 - 0.1, fy - 2.6); ctx.quadraticCurveTo(x1 + 0.2, fy - 1.3, x1 + 0.6, fy - 0.7); ctx.quadraticCurveTo(x1 + 0.9, fy, x1 + 0.1, fy); ctx.lineTo(x0 - 0.1, fy); ctx.quadraticCurveTo(x0 - 0.8, fy, x0 - 0.5, fy - 0.8); ctx.quadraticCurveTo(x0, fy - 1.5, x0 + 0.1, fy - 2.6); ctx.closePath(); };
+    if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; ctx.stroke(); pe(); ctx.stroke(); return; }
+    ctx.fillStyle = color; ctx.fill(); pe(); ctx.fill();
+    ctx.fillStyle = foot; for (const k of [0.34, 0.64, 0.93]) { ctx.beginPath(); ctx.ellipse(x0 + (x1 - x0) * k + 0.15, fy - 0.12, 0.62, 0.95, 0, Math.PI, TAU); ctx.fill(); }
+    return;
+  }
   if (outline && L.bota) { ctx.strokeStyle = outline; ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; ctx.stroke(); bota(); ctx.lineWidth = 0.75; ctx.stroke(); return; }
   if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; ctx.stroke(); if (L.casco) { casco(); ctx.lineWidth = 0.65; ctx.stroke(); } return; }
   ctx.fillStyle = color; ctx.fill();
@@ -71,7 +78,7 @@ function legsOf(g, S, C, far, outline, only) {   // only: 0 = só as de trás, 1
   for (const i of far ? [0, 1] : [2, 3]) {
     if (only !== undefined && i % 2 !== only) continue;
     const hind = i % 2 === 0, L = hind ? S.hind : S.fore, off = far ? 1.6 : 0, [fx, fy] = g.feet[i];
-    leg(L.x + off, L.y + g.bob, L.x + off + L.foot + fx, fy - (far ? 1.1 : 0), hind ? 1 : -1, L, far ? C.farLeg : C.leg, C.hoof, outline);
+    leg(L.x + off, L.y + g.bob, L.x + off + L.foot + fx, fy - (far ? 1.1 : 0), hind ? 1 : -1, L, far ? C.farLeg : L.unha ? C.body : C.leg, far && C.farHoof || C.hoof, outline);
   }
 }
 // Pasta de cabeça baixa de vez em quando, parado (0 = em pé, 1 = pastando)
@@ -619,15 +626,15 @@ export function drawBuffalo(a, W, dress) {
 // ---------- elefante (asiático): testa alta, dorso arqueado, tromba que não para ----------
 const ELEPHANT = {
   reach: 2.6,
-  hind: { x: -8.2, y: -13.4, foot: 0, up: 6.6, low: 7, w0: 3.8, w1: 2.5, w2: 2.2, toe: 0.5, pad: true },
-  fore: { x: 6.4, y: -13.4, foot: 0.2, up: 6.6, low: 7, w0: 3.5, w1: 2.4, w2: 2.2, toe: 0.5, pad: true },
+  hind: { x: -8.2, y: -13.4, foot: 0, up: 6.6, low: 7, w0: 4.2, w1: 2.9, w2: 2.6, toe: 0.5, unha: true },
+  fore: { x: 6.4, y: -13.4, foot: 0.2, up: 6.6, low: 7, w0: 3.9, w1: 2.8, w2: 2.6, toe: 0.5, unha: true },
   trunk: 'M-12.8-15C-13.2-19.4-10.8-22.6-6.6-23.8C-2-25 3-24.8 7-22.8C10.4-21 11.6-17 11-13.4C10.2-9.8 7.4-8.7 4-8.7C.6-8.7-4-8.3-7.4-8.9C-10.8-9.5-12.5-11.6-12.8-15Z',
   head: 'M-4.6-3C-4.6-6.4-2.4-8.8.4-8.6C2-8.4 2.8-7.4 3.8-6.6C5.6-5.6 6.4-3.4 6.5-1C6.6 1.4 6.2 3.2 5.2 4.6C3.4 6.2.4 6-1.6 4.6C-4 2.8-4.8.2-4.6-3Z',
   ear: 'M-.8-5C-3.6-6.8-7-5.6-7.8-2.4C-8.4.8-7.2 4.8-5 6.8C-4 7.4-3.4 6-2.6 4.8C-1.4 3.4-.6 1.8-.2-.2C.2-2.2.2-3.8-.8-5Z',
   tusk: 'M2.8 4C4.6 6.8 7.8 7.6 11.2 5.4C9.8 8.8 4.8 9.6 1.8 5.8Z',
   tail: 'M-12.4-18.6C-14.2-17.6-14.4-13.6-13.6-10',
 };
-const ELEPHANT_C = { body: '#8b8680', light: '#aea89f', belly: '#6a6560', leg: '#7c7771', farLeg: '#514d49', hoof: '#cfc5b2', line: '#35312e', dark: '#5d5854' };
+const ELEPHANT_C = { body: '#8b8680', light: '#aea89f', belly: '#6a6560', leg: '#7c7771', farLeg: '#514d49', hoof: '#cfc5b2', farHoof: '#8d867a', line: '#35312e', dark: '#5d5854' };
 
 // Tromba: curva de 4 pontos que afina; `rings` = rugas
 function snout(p, C, out, W) {
@@ -645,6 +652,22 @@ function snout(p, C, out, W) {
   ctx.stroke();
 }
 // `dress` veste o elefante do time (units-art.js): body = entre o tronco e a cabeça; head = sobre a testa; ivory = nas presas
+// Coxas de perto numa peça só com o corpo: o contorno do tronco não atravessa a pata (mesma ideia do cavalo).
+function coxasElefante(g, C, sombras) {
+  const S = ELEPHANT, giro = g.tilt * 0.45, sobe = g.y * 0.6;
+  ctx.save(); ctx.rotate(-giro); ctx.translate(0, -sobe);
+  const m = new DOMMatrix().translate(0, sobe).rotate(giro * 180 / Math.PI), T = new Path2D(S.trunk), fora = new Path2D(), dentro = new Path2D();
+  fora.rect(-60, -60, 120, 120); fora.addPath(T, m); dentro.addPath(T, m);
+  ctx.save(); ctx.clip(fora, 'evenodd'); legsOf(g, S, C, false, C.line); ctx.restore();
+  legsOf(g, S, C, false);
+  ctx.clip(dentro);
+  for (const i of [2, 3]) {
+    const L = i % 2 ? S.fore : S.hind, [fx, fy] = g.feet[i];
+    ctx.save(); leg(L.x, L.y + g.bob, L.x + L.foot + fx, fy, i % 2 ? -1 : 1, L, C.body, C.hoof, 'forma'); ctx.clip();
+    at(0, sobe, giro, () => { fill(S.trunk, C.body); clipped(S.trunk, sombras); }); ctx.restore();
+  }
+  ctx.restore();
+}
 export function drawElephant(a, W, dress) {
   const S = ELEPHANT, C = W || ELEPHANT_C, g = gait(a, S), hit = a.attackAnim > 0 ? Math.sin(a.attackAnim / 0.3 * Math.PI) : 0, mad = a.state === 'chase' || a.mad ? 1 : 0;
   const sw = Math.sin(a.phase ?? G.time * 1.3 + a.id), flap = 1 - 0.13 * (1 + Math.sin(a.phase !== undefined ? a.phase * 2 : G.time * (g.run ? 7 : 2.1) + a.id)) + mad * 0.12, eat = grazing(a);
@@ -659,9 +682,13 @@ export function drawElephant(a, W, dress) {
   body(() => {
     line(S.tail, C.body, 0.9); ellipse(-13.5, -9, 0.7, 1.45, '#2d2926');
     fill(S.trunk, C.body);
-    if (!W) clipped(S.trunk, () => {
+    const sombras = () => { if (W) return;
       ellipse(-0.6, -8.8, 12, 2.8, C.belly); ellipse(-3, -24.4, 9.4, 2.6, C.light);
       ellipse(-9, -14.6, 3.4, 5, 'rgba(210,204,194,.16)'); ellipse(10.4, -15, 3.4, 7, 'rgba(30,26,24,.3)');
+    };
+    clipped(S.trunk, sombras);
+    coxasElefante(g, C, () => { if (W) return; ellipse(-3, -24.4, 9.4, 2.6, C.light); ellipse(-9, -14.6, 3.4, 5, 'rgba(210,204,194,.16)'); });
+    if (!W) clipped(S.trunk, () => {
       line('M-11-18.4C-10.4-17-10.4-15.6-11-14M-5.4-13.4C-4.8-12.2-4.8-11.2-5.4-10M-2.4-20C-1.4-17-1.4-14.4-2.2-12M1-20.4C1.8-18 1.8-15.6 1.2-13.4M4.2-14.4C4.8-13 4.8-11.6 4.2-10.4M-6.8-20.4C-6.2-19-6.2-17.6-6.8-16.4', 'rgba(50,45,42,.38)', 0.5);   // dobras da pele
     });
     if (dress) dress.body();
