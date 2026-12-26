@@ -48,7 +48,8 @@ function pier(era, o, back) {
   if (wood) boards(-w, w, a, e, h, 'y'); else slab(-w, w, a, e, h, S);
   for (const y of ys) {
     const tip = y === ys[back ? 0 : 2]; put(g, y, tip && wood ? 11 : 7); if (!tip) continue;
-    const m = P(g, y, h + (wood ? 11 : 9)); if (era < 5) { pennant(m, 13, 15, o.team, o.dark, false, o.clock); continue; }
+    const m = P(g, y, h + (wood ? 11 : 9)); if (era === 3 && !o.b.icon) continue;   // na III o time está no estandarte em terra
+    if (era < 5) { pennant(m, 13, 15, o.team, o.dark, false, o.clock); continue; }
     lathe(g, y, [[h + 8, 0.045], [h + 17, 0.028]], '#4a4d57', null, 1.4); oval(m[0], m[1] - 11, 3, 3.6, '#ffe39a', 1.4); ball([m[0], m[1] - 15.6], 1.2);
   }
 }
@@ -102,6 +103,7 @@ function dock(o, era, back, tech) {
   quay();
   if (back) { crane(1.26, -1.16, -1, era); if (tech.nets) netRack(0.5, 1.12, -0.62, z); }
   const y0 = back ? -0.22 : -1.28; [canoeShed, netLoft, twinArches, lighthouse][era - 2](o, era, y0);
+  if (era === 3 && !o.b.icon) standard(back ? 0.82 : -1.48, back ? -0.3 : 0.2, 38, o, false, 9, 18);   // no chão, entre a casa e o guindaste
   if (back) goods(1.04, 0, 0, era);
   else {
     if (era === 5) goods(1.12, -0.48, 0, era); else goods(1.0, -0.9, 0, era);   // na V, longe da porta do farol

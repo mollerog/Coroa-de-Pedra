@@ -6,7 +6,7 @@
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, GOLD, GRAY, LOGS, EDGE_PX, OUT, P, arch, ball, barrel, beam, campfire, cloth, face, gableRoof, gateAt, lathe, lerp, lid, log, near, oval, pen, pennant, plume, rock, scene, shape, soil, stones, tone, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, LOGS, EDGE_PX, OUT, P, arch, ball, barrel, beam, campfire, cloth, face, gableRoof, gateAt, lathe, lerp, lid, log, near, oval, pen, pennant, plume, rock, scene, shape, soil, standard, stones, tone, under, wallFace, windowAt } from './build-kit.js';
 import { barnDoor, door, footing, front, kit, ridge } from './homes-art.js';
 import { mass, ring, roofOf } from './works-art.js';
 import { block, paving, rope, stoneOf } from './trade-art.js';
@@ -30,7 +30,8 @@ function smithy({ b, team, dark, clock }, era) {
   for (const k of [-1, 1]) if (era < 4) windowAt(L, m + k * 11.4, 3.6, 8.6, 14.4, W); else cloth(L, m + k * 11.2, era === 5 ? 29 : 25.4, 5.8, era === 5 ? 16.6 : 14, team, dark, era === 5);
   sign(L, m, era === 5 ? 27.6 : era === 4 ? 24 : 23, era);
   const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.12, sag: era === 2 ? 1.6 : 1.2, up: era === 2 ? 2.4 : 1.8, c: roofOf(era), thick: 2.6, board: boardOf(era), kind: { size: 5.6, row: 4.6 }, gable: gableOf(era, h, H, 16) });
-  crest(rf, era, team); if (era < 4) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 16, team, dark, false, clock);
+  crest(rf, era, team); if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 16, team, dark, false, clock);
+  if (era === 3 && !b.icon) standard(-1.06, 0.92, 38, { team, dark }, false, 8, 16);
   grinder(-0.78, 0.66); barrel(1, -0.5, 0.9); anvil(0.82, 0.62, era);
 }
 // Placa redonda com a bigorna, em cima da porta
@@ -97,7 +98,8 @@ function masonry({ b, team, dark, clock }, era) {
   for (const k of [-1, 1]) if (era === 3) windowAt(L, m + k * 12.4, 4, 9, 15, W); else cloth(L, m + k * 12.9, era === 5 ? 30 : 26, 6.2, era === 5 ? 17 : 14, team, dark, era === 5);
   emblem(L, m, era === 5 ? 28.4 : era === 4 ? 24.4 : 23, era);
   const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.13, sag: 1.2, up: 1.8, c: roofOf(era), thick: 2.6, board: boardOf(era), kind: { size: 5.6, row: 4.6 }, gable: gableOf(era, h, H, 18) });
-  crest(rf, era, team); if (era < 4) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 16, team, dark, false, clock);
+  crest(rf, era, team); if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 16, team, dark, false, clock);
+  if (era === 3 && !b.icon) standard(-1.1, 0.98, 38, { team, dark }, false, 8, 16);
   lift(0.6, -0.3, cut, era);
   block(0.6, 0.22, 0.32, 0.22, 0, 6.4, cut); block(0.6, 0.48, 0.32, 0.22, 0, 6.4, cut); block(0.62, 0.35, 0.3, 0.22, 6.4, 6.4, cut);
   column(-0.64, 0.84, cut, era); bench(0.26, 0.66, cut);
