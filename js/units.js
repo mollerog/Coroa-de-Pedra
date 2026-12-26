@@ -3,6 +3,7 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
+import { updatePowers } from './poderes.js';
 import { updateRaze, updateAmbush } from './aldeias.js';
 import { STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
 import { shutIn } from './passagem.js';
@@ -46,6 +47,7 @@ export function updateUnit(u, dt) {
   if (u.type === 'fishboat') { updateBoat(u, dt); return; }   // barco: só anda na água (pesca.js)
   if (DEF[u.type].ship) { updateShip(u, dt); return; }        // Galé (navio.js)
   if (DEF[u.type].ambush) updateAmbush(u);
+  if (DEF[u.type].egypt) updatePowers(u);   // Debug expansão
   if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
 
   if (u.state === 'flee') { updateFlee(u, dt); return; }         // aldeão atacado (fuga.js)

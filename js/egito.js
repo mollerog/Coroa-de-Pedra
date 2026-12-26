@@ -22,13 +22,13 @@ export const EGYPT_UNITS = {
   // subchefes: mesmo porte (igualados por área); cada um faz uma coisa. Raio = espaço que ocupa (os demais: 0,45)
   eg_falcon: { name: 'Falcão de Hórus', short: 'Falcão', hp: 220, spd: 2.8, dmg: 14, rng: 1, cd: 1.2, melee: true, big: true, radius: 0.85, prey: 'frail', barH: 88, strong: 'Subchefe: caça atiradores' },
   eg_apophis: { name: 'Apófis, a serpente do caos', short: 'Apófis', hp: 450, spd: 1.3, dmg: 16, rng: 4.5, cd: 2.0, big: true, radius: 0.85, prey: 'tough', barH: 75, strong: 'Subchefe: cospe de longe' },
-  eg_ammit: { name: 'Ammit, a Devoradora', short: 'Ammit', hp: 600, spd: 1.0, dmg: 20, rng: 1.4, cd: 2.0, melee: true, big: true, radius: 0.85, prey: 'wounded', barH: 72, strong: 'Subchefe: avança sobre os feridos' },
+  eg_ammit: { name: 'Ammit, a Devoradora', short: 'Ammit', hp: 800, spd: 1.0, dmg: 26, rng: 1.4, cd: 2.0, melee: true, big: true, radius: 0.85, prey: 'wounded', barH: 72, strong: 'Subchefe: devora soldado comum quase morto e se cura' },
   eg_sekhmet: { name: 'Leoa de Sekhmet', short: 'Leoa', hp: 320, spd: 2.6, dmg: 12, rng: 1.1, cd: 0.9, melee: true, big: true, radius: 0.85, prey: 'rider', barH: 65, strong: 'Subchefe: persegue montados' },
   eg_sobek: { name: 'Crocodilo de Sobek', short: 'Crocodilo', hp: 500, spd: 1.0, dmg: 22, rng: 1.4, cd: 2.0, melee: true, big: true, radius: 0.85, prey: 'rider', barH: 64, strong: 'Subchefe: mordida forte' },
   // chefes (deuses)
-  eg_god_anubis: { name: 'Anúbis, o juiz', short: 'Anúbis', hp: 750, spd: 1.6, dmg: 16, rng: 1.4, cd: 1.3, melee: true, big: true, radius: 1.1, prey: 'tough', barH: 138, strong: 'Chefe: busca o inimigo mais forte' },
+  eg_god_anubis: { name: 'Anúbis, o juiz', short: 'Anúbis', hp: 1200, spd: 1.6, dmg: 28, rng: 1.4, cd: 1.3, melee: true, big: true, radius: 1.1, prey: 'tough', barH: 138, strong: 'Chefe: pesa o inimigo mais forte, que bate menos e apanha mais' },
   eg_god_seth: { name: 'Seth, o caos', short: 'Seth', hp: 700, spd: 1.8, dmg: 18, rng: 1.6, cd: 1.3, melee: true, big: true, radius: 1.1, prey: 'crowd', barH: 138, strong: 'Chefe: avança no meio dos grupos' },
-  eg_god_sekhmet: { name: 'Sekhmet, a fúria', short: 'Sekhmet', hp: 650, spd: 1.9, dmg: 16, rng: 1.3, cd: 1.1, melee: true, splash: 1, big: true, radius: 1.1, barH: 138, strong: 'Chefe: golpe rápido em área' },
+  eg_god_sekhmet: { name: 'Sekhmet, a fúria', short: 'Sekhmet', hp: 950, spd: 1.9, dmg: 21, rng: 1.3, cd: 1.1, melee: true, splash: 1, big: true, radius: 1.1, barH: 138, strong: 'Chefe: golpe em área; quanto mais ferida, mais forte e rápida' },
   eg_god_sobek: { name: 'Sobek, o guardião', short: 'Sobek', hp: 950, spd: 1.3, dmg: 16, rng: 1.6, cd: 1.5, melee: true, splash: 1, big: true, radius: 1.1, barH: 140, strong: 'Chefe: resistente, segura a frente' },
   eg_god_horus: { name: 'Hórus, o olho', short: 'Hórus', hp: 600, spd: 1.6, dmg: 18, rng: 6, cd: 1.8, kite: true, big: true, radius: 1.1, prey: 'threat', barH: 140, strong: 'Chefe: lança de luz, recua de perto' },
 };

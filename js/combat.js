@@ -19,6 +19,7 @@ import { shipHit } from './navio.js';
 import { atHome, covered, wardHelp } from './guarda.js';
 import { beastHurt, fearOf, heldBeast, pounce, unseen, wantedBeast } from './feras.js';
 import { sfx } from './audio.js';
+import { canDevour, dealtMul, devoured, furyCooldown, takenMul } from './poderes.js';
 import { tileVisible, canSee, fogOn } from './fog.js';
 import { worldToScreen } from './camera.js';
 import { view } from './state.js';
@@ -151,6 +152,7 @@ export function attackOf(u, target, extra = 0) {
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
   dmg *= fearOf(u);   // assustado pelo rugido do Leão de guerra
+  dmg *= dealtMul(u);   // Debug expansão: Fúria de Sekhmet e Pesagem de Anúbis (1 para todos os outros)
   dmg *= 1 + monBonus(u.team, 'dmg') + (target && target.kind === 'b' ? monBonus(u.team, 'vsBuilding') : 0);   // Monumento da Guerra
   const hit = Math.max(1, Math.round((Math.round(dmg * heightMul(u, target)) + extra) * sturdyMul(u, target)) - armorOf(target));
   return d.rng > 1.5 && !d.siege ? paviseShield(target, ramShield(target, hit)) : hit;
@@ -217,6 +219,7 @@ export function damage(target, amount, source) {
   else if (target.type === 'warden' && atHome(target)) amount *= 1 - WARD.cut;
   else if (covered(target)) amount *= 1 - WARD.cover;   // o Guarda entra na frente do aldeão
   else if (militia(target)) amount *= 1 - REVOLT.cut;   // Revolução: não soma com o Guarda
+  if (target.kind === 'u') amount *= takenMul(target);   // Pesagem de Anúbis
   target.hp -= amount;
   const slow = source && source.kind === 'u' && DEF[source.type].slow;   // laço do Laçador: só quem anda em terra
   if (slow && target.kind === 'u' && !DEF[target.type].ship && !DEF[target.type].boat) target.slowUntil = G.time + slow.time;
@@ -354,7 +357,7 @@ export function updateAttack(u, dt) {
     u.path = null;
     faceTarget(u, tx, ty);
     if (u.cooldown <= 0 && !pinned(u)) {
-      u.cooldown = d.cd; u.attackAnim = 0.3;
+      u.cooldown = furyCooldown(u); u.attackAnim = 0.3;
       const charged = d.charge && chargeReady(u);   // carga: antes de damage(), que marca lastStrike
       if (d.charge) u.chargeRun = 0;
       if (charged) { G.effects.push({ kind: 'dust', x: t.x, y: t.y, s: 0.5, t: 0, duration: 0.5 }); if (audible(u.x, u.y)) sfx('thud'); }
@@ -363,6 +366,7 @@ export function updateAttack(u, dt) {
       else if (u.type === 'arquebus') shootGun(u, tx, ty);
       else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty, u);
       else if (audible(u.x, u.y)) sfx('hit');
+      if (canDevour(u, t)) { damage(t, t.hp * 10, u); devoured(u, t); return; }
       damage(t, attackOf(u, t, pounce(u) + (charged ? Math.round(d.charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0)), u);
       if (d.splash) splashAround(u, t, tx, ty, d.splash);
     }

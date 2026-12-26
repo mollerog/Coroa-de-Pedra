@@ -5,6 +5,7 @@
 // Para trocar por imagens no futuro, é aqui que se mexe.
 // =====================================================================
 import { drawEgypt, isEgyptArt } from './egypt-art.js';
+import { furyOf, weighed } from '../poderes.js';
 import { TEAM_COLORS, CARRY_CAPACITY, WHEELBARROW, UNITS, FAR_ZOOM } from '../config.js';
 import { G, cam, cityOn } from '../state.js';
 import { worldToScreen } from '../camera.js';
@@ -342,15 +343,43 @@ export function drawUnit(u) {
   }
   if (u.look === 'antigo') { drawOldShip(u, TEAM_COLORS[u.team], u.era); ctx.restore(); return; }   // Debug vitrine
   if (ART[u.type]) { ctx.restore(); return drawShip(u, u.era || (G.age ? G.age[u.team] : 1), sx, sy); }   // barcos e navios (ships-art.js)
-  if (isEgyptArt(u.type)) { ctx.restore(); return drawEgypt(u, sx, sy); }   // Debug expansão
+  if (G.egypt) drawPowerMarks(u);   // chão: por baixo da figura
+  if (isEgyptArt(u.type)) { ctx.restore(); drawEgypt(u, sx, sy); return drawWeighed(u, sx, sy); }
   const far = cam.zoom < FAR_ZOOM;
   if (!far) {   // o desenho completo mora em units-art.js; de longe a sombra do chão (shadows.js) já basta
     ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)'); drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();
+    if (weighed(u)) { drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy); return drawWeighed(u, sx, sy); }
     if (UNITS[u.type].outlaw) return drawBandit({ ...u, type: UNITS[u.type].outlaw }, sx, sy, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team]);   // bandido recrutado
     return drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy);
   }
   if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda
   drawUnitFar(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team]);
+  ctx.restore();
+}
+
+// Debug expansão: sinais das habilidades no chão (Pesagem = anel turquesa; Fúria = anel laranja, mais forte com menos vida)
+function drawPowerMarks(u) {
+  const fury = furyOf(u), mark = weighed(u);
+  if (!mark && fury < 0.05) return;
+  const big = UNITS[u.type].radius, r = big ? big * 34 : 11;
+  ctx.save();
+  if (mark) { ctx.strokeStyle = '#37e0c4'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(0, 0, r, r / 2, 0, 0, Math.PI * 2); ctx.stroke(); }
+  if (fury >= 0.05) {
+    ctx.globalAlpha = 0.25 + 0.75 * fury; ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 2 + 4 * fury;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * (1 + 0.06 * Math.sin(G.time * (4 + 8 * fury))), r / 2, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+// balança em cima da cabeça de quem está sendo pesado
+function drawWeighed(u, sx, sy) {
+  if (!weighed(u)) return;
+  const z = cam.zoom;
+  ctx.save(); ctx.translate(sx, sy - ((UNITS[u.type].barH || 33) + 12) * z); ctx.scale(z, z); ctx.lineCap = 'round';
+  for (const [c, w] of [['#0d2b27', 3.6], ['#5ff2d8', 1.6]]) {
+    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
+    ctx.moveTo(0, -6); ctx.lineTo(0, 6); ctx.moveTo(-4, 6); ctx.lineTo(4, 6); ctx.moveTo(-8, -4); ctx.lineTo(8, -4);
+    ctx.moveTo(-11, 1); ctx.quadraticCurveTo(-8, 5, -5, 1); ctx.moveTo(5, 1); ctx.quadraticCurveTo(8, 5, 11, 1); ctx.stroke();
+  }
   ctx.restore();
 }
 

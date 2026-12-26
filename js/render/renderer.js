@@ -503,7 +503,7 @@ function drawEffects() {
     }
     if (f.kind === 'roar') {   // rugido do Leão de guerra: anéis que se abrem até o alcance
       const [x, y] = worldToScreen(f.x, f.y), R = f.r * Math.SQRT2 * TILE_W / 2 * z;
-      ctx.strokeStyle = '#ffdf8a';
+      ctx.strokeStyle = f.color || '#ffdf8a';
       for (const d of [0, 0.18, 0.36]) { const q = k - d; if (q <= 0) continue; ctx.globalAlpha = Math.max(0, 0.8 * (1 - q)); ctx.lineWidth = 3 * z; ctx.beginPath(); ctx.ellipse(x, y, R * q, R * q / 2, 0, 0, Math.PI * 2); ctx.stroke(); }
       ctx.globalAlpha = 1;
     }

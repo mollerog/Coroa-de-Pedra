@@ -131,3 +131,41 @@ test('Debug expansão: cena montada do zero com o tempo parado pelo Espaço', as
   await avancar(jogo, 60);
   expect(await jogo.evaluate(() => window.game.G.units.length)).toBe(1);
 });
+
+test('Debug expansão: Fúria, Pesagem e Devorar', async ({ jogo }) => {
+  await jogo.evaluate(() => { window.game.startGame('egito'); window.game.app.paused = true; });
+  const r = await jogo.evaluate(async () => {
+    const { G, updateGame } = window.game, E = await import('/js/egito.js'), C = await import('/js/combat.js'), N = await import('/js/entities.js');
+    const P = await import('/js/poderes.js');
+    for (const u of [...G.units]) N.kill(u);
+    const put = (t, x, y, team) => { G.egypt.put = t; E.arena.team = team; E.dropUnit(x, y); return G.units.at(-1); };
+    // Fúria: mais dano, golpe mais rápido e pressa só abaixo da metade
+    const s = put('eg_god_sekhmet', 10.5, 30.5, 0), alvo = put('soldier', 40.5, 10.5, 1);
+    const inteira = [C.attackOf(s, alvo), P.furyCooldown(s), P.furySpeed(s)];
+    s.hp = s.maxHp * 0.25;
+    const ferida = [C.attackOf(s, alvo), P.furyCooldown(s), P.furySpeed(s)];
+    N.kill(s); N.kill(alvo);
+    // Pesagem: marca o mais forte no raio; ele apanha mais e bate menos
+    put('eg_god_anubis', 24.5, 30.5, 0);
+    const fraco = put('soldier', 27.5, 30.5, 1), forte = put('champion', 28.5, 30.5, 1);
+    updateGame(0.1);
+    const antes = forte.hp; C.damage(forte, 20, null);
+    const pesagem = { marcado: [P.weighed(forte), P.weighed(fraco)], recebe: antes - forte.hp, causa: P.dealtMul(forte) };
+    for (const u of [...G.units]) N.kill(u);
+    // Devorar: comum quase morto some e Ammit se cura; elite não, e há recarga
+    const am = put('eg_ammit', 24.5, 30.5, 0);
+    am.hp = 100;
+    const v = put('soldier', 25.5, 30.5, 1); v.hp = v.maxHp * 0.2;
+    const elite = put('champion', 40.5, 10.5, 1); elite.hp = 1;
+    const podia = [P.canDevour(am, v), P.canDevour(am, elite)];
+    for (let i = 0; i < 40 && !v.dead; i++) updateGame(0.1);
+    return { inteira, ferida, pesagem, podia, devorou: v.dead, cura: am.hp, recarga: am.devourAt > G.time };
+  });
+  expect(r.ferida[0]).toBeGreaterThan(r.inteira[0]);
+  expect(r.ferida[1]).toBeLessThan(r.inteira[1]);
+  expect([r.inteira[2], r.ferida[2]]).toEqual([1, 1.2]);
+  expect(r.pesagem).toEqual({ marcado: [true, false], recebe: 25, causa: 0.8 });
+  expect(r.podia).toEqual([true, false]);
+  expect([r.devorou, r.recarga]).toEqual([true, true]);
+  expect(r.cura).toBeGreaterThan(100);
+});

@@ -9,11 +9,13 @@ import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn } from './state.js'
 import { findPath, distanceTo } from './pathfinding.js';
 import { harmless } from './reliquias.js';
 import { ramSpeed } from './ariete.js';
+import { furySpeed } from './poderes.js';
 
 // Velocidade base (aldeão com Carrinho de mão anda 10% mais rápido)
 export const baseSpeed = u => (DEF[u.type].spd + (u.type === 'ram' ? ramSpeed(u) : 0)) *
   (u.type === 'villager' ? (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.speed : 1) * (cityOn(u.team, 'cart') ? WHEELBARROW.speed : 1)
-    : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : u.relic ? RELICS.slow : 1);   // Monge levando a relíquia
+    : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : u.relic ? RELICS.slow : 1)   // Monge levando a relíquia
+  * furySpeed(u);   // Sekhmet ferida (Debug expansão)
 // Laçado pelo Laçador: anda mais devagar por um tempo
 export const roped = u => u.slowUntil > G.time ? UNITS.roper.slow.mul : 1;
 const speedOf = u => ((u.state === 'move' && u.groupSpeed) || baseSpeed(u)) * roped(u);
