@@ -110,3 +110,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADO** por Gabriel em 25/12/2026 21:37 (BRT): "Beleza, tá aprovado. Pode publicar já".
 - Verificação: trava não rodada antes de publicar (pedido dele). Rodada depois, em 26/12: sem erros; 62 peças (Torre, Vigia, Mina, Fazenda e muros na Era III; Posto na II), registradas em `referencias.json`.
 - Publicação: autorizada no mesmo pedido; v0.142.0 na `main` (commit b7a2ad9), com os registros 001 a 012 (só `js/`).
+
+## 013 · Casa de palha (Casa, modelo 1) · Era I
+- Alteração: parede de 6 para 18 px e telhado de 41 para 30 px; o beiral passa por cima da parede; a água de trás deixa de cobrir o oitão; toras deitadas ao lado, fora do beiral (`homes-art.js`, `strawHouse`). A anterior não vai para o Debug vitrine (regra dele de 25/12 21:52: só guarda grandes alterações ou quando pedir).
+- Imagem em `aprovacoes/013/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 21:51 (BRT): "Beleza, está bom, mas não precisa publicar ainda. Vamos juntar mais coisas para fazer de uma vez."
+- Verificação: trava (`--so predio/house/`), 4 peças novas, todas da Casa modelo 1 na Era I.
+- Publicação: não autorizada (branch `arte/casa-palha-parede`).

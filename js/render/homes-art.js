@@ -281,14 +281,14 @@ function longHouse({ b, team, dark, clock }, era) {
   if (era === 2) { barrel(0.88, -0.3, 0.72); sackAt(-0.66, 0.66, 0.7); } else { bush(...P(0.86, -0.3), 3.8); bush(...P(0.87, 0), 3.2, '#5d8a3c'); if (era === 3) sackAt(-0.66, 0.68, 0.66); else barrel(-0.66, 0.66, 0.66); }
   if (era === 3 && !b.icon) standard(-0.96, 0.98, 38, { team, dark }, false, 8, 16);
 }
-// Era I, modelo 1: casa de oitão com a palha descendo quase até o chão
+// Era I, modelo 1: casa de oitão de palha, com parede alta e o beiral por cima dela
 function strawHouse({ b, team, dark, clock }) {
   soil(1.02);
-  const x0 = -0.66, x1 = 0.54, y0 = -0.72, y1 = 0.48, h = 6, H = 41; front(b, x0, y0, x1, y1, h + 8);
-  for (const [d, k] of [[0, 2], [0.13, 2], [0.065, 5]]) log(P(0.66, -0.5 + d, k), P(0.96, -0.5 + d, k), 1.9);
-  const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.045, sag: 2.2, up: 4, c: THATCH, thick: 3.2, board: '#8a5f3a', both: true, kind: { straw: true, size: 4.4, row: 5, ink: 0.34 },
-    gable: { c: LOGS, paint: G => { for (let s = -26; s <= 26; s += 4.4) pen([G(s, h - 2), G(s, h + H)], 'rgba(40,20,12,.6)', 0.9); beam([G(-26, h + 14), G(26, h + 14)], 2, '#8a5f3a'); const p = G(0, h + 22); oval(p[0], p[1], 2.8, 3.4, BEAM, 1.2); oval(p[0], p[1], 1.8, 2.4, '#25161a'); } } });
+  const x0 = -0.66, x1 = 0.54, y0 = -0.72, y1 = 0.48, h = 18, H = 30; front(b, x0, y0, x1, y1, h + 8);
+  for (const [d, k] of [[0, 2], [0.12, 2], [0.06, 5]]) log(P(0.82 + d, -0.46, k), P(0.82 + d, -0.04, k), 1.9);   // pilha deitada ao longo da parede, fora do beiral
   const [FL] = body(x0, x1, y0, y1, 0, h, LOGS, M => { for (let s = 3; s < M.len; s += 4.4) pen([M(s, 0), M(s, h)], 'rgba(40,20,12,.6)', 0.9); }, 0);
+  const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.09, sag: 2.2, up: 4, c: THATCH, thick: 3.2, board: '#8a5f3a', kind: { straw: true, size: 4.4, row: 5, ink: 0.34 },
+    gable: { c: LOGS, paint: G => { for (let s = -26; s <= 26; s += 4.4) pen([G(s, h - 2), G(s, h + H)], 'rgba(40,20,12,.6)', 0.9); beam([G(-26, h + 9), G(26, h + 9)], 2, '#8a5f3a'); beam([G(-24, h), G(24, h)], 2.4, tone(BEAM, 1.1)); const p = G(0, h + 17); oval(p[0], p[1], 2.8, 3.4, BEAM, 1.2); oval(p[0], p[1], 1.8, 2.4, '#25161a'); } } });
   const s = FL.len / 2, M = (q, y) => FL(s + (q - s) * 1.12, y * 1.12);   // porta um pouco maior que a das cabanas
   shape(arch(M, s, 13, 0, 14.6), tone(BEAM, 1.1), null, 1.5); shape(arch(M, s, 9.6, 0, 12.6), '#2b1a16', () => { const p = M(s, 1); oval(p[0], p[1], 6, 5, 'rgba(255,160,70,.35)'); }, 1);
   shape([M(s - 4.6, 11), M(s - 4.6, 1), M(s - 1.6, 1.4), M(s - 0.4, 7), M(s + 1.4, 12), M(s - 2, 12.6)], team, () => pen([M(s - 2.6, 1), M(s - 1.6, 12)], dark, 1.1), 1.1);

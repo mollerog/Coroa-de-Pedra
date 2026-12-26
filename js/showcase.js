@@ -67,7 +67,7 @@ const NOMES = {
   'seg:palisade:pgp': 'Paliçada e portão', 'seg:palisade:pGGGp': 'Paliçada, portão largo', 'seg:wall:pgp': 'Muralha e portão', 'seg:wall:pGGGp': 'Muralha, portão largo',
 };
 export function legendaDe(c, era) {
-  if (c === 'house-b' && era === 1) return { t: 'Casa de palha', t2: 'atual, desde v0.137.0' };   // só o desenho da Era I mudou
+  if (c === 'house-b' && era === 1) return { t: 'Casa de palha', t2: 'atual, desde v0.143.0' };   // conferir o número ao publicar   // só o desenho da Era I mudou
   const v = Object.keys(DESENHO).find(k => DESENHO[k].includes(c));
   return { t: NOMES[c] || BUILDINGS[c === 'base' ? 'keep' : c].name, t2: v ? 'atual, desde v' + v : 'atual' };
 }
