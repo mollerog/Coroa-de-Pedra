@@ -6,7 +6,7 @@
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, near, oval, pad, pen, pennant, rock, scene, shape, soil, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, near, oval, pad, pen, pennant, rock, scene, shape, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, crate, front, kit, lash, planks, ridge, sackAt, timber } from './homes-art.js';
 import { cart, mass, ore, ring, roofOf, tracks } from './works-art.js';
 
@@ -28,6 +28,7 @@ function market({ b, team, dark, clock }, era) {
   stall(-0.88, 0.8, team, '#f4ecd8', era, ['#c8402f', '#e8b02c', '#6d9a3a']);
   stall(0.9, 0.8, era === 2 ? '#c99a45' : '#d9a43c', '#f4ecd8', era, ['#b7793f', '#e3c9a0', '#8d4a6a']);
   crate(-0.12, 1.0, 0.28, 9); sackAt(0.22, 1.2, 0.95); sackAt(0.0, 1.32, 0.8);
+  if (era === 3 && !b.icon) standard(-1.36, 1.3, 46, { team, dark }, false, 10, 20);
 }
 // Salão do fundo: três vãos na frente, balcão com mercadoria dentro
 function hall({ b, team, dark, clock }, era) {
@@ -60,7 +61,7 @@ function hall({ b, team, dark, clock }, era) {
       else if (era === 3) { beam([G(0, h), G(0, h + H)], 1.7, BEAM); beam([G(-11, h), G(0, h + H - 6)], 1.6, BEAM); beam([G(11, h), G(0, h + H - 6)], 1.6, BEAM); } else { stones(G, -20, 20, h, h + H); const p = G(0, h + H * 0.42); oval(p[0], p[1], 3.2, 3.6, tone(S, 1.2), 1.1); oval(p[0], p[1], 1.9, 2.2, era === 5 ? '#3a5fa6' : '#2b3350'); }
       beam([G(-20, h + 0.6), G(20, h + 0.6)], 2.2, era >= 4 ? tone(S, 1.15) : BEAM); } } });
   if (era === 2) { ridge(rf, team, 3.2); lash(rf); } else { ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), 2.4); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.7, era === 4 ? '#c6ccd3' : GOLD); }
-  if (era < 4) pennant([rf.ridge[6][0], rf.ridge[6][1]], 14, 18, team, dark, false, clock);
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[6][0], rf.ridge[6][1]], 14, 18, team, dark, false, clock);
 }
 // Barraca: balcão, quatro esteios e toldo listrado que cai para a frente, com babado
 function stall(x, y, c1, c2, era, wares) {
