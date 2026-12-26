@@ -418,7 +418,7 @@ function unitProblem(type, x, y, team) {
     if (u.team !== team) return 'tem unidade inimiga no lugar';
     ally = true;
   }
-  if (ally && !DEF[type].walkable && !exitTiles(x, y, s, team).length) return 'suas unidades não têm para onde sair';
+  if (ally && (!DEF[type].walkable || type === 'farm') && !exitTiles(x, y, s, team).length) return 'suas unidades não têm para onde sair';
   return '';
 }
 
@@ -698,7 +698,7 @@ export function createFoundation(type, x, y, team) {
   // Tira de dentro quem estiver em cima da fundação (fazenda não precisa).
   // As casas de saída são calculadas antes de o lote virar obstáculo.
   // Bicho também sai: antes ficava desenhado em cima da obra, sem conseguir andar
-  const inside = DEF[type].walkable ? [] : [...G.units, ...(G.fauna || []), ...(G.guards || [])].filter(u => u.x >= x && u.x < x + s && u.y >= y && u.y < y + s);
+  const inside = DEF[type].walkable && type !== 'farm' ? [] : [...G.units, ...(G.fauna || []), ...(G.guards || [])].filter(u => u.x >= x && u.x < x + s && u.y >= y && u.y < y + s);
   let exits = inside.length ? exitTiles(x, y, s, team) : [];
   const b = addBuilding(type, x, y, team, 0);
   if (exits.length && aiTeam(team)) exits = withExit(exits);

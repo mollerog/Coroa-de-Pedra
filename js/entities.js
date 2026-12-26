@@ -23,7 +23,7 @@ function markTiles(e, value) {
   for (let y = e.y; y < e.y + e.size; y++)
     for (let x = e.x; x < e.x + e.size; x++) {
       const i = tileIndex(x, y);
-      G.blocked[i] = value && !e.walkable ? 1 : (G.tile[i] === 1 || isWall(G.rel[i]) ? 1 : 0); // água e paredão continuam bloqueados
+      G.blocked[i] = value && (!e.walkable || e.type === 'farm') ? 1 : (G.tile[i] === 1 || isWall(G.rel[i]) ? 1 : 0); // água e paredão continuam bloqueados
       G.objectAt[i] = value;
     }
 }
@@ -107,7 +107,7 @@ export function kill(e) {
     if (e.relics) chapelFell(e);
     if (e.shelter) release(e);   // abrigados saem vivos
     if (e.pen) releasePen(e);   // Cercado: solta os domesticados
-    if (!e.walkable && !over) (G.freed ||= []).push({ x: e.x, y: e.y, size: e.size });   // bloqueio caiu: refaz caminhos afetados (repathFreed)
+    if ((!e.walkable || e.type === 'farm') && !over) (G.freed ||= []).push({ x: e.x, y: e.y, size: e.size });   // bloqueio caiu: refaz caminhos afetados (repathFreed)
     else if (DEF[e.type].onTree) { for (const r of G.resources) if (r.sawId === e.id) delete r.sawId; }
     else { const r = G.resources.find(o => o.id === e.oreId); if (r) delete r.mineId; }
     // pronto: vira ruína por 10 s (só desenho, ver drawRuin); obra: só a poeira

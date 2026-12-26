@@ -140,7 +140,7 @@ test('Mina: Galerias e Veio rico dão +25% do que resta (uma vez) e velocidade 4
 test('Serraria: a IA Normal constrói a Serraria', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
   await jogo.evaluate(() => { const G = window.game.G; G.age[1] = 2; G.ai.res.wood = 900; G.ai.res.food = 900; G.buildings.find(b => b.type === 'keep').hp = 1e6; });   // Base de aço: sem isso a IA pode vencer antes dos 420 s
-  await avancar(jogo, 420);
+  await avancar(jogo, 480);   // com a cerca bloqueando a Fazenda a IA junta um pouco mais devagar (424 s na semente 5)
   expect(await jogo.evaluate(() => window.game.G.buildings.some(b => b.type === 'sawmill' && b.team === 1))).toBe(true);
 });
 

@@ -9,6 +9,7 @@ import { shutIn } from './passagem.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, stoneSpeed, monBonus, relicBonus } from './state.js';
 import { deliver } from './stats.js';
 import { distanceTo, sameLand } from './pathfinding.js';
+import { farmAt } from './porta.js';
 import { reach, updateMove, faceTarget } from './movement.js';
 import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget, stanceOf, engage, rangeOf, nearestBuilding } from './combat.js';
 import { removeResource, kill } from './entities.js';
@@ -287,7 +288,7 @@ function farResource(u, home, type) {
 export function findFreeFarm(pos, u) {
   let best = null, bestD = RESOURCE_SEARCH_RADIUS;
   for (const b of G.buildings) {
-    if (b.type !== 'farm' || b.team !== u.team || !farmIsFree(b, u) || !sameLand(u, b)) continue;
+    if (b.type !== 'farm' || b.team !== u.team || !farmIsFree(b, u) || u.skip?.has(b) || !sameLand(u, b)) continue;
     const d = Math.hypot(b.x + 1 - pos.x, b.y + 1 - pos.y);
     if (d < bestD) { bestD = d; best = b; }
   }
@@ -385,6 +386,9 @@ function updateGather(u, dt) {
   // Entregando
   if (u.phase === 'drop') {
     let b = u.dropOff;
+    // Ponto de entrega encostado na Fazenda: entrega por cima da cerca, sem sair dela
+    const over = isFarm(u.target) && farmAt(Math.floor(u.x), Math.floor(u.y)) === u.target && G.buildings.find(d => d.team === u.team && d.progress >= 1 && !d.dead && BUILDINGS[d.type].drop && touches(d, u.target));
+    if (over) { if (u.carry) deliver(u); u.carry = 0; u.phase = 'go'; u.dropOff = null; return; }
     if (!b || b.dead) {
       b = u.dropOff = nearestDropOff(u);
       u.path = null;
