@@ -35,6 +35,7 @@ Regra: nada marcado como "não" muda de aparência sem aprovação do Gabriel. S
 
 | Peça | Pode modificar? | Registro |
 |---|---|---|
+| Deuses egípcios e Falcão de Hórus (arena de teste) | sim | Na arena desde a v0.146.0; sem registro em aprovacoes.md |
 | Tiros antigos | não, sem aprovação | Guardados como desenho antigo |
 | Carro antigo do aldeão e Barco de pesca com pesquisas | não, sem aprovação | Sem aprovação registrada |
 | Desenhos antigos de construções (blocos, cúpula, duas cabanas) | não, sem aprovação | Publicados e guardados por sua regra de 22/12; não são o padrão atual |

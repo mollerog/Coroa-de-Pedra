@@ -657,6 +657,7 @@
   }
  ],
  "familias": [
+  {"nome": "Deuses egípcios e Falcão de Hórus (arena de teste)", "status": "candidata", "modificar": true, "evidencia": "Na arena desde a v0.146.0; sem registro em aprovacoes.md", "pecas": ["^egito/eg_(falcon|god_[a-z]+)/"], "arquivos": ["js/render/egypt-gods.js"]},
   {
    "nome": "Tiros antigos",
    "status": "candidata",
