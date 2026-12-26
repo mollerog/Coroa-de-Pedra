@@ -186,7 +186,7 @@ if (process.argv.includes('--lista')) {
       }
     }
     if (novas.length) console.log(`\nDIFERENÇAS NOVAS, sem aprovação nem registro de espera: ${novas.length}`);
-    for (const m of novas.slice(0, 20)) console.log('  ', m.o, m.id, '·', familiaDe(m.id)?.status || 'sem família');
+    for (const m of novas.slice(0, 20)) console.log('  ', m.o, m.id, '·', familiaDe(m.id)?.status || 'sem família', '· antes', A.res.get(m.id)?.hash, '· agora', m.hash);
     console.log('relatório em ' + path.relative(RAIZ, saida));
     codigo = tecnicos.length || B.erros.length ? 2 : novas.length || semFamilia.length ? 1 : 0;
     if (codigo === 1) console.log('\nDiferença de aparência só vale com aprovação do Gabriel. A trava não julga se ficou bonito: isso é avaliação humana.');
