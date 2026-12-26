@@ -2,6 +2,8 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
+import { bench } from './estresse.js';
+import { meter, showMeter } from './medidor.js';
 import { arena, GODS, SUBS, COMMONS, NOVAS, baseUnits, egyptUnits } from './egito.js';
 import { lookOfVillage, villageName, troopOf, troopsOf, allyProblem, ally, trainInVillage, trainProblem, cancelTrain } from './aldeias.js';
 import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT } from './config.js';
@@ -160,7 +162,7 @@ function currentActions() {
   if (G.shelterPick) return [
     { id: 'hint', icon: 'bell', label: isTouch() ? 'Toque no abrigo' : 'Clique no abrigo', sub: 'Base, Posto, Cidadela, Torre ou Balista', inert: true },
     { id: 'cancelshelter', icon: 'cancel', label: 'Cancelar', sub: 'abrigar' }];
-  if (G.egypt && (app.frozen || !G.selection.length)) return arenaActions();
+  if (G.egypt && !G.egypt.bench && (app.frozen || !G.selection.length)) return arenaActions();
   return mainActions();
 }
 
@@ -1105,7 +1107,9 @@ export function updateUI() {
   $('app').classList.toggle('spect', !!G.spectate);
   $('app').classList.toggle('showcase', !!G.showcase);
   $('app').classList.toggle('egito', !!G.egypt);
-  if (G.egypt) egyptBar();
+  if (G.egypt && !G.egypt.bench) egyptBar();
+  if (G.egypt?.bench) benchBar();
+  $('app').classList.toggle('estresse', !!G.egypt?.bench);
   $('app').classList.toggle('fundos', !!G.showcaseFundo);
   if (!G.showcase) usualLook();
   if (G.spectate) spectBar();
@@ -1694,6 +1698,20 @@ function egyptBar() {
   const go = () => { arena.side = $('egSide').value; arena.foes = $('egFoes').value; app.paused = false; onStart('egito'); };
   $('egSide').onchange = $('egFoes').onchange = $('egRestart').onclick = go;
 }
+// Debug desempenho: quantas unidades e recomeçar a medição
+function benchBar() {
+  if ($('benchBar')) return;
+  const el = document.createElement('div');
+  el.id = 'benchBar';
+  el.innerHTML = `<label>Unidades <select id="benchSize"><option value="48">140 (mapa pequeno)</option><option value="96">240 (mapa médio)</option><option value="192">400 (mapa grande)</option></select></label>
+    <button id="benchRestart">Recomeçar o teste</button>`;
+  $('app').appendChild(el);
+  $('benchSize').value = bench.size;
+  $('benchSize').onchange = $('benchRestart').onclick = () => { bench.size = Number($('benchSize').value); app.paused = false; onStart('desempenho'); };
+}
+const meterHtml = () => `<label class="opts"><input type="checkbox" id="optMeter" ${meter.on ? 'checked' : ''}><span>Medidor de desempenho na tela</span></label>`;
+const wireMeter = () => { const c = $('optMeter'); if (c) c.onchange = () => showMeter(c.checked); };
+
 export function showPauseMenu() {
   if (!app.running) return;
   app.paused = true;
@@ -1701,13 +1719,19 @@ export function showPauseMenu() {
   <p class="dim">Troque a era na barra de cima. Nada aqui é salvo.</p>
   <button class="main wide" id="resume">Continuar</button>
   <button class="wide" id="toTitle">Menu inicial</button>`);
+  if (G.egypt?.bench) return showOverlay(`<h2>Pausado · Debug desempenho</h2>
+  <p class="dim">A pausa não conta no teste. Nada aqui é salvo.</p>
+  <button class="main wide" id="resume">Continuar</button>
+  <button class="wide" id="toTitle">Menu inicial</button>`);
   if (G.egypt) {
     showOverlay(`<h2>Pausado · Debug expansão</h2>
   <p class="dim">Teste da expansão egípcia. Nada aqui é salvo.</p>
   <button class="main wide" id="resume">Continuar</button>
   <button class="wide" id="egAgain">Recomeçar a arena</button>
+  ${meterHtml()}
   <button class="wide" id="toTitle">Menu inicial</button>`);
     $('egAgain').onclick = () => { app.paused = false; onStart('egito'); };
+    wireMeter();
     return;
   }
   if (G.tutorial) return showOverlay(`<h2>Pausado · Tutorial</h2>
@@ -1724,6 +1748,7 @@ export function showPauseMenu() {
   <button class="main wide" id="resume">Continuar</button>
   ${speedHtml()}
   ${spectFogHtml()}
+  ${meterHtml()}
   ${soundHtml()}
   <button class="wide" id="restart">Recomeçar <small>(mesmas escolhas, mapa novo)</small></button>
   <button class="wide" id="toTitle">Menu inicial</button>`);
@@ -1733,7 +1758,7 @@ export function showPauseMenu() {
   ${mapCodeHtml()}
   <button class="main wide" id="resume">Continuar</button>
   ${speedHtml()}
-  ${G.ai.level === 'master' ? faunaDebugHtml() : ''}
+  ${G.ai.level === 'master' ? faunaDebugHtml() + meterHtml() : ''}
   ${soundHtml()}
   ${hintsHtml()}
   <p class="dim"><small>A partida é salva sozinha neste aparelho (a cada 20 s e ao sair).</small></p>
@@ -1768,6 +1793,7 @@ const LEVEL_INFO = {
   master: 'o inimigo joga como no Difícil, e você escolhe quais trapaças valem nesta partida',
   spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
   showcase: 'construções, unidades, animais e navios em cada era e em cada pose; só para olhar',
+  desempenho: 'mede se o jogo está rápido no seu aparelho: batalha grande e repetível, com os números na tela',
   egito: 'teste da expansão egípcia: chefes, subchefes e tropas; você escolhe o confronto',
 };
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
@@ -1789,10 +1815,10 @@ const spectInfo = () => [0, 1].map(t => { const a = aiOf(t), l = CHEATS.filter((
 // cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
 let levelPicked = false;
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
-const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt); };
+const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt || d.bench); };
 const levelCard = (id, d, i) => {
   const sel = id === lastLevel;
-  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate || DIFFICULTY[id].showcase || DIFFICULTY[id].egypt ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate || DIFFICULTY[id].showcase || DIFFICULTY[id].egypt || DIFFICULTY[id].bench ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
   const tag = sel ? `<em class="lvtag">${levelPicked ? 'Última escolha' : 'Recomendado'}</em>` : '';
   return `<button class="levelcard${sel ? ' sel' : ''}" data-level="${id}" aria-label="${d.name}: ${LEVEL_INFO[id]}">
     <span class="lvpips" aria-hidden="true">${pips}</span>

@@ -630,3 +630,14 @@ label.opts span { flex: 1; }
 
 /* Debug expansão (js/egito.js): sem economia na arena, só o exército */
 #app.egito:not(.titlemode) .res, #app.egito:not(.titlemode) :is(#btnIdle, #btnHome, #btnBell, #btnPop) { display: none !important; }
+
+/* Medidor de desempenho e cena de estresse (js/medidor.js, js/estresse.js) */
+#medidor { position: absolute; left: 4px; top: 100px; z-index: 6; margin: 0; padding: 4px 6px; border-radius: 4px; background: rgba(0,0,0,.72); color: #fff; font: 11px/1.35 monospace; white-space: pre-wrap; max-width: calc(100% - 8px); pointer-events: none; }
+#medidor.done { pointer-events: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, 96%); max-height: 92%; overflow: auto; font-size: 12px; user-select: text; }
+#medidor.done button { display: block; margin-top: 8px; }
+#app.titlemode #medidor { display: none; }
+#benchBar { display: none; position: absolute; top: 46px; left: 50%; transform: translateX(-50%); z-index: 5; gap: 8px; align-items: center; white-space: nowrap; }
+#benchBar select { font: inherit; }
+#benchBar button { min-height: 0; padding: 3px 8px; font-size: 13px; }
+#app.estresse:not(.titlemode) #benchBar { display: flex; }
+@media (max-width: 700px) { #benchBar { top: 100px; font-size: 12px; gap: 4px; } #medidor { top: 134px; } }

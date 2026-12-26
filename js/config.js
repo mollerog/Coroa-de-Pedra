@@ -139,6 +139,8 @@ for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boat
 DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug vitrine', showcase: true };
 // Debug expansão: arena de teste da expansão egípcia, sem IA e sem save (js/egito.js)
 DIFFICULTY.egito = { ...DIFFICULTY.normal, name: 'Debug expansão', egypt: true };
+// Debug desempenho: cena de estresse com medidor, sem IA e sem save (js/estresse.js)
+DIFFICULTY.desempenho = { ...DIFFICULTY.normal, name: 'Debug desempenho', bench: true };
 // Debug IAs: dificuldades que cada lado pode ter
 export const SPECT_LEVELS = ['easy', 'normal', 'hard'];
 // Debug IAs: jeito de jogar de cada lado, por cima da dificuldade.

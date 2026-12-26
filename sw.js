@@ -92,6 +92,8 @@ const ARQUIVOS = [
   'js/selection.js',
   'js/showcase.js',
   'js/egito.js',
+  'js/estresse.js',
+  'js/medidor.js',
   'js/poderes.js',
   'js/render/egypt-art.js', 'js/render/egypt-gods.js', 'js/render/egypt-troops-a.js', 'js/render/egypt-troops-b.js', 'js/render/egypt-buildings.js',
   'js/state.js',

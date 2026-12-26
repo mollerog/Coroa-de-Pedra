@@ -68,7 +68,7 @@ export function dropUnit(x, y) {
   if (arena.team) G.egypt.won = false;
 }
 
-function register() {
+export function registerEgypt() {
   for (const [t, d] of Object.entries(EGYPT_UNITS)) {
     if (UNITS[t]) continue;
     SIGHT[t] = d.rng >= 6 ? 9 : d.big || d.rng >= 4 ? 8 : 6.5;
@@ -80,7 +80,7 @@ function register() {
 export function montarArena() {
   setMapSize(48);
   generateMap(7, 'egito');
-  register();
+  registerEgypt();
   const C = MAP_SIZE >> 1;
   G.tile = G.tile.slice().fill(2);   // array novo: o cache de terra firme (pathfinding) se refaz
   G.blocked.fill(0); G.objectAt.fill(null);

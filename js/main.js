@@ -33,6 +33,8 @@ import { buildSkin } from './render/skin.js';
 import { setupTitleScene, updateTitle } from './title.js';
 import { montarVitrine, tickVitrine } from './showcase.js';
 import { montarArena, tickArena } from './egito.js';
+import { montarEstresse, tickBench, leaveBench } from './estresse.js';
+import { meter, showMeter, sample } from './medidor.js';
 import { updateStats } from './stats.js';
 import { initHints, tickHints, resetHints } from './dicas.js';
 import { initTooltips } from './tooltip.js';
@@ -62,8 +64,10 @@ function newMap(level, spect) {
 }
 
 function startGame(level) {
+  leaveBench(); if (meter.report !== null || level !== 'desempenho') showMeter(false);
   if (level === 'continue') return continueGame();
   if (level === 'showcase') { resetToasts(); montarVitrine(1); return; }   // Debug vitrine: não toca no save
+  if (level === 'desempenho') { resetToasts(); montarEstresse(); return; }   // Debug desempenho: não toca no save
   if (level === 'egito') { resetToasts(); montarArena(); return; }   // Debug expansão: não toca no save
   // Debug IAs: o Vermelho é o G.ai de sempre; o Azul (time 0) ganha um estado
   // de IA próprio que usa os recursos do time 0 (G.res). Não salva nem apaga o save.
@@ -144,7 +148,7 @@ function updateGame(dt) {
   updateStats();
   if (G.showcase) tickVitrine(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
-  if (G.egypt) tickArena(dt); else if (G.tutorial) updateTutorial(dt); else updateAI(dt);
+  if (G.egypt?.bench) tickBench(dt); else if (G.egypt) tickArena(dt); else if (G.tutorial) updateTutorial(dt); else updateAI(dt);
 }
 
 function resize() {
@@ -160,6 +164,9 @@ function resize() {
 const frozenBadge = document.getElementById('frozen');
 let lastTime = performance.now(), uiTimer = 0, minimapTimer = 0, saveTimer = 20;
 function loop(now) {
+  const gap = now - lastTime;
+  let logic = 0, ui = 0, running = false;
+  const clock = () => meter.on ? performance.now() : 0;
   const dt = Math.min(0.05, (now - lastTime) / 1000);   // limita para não "pular" se a aba travar
   lastTime = now;
   if (G && G.title) updateTitle(dt);   // tela de início: só a cena de fundo
@@ -168,17 +175,23 @@ function loop(now) {
     if (app.running && !app.paused && !app.frozen) {
       // Velocidade 1,5x/2x: mais passos pequenos (não um passo grande)
       const steps = Math.ceil(app.speed), step = dt * app.speed / steps;
+      const t0 = clock();
       for (let i = 0; i < steps && app.running; i++) updateGame(step);
+      logic = clock() - t0; running = true;
       tickHints(dt);   // mini tutoriais (tempo real, não acelera com a velocidade do jogo)
       if ((saveTimer -= dt) <= 0) { saveTimer = 20; saveGame(); }
     }
+    const t1 = clock();
     if (app.running && !app.paused && (uiTimer -= dt) <= 0) { uiTimer = 0.2; updateUI(); }
     if ((minimapTimer -= dt) <= 0) { minimapTimer = 0.25; drawMinimap(); }
+    ui = clock() - t1;
   }
   frozenBadge.hidden = !(app.frozen && app.running && !app.paused && !G.over && !G.title);
   tickToasts();
   tickTutorialUI();
+  const t2 = clock();
   render();
+  if (running) sample(gap, logic, clock() - t2, ui);
   requestAnimationFrame(loop);
 }
 
@@ -194,6 +207,7 @@ resize();
 setupInput();
 // Volta para a tela de início (monta a cena de fundo de novo)
 function toTitle() {
+  leaveBench(); showMeter(false);
   app.running = false; app.paused = false; app.frozen = false;
   setupTitleScene();
   showIntro();

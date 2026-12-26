@@ -528,6 +528,7 @@ function stillArt(A, x, y, f, team, step = null, hit = null) {
 }
 const TEAM = ['#2f6fd6', '#c23b32'];
 const frames = new Map(), last = new WeakMap();
+let frameClears = 0;   // quantas vezes o cache encheu e foi apagado inteiro (medidor)
 
 // pose da unidade agora: andando (8 quadros), armando o golpe, batendo ou parada
 function poseOf(u, cd) {
@@ -572,7 +573,7 @@ function frame(type, team, face, p, z) {
   const s = Math.max(0.5, Math.round(z * view.dpr * 4) / 4), key = [type, team, face, p.mode, s].join('|');
   let f = frames.get(key);
   if (f) return f;
-  if (frames.size > 900) frames.clear();
+  if (frames.size > 900) { frames.clear(); frameClears++; }
   const A = ART[type], hit = A.still ? HITS[type]?.[p.m] ?? null : null;
   const [w0, t0, bottom] = A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box, hw = hit ? w0 * 1.9 : w0, top = hit ? t0 + 30 : t0, k = A.s * s;   // a arma esticada passa da caixa parada
   const cv = document.createElement('canvas');
@@ -609,6 +610,11 @@ function auraFrame(type, phase, z) {
   auras.set(key, f);
   return f;
 }
+
+// para o medidor de desempenho e a cena de estresse
+const pxOf = m => { let n = 0; for (const f of m.values()) n += f.cv.width * f.cv.height; return n; };
+export const egyptCacheStats = () => ({ frames: frames.size, px: pxOf(frames), clears: frameClears, auras: auras.size, auraPx: pxOf(auras) });
+export function clearEgyptCache() { frames.clear(); auras.clear(); }
 
 export function drawEgypt(u, sx, sy) {
   const z = cam.zoom, c = dr.ctx, face = u.face < 0 ? -1 : 1, A = ART[u.type], p = poseOf(u);
