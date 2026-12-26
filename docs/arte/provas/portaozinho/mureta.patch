@@ -1,0 +1,542 @@
+diff --git a/index.html b/index.html
+index 5f40499..0d8d506 100644
+--- a/index.html
++++ b/index.html
+@@ -63,6 +63,7 @@
+ <link rel="modulepreload" href="js/movement.js">
+ <link rel="modulepreload" href="js/passagem.js">
+ <link rel="modulepreload" href="js/pathfinding.js">
++<link rel="modulepreload" href="js/porta.js">
+ <link rel="modulepreload" href="js/render/build-kit.js">
+ <link rel="modulepreload" href="js/render/bridge-art.js">
+ <link rel="modulepreload" href="js/render/cliff-art.js">
+diff --git a/js/buildings.js b/js/buildings.js
+index 9e44483..c609d3a 100644
+--- a/js/buildings.js
++++ b/js/buildings.js
+@@ -418,7 +418,7 @@ function unitProblem(type, x, y, team) {
+     if (u.team !== team) return 'tem unidade inimiga no lugar';
+     ally = true;
+   }
+-  if (ally && !DEF[type].walkable && !exitTiles(x, y, s, team).length) return 'suas unidades não têm para onde sair';
++  if (ally && (!DEF[type].walkable || type === 'farm') && !exitTiles(x, y, s, team).length) return 'suas unidades não têm para onde sair';
+   return '';
+ }
+ 
+@@ -698,7 +698,7 @@ export function createFoundation(type, x, y, team) {
+   // Tira de dentro quem estiver em cima da fundação (fazenda não precisa).
+   // As casas de saída são calculadas antes de o lote virar obstáculo.
+   // Bicho também sai: antes ficava desenhado em cima da obra, sem conseguir andar
+-  const inside = DEF[type].walkable ? [] : [...G.units, ...(G.fauna || []), ...(G.guards || [])].filter(u => u.x >= x && u.x < x + s && u.y >= y && u.y < y + s);
++  const inside = DEF[type].walkable && type !== 'farm' ? [] : [...G.units, ...(G.fauna || []), ...(G.guards || [])].filter(u => u.x >= x && u.x < x + s && u.y >= y && u.y < y + s);
+   let exits = inside.length ? exitTiles(x, y, s, team) : [];
+   const b = addBuilding(type, x, y, team, 0);
+   if (exits.length && aiTeam(team)) exits = withExit(exits);
+diff --git a/js/combat.js b/js/combat.js
+index dff98ea..6d7b10a 100644
+--- a/js/combat.js
++++ b/js/combat.js
+@@ -418,7 +418,7 @@ function wallInTheWay(u, goal) {
+   if (!path) return null;
+   for (const [x, y] of path) {
+     const o = G.objectAt[tileIndex(x, y)];
+-    if (o && o.kind === 'b' && (o.wall || o.gate) && o.team !== u.team && !o.dead) return o;
++    if (o && o.kind === 'b' && (o.wall || o.gate || o.type === 'farm') && o.team !== u.team && !o.dead) return o;
+   }
+   return null;
+ }
+diff --git a/js/entities.js b/js/entities.js
+index 68fd807..09365e3 100644
+--- a/js/entities.js
++++ b/js/entities.js
+@@ -23,7 +23,7 @@ function markTiles(e, value) {
+   for (let y = e.y; y < e.y + e.size; y++)
+     for (let x = e.x; x < e.x + e.size; x++) {
+       const i = tileIndex(x, y);
+-      G.blocked[i] = value && !e.walkable ? 1 : (G.tile[i] === 1 || isWall(G.rel[i]) ? 1 : 0); // água e paredão continuam bloqueados
++      G.blocked[i] = value && (!e.walkable || e.type === 'farm') ? 1 : (G.tile[i] === 1 || isWall(G.rel[i]) ? 1 : 0); // água e paredão continuam bloqueados
+       G.objectAt[i] = value;
+     }
+ }
+@@ -107,7 +107,7 @@ export function kill(e) {
+     if (e.relics) chapelFell(e);
+     if (e.shelter) release(e);   // abrigados saem vivos
+     if (e.pen) releasePen(e);   // Cercado: solta os domesticados
+-    if (!e.walkable && !over) (G.freed ||= []).push({ x: e.x, y: e.y, size: e.size });   // bloqueio caiu: refaz caminhos afetados (repathFreed)
++    if ((!e.walkable || e.type === 'farm') && !over) (G.freed ||= []).push({ x: e.x, y: e.y, size: e.size });   // bloqueio caiu: refaz caminhos afetados (repathFreed)
+     else if (DEF[e.type].onTree) { for (const r of G.resources) if (r.sawId === e.id) delete r.sawId; }
+     else { const r = G.resources.find(o => o.id === e.oreId); if (r) delete r.mineId; }
+     // pronto: vira ruína por 10 s (só desenho, ver drawRuin); obra: só a poeira
+diff --git a/js/movement.js b/js/movement.js
+index 6a59d94..327519d 100644
+--- a/js/movement.js
++++ b/js/movement.js
+@@ -27,9 +27,9 @@ export function faceTarget(u, tx, ty) { faceTowards(u, tx - u.x, ty - u.y); }
+ // Anda pelo caminho u.path. Devolve true quando terminou.
+ export function followPath(u, dt) {
+   if (!u.path || !u.path.length) return true;
+-  const [nx, ny] = u.path[0];
++  const [nx, ny, door] = u.path[0];
+   // Alguém construiu na frente? Cancela para recalcular.
+-  if (isBlocked(nx, ny, u.team) && !(Math.floor(u.x) === nx && Math.floor(u.y) === ny)) { u.path = null; return true; }
++  if (!door && isBlocked(nx, ny, u.team) && !(Math.floor(u.x) === nx && Math.floor(u.y) === ny)) { u.path = null; return true; }
+ 
+   let step = speedOf(u) * dt;
+   while (step > 0 && u.path.length) {
+diff --git a/js/pathfinding.js b/js/pathfinding.js
+index 3a6efb2..fc481b3 100644
+--- a/js/pathfinding.js
++++ b/js/pathfinding.js
+@@ -14,6 +14,7 @@
+ import { dangerMap } from './reliquias.js';
+ import { MAP_SIZE } from './config.js';
+ import { G, tileIndex, inBounds, canWalk } from './state.js';
++import { farmAt, cluster, bestGate, insidePath } from './porta.js';
+ 
+ // Limite de casas visitadas por busca (6000 no 48 e no 96, ~12300 no 192).
+ // Ao bater no limite, um teste rápido (reachable) diz se o objetivo é
+@@ -33,7 +34,7 @@ const maxNodes = () => Math.max(6000, MAP_SIZE * 64);
+ const thin = i => { const o = G.objectAt[i]; return !!o && o.kind === 'r' && o.type !== 'fish'; };
+ const sideOk = (i, team) => canWalk(i, team) || thin(i);
+ // Peça de muralha/portão de outro time (pode ser quebrada)
+-const breakable = (i, team) => { const o = G.objectAt[i]; return !!o && o.kind === 'b' && (o.wall || o.gate) && o.team !== team; };
++const breakable = (i, team) => { const o = G.objectAt[i]; return !!o && o.kind === 'b' && (o.wall || o.gate || o.type === 'farm') && o.team !== team; };
+ 
+ // Terra firme: casas ligadas a pé sem atravessar água (ponte liga). Duas ilhas = dois números; água = -1.
+ // Sai do chão, sem olhar prédio nem recurso, e é refeito só quando o mapa muda.
+@@ -59,9 +60,38 @@ const landOf = e => e.size ? landAt(e.x + e.size / 2, e.y + e.size / 2) : landAt
+ // Dá para ir de um ao outro sem barco? (na dúvida, com um deles na água, sim: quem chama decide)
+ export const sameLand = (a, b) => { const p = landOf(a), q = landOf(b); return p < 0 || q < 0 || p === q; };
+ 
++// Saindo de dentro de uma Fazenda, ou indo para dentro, o caminho passa pela porteira (porta.js).
++// Os pontos com [2] = 1 ficam dentro da cerca ou na porteira: followPath não os trata como bloqueio.
+ export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1, breach = false, calm = false) {
+   sx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sx)));
+   sy = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sy)));
++  const from = farmAt(sx, sy), into = farmGoal(goal);
++  if (!from && !into) return walk(sx, sy, goal, exact, nearest, team, breach, calm);
++  const to = into && (into === goal ? [goal.x, goal.y] : [Math.floor(goal.x), Math.floor(goal.y)]);
++  if (from && into && cluster(from).includes(into)) return insidePath([sx, sy], to) || [[sx, sy]];
++  let head = [], x = sx, y = sy;
++  const exit = from && bestGate(from, to || [goal.x, goal.y], [sx, sy]);
++  if (exit) {
++    head = [...insidePath([sx, sy], exit.in), exit.point, [...exit.out, 1]];
++    [x, y] = exit.out;
++  }
++  if (!into) { const rest = walk(x, y, goal, exact, nearest, team, breach, calm); return rest && head.concat(rest); }
++  const door = bestGate(into, [x, y], to);
++  if (!door) return null;
++  const mid = walk(x, y, { x: door.out[0], y: door.out[1] }, true, nearest, team, breach, calm);
++  return mid && head.concat(mid, [door.point, [...door.in, 1]], insidePath(door.in, to));
++}
++// O objetivo está dentro de uma cerca? Devolve a Fazenda. Fazenda sem chão livre em volta
++// (no meio de outras) também: obra, conserto e ataque entram nela.
++function farmGoal(goal) {
++  if ((goal.size || 1) === 1) return farmAt(Math.floor(goal.x), Math.floor(goal.y));
++  if (goal.type !== 'farm') return null;
++  for (let y = goal.y - 1; y <= goal.y + goal.size; y++) for (let x = goal.x - 1; x <= goal.x + goal.size; x++)
++    if (inBounds(x, y) && canWalk(tileIndex(x, y))) return null;
++  return goal;
++}
++
++function walk(sx, sy, goal, exact, nearest, team, breach, calm) {
+   const size = goal.size || 1;
+   const gx = goal.x + size / 2 - 0.5, gy = goal.y + size / 2 - 0.5;
+ 
+diff --git a/js/porta.js b/js/porta.js
+new file mode 100644
+index 0000000..c36bce2
+--- /dev/null
++++ b/js/porta.js
+@@ -0,0 +1,72 @@
++// =====================================================================
++// PORTEIRA DA FAZENDA
++// A cerca bloqueia: a Fazenda ocupa o chão como um prédio e só se entra
++// ou sai dela pela porteira. Fazendas encostadas são uma roça só (por
++// dentro não há cerca). O caminho (pathfinding.js) e o desenho usam as
++// mesmas porteiras.
++// =====================================================================
++import { G, tileIndex, inBounds, canWalk } from './state.js';
++
++export const farmAt = (x, y) => { const o = inBounds(x, y) && G.objectAt[tileIndex(x, y)]; return o && o.kind === 'b' && o.type === 'farm' ? o : null; };
++
++// Por lado: casas de fora, casas de dentro (na mesma ordem) e o meio da porteira
++const SIDES = {
++  F: { out: [[0, 2], [1, 2]], in: [[0, 1], [1, 1]], at: [1, 2] },
++  R: { out: [[2, 0], [2, 1]], in: [[1, 0], [1, 1]], at: [2, 1] },
++  L: { out: [[-1, 0], [-1, 1]], in: [[0, 0], [0, 1]], at: [0, 1] },
++  B: { out: [[0, -1], [1, -1]], in: [[0, 0], [1, 0]], at: [1, 0] },
++};
++const outside = (f, s) => SIDES[s].out.every(([i, j]) => !farmAt(f.x + i, f.y + j));
++const usable = (f, s) => outside(f, s) && SIDES[s].out.some(([i, j]) => inBounds(f.x + i, f.y + j) && canWalk(tileIndex(f.x + i, f.y + j)));
++
++// Todas as fazendas encostadas em f (ela junto)
++export function cluster(f) {
++  const out = [f], seen = new Set(out);
++  for (let k = 0; k < out.length; k++) {
++    const a = out[k];
++    for (const s of Object.values(SIDES)) for (const [i, j] of s.out) {
++      const o = farmAt(a.x + i, a.y + j);
++      if (o && !seen.has(o)) { seen.add(o); out.push(o); }
++    }
++  }
++  return out;
++}
++
++// Lado da porteira desta Fazenda ('F' = frente) ou null. A da frente é a preferida; tapada, muda de lado.
++export function gateSide(f) {
++  if (usable(f, 'F')) return 'F';
++  if (!outside(f, 'F') && cluster(f).some(o => usable(o, 'F'))) return null;   // entra pela vizinha da frente
++  return ['R', 'L', 'B'].find(s => usable(f, s)) || null;
++}
++
++// A porteira da roça de f que dá o trajeto mais curto entre a casa `from` (fora) e a casa `to` (dentro)
++export function bestGate(f, from, to) {
++  let best = null, bestD = 1e9;
++  for (const o of cluster(f)) {
++    const s = gateSide(o);
++    if (!s) continue;
++    SIDES[s].out.forEach(([i, j], k) => {
++      const x = o.x + i, y = o.y + j;
++      if (!inBounds(x, y) || !canWalk(tileIndex(x, y))) return;
++      const [a, b] = SIDES[s].in[k], inX = o.x + a, inY = o.y + b;
++      const d = Math.hypot(x - from[0], y - from[1]) + Math.hypot(inX - to[0], inY - to[1]);
++      if (d < bestD) { bestD = d; best = { out: [x, y], in: [inX, inY], point: [o.x + SIDES[s].at[0] - 0.5, o.y + SIDES[s].at[1] - 0.5, 1] }; }
++    });
++  }
++  return best;
++}
++
++// Caminho por dentro da roça, casa a casa sem diagonal (não sai pela quina da cerca). Sem a casa de partida.
++export function insidePath(from, to) {
++  const key = (x, y) => y * 4096 + x, prev = new Map([[key(...from), null]]), q = [from];
++  for (let k = 0; k < q.length; k++) {
++    const [x, y] = q[k];
++    if (x === to[0] && y === to[1]) {
++      const path = [];
++      for (let p = q[k]; prev.get(key(...p)); p = prev.get(key(...p))) path.push([p[0], p[1], 1]);
++      return path.reverse();
++    }
++    for (const [i, j] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (!prev.has(key(i, j)) && farmAt(i, j)) { prev.set(key(i, j), q[k]); q.push([i, j]); }
++  }
++  return null;
++}
+diff --git a/js/render/buildings.js b/js/render/buildings.js
+index 0cb5863..085a5c5 100644
+--- a/js/render/buildings.js
++++ b/js/render/buildings.js
+@@ -2,6 +2,7 @@
+ // DESENHO DAS CONSTRUÇÕES
+ // Cada construção é montada com caixas (box) e telhados (pyramid).
+ // =====================================================================
++import { farmAt, gateSide } from '../porta.js';
+ import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD, MASONRY, TILE_W, TILE_H } from '../config.js';
+ import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, cam, tileIndex, inBounds, cityOn } from '../state.js';
+ import { worldToScreen, mirror } from '../camera.js';
+@@ -133,9 +134,11 @@ function farmsAround(b) {
+   }
+   return s;
+ }
++// Lado da porteira (porta.js). Obra, prévia e amostra ficam com a da frente
++const doorOf = b => b.progress >= 1 && farmAt(b.x, b.y) === b ? gateSide(b) : 'F';
+ function farmState(b) {
+   const plow = cityOn(b.team, 'plow'), rot = cityOn(b.team, 'rotation'), full = BUILDINGS.farm.food + (plow ? PLOW_FOOD : 0) + (rot ? PLOW_FOOD : 0);
+-  return { near4: farmsAround(b), plow, rot, grow: Math.min(6, Math.ceil((b.progress < 1 ? b.progress : b.amount / full) * 6)) };
++  return { door: doorOf(b), near4: farmsAround(b), plow, rot, grow: Math.min(6, Math.ceil((b.progress < 1 ? b.progress : b.amount / full) * 6)) };
+ }
+ // Muralha e portão: as peças iguais dividem a mesma imagem (linhas longas têm centenas); subindo
+ // para pedra, a imagem muda em 12 degraus. Obra e peça ferida (rachadura própria) ficam à parte.
+@@ -153,7 +156,7 @@ function drawWallCached(b) {
+   drawCached(damageLevel(b) ? b : sig, sig, worldToScreen(b.x, b.y), [40, 98, 40, 42], paint);
+ }
+ function drawFarmCached(b) {
+-  const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3, b.model || 0, f.near4].join('|');
++  const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3, b.model || 0, f.near4, f.door].join('|');
+   drawCached(sig, sig, worldToScreen(b.x, b.y), [70, 14, 70, 72], () => drawBuilding(b));
+ }
+ 
+diff --git a/js/render/homes-art.js b/js/render/homes-art.js
+index 99a37db..eef4b98 100644
+--- a/js/render/homes-art.js
++++ b/js/render/homes-art.js
+@@ -468,13 +468,13 @@ function tent({ b, team, dark, clock }) {
+ // ================================================================ FAZENDA
+ // Fica em cache por degraus de crescimento (`grow` 0 a 6); só algumas espigas e a
+ // bandeirinha balançam, por cima. Muitas fazendas iguais dividem a mesma imagem.
+-export function drawFarmArt(b, era, { grow, plow, rot, near4 }) {
+-  const team = TEAM_COLORS[b.team], dark = TEAM_COLORS_DARK[b.team], done = b.progress >= 1, sway = [], J = (i, j) => near4[(j + 1) * 4 + i + 1] === '1', joined = near4.includes('1'), lines = edges(J, era < 4 ? 0.93 : 0.92), open = !J(0, 2) && !J(1, 2);
++export function drawFarmArt(b, era, { grow, plow, rot, near4, door }) {
++  const team = TEAM_COLORS[b.team], dark = TEAM_COLORS_DARK[b.team], done = b.progress >= 1, sway = [], J = (i, j) => near4[(j + 1) * 4 + i + 1] === '1', joined = near4.includes('1'), lines = edges(J, era < 4 ? 0.93 : 0.92);
+   scene(b, () => {
+     if (era < 4) soil(1.04, { c: '#6f4e30', k: 0.95, sq: 0.2, wob: 0.012, bits: 0 }); else pad(0.95, plow ? '#6a4629' : '#7b5534', 0.12);
+     if (joined) path(J);
+     pad(0.9, plow ? '#7a5230' : '#8a623c', 0.1);
+-    fence(era, false, lines, joined);
++    fence(era, false, lines, joined, door);
+     const N = 6, g = grow / 6;
+     for (let r = 0; r < N; r++) {
+       const y = -0.7 + r * 0.28, line = (d, h) => Array.from({ length: 9 }, (_, i) => { const x = lerp(-0.8, 0.8, i / 8); return P(x, y + d + Math.sin(i * 1.3 + r) * 0.008, h); });
+@@ -484,11 +484,12 @@ export function drawFarmArt(b, era, { grow, plow, rot, near4 }) {
+       if (rot && r % 2) for (let i = 0; i < 7; i++) cabbage(...P(-0.72 + i * 0.24, y, 1), 1.9 + g * 2, b.model === 1);
+       else if (b.model === 1) carrots(y, g); else if (b.model === 2) tomatoes(y, g, r); else wheat(y, g, r, sway);
+     }
+-    fence(era, true, lines, joined);
+-    if (done && open && era === 3 && !b.icon) standard(-0.2, 0.93, 34, { team, dark }, false, 8, 15);
+-    else if (done && open) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
+-      if (era < 4) lathe(-0.2, 0.93, [[0, 0.06], [11, 0.052]], LOGS, null, 1.5);
+-      const p = era < 4 ? P(-0.2, 0.93, 10) : P(-GAP, 0.92, 11); pennant(p, 11, 12, team, dark, era === 5, 0);
++    fence(era, true, lines, joined, door);
++    const post = door && (DOOR[door][0] === 'L' ? [-0.2, DOOR[door][1] * 0.93] : [DOOR[door][1] * 0.93, -0.2]);
++    if (done && door && era === 3 && !b.icon) standard(...post, 34, { team, dark }, false, 8, 15);
++    else if (done && door) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
++      if (era < 4) lathe(...post, [[0, 0.06], [11, 0.052]], LOGS, null, 1.5);
++      const p = era < 4 ? P(...post, 10) : doorAt(door, 0.92, -GAP, 11); pennant(p, 11, 12, team, dark, era === 5, 0);
+     }
+   });
+   if (sway.length && near) animated(breeze, sway, (b.x + b.y) * 0.7);
+@@ -561,8 +562,12 @@ function edges(J, C) {
+   }
+   return out;
+ }
+-// Abre o vão da entrada no lance da frente, se ele estiver inteiro livre
+-const split = (lines, gap) => lines.flatMap(l => l[0] === 'L' && l[1] > 0 && l[2] < -0.5 && l[3] > 0.5 ? [[l[0], l[1], l[2], -gap], [l[0], l[1], gap, l[3]]] : [l]);
++// Lado da porteira (porta.js): F frente, B fundo, R e L os outros dois → [eixo do lance, sinal da linha]
++const DOOR = { F: ['L', 1], B: ['L', -1], R: ['R', 1], L: ['R', -1] };
++// Abre o vão da porteira no lance daquele lado, se ele estiver inteiro livre
++const split = (lines, gap, door) => !door ? lines : lines.flatMap(l => l[0] === DOOR[door][0] && l[1] > 0 === DOOR[door][1] > 0 && l[2] < -0.5 && l[3] > 0.5 ? [[l[0], l[1], l[2], -gap], [l[0], l[1], gap, l[3]]] : [l]);
++// Ponto da porteira no lote
++const doorAt = (door, d, a = 0, h = 0) => DOOR[door][0] === 'L' ? P(a, DOOR[door][1] * d, h) : P(DOOR[door][1] * d, a, h);
+ // Trilha de terra batida nas beiradas encostadas em outra fazenda
+ function path(J) {
+   const c = '#a07a4e', q = (x0, y0, x1, y1) => { trace([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]); ctx.fillStyle = c; ctx.fill(); }, e = 1.02;
+@@ -574,9 +579,9 @@ function path(J) {
+   }
+ }
+ // Cerca: lados de trás antes da plantação, os da frente depois, com um vão de entrada
+-function fence(era, isFront, lines, joined) {
+-  if (era >= 4) { mureta(isFront, era === 5 ? HONEY : GRAY, era === 5, joined && lines); return; }
+-  const sides = split(lines.filter(l => l[1] > 0 === isFront), 0.2);
++function fence(era, isFront, lines, joined, door) {
++  if (era >= 4) { mureta(isFront, era === 5 ? HONEY : GRAY, era === 5, (joined || door !== 'F') && lines, door); return; }
++  const sides = split(lines.filter(l => l[1] > 0 === isFront), 0.2, door);
+   const at = (side, d, a, h) => side === 'L' ? P(a, d, h) : P(d, a, h);
+   for (const [side, d, a0, a1] of sides) {
+     const len = a1 - a0, n = Math.max(1, Math.round(len / (era === 3 ? 0.17 : 0.36))), Q = (t, h) => at(side, d, lerp(a0, a1, t), h);
+@@ -597,7 +602,7 @@ function fence(era, isFront, lines, joined) {
+ // `rim` = beirada arredondada, em sentido horário na tela; ângulo = para onde a parede olha.
+ const GAP = 0.23;   // meio vão da entrada
+ const rim = (A, r, sx, sy, a0, a1) => Array.from({ length: 7 }, (_, i) => { const a = lerp(a0, a1, i / 6) * Math.PI / 180; return [sx * (A - r) + Math.cos(a) * r, sy * (A - r) + Math.sin(a) * r]; });
+-function mureta(isFront, c, rich, lines) {
++function mureta(isFront, c, rich, lines, door) {
+   const h = 5.4, O = 0.985, I = 0.875, ro = 0.17, ri = 0.06, G = GAP;
+   // parede em pé ao longo de um caminho, pedras seguindo a curva
+   const wall = path => {
+@@ -630,7 +635,7 @@ function mureta(isFront, c, rich, lines) {
+     shape([...arc, Q(a1, -T, h), Q(a1, T, h)], tone(c, 1.2), () => pen(arc, 'rgba(40,24,20,.28)', 3), 1.3);
+   };
+   if (lines) {   // encostada em outra: pilar em cada ponta de lance
+-    const segs = split(lines.filter(l => l[1] > 0 === isFront), GAP), pt = (l, a) => l[0] === 'L' ? [a, l[1]] : [l[1], a];
++    const segs = split(lines.filter(l => l[1] > 0 === isFront), GAP, door), pt = (l, a) => l[0] === 'L' ? [a, l[1]] : [l[1], a];
+     // canto em V para quem olha (dividido com a vizinha): só a de trás desenha o pilar; repetir na outra cobriria o muro dela
+     const at = (l, a) => l[1] > 0 && Math.abs(l[2] - a) < 1e-6, near = C - 1, far = C - 2;
+     for (const l of segs) if (!at(l, far)) post(...pt(l, l[2]));
+diff --git a/js/save.js b/js/save.js
+index 17a6eb9..13e3ebf 100644
+--- a/js/save.js
++++ b/js/save.js
+@@ -95,7 +95,7 @@ export function loadGame() {
+     for (let y = e.y; y < e.y + e.size; y++) for (let x = e.x; x < e.x + e.size; x++) {
+       const i = tileIndex(x, y);
+       g.objectAt[i] = e;
+-      if (!e.walkable) g.blocked[i] = 1;
++      if (!e.walkable || e.type === 'farm') g.blocked[i] = 1;
+     }
+   }
+   if (g.relics) for (const c of g.relics.chests) markChest(c, g);
+diff --git a/js/units.js b/js/units.js
+index 3be885e..5b37240 100644
+--- a/js/units.js
++++ b/js/units.js
+@@ -9,6 +9,7 @@ import { shutIn } from './passagem.js';
+ import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, stoneSpeed, monBonus, relicBonus } from './state.js';
+ import { deliver } from './stats.js';
+ import { distanceTo, sameLand } from './pathfinding.js';
++import { farmAt } from './porta.js';
+ import { reach, updateMove, faceTarget } from './movement.js';
+ import { updateAttack, nearestThreat, lookForFight, isFighter, siegeTarget, stanceOf, engage, rangeOf, nearestBuilding } from './combat.js';
+ import { removeResource, kill } from './entities.js';
+@@ -287,7 +288,7 @@ function farResource(u, home, type) {
+ export function findFreeFarm(pos, u) {
+   let best = null, bestD = RESOURCE_SEARCH_RADIUS;
+   for (const b of G.buildings) {
+-    if (b.type !== 'farm' || b.team !== u.team || !farmIsFree(b, u) || !sameLand(u, b)) continue;
++    if (b.type !== 'farm' || b.team !== u.team || !farmIsFree(b, u) || u.skip?.has(b) || !sameLand(u, b)) continue;
+     const d = Math.hypot(b.x + 1 - pos.x, b.y + 1 - pos.y);
+     if (d < bestD) { bestD = d; best = b; }
+   }
+@@ -385,6 +386,9 @@ function updateGather(u, dt) {
+   // Entregando
+   if (u.phase === 'drop') {
+     let b = u.dropOff;
++    // Ponto de entrega encostado na Fazenda: entrega por cima da cerca, sem sair dela
++    const over = isFarm(u.target) && farmAt(Math.floor(u.x), Math.floor(u.y)) === u.target && G.buildings.find(d => d.team === u.team && d.progress >= 1 && !d.dead && BUILDINGS[d.type].drop && touches(d, u.target));
++    if (over) { if (u.carry) deliver(u); u.carry = 0; u.phase = 'go'; u.dropOff = null; return; }
+     if (!b || b.dead) {
+       b = u.dropOff = nearestDropOff(u);
+       u.path = null;
+diff --git a/sw.js b/sw.js
+index 09361c3..9b5423f 100644
+--- a/sw.js
++++ b/sw.js
+@@ -38,7 +38,7 @@ const ARQUIVOS = [
+   'js/map.js',
+   'js/movement.js',
+   'js/passagem.js',
+-  'js/pathfinding.js',
++  'js/porta.js', 'js/pathfinding.js',
+   'js/pwa.js',
+   'js/render/build-kit.js',
+   'js/render/bridge-art.js',
+diff --git a/tests/browser/porta.spec.mjs b/tests/browser/porta.spec.mjs
+new file mode 100644
+index 0000000..69a22d4
+--- /dev/null
++++ b/tests/browser/porta.spec.mjs
+@@ -0,0 +1,124 @@
++// Porteira da Fazenda: a cerca bloqueia; só se entra e sai pela porteira.
++import { test, expect, comecar } from './fixtures.mjs';
++
++// Canto livre 14x14 perto da Base, com as ferramentas dentro da página
++async function montar(jogo) {
++  await comecar(jogo, { nivel: 'normal', semente: 5 });
++  await jogo.evaluate(async () => {
++    const E = await import('/js/entities.js'), U = await import('/js/units.js'), B = await import('/js/buildings.js'),
++      P = await import('/js/porta.js'), M = await import('/js/movement.js');
++    const G = window.game.G, N = G.map.size, keep = G.buildings.find(b => b.type === 'keep');
++    G.units = []; G.fauna = [];
++    const o = [Math.floor(N / 2) - 7, Math.floor(N / 2) - 7];   // limpa o meio do mapa
++    for (let y = o[1]; y < o[1] + 14; y++) for (let x = o[0]; x < o[0] + 14; x++) {
++      const i = y * N + x; G.tile[i] = 0; G.blocked[i] = 0; G.objectAt[i] = null; if (G.rel) G.rel[i] = 0;
++    }
++    G.resources = G.resources.filter(r => r.x < o[0] || r.y < o[1] || r.x >= o[0] + 14 || r.y >= o[1] + 14);
++    G.tile = G.tile.slice();   // o rótulo de terra firme é guardado por mapa
++    if (o[0] < 0 || o[1] < 0 || o[0] + 14 > N || o[1] + 14 > N) throw new Error('canto fora do mapa');
++    const [ox, oy] = o;
++    const put = (type, x, y, team = 0) => E.addBuilding(type, ox + x, oy + y, team, 1);
++    const unit = (type, x, y, team = 0) => E.addUnit(type, ox + x + 0.5, oy + y + 0.5, team);
++    // Anda o tempo e devolve cada vez que `u` cruzou a cerca fora de uma porteira
++    const run = (u, secs) => {
++      const bad = []; let crossed = 0, px = u.x, py = u.y, was = !!P.farmAt(Math.floor(px), Math.floor(py));
++      for (let t = 0; t < secs; t += 0.05) {
++        window.game.updateGame(0.05);
++        const is = !!P.farmAt(Math.floor(u.x), Math.floor(u.y));
++        const farming = u.state === 'gather' && u.phase === 'work';
++        if (is !== was && !farming) {
++          crossed++;
++          const mx = (px + u.x) / 2, my = (py + u.y) / 2;
++          const gates = G.buildings.filter(f => f.type === 'farm' && P.gateSide(f)).map(f => ({ F: [1, 2], B: [1, 0], R: [2, 1], L: [0, 1] }[P.gateSide(f)].map((v, k) => v + (k ? f.y : f.x))));
++          if (!gates.some(([x, y]) => Math.hypot(mx - x, my - y) < 0.2)) bad.push([+(mx - ox).toFixed(2), +(my - oy).toFixed(2)]);
++        }
++        was = is; px = u.x; py = u.y;
++      }
++      return { bad, crossed };
++    };
++    window.__p = { E, U, B, P, M, put, unit, run, ox, oy };
++  });
++}
++
++test('Fazendeiro entra e sai só pela porteira, mesmo com o Depósito atrás', async ({ jogo }) => {
++  await montar(jogo);
++  const r = await jogo.evaluate(() => {
++    const { put, unit, run, U } = window.__p, G = window.game.G;
++    const farm = put('farm', 6, 6); put('store', 6, 2);
++    const u = unit('villager', 2, 2); U.startGather(u, farm);
++    const food = G.res.food;
++    return { ...run(u, 90), food: G.res.food - food };
++  });
++  expect(r.bad).toEqual([]);
++  expect(r.crossed).toBeGreaterThan(3);
++  expect(r.food).toBeGreaterThan(0);
++});
++
++test('Soldado não atravessa a Fazenda: dá a volta', async ({ jogo }) => {
++  await montar(jogo);
++  const r = await jogo.evaluate(() => {
++    const { put, unit, run, M, ox, oy } = window.__p;
++    for (const y of [4, 6, 8]) put('farm', 6, y);
++    const u = unit('soldier', 3, 7); M.moveUnits([u], ox + 11, oy + 7);
++    const res = run(u, 30);
++    return { ...res, x: u.x - ox };
++  });
++  expect(r.crossed).toBe(0);
++  expect(r.x).toBeGreaterThan(10);
++});
++
++test('Moinho na frente: a porteira muda de lado e o fazendeiro continua trabalhando', async ({ jogo }) => {
++  await montar(jogo);
++  const r = await jogo.evaluate(() => {
++    const { put, unit, run, U, P } = window.__p, G = window.game.G;
++    const farm = put('farm', 6, 6); put('mill', 6, 8); put('store', 10, 6);
++    const u = unit('villager', 3, 10); U.startGather(u, farm);
++    const food = G.res.food;
++    return { door: P.gateSide(farm), ...run(u, 60), food: G.res.food - food };
++  });
++  expect(r.door).not.toBe('F');
++  expect(r.bad).toEqual([]);
++  expect(r.food).toBeGreaterThan(0);
++});
++
++test('Roça 3×3: dá para construir e trabalhar na Fazenda do meio', async ({ jogo }) => {
++  await montar(jogo);
++  const r = await jogo.evaluate(() => {
++    const { put, unit, run, U, E, B, ox, oy } = window.__p;
++    for (const y of [4, 6, 8]) for (const x of [4, 6, 8]) if (x !== 6 || y !== 6) put('farm', x, y);
++    const mid = E.addBuilding('farm', ox + 6, oy + 6, 0, 0.05), u = unit('villager', 2, 2);
++    U.startBuild(u, mid);
++    const res = run(u, 60);
++    return { ...res, progress: mid.progress, farming: u.state === 'gather' && u.target === mid };
++  });
++  expect(r.bad).toEqual([]);
++  expect(r.progress).toBe(1);
++  expect(r.farming).toBe(true);
++});
++
++test('Inimigo alcança o fazendeiro entrando pela porteira', async ({ jogo }) => {
++  await montar(jogo);
++  const r = await jogo.evaluate(() => {
++    const { put, unit, run, U } = window.__p;
++    const farm = put('farm', 6, 6); const v = unit('villager', 6, 7); U.startGather(v, farm); v.fleeOff = true;
++    for (let i = 0; i < 40; i++) window.game.updateGame(0.05);
++    const s = unit('soldier', 6, 2, 1); s.state = 'attack'; s.target = v; s.repathTimer = 0;
++    const hp = v.hp, res = run(s, 20);
++    return { ...res, hurt: v.dead || v.hp < hp };
++  });
++  expect(r.bad).toEqual([]);
++  expect(r.hurt).toBe(true);
++});
++
++test('Depósito encostado: o fazendeiro entrega por cima da cerca, sem sair', async ({ jogo }) => {
++  await montar(jogo);
++  const r = await jogo.evaluate(() => {
++    const { put, unit, run, U } = window.__p, G = window.game.G;
++    const farm = put('farm', 6, 6); put('store', 6, 4);
++    const u = unit('villager', 7, 7); U.startGather(u, farm); run(u, 2);
++    const food = G.res.food;
++    return { ...run(u, 60), food: G.res.food - food };
++  });
++  expect(r.crossed).toBe(0);
++  expect(r.food).toBeGreaterThan(50);
++});
+diff --git a/tests/browser/serraria.spec.mjs b/tests/browser/serraria.spec.mjs
+index cc3c30d..5f7a78d 100644
+--- a/tests/browser/serraria.spec.mjs
++++ b/tests/browser/serraria.spec.mjs
+@@ -140,7 +140,7 @@ test('Mina: Galerias e Veio rico dão +25% do que resta (uma vez) e velocidade 4
+ test('Serraria: a IA Normal constrói a Serraria', async ({ jogo }) => {
+   await comecar(jogo, { nivel: 'normal', semente: 5 });
+   await jogo.evaluate(() => { const G = window.game.G; G.age[1] = 2; G.ai.res.wood = 900; G.ai.res.food = 900; G.buildings.find(b => b.type === 'keep').hp = 1e6; });   // Base de aço: sem isso a IA pode vencer antes dos 420 s
+-  await avancar(jogo, 420);
++  await avancar(jogo, 480);   // com a cerca bloqueando a Fazenda a IA junta um pouco mais devagar (424 s na semente 5)
+   expect(await jogo.evaluate(() => window.game.G.buildings.some(b => b.type === 'sawmill' && b.team === 1))).toBe(true);
+ });
+ 
