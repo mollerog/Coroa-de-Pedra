@@ -48,7 +48,8 @@ function pier(era, o, back) {
   if (wood) boards(-w, w, a, e, h, 'y'); else slab(-w, w, a, e, h, S);
   for (const y of ys) {
     const tip = y === ys[back ? 0 : 2]; put(g, y, tip && wood ? 11 : 7); if (!tip) continue;
-    const m = P(g, y, h + (wood ? 11 : 9)); if (era < 5) { pennant(m, 13, 15, o.team, o.dark, false, o.clock); continue; }
+    const m = P(g, y, h + (wood ? 11 : 9)); if (era === 3 && !o.b.icon) { standard(g, y, h + 42, o, false, 9, 18); continue; }   // o pilar do píer é o pedestal
+    if (era < 5) { pennant(m, 13, 15, o.team, o.dark, false, o.clock); continue; }
     lathe(g, y, [[h + 8, 0.045], [h + 17, 0.028]], '#4a4d57', null, 1.4); oval(m[0], m[1] - 11, 3, 3.6, '#ffe39a', 1.4); ball([m[0], m[1] - 15.6], 1.2);
   }
 }
