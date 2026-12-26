@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { bench } from './estresse.js';
+import { bench, startSequence } from './estresse.js';
 import { meter, showMeter } from './medidor.js';
 import { arena, GODS, SUBS, COMMONS, NOVAS, baseUnits, egyptUnits } from './egito.js';
 import { lookOfVillage, villageName, troopOf, troopsOf, allyProblem, ally, trainInVillage, trainProblem, cancelTrain } from './aldeias.js';
@@ -1707,10 +1707,11 @@ function benchBar() {
   const el = document.createElement('div');
   el.id = 'benchBar';
   el.innerHTML = `<label>Unidades <select id="benchSize"><option value="48">140 (mapa pequeno)</option><option value="96">240 (mapa médio)</option><option value="192">400 (mapa grande)</option></select></label>
-    <button id="benchRestart">Recomeçar o teste</button>`;
+    <button id="benchRestart">Recomeçar o teste</button><button id="benchFull">Teste completo (5 min)</button>`;
   $('app').appendChild(el);
   $('benchSize').value = bench.size;
   $('benchSize').onchange = $('benchRestart').onclick = () => { bench.size = Number($('benchSize').value); app.paused = false; onStart('desempenho'); };
+  $('benchFull').onclick = () => { bench.size = Number($('benchSize').value); app.paused = false; startSequence(); };
 }
 const meterHtml = () => `<label class="opts"><input type="checkbox" id="optMeter" ${meter.on ? 'checked' : ''}><span>Medidor de desempenho na tela</span></label>`;
 const wireMeter = () => { const c = $('optMeter'); if (c) c.onchange = () => showMeter(c.checked); };

@@ -14,10 +14,12 @@ import { moveUnits } from './movement.js';
 import { buildGround } from './render/ground.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { clearCache } from './render/cache.js';
-import { clearEgyptCache } from './render/egypt-art.js';
+import { clearEgyptCache, egyptPerf } from './render/egypt-art.js';
+import { style } from './render/draw.js';
+import { VERSION } from './version.js';
 import { registerEgypt, egyptUnits, COMMONS, NOVAS } from './egito.js';
 import { tickPowers } from './poderes.js';
-import { startRun } from './medidor.js';
+import { startRun, finish, screenInfo } from './medidor.js';
 import { refreshActions, updateUI, hideOverlay } from './ui.js';
 
 export const bench = { size: 96 };   // 48, 96 ou 192: 70, 120 ou 200 unidades por lado
@@ -25,6 +27,7 @@ const MEDIEVAL = ['soldier', 'archer', 'cavalry', 'swordsman', 'crossbow', 'lanc
 
 // quem entra em cada lado: uma de cada egípcia, o resto alternando egípcias comuns e medievais
 function roster(n) {
+  if (opt.noEgypt) return Array.from({ length: n }, (_, i) => MEDIEVAL[i % MEDIEVAL.length]);
   const list = egyptUnits().slice(0, n), extra = [...COMMONS, ...NOVAS];
   for (let i = 0; list.length < n; i++) list.push(i % 2 ? extra[(i >> 1) % extra.length] : MEDIEVAL[(i >> 1) % MEDIEVAL.length]);
   return list;
@@ -36,7 +39,67 @@ function seedRandom(a) {
   realRandom ||= Math.random;
   Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-export function leaveBench() { if (realRandom) Math.random = realRandom; realRandom = null; }
+export function leaveBench() {
+  if (realRandom) Math.random = realRandom; realRandom = null;
+  if (seq) endSequence();
+}
+
+// ---------- teste completo: a mesma batalha várias vezes, desligando uma coisa por vez ----------
+export const sequence = { warmup: 8, length: 35 };   // segundos de cada trecho
+const STEPS = [
+  ['tudo ligado', {}],
+  ['sem auras', { noAura: true }],
+  ['sem tropas egípcias', { noEgypt: true }],
+  ['sem sombras', { noShadows: true }],
+  ['nitidez menor (densidade 1)', { dpr: 1 }],
+  ['cache egípcio sem limite', { noLimit: true }],
+  ['tudo ligado, de novo', {}],
+];
+let opt = {}, seq = null;
+
+function apply(o) {
+  opt = o;
+  egyptPerf.aura = !o.noAura;
+  egyptPerf.limit = o.noLimit ? Infinity : 900;
+  style.shadows = !o.noShadows;
+  view.fixDpr = o.dpr || 0;
+  view.dpr = o.dpr || Math.min(2, devicePixelRatio || 1);
+  const c = document.getElementById('game');
+  c.width = view.w * view.dpr; c.height = view.h * view.dpr;
+}
+function endSequence() { seq.lock?.release().catch(() => {}); seq = null; apply({}); }
+
+const table = rows => [
+  `COROA DE PEDRA ${VERSION} · teste completo · ${MAX_POP * 2} unidades`,
+  screenInfo(),
+  ...rows.flatMap(([name, s]) => [
+    '',
+    name.toUpperCase(),
+    `${s.fps.toFixed(1)} q/s · típico ${Math.round(s.p50)} ms · 95% ${Math.round(s.p95)} ms`,
+    `lógica ${s.logic.toFixed(1)} · desenho ${s.draw.toFixed(1)} ms · por minuto: ${Math.round(s.stalls)} travadas, ${Math.round(s.clears)} limpezas`,
+  ]),
+].join('\n');
+
+function nextStep() {
+  const i = seq.rows.length;
+  if (i === STEPS.length) {
+    const text = table(seq.rows);
+    app.paused = true;
+    endSequence();
+    return finish(text);
+  }
+  const [name, o] = STEPS[i];
+  apply(o);
+  montarEstresse({ ...sequence, label: `trecho ${i + 1} de ${STEPS.length}: ${name}`, done: s => { seq.rows.push([name, s]); nextStep(); } });
+}
+
+export function startSequence() {
+  leaveBench();
+  const mine = seq = { rows: [] };
+  // a tela não pode apagar no meio: o teste leva 5 minutos sem toque
+  navigator.wakeLock?.request('screen').then(l => { if (seq === mine) mine.lock = l; else l.release(); }).catch(() => {});
+  nextStep();
+}
 
 // lugar da vaga i no lado dela: fileiras de 24, frente a frente, em volta do centro
 function spot(team, i) {
@@ -50,7 +113,7 @@ function fill(slot, team, i) {
   slot.unit = u;
 }
 
-export function montarEstresse() {
+export function montarEstresse(step) {
   seedRandom(12345);
   setMapSize(bench.size);
   generateMap(7, 'desempenho');
@@ -77,7 +140,7 @@ export function montarEstresse() {
   hideOverlay();
   refreshActions();
   updateUI();
-  startRun();
+  startRun(step);
 }
 
 function center() {

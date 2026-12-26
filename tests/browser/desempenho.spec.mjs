@@ -24,3 +24,19 @@ test('Debug desempenho: enche os dois lados com todas as egípcias, repõe os mo
   await expect(jogo.locator('#benchBar')).toBeHidden();
   expect(await jogo.evaluate(() => !!window.game.G.egypt)).toBe(false);
 });
+
+test('Debug desempenho: o teste completo passa pelos 7 trechos, mostra a tabela e devolve tudo ao normal', async ({ jogo }) => {
+  await jogo.evaluate(async () => {
+    const e = await import('/js/estresse.js');
+    e.bench.size = 48; e.sequence.warmup = 0.3; e.sequence.length = 0.7;
+    window.game.startGame('desempenho');
+  });
+  await jogo.click('#benchFull');
+  await expect(jogo.locator('#medidor')).toContainText('TUDO LIGADO, DE NOVO', { timeout: 60000 });
+  await expect(jogo.locator('#medidor')).toContainText('CACHE EGÍPCIO SEM LIMITE');
+  const r = await jogo.evaluate(async () => {
+    const { egyptPerf } = await import('/js/render/egypt-art.js'), { style } = await import('/js/render/draw.js'), { view } = await import('/js/state.js');
+    return { aura: egyptPerf.aura, limit: egyptPerf.limit, sombras: style.shadows, dpr: view.dpr === Math.min(2, devicePixelRatio), pausado: window.game.app.paused };
+  });
+  expect(r).toEqual({ aura: true, limit: 900, sombras: true, dpr: true, pausado: true });
+});

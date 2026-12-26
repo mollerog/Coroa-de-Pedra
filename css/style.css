@@ -633,8 +633,8 @@ label.opts span { flex: 1; }
 
 /* Medidor de desempenho e cena de estresse (js/medidor.js, js/estresse.js) */
 #medidor { position: absolute; left: 4px; top: 100px; z-index: 6; margin: 0; padding: 4px 6px; border-radius: 4px; background: rgba(0,0,0,.72); color: #fff; font: 11px/1.35 monospace; white-space: pre-wrap; max-width: calc(100% - 8px); pointer-events: none; }
-#medidor.done { pointer-events: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, 96%); max-height: 92%; overflow: auto; font-size: 12px; user-select: text; }
-#medidor.done button { display: block; margin-top: 8px; }
+#medidor.done { z-index: 8; pointer-events: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, 96%); max-height: 92%; overflow: auto; font-size: 12px; user-select: text; }
+#medidor.done button { display: block; margin-bottom: 8px; }
 #app.titlemode #medidor { display: none; }
 #benchBar { display: none; position: absolute; top: 46px; left: 50%; transform: translateX(-50%); z-index: 5; gap: 8px; align-items: center; white-space: nowrap; }
 #benchBar select { font: inherit; }
@@ -674,5 +674,5 @@ label.opts span { flex: 1; }
   #app:not(.titlemode) #hint, #app:not(.titlemode) #tutPanel { bottom: calc(var(--painel, 0px) + 6px); }
   #app:not(.titlemode) #hint, #app:not(.titlemode) #tutPanel { left: 56px; }   /* não cobre a coluna de atalhos */
   #app:not(.titlemode) #vmgr { left: 56px; top: 6px; max-height: calc(100% - 12px - var(--painel, 0px)); }
-  #app:not(.titlemode) #medidor { left: 56px; top: 72px; }
+  #app:not(.titlemode) #medidor:not(.done) { left: 56px; top: 72px; }
 }

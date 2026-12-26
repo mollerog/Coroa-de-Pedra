@@ -573,7 +573,7 @@ function frame(type, team, face, p, z) {
   const s = Math.max(0.5, Math.round(z * view.dpr * 4) / 4), key = [type, team, face, p.mode, s].join('|');
   let f = frames.get(key);
   if (f) return f;
-  if (frames.size > 900) { frames.clear(); frameClears++; }
+  if (frames.size > egyptPerf.limit) { frames.clear(); frameClears++; }
   const A = ART[type], hit = A.still ? HITS[type]?.[p.m] ?? null : null;
   const [w0, t0, bottom] = A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box, hw = hit ? w0 * 1.9 : w0, top = hit ? t0 + 30 : t0, k = A.s * s;   // a arma esticada passa da caixa parada
   const cv = document.createElement('canvas');
@@ -593,6 +593,9 @@ function frame(type, team, face, p, z) {
 }
 
 export const isEgyptArt = type => !!ART[type];
+
+// chaves do teste completo do Debug desempenho; na partida ficam sempre assim
+export const egyptPerf = { aura: true, limit: 900 };
 
 // energia atrás dos chefes: 24 fases em cache, na escala do desenho
 const AURA_BOX = [72, 180, 24], AURA_N = 24, auras = new Map();
@@ -618,7 +621,7 @@ export function clearEgyptCache() { frames.clear(); auras.clear(); }
 
 export function drawEgypt(u, sx, sy) {
   const z = cam.zoom, c = dr.ctx, face = u.face < 0 ? -1 : 1, A = ART[u.type], p = poseOf(u);
-  if (A.glow) {
+  if (A.glow && egyptPerf.aura) {
     const g = auraFrame(u.type, Math.floor((G.time / 1.6 + u.id * 0.17) % 1 * AURA_N), z);
     c.drawImage(g.cv, sx - g.x * z, sy - g.y * z, g.w * z, g.h * z);
   }

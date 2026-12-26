@@ -153,7 +153,7 @@ function updateGame(dt) {
 
 function resize() {
   const r = document.getElementById('view').getBoundingClientRect();
-  view.dpr = Math.min(2, devicePixelRatio || 1);
+  view.dpr = view.fixDpr || Math.min(2, devicePixelRatio || 1);   // fixDpr: teste completo do Debug desempenho
   view.w = r.width; view.h = r.height;
   canvas.width = view.w * view.dpr;
   canvas.height = view.h * view.dpr;

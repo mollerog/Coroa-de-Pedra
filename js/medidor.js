@@ -30,7 +30,10 @@ export function showMeter(on) {
 }
 
 // começa uma medição do teste (com começo, fim e relatório)
-export function startRun() { showMeter(true); run = blank(); meter.report = null; el.classList.remove('done'); }
+export function startRun(step = {}) { showMeter(true); run = { ...blank(), warmup: WARMUP, length: LENGTH, ...step }; meter.report = null; el.classList.remove('done'); }
+
+// mostra um relatório já pronto (teste completo)
+export function finish(text) { meter.report = text; showReport(); }
 
 const sum = a => a.reduce((s, v) => s + v, 0);
 const avg = a => a.length ? sum(a) / a.length : 0;
@@ -49,6 +52,14 @@ function caches() {
 }
 // memória de JavaScript: só o Chrome informa, e arredondada. Não inclui as imagens (somadas nos caches acima)
 const heap = () => performance.memory ? `memória JS: ${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)} MB (aprox.)` : 'memória JS: o navegador não informa';
+
+// números de um trecho, para o teste completo comparar um com o outro
+function stats() {
+  const f = run.frame, secs = sum(f) / 1000;
+  return { fps: f.length / secs, p50: pct(f, 0.5), p95: pct(f, 0.95), logic: avg(run.logic), draw: avg(run.draw),
+    stalls: f.filter(v => v > 100).length * 60 / secs, clears: (egyptCacheStats().clears - run.base.clears) * 60 / secs };
+}
+export const screenInfo = () => `tela ${Math.round(view.w)}×${Math.round(view.h)} · densidade ${view.dpr} · zoom ${cam.zoom.toFixed(2)}`;
 
 function report() {
   const f = run.frame, secs = sum(f) / 1000, now = counters(), b = run.base;
@@ -82,25 +93,28 @@ function showReport() {
   const b = document.createElement('button');
   b.textContent = 'Copiar resultado';
   b.onclick = () => navigator.clipboard?.writeText(meter.report).then(() => { b.textContent = 'Copiado'; }, () => { b.textContent = 'Não deu: tire um print'; });
-  el.appendChild(b);
+  el.prepend(b);   // em cima: o relatório comprido rola no celular
 }
 
 // chamado pelo laço do jogo a cada quadro andando: intervalo desde o anterior e o tempo de cada parte (ms)
 export function sample(gap, logic, draw, ui) {
   if (!meter.on || meter.report) return;
-  if (gap > 2000) { if (run && run.t > WARMUP) run.gaps++; return; }   // aba escondida: não é travada do jogo
+  if (gap > 2000) { if (run && run.t > run.warmup) run.gaps++; return; }   // aba escondida: não é travada do jogo
   live.push([gap, logic, draw, ui]); liveT += gap;
   if (run) {
     run.t += gap / 1000;
-    if (run.t > WARMUP) {
+    if (run.t > run.warmup) {
       if (!run.base) run.base = counters();
       run.frame.push(gap); run.logic.push(logic); run.draw.push(draw); run.ui.push(ui);
-      if (run.t > WARMUP + LENGTH) { meter.report = report(); showReport(); return; }
+      if (run.t > run.warmup + run.length) {
+        if (run.done) { const d = run.done, s = stats(); run = null; live = []; liveT = 0; d(s); return; }
+        meter.report = report(); showReport(); return;
+      }
     }
   }
   if (liveT < 500) return;
   const col = i => live.map(v => v[i]);
-  const left = !run ? '' : run.t < WARMUP ? `aquecendo ${Math.ceil(WARMUP - run.t)} s` : `medindo: faltam ${Math.ceil(WARMUP + LENGTH - run.t)} s`;
+  const left = !run ? '' : (run.label ? run.label + '\n' : '') + (run.t < run.warmup ? `aquecendo ${Math.ceil(run.warmup - run.t)} s` : `medindo: faltam ${Math.ceil(run.warmup + run.length - run.t)} s`);
   el.textContent = [
     left,
     `${n1(1000 * live.length / liveT)} quadros/s · pior ${Math.round(Math.max(...col(0)))} ms`,
