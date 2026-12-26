@@ -57,9 +57,9 @@ const DESENHO = {
   '0.111.0': ['blacksmith', 'masonry', 'library', 'chapel', 'temple', 'tower', 'stonetower', 'watch', 'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp'],
   '0.112.0': ['dock', 'outpost', 'fold', 'corral', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber'],
   '0.114.0': ['house-b', 'house-c', 'farm-b', 'farm-c', 'store-b', 'beasthouse'],
-  '0.115.0': ['mill-b'],
   '0.133.0': ['tavern'],
   '0.142.0': ['siege'],
+  '0.143.0': ['mill-b'],   // conferir o número ao publicar
 };
 const NOMES = {
   camp: 'Base inimiga (pedra escura)', 'house-b': 'Casa com puxado', 'house-c': 'Casa deitada', farm: 'Fazenda de trigo', 'farm-b': 'Fazenda de cenoura', 'farm-c': 'Fazenda de tomate',

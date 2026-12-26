@@ -496,6 +496,28 @@
     "predio/house/era1/t1/m2": "720x720:6ed2c3df:9428e88",
     "predio/house/era1/t1/m2/espelho": "720x720:806d5736:d379c58b"
    }
+  },
+  {
+   "data": "2026-12-26",
+   "evidencia": "docs/arte/aprovacoes.md (015)",
+   "pecas": {
+    "predio/mill/era2/t0/m1": "720x720:ceca8808:f4f42f5b",
+    "predio/mill/era2/t0/m1/espelho": "720x720:9e297d62:65f09fb",
+    "predio/mill/era2/t1/m1": "720x720:d1037ecc:a55a5a47",
+    "predio/mill/era2/t1/m1/espelho": "720x720:94bcd4d1:10317eb6",
+    "predio/mill/era3/t0/m1": "720x720:4f7bdba8:ceae17e9",
+    "predio/mill/era3/t0/m1/espelho": "720x720:f14ec910:2a124411",
+    "predio/mill/era3/t1/m1": "720x720:ff5b3f:409c6210",
+    "predio/mill/era3/t1/m1/espelho": "720x720:afa98ee4:94e0f889",
+    "predio/mill/era4/t0/m1": "720x720:d1f83497:68ee7a34",
+    "predio/mill/era4/t0/m1/espelho": "720x720:10044c34:66a6f92d",
+    "predio/mill/era4/t1/m1": "720x720:aeb5fb69:efffb2a6",
+    "predio/mill/era4/t1/m1/espelho": "720x720:1db13d3a:dad74e5b",
+    "predio/mill/era5/t0/m1": "720x720:d7b40e24:dc37b4ff",
+    "predio/mill/era5/t0/m1/espelho": "720x720:c62930ce:b789fb2b",
+    "predio/mill/era5/t1/m1": "720x720:51514e0:5d55801",
+    "predio/mill/era5/t1/m1/espelho": "720x720:bad11bb6:42fd7b45"
+   }
   }
  ],
  "familias": [

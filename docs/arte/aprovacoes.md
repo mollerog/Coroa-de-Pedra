@@ -124,3 +124,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADA** por Gabriel em 25/12/2026 21:54 (BRT): "Sim, a ponto da tora tá aprovada."
 - Verificação: trava (`--so predio/house/era1`), só a Casa modelo 2 na Era I.
 - Publicação: não autorizada (branch `arte/casa-palha-parede`).
+
+## 015 · Moinho, modelo 2 · Eras II a V
+- Alteração: base e saia de telha quadradas no lugar das redondas (`works-art.js`, `postMill`); obra e ruína com planta quadrada (`site-art.js`). Sem a antiga no Debug vitrine (ele não pediu).
+- Imagem em `aprovacoes/015/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 21:58 (BRT): "Eu gostei da proposta."
+- Verificação: trava (`--so predio/mill/`), só o modelo 2.
+- Publicação: não autorizada (branch `arte/casa-palha-parede`).

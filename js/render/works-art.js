@@ -6,8 +6,8 @@
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { roofTeam, BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, scene, shape, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
-import { BOARD, PLANK, SHINGLE, body, crate, door, front, gableWall, kit, lash, planks, ridge, sackAt, timber } from './homes-art.js';
+import { roofTeam, BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, scales, scene, shape, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BOARD, PLANK, SHINGLE, body, crate, door, footing, front, gableWall, kit, lash, planks, ridge, sackAt, timber } from './homes-art.js';
 
 // Chão por era: terra que some na grama (II e III), calçada de pedra (IV e V)
 const base = era => { if (era === 2) soil(1.02); else if (era === 3) soil(1.02, { c: '#8a7a58' }); else if (era === 4) pad(0.95, '#a39a86', 0.36, 1.2); else { pad(0.95, '#a3997c', 0.36, 1.2); pad(0.89, '#c9bd9c', 0.33); } };
@@ -54,21 +54,31 @@ function mill({ b, team, dark, clock }, era, tier) {
   if (era === 3 && !b.icon) standard(-0.82, 0.46, 38, { team, dark }, false, 8, 16);
   sackAt(-0.66, 0.68, 0.85); sackAt(-0.46, 0.76, 0.75); if (era >= 4) bush(...P(0.78, 0.4), 3.6); else sackAt(0.5, 0.72, 0.7);
 }
-// Modelo 1: casinha quadrada de duas águas em cima de uma base redonda e baixa; as velas ficam no oitão
+// Saia de telha de quatro lados em volta da casinha (só as duas faces que se veem)
+function skirt(x, y, a, c2, h0, h1, c, rim) {
+  for (const side of ['R', 'L']) {
+    const S = (u, v) => { const q = lerp(a, c2, v), t = q * (2 * u - 1), h = lerp(h0, h1, v); return side === 'L' ? P(x + t, y + q, h) : P(x + q, y - t, h); };
+    const pts = [S(0, 0), S(1, 0), S(1, 1), S(0, 1)];
+    shape([S(0, 0), S(1, 0), [S(1, 0)[0], S(1, 0)[1] + 2.2], [S(0, 0)[0], S(0, 0)[1] + 2.2]], tone(rim || c, 0.6 * lit(side)), null, 1.6);
+    shape(pts, tone(c, lit(side)), () => { scales(S, 2 * a * EDGE_PX, 16, { size: 5, row: 4.4 }); pen([S(0, 0.05), S(1, 0.05)], rim || 'rgba(255,240,210,.35)', 1.5); }, 1.8);
+  }
+  pen([P(x + a, y + a, h0), P(x + c2, y + c2, h1)], tone(rim || c, 1.24), 1.8);
+}
 function postMill({ b, team, dark, clock }, era, tier) {
   base(era);
-  const x = -0.12, y = -0.12, r = 0.56, k = [0, 0, 19, 20, 22, 23][era], H = [0, 0, 47, 51, 55, 58][era], S = era === 5 ? HONEY : GRAY, stone = era >= 4, roof = roofOf(era);
-  front(b, x - r * 0.7, y - r * 0.7, x + r * 0.7, y + r * 0.7, k);
-  const M = lathe(x, y, [[0, r * 1.04], [5, r], [k, r * 0.97]], era === 2 ? PLANK : era === 3 ? WARM : S, m => {
-    if (era === 2) { for (let s = -m.a; s <= m.a; s += 5) { pen([m(s, 0), m(s, k)], 'rgba(44,22,12,.5)', 0.8); pen([m(s + 1.4, 0), m(s + 1.4, k)], 'rgba(255,232,190,.2)', 0.8); } } else stones(m, -m.a, m.a, 0, k, era === 3 ? { row: 4.8, block: 8 } : undefined);
-    under(m, -m.a, m.a, k, 5, 0.34);
-  });
-  if (era === 2) for (let i = 0; i <= 12; i++) { const a = lerp(-0.95, 0.95, i / 12) * Math.PI / 2, d = r * 1.1, u = Math.sin(a + Math.PI / 4), v = Math.cos(a + Math.PI / 4); if (Math.abs(a + Math.PI / 4) > 0.3) { const p = P(x + u * d, y + v * d); rock(p[0], p[1], 2.8 + R(), i % 2 ? '#a09a90' : '#85807a'); } }
-  const s = M.at('L');
-  if (stone) gateAt(M, s, 9.4, 13, { stone: S, wood: '#7d4a2a', trim: era === 5 ? GOLD : undefined }); else door(M, s, 9.4, 13, { frame: tone(BEAM, 1.1), trim: era === 3 ? team : undefined });
-  if (tier >= 2) millstone(x + r + 0.12, y + 0.42);
+  const x = -0.12, y = -0.12, k = [0, 0, 19, 20, 22, 23][era], H = [0, 0, 47, 51, 55, 58][era], S = era === 5 ? HONEY : GRAY, stone = era >= 4, roof = roofOf(era);
+  const w = 0.5, bc = era === 2 ? PLANK : era === 3 ? WARM : S;
+  front(b, x - w, y - w, x + w, y + w, k);
+  const [FL] = body(x - w, x + w, y - w, y + w, 0, k, bc, m => {
+    if (era === 2) { for (let s = 5; s < m.len; s += 5) { pen([m(s, 0), m(s, k)], 'rgba(44,22,12,.5)', 0.8); pen([m(s + 1.4, 0), m(s + 1.4, k)], 'rgba(255,232,190,.2)', 0.8); } } else stones(m, 0, m.len, 0, k, era === 3 ? { row: 4.8, block: 8 } : undefined);
+  }, 5);
+  if (era === 2) for (const [u, v] of [[x + w, y - w], [x - w, y + w], [x + w, y + w]]) beam([P(u, v, 0), P(u, v, k)], 2.4, BOARD);
+  if (era === 2) footing(x - w, x + w, y - w, y + w, 11);
+  const s = FL.len / 2;
+  if (stone) gateAt(FL, s, 9.4, 13, { stone: S, wood: '#7d4a2a', trim: era === 5 ? GOLD : undefined }); else door(FL, s, 9.4, 13, { frame: tone(BEAM, 1.1), trim: era === 3 ? team : undefined });
+  if (tier >= 2) millstone(x + w + 0.18, y + 0.42);
   // saia de telha entre a base e a casinha
-  cone(x, y, r, k, 9, roof, { size: 5, row: 4.4, rim: era === 5 ? GOLD : undefined, prof: [[k - 2, r * 1.17], [k + 4, r * 0.98], [k + 9, r * 0.8]] });
+  skirt(x, y, w + 0.09, 0.38, k - 2, k + 8, roof, era === 5 ? GOLD : undefined);
   const x0 = x - 0.36, x1 = x + 0.36, y0 = y - 0.4, y1 = y + 0.4, h0 = k + 6, c = era === 2 ? PLANK : era === 5 ? HONEY : PLASTER;
   const [L] = body(x0, x1, y0, y1, h0, H, c, m => {
     if (era === 2) planks(m, h0 + 2, H, 3.6); else if (era === 5) { stones(m, 0, m.len, h0, H); pen([m(0, H - 3), m(m.len, H - 3)], GOLD, 1.6); } else timber(m, h0, H, 2);
