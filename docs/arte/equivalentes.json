@@ -1,6 +1,6 @@
 {
  "leia": "Impressões da MESMA imagem aprovada desenhada em outra máquina (arredondamento do processador). Não é aprovação nova: cada linha só vale enquanto a impressão registrada (aprovada em referencias.json ou em espera em aguardando.json) for a indicada. Só entra depois de comparar os pixels.",
- "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255. 8 peças egípcias em espera (golpe da Ammit, andar da Leoa): 4 a 35 pixels, no máximo 2 níveis em 255. v0.150.0: GitHub (Chromium 153) contra a nuvem do Claude (159), 310 peças com no máximo 4 pixels acima de 8 em 255, e 12 cenas de chão e relevo onde só a fonte dos rótulos de texto muda (o desenho é igual).",
+ "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255. 8 peças egípcias em espera (golpe da Ammit, andar da Leoa): 4 a 35 pixels, no máximo 2 níveis em 255. v0.150.0: GitHub (Chromium 153) contra a nuvem do Claude (159), 310 peças com no máximo 4 pixels acima de 8 em 255, e 12 cenas de chão e relevo onde só a fonte dos rótulos de texto muda (o desenho é igual). v0.151.0: 14 peças das tropas egípcias novas, 3 a 14 pixels, no máximo 6 níveis em 255 (branch ci/comparar-trava).",
  "pecas": {
   "predio/dock/era2/t0/pesquisas": {
    "720x720:955d0a5e:c607273f": "720x720:266a1bcb:f0800d34"
@@ -997,6 +997,48 @@
   },
   "cena/relevo/1": {
    "9669914b5830f45891f4018e": "6764cc0ec7ede8e33bf7562e"
+  },
+  "egito/eg_lancer/t0/dir/golpe": {
+   "640x640:4dc9674f:b78ae48e": "640x640:3f971328:114c3bdd"
+  },
+  "egito/eg_lancer/t1/dir/golpe": {
+   "640x640:49db463d:f2d424ec": "640x640:9a6b49c6:4c957c3b"
+  },
+  "egito/eg_shield/t0/esq/parado": {
+   "640x640:919c2c9e:6c76059d": "640x640:d0875320:775ff9e7"
+  },
+  "egito/eg_shield/t1/esq/parado": {
+   "640x640:ce931b63:1c6271ec": "640x640:39b4b119:274c6636"
+  },
+  "egito/eg_blades/t0/dir/anda": {
+   "640x640:aa4bed1d:880688f6": "640x640:7e8b9955:60fb6386"
+  },
+  "egito/eg_blades/t1/dir/anda": {
+   "640x640:ce5394de:1ecbc4ef": "640x640:ecb1c8e9:f5d1c672"
+  },
+  "egito/eg_bugler/t0/dir/golpe": {
+   "640x640:a1275960:76abb73": "640x640:9e99eecc:197706a5"
+  },
+  "egito/eg_bugler/t1/dir/golpe": {
+   "640x640:c400e94:613ed91f": "640x640:9e2be080:734b2451"
+  },
+  "egito/eg_chariot/t0/esq/parado": {
+   "640x640:5b35a6ba:3293ffa1": "640x640:47510929:8ef1a008"
+  },
+  "egito/eg_chariot/t0/esq/golpe": {
+   "640x640:c63ed0ce:7f1f8451": "640x640:bd5171e1:db7d24b8"
+  },
+  "egito/eg_chariot/t0/esq/pronto": {
+   "640x640:8ba911fe:2ba4cee1": "640x640:46fbf619:88026f48"
+  },
+  "egito/eg_chariot/t1/esq/parado": {
+   "640x640:4e8bf129:26d4a198": "640x640:2fd99ae2:833241ff"
+  },
+  "egito/eg_chariot/t1/esq/golpe": {
+   "640x640:952f2c79:bef327a": "640x640:9684a27e:684cd2e1"
+  },
+  "egito/eg_chariot/t1/esq/pronto": {
+   "640x640:172f1172:81d160f7": "640x640:5aea89b5:de2f015e"
   }
  }
 }
