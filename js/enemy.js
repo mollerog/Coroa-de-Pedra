@@ -789,7 +789,9 @@ function mercenaries(ctx) {
   }
   if (tav.progress < 1) return;
   if (gold >= keep + MERC.price[age][5] && bandCount(ME) < bandLimit()) AI.mercRoom = 5;
-  for (const n of [10, 5]) if (gold >= keep + MERC.price[age][n]) { hire(tav, age, n); break; }
+  // o de 10 só é recusado por vaga: aí leva o de 5, que é o que ela reserva (mercRoom); na espera da Taverna, aguarda o de 10
+  const n = gold >= keep + MERC.price[age][10] && popCap(ME) - popUsed(ME) >= 10 ? 10 : 5;
+  if (gold >= keep + MERC.price[age][n]) hire(tav, age, n);
 }
 
 // Moinho: lugares onde uma Fazenda (2x2) encosta nele, também na diagonal; os alinhados primeiro (encaixam 8)
@@ -949,6 +951,7 @@ function trainUnits(ctx, underAttack) {
   const wanted = counterPick(d);
   for (const b of buildings) {
     if (b.progress < 1 || b.queue.length >= 1 || !['barracks', 'archery', 'stable'].includes(b.type)) continue;
+    if (!underAttack && AI.mercRoom && popCap(ME) - popUsed(ME) <= AI.mercRoom) break;   // o prédio anterior pode ter enchido a vaga
     const list = BUILDINGS[b.type].train;
     // Dois prédios treinando sempre dobrariam a fatia de atiradores: o Campo espera se já são mais de 45% do exército
     if (b.type === 'archery' && !wanted && army.length >= 6 && army.filter(u => RANGED.includes(u.type)).length > army.length * 0.45) continue;
