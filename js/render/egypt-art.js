@@ -5,7 +5,7 @@ import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS } from '../config.js';
 import { godAnubis, godSeth, godSekhmet, godSobek, godHorus, falcon, aura } from './egypt-gods.js';
 import * as dr from './draw.js';
 import { fill, line, clipped, at, leg, paw, dot, TAU } from './fauna-art.js';
-import { part, stick, TORSO, humanLeg, stride, arm, face, slash, bow, OUT as INK, SKIN, GOLD as OURO, setNear } from './units-art.js';
+import { part, stick, TORSO, humanLeg, stride, arm, grip, sobreOmbro, face, slash, bow, OUT as INK, SKIN, GOLD as OURO, setNear } from './units-art.js';
 
 const art_ammit = (() => {
  const X=()=>dr.ctx;const el=(x,y,rx,ry,c,rot=0)=>{const g=X();g.beginPath();g.ellipse(x,y,rx,ry,rot,0,TAU);g.fillStyle=c;g.fill();};
@@ -85,12 +85,12 @@ const art_guarda = (() => {
      part('M-3.8-2L4-2.2C4.8 0 5.4 2 5.8 4.2C2.6 5.2-2 5.2-5 4.2C-4.8 2-4.4 0-3.8-2Z',LINEN,()=>{line('M-2.6-1L-3.6 5M-.6-1L-1 5.4M3-1L4.2 5',LINEN_D,.6);});
      part('M.4-1.6L3.2-1.6L4 5.4L.2 5.6Z',color,()=>line('M.4 4.4L4 4.2',GOLD,1),.8);
      line('M-3.8-1.8L4.1-2',OUT,2.2);line('M-3.8-1.8L4.1-2',GOLD,1.3);
-     part('M-3.2-8.8C-1.6-6.2 2.2-5.8 4.2-8.6C3.4-9.6 2.2-10 .4-10C-1.4-10-2.6-9.6-3.2-8.8Z',GOLD,()=>line('M-2.6-8.2C-1-6.8 2-6.6 3.6-8.2',color,.9),.8);
-     at(.9,-13,v*-.06,()=>{face();nemes(color);});
+     const colar=()=>part('M-3.2-8.8C-1.6-6.2 2.2-5.8 4.2-8.6C3.4-9.6 2.2-10 .4-10C-1.4-10-2.6-9.6-3.2-8.8Z',GOLD,()=>line('M-2.6-8.2C-1-6.8 2-6.6 3.6-8.2',color,.9),.8);
+     const cabeca=()=>at(.9,-13,v*-.06,()=>{face();nemes(color);});colar();cabeca();
      at(sx,sy,pull?.5:.04,()=>{dr.ctx.scale(.72,.72);shield(color);});
      const ang=v>0?-.5+2.25*v:v<0?-.22+.75*v:(pull?-1.05:-.85),hx=v>0?-3.4+8*v:v<0?-5-.4*-v:-5,hy=v>0?-13+6.4*v:v<0?-3+9.4*v:-3;
      if(v>0)at(-.6,-7.4,0,()=>slash(.25,20,-1.75,.2));
-     at(hx,hy,ang,khopesh);arm(-2.6,-7.6,hx,hy,1,TAN,TAN);
+     arm(-2.6,-7.6,hx,hy,1,TAN,TAN);sobreOmbro(-2.6,-7.6,()=>{if(v<=0)colar();cabeca();});at(hx,hy,ang,khopesh);grip(hx,hy,TAN);
    });};
  const fig=(sx,sy,z,face_,o,color)=>{const g=dr.ctx;g.save();g.translate(sx,sy);g.scale(z*face_,z);guard(o,color);g.restore();};
  return fig;
@@ -114,15 +114,16 @@ const art_medjai = (() => {
    at(0,g.y,o.walk!=null?.05:0,()=>{
      quiver(color);
      const bx=aim?9.2:6.2,by=aim?-9.4:-3.6+g.sw*.4,hx=aim?bx-1.6-p*6.6:-4.6+g.sw*1.4,hy=aim?-9.4:-1.4;
-     if(!aim)arm(3.4,-7.8,bx-.6,by,1,SK_D,SK_D);
+     arm(3.4,-7.8,aim?bx+.4:bx-.6,by,1,SK_D,SK_D);
      part(TORSO,SK,()=>{E(2.4,-5.4,2,3.4,'rgba(60,30,15,.3)');});
-     line('M-3.6-8.6L3.6-2.4',OUT,2.6);line('M-3.6-8.6L3.6-2.4',color,1.7);
+     const alca=()=>{line('M-3.6-8.6L3.6-2.4',OUT,2.6);line('M-3.6-8.6L3.6-2.4',color,1.7);};alca();
      part('M-3.8-2L4-2.2C4.6-.4 5 1.4 5.2 3L2.2 2.4L.6 4.6L-1.6 2.6L-4.8 3.4C-4.6 1.6-4.2 0-3.8-2Z',HIDE,()=>{for(const[x,y]of[[-2.6,.4],[0,1],[2.6,0],[1.4,2]])E(x,y,.9,.7,HIDE_D);},.95);
      line('M-3.8-1.8L4.1-2',OUT,2.2);line('M-3.8-1.8L4.1-2',color,1.3);
-     part('M-3-8.8C-1.6-6.8 2.2-6.4 4-8.6C3-9.6 2-10 .4-10C-1.4-10-2.4-9.6-3-8.8Z',GOLD,null,.8);
-     at(.9,-13,0,()=>head(color));
-     if(aim){at(bx,by,0,()=>{bow(8.2,p,p>0);if(p>0){stick(-1.6-p*6.6+1.6,0,6-p*3,0,.5,'#e8d2a0');part(`M${6-p*3} -1.1L${8.6-p*3} 0L${6-p*3} 1.1Z`,'#c6ccd3',null,.5);}});arm(3.4,-7.8,bx+.4,by,1,SK_D,SK_D);arm(-2.6,-7.6,hx,hy,1,SK,SK);}
-     else{at(bx,by,.12,()=>bow(8.2,0,false));dot(bx,by,1.5,OUT);dot(bx,by,1.15,SK_D);arm(-2.6,-7.6,hx,hy,1,SK,SK);}
+     const colar=()=>part('M-3-8.8C-1.6-6.8 2.2-6.4 4-8.6C3-9.6 2-10 .4-10C-1.4-10-2.4-9.6-3-8.8Z',GOLD,null,.8);
+     const cabeca=()=>at(.9,-13,0,()=>head(color));colar();cabeca();
+     const sobre=()=>sobreOmbro(-2.6,-7.6,()=>{if(!aim){alca();colar();}cabeca();});
+     if(aim){at(bx,by,0,()=>{bow(8.2,p,p>0);if(p>0){stick(-1.6-p*6.6+1.6,0,6-p*3,0,.5,'#e8d2a0');part(`M${6-p*3} -1.1L${8.6-p*3} 0L${6-p*3} 1.1Z`,'#c6ccd3',null,.5);}});grip(bx,by,SK_D);arm(-2.6,-7.6,hx,hy,1,SK,SK);sobre();}
+     else{at(bx,by,.12,()=>bow(8.2,0,false));grip(bx,by,SK_D);arm(-2.6,-7.6,hx,hy,1,SK,SK);sobre();}
    });};
  const fig=(sx,sy,z,face_,o,color)=>{const g=dr.ctx;g.save();g.translate(sx,sy);g.scale(z*face_,z);guard(o,color);g.restore();};
  return fig;
@@ -135,8 +136,10 @@ const art_enfaixado = (() => {
  const E=(x,y,rx,ry,c)=>{const g=dr.ctx;g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fillStyle=c;g.fill();};
  const W0='#e6dcc0',W1='#c3b28c',W2='#8f7d5c';
  const wraps=(n,y0,y1,x0=-6,x1=7)=>{for(let i=0;i<n;i++){const y=y0+(y1-y0)*i/n;line(`M${x0} ${y+(i%2?1.4:-.2)}L${x1} ${y+(i%2?-.4:1.2)}`,i%3===2?W2:W1,.55);}};
+ // braço esticado do Enfaixado: o mesmo braço de todos, no comprimento que chega na mão, com as faixas por cima
+ const reto=(sx,sy,hx,hy,cor,w)=>{const dx=hx-sx,dy=hy-sy;arm(sx,sy,hx,hy,1,cor,cor,w,(Math.hypot(dx,dy)+.05)/9.1);
+   const l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;for(const t of[.4,.62,.82]){const x=sx+dx*t,y=sy+dy*t;line(`M${x+nx*1.2} ${y+ny*1.2}L${x-nx*1.2+.6} ${y-ny*1.2+.4}`,W2,.5);}};
  const strip=(x,y,sw,len,c=W0)=>{const d=`M${x} ${y}C${x-2-sw} ${y+1}${' '}${x-3-sw*2} ${y+len*.6} ${x-4-sw*3} ${y+len}`;line(d,OUT,2);line(d,c,1.1);};
- const limbW=(x0,y0,x1,y1,w)=>{stick(x0,y0,x1,y1,w,W0);const n=4;for(let i=1;i<n;i++){const k=i/n,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k;line(`M${x-w/2} ${y-.3}L${x+w/2} ${y+.5}`,W2,.5);}};
  const mask=c=>{const d='M-3.4-1.6C-3.6-5 -.8-6 1.2-5.4C3.4-4.8 4-2.6 3.8-.6C3.6 1.8 2.6 3.4 1 3.6C-.2 3.6-1 3-1.4 2L-3.8 4.2L-4.8 3.4C-4 2-3.6.4-3.4-1.6Z';
    part(d,GOLD,()=>{for(const y of[-4.2,-2.2,-.2,1.8])line(`M-5 ${y+1.4}L-.6 ${y}`,c,1.1);E(2.6,.8,1.6,2.4,'rgba(130,80,20,.25)');},1);
    line('M-.6-5.6C-.8-3-.6-.4-1.4 2',OUT,.5);
@@ -152,15 +155,15 @@ const art_enfaixado = (() => {
    at(0,g.y,.13+v*.16,()=>{
      const sw=o.walk!=null?g.sw*.6:.2,hx=v>0?8.6:v<0?-4:8.4,hy=v>0?-5.4:v<0?-12.6:-6.2+sw;
      strip(-2,-9,sw,9,W1);
-     limbW(3.4,-7.8,9+Math.max(0,v),-7.4-sw,2.4);dot(9.4+Math.max(0,v),-7.4-sw,1.4,OUT);dot(9.4+Math.max(0,v),-7.4-sw,1,W1);
+     reto(3.4,-7.8,9.6+Math.max(0,v),-7.4-sw,W1,1.3);
      part(TORSO,W0,()=>{E(2.6,-5,2.2,4,'rgba(90,70,40,.25)');wraps(8,-10,-1);E(1.6,-4.4,1,1.6,'#4a3a26');});
      part('M-3.8-2L4-2.2L4.6 2.6L2.6 1.8L1.8 4.4L-.4 2.4L-2.6 4L-4.4 2Z',W0,()=>wraps(4,-2,4),.95);
      line('M-3.8-1.8L4.1-2',OUT,2.2);line('M-3.8-1.8L4.1-2',color,1.3);dot(1.4,-1.9,1.1,GOLD);
      strip(-3.4,-1.6,sw,7,color);
-     part('M-3-8.8C-1.6-6.4 2.2-6 4-8.6C3-9.6 2-10 .4-10C-1.4-10-2.4-9.6-3-8.8Z',color,()=>line('M-2.4-8.4C-1-7.2 2-7 3.4-8.4',GOLD,.8),.8);
-     at(.9,-13,.08-v*.08,()=>{strip(-3,-1,sw,8);mask(color);});
+     const colar=()=>part('M-3-8.8C-1.6-6.4 2.2-6 4-8.6C3-9.6 2-10 .4-10C-1.4-10-2.4-9.6-3-8.8Z',color,()=>line('M-2.4-8.4C-1-7.2 2-7 3.4-8.4',GOLD,.8),.8);
+     const cabeca=()=>at(.9,-13,.08-v*.08,()=>{strip(-3,-1,sw,8);mask(color);});colar();cabeca();
      if(v>0)at(-.6,-7.4,0,()=>slash(.25,18,-1.2,.5));
-     at(hx,hy,v>0?1.7:v<0?-.7:1.0,blade);limbW(-2.6,-7.6,hx,hy,2.6);dot(hx,hy,1.55,OUT);dot(hx,hy,1.15,W0);
+     reto(-2.6,-7.6,hx,hy,W0,1.45);sobreOmbro(-2.6,-7.6,()=>{if(v<=0)colar();cabeca();});at(hx,hy,v>0?1.7:v<0?-.7:1.0,blade);grip(hx,hy,W0);
    });
    dr.ctx.restore();
    if(o.rise!=null){const n=[[-7,.2,2.6],[-3,1.2,3.2],[2,1.4,3.4],[6,.4,2.8],[0,-.2,4.4]];for(const[x,y,r]of n)E(x,y,r,r*.45,'#b8894f');for(const[x,y]of[[-9,-3],[8,-4],[5,-8],[-6,-7]])dot(x,y,.7,'#b8894f');E(0,.6,4,1.1,'#d9ae70');}

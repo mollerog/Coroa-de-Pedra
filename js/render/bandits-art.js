@@ -9,7 +9,7 @@ import { G, cam } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
 import { drawCached } from './cache.js';
 import { TAU, dot, fill, line, at } from './fauna-art.js';
-import { OUT, SKIN, STEEL, STEEL_DK, EDGE, MAIL, WOOD, WOOD_LT, LEATHER, TORSO, TUNIC, near, setNear, tint, lerp, clamp, ease, part, stick, stride, humanLeg, arm, blow, slash, bow, setJunto, sobreOmbro, grip } from './units-art.js';
+import { OUT, SKIN, STEEL, STEEL_DK, EDGE, MAIL, WOOD, WOOD_LT, LEATHER, TORSO, TUNIC, near, setNear, tint, lerp, clamp, ease, part, stick, stride, humanLeg, arm, blow, slash, bow, sobreOmbro, grip } from './units-art.js';
 
 const FACE = 'M-2.7-.8C-2.6-3-.8-3.9.8-3.8C2.5-3.6 3.3-2.2 3.2-.8L4 .5C4 .9 3.6 1.1 3.2 1.1C3.2 2.5 2.2 3.4 1 3.3C-1.2 3.2-2.8 1.5-2.7-.8Z';
 // Recrutado (js/rendicao.js): uma peça de pano ou couro de cada um passa para a cor do time; guardião sem dono fica como é
@@ -215,7 +215,7 @@ function masked(u) {
     part('M-4.1-7.6C-3.6-9.4-1.6-10 .4-10C2.8-9.9 4.4-9 4.7-7.4C5-4.6 4.4-2.6 4.4-1C5.2 1.6 5.8 4 6 6.4C4.4 7.2 3 7.4 2 7.2L1-.6L-.6 7.4C-3 7.6-5 7.2-6.2 6.4C-5.6 3.6-4.6 1-4-1.2C-4.2-3-4.6-5.4-4.1-7.6Z', coat, () => { ellipse(-2, -8.4, 3, 1.8, hi); ellipse(-4.4, 2, 1.2, 5, hi); ellipse(5.4, 0, 1.6, 9, lo); if (near) line('M-2.6 1L-3.6 6.6M3 1L4 6.4', lo, 0.6); });
     if (near) for (const y of [-7, -5, -3]) dot(1, y, 0.5, '#d9b04a');
     belt('#33231a'); at(-2.8, 1, 0.1, () => { part('M-1.6-1L1.6-1L1.3 3.4L-1.3 3.4Z', '#4d331f'); line('M-.8-1.2L-.8-3M.6-1.2L.6-3.2', '#e0cfa4', 0.9); });   // virotes na cinta
-    at(0.9, -13, aim ? 0.06 : 0, () => {
+    const cabeca = () => at(0.9, -13, aim ? 0.06 : 0, () => {
       head(TAN);
       fill(HAIR_BACK, '#2f2018');
       part('M-2.4.1C0 .8 2.4.7 4.2.2C4 2.8 2.6 4.4 1 5C-1 4.4-2.4 2.6-2.4.1Z', T('#d9c9a0'), () => { ellipse(-1, 1, 1.4, 0.8, T('#f2e7c8', 1.3)); line('M.6 1.4L1 4.4M2.4 1.2L2 3.6', '#9c8a60', 0.5); }, 0.8);
@@ -224,8 +224,11 @@ function masked(u) {
       part('M-7.2-2.4C-5-3.6-3.4-3-.4-2.7C3-2.5 5.2-3.2 7.8-1.4C5.6-.2 3-.4.2-.8C-2.8-1.2-5-1-7.2-2.4Z', '#352820', () => line('M-7-2.4C-5-3.4-3.4-2.8-.4-2.5C3-2.3 5.2-3 7.6-1.5', '#6a5546', 0.7));
       line('M-3.1-3C-1-2.4 1.8-2.5 3.6-3', '#c9973c', 1);
     });
+    cabeca();
+    const tx = aim ? 0.2 : 1.3, ty = aim ? -7.4 : load ? -2.6 : -1.5;
+    arm(-2.4, -7.6, tx, ty, 1, coat, LEATHER); sobreOmbro(-2.4, -7.6, cabeca);
     at(hx, hy, ang, () => crossbow(!shot && (!fight || aim)));
-    if (aim) arm(-2.4, -7.6, 0.2, -7.4, 1, coat, LEATHER); else arm(-2.4, -7.6, 1.3, load ? -2.6 : -1.5, 1, coat, LEATHER);
+    grip(tx, ty, LEATHER); grip(hx, hy, LEATHER);
   });
 }
 function crossbow(ready) {
@@ -248,7 +251,7 @@ export function drawBandit(u, sx, sy, color = null) {
   if (u.attackAnim > 0) f.attackAnim = Math.ceil(Math.min(1, u.attackAnim / 0.3) * 8) / 8 * 0.3 - 0.01;
   else if (u.state === 'attack' && !u.walking) { const q = B.rng ? 0.14 : 0.07; f.cooldown = Math.min(B.rng ? 9 : 0.35, Math.max(0, Math.round((u.cooldown || 0) / q) * q)); }
   const sig = ['bd', u.type, f.walking ? 'w' + k : f.state === 'attack' ? 'a' : '', f.attackAnim.toFixed(2), f.cooldown.toFixed(2), z >= 0.7 ? 1 : 0, color || ''].join('|');
-  const figure = () => { const now = G.time; G.time = k / STEPS / V; setNear(z >= 0.7); own = color; setJunto(u.type); ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); B.art(f); ctx.restore(); setJunto(); own = null; G.time = now; };
+  const figure = () => { const now = G.time; G.time = k / STEPS / V; setNear(z >= 0.7); own = color; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); B.art(f); ctx.restore(); own = null; G.time = now; };
   ctx.save();
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
   if (style.cache && ctx.canvas === canvas) drawCached(sig, '', [sx, sy], [30, 46, 46, 6].map(v => v * (B.big || 1)), figure); else figure();

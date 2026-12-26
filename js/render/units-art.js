@@ -52,34 +52,30 @@ export function stride(u) {
   return { t, y: HIP + Math.sin(G.time * 1.9 + u.id) * 0.12, n: [-1.1, 0], f: [1.5, 0], sw: 0 };
 }
 export function humanLeg(far, g, pants, boot) {
-  const L = junto ? { ...(far ? LEG_F : LEG_N), bota: true } : far ? LEG_F : LEG_N, hx = far ? 1.5 : -1.1, [fx, fy] = far ? g.f : g.n, y = g.y + 0.6;
+  const L = { ...(far ? LEG_F : LEG_N), bota: true }, hx = far ? 1.5 : -1.1, [fx, fy] = far ? g.f : g.n, y = g.y + 0.6;
   const X = hx * 0.4 + fx, Y = fy - (far ? 0.7 : 0);
   leg(hx, y, X, Y, -1, L, pants, boot, OUT); leg(hx, y, X, Y, -1, L, pants, boot);
   // cano da bota
   ctx.strokeStyle = boot; ctx.lineWidth = L.w2 * 2; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(X, Y - 0.8); ctx.lineTo(X - (u0(fx)) * 0.5, Y - 3); ctx.stroke();
-  if (L.bota) line(`M${X - u0(fx) * 0.5 - L.w2} ${Y - 3}L${X - u0(fx) * 0.5 + L.w2} ${Y - 3}`, tint(boot, 1.5), 0.55);   // boca do cano
+  line(`M${X - u0(fx) * 0.5 - L.w2} ${Y - 3}L${X - u0(fx) * 0.5 + L.w2} ${Y - 3}`, tint(boot, 1.5), 0.55);   // boca do cano
 }
 const u0 = v => Math.max(-1, Math.min(1, v / 4));
 
 // braço: ombro → cotovelo → mão. bend 1 = cotovelo para trás e para baixo
-// JUNTO: tropas cujo braço nasce do tronco (sem contorno na raiz do ombro). Entram por lote, só depois de aprovadas;
-// quando todas entrarem, a lista sai e vale para todo braço.
-const JUNTO = new Set(['villager', 'soldier', 'swordsman', 'champion', 'warden', 'templar', 'archer', 'skirmisher', 'crossbow', 'arquebus',
-  'healer','priest','axeman','slinger','paveser','greatsword','ambusher','cleaver','raider','sneak',
-  'cavalry','scout','horsearcher','lancer','royalknight','roper','blackknight','woodsman','brute','deserter']);
-let junto = false, RAIZ_TRONCO;
-export const setJunto = type => { junto = JUNTO.has(type); if (junto) RAIZ_TRONCO ||= new Path2D(TORSO); };
-export function arm(sx, sy, hx, hy, bend, sleeve, glove, w = 1.45) {
-  const dx = hx - sx, dy = hy - sy, a = 4.5, b = 4.6, d = Math.min(a + b - 0.05, Math.hypot(dx, dy)) || 1, ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
+// PADRÃO DE TODA UNIDADE (docs/arte/PADRAO.md): o braço nasce do tronco e o pé é a bota com sola. Aqui é automático.
+// À mão, em cada figura: a arma é desenhada DEPOIS do braço (com `grip`) e o que cai no ombro volta por cima (`sobreOmbro`).
+let RAIZ_TRONCO;
+export function arm(sx, sy, hx, hy, bend, sleeve, glove, w = 1.45, len = 1) {
+  const dx = hx - sx, dy = hy - sy, a = 4.5 * len, b = 4.6 * len, d = Math.min(a + b - 0.05, Math.hypot(dx, dy)) || 1, ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
   const k = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - k * k)), jx = sx + ux * k - uy * h * bend, jy = sy + uy * k + ux * h * bend;
   const X = sx + ux * d, Y = sy + uy * d;
   const shape = () => { ctx.beginPath(); limb(sx, sy, jx, jy, w + 0.15, w); limb(jx, jy, X, Y, w, w * 0.8); ctx.moveTo(sx + w, sy); ctx.arc(sx, sy, w + 0.15, 0, TAU, true);
-    if (junto) { ctx.moveTo(sx + w + 0.4, sy - 0.1); ctx.quadraticCurveTo(sx + 1.7, sy - 2, sx - 0.2, sy - 2.2); ctx.quadraticCurveTo(sx - w + 0.1, sy - 2.1, sx - w - 0.15, sy); ctx.closePath(); } };   // ombro: sobe até a gola, sem ponta redonda
+    { ctx.moveTo(sx + w + 0.4, sy - 0.1); ctx.quadraticCurveTo(sx + 1.7, sy - 2, sx - 0.2, sy - 2.2); ctx.quadraticCurveTo(sx - w + 0.1, sy - 2.1, sx - w - 0.15, sy); ctx.closePath(); } };   // ombro: sobe até a gola, sem ponta redonda
   const contorno = fora => { ctx.save(); if (fora) { ctx.beginPath(); ctx.rect(sx - 60, sy - 60, 120, 120); fora(); ctx.clip('evenodd'); } shape(); ctx.strokeStyle = OUT; ctx.lineWidth = 0.9; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); };
-  if (junto) {   // contorno some só na raiz do ombro E em cima do tronco: contra o fundo o desenho continua fechado
+  {   // contorno some só na raiz do ombro E em cima do tronco: contra o fundo o desenho continua fechado
     contorno(() => ctx.arc(sx, sy, w + 1.9, 0, TAU));
-    const fora = new Path2D(); fora.rect(sx - 60, sy - 60, 120, 120); fora.addPath(RAIZ_TRONCO); ctx.save(); ctx.clip(fora, 'evenodd'); contorno(); ctx.restore();
-  } else contorno();
+    RAIZ_TRONCO ||= new Path2D(TORSO); const fora = new Path2D(); fora.rect(sx - 60, sy - 60, 120, 120); fora.addPath(RAIZ_TRONCO); ctx.save(); ctx.clip(fora, 'evenodd'); contorno(); ctx.restore();
+  }
   shape(); ctx.fillStyle = sleeve; ctx.fill();
   dot(X, Y, 1.5, OUT); dot(X, Y, 1.15, glove);
   return [X, Y];
@@ -783,7 +779,7 @@ function drawRider(u, color, era) {
     part('M-5.4-18.6C-5.6-20.4-4.8-21-4-20.6C-2-19 1.6-19 3-20.4C3.8-20.8 4.4-20 4-18.6C1.4-17.2-3-17.2-5.4-18.6Z', LEATHER);   // sela
     // cavaleiro: perna no estribo e tronco
     const hipY = -19 - (g.run ? Math.max(0, Math.sin(g.t * TAU + 1)) * 0.7 : 0), light = scout || roper || (bowman && era <= 3);
-    const sleeve = plate ? STEEL : scout ? '#d9c79c' : light ? '#d9c79c' : MAIL, glove = plate ? STEEL : LEATHER, legC = plate ? STEEL_DK : light ? pants : '#5f5a55', bootC = plate ? '#5d646c' : BOOT, RL = { ...LEG_N, up: 5.6, low: 6, bota: junto };
+    const sleeve = plate ? STEEL : scout ? '#d9c79c' : light ? '#d9c79c' : MAIL, glove = plate ? STEEL : LEATHER, legC = plate ? STEEL_DK : light ? pants : '#5f5a55', bootC = plate ? '#5d646c' : BOOT, RL = { ...LEG_N, up: 5.6, low: 6, bota: true };
     leg(-0.6, hipY + 0.6, 2.8, -8.4, -1, RL, legC, bootC, OUT); leg(-0.6, hipY + 0.6, 2.8, -8.4, -1, RL, legC, bootC);
     const couch = lance && (u.charged || b.v > 0);
     at(-0.4, hipY, (g.run ? 0.12 : 0) + (couch ? 0.12 : 0) + (bowman ? 0 : b.v * 0.16), () => {
@@ -1047,9 +1043,10 @@ function drawMount(f, color, era) {
       const reach = Math.max(0, b.v), back = Math.max(0, -b.v);
       man(-2.4, -32.6, reach * 0.25, () => {
         arm(3.4, -7.8, 6.4 + reach * 3, -4, 1, tint(era >= 5 ? STEEL : MAIL, 0.75), LEATHER);
-        torso(era >= 5 ? 'plateR' : 'mailR', f.team, color, era); at(0.9, -13, 0, () => HATS[era >= 5 ? 'helm' : 'coif'](color, era >= 5));
+        torso(era >= 5 ? 'plateR' : 'mailR', f.team, color, era); const cabeca = () => at(0.9, -13, 0, () => HATS[era >= 5 ? 'helm' : 'coif'](color, era >= 5)); cabeca();
         const hx = b.v ? 2 + reach * 5 - back * 4 : -4.6, hy = b.v ? -5.4 : -4;
-        at(hx, hy, b.v ? 1.95 : 0.06, () => { ctx.scale(0.86, 0.86); spear(0, color); }); arm(-2.6, -7.6, hx, hy, 1, era >= 5 ? STEEL : MAIL, LEATHER);
+        arm(-2.6, -7.6, hx, hy, 1, era >= 5 ? STEEL : MAIL, LEATHER); sobreOmbro(-2.6, -7.6, cabeca);
+        at(hx, hy, b.v ? 1.95 : 0.06, () => { ctx.scale(0.86, 0.86); spear(0, color); }); grip(hx, hy, LEATHER);
       });
       });
       part(CAPARISON, color, () => {
@@ -1068,10 +1065,11 @@ function drawMount(f, color, era) {
       line('M-6.6-23.4C-7.6-18-7.4-12-6.4-8.2M3.4-23.4C4.4-18 4.2-12 3.4-8.2', OUT, 1.5); line('M-6.6-23.4C-7.6-18-7.4-12-6.4-8.2M3.4-23.4C4.4-18 4.2-12 3.4-8.2', LEATHER, 0.9);   // cintas
       });
       man(6.6, -26, 0.1, () => {   // condutor
-        const L = { ...LEG_N, up: 5.4, low: 5.4 }; leg(0, 0.4, 3.4, 9, -1, L, pants, BOOT, OUT); leg(0, 0.4, 3.4, 9, -1, L, pants, BOOT);
-        torso('leatherR', f.team, color, era); at(0.9, -13, 0, () => HATS.hood(lo));
+        const L = { ...LEG_N, up: 5.4, low: 5.4, bota: true }; leg(0, 0.4, 3.4, 9, -1, L, pants, BOOT, OUT); leg(0, 0.4, 3.4, 9, -1, L, pants, BOOT);
+        torso('leatherR', f.team, color, era); const cabeca = () => at(0.9, -13, 0, () => HATS.hood(lo)); cabeca();
+        arm(-2.4, -7.6, 6.4, -3.6, 1, '#d9c79c', SKIN); sobreOmbro(-2.4, -7.6, cabeca);
         at(6.4, -3.6, 0.9, () => { stick(0, 3, 0, -9, 1.1, WOOD_LT); line('M0-9C2.6-9.4 3.4-7.4 2.2-6', OUT, 1.9); line('M0-9C2.6-9.4 3.4-7.4 2.2-6', STEEL, 1.1); });
-        arm(-2.4, -7.6, 6.4, -3.6, 1, '#d9c79c', SKIN);
+        grip(6.4, -3.6, SKIN);
       });
     },
     ivory() { if (iron) { part(TUSK_TIP, STEEL, () => line('M7 7.2C10 7 12 5.4 14 3.2', EDGE, 0.7), 0.7); line('M6.4 6.6L6.8 9', OUT, 1.6); line('M6.4 6.6L6.8 9', GOLD, 0.9); } },
@@ -1098,15 +1096,16 @@ function drawCamelMount(f, color, era) {
       part(CAMEL_LONG, color, () => { ellipse(-5, -18, 3.4, 5, hi); ellipse(8, -14, 1.8, 7, lo); line('M-10-11.6C-5-9.8 4-9.8 9.2-11.4', trim, 1.2); for (const [x, y] of [[-6.6, -15], [5.8, -15]]) { dot(x, y, 1.3, trim); dot(x, y, 0.6, lo); } }, 0.8);
       if (near) line('M-8.6-9.2L-8.8-7.4M-5.6-8.4L-5.8-6.6M-2.6-8L-2.6-6.2M.4-8L.6-6.2M3.4-8.2L3.6-6.4M6.4-8.8L6.8-7', trim, 0.8);   // franja
       part('M-3.6-23.8C-3.4-25.2-2.4-25.2-1.6-24.4C-.4-23.6 1-23.6 2-24.4C2.8-25 3.6-24.8 3.8-23.4C2.6-20.8-2.4-20.8-3.6-23.8Z', LEATHER);   // sela no vão das corcovas
-      const plate = era >= 4, sleeve = plate ? MAIL : '#d9c79c', RL = { ...LEG_N, up: 5.6, low: 6 };
+      const plate = era >= 4, sleeve = plate ? MAIL : '#d9c79c', RL = { ...LEG_N, up: 5.6, low: 6, bota: true };
       leg(0.2, -23.4, 3.4, -13.6, -1, RL, pants, BOOT, OUT); leg(0.2, -23.4, 3.4, -13.6, -1, RL, pants, BOOT);
       const low = b.v !== 0;
       at(0.1, -23.8, (f.walking ? 0.1 : 0) + b.v * 0.14, () => {
         arm(3.4, -7.8, 6.6, -3.4, 1, tint(sleeve, 0.75), LEATHER); at(6.2, -4.6, 0, () => { ctx.scale(0.8, 0.8); shield('round', color, era); });
-        torso(plate ? 'mailR' : 'leatherR', f.team, color, era); at(0.9, -13, 0, () => HATS[plate ? 'coif' : 'hood'](color, era >= 5));
+        torso(plate ? 'mailR' : 'leatherR', f.team, color, era); const cabeca = () => at(0.9, -13, 0, () => HATS[plate ? 'coif' : 'hood'](color, era >= 5)); cabeca();
         const hx = low ? 0.6 + Math.max(0, b.v) * 5 + Math.min(0, b.v) * 3 : -4.8, hy = low ? -5 : -3.6;
+        arm(-2.6, -7.6, hx, hy, 1, sleeve, LEATHER); sobreOmbro(-2.6, -7.6, cabeca);
         at(hx, hy, low ? 1.75 : -0.06, () => { stick(0, 9, 0, -24, 1.3, WOOD_LT); part('M-1.6-23.4L0-30.4L1.6-23.4L0-22Z', STEEL); if (!low) part('M.6-21.4L8-20L6-18L8-15.6L.6-15.4Z', color, near && (() => line('M1-18.4L6-18', trim, 0.8)), 0.7); });
-        arm(-2.6, -7.6, hx, hy, 1, sleeve, LEATHER);
+        grip(hx, hy, LEATHER);
       });
     },
     head() {   // cabresto, borla e argola
@@ -1294,7 +1293,7 @@ function boxOf(f) {
 export function drawFigure(u, color, era, sx, sy) {
   const f = frameOf(u, era), z = cam.zoom, k = UNITS[u.type].elite ? 1.2 : 1, side = u.face < 0 ? -1 : 1, haul = u.type === 'villager' && hauls(u);
   const paint = fn => { ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); fn(); ctx.restore(); };
-  const figure = () => { const now = G.time; G.time = f.T; near = z >= 0.7; setJunto(f.type); paint(() => { if (k > 1) ctx.scale(k, k); FIGURES[f.type](f, color, era); }); setJunto(); G.time = now; };
+  const figure = () => { const now = G.time; G.time = f.T; near = z >= 0.7; paint(() => { if (k > 1) ctx.scale(k, k); FIGURES[f.type](f, color, era); }); G.time = now; };
   ctx.save();
   if (u.hid) ctx.globalAlpha = 0.5;   // Tigre e Pantera de guerra escondidos: você os vê, o inimigo não
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
