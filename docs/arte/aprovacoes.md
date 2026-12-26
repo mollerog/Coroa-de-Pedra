@@ -187,3 +187,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Sem prancha própria, pelo mesmo desenho: ícones, aldeias, construções com animais guardados, poses restantes. Antes de publicar, Claude conferiu poses e as cinco eras (carga, carrinho, carroça, relíquia, carcaças, fera exausta, cercado) sem mudar nada.
 - Fora: deuses e subchefes egípcios (seguem em `aguardando.json`). Desenhos antigos do Debug não foram tocados.
 - Resultado: **APROVADAS** por Gabriel em 26/12/2026: "Beleza, tá certo" (coleira, 13:20 BRT), "Tá ótimo" (armas de guerra, 13:31) e, para navios e o restante, "Faz a verificação, não precisa me mandar para validação, só garante que está tudo dentro dos padrões e aí pode publicar" (13:40 BRT).
+
+## 025 · Dez tropas egípcias novas (arena do Debug expansão)
+- Sacerdote sem, Lanceiro do Nilo, Arpoador dos pântanos, Escudeiro de Sobek, Machadeiro de Seth, Duas adagas, Escorpião do deserto, Corneteiro de guerra, Guarda sherden e Biga batedora.
+- Imagens em `aprovacoes/025/`.
+- Sem prancha própria, pelo mesmo desenho: ícones do painel e poses espelhadas.
+- Resultado: **APROVADAS** por Gabriel em 26/12/2026: lote 1 ("Tá aprovado os design", 11:00 BRT) e, com o lote 1 refeito no padrão de figuras e o lote 2, "Ficou muito bom, aparentemente tudo dentro do padrão. Excelente." (14:58 BRT).

@@ -2,6 +2,8 @@
 // Cada pose vira um quadro em cache (o contorno único dos chefões é caro demais para montar a cada quadro).
 import { G, cam, view } from '../state.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS } from '../config.js';
+import { TROOPS_A } from './egypt-troops-a.js';
+import { TROOPS_B } from './egypt-troops-b.js';
 import { godAnubis, godSeth, godSekhmet, godSobek, godHorus, falcon, aura } from './egypt-gods.js';
 import * as dr from './draw.js';
 import { fill, line, clipped, at, leg, paw, dot, TAU } from './fauna-art.js';
@@ -556,7 +558,8 @@ function optsOf(type, p) {
   if (type === 'eg_apophis') return rise !== null ? { hide: 1 } : walk ? { walk: k, pose: 'idle' } : hit ? { pose: 'bite' } : ready ? {} : { pose: 'idle' };
   if (rise !== null) return { rise };
   if (type === 'eg_sobek') return walk ? { walk: k, pose: 'walk' } : hit || ready ? { pose: 'bite' } : {};
-  if (type === 'eg_guard' || type === 'eg_mummy') return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
+  if (type === 'eg_chariot') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
+  if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type]) return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
   if (type === 'eg_medjai') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
   if (type === 'eg_serpopard') return walk ? { walk: k } : hit ? { pose: 'strike' } : ready ? { pose: 'coil' } : {};
   if (type === 'eg_cobra') return walk ? { walk: k } : hit ? { pose: 'spit' } : ready ? { pose: 'coil' } : {};
@@ -571,7 +574,7 @@ function frame(type, team, face, p, z) {
   if (f) return f;
   if (frames.size > 900) frames.clear();
   const A = ART[type], hit = A.still ? HITS[type]?.[p.m] ?? null : null;
-  const [w0, t0, bottom] = A.box, hw = hit ? w0 * 1.9 : w0, top = hit ? t0 + 30 : t0, k = A.s * s;   // a arma esticada passa da caixa parada
+  const [w0, t0, bottom] = A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box, hw = hit ? w0 * 1.9 : w0, top = hit ? t0 + 30 : t0, k = A.s * s;   // a arma esticada passa da caixa parada
   const cv = document.createElement('canvas');
   cv.width = Math.ceil(2 * hw * k); cv.height = Math.ceil((top + bottom) * k);
   const c = cv.getContext('2d'), main = dr.ctx, t = G.time;
@@ -638,3 +641,8 @@ export function egyptIcon(type) {
   c.drawImage(f.cv, (128 - f.cv.width * s) / 2, 128 - f.cv.height * s, f.cv.width * s, f.cv.height * s);
   return out.toDataURL();
 }
+// tropas dos lotes 1 e 2: desenhadas a partir dos pés, olhando para a direita. `reach` = caixa do golpe
+for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B })) ART[type] = {
+  s: 1, box: type === 'eg_chariot' ? [40, 52, 8] : [30, 52, 8], reach: type === 'eg_chariot' ? [40, 52, 8] : [46, 58, 14],
+  fn: (o, x, y, s, f, color) => { const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s); draw(o, color); c.restore(); },
+};

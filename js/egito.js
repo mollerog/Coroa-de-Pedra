@@ -20,6 +20,17 @@ export const EGYPT_UNITS = {
   eg_mummy: { name: 'Enfaixado', hp: 110, spd: 0.95, dmg: 6, rng: 1, cd: 1.4, melee: true, barH: 34, strong: 'Lento e resistente' },
   eg_serpopard: { name: 'Serpopardo', short: 'Serpop.', hp: 75, spd: 2.3, dmg: 8, rng: 1.4, cd: 1.2, melee: true, barH: 44, strong: 'Rápido: bote com o pescoço' },
   eg_cobra: { name: 'Naja do faraó', short: 'Naja', hp: 40, spd: 1.4, dmg: 8, rng: 4.5, cd: 2.0, barH: 34, strong: 'Cospe veneno de longe' },
+  // tropas novas (lotes 1 e 2, desenhos aprovados em 26/12): números provisórios, ainda SEM habilidade
+  eg_sem: { name: 'Sacerdote sem', short: 'Sem', hp: 45, spd: 1.4, dmg: 3, rng: 1, cd: 1.6, melee: true, barH: 38, strong: 'Apoio (a cura ainda não foi feita)' },
+  eg_lancer: { name: 'Lanceiro do Nilo', short: 'Lanceiro', hp: 80, spd: 1.4, dmg: 9, rng: 1.4, cd: 1.2, melee: true, barH: 38, strong: 'Lança longa' },
+  eg_harpoon: { name: 'Arpoador dos pântanos', short: 'Arpoador', hp: 55, spd: 1.5, dmg: 9, rng: 4, cd: 2.0, barH: 36, strong: 'Arpão a média distância' },
+  eg_shield: { name: 'Escudeiro de Sobek', short: 'Escudeiro', hp: 130, spd: 1.1, dmg: 5, rng: 1, cd: 1.3, melee: true, barH: 36, strong: 'Muito resistente, bate pouco' },
+  eg_axe: { name: 'Machadeiro de Seth', short: 'Machado', hp: 110, spd: 1.2, dmg: 14, rng: 1, cd: 1.8, melee: true, barH: 36, strong: 'Golpe pesado e lento' },
+  eg_blades: { name: 'Duas adagas', short: 'Adagas', hp: 60, spd: 2.0, dmg: 5, rng: 1, cd: 0.6, melee: true, barH: 36, strong: 'Rápido, golpes fracos' },
+  eg_scorpion: { name: 'Escorpião do deserto', short: 'Escorpião', hp: 100, spd: 1.0, dmg: 10, rng: 1.2, cd: 1.5, melee: true, barH: 46, strong: 'Lento, ferrão por cima' },
+  eg_bugler: { name: 'Corneteiro de guerra', short: 'Corneta', hp: 55, spd: 1.5, dmg: 3, rng: 1, cd: 1.5, melee: true, barH: 36, strong: 'Apoio (o toque ainda não foi feito)' },
+  eg_sherden: { name: 'Guarda sherden', short: 'Sherden', hp: 120, spd: 1.3, dmg: 9, rng: 1, cd: 1.1, melee: true, barH: 42, strong: 'Guarda de espada e escudo' },
+  eg_chariot: { name: 'Biga batedora', short: 'Biga', hp: 120, spd: 2.6, dmg: 6, rng: 5, cd: 1.6, kite: true, radius: 0.75, barH: 42, strong: 'Veloz: atira e recua' },
   // subchefes: mesmo porte (igualados por área); cada um faz uma coisa. Raio = espaço que ocupa (os demais: 0,45)
   eg_falcon: { name: 'Falcão de Hórus', short: 'Falcão', hp: 440, spd: 2.8, dmg: 28, rng: 1, cd: 1.2, melee: true, big: true, fly: true, radius: 0.85, prey: 'frail', barH: 88, strong: 'Subchefe: voa e mergulha nos atiradores' },
   eg_apophis: { name: 'Apófis, a serpente do caos', short: 'Apófis', hp: 680, spd: 1.3, dmg: 24, rng: 4.5, cd: 2.0, big: true, radius: 0.85, prey: 'tough', barH: 75, strong: 'Subchefe: cuspe com veneno; investe em linha' },
@@ -36,8 +47,11 @@ export const EGYPT_UNITS = {
 export const GODS = ['eg_god_anubis', 'eg_god_seth', 'eg_god_sekhmet', 'eg_god_sobek', 'eg_god_horus'];
 export const SUBS = ['eg_falcon', 'eg_apophis', 'eg_ammit', 'eg_sekhmet', 'eg_sobek'];
 export const COMMONS = ['eg_guard', 'eg_mummy', 'eg_serpopard', 'eg_medjai', 'eg_cobra'];
+// as dez novas entram só à mão ou pela barra de confronto; a formação inicial continua a mesma
+export const NOVAS = ['eg_sem', 'eg_lancer', 'eg_harpoon', 'eg_shield', 'eg_axe', 'eg_blades', 'eg_scorpion', 'eg_bugler', 'eg_sherden', 'eg_chariot'];
+export const egyptUnits = () => [...COMMONS, ...NOVAS, ...SUBS, ...GODS];
 // quem luta contra quem: escolhido na barra da arena e mantido ao recomeçar
-export const arena = { side: 'all', foes: '10', team: 1 };   // team = lado em que entra a unidade colocada à mão
+export const arena = { side: 'all', foes: '10', team: 1, egypt: false };   // egypt = lista da peça a colocar: egípcios ou medievais   // team = lado em que entra a unidade colocada à mão
 // os 10 inimigos (tipos do jogo)
 export const FOES = [['soldier', 4], ['archer', 4], ['cavalry', 2]];
 

@@ -1,0 +1,181 @@
+// Tropas egípcias, lote 1 (aprovado pelo Gabriel em 26/12/2026). Só a arena do Debug expansão usa.
+import * as dr from './draw.js';
+import { fill, line, clipped, at, dot, TAU } from './fauna-art.js';
+import { part, stick, TORSO, humanLeg, stride, arm, grip, sobreOmbro, face, slash, OUT, SKIN, GOLD } from './units-art.js';
+import { G } from '../state.js';
+
+const TAN = '#c98e5f', TAN_D = '#a26d44', LINEN = '#f2ead6', LINEN_D = '#cbbd9a', BRONZE = '#d9a344', BRONZE_L = '#f6d489', WOOD = '#7a5432', HAIR = '#1d130d';
+const E = (x, y, rx, ry, c) => { const g = dr.ctx; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = c; g.fill(); };
+const SKULL = 'M-3-.6C-3.2-3.6-1-4.8.8-4.7C2.8-4.5 3.6-2.6 3.4-1L1.8-2C.4-2.4-.6-1.6-1 0C-1.2 1-1 1.8-1.4 2.2C-2.4 1.8-2.9.8-3-.6Z';   // cabelo curto
+const wig = () => part('M-2.9-.6C-4-3.6-1.6-5.6 1-5.2C3-4.9 3.8-3.4 3.6-2.2L1.6-2C.6-2.6-.4-1.6-.8-.2C-1 1.4-.2 2.4-.6 3.2C-2 3.4-3.4 2.4-2.9-.6Z', HAIR);
+const torso = () => part(TORSO, TAN, () => { E(2.4, -5.4, 2, 3.4, 'rgba(120,70,40,.28)'); line('M.6-6.2C1.8-5.4 3-5.4 4-6', TAN_D, .55); line('M1-4.6L1-2', TAN_D, .5); });
+const kilt = (c = LINEN, d = LINEN_D) => part('M-3.8-2L4-2.2C4.8 0 5.4 2 5.8 4.2C2.6 5.2-2 5.2-5 4.2C-4.8 2-4.4 0-3.8-2Z', c, () => line('M-2.6-1L-3.6 5M-.6-1L-1 5.4M3-1L4.2 5', d, .6));
+const flap = color => part('M.4-1.6L3.2-1.6L4 5.4L.2 5.6Z', color, () => line('M.4 4.4L4 4.2', GOLD, 1), .8);
+const belt = c => { line('M-3.8-1.8L4.1-2', OUT, 2.2); line('M-3.8-1.8L4.1-2', c, 1.3); };
+const collar = (c, stripe) => part('M-3.2-8.8C-1.6-6.2 2.2-5.8 4.2-8.6C3.4-9.6 2.2-10 .4-10C-1.4-10-2.6-9.6-3.2-8.8Z', c, () => line('M-2.6-8.2C-1-6.8 2-6.6 3.6-8.2', stripe, .9), .8);
+const hand = (x, y) => grip(x, y, TAN);
+const sobre = fn => sobreOmbro(-2.6, -7.6, fn);
+
+// esqueleto comum: sombra, pernas, corpo inclinado; `body(v, g)` desenha do quadril para cima
+function human(o, body, { lean = 0, wide = 0, legs = [TAN_D, TAN], boots = ['#6e4a2c', '#8a5e38'] } = {}) {
+  const g0 = G.time; G.time = o.walk != null ? o.walk / 2.07 : 1.2;
+  const g = stride({ id: 0, walking: o.walk != null }); G.time = g0;
+  const v = o.blow || 0, lunge = Math.max(0, v) * 2.2;
+  if (o.walk == null && wide) { g.f = [1.5 + wide, 0]; g.n = [-1.1 - wide, 0]; g.y += wide * .35; }
+  if (v) { g.f = [1.5 + lunge * 1.1 + wide, 0]; g.n = [-1.1 - Math.abs(v) * 1.6 - wide, 0]; g.y += Math.max(0, v) * .7; }
+  E(0, .3, 6.5 + wide, 1.9, 'rgba(40,25,5,.3)');
+  humanLeg(true, g, legs[0], boots[0]); humanLeg(false, g, legs[1], boots[1]);
+  at(lunge, g.y, (o.walk != null ? .05 : 0) + lean + v * .12, () => body(v, g));
+}
+
+// ---------- 1. Sacerdote sem: cabeça raspada, pele de leopardo, saiote longo, bastão de lótus e incensário ----------
+const sem = (o, color) => human(o, (v, g) => {
+  const cast = v > 0 ? 1 : v < 0 ? .5 : 0;
+  // braço de trás com o incensário (cura)
+  const ix = 8.2 + cast * .6, iy = -5 - cast * 3.6;
+  arm(3.4, -7.8, ix, iy, 1, TAN_D, TAN_D);
+  at(ix, iy, 0, () => { part('M-2-.6L2.2-.6C1.8 1.4-1.4 1.4-2-.6Z', BRONZE, null, .8); E(0, -1.3, 1.3, .9, '#e8663a');
+    for (const [x, y, r] of [[.6, -3.4, 1.1], [-.4, -5.6, 1.4], [.8, -8, 1.7]].slice(0, 2 + (cast > 0))) E(x, y, r, r, 'rgba(235,240,230,.75)'); });
+  torso();
+  part('M-3.8-2L4-2.2C4.6 1 5 5 5.6 9C2.6 10-2 10-4.8 9C-4.6 5-4.2 1-3.8-2Z', LINEN, () => { line('M-2.4-1L-3.2 10M0-1L.2 10M2.8-1L3.8 10', LINEN_D, .6); line('M-6 8.2L7 8.2', color, 1.1); });
+  const pele = () => part('M-4.2-8.6C-2.6-10.4 0-10 1-9C2.4-6 3.8-3.6 4.8-1.4C4.4.6 4 2.4 4.4 4.4L2.8 3.6L2.2 5.6L1 3.2C-1.4 2.8-3.4 1.8-4.6 3.2L-4.4.4C-5.2-2.6-5.2-6-4.2-8.6Z', '#dfa646', () => {
+    E(2.6, -1, 2.6, 4, 'rgba(120,70,20,.3)');
+    for (const [x, y] of [[-3, -7], [-1, -8.6], [-.4, -5.4], [-3.2, -3.6], [1.4, -3], [-1.4, -1], [2.8, .4], [-3.4, .6], [.8, 1.6], [3, 3]]) { E(x, y, .85, .7, '#4a2a10'); E(x + .15, y, .3, .25, '#b97c2a'); }
+  });
+  pele();
+  belt(color); dot(.8, -1.9, 1.1, GOLD);
+  const topo = () => { collar(GOLD, color); at(.9, -13, v * -.05, () => { face(); line('M-2.4-2.6C-1-4.4 1.4-4.4 2.8-3', 'rgba(120,70,40,.45)', .7); dot(-.8, .6, .7, GOLD); }); };
+  topo();
+  // bastão com flor de lótus na mão da frente
+  const hx = -6, hy = -3 + (o.walk != null ? g.sw * .5 : 0), ang = v * .12;
+  arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(() => { pele(); topo(); });
+  at(hx, hy, ang, () => { stick(0, 9, 0, -15, .9, WOOD); for (const [d, c] of [['M0-15C-3.6-15.4-4.4-17.4-4.4-19C-2.4-18.4-.8-17.4 0-15Z', '#3f7fb8'], ['M0-15C3.6-15.4 4.4-17.4 4.4-19C2.4-18.4 .8-17.4 0-15Z', '#3f7fb8'], ['M0-15C-2.8-16.6-2.8-19.4-2-21.2C-.6-19.6 .2-17.4 0-15Z', '#6fbbe4'], ['M0-15C2.8-16.6 2.8-19.4 2-21.2C.6-19.6-.2-17.4 0-15Z', '#6fbbe4'], ['M0-15C-1.4-17.6-1.2-20.4 0-22.4C1.2-20.4 1.4-17.6 0-15Z', '#cfeaf7']]) part(d, c, null, .6); line('M-1.2-14.6L1.2-14.6', color, 1.5); });
+  hand(hx, hy);
+}, { lean: -.02 });
+
+// ---------- 2. Lanceiro do Nilo: lança longa e escudo grande de couro de vaca ----------
+const bigShield = color => {
+  const d = 'M-4.8 8.6L-4.8-4C-4.8-9.4-2.6-12 0-12C2.6-12 4.8-9.4 4.8-4L4.8 8.6Z';
+  part(d, '#e8ddc2', () => {
+    E(-1.6, -6, 2.4, 2, '#5a3a22'); E(2.4, -1, 2, 2.8, '#5a3a22'); E(-2.4, 4.4, 2.2, 2.4, '#5a3a22'); E(2, 7.4, 1.8, 1.4, '#5a3a22');
+    fill('M1-13L6-13L6 10L1 10Z', 'rgba(0,0,0,.16)');
+  }, 1.1);
+  line(d, color, 1.5); E(0, -3.4, 1.7, 1.7, BRONZE); E(-.4, -3.8, .6, .6, BRONZE_L);
+};
+const lancer = (o, color) => human(o, (v, g) => {
+  const sx = 7.8, sy = -1.4;
+  arm(3.4, -7.8, sx - 1, sy, 1, TAN_D, TAN_D);
+  const topo = () => { collar(color, GOLD); at(.9, -13, v * -.06, () => { face(); wig(); line('M-3.4-2.2C-1.4-3.6 1.6-3.6 3.6-2.4', color, 1.3); }); };
+  torso(); kilt(); flap(color); belt(GOLD); topo();
+  at(sx, sy, .06, () => { dr.ctx.scale(.86, .86); bigShield(color); });
+  // lança: erguida em guarda; no golpe baixa e estoca para a frente
+  const thrust = v > 0, hx = thrust ? 1 + 4 * v : v < 0 ? -7 : -6.4, hy = thrust ? -4.6 : -3.6, ang = thrust ? 1.5 : v < 0 ? 1.45 : -.06;
+  arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(topo);
+  at(hx, hy, ang, () => {
+    stick(0, 10, 0, -22, .95, WOOD);
+    part('M-.7-21.6C-2.6-23.6-2-26.4 0-29.4C2-26.4 2.6-23.6 .7-21.6Z', BRONZE, () => line('M0-28L0-22', BRONZE_L, .6), .8);
+    line('M-1-21L1-21', color, 1.8);
+  });
+  hand(hx, hy);
+}, { wide: .4 });
+
+// ---------- 3. Arpoador dos pântanos: faixa de junco, arpão farpado nas duas mãos, rolo de corda ----------
+const harpoon = color => {
+  stick(-10, 0, 10, 0, .95, WOOD);
+  part('M9.6-.7L12-1L12.4-3L14.4-.9L17.4 0L14.4.9L12.4 3L12 1L9.6.7Z', '#e8e0cc', () => line('M10 0L16 0', '#b7ac90', .5), .75);
+  line('M7-1.1L7 1.1M8.4-1.1L8.4 1.1', color, 1);
+};
+const harpooner = (o, color) => human(o, (v, g) => {
+  const thr = Math.max(0, v), wind = Math.max(0, -v);
+  const fx = 6 + thr * 5 - wind * 4, fy = -4.6 - thr * 2.6, bx = -5 + thr * 6 - wind * 3.4, by = -3.4 - thr * 1.6;
+  arm(3.4, -7.8, fx, fy, 1, TAN_D, TAN_D);
+  torso();
+  const alca = () => { line('M-3.6-8.6L3.8-2.4', OUT, 2.4); line('M-3.6-8.6L3.8-2.4', '#c9a86a', 1.5); };
+  alca();
+  kilt('#8a9a52', '#66753a'); flap(color); belt('#c9a86a');
+  // rolo de corda no quadril
+  for (const [r, w, c] of [[2.3, 2, OUT], [2.3, 1.1, '#d8bd84'], [1.1, .7, '#d8bd84']]) { const k = dr.ctx; k.beginPath(); k.ellipse(-3.6, .8, r * .85, r, 0, 0, TAU); k.lineWidth = w; k.strokeStyle = c; k.stroke(); }
+  const cabeca = () => at(.9, -13, v * -.06, () => { face(); wig(); part('M-3.4-2.4C-1.4-4.2 1.8-4.2 3.8-2.6L3.6-1.4C1.6-2.8-1.2-2.8-3.2-1.2Z', '#b7c768', null, .7); for (const [x, a] of [[-3, -.7], [-2, -.25]]) at(x, -3, a, () => part('M-.7 0C-1.4-3 -.4-4.6 .2-5.4C.8-3.6 1.2-2 .6 0Z', '#8fae4a', null, .6)); });
+  cabeca();
+  const ang = Math.atan2(fy - by, fx - bx) - (o.walk != null ? 0 : 0);
+  line(`M-3.6 1.6C0 6 6 3 ${(fx + 2).toFixed(1)} ${(fy + .6).toFixed(1)}`, OUT, 1.4); line(`M-3.6 1.6C0 6 6 3 ${(fx + 2).toFixed(1)} ${(fy + .6).toFixed(1)}`, '#d8bd84', .7);
+  arm(-2.6, -7.6, bx, by, 1, TAN, TAN); sobre(() => { alca(); cabeca(); });
+  at(bx, by, ang, () => at((fx - bx) / 2 + thr * 2, 0, 0, () => harpoon(color)));
+  hand(fx, fy); hand(bx, by);
+}, { wide: .8, lean: .06 });
+
+// ---------- 4. Escudeiro de Sobek: escudo-torre de couro de crocodilo, capuz verde, maça curta ----------
+const CROC = '#5f7a3c', CROC_L = '#87a356', CROC_D = '#3f5328';
+const tower = color => {
+  const d = 'M-5.6 10L-5.8-4.6C-5.8-8.4-3-10.6 0-10.6C3-10.6 5.8-8.4 5.6-4.6L5.4 10C2 11.4-2.2 11.4-5.6 10Z';
+  part(d, CROC, () => {
+    for (let r = 0; r < 5; r++) for (let c = -2; c <= 2; c++) { const x = c * 3.2 + (r % 2 ? 1.6 : 0), y = -7.4 + r * 4.1; E(x, y, 1.5, 1.8, CROC_D); E(x - .25, y - .45, 1.05, 1.15, CROC_L); }
+    fill('M1.4-12L8-12L8 13L1.4 13Z', 'rgba(20,30,10,.22)');
+  }, 1.2);
+  line(d, BRONZE, 1.1);
+  part('M-5.7-1.8L5.6-1.8L5.6 1.8L-5.7 1.8Z', color, () => line('M-6-.3L6-.3', GOLD, .8), .7);
+  E(0, -.3, 2, 2, BRONZE); E(-.5, -.8, .7, .7, BRONZE_L);
+};
+const shieldman = (o, color) => human(o, (v, g) => {
+  const push = Math.max(0, v) * 2, sx = 6.6 + push, sy = -.6;
+  arm(3.4, -7.8, sx - 1, sy, 1, TAN_D, TAN_D);
+  torso(); kilt('#d9cfae', '#b3a57e'); belt(color);
+  const topo = () => { collar(BRONZE, color); at(.9, -13, v * -.05, () => { face();
+    part('M-3.4 2.8C-4.8-1.4-3.4-5.4.6-5.6C3.2-5.6 4.6-3.8 4.6-2L6-1.2L3.4-.8C2-2.6.2-2.4-.6-1C-1.2.6-.8 2.2-1.2 3.6Z', CROC, () => { for (const [x, y] of [[-1.8, -3.4], [.6, -4.2], [2.6, -3.4], [-2.6, -.8], [-2.4, 1.6]]) E(x, y, .8, .7, CROC_L); }, .9); }); };
+  topo();
+  // maça na mão da frente (desce no golpe), por fora do escudo
+  const hx = v > 0 ? -3 + 4 * v : v < 0 ? -6.4 : -6.6, hy = v > 0 ? -9 + 3 * v : v < 0 ? -9 : -2.4, ang = v > 0 ? .9 : v < 0 ? -.7 : -.35;
+  at(sx, sy, .02, () => tower(color));
+  if (v > 0) at(-.6, -7.4, 0, () => slash(.25, 17, -1.6, .1));
+  arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(topo);
+  at(hx, hy, ang, () => { stick(0, 2.4, 0, -6.6, 1.15, WOOD); part('M-2.2-7.2C-2.8-10-1.2-11.4 0-11.4C1.2-11.4 2.8-10 2.2-7.2C1-6.2-1-6.2-2.2-7.2Z', '#8f8a80', () => { E(-.7, -9.6, .8, 1, '#c9c4b8'); line('M-3-7.8L3-7.8', BRONZE, 1.2); }, .85); });
+  hand(hx, hy);
+}, { wide: .9 });
+
+// ---------- 5. Machadeiro de Seth: corpulento, cabelo ruivo (cor de Seth), machado de bronze nas duas mãos ----------
+const axe = color => {
+  stick(0, 4, 0, -15, 1.25, '#5d3b22');
+  // machado de "épsilon": lâmina com dois recortes, presa ao cabo em três pontos
+  part('M.4-16C4.6-17 8-14.4 8-11C8-7.6 5-5 .4-5.4L.4-7C2.8-6.6 4.4-7.6 4.2-9C3-9.6 1.6-9.6 .6-10.4L.6-11C1.6-11.8 3-11.8 4.2-12.4C4.4-13.8 2.8-14.8 .4-14.4Z', '#b9792f', () => line('M1-15.4C4.8-15.8 7-13.6 7.1-11C7.1-8.4 5-6.3 2-6.2', BRONZE_L, .9), .9);
+  line('M-1-4.6L1-4.6M-1-3L1-3', color, 1.1); dot(0, -15.8, .9, GOLD);
+};
+const axeman = (o, color) => human(o, (v, g) => {
+  const hit = Math.max(0, v), wind = Math.max(0, -v);
+  const hx = -4.6 + hit * 8 - wind * 1.6, hy = -1.4 - wind * 7.2 + hit * .4, kx = 3 + hit * 5 - wind * 4.8, ky = -4 - wind * 7.6 + hit * .8;
+  const ang = v > 0 ? 1.85 : v < 0 ? -.35 : 1.22;
+  arm(3.4, -7.8, kx, ky, 1, TAN_D, TAN_D, 1.8);
+  at(0, 0, 0, () => { dr.ctx.save(); dr.ctx.translate(0, -1); dr.ctx.scale(1.16, 1.04); dr.ctx.translate(0, 1); torso(); dr.ctx.restore(); });
+  const alcas = () => { line('M-4-8.6L4-3M4.2-8.4L-3.8-2.8', OUT, 2.4); line('M-4-8.6L4-3M4.2-8.4L-3.8-2.8', '#7a2f22', 1.5); E(.1, -5.8, 1.5, 1.5, BRONZE); };
+  alcas();
+  kilt('#8c3b2a', '#632619'); flap(color); belt('#3a241a');
+  const cabeca = () => at(.9, -13, v * -.06, () => { face('#a84a24'); part('M-3-.2C-4.6-4-2-6.4.8-6C3.2-5.8 4.4-3.8 4-2.2L2-2.2C.8-3-.6-2-1-.4C-1.4 1.6-2.4 3-4.4 3.6C-3.6 2-3.4 1-3 -.2Z', '#b9491f', () => line('M-2.6-3.6C-1-5 1.4-5 3-4', '#e07a34', .8), .85); line('M-3.2-2.4C-1-3.6 1.8-3.6 3.6-2.6', color, 1.2); });
+  cabeca();
+  arm(-2.6, -7.6, hx, hy, 1, TAN, TAN, 1.8); sobre(() => { alcas(); cabeca(); });
+  if (v > 0) at(0, -6, 0, () => slash(.25, 19, -1.5, .5));
+  at(hx, hy, ang, () => axe(color));
+  hand(kx, ky); hand(hx, hy);
+}, { wide: 1.2, boots: ['#4a2f1c', '#5d3b22'] });
+
+// ---------- 6. Duas adagas: inclinada para a frente, faixa na cor do time esvoaçando ----------
+const dagger = () => { stick(0, 1.8, 0, -.6, 1.1, '#6e4a2c'); stick(-1.4, -.8, 1.4, -.8, .8, GOLD); part('M-1-1.2C-1.6-4.6-.4-7.4 2.6-9.4C2.4-6.6 1.8-4.4 1-1.2Z', '#dfe3e6', () => line('M0-2C-.2-4.4 .4-6.4 1.8-8', '#fff', .5), .8); };
+const blades = (o, color) => human(o, (v, g) => {
+  const hit = Math.max(0, v), wind = Math.max(0, -v);
+  const fx = 8 - hit * 3 + wind * .6, fy = -8.6 + hit * 2 - wind, nx = -5 + hit * 12 - wind * 1.6, ny = -2.6 - hit * 4.4;
+  // faixa da cintura esvoaçando atrás
+  const sw = o.walk != null ? g.sw * 1.6 : .4;
+  part(`M-3-2.6C-6-3 -8 ${-1.6 + sw} -11.4 ${-3 + sw}C-9.6 ${.4 + sw} -7 ${.6 + sw} -3.4-.4Z`, color, null, .8);
+  arm(3.4, -7.8, fx, fy, 1, TAN_D, TAN_D);
+  at(fx, fy, v > 0 ? 1.3 : .55, dagger); hand(fx, fy);
+  torso();
+  const alca = () => { line('M3.8-8.6L-3.6-2.4', OUT, 2.2); line('M3.8-8.6L-3.6-2.4', '#c7772e', 1.4); };
+  alca();
+  part('M-3.8-2L4-2.2C4.8-.4 5 1.4 5 2.8L2 2L.8 4.4L-1 1.8L-4.6 3C-4.6 1.4-4.2-.4-3.8-2Z', '#e0a24a', () => line('M-2-1L-2.6 3M2.4-1L3 2', '#a86a22', .6), .95);
+  belt(color);
+  const topo = () => { collar(GOLD, color); at(.9, -13, v * -.06, () => { face(); part('M-3-.4C-4.4-4-1.8-5.8 1-5.4C3-5.2 3.8-3.6 3.6-2.2L1.6-2C.6-2.8-.4-1.8-.8-.4C-1.2 1.8-2.6 3.8-5.6 4.4C-4 2.6-3.4 1.2-3-.4Z', HAIR, null, .85); line('M-3.2-2.6C-1-3.8 1.8-3.8 3.6-2.6', color, 1.3); }); };
+  topo();
+  if (v > 0) at(-.6, -7.4, 0, () => slash(.25, 14, -.9, .6));
+  arm(-2.6, -7.6, nx, ny, 1, TAN, TAN); sobre(() => { alca(); topo(); });
+  at(nx, ny, v > 0 ? 1.55 : v < 0 ? -1.3 : -.9, dagger); hand(nx, ny);
+}, { wide: 1.3, lean: .16 });
+
+export const TROOPS_A = { eg_sem: sem, eg_lancer: lancer, eg_harpoon: harpooner, eg_shield: shieldman, eg_axe: axeman, eg_blades: blades };

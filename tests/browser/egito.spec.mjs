@@ -215,3 +215,39 @@ test('Debug expansão: as sete habilidades restantes', async ({ jogo }) => {
   });
   expect(r).toEqual({ sobek: [0.8, 1, true], horus: [1, true, false], croc: [true, false, true], seth: [1, 1.5, true], leoa: [true, true, true], falcao: [true, null, true], investida: [true, true, true], veneno: true });
 });
+
+test('Debug expansão: egípcios e medievais são colocados em qualquer dos dois lados', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('egito'));
+  await jogo.selectOption('#egSide', 'none');
+  await jogo.selectOption('#egFoes', '0');
+  await avancar(jogo, 0.3);
+  await jogo.keyboard.press('Space');
+  const ponto = await jogo.evaluate(async () => {
+    const cam = await import('/js/camera.js'), r = document.querySelector('canvas').getBoundingClientRect();
+    const [x, y] = cam.worldToScreen(24.5, 30.5);
+    return { x: r.left + x, y: r.top + y };
+  });
+  await jogo.click('[data-action="eglist:0"]');
+  await jogo.click('[data-action="egput:eg_chariot"]');
+  await jogo.mouse.click(ponto.x, ponto.y, { button: 'right' });
+  await jogo.click('[data-action="egside:1"]');
+  await jogo.mouse.click(ponto.x + 60, ponto.y, { button: 'right' });
+  await jogo.click('[data-action="eglist:1"]');
+  await jogo.click('[data-action="egput:champion"]');
+  await jogo.mouse.click(ponto.x - 60, ponto.y, { button: 'right' });
+  expect(await jogo.evaluate(() => window.game.G.units.map(u => `${u.type}:${u.team}`))).toEqual(['eg_chariot:1', 'eg_chariot:0', 'champion:0']);
+});
+
+test('Debug expansão: as dez tropas novas entram dos dois lados e lutam sem erro', async ({ jogo }) => {
+  await jogo.evaluate(() => { window.game.startGame('egito'); window.game.app.paused = true; });
+  const n = await jogo.evaluate(async () => {
+    const G = window.game.G, E = await import('/js/egito.js'), N = await import('/js/entities.js');
+    for (const u of [...G.units]) N.kill(u);
+    E.NOVAS.forEach((t, i) => { G.egypt.put = t; for (const team of [0, 1]) { E.arena.team = team; E.dropUnit(20.5 + i % 5 + team * 3, 28.5 + Math.floor(i / 5) * 2 - team * 3); } });
+    E.arena.team = 1;
+    return G.units.length;
+  });
+  expect(n).toBe(20);
+  for (let i = 0; i < 20; i++) await avancar(jogo, 1);
+  expect(await jogo.evaluate(() => window.game.G.units.length)).toBeLessThan(20);
+});

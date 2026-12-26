@@ -7,6 +7,7 @@ Regra: nada marcado como "não" muda de aparência sem aprovação do Gabriel. S
 
 | Peça | Pode modificar? | Registro |
 |---|---|---|
+| Tropas egípcias da arena: lotes 1 e 2 (dez tropas) | não, sem aprovação | 26/12: aprovacoes.md (025) |
 | Monge carregando relíquia | não, sem aprovação | Relíquias: "TODOS os desenhos aprovados" (23/12) |
 | Casa da Era I (casa de palha) | não, sem aprovação | 24/12: você escolheu a opção A e tocou em Publicar |
 | Obra, dano e ruína das construções | não, sem aprovação | Rodada 12 APROVADA (23/12 01h18) |
