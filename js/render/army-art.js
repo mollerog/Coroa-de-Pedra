@@ -129,7 +129,8 @@ function archery({ b, team, dark, clock }, era) {
   shape(o(er), era === 5 ? GOLD : '#8a5f3a', null, 1.4); shape(o(er * 0.8), '#f3ead2', null, 0.7); shape(o(er * 0.54), team, null, 0); shape(o(er * 0.22), '#f3ead2', null, 0);
   const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.14, sag: era === 2 ? 1.6 : 1.2, up: era === 2 ? 2.6 : 1.8, c: roofOf(era), thick: 2.7, board: boardOf(era), kind: { size: 5.6, row: 4.6 },
     gable: gableOf(era, h, H, 17) });
-  crest(rf, era, team); if (era < 4) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 17, team, dark, false, clock);
+  crest(rf, era, team); if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 17, team, dark, false, clock);
+  if (era === 3 && !b.icon) standard(-1.32, 0.34, 46, { team, dark }, false, 10, 20);
   quiver(0.68, -0.26); bales(1.14, 0.4);
   for (const [x, n] of [[-0.98, 2], [-0.2, 3], [0.58, 1]]) target(x, 0.86, n, team);
   ;
@@ -188,7 +189,8 @@ function stable({ b, team, dark, clock }, era) {
     gable: gableOf(era === 3 ? 2 : era, h, H, 27, G => {   // porta do palheiro, com feno
       const q = (a, y) => G(a, h + y); shape([q(-6, 1.6), q(-6, 12), q(4.4, 12), q(4.4, 1.6)], boardOf(era), null, 1.3); shape([q(-4.6, 2), q(-4.6, 10.8), q(3, 10.8), q(3, 2)], '#2a1a12', () => { const p = q(-0.8, 2); oval(p[0], p[1], 5, 4.6, '#d9b25c'); if (near) for (let i = -3; i <= 3; i++) pen([q(i, 3), q(i * 1.3, 7)], '#a87c30', 0.7); }, 0.9);
     }) });
-  crest(rf, era, team); if (era < 4) pennant([rf.ridge[4][0], rf.ridge[4][1]], 13, 18, team, dark, false, clock);
+  crest(rf, era, team); if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[4][0], rf.ridge[4][1]], 13, 18, team, dark, false, clock);
+  if (era === 3 && !b.icon) standard(-1.22, 1.22, 46, { team, dark }, false, 10, 20);
   trough(0.78, -0.72); bales(0.82, 0.42);
   fence([[1.32, y0 + 0.02], [1.32, 1.2], [0.36, 1.2]], wood);   // a cerca da frente passa por cima do cocho e do feno
 }
