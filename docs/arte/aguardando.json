@@ -51,12 +51,7 @@
    "desde": "2026-12-26",
    "motivo": "Construções egípcias da arena (v0.144.0), que a trava não cobria",
    "pecas": {
-    "egito/colossus/2": "720x640:70e5d36c:4d0ffdf3",
-    "egito/house/3": "720x640:dd25af5c:7771fe83",
-    "egito/obelisk/2": "720x640:d186d8b6:cce55d03",
-    "egito/piramide/3": "720x640:5e3dc562:5824c91d",
-    "egito/piramide/5": "720x640:609a21b8:f82425e7",
-    "egito/temple/4": "720x640:8d7cc986:fe5f78d7"
+    "egito/colossus/2": "720x640:70e5d36c:4d0ffdf3"
    }
   }
  ]

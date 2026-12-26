@@ -168,3 +168,8 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Sem mudança de desenho. Obra (Eras I a III) e ícone não tinham sido apresentados nesta conversa; a imagem guardada é a do que foi registrado.
 - Imagem em `aprovacoes/021/antes-depois.png` (obra e ícone); dano e pesquisas em `aprovacoes/021/dano-pesquisas.png`.
 - Resultado: **APROVADA** por Gabriel em 26/12/2026 00:43 (BRT): "Tudo que for relacionado à fazenda já prova de uma vez."
+
+## 022 · Construções egípcias · pirâmides, templo, casa e obelisco
+- Sem mudança de desenho. Só o Azul. O Colosso ficou de fora (segue provisório).
+- Imagem em `aprovacoes/022/antes-depois.png`.
+- Resultado: **APROVADAS** por Gabriel em 26/12/2026 01:17 (BRT), no cartão "Aprovar as 6 construções egípcias como estão hoje?": "5, sem o Colosso".
