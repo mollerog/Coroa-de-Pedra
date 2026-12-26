@@ -19,18 +19,31 @@ export const EGYPT_UNITS = {
   eg_mummy: { name: 'Enfaixado', hp: 110, spd: 0.95, dmg: 6, rng: 1, cd: 1.4, melee: true, barH: 34, strong: 'Lento e resistente' },
   eg_serpopard: { name: 'Serpopardo', short: 'Serpop.', hp: 75, spd: 2.3, dmg: 8, rng: 1.4, cd: 1.2, melee: true, barH: 44, strong: 'Rápido: bote com o pescoço' },
   eg_cobra: { name: 'Naja do faraó', short: 'Naja', hp: 40, spd: 1.4, dmg: 8, rng: 4.5, cd: 2.0, barH: 34, strong: 'Cospe veneno de longe' },
-  eg_apophis: { name: 'Apófis, a serpente do caos', short: 'Apófis', hp: 700, spd: 1.6, dmg: 22, rng: 2, cd: 1.6, melee: true, splash: 1, big: true, barH: 105, strong: 'Chefão: bote longo com o pescoço' },
-  eg_sobek: { name: 'Crocodilo de Sobek', short: 'Sobek', hp: 800, spd: 1.3, dmg: 24, rng: 1.6, cd: 1.8, melee: true, splash: 1.2, big: true, barH: 92, strong: 'Chefão: resistente, mordida forte' },
-  eg_ammit: { name: 'Ammit, a Devoradora', short: 'Ammit', hp: 900, spd: 1.0, dmg: 30, rng: 1.5, cd: 2.2, melee: true, splash: 1.5, big: true, barH: 140, strong: 'Chefão: lenta, mordida que fere quem está em volta' },
-  eg_sekhmet: { name: 'Leoa de Sekhmet', short: 'Sekhmet', hp: 600, spd: 2.2, dmg: 18, rng: 1.3, cd: 0.9, melee: true, splash: 1, big: true, barH: 140, strong: 'Chefona: rápida e ataca sem parar' },
+  // subchefes: mesmo porte (igualados por área); cada um faz uma coisa. Raio = espaço que ocupa (os demais: 0,45)
+  eg_falcon: { name: 'Falcão de Hórus', short: 'Falcão', hp: 220, spd: 2.8, dmg: 14, rng: 1, cd: 1.2, melee: true, big: true, radius: 0.85, prey: 'frail', barH: 88, strong: 'Subchefe: caça atiradores' },
+  eg_apophis: { name: 'Apófis, a serpente do caos', short: 'Apófis', hp: 450, spd: 1.3, dmg: 16, rng: 4.5, cd: 2.0, big: true, radius: 0.85, prey: 'tough', barH: 75, strong: 'Subchefe: cospe de longe' },
+  eg_ammit: { name: 'Ammit, a Devoradora', short: 'Ammit', hp: 600, spd: 1.0, dmg: 20, rng: 1.4, cd: 2.0, melee: true, big: true, radius: 0.85, prey: 'wounded', barH: 72, strong: 'Subchefe: avança sobre os feridos' },
+  eg_sekhmet: { name: 'Leoa de Sekhmet', short: 'Leoa', hp: 320, spd: 2.6, dmg: 12, rng: 1.1, cd: 0.9, melee: true, big: true, radius: 0.85, prey: 'rider', barH: 65, strong: 'Subchefe: persegue montados' },
+  eg_sobek: { name: 'Crocodilo de Sobek', short: 'Crocodilo', hp: 500, spd: 1.0, dmg: 22, rng: 1.4, cd: 2.0, melee: true, big: true, radius: 0.85, prey: 'rider', barH: 64, strong: 'Subchefe: mordida forte' },
+  // chefes (deuses)
+  eg_god_anubis: { name: 'Anúbis, o juiz', short: 'Anúbis', hp: 750, spd: 1.6, dmg: 16, rng: 1.4, cd: 1.3, melee: true, big: true, radius: 1.1, prey: 'tough', barH: 138, strong: 'Chefe: busca o inimigo mais forte' },
+  eg_god_seth: { name: 'Seth, o caos', short: 'Seth', hp: 700, spd: 1.8, dmg: 18, rng: 1.6, cd: 1.3, melee: true, big: true, radius: 1.1, prey: 'crowd', barH: 138, strong: 'Chefe: avança no meio dos grupos' },
+  eg_god_sekhmet: { name: 'Sekhmet, a fúria', short: 'Sekhmet', hp: 650, spd: 1.9, dmg: 16, rng: 1.3, cd: 1.1, melee: true, splash: 1, big: true, radius: 1.1, barH: 138, strong: 'Chefe: golpe rápido em área' },
+  eg_god_sobek: { name: 'Sobek, o guardião', short: 'Sobek', hp: 950, spd: 1.3, dmg: 16, rng: 1.6, cd: 1.5, melee: true, splash: 1, big: true, radius: 1.1, barH: 140, strong: 'Chefe: resistente, segura a frente' },
+  eg_god_horus: { name: 'Hórus, o olho', short: 'Hórus', hp: 600, spd: 1.6, dmg: 18, rng: 6, cd: 1.8, kite: true, big: true, radius: 1.1, prey: 'threat', barH: 140, strong: 'Chefe: lança de luz, recua de perto' },
 };
+export const GODS = ['eg_god_anubis', 'eg_god_seth', 'eg_god_sekhmet', 'eg_god_sobek', 'eg_god_horus'];
+export const SUBS = ['eg_falcon', 'eg_apophis', 'eg_ammit', 'eg_sekhmet', 'eg_sobek'];
+export const COMMONS = ['eg_guard', 'eg_mummy', 'eg_serpopard', 'eg_medjai', 'eg_cobra'];
+// quem luta contra quem: escolhido na barra da arena e mantido ao recomeçar
+export const arena = { side: 'all', foes: '10' };
 // os 10 inimigos (tipos do jogo)
 export const FOES = [['soldier', 4], ['archer', 4], ['cavalry', 2]];
 
 function register() {
   for (const [t, d] of Object.entries(EGYPT_UNITS)) {
     if (UNITS[t]) continue;
-    SIGHT[t] = d.big || d.rng >= 4 ? 8 : 6.5;
+    SIGHT[t] = d.rng >= 6 ? 9 : d.big || d.rng >= 4 ? 8 : 6.5;
     UNITS[t] = DEF[t] = { ...d, cost: {}, time: 0, pop: 0, noConvert: true, egypt: true };
   }
   for (const t of Object.keys(EGYPT_UNITS)) if (!ICONS[t]) ICONS[t] = egyptIcon(t);
@@ -67,24 +80,36 @@ export function montarArena() {
   };
   const LINHAS = [['eg_guard', -3, 4], ['eg_mummy', -3.5, 3], ['eg_serpopard', -4.5, 3], ['eg_medjai', -5, 4], ['eg_cobra', -6, 3]];
   const fila = { eg_guard: -2, eg_mummy: 2, eg_serpopard: -2, eg_medjai: -1, eg_cobra: 1.5 };
-  for (const [t, u, n] of LINHAS) for (let i = 0; i < n; i++) put(t, 0, u, fila[t] + i - (n - 1) / 2, 1);
-  put('eg_apophis', 0, -7.5, -2.5, 1);
-  put('eg_sobek', 0, -7.5, 2.5, 1);
-  put('eg_ammit', 0, -5.5, -5.5, 1);
-  put('eg_sekhmet', 0, -4.5, 5.5, 1);
-  FOES.forEach(([t, n], l) => { for (let i = 0; i < n; i++) put(t, 1, 3 + l, i - (n - 1) / 2, -1); });
+  const mine = arena.side;
+  if (mine === 'all' || mine === 'commons') for (const [t, u, n] of LINHAS) for (let i = 0; i < n; i++) put(t, 0, u + 2, fila[t] + i - (n - 1) / 2, 1);
+  if (mine === 'all' || mine === 'gods') GODS.forEach((t, i) => put(t, 0, i % 2 ? -8.4 : -10.2, (i - 2) * 3 + 0.5, 1));   // em zigue-zague: são altos
+  if (mine === 'all' || mine === 'subs') SUBS.forEach((t, i) => put(t, 0, i % 2 ? -5.6 : -6.8, (i - 2) * 2.8 + 0.5, 1));
+  if (UNITS[mine]) put(mine, 0, -2, 0, 1);
+  G.egypt.wave = 0;
+  spawnFoes();
   initFog(false);
   buildGround();
   redrawMinimapBase();
   app.running = true; app.paused = false; app.frozen = false; app.selectMode = false; app.speed = 1;
   cam.zoom = view.w < 500 ? 0.5 : view.w < 700 || view.h < 450 ? 0.5 : Math.max(0.6, Math.min(1, view.h / 1120));
-  cam.x = 0; cam.y = C * 32 - (view.h < 500 ? 70 : 210);   // tela baixa: a briga vale mais que o fundo
+  cam.x = view.w < 500 ? -300 : -110; cam.y = C * 32 - (view.h < 500 ? 70 : 210);   // tela baixa: a briga vale mais que o fundo
   hideOverlay();
   refreshActions();
   updateUI();
-  toast('Debug expansão: selecione sua tropa e ataque os 10 inimigos', 1);
+  toast('Debug expansão: escolha o confronto na barra de cima, selecione sua tropa e ataque', 1);
+}
+
+// inimigos: 10, 20 ou 30 soldados do jogo, ondas de 10, ou um personagem egípcio pintado de vermelho
+function spawnFoes() {
+  const C = MAP_SIZE >> 1, put = (type, u, v) => { const e = addUnit(type, C + u + v + 0.5, C - u + v + 0.5, 1); e.face = -1; };
+  if (UNITS[arena.foes]) return put(arena.foes, 5, 0);
+  const groups = arena.foes === 'waves' ? 1 : Number(arena.foes) / 10;
+  for (let g = 0; g < groups; g++) FOES.forEach(([t, n], l) => { for (let i = 0; i < n; i++) put(t, 5 + l + g * 3, i - (n - 1) / 2); });
 }
 
 export function tickArena() {
-  if (!G.egypt.won && !G.units.some(u => u.team === 1)) { G.egypt.won = true; toast('Os 10 inimigos caíram. Recomece pelo menu de pausa', 2); }
+  if (G.egypt.won || G.units.some(u => u.team === 1)) return;
+  if (arena.foes === 'waves' && G.units.some(u => u.team === 0)) { G.egypt.wave++; spawnFoes(); toast(`Onda ${G.egypt.wave + 1}`, 1); return; }
+  G.egypt.won = true;
+  toast('Inimigos derrotados. Recomece pela barra de cima', 2);
 }

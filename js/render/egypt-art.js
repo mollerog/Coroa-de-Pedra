@@ -1,6 +1,8 @@
 // Expansão egípcia (só no modo "Debug expansão", js/egito.js): desenho das 5 tropas e dos 4 chefões.
 // Cada pose vira um quadro em cache (o contorno único dos chefões é caro demais para montar a cada quadro).
 import { G, cam, view } from '../state.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
+import { godAnubis, godSeth, godSekhmet, godSobek, godHorus, falcon, aura } from './egypt-gods.js';
 import * as dr from './draw.js';
 import { fill, line, clipped, at, leg, paw, dot, TAU } from './fauna-art.js';
 import { part, stick, TORSO, humanLeg, stride, arm, face, slash, bow, OUT as INK, SKIN, GOLD as OURO, setNear } from './units-art.js';
@@ -482,11 +484,25 @@ const ART = {
   eg_mummy: { s: 1, box: [30, 38, 7], fn: (o, x, y, s, f, color) => art_enfaixado(x, y, s, f, o, color) },
   eg_serpopard: { s: 1, box: [40, 46, 7], fn: (o, x, y, s, f, color) => art_serpopardo(x, y, s, f, o, color) },
   eg_cobra: { s: 1, box: [36, 38, 7], fn: (o, x, y, s, f, color) => art_naja(x, y, s, f, o, color) },
-  eg_apophis: { s: 1, box: [95, 105, 18], fn: (o, x, y, s, f, color) => art_bosses.apofis(x, y, s, o, color, f) },
-  eg_sobek: { s: 1, box: [95, 92, 18], fn: (o, x, y, s, f, color) => art_bosses.croc(x, y, s, o, color, f) },
-  eg_ammit: { s: 2.95, box: [52, 54, 9], fn: (o, x, y, s, f) => art_ammit(x, y, s, f, o) },
-  eg_sekhmet: { s: 3.2, box: [38, 54, 8], fn: (o, x, y, s, f) => art_leoa(x, y, s, f, o) },
+  eg_apophis: { s: .716, box: [95, 105, 18], fn: (o, x, y, s, f, color) => art_bosses.apofis(x, y, s, o, color, f) },
+  eg_sobek: { s: .698, box: [95, 92, 18], fn: (o, x, y, s, f, color) => art_bosses.croc(x, y, s, o, color, f) },
+  eg_ammit: { s: 2.95 * .514, box: [52, 54, 9], fn: (o, x, y, s, f) => art_ammit(x, y, s, f, o) },
+  eg_sekhmet: { s: 3.2 * .464, box: [38, 54, 8], fn: (o, x, y, s, f) => art_leoa(x, y, s, f, o) },
+  // chefes (deuses) e o Falcão: figura de uma pose só; o movimento é o balanço e o avanço em drawEgypt
+  eg_falcon: { s: 1.242 * 70 / 115, box: [56, 120, 8], still: falcon },
+  eg_god_anubis: { s: 130 / 141, box: [76, 156, 9], still: godAnubis, glow: ['40,215,190', '20,150,130', '205,255,238'] },
+  eg_god_seth: { s: 130 / 150, box: [80, 172, 9], still: godSeth, glow: ['175,80,225', '118,45,170', '232,190,255'] },
+  eg_god_sekhmet: { s: 130 / 149, box: [76, 172, 9], still: godSekhmet, glow: ['255,150,40', '214,96,20', '255,222,150'] },
+  eg_god_sobek: { s: 135 / 150, box: [80, 172, 9], still: godSobek, glow: ['150,215,40', '100,150,20', '235,255,170'] },
+  eg_god_horus: { s: 135 / 152, box: [86, 172, 9], still: godHorus, glow: ['255,232,140', '214,168,40', '255,250,215'] },
 };
+// figura de uma pose só, desenhada nos protótipos a partir dos pés olhando para a direita
+function stillArt(A, x, y, f, team) {
+  const c = dr.ctx;
+  c.save(); c.translate(x, y); c.scale(A.s * f, A.s);
+  A.still(c, dr, TEAM_COLORS[team], TEAM_COLORS_DARK[team]);
+  c.restore();
+}
 const TEAM = ['#2f6fd6', '#c23b32'];
 const frames = new Map(), last = new WeakMap();
 
@@ -495,7 +511,9 @@ function poseOf(u, cd) {
   let m = last.get(u);
   if (!m) last.set(u, m = { x: u.x, y: u.y, at: G.time, born: G.time });
   if (Math.hypot(u.x - m.x, u.y - m.y) > 0.004) { m.x = u.x; m.y = u.y; m.at = G.time; }
-  const walk = G.time - m.at < 0.12, k = Math.floor((G.time * (u.type === 'eg_ammit' ? 0.9 : 1.6) + u.id * 0.17) % 1 * 8) / 8;
+  const walk = G.time - m.at < 0.12;
+  if (ART[u.type].still) return { mode: 'i', m: 'i', k: 0, rise: null, walk };
+  const k = Math.floor((G.time * (u.type === 'eg_ammit' ? 0.9 : 1.6) + u.id * 0.17) % 1 * 8) / 8;
   const hit = u.attackAnim > 0, ready = !hit && u.state === 'attack' && u.cooldown < 0.3 && !walk;
   const mode = walk ? 'w' : hit ? 'h' : ready ? 'r' : 'i';
   // o Enfaixado sai da areia quando a arena começa
@@ -527,7 +545,11 @@ function frame(type, team, face, p, z) {
   const c = cv.getContext('2d'), main = dr.ctx, t = G.time;
   c.setTransform(s, 0, 0, s, 0, 0);
   dr.setContext(c);
-  try { G.time = 1.2; setNear(true); A.fn(optsOf(type, p), hw * A.s, top * A.s, A.s, face, TEAM[team]); }
+  try {
+    G.time = 1.2; setNear(true);
+    if (A.still) stillArt(A, hw * A.s, top * A.s, face, team);
+    else A.fn(optsOf(type, p), hw * A.s, top * A.s, A.s, face, TEAM[team]);
+  }
   finally { G.time = t; dr.setContext(main); }
   f = { cv, x: hw * A.s, y: top * A.s, w: cv.width / s, h: cv.height / s };
   frames.set(key, f);
@@ -536,9 +558,36 @@ function frame(type, team, face, p, z) {
 
 export const isEgyptArt = type => !!ART[type];
 
+// energia atrás dos chefes: 24 fases em cache, na escala do desenho
+const AURA_BOX = [72, 180, 24], AURA_N = 24, auras = new Map();
+function auraFrame(type, phase, z) {
+  const s = Math.max(0.5, Math.round(z * view.dpr * 2) / 2), key = [type, phase, s].join('|');
+  let f = auras.get(key);
+  if (f) return f;
+  if (auras.size > 300) auras.clear();
+  const A = ART[type], [hw, top, bottom] = AURA_BOX, k = A.s * s, cv = document.createElement('canvas');
+  cv.width = Math.ceil(2 * hw * k); cv.height = Math.ceil((top + bottom) * k);
+  const c = cv.getContext('2d');
+  c.setTransform(k, 0, 0, k, 0, 0); c.translate(hw, top);
+  aura(c, phase / AURA_N, A.glow);
+  f = { cv, x: hw * A.s, y: top * A.s, w: cv.width / s, h: cv.height / s };
+  auras.set(key, f);
+  return f;
+}
+
 export function drawEgypt(u, sx, sy) {
-  const z = cam.zoom, f = frame(u.type, u.team, u.face < 0 ? -1 : 1, poseOf(u), z), c = dr.ctx;
-  const put = () => c.drawImage(f.cv, sx - f.x * z, sy - f.y * z, f.w * z, f.h * z);
+  const z = cam.zoom, c = dr.ctx, face = u.face < 0 ? -1 : 1, A = ART[u.type], p = poseOf(u);
+  if (A.glow) {
+    const g = auraFrame(u.type, Math.floor((G.time / 1.6 + u.id * 0.17) % 1 * AURA_N), z);
+    c.drawImage(g.cv, sx - g.x * z, sy - g.y * z, g.w * z, g.h * z);
+  }
+  let dx = 0, dy = 0;
+  if (A.still) {
+    if (u.attackAnim > 0) dx = face * Math.sin(u.attackAnim / 0.3 * Math.PI) * 9 * z;
+    else if (p.walk) dy = -Math.abs(Math.sin(G.time * 7 + u.id)) * 4 * z;
+  }
+  const f = frame(u.type, u.team, face, p, z);
+  const put = () => c.drawImage(f.cv, sx + dx - f.x * z, sy + dy - f.y * z, f.w * z, f.h * z);
   put();
   if (u.hitFlash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; put(); c.restore(); }
 }

@@ -70,6 +70,17 @@ export const tooClose = (u, t) => !!t && !t.size && !!u.type && Math.hypot(t.x -
 // Soldado inimigo encostado na máquina: ela não atira em nada, nem em prédio (o Explorador não conta)
 export const pinned = u => !!DEF[u.type].minRng && G.units.some(o => o.team !== u.team && !o.dead && o.type !== 'scout' && isFighter(o) && !unseen(o, u.team) && Math.hypot(o.x - u.x, o.y - u.y) < SIEGE_PIN);
 const huntsPriest = (pos, team) => !!pos.type && aiTeam(team) && (DEF[pos.type].mounted || DEF[pos.type].rng > 1.5) && !DEF[pos.type].siege && DIFFICULTY[aiOf(team).level].counter > 0;
+// Alvo preferido dos personagens egípcios (Debug expansão). Só muda a escolha entre quem já está no raio:
+// o valor devolvido segue abaixo do raio. Ordem sua continua mandando.
+const PREY = {
+  frail: o => DEF[o.type].rng > 1.5 || DEF[o.type].support,   // atiradores e quem cura
+  tough: (o) => Math.min(1, o.hp / 400),                      // quem tem mais vida
+  wounded: o => 1 - o.hp / o.maxHp,                           // o mais ferido em proporção
+  rider: o => DEF[o.type].mounted,
+  threat: o => Math.min(1, DEF[o.type].dmg / DEF[o.type].cd / 12),   // quem causa mais dano por segundo
+  crowd: o => Math.min(1, G.units.filter(e => e.team === o.team && !e.dead && Math.hypot(e.x - o.x, e.y - o.y) < 2).length / 6),
+};
+const preyScore = (pos, o, d, radius) => d * (1 - 0.8 * Number(PREY[DEF[pos.type].prey](o)));
 export function nearestThreat(pos, team, radius, skipId = 0) {
   const hunts = huntsPriest(pos, team);
   let best = null, bestD = radius;
@@ -77,6 +88,7 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
     if (o.team === team || o.dead || o.id === skipId || unseen(o, team) || spared(team, o) || outOfReach(pos, o) || tooClose(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
     let d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0) + (isRam(o) && DEF[pos.type]?.rng > 1.5 && !DEF[pos.type].siege ? 4 : 0);   // atirador deixa o aríete por último
     if (hunts && d < radius && DEF[o.type].priest) d -= 4;
+    if (DEF[pos.type]?.prey && d < radius) d = preyScore(pos, o, d, radius);
     if (d < bestD) { bestD = d; best = o; }
   }
   const w = nearestWild(pos, team, bestD, skipId);   // bicho agressivo à vista também é ameaça (pacífico e reativo nunca)

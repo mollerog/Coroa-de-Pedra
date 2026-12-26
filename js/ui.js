@@ -2,6 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
+import { arena, GODS, SUBS, COMMONS } from './egito.js';
 import { lookOfVillage, villageName, troopOf, troopsOf, allyProblem, ally, trainInVillage, trainProblem, cancelTrain } from './aldeias.js';
 import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
@@ -1083,6 +1084,7 @@ export function updateUI() {
   $('app').classList.toggle('spect', !!G.spectate);
   $('app').classList.toggle('showcase', !!G.showcase);
   $('app').classList.toggle('egito', !!G.egypt);
+  if (G.egypt) egyptBar();
   $('app').classList.toggle('fundos', !!G.showcaseFundo);
   if (!G.showcase) usualLook();
   if (G.spectate) spectBar();
@@ -1657,6 +1659,20 @@ function continueHtml() {
   <p class="dim" style="margin-top:4px"><small>salva há ${ago < 60 ? ago + ' min' : Math.round(ago / 60) + ' h'}</small></p>`;
 }
 
+// Debug expansão: escolha de quem luta contra quem (recomeça a arena)
+function egyptBar() {
+  if ($('egyptBar')) return;
+  const all = [...GODS, ...SUBS, ...COMMONS].map(t => `<option value="${t}">${DEF[t].short || DEF[t].name}</option>`).join('');
+  const el = document.createElement('div');
+  el.id = 'egyptBar';
+  el.innerHTML = `<label>Seu lado <select id="egSide"><option value="all">Todos</option><option value="gods">Só chefes</option><option value="subs">Só subchefes</option><option value="commons">Só comuns</option>${all}</select></label>
+    <label>contra <select id="egFoes"><option value="10">10 soldados</option><option value="20">20 soldados</option><option value="30">30 soldados</option><option value="waves">Ondas de 10</option>${all}</select></label>
+    <button id="egRestart">Recomeçar</button>`;
+  $('app').appendChild(el);
+  $('egSide').value = arena.side; $('egFoes').value = arena.foes;
+  const go = () => { arena.side = $('egSide').value; arena.foes = $('egFoes').value; app.paused = false; onStart('egito'); };
+  $('egSide').onchange = $('egFoes').onchange = $('egRestart').onclick = go;
+}
 export function showPauseMenu() {
   if (!app.running) return;
   app.paused = true;
@@ -1731,7 +1747,7 @@ const LEVEL_INFO = {
   master: 'o inimigo joga como no Difícil, e você escolhe quais trapaças valem nesta partida',
   spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
   showcase: 'construções, unidades, animais e navios em cada era e em cada pose; só para olhar',
-  egito: 'teste da expansão egípcia: suas tropas e 2 chefões contra 10 inimigos',
+  egito: 'teste da expansão egípcia: chefes, subchefes e tropas; você escolhe o confronto',
 };
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
 const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>

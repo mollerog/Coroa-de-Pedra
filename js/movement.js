@@ -471,8 +471,9 @@ export function separateUnits(dt) {
   for (let i = 0; i < n; i++) {
     const x0 = cx(us[i]), y0 = cy(us[i]);
     near.length = 0;
-    for (let y = Math.max(0, y0 - 1); y <= Math.min(N - 1, y0 + 1); y++)
-      for (let x = Math.max(0, x0 - 1); x <= Math.min(N - 1, x0 + 1); x++)
+    const k = DEF[us[i].type].radius ? 2 : 1;   // raio grande alcança duas casas
+    for (let y = Math.max(0, y0 - k); y <= Math.min(N - 1, y0 + k); y++)
+      for (let x = Math.max(0, x0 - k); x <= Math.min(N - 1, x0 + k); x++)
         for (let j = cellHead[y * N + x]; j !== -1; j = cellNext[j]) if (j > i) near.push(j);
     if (near.length > 1) near.sort((p, q) => p - q);
     for (const j of near) separatePair(us[i], us[j], dt);
@@ -500,9 +501,10 @@ function heading(u) {
 function separatePair(a, b, dt) {
   if (DEF[a.type].boat || DEF[b.type].boat) return;   // barco anda na água, longe da gente
   let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-  if (d >= UNIT_RADIUS) return;
+  const room = ((DEF[a.type].radius || UNIT_RADIUS) + (DEF[b.type].radius || UNIT_RADIUS)) / 2;   // chefes egípcios ocupam mais
+  if (d >= room) return;
   if (d < 0.001) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }
-  const nx = dx / d, ny = dy / d, overlap = (UNIT_RADIUS - d) / 2;
+  const nx = dx / d, ny = dy / d, overlap = (room - d) / 2;
 
   if (a.march && a.march === b.march && a.state === 'move' && b.state === 'move') {
     // Mesmo grupo: cada um desliza para o lado da PRÓPRIA vaga. Antes os dois
