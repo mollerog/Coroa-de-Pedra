@@ -59,7 +59,7 @@ const DESENHO = {
   '0.114.0': ['house-b', 'house-c', 'farm-b', 'farm-c', 'store-b', 'beasthouse'],
   '0.133.0': ['tavern'],
   '0.142.0': ['siege'],
-  '0.143.0': ['mill-b'],   // conferir o número ao publicar
+  '0.143.0': ['mill-b'],
 };
 const NOMES = {
   'house-b': 'Casa com puxado', 'house-c': 'Casa deitada', farm: 'Fazenda de trigo', 'farm-b': 'Fazenda de cenoura', 'farm-c': 'Fazenda de tomate',
@@ -67,7 +67,7 @@ const NOMES = {
   'seg:palisade:pgp': 'Paliçada e portão', 'seg:palisade:pGGGp': 'Paliçada, portão largo', 'seg:wall:pgp': 'Muralha e portão', 'seg:wall:pGGGp': 'Muralha, portão largo',
 };
 export function legendaDe(c, era) {
-  if (c === 'house-b' && era === 1) return { t: 'Casa de palha', t2: 'atual, desde v0.143.0' };   // conferir o número ao publicar   // só o desenho da Era I mudou
+  if (c === 'house-b' && era === 1) return { t: 'Casa de palha', t2: 'atual, desde v0.143.0' };   // só o desenho da Era I mudou
   const v = Object.keys(DESENHO).find(k => DESENHO[k].includes(c));
   return { t: NOMES[c] || BUILDINGS[c === 'base' ? 'keep' : c].name, t2: v ? 'atual, desde v' + v : 'atual' };
 }
