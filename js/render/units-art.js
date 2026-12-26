@@ -61,16 +61,29 @@ export function humanLeg(far, g, pants, boot) {
 const u0 = v => Math.max(-1, Math.min(1, v / 4));
 
 // braço: ombro → cotovelo → mão. bend 1 = cotovelo para trás e para baixo
+// JUNTO: tropas cujo braço nasce do tronco (sem contorno na raiz do ombro). Entram por lote, só depois de aprovadas;
+// quando todas entrarem, a lista sai e vale para todo braço.
+const JUNTO = new Set(['villager', 'soldier', 'swordsman', 'champion', 'warden', 'templar', 'archer', 'skirmisher', 'crossbow', 'arquebus']);
+let junto = false, RAIZ_TRONCO;
+export const setJunto = type => { junto = JUNTO.has(type); if (junto) RAIZ_TRONCO ||= new Path2D(TORSO); };
 export function arm(sx, sy, hx, hy, bend, sleeve, glove, w = 1.45) {
   const dx = hx - sx, dy = hy - sy, a = 4.5, b = 4.6, d = Math.min(a + b - 0.05, Math.hypot(dx, dy)) || 1, ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
   const k = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - k * k)), jx = sx + ux * k - uy * h * bend, jy = sy + uy * k + ux * h * bend;
   const X = sx + ux * d, Y = sy + uy * d;
-  ctx.beginPath(); limb(sx, sy, jx, jy, w + 0.15, w); limb(jx, jy, X, Y, w, w * 0.8); ctx.moveTo(sx + w, sy); ctx.arc(sx, sy, w + 0.15, 0, TAU, true);
-  ctx.strokeStyle = OUT; ctx.lineWidth = 0.9; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fillStyle = sleeve; ctx.fill();
+  const shape = () => { ctx.beginPath(); limb(sx, sy, jx, jy, w + 0.15, w); limb(jx, jy, X, Y, w, w * 0.8); ctx.moveTo(sx + w, sy); ctx.arc(sx, sy, w + 0.15, 0, TAU, true);
+    if (junto) { ctx.moveTo(sx + w + 0.4, sy - 0.1); ctx.quadraticCurveTo(sx + 1.7, sy - 2, sx - 0.2, sy - 2.2); ctx.quadraticCurveTo(sx - w + 0.1, sy - 2.1, sx - w - 0.15, sy); ctx.closePath(); } };   // ombro: sobe até a gola, sem ponta redonda
+  const contorno = fora => { ctx.save(); if (fora) { ctx.beginPath(); ctx.rect(sx - 60, sy - 60, 120, 120); fora(); ctx.clip('evenodd'); } shape(); ctx.strokeStyle = OUT; ctx.lineWidth = 0.9; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); };
+  if (junto) {   // contorno some só na raiz do ombro E em cima do tronco: contra o fundo o desenho continua fechado
+    contorno(() => ctx.arc(sx, sy, w + 1.9, 0, TAU));
+    const fora = new Path2D(); fora.rect(sx - 60, sy - 60, 120, 120); fora.addPath(RAIZ_TRONCO); ctx.save(); ctx.clip(fora, 'evenodd'); contorno(); ctx.restore();
+  } else contorno();
+  shape(); ctx.fillStyle = sleeve; ctx.fill();
   dot(X, Y, 1.5, OUT); dot(X, Y, 1.15, glove);
   return [X, Y];
 }
 
+// mão por cima do cabo: nas tropas do conserto a arma é desenhada DEPOIS do braço, nunca por trás dele
+const grip = (x, y, glove) => { dot(x, y, 1.5, OUT); dot(x, y, 1.15, glove); };
 export function face(beard) {
   part(FACE, SKIN, near && (() => { ellipse(-1.6, 1.4, 1.9, 2.6, 'rgba(150,88,52,.35)'); if (beard) fill('M-1.6 .8C0 1.4 1.8 1.6 3.4 1.2L3.4 4L-1.6 4Z', beard); }));
   dot(2, -0.5, 0.55, '#22140c');
@@ -332,8 +345,10 @@ function drawInfantry(u, color, era) {
       const hx = hit ? 1 + reach * 5.4 - back * 5 : -5.2 + g.sw * 0.5, hy = hit ? -5.6 : -3.2, ang = hit ? 1.5 : 0.03 + g.sw * 0.02;
       
       if (two && hit) arm(3.4, -7.8, hx + 5, hy - 0.4, 1, tint(K.sleeve, 0.85), glove);   // alabarda: as duas mãos na haste
-      at(hx, hy, ang, () => spear(tier, color));
       arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove);
+      if (plate) pauldron(era);
+      at(hx, hy, ang, () => spear(tier, color));
+      grip(hx, hy, glove); if (two && hit) grip(hx + 5, hy - 0.4, glove);
     } else {
       const ang = b.v > 0 ? lerp(-0.5, 1.75, b.v) : lerp(-0.22, -0.95, -b.v) + g.sw * 0.06;
       const hx = b.v > 0 ? lerp(-3.4, 4.6, b.v) : lerp(-5, -4.6, -b.v) + g.sw * 0.6, hy = b.v > 0 ? lerp(-13, -6.6, b.v) : lerp(-3, -12.4, -b.v);
@@ -341,11 +356,13 @@ function drawInfantry(u, color, era) {
       if (K.warden) {   // porrete é grosso: passa na frente do braço, e só a mão fecha por cima do cabo
         arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove); at(hx, hy, ang, () => club(era)); dot(hx, hy, 1.95, OUT); dot(hx, hy, 1.4, glove);
       } else {
-        at(hx, hy, ang, () => sword(K.blade || (tier ? 1.22 : 1), era >= 5));
         arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove);
+        if (plate) pauldron(era);
+        at(hx, hy, ang, () => sword(K.blade || (tier ? 1.22 : 1), era >= 5));
+        grip(hx, hy, glove);
       }
     }
-    if (plate) pauldron(era);
+    if (plate && K.warden) pauldron(era);
   });
 }
 
@@ -376,12 +393,12 @@ function drawBowman(u, color, era) {
     }
     if (near) line('M-3.4-8.4L3.6-2', OUT, 1.6); line('M-3.4-8.4L3.6-2', LEATHER, 1);
     at(0.9, -13, 0, () => { HATS[K.hat](dark, era >= 5); if (tier) part('M-1.6-4.2C-3-7.4-5.6-9.4-8.8-9.2C-8-6.6-5.4-4.4-2.4-3.2Z', tier === 2 ? '#fff6e0' : color, null, 0.8); });
-    at(bx, by, aim ? 0 : 0.32, () => bow(R, pull, aim ? [nx - bx, 0] : [-1.6, 0]));
-    dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
-    if (pull > 0.1) { stick(nx, ny, nx + 10.4, ny, 0.5, '#d8c08a'); at(nx, ny, 0, () => part('M10.4-1.2L13.4 0L10.4 1.2Z', STEEL, null, 0.7)); }
     if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.4 : ny, 1, K.sleeve, SKIN);
     else arm(-2.6, -7.6, -3.8 - g.sw * 1.8, 0.4, 1, K.sleeve, SKIN);
     if (tier) pauldronL(tier === 2 ? STEEL : '#8a5c38');
+    at(bx, by, aim ? 0 : 0.32, () => bow(R, pull, aim ? [nx - bx, 0] : [-1.6, 0]));
+    dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
+    if (pull > 0.1) { stick(nx, ny, nx + 10.4, ny, 0.5, '#d8c08a'); at(nx, ny, 0, () => part('M10.4-1.2L13.4 0L10.4 1.2Z', STEEL, null, 0.7)); grip(nx - 0.4, ny, SKIN); }
   });
 }
 
@@ -412,8 +429,8 @@ function drawSkirmisher(u, color, era) {
     at(sx, sy, 0, () => { ctx.scale(0.8, 0.72); shield('round', color, era); });
     // mão do dardo: ao lado do corpo, atrás da cabeça, e solta na frente
     const hx = shot ? lerp(7.6, 2, ease(p)) : lerp(-5 + g.sw * 0.8, -6.4, wind), hy = shot ? lerp(-10.6, -3.4, ease(p)) : lerp(-3, -13, wind);
-    if (!shot) at(hx, hy, lerp(0.1 + g.sw * 0.04, 1.42, wind), javelin);
     arm(-2.6, -7.6, hx, hy, wind > 0.4 ? -1 : 1, sleeve, SKIN);
+    if (!shot) { at(hx, hy, lerp(0.1 + g.sw * 0.04, 1.42, wind), javelin); grip(hx, hy, SKIN); }
   });
 }
 
@@ -560,7 +577,7 @@ function drawVillager(u, color, era) {
     if (haul && !fight && !rests(u)) { armsF(6, -1.4); armN(4.6, -0.6); return; }
     if (fight) {   // caça e defesa: lança curta de caçador
       const v = b.v, hx = 1 + Math.max(0, v) * 5 + Math.min(0, v) * 4, hy = -5.4;
-      at(hx, hy, 1.45, () => { ctx.scale(0.72, 0.72); spear(0, color); }); armN(hx, hy); return;
+      armN(hx, hy); at(hx, hy, 1.45, () => { ctx.scale(0.72, 0.72); spear(0, color); }); grip(hx, hy, SKIN); return;
     }
     if (!kind) { armN(-2.6 - g.sw * 2.6, 0.5); return; }
     if (kind === 'basket') {
@@ -571,8 +588,9 @@ function drawVillager(u, color, era) {
     const w = (swing + 1) / 2, two = kind === 'axe' || kind === 'pick', ang = kind === 'sickle' ? 1.5 + swing * 0.5 : lerp(kind === 'pick' ? -0.9 : -0.6, kind === 'hammer' ? 1.35 : 1.6, w);
     const hx = kind === 'sickle' ? 5.2 + swing * 1.2 : lerp(-0.4, 4.4, w), hy = kind === 'sickle' ? -1.4 : lerp(two ? -9 : -11.6, two ? -5 : -5.6, w);
     if (two) armsF(hx + Math.sin(ang) * 4, hy - Math.cos(ang) * 4); else armsF(5.6, -2.4);
-    at(hx, hy, ang, () => tool(kind, u.team));
     armN(hx, hy);
+    at(hx, hy, ang, () => tool(kind, u.team));
+    grip(hx, hy, SKIN); if (two) grip(hx + Math.sin(ang) * 4, hy - Math.cos(ang) * 4, SKIN);
   });
 }
 function tool(kind, team) {
@@ -797,6 +815,8 @@ function drawShooter(u, color, era) {
     if (gun) { line('M-3.4-8.4L3.8-1.6', OUT, 1.9); line('M-3.4-8.4L3.8-1.6', LEATHER, 1.2); if (near) for (const [x, y] of [[-1.8, -6], [0.2, -4.2], [2.2, -2.4]]) part(`M${x - 0.7} ${y}L${x + 0.7} ${y}L${x + 0.7} ${y + 2}L${x - 0.7} ${y + 2}Z`, '#d8c08a', null, 0.6); }   // bandoleira com cargas
     if (!gun && tier) pauldronL(STEEL);
     at(0.9, -13, aim ? 0.06 : 0, () => HATS[gun ? 'morion' : tier ? 'bascinet' : 'kettle'](color, era >= 5));
+    const tx = aim ? 0.2 : load ? 1.2 : 1.4, ty = aim ? -7.6 : load ? -2.6 : -1.6, mao = gun ? SKIN : LEATHER;
+    arm(-2.4, -7.6, tx, ty, 1, sleeve, mao);
     at(hx, hy, ang, () => {
       if (gun) {
         stick(-3, 0.2, 13, 0.2, 1.7, WOOD); part('M-9.4 2.6L-8.4-.4L-2-1L-2 1.4L-5.6 1.8Z', WOOD_LT); stick(-2, -1, 16.4, -1, 1.2, '#565c64'); line('M-1-1.4L15-1.4', '#9aa1a9', 0.5); part('M-2.4-1.4L-1.4-4L-.4-3.6L-.6-1.4Z', '#b98f45', null, 0.6);
@@ -810,7 +830,7 @@ function drawShooter(u, color, era) {
         if (ready) { line('M-1.6-.8L10-.8', OUT, 1.4); line('M-1.6-.8L10-.8', '#e0cfa4', 0.8); part('M9.6-2L13-.8L9.6.4Z', STEEL, null, 0.7); }
       }
     });
-    if (aim) arm(-2.4, -7.6, 0.2, -7.6, 1, sleeve, gun ? SKIN : LEATHER); else arm(-2.4, -7.6, load ? 1.2 : 1.4, load ? -2.6 : -1.6, 1, sleeve, gun ? SKIN : LEATHER);
+    grip(tx, ty, mao); grip(hx, hy, mao);
   });
 }
 
@@ -1229,7 +1249,7 @@ function boxOf(f) {
 export function drawFigure(u, color, era, sx, sy) {
   const f = frameOf(u, era), z = cam.zoom, k = UNITS[u.type].elite ? 1.2 : 1, side = u.face < 0 ? -1 : 1, haul = u.type === 'villager' && hauls(u);
   const paint = fn => { ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); fn(); ctx.restore(); };
-  const figure = () => { const now = G.time; G.time = f.T; near = z >= 0.7; paint(() => { if (k > 1) ctx.scale(k, k); FIGURES[f.type](f, color, era); }); G.time = now; };
+  const figure = () => { const now = G.time; G.time = f.T; near = z >= 0.7; setJunto(f.type); paint(() => { if (k > 1) ctx.scale(k, k); FIGURES[f.type](f, color, era); }); setJunto(); G.time = now; };
   ctx.save();
   if (u.hid) ctx.globalAlpha = 0.5;   // Tigre e Pantera de guerra escondidos: você os vê, o inimigo não
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
