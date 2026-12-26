@@ -193,3 +193,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/025/`.
 - Sem prancha própria, pelo mesmo desenho: ícones do painel e poses espelhadas.
 - Resultado: **APROVADAS** por Gabriel em 26/12/2026: lote 1 ("Tá aprovado os design", 11:00 BRT) e, com o lote 1 refeito no padrão de figuras e o lote 2, "Ficou muito bom, aparentemente tudo dentro do padrão. Excelente." (14:58 BRT).
+
+## 026 · Deuses egípcios e subchefes
+- Os cinco deuses, o Falcão de Hórus, Apófis, Ammit, Leoa de Sekhmet e Crocodilo de Sobek: porte, caminhada, golpe e pronto, cor do time e ícones, como estão no jogo (v0.148.0).
+- Sem prancha nova: ele avaliou o que já está na arena.
+- Fora: construções egípcias (o Colosso segue provisório) e o ícone do urso de guerra.
+- Resultado: **APROVADOS** por Gabriel em 26/12/2026 19:12 BRT: "sobre o ponto que você falou ali, que faltou minha aprovação na arte dos deuses e subchefes, tá aprovado".
