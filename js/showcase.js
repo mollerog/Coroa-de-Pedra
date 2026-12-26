@@ -35,11 +35,11 @@ import { oldSkin, setOldSkin } from './render/skin.js';
 // Colunas da esquerda para a direita na tela. Trechos de muralha/paliçada
 // (eixo x do mapa): p = peça, g = portão, G = peça de portão largo.
 const COLUNAS = [
-  'base', 'camp', 'house', 'house-b', 'house-c', 'farm', 'farm-b', 'farm-c', 'mill', 'mill-b', 'fold', 'sawmill', 'dock', 'store', 'store-b', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
+  'base', 'house', 'house-b', 'house-c', 'farm', 'farm-b', 'farm-c', 'mill', 'mill-b', 'fold', 'sawmill', 'dock', 'store', 'store-b', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'tavern', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
 ];
-const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' || c === 'camp' ? 4 : BUILDINGS[c.replace(/-(stone|b|c)$/, '')].size;
+const lado = c => c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' ? 4 : BUILDINGS[c.replace(/-(stone|b|c)$/, '')].size;
 const espelha = c => !c.startsWith('farm');   // fazenda não espelha; muralha e portão não espelham, mas nas fileiras de baixo aparecem virados (eixo y)
 
 // Fileira na horizontal da tela = diagonal (x+1, y-1) do mapa; as fileiras
@@ -51,7 +51,7 @@ const LINHAS = [   // [deslocamento, time, espelhado]
 // Aba Construções: nome e versão em que o desenho atual foi publicado. Redesenhou de verdade? Atualize aqui
 // (e guarde o antigo em ANTIGOS); ajuste de cor ou correção não muda a versão.
 const DESENHO = {
-  '0.108.0': ['base', 'camp'],
+  '0.108.0': ['base'],
   '0.109.0': ['house', 'farm', 'store'],
   '0.110.0': ['mill', 'sawmill', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry', 'barracks', 'archery', 'stable'],
   '0.111.0': ['blacksmith', 'masonry', 'library', 'chapel', 'temple', 'tower', 'stonetower', 'watch', 'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp'],
@@ -62,7 +62,7 @@ const DESENHO = {
   '0.143.0': ['mill-b'],   // conferir o número ao publicar
 };
 const NOMES = {
-  camp: 'Base inimiga (pedra escura)', 'house-b': 'Casa com puxado', 'house-c': 'Casa deitada', farm: 'Fazenda de trigo', 'farm-b': 'Fazenda de cenoura', 'farm-c': 'Fazenda de tomate',
+  'house-b': 'Casa com puxado', 'house-c': 'Casa deitada', farm: 'Fazenda de trigo', 'farm-b': 'Fazenda de cenoura', 'farm-c': 'Fazenda de tomate',
   'store-b': 'Depósito, modelo 2', 'mill-b': 'Moinho, modelo 2', mine: 'Mina de ouro', 'mine-stone': 'Mina de pedra',
   'seg:palisade:pgp': 'Paliçada e portão', 'seg:palisade:pGGGp': 'Paliçada, portão largo', 'seg:wall:pgp': 'Muralha e portão', 'seg:wall:pGGGp': 'Muralha, portão largo',
 };
@@ -84,8 +84,7 @@ const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Parede
 const DANO = ['Inteiro', 'Danificado', 'Muito danificado', 'Ruína'], VIDA = [1, 0.7, 0.35];
 // Era em que cada tipo passa a existir (Base e Casa: I)
 const ageOfType = t => BUILDINGS[t].age || 1;
-// A Base inimiga só difere da Base a partir da Era III (pedra escura): antes disso seria uma repetida
-const existe = (c, era) => c === 'camp' && era < 3 ? false : !opcoes.daEra || era >= (c === 'base' || c === 'camp' ? 1 : c.includes(':') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace(/-(stone|b|c)$/, '')));
+const existe = (c, era) => !opcoes.daEra || era >= (c === 'base' ? 1 : c.includes(':') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace(/-(stone|b|c)$/, '')));
 
 function por(type, x, y, team, era, extra) {
   const b = addBuilding(type, x, y, team, 1);
@@ -98,7 +97,6 @@ function por(type, x, y, team, era, extra) {
 function coluna(c, cx, cy, team, era, flip, look) {
   const s = lado(c), x = Math.round(cx - s / 2), y = Math.round(cy - s / 2), extra = { ...(flip && { flip: true }), ...(look && { look }) };
   if (c === 'base') return por('keep', x, y, team, era, extra);
-  if (c === 'camp') return por('camp', x, y, team, era, extra);
   if (c === 'sawmill') { for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) addResource('tree', x + i, y + j); return por('sawmill', x, y, team, era, extra); }   // 4 árvores sob a serraria
   if (c === 'dock') {   // uma faixa de água por fileira, para mostrar as 4 posições (dockSide); os antigos, só de frente
     const lado = look ? 1 : (flip ? [3, 2] : [1, 0])[team];

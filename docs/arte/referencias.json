@@ -518,6 +518,33 @@
     "predio/mill/era5/t1/m1": "720x720:51514e0:5d55801",
     "predio/mill/era5/t1/m1/espelho": "720x720:bad11bb6:42fd7b45"
    }
+  },
+  {
+   "data": "2026-12-26",
+   "evidencia": "docs/arte/aprovacoes.md (016)",
+   "pecas": {
+    "predio/camp/era3/t0": "720x720:71492411:5847b96e",
+    "predio/camp/era3/t0/espelho": "720x720:d95a56fb:2a866d6",
+    "predio/camp/era3/t1": "720x720:efeb3fa6:b52e10fd",
+    "predio/camp/era3/t1/espelho": "720x720:cf977c84:b5608295",
+    "predio/camp/era3/t0/dano1": "720x720:9a96a555:b8a36870",
+    "predio/camp/era3/t0/dano2": "720x720:4bcc21a7:37cd0174",
+    "predio/camp/era3/t0/pesquisas/alvenaria3": "720x720:41b65cf9:b2df52f2",
+    "predio/camp/era4/t0": "720x720:e1c3eb19:1c21a318",
+    "predio/camp/era4/t0/espelho": "720x720:41c65162:27afd119",
+    "predio/camp/era4/t1": "720x720:5b5639d7:d3e134f0",
+    "predio/camp/era4/t1/espelho": "720x720:f3f09505:53bca7bc",
+    "predio/camp/era4/t0/dano1": "720x720:e2ed9b4d:a1cda046",
+    "predio/camp/era4/t0/dano2": "720x720:2f25602a:49d199d3",
+    "predio/camp/era4/t0/pesquisas/alvenaria3": "720x720:fe1fdf47:5f26b1fe",
+    "predio/camp/era5/t0": "720x720:2d0b439e:dd15e2af",
+    "predio/camp/era5/t0/espelho": "720x720:cd3be8c5:e0c6a214",
+    "predio/camp/era5/t1": "720x720:63d5e627:e74768f2",
+    "predio/camp/era5/t1/espelho": "720x720:716ad177:bc7dfb64",
+    "predio/camp/era5/t0/dano1": "720x720:62bfec44:b6ec81f9",
+    "predio/camp/era5/t0/dano2": "720x720:22eb5ca6:140a4fd",
+    "predio/camp/era5/t0/pesquisas/alvenaria3": "720x720:d86fd2cc:74b13839"
+   }
   }
  ],
  "familias": [

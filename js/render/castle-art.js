@@ -2,14 +2,13 @@
 // O CASTELO (Base) NAS 5 ERAS, com as peças em curva de build-kit.js
 //   I Acampamento do chefe · II Salão de toras · III Prefeitura com torre
 //   do sino · IV Fortaleza · V Castelo real
-// Mesmo lote 4x4 de sempre. A Base inimiga antiga (`camp`) usa pedra escura.
+// Mesmo lote 4x4 de sempre. A Base do Vermelho (`camp`) é igual: só o time muda.
 // =====================================================================
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { G, cityOn } from '../state.js';
 import { track, ctx } from './draw.js';
-import { roofTeam, BEAM, CANVAS, DARK, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, campfire, cloth, cone, corbels, crown, face, gableRoof, gateAt, ivy, lathe, lerp, lid, log, near, oval, pad, pen, pennant, rampart, rock, sack, scene, shape, slit, standard, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { roofTeam, BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, campfire, cloth, cone, corbels, crown, face, gableRoof, gateAt, ivy, lathe, lerp, lid, log, near, oval, pad, pen, pennant, rampart, rock, sack, scene, shape, slit, standard, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 
-const stoneOf = (b, c) => (b.type === 'camp' ? DARK : c);
 const hasSlits = b => cityOn(b.team, 'arrowslits');
 // Parede da frente para as rachaduras do dano (casas a partir do centro)
 const front = (b, x0, y0, x1, y1, h, base = 0) => { if (track.boxes) track.boxes.push([b.x + 2 + x0, b.y + 2 + y0, x1 - x0, y1 - y0, h, base]); };
@@ -136,7 +135,7 @@ function hall({ b, team, dark, clock }) {
 
 // ---------------------------------------------------------------- Era III
 function town({ b, team, dark, clock, slits }) {
-  const S = stoneOf(b, WARM);
+  const S = WARM;
   // praça de pedra irregular
   pad(1.93, '#8d8676', 0.5, 1.6); pad(1.86, '#b9b09b', 0.46);
   if (near) for (let i = 0; i < 190; i++) { const x = (R() - 0.5) * 3.6, y = (R() - 0.5) * 3.6, [px, py] = P(x, y); oval(px, py, 3 + R() * 2.4, 1.5 + R(), ['rgba(255,248,226,.3)', 'rgba(70,56,50,.16)', 'rgba(140,124,104,.35)'][i % 3]); }
@@ -244,7 +243,7 @@ function gatehouse(gx, gy, gap, r, H, S, { trim, top, tower }) {
   tower(gx + gap, gy);
 }
 function fortress({ b, team, dark, clock, slits }) {
-  const S = stoneOf(b, GRAY), W = 26, E = 1.52, t = 0.3, r = 0.4, F = E + r * 0.25;
+  const S = GRAY, W = 26, E = 1.52, t = 0.3, r = 0.4, F = E + r * 0.25;
   soil(2.03, { c: '#7a6846', fade: 0.84, k: 0.8, sq: 0.36, wob: 0.025, bits: 44 }); pad(1.5, '#a39a86', 0.3);
   if (near) for (let i = 0; i < 70; i++) { const [px, py] = P((R() - 0.5) * 2.5, (R() - 0.5) * 2.5); oval(px, py, 3 + R() * 3, 1.4 + R(), i % 2 ? 'rgba(255,248,226,.18)' : 'rgba(60,48,46,.16)'); }
   const o = { team, dark, slits };
@@ -285,7 +284,7 @@ function spire(x, y, r, h, H, S, o, { plain = false } = {}) {
   ball(top, 2); pen([[top[0], top[1] - 2], [top[0], top[1] - 7]], GOLD, 1.3); return M;
 }
 function castle({ b, team, dark, clock, slits }) {
-  const S = stoneOf(b, HONEY), o = { team, dark, slits }, E = 1.42, t = 0.3, W = 27, r = 0.33, F = E + r * 0.25;
+  const S = HONEY, o = { team, dark, slits }, E = 1.42, t = 0.3, W = 27, r = 0.33, F = E + r * 0.25;
   // fosso: margens retas, paralelas à muralha
   pad(1.99, '#8f8468', 0.5, 1.6); pad(1.92, '#2f7fae', 0.46); pad(1.82, '#4a9cc6', 0.42);
   if (near) for (let i = 0; i < 26; i++) { const q = (i % 13) / 12 * 3 - 1.5 + (R() - 0.5) * 0.12, [x, y] = i < 13 ? P(q, 1.78 + R() * 0.08) : P(1.78 + R() * 0.08, q); pen([[x - 3.2, y], [x, y - 0.9], [x + 3.2, y]], 'rgba(226,246,255,.6)', 0.9); }

@@ -131,3 +131,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADA** por Gabriel em 25/12/2026 21:58 (BRT): "Eu gostei da proposta."
 - Verificação: trava (`--so predio/mill/`), só o modelo 2.
 - Publicação: não autorizada (branch `arte/casa-palha-parede`).
+
+## 016 · Base do Vermelho (`camp`) · Eras III a V
+- Alteração: sai a pedra escura; fica igual à Base, só muda a cor do time (`castle-art.js`). No Debug vitrine sai a coluna "Base inimiga". Sem a antiga na vitrine (mudança pequena).
+- Imagem em `aprovacoes/016/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 22:02 (BRT): "Pode fazer, pode tirar a pedra escura."
+- Verificação: trava (`--so predio/camp/`), sem erro técnico.
+- Publicação: não autorizada (branch `arte/casa-palha-parede`).
