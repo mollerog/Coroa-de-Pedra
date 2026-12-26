@@ -175,6 +175,40 @@
     "predio/dock/era3/t0/dano2": "720x720:6ea01cf9:71187110",
     "predio/dock/era3/t0/pesquisas/alvenaria3": "720x720:967cccb7:ca9b6978"
    }
+  },
+  {
+   "data": "2026-12-25",
+   "evidencia": "docs/arte/aprovacoes.md (008)",
+   "pecas": {
+    "predio/siege/era3/t0": "720x720:1de4fec7:3f58da0c",
+    "predio/siege/era3/t0/espelho": "720x720:ccc1c4d2:d4c7209f",
+    "predio/siege/era3/t1": "720x720:7c3cf23a:bdc5d035",
+    "predio/siege/era3/t1/espelho": "720x720:2bd6aa05:c5903ffe",
+    "predio/siege/era3/t0/dano1": "720x720:97575e4b:5f5c640c",
+    "predio/siege/era3/t0/dano2": "720x720:24c56016:608cb39b",
+    "predio/siege/era3/t0/pesquisas/alvenaria3": "720x720:1de4fec7:3f58da0c",
+    "predio/tavern/era3/t0": "720x720:9c653732:79301cc1",
+    "predio/tavern/era3/t0/espelho": "720x720:e45f7a39:afedb6b0",
+    "predio/tavern/era3/t1": "720x720:4f8d5118:c22680c5",
+    "predio/tavern/era3/t1/espelho": "720x720:def5a19f:61b7d674",
+    "predio/tavern/era3/t0/dano1": "720x720:e72e5ff9:e849022e",
+    "predio/tavern/era3/t0/dano2": "720x720:c77c4e4e:2d847181",
+    "predio/tavern/era3/t0/pesquisas/alvenaria3": "720x720:9c653732:79301cc1",
+    "predio/library/era3/t0": "720x720:834172fd:8005d3c0",
+    "predio/library/era3/t0/espelho": "720x720:fe9e857:1a9e4ce0",
+    "predio/library/era3/t1": "720x720:87c344bd:99e0081e",
+    "predio/library/era3/t1/espelho": "720x720:db99486:5680d3c7",
+    "predio/library/era3/t0/dano1": "720x720:ef73d7fc:258a98cf",
+    "predio/library/era3/t0/dano2": "720x720:6a71366b:7907a98e",
+    "predio/library/era3/t0/pesquisas/alvenaria3": "720x720:834172fd:8005d3c0",
+    "predio/chapel/era3/t0": "720x720:23f8b32d:935c59be",
+    "predio/chapel/era3/t0/espelho": "720x720:497eedad:22f9e3f0",
+    "predio/chapel/era3/t1": "720x720:39051814:8f169d8d",
+    "predio/chapel/era3/t1/espelho": "720x720:efa9e54:b917193b",
+    "predio/chapel/era3/t0/dano1": "720x720:a96a6ed4:9fcf6a2b",
+    "predio/chapel/era3/t0/dano2": "720x720:3aeea12:f5a7e045",
+    "predio/chapel/era3/t0/pesquisas/alvenaria3": "720x720:23f8b32d:935c59be"
+   }
   }
  ],
  "familias": [

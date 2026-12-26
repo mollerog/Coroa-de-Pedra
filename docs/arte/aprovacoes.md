@@ -73,3 +73,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:10 (BRT): "Os dois moinhos tá aprovado. Doca aprovada. Campo de arqueiro e estábulo aprovado. Ferreiro e Cantaria aprovado também."
 - Verificação: trava sem erros; 46 peças, só dessas construções na Era III.
 - Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 008 · Oficina de cerco, Taverna, Biblioteca e Capela · Era III
+- Alteração: estandarte em pedestal no lugar da bandeirinha (`shop-art.js`, `tavern-art.js`, `faith-art.js`). Ícone do menu inalterado. Na Oficina de cerco, substitui a bandeirinha do desenho aprovado em 002.
+- Imagens em `aprovacoes/008/`.
+- Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:13 (BRT): "Todos dessa etapa estão aprovados."
+- Verificação: trava sem erros; 28 peças, só dessas quatro construções na Era III.
+- Desenho anterior: commit `df9aa5c` (Oficina de cerco: registro 002). Publicação: não autorizada.
