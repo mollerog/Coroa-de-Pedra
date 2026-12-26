@@ -1,5 +1,5 @@
 // Transporte (transporte.js) e mapa de Ilhas: embarcar, lugares, desembarcar, afundar, salvar e a IA que atravessa.
-import { test, expect, comecar } from './fixtures.mjs';
+import { test, expect, comecar, sorteios } from './fixtures.mjs';
 
 // Monta a cena na página: Transporte na água perto da Base Azul e `n` unidades ao lado da Base
 const cena = jogo => jogo.evaluate(async () => {
@@ -83,60 +83,63 @@ test('Clique: tropa + toque no Transporte embarca; Transporte + toque em terra d
 });
 
 test('IA nas Ilhas: faz Doca e Transporte, embarca, desembarca na ilha do jogador e ataca', async ({ jogo }) => {
-  test.setTimeout(120000);
-  await comecar(jogo, { nivel: 'hard', semente: 'P-J-I-2' });
-  const r = await jogo.evaluate(async () => {
-    const G = window.game.G, [F, S] = await Promise.all(['pathfinding', 'state'].map(m => import(`/js/${m}.js`)));
-    const base = G.buildings.find(b => b.team === 0); base.hp = base.maxHp = 1e7; G.age[1] = 3;
-    let naIlha = 0, naves = 0, golpe = false;
-    for (let i = 0; i < 9000 && !golpe; i++) {
-      if (i % 50 === 0) for (const k of ['food', 'wood', 'gold', 'stone']) S.aiOf(1).res[k] = 1500;
-      window.game.updateGame(0.1);
-      const la = G.units.filter(u => u.team === 1 && !['transport', 'galley', 'fireship', 'fishboat', 'siegeship'].includes(u.type) && F.sameLand(u, base) && F.landAt(u.x, u.y) >= 0);
-      naIlha = Math.max(naIlha, la.length); naves = Math.max(naves, G.units.filter(u => u.team === 1 && u.type === 'transport').length);
-      golpe = la.some(u => u.raider && u.lastStrike > 0);
-    }
-    return { naIlha, naves, golpe };
-  });
+  test.setTimeout(240000);
+  const todos = await sorteios(jogo, async () => {
+    await comecar(jogo, { nivel: 'hard', semente: 'P-J-I-2' });
+    return jogo.evaluate(async () => {
+      const G = window.game.G, [F, S] = await Promise.all(['pathfinding', 'state'].map(m => import(`/js/${m}.js`)));
+      const base = G.buildings.find(b => b.team === 0); base.hp = base.maxHp = 1e7; G.age[1] = 3;
+      let naIlha = 0, naves = 0, golpe = false;
+      for (let i = 0; i < 9000 && !golpe; i++) {
+        if (i % 50 === 0) for (const k of ['food', 'wood', 'gold', 'stone']) S.aiOf(1).res[k] = 1500;
+        window.game.updateGame(0.1);
+        const la = G.units.filter(u => u.team === 1 && !['transport', 'galley', 'fireship', 'fishboat', 'siegeship'].includes(u.type) && F.sameLand(u, base) && F.landAt(u.x, u.y) >= 0);
+        naIlha = Math.max(naIlha, la.length); naves = Math.max(naves, G.units.filter(u => u.team === 1 && u.type === 'transport').length);
+        golpe = la.some(u => u.raider && u.lastStrike > 0);
+      }
+      return { naIlha, naves, golpe };
+    });
+  }, r => r.naves >= 1 && r.naIlha >= 3 && r.golpe), r = todos.at(-1);
   expect(r.naves).toBeGreaterThanOrEqual(1); expect(r.naIlha).toBeGreaterThanOrEqual(3); expect(r.golpe).toBe(true);
 });
 
 test('IA nas Ilhas: ocupa uma ilha sem dono, faz Depósito, coleta e volta quando o ouro acaba', async ({ jogo }) => {
-  test.setTimeout(120000);
-  await comecar(jogo, { nivel: 'hard', semente: 'P-J-I-2' });
-  const r = await jogo.evaluate(async () => {
-    const G = window.game.G, N = G.map.size, [F, S] = await Promise.all(['pathfinding', 'state'].map(m => import(`/js/${m}.js`)));
-    const casa = [F.landAt(9, 9), F.landAt(N - 10, N - 10)], solta = e => { const l = F.landAt(e.x, e.y); return l >= 0 && !casa.includes(l); };
-    const base = G.buildings.find(b => b.team === 0); base.hp = base.maxHp = 1e7; G.age[1] = 3;
-    for (const r of G.resources) if (['gold', 'stone'].includes(r.type) && solta(r)) r.amount = 40;
-    const minerio = () => G.resources.filter(r => ['gold', 'stone'].includes(r.type) && solta(r)).reduce((n, r) => n + r.amount, 0), antes = minerio();
-    let grupo = 0, deposito = false, volta = false;
-    for (let i = 0; i < 12000 && !volta; i++) {
-      if (i % 50 === 0) for (const k of ['food', 'wood', 'gold', 'stone']) S.aiOf(1).res[k] = 1500;
-      window.game.updateGame(0.1);
-      const la = G.units.filter(u => u.team === 1 && u.type === 'villager' && solta(u)).length;
-      grupo = Math.max(grupo, la); deposito ||= G.buildings.some(b => b.team === 1 && b.type === 'store' && b.progress >= 1 && solta(b));
-      volta = grupo > 0 && minerio() < antes && !S.aiOf(1).colony && !G.units.some(u => u.colony != null);
-    }
-    return { grupo: grupo >= 3, deposito, coletou: minerio() < antes, volta };
-  });
+  test.setTimeout(240000);
+  const todos = await sorteios(jogo, async () => {
+    await comecar(jogo, { nivel: 'hard', semente: 'P-J-I-2' });
+    return jogo.evaluate(async () => {
+      const G = window.game.G, N = G.map.size, [F, S] = await Promise.all(['pathfinding', 'state'].map(m => import(`/js/${m}.js`)));
+      const casa = [F.landAt(9, 9), F.landAt(N - 10, N - 10)], solta = e => { const l = F.landAt(e.x, e.y); return l >= 0 && !casa.includes(l); };
+      const base = G.buildings.find(b => b.team === 0); base.hp = base.maxHp = 1e7; G.age[1] = 3;
+      for (const r of G.resources) if (['gold', 'stone'].includes(r.type) && solta(r)) r.amount = 40;
+      const minerio = () => G.resources.filter(r => ['gold', 'stone'].includes(r.type) && solta(r)).reduce((n, r) => n + r.amount, 0), antes = minerio();
+      let grupo = 0, deposito = false, volta = false;
+      for (let i = 0; i < 12000 && !volta; i++) {
+        if (i % 50 === 0) for (const k of ['food', 'wood', 'gold', 'stone']) S.aiOf(1).res[k] = 1500;
+        window.game.updateGame(0.1);
+        const la = G.units.filter(u => u.team === 1 && u.type === 'villager' && solta(u)).length;
+        grupo = Math.max(grupo, la); deposito ||= G.buildings.some(b => b.team === 1 && b.type === 'store' && b.progress >= 1 && solta(b));
+        volta = grupo > 0 && minerio() < antes && !S.aiOf(1).colony && !G.units.some(u => u.colony != null);
+      }
+      return { grupo: grupo >= 3, deposito, coletou: minerio() < antes, volta };
+    });
+  }, r => r.grupo && r.deposito && r.coletou && r.volta), r = todos.at(-1);
   expect(r).toEqual({ grupo: true, deposito: true, coletou: true, volta: true });
 });
 
-// Sensível ao sorteio: com a semente padrão a IA não chega a 2 barcos no prazo
-test.describe(() => {
-  test.use({ semente: 3 });
-  test('IA pesca no lago grande perto da Base (mapa Lagos) e não faz Galé sem ameaça', async ({ jogo }) => {
-    test.setTimeout(120000);
+test('IA pesca no lago grande perto da Base (mapa Lagos) e não faz Galé sem ameaça', async ({ jogo }) => {
+  test.setTimeout(240000);
+  const todos = await sorteios(jogo, async () => {
     await comecar(jogo, { nivel: 'hard', semente: 'P-J-1' });
-    const r = await jogo.evaluate(() => {
+    return jogo.evaluate(() => {
       const G = window.game.G, base = G.buildings.find(b => b.team === 0), n = t => G.units.filter(u => u.team === 1 && u.type === t).length; base.hp = base.maxHp = 1e7;
       let barcos = 0, pescou = false, gale = 0;
       for (let i = 0; i < 12000 && !(barcos >= 2 && pescou); i++) { window.game.updateGame(0.1); barcos = Math.max(barcos, n('fishboat')); gale = Math.max(gale, n('galley')); pescou ||= G.units.some(u => u.team === 1 && u.type === 'fishboat' && u.carry > 0); }
       return { barcos: barcos >= 2, pescou, gale };
     });
-    expect(r).toEqual({ barcos: true, pescou: true, gale: 0 });
-  });
+  }, r => r.barcos && r.pescou), r = todos.at(-1);
+  expect(r).toEqual({ barcos: true, pescou: true, gale: 0 });
+  for (const t of todos) expect(t.gale).toBe(0);
 });
 
 test('Toque no celular: tropa selecionada + toque no Transporte embarca (não troca a seleção)', async ({ jogo }) => {

@@ -1,6 +1,6 @@
 // 2. Regressão: cada bug que já mordeu vira um teste que morde de volta.
 // Todos usam o código do jogo como ele roda (módulos importados na própria página).
-import { test, expect, comecar, avancar, atualizarHud } from './fixtures.mjs';
+import { test, expect, comecar, avancar, atualizarHud, sorteios } from './fixtures.mjs';
 
 // Procura, perto da Base do jogador, um retângulo w×h de casas totalmente livres
 const ACHAR_LIVRE = `(w, h, longe = 0) => {
@@ -300,4 +300,19 @@ test('ordem de desenho: a Fazenda vem depois do que encosta nela por trás, e an
     return [farm[0] > moinho[0], frente[0] > farm[0], farm2[0] > mina[0], aldeao[0] > farm[0]];
   });
   expect(r).toEqual([true, true, true, true]);
+});
+
+// A mesma semente tem de dar a MESMA partida: `sort` com sorteio dentro da comparação mudava o número de
+// sorteios conforme o navegador otimizava o código, e os testes da IA passavam ou falhavam por acaso (22/12).
+test('IA: a mesma semente dá a mesma partida', async ({ jogo }) => {
+  const partida = async () => {
+    await sorteios(jogo, () => comecar(jogo, { nivel: 'hard', semente: 7 }), () => true);
+    return jogo.evaluate(() => {
+      const G = window.game.G; G.age[1] = 5; Object.assign(G.ai.res, { food: 9000, wood: 9000, stone: 9000, gold: 9000 });
+      for (let i = 0; i < 2400; i++) window.game.updateGame(0.1);
+      return { sorteio: Math.random(), predios: G.buildings.map(b => [b.type, b.x, b.y]), tropa: G.units.map(u => [u.type, u.x, u.y, u.hp]) };
+    });
+  };
+  const a = await partida();
+  expect(await partida()).toEqual(a);
 });
