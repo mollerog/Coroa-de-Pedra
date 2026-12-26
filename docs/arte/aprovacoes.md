@@ -37,3 +37,24 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Ressalva conhecida: no zoom 0,6 a bandeirinha azul perde contraste contra o telhado de ardósia.
 - Desenho anterior: sem a bandeirinha (commit `df9aa5c`).
 - Publicação: não autorizada.
+
+## Diretriz · Era III com estandarte em pedestal (25/12/2026 20:52 e 20:55 BRT)
+- Eras I e II: bandeirinha no telhado em todas as construções e variantes (posições a revisar depois; não mexer agora).
+- Era III: sai a bandeirinha, entra o estandarte do time em pedestal próprio, como o do Posto avançado. Palavras: "eu quero que todos tenham um pedestalzinho com o estandarte." Telhado de torre na cor do time passa à cor padrão.
+- Eras IV e V: não decididas; não mexer.
+- Aprovação construção por construção, em lotes de 3 ou 4.
+
+## 004 · Quartel, Casa (modelo 1) e Depósito (modelo 1) · Era III
+- Alteração: estandarte em pedestal no lugar da bandeirinha (`army-art.js`, `homes-art.js`, `build-kit.js`). Ícone do menu inalterado.
+- Imagens em `aprovacoes/004/`.
+- Resultado: **APROVADAS**, uma a uma, por Gabriel em 25/12/2026 20:58 (BRT): "Quartel aprovado. Casa aprovada. Depósito aprovado."
+- Verificação: trava sem erros; 21 peças (7 de cada).
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 005 · Base, Casa (modelos 2 e 3), Depósito (modelo 2) e Serraria · Era III
+- Alteração: estandarte em pedestal; na Base, telhado da torre e da porta na cor padrão (`castle-art.js`, `homes-art.js`, `works-art.js`). Ícone do menu inalterado.
+- A Base inimiga (`camp`) usa o mesmo desenho da Base e mudou junto.
+- Imagens em `aprovacoes/005/`.
+- Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:01 (BRT): "Base está aprovada. Caso modelo 2 aprovado. Casa modelo 3 aprovado. Depósito modelo 2 aprovado. Serraria aprovada."
+- Verificação: trava sem erros; 33 peças (Base 7, Base inimiga 7, Casa 8, Depósito 4, Serraria 7).
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.

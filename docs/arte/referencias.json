@@ -5,47 +5,113 @@
   "versao": "0.141.0"
  },
  "mudancasAprovadas": [
-    {
-      "data": "2026-12-25",
-      "evidencia": "docs/arte/aprovacoes.md (001)",
-      "pecas": {
-        "predio/mon_saber/era5/t0": "720x720:c7a68690:e0a77c51",
-        "predio/mon_saber/era5/t0/espelho": "720x720:2ec4a3fa:e91fa749",
-        "predio/mon_saber/era5/t1": "720x720:620922a1:5eab83f8",
-        "predio/mon_saber/era5/t1/espelho": "720x720:c124a9b7:f91e3bd2",
-        "predio/mon_saber/era5/t0/dano1": "720x720:b42bee6d:28df7382",
-        "predio/mon_saber/era5/t0/dano2": "720x720:101745e0:67c0b4b3",
-        "predio/mon_saber/era5/t0/pesquisas/alvenaria3": "720x720:c7a68690:e0a77c51",
-        "icone/mon_saber": "31386:77db4f6"
-      }
-    },
-    {
-      "data": "2026-12-25",
-      "evidencia": "docs/arte/aprovacoes.md (002)",
-      "pecas": {
-        "predio/siege/era3/t0": "720x720:af47c66a:61026f1b",
-        "predio/siege/era3/t0/espelho": "720x720:dfb860f4:f83836c7",
-        "predio/siege/era3/t1": "720x720:e735a500:6f038e3d",
-        "predio/siege/era3/t1/espelho": "720x720:8a5e2971:fefe3af2",
-        "predio/siege/era3/t0/dano1": "720x720:7d0678e2:8105f91b",
-        "predio/siege/era3/t0/dano2": "720x720:3f8e2a68:27de200b",
-        "predio/siege/era3/t0/pesquisas/alvenaria3": "720x720:af47c66a:61026f1b"
-      }
-    },
-    {
-      "data": "2026-12-25",
-      "evidencia": "docs/arte/aprovacoes.md (003)",
-      "pecas": {
-        "predio/deepquarry/era4/t0": "720x720:c13d8323:40bd570c",
-        "predio/deepquarry/era4/t0/espelho": "720x720:fcc2052b:a93284ce",
-        "predio/deepquarry/era4/t1": "720x720:ffa42d1a:fb67ff9f",
-        "predio/deepquarry/era4/t1/espelho": "720x720:70a040d6:1e67ae5b",
-        "predio/deepquarry/era4/t0/dano1": "720x720:18daee15:b47bec7a",
-        "predio/deepquarry/era4/t0/dano2": "720x720:57036038:ca9a750b",
-        "predio/deepquarry/era4/t0/pesquisas/alvenaria3": "720x720:c13d8323:40bd570c"
-      }
-    }
-  ],
+  {
+   "data": "2026-12-25",
+   "evidencia": "docs/arte/aprovacoes.md (001)",
+   "pecas": {
+    "predio/mon_saber/era5/t0": "720x720:c7a68690:e0a77c51",
+    "predio/mon_saber/era5/t0/espelho": "720x720:2ec4a3fa:e91fa749",
+    "predio/mon_saber/era5/t1": "720x720:620922a1:5eab83f8",
+    "predio/mon_saber/era5/t1/espelho": "720x720:c124a9b7:f91e3bd2",
+    "predio/mon_saber/era5/t0/dano1": "720x720:b42bee6d:28df7382",
+    "predio/mon_saber/era5/t0/dano2": "720x720:101745e0:67c0b4b3",
+    "predio/mon_saber/era5/t0/pesquisas/alvenaria3": "720x720:c7a68690:e0a77c51",
+    "icone/mon_saber": "31386:77db4f6"
+   }
+  },
+  {
+   "data": "2026-12-25",
+   "evidencia": "docs/arte/aprovacoes.md (002)",
+   "pecas": {
+    "predio/siege/era3/t0": "720x720:af47c66a:61026f1b",
+    "predio/siege/era3/t0/espelho": "720x720:dfb860f4:f83836c7",
+    "predio/siege/era3/t1": "720x720:e735a500:6f038e3d",
+    "predio/siege/era3/t1/espelho": "720x720:8a5e2971:fefe3af2",
+    "predio/siege/era3/t0/dano1": "720x720:7d0678e2:8105f91b",
+    "predio/siege/era3/t0/dano2": "720x720:3f8e2a68:27de200b",
+    "predio/siege/era3/t0/pesquisas/alvenaria3": "720x720:af47c66a:61026f1b"
+   }
+  },
+  {
+   "data": "2026-12-25",
+   "evidencia": "docs/arte/aprovacoes.md (003)",
+   "pecas": {
+    "predio/deepquarry/era4/t0": "720x720:c13d8323:40bd570c",
+    "predio/deepquarry/era4/t0/espelho": "720x720:fcc2052b:a93284ce",
+    "predio/deepquarry/era4/t1": "720x720:ffa42d1a:fb67ff9f",
+    "predio/deepquarry/era4/t1/espelho": "720x720:70a040d6:1e67ae5b",
+    "predio/deepquarry/era4/t0/dano1": "720x720:18daee15:b47bec7a",
+    "predio/deepquarry/era4/t0/dano2": "720x720:57036038:ca9a750b",
+    "predio/deepquarry/era4/t0/pesquisas/alvenaria3": "720x720:c13d8323:40bd570c"
+   }
+  },
+  {
+   "data": "2026-12-25",
+   "evidencia": "docs/arte/aprovacoes.md (004)",
+   "pecas": {
+    "predio/house/era3/t0": "720x720:1e7a54d4:495faef9",
+    "predio/house/era3/t0/espelho": "720x720:7a4f814d:9e002c44",
+    "predio/house/era3/t1": "720x720:f6a3c42c:d4702cb1",
+    "predio/house/era3/t1/espelho": "720x720:17bb87b7:278da874",
+    "predio/house/era3/t0/dano1": "720x720:804653aa:462328b9",
+    "predio/house/era3/t0/dano2": "720x720:1f973dba:41355e15",
+    "predio/house/era3/t0/pesquisas/alvenaria3": "720x720:1e7a54d4:495faef9",
+    "predio/store/era3/t0": "720x720:5a4be43b:d605c42e",
+    "predio/store/era3/t0/espelho": "720x720:7d1c0f12:1fd1ec17",
+    "predio/store/era3/t1": "720x720:3f9825f4:9ffc7d6d",
+    "predio/store/era3/t1/espelho": "720x720:c30e8a1a:b5933183",
+    "predio/store/era3/t0/dano1": "720x720:2c14e5e8:7ba61a87",
+    "predio/store/era3/t0/dano2": "720x720:411240e4:372d70c3",
+    "predio/store/era3/t0/pesquisas/alvenaria3": "720x720:5a4be43b:d605c42e",
+    "predio/barracks/era3/t0": "720x720:f150e5b5:6341f5f2",
+    "predio/barracks/era3/t0/espelho": "720x720:87d57a90:bcfa25cd",
+    "predio/barracks/era3/t1": "720x720:10f5cebe:232cc159",
+    "predio/barracks/era3/t1/espelho": "720x720:8d30dd6c:9f3e8615",
+    "predio/barracks/era3/t0/dano1": "720x720:aa670554:ed7411eb",
+    "predio/barracks/era3/t0/dano2": "720x720:af96278b:776fe4aa",
+    "predio/barracks/era3/t0/pesquisas/alvenaria3": "720x720:f150e5b5:6341f5f2"
+   }
+  },
+  {
+   "data": "2026-12-25",
+   "evidencia": "docs/arte/aprovacoes.md (005)",
+   "pecas": {
+    "predio/keep/era3/t0": "720x720:71492411:5847b96e",
+    "predio/keep/era3/t0/espelho": "720x720:d95a56fb:2a866d6",
+    "predio/keep/era3/t1": "720x720:efeb3fa6:b52e10fd",
+    "predio/keep/era3/t1/espelho": "720x720:cf977c84:b5608295",
+    "predio/keep/era3/t0/dano1": "720x720:9a96a555:b8a36870",
+    "predio/keep/era3/t0/dano2": "720x720:4bcc21a7:37cd0174",
+    "predio/keep/era3/t0/pesquisas/alvenaria3": "720x720:41b65cf9:b2df52f2",
+    "predio/house/era3/t0/m1": "720x720:500f0093:d53d7b6c",
+    "predio/house/era3/t0/m1/espelho": "720x720:9c0ed0c6:539943ed",
+    "predio/house/era3/t0/m2": "720x720:72816660:ba24b8b",
+    "predio/house/era3/t0/m2/espelho": "720x720:ef778173:fa40bb84",
+    "predio/house/era3/t1/m1": "720x720:38f8867b:4fa7cc68",
+    "predio/house/era3/t1/m1/espelho": "720x720:b9feab8a:2fb4d997",
+    "predio/house/era3/t1/m2": "720x720:e858a064:31e140d3",
+    "predio/house/era3/t1/m2/espelho": "720x720:4c9db98b:631b3e5e",
+    "predio/store/era3/t0/m1": "720x720:ea331735:c7e818e",
+    "predio/store/era3/t0/m1/espelho": "720x720:d6b834eb:472eb4ca",
+    "predio/store/era3/t1/m1": "720x720:2954da4f:1ab6c3f8",
+    "predio/store/era3/t1/m1/espelho": "720x720:51ec2f8f:b59d9b70",
+    "predio/camp/era3/t0": "720x720:4e36af29:c8036e00",
+    "predio/camp/era3/t0/espelho": "720x720:69fbca92:22328781",
+    "predio/camp/era3/t1": "720x720:80670400:14f1f29d",
+    "predio/camp/era3/t1/espelho": "720x720:3e7f81d9:c26f0480",
+    "predio/camp/era3/t0/dano1": "720x720:fec14210:58f040b3",
+    "predio/camp/era3/t0/dano2": "720x720:756a24a7:3a6e989a",
+    "predio/camp/era3/t0/pesquisas/alvenaria3": "720x720:72015705:a7bb05fe",
+    "predio/sawmill/era3/t0": "720x720:8e938f17:3840638c",
+    "predio/sawmill/era3/t0/espelho": "720x720:cea4c7c0:407fd205",
+    "predio/sawmill/era3/t1": "720x720:507e6f91:963a9a30",
+    "predio/sawmill/era3/t1/espelho": "720x720:c8052bd1:cd3192ca",
+    "predio/sawmill/era3/t0/dano1": "720x720:c09893b6:8be79bcf",
+    "predio/sawmill/era3/t0/dano2": "720x720:753f13c3:2c7f5036",
+    "predio/sawmill/era3/t0/pesquisas/alvenaria3": "720x720:9891fabb:4a017da0"
+   }
+  }
+ ],
  "familias": [
   {
    "nome": "Tiros antigos",
