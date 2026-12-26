@@ -177,12 +177,12 @@ function wheel(x, y, r, era) {
 
 // ================================================================ MINA
 export const drawMineArt = (b, era) => scene(b, () => mine(kit(b), era, b.ore === 'stone'));
-function mine({ team, dark, clock }, era, grey) {
+function mine({ b, team, dark, clock }, era, grey) {
   soil(0.56, { c: grey ? '#7d7460' : '#80663f', bits: 8 });
   const ROCK = grey ? '#a5a096' : '#94806a', S = era === 5 ? HONEY : GRAY;
   // morro: pedras encaixadas, da mais funda para a da frente
   mass(0.1, -0.4, 13, 24, tone(ROCK, 0.92), 1); mass(-0.36, -0.12, 12, 21, tone(ROCK, 0.96), 2);
-  const flagAt = P(-0.14, -0.14, 29); pennant(flagAt, 14, 14, team, dark, era >= 4, clock);
+  const flagAt = P(-0.14, -0.14, 29); if (era !== 3 || b.icon) pennant(flagAt, 14, 14, team, dark, era >= 4, clock);
   mass(-0.12, -0.12, 19, 33, ROCK, 3); mass(0.26, -0.22, 12, 20, tone(ROCK, 1.03), 4); mass(0.38, 0.02, 7.5, 10, tone(ROCK, 0.98), 5);
   // veio à mostra: pepitas de tamanhos diferentes, saindo de uma fenda
   const lump = ore(grey);
@@ -206,6 +206,7 @@ function mine({ team, dark, clock }, era, grey) {
   const cx = -0.03; tracks(cx, y + 0.01, 0.62);
   cart(cx, 0.43, lump);
   lump(0.42, 0.24, 1, 2); lump(0.33, 0.33, 1, 1.5);
+  if (era === 3 && !b.icon) standard(-0.62, 0.42, 36, { team, dark }, false, 8, 15);
 }
 function porch(m, M, h, c) {
   const a = M(m - 12, h - 2), b = M(m + 12, h - 2), up = 7, back = [M(m - 9, h + up), M(m + 9, h + up)];

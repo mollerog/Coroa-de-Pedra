@@ -225,19 +225,20 @@ function outpost(o, era, stock) {
   yard(era, false, stock, o.team);
   [logHall, porchHall, stoneHall, manorHall][era - 2](o, era);
   store(0.5, -1.1, era);
-  standard(-1.18, 0.86, [54, 58, 62, 66][era - 2], o, era === 5);
+  if (era > 2 || o.b.icon) standard(-1.18, 0.86, [54, 58, 62, 66][era - 2], o, era === 5);
   if (era < 4) { for (const [d, k] of [[0, 2], [0.14, 2], [0.07, 5.2]]) log(P(-1.16, 0.28 + d, k), P(-0.8, 0.28 + d, k), 2); } else { bush(...P(-1.14, 0.3), 3.4); bush(...P(-1.14, 0.56), 2.8, '#5d8a3c'); }
   well(0.98, 0.44, era); crate(0.72, 0.92, 0.24, 8); sackAt(1.12, 1.02, 0.72);
   yard(era, true, stock, o.team);
 }
 const HX0 = -1.16, HX1 = 0.16, HY0 = -1.12, HY1 = -0.12;
 // II: cabana de toras com as pontas cruzadas
-function logHall({ b, team }) {
+function logHall({ b, team, dark, clock }) {
   const h = 24, H = 19; front(b, HX0, HY0, HX1, HY1, h);
   const [L, Rr] = body(HX0, HX1, HY0, HY1, 0, h, LOGS, M => { for (let y = 0; y < h; y += 4) { pen([M(0, y), M(M.len, y)], 'rgba(36,18,10,.7)', 1); pen([M(0, y + 2.7), M(M.len, y + 2.7)], 'rgba(255,226,176,.28)', 1.2); } }, 6), m = L.len / 2;
   for (const [x, y] of [[HX0, HY1], [HX1, HY1], [HX1, HY0]]) for (let k = 2; k < h - 1; k += 4) { const p = P(x, y, k); oval(p[0], p[1], 2, 2.1, '#d9b27c', 1.1); oval(p[0], p[1], 0.8, 0.9, '#a97c4c'); }
   windowAt(Rr, Rr.len / 2, 5.6, 7, 13.6, { frame: BEAM, tip: 0.5 }); door(L, m, 10, 13.4); for (const k of [-1, 1]) windowAt(L, m + k * 15, 4.8, 6.6, 12.6, { frame: BEAM, tip: 0.5, cross: false });
   const rf = gableRoof({ a0: HX0, a1: HX1, b0: HY0, b1: HY1, h, H, over: 0.13, sag: 1.8, up: 2.6, c: roofOf(2), thick: 2.8, board: BOARD, kind: roofKind, gable: gableOf(2, h, H, 20) }); crest(rf, 2, team);
+  if (!b.icon) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
 }
 // III: casa de enxaimel com varanda de esteios
 function porchHall({ b, team }) {
