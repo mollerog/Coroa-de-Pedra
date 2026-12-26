@@ -251,3 +251,20 @@ test('Debug expansão: as dez tropas novas entram dos dois lados e lutam sem err
   for (let i = 0; i < 20; i++) await avancar(jogo, 1);
   expect(await jogo.evaluate(() => window.game.G.units.length)).toBeLessThan(20);
 });
+
+test('Debug expansão: contadores, cura do Sacerdote sem e toque do Corneteiro', async ({ jogo }) => {
+  await jogo.evaluate(() => { window.game.startGame('egito'); window.game.app.paused = true; });
+  const r = await jogo.evaluate(async () => {
+    const G = window.game.G, E = await import('/js/egito.js'), N = await import('/js/entities.js'), C = await import('/js/combat.js'), M = await import('/js/movement.js');
+    for (const u of [...G.units]) N.kill(u);
+    const por = (t, x, y, team) => { G.egypt.put = t; E.arena.team = team; E.dropUnit(x, y); return G.units.at(-1); };
+    const lanca = por('eg_lancer', 20.5, 30.5, 0), biga = por('eg_chariot', 30.5, 20.5, 1), machado = por('eg_axe', 30.5, 22.5, 1);
+    const bonus = C.attackOf(lanca, biga) - C.attackOf(lanca, machado);
+    const sem = por('eg_sem', 10.5, 30.5, 0), ferido = por('eg_shield', 11.5, 30.5, 0);
+    por('eg_bugler', 9.5, 30.5, 0);
+    ferido.hp = 50;
+    for (let i = 0; i < 20; i++) window.game.updateGame(0.1);
+    return { bonus, curou: ferido.hp > 55, semNaoLuta: !C.isFighter(sem), rapido: M.roped(ferido), longe: M.roped(biga) };
+  });
+  expect(r).toEqual({ bonus: 14, curou: true, semNaoLuta: true, rapido: 1.2, longe: 1 });
+});
