@@ -6,7 +6,7 @@
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, scene, shape, soil, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { roofTeam, BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, scene, shape, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, SHINGLE, body, crate, door, front, gableWall, kit, lash, planks, ridge, sackAt, timber } from './homes-art.js';
 
 // Chão por era: terra que some na grama (II e III), calçada de pedra (IV e V)
@@ -49,8 +49,9 @@ function mill({ b, team, dark, clock }, era, tier) {
   if (tier >= 2) millstone(x + r + 0.12, y + 0.42);
   // chapéu da torre
   const top = cone(x, y, q * 1.08, H, 23, roofOf(era), { size: 5.4, row: 4.4, rim: era === 5 ? GOLD : undefined, prof: [[H - 2.5, q * 1.36], [H + 6, q * 1.12], [H + 16, q * 0.52], [H + 23, 0.03]] });
-  if (era < 4) pennant([top[0], top[1] + 1], 12, 14, team, dark, false, clock); else ball(top, 1.9, era === 5 ? GOLD : '#c6ccd3');
+  if (era === 2 || (era === 3 && b.icon)) pennant([top[0], top[1] + 1], 12, 14, team, dark, false, clock); else ball(top, 1.9, era !== 4 ? GOLD : '#c6ccd3');
   sails(x + q * 0.9, x + q * 1.36 + 0.12, y, H + 4, tier, team, era);
+  if (era === 3 && !b.icon) standard(-0.82, 0.46, 38, { team, dark }, false, 8, 16);
   sackAt(-0.66, 0.68, 0.85); sackAt(-0.46, 0.76, 0.75); if (era >= 4) bush(...P(0.78, 0.4), 3.6); else sackAt(0.5, 0.72, 0.7);
 }
 // Modelo 1: casinha quadrada de duas águas em cima de uma base redonda e baixa; as velas ficam no oitão
@@ -75,9 +76,10 @@ function postMill({ b, team, dark, clock }, era, tier) {
   if (era === 2) for (const [u, v] of [[x1, y0], [x0, y1], [x1, y1]]) beam([P(u, v, h0), P(u, v, H)], 2.2, BOARD);
   if (stone) cloth(L, m * 0.8, H - 11.4, 7.6, 12.6, team, dark, era === 5); else windowAt(L, era === 3 ? m * 0.5 : m, 4.8, h0 + 6, h0 + 14, { frame: tone(BEAM, 1.1), glass: era === 3 ? '#f2c766' : '#2b3350', cross: era === 3, tip: 0.7 });
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h: H, H: 18, over: 0.12, sag: 1.2, up: 2, c: roof, thick: 2.6, board: era === 5 ? '#8a6b3c' : BEAM, kind: { size: 5.2, row: 4.4 }, gable: gableWall(era, H, 18, false) });
-  ridge(rf, era === 2 ? team : tone(roof, 1.17), era === 2 ? 3 : 2.4); if (era === 2) lash(rf); else for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6, era === 4 ? '#c6ccd3' : GOLD);
-  if (!stone) pennant([rf.ridge[4][0], rf.ridge[4][1]], 12, 14, team, dark, false, clock);
+  ridge(rf, era === 2 ? roofTeam(team) : tone(roof, 1.17), era === 2 ? 3 : 2.4); if (era === 2) lash(rf); else for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6, era === 4 ? '#c6ccd3' : GOLD);
+  if (!stone && (era !== 3 || b.icon)) pennant([rf.ridge[4][0], rf.ridge[4][1]], 12, 14, team, dark, false, clock);
   sails(x1, x1 + 0.27, y, H + 2, tier, team, era);
+  if (era === 3 && !b.icon) standard(-0.82, 0.46, 38, { team, dark }, false, 8, 16);
   sackAt(-0.68, 0.66, 0.85); sackAt(-0.48, 0.74, 0.75); if (stone) bush(...P(0.78, 0.4), 3.6); else sackAt(0.5, 0.72, 0.7);
 }
 // Mó de reserva encostada na torre
@@ -128,13 +130,14 @@ function sawmill({ b, team, dark, clock }, era, tier) {
       if (era === 2) for (let s = -20; s <= 20; s += 4) pen([G(s, h - 2), G(s, h + 20)], 'rgba(44,22,12,.5)', 0.8);
       else if (era === 3) { beam([G(0, h), G(0, h + 18)], 1.7, BEAM); beam([G(-10, h), G(0, h + 13)], 1.6, BEAM); beam([G(10, h), G(0, h + 13)], 1.6, BEAM); } else stones(G, -20, 20, h, h + 18);
       beam([G(-20, h + 0.6), G(20, h + 0.6)], 2.2, era >= 4 ? tone(S, 1.15) : BEAM); } } });
-  if (era === 2) { ridge(rf, team, 3.2); lash(rf); } else { ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), 2.4); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6, era === 4 ? '#c6ccd3' : GOLD); }
-  if (era < 4) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
+  if (era === 2) { ridge(rf, roofTeam(team), 3.2); lash(rf); } else { ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), 2.4); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6, era === 4 ? '#c6ccd3' : GOLD); }
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
   if (tier === 3) wheel(x1 + 0.27, -0.36, 13, era);
   saw(-0.66, 0.5, 0.34, tier);
   // toras à esquerda e tábuas empilhadas à direita, na frente
   for (const [d, k] of [[0, 2.6], [0.16, 2.6], [0.08, 6.6]]) log(P(-0.86, 0.72 + d, k), P(-0.26, 0.72 + d, k), 2.5);
   boards(0.14, 0.66, tier);
+  if (era === 3 && !b.icon) standard(-0.98, 1.0, 38, { team, dark }, false, 8, 16);
 }
 // Cavalete, tora e serra: 1 serra braçal, 2 e 3 quadro de vaivém
 function saw(x0, x1, y, tier) {
@@ -174,12 +177,12 @@ function wheel(x, y, r, era) {
 
 // ================================================================ MINA
 export const drawMineArt = (b, era) => scene(b, () => mine(kit(b), era, b.ore === 'stone'));
-function mine({ team, dark, clock }, era, grey) {
+function mine({ b, team, dark, clock }, era, grey) {
   soil(0.56, { c: grey ? '#7d7460' : '#80663f', bits: 8 });
   const ROCK = grey ? '#a5a096' : '#94806a', S = era === 5 ? HONEY : GRAY;
   // morro: pedras encaixadas, da mais funda para a da frente
   mass(0.1, -0.4, 13, 24, tone(ROCK, 0.92), 1); mass(-0.36, -0.12, 12, 21, tone(ROCK, 0.96), 2);
-  const flagAt = P(-0.14, -0.14, 29); pennant(flagAt, 14, 14, team, dark, era >= 4, clock);
+  const flagAt = P(-0.14, -0.14, 29); if (era !== 3 || b.icon) pennant(flagAt, 14, 14, team, dark, era >= 4, clock);
   mass(-0.12, -0.12, 19, 33, ROCK, 3); mass(0.26, -0.22, 12, 20, tone(ROCK, 1.03), 4); mass(0.38, 0.02, 7.5, 10, tone(ROCK, 0.98), 5);
   // veio à mostra: pepitas de tamanhos diferentes, saindo de uma fenda
   const lump = ore(grey);
@@ -203,6 +206,7 @@ function mine({ team, dark, clock }, era, grey) {
   const cx = -0.03; tracks(cx, y + 0.01, 0.62);
   cart(cx, 0.43, lump);
   lump(0.42, 0.24, 1, 2); lump(0.33, 0.33, 1, 1.5);
+  if (era === 3 && !b.icon) standard(-0.62, 0.42, 36, { team, dark }, false, 8, 15);
 }
 function porch(m, M, h, c) {
   const a = M(m - 12, h - 2), b = M(m + 12, h - 2), up = 7, back = [M(m - 9, h + up), M(m + 9, h + up)];

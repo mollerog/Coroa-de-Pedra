@@ -54,11 +54,12 @@ const DESENHO = {
   '0.108.0': ['base', 'camp'],
   '0.109.0': ['house', 'farm', 'store'],
   '0.110.0': ['mill', 'sawmill', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry', 'barracks', 'archery', 'stable'],
-  '0.111.0': ['blacksmith', 'masonry', 'siege', 'library', 'chapel', 'temple', 'tower', 'stonetower', 'watch', 'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp'],
+  '0.111.0': ['blacksmith', 'masonry', 'library', 'chapel', 'temple', 'tower', 'stonetower', 'watch', 'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp'],
   '0.112.0': ['dock', 'outpost', 'fold', 'corral', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber'],
   '0.114.0': ['house-b', 'house-c', 'farm-b', 'farm-c', 'store-b', 'beasthouse'],
   '0.115.0': ['mill-b'],
   '0.133.0': ['tavern'],
+  '0.142.0': ['siege'],
 };
 const NOMES = {
   camp: 'Base inimiga', 'house-b': 'Casa com puxado', 'house-c': 'Casa deitada', farm: 'Fazenda de trigo', 'farm-b': 'Fazenda de cenoura', 'farm-c': 'Fazenda de tomate',
@@ -516,6 +517,7 @@ const ANTIGOS = [
   { tipo: 'stable', look: 'caixas', nome: 'Estábulo de blocos', versao: 'até a v0.109.0' },
   { tipo: 'blacksmith', look: 'caixas', nome: 'Ferreiro de blocos', versao: 'até a v0.110.0' },
   { tipo: 'masonry', look: 'caixas', nome: 'Cantaria de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'siege', look: 'iv', nome: 'Cerco anterior', versao: 'na Era III, até a v0.141.0', era: 3 },
   { tipo: 'siege', look: 'caixas', nome: 'Oficina de cerco de blocos', versao: 'até a v0.110.0' },
   { tipo: 'palisade', portao: 'gate', look: 'caixas', nome: 'Paliçada e portão de blocos', versao: 'até a v0.110.0' },
   { tipo: 'wall', portao: 'stonegate', look: 'caixas', nome: 'Muralha e portão de blocos', versao: 'até a v0.110.0' },

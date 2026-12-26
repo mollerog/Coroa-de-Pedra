@@ -6,7 +6,7 @@
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lit, near, oval, pen, pennant, scene, shape, slit, soil, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { roofTeam, BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lit, near, oval, pen, pennant, scene, shape, slit, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, barnDoor, door, footing, front, kit, lash, planks, ridge, timber } from './homes-art.js';
 import { ring, roofOf } from './works-art.js';
 import { paving, stoneOf } from './trade-art.js';
@@ -29,7 +29,7 @@ export const gableOf = (era, h, H, w, extra) => ({ c: wallOf(era), paint: G => {
   beam([G(-w, h + 0.6), G(w, h + 0.6)], 2.2, era >= 4 ? tone(stoneOf(era), 1.15) : BEAM); extra && extra(G);
 } });
 export function crest(rf, era, team, w = 2.4) {
-  if (era === 2) { ridge(rf, team, 3.2); lash(rf); return; }
+  if (era === 2) { ridge(rf, roofTeam(team), 3.2); lash(rf); return; }
   ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), w); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.7, era === 4 ? '#c6ccd3' : GOLD);
 }
 // Escudo redondo pendurado na parede
@@ -60,8 +60,9 @@ function barracks({ b, team, dark, clock }, era) {
   crest(rf, era, team);
   // Era V: duas torres de portaria saindo da parede, uma de cada lado do portão
   if (era === 5) for (const x of [-0.62, 0.62]) turret(x, y1, h, rf.at, team, dark); else porch(b, era, y1, h, rf, team);
-  if (era < 4) pennant([rf.ridge[8][0], rf.ridge[8][1]], 14, 18, team, dark, false, clock);
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[8][0], rf.ridge[8][1]], 14, 18, team, dark, false, clock);
   spears(-1.18, -0.54, 1.1, era); post(0.88, 1.14, team, era);
+  if (era === 3 && !b.icon) standard(-1.2, 1.36, 46, { team, dark }, false, 10, 20);
 }
 // Pórtico das Eras II a IV
 function porch(b, era, y1, h, rf, team) {
@@ -73,7 +74,7 @@ function porch(b, era, y1, h, rf, team) {
   if (era >= 4) { gateAt(F, F.len / 2, 10.5, 17, { stone: S, wood: '#7d4a2a' }); } else door(F, F.len / 2, 11, 17, { frame: tone(BEAM, 1.1), trim: era === 3 ? team : undefined });
   const pr = gableRoof({ axis: 'y', a0: y1, a1: py, b0: -px, b1: px, h: ph, H: pH, over: 0.09, sag: 0.4, up: 0.8, into: rf.at, both: true, c: roofOf(era), thick: 2.4, board: boardOf(era), kind: { size: 5, row: 4.2 },
     gable: gableOf(era, ph, pH, 11, K => { if (era === 4) { const p = K(0, ph + 4.6); oval(p[0], p[1], 2.6, 3, tone(S, 1.2), 1); oval(p[0], p[1], 1.4, 1.7, '#2b3350'); } }) });
-  if (era === 2) ridge(pr, team, 2.6); else { ridge(pr, tone(roofOf(era), 1.18), 2.2); ball([pr.tip[0], pr.tip[1] - 1.4], 1.6, era === 4 ? '#c6ccd3' : GOLD); }
+  if (era === 2) ridge(pr, roofTeam(team), 2.6); else { ridge(pr, tone(roofOf(era), 1.18), 2.2); ball([pr.tip[0], pr.tip[1] - 1.4], 1.6, era === 4 ? '#c6ccd3' : GOLD); }
 }
 // Torre da Era V, metade dentro da parede: a parede, o beiral e o telhado passam na frente dela do lado de trás
 function turret(X, y1, h, at, team, dark) {
@@ -128,7 +129,8 @@ function archery({ b, team, dark, clock }, era) {
   shape(o(er), era === 5 ? GOLD : '#8a5f3a', null, 1.4); shape(o(er * 0.8), '#f3ead2', null, 0.7); shape(o(er * 0.54), team, null, 0); shape(o(er * 0.22), '#f3ead2', null, 0);
   const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.14, sag: era === 2 ? 1.6 : 1.2, up: era === 2 ? 2.6 : 1.8, c: roofOf(era), thick: 2.7, board: boardOf(era), kind: { size: 5.6, row: 4.6 },
     gable: gableOf(era, h, H, 17) });
-  crest(rf, era, team); if (era < 4) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 17, team, dark, false, clock);
+  crest(rf, era, team); if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 17, team, dark, false, clock);
+  if (era === 3 && !b.icon) standard(-1.32, 0.34, 46, { team, dark }, false, 10, 20);
   quiver(0.68, -0.26); bales(1.14, 0.4);
   for (const [x, n] of [[-0.98, 2], [-0.2, 3], [0.58, 1]]) target(x, 0.86, n, team);
   ;
@@ -187,7 +189,8 @@ function stable({ b, team, dark, clock }, era) {
     gable: gableOf(era === 3 ? 2 : era, h, H, 27, G => {   // porta do palheiro, com feno
       const q = (a, y) => G(a, h + y); shape([q(-6, 1.6), q(-6, 12), q(4.4, 12), q(4.4, 1.6)], boardOf(era), null, 1.3); shape([q(-4.6, 2), q(-4.6, 10.8), q(3, 10.8), q(3, 2)], '#2a1a12', () => { const p = q(-0.8, 2); oval(p[0], p[1], 5, 4.6, '#d9b25c'); if (near) for (let i = -3; i <= 3; i++) pen([q(i, 3), q(i * 1.3, 7)], '#a87c30', 0.7); }, 0.9);
     }) });
-  crest(rf, era, team); if (era < 4) pennant([rf.ridge[4][0], rf.ridge[4][1]], 13, 18, team, dark, false, clock);
+  crest(rf, era, team); if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[4][0], rf.ridge[4][1]], 13, 18, team, dark, false, clock);
+  if (era === 3 && !b.icon) standard(-1.22, 1.22, 46, { team, dark }, false, 10, 20);
   trough(0.78, -0.72); bales(0.82, 0.42);
   fence([[1.32, y0 + 0.02], [1.32, 1.2], [0.36, 1.2]], wood);   // a cerca da frente passa por cima do cocho e do feno
 }

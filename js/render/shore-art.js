@@ -5,7 +5,7 @@
 // O píer aponta sempre para a água de verdade (dockSide): o espelho do prédio não muda isso.
 // =====================================================================
 import { ctx, track } from './draw.js';
-import { BEAM, GOLD, GRAY, LOGS, PLASTER, SLATE, WARM, P, R, arch, ball, barrel, beam, bush, cloth, cone, face, gableRoof, gateAt, lathe, lerp, lid, log, near, oval, pen, pennant, rampart, scene, shape, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, LOGS, PLASTER, SLATE, WARM, P, R, arch, ball, barrel, beam, bush, cloth, cone, face, gableRoof, gateAt, lathe, lerp, lid, log, near, oval, pen, pennant, rampart, scene, shape, soil, stake, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, body, crate, door, kit, planks, ridge, sackAt } from './homes-art.js';
 import { ring, roofOf } from './works-art.js';
 import { block, paving, stoneOf } from './trade-art.js';
@@ -48,7 +48,8 @@ function pier(era, o, back) {
   if (wood) boards(-w, w, a, e, h, 'y'); else slab(-w, w, a, e, h, S);
   for (const y of ys) {
     const tip = y === ys[back ? 0 : 2]; put(g, y, tip && wood ? 11 : 7); if (!tip) continue;
-    const m = P(g, y, h + (wood ? 11 : 9)); if (era < 5) { pennant(m, 13, 15, o.team, o.dark, false, o.clock); continue; }
+    const m = P(g, y, h + (wood ? 11 : 9)); if (era === 3 && !o.b.icon) continue;   // na III o time está no estandarte em terra
+    if (era < 5) { pennant(m, 13, 15, o.team, o.dark, false, o.clock); continue; }
     lathe(g, y, [[h + 8, 0.045], [h + 17, 0.028]], '#4a4d57', null, 1.4); oval(m[0], m[1] - 11, 3, 3.6, '#ffe39a', 1.4); ball([m[0], m[1] - 15.6], 1.2);
   }
 }
@@ -102,6 +103,7 @@ function dock(o, era, back, tech) {
   quay();
   if (back) { crane(1.26, -1.16, -1, era); if (tech.nets) netRack(0.5, 1.12, -0.62, z); }
   const y0 = back ? -0.22 : -1.28; [canoeShed, netLoft, twinArches, lighthouse][era - 2](o, era, y0);
+  if (era === 3 && !o.b.icon) standard(back ? 0.82 : -1.48, back ? -0.3 : 0.2, 38, o, false, 9, 18);   // no chão, entre a casa e o guindaste
   if (back) goods(1.04, 0, 0, era);
   else {
     if (era === 5) goods(1.12, -0.48, 0, era); else goods(1.0, -0.9, 0, era);   // na V, longe da porta do farol
@@ -218,28 +220,25 @@ function well(x, y, era) {
   beam([P(x - 0.15, y + 0.15, 15), P(x + 0.15, y - 0.15, 15)], 1.7, LOGS); pen([P(x, y, 15), P(x, y, 9)], '#e0cfa4', 1);
   const q = P(x, y, 9); shape([[q[0] - 2.2, q[1] - 3], [q[0] + 2.2, q[1] - 3], [q[0] + 1.6, q[1] + 1], [q[0] - 1.6, q[1] + 1]], '#a5774a', null, 1.2);
 }
-// Mastro alto com o estandarte grande: o que se vê de longe
-function standard(x, y, h, o, gold) {
-  beam([P(x, y, 0), P(x, y, h)], 2.6, '#8a6236'); const M = face('L', x, x + 1, y); cloth(M, 0, h - 4, 12, 24, o.team, o.dark, gold); ball(P(x, y, h + 1.6), 2, gold ? GOLD : '#c9b48a');
-}
 function outpost(o, era, stock) {
   if (era === 2) soil(1.5, { fade: 0.86 }); else if (era === 3) soil(1.5, { c: '#8a7a58', fade: 0.86 }); else paving(1.4, era);
   yard(era, false, stock, o.team);
   [logHall, porchHall, stoneHall, manorHall][era - 2](o, era);
   store(0.5, -1.1, era);
-  standard(-1.18, 0.86, [54, 58, 62, 66][era - 2], o, era === 5);
+  if (era > 2 || o.b.icon) standard(-1.18, 0.86, [54, 58, 62, 66][era - 2], o, era === 5);
   if (era < 4) { for (const [d, k] of [[0, 2], [0.14, 2], [0.07, 5.2]]) log(P(-1.16, 0.28 + d, k), P(-0.8, 0.28 + d, k), 2); } else { bush(...P(-1.14, 0.3), 3.4); bush(...P(-1.14, 0.56), 2.8, '#5d8a3c'); }
   well(0.98, 0.44, era); crate(0.72, 0.92, 0.24, 8); sackAt(1.12, 1.02, 0.72);
   yard(era, true, stock, o.team);
 }
 const HX0 = -1.16, HX1 = 0.16, HY0 = -1.12, HY1 = -0.12;
 // II: cabana de toras com as pontas cruzadas
-function logHall({ b, team }) {
+function logHall({ b, team, dark, clock }) {
   const h = 24, H = 19; front(b, HX0, HY0, HX1, HY1, h);
   const [L, Rr] = body(HX0, HX1, HY0, HY1, 0, h, LOGS, M => { for (let y = 0; y < h; y += 4) { pen([M(0, y), M(M.len, y)], 'rgba(36,18,10,.7)', 1); pen([M(0, y + 2.7), M(M.len, y + 2.7)], 'rgba(255,226,176,.28)', 1.2); } }, 6), m = L.len / 2;
   for (const [x, y] of [[HX0, HY1], [HX1, HY1], [HX1, HY0]]) for (let k = 2; k < h - 1; k += 4) { const p = P(x, y, k); oval(p[0], p[1], 2, 2.1, '#d9b27c', 1.1); oval(p[0], p[1], 0.8, 0.9, '#a97c4c'); }
   windowAt(Rr, Rr.len / 2, 5.6, 7, 13.6, { frame: BEAM, tip: 0.5 }); door(L, m, 10, 13.4); for (const k of [-1, 1]) windowAt(L, m + k * 15, 4.8, 6.6, 12.6, { frame: BEAM, tip: 0.5, cross: false });
   const rf = gableRoof({ a0: HX0, a1: HX1, b0: HY0, b1: HY1, h, H, over: 0.13, sag: 1.8, up: 2.6, c: roofOf(2), thick: 2.8, board: BOARD, kind: roofKind, gable: gableOf(2, h, H, 20) }); crest(rf, 2, team);
+  if (!b.icon) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
 }
 // III: casa de enxaimel com varanda de esteios
 function porchHall({ b, team }) {

@@ -8,7 +8,7 @@
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { G, cam } from '../state.js';
 import { track, ctx, animated } from './draw.js';
-import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, ivy, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, sack, scales, scene, shape, soil, stake, stones, toScreen, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { roofTeam, BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, ivy, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, sack, scales, scene, shape, soil, stake, standard, stones, toScreen, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 
 export const PLANK = '#a5774a', BOARD = '#7d4f2c', SHINGLE = '#8a6038';
 // Parede da frente para as rachaduras do dano (casas a partir do centro)
@@ -104,7 +104,7 @@ function cottage({ b, team, dark, clock }) {
   for (const d of [-13.6, 13.6]) windowAt(FL, m + d, 4, 7, 12, { frame: BEAM, tip: 0.5, cross: false });
   const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H: 24, over: 0.13, sag: 2.4, up: 4, c: THATCH, thick: 3, board: BOARD, kind: { straw: true, size: 4.4, row: 5, ink: 0.34 },
     gable: { c: PLANK, paint: G => { for (let s = -24; s <= 24; s += 4) pen([G(s, h - 2), G(s, h + 24)], 'rgba(44,22,12,.5)', 0.8); beam([G(-24, h), G(24, h)], 2, BEAM); const p = G(0, h + 8.5); oval(p[0], p[1], 3, 3.8, BEAM, 1.2); oval(p[0], p[1], 1.9, 2.7, '#25161a'); } } });
-  ridge(rf, team, 3.4); lash(rf);
+  ridge(rf, roofTeam(team), 3.4); lash(rf);
   pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 15, team, dark, false, clock);
   barrel(0.88, -0.42, 0.72); sackAt(-0.74, 0.8, 0.7);
 }
@@ -122,8 +122,9 @@ function timbered({ b, team, dark, clock }) {
     gable: { c: PLASTER, paint: G => { beam([G(-24, h), G(24, h)], 2.2, BEAM); beam([G(-13, h), G(0, h + 20)], 1.7, BEAM); beam([G(13, h), G(0, h + 20)], 1.7, BEAM); beam([G(0, h + 13), G(0, h + H)], 1.8, BEAM); windowAt(G, -0.6, 4.8, h + 2.6, h + 9.6, { frame: BEAM, glass: '#f2c766', tip: 0.7 }); } } });
   ridge(rf, tone(TILE, 1.14), 2.4); ball([rf.tip[0], rf.tip[1] - 1.6], 1.6);
   chimney(0.3, -0.44, h + 8, h + 31);
-  pennant([rf.ridge[9][0], rf.ridge[9][1]], 13, 15, team, dark, false, clock);
+  if (b.icon) pennant([rf.ridge[9][0], rf.ridge[9][1]], 13, 15, team, dark, false, clock);
   bush(...P(0.84, -0.2), 4); bush(...P(0.86, 0.12), 3.4, '#5d8a3c');
+  if (!b.icon) standard(-0.8, 0.8, 38, { team, dark }, false, 8, 16);
 }
 // Era IV: térreo de pedra, andar de enxaimel avançado, ardósia e estandarte
 function townhouse({ b, team, dark }) {
@@ -179,7 +180,7 @@ function manor({ b, team, dark }) {
     });
     for (const [y0, y1] of [[5, 12.6], [h1 + 3.4, h2 - 8]]) windowAt(M, M.at('R') * 0.86, 4, y0, y1, { frame: tone(HONEY, 1.1), glass: '#3a5fa6', cross: false });
   });
-  ball(cone(X, Y, q * 1.12, T, 21, team, { rim: GOLD, size: 5, row: 4 }), 1.7);
+  ball(cone(X, Y, q * 1.12, T, 21, roofTeam(team, SLATE), { rim: GOLD, size: 5, row: 4 }), 1.7);
   bush(...P(0.8, 0.16), 3.6); bush(...P(0.82, 0.44), 3.1, '#5d8a3c');
 }
 
@@ -211,7 +212,7 @@ export const gableWall = (era, h, H, eye = true) => ({ c: era === 2 ? PLANK : er
   else { beam([G(-28, h), G(28, h)], 2.2, BEAM); beam([G(0, h), G(0, h + H)], 1.8, BEAM); const k = H * 0.62; beam([G(-k * 0.8, h), G(0, h + k)], 1.6, BEAM); beam([G(k * 0.8, h), G(0, h + k)], 1.6, BEAM); }
   if (eye && (era === 2 || era === 5)) { const p = G(-0.4, h + H * 0.34), c = era === 5 ? tone(HONEY, 1.2) : BEAM; oval(p[0], p[1], 3, 3.7, c, 1.2); oval(p[0], p[1], 1.9, 2.5, era === 5 ? '#3a5fa6' : '#25161a'); }
 } });
-const topping = (era, rf, team, w = 2.4) => { ridge(rf, era === 2 ? team : tone(roofC(era), era === 3 ? 1.14 : 1.2), era === 2 ? w + 0.8 : w); if (era === 2) lash(rf); else ball([rf.tip[0], rf.tip[1] - 1.6], w * 0.68, era === 4 ? '#c6ccd3' : GOLD); };
+const topping = (era, rf, team, w = 2.4) => { ridge(rf, era === 2 ? roofTeam(team) : tone(roofC(era), era === 3 ? 1.14 : 1.2), era === 2 ? w + 0.8 : w); if (era === 2) lash(rf); else ball([rf.tip[0], rf.tip[1] - 1.6], w * 0.68, era === 4 ? '#c6ccd3' : GOLD); };
 // Telhado de uma água encostado na parede do lado: cai de (xa, h1) para (xb, h0)
 function penthouse(era, xa, xb, y0, y1, h0, h1, c = roofC(era), kind = scale(era)) {
   const o = 0.08, S = (u, v) => P(lerp(xb + 0.1, xa, v), lerp(y1 + o, y0 - o, u), lerp(h0 - 2, h1, v * 0.8 + v * v * 0.2)), line = fn => Array.from({ length: 9 }, (_, i) => fn(i / 8));
@@ -245,8 +246,9 @@ function annexHouse({ b, team, dark, clock }, era) {
   const rf = gableRoof({ axis: 'y', a0: y0 - ov, a1: y1 + ov, b0: x0 - ov, b1: x1 + ov, h: top, H, over: 0.12, sag: 1.6, up: era === 2 ? 3.4 : 2, c: roofC(era), thick: 2.7, board: boardC(era), kind: scale(era), gable: gableWall(era, top, H) });
   topping(era, rf, team);
   if (era >= 3) chimney(0, -0.4, top + 8, top + 28, era === 3 ? undefined : era === 4 ? GRAY : HONEY);
-  if (era <= 3) pennant([rf.ridge[era === 2 ? 5 : 9][0], rf.ridge[era === 2 ? 5 : 9][1]], 13, 15, team, dark, false, clock);
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[era === 2 ? 5 : 9][0], rf.ridge[era === 2 ? 5 : 9][1]], 13, 15, team, dark, false, clock);
   if (era === 2) { for (const [d, k] of [[0, 2], [0.13, 2], [0.065, 5]]) log(P(0.84 + d, -0.1, k), P(0.84 + d, 0.2, k), 1.9); sackAt(-0.62, 0.8, 0.7); } else { bush(...P(0.86, -0.36), 3.6); bush(...P(0.86, -0.08), 3, '#5d8a3c'); if (era === 3) barrel(-0.72, 0.82, 0.66); }
+  if (era === 3 && !b.icon) standard(-0.96, 0.98, 38, { team, dark }, false, 8, 16);
 }
 // Modelo 2: casa deitada, com a entrada num corpo saliente no meio
 function longHouse({ b, team, dark, clock }, era) {
@@ -274,9 +276,10 @@ function longHouse({ b, team, dark, clock }, era) {
   if (era5) { pen([EL(0, 19), EL(EL.len, 19)], tone(HONEY, 1.2), 2); }
   if (era >= 4) cloth(U, e, eh - 5.4, 7.4, era5 ? 15 : 13.4, team, dark, era5);
   const pr = gableRoof({ axis: 'y', a0: y1, a1: py, b0: cx - pw, b1: cx + pw, h: eh, H: eH, over: 0.08, sag: 0.4, up: 0.8, into: rf.at, both: true, c: roofC(era), thick: 2.3, board: boardC(era), kind: era === 2 ? scale(2) : { size: 5, row: 4.2 }, gable: gableWall(era, eh, eH, false) });
-  ridge(pr, era === 2 ? team : tone(roofC(era), era === 3 ? 1.14 : 1.2), 2.2); if (era > 2) ball([pr.tip[0], pr.tip[1] - 1.4], 1.5, era === 4 ? '#c6ccd3' : GOLD);
-  if (era <= 3) pennant([rf.ridge[2][0], rf.ridge[2][1]], 13, 15, team, dark, false, clock);
+  ridge(pr, era === 2 ? roofTeam(team) : tone(roofC(era), era === 3 ? 1.14 : 1.2), 2.2); if (era > 2) ball([pr.tip[0], pr.tip[1] - 1.4], 1.5, era === 4 ? '#c6ccd3' : GOLD);
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[2][0], rf.ridge[2][1]], 13, 15, team, dark, false, clock);
   if (era === 2) { barrel(0.88, -0.3, 0.72); sackAt(-0.66, 0.66, 0.7); } else { bush(...P(0.86, -0.3), 3.8); bush(...P(0.87, 0), 3.2, '#5d8a3c'); if (era === 3) sackAt(-0.66, 0.68, 0.66); else barrel(-0.66, 0.66, 0.66); }
+  if (era === 3 && !b.icon) standard(-0.96, 0.98, 38, { team, dark }, false, 8, 16);
 }
 // Era I, modelo 1: casa de oitão com a palha descendo quase até o chão
 function strawHouse({ b, team, dark, clock }) {
@@ -358,7 +361,7 @@ function barn({ b, team, dark, clock }) {
   for (const d of [-19.6, 19.6]) windowAt(FL, m + d, 4.6, 6.4, 12, { frame: BEAM, tip: 0.5, cross: false });
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H: 19, over: 0.13, sag: 2, up: 2.6, c: SHINGLE, thick: 2.8, board: BOARD, kind: { size: 5, row: 4.6 },
     gable: { c: PLANK, paint: G => { for (let s = -24; s <= 24; s += 4) pen([G(s, h - 2), G(s, h + 22)], 'rgba(44,22,12,.5)', 0.8); beam([G(-24, h), G(24, h)], 2, BEAM); const p = G(0, h + 8); oval(p[0], p[1], 2.8, 3.6, BEAM, 1.2); oval(p[0], p[1], 1.8, 2.5, '#25161a'); } } });
-  ridge(rf, team, 3.2); lash(rf);
+  ridge(rf, roofTeam(team), 3.2); lash(rf);
   pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
   cargo(0);
 }
@@ -378,8 +381,9 @@ function storehouse({ b, team, dark, clock }) {
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.13, sag: 1.6, up: 2, c: TILE, thick: 2.6, board: BEAM, kind: { size: 5.4, row: 4.4 },
     gable: { c: PLASTER, paint: G => { beam([G(-24, h), G(24, h)], 2.2, BEAM); beam([G(-12, h), G(0, h + 17)], 1.7, BEAM); beam([G(12, h), G(0, h + 17)], 1.7, BEAM); beam([G(0, h), G(0, h + H)], 1.7, BEAM); } } });
   ridge(rf, tone(TILE, 1.14), 2.4); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6);
-  pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
+  if (b.icon) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
   cargo(1);
+  if (!b.icon) standard(-0.96, 0.98, 38, { team, dark }, false, 8, 16);
 }
 // Guincho do sótão no oitão: a porta e a viga saem da parede, por trás da tábua do telhado
 function hoist(x, y, h, c) {
@@ -433,8 +437,9 @@ function sideStore({ b, team, dark, clock }, era) {
   penthouse(era, x1, xw, y0 + 0.04, ys, hw, hi, ...tiles);
   const g = gableWall(era, h, H, false), rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.12, sag: 1.8, up: era === 2 ? 3 : 2, c: tiles[0], thick: 2.7, board: boardC(era), kind: tiles[1], gable: { ...g, paint: G => { g.paint(G); loft(G, h, era); } } });
   topping(era, rf, team);
-  if (wood) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
   sackAt(-0.76, 0.82, 0.8); sackAt(-0.6, 0.88, 0.66);
+  if (era === 3 && !b.icon) standard(-0.96, 0.98, 38, { team, dark }, false, 8, 16);
 }
 // Portinhola do sótão no meio do oitão
 function loft(G, h, era) {
@@ -480,7 +485,8 @@ export function drawFarmArt(b, era, { grow, plow, rot, near4 }) {
       else if (b.model === 1) carrots(y, g); else if (b.model === 2) tomatoes(y, g, r); else wheat(y, g, r, sway);
     }
     fence(era, true, lines, joined);
-    if (done && open) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
+    if (done && open && era === 3 && !b.icon) standard(-0.2, 0.93, 34, { team, dark }, false, 8, 15);
+    else if (done && open) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
       if (era < 4) lathe(-0.2, 0.93, [[0, 0.06], [11, 0.052]], LOGS, null, 1.5);
       const p = era < 4 ? P(-0.2, 0.93, 10) : P(-GAP, 0.92, 11); pennant(p, 11, 12, team, dark, era === 5, 0);
     }

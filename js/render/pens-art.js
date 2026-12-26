@@ -8,7 +8,7 @@
 import { ctx, track } from './draw.js';
 import { worldToScreen } from '../camera.js';
 import { drawPenned } from './units-art.js';
-import { BEAM, GOLD, GRAY, HONEY, LOGS, OUT, PLASTER, SLATE, THATCH, WARM, P, R, arch, ball, barrel, beam, bush, cloth, cone, face, gableRoof, lathe, lerp, lid, lit, near, oval, pen, pennant, scene, shape, soil, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, HONEY, LOGS, OUT, PLASTER, SLATE, THATCH, WARM, P, R, arch, ball, barrel, beam, bush, cloth, cone, face, gableRoof, lathe, lerp, lid, lit, near, oval, pen, pennant, scene, shape, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { body, door, kit, planks, ridge } from './homes-art.js';
 import { ring, roofOf } from './works-art.js';
 import { block, paving, stoneOf } from './trade-art.js';
@@ -19,7 +19,7 @@ const PEN = [[3.7, 2.3], [1.5, 2.6], [2.75, 3.1], [1.45, 4.0], [3.85, 3.85]];
 const DEN = [[2.55, 2.15], [1.4, 2.42], [2.0, 3.1], [3.2, 3.1]];   // 3 e 4 só em save antigo
 const herd = (b, slots) => (b.pen || []).map((t, i) => [t, i, ...slots[i % slots.length]]).sort((p, q) => p[2] + p[3] - q[2] - q[3]).forEach(([t, i, u, v]) => drawPenned(t, b.team, i, ...worldToScreen(b.x + u, b.y + v)));
 const layers = (b, slots, back, fore) => { scene(b, () => back(kit(b))); herd(b, slots); scene(b, () => fore(kit(b))); };
-export const drawFoldArt = (b, era) => layers(b, FOLD, o => fold(o, era), () => foldYard(era, true));
+export const drawFoldArt = (b, era) => layers(b, FOLD, o => fold(o, era), o => { foldYard(era, true); if (era === 3 && !o.b.icon) standard(-0.82, 1.46, 38, { team: o.team, dark: o.dark }, false, 8, 16); });
 export const drawCorralArt = (b, era) => layers(b, PEN, o => corral(o, era), o => corralYard(o, era, true));
 export const drawBeastHouseArt = (b, era) => layers(b, DEN, o => beasts(o, era), o => { (HABITAT[kindOf(b)] || none)(era); arenaFront(o, era); });
 
@@ -112,7 +112,7 @@ function fold(o, era) {
   if (era === 2) for (const [x, y] of [[x1, y0], [x0, y1], [x1, y1]]) beam([P(x, y, 0), P(x, y, h)], 2.5, LOGS);
   windowAt(Rr, Rr.len / 2, 5, 8, 15, { ...glassOf(era), cross: era > 2 });
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.12, sag: [0, 0, 1.8, 1.4, 1, 0.8][era], up: [0, 0, 2.6, 1.8, 1.4, 1][era], c: roofOf(era), thick: 2.6, board: boardOf(era), kind: roofKind, gable: gableOf(era, h, H, 17) }); crest(rf, era, team);
-  if (era === 3) pennant([rf.ridge[4][0], rf.ridge[4][1]], 12, 15, team, dark, false, clock);
+  if ((era === 2 && !b.icon) || (era === 3 && b.icon)) pennant([rf.ridge[4][0], rf.ridge[4][1]], 12, 15, team, dark, false, clock);
   if (era === 5) dairy(o, x1 + 0.17, (y0 + y1) / 2 + 0.03);
   manger(era === 5 ? 0.92 : 0.8, -1.06, 0.26, era === 5 ? 0.6 : 0.72, era >= 4 ? S : '#8f6238', era >= 4);
 }
@@ -141,7 +141,7 @@ function corralYard(o, era, fore) {
     }
   };
   yard(E, g, fore, post, run, () => { const e = era === 3 ? 0.07 : q + 0.05; picket(-g + e, g - e, E, 16, 8); });
-  if (fore && era === 3) { const p = P(-g, E, 27); pennant([p[0], p[1]], 12, 17, o.team, o.dark, false, o.clock); }
+  if (fore && era === 3) { if (o.b.icon) { const p = P(-g, E, 27); pennant([p[0], p[1]], 12, 17, o.team, o.dark, false, o.clock); } else standard(-1.2, 2.44, 46, { team: o.team, dark: o.dark }, false, 10, 20); }
 }
 function corral(o, era) {
   soil(2.5, { c: era === 3 ? '#86683f' : '#8f7a54', fade: 0.88 }); straw(60, -2, 2, -0.3, 2);

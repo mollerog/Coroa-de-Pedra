@@ -10,7 +10,7 @@
 // =====================================================================
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { ctx } from './draw.js';
-import { BEAM, EDGE_PX, GOLD, GRAY, HONEY, OUT, P, R, SLATE, TILE, beam, cloth, cone, corbels, crown, flat, lathe, lerp, lid, lit, near, oval, pen, pennant, scene, shape, stones, tone, under, windowAt } from './build-kit.js';
+import { BEAM, EDGE_PX, GOLD, GRAY, HONEY, OUT, P, R, SLATE, TILE, beam, cloth, cone, corbels, crown, flat, lathe, lerp, lid, lit, near, oval, pen, pennant, scene, shape, standard, stones, tone, under, windowAt } from './build-kit.js';
 
 const FIELD = '#aaa294', IRON = '#5b606c', CAPSTONE = '#d6cfbf';
 const stoneFor = era => era >= 5 ? HONEY : era === 4 ? GRAY : FIELD;
@@ -28,6 +28,11 @@ const PX = { x: EDGE_PX, y: EDGE_PX, e: 64, v: 32 };             // px de uma ca
 const SC = ax => ax === 'e' || ax === 'v' ? D2 : 1;             // largura que não pode esticar com a diagonal
 const TEETH = { x: [-1 / 3, 0, 1 / 3], e: [-0.375, -0.125, 0.125, 0.375] }; TEETH.y = TEETH.x; TEETH.v = TEETH.e;
 const spot = (ax, a) => ax === 'x' ? [a, 0] : ax === 'y' ? [0, a] : ax === 'e' ? [a, -a] : [a, a];
+// Era III: estandarte em pedestal no chão, ao lado do mourão de começo, fora do vão
+function gateStandard(ax, a, team, dark) {
+  const d = 0.45, k = d * D2, [x, y] = ax === 'x' ? [a, d] : ax === 'y' ? [d, a] : ax === 'e' ? [a + k, k - a] : [a - k, a + k];
+  standard(x, y, 34, { team, dark }, false, 8, 15);
+}
 const EPS = 0.014;                                     // sobra que esconde a emenda entre duas casas
 // Face da frente como parede M(s, h) do kit, com s = 0 em `a0`
 function frontOf(ax, a0, a1, d) { const Q = line(ax), M = (s, h) => Q(a0 + s / PX[ax], d, h); M.len = (a1 - a0) * PX[ax]; M.side = SIDE[ax]; M.ax = ax; return M; }
@@ -239,7 +244,9 @@ function spineGate({ stone, era, open, lo, hi, wide, mid, slope, team, dark, clo
     }
     rail(S, a0, a1, 0, y1 + 0.2, 2.3, tone(rc, 1.2));
   }
-  if (mid && !rising) pennant(S(0, 0, roofed ? H + 12 : H + 1), 15, 14, team, dark, era >= 5, clock);
+  if (era === 3 && !b.icon) { if (lo && !rising) gateStandard('v', -0.42, team, dark); }
+  else if (!stone && !roofed) { if (lo && !rising) pennant(S((far[0] + far[1]) / 2, 0, H + 8), 13, 13, team, dark, false, clock); }
+  else if (mid && !rising) pennant(S(0, 0, roofed ? H + 12 : H + 1), 15, 14, team, dark, era >= 5, clock);
 }
 
 // ---------- madeira ----------
@@ -417,7 +424,8 @@ function stoneGate({ b, era, Q, ax, open, lo, hi, wide, mid, slope, lvl, team, d
     }
   }
   if (hi) pier(u1, 0.5);
-  if (mid && era < 4 && !rising) pennant(Q(0, 0, h), 15, 14, team, dark, false, clock);
+  if (era === 3 && !b.icon) { if (lo && !rising) gateStandard(ax, -0.42, team, dark); }
+  else if (mid && era < 4 && !rising) pennant(Q(0, 0, h), 15, 14, team, dark, false, clock);
   if (lvl && (hi || lo)) crack(ax, hi ? u1 + w * 0.45 : u0 - w * 0.5, h, PT, lvl);
 }
 // Portão com telhado (Era III+): batentes quadrados, verga e mãos-francesas num quadro só, no mesmo
@@ -454,7 +462,7 @@ function frame({ era, Q, ax, open, lo, hi, wide, mid, c, H1, u0, u1, swing }) {
   if (lo) beam([Q(A, F, top - y), Q(A + r, F, top + 0.6)], 2, wood);
   if (hi) beam([Q(B, F, top - y), Q(B - r, F, top + 0.6)], 2, wood);
 }
-function woodGate({ era, Q, ax, open, lo, hi, wide, mid, lvl, team, dark, clock }) {
+function woodGate({ b, era, Q, ax, open, lo, hi, wide, mid, lvl, team, dark, clock }) {
   const c = WOODS[era], iron = era >= 4, base = era >= 3 ? 5 : 0, roofed = era >= 3, H1 = roofed ? (wide ? 25 : 23.5) : wide ? 22 : 20, r = wide ? 4.6 : 4.1, pa = 0.5 - (roofed ? (wide ? 0.095 : 0.08) * SC(ax) - 0.01 : (r - 1.4) / (ax === 'e' ? 64 : 32));   // a beira do pilar encosta na última estaca da cerca vizinha
   const u0 = lo ? -pa : -0.5, u1 = hi ? pa : 0.5, A = lo ? u0 : -0.5 - EPS, B = hi ? u1 : 0.5 + EPS, leaf = H1 - (roofed ? 3 : 2);
   const post = a => corner(Q, a, era, base, roofed ? H1 + 1 : H1 + 9, r, era === 1 ? [10.5, H1 - 0.5] : iron ? [base + 4.5, base + 11] : [], spot(ax, a), roofed);
@@ -485,7 +493,9 @@ function woodGate({ era, Q, ax, open, lo, hi, wide, mid, lvl, team, dark, clock 
     if (lo) pen([S(a0, 0), S(a0, 0.5), S(a0, 1)], OUT, 1.2);
     if (hi) { beam([S(a1, 0), S(a1, 0.5), S(a1, 1)], 1.7, era >= 5 ? '#b98f45' : BEAM); beam([S(a1, 1), Q(a1, -d, y0)], 1.4, era >= 5 ? '#8a6b3c' : tone(BEAM, 0.8)); }
   }
-  if (mid) pennant(Q(0, 0, roofed ? H1 + 12 : H1 + 1), wide ? 16 : 14, wide ? 16 : 14, team, dark, era >= 5, clock);
+  if (era === 3 && !b.icon) { if (lo) gateStandard(ax, -0.42, team, dark); }
+  else if (!roofed && !b.icon) { if (lo) pennant(Q(u0, 0, H1 + 8), 13, 13, team, dark, false, clock); }   // ícone do menu não muda
+  else if (mid) pennant(Q(0, 0, roofed ? H1 + 12 : H1 + 1), wide ? 16 : 14, wide ? 16 : 14, team, dark, era >= 5, clock);
   if (lvl && !open && (mid || lvl > 1)) {   // tábuas lascadas
     const M = frontOf(ax, 0, 0.5, 0.012), s0 = mid ? 4.2 : -3, w = lvl > 1 ? 3 : 1.3, y = leaf * 0.42;
     shape([M(s0 - w * 0.5, y - 4), M(s0 + w * 0.4, y - 5.5), M(s0 + w, y - 1), M(s0 + w * 0.5, y + 2.5), M(s0 + w * 0.8, y + 6), M(s0, y + 4), M(s0 - w * 0.6, y + 7), M(s0 - w, y + 1)], '#1c100c', null, 0);

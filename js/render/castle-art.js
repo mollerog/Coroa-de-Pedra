@@ -7,7 +7,7 @@
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { G, cityOn } from '../state.js';
 import { track, ctx } from './draw.js';
-import { BEAM, CANVAS, DARK, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, campfire, cloth, cone, corbels, crown, face, gableRoof, gateAt, ivy, lathe, lerp, lid, log, near, oval, pad, pen, pennant, rampart, rock, sack, scene, shape, slit, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { roofTeam, BEAM, CANVAS, DARK, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, campfire, cloth, cone, corbels, crown, face, gableRoof, gateAt, ivy, lathe, lerp, lid, log, near, oval, pad, pen, pennant, rampart, rock, sack, scene, shape, slit, standard, soil, stake, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 
 const stoneOf = (b, c) => (b.type === 'camp' ? DARK : c);
 const hasSlits = b => cityOn(b.team, 'arrowslits');
@@ -117,13 +117,13 @@ function hall({ b, team, dark, clock }) {
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H: HR, over: 0.14, sag: 4, up: 8, behind: t => dragon([t[0] - 1, t[1] - 0.5]), c: THATCH, thick: 3.8, board: '#7d4f2c', kind: { straw: true, size: 4.6, row: 5.4, ink: 0.34 },
     gable: { c: '#a5774a', paint: G => { for (let s = -30; s <= 30; s += 4.6) pen([G(s, h - 2), G(s, h + HR)], 'rgba(44,22,12,.5)', 0.8); pen([G(-30, h + 1), G(30, h + 1)], '#6b452a', 2.4); const p = G(0, h + 14); oval(p[0], p[1], 4.6, 6, '#6b452a', 1.5); oval(p[0], p[1], 3, 4.2, '#25161a'); pen([[p[0], p[1] - 4], [p[0], p[1] + 4]], '#6b452a', 1); } } });
   // cumeeira amarrada: faixa do time presa por varas
-  pen(rf.ridge, OUT, 7); pen(rf.ridge, team, 5.2); pen(rf.ridge.map(p => [p[0], p[1] - 1.4]), tone(team, 1.25), 1.2);
+  pen(rf.ridge, OUT, 7); pen(rf.ridge, roofTeam(team), 5.2); pen(rf.ridge.map(p => [p[0], p[1] - 1.4]), tone(roofTeam(team), 1.25), 1.2);
   for (let i = 1; i < 12; i += 1) { const p = rf.ridge[i]; beam([[p[0] - 2.6, p[1] + 4.4], [p[0] + 2, p[1] - 4]], 1.2, '#a97c4c'); }
   dragon(rf.tip);
   // entrada no meio da parede, com telhadinho baixo de duas águas saindo do beiral
   const D = FL;
   shape(arch(D, mid, 16, 0, 18.5), BEAM, null, 1.6); shape(arch(D, mid, 12, 0, 16), '#8a5830', () => { for (const s of [-4, -1.4, 1.4, 4]) pen([D(mid + s, 0), D(mid + s, 17)], 'rgba(36,18,10,.6)', 0.7); pen([D(mid - 7, 5), D(mid + 7, 5)], '#3c3a42', 1.3); pen([D(mid - 7, 11), D(mid + 7, 11)], '#3c3a42', 1.3); const k = D(mid + 3, 7.6); oval(k[0], k[1], 1.1, 1.1, GOLD, 0.8); }, 1.4);
-  gableRoof({ axis: 'y', a0: y1, a1: y1 + 0.24, b0: -0.38, b1: 0.68, h: 31, H: 7, over: 0.05, sag: 0, up: 0, into: rf.at, both: true, c: THATCH, thick: 2.6, board: team, kind: { straw: true, size: 4, row: 5, ink: 0.34 }, gable: { c: '#a5774a', paint: G => { const p = G(0, 33); oval(p[0], p[1], 2, 2.1, GOLD, 1.2); } } });
+  gableRoof({ axis: 'y', a0: y1, a1: y1 + 0.24, b0: -0.38, b1: 0.68, h: 31, H: 7, over: 0.05, sag: 0, up: 0, into: rf.at, both: true, c: THATCH, thick: 2.6, board: roofTeam(team), kind: { straw: true, size: 4, row: 5, ink: 0.34 }, gable: { c: '#a5774a', paint: G => { const p = G(0, 33); oval(p[0], p[1], 2, 2.1, GOLD, 1.2); } } });
   // escudos na parede: dois de cada lado, iguais
   for (const [d, c] of [[19, '#e9dcba'], [33, team]]) for (const s of [mid - d, mid + d]) { const [x, y] = FL(s, 11); oval(x, y, 4.3, 5, '#5f3d25', 1.7); oval(x, y, 3.5, 4.2, c); pen([[x, y - 4], [x, y + 4]], c === team ? '#f0e6cc' : team, 1.6); oval(x, y, 1.3, 1.5, '#cfd4da', 1); }
   barrel(-1.5, 1.12); const [sx, sy] = P(-1.28, 1.26); sack(sx + 1, sy + 2, 0.9);
@@ -146,8 +146,8 @@ function town({ b, team, dark, clock, slits }) {
   const T = lathe(tx, ty, [[0, 0.58], [8, 0.5], [TH - 12, 0.46], [TH - 7, 0.54], [TH, 0.54]], S, M => { stones(M, -M.a, M.a, 0, TH - 12); stones(M, -M.a, M.a, TH - 7, TH, { row: 7 }); under(M, -M.a, M.a, TH, 5, 0.35); corbels(M, -M.a, M.a, TH - 7, 5.4); });
   const bell = side => { const s = T.at(side); shape(arch(T, s, 11, TH - 31, TH - 14), tone(S, 1.15), null, 1.4); shape(arch(T, s, 8, TH - 30, TH - 15.4), '#221620', () => { const p = T(s, TH - 23); shape([[p[0] - 3.2, p[1] + 3.4], [p[0] - 2, p[1] - 1], [p[0] - 1, p[1] - 3.4], [p[0] + 1, p[1] - 3.4], [p[0] + 2, p[1] - 1], [p[0] + 3.2, p[1] + 3.4]], GOLD, () => pen([[p[0] - 1, p[1] - 2], [p[0] - 1.4, p[1] + 3]], '#fff0b8', 1), 1.2); oval(p[0], p[1] + 4, 1, 1, '#8a5f1c'); }, 1); };
   bell('L'); bell('R');
-  const top = cone(tx, ty, 0.54, TH, 32, team, { rim: tone(team, 1.3) });
-  ball(top, 2.2); pennant([top[0], top[1]], 17, 22, team, dark, false, clock);
+  const top = cone(tx, ty, 0.54, TH, 32, b.icon ? team : TILE, { rim: tone(b.icon ? team : TILE, 1.3) });
+  ball(top, 2.2); if (b.icon) pennant([top[0], top[1]], 17, 22, team, dark, false, clock);
   // corpo: térreo de pedra, andar de enxaimel que avança sobre a rua
   const x0 = -1.37, x1 = 1.37, y0 = -0.72, y1 = 1.02, h1 = 26, h2 = 45, ov = 0.1;
   front(b, x0, y0, x1, y1, h1);
@@ -191,11 +191,12 @@ function town({ b, team, dark, clock, slits }) {
   }
   const step = (s, y) => FL(s, y + 3 * rise); step.side = 'L'; step.len = FL.len;
   gateAt(step, m, 12, 12.8, { stone: S, wood: '#7d4a2a', trim: team });
-  gableRoof({ axis: 'y', a0: y1 + ov, a1: y1 + ov + 0.1, b0: -0.25, b1: 0.49, h: 35, H: 7, over: 0.06, sag: 0, up: 0, into: () => y1 + ov, both: true, c: team, thick: 2.2, board: tone(team, 0.92), kind: { size: 5, row: 4 }, gable: { c: PLASTER, paint: G => { const p = G(0, 37); oval(p[0], p[1], 1.9, 2, GOLD, 1.1); } } });
+  gableRoof({ axis: 'y', a0: y1 + ov, a1: y1 + ov + 0.1, b0: -0.25, b1: 0.49, h: 35, H: 7, over: 0.06, sag: 0, up: 0, into: () => y1 + ov, both: true, c: b.icon ? team : TILE, thick: 2.2, board: b.icon ? tone(team, 0.92) : BEAM, kind: { size: 5, row: 4 }, gable: { c: PLASTER, paint: G => { const p = G(0, 37); oval(p[0], p[1], 1.9, 2, GOLD, 1.1); } } });
   if (slits) { for (const s of [m - 29.5, m + 29.5]) slit(FL, s, 8, 9); slit(FR, 22, 8, 9); slit(FR, 40, 8, 9); slit(T, T.at('L'), 24); slit(T, T.at('R'), 24); }
   ivy(FL, 0.5, 0, 22, 6);
   // vida na praça: poço, barris, moita e lampião
   well(-1.45, 1.52); bush(...P(1.72, 0.1), 5.6); bush(...P(1.75, -0.35), 4.6, '#5d8a3c'); barrel(1.02, 1.5); barrel(1.26, 1.5, 0.86); const [sx, sy] = P(1.14, 1.72); sack(sx, sy, 0.8);
+  if (!b.icon) standard(-1.74, 1.82, 54, { team, dark }, false);
 }
 function well(wx, wy) {
   const [x, y] = P(wx, wy);
@@ -255,7 +256,7 @@ function fortress({ b, team, dark, clock, slits }) {
   for (const s of [-24, 0, 24]) windowAt(K, s, 6, 32, 44, { frame: tone(S, 1.15), cross: false });   // três janelas na mesma altura
   const g0 = H - 4, g1 = H + 9, ring = (M, y) => Array.from({ length: 21 }, (_, i) => M(lerp(-M.a, M.a, i / 20), y));
   const HB = lathe(kx, ky, [[g0 - 5, kr * 0.97], [g0, kr * 1.08], [g1 - 2, kr * 1.08], [g1, kr * 0.9]], '#9a6c42', M => { for (let s = -M.a; s < M.a; s += 4.6) pen([M(s, g0 - 5), M(s, g0), M(s, g1)], 'rgba(40,20,12,.55)', 0.8); under(M, -M.a, M.a, g1, 4, 0.4); trace([...ring(M, g0), ...ring(M, g0 - 5).reverse()]); ctx.fillStyle = 'rgba(40,20,14,.38)'; ctx.fill(); pen(ring(M, g0 + 0.6), '#5e3d26', 2.2); });
-  const top = cone(kx, ky, kr, g1, 47, team, { rim: tone(team, 1.3), size: 7, row: 5 });
+  const top = cone(kx, ky, kr, g1, 47, roofTeam(team, SLATE), { rim: tone(roofTeam(team, SLATE), 1.3), size: 7, row: 5 });
   ball(top, 2.3, '#c6ccd3'); pennant(top, 21, 25, team, dark, false, clock);
   drum(-E, E, r, 43, S, o); drum(E, -E, r, 43, S, o);
   front(b, -F, -F, F, F, W);
@@ -306,7 +307,7 @@ function castle({ b, team, dark, clock, slits }) {
   for (const s of [-17, 0, 17]) windowAt(D, s, 6, T1 - 32, T1 - 17, { frame: tone(S, 1.14), glass: '#3a5fa6', cross: false });
   crown(cx, cy, c * 1.2, T1, 5.4, S, 13, 0.09, false);
   turret(k1, k0, KH + 13); turret(k0, k1, KH + 13);
-  const top = cone(cx, cy, c * 1.05, T1 + 5, 44, team, { rim: GOLD, size: 7, row: 5 });
+  const top = cone(cx, cy, c * 1.05, T1 + 5, 44, roofTeam(team, SLATE), { rim: GOLD, size: 7, row: 5 });
   royalCrown(top); pennant([top[0], top[1] - 10], 25, 26, team, dark, true, clock);
   spire(-E, E, r, 58, 31, S, o); spire(E, -E, r, 58, 31, S, o);
   front(b, -F, -F, F, F, W);

@@ -21,7 +21,11 @@ let f = 1, org = [0, 0], late = [];
 export let near = true;                       // de longe só a forma (textura viraria ruído)
 export let R = Math.random;                   // sorteio com semente do prédio
 
+// Cumeeira e telhado sem a cor do time (pedido do Gabriel 25/12); o ícone do menu continua como era
+let isIcon = false;
+export const roofTeam = (team, plain = '#8f6238') => isIcon ? team : plain;
 export function scene(b, paint, face = style.flip ? -1 : 1) {   // face -1 = desenho no espelho
+  isIcon = !!b.icon;
   const c = worldToScreen(b.x + b.size / 2, b.y + b.size / 2), z = cam.zoom;
   f = face; org = c; near = z >= 0.6; R = rng((style.seed ^ 0x51ed) >>> 0);
   ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(z, z); ctx.lineJoin = ctx.lineCap = 'round';
@@ -183,6 +187,11 @@ export function cloth(M, s, h, w, len, team, dark, gold) {
     pen([M(s - w / 2, h - len), M(s, h - len + w * 0.42), M(s + w / 2, h - len)], gold ? '#f0c440' : '#f3ead2', 1.5);
   }, 1.6);
   beam([M(s - w / 2 - 1.4, h + 0.4), M(s + w / 2 + 1.4, h + 0.4)], 1.5, gold ? '#e9b93a' : '#8a6236');
+}
+
+// Mastro com o estandarte do time: o que se vê de longe
+export function standard(x, y, h, o, gold, w = 12, len = 24) {
+  beam([P(x, y, 0), P(x, y, h)], 2.6, '#8a6236'); const M = face('L', x, x + 1, y); cloth(M, 0, h - 4, w, len, o.team, o.dark, gold); ball(P(x, y, h + 1.6), 2, gold ? GOLD : '#c9b48a');
 }
 
 // ---------- ameias ----------

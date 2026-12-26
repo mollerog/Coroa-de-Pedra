@@ -1947,7 +1947,7 @@ function ballista(x, y, z) {
 // V bombarda). Estandarte do time na parede do fundo.
 const BRONZE = faces('#9a7440');
 function drawSiegeWorkshop(b) {
-  if (b.look !== 'caixas') return drawSiegeArt(b, Math.max(4, eraOf(b)));
+  if (b.look !== 'caixas') return drawSiegeArt(b, Math.max(b.look === 'iv' ? 4 : 3, eraOf(b)));   // 'iv' = o desenho antigo da Era III (Debug vitrine)
   const { x, y, team } = b, rich = eraOf(b) >= 5, M = rich ? ASHLAR : STONE, z = cam.zoom;
   floor(x, y, 3, 3, SHADOW);
   floor(x + 0.15, y + 0.15, 2.7, 2.7, 'rgba(120,92,58,.55)');
