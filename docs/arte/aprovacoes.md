@@ -163,3 +163,8 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Sem mudança de desenho: as mesmas 15 peças da 019 no time Vermelho.
 - Imagem em `aprovacoes/020/antes-depois.png`.
 - Resultado: **APROVADA** por Gabriel em 26/12/2026 00:37 (BRT), no cartão "Aprovar a mesma fazenda sozinha no time vermelho?": "Aprovar as 15 vermelhas".
+
+## 021 · Fazenda · todas as peças restantes (dano, pesquisas, obra e ícone)
+- Sem mudança de desenho. Obra (Eras I a III) e ícone não tinham sido apresentados nesta conversa; a imagem guardada é a do que foi registrado.
+- Imagem em `aprovacoes/021/antes-depois.png` (obra e ícone); dano e pesquisas em `aprovacoes/021/dano-pesquisas.png`.
+- Resultado: **APROVADA** por Gabriel em 26/12/2026 00:43 (BRT): "Tudo que for relacionado à fazenda já prova de uma vez."

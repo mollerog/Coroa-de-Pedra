@@ -609,6 +609,40 @@
     "predio/farm/era5/t1/m1": "720x720:9081ae9b:eb22c38",
     "predio/farm/era5/t1/m2": "720x720:83c543b3:38fb413e"
    }
+  },
+  {
+   "data": "2026-12-26",
+   "evidencia": "docs/arte/aprovacoes.md (021)",
+   "pecas": {
+    "icone/farm": "22546:bc03c314",
+    "predio/farm/era1/t0/dano1": "720x720:94d297c2:2ece18ef",
+    "predio/farm/era1/t0/dano2": "720x720:94d297c2:2ece18ef",
+    "predio/farm/era1/t0/obra0.08": "720x720:617aa5ae:d0d8ea8d",
+    "predio/farm/era1/t0/obra0.45": "720x720:8ef00499:b1caf4de",
+    "predio/farm/era1/t0/obra0.68": "720x720:efcf3e06:b6cef0f5",
+    "predio/farm/era1/t0/obra0.93": "720x720:ce8c073f:5309954a",
+    "predio/farm/era1/t0/pesquisas": "720x720:fe4aae1d:98ad23dc",
+    "predio/farm/era2/t0/dano1": "720x720:1b235a33:11d1fa7a",
+    "predio/farm/era2/t0/dano2": "720x720:1b235a33:11d1fa7a",
+    "predio/farm/era2/t0/obra0.08": "720x720:dacff399:c633290c",
+    "predio/farm/era2/t0/obra0.45": "720x720:d6735db7:6093eb4a",
+    "predio/farm/era2/t0/obra0.68": "720x720:5f3110e6:ae7bf2fb",
+    "predio/farm/era2/t0/obra0.93": "720x720:52ba858a:c0140a51",
+    "predio/farm/era2/t0/pesquisas": "720x720:6231418e:6a065f33",
+    "predio/farm/era3/t0/dano1": "720x720:9bbf654c:c28f1d07",
+    "predio/farm/era3/t0/dano2": "720x720:9bbf654c:c28f1d07",
+    "predio/farm/era3/t0/obra0.08": "720x720:c3f302cb:c7393460",
+    "predio/farm/era3/t0/obra0.45": "720x720:a3561114:179b24d7",
+    "predio/farm/era3/t0/obra0.68": "720x720:c0fde8c5:ca70242a",
+    "predio/farm/era3/t0/obra0.93": "720x720:765c75d6:b3063e1b",
+    "predio/farm/era3/t0/pesquisas/alvenaria3": "720x720:396acd54:bd61e9d1",
+    "predio/farm/era4/t0/dano1": "720x720:16f11fa2:b36d0e3b",
+    "predio/farm/era4/t0/dano2": "720x720:16f11fa2:b36d0e3b",
+    "predio/farm/era4/t0/pesquisas/alvenaria3": "720x720:3780d5d6:c8c1bbdb",
+    "predio/farm/era5/t0/dano1": "720x720:761735ea:e315dc23",
+    "predio/farm/era5/t0/dano2": "720x720:761735ea:e315dc23",
+    "predio/farm/era5/t0/pesquisas/alvenaria3": "720x720:7df8bd78:6ba16453"
+   }
   }
  ],
  "familias": [
