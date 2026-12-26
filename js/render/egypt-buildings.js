@@ -365,5 +365,6 @@ const ART = { temple, pyramid, obelisk, house: nile.house, colossus: nile.coloss
 
 export function drawEgyptProp(p) {
   const s = p.size;
+  if (!dr.style.cache) return ART[p.art](p);   // trava de arte: direto, sem a imagem guardada
   drawCached(p, p.kind + p.art, worldToScreen(p.x + s / 2, p.y + s / 2), [s * 32 + 60, p.h + 50, s * 32 + 90, s * 16 + 40], () => ART[p.art](p));
 }

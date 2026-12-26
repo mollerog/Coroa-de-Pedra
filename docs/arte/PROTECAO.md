@@ -8,6 +8,13 @@ Etapa 0 aprovada pelo Gabriel em 25/12/2026; Etapa 1 (documentos) aprovada no me
 - Candidata só vira aprovada depois da avaliação visual do Gabriel.
 - A branch da trava não é publicada nem integrada sem autorização dele.
 
+## No GitHub (na `main` desde 26/12)
+
+- A trava roda em todo push (job "trava de arte"). Falha com diferença nova, peça sem família ou erro técnico.
+- `aguardando.json` lista o que difere e o Gabriel ainda não avaliou. Não é aprovação: passa só na aparência exata anotada, com aviso em toda execução. Só entra ali o que ele ainda vai olhar.
+- `equivalentes.json`: peça aprovada que sai com 1 pixel diferente em outra máquina. Só entra depois de comparar os pixels.
+- `--so` filtra o relatório, mas desenha a lista inteira: há desenho que depende das peças anteriores.
+
 ## v0.141.1 (pirâmides selecionáveis, branch `feat/egito-piramides`, 672854b)
 
 Comparada com a referência (v0.141.0): 8.010 de 8.011 peças idênticas, sem erro técnico. A única diferença é `tela/menu`, e ela vem só do número da versão (trocar apenas o número na referência gera a mesma imagem). Nenhum desenho mudou. A branch muda o comportamento (toque, painel e contorno de seleção).

@@ -19,7 +19,6 @@ import { drawAnimal } from '/js/render/fauna-art.js';
 import { drawBandit } from '/js/render/bandits-art.js';
 import { drawDenArt, drawCampArt, drawRelic } from '/js/render/relic-art.js';
 import { drawVillageArt } from '/js/render/village-art.js';
-import { drawEgyptProp } from '/js/render/egypt-art.js';
 import { drawShot } from '/js/render/shots-art.js';
 import { drawOldShot } from '/js/render/shots-old.js';
 import { drawShadows } from '/js/render/shadows.js';
@@ -29,7 +28,13 @@ import { ICONS } from '/js/render/icons.js';
 import { montarArena, EGYPT_UNITS } from '/js/egito.js';
 import { montarVitrine } from '/js/showcase.js';
 
+// Construções egípcias: até a v0.143.0 só havia as pirâmides, desenhadas em egypt-art.js; a referência
+// congelada pode ser dessa época, então o módulo é escolhido em tempo de execução.
+const predios = await import('/js/render/egypt-buildings.js').catch(() => null);
+const drawEgyptProp = (predios || await import('/js/render/egypt-art.js')).drawEgyptProp;
+
 const X = 90, Y = 90, T0 = 12.3, ERAS = [1, 2, 3, 4, 5];
+let propsDaArena = [];
 const PECAS = new Map();   // id -> { w, h, z, desenhar, ax?, ay? }
 
 function semente(id) {
@@ -321,9 +326,11 @@ function egito() {
     }, 0.75);
     PECAS.get(id).centro = [X + 0.5, Y + 0.5];
   }
-  for (const size of [3, 5]) {
-    const id = `egito/piramide/${size}`;
-    peca(id, 720, 640, 1.5, () => { limpar(4); drawEgyptProp({ kind: 'p', x: X, y: Y, size }); }, 0.6);
+  // todas as construções que a arena monta: uma nova entra aqui sozinha
+  for (const { art, size } of propsDaArena) {
+    const id = `egito/${art === 'pyramid' ? 'piramide' : art}/${size}`;
+    // a textura das pedras sai de style.seed, que sobra da peça anterior: fixa, para a peça sair igual sozinha ou na lista toda
+    peca(id, 720, 640, 1.5, () => { limpar(4); style.seed = 0; drawEgyptProp({ kind: 'p', art, x: X, y: Y, size, h: 200 }); }, 0.65);
     PECAS.get(id).centro = [X + size / 2, Y + size / 2];
   }
 }
@@ -333,6 +340,7 @@ const CENAS = ['chao', 'relevo', ...Array.from({ length: 8 }, (_, i) => 'chao/' 
 
 export function preparar() {
   montarArena();          // registra as peças egípcias em UNITS
+  propsDaArena = window.game.G.egypt.props.map(p => ({ art: p.art || 'pyramid', size: p.size }));
   montarVitrine(1);       // estado limpo de vitrine (não salva, IA parada)
   window.game.app.paused = true;
   PECAS.clear();
