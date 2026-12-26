@@ -99,6 +99,7 @@ export function montarArena() {
   if (UNITS[mine]) put(mine, 0, -2, 0, 1);
   G.egypt.wave = 0;
   spawnFoes();
+  G.egypt.won = arena.foes === '0';   // sem inimigo não há vitória a anunciar; colocar um volta a valer
   initFog(false);
   buildGround();
   redrawMinimapBase();

@@ -82,6 +82,7 @@ mapa no limite de baixo: ${floor ? 'sim' : 'não'} | agora ${now()}`;
 function blockWhileFrozen(e) {
   if (!app.frozen || !app.running || app.paused || G.over) return;
   if (e.target.closest?.('#game, #minimap, #overlay, #btnMenu')) return;
+  if (G.egypt && e.target.closest?.('#actions, #egyptBar')) return;   // Debug expansão: monta a cena com o tempo parado
   e.stopPropagation();
   e.preventDefault();
 }
@@ -128,12 +129,13 @@ export function setupInput() {
     if (e.code === 'Space' && app.running && !app.paused && !G.over) {
       e.preventDefault();
       document.activeElement?.blur();
-      if (!e.repeat) { app.frozen = !app.frozen; drag = null; selectionBox.active = false; }
+      if (!e.repeat) { app.frozen = !app.frozen; drag = null; selectionBox.active = false; if (G.egypt) { G.selection = []; refreshActions(); updateUI(); } }
       return;
     }
     // Tempo parado: nenhuma ação. Só a câmera (keysDown acima) e o menu
     if (app.frozen && app.running && !app.paused) {
-      if (k === 'p' || e.key === 'Escape') showPauseMenu();
+      if (e.key === 'Escape' && G.egypt?.put) { G.egypt.put = null; refreshActions(); updateUI(); }
+      else if (k === 'p' || e.key === 'Escape') showPauseMenu();
       return;
     }
     if (e.key === 'Escape' && G) {
@@ -259,8 +261,6 @@ function onUp(e) {
     return;
   }
   if (d.moved) return;   // foi só arrasto de câmera
-  if (app.frozen) return;   // tempo parado: sem seleção, ordem ou construção
-
   // Debug expansão com uma tropa escolhida: o direito (ou o toque) coloca, o esquerdo cancela
   if (G.egypt?.put) {
     if (d.touch || d.button === 2) dropUnit(...screenToWorld(x, y));
@@ -268,6 +268,8 @@ function onUp(e) {
     refreshActions(); updateUI();
     return;
   }
+  if (app.frozen) return;   // tempo parado: sem seleção, ordem ou construção
+
   // Atacar movendo: o próximo toque/clique é o destino (botão direito cancela)
   if (G.attackMove) {
     G.attackMove = false;

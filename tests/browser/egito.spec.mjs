@@ -106,3 +106,28 @@ test('Debug expansão: toda tropa da lista entra na arena e luta sem erro', asyn
   expect(n).toBeGreaterThan(30);
   await avancar(jogo, 20);
 });
+
+test('Debug expansão: cena montada do zero com o tempo parado pelo Espaço', async ({ jogo }) => {
+  await jogo.evaluate(() => window.game.startGame('egito'));
+  await jogo.selectOption('#egSide', 'none');
+  await jogo.selectOption('#egFoes', '0');
+  await avancar(jogo, 0.3);
+  expect(await jogo.evaluate(() => window.game.G.units.length)).toBe(0);
+  await jogo.keyboard.press('Space');
+  const ponto = await jogo.evaluate(async () => {
+    const cam = await import('/js/camera.js'), r = document.querySelector('canvas').getBoundingClientRect();
+    const [x, y] = cam.worldToScreen(24.5, 30.5);
+    return { x: r.left + x, y: r.top + y };
+  });
+  await jogo.click('[data-action="egput:champion"]');
+  await jogo.mouse.click(ponto.x, ponto.y, { button: 'right' });
+  await jogo.click('[data-action="egside:1"]');
+  await jogo.mouse.click(ponto.x + 60, ponto.y, { button: 'right' });
+  const antes = await jogo.evaluate(() => window.game.G.units.map(u => `${u.team}:${u.x}:${u.hp}`));
+  expect(antes.length).toBe(2);
+  await jogo.waitForTimeout(600);
+  expect(await jogo.evaluate(() => window.game.G.units.map(u => `${u.team}:${u.x}:${u.hp}`))).toEqual(antes);
+  await jogo.keyboard.press('Space');
+  await avancar(jogo, 60);
+  expect(await jogo.evaluate(() => window.game.G.units.length)).toBe(1);
+});

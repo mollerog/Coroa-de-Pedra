@@ -160,14 +160,15 @@ function currentActions() {
   if (G.shelterPick) return [
     { id: 'hint', icon: 'bell', label: isTouch() ? 'Toque no abrigo' : 'Clique no abrigo', sub: 'Base, Posto, Cidadela, Torre ou Balista', inert: true },
     { id: 'cancelshelter', icon: 'cancel', label: 'Cancelar', sub: 'abrigar' }];
-  if (G.egypt && !G.selection.length) return arenaActions();
+  if (G.egypt && (app.frozen || !G.selection.length)) return arenaActions();
   return mainActions();
 }
 
-// Debug expansão, sem nada selecionado: tropas do jogo base para colocar na arena
+// Debug expansão, sem nada selecionado (ou com o tempo parado): tropas do jogo base para colocar na arena
 function arenaActions() {
   const put = G.egypt.put, touch = isTouch();
   return [
+    { id: 'egtime:' + +app.frozen, icon: app.frozen ? 'confirm' : 'stance_hold', tile: true, cls: app.frozen ? 'job main' : 'job', label: app.frozen ? 'Soltar' : 'Parar tempo', sub: touch ? (app.frozen ? 'começa a luta' : 'montar a cena') : 'Espaço' },
     { id: 'egside:' + arena.team, icon: arena.team ? 'attack' : 'army', tile: true, cls: 'job', label: arena.team ? 'Inimigo' : 'Seu lado', sub: 'toque: trocar' },
     ...(put ? [{ id: 'egoff', icon: 'cancel', tile: true, label: 'Cancelar', sub: touch ? 'toque no mapa põe' : 'direito põe' }] : []),
     ...baseUnits().map(t => ({ id: `egput:${t}${put === t ? ':on' : ''}`, icon: t, tile: true, cls: put === t ? 'job main' : 'job', label: UNITS[t].short || UNITS[t].name, title: UNITS[t].name })),
@@ -619,6 +620,7 @@ function onActionClick(e) {
       break;
     case 'egoff': G.egypt.put = null; break;
     case 'egside': arena.team = 1 - arena.team; break;
+    case 'egtime': app.frozen = !app.frozen; G.selection = []; break;
     case 'amove': G.attackMove = true; break;
     case 'vally': if (!ally(G.selection[0])) toast(allyProblem(G.selection[0]) || 'Não dá para fazer a aliança agora'); break;
     case 'vtrain': if (!trainInVillage(G.selection[0])) toast(trainProblem(G.selection[0])); break;
@@ -1682,8 +1684,8 @@ function egyptBar() {
   const all = [...GODS, ...SUBS, ...COMMONS].map(t => `<option value="${t}">${DEF[t].short || DEF[t].name}</option>`).join('');
   const el = document.createElement('div');
   el.id = 'egyptBar';
-  el.innerHTML = `<label>Seu lado <select id="egSide"><option value="all">Todos</option><option value="gods">Só chefes</option><option value="subs">Só subchefes</option><option value="commons">Só comuns</option>${all}</select></label>
-    <label>contra <select id="egFoes"><option value="10">10 soldados</option><option value="20">20 soldados</option><option value="30">30 soldados</option><option value="waves">Ondas de 10</option>${all}</select></label>
+  el.innerHTML = `<label>Seu lado <select id="egSide"><option value="all">Todos</option><option value="gods">Só chefes</option><option value="subs">Só subchefes</option><option value="commons">Só comuns</option><option value="none">Ninguém</option>${all}</select></label>
+    <label>contra <select id="egFoes"><option value="10">10 soldados</option><option value="20">20 soldados</option><option value="30">30 soldados</option><option value="waves">Ondas de 10</option><option value="0">Ninguém</option>${all}</select></label>
     <button id="egRestart">Recomeçar</button>`;
   $('app').appendChild(el);
   $('egSide').value = arena.side; $('egFoes').value = arena.foes;
