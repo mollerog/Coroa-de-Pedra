@@ -51,8 +51,8 @@ function mill({ b, team, dark, clock }, era, tier) {
   const top = cone(x, y, q * 1.08, H, 23, roofOf(era), { size: 5.4, row: 4.4, rim: era === 5 ? GOLD : undefined, prof: [[H - 2.5, q * 1.36], [H + 6, q * 1.12], [H + 16, q * 0.52], [H + 23, 0.03]] });
   if (era === 2 || (era === 3 && b.icon)) pennant([top[0], top[1] + 1], 12, 14, team, dark, false, clock); else ball(top, 1.9, era !== 4 ? GOLD : '#c6ccd3');
   sails(x + q * 0.9, x + q * 1.36 + 0.12, y, H + 4, tier, team, era);
-  sackAt(-0.66, 0.68, 0.85); sackAt(-0.46, 0.76, 0.75); if (era >= 4) bush(...P(0.78, 0.4), 3.6); else sackAt(0.5, 0.72, 0.7);
   if (era === 3 && !b.icon) standard(-0.82, 0.46, 38, { team, dark }, false, 8, 16);
+  sackAt(-0.66, 0.68, 0.85); sackAt(-0.46, 0.76, 0.75); if (era >= 4) bush(...P(0.78, 0.4), 3.6); else sackAt(0.5, 0.72, 0.7);
 }
 // Modelo 1: casinha quadrada de duas águas em cima de uma base redonda e baixa; as velas ficam no oitão
 function postMill({ b, team, dark, clock }, era, tier) {
@@ -79,8 +79,8 @@ function postMill({ b, team, dark, clock }, era, tier) {
   ridge(rf, era === 2 ? team : tone(roof, 1.17), era === 2 ? 3 : 2.4); if (era === 2) lash(rf); else for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6, era === 4 ? '#c6ccd3' : GOLD);
   if (!stone && (era !== 3 || b.icon)) pennant([rf.ridge[4][0], rf.ridge[4][1]], 12, 14, team, dark, false, clock);
   sails(x1, x1 + 0.27, y, H + 2, tier, team, era);
-  sackAt(-0.68, 0.66, 0.85); sackAt(-0.48, 0.74, 0.75); if (stone) bush(...P(0.78, 0.4), 3.6); else sackAt(0.5, 0.72, 0.7);
   if (era === 3 && !b.icon) standard(-0.82, 0.46, 38, { team, dark }, false, 8, 16);
+  sackAt(-0.68, 0.66, 0.85); sackAt(-0.48, 0.74, 0.75); if (stone) bush(...P(0.78, 0.4), 3.6); else sackAt(0.5, 0.72, 0.7);
 }
 // Mó de reserva encostada na torre
 function millstone(x, y) {
