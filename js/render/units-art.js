@@ -1187,9 +1187,9 @@ function drawFera(f, color, era) {
     },
     neck() {
       if (kind === 'lion') return;   // a juba cobre
-      const d = bear ? 'M1.2-5C3.4-1.6 3 3 .8 6.4' : 'M.8-5.4C2.8-2 2.4 2.4.4 5.2', p = bear ? [[2.4, -2.4], [2.9, 0.6], [2.4, 3.6]] : [[2, -2.6], [2.2, 0], [1.6, 2.6]];
-      line(d, OUT, 3.4); line(d, war ? LEATHER : color, 2.4);
-      if (war) for (const [x, y] of p) { line(`M${x} ${y}L${x + 1.9} ${y - 0.3}`, OUT, 1.5); line(`M${x} ${y}L${x + 1.8} ${y - 0.3}`, metal, 0.9); }   // cravos
+      const d = war ? (bear ? 'M1.9-2.4C3-.4 2.9 1.8 1.9 3.8' : 'M1.6-2.8C2.6-1 2.4 1 1.4 2.8') : bear ? 'M1.2-5C3.4-1.6 3 3 .8 6.4' : 'M.8-5.4C2.8-2 2.4 2.4.4 5.2', p = war ? (bear ? [[2.5, -0.5], [2.45, 1.9]] : [[2.1, -1.1], [2, 1.1]]) : bear ? [[2.4, -2.4], [2.9, 0.6], [2.4, 3.6]] : [[2, -2.6], [2.2, 0], [1.6, 2.6]];
+      line(d, OUT, war ? 2.3 : 3.4); line(d, war ? LEATHER : color, war ? 1.4 : 2.4);
+      if (war) for (const [x, y] of p) { line(`M${x} ${y}L${x + 1} ${y - 0.15}`, OUT, 1.15); line(`M${x} ${y}L${x + 0.95} ${y - 0.15}`, metal, 0.65); }   // cravos
       else { const [x, y] = [bear ? 0.8 : 0.4, bear ? 6.8 : 5.8]; dot(x, y, 1.3, OUT); dot(x, y, 0.9, GOLD); }
     },
     head() {
