@@ -1085,6 +1085,9 @@ function showSpent() {
 // ---------- atualização (5x por segundo) ----------
 const ALERT_SECONDS = 12;
 export function updateUI() {
+  // celular deitado: o painel fica por cima do mapa e a câmera precisa descer além dele
+  const panel = $('bottom');
+  view.cover = panel.offsetHeight && getComputedStyle(panel).position === 'absolute' && getComputedStyle($('info')).display !== 'none' ? panel.offsetHeight : 0;
   $('food').textContent = Math.floor(G.res.food);
   $('wood').textContent = Math.floor(G.res.wood);
   $('gold').textContent = Math.floor(G.res.gold);

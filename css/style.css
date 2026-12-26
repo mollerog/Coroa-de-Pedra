@@ -641,3 +641,38 @@ label.opts span { flex: 1; }
 #benchBar button { min-height: 0; padding: 3px 8px; font-size: 13px; }
 #app.estresse:not(.titlemode) #benchBar { display: flex; }
 @media (max-width: 700px) { #benchBar { top: 100px; font-size: 12px; gap: 4px; } #medidor { top: 134px; } }
+
+/* =====================================================================
+   CELULAR DEITADO (tela baixa e toque): o mapa ocupa tudo abaixo de uma
+   barra de uma linha; atalhos só com ícone, em coluna; o painel de baixo
+   fica POR CIMA do mapa e só aparece quando tem o que mostrar; minimapa
+   fixo no canto de baixo à direita. --painel = altura que o painel cobre.
+   ===================================================================== */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  #app:not(.titlemode) { grid-template-rows: auto minmax(0, 1fr); }
+  #app:has(#actions > *), #app:has(#selection > :not(.dim)) { --painel: 100px; }
+  #app:not(.titlemode):not(.spect) #top { flex-wrap: nowrap; padding: 3px 10px; gap: 12px; font-size: 14px; }
+  #app:not(.titlemode) #top h1, #app:not(.titlemode) .res .lbl { display: none; }
+  #app:not(.titlemode):not(.spect) #wave { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #app:not(.titlemode) #btnSpeed { min-height: 0; height: 26px; padding: 0 8px; }
+
+  #app:not(.titlemode) #quick { top: 6px; left: 6px; right: auto; flex-direction: column; flex-wrap: wrap; align-content: flex-start; max-height: calc(100% - var(--painel, 0px) - 10px); gap: 4px; }
+  #app:not(.titlemode) #quick > button:not([hidden]) { position: relative; width: 44px; height: 38px; min-height: 0; padding: 0; font-size: 0; gap: 0; justify-content: center; align-items: center; }
+  #app:not(.titlemode) #quick > button img { width: 28px; height: 28px; margin: 0; }
+  #app:not(.titlemode) #quick #idleCount { position: absolute; right: 3px; bottom: 1px; font-size: 11px; }
+  #app:not(.titlemode) #groups { flex-direction: column; gap: 4px; }
+
+  #app:not(.titlemode) #bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 100px; display: block; padding: 3px 132px 3px 6px; }
+  #app:not(.titlemode) #bottom:not(:has(#actions > *)):not(:has(#selection > :not(.dim))) { background: none; border: 0; box-shadow: none; pointer-events: none; }
+  #app:not(.titlemode) #bottom:not(:has(#actions > *)):not(:has(#selection > :not(.dim))) #info { display: none; }
+  #app:not(.titlemode) #info { height: 100%; gap: 2px; }
+  #app:not(.titlemode) #selRow, #app:not(.titlemode) #selection { height: 28px; }
+  #app:not(.titlemode) #minimap { position: fixed; right: 4px; bottom: 4px; top: auto; width: 120px; height: 92px; z-index: 6; pointer-events: auto; }
+
+  /* avisos e painéis do mapa sobem para não ficar atrás do painel */
+  #app:not(.titlemode) #toast { bottom: calc(var(--painel, 0px) + 8px); }
+  #app:not(.titlemode) #hint, #app:not(.titlemode) #tutPanel { bottom: calc(var(--painel, 0px) + 6px); }
+  #app:not(.titlemode) #hint, #app:not(.titlemode) #tutPanel { left: 56px; }   /* não cobre a coluna de atalhos */
+  #app:not(.titlemode) #vmgr { left: 56px; top: 6px; max-height: calc(100% - 12px - var(--painel, 0px)); }
+  #app:not(.titlemode) #medidor { left: 56px; top: 72px; }
+}

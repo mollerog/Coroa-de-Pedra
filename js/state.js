@@ -13,7 +13,7 @@ export function setGame(game) { G = game; }
 export const cam = { x: 0, y: 0, zoom: 1 };
 
 // Tamanho da área de jogo na tela
-export const view = { w: 0, h: 0, dpr: 1 };
+export const view = { w: 0, h: 0, dpr: 1, cover: 0 };   // cover: altura do mapa coberta pelo painel (celular deitado)
 
 // running: partida em andamento (falso na tela inicial e na de fim)
 // paused: menu de pausa aberto
