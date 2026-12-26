@@ -180,3 +180,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Sem prancha própria, pelo mesmo desenho: elefante e camelo selvagens, carcaças, Cercado com animais guardados, ícones, cenas com tropas. A lança do camelo à frente da cabeça foi mostrada e publicada junto.
 - Fora: deuses egípcios, navios e tripulação (revisão em outra conversa).
 - Resultado: **APROVADAS** por Gabriel em 26/12/2026: "Ficou todos perfeitos" (01 a 30, 12:11 BRT); "o pescoço ficou bom" (12:38); "você já pode publicar essas alterações dessa conversa" (12:41 BRT).
+
+## 024 · Animais, armas de guerra, navios e tripulação
+- Mudança: coxas e patas numa peça com o corpo, cascos, patas do coelho e do lobo, lombo (urso, tigre, pantera, alce, lobo), chifre e orelha do búfalo, adereços por cima da cabeça, coleira menor, contrapeso da catapulta, clarão da bombarda, braços da tripulação, mão no remo e no arco, esporão da galé.
+- Imagens em `aprovacoes/024/`.
+- Sem prancha própria, pelo mesmo desenho: ícones, aldeias, construções com animais guardados, poses restantes. Antes de publicar, Claude conferiu poses e as cinco eras (carga, carrinho, carroça, relíquia, carcaças, fera exausta, cercado) sem mudar nada.
+- Fora: deuses e subchefes egípcios (seguem em `aguardando.json`). Desenhos antigos do Debug não foram tocados.
+- Resultado: **APROVADAS** por Gabriel em 26/12/2026: "Beleza, tá certo" (coleira, 13:20 BRT), "Tá ótimo" (armas de guerra, 13:31) e, para navios e o restante, "Faz a verificação, não precisa me mandar para validação, só garante que está tudo dentro dos padrões e aí pode publicar" (13:40 BRT).
