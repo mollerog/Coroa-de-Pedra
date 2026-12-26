@@ -173,3 +173,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Sem mudança de desenho. Só o Azul. O Colosso ficou de fora (segue provisório).
 - Imagem em `aprovacoes/022/antes-depois.png`.
 - Resultado: **APROVADAS** por Gabriel em 26/12/2026 01:17 (BRT), no cartão "Aprovar as 6 construções egípcias como estão hoje?": "5, sem o Colosso".
+
+## 023 · Figuras de gente, elefante e camelo · corpo numa peça só, arma na frente, pés e patas
+- Mudança: braço nasce do tronco; roupa e adereço por cima do ombro; arma na frente do braço; bota; casco e coxa do cavalo; patas do elefante; patas e pescoço do camelo; colar do Enfaixado.
+- Imagens (antes e depois) em `aprovacoes/023/`: 01 a 30, 31, 34 a 38.
+- Sem prancha própria, pelo mesmo desenho: elefante e camelo selvagens, carcaças, Cercado com animais guardados, ícones, cenas com tropas. A lança do camelo à frente da cabeça foi mostrada e publicada junto.
+- Fora: deuses egípcios, navios e tripulação (revisão em outra conversa).
+- Resultado: **APROVADAS** por Gabriel em 26/12/2026: "Ficou todos perfeitos" (01 a 30, 12:11 BRT); "o pescoço ficou bom" (12:38); "você já pode publicar essas alterações dessa conversa" (12:41 BRT).
