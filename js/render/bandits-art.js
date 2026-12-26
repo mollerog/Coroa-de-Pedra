@@ -9,7 +9,7 @@ import { G, cam } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
 import { drawCached } from './cache.js';
 import { TAU, dot, fill, line, at } from './fauna-art.js';
-import { OUT, SKIN, STEEL, STEEL_DK, EDGE, MAIL, WOOD, WOOD_LT, LEATHER, TORSO, TUNIC, near, setNear, tint, lerp, clamp, ease, part, stick, stride, humanLeg, arm, blow, slash, bow } from './units-art.js';
+import { OUT, SKIN, STEEL, STEEL_DK, EDGE, MAIL, WOOD, WOOD_LT, LEATHER, TORSO, TUNIC, near, setNear, tint, lerp, clamp, ease, part, stick, stride, humanLeg, arm, blow, slash, bow, setJunto, sobreOmbro, grip } from './units-art.js';
 
 const FACE = 'M-2.7-.8C-2.6-3-.8-3.9.8-3.8C2.5-3.6 3.3-2.2 3.2-.8L4 .5C4 .9 3.6 1.1 3.2 1.1C3.2 2.5 2.2 3.4 1 3.3C-1.2 3.2-2.8 1.5-2.7-.8Z';
 // Recrutado (js/rendicao.js): uma peça de pano ou couro de cada um passa para a cor do time; guardião sem dono fica como é
@@ -49,17 +49,20 @@ function raider(u) {
     part('M-4.1-8C-3.2-9.8-1.6-10.2-.4-9.8L.4-1L-.6 1.4L-1.8.4L-2.8 1.8L-4.4.6C-4-2-4.8-5.4-4.1-8Z', '#6b4527', near && (() => line('M-3.4-7L-3.8-5.6M-1.8-7.4L-2.2-5.8M-3.2-4L-3.6-2.6M-1.4-4.2L-1.8-2.8M-2.6-1.2L-2.8.2M-1-1.6L-1.2-.2', '#97683d', 0.6)));
     part('M1.6-9.9C3.4-9.6 4.6-8.6 4.8-7C5-4.6 4.6-2 4.4.6L3.4 1.6L2.4.4C2-3 1.8-7 1.6-9.9Z', '#553620');
     belt('#3f2a1a');
-    at(0.9, -13, b.v * -0.05, () => {
+    const cabeca = () => at(0.9, -13, b.v * -0.05, () => {
       head(TAN);
       part('M-2.4.4C-1 1 1.8.9 3.8.7C4.2 3 3 6.2.8 7C-1.6 6.2-3 3.4-2.4.4Z', '#2c1c14', near && (() => line('M-.4 2.4L.2 5.6M1.4 2.2L1.2 5.8M2.8 2L2 4.8', '#5b3c28', 0.5)));
       line('M1.6 1.5L3 1.4', '#8c4a3a', 0.6);
       part('M3.3-1.9C2.8-4.8.4-5.5-1.4-4.9C-3.6-4.2-3.9-1.9-3.2-.2C-2.8-1.4-1.6-2.2 3.3-1.9Z', T('#c9973c'), () => { ellipse(-1, -4.6, 2.4, 0.9, T('#e6bd66', 1.3)); if (near) for (const [x, y] of [[-2, -3], [0, -3.6], [1.8, -3]]) dot(x, y, 0.4, T('#7c5418', 1.7)); });   // lenço ocre
       part('M-3.2-1C-4.8-.8-6 .4-6.4 2C-5 1.6-4 1.4-3-.2Z', T('#c9973c'), null, 0.8);
     });
-    at(hx, hy, ang, axe);
+    cabeca();
     arm(-2.6, -7.6, hx, hy, 1, sleeve, TAN);
+    sobreOmbro(-2.6, -7.6, cabeca);
     // ombro de pele
     part('M-5.4-6.2C-5.6-8.8-3.8-10.2-1.8-9.9C-.2-9.6.4-8.2.2-6.8L-1-5.8L-2-6.6L-3.2-5.4L-4.2-6.4Z', '#7d5230', () => ellipse(-2.9, -9, 1.6, 0.8, '#a87646'));
+    at(hx, hy, ang, axe);
+    grip(hx, hy, TAN); grip(hx + Math.sin(ang) * 4.4, hy - Math.cos(ang) * 4.4, TAN);
   });
 }
 function axe() {
@@ -80,15 +83,17 @@ function sneak(u) {
     part(TUNIC, coat, () => { ellipse(-1.8, -8, 2.8, 1.8, '#7b6f8a'); ellipse(4.6, -2, 1.6, 8, '#3f3848'); patch(1.8, 2, '#76698a'); });
     line('M-3.4-8.2L3.7-2', OUT, 1.9); line('M-3.4-8.2L3.7-2', LEATHER, 1.2);
     belt('#2f2119'); at(-2, 0.6, 0.1, () => part('M-1.4-.6L1.4-.6L1.6 2.4C.6 3.2-.8 3.2-1.6 2.4Z', '#a8843f', near && (() => dot(0, 0.6, 0.4, '#5c4417'))));   // bolsa roubada
-    at(1.1, -12.8, -0.06, () => {
+    const cabeca = () => at(1.1, -12.8, -0.06, () => {
       head(PALE);
       part('M-1.6.4C.4 .9 2.4.9 4.1.4C3.9 2.6 2.6 4 1 4C-.8 3.9-1.8 2.2-1.6.4Z', '#2f2a35', null, 0.7);   // pano no rosto
       part('M3.3-2.4C2.6-5 .4-5.9-1.6-5.2C-4-4.4-5-1.8-4.7 .8C-4.5 2.8-5 4-5.4 5.2C-3 6 .6 5.8 2.6 4.8C1.2 3.9 0 3-.3 1.4C-.8-.4.4-2 3.3-2.4Z', T(coat), () => { ellipse(-1.2, -4.6, 3, 1.1, T('#7b6f8a', 1.28)); ellipse(-4, 2.4, 1.5, 3, T('#3f3848', 0.7)); });
       part('M-3.4-3.6C-5.4-4.2-7-3.6-8-2.2C-6.4-2-5-1.4-4.2-.4Z', T(coat), null, 0.8);   // ponta caída do capuz
     });
+    cabeca();
     const c = chop(b, g), hx = v ? c.hx : -5 - g.sw * 1.6, hy = v ? c.hy + 1 : -1, ang = v ? c.ang : 3.75;   // o de perto fica virado para trás
     if (v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 14, -1.75, 0.2));
-    at(hx, hy, ang, dagger); arm(-2.6, -7.4, hx, hy, 1, sleeve, LEATHER);
+    arm(-2.6, -7.4, hx, hy, 1, sleeve, LEATHER); sobreOmbro(-2.6, -7.4, cabeca);
+    at(hx, hy, ang, dagger); grip(hx, hy, LEATHER);
   });
 }
 function dagger() {
@@ -235,7 +240,7 @@ export function drawBandit(u, sx, sy, color = null) {
   if (u.attackAnim > 0) f.attackAnim = Math.ceil(Math.min(1, u.attackAnim / 0.3) * 8) / 8 * 0.3 - 0.01;
   else if (u.state === 'attack' && !u.walking) { const q = B.rng ? 0.14 : 0.07; f.cooldown = Math.min(B.rng ? 9 : 0.35, Math.max(0, Math.round((u.cooldown || 0) / q) * q)); }
   const sig = ['bd', u.type, f.walking ? 'w' + k : f.state === 'attack' ? 'a' : '', f.attackAnim.toFixed(2), f.cooldown.toFixed(2), z >= 0.7 ? 1 : 0, color || ''].join('|');
-  const figure = () => { const now = G.time; G.time = k / STEPS / V; setNear(z >= 0.7); own = color; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); B.art(f); ctx.restore(); own = null; G.time = now; };
+  const figure = () => { const now = G.time; G.time = k / STEPS / V; setNear(z >= 0.7); own = color; setJunto(u.type); ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); B.art(f); ctx.restore(); setJunto(); own = null; G.time = now; };
   ctx.save();
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
   if (style.cache && ctx.canvas === canvas) drawCached(sig, '', [sx, sy], [30, 46, 46, 6].map(v => v * (B.big || 1)), figure); else figure();
