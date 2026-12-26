@@ -6,7 +6,7 @@
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, scene, shape, soil, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, scene, shape, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, SHINGLE, body, crate, door, front, gableWall, kit, lash, planks, ridge, sackAt, timber } from './homes-art.js';
 
 // Chão por era: terra que some na grama (II e III), calçada de pedra (IV e V)
@@ -129,12 +129,13 @@ function sawmill({ b, team, dark, clock }, era, tier) {
       else if (era === 3) { beam([G(0, h), G(0, h + 18)], 1.7, BEAM); beam([G(-10, h), G(0, h + 13)], 1.6, BEAM); beam([G(10, h), G(0, h + 13)], 1.6, BEAM); } else stones(G, -20, 20, h, h + 18);
       beam([G(-20, h + 0.6), G(20, h + 0.6)], 2.2, era >= 4 ? tone(S, 1.15) : BEAM); } } });
   if (era === 2) { ridge(rf, team, 3.2); lash(rf); } else { ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), 2.4); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6, era === 4 ? '#c6ccd3' : GOLD); }
-  if (era < 4) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
   if (tier === 3) wheel(x1 + 0.27, -0.36, 13, era);
   saw(-0.66, 0.5, 0.34, tier);
   // toras à esquerda e tábuas empilhadas à direita, na frente
   for (const [d, k] of [[0, 2.6], [0.16, 2.6], [0.08, 6.6]]) log(P(-0.86, 0.72 + d, k), P(-0.26, 0.72 + d, k), 2.5);
   boards(0.14, 0.66, tier);
+  if (era === 3 && !b.icon) standard(-0.98, 1.0, 38, { team, dark }, false, 8, 16);
 }
 // Cavalete, tora e serra: 1 serra braçal, 2 e 3 quadro de vaivém
 function saw(x0, x1, y, tier) {
