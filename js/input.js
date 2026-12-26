@@ -334,12 +334,12 @@ function onTap(x, y) {
   const ownBuilding = obj && obj.kind === 'b' && obj.team === 0 ? obj : null;
 
   // Tocar num prédio próprio com unidades selecionadas pode ser ordem
-  // (ajudar na obra / entregar recurso) em vez de selecionar o prédio
+  // (ajudar na obra / entregar recurso / trabalhar) em vez de selecionar o prédio
   const buildingIsOrder = hasUnits && ownBuilding &&
     (ownBuilding.progress < 1 || (BUILDINGS[ownBuilding.type].drop && G.selection.some(o => o.carry)) ||
-     (ownBuilding.hp < ownBuilding.maxHp && ownBuilding.type !== 'farm' && G.selection.some(o => o.type === 'villager')) ||
      (BUILDINGS[ownBuilding.type].pen && G.selection.some(o => o.kind === 'u' && UNITS[o.type].tamed)) ||
-     ((ownBuilding.type === 'mine' || BUILDINGS[ownBuilding.type].deep) && G.selection.some(o => o.type === 'villager')));
+     (G.selection.some(o => o.type === 'villager') &&
+       (ownBuilding.hp < ownBuilding.maxHp || ['farm', 'mine', 'sawmill'].includes(ownBuilding.type) || BUILDINGS[ownBuilding.type].deep)));
 
   // Tropa selecionada e toque num Transporte ou Aríete seu: é ordem de entrar
   const mine = G.selection.filter(o => o.kind === 'u' && o.team === 0);
