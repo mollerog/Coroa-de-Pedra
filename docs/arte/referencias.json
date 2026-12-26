@@ -557,6 +557,16 @@
     "muro/fazendas/quadra/era3": "960x640:6908769a:8128067",
     "muro/fazendas/desencontradas/era3": "960x640:8afea212:75508b3f"
    }
+  },
+  {
+   "data": "2026-12-26",
+   "evidencia": "docs/arte/aprovacoes.md (018)",
+   "pecas": {
+    "muro/fazendas/quadra/era4": "960x640:b1c743b:d1e37a6",
+    "muro/fazendas/desencontradas/era4": "960x640:e94010df:b9766d06",
+    "muro/fazendas/quadra/era5": "960x640:3af2e764:2f764877",
+    "muro/fazendas/desencontradas/era5": "960x640:70b9a27a:d1b83f3b"
+   }
   }
  ],
  "familias": [

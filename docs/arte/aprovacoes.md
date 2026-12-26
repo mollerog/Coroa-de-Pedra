@@ -145,3 +145,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADA** por Gabriel em 26/12/2026 00:13 (BRT), no cartão "Aprovar os mourões corrigidos nas roças das Eras I a III?": "Aprovar e publicar".
 - Verificação: trava (`muro/fazendas`), só as 6 peças mudam; Eras IV e V iguais.
 - Publicação: autorizada (v0.145.2).
+
+## 018 · Roças (fazendas encostadas) · Eras IV e V
+- Alteração: só o pilar que leva a bandeira fica sem bola; o do segundo portão volta a ter (`homes-art.js`). Muda só a escada; a quadra é a mesma apresentada antes. Só o Azul apareceu nas imagens. O padrão de identificação de time das Eras IV e V segue adiado.
+- Imagem em `aprovacoes/018/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 26/12/2026 00:20 (BRT), no cartão "Aprovar as roças das Eras IV e V com o pilar corrigido?": "Aprovar e publicar".
+- Verificação: trava (`muro/fazendas`), só as 2 escadas mudam.
+- Publicação: autorizada (v0.145.3).
