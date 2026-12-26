@@ -209,12 +209,15 @@ function drawWolf(a, W) {
   const low = g.run ? 0.24 : a.walking ? 0.16 : a.state === 'chase' ? 0.2 : 0;
   const neck = fn => at(6, -12, low, fn), head = fn => neck(() => at(5, -5.6, -low * 0.7 + (a.walking ? 0 : Math.sin(G.time * 0.7 + a.id) * 0.06), fn));
   const tail = fn => at(-9, -12, g.run ? 0.95 + Math.sin(g.t * TAU) * 0.15 : 0.1 + Math.sin(G.time * 2 + a.id) * 0.07, fn);
+  const dorso = lombo([6, -12], low, [1, -14.3], [4.6, -15.6], [3.2, -7], [6.6, -2.4], [6, -8], [[6.2, -1], [6.4, 0], [5, 1.2], [5.2, 2.6], [3.6, 2.8], [3.4, 4.6], [1.6, 4.4], [.8, 6.2]]);
+  const sombraPescoco = () => { ellipse(4.6, 1.4, 3.2, 5, C.belly); ellipse(-1.8, -5.6, 4.6, 2, C.dark); line('M-2-2.4L-2.8 0M0-3L-.6-.4M1.8-2.6L1.2 0M-.6 1L-1 3M1.4 1.2L1 3.4', C.dark, 0.6); };
   legsOf(g, S, C, true, C.line); legsOf(g, S, C, true);
   at(0, g.y, g.tilt, () => tail(() => { line(S.tail, C.line, 0.85); fill(S.tail, C.body); if (!W) clipped(S.tail, () => { ellipse(-6.2, 7.6, 2.4, 2.6, C.dark); ellipse(-3.6, -0.6, 3.6, 1, C.dark); }); }));
   legsOf(g, S, C, false, C.line);
-  at(0, g.y, g.tilt, () => { line(S.trunk, C.line, 0.85); neck(() => line(S.neck, C.line, 0.85)); head(() => { at(2.4, -0.5, 0.1, () => line(S.ear, C.line, 1)); line(S.ear, C.line, 1.1); at(1.4, 2.2, snap, () => { ctx.translate(-1.4, -2.2); line(S.jaw, C.line, 1); }); line(S.head, C.line, 0.85); }); });
+  at(0, g.y, g.tilt, () => { line(S.trunk, C.line, 0.85); contornaLombo(dorso, C.line, 0.85); head(() => { at(2.4, -0.5, 0.1, () => line(S.ear, C.line, 1)); line(S.ear, C.line, 1.1); at(1.4, 2.2, snap, () => { ctx.translate(-1.4, -2.2); line(S.jaw, C.line, 1); }); line(S.head, C.line, 0.85); }); });
   legsOf(g, S, C, false);
   at(0, g.y, g.tilt, () => {
+    pintaLombo(dorso, C.body, 6, -12, low, W ? null : sombraPescoco);
     fill(S.trunk, C.body);
     const pelo = () => {
       ellipse(0, -6.6, 9, 2.6, C.belly);
@@ -224,7 +227,7 @@ function drawWolf(a, W) {
     };
     if (!W) clipped(S.trunk, pelo);
     if (W) coxasUnidas(S, g, C, g.tilt, g.y, () => {}); else coxaCheia(S, g, C, g.tilt, g.y, [1.6, 1.5]);   // pata numa peça só com o corpo
-    neck(() => { fill(S.neck, C.body); if (!W) clipped(S.neck, () => { ellipse(4.6, 1.4, 3.2, 5, C.belly); ellipse(-1.8, -5.6, 4.6, 2, C.dark); line('M-2-2.4L-2.8 0M0-3L-.6-.4M1.8-2.6L1.2 0M-.6 1L-1 3M1.4 1.2L1 3.4', C.dark, 0.6); }); });
+    if (!W) { ctx.save(); ctx.clip(new Path2D(dorso)); at(6, -12, low, sombraPescoco); ctx.restore(); }   // peito claro e riscos do pelo por cima do tronco
     head(() => {
       at(2.4, -0.5, 0.1, () => fill(S.ear, C.dark));                    // orelha de lá
       if (snap) { at(1.4, 2.2, snap, () => { ctx.translate(-1.4, -2.2); fill(S.jaw, W ? '#fff' : C.belly); }); if (!W) { fill(`M2.6 2L7.6 1.4L${snap > 0.4 ? '6.4 4.2' : '6.8 3'}Z`, '#7c1f1e'); line('M7 1.4L6.8 2.5M5.6 1.7L5.5 2.6', '#fff', 0.55); } }
@@ -465,9 +468,9 @@ const UNDER = [[-9.2, -7, -10, 0.55, -0.4], [-2, -6.8, -10, 0.5, 0.2], [2.8, -5.
 
 // Pescoço que continua o lombo: nasce no dorso, desce até a cabeça e volta pela garganta ao peito.
 // Vai por baixo do tronco, então não aparece emenda nem calombo, e a armadura fica por cima dele.
-function lombo(origem, giro, dorso, alto, topo, garganta, peito) {
+function lombo(origem, giro, dorso, alto, topo, garganta, peito, franja) {   // franja: pontas de pelo no peito, no referencial do pescoço
   const c = Math.cos(giro), sn = Math.sin(giro), r = ([x, y]) => [origem[0] + x * c - y * sn, origem[1] + x * sn + y * c], T = r(topo), G2 = r(garganta), f = v => v.toFixed(2);
-  return `M${dorso[0]} ${dorso[1]}C${alto[0]} ${alto[1]} ${f(T[0] - 3)} ${f(T[1] - 0.4)} ${f(T[0])} ${f(T[1])}L${f(G2[0])} ${f(G2[1])}C${f(G2[0] - 2)} ${f(G2[1] + 2)} ${peito[0] + 2} ${peito[1]} ${peito[0]} ${peito[1]}L${dorso[0]} ${peito[1]}Z`;
+  return `M${dorso[0]} ${dorso[1]}C${alto[0]} ${alto[1]} ${f(T[0] - 3)} ${f(T[1] - 0.4)} ${f(T[0])} ${f(T[1])}L${f(G2[0])} ${f(G2[1])}${franja ? franja.map(p => { const q = r(p); return `L${f(q[0])} ${f(q[1])}`; }).join('') + `L${peito[0]} ${peito[1]}` : `C${f(G2[0] - 2)} ${f(G2[1] + 2)} ${peito[0] + 2} ${peito[1]} ${peito[0]} ${peito[1]}`}L${dorso[0]} ${peito[1]}Z`;
 }
 // Traça (contorno) ou pinta esse pescoço; as sombras continuam no referencial do pescoço
 function pintaLombo(d, cor, ox, oy, giro, sombras) {
