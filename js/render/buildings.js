@@ -2,6 +2,7 @@
 // DESENHO DAS CONSTRUÇÕES
 // Cada construção é montada com caixas (box) e telhados (pyramid).
 // =====================================================================
+import { farmAt, gateSides } from '../porta.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD, MASONRY, TILE_W, TILE_H } from '../config.js';
 import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, cam, tileIndex, inBounds, cityOn } from '../state.js';
 import { worldToScreen, mirror } from '../camera.js';
@@ -133,9 +134,11 @@ function farmsAround(b) {
   }
   return s;
 }
+// Lados com portão nesta Fazenda (porta.js). Obra, prévia e amostra ficam com o da frente
+const doorOf = b => b.progress >= 1 && farmAt(b.x, b.y) === b ? gateSides(b) : 'F';
 function farmState(b) {
   const plow = cityOn(b.team, 'plow'), rot = cityOn(b.team, 'rotation'), full = BUILDINGS.farm.food + (plow ? PLOW_FOOD : 0) + (rot ? PLOW_FOOD : 0);
-  return { near4: farmsAround(b), plow, rot, grow: Math.min(6, Math.ceil((b.progress < 1 ? b.progress : b.amount / full) * 6)) };
+  return { door: doorOf(b), near4: farmsAround(b), plow, rot, grow: Math.min(6, Math.ceil((b.progress < 1 ? b.progress : b.amount / full) * 6)) };
 }
 // Muralha e portão: as peças iguais dividem a mesma imagem (linhas longas têm centenas); subindo
 // para pedra, a imagem muda em 12 degraus. Obra e peça ferida (rachadura própria) ficam à parte.
@@ -153,7 +156,7 @@ function drawWallCached(b) {
   drawCached(damageLevel(b) ? b : sig, sig, worldToScreen(b.x, b.y), [40, 98, 40, 42], paint);
 }
 function drawFarmCached(b) {
-  const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3, b.model || 0, f.near4].join('|');
+  const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3, b.model || 0, f.near4, f.door].join('|');
   drawCached(sig, sig, worldToScreen(b.x, b.y), [70, 14, 70, 72], () => drawBuilding(b));
 }
 

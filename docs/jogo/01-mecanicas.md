@@ -34,7 +34,7 @@
 - Acabaram as frutas: vai para uma Fazenda livre. Sem Fazenda livre: ajuda a levantar uma Fazenda em obra por perto (no máximo 2 ajudantes por obra) e depois trabalha nela. Sem nada: fica parado e aparece o aviso.
 - Ritmo multiplicado pelas pesquisas (cada uma ×1,15, acumulando): Machado duplo e Serra de arco na madeira; Mineração e Poço escorado no ouro e na pedra (inclusive na Poço de ouro/Pedreira profunda). Fazenda e frutas não têm pesquisa de ritmo.
 - **Mina na jazida** pronta: a jazida rende **+50%** do que sobrou (uma vez por jazida: derrubar e refazer a Mina não dá o bônus de novo) e quem é do time da Mina tira dela **25% mais rápido**. A Mina fecha quando a jazida acaba.
-- **Fazenda:** 1 fazendeiro por vez; dá para andar por cima. Quando o plantio acaba, ela é **replantada sozinha por 60 de madeira** (o mesmo custo); sem madeira, a Fazenda some.
+- **Fazenda:** 1 fazendeiro por vez. **A cerca bloqueia:** ninguém passa por cima; só se entra e sai pelos portões. Fazenda sozinha tem um portão em cada lado; Fazendas encostadas viram uma roça só, sem cerca no meio, com um portão por lado do grupo (lado tapado muda o portão para outra Fazenda livre daquele lado, ou fica sem). Outras unidades dão a volta, a não ser que o destino seja dentro da roça. Ponto de entrega encostado na Fazenda recebe por cima da cerca, sem o aldeão sair. Inimigo pode quebrar uma Fazenda que feche o caminho. Quando o plantio acaba, ela é **replantada sozinha por 60 de madeira** (o mesmo custo); sem madeira, a Fazenda some.
 - **Poço de ouro / Pedreira profunda:** até **3 aldeões** cada, nunca acaba, mas rende na metade do ritmo de uma jazida (1,8 s por unidade). Máximo **2 de cada** por jogador.
 
 ### Mercado

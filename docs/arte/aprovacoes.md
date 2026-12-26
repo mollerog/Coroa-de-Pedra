@@ -138,3 +138,38 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADA** por Gabriel em 25/12/2026 22:02 (BRT): "Pode fazer, pode tirar a pedra escura."
 - Verificação: trava (`--so predio/camp/`), sem erro técnico.
 - Publicação: não autorizada (branch `arte/casa-palha-parede`).
+
+## 017 · Roças (fazendas encostadas) · Eras I a III
+- Alteração: o mourão (Era III: estandarte) dos portões de trás passa a ser desenhado antes da plantação (`homes-art.js`). Arranjo com os portões da v0.145.0 (4 estandartes na quadra, 3 na escada). Só o Azul apareceu nas imagens.
+- Imagem em `aprovacoes/017/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 26/12/2026 00:13 (BRT), no cartão "Aprovar os mourões corrigidos nas roças das Eras I a III?": "Aprovar e publicar".
+- Verificação: trava (`muro/fazendas`), só as 6 peças mudam; Eras IV e V iguais.
+- Publicação: autorizada (v0.145.2).
+
+## 018 · Roças (fazendas encostadas) · Eras IV e V
+- Alteração: só o pilar que leva a bandeira fica sem bola; o do segundo portão volta a ter (`homes-art.js`). Muda só a escada; a quadra é a mesma apresentada antes. Só o Azul apareceu nas imagens. O padrão de identificação de time das Eras IV e V segue adiado.
+- Imagem em `aprovacoes/018/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 26/12/2026 00:20 (BRT), no cartão "Aprovar as roças das Eras IV e V com o pilar corrigido?": "Aprovar e publicar".
+- Verificação: trava (`muro/fazendas`), só as 2 escadas mudam.
+- Publicação: autorizada (v0.145.3).
+
+## 019 · Fazenda sozinha · Eras I a V · trigo, cenoura, tomate
+- Sem mudança de desenho: aprovação das peças como estão (portões da v0.145.0). Só o Azul.
+- Imagem em `aprovacoes/019/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 26/12/2026 00:27 (BRT), no cartão "Aprovar a fazenda sozinha como está, nas 5 eras e 3 plantações?": "Aprovar as 15".
+- Nota: a v0.145.3 (aprovação 018) também devolveu a bola aos pilares dos portões da fazenda sozinha das Eras IV e V. A imagem desta aprovação já mostra esse desenho.
+
+## 020 · Fazenda sozinha · Eras I a V · time Vermelho
+- Sem mudança de desenho: as mesmas 15 peças da 019 no time Vermelho.
+- Imagem em `aprovacoes/020/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 26/12/2026 00:37 (BRT), no cartão "Aprovar a mesma fazenda sozinha no time vermelho?": "Aprovar as 15 vermelhas".
+
+## 021 · Fazenda · todas as peças restantes (dano, pesquisas, obra e ícone)
+- Sem mudança de desenho. Obra (Eras I a III) e ícone não tinham sido apresentados nesta conversa; a imagem guardada é a do que foi registrado.
+- Imagem em `aprovacoes/021/antes-depois.png` (obra e ícone); dano e pesquisas em `aprovacoes/021/dano-pesquisas.png`.
+- Resultado: **APROVADA** por Gabriel em 26/12/2026 00:43 (BRT): "Tudo que for relacionado à fazenda já prova de uma vez."
+
+## 022 · Construções egípcias · pirâmides, templo, casa e obelisco
+- Sem mudança de desenho. Só o Azul. O Colosso ficou de fora (segue provisório).
+- Imagem em `aprovacoes/022/antes-depois.png`.
+- Resultado: **APROVADAS** por Gabriel em 26/12/2026 01:17 (BRT), no cartão "Aprovar as 6 construções egípcias como estão hoje?": "5, sem o Colosso".

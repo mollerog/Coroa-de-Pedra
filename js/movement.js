@@ -27,9 +27,9 @@ export function faceTarget(u, tx, ty) { faceTowards(u, tx - u.x, ty - u.y); }
 // Anda pelo caminho u.path. Devolve true quando terminou.
 export function followPath(u, dt) {
   if (!u.path || !u.path.length) return true;
-  const [nx, ny] = u.path[0];
+  const [nx, ny, door] = u.path[0];
   // Alguém construiu na frente? Cancela para recalcular.
-  if (isBlocked(nx, ny, u.team) && !(Math.floor(u.x) === nx && Math.floor(u.y) === ny)) { u.path = null; return true; }
+  if (!door && isBlocked(nx, ny, u.team) && !(Math.floor(u.x) === nx && Math.floor(u.y) === ny)) { u.path = null; return true; }
 
   let step = speedOf(u) * dt;
   while (step > 0 && u.path.length) {

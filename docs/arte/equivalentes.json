@@ -1,0 +1,12 @@
+{
+ "leia": "Impressões da MESMA imagem aprovada desenhada em outra máquina (arredondamento do processador). Não é aprovação nova: cada linha só vale enquanto a impressão aprovada em referencias.json for a indicada. Só entra depois de comparar os pixels.",
+ "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255.",
+ "pecas": {
+  "predio/dock/era2/t0/pesquisas": {
+   "720x720:955d0a5e:c607273f": "720x720:266a1bcb:f0800d34"
+  },
+  "predio/dock/era3/t0/pesquisas/alvenaria3": {
+   "720x720:b4e46476:a0228383": "720x720:967cccb7:ca9b6978"
+  }
+ }
+}

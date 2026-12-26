@@ -430,7 +430,7 @@ function wallInTheWay(u, goal) {
   if (!path) return null;
   for (const [x, y] of path) {
     const o = G.objectAt[tileIndex(x, y)];
-    if (o && o.kind === 'b' && (o.wall || o.gate) && o.team !== u.team && !o.dead) return o;
+    if (o && o.kind === 'b' && (o.wall || o.gate || o.type === 'farm') && o.team !== u.team && !o.dead) return o;
   }
   return null;
 }

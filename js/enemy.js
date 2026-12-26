@@ -37,6 +37,7 @@ import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js'
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
 import { isMonument } from './monumento.js';
+import { shuffle } from './pesca.js';
 import { hire, bandCount, bandLimit } from './mercenarios.js';
 import { updateIntel, aiKnows, aiSees, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
 import { tileVisible } from './fog.js';
@@ -286,7 +287,7 @@ function reserveCitadel(ctx) {
   for (let r = 5; r <= 20; r++) {
     const ring = [];
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
-    ring.sort(() => Math.random() - 0.5);
+    shuffle(ring);
     for (const [x, y] of ring) if (!placeProblem('citadel', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.citadelLot = [x, y]; return; }
   }
 }
@@ -298,7 +299,7 @@ function reserveMonument(ctx) {
   for (let r = 6; r <= 22; r++) {
     const ring = [];
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
-    ring.sort(() => Math.random() - 0.5);
+    shuffle(ring);
     for (const [x, y] of ring) if (!overlap6([x, y], AI.citadelLot) && !placeProblem('mon_abund', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.monLot = [x, y]; return; }
   }
 }
@@ -789,7 +790,9 @@ function mercenaries(ctx) {
   }
   if (tav.progress < 1) return;
   if (gold >= keep + MERC.price[age][5] && bandCount(ME) < bandLimit()) AI.mercRoom = 5;
-  for (const n of [10, 5]) if (gold >= keep + MERC.price[age][n]) { hire(tav, age, n); break; }
+  // o de 10 só é recusado por vaga: aí leva o de 5, que é o que ela reserva (mercRoom); na espera da Taverna, aguarda o de 10
+  const n = gold >= keep + MERC.price[age][10] && popCap(ME) - popUsed(ME) >= 10 ? 10 : 5;
+  if (gold >= keep + MERC.price[age][n]) hire(tav, age, n);
 }
 
 // Moinho: lugares onde uma Fazenda (2x2) encosta nele, também na diagonal; os alinhados primeiro (encaixam 8)
@@ -833,8 +836,16 @@ function findBuildSpot(type, center) {
   // lotes 6×6 guardados para a Cidadela e para o Monumento: os outros prédios não entram neles (no mapa 48 não sobra lugar depois)
   const lots = [type !== 'citadel' && AI.citadelLot, DEF[type].group !== 'monument' && AI.monLot].filter(Boolean);
   const inReserve = (x, y) => lots.some(rs => x < rs[0] + 6 && rs[0] < x + s && y < rs[1] + 6 && rs[1] < y + s);
-  const scout = G.units.find(u => u.team === ME && u.type === 'villager' && u.colony == null);   // de onde testar se o lote é alcançável a pé
-  const reach = scout && reachFrom(scout.x, scout.y, ME);
+  // de onde testar se o lote é alcançável a pé: um aldeão que chega à Base. Um só preso num canto fazia TODO lote parecer
+  // inalcançável, e a IA parava de construir de vez (nem Casa saía).
+  const home = baseOf(ME);
+  let reach = null;
+  for (const u of G.units) {
+    if (u.team !== ME || u.type !== 'villager' || u.colony != null) continue;
+    const from = reachFrom(u.x, u.y, ME);
+    reach ||= from;
+    if (!home || from(home)) { reach = from; break; }
+  }
   const cx = Math.floor(center.x - s / 2), cy = Math.floor(center.y - s / 2);
   // 1ª tentativa: com folga em volta; se a base lotou, aceita sem folga
   for (const roomy of [true, false]) for (let r = 2; r <= 18; r++) {
@@ -842,7 +853,7 @@ function findBuildSpot(type, center) {
     for (let y = cy - r; y <= cy + r; y++)
       for (let x = cx - r; x <= cx + r; x++)
         if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r) ring.push([x, y]);
-    ring.sort(() => Math.random() - 0.5);
+    shuffle(ring);
     // Lote inalcançável (fechado por prédios ou água) deixava a obra parada. A checagem mais cara (canPlace) fica por último.
     for (const [x, y] of ring) if (vacant(x, y, s) && !inReserve(x, y) && (!reach || reach({ x, y, size: s })) && (!roomy || hasBreathingRoom(x, y, s)) && canPlace(type, x, y, ME)) return [x, y];
   }
@@ -949,6 +960,7 @@ function trainUnits(ctx, underAttack) {
   const wanted = counterPick(d);
   for (const b of buildings) {
     if (b.progress < 1 || b.queue.length >= 1 || !['barracks', 'archery', 'stable'].includes(b.type)) continue;
+    if (!underAttack && AI.mercRoom && popCap(ME) - popUsed(ME) <= AI.mercRoom) break;   // o prédio anterior pode ter enchido a vaga
     const list = BUILDINGS[b.type].train;
     // Dois prédios treinando sempre dobrariam a fatia de atiradores: o Campo espera se já são mais de 45% do exército
     if (b.type === 'archery' && !wanted && army.length >= 6 && army.filter(u => RANGED.includes(u.type)).length > army.length * 0.45) continue;

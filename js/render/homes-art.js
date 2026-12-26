@@ -468,13 +468,23 @@ function tent({ b, team, dark, clock }) {
 // ================================================================ FAZENDA
 // Fica em cache por degraus de crescimento (`grow` 0 a 6); só algumas espigas e a
 // bandeirinha balançam, por cima. Muitas fazendas iguais dividem a mesma imagem.
-export function drawFarmArt(b, era, { grow, plow, rot, near4 }) {
-  const team = TEAM_COLORS[b.team], dark = TEAM_COLORS_DARK[b.team], done = b.progress >= 1, sway = [], J = (i, j) => near4[(j + 1) * 4 + i + 1] === '1', joined = near4.includes('1'), lines = edges(J, era < 4 ? 0.93 : 0.92), open = !J(0, 2) && !J(1, 2);
+export function drawFarmArt(b, era, { grow, plow, rot, near4, door }) {
+  const team = TEAM_COLORS[b.team], dark = TEAM_COLORS_DARK[b.team], done = b.progress >= 1, sway = [], J = (i, j) => near4[(j + 1) * 4 + i + 1] === '1', joined = near4.includes('1'), lines = edges(J, era < 4 ? 0.93 : 0.92);
   scene(b, () => {
     if (era < 4) soil(1.04, { c: '#6f4e30', k: 0.95, sq: 0.2, wob: 0.012, bits: 0 }); else pad(0.95, plow ? '#6a4629' : '#7b5534', 0.12);
     if (joined) path(J);
     pad(0.9, plow ? '#7a5230' : '#8a623c', 0.1);
-    fence(era, false, lines, joined);
+    fence(era, false, lines, joined, door);
+    // portão dos fundos (B ou L): o mourão do time fica atrás da plantação, então entra antes dela
+    const d0 = door[0], post = d0 && (DOOR[d0][0] === 'L' ? [-0.2, DOOR[d0][1] * 0.93] : [DOOR[d0][1] * 0.93, -0.2]);
+    const behind = !!d0 && DOOR[d0][1] < 0 && era < 4, marker = () => {
+      if (done && d0 && era === 3 && !b.icon) standard(...post, 34, { team, dark }, false, 8, 15);
+      else if (done && d0) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
+        if (era < 4) lathe(...post, [[0, 0.06], [11, 0.052]], LOGS, null, 1.5);
+        const p = era < 4 ? P(...post, 10) : doorAt(d0, 0.92, -GAP, 11); pennant(p, 11, 12, team, dark, era === 5, 0);
+      }
+    };
+    if (behind) marker();
     const N = 6, g = grow / 6;
     for (let r = 0; r < N; r++) {
       const y = -0.7 + r * 0.28, line = (d, h) => Array.from({ length: 9 }, (_, i) => { const x = lerp(-0.8, 0.8, i / 8); return P(x, y + d + Math.sin(i * 1.3 + r) * 0.008, h); });
@@ -484,12 +494,8 @@ export function drawFarmArt(b, era, { grow, plow, rot, near4 }) {
       if (rot && r % 2) for (let i = 0; i < 7; i++) cabbage(...P(-0.72 + i * 0.24, y, 1), 1.9 + g * 2, b.model === 1);
       else if (b.model === 1) carrots(y, g); else if (b.model === 2) tomatoes(y, g, r); else wheat(y, g, r, sway);
     }
-    fence(era, true, lines, joined);
-    if (done && open && era === 3 && !b.icon) standard(-0.2, 0.93, 34, { team, dark }, false, 8, 15);
-    else if (done && open) {   // time: bandeirinha no mourão da entrada (nada com forma de gente, que se confundiria com aldeão)
-      if (era < 4) lathe(-0.2, 0.93, [[0, 0.06], [11, 0.052]], LOGS, null, 1.5);
-      const p = era < 4 ? P(-0.2, 0.93, 10) : P(-GAP, 0.92, 11); pennant(p, 11, 12, team, dark, era === 5, 0);
-    }
+    fence(era, true, lines, joined, door);
+    if (!behind) marker();
   });
   if (sway.length && near) animated(breeze, sway, (b.x + b.y) * 0.7);
 }
@@ -561,8 +567,13 @@ function edges(J, C) {
   }
   return out;
 }
-// Abre o vão da entrada no lance da frente, se ele estiver inteiro livre
-const split = (lines, gap) => lines.flatMap(l => l[0] === 'L' && l[1] > 0 && l[2] < -0.5 && l[3] > 0.5 ? [[l[0], l[1], l[2], -gap], [l[0], l[1], gap, l[3]]] : [l]);
+// Portões (porta.js), um texto com os lados: F frente, B fundo, R e L os outros dois → [eixo do lance, sinal da linha]
+const DOOR = { F: ['L', 1], B: ['L', -1], R: ['R', 1], L: ['R', -1] };
+// Abre o vão dos portões nos lances daqueles lados, se o lance estiver inteiro livre
+const onDoor = (l, k) => l[0] === DOOR[k][0] && l[1] > 0 === DOOR[k][1] > 0;
+const split = (lines, gap, doors) => lines.flatMap(l => [...doors].some(k => onDoor(l, k)) && l[2] < -0.5 && l[3] > 0.5 ? [[l[0], l[1], l[2], -gap], [l[0], l[1], gap, l[3]]] : [l]);
+// Ponto da porteira no lote
+const doorAt = (door, d, a = 0, h = 0) => DOOR[door][0] === 'L' ? P(a, DOOR[door][1] * d, h) : P(DOOR[door][1] * d, a, h);
 // Trilha de terra batida nas beiradas encostadas em outra fazenda
 function path(J) {
   const c = '#a07a4e', q = (x0, y0, x1, y1) => { trace([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]); ctx.fillStyle = c; ctx.fill(); }, e = 1.02;
@@ -573,10 +584,11 @@ function path(J) {
     const t = k ? 1 : -1; if (J(k, o) && J(k ? 2 : -1, k === (o > 0 ? 1 : 0) ? k : o > 0 ? 1 : 0)) q(t * 0.85, s * 0.85, t * e, s * e);
   }
 }
+const DOOR_GAP = 0.22;   // meio vão do portão de estacas
 // Cerca: lados de trás antes da plantação, os da frente depois, com um vão de entrada
-function fence(era, isFront, lines, joined) {
-  if (era >= 4) { mureta(isFront, era === 5 ? HONEY : GRAY, era === 5, joined && lines); return; }
-  const sides = split(lines.filter(l => l[1] > 0 === isFront), 0.2);
+function fence(era, isFront, lines, joined, door) {
+  if (era >= 4) { mureta(isFront, era === 5 ? HONEY : GRAY, era === 5, (joined || door !== 'F') && lines, door); return; }
+  const sides = split(lines.filter(l => l[1] > 0 === isFront), DOOR_GAP, door);
   const at = (side, d, a, h) => side === 'L' ? P(a, d, h) : P(d, a, h);
   for (const [side, d, a0, a1] of sides) {
     const len = a1 - a0, n = Math.max(1, Math.round(len / (era === 3 ? 0.17 : 0.36))), Q = (t, h) => at(side, d, lerp(a0, a1, t), h);
@@ -592,12 +604,14 @@ function fence(era, isFront, lines, joined) {
       for (let i = 0; i <= n; i++) beam([Q(i / n, 0), Q(i / n, 7)], 1.8, tone('#c79a62', lit(side)));
     }
   }
+  // mourões altos nos dois lados de cada portão, para o vão aparecer
+  for (const k of door) if (DOOR[k][1] > 0 === isFront) for (const a of [-DOOR_GAP, DOOR_GAP]) lathe(...(DOOR[k][0] === 'L' ? [a, DOOR[k][1] * 0.93] : [DOOR[k][1] * 0.93, a]), [[0, 0.065], [13, 0.055]], LOGS, null, 1.5);
 }
 // Mureta de pedra (Eras IV e V): uma peça só que dá a volta na roça, com as quinas em curva.
 // `rim` = beirada arredondada, em sentido horário na tela; ângulo = para onde a parede olha.
 const GAP = 0.23;   // meio vão da entrada
 const rim = (A, r, sx, sy, a0, a1) => Array.from({ length: 7 }, (_, i) => { const a = lerp(a0, a1, i / 6) * Math.PI / 180; return [sx * (A - r) + Math.cos(a) * r, sy * (A - r) + Math.sin(a) * r]; });
-function mureta(isFront, c, rich, lines) {
+function mureta(isFront, c, rich, lines, door) {
   const h = 5.4, O = 0.985, I = 0.875, ro = 0.17, ri = 0.06, G = GAP;
   // parede em pé ao longo de um caminho, pedras seguindo a curva
   const wall = path => {
@@ -630,12 +644,12 @@ function mureta(isFront, c, rich, lines) {
     shape([...arc, Q(a1, -T, h), Q(a1, T, h)], tone(c, 1.2), () => pen(arc, 'rgba(40,24,20,.28)', 3), 1.3);
   };
   if (lines) {   // encostada em outra: pilar em cada ponta de lance
-    const segs = split(lines.filter(l => l[1] > 0 === isFront), GAP), pt = (l, a) => l[0] === 'L' ? [a, l[1]] : [l[1], a];
+    const segs = split(lines.filter(l => l[1] > 0 === isFront), GAP, door), pt = (l, a) => l[0] === 'L' ? [a, l[1]] : [l[1], a];
     // canto em V para quem olha (dividido com a vizinha): só a de trás desenha o pilar; repetir na outra cobriria o muro dela
     const at = (l, a) => l[1] > 0 && Math.abs(l[2] - a) < 1e-6, near = C - 1, far = C - 2;
     for (const l of segs) if (!at(l, far)) post(...pt(l, l[2]));
     for (const l of segs) arm(...l, at(l, near) || at(l, far));
-    for (const l of segs) post(...pt(l, l[3]), l[3] !== -GAP);
+    for (const l of segs) post(...pt(l, l[3]), !(l[3] === -GAP && onDoor(l, door[0])));   // só o pilar da bandeira fica sem bola
     return;
   }
   if (rich) {

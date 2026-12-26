@@ -83,3 +83,13 @@ Regras de jogo (treino, pesquisa, IA, save) são outra tarefa e não mudam por c
 2. Se o desenho muda de verdade, o antigo fica no Debug vitrine: função antiga chamada por `b.look`, linha em `ANTIGOS` com nome e versão, versão do atual em `DESENHO` (`js/showcase.js`). Ajuste de cor ou correção não conta **[G]**.
 3. Registrar em `aprovacoes.md` e, na trava, em `referencias.json` (`mudancasAprovadas`).
 4. Publicar só quando o Gabriel mandar **[G]**.
+
+## 6. O que uma aprovação cobre
+
+Vale daqui para frente. Não invalida os registros 001 a 016.
+
+1. A aprovação vale para o desenho efetivamente apresentado, na construção (ou criatura) e na era apresentadas **[G]**.
+2. Uma variação só herda se for pixel idêntica ao que foi visto, ou espelho horizontal que não prejudique orientação, composição nem elemento assimétrico **[G]**. O espelho das construções redesenha a luz: conferir antes de tratar como herdado.
+3. Cor do time, plantação, pesquisa, obra, dano, ícone e arranjo de grupo precisam de imagem própria quando mudam o desenho **[G]**.
+4. Etiqueta `aprovada` em `referencias.json` e "igual à referência" não provam aprovação sozinhas.
+5. A imagem aprovada é guardada com o registro. Provas antigas que estavam fora do Git: branch `arte/provas` (não integrar nem apagar).

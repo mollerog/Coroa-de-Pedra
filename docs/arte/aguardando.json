@@ -1,0 +1,58 @@
+{
+ "leia": "Peças diferentes da referência que o Gabriel AINDA NÃO AVALIOU. Não são aprovação: a trava deixa passar só esta aparência exata e avisa em toda execução. Avaliada a peça, ela sai daqui (aprovada: vai para mudancasAprovadas em referencias.json; recusada: o desenho é corrigido). Só entra aqui o que ele ainda vai olhar.",
+ "grupos": [
+  {
+   "desde": "2026-12-26",
+   "motivo": "Fazenda com os portões (v0.145.0), inclui peças da Era III que tinham a aprovação 012",
+   "pecas": {
+   }
+  },
+  {
+   "desde": "2026-12-26",
+   "motivo": "Apófis e Crocodilo de Sobek (v0.144.0), aprovados em conversa e sem registro",
+   "pecas": {
+    "egito/eg_apophis/t0/dir/anda": "640x640:45a35af7:e85cd22",
+    "egito/eg_apophis/t0/dir/golpe": "640x640:7937d23e:8ab4bb13",
+    "egito/eg_apophis/t0/dir/parado": "640x640:88cea5c6:c4e27d8f",
+    "egito/eg_apophis/t0/dir/pronto": "640x640:55004e3b:45e56ea8",
+    "egito/eg_apophis/t0/esq/anda": "640x640:fcace56b:7c45614c",
+    "egito/eg_apophis/t0/esq/golpe": "640x640:aa7c0332:100ac249",
+    "egito/eg_apophis/t0/esq/parado": "640x640:c81c58f6:c459bc2f",
+    "egito/eg_apophis/t0/esq/pronto": "640x640:dbc30460:c72d9547",
+    "egito/eg_apophis/t1/dir/anda": "640x640:45a35af7:e85cd22",
+    "egito/eg_apophis/t1/dir/golpe": "640x640:1fa9e1b0:6c4b4171",
+    "egito/eg_apophis/t1/dir/parado": "640x640:f915e26f:40d2c73a",
+    "egito/eg_apophis/t1/dir/pronto": "640x640:25cfd1c2:a1329b79",
+    "egito/eg_apophis/t1/esq/anda": "640x640:fcace56b:7c45614c",
+    "egito/eg_apophis/t1/esq/golpe": "640x640:90738ac0:7ba14475",
+    "egito/eg_apophis/t1/esq/parado": "640x640:be1142b4:3694db7d",
+    "egito/eg_apophis/t1/esq/pronto": "640x640:ef3146e2:6607944b",
+    "egito/eg_sobek/t0/dir/anda": "640x640:a796f41f:cde5301c",
+    "egito/eg_sobek/t0/dir/golpe": "640x640:967fc70f:c89bc93e",
+    "egito/eg_sobek/t0/dir/parado": "640x640:41ac8c0f:48d67042",
+    "egito/eg_sobek/t0/dir/pronto": "640x640:967fc70f:c89bc93e",
+    "egito/eg_sobek/t0/esq/anda": "640x640:6666a1b:3abb3cbc",
+    "egito/eg_sobek/t0/esq/golpe": "640x640:68dd0cc1:19e59798",
+    "egito/eg_sobek/t0/esq/parado": "640x640:af88a307:f68324e8",
+    "egito/eg_sobek/t0/esq/pronto": "640x640:68dd0cc1:19e59798",
+    "egito/eg_sobek/t1/dir/anda": "640x640:4bd22f8c:b9689cd1",
+    "egito/eg_sobek/t1/dir/golpe": "640x640:5b61182c:b41f35f3",
+    "egito/eg_sobek/t1/dir/parado": "640x640:12c5ac6c:3459dcf7",
+    "egito/eg_sobek/t1/dir/pronto": "640x640:5b61182c:b41f35f3",
+    "egito/eg_sobek/t1/esq/anda": "640x640:b8ccc1e1:3b2b4758",
+    "egito/eg_sobek/t1/esq/golpe": "640x640:1f1d7d33:25402354",
+    "egito/eg_sobek/t1/esq/parado": "640x640:430818e4:1b77553",
+    "egito/eg_sobek/t1/esq/pronto": "640x640:1f1d7d33:25402354",
+    "icone/eg_apophis": "10670:2fa2f6ba",
+    "icone/eg_sobek": "12018:60c61480"
+   }
+  },
+  {
+   "desde": "2026-12-26",
+   "motivo": "Construções egípcias da arena (v0.144.0), que a trava não cobria",
+   "pecas": {
+    "egito/colossus/2": "720x640:70e5d36c:4d0ffdf3"
+   }
+  }
+ ]
+}
