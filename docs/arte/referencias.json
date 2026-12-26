@@ -209,6 +209,27 @@
     "predio/chapel/era3/t0/dano2": "720x720:3aeea12:f5a7e045",
     "predio/chapel/era3/t0/pesquisas/alvenaria3": "720x720:23f8b32d:935c59be"
    }
+  },
+  {
+   "data": "2026-12-25",
+   "evidencia": "docs/arte/aprovacoes.md (009)",
+   "pecas": {
+    "predio/fold/era3/t0": "720x720:71dd81b0:573ae0ef",
+    "predio/fold/era3/t0/espelho": "720x720:f7ef1b85:5a78af72",
+    "predio/fold/era3/t1": "720x720:ee90a9e3:eb3fc66c",
+    "predio/fold/era3/t1/espelho": "720x720:62da91dc:f700d989",
+    "predio/fold/era3/t0/dano1": "720x720:70e57c71:f0c000c2",
+    "predio/fold/era3/t0/dano2": "720x720:efcd0bf0:237634f3",
+    "predio/fold/era3/t0/pesquisas/alvenaria3": "720x720:71dd81b0:573ae0ef",
+    "predio/corral/era3/t0": "720x720:8b7a08b6:856b4e81",
+    "predio/corral/era3/t0/espelho": "720x720:a9d9680a:92a8ff6d",
+    "predio/corral/era3/t1": "720x720:c1b64aea:89f6aee7",
+    "predio/corral/era3/t1/espelho": "720x720:ef55d378:7d4251af",
+    "predio/corral/era3/t0/dano1": "720x720:62b326be:f727e3db",
+    "predio/corral/era3/t0/dano2": "720x720:4c05f6a2:8678039b",
+    "predio/corral/era3/t0/pesquisas/alvenaria3": "720x720:8b7a08b6:856b4e81",
+    "predio/fold/era3/t0/guardados": "720x720:3d04dbec:52d11137"
+   }
   }
  ],
  "familias": [

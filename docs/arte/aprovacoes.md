@@ -80,3 +80,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:13 (BRT): "Todos dessa etapa estão aprovados."
 - Verificação: trava sem erros; 28 peças, só dessas quatro construções na Era III.
 - Desenho anterior: commit `df9aa5c` (Oficina de cerco: registro 002). Publicação: não autorizada.
+
+## 009 · Aprisco e Cercado · Era III
+- Alteração: estandarte em pedestal no lugar da bandeirinha (`pens-art.js`). Ícone do menu inalterado.
+- Imagens em `aprovacoes/009/`.
+- Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:15 (BRT): "esses dois aprovados também."
+- Verificação: trava sem erros; 15 peças, só Aprisco e Cercado na Era III.
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
