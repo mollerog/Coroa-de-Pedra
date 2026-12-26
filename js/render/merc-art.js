@@ -2,7 +2,7 @@
 import { G } from '../state.js';
 import { ctx, ellipse } from './draw.js';
 import { TAU, dot, fill, line, at, clipped } from './fauna-art.js';
-import { OUT, STEEL, STEEL_DK, EDGE, WOOD_LT, LEATHER, GOLD, TUNIC, near, tint, lerp, part, stick, stride, humanLeg, arm, blow, slash, HORSE, horseGait, horseLegs } from './units-art.js';
+import { OUT, STEEL, STEEL_DK, EDGE, WOOD_LT, LEATHER, GOLD, TUNIC, near, tint, lerp, part, stick, stride, humanLeg, arm, blow, slash, sobreOmbro, HORSE, horseGait, horseLegs } from './units-art.js';
 
 const TAN = '#dba67c', TAN_DK = '#b07a55', BLOND = '#d9a441', BLOND_HI = '#f3cd77', BLOND_LO = '#a8752a', FUR = '#8b8078', FUR_HI = '#b9afa4', FUR_LO = '#5d544e';
 // Machadeiro: elmo de óculos, barba loira em trança, pele de lobo, escudo nas costas e um machado em cada mão
@@ -24,7 +24,7 @@ function axeman(u, C) {
     line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', OUT, 2.7); line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', LEATHER, 1.8); dot(1.6, -0.7, 1.25, OUT); dot(1.6, -0.7, 0.95, GOLD);
     // pele de lobo nos ombros, em pontas
     part('M-5.6-5.6C-5.8-8.8-3-10.6.4-10.6C3.6-10.5 5.6-8.8 5.8-6L4.6-6.4L4.2-4.6L2.8-5.8L1.8-3.8L.4-5.2L-.8-3.4L-2-5.2L-3.2-3.8L-4-5.6Z', FUR, () => { ellipse(-2, -9.4, 3.4, 1.3, FUR_HI); ellipse(5.2, -7, 1.5, 3, FUR_LO); if (near) line('M-3.8-8L-4.2-6.4M-2-8.4L-2-6.8M0-8L0-6.2M2-8.2L2.2-6.4M3.8-7.6L4.2-6.2', FUR_LO, 0.55); });
-    at(0.9, -13.2, v * -0.05, () => {
+    const cabeca = () => at(0.9, -13.2, v * -0.05, () => {
       part('M-2.7-.8C-2.6-3-.8-3.9.8-3.8C2.5-3.6 3.3-2.2 3.2-.8L4 .5C4 .9 3.6 1.1 3.2 1.1C3.2 2.5 2.2 3.4 1 3.3C-1.2 3.2-2.8 1.5-2.7-.8Z', TAN);
       part('M-3-1.4C-4.2.4-4.4 2.6-3.8 4.6C-2.8 4.2-2 3-1.6 1.2L-1.4-1.2Z', BLOND, null, 0.8);
       dot(2.1, -0.2, 0.5, '#1d110a');
@@ -36,12 +36,14 @@ function axeman(u, C) {
       line('M.5-7.4L.9-1.7', OUT, 1.7); line('M.5-7.4L.9-1.7', '#b98f45', 1); line('M-3.4-1.6L3.9-1.8', OUT, 2.2); line('M-3.4-1.6L3.9-1.8', '#b98f45', 1.3);
       if (near) { line('M.7-1.2C.4 .7 1.4 1.2 2.3 1.1C3.4 1 3.9 .1 3.7-1.3', OUT, 1.5); line('M.7-1.2C.4 .7 1.4 1.2 2.3 1.1C3.4 1 3.9 .1 3.7-1.3', '#b98f45', 0.8); }   // aro em volta do olho
     });
+    cabeca();
     // mão de perto: o golpe
     const hx = v > 0 ? lerp(-3.4, 4.8, v) : lerp(-5.4 - g.sw * 1.2, -4.2, -v), hy = v > 0 ? lerp(-13, -6.4, v) : lerp(-1.6, -12.6, -v), ang = v > 0 ? lerp(-0.5, 1.7, v) : lerp(-0.62, -0.95, -v);
     if (v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 16, -1.75, 0.2));
     arm(-2.8, -7.4, hx, hy, 1, TAN, LEATHER, 1.65);
     if (near) { ellipse(-3.4, -5.8, 0.9, 0.6, '#efc39c'); }
     part('M-5.7-5.8C-5.8-8.6-4.2-10.2-2-9.9C-.6-9.6 0-8.4-.2-6.8L-1.2-5.6L-2.2-6.6L-3.2-5L-4.2-6.4Z', FUR, () => ellipse(-3.2, -9, 1.6, 0.8, FUR_HI), 0.85);
+    sobreOmbro(-2.8, -7.4, cabeca);   // elmo, barba e trança caem sobre o ombro
     // a arma vai na frente do braço e do ombro, com a mão por cima do cabo; parado, a lâmina aponta para fora
     at(hx, hy, ang, () => { if (!v) ctx.scale(-1, 1); hatchet(); });
     dot(hx, hy, 1.7, OUT); dot(hx, hy, 1.25, LEATHER);

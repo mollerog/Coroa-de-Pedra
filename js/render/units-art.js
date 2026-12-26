@@ -63,7 +63,8 @@ const u0 = v => Math.max(-1, Math.min(1, v / 4));
 // braço: ombro → cotovelo → mão. bend 1 = cotovelo para trás e para baixo
 // JUNTO: tropas cujo braço nasce do tronco (sem contorno na raiz do ombro). Entram por lote, só depois de aprovadas;
 // quando todas entrarem, a lista sai e vale para todo braço.
-const JUNTO = new Set(['villager', 'soldier', 'swordsman', 'champion', 'warden', 'templar', 'archer', 'skirmisher', 'crossbow', 'arquebus']);
+const JUNTO = new Set(['villager', 'soldier', 'swordsman', 'champion', 'warden', 'templar', 'archer', 'skirmisher', 'crossbow', 'arquebus',
+  'healer','priest','axeman','slinger','paveser','greatsword','ambusher','cleaver','raider','sneak']);
 let junto = false, RAIZ_TRONCO;
 export const setJunto = type => { junto = JUNTO.has(type); if (junto) RAIZ_TRONCO ||= new Path2D(TORSO); };
 export function arm(sx, sy, hx, hy, bend, sleeve, glove, w = 1.45) {
@@ -83,9 +84,9 @@ export function arm(sx, sy, hx, hy, bend, sleeve, glove, w = 1.45) {
 }
 
 // mão por cima do cabo: nas tropas do conserto a arma é desenhada DEPOIS do braço, nunca por trás dele
-const grip = (x, y, glove) => { dot(x, y, 1.5, OUT); dot(x, y, 1.15, glove); };
+export const grip = (x, y, glove) => { dot(x, y, 1.5, OUT); dot(x, y, 1.15, glove); };
 // o que cai sobre o ombro (capuz, cota, cabelo, lenço) passa por cima do braço: redesenha a cabeça só na área do ombro
-function sobreOmbro(sx, sy, cabeca) { ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, 3.4, 0, TAU); ctx.clip(); cabeca(); ctx.restore(); }
+export function sobreOmbro(sx, sy, cabeca) { ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, 3.4, 0, TAU); ctx.clip(); cabeca(); ctx.restore(); }
 export function face(beard) {
   part(FACE, SKIN, near && (() => { ellipse(-1.6, 1.4, 1.9, 2.6, 'rgba(150,88,52,.35)'); if (beard) fill('M-1.6 .8C0 1.4 1.8 1.6 3.4 1.2L3.4 4L-1.6 4Z', beard); }));
   dot(2, -0.5, 0.55, '#22140c');
@@ -462,18 +463,22 @@ function drawAmbusher(u, color, era) {
     arm(3.2, -7.8, bx, by, aim ? 0.6 : 1, tint('#7a6a45', 0.8), SKIN);
     torso('tunic', u.team, color, era);
     if (near) line('M-3.4-8.4L3.6-2', OUT, 1.6); line('M-3.4-8.4L3.6-2', LEATHER, 1);
-    for (const [x, y, r, k] of [[-3.4, -8.8, 1.1, 0], [-1.4, -9.6, 0.5, 1], [3.4, -8.8, -1, 2]]) leafAt(x, y, r, k);   // folhas nos ombros
-    at(0.9, -13, 0, () => {
+    const folhas = () => { for (const [x, y, r, k] of [[-3.4, -8.8, 1.1, 0], [-1.4, -9.6, 0.5, 1], [3.4, -8.8, -1, 2]]) leafAt(x, y, r, k); };   // folhas nos ombros
+    folhas();
+    const cabeca = () => at(0.9, -13, 0, () => {
       face();
       part('M-2.4 1.2C-.4.4 2 .4 3.6 1L3.2 3.6C1.6 4.6-.4 4.6-1.6 3.6Z', '#3f4f28', null, 0.8);   // pano no rosto
       part('M3.6-2.2C3.2-4.8 1-6.2-1.2-5.6C-3.8-4.8-5.6-2.8-8.2-2.6C-6-1.4-5 .4-4.6 2.2C-3.8 3.6-2.8 4-1.8 3.6C-1.6 1.2-1 -1 .6-1.9C1.6-2.4 2.6-2.4 3.6-2.2Z', '#55702f', () => { ellipse(-1, -4.6, 3, 1.2, '#7d9b48'); });
       leafAt(-4.4, -2.6, 1.9, 1); leafAt(-2.6, -4.6, 2.5, 0);
     });
-    at(bx, by, aim ? 0 : 0.32, () => bow(8.4, pull, aim ? [nx - bx, 0] : [-1.6, 0]));
-    dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
-    if (pull > 0.1) { stick(nx, by, nx + 10, by, 0.5, '#d8c08a'); at(nx, by, 0, () => part('M10-1.2L13 0L10 1.2Z', STEEL, null, 0.7)); }
+    cabeca();
     if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.2 : by, 1, '#7a6a45', SKIN);
     else arm(-2.6, -7.6, -3.8 - g.sw * 1.8, 0.4, 1, '#7a6a45', SKIN);
+    sobreOmbro(-2.6, -7.6, () => { folhas(); cabeca(); });
+    if (shot) grip(-1.6, -9.2, SKIN);
+    at(bx, by, aim ? 0 : 0.32, () => bow(8.4, pull, aim ? [nx - bx, 0] : [-1.6, 0]));
+    dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
+    if (pull > 0.1) { stick(nx, by, nx + 10, by, 0.5, '#d8c08a'); at(nx, by, 0, () => part('M10-1.2L13 0L10 1.2Z', STEEL, null, 0.7)); grip(nx - 0.4, by, SKIN); }
   });
 }
 
@@ -498,15 +503,18 @@ function drawCleaver(u, color, era) {
     arm(3.4, -7.8, hx, hy, 1, tint(sleeve, 0.75), SKIN);
     torso('tunic', u.team, color, era);
     if (era >= 3) line('M-3.4-8.4L3.6-2', LEATHER, 1.4);
-    part('M-4-8C-3-10.6.8-11 3.8-9.8C3.4-8.6 2-8 .4-8.4C-1-7.4-2.8-7-4-8Z', '#a5a19b');   // gola de pele
-    at(0.9, -13, b.v * -0.06, () => {
+    const gola = () => part('M-4-8C-3-10.6.8-11 3.8-9.8C3.4-8.6 2-8 .4-8.4C-1-7.4-2.8-7-4-8Z', '#a5a19b');   // gola de pele
+    gola();
+    const cabeca = () => at(0.9, -13, b.v * -0.06, () => {
       face();
       part('M-.6.8C1 0 2.8.2 4 .8C4.4 3.2 3.4 6 1.8 7.4C1 6-.2 6.2-.8 4.8C-1.6 3.4-1.4 1.8-.6.8Z', '#b4552a', () => line('M1.6 1.6L1.8 6', '#d8794a', 0.7), 0.8);   // barba
       if (era >= 4) HATS.nasal(color, era >= 5);
       else part('M-3.8-1.6C-3.8-5.6-1.4-7 .8-6.8C3.2-6.6 4.4-4.6 4.2-2.2C1.6-3.4-1.2-3.2-3.8-1.6Z', '#6d4a30', () => line('M.4-6.6L.2-2.8', '#3f2a1a', 0.8));
     });
+    cabeca();
     if (b.v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 23, -1.75, 0.4));
     arm(-2.6, -7.6, fx, fy, 1, sleeve, SKIN);
+    sobreOmbro(-2.6, -7.6, () => { gola(); cabeca(); });
     at(hx, hy, ang, () => { ctx.scale(1.05, 1.05); axe(); });
     for (const [x, y] of [[hx, hy], [fx, fy]]) { dot(x, y, 1.7, OUT); dot(x, y, 1.2, SKIN); }
   });
@@ -862,6 +870,7 @@ function drawCleric(u, color) {
       part('M-3.8-8.4C-2.6-9.8-1-9.8-.4-9.4C-1-4-1.8 3-2.8 10C-5 10-6.8 9.6-7.6 9C-6.8 4-5.2-1-4.4-4.6C-4.4-6-4.4-7.4-3.8-8.4Z', '#6b3a8c', () => { ellipse(-4.4, -6, 1.6, 4, '#8d58b0'); line('M-.6-9.4C-1.2-4-2 3-3 10', GOLD, 1.3); line('M-8 8.4L-2.6 9.2', GOLD, 1.2); });
       part('M2.4-9.6C3.8-9.2 4.6-8.2 4.7-7C5-3 6 3 7.2 8.8C6.4 9.4 5.2 9.7 4.2 9.8C3.6 3 3-3 2.4-9.6Z', '#4d2768', () => line('M2.4-9.6C3 -3 3.6 3 4.2 10', GOLD, 1.2));
     } else { line('M-4.2-.8C-1.6 0 2-.1 4.9-1', OUT, 1.9); line('M-4.2-.8C-1.6 0 2-.1 4.9-1', '#e6d8b0', 1.1); line('M2.4-.4L2.8 4.6', '#e6d8b0', 1); }   // corda
+    arm(-2.6, -7.4, hx, hy, 1, cloth, SKIN, 1.7);
     part('M-5.2-5C-5-8.4-3-10.2.4-10.3C3.6-10.2 5.2-8.4 5.6-5.2C3.6-3.8 1.8-3.4.4-3C-1.4-3.4-3.6-3.8-5.2-5Z', color, () => { ellipse(-1.6, -8.8, 3, 1.6, hiOf(color)); ellipse(5, -5.6, 1.6, 4, tint(color, 0.7)); if (priest) line('M-5.4-5.2C-3.6-4-1.4-3.6.4-3.2C1.8-3.6 3.6-4 5.8-5.4', GOLD, 1); });   // murça ou capa curta do time
     at(0.9, -13.2, 0, () => HATS[priest ? 'mitre' : 'monk']());
     at(hx, hy, 0.02, () => {
@@ -869,7 +878,7 @@ function drawCleric(u, color) {
       if (priest) { dot(0.8, -23.4, 4 + glow * 2.4, `rgba(${rgb},${0.16 + glow * 0.2})`); const c = 'M0-19.6C-1.6-23-.8-27 2.2-27C5-26.8 5.4-23 2.8-22.6C1.4-22.6 1.2-24 2-24.6'; line(c, OUT, 2.8); line(c, GOLD, 1.7); }
       else { dot(0, -23.6, 5 + glow * 2.2, `rgba(${rgb},${0.18 + glow * 0.2})`); const c = 'M0-30.2L0-17M-6.4-23.6L6.4-23.6M-4.6-28.2L4.6-19M4.6-28.2L-4.6-19'; line(c, OUT, 2.3); line(c, '#5fd97a', 1.3); dot(0, -23.6, 3.9, OUT); dot(0, -23.6, 3.4, '#5fd97a'); dot(-0.4, -24, 1.8, '#dcffe2'); }
     });
-    arm(-2.6, -7.4, hx, hy, 1, cloth, SKIN, 1.7);
+    grip(hx, hy, SKIN);
   });
 }
 
@@ -882,10 +891,11 @@ function carryRelic(u, color) {
     arm(3.4, -7.4, 11, -1.8, 1, tint(cloth, 0.8), SKIN, 1.7);
     part(ROBE, cloth, () => { ellipse(5.4, 1, 2.2, 11, tint(cloth, 0.7)); line('M-2 0L-3 9M.6 0L.8 10M3 0L4.2 9', tint(cloth, 0.76), 0.7); line('M-7 8.2C-3 9.8 3 9.6 7 8', GOLD, 1.1); });
     line('M-4.2-.8C-1.6 0 2-.1 4.9-1', OUT, 1.9); line('M-4.2-.8C-1.6 0 2-.1 4.9-1', '#e6d8b0', 1.1);
+    arm(-2.4, -7.2, 7.8, -1, 1, cloth, SKIN, 1.7);
     part('M-5.2-5C-5-8.4-3-10.2.4-10.3C3.6-10.2 5.2-8.4 5.6-5.2C3.6-3.8 1.8-3.4.4-3C-1.4-3.4-3.6-3.8-5.2-5Z', color, () => { ellipse(-1.6, -8.8, 3, 1.6, hiOf(color)); ellipse(5, -5.6, 1.6, 4, tint(color, 0.7)); });
     at(0.9, -13.2, 0, HATS.monk);
     at(10.4, -2.4, 0, () => { ctx.scale(0.88, 0.88); part('M-5.6-1.4C-3-2.4 3-2.4 5.6-1.4C6.2 0 6 1.2 5.2 1.8C2.6 2.4-2.6 2.4-5.2 1.8C-6 1.2-6.2 0-5.6-1.4Z', color, () => { ellipse(-1.4, -1.2, 3.4, 0.7, hiOf(color)); line('M-5.4 1.2C-2.4 1.9 2.4 1.9 5.4 1.2', GOLD, 0.8); }); at(0, -1, 0, () => { ctx.scale(0.84, 0.84); drawRelic(u.relic); }); });
-    arm(-2.4, -7.2, 7.8, -1, 1, cloth, SKIN, 1.7);
+    grip(7.8, -1, SKIN);
   });
 }
 
