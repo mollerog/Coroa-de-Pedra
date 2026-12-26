@@ -16,7 +16,7 @@ const WARMUP = 10, LENGTH = 120;   // segundos: aquecimento (fora da conta) e me
 let el = null, run = null, live = [], liveT = 0;
 
 const blank = () => ({ t: 0, frame: [], logic: [], draw: [], ui: [], base: null, gaps: 0 });
-const counters = () => ({ builds: cacheStats.builds, direct: cacheStats.direct, clears: egyptCacheStats().clears });
+const counters = () => ({ builds: cacheStats.builds, direct: cacheStats.direct, drops: egyptCacheStats().drops });
 
 // liga/desliga o quadro de números no canto da tela
 export function showMeter(on) {
@@ -46,7 +46,7 @@ function caches() {
   return [
     `cache construções/unidades: ${cacheStats.entries || 0} img · ${mb(cacheStats.px || 0)} MB`,
     `cache chão: ${groundStats.chunks || 0} blocos · ${mb(groundStats.px || 0)} MB`,
-    `cache egípcio: ${eg.frames} quadros · ${mb(eg.px)} MB (limpa em 900)`,
+    `cache egípcio: ${eg.frames} quadros · ${mb(eg.px)} MB (teto 76 MB)`,
     `cache auras: ${eg.auras} quadros · ${mb(eg.auraPx)} MB`,
   ];
 }
@@ -57,7 +57,7 @@ const heap = () => performance.memory ? `memória JS: ${(performance.memory.used
 function stats() {
   const f = run.frame, secs = sum(f) / 1000;
   return { fps: f.length / secs, p50: pct(f, 0.5), p95: pct(f, 0.95), logic: avg(run.logic), draw: avg(run.draw),
-    stalls: f.filter(v => v > 100).length * 60 / secs, clears: (egyptCacheStats().clears - run.base.clears) * 60 / secs };
+    stalls: f.filter(v => v > 100).length * 60 / secs, drops: (egyptCacheStats().drops - run.base.drops) * 60 / secs };
 }
 export const screenInfo = () => `tela ${Math.round(view.w)}×${Math.round(view.h)} · densidade ${view.dpr} · zoom ${cam.zoom.toFixed(2)}`;
 
@@ -81,7 +81,7 @@ function report() {
     '',
     ...caches(),
     `imagens montadas: ${n1((now.builds - b.builds) / secs)}/s · desenhadas sem cache: ${n1((now.direct - b.direct) / secs)}/s`,
-    `limpezas do cache egípcio: ${now.clears - b.clears}`,
+    `quadros egípcios descartados do cache: ${now.drops - b.drops}`,
     heap(),
     ...(run.gaps ? [`atenção: ${run.gaps} pausa(s) longa(s) ignorada(s); não saia do app durante o teste`] : []),
   ].join('\n');

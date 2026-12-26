@@ -4,7 +4,7 @@
 // Regras: arquivos do jogo saem do cache da versão (código sempre da mesma versão); version.json e sw.js nunca
 // passam por aqui (o aviso de atualização precisa da rede); o worker novo espera (não troca no meio da partida)
 // até o jogador tocar em "Atualizar" (mensagem SKIP_WAITING) ou fechar o jogo.
-const VERSAO = '0.154.0';
+const VERSAO = '0.155.0';
 const CACHE = 'cp-v' + VERSAO;
 const FONTES = 'cp-fontes';
 const ARQUIVOS = [
@@ -94,6 +94,7 @@ const ARQUIVOS = [
   'js/egito.js',
   'js/estresse.js',
   'js/medidor.js',
+  'js/diario.js',
   'js/poderes.js',
   'js/render/egypt-art.js', 'js/render/egypt-gods.js', 'js/render/egypt-troops-a.js', 'js/render/egypt-troops-b.js', 'js/render/egypt-buildings.js',
   'js/state.js',

@@ -35,6 +35,7 @@ import { montarVitrine, tickVitrine } from './showcase.js';
 import { montarArena, tickArena } from './egito.js';
 import { montarEstresse, tickBench, leaveBench } from './estresse.js';
 import { meter, showMeter, sample } from './medidor.js';
+import { newProbe, logFrame } from './diario.js';
 import { updateStats } from './stats.js';
 import { initHints, tickHints, resetHints } from './dicas.js';
 import { initTooltips } from './tooltip.js';
@@ -44,10 +45,10 @@ import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutori
 // isolados; no Livre, também se um lado sair bem melhor: por isso tenta mais). Com um código digitado, usa o tamanho, o terreno e a semente
 // dele; o Debug IAs sorteia sempre no terreno Justo. Devolve um aviso se a
 // semente digitada não serviu.
-function newMap(level, spect) {
-  const want = app.mapCode ? parseMapCode(app.mapCode, MAP_SIZES[prefs.mapSize].n, spect || prefs.terrain, prefs.mapType) : null;
+function newMap(level, spect, sizeName = prefs.mapSize) {
+  const want = app.mapCode ? parseMapCode(app.mapCode, MAP_SIZES[sizeName].n, spect || prefs.terrain, prefs.mapType) : null;
   app.mapCode = '';
-  setMapSize(want ? want.size : MAP_SIZES[prefs.mapSize].n);
+  setMapSize(want ? want.size : MAP_SIZES[sizeName].n);
   const fair = want ? want.fair : spect || prefs.terrain, first = want ? want.seed : Math.random() * 1e6 | 0;
   let type = want ? want.type : prefs.mapType;
   const drawn = type === SEA_PICK;   // "Mar": sorteia a forma
@@ -75,7 +76,11 @@ function startGame(level) {
   // Tutorial: mapa fixo, sem IA, sem save (o save de antes fica intacto)
   const tut = level === 'tutorial';
   if (tut) { app.mapCode = TUTORIAL_MAP; level = 'easy'; }
-  const note = newMap(spect ? spect.sides[1].level : level, !!spect);
+  // Debug teste médio: partida Normal de verdade no mapa médio, com o diário de desempenho
+  const probe = level === 'medio';
+  if (probe) { app.mapCode = ''; level = 'normal'; }
+  const note = newMap(spect ? spect.sides[1].level : level, !!spect, probe ? 'medium' : prefs.mapSize);
+  if (probe) G.probe = newProbe();
   if (level === 'master') G.ai.cheats = { ...prefs.cheats };   // Debug mestre: trapaças desta partida (vão no save)
   if (spect) {
     G.spectate = true;
@@ -166,7 +171,7 @@ let lastTime = performance.now(), uiTimer = 0, minimapTimer = 0, saveTimer = 20;
 function loop(now) {
   const gap = now - lastTime;
   let logic = 0, ui = 0, running = false;
-  const clock = () => meter.on ? performance.now() : 0;
+  const clock = () => meter.on || G?.probe ? performance.now() : 0;
   const dt = Math.min(0.05, (now - lastTime) / 1000);   // limita para não "pular" se a aba travar
   lastTime = now;
   if (G && G.title) updateTitle(dt);   // tela de início: só a cena de fundo
@@ -191,7 +196,11 @@ function loop(now) {
   tickTutorialUI();
   const t2 = clock();
   render();
-  if (running) sample(gap, logic, clock() - t2, ui);
+  if (running) {
+    const draw = clock() - t2;
+    sample(gap, logic, draw, ui);
+    if (G.probe && !G.over) logFrame(gap, logic, draw, ui);
+  }
   requestAnimationFrame(loop);
 }
 

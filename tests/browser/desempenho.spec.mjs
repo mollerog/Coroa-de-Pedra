@@ -25,7 +25,7 @@ test('Debug desempenho: enche os dois lados com todas as egípcias, repõe os mo
   expect(await jogo.evaluate(() => !!window.game.G.egypt)).toBe(false);
 });
 
-test('Debug desempenho: o teste completo passa pelos 7 trechos, mostra a tabela e devolve tudo ao normal', async ({ jogo }) => {
+test('Debug desempenho: o teste completo passa pelos 8 trechos, mostra a tabela e devolve tudo ao normal', async ({ jogo }) => {
   await jogo.evaluate(async () => {
     const e = await import('/js/estresse.js');
     e.bench.size = 48; e.sequence.warmup = 0.3; e.sequence.length = 0.7;
@@ -34,9 +34,46 @@ test('Debug desempenho: o teste completo passa pelos 7 trechos, mostra a tabela 
   await jogo.click('#benchFull');
   await expect(jogo.locator('#medidor')).toContainText('TUDO LIGADO, DE NOVO', { timeout: 60000 });
   await expect(jogo.locator('#medidor')).toContainText('CACHE EGÍPCIO SEM LIMITE');
+  await expect(jogo.locator('#medidor')).toContainText('SÓ O MAPA, SEM TROPAS');
   const r = await jogo.evaluate(async () => {
     const { egyptPerf } = await import('/js/render/egypt-art.js'), { style } = await import('/js/render/draw.js'), { view } = await import('/js/state.js');
     return { aura: egyptPerf.aura, limit: egyptPerf.limit, sombras: style.shadows, dpr: view.dpr === Math.min(2, devicePixelRatio), pausado: window.game.app.paused };
   });
-  expect(r).toEqual({ aura: true, limit: 900, sombras: true, dpr: true, pausado: true });
+  expect(r).toEqual({ aura: true, limit: 20e6, sombras: true, dpr: true, pausado: true });
+});
+
+test('Debug teste médio: partida Normal no mapa médio, anota o desempenho, salva e gera o relatório', async ({ jogo }) => {
+  await jogo.evaluate(async () => {
+    (await import('/js/diario.js')).probeTimes.block = 0.5;
+    localStorage.setItem('cp_map', 'small');
+    window.game.startGame('medio');
+  });
+  await jogo.waitForFunction(() => window.game.G.probe.blocks.length >= 3);
+  await jogo.click('#btnMenu');
+  await jogo.click('#probeCopy');
+  const texto = await jogo.locator('#probeText').inputValue();
+  expect(texto).toContain('teste médio');
+  expect(texto).toContain('IA Normal · mapa 96×96');
+  expect(texto).toContain('em andamento');
+  const r = await jogo.evaluate(() => {
+    const salvou = window.game.saveGame();
+    window.game.startGame('continue');
+    return { salvou, nivel: window.game.G.ai.level, linhas: window.game.G.probe.blocks.length >= 3, tamanho: localStorage.getItem('cp_map') };
+  });
+  expect(r).toEqual({ salvou: true, nivel: 'normal', linhas: true, tamanho: 'small' });
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  expect(await jogo.evaluate(() => !!window.game.G.probe)).toBe(false);
+});
+
+test('Cache egípcio: passou do teto, sai só o quadro mais antigo', async ({ jogo }) => {
+  await jogo.evaluate(async () => {
+    (await import('/js/render/egypt-art.js')).egyptPerf.limit = 3e5;
+    (await import('/js/estresse.js')).bench.size = 48;
+    window.game.startGame('desempenho');
+  });
+  await jogo.waitForTimeout(1500);
+  const r = await jogo.evaluate(async () => (await import('/js/render/egypt-art.js')).egyptCacheStats());
+  expect(r.drops).toBeGreaterThan(0);
+  expect(r.frames).toBeGreaterThan(0);
+  expect(r.px).toBeLessThan(6e5);
 });

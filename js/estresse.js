@@ -27,6 +27,7 @@ const MEDIEVAL = ['soldier', 'archer', 'cavalry', 'swordsman', 'crossbow', 'lanc
 
 // quem entra em cada lado: uma de cada egípcia, o resto alternando egípcias comuns e medievais
 function roster(n) {
+  if (opt.noUnits) return [];
   if (opt.noEgypt) return Array.from({ length: n }, (_, i) => MEDIEVAL[i % MEDIEVAL.length]);
   const list = egyptUnits().slice(0, n), extra = [...COMMONS, ...NOVAS];
   for (let i = 0; list.length < n; i++) list.push(i % 2 ? extra[(i >> 1) % extra.length] : MEDIEVAL[(i >> 1) % MEDIEVAL.length]);
@@ -53,6 +54,7 @@ const STEPS = [
   ['sem sombras', { noShadows: true }],
   ['nitidez menor (densidade 1)', { dpr: 1 }],
   ['cache egípcio sem limite', { noLimit: true }],
+  ['só o mapa, sem tropas', { noUnits: true }],
   ['tudo ligado, de novo', {}],
 ];
 let opt = {}, seq = null;
@@ -60,7 +62,7 @@ let opt = {}, seq = null;
 function apply(o) {
   opt = o;
   egyptPerf.aura = !o.noAura;
-  egyptPerf.limit = o.noLimit ? Infinity : 900;
+  egyptPerf.limit = o.noLimit ? Infinity : 20e6;
   style.shadows = !o.noShadows;
   view.fixDpr = o.dpr || 0;
   view.dpr = o.dpr || Math.min(2, devicePixelRatio || 1);
@@ -76,7 +78,7 @@ const table = rows => [
     '',
     name.toUpperCase(),
     `${s.fps.toFixed(1)} q/s · típico ${Math.round(s.p50)} ms · 95% ${Math.round(s.p95)} ms`,
-    `lógica ${s.logic.toFixed(1)} · desenho ${s.draw.toFixed(1)} ms · por minuto: ${Math.round(s.stalls)} travadas, ${Math.round(s.clears)} limpezas`,
+    `lógica ${s.logic.toFixed(1)} · desenho ${s.draw.toFixed(1)} ms · por minuto: ${Math.round(s.stalls)} travadas, ${Math.round(s.drops)} descartes`,
   ]),
 ].join('\n');
 

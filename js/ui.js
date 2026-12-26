@@ -4,6 +4,7 @@
 // =====================================================================
 import { bench, startSequence } from './estresse.js';
 import { meter, showMeter } from './medidor.js';
+import { probeReport } from './diario.js';
 import { arena, GODS, SUBS, COMMONS, NOVAS, baseUnits, egyptUnits } from './egito.js';
 import { lookOfVillage, villageName, troopOf, troopsOf, allyProblem, ally, trainInVillage, trainProblem, cancelTrain } from './aldeias.js';
 import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT } from './config.js';
@@ -1517,6 +1518,7 @@ function showOverlay(html) {
   if (startSpect) startSpect.onclick = () => { if (!codeOk()) return; app.paused = false; onStart('spectate'); };
   const startMaster = $('overlayContent').querySelector('#startMaster');
   if (startMaster) startMaster.onclick = () => { if (!codeOk()) return; app.paused = false; onStart('master'); };
+  wireProbe($('overlayContent'));
   setupMapControls();
   setupHintsOptions($('overlayContent'), sfx);
   const full = $('overlayContent').querySelector('#optFull');
@@ -1568,12 +1570,12 @@ function showOverlay(html) {
       restart.innerHTML = 'Toque de novo para recomeçar <small>(a partida atual será perdida)</small>';
       return;
     }
-    prefs.mapSize = sizeKey(MAP_SIZE);
+    if (!G.probe) prefs.mapSize = sizeKey(MAP_SIZE);   // o teste médio não troca o tamanho que você escolhe
     if (G.map && G.map.type) prefs.mapType = G.map.type;
     if (G.spectate) { lastLevel = 'spectate'; app.paused = false; onStart('spectate'); return; }   // mesmas escolhas (ficam em prefs.spect)
     prefs.fog = !!(G.fog && G.fog.on);
     if (G.ai.level === 'master') prefs.cheats = G.ai.cheats || {};   // recomeça com as mesmas trapaças
-    lastLevel = G.ai.level; app.paused = false; onStart(lastLevel);
+    lastLevel = G.probe ? 'medio' : G.ai.level; app.paused = false; onStart(lastLevel);
   };
   const resume = $('overlayContent').querySelector('#resume');
   if (resume) resume.onclick = resumeGame;
@@ -1707,18 +1709,30 @@ function benchBar() {
   const el = document.createElement('div');
   el.id = 'benchBar';
   el.innerHTML = `<label>Unidades <select id="benchSize"><option value="48">140 (mapa pequeno)</option><option value="96">240 (mapa médio)</option><option value="192">400 (mapa grande)</option></select></label>
-    <button id="benchRestart">Recomeçar o teste</button><button id="benchFull">Teste completo (5 min)</button>`;
+    <button id="benchRestart">Recomeçar o teste</button><button id="benchFull">Teste completo (6 min)</button>`;
   $('app').appendChild(el);
   $('benchSize').value = bench.size;
   $('benchSize').onchange = $('benchRestart').onclick = () => { bench.size = Number($('benchSize').value); app.paused = false; onStart('desempenho'); };
   $('benchFull').onclick = () => { bench.size = Number($('benchSize').value); app.paused = false; startSequence(); };
 }
+// Debug teste médio: botão do relatório (pausa e fim da partida)
+let probeResult;
+const probeHtml = () => G.probe ? '<button class="wide" id="probeCopy">Copiar relatório de desempenho</button><textarea id="probeText" readonly hidden rows="10" style="width:100%"></textarea>' : '';
+const wireProbe = root => {
+  const b = root.querySelector('#probeCopy');
+  if (b) b.onclick = () => {
+    const text = probeReport(probeResult), box = root.querySelector('#probeText');
+    box.value = text; box.hidden = false;   // à mostra: se a cópia falhar, dá para selecionar ou tirar print
+    Promise.resolve(navigator.clipboard?.writeText(text) ?? Promise.reject()).then(() => { b.textContent = 'Copiado: cole na conversa'; }, () => { b.textContent = 'Não copiou: selecione o texto abaixo'; });
+  };
+};
 const meterHtml = () => `<label class="opts"><input type="checkbox" id="optMeter" ${meter.on ? 'checked' : ''}><span>Medidor de desempenho na tela</span></label>`;
 const wireMeter = () => { const c = $('optMeter'); if (c) c.onchange = () => showMeter(c.checked); };
 
 export function showPauseMenu() {
   if (!app.running) return;
   app.paused = true;
+  probeResult = 'em andamento';
   if (G.showcase) return showOverlay(`<h2>Pausado · Debug vitrine</h2>
   <p class="dim">Troque a era na barra de cima. Nada aqui é salvo.</p>
   <button class="main wide" id="resume">Continuar</button>
@@ -1761,6 +1775,7 @@ export function showPauseMenu() {
   ${cheatsOn()}
   ${mapCodeHtml()}
   <button class="main wide" id="resume">Continuar</button>
+  ${probeHtml()}
   ${speedHtml()}
   ${G.ai.level === 'master' ? faunaDebugHtml() + meterHtml() : ''}
   ${soundHtml()}
@@ -1798,6 +1813,7 @@ const LEVEL_INFO = {
   spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
   showcase: 'construções, unidades, animais e navios em cada era e em cada pose; só para olhar',
   desempenho: 'mede se o jogo está rápido no seu aparelho: batalha grande e repetível, com os números na tela',
+  medio: 'partida Normal no mapa médio que anota o desempenho e gera um relatório para copiar (na pausa e no fim)',
   egito: 'teste da expansão egípcia: chefes, subchefes e tropas; você escolhe o confronto',
 };
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
@@ -1819,10 +1835,10 @@ const spectInfo = () => [0, 1].map(t => { const a = aiOf(t), l = CHEATS.filter((
 // cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
 let levelPicked = false;
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
-const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt || d.bench); };
+const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt || d.bench || d.probe); };
 const levelCard = (id, d, i) => {
   const sel = id === lastLevel;
-  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate || DIFFICULTY[id].showcase || DIFFICULTY[id].egypt || DIFFICULTY[id].bench ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate || DIFFICULTY[id].showcase || DIFFICULTY[id].egypt || DIFFICULTY[id].bench || DIFFICULTY[id].probe ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
   const tag = sel ? `<em class="lvtag">${levelPicked ? 'Última escolha' : 'Recomendado'}</em>` : '';
   return `<button class="levelcard${sel ? ' sel' : ''}" data-level="${id}" aria-label="${d.name}: ${LEVEL_INFO[id]}">
     <span class="lvpips" aria-hidden="true">${pips}</span>
@@ -1918,7 +1934,8 @@ export function showEndScreen(won) {
   }
   clearSave();
   sfx(won ? 'win' : 'lose');
+  probeResult = won ? 'vitória' : 'derrota';
   showOverlay(`<div class="endhead"><h2>${won ? 'Vitória!' : 'Derrota'}</h2><p class="dim">${DIFFICULTY[G.ai.level].name} · ${formatTime(G.time)} de jogo</p></div>
-  <div class="endscroll">${endStatsHtml(won, icon, mapCodeHtml())}</div>
+  <div class="endscroll">${probeHtml()}${endStatsHtml(won, icon, mapCodeHtml())}</div>
   <div class="endbtns"><button class="main" id="restart">Jogar de novo</button><button data-panel="new">Opções</button><button id="toTitle">Menu inicial</button></div>`);
 }

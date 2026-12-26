@@ -528,7 +528,9 @@ function stillArt(A, x, y, f, team, step = null, hit = null) {
 }
 const TEAM = ['#2f6fd6', '#c23b32'];
 const frames = new Map(), last = new WeakMap();
-let frameClears = 0;   // quantas vezes o cache encheu e foi apagado inteiro (medidor)
+// Teto em pixels (4 bytes cada: 20 milhões = 76 MB). Passou, sai o quadro usado há mais tempo, um a um:
+// apagar tudo de uma vez (como era, ao passar de 900 quadros) remontava a batalha inteira e travava o celular.
+let framePx = 0, frameDrops = 0;   // pixels guardados e quadros descartados (medidor)
 
 // pose da unidade agora: andando (8 quadros), armando o golpe, batendo ou parada
 function poseOf(u, cd) {
@@ -572,8 +574,7 @@ function optsOf(type, p) {
 function frame(type, team, face, p, z) {
   const s = Math.max(0.5, Math.round(z * view.dpr * 4) / 4), key = [type, team, face, p.mode, s].join('|');
   let f = frames.get(key);
-  if (f) return f;
-  if (frames.size > egyptPerf.limit) { frames.clear(); frameClears++; }
+  if (f) { frames.delete(key); frames.set(key, f); return f; }   // usado agora: vai para o fim da fila de descarte
   const A = ART[type], hit = A.still ? HITS[type]?.[p.m] ?? null : null;
   const [w0, t0, bottom] = A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box, hw = hit ? w0 * 1.9 : w0, top = hit ? t0 + 30 : t0, k = A.s * s;   // a arma esticada passa da caixa parada
   const cv = document.createElement('canvas');
@@ -589,13 +590,18 @@ function frame(type, team, face, p, z) {
   finally { G.time = t; dr.setContext(main); }
   f = { cv, x: hw * A.s, y: top * A.s, w: cv.width / s, h: cv.height / s };
   frames.set(key, f);
+  framePx += cv.width * cv.height;
+  for (const [k, old] of frames) {
+    if (framePx <= egyptPerf.limit || old === f) break;
+    frames.delete(k); framePx -= old.cv.width * old.cv.height; old.cv.width = 0; frameDrops++;
+  }
   return f;
 }
 
 export const isEgyptArt = type => !!ART[type];
 
 // chaves do teste completo do Debug desempenho; na partida ficam sempre assim
-export const egyptPerf = { aura: true, limit: 900 };
+export const egyptPerf = { aura: true, limit: 20e6 };
 
 // energia atrás dos chefes: 24 fases em cache, na escala do desenho
 const AURA_BOX = [72, 180, 24], AURA_N = 24, auras = new Map();
@@ -616,8 +622,8 @@ function auraFrame(type, phase, z) {
 
 // para o medidor de desempenho e a cena de estresse
 const pxOf = m => { let n = 0; for (const f of m.values()) n += f.cv.width * f.cv.height; return n; };
-export const egyptCacheStats = () => ({ frames: frames.size, px: pxOf(frames), clears: frameClears, auras: auras.size, auraPx: pxOf(auras) });
-export function clearEgyptCache() { frames.clear(); auras.clear(); }
+export const egyptCacheStats = () => ({ frames: frames.size, px: framePx, drops: frameDrops, auras: auras.size, auraPx: pxOf(auras) });
+export function clearEgyptCache() { frames.clear(); framePx = 0; auras.clear(); }
 
 export function drawEgypt(u, sx, sy) {
   const z = cam.zoom, c = dr.ctx, face = u.face < 0 ? -1 : 1, A = ART[u.type], p = poseOf(u);
