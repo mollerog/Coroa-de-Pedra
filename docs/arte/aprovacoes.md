@@ -138,3 +138,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADA** por Gabriel em 25/12/2026 22:02 (BRT): "Pode fazer, pode tirar a pedra escura."
 - Verificação: trava (`--so predio/camp/`), sem erro técnico.
 - Publicação: não autorizada (branch `arte/casa-palha-parede`).
+
+## 017 · Roças (fazendas encostadas) · Eras I a III
+- Alteração: o mourão (Era III: estandarte) dos portões de trás passa a ser desenhado antes da plantação (`homes-art.js`). Arranjo com os portões da v0.145.0 (4 estandartes na quadra, 3 na escada). Só o Azul apareceu nas imagens.
+- Imagem em `aprovacoes/017/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 26/12/2026 00:13 (BRT), no cartão "Aprovar os mourões corrigidos nas roças das Eras I a III?": "Aprovar e publicar".
+- Verificação: trava (`muro/fazendas`), só as 6 peças mudam; Eras IV e V iguais.
+- Publicação: autorizada (v0.145.2).

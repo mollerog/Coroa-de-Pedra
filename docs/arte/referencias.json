@@ -545,6 +545,18 @@
     "predio/camp/era5/t0/dano2": "720x720:22eb5ca6:140a4fd",
     "predio/camp/era5/t0/pesquisas/alvenaria3": "720x720:d86fd2cc:74b13839"
    }
+  },
+  {
+   "data": "2026-12-26",
+   "evidencia": "docs/arte/aprovacoes.md (017)",
+   "pecas": {
+    "muro/fazendas/quadra/era1": "960x640:9ca677d:555365a6",
+    "muro/fazendas/desencontradas/era1": "960x640:93652f1:8283eeae",
+    "muro/fazendas/quadra/era2": "960x640:451bfe5e:305adb7b",
+    "muro/fazendas/desencontradas/era2": "960x640:827766b8:bc65f079",
+    "muro/fazendas/quadra/era3": "960x640:6908769a:8128067",
+    "muro/fazendas/desencontradas/era3": "960x640:8afea212:75508b3f"
+   }
   }
  ],
  "familias": [
