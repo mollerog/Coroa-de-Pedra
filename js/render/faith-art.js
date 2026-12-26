@@ -5,7 +5,7 @@
 //   Templo: catedral de duas torres. IV românica (arcos redondos, torres baixas) · V gótica (ogivas, agulhas, arcobotantes)
 // A forma diz a função, o material diz a era.
 // =====================================================================
-import { BEAM, GOLD, GRAY, HONEY, PLASTER, SLATE, TILE, EDGE_PX, OUT, P, R, arch, ball, beam, bush, cloth, cone, corbels, face, flat, gableRoof, gateAt, lathe, lerp, lid, lit, near, oval, pad, pen, pennant, scales, scene, shape, soil, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, HONEY, PLASTER, SLATE, TILE, EDGE_PX, OUT, P, R, arch, ball, beam, bush, cloth, cone, corbels, face, flat, gableRoof, gateAt, lathe, lerp, lid, lit, near, oval, pad, pen, pennant, scales, scene, shape, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { ctx } from './draw.js';
 import { body, crate, door, front, kit, ridge, timber } from './homes-art.js';
 import { ring, roofOf } from './works-art.js';
@@ -104,7 +104,8 @@ function woodChapel({ b, team, dark, clock }) {
   ridge(rf, tone(TILE, 1.14), 2.4);
   const hr = h + H - 0.6, w = 0.155; saddle('y', 0.12, 0, w, hr, 6.4, hr + 18, '#a5774a', (M, k) => { for (const s of [-k + 1, k - 1]) pen([M(s, hr - 8), M(s, hr + 18)], BEAM, 2.2); pen([M(-k, hr + 2.4), M(k, hr + 2.4)], BEAM, 1.8); belfry(M, 0, 5.4, hr + 4, hr + 13, tone(BEAM, 1.1), arch, 0.8); });
   const t = hip(0.25, hr + 20, 17, TILE, { y: 0.12, size: 4.4, row: 3.6 }); cross([t[0], t[1] + 1], 1, '#d9b27c');
-  herbs([[0.74, -0.44, 3.2], [0.76, -0.14, 3], [0.74, 0.16, 3.3], ...(b.relics && b.relics[0] ? [] : [[-0.66, 0.66, 3]])]); pennant([rf.ridge[1][0], rf.ridge[1][1]], 14, 16, team, dark, false, clock);
+  if (!b.icon) standard(-0.94, 0.86, 38, { team, dark }, false, 8, 16);
+  herbs([[0.74, -0.44, 3.2], [0.76, -0.14, 3], [0.74, 0.16, 3.3], ...(b.relics && b.relics[0] ? [] : [[-0.66, 0.66, 3]])]); if (b.icon) pennant([rf.ridge[1][0], rf.ridge[1][1]], 14, 16, team, dark, false, clock);
 }
 function towerChapel({ b, team, dark }) {
   pad(0.95, '#a39a86', 0.36, 1.2); const S = GRAY, F = tone(S, 1.16), x0 = -0.43, x1 = 0.43, y0 = -0.82, y1 = 0.2, h = 29, H = 24; front(b, x0, y0, x1, y1, h);
@@ -155,7 +156,8 @@ function bookHall({ b, team, dark, clock }) {
   const w = 0.24, y2 = y1 + 0.2, ph = h + 2, [, G] = [0, face('R', y1, y2, w)]; wallFace(G, 0, h - 7, PLASTER, () => { dress(G, h - 7, 3, 1); under(G, 0, G.len, h - 7, 4, 0.34); });
   const F = face('L', -w, w, y2); wallFace(F, 0, ph, PLASTER, () => dress(F, ph, 3, 1)); door(F, F.len / 2, 8.4, 14, { frame: fr, trim: team }); book(F, F.len / 2, 22.4, 0.9, '#a8362c');
   const pr = gableRoof({ axis: 'y', a0: y1, a1: y2, b0: -w, b1: w, h: ph, H: 13, over: 0.09, sag: 0.3, up: 0.7, into: rf.at, both: true, c: TILE, thick: 2.3, board: BEAM, kind: { size: 5, row: 4.2 }, gable: { c: PLASTER, paint: K => { beam([K(0, ph), K(0, ph + 13)], 1.6, BEAM); beam([K(-14, ph + 0.6), K(14, ph + 0.6)], 2, BEAM); } } }); ridge(pr, tone(TILE, 1.16), 2.1);
-  pennant([rf.ridge[9][0], rf.ridge[9][1]], 14, 17, team, dark, false, clock);
+  if (b.icon) pennant([rf.ridge[9][0], rf.ridge[9][1]], 14, 17, team, dark, false, clock);
+  if (!b.icon) standard(-0.98, 0.9, 38, { team, dark }, false, 8, 16);
   desk(-0.84, 0.44, 3); crate(0.66, 0.5, 0.24, 7); pile(0.78, 0.62, 7, 2, 0); pile(0.4, 0.74, 0, 3, 2);
 }
 // Frontão em degraus: a parede da frente sobe mais que o telhado
