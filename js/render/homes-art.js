@@ -8,7 +8,7 @@
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 import { G, cam } from '../state.js';
 import { track, ctx, animated } from './draw.js';
-import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, ivy, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, sack, scales, scene, shape, soil, stake, standard, stones, toScreen, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { roofTeam, BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, THATCH, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, ivy, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, sack, scales, scene, shape, soil, stake, standard, stones, toScreen, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 
 export const PLANK = '#a5774a', BOARD = '#7d4f2c', SHINGLE = '#8a6038';
 // Parede da frente para as rachaduras do dano (casas a partir do centro)
@@ -104,7 +104,7 @@ function cottage({ b, team, dark, clock }) {
   for (const d of [-13.6, 13.6]) windowAt(FL, m + d, 4, 7, 12, { frame: BEAM, tip: 0.5, cross: false });
   const rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H: 24, over: 0.13, sag: 2.4, up: 4, c: THATCH, thick: 3, board: BOARD, kind: { straw: true, size: 4.4, row: 5, ink: 0.34 },
     gable: { c: PLANK, paint: G => { for (let s = -24; s <= 24; s += 4) pen([G(s, h - 2), G(s, h + 24)], 'rgba(44,22,12,.5)', 0.8); beam([G(-24, h), G(24, h)], 2, BEAM); const p = G(0, h + 8.5); oval(p[0], p[1], 3, 3.8, BEAM, 1.2); oval(p[0], p[1], 1.9, 2.7, '#25161a'); } } });
-  ridge(rf, team, 3.4); lash(rf);
+  ridge(rf, roofTeam(team), 3.4); lash(rf);
   pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 15, team, dark, false, clock);
   barrel(0.88, -0.42, 0.72); sackAt(-0.74, 0.8, 0.7);
 }
@@ -180,7 +180,7 @@ function manor({ b, team, dark }) {
     });
     for (const [y0, y1] of [[5, 12.6], [h1 + 3.4, h2 - 8]]) windowAt(M, M.at('R') * 0.86, 4, y0, y1, { frame: tone(HONEY, 1.1), glass: '#3a5fa6', cross: false });
   });
-  ball(cone(X, Y, q * 1.12, T, 21, team, { rim: GOLD, size: 5, row: 4 }), 1.7);
+  ball(cone(X, Y, q * 1.12, T, 21, roofTeam(team, SLATE), { rim: GOLD, size: 5, row: 4 }), 1.7);
   bush(...P(0.8, 0.16), 3.6); bush(...P(0.82, 0.44), 3.1, '#5d8a3c');
 }
 
@@ -212,7 +212,7 @@ export const gableWall = (era, h, H, eye = true) => ({ c: era === 2 ? PLANK : er
   else { beam([G(-28, h), G(28, h)], 2.2, BEAM); beam([G(0, h), G(0, h + H)], 1.8, BEAM); const k = H * 0.62; beam([G(-k * 0.8, h), G(0, h + k)], 1.6, BEAM); beam([G(k * 0.8, h), G(0, h + k)], 1.6, BEAM); }
   if (eye && (era === 2 || era === 5)) { const p = G(-0.4, h + H * 0.34), c = era === 5 ? tone(HONEY, 1.2) : BEAM; oval(p[0], p[1], 3, 3.7, c, 1.2); oval(p[0], p[1], 1.9, 2.5, era === 5 ? '#3a5fa6' : '#25161a'); }
 } });
-const topping = (era, rf, team, w = 2.4) => { ridge(rf, era === 2 ? team : tone(roofC(era), era === 3 ? 1.14 : 1.2), era === 2 ? w + 0.8 : w); if (era === 2) lash(rf); else ball([rf.tip[0], rf.tip[1] - 1.6], w * 0.68, era === 4 ? '#c6ccd3' : GOLD); };
+const topping = (era, rf, team, w = 2.4) => { ridge(rf, era === 2 ? roofTeam(team) : tone(roofC(era), era === 3 ? 1.14 : 1.2), era === 2 ? w + 0.8 : w); if (era === 2) lash(rf); else ball([rf.tip[0], rf.tip[1] - 1.6], w * 0.68, era === 4 ? '#c6ccd3' : GOLD); };
 // Telhado de uma água encostado na parede do lado: cai de (xa, h1) para (xb, h0)
 function penthouse(era, xa, xb, y0, y1, h0, h1, c = roofC(era), kind = scale(era)) {
   const o = 0.08, S = (u, v) => P(lerp(xb + 0.1, xa, v), lerp(y1 + o, y0 - o, u), lerp(h0 - 2, h1, v * 0.8 + v * v * 0.2)), line = fn => Array.from({ length: 9 }, (_, i) => fn(i / 8));
@@ -276,7 +276,7 @@ function longHouse({ b, team, dark, clock }, era) {
   if (era5) { pen([EL(0, 19), EL(EL.len, 19)], tone(HONEY, 1.2), 2); }
   if (era >= 4) cloth(U, e, eh - 5.4, 7.4, era5 ? 15 : 13.4, team, dark, era5);
   const pr = gableRoof({ axis: 'y', a0: y1, a1: py, b0: cx - pw, b1: cx + pw, h: eh, H: eH, over: 0.08, sag: 0.4, up: 0.8, into: rf.at, both: true, c: roofC(era), thick: 2.3, board: boardC(era), kind: era === 2 ? scale(2) : { size: 5, row: 4.2 }, gable: gableWall(era, eh, eH, false) });
-  ridge(pr, era === 2 ? team : tone(roofC(era), era === 3 ? 1.14 : 1.2), 2.2); if (era > 2) ball([pr.tip[0], pr.tip[1] - 1.4], 1.5, era === 4 ? '#c6ccd3' : GOLD);
+  ridge(pr, era === 2 ? roofTeam(team) : tone(roofC(era), era === 3 ? 1.14 : 1.2), 2.2); if (era > 2) ball([pr.tip[0], pr.tip[1] - 1.4], 1.5, era === 4 ? '#c6ccd3' : GOLD);
   if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[2][0], rf.ridge[2][1]], 13, 15, team, dark, false, clock);
   if (era === 2) { barrel(0.88, -0.3, 0.72); sackAt(-0.66, 0.66, 0.7); } else { bush(...P(0.86, -0.3), 3.8); bush(...P(0.87, 0), 3.2, '#5d8a3c'); if (era === 3) sackAt(-0.66, 0.68, 0.66); else barrel(-0.66, 0.66, 0.66); }
   if (era === 3 && !b.icon) standard(-0.96, 0.98, 38, { team, dark }, false, 8, 16);
@@ -361,7 +361,7 @@ function barn({ b, team, dark, clock }) {
   for (const d of [-19.6, 19.6]) windowAt(FL, m + d, 4.6, 6.4, 12, { frame: BEAM, tip: 0.5, cross: false });
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H: 19, over: 0.13, sag: 2, up: 2.6, c: SHINGLE, thick: 2.8, board: BOARD, kind: { size: 5, row: 4.6 },
     gable: { c: PLANK, paint: G => { for (let s = -24; s <= 24; s += 4) pen([G(s, h - 2), G(s, h + 22)], 'rgba(44,22,12,.5)', 0.8); beam([G(-24, h), G(24, h)], 2, BEAM); const p = G(0, h + 8); oval(p[0], p[1], 2.8, 3.6, BEAM, 1.2); oval(p[0], p[1], 1.8, 2.5, '#25161a'); } } });
-  ridge(rf, team, 3.2); lash(rf);
+  ridge(rf, roofTeam(team), 3.2); lash(rf);
   pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
   cargo(0);
 }

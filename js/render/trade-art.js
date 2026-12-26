@@ -6,7 +6,7 @@
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, near, oval, pad, pen, pennant, rock, scene, shape, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { roofTeam, BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, near, oval, pad, pen, pennant, rock, scene, shape, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, crate, front, kit, lash, planks, ridge, sackAt, timber } from './homes-art.js';
 import { cart, mass, ore, ring, roofOf, tracks } from './works-art.js';
 
@@ -60,7 +60,7 @@ function hall({ b, team, dark, clock }, era) {
       if (era === 2) for (let s = -20; s <= 20; s += 4) pen([G(s, h - 2), G(s, h + 20)], 'rgba(44,22,12,.5)', 0.8);
       else if (era === 3) { beam([G(0, h), G(0, h + H)], 1.7, BEAM); beam([G(-11, h), G(0, h + H - 6)], 1.6, BEAM); beam([G(11, h), G(0, h + H - 6)], 1.6, BEAM); } else { stones(G, -20, 20, h, h + H); const p = G(0, h + H * 0.42); oval(p[0], p[1], 3.2, 3.6, tone(S, 1.2), 1.1); oval(p[0], p[1], 1.9, 2.2, era === 5 ? '#3a5fa6' : '#2b3350'); }
       beam([G(-20, h + 0.6), G(20, h + 0.6)], 2.2, era >= 4 ? tone(S, 1.15) : BEAM); } } });
-  if (era === 2) { ridge(rf, team, 3.2); lash(rf); } else { ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), 2.4); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.7, era === 4 ? '#c6ccd3' : GOLD); }
+  if (era === 2) { ridge(rf, roofTeam(team), 3.2); lash(rf); } else { ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), 2.4); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.7, era === 4 ? '#c6ccd3' : GOLD); }
   if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[6][0], rf.ridge[6][1]], 14, 18, team, dark, false, clock);
 }
 // Barraca: balcão, quatro esteios e toldo listrado que cai para a frente, com babado

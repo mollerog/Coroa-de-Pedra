@@ -21,7 +21,11 @@ let f = 1, org = [0, 0], late = [];
 export let near = true;                       // de longe só a forma (textura viraria ruído)
 export let R = Math.random;                   // sorteio com semente do prédio
 
+// Cumeeira e telhado sem a cor do time (pedido do Gabriel 25/12); o ícone do menu continua como era
+let isIcon = false;
+export const roofTeam = (team, plain = '#8f6238') => isIcon ? team : plain;
 export function scene(b, paint, face = style.flip ? -1 : 1) {   // face -1 = desenho no espelho
+  isIcon = !!b.icon;
   const c = worldToScreen(b.x + b.size / 2, b.y + b.size / 2), z = cam.zoom;
   f = face; org = c; near = z >= 0.6; R = rng((style.seed ^ 0x51ed) >>> 0);
   ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(z, z); ctx.lineJoin = ctx.lineCap = 'round';

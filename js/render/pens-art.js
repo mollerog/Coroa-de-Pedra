@@ -112,7 +112,7 @@ function fold(o, era) {
   if (era === 2) for (const [x, y] of [[x1, y0], [x0, y1], [x1, y1]]) beam([P(x, y, 0), P(x, y, h)], 2.5, LOGS);
   windowAt(Rr, Rr.len / 2, 5, 8, 15, { ...glassOf(era), cross: era > 2 });
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.12, sag: [0, 0, 1.8, 1.4, 1, 0.8][era], up: [0, 0, 2.6, 1.8, 1.4, 1][era], c: roofOf(era), thick: 2.6, board: boardOf(era), kind: roofKind, gable: gableOf(era, h, H, 17) }); crest(rf, era, team);
-  if (era === 3 && b.icon) pennant([rf.ridge[4][0], rf.ridge[4][1]], 12, 15, team, dark, false, clock);
+  if ((era === 2 && !b.icon) || (era === 3 && b.icon)) pennant([rf.ridge[4][0], rf.ridge[4][1]], 12, 15, team, dark, false, clock);
   if (era === 5) dairy(o, x1 + 0.17, (y0 + y1) / 2 + 0.03);
   manger(era === 5 ? 0.92 : 0.8, -1.06, 0.26, era === 5 ? 0.6 : 0.72, era >= 4 ? S : '#8f6238', era >= 4);
 }

@@ -6,7 +6,7 @@
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, scene, shape, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { roofTeam, BEAM, CANVAS, GOLD, GRAY, HONEY, LOGS, PLASTER, SLATE, TILE, WARM, EDGE_PX, OUT, P, R, arch, ball, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, log, near, oval, pad, pen, pennant, rock, scene, shape, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, SHINGLE, body, crate, door, front, gableWall, kit, lash, planks, ridge, sackAt, timber } from './homes-art.js';
 
 // Chão por era: terra que some na grama (II e III), calçada de pedra (IV e V)
@@ -76,7 +76,7 @@ function postMill({ b, team, dark, clock }, era, tier) {
   if (era === 2) for (const [u, v] of [[x1, y0], [x0, y1], [x1, y1]]) beam([P(u, v, h0), P(u, v, H)], 2.2, BOARD);
   if (stone) cloth(L, m * 0.8, H - 11.4, 7.6, 12.6, team, dark, era === 5); else windowAt(L, era === 3 ? m * 0.5 : m, 4.8, h0 + 6, h0 + 14, { frame: tone(BEAM, 1.1), glass: era === 3 ? '#f2c766' : '#2b3350', cross: era === 3, tip: 0.7 });
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h: H, H: 18, over: 0.12, sag: 1.2, up: 2, c: roof, thick: 2.6, board: era === 5 ? '#8a6b3c' : BEAM, kind: { size: 5.2, row: 4.4 }, gable: gableWall(era, H, 18, false) });
-  ridge(rf, era === 2 ? team : tone(roof, 1.17), era === 2 ? 3 : 2.4); if (era === 2) lash(rf); else for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6, era === 4 ? '#c6ccd3' : GOLD);
+  ridge(rf, era === 2 ? roofTeam(team) : tone(roof, 1.17), era === 2 ? 3 : 2.4); if (era === 2) lash(rf); else for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6, era === 4 ? '#c6ccd3' : GOLD);
   if (!stone && (era !== 3 || b.icon)) pennant([rf.ridge[4][0], rf.ridge[4][1]], 12, 14, team, dark, false, clock);
   sails(x1, x1 + 0.27, y, H + 2, tier, team, era);
   if (era === 3 && !b.icon) standard(-0.82, 0.46, 38, { team, dark }, false, 8, 16);
@@ -130,7 +130,7 @@ function sawmill({ b, team, dark, clock }, era, tier) {
       if (era === 2) for (let s = -20; s <= 20; s += 4) pen([G(s, h - 2), G(s, h + 20)], 'rgba(44,22,12,.5)', 0.8);
       else if (era === 3) { beam([G(0, h), G(0, h + 18)], 1.7, BEAM); beam([G(-10, h), G(0, h + 13)], 1.6, BEAM); beam([G(10, h), G(0, h + 13)], 1.6, BEAM); } else stones(G, -20, 20, h, h + 18);
       beam([G(-20, h + 0.6), G(20, h + 0.6)], 2.2, era >= 4 ? tone(S, 1.15) : BEAM); } } });
-  if (era === 2) { ridge(rf, team, 3.2); lash(rf); } else { ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), 2.4); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6, era === 4 ? '#c6ccd3' : GOLD); }
+  if (era === 2) { ridge(rf, roofTeam(team), 3.2); lash(rf); } else { ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), 2.4); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.6, era === 4 ? '#c6ccd3' : GOLD); }
   if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
   if (tier === 3) wheel(x1 + 0.27, -0.36, 13, era);
   saw(-0.66, 0.5, 0.34, tier);
