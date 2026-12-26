@@ -218,18 +218,20 @@ function blackknight(u, C) {
       part('M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4.2-3 3.8-1.2L-3.6-1C-4-3-4.4-5.4-3.9-7.6Z', NIGHT, () => { ellipse(4.6, -4, 1.6, 5, NIGHT_DK); ellipse(-2, -7.4, 1.3, 1.9, NIGHT_HI); line('M1-9.6L1.4-1.4', NIGHT_HI, 0.6); });
       line('M-3.6-1.4C-1.4-.7 1.8-.7 3.8-1.5', OUT, 2.6); line('M-3.6-1.4C-1.4-.7 1.8-.7 3.8-1.5', C, 1.7);
       // elmo fechado com chifres e pluma do time
-      at(0.9, -13, v * -0.06, () => {
+      const elmo = () => at(0.9, -13, v * -0.06, () => {
         part('M-1.6-5C-3-10.4-8.6-11.8-12-8.2C-9-8.8-7.2-8-6.4-6.2C-8-6-9-5-9.4-3.4C-7-4.6-4.6-4.4-2.4-3Z', C, () => line('M-2.4-5.4C-5-9-8.6-9.6-11-8', tint(C, 1.4), 0.8), 0.9);
         part('M-3.4-2.4C-3.2-5.4-1-6.6 1-6.4C3.2-6.2 4.4-4.6 4.4-2.4L4.6 2.6C3 3.8-1.4 4-3 2.8Z', NIGHT, () => { ellipse(-1.4, -3.6, 1, 2.4, NIGHT_HI); ellipse(4, 0, 1, 4, NIGHT_DK); });
         line('M.4-1.4L4.4-1.2', OUT, 1.8); dot(2.6, -1.3, 0.55, '#ff8a4a'); if (near) for (const y of [1, 2.2]) dot(3, y, 0.35, '#000');
         part('M-1.4-5.4C-3-7.4-3.2-9.6-2-11.4C-1.8-9.2-.6-7.8 1-6.4Z', '#e9e1cc', null, 0.8);
         part('M2.4-5.8C4.6-6.6 6.2-8.4 6-11C7.6-8.8 7-5.8 4.2-4.2Z', '#e9e1cc', null, 0.8);
       });
+      elmo();
       if (v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 22, -1.75, 0.5));
       // escudo pontudo do time no braço de trás
       at(-4.8, -4.6, -0.1, () => { const d = 'M-3.6-5L3.6-5L3.4 1C2.6 3.8 1 5.4 0 6.2C-1 5.4-2.6 3.8-3.4 1Z'; line(d, OUT, 2.4); line(d, STEEL_DK, 1.4); fill(d, C); clipped(d, () => { ellipse(-2, -2, 1.2, 3, tint(C, 1.28)); fill('M-4-1.6L4-1.6L4 .6L-4 .6Z', NIGHT_DK); }); });
       // braço de perto e o mangual, sempre na frente
       arm(-2.6, -7.6, hx, hy, 1, NIGHT, NIGHT_DK, 1.8);
+      sobreOmbro(-2.6, -7.6, elmo);
       part('M-5.6-6C-5.8-9.2-3.8-10.6-1.8-10.2C-.2-9.8.6-8.4.4-6.8C-1.6-5.6-3.8-5.6-5.6-6Z', NIGHT, () => ellipse(-3.2, -9, 1.6, .9, NIGHT_HI), 0.9);
       part('M-4.6-9.4L-6.4-12.8L-2.8-10.2Z', STEEL, null, 0.7);
       const ha = v > 0 ? lerp(-0.6, 1.5, v) : lerp(1.95, -0.9, -v), tx = hx + Math.sin(ha) * 6.4, ty = hy - Math.cos(ha) * 6.4;
