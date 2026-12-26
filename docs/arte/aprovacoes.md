@@ -158,3 +158,8 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagem em `aprovacoes/019/antes-depois.png`.
 - Resultado: **APROVADA** por Gabriel em 26/12/2026 00:27 (BRT), no cartão "Aprovar a fazenda sozinha como está, nas 5 eras e 3 plantações?": "Aprovar as 15".
 - Nota: a v0.145.3 (aprovação 018) também devolveu a bola aos pilares dos portões da fazenda sozinha das Eras IV e V. A imagem desta aprovação já mostra esse desenho.
+
+## 020 · Fazenda sozinha · Eras I a V · time Vermelho
+- Sem mudança de desenho: as mesmas 15 peças da 019 no time Vermelho.
+- Imagem em `aprovacoes/020/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 26/12/2026 00:37 (BRT), no cartão "Aprovar a mesma fazenda sozinha no time vermelho?": "Aprovar as 15 vermelhas".
