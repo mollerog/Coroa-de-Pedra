@@ -17,7 +17,7 @@ export const baseSpeed = u => (DEF[u.type].spd + (u.type === 'ram' ? ramSpeed(u)
     : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : u.relic ? RELICS.slow : 1)   // Monge levando a relíquia
   * furySpeed(u);   // Sekhmet ferida (Debug expansão)
 // Laçado pelo Laçador: anda mais devagar por um tempo
-export const roped = u => u.slowUntil > G.time ? UNITS.roper.slow.mul : 1;
+export const roped = u => u.rootUntil > G.time ? 0 : u.slowUntil > G.time ? UNITS.roper.slow.mul : 1;
 const speedOf = u => ((u.state === 'move' && u.groupSpeed) || baseSpeed(u)) * roped(u);
 
 function faceTowards(u, dx, dy) {
@@ -501,6 +501,7 @@ function heading(u) {
 }
 
 function separatePair(a, b, dt) {
+  if (DEF[a.type].fly || DEF[b.type].fly) return;   // Falcão voa: não colide
   if (DEF[a.type].boat || DEF[b.type].boat) return;   // barco anda na água, longe da gente
   let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
   const room = ((DEF[a.type].radius || UNIT_RADIUS) + (DEF[b.type].radius || UNIT_RADIUS)) / 2;   // chefes egípcios ocupam mais

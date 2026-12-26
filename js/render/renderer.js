@@ -495,6 +495,26 @@ function drawEffects() {
       ctx.strokeStyle = f.color; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x, y - r / 2); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r / 2); ctx.lineTo(x - r, y); ctx.closePath(); ctx.stroke();
     }
+    if (f.kind === 'spit') {   // cuspe de veneno do Apófis
+      const [ax, ay] = worldToScreen(f.x0, f.y0), [bx, by] = worldToScreen(f.x1, f.y1);
+      ctx.fillStyle = '#7fdc2e'; ctx.strokeStyle = '#1f3d0a'; ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i++) { const q = Math.max(0, k - i * 0.08); ctx.beginPath(); ctx.arc(ax + (bx - ax) * q, ay + (by - ay) * q - (46 - 32 * q + Math.sin(q * Math.PI) * 14) * z, (4 - i * 0.8) * z, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    }
+    if (f.kind === 'line') {   // aviso da Investida: faixa vermelha no chão
+      const [ax, ay] = worldToScreen(f.x0, f.y0), [bx, by] = worldToScreen(f.x1, f.y1);
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#d8342a'; ctx.globalAlpha = 0.45 * (1 - k * k); ctx.lineWidth = 30 * z;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+    }
+    if (f.kind === 'storm') {   // tempestade de areia: chão turvo e grãos girando
+      const [x, y] = worldToScreen(f.x, f.y), R = f.r * Math.SQRT2 * TILE_W / 2 * z, fade = Math.min(1, (1 - k) * 5, k * 12);
+      ctx.globalAlpha = 0.3 * fade; ctx.fillStyle = '#b98a45'; ctx.beginPath(); ctx.ellipse(x, y, R, R / 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.85 * fade; ctx.strokeStyle = '#8a5f28'; ctx.lineWidth = 2.5 * z;
+      for (let i = 0; i < 42; i++) {
+        const rr = R * (0.15 + 0.85 * ((i * 0.618) % 1)), a = i * 2.4 + f.t * (2.2 + (i % 3)), h = ((i * 7) % 34) * z;
+        ctx.beginPath(); ctx.ellipse(x, y - h, rr, rr / 2, 0, a, a + 0.22); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
     if (f.kind === 'heal') {   // cruzinha verde subindo
       const [x, y] = worldToScreen(f.x, f.y), r = 3.5 * z, h = (26 + k * 16) * z;
       ctx.globalAlpha = 1 - k; ctx.fillStyle = '#7dff8e';

@@ -19,7 +19,7 @@ import { shipHit } from './navio.js';
 import { atHome, covered, wardHelp } from './guarda.js';
 import { beastHurt, fearOf, heldBeast, pounce, unseen, wantedBeast } from './feras.js';
 import { sfx } from './audio.js';
-import { canDevour, dealtMul, devoured, furyCooldown, takenMul } from './poderes.js';
+import { ambushHit, canDevour, dealtMul, devoured, furyCooldown, poison, reachOf, takenMul } from './poderes.js';
 import { tileVisible, canSee, fogOn } from './fog.js';
 import { worldToScreen } from './camera.js';
 import { view } from './state.js';
@@ -81,6 +81,8 @@ const PREY = {
   threat: o => Math.min(1, DEF[o.type].dmg / DEF[o.type].cd / 12),   // quem causa mais dano por segundo
   crowd: o => Math.min(1, G.units.filter(e => e.team === o.team && !e.dead && Math.hypot(e.x - o.x, e.y - o.y) < 2).length / 6),
 };
+const bully = o => Number(!!o.target && !o.target.dead && o.target.kind === 'u' && DEF[o.target.type].rng > 1.5);
+PREY.bully = bully;   // Sobek: quem está atacando um aliado frágil
 const preyScore = (pos, o, d, radius) => d * (1 - 0.8 * Number(PREY[DEF[pos.type].prey](o)));
 export function nearestThreat(pos, team, radius, skipId = 0) {
   const hunts = huntsPriest(pos, team);
@@ -316,7 +318,8 @@ export function splashAround(u, t, tx, ty, r) {
 }
 
 // Alcance com pesquisas (nível da tropa, Contrapeso)
-export const rangeOf = u => DEF[u.type].ship ? shipStats(u.team, u.type).rng : (troopStats(u.team, u.type) || DEF[u.type]).rng + (u.type === 'catapult' && cityOn(u.team, 'counterweight') ? 1 : 0);
+export const unseenBy = (o, team) => unseen(o, team);
+export const rangeOf = u => DEF[u.type].ship ? shipStats(u.team, u.type).rng : reachOf(u, (troopStats(u.team, u.type) || DEF[u.type]).rng + (u.type === 'catapult' && cityOn(u.team, 'counterweight') ? 1 : 0));
 
 // Atualiza uma unidade no estado 'attack'
 export function updateAttack(u, dt) {
@@ -364,10 +367,13 @@ export function updateAttack(u, dt) {
       if (isRam(u)) ramHit(u, t);
       else if (d.siege) shootSiege(u, tx, ty, t.size);
       else if (u.type === 'arquebus') shootGun(u, tx, ty);
+      else if (u.type === 'eg_apophis') { G.effects.push({ kind: 'spit', x0: u.x, y0: u.y, x1: tx, y1: ty, t: 0, duration: 0.3 }); if (audible(u.x, u.y)) sfx('arrow'); }
       else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty, u);
       else if (audible(u.x, u.y)) sfx('hit');
       if (canDevour(u, t)) { damage(t, t.hp * 10, u); devoured(u, t); return; }
-      damage(t, attackOf(u, t, pounce(u) + (charged ? Math.round(d.charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0)), u);
+      const extra = ambushHit(u, t);   // Crocodilo escondido
+      poison(u, t);   // Apófis
+      damage(t, attackOf(u, t, extra + pounce(u) + (charged ? Math.round(d.charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0)), u);
       if (d.splash) splashAround(u, t, tx, ty, d.splash);
     }
     return;

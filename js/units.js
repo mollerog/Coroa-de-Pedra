@@ -47,7 +47,7 @@ export function updateUnit(u, dt) {
   if (u.type === 'fishboat') { updateBoat(u, dt); return; }   // barco: só anda na água (pesca.js)
   if (DEF[u.type].ship) { updateShip(u, dt); return; }        // Galé (navio.js)
   if (DEF[u.type].ambush) updateAmbush(u);
-  if (DEF[u.type].egypt) updatePowers(u);   // Debug expansão
+  if (DEF[u.type].egypt && updatePowers(u, dt)) return;   // Debug expansão
   if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
 
   if (u.state === 'flee') { updateFlee(u, dt); return; }         // aldeão atacado (fuga.js)

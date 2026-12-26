@@ -169,3 +169,49 @@ test('Debug expansão: Fúria, Pesagem e Devorar', async ({ jogo }) => {
   expect([r.devorou, r.recarga]).toEqual([true, true]);
   expect(r.cura).toBeGreaterThan(100);
 });
+
+test('Debug expansão: as sete habilidades restantes', async ({ jogo }) => {
+  await jogo.evaluate(() => { window.game.startGame('egito'); window.game.app.paused = true; });
+  const r = await jogo.evaluate(async () => {
+    const { G, updateGame } = window.game, E = await import('/js/egito.js'), C = await import('/js/combat.js'), N = await import('/js/entities.js'), P = await import('/js/poderes.js');
+    const limpa = () => { for (const u of [...G.units]) N.kill(u); G.effects = []; G.egypt.storms = []; };
+    const put = (t, x, y, team) => { G.egypt.put = t; E.arena.team = team; E.dropUnit(x, y); return G.units.at(-1); };
+    const roda = s => { for (let i = 0; i < s * 10; i++) updateGame(0.1); };
+    const out = {};
+    limpa();   // Sobek: aliado perto apanha menos; inimigo colado passa a bater nele
+    const sob = put('eg_god_sobek', 20.5, 30.5, 0), ali = put('archer', 19.5, 30.5, 0), ini = put('soldier', 22.5, 30.5, 1);
+    roda(0.2);
+    out.sobek = [P.takenMul(ali), P.takenMul(sob), ini.target === sob];
+    limpa();   // Hórus: +1 de alcance, ataque mais rápido, revela
+    put('eg_god_horus', 20.5, 30.5, 0); const arq = put('archer', 21.5, 30.5, 0), croc = put('eg_sobek', 23.5, 32.5, 1);
+    croc.hid = true; const antes = C.rangeOf(arq);
+    roda(0.1);
+    out.horus = [C.rangeOf(arq) - antes, P.furyCooldown(arq) < 1.5, croc.hid];
+    limpa();   // Crocodilo: parado se esconde; a mordida prende
+    const c = put('eg_sobek', 20.5, 30.5, 0); roda(2.5);
+    const escondido = c.hid, presa = put('cavalry', 21.4, 30.5, 1);
+    for (let i = 0; i < 40 && !presa.rootUntil; i++) updateGame(0.1);
+    out.croc = [escondido, c.hid, presa.rootUntil > G.time];
+    limpa();   // Seth: tempestade empurra o centro e encurta o tiro
+    put('eg_god_seth', 16.5, 30.5, 0); const a1 = put('archer', 22.5, 30.5, 1), a2 = put('archer', 23, 30.5, 1);
+    const d0 = Math.hypot(a1.x - a2.x, a1.y - a2.y);
+    roda(0.2);
+    out.seth = [G.egypt.storms.length, C.rangeOf(a2), Math.hypot(a1.x - a2.x, a1.y - a2.y) > d0];
+    limpa();   // Leoa: salta e a ferida sangra
+    const l = put('eg_sekhmet', 16.5, 30.5, 0), cav = put('cavalry', 20.5, 30.5, 1);
+    roda(0.6);
+    out.leoa = [Math.hypot(l.x - cav.x, l.y - cav.y) < 1.6, cav.bleedUntil > G.time, cav.hp < cav.maxHp];
+    limpa();   // Falcão: mergulha no atirador e volta
+    const f = put('eg_falcon', 16.5, 30.5, 0), alvo = put('archer', 23.5, 30.5, 1);
+    roda(1.5);
+    out.falcao = [alvo.hp < alvo.maxHp - 25, f.act, Math.abs(f.x - 16.5) < 1.5];
+    limpa();   // Apófis: investe em linha e envenena
+    const ap = put('eg_apophis', 16.5, 30.5, 0), s1 = put('champion', 18.5, 30.5, 1), s2 = put('champion', 20.5, 30.5, 1);
+    roda(1.6);
+    out.investida = [ap.x > 20, s1.hp < s1.maxHp, s2.hp < s2.maxHp];
+    roda(2.5);
+    out.veneno = s1.venomUntil > 0 || s2.venomUntil > 0;
+    return out;
+  });
+  expect(r).toEqual({ sobek: [0.8, 1, true], horus: [1, true, false], croc: [true, false, true], seth: [1, 1.5, true], leoa: [true, true, true], falcao: [true, null, true], investida: [true, true, true], veneno: true });
+});

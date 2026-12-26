@@ -344,7 +344,12 @@ export function drawUnit(u) {
   if (u.look === 'antigo') { drawOldShip(u, TEAM_COLORS[u.team], u.era); ctx.restore(); return; }   // Debug vitrine
   if (ART[u.type]) { ctx.restore(); return drawShip(u, u.era || (G.age ? G.age[u.team] : 1), sx, sy); }   // barcos e navios (ships-art.js)
   if (G.egypt) drawPowerMarks(u);   // chão: por baixo da figura
-  if (isEgyptArt(u.type)) { ctx.restore(); drawEgypt(u, sx, sy); return drawWeighed(u, sx, sy); }
+  if (isEgyptArt(u.type)) {
+    ctx.restore();
+    if (u.airZ) ellipse(sx, sy, 18 * cam.zoom, 7 * cam.zoom, 'rgba(0,0,0,.25)');   // sombra de quem saltou ou voa
+    ctx.save(); if (u.hid) ctx.globalAlpha *= u.team ? 0.3 : 0.45; drawEgypt(u, sx, sy - (u.airZ || 0) * cam.zoom); ctx.restore();
+    return drawWeighed(u, sx, sy);
+  }
   const far = cam.zoom < FAR_ZOOM;
   if (!far) {   // o desenho completo mora em units-art.js; de longe a sombra do chão (shadows.js) já basta
     ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)'); drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();
@@ -360,6 +365,9 @@ export function drawUnit(u) {
 // Debug expansão: sinais das habilidades no chão (Pesagem = anel turquesa; Fúria = anel laranja, mais forte com menos vida)
 function drawPowerMarks(u) {
   const fury = furyOf(u), mark = weighed(u);
+  // pontos no chão: verde = protegido por Sobek; dourado = Olho de Hórus; verde-veneno e vermelho = veneno e sangramento; marrom = preso
+  const dots = [u.guardedUntil > G.time && '#b6f23a', u.eyeUntil > G.time && '#ffe27a', u.venomUntil > G.time && '#4fbf1f', u.bleedUntil > G.time && '#d8231c', u.rootUntil > G.time && '#6b4a2a'].filter(Boolean);
+  dots.forEach((c, i) => { ctx.beginPath(); ctx.arc((i - (dots.length - 1) / 2) * 7, 8, 2.8, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = '#1d140d'; ctx.lineWidth = 1; ctx.stroke(); });
   if (!mark && fury < 0.05) return;
   const big = UNITS[u.type].radius, r = big ? big * 34 : 11;
   ctx.save();

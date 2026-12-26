@@ -144,7 +144,7 @@ function updateGame(dt) {
   updateStats();
   if (G.showcase) tickVitrine(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
-  if (G.egypt) tickArena(); else if (G.tutorial) updateTutorial(dt); else updateAI(dt);
+  if (G.egypt) tickArena(dt); else if (G.tutorial) updateTutorial(dt); else updateAI(dt);
 }
 
 function resize() {
