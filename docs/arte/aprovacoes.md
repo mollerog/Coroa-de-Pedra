@@ -106,5 +106,5 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Alteração: estandarte em pedestal no lugar da bandeirinha (Era III); no Posto da Era II, bandeirinha no telhado no lugar do pedestal.
 - Imagens em `/mnt/project-files/direcao-de-arte/execucao/E3-lote7/`.
 - Resultado: **APROVADO** por Gabriel em 25/12/2026 21:37 (BRT): "Beleza, tá aprovado. Pode publicar já".
-- Verificação: **a trava não foi rodada** (pedido dele para ignorar testes); as peças ainda não estão em `referencias.json`.
+- Verificação: trava não rodada antes de publicar (pedido dele). Rodada depois, em 26/12: sem erros; 62 peças (Torre, Vigia, Mina, Fazenda e muros na Era III; Posto na II), registradas em `referencias.json`.
 - Publicação: autorizada no mesmo pedido; v0.142.0 na `main` (commit b7a2ad9), com os registros 001 a 012 (só `js/`).
