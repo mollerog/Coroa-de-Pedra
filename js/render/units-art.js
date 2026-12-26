@@ -52,11 +52,12 @@ export function stride(u) {
   return { t, y: HIP + Math.sin(G.time * 1.9 + u.id) * 0.12, n: [-1.1, 0], f: [1.5, 0], sw: 0 };
 }
 export function humanLeg(far, g, pants, boot) {
-  const L = far ? LEG_F : LEG_N, hx = far ? 1.5 : -1.1, [fx, fy] = far ? g.f : g.n, y = g.y + 0.6;
+  const L = junto ? { ...(far ? LEG_F : LEG_N), bota: true } : far ? LEG_F : LEG_N, hx = far ? 1.5 : -1.1, [fx, fy] = far ? g.f : g.n, y = g.y + 0.6;
   const X = hx * 0.4 + fx, Y = fy - (far ? 0.7 : 0);
   leg(hx, y, X, Y, -1, L, pants, boot, OUT); leg(hx, y, X, Y, -1, L, pants, boot);
   // cano da bota
   ctx.strokeStyle = boot; ctx.lineWidth = L.w2 * 2; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(X, Y - 0.8); ctx.lineTo(X - (u0(fx)) * 0.5, Y - 3); ctx.stroke();
+  if (L.bota) line(`M${X - u0(fx) * 0.5 - L.w2} ${Y - 3}L${X - u0(fx) * 0.5 + L.w2} ${Y - 3}`, tint(boot, 1.5), 0.55);   // boca do cano
 }
 const u0 = v => Math.max(-1, Math.min(1, v / 4));
 
@@ -782,7 +783,7 @@ function drawRider(u, color, era) {
     part('M-5.4-18.6C-5.6-20.4-4.8-21-4-20.6C-2-19 1.6-19 3-20.4C3.8-20.8 4.4-20 4-18.6C1.4-17.2-3-17.2-5.4-18.6Z', LEATHER);   // sela
     // cavaleiro: perna no estribo e tronco
     const hipY = -19 - (g.run ? Math.max(0, Math.sin(g.t * TAU + 1)) * 0.7 : 0), light = scout || roper || (bowman && era <= 3);
-    const sleeve = plate ? STEEL : scout ? '#d9c79c' : light ? '#d9c79c' : MAIL, glove = plate ? STEEL : LEATHER, legC = plate ? STEEL_DK : light ? pants : '#5f5a55', bootC = plate ? '#5d646c' : BOOT, RL = { ...LEG_N, up: 5.6, low: 6 };
+    const sleeve = plate ? STEEL : scout ? '#d9c79c' : light ? '#d9c79c' : MAIL, glove = plate ? STEEL : LEATHER, legC = plate ? STEEL_DK : light ? pants : '#5f5a55', bootC = plate ? '#5d646c' : BOOT, RL = { ...LEG_N, up: 5.6, low: 6, bota: junto };
     leg(-0.6, hipY + 0.6, 2.8, -8.4, -1, RL, legC, bootC, OUT); leg(-0.6, hipY + 0.6, 2.8, -8.4, -1, RL, legC, bootC);
     const couch = lance && (u.charged || b.v > 0);
     at(-0.4, hipY, (g.run ? 0.12 : 0) + (couch ? 0.12 : 0) + (bowman ? 0 : b.v * 0.16), () => {
