@@ -89,7 +89,7 @@ const rim = (h, s, run, c) => beam(range(run[1] - run[0], (_, k) => h.p(s, U(run
 function vessel(h, o, items, sides = {}) {
   const vis = [1, -1].map(s => [s, runs(h, s)]), back = -S > 0.02;   // back = dá para ver a popa por fora
   sides.far && vis.forEach(([s]) => { if (s * C <= 0.05) sides.far(s); });
-  if (sides.ram && S < 0) sides.ram();
+  if (sides.ram && S < 0.5) sides.ram();   // de perfil também por baixo: o esporão sai de dentro do casco
   // por dentro: a amurada de lá e o convés
   const gun = loopOf(h, 1);
   shape(gun, tone(o.wood, 0.62), () => {
@@ -109,7 +109,7 @@ function vessel(h, o, items, sides = {}) {
     planks(h, s, r, o); rim(h, s, r, tone(o.rim || o.wood, 1.22));
     sides.near && sides.near(s, r);
   }));
-  if (sides.ram && S >= 0) sides.ram();
+  if (sides.ram && S >= 0.5) sides.ram();
   sides.near2 && vis.forEach(([s]) => { if (s * C > 0.05) sides.near2(s); });
 }
 const lerpP = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
@@ -165,9 +165,10 @@ function castle(h, u0, u1, H, o, inside) {
 }
 // Marinheiro: hat = 'straw' (pescador) | 'helm' | 'cap'
 function sailor(x, y, z, color, { hat = 'helm', k = 1, arm } = {}) {
-  const [px, py] = at(x, y, z), w = 2.3 * k;
+  const [px, py] = at(x, y, z), w = 2.3 * k, a = arm && arm(z + 5.4 * k), sh = [px, py - 5.6 * k];
+  if (a) pen([sh, a], OUT, 1.3 * k + 1.3);   // contorno do braço por baixo do tronco: o ombro nasce do corpo
   shape([[px - w, py], [px - w * 1.05, py - 6 * k], [px - w * 0.6, py - 7.6 * k], [px + w * 0.6, py - 7.6 * k], [px + w * 1.05, py - 6 * k], [px + w, py]], color, () => oval(px + w, py - 3 * k, w * 0.7, 5 * k, 'rgba(20,14,30,.3)'), 1.5);
-  if (arm) { const a = arm(z + 5.4 * k), s = [px, py - 5.6 * k]; beam([s, a], 1.3 * k, tone(color, 0.86)); oval(a[0], a[1], 0.95 * k, 0.95 * k, SKIN, 0.7); }
+  if (a) { pen([sh, a], tone(color, 0.82), 1.3 * k); oval(a[0], a[1], 0.95 * k, 0.95 * k, SKIN, 0.7); }
   oval(px, py - 9.3 * k, 1.95 * k, 2.1 * k, SKIN, 1.4);
   if (hat === 'straw') { oval(px, py - 10.2 * k, 3.7 * k, 1.35 * k, '#e3c674', 1.2); oval(px, py - 11.1 * k, 1.9 * k, 1.3 * k, '#d8b765', 0.8); oval(px, py - 10.7 * k, 1.7 * k, 0.45 * k, '#9a6b30'); }
   else { ctx.beginPath(); ctx.ellipse(px, py - 9.7 * k, 2.15 * k, 2.1 * k, 0, PI, TAU); ctx.closePath(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = hat === 'helm' ? STEEL : color; ctx.fill(); oval(px - 0.7 * k, py - 10.8 * k, 0.6 * k, 0.5 * k, 'rgba(255,255,255,.6)'); }
@@ -263,7 +264,7 @@ function fishBoat(f, color) {
     sailor(fx, 0, d, color, { hat: 'straw', k: 1.12, arm: hand });
   });
   if (!big) {
-    items.push([99, () => { if (!fishing) { const a = at(fx + 3.4 + row * 0.5, s * 1.4, d + 9.5), b = at(fx + 7 + row, s * (h.B + 6), -0.8); late.push(() => { beam([a, b], 1.3, '#c9a46e'); beam([lerpP(a, b, 0.76), b], 2.6, '#dcbb84'); }); } }]);
+    items.push([99, () => { if (!fishing) { const m = at(fx + 4 + row * 0.5, s * 2.4, d + 6.6), b = at(fx + 7 + row, s * (h.B + 6), -0.8), a = lerpP(m, b, -0.13); late.push(() => { beam([a, b], 1.3, '#c9a46e'); beam([lerpP(a, b, 0.76), b], 2.6, '#dcbb84'); oval(m[0], m[1], 1.05, 1.05, SKIN, 0.7); }); } }]);
     put(3.5, 0, () => beam([at(3.5, -h.B * 0.85, h.H - 0.8), at(3.5, h.B * 0.85, h.H - 0.8)], 2, '#b98a55'));   // banco
   } else {
     const mx = 6 * k, z1 = sails ? 38 : 31;   // mastro para a proa: o pescador fica à vista
@@ -362,10 +363,10 @@ function galley(f, color) {
 }
 // Arqueiro da proa. Arco armado: no tiro a flecha já saiu
 function archer(x, y, z, color, shot, aiming) {
-  if (!aiming) { sailor(x, y, z, color, {}); beam(range(8, t => { const v = t * 2 - 1; return at(x + 3.6 - 2.2 * v * v, y, z + 5 + v * 4.6); }), 1, '#6b4326'); return; }   // de guarda: arco na mão
-  sailor(x, y, z, color, { arm: Z => at(x + 4.5, y, Z + 1) });
+  if (!aiming) { sailor(x, y, z, color, { arm: () => at(x + 3.6, y, z + 4.6) }); beam(range(8, t => { const v = t * 2 - 1; return at(x + 3.6 - 2.2 * v * v, y, z + 5 + v * 4.6); }), 1, '#6b4326'); oval(...at(x + 3.6, y, z + 4.6), 0.95, 0.95, SKIN, 0.7); return; }   // de guarda: arco na mão
+  sailor(x, y, z, color, { arm: Z => at(x + 5.4, y, Z + 1.2) });
   const g = z + 6.6, arc = range(8, t => { const v = t * 2 - 1; return at(x + 5.4 - 2.6 * v * v, y, g + v * 5); });
-  beam(arc, 1.1, '#6b4326'); const n = at(x + (shot ? 2.8 : 0), y, g); pen([arc[0], n, arc[8]], '#f3ead2', 0.6); if (!shot) beam([n, at(x + 7.5, y, g)], 0.7, '#d9c08a');
+  beam(arc, 1.1, '#6b4326'); oval(...at(x + 5.4, y, g), 0.95, 0.95, SKIN, 0.7); const n = at(x + (shot ? 2.8 : 0), y, g); pen([arc[0], n, arc[8]], '#f3ead2', 0.6); if (!shot) beam([n, at(x + 7.5, y, g)], 0.7, '#d9c08a');
 }
 // Popa que se enrola para dentro
 function curl(x, z, k) { beam(range(12, t => { const a = lerp(-0.4, 4.2, t), r = lerp(7, 2.4, t) * k; return at(x + 4.5 - Math.cos(a) * r, 0, z + 5 + Math.sin(a) * r * 1.05); }), 2.2 * k, '#c08a4c'); }
