@@ -67,3 +67,35 @@ test('toque com aldeão selecionado: Fazenda (inteira ou ferida) e Serraria pron
     }
   }
 });
+
+test('toque: Monge com relíquia vai à Capela e navio ferido vai à Doca; sem isso o toque só seleciona', async ({ jogo: page }) => {
+  await comecar(page, { nivel: 'normal', semente: 'P-J-T-1' });
+  for (const caso of ['capela', 'doca']) for (const ordem of [true, false]) {
+    const ponto = await page.evaluate(async ([caso, ordem]) => {
+      const { G } = await import('./js/state.js');
+      const { addBuilding, addUnit } = await import('./js/entities.js');
+      const { canPlace } = await import('./js/buildings.js');
+      const { centerOn, worldToScreen } = await import('./js/camera.js');
+      G.age = [4, 4]; G.fog.on = false; G.fog.seen.fill(1); G.units = G.units.filter(u => u.team === 0 && u.type === 'villager');
+      const tipo = caso === 'capela' ? 'chapel' : 'dock';
+      let b = G.buildings.find(o => o.team === 0 && o.type === tipo), onde;
+      for (let y = 2; y < 44 && !b; y++) for (let x = 2; x < 44 && !b; x++) if (canPlace(tipo, x, y, 0)) b = addBuilding(tipo, x, y, 0, 1);
+      for (let y = 0; y < 48 && !onde; y++) for (let x = 0; x < 48 && !onde; x++) {
+        const agua = G.tile[y * 48 + x] === 1;
+        if (agua === (caso === 'doca') && Math.hypot(x - b.x, y - b.y) > 7 && (caso === 'capela' || Math.hypot(x - b.x, y - b.y) < 12)) onde = [x + 0.5, y + 0.5];
+      }
+      const u = addUnit(caso === 'capela' ? 'healer' : 'galley', onde[0], onde[1], 0);
+      if (ordem) { if (caso === 'capela') u.relic = 'wheat'; else u.hp -= 30; }
+      G.selection = [u];
+      centerOn(b.x + b.size / 2, b.y + b.size / 2);
+      const [px, py] = worldToScreen(b.x + b.size / 2, b.y + b.size / 2);
+      const r = document.getElementById('game').getBoundingClientRect();
+      window.alvo = { u, b };
+      return { x: r.left + px, y: r.top + py };
+    }, [caso, ordem]);
+    await page.touchscreen.tap(ponto.x, ponto.y);
+    const fim = await page.evaluate(() => ({ selecionouPredio: window.game.G.selection[0] === window.alvo.b, estado: window.alvo.u.state }));
+    expect(fim.selecionouPredio, `${caso} ordem=${ordem}`).toBe(!ordem);
+    if (ordem) expect(fim.estado, caso).not.toBe('idle');
+  }
+});

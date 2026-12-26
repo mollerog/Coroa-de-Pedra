@@ -29,6 +29,8 @@ import { sfx } from './audio.js';
 import { shelterCap, shelterOrder } from './abrigo.js';
 import { canRide, isRam } from './ariete.js';
 import { canBoard, isTransport } from './transporte.js';
+import { isCarrier } from './reliquias.js';
+import { isShip } from './navio.js';
 
 export const keysDown = new Set();
 
@@ -339,7 +341,9 @@ function onTap(x, y) {
     (ownBuilding.progress < 1 || (BUILDINGS[ownBuilding.type].drop && G.selection.some(o => o.carry)) ||
      (BUILDINGS[ownBuilding.type].pen && G.selection.some(o => o.kind === 'u' && UNITS[o.type].tamed)) ||
      (G.selection.some(o => o.type === 'villager') &&
-       (ownBuilding.hp < ownBuilding.maxHp || ['farm', 'mine', 'sawmill'].includes(ownBuilding.type) || BUILDINGS[ownBuilding.type].deep)));
+       (ownBuilding.hp < ownBuilding.maxHp || ['farm', 'mine', 'sawmill'].includes(ownBuilding.type) || BUILDINGS[ownBuilding.type].deep)) ||
+     (ownBuilding.type === 'chapel' && G.selection.some(o => isCarrier(o) && o.relic)) ||   // guardar a relíquia
+     (ownBuilding.type === 'dock' && G.selection.some(o => o.kind === 'u' && isShip(o) && o.hp < o.maxHp)));   // consertar o navio
 
   // Tropa selecionada e toque num Transporte ou Aríete seu: é ordem de entrar
   const mine = G.selection.filter(o => o.kind === 'u' && o.team === 0);
