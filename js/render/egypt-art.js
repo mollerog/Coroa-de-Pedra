@@ -449,9 +449,11 @@ const art_bosses = (() => {
      cleg(-20,2,false,-w);cleg(22,0,false,w);
      // rabo, dorso, pescoço e cabeça de cima numa peça só
      const B='M-78 12C-70 18 -52 14 -36 9C-22 16 8 17 26 9C32 7 36 2 40 0L66 -4C72 -5 74 -12 68 -14C62 -16 58 -13 52 -14C48 -15 48 -20 42 -21C36 -22 30 -19 26 -18C10 -26 -16 -26 -30 -15C-48 -6 -58 4 -78 12Z';
-     // queixo
-     g.save();g.translate(34,0);g.rotate(open*.42);F('M-10 -4C6 0 20 1 34 -2C35 2 31 5 24 6C10 9 -4 9 -10 -4Z',CR.belly);g.restore();
-     if(open>.1){g.save();F('M36 -3L66 -5L62 5C52 12 42 8 36 -3Z','#7d2b2e');g.restore();}
+     // boca: fundo vermelho do canto até as duas pontas e o queixo girando no canto, com a mesma pele do corpo
+     const an=open*.4,ca=Math.cos(an),sa=Math.sin(an);
+     if(open>.1)F(`M36 -1L66 -4L${34+31*ca+3.6*sa} ${31*sa-3.6*ca}Z`,'#7d2b2e');
+     const J='M-10 -3L6 0L31 -3.6C35.4 -4 35.6 0 32 1.6C24 5.4 10 9 -10 8Z';
+     g.save();g.translate(34,0);g.rotate(an);F(J,CR.body);CL(J,()=>F('M-12 4C4 5 20 2 36 -1.4L36 12L-12 12Z',CR.belly));g.restore();
      F(B,CR.body);CL(B,()=>{F('M-70 16C-40 6 -26 8 0 9C16 10 28 5 40 -1L70 -6L70 30L-70 30Z',CR.belly);
        for(let x=-28;x<30;x+=6)S(`M${x} 9C${x+1} 12 ${x+1} 15 ${x} 18`,'rgba(110,100,40,.6)',.8);
        S('M-52 3C-30 -16 0 -27 26 -18',CR.hi,4,.85);
@@ -460,10 +462,12 @@ const art_bosses = (() => {
      for(const [x,y,s] of[[-62,3.5,.7],[-52,-2.5,.85],[-42,-9,1],[-31,-16.5,1.1],[-20,-21,1.2],[-8,-23.5,1.25],[4,-23.5,1.2],[15,-21.5,1.05]])F(`M${x-5*s} ${y+2}L${x+1*s} ${y-7*s}L${x+5*s} ${y+1}Z`,CR.dark);
      cleg(-30,4,true,w);cleg(14,4,true,-w);
    });
-   // dentes, olho, narina
-   g.fillStyle='#fff6de';for(let x=42;x<68;x+=5){g.beginPath();g.moveTo(x-1.6,-1.6-(x-40)*.13);g.lineTo(x+1.6,-1.9-(x-40)*.13);g.lineTo(x,2.6-(x-40)*.13);g.fill();}
-   if(open>.1){g.save();g.translate(34,0);g.rotate(open*.42);for(let x=12;x<32;x+=5)F(`M${x-1.5} 0L${x+1.5} -.3L${x} -4.4Z`,'#fff6de');g.restore();}
-   else S('M38 0C50 -1 60 -3 68 -5',INK,.9);
+   // dentes presos na beira de cima e na do queixo, olho, narina
+   const tooth=(x,y,h)=>F(`M${x-1.5} ${y}L${x+1.5} ${y-.25}L${x+.2} ${y+h}Z`,'#fff6de');
+   for(let x=45;x<=65;x+=5)tooth(x,-(x-40)*4/26,open>.1?3:2.2);
+   if(open>.1){g.save();g.translate(34,0);g.rotate(open*.4);for(let x=13;x<=28;x+=5)tooth(x,-(x-6)*3.6/25,-2.8);g.restore();
+     S('M36 -1L40 0L66 -4',INK,.7);}
+   else S('M36 -1L40 0L66 -4',INK,.9);
    O(40,-15,4.4,3.6,INK);O(40.4,-15,3.4,2.7,'#ffcf3a');O(41,-15,.9,2.4,'#1a0804');S('M34 -20C38 -22 43 -21 46 -18',CR.dark,1.8);O(68,-11,1.6,1.1,INK);
    // colar largo na cor do time
    const K='M14 -22.5C24 -14 27 -2 22 10L32 6C38 -3 36 -14 27 -18.5Z';F(K,col);S(K,INK,1);S('M17 -21C26 -13 30 -3 25 8.6M24 -19.6C32 -13 34 -4 30 6',GOLD,1.8);
