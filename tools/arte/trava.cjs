@@ -196,6 +196,7 @@ if (process.argv.includes('--lista')) {
     if (novas.length) console.log(`\nDIFERENÇAS NOVAS, sem aprovação nem registro de espera: ${novas.length}`);
     for (const m of novas.slice(0, 20)) console.log('  ', m.o, m.id, '·', familiaDe(m.id)?.status || 'sem família', '· antes', A.res.get(m.id)?.hash, '· agora', m.hash);
     console.log('relatório em ' + path.relative(RAIZ, saida));
+    for (const id of ["egito/eg_lancer/t0/dir/golpe", "egito/eg_lancer/t1/dir/golpe", "egito/eg_shield/t0/esq/parado", "egito/eg_shield/t1/esq/parado", "egito/eg_blades/t0/dir/anda", "egito/eg_blades/t1/dir/anda", "egito/eg_bugler/t0/dir/golpe", "egito/eg_bugler/t1/dir/golpe", "egito/eg_chariot/t0/esq/parado", "egito/eg_chariot/t0/esq/golpe", "egito/eg_chariot/t0/esq/pronto", "egito/eg_chariot/t1/esq/parado", "egito/eg_chariot/t1/esq/golpe", "egito/eg_chariot/t1/esq/pronto"]) console.log('PNG', id, B.res.get(id).hash, await B.page.evaluate(async i => (await import('/tools/arte/trava/cena.js')).imagem(i), id));
     codigo = tecnicos.length || B.erros.length ? 2 : novas.length || semFamilia.length ? 1 : 0;
     if (codigo === 1) console.log('\nDiferença de aparência só vale com aprovação do Gabriel. A trava não julga se ficou bonito: isso é avaliação humana.');
   } catch (e) {
