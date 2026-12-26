@@ -95,7 +95,7 @@ export function loadGame() {
     for (let y = e.y; y < e.y + e.size; y++) for (let x = e.x; x < e.x + e.size; x++) {
       const i = tileIndex(x, y);
       g.objectAt[i] = e;
-      if (!e.walkable) g.blocked[i] = 1;
+      if (!e.walkable || e.type === 'farm') g.blocked[i] = 1;
     }
   }
   if (g.relics) for (const c of g.relics.chests) markChest(c, g);

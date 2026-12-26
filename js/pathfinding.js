@@ -14,6 +14,7 @@
 import { dangerMap } from './reliquias.js';
 import { MAP_SIZE } from './config.js';
 import { G, tileIndex, inBounds, canWalk } from './state.js';
+import { farmAt, cluster, gatesBetween, insidePath } from './porta.js';
 
 // Limite de casas visitadas por busca (6000 no 48 e no 96, ~12300 no 192).
 // Ao bater no limite, um teste rápido (reachable) diz se o objetivo é
@@ -33,7 +34,7 @@ const maxNodes = () => Math.max(6000, MAP_SIZE * 64);
 const thin = i => { const o = G.objectAt[i]; return !!o && o.kind === 'r' && o.type !== 'fish'; };
 const sideOk = (i, team) => canWalk(i, team) || thin(i);
 // Peça de muralha/portão de outro time (pode ser quebrada)
-const breakable = (i, team) => { const o = G.objectAt[i]; return !!o && o.kind === 'b' && (o.wall || o.gate) && o.team !== team; };
+const breakable = (i, team) => { const o = G.objectAt[i]; return !!o && o.kind === 'b' && (o.wall || o.gate || o.type === 'farm') && o.team !== team; };
 
 // Terra firme: casas ligadas a pé sem atravessar água (ponte liga). Duas ilhas = dois números; água = -1.
 // Sai do chão, sem olhar prédio nem recurso, e é refeito só quando o mapa muda.
@@ -59,9 +60,43 @@ const landOf = e => e.size ? landAt(e.x + e.size / 2, e.y + e.size / 2) : landAt
 // Dá para ir de um ao outro sem barco? (na dúvida, com um deles na água, sim: quem chama decide)
 export const sameLand = (a, b) => { const p = landOf(a), q = landOf(b); return p < 0 || q < 0 || p === q; };
 
+// Saindo de dentro de uma Fazenda, ou indo para dentro, o caminho passa pela porteira (porta.js).
+// Os pontos com [2] = 1 ficam dentro da cerca ou na porteira: followPath não os trata como bloqueio.
 export function findPath(sx, sy, goal, exact = false, nearest = false, team = -1, breach = false, calm = false) {
   sx = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sx)));
   sy = Math.max(0, Math.min(MAP_SIZE - 1, Math.floor(sy)));
+  const from = farmAt(sx, sy), into = farmGoal(goal);
+  if (!from && !into) return walk(sx, sy, goal, exact, nearest, team, breach, calm);
+  const to = into && (into === goal ? [goal.x, goal.y] : [Math.floor(goal.x), Math.floor(goal.y)]);
+  if (from && into && cluster(from).includes(into)) return insidePath([sx, sy], to) || [[sx, sy]];
+  // portão que dá num canto sem saída não serve: tenta o seguinte
+  const go = (head, x, y) => {
+    if (!into) { const rest = walk(x, y, goal, exact, false, team, breach, calm); return rest && head.concat(rest); }
+    for (const door of gatesBetween(into, [x, y], to)) {
+      const mid = walk(x, y, { x: door.out[0], y: door.out[1] }, true, false, team, breach, calm);
+      if (mid) return head.concat(mid, [door.point, [...door.in, 1]], insidePath(door.in, to));
+    }
+    return null;
+  };
+  const exits = from ? gatesBetween(from, to || [goal.x, goal.y], [sx, sy]) : [];
+  const starts = exits.length ? exits.map(e => [[...insidePath([sx, sy], e.in), e.point, [...e.out, 1]], ...e.out]) : [[[], sx, sy]];
+  for (const s of starts) { const path = go(...s); if (path) return path; }
+  if (!nearest) return null;
+  // sem caminho até o fim: vai o mais perto possível, sem pular a cerca
+  const [head, x, y] = starts[0], near = walk(x, y, goal, exact, true, team, breach, calm);
+  return near && head.concat(near);
+}
+// O objetivo está dentro de uma cerca? Devolve a Fazenda. Fazenda sem chão livre em volta
+// (no meio de outras) também: obra, conserto e ataque entram nela.
+function farmGoal(goal) {
+  if ((goal.size || 1) === 1) return farmAt(Math.floor(goal.x), Math.floor(goal.y));
+  if (goal.type !== 'farm') return null;
+  for (let y = goal.y - 1; y <= goal.y + goal.size; y++) for (let x = goal.x - 1; x <= goal.x + goal.size; x++)
+    if (inBounds(x, y) && canWalk(tileIndex(x, y))) return null;
+  return goal;
+}
+
+function walk(sx, sy, goal, exact, nearest, team, breach, calm) {
   const size = goal.size || 1;
   const gx = goal.x + size / 2 - 0.5, gy = goal.y + size / 2 - 0.5;
 
