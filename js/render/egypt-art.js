@@ -434,7 +434,7 @@ const art_bosses = (() => {
  const CR={body:'#4f7d45',dark:'#2c4d2c',belly:'#d9cf8b',hi:'#7ea862'};
  const cleg=(x,y,near,step)=>{g.save();g.translate(x,y);const c=near?CR.body:'#3c6237';
    const L=`M-8 -4C-12 6 -9 12 ${-3+step} 15L${-6+step} 19L${-9+step} 24L${-4+step} 23L${-1+step} 25L${2+step} 23L${7+step} 24L${8+step} 21C${7+step} 18 ${4+step} 17 ${3+step} 16C9 12 11 3 8 -5Z`;F(L,c);
-   if(near){S(`M-8 -2C-11 7 -8 11 ${-2+step} 15`,INK,.9,.85);S(`M8 -4C11 3 9 11 ${3+step} 16`,INK,.9,.85);S(`M-5 2C-2 6 2 6 5 2`,CR.dark,1,.8);F(`M${-4+step} 15C${-1+step} 17.4 ${2+step} 17.4 ${5+step} 15.4L${5+step} 18.6C${2+step} 20.4 ${-2+step} 20.4 ${-5+step} 18.6Z`,GOLD);}
+   if(near){S(`M-8.6 5C-8.4 10-6 13 ${-2+step} 15`,INK,.9,.85);S(`M8.8 5C9 10 7 13 ${3+step} 16`,INK,.9,.85);F(`M${-4+step} 15C${-1+step} 17.4 ${2+step} 17.4 ${5+step} 15.4L${5+step} 18.6C${2+step} 20.4 ${-2+step} 20.4 ${-5+step} 18.6Z`,GOLD);}
    for(const dx of[-9,-1,7])F(`M${dx+step-1.4} 23L${dx+step+1.4} 23L${dx+step} 26.6Z`,'#f4ecd8');g.restore();};
  const croc=(sx,sy,z,o,col,face=1)=>draw(sx,sy,z,face,()=>{
    const open=o.pose==='bite'?1:o.pose==='walk'?0:.22,w=o.walk!=null?Math.sin(o.walk*TAU)*4:0;

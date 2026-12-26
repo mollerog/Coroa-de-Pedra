@@ -170,7 +170,7 @@ export function godSeth(X,dr,TEAM,TEAMD,step=null,hit=null){
  part('M-7-118C-2-123 7-123 10-118C8-116 6-113 5-109C3-104 4-97 6-84L-1.6-83C-3-93-4-100-8-103C-10-109-10-114-7-118Z',CLOTH,()=>{for(let k=0;k<11;k++){const y=-119+k*3.8;line(`M-13 ${y+2}C-4 ${y-1} 3 ${y} 11 ${y+2.4}`,GOLD,1.6);}fill('M3-108L12-108L10-80L4-80Z','rgba(0,0,0,.18)');});
  line('M-7-118C-2-122.6 7-122.6 10-118',LINE,3.2);line('M-7-118C-2-122.6 7-122.6 10-118',GOLD,1.9);
  el(9.6,-119.4,1.7,2.2,LINE);el(9.6,-119.4,1.1,1.6,TEAM);
- if(hit)limb(NEAR.slice(1),SK,'rgba(255,220,175,.4)','rgba(40,20,8,.25)');
+ if(hit){const s=NEAR.slice(1);limb(s,SK,null,null,'line');limb([[s[0][0]+(NEAR[0][0]-s[0][0])*.3,s[0][1]+(NEAR[0][1]-s[0][1])*.3,s[0][2]],s[0]],SK,null,null,'fill');limb(s,SK,'rgba(255,220,175,.4)','rgba(40,20,8,.25)','fill');}
  W.hold(()=>{
  // ---- lança na frente, presa no punho ----
  line('M54-118L54-1',LINE,4.8);line('M54-118L54-1','#7a4a26',2.8);
@@ -257,7 +257,7 @@ export function godSekhmet(X,dr,TEAM,TEAMD,step=null,hit=null){
  el(2,-134,13.4,13.4,LINE);el(2,-134,12.4,12.4,GOLD);el(2,-134,9.4,9.4,'#e8641f');el(-1.6,-137.6,3.4,3.4,'#ffb45c');
  part('M7-122.6C5-129 8-136 13-138C17-139 18-134 15-132.6C12.6-131.6 13.6-127 13-122Z',GOLD,()=>{el(14.6,-135.4,.8,.8,BKD);line('M9.4-124C9-128 10-131 12-133',TURQ,1.1);},1.8);
  part('M-9-121.6C-3-124.6 9-124.6 16-120.6L14.6-117.4C8-121-2-121-8-118.4Z',GOLD,()=>line('M-8-121C-2-123.4 8-123.4 15-119.6',GOLDL,.9),1.6);
- if(hit)limb(NEAR.slice(1),SK,'rgba(255,220,175,.4)','rgba(40,20,8,.25)');
+ if(hit){const s=NEAR.slice(1);limb(s,SK,null,null,'line');limb([[s[0][0]+(NEAR[0][0]-s[0][0])*.3,s[0][1]+(NEAR[0][1]-s[0][1])*.3,s[0][2]],s[0]],SK,null,null,'fill');limb(s,SK,'rgba(255,220,175,.4)','rgba(40,20,8,.25)','fill');}
  W.hold(()=>{
  // ---- cetro de papiro na frente, preso no punho ----
  const ST='M42-98L42-3';line(ST,LINE,4.6);line(ST,'#3f9a5a',2.4);
@@ -312,7 +312,8 @@ export function godSobek(X,dr,TEAM,TEAMD,step=null,hit=null){
    for(const[a,b]of[[-13,-83],[-11,-77],[13,-83],[11,-76],[-9,-70],[9,-69]])line(`M${a-2} ${b}q2 2 4 0`,SKD,.9);});
  limb(NEAR,SK,HI,'rgba(10,30,5,.22)','fill');
  W.turn(()=>line('M13.6-82Q17-74 23.6-69',SKD,.9));
- for(const[a,b]of[[19,-78],[24,-73.6],[31,-75]])line(`M${a-1.8} ${b}q1.8 1.8 3.6 0`,SKD,.8);
+ if(!hit)for(const[a,b]of[[19,-78],[24,-73.6],[31,-75]])line(`M${a-1.8} ${b}q1.8 1.8 3.6 0`,SKD,.8);   // escamas do braço parado; no golpe o braço sai do lugar
+ 
  // ankh na mão de trás, pendurado pela argola
  const ANKH='M-25-56C-32-52-31-44-25-44C-19-44-18-52-25-56M-25-44L-25-29M-30-39L-20-39';
  line(ANKH,LINE,4.6);line(ANKH,GOLD,2.4);el(-25,-55.6,3.8,3.4,SKD);line('M-28-55.4L-22-55.4',BKD,.6);
@@ -345,7 +346,7 @@ export function godSobek(X,dr,TEAM,TEAMD,step=null,hit=null){
  part(horn,GOLD,()=>line('M-18-125.6C-12-128.4-6-127.6-2-127.4C4-127.6 8-128.4 14-125.6',GOLDL,1),1.8);
  el(-1.6,-134,6.2,6.2,LINE);el(-1.6,-134,5.3,5.3,'#d8452f');el(-3.6,-136,2,2,'#f59a5c');
  part('M3.6-128.4C3.4-132 5-136 8.4-137C11.6-137.6 12-134 9.4-133C7.6-132 8-130 8-128.4Z',GOLD,()=>el(9.4,-135.4,.7,.7,BKD),1.6);
- if(hit)limb(NEAR.slice(1),SK,'rgba(255,220,175,.4)','rgba(40,20,8,.25)');
+ if(hit){const s=NEAR.slice(1);limb(s,SK,null,null,'line');limb([[s[0][0]+(NEAR[0][0]-s[0][0])*.3,s[0][1]+(NEAR[0][1]-s[0][1])*.3,s[0][2]],s[0]],SK,null,null,'fill');limb(s,SK,'rgba(255,220,175,.4)','rgba(40,20,8,.25)','fill');}
  W.hold(()=>{
  // ---- cetro was na frente, preso no punho ----
  const WAS='M43-94L43-6M43-6L39.4 1M43-6L46.6 1M43-94C43-99 47-100.6 52-98.4L53-95M43-94L39-91.6';
@@ -422,7 +423,7 @@ export function godHorus(X,dr,TEAM,TEAMD,step=null,hit=null){
  line('M1-129C4-136 10-139 15-136',LINE,2.8);line('M1-129C4-136 10-139 15-136',GOLD,1.4);
  line('M-9-120C-3-123.6 6-123.6 12-120',LINE,3.4);line('M-9-120C-3-123.6 6-123.6 12-120',GOLD,2);
  el(11,-121.6,1.7,2.2,LINE);el(11,-121.6,1.1,1.6,TEAM);
- if(hit)limb(NEAR.slice(1),SK,'rgba(255,220,175,.4)','rgba(40,20,8,.25)');
+ if(hit){const s=NEAR.slice(1);limb(s,SK,null,null,'line');limb([[s[0][0]+(NEAR[0][0]-s[0][0])*.3,s[0][1]+(NEAR[0][1]-s[0][1])*.3,s[0][2]],s[0]],SK,null,null,'fill');limb(s,SK,'rgba(255,220,175,.4)','rgba(40,20,8,.25)','fill');}
  W.hold(()=>{
  // ---- cetro was na frente ----
  const WAS='M43-108L43-6M43-6L39.4 1M43-6L46.6 1M43-108C43-113 47-114.6 52-112.4L53-109M43-108L39-105.6';
