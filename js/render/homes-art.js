@@ -246,8 +246,9 @@ function annexHouse({ b, team, dark, clock }, era) {
   const rf = gableRoof({ axis: 'y', a0: y0 - ov, a1: y1 + ov, b0: x0 - ov, b1: x1 + ov, h: top, H, over: 0.12, sag: 1.6, up: era === 2 ? 3.4 : 2, c: roofC(era), thick: 2.7, board: boardC(era), kind: scale(era), gable: gableWall(era, top, H) });
   topping(era, rf, team);
   if (era >= 3) chimney(0, -0.4, top + 8, top + 28, era === 3 ? undefined : era === 4 ? GRAY : HONEY);
-  if (era <= 3) pennant([rf.ridge[era === 2 ? 5 : 9][0], rf.ridge[era === 2 ? 5 : 9][1]], 13, 15, team, dark, false, clock);
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[era === 2 ? 5 : 9][0], rf.ridge[era === 2 ? 5 : 9][1]], 13, 15, team, dark, false, clock);
   if (era === 2) { for (const [d, k] of [[0, 2], [0.13, 2], [0.065, 5]]) log(P(0.84 + d, -0.1, k), P(0.84 + d, 0.2, k), 1.9); sackAt(-0.62, 0.8, 0.7); } else { bush(...P(0.86, -0.36), 3.6); bush(...P(0.86, -0.08), 3, '#5d8a3c'); if (era === 3) barrel(-0.72, 0.82, 0.66); }
+  if (era === 3 && !b.icon) standard(-0.96, 0.98, 38, { team, dark }, false, 8, 16);
 }
 // Modelo 2: casa deitada, com a entrada num corpo saliente no meio
 function longHouse({ b, team, dark, clock }, era) {
@@ -276,8 +277,9 @@ function longHouse({ b, team, dark, clock }, era) {
   if (era >= 4) cloth(U, e, eh - 5.4, 7.4, era5 ? 15 : 13.4, team, dark, era5);
   const pr = gableRoof({ axis: 'y', a0: y1, a1: py, b0: cx - pw, b1: cx + pw, h: eh, H: eH, over: 0.08, sag: 0.4, up: 0.8, into: rf.at, both: true, c: roofC(era), thick: 2.3, board: boardC(era), kind: era === 2 ? scale(2) : { size: 5, row: 4.2 }, gable: gableWall(era, eh, eH, false) });
   ridge(pr, era === 2 ? team : tone(roofC(era), era === 3 ? 1.14 : 1.2), 2.2); if (era > 2) ball([pr.tip[0], pr.tip[1] - 1.4], 1.5, era === 4 ? '#c6ccd3' : GOLD);
-  if (era <= 3) pennant([rf.ridge[2][0], rf.ridge[2][1]], 13, 15, team, dark, false, clock);
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[2][0], rf.ridge[2][1]], 13, 15, team, dark, false, clock);
   if (era === 2) { barrel(0.88, -0.3, 0.72); sackAt(-0.66, 0.66, 0.7); } else { bush(...P(0.86, -0.3), 3.8); bush(...P(0.87, 0), 3.2, '#5d8a3c'); if (era === 3) sackAt(-0.66, 0.68, 0.66); else barrel(-0.66, 0.66, 0.66); }
+  if (era === 3 && !b.icon) standard(-0.96, 0.98, 38, { team, dark }, false, 8, 16);
 }
 // Era I, modelo 1: casa de oitão com a palha descendo quase até o chão
 function strawHouse({ b, team, dark, clock }) {
@@ -435,8 +437,9 @@ function sideStore({ b, team, dark, clock }, era) {
   penthouse(era, x1, xw, y0 + 0.04, ys, hw, hi, ...tiles);
   const g = gableWall(era, h, H, false), rf = gableRoof({ axis: 'y', a0: y0, a1: y1, b0: x0, b1: x1, h, H, over: 0.12, sag: 1.8, up: era === 2 ? 3 : 2, c: tiles[0], thick: 2.7, board: boardC(era), kind: tiles[1], gable: { ...g, paint: G => { g.paint(G); loft(G, h, era); } } });
   topping(era, rf, team);
-  if (wood) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[6][0], rf.ridge[6][1]], 13, 16, team, dark, false, clock);
   sackAt(-0.76, 0.82, 0.8); sackAt(-0.6, 0.88, 0.66);
+  if (era === 3 && !b.icon) standard(-0.96, 0.98, 38, { team, dark }, false, 8, 16);
 }
 // Portinhola do sótão no meio do oitão
 function loft(G, h, era) {
