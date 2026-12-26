@@ -1,805 +1,953 @@
 {
- "leia": "Fonte da lista de referências. REFERENCIAS.md é gerado daqui: node tools/arte/trava.cjs --lista",
- "referencia": {
-  "commit": "df9aa5c",
-  "versao": "0.141.0"
- },
- "mudancasAprovadas": [
-  {
-   "data": "2026-12-25",
-   "evidencia": "docs/arte/aprovacoes.md (001)",
-   "pecas": {
-    "predio/mon_saber/era5/t0": "720x720:c7a68690:e0a77c51",
-    "predio/mon_saber/era5/t0/espelho": "720x720:2ec4a3fa:e91fa749",
-    "predio/mon_saber/era5/t1": "720x720:620922a1:5eab83f8",
-    "predio/mon_saber/era5/t1/espelho": "720x720:c124a9b7:f91e3bd2",
-    "predio/mon_saber/era5/t0/dano1": "720x720:b42bee6d:28df7382",
-    "predio/mon_saber/era5/t0/dano2": "720x720:101745e0:67c0b4b3",
-    "predio/mon_saber/era5/t0/pesquisas/alvenaria3": "720x720:c7a68690:e0a77c51",
-    "icone/mon_saber": "31386:77db4f6"
-   }
+  "leia": "Fonte da lista de referências. REFERENCIAS.md é gerado daqui: node tools/arte/trava.cjs --lista",
+  "referencia": {
+    "commit": "df9aa5c",
+    "versao": "0.141.0"
   },
-  {
-   "data": "2026-12-25",
-   "evidencia": "docs/arte/aprovacoes.md (002)",
-   "pecas": {
-    "predio/siege/era3/t0": "720x720:af47c66a:61026f1b",
-    "predio/siege/era3/t0/espelho": "720x720:dfb860f4:f83836c7",
-    "predio/siege/era3/t1": "720x720:e735a500:6f038e3d",
-    "predio/siege/era3/t1/espelho": "720x720:8a5e2971:fefe3af2",
-    "predio/siege/era3/t0/dano1": "720x720:7d0678e2:8105f91b",
-    "predio/siege/era3/t0/dano2": "720x720:3f8e2a68:27de200b",
-    "predio/siege/era3/t0/pesquisas/alvenaria3": "720x720:af47c66a:61026f1b"
-   }
-  },
-  {
-   "data": "2026-12-25",
-   "evidencia": "docs/arte/aprovacoes.md (003)",
-   "pecas": {
-    "predio/deepquarry/era4/t0": "720x720:c13d8323:40bd570c",
-    "predio/deepquarry/era4/t0/espelho": "720x720:fcc2052b:a93284ce",
-    "predio/deepquarry/era4/t1": "720x720:ffa42d1a:fb67ff9f",
-    "predio/deepquarry/era4/t1/espelho": "720x720:70a040d6:1e67ae5b",
-    "predio/deepquarry/era4/t0/dano1": "720x720:18daee15:b47bec7a",
-    "predio/deepquarry/era4/t0/dano2": "720x720:57036038:ca9a750b",
-    "predio/deepquarry/era4/t0/pesquisas/alvenaria3": "720x720:c13d8323:40bd570c"
-   }
-  },
-  {
-   "data": "2026-12-25",
-   "evidencia": "docs/arte/aprovacoes.md (004)",
-   "pecas": {
-    "predio/house/era3/t0": "720x720:1e7a54d4:495faef9",
-    "predio/house/era3/t0/espelho": "720x720:7a4f814d:9e002c44",
-    "predio/house/era3/t1": "720x720:f6a3c42c:d4702cb1",
-    "predio/house/era3/t1/espelho": "720x720:17bb87b7:278da874",
-    "predio/house/era3/t0/dano1": "720x720:804653aa:462328b9",
-    "predio/house/era3/t0/dano2": "720x720:1f973dba:41355e15",
-    "predio/house/era3/t0/pesquisas/alvenaria3": "720x720:1e7a54d4:495faef9",
-    "predio/store/era3/t0": "720x720:5a4be43b:d605c42e",
-    "predio/store/era3/t0/espelho": "720x720:7d1c0f12:1fd1ec17",
-    "predio/store/era3/t1": "720x720:3f9825f4:9ffc7d6d",
-    "predio/store/era3/t1/espelho": "720x720:c30e8a1a:b5933183",
-    "predio/store/era3/t0/dano1": "720x720:2c14e5e8:7ba61a87",
-    "predio/store/era3/t0/dano2": "720x720:411240e4:372d70c3",
-    "predio/store/era3/t0/pesquisas/alvenaria3": "720x720:5a4be43b:d605c42e",
-    "predio/barracks/era3/t0": "720x720:f150e5b5:6341f5f2",
-    "predio/barracks/era3/t0/espelho": "720x720:87d57a90:bcfa25cd",
-    "predio/barracks/era3/t1": "720x720:10f5cebe:232cc159",
-    "predio/barracks/era3/t1/espelho": "720x720:8d30dd6c:9f3e8615",
-    "predio/barracks/era3/t0/dano1": "720x720:aa670554:ed7411eb",
-    "predio/barracks/era3/t0/dano2": "720x720:af96278b:776fe4aa",
-    "predio/barracks/era3/t0/pesquisas/alvenaria3": "720x720:f150e5b5:6341f5f2"
-   }
-  },
-  {
-   "data": "2026-12-25",
-   "evidencia": "docs/arte/aprovacoes.md (005)",
-   "pecas": {
-    "predio/keep/era3/t0": "720x720:71492411:5847b96e",
-    "predio/keep/era3/t0/espelho": "720x720:d95a56fb:2a866d6",
-    "predio/keep/era3/t1": "720x720:efeb3fa6:b52e10fd",
-    "predio/keep/era3/t1/espelho": "720x720:cf977c84:b5608295",
-    "predio/keep/era3/t0/dano1": "720x720:9a96a555:b8a36870",
-    "predio/keep/era3/t0/dano2": "720x720:4bcc21a7:37cd0174",
-    "predio/keep/era3/t0/pesquisas/alvenaria3": "720x720:41b65cf9:b2df52f2",
-    "predio/house/era3/t0/m1": "720x720:500f0093:d53d7b6c",
-    "predio/house/era3/t0/m1/espelho": "720x720:9c0ed0c6:539943ed",
-    "predio/house/era3/t0/m2": "720x720:72816660:ba24b8b",
-    "predio/house/era3/t0/m2/espelho": "720x720:ef778173:fa40bb84",
-    "predio/house/era3/t1/m1": "720x720:38f8867b:4fa7cc68",
-    "predio/house/era3/t1/m1/espelho": "720x720:b9feab8a:2fb4d997",
-    "predio/house/era3/t1/m2": "720x720:e858a064:31e140d3",
-    "predio/house/era3/t1/m2/espelho": "720x720:4c9db98b:631b3e5e",
-    "predio/store/era3/t0/m1": "720x720:ea331735:c7e818e",
-    "predio/store/era3/t0/m1/espelho": "720x720:d6b834eb:472eb4ca",
-    "predio/store/era3/t1/m1": "720x720:2954da4f:1ab6c3f8",
-    "predio/store/era3/t1/m1/espelho": "720x720:51ec2f8f:b59d9b70",
-    "predio/camp/era3/t0": "720x720:4e36af29:c8036e00",
-    "predio/camp/era3/t0/espelho": "720x720:69fbca92:22328781",
-    "predio/camp/era3/t1": "720x720:80670400:14f1f29d",
-    "predio/camp/era3/t1/espelho": "720x720:3e7f81d9:c26f0480",
-    "predio/camp/era3/t0/dano1": "720x720:fec14210:58f040b3",
-    "predio/camp/era3/t0/dano2": "720x720:756a24a7:3a6e989a",
-    "predio/camp/era3/t0/pesquisas/alvenaria3": "720x720:72015705:a7bb05fe",
-    "predio/sawmill/era3/t0": "720x720:8e938f17:3840638c",
-    "predio/sawmill/era3/t0/espelho": "720x720:cea4c7c0:407fd205",
-    "predio/sawmill/era3/t1": "720x720:507e6f91:963a9a30",
-    "predio/sawmill/era3/t1/espelho": "720x720:c8052bd1:cd3192ca",
-    "predio/sawmill/era3/t0/dano1": "720x720:c09893b6:8be79bcf",
-    "predio/sawmill/era3/t0/dano2": "720x720:753f13c3:2c7f5036",
-    "predio/sawmill/era3/t0/pesquisas/alvenaria3": "720x720:9891fabb:4a017da0"
-   }
-  },
-  {
-   "data": "2026-12-25",
-   "evidencia": "docs/arte/aprovacoes.md (006)",
-   "pecas": {
-    "predio/market/era3/t0": "720x720:18061d:a011a7da",
-    "predio/market/era3/t0/espelho": "720x720:2a2cc89d:2829edc4",
-    "predio/market/era3/t1": "720x720:1330bd3b:7a030d5e",
-    "predio/market/era3/t1/espelho": "720x720:e8e0fc0:be3f97",
-    "predio/market/era3/t0/dano1": "720x720:7d2038f0:4952b6cd",
-    "predio/market/era3/t0/dano2": "720x720:2393a768:7528e7ad",
-    "predio/market/era3/t0/pesquisas/alvenaria3": "720x720:18061d:a011a7da"
-   }
-  },
-  {
-   "data": "2026-12-25",
-   "evidencia": "docs/arte/aprovacoes.md (007)",
-   "pecas": {
-    "predio/archery/era3/t0": "720x720:5314231c:7d7aed3f",
-    "predio/archery/era3/t0/espelho": "720x720:fc0ca0a9:cefee3cc",
-    "predio/archery/era3/t1": "720x720:eb5a7ba4:2fb841d5",
-    "predio/archery/era3/t1/espelho": "720x720:583a939d:38e8bbc8",
-    "predio/archery/era3/t0/dano1": "720x720:c4c15e48:5338e949",
-    "predio/archery/era3/t0/dano2": "720x720:7977de2c:55a6e671",
-    "predio/archery/era3/t0/pesquisas/alvenaria3": "720x720:5314231c:7d7aed3f",
-    "predio/stable/era3/t0": "720x720:47e1606f:bc755ca",
-    "predio/stable/era3/t0/espelho": "720x720:14c847b4:b4edc50d",
-    "predio/stable/era3/t1": "720x720:8a05a8af:2dd5c8be",
-    "predio/stable/era3/t1/espelho": "720x720:17eab466:8ba83e19",
-    "predio/stable/era3/t0/dano1": "720x720:7923d35d:b33e5f4c",
-    "predio/stable/era3/t0/dano2": "720x720:e08dcab4:4fc04625",
-    "predio/stable/era3/t0/pesquisas/alvenaria3": "720x720:47e1606f:bc755ca",
-    "predio/blacksmith/era3/t0": "720x720:9266df9d:9b378784",
-    "predio/blacksmith/era3/t0/espelho": "720x720:d20f34f9:eabfa5aa",
-    "predio/blacksmith/era3/t1": "720x720:7b12216b:80d3830c",
-    "predio/blacksmith/era3/t1/espelho": "720x720:802741b5:a264d336",
-    "predio/blacksmith/era3/t0/dano1": "720x720:11021960:2d8ced35",
-    "predio/blacksmith/era3/t0/dano2": "720x720:8e6eda25:46a646f4",
-    "predio/blacksmith/era3/t0/pesquisas/alvenaria3": "720x720:9266df9d:9b378784",
-    "predio/masonry/era3/t0": "720x720:ae1e7e91:bbe673ca",
-    "predio/masonry/era3/t0/espelho": "720x720:a8c39268:f0392a4f",
-    "predio/masonry/era3/t1": "720x720:4eb47834:32329981",
-    "predio/masonry/era3/t1/espelho": "720x720:37de168:e732a15",
-    "predio/masonry/era3/t0/dano1": "720x720:5c8649d4:5aa3b167",
-    "predio/masonry/era3/t0/dano2": "720x720:c4f8db46:35cc34dd",
-    "predio/masonry/era3/t0/pesquisas/alvenaria3": "720x720:ae1e7e91:bbe673ca",
-    "predio/mill/era3/t0": "720x720:be0fef8a:237a824b",
-    "predio/mill/era3/t0/espelho": "720x720:7d6cb508:c8eaeb9d",
-    "predio/mill/era3/t0/m1": "720x720:493bf400:dcf64ab9",
-    "predio/mill/era3/t0/m1/espelho": "720x720:904379d9:19438de",
-    "predio/mill/era3/t1": "720x720:2be591d1:c0dbf6a8",
-    "predio/mill/era3/t1/espelho": "720x720:f4f68fac:b2a52aad",
-    "predio/mill/era3/t1/m1": "720x720:74be7098:39663cfb",
-    "predio/mill/era3/t1/m1/espelho": "720x720:fec657de:d8dfeec5",
-    "predio/mill/era3/t0/dano1": "720x720:6d41c89a:214ce513",
-    "predio/mill/era3/t0/dano2": "720x720:b021527a:34f4f843",
-    "predio/mill/era3/t0/pesquisas/alvenaria3": "720x720:78aef068:be32df27",
-    "predio/dock/era3/t0": "720x720:a1553e4c:c5ada117",
-    "predio/dock/era3/t0/espelho": "720x720:a1553e4c:c5ada117",
-    "predio/dock/era3/t1": "720x720:eeb8db62:a8ae45b7",
-    "predio/dock/era3/t1/espelho": "720x720:eeb8db62:a8ae45b7",
-    "predio/dock/era3/t0/dano1": "720x720:8a46945f:6679ae6",
-    "predio/dock/era3/t0/dano2": "720x720:6ea01cf9:71187110",
-    "predio/dock/era3/t0/pesquisas/alvenaria3": "720x720:967cccb7:ca9b6978"
-   }
-  },
-  {
-   "data": "2026-12-25",
-   "evidencia": "docs/arte/aprovacoes.md (008)",
-   "pecas": {
-    "predio/siege/era3/t0": "720x720:1de4fec7:3f58da0c",
-    "predio/siege/era3/t0/espelho": "720x720:ccc1c4d2:d4c7209f",
-    "predio/siege/era3/t1": "720x720:7c3cf23a:bdc5d035",
-    "predio/siege/era3/t1/espelho": "720x720:2bd6aa05:c5903ffe",
-    "predio/siege/era3/t0/dano1": "720x720:97575e4b:5f5c640c",
-    "predio/siege/era3/t0/dano2": "720x720:24c56016:608cb39b",
-    "predio/siege/era3/t0/pesquisas/alvenaria3": "720x720:1de4fec7:3f58da0c",
-    "predio/tavern/era3/t0": "720x720:9c653732:79301cc1",
-    "predio/tavern/era3/t0/espelho": "720x720:e45f7a39:afedb6b0",
-    "predio/tavern/era3/t1": "720x720:4f8d5118:c22680c5",
-    "predio/tavern/era3/t1/espelho": "720x720:def5a19f:61b7d674",
-    "predio/tavern/era3/t0/dano1": "720x720:e72e5ff9:e849022e",
-    "predio/tavern/era3/t0/dano2": "720x720:c77c4e4e:2d847181",
-    "predio/tavern/era3/t0/pesquisas/alvenaria3": "720x720:9c653732:79301cc1",
-    "predio/library/era3/t0": "720x720:834172fd:8005d3c0",
-    "predio/library/era3/t0/espelho": "720x720:fe9e857:1a9e4ce0",
-    "predio/library/era3/t1": "720x720:87c344bd:99e0081e",
-    "predio/library/era3/t1/espelho": "720x720:db99486:5680d3c7",
-    "predio/library/era3/t0/dano1": "720x720:ef73d7fc:258a98cf",
-    "predio/library/era3/t0/dano2": "720x720:6a71366b:7907a98e",
-    "predio/library/era3/t0/pesquisas/alvenaria3": "720x720:834172fd:8005d3c0",
-    "predio/chapel/era3/t0": "720x720:23f8b32d:935c59be",
-    "predio/chapel/era3/t0/espelho": "720x720:497eedad:22f9e3f0",
-    "predio/chapel/era3/t1": "720x720:39051814:8f169d8d",
-    "predio/chapel/era3/t1/espelho": "720x720:efa9e54:b917193b",
-    "predio/chapel/era3/t0/dano1": "720x720:a96a6ed4:9fcf6a2b",
-    "predio/chapel/era3/t0/dano2": "720x720:3aeea12:f5a7e045",
-    "predio/chapel/era3/t0/pesquisas/alvenaria3": "720x720:23f8b32d:935c59be"
-   }
-  },
-  {
-   "data": "2026-12-25",
-   "evidencia": "docs/arte/aprovacoes.md (009)",
-   "pecas": {
-    "predio/fold/era3/t0": "720x720:71dd81b0:573ae0ef",
-    "predio/fold/era3/t0/espelho": "720x720:f7ef1b85:5a78af72",
-    "predio/fold/era3/t1": "720x720:ee90a9e3:eb3fc66c",
-    "predio/fold/era3/t1/espelho": "720x720:62da91dc:f700d989",
-    "predio/fold/era3/t0/dano1": "720x720:70e57c71:f0c000c2",
-    "predio/fold/era3/t0/dano2": "720x720:efcd0bf0:237634f3",
-    "predio/fold/era3/t0/pesquisas/alvenaria3": "720x720:71dd81b0:573ae0ef",
-    "predio/corral/era3/t0": "720x720:8b7a08b6:856b4e81",
-    "predio/corral/era3/t0/espelho": "720x720:a9d9680a:92a8ff6d",
-    "predio/corral/era3/t1": "720x720:c1b64aea:89f6aee7",
-    "predio/corral/era3/t1/espelho": "720x720:ef55d378:7d4251af",
-    "predio/corral/era3/t0/dano1": "720x720:62b326be:f727e3db",
-    "predio/corral/era3/t0/dano2": "720x720:4c05f6a2:8678039b",
-    "predio/corral/era3/t0/pesquisas/alvenaria3": "720x720:8b7a08b6:856b4e81",
-    "predio/fold/era3/t0/guardados": "720x720:3d04dbec:52d11137"
-   }
-  }
- ],
- "familias": [
-  {
-   "nome": "Tiros antigos",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Guardados como desenho antigo",
-   "pecas": [
-    "^efeito/.*/antigo$"
-   ],
-   "arquivos": [
-    "js/render/shots-old.js"
-   ]
-  },
-  {
-   "nome": "Carro antigo do aldeão e Barco de pesca com pesquisas",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Sem aprovação registrada",
-   "pecas": [
-    "^unidade/villager/.*/carro-antigo/",
-    "^navio/fishboat/.*/pesquisas/"
-   ],
-   "arquivos": [
-    "js/render/sprites.js",
-    "js/render/ships-art.js"
-   ]
-  },
-  {
-   "nome": "Monge carregando relíquia",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "Relíquias: \"TODOS os desenhos aprovados\" (23/12)",
-   "pecas": [
-    "^unidade/healer/.*/reliquia/"
-   ],
-   "arquivos": [
-    "js/render/units-art.js"
-   ]
-  },
-  {
-   "nome": "Desenhos antigos de construções (blocos, cúpula, duas cabanas)",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Publicados e guardados por sua regra de 22/12; não são o padrão atual",
-   "pecas": [
-    "^predio/.*/antigo-",
-    "^muro/.*/antigo$"
-   ],
-   "arquivos": [
-    "js/render/buildings.js"
-   ]
-  },
-  {
-   "nome": "Casa da Era I (casa de palha)",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "24/12: você escolheu a opção A e tocou em Publicar",
-   "pecas": [
-    "^predio/house/era1/t[01](/espelho|/dano\\d|/obra[\\d.]+|/pesquisas)?$"
-   ],
-   "arquivos": [
-    "js/render/homes-art.js"
-   ]
-  },
-  {
-   "nome": "Obra, dano e ruína das construções",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "Rodada 12 APROVADA (23/12 01h18)",
-   "pecas": [
-    "^predio/.*/(dano\\d|obra[\\d.]+|ruina)(/|$)"
-   ],
-   "arquivos": [
-    "js/render/site-art.js"
-   ]
-  },
-  {
-   "nome": "Casa (modelos e Eras II a V), Depósito, Fazenda",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Rodada 1 e modelos novos (v0.109.0 e v0.114.0) publicados; não achei frase sua aprovando o desenho",
-   "pecas": [
-    "^predio/(house|store|farm)/"
-   ],
-   "arquivos": [
-    "js/render/homes-art.js"
-   ]
-  },
-  {
-   "nome": "Fazendas encostadas (roça única)",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "23/12: v0.115.0, \"tudo aprovado\"; 24/12 você escolheu o canto em vinco",
-   "pecas": [
-    "^muro/fazendas/"
-   ],
-   "arquivos": [
-    "js/render/homes-art.js"
-   ]
-  },
-  {
-   "nome": "Castelo (Base) nas 5 eras",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Publicado na v0.108.0; não achei frase sua aprovando o desenho",
-   "pecas": [
-    "^predio/(keep|camp)/"
-   ],
-   "arquivos": [
-    "js/render/castle-art.js",
-    "js/render/build-kit.js"
-   ]
-  },
-  {
-   "nome": "Capela com relíquias nos pedestais",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "Relíquias: \"TODOS os desenhos aprovados\" (23/12)",
-   "pecas": [
-    "^predio/chapel/.*/(wheat|axe|hammer|sword|shield|crown|banner|chalice|map|scales)$"
-   ],
-   "arquivos": [
-    "js/render/relic-art.js"
-   ]
-  },
-  {
-   "nome": "Segundo modelo do Moinho",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "v0.115.0, \"tudo aprovado\" (23/12)",
-   "pecas": [
-    "^predio/mill/.*/m1"
-   ],
-   "arquivos": [
-    "js/render/works-art.js"
-   ]
-  },
-  {
-   "nome": "Casa das Feras com pátio por espécie",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Publicada na v0.114.0; sem frase sobre o pátio",
-   "pecas": [
-    "^predio/beasthouse/.*tame"
-   ],
-   "arquivos": [
-    "js/render/pens-art.js"
-   ]
-  },
-  {
-   "nome": "Taverna",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Publicada com \"Pode publicar\"; sem aprovação do desenho registrada",
-   "pecas": [
-    "^predio/tavern/"
-   ],
-   "arquivos": [
-    "js/render/tavern-art.js"
-   ]
-  },
-  {
-   "nome": "Construções das rodadas 2 a 11 (Moinho até Monumentos)",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "Cada rodada APROVADA por você em 22 e 23/12",
-   "pecas": [
-    "^predio/(mill|sawmill|mine|market|deepmine|deepquarry|barracks|archery|stable|blacksmith|masonry|siege|tower|stonetower|watch|chapel|library|temple|dock|outpost|fold|corral|beasthouse|citadel|mon_abund|mon_guerra|mon_saber)/"
-   ],
-   "arquivos": [
-    "js/render/works-art.js",
-    "js/render/trade-art.js",
-    "js/render/army-art.js",
-    "js/render/shop-art.js",
-    "js/render/tower-art.js",
-    "js/render/faith-art.js",
-    "js/render/shore-art.js",
-    "js/render/pens-art.js",
-    "js/render/grand-art.js"
-   ]
-  },
-  {
-   "nome": "Paliçada, muralha e portões (retos e na diagonal)",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "Rodada 6 \"ficou excelente\" (22/12); diagonal: você mandou seguir",
-   "pecas": [
-    "^muro/(palisade|wall)/"
-   ],
-   "arquivos": [
-    "js/render/wall-art.js"
-   ]
-  },
-  {
-   "nome": "Carrinho de mão e Carroça do aldeão",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Redesenhados na v0.137.2; sem aprovação registrada",
-   "pecas": [
-    "^unidade/villager/.*/(wheelbarrow|cart)$"
-   ],
-   "arquivos": [
-    "js/render/units-art.js"
-   ]
-  },
-  {
-   "nome": "Aldeã",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Publicada na v0.114.0; sem frase sua sobre o desenho",
-   "pecas": [
-    "^unidade/villager/.*/aldea/"
-   ],
-   "arquivos": [
-    "js/render/units-art.js"
-   ]
-  },
-  {
-   "nome": "Bonecos de longe (zoom afastado)",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Publicados; sem aprovação registrada",
-   "pecas": [
-    "^unidade/.*/zoom0\\.3$"
-   ],
-   "arquivos": [
-    "js/render/sprites.js"
-   ]
-  },
-  {
-   "nome": "Aldeão, Lanceiro, Espadachim, Arqueiro, Cavaleiro (nível básico)",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "22/12: \"Ficou perfeito esse design\" sobre essas 5",
-   "pecas": [
-    "^unidade/(villager|soldier|swordsman|archer|cavalry)/(?!.*nivel[1-9])"
-   ],
-   "arquivos": [
-    "js/render/units-art.js"
-   ]
-  },
-  {
-   "nome": "Templário",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "\"ficou excelente\" (23/12)",
-   "pecas": [
-    "^unidade/templar/"
-   ],
-   "arquivos": [
-    "js/render/units-art.js"
-   ]
-  },
-  {
-   "nome": "Sacerdote",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "22/12: você escolheu o Sacerdote A",
-   "pecas": [
-    "^unidade/priest/"
-   ],
-   "arquivos": [
-    "js/render/units-art.js"
-   ]
-  },
-  {
-   "nome": "Machadeiro, Fundeiro, Paveseiro, Montante",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "24/12: você aprovou um por um",
-   "pecas": [
-    "^unidade/(axeman|slinger|paveser|greatsword)/"
-   ],
-   "arquivos": [
-    "js/render/merc-art.js"
-   ]
-  },
-  {
-   "nome": "Bandidos recrutados",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "Desenhos dos bandidos aprovados com as relíquias (23/12)",
-   "pecas": [
-    "^unidade/ex_"
-   ],
-   "arquivos": [
-    "js/render/bandits-art.js"
-   ]
-  },
-  {
-   "nome": "Aríete",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "23/12: desenho aceito, maior, \"Ok, perfeito\"",
-   "pecas": [
-    "^unidade/ram/"
-   ],
-   "arquivos": [
-    "js/render/units-art.js"
-   ]
-  },
-  {
-   "nome": "Demais tropas, níveis evoluídos e animais domados",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Publicados; as outras 11 da v0.99.0 você ainda não tinha visto, e as posteriores não têm frase sobre o desenho (Elefante de guerra: \"Muito bom, perfeito, pode publicar\")",
-   "pecas": [
-    "^unidade/"
-   ],
-   "arquivos": [
-    "js/render/units-art.js"
-   ]
-  },
-  {
-   "nome": "Barcos antigos",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Guardados a seu pedido (23/12); não são o padrão atual",
-   "pecas": [
-    "^navio/.*/antigo$"
-   ],
-   "arquivos": [
-    "js/render/ships-old.js"
-   ]
-  },
-  {
-   "nome": "Barco de pesca, Galé (3 níveis), Navio de fogo",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "Rodada 1 APROVADA (23/12); Navio de fogo \"Aprovado\" (24/12)",
-   "pecas": [
-    "^navio/(fishboat|galley|fireship)/"
-   ],
-   "arquivos": [
-    "js/render/ships-art.js"
-   ]
-  },
-  {
-   "nome": "Navio de cerco e Transporte",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Rodada 2 saiu com \"Pode publicar\"; confirmar o desenho",
-   "pecas": [
-    "^navio/"
-   ],
-   "arquivos": [
-    "js/render/ships-art.js"
-   ]
-  },
-  {
-   "nome": "Veado, javali, lobo, búfalo, urso, leão, tigre, pantera, javali jovem, elefante",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "22/12: padrão dos animais aprovado; fase 3 \"desenhos aprovados\"",
-   "pecas": [
-    "^animal/(deer|boar|wolf|buffalo|bear|lion|tiger|panther|piglet|elephant)/"
-   ],
-   "arquivos": [
-    "js/render/fauna-art.js"
-   ]
-  },
-  {
-   "nome": "Coelho, gazela, alce, camelo, ovelha, cabra, crocodilo",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Fases 2 e 4 saíram com \"Pode publicar\"; confirmar o desenho",
-   "pecas": [
-    "^animal/"
-   ],
-   "arquivos": [
-    "js/render/fauna-art.js"
-   ]
-  },
-  {
-   "nome": "Bandido rendido (bandeira)",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Publicado; sem aprovação registrada",
-   "pecas": [
-    "^bandido/.*/rendido$"
-   ],
-   "arquivos": [
-    "js/render/bandits-art.js"
-   ]
-  },
-  {
-   "nome": "Bandidos",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "Desenhos aprovados com as relíquias (23/12)",
-   "pecas": [
-    "^bandido/"
-   ],
-   "arquivos": [
-    "js/render/bandits-art.js"
-   ]
-  },
-  {
-   "nome": "Árvores e recursos antigos",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Guardados como desenho antigo",
-   "pecas": [
-    "^recurso/.*/antigo$"
-   ],
-   "arquivos": [
-    "js/render/sprites.js"
-   ]
-  },
-  {
-   "nome": "Toco de árvore",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Sem aprovação registrada",
-   "pecas": [
-    "^recurso/toco$"
-   ],
-   "arquivos": [
-    "js/render/sprites.js"
-   ]
-  },
-  {
-   "nome": "Árvores, ouro, pedra, frutas, cardume",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "v0.115.0, \"tudo aprovado\" (23/12)",
-   "pecas": [
-    "^recurso/"
-   ],
-   "arquivos": [
-    "js/render/trees-art.js",
-    "js/render/res-art.js"
-   ]
-  },
-  {
-   "nome": "Baús, lugares e relíquias",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "Relíquias: \"TODOS os desenhos aprovados\" (23/12)",
-   "pecas": [
-    "^reliquia/"
-   ],
-   "arquivos": [
-    "js/render/relic-art.js"
-   ]
-  },
-  {
-   "nome": "Aldeias neutras",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Publicadas com \"Beleza, pode publicar\"; confirmar o desenho",
-   "pecas": [
-    "^aldeia/"
-   ],
-   "arquivos": [
-    "js/render/village-art.js"
-   ]
-  },
-  {
-   "nome": "Tiros e efeitos",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "23/12: \"vamos manter assim por enquanto\"",
-   "pecas": [
-    "^efeito/"
-   ],
-   "arquivos": [
-    "js/render/shots-art.js"
-   ]
-  },
-  {
-   "nome": "Chão, água, enfeites, platôs e rampas",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Aceitos ao passar de fase e publicados; confirmar como referência",
-   "pecas": [
-    "^cena/",
-    "^sombra/"
-   ],
-   "arquivos": [
-    "js/render/ground-art.js",
-    "js/render/ground.js",
-    "js/render/shadows.js",
-    "js/render/cliff-art.js",
-    "js/render/bridge-art.js"
-   ]
-  },
-  {
-   "nome": "Ícones",
-   "status": "candidata",
-   "modificar": false,
-   "evidencia": "Publicados; várias escolhas minhas que você ainda não tinha visto",
-   "pecas": [
-    "^icone/"
-   ],
-   "arquivos": [
-    "js/render/icons-art.js",
-    "js/render/icons.js"
-   ]
-  },
-  {
-   "nome": "Menu e telas",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "24/12: \"o design do menu está ótimo\"",
-   "pecas": [
-    "^tela/"
-   ],
-   "arquivos": [
-    "css/style.css",
-    "css/skin.css",
-    "js/render/skin.js"
-   ]
-  },
-  {
-   "nome": "Egito na arena: pirâmides antigas, Ammit, Guarda de khopesh, Serpopardo, Arqueiro medjai, Enfaixado, Naja, Leoa de Sekhmet",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "25/12: aprovados um a um",
-   "pecas": [
-    "^egito/"
-   ],
-   "arquivos": [
-    "js/render/egypt-art.js"
-   ]
-  },
-  {
-   "nome": "Templo em terraços (fora do jogo)",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "25/12 15h54 \"ficou bem legal\", 15h56 \"tá aprovado\"",
-   "pecas": [],
-   "arquivos": [
-    "docs/arte/originais/egito/templo-terracos.cjs",
-    "docs/arte/originais/egito/25-templo-terracos-v2.png"
-   ]
-  },
-  {
-   "nome": "Pirâmides no padrão das construções (fora do jogo)",
-   "status": "aprovada",
-   "modificar": false,
-   "evidencia": "25/12 15h56 \"tá aprovado\"",
-   "pecas": [],
-   "arquivos": [
-    "docs/arte/originais/egito/piramides-padrao.cjs",
-    "docs/arte/originais/egito/24-piramides-padrao.png"
-   ]
-  },
-  {
-   "nome": "Obelisco, Casa de embalsamar, Colosso e Anúbis",
-   "status": "candidata",
-   "modificar": true,
-   "evidencia": "Aguardando sua aprovação (25/12)",
-   "pecas": [],
-   "arquivos": [
-    "docs/arte/originais/egito/obelisco.cjs",
-    "docs/arte/originais/egito/casa-colosso-v4.cjs"
-   ]
-  },
-  {
-   "nome": "Estudos anteriores e descartados (templos de pilonos, versões antigas das figuras, rascunhos)",
-   "status": "experimental",
-   "modificar": true,
-   "evidencia": "Estudos; as cópias ficam guardadas, o original pode evoluir",
-   "pecas": [],
-   "arquivos": [
-    "docs/arte/originais/"
-   ]
-  }
- ]
+  "mudancasAprovadas": [
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (001)",
+      "pecas": {
+        "predio/mon_saber/era5/t0": "720x720:c7a68690:e0a77c51",
+        "predio/mon_saber/era5/t0/espelho": "720x720:2ec4a3fa:e91fa749",
+        "predio/mon_saber/era5/t1": "720x720:620922a1:5eab83f8",
+        "predio/mon_saber/era5/t1/espelho": "720x720:c124a9b7:f91e3bd2",
+        "predio/mon_saber/era5/t0/dano1": "720x720:b42bee6d:28df7382",
+        "predio/mon_saber/era5/t0/dano2": "720x720:101745e0:67c0b4b3",
+        "predio/mon_saber/era5/t0/pesquisas/alvenaria3": "720x720:c7a68690:e0a77c51",
+        "icone/mon_saber": "31386:77db4f6"
+      }
+    },
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (002)",
+      "pecas": {
+        "predio/siege/era3/t0": "720x720:af47c66a:61026f1b",
+        "predio/siege/era3/t0/espelho": "720x720:dfb860f4:f83836c7",
+        "predio/siege/era3/t1": "720x720:e735a500:6f038e3d",
+        "predio/siege/era3/t1/espelho": "720x720:8a5e2971:fefe3af2",
+        "predio/siege/era3/t0/dano1": "720x720:7d0678e2:8105f91b",
+        "predio/siege/era3/t0/dano2": "720x720:3f8e2a68:27de200b",
+        "predio/siege/era3/t0/pesquisas/alvenaria3": "720x720:af47c66a:61026f1b"
+      }
+    },
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (003)",
+      "pecas": {
+        "predio/deepquarry/era4/t0": "720x720:c13d8323:40bd570c",
+        "predio/deepquarry/era4/t0/espelho": "720x720:fcc2052b:a93284ce",
+        "predio/deepquarry/era4/t1": "720x720:ffa42d1a:fb67ff9f",
+        "predio/deepquarry/era4/t1/espelho": "720x720:70a040d6:1e67ae5b",
+        "predio/deepquarry/era4/t0/dano1": "720x720:18daee15:b47bec7a",
+        "predio/deepquarry/era4/t0/dano2": "720x720:57036038:ca9a750b",
+        "predio/deepquarry/era4/t0/pesquisas/alvenaria3": "720x720:c13d8323:40bd570c"
+      }
+    },
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (004)",
+      "pecas": {
+        "predio/house/era3/t0": "720x720:1e7a54d4:495faef9",
+        "predio/house/era3/t0/espelho": "720x720:7a4f814d:9e002c44",
+        "predio/house/era3/t1": "720x720:f6a3c42c:d4702cb1",
+        "predio/house/era3/t1/espelho": "720x720:17bb87b7:278da874",
+        "predio/house/era3/t0/dano1": "720x720:804653aa:462328b9",
+        "predio/house/era3/t0/dano2": "720x720:1f973dba:41355e15",
+        "predio/house/era3/t0/pesquisas/alvenaria3": "720x720:1e7a54d4:495faef9",
+        "predio/store/era3/t0": "720x720:5a4be43b:d605c42e",
+        "predio/store/era3/t0/espelho": "720x720:7d1c0f12:1fd1ec17",
+        "predio/store/era3/t1": "720x720:3f9825f4:9ffc7d6d",
+        "predio/store/era3/t1/espelho": "720x720:c30e8a1a:b5933183",
+        "predio/store/era3/t0/dano1": "720x720:2c14e5e8:7ba61a87",
+        "predio/store/era3/t0/dano2": "720x720:411240e4:372d70c3",
+        "predio/store/era3/t0/pesquisas/alvenaria3": "720x720:5a4be43b:d605c42e",
+        "predio/barracks/era3/t0": "720x720:f150e5b5:6341f5f2",
+        "predio/barracks/era3/t0/espelho": "720x720:87d57a90:bcfa25cd",
+        "predio/barracks/era3/t1": "720x720:10f5cebe:232cc159",
+        "predio/barracks/era3/t1/espelho": "720x720:8d30dd6c:9f3e8615",
+        "predio/barracks/era3/t0/dano1": "720x720:aa670554:ed7411eb",
+        "predio/barracks/era3/t0/dano2": "720x720:af96278b:776fe4aa",
+        "predio/barracks/era3/t0/pesquisas/alvenaria3": "720x720:f150e5b5:6341f5f2"
+      }
+    },
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (005)",
+      "pecas": {
+        "predio/keep/era3/t0": "720x720:71492411:5847b96e",
+        "predio/keep/era3/t0/espelho": "720x720:d95a56fb:2a866d6",
+        "predio/keep/era3/t1": "720x720:efeb3fa6:b52e10fd",
+        "predio/keep/era3/t1/espelho": "720x720:cf977c84:b5608295",
+        "predio/keep/era3/t0/dano1": "720x720:9a96a555:b8a36870",
+        "predio/keep/era3/t0/dano2": "720x720:4bcc21a7:37cd0174",
+        "predio/keep/era3/t0/pesquisas/alvenaria3": "720x720:41b65cf9:b2df52f2",
+        "predio/house/era3/t0/m1": "720x720:500f0093:d53d7b6c",
+        "predio/house/era3/t0/m1/espelho": "720x720:9c0ed0c6:539943ed",
+        "predio/house/era3/t0/m2": "720x720:72816660:ba24b8b",
+        "predio/house/era3/t0/m2/espelho": "720x720:ef778173:fa40bb84",
+        "predio/house/era3/t1/m1": "720x720:38f8867b:4fa7cc68",
+        "predio/house/era3/t1/m1/espelho": "720x720:b9feab8a:2fb4d997",
+        "predio/house/era3/t1/m2": "720x720:e858a064:31e140d3",
+        "predio/house/era3/t1/m2/espelho": "720x720:4c9db98b:631b3e5e",
+        "predio/store/era3/t0/m1": "720x720:ea331735:c7e818e",
+        "predio/store/era3/t0/m1/espelho": "720x720:d6b834eb:472eb4ca",
+        "predio/store/era3/t1/m1": "720x720:2954da4f:1ab6c3f8",
+        "predio/store/era3/t1/m1/espelho": "720x720:51ec2f8f:b59d9b70",
+        "predio/camp/era3/t0": "720x720:4e36af29:c8036e00",
+        "predio/camp/era3/t0/espelho": "720x720:69fbca92:22328781",
+        "predio/camp/era3/t1": "720x720:80670400:14f1f29d",
+        "predio/camp/era3/t1/espelho": "720x720:3e7f81d9:c26f0480",
+        "predio/camp/era3/t0/dano1": "720x720:fec14210:58f040b3",
+        "predio/camp/era3/t0/dano2": "720x720:756a24a7:3a6e989a",
+        "predio/camp/era3/t0/pesquisas/alvenaria3": "720x720:72015705:a7bb05fe",
+        "predio/sawmill/era3/t0": "720x720:8e938f17:3840638c",
+        "predio/sawmill/era3/t0/espelho": "720x720:cea4c7c0:407fd205",
+        "predio/sawmill/era3/t1": "720x720:507e6f91:963a9a30",
+        "predio/sawmill/era3/t1/espelho": "720x720:c8052bd1:cd3192ca",
+        "predio/sawmill/era3/t0/dano1": "720x720:c09893b6:8be79bcf",
+        "predio/sawmill/era3/t0/dano2": "720x720:753f13c3:2c7f5036",
+        "predio/sawmill/era3/t0/pesquisas/alvenaria3": "720x720:9891fabb:4a017da0"
+      }
+    },
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (006)",
+      "pecas": {
+        "predio/market/era3/t0": "720x720:18061d:a011a7da",
+        "predio/market/era3/t0/espelho": "720x720:2a2cc89d:2829edc4",
+        "predio/market/era3/t1": "720x720:1330bd3b:7a030d5e",
+        "predio/market/era3/t1/espelho": "720x720:e8e0fc0:be3f97",
+        "predio/market/era3/t0/dano1": "720x720:7d2038f0:4952b6cd",
+        "predio/market/era3/t0/dano2": "720x720:2393a768:7528e7ad",
+        "predio/market/era3/t0/pesquisas/alvenaria3": "720x720:18061d:a011a7da"
+      }
+    },
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (007)",
+      "pecas": {
+        "predio/archery/era3/t0": "720x720:5314231c:7d7aed3f",
+        "predio/archery/era3/t0/espelho": "720x720:fc0ca0a9:cefee3cc",
+        "predio/archery/era3/t1": "720x720:eb5a7ba4:2fb841d5",
+        "predio/archery/era3/t1/espelho": "720x720:583a939d:38e8bbc8",
+        "predio/archery/era3/t0/dano1": "720x720:c4c15e48:5338e949",
+        "predio/archery/era3/t0/dano2": "720x720:7977de2c:55a6e671",
+        "predio/archery/era3/t0/pesquisas/alvenaria3": "720x720:5314231c:7d7aed3f",
+        "predio/stable/era3/t0": "720x720:47e1606f:bc755ca",
+        "predio/stable/era3/t0/espelho": "720x720:14c847b4:b4edc50d",
+        "predio/stable/era3/t1": "720x720:8a05a8af:2dd5c8be",
+        "predio/stable/era3/t1/espelho": "720x720:17eab466:8ba83e19",
+        "predio/stable/era3/t0/dano1": "720x720:7923d35d:b33e5f4c",
+        "predio/stable/era3/t0/dano2": "720x720:e08dcab4:4fc04625",
+        "predio/stable/era3/t0/pesquisas/alvenaria3": "720x720:47e1606f:bc755ca",
+        "predio/blacksmith/era3/t0": "720x720:9266df9d:9b378784",
+        "predio/blacksmith/era3/t0/espelho": "720x720:d20f34f9:eabfa5aa",
+        "predio/blacksmith/era3/t1": "720x720:7b12216b:80d3830c",
+        "predio/blacksmith/era3/t1/espelho": "720x720:802741b5:a264d336",
+        "predio/blacksmith/era3/t0/dano1": "720x720:11021960:2d8ced35",
+        "predio/blacksmith/era3/t0/dano2": "720x720:8e6eda25:46a646f4",
+        "predio/blacksmith/era3/t0/pesquisas/alvenaria3": "720x720:9266df9d:9b378784",
+        "predio/masonry/era3/t0": "720x720:ae1e7e91:bbe673ca",
+        "predio/masonry/era3/t0/espelho": "720x720:a8c39268:f0392a4f",
+        "predio/masonry/era3/t1": "720x720:4eb47834:32329981",
+        "predio/masonry/era3/t1/espelho": "720x720:37de168:e732a15",
+        "predio/masonry/era3/t0/dano1": "720x720:5c8649d4:5aa3b167",
+        "predio/masonry/era3/t0/dano2": "720x720:c4f8db46:35cc34dd",
+        "predio/masonry/era3/t0/pesquisas/alvenaria3": "720x720:ae1e7e91:bbe673ca",
+        "predio/mill/era3/t0": "720x720:be0fef8a:237a824b",
+        "predio/mill/era3/t0/espelho": "720x720:7d6cb508:c8eaeb9d",
+        "predio/mill/era3/t0/m1": "720x720:493bf400:dcf64ab9",
+        "predio/mill/era3/t0/m1/espelho": "720x720:904379d9:19438de",
+        "predio/mill/era3/t1": "720x720:2be591d1:c0dbf6a8",
+        "predio/mill/era3/t1/espelho": "720x720:f4f68fac:b2a52aad",
+        "predio/mill/era3/t1/m1": "720x720:74be7098:39663cfb",
+        "predio/mill/era3/t1/m1/espelho": "720x720:fec657de:d8dfeec5",
+        "predio/mill/era3/t0/dano1": "720x720:6d41c89a:214ce513",
+        "predio/mill/era3/t0/dano2": "720x720:b021527a:34f4f843",
+        "predio/mill/era3/t0/pesquisas/alvenaria3": "720x720:78aef068:be32df27",
+        "predio/dock/era3/t0": "720x720:a1553e4c:c5ada117",
+        "predio/dock/era3/t0/espelho": "720x720:a1553e4c:c5ada117",
+        "predio/dock/era3/t1": "720x720:eeb8db62:a8ae45b7",
+        "predio/dock/era3/t1/espelho": "720x720:eeb8db62:a8ae45b7",
+        "predio/dock/era3/t0/dano1": "720x720:8a46945f:6679ae6",
+        "predio/dock/era3/t0/dano2": "720x720:6ea01cf9:71187110",
+        "predio/dock/era3/t0/pesquisas/alvenaria3": "720x720:967cccb7:ca9b6978"
+      }
+    },
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (008)",
+      "pecas": {
+        "predio/siege/era3/t0": "720x720:1de4fec7:3f58da0c",
+        "predio/siege/era3/t0/espelho": "720x720:ccc1c4d2:d4c7209f",
+        "predio/siege/era3/t1": "720x720:7c3cf23a:bdc5d035",
+        "predio/siege/era3/t1/espelho": "720x720:2bd6aa05:c5903ffe",
+        "predio/siege/era3/t0/dano1": "720x720:97575e4b:5f5c640c",
+        "predio/siege/era3/t0/dano2": "720x720:24c56016:608cb39b",
+        "predio/siege/era3/t0/pesquisas/alvenaria3": "720x720:1de4fec7:3f58da0c",
+        "predio/tavern/era3/t0": "720x720:9c653732:79301cc1",
+        "predio/tavern/era3/t0/espelho": "720x720:e45f7a39:afedb6b0",
+        "predio/tavern/era3/t1": "720x720:4f8d5118:c22680c5",
+        "predio/tavern/era3/t1/espelho": "720x720:def5a19f:61b7d674",
+        "predio/tavern/era3/t0/dano1": "720x720:e72e5ff9:e849022e",
+        "predio/tavern/era3/t0/dano2": "720x720:c77c4e4e:2d847181",
+        "predio/tavern/era3/t0/pesquisas/alvenaria3": "720x720:9c653732:79301cc1",
+        "predio/library/era3/t0": "720x720:834172fd:8005d3c0",
+        "predio/library/era3/t0/espelho": "720x720:fe9e857:1a9e4ce0",
+        "predio/library/era3/t1": "720x720:87c344bd:99e0081e",
+        "predio/library/era3/t1/espelho": "720x720:db99486:5680d3c7",
+        "predio/library/era3/t0/dano1": "720x720:ef73d7fc:258a98cf",
+        "predio/library/era3/t0/dano2": "720x720:6a71366b:7907a98e",
+        "predio/library/era3/t0/pesquisas/alvenaria3": "720x720:834172fd:8005d3c0",
+        "predio/chapel/era3/t0": "720x720:23f8b32d:935c59be",
+        "predio/chapel/era3/t0/espelho": "720x720:497eedad:22f9e3f0",
+        "predio/chapel/era3/t1": "720x720:39051814:8f169d8d",
+        "predio/chapel/era3/t1/espelho": "720x720:efa9e54:b917193b",
+        "predio/chapel/era3/t0/dano1": "720x720:a96a6ed4:9fcf6a2b",
+        "predio/chapel/era3/t0/dano2": "720x720:3aeea12:f5a7e045",
+        "predio/chapel/era3/t0/pesquisas/alvenaria3": "720x720:23f8b32d:935c59be"
+      }
+    },
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (009)",
+      "pecas": {
+        "predio/fold/era3/t0": "720x720:71dd81b0:573ae0ef",
+        "predio/fold/era3/t0/espelho": "720x720:f7ef1b85:5a78af72",
+        "predio/fold/era3/t1": "720x720:ee90a9e3:eb3fc66c",
+        "predio/fold/era3/t1/espelho": "720x720:62da91dc:f700d989",
+        "predio/fold/era3/t0/dano1": "720x720:70e57c71:f0c000c2",
+        "predio/fold/era3/t0/dano2": "720x720:efcd0bf0:237634f3",
+        "predio/fold/era3/t0/pesquisas/alvenaria3": "720x720:71dd81b0:573ae0ef",
+        "predio/corral/era3/t0": "720x720:8b7a08b6:856b4e81",
+        "predio/corral/era3/t0/espelho": "720x720:a9d9680a:92a8ff6d",
+        "predio/corral/era3/t1": "720x720:c1b64aea:89f6aee7",
+        "predio/corral/era3/t1/espelho": "720x720:ef55d378:7d4251af",
+        "predio/corral/era3/t0/dano1": "720x720:62b326be:f727e3db",
+        "predio/corral/era3/t0/dano2": "720x720:4c05f6a2:8678039b",
+        "predio/corral/era3/t0/pesquisas/alvenaria3": "720x720:8b7a08b6:856b4e81",
+        "predio/fold/era3/t0/guardados": "720x720:3d04dbec:52d11137"
+      }
+    },
+    {
+      "data": "2026-12-25",
+      "evidencia": "docs/arte/aprovacoes.md (010)",
+      "pecas": {
+        "predio/keep/era2/t0": "720x720:7ae4def:8e627344",
+        "predio/keep/era2/t0/espelho": "720x720:c9e5ea6e:1d32bab9",
+        "predio/keep/era2/t1": "720x720:80c28b2b:f26f1b7c",
+        "predio/keep/era2/t1/espelho": "720x720:d29eab64:7113462d",
+        "predio/keep/era2/t0/dano1": "720x720:a7451ca6:8b092d45",
+        "predio/keep/era2/t0/dano2": "720x720:756eafb9:6a7eea6a",
+        "predio/keep/era2/t0/pesquisas": "720x720:7ae4def:8e627344",
+        "predio/keep/era4/t0": "720x720:e1c3eb19:1c21a318",
+        "predio/keep/era4/t0/espelho": "720x720:41c65162:27afd119",
+        "predio/keep/era4/t1": "720x720:5b5639d7:d3e134f0",
+        "predio/keep/era4/t1/espelho": "720x720:f3f09505:53bca7bc",
+        "predio/keep/era4/t0/dano1": "720x720:e2ed9b4d:a1cda046",
+        "predio/keep/era4/t0/dano2": "720x720:2f25602a:49d199d3",
+        "predio/keep/era4/t0/pesquisas/alvenaria3": "720x720:fe1fdf47:5f26b1fe",
+        "predio/keep/era5/t0": "720x720:2d0b439e:dd15e2af",
+        "predio/keep/era5/t0/espelho": "720x720:cd3be8c5:e0c6a214",
+        "predio/keep/era5/t1": "720x720:63d5e627:e74768f2",
+        "predio/keep/era5/t1/espelho": "720x720:716ad177:bc7dfb64",
+        "predio/keep/era5/t0/dano1": "720x720:62bfec44:b6ec81f9",
+        "predio/keep/era5/t0/dano2": "720x720:22eb5ca6:140a4fd",
+        "predio/keep/era5/t0/pesquisas/alvenaria3": "720x720:d86fd2cc:74b13839",
+        "predio/house/era2/t0": "720x720:3e6ead61:649c3564",
+        "predio/house/era2/t0/espelho": "720x720:7460b78f:518c40d0",
+        "predio/house/era2/t0/m1": "720x720:e4669783:62e9fcc8",
+        "predio/house/era2/t0/m1/espelho": "720x720:68a8290:ddc5f433",
+        "predio/house/era2/t0/m2": "720x720:92d955b4:214ab671",
+        "predio/house/era2/t0/m2/espelho": "720x720:31b4fa82:7d519619",
+        "predio/house/era2/t1": "720x720:cf8b0e9f:a88db0f6",
+        "predio/house/era2/t1/espelho": "720x720:5005adc:d489141d",
+        "predio/house/era2/t1/m1": "720x720:2d79e8c:63471d27",
+        "predio/house/era2/t1/m1/espelho": "720x720:9d4013c0:31476e51",
+        "predio/house/era2/t1/m2": "720x720:99578628:231052d5",
+        "predio/house/era2/t1/m2/espelho": "720x720:9cc84c8a:c7054183",
+        "predio/house/era2/t0/dano1": "720x720:c86c2d50:5e5f9d35",
+        "predio/house/era2/t0/dano2": "720x720:48c77b05:4af15c20",
+        "predio/house/era2/t0/pesquisas": "720x720:3e6ead61:649c3564",
+        "predio/house/era5/t0": "720x720:49ad7d03:8b52502a",
+        "predio/house/era5/t0/espelho": "720x720:7f940f07:6579131a",
+        "predio/house/era5/t1": "720x720:98c8298a:cc326883",
+        "predio/house/era5/t1/espelho": "720x720:9a1d5a33:23feed4a",
+        "predio/house/era5/t0/dano1": "720x720:c73587df:4f857650",
+        "predio/house/era5/t0/dano2": "720x720:cfb63d2b:60531ec6",
+        "predio/house/era5/t0/pesquisas/alvenaria3": "720x720:49ad7d03:8b52502a",
+        "predio/store/era2/t0": "720x720:e054b02c:3e94137b",
+        "predio/store/era2/t0/espelho": "720x720:c7811e54:df3be02f",
+        "predio/store/era2/t0/m1": "720x720:415f0f6a:e9ae430f",
+        "predio/store/era2/t0/m1/espelho": "720x720:f489b6fa:6bf483e9",
+        "predio/store/era2/t1": "720x720:ea07d8ec:4a8fdc4b",
+        "predio/store/era2/t1/espelho": "720x720:ebb27b11:be9c2584",
+        "predio/store/era2/t1/m1": "720x720:22670823:e0832156",
+        "predio/store/era2/t1/m1/espelho": "720x720:8ed0de51:c836b196",
+        "predio/store/era2/t0/dano1": "720x720:e5243591:862dc0e0",
+        "predio/store/era2/t0/dano2": "720x720:7f489b38:bc007627",
+        "predio/store/era2/t0/pesquisas": "720x720:e054b02c:3e94137b",
+        "predio/barracks/era2/t0": "720x720:eaf90634:4cde8e9b",
+        "predio/barracks/era2/t0/espelho": "720x720:92f3ff78:bded4157",
+        "predio/barracks/era2/t1": "720x720:46f6229a:e90a5dfb",
+        "predio/barracks/era2/t1/espelho": "720x720:d8b2315d:75d37eb0",
+        "predio/barracks/era2/t0/dano1": "720x720:47656fba:586b0eab",
+        "predio/barracks/era2/t0/dano2": "720x720:d8cb8699:e789a6ae",
+        "predio/barracks/era2/t0/pesquisas": "720x720:eaf90634:4cde8e9b",
+        "predio/archery/era2/t0": "720x720:9b77abb6:2a14893b",
+        "predio/archery/era2/t0/espelho": "720x720:29a1373b:be17fabc",
+        "predio/archery/era2/t1": "720x720:dc547cbd:a41e9ad6",
+        "predio/archery/era2/t1/espelho": "720x720:3eaf09d4:9f9ec175",
+        "predio/archery/era2/t0/dano1": "720x720:cacb1a4d:ea9626ca",
+        "predio/archery/era2/t0/dano2": "720x720:cac69ffc:cbc8d607",
+        "predio/archery/era2/t0/pesquisas": "720x720:9b77abb6:2a14893b",
+        "predio/blacksmith/era2/t0": "720x720:dbc7c78f:b691bb64",
+        "predio/blacksmith/era2/t0/espelho": "720x720:6583f378:4ac05a9b",
+        "predio/blacksmith/era2/t1": "720x720:7702f006:456b2931",
+        "predio/blacksmith/era2/t1/espelho": "720x720:2a9fd77:9747b7bc",
+        "predio/blacksmith/era2/t0/dano1": "720x720:1c6ba4f2:d51580f9",
+        "predio/blacksmith/era2/t0/dano2": "720x720:83fd39b3:d9a3a35a",
+        "predio/blacksmith/era2/t0/pesquisas": "720x720:dbc7c78f:b691bb64",
+        "predio/camp/era2/t0": "720x720:7ae4def:8e627344",
+        "predio/camp/era2/t0/espelho": "720x720:c9e5ea6e:1d32bab9",
+        "predio/camp/era2/t1": "720x720:80c28b2b:f26f1b7c",
+        "predio/camp/era2/t1/espelho": "720x720:d29eab64:7113462d",
+        "predio/camp/era2/t0/dano1": "720x720:a7451ca6:8b092d45",
+        "predio/camp/era2/t0/dano2": "720x720:756eafb9:6a7eea6a",
+        "predio/camp/era2/t0/pesquisas": "720x720:7ae4def:8e627344",
+        "predio/camp/era4/t0": "720x720:4f45d943:7a34a636",
+        "predio/camp/era4/t0/espelho": "720x720:7b1f1229:4a6aa00",
+        "predio/camp/era4/t1": "720x720:cd18e597:31f4380e",
+        "predio/camp/era4/t1/espelho": "720x720:f033012a:30b380a3",
+        "predio/camp/era4/t0/dano1": "720x720:ce71fcf4:839a9d6d",
+        "predio/camp/era4/t0/dano2": "720x720:74a3b8d:e3b36a98",
+        "predio/camp/era4/t0/pesquisas/alvenaria3": "720x720:92079f8f:26c6015a",
+        "predio/camp/era5/t0": "720x720:110c3b00:58a14cd3",
+        "predio/camp/era5/t0/espelho": "720x720:d180320d:97ee2862",
+        "predio/camp/era5/t1": "720x720:39e96aaf:25e9d316",
+        "predio/camp/era5/t1/espelho": "720x720:5ac43329:73a581b2",
+        "predio/camp/era5/t0/dano1": "720x720:32e49284:adf897ef",
+        "predio/camp/era5/t0/dano2": "720x720:efb3876:bc7829d5",
+        "predio/camp/era5/t0/pesquisas/alvenaria3": "720x720:55d87b57:5c843a9e",
+        "predio/tavern/era2/t0": "720x720:38c5696:69ff1d59",
+        "predio/tavern/era2/t0/espelho": "720x720:2a0dccec:7234a4ad",
+        "predio/tavern/era2/t1": "720x720:8ad90c02:97bcb1f5",
+        "predio/tavern/era2/t1/espelho": "720x720:ac6ce14a:5b1b6271",
+        "predio/tavern/era2/t0/dano1": "720x720:ba0850e4:840cb283",
+        "predio/tavern/era2/t0/dano2": "720x720:df6e0592:644b1765",
+        "predio/tavern/era2/t0/pesquisas": "720x720:38c5696:69ff1d59",
+        "predio/market/era2/t0": "720x720:2e0607d1:e3783a12",
+        "predio/market/era2/t0/espelho": "720x720:d5f04b2f:d92b4712",
+        "predio/market/era2/t1": "720x720:fedc2959:2ef88838",
+        "predio/market/era2/t1/espelho": "720x720:2863cbb6:2db209c7",
+        "predio/market/era2/t0/dano1": "720x720:360e8369:af5e2f64",
+        "predio/market/era2/t0/dano2": "720x720:36f00ade:df8f222d",
+        "predio/market/era2/t0/pesquisas": "720x720:2e0607d1:e3783a12",
+        "predio/sawmill/era2/t0": "720x720:785b094c:c3d95b75",
+        "predio/sawmill/era2/t0/espelho": "720x720:64dcb905:d7c1c9bc",
+        "predio/sawmill/era2/t1": "720x720:beda26bb:a53337c8",
+        "predio/sawmill/era2/t1/espelho": "720x720:fb4d2792:2cee6baf",
+        "predio/sawmill/era2/t0/dano1": "720x720:abc786a1:f46b28b4",
+        "predio/sawmill/era2/t0/dano2": "720x720:ca851c79:8ce5db62",
+        "predio/sawmill/era2/t0/pesquisas": "720x720:4fa555d1:b8972e14",
+        "predio/mill/era2/t0/m1": "720x720:c9f157ef:1f40c642",
+        "predio/mill/era2/t0/m1/espelho": "720x720:5bc6a639:6437a202",
+        "predio/mill/era2/t1/m1": "720x720:ca8189a3:cfa6f12e",
+        "predio/mill/era2/t1/m1/espelho": "720x720:eaef266:6e0a16bd",
+        "predio/dock/era2/t0": "720x720:15f18417:e7af4264",
+        "predio/dock/era2/t0/espelho": "720x720:15f18417:e7af4264",
+        "predio/dock/era2/t1": "720x720:4008a152:918e4a5b",
+        "predio/dock/era2/t1/espelho": "720x720:4008a152:918e4a5b",
+        "predio/dock/era2/t0/dano1": "720x720:c1279d67:d43e6640",
+        "predio/dock/era2/t0/dano2": "720x720:3036bea4:7861d813",
+        "predio/dock/era2/t0/pesquisas": "720x720:266a1bcb:f0800d34",
+        "predio/outpost/era2/t0": "720x720:a2c9602f:2a6fbb96",
+        "predio/outpost/era2/t0/espelho": "720x720:3366a72a:de9f5643",
+        "predio/outpost/era2/t1": "720x720:ba7ae281:bc6bfa0a",
+        "predio/outpost/era2/t1/espelho": "720x720:bb59ccae:122370f7",
+        "predio/outpost/era2/t0/dano1": "720x720:9b3ff07e:6c15585d",
+        "predio/outpost/era2/t0/dano2": "720x720:612e9390:d1df04fd",
+        "predio/outpost/era2/t0/pesquisas": "720x720:df7d6c33:4969bab0",
+        "predio/fold/era2/t0": "720x720:fa35e260:a501c09f",
+        "predio/fold/era2/t0/espelho": "720x720:de343736:52057c7f",
+        "predio/fold/era2/t1": "720x720:10692851:29c1930c",
+        "predio/fold/era2/t1/espelho": "720x720:e39f1dcb:dc64d12c",
+        "predio/fold/era2/t0/dano1": "720x720:1369cb82:4f759483",
+        "predio/fold/era2/t0/dano2": "720x720:c491cdcc:26359f33",
+        "predio/fold/era2/t0/pesquisas": "720x720:fa35e260:a501c09f"
+      }
+    }
+  ],
+  "familias": [
+    {
+      "nome": "Tiros antigos",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Guardados como desenho antigo",
+      "pecas": [
+        "^efeito/.*/antigo$"
+      ],
+      "arquivos": [
+        "js/render/shots-old.js"
+      ]
+    },
+    {
+      "nome": "Carro antigo do aldeão e Barco de pesca com pesquisas",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Sem aprovação registrada",
+      "pecas": [
+        "^unidade/villager/.*/carro-antigo/",
+        "^navio/fishboat/.*/pesquisas/"
+      ],
+      "arquivos": [
+        "js/render/sprites.js",
+        "js/render/ships-art.js"
+      ]
+    },
+    {
+      "nome": "Monge carregando relíquia",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "Relíquias: \"TODOS os desenhos aprovados\" (23/12)",
+      "pecas": [
+        "^unidade/healer/.*/reliquia/"
+      ],
+      "arquivos": [
+        "js/render/units-art.js"
+      ]
+    },
+    {
+      "nome": "Desenhos antigos de construções (blocos, cúpula, duas cabanas)",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Publicados e guardados por sua regra de 22/12; não são o padrão atual",
+      "pecas": [
+        "^predio/.*/antigo-",
+        "^muro/.*/antigo$"
+      ],
+      "arquivos": [
+        "js/render/buildings.js"
+      ]
+    },
+    {
+      "nome": "Casa da Era I (casa de palha)",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "24/12: você escolheu a opção A e tocou em Publicar",
+      "pecas": [
+        "^predio/house/era1/t[01](/espelho|/dano\\d|/obra[\\d.]+|/pesquisas)?$"
+      ],
+      "arquivos": [
+        "js/render/homes-art.js"
+      ]
+    },
+    {
+      "nome": "Obra, dano e ruína das construções",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "Rodada 12 APROVADA (23/12 01h18)",
+      "pecas": [
+        "^predio/.*/(dano\\d|obra[\\d.]+|ruina)(/|$)"
+      ],
+      "arquivos": [
+        "js/render/site-art.js"
+      ]
+    },
+    {
+      "nome": "Casa (modelos e Eras II a V), Depósito, Fazenda",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Rodada 1 e modelos novos (v0.109.0 e v0.114.0) publicados; não achei frase sua aprovando o desenho",
+      "pecas": [
+        "^predio/(house|store|farm)/"
+      ],
+      "arquivos": [
+        "js/render/homes-art.js"
+      ]
+    },
+    {
+      "nome": "Fazendas encostadas (roça única)",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "23/12: v0.115.0, \"tudo aprovado\"; 24/12 você escolheu o canto em vinco",
+      "pecas": [
+        "^muro/fazendas/"
+      ],
+      "arquivos": [
+        "js/render/homes-art.js"
+      ]
+    },
+    {
+      "nome": "Castelo (Base) nas 5 eras",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Publicado na v0.108.0; não achei frase sua aprovando o desenho",
+      "pecas": [
+        "^predio/(keep|camp)/"
+      ],
+      "arquivos": [
+        "js/render/castle-art.js",
+        "js/render/build-kit.js"
+      ]
+    },
+    {
+      "nome": "Capela com relíquias nos pedestais",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "Relíquias: \"TODOS os desenhos aprovados\" (23/12)",
+      "pecas": [
+        "^predio/chapel/.*/(wheat|axe|hammer|sword|shield|crown|banner|chalice|map|scales)$"
+      ],
+      "arquivos": [
+        "js/render/relic-art.js"
+      ]
+    },
+    {
+      "nome": "Segundo modelo do Moinho",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "v0.115.0, \"tudo aprovado\" (23/12)",
+      "pecas": [
+        "^predio/mill/.*/m1"
+      ],
+      "arquivos": [
+        "js/render/works-art.js"
+      ]
+    },
+    {
+      "nome": "Casa das Feras com pátio por espécie",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Publicada na v0.114.0; sem frase sobre o pátio",
+      "pecas": [
+        "^predio/beasthouse/.*tame"
+      ],
+      "arquivos": [
+        "js/render/pens-art.js"
+      ]
+    },
+    {
+      "nome": "Taverna",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Publicada com \"Pode publicar\"; sem aprovação do desenho registrada",
+      "pecas": [
+        "^predio/tavern/"
+      ],
+      "arquivos": [
+        "js/render/tavern-art.js"
+      ]
+    },
+    {
+      "nome": "Construções das rodadas 2 a 11 (Moinho até Monumentos)",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "Cada rodada APROVADA por você em 22 e 23/12",
+      "pecas": [
+        "^predio/(mill|sawmill|mine|market|deepmine|deepquarry|barracks|archery|stable|blacksmith|masonry|siege|tower|stonetower|watch|chapel|library|temple|dock|outpost|fold|corral|beasthouse|citadel|mon_abund|mon_guerra|mon_saber)/"
+      ],
+      "arquivos": [
+        "js/render/works-art.js",
+        "js/render/trade-art.js",
+        "js/render/army-art.js",
+        "js/render/shop-art.js",
+        "js/render/tower-art.js",
+        "js/render/faith-art.js",
+        "js/render/shore-art.js",
+        "js/render/pens-art.js",
+        "js/render/grand-art.js"
+      ]
+    },
+    {
+      "nome": "Paliçada, muralha e portões (retos e na diagonal)",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "Rodada 6 \"ficou excelente\" (22/12); diagonal: você mandou seguir",
+      "pecas": [
+        "^muro/(palisade|wall)/"
+      ],
+      "arquivos": [
+        "js/render/wall-art.js"
+      ]
+    },
+    {
+      "nome": "Carrinho de mão e Carroça do aldeão",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Redesenhados na v0.137.2; sem aprovação registrada",
+      "pecas": [
+        "^unidade/villager/.*/(wheelbarrow|cart)$"
+      ],
+      "arquivos": [
+        "js/render/units-art.js"
+      ]
+    },
+    {
+      "nome": "Aldeã",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Publicada na v0.114.0; sem frase sua sobre o desenho",
+      "pecas": [
+        "^unidade/villager/.*/aldea/"
+      ],
+      "arquivos": [
+        "js/render/units-art.js"
+      ]
+    },
+    {
+      "nome": "Bonecos de longe (zoom afastado)",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Publicados; sem aprovação registrada",
+      "pecas": [
+        "^unidade/.*/zoom0\\.3$"
+      ],
+      "arquivos": [
+        "js/render/sprites.js"
+      ]
+    },
+    {
+      "nome": "Aldeão, Lanceiro, Espadachim, Arqueiro, Cavaleiro (nível básico)",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "22/12: \"Ficou perfeito esse design\" sobre essas 5",
+      "pecas": [
+        "^unidade/(villager|soldier|swordsman|archer|cavalry)/(?!.*nivel[1-9])"
+      ],
+      "arquivos": [
+        "js/render/units-art.js"
+      ]
+    },
+    {
+      "nome": "Templário",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "\"ficou excelente\" (23/12)",
+      "pecas": [
+        "^unidade/templar/"
+      ],
+      "arquivos": [
+        "js/render/units-art.js"
+      ]
+    },
+    {
+      "nome": "Sacerdote",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "22/12: você escolheu o Sacerdote A",
+      "pecas": [
+        "^unidade/priest/"
+      ],
+      "arquivos": [
+        "js/render/units-art.js"
+      ]
+    },
+    {
+      "nome": "Machadeiro, Fundeiro, Paveseiro, Montante",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "24/12: você aprovou um por um",
+      "pecas": [
+        "^unidade/(axeman|slinger|paveser|greatsword)/"
+      ],
+      "arquivos": [
+        "js/render/merc-art.js"
+      ]
+    },
+    {
+      "nome": "Bandidos recrutados",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "Desenhos dos bandidos aprovados com as relíquias (23/12)",
+      "pecas": [
+        "^unidade/ex_"
+      ],
+      "arquivos": [
+        "js/render/bandits-art.js"
+      ]
+    },
+    {
+      "nome": "Aríete",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "23/12: desenho aceito, maior, \"Ok, perfeito\"",
+      "pecas": [
+        "^unidade/ram/"
+      ],
+      "arquivos": [
+        "js/render/units-art.js"
+      ]
+    },
+    {
+      "nome": "Demais tropas, níveis evoluídos e animais domados",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Publicados; as outras 11 da v0.99.0 você ainda não tinha visto, e as posteriores não têm frase sobre o desenho (Elefante de guerra: \"Muito bom, perfeito, pode publicar\")",
+      "pecas": [
+        "^unidade/"
+      ],
+      "arquivos": [
+        "js/render/units-art.js"
+      ]
+    },
+    {
+      "nome": "Barcos antigos",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Guardados a seu pedido (23/12); não são o padrão atual",
+      "pecas": [
+        "^navio/.*/antigo$"
+      ],
+      "arquivos": [
+        "js/render/ships-old.js"
+      ]
+    },
+    {
+      "nome": "Barco de pesca, Galé (3 níveis), Navio de fogo",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "Rodada 1 APROVADA (23/12); Navio de fogo \"Aprovado\" (24/12)",
+      "pecas": [
+        "^navio/(fishboat|galley|fireship)/"
+      ],
+      "arquivos": [
+        "js/render/ships-art.js"
+      ]
+    },
+    {
+      "nome": "Navio de cerco e Transporte",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Rodada 2 saiu com \"Pode publicar\"; confirmar o desenho",
+      "pecas": [
+        "^navio/"
+      ],
+      "arquivos": [
+        "js/render/ships-art.js"
+      ]
+    },
+    {
+      "nome": "Veado, javali, lobo, búfalo, urso, leão, tigre, pantera, javali jovem, elefante",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "22/12: padrão dos animais aprovado; fase 3 \"desenhos aprovados\"",
+      "pecas": [
+        "^animal/(deer|boar|wolf|buffalo|bear|lion|tiger|panther|piglet|elephant)/"
+      ],
+      "arquivos": [
+        "js/render/fauna-art.js"
+      ]
+    },
+    {
+      "nome": "Coelho, gazela, alce, camelo, ovelha, cabra, crocodilo",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Fases 2 e 4 saíram com \"Pode publicar\"; confirmar o desenho",
+      "pecas": [
+        "^animal/"
+      ],
+      "arquivos": [
+        "js/render/fauna-art.js"
+      ]
+    },
+    {
+      "nome": "Bandido rendido (bandeira)",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Publicado; sem aprovação registrada",
+      "pecas": [
+        "^bandido/.*/rendido$"
+      ],
+      "arquivos": [
+        "js/render/bandits-art.js"
+      ]
+    },
+    {
+      "nome": "Bandidos",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "Desenhos aprovados com as relíquias (23/12)",
+      "pecas": [
+        "^bandido/"
+      ],
+      "arquivos": [
+        "js/render/bandits-art.js"
+      ]
+    },
+    {
+      "nome": "Árvores e recursos antigos",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Guardados como desenho antigo",
+      "pecas": [
+        "^recurso/.*/antigo$"
+      ],
+      "arquivos": [
+        "js/render/sprites.js"
+      ]
+    },
+    {
+      "nome": "Toco de árvore",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Sem aprovação registrada",
+      "pecas": [
+        "^recurso/toco$"
+      ],
+      "arquivos": [
+        "js/render/sprites.js"
+      ]
+    },
+    {
+      "nome": "Árvores, ouro, pedra, frutas, cardume",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "v0.115.0, \"tudo aprovado\" (23/12)",
+      "pecas": [
+        "^recurso/"
+      ],
+      "arquivos": [
+        "js/render/trees-art.js",
+        "js/render/res-art.js"
+      ]
+    },
+    {
+      "nome": "Baús, lugares e relíquias",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "Relíquias: \"TODOS os desenhos aprovados\" (23/12)",
+      "pecas": [
+        "^reliquia/"
+      ],
+      "arquivos": [
+        "js/render/relic-art.js"
+      ]
+    },
+    {
+      "nome": "Aldeias neutras",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Publicadas com \"Beleza, pode publicar\"; confirmar o desenho",
+      "pecas": [
+        "^aldeia/"
+      ],
+      "arquivos": [
+        "js/render/village-art.js"
+      ]
+    },
+    {
+      "nome": "Tiros e efeitos",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "23/12: \"vamos manter assim por enquanto\"",
+      "pecas": [
+        "^efeito/"
+      ],
+      "arquivos": [
+        "js/render/shots-art.js"
+      ]
+    },
+    {
+      "nome": "Chão, água, enfeites, platôs e rampas",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Aceitos ao passar de fase e publicados; confirmar como referência",
+      "pecas": [
+        "^cena/",
+        "^sombra/"
+      ],
+      "arquivos": [
+        "js/render/ground-art.js",
+        "js/render/ground.js",
+        "js/render/shadows.js",
+        "js/render/cliff-art.js",
+        "js/render/bridge-art.js"
+      ]
+    },
+    {
+      "nome": "Ícones",
+      "status": "candidata",
+      "modificar": false,
+      "evidencia": "Publicados; várias escolhas minhas que você ainda não tinha visto",
+      "pecas": [
+        "^icone/"
+      ],
+      "arquivos": [
+        "js/render/icons-art.js",
+        "js/render/icons.js"
+      ]
+    },
+    {
+      "nome": "Menu e telas",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "24/12: \"o design do menu está ótimo\"",
+      "pecas": [
+        "^tela/"
+      ],
+      "arquivos": [
+        "css/style.css",
+        "css/skin.css",
+        "js/render/skin.js"
+      ]
+    },
+    {
+      "nome": "Egito na arena: pirâmides antigas, Ammit, Guarda de khopesh, Serpopardo, Arqueiro medjai, Enfaixado, Naja, Leoa de Sekhmet",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "25/12: aprovados um a um",
+      "pecas": [
+        "^egito/"
+      ],
+      "arquivos": [
+        "js/render/egypt-art.js"
+      ]
+    },
+    {
+      "nome": "Templo em terraços (fora do jogo)",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "25/12 15h54 \"ficou bem legal\", 15h56 \"tá aprovado\"",
+      "pecas": [],
+      "arquivos": [
+        "docs/arte/originais/egito/templo-terracos.cjs",
+        "docs/arte/originais/egito/25-templo-terracos-v2.png"
+      ]
+    },
+    {
+      "nome": "Pirâmides no padrão das construções (fora do jogo)",
+      "status": "aprovada",
+      "modificar": false,
+      "evidencia": "25/12 15h56 \"tá aprovado\"",
+      "pecas": [],
+      "arquivos": [
+        "docs/arte/originais/egito/piramides-padrao.cjs",
+        "docs/arte/originais/egito/24-piramides-padrao.png"
+      ]
+    },
+    {
+      "nome": "Obelisco, Casa de embalsamar, Colosso e Anúbis",
+      "status": "candidata",
+      "modificar": true,
+      "evidencia": "Aguardando sua aprovação (25/12)",
+      "pecas": [],
+      "arquivos": [
+        "docs/arte/originais/egito/obelisco.cjs",
+        "docs/arte/originais/egito/casa-colosso-v4.cjs"
+      ]
+    },
+    {
+      "nome": "Estudos anteriores e descartados (templos de pilonos, versões antigas das figuras, rascunhos)",
+      "status": "experimental",
+      "modificar": true,
+      "evidencia": "Estudos; as cópias ficam guardadas, o original pode evoluir",
+      "pecas": [],
+      "arquivos": [
+        "docs/arte/originais/"
+      ]
+    }
+  ]
 }

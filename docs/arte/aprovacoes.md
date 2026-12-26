@@ -87,3 +87,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:15 (BRT): "esses dois aprovados também."
 - Verificação: trava sem erros; 15 peças, só Aprisco e Cercado na Era III.
 - Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 010 · Cumeeiras da Era II e telhados das Eras IV e V sem a cor do time
+- Alteração: cumeeira (Era II) e telhado de torre (Base e Base inimiga IV e V, Casa 1 V) na cor padrão do telhado. O Aprisco II ganhou bandeirinha (recomendação enviada junto da proposta), senão ficaria sem cor do time. Ícones inalterados.
+- Imagens em `aprovacoes/010/` (a bandeirinha do Aprisco II não está nelas).
+- Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:19 (BRT): "Beleza, todos aprovados."
+- Verificação: trava sem erros técnicos; 142 peças novas, só Eras II, IV e V dessas construções.
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
