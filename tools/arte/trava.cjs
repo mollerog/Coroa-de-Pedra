@@ -169,8 +169,9 @@ if (process.argv.includes('--lista')) {
     }
     fs.writeFileSync(path.join(saida, 'antes-depois.html'), html);
     const esperadas = Object.assign({}, ...AGUARDANDO.map(g => g.pecas));
-    const novas = pendentes.filter(m => esperadas[m.id] !== m.hash);
-    const aguardando = AGUARDANDO.map(g => ({ motivo: g.motivo, desde: g.desde, pecas: pendentes.filter(m => g.pecas[m.id] === m.hash).map(m => m.id) })).filter(g => g.pecas.length);
+    const igualAEsperada = m => !!esperadas[m.id] && (esperadas[m.id] === m.hash || EQUIVALENTES[m.id]?.[m.hash] === esperadas[m.id]);
+    const novas = pendentes.filter(m => !igualAEsperada(m));
+    const aguardando = AGUARDANDO.map(g => ({ motivo: g.motivo, desde: g.desde, pecas: pendentes.filter(m => g.pecas[m.id] === m.hash || (g.pecas[m.id] && EQUIVALENTES[m.id]?.[m.hash] === g.pecas[m.id])).map(m => m.id) })).filter(g => g.pecas.length);
     const porStatus = {};
     for (const id of B.res.keys()) { const s = familiaDe(id)?.status || 'sem família'; porStatus[s] = (porStatus[s] || 0) + 1; }
     const relatorio = {
@@ -194,7 +195,6 @@ if (process.argv.includes('--lista')) {
     }
     if (novas.length) console.log(`\nDIFERENÇAS NOVAS, sem aprovação nem registro de espera: ${novas.length}`);
     for (const m of novas.slice(0, 20)) console.log('  ', m.o, m.id, '·', familiaDe(m.id)?.status || 'sem família', '· antes', A.res.get(m.id)?.hash, '· agora', m.hash);
-    for (const m of novas.slice(0, 10)) console.log('IMG', m.id, m.hash, await B.page.evaluate(async i => (await import('/tools/arte/trava/cena.js')).imagem(i), m.id));
     console.log('relatório em ' + path.relative(RAIZ, saida));
     codigo = tecnicos.length || B.erros.length ? 2 : novas.length || semFamilia.length ? 1 : 0;
     if (codigo === 1) console.log('\nDiferença de aparência só vale com aprovação do Gabriel. A trava não julga se ficou bonito: isso é avaliação humana.');

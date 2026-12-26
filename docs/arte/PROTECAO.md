@@ -12,7 +12,7 @@ Etapa 0 aprovada pelo Gabriel em 25/12/2026; Etapa 1 (documentos) aprovada no me
 
 - A trava roda em todo push (job "trava de arte"). Falha com diferença nova, peça sem família ou erro técnico.
 - `aguardando.json` lista o que difere e o Gabriel ainda não avaliou. Não é aprovação: passa só na aparência exata anotada, com aviso em toda execução. Só entra ali o que ele ainda vai olhar.
-- `equivalentes.json`: peça aprovada que sai com 1 pixel diferente em outra máquina. Só entra depois de comparar os pixels.
+- `equivalentes.json`: peça aprovada ou em espera que sai com poucos pixels diferentes (invisíveis) em outra máquina. Só entra depois de comparar os pixels.
 - `--so` filtra o relatório, mas desenha a lista inteira: há desenho que depende das peças anteriores.
 
 ## v0.141.1 (pirâmides selecionáveis, branch `feat/egito-piramides`, 672854b)

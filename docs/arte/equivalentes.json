@@ -1,12 +1,36 @@
 {
- "leia": "Impressões da MESMA imagem aprovada desenhada em outra máquina (arredondamento do processador). Não é aprovação nova: cada linha só vale enquanto a impressão aprovada em referencias.json for a indicada. Só entra depois de comparar os pixels.",
- "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255.",
+ "leia": "Impressões da MESMA imagem aprovada desenhada em outra máquina (arredondamento do processador). Não é aprovação nova: cada linha só vale enquanto a impressão registrada (aprovada em referencias.json ou em espera em aguardando.json) for a indicada. Só entra depois de comparar os pixels.",
+ "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255. 8 peças egípcias em espera (golpe da Ammit, andar da Leoa): 4 a 35 pixels, no máximo 2 níveis em 255.",
  "pecas": {
   "predio/dock/era2/t0/pesquisas": {
    "720x720:955d0a5e:c607273f": "720x720:266a1bcb:f0800d34"
   },
   "predio/dock/era3/t0/pesquisas/alvenaria3": {
    "720x720:b4e46476:a0228383": "720x720:967cccb7:ca9b6978"
+  },
+  "egito/eg_ammit/t0/dir/golpe": {
+   "640x640:b7cf13ba:f22a01e1": "640x640:1c56915:7c402a20"
+  },
+  "egito/eg_ammit/t0/esq/golpe": {
+   "640x640:d9599d5e:9adf84c3": "640x640:2b2f0375:a4f2fbf0"
+  },
+  "egito/eg_ammit/t1/dir/golpe": {
+   "640x640:b7cf13ba:f22a01e1": "640x640:1c56915:7c402a20"
+  },
+  "egito/eg_ammit/t1/esq/golpe": {
+   "640x640:d9599d5e:9adf84c3": "640x640:2b2f0375:a4f2fbf0"
+  },
+  "egito/eg_sekhmet/t0/dir/anda": {
+   "640x640:ea42f613:30cba50e": "640x640:adb135dc:9b115773"
+  },
+  "egito/eg_sekhmet/t0/esq/anda": {
+   "640x640:46d220f:ec909fa4": "640x640:b4e03142:b88dc6fb"
+  },
+  "egito/eg_sekhmet/t1/dir/anda": {
+   "640x640:ea42f613:30cba50e": "640x640:adb135dc:9b115773"
+  },
+  "egito/eg_sekhmet/t1/esq/anda": {
+   "640x640:46d220f:ec909fa4": "640x640:b4e03142:b88dc6fb"
   }
  }
 }
