@@ -61,12 +61,12 @@ export function objectAtScreen(sx, sy) {
   return null;
 }
 
-// Pirâmide do Debug expansão (só cenário): vale a silhueta inteira, do chão à ponta (alturas de egypt-art.js)
+// Construção do Debug expansão (só cenário): vale a silhueta inteira, do chão ao topo (p.h)
 export function propAtScreen(sx, sy) {
-  return (G.egypt?.props || []).find(p => {
+  return [...G.egypt?.props || []].sort((a, b) => b.x + b.y + b.size - a.x - a.y - a.size).find(p => {   // a da frente primeiro
     const cx = p.x + p.size / 2, cy = p.y + p.size / 2, h = (p.size + 0.5) / 2;
     const [ax, ay] = worldToScreen(cx, cy);
-    const q = [[ax, ay - 190 * (p.size < 5 ? 0.6 : 1) * cam.zoom], worldToScreen(cx + h, cy - h), worldToScreen(cx + h, cy + h), worldToScreen(cx - h, cy + h)];
+    const q = [[ax, ay - p.h * cam.zoom], worldToScreen(cx + h, cy - h), worldToScreen(cx + h, cy + h), worldToScreen(cx - h, cy + h)];
     let inside = false;
     for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
       const [x1, y1] = q[i], [x2, y2] = q[j];
