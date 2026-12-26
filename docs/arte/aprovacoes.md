@@ -1,0 +1,112 @@
+# Registro de aprovações de arte
+
+As imagens de antes e depois (`aprovacoes/`) e os originais (`originais/`) ficam só na branch `arte/correcoes`, fora da `main`.
+
+Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
+
+## 001 · Monumento do Saber · Era V · cor do time (O3)
+- Alteração: três estandartes na cor do time nas pilastras da parede do lado (`js/render/grand-art.js`, `wisdom`).
+- Proposta 1, enviada em 25/12/2026. Imagens em `aprovacoes/001/`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 19:15 (BRT).
+- Palavras: "Não foi uma mudança tão drástica, mas eu gosto do construção como ele é, então acho que foi sutil, foi bom, tá aprovado."
+- Peças: 8 (2 times, 2 espelhados, 2 de dano, alvenaria, ícone do menu), com o hash de cada uma em `referencias.json`.
+- Desenho anterior: commit `df9aa5c` (v0.141.0) e a coluna "Atual" das imagens.
+- Publicação: não autorizada.
+
+## 002 · Oficina de cerco · Era III (O1)
+- Alteração: desenho próprio da Era III (enxaimel, telha, porta e bandeirinha do time, chão de terra, aríete em montagem). `js/render/shop-art.js` (`siege`, `ram`) e `js/render/buildings.js`.
+- Proposta 1, enviada em 25/12/2026. Imagens em `aprovacoes/002/`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 19:23 (BRT).
+- Palavras: "Aprovo o design da Oficina de Cerco — Era III, exatamente como apresentado."
+- Verificação: aplicação idêntica à proposta aprovada; só 7 peças novas, todas da Era III; Eras IV e V sem mudança.
+- Fora do escopo, por decisão de Gabriel: ícone do menu e ruína continuam como estão (propostas separadas, se necessário).
+- Desenho anterior: a Era III era igual à Era IV, que continua no jogo (commit `df9aa5c`).
+- Publicação: não autorizada.
+
+## Diretriz D2 · identificação do time (25/12/2026 20:32 e 20:35 BRT)
+- **Regra anterior** (pedido do Gabriel, registrada no `CONTEXTO.md`, v0.47.6): "faixa na cumeeira de todo telhado de duas águas (`style.ridge`)"; telhado de quatro águas não ganhava faixa. Os telhados redesenhados a partir da v0.108.0 só a mantiveram em parte das Eras I e II.
+- **Auditoria:** o achado D2 apontou faltas da Era III em diante; o levantamento de 25/12 contou 87 combinações de construção e era, incluindo Era I.
+- **Regra nova, palavras de Gabriel:** "toda construção deve permitir a identificação visual do time, mas essa identificação precisa respeitar a arquitetura, a época e o estilo da construção. Não devemos sacrificar a beleza do desenho para cumprir uma regra de decoração."
+- Não existe mais obrigação de faixa na cumeeira. As 87 correções não serão aplicadas. Desenhos atuais ficam até proposta individual aprovada.
+- Revisão: 13 das 87 com problema real de leitura, 2 limítrofes; fora da lista, Moinho de torre e Balista nas Eras IV e V (julgamento pelas imagens, zoom 1, não testado em partida).
+
+## 003 · Pedreira profunda · Era IV (D2)
+- Alteração: bandeirinha do time no mastro do guindaste. `js/render/trade-art.js` (`quarry`); `js/render/icons.js` marca o ícone do menu para ele não mudar.
+- Proposta 1, enviada em 25/12/2026. Imagens em `aprovacoes/003/`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 20:42 (BRT).
+- Palavras: "Aprovo o design da Pedreira profunda — Era IV, exatamente como apresentado." "Mantenha a bandeirinha na posição atual, sem elevar o mastro e sem outros ajustes."
+- Verificação: trava pixel a pixel sem erros; só 7 peças novas, todas da Pedreira profunda Era IV; ícone, outras construções e eras sem mudança.
+- Ressalva conhecida: no zoom 0,6 a bandeirinha azul perde contraste contra o telhado de ardósia.
+- Desenho anterior: sem a bandeirinha (commit `df9aa5c`).
+- Publicação: não autorizada.
+
+## Diretriz · Era III com estandarte em pedestal (25/12/2026 20:52 e 20:55 BRT)
+- Eras I e II: bandeirinha no telhado em todas as construções e variantes (posições a revisar depois; não mexer agora).
+- Era III: sai a bandeirinha, entra o estandarte do time em pedestal próprio, como o do Posto avançado. Palavras: "eu quero que todos tenham um pedestalzinho com o estandarte." Telhado de torre na cor do time passa à cor padrão.
+- Eras IV e V: não decididas; não mexer.
+- Aprovação construção por construção, em lotes de 3 ou 4.
+
+## 004 · Quartel, Casa (modelo 1) e Depósito (modelo 1) · Era III
+- Alteração: estandarte em pedestal no lugar da bandeirinha (`army-art.js`, `homes-art.js`, `build-kit.js`). Ícone do menu inalterado.
+- Imagens em `aprovacoes/004/`.
+- Resultado: **APROVADAS**, uma a uma, por Gabriel em 25/12/2026 20:58 (BRT): "Quartel aprovado. Casa aprovada. Depósito aprovado."
+- Verificação: trava sem erros; 21 peças (7 de cada).
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 005 · Base, Casa (modelos 2 e 3), Depósito (modelo 2) e Serraria · Era III
+- Alteração: estandarte em pedestal; na Base, telhado da torre e da porta na cor padrão (`castle-art.js`, `homes-art.js`, `works-art.js`). Ícone do menu inalterado.
+- A Base inimiga (`camp`) usa o mesmo desenho da Base e mudou junto.
+- Imagens em `aprovacoes/005/`.
+- Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:01 (BRT): "Base está aprovada. Caso modelo 2 aprovado. Casa modelo 3 aprovado. Depósito modelo 2 aprovado. Serraria aprovada."
+- Verificação: trava sem erros; 33 peças (Base 7, Base inimiga 7, Casa 8, Depósito 4, Serraria 7).
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 006 · Mercado · Era III
+- Alteração: estandarte em pedestal no lugar da bandeirinha (`js/render/trade-art.js`). Ícone do menu inalterado.
+- Imagem em `aprovacoes/006/`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 21:05 (BRT): "Mercado aprovado."
+- Verificação: trava sem erros; 7 peças, só do Mercado Era III.
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 007 · Moinhos (modelos 1 e 2), Doca, Campo de arqueiros, Estábulo, Ferreiro e Cantaria · Era III
+- Alteração: estandarte em pedestal no lugar da bandeirinha (`works-art.js`, `shore-art.js`, `army-art.js`, `shop-art.js`). Ícone do menu inalterado.
+- Ajustes pedidos por Gabriel antes de aprovar: nos Moinhos, o saco fica na frente do pé do pedestal; na Doca, o estandarte fica no chão entre a casa e o guindaste.
+- Imagens em `aprovacoes/007/`.
+- Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:10 (BRT): "Os dois moinhos tá aprovado. Doca aprovada. Campo de arqueiro e estábulo aprovado. Ferreiro e Cantaria aprovado também."
+- Verificação: trava sem erros; 46 peças, só dessas construções na Era III.
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 008 · Oficina de cerco, Taverna, Biblioteca e Capela · Era III
+- Alteração: estandarte em pedestal no lugar da bandeirinha (`shop-art.js`, `tavern-art.js`, `faith-art.js`). Ícone do menu inalterado. Na Oficina de cerco, substitui a bandeirinha do desenho aprovado em 002.
+- Imagens em `aprovacoes/008/`.
+- Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:13 (BRT): "Todos dessa etapa estão aprovados."
+- Verificação: trava sem erros; 28 peças, só dessas quatro construções na Era III.
+- Desenho anterior: commit `df9aa5c` (Oficina de cerco: registro 002). Publicação: não autorizada.
+
+## 009 · Aprisco e Cercado · Era III
+- Alteração: estandarte em pedestal no lugar da bandeirinha (`pens-art.js`). Ícone do menu inalterado.
+- Imagens em `aprovacoes/009/`.
+- Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:15 (BRT): "esses dois aprovados também."
+- Verificação: trava sem erros; 15 peças, só Aprisco e Cercado na Era III.
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 010 · Cumeeiras da Era II e telhados das Eras IV e V sem a cor do time
+- Alteração: cumeeira (Era II) e telhado de torre (Base e Base inimiga IV e V, Casa 1 V) na cor padrão do telhado. O Aprisco II ganhou bandeirinha (recomendação enviada junto da proposta), senão ficaria sem cor do time. Ícones inalterados.
+- Imagens em `aprovacoes/010/` (a bandeirinha do Aprisco II não está nelas).
+- Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:19 (BRT): "Beleza, todos aprovados."
+- Verificação: trava sem erros técnicos; 142 peças novas, só Eras II, IV e V dessas construções.
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 011 · Portões de paliçada · Eras I e II
+- Alteração: a bandeirinha sai da verga sobre o vão (parecia flutuar com o portão aberto) e vai para o topo de um mourão (`wall-art.js`). Ícones inalterados.
+- Imagens em `aprovacoes/011/`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 21:27 (BRT): "Eu gostei da proposta que você deu." (dito em resposta ao pedido "Aprova?").
+- Verificação: trava sem erros; 24 peças, só paliçada nas Eras I e II.
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 012 · Lote 7: Torre, Torre de vigia, Mina, Fazenda e portões (Era III); Posto avançado (Era II)
+- Alteração: estandarte em pedestal no lugar da bandeirinha (Era III); no Posto da Era II, bandeirinha no telhado no lugar do pedestal.
+- Imagens em `/mnt/project-files/direcao-de-arte/execucao/E3-lote7/`.
+- Resultado: **APROVADO** por Gabriel em 25/12/2026 21:37 (BRT): "Beleza, tá aprovado. Pode publicar já".
+- Verificação: trava não rodada antes de publicar (pedido dele). Rodada depois, em 26/12: sem erros; 62 peças (Torre, Vigia, Mina, Fazenda e muros na Era III; Posto na II), registradas em `referencias.json`.
+- Publicação: autorizada no mesmo pedido; v0.142.0 na `main` (commit b7a2ad9), com os registros 001 a 012 (só `js/`).
