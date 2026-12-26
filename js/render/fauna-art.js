@@ -46,9 +46,13 @@ export function leg(hx, hy, fx, fy, bend, L, color, foot, outline) {
   const x0 = fx - L.w2, x1 = fx + L.w2, casco = () => { ctx.beginPath(); ctx.moveTo(x0 + 0.05, fy - 1.8); ctx.lineTo(x1 + 0.05, fy - 1.8); ctx.quadraticCurveTo(x1 + 0.4, fy - 0.9, x1 + 0.8, fy - 0.15); ctx.quadraticCurveTo(x1 + 0.8, fy, x1 + 0.5, fy); ctx.lineTo(x0 - 0.15, fy); ctx.quadraticCurveTo(x0 - 0.35, fy, x0 - 0.3, fy - 0.25); ctx.quadraticCurveTo(x0 - 0.2, fy - 1.1, x0 + 0.05, fy - 1.8); ctx.closePath(); };
   const bota = () => { ctx.beginPath(); ctx.moveTo(x0, fy - 2.5); ctx.lineTo(x1, fy - 2.5); ctx.quadraticCurveTo(x1 + 0.05, fy - 1.6, x1 + 0.7, fy - 1.4); ctx.quadraticCurveTo(x1 + L.toe + 0.3, fy - 1.1, x1 + L.toe + 0.2, fy - 0.35); ctx.quadraticCurveTo(x1 + L.toe + 0.15, fy, x1 + L.toe - 0.4, fy); ctx.lineTo(x0 - 0.1, fy); ctx.quadraticCurveTo(x0 - 0.45, fy - 0.1, x0 - 0.35, fy - 0.8); ctx.quadraticCurveTo(x0 - 0.2, fy - 1.5, x0, fy - 2.5); ctx.closePath(); };
   if (L.unha) {   // elefante: coluna que alarga num pé redondo, com três unhas apoiadas na sola
-    const pe = () => { ctx.beginPath(); ctx.moveTo(x0 + 0.1, fy - 2.6); ctx.lineTo(x1 - 0.1, fy - 2.6); ctx.quadraticCurveTo(x1 + 0.2, fy - 1.3, x1 + 0.6, fy - 0.7); ctx.quadraticCurveTo(x1 + 0.9, fy, x1 + 0.1, fy); ctx.lineTo(x0 - 0.1, fy); ctx.quadraticCurveTo(x0 - 0.8, fy, x0 - 0.5, fy - 0.8); ctx.quadraticCurveTo(x0, fy - 1.5, x0 + 0.1, fy - 2.6); ctx.closePath(); };
+    const x0 = fx - (L.pe || L.w2), x1 = fx + (L.pe || L.w2), pe = () => { ctx.beginPath(); ctx.moveTo(x0 + 0.1, fy - 2.6); ctx.lineTo(x1 - 0.1, fy - 2.6); ctx.quadraticCurveTo(x1 + 0.2, fy - 1.3, x1 + 0.6, fy - 0.7); ctx.quadraticCurveTo(x1 + 0.9, fy, x1 + 0.1, fy); ctx.lineTo(x0 - 0.1, fy); ctx.quadraticCurveTo(x0 - 0.8, fy, x0 - 0.5, fy - 0.8); ctx.quadraticCurveTo(x0, fy - 1.5, x0 + 0.1, fy - 2.6); ctx.closePath(); };
     if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = 0.8; ctx.lineJoin = 'round'; ctx.stroke(); pe(); ctx.stroke(); return; }
     ctx.fillStyle = color; ctx.fill(); pe(); ctx.fill();
+    if (L.unha === 2) {   // camelo: almofada larga partida em dois dedos
+      ctx.fillStyle = foot; ctx.beginPath(); ctx.moveTo(x0 - 0.5, fy - 0.75); ctx.quadraticCurveTo((x0 + x1) / 2, fy - 1.25, x1 + 0.65, fy - 0.75); ctx.quadraticCurveTo(x1 + 0.85, fy, x1 + 0.1, fy); ctx.lineTo(x0 - 0.1, fy); ctx.quadraticCurveTo(x0 - 0.75, fy, x0 - 0.5, fy - 0.75); ctx.fill();
+      ctx.strokeStyle = color; ctx.lineWidth = 0.35; ctx.beginPath(); ctx.moveTo(fx + 0.55, fy - 1.3); ctx.lineTo(fx + 0.75, fy); ctx.stroke(); return;
+    }
     ctx.fillStyle = foot; for (const k of [0.34, 0.64, 0.93]) { ctx.beginPath(); ctx.ellipse(x0 + (x1 - x0) * k + 0.15, fy - 0.12, 0.62, 0.95, 0, Math.PI, TAU); ctx.fill(); }
     return;
   }
@@ -329,13 +333,13 @@ function drawMoose(a, W) {
 // ---------- camelo selvagem (duas corcovas) ----------
 const CAMEL = {
   reach: 3.6,
-  hind: { x: -7.6, y: -16, foot: -0.6, up: 7.9, low: 8.8, w0: 2.7, w1: 1.15, w2: 0.75, toe: 1 },
-  fore: { x: 6.6, y: -15.4, foot: 0.3, up: 7.4, low: 8.5, w0: 2.1, w1: 1.15, w2: 0.75, toe: 1 },
+  hind: { x: -7.6, y: -16, foot: -0.6, up: 7.9, low: 8.8, w0: 3.6, w1: 1.45, w2: 1.05, pe: 1.5, toe: 1, unha: 2 },
+  fore: { x: 6.6, y: -15.4, foot: 0.3, up: 7.4, low: 8.5, w0: 3, w1: 1.4, w2: 1.05, pe: 1.5, toe: 1, unha: 2 },
   trunk: 'M-11.6-17C-11.9-19.4-10.8-21.2-9.2-21.8C-8.2-23.8-7.4-28-5.2-28.2C-3-28.2-2.6-24-1.2-22.6C0-22 1-22.4 1.8-23.8C2.6-26 3.4-29 5.4-29C7.6-28.8 7.8-24.4 9-22.2C10.8-20.6 11.6-18 10.8-15.6C9.8-13 7-12.2 4-12.4C0-12.6-3.4-13.6-6.4-13.4C-9.8-12.6-11.4-14.8-11.6-17Z',
   tuft1: 'M-8.2-24.6C-8-27.2-7-29-5.2-29.2C-3.4-29.2-2.6-27-2.2-24.6L-2.9-25.3L-3.5-23.4L-4.4-24.8L-5.2-22.8L-6-24.7L-6.9-23.2L-7.4-25.1Z',
   tuft2: 'M2.1-25.2C2.6-28 3.6-29.8 5.4-30C7.2-30 8-27.6 8.5-25L7.8-25.7L7.1-23.8L6.2-25.2L5.4-23.2L4.5-25.1L3.6-23.7L3-25.6Z',
-  neck: 'M-3.2-2.8C-.4-1.4 1.9-1.6 3.2-4.2C4.5-6.8 4.3-10 4.7-13L8.7-12C9-7.8 8.9-3.4 6.9.3C5 3.4 1.2 4.8-1.2 3.6C-3.2 2.2-3.9-.4-3.2-2.8Z',
-  mane: 'M8.6-11C9.4-7.6 9.4-3.4 7.6.4L7.8 2.4L6.2 1.8L5.8 4.2L4.2 3.2L3 5.2L1.8 3.8C5-.4 6.6-5 6.6-10.6Z',
+  neck: 'M-4.4-4C-2-1.8.8-1.2 2.8-2.8C4.8-4.8 4.4-9 4.8-13L8.6-12.2C9.2-8 10.4-2.4 8.4 1.8C6.4 5.6 2 7-1.6 5.4C-4.6 3.8-5.4-1-4.4-4Z',
+  mane: 'M9.3-5C10.2-1.6 9.6 1.4 8 3.6L7.4 5.2L6.4 4.4L5.2 6L4.2 4.8C6.6 3 8.4 0 9.3-5Z',
   head: 'M-2.8-.8C-2.5-3-.4-3.7 1.6-3.1C3.6-2.5 5.4-2 7.2-1.6C9.2-1 9.5 1.4 8.2 2.6C7 3.4 5.2 2.9 3.8 2.7C1.6 3.3-.8 3.2-2 2.2C-2.9 1.4-3 .2-2.8-.8Z',
   ear: 'M-1.7-2.3C-2.9-3.1-3.6-4.4-3.4-5.8C-1.8-5.5-.6-4.2-.4-2.7Z',
   tail: 'M-11.2-18.6C-13.2-18-13.6-15-13-11.6',
@@ -345,7 +349,7 @@ const CAMEL_C = { body: '#c49a62', light: '#dfbd88', belly: '#a0784a', leg: '#b7
 // `dress` (como no elefante): body = sobre o tronco, antes do pescoço; head = sobre a cabeça
 export function drawCamel(a, W, dress) {
   const S = CAMEL, C = W || CAMEL_C, g = gait(a, S), gz = grazing(a), hit = a.attackAnim > 0 ? Math.sin(a.attackAnim / 0.3 * Math.PI) : 0;
-  const nk = (g.run ? 0.42 : 0) + gz * 0.8 + hit * 0.4 + (a.walking && !g.run ? Math.sin(g.t * TAU) * 0.06 : 0), hd = (g.run ? -0.3 : 0) - gz * 0.1 + 0.06;
+  const nk = (g.run ? 0.42 : 0) + gz * 0.62 + hit * 0.4 + (a.walking && !g.run ? Math.sin(g.t * TAU) * 0.06 : 0), hd = (g.run ? -0.3 : 0) - gz * 0.1 + 0.06;
   const neck = fn => at(8.8, -17.6, nk, fn), head = fn => neck(() => at(6.6, -12.6, hd, fn));
   const chew = a.walking || gz ? 0 : Math.max(0, Math.sin(G.time * 3 + a.id)) * 0.5;   // ruminando
   legsOf(g, S, C, true, C.line); legsOf(g, S, C, true);
@@ -355,6 +359,7 @@ export function drawCamel(a, W, dress) {
   at(0, g.y, g.tilt * 0.6, () => {
     line(S.tail, C.body, 1); dot(-13, -11, 1, C.dark);
     fill(S.trunk, C.body);
+    coxasUnidas(CAMEL, g, C, g.tilt * 0.6, g.y, () => {});
     if (!W) clipped(S.trunk, () => {
       ellipse(-0.6, -12.6, 11, 2.6, C.belly);
       ellipse(-6.4, -24.6, 1.6, 3.6, C.light); ellipse(4, -25.2, 1.6, 3.8, C.light); ellipse(-9, -20.4, 3, 1.6, C.light);
@@ -364,7 +369,7 @@ export function drawCamel(a, W, dress) {
     });
     fill(S.tuft1, C.dark); fill(S.tuft2, C.dark);
     if (dress) dress.body();
-    neck(() => { fill(S.mane, C.dark); fill(S.neck, C.body); if (!W) clipped(S.neck, () => { line('M4.8-12.6C4.6-8 4-4.4 1.6-2', C.light, 1.3); line('M8.6-11C8.9-6 7.8-1 4-.4', 'rgba(92,58,26,.35)', 1.6); }); });
+    neck(() => { fill(S.mane, C.dark); fill(S.neck, C.body); if (!W) clipped(S.neck, () => { line('M5.3-11.8C5-7.6 4.8-4.4 3-2.2C1.4-.8-.6-.8-2.4-2', C.light, 1.1); line('M8.7-9C9.4-4 9.6 0 7.4 3C5.4 5.2 2 5.6-.6 4.4', 'rgba(92,58,26,.25)', 1.2); }); });
     head(() => {
       fill(S.head, C.body);
       if (!W) clipped(S.head, () => { ellipse(1.6, -3, 3.6, 1.1, C.light); ellipse(7.6, 2 + chew, 2.6, 1.6, C.light); ellipse(0.4, 3, 3, 1, C.belly); });
@@ -653,8 +658,7 @@ function snout(p, C, out, W) {
 }
 // `dress` veste o elefante do time (units-art.js): body = entre o tronco e a cabeça; head = sobre a testa; ivory = nas presas
 // Coxas de perto numa peça só com o corpo: o contorno do tronco não atravessa a pata (mesma ideia do cavalo).
-function coxasElefante(g, C, sombras) {
-  const S = ELEPHANT, giro = g.tilt * 0.45, sobe = g.y * 0.6;
+function coxasUnidas(S, g, C, giro, sobe, sombras) {
   ctx.save(); ctx.rotate(-giro); ctx.translate(0, -sobe);
   const m = new DOMMatrix().translate(0, sobe).rotate(giro * 180 / Math.PI), T = new Path2D(S.trunk), fora = new Path2D(), dentro = new Path2D();
   fora.rect(-60, -60, 120, 120); fora.addPath(T, m); dentro.addPath(T, m);
@@ -687,7 +691,7 @@ export function drawElephant(a, W, dress) {
       ellipse(-9, -14.6, 3.4, 5, 'rgba(210,204,194,.16)'); ellipse(10.4, -15, 3.4, 7, 'rgba(30,26,24,.3)');
     };
     clipped(S.trunk, sombras);
-    coxasElefante(g, C, () => { if (W) return; ellipse(-3, -24.4, 9.4, 2.6, C.light); ellipse(-9, -14.6, 3.4, 5, 'rgba(210,204,194,.16)'); });
+    coxasUnidas(ELEPHANT, g, C, g.tilt * 0.45, g.y * 0.6, () => { if (W) return; ellipse(-3, -24.4, 9.4, 2.6, C.light); ellipse(-9, -14.6, 3.4, 5, 'rgba(210,204,194,.16)'); });
     if (!W) clipped(S.trunk, () => {
       line('M-11-18.4C-10.4-17-10.4-15.6-11-14M-5.4-13.4C-4.8-12.2-4.8-11.2-5.4-10M-2.4-20C-1.4-17-1.4-14.4-2.2-12M1-20.4C1.8-18 1.8-15.6 1.2-13.4M4.2-14.4C4.8-13 4.8-11.6 4.2-10.4M-6.8-20.4C-6.2-19-6.2-17.6-6.8-16.4', 'rgba(50,45,42,.38)', 0.5);   // dobras da pele
     });

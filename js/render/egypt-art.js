@@ -153,7 +153,7 @@ const art_enfaixado = (() => {
    humanLeg(true,g,W1,W2);humanLeg(false,g,W0,W1);
    for(const[fx,fy,c]of[[g.f[0]+1.2,g.f[1],W2],[g.n[0]-.6,g.n[1],W1]])for(const k of[.25,.55])line(`M${fx*k-1.6} ${g.y+(fy-g.y)*k}l3.2 .9`,c,.6);
    at(0,g.y,.13+v*.16,()=>{
-     const sw=o.walk!=null?g.sw*.6:.2,hx=v>0?8.6:v<0?-4:8.4,hy=v>0?-5.4:v<0?-12.6:-6.2+sw;
+     const sw=o.walk!=null?g.sw*.6:.2,hx=v>0?8.6:v<0?-4:8.4,hy=v>0?-4.4:v<0?-12.6:-4.8+sw;
      strip(-2,-9,sw,9,W1);
      reto(3.4,-7.8,9.6+Math.max(0,v),-7.4-sw,W1,1.3);
      part(TORSO,W0,()=>{E(2.6,-5,2.2,4,'rgba(90,70,40,.25)');wraps(8,-10,-1);E(1.6,-4.4,1,1.6,'#4a3a26');});
@@ -163,7 +163,8 @@ const art_enfaixado = (() => {
      const colar=()=>part('M-3-8.8C-1.6-6.4 2.2-6 4-8.6C3-9.6 2-10 .4-10C-1.4-10-2.4-9.6-3-8.8Z',color,()=>line('M-2.4-8.4C-1-7.2 2-7 3.4-8.4',GOLD,.8),.8);
      const cabeca=()=>at(.9,-13,.08-v*.08,()=>{strip(-3,-1,sw,8);mask(color);});colar();cabeca();
      if(v>0)at(-.6,-7.4,0,()=>slash(.25,18,-1.2,.5));
-     reto(-2.6,-7.6,hx,hy,W0,1.45);sobreOmbro(-2.6,-7.6,()=>{if(v<=0)colar();cabeca();});at(hx,hy,v>0?1.7:v<0?-.7:1.0,blade);grip(hx,hy,W0);
+     reto(-2.6,-6.2,hx,hy,W0,1.45);colar();cabeca();   /* o colar e a máscara cobrem o ombro inteiro, sem recorte */
+     at(hx,hy,v>0?1.7:v<0?-.7:1.0,blade);grip(hx,hy,W0);
    });
    dr.ctx.restore();
    if(o.rise!=null){const n=[[-7,.2,2.6],[-3,1.2,3.2],[2,1.4,3.4],[6,.4,2.8],[0,-.2,4.4]];for(const[x,y,r]of n)E(x,y,r,r*.45,'#b8894f');for(const[x,y]of[[-9,-3],[8,-4],[5,-8],[-6,-7]])dot(x,y,.7,'#b8894f');E(0,.6,4,1.1,'#d9ae70');}
