@@ -65,3 +65,11 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADA** por Gabriel em 25/12/2026 21:05 (BRT): "Mercado aprovado."
 - Verificação: trava sem erros; 7 peças, só do Mercado Era III.
 - Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
+
+## 007 · Moinhos (modelos 1 e 2), Doca, Campo de arqueiros, Estábulo, Ferreiro e Cantaria · Era III
+- Alteração: estandarte em pedestal no lugar da bandeirinha (`works-art.js`, `shore-art.js`, `army-art.js`, `shop-art.js`). Ícone do menu inalterado.
+- Ajustes pedidos por Gabriel antes de aprovar: nos Moinhos, o saco fica na frente do pé do pedestal; na Doca, o estandarte fica no chão entre a casa e o guindaste.
+- Imagens em `aprovacoes/007/`.
+- Resultado: **APROVADAS** por Gabriel em 25/12/2026 21:10 (BRT): "Os dois moinhos tá aprovado. Doca aprovada. Campo de arqueiro e estábulo aprovado. Ferreiro e Cantaria aprovado também."
+- Verificação: trava sem erros; 46 peças, só dessas construções na Era III.
+- Desenho anterior: commit `df9aa5c`. Publicação: não autorizada.
