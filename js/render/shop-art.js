@@ -145,7 +145,7 @@ function siege({ b, team, dark }, era) {
   wallFace(L, 0, h, c0, () => { dress(L, h, era, 8); under(L, 0, L.len, h, 8, 0.36); });
   for (const d of [-1, 1]) { if (era < 4) windowAt(L, m + d * 37, 5, 10, 19, W); else if (era === 5) for (const v of [8.6, 22]) windowAt(L, m + d * 37, 5, v, v + 7.4, W); else cloth(L, m + d * 36.4, 21.6, 7.4, 14.6, team, dark); }
   const rf = gableRoof({ a0: x0, a1: x1, b0: y0, b1: y1, h, H, over: 0.15, sag: 1.4, up: 2, c: roofOf(era), thick: 2.8, board: boardOf(era), kind: { size: 6, row: 5 }, gable: gableOf(era, h, H, 22) });
-  crest(rf, era, team); if (era < 4) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 16, team, dark, false, b.id * 1.7 || 0);
+  crest(rf, era, team); if (era === 3 && b.icon) pennant([rf.ridge[5][0], rf.ridge[5][1]], 13, 16, team, dark, false, b.id * 1.7 || 0);
   // ala central: portão largo por onde saem as máquinas
   const px = 0.52, py = y1 + 0.2, ph = h - 1, pH = 22, F = face('L', -px, px, py), G = face('R', y1, py, px), gh = ph - 7.5, c = F.len / 2;
   wallFace(G, 0, gh, c0, () => { dress(G, gh, era, 1); under(G, 0, G.len, gh, 5, 0.34); }); wallFace(F, 0, ph, c0, () => dress(F, ph, era, 3));
@@ -154,6 +154,7 @@ function siege({ b, team, dark }, era) {
   gear((q, v) => F(c + q, v), era === 5 ? 30.6 : era === 4 ? 28.2 : 26.4, era);
   const pr = gableRoof({ axis: 'y', a0: y1, a1: py, b0: -px, b1: px, h: ph, H: pH, over: 0.1, sag: 0.5, up: 1, into: rf.at, both: true, c: roofOf(era), thick: 2.6, board: boardOf(era), kind: { size: 5.6, row: 4.6 }, gable: gableOf(era, ph, pH, 18) });
   ridge(pr, tone(roofOf(era), 1.2), 2.4); ball([pr.tip[0], pr.tip[1] - 1.6], 1.7, cap(era));
+  if (era === 3 && !b.icon) standard(-1.36, 1.3, 46, { team, dark }, false, 10, 20);
   logs(-1.16, 0.62); if (era < 4) return ram(0.86, 0.96);
   shot(-0.12, 1.18, era);
   if (era === 5) bombard(0.94, 0.92); else catapult(0.94, 0.94);

@@ -4,7 +4,7 @@
 //   Em todas: placa com a caneca, pilha de barris, mesa com canecas e a mesa do contrato (bolsa de ouro e papel).
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, THATCH, EDGE_PX, OUT, P, arch, ball, barrel, beam, cloth, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, near, oval, pen, pennant, plume, scene, shape, stones, tone, under, wallFace, windowAt } from './build-kit.js';
+import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, THATCH, EDGE_PX, OUT, P, arch, ball, barrel, beam, cloth, corbels, face, gableRoof, gateAt, lathe, lerp, lid, lit, near, oval, pen, pennant, plume, scene, shape, standard, stones, tone, under, wallFace, windowAt } from './build-kit.js';
 import { PLANK, BOARD, door, footing, front, kit, lash, planks, ridge, timber } from './homes-art.js';
 import { roofOf } from './works-art.js';
 import { block, stoneOf } from './trade-art.js';
@@ -39,8 +39,9 @@ function tavern({ b, team, dark, clock }, era) {
   crest(rf, era, team);
   if (era >= 4) for (const x of [lerp(x0, x1, 0.24), lerp(x0, x1, 0.76)]) dormer(x, y1 - 0.12, rf, h, era, team, up);
   if (era === 2) lean(x0, x1, y1, L, team, era); else balcony(x0, x1, y1, h1, era, team, dark, m);
-  if (era < 4) pennant([rf.ridge[2][0], rf.ridge[2][1]], 14, 18, team, dark, false, clock);
+  if (era === 2 || (era === 3 && b.icon)) pennant([rf.ridge[2][0], rf.ridge[2][1]], 14, 18, team, dark, false, clock);
   // pátio
+  if (era === 3 && !b.icon) standard(-1.45, 1.38, 46, { team, dark }, false, 10, 20);
   contract(0.98, 0.16, era);
   feast(0.62, 0.92, era);
   sign(-1.2, 1.12, team, era);
