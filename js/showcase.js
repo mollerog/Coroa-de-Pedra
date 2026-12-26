@@ -100,11 +100,17 @@ function coluna(c, cx, cy, team, era, flip, look) {
   if (c === 'base') return por('keep', x, y, team, era, extra);
   if (c === 'camp') return por('camp', x, y, team, era, extra);
   if (c === 'sawmill') { for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) addResource('tree', x + i, y + j); return por('sawmill', x, y, team, era, extra); }   // 4 árvores sob a serraria
-  if (c === 'dock') {   // faixa de água na frente (+y), com um barco e um cardume
-    for (let j = y + 3; j < y + 8; j++) for (let i = x - 1; i <= x + 3; i++) { const k = tileIndex(i, j); G.tile[k] = 1; G.blocked[k] = 1; }
+  if (c === 'dock') {   // uma faixa de água por fileira, para mostrar as 4 posições (dockSide); os antigos, só de frente
+    const lado = look ? 1 : (flip ? [3, 2] : [1, 0])[team];
+    // k = ao longo da margem, d = distância para dentro da água
+    const casa = (k, d) => lado === 1 ? [x + k, y + 3 + d] : lado === 0 ? [x + 3 + d, y + k] : lado === 3 ? [x + k, y - 1 - d] : [x - 1 - d, y + k];
+    const [k0, k1, fundo] = lado === 1 ? [-1, 3, 5] : [0, 2, 3];
+    for (let d = 0; d < fundo; d++) for (let k = k0; k <= k1; k++) { const [i, j] = casa(k, d), n = tileIndex(i, j); G.tile[n] = 1; G.blocked[n] = 1; }
     const d = por('dock', x, y, team, era, extra);
-    const u = addUnit('fishboat', x + 0.5, y + 5.5, team); u.manual = true; u.carry = 8; u.carryType = 'food';
-    addResource('fish', x + 2, y + 6);
+    if (lado === 1) {   // barco e cardume só na de frente: nas outras a faixa é curta
+      const u = addUnit('fishboat', x + 0.5, y + 5.5, team); u.manual = true; u.carry = 8; u.carryType = 'food';
+      addResource('fish', x + 2, y + 6);
+    }
     return d;
   }
   if (c.startsWith('mine')) { addResource(c === 'mine' ? 'gold' : 'stone', x, y); return por('mine', x, y, team, era, extra); }
