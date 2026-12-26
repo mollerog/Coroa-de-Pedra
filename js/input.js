@@ -14,6 +14,7 @@
 //   construir: escolhe no menu, toca no mapa e confirma no painel
 //   muralha: toca no começo, toca no fim (pode tocar de novo) e confirma
 // =====================================================================
+import { dropUnit } from './egito.js';
 import { BUILDINGS, UNITS } from './config.js';
 import { G, cam, app } from './state.js';
 import { screenToWorld, clampCamera, zoomAt, clampZoom } from './camera.js';
@@ -138,9 +139,9 @@ export function setupInput() {
     if (e.key === 'Escape' && G) {
       // Qualquer modo (construir, muralha, reunião, grupo, atacar movendo)
       // sai de uma vez, antes de fechar painel ou desselecionar
-      const mode = G.placing || G.lineStart || G.groupMode || G.jobMode || G.rallyMode || G.attackMove || G.wildAttack || G.shelterPick || G.razeMode;
+      const mode = G.egypt?.put || G.placing || G.lineStart || G.groupMode || G.jobMode || G.rallyMode || G.attackMove || G.wildAttack || G.shelterPick || G.razeMode;
       if (app.paused) resumeGame();
-      else if (mode) { G.placing = null; G.lineStart = null; G.placeAt = false; G.groupMode = false; G.jobMode = false; G.rallyMode = false; G.attackMove = false; G.wildAttack = false; G.shelterPick = false; G.razeMode = false; toast(null); }
+      else if (mode) { G.placing = null; G.lineStart = null; G.placeAt = false; G.groupMode = false; G.jobMode = false; G.rallyMode = false; G.attackMove = false; G.wildAttack = false; G.shelterPick = false; G.razeMode = false; if (G.egypt) G.egypt.put = null; toast(null); }
       else if (vmgrOpen()) closeVillagerPanel();
       else if (G.selection.length) G.selection = [];
       else showPauseMenu();
@@ -260,6 +261,13 @@ function onUp(e) {
   if (d.moved) return;   // foi só arrasto de câmera
   if (app.frozen) return;   // tempo parado: sem seleção, ordem ou construção
 
+  // Debug expansão com uma tropa escolhida: o direito (ou o toque) coloca, o esquerdo cancela
+  if (G.egypt?.put) {
+    if (d.touch || d.button === 2) dropUnit(...screenToWorld(x, y));
+    else G.egypt.put = null;
+    refreshActions(); updateUI();
+    return;
+  }
   // Atacar movendo: o próximo toque/clique é o destino (botão direito cancela)
   if (G.attackMove) {
     G.attackMove = false;

@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { arena, GODS, SUBS, COMMONS } from './egito.js';
+import { arena, GODS, SUBS, COMMONS, baseUnits } from './egito.js';
 import { lookOfVillage, villageName, troopOf, troopsOf, allyProblem, ally, trainInVillage, trainProblem, cancelTrain } from './aldeias.js';
 import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT } from './config.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
@@ -160,7 +160,18 @@ function currentActions() {
   if (G.shelterPick) return [
     { id: 'hint', icon: 'bell', label: isTouch() ? 'Toque no abrigo' : 'Clique no abrigo', sub: 'Base, Posto, Cidadela, Torre ou Balista', inert: true },
     { id: 'cancelshelter', icon: 'cancel', label: 'Cancelar', sub: 'abrigar' }];
+  if (G.egypt && !G.selection.length) return arenaActions();
   return mainActions();
+}
+
+// Debug expansão, sem nada selecionado: tropas do jogo base para colocar na arena
+function arenaActions() {
+  const put = G.egypt.put, touch = isTouch();
+  return [
+    { id: 'egside:' + arena.team, icon: arena.team ? 'attack' : 'army', tile: true, cls: 'job', label: arena.team ? 'Inimigo' : 'Seu lado', sub: 'toque: trocar' },
+    ...(put ? [{ id: 'egoff', icon: 'cancel', tile: true, label: 'Cancelar', sub: touch ? 'toque no mapa põe' : 'direito põe' }] : []),
+    ...baseUnits().map(t => ({ id: `egput:${t}${put === t ? ':on' : ''}`, icon: t, tile: true, cls: put === t ? 'job main' : 'job', label: UNITS[t].short || UNITS[t].name, title: UNITS[t].name })),
+  ];
 }
 
 // Salvar a seleção num grupo: uma peça por vaga (mostra o que já tem)
@@ -602,6 +613,12 @@ function onActionClick(e) {
     case 'wildattack': G.wildAttack = !G.wildAttack; break;
     case 'rotate': rotateWall(); break;
     case 'cancel': G.placing = null; G.placeAt = false; G.lineStart = null; break;
+    case 'egput':
+      G.egypt.put = G.egypt.put === rest[0] ? null : rest[0];   // tocar de novo na mesma tropa também para
+      if (G.egypt.put) toast(`${UNITS[rest[0]].name} (${arena.team ? 'inimigo' : 'seu lado'}): ${isTouch() ? 'toque no mapa para colocar' : 'direito coloca, esquerdo cancela'}`);
+      break;
+    case 'egoff': G.egypt.put = null; break;
+    case 'egside': arena.team = 1 - arena.team; break;
     case 'amove': G.attackMove = true; break;
     case 'vally': if (!ally(G.selection[0])) toast(allyProblem(G.selection[0]) || 'Não dá para fazer a aliança agora'); break;
     case 'vtrain': if (!trainInVillage(G.selection[0])) toast(trainProblem(G.selection[0])); break;

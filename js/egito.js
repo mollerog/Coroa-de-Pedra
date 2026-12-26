@@ -36,9 +36,21 @@ export const GODS = ['eg_god_anubis', 'eg_god_seth', 'eg_god_sekhmet', 'eg_god_s
 export const SUBS = ['eg_falcon', 'eg_apophis', 'eg_ammit', 'eg_sekhmet', 'eg_sobek'];
 export const COMMONS = ['eg_guard', 'eg_mummy', 'eg_serpopard', 'eg_medjai', 'eg_cobra'];
 // quem luta contra quem: escolhido na barra da arena e mantido ao recomeçar
-export const arena = { side: 'all', foes: '10' };
+export const arena = { side: 'all', foes: '10', team: 1 };   // team = lado em que entra a unidade colocada à mão
 // os 10 inimigos (tipos do jogo)
 export const FOES = [['soldier', 4], ['archer', 4], ['cavalry', 2]];
+
+// tropas do jogo base que podem ser colocadas à mão (sem barcos: a arena é só areia; sem os bichos apenas domados)
+export const baseUnits = () => Object.keys(UNITS).filter(t => !UNITS[t].egypt && !UNITS[t].boat && !t.startsWith('tame'));
+
+// põe a unidade escolhida no ponto (x, y) do mundo; continua escolhida para pôr outra
+export function dropUnit(x, y) {
+  const tx = Math.floor(x), ty = Math.floor(y);
+  if (tx < 0 || ty < 0 || tx >= MAP_SIZE || ty >= MAP_SIZE || G.blocked[tileIndex(tx, ty)]) return toast('Não dá para colocar aí');
+  const e = addUnit(G.egypt.put, x, y, arena.team);
+  e.face = arena.team ? -1 : 1;
+  if (arena.team) G.egypt.won = false;
+}
 
 function register() {
   for (const [t, d] of Object.entries(EGYPT_UNITS)) {

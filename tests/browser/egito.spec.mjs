@@ -70,3 +70,39 @@ test('Debug expansão: a barra escolhe o confronto, e as ondas continuam', async
   });
   expect(onda).toEqual({ onda: 1, inimigos: 10, meus: 5 });
 });
+
+test('Debug expansão: tropa do jogo base é colocada com o direito, o esquerdo cancela, nos dois lados', async ({ jogo }) => {
+  await jogo.evaluate(() => { window.game.startGame('egito'); window.game.app.paused = true; });
+  await avancar(jogo, 0.2);
+  const ponto = await jogo.evaluate(async () => {
+    const cam = await import('/js/camera.js'), r = document.querySelector('canvas').getBoundingClientRect();
+    const [x, y] = cam.worldToScreen(24.5, 30.5);
+    return { x: r.left + x, y: r.top + y };
+  });
+  const conta = () => jogo.evaluate(() => window.game.G.units.filter(u => u.type === 'champion').map(u => u.team));
+  await jogo.click('[data-action="egput:champion"]');
+  await jogo.mouse.click(ponto.x, ponto.y, { button: 'right' });
+  await jogo.mouse.click(ponto.x + 30, ponto.y, { button: 'right' });
+  expect(await conta()).toEqual([1, 1]);
+  await jogo.mouse.click(ponto.x, ponto.y);   // cancela
+  await jogo.mouse.click(ponto.x, ponto.y, { button: 'right' });
+  expect(await conta()).toEqual([1, 1]);
+  await jogo.evaluate(() => { window.game.G.selection = []; });
+  await avancar(jogo, 0.2);
+  await jogo.click('[data-action="egside:1"]');
+  await jogo.click('[data-action="egput:champion"]');
+  await jogo.mouse.click(ponto.x - 30, ponto.y, { button: 'right' });
+  expect((await conta()).sort()).toEqual([0, 1, 1]);
+});
+
+test('Debug expansão: toda tropa da lista entra na arena e luta sem erro', async ({ jogo }) => {
+  await jogo.evaluate(() => { window.game.startGame('egito'); window.game.app.paused = true; });
+  const n = await jogo.evaluate(async () => {
+    const G = window.game.G, E = await import('/js/egito.js'), lista = E.baseUnits();
+    lista.forEach((t, i) => { G.egypt.put = t; E.arena.team = i % 2; E.dropUnit(18.5 + i % 10, 26.5 + Math.floor(i / 10)); });
+    E.arena.team = 1;
+    return lista.length;
+  });
+  expect(n).toBeGreaterThan(30);
+  await avancar(jogo, 20);
+});
