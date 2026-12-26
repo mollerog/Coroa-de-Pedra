@@ -25,6 +25,8 @@ const RAIZ = path.resolve(__dirname, '..', '..');
 const arg = nome => { const i = process.argv.indexOf('--' + nome); return i < 0 ? null : process.argv[i + 1]; };
 const MANIFESTO = JSON.parse(fs.readFileSync(path.join(RAIZ, 'docs/arte/referencias.json'), 'utf8'));
 const AGUARDANDO = JSON.parse(fs.readFileSync(path.join(RAIZ, 'docs/arte/aguardando.json'), 'utf8')).grupos;
+// mesma imagem, desenhada em outra máquina (1 pixel muda conforme o processador): vale junto com a impressão aprovada
+const EQUIVALENTES = JSON.parse(fs.readFileSync(path.join(RAIZ, 'docs/arte/equivalentes.json'), 'utf8')).pecas;
 const ref = arg('ref') || MANIFESTO.referencia.commit;
 const alvo = path.resolve(arg('alvo') || RAIZ);
 const so = arg('so');
@@ -66,7 +68,7 @@ const sha = s => require('crypto').createHash('sha256').update(s).digest('hex').
 
 async function medir(browser, raiz, rotulo) {
   const { page, erros } = await abrir(browser, raiz);
-  const ids = (await page.evaluate(async () => (await import('/tools/arte/trava/cena.js')).preparar())).filter(id => !so || id.startsWith(so));
+  const ids = (await page.evaluate(async () => (await import('/tools/arte/trava/cena.js')).preparar()));
   const res = new Map();
   const pecas = ids.filter(id => !id.startsWith('cena/'));
   for (let i = 0; i < pecas.length; i += 200) {
@@ -81,6 +83,9 @@ async function medir(browser, raiz, rotulo) {
     } catch (e) { res.set(id, { hash: 'ERRO', aviso: e.message.split('\n')[0] }); }
   }
   process.stdout.write('\n');
+  // --so filtra só o relatório: a lista inteira é desenhada sempre, na mesma ordem, porque há desenho
+  // que guarda estado das peças anteriores (as roças encostadas saíam diferentes quando medidas sozinhas)
+  if (so) for (const id of [...res.keys()]) if (!id.startsWith(so)) res.delete(id);
   return { page, res, erros };
 }
 
@@ -145,7 +150,8 @@ if (process.argv.includes('--lista')) {
     }
     // mudancasAprovadas: [{ data, evidencia, pecas: { id: hash } }] — vale só a aparência exata que foi aprovada
     const aprovadas = Object.assign({}, ...(MANIFESTO.mudancasAprovadas || []).map(m => m.pecas));
-    const pendentes = mudou.filter(m => aprovadas[m.id] !== m.hash);
+    const igualAAprovada = m => aprovadas[m.id] === m.hash || EQUIVALENTES[m.id]?.[m.hash] === aprovadas[m.id];
+    const pendentes = mudou.filter(m => !igualAAprovada(m));
     for (const m of mudou) m.antes = A.res.get(m.id)?.hash;
 
     fs.rmSync(saida, { recursive: true, force: true });
@@ -165,7 +171,6 @@ if (process.argv.includes('--lista')) {
     const esperadas = Object.assign({}, ...AGUARDANDO.map(g => g.pecas));
     const novas = pendentes.filter(m => esperadas[m.id] !== m.hash);
     const aguardando = AGUARDANDO.map(g => ({ motivo: g.motivo, desde: g.desde, pecas: pendentes.filter(m => g.pecas[m.id] === m.hash).map(m => m.id) })).filter(g => g.pecas.length);
-    if (process.env.GITHUB_ACTIONS) for (const m of pendentes.filter(m => m.id.startsWith('predio/dock/'))) for (const [lado, v] of [['antes', A], ['depois', B]]) console.log('IMG', lado, m.id, await v.page.evaluate(async i => (await import('/tools/arte/trava/cena.js')).imagem(i), m.id));
     const porStatus = {};
     for (const id of B.res.keys()) { const s = familiaDe(id)?.status || 'sem família'; porStatus[s] = (porStatus[s] || 0) + 1; }
     const relatorio = {
