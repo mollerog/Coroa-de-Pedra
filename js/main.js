@@ -45,10 +45,10 @@ import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutori
 // isolados; no Livre, também se um lado sair bem melhor: por isso tenta mais). Com um código digitado, usa o tamanho, o terreno e a semente
 // dele; o Debug IAs sorteia sempre no terreno Justo. Devolve um aviso se a
 // semente digitada não serviu.
-function newMap(level, spect, sizeName = prefs.mapSize) {
-  const want = app.mapCode ? parseMapCode(app.mapCode, MAP_SIZES[sizeName].n, spect || prefs.terrain, prefs.mapType) : null;
+function newMap(level, spect) {
+  const want = app.mapCode ? parseMapCode(app.mapCode, MAP_SIZES[prefs.mapSize].n, spect || prefs.terrain, prefs.mapType) : null;
   app.mapCode = '';
-  setMapSize(want ? want.size : MAP_SIZES[sizeName].n);
+  setMapSize(want ? want.size : MAP_SIZES[prefs.mapSize].n);
   const fair = want ? want.fair : spect || prefs.terrain, first = want ? want.seed : Math.random() * 1e6 | 0;
   let type = want ? want.type : prefs.mapType;
   const drawn = type === SEA_PICK;   // "Mar": sorteia a forma
@@ -76,11 +76,8 @@ function startGame(level) {
   // Tutorial: mapa fixo, sem IA, sem save (o save de antes fica intacto)
   const tut = level === 'tutorial';
   if (tut) { app.mapCode = TUTORIAL_MAP; level = 'easy'; }
-  // Debug teste médio: partida Normal de verdade no mapa médio, com o diário de desempenho
-  const probe = level === 'medio';
-  if (probe) { app.mapCode = ''; level = 'normal'; }
-  const note = newMap(spect ? spect.sides[1].level : level, !!spect, probe ? 'medium' : prefs.mapSize);
-  if (probe) G.probe = newProbe();
+  const note = newMap(spect ? spect.sides[1].level : level, !!spect);
+  if (level === 'master' || level === 'infinity') G.probe = newProbe();   // diário de desempenho (js/diario.js)
   if (level === 'master') G.ai.cheats = { ...prefs.cheats };   // Debug mestre: trapaças desta partida (vão no save)
   if (spect) {
     G.spectate = true;
@@ -199,7 +196,7 @@ function loop(now) {
   if (running) {
     const draw = clock() - t2;
     sample(gap, logic, draw, ui);
-    if (G.probe && !G.over) logFrame(gap, logic, draw, ui);
+    if (G.probe && !G.over) logFrame(gap, logic, draw, ui, app.speed);
   }
   requestAnimationFrame(loop);
 }

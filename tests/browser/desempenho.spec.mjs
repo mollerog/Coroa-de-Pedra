@@ -42,25 +42,30 @@ test('Debug desempenho: o teste completo passa pelos 8 trechos, mostra a tabela 
   expect(r).toEqual({ aura: true, limit: 20e6, sombras: true, dpr: true, pausado: true });
 });
 
-test('Debug teste médio: partida Normal no mapa médio, anota o desempenho, salva e gera o relatório', async ({ jogo }) => {
-  await jogo.evaluate(async () => {
-    (await import('/js/diario.js')).probeTimes.block = 0.5;
-    localStorage.setItem('cp_map', 'small');
-    window.game.startGame('medio');
-  });
+for (const [nivel, nome] of [['master', 'Debug mestre'], ['infinity', 'Debug Infinity']]) test(`${nome}: anota o desempenho, salva, copia na pausa e no fim e guarda o último no menu`, async ({ jogo }) => {
+  await jogo.evaluate(async n => { (await import('/js/diario.js')).probeTimes.block = 0.5; window.game.startGame(n); }, nivel);
   await jogo.waitForFunction(() => window.game.G.probe.blocks.length >= 3);
   await jogo.click('#btnMenu');
   await jogo.click('#probeCopy');
   const texto = await jogo.locator('#probeText').inputValue();
-  expect(texto).toContain('teste médio');
-  expect(texto).toContain('IA Normal · mapa 96×96');
+  expect(texto).toContain(nome);
   expect(texto).toContain('em andamento');
   const r = await jogo.evaluate(() => {
     const salvou = window.game.saveGame();
     window.game.startGame('continue');
-    return { salvou, nivel: window.game.G.ai.level, linhas: window.game.G.probe.blocks.length >= 3, tamanho: localStorage.getItem('cp_map') };
+    return { salvou, linhas: window.game.G.probe.blocks.length >= 3 };
   });
-  expect(r).toEqual({ salvou: true, nivel: 'normal', linhas: true, tamanho: 'small' });
+  expect(r).toEqual({ salvou: true, linhas: true });
+  await jogo.evaluate(async () => (await import('/js/ui.js')).showEndScreen(false));
+  await expect(jogo.locator('.endbtns #probeCopy')).toBeInViewport({ ratio: 1 });
+  await jogo.click('#probeCopy');
+  expect(await jogo.locator('#probeText').inputValue()).toContain('derrota');
+  await jogo.click('#toTitle');
+  await jogo.click('#probeCopy');
+  expect(await jogo.locator('#probeText').inputValue()).toContain('derrota');
+});
+
+test('Partida Normal não anota desempenho', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
   expect(await jogo.evaluate(() => !!window.game.G.probe)).toBe(false);
 });
