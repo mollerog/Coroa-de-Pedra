@@ -6,7 +6,7 @@
 // A forma diz a função, o material diz a era.
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lit, near, oval, pen, pennant, scene, shape, slit, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
+import { roofTeam, BEAM, GOLD, GRAY, HONEY, LOGS, PLASTER, WARM, EDGE_PX, OUT, P, R, arch, ball, barrel, beam, bush, cloth, cone, corbels, face, gableRoof, gateAt, lathe, lerp, lit, near, oval, pen, pennant, scene, shape, slit, soil, standard, stones, tone, trace, under, wallFace, windowAt } from './build-kit.js';
 import { BOARD, PLANK, barnDoor, door, footing, front, kit, lash, planks, ridge, timber } from './homes-art.js';
 import { ring, roofOf } from './works-art.js';
 import { paving, stoneOf } from './trade-art.js';
@@ -29,7 +29,7 @@ export const gableOf = (era, h, H, w, extra) => ({ c: wallOf(era), paint: G => {
   beam([G(-w, h + 0.6), G(w, h + 0.6)], 2.2, era >= 4 ? tone(stoneOf(era), 1.15) : BEAM); extra && extra(G);
 } });
 export function crest(rf, era, team, w = 2.4) {
-  if (era === 2) { ridge(rf, team, 3.2); lash(rf); return; }
+  if (era === 2) { ridge(rf, roofTeam(team), 3.2); lash(rf); return; }
   ridge(rf, tone(roofOf(era), era === 3 ? 1.14 : 1.2), w); for (const p of [rf.tip, rf.tail]) ball([p[0], p[1] - 1.6], 1.7, era === 4 ? '#c6ccd3' : GOLD);
 }
 // Escudo redondo pendurado na parede
@@ -74,7 +74,7 @@ function porch(b, era, y1, h, rf, team) {
   if (era >= 4) { gateAt(F, F.len / 2, 10.5, 17, { stone: S, wood: '#7d4a2a' }); } else door(F, F.len / 2, 11, 17, { frame: tone(BEAM, 1.1), trim: era === 3 ? team : undefined });
   const pr = gableRoof({ axis: 'y', a0: y1, a1: py, b0: -px, b1: px, h: ph, H: pH, over: 0.09, sag: 0.4, up: 0.8, into: rf.at, both: true, c: roofOf(era), thick: 2.4, board: boardOf(era), kind: { size: 5, row: 4.2 },
     gable: gableOf(era, ph, pH, 11, K => { if (era === 4) { const p = K(0, ph + 4.6); oval(p[0], p[1], 2.6, 3, tone(S, 1.2), 1); oval(p[0], p[1], 1.4, 1.7, '#2b3350'); } }) });
-  if (era === 2) ridge(pr, team, 2.6); else { ridge(pr, tone(roofOf(era), 1.18), 2.2); ball([pr.tip[0], pr.tip[1] - 1.4], 1.6, era === 4 ? '#c6ccd3' : GOLD); }
+  if (era === 2) ridge(pr, roofTeam(team), 2.6); else { ridge(pr, tone(roofOf(era), 1.18), 2.2); ball([pr.tip[0], pr.tip[1] - 1.4], 1.6, era === 4 ? '#c6ccd3' : GOLD); }
 }
 // Torre da Era V, metade dentro da parede: a parede, o beiral e o telhado passam na frente dela do lado de trás
 function turret(X, y1, h, at, team, dark) {
