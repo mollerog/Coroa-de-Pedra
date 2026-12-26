@@ -117,3 +117,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADA** por Gabriel em 25/12/2026 21:51 (BRT): "Beleza, está bom, mas não precisa publicar ainda. Vamos juntar mais coisas para fazer de uma vez."
 - Verificação: trava (`--so predio/house/`), 4 peças novas, todas da Casa modelo 1 na Era I.
 - Publicação: não autorizada (branch `arte/casa-palha-parede`).
+
+## 014 · Casa deitada (Casa, modelo 2) · Era I
+- Alteração: pontas das toras também na terceira quina (`homes-art.js`, `longHut`). Ajuste pequeno: a anterior não vai para o Debug vitrine.
+- Imagem em `aprovacoes/014/antes-depois.png`.
+- Resultado: **APROVADA** por Gabriel em 25/12/2026 21:54 (BRT): "Sim, a ponto da tora tá aprovada."
+- Verificação: trava (`--so predio/house/era1`), só a Casa modelo 2 na Era I.
+- Publicação: não autorizada (branch `arte/casa-palha-parede`).

@@ -321,7 +321,7 @@ function longHut({ b, team, dark, clock }) {
   soil(1.02);
   const x0 = -0.72, x1 = 0.68, y0 = -0.56, y1 = 0.46, h = 24, H = 22; front(b, x0, y0, x1, y1, h);
   const [FL, FR] = body(x0, x1, y0, y1, 0, h, LOGS, M => { for (let y = 0; y < h; y += 4.25) { pen([M(0, y), M(M.len, y)], 'rgba(40,20,12,.7)', 1); pen([M(0, y + 2.6), M(M.len, y + 2.6)], 'rgba(255,226,180,.24)', 1.2); } }, 6), m = FL.len / 2;
-  for (let k = 2.1; k < h; k += 4.25) { const p = P(x1 + 0.03, y1 + 0.03, k), q = P(x0 - 0.02, y1 + 0.03, k); for (const e of [q, p]) { oval(e[0], e[1], 2.1, 2.2, '#d9b27c', 1.3); if (near) oval(e[0], e[1], 1, 1.1, '#b98a55'); } }
+  for (let k = 2.1; k < h; k += 4.25) { const p = P(x1 + 0.03, y1 + 0.03, k), q = P(x0 - 0.02, y1 + 0.03, k); for (const e of [q, p, P(x1 + 0.03, y0 - 0.03, k)]) { oval(e[0], e[1], 2.1, 2.2, '#d9b27c', 1.3); if (near) oval(e[0], e[1], 1, 1.1, '#b98a55'); } }
   shape(arch(FL, m, 13, 0, 14.2), tone(BEAM, 1.1), null, 1.5); shape(arch(FL, m, 9.6, 0, 12.2), '#2b1a16', () => { const p = FL(m, 1); oval(p[0], p[1], 6, 5, 'rgba(255,160,70,.35)'); }, 1);
   shape([FL(m - 4.6, 11), FL(m - 4.6, 1), FL(m - 1.6, 1.4), FL(m - 0.4, 7), FL(m + 1.4, 11.8), FL(m - 2, 12.4)], team, () => pen([FL(m - 2.6, 1), FL(m - 1.6, 12)], dark, 1.1), 1.1);
   shape(arch(FR, FR.len / 2, 7, 5.4, 12), BEAM, null, 1.2); shape(arch(FR, FR.len / 2, 4.4, 6.4, 11), '#2b1a16', null, 0.6);

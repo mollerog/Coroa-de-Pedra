@@ -486,6 +486,16 @@
     "predio/house/era1/t1/m1": "720x720:7eb09162:597a2f51",
     "predio/house/era1/t1/m1/espelho": "720x720:d818d51d:2017d62"
    }
+  },
+  {
+   "data": "2026-12-26",
+   "evidencia": "docs/arte/aprovacoes.md (014)",
+   "pecas": {
+    "predio/house/era1/t0/m2": "720x720:2d337b81:674ddba4",
+    "predio/house/era1/t0/m2/espelho": "720x720:b3e251e:eb24e3b7",
+    "predio/house/era1/t1/m2": "720x720:6ed2c3df:9428e88",
+    "predio/house/era1/t1/m2/espelho": "720x720:806d5736:d379c58b"
+   }
   }
  ],
  "familias": [
