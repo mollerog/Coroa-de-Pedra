@@ -71,7 +71,7 @@ export function probeReport(result = 'em andamento') {
   let t = 0;
   return [
     `COROA DE PEDRA ${VERSION} · ${DIFFICULTY[G.ai.level].name}`,
-    ...(G.ai.level === 'master' ? [`trapaças: ${CHEATS.filter(([k]) => G.ai.cheats?.[k]).map(([, n]) => n).join(', ') || 'nenhuma'}`] : []),
+    ...(G.ai.cheats && !G.spectate ? [`trapaças: ${CHEATS.filter(([k]) => G.ai.cheats?.[k]).map(([, n]) => n).join(', ') || 'nenhuma'}`] : []),
     `mapa ${MAP_SIZE}×${MAP_SIZE} ${(MAP_TYPES[G.map?.type] || MAP_TYPES.lakes).name} · ${G.map ? mapCode(G.map) : ''}`,
     `tela ${Math.round(view.w)}×${Math.round(view.h)} · densidade ${view.dpr} · ${installed ? 'app instalado' : 'no navegador'}`,
     `resultado: ${result} · medidos ${clock(ms / 1000)} · tempo de jogo ${clock(G.time)}`,

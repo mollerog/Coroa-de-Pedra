@@ -903,7 +903,7 @@ function stateText(u) {
 // Velocidade do jogo: 1x -> 1,5x -> 2x -> 1x (dir = -1 volta)
 // Debug IAs e Debug mestre: 1x -> 2x -> 4x -> 8x
 const SPEEDS = [1, 1.5, 2], SPECT_SPEEDS = [1, 2, 4, 8];
-const speeds = () => G && (G.spectate || G.ai?.level === 'master') ? SPECT_SPEEDS : SPEEDS;
+const speeds = () => G && (G.spectate || G.ai?.level === 'master' || G.ai?.level === 'pronto') ? SPECT_SPEEDS : SPEEDS;
 export function cycleSpeed(dir) {
   const list = speeds(), i = list.indexOf(app.speed);
   app.speed = list[(i + dir + list.length) % list.length];
@@ -1781,7 +1781,7 @@ export function showPauseMenu() {
   <button class="main wide" id="resume">Continuar</button>
   ${probeHtml()}
   ${speedHtml()}
-  ${G.ai.level === 'master' ? faunaDebugHtml() + meterHtml() : ''}
+  ${G.ai.level === 'master' || G.ai.level === 'pronto' ? faunaDebugHtml() + meterHtml() : ''}
   ${soundHtml()}
   ${hintsHtml()}
   <p class="dim"><small>A partida é salva sozinha neste aparelho (a cada 20 s e ao sair).</small></p>
@@ -1813,6 +1813,7 @@ const LEVEL_INFO = {
   hard: 'coleta mais rápido, ataca cedo e vai até a Era V',
   debug: 'evolui como o Difícil, mas nunca ataca: só se defende. Para testar',
   infinity: 'como o Debug, e você tem recursos sem fim e faz tudo 10× mais rápido',
+  pronto: 'o inimigo já começa forte, na Era V, e nunca ataca; você tem tudo imediato. Use o mapa Médio',
   master: 'o inimigo joga como no Difícil, e você escolhe quais trapaças valem nesta partida',
   spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
   showcase: 'construções, unidades, animais e navios em cada era e em cada pose; só para olhar',
@@ -1825,7 +1826,7 @@ const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]
 const faunaDebugHtml = () => `<details><summary>Caça (Debug mestre)</summary><div class="opts">${[['rabbit', 'Gerar coelhos'], ['deer', 'Gerar veado'], ['gazelle', 'Gerar gazelas'], ['boar', 'Gerar javali'], ['moose', 'Gerar alce'], ['camel', 'Gerar camelos'], ['wolf', 'Gerar lobos'], ['buffalo', 'Gerar búfalos'], ['bear', 'Gerar urso'], ['lion', 'Gerar leão'], ['tiger', 'Gerar tigre'], ['panther', 'Gerar pantera'], ['piglet', 'Gerar javali jovem'], ['elephant', 'Gerar elefantes'], ['sheep', 'Gerar ovelhas'], ['goat', 'Gerar cabras'], ['crocodile', 'Gerar crocodilo'], ['kill', 'Matar todos']].map(([k, n]) =>
   `<button data-fspawn="${k}">${n}</button>`).join('')}</div></details>`;
 const cheatsOn = () => { const c = G.ai.cheats || {}; const l = CHEATS.filter(([k]) => c[k]).map(([, n]) => n);
-  return G.ai.level === 'master' ? `<p class="dim"><small>Trapaças: ${l.length ? l.join(' · ') : 'nenhuma'}</small></p>` : ''; };
+  return G.ai.level === 'master' || G.ai.level === 'pronto' ? `<p class="dim"><small>Trapaças: ${l.length ? l.join(' · ') : 'nenhuma'}</small></p>` : ''; };
 // Debug IAs: uma coluna por lado (dificuldade + trapaças) e a névoa de quem assiste
 const spectSidesHtml = () => `<div class="spectcols">${prefs.spect.sides.map((s, t) => `<div class="spectcol t${t}"><h3>${TEAM_NAME[t]}</h3>
   <div class="opts">${SPECT_LEVELS.map(l => `<button data-slevel="${t}:${l}" class="${s.level === l ? 'main' : ''}">${DIFFICULTY[l].name}</button>`).join('')}</div>

@@ -121,7 +121,7 @@ export function pay(cost, team = 0) { const r = resourcesOf(team); for (const [k
 // Debug mestre: cheat(k) só vale na partida 'master' (nada vaza para as outras nem para saves antigos)
 // Debug IAs: cada lado tem as suas (aiOf(time).cheats), e cheat(k, time) vale para os dois
 export const cheat = (k, team = 0) => !!(G && G.ai && (G.spectate ? aiOf(team)?.cheats?.[k]
-  : team === 0 && G.ai.level === 'master' && G.ai.cheats && G.ai.cheats[k]));
+  : team === 0 && (G.ai.level === 'master' || G.ai.level === 'pronto') && G.ai.cheats && G.ai.cheats[k]));
 const infinityLevel = () => !!(G && G.ai && DIFFICULTY[G.ai.level] && DIFFICULTY[G.ai.level].infinite);
 export const infinite = () => infinityLevel() || cheat('infinite');
 // kind = 'train' | 'build' | 'research': ligado no Debug mestre, termina no quadro seguinte

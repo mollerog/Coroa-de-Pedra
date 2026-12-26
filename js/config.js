@@ -136,6 +136,8 @@ export const DIFFICULTY = {
 // IA na água (js/ia-naval.js; fora dos mapas de Mar só pesca e se defende): teto de Barcos de pesca, de navios de guerra (ships; `fires` deles podem ser Navio de fogo) e de navios de cerco (siege) e de Transportes (só com as Bases em ilhas separadas); hunt = sai para caçar e atacar; settlers = aldeões que manda a uma ilha sem dono (js/ia-ilhas.js)
 for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boats: 2, ships: 0, transports: 1, settlers: 0 } : k === 'normal' ? { boats: 3, ships: 3, fires: 1, transports: 1, settlers: 4 } : { boats: 4, ships: 6, fires: 2, siege: 2, transports: 2, settlers: 5, hunt: true };
 // Debug vitrine: vitrine com todos os prédios (Azul x Vermelho), sem IA e sem save (js/showcase.js)
+// Debug inimigo pronto (js/inimigo-pronto.js): o Difícil já montado, que só se defende e repõe as perdas
+DIFFICULTY.pronto = { ...DIFFICULTY.hard, name: 'Debug inimigo pronto', noAttack: true, ready: true, walls: false, maxArmy: 200 };
 DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug vitrine', showcase: true };
 // Debug expansão: arena de teste da expansão egípcia, sem IA e sem save (js/egito.js)
 DIFFICULTY.egito = { ...DIFFICULTY.normal, name: 'Debug expansão', egypt: true };

@@ -35,6 +35,7 @@ import { montarVitrine, tickVitrine } from './showcase.js';
 import { montarArena, tickArena } from './egito.js';
 import { montarEstresse, tickBench, leaveBench } from './estresse.js';
 import { meter, showMeter, sample } from './medidor.js';
+import { PRONTO, montarInimigoPronto } from './inimigo-pronto.js';
 import { newProbe, logFrame } from './diario.js';
 import { updateStats } from './stats.js';
 import { initHints, tickHints, resetHints } from './dicas.js';
@@ -77,7 +78,8 @@ function startGame(level) {
   const tut = level === 'tutorial';
   if (tut) { app.mapCode = TUTORIAL_MAP; level = 'easy'; }
   const note = newMap(spect ? spect.sides[1].level : level, !!spect);
-  if (level === 'master' || level === 'infinity') G.probe = newProbe();   // diário de desempenho (js/diario.js)
+  if (level === 'pronto') { G.ai.cheats = Object.fromEntries(PRONTO.cheats.map(k => [k, true])); montarInimigoPronto(); buildGround(); redrawMinimapBase(); }
+  if (level === 'master' || level === 'infinity' || level === 'pronto') G.probe = newProbe();   // diário de desempenho (js/diario.js)
   if (level === 'master') G.ai.cheats = { ...prefs.cheats };   // Debug mestre: trapaças desta partida (vão no save)
   if (spect) {
     G.spectate = true;
