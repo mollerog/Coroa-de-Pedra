@@ -222,12 +222,15 @@ export function moveUnits(units, tx, ty, form = 'rect') {
   const key = box ? (s => Math.atan2(s[1], s[0])) : (s => s[0]);
   const used = new Set(), id = nextMarch++;
   // O líder anda um pouco abaixo do mais lento: assim até o mais lento consegue alcançar a vaga
-  const groupSpeed = Math.min(...units.map(baseSpeed)) * 0.9;
+  // Grupo formado: o cerco (lento) não segura os outros. Vai atrás, por caminho próprio, até a vaga dele
+  const walkers = kept && units.some(u => !DEF[u.type].siege) ? units.filter(u => !DEF[u.type].siege) : units;
+  const groupSpeed = Math.min(...walkers.map(baseSpeed)) * 0.9;
   if (kept) for (const u of units) {
     const [ox, oy] = rotate(ex, ey, ...u.fs);
     const g = freeSpot(Math.floor(end[0] + 0.5 + ox), Math.floor(end[1] + 0.5 + oy), used);
     used.add(tileIndex(g[0], g[1]));
-    enlist(u, id, u.fs, g);
+    if (walkers.includes(u)) enlist(u, id, u.fs, g);
+    else sendTo(u, g[0], g[1], tx, ty, 0);
     u.gh = Math.atan2(ey, ex);   // para onde o grupo fica virado
   }
   for (let i = 0; !kept && i < n;) {
@@ -244,7 +247,7 @@ export function moveUnits(units, tx, ty, form = 'rect') {
     });
     i = j;
   }
-  const m = newMarch(id, team, form, slots, x0, y0, hx, hy, groupSpeed, units);
+  const m = newMarch(id, team, form, slots, x0, y0, hx, hy, groupSpeed, walkers);
   m.path = lpath; m.done = !path.length;
   m.limit = path.length * 1.5 / groupSpeed * 2 + 20;
   if (kept) m.face = [ex, ey];   // ao chegar, vira para o rumo do fim do caminho

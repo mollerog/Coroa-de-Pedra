@@ -220,7 +220,7 @@ mínimo 1
 | Caixa | corpo a corpo por fora; arqueiros, cerco e monges no meio |
 | Espalhada | vãos entre as unidades: a catapulta acerta menos gente |
 
-- **O botão forma no lugar, na hora.** As próximas ordens de andar mantêm a vaga de cada um (virar o grupo para trás inverte os lados, sem cruzar). O grupo anda por um caminho só, a 90% da velocidade do mais lento; em passagem estreita vira fila e depois se refaz.
+- **O botão forma no lugar, na hora.** As próximas ordens de andar mantêm a vaga de cada um (virar o grupo para trás inverte os lados, sem cruzar). O grupo anda por um caminho só, a 90% da velocidade do mais lento, **sem contar o cerco** (Catapulta, Bombarda e Aríete vão atrás no próprio passo e ocupam a vaga deles quando chegam); em passagem estreita vira fila e depois se refaz.
 - Ordem dada só a **parte** do grupo tira essa parte da formação. Grupo junto com unidades de fora anda solto, e o grupo continua formado. Apertar o botão de novo forma todos.
 - Aldeões e barcos não entram em formação.
 

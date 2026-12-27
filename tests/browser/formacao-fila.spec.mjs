@@ -71,6 +71,29 @@ test('solto com 16 espalhados: repetir a ordem não faz recuar e todos chegam', 
   expect(d.longe).toBeLessThan(5);
 });
 
+test('grupo formado com Catapulta: o cerco não segura os outros e chega depois na vaga', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const r = await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), MV = await import('/js/movement.js');
+    const G = window.game.G, N = G.map.size, ox = Math.floor(N / 2) - 20, oy = Math.floor(N / 2) - 10;
+    for (const o of [...G.resources]) if (o.x >= ox - 1 && o.x < ox + 41 && o.y >= oy - 1 && o.y < oy + 21) E.removeResource(o);
+    for (const b of [...G.buildings]) if (b.x + b.size > ox - 1 && b.x < ox + 41 && b.y + b.size > oy - 1 && b.y < oy + 21) E.kill(b);
+    for (let y = oy - 1; y < oy + 21; y++) for (let x = ox - 1; x < ox + 41; x++) { const i = y * N + x; G.tile[i] = 0; G.blocked[i] = 0; }
+    G.tile = G.tile.slice(); G.units = []; G.fauna = []; G.ai.thinkTimer = 1e9;
+    const us = [];
+    for (let i = 0; i < 9; i++) us.push(E.addUnit(i < 8 ? 'soldier' : 'catapult', ox + 4 + i % 3, oy + 8 + (i / 3 | 0), 0));
+    const run = s => { for (let t = 0; t < s; t += 0.1) window.game.updateGame(0.1); };
+    MV.formUnits(us, 'rect'); run(8);
+    MV.moveUnits(us, ox + 34, oy + 9, 'player'); run(26);
+    const walkers = us.slice(0, 8), cat = us[8];
+    const soldiers = walkers.every(u => u.x > ox + 29), behind = cat.x < ox + 28;
+    run(30);
+    return { soldiers, behind, catX: cat.x - ox, group: MV.isGroup(us) };
+  });
+  expect(r).toMatchObject({ soldiers: true, behind: true, group: true });
+  expect(r.catX).toBeGreaterThan(29);
+});
+
 test('botão Formação forma no lugar; o grupo anda guardando as vagas; ordem só para parte tira essa parte', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'normal', semente: 5 });
   const r = await jogo.evaluate(async () => {
