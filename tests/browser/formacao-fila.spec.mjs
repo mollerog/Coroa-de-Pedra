@@ -48,3 +48,25 @@ for (const form of ['rect', 'box'])
     expect(r.prog[5]).toBeGreaterThan(5.8);
     expect(r.recuo).toBeLessThan(0.5);
   });
+
+// Andar solto (padrão do jogador): ninguém recua ao repetir a ordem, e cada um para numa casa própria em volta do clique
+test('solto com 16 espalhados: repetir a ordem não faz recuar e todos chegam', async ({ jogo }) => {
+  const r = await medir(jogo, 'loose', 16, true);
+  expect(r.fim).toBeGreaterThan(0);
+  expect(r.recuo).toBeLessThan(0.5);
+  const d = await jogo.evaluate(async () => {
+    const M = await import('/js/movement.js'), G = window.game.G, us = G.units.filter(u => u.type === 'soldier' && u.team === 0);
+    const x = Math.floor(us[0].x) - 12, y = Math.floor(us[0].y);
+    M.moveUnits(us, x, y, 'loose');
+    for (let t = 0; t < 2; t += 0.1) window.game.updateGame(0.1);
+    const antes = us.map(u => u.x);
+    M.moveUnits(us, x, y, 'loose');
+    for (let t = 0; t < 1; t += 0.1) window.game.updateGame(0.1);
+    const voltou = Math.max(...us.map((u, i) => u.x - antes[i]));
+    for (let t = 0; t < 40 && us.some(u => u.state === 'move'); t += 0.1) window.game.updateGame(0.1);
+    return { voltou, andando: us.filter(u => u.state === 'move').length, longe: Math.max(...us.map(u => Math.hypot(u.x - x - 0.5, u.y - y - 0.5))) };
+  });
+  expect(d.voltou).toBeLessThan(0.5);
+  expect(d.andando).toBe(0);
+  expect(d.longe).toBeLessThan(5);
+});

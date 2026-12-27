@@ -49,6 +49,7 @@ export const STANCE = {
 };
 // Formações do grupo (botão Formação / tecla F). A IA usa sempre o Retângulo.
 export const FORMATIONS = {
+  loose:  { name: 'Solto',     tip: 'sem formação: cada um pelo caminho mais curto, no próprio passo' },
   rect:   { name: 'Retângulo', tip: 'corpo a corpo na frente, quem atira atrás' },
   line:   { name: 'Linha',     tip: 'larga e rasa: todos na frente ao mesmo tempo' },
   column: { name: 'Coluna',    tip: '2 de largura, em fila: boa para passagem estreita, ponte e portão' },

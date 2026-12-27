@@ -6,7 +6,8 @@
 // =====================================================================
 import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS, UNITS } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn } from './state.js';
-import { findPath, distanceTo } from './pathfinding.js';
+import { findPath, fieldTo, distanceTo } from './pathfinding.js';
+import { farmAt } from './porta.js';
 import { harmless } from './reliquias.js';
 import { ramSpeed } from './ariete.js';
 import { furySpeed, hasteMul } from './poderes.js';
@@ -158,8 +159,9 @@ export function markRetreat(u) {
 export function moveUnits(units, tx, ty, form = 'rect') {
   const n = units.length;
   if (!n) return;
-  for (const u of units) { u.buildQueue = null; markRetreat(u); ordered(u); }   // ordem de andar: esquece a fila de obras, a luta e o posto
-  if (n === 1) { const u = units[0], [sx, sy] = freeSpot(tx, ty, new Set()); sendTo(u, sx, sy, tx, ty, 0); return; }
+  for (const u of units) { u.buildQueue = null; markRetreat(u); ordered(u); u.loose = 0; }   // ordem de andar: esquece a fila de obras, a luta e o posto
+  if (n === 1) { const u = units[0], [sx, sy] = freeSpot(tx, ty, new Set()); sendTo(u, sx, sy, tx, ty, 0); if (form === 'loose') u.loose = 1; return; }
+  if (form === 'loose') { looseMove(units, tx, ty); return; }
 
   const team = units[0].team;
   const cx = units.reduce((a, u) => a + u.x, 0) / n;
@@ -241,6 +243,90 @@ function straighten(x, y, path, team) {
     out.push(pts[j]); [x, y] = pts[j]; i = j + 1;
   }
   return out;
+}
+
+// ---------------------------------------------------------------------
+// ANDAR SOLTO (sem formação, padrão do jogador)
+// Cada um vai pelo caminho mais curto, no próprio passo. Um cálculo só
+// serve o grupo (fieldTo); no fim, cada um tem uma casa própria em volta
+// do clique, e quem já estava na frente fica na frente.
+// ---------------------------------------------------------------------
+function looseMove(units, tx, ty) {
+  const n = units.length, team = units[0].team;
+  const [cx0, cy0] = [units.reduce((a, u) => a + u.x, 0) / n, units.reduce((a, u) => a + u.y, 0) / n];
+  const [gx, gy] = freeSpot(tx, ty, new Set());
+  // Casas em volta do destino, ligadas a ele a pé (não passa para o outro lado de muralha ou água)
+  const seen = new Set([tileIndex(gx, gy)]), queue = [[gx, gy]], spots = [];
+  for (let q = 0; q < queue.length && spots.length < n * 1.6 + 8; q++) {
+    const [x, y] = queue[q];
+    if (!G.blocked[tileIndex(x, y)]) spots.push([x, y]);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (!inBounds(nx, ny) || seen.has(tileIndex(nx, ny)) || isBlocked(nx, ny, team)) continue;
+      seen.add(tileIndex(nx, ny)); queue.push([nx, ny]);
+    }
+  }
+  const away = s => Math.hypot(s[0] - gx, s[1] - gy);
+  spots.sort((a, b) => away(a) - away(b));
+  spots.length = Math.min(spots.length, n);
+  while (spots.length < n) spots.push(spots[spots.length % Math.max(1, spots.length)] || [gx, gy]);
+  // Quem está na frente pega as casas da frente; lado a lado, sem cruzar
+  let hx = gx + 0.5 - cx0, hy = gy + 0.5 - cy0;
+  const h = Math.hypot(hx, hy) || 1; hx /= h; hy /= h;
+  const fwd = (x, y) => x * hx + y * hy, side = (x, y) => y * hx - x * hy, row = Math.ceil(Math.sqrt(n));
+  const inRows = (list, pos) => {
+    list.sort((a, b) => fwd(...pos(b)) - fwd(...pos(a)));
+    const out = [];
+    for (let i = 0; i < list.length; i += row) out.push(...list.slice(i, i + row).sort((a, b) => side(...pos(a)) - side(...pos(b))));
+    return out;
+  };
+  const us = inRows([...units], u => [u.x, u.y]), ss = inRows(spots, s => s);
+  const tileOf = u => tileIndex(Math.floor(u.x), Math.floor(u.y));
+  const parent = fieldTo(gx, gy, team, us.map(tileOf), units.every(harmless));
+  // Primeiro o trecho comum (o campo vale só até a próxima busca), depois o fim de cada um
+  const legs = us.map((u, k) => {
+    const spot = ss[k];
+    if (farmAt(Math.floor(u.x), Math.floor(u.y)) || farmAt(...spot) || parent(tileOf(u)) === null) return null;
+    const near = away(spot) + 2, leg = [];
+    let i = tileOf(u), x = i % MAP_SIZE, y = (i / MAP_SIZE) | 0;
+    while (Math.hypot(x - gx, y - gy) > near && (i = parent(i)) >= 0) { x = i % MAP_SIZE; y = (i / MAP_SIZE) | 0; leg.push([x, y]); }
+    return leg;
+  });
+  us.forEach((u, k) => {
+    const [sx, sy] = ss[k];
+    Object.assign(u, { state: 'move', target: null, job: null, amove: null, groupSpeed: 0, march: 0, slot: null, goal: [sx, sy], loose: 1, stuckCount: 0, checkTimer: 0, bestD: null, noGain: 0, retry: 0 });
+    const leg = legs[k];
+    if (leg) {
+      const [x, y] = leg.length ? leg[leg.length - 1] : [u.x, u.y];
+      const last = findPath(x, y, { x: sx, y: sy }, true, false, team, false, harmless(u));
+      u.path = last ? leg.concat(last) : null;
+    } else u.path = null;
+    if (!u.path) sendTo(u, sx, sy, tx, ty, 0);   // fazenda, outra ilha, sem caminho: busca própria
+    u.loose = 1;
+  });
+}
+
+// Reta livre para um corpo (não só um ponto): não deixa o atalho raspar quina
+function wideFree(ax, ay, bx, by, team) {
+  const d = Math.hypot(bx - ax, by - ay) || 1, ox = -(by - ay) / d * 0.3, oy = (bx - ax) / d * 0.3;
+  return lineFree(ax, ay, bx, by, team) && lineFree(ax + ox, ay + oy, bx + ox, by + oy, team) && lineFree(ax - ox, ay - oy, bx - ox, by - oy, team);
+}
+// Corta o zigue-zague da grade: pula para um ponto mais à frente que dá para ver em linha reta
+function shortcut(u) {
+  const p = u.path;
+  for (let k = Math.min(6, p.length - 1); k > 0; k = k >> 1) {
+    let door = false;
+    for (let i = 0; i <= k; i++) if (p[i][2]) door = true;
+    if (!door && wideFree(u.x, u.y, p[k][0] + 0.5, p[k][1] + 0.5, u.team)) { p.splice(0, k); return; }
+  }
+}
+// Empurrado para fora de um atalho: se a reta até o próximo ponto passou a bater em algo, refaz o caminho.
+// Passo para a casa vizinha não conta (a diagonal entre duas árvores é caminho válido).
+function realign(u) {
+  const p = u.path[0];
+  if (p[2] || !u.goal || Math.max(Math.abs(Math.floor(u.x) - p[0]), Math.abs(Math.floor(u.y) - p[1])) <= 1 || lineFree(u.x, u.y, p[0] + 0.5, p[1] + 0.5, u.team)) return;
+  const path = findPath(u.x, u.y, { x: u.goal[0], y: u.goal[1] }, true, true, u.team, false, harmless(u));
+  if (path && path.length) { u.path = path; u.aimLen = 0; }
 }
 
 // Uma unidade sozinha: caminho próprio até (sx, sy); se não der, até perto de (tx, ty)
@@ -405,7 +491,18 @@ export function updateMove(u, dt) {
     if (u.goal && !u.amove) { sendTo(u, u.goal[0], u.goal[1], u.goal[0], u.goal[1], 0); if (u.state !== 'move') return; }
     u.march = 0;
   }
-  if (followPath(u, dt)) { stopMoving(u); return; }
+  if (u.loose && u.path && u.path.length) {
+    if (u.path.length !== u.aimLen) { if (u.path.length > 1) shortcut(u); u.aimLen = u.path.length; }
+    if (!(u.steerT > G.time)) { u.steerT = G.time + 0.2; realign(u); }
+  }
+  if (followPath(u, dt)) {
+    // Algo foi construído na frente (ou o caminho acabou antes): tenta de novo até 3 vezes
+    if (u.loose && u.goal && Math.hypot(u.goal[0] + 0.5 - u.x, u.goal[1] + 0.5 - u.y) > 1.2 && (u.retry = (u.retry || 0) + 1) <= 3) {
+      u.path = findPath(u.x, u.y, { x: u.goal[0], y: u.goal[1] }, true, true, u.team, false, harmless(u));
+      if (u.path && u.path.length) return;
+    }
+    stopMoving(u); return;
+  }
   checkStuck(u, dt, null);
 }
 
@@ -429,7 +526,7 @@ function checkStuck(u, dt, m) {
   if (m) { if (m.done && Math.hypot(u.goal[0] + 0.5 - u.x, u.goal[1] + 0.5 - u.y) < 2.5) stopMoving(u); }
   else if (u.path && u.path.length <= 3) stopMoving(u);
 }
-function stopMoving(u) { u.post = null; u.resume = null; u.bestD = null; u.noGain = 0; u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; u.amove = null; u.march = 0; u.slot = null; u.goal = null; }
+function stopMoving(u) { u.post = null; u.resume = null; u.bestD = null; u.noGain = 0; u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; u.amove = null; u.march = 0; u.slot = null; u.goal = null; u.loose = 0; }
 
 // ---------------------------------------------------------------------
 // COLISÃO SUAVE ENTRE UNIDADES
@@ -438,6 +535,8 @@ function stopMoving(u) { u.post = null; u.resume = null; u.bestD = null; u.noGai
 // - quem está trabalhando (coletando/construindo) não é empurrado.
 // ---------------------------------------------------------------------
 const UNIT_RADIUS = 0.45;
+// Quem é maior na tela ocupa mais chão (chefe egípcio traz o próprio raio)
+const radiusOf = d => d.radius || (d.mounted || d.big || d.siege ? 0.7 : UNIT_RADIUS);
 
 function shove(u, x, y) {
   if (!x && !y) return;
@@ -503,7 +602,7 @@ function heading(u) {
 function separatePair(a, b, dt) {
   const A = DEF[a.type], B = DEF[b.type];
   let dx = b.x - a.x, dy = b.y - a.y;
-  const room = ((A.radius || UNIT_RADIUS) + (B.radius || UNIT_RADIUS)) / 2;   // chefes egípcios ocupam mais
+  const room = (radiusOf(A) + radiusOf(B)) / 2;
   if (dx >= room || -dx >= room || dy >= room || -dy >= room) return;   // a maioria dos vizinhos: descarta sem raiz quadrada
   if (A.fly || B.fly) return;   // Falcão voa: não colide
   if (A.boat || B.boat) return;   // barco anda na água, longe da gente

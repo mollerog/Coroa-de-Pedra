@@ -30,8 +30,8 @@ export const prefs = {
   get mapSize() { const v = localStorage.getItem('cp_map'); return v === 'medium' || v === 'large' ? v : 'small'; },
   set mapSize(v) { localStorage.setItem('cp_map', v); },
   // Formação do jogador (FORMATIONS em config.js)
-  get formation() { const v = localStorage.getItem('cp_form'); return ['rect', 'line', 'column', 'box', 'spread'].includes(v) ? v : 'rect'; },
-  set formation(v) { localStorage.setItem('cp_form', v); },
+  get formation() { const v = localStorage.getItem('cp_form2'); return ['loose', 'rect', 'line', 'column', 'box', 'spread'].includes(v) ? v : 'loose'; },
+  set formation(v) { localStorage.setItem('cp_form2', v); },
   // Última escolha de trapaças do Debug mestre
   // Debug IAs: [Azul, Vermelho], cada um { level, cheats }; fog = 'none' | 'blue' | 'red'
   get spect() { try { const v = JSON.parse(localStorage.getItem('cp_spect')); if (v && v.sides) return v; } catch {} return { sides: [{ level: 'hard', cheats: {} }, { level: 'hard', cheats: {} }], fog: 'none' }; },

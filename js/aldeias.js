@@ -8,7 +8,7 @@
 //   - Os guerreiros dela não ocupam população; `u.village` conta o limite de vivos por aldeia.
 // =====================================================================
 import { DEF, MAP_SIZE, VILLAGE, UNITS, SITES } from './config.js';
-import { G, inBounds, tileIndex, seededRandom, canAfford, pay, resourcesOf } from './state.js';
+import { G, inBounds, tileIndex, seededRandom, canAfford, pay, resourcesOf, prefs } from './state.js';
 import { findPath, distanceTo, sameLand } from './pathfinding.js';
 import { MAP_TYPES } from './map.js';
 import { reach, faceTarget, moveUnits } from './movement.js';
@@ -181,7 +181,7 @@ export function cancelTrain(v, team = 0) {
 // Tropa indo até a aldeia. A inimiga: atacando pelo caminho (vence os defensores e fica ao lado = toma)
 export function goToVillage(units, v) {
   const tx = v.x + Math.floor(v.size / 2), ty = v.y + v.size;
-  moveUnits(units, tx, ty);
+  moveUnits(units, tx, ty, units[0]?.team === 0 && !G.spectate ? prefs.formation : 'rect');
   for (const u of units) if (u.state === 'move' && u.goal && u.type !== 'villager' && !DEF[u.type].heal) u.amove = u.goal;
 }
 export const razable = (v, team = 0) => !v.ruined && v.owner !== null && v.owner !== team;

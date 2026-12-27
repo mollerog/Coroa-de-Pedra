@@ -458,7 +458,7 @@ function mainActions() {
   }
   if (units.filter(u => !UNITS[u.type].boat).length > 1) {
     const f = FORMATIONS[prefs.formation];
-    list.push({ id: 'formation', icon: 'form_' + prefs.formation, tile: true, label: f.name, sub: 'formação', title: `Formação: ${f.name} (${f.tip}) · toque para trocar (F)` });
+    list.push({ id: 'formation', icon: 'form_' + (prefs.formation === 'loose' ? 'spread' : prefs.formation), tile: true, label: f.name, sub: 'formação', title: `Formação: ${f.name} (${f.tip}) · toque para trocar (F)` });
   }
   return list;
 }

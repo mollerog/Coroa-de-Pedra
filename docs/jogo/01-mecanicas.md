@@ -204,13 +204,17 @@ mínimo 1
 
 ## Caminho depois que algo cai
 
-- Quando um prédio, muralha ou portão some, quem está andando por um desvio que esse buraco pode encurtar refaz o caminho até o mesmo destino, e só troca se o novo for mais curto. Vale para unidade sozinha e para grupo em formação. Quem está lutando já refaz o caminho a cada 1 s.
+- Quando um prédio, muralha ou portão some, quem está andando por um desvio que esse buraco pode encurtar refaz o caminho até o mesmo destino, e só troca se o novo for mais curto. Vale para unidade sozinha e para grupo. Quem está lutando já refaz o caminho a cada 1 s.
 
-## Formações (grupo de 2 ou mais)
+## Andar em grupo
+
+- **Solto (padrão):** cada unidade vai pelo caminho mais curto, no próprio passo, e para numa casa própria em volta do clique (quem estava na frente fica na frente). Cavalo, elefante e máquina de cerco ocupam mais chão que a tropa a pé.
+
+## Formações (grupo de 2 ou mais, escolhidas no botão Formação)
 
 | Formação | Como fica |
 |---|---|
-| Retângulo | corpo a corpo na frente, quem atira atrás (padrão; a IA usa sempre esta) |
+| Retângulo | corpo a corpo na frente, quem atira atrás (a IA usa sempre esta) |
 | Linha | larga e rasa: todos na frente |
 | Coluna | 2 de largura, em fila, seguindo o rastro do líder: boa para ponte e portão |
 | Caixa | corpo a corpo por fora; arqueiros, cerco e monges no meio |

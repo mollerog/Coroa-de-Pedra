@@ -10,7 +10,7 @@
 // =====================================================================
 import { DEF, MAP_SIZE, RELICS, TECHS, TECH_LEVEL_AGE, WILDLIFE, SITES } from './config.js';
 import { shutIn } from './passagem.js';
-import { G, inBounds, tileIndex, seededRandom, resourcesOf } from './state.js';
+import { G, inBounds, tileIndex, seededRandom, resourcesOf, prefs } from './state.js';
 import { findPath, distanceTo, sameLand } from './pathfinding.js';
 import { MAP_TYPES } from './map.js';
 import { reach, faceTarget, moveUnits, ordered, stepTowards } from './movement.js';
@@ -414,7 +414,7 @@ export function guardOrder(units, g) {
 // Toque num baú, numa relíquia no chão ou na sua Capela. false = não é caso disso
 export function relicOrder(units, o, tx, ty) {
   const monk = units.filter(u => isCarrier(u) && (o.type === 'chapel') === !!u.relic).sort((a, b) => distanceTo(a, o) - distanceTo(b, o))[0];
-  const form = us => { if (us.length) moveUnits(us, tx, ty); };
+  const form = us => { if (us.length) moveUnits(us, tx, ty, us[0].team === 0 && !G.spectate ? prefs.formation : 'rect'); };
   if (o.kind === 'b') { if (!monk) return false; toChapel(monk, o); form(units.filter(u => u !== monk)); return true; }
   if (o.kind === 'x') {
     if (monk) startRelicJob(monk, 'ground', o.id); else say1(units, 'Só um Monge de mãos livres carrega a relíquia');

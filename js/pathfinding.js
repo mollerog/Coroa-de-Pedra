@@ -178,6 +178,34 @@ function walk(sx, sy, goal, exact, nearest, team, breach, calm) {
   return null;
 }
 
+// Um caminho para o grupo todo: uma varredura só, do destino (gx, gy) para fora, até alcançar as casas
+// em "starts". Devolve parent(i) = próxima casa rumo ao destino (-1 no destino, null se a casa não foi
+// alcançada). Muito mais barato que um A* por unidade. Vale só até a próxima busca: use na hora.
+export function fieldTo(gx, gy, team, starts, calm = false) {
+  const total = MAP_SIZE * MAP_SIZE;
+  if (seenAt.length !== total) { cost = new Float32Array(total); cameFrom = new Int32Array(total); seenAt = new Uint32Array(total); closedAt = new Uint32Array(total); gen = 0; }
+  if (++gen === 0xffffffff) { seenAt.fill(0); closedAt.fill(0); gen = 1; }
+  const g = gen, want = new Set(starts), shy = calm ? null : dangerMap(team);
+  const root = tileIndex(gx, gy);
+  heap.clear(); cost[root] = 0; cameFrom[root] = -1; seenAt[root] = g; heap.push(0, root);
+  while (heap.size && want.size) {
+    const i = heap.pop();
+    if (closedAt[i] === g) continue;
+    closedAt[i] = g; want.delete(i);
+    const x = i % MAP_SIZE, y = (i / MAP_SIZE) | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = x + dx, ny = y + dy;
+      if (!inBounds(nx, ny)) continue;
+      const ni = tileIndex(nx, ny);
+      if (closedAt[ni] === g || !canWalk(ni, team) || (dx && dy && !cornerOk(x, y, dx, dy, team))) continue;
+      const c = cost[i] + (dx && dy ? 1.414 : 1) + (shy ? shy[ni] : 0);
+      if (seenAt[ni] !== g || c < cost[ni]) { cost[ni] = c; seenAt[ni] = g; cameFrom[ni] = i; heap.push(c, ni); }
+    }
+  }
+  return i => closedAt[i] === g ? cameFrom[i] : null;
+}
+
 // Diagonal: não corta quina de prédio nem de água (recurso pode)
 const cornerOk = (x, y, dx, dy, team) => sideOk(tileIndex(x + dx, y), team) && sideOk(tileIndex(x, y + dy), team);
 
