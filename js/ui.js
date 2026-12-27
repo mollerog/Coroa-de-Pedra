@@ -1529,6 +1529,8 @@ function showOverlay(html) {
       app.paused = false; onStart(lastLevel);
     };
   });
+  // Tipo de partida que começa direto (Arena): não muda a dificuldade lembrada
+  $('overlayContent').querySelectorAll('[data-start]').forEach(btn => { btn.onclick = () => { sfx('click'); app.paused = false; onStart(btn.dataset.start); }; });
   // Debug mestre: cada caixa liga/desliga uma trapaça (fica lembrado no aparelho)
   $('overlayContent').querySelectorAll('[data-cheat]').forEach(box => {
     box.onchange = () => { const c = prefs.cheats; c[box.dataset.cheat] = box.checked; prefs.cheats = c; };
@@ -1795,7 +1797,7 @@ export function showPauseMenu() {
   <button class="main wide" id="resume">Continuar</button>
   <button class="wide" id="toTitle">Menu inicial</button>`);
   if (G.egypt) {
-    showOverlay(`<h2>Pausado · Debug expansão</h2>
+    showOverlay(`<h2>Pausado · Arena</h2>
   <p class="dim">Teste da expansão egípcia. Nada aqui é salvo.</p>
   <button class="main wide" id="resume">Continuar</button>
   <button class="wide" id="egAgain">Recomeçar a arena</button>
@@ -1870,7 +1872,6 @@ const LEVEL_INFO = {
   spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
   showcase: 'construções, unidades, animais e navios em cada era e em cada pose; só para olhar',
   desempenho: 'mede se o jogo está rápido no seu aparelho: batalha grande e repetível, com os números na tela',
-  egito: 'teste da expansão egípcia: chefes, subchefes e tropas; você escolhe o confronto',
 };
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
 const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>
@@ -1890,17 +1891,19 @@ const spectInfo = () => [0, 1].map(t => { const a = aiOf(t), l = CHEATS.filter((
   return `<p class="dim"><small><b>${TEAM_NAME[t]}</b>: ${DIFFICULTY[a.level].name} · ${(AI_STYLES[a.style] || AI_STYLES.balanced).name}${l.length ? ' · ' + l.join(' · ') : ''}</small></p>`; }).join('');
 // cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
 let levelPicked = false;
-// Tipos de partida. `panel` = para onde vai; sem ele, o modo ainda não existe (tela "Em breve")
+// Tipos de partida. `panel` = tela de opções; `level` = começa direto; sem nenhum, ainda não existe ("Em breve")
 const MODES = [
   { id: 'pc', name: 'Contra o computador', info: 'escolha mapa e dificuldade e derrube o reino vermelho', panel: 'new' },
+  { id: 'arena', name: 'Arena', info: 'monte os exércitos que quiser, egípcios ou medievais, e veja a briga', level: 'egito' },
   { id: 'campanha', name: 'Campanha', info: 'uma história contada em fases, uma depois da outra' },
   { id: 'missoes', name: 'Missões', info: 'objetivos avulsos, cada um no seu cenário' },
   { id: 'desafios', name: 'Desafios', info: 'partidas com regras especiais para se superar' },
   { id: 'pvp', name: 'PVP', info: 'jogador contra jogador' },
 ];
-const modeCard = m => `<button class="levelcard${m.panel ? '' : ' soon'}" data-panel="${m.panel || 'soon:' + m.id}">
-    <span class="lvtext"><span class="lvname">${m.name}${m.panel ? '' : '<em class="lvtag">Em breve</em>'}</span><span class="lvinfo">${m.info}</span></span>
-    <span class="lvgo" aria-hidden="true">›</span></button>`;
+const modeCard = m => { const soon = !m.panel && !m.level;
+  return `<button class="levelcard${soon ? ' soon' : ''}" ${m.level ? `data-start="${m.level}"` : `data-panel="${m.panel || 'soon:' + m.id}"`}>
+    <span class="lvtext"><span class="lvname">${m.name}${soon ? '<em class="lvtag">Em breve</em>' : ''}</span><span class="lvinfo">${m.info}</span></span>
+    <span class="lvgo" aria-hidden="true">›</span></button>`; };
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
 const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt || d.bench); };
 const levelCard = (id, d, i) => {
@@ -1941,7 +1944,7 @@ export function showIntro(panel = 'main') {
         <span class="lvpips" aria-hidden="true"><b class="lvdbg">TESTE</b></span>
         <span class="lvtext"><span class="lvname">Debug</span><span class="lvinfo">modos para testar: toque para escolher</span></span>
         <span class="lvgo" aria-hidden="true">▾</span></summary>
-        <div class="debuglist">${Object.entries(DIFFICULTY).filter(([id]) => isDebugLevel(id) && (testTools() || !TOOL_LEVELS.includes(id))).map(([id, d]) => levelCard(id, d, 0)).join('')}</div>
+        <div class="debuglist">${Object.entries(DIFFICULTY).filter(([id, d]) => isDebugLevel(id) && !d.egypt && (testTools() || !TOOL_LEVELS.includes(id))).map(([id, d]) => levelCard(id, d, 0)).join('')}</div>
       </details></div>
     ${rulesHtml()}
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva.</small></p>' : ''}

@@ -36,8 +36,16 @@ test('Tipo de partida: modos que não existem mostram "Em breve" e voltam', asyn
     await expect(jogo.locator('#overlay .soonpage')).toContainText('Em breve');
     await jogo.click('[data-panel="modes"]');
   }
-  await jogo.click('[data-panel="main"]');
-  await expect(jogo.locator('[data-panel="modes"]')).toBeVisible();
+  // a Arena saiu do Debug e virou tipo de partida
+  await jogo.click('[data-start="egito"]');
+  await expect(jogo.locator('#egyptBar')).toBeVisible();
+  await expect(jogo.locator('#overlay')).toBeHidden();
+  await jogo.click('#btnMenu');
+  await expect(jogo.locator('#overlay')).toContainText('Pausado · Arena');
+  await jogo.click('#toTitle');
+  await jogo.click('[data-panel="modes"]');
+  await jogo.click('[data-panel="new"]');
+  await expect(jogo.locator('.debuglist [data-level="egito"]')).toHaveCount(0);
 });
 
 const NIVEIS = ['easy', 'normal', 'hard'];

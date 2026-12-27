@@ -1,4 +1,4 @@
-// Expansão egípcia de TESTE (modo "Debug expansão", pedido do Gabriel 25/12/2026): as tropas, os chefões
+// Modo Arena (até 27/12/2026 "Debug expansão"). Expansão egípcia de TESTE (pedido do Gabriel 25/12/2026): as tropas, os chefões
 // e as construções aprovados contra 10 inimigos. Fora do jogo base: os tipos só entram em UNITS/DEF quando a arena é aberta,
 // nada treina essas tropas, não há IA nem save.
 import { G, cam, app, view, tileIndex } from './state.js';
@@ -126,7 +126,7 @@ export function montarArena() {
   hideOverlay();
   refreshActions();
   updateUI();
-  toast('Debug expansão: escolha o confronto na barra de cima, selecione sua tropa e ataque', 1);
+  toast('Arena: escolha o confronto na barra de cima, selecione sua tropa e ataque', 1);
 }
 
 // inimigos: 10, 20 ou 30 soldados do jogo, ondas de 10, ou um personagem egípcio pintado de vermelho
