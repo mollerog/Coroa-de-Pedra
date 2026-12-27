@@ -266,6 +266,8 @@ img.qx { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; 
 #selTools { display: flex; gap: 6px; flex: none; }
 #selTools button { width: 40px; min-height: 36px; height: 36px; padding: 0; }
 #selTools button[hidden] { display: none; }
+#selOrders { display: flex; gap: inherit; }
+#selOrders:empty { display: none; }
 #selTools img.ic { width: 26px; height: 26px; }
 
 /* "peça" de ação: ícone em cima, nome e custo embaixo */
@@ -679,6 +681,11 @@ label.opts span { flex: 1; }
   /* menores que a altura da linha: não invadem os cartões de baixo */
   #app:not(.titlemode) #selTools button { width: 36px; height: 28px; min-height: 0; }
   #app:not(.titlemode) #selTools img.ic { width: 22px; height: 22px; }
+  #app:not(.titlemode) #selOrders button { font-size: 0; gap: 0; justify-content: center; align-items: center; margin-right: 0; }
+  #app:not(.titlemode) #selOrders button > :not(img) { display: none; }
+  #app:not(.titlemode) #selOrders button.off { opacity: .5; }
+  #app:not(.titlemode) #selOrders button.on:not(.off) { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
+  #app:not(.titlemode) #selOrders { margin-right: 8px; }   /* separa ordens das ferramentas */
   #app:not(.titlemode) #minimap { position: fixed; right: 4px; bottom: 4px; top: auto; width: 120px; height: 92px; z-index: 6; pointer-events: auto; }
 
   /* avisos e painéis do mapa sobem para não ficar atrás do painel */

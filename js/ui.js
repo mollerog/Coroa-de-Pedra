@@ -743,11 +743,24 @@ function setupSlides() {
 }
 
 let actionsOf = null;   // seleção que a fileira mostra: ao trocar, volta para o começo
+// celular deitado: as ordens ao aldeão/tropa saem da fileira de construção e viram botões pequenos ao lado das ferramentas
+const SMALL_SCREEN = matchMedia('(orientation: landscape) and (max-height: 520px) and (pointer: coarse)');
+const ORDERS = new Set(['tamemode', 'wildattack', 'shelter']);
 function renderActions() {
-  const actions = currentActions(), key = actions.map(a => a.id).join('|');
+  const all = currentActions(), small = SMALL_SCREEN.matches;
+  const orders = small ? all.filter(a => ORDERS.has(a.id)) : [], actions = small ? all.filter(a => !ORDERS.has(a.id)) : all;
+  const key = actions.map(a => a.id).join('|');
   const box = $('actions');
-  if (key !== actionsKey) {
-    actionsKey = key;
+  fillButtons($('selOrders'), orders, orders.map(a => a.id).join('|') !== $('selOrders').dataset.key);
+  $('selOrders').dataset.key = orders.map(a => a.id).join('|');
+  const changed = key !== actionsKey;
+  actionsKey = key;
+  fillButtons(box, actions, changed);
+  if (actionsOf !== G.selection[0]) { actionsOf = G.selection[0]; box.scrollLeft = 0; }
+  slide(box); slide($('selection'));
+}
+function fillButtons(box, actions, changed) {
+  if (changed) {
     // patch (e não innerHTML): reaproveita os botões que já existem, sem piscar
     patch(box, actions.map(a => `<button data-action="${a.id}" class="${a.cls || ''}${a.tile ? ' tile' : a.icon ? ' wi' : ''}"${a.inert ? ' tabindex="-1"' : ''}${a.title ? ` title="${a.title}"` : ''}></button>`).join(''), false);
   }
@@ -767,8 +780,6 @@ function renderActions() {
     if (why) btn.dataset.why = why; else delete btn.dataset.why;
     btn.classList.toggle('inert', !!a.inert);
   });
-  if (actionsOf !== G.selection[0]) { actionsOf = G.selection[0]; box.scrollLeft = 0; }
-  slide(box); slide($('selection'));
 }
 
 // ---------- painel de seleção ----------
@@ -1444,6 +1455,7 @@ export function setupUI(startGame, toTitle) {
   onStart = startGame;
   onTitle = toTitle;
   $('actions').addEventListener('click', onActionClick);
+  $('selOrders').addEventListener('click', onActionClick);
   $('selection').addEventListener('click', onSelectionClick);
   setupQuickButtons();
   // Pausa sozinho quando você sai do app/aba
