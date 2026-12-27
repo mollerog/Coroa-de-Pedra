@@ -21,6 +21,7 @@ function newGameState(level) {
     res: { ...START_RESOURCES },
     tile: new Uint8Array(N * N),        // tipo de terreno
     shade: new Float32Array(N * N),     // variação de cor da grama
+    civ: ['medieval', 'medieval'],      // civilização de cada lado (CIVS, config.js)
     lane: null,                         // Floresta densa: passagens reservadas (ver passagem.js)
     rel: new Uint8Array(N * N),         // relevo (ver relief.js): 0 baixo, 1 topo de platô, 2 paredão, 4..7 rampa
     blocked: new Uint8Array(N * N),     // 1 = ninguém passa

@@ -17,7 +17,7 @@ import { updateTrails } from './trilhas.js';
 import { saveGame, loadGame, clearSave } from './save.js';
 import { unlockAudio } from './audio.js';
 import { generateMap, parseMapCode, mapCode, computeSea, pickSea, SEA_PICK, MAP_TYPES } from './map.js';
-import { MAP_SIZE, MAP_SIZES, setMapSize } from './config.js';
+import { MAP_SIZE, MAP_SIZES, setMapSize, civLevel } from './config.js';
 import { updateUnit } from './units.js';
 import { separateUnits, repathFreed } from './movement.js';
 import { updateBuilding } from './buildings.js';
@@ -27,7 +27,7 @@ import { buildGround } from './render/ground.js';
 import { render } from './render/renderer.js';
 import { drawMinimap, redrawMinimapBase } from './render/minimap.js';
 import { setupInput, updateKeyboardCamera } from './input.js';
-import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic, tickToasts, resetToasts, toast } from './ui.js';
+import { setupUI, updateUI, showIntro, hideOverlay, civText, goHome, refreshActions, decorateStatic, tickToasts, resetToasts, toast } from './ui.js';
 import { buildIcons, warmIcons } from './render/icons.js';
 import { buildSkin } from './render/skin.js';
 import { setupTitleScene, updateTitle } from './title.js';
@@ -83,6 +83,7 @@ function startGame(level) {
   const tut = level === 'tutorial';
   if (tut) { app.mapCode = TUTORIAL_MAP; level = 'easy'; }
   const note = newMap(spect ? spect.sides[1].level : level, !!spect);
+  if (!tut && !app.testing && civLevel(level)) G.civ = prefs.civ;   // Debug: civilização de cada lado (o Debug IAs também)
   if (level === 'pronto') { G.ai.cheats = Object.fromEntries(PRONTO.cheats.map(k => [k, true])); montarInimigoPronto(); buildGround(); redrawMinimapBase(); }
   if (level === 'master' || level === 'infinity' || level === 'pronto') G.probe = newProbe();   // diário de desempenho (js/diario.js)
   if (level === 'master') G.ai.cheats = { ...prefs.cheats };   // Debug mestre: trapaças desta partida (vão no save)
@@ -107,6 +108,7 @@ function startGame(level) {
   if (!spect && !tut && !app.testing) clearSave();   // o teste da batalha não apaga a sua partida salva
   resetToasts();
   if (note) toast(note, 2, true);
+  if (G.civ.includes('egypt')) toast(`Civilizações: ${civText()}`, 1, true);
   if (!spect && (MAP_TYPES[G.map.type] || {}).isles) toast('Ilhas: o inimigo está do outro lado do mar. Para chegar lá, faça uma Doca e, na Era III, um Transporte', 1);
   app.speed = 1;
   cam.zoom = view.w < 700 ? 0.85 : 1;

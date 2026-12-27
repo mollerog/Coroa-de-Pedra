@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.178.0** ("Nova partida" abre o Tipo de partida: Contra o computador, Arena, e Campanha, Missões, Desafios e PVP "Em breve"; o Debug expansão virou a Arena); antes: **v0.177.0** (ferramentas de teste de desempenho escondidas: Debug inimigo pronto, Debug desempenho, relatórios e medidor; 7 toques na versão no menu inicial mostram de novo, `cp_testes`). Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
+- Versão atual: **v0.179.0** (civilização por lado, parte 1 do Egito jogável: escolha no menu Debug, por enquanto só marca a partida); antes: **v0.178.0** ("Nova partida" abre o Tipo de partida: Contra o computador, Arena, e Campanha, Missões, Desafios e PVP "Em breve"; o Debug expansão virou a Arena). Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -84,7 +84,7 @@ O texto completo de cada decisão está em `docs/decisoes/`. **Antes de mexer nu
 - [`docs/decisoes/mapas-e-camera.md`](docs/decisoes/mapas-e-camera.md): Tamanho do mapa; Mapa e semente; Livre sem espelho; Floresta densa; Memória da névoa; Visão; Câmera; Mar sorteado e Regras da partida; Caminhos de terra.
 - [`docs/decisoes/regras-do-jogo.md`](docs/decisoes/regras-do-jogo.md): Colocação; Portão largo; Portões da Fazenda; Casa das Feras de uma espécie; Estatísticas; Escaramuçador e Lanceiro sem ouro; Guarda; Navio de fogo; Abrigos; Revolução; Fuga dos aldeões; Pedra resiste; Aríete; Cerco de perto; Relíquias; Lugar e bloqueio de baús e aldeias; Rendição e baú com melhoria; Mercenários; Aldeias neutras; Derrubar prédio pronto; Formações; Andar solto; Moinho; Serraria e níveis da Mina; Explorar sozinho; Pedra; Cavalaria nova; Economia.
 - [`docs/decisoes/ia.md`](docs/decisoes/ia.md): Torres da IA; Muralha da IA; IA não se tranca, em qualquer mapa; IA; IA que vence; Simulação da IA; Playtest Difícil; Primeiro ataque do Normal.
-- [`docs/decisoes/modos-e-interface.md`](docs/decisoes/modos-e-interface.md): Debug Infinity; Debug mestre; Debug vitrine; Tutorial; Mini tutoriais; Debug IAs; Avisos; Atualizar versão; Debug expansão; Medidor; Celular deitado.
+- [`docs/decisoes/modos-e-interface.md`](docs/decisoes/modos-e-interface.md): Civilização por lado; Debug Infinity; Debug mestre; Debug vitrine; Tutorial; Mini tutoriais; Debug IAs; Avisos; Atualizar versão; Debug expansão; Medidor; Celular deitado.
 
 ### Regras que valem sempre (resumo; o texto completo está nos arquivos acima)
 

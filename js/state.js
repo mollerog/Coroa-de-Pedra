@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS, MERC } from './config.js';
+import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS, MERC, civPair } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -30,6 +30,9 @@ export const prefs = {
   get mapSize() { const v = localStorage.getItem('cp_map'); return v === 'medium' || v === 'large' ? v : 'small'; },
   set mapSize(v) { localStorage.setItem('cp_map', v); },
   // Última escolha de trapaças do Debug mestre
+  // Civilização escolhida no menu Debug: [Azul (você), Vermelho]
+  get civ() { try { return civPair(JSON.parse(localStorage.getItem('cp_civ'))); } catch { return civPair(); } },
+  set civ(v) { localStorage.setItem('cp_civ', JSON.stringify(v)); },
   // Debug IAs: [Azul, Vermelho], cada um { level, cheats }; fog = 'none' | 'blue' | 'red'
   get spect() { try { const v = JSON.parse(localStorage.getItem('cp_spect')); if (v && v.sides) return v; } catch {} return { sides: [{ level: 'hard', cheats: {} }, { level: 'hard', cheats: {} }], fog: 'none' }; },
   set spect(v) { localStorage.setItem('cp_spect', JSON.stringify(v)); },

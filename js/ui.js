@@ -7,7 +7,7 @@ import { meter, showMeter } from './medidor.js';
 import { probeReport, keepReport, lastReport } from './diario.js';
 import { arena, GODS, SUBS, COMMONS, NOVAS, baseUnits, egyptUnits } from './egito.js';
 import { lookOfVillage, villageName, troopOf, troopsOf, allyProblem, ally, trainInVillage, trainProblem, cancelTrain } from './aldeias.js';
-import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT } from './config.js';
+import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT, CIVS, civLevel } from './config.js';
 import { formUnits, isGroup } from './movement.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, everyone, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
@@ -1535,6 +1535,11 @@ function showOverlay(html) {
   $('overlayContent').querySelectorAll('[data-cheat]').forEach(box => {
     box.onchange = () => { const c = prefs.cheats; c[box.dataset.cheat] = box.checked; prefs.cheats = c; };
   });
+  // Debug: civilização de cada lado (fica lembrada no aparelho)
+  $('overlayContent').querySelectorAll('[data-civ]').forEach(btn => {
+    btn.onclick = () => { sfx('click'); const [t, k] = btn.dataset.civ.split(':'), c = prefs.civ; c[t] = k; prefs.civ = c;
+      $('overlayContent').querySelectorAll(`[data-civ^="${t}:"]`).forEach(o => o.classList.toggle('main', o === btn)); };
+  });
   // Debug IAs: dificuldade, trapaças de cada lado e névoa (ficam lembradas no aparelho)
   $('overlayContent').querySelectorAll('[data-slevel]').forEach(btn => {
     btn.onclick = () => { sfx('click'); const [t, l] = btn.dataset.slevel.split(':'), s = prefs.spect; s.sides[t].level = l; prefs.spect = s;
@@ -1608,6 +1613,7 @@ function showOverlay(html) {
     }
     prefs.mapSize = sizeKey(MAP_SIZE);
     if (G.map && G.map.type) prefs.mapType = G.map.type;
+    if (G.spectate || civLevel(G.ai.level)) prefs.civ = G.civ;   // recomeça com as mesmas civilizações
     if (G.spectate) { lastLevel = 'spectate'; app.paused = false; onStart('spectate'); return; }   // mesmas escolhas (ficam em prefs.spect)
     prefs.fog = !!(G.fog && G.fog.on);
     if (G.ai.level === 'master') prefs.cheats = G.ai.cheats || {};   // recomeça com as mesmas trapaças
@@ -1816,6 +1822,7 @@ export function showPauseMenu() {
   <button class="wide" id="toTitle">Sair do tutorial</button>`);
   if (G.spectate) return showOverlay(`<h2>Pausado · Debug IAs</h2>
   <p>Tempo de jogo: ${formatTime(G.time)}</p>
+  ${civLineHtml()}
   ${spectInfo()}
   ${mapCodeHtml()}
   <button class="main wide" id="resume">Continuar</button>
@@ -1828,6 +1835,7 @@ export function showPauseMenu() {
   showOverlay(`<h2>Pausado</h2>
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)}</p>
   ${cheatsOn()}
+  ${civLineHtml()}
   ${mapCodeHtml()}
   <button class="main wide" id="resume">Continuar</button>
   ${probeHtml()}
@@ -1904,6 +1912,12 @@ const modeCard = m => { const soon = !m.panel && !m.level;
   return `<button class="levelcard${soon ? ' soon' : ''}" ${m.level ? `data-start="${m.level}"` : `data-panel="${m.panel || 'soon:' + m.id}"`}>
     <span class="lvtext"><span class="lvname">${m.name}${soon ? '<em class="lvtag">Em breve</em>' : ''}</span><span class="lvinfo">${m.info}</span></span>
     <span class="lvgo" aria-hidden="true">›</span></button>`; };
+// Civilização de cada lado (menu Debug): a da partida aparece na pausa e num aviso no começo
+export const civText = () => G.civ.map((c, t) => `${TEAM_NAME[t]} ${CIVS[c]}`).join(' · ');
+const civLineHtml = () => G.civ?.includes('egypt') ? `<p class="dim">Civilizações: ${civText()}</p>` : '';
+const civHtml = () => '<div class="opts">Civilização de cada lado</div>' + TEAM_NAME.map((n, t) => `<div class="opts"><span>${n}${t ? '' : ' (você)'}:</span>${Object.entries(CIVS).map(([k, name]) =>
+  `<button class="${prefs.civ[t] === k ? 'main' : ''}" data-civ="${t}:${k}">${name}</button>`).join('')}</div>`).join('')
+  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não na vitrine). Por enquanto o Egito joga igual ao Medieval.</small></p>';
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
 const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt || d.bench); };
 const levelCard = (id, d, i) => {
@@ -1944,7 +1958,7 @@ export function showIntro(panel = 'main') {
         <span class="lvpips" aria-hidden="true"><b class="lvdbg">TESTE</b></span>
         <span class="lvtext"><span class="lvname">Debug</span><span class="lvinfo">modos para testar: toque para escolher</span></span>
         <span class="lvgo" aria-hidden="true">▾</span></summary>
-        <div class="debuglist">${Object.entries(DIFFICULTY).filter(([id, d]) => isDebugLevel(id) && !d.egypt && (testTools() || !TOOL_LEVELS.includes(id))).map(([id, d]) => levelCard(id, d, 0)).join('')}</div>
+        <div class="debuglist">${civHtml()}${Object.entries(DIFFICULTY).filter(([id, d]) => isDebugLevel(id) && !d.egypt && (testTools() || !TOOL_LEVELS.includes(id))).map(([id, d]) => levelCard(id, d, 0)).join('')}</div>
       </details></div>
     ${rulesHtml()}
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva.</small></p>' : ''}

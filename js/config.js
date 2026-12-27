@@ -143,6 +143,12 @@ DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug vitrine', showcase: t
 DIFFICULTY.egito = { ...DIFFICULTY.normal, name: 'Arena', egypt: true };
 // Debug desempenho: cena de estresse com medidor, sem IA e sem save (js/estresse.js)
 DIFFICULTY.desempenho = { ...DIFFICULTY.normal, name: 'Debug desempenho', bench: true };
+// Civilização de cada lado (G.civ, docs/jogo/16). Por enquanto é só uma marca: nada muda no jogo, no desenho nem na IA.
+// A escolha fica no menu Debug e só vale nos modos de civLevel; nas outras partidas os dois lados são medievais.
+export const CIVS = { medieval: 'Medieval', egypt: 'Egito' };
+export const civLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate); };
+// Devolve sempre um par válido (save ou preferência sem o campo = medieval)
+export const civPair = v => [0, 1].map(t => Object.hasOwn(CIVS, v?.[t]) ? v[t] : 'medieval');
 // Debug IAs: dificuldades que cada lado pode ter
 export const SPECT_LEVELS = ['easy', 'normal', 'hard'];
 // Debug IAs: jeito de jogar de cada lado, por cima da dificuldade.

@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.177.0** (ferramentas de teste de desempenho escondidas: Debug inimigo pronto, Debug desempenho, relatórios e medidor; 7 toques na versão no menu inicial mostram de novo, `cp_testes`)
 - **v0.176.0** (bonecos juntos em poucas imagens grandes, `cachePerf.atlas`, no Poco X7 Pro dele o teste foi de 14,5 para 29 quadros/s; desempenho encerrado por ora)
 - **v0.175.0** (celular deitado: fundo da tela inicial como no computador, sem barra de rolagem)
 - **v0.174.0** (texto de ajuda da formação nas Opções)
