@@ -2,6 +2,8 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.170.0** (na formação, o cerco não segura o grupo: vai atrás no próprio passo)
+
 - **v0.169.0** (na marcha no Solto, atirador montado vai atrás da infantaria)
 
 - **v0.168.0** (formação pelo botão: forma no lugar e o grupo anda guardando as vagas; aguarda teste dele)
