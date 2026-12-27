@@ -4,54 +4,101 @@ Lista única das ideias para depois. Juntada em 27/12/2026 (jogo na v0.164.0) da
 
 A situação de cada item vem das anotações do projeto; não foi reconferida item a item no código.
 
-## 1. Futuro (sem data)
+## Como ler este arquivo
 
-### Caminho longo do jogo (27/12)
+| Bloco | O que é |
+|---|---|
+| Parte 1 | Ideias que o Gabriel quer guardar para o futuro, separadas por assunto. Algumas vieram de pesquisa sobre outros jogos, com a origem marcada |
+| Parte 2 | Assuntos que esperam resposta ou aprovação dele |
+| Parte 3 | Descartado |
+| Anexo de civilizações | Lista de planejamento; separa o que ele definiu das sugestões sem decisão |
+| Anexo do Age of Mythology | Relatório de estudo sobre outro jogo; não é ideia dele |
+
+## Índice
+
+- [Parte 1 · Ideias para o futuro](#parte-1--ideias-para-o-futuro)
+  - [1.1 Caminho longo do jogo](#11-caminho-longo-do-jogo-2712)
+  - [1.2 Civilizações e Egito](#12-civilizações-e-egito)
+  - [1.3 Modo história, missões e desafios](#13-modo-história-missões-e-desafios)
+  - [1.4 Jogadores, diplomacia e comércio](#14-jogadores-diplomacia-e-comércio)
+  - [1.5 Economia, aldeias e decisões na partida](#15-economia-aldeias-e-decisões-na-partida)
+  - [1.6 Combate, tropas e mapa](#16-combate-tropas-e-mapa)
+  - [1.7 Construções](#17-construções)
+  - [1.8 Animais e caça](#18-animais-e-caça)
+  - [1.9 Versão 1.0](#19-versão-10)
+- [Parte 2 · Esperando decisão ou aprovação](#parte-2--esperando-decisão-ou-aprovação)
+- [Parte 3 · Descartado](#parte-3--descartado-não-propor-de-novo)
+- [Anexo · Civilizações possíveis](#anexo--civilizações-possíveis)
+- [Anexo · Age of Mythology](#anexo--age-of-mythology-relatório-de-estudo)
+- [Onde está o detalhe](#onde-está-o-detalhe)
+
+## Parte 1 · Ideias para o futuro
+
+### 1.1 Caminho longo do jogo (27/12)
+
 1. Montar as civilizações e a luta jogador x IA.
 2. Depois, jogador x jogador.
 3. Depois, modo história e missões: histórico (só civilizações históricas, batalhas reais) e outros modos (histórica x mitológica).
 
-### Civilizações
+### 1.2 Civilizações e Egito
+
 - Fantasia com base histórica; deuses e monstros não são obrigatórios; civilização "só histórica" pode enfrentar "com fantasia".
 - Egito vai ser implementado (separado do medieval). Ordem: Egito pronto e testado, depois a próxima.
 - Lista completa das civilizações possíveis: ver [Anexo](#anexo--civilizações-possíveis) no fim. Nenhuma além do Egito está escolhida.
 - Do Egito, ainda por fazer: vínculo chefe + subchefe, balanceamento, sistema de civilização, função das construções, kit de cores e luz egípcio, Nilômetro (só se entrar economia).
+- Civilização que muda a base de lugar (Mongóis). *(Age 4)*
 
-### Jogo e mecânicas
-- Aldeia neutra faz pedidos durante a partida (ex.: 200 de comida) e paga com tropa, ouro ou bônus.
-- Decretos com preço: bônus que cobra algo (exige equilíbrio e IA saber usar).
+### 1.3 Modo história, missões e desafios
+
+- Campanha longa e editor de cenários.
+- Campanhas com um quadro curto (imagem e texto) sobre a batalha real antes de cada missão. *(Age 4)*
+- Desafios curtos com medalha.
+- Modo de desafios em sequência, acumulando melhorias, como o Crucible. *(Age 4)*
+- Gravar a partida.
+
+### 1.4 Jogadores, diplomacia e comércio
+
 - Mais jogadores, aliados e tributo.
 - Diplomacia (alianças que mudam) e trégua negociada. Versão anotada: só a IA, perdendo, oferece ouro por ~3 min sem ataque, 1 vez por partida.
 - Trégua no começo como opção da partida.
 - Comércio com outros jogadores e rota de comércio (terra e mar).
-- Campanha longa e editor de cenários.
-- Desafios curtos com medalha.
-- Gravar a partida.
+
+### 1.5 Economia, aldeias e decisões na partida
+
+- Aldeia neutra faz pedidos durante a partida (ex.: 200 de comida) e paga com tropa, ouro ou bônus. *(Tropico 6)*
+- Decretos com preço: bônus que cobra algo (exige equilíbrio e IA saber usar). *(Tropico 6)*
 - Metrópole e cartas (Age 3).
 - Conselheiro ao subir de era (marcado como "sem interesse por ora"; não puxar).
-- Tesouro na água, carroça que vira construção, dança, destruição física de prédios.
-- Jogador construir ponte onde quiser.
-- Tropas em cima da muralha (arqueiros no alto, com mais alcance e proteção), inspirado no Age 4; para um futuro distante.
-- Ideias inspiradas no Age 4, também para um futuro distante:
-  - Floresta furtiva: tropa escondida que o Explorador revela.
-  - Civilização que muda a base de lugar (Mongóis).
-  - Marcos: ao mudar de era, escolher 1 de 2 construções especiais.
-  - Campanhas com um quadro curto (imagem e texto) sobre a batalha real antes de cada missão.
-  - Modo de desafios em sequência, acumulando melhorias, como o Crucible.
-- Domesticar lobo (alce, javali e outros ficaram de fora).
-- Cão de caça (fase 5 da caça), só quando ele pedir.
-- Versão 1.0: ele decide e avisa quando virar.
 
-### Construções novas
+### 1.6 Combate, tropas e mapa
+
+- Tropas em cima da muralha (arqueiros no alto, com mais alcance e proteção), inspirado no Age 4; para um futuro distante.
+- Floresta furtiva: tropa escondida que o Explorador revela. *(Age 4)*
+- Jogador construir ponte onde quiser.
+- Tesouro na água, carroça que vira construção, dança, destruição física de prédios.
+
+**Só se o teste em partida mostrar necessidade**
+
+- Dois tipos de armadura: 2 ou 3 tropas com "resiste a flecha", sem pesquisa nova.
+
+### 1.7 Construções
+
 - Embaixada e Porto/Estaleiro (mais para frente).
 - Arsenal e Academia militar: gostou, mas precisa discutir antes (sobrepõem o Ferreiro).
 - Doutrinas na Biblioteca (escolha exclusiva), só se ele pedir.
 - Reaproveitar o desenho do Templo de cúpula (guardado no Debug vitrine).
+- Marcos: ao mudar de era, escolher 1 de 2 construções especiais. *(Age 4)*
 
-### Só se o teste em partida mostrar necessidade
-- Dois tipos de armadura: 2 ou 3 tropas com "resiste a flecha", sem pesquisa nova.
+### 1.8 Animais e caça
 
-## 2. Esperando decisão ou aprovação
+- Domesticar lobo (alce, javali e outros ficaram de fora).
+- Cão de caça (fase 5 da caça), só quando ele pedir.
+
+### 1.9 Versão 1.0
+
+- Versão 1.0: ele decide e avisa quando virar.
+
+## Parte 2 · Esperando decisão ou aprovação
 
 | Assunto | O que falta |
 |---|---|
@@ -66,7 +113,7 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 | Portar a lista do Age 2 para a main | Só quando ele pedir (branch `docs/pendencias-age2`) |
 | Nomes e números iguais aos do Age 2 | Rever se quisermos mais identidade própria |
 
-## 3. Descartado (não propor de novo)
+## Parte 3 · Descartado (não propor de novo)
 
 - **Vitórias:** por relíquias, Maravilha (virou os 3 Monumentos), tempo, pontos, Rei para proteger.
 - **Ordens:** fila de ordens e patrulha (virou a escolta do Guarda).
@@ -79,13 +126,15 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 
 Planejamento de 27/12/2026: **78 civilizações em 18 grupos** (36 com fantasia, 40 só históricas, 2 só de fantasia). Nada aprovado para programar. Cada grupo tem uma matriz e outras próximas. Fonte: [documento das civilizações](https://claude.ai/artifact/WCX5Fm1TbNTkBzLiiShYT7).
 
-**O que o Gabriel definiu**
+### O que o Gabriel definiu
 - O jogo é histórico com fantasia, mais voltado para a fantasia.
 - Nem toda civilização tem deuses e monstros; algumas são só um exército comum.
 - Uma civilização histórica pode lutar contra uma mitológica.
 - Cada grupo tem uma civilização matriz e outras próximas a ela.
 - Ordem: terminar e testar o Egito, depois partir para a próxima.
 - Modos, no futuro: usuário contra IA, depois usuário contra usuário, depois missões e modo história. No modo histórico, só civilizações históricas em batalhas que existiram. Em outros modos, missões de históricas contra mitológicas.
+
+### Lista das civilizações
 
 | Matriz e origem | Com fantasia | Só histórico | Ideias de mitologia |
 |---|---|---|---|
@@ -110,13 +159,13 @@ Planejamento de 27/12/2026: **78 civilizações em 18 grupos** (36 com fantasia,
 
 **Só fantasia, sem povo histórico:** Atlantes e Amazonas.
 
-**Sugestões ainda sem decisão**
+### Sugestões do Claude, sem decisão
 - Mesmo orçamento de força para históricas e mitológicas: as históricas compensam com exército maior, cerco, economia e heróis humanos.
 - Manter o jogo medieval atual como o lado europeu do modo histórico.
 - Antes de o jogo crescer muito, conferir se o código aguenta jogador x jogador (não conferido).
 - Tratar com respeito as crenças ainda vivas, como as indígenas, a hindu e a iorubá.
 
-**Cuidados com a lista**
+### Cuidados com a lista
 - Nem todo nome é uma civilização no sentido estrito: Palmares foi um quilombo e Tapuias é um nome antigo que junta povos diferentes.
 - As ideias de mitologia são de memória: conferir fontes antes de desenhar cada civilização.
 
