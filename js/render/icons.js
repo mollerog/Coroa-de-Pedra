@@ -35,7 +35,7 @@ export const icon = (name, cls = 'ic') => {
 // Desenha "draw" numa tela grande, acha onde ficou o desenho e
 // recorta/centraliza num quadrado de 128×128
 // `bust` = parte de cima que aparece (tropa a pé: de corpo inteiro, no botão, virava um palito)
-function fromSprite(draw, zoom, bust = 0) {
+function fromSprite(draw, zoom, bust = 0, skip = 0) {
   const big = document.createElement('canvas');
   big.width = big.height = 512;
   const c = big.getContext('2d', READ);
@@ -64,6 +64,7 @@ function fromSprite(draw, zoom, bust = 0) {
   const out = document.createElement('canvas');
   out.width = out.height = SIZE;
   if (x1 <= x0) return out.toDataURL();
+  y0 += Math.round((y1 - y0) * skip);   // arma alta acima da cabeça: sai do quadro, o boneco sobe
   const w = x1 - x0 + 1, h = y1 - y0 + 1, pad = SIZE * 0.06;
   if (bust) {
     const oc = out.getContext('2d', READ), s = Math.max(h * bust, w * 0.8), top = c.getImageData(0, y0, 512, Math.round(h * 0.45)).data;
@@ -85,10 +86,12 @@ function fromSprite(draw, zoom, bust = 0) {
 
 // O mundo (0,0) fica no centro; estas posições caem perto do meio da tela grande
 const ON_FOOT = new Set(['villager', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'skirmisher', 'crossbow', 'arquebus', 'champion', 'healer', 'priest', 'axeman', 'slinger', 'paveser', 'greatsword', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked']);
+// quanto da altura do desenho fica de fora no alto do ícone
+const SKIP_TOP = { soldier: 0.17 };
 const unitIcon = (type, tier, fem) => fromSprite(() => drawUnit({
   id: 1, type, tier, fem, era: 3, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
   walking: false, working: false, hitFlash: 0, attackAnim: 0, carry: 0,
-}), 4, !oldLook && ON_FOOT.has(type) ? 0.7 : 0);
+}), 4, !oldLook && ON_FOOT.has(type) ? 0.7 : 0, !oldLook && SKIP_TOP[type] || 0);
 const buildingIcon = (type, era) => {
   const d = DEF[type];
   // Muralha/portão: o ícone mostra um trecho ligado dos dois lados

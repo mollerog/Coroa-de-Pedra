@@ -22,6 +22,7 @@ html, body {
   touch-action: none;          /* o jogo cuida dos gestos */
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;   /* sem o véu azul do Android no toque (herdado por todos os botões) */
 }
 
 /* Layout: barra de cima / mapa / painel de baixo */
@@ -675,6 +676,9 @@ label.opts span { flex: 1; }
   #app:not(.titlemode) #bottom:not(:has(#actions > *)):not(:has(#selection > :not(.dim))) #info { display: none; }
   #app:not(.titlemode) #info { height: 100%; gap: 2px; }
   #app:not(.titlemode) #selRow, #app:not(.titlemode) #selection { height: 28px; }
+  /* menores que a altura da linha: não invadem os cartões de baixo */
+  #app:not(.titlemode) #selTools button { width: 36px; height: 28px; min-height: 0; }
+  #app:not(.titlemode) #selTools img.ic { width: 22px; height: 22px; }
   #app:not(.titlemode) #minimap { position: fixed; right: 4px; bottom: 4px; top: auto; width: 120px; height: 92px; z-index: 6; pointer-events: auto; }
 
   /* avisos e painéis do mapa sobem para não ficar atrás do painel */
