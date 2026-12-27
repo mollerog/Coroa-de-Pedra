@@ -2,6 +2,10 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.169.0** (na marcha no Solto, atirador montado vai atrás da infantaria)
+
+- **v0.168.0** (formação pelo botão: forma no lugar e o grupo anda guardando as vagas; aguarda teste dele)
+
 - **v0.167.0** (ataque por ordem não larga a tropa: se o alvo cai, quem vinha atrás segue até lá lutando, `carriesOn` em `combat.js`)
 
 - **v0.166.0** (ordem de marcha no andar Solto)

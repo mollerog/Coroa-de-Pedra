@@ -99,3 +99,28 @@ test('toque: Monge com relíquia vai à Capela e navio ferido vai à Doca; sem i
     if (ordem) expect(fim.estado, caso).not.toBe('idle');
   }
 });
+
+test('atalhos numa coluna só; o ataque abre ao lado sem empurrar os grupos', async ({ jogo: page }) => {
+  await comecar(page, { nivel: 'normal' });
+  await page.evaluate(() => {
+    const G = window.game.G; window.game.app.paused = false;
+    const own = G.units.filter(u => u.team === 0);
+    G.groups = { 1: own.slice(0, 2), 2: own.slice(0, 3) };
+    G.selection = [own[0]];
+  });
+  const caixas = () => page.evaluate(() => [...document.querySelectorAll('#quick button')].filter(b => b.offsetParent)
+    .map(b => { const r = b.getBoundingClientRect(); return { id: b.id || 'g' + b.dataset.g, x: Math.round(r.x), y: Math.round(r.y), b: r.bottom }; }));
+  await expect.poll(async () => (await caixas()).length).toBe(7);
+  await page.waitForTimeout(300);
+  const antes = await caixas();
+  const coluna = antes.filter(c => c.id.startsWith('btn'));
+  expect(new Set(coluna.map(c => c.x)).size).toBe(1);
+  expect(Math.max(...coluna.map(c => c.b))).toBeLessThanOrEqual(await page.evaluate(() => document.getElementById('bottom').getBoundingClientRect().top));
+  await page.evaluate(() => { const G = window.game.G; G.alertAt = { x: 10, y: 10, time: G.time }; });
+  await expect(page.locator('#btnAlert')).toBeVisible();
+  const depois = await caixas();
+  expect(depois.filter(c => c.id !== 'btnAlert')).toEqual(antes);
+  const alerta = depois.find(c => c.id === 'btnAlert');
+  expect(alerta.y).toBe(coluna[0].y);
+  expect(alerta.x).toBeLessThan(depois.find(c => c.id === 'g1').x);
+});
