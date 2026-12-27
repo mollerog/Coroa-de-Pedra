@@ -70,36 +70,40 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 
 ## Anexo · Civilizações possíveis
 
-Lista de planejamento de 27/12/2026: **78 civilizações em 18 grupos** (36 com fantasia, 40 só históricas, 2 só de fantasia). São possibilidades, não compromisso. 🌟 = vale fazer com mitologia. ⚔️ = só histórico. A matriz dos Polinésios é o próprio grupo e conta entre as 🌟.
+Planejamento de 27/12/2026: **78 civilizações em 18 grupos** (36 com fantasia, 40 só históricas, 2 só de fantasia). Nada aprovado para programar. Cada grupo tem uma matriz e outras próximas. Fonte: [documento das civilizações](https://claude.ai/artifact/WCX5Fm1TbNTkBzLiiShYT7).
 
-| Grupo (matriz, origem) | 🌟 Com fantasia | ⚔️ Só histórico |
-|---|---|---|
-| **Tupi**, Brasil | Tupi, Guarani | Marajoaras, Tapuias, Palmares |
-| **Egípcios**, Egito | Egito, Núbia | Etiópia |
-| **Gregos**, Grécia | Gregos, Minoicos | Macedônios, Espartanos, Trácios |
-| **Romanos**, Itália | Romanos, Etruscos | Bizantinos, Dácios |
-| **Vikings**, Escandinávia | Vikings, Saxões | Dinamarqueses, Varegues, Godos |
-| **Francos**, França | Celtas, Britânicos (Rei Arthur) | Francos, Teutões, Espanhóis |
-| **Eslavos**, Leste Europeu | Eslavos | Poloneses, Boêmios |
-| **Fenícios**, Líbano | Fenícios, Cartagineses | Numídios, Iberos |
-| **Babilônios**, Iraque | Babilônios, Sumérios, Assírios, Persas | Hititas |
-| **Sarracenos**, Arábia | Nabateus (gênios) | Sarracenos, Berberes, Turcos |
-| **Mongóis**, Mongólia | nenhum | Mongóis, Hunos, Tártaros, Citas |
-| **Chineses**, China | Chineses, Japoneses, Coreanos | Jurchens, Tibetanos |
-| **Hindus**, Índia | Hindus, Dravidianos | Bengalis, Harapa |
-| **Khmer**, Camboja | Khmer, Siameses | Birmaneses, Vietnamitas, Malaios |
-| **Astecas**, México | Astecas, Maias | Olmecas |
-| **Incas**, Peru | Incas, Muiscas (El Dorado), Mapuches | Chimus |
-| **Malineses**, Mali | Iorubás | Malineses, Suaílis, Zimbábue, Zulus |
-| **Polinésios**, Pacífico | Polinésios, Maoris, Havaianos | nenhum |
+| Matriz e origem | Com fantasia | Só histórico | Ideias de mitologia |
+|---|---|---|---|
+| **Tupi**, Brasil | Tupi, Guarani | Marajoaras, Tapuias, Palmares | Tupã, Anhangá, Curupira, Boitatá, Iara |
+| **Egípcios**, Egito | Egito, Núbia | Etiópia | Anúbis, Seth, Sekhmet, Sobek, Hórus, Apófis, Ammit |
+| **Gregos**, Grécia | Gregos, Minoicos | Macedônios, Espartanos, Trácios | Zeus, Atena, Minotauro, Hidra |
+| **Romanos**, Itália | Romanos, Etruscos | Bizantinos, Dácios | Júpiter, Marte, Loba Capitolina |
+| **Vikings**, Escandinávia | Vikings, Saxões | Dinamarqueses, Varegues, Godos | Odin, Thor, Fenrir, Jörmungandr |
+| **Francos**, França | Celtas, Britânicos | Francos, Teutões, Espanhóis | Morrígan, Cernunnos, Rei Arthur, Merlin |
+| **Eslavos**, Leste Europeu | Eslavos | Poloneses, Boêmios | Perun, Veles, Baba Yaga |
+| **Fenícios**, Líbano | Fenícios, Cartagineses | Numídios, Iberos | Baal, Astarte, Tanit |
+| **Babilônios**, Iraque | Babilônios, Sumérios, Assírios, Persas | Hititas | Marduk, Tiamat, Gilgamesh, Pazuzu, Lamassu |
+| **Sarracenos**, Arábia | Nabateus | Sarracenos, Berberes, Turcos | Dushara, gênios |
+| **Mongóis**, Mongólia | nenhum | Mongóis, Hunos, Tártaros, Citas | sem fantasia |
+| **Chineses**, China | Chineses, Japoneses, Coreanos | Jurchens, Tibetanos | Rei Macaco, dragões, Amaterasu, oni, Haetae |
+| **Hindus**, Índia | Hindus, Dravidianos | Bengalis, Harapa | Garuda, nagas |
+| **Khmer**, Camboja | Khmer, Siameses | Birmaneses, Vietnamitas, Malaios | nagas, yakshas |
+| **Astecas**, México | Astecas, Maias | Olmecas | Quetzalcóatl, Tezcatlipoca, Kukulcán, Chaac |
+| **Incas**, Peru | Incas, Muiscas, Mapuches | Chimus | Inti, Viracocha, El Dorado, Caicai e Trentren |
+| **Malineses**, Mali | Iorubás | Malineses, Suaílis, Zimbábue, Zulus | Xangô, Ogum, Iemanjá |
+| **Polinésios**, Pacífico | Polinésios, Maoris, Havaianos | nenhum | Maui, Tangaroa, Pele |
 
-**Só fantasia** (sem povo histórico): Atlantes e Amazonas.
+**Só fantasia, sem povo histórico:** Atlantes e Amazonas.
 
-Ideias anotadas, sem decisão:
-- Grupo brasileiro com Tupã, Anhangá, Curupira e Boitatá; história: Confederação dos Tamoios; Palmares talvez como grupo à parte. Há povos que ainda vivem essas crenças: tratar com respeito.
-- Cada grupo como um panteão: a matriz define a mitologia; as próximas dividem as construções e mudam deuses, monstros e uma tropa.
-- Equilíbrio entre com e sem fantasia: mesmo orçamento de força (a histórica ganha em número, cerco, economia e heróis humanos).
-- Jogo medieval atual como modo "histórico" separado.
+**Sugestões ainda sem decisão**
+- Mesmo orçamento de força para históricas e mitológicas: as históricas compensam com exército maior, cerco, economia e heróis humanos.
+- Manter o jogo medieval atual como o lado europeu do modo histórico.
+- Antes de o jogo crescer muito, conferir se o código aguenta jogador x jogador (não conferido).
+- Tratar com respeito as crenças ainda vivas, como as indígenas, a hindu e a iorubá.
+
+**Cuidados com a lista**
+- Nem todo nome é uma civilização no sentido estrito: Palmares foi um quilombo e Tapuias é um nome antigo que junta povos diferentes.
+- As ideias de mitologia são de memória: conferir fontes antes de desenhar cada civilização.
 
 ## Onde está o detalhe
 
