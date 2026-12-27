@@ -24,8 +24,8 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 | [12-reliquias.md](12-reliquias.md) | Relíquias: baús, guardiões, Monge, escolta dos Templários e bônus |
 | [13-aldeias.md](13-aldeias.md) | Aldeias neutras: aliança, Emboscador, tomada e destruição |
 | [14-ideias-de-futuro.md](14-ideias-de-futuro.md) | Ideias de futuro do Gabriel: futuro, esperando decisão e descartado |
-- [15-construcoes-por-civilizacao.md](15-construcoes-por-civilizacao.md): proposta do que cada civilização reaproveita e tem de próprio (27/12).
-- [16-plano-egito-jogavel.md](16-plano-egito-jogavel.md): plano do Egito jogável em 28 partes (27/12).
+| [15-construcoes-por-civilizacao.md](15-construcoes-por-civilizacao.md) | Proposta do que cada civilização reaproveita e tem de próprio |
+| [16-plano-egito-jogavel.md](16-plano-egito-jogavel.md) | Plano do Egito jogável em 28 partes |
 
 ## Convenções
 
