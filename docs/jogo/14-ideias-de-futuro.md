@@ -113,6 +113,117 @@ Planejamento de 27/12/2026: **78 civilizações em 18 grupos** (36 com fantasia,
 - Nem todo nome é uma civilização no sentido estrito: Palmares foi um quilombo e Tapuias é um nome antigo que junta povos diferentes.
 - As ideias de mitologia são de memória: conferir fontes antes de desenhar cada civilização.
 
+## Anexo · Age of Mythology (relatório de estudo)
+
+Cópia do relatório de 27/12/2026 ([original](https://claude.ai/artifact/2tJdjG5MdRfmVNw9A2J9Xd)). É estudo sobre outro jogo: nada aqui é ideia aprovada para o Coroa de Pedra.
+
+### O que é o jogo
+
+Age of Mythology é o “primo mitológico” do Age of Empires: um jogo de estratégia em tempo real em que você coleta recursos, ergue uma cidade e luta, mas com deuses, monstros e poderes divinos.
+
+- **Original:** lançado em 2002 pela Ensemble Studios, com a expansão The Titans em 2003, que trouxe os atlantes.
+- **Versão atual, Retold:** remake lançado em 4 de setembro de 2024 para PC e Xbox, e em 4 de março de 2025 para PS5 ([Wikipédia](https://en.wikipedia.org/wiki/Age_of_Mythology:_Retold)).
+- **Modos:** campanha com 50 missões (Troia, Egito, Midgard e outros), partidas contra a IA, multiplayer e a [Arena of the Gods](https://ageofempires.com/news/arena-of-the-gods-a-new-game-mode-coming-to-age-of-mythology-retold), um modo de desafios solo ou cooperativo.
+
+### Como se joga
+
+Você escolhe um panteão (a civilização) e um deus principal, e a cada nova era escolhe um deus menor, que muda o que você ganha.
+
+- **Recursos:** comida, madeira, ouro e **favor**, um recurso divino que paga criaturas míticas e poderes.
+- **Poderes divinos:** magias no mapa, como tempestade de raios, meteoros, terremoto ou tornado. No Retold podem ser usados várias vezes, com tempo de recarga e custo de favor.
+- **Deuses menores:** em cada avanço você escolhe 1 entre 2. Cada um libera um poder, uma criatura mítica e melhorias.
+- **Triângulo de forças:** soldados humanos, heróis e criaturas míticas. Herói é o que mata monstro, e monstro esmaga soldado comum.
+- **Novidades de conforto do Retold:** habilidades das criaturas no automático ou manual e ajudas de economia, como prioridade automática dos aldeões.
+
+| Era | Exige | Custo | Tempo |
+|---|---|---|---|
+| Arcaica | início | - | - |
+| Clássica | Templo | 400 comida | 60 s |
+| Heroica | Arsenal (Armory) | 800 comida, 500 ouro | 60 s |
+| Mítica | Fortaleza do panteão | 1.000 comida, 1.000 ouro | 90 s |
+| Maravilha | Construir a Maravilha | 5.000 comida, 5.000 madeira, 5.000 ouro | obra |
+
+Fonte dos valores: [TheGamer](https://www.thegamer.com/age-of-mythology-retold-how-to-advance-to-the-next-age-guide/); atualizações do jogo podem ter mudado números. Os egípcios pagam a Maravilha sem madeira, com 7.500 de ouro. Perder a Maravilha faz você voltar à Era Mítica.
+
+### Civilizações e deuses
+
+São sete panteões, e o que mais diferencia um do outro é o jeito de ganhar favor.
+
+| Panteão | Deuses principais | Como ganha favor | Jeito de jogar |
+|---|---|---|---|
+| [Gregos](https://www.ageofempires.com/games/aom/civilizations/greeks/) | Zeus, Hades, Poseidon e Demeter | Aldeões rezando no Templo | Exército clássico e forte, um herói diferente por deus e era |
+| Egípcios | Rá, Ísis, Set | Monumentos | Faraó que reforça construções, elefantes de guerra |
+| [Nórdicos](https://ageofempires.com/games/aom/civilizations/norse-pantheon) | Thor, Odin, Loki, Freyr | Lutando | Agressivos; infantaria constrói, depósitos sobre carros de boi, anões no ouro |
+| [Atlantes](https://ageofempires.com/games/aom/civilizations/atlanteans) | Cronos, Urano (Oranos), Gaia | Oráculos parados e Centros da Cidade | Cidadãos não precisam de depósito e qualquer unidade pode virar herói |
+| [Chineses](https://ageofempires.com/games/aom/civilizations/chinese-pantheon) | Fuxi, Nüwa, Shennong | “Terra favorecida”, que cresce com as construções | Fortes em cerco, sem cavalaria no começo |
+| [Japoneses](https://www.ageofempires.com/games/aom/civilizations/japanese-pantheon/) | Amaterasu, Tsukuyomi, Susanoo | Santuários perto de recursos | Samurais e shinobis; melhorias grátis pelo Bushidō |
+| [Astecas](https://www.ageofempires.com/games/aom/civilizations/aztec-pantheon/) | Quetzalcoatl, Tezcatlipoca, Huitzilopochtli | Sacrifícios e almas de guerreiros mortos | Infantaria rápida e furtiva, sem cavalos, muralhas nem cerco |
+
+Os números de cada fonte de favor vêm deste [guia de favor](https://aomr-analyzer.com/guides/favor).
+
+Exemplos de poderes dos deuses principais: Thor cria uma mina de ouro dos anões, Cronos desfaz uma construção inimiga (o dono recebe os recursos de volta), Gaia faz brotar uma floresta, Amaterasu deixa uma unidade quase invulnerável e Susanoo golpeia com a espada Kusanagi.
+
+### Construções
+
+A base lembra a do Age of Empires (Centro da Cidade, casas, fazendas, quartéis, porto, muralhas e torres), e a identidade vem das construções divinas e exclusivas.
+
+| Construção | Panteão | Para que serve |
+|---|---|---|
+| Templo | Todos | Treina criaturas míticas e libera a Era Clássica |
+| Arsenal | Todos | Melhorias de armas e armaduras; libera a Era Heroica |
+| Maravilha | Todos | Abre a Era da Maravilha: mais favor, poderes mais baratos, criaturas mais fortes |
+| [Portão dos Titãs](https://ageofempires.fandom.com/wiki/Titan_Gate) | Todos | Precisa ser escavado; solta um Titã, a unidade mais forte do jogo |
+| Fortaleza | Gregos | Unidades especiais |
+| Monumentos (5 níveis) | Egípcios | Geram favor |
+| Obelisco e Farol | Egípcios | Visão do mapa |
+| Fortaleza Migdol | Egípcios | Unidades de elite |
+| Casa Longa e Grande Salão | Nórdicos | Infantaria e cavalaria |
+| Forte da Colina | Nórdicos | Fortaleza nórdica |
+| Palácio | Atlantes | Fortaleza atlante |
+| Academia Imperial | Chineses | Treina heróis |
+| Oficina de máquinas | Chineses | Armas de cerco |
+| Dojo e Santuário | Japoneses | Infantaria de elite; favor |
+| Grande Templo e Torre Tzompantli | Astecas | Sacrifícios e coleta de almas |
+| Cabana dos Nobres | Astecas | Águia e Jaguar de elite |
+
+### Unidades, heróis e criaturas
+
+Cada panteão tem soldados próprios, heróis e criaturas míticas.
+
+| Panteão | Soldados típicos | Heróis | Criaturas míticas |
+|---|---|---|---|
+| Gregos | Hoplita, arqueiro Toxotes, cavaleiro, Mirmidão (só Zeus) | Jasão, Ajax, Teseu, Héracles, Aquiles, Perseu | Ciclope, Minotauro, Medusa, Hidra, Manticora, Colosso |
+| Egípcios | Lanceiro, Machadeiro, Fundeiro, arqueiro em biga, Camelo, Elefante | Faraó, Sacerdote | Anúbite, Fênix, Homem-escorpião, Múmia |
+| Nórdicos | Berserker, Machado de arremesso, Huskarl, Jarl | Hersir, Godi | Troll, Einherjar, Gigante de gelo, Gigante de fogo, Kraken |
+| Atlantes | Turma (lanceiro a cavalo), Oráculo | Unidades promovidas a herói | Argus, Caladria, Lampades |
+| Chineses | Besta de repetição, Espadachim Dao, Cavalaria Tigre | Pioneiro, Sábio, semideuses | Qilin, Baihu, Taotie |
+| Japoneses | Samurai, Shinobi, Onmyoji, Miko | (não confirmei a lista) | Oni, Jorogumo, Onmoraki, Kamaitachi, Asura |
+| Astecas | Guerreiro Águia, Cavaleiro Jaguar, espiões Quimichin | Sacerdote Guerreiro | Tzitzimitl, Ahuizotl, Borboleta de obsidiana |
+
+**Os nomes das criaturas egípcias eu escrevi de memória do jogo original, sem conferir.** Os demais vêm de páginas oficiais e wikis.
+
+**Os momentos mais marcantes:**
+
+- **Titãs:** gigantes que derrubam uma base inteira. O egípcio é uma ave colossal, o nórdico um gigante de gelo com martelo.
+- **Nidhogg:** dragão voador que alguns deuses nórdicos invocam.
+- **Faraó:** se morre, renasce no Centro da Cidade.
+
+### Retold: o que veio depois do lançamento
+
+O jogo base tem gregos, egípcios, nórdicos e atlantes; os outros três panteões são expansões pagas.
+
+| Conteúdo | Lançamento | Traz |
+|---|---|---|
+| Pacote Freyr | 2024 | 4º deus nórdico |
+| Immortal Pillars | 4 mar 2025 | Chineses, refeitos |
+| Heavenly Spear | 30 set 2025 | Japoneses, inéditos |
+| [Pacote Demeter](https://www.ageofempires.com/news/whats-coming-in-2026-for-age-of-empires-and-age-of-mythology/) | 2026 | 4º deus grego |
+| [Obsidian Mirror](https://www.gematsu.com/2026/03/age-of-mythology-retold-dlc-obsidian-mirror-launches-april-21) | 21 abr 2026 | Astecas e campanha de 12 missões |
+
+Na pesquisa de 27/12/2026 não achei anúncio de conteúdo novo depois dos astecas, mas não posso garantir que não exista.
+
+**Para começar a jogar:** o jogo base basta. A campanha principal ensina as mecânicas com os gregos, depois egípcios e nórdicos.
+
 ## Onde está o detalhe
 
 - Age 1: [11-pendencias-age1.md](11-pendencias-age1.md) (conferida na v0.98.0, desatualizada em parte).
