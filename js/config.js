@@ -62,7 +62,6 @@ export const BASE_GAP = 8;
 export const RUIN_TIME = 10;   // s que a ruína de um prédio fica no chão (só desenho)
 export const DEMOLISH = { refund: 0.5, calm: 10, confirm: 3 };   // derrubar pronto: devolve 50% × vida, não sob ataque (s sem dano), 2º toque em até 3 s
 export let ZOOM_FLOOR = 0.45;          // zoom mais afastado possível; depende do mapa (setMapSize)
-export const FAR_ZOOM = 0.4;           // abaixo disto (só cabe nos mapas médio e grande) as unidades viram bonecos simples
 export let MAX_WALL_LINE = 24;        // máximo de peças de muralha num só traço; depende do mapa (setMapSize)
 
 // Raio (em casas) em que o aldeão procura outro recurso do mesmo tipo
