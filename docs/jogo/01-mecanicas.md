@@ -228,7 +228,7 @@ O grupo anda por um caminho só, a 90% da velocidade do mais lento, e sai andand
 
 - O mapa é gerado pela semente (lagos, matas, conforme o tipo), e o terreno escolhido em Nova partida. No **Justo** (padrão) é **espelhado**: perto de cada Base há os mesmos frutos, ouro, matas e pedra (4 blocos atrás de cada Base). No meio, ouro, frutas e pedra se repetem por blocos de 48 e também são espelhados. Ou seja, os dois lados têm exatamente os mesmos recursos.
 - No **Livre** nada sai em par: água, matas, ouro, frutas, pedra, baús, guardiões e cardumes são sorteados para cada lado, em lugares diferentes a cada mapa. A quantidade de ouro, frutas e pedra é a mesma, e o jogo recusa o mapa em que um lado tem mais de 25% de árvores a mais a até 18 casas da Base, ou em que a caminhada média até o ouro, as frutas ou a pedra é mais de 20% maior (tenta a semente seguinte).
-- Abaixo do zoom 0,4 (só no Médio e no Grande) as unidades viram bonecos simples para o jogo ficar leve.
+- Unidades e animais têm o desenho completo em qualquer zoom.
 
 ### Tipos de mapa
 

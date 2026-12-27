@@ -5,7 +5,7 @@
 // feitas uma vez; o contorno escuro é traçado antes, por baixo de todas as partes.
 // Pernas: a pata anda num ciclo (chão → ar) e o joelho sai da conta das duas metades.
 // =====================================================================
-import { ANIMALS, FAR_ZOOM, FAUNA } from '../config.js';
+import { ANIMALS, FAUNA } from '../config.js';
 import { G, cam, tileIndex } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, ellipse } from './draw.js';
@@ -995,7 +995,6 @@ export function drawAnimal(a) {
   const k = SHADE[a.type] || 1;
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
   if (G.selection.includes(a)) { ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 0, 15 * k, 7 * k, 0, 0, TAU); ctx.stroke(); }
-  if (cam.zoom < FAR_ZOOM) { ellipse(0, -7 * k, 8 * k, 3.6 * k, a.hitFlash > 0 ? '#fff' : COLOR[a.type].body); ctx.restore(); return; }
   if (a.type !== 'crocodile' || !wetOf(a)) ellipse(2 * k, -1, 12.5 * k, 3.4 * k, 'rgba(12,16,8,.32)');
   ctx.scale(a.face < 0 ? -SIZE[a.type] : SIZE[a.type], SIZE[a.type]);
   if (a.attackAnim > 0) ctx.translate(Math.sin(a.attackAnim / 0.3 * Math.PI) * 3, 0);   // bote

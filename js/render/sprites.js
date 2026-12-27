@@ -6,7 +6,7 @@
 // =====================================================================
 import { drawEgypt, isEgyptArt } from './egypt-art.js';
 import { furyOf, weighed } from '../poderes.js';
-import { TEAM_COLORS, CARRY_CAPACITY, WHEELBARROW, UNITS, FAR_ZOOM } from '../config.js';
+import { TEAM_COLORS, CARRY_CAPACITY, WHEELBARROW, UNITS } from '../config.js';
 import { G, cam, cityOn } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, ellipse, poly, style } from './draw.js';
@@ -22,8 +22,6 @@ import { drawOldShip } from './ships-old.js';
 import { drawFigure } from './units-art.js';
 import { drawBandit } from './bandits-art.js';
 
-const SKIN = '#e3b98f';
-const CARRY_COLORS = { wood: '#8a5a2b', gold: '#f0c23a', stone: '#9d9a92', food: '#cc3b35' };
 
 export function circle(x, y, r, fill) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
@@ -350,16 +348,11 @@ export function drawUnit(u) {
     ctx.save(); if (u.hid) ctx.globalAlpha *= u.team ? 0.3 : 0.45; drawEgypt(u, sx, sy - (u.airZ || 0) * cam.zoom); ctx.restore();
     return drawWeighed(u, sx, sy);
   }
-  const far = cam.zoom < FAR_ZOOM;
-  if (!far) {   // o desenho completo mora em units-art.js; de longe a sombra do chão (shadows.js) já basta
-    ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)'); drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();
-    if (weighed(u)) { drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy); return drawWeighed(u, sx, sy); }
-    if (UNITS[u.type].outlaw) return drawBandit({ ...u, type: UNITS[u.type].outlaw }, sx, sy, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team]);   // bandido recrutado
-    return drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy);
-  }
-  if (u.face < 0) ctx.scale(-1, 1);   // vira para a esquerda
-  drawUnitFar(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team]);
-  ctx.restore();
+  // o desenho completo mora em units-art.js e vale em qualquer zoom
+  ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)'); drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();
+  if (weighed(u)) { drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy); return drawWeighed(u, sx, sy); }
+  if (UNITS[u.type].outlaw) return drawBandit({ ...u, type: UNITS[u.type].outlaw }, sx, sy, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team]);   // bandido recrutado
+  return drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy);
 }
 
 // Debug expansão: sinais das habilidades no chão (Pesagem = anel turquesa; Fúria = anel laranja, mais forte com menos vida)
@@ -412,69 +405,6 @@ function drawWardMark(u) {
   ctx.restore();
 }
 
-// De longe (zoom < FAR_ZOOM, só nos mapas médio e grande) a unidade tem
-// 4 a 6 px na tela: vira um boneco de poucos retângulos, sem passo nem
-// era. Ainda se lê o tipo pela silhueta (lança, arco, cavalo, cerco), o
-// time pela cor e a carga do aldeão. Custa uma fração do desenho completo.
-const FAR_ARM = { soldier: [3.5, -31, 1.8, 26, '#8a6a45'], swordsman: [3.5, -26, 1.8, 18, '#c9ced4'], templar: [3.5, -26, 1.8, 18, '#c9ced4'], warden: [3.5, -23, 3, 13, '#a97c4c'], crossbow: [3.5, -21, 2, 13, '#5a3a1a'], archer: [3.5, -21, 2, 13, '#7a4a22'], skirmisher: [-5, -28, 1.6, 20, '#c89c62'], arquebus: [1, -16, 11, 2.2, '#4a4a4a'], healer: [-2.5, -20, 5, 8, '#f2efe6'], ambusher: [3.5, -21, 2, 13, '#7a4a22'], cleaver: [3.5, -29, 4.5, 17, '#8a6a45'], 
-  axeman: [3.5, -25, 3, 13, '#c6ccd3'], slinger: [3.5, -24, 1.8, 12, '#8a6a45'], paveser: [3.5, -21, 5, 17, '#e9e1cc'], greatsword: [3.5, -33, 2.2, 28, '#c9ced4'], blackknight: [3.5, -29, 3, 14, '#3b3f4a'],
-  ex_raider: [3.5, -27, 3, 16, '#8a6a45'], ex_sneak: [3.5, -18, 2, 8, '#c9ced4'], ex_woodsman: [3.5, -21, 2, 13, '#7a4a22'], ex_brute: [3.5, -29, 4, 18, '#7a5a32'], ex_deserter: [3.5, -31, 1.8, 26, '#8a6a45'], ex_masked: [3.5, -21, 2, 13, '#5a3a1a'] };
-function drawUnitFar(u, color) {
-  if (u.type === 'oxcart') {   // carro atrás, búfalo na frente
-    ctx.fillStyle = '#9b6d42'; ctx.fillRect(-32, -21, 26, 12); ctx.fillStyle = '#4b3524'; ctx.fillRect(-26, -13, 13, 13); ctx.fillStyle = color; ctx.fillRect(-26, -22, 14, 8);
-    ctx.fillStyle = '#80573a'; ctx.fillRect(-4, -20, 15, 12); ctx.fillStyle = '#432a1a'; ctx.fillRect(7, -28, 16, 20); ctx.fillRect(-2, -9, 4, 9); ctx.fillRect(14, -9, 4, 9);
-    return;
-  }
-  if (u.type === 'tamecamel' || u.type === 'warcamel' || u.type === 'tamebuffalo') {   // corpo do bicho com a manta do time
-    const ox = u.type === 'tamebuffalo'; ctx.fillStyle = ox ? '#80573a' : '#c49a62';
-    ctx.fillRect(-12, ox ? -20 : -22, 23, 11); ctx.fillRect(-10, -12, 4, 12); ctx.fillRect(5, -12, 4, 12);
-    if (ox) { ctx.fillStyle = '#432a1a'; ctx.fillRect(1, -28, 14, 20); } else { ctx.fillRect(-8, -29, 5, 8); ctx.fillRect(4, -30, 5, 9); ctx.fillRect(13, -34, 4, 18); ctx.fillRect(14, -36, 9, 5); }
-    ctx.fillStyle = color; ctx.fillRect(ox ? -9 : -4, -22, 8, 11);
-    if (u.type === 'warcamel') { ctx.fillRect(-4, -38, 8, 14); ctx.fillStyle = SKIN; ctx.fillRect(-2.5, -43, 5, 5); ctx.fillStyle = '#8a6a45'; ctx.fillRect(-6, -56, 1.8, 32); }
-    return;
-  }
-  const fera = /^(tame|war)(bear|lion|tiger|panther)$/.exec(u.type);
-  if (fera) {   // fera domada ou de guerra: corpo na cor do bicho, manta do time
-    ctx.fillStyle = { bear: '#77492a', lion: '#cf9f58', tiger: '#d9812f', panther: '#2f3038' }[fera[2]];
-    ctx.fillRect(-11, -16, 21, 9); ctx.fillRect(9, -18, 7, 7); ctx.fillRect(-9, -7, 3.5, 7); ctx.fillRect(5, -7, 3.5, 7);
-    ctx.fillStyle = color; ctx.fillRect(-7, -17, fera[1] === 'war' ? 13 : 7, 7); return;
-  }
-  if (u.type === 'tamesheep' || u.type === 'tamegoat') {
-    ctx.fillStyle = u.type === 'tamesheep' ? '#efe6d0' : '#9c8468'; ctx.fillRect(-8, -13, 15, 9); ctx.fillStyle = '#4e4037'; ctx.fillRect(6, -14, 5, 6); ctx.fillRect(-6, -4, 2.5, 4); ctx.fillRect(3, -4, 2.5, 4);
-    ctx.fillStyle = color; ctx.fillRect(-4, -15, 7, 6);
-    return;
-  }
-  if (UNITS[u.type].big) {   // corpo cinza, tromba e manta do time; o de guerra leva a torre
-    ctx.fillStyle = '#8b8680'; ctx.fillRect(-19, -35, 34, 20); ctx.fillRect(-17, -16, 8, 16); ctx.fillRect(5, -16, 8, 16); ctx.fillRect(12, -40, 14, 18); ctx.fillRect(22, -24, 5, 18);
-    ctx.fillStyle = color; ctx.fillRect(-13, -38, 22, 15);
-    if (u.type === 'warelephant') { ctx.fillStyle = '#9b6d42'; ctx.fillRect(-13, -51, 20, 13); ctx.fillStyle = color; ctx.fillRect(-7, -62, 8, 11); ctx.fillRect(-28, -68, 14, 10); }
-    return;
-  }
-  if (u.type === 'scout' || UNITS[u.type].mounted) {   // Explorador: cavalo claro, como no desenho completo
-    ctx.fillStyle = COAT[u.type]; ctx.fillRect(-9, -13, 18, 7); ctx.fillRect(-8, -6, 3, 6); ctx.fillRect(5, -6, 3, 6); ctx.fillRect(7, -17, 4, 6);   // cavalo
-    ctx.fillStyle = color; ctx.fillRect(-3.5, -22, 7, 10);
-    ctx.fillStyle = SKIN; ctx.fillRect(-2.5, -27, 5, 5);
-    if (u.type === 'horsearcher') { ctx.fillStyle = '#7a4a22'; ctx.fillRect(4, -26, 2, 12); }   // arco
-    if (u.type === 'lancer' || u.type === 'royalknight') { ctx.fillStyle = '#8a6a45'; ctx.fillRect(2.5, -40, 1.8, 30); }    // lança
-    if (u.type === 'royalknight') { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-2.5, -29, 5, 2); ctx.fillRect(-9, -8, 18, 1.5); }   // pluma e manta douradas
-    return;
-  }
-  if (u.type === 'catapult' || u.type === 'bombard' || u.type === 'ram') {
-    ctx.fillStyle = '#7a5a32'; ctx.fillRect(-11, -11, 22, 8);
-    ctx.fillStyle = '#3b2c20'; ctx.fillRect(-10, -4, 20, 4);
-    ctx.fillStyle = color; ctx.fillRect(-3, -17, 7, 6);
-    return;
-  }
-  ctx.fillStyle = '#3b2c20'; ctx.fillRect(-3.5, -8, 7, 8);    // pernas
-  ctx.fillStyle = color; ctx.fillRect(-4.5, -17, 9, 10);      // túnica
-  ctx.fillStyle = SKIN; ctx.fillRect(-3, -23, 6, 6);          // cabeça
-  if (u.type === 'priest') { ctx.fillStyle = '#5b2f78'; ctx.fillRect(-6, -12, 12, 12); ctx.fillStyle = '#f4eedd'; ctx.fillRect(-3.5, -33, 7, 10); ctx.fillStyle = '#e9b93a'; ctx.fillRect(6, -34, 2, 34); }   // manto, mitra e báculo
-  if (u.type === 'champion') { ctx.fillStyle = '#e9b93a'; ctx.fillRect(-3, -24.5, 6, 1.6); ctx.fillStyle = '#c4cad1'; ctx.fillRect(4, -20, 3, 12); }   // pluma dourada e escudo
-  const a = FAR_ARM[u.type];
-  if (a) { ctx.fillStyle = a[4]; ctx.fillRect(a[0], a[1], a[2], a[3]); }
-  if (u.carry && u.carryType) { ctx.fillStyle = CARRY_COLORS[u.carryType]; ctx.fillRect(-8.5, -18, 4.5, 8); }
-}
-
 // Ferramenta do aldeão conforme o trabalho
 export function toolOf(u) {
   if (u.state === 'build') return 'hammer';
@@ -520,5 +450,4 @@ function wheel(x, y, r) {
 }
 
 // Pelagem no boneco de longe: a mesma ideia do desenho completo (HORSE_C em units-art.js)
-const COAT = { scout: '#c89c5e', cavalry: '#8a5a32', horsearcher: '#a8743f', lancer: '#4f3322', royalknight: '#e4ded2', roper: '#b9a37e', blackknight: '#35302f' };
 export const chargeUp = u => { const c = UNITS[u.type].charge; return !!c && (u.chargeRun || 0) >= c.run && G.time - (u.lastStrike ?? -99) >= c.rest; };
