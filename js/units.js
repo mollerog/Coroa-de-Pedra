@@ -3,6 +3,7 @@
 // Cada unidade tem um "state" e esta parte decide o que ela faz a cada
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
+import { civName } from './civ.js';
 import { updatePowers } from './poderes.js';
 import { updateRaze, updateAmbush } from './aldeias.js';
 import { STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
@@ -528,7 +529,7 @@ function updateBuild(u, dt) {
   b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.9 * rate * dt * turbo(b.team, 'build'));
   if (b.progress >= 1) {
     const upgraded = b.upgradeFrom; delete b.upgradeFrom; delete b.priority;
-    if (b.team === 0) { toast((upgraded ? 'Reforçada: ' : 'Construção concluída: ') + DEF[b.type].name); sfx('done'); }
+    if (b.team === 0) { toast((upgraded ? 'Reforçada: ' : 'Construção concluída: ') + (civName(b.type) || DEF[b.type].name)); sfx('done'); }
     finishBuilding(b);
   }
 }

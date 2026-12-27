@@ -647,9 +647,11 @@ export function drawEgypt(u, sx, sy) {
   if (u.hitFlash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; put(); c.restore(); }
 }
 
+// a tropa parada, olhando para a direita (a base dos ícones)
+export const egyptStill = (type, scale) => frame(type, 0, 1, { mode: 'i', m: 'i', k: 0, rise: null }, scale).cv;
 // imagem de cada tropa para o painel
 export function egyptIcon(type) {
-  const f = frame(type, 0, 1, { mode: 'i', m: 'i', k: 0, rise: null }, 2);
+  const f = { cv: egyptStill(type, 2) };
   const out = document.createElement('canvas'), c = out.getContext('2d');
   out.width = out.height = 128;
   const s = Math.min(128 / f.cv.width, 128 / f.cv.height);

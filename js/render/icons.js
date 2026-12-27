@@ -12,6 +12,8 @@ import { G, cam, view, shipTier, troopTier } from '../state.js';
 import { ctx, setContext } from './draw.js';
 import { drawUnit, drawResource } from './sprites.js';
 import { drawBuilding } from './buildings.js';
+import { egyptStill } from './egypt-art.js';
+import { civIcon } from '../civ.js';
 import { BASE_ICONS } from './icons-base.js';
 import { ART_ICONS } from './icons-art.js';
 
@@ -23,6 +25,8 @@ const READ = { willReadFrequently: true };   // são lidos de volta (caixa, cont
 // <img> pronto para colocar no HTML
 // 'keep' vira o desenho da Base na sua era atual (keep1..keep5)
 export const icon = (name, cls = 'ic') => {
+  const eg = civIcon(name);   // seu lado é Egito e a tropa egípcia deste papel já tem arte
+  if (eg) { name = 'civ_' + eg; if (!ICONS[name]) ICONS[name] = egyptTile(eg); }
   if (name === 'keep' && G && G.age) name = 'keep' + G.age[0];
   if (name === 'galley' && G) name = ['galley', 'wargalley', 'galleass'][shipTier(0)];   // o nível atual da sua Galé
   if (TROOPS[name] && G && troopTier(0, name)) name += '_' + troopTier(0, name);   // tropa que evoluiu: o desenho do nível atual
@@ -101,6 +105,8 @@ const buildingIcon = (type, era) => {
     walkable: !!d.walkable, amount: d.food || 0, hp: 1, maxHp: 1, queue: [], pen: d.pen && [d.pen.takes[0], d.pen.takes[0]],
   }), 1.6);
 };
+// tropa egípcia no botão: recortada e enquadrada como as medievais (a Arena usa a figura inteira)
+const egyptTile = type => fromSprite(() => ctx.drawImage(egyptStill(type, 4), 0, 0), 1, type === 'eg_chariot' ? 0 : 0.7, type === 'eg_lancer' ? 0.17 : 0);
 const resourceIcon = (type, id = 1) => fromSprite(() => drawResource({ id, type, x: 0, y: 0, size: 1, amount: RESOURCES[type].amount, species: 'oak' }), 4);
 
 // ---------- ícones de ação (desenhados à mão, em 128×128) ----------

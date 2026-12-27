@@ -44,3 +44,24 @@ test('fora do Debug os dois lados são medievais, e a marca não muda a partida'
   await jogo.evaluate(() => localStorage.removeItem('cp_civ'));
   expect(await rodar()).toBe(comEgito);
 });
+
+test('lado Egito mostra nomes e ícones egípcios; o outro lado e o que não existe no Egito continuam medievais', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  const r = await jogo.evaluate(async () => {
+    const { nameOf } = await import('/js/buildings.js'), { icon, ICONS } = await import('/js/render/icons.js');
+    const G = window.game.G, base = t => G.buildings.find(b => b.team === t && (b.type === 'keep' || b.type === 'camp'));
+    return {
+      base: [nameOf(base(0)), nameOf(base(1))],
+      inimigoEgito: (() => { G.civ = ['medieval', 'egypt']; const n = [nameOf(base(1)), nameOf(base(0))]; G.civ = ['egypt', 'medieval']; return n; })(),
+      tropas: ['soldier', 'archer', 'crossbow'].map(type => nameOf({ type, team: 0 })),
+      aldea: nameOf({ type: 'villager', team: 0, fem: true }),
+      icone: [icon('soldier').includes(ICONS.civ_eg_lancer), icon('crossbow').includes(ICONS.crossbow)],
+    };
+  });
+  expect(r).toEqual({ base: ['Casa do governador', 'Acampamento'], inimigoEgito: ['Casa do governador', 'Acampamento'], tropas: ['Lanceiro do Nilo', 'Arqueiro medjai', 'Besteiro'], aldea: 'Camponesa', icone: [true, true] });
+  await jogo.evaluate(() => { const G = window.game.G; G.selection = [G.buildings.find(b => b.team === 0 && b.type === 'keep')]; });
+  await jogo.evaluate(async () => { const ui = await import('/js/ui.js'); ui.refreshActions(); ui.updateUI(); });
+  await expect(jogo.locator('#selection')).toContainText('Casa do governador');
+  await expect(jogo.locator('#actions')).toContainText('Camponês');
+});

@@ -2,6 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
+import { civName, civShort, civPlural } from './civ.js';
 import { bench, startSequence } from './estresse.js';
 import { meter, showMeter } from './medidor.js';
 import { probeReport, keepReport, lastReport } from './diario.js';
@@ -221,7 +222,7 @@ function groupIconType(g) {
 
 // Posicionando construção. No celular: toca no mapa -> confirma.
 function placingActions() {
-  const name = BUILDINGS[G.placing].name, cost = costHtml(BUILDINGS[G.placing].cost);
+  const name = bName(G.placing), cost = costHtml(BUILDINGS[G.placing].cost);
   const cancel = { id: 'cancel', icon: 'cancel', label: 'Cancelar', sub: name };
   if (isLine(G.placing)) return lineActions(name, cancel, cost);
   // O custo continua à vista enquanto se escolhe o lugar
@@ -414,7 +415,7 @@ function mainActions() {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '') || reqText(0, t);
       const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : reqText(0, t) ? `${icon('lock', 'ic-r')}${reqText(0, t).replace(/^Precisa (do|da|de) /, '')}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
       // botão estreito: nome curto (o nome inteiro e a descrição ficam na dica)
-      list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].short || BUILDINGS[t].name, title: BUILD_TIPS[t] ? `${BUILDINGS[t].name}: ${BUILD_TIPS[t]}` : BUILDINGS[t].name, sub, cost: BUILDINGS[t].cost, locked });
+      list.push({ id: 'build:' + t, icon: t, tile: true, label: bShort(t), title: BUILD_TIPS[t] ? `${bName(t)}: ${BUILD_TIPS[t]}` : bName(t), sub, cost: BUILDINGS[t].cost, locked });
     });
   }
   const bands = selectedBands(units);
@@ -480,8 +481,11 @@ function techChips(b) {
 const trainPaused = b => !!b.advancing || (!!b.cityResearch && !!BUILDINGS[b.type].base);   // só a Base para de treinar durante a pesquisa
 
 // Nome atual da sua tropa (o nível da evolução muda o nome) e o plural
-const nowName = (t, short) => { const s = troopStats(0, t) || DEF[t]; return (short && s.short) || s.name; };
-const nowPlural = t => troopStats(0, t)?.plural || PLURAL[t] || DEF[t].name;
+const nowName = (t, short) => { const c = short ? civShort(t) : civName(t); if (c) return c; const s = troopStats(0, t) || DEF[t]; return (short && s.short) || s.name; };
+const nowPlural = t => civPlural(t) || troopStats(0, t)?.plural || PLURAL[t] || DEF[t].name;
+// Nome de construção ou tropa do seu lado, na civilização dele (curto = botão estreito)
+const bName = t => civName(t) || BUILDINGS[t].name;
+const bShort = t => civShort(t) || BUILDINGS[t].short || BUILDINGS[t].name;
 
 // Prédio pronto (menos muralha): pesquisas, cidade, mercado ou treino + fila
 function readyActions(b, fix) {
@@ -494,7 +498,7 @@ function readyActions(b, fix) {
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
   const list = BUILDINGS[b.type].train.filter(t => (!UNITS[t].age || ageOf(0) >= UNITS[t].age - 1) && (!UNITS[t].mount || mountOn(UNITS[t].mount))).map(t => {
     const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t), mount = UNITS[t].mount, noMount = mount && !locked && penFree(b, mount) < 1;
-    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || UNITS[t].mount ? 'rtile' : '', label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? ((UNITS[t].burns || shipStats(0, t).name === UNITS[t].name) && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + UNITS[t].strong : UNITS[t].strong,
+    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || UNITS[t].mount ? 'rtile' : '', label: elite && !locked ? `${civShort(t) || UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? ((UNITS[t].burns || shipStats(0, t).name === UNITS[t].name) && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + UNITS[t].strong : UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
@@ -657,7 +661,7 @@ function onActionClick(e) {
     case 'leaveram': G.selection.filter(u => u.kind === 'u' && u.team === 0 && isRam(u)).forEach(leaveRam); break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
-      if (overMax(0, arg)) { toast(`Limite de ${BUILDINGS[arg].max} ${BUILDINGS[arg].name} por jogador`); return; }
+      if (overMax(0, arg)) { toast(`Limite de ${BUILDINGS[arg].max} ${bName(arg)} por jogador`); return; }
       if (!canAfford(BUILDINGS[arg].cost)) { toast('Recursos insuficientes'); return; }
       G.placing = arg; G.placeAt = false; G.placedOne = false; G.lineStart = null;
       if (isLine(arg)) { toast(isTouch() ? 'Toque onde a muralha começa' : 'Clique onde a muralha começa e depois onde termina · Esc para parar'); break; }
@@ -685,7 +689,7 @@ function onActionClick(e) {
       const b = G.selection[0];
       if (!b || b.progress >= 1) break;
       const on = !b.priority, n = setPriority(b, on);
-      toast(on ? `Obra prioritária: ${BUILDINGS[b.type].name}${n ? ` (${n > 1 ? n + ' aldeões' : '1 aldeão'} a caminho)` : ''}` : 'Prioridade retirada');
+      toast(on ? `Obra prioritária: ${bName(b.type)}${n ? ` (${n > 1 ? n + ' aldeões' : '1 aldeão'} a caminho)` : ''}` : 'Prioridade retirada');
       break;
     }
     case 'repair': {
@@ -919,7 +923,7 @@ function stateText(u) {
   if (u.state === 'build' && u.target && u.target.progress >= 1) return 'Consertando' + fila;
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) <= u.target.size / 2 + 1.2) return 'Construindo' + fila;
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) > u.target.size / 2 + 1.2) return 'Indo construir';
-  if (u.state === 'enter' && u.target && !u.path && u.target.progress < 1) return `Esperando a obra: ${BUILDINGS[u.target.type].name}`;
+  if (u.state === 'enter' && u.target && !u.path && u.target.progress < 1) return `Esperando a obra: ${civName(u.target.type, u.team) || BUILDINGS[u.target.type].name}`;
   if (u.state === 'enter' && u.target && !u.path && penCount(u.target) >= penCap(u.target)) return `Esperando vaga ${inThe(u.target.type)}`;
   if (u.state === 'enter' && u.target) return `Indo ${toThe(u.target.type)}`;
   if (u.state === 'tame' && isBeast(u.target) && !u.target.down) return 'Esperando a tropa enfraquecer a fera';
@@ -1047,7 +1051,7 @@ export function demolish(b) {
   if (!b || b.kind !== 'b' || b.team !== 0) return;
   if (b.upgradeFrom && b.progress < 1) {   // reforço em andamento: volta a ser de madeira
     cancelUpgrade(b);
-    toast(`Reforço cancelado: ${BUILDINGS[b.type].name} de volta`);
+    toast(`Reforço cancelado: ${bName(b.type)} de volta`);
     refreshActions(); updateUI();
     return;
   }
@@ -1065,7 +1069,7 @@ export function demolish(b) {
     const back = refundOf(b);
     for (const [k, v] of Object.entries(back)) res[k] += v;
     kill(b);
-    toast(`${BUILDINGS[b.type].name} derrubada` + (Object.keys(back).length ? ': +' + Object.entries(back).map(([k, v]) => `${v} ${RESOURCE_NAMES[k]}`).join(', +') : ''));
+    toast(`${bName(b.type)} derrubada` + (Object.keys(back).length ? ': +' + Object.entries(back).map(([k, v]) => `${v} ${RESOURCE_NAMES[k]}`).join(', +') : ''));
     refreshActions(); updateUI();
     return;
   }
@@ -1073,7 +1077,7 @@ export function demolish(b) {
   for (const [k, v] of Object.entries(BUILDINGS[b.type].cost)) res[k] += Math.floor(v * back);
   kill(b);
   restoreUnder(b);   // portão: a peça de muralha de baixo volta
-  toast(`${BUILDINGS[b.type].name} cancelada: devolvidos ${Math.round(back * 100)}% do custo`);
+  toast(`${bName(b.type)} cancelada: devolvidos ${Math.round(back * 100)}% do custo`);
   refreshActions(); updateUI();
 }
 
@@ -1917,7 +1921,7 @@ export const civText = () => G.civ.map((c, t) => `${TEAM_NAME[t]} ${CIVS[c]}`).j
 const civLineHtml = () => G.civ?.includes('egypt') ? `<p class="dim">Civilizações: ${civText()}</p>` : '';
 const civHtml = () => '<div class="opts">Civilização de cada lado</div>' + TEAM_NAME.map((n, t) => `<div class="opts"><span>${n}${t ? '' : ' (você)'}:</span>${Object.entries(CIVS).map(([k, name]) =>
   `<button class="${prefs.civ[t] === k ? 'main' : ''}" data-civ="${t}:${k}">${name}</button>`).join('')}</div>`).join('')
-  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não na vitrine). Por enquanto o Egito joga igual ao Medieval.</small></p>';
+  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não na vitrine). O Egito joga igual ao Medieval: por enquanto muda só nomes e alguns ícones.</small></p>';
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
 const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt || d.bench); };
 const levelCard = (id, d, i) => {

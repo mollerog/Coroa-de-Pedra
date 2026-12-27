@@ -1,6 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
+import { civName } from './civ.js';
 import { nearVillage } from './aldeias.js';
 import { VILLAGE } from './config.js';
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS } from './config.js';
@@ -116,7 +117,7 @@ export const nextAge = team => AGES[ageOf(team)] || null;   // AGES[1] = Era II
 // Dados da Base (nome, vida, flechas) na era atual do time
 export const baseInfo = team => AGES[ageOf(team) - 1].base;
 // Nome para mostrar: a Base usa o nome da era (Acampamento, Vila...)
-export const nameOf = e => DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type].ship ? shipStats(e.team, e.type).name : troopStats(e.team, e.type)?.name || DEF[e.type].name;
+export const nameOf = e => civName(e.type, e.team, e.fem) || (DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type].ship ? shipStats(e.team, e.type).name : troopStats(e.team, e.type)?.name || DEF[e.type].name);
 
 export function startAge(b) {
   const next = nextAge(b.team);
@@ -331,7 +332,7 @@ export const eliteCount = (team, type) => everyone().filter(u => u.team === team
 export const eliteCap = team => ELITE.cap + monBonus(team, 'eliteCap');   // Monumento da Guerra
 export const unitCap = (team, type) => UNITS[type].cap ?? (UNITS[type].elite ? eliteCap(team) : 0);   // 0 = sem limite (Sacerdote tem `cap` próprio)
 export const eliteFull = (team, type) => !!unitCap(team, type) && eliteCount(team, type) >= unitCap(team, type);
-export const eliteText = type => `Limite de ${unitCap(0, type)} ${UNITS[type].name} vivos (conta a fila)`;
+export const eliteText = type => `Limite de ${unitCap(0, type)} ${civName(type) || UNITS[type].name} vivos (conta a fila)`;
 
 export const mountText = type => `Guarde aqui 1 ${UNITS[UNITS[type].mount].name.toLowerCase()} para treinar (1 por treino)`;
 // Botão de treinar do jogador (com avisos)
@@ -359,7 +360,7 @@ export function placeProblem(type, x, y, team = 0, skipReq = false) {
     if (!inBounds(x, y)) return 'fora do mapa';
     const o = G.objectAt[tileIndex(x, y)], need = DEF[type].onWall;
     if (!o || o.kind !== 'b' || o.team !== 0 || o.type !== need || o.progress < 1 || o.upgradeFrom)
-      return `o portão vai em cima de uma ${DEF[need].name.toLowerCase()} pronta`;
+      return `o portão vai em cima de uma ${(civName(need) || DEF[need].name).toLowerCase()} pronta`;
     return '';
   }
   // Todo o resto: lote dentro do mapa, já explorado e longe da Base inimiga

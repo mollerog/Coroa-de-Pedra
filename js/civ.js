@@ -1,0 +1,52 @@
+// =====================================================================
+// NOME E ÍCONE POR CIVILIZAÇÃO (docs/jogo/16, parte 2)
+// Por dentro os tipos continuam os do medieval (soldier, barracks...);
+// aqui só muda como o lado Egito chama e mostra cada um. O que não está
+// na tabela fica com o nome medieval.
+// =====================================================================
+import { G } from './state.js';
+
+// tipo: [nome, plural, nome curto]; icon = ícone da tropa egípcia pronta (arte da Arena)
+const EGYPT = {
+  villager:    { name: 'Camponês', plural: 'Camponeses', fem: 'Camponesa' },
+  scout:       { name: 'Batedor', plural: 'Batedores' },
+  warden:      { name: 'Duas adagas', plural: 'Duas adagas', short: 'Adagas', icon: 'eg_blades' },
+  soldier:     { name: 'Lanceiro do Nilo', plural: 'Lanceiros do Nilo', short: 'Lanceiro', icon: 'eg_lancer' },
+  swordsman:   { name: 'Guarda de khopesh', plural: 'Guardas de khopesh', short: 'Khopesh', icon: 'eg_guard' },
+  archer:      { name: 'Arqueiro medjai', plural: 'Arqueiros medjai', short: 'Medjai', icon: 'eg_medjai' },
+  skirmisher:  { name: 'Arpoador', plural: 'Arpoadores', icon: 'eg_harpoon' },
+  cavalry:     { name: 'Biga de lanceiro', plural: 'Bigas de lanceiro', short: 'Biga lança' },
+  horsearcher: { name: 'Biga batedora', plural: 'Bigas batedoras', short: 'Biga arco', icon: 'eg_chariot' },
+  healer:      { name: 'Sacerdote sem', plural: 'Sacerdotes sem', short: 'Sem', icon: 'eg_sem' },
+  templar:     { name: 'Escudeiro de Sobek', plural: 'Escudeiros de Sobek', short: 'Escudeiro', icon: 'eg_shield' },
+  priest:      { name: 'Sumo sacerdote', plural: 'Sumos sacerdotes', short: 'Sumo sac.' },
+  champion:    { name: 'Guarda sherden', plural: 'Guardas sherden', short: 'Sherden', icon: 'eg_sherden' },
+  royalknight: { name: 'Machadeiro de Seth', plural: 'Machadeiros de Seth', short: 'Machado', icon: 'eg_axe' },
+  ram:         { name: 'Abrigo de sapadores', plural: 'Abrigos de sapadores', short: 'Sapadores' },
+  catapult:    { name: 'Torre de assalto', plural: 'Torres de assalto', short: 'Torre móvel' },
+
+  keep:       { name: 'Casa do governador', short: 'Governador' },
+  camp:       { name: 'Casa do governador', short: 'Governador' },   // a Base do Vermelho tem tipo próprio
+  house:      { name: 'Casa de tijolo cru', short: 'Casa' },
+  store:      { name: 'Armazém' },
+  farm:       { name: 'Campo irrigado', short: 'Campo irrig.' },
+  mill:       { name: 'Celeiro' },
+  stable:     { name: 'Estábulo de bigas', short: 'Bigas' },
+  blacksmith: { name: 'Forja de bronze', short: 'Forja' },
+  watch:      { name: 'Vigia' },
+  palisade:   { name: 'Cerca de junco', short: 'Cerca' },
+  wall:       { name: 'Muralha', short: 'Muralha' },
+  chapel:     { name: 'Santuário' },
+  citadel:    { name: 'Fortaleza de fronteira', short: 'Fortaleza' },
+  temple:     { name: 'Templo em terraços', short: 'Templo' },
+  library:    { name: 'Casa da Vida' },
+  masonry:    { name: 'Pedreiros' },
+  fold:       { name: 'Curral' },
+};
+
+const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
+// Devolvem null quando vale o nome (ou o ícone) medieval
+export const civName = (type, team = 0, fem = false) => { const e = of(type, team); return e ? (fem && e.fem) || e.name : null; };
+export const civShort = (type, team = 0) => { const e = of(type, team); return e ? e.short || e.name : null; };
+export const civPlural = (type, team = 0) => of(type, team)?.plural || null;
+export const civIcon = (type, team = 0) => of(type, team)?.icon || null;

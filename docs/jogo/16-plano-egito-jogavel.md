@@ -1,6 +1,6 @@
 # Egito jogável: plano em partes pequenas
 
-Recomendo que o primeiro Egito jogável tenha as **mesmas regras e números do medieval**, com visual próprio e sem o que não faz sentido. Você decidiu (27/12): a 1ª versão usa os números do medieval, e depois o Egito tem de ficar diferente. Regra sua: cada civilização só tem unidades da própria cultura, e a de fantasia pode ter qualquer fantasia ligada a ela (mitologia, lenda, ficção). Ideia sua: modo Histórico (sem nada de fantasia) e modo Fantasia; a 1ª versão já é o histórico. A fantasia é uma expansão da civilização completa, ligada por cima dela; não existe sozinha. Situação em 27/12/2026, versão v0.177.0. Depois disso, só a parte 1 foi programada.
+Recomendo que o primeiro Egito jogável tenha as **mesmas regras e números do medieval**, com visual próprio e sem o que não faz sentido. Você decidiu (27/12): a 1ª versão usa os números do medieval, e depois o Egito tem de ficar diferente. Regra sua: cada civilização só tem unidades da própria cultura, e a de fantasia pode ter qualquer fantasia ligada a ela (mitologia, lenda, ficção). Ideia sua: modo Histórico (sem nada de fantasia) e modo Fantasia; a 1ª versão já é o histórico. A fantasia é uma expansão da civilização completa, ligada por cima dela; não existe sozinha. Situação em 27/12/2026, versão v0.177.0. Depois disso, as partes 1 e 2 foram programadas.
 
 ## Quatro decisões suas
 
@@ -132,7 +132,7 @@ Cada parte termina em algo que você testa ou aprova. Desenho novo sempre passa 
 ### A. Base no código (desenho medieval provisório)
 
 1. **Feita (v0.179.0).** Cada lado guarda a civilização; escolha no menu Debug. Você vê: partida igual à de hoje, marcada como Egito.
-2. Nomes e ícones por civilização.
+2. **Feita (v0.180.0).** Nomes e ícones por civilização. Falta: textos de ajuda e pesquisas, e decidir qual monumento é Obelisco, Colosso e Pirâmide.
 3. Desligar o que o Egito não tem.
 4. Ligar as tropas prontas nos papéis. Antes, medir o desempenho: a arte egípcia ainda usa imagens soltas, o mesmo tipo de problema que travava o seu celular. **Primeiro teste de verdade.**
 

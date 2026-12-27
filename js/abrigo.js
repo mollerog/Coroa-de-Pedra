@@ -5,6 +5,7 @@
 // G.units, em `b.shelter`), não leva dano, não se cura e conta na população
 // (`everyone()` em state.js). Números em SHELTER (config.js).
 // =====================================================================
+import { civName } from './civ.js';
 import { DEF, SHELTER, AGES, OUTPOST } from './config.js';
 import { G, tileIndex, inBounds, cityOn } from './state.js';
 import { distanceTo, sameLand } from './pathfinding.js';
@@ -190,7 +191,7 @@ export function shelterOrder(units, b) {
   const ok = units.filter(canShelter);
   if (!ok.length) { toast(units.some(u => u.relic) ? 'Quem leva a relíquia não se abriga' : 'Montados, animais e máquinas não entram'); return 0; }
   const n = hide(ok, b), left = units.length - n;
-  if (!n) toast(`${DEF[b.type].name}: sem vaga (${shelterCap(b)} lugares)`);
+  if (!n) toast(`${civName(b.type) || DEF[b.type].name}: sem vaga (${shelterCap(b)} lugares)`);
   else if (left) toast(`${n} ${n > 1 ? 'vão entrar' : 'vai entrar'}; ${left} ${left > 1 ? 'ficam' : 'fica'} de fora (${ok.length < units.length ? 'montados e máquinas não entram' : 'sem vaga'})`);
   return n;
 }
