@@ -112,13 +112,6 @@ html, body {
 #vmgr > button.warn b { color: var(--gold); }
 #vmgr > button.sep { border-top: 1px solid var(--line); border-radius: 0; margin-top: 6px; padding-top: 8px; }
 #vmgr p { margin: 6px 4px 0; }
-/* Castelo parado: bolinha vermelha com "!" no canto (cara de notificação, não de seleção) */
-#btnHome { position: relative; overflow: visible; }
-#btnHome.warn::after {
-  content: '!'; position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--accent); color: #fff; font: 800 13px/20px sans-serif; text-align: center;
-  border: 2px solid #0b130d; animation: pulse 1.4s infinite;
-}
 @keyframes pulse { 50% { filter: brightness(1.35); } }
 @media (prefers-reduced-motion: reduce) { #quick button { animation: none !important; } }
 

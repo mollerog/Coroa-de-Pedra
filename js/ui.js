@@ -1150,7 +1150,6 @@ export function updateUI() {
   if (vmgrOpen()) renderVillagerPanel();
   const keep = G.buildings.find(b => b.type === 'keep');
   const keepIdle = keep && !keep.queue.length && !keep.advancing && !keep.cityResearch && used < cap && G.time > 10;
-  $('btnHome').classList.toggle('warn', !!keepIdle);
   // População cheia e nenhuma casa sendo feita: atalho para construir casa
   const houseOnTheWay = G.buildings.some(b => b.team === 0 && b.type === 'house' && b.progress < 1);
   $('btnPop').hidden = !(used >= cap && cap < MAX_POP && !houseOnTheWay);
