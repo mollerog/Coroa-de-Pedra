@@ -208,7 +208,7 @@ mínimo 1
 
 ## Andar em grupo
 
-- **Solto (padrão):** cada unidade vai pelo caminho mais curto, no próprio passo, e para numa casa própria em volta do clique (quem estava na frente fica na frente). Cavalo, elefante e máquina de cerco ocupam mais chão que a tropa a pé. **Ordem de marcha:** cavalaria na frente, depois infantaria, atiradores a pé, Monge e Sacerdote, e o cerco por último. As casas de chegada seguem essa ordem; no caminho, quem é de trás e passou dos da frente alivia o passo (55%) até eles tomarem a dianteira, então a ordem vai se formando durante a marcha. Aldeão, Elefante de guerra, carro e animal manso não entram na ordem.
+- **Solto (padrão):** cada unidade vai pelo caminho mais curto, no próprio passo, e para numa casa própria em volta do clique (quem estava na frente fica na frente). Cavalo, elefante e máquina de cerco ocupam mais chão que a tropa a pé. **Ordem de marcha:** cavalaria corpo a corpo na frente, depois infantaria, atiradores montados (Arqueiro a cavalo, Laçador), atiradores a pé, Monge e Sacerdote, e o cerco por último. As casas de chegada seguem essa ordem; no caminho, quem é de trás e passou dos da frente alivia o passo (55%) até eles tomarem a dianteira, então a ordem vai se formando durante a marcha. Aldeão, Elefante de guerra, carro e animal manso não entram na ordem.
 
 ## Formações (2 ou mais militares, escolhidas no botão Formação)
 

@@ -352,7 +352,7 @@ function straighten(x, y, path, team) {
 // Cada um vai pelo caminho mais curto, no próprio passo. Um cálculo só
 // serve o grupo (fieldTo); no fim, cada um tem uma casa própria em volta
 // do clique. Ordem de marcha (Gabriel, 27/12): cavalaria na frente, depois
-// infantaria, atiradores a pé, monges e o cerco por último. Quem é de trás e
+// infantaria, atiradores montados, atiradores a pé, monges e o cerco por último. Quem é de trás e
 // passou dos da frente alivia o passo até eles tomarem a dianteira.
 // ---------------------------------------------------------------------
 // Posição na marcha. null = não entra na ordem (aldeão, bicho manso, carro, elefante:
@@ -360,12 +360,12 @@ function straighten(x, y, path, team) {
 function marchRank(u) {
   const d = DEF[u.type];
   if (u.type === 'villager' || d.tamed || u.type === 'warelephant') return null;
-  return d.siege ? 4 : d.heal ? 3 : d.mounted ? 0 : d.rng > 1.5 ? 2 : 1;
+  return d.siege ? 5 : d.heal ? 4 : d.rng > 1.5 ? (d.mounted ? 2 : 3) : d.mounted ? 0 : 1;
 }
 const EASE = 0.55;      // passo de quem espera
 const EASE_GAP = 1.2;   // casas que a classe de trás deixa da frente
 const EASE_FAR = 12;    // quem vem mais longe que isso é outro grupo: ninguém espera
-const EASE_MAX = 20;    // s: teto de espera de cada um numa ordem
+const EASE_MAX = 45;    // s: teto de espera de cada um numa ordem
 const columns = new Map();
 let nextColumn = 1;
 
@@ -380,7 +380,7 @@ function pace(c) {
   if (c.t > G.time - 0.25 && c.t <= G.time) return;
   const dt = c.t < 0 ? 0 : Math.min(0.5, G.time - c.t);
   c.t = G.time;
-  const ranks = [[], [], [], [], []];
+  const ranks = [[], [], [], [], [], []];
   for (const u of c.members) {
     if (u.dead || u.column !== c.id || u.state !== 'move') { u.hold = 0; c.members.delete(u); continue; }
     if (!u.path || !u.path.length || !u.goal) { u.hold = 0; continue; }

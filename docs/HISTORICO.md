@@ -2,6 +2,12 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.167.0** (ataque por ordem não larga a tropa: se o alvo cai, quem vinha atrás segue até lá lutando, `carriesOn` em `combat.js`)
+
+- **v0.166.0** (ordem de marcha no andar Solto)
+
+- **v0.165.0** (teste automático da batalha no Debug inimigo pronto, `js/teste-batalha.js`, para achar o que pesa no celular do Gabriel; aguarda o relatório dele)
+
 - **v0.164.0** (unidades e animais com o desenho completo em qualquer zoom, sai o boneco de longe; peças de zoom 0,3 aguardam avaliação dele em `aguardando.json`)
 
 - **v0.163.0** (andar solto é o padrão do jogador; ver decisão **Andar solto**)

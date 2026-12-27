@@ -1,4 +1,4 @@
-// Ordem de marcha no andar Solto: cavalaria na frente, infantaria, atiradores a pé, cerco por último.
+// Ordem de marcha no andar Solto: cavalaria na frente, infantaria, atirador montado, atirador a pé, cerco por último.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setMapSize, MAP_SIZE } from '../../js/config.js';
@@ -16,11 +16,11 @@ test('andar solto: chega na ordem certa, e quem atira na frente alivia o passo',
   const make = (type, x, y) => { return addUnit(type, x + 0.5, y + 0.5, 0); };
   // começo invertido: cerco e atiradores na frente, cavalaria atrás
   const army = [];
-  for (const [type, x] of [['catapult', 14], ['archer', 12], ['soldier', 10], ['lancer', 8]])
+  for (const [type, x] of [['catapult', 15], ['archer', 13], ['horsearcher', 11], ['soldier', 9], ['lancer', 7]])
     for (let y = 8; y < 13; y++) army.push(make(type, x, y));
   moveUnits(army, 36, 10, 'loose');
   const depth = type => { const l = army.filter(u => u.type === type).map(u => u.goal[0]); return l.reduce((a, b) => a + b, 0) / l.length; };
-  assert.ok(depth('lancer') > depth('soldier') && depth('soldier') > depth('archer') && depth('archer') > depth('catapult'), 'vagas na ordem');
+  assert.ok(depth('lancer') > depth('soldier') && depth('soldier') > depth('horsearcher') && depth('horsearcher') > depth('archer') && depth('archer') > depth('catapult'), 'vagas na ordem');
 
   let held = false, t = 0;
   while (t < 90 && army.some(u => u.state === 'move')) {
