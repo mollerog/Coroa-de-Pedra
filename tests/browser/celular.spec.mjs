@@ -135,19 +135,17 @@ test('celular deitado: Abrigar fica ao lado das ferramentas, fora da fileira de 
   expect(await page.evaluate(() => window.game.G.shelterPick)).toBe(true);
 });
 
-test('celular deitado: menu inicial no meio da tela e inteiro sem rolar', async ({ jogo: page }) => {
-  for (const [width, height] of [[750, 336], [890, 400]]) {
-    await page.setViewportSize({ width, height });
-    await page.evaluate(() => { localStorage.setItem('cp_tut_offer', '1'); });
-    await page.reload();
-    await page.waitForFunction(() => window.game && !document.getElementById('boot'));
-    const later = page.getByRole('button', { name: 'Agora não' });
-    if (await later.isVisible()) await later.click();
-    const m = await page.evaluate(() => {
-      const r = document.querySelector('.menu-main').getBoundingClientRect(), o = document.querySelector('#overlayContent');
-      return { centro: (r.left + r.right) / 2, sobra: o.scrollHeight - o.clientHeight };
-    });
-    expect(Math.abs(m.centro - width / 2)).toBeLessThan(2);
-    expect(m.sobra).toBeLessThanOrEqual(1);
-  }
+test('celular deitado: tela inicial rola sem mostrar a barra, e a cena usa o enquadramento do computador', async ({ jogo: page }) => {
+  await page.setViewportSize({ width: 750, height: 250 });
+  await page.evaluate(() => { localStorage.setItem('cp_tut_offer', '1'); });
+  await page.reload();
+  await page.waitForFunction(() => window.game && !document.getElementById('boot'));
+  const m = await page.evaluate(async () => {
+    const o = document.querySelector('#overlayContent'); o.scrollTop = 9999;
+    const { cam } = await import('./js/state.js');
+    return { barra: getComputedStyle(o).scrollbarWidth, rolou: o.scrollTop, zoom: cam.zoom };
+  });
+  expect(m.barra).toBe('none');
+  expect(m.rolou).toBeGreaterThan(0);
+  expect(m.zoom).toBeLessThan(0.85);
 });

@@ -464,7 +464,8 @@ function setupScene(pick) {
   keepOut();
   buildGround();
   t0 = 0;
-  cam.zoom = narrow() && scene.cel || scene.zoom * (view.w < 700 ? 0.78 : 1);
+  // Celular deitado: o mesmo enquadramento do computador reduzido (um pouco mais perto que 1280 px, para não mostrar o canto fora do mapa)
+  cam.zoom = phoneLying.matches ? scene.zoom * view.w / 1050 : narrow() && scene.cel || scene.zoom * (view.w < 700 ? 0.78 : 1);
   tickScene(0);
 }
 
@@ -496,9 +497,8 @@ function tickScene(dt) {
     }
   }
   // Câmera: passeia devagar pela cena. No computador o menu fica à esquerda: a cena vai para a direita.
-  // No celular deitado o menu fica no meio, então a cena também (mesma consulta do css).
   const [cx, cy] = scene.cam(t0);
-  const shift = view.w >= 800 && !phoneLying.matches ? view.w * 0.2 / cam.zoom : 0;
-  cam.x = (cx - cy) * 32 - shift;
-  cam.y = (cx + cy) * 16 + (view.w < 800 ? 40 / cam.zoom : 0);
+  const side = view.w >= 800 || phoneLying.matches;
+  cam.x = (cx - cy) * 32 - (side ? view.w * (phoneLying.matches ? 0.16 : 0.2) / cam.zoom : 0);
+  cam.y = (cx + cy) * 16 + (side ? 0 : 40 / cam.zoom);
 }
