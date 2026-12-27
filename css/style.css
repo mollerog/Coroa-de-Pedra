@@ -464,6 +464,16 @@ small img.ic-r[src] { vertical-align: -2px; }
   .title .logo .crown { width: 64px; height: 64px; }
   .title:has(.menu-card) { justify-content: center; }
 }
+/* celular deitado: tudo no meio da tela e o menu inteiro sem rolar (mesma consulta em js/title.js) */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  #app.titlemode #overlay { place-items: stretch center; padding: 8px 16px; background: radial-gradient(ellipse at 50% 50%, rgba(5,10,6,.4) 0%, rgba(5,10,6,.2) 45%, rgba(5,10,6,.7) 100%); }
+  #app.titlemode #overlayContent { display: flex; max-height: 100%; }
+  .title { flex: 1; justify-content: safe center; gap: 4px; }
+  .title .logo { flex-direction: row; justify-content: center; gap: 10px; }
+  .title .logo .crown { width: 32px; height: 32px; }
+  .title .logo h1 { font-size: 28px; margin: 0; }
+  .menu-main { width: min(400px, 100%); }
+}
 label.opts { display: flex; flex-wrap: nowrap; gap: 10px; align-items: center; text-align: left; justify-content: flex-start; }
 label.opts input { flex: none; width: 20px; height: 20px; }
 label.opts span { flex: 1; }

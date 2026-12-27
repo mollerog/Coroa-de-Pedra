@@ -134,3 +134,20 @@ test('celular deitado: Abrigar fica ao lado das ferramentas, fora da fileira de 
   await abrigar.tap();
   expect(await page.evaluate(() => window.game.G.shelterPick)).toBe(true);
 });
+
+test('celular deitado: menu inicial no meio da tela e inteiro sem rolar', async ({ jogo: page }) => {
+  for (const [width, height] of [[750, 336], [890, 400]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => { localStorage.setItem('cp_tut_offer', '1'); });
+    await page.reload();
+    await page.waitForFunction(() => window.game && !document.getElementById('boot'));
+    const later = page.getByRole('button', { name: 'Agora não' });
+    if (await later.isVisible()) await later.click();
+    const m = await page.evaluate(() => {
+      const r = document.querySelector('.menu-main').getBoundingClientRect(), o = document.querySelector('#overlayContent');
+      return { centro: (r.left + r.right) / 2, sobra: o.scrollHeight - o.clientHeight };
+    });
+    expect(Math.abs(m.centro - width / 2)).toBeLessThan(2);
+    expect(m.sobra).toBeLessThanOrEqual(1);
+  }
+});
