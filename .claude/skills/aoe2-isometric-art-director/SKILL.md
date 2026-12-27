@@ -14,7 +14,7 @@ Referência de **sensação**: RTS medievais clássicos (leitura à distância, 
 3. Se for construção: `docs/arte/CONSTRUCOES.md` (time por era e passo a passo).
 4. `docs/arte/CATALOGO.md`: o que já existe para reaproveitar.
 5. `docs/arte/REFERENCIAS.md`: o que está aprovado. Compare com peças **aprovadas**, não com candidatas.
-6. Só se for mexer em código: `references/tecnica.md` (nesta pasta) e a decisão correspondente em `CONTEXTO.md`.
+6. Só se for mexer em código: `references/tecnica.md` (nesta pasta) e a decisão correspondente em `docs/decisoes/` (índice no `CONTEXTO.md`).
 
 ## Processo
 
