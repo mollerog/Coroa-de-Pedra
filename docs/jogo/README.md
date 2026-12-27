@@ -23,6 +23,7 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 | [11-pendencias-age1.md](11-pendencias-age1.md) | O que o Age of Empires 1 tem e o nosso não: possíveis pendências, sem compromisso |
 | [12-reliquias.md](12-reliquias.md) | Relíquias: baús, guardiões, Monge, escolta dos Templários e bônus |
 | [13-aldeias.md](13-aldeias.md) | Aldeias neutras: aliança, Emboscador, tomada e destruição |
+| [14-ideias-de-futuro.md](14-ideias-de-futuro.md) | Ideias de futuro do Gabriel: futuro, esperando decisão e descartado |
 
 ## Convenções
 
