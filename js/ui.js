@@ -21,7 +21,7 @@ import { icon } from './render/icons.js';
 import { setOldSkin } from './render/skin.js';
 import { kill } from './entities.js';
 import { adviceOf, spawnDebug } from './fauna.js';
-import { collectRelic, guardsOf, lookOf, toChapel } from './reliquias.js';
+import { collectRelic, guardsOf, lookOf, toChapel, canDismantle, dismantle } from './reliquias.js';
 import { affordable, noRoom, offerOf, recruit, recruitCost, sendAway, yieldedOf } from './rendicao.js';
 import { endTrip, escortsOf, freeEscorts } from './escolta.js';
 import { defend, defending, standDown } from './fuga.js';
@@ -370,6 +370,7 @@ function mainActions() {
   if (offer) return offerTiles(offer);
   if (G.selection.length === 1 && tameOf(G.selection[0]) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
   if (G.selection.length === 1 && G.selection[0].kind === 'v') return G.spectate ? [] : villageTiles(G.selection[0]);
+  if (G.selection.length === 1 && canDismantle(G.selection[0]) && !G.spectate) return [dismantleTile(G.selection[0])];
   const own = G.selection.filter(e => e.team === 0);
 
   // Um prédio pronto que treina unidades: botões de treino + fila
@@ -547,6 +548,22 @@ function demolishTile(b) {
     sub: (Object.keys(back).length ? (b.type === 'temple' ? '+' : 'devolve ') + costHtml(back) : wall ? 'abre passagem' : 'não devolve') + over,
     locked: underAttack(b) ? 'Sob ataque: espere o combate acabar para derrubar' : '',
     title: ok ? 'Toque de novo para derrubar' : `Derruba ${wall ? 'esta peça' : 'o prédio'} e devolve ${Math.round(DEMOLISH.refund * 100)}% do custo × vida${wall ? '' : ' (toque duas vezes)'} — tecla Delete${pop ? '. A população máxima cai ' + pop : ''}` };
+}
+
+// Acampamento com o baú já esvaziado por você: desmontar libera o espaço (2 toques; não devolve nada)
+function dismantleTile(c) {
+  const ok = armed && armed.b === c && performance.now() < armed.until;
+  return { id: 'demolish', icon: 'cancel', tile: true, cls: ok ? 'main' : '', label: ok ? 'Confirmar?' : 'Desmontar', sub: 'abre espaço',
+    locked: c.offer ? 'Decida primeiro o que fazer com os rendidos' : '',
+    title: ok ? 'Toque de novo para desmontar' : 'Desmonta o acampamento e libera o espaço. Não devolve nada (toque duas vezes) — tecla Delete' };
+}
+// 1º toque: arma a confirmação por DEMOLISH.confirm s. true = este é o 2º
+function confirmed(b) {
+  if (armed && armed.b === b && performance.now() < armed.until) { armed = null; return true; }
+  armed = { b, until: performance.now() + DEMOLISH.confirm * 1000 };
+  setTimeout(() => { if (armed && armed.b === b) { armed = null; refreshActions(); updateUI(); } }, DEMOLISH.confirm * 1000);
+  refreshActions(); updateUI();
+  return false;
 }
 
 // Ferreiro: uma peça por pesquisa (próximo nível) e, se estiver pesquisando,
@@ -1005,6 +1022,10 @@ export function setRallyAt(sx, sy, target) {
 // num prédio pronto, derruba (ver demolishTile)
 export function demolish(b) {
   if (G.spectate) return false;   // Debug IAs: você só assiste
+  if (b && canDismantle(b)) {
+    if (!b.offer && confirmed(b) && dismantle(b)) { toast('Acampamento desmontado'); sfx('place'); refreshActions(); updateUI(); }
+    return;
+  }
   if (!b || b.kind !== 'b' || b.team !== 0) return;
   if (b.upgradeFrom && b.progress < 1) {   // reforço em andamento: volta a ser de madeira
     cancelUpgrade(b);
@@ -1015,12 +1036,7 @@ export function demolish(b) {
   if (b.progress >= 1) {   // pronta: derruba (menos a Base), com confirmação fora das muralhas
     if (DEF[b.type].base) return;
     if (underAttack(b)) { toast('Sob ataque: espere o combate acabar para derrubar'); sfx('error'); return; }
-    if (!b.wall && !b.gate && !(armed && armed.b === b && performance.now() < armed.until)) {
-      armed = { b, until: performance.now() + DEMOLISH.confirm * 1000 };
-      setTimeout(() => { if (armed && armed.b === b) { armed = null; refreshActions(); updateUI(); } }, DEMOLISH.confirm * 1000);
-      refreshActions(); updateUI();
-      return;
-    }
+    if (!b.wall && !b.gate && !confirmed(b)) return;
     armed = null;
     // o que estava pago e não saiu volta inteiro (fila, pesquisa do Ferreiro e do Depósito)
     const res = resourcesOf(0);

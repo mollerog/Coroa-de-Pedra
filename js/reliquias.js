@@ -8,7 +8,7 @@
 //   - O lugar segue o código do mapa; o conteúdo é sorteado a cada partida. Vem depois de generateMap: o mapa não muda.
 // A escolta dos Templários fica em escolta.js.
 // =====================================================================
-import { DEF, MAP_SIZE, RELICS, TECHS, TECH_LEVEL_AGE, WILDLIFE } from './config.js';
+import { DEF, MAP_SIZE, RELICS, TECHS, TECH_LEVEL_AGE, WILDLIFE, SITES } from './config.js';
 import { shutIn } from './passagem.js';
 import { G, inBounds, tileIndex, seededRandom, resourcesOf } from './state.js';
 import { findPath, distanceTo, sameLand } from './pathfinding.js';
@@ -21,6 +21,7 @@ import { checkYield, rollYields, updateOffer, updateYielded } from './rendicao.j
 import { callEscort, endTrip, escortsOf } from './escolta.js';
 import { canSee, fogOn, tileVisible } from './fog.js';
 import { toast, refreshActions } from './ui.js';
+import { redrawMinimapBase } from './render/minimap.js';
 import { sfx } from './audio.js';
 import { hint } from './dicas.js';
 
@@ -40,6 +41,11 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 const shuffle = list => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
 
 // ---------- lugares ----------
+// Longe o bastante das duas Bases? (`noBuild` = quanto o lugar bloqueia em volta)
+export function farFromBases(bases, x, y, s, noBuild) {
+  const c = { x: x + s / 2, y: y + s / 2 }, span = dist(bases[0], bases[1]);
+  return bases.every(({ b, ...m }) => dist(c, m) >= SITES.span * span && Math.max(b.x - x - s, x - b.x - b.size, b.y - y - s, y - b.y - b.size) - noBuild >= SITES.clear);
+}
 const isTree = o => !!o && o.kind === 'r' && o.type === 'tree';
 const free = (x, y, rel, fell) => {
   if (!inBounds(x, y)) return false;
@@ -89,13 +95,13 @@ function findPair(rnd, bases, done, rare, first, must) {
   for (const T of TRIES) {
     if (!T.open && !must) break;
     const good = (x, y, side) => {
-      if (!clear(x, y, s, T.m, T.fell)) return false;
+      if (!farFromBases(bases, x, y, s, RELICS.noBuild) || !clear(x, y, s, T.m, T.fell)) return false;
       const c = { x: x + s / 2, y: y + s / 2 }, own = dist(c, bases[side]), foe = dist(c, bases[1 - side]);
-      if (Math.min(own, foe) < T.base || (rare ? Math.abs(own - foe) > span * T.even : own >= foe) || (first && own > T.first)) return false;
+      if (Math.min(own, foe) < T.base || (rare ? Math.abs(own - foe) > span * (fair ? T.even : Math.min(T.even, SITES.even)) : own >= foe) || (first && own > Math.max(T.first, 1.6 * SITES.span * span))) return false;
       if (!far(x, y, done, T.gap) || !far(x, y, goods, T.goods) || !far(x + s / 2, y + s / 2, hidden, 7)) return false;
       const way = sameLand(bases[side].unit, c) && findPath(bases[side].unit.x, bases[side].unit.y, { x, y, size: s });
       if (!way) return false;
-      if (!fair && !rare) { const w = wayLength(bases[side].unit, way); if (ref == null) lastWay = w; else if (Math.max(w, ref) > Math.min(w, ref) * (1 + T.walk)) return false; }
+      if (!fair && !rare) { const w = wayLength(bases[side].unit, way); if (ref == null) lastWay = w; else if (Math.max(w, ref) > Math.min(w, ref) * (1 + Math.min(T.walk, SITES.even))) return false; }
       return !!findPath(bases[1 - side].unit.x, bases[1 - side].unit.y, { x, y, size: s }) === !bases.apart;
     };
     const spaced = (...two) => !T.open || roomy([...done, ...two.map(p => ({ x: p.x, y: p.y, size: s }))], bases);
@@ -162,7 +168,7 @@ function placeGuards(c, band) {
 // ---------- começo da partida ----------
 export function initRelics() {
   G.relics = null; G.guards = [];
-  const bases = [0, 1].map(t => { const b = G.buildings.find(o => o.team === t && DEF[o.type].base); return b && { ...midOf(b), unit: G.units.find(u => u.team === t) }; });
+  const bases = [0, 1].map(t => { const b = G.buildings.find(o => o.team === t && DEF[o.type].base); return b && { ...midOf(b), b, unit: G.units.find(u => u.team === t) }; });
   if (bases.some(b => !b || !b.unit)) return;
   G.relics = { chests: [], ground: [] };
   const isles = !!(MAP_TYPES[G.map && G.map.type] || {}).isles, P = isles ? RELICS.isles : RELICS.count[MAP_SIZE];
@@ -328,6 +334,7 @@ function openScroll(c, u) {
 }
 function openChest(c, u) {
   c.open = true;
+  if (!c.relic) c.owner = u.team;   // sem relíquia: o acampamento é de quem abriu
   G.effects.push({ kind: 'dust', ...midOf(c), s: 0.8, t: 0, duration: 0.7 });
   if (c.gift === 'tech') { if (openScroll(c, u)) { c.gift = null; return; } c.gift = pick(['gold', 'food']); }
   if (c.gift) {
@@ -430,8 +437,22 @@ export function collectRelic(m) {
   if (goal) { startRelicJob(m, goal[0], goal[1].id); say(m, `Indo à relíquia mais perto; ${who}. Toque em outro baú para trocar`); }
   else say(m, `Nenhum baú conhecido: explore o mapa. ${n ? `${n} na escolta: mova só o Monge` : 'Nenhum Templário livre'}`, 1);
 }
-// Construir perto de baú guardado: ninguém (o jogador só é barrado por baú que já viu)
-export const nearGuarded = (team, x, y, s) => !!G.relics && G.relics.chests.some(c => Math.max(c.x - x - s, x - c.x - c.size, c.y - y - s, y - c.y - c.size) < RELICS.noBuild && (team !== 0 || canSee(c)) && (team === 0 ? lookOf(c).guarded : guarded(c)));
+// Baú já esvaziado: aberto e sem relíquia dentro
+export const emptied = c => c.open && !c.relic;
+// Construir perto de acampamento com o baú ainda cheio: ninguém (o jogador só é barrado por baú que já viu). Esvaziado, libera para os dois lados
+export const nearChest = (team, x, y, s) => !!G.relics && G.relics.chests.some(c => !emptied(c) && Math.max(c.x - x - s, x - c.x - c.size, c.y - y - s, y - c.y - c.size) < RELICS.noBuild && (team !== 0 || canSee(c)));
+// Desmontar o acampamento: só quem recolheu a relíquia (baú sem relíquia: quem abriu), e sem rendido esperando decisão
+export const canDismantle = (c, team = 0) => !!c && c.kind === 'c' && emptied(c) && c.owner === team;
+export function dismantle(c) {
+  if (!canDismantle(c) || c.offer) return false;
+  for (let y = c.y; y < c.y + c.size; y++) for (let x = c.x; x < c.x + c.size; x++) { const i = tileIndex(x, y); G.blocked[i] = 0; G.objectAt[i] = null; }
+  G.relics.chests = G.relics.chests.filter(o => o !== c);
+  G.selection = G.selection.filter(o => o !== c);
+  (G.freed ||= []).push({ x: c.x, y: c.y, size: c.size });   // bloqueio caiu: refaz caminhos
+  G.effects.push({ kind: 'dust', ...midOf(c), s: 1.6, t: 0, duration: 0.9 });
+  redrawMinimapBase();
+  return true;
+}
 
 // Outro baú guardado no caminho: o Monge para antes dele; escolta que dá conta abre passagem, fraca não vai. true = parou
 function blockedWay(u, j, o) {
@@ -497,7 +518,7 @@ export function updateRelicJob(u, dt) {
     if ((o.openT += dt) < RELICS.openTime) return;
     openChest(o, u);
   }
-  if (o.relic && isCarrier(u)) { const id = o.relic; o.relic = null; take(u, id); toChapel(u); return; }
+  if (o.relic && isCarrier(u)) { const id = o.relic; o.relic = null; o.owner = u.team; take(u, id); toChapel(u); return; }
   idle(u);
   if (isCarrier(u)) endTrip(u, true);   // só tinha ouro ou comida
 }

@@ -7,7 +7,7 @@
 //   - Destruir: só a aliada do inimigo, só com ordem direta (botão). Vira ruína para sempre.
 //   - Os guerreiros dela não ocupam população; `u.village` conta o limite de vivos por aldeia.
 // =====================================================================
-import { DEF, MAP_SIZE, VILLAGE, UNITS } from './config.js';
+import { DEF, MAP_SIZE, VILLAGE, UNITS, SITES } from './config.js';
 import { G, inBounds, tileIndex, seededRandom, canAfford, pay, resourcesOf } from './state.js';
 import { findPath, distanceTo, sameLand } from './pathfinding.js';
 import { MAP_TYPES } from './map.js';
@@ -15,6 +15,7 @@ import { reach, faceTarget, moveUnits } from './movement.js';
 import { attackOf, rangeOf, isFighter, shootArrow } from './combat.js';
 import { spawnTileNear } from './buildings.js';
 import { addUnit } from './entities.js';
+import { farFromBases } from './reliquias.js';
 import { canSee, fogOn, tileVisible } from './fog.js';
 import { toast, refreshActions } from './ui.js';
 import { sfx } from './audio.js';
@@ -67,12 +68,12 @@ function findSpot(rnd, bases, done, side, fair) {
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   for (const T of TRIES) {
     const good = (x, y, side) => {
-      if (!clear(x, y, T.fell)) return false;
+      if (!farFromBases(bases, x, y, s, VILLAGE.noBuild) || !clear(x, y, T.fell)) return false;
       const c = { x: x + s / 2, y: y + s / 2 }, own = dist(c, bases[side]), foe = dist(c, bases[1 - side]);
       if (Math.min(own, foe) < T.base || own >= foe) return false;
       if (!fair && side && done.length) {   // Livre: a do 2º lado fica a uma distância parecida com a do 1º
         const ref = dist(midOf(done[done.length - 1]), bases[0]);
-        if (Math.abs(own - ref) > ref * T.even) return false;
+        if (Math.abs(own - ref) > ref * Math.min(T.even, SITES.even)) return false;
       }
       if (others.some(o => Math.hypot(o.x - x, o.y - y) < T.gap) || goods.some(o => Math.hypot(o.x - x, o.y - y) < T.goods)) return false;
       return sameLand(bases[side].unit, c) && !!findPath(bases[side].unit.x, bases[side].unit.y, { x, y, size: s });
@@ -105,7 +106,7 @@ export function addVillage(x, y, type = 'mata') {
 export function initVillages() {
   G.villages = [];
   if ((MAP_TYPES[G.map && G.map.type] || {}).isles) return;
-  const bases = [0, 1].map(t => { const b = G.buildings.find(o => o.team === t && DEF[o.type].base); return b && { ...midOf(b), unit: G.units.find(u => u.team === t) }; });
+  const bases = [0, 1].map(t => { const b = G.buildings.find(o => o.team === t && DEF[o.type].base); return b && { ...midOf(b), b, unit: G.units.find(u => u.team === t) }; });
   if (bases.some(b => !b || !b.unit)) return;
   bases.apart = !sameLand(bases[0].unit, bases[1].unit);
   const rnd = seededRandom((((G.map && G.map.seed) || 1) ^ 0x71a9e) >>> 0), fair = !G.map || G.map.fair, count = VILLAGE.count[MAP_SIZE] || 2;
@@ -256,5 +257,6 @@ export function updateVillages(dt) {
   }
 }
 
-// Construir colado numa aldeia: ninguém (o jogador só é barrado por aldeia que já viu)
-export const nearVillage = (team, x, y, s) => !!G.villages && G.villages.some(v => Math.max(v.x - x - s, x - v.x - v.size, v.y - y - s, y - v.y - v.size) < VILLAGE.noBuild && (team !== 0 || canSee(v)));
+// Construir colado numa aldeia que nunca foi aliada de ninguém: ninguém (o jogador só é barrado por aldeia que já viu).
+// Na primeira aliança o bloqueio some de vez, para os dois lados
+export const nearVillage = (team, x, y, s) => !!G.villages && G.villages.some(v => !v.met[0] && !v.met[1] && Math.max(v.x - x - s, x - v.x - v.size, v.y - y - s, y - v.y - v.size) < VILLAGE.noBuild && (team !== 0 || canSee(v)));

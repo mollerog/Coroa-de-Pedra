@@ -934,6 +934,13 @@ export const WARD = { near: 6, close: 2.5, look: 6, leash: 8, pass: 10, dmg: 3, 
 // Relíquias (js/reliquias.js e js/escolta.js): baús guardados por animais (comuns) ou bandidos (raros).
 // Distâncias em casas, tempos em segundos. `list` = as dez relíquias; o bônus vale para o time enquanto ela estiver numa Capela.
 // Aldeias neutras (aldeias.js). `count` = quantas por lado de mapa; alcances em casas, medidos da beira da aldeia
+// Baús de relíquia e aldeias em relação às Bases (pedido do Gabriel, 26/12). Nunca afrouxa: o par que não couber sai.
+export const SITES = {
+  span: 0.25,   // centro a pelo menos esta fração da distância entre as duas Bases, das duas
+  clear: 8,     // casas livres, no mínimo, entre cada Base e a área onde não se constrói
+  even: 0.25,   // terreno Livre: diferença máxima entre os dois lados
+};
+
 export const VILLAGE = {
   size: 4, hp: 1500, age: 2, cost: { food: 200 }, gift: 2, cap: 5, queue: 5, sight: 7,
   count: { 48: 2, 96: 2, 192: 4 }, noBuild: 5, near: 3,

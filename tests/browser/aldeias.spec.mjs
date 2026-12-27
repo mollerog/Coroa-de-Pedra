@@ -29,6 +29,18 @@ test('mapa: duas aldeias no Pequeno, espelhadas no Justo, mesmas para o mesmo c�
   for (const v of a.v) for (const [bx, by] of a.bases) expect(Math.hypot(v.x + 2 - bx, v.y + 2 - by)).toBeGreaterThanOrEqual(12);
 });
 
+test('bloqueio de construção: some de vez na primeira aliança, para os dois lados', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  const r = await cena(jogo, `
+    const { G, V, B, v, many } = await montar(); G.fog.seen.fill(1); G.aiSeen.fill(1);
+    const antes = [B.placeProblem('house', 26, 20, 0), B.placeProblem('house', 26, 20, 1)];
+    many('soldier', 1, 18.5, 24.5); V.ally(v); v.owner = null;   // tomada depois: segue neutra e livre
+    return { antes, depois: [B.placeProblem('house', 26, 20, 0), B.placeProblem('house', 26, 20, 1)] };
+  `);
+  for (const p of r.antes) expect(p).toContain('perto demais de uma aldeia');
+  expect(r.depois).toEqual(['', '']);
+});
+
 test('desligado em Nova partida: sem aldeias', async ({ jogo }) => {
   await jogo.evaluate(() => localStorage.setItem('cp_villages', '0'));
   await comecar(jogo, { semente: 5 });
