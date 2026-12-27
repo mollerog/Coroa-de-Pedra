@@ -1,11 +1,11 @@
 // =====================================================================
 // TESTE AUTOMÁTICO DA BATALHA (Debug inimigo pronto): repete a mesma
-// batalha várias vezes, desligando uma coisa por vez, para achar o que
+// batalha várias vezes, mudando uma coisa por vez, para achar o que
 // pesa no aparelho. Cada trecho tem a mesma semente, o mesmo mapa e o
 // mesmo número de quadros com passo fixo de jogo: o que acontece na tela
 // é igual nos trechos, só o tempo que leva muda. Não salva nada.
 // =====================================================================
-import { G, app, cam, view, canWalk, tileIndex, inBounds } from './state.js';
+import { G, app, cam, canWalk, tileIndex, inBounds } from './state.js';
 import { addUnit } from './entities.js';
 import { moveUnits } from './movement.js';
 import { clearCache, cachePerf, cacheStats } from './render/cache.js';
@@ -17,17 +17,14 @@ export const battle = { run: null, warm: 60, frames: 300, presim: 15, step: 0.05
 const MAP = 'M-J-837882', ZOOM = 0.65;
 const ARMY = ['soldier', 'archer', 'cavalry', 'swordsman', 'crossbow', 'skirmisher', 'horsearcher', 'lancer', 'catapult', 'champion'];
 export const STEPS = [
-  ['tudo ligado', {}],
-  ['bonecos viram quadrados', { boxUnits: true }],
-  ['sem limite de tempo para guardar imagens', { rebuild: Infinity }],
-  ['três vezes mais memória para imagens', { budget: 3 }],
-  ['sem sombras', { noShadows: true }],
-  ['nitidez menor (densidade 1)', { dpr: 1 }],
-  ['sem tiros e efeitos', { noEffects: true }],
+  ['antigo: uma imagem por boneco', { noAtlas: true }],
+  ['novo: bonecos juntos em poucas imagens', {}],
+  ['novo, sem a sombrinha sob os pés', { noFootShadow: true }],
+  ['antigo, sem a sombrinha sob os pés', { noAtlas: true, noFootShadow: true }],
   ['sem bonecos na tela', { noUnits: true }],
-  ['tudo ligado, de novo', {}],
+  ['antigo, de novo', { noAtlas: true }],
+  ['novo, de novo', {}],
 ];
-const BASE = { budget: cachePerf.budget, rebuild: cachePerf.rebuild };
 let game = null, realRandom = null;
 export const initBattleTest = hooks => { game = hooks; };   // startGame e updateGame, do main.js
 
@@ -36,13 +33,8 @@ function seedRandom(a) {
   Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 function apply(o) {
-  style.boxUnits = !!o.boxUnits; style.noUnits = !!o.noUnits; style.noEffects = !!o.noEffects; style.shadows = !o.noShadows;
-  cachePerf.rebuild = o.rebuild || BASE.rebuild;
-  cachePerf.budget = BASE.budget * (o.budget || 1);
-  view.fixDpr = o.dpr || 0;
-  view.dpr = o.dpr || Math.min(2, devicePixelRatio || 1);
-  const c = document.getElementById('game');
-  c.width = view.w * view.dpr; c.height = view.h * view.dpr;
+  style.noUnits = !!o.noUnits; style.noFootShadow = !!o.noFootShadow;
+  cachePerf.atlas = !o.noAtlas;
 }
 // cobre a tela para um toque sem querer não mandar tropa nem mudar a batalha; só o Cancelar responde
 function label(text) {

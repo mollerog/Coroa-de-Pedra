@@ -254,6 +254,6 @@ export function drawBandit(u, sx, sy, color = null) {
   const figure = () => { const now = G.time; G.time = k / STEPS / V; setNear(z >= 0.7); own = color; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); B.art(f); ctx.restore(); own = null; G.time = now; };
   ctx.save();
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
-  if (style.cache && ctx.canvas === canvas) drawCached(sig, '', [sx, sy], [30, 46, 46, 6].map(v => v * (B.big || 1)), figure); else figure();
+  if (style.cache && ctx.canvas === canvas) drawCached(sig, '', [sx, sy], [30, 46, 46, 6].map(v => v * (B.big || 1)), figure, undefined, false, true); else figure();
   ctx.restore();
 }

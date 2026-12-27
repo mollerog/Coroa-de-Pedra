@@ -1815,7 +1815,7 @@ export function showPauseMenu() {
   <button class="main wide" id="resume">Continuar</button>
   ${probeHtml()}
   ${speedHtml()}
-  ${G.ai.level === 'pronto' ? '<button class="wide" id="battleTest">Teste automático da batalha (uns 6 min)</button>' : ''}
+  ${G.ai.level === 'pronto' ? '<button class="wide" id="battleTest">Teste automático da batalha (uns 5 min)</button>' : ''}
   ${G.ai.level === 'master' || G.ai.level === 'pronto' ? faunaDebugHtml() + meterHtml() : ''}
   ${soundHtml()}
   ${hintsHtml()}

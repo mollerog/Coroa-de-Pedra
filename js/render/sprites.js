@@ -327,7 +327,6 @@ function drawFish(r) {
 export function drawUnit(u) {
   if (style.noUnits) return;   // teste da batalha (teste-batalha.js)
   const [sx, sy] = worldToScreen(u.x, u.y);
-  if (style.boxUnits) { ctx.fillStyle = u.team ? '#c0453a' : '#3a6fc0'; ctx.fillRect(sx - 4 * cam.zoom, sy - 20 * cam.zoom, 8 * cam.zoom, 20 * cam.zoom); return; }
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
 
   const big = UNITS[u.type].big;
@@ -351,7 +350,8 @@ export function drawUnit(u) {
     return drawWeighed(u, sx, sy);
   }
   // o desenho completo mora em units-art.js e vale em qualquer zoom
-  ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)'); drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();
+  if (!style.noFootShadow) ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)');
+  drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();
   if (weighed(u)) { drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy); return drawWeighed(u, sx, sy); }
   if (UNITS[u.type].outlaw) return drawBandit({ ...u, type: UNITS[u.type].outlaw }, sx, sy, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team]);   // bandido recrutado
   return drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy);

@@ -395,7 +395,7 @@ function drawLineCost(tiles) {
 
 // Ruínas (6B): no chão, antes de unidades e prédios; só onde há visão agora
 function drawRuins(visible) {
-  for (const f of style.noEffects ? [] : G.effects) {
+  for (const f of G.effects) {
     if (f.kind !== 'ruin' || !visible(f.x + f.size / 2, f.y + f.size / 2)) continue;
     let seen = false;
     for (let j = f.y; j < f.y + f.size && !seen; j++) for (let i = f.x; i < f.x + f.size; i++) if (tileVisible(i, j)) { seen = true; break; }
@@ -484,7 +484,7 @@ function drawTaming() {
 
 function drawEffects() {
   const z = cam.zoom;
-  for (const f of style.noEffects ? [] : G.effects) {
+  for (const f of G.effects) {
     if (f.t < 0) continue;   // efeito atrasado (ex.: poeira quando a pedra cai)
     setLiftAt(f.x ?? f.x1 ?? f.x0, f.y ?? f.y1 ?? f.y0, z);
     const k = f.t / f.duration;

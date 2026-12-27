@@ -698,7 +698,7 @@ function paintHaul(u, sx, sy, front) {
   const figure = () => { near = z >= 0.7; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); ctx.translate(dx, 0); if (u.haulOld) drawHaulAntigo(u, front, cart); else if (cart) wagon(u.carryType, TEAM_COLORS[u.team], n, turn, rest); else barrow(u.carryType, TEAM_COLORS[u.team], n, turn); ctx.restore(); };
   if (!style.cache || ctx.canvas !== canvas) return figure();
   const box = cart ? [32, 30, 7, 3] : [Math.max(2, 2 - dx), 26, Math.max(2, 24 + dx), 3];
-  drawCached(['haul', cart ? 'c' : 'b', u.team, u.carryType, n, k, rest ? 1 : 0, u.haulOld ? 1 : 0, dx, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], box, figure);
+  drawCached(['haul', cart ? 'c' : 'b', u.team, u.carryType, n, k, rest ? 1 : 0, u.haulOld ? 1 : 0, dx, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], box, figure, undefined, false, true);
 }
 
 // ---------- cavalo ----------
@@ -1301,7 +1301,7 @@ export function drawFigure(u, color, era, sx, sy) {
   if (u.hid) ctx.globalAlpha = 0.5;   // Tigre e Pantera de guerra escondidos: você os vê, o inimigo não
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
   if (haul) paintHaul(u, sx, sy, false);
-  if (style.cache && ctx.canvas === canvas) drawCached(f.sig, '', [sx, sy], boxOf(f).map(v => v * k), figure); else figure();   // ícones: direto
+  if (style.cache && ctx.canvas === canvas) drawCached(f.sig, '', [sx, sy], boxOf(f).map(v => v * k), figure, undefined, false, true); else figure();   // ícones: direto
   if (haul) paintHaul(u, sx, sy, true);
   ctx.restore();
 }

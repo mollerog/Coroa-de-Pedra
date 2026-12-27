@@ -53,16 +53,16 @@ test('Teste automático da batalha: passa por todos os trechos com a mesma batal
   });
   await jogo.click('#btnMenu');
   await jogo.click('#battleTest');
-  await expect(jogo.locator('#medidor')).toContainText('TUDO LIGADO, DE NOVO', { timeout: 120000 });
+  await expect(jogo.locator('#medidor')).toContainText('NOVO, DE NOVO', { timeout: 120000 });
   const texto = await jogo.locator('#medidor').innerText();
   const unidades = [...texto.matchAll(/(\d+) unidades/g)].map(m => m[1]);
-  expect(unidades).toHaveLength(9);
+  expect(unidades).toHaveLength(7);
   expect(new Set(unidades).size).toBe(1);   // mesma batalha em todos os trechos
   expect(Number(unidades[0])).toBeGreaterThan(150);
   const r = await jogo.evaluate(async () => {
-    const { style } = await import('/js/render/draw.js'), { cachePerf } = await import('/js/render/cache.js'), { view } = await import('/js/state.js');
+    const { style } = await import('/js/render/draw.js'), { cachePerf } = await import('/js/render/cache.js');
     return { save: localStorage.getItem('cp_save'), pausado: window.game.app.paused,
-      normal: !style.boxUnits && !style.noUnits && !style.noEffects && style.shadows && cachePerf.rebuild === 4 && cachePerf.budget === 14e6 && !view.fixDpr };
+      normal: !style.noUnits && !style.noFootShadow && cachePerf.atlas };
   });
   expect(r).toEqual({ save: 'minha partida', pausado: true, normal: true });
 });
