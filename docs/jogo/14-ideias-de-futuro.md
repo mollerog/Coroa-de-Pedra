@@ -44,7 +44,7 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 
 - Fantasia com base histórica; deuses e monstros não são obrigatórios; civilização "só histórica" pode enfrentar "com fantasia".
 - **Só o que é da cultura (27/12):** cada civilização tem unidades da própria história; a de fantasia pode ter qualquer fantasia ligada a ela (mitologia, lenda, ficção científica; no Egito: múmia, Enfaixado, faraó). Egito sem catapulta.
-- **Modo Histórico e modo Fantasia (27/12):** no histórico sai tudo que é fantasia.
+- **Modo Histórico e modo Fantasia (27/12):** no histórico sai tudo que é fantasia. A fantasia é uma expansão da civilização completa: liga por cima dela e não é independente.
 - Egito: a 1ª versão usa os números do medieval, mas depois tem de ficar diferente.
 - Egito vai ser implementado (separado do medieval). Ordem: Egito pronto e testado, depois a próxima.
 - Lista completa das civilizações possíveis: ver [Anexo](#anexo--civilizações-possíveis) no fim. Nenhuma além do Egito está escolhida.
