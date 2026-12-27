@@ -19,7 +19,7 @@ export const baseSpeed = u => (DEF[u.type].spd + (u.type === 'ram' ? ramSpeed(u)
   * furySpeed(u);   // Sekhmet ferida (Debug expansão)
 // Laçado pelo Laçador: anda mais devagar por um tempo. O toque do Corneteiro (Debug expansão) acelera
 export const roped = u => u.rootUntil > G.time ? 0 : (u.slowUntil > G.time ? UNITS.roper.slow.mul : 1) * hasteMul(u);
-const speedOf = u => ((u.state === 'move' && u.groupSpeed) || baseSpeed(u)) * roped(u);
+const speedOf = u => ((u.state === 'move' && u.groupSpeed) || Math.min(baseSpeed(u), u.hold || Infinity)) * roped(u);
 
 function faceTowards(u, dx, dy) {
   // Na tela, "direita" é quando (dx - dy) é positivo
@@ -212,7 +212,7 @@ export function moveUnits(units, tx, ty, form = 'rect') {
       used.add(tileIndex(g[0], g[1]));
       u.state = 'move'; u.target = null; u.job = null; u.amove = null; u.path = null;
       u.groupSpeed = 0; u.stuckCount = 0; u.checkTimer = 0; u.detour = 0; u.bestD = null; u.noGain = 0;
-      u.march = id; u.slot = [side, bk]; u.goal = g;
+      u.march = id; u.slot = [side, bk]; u.goal = g; u.column = 0; u.hold = 0;
     });
     i = j;
   }
@@ -249,8 +249,57 @@ function straighten(x, y, path, team) {
 // ANDAR SOLTO (sem formação, padrão do jogador)
 // Cada um vai pelo caminho mais curto, no próprio passo. Um cálculo só
 // serve o grupo (fieldTo); no fim, cada um tem uma casa própria em volta
-// do clique, e quem já estava na frente fica na frente.
+// do clique. Ordem de marcha (Gabriel, 27/12): cavalaria na frente, depois
+// infantaria, atiradores a pé, monges e o cerco por último. Quem é de trás e
+// passou dos da frente alivia o passo até eles tomarem a dianteira.
 // ---------------------------------------------------------------------
+// Posição na marcha. null = não entra na ordem (aldeão, bicho manso, carro, elefante:
+// lento demais para o exército esperar por ele)
+function marchRank(u) {
+  const d = DEF[u.type];
+  if (u.type === 'villager' || d.tamed || u.type === 'warelephant') return null;
+  return d.siege ? 4 : d.heal ? 3 : d.mounted ? 0 : d.rng > 1.5 ? 2 : 1;
+}
+const EASE = 0.55;      // passo de quem espera
+const EASE_GAP = 1.2;   // casas que a classe de trás deixa da frente
+const EASE_FAR = 12;    // quem vem mais longe que isso é outro grupo: ninguém espera
+const EASE_MAX = 20;    // s: teto de espera de cada um numa ordem
+const columns = new Map();
+let nextColumn = 1;
+
+function pathLength(u) {
+  let x = u.x, y = u.y, len = 0;
+  for (const [px, py] of u.path) { len += Math.hypot(px + 0.5 - x, py + 0.5 - y); x = px + 0.5; y = py + 0.5; }
+  return len;
+}
+
+// 4 vezes por segundo: até onde vai cada classe e quem precisa aliviar
+function pace(c) {
+  if (c.t > G.time - 0.25 && c.t <= G.time) return;
+  const dt = c.t < 0 ? 0 : Math.min(0.5, G.time - c.t);
+  c.t = G.time;
+  const ranks = [[], [], [], [], []];
+  for (const u of c.members) {
+    if (u.dead || u.column !== c.id || u.state !== 'move') { u.hold = 0; c.members.delete(u); continue; }
+    if (!u.path || !u.path.length || !u.goal) { u.hold = 0; continue; }
+    // quanto falta até a linha do clique (a vaga de trás não conta como atraso)
+    const rest = pathLength(u) + (c.x - u.goal[0]) * c.hx + (c.y - u.goal[1]) * c.hy;
+    ranks[marchRank(u)].push({ u, rest });
+  }
+  if (!c.members.size) { columns.delete(c.id); return; }
+  let line = -Infinity, slow = Infinity;   // onde está o grosso das classes da frente e o mais lento delas
+  for (const list of ranks) {
+    for (const { u, rest } of list) {
+      const wait = rest < line + EASE_GAP && line - rest < EASE_FAR && (u.waited || 0) < EASE_MAX;
+      u.hold = wait ? EASE * Math.min(baseSpeed(u), slow) : 0;
+      if (wait) u.waited = (u.waited || 0) + dt;
+    }
+    if (!list.length) continue;
+    const sorted = list.map(e => e.rest).sort((a, b) => a - b);
+    line = Math.max(line, sorted[Math.floor(sorted.length * 0.9)]);
+    slow = Math.min(slow, ...list.map(e => baseSpeed(e.u)));
+  }
+}
 function looseMove(units, tx, ty) {
   const n = units.length, team = units[0].team;
   const [cx0, cy0] = [units.reduce((a, u) => a + u.x, 0) / n, units.reduce((a, u) => a + u.y, 0) / n];
@@ -270,17 +319,18 @@ function looseMove(units, tx, ty) {
   spots.sort((a, b) => away(a) - away(b));
   spots.length = Math.min(spots.length, n);
   while (spots.length < n) spots.push(spots[spots.length % Math.max(1, spots.length)] || [gx, gy]);
-  // Quem está na frente pega as casas da frente; lado a lado, sem cruzar
+  // Casas da frente por ordem de marcha; dentro da classe, quem está na frente fica
+  // na frente; lado a lado, sem cruzar
   let hx = gx + 0.5 - cx0, hy = gy + 0.5 - cy0;
   const h = Math.hypot(hx, hy) || 1; hx /= h; hy /= h;
   const fwd = (x, y) => x * hx + y * hy, side = (x, y) => y * hx - x * hy, row = Math.ceil(Math.sqrt(n));
-  const inRows = (list, pos) => {
-    list.sort((a, b) => fwd(...pos(b)) - fwd(...pos(a)));
+  const inRows = (list, pos, rank = () => 0) => {
+    list.sort((a, b) => rank(a) - rank(b) || fwd(...pos(b)) - fwd(...pos(a)));
     const out = [];
     for (let i = 0; i < list.length; i += row) out.push(...list.slice(i, i + row).sort((a, b) => side(...pos(a)) - side(...pos(b))));
     return out;
   };
-  const us = inRows([...units], u => [u.x, u.y]), ss = inRows(spots, s => s);
+  const us = inRows([...units], u => [u.x, u.y], u => marchRank(u) ?? 1), ss = inRows(spots, s => s);
   const tileOf = u => tileIndex(Math.floor(u.x), Math.floor(u.y));
   const parent = fieldTo(gx, gy, team, us.map(tileOf), units.every(harmless));
   // Primeiro o trecho comum (o campo vale só até a próxima busca), depois o fim de cada um
@@ -292,9 +342,12 @@ function looseMove(units, tx, ty) {
     while (Math.hypot(x - gx, y - gy) > near && (i = parent(i)) >= 0) { x = i % MAP_SIZE; y = (i / MAP_SIZE) | 0; leg.push([x, y]); }
     return leg;
   });
+  const column = { id: nextColumn++, x: gx, y: gy, hx, hy, t: -1, members: new Set(us.filter(u => marchRank(u) !== null)) };
+  // só há ordem se houver pelo menos duas classes
+  if (new Set([...column.members].map(marchRank)).size > 1) columns.set(column.id, column);
   us.forEach((u, k) => {
     const [sx, sy] = ss[k];
-    Object.assign(u, { state: 'move', target: null, job: null, amove: null, groupSpeed: 0, march: 0, slot: null, goal: [sx, sy], loose: 1, stuckCount: 0, checkTimer: 0, bestD: null, noGain: 0, retry: 0 });
+    Object.assign(u, { column: column.id, hold: 0, waited: 0, state: 'move', target: null, job: null, amove: null, groupSpeed: 0, march: 0, slot: null, goal: [sx, sy], loose: 1, stuckCount: 0, checkTimer: 0, bestD: null, noGain: 0, retry: 0 });
     const leg = legs[k];
     if (leg) {
       const [x, y] = leg.length ? leg[leg.length - 1] : [u.x, u.y];
@@ -332,7 +385,7 @@ function realign(u) {
 // Uma unidade sozinha: caminho próprio até (sx, sy); se não der, até perto de (tx, ty)
 function sendTo(u, sx, sy, tx, ty, groupSpeed) {
   u.state = 'move'; u.target = null; u.job = null; u.amove = null;
-  u.groupSpeed = groupSpeed; u.march = 0; u.slot = null; u.goal = [sx, sy];
+  u.groupSpeed = groupSpeed; u.march = 0; u.slot = null; u.goal = [sx, sy]; u.column = 0; u.hold = 0;
   u.stuckCount = 0; u.checkTimer = 0; u.bestD = null; u.noGain = 0;
   u.path = findPath(u.x, u.y, { x: sx, y: sy }, true, false, u.team, false, harmless(u))
         || findPath(u.x, u.y, { x: sx, y: sy, size: 1 }, false, false, u.team, false, harmless(u))
@@ -491,6 +544,9 @@ export function updateMove(u, dt) {
     if (u.goal && !u.amove) { sendTo(u, u.goal[0], u.goal[1], u.goal[0], u.goal[1], 0); if (u.state !== 'move') return; }
     u.march = 0;
   }
+  const column = u.column && columns.get(u.column);
+  if (column && column.members.has(u)) pace(column);
+  else u.hold = 0;
   if (u.loose && u.path && u.path.length) {
     if (u.path.length !== u.aimLen) { if (u.path.length > 1) shortcut(u); u.aimLen = u.path.length; }
     if (!(u.steerT > G.time)) { u.steerT = G.time + 0.2; realign(u); }
@@ -526,7 +582,7 @@ function checkStuck(u, dt, m) {
   if (m) { if (m.done && Math.hypot(u.goal[0] + 0.5 - u.x, u.goal[1] + 0.5 - u.y) < 2.5) stopMoving(u); }
   else if (u.path && u.path.length <= 3) stopMoving(u);
 }
-function stopMoving(u) { u.post = null; u.resume = null; u.bestD = null; u.noGain = 0; u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; u.amove = null; u.march = 0; u.slot = null; u.goal = null; u.loose = 0; }
+function stopMoving(u) { u.post = null; u.resume = null; u.bestD = null; u.noGain = 0; u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; u.amove = null; u.march = 0; u.slot = null; u.goal = null; u.loose = 0; u.column = 0; u.hold = 0; }
 
 // ---------------------------------------------------------------------
 // COLISÃO SUAVE ENTRE UNIDADES
