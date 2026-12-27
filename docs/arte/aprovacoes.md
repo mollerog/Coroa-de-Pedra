@@ -207,3 +207,7 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 ## 028 · Ícone do soldado mais alto, sem a ponta da lança
 - Ícone do Exército e do soldado no Quartel (três níveis): o boneco sobe para ficar na altura do aldeão e a ponta da lança sai do quadro (v0.172.0). O desenho da unidade no mapa não muda.
 - Resultado: **APROVADO** por Gabriel em 27/12/2026: "Publicar" no preview dos três ajustes (08:47 BRT) e, ao aviso da trava vermelha, "Avisa ele, tá aprovado, pra poder passar certinho." (09:10 BRT).
+
+## 029 · Tela Nova partida com o Tipo de partida
+- Tela como está desde a v0.178.0 (botão Voltar para o Tipo de partida). Sem mudança nas demais peças. A impressão é a que a trava deu no GitHub, igual na v0.178.0 e na v0.179.0.
+- Resultado: **APROVADA** por Gabriel em 27/12/2026 17:29 BRT: "Pode marcar como aprova a tela".
