@@ -70,3 +70,31 @@ test('solto com 16 espalhados: repetir a ordem não faz recuar e todos chegam', 
   expect(d.andando).toBe(0);
   expect(d.longe).toBeLessThan(5);
 });
+
+test('botão Formação forma no lugar; o grupo anda guardando as vagas; ordem só para parte tira essa parte', async ({ jogo }) => {
+  await comecar(jogo, { nivel: 'normal', semente: 5 });
+  const r = await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), MV = await import('/js/movement.js');
+    const G = window.game.G, N = G.map.size, ox = Math.floor(N / 2) - 20, oy = Math.floor(N / 2) - 10;
+    for (const o of [...G.resources]) if (o.x >= ox - 1 && o.x < ox + 41 && o.y >= oy - 1 && o.y < oy + 21) E.removeResource(o);
+    for (const b of [...G.buildings]) if (b.x + b.size > ox - 1 && b.x < ox + 41 && b.y + b.size > oy - 1 && b.y < oy + 21) E.kill(b);
+    for (let y = oy - 1; y < oy + 21; y++) for (let x = ox - 1; x < ox + 41; x++) { const i = y * N + x; G.tile[i] = 0; G.blocked[i] = 0; }
+    G.tile = G.tile.slice(); G.units = []; G.fauna = []; G.ai.thinkTimer = 1e9;
+    const us = [];
+    for (let i = 0; i < 12; i++) us.push(E.addUnit(i < 6 ? 'soldier' : 'archer', ox + 4 + i % 4, oy + 8 + (i / 4 | 0), 0));
+    const run = s => { for (let t = 0; t < s; t += 0.1) window.game.updateGame(0.1); };
+    const shape = () => us.map(u => Math.hypot(u.x - us[0].x, u.y - us[0].y));
+    const dev = (a, b) => Math.max(...a.map((d, i) => Math.abs(d - b[i])));
+    MV.formUnits(us, 'rect'); run(8);
+    const formed = shape(), stopped = us.every(u => u.state === 'idle');
+    MV.moveUnits(us, ox + 30, oy + 9, 'player'); run(40);
+    const kept = dev(shape(), formed), arrived = us.every(u => u.state === 'idle' && u.x > ox + 25);
+    const part = us.slice(0, 3);
+    MV.leaveGroups(part);
+    return { stopped, kept, arrived, left: part.every(u => !u.grp), rest: MV.isGroup(us.slice(3)), loose: MV.isGroup(part) };
+  });
+  expect(r.stopped).toBe(true);
+  expect(r.arrived).toBe(true);
+  expect(r.kept).toBeLessThan(1.2);
+  expect(r).toMatchObject({ left: true, rest: true, loose: false });
+});

@@ -210,7 +210,7 @@ mínimo 1
 
 - **Solto (padrão):** cada unidade vai pelo caminho mais curto, no próprio passo, e para numa casa própria em volta do clique (quem estava na frente fica na frente). Cavalo, elefante e máquina de cerco ocupam mais chão que a tropa a pé. **Ordem de marcha:** cavalaria na frente, depois infantaria, atiradores a pé, Monge e Sacerdote, e o cerco por último. As casas de chegada seguem essa ordem; no caminho, quem é de trás e passou dos da frente alivia o passo (55%) até eles tomarem a dianteira, então a ordem vai se formando durante a marcha. Aldeão, Elefante de guerra, carro e animal manso não entram na ordem.
 
-## Formações (grupo de 2 ou mais, escolhidas no botão Formação)
+## Formações (2 ou mais militares, escolhidas no botão Formação)
 
 | Formação | Como fica |
 |---|---|
@@ -220,7 +220,9 @@ mínimo 1
 | Caixa | corpo a corpo por fora; arqueiros, cerco e monges no meio |
 | Espalhada | vãos entre as unidades: a catapulta acerta menos gente |
 
-O grupo anda por um caminho só, a 90% da velocidade do mais lento, e sai andando sem esperar o grupo se arrumar.
+- **O botão forma no lugar, na hora.** As próximas ordens de andar mantêm a vaga de cada um (virar o grupo para trás inverte os lados, sem cruzar). O grupo anda por um caminho só, a 90% da velocidade do mais lento; em passagem estreita vira fila e depois se refaz.
+- Ordem dada só a **parte** do grupo tira essa parte da formação. Grupo junto com unidades de fora anda solto, e o grupo continua formado. Apertar o botão de novo forma todos.
+- Aldeões e barcos não entram em formação.
 
 ## Mapas
 

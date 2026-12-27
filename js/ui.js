@@ -8,6 +8,7 @@ import { probeReport, keepReport, lastReport } from './diario.js';
 import { arena, GODS, SUBS, COMMONS, NOVAS, baseUnits, egyptUnits } from './egito.js';
 import { lookOfVillage, villageName, troopOf, troopsOf, allyProblem, ally, trainInVillage, trainProblem, cancelTrain } from './aldeias.js';
 import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT } from './config.js';
+import { formUnits, isGroup } from './movement.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, everyone, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
 import { initFog, fogView, fogOn, canSee, tileVisible } from './fog.js';
@@ -456,9 +457,9 @@ function mainActions() {
       list.push({ id: 'convclass:' + k, icon: c.icon, tile: true, cls: on ? 'on' : '', label: c.name, sub: on ? 'alvo atual' : 'converter', title: `Alvo do Sacerdote: ${c.name} — ${c.tip} (T troca)` });
     } else list.push({ id: 'convclass', icon: CONVERT_CLASSES[cur].icon, tile: true, label: mixed ? 'Misto' : CONVERT_CLASSES[cur].name, sub: 'converter', title: `Alvo do Sacerdote: ${mixed ? 'misto (toque para igualar)' : CONVERT_CLASSES[cur].name + ' — ' + CONVERT_CLASSES[cur].tip} · toque para trocar (T)` });
   }
-  if (units.filter(u => !UNITS[u.type].boat).length > 1) {
-    const f = FORMATIONS[prefs.formation];
-    list.push({ id: 'formation', icon: 'form_' + (prefs.formation === 'loose' ? 'spread' : prefs.formation), tile: true, label: f.name, sub: 'formação', title: `Formação: ${f.name} (${f.tip}) · toque para trocar (F)` });
+  if (units.filter(canForm).length > 1) {
+    const form = formOf(units.filter(canForm)), f = FORMATIONS[form];
+    list.push({ id: 'formation', icon: 'form_' + (form === 'loose' ? 'spread' : form), tile: true, label: f.name, sub: 'formação', title: `Formação: ${f.name} (${f.tip}) · toque para trocar (F)` });
   }
   return list;
 }
@@ -931,11 +932,17 @@ export function cycleSpeed(dir) {
 // Grupos de controle: Ctrl+número guarda a seleção; número seleciona;
 // número duas vezes seguidas leva a câmera até o grupo
 let lastGroupKey = { n: null, t: 0 };
-// Formação do grupo: Retângulo → Linha → Coluna → Caixa → Espalhada (vale para a próxima ordem)
+// Formação do grupo (botão / F): forma no lugar, na hora, e o grupo anda assim.
+// Solto → Retângulo → Linha → Coluna → Caixa → Espalhada → Solto
+const canForm = u => u.kind === 'u' && u.team === 0 && u.type !== 'villager' && !UNITS[u.type].boat;
+const formOf = us => isGroup(us) ? us[0].gform : 'loose';
 export function cycleFormation() {
+  const us = G.selection.filter(canForm);
+  if (us.length < 2 || G.spectate) return;
   const keys = Object.keys(FORMATIONS);
-  prefs.formation = keys[(keys.indexOf(prefs.formation) + 1) % keys.length];
-  const f = FORMATIONS[prefs.formation];
+  const next = keys[(keys.indexOf(formOf(us)) + 1) % keys.length];
+  formUnits(us, next);
+  const f = FORMATIONS[next];
   toast(isTouch() ? `Formação: ${f.name}` : `Formação: ${f.name} · ${f.tip}`);
   refreshActions();
 }

@@ -51,7 +51,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (falta de
 - Clique direito: mover, coletar, construir, consertar ou atacar. Com prédio selecionado: ponto de reunião.
 - Câmera: WASD ou setas, clique direito e arrastar, ou mouse na borda da tela (para os lados sempre; para cima e para baixo só em tela cheia). Roda do mouse: zoom.
 - **Q** + clique: atacar movendo (o grupo luta com tudo no caminho).
-- **F**: troca a formação (vale para a próxima ordem).
+- **F**: troca a formação do grupo selecionado (forma no lugar, na hora).
 - **V**: troca a postura da seleção (Agressiva, Defensiva, Manter, Sem ataque).
 - **T**: troca quem o Sacerdote selecionado converte (Livre, Infantaria, Arqueiros, Cavalaria, Cerco, Aldeões).
 - **H**: volta para a Base. **C**: seleciona os construtores (dois toques vão até um deles e alternam).

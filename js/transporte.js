@@ -12,7 +12,7 @@
 import { dropRelic } from './reliquias.js';
 import { DEF, MAP_SIZE, TRANSPORT } from './config.js';
 import { leaveRam } from './ariete.js';
-import { G, tileIndex, inBounds, shipStats, prefs } from './state.js';
+import { G, tileIndex, inBounds, shipStats } from './state.js';
 import { findPath, landAt } from './pathfinding.js';
 import { waterBodies, freeWater } from './pesca.js';
 import { sailTo } from './navio.js';
@@ -60,7 +60,7 @@ export function boardUnits(units, t) {
     if (findPath(lead.x, lead.y, { x: list[k].shore[0], y: list[k].shore[1] }, true, false, t.team)) { meet = list[k]; break; }
   if (!meet || !sailTo(t, ...meet.water)) { if (mine) toast('O Transporte não consegue encostar perto dessa tropa'); return 0; }
   t.landTo = null; t.unload = false;
-  moveUnits(go, ...meet.shore, mine ? prefs.formation : 'rect');
+  moveUnits(go, ...meet.shore, mine ? 'player' : 'rect');
   for (const u of go) { u.boardId = t.id; u.boardAt = meet.shore; u.boardUntil = G.time + TRANSPORT.wait + Math.hypot(u.x - meet.shore[0], u.y - meet.shore[1]) / (DEF[u.type].spd || 1); u.boardTry = 0; }
   if (mine && go.length < units.filter(canBoard).length) toast(`Transporte: só cabem ${capOf(t)} lugares${units.some(u => roomOf(u) > 1) ? ` (cerco e elefante ocupam ${TRANSPORT.siegeRoom})` : ''}; o resto ficou`);
   return go.length;
@@ -140,7 +140,7 @@ export function updateTransport(t, dt) {
     const out = G.units.filter(u => u.landedFrom === t.id);
     if (t.landTo && t.team === 0) {
       const free = out.filter(u => u.state === 'idle');
-      if (free.length && landAt(...t.landTo) === landAt(...t.shore) && Math.hypot(t.landTo[0] - t.shore[0], t.landTo[1] - t.shore[1]) > 2.5) moveUnits(free, ...t.landTo, prefs.formation);
+      if (free.length && landAt(...t.landTo) === landAt(...t.shore) && Math.hypot(t.landTo[0] - t.shore[0], t.landTo[1] - t.shore[1]) > 2.5) moveUnits(free, ...t.landTo, 'player');
     }
     for (const u of out) delete u.landedFrom;
     t.unload = false; t.landTo = null;
