@@ -2,6 +2,8 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.164.0** (unidades e animais com o desenho completo em qualquer zoom, sai o boneco de longe; peças de zoom 0,3 aguardam avaliação dele em `aguardando.json`)
+
 - **v0.163.0** (andar solto é o padrão do jogador; ver decisão **Andar solto**)
 
 - **v0.162.0** (menos travadas em batalha grande: IA não repete a cada segundo a procura de lote que não existe (`LOT_RETRY` 15 s), descartes por distância em combate, fauna e colisão; relatório de desempenho diz a causa das travadas: regras, desenho ou fora do jogo)
