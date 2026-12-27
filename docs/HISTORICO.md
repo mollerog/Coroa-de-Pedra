@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.175.0** (celular deitado: fundo da tela inicial como no computador, sem barra de rolagem)
 - **v0.174.0** (texto de ajuda da formação nas Opções)
 - **v0.173.0** (celular: Domesticar, Atacar e Abrigar como botões pequenos na barra da seleção); antes: **v0.172.0** (celular: botões da seleção menores, ícone do Exército sem corte, toque sem véu azul)
 

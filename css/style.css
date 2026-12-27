@@ -212,7 +212,7 @@ summary { cursor: pointer; font-weight: 700; color: var(--gold); padding: 6px 0;
 }
 
 /* Versão e aviso de atualização */
-.version { margin-top: 14px !important; font-size: 12px; color: var(--dim); text-align: center; }
+.version { user-select: none; -webkit-user-select: none; touch-action: manipulation; margin-top: 14px !important; font-size: 12px; color: var(--dim); text-align: center; }
 #updateBar {
   position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 50;
   background: var(--gold); color: #1a1a1a; font-weight: 700; border-radius: 8px;

@@ -20,6 +20,8 @@ Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 9
 | Debug expansão | teste da expansão egípcia, fora do jogo base: Guarda de khopesh, Arqueiro medjai, Enfaixado, Serpopardo, Naja do faraó, Ammit e Leoa de Sekhmet contra 10 inimigos, com duas pirâmides de cenário. Sem IA, sem economia e sem save; recomeça pelo menu de pausa |
 | Tutorial | botão no menu (e oferta na primeira abertura): partida guiada em 10 passos no mapa pequeno fixo, sem IA de verdade; não salva e não apaga o save |
 
+**Ferramentas de teste de desempenho** ficam escondidas: Debug inimigo pronto, Debug desempenho, os botões de copiar relatório e o medidor na tela. Para mostrar ou esconder, toque 7 vezes seguidas no número da versão, no menu inicial (vale só naquele aparelho).
+
 ### Caça nos modos
 
 Em Nova partida, nas Regras da partida, há **Caça** (Nenhuma, Pouca, Normal, Muita) e a caixa "Animais agressivos". Tutorial, Debug IAs e Debug vitrine não geram animais (a vitrine só desenha). No Debug mestre, o menu de pausa tem "Caça (Debug mestre)" para gerar bichos e matar todos. Ver [10-caca.md](10-caca.md). A caixa **Relíquias** liga os baús (não valem no Tutorial). Ver [12-reliquias.md](12-reliquias.md).

@@ -1467,7 +1467,7 @@ export function setupUI(startGame, toTitle) {
 }
 
 // ---------- Versão / atualização ----------
-const versionHtml = () => `<p class="version">Versão ${VERSION} · ${VERSION_DATE}</p>`;
+const versionHtml = () => `<p class="version">Versão ${VERSION} · ${VERSION_DATE}${testTools() ? ' · testes à mostra' : ''}</p>`;
 
 // Pergunta ao servidor qual é a versão publicada (sem cache) e compara com a que está rodando.
 // "Atualizar" baixa de novo (ignorando o cache do navegador) a página e todos
@@ -1749,11 +1749,26 @@ function benchBar() {
   $('benchSize').onchange = $('benchRestart').onclick = () => { bench.size = Number($('benchSize').value); app.paused = false; onStart('desempenho'); };
   $('benchFull').onclick = () => { bench.size = Number($('benchSize').value); app.paused = false; startSequence(); };
 }
+// Ferramentas de teste de desempenho (relatórios, medidor, Debug desempenho e
+// Debug inimigo pronto): escondidas. 7 toques no número da versão, no menu
+// inicial, mostram ou escondem de novo (fica guardado neste aparelho).
+const TOOLS_KEY = 'cp_testes';
+const testTools = () => { try { return localStorage.getItem(TOOLS_KEY) === '1'; } catch { return false; } };
+const TOOL_LEVELS = ['desempenho', 'pronto'];
+let versionTaps = 0, lastTap = 0;
+function tapVersion() {
+  const now = performance.now();
+  versionTaps = now - lastTap < 1500 ? versionTaps + 1 : 1; lastTap = now;
+  if (versionTaps < 7) return;
+  versionTaps = 0;
+  try { localStorage.setItem(TOOLS_KEY, testTools() ? '0' : '1'); } catch { return; }
+  sfx('click'); showIntro('main');
+}
 // Relatório de desempenho (Debug mestre e Infinity): botão na pausa, no fim e, o último guardado, no menu
 let probeResult;
 const probeBtn = (label = 'Copiar relatório de desempenho', cls = 'wide') => `<button class="${cls}" id="probeCopy">${label}</button>`;
 const probeBox = '<textarea id="probeText" readonly hidden rows="8" style="width:100%"></textarea>';
-const probeHtml = () => G.probe ? probeBtn() + probeBox : '';
+const probeHtml = () => G.probe && testTools() ? probeBtn() + probeBox : '';
 const wireProbe = root => {
   const b = root.querySelector('#probeCopy');
   if (b) b.onclick = () => {
@@ -1763,7 +1778,7 @@ const wireProbe = root => {
     Promise.resolve(navigator.clipboard?.writeText(text) ?? Promise.reject()).then(() => { b.textContent = 'Copiado: cole na conversa'; }, () => { b.textContent = 'Não copiou: selecione o texto'; });
   };
 };
-const meterHtml = () => `<label class="opts"><input type="checkbox" id="optMeter" ${meter.on ? 'checked' : ''}><span>Medidor de desempenho na tela</span></label>`;
+const meterHtml = () => !testTools() ? '' : `<label class="opts"><input type="checkbox" id="optMeter" ${meter.on ? 'checked' : ''}><span>Medidor de desempenho na tela</span></label>`;
 const wireMeter = () => { const c = $('optMeter'); if (c) c.onchange = () => showMeter(c.checked); };
 
 export function showPauseMenu() {
@@ -1815,7 +1830,7 @@ export function showPauseMenu() {
   <button class="main wide" id="resume">Continuar</button>
   ${probeHtml()}
   ${speedHtml()}
-  ${G.ai.level === 'pronto' ? '<button class="wide" id="battleTest">Teste automático da batalha (uns 5 min)</button>' : ''}
+  ${G.ai.level === 'pronto' && testTools() ? '<button class="wide" id="battleTest">Teste automático da batalha (uns 5 min)</button>' : ''}
   ${G.ai.level === 'master' || G.ai.level === 'pronto' ? faunaDebugHtml() + meterHtml() : ''}
   ${soundHtml()}
   ${hintsHtml()}
@@ -1906,7 +1921,7 @@ export function showIntro(panel = 'main') {
         <span class="lvpips" aria-hidden="true"><b class="lvdbg">TESTE</b></span>
         <span class="lvtext"><span class="lvname">Debug</span><span class="lvinfo">modos para testar: toque para escolher</span></span>
         <span class="lvgo" aria-hidden="true">▾</span></summary>
-        <div class="debuglist">${Object.entries(DIFFICULTY).filter(([id]) => isDebugLevel(id)).map(([id, d]) => levelCard(id, d, 0)).join('')}</div>
+        <div class="debuglist">${Object.entries(DIFFICULTY).filter(([id]) => isDebugLevel(id) && (testTools() || !TOOL_LEVELS.includes(id))).map(([id, d]) => levelCard(id, d, 0)).join('')}</div>
       </details></div>
     ${rulesHtml()}
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva.</small></p>' : ''}
@@ -1941,9 +1956,11 @@ export function showIntro(panel = 'main') {
     <button class="wide ${savedInfo() ? '' : 'main'}" data-panel="new">Nova partida</button>
     <button class="wide" id="tutMenu">Tutorial <small>aprenda jogando</small></button>
     <button class="wide" data-panel="opts">Opções</button>
-    ${lastReport() ? probeBtn('Copiar último relatório', 'wide" data-last="') + probeBox : ''}
+    ${testTools() && lastReport() ? probeBtn('Copiar último relatório', 'wide" data-last="') + probeBox : ''}
     ${versionHtml()}</div>`;
   showOverlay(`<div class="title">${panel === 'main' || panel === 'offer' ? logo : ''}${body}</div>`);
+  const version = $('overlayContent').querySelector('.menu-main .version');
+  if (version) version.onclick = tapVersion;
 }
 
 export function showEndScreen(won) {
@@ -1978,6 +1995,6 @@ export function showEndScreen(won) {
   probeResult = won ? 'vitória' : 'derrota';
   if (G.probe) keepReport(probeResult);
   showOverlay(`<div class="endhead"><h2>${won ? 'Vitória!' : 'Derrota'}</h2><p class="dim">${DIFFICULTY[G.ai.level].name} · ${formatTime(G.time)} de jogo</p></div>
-  <div class="endscroll">${G.probe ? probeBox : ''}${endStatsHtml(won, icon, mapCodeHtml())}</div>
-  <div class="endbtns">${G.probe ? probeBtn('Copiar relatório', '') : ''}<button class="main" id="restart">Jogar de novo</button><button data-panel="new">Opções</button><button id="toTitle">Menu inicial</button></div>`);
+  <div class="endscroll">${G.probe && testTools() ? probeBox : ''}${endStatsHtml(won, icon, mapCodeHtml())}</div>
+  <div class="endbtns">${G.probe && testTools() ? probeBtn('Copiar relatório', '') : ''}<button class="main" id="restart">Jogar de novo</button><button data-panel="new">Opções</button><button id="toTitle">Menu inicial</button></div>`);
 }

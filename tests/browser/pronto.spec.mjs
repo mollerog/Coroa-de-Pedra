@@ -1,6 +1,9 @@
 // Debug inimigo pronto: o Vermelho começa montado, defende e nunca ataca; o jogador tem as trapaças e o relatório.
 import { test, expect, avancar, comecar } from './fixtures.mjs';
 
+// as ferramentas de teste de desempenho ficam escondidas por padrão
+test.beforeEach(async ({ jogo }) => { await jogo.evaluate(() => localStorage.setItem('cp_testes', '1')); });
+
 test('Debug inimigo pronto: cidade e exército na Era V, não ataca, defende, e o jogador tem tudo imediato', async ({ jogo }) => {
   await comecar(jogo, { nivel: 'pronto', semente: 5, mapa: 'small' });
   const antes = await jogo.evaluate(async () => {

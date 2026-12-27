@@ -1,6 +1,9 @@
 // Debug desempenho: cena de estresse com o máximo de unidades e o medidor. Só mede; não salva.
 import { test, expect, avancar, comecar } from './fixtures.mjs';
 
+// as ferramentas de teste de desempenho ficam escondidas por padrão
+test.beforeEach(async ({ jogo }) => { await jogo.evaluate(() => localStorage.setItem('cp_testes', '1')); });
+
 test('Debug desempenho: enche os dois lados com todas as egípcias, repõe os mortos, mede e não salva', async ({ jogo }) => {
   await jogo.evaluate(async () => { (await import('/js/estresse.js')).bench.size = 48; window.game.startGame('desempenho'); });
   await expect(jogo.locator('#medidor')).toContainText('quadros/s');
@@ -81,4 +84,33 @@ test('Cache egípcio: passou do teto, sai só o quadro mais antigo', async ({ jo
   expect(r.drops).toBeGreaterThan(0);
   expect(r.frames).toBeGreaterThan(0);
   expect(r.px).toBeLessThan(6e5);
+});
+
+test('Ferramentas de teste escondidas; 7 toques na versão mostram e escondem', async ({ jogo }) => {
+  await jogo.evaluate(async () => { localStorage.removeItem('cp_testes'); (await import('/js/ui.js')).showIntro('main'); });
+  const modos = async () => {
+    await jogo.click('[data-panel="new"]');
+    const r = await jogo.locator('.debuglist [data-level]').evaluateAll(b => b.map(e => e.dataset.level));
+    await jogo.click('[data-panel="main"]');
+    return r;
+  };
+  const toques = async () => { for (let i = 0; i < 7; i++) await jogo.click('.menu-main .version'); };
+  let ids = await modos();
+  expect(ids).not.toContain('desempenho'); expect(ids).not.toContain('pronto'); expect(ids).toContain('spectate');
+  await toques();
+  await expect(jogo.locator('.menu-main .version')).toContainText('testes à mostra');
+  ids = await modos();
+  expect(ids).toContain('desempenho'); expect(ids).toContain('pronto');
+  await toques();
+  await expect(jogo.locator('.menu-main .version')).not.toContainText('testes');
+});
+
+test('Escondidas, o Debug mestre não mostra relatório nem medidor', async ({ jogo }) => {
+  await jogo.evaluate(() => { localStorage.setItem('cp_testes', '0'); window.game.startGame('master'); });
+  await jogo.click('#btnMenu');
+  await expect(jogo.locator('#resume')).toBeVisible();
+  await expect(jogo.locator('#probeCopy')).toHaveCount(0);
+  await expect(jogo.locator('#optMeter')).toHaveCount(0);
+  await jogo.evaluate(async () => (await import('/js/ui.js')).showEndScreen(false));
+  await expect(jogo.locator('#probeCopy')).toHaveCount(0);
 });
