@@ -140,6 +140,8 @@ test('celular deitado: tela inicial rola sem mostrar a barra, e a cena usa o enq
   await page.evaluate(() => { localStorage.setItem('cp_tut_offer', '1'); });
   await page.reload();
   await page.waitForFunction(() => window.game && !document.getElementById('boot'));
+  const later = page.getByRole('button', { name: 'Agora não' });
+  if (await later.isVisible()) await later.click();
   const m = await page.evaluate(async () => {
     const o = document.querySelector('#overlayContent'); o.scrollTop = 9999;
     const { cam } = await import('./js/state.js');
