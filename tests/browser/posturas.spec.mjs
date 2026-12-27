@@ -120,3 +120,23 @@ test('Tropa parada só mira o que está à vista (névoa)', async ({ jogo }) => 
   expect(r.parado).toBe(true);
   expect(r.reagiu).toBe(true);
 });
+
+test('Ataque por ordem sua: o alvo cai e quem estava atrás segue até lá; Manter fica', async ({ jogo }) => {
+  await arena(jogo);
+  await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), C = await import('/js/combat.js'), MV = await import('/js/movement.js');
+    const [ox, oy] = window.__o;
+    const front = E.addUnit('soldier', ox + 31, oy + 7, 0), back = E.addUnit('soldier', ox + 4, oy + 7, 0), hold = E.addUnit('soldier', ox + 4, oy + 10, 0);
+    hold.stance = 'hold';
+    const foe = E.addUnit('soldier', ox + 32, oy + 7, 1), next = E.addUnit('soldier', ox + 34, oy + 9, 1);
+    foe.stance = next.stance = 'none'; foe.hp = 5; next.hp = next.maxHp = 400;
+    for (const u of [front, back, hold]) { MV.ordered(u); u.state = 'attack'; u.target = foe; u.path = null; u.repathTimer = 0; }
+    window.__u = { back, hold, next };
+  });
+  await rodar(jogo, 30, `() => 0`);
+  const r = await jogo.evaluate(() => { const { back, hold, next } = window.__u; return { back: Math.hypot(back.x - next.x, back.y - next.y), hurt: next.hp < 400, hold: hold.x - window.__o[0], holdState: hold.state }; });
+  expect(r.back).toBeLessThan(3);
+  expect(r.hurt).toBe(true);
+  expect(r.hold).toBeLessThan(20);
+  expect(r.holdState).toBe('idle');
+});

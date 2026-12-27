@@ -504,6 +504,11 @@ function hitFrom(b, e, d, up) {
   damage(e, paviseShield(e, d.heavy ? hit : ramShield(e, hit)), b);
 }
 
+// Ataque por ordem do jogador que acabou porque o alvo caiu: quem ainda estava a caminho não para
+// no meio do campo. Cerco, apoio, aldeão, barco e as posturas Manter e Sem ataque ficam como estão.
+const carriesOn = (u, t) => !!t && t.dead && !u.auto && t.team === 1 && u.team === 0 && !aiTeam(u.team) &&
+  u.type !== 'villager' && !DEF[u.type].siege && !DEF[u.type].support && !DEF[u.type].ship && !['hold', 'none'].includes(u.stance);
+
 // Acabou a luta (alvo morreu ou ficou inalcançável): atacante da IA escolhe
 // o próximo alvo; "atacar movendo" continua até o destino.
 export function endFight(u) {
@@ -512,6 +517,10 @@ export function endFight(u) {
   if (militant) { defendOn(u, last); return; }   // botão Defender
   if (u.type === 'villager' && u.auto && u.shBack) { u.auto = false; u.post = null; resumeWork(u); return; }   // se defendeu: volta ao trabalho
   if (u.raider) { raid(u); return; }
+  if (carriesOn(u, last)) {   // ordem de ataque sua: o alvo caiu, segue até lá lutando com o que houver
+    u.amove = [Math.floor(last.x + (last.size || 0) / 2), Math.floor(last.y + (last.size || 0) / 2)];
+    u.goal = u.amove; u.post = null; u.resume = null; u.bestD = null; u.noGain = 0;
+  }
   if (u.amove) {
     const dest = u.amove;
     u.path = findPath(u.x, u.y, { x: dest[0], y: dest[1] }, true, false, u.team) || findPath(u.x, u.y, { x: dest[0], y: dest[1], size: 1 }, false, true, u.team);
