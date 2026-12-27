@@ -124,3 +124,13 @@ test('atalhos numa coluna só; o ataque abre ao lado sem empurrar os grupos', as
   expect(alerta.y).toBe(coluna[0].y);
   expect(alerta.x).toBeLessThan(depois.find(c => c.id === 'g1').x);
 });
+
+test('celular deitado: Abrigar fica ao lado das ferramentas, fora da fileira de construção, e funciona', async ({ jogo: page }) => {
+  await comecar(page, { nivel: 'normal' });
+  await page.evaluate(() => { const G = window.game.G; window.game.app.paused = false; G.selection = [G.units.find(u => u.team === 0 && u.type === 'villager')]; });
+  const abrigar = page.locator('#selOrders [data-action="shelter"]');
+  await expect(abrigar).toBeVisible();
+  await expect(page.locator('#actions [data-action="shelter"]')).toHaveCount(0);
+  await abrigar.tap();
+  expect(await page.evaluate(() => window.game.G.shelterPick)).toBe(true);
+});

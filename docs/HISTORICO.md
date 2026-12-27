@@ -2,6 +2,8 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.171.0** (celular deitado: atalhos numa coluna só, alerta e grupos pequenos em linha, sem o "!" da Base)
+
 - **v0.170.0** (na formação, o cerco não segura o grupo: vai atrás no próprio passo)
 
 - **v0.169.0** (na marcha no Solto, atirador montado vai atrás da infantaria)
