@@ -2,6 +2,8 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.173.0** (celular: Domesticar, Atacar e Abrigar como botões pequenos na barra da seleção); antes: **v0.172.0** (celular: botões da seleção menores, ícone do Exército sem corte, toque sem véu azul)
+
 - **v0.171.0** (celular deitado: atalhos numa coluna só, alerta e grupos pequenos em linha, sem o "!" da Base)
 
 - **v0.170.0** (na formação, o cerco não segura o grupo: vai atrás no próprio passo)
