@@ -127,7 +127,7 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 
 ## Anexo · Civilizações possíveis
 
-Planejamento de 27/12/2026: **79 civilizações em 19 grupos** (37 com fantasia, 40 só históricas, 2 só de fantasia). Em 27/12 Punt entrou no grupo do Egito e a Etiópia saiu para um grupo próprio; o documento ligado abaixo ainda mostra a versão anterior. Nada aprovado para programar. Cada grupo tem uma matriz e outras próximas. Fonte: [documento das civilizações](https://claude.ai/artifact/WCX5Fm1TbNTkBzLiiShYT7).
+Planejamento de 27/12/2026: **79 civilizações**: 17 grupos de civilizações próximas (53), 24 sem parente próximo e 2 só de fantasia (37 com fantasia, 40 só históricas, 2 só de fantasia). O documento ligado abaixo ainda mostra o agrupamento antigo. Nada aprovado para programar. Cada grupo tem uma matriz e outras bem próximas em desenho (regra do Gabriel, 27/12). Fonte: [documento das civilizações](https://claude.ai/artifact/WCX5Fm1TbNTkBzLiiShYT7).
 
 ### O que o Gabriel definiu
 - O jogo é histórico com fantasia, mais voltado para a fantasia.
@@ -139,27 +139,29 @@ Planejamento de 27/12/2026: **79 civilizações em 19 grupos** (37 com fantasia,
 
 ### Lista das civilizações
 
-| Matriz e origem | Com fantasia | Só histórico | Ideias de mitologia |
-|---|---|---|---|
-| **Tupi**, Brasil | Tupi, Guarani | Marajoaras, Tapuias, Palmares | Tupã, Anhangá, Curupira, Boitatá, Iara |
-| **Egípcios**, Egito | Egito, Núbia, Punt | nenhum | Anúbis, Seth, Sekhmet, Sobek, Hórus, Apófis, Ammit |
-| **Etíopes**, Etiópia | nenhum | Etiópia | sem fantasia definida |
-| **Gregos**, Grécia | Gregos, Minoicos | Macedônios, Espartanos, Trácios | Zeus, Atena, Minotauro, Hidra |
-| **Romanos**, Itália | Romanos, Etruscos | Bizantinos, Dácios | Júpiter, Marte, Loba Capitolina |
-| **Vikings**, Escandinávia | Vikings, Saxões | Dinamarqueses, Varegues, Godos | Odin, Thor, Fenrir, Jörmungandr |
-| **Francos**, França | Celtas, Britânicos | Francos, Teutões, Espanhóis | Morrígan, Cernunnos, Rei Arthur, Merlin |
-| **Eslavos**, Leste Europeu | Eslavos | Poloneses, Boêmios | Perun, Veles, Baba Yaga |
-| **Fenícios**, Líbano | Fenícios, Cartagineses | Numídios, Iberos | Baal, Astarte, Tanit |
-| **Babilônios**, Iraque | Babilônios, Sumérios, Assírios, Persas | Hititas | Marduk, Tiamat, Gilgamesh, Pazuzu, Lamassu |
-| **Sarracenos**, Arábia | Nabateus | Sarracenos, Berberes, Turcos | Dushara, gênios |
-| **Mongóis**, Mongólia | nenhum | Mongóis, Hunos, Tártaros, Citas | sem fantasia |
-| **Chineses**, China | Chineses, Japoneses, Coreanos | Jurchens, Tibetanos | Rei Macaco, dragões, Amaterasu, oni, Haetae |
-| **Hindus**, Índia | Hindus, Dravidianos | Bengalis, Harapa | Garuda, nagas |
-| **Khmer**, Camboja | Khmer, Siameses | Birmaneses, Vietnamitas, Malaios | nagas, yakshas |
-| **Astecas**, México | Astecas, Maias | Olmecas | Quetzalcóatl, Tezcatlipoca, Kukulcán, Chaac |
-| **Incas**, Peru | Incas, Muiscas, Mapuches | Chimus | Inti, Viracocha, El Dorado, Caicai e Trentren |
-| **Malineses**, Mali | Iorubás | Malineses, Suaílis, Zimbábue, Zulus | Xangô, Ogum, Iemanjá |
-| **Polinésios**, Pacífico | Polinésios, Maoris, Havaianos | nenhum | Maui, Tangaroa, Pele |
+\* = com fantasia; sem asterisco = só histórica. A primeira de cada grupo é a matriz. Reagrupado em 27/12 pelo critério de proximidade de desenho (de memória, sem conferir povo por povo).
+
+| Grupo | Civilizações | Ideias de mitologia |
+|---|---|---|
+| **Tupi** | Tupi\*, Guarani\* | Tupã, Anhangá, Curupira, Boitatá, Iara |
+| **Egípcios** | Egito\*, Núbia\*, Punt\* | Anúbis, Seth, Sekhmet, Sobek, Hórus, Apófis, Ammit |
+| **Gregos** | Gregos\*, Macedônios, Espartanos | Zeus, Atena, Minotauro, Hidra |
+| **Romanos** | Romanos\*, Etruscos\*, Bizantinos | Júpiter, Marte, Loba Capitolina |
+| **Germânicos** | Vikings\*, Saxões\*, Dinamarqueses, Varegues, Godos | Odin, Thor, Fenrir, Jörmungandr |
+| **Europa medieval** | Francos, Britânicos\*, Teutões, Espanhóis | Rei Arthur, Merlin |
+| **Eslavos** | Eslavos\*, Poloneses, Boêmios | Perun, Veles, Baba Yaga |
+| **Fenícios** | Fenícios\*, Cartagineses\* | Baal, Astarte, Tanit |
+| **Mesopotâmia** | Babilônios\*, Sumérios\*, Assírios\* | Marduk, Tiamat, Gilgamesh, Pazuzu, Lamassu |
+| **Árabes** | Sarracenos, Berberes | sem fantasia |
+| **Estepes** | Mongóis, Hunos, Tártaros, Citas | sem fantasia |
+| **Extremo Oriente** | Chineses\*, Japoneses\*, Coreanos\*, Jurchens, Vietnamitas | Rei Macaco, dragões, Amaterasu, oni, Haetae |
+| **Índia** | Hindus\*, Dravidianos\*, Bengalis | Garuda, nagas |
+| **Sudeste Asiático** | Khmer\*, Siameses\*, Birmaneses | nagas, yakshas |
+| **Mesoamérica** | Astecas\*, Maias\*, Olmecas | Quetzalcóatl, Tezcatlipoca, Kukulcán, Chaac |
+| **Andes** | Incas\*, Chimus | Inti, Viracocha |
+| **Polinésios** | Polinésios\*, Maoris\*, Havaianos\* | Maui, Tangaroa, Pele |
+
+**Sem parente próximo na lista (ficam para o futuro, uma a uma):** Etiópia, Marajoaras, Tapuias, Palmares, Minoicos\*, Trácios, Dácios, Celtas\* (Morrígan, Cernunnos), Numídios, Iberos, Persas\*, Hititas, Nabateus\* (Dushara, gênios), Turcos, Tibetanos, Harapa, Malaios, Muiscas\* (El Dorado), Mapuches\* (Caicai e Trentren), Malineses, Iorubás\* (Xangô, Ogum, Iemanjá), Suaílis, Zimbábue, Zulus.
 
 **Só fantasia, sem povo histórico:** Atlantes e Amazonas.
 
