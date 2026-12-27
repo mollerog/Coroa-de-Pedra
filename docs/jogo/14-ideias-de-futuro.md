@@ -104,7 +104,7 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 |---|---|
 | Andar em formação (parte 2) | Plano aprovado, não feito: o botão Formação forma no lugar e o grupo anda guardando as vagas |
 | Cor do time nas Eras IV e V | Adiado por ele; ele puxa quando quiser |
-| Desempenho | Carregar civilização só quando usada (antes da 2ª civilização) e enxugar o CONTEXTO.md; o relatório novo do celular ainda não chegou |
+| Desempenho | Carregar civilização só quando usada (antes da 2ª civilização); o relatório novo do celular ainda não chegou |
 | Peças de arte | Zoom 0,3 sem avaliação; Colosso egípcio provisório |
 | Direção de arte, Etapa 2 (pranchas e conferidor) | Não autorizada |
 | Rios extras no mapa médio (96) | Sem resposta |
