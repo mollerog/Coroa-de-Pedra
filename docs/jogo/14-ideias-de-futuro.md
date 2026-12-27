@@ -31,6 +31,7 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 - Conselheiro ao subir de era (marcado como "sem interesse por ora"; não puxar).
 - Tesouro na água, carroça que vira construção, dança, destruição física de prédios.
 - Jogador construir ponte onde quiser.
+- Tropas em cima da muralha (arqueiros no alto, com mais alcance e proteção), inspirado no Age 4; para um futuro distante.
 - Domesticar lobo (alce, javali e outros ficaram de fora).
 - Cão de caça (fase 5 da caça), só quando ele pedir.
 - Versão 1.0: ele decide e avisa quando virar.
