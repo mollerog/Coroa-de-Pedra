@@ -341,7 +341,8 @@ function run1(a, goal) {
 const nearestUnit = (a, radius, filter) => {
   let best = null, bd = radius;
   for (const u of G.units) {
-    if (u.dead || DEF[u.type].boat || DEF[u.type].ship || (filter && !filter(u))) continue;
+    if (u.dead || Math.abs(u.x - a.x) >= radius || Math.abs(u.y - a.y) >= radius) continue;
+    if (DEF[u.type].boat || DEF[u.type].ship || (filter && !filter(u))) continue;
     const d = dist(a, u);
     if (d < bd) { bd = d; best = u; }
   }

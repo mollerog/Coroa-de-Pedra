@@ -55,7 +55,8 @@ export const spared = (team, o) => o.spBy === team && o.spUntil > G.time && o.hp
 export function nearestEnemy(pos, team, radius, seen = false) {
   let best = null, bestD = radius, last = null;
   for (const o of G.units) {
-    if (o.team === team || o.dead || unseen(o, team) || outOfReach(pos, o)) continue;
+    if (o.team === team || o.dead || Math.abs(o.x - pos.x) >= radius || Math.abs(o.y - pos.y) >= radius) continue;   // longe: descarta antes das contas caras
+    if (unseen(o, team) || outOfReach(pos, o)) continue;
     if (seen && !teamSees(team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
     if (seen && d < radius && spared(team, o)) { last = o; continue; }   // defesa: em quem está sendo convertido, só se não houver outro
@@ -88,7 +89,9 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
   const hunts = huntsPriest(pos, team);
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead || o.id === skipId || unseen(o, team) || spared(team, o) || outOfReach(pos, o) || tooClose(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
+    // o Sacerdote visado vale 4 casas a menos: daí a folga no descarte por distância (antes das contas caras)
+    if (o.team === team || o.dead || Math.abs(o.x - pos.x) >= radius + 4 || Math.abs(o.y - pos.y) >= radius + 4) continue;
+    if (o.id === skipId || unseen(o, team) || spared(team, o) || outOfReach(pos, o) || tooClose(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
     let d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0) + (isRam(o) && DEF[pos.type]?.rng > 1.5 && !DEF[pos.type].siege ? 4 : 0);   // atirador deixa o aríete por último
     if (hunts && d < radius && DEF[o.type].priest) d -= 4;
     if (DEF[pos.type]?.prey && d < radius) d = preyScore(pos, o, d, radius);
@@ -102,7 +105,8 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
 export function nearestWild(pos, team, radius, skipId = 0) {
   let best = null, bestD = radius;
   for (const a of G.fauna || []) {
-    if (a.dead || a.hid || a.id === skipId || tooClose(pos, a) || heldBeast(a, team) || (ANIMALS[a.type].cat !== 'aggressive' && !wantedBeast(a, team)) || !teamSees(team, a.x, a.y)) continue;
+    if (a.dead || Math.abs(a.x - pos.x) >= radius || Math.abs(a.y - pos.y) >= radius) continue;   // longe: heldBeast/wantedBeast varrem todas as unidades
+    if (a.hid || a.id === skipId || tooClose(pos, a) || heldBeast(a, team) || (ANIMALS[a.type].cat !== 'aggressive' && !wantedBeast(a, team)) || !teamSees(team, a.x, a.y)) continue;
     const d = Math.hypot(a.x - pos.x, a.y - pos.y);
     if (d < bestD) { bestD = d; best = a; }
   }
@@ -202,7 +206,8 @@ const dropped = (u, t) => u.dropId === t.id && u.dropUntil > G.time;
 function threatSeen(u, radius) {
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === u.team || o.dead || unseen(o, u.team) || spared(u.team, o) || outOfReach(u, o) || !teamSees(u.team, o.x, o.y)) continue;
+    if (o.team === u.team || o.dead || Math.abs(o.x - u.x) >= radius || Math.abs(o.y - u.y) >= radius) continue;
+    if (unseen(o, u.team) || spared(u.team, o) || outOfReach(u, o) || !teamSees(u.team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y) + (o.type === 'villager' ? 3 : 0);
     if (d < bestD) { bestD = d; best = o; }
   }

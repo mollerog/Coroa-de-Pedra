@@ -31,7 +31,7 @@ import { beastCount, heldBeast, isBeast } from './feras.js';
 import { shutIn } from './passagem.js';
 import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME, everyone } from './state.js';
 import { distanceTo, reachFrom, landAt, sameLand } from './pathfinding.js';
-import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
+import { createFoundation, popUsed, popCap, canPlace, countOf, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter, teamSees } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
@@ -242,7 +242,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
   for (const v of villagers) if (v.state === 'attack' && Math.hypot(v.x - center.x, v.y - center.y) > DEFENSE_RADIUS + 4) { v.state = 'idle'; v.target = null; v.path = null; }
   const intruders = G.units.filter(u => u.team === FOE && !u.hid && !UNITS[u.type].boat && (   // barco não invade: quem tem alcance atira nele sozinho
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
-    buildings.some(b => distanceTo(u, b) < 4)) && !(armyPower([u]) < 0.4 && chestNear(ME, u.x, u.y, RELICS.aggro + 1)));   // aldeão ou Explorador ao lado de um baú guardado: não vale a tropa
+    buildings.some(b => u.x > b.x - 4 && u.x < b.x + b.size + 4 && u.y > b.y - 4 && u.y < b.y + b.size + 4 && distanceTo(u, b) < 4)) && !(armyPower([u]) < 0.4 && chestNear(ME, u.x, u.y, RELICS.aggro + 1)));   // aldeão ou Explorador ao lado de um baú guardado: não vale a tropa
   // Soldado de casa que foi longe atrás de alguém larga a perseguição e volta: um invasor sozinho arrastava o exército pelo mapa
   const far = u => Math.hypot(u.x - center.x, u.y - center.y) > DEFENSE_RADIUS * 2;
   const chasing = homeArmy.filter(u => u.state === 'attack' && u.target?.kind === 'u' && !u.boardId && far(u));
@@ -280,9 +280,13 @@ const GIVES = { carcass: 'food', tree: 'wood', gold: 'gold', stone: 'stone', ber
 
 // Pedra que ainda falta juntar para o que ele vai fazer em breve:
 // a próxima era, a Capela e a Mina profunda (o resto não usa pedra)
+// Procurar lote que não existe custa caro (varre a cidade inteira) e era repetido a cada decisão: travava o jogo
+// com a base cheia. Sem lote, só procura de novo depois deste tempo (s).
+const LOT_RETRY = 15;
 // Guarda o lote 6×6 da Cidadela assim que o Quartel existe (Difícil/Debug): depois de lotar a base não cabe mais
 function reserveCitadel(ctx) {
   if (!ctx.d.elite || AI.citadelLot || !ctx.buildings.some(b => b.type === 'barracks')) return;
+  if (countOf(ME, 'citadel') || G.time < (AI.citadelRetry || 0)) return;   // já tem a Cidadela: não há lote a guardar
   const c = ctx.center, cx = Math.floor(c.x - 3), cy = Math.floor(c.y - 3);
   for (let r = 5; r <= 20; r++) {
     const ring = [];
@@ -290,11 +294,13 @@ function reserveCitadel(ctx) {
     shuffle(ring);
     for (const [x, y] of ring) if (!placeProblem('citadel', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.citadelLot = [x, y]; return; }
   }
+  AI.citadelRetry = G.time + LOT_RETRY;
 }
 // Monumento (Era V, só quem tem `elite`): guarda o lote 6×6 na Era IV (depois da Cidadela) para a base lotada não impedir. Agressiva faz o da Guerra, as outras o da Abundância.
 const overlap6 = (a, b) => a && b && a[0] < b[0] + 6 && b[0] < a[0] + 6 && a[1] < b[1] + 6 && b[1] < a[1] + 6;
 function reserveMonument(ctx) {
   if (!ctx.d.elite || AI.monLot || ageOf(ME) < 4 || !AI.citadelLot) return;
+  if (countOf(ME, 'mon_abund') || G.time < (AI.monRetry || 0)) return;
   const c = ctx.center, cx = Math.floor(c.x - 3), cy = Math.floor(c.y - 3);
   for (let r = 6; r <= 22; r++) {
     const ring = [];
@@ -302,6 +308,7 @@ function reserveMonument(ctx) {
     shuffle(ring);
     for (const [x, y] of ring) if (!overlap6([x, y], AI.citadelLot) && !placeProblem('mon_abund', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.monLot = [x, y]; return; }
   }
+  AI.monRetry = G.time + LOT_RETRY;
 }
 const monumentType = () => styleOf(AI).aggressive ? 'mon_guerra' : 'mon_abund';
 function monumentWanted(ctx) {
@@ -832,6 +839,8 @@ function millBestSpot(ctx) {
 // Procura um lugar livre perto da fortaleza, em anéis cada vez maiores.
 // Deixa 1 casa de folga entre construções para não fechar caminhos.
 function findBuildSpot(type, center) {
+  const key = `${type}:${Math.round(center.x / 8)},${Math.round(center.y / 8)}`;
+  if (G.time < (AI.noLot?.[key] || 0)) return null;   // há pouco não havia lote aqui (LOT_RETRY)
   const s = BUILDINGS[type].size;
   // lotes 6×6 guardados para a Cidadela e para o Monumento: os outros prédios não entram neles (no mapa 48 não sobra lugar depois)
   const lots = [type !== 'citadel' && AI.citadelLot, DEF[type].group !== 'monument' && AI.monLot].filter(Boolean);
@@ -857,6 +866,7 @@ function findBuildSpot(type, center) {
     // Lote inalcançável (fechado por prédios ou água) deixava a obra parada. A checagem mais cara (canPlace) fica por último.
     for (const [x, y] of ring) if (vacant(x, y, s) && !inReserve(x, y) && (!reach || reach({ x, y, size: s })) && (!roomy || hasBreathingRoom(x, y, s)) && canPlace(type, x, y, ME)) return [x, y];
   }
+  (AI.noLot ||= {})[key] = G.time + LOT_RETRY;
   return null;
 }
 

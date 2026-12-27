@@ -501,10 +501,13 @@ function heading(u) {
 }
 
 function separatePair(a, b, dt) {
-  if (DEF[a.type].fly || DEF[b.type].fly) return;   // Falcão voa: não colide
-  if (DEF[a.type].boat || DEF[b.type].boat) return;   // barco anda na água, longe da gente
-  let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-  const room = ((DEF[a.type].radius || UNIT_RADIUS) + (DEF[b.type].radius || UNIT_RADIUS)) / 2;   // chefes egípcios ocupam mais
+  const A = DEF[a.type], B = DEF[b.type];
+  let dx = b.x - a.x, dy = b.y - a.y;
+  const room = ((A.radius || UNIT_RADIUS) + (B.radius || UNIT_RADIUS)) / 2;   // chefes egípcios ocupam mais
+  if (dx >= room || -dx >= room || dy >= room || -dy >= room) return;   // a maioria dos vizinhos: descarta sem raiz quadrada
+  if (A.fly || B.fly) return;   // Falcão voa: não colide
+  if (A.boat || B.boat) return;   // barco anda na água, longe da gente
+  let d = Math.hypot(dx, dy);
   if (d >= room) return;
   if (d < 0.001) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }
   const nx = dx / d, ny = dy / d, overlap = (room - d) / 2;
