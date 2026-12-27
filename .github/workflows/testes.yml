@@ -54,6 +54,9 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - run: node tools/arte/trava.cjs
+      - name: (temporário) imagem da tela de Opções desenhada aqui
+        if: failure()
+        run: node -e "const h=require('fs').readFileSync('test-results/trava/antes-depois.html','utf8');const s=h.split('<h3>').find(x=>x.startsWith('tela/opcoes '))||'';for(const m of s.matchAll(/<img title=.(\w+). src=.(data:[^\x22\x27>]+)/g))console.log('IMG '+m[1]+' '+m[2])"
 
       - name: Guardar o antes e depois
         if: ${{ !cancelled() }}
