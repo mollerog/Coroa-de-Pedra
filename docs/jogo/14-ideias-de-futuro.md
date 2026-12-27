@@ -127,7 +127,7 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 
 ## Anexo · Civilizações possíveis
 
-Planejamento de 27/12/2026: **78 civilizações em 18 grupos** (36 com fantasia, 40 só históricas, 2 só de fantasia). Nada aprovado para programar. Cada grupo tem uma matriz e outras próximas. Fonte: [documento das civilizações](https://claude.ai/artifact/WCX5Fm1TbNTkBzLiiShYT7).
+Planejamento de 27/12/2026: **79 civilizações em 19 grupos** (37 com fantasia, 40 só históricas, 2 só de fantasia). Em 27/12 Punt entrou no grupo do Egito e a Etiópia saiu para um grupo próprio; o documento ligado abaixo ainda mostra a versão anterior. Nada aprovado para programar. Cada grupo tem uma matriz e outras próximas. Fonte: [documento das civilizações](https://claude.ai/artifact/WCX5Fm1TbNTkBzLiiShYT7).
 
 ### O que o Gabriel definiu
 - O jogo é histórico com fantasia, mais voltado para a fantasia.
@@ -142,7 +142,8 @@ Planejamento de 27/12/2026: **78 civilizações em 18 grupos** (36 com fantasia,
 | Matriz e origem | Com fantasia | Só histórico | Ideias de mitologia |
 |---|---|---|---|
 | **Tupi**, Brasil | Tupi, Guarani | Marajoaras, Tapuias, Palmares | Tupã, Anhangá, Curupira, Boitatá, Iara |
-| **Egípcios**, Egito | Egito, Núbia | Etiópia | Anúbis, Seth, Sekhmet, Sobek, Hórus, Apófis, Ammit |
+| **Egípcios**, Egito | Egito, Núbia, Punt | nenhum | Anúbis, Seth, Sekhmet, Sobek, Hórus, Apófis, Ammit |
+| **Etíopes**, Etiópia | nenhum | Etiópia | sem fantasia definida |
 | **Gregos**, Grécia | Gregos, Minoicos | Macedônios, Espartanos, Trácios | Zeus, Atena, Minotauro, Hidra |
 | **Romanos**, Itália | Romanos, Etruscos | Bizantinos, Dácios | Júpiter, Marte, Loba Capitolina |
 | **Vikings**, Escandinávia | Vikings, Saxões | Dinamarqueses, Varegues, Godos | Odin, Thor, Fenrir, Jörmungandr |
