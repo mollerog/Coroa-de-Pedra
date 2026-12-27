@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.164.0** (unidades e animais com o desenho completo em qualquer zoom, sai o boneco de longe; peças de zoom 0,3 aguardam avaliação dele em `aguardando.json`); antes: **v0.163.0**. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
+- Versão atual: **v0.165.0** (teste automático da batalha no Debug inimigo pronto, `js/teste-batalha.js`, para achar o que pesa no celular do Gabriel; aguarda o relatório dele); antes: **v0.164.0** (unidades e animais com o desenho completo em qualquer zoom, sai o boneco de longe; peças de zoom 0,3 aguardam avaliação dele em `aguardando.json`). Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)

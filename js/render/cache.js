@@ -18,8 +18,8 @@ import { cam, view } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, setContext, live } from './draw.js';
 
-const BUDGET_PX = 14e6;        // pixels guardados no máximo (~56 MB)
-const REBUILD_MS = 4;          // tempo por quadro para refazer imagens
+// budget: pixels guardados no máximo (~56 MB) · rebuild: tempo por quadro para refazer imagens (o teste da batalha muda os dois)
+export const cachePerf = { budget: 14e6, rebuild: 4 };
 const SETTLE_MS = 160;         // zoom parado há este tempo = refaz nítido
 
 const entries = new Map();     // chave (objeto ou texto) -> imagem guardada
@@ -45,10 +45,10 @@ function sweep(olderThan) {
 }
 
 function evict() {
-  if (pixels <= BUDGET_PX) return;
+  if (pixels <= cachePerf.budget) return;
   const list = [...entries].sort((a, b) => a[1].used - b[1].used);
   for (const [k, e] of list) {
-    if (pixels <= BUDGET_PX * 0.8 || e.used >= frame) break;
+    if (pixels <= cachePerf.budget * 0.8 || e.used >= frame) break;
     entries.delete(k); pixels -= e.px; free(e.canvas);
   }
 }
@@ -66,7 +66,7 @@ export function drawCached(key, sig, anchor, box, draw, spare, must) {   // must
   let e = entries.get(key);
   const fresh = e && e.sig === sig && e.dpr === dpr;
   if (fresh && e.zoom === z) { blit(e, anchor, 1); cacheStats.hits++; return key; }
-  const canBuild = (!settling && spent < REBUILD_MS) || (must && !fresh);
+  const canBuild = (!settling && spent < cachePerf.rebuild) || (must && !fresh);
   if (!canBuild) {
     if (fresh) { blit(e, anchor, z / e.zoom); cacheStats.stale++; return key; }   // esticada por um instante
     const s = spare && entries.get(spare);

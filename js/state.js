@@ -21,7 +21,7 @@ export const view = { w: 0, h: 0, dpr: 1, cover: 0 };   // cover: altura do mapa
 // selectMode: no celular, arrastar o dedo seleciona área em vez de mover a câmera
 // speed: velocidade do jogo (1, 1.5 ou 2)
 // mapCode: código de mapa digitado para a próxima partida (vazio = sorteia)
-export const app = { running: false, paused: false, selectMode: false, speed: 1, mapCode: '', frozen: false };
+export const app = { running: false, paused: false, selectMode: false, speed: 1, mapCode: '', frozen: false, testing: false };
 
 // Preferências salvas no aparelho
 export const prefs = {

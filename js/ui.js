@@ -1797,6 +1797,7 @@ export function showPauseMenu() {
   <button class="main wide" id="resume">Continuar</button>
   ${probeHtml()}
   ${speedHtml()}
+  ${G.ai.level === 'pronto' ? '<button class="wide" id="battleTest">Teste automático da batalha (uns 6 min)</button>' : ''}
   ${G.ai.level === 'master' || G.ai.level === 'pronto' ? faunaDebugHtml() + meterHtml() : ''}
   ${soundHtml()}
   ${hintsHtml()}
@@ -1805,6 +1806,7 @@ export function showPauseMenu() {
   <button class="wide" id="restart">Recomeçar <small>(${DIFFICULTY[G.ai.level].name}; a partida atual é perdida)</small></button>
   <button class="wide" id="toTitle">Menu inicial <small>(outra dificuldade; esta partida fica salva)</small></button>
   ${versionHtml()}`);
+  if ($('battleTest')) $('battleTest').onclick = () => { app.paused = false; onStart('teste-batalha'); };
   $('overlayContent').querySelectorAll('[data-fspawn]').forEach(b => { b.onclick = () => {   // Debug mestre: gerar bichos no meio da tela, matar todos
     sfx('click');
     if (b.dataset.fspawn === 'kill') { for (const a of [...G.fauna]) { a.hp = 0; kill(a); } toast('Todos os bichos mortos'); return; }

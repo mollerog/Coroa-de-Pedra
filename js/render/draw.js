@@ -18,7 +18,7 @@ const raise = (p, k) => [p[0], p[1] - k];
 // detail: desenha texturas e oclusão (desligado só em testes de custo)
 // seed: semente da construção que está sendo desenhada (variação)
 // flip: desenhando uma construção espelhada (poly troca as cores de face)
-export const style = { detail: true, seed: 0, shadows: true, cache: true, flip: false, ridge: null };
+export const style = { detail: true, seed: 0, shadows: true, cache: true, flip: false, ridge: null, boxUnits: false, noUnits: false, noEffects: false };
 
 // Partes animadas (bandeira, fogo, fumaça) de um desenho guardado em cache:
 // enquanto live.rec existe, em vez de desenhar, guarda a chamada para

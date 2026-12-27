@@ -325,7 +325,9 @@ function drawFish(r) {
 // UNIDADES
 // ---------------------------------------------------------------------
 export function drawUnit(u) {
+  if (style.noUnits) return;   // teste da batalha (teste-batalha.js)
   const [sx, sy] = worldToScreen(u.x, u.y);
+  if (style.boxUnits) { ctx.fillStyle = u.team ? '#c0453a' : '#3a6fc0'; ctx.fillRect(sx - 4 * cam.zoom, sy - 20 * cam.zoom, 8 * cam.zoom, 20 * cam.zoom); return; }
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
 
   const big = UNITS[u.type].big;

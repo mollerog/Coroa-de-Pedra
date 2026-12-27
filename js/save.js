@@ -9,7 +9,7 @@ import { initIntel } from './intel.js';
 import { packMemory, unpackMemory, seedMemory } from './fog.js';
 import { addStoneToOldMap } from './map.js';
 import { MAP_SIZE as N, setMapSize, MODELS } from './config.js';
-import { G, setGame, tileIndex, everyone } from './state.js';
+import { G, setGame, tileIndex, everyone, app } from './state.js';
 import { fitTroops } from './entities.js';
 import { isWall } from './relief.js';
 import { markChest } from './reliquias.js';
@@ -41,7 +41,7 @@ const packResource = r => r.type === 'tree' && !r.dead && Object.keys(r).filter(
 const unpackResource = r => Array.isArray(r) ? { id: r[0], kind: 'r', type: 'tree', x: r[1], y: r[2], size: 1, amount: r[3] } : r;
 
 export function saveGame() {
-  if (!G || G.over || G.spectate || G.tutorial || G.egypt || !everyone().length) return false;   // Debug IAs e Tutorial não salvam
+  if (!G || app.testing || G.over || G.spectate || G.tutorial || G.egypt || !everyone().length) return false;   // Debug IAs e Tutorial não salvam
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(), size: N,
     time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, stats: G.stats, age: G.age, born: G.born, models: G.models, nextId: G.nextId,

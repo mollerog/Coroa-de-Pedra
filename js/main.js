@@ -37,6 +37,7 @@ import { montarEstresse, tickBench, leaveBench } from './estresse.js';
 import { meter, showMeter, sample } from './medidor.js';
 import { PRONTO, montarInimigoPronto } from './inimigo-pronto.js';
 import { newProbe, logFrame } from './diario.js';
+import { battle, startBattleTest, battleFrame, leaveBattleTest, initBattleTest } from './teste-batalha.js';
 import { updateStats } from './stats.js';
 import { initHints, tickHints, resetHints } from './dicas.js';
 import { initTooltips } from './tooltip.js';
@@ -67,6 +68,9 @@ function newMap(level, spect) {
 }
 
 function startGame(level) {
+  if (level === 'teste-batalha') { resetToasts(); showMeter(false); startBattleTest(); return; }
+  app.testing = !!battle.run;
+  if (!battle.run) leaveBattleTest();
   leaveBench(); if (meter.report !== null || level !== 'desempenho') showMeter(false);
   if (level === 'continue') return continueGame();
   if (level === 'showcase') { resetToasts(); montarVitrine(1); return; }   // Debug vitrine: não toca no save
@@ -100,7 +104,7 @@ function startGame(level) {
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);
   else initFog(spect ? false : tut || prefs.fog);
   if (tut) setupTutorial();
-  if (!spect && !tut) clearSave();
+  if (!spect && !tut && !app.testing) clearSave();   // o teste da batalha não apaga a sua partida salva
   resetToasts();
   if (note) toast(note, 2, true);
   if (!spect && (MAP_TYPES[G.map.type] || {}).isles) toast('Ilhas: o inimigo está do outro lado do mar. Para chegar lá, faça uma Doca e, na Era III, um Transporte', 1);
@@ -171,8 +175,10 @@ let lastTime = performance.now(), uiTimer = 0, minimapTimer = 0, saveTimer = 20;
 function loop(now) {
   const gap = now - lastTime;
   let logic = 0, ui = 0, running = false;
-  const clock = () => meter.on || G?.probe ? performance.now() : 0;
-  const dt = Math.min(0.05, (now - lastTime) / 1000);   // limita para não "pular" se a aba travar
+  const clock = () => meter.on || G?.probe || battle.run ? performance.now() : 0;
+  // teste da batalha: passo fixo, para todos os trechos verem a mesma coisa
+  if (battle.run) app.speed = 1;
+  const dt = battle.run ? battle.step : Math.min(0.05, (now - lastTime) / 1000);   // limita para não "pular" se a aba travar
   lastTime = now;
   if (G && G.title) updateTitle(dt);   // tela de início: só a cena de fundo
   else if (G) {
@@ -200,6 +206,7 @@ function loop(now) {
     const draw = clock() - t2;
     sample(gap, logic, draw, ui);
     if (G.probe && !G.over) logFrame(gap, logic, draw, ui, app.speed);
+    battleFrame(gap, logic, draw, ui);
   }
   requestAnimationFrame(loop);
 }
@@ -216,6 +223,7 @@ resize();
 setupInput();
 // Volta para a tela de início (monta a cena de fundo de novo)
 function toTitle() {
+  leaveBattleTest(); app.testing = false;
   leaveBench(); showMeter(false);
   app.running = false; app.paused = false; app.frozen = false;
   setupTitleScene();
@@ -223,6 +231,7 @@ function toTitle() {
 }
 
 setupUI(startGame, toTitle);
+initBattleTest({ startGame, updateGame });
 initTutorialUI(toTitle);
 initHints();
 initTooltips();
