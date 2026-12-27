@@ -50,7 +50,7 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 - Lista completa das civilizações possíveis: ver [Anexo](#anexo--civilizações-possíveis) no fim. Nenhuma além do Egito está escolhida.
 - Do Egito, ainda por fazer: vínculo chefe + subchefe, balanceamento, sistema de civilização, função das construções, kit de cores e luz egípcio, Nilômetro (só se entrar economia).
 - Civilização que muda a base de lugar (Mongóis). *(Age 4)*
-- **Monumentos dos deuses (27/12, para mais à frente):** o Egito também tem monumentos, ligados aos deuses; um monumento para cada deus (Anúbis, Seth, Sekhmet, Sobek ou Hórus), que permite invocá-lo. A confirmar: se os 5 substituem os 3 monumentos com bônus ou se são uma segunda escolha, depois deles.
+- **Monumentos do Egito (27/12):** no modo Histórico, 3 monumentos de bônus. No modo Fantasia, eles são substituídos por 5 monumentos dos deuses (Anúbis, Seth, Sekhmet, Sobek e Hórus), um por deus, cada um permitindo invocar o seu.
 
 ### 1.3 Modo história, missões e desafios
 
