@@ -1419,7 +1419,7 @@ const CONTROLS_HTML = `
   <li>Clique direito para mover, coletar, construir ou atacar</li>
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
   <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
-  <li>F: trocar a formação do grupo (Retângulo, Linha, Coluna, Caixa, Espalhada); vale para a próxima ordem</li>
+  <li>F: formar o grupo na hora (Retângulo, Linha, Coluna, Caixa, Espalhada ou Solto); ele anda assim</li>
   <li>X: Explorador explora sozinho (revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua para) · H: base · C: construtores (dois toques vão até eles) · Esc: cancelar/desselecionar · Espaço: parar o tempo (só a câmera se move) · P: menu de pausa · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
@@ -1437,7 +1437,7 @@ const CONTROLS_HTML = `
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
   <li>Explorar (com o Explorador selecionado): ele revela o mapa sozinho, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua interrompe</li>
-  <li>Formação (com 2 ou mais unidades): troca entre Retângulo, Linha, Coluna, Caixa e Espalhada; vale para a próxima ordem</li>
+  <li>Formação (com 2 ou mais militares): o grupo forma na hora e anda assim; Retângulo, Linha, Coluna, Caixa, Espalhada ou Solto</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme; Espelhar vira o desenho do prédio (depois de confirmar, sai do modo de construção)</li>
   <li>Era II: Mina (toque numa jazida de ouro ou de pedra), Mercado e pesquisas de coleta na Base e no Depósito</li>
   <li>Era IV: Poço de ouro e Pedreira profunda: ouro ou pedra sem fim, mais devagar (até 3 aldeões, no máximo 2 de cada)</li>

@@ -199,3 +199,11 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Sem prancha nova: ele avaliou o que já está na arena.
 - Fora: construções egípcias (o Colosso segue provisório) e o ícone do urso de guerra.
 - Resultado: **APROVADOS** por Gabriel em 26/12/2026 19:12 BRT: "sobre o ponto que você falou ali, que faltou minha aprovação na arte dos deuses e subchefes, tá aprovado".
+
+## 027 · Texto de ajuda da formação nas Opções
+- Só texto: as duas linhas da formação na ajuda, que passam a descrever a formação pelo botão (v0.174.0). Sem mudança de desenho.
+- Resultado: **APROVADO** por Gabriel em 27/12/2026 09:02 BRT: "Pode atualizar", respondendo ao pedido para atualizar esse texto.
+
+## 028 · Ícone do soldado mais alto, sem a ponta da lança
+- Ícone do Exército e do soldado no Quartel (três níveis): o boneco sobe para ficar na altura do aldeão e a ponta da lança sai do quadro (v0.172.0). O desenho da unidade no mapa não muda.
+- Resultado: **APROVADO** por Gabriel em 27/12/2026: "Publicar" no preview dos três ajustes (08:47 BRT) e, ao aviso da trava vermelha, "Avisa ele, tá aprovado, pra poder passar certinho." (09:10 BRT).
