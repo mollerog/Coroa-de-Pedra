@@ -72,6 +72,14 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 
 Planejamento de 27/12/2026: **78 civilizações em 18 grupos** (36 com fantasia, 40 só históricas, 2 só de fantasia). Nada aprovado para programar. Cada grupo tem uma matriz e outras próximas. Fonte: [documento das civilizações](https://claude.ai/artifact/WCX5Fm1TbNTkBzLiiShYT7).
 
+**O que o Gabriel definiu**
+- O jogo é histórico com fantasia, mais voltado para a fantasia.
+- Nem toda civilização tem deuses e monstros; algumas são só um exército comum.
+- Uma civilização histórica pode lutar contra uma mitológica.
+- Cada grupo tem uma civilização matriz e outras próximas a ela.
+- Ordem: terminar e testar o Egito, depois partir para a próxima.
+- Modos, no futuro: usuário contra IA, depois usuário contra usuário, depois missões e modo história. No modo histórico, só civilizações históricas em batalhas que existiram. Em outros modos, missões de históricas contra mitológicas.
+
 | Matriz e origem | Com fantasia | Só histórico | Ideias de mitologia |
 |---|---|---|---|
 | **Tupi**, Brasil | Tupi, Guarani | Marajoaras, Tapuias, Palmares | Tupã, Anhangá, Curupira, Boitatá, Iara |
