@@ -1,7 +1,10 @@
 {
  "leia": "Impressões da MESMA imagem aprovada desenhada em outra máquina (arredondamento do processador). Não é aprovação nova: cada linha só vale enquanto a impressão registrada (aprovada em referencias.json ou em espera em aguardando.json) for a indicada. Só entra depois de comparar os pixels.",
- "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255. 8 peças egípcias em espera (golpe da Ammit, andar da Leoa): 4 a 35 pixels, no máximo 2 níveis em 255. v0.150.0: GitHub (Chromium 153) contra a nuvem do Claude (159), 310 peças com no máximo 4 pixels acima de 8 em 255, e 12 cenas de chão e relevo onde só a fonte dos rótulos de texto muda (o desenho é igual). v0.151.0: 14 peças das tropas egípcias novas, 3 a 14 pixels, no máximo 6 níveis em 255 (branch ci/comparar-trava).",
+ "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255. 8 peças egípcias em espera (golpe da Ammit, andar da Leoa): 4 a 35 pixels, no máximo 2 níveis em 255. v0.150.0: GitHub (Chromium 153) contra a nuvem do Claude (159), 310 peças com no máximo 4 pixels acima de 8 em 255, e 12 cenas de chão e relevo onde só a fonte dos rótulos de texto muda (o desenho é igual). v0.151.0: 14 peças das tropas egípcias novas, 3 a 14 pixels, no máximo 6 níveis em 255 (branch ci/comparar-trava). 27/12: tela/opcoes (aprovação 027): no GitHub só a fonte do texto muda (mesmo texto e desenho, linhas quebram em outro ponto); imagens comparadas.",
  "pecas": {
+  "tela/opcoes": {
+    "399f820472eb8dd657c005a7": "a89f8e096aadf0b47a8e5ddc"
+  },
   "predio/dock/era2/t0/pesquisas": {
    "720x720:955d0a5e:c607273f": "720x720:266a1bcb:f0800d34"
   },
