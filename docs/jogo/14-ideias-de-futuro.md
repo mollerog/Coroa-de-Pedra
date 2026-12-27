@@ -47,6 +47,7 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 - Lista completa das civilizações possíveis: ver [Anexo](#anexo--civilizações-possíveis) no fim. Nenhuma além do Egito está escolhida.
 - Do Egito, ainda por fazer: vínculo chefe + subchefe, balanceamento, sistema de civilização, função das construções, kit de cores e luz egípcio, Nilômetro (só se entrar economia).
 - Civilização que muda a base de lugar (Mongóis). *(Age 4)*
+- **Templos dos deuses (27/12, para mais à frente):** um templo para cada deus, no estilo dos Monumentos do medieval. Leitura atual, a confirmar: primeiro escolhe 1 entre 3 construções, cada uma com um bônus; depois 1 entre 5 construções, cada uma invoca um deus (Anúbis, Seth, Sekhmet, Sobek ou Hórus).
 
 ### 1.3 Modo história, missões e desafios
 
