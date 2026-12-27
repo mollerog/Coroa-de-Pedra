@@ -1829,7 +1829,7 @@ const LEVEL_INFO = {
   hard: 'coleta mais rápido, ataca cedo e vai até a Era V',
   debug: 'evolui como o Difícil, mas nunca ataca: só se defende. Para testar',
   infinity: 'como o Debug, e você tem recursos sem fim e faz tudo 10× mais rápido',
-  pronto: 'o inimigo já começa forte, na Era V, e nunca ataca; você tem tudo imediato. Use o mapa Médio',
+  pronto: 'o inimigo já começa forte, na Era V, e nunca ataca; você tem tudo imediato. Sempre no mapa Médio',
   master: 'o inimigo joga como no Difícil, e você escolhe quais trapaças valem nesta partida',
   spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
   showcase: 'construções, unidades, animais e navios em cada era e em cada pose; só para olhar',

@@ -49,7 +49,8 @@ import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutori
 function newMap(level, spect) {
   const want = app.mapCode ? parseMapCode(app.mapCode, MAP_SIZES[prefs.mapSize].n, spect || prefs.terrain, prefs.mapType) : null;
   app.mapCode = '';
-  setMapSize(want ? want.size : MAP_SIZES[prefs.mapSize].n);
+  // Debug inimigo pronto: sempre no Médio; no Pequeno a cidade dele chegava em cima da sua Base
+  setMapSize(level === 'pronto' ? MAP_SIZES.medium.n : want ? want.size : MAP_SIZES[prefs.mapSize].n);
   const fair = want ? want.fair : spect || prefs.terrain, first = want ? want.seed : Math.random() * 1e6 | 0;
   let type = want ? want.type : prefs.mapType;
   const drawn = type === SEA_PICK;   // "Mar": sorteia a forma

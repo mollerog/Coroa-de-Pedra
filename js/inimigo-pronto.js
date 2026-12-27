@@ -13,6 +13,7 @@ import { popUsed, popOf } from './buildings.js';
 export const PRONTO = {
   cheats: ['infinite', 'train', 'build', 'research', 'gather', 'tree', 'pop'],
   villagers: 20,
+  away: 40,
   buildings: ['barracks', 'barracks', 'archery', 'stable', 'blacksmith', 'siege', 'citadel', 'market', 'temple', 'chapel', 'library',
     'masonry', 'tavern', 'store', 'mill', 'outpost', 'corral', 'beasthouse', 'fold', 'watch', 'tower', 'tower', 'tower', 'tower',
     'stonetower', 'stonetower', 'farm', 'farm', 'farm', 'farm', 'farm', 'farm', 'farm', 'farm'],
@@ -26,8 +27,9 @@ export const PRONTO = {
 };
 
 const inMap = (x, y) => x >= 1 && y >= 1 && x < MAP_SIZE - 1 && y < MAP_SIZE - 1;
+let mine = null;   // a sua Base: nada dele nasce a menos de PRONTO.away casas dela
 function free(x, y) {
-  if (!inMap(x, y)) return false;
+  if (!inMap(x, y) || Math.hypot(x - mine.x, y - mine.y) < PRONTO.away) return false;
   const n = tileIndex(x, y);
   return !G.blocked[n] && !G.objectAt[n] && G.tile[n] !== 1 && !(G.rel && G.rel[n]) && !(G.lane && G.lane[n]);
 }
@@ -45,6 +47,7 @@ function lot(x, y, s) {
 
 export function montarInimigoPronto() {
   const keep = G.buildings.find(b => b.team === 1 && DEF[b.type].base);
+  mine = G.buildings.find(b => b.team === 0 && DEF[b.type].base);
   const cx = keep.x + (keep.size >> 1), cy = keep.y + (keep.size >> 1);
   // tudo pesquisado antes de criar: vida e nível das tropas já nascem certos
   G.age[1] = 5;

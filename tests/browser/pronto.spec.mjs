@@ -2,17 +2,19 @@
 import { test, expect, avancar, comecar } from './fixtures.mjs';
 
 test('Debug inimigo pronto: cidade e exército na Era V, não ataca, defende, e o jogador tem tudo imediato', async ({ jogo }) => {
-  await comecar(jogo, { nivel: 'pronto', semente: 5, mapa: 'medium' });
+  await comecar(jogo, { nivel: 'pronto', semente: 5, mapa: 'small' });
   const antes = await jogo.evaluate(async () => {
     const G = window.game.G, { popUsed } = await import('/js/buildings.js'), { cheat, infinite } = await import('/js/state.js');
     const red = G.units.filter(u => u.team === 1), tipos = new Set(red.map(u => u.type));
     return {
+      perto: (() => { const k = G.buildings.find(b => b.team === 0 && b.type === 'keep'); return [...G.buildings, ...G.units].filter(e => e.team === 1 && Math.hypot(e.x - k.x, e.y - k.y) < 40).length; })(),
       era: G.age[1], pop: popUsed(1), aldeoes: red.filter(u => u.type === 'villager').length, tipos: tipos.size,
       muralha: G.buildings.filter(b => b.team === 1 && b.type === 'wall').length,
       predios: G.buildings.filter(b => b.team === 1 && !['wall', 'stonegate'].includes(b.type)).length,
       trapacas: infinite() && cheat('train') && cheat('build'), inimigoSemTrapaca: !cheat('train', 1), probe: !!G.probe,
     };
   });
+  expect(antes.perto).toBe(0);
   expect(antes.era).toBe(5);
   expect(antes.aldeoes).toBeGreaterThanOrEqual(20);
   expect(antes.pop).toBeGreaterThan(100);
