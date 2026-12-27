@@ -200,7 +200,7 @@ Cada panteão tem soldados próprios, heróis e criaturas míticas.
 | Japoneses | Samurai, Shinobi, Onmyoji, Miko | (não confirmei a lista) | Oni, Jorogumo, Onmoraki, Kamaitachi, Asura |
 | Astecas | Guerreiro Águia, Cavaleiro Jaguar, espiões Quimichin | Sacerdote Guerreiro | Tzitzimitl, Ahuizotl, Borboleta de obsidiana |
 
-**Os nomes das criaturas egípcias eu escrevi de memória do jogo original, sem conferir.** Os demais vêm de páginas oficiais e wikis.
+Os nomes vêm de páginas oficiais e wikis; os das criaturas egípcias foram conferidos na [aoedb](https://aoedb.net/aom/myth-units/).
 
 **Os momentos mais marcantes:**
 
