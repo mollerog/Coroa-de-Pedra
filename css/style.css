@@ -433,7 +433,15 @@ small img.ic-r[src] { vertical-align: -2px; }
 .levelcard.sel { border: 2px solid var(--gold); padding: 9px 11px 9px 13px; background: linear-gradient(90deg, rgba(231,181,60,.20), rgba(22,38,27,.95) 70%); box-shadow: 0 0 0 3px rgba(231,181,60,.15); }
 .levelcard.sel .lvpips i.on { background: var(--gold); }
 .levelcard.sel .lvgo { color: var(--gold); }
+.levelcard.soon .lvtext, .levelcard.soon .lvgo { opacity: .65; }
+.levelcard.soon .lvname .lvtag { opacity: 1; }
 .warn { color: #ffb08a; }
+/* celular deitado: os cinco tipos de partida em duas colunas, para o Voltar caber sem rolar */
+@media (orientation: landscape) and (max-height: 480px) {
+  .levelcards.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0; }
+  .levelcards.modes .levelcard { min-height: 54px; padding: 6px 8px 6px 10px; }
+  .levelcards.modes .lvinfo { font-size: 12px; }
+}
 /* computador: menu à esquerda, cena à direita */
 @media (min-width: 800px) {
   #app.titlemode #overlay { place-items: center start; padding-left: 6vw; background: linear-gradient(90deg, rgba(5,10,6,.82) 0%, rgba(5,10,6,.55) 38%, rgba(5,10,6,0) 65%); }

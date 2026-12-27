@@ -89,8 +89,10 @@ test('Cache egípcio: passou do teto, sai só o quadro mais antigo', async ({ jo
 test('Ferramentas de teste escondidas; 7 toques na versão mostram e escondem', async ({ jogo }) => {
   await jogo.evaluate(async () => { localStorage.removeItem('cp_testes'); (await import('/js/ui.js')).showIntro('main'); });
   const modos = async () => {
+    await jogo.click('[data-panel="modes"]');
     await jogo.click('[data-panel="new"]');
     const r = await jogo.locator('.debuglist [data-level]').evaluateAll(b => b.map(e => e.dataset.level));
+    await jogo.click('[data-panel="modes"]');
     await jogo.click('[data-panel="main"]');
     return r;
   };

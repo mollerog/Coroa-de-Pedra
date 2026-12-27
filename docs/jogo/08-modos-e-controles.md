@@ -2,6 +2,8 @@
 
 ## Tela inicial
 
+**Nova partida** abre o **Tipo de partida**: **Contra o computador** (leva às opções abaixo) e **Campanha**, **Missões**, **Desafios** e **PVP**, que ainda não existem e mostram "Em breve". Em "Jogar de novo" e "Opções" do fim da partida nada muda.
+
 Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; Floresta densa, mata fechada com poucas passagens e clareiras de ouro escondidas; **Mar**, com a forma sorteada a cada partida; e **Ilhas**, cada Base na sua ilha) e o terreno (Justo/Livre). Na seção recolhível **Regras da partida** ficam a **névoa**, a caça, os animais agressivos, as relíquias e as aldeias neutras; fechada, o título diz o que está fora do padrão. Também dá para **continuar** a partida salva.
 
 ## Modos

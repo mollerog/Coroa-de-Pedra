@@ -20,11 +20,24 @@ test('abre sem erro e mostra a versão de js/version.js e version.json', async (
 
 test('Nova partida pelo menu (clique de verdade) começa no Normal', async ({ jogo }) => {
   await jogo.click('#tutNo');   // 1ª abertura: dispensa a oferta do tutorial
+  await jogo.click('[data-panel="modes"]');
   await jogo.click('[data-panel="new"]');
   await jogo.click('.levelcard[data-level="normal"]');
   await expect(jogo.locator('#overlay')).toBeHidden();
   await expect.poll(() => jogo.evaluate(() => window.game.app.running)).toBe(true);
   expect(await jogo.evaluate(() => window.game.G.ai.level)).toBe('normal');
+});
+
+test('Tipo de partida: modos que não existem mostram "Em breve" e voltam', async ({ jogo }) => {
+  await jogo.click('#tutNo');
+  await jogo.click('[data-panel="modes"]');
+  for (const id of ['campanha', 'missoes', 'desafios', 'pvp']) {
+    await jogo.click(`[data-panel="soon:${id}"]`);
+    await expect(jogo.locator('#overlay .soonpage')).toContainText('Em breve');
+    await jogo.click('[data-panel="modes"]');
+  }
+  await jogo.click('[data-panel="main"]');
+  await expect(jogo.locator('[data-panel="modes"]')).toBeVisible();
 });
 
 const NIVEIS = ['easy', 'normal', 'hard'];

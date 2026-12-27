@@ -103,8 +103,8 @@ async function telas(browser, raiz) {
   };
   if (!so || 'tela/'.startsWith(so) || so.startsWith('tela/')) {
     await foto('menu');
-    await page.click('[data-panel="new"]'); await foto('nova-partida');
-    await page.click('[data-panel="main"]'); await page.click('[data-panel="opts"]'); await foto('opcoes');
+    await page.click('[data-panel="modes"]'); await page.click('[data-panel="new"]'); await foto('nova-partida');
+    await page.click('[data-panel="modes"]'); await page.click('[data-panel="main"]'); await page.click('[data-panel="opts"]'); await foto('opcoes');
   }
   return res;
 }

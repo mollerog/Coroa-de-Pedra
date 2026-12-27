@@ -1857,6 +1857,7 @@ export const isPaused = () => app.paused;
 
 // Tela de início: logo grande sobre a cena de fundo e menus separados
 //   main = Continuar / Nova partida / Opções
+//   modes = tipo de partida         soon:x = modo que ainda não existe
 //   new  = dificuldade + névoa      opts = som e controles
 const LEVEL_INFO = {
   easy: 'o inimigo cresce devagar e dá tempo entre os ataques',
@@ -1889,6 +1890,17 @@ const spectInfo = () => [0, 1].map(t => { const a = aiOf(t), l = CHEATS.filter((
   return `<p class="dim"><small><b>${TEAM_NAME[t]}</b>: ${DIFFICULTY[a.level].name} · ${(AI_STYLES[a.style] || AI_STYLES.balanced).name}${l.length ? ' · ' + l.join(' · ') : ''}</small></p>`; }).join('');
 // cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
 let levelPicked = false;
+// Tipos de partida. `panel` = para onde vai; sem ele, o modo ainda não existe (tela "Em breve")
+const MODES = [
+  { id: 'pc', name: 'Contra o computador', info: 'escolha mapa e dificuldade e derrube o reino vermelho', panel: 'new' },
+  { id: 'campanha', name: 'Campanha', info: 'uma história contada em fases, uma depois da outra' },
+  { id: 'missoes', name: 'Missões', info: 'objetivos avulsos, cada um no seu cenário' },
+  { id: 'desafios', name: 'Desafios', info: 'partidas com regras especiais para se superar' },
+  { id: 'pvp', name: 'PVP', info: 'jogador contra jogador' },
+];
+const modeCard = m => `<button class="levelcard${m.panel ? '' : ' soon'}" data-panel="${m.panel || 'soon:' + m.id}">
+    <span class="lvtext"><span class="lvname">${m.name}${m.panel ? '' : '<em class="lvtag">Em breve</em>'}</span><span class="lvinfo">${m.info}</span></span>
+    <span class="lvgo" aria-hidden="true">›</span></button>`;
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
 const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt || d.bench); };
 const levelCard = (id, d, i) => {
@@ -1911,6 +1923,14 @@ export function showIntro(panel = 'main') {
     <button class="main wide" id="tutGo">Fazer o tutorial</button>
     <button class="wide" id="tutNo">Agora não</button>
     <p class="dim"><small>Dá para fazer depois pelo botão Tutorial do menu.</small></p></div>`;
+  else if (panel === 'modes') body = `<div class="menu-card">
+    <h2>Tipo de partida</h2>
+    <div class="levelcards modes">${MODES.map(modeCard).join('')}</div>
+    <button class="wide" data-panel="main">Voltar</button></div>`;
+  else if (panel.startsWith('soon:')) { const m = MODES.find(m => m.id === panel.slice(5)); body = `<div class="menu-card soonpage">
+    <h2>${m.name}</h2>
+    <p><b>Em breve.</b> Este modo ainda não existe.</p>
+    <button class="wide" data-panel="modes">Voltar</button></div>`; }
   else if (panel === 'new') body = `<div class="menu-card">
     <h2>Nova partida</h2>
     <p class="dim">Você começa com um acampamento e três aldeões. Avance pelas 5 eras até o castelo. O reino vermelho faz o mesmo no outro canto do mapa: derrube a base dele antes que ele derrube a sua.</p>
@@ -1925,7 +1945,7 @@ export function showIntro(panel = 'main') {
       </details></div>
     ${rulesHtml()}
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva.</small></p>' : ''}
-    <button class="wide" data-panel="main">Voltar</button></div>`;
+    <button class="wide" data-panel="modes">Voltar</button></div>`;
   else if (panel === 'master') body = `<div class="menu-card">
     <h2>Debug mestre</h2>
     <p class="dim">Marque o que vale nesta partida. Só você recebe as trapaças; o inimigo joga como no Difícil.</p>
@@ -1953,7 +1973,7 @@ export function showIntro(panel = 'main') {
     <button class="wide" data-panel="main">Voltar</button></div>`;
   else body = `<div class="menu-main">
     ${continueHtml()}
-    <button class="wide ${savedInfo() ? '' : 'main'}" data-panel="new">Nova partida</button>
+    <button class="wide ${savedInfo() ? '' : 'main'}" data-panel="modes">Nova partida</button>
     <button class="wide" id="tutMenu">Tutorial <small>aprenda jogando</small></button>
     <button class="wide" data-panel="opts">Opções</button>
     ${testTools() && lastReport() ? probeBtn('Copiar último relatório', 'wide" data-last="') + probeBox : ''}
