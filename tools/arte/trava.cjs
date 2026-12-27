@@ -103,8 +103,10 @@ async function telas(browser, raiz) {
   };
   if (!so || 'tela/'.startsWith(so) || so.startsWith('tela/')) {
     await foto('menu');
-    await page.click('[data-panel="modes"]'); await page.click('[data-panel="new"]'); await foto('nova-partida');
-    await page.click('[data-panel="modes"]'); await page.click('[data-panel="main"]'); await page.click('[data-panel="opts"]'); await foto('opcoes');
+    // a referência pode ser de antes do "Tipo de partida" (v0.178.0): lá o botão não existe
+    const tipos = async () => { if (await page.$('[data-panel="modes"]')) await page.click('[data-panel="modes"]'); };
+    await tipos(); await page.click('[data-panel="new"]'); await foto('nova-partida');
+    await tipos(); await page.click('[data-panel="main"]'); await page.click('[data-panel="opts"]'); await foto('opcoes');
   }
   return res;
 }
