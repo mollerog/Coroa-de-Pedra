@@ -1,12 +1,12 @@
 // Parte 19 do docs/jogo/16: Fortaleza de fronteira (Cidadela egípcia), lote 6x6. A Cidadela só existe nas Eras IV e V.
 // Referência: fortalezas do Nilo na Núbia (Buhen): muralha grossa em talude, torres, portão em pilono e antemuro baixo
-// com bastiões redondos. IV ocupa o miolo, com a obra em volta; V o lote inteiro.
+// (mureta). IV ocupa o miolo, com a obra em volta; V o lote inteiro.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, cornice, door, win, hang, sunDisc, royalTiles } from './egypt-homes.js';
 import { front, slits, bands, body, merlon, parapet } from './egypt-towers.js';
 
-const { EDGE_PX, scene, P: Q, shape, pen, beam, tone, lit, lerp, soil, pad, pennant, lathe, lid, stones, under } = K;
+const { EDGE_PX, scene, P: Q, shape, pen, beam, tone, lit, lerp, soil, pad, pennant, stones, under } = K;
 const PALM = '#8a6236', DARK = '#2a1a10';
 
 // Desenha uma peça centrada na origem no ponto (x, y) do lote
@@ -47,14 +47,15 @@ function tower(x, y, w, h, m, era, { flag, o, slit = true, hangs, n = 2, face = 
 }
 
 // Portão: corpo da porta um pouco saliente entre duas torres quadradas, mais altas que a muralha
-const GATE = { w: 0.27, g: 0.3, cx: -0.16, out: 0.15 };   // torres do portão: meia largura, meio vão e centro (mesma muralha NA TELA dos dois lados)
+const GATE = { w: 0.27, g: 0.42, cx: 0, out: 0.15, rec: 0.18 };   // rec: recuo da porta   // torres do portão: meia largura, meio vão e centro (mesma muralha dos dois lados)
 function gatehouse(y, m, era, o, H) {
-  const { w, g, cx, out } = GATE, dh = era === 5 ? 34 : 29, h = H - 14, yy = y + out + w - 0.02, x0 = cx - g - 0.06, x1 = cx + g + 0.06;
+  const { w, g, cx, out, rec } = GATE, dh = era === 5 ? 34 : 29, h = H - 14, yy = y + out + w - rec, x0 = cx - g - 0.06, x1 = cx + g + 0.06;
   tower(cx - g - w, y + out, w, H, m, era, { o, slit: false, hangs: H - 27, n: 1, face: 'L' });
   const F = frustum(x0, x1, y - 0.3, yy, 0, h, 0.03, m.wall, { courses: true, paint: (M, len) => under(M, 0, len, h, 4, 0.2) });
-  const len = (x1 - x0) * EDGE_PX;
-  door(F.L, len / 2 - 0.8, era === 5 ? 16 : 14, dh, m);
-  if (era === 5) sunDisc(F.L, len / 2 - 0.8, dh + 15.5, 0.55);
+  // a porta recua para as duas torres mostrarem a face do lado; o meio dela é o meio do que fica à vista
+  const len = (x1 - x0) * EDGE_PX, mid = len / 2 - (rec / 2) * EDGE_PX - 0.6;
+  door(F.L, mid, era === 5 ? 16 : 14, dh, m);
+  if (era === 5) sunDisc(F.L, mid, dh + 15.5, 0.55);
   cornice(x0 + 0.03, x1 - 0.03, y - 0.27, yy - 0.03, h, m, { d: 5, o: 0.05, gold: era === 5, slim: true });
   tower(cx + g + w, y + out, w, H, m, era, { o, slit: false, hangs: H - 27, n: 1, face: 'L' });
 }
@@ -96,22 +97,12 @@ function keep(x, y, w, h, m, era, o) {
   pennant(Q(x, y, tip - 1), 18, 24, o.team.c, o.team.d, era === 5, o.clock);
 }
 
-// Bastião redondo do antemuro (Era V)
-function bastion(x, y, m) {
-  const h = 14, r = 0.28;
-  const M = lathe(x, y, [[0, r + 0.05], [h, r]], m.low, M => { stones(M, -M.a, M.a, 0, h, { row: 4.6, block: 8, ink: 0.24, all: 0.7 }); for (const s of [-9, 0, 9]) beam([M(s, 6), M(s, 12)], 1.2, DARK); }, 1.7);
-  lathe(x, y, [[h, r + 0.04], [h + 4, r + 0.04]], m.trim, null, 1.5);
-  lid(x, y, r + 0.04, h + 4, tone(m.floor, 0.86), 1.4);
-  // ameias redondas em volta do terraço, as de trás primeiro
-  for (const a of [180, 120, 240, 60, 300, 0]) {
-    const t = a * Math.PI / 180, u = (r - 0.02) * Math.SQRT1_2, px = x + u * (Math.sin(t) + Math.cos(t)), py = y + u * (Math.cos(t) - Math.sin(t)), [cx, cy] = Q(px, py, h + 4);
-    shape([[cx - 3.4, cy], [cx - 3.4, cy - 3.4], [cx - 2, cy - 5.6], [cx, cy - 6.4], [cx + 2, cy - 5.6], [cx + 3.4, cy - 3.4], [cx + 3.4, cy]], tone(m.trim, a > 20 && a < 340 ? 0.9 : 1.05), null, 1.3);
-  }
-}
 // Antemuro: lance baixo e fino
 function curb(axis, p, a0, a1, m) {
   const h = 11, t = 0.08, side = axis === 'x' ? 'L' : 'R', T = (a, c, z) => axis === 'x' ? Q(a, c, z) : Q(c, a, z), len = (a1 - a0) * EDGE_PX;
   const M = (u, z) => T(axis === 'x' ? a0 + u / EDGE_PX : a1 - u / EDGE_PX, p + t - 0.03 * z / h, z);
+  // ponta à vista (nos vãos e nas quinas)
+  shape([T(a1, p + t, 0), T(a1, p - t, 0), T(a1, p - t, h), T(a1, p + t - 0.03, h)], tone(m.low, lit(side === 'L' ? 'R' : 'L')), null, 1.6);
   shape([M(0, 0), M(len, 0), M(len, h), M(0, h)], tone(m.low, lit(side)), () => stones(M, 0, len, 0, h, { row: 4.6, block: 8, ink: 0.24, all: 0.7 }), 1.6);
   shape([T(a0, p + t - 0.03, h), T(a1, p + t - 0.03, h), T(a1, p - t, h), T(a0, p - t, h)], tone(m.trim, 1.06), null, 1.4);
 }
@@ -144,14 +135,13 @@ function fortress4(o) {
 }
 
 function fortress5(o) {
-  const { m, b } = o, E = 2.05, w = 0.46, H = 36, TH = 62, R = 2.68;
+  const c = 0.08, { m, b } = o, E = 2.05, w = 0.46, H = 36, TH = 62, R = 2.68;
   soil(3.02, { c: '#9c7747', k: 0.7, bits: 30, sq: 0.2, wob: 0.01, fade: 0.94 });
   pad(2.9, m.floor, 0.22, 1.5); royalTiles(2.9, 0.22, m.floor);
   front(b, E + w, H);
   const s = 0.09 * H / TH, a = E - w;
-  // antemuro de trás
-  curb('x', -R, -R, R, m); curb('y', -R, -R, R, m);
-  bastion(-R, -R, m); bastion(0, -R, m); bastion(-R, 0, m); bastion(R, -R, m); bastion(-R, R, m);
+  // antemuro de trás (mureta baixa em volta)
+  curb('x', -R, -R - c, R + c, m); curb('y', -R, -R - c, R + c, m);
   tower(-E, -E, w, H, m, 5, { o, slit: false });
   wall('x', -E, -a, a, H, m, 5, { s }); wall('y', -E, -a, a, H, m, 5, { s });
   keep(-0.2, -0.2, 0.9, 66, m, 5, o);
@@ -160,10 +150,8 @@ function fortress5(o) {
   frontWalls(E, a, H, 68, m, 5, o);
   tower(E, E, w, TH, m, 5, { o, hangs: 32 });
   // antemuro da frente, aberto diante do portão
-  curb('y', R, -R, R, m); bastion(R, 0, m);
-  curb('x', R, -R, -2, m); curb('x', R, 2, R, m);
-  bastion(-2, R, m); bastion(2, R, m);   // afastados do portão, para não tapar o encaixe da muralha
-  bastion(R, R, m);
+  curb('y', R, -R, R + c, m);
+  curb('x', R, -R, GATE.cx - 0.95, m); curb('x', R, GATE.cx + 0.95, R + c, m);
 }
 
 export const drawEgyptFortressArt = (b, era, team) => scene(b, () => (era >= 5 ? fortress5 : fortress4)({ b, team, m: mats(era >= 5 ? 5 : 4), clock: (b.id || 0) * 1.7 }));
