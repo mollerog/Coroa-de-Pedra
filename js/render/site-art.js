@@ -65,6 +65,12 @@ const EG_PLAN = {
   // Mercado: a obra sobe o salão do fundo inteiro, numa peça só (as torres e alas entram na pronta)
   mine: [[16, 16, 20, 24, 28].map(h => ({ box: [-0.36, 0.24, -0.22, 0.2, h], form: 'n' }))],
   market: [[28, 28, 36, 40, 44].map(h => ({ box: [-1.22, 1.1, -1.34, -0.55, h], form: 'n' }))],
+  // Quartel e Campo de arqueiros (egypt-army.js). Quartel IV–V: salão entre as duas torres
+  barracks: [[
+    ...[[24, -1.2, -0.16], [24, -1.2, -0.16], [40, -1.22, -0.42]].map(([h, y0, y1]) => ({ box: [-1.18, 1.12, y0, y1, h], form: 'n' })),
+    ...[[45, 46], [37, 54]].map(([h, t]) => ({ box: [-0.73, 0.73, -1.18, -0.3, h], towers: [[-1.25, -0.71, -1.02, -0.14, t], [0.71, 1.25, -1.02, -0.14, t]], form: 'n' })),
+  ]],
+  archery: [[26, 26, 38, 46, 56].map((h, i) => ({ box: [-1.24, -0.34, -1.22, -0.14, h], low: i > 1 ? [[-0.38, 1.26, -1.18, -0.54, [33, 35, 37][i - 2]]] : [], form: 'n' }))],
 };
 // Casa do governador: o recinto ocupa o lote; da Era II em diante, o pilono (ou a casa) na frente
 const EG_GOV = [null, [[-0.95, 1.15, 0.6, 1.5, 24]], [[-1.7, -0.45, 1.2, 1.7, 34], [0.45, 1.7, 1.2, 1.7, 34]], [[-1.75, -0.5, 1.2, 1.75, 46], [0.5, 1.75, 1.2, 1.75, 46]], [[-1.75, -0.5, 1.15, 1.75, 56], [0.5, 1.75, 1.15, 1.75, 56]]];

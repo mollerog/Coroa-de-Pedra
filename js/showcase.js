@@ -38,7 +38,7 @@ const COLUNAS = [
   'base', 'house', 'house-b', 'house-c', 'farm', 'farm-b', 'farm-c', 'mill', 'mill-b', 'fold', 'sawmill', 'dock', 'store', 'store-b', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'tavern', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
-  'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market',   // construções do Egito
+  'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market', 'eg_barracks', 'eg_archery',   // construções do Egito
 ];
 const puro = c => c.replace(/^eg_/, '');
 const lado = c => c.startsWith('eg_') ? lado(puro(c)) : c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' ? 4 : BUILDINGS[c.replace(/-(stone|b|c)$/, '')].size;
@@ -65,10 +65,11 @@ const DESENHO = {
   '0.184.0': ['eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b'],
   '0.185.0': ['eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b'],
   '0.186.0': ['eg_mine', 'eg_mine-stone', 'eg_market'],
+  '0.187.0': ['eg_barracks', 'eg_archery'],
 };
 const NOMES = {
   eg_base: 'Egito: Casa do governador', eg_house: 'Egito: Casa', 'eg_house-b': 'Egito: Casa com puxado', 'eg_house-c': 'Egito: Casa deitada', eg_store: 'Egito: Armazém', 'eg_store-b': 'Egito: Armazém, modelo 2',
-  eg_farm: 'Egito: Campo de trigo', 'eg_farm-b': 'Egito: Campo de cebola', 'eg_farm-c': 'Egito: Campo de linho', eg_mill: 'Egito: Celeiro', 'eg_mill-b': 'Egito: Celeiro, modelo 2', eg_mine: 'Egito: Mina de ouro', 'eg_mine-stone': 'Egito: Mina de pedra', eg_market: 'Egito: Mercado',
+  eg_farm: 'Egito: Campo de trigo', 'eg_farm-b': 'Egito: Campo de cebola', 'eg_farm-c': 'Egito: Campo de linho', eg_mill: 'Egito: Celeiro', 'eg_mill-b': 'Egito: Celeiro, modelo 2', eg_mine: 'Egito: Mina de ouro', 'eg_mine-stone': 'Egito: Mina de pedra', eg_market: 'Egito: Mercado', eg_barracks: 'Egito: Quartel', eg_archery: 'Egito: Campo de arqueiros',
   'house-b': 'Casa com puxado', 'house-c': 'Casa deitada', farm: 'Fazenda de trigo', 'farm-b': 'Fazenda de cenoura', 'farm-c': 'Fazenda de tomate',
   'store-b': 'Depósito, modelo 2', 'mill-b': 'Moinho, modelo 2', mine: 'Mina de ouro', 'mine-stone': 'Mina de pedra',
   'seg:palisade:pgp': 'Paliçada e portão', 'seg:palisade:pGGGp': 'Paliçada, portão largo', 'seg:wall:pgp': 'Muralha e portão', 'seg:wall:pGGGp': 'Muralha, portão largo',

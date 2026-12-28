@@ -1,6 +1,6 @@
 // Parte 12 do docs/jogo/16: Quartel e Campo de arqueiros egípcios, uma versão por era (II a V), lote 3x3.
 // Perfil: docs/arte/civ/egito.md (paredes inclinadas, telhado plano, cornija em gola).
-// Ainda NÃO aprovado nem ligado no jogo.
+// Aprovados pelo Gabriel (28/12/2026). A Era I usa a II. Obra, dano e ruína em site-art.js (EG_PLAN).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, cornice, door, win, jar, hang, portico, column, roofSlab, sunDisc } from './egypt-homes.js';
@@ -114,7 +114,7 @@ function barracks(b, m, era, team) {
   }
   if (era === 3) {   // salão de arenito com pórtico de colunas
     const x0 = -1.18, x1 = 1.12, y0 = -1.22, y1 = -0.42, h = 40, len = (x1 - x0) * EDGE_PX;
-    front(b, x0, y0, x1, y1, h);
+    front(b, x1 - 0.55, y0, x1 + 0.07, y1, h);   // dano: na quina, um pouco para fora, para o rombo não passar por cima da coluna
     const F = block(x0, x1, y0, y1, 0, h, m, era);
     const xd = -0.14, yf = -0.2, sd = (xd - x0) * EDGE_PX;   // porta no meio dos pilares, na tela
     door(F.L, sd, 11, 16, m, { small: true });
@@ -126,7 +126,7 @@ function barracks(b, m, era, team) {
   }
   // IV e V: duas torres de portaria e o salão entre elas
   const v = era === 5, th = v ? 54 : 46, ch = v ? 45 : 37, cy1 = -0.3;
-  front(b, -1.24, -1.15, 1.22, -0.14, ch);
+  front(b, 0.63, -1.02, 1.25, -0.14, th);   // dano: na torre da direita, a face que fica toda à vista
   const tower = x0 => {
     const x1 = x0 + 0.54, T = block(x0, x1, -1.02, -0.14, 0, th, m, era), s = 0.27 * EDGE_PX;
     hang(T.L, s, th - 6, 10, v ? 24 : 20, team, v);
@@ -194,5 +194,5 @@ function archery(b, m, era, team) {
   [[-0.9, 2], [-0.12, 3], [0.66, 1]].forEach(([x, n], i) => target(x, 0.86, n, team, era === 5 && i === 1));
 }
 
-export const drawEgyptBarracksArt = (b, era, team) => scene(b, () => barracks(b, mats(era), era, team));
-export const drawEgyptArcheryArt = (b, era, team) => scene(b, () => archery(b, mats(era), era, team));
+export const drawEgyptBarracksArt = (b, era, team) => scene(b, () => barracks(b, mats(Math.max(2, era)), Math.max(2, era), team));
+export const drawEgyptArcheryArt = (b, era, team) => scene(b, () => archery(b, mats(Math.max(2, era)), Math.max(2, era), team));

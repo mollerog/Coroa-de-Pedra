@@ -157,7 +157,7 @@ Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, da
 
 ### D. Exército
 
-12. Quartel e Campo de arqueiros.
+12. **Feita (v0.187.0).** Quartel e Campo de arqueiros (`js/render/egypt-army.js`), com obra, dano, ruína e ícones.
 13. Forja e Santuário.
 14. Biga de lanceiro e Estábulo de bigas.
 
