@@ -192,8 +192,8 @@ function granaryA(b, m, era, team, tier) {
   // eira: o chão redondo de malhar, com o monte e os feixes
   lathe(-0.24, 0.3, [[0, 0.46], [2, 0.45]], era <= 2 ? '#c79a62' : m.trim, null, 1.5); lid(-0.24, 0.3, 0.45, 2, tone(m.floor, 0.9), 1.3);
   heap(-0.3, 0.26, era === 1 ? 0.22 : 0.27, era === 1 ? 13 : 17);
-  if (tier >= 2) mill2(0.42, 0.06, m);
-  if (tier >= 3) mill3(0.42, 0.52);
+  if (tier >= 2) mill2(0.85, 0.46, m);
+  if (tier >= 3) mill3(0.48, 0.62);
   sheaf(-0.82, 0.16); sheaf(-0.76, 0.42); sheaf(-0.6, 0.66);
   basket(0.0, 0.8); basket(0.22, 0.84, 0.85);
   mark(b, -0.86, 0.82, era, team, 34);
@@ -216,16 +216,16 @@ function granaryB(b, m, era, team, tier) {
   if (era >= 3) {   // alpendre do escriba, só a partir da Era III
     const y0 = 0.02, y1 = 0.4, x0 = -0.76, x1 = -0.3, h = 22;
     for (const [x, y] of [[x0, y0], [x1, y0]]) beam([Q(x, y, 0), Q(x, y, h)], 2.2, PALM);
-    basket(-0.56, 0.16, 0.9); jar(-0.4, 0.14, 0.8);   // debaixo do alpendre
+    if (tier >= 2) mill2(-0.53, 0.2, m); else { basket(-0.56, 0.16, 0.9); jar(-0.4, 0.14, 0.8); }   // debaixo do alpendre
     for (const [x, y] of [[x0, y1], [x1, y1]]) beam([Q(x, y, 0), Q(x, y, h)], 2.2, PALM);
     shape([Q(x0 - 0.05, y1 + 0.05, h), Q(x1 + 0.05, y1 + 0.05, h), Q(x1 + 0.05, y0 - 0.05, h), Q(x0 - 0.05, y0 - 0.05, h)], era >= 4 ? LINEN : REED, () => { for (let x = x0; x < x1; x += 0.11) pen([Q(x, y0 - 0.05, h), Q(x, y1 + 0.05, h)], era >= 4 ? (era === 5 ? GOLD : TEAL) : 'rgba(90,60,25,.55)', era >= 4 ? 2.4 : 1); }, 1.6);
   } else { basket(-0.64, -0.08); basket(-0.46, -0.04, 0.85); }
-  heap(0.12, 0.18, 0.2, 13);
-  if (tier >= 2) mill2(-0.55, 0.46, m);
-  if (tier >= 3) mill3(0.5, 0.34);
+  heap(-0.08, 0.1, 0.19, 13);
+  if (tier >= 2 && era <= 2) mill2(-0.5, 0.34, m);
+  if (tier >= 3) mill3(0.48, 0.52);
   else { sheaf(0.46, 0.34); sheaf(0.56, 0.52); }
   // marca: I e II bandeirinha no pátio · III em diante pano na parede da tulha do meio (o mastro tapava as tulhas)
-  if (era <= 2) mark(b, -0.66, 0.14, era, team, 32);
+  if (era <= 2) mark(b, -0.7, 0.64, era, team, 32);
   else { const h = era === 5 ? H + 9 : H; hang((s, z) => Q(-0.28 + s / K.EDGE_PX, -0.22, z), 0.21 * K.EDGE_PX, h - 2, 9, Math.min(17, h - 5), team, era === 5); }
   E.front(endFace(-0.2, 0.96, wh, era === 1 ? '#c6a05e' : m.low));
 }
