@@ -38,7 +38,8 @@ const COLUNAS = [
   'base', 'house', 'house-b', 'house-c', 'farm', 'farm-b', 'farm-c', 'mill', 'mill-b', 'fold', 'sawmill', 'dock', 'store', 'store-b', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'tavern', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
-  'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market', 'eg_barracks', 'eg_archery', 'eg_blacksmith', 'eg_chapel', 'eg_stable', 'eg_tower', 'eg_watch',   // construções do Egito
+  'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market', 'eg_barracks', 'eg_archery', 'eg_blacksmith', 'eg_chapel', 'eg_stable', 'eg_tower', 'eg_watch',
+  'eg_seg:palisade:pgp', 'eg_seg:palisade:pGGGp', 'eg_seg:wall:pgp', 'eg_seg:wall:pGGGp',   // construções do Egito
 ];
 const puro = c => c.replace(/^eg_/, '');
 const lado = c => c.startsWith('eg_') ? lado(puro(c)) : c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' ? 4 : BUILDINGS[c.replace(/-(stone|b|c)$/, '')].size;
@@ -69,10 +70,12 @@ const DESENHO = {
   '0.188.0': ['eg_blacksmith', 'eg_chapel'],
   '0.190.0': ['eg_stable'],
   '0.191.0': ['eg_tower', 'eg_watch'],
+  '0.192.0': ['eg_seg:palisade:pgp', 'eg_seg:palisade:pGGGp', 'eg_seg:wall:pgp', 'eg_seg:wall:pGGGp'],
 };
 const NOMES = {
   eg_base: 'Egito: Casa do governador', eg_house: 'Egito: Casa', 'eg_house-b': 'Egito: Casa com puxado', 'eg_house-c': 'Egito: Casa deitada', eg_store: 'Egito: Armazém', 'eg_store-b': 'Egito: Armazém, modelo 2',
   eg_farm: 'Egito: Campo de trigo', 'eg_farm-b': 'Egito: Campo de cebola', 'eg_farm-c': 'Egito: Campo de linho', eg_mill: 'Egito: Celeiro', 'eg_mill-b': 'Egito: Celeiro, modelo 2', eg_mine: 'Egito: Mina de ouro', 'eg_mine-stone': 'Egito: Mina de pedra', eg_market: 'Egito: Mercado', eg_barracks: 'Egito: Quartel', eg_archery: 'Egito: Campo de arqueiros', eg_blacksmith: 'Egito: Forja de bronze', eg_chapel: 'Egito: Santuário', eg_stable: 'Egito: Estábulo de bigas', eg_tower: 'Egito: Torre', eg_watch: 'Egito: Vigia',
+  'eg_seg:palisade:pgp': 'Egito: Cerca e portão', 'eg_seg:palisade:pGGGp': 'Egito: Cerca, portão largo', 'eg_seg:wall:pgp': 'Egito: Muralha e portão', 'eg_seg:wall:pGGGp': 'Egito: Muralha, portão largo',
   'house-b': 'Casa com puxado', 'house-c': 'Casa deitada', farm: 'Fazenda de trigo', 'farm-b': 'Fazenda de cenoura', 'farm-c': 'Fazenda de tomate',
   'store-b': 'Depósito, modelo 2', 'mill-b': 'Moinho, modelo 2', mine: 'Mina de ouro', 'mine-stone': 'Mina de pedra',
   'seg:palisade:pgp': 'Paliçada e portão', 'seg:palisade:pGGGp': 'Paliçada, portão largo', 'seg:wall:pgp': 'Muralha e portão', 'seg:wall:pGGGp': 'Muralha, portão largo',
@@ -106,7 +109,11 @@ function por(type, x, y, team, era, extra) {
 }
 
 function coluna(c, cx, cy, team, era, flip, look) {
-  if (c.startsWith('eg_')) { const b = coluna(puro(c), cx, cy, team, era, flip, look); b.egypt = true; return b; }
+  if (c.startsWith('eg_')) {   // o trecho de muralha são várias peças: marca todas as que entraram
+    const n = G.buildings.length, b = coluna(puro(c), cx, cy, team, era, flip, look);
+    for (const p of G.buildings.slice(n)) p.egypt = true;
+    return b;
+  }
   const s = lado(c), x = Math.round(cx - s / 2), y = Math.round(cy - s / 2), extra = { ...(flip && { flip: true }), ...(look && { look }) };
   if (c === 'base') return por('keep', x, y, team, era, extra);
   if (c === 'sawmill') { for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) addResource('tree', x + i, y + j); return por('sawmill', x, y, team, era, extra); }   // 4 árvores sob a serraria
@@ -581,7 +588,7 @@ function montarPredios(era) {
       const largoFalta = c.endsWith('pGGGp') && !existe(c.includes(':wall:') ? 'widestonegate' : 'widegate', era);
       if (!existe(c, era) || largoFalta) continue;
       // legenda à frente do prédio; `w` = largura que a coluna tem, para não invadir a vizinha
-      const rotulo = (d, t, t2) => { const k = d + (c.startsWith('seg:') ? s / 4 + 0.6 : s / 2 + 0.1); G.showcaseLabels.push({ x: c0 + m + k, y: c0 - m + k, w: (s + VAO) * 64, t, t2 }); };
+      const rotulo = (d, t, t2) => { const k = d + (puro(c).startsWith('seg:') ? s / 4 + 0.6 : s / 2 + 0.1); G.showcaseLabels.push({ x: c0 + m + k, y: c0 - m + k, w: (s + VAO) * 64, t, t2 }); };
       const { t: nome, t2 } = legendaDe(c, era);
       rotulo(0, nome, t2);
       const velhos = ANTIGOS.filter(a => colunaDe(a) === c && (!a.era || a.era === era));

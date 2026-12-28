@@ -231,3 +231,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/033/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
 - Resultado: **APROVADAS** por Gabriel em 28/12/2026 12:47 BRT: "Agora ficou bom, ficou legal. Pode dar como aprovado esses pontos [...] Sem publicar", depois dos ajustes na Vigia (um X por lado, escada na face, cobertura maior) e no reforço.
 
+
+## 034 · Cerca de junco, Muralha e portões egípcios (Egito jogável, parte 16)
+- Cerca de junco nas Eras I–V, Muralha nas III–V e os portões simples e largos dos dois (v0.192.0).
+- Imagens em `aprovacoes/034/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Resultado: **APROVADOS** por Gabriel em 28/12/2026 13:23 BRT: "Agora ficou bom, tá ok. Agora pode ver a questão de dano, construção. Quando estiver pronto, já publica."
+- Obra, dano, ruína e ícones foram feitos depois da aprovação, com autorização para publicar; ele ainda não os avaliou.

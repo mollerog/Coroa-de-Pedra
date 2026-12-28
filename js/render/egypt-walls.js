@@ -5,7 +5,8 @@
 // Muralha: paredes em talude, ameias redondas (as da Torre egípcia) e torrinha quadrada nos nós.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, cornice, sunDisc, hang } from './egypt-homes.js';
+import { mats, sunDisc, hang } from './egypt-homes.js';
+import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 
 const { OUT, scene, P, shape, pen, beam, oval, tone, lerp, stones, under, pennant, standard, cloth } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', PALM = '#8a6236', REED = '#c4a057', LINEN = '#efe6cc', DARK = '#2a1a10', WOOD = '#96683f';
@@ -199,9 +200,7 @@ export function drawEgyptWallArt(b, era, L, real, { stone, slope = 0, lvl = 0, v
     if (lvl) { if (xp) crack('x', 0.4, h, lvl); if (yp) crack('y', 0.4, h, lvl); if (!xp && !yp) { const q = [P(0.12, 0.31, h), P(0.18, 0.31, h - 8), P(0.11, 0.32, h - 14), P(0.17, 0.33, h - 20)]; pen(q, DARK, lvl > 1 ? 1.8 : 1.2); } }
   });
 }
-let teamColors = [];
-export const setTeamColors = c => { teamColors = c; };
-const teamOf = b => teamColors[b.team];
+const teamOf = b => [TEAM_COLORS[b.team], TEAM_COLORS_DARK[b.team]];
 
 // =============================================================== CERCA DE JUNCO
 // I junco torto amarrado com corda · II feixes aparados com travessas de palmeira · III sobre rodapé de
@@ -504,4 +503,23 @@ function reedGate({ b, era, ax, open, lo, hi, wide, mid, lvl, team, Q }) {
   else if (era < 3 && !b.icon) { if (lo) { const [x, y] = spot(ax, u0); pennant(P(x, y, H + 10), 13, 13, team[0], team[1], false, b.id || 0); } }
   else if (mid) pennant(Q(0, 0, H + 6), wide ? 16 : 14, wide ? 16 : 14, team[0], team[1], era >= 5, b.id || 0);
   if (lvl && !open && (mid || lvl > 1)) pen([Q(0.04, 0.02, top * 0.7), Q(0.11, 0.02, top * 0.5), Q(0.06, 0.02, top * 0.36), Q(0.13, 0.02, top * 0.15)], '#1c100c', 1.8);
+}
+
+// Obra do portão da cerca: os batentes sobem, as folhas esperam deitadas no chão e a travessa vem por último.
+// (O portão de pedra sobe com a muralha: pylonGate com wallH.)
+export function drawEgyptGateSiteArt(b, era, { ax, lo, hi, wide, grow }) {
+  scene(b, () => {
+    const e = Math.max(2, era), m = mats(e), Q = line(ax), base = BASE_H[e], full = base + FH[e], H = full * Math.min(1, 0.3 + grow);
+    const r = (wide ? 0.07 : 0.06) * SC(ax), u0 = lo ? -0.5 + 2 * r : -0.5, u1 = hi ? 0.5 - 2 * r : 0.5, A = lo ? u0 : -0.5 - EPS, B = hi ? u1 : 0.5 + EPS;
+    const jamb = (a, a0, a1) => {
+      if (grow < 0.75) beam([Q(a, 0.3, 0), Q(a, 0.04, H * 0.7)], 1.4, '#b98a55');   // escora
+      if (e === 2) { const [sx, sy] = Q(a, 0); oval(sx, sy + 0.6, 7, 3.4, 'rgba(34,26,14,.28)'); return stalk(sx, sy, H + 2, wide ? 4 : 3.4, '#9a7040'); }
+      slab(ax, a0, a1, 0.135, 0.11, 0, H, baseMat(e, m), { end0: true, end1: true, paint: (M, len) => stones(M, 0, len, 0, H, e === 3 ? { row: 3.4, block: 7, ink: 0.3, all: 0.75 } : { row: 6, block: 11 }) });
+    };
+    shape([Q(A, 0.13), Q(B, 0.13), Q(B, -0.08), Q(A, -0.08)], 'rgba(34,26,14,.24)', null, 0);
+    if (lo) jamb(u0, -0.5, u0);
+    if (grow > 0.3) for (let i = 0; i < 3; i++) { const d = -0.1 + i * 0.11; beam([Q(A + 0.1, d, 2), Q(B - 0.1, d, 2)], 3, tone(e === 2 ? REED : WOOD, 0.95 + i * 0.06)); }
+    if (grow > 0.65) beam([Q(A, 0, H - 2), Q(B, 0, H - 2)], 3.2, e === 2 ? '#9a7040' : PALM);
+    if (hi) jamb(u1, u1, 0.5);
+  });
 }
