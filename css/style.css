@@ -492,7 +492,15 @@ label.opts span { flex: 1; }
 #groups button.grp img { width: 22px; height: 22px; }
 #groups button.grp small { color: #e8ecdf; font-size: 12px; }
 .mapsizes button small { opacity: .7; font-size: 11px; }
-@media (max-width: 480px) { .mapsizes > span { flex-basis: 100%; text-align: center; } .mapsizes button { flex: 1 1 29%; padding: 3px 6px; } }
+/* Escolhas do mapa: grade de botões do mesmo tamanho, com o título da seção em destaque */
+.opts.mapsizes { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; margin: 14px 0 6px; }
+.opts.mapsizes.two { grid-template-columns: repeat(2, 1fr); }
+.opts.mapsizes.four, .opts.mapsizes.types { grid-template-columns: repeat(4, 1fr); }
+.opts.mapsizes button { min-height: 44px; padding: 3px 4px; line-height: 1.15; }
+.opts.mapsizes > span { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font: 700 19px/1.1 Cinzel, serif; color: var(--gold); }
+.opts.mapsizes > span::before, .opts.mapsizes > span::after { content: ''; flex: 1; height: 2px; background: currentColor; opacity: .45; }
+.pickhint { text-align: center; font-size: 14px; min-height: 1.3em; margin: 0 0 4px !important; }
+@media (max-width: 480px) { .opts.mapsizes.types { grid-template-columns: repeat(2, 1fr); } }
 /* Semente e mapas salvos */
 .seedrow input, .mapcode input, .maprow input { min-height: 34px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); color: inherit; font: inherit; font-size: 14px; }
 .seedrow input { flex: 1; min-width: 0; max-width: 300px; text-transform: uppercase; }
