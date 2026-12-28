@@ -91,13 +91,13 @@ function back(b, m, era, team) {
     wall(m, 8, 'back');
   } else {   // galeria de colunas de papiro na frente do estábulo, pavilhão real no meio
     front(b, -E, -E, E, BACK, 72);
-    const L = block(-E, -.6, -E, -1.72, 46, m, era, 0), P = block(-.6, .6, -E, BACK - .1, 66, m, era, 0), R = block(.6, E, -E, -1.72, 46, m, era, 0);
-    for (const F of [L, R]) for (const u of [.3, .72]) stall(F.L, F.len * u, 24, 22, m, true);
+    const L = block(-E, -.6, -E, BACK, 46, m, era, 0), P = block(-.6, .6, -E, BACK + .1, 66, m, era, 0), R = block(.6, E, -E, BACK, 46, m, era, 0);
+    stall(L.L, L.len * .547, 30, 23, m, true); stall(R.L, R.len * .453, 30, 23, m, true);
     stall(P.L, P.len / 2, 24, 32, m, true); sunDisc(P.L, P.len / 2, 52, .7);
     wall(m, 8, 'back');
-    for (const [x0, x1] of [[-E, -.6], [.6, E]]) {
-      for (const x of [x0 < 0 ? x0 + .3 : x0 + .12, (x0 + x1) / 2, x1 > 0 ? x1 - .3 : x1 - .12]) column(x, BACK, 0, 32, m, .09);
-      roofSlab(x0, x1, -1.72, BACK + .12, 32, 37, m, [TEAL, RED], true);
+    for (const g of [-1, 1]) {   // duas coberturas espelhadas, um pilar em cada ponta
+      for (const x of [.76, 2]) column(g * x, BACK + .44, 0, 32, m, .09);
+      roofSlab(g < 0 ? -2.14 : .62, g < 0 ? -.62 : 2.14, BACK, BACK + .56, 32, 37, m, [TEAL, RED], true);
     }
     hang(R.R, R.deep * .5, 40, 11, 18, team, true);
   }
