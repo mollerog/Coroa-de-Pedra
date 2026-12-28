@@ -250,3 +250,4 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/036/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
 - Resultado: **APROVADOS** por Gabriel em 28/12/2026 15:06 BRT: "Agora sim [...] aprovados, falta só as versões de construção e dano. Quando tiver pronto já publico."
 - Obra, dano, ruína e ícones foram feitos depois da aprovação; ele ainda não os avaliou.
+- Obra do Templo com as paredes da frente cobrindo os volumes de dentro (v0.194.1, `036/3-obra-dano-ruina.png`): **APROVADA** em 28/12/2026 17:39 BRT: "Isso, perfeito. Tá aprovado. Pode publicar". A mesma imagem mostra dano e ruína, que não mudaram.
