@@ -3,9 +3,9 @@
 // Ainda NÃO aprovado nem ligado no jogo.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, jar, hang, portico, roofSlab, sunDisc } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, jar, hang, portico, column, roofSlab, sunDisc } from './egypt-homes.js';
 
-const { EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, lathe, lerp, soil, pad, pennant, standard, under } = K;
+const { EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, lathe, lerp, trace, soil, pad, pennant, standard, under } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', LINEN = '#efe6cc', REED = '#bd9a52', PALM = '#8a6236', DARK = '#2b1a10';
 const BRONZE = '#c8862f', WOOD = '#a9794a', HIDE = '#e8ddc2';
 
@@ -88,6 +88,14 @@ const stand = (x, y, team) => standard(x, y, 38, { team: team.c, dark: team.d },
 const flag = (b, x, y, h, team) => pennant(Q(x, y, h), 15, 15, team.c, team.d, false, (b.id || 0) * 1.7);
 const OT = 1.2;   // o centro exato de porta parece torto na vista inclinada
 
+// Colunas em posição escolhida (centradas na porta), recortadas na borda de baixo da laje (x0..x1, y0..y1, altura h)
+function columns(xs, y, x0, x1, y0, y1, h, m, rad) {
+  const c = dr.ctx; c.save();
+  trace([Q(x0 - 1, y1, h), Q(x1, y1, h), Q(x1, y0, h), Q(x1 + 1, y0, h), Q(x1 + 1, y0, -40), Q(x0 - 1, y1, -40)]); c.clip();
+  for (const x of xs) column(x, y, 0, h + 6, m, rad, undefined, 7);
+  c.restore();
+}
+
 // ================================================================ QUARTEL
 function barracks(b, m, era, team) {
   ground(era, m);
@@ -108,12 +116,11 @@ function barracks(b, m, era, team) {
     const x0 = -1.18, x1 = 1.12, y0 = -1.22, y1 = -0.38, h = 40, len = (x1 - x0) * EDGE_PX;
     front(b, x0, y0, x1, y1, h);
     const F = block(x0, x1, y0, y1, 0, h, m, era);
-    door(F.L, len * 0.343, 11, 16, m, { small: true });
-    for (const s of [0.075, 0.62]) cowShield(F.L, len * s, 2, 9.6, 12.5, team);
-    win(F.L, len * 0.89, 9, m, 5, 7);
-    for (const s of [0.3, 0.7]) win(F.R, (y1 - y0) * EDGE_PX * s, 14, m, 5, 7);
-    portico(x0, x1, y1, -0.06, -0.02, 31, 4, m, 0.085, 0.2);
-    roofSlab(x0, x1, y1 - 0.03, -0.02, 31, 36, m, [TEAL, RED]);
+    door(F.L, len / 2, 11, 16, m, { small: true });
+    const xd = (x0 + x1) / 2;
+    for (const d of [-0.47, 0.58]) cowShield(F.L, (xd + d - x0) * EDGE_PX, 2, 9.6, 12.5, team);
+    columns([-1.07, -0.54, 0.54, 1.07].map(d => xd + d), -0.14, x0, x1, y1 - 0.03, -0.06, 31, m, 0.085);
+    roofSlab(x0, x1, y1 - 0.03, -0.06, 31, 36, m, [TEAL, RED]);
     spears(-1.2, -0.45, 0.82); post(1.12, 0.5, team); stand(0.55, 1.3, team);
     return;
   }
@@ -137,8 +144,9 @@ function barracks(b, m, era, team) {
   if (!v) sunDisc(C.L, cm, 30, 0.6);
   const R = tower(0.71);
   if (v) {   // pórtico de duas colunas sobre a porta
-    portico(-0.29, 0.63, cy1, -0.08, -0.05, 25, 2, m, 0.075, 0.04);
-    roofSlab(-0.29, 0.63, cy1 - 0.02, -0.05, 25, 29, m, [TEAL, GOLD, RED, GOLD], true);
+    const xd = -0.7 + cm / EDGE_PX;
+    columns([xd - 0.45, xd + 0.45], -0.15, xd - 0.55, xd + 0.55, cy1 - 0.02, -0.08, 25, m, 0.075);
+    roofSlab(xd - 0.55, xd + 0.55, cy1 - 0.02, -0.08, 25, 29, m, [TEAL, GOLD, RED, GOLD], true);
   }
   for (const s of [0.28, 0.72]) win(R.R, 0.88 * EDGE_PX * s, th - 17, m, 5, 8);
   spears(-1.15, -0.42, 0.86); post(0.72, 0.9, team); jar(1.24, 0.3, 0.9); jar(1.3, 0.55, 0.7, '#8f5433'); if (v) jar(1.12, 0.66, 0.75);
@@ -146,13 +154,13 @@ function barracks(b, m, era, team) {
 
 // ================================================================ CAMPO DE ARQUEIROS
 // Galeria de pedra: parede do fundo com os arcos pendurados, colunas e laje
-function gallery(x0, x1, y0, y1, era, m, team) {
-  const h = era === 5 ? 31 : era === 4 ? 29 : 27, back = y1 - 0.3;
-  const F = frustum(x0, x1, y0, back, 0, h, 0.02, m.wall, { courses: true, paint: (M, len) => { bands(era)(M, len); under(M, 0, len, h, 9, 0.34); } });
+function gallery(x0, x1, y1, era, m, team) {
+  const h = era === 5 ? 31 : era === 4 ? 29 : 27, back = y1 - 0.3, rear = back - 0.13;
+  const F = frustum(x0, x1, rear, back, 0, h, 0.015, m.wall, { courses: true, paint: (M, len) => { bands(era)(M, len); under(M, 0, len, h, 9, 0.34); } });
   const len = (x1 - x0) * EDGE_PX;
   for (const s of [0.05, 0.17, 0.47, 0.59]) bow(F.L, len * s, 9.5, 14);
   portico(x0, x1, back, y1 - 0.04, y1, h, 3, m, 0.085, 0.12);
-  roofSlab(x0, x1, y0 - 0.02, y1, h, h + (era === 5 ? 6 : 5), m, era === 5 ? [TEAL, GOLD, RED, GOLD] : [TEAL, RED], era === 5);
+  roofSlab(x0, x1, rear - 0.02, y1, h, h + (era === 5 ? 6 : 5), m, era === 5 ? [TEAL, GOLD, RED, GOLD] : [TEAL, RED], era === 5);
 }
 function archery(b, m, era, team) {
   ground(era, m);
@@ -183,7 +191,7 @@ function archery(b, m, era, team) {
       oval(...T.L((x1 - x0 - 0.52) * EDGE_PX / 2, U.top + 5.5), 3.6, 3.6, GOLD, 1.3);
       for (const d of [-12.8, 12.8]) hang(F.L, len / 2 + d, h - 4, 6, 24, team, true);
     }
-    gallery(x1 - 0.04, 1.26, y0 + 0.02, -0.46, era, m, team);
+    gallery(x1 - 0.04, 1.26, -0.46, era, m, team);
   }
   if (era === 3) stand(-1.3, 1.2, team);
   quiver(1.22, 0.16);
