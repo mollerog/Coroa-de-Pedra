@@ -155,10 +155,11 @@ function gallery(x0, x1, y0, y1, era, m) {
   const h = era === 5 ? 37 : era === 4 ? 35 : 33, back = y0 + 0.11, yc = y1 - 0.08;
   frustum(x0, x1, y0, back, 0, h, 0.012, m.wall, { courses: true, paint: (M, len) => { bands(era)(M, len); under(M, 0, len, h, 12, 0.4); } });
   const wall = (s, z) => Q(x0 + s / EDGE_PX, back, z);
-  // lugares pensados na tela: dois arcos em cada vão entre as colunas
-  for (const sx of [1.27, 1.52, 1.99, 2.2]) {
-    const s = (sx + back - x0) * EDGE_PX;
-    bow(wall, s, 8, 12); disc(wall(s + 1.5, 14.5), 1.3, WOOD);
+  // seis arcos iguais, centrados na parede (alguns passam por trás das colunas)
+  const len = (x1 - x0) * EDGE_PX;
+  for (let i = 0; i < 6; i++) {
+    const c = len * (i + 0.5) / 6 - 1.5;   // o arco ocupa de c a c + 3,6
+    bow(wall, c, 8, 12); disc(wall(c + 1.5, 14.5), 1.3, WOOD);
   }
   columns([x0 + 0.1, (x0 + x1) / 2, x1 - 0.1], yc, x0, x1, y0, y1, h, m, 0.075);
   roofSlab(x0, x1, y0 - 0.02, y1, h, h + (era === 5 ? 6 : 5), m, era === 5 ? [TEAL, GOLD, RED, GOLD] : [TEAL, RED], era === 5);
