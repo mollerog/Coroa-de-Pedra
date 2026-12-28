@@ -125,6 +125,10 @@ Os números da arena não servem para a partida: não têm custo, tempo nem era,
 
 Os jogos de referência separam as civilizações por mais que o desenho. No [Age of Mythology: Retold](https://age-of-mythology-retold.progameguides.com/wiki/Egyptians), os egípcios têm depósitos separados, um Faraó que reforça construções e cinco monumentos em sequência. Se o nosso Egito parar na primeira versão, ele será o medieval com outra roupa.
 
+## Sem buraco: tudo o que saiu precisa de substituto (27/12)
+
+Regra sua: civilização não fica com trava. O que o Egito não tem precisa de um substituto próprio. Faltam escolher (todo desenho novo passa pela sua aprovação): o carro de bois (saiu junto com o Cercado) e, na Era V, a Bombarda, a Balista e o Arcabuzeiro. Besteiro, Lanceiro a cavalo, Taverna, elefante, feras e Doca também saíram e ainda não têm substituto definido.
+
 ## Partes pequenas, em ordem
 
 Cada parte termina em algo que você testa ou aprova. Desenho novo sempre passa por você antes de entrar.
