@@ -1580,10 +1580,10 @@ function showOverlay(html) {
     btn.onclick = () => { sfx('click'); prefs.mapSize = btn.dataset.mapsize; $('overlayContent').querySelectorAll('[data-mapsize]').forEach(o => o.classList.toggle('main', o === btn)); };
   });
   $('overlayContent').querySelectorAll('[data-maptype]').forEach(btn => {
-    btn.onclick = () => { sfx('click'); prefs.mapType = btn.dataset.maptype; $('overlayContent').querySelectorAll('[data-maptype]').forEach(o => o.classList.toggle('main', o === btn)); };
+    btn.onclick = () => { sfx('click'); prefs.mapType = btn.dataset.maptype; showHint(btn); $('overlayContent').querySelectorAll('[data-maptype]').forEach(o => o.classList.toggle('main', o === btn)); };
   });
   $('overlayContent').querySelectorAll('[data-terrain]').forEach(btn => {
-    btn.onclick = () => { sfx('click'); prefs.terrain = btn.dataset.terrain === 'fair'; $('overlayContent').querySelectorAll('[data-terrain]').forEach(o => o.classList.toggle('main', o === btn)); };
+    btn.onclick = () => { sfx('click'); prefs.terrain = btn.dataset.terrain === 'fair'; showHint(btn); $('overlayContent').querySelectorAll('[data-terrain]').forEach(o => o.classList.toggle('main', o === btn)); };
   });
   $('overlayContent').querySelectorAll('[data-fauna]').forEach(btn => {
     btn.onclick = () => { sfx('click'); prefs.fauna = btn.dataset.fauna; $('overlayContent').querySelectorAll('[data-fauna]').forEach(o => o.classList.toggle('main', o === btn)); };
@@ -1645,22 +1645,25 @@ const soundHtml = () => `<div class="opts"><label>Volume <input type="range" id=
 const speedHtml = () => `<div class="opts">Velocidade ${speeds().map(v => `<button data-speed="${v}" class="${app.speed === v ? 'main' : ''}">${String(v).replace('.', ',')}x</button>`).join('')}</div>`;
 // Tamanho do mapa (vale para a próxima partida)
 const sizeKey = n => Object.keys(MAP_SIZES).find(k => MAP_SIZES[k].n === n) || 'small';
-const sizeHtml = () => `<div class="opts mapsizes"><span>Mapa:</span>${Object.entries(MAP_SIZES).map(([k, m]) =>
+const sizeHtml = () => `<div class="opts mapsizes"><span>Mapa</span>${Object.entries(MAP_SIZES).map(([k, m]) =>
   `<button class="${k === prefs.mapSize ? 'main' : ''}" data-mapsize="${k}">${m.name} <small>${m.n}×${m.n}</small></button>`).join('')}</div>`;
 // Lista de mapas salvos: "Usar" põe o código no campo da tela de onde veio
 let mapsBack = 'new';
+// Descrição só da opção escolhida, numa linha embaixo do grupo (os botões ficam todos do mesmo tamanho)
+const hintLine = t => `<p class="pickhint">${t || ''}</p>`;
+const showHint = btn => { const p = btn.parentElement.nextElementSibling; if (p && p.classList.contains('pickhint')) p.textContent = btn.dataset.hint; };
 // Terreno Justo/Livre (não aparece no Debug IAs, que é sempre Justo) e
 // campo de semente; o código digitado vale para a próxima partida
-const terrainHtml = () => `<div class="opts mapsizes"><span>Terreno:</span>${[['fair', 'Justo', 'os dois lados iguais'], ['free', 'Livre', 'cada lado diferente']].map(([k, n, t]) =>
-  `<button class="${(k === 'fair') === prefs.terrain ? 'main' : ''}" data-terrain="${k}">${n} <small>${t}</small></button>`).join('')}</div>`;
+const terrainHtml = () => `<div class="opts mapsizes two"><span>Terreno</span>${[['fair', 'Justo', 'os dois lados iguais'], ['free', 'Livre', 'cada lado diferente']].map(([k, n, t]) =>
+  `<button class="${(k === 'fair') === prefs.terrain ? 'main' : ''}" data-terrain="${k}" data-hint="${t}">${n}</button>`).join('')}</div>${hintLine(prefs.terrain ? 'os dois lados iguais' : 'cada lado diferente')}`;
 const seedHtml = back => (mapsBack = back, `<div class="opts seedrow"><input type="text" id="optSeed" inputmode="text" autocomplete="off" spellcheck="false" maxlength="16"
   placeholder="Semente (vazio = mapa sorteado)" value="${esc(app.mapCode)}"><button data-panel="maps">Mapas salvos</button></div>
   <p class="warn" id="seedErr" hidden><small>Código inválido. Use algo como P-J-482913 (ou P-J-A-482913 na Planície; ou só o número).</small></p>`);
 // Tipo de mapa (Lagos, Planície...), vale para a próxima partida
 const typeChoices = () => Object.entries(MAP_TYPES).flatMap(([k, t]) => !t.sea ? [[k, t.name, t.hint]] : t.isles
   ? [[SEA_PICK, 'Mar', 'sorteado a cada partida'], [k, t.name, t.hint]] : []);
-const typeHtml = () => `<div class="opts mapsizes"><span>Tipo:</span>${typeChoices().map(([k, name, hint]) =>
-  `<button class="${k === prefs.mapType ? 'main' : ''}" data-maptype="${k}">${name} <small>${hint}</small></button>`).join('')}</div>`;
+const typeHtml = () => `<div class="opts mapsizes types"><span>Tipo</span>${typeChoices().map(([k, name, hint]) =>
+  `<button class="${k === prefs.mapType ? 'main' : ''}" data-maptype="${k}" data-hint="${hint}">${name}</button>`).join('')}</div>${hintLine((typeChoices().find(c => c[0] === prefs.mapType) || [])[2])}`;
 const mapHtml = spect => sizeHtml() + typeHtml() + (spect ? '' : terrainHtml()) + seedHtml(spect ? 'spectate' : 'new');
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Código digitado ok? (vazio também vale: sorteia)
@@ -1719,7 +1722,7 @@ function setupMapControls() {
     const l = prefs.maps; l.splice(+b.dataset.mdel, 1); prefs.maps = l; showIntro('maps');
   }; });
 }
-const faunaHtml = () => `<div class="opts mapsizes"><span>Caça:</span>${[['off', 'Nenhuma'], ['few', 'Pouca'], ['normal', 'Normal'], ['many', 'Muita']].map(([k, n]) =>
+const faunaHtml = () => `<div class="opts mapsizes four"><span>Caça</span>${[['off', 'Nenhuma'], ['few', 'Pouca'], ['normal', 'Normal'], ['many', 'Muita']].map(([k, n]) =>
   `<button class="${k === prefs.fauna ? 'main' : ''}" data-fauna="${k}">${n}</button>`).join('')}</div>
   <label class="opts"><input type="checkbox" id="optFaunaAgg" ${prefs.faunaAgg ? 'checked' : ''}><span>Animais agressivos (lobos, felinos e crocodilos atacam quem chega perto)</span></label>
   <label class="opts"><input type="checkbox" id="optRelics" ${prefs.relics ? 'checked' : ''}><span>Relíquias (baús guardados por animais e bandidos)</span></label>

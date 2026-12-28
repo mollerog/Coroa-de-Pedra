@@ -96,7 +96,7 @@ button.tile:not(.main) { background: linear-gradient(rgba(255, 226, 170, .13), r
 #overlay.full #overlayContent { padding: 14px 18px; }
 #app.titlemode #overlayContent { box-shadow: none; }
 #overlay { background: rgba(18, 10, 4, .62); }
-#overlay h2, .menu-card h2 { color: #7a2412; }
+#overlay h2, .menu-card h2, :is(#overlayContent, .menu-card) .opts.mapsizes > span { color: #7a2412; }
 .menu-main, .title .tagline { --ink: #f8eed6; --dim: #e4d6b4; color: var(--ink); }
 .menu-main .version { color: #e4d6b4; }
 #overlayContent summary { color: #7a2412; }
