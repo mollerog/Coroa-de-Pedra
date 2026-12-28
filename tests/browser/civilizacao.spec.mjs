@@ -122,3 +122,23 @@ test('tropas do lado Egito lutam na partida com o desenho do Egito, sem o cache 
   for (let i = 0; i < 12; i++) { await avancar(jogo, 1); await jogo.waitForTimeout(60); }
   expect(await jogo.evaluate(async () => (await import('/js/render/egypt-art.js')).egyptCacheStats().frames)).toBe(0);
 });
+
+test('camponês do Egito tem desenho próprio parado e volta ao medieval trabalhando (parte 6 fará o trabalho)', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  await jogo.evaluate(async () => {
+    const G = window.game.G, { cam } = await import('/js/state.js'), { centerOn } = await import('/js/camera.js');
+    const v = G.units.find(u => u.team === 0 && u.type === 'villager');
+    G.fog.on = false; cam.zoom = 1.5; centerOn(v.x, v.y);
+    (await import('/js/render/cache.js')).clearCache();
+    window.game.app.paused = true;
+  });
+  await jogo.waitForTimeout(500);
+  const r = await jogo.evaluate(async () => {
+    const { civIcon } = await import('/js/civ.js'), { icon, ICONS } = await import('/js/render/icons.js');
+    return [civIcon('villager', 0), civIcon('villager', 1), icon('villager').includes(ICONS.civ_eg_villager)];
+  });
+  expect(r).toEqual(['eg_villager', null, true]);
+  await jogo.evaluate(() => { window.game.app.paused = false; });
+  await avancar(jogo, 30);
+});

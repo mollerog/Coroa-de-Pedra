@@ -17,7 +17,7 @@ const hand = (x, y) => grip(x, y, TAN);
 const sobre = fn => sobreOmbro(-2.6, -7.6, fn);
 
 // esqueleto comum: sombra, pernas, corpo inclinado; `body(v, g)` desenha do quadril para cima
-function human(o, body, { lean = 0, wide = 0, legs = [TAN_D, TAN], boots = ['#6e4a2c', '#8a5e38'] } = {}) {
+export function human(o, body, { lean = 0, wide = 0, legs = [TAN_D, TAN], boots = ['#6e4a2c', '#8a5e38'] } = {}) {
   const g0 = G.time; G.time = o.walk != null ? o.walk / 2.07 : 1.2;
   const g = stride({ id: 0, walking: o.walk != null }); G.time = g0;
   const v = o.blow || 0, lunge = Math.max(0, v) * 2.2;

@@ -345,9 +345,11 @@ export function drawUnit(u) {
   if (ART[u.type]) { ctx.restore(); return drawShip(u, u.era || (G.age ? G.age[u.team] : 1), sx, sy); }   // barcos e navios (ships-art.js)
   if (G.egypt) drawPowerMarks(u);   // chão: por baixo da figura
   // Arena (tipos eg_) ou tropa do lado Egito que já tem desenho (js/civ.js)
-  const eg = isEgyptArt(u.type) ? u.type : civIcon(u.type, u.team);
+  let eg = isEgyptArt(u.type) ? u.type : civIcon(u.type, u.team);
+  // Camponês (parte 5): só parado e andando. Trabalhando, carregando ou brigando ainda é o desenho medieval (parte 6)
+  if (eg === 'eg_villager') eg = u.working || u.carry || u.attackAnim > 0 || (u.state === 'attack' && !u.walking) ? null : u.fem ? 'eg_villager_f' : eg;
   if (eg) {
-    drawRopedMark(u); ctx.restore();
+    drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();
     if (u.airZ) ellipse(sx, sy, 18 * cam.zoom, 7 * cam.zoom, 'rgba(0,0,0,.25)');   // sombra de quem saltou ou voa
     ctx.save(); if (u.hid) ctx.globalAlpha *= u.team ? 0.3 : 0.45; drawEgypt(u, sx, sy - (u.airZ || 0) * cam.zoom, eg); ctx.restore();
     return drawWeighed(u, sx, sy);

@@ -8,7 +8,7 @@ import { G } from './state.js';
 
 // tipo: [nome, plural, nome curto]; icon = ícone da tropa egípcia pronta (arte da Arena)
 const EGYPT = {
-  villager:    { name: 'Camponês', plural: 'Camponeses', fem: 'Camponesa' },
+  villager:    { name: 'Camponês', icon: 'eg_villager', plural: 'Camponeses', fem: 'Camponesa' },
   scout:       { name: 'Batedor', plural: 'Batedores' },
   warden:      { name: 'Duas adagas', plural: 'Duas adagas', short: 'Adagas', icon: 'eg_blades' },
   soldier:     { name: 'Lanceiro do Nilo', plural: 'Lanceiros do Nilo', short: 'Lanceiro', icon: 'eg_lancer' },

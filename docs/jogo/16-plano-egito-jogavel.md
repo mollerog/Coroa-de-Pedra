@@ -142,7 +142,7 @@ Cada parte termina em algo que você testa ou aprova. Desenho novo sempre passa 
 
 ### B. Povo
 
-5. Camponês e camponesa: desenho parado e andando.
+5. **Desenhada, aguarda sua aprovação.** Camponês e camponesa: desenho parado e andando (`js/render/egypt-people.js`). Trabalhando, carregando ou brigando ainda aparece o aldeão medieval.
 6. Camponês trabalhando: madeira, ouro, pedra, comida, obra, carga.
 7. Batedor.
 
