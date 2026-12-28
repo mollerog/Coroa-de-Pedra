@@ -22,8 +22,8 @@ const bands = (era, h) => (M, len) => { if (era >= 4) for (const [h0, c] of [[2.
 // Bloco de telhado plano: paredes inclinadas e o coroamento da era. Devolve as faces e a altura do terraço.
 function block(x0, x1, y0, y1, h0, h, m, era, { band = h0 === 0 } = {}) {
   const b = 0.05, F = frustum(x0, x1, y0, y1, h0, h, b, m.wall, { courses: true, brick: era <= 2, paint: band ? bands(era) : undefined });
-  const d = era === 1 ? 2.5 : era === 2 ? 3 : era === 3 ? 4 : 5;
-  cornice(x0 + b, x1 - b, y0 + b, y1 - b, h, m, { d, o: era <= 2 ? 0.03 : 0.055, paint: era >= 3, gold: era === 5, ring: true });
+  const d = era === 1 ? 2.5 : era === 2 ? 3.5 : 6;
+  cornice(x0 + b, x1 - b, y0 + b, y1 - b, h, m, { d, o: era <= 2 ? 0.03 : 0.055, paint: era >= 3, gold: era === 5, ring: true, slim: true });
   return { ...F, top: h + d, b };
 }
 // Pontas das vigas de tronco saindo sob o telhado (casa de tijolo)
@@ -101,7 +101,7 @@ function house0(b, m, era, team) {
   if (era >= 3) for (const s of [11, 37]) win(F.R, s, h - 14, m, 5, 7);
   else win(F.R, 24, 5.4, m, 6, 6);
   const len = (x1 - x0) * EDGE_PX, s = len / 2;
-  door(F.L, s, era <= 3 ? 10 : 11, era === 2 ? 13 : era === 3 ? 15 : 14, m, { frame: era >= 3 });
+  door(F.L, s, era <= 3 ? 10 : 11, era === 2 ? 13 : era === 3 ? 13 : 13.5, m, { frame: era >= 3 });
   if (era >= 4) for (const d of [-16.5, 16.5]) hang(F.L, s + d, h - 4, 7, era === 5 ? 17 : 15, team, era === 5);
   else for (const d of [-16, 16]) win(F.L, s + d, era === 2 ? 5.4 : h - 13, m, 5, 6);
   // quarto no alto, atrás
