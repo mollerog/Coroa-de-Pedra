@@ -116,16 +116,11 @@ function barracks(b, m, era, team) {
     const x0 = -1.18, x1 = 1.12, y0 = -1.22, y1 = -0.42, h = 40, len = (x1 - x0) * EDGE_PX;
     front(b, x0, y0, x1, y1, h);
     const F = block(x0, x1, y0, y1, 0, h, m, era);
-    door(F.L, len / 2, 11, 16, m, { small: true });
-    const xd = (x0 + x1) / 2;
-    const yf = -0.2, side = a => {
-      frustum(a, a + 0.3, y1 - 0.02, yf, 0, 36, 0.012, m.wall, { courses: true, tc: m.trim });
-      cowShield((s, h) => Q(a + 0.15 + s / EDGE_PX, yf, h), 0, 9, 8, 12, team);
-    };
-    side(-1.15);
-    columns([xd - 0.4, xd + 0.52], -0.28, -0.85, 0.79, y1 - 0.02, yf, 31, m, 0.08);
-    roofSlab(-0.85, 0.82, y1 - 0.02, yf, 31, 36, m, [TEAL, RED]);
-    side(0.79);
+    const xd = -0.14, yf = -0.2, sd = (xd - x0) * EDGE_PX;   // porta no meio dos pilares, na tela
+    door(F.L, sd, 11, 16, m, { small: true });
+    for (const d of [-0.53, 0.53]) cowShield(F.L, sd + d * EDGE_PX, 4, 9, 13, team);
+    columns([x0 + 0.13, x1 - 0.13], -0.27, x0, x1, y1 - 0.02, yf, 31, m, 0.085);
+    roofSlab(x0, x1, y1 - 0.02, yf, 31, 36, m, [TEAL, RED]);
     spears(-1.2, -0.45, 0.82); post(1.12, 0.5, team); stand(0.55, 1.3, team);
     return;
   }
@@ -140,12 +135,12 @@ function barracks(b, m, era, team) {
   };
   tower(-1.25);
   const C = block(-0.73, 0.73, -1.18, cy1, 0, ch, m, era);
-  const cm = 0.73 * EDGE_PX;
+  const cm = 0.65 * EDGE_PX;   // meio do vão que se vê entre as torres (a da direita cobre um pedaço)
   door(C.L, cm, v ? 13 : 11, v ? 17 : 16, m, { small: true });
   if (!v) sunDisc(C.L, cm, 30, 0.6);
   else for (const d of [-11, 0, 11]) win(C.L, cm + d, 33, m, 5, 7);
   if (v) {
-    columns([-0.45, 0.55], -0.2, -0.72, 0.72, cy1 - 0.02, -0.14, 25, m, 0.075);
+    columns([-0.5, 0.54], -0.2, -0.72, 0.72, cy1 - 0.02, -0.14, 25, m, 0.075);
     roofSlab(-0.71, 0.72, cy1 - 0.02, -0.14, 25, 29, m, [TEAL, GOLD, RED, GOLD], true);
   }
   const R = tower(0.71);
@@ -154,16 +149,18 @@ function barracks(b, m, era, team) {
 }
 
 // ================================================================ CAMPO DE ARQUEIROS
-// Galeria de pedra, funda como o toldo da Era II: parede fina no fundo, colunas e laje; os arcos vão numa vara
-// entre as colunas da frente (na parede do fundo a laje os esconderia)
+// Galeria de pedra, funda como o toldo da Era II: parede fina no fundo, com os arcos pendurados nela, e laje
+// alta sobre colunas, para os arcos aparecerem por baixo
 function gallery(x0, x1, y0, y1, era, m) {
-  const h = era === 5 ? 31 : era === 4 ? 29 : 27, back = y0 + 0.13;
-  frustum(x0, x1, y0, back, 0, h, 0.015, m.wall, { courses: true, paint: (M, len) => { bands(era)(M, len); under(M, 0, len, h, 12, 0.4); } });
-  const ry = y1 - 0.09, rail = (s, z) => Q(x0 + s / EDGE_PX, ry, z), len = (x1 - x0) * EDGE_PX;
-  columns([x0 + 0.14], y0 + 0.3, x0, x1, y0, y1, h, m, 0.08);
-  beam([Q(x0 + 0.1, ry, 19), Q(x1 - 0.1, ry, 19)], 1.8, PALM);
-  for (const u of [0.2, 0.36, 0.64, 0.8]) bow(rail, len * u, 11.5, 14);
-  columns([x0 + 0.1, (x0 + x1) / 2, x1 - 0.1], y1 - 0.08, x0, x1, y0, y1, h, m, 0.075);
+  const h = era === 5 ? 37 : era === 4 ? 35 : 33, back = y0 + 0.11, yc = y1 - 0.08;
+  frustum(x0, x1, y0, back, 0, h, 0.012, m.wall, { courses: true, paint: (M, len) => { bands(era)(M, len); under(M, 0, len, h, 12, 0.4); } });
+  const wall = (s, z) => Q(x0 + s / EDGE_PX, back, z);
+  // lugares pensados na tela: dois arcos em cada vão entre as colunas
+  for (const sx of [1.27, 1.52, 1.99, 2.2]) {
+    const s = (sx + back - x0) * EDGE_PX;
+    bow(wall, s, 8, 12); disc(wall(s + 1.5, 14.5), 1.3, WOOD);
+  }
+  columns([x0 + 0.1, (x0 + x1) / 2, x1 - 0.1], yc, x0, x1, y0, y1, h, m, 0.075);
   roofSlab(x0, x1, y0 - 0.02, y1, h, h + (era === 5 ? 6 : 5), m, era === 5 ? [TEAL, GOLD, RED, GOLD] : [TEAL, RED], era === 5);
 }
 function archery(b, m, era, team) {
@@ -189,7 +186,7 @@ function archery(b, m, era, team) {
       if (v) { for (const s of [0.3, 0.7]) win(F.R, 1.08 * EDGE_PX * s, h - 12, m, 5, 7); sunDisc(F.L, len / 2, 34, 0.55); }
       win(F.L, len / 2, v ? 41 : 32, m, 5, 8);
     }
-    gallery(x1 - 0.04, 1.26, y0 + 0.04, -0.46, era, m);
+    gallery(x1 - 0.04, 1.26, y0 + 0.04, -0.54, era, m);
   }
   if (era === 3) stand(-1.3, 1.2, team);
   quiver(1.22, 0.16);
