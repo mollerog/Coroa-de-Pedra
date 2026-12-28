@@ -83,9 +83,19 @@ function roofSlab(x0, x1, y0, y1, h0, h1, m, colors, gold) {
   frustum(x0, x1, y0, y1, h0, h1, 0, m.trim, { tc: tone(m.floor, 0.96), paint: (M, len, side) => { if (side === 'L') for (let s = 4, i = 0; s < len; s += 6, i++) pen([M(s, h0 + 1), M(s, h1 - 1)], colors[i % colors.length], 2.2); if (gold) pen([M(0, h1), M(len, h1)], GOLD, 1.8); } });
   for (let x = x0 + 0.3; x < x1 - 0.1; x += 0.3) pen([Q(x, y0 + 0.04, h1), Q(x, y1 - 0.04, h1)], 'rgba(90,60,30,.4)', 1);
 }
-function column(x, y, h0, h1, m, r = 0.085, plain) {
+// Pilares do pórtico: `n` colunas em y, com a mesma folga das duas pontas da frente da laje (x0..x1, fundo y0,
+// borda y1, face de baixo na altura h). Como a vista é isométrica, a folga é medida na tela, não no lote.
+// O recorte segue a borda de baixo da laje: nada do capitel pode aparecer na frente dela nem pelos lados.
+function portico(x0, x1, y0, y, y1, h, n, m, r, e = 0.22) {
+  const a = x0 - (y1 - y) + e, b = x1 - (y1 - y) - e, c = dr.ctx;
+  c.save();
+  trace([Q(x0 - 1, y1, h), Q(x1, y1, h), Q(x1, y0, h), Q(x1 + 1, y0, h), Q(x1 + 1, y0, -40), Q(x0 - 1, y1, -40)]); c.clip();
+  for (let i = 0; i < n; i++) column(lerp(a, b, i / (n - 1)), y, 0, h + 6, m, r, undefined, 7);
+  c.restore();
+}
+function column(x, y, h0, h1, m, r = 0.085, plain, drop = 0) {   // drop: quanto a pintura desce quando o topo some na laje
   lathe(x, y, [[h0, r * 1.25], [h0 + 2, r * 0.8], [h0 + (h1 - h0) * 0.35, r * 0.95], [h1 - 8, r * 0.72], [h1 - 3, r * 1.35], [h1 - 1.6, r * 1.42]], plain || m.trim, M => {
-    if (!plain) for (const [dh, c] of [[9, TEAL], [11.4, GOLD], [13.6, RED]]) pen([-4, -2, 0, 2, 4].map(t => M(t, h1 - dh)), c, 1.7);
+    if (!plain) for (const [dh, c] of [[9, TEAL], [11.4, GOLD], [13.6, RED]]) pen([-4, -2, 0, 2, 4].map(t => M(t, h1 - drop - dh)), c, 1.7);
   }, 1.3);
   lid(x, y, r * 1.4, h1 - 1.6, tone(plain || m.trim, 1.1), 1);
   if (!plain) frustum(x - r * 0.95, x + r * 0.95, y - r * 0.95, y + r * 0.95, h1 - 1.6, h1 + 1, 0, m.trim, { w: 1 });
@@ -326,7 +336,7 @@ function era3(b, m, team, slits) {
   if (slits) { slitRow(hall.R, 1.15 * EDGE_PX, 14, 3); }
   // pórtico de quatro colunas com a porta atrás
   door(hall.L, 1.15 * EDGE_PX, 13, 20, m);
-  for (const x of [-0.7, -0.3, 0.5, 0.9]) column(x, -0.2, 0, 28, m);
+  portico(-0.95, 1.15, -0.45, -0.08, 0.08, 29, 4, m);
   roofSlab(-0.95, 1.15, -0.45, 0.08, 29, 34, m, [TEAL, RED]);
   sunDisc(hall.L, 1.15 * EDGE_PX, 37);
   jar(1.48, -0.1); jar(1.52, 0.2, 0.75, '#8f5433');
@@ -351,7 +361,7 @@ function era4(b, m, team, slits) {
   winRow(hall.R, 1.2, 34, 2, m, 6, 9);
   if (slits) { slitRow(hall.R, 1.2 * EDGE_PX, 20, 3); }
   door(hall.L, 1.3 * EDGE_PX, 15, 24, m);
-  for (const x of [-0.95, -0.5, 0.5, 0.95]) column(x, -0.3, 0, 33, m, 0.095);
+  portico(-1.2, 1.2, -0.5, -0.15, 0, 34, 4, m, 0.095);
   roofSlab(-1.2, 1.2, -0.5, 0, 34, 40, m, [TEAL, RED]);
   sunDisc(hall.L, 1.3 * EDGE_PX, 45);
   for (const y of [0.3, 0.75]) column(-1.45, y, 0, 24, m, 0.075);
@@ -380,7 +390,7 @@ function era5(b, m, team, slits) {
   winRow(hall.R, 1.26, 38, 2, m, 7, 11);
   if (slits) slitRow(hall.R, 1.26 * EDGE_PX, 22, 3);
   door(hall.L, 1.45 * EDGE_PX, 17, 28, m);
-  for (const x of [-1.1, -0.72, -0.4, 0.4, 0.72, 1.1]) column(x, -0.34, 0, 38, m, 0.095);
+  portico(-1.36, 1.36, -0.5, -0.18, -0.04, 39, 6, m, 0.095, 0.2);
   roofSlab(-1.36, 1.36, -0.5, -0.04, 39, 46, m, [TEAL, GOLD, RED, GOLD], true);
   sunDisc(hall.L, 1.45 * EDGE_PX, 52);
   for (const y of [0.25, 0.7]) column(-1.5, y, 0, 28, m, 0.08);
