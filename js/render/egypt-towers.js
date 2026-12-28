@@ -8,17 +8,17 @@ import { mats, frustum, cornice, door, win, hang, column, roofSlab, sunDisc, roy
 const { OUT, EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, lit, lerp, soil, pad, pennant, standard, under, stones, rock } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', PALM = '#8a6236', REED = '#bd9a52', LINEN = '#efe6cc', DARK = '#2a1a10', BRONZE = '#c8862f';
 
-const front = (b, w, h, base = 0) => { if (dr.track.boxes) dr.track.boxes.push([b.x + 0.5 - w, b.y + 0.5 - w, 2 * w, 2 * w, h, base]); };
+export const front = (b, w, h, base = 0) => { if (dr.track.boxes) dr.track.boxes.push([b.x + 0.5 - w, b.y + 0.5 - w, 2 * w, 2 * w, h, base]); };
 const flagAt = (o, h) => pennant(Q(0, 0, h), 14, 15, o.team.c, o.team.d, o.era === 5, o.clock);
 const ground = (era, m) => {
   soil(0.6, { c: '#9c7747', k: 0.66, bits: 7 });
   if (era >= 4) pad(0.49, m.floor, 0.06, 1.3);
   if (era === 5) royalTiles(0.49, 0.06, m.floor);
 };
-const slits = (M, len, h, ks, a = 4) => { for (const k of ks) { beam([M(len * k, h - a), M(len * k, h + a)], 1.3, DARK); pen([M(len * k - 1.6, h), M(len * k + 1.6, h)], DARK, 1.1); } };
-const bands = era => (M, len) => { if (era >= 4) for (const [h0, c] of [[5, RED], [8.2, TEAL], ...(era === 5 ? [[11.4, GOLD]] : [])]) shape([M(0, h0), M(len, h0), M(len, h0 + 2.4), M(0, h0 + 2.4)], c, null, 0.8); };
+export const slits = (M, len, h, ks, a = 4) => { for (const k of ks) { beam([M(len * k, h - a), M(len * k, h + a)], 1.3, DARK); pen([M(len * k - 1.6, h), M(len * k + 1.6, h)], DARK, 1.1); } };
+export const bands = era => (M, len) => { if (era >= 4) for (const [h0, c] of [[5, RED], [8.2, TEAL], ...(era === 5 ? [[11.4, GOLD]] : [])]) shape([M(0, h0), M(len, h0), M(len, h0 + 2.4), M(0, h0 + 2.4)], c, null, 0.8); };
 // Corpo quadrado em talude, de meia largura w (no pé) e recuo b no alto
-function body(w, h0, h1, b, m, era, { brick, paint } = {}) {
+export function body(w, h0, h1, b, m, era, { brick, paint } = {}) {
   const F = frustum(-w, w, -w, w, h0, h1, b, m.wall, { courses: true, brick, paint: (M, len, side) => { paint?.(M, len, side); under(M, 0, len, h1, 4, 0.2); } });
   return { ...F, len: 2 * w * EDGE_PX };
 }
@@ -43,13 +43,13 @@ function gate2(F, w, lvl, width, h, m) {
 }
 
 // Uma ameia redonda no plano M (topo em meia-lua), com a espessura aparecendo atrás
-function merlon(M, B, s, h, wd, mh, c, side) {
+export function merlon(M, B, s, h, wd, mh, c, side) {
   const outline = F => [F(s - wd / 2, h), F(s - wd / 2, h + mh - wd / 2), F(s - wd * 0.33, h + mh - wd * 0.13), F(s, h + mh), F(s + wd * 0.33, h + mh - wd * 0.13), F(s + wd / 2, h + mh - wd / 2), F(s + wd / 2, h)];
   shape(outline(B), tone(c, 1.14), null, 1.3);
   shape(outline(M), tone(c, lit(side) * 1.03), null, 1.3);
 }
 // Parapeito com ameias: peça única com as quinas em meia-esquadria; lados de trás, piso, o que fica em cima e frente
-function parapet(w, h, c, { ph = 4, mh = 6.5, n = 2, t = 0.07, d = 0.04 } = {}, inside) {
+export function parapet(w, h, c, { ph = 4, mh = 6.5, n = 2, t = 0.07, d = 0.04 } = {}, inside) {
   const L = y => (s, z) => Q(-w + s / EDGE_PX, y, z), R = x => (s, z) => Q(x, w - s / EDGE_PX, z), len = 2 * w * EDGE_PX;
   const gap = len * 0.44 / (n + 1), wd = len * 0.56 / n, T = (x, y) => Q(x, y, h + ph), i = w - t;
   const face = (M, side) => shape([M(0, h), M(len, h), M(len, h + ph), M(0, h + ph)], tone(c, lit(side)), null, 1.4);
