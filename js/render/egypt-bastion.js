@@ -34,17 +34,23 @@ function loophole(r, h, a) {
   const [x, y] = at(r, h, a), s = Math.max(.5, Math.sin(a));
   shape([[x - 1.1 * s, y - 5], [x + 1.1 * s, y - 5], [x + 1.1 * s, y + 2], [x + 3 * s, y + 5], [x - 3 * s, y + 5], [x - 1.1 * s, y + 2]], DARK, null, .8);
 }
-// ameia em bloco maciço: pé em setor de anel, faces de fora, de dentro e dos lados, e a tampa plana bem clara.
-// As faces são pintadas da mais funda para a mais perto, e a tampa por último.
+// casco convexo (cadeia monótona): a silhueta da tampa arqueada, sem linha sobrando por dentro
+function casco(pts) {
+  const p = [...pts].sort((u, v) => u[0] - v[0] || u[1] - v[1]), gira = (o, u, v) => (u[0] - o[0]) * (v[1] - o[1]) - (u[1] - o[1]) * (v[0] - o[0]);
+  const meio = l => { const h = []; for (const q of l) { while (h.length > 1 && gira(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); } return h.slice(0, -1); };
+  return [...meio(p), ...meio(p.reverse())];
+}
+// ameia redonda e maciça: acompanha a curva do parapeito, com o alto em arco, tampa (que mostra a espessura) e lados.
 function merlon(r, h, a, c) {
-  const da = .19, i = r - .12, top = h + 7.5;
-  const foot = [[r, a - da], [r, a], [r, a + da], [i, a + da], [i, a], [i, a - da]];
-  const luz = n => tone(c, 1 - Math.max(0, Math.cos(n)) * .34 + Math.max(0, -Math.cos(n)) * .08);   // luz pela esquerda
-  const lado = (p, q, n) => ({ y: (at(p[0], h, p[1])[1] + at(q[0], h, q[1])[1]) / 2, pts: [at(p[0], h, p[1]), at(p[0], top, p[1]), at(q[0], top, q[1]), at(q[0], h, q[1])], c: luz(n) });
-  const faces = [lado(foot[0], foot[1], a - da / 2), lado(foot[1], foot[2], a + da / 2), lado(foot[2], foot[3], a + Math.PI / 2),
-    lado(foot[4], foot[3], a + Math.PI + da / 2), lado(foot[5], foot[4], a + Math.PI - da / 2), lado(foot[5], foot[0], a - Math.PI / 2)];
-  for (const f of faces.sort((p, q) => p.y - q.y)) shape(f.pts, f.c, null, 1);
-  shape(foot.map(([rr, aa]) => at(rr, top, aa)), tone(c, 1.22), null, 1.2);
+  const da = .23, i = r - .17, back = Math.sin(a) < 0;
+  const z = t => h + 4.5 + 3.8 * Math.sqrt(Math.max(0, 1 - t * t));
+  const curva = rr => Array.from({ length: 13 }, (_, n) => { const t = n / 6 - 1; return at(rr, z(t), a + t * da); });
+  const face = rr => [at(rr, h, a - da), ...curva(rr), at(rr, h, a + da)];
+  const luz = 1.06 - Math.max(0, Math.cos(a)) * .32;   // luz pela esquerda
+  shape(face(back ? r : i), tone(c, back ? .66 : .72), null, 1);   // face de trás
+  for (const e of [-1, 1]) shape([at(r, h, a + e * da), at(r, z(e), a + e * da), at(i, z(e), a + e * da), at(i, h, a + e * da)], tone(c, .74), null, 1);
+  shape(casco([...curva(r), ...curva(i)]), tone(c, 1.22), null, 1.1);   // tampa: o contorno dos dois arcos juntos
+  shape(face(back ? i : r), tone(c, back ? .86 : luz * .94), null, 1);   // face da frente
 }
 // superfície curva do torreão como plano de desenho: s anda em volta, z sobe (pano e disco acompanham a parede)
 const wrap = (r, a0) => (s, z) => at(r(z), z, a0 - s / (r(z) * K45));
@@ -83,12 +89,12 @@ function bastion(o) {
   shape(arc(RT, T, 0, Math.PI * 2, 44), tone(m.floor, .9), null, 1.4);
   // parapeito de trás, depois os arqueiros, depois a frente
   drumBack(RP, T, 4.5, m.wall);
-  for (const i of [1.14, 1.36, 1.64, 1.86]) merlon(RP, T + 4.5, Math.PI * i, m.wall);
+  for (const i of [1.17, 1.5, 1.83]) merlon(RP, T + 4.5, Math.PI * i, m.wall);
   // pedestal da bandeira no fundo da plataforma, do piso para cima (o mastro nasce dele)
   g_ped(o, -.17, -.17, T);
   archer(.06, .1, T, 1, team);
   drum(RP, RP, T, T + 4.5, m.wall);
-  for (const i of [.09, .36, .64, .91]) merlon(RP, T + 4.5, Math.PI * i, m.wall);
+  for (const i of [.13, .5, .87]) merlon(RP, T + 4.5, Math.PI * i, m.wall);
 }
 function g_ped(o, x, y, T) {
   const { m, team, era } = o, g = dr.ctx, [cx, cy] = Q(x, y, 0);
