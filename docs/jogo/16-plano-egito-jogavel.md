@@ -159,7 +159,7 @@ Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, da
 
 12. **Feita (v0.187.0).** Quartel e Campo de arqueiros (`js/render/egypt-army.js`), com obra, dano, ruína e ícones.
 13. **Feita (v0.188.0).** Forja de bronze e Santuário (`js/render/egypt-craft.js`), com obra, dano, ruína e ícones.
-14. Biga de lanceiro e Estábulo de bigas.
+14. **Feita (v0.190.0).** Biga de lanceiro (`js/render/egypt-chariot.js`, com a versão pesada) e Estábulo de bigas (`js/render/egypt-stable.js`), com obra, dano, ruína e ícones.
 
 ### E. Defesa e cerco
 

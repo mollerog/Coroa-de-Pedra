@@ -220,3 +220,8 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Todas as construções egípcias no jogo (partes 8 a 13): terra batida nas Eras I a III, pedra lisa na IV, pedra quadriculada na V. Importantes têm piso já na III (Casa do governador e Mercado; o Santuário fica como estava). Fazenda e Mina sem mudança; o medieval não mudou (v0.189.0).
 - A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
 - Resultado: **APROVADO** por Gabriel em 28/12/2026 01:31 BRT: "os chãos ficou bom, tá? Pode definir o padrão [...] e aí publicar essas melhoras", vendo o preview por construção e era.
+
+## 032 · Biga de lanceiro e Estábulo de bigas (Egito jogável, parte 14)
+- Biga de lanceiro normal e pesada (Cavaleiro e Cavaleiro pesado) e Estábulo de bigas nas Eras III–V (v0.190.0).
+- Imagens em `aprovacoes/032/`. Sem prancha própria: poses espelhadas, obra, dano, ruína e ícones (estes fora da trava).
+- Resultado: **APROVADOS** por Gabriel em 28/12/2026: as bigas às 01:30 BRT ("Eu gostei das unidades") e o estábulo corrigido às 01:39 ("Beleza, tá aprovado. Pode publicar.").

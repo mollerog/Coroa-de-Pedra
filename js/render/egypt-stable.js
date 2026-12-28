@@ -1,6 +1,6 @@
 // Parte 14 do docs/jogo/16: Estábulo de bigas, lote 3x3, uma versão por era (III a V).
 // Prédio maciço com baias (cabeças para fora) e um curral murado com o carro guardado.
-// III bloco simples · IV portão do carro no meio · V em L. Ainda NÃO ligado: aguarda a aprovação do Gabriel.
+// III bloco simples · IV portão do carro no meio · V em L. Aprovado pelo Gabriel em 28/12/2026.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, cornice, door, win, hang, sunDisc } from './egypt-homes.js';

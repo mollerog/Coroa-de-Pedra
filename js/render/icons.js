@@ -113,7 +113,7 @@ const buildingIcon = (type, era, egypt = false) => {
   }), 1.6);
 };
 // tropa egípcia no botão: recortada e enquadrada como as medievais (a Arena usa a figura inteira)
-const egyptTile = type => fromSprite(() => ctx.drawImage(egyptStill(type, 4), 0, 0), 1, type === 'eg_chariot' ? 0 : 0.7, type === 'eg_lancer' ? 0.17 : 0);
+const egyptTile = type => fromSprite(() => ctx.drawImage(egyptStill(type, 4), 0, 0), 1, type.includes('chariot') ? 0 : 0.7, type === 'eg_lancer' ? 0.17 : 0);
 // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
 const ICON_ERA = { tavern: 3, corral: 3, beasthouse: 4, fold: 2, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
 const resourceIcon = (type, id = 1) => fromSprite(() => drawResource({ id, type, x: 0, y: 0, size: 1, amount: RESOURCES[type].amount, species: 'oak' }), 4);

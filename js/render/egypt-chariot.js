@@ -1,6 +1,6 @@
 // Parte 14 do docs/jogo/16: Biga de lanceiro (papel do Cavaleiro). Carro leve com dois homens: o condutor,
 // com as rédeas e o escudo, e o lanceiro, com a lança longa. `pesada` = nível do Cavaleiro pesado.
-// Ainda NÃO ligada no jogo: aguarda a aprovação do Gabriel.
+// Aprovada pelo Gabriel em 28/12/2026.
 import * as dr from './draw.js';
 import { fill, line, clipped, at, dot, TAU } from './fauna-art.js';
 import { part, stick, humanLeg, arm, grip, face, slash, HORSE, HORSE_C, horseGait, OUT, GOLD } from './units-art.js';

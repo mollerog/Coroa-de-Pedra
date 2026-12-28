@@ -7,6 +7,7 @@ Regra: nada marcado como "não" muda de aparência sem aprovação do Gabriel. S
 
 | Peça | Pode modificar? | Registro |
 |---|---|---|
+| Egito jogável: Biga de lanceiro (normal e pesada) e Estábulo de bigas | não, sem aprovação | docs/arte/aprovacoes.md (032) |
 | Tropas egípcias da arena: lotes 1 e 2 (dez tropas) | não, sem aprovação | 26/12: aprovacoes.md (025) |
 | Deuses egípcios e Falcão de Hórus (arena de teste) | não, sem aprovação | 26/12: aprovacoes.md (026) |
 | Monge carregando relíquia | não, sem aprovação | Relíquias: "TODOS os desenhos aprovados" (23/12) |

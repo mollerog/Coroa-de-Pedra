@@ -15,7 +15,7 @@ const EGYPT = {
   swordsman:   { name: 'Guarda de khopesh', plural: 'Guardas de khopesh', short: 'Khopesh', icon: 'eg_guard' },
   archer:      { name: 'Arqueiro medjai', plural: 'Arqueiros medjai', short: 'Medjai', icon: 'eg_medjai' },
   skirmisher:  { name: 'Arpoador', plural: 'Arpoadores', icon: 'eg_harpoon' },
-  cavalry:     { name: 'Biga de lanceiro', plural: 'Bigas de lanceiro', short: 'Biga lança' },
+  cavalry:     { name: 'Biga de lanceiro', plural: 'Bigas de lanceiro', short: 'Biga', icon: 'eg_lancechariot' },
   horsearcher: { name: 'Biga batedora', plural: 'Bigas batedoras', short: 'Biga arco', icon: 'eg_chariot' },
   healer:      { name: 'Sacerdote sem', plural: 'Sacerdotes sem', short: 'Sem', icon: 'eg_sem' },
   templar:     { name: 'Escudeiro de Sobek', plural: 'Escudeiros de Sobek', short: 'Escudeiro', icon: 'eg_shield' },
@@ -49,7 +49,7 @@ const EGYPT = {
 
 const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
 // Construções que já têm desenho egípcio no jogo (`b.egypt` força, na Debug vitrine; desenho guardado `b.look` é medieval)
-const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel']);
+const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable']);
 // Botão da construção: ícone com o desenho egípcio quando o seu lado é Egito
 export const civArtIcon = type => G?.civ?.[0] === 'egypt' && EGYPT_ART.has(type);
 export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.civ?.[b.team] === 'egypt');

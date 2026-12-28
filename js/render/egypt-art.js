@@ -1,9 +1,10 @@
 // Expansão egípcia (só no modo "Debug expansão", js/egito.js): desenho das 5 tropas e dos 4 chefões.
 // Cada pose vira um quadro em cache (o contorno único dos chefões é caro demais para montar a cada quadro).
-import { G, cam, view } from '../state.js';
+import { G, cam, view, troopTier } from '../state.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS } from '../config.js';
 import { TROOPS_A } from './egypt-troops-a.js';
 import { TROOPS_B } from './egypt-troops-b.js';
+import { CHARIOTS } from './egypt-chariot.js';
 import { godAnubis, godSeth, godSekhmet, godSobek, godHorus, falcon, aura } from './egypt-gods.js';
 import * as dr from './draw.js';
 import { drawCached } from './cache.js';
@@ -570,7 +571,7 @@ function optsOf(type, p) {
   if (rise !== null) return { rise };
   if (type === 'eg_sobek') return walk ? { walk: k, pose: 'walk' } : hit || ready ? { pose: 'bite' } : {};
   if (type === 'eg_chariot') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
-  if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type]) return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
+  if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type] || CHARIOTS[type]) return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
   if (type === 'eg_medjai') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
   if (type === 'eg_serpopard') return walk ? { walk: k } : hit ? { pose: 'strike' } : ready ? { pose: 'coil' } : {};
   if (type === 'eg_cobra') return walk ? { walk: k } : hit ? { pose: 'spit' } : ready ? { pose: 'coil' } : {};
@@ -654,6 +655,8 @@ function drawTroop(u, sx, sy, type, face, p) {
 }
 
 export function drawEgypt(u, sx, sy, type = u.type) {
+  // Biga de lanceiro: com o Cavaleiro pesado pesquisado, a parelha ganha a barda de bronze
+  if (type === 'eg_lancechariot' && (u.tier ?? troopTier(u.team, 'cavalry')) > 0) type = 'eg_lancechariot2';
   const z = cam.zoom, c = dr.ctx, face = u.face < 0 ? -1 : 1, A = ART[type], p = poseOf(u, type);
   if (type !== u.type) return drawTroop(u, sx, sy, type, face, p);
   if (A.glow && egyptPerf.aura) {
@@ -688,7 +691,7 @@ export function egyptIcon(type) {
   return out.toDataURL();
 }
 // tropas dos lotes 1 e 2: desenhadas a partir dos pés, olhando para a direita. `reach` = caixa do golpe
-for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B })) ART[type] = {
-  s: 1, box: type === 'eg_chariot' ? [40, 52, 8] : [30, 52, 8], reach: type === 'eg_chariot' ? [40, 52, 8] : [46, 58, 14],
+for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B, ...CHARIOTS })) ART[type] = {
+  s: 1, box: CHARIOTS[type] ? [44, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [30, 52, 8], reach: CHARIOTS[type] ? [52, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [46, 58, 14],
   fn: (o, x, y, s, f, color) => { const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s); draw(o, color); c.restore(); },
 };

@@ -333,6 +333,27 @@ function egito() {
     peca(id, 720, 640, 1.5, () => { limpar(4); style.seed = 0; drawEgyptProp({ kind: 'p', art, x: X, y: Y, size, h: 200 }); }, 0.65);
     PECAS.get(id).centro = [X + size / 2, Y + size / 2];
   }
+  // Egito jogável (aprovados pelo Gabriel em 28/12/2026): Biga de lanceiro, normal e pesada, e Estábulo de bigas
+  for (const tier of [0, 1]) for (const team of [0, 1]) for (const face of [1, -1]) for (const [nome, depois, campos] of [['parado', 5, {}], ['anda', 0, {}], ['golpe', 5, { attackAnim: 0.2 }], ['pronto', 5, { state: 'attack', cooldown: 0.1 }]]) {
+    const id = ['egito', 'biga', 'nivel' + tier, 't' + team, face > 0 ? 'dir' : 'esq', nome].join('/');
+    peca(id, 640, 640, 2, () => {
+      limpar(4);
+      const civ = G.civ; G.civ = ['egypt', 'egypt'];
+      const u = addUnit('cavalry', X + 0.5, Y + 0.5, team);
+      Object.assign(u, { id: 1, face, stance: 'none', tier });
+      const esc = cam.zoom; cam.zoom = 0.01; G.time = T0; drawUnit(u); cam.zoom = esc;   // 1º desenho: marca quando ela nasceu
+      ctx.clearRect(0, 0, 640, 640);
+      Object.assign(u, campos); G.time = T0 + depois;
+      drawUnit(u);
+      G.civ = civ;
+    });
+    PECAS.get(id).centro = [X + 0.5, Y + 0.5];
+  }
+  for (const era of [3, 4, 5]) for (const team of [0, 1]) {
+    const id = ['egito', 'estabulo', 'era' + era, 't' + team].join('/'), s = BUILDINGS.stable.size;
+    peca(id, 720, 720, 1.5, () => { limpar(era); const b = addBuilding('stable', X, Y, team, 1); Object.assign(b, { id: 1, era, egypt: true }); drawBuildingCached(b); }, 0.5);
+    PECAS.get(id).centro = [X + s / 2, Y + s / 2];
+  }
 }
 
 // ---------- cenas de terreno (tela inteira do jogo) ----------
