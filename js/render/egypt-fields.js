@@ -20,26 +20,33 @@ function mark(b, x, y, era, team, h = 24) {
 }
 
 // ================================================================ CAMPO IRRIGADO
-// Água: canais com a borda da era (terra, depois tijolo, depois pedra). Todas as bordas antes da água,
-// para os cruzamentos ficarem limpos; pontas retas
-function channels(list, era) {
-  const rim = era <= 1 ? '#6f4a2a' : era === 2 ? '#b3784a' : era === 3 ? '#cf9c66' : era === 4 ? '#ead29e' : '#f4e6c2', cap = dr.ctx.lineCap;
-  dr.ctx.lineCap = 'butt';
-  const all = (color, extra, z = 1) => { for (const [pts, w] of list) pen(pts.map(([x, y]) => Q(x, y, z)), color, w + extra); };
-  all(OUT, era <= 1 ? 3 : 5.4); all(rim, era <= 1 ? 1.8 : 3.8); all(OUT, 1); all(WATER, 0);
-  for (const [pts] of list) pen(pts.map(([x, y]) => Q(x, y, 1.6)), 'rgba(215,244,250,.55)', 0.9);
-  dr.ctx.lineCap = cap;
+// Água: canais rasos, rentes ao chão, todos da mesma largura. Primeiro todas as margens, depois toda a água,
+// para os encontros ficarem limpos; a sombra da margem de trás dá a fundura
+const CW = 0.065;   // meia largura
+function channels(list, era) {   // list: [x0, x1, y0, y1] em casas
+  const lip = ['', '#6f4a2a', '#a86f48', '#cf9c66', '#ead29e', '#f4e6c2'][era];
+  const rect = ([x0, x1, y0, y1], g) => [Q(x0 - g, y1 + g, 0.6), Q(x1 + g, y1 + g, 0.6), Q(x1 + g, y0 - g, 0.6), Q(x0 - g, y0 - g, 0.6)];
+  for (const r of list) shape(rect(r, 0.028), lip, null, 1.3);
+  for (const r of list) shape(rect(r, 0), WATER, null, 0);
+  for (const [x0, x1, y0, y1] of list) {
+    const along = x1 - x0 > y1 - y0;
+    pen(along ? [Q(x0, y0 + 0.016, 0.6), Q(x1, y0 + 0.016, 0.6)] : [Q(x0 + 0.016, y0, 0.6), Q(x0 + 0.016, y1, 0.6)], 'rgba(20,70,90,.55)', 1.8);
+    for (let t = 0.12; t < 0.92; t += 0.26) {
+      const u = along ? lerp(x0, x1, t) : (x0 + x1) / 2 + 0.01, v = along ? (y0 + y1) / 2 + 0.01 : lerp(y0, y1, t);
+      pen([Q(u, v, 0.8), Q(u + (along ? 0.09 : 0), v + (along ? 0 : 0.09), 0.8)], 'rgba(220,246,250,.75)', 1);
+    }
+  }
 }
-const BACK = -0.46;   // linha do canal de trás; atrás dele fica o chão firme onde se instalam as máquinas d'água
+const BACK = -0.6;   // linha do canal de trás; atrás dele fica o chão firme onde se instalam as máquinas d'água
 const stone = era => ['', '', '#b98052', '#cf9c66', '#ead29e', '#f1dfb4'][era];
 // Cais: uma faixa só, de ponta a ponta, atrás do canal (I terra socada; depois tijolo e pedra)
-const quay = era => frustum(-0.84, 0.84, -0.83, BACK - 0.08, 0, era === 1 ? 1.5 : 3, 0.01, era === 1 ? '#b08a5a' : stone(era), { w: 1.5, courses: era >= 2, brick: era === 2 });
+const quay = era => frustum(-0.84, 0.84, -0.83, BACK - 0.095, 0, era === 1 ? 1.5 : 3, 0.01, era === 1 ? '#b08a5a' : stone(era), { w: 1.5, courses: era >= 2, brick: era === 2 });
 // Shaduf: dois pés na laje, a vara apontada para o canal, contrapeso atrás e o balde sobre a água
 function shaduf(x, era) {
-  const y = -0.66, top = 27;
-  frustum(x - 0.15, x + 0.15, y - 0.08, y + 0.08, 3, 6, 0.012, era === 2 ? '#a86f48' : era === 3 ? '#b98a5a' : '#d0b27a', { w: 1.4 });   // sapata dos dois pés
+  const y = -0.755, top = 27;
+  frustum(x - 0.13, x + 0.13, y - 0.05, y + 0.05, 3, 5, 0.012, era === 2 ? '#a86f48' : era === 3 ? '#b98a5a' : '#d0b27a', { w: 1.4 });   // sapata dos dois pés
   const a = Q(x, y - 0.15, top - 8), z = Q(x, BACK, top + 3);
-  for (const d of [-0.09, 0.09]) beam([Q(x + d, y, 6), Q(x, y, top)], 2.6, era === 2 ? PALM : '#a9794a');
+  for (const d of [-0.09, 0.09]) beam([Q(x + d, y, 5), Q(x, y, top)], 2.6, era === 2 ? PALM : '#a9794a');
   beam([a, z], 2.2, '#c99a5c'); oval(a[0], a[1] + 1.5, 3.2, 3.4, '#8f5433', 1.3);
   const w = Q(x, BACK, 6); pen([z, w], OUT, 1.2);
   shape([[w[0] - 3, w[1] - 3], [w[0] + 3, w[1] - 3], [w[0] + 2, w[1] + 2], [w[0] - 2, w[1] + 2]], '#6d4426', null, 1.2);
@@ -49,8 +56,8 @@ function shaduf(x, era) {
 function sakia(x) {
   const R = 12, cz = 12, W = (a, r = R, dy = 0) => Q(x + Math.cos(a) * r / K.EDGE_PX, BACK + dy, cz + Math.sin(a) * r);
   const ring = (r, dy) => Array.from({ length: 25 }, (_, i) => W(i / 24 * Math.PI * 2, r, dy));
-  frustum(x - 0.07, x + 0.07, -0.7, -0.58, 3, cz + 3, 0.008, '#f1dfb4', { w: 1.4, paint: (M, len) => pen([M(0, cz - 2), M(len, cz - 2)], TEAL, 1.8) });
-  beam([Q(x, -0.64, cz), Q(x, BACK, cz)], 2.4, PALM);
+  frustum(x - 0.07, x + 0.07, -0.81, -0.71, 3, cz + 3, 0.008, '#f1dfb4', { w: 1.4, paint: (M, len) => pen([M(0, cz - 2), M(len, cz - 2)], TEAL, 1.8) });
+  beam([Q(x, -0.76, cz), Q(x, BACK, cz)], 2.4, PALM);
   const c = dr.ctx; c.save(); trace([Q(x - 0.8, BACK, 1.5), Q(x + 0.8, BACK, 1.5), Q(x + 0.8, BACK, 60), Q(x - 0.8, BACK, 60)]); c.clip();   // o que passa da linha d'água some
   for (const [dy, col] of [[-0.07, '#7d5230'], [0, '#a9794a']]) { pen(ring(R, dy), OUT, 4.4); pen(ring(R, dy), col, 2.8); }
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3; beam([W(a, 0), W(a)], 1.3, '#c99a5c'); oval(...W(a, R + 0.5), 2.2, 2.7, '#b06a3e', 1.1); }
@@ -108,10 +115,10 @@ export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = f
     const E = alone && enclosure(-0.985, 0.985, -0.985, 0.985, BH[era] - 1, { low: BC[era], trim: tone(BC[era], 1.2) }, { closed: true, gap: [-GAP, GAP] });
     if (E) E.back(); else banks(era, lines, gates, false);
     // canteiros em quadras, cada um com a sua borda de terra
-    const beds = [[-0.78, -0.08, -0.31, 0.14], [0.08, 0.78, -0.31, 0.14], [-0.78, -0.08, 0.32, 0.78], [0.08, 0.78, 0.32, 0.78]];
-    // canal de trás, o do meio e o atravessado
-    const water = [[[[-0.82, BACK], [0.82, BACK]], era === 1 ? 3 : 4.4], [[[0, BACK], [0, 0.76]], era === 1 ? 2.4 : 3.4]];
-    if (era >= 2) water.push([[[-0.8, 0.23], [0.8, 0.23]], 2.6]);
+    const beds = [[-0.78, -0.13, -0.47, 0.0], [0.13, 0.78, -0.47, 0.0], [-0.78, -0.13, 0.22, 0.78], [0.13, 0.78, 0.22, 0.78]];
+    // canal de trás de muro a muro, o do meio e, da Era II em diante, o atravessado
+    const water = [[-0.83, 0.83, BACK - CW, BACK + CW], [-CW, CW, BACK + CW, 0.79]];
+    if (era >= 2) water.push([-0.83, -CW, 0.1 - CW, 0.1 + CW], [CW, 0.83, 0.1 - CW, 0.1 + CW]);
     channels(water, era);
     beds.forEach(([x0, x1, y0, y1], n) => {
       shape([Q(x0, y1, 1), Q(x1, y1, 1), Q(x1, y0, 1), Q(x0, y0, 1)], plow ? '#6b472b' : '#86603a', null, 1.3);
@@ -126,11 +133,11 @@ export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = f
     });
     // água levantada: só atrás, para ninguém passar por cima
     quay(era);
-    if (era === 1) { jar(0.12, -0.66, 0.8); jar(0.28, -0.66, 0.65, '#8f5433'); }
+    if (era === 1) { jar(0.14, -0.75, 0.75); jar(0.29, -0.75, 0.6, '#8f5433'); }
     if (era === 2 || era === 3) shaduf(-0.5, era);
     if (era === 4) { shaduf(-0.54, era); shaduf(0.28, era); }
     if (era === 5) sakia(-0.46);
-    if (era >= 3) for (const x of [0.68, 0.78]) { const [a, c] = Q(x, -0.78); for (const [dx, dy] of [[-3, -11], [0, -15], [3, -10]]) { beam([[a, c], [a + dx, c + dy]], 1, '#5f9a46'); for (const u of [-3.4, -1.7, 0, 1.7, 3.4]) pen([[a + dx, c + dy], [a + dx + u, c + dy - 4 + Math.abs(u) * 0.5]], '#3f6a2a', 1); } }
+    if (era >= 3) for (const x of [0.68, 0.78]) { const [a, c] = Q(x, -0.76); for (const [dx, dy] of [[-3, -11], [0, -15], [3, -10]]) { beam([[a, c], [a + dx, c + dy]], 1, '#5f9a46'); for (const u of [-3.4, -1.7, 0, 1.7, 3.4]) pen([[a + dx, c + dy], [a + dx + u, c + dy - 4 + Math.abs(u) * 0.5]], '#3f6a2a', 1); } }
     if (E) E.front(endFace(-GAP, 0.985, BH[era] - 1, BC[era])); else banks(era, lines, gates, true);
     const k = gates[0];
     if (b.progress >= 1 && k) { const u = -GAP - 0.09, v = DOOR[k][1] * (alone ? 0.9 : 0.93); jambMark(b, DOOR[k][0] === 'L' ? u : v, DOOR[k][0] === 'L' ? v : u, alone ? BH[era] - 1 : BH[era], era, team); }
