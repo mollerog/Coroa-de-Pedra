@@ -132,7 +132,7 @@ Cada parte termina em algo que você testa ou aprova. Desenho novo sempre passa 
 ### A. Base no código (desenho medieval provisório)
 
 1. **Feita (v0.179.0).** Cada lado guarda a civilização; escolha no menu Debug. Você vê: partida igual à de hoje, marcada como Egito.
-2. **Feita (v0.180.0).** Nomes e ícones por civilização. Falta: textos de ajuda e pesquisas, e decidir qual monumento é Obelisco, Colosso e Pirâmide.
+2. **Feita (v0.180.0).** Nomes e ícones por civilização. Monumentos (27/12): Obelisco = Abundância, Colosso = Guerra, Pirâmide = Saber; cada civilização tem monumentos com desenho próprio. Todo desenho novo passa pela sua aprovação (pode ser em lote). Falta: textos de ajuda e pesquisas.
 3. Desligar o que o Egito não tem.
 4. Ligar as tropas prontas nos papéis. Antes, medir o desempenho: a arte egípcia ainda usa imagens soltas, o mesmo tipo de problema que travava o seu celular. **Primeiro teste de verdade.**
 

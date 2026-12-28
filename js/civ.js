@@ -42,11 +42,15 @@ const EGYPT = {
   library:    { name: 'Casa da Vida' },
   masonry:    { name: 'Pedreiros' },
   fold:       { name: 'Curral' },
+  mon_abund:  { name: 'Obelisco' },
+  mon_guerra: { name: 'Colosso' },
+  mon_saber:  { name: 'Pirâmide', female: true },
 };
 
 const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
 // Devolvem null quando vale o nome (ou o ícone) medieval
 export const civName = (type, team = 0, fem = false) => { const e = of(type, team); return e ? (fem && e.fem) || e.name : null; };
 export const civShort = (type, team = 0) => { const e = of(type, team); return e ? e.short || e.name : null; };
+export const civFemale = (type, team = 0) => !!of(type, team)?.female;   // nome feminino ("a Pirâmide")
 export const civPlural = (type, team = 0) => of(type, team)?.plural || null;
 export const civIcon = (type, team = 0) => of(type, team)?.icon || null;

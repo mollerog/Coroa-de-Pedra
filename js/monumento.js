@@ -3,18 +3,20 @@
 import { MONUMENT, DEF } from './config.js';
 import { G, monState, monBonus, resourcesOf, TEAM_NAME } from './state.js';
 import { toast } from './ui.js';
+import { civName, civFemale } from './civ.js';
 
 export const isMonument = b => !!b && DEF[b.type].group === 'monument';
 const KINDS = { mon_abund: 'da Abundância', mon_guerra: 'da Guerra', mon_saber: 'do Saber' };
-const nameOf = b => `Monumento ${KINDS[b.type]}`;
+const nameOf = b => civName(b.type, b.team) || `Monumento ${KINDS[b.type]}`;
 const who = b => b.team === 0 ? 'Você' : TEAM_NAME[b.team];
 
 // Aviso de obra começada / pronta / caída (o jogador vê as do inimigo mesmo sem enxergar o lugar: o minimapa mostra o tipo)
 export function announceMonument(b, what) {
   const mine = b.team === 0;
-  const text = what === 'start' ? (mine ? `Você começou o ${nameOf(b)}` : `${who(b)} começou o ${nameOf(b)}`)
-    : what === 'done' ? (mine ? `${nameOf(b)} pronto: pesquise as melhorias nele` : `${who(b)} terminou o ${nameOf(b)}`)
-    : (mine ? `Seu ${nameOf(b)} caiu: bônus e melhorias perdidos` : `O ${nameOf(b)} de ${who(b)} caiu`);
+  const f = civFemale(b.type, b.team), o = f ? 'a' : 'o';
+  const text = what === 'start' ? (mine ? `Você começou ${o} ${nameOf(b)}` : `${who(b)} começou ${o} ${nameOf(b)}`)
+    : what === 'done' ? (mine ? `${nameOf(b)} ${f ? 'pronta' : 'pronto'}: pesquise as melhorias ${f ? 'nela' : 'nele'}` : `${who(b)} terminou ${o} ${nameOf(b)}`)
+    : (mine ? `${f ? 'Sua' : 'Seu'} ${nameOf(b)} caiu: bônus e melhorias perdidos` : `${o.toUpperCase()} ${nameOf(b)} de ${who(b)} caiu`);
   toast(text, mine && what !== 'fall' ? 1 : 2);
 }
 
