@@ -117,7 +117,7 @@ A catapulta é posterior: a [primeira costuma ser datada de 399 a.C., em Siracus
 
 Os números da arena não servem para a partida: não têm custo, tempo nem era, e foram marcados como provisórios. Exemplo: o medjai da arena tem alcance 6, que no medieval só o Arqueiro longo da Era IV alcança.
 
-- **Eras:** cinco, com os custos de hoje. Nomes propostos: Aldeia do Nilo, Nomo, Cidade, Reino, Império. As construções têm um visual só por enquanto, como o perfil egípcio aprovado define.
+- **Eras:** cinco, com os custos de hoje. Nomes propostos: Aldeia do Nilo, Nomo, Cidade, Reino, Império. Cada construção tem 5 versões, uma por era, como no medieval (decidido em 27/12).
 - **IA medieval contra o seu Egito:** funciona desde a primeira parte jogável.
 - **IA jogando de Egito:** usa os mesmos papéis. Precisa parar de pedir o que o Egito não tem e passar nos testes em todos os mapas de terra.
 - **Equilíbrio:** muitas partidas simuladas Egito contra Medieval, nos dois lados do mapa. Meta: nenhum lado vencendo muito mais que o outro. Simulação não substitui o seu teste.
@@ -142,16 +142,16 @@ Cada parte termina em algo que você testa ou aprova. Desenho novo sempre passa 
 
 ### B. Povo
 
-5. **Desenhada, aguarda sua aprovação.** Camponês e camponesa (`js/render/egypt-people.js`).
-6. **Desenhada, aguarda sua aprovação.** Camponês em todas as poses do aldeão (mesma função de desenho, `drawVillager`), com ferramentas de bronze. Cargas, carrinho e carroça são os mesmos do medieval.
-7. **Desenhada, aguarda sua aprovação.** Batedor a pé: parado, correndo e atacando (`eg_scout` em `egypt-troops-a.js`). Anda na velocidade do Explorador (a cavalo).
+5. **Feita (v0.183.0).** Camponês e camponesa (`js/render/egypt-people.js`).
+6. **Feita (v0.183.0).** Camponês em todas as poses do aldeão (mesma função de desenho, `drawVillager`), com ferramentas de bronze. Cargas, carrinho e carroça são os mesmos do medieval.
+7. **Feita (v0.183.0).** Batedor a pé: parado, correndo e atacando (`eg_scout` em `egypt-troops-a.js`). Anda na velocidade do Explorador (a cavalo).
 
 Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, das tropas da parte 4, o desenho de cada nível de pesquisa (Lança longa, Arco longo etc.).
 
 ### C. Cidade
 
-8. Casa do governador.
-9. Casa e Armazém.
+8. **Desenho aprovado (27/12), falta ligar no jogo.** Casa do governador.
+9. **Desenho aprovado (27/12), falta ligar no jogo.** Casa e Armazém.
 10. Campo irrigado e Celeiro.
 11. Mina e Mercado.
 
