@@ -22,8 +22,25 @@ function body(w, h0, h1, b, m, era, { brick, paint } = {}) {
   const F = frustum(-w, w, -w, w, h0, h1, b, m.wall, { courses: true, brick, paint: (M, len, side) => { paint?.(M, len, side); under(M, 0, len, h1, 4, 0.2); } });
   return { ...F, len: 2 * w * EDGE_PX };
 }
-// Pé da Alvenaria reforçada
-const talude = (w, lvl, m) => lvl && frustum(-w - 0.05 - lvl * 0.014, w + 0.05 + lvl * 0.014, -w - 0.05 - lvl * 0.014, w + 0.05 + lvl * 0.014, 0, 5 + lvl * 2.4, 0.05, m.low, { courses: true });
+// Alvenaria reforçada: o pé da torre ganha blocos grandes de granito, na mesma inclinação da parede (sem saia solta).
+// A porta é desenhada depois, por cima, para o reforço não a cortar.
+function talude(w, lvl, m) {
+  if (!lvl) return;
+  const H = 5 + lvl * 2.6, e = 0.025 + lvl * 0.008, W = w + e, top = w - 0.008;
+  frustum(-W, W, -W, W, 0, H, W - top, m.granite, { top: false, paint: (M, len) => {
+    const mid = H / 2;
+    pen([M(0, mid), M(len, mid)], 'rgba(60,25,15,.5)', 1);
+    for (let i = 1; i < 3; i++) pen([M(len * i / 3, 0), M(len * i / 3, mid)], 'rgba(60,25,15,.5)', 1);
+    for (let i = 0; i < 3; i++) pen([M(len * (i + 0.5) / 3, mid), M(len * (i + 0.5) / 3, H)], 'rgba(60,25,15,.5)', 1);
+    pen([M(0, H - 1.2), M(len, H - 1.2)], 'rgba(255,220,190,.55)', 1.2);
+  } });
+}
+// Porta da torre: com o reforço, o batente acompanha a saliência do pé
+function gate2(F, w, lvl, width, h, m) {
+  if (!lvl) return door(F.L, F.len / 2 - 1.2, width, h, m, { small: true });
+  const out = w + 0.03 + lvl * 0.008, inn = w - 0.02, M = (s, z) => Q(s / EDGE_PX - w, lerp(out, inn, Math.min(1, z / (h + 9))), z);
+  door(M, F.len / 2 - 1.2, width, h, m, { small: true });
+}
 
 // Uma ameia redonda no plano M (topo em meia-lua), com a espessura aparecendo atrás
 function merlon(M, B, s, h, wd, mh, c, side) {
@@ -70,9 +87,9 @@ const top = (W, h, m) => shape([Q(-W, -W, h), Q(W, -W, h), Q(W, W, h), Q(-W, W, 
 // II: tijolo cru, parapeito simples e abrigo de junco no alto
 function tower2(o) {
   const { m, b } = o, h = 36, w = 0.34;
-  ground(2, o.m); front(b, 0.24, h - 4); talude(w, o.slope, m);
+  ground(2, o.m); front(b, 0.24, h - 4);
   const F = body(w, 0, h, 0.045, m, 2, { brick: true, paint: (M, len, side) => { if (o.slits) side === 'L' ? slits(M, len, 26.5, [0.27, 0.7], 2.8) : slits(M, len, 20, [0.14, 0.86], 3.4); joists(M, len, h - 3.5); } });
-  door(F.L, F.len / 2 - 1.2, 8, 14, m, { small: true });
+  talude(w, o.slope, m); gate2(F, w, o.slope, 8, 14, m);
   win(F.R, F.len * 0.5, 17, m, 4.4, 6);
   parapet(w - 0.02, h, m.wall, { ph: 4, mh: 7, n: 2 }, () => {
     for (const [x, y] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) beam([Q(x, y, h), Q(x, y, h + 23)], 2, PALM);
@@ -85,9 +102,9 @@ function tower2(o) {
 // III: arenito, com o balcão de tiro corrido no alto, sobre vigas
 function tower3(o) {
   const { m, b } = o, h = 40, w = 0.32, W = 0.39;
-  ground(3, o.m); front(b, 0.23, h - 6); talude(w, o.slope, m);
+  ground(3, o.m); front(b, 0.23, h - 6);
   const F = body(w, 0, h, 0.05, m, 3, { paint: (M, len, side) => { if (o.slits) side === 'L' ? slits(M, len, 29, [0.27, 0.7], 2.8) : slits(M, len, 23, [0.14, 0.86], 3.6); } });
-  door(F.L, F.len / 2 - 1.2, 8.4, 15, m, { small: true });
+  talude(w, o.slope, m); gate2(F, w, o.slope, 8.4, 15, m);
   win(F.R, F.len * 0.5, 19, m, 4.6, 6.4);
   for (const k of [-0.2, 0, 0.2]) { beam([Q(k, w - 0.05, h - 8), Q(k, W - 0.01, h)], 2.2, PALM); beam([Q(w - 0.05, k, h - 8), Q(W - 0.01, k, h)], 2.2, tone(PALM, 0.75)); }
   frustum(-W, W, -W, W, h, h + 4, 0, PALM, { w: 1.5, paint: (M, len) => joists(M, len, 2 + h, 5) });
@@ -97,9 +114,9 @@ function tower3(o) {
 // IV: maior, faixas pintadas, balcõezinhos de tiro nas duas faces, cornija e ameias
 function tower4(o) {
   const { m, b, team } = o, h = 50, w = 0.35;
-  ground(4, o.m); front(b, 0.25, h - 8); talude(w, o.slope, m);
+  ground(4, o.m); front(b, 0.25, h - 8);
   const F = body(w, 0, h, 0.055, m, 4, { paint: (M, len, side) => { bands(4)(M, len); if (o.slits && side === 'R') slits(M, len, 21, [0.12, 0.88], 3.6); } });
-  door(F.L, F.len / 2 - 1.2, 8.6, 15.5, m, { small: true });
+  talude(w, o.slope, m); gate2(F, w, o.slope, 8.6, 15.5, m);
   hang(F.R, F.len * 0.5, 24, 8, 13, team, false);
   hoard('L', w - 0.045, 35, m); hoard('R', w - 0.045, 35, m);
   cornice(-w + 0.055, w - 0.055, -w + 0.055, w - 0.055, h, m, { d: 7, o: 0.07, ring: true, slim: true });
@@ -109,9 +126,9 @@ function tower4(o) {
 // V: dois corpos (o baluarte largo e o torreão), cornijas douradas, disco solar e dois panos
 function tower5(o) {
   const { m, b, team } = o, h = 42, w = 0.37;
-  ground(5, o.m); front(b, 0.27, h - 4); talude(w, o.slope, m);
+  ground(5, o.m); front(b, 0.27, h - 4);
   const F = body(w, 0, h, 0.055, m, 5, { paint: (M, len, side) => { bands(5)(M, len); if (o.slits && side === 'R') for (const z of [21, 32]) slits(M, len, z, [0.13, 0.87], 3.4); } });
-  door(F.L, F.len / 2 - 1.2, 9, 16, m, { small: true });
+  talude(w, o.slope, m); gate2(F, w, o.slope, 9, 16, m);
   sunDisc(F.L, F.len / 2 - 1.2, 33, 0.5);
   hang(F.R, F.len * 0.5, 37, 9, 19, team, true);
   cornice(-w + 0.055, w - 0.055, -w + 0.055, w - 0.055, h, m, { d: 6, o: 0.065, gold: true, ring: true, slim: true });
