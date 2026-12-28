@@ -4,7 +4,7 @@
 
 ## Recorte
 - **Novo Império** (c. 1550 a 1070 a.C.) como referência principal, com exceções documentadas e elementos mitológicos e fantásticos. **[G]**
-- Um visual só por enquanto; o perfil deve poder ganhar eras sem refazer o que existe. **[G]** Para isso, material e ornamento ficam descritos separados da forma.
+- **Construções: 5 versões, uma por era, como no medieval** (decidido em 27/12/2026; substitui "um visual só por enquanto"). **[G]** Para isso, material e ornamento ficam descritos separados da forma.
 
 ## Arquitetura **[H]** **[G]**
 Fonte: [Digital Karnak, UCSC](https://digitalkarnak.ucsc.edu/wp-content/uploads/2020/11/architecturalfeatures.pdf).
