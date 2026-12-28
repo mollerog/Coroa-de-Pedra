@@ -78,16 +78,9 @@ const CROPS = [emmer, onion, flax];
 // Cerca da roça: os mesmos lances e portões da Fazenda medieval (a cerca bloqueia), em forma egípcia
 const DOOR = { F: ['L', 1], B: ['L', -1], R: ['R', 1], L: ['R', -1] }, GAP = 0.22;
 const BH = [0, 4, 5, 6, 6.5, 7], BC = ['', '#8a5f38', '#b98052', '#e3c291', '#ead29e', '#f1dfb4'];
-function posts(era, door, front, alone, done, b, team) {
-  const h = BH[era], c = BC[era], mid = alone ? 0.9 : 0.93, T = alone ? 0.092 : 0.068, W = 0.14, top = h + 4;
-  for (const k of door) if (DOOR[k][1] > 0 === front) for (const a of [-1, 1]) {
-    const u = a * (GAP + W / 2 - 0.01), v = DOOR[k][1] * mid, L = DOOR[k][0] === 'L', x = L ? u : v, y = L ? v : u, hx = L ? W / 2 : T, hy = L ? T : W / 2;
-    frustum(x - hx, x + hx, y - hy, y + hy, 0, top, 0.012, c, { w: 1.5, courses: era >= 2, brick: era === 2, paint: era >= 4 ? (M, len) => pen([M(0, top - 3), M(len, top - 3)], era === 5 ? GOLD : RED, 1.8) : undefined });
-    frustum(x - hx - 0.012, x + hx + 0.012, y - hy - 0.012, y + hy + 0.012, top, top + 2.5, -0.008, era <= 2 ? tone(c, 1.18) : '#f4e6c2', { w: 1.3 });
-    if (done && a < 0 && k === door[0]) jambMark(b, x, y, top + 2.5, era, team);
-  }
-}
-// Marca do time em cima do batente
+// Ponta do muro que fica à vista no vão do portão: fecha o corte, sem pilar nenhum (a outra ponta não aparece)
+const endFace = (g0, y1, h, c) => () => shape([Q(g0, y1, 0), Q(g0, y1 - 0.17, 0), Q(g0, y1 - 0.17, h), Q(g0, y1 - 0.035, h)], tone(c, lit('R')), null, 1.6);
+// Marca do time: o mastro sai de cima do muro, junto do portão
 function jambMark(b, x, y, z, era, team) {
   const clock = (b.id || 0) * 1.7;
   if (era === 3) { beam([Q(x, y, z), Q(x, y, z + 20)], 2, PALM); hang((s, hh) => Q(x + s / K.EDGE_PX, y + 0.02, hh), 0, z + 19, 9, 13, team); return; }
@@ -114,7 +107,6 @@ export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = f
     const alone = !near4.includes('1') && gates === 'F';
     const E = alone && enclosure(-0.985, 0.985, -0.985, 0.985, BH[era] - 1, { low: BC[era], trim: tone(BC[era], 1.2) }, { closed: true, gap: [-GAP, GAP] });
     if (E) E.back(); else banks(era, lines, gates, false);
-    posts(era, gates, false, alone, b.progress >= 1, b, team);
     // canteiros em quadras, cada um com a sua borda de terra
     const beds = [[-0.78, -0.08, -0.31, 0.14], [0.08, 0.78, -0.31, 0.14], [-0.78, -0.08, 0.32, 0.78], [0.08, 0.78, 0.32, 0.78]];
     // canal de trás, o do meio e o atravessado
@@ -139,8 +131,9 @@ export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = f
     if (era === 4) { shaduf(-0.54, era); shaduf(0.28, era); }
     if (era === 5) sakia(-0.46);
     if (era >= 3) for (const x of [0.68, 0.78]) { const [a, c] = Q(x, -0.78); for (const [dx, dy] of [[-3, -11], [0, -15], [3, -10]]) { beam([[a, c], [a + dx, c + dy]], 1, '#5f9a46'); for (const u of [-3.4, -1.7, 0, 1.7, 3.4]) pen([[a + dx, c + dy], [a + dx + u, c + dy - 4 + Math.abs(u) * 0.5]], '#3f6a2a', 1); } }
-    if (E) E.front(); else banks(era, lines, gates, true);
-    posts(era, gates, true, alone, b.progress >= 1, b, team);
+    if (E) E.front(endFace(-GAP, 0.985, BH[era] - 1, BC[era])); else banks(era, lines, gates, true);
+    const k = gates[0];
+    if (b.progress >= 1 && k) { const u = -GAP - 0.09, v = DOOR[k][1] * (alone ? 0.9 : 0.93); jambMark(b, DOOR[k][0] === 'L' ? u : v, DOOR[k][0] === 'L' ? v : u, alone ? BH[era] - 1 : BH[era], era, team); }
   });
 }
 
@@ -234,9 +227,7 @@ function granaryB(b, m, era, team, tier) {
   // marca: I e II bandeirinha no pátio · III em diante pano na parede da tulha do meio (o mastro tapava as tulhas)
   if (era <= 2) mark(b, -0.66, 0.14, era, team, 32);
   else { const h = era === 5 ? H + 9 : H; hang((s, z) => Q(-0.28 + s / K.EDGE_PX, -0.22, z), 0.21 * K.EDGE_PX, h - 2, 9, Math.min(17, h - 5), team, era === 5); }
-  E.front();
-  // Eras IV e V: o portão ganha dois pilonos
-  if (era >= 4) for (const x of [-0.27, 0.27]) { frustum(x - 0.09, x + 0.09, 0.82, 0.98, 0, wh + 3, 0.02, m.wall, { courses: true, paint: (M, len) => pen([M(0, wh), M(len, wh)], era === 5 ? GOLD : RED, 2) }); frustum(x - 0.09, x + 0.09, 0.82, 0.98, wh + 3, wh + 6, -0.025, m.trim, { w: 1.3 }); }
+  E.front(endFace(-0.2, 0.96, wh, era === 1 ? '#c6a05e' : m.low));
 }
 export function drawEgyptMillArt(b, era, team, tier = 1) {
   const m = mats(era);
