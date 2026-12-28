@@ -2,6 +2,8 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.186.0**: parte 11 do Egito jogável (Mina e Mercado egípcios).
+- **v0.185.0**: parte 10 do Egito jogável (Campo irrigado e Celeiro).
 - **v0.184.0**: partes 8 e 9 do Egito jogável (Casa do governador, Casa e Armazém egípcios).
 - **v0.183.0** (Egito jogável partes 4 a 7: tropas egípcias, camponês/camponesa e Batedor)
 - **v0.182.0** (Nova partida: botões do mapa do mesmo tamanho, descrição só do escolhido e títulos em destaque)
