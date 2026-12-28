@@ -6,6 +6,8 @@ import { TROOPS_A } from './egypt-troops-a.js';
 import { TROOPS_B } from './egypt-troops-b.js';
 import { godAnubis, godSeth, godSekhmet, godSobek, godHorus, falcon, aura } from './egypt-gods.js';
 import * as dr from './draw.js';
+import { drawCached } from './cache.js';
+import { drawRelic } from './relic-art.js';
 import { fill, line, clipped, at, leg, paw, dot, TAU } from './fauna-art.js';
 import { part, stick, TORSO, humanLeg, stride, arm, grip, sobreOmbro, face, slash, bow, OUT as INK, SKIN, GOLD as OURO, setNear } from './units-art.js';
 
@@ -533,26 +535,26 @@ const frames = new Map(), last = new WeakMap();
 let framePx = 0, frameDrops = 0;   // pixels guardados e quadros descartados (medidor)
 
 // pose da unidade agora: andando (8 quadros), armando o golpe, batendo ou parada
-function poseOf(u, cd) {
+function poseOf(u, type) {
   let m = last.get(u);
   if (!m) last.set(u, m = { x: u.x, y: u.y, at: G.time, born: G.time });
   if (Math.hypot(u.x - m.x, u.y - m.y) > 0.004) { m.x = u.x; m.y = u.y; m.at = G.time; }
   const walk = G.time - m.at < 0.12;
   const hit = u.attackAnim > 0, ready = !hit && u.state === 'attack' && u.cooldown < 0.35 && !walk;
-  if (ART[u.type].still) {   // passo no ritmo da velocidade da figura
-    const act = u.act && ART[u.type].still === falcon ? 'a' + Math.floor(G.time * 14 % 4) : hit ? (u.attackAnim > 0.15 ? 'h' : 'f') : ready && !u.act ? 'r' : null;
+  if (ART[type].still) {   // passo no ritmo da velocidade da figura
+    const act = u.act && ART[type].still === falcon ? 'a' + Math.floor(G.time * 14 % 4) : hit ? (u.attackAnim > 0.15 ? 'h' : 'f') : ready && !u.act ? 'r' : null;
     if (act) return { mode: act, m: act, k: null, rise: null, walk: false };
-    const k = walk ? Math.floor((G.time * UNITS[u.type].spd * 0.85 + u.id * 0.17) % 1 * STEPS) : null;
+    const k = walk ? Math.floor((G.time * UNITS[type].spd * 0.85 + u.id * 0.17) % 1 * STEPS) : null;
     return { mode: walk ? 'w' + k : 'i', m: walk ? 'w' : 'i', k: walk ? k / STEPS : null, rise: null, walk };
   }
-  const k = Math.floor((G.time * (u.type === 'eg_ammit' ? 0.9 : 1.6) + u.id * 0.17) % 1 * 8) / 8;
+  const k = Math.floor((G.time * (type === 'eg_ammit' ? 0.9 : 1.6) + u.id * 0.17) % 1 * 8) / 8;
   if (u.act) {   // salto da Leoa e investida do Apófis: uma pose própria enquanto dura
-    const m = u.act.t < 0 ? 'r' : u.type === 'eg_apophis' ? 'h' : 'j';
+    const m = u.act.t < 0 ? 'r' : type === 'eg_apophis' ? 'h' : 'j';
     return { mode: 'x' + m, m, k: 0, rise: null };
   }
   const mode = walk ? 'w' : hit ? 'h' : ready ? 'r' : 'i';
   // o Enfaixado sai da areia quando a arena começa
-  const rise = (u.type === 'eg_mummy' || u.type === 'eg_apophis') && G.time - m.born < 1.2 ? Math.floor((G.time - m.born) * 8) / 10 : null;
+  const rise = (type === 'eg_mummy' || type === 'eg_apophis') && G.time - m.born < 1.2 ? Math.floor((G.time - m.born) * 8) / 10 : null;
   return { mode: rise !== null ? 'e' + rise : mode === 'w' ? 'w' + k : mode, m: mode, k, rise };
 }
 
@@ -625,10 +627,31 @@ const pxOf = m => { let n = 0; for (const f of m.values()) n += f.cv.width * f.c
 export const egyptCacheStats = () => ({ frames: frames.size, px: framePx, drops: frameDrops, auras: auras.size, auraPx: pxOf(auras) });
 export function clearEgyptCache() { frames.clear(); framePx = 0; auras.clear(); }
 
-export function drawEgypt(u, sx, sy) {
-  const z = cam.zoom, c = dr.ctx, face = u.face < 0 ? -1 : 1, A = ART[u.type], p = poseOf(u);
+// Tropa egípcia na partida (papel do jogo com o desenho do Egito): vai para as mesmas páginas de figuras do
+// medieval (cache.js), sem o cache solto da Arena. Só figuras pequenas, sem aura nem ondulação.
+function drawTroop(u, sx, sy, type, face, p) {
+  const c = dr.ctx, z = cam.zoom, A = ART[type];
+  const [w, top, bottom] = A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box;
+  const figure = () => {
+    const now = G.time;
+    G.time = 1.2; setNear(z >= 0.7);
+    A.fn(optsOf(type, p), sx, sy, A.s * z, face, TEAM[u.team]);
+    G.time = now;
+  };
+  const put = () => {
+    if (dr.style.cache && c.canvas === dr.canvas) drawCached(['eg', type, u.team, face, p.mode, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], [w, top, w, bottom].map(v => v * A.s), figure, undefined, false, true);
+    else figure();
+  };
+  put();
+  if (u.hitFlash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= 0.45; put(); c.restore(); }
+  if (u.relic) { c.save(); c.translate(sx, sy - 44 * z); c.scale(z, z); drawRelic(u.relic); c.restore(); }   // o Sem leva a relíquia acima da cabeça
+}
+
+export function drawEgypt(u, sx, sy, type = u.type) {
+  const z = cam.zoom, c = dr.ctx, face = u.face < 0 ? -1 : 1, A = ART[type], p = poseOf(u, type);
+  if (type !== u.type) return drawTroop(u, sx, sy, type, face, p);
   if (A.glow && egyptPerf.aura) {
-    const g = auraFrame(u.type, Math.floor((G.time / 1.6 + u.id * 0.17) % 1 * AURA_N), z);
+    const g = auraFrame(type, Math.floor((G.time / 1.6 + u.id * 0.17) % 1 * AURA_N), z);
     c.drawImage(g.cv, sx - g.x * z, sy - g.y * z, g.w * z, g.h * z);
   }
   let dx = 0, dy = 0;
@@ -636,9 +659,9 @@ export function drawEgypt(u, sx, sy) {
     if (u.attackAnim > 0 && !u.act) dx = face * Math.sin(u.attackAnim / 0.3 * Math.PI) * 9 * z;
     else if (p.walk) dy = -Math.abs(Math.sin(p.k * Math.PI * 2)) * 1.8 * z;   // o corpo sobe no meio do passo
   }
-  const f = frame(u.type, u.team, face, p, z);
+  const f = frame(type, u.team, face, p, z);
   // Apófis não tem pernas: andando ou investindo, o corpo ondula em fatias
-  const wave = u.type === 'eg_apophis' && (p.walk || p.m === 'w' || u.act?.t > 0);
+  const wave = type === 'eg_apophis' && (p.walk || p.m === 'w' || u.act?.t > 0);
   const put = !wave ? () => c.drawImage(f.cv, sx + dx - f.x * z, sy + dy - f.y * z, f.w * z, f.h * z) : () => {
     const N = 24, sw = f.cv.width / N, dw = f.w * z / N;
     for (let i = 0; i < N; i++) c.drawImage(f.cv, i * sw, 0, sw, f.cv.height, sx - f.x * z + i * dw, sy - f.y * z + Math.sin(G.time * 9 - i * 0.55 * face) * 2.6 * z, dw + 0.6, f.h * z);

@@ -4,6 +4,7 @@
 // (0, 0) é o pé da unidade e a escala do zoom já está aplicada.
 // Para trocar por imagens no futuro, é aqui que se mexe.
 // =====================================================================
+import { civIcon } from '../civ.js';
 import { drawEgypt, isEgyptArt } from './egypt-art.js';
 import { furyOf, weighed } from '../poderes.js';
 import { TEAM_COLORS, CARRY_CAPACITY, WHEELBARROW, UNITS } from '../config.js';
@@ -343,10 +344,12 @@ export function drawUnit(u) {
   if (u.look === 'antigo') { drawOldShip(u, TEAM_COLORS[u.team], u.era); ctx.restore(); return; }   // Debug vitrine
   if (ART[u.type]) { ctx.restore(); return drawShip(u, u.era || (G.age ? G.age[u.team] : 1), sx, sy); }   // barcos e navios (ships-art.js)
   if (G.egypt) drawPowerMarks(u);   // chão: por baixo da figura
-  if (isEgyptArt(u.type)) {
-    ctx.restore();
+  // Arena (tipos eg_) ou tropa do lado Egito que já tem desenho (js/civ.js)
+  const eg = isEgyptArt(u.type) ? u.type : civIcon(u.type, u.team);
+  if (eg) {
+    drawRopedMark(u); ctx.restore();
     if (u.airZ) ellipse(sx, sy, 18 * cam.zoom, 7 * cam.zoom, 'rgba(0,0,0,.25)');   // sombra de quem saltou ou voa
-    ctx.save(); if (u.hid) ctx.globalAlpha *= u.team ? 0.3 : 0.45; drawEgypt(u, sx, sy - (u.airZ || 0) * cam.zoom); ctx.restore();
+    ctx.save(); if (u.hid) ctx.globalAlpha *= u.team ? 0.3 : 0.45; drawEgypt(u, sx, sy - (u.airZ || 0) * cam.zoom, eg); ctx.restore();
     return drawWeighed(u, sx, sy);
   }
   // o desenho completo mora em units-art.js e vale em qualquer zoom

@@ -105,3 +105,20 @@ test('IA do Egito não constrói nem treina o que o Egito não tem', async ({ jo
   expect([...achados]).toEqual([]);
   expect(await jogo.evaluate(() => window.game.G.buildings.length)).toBeGreaterThan(10);
 });
+
+test('tropas do lado Egito lutam na partida com o desenho do Egito, sem o cache solto da Arena', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  await jogo.evaluate(async () => {
+    const { addUnit } = await import('/js/entities.js'), { cam } = await import('/js/state.js'), { centerOn } = await import('/js/camera.js'), G = window.game.G;
+    const k = G.buildings.find(b => b.team === 0 && b.type === 'keep');
+    ['soldier', 'swordsman', 'archer', 'skirmisher', 'warden', 'horsearcher', 'healer', 'templar', 'champion', 'royalknight'].forEach((t, i) => {
+      addUnit(t, k.x + 5 + i * 0.6, k.y + 8 - i * 0.6, 0).relic = t === 'healer' ? 'chalice' : null;
+      addUnit('soldier', k.x + 6 + i * 0.6, k.y + 9 - i * 0.6, 1);
+    });
+    G.fog.on = false; cam.zoom = 1.5; centerOn(k.x + 8, k.y + 5);
+    (await import('/js/render/egypt-art.js')).clearEgyptCache();
+  });
+  for (let i = 0; i < 12; i++) { await avancar(jogo, 1); await jogo.waitForTimeout(60); }
+  expect(await jogo.evaluate(async () => (await import('/js/render/egypt-art.js')).egyptCacheStats().frames)).toBe(0);
+});

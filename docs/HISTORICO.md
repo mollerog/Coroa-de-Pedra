@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.181.0** (Egito jogável parte 3: o lado Egito não tem o que não é do Egito)
 - **v0.180.0** (Egito jogável parte 2: o lado Egito mostra nomes egípcios e ícones das tropas que já têm arte)
 - **v0.179.0** (civilização por lado, escolha no menu Debug)
 - **v0.178.0** ("Nova partida" abre o Tipo de partida: Contra o computador, Arena, e Campanha, Missões, Desafios e PVP "Em breve"; o Debug expansão virou a Arena)

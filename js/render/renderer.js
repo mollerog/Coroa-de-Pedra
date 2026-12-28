@@ -6,6 +6,7 @@
 // "Profundidade" em visão isométrica = x + y: quem tem x + y maior está
 // mais perto da câmera e é desenhado por cima.
 // =====================================================================
+import { civIcon } from '../civ.js';
 import { lookOfVillage, troopOf } from '../aldeias.js';
 import { drawVillageArt } from './village-art.js';
 import { DEF, BUILDINGS, AGES, MAP_SIZE as N, TILE_W, TILE_H, TEAM_COLORS, CITY_TECHS, RESOURCE_NAMES, CONVERT, ANIMALS, TAMING, BEAST, MODELS, OUTLAWS, RAM, RELICS, UNITS } from '../config.js';
@@ -548,7 +549,7 @@ function drawHealthBars(list) {
     const color = e.team ? '#ff5a48' : '#6fdc6a';
     if (e.kind === 'u' && (selected || e.hp < e.maxHp)) {
       const [x, y] = worldToScreen(e.x, e.y);
-      bar(x, y - (ART[e.type] ? shipBar(e, e.era || G.age[e.team]) : DEF[e.type].ship ? 50 : DEF[e.type].barH || 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
+      bar(x, y - (ART[e.type] ? shipBar(e, e.era || G.age[e.team]) : DEF[e.type].ship ? 50 : e.kind === 'u' && civIcon(e.type, e.team) ? 42 : DEF[e.type].barH || 33) * z, (DEF[e.type].ship ? 30 : 20) * z, e.hp / e.maxHp, color);
     }
     if (e.kind === 'a' && (selected || e.hp < e.maxHp) && !(!e.guard && ANIMALS[e.type].tame?.beast && G.units.some(u => u.state === 'tame' && u.target === e))) {   // fera em doma tem barra própria (drawTaming)
       const [x, y] = worldToScreen(e.x, e.y);
