@@ -996,15 +996,18 @@ const COLOR = { deer: DEER_C, boar: BOAR_C, wolf: WOLF_C, rabbit: RABBIT_C, gaze
 const SHADE = { rabbit: 0.5, gazelle: 0.9, moose: 1.2, camel: 1.16, buffalo: 1.3, bear: 1.25, lion: 1.12, tiger: 1.12, panther: 1.02, leopard: 1.02, piglet: 0.6, elephant: 1.85, sheep: 0.85, goat: 0.85, crocodile: 1.4 };   // tamanho da sombra e do anel (1 = veado)
 export const WHITE = { body: '#fff', light: '#fff', belly: '#fff', leg: '#fff', farLeg: '#ddd', hoof: '#fff', line: '#fff', dark: '#eee' };   // clarão ao levar golpe
 
+// No Egito a pantera é o leopardo (mesma fera, outra pelagem); a selvagem segue o lado do jogador
+const coat = (type, civ = G.civ?.[0]) => type === 'panther' && civ === 'egypt' ? 'leopard' : type;
 export function drawAnimal(a) {
+  const type = coat(a.type, a.civ);
   const [sx, sy] = worldToScreen(a.x, a.y);
-  const k = SHADE[a.type] || 1;
+  const k = SHADE[type] || 1;
   ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
   if (G.selection.includes(a)) { ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 0, 15 * k, 7 * k, 0, 0, TAU); ctx.stroke(); }
   if (a.type !== 'crocodile' || !wetOf(a)) ellipse(2 * k, -1, 12.5 * k, 3.4 * k, 'rgba(12,16,8,.32)');
-  ctx.scale(a.face < 0 ? -SIZE[a.type] : SIZE[a.type], SIZE[a.type]);
+  ctx.scale(a.face < 0 ? -SIZE[type] : SIZE[type], SIZE[type]);
   if (a.attackAnim > 0) ctx.translate(Math.sin(a.attackAnim / 0.3 * Math.PI) * 3, 0);   // bote
-  ART[a.type](a, a.hitFlash > 0 ? WHITE : null);
+  ART[type](a, a.hitFlash > 0 ? WHITE : null);
   ctx.restore();
 }
 
@@ -1029,7 +1032,8 @@ const LYING = {
   sheep: { S: SHEEP, dy: 4.4, head: [8, -8.4, 0.5], hip: -6.2, belly: -4.8, back: -15.4, meat: -9.8 },
   goat: { S: GOAT, dy: 7.2, neck: [6.4, -12, 0.95], head: [2.9, -8.4, 0.2], hip: -9.4, belly: -7, back: -14.6, meat: -11.2, bib: [4.6, -2.6, 1.4] },
 };
-const FELINE = ['lion', 'tiger', 'panther'];
+LYING.leopard = LYING.panther;
+const FELINE = ['lion', 'tiger', 'panther', 'leopard'];
 // Coelho morto: pequeno demais para o desenho comum
 function drawRabbitCarcass(r, rot) {
   const C = k => shade(RABBIT_C[k], rot > 0.5 ? 0.7 : 0.95), S = RABBIT, left = r.amount / ANIMALS.rabbit.food;
@@ -1046,8 +1050,8 @@ export function drawCarcass(r) {
   const rot = Math.min(1, (r.rotT || 0) / FAUNA.rot);
   if (r.from === 'rabbit') return drawRabbitCarcass(r, rot);
   if (r.from === 'crocodile') return drawCrocCarcass(r, rot);
-  const type = LYING[r.from] ? r.from : 'deer', { S, dy, neck, head, hip: hy, belly, back, meat, bib, mx = 0 } = LYING[type], base = COLOR[type], big = SHADE[type] || 1;
-  const left = Math.min(1, r.amount / (ANIMALS[type].food || 100)), dim = rot > 0.5 ? 0.72 : 0.92;
+  const from = coat(r.from), type = LYING[from] ? from : 'deer', { S, dy, neck, head, hip: hy, belly, back, meat, bib, mx = 0 } = LYING[type], base = COLOR[type], big = SHADE[type] || 1;
+  const left = Math.min(1, r.amount / (ANIMALS[r.from]?.food || 100)), dim = rot > 0.5 ? 0.72 : 0.92;
   const c = k => shade(base[k], dim), at1 = fn => neck ? at(neck[0], neck[1], neck[2], fn) : fn(), at2 = fn => at1(() => at(head[0], head[1], head[2], fn));
   ellipse(1.5, 0.6, 14 * big, 4.8 * big, 'rgba(12,16,8,.32)');
   if (rot < 0.5) ellipse(3 * Math.min(1, big), 2 * Math.min(1, big), 7 * Math.min(1, big), 2 * Math.min(1, big), 'rgba(110,22,16,.45)');
@@ -1075,6 +1079,7 @@ export function drawCarcass(r) {
     ellipse(-2, back, 9, 2.4, c(type === 'wolf' ? 'dark' : 'light'));
     if (type === 'sheep') line(S.curls, 'rgba(128,110,80,.5)', 0.65);
     if (type === 'tiger') { ctx.fillStyle = c('dark'); for (const q of STRIPES) stripe(...q); }
+    if (type === 'leopard') for (const [x, y] of ROSETTES) rosette(x, y, 0.95);
     if (type === 'piglet') line('M-10-9.4C-5-12.4 2-12.8 9.4-10.4M-10-6.8C-5-9 2-9.4 9-7.6', shade('#f0d9ab', dim), 1.1);
     if (left < 0.85) {   // carne à mostra, cresce com a coleta
       const k = Math.min(1, (0.85 - left) / 0.55), y = meat;
@@ -1103,7 +1108,7 @@ export function drawCarcass(r) {
     if (type === 'moose') at(0, -2.8, 0.15, () => { line(S.horn, c('line'), 1.1); fill(S.horn, shade('#dcc594', dim)); });
     if (type === 'deer') at(0.6, -2.6, -0.1, () => { line(S.horn, c('line'), 1.9); line(S.horn, '#dcc89c', 1.05); });
     if (type === 'boar') { line(S.tusk, c('line'), 0.8); fill(S.tusk, '#f1e8d0'); ellipse(10.5, 2.8, 1.1, 2, '#9a6a64'); line('M2.6-1.4L4-1', '#120a05', 0.6); }
-    else { const n = { deer: [7.2, 0.7], gazelle: [6.3, 1.1], moose: [11, 4], camel: [8.4, 0], buffalo: [7.4, 4], bear: [8.6, -0.4], lion: [6.8, -0.2], tiger: [6.8, -0.2], panther: [6.8, -0.2], sheep: [5.4, 2], goat: [6.6, 1.7] }[type] || [8.4, 0.7]; dot(n[0], n[1], type === 'camel' ? 0.4 : 0.75, '#17120f'); line('M1.3-.7L2.7-.5', '#120a05', 0.55); }   // olho fechado
+    else { const n = { deer: [7.2, 0.7], gazelle: [6.3, 1.1], moose: [11, 4], camel: [8.4, 0], buffalo: [7.4, 4], bear: [8.6, -0.4], lion: [6.8, -0.2], tiger: [6.8, -0.2], panther: [6.8, -0.2], leopard: [6.8, -0.2], sheep: [5.4, 2], goat: [6.6, 1.7] }[type] || [8.4, 0.7]; dot(n[0], n[1], type === 'camel' ? 0.4 : 0.75, '#17120f'); line('M1.3-.7L2.7-.5', '#120a05', 0.55); }   // olho fechado
   });
   ctx.restore();
   if (rot > 0.45) for (let i = 0; i < 4; i++) { const t = G.time * 4 + i * 1.7 + r.x; dot(Math.cos(t) * 8, -10 + Math.sin(t * 1.3) * 4, 0.6, '#1b1b1b'); }   // moscas

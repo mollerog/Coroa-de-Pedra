@@ -38,7 +38,7 @@ const COLUNAS = [
   'base', 'house', 'house-b', 'house-c', 'farm', 'farm-b', 'farm-c', 'mill', 'mill-b', 'fold', 'sawmill', 'dock', 'store', 'store-b', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'tavern', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
-  'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market', 'eg_barracks', 'eg_archery', 'eg_blacksmith', 'eg_chapel', 'eg_stable', 'eg_tower', 'eg_watch', 'eg_siege', 'eg_temple', 'eg_mon_abund', 'eg_mon_guerra', 'eg_mon_saber', 'eg_citadel',
+  'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market', 'eg_barracks', 'eg_archery', 'eg_blacksmith', 'eg_chapel', 'eg_stable', 'eg_tower', 'eg_watch', 'eg_siege', 'eg_temple', 'eg_mon_abund', 'eg_mon_guerra', 'eg_mon_saber', 'eg_citadel', 'eg_beasthouse',
   'eg_seg:palisade:pgp', 'eg_seg:palisade:pGGGp', 'eg_seg:wall:pgp', 'eg_seg:wall:pGGGp',   // construções do Egito
 ];
 const puro = c => c.replace(/^eg_/, '');
@@ -73,12 +73,13 @@ const DESENHO = {
   '0.192.0': ['eg_seg:palisade:pgp', 'eg_seg:palisade:pGGGp', 'eg_seg:wall:pgp', 'eg_seg:wall:pGGGp'],
   '0.193.0': ['eg_siege'],
   '0.194.0': ['eg_temple'],
+  '0.197.0': ['eg_beasthouse'],
   '0.195.0': ['eg_mon_abund', 'eg_mon_guerra', 'eg_mon_saber'],
   '0.196.0': ['eg_citadel'],
 };
 const NOMES = {
   eg_base: 'Egito: Casa do governador', eg_house: 'Egito: Casa', 'eg_house-b': 'Egito: Casa com puxado', 'eg_house-c': 'Egito: Casa deitada', eg_store: 'Egito: Armazém', 'eg_store-b': 'Egito: Armazém, modelo 2',
-  eg_farm: 'Egito: Campo de trigo', 'eg_farm-b': 'Egito: Campo de cebola', 'eg_farm-c': 'Egito: Campo de linho', eg_mill: 'Egito: Celeiro', 'eg_mill-b': 'Egito: Celeiro, modelo 2', eg_mine: 'Egito: Mina de ouro', 'eg_mine-stone': 'Egito: Mina de pedra', eg_market: 'Egito: Mercado', eg_barracks: 'Egito: Quartel', eg_archery: 'Egito: Campo de arqueiros', eg_blacksmith: 'Egito: Forja de bronze', eg_chapel: 'Egito: Santuário', eg_stable: 'Egito: Estábulo de bigas', eg_tower: 'Egito: Torre', eg_watch: 'Egito: Vigia', eg_siege: 'Egito: Oficina de cerco', eg_temple: 'Egito: Templo em terraços', eg_mon_abund: 'Egito: Obelisco', eg_mon_guerra: 'Egito: Colosso', eg_mon_saber: 'Egito: Pirâmide', eg_citadel: 'Egito: Fortaleza de fronteira',
+  eg_farm: 'Egito: Campo de trigo', 'eg_farm-b': 'Egito: Campo de cebola', 'eg_farm-c': 'Egito: Campo de linho', eg_mill: 'Egito: Celeiro', 'eg_mill-b': 'Egito: Celeiro, modelo 2', eg_mine: 'Egito: Mina de ouro', 'eg_mine-stone': 'Egito: Mina de pedra', eg_market: 'Egito: Mercado', eg_barracks: 'Egito: Quartel', eg_archery: 'Egito: Campo de arqueiros', eg_blacksmith: 'Egito: Forja de bronze', eg_chapel: 'Egito: Santuário', eg_stable: 'Egito: Estábulo de bigas', eg_tower: 'Egito: Torre', eg_watch: 'Egito: Vigia', eg_siege: 'Egito: Oficina de cerco', eg_temple: 'Egito: Templo em terraços', eg_mon_abund: 'Egito: Obelisco', eg_mon_guerra: 'Egito: Colosso', eg_mon_saber: 'Egito: Pirâmide', eg_citadel: 'Egito: Fortaleza de fronteira', eg_beasthouse: 'Egito: Casa das Feras',
   'eg_seg:palisade:pgp': 'Egito: Cerca e portão', 'eg_seg:palisade:pGGGp': 'Egito: Cerca, portão largo', 'eg_seg:wall:pgp': 'Egito: Muralha e portão', 'eg_seg:wall:pGGGp': 'Egito: Muralha, portão largo',
   'house-b': 'Casa com puxado', 'house-c': 'Casa deitada', farm: 'Fazenda de trigo', 'farm-b': 'Fazenda de cenoura', 'farm-c': 'Fazenda de tomate',
   'store-b': 'Depósito, modelo 2', 'mill-b': 'Moinho, modelo 2', mine: 'Mina de ouro', 'mine-stone': 'Mina de pedra',
@@ -115,7 +116,7 @@ function por(type, x, y, team, era, extra) {
 function coluna(c, cx, cy, team, era, flip, look) {
   if (c.startsWith('eg_')) {   // o trecho de muralha são várias peças: marca todas as que entraram
     const n = G.buildings.length, b = coluna(puro(c), cx, cy, team, era, flip, look);
-    for (const p of G.buildings.slice(n)) p.egypt = true;
+    for (const p of G.buildings.slice(n)) { p.egypt = true; if (p.pen) p.pen = p.pen.map(t => t === 'tametiger' ? 'tamelion' : t); }   // o Egito não doma tigre
     return b;
   }
   const s = lado(c), x = Math.round(cx - s / 2), y = Math.round(cy - s / 2), extra = { ...(flip && { flip: true }), ...(look && { look }) };
@@ -263,6 +264,8 @@ const UNIDADES = [
   ['warpanther', [parado, ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO], ['escondido', { hid: true }]]],
   ['healer', [...pe, ['curando', { working: true }, u => Math.PI / 20]]],
   ['priest', [...pe, ['convertendo', { working: true }, u => Math.PI / 24]]],
+  ['tamepanther', [['parado', {}], ['andando', { walking: true }, passo(1.25 * TAU)]].map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: Leopardo domado' }, inst])],
+  ['warpanther', [['parado', {}], ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO], ['escondido', { hid: true }]].map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: Leopardo de guerra' }, inst])],
   ['catapult', [['carregada', {}], roda, ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
   ['ram', [['parado', {}], roda, ['tomando impulso', { state: 'attack', cooldown: 0 }], ['batendo', TIRO]]],
   ['bombard', [['parada', {}], roda, ['atirando', TIRO]]],

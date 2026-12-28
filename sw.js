@@ -98,7 +98,7 @@ const ARQUIVOS = [
   'js/diario.js',
   'js/inimigo-pronto.js', 'js/teste-batalha.js',
   'js/poderes.js',
-  'js/render/egypt-art.js', 'js/render/egypt-gods.js', 'js/render/egypt-people.js', 'js/render/egypt-troops-a.js', 'js/render/egypt-troops-b.js', 'js/render/egypt-chariot.js', 'js/render/egypt-stable.js', 'js/render/egypt-buildings.js', 'js/render/egypt-homes.js', 'js/render/egypt-houses.js', 'js/render/egypt-fields.js', 'js/render/egypt-trade.js', 'js/render/egypt-army.js', 'js/render/egypt-craft.js', 'js/render/egypt-towers.js', 'js/render/egypt-walls.js', 'js/render/egypt-siegeshop.js', 'js/render/egypt-engines.js', 'js/render/egypt-temple.js', 'js/render/egypt-monuments.js', 'js/render/egypt-fortress.js', 'js/render/egypt-troops-c.js',
+  'js/render/egypt-art.js', 'js/render/egypt-gods.js', 'js/render/egypt-people.js', 'js/render/egypt-troops-a.js', 'js/render/egypt-troops-b.js', 'js/render/egypt-chariot.js', 'js/render/egypt-stable.js', 'js/render/egypt-buildings.js', 'js/render/egypt-homes.js', 'js/render/egypt-houses.js', 'js/render/egypt-fields.js', 'js/render/egypt-trade.js', 'js/render/egypt-army.js', 'js/render/egypt-craft.js', 'js/render/egypt-towers.js', 'js/render/egypt-walls.js', 'js/render/egypt-siegeshop.js', 'js/render/egypt-engines.js', 'js/render/egypt-temple.js', 'js/render/egypt-monuments.js', 'js/render/egypt-fortress.js', 'js/render/egypt-beasts.js', 'js/render/egypt-troops-c.js',
   'js/state.js',
   'js/title.js',
   'js/stats.js',

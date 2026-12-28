@@ -1,7 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { civName, civHas } from './civ.js';
+import { civName, civHas, civStrong } from './civ.js';
 import { nearVillage } from './aldeias.js';
 import { VILLAGE } from './config.js';
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS } from './config.js';
@@ -84,7 +84,7 @@ export function updateBuilding(b, dt) {
   // Primeira vez que você treina cada tropa: explica contra quem ela é forte
   if (b.team === 0 && UNITS[type].strong && !(G.seen ||= {})[type]) {
     G.seen[type] = true;
-    toast(`${nameOf(u)}: ${UNITS[type].strong}`);
+    toast(`${nameOf(u)}: ${civStrong(type, b.team) || UNITS[type].strong}`);
   }
 }
 

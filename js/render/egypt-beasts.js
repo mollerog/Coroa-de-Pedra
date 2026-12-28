@@ -1,21 +1,19 @@
 // Casa das Feras egípcia (Eras IV e V), no lote 4x4 da Casa das Feras: leão, leopardo e urso (sem tigre).
 // Recinto murado, casa das jaulas de teto plano e torre do tratador ao fundo, portão com torrinhas na frente.
-// AINDA NÃO ligado ao jogo: aguarda o Gabriel aprovar o desenho (depois: obra, dano, ruína, ícone e Debug).
+// Aprovado pelo Gabriel (28/12/2026). Obra, dano e ruína em site-art.js (EG_PLAN).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, cornice, door, win, jar, palm, hang, enclosure, royalTiles, sunDisc } from './egypt-homes.js';
-import { drawPenned, FIGURES } from './units-art.js';
+import { drawPenned } from './units-art.js';
 import { worldToScreen } from '../camera.js';
 
 const { OUT, EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, lit, stones, soil, pad, lerp, trace, lathe, lid } = K;
 const RED = '#b5492f', TEAL = '#2f7f9a', GOLD = '#e9b93a', PALM = '#8a6236', DARK = '#1c120c', WATER = '#3f93ad', SAND = '#d9b777';
 const BRONZE = ['#c08a4a', '#e9b93a'];   // grade: bronze na IV, dourada na V
 
-// O leopardo guardado usa a figura da pantera (coleira e pano do time), com a pelagem dele
-FIGURES.tameleopard ||= FIGURES.tamepanther;
 const DEN = [[2.55, 2.15], [1.4, 2.42], [2.0, 3.1], [3.2, 3.1]];   // as mesmas vagas da Casa das Feras medieval
 const herd = b => (b.pen || []).map((t, i) => [t, i, ...DEN[i % DEN.length]]).sort((p, q) => p[2] + p[3] - q[2] - q[3])
-  .forEach(([t, i, u, v]) => drawPenned(t === 'tamepanther' ? 'tameleopard' : t, b.team, i, ...worldToScreen(b.x + u, b.y + v)));
+  .forEach(([t, i, u, v]) => drawPenned(t, b.team, i, ...worldToScreen(b.x + u, b.y + v)));
 
 export function drawEgyptBeastHouseArt(b, era, team, enemy) {
   const m = mats(era, enemy), kind = (b.pen || [])[0];

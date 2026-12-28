@@ -11,6 +11,7 @@ import { G, everyone, tileIndex } from './state.js';
 import { faceTarget, reach, stepTowards } from './movement.js';
 import { isFighter } from './combat.js';
 import { toast } from './ui.js';
+import { animalName, animalFem } from './civ.js';
 import { sfx } from './audio.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -28,7 +29,7 @@ export function beastCount(team, animal, but = null) {
 // Por que não dá para domar esta fera ('' = dá). A era é conferida em tameLock
 export function beastLock(team, a, but = null) {
   if (!beastHouse(team)) return 'Domar fera: precisa de uma Casa das Feras pronta';
-  return beastCount(team, a.type, but) >= BEAST.max ? `Limite de ${BEAST.max} por jogador: ${ANIMALS[a.type].name}` : '';
+  return beastCount(team, a.type, but) >= BEAST.max ? `Limite de ${BEAST.max} por jogador: ${animalName(a.type)}` : '';
 }
 
 // ---------- a luta para enfraquecer ----------
@@ -39,7 +40,7 @@ export const wantedBeast = (a, team) => isBeast(a) && !a.down && !!tamerOf(a, te
 function fall(a, team) {
   Object.assign(a, { down: true, downBy: team, state: 'idle', target: null, goal: null, hid: false });
   G.effects.push({ kind: 'dust', x: a.x, y: a.y, s: 0.7, t: 0, duration: 0.7 });
-  if (team === 0) { toast(`${ANIMALS[a.type].name} caiu de exaustão: a tropa parou e o aldeão pode chegar perto`); sfx('done'); }
+  if (team === 0) { toast(`${animalName(a.type)} caiu de exaustão: a tropa parou e o aldeão pode chegar perto`); sfx('done'); }
 }
 // Chamado por damage(): com domador do time que bateu, a fera não morre, cai exausta
 export function beastHurt(a, source) {
@@ -54,7 +55,7 @@ export function updateDown(a, dt) {
   a.hp = Math.min(a.maxHp, a.hp + a.maxHp * BEAST.heal * dt);
   if (a.hp < a.maxHp * BEAST.rise) return;
   const near = G.units.filter(u => !u.dead && !DEF[u.type].tamed && !DEF[u.type].boat && !DEF[u.type].ship && dist(u, a) <= 6).sort((p, q) => (isFighter(q) - isFighter(p)) || dist(p, a) - dist(q, a))[0];
-  if (a.downBy === 0) { toast(`${ANIMALS[a.type].name} se levantou! Bata de novo e proteja o aldeão`, 1); sfx('alert'); }
+  if (a.downBy === 0) { toast(`${animalName(a.type)} se levantou! Bata de novo e proteja o aldeão`, 1); sfx('alert'); }
   a.down = false; a.downBy = null;
   if (near) { a.target = near; a.state = 'chase'; a.angryUntil = G.time + 25; }
 }
@@ -73,7 +74,7 @@ export function awaitBeast(u, a, dt, sees) {
     if (reach(u, sees ? a : u.tmAt, BEAST.wait, dt) === -1) return null;   // sem caminho
   } else { u.path = null; faceTarget(u, a.x, a.y); }
   if (u.team === 0 && !u.tmAsked && d < BEAST.wait + 2 && !G.units.some(o => o.team === 0 && isFighter(o) && dist(o, a) < 10)) {
-    u.tmAsked = true; toast(`O aldeão espera a tropa: ataque ${ANIMALS[a.type].fem ? 'a' : 'o'} ${ANIMALS[a.type].name.toLowerCase()} até cair de exaustão`);
+    u.tmAsked = true; toast(`O aldeão espera a tropa: ataque ${animalFem(a.type) ? 'a' : 'o'} ${animalName(a.type).toLowerCase()} até cair de exaustão`);
   }
   return false;
 }

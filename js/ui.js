@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { civName, civShort, civPlural, civHas } from './civ.js';
+import { civName, civShort, civPlural, civHas, civStrong, civTip, animalName, noTame } from './civ.js';
 import { bench, startSequence } from './estresse.js';
 import { meter, showMeter } from './medidor.js';
 import { probeReport, keepReport, lastReport } from './diario.js';
@@ -304,7 +304,7 @@ const tameTile = (a, id, cls = '') => {
 };
 // Aldeões selecionados com animal domesticável à vista: Domesticar é o padrão; Atacar vale para o próximo toque
 function wildTiles() {
-  const v = G.selection[0], a = G.fauna && G.fauna.filter(o => tameOf(o) && civPens(o) && !((ANIMALS[o.type].flock || isBeast(o)) && tameLock(0, o)) && canSee(o)).sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
+  const v = G.selection[0], a = G.fauna && G.fauna.filter(o => tameOf(o) && civPens(o) && !noTame(o.type, 0) && !((ANIMALS[o.type].flock || isBeast(o)) && tameLock(0, o)) && canSee(o)).sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
   if (!a) return [];
   return [tameTile(a, 'tamemode', G.wildAttack ? '' : 'on'),
     { id: 'wildattack', icon: 'attack', tile: true, cls: G.wildAttack ? 'job on' : 'job', label: 'Atacar', sub: G.wildAttack ? 'toque nele' : 'só 1 toque', title: 'O próximo toque num animal domesticável é ataque, não domesticação' }];
@@ -370,7 +370,7 @@ const selectedBands = units => [...new Set(units.filter(u => u.band && u.team ==
 function mainActions() {
   const offer = G.selection.length === 1 && offerOf(G.selection[0]);
   if (offer) return offerTiles(offer);
-  if (G.selection.length === 1 && tameOf(G.selection[0]) && civPens(G.selection[0]) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
+  if (G.selection.length === 1 && tameOf(G.selection[0]) && civPens(G.selection[0]) && !noTame(G.selection[0].type, 0) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
   if (G.selection.length === 1 && G.selection[0].kind === 'v') return G.spectate ? [] : villageTiles(G.selection[0]);
   if (G.selection.length === 1 && canDismantle(G.selection[0]) && !G.spectate) return [dismantleTile(G.selection[0])];
   const own = G.selection.filter(e => e.team === 0);
@@ -415,7 +415,7 @@ function mainActions() {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '') || reqText(0, t);
       const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : reqText(0, t) ? `${icon('lock', 'ic-r')}${reqText(0, t).replace(/^Precisa (do|da|de) /, '')}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
       // botão estreito: nome curto (o nome inteiro e a descrição ficam na dica)
-      list.push({ id: 'build:' + t, icon: t, tile: true, label: bShort(t), title: BUILD_TIPS[t] ? `${bName(t)}: ${BUILD_TIPS[t]}` : bName(t), sub, cost: BUILDINGS[t].cost, locked });
+      list.push({ id: 'build:' + t, icon: t, tile: true, label: bShort(t), title: BUILD_TIPS[t] ? `${bName(t)}: ${civTip(t) || BUILD_TIPS[t]}` : bName(t), sub, cost: BUILDINGS[t].cost, locked });
     });
   }
   const bands = selectedBands(units);
@@ -500,7 +500,7 @@ function readyActions(b, fix) {
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
   const list = BUILDINGS[b.type].train.filter(t => civHas(t) && (!UNITS[t].age || ageOf(0) >= UNITS[t].age - 1) && (!UNITS[t].mount || mountOn(UNITS[t].mount))).map(t => {
     const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t), mount = UNITS[t].mount, noMount = mount && !locked && penFree(b, mount) < 1;
-    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || UNITS[t].mount ? 'rtile' : '', label: elite && !locked ? `${civShort(t) || UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? ((UNITS[t].burns || shipStats(0, t).name === UNITS[t].name) && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + UNITS[t].strong : UNITS[t].strong,
+    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || UNITS[t].mount ? 'rtile' : '', label: elite && !locked ? `${civShort(t) || UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? ((UNITS[t].burns || shipStats(0, t).name === UNITS[t].name) && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + (civStrong(t) || UNITS[t].strong) : civStrong(t) || UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
@@ -841,7 +841,7 @@ function singleSelectionHtml(e) {
     const d = ANIMALS[e.type], cat = { peaceful: 'Pacífico: só foge', reactive: 'Reage: revida se atacado', aggressive: 'Agressivo: ataca primeiro' }[d.cat] + (d.mother ? ', mas a mãe defende' : d.cat === 'reactive' && d.herd ? ', com o grupo todo' : d.swim ? ', só na beira da água' : '');
     const adv = d.cat === 'peaceful' && !d.mother ? '' : ` · sugestão: ${adviceOf(d)}`;
     const dmg = d.dmg ? ` · ataque ${d.dmg}` : '';
-    return `<b>${d.name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${isBeast(e) ? (e.down ? 'Exausta: o aldeão já pode domar · ' : 'Dá para domar: primeiro enfraqueça com tropa · ') : tameOf(e) ? 'Dá para domesticar · ' : ''}${cat}${dmg} · carne ${d.food}${adv}</small>`;
+    return `<b>${animalName(e.type)}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${noTame(e.type, 0) ? '' : isBeast(e) ? (e.down ? 'Exausta: o aldeão já pode domar · ' : 'Dá para domar: primeiro enfraqueça com tropa · ') : tameOf(e) ? 'Dá para domesticar · ' : ''}${cat}${dmg} · carne ${d.food}${adv}</small>`;
   }
   if (e.kind === 'b') e = fogView(e);   // prédio inimigo fora da vista: como foi visto por último
   if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}${e.type === 'carcass' ? (G.units.some(u => u.state === 'gather' && u.target === e) ? ' · sendo coletada' : ` · estraga em ${Math.max(0, Math.ceil(FAUNA.rot - (e.rotT || 0)))} s sem coletor`) : ''}</small>`;
@@ -864,7 +864,7 @@ function singleSelectionHtml(e) {
       const crew = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? nowPlural(t) : nowName(t)}`).join(', ');
       return `${head}<small>${stateText(e)} · ${crewOf(e).length} de ${RAM.cap} dentro${crew ? ': ' + crew : ''} · ataque +${u.vsBuilding + ramPower(e)} em prédios${crew ? '' : ' · selecione soldados a pé e toque nele para entrarem'}</small>`;
     }
-    const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
+    const strong = u.strong ? ' · ' + (civStrong(e.type, e.team) || u.strong).split(' · ')[0] : '';
     return `${head}<small>${e.type === 'villager' && e.team === 0 && jobOf(e) !== 'gatherer' ? JOBS[jobOf(e)].name + ' · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }
   if (e.progress < 1) return `${head}<small>em construção ${Math.floor(e.progress * 100)}%</small>`;

@@ -116,6 +116,12 @@ const EG_PLAN = {
     const IV = forte(2.0, 0.42, 30, 30, 48, 56);
     return [IV, IV, IV, IV, forte(2.45, 0.46, 36, 24, 62, 68)];
   })()],
+  // Casa das Feras (egypt-beasts.js), Eras IV e V: a casa das jaulas ao fundo e a torre do tratador
+  beasthouse: [(() => {
+    const casa = (h, t) => ({ box: [-1.04, 1.76, -1.72, -0.9, h], towers: [[-1.76, -1.04, -1.72, -0.82, t]], form: 'n' });
+    const IV = casa(34, 57);
+    return [IV, IV, IV, IV, casa(44, 62)];
+  })()],
   chapel: [[
     ...[34, 34, 34].map(h => ({ box: [-0.5, 0.46, -0.82, -0.02, h + 4], form: 'n' })),
     ...[[33, 48], [40, 58]].map(([h, t]) => ({ box: [-0.42, 0.42, -0.86, -0.04, h], towers: [[-0.88, -0.42, -0.34, 0.04, t], [0.42, 0.88, -0.34, 0.04, t]], form: 'n' })),
