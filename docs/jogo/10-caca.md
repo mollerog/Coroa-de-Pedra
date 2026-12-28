@@ -130,7 +130,7 @@ Vale para o animal que tiver `tame` em `ANIMALS` (`{ time, rounds, food, unit, a
 - **IA:** Normal quer até 2 e Difícil até 4 de cada espécie (`elephants` em `DIFFICULTY`), a partir da Era III e só com animal que ela viu; não usa o búfalo (`noAi`). Na prática é raro: nas simulações de 35 min no Difícil, sem ninguém atacar, o primeiro Elefante de guerra saiu entre 20 e 33 min. Fácil não usa.
 
 ### Feras (urso, leão, tigre e pantera)
-O contrário do elefante: aqui a tropa é obrigatória. Precisa da **Era IV** e da **Casa das Feras** pronta; máximo de 2 de cada. Números em `BEAST` e no `tame` de cada fera.
+O contrário do elefante: aqui a tropa é obrigatória. Precisa da **Era IV** e da **Casa das Feras** pronta; máximo de 2 de cada. No lado Egito não se doma tigre e a pantera é o leopardo (mesmos números). Números em `BEAST` e no `tame` de cada fera.
 - **1. Derrubar:** mande o aldeão domar (ele espera a 8 casas) e a tropa atacar. Com menos de **30% da vida** a fera cai exausta e a sua tropa para sozinha. Sem aldeão a caminho, a tropa mata como sempre.
 - **2. Domar:** o aldeão chega perto: 2 rodadas de 12 s e 60 de comida cada (Adestramento vale). Ela não se solta entre as rodadas.
 - **Ela recupera** 1,2% da vida por segundo e, com 60%, **levanta e ataca** a tropa mais perto. Bata de novo: a rodada vencida não se perde. Medido com 4 e 8 Lanceiros: 30 a 43 s ao todo; tigre e pantera caem uma vez, urso e leão costumam levantar uma.

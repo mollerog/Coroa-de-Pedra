@@ -263,3 +263,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/038/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
 - Resultado: **APROVADA** por Gabriel em 28/12/2026 18:53 BRT: "Pode aprovar logo isso. E publica. Faz aí a construção, tudo, destruição e boa." A Era IV já tinha sido aprovada às 18:47 ("tá beleza").
 - Obra, dano, ruína e ícone foram feitos depois dessa mensagem; ele ainda não os avaliou.
+
+## 039 · Casa das Feras egípcia e leopardo (Egito jogável)
+- Casa das Feras no lote 4x4, Eras IV e V, com obra, dano, ruína e ícone; leopardo selvagem, domado, de guerra e morto (v0.197.0).
+- Imagens em `aprovacoes/039/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Desenho: conexão da muralha com a torrezinha e leopardo **APROVADOS** por Gabriel em 28/12/2026 19:39 BRT ("Meu pardo ficou ótimo", "Ficou ótima essa conexão").
+- Jogo (obra, dano, ruína, ícones): em 28/12/2026 20:09 BRT pediu só a ordem da torre atrás da casa ("o restante tá bom"); corrigido e **publicação autorizada** às 20:31 BRT: "Beleza, então, pode publicar."
