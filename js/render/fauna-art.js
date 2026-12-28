@@ -706,6 +706,43 @@ export function drawNileOx(a, W, dress) {
   });
 }
 
+// ---------- burro do Nilo: o do carro de burro do Egito (orelhas compridas, crina curta, risca da cruz) ----------
+const DONKEY = { ...BUFFALO,
+  hind: { x: -7.4, y: -13, foot: -0.6, up: 6.4, low: 7.2, w0: 2.5, w1: 0.95, w2: 0.75, toe: 0.5, casco: true },
+  fore: { x: 6, y: -12.4, foot: 0.3, up: 6, low: 6.8, w0: 2.1, w1: 0.95, w2: 0.75, toe: 0.5, casco: true },
+  trunk: 'M-10.8-15.2C-10.8-18.4-8.6-19.8-5.6-19.2C-2-18.4 2-18.4 5.4-19.8C8.6-20.6 10.6-18.2 10.6-15C10.6-11.8 8.6-10.2 5.6-10.2C2-10-2-11-4.6-11C-7.6-10.8-10.6-11.6-10.8-15.2Z',
+  neck: 'M4.8-18.6L10.2-25.4L13.4-24L12-18.4L10-12.6C8.2-12 6.4-13 5.4-14.4Z',
+  mane: 'M4.6-19L9.8-26.6L11-25.2L6.6-18.4Z',
+  head: 'M-2.4-3C-.6-4.8 2-4.4 3.4-2.8L7 1.8C8.2 3.4 7.4 5.4 5.4 5.4C3.6 5.4 2.4 4.4 1.4 3L-1.6 1.6C-3.2.4-3.4-1.6-2.4-3Z',
+  ear: 'M-1.4-3.4C-3.4-6.4-3.6-9.6-2.6-12C-.8-10.4.6-7 .8-4Z',
+  tail: 'M-10.4-17C-12.4-16.4-12.8-13.6-12.4-10.6',
+};
+const DONKEY_C = { body: '#9b9288', light: '#bcb3a6', belly: '#e6dccb', leg: '#857c72', farLeg: '#575049', hoof: '#2e241b', line: '#35291f', dark: '#4f4237' };
+export function drawNileDonkey(a, W, dress) {
+  const S = DONKEY, C = W || DONKEY_C, g = gait(a, S), nod = a.walking ? Math.sin(g.t * TAU * 2) * 0.05 : 0;
+  const head = fn => at(11.6, -23.4, 0.14 + nod, fn), body = fn => at(0, g.y, g.tilt * 0.7, fn);
+  legsOf(g, S, C, true, C.line); legsOf(g, S, C, true); legsOf(g, S, C, false, C.line);
+  body(() => { line(S.tail, C.line, 1.7); ellipse(-12.4, -9.6, 1.4, 2.4, C.line); line(S.trunk, C.line, 1); line(S.neck, C.line, 1); line(S.mane, C.line, 0.9); });
+  legsOf(g, S, C, false);
+  body(() => {
+    line(S.tail, C.body, 0.9); ellipse(-12.4, -9.6, 0.95, 2, C.dark);
+    head(() => { line(S.head, C.line, 1); });
+    fill(S.mane, C.dark); fill(S.neck, C.body); fill(S.trunk, C.body);
+    const pelo = () => { ellipse(-1, -10.2, 9, 2.4, C.belly); ellipse(-5, -18.8, 4.6, 1.6, C.light); };
+    if (!W) clipped(S.trunk, pelo);
+    coxasUnidas(S, g, C, g.tilt * 0.7, g.y, () => { if (!W) pelo(); });
+    if (!W) line('M6.2-18.4C7.4-16 7.4-14 6.6-12', C.dark, 1);   // risca da cruz
+    if (dress) dress.body();
+    head(() => {
+      at(2.2, 0.4, 0.3, () => { line(S.ear, C.line, 0.95); fill(S.ear, W ? '#fff' : '#77706a'); });   // orelha de lá
+      fill(S.head, C.body);
+      if (!W) clipped(S.head, () => ellipse(6.2, 4, 2.8, 2.6, C.belly));
+      line(S.ear, C.line, 0.95); fill(S.ear, W ? '#fff' : C.body);
+      if (!W) { at(-0.4, -1.4, 0, () => { ctx.scale(0.55, 0.75); fill(S.ear, '#4f4237'); }); dot(1.4, -0.6, 0.7, '#140d07'); dot(5.6, 3.4, 0.5, '#2a190e'); line('M3.6 4.4C4.6 5 5.6 4.9 6.4 4.3', '#3a2414', 0.45); }
+    });
+  });
+}
+
 // ---------- elefante (asiático): testa alta, dorso arqueado, tromba que não para ----------
 const ELEPHANT = {
   reach: 2.6,

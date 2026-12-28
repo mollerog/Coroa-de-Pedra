@@ -2,7 +2,7 @@
 // DESENHO EM APROVAÇÃO: ainda não ligado na partida. Mesma assinatura das montarias de units-art.js: (f, cor, era),
 // pé em (0,0), virado para a direita. f.tier do elefante: 0 guerra · 1 encouraçado · 2 real.
 import * as dr from './draw.js';
-import { fill, line, clipped, at, dot, TAU, drawCamel, drawElephant, drawNileOx, SIZE } from './fauna-art.js';
+import { fill, line, clipped, at, dot, TAU, drawCamel, drawElephant, drawNileOx, drawNileDonkey, SIZE } from './fauna-art.js';
 import { part, stick, TORSO, arm, grip, sobreOmbro, face, blow, near, tint, OUT, GOLD } from './units-art.js';
 import { wheel } from './egypt-troops-b.js';
 import { G } from '../state.js';
@@ -100,6 +100,31 @@ export function drawEgyptOxCart(f, color, era) {
   at(9, 0, 0, ox);
 }
 const wheel2 = (x, y, turn, dark) => at(x, y, 0, () => wheel(turn, dark));   // roda de 6 raios, a mesma das bigas
+
+// carro de burro: o mesmo tipo de carro, menor e mais leve, com cestos e uma ânfora; burro com cabresto do time
+const basket = (x, y) => at(x, y, 0, () => { part('M-3.4-3.6L3.4-3.6L2.4 3L-2.4 3Z', '#c9a15c', () => { for (const h of [-1.6, .6]) line(`M-4 ${h}L4 ${h}`, '#8a6a32', .6); }, .9); for (const [dx, dy] of [[-1.6, -4.2], [1.4, -4.4], [0, -5.6]]) { dot(dx, dy, 1.6, OUT); dot(dx, dy, 1.15, '#9a3f5c'); } });
+export function drawEgyptDonkeyCart(f, color, era) {
+  const turn = f.walking ? G.time * 1.6 * TAU / 6 * 2 : .3, gold = era >= 5;
+  const donkey = () => { dr.ctx.save(); dr.ctx.scale(1.08, 1.08); drawNileDonkey(f, f.hitFlash ? '#fff' : null, {
+    body() {
+      part('M-5-18.8C-2-18.2 .6-18.4 2.8-19C3.6-16.2 3.4-13.6 2.4-11.4C-.4-10.8-3.2-11-5.6-11.8C-6-14.2-5.8-16.6-5-18.8Z', color, () => { E(-3.4, -16, 1.4, 3.4, tint(color, 1.25)); line('M-7-13.4L4-12.8', LINEN, 1); line('M-7-12L4-11.4', gold ? GOLD : BRONZE, .7); }, .8);
+      cord('M8.6-20.6C10-18 10-15 8.6-12.4', color, 1.3);
+      cord('M8.8-15.2L-12-12.4', WOOD_L, 1.2);
+    },
+  }); dr.ctx.restore(); };
+  at(-17, 0, 0, () => {
+    wheel3(1.6, -7, turn, true);
+    cord('M9-11.6L21-13', WOOD_L, 1.3);
+    basket(-5.6, -19.4); amphora(.8, -19.6, .85); basket(6.6, -19.4);
+    part('M-11.8-18.2C-9.6-16-7-16.6-5-16.6L5-16.6C7-16.6 9.6-16 11.8-18.2L10-9.4L-10-9.4Z', WOOD_L, () => {
+      fill('M-13-11.6L13-11.6L13-8L-13-8Z', '#7a5432'); for (const x of [-7, -2.4, 2.4, 7]) line(`M${x}-16.6L${x}-9`, WOOD_D, .7); }, 1);
+    cord('M-11.6-18C-9.6-16-7-16.6-5-16.6L5-16.6C7-16.6 9.6-16 11.6-18', gold ? GOLD : WOOD, 1.1);
+    part('M-5.2-16.6L5.2-16.6L4.8-10.8L-4.8-10.8Z', color, () => { line('M-6-14.8L6-14.8', LINEN, .8); line('M-6-11.8L6-11.8', gold ? GOLD : BRONZE, .8); }, .8);
+    wheel3(-1.6, -6.4, turn, false);
+  });
+  at(8, 0, 0, donkey);
+}
+const wheel3 = (x, y, turn, dark) => at(x, y, 0, () => { dr.ctx.scale(.88, .88); wheel(turn, dark); });
 
 // ================================================================ ELEFANTE DE GUERRA (ptolemaico)
 const CAPARISON = 'M-11-21.2C-7-25-2-25.6 3-25.2C6-24.6 8-23.6 9.4-21.4C9.8-17 9.4-12.6 8.4-8.4C6.4-7-8.4-6.6-11.6-8.6C-12.6-13-12.4-17.6-11-21.2Z';
