@@ -2,6 +2,7 @@
 // ORDENS: o que acontece quando o jogador manda as unidades selecionadas
 // para algum lugar (clique direito no PC, toque no chão no celular)
 // =====================================================================
+import { civHas } from './civ.js';
 import { razable, razeOrder, goToVillage } from './aldeias.js';
 import { VILLAGE } from './config.js';
 import { BUILDINGS, DEF } from './config.js';
@@ -11,7 +12,7 @@ import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen, animalAtScreen, relicAtScreen, yieldedAtScreen } from './selection.js';
 import { relicOrder } from './reliquias.js';
 import { huntOrder } from './fauna.js';
-import { tameLock, tameOf, tameOrder, penOrder } from './domesticar.js';
+import { penFor, tameLock, tameOf, tameOrder, penOrder } from './domesticar.js';
 import { moveUnits, ordered, leaveGroups } from './movement.js';
 import { startConvert } from './conversao.js';
 import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep } from './units.js';
@@ -126,7 +127,7 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
   const strike = G.wildAttack;
   G.wildAttack = false;   // o botão Atacar vale um toque
   if (wild && units.some(u => !DEF[u.type].tamed) && !(unitAtScreen(sx, sy, 0, 14))) {
-    if (!strike && tameOf(wild) && villagers.length === units.length && !(tameLock(0, wild) && !ANIMALS[wild.type].squad)) tameOrder(villagers, wild);   // só aldeões e animal domesticável: domesticar é o padrão (camelo antes da Era III: caça)
+    if (!strike && tameOf(wild) && civHas(penFor(tameOf(wild).unit)?.key) && villagers.length === units.length && !(tameLock(0, wild) && !ANIMALS[wild.type].squad)) tameOrder(villagers, wild);   // só aldeões e animal domesticável: domesticar é o padrão (camelo antes da Era III: caça)
     else huntOrder(units.filter(u => !DEF[u.type].tamed), wild);
     G.effects.pop();
     G.effects.push({ kind: 'marker', x: wild.x, y: wild.y, t: 0, duration: 0.5, color: '#ffb347' });

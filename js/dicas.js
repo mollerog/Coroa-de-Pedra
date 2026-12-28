@@ -7,6 +7,7 @@
 // no modo Tutorial. Quem fez o tutorial principal já nasce com `taught`
 // marcado como visto. Desligar: prefs.tutorial.hintsOn (Opções).
 // =====================================================================
+import { civHas } from './civ.js';
 import { G, app, prefs } from './state.js';
 import { AGES, MAX_POP, DEF, TECH_QUEUE_MAX } from './config.js';
 import { popUsed, popCap } from './buildings.js';
@@ -118,9 +119,9 @@ function look() {
     const vs = G.units.filter(u => u.team === 0 && u.type === 'villager');
     if (G.fauna.some(a => DEF[a.type].cat === 'peaceful' && canSeeAnimal(a) && vs.some(u => Math.hypot(a.x - u.x, a.y - u.y) < 12))) hint('hunt');
   }
-  if ((G.fauna || []).some(a => tameOf(a) && !DEF[a.type].flock && !isBeast(a) && age >= tameOf(a).age && canSeeAnimal(a))) hint('tame');
+  if (civHas('corral') && (G.fauna || []).some(a => tameOf(a) && !DEF[a.type].flock && !isBeast(a) && age >= tameOf(a).age && canSeeAnimal(a))) hint('tame');
   if (age >= 2 && (G.fauna || []).some(a => DEF[a.type].flock && canSeeAnimal(a))) hint('flock');
-  if (age >= 4 && penOn('beasthouse')) hint('beast');
+  if (age >= 4 && civHas('beasthouse') && penOn('beasthouse')) hint('beast');
   if (G.res.food < 25 && G.time > 60) hint('short', 'Comida acabando: aldeões e tropas gastam comida. Ponha mais aldeões nas frutas ou construa Fazendas.');
   const b = mine();
   if (b.some(x => x.type === 'barracks' && x.progress >= 1)) hint('barracks');

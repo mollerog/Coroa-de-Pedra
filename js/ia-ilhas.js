@@ -9,6 +9,7 @@
 // `u.colony` / `b.colony` = número da ilha (landAt; pode ser 0), e enemy.js não os usa para nada.
 // Chamado uma vez por decisão da IA (think, em enemy.js).
 // =====================================================================
+import { civHas } from './civ.js';
 import { BUILDINGS, DEF, MAP_SIZE, UNITS } from './config.js';
 import { G, aiOf, canAfford, pay } from './state.js';
 import { findPath, landAt, landSizes } from './pathfinding.js';
@@ -75,7 +76,7 @@ function storeSpot(team, land, ore, crew) {
 // home = { villagers, center }; settlers = tamanho do grupo; calm = não está sob ataque; enough = tem aldeões em casa para dispensar um grupo
 export function colony(team, { villagers, center }, settlers, calm, enough) {
   const ai = aiOf(team), c = ai.colony;
-  if (!overseas()) { release(team); return; }
+  if (!overseas() || !civHas('dock', team)) { release(team); return; }
   if (!c) { if (settlers && calm && enough && ageOf(team) >= UNITS.transport.age && G.time >= (ai.colonyAt || 0)) start(team, villagers, center, settlers); return; }
   let crew = G.units.filter(u => u.team === team && u.colony != null);
   const home = landAt(center.x, center.y), lift = G.units.find(u => u.id === c.lift);

@@ -65,3 +65,43 @@ test('lado Egito mostra nomes e ícones egípcios; o outro lado e o que não exi
   await expect(jogo.locator('#selection')).toContainText('Casa do governador');
   await expect(jogo.locator('#actions')).toContainText('Camponês');
 });
+
+test('lado Egito não oferece nem faz o que o Egito não tem; o lado medieval continua oferecendo', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  const r = await jogo.evaluate(async () => {
+    const B = await import('/js/buildings.js'), { civHas } = await import('/js/civ.js'), { addBuilding } = await import('/js/entities.js'), ui = await import('/js/ui.js');
+    const G = window.game.G;
+    G.age = [5, 5]; for (const t of [0, 1]) Object.assign(t ? G.ai.res : G.res, { food: 9999, wood: 9999, gold: 9999, stone: 9999 });
+    const faz = team => {
+      const campo = addBuilding('archery', 4 + team * 8, 4, team, 1), estabulo = addBuilding('stable', 4 + team * 8, 9, team, 1);
+      return [B.queueUnit(campo, 'crossbow'), B.queueUnit(campo, 'arquebus'), B.queueUnit(estabulo, 'lancer'), B.startCity(campo, 'heavycrossbow'), B.queueUnit(campo, 'archer')];
+    };
+    const egito = faz(0), medieval = faz(1);
+    G.selection = [G.buildings.find(b => b.team === 0 && b.type === 'archery')];
+    ui.refreshActions(); ui.updateUI();
+    return { egito, medieval, taverna: B.placeProblem('tavern', 10, 20), casa: civHas('house'), botoes: document.querySelector('#actions').textContent };
+  });
+  expect(r.egito).toEqual([false, false, false, false, true]);
+  expect(r.medieval).toEqual([true, true, true, true, true]);
+  expect(r.taverna).toBe('o Egito não tem');
+  expect(r.casa).toBe(true);
+  expect(r.botoes).toContain('Medjai');
+  expect(r.botoes).not.toMatch(/Besteiro|Arcabuzeiro/);
+});
+
+test('IA do Egito não constrói nem treina o que o Egito não tem', async ({ jogo }) => {
+  test.setTimeout(180000);
+  await jogo.evaluate(() => localStorage.setItem('cp_civ', JSON.stringify(['egypt', 'egypt'])));
+  await comecar(jogo, { nivel: 'spectate' });
+  expect(await civ(jogo)).toEqual(['egypt', 'egypt']);
+  const proibidos = ['crossbow', 'arquebus', 'lancer', 'bombard', 'stonetower', 'tavern', 'corral', 'beasthouse', 'dock'];
+  const achados = new Set();
+  for (let i = 0; i < 6; i++) {
+    await jogo.evaluate(() => { const G = window.game.G; for (const r of [G.res, G.ai.res]) Object.assign(r, { food: 3000, wood: 3000, gold: 3000, stone: 3000 }); });
+    await avancar(jogo, 200);
+    for (const t of await jogo.evaluate(() => [...window.game.G.units, ...window.game.G.buildings].map(e => e.type))) if (proibidos.includes(t)) achados.add(t);
+  }
+  expect([...achados]).toEqual([]);
+  expect(await jogo.evaluate(() => window.game.G.buildings.length)).toBeGreaterThan(10);
+});

@@ -54,3 +54,8 @@ export const civShort = (type, team = 0) => { const e = of(type, team); return e
 export const civFemale = (type, team = 0) => !!of(type, team)?.female;   // nome feminino ("a Pirâmide")
 export const civPlural = (type, team = 0) => of(type, team)?.plural || null;
 export const civIcon = (type, team = 0) => of(type, team)?.icon || null;
+
+// O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
+// Sem Doca não há barcos; sem Cercado e Casa das Feras não há elefante, camelo, búfalo nem feras; sem Taverna, mercenários.
+const EGYPT_MISSING = new Set(['crossbow', 'arquebus', 'lancer', 'bombard', 'stonetower', 'tavern', 'corral', 'beasthouse', 'dock', 'heavycrossbow']);
+export const civHas = (type, team = 0) => !(G?.civ?.[team] === 'egypt' && EGYPT_MISSING.has(type));

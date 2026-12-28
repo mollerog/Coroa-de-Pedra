@@ -3,6 +3,7 @@
 // Cria a partida, liga os controles e roda o "game loop":
 // a cada quadro (~60 por segundo) atualiza a lógica e redesenha a tela.
 // =====================================================================
+import { civHas } from './civ.js';
 import { initRelics, updateRelics } from './reliquias.js';
 import { initVillages, updateVillages } from './aldeias.js';
 import { G, cam, view, app, prefs, infinite, cheat } from './state.js';
@@ -109,7 +110,7 @@ function startGame(level) {
   resetToasts();
   if (note) toast(note, 2, true);
   if (G.civ.includes('egypt')) toast(`Civilizações: ${civText()}`, 1, true);
-  if (!spect && (MAP_TYPES[G.map.type] || {}).isles) toast('Ilhas: o inimigo está do outro lado do mar. Para chegar lá, faça uma Doca e, na Era III, um Transporte', 1);
+  if (!spect && (MAP_TYPES[G.map.type] || {}).isles) toast(civHas('dock') ? 'Ilhas: o inimigo está do outro lado do mar. Para chegar lá, faça uma Doca e, na Era III, um Transporte' : 'Ilhas: o Egito ainda não tem Doca, então não há como atravessar. Use um mapa de terra', 1);
   app.speed = 1;
   cam.zoom = view.w < 700 ? 0.85 : 1;
   goHome();

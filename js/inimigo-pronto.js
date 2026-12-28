@@ -4,6 +4,7 @@
 // (só se defende) e você tem as trapaças de PRONTO.cheats. Serve para medir
 // o desempenho numa batalha grande que se repete de um teste para o outro.
 // =====================================================================
+import { civHas } from './civ.js';
 import { G, tileIndex } from './state.js';
 import { MAP_SIZE, MAX_POP, CITY_TECHS, TECHS, DEF } from './config.js';
 import { addBuilding, addUnit } from './entities.js';
@@ -61,7 +62,7 @@ export function montarInimigoPronto() {
     return null;
   };
   const houses = Math.ceil((MAX_POP - 5) / 5);
-  const list = [...PRONTO.buildings];
+  const list = PRONTO.buildings.filter(t => civHas(t, 1));
   for (let i = 0; i < houses; i++) list.splice(i * 2, 0, 'house');
   for (const type of list) place(type, type === 'citadel' ? 6 : type === 'tower' || type === 'stonetower' || type === 'watch' ? 1 : type === 'farm' || type === 'store' || type === 'house' ? 2 : 3);
   wall([keep, ...built]);
@@ -74,10 +75,10 @@ export function montarInimigoPronto() {
   };
   while (G.units.filter(u => u.team === 1 && u.type === 'villager').length < PRONTO.villagers) if (!spawn('villager')) return;
   const fits = type => popUsed(1) + popOf(type) <= MAX_POP;
-  for (const type of PRONTO.once) if (fits(type) && !spawn(type)) return;
+  for (const type of PRONTO.once) if (civHas(type, 1) && fits(type) && !spawn(type)) return;
   for (let i = 0, skipped = 0; skipped < PRONTO.army.length; i++) {
     const type = PRONTO.army[i % PRONTO.army.length];
-    if (!fits(type)) { skipped++; continue; }
+    if (!civHas(type, 1) || !fits(type)) { skipped++; continue; }
     skipped = 0;
     if (!spawn(type)) return;
   }

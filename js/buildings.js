@@ -1,7 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { civName } from './civ.js';
+import { civName, civHas } from './civ.js';
 import { nearVillage } from './aldeias.js';
 import { VILLAGE } from './config.js';
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS } from './config.js';
@@ -318,6 +318,7 @@ function masonryHp(team) {
 // Coloca uma unidade na fila (paga com os recursos do time do prédio).
 // Devolve true se conseguiu.
 export function queueUnit(b, type) {
+  if (!civHas(type, b.team)) return false;
   if (b.queue.length >= 5 || !canAfford(UNITS[type].cost, b.team) || eliteFull(b.team, type)) return false;
   if (UNITS[type].age && ageOf(b.team) < UNITS[type].age) return false;   // ainda não tem a era
   if (UNITS[type].mount && penFree(b, UNITS[type].mount) < 1) return false;   // 1 domesticado guardado por treino
@@ -351,6 +352,7 @@ export function canPlace(type, x, y, team = 0) { return !placeProblem(type, x, y
 // Por que não dá para construir aqui ('' = dá)
 export function placeProblem(type, x, y, team = 0, skipReq = false) {
   const s = DEF[type].size;
+  if (!civHas(type, team)) return 'o Egito não tem';
   if (!skipReq) { const r = reqText(team, type); if (r) return r.toLowerCase(); }
   if (overMax(team, type)) return `limite de ${DEF[type].max} por jogador`;
   // Portão largo: as 3 casas em linha precisam ser muralha pronta
@@ -765,7 +767,7 @@ export const cityAt = (b, t) => CITY_TECHS[t].at === 'base' ? !!DEF[b.type].base
 export const cityBusy = (team, t) => G.buildings.some(o => o.team === team && !o.dead && inOwnQueue(o, 'city', t));
 export function startCity(b, t) {
   const info = CITY_TECHS[t];
-  if (!info || !cityAt(b, t) || b.progress < 1 || b.advancing || b.cityResearch || b.research || cityDone(b.team, t) || cityBusy(b.team, t)) return false;
+  if (!info || !civHas(t, b.team) || !cityAt(b, t) || b.progress < 1 || b.advancing || b.cityResearch || b.research || cityDone(b.team, t) || cityBusy(b.team, t)) return false;
   if (ageLock(b.team, info.age)) return false;
   if (info.needs && !cityDone(b.team, info.needs)) return false;
   if (needsTechText(b.team, info)) return false;

@@ -8,6 +8,7 @@
 // Aprisco: updateFold paga a comida e faz as crias (FOLD). Cercado: treinar uma unidade com `mount`
 // gasta 1 guardado, no fim do treino. Construção que cai ou é derrubada solta os guardados em volta.
 // =====================================================================
+import { civHas } from './civ.js';
 import { ANIMALS, AGES, BUILDINGS, DEF, FOLD, TAMING, UNITS } from './config.js';
 import { G, canAfford, cityOn, pay, resourcesOf } from './state.js';
 import { harvested } from './stats.js';
@@ -36,7 +37,8 @@ const low = a => ANIMALS[a.type].name.toLowerCase(), fem = (a, f, m) => ANIMALS[
 export const tameTime = (team, a) => ANIMALS[a.type].tame.time * (cityOn(team, 'taming') ? TAMING.fast : 1);
 // Por que este time ainda não pode domesticar o animal ('' = pode)
 export function tameLock(team, a) {
-  const age = tameOf(a)?.age;
+  const age = tameOf(a)?.age, pen = age && penFor(tameOf(a).unit)?.key;
+  if (pen && !civHas(pen, team)) return 'O Egito não domestica este animal';
   return !age ? 'Este animal não pode ser domesticado' : G.age[team] < age ? `${isBeast(a) ? 'Domar' : 'Domesticar'}: requer ${AGES[age - 1].name}` : isBeast(a) ? beastLock(team, a) : '';
 }
 

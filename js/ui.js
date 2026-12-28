@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { civName, civShort, civPlural } from './civ.js';
+import { civName, civShort, civPlural, civHas } from './civ.js';
 import { bench, startSequence } from './estresse.js';
 import { meter, showMeter } from './medidor.js';
 import { probeReport, keepReport, lastReport } from './diario.js';
@@ -31,7 +31,7 @@ import { freeWardens, freeWardensOf, sendWardens, wardensOf } from './guarda.js'
 import { crewOf, isRam, leaveRam, ramPower } from './ariete.js';
 import { allClear, bellOn, canShelter, defenseOf, extraArrows, insideOf, release, ring, shelterCap } from './abrigo.js';
 import { beastCount, inThe, isBeast, toThe } from './feras.js';
-import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
+import { tamingOn, tameOf, penFor, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
 import { mapCode, parseMapCode, mapGen, typeName, SEA_PICK, MAP_TYPES } from './map.js';
 import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
 import { screenToWorld } from './camera.js';
@@ -266,7 +266,7 @@ function cityTiles(b) {
   const list = [], isBase = !!BUILDINGS[b.type].base;
   for (const [t, info] of Object.entries(CITY_TECHS)) {
     const mine = techItems(b), planned = mine.some(it => it.kind === 'city' && it.tech === t);
-    if (!cityAt(b, t) || cityDone(0, t) || planned || ageOf(0) < info.age - 1 || (!info.show && info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs))) continue;
+    if (!civHas(t) || !cityAt(b, t) || cityDone(0, t) || planned || ageOf(0) < info.age - 1 || (!info.show && info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs))) continue;
     const busy = cityBusy(0, t), locked = ageLock(0, info.age), cost = cityCost(0, t), working = mine.length > 0;
     const queued = working || !!b.advancing;   // avançando de era conta como ocupada: entra na fila
     const full = queued && (mine.length >= TECH_QUEUE_MAX || t === 'stonewalls');
@@ -304,7 +304,7 @@ const tameTile = (a, id, cls = '') => {
 };
 // Aldeões selecionados com animal domesticável à vista: Domesticar é o padrão; Atacar vale para o próximo toque
 function wildTiles() {
-  const v = G.selection[0], a = G.fauna && G.fauna.filter(o => tameOf(o) && !((ANIMALS[o.type].flock || isBeast(o)) && tameLock(0, o)) && canSee(o)).sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
+  const v = G.selection[0], a = G.fauna && G.fauna.filter(o => tameOf(o) && civPens(o) && !((ANIMALS[o.type].flock || isBeast(o)) && tameLock(0, o)) && canSee(o)).sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
   if (!a) return [];
   return [tameTile(a, 'tamemode', G.wildAttack ? '' : 'on'),
     { id: 'wildattack', icon: 'attack', tile: true, cls: G.wildAttack ? 'job on' : 'job', label: 'Atacar', sub: G.wildAttack ? 'toque nele' : 'só 1 toque', title: 'O próximo toque num animal domesticável é ataque, não domesticação' }];
@@ -370,7 +370,7 @@ const selectedBands = units => [...new Set(units.filter(u => u.band && u.team ==
 function mainActions() {
   const offer = G.selection.length === 1 && offerOf(G.selection[0]);
   if (offer) return offerTiles(offer);
-  if (G.selection.length === 1 && tameOf(G.selection[0]) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
+  if (G.selection.length === 1 && tameOf(G.selection[0]) && civPens(G.selection[0]) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
   if (G.selection.length === 1 && G.selection[0].kind === 'v') return G.spectate ? [] : villageTiles(G.selection[0]);
   if (G.selection.length === 1 && canDismantle(G.selection[0]) && !G.spectate) return [dismantleTile(G.selection[0])];
   const own = G.selection.filter(e => e.team === 0);
@@ -411,7 +411,7 @@ function mainActions() {
     list.push({ id: 'tabs', cls: 'tabs', raw: true, title: 'Tipo de construção',
       label: Object.entries(BUILD_TABS).map(([k, t]) => `<span data-tab="${k}" class="${k === tab ? 'on' : ''}">${t.label}</span>`).join('') });
     list.push(...defendTile(units), ...wardTiles(units), ...wildTiles());
-    BUILD_TABS[tab].items.filter(t => !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0)) && !hiddenMon(0, t) && (!BUILDINGS[t].pen || penOn(t))).forEach(t => {
+    BUILD_TABS[tab].items.filter(t => civHas(t) && !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0)) && !hiddenMon(0, t) && (!BUILDINGS[t].pen || penOn(t))).forEach(t => {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '') || reqText(0, t);
       const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : reqText(0, t) ? `${icon('lock', 'ic-r')}${reqText(0, t).replace(/^Precisa (do|da|de) /, '')}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
       // botão estreito: nome curto (o nome inteiro e a descrição ficam na dica)
@@ -484,6 +484,8 @@ const trainPaused = b => !!b.advancing || (!!b.cityResearch && !!BUILDINGS[b.typ
 const nowName = (t, short) => { const c = short ? civShort(t) : civName(t); if (c) return c; const s = troopStats(0, t) || DEF[t]; return (short && s.short) || s.name; };
 const nowPlural = t => civPlural(t) || troopStats(0, t)?.plural || PLURAL[t] || DEF[t].name;
 // Nome de construção ou tropa do seu lado, na civilização dele (curto = botão estreito)
+// o Egito não tem onde guardar este animal: o botão nem aparece
+const civPens = a => civHas(penFor(tameOf(a).unit)?.key);
 const bName = t => civName(t) || BUILDINGS[t].name;
 const bShort = t => civShort(t) || BUILDINGS[t].short || BUILDINGS[t].name;
 
@@ -496,7 +498,7 @@ function readyActions(b, fix) {
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
-  const list = BUILDINGS[b.type].train.filter(t => (!UNITS[t].age || ageOf(0) >= UNITS[t].age - 1) && (!UNITS[t].mount || mountOn(UNITS[t].mount))).map(t => {
+  const list = BUILDINGS[b.type].train.filter(t => civHas(t) && (!UNITS[t].age || ageOf(0) >= UNITS[t].age - 1) && (!UNITS[t].mount || mountOn(UNITS[t].mount))).map(t => {
     const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t), mount = UNITS[t].mount, noMount = mount && !locked && penFree(b, mount) < 1;
     return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || UNITS[t].mount ? 'rtile' : '', label: elite && !locked ? `${civShort(t) || UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? ((UNITS[t].burns || shipStats(0, t).name === UNITS[t].name) && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + UNITS[t].strong : UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
@@ -1921,7 +1923,7 @@ export const civText = () => G.civ.map((c, t) => `${TEAM_NAME[t]} ${CIVS[c]}`).j
 const civLineHtml = () => G.civ?.includes('egypt') ? `<p class="dim">Civilizações: ${civText()}</p>` : '';
 const civHtml = () => '<div class="opts">Civilização de cada lado</div>' + TEAM_NAME.map((n, t) => `<div class="opts"><span>${n}${t ? '' : ' (você)'}:</span>${Object.entries(CIVS).map(([k, name]) =>
   `<button class="${prefs.civ[t] === k ? 'main' : ''}" data-civ="${t}:${k}">${name}</button>`).join('')}</div>`).join('')
-  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não na vitrine). O Egito joga igual ao Medieval: por enquanto muda só nomes e alguns ícones.</small></p>';
+  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não na vitrine). O Egito ainda tem os desenhos e números do Medieval: muda nomes, alguns ícones e o que ele não tem (água, Taverna, Balista, elefante e feras).</small></p>';
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
 const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt || d.bench); };
 const levelCard = (id, d, i) => {
