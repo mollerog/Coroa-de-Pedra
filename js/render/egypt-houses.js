@@ -207,10 +207,10 @@ function villa0(b, m, team) {
   wall(-0.9, -0.82, -0.2, 0.74, m);
   palm(-0.58, 0.22, 36, -3);
   tank(0.06, 0.56, 0.1, 0.52, m);
+  jar(0.66, 0.0, 0.8, '#8f5433');   // atrás do muro da direita, que passa na frente
   wall(0.78, 0.86, -0.3, 0.74, m);
   wall(-0.9, -0.36, 0.74, 0.82, m); wall(0.18, 0.86, 0.74, 0.82, m);
   for (const x of [-0.4, 0.14]) wall(x, x + 0.1, 0.73, 0.84, m, 15);
-  jar(0.66, 0.18, 0.8, '#8f5433');
 }
 function villa1(b, m, team) {
   const x0 = -0.88, x1 = -0.02, xw = 0.8, y0 = -0.8, y1 = 0.22, yw = 0.0, h = 44, hw = 22, s = (x1 - x0) * EDGE_PX / 2;
