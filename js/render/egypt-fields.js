@@ -214,7 +214,7 @@ function cell(x0, x1, y0, y1, h, c, m, era) {
 }
 function granaryB(b, m, era, team, tier) {
   const wh = [0, 5, 6, 7, 8, 8][era], H = [0, 10, 15, 19, 22, 25][era];
-  const E = enclosure(-0.96, 0.96, -0.96, 0.96, wh, era === 1 ? { ...m, low: '#c6a05e', trim: '#a8823f' } : m, { closed: true, gap: [-0.2, 0.2] });
+  const E = enclosure(-0.96, 0.96, -0.96, 0.96, wh, era === 1 ? { ...m, low: '#c6a05e', trim: '#a8823f' } : m, { closed: true, gap: era >= 4 ? [-0.37, 0.37] : [-0.2, 0.2] });
   E.back();
   const c = m.wall, cells = era <= 2 ? [[-0.72, -0.16], [-0.08, 0.48]] : [[-0.76, -0.34], [-0.28, 0.14], [0.2, 0.62]];
   if (era === 1) for (const x of [-0.46, 0.14]) { lathe(x, -0.46, [[0, 0.2], [6, 0.27], [13, 0.2]], '#c9915a', M => shape([M(-3, 2), M(3, 2), M(3, 8), M(-3, 8)], '#6d4426', null, 1.2), 1.7); lid(x, -0.46, 0.2, 13, '#a8823f', 1.5); heap2(x, -0.46, 0.13, 13.5); }
@@ -234,12 +234,13 @@ function granaryB(b, m, era, team, tier) {
   // marca: I e II bandeirinha no pátio · III em diante pano na parede da tulha do meio (o mastro tapava as tulhas)
   if (era <= 2) mark(b, -0.7, 0.64, era, team, 32);
   else { const h = era === 5 ? H + 9 : H; hang((s, z) => Q(-0.28 + s / K.EDGE_PX, -0.22, z), 0.21 * K.EDGE_PX, h - 2, 9, Math.min(17, h - 5), team, era === 5); }
-  E.front(endFace(-0.2, 0.96, wh, era === 1 ? '#c6a05e' : m.low));
-  // Eras IV e V: duas torrinhas de portão, parte do muro (mesma linha e grossura, encostadas no vão)
-  if (era >= 4) for (const x of [-0.29, 0.29]) {
-    frustum(x - 0.1, x + 0.1, 0.775, 0.975, 0, wh + 8, 0.018, m.low, { w: 1.6, courses: true, paint: (M, len) => pen([M(0, wh + 3), M(len, wh + 3)], era === 5 ? GOLD : RED, 2) });
-    frustum(x - 0.09, x + 0.09, 0.785, 0.965, wh + 8, wh + 11, -0.022, m.trim, { w: 1.4 });
-  }
+  // Eras IV e V: as torrinhas do portão são o fim do muro. Entram pelo `gate` do enclosure, que desenha o lance
+  // da direita depois delas: o muro da direita passa na frente da torrinha e o da esquerda entra por trás.
+  const towers = () => { for (const x of [-0.29, 0.29]) {
+    frustum(x - 0.09, x + 0.09, 0.775, 0.975, 0, wh + 8, 0.014, m.low, { w: 1.6, courses: true, paint: (M, len) => pen([M(0, wh + 3), M(len, wh + 3)], era === 5 ? GOLD : RED, 2) });
+    frustum(x - 0.082, x + 0.082, 0.783, 0.967, wh + 8, wh + 11, -0.022, m.trim, { w: 1.4 });
+  } };
+  E.front(era >= 4 ? towers : endFace(-0.2, 0.96, wh, era === 1 ? '#c6a05e' : m.low));
 }
 export function drawEgyptMillArt(b, era, team, tier = 1) {
   const m = mats(era);
