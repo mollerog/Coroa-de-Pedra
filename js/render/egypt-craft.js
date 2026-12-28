@@ -1,6 +1,6 @@
 // Parte 13 do docs/jogo/16: Forja de bronze (Eras II a V) e Santuário (Eras III a V), lote 2x2.
 // Perfil: docs/arte/civ/egito.md. Piso pela proposta em avaliação: terra batida até a III, pedra na IV e V.
-// Ainda NÃO aprovado nem ligado no jogo.
+// Aprovados pelo Gabriel (28/12/2026). A Forja I usa a II e o Santuário I–II usa a III. Obra, dano e ruína em site-art.js (EG_PLAN).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, cornice, door, win, jar, hang, column, roofSlab, sunDisc } from './egypt-homes.js';
@@ -186,5 +186,5 @@ function sanctuary(b, era, team) {
   spots.forEach(([x, y], i) => b.relics && b.relics[i] ? pedestal(x, y, era, b.relics[i]) : offering(x, y, m, era));
 }
 
-export const drawEgyptForgeArt = (b, era, team) => scene(b, () => forge(b, era, team));
-export const drawEgyptSanctuaryArt = (b, era, team) => scene(b, () => sanctuary(b, era, team));
+export const drawEgyptForgeArt = (b, era, team) => scene(b, () => forge(b, Math.max(2, era), team));
+export const drawEgyptSanctuaryArt = (b, era, team) => scene(b, () => sanctuary(b, Math.max(3, era), team));
