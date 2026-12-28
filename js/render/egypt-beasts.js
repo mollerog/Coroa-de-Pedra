@@ -27,7 +27,9 @@ export function drawEgyptBeastHouseArt(b, era, team, enemy) {
 // ---------- fundo ----------
 const E = 1.9, GAP = 0.34;
 const wallH = era => era === 5 ? 12 : 10;
-const walls = (m, era) => enclosure(-E, E, -E, E, wallH(era), { low: m.low, trim: m.trim }, { closed: true, gap: [-GAP, GAP] });
+// o muro morre na face de fora de cada torrinha: o lance nunca passa por cima dela
+const TW = 0.3, END = GAP - 0.04 + TW - 0.012;
+const walls = (m, era) => enclosure(-E, E, -E, E, wallH(era), { low: m.low, trim: m.trim }, { closed: true, gap: [-END, END] });
 function back(b, m, era, team, kind) {
   soil(2.1, { c: '#9c7747', k: 0.66 });
   pad(1.92, m.floor, 0.06, 1.4); if (era === 5) royalTiles(1.92, 0.06, m.floor);
@@ -157,7 +159,7 @@ function fore(b, m, era, team, kind) {
 }
 // Portão: duas torrinhas em talude com a sua cornija e, entre elas, as folhas de grade
 function gate(m, era, team) {
-  const H = era === 5 ? 30 : 22, y1 = E + 0.02, y0 = E - 0.24, w = 0.3, g = BRONZE[era - 4];
+  const H = era === 5 ? 30 : 22, y1 = E + 0.08, y0 = E - 0.24, w = TW, g = BRONZE[era - 4];
   const turret = x0 => {
     const { L } = frustum(x0, x0 + w, y0, y1, 0, H, 0.03, m.wall, { courses: true }), c = w * EDGE_PX / 2;
     if (era === 5) sunDisc(L, c, H - 9, 0.34);
