@@ -281,14 +281,14 @@ function fence(b, era, L, real, straight, variant, lvl, stair, grow) {
     return;
   }
   if (vm) panel('v', -0.5, 0, o); if (xm) panel('x', -0.5, 0, o); if (ym) panel('y', -0.5, 0, o); // Só dois casos pedidos pelo Gabriel; o resto fica como está.
-  // 1) ponta solta de um lance deitado (III a V): a cerca sai do corpo do mourão, desenhada depois dele
-  const tip = era >= 3 && (em || ep) && L.filter(Boolean).length === 1;
+  // 1) lance deitado (III a V), nas duas pontas: a cerca sai do corpo do mourão, desenhada depois dele
+  const tip = era >= 3 && (em || ep);
   if (!tip) { if (em) panel('e', -0.5, 0, o); if (ep) panel('e', 0, 0.5, o); }
   // 2) deitada + lance da frente: o rodapé entra por baixo do mourão, sem vão no canto
-  if (era >= 3 && (em || ep)) for (const [ax, on] of [['x', xp], ['y', yp], ['e', tip && ep], ['E', tip && em]]) if (on) slab(ax, 0, 0.5 + EPS, 0.13, 0.11, 0, BASE_H[era], baseMat(era, o.m), { end0: false, end1: false, lw: 1.3, paint: (M, len) => stones(M, 0, len, 0, BASE_H[era], era === 3 ? { row: 2.6, block: 6, ink: 0.3, all: 0.8 } : { row: 6, block: 11 }) });
+  if (era >= 3 && (em || ep)) for (const [ax, on] of [['x', xp], ['y', yp], ['e', ep], ['E', em]]) if (on) slab(ax, 0, 0.5 + EPS, 0.13, 0.11, 0, BASE_H[era], baseMat(era, o.m), { end0: false, end1: false, lw: 1.3, paint: (M, len) => stones(M, 0, len, 0, BASE_H[era], era === 3 ? { row: 2.6, block: 6, ink: 0.3, all: 0.8 } : { row: 6, block: 11 }) });
   post(o, 0, 0, H * Math.min(1, 0.4 + grow));
   const s = era <= 2 ? 0.1 : 0.155;
-  if (tip) panel(ep ? 'e' : 'E', 0.095, 0.5, o, false, true);
+  if (tip) { if (em) panel('E', 0.095, 0.5, o, false, true); if (ep) panel('e', 0.095, 0.5, o, false, true); }
   const under = era >= 3 && (em || ep);   // o rodapé já foi desenhado por baixo do mourão
   if (xp) panel('x', s, 0.5, o, false, under); if (yp) panel('y', s, 0.5, o, false, under); if (vp) panel('v', era <= 2 ? s : 0.11, 0.5, o);
 }
