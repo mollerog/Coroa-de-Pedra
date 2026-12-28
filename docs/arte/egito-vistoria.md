@@ -26,6 +26,12 @@ Correções que o Gabriel fez nas partes 8 (Casa do governador) e 9 (Casa e Arma
 15. Bandeira direto no mastro. Era III estandarte sem pé, IV pé simples, V pé robusto.
 16. Símbolo no plano da parede, sem ser cortado. Pilares simétricos na tela.
 
+## Cobertura suspensa em pilares (cobrança repetida, 28/12/2026)
+- A largura da cobertura é a largura da parede de referência atrás dela, nem mais nem menos (derivar das mesmas coordenadas, nunca no olho).
+- Pilar em cada ponta, rente à ponta e à frente, inteiro por baixo da cobertura: nenhuma beirada solta.
+- Coberturas em alas iguais são espelhadas.
+- Antes de enviar, conferir pelas coordenadas e num recorte ampliado.
+
 ## Regras de entrega
 17. Cada era muda o desenho, não só a cor.
 18. O piso cobre a construção inteira.

@@ -10,7 +10,7 @@ import { worldToScreen } from '../camera.js';
 const { OUT, stones, scene, P: Q, shape, pen, beam, oval, tone, trace, soil, pad, standard, lathe, under, lit, EDGE_PX } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', DARK = '#2a1a10', HAY = '#dcb558', PALM = '#8a5a30', WATER = '#3f93ad';
 const PEN = [[3.7, 2.3], [1.5, 2.6], [2.75, 3.1], [1.45, 4.0], [3.85, 3.85]];   // as mesmas vagas do Cercado medieval
-const E = 2.32, BACK = -1.3, G0 = -0.7, G1 = 0.7, POST = 0.17;
+const E = 2.32, BACK = -1.3, G0 = -0.7, G1 = 0.7, POST = 0.17, CAP = 0.128;
 const front = (b, x0, y0, x1, y1, h) => { if (dr.track.boxes) dr.track.boxes.push([b.x + 2.5 + x0, b.y + 2.5 + y0, x1 - x0, y1 - y0, h, 0]); };
 
 const bands = era => (M, len) => { if (era >= 4) for (const [h0, c] of [[2.4, RED], [5.4, TEAL], ...(era === 5 ? [[8.4, GOLD]] : [])]) shape([M(0, h0), M(len, h0), M(len, h0 + 2.4), M(0, h0 + 2.4)], c, null, .8); };
@@ -78,10 +78,11 @@ function back(b, m, era, team) {
     const F = block(-E, E, -E, BACK, 30, m, era);
     for (const u of [.2, .5, .8]) stall(F.L, F.len * u, 34, 19, m, false);
     wall(m, 8, 'back');
-    // toldo de junco plano na frente das baias, com os esteios entre elas
-    for (const x of [-2, -.68, .68, 2]) beam([Q(x, BACK + .44, 0), Q(x, BACK + .44, 24)], 2.4, PALM);
-    shape([Q(-2.14, BACK, 25), Q(2.14, BACK, 25), Q(2.14, BACK + .48, 25), Q(-2.14, BACK + .48, 25)], '#cfae66', () => { for (let x = -2.04; x < 2.14; x += .16) pen([Q(x, BACK, 25), Q(x, BACK + .48, 25)], '#8f6f32', .7); }, 1.5);
-    beam([Q(-2.14, BACK + .48, 24), Q(2.14, BACK + .48, 24)], 2.4, PALM);
+    // toldo de junco plano, da largura da parede, com os esteios rentes às pontas e à frente
+    const y1 = BACK + .48;
+    for (const x of [-E + .04, -.7, .7, E - .04]) beam([Q(x, y1 - .04, 0), Q(x, y1 - .04, 24)], 2.4, PALM);
+    shape([Q(-E, BACK, 25), Q(E, BACK, 25), Q(E, y1, 25), Q(-E, y1, 25)], '#cfae66', () => { for (let x = -E + .1; x < E; x += .16) pen([Q(x, BACK, 25), Q(x, y1, 25)], '#8f6f32', .7); }, 1.5);
+    beam([Q(-E, y1, 24), Q(E, y1, 24)], 2.4, PALM);
   } else if (era === 4) {   // dois blocos e o pavilhão central mais alto
     front(b, -E, -E, E, BACK, 54);
     const L = block(-E, -.55, -E, BACK, 34, m, era, 0), P = block(-.55, .55, -E, BACK + .1, 50, m, era, 0), R = block(.55, E, -E, BACK, 34, m, era, 0);
@@ -92,12 +93,14 @@ function back(b, m, era, team) {
   } else {   // galeria de colunas de papiro na frente do estábulo, pavilhão real no meio
     front(b, -E, -E, E, BACK, 72);
     const L = block(-E, -.6, -E, BACK, 46, m, era, 0), P = block(-.6, .6, -E, BACK + .1, 66, m, era, 0), R = block(.6, E, -E, BACK, 46, m, era, 0);
-    stall(L.L, L.len * .547, 30, 23, m, true); stall(R.L, R.len * .453, 30, 23, m, true);
+    stall(L.L, L.len / 2, 30, 23, m, true); stall(R.L, R.len / 2, 30, 23, m, true);
     stall(P.L, P.len / 2, 24, 32, m, true); sunDisc(P.L, P.len / 2, 52, .7);
     wall(m, 8, 'back');
-    for (const g of [-1, 1]) {   // duas coberturas espelhadas, um pilar em cada ponta
-      for (const x of [.76, 2]) column(g * x, BACK + .44, 0, 32, m, .09);
-      roofSlab(g < 0 ? -2.14 : .62, g < 0 ? -.62 : 2.14, BACK, BACK + .56, 32, 37, m, [TEAL, RED], true);
+    // cada cobertura tem a largura da parede atrás dela; os pilares ficam rentes às pontas e à frente (sem beirada solta)
+    const y1 = BACK + .56;
+    for (const [x0, x1] of [[-E, -.6], [.6, E]]) {
+      for (const x of [x0 + CAP, x1 - CAP]) column(x, y1 - CAP, 0, 32, m, .09);
+      roofSlab(x0, x1, BACK, y1, 32, 37, m, [TEAL, RED], true);
     }
     hang(R.R, R.deep * .5, 40, 11, 18, team, true);
   }
