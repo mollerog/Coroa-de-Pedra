@@ -95,7 +95,7 @@ const EG_PLAN = {
   })()],
   // Templo em terraços (egypt-temple.js), a partir da Era IV. IV: um andar e o santuário; V: dois andares e o santuário
   temple: [(() => {
-    const andar = { box: [-1.36, 1.36, -1.36, 0.7, 25], form: 'n' };
+    const andar = { box: [-1.36, 1.36, -1.36, 0.7, 25], form: 'n', nested: true };
     const IV = { ...andar, towers: [[-0.86, 0.86, -1.17, -0.16, 56]] };
     return [IV, IV, IV, IV, { ...andar, towers: [[-1.08, 1.08, -1.21, 0.12, 51], [-0.74, 0.74, -0.98, -0.43, 82]] }];
   })()],
@@ -204,9 +204,10 @@ function supplies(era, stony, x, y, p) {
 }
 // ---------- peças da obra e da ruína egípcias ----------
 // Volume menor: quatro paredes na altura `h` (`wild` = quebrada)
-function shell(x0, x1, y0, y1, h, c, t = 0.09, wild = 0) {
+function shell(x0, x1, y0, y1, h, c, t = 0.09, wild = 0, inner) {   // `inner` entra entre as paredes de trás e as da frente
   const n = v => Math.max(3, Math.round(v / 0.24)), k = v => steps(n(v), h, wild ? Math.max(3, h * 0.35) : h, wild);
   course('L', x0, x1, y0 + t, t, k(x1 - x0), tone(c, 0.9), rough); course('R', y0 + t, y1, x0 + t, t, k(y1 - y0), tone(c, 0.9), rough);
+  inner?.();
   course('R', y0, y1, x1, t, k(y1 - y0).reverse(), c, rough); course('L', x0, x1, y1, t, k(x1 - x0), c, rough);
 }
 // Muro do quintal: fundo (antes da casa) e frente, com o vão do portão (depois)
@@ -266,6 +267,10 @@ function site(b, era) {
       course('R', -r, r, r, t, steps(6, I * 0.7, I * 0.5), col, rough); course('L', -r, r, r, t, steps(6, I * 0.7, I * 0.5), col, rough);
       supplies(era, true, r + 0.3, -0.4, p * 0.6); supplies(era, true, -0.7, r + 0.35, p * 0.6);
     } else if (big && p < 0.95) crane((x0 + x1) / 2 - 0.1, (y0 + y1) / 2 - 0.1, h + 22, c);
+    if (eg?.nested) {   // Templo: cada andar fica por dentro do de baixo, coberto pelas paredes da frente dele
+      const nest = ([v, ...rest]) => { if (v) shell(v[0], v[1], v[2], v[3], Math.max(4, v[4] * g), c, 0.09, 0, () => nest(rest)); };
+      nest(eg.towers);
+    }
     const flip = v => v.reverse();
     if (roof && form !== 'a') { const M = [...prof(w, hi, lo)]; course('R', y0, y1, x1, t, prof(d, hi, lo), c, rough); course('L', x0, x1, y1, t, M, c, rough); }
     else { course('R', y0, y1 - 0.001, x1, t, prof(d, lo, lo * 0.8), c, rough); course('L', x0, x1, y1, t, flip(prof(w, lo * 0.8, lo)), c, rough); }
@@ -284,7 +289,7 @@ function site(b, era) {
   }
   // volumes a mais do Egito: sobem junto com o corpo, o que está à frente por cima
   if (eg) {
-    for (const [a, z, u, v, hh] of [...(eg.low || []), ...(eg.towers || [])]) shell(a, z, u, v, Math.max(4, hh * g), c);
+    for (const [a, z, u, v, hh] of [...(eg.low || []), ...(eg.nested ? [] : eg.towers || [])]) shell(a, z, u, v, Math.max(4, hh * g), c);
     for (const [x, y, r, hh] of eg.silos || []) siloAt(x, y, r, Math.max(4, hh * g), b.type === 'mill' && !b.model && era === 1 ? REED : c);
     if (eg.yard) yardFront(eg.yard, Math.max(3, (eg.wall || 8) * g), c, 0, eg.gate);
   }
