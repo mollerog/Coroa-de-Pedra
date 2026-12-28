@@ -282,7 +282,7 @@ function vault(x0, x1, y0, y1, h, rise, m, era, team) {
 // Correção de olho: no desenho isométrico a porta no centro exato parece puxada para a quina da frente
 const OT = 1.2;
 // modelo 0: armazéns abobadados lado a lado (Era I: alpendre de junco com a carga embaixo)
-function store0(b, m, era, team) {
+function store0(b, m, era, team, cor = era) {   // era: o desenho · cor: a paleta
   const y0 = -0.8, y1 = 0.36;
   if (era === 1) {
     const x0 = -0.8, x1 = 0.72;
@@ -298,10 +298,10 @@ function store0(b, m, era, team) {
   const two = era === 2, xs = two ? [[-0.82, -0.04], [-0.04, 0.74]] : [[-0.86, -0.32], [-0.32, 0.22], [0.22, 0.76]], h = [0, 18, 21, 23, 26][era - 1], rise = two ? 13 : 11;
   front(b, xs[0][0], y0, xs[xs.length - 1][1], y1, h);
   xs.forEach(([a, c], i) => {
-    const V = vault(a, c, y0, y1, h, rise, m, era, team), mid = i === (two ? 0 : 1);
+    const V = vault(a, c, y0, y1, h, rise, m, cor, team), mid = i === (two ? 0 : 1);
     const dt = two ? 14 : 15, wy = 19, cs = V.s - OT;   // janela pequena, inteira dentro do frontão
     door(V.L, cs, two ? 11 : 9, dt, m, { frame: false });
-    const janela = () => two ? win(V.L, cs, wy, m, 4.4, 5) : win(V.L, cs, h + 1.8, m, 3, 3.4);
+    const janela = () => two ? win(V.L, cs, wy, m, 4.4, 5) : win(V.L, cs, h + 1, m, 3, 3);
     if (!mid || two) janela();
     else if (era >= 4) hang(V.L, cs, h + rise - 6, 6, 10, team, era === 5);
     else janela();
@@ -348,11 +348,11 @@ function silo(x, y, rad, h, m, era) {
 // Cúpula no terraço: o centro fica a 0,4 casa das bordas de trás, para não cobrir a faixa do beiral
 const domes = (list, z, m) => { for (const [x, y] of list) { K.lathe(x, y, [[z, 0.13], [z + 2.5, 0.122], [z + 5, 0.085], [z + 6.5, 0.04]], m.wall, null, 1.4); K.lid(x, y, 0.04, z + 6.5, m.trim, 1.1); } };
 // ---------- modelo 0, Era IV: duas abóbadas e a torre do escriba ----------
-function granary4(b, m, team) {
+function granary4(b, m, team, cor) {
   const y0 = -0.82, y1 = 0.34, h = 22;
   front(b, -0.9, y0, 0.8, y1, h);
-  for (const [a, c] of [[-0.9, -0.36], [-0.36, 0.18]]) { const V = vault(a, c, y0, y1, h, 11, m, 4, team); door(V.L, V.s - OT, 9, 15, m, { frame: false }); win(V.L, V.s - OT, h + 1.8, m, 3, 3.4); }
-  const x0 = 0.16, x1 = 0.8, T = block(x0, x1, -0.62, y1 + 0.08, 0, 42, m, 4), s = (x1 - x0) * EDGE_PX / 2;
+  for (const [a, c] of [[-0.9, -0.36], [-0.36, 0.18]]) { const V = vault(a, c, y0, y1, h, 11, m, cor, team); door(V.L, V.s - OT, 9, 15, m, { frame: false }); win(V.L, V.s - OT, h + 1, m, 3, 3); }
+  const x0 = 0.16, x1 = 0.8, T = block(x0, x1, -0.62, y1 + 0.08, 0, 42, m, cor), s = (x1 - x0) * EDGE_PX / 2;
   door(T.L, s - OT, 9, 15, m, { frame: false });
   hang(T.L, s - OT, 38, 7, 14, team);
   for (const q of [10, 24]) win(T.R, q, 26, m, 5, 8);
@@ -373,21 +373,21 @@ function granary5(b, m, team) {
   jar(0.9, -0.5); jar(0.92, -0.72, 0.75, '#8f5433'); logs(-0.34, 0.66, 0.4); cargo(0.62, false);
 }
 // ---------- modelo 1, Era III: armazém com dois silos em colmeia ----------
-function silos3(b, m, team) {
+function silos3(b, m, team, cor) {
   const x0 = -0.86, x1 = -0.12, y0 = -0.7, y1 = 0.2, h = 32, s = (x1 - x0) * EDGE_PX / 2;
   front(b, x0, y0, x1, y1, h);
-  const F = block(x0, x1, y0, y1, 0, h, m, 3);
+  const F = block(x0, x1, y0, y1, 0, h, m, cor);
   door(F.L, s - OT, 11, 15, m, { small: true });
   domes([[-0.4, -0.1]], F.top, m);
-  silo(0.5, -0.45, 0.22, 33, m, 3); silo(0.55, 0.2, 0.22, 33, m, 3);
+  silo(0.5, -0.45, 0.22, 33, m, cor); silo(0.55, 0.2, 0.22, 33, m, cor);
   stand(-0.95, 0.56, team);
   logs(0.24, 0.62, 0.42); sack(-0.6, 0.64, 0.8); sack(-0.42, 0.72, 0.66); jar(0.0, 0.8, 0.8); jar(0.18, 0.84, 0.68, '#8f5433'); blockStone(0.72, 0.5, 0.18, 6);
 }
 // ---------- modelo 1, Era IV: armazém largo com o alpendre de carga na frente ----------
-function dock4(b, m, team) {
+function dock4(b, m, team, cor) {
   const x0 = -0.86, x1 = 0.76, y0 = -0.86, y1 = -0.18, h = 40, len = (x1 - x0) * EDGE_PX;
   front(b, x0, y0, x1, y1, h);
-  const F = block(x0, x1, y0, y1, 0, h, m, 4);
+  const F = block(x0, x1, y0, y1, 0, h, m, cor);
   for (const u of [len / 4 - 1.8, len * 3 / 4 - 1.8]) door(F.L, u, 10, 16, m, { frame: false });   // uma em cada vão do alpendre
   for (const d of [-7.5, 7.5]) hang(F.R, (y1 - y0) * EDGE_PX / 2 + d, h - 4, 6, 19, team);
   domes([[-0.46, -0.45], [-0.02, -0.45], [0.42, -0.45]], F.top, m);
@@ -409,4 +409,14 @@ function silos5(b, m, team) {
 
 const HOUSES = [house0, house1, house2], STORES = [store0, store1];
 export function drawEgyptHouseArt(b, era, team) { const m = mats(era); scene(b, () => { ground(era, m); if (era === 5) VILLAS[b.model || 0](b, m, team); else HOUSES[b.model || 0](b, m, era, team); }); }
-export function drawEgyptStoreArt(b, era, team) { const m = mats(era); scene(b, () => { ground(era, m); const k = b.model || 0, big = k ? [silos3, dock4, silos5][era - 3] : [granary4, granary5][era - 4]; if (big) big(b, m, team); else STORES[k](b, m, era, team); }); }
+// Eras III e IV trocadas (pedido de 27/12): o desenho que nasceu como IV é a III e vice-versa; a paleta é sempre a da era
+export function drawEgyptStoreArt(b, era, team) {
+  const m = mats(era), k = b.model || 0;
+  scene(b, () => {
+    ground(era, m);
+    if (era <= 2) STORES[k](b, m, era, team);
+    else if (era === 3) [granary4, dock4][k](b, m, team, era);
+    else if (era === 4) { if (k) silos3(b, m, team, era); else store0(b, m, 3, team, era); }
+    else [granary5, silos5][k](b, m, team);
+  });
+}
