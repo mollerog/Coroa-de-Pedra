@@ -271,7 +271,12 @@ function vault(x0, x1, y0, y1, h, rise, m, era, team) {
   const back = Array.from({ length: n + 1 }, (_, i) => Q(X(i), y0, Z(i))), front = Array.from({ length: n + 1 }, (_, i) => Q(X(i), y1, Z(i)));
   for (let i = 0; i < n; i++) { const c = tone(m.wall, 1.14 - 0.3 * i / n); trace([front[i], front[i + 1], back[i + 1], back[i]]); dr.ctx.fillStyle = c; dr.ctx.fill(); dr.ctx.strokeStyle = c; dr.ctx.lineWidth = 0.6; dr.ctx.stroke(); }
   for (const i of [3, 7]) pen([front[i], back[i]], 'rgba(90,60,30,.35)', 1);
-  pen(back.concat([front[n]]), K.OUT, 3.6); pen(back, era === 5 ? GOLD : m.trim, 2);   // o arco do fundo tem o mesmo aro do da frente
+  // Perspectiva: a câmera só vê o arco do fundo a partir do ponto em que a curva "vira" (inclinação = 32 px por casa);
+  // antes dele, o que aparece é a aresta da própria abóbada, que corre até a fachada. Sem isso o aro passa por cima do telhado vizinho.
+  const u = Math.acos(Math.min(1, 32 * (x1 - x0) / (rise * Math.PI))) / Math.PI, xs = lerp(x0, x1, u), zs = h + rise * Math.sin(Math.PI * u);
+  const seen = [Q(xs, y0, zs), ...back.filter((_, i) => i / n > u + 0.02)];
+  const rim = [Q(xs, y1, zs), ...seen];   // a moldura dá a volta: a aresta à esquerda e o arco do fundo
+  pen([...rim, front[n]], K.OUT, 3.6); pen(rim, era === 5 ? GOLD : m.trim, 2);
   shape(Array.from({ length: n + 1 }, (_, i) => Q(X(i), y1, Z(i))).concat([Q(x1, y1, h - 0.6), Q(x0, y1, h - 0.6)]), tone(m.wall, lit('L') * 1.02), null, 0.6);
   pen(Array.from({ length: n + 1 }, (_, i) => Q(X(i), y1, Z(i))), K.OUT, 3.6);
   pen(Array.from({ length: n + 1 }, (_, i) => Q(X(i), y1, Z(i))), era === 5 ? GOLD : m.trim, 2);
@@ -283,7 +288,8 @@ function store0(b, m, era, team) {
   const y0 = -0.8, y1 = 0.36;
   if (era === 1) {
     const x0 = -0.8, x1 = 0.72;
-    shape([Q(x0, y0, 0), Q(x1, y0, 0), Q(x1, y0, 18), Q(x0, y0, 18)], '#c6a05e', () => { for (let u = 0.04; u < 1; u += 0.06) pen([Q(lerp(x0, x1, u), y0, 0), Q(lerp(x0, x1, u), y0, 18)], 'rgba(90,60,25,.5)', 1); }, 1.6);
+    const wa = x0 + 0.046, wb = x1 - 0.046, wy = y0 + 0.024;   // o painel vai de poste a poste, sem sobrar
+    shape([Q(wa, wy, 0), Q(wb, wy, 0), Q(wb, wy, 18), Q(wa, wy, 18)], '#c6a05e', () => { for (let u = 0.04; u < 1; u += 0.06) pen([Q(lerp(wa, wb, u), wy, 0), Q(lerp(wa, wb, u), wy, 18)], 'rgba(90,60,25,.5)', 1); }, 1.6);
     logs(-0.66, -0.56); jar(0.16, -0.46); jar(0.38, -0.46, 0.85, '#8f5433'); jar(0.56, -0.4);
     awning(x0, x1, y0, 0, 22);
     flagOn(b, -0.5, -0.5, 22, team);
