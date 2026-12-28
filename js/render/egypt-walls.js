@@ -14,10 +14,12 @@ const W = {
   x: (a, d) => [a, d], y: (a, d) => [d, a],
   e: (a, d) => [a + d * D2, -a + d * D2], v: (a, d) => [a - d * D2, a + d * D2],
 };
+// 'E' = a deitada espelhada: o braço que sai do nó para o outro lado, com a mesma curva do começo
+W.E = (a, d) => W.e(-a, d);
 const line = ax => { const f = W[ax], Q = (a, d, h = 0) => P(...f(a, d), h); Q.ax = ax; return Q; };
-const LEN = { x: 36, y: 36, e: 64, v: 32 };                     // px de uma casa ao longo da linha
-const SC = ax => ax === 'e' || ax === 'v' ? D2 : 1;
-const TEETH = { x: [-0.25, 0.25], e: [-1 / 3, 0, 1 / 3] }; TEETH.y = TEETH.x; TEETH.v = [-0.3, 0.02, 0.34];
+const LEN = { x: 36, y: 36, e: 64, E: 64, v: 32 };                     // px de uma casa ao longo da linha
+const SC = ax => ax === 'e' || ax === 'E' || ax === 'v' ? D2 : 1;
+const TEETH = { x: [-0.25, 0.25], e: [-1 / 3, 0, 1 / 3] }; TEETH.y = TEETH.x; TEETH.E = TEETH.e; TEETH.v = [-0.3, 0.02, 0.34];
 const spot = (ax, a) => W[ax](a, 0);
 // Luz pela direção da face no chão: de frente-esquerda 1, frente-direita 0,72
 const light = (nx, ny) => Math.min(1.05, 0.86 + 0.14 * (ny - nx));
@@ -25,11 +27,12 @@ const light = (nx, ny) => Math.min(1.05, 0.86 + 0.14 * (ny - nx));
 // ---------- o volume básico: prisma sobre um polígono do chão, com talude ----------
 // base e top = [[wx, wy]...] na mesma ordem. Só as faces viradas para quem olha são desenhadas.
 // line(i) = a aresta i ganha contorno nas quinas (falso na emenda entre duas casas)
-function prism(base, top, h0, h1, c, { paint, edge = () => true, cap = 1.12, lw = 1.5 } = {}) {
+function prism(base, top, h0, h1, c, { paint, edge = () => true, hide = () => false, cap = 1.12, lw = 1.5 } = {}) {
   const n = base.length, area = pts => pts.reduce((s, p, i) => { const q = pts[(i + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
-  if (area(base) > 0) { base = [...base].reverse(); top = [...top].reverse(); const e = edge; edge = i => e((2 * n - 2 - i) % n); }
+  if (area(base) > 0) { base = [...base].reverse(); top = [...top].reverse(); const e = edge, h = hide; edge = i => e((2 * n - 2 - i) % n); hide = i => h((2 * n - 2 - i) % n); }
   const B = base.map(p => P(p[0], p[1], h0)), T = top.map(p => P(p[0], p[1], h1));
   for (let i = 0; i < n; i++) {
+    if (hide(i)) continue;
     const j = (i + 1) % n, face = [B[i], B[j], T[j], T[i]];
     if (face.reduce((s, p, k) => { const q = face[(k + 1) % 4]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) >= -1) continue;
     const dx = base[j][0] - base[i][0], dy = base[j][1] - base[i][1], l = Math.hypot(dx, dy) || 1;
@@ -49,7 +52,7 @@ const sum = (pts, k) => pts.reduce((s, p) => s + p[k], 0);
 // Trecho ao longo da linha: meia espessura t0 no pé e t1 no alto. end0/end1 = a ponta fica à vista
 function slab(ax, a0, a1, t0, t1, h0, h1, c, { end0, end1, arc, ...o } = {}) {
   const f = W[ax], q = t => [f(a0, t), f(a1, t), f(a1, -t), f(a0, -t)];
-  if (arc) return prism(curved(ax, a1, t0, arc(h0)), curved(ax, a1, t1, arc(h1)), h0, h1, c, { edge: i => i === 1 ? !!end1 : i < 3, ...o });
+  if (arc) return prism(curved(ax, a1, t0, arc(h0)), curved(ax, a1, t1, arc(h1)), h0, h1, c, { edge: i => i === 1 ? !!end1 : i < 3, hide: i => i >= 3, ...o });
   // arestas: 0 = lado da frente, 1 = ponta a1, 2 = lado de trás, 3 = ponta a0
   prism(q(t0), q(t1), h0, h1, c, { edge: i => i === 1 ? !!end1 : i === 3 ? !!end0 : true, ...o });
 }
@@ -58,12 +61,10 @@ const sq = (x, y, w) => [[x - w, y + w], [x + w, y + w], [x + w, y - w], [x - w,
 const block = (x, y, w0, w1, h0, h1, c, o) => prism(sq(x, y, w0), sq(x, y, w1), h0, h1, c, o);
 
 // ---------- o nó (torrinha ou mourão) ----------
-// Só lances retos: quadrado alinhado ao lote. Com lance na diagonal: redondo, que recebe a muralha
+// Um padrão só (decisão do Gabriel): toda torrinha e todo mourão são redondos e recebem a muralha
 // em qualquer ângulo sem quina sobrando.
-const nodeKind = L => L.slice(4).some(Boolean) ? 'round' : 'sq';
-const axisKind = ax => ax === 'e' || ax === 'v' ? 'round' : 'sq';
 // Planta de um lance que sai de um nó redondo de raio r: o começo acompanha a curva
-const ring = (ax, d, r) => Math.sqrt(Math.max(0, r * r - d * d)) / (ax === 'e' || ax === 'v' ? Math.SQRT2 : 1);
+const ring = (ax, d, r) => Math.sqrt(Math.max(0, r * r - d * d)) / (ax === 'e' || ax === 'E' || ax === 'v' ? Math.SQRT2 : 1);
 const curved = (ax, a1, t, r) => [W[ax](ring(ax, t, r), t), W[ax](a1, t), W[ax](a1, -t), W[ax](ring(ax, -t, r), -t),
   ...[-0.66, -0.33, 0, 0.33, 0.66].map(k => W[ax](ring(ax, k * t, r), k * t))];
 
@@ -124,32 +125,7 @@ function lance(ax, a0, a1, o, { open0, open1 }) {
   }
   merlons(TT);
 }
-// Torrinha quadrada dos nós (quinas, cruzamentos e pontas). `small` = quina de escadinha, na altura da muralha
-function tower(o, small) {
-  const { h, era, m, slope, rising } = o, c = m.wall, w0 = small ? 0.27 : 0.33, w1 = small ? 0.23 : 0.28, H = rising ? h + 1 : small ? h : h + 9;
-  block(0, 0, w0, w1, 0, H, c, { cap: 1.05, paint: (M, len) => {
-    stones(M, 0, len, 0, H, stoneRows(era)); if (!rising) bands(era, M, len, H); under(M, 0, len, H, 3, 0.2);
-    if (!small && !rising && era < 5) { beam([M(len * 0.5, H - 17), M(len * 0.5, H - 10)], 1.3, DARK); if (era === 3) pen([M(len * 0.5 - 1.6, H - 13.5), M(len * 0.5 + 1.6, H - 13.5)], DARK, 1.1); }
-    if (!small && !rising && era >= 5) sunDisc(M, len / 2, H - 16, 0.28);
-  } });
-  if (slope || era >= 4) {
-    const g = slope ? footH(slope) : 4, e = slope ? 0.04 + slope * 0.008 : 0.025;
-    block(0, 0, w0 + e, w0 - (w0 - w1) * g / H + 0.004, 0, g, m.granite, { cap: 0, lw: 1.3, paint: slope ? (M, len) => {
-      pen([M(0, g / 2), M(len, g / 2)], 'rgba(60,25,15,.5)', 1);
-      for (const k of [1 / 3, 2 / 3]) pen([M(len * k, 0), M(len * k, g / 2)], 'rgba(60,25,15,.5)', 1);
-      for (const k of [1 / 6, 1 / 2, 5 / 6]) pen([M(len * k, g / 2), M(len * k, g)], 'rgba(60,25,15,.5)', 1);
-      pen([M(0, g - 1), M(len, g - 1)], 'rgba(255,220,190,.55)', 1.1);
-    } : null });
-  }
-  if (rising) return;
-  let top = H;
-  if (era >= 4 && !small) { cornice(-w1, w1, -w1, w1, H, m, { d: 5, o: 0.06, gold: era >= 5, ring: true }); top = H + 5; }
-  const w = era >= 4 && !small ? w1 + 0.02 : w1;
-  // ameias: trás primeiro, frente depois
-  for (const [ax, d] of [['x', -w + 0.065], ['y', -w + 0.065]]) for (const k of [-w * 0.55, w * 0.55]) merlon(ax, k, d, top, c, 6, 0.08);
-  for (const [ax, d] of [['x', w], ['y', w]]) for (const k of [-w * 0.55, w * 0.55]) merlon(ax, k, d, top, c, 6, 0.08);
-}
-// Torrinha redonda (nós com lance na diagonal): o mesmo talude, as mesmas faixas, gola e ameias
+// Torrinha dos nós (quinas, cruzamentos e pontas). `small` = quina de escadinha, na altura da muralha
 const RB = 0.36, RT = 0.31;
 function roundTower(o, small) {
   const { h, era, m, slope, rising } = o, c = m.wall, r0 = small ? 0.3 : RB, r1 = small ? 0.25 : RT, H = rising ? h + 1 : small ? h : h + 9;
@@ -210,13 +186,14 @@ export function drawEgyptWallArt(b, era, L, real, { stone, slope = 0, lvl = 0, v
       if (lvl) crack(ax, [0.3, -0.24, 0.2, -0.32][variant], h, lvl);
       return;
     }
-    const kind = nodeKind(L), arc = kind === 'round' && !stair ? z => RB - (RB - RT) * z / (h + 9) : null;
+    const arc = stair ? z => 0.3 - 0.05 * z / h : z => RB - (RB - RT) * z / (h + 9);
     const arm = (ax, a0, a1, open0, open1, round) => lance(ax, a0, a1, round ? { ...o, arc: round } : o, { open0, open1 });
     // de trás para a frente: braços que vão para longe, a torrinha, braços que vêm para perto
     if (vm) arm('v', -0.5, 0, true, true);
     if (xm) arm('x', -0.5, 0, true, true); if (ym) arm('y', -0.5, 0, true, true);
-    if (em) arm('e', -0.5, 0, true, true); if (ep) arm('e', 0, 0.5, true, true);
-    if (kind === 'round') roundTower(o, stair); else tower(o, stair);
+    roundTower(o, stair);
+    // a deitada sai dos lados da torre: vem depois dela e começa na curva, para a parede entrar no corpo
+    if (em) arm('E', 0, 0.5, true, true, arc); if (ep) arm('e', 0, 0.5, true, true, arc);
     const from = 0.27;
     if (xp) arm('x', from, 0.5, true, true, arc); if (yp) arm('y', from, 0.5, true, true, arc); if (vp) arm('v', stair ? 0.19 : 0.23, 0.5, true, true, arc);
     if (lvl) { if (xp) crack('x', 0.4, h, lvl); if (yp) crack('y', 0.4, h, lvl); if (!xp && !yp) { const q = [P(0.12, 0.31, h), P(0.18, 0.31, h - 8), P(0.11, 0.32, h - 14), P(0.17, 0.33, h - 20)]; pen(q, DARK, lvl > 1 ? 1.8 : 1.2); } }
@@ -274,7 +251,7 @@ function panel(ax, a0, a1, o, lone) {
   else { rope(Q, A, B, D, z1, era >= 5 ? GOLD : RED, 2); rope(Q, A, B, D, z0, era >= 5 ? '#2b6f8c' : TEAL, 2); }
 }
 // Mourão: feixe amarrado (I–II), pilar de tijolo (III), coluna de papiro (IV–V)
-function post(o, x, y, h, kind = 'sq') {
+function post(o, x, y, h) {
   const { era, m } = o, [sx, sy] = P(x, y);
   oval(sx, sy + 0.6, 7, 3.4, 'rgba(34,26,14,.28)');
   if (era <= 2) {
@@ -284,19 +261,12 @@ function post(o, x, y, h, kind = 'sq') {
     return;
   }
   if (era === 3) {
-    const paint = (M, a0, a1) => stones(M, a0, a1, 0, h, { row: 3.4, block: 7, ink: 0.3, all: 0.75 });
-    if (kind === 'round') {
-      K.lathe(x, y, [[0, 0.17], [h, 0.135]], m.wall, M => paint(M, -M.a, M.a), 1.5);
-      K.lathe(x, y, [[h, 0.155], [h + 2.6, 0.155]], m.trim, null, 1.2); K.lid(x, y, 0.155, h + 2.6, tone(m.trim, 1.1), 1.2);
-    } else {
-      block(x, y, 0.16, 0.125, 0, h, m.wall, { cap: 1.14, paint: (M, len) => paint(M, 0, len) });
-      block(x, y, 0.145, 0.145, h, h + 2.6, m.trim, { lw: 1.2 });
-    }
+    K.lathe(x, y, [[0, 0.17], [h, 0.135]], m.wall, M => stones(M, -M.a, M.a, 0, h, { row: 3.4, block: 7, ink: 0.3, all: 0.75 }), 1.5);
+    K.lathe(x, y, [[h, 0.155], [h + 2.6, 0.155]], m.trim, null, 1.2); K.lid(x, y, 0.155, h + 2.6, tone(m.trim, 1.1), 1.2);
     return;
   }
   const c = baseMat(era, m), r = 0.1;
-  if (kind === 'round') { K.lathe(x, y, [[0, 0.175], [BASE_H[era], 0.155]], c, null, 1.3); K.lid(x, y, 0.155, BASE_H[era], tone(c, 1.12), 1.1); }
-  else block(x, y, 0.165, 0.145, 0, BASE_H[era], c, { lw: 1.3 });
+  K.lathe(x, y, [[0, 0.175], [BASE_H[era], 0.155]], c, null, 1.3); K.lid(x, y, 0.155, BASE_H[era], tone(c, 1.12), 1.1);
   K.lathe(x, y, [[BASE_H[era], r * 0.95], [h * 0.45, r], [h - 3, r * 0.75], [h + 2, r * 1.45], [h + 3.5, r * 1.5]], m.trim, M => {
     for (const [z, col] of [[h - 3.6, TEAL], [h - 6, era >= 5 ? GOLD : '#e8d9a8'], [h - 8.4, RED]]) pen([-4, -2, 0, 2, 4].map(t => M(t, z)), col, 1.7);
   }, 1.4);
@@ -307,11 +277,11 @@ function fence(b, era, L, real, straight, variant, lvl, stair, grow) {
   const H = (stair ? 18 : 21) + BASE_H[era] * 0.6 + (era >= 3 ? 1 : 0);
   if (straight) {
     panel(straight, -0.5, 0.5, o, !real.some(Boolean));
-    if (variant === 0 && grow >= 1 && !(lvl > 1)) post(o, ...spot(straight, 0.0), H - 2, axisKind(straight));
+    if (variant === 0 && grow >= 1 && !(lvl > 1)) post(o, ...spot(straight, 0.0), H - 2);
     return;
   }
   if (vm) panel('v', -0.5, 0, o); if (xm) panel('x', -0.5, 0, o); if (ym) panel('y', -0.5, 0, o); if (em) panel('e', -0.5, 0, o); if (ep) panel('e', 0, 0.5, o);
-  post(o, 0, 0, H * Math.min(1, 0.4 + grow), nodeKind(L));
+  post(o, 0, 0, H * Math.min(1, 0.4 + grow));
   const s = era <= 2 ? 0.1 : 0.155;
   if (xp) panel('x', s, 0.5, o); if (yp) panel('y', s, 0.5, o); if (vp) panel('v', era <= 2 ? s : 0.11, 0.5, o);
 }
@@ -407,7 +377,7 @@ function reedGate({ b, era, ax, open, lo, hi, wide, mid, lvl, team, Q }) {
       shape([[sx - 2.6, sy - H - 2], [sx - 8, sy - H - 5], [sx - 3, sy - H - 6], [sx, sy - H - 10], [sx + 3, sy - H - 6], [sx + 8, sy - H - 5], [sx + 2.6, sy - H - 2]], '#5f8f3a', null, 1.3);
       return;
     }
-    post(o, x, y, H + (era >= 4 ? 5 : 1), axisKind(ax));
+    post(o, x, y, H + (era >= 4 ? 5 : 1));
   };
   shape([Q(A, 0.13), Q(B, 0.13), Q(B, -0.08), Q(A, -0.08)], 'rgba(34,26,14,.24)', null, 0);
   const C = A + (lo ? 0.04 : 0), D = B - (hi ? 0.04 : 0);
