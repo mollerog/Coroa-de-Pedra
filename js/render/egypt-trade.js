@@ -163,18 +163,26 @@ function hall(b, era, m, team) {
   win(R.L, (1.1 - z) * EDGE_PX / 2, wing - 15, m, 6, 8);
   side(R, wing);
 }
+// Canteiro redondo de grama no piso, para a palmeira não nascer da pedra
+function grass(x, y, r) {
+  const ring = k => Array.from({ length: 16 }, (_, i) => Q(x + Math.cos(i / 16 * Math.PI * 2) * r * k, y + Math.sin(i / 16 * Math.PI * 2) * r * k, 0.4));
+  shape(ring(1.18), '#b98a5a', null, 1.4); shape(ring(1), '#77933f', null, 1.2);
+  for (const [dx, dy] of [[-0.11, 0.02], [0.03, 0.12], [0.12, -0.03], [-0.04, -0.11], [0.09, 0.08]]) { const [a, c] = Q(x + dx, y + dy, 0.5); for (const d of [-2, 0, 2]) pen([[a, c], [a + d, c - 3.6 + Math.abs(d) * 0.6]], '#4f6b2a', 1); }
+}
 function market(b, era, team) {
   const m = mats(era);
   soil(1.5, { c: '#9c7747', k: 0.66 });
   if (era >= 3) pad(1.4, m.floor, 0.12, 1.4); else pad(1.34, '#b58c58', 0.45);
   if (era >= 4) for (let i = -4; i <= 4; i++) { pen([Q(i * 0.3, -0.4, 0.3), Q(i * 0.3, 1.36, 0.3)], 'rgba(110,80,40,.18)', 0.9); pen([Q(-1.36, 0.45 + i * 0.22, 0.3), Q(1.36, 0.45 + i * 0.22, 0.3)], 'rgba(110,80,40,.18)', 0.9); }
-  palm(1.3, -1.38, era === 2 ? 46 : 56, 5);
+  grass(1.26, -1.26, 0.2);
+  palm(1.26, -1.26, era === 2 ? 46 : 56, 5);
   hall(b, era, m, team);
   const h = era === 2 ? 20 : 22;
   awning(-1.18, -0.46, 0.08, 0.6, h, era === 2 ? REED : LINEN, era === 2 ? REED : team.c, era, () => table(-1.1, -0.54, 0.2, 0.48, m, ['#c8402f', '#e8b02c', '#6d9a3a']));
   scales(1.24, 0.36, era);
-  awning(0.3, 1.02, 0.74, 1.26, h, era === 2 ? REED : LINEN, era === 2 ? REED : TEAL, era, () => table(0.38, 0.94, 0.86, 1.14, m, ['#b7793f', '#e3c9a0', '#8d4a6a']));
-  basket(-0.3, 0.86, 1.15, '#e3b54a'); basket(-0.14, 1.06, 1, '#8d4a6a'); basket(-0.42, 1.1, 0.9, '#c8402f');
+  // cestos fora da silhueta da barraca da frente, que é desenhada por último
+  basket(-0.46, 0.84, 1.15, '#e3b54a'); basket(-0.32, 1.04, 1, '#8d4a6a'); basket(-0.58, 1.08, 0.9, '#c8402f');
+  awning(0.34, 1.06, 0.84, 1.34, h, era === 2 ? REED : LINEN, era === 2 ? REED : TEAL, era, () => table(0.42, 0.98, 0.95, 1.22, m, ['#b7793f', '#e3c9a0', '#8d4a6a']));
   jar(-0.86, 1.14); jar(-0.68, 1.24, 0.75, '#8f5433');
   if (era <= 2) K.pennant(Q(-1.08, -0.62, 32), 22, 15, team.c, team.d, false, (b.id || 0) * 1.7);
   else mark(b, -1.14, 1.14, era, team, 40);
