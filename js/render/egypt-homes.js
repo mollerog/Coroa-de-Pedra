@@ -37,7 +37,7 @@ export function frustum(x0, x1, y0, y1, h0, h1, b, c, { courses, brick, paint, t
   return { L, R };
 }
 // Coroamento egípcio: toro (moldura roliça) e a gola que abre para fora, com riscos pintados
-export function cornice(x0, x1, y0, y1, h, m, { d = 6, o = 0.07, paint = true, gold } = {}) {
+export function cornice(x0, x1, y0, y1, h, m, { d = 6, o = 0.07, paint = true, gold, ring } = {}) {
   const top = h + d;
   const faces = [
     [[Q(x0, y1, h), Q(x1, y1, h), Q(x1 + o, y1 + o, top), Q(x0 - o, y1 + o, top)], 'L', u => [Q(lerp(x0, x1, u), y1, h + 1), Q(lerp(x0 - o, x1 + o, u), y1 + o, top - 1)], (x1 - x0)],
@@ -49,7 +49,7 @@ export function cornice(x0, x1, y0, y1, h, m, { d = 6, o = 0.07, paint = true, g
     for (let i = 1; i < n; i++) pen(rib(i / n), [TEAL, m.trim, RED, m.trim][i % 4], 2.3);
   }, 1.5);
   shape([Q(x0 - o, y1 + o, top), Q(x1 + o, y1 + o, top), Q(x1 + o, y0 - o, top), Q(x0 - o, y0 - o, top)], tone(m.trim, 1.12), null, 1.5);
-  if (gold) pen([Q(x0 - o, y1 + o, top - 0.6), Q(x1 + o, y1 + o, top - 0.6), Q(x1 + o, y0 - o, top - 0.6)], GOLD, 1.8);
+  if (gold) pen([Q(x0 - o, y1 + o, top - 0.6), Q(x1 + o, y1 + o, top - 0.6), Q(x1 + o, y0 - o, top - 0.6), ...(ring ? [Q(x0 - o, y0 - o, top - 0.6), Q(x0 - o, y1 + o, top - 0.6)] : [])], GOLD, 1.8);
   // piso do terraço, rebaixado dentro da mureta
   shape([Q(x0 + 0.07, y1 - 0.07, top), Q(x1 - 0.07, y1 - 0.07, top), Q(x1 - 0.07, y0 + 0.07, top), Q(x0 + 0.07, y0 + 0.07, top)], tone(m.floor, 1.02), null, 1);
   beam([Q(x0, y1, h), Q(x1, y1, h), Q(x1, y0, h)], 2.3, gold ? GOLD : m.trim);
