@@ -99,6 +99,17 @@ const EG_PLAN = {
     const IV = { ...andar, towers: [[-0.86, 0.86, -1.17, -0.16, 56]] };
     return [IV, IV, IV, IV, { ...andar, towers: [[-1.08, 1.08, -1.21, 0.12, 51], [-0.74, 0.74, -0.98, -0.43, 82]] }];
   })()],
+  // Fortaleza de fronteira (egypt-fortress.js), Eras IV e V: recinto com o prédio no meio ('a') e as torres.
+  // IV ocupa o miolo; V o lote inteiro. Torres: a de trás, as dos lados, as duas do portão e a da frente
+  citadel: [(() => {
+    const forte = (E, w, h, back, TH, G) => ({
+      box: [-E, E, -E, E, h], form: 'a',
+      towers: [[-E - w, -E + w, -E - w, -E + w, back], [-E - w, -E + w, E - w, E + w, TH], [E - w, E + w, -E - w, -E + w, TH],
+        [-0.96, -0.42, E - 0.12, E + 0.42, G], [0.42, 0.96, E - 0.12, E + 0.42, G], [E - w, E + w, E - w, E + w, TH]],
+    });
+    const IV = forte(2.0, 0.42, 30, 30, 48, 56);
+    return [IV, IV, IV, IV, forte(2.45, 0.46, 36, 24, 62, 68)];
+  })()],
   chapel: [[
     ...[34, 34, 34].map(h => ({ box: [-0.5, 0.46, -0.82, -0.02, h + 4], form: 'n' })),
     ...[[33, 48], [40, 58]].map(([h, t]) => ({ box: [-0.42, 0.42, -0.86, -0.04, h], towers: [[-0.88, -0.42, -0.34, 0.04, t], [0.42, 0.88, -0.34, 0.04, t]], form: 'n' })),

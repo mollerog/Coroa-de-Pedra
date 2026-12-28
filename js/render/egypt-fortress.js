@@ -4,7 +4,7 @@
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, cornice, door, win, hang, sunDisc, royalTiles, roofSlab, column } from './egypt-homes.js';
-import { front, slits, bands, body, merlon, parapet } from './egypt-towers.js';
+import { slits, bands, body, merlon, parapet } from './egypt-towers.js';
 
 const { EDGE_PX, scene, P: Q, shape, pen, beam, tone, lit, lerp, soil, pad, pennant, stones, under } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', PALM = '#8a6236', DARK = '#2a1a10';
@@ -34,6 +34,9 @@ function wall(axis, p, a0, a1, h, m, era, { t = 0.2, s = 0.02, near, paint } = {
   const edge = near ? o : i + 0.06, L = (B - A) * EDGE_PX, n = Math.max(1, Math.floor(L / 14)), F = y => (u, z) => T(axis === 'x' ? A + u / EDGE_PX : B - u / EDGE_PX, y, z);
   for (let k = 0; k < n; k++) merlon(F(edge), F(edge - 0.06), L * (k + 0.5) / n, h, 8, 7, m.wall, side);
 }
+
+// Onde o dano aparece (rachaduras e fumaça): a torre da frente
+const hurt = (b, E, w, h) => { if (dr.track.boxes) dr.track.boxes.push([b.x + 3 + E + w - 1.3, b.y + 3 + E + w - 1.3, 1.3, 1.3, h, 0]); };   // mainWall ignora caixa menor que 1,2 casa
 
 // Torre quadrada em talude com parapeito. `extra(F, len)` decora as faces.
 function tower(x, y, w, h, m, era, { flag, o, slit = true, hangs, n = 2, face = 'R' } = {}) {
@@ -158,7 +161,7 @@ function bricks(x, y, m) {
 function fortress4(o) {
   const { m, b } = o, E = 2.0, w = 0.42, H = 30, TH = 48;
   soil(2.95, { c: '#9c7747', k: 0.66, bits: 30, sq: 0.3, wob: 0.01 }); pad(E + 0.5, m.floor, 0.2, 1.4);
-  front(b, E + w, H);
+  hurt(b, E, w, TH);
   const s = 0.09 * H / TH, a = E - w;
   tower(-E, -E, w, H, m, 4, { o, slit: false });   // baixa: senão as ameias dela se confundem com o torreão
   wall('x', -E, -a, a, H, m, 4, { s }); wall('y', -E, -a, a, H, m, 4, { s });
@@ -175,7 +178,7 @@ function fortress5(o) {
   const { m, b } = o, E = 2.45, w = 0.46, H = 36, TH = 62;
   soil(3.02, { c: '#9c7747', k: 0.7, bits: 30, sq: 0.2, wob: 0.01, fade: 0.94 });
   pad(2.9, m.floor, 0.22, 1.5); royalTiles(2.9, 0.22, m.floor);
-  front(b, E + w, H);
+  hurt(b, E, w, TH);
   const s = 0.09 * H / TH, a = E - w;
   tower(-E, -E, w, H - 12, m, 5, { o, slit: false });   // baixa: o palácio a esconde inteira
   wall('x', -E, -a, a, H, m, 5, { s }); wall('y', -E, -a, a, H, m, 5, { s });
