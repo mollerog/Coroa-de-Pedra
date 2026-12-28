@@ -3,7 +3,7 @@
 // Ainda NÃO ligado ao jogo: só entra depois de o Gabriel aprovar as imagens.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, jar, hang, column, roofSlab } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, jar, hang, palm } from './egypt-homes.js';
 
 const { EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, stones, lit, soil, pad, pennant, standard, lerp, trace } = K;
 
@@ -172,89 +172,86 @@ function house2(b, m, era, team) {
   if (era === 3) stand(-0.76, 0.66, team);
 }
 
-// ================================================================ CASA, Era V: casarão com galeria de colunas
-// Disco alado pequeno, no plano da parede (cabe entre os dois panos do time)
-function wings(M, s, h, k = 1) {
-  for (const g of [-1, 1]) {
-    shape([M(s, h + 1.2), M(s + g * 4.5 * k, h + 3), M(s + g * 10 * k, h + 3.4), M(s + g * 8 * k, h + 0.8), M(s + g * 5.5 * k, h - 1.2), M(s + g * 2 * k, h - 1.6)], TEAL, null, 1);
-    pen([M(s + g * 2.4 * k, h + 0.6), M(s + g * 8.5 * k, h + 2.2)], GOLD, 0.9);
-  }
-  const ring = q => Array.from({ length: 12 }, (_, i) => M(s + Math.cos(i / 12 * Math.PI * 2) * q, h + Math.sin(i / 12 * Math.PI * 2) * q));
-  shape(ring(3), GOLD, null, 1.2); shape(ring(1.3), RED, null, 0.6);
+// ================================================================ CASA, Era V: vila de nobre com jardim murado
+// Muda a forma, não o enfeite: dois pisos recuados, captador de vento (malqaf), muro, palmeira e tanque.
+// As molduras são as lisas da Era IV; o ouro fica só nos panos do time.
+const storey = (x0, x1, y0, y1, h0, h, m) => block(x0, x1, y0, y1, h0, h, m, 4, { band: h0 === 0 });
+// Malqaf: cunha no telhado com a boca virada para a frente
+function malqaf(x0, x1, y0, y1, z, hh, m) {
+  shape([Q(x0, y1, z + hh), Q(x1, y1, z + hh), Q(x1, y0, z + 1), Q(x0, y0, z + 1)], tone(m.wall, 1.12), null, 1.6);
+  shape([Q(x1, y1, z), Q(x1, y0, z), Q(x1, y0, z + 1), Q(x1, y1, z + hh)], tone(m.wall, lit('R')), null, 1.6);
+  shape([Q(x0, y1, z), Q(x1, y1, z), Q(x1, y1, z + hh), Q(x0, y1, z + hh)], tone(m.wall, lit('L') * 1.03), null, 1.6);
+  shape([Q(x0 + 0.05, y1, z + 2.5), Q(x1 - 0.05, y1, z + 2.5), Q(x1 - 0.05, y1, z + hh - 2.5), Q(x0 + 0.05, y1, z + hh - 2.5)], DARK, null, 1);
+  for (const u of [0.35, 0.65]) pen([Q(lerp(x0, x1, u), y1, z + 2.5), Q(lerp(x0, x1, u), y1, z + hh - 2.5)], m.trim, 1.4);
+  beam([Q(x0, y1, z + hh), Q(x1, y1, z + hh)], 2.4, m.trim);
 }
-// Friso pintado logo abaixo da cornija, na frente e do lado
-function frieze(F, lenL, lenR, h) {
-  for (const [M, len] of [[F.L, lenL], [F.R, lenR]]) for (let s = 3, i = 0; s < len - 4; s += 4.4, i++) shape([M(s, h - 4.4), M(s + 2.6, h - 4.4), M(s + 2.6, h - 1.4), M(s, h - 1.4)], [TEAL, GOLD, RED][i % 3], null, 0.6);
-}
-// Galeria aberta no alto: parede do fundo e do lado esquerdo, colunas na frente e do lado, laje com cornija dourada
-function loggia(x0, x1, y0, y1, z, m, n, hh = 16) {
-  frustum(x0, x1, y0, y0 + 0.14, z, z + hh, 0.005, m.wall, { courses: true, paint: (M, len, side) => { if (side === 'L') for (const u of [0.33, 0.66]) win(M, len * u, z + 4, m, 4.5, 7); } });
-  frustum(x0, x0 + 0.14, y0 + 0.14, y1, z, z + hh, 0.005, m.wall, { courses: true });
-  const i = 0.09, a = x0 + i, c = x1 - i, f = y1 - i;
-  column(c, y0 + 0.2, z, z + hh, m, 0.058);
-  for (let k = 0; k < n; k++) column(lerp(a, c, k / (n - 1)), f, z, z + hh, m, 0.058);
-  roofSlab(x0, x1, y0, y1, z + hh, z + hh + 3.5, m, [TEAL, GOLD, RED], true);
-  cornice(x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02, z + hh + 3.5, m, { d: 3.5, o: 0.045, paint: false, gold: true, ring: true });
-}
-// Degraus da entrada
-function steps(x, y, w) {
-  for (const [d, z] of [[0.16, 2], [0.08, 4]]) frustum(x - w / 2 - d / 2, x + w / 2 + d / 2, y, y + d, z - 2, z, 0, '#f4e6c2', { w: 1.1 });
-}
-// Vaso com planta
-function plant(x, y, z) {
-  K.lathe(x, y, [[z, 0.055], [z + 6, 0.085], [z + 7, 0.075]], '#b06a3e', null, 1.2);
-  const [cx, cy] = Q(x, y, z + 9);
-  for (const [dx, dy, c] of [[-3, 0, '#3f7330'], [3, -0.5, '#4f8a3c'], [0, -3, '#5d9a45']]) oval(cx + dx, cy + dy, 3.2, 2.8, c, 1);
-}
-function villaBody(x0, x1, y0, y1, h, m) {
-  const F = block(x0, x1, y0, y1, 0, h, m, 5);
-  return F;
+// Trecho reto de muro baixo do jardim, com o capeamento claro
+const wall = (x0, x1, y0, y1, m, h = 9) => frustum(x0, x1, y0, y1, 0, h, 0.012, m.wall, { courses: true, tc: m.trim, w: 1.4 });
+function tank(x0, x1, y0, y1, m) {
+  shape([Q(x0, y1, 1), Q(x1, y1, 1), Q(x1, y0, 1), Q(x0, y0, 1)], m.trim, null, 1.5);
+  shape([Q(x0 + 0.06, y1 - 0.06, 1), Q(x1 - 0.06, y1 - 0.06, 1), Q(x1 - 0.06, y0 + 0.06, 1), Q(x0 + 0.06, y0 + 0.06, 1)], '#3f93ad', () => pen([Q(x0 + 0.1, y0 + 0.14, 1), Q(x1 - 0.16, y0 + 0.14, 1)], 'rgba(220,245,250,.7)', 1.3), 1.1);
+  const [a, c] = Q(lerp(x0, x1, 0.4), lerp(y0, y1, 0.65), 1); oval(a, c, 3.4, 1.8, '#4f8a3c', 0.8); oval(a + 1, c - 1.4, 1.4, 1.2, '#f4dbe4', 0.7);
 }
 function villa0(b, m, team) {
-  const x0 = -0.74, x1 = 0.64, y0 = -0.78, y1 = 0.38, h = 30, len = (x1 - x0) * EDGE_PX, s = len / 2;
+  const x0 = -0.82, x1 = 0.7, y0 = -0.86, y1 = -0.16, h = 27, s = (x1 - x0) * EDGE_PX / 2;
   front(b, x0, y0, x1, y1, h);
-  const F = villaBody(x0, x1, y0, y1, h, m);
-  frieze(F, len, (y1 - y0) * EDGE_PX, h);
-  for (const q of [11, 31]) win(F.R, q, 10, m, 5, 8);
-  door(F.L, s, 11, 16, m, { frame: false });
-  wings(F.L, s, 20.6);
-  for (const d of [-17.4, 17.4]) hang(F.L, s + d, h - 6, 6.4, 16, team, true);
-  steps((x0 + x1) / 2, y1, 0.42);
-  loggia(x0 + 0.12, x1 - 0.14, y0 + 0.1, -0.1, F.top, m, 3);
-  plant(x0 + 0.18, y1 - 0.2, F.top);
-  jar(0.86, -0.3); jar(0.88, -0.06, 0.75, '#8f5433');
+  const F = storey(x0, x1, y0, y1, 0, h, m);
+  for (const q of [7, 19]) win(F.R, q, 9, m, 5, 8);
+  door(F.L, s, 11, 17, m);
+  for (const d of [-15, 15]) hang(F.L, s + d, h - 4, 6, 17, team, true);
+  const U = storey(x0 + 0.08, 0.02, y0 + 0.08, -0.38, F.top, F.top + 19, m);
+  for (const u of [0.3, 0.7]) win(U.L, (0.02 - x0 - 0.08) * EDGE_PX * u, F.top + 5, m, 4.5, 8);
+  malqaf(-0.56, -0.2, y0 + 0.16, y0 + 0.4, U.top, 13, m);
+  awning(0.16, 0.62, y0 + 0.14, y1 - 0.12, F.top + 13, F.top);
+  // jardim
+  wall(-0.9, -0.82, -0.2, 0.74, m);
+  palm(-0.58, 0.22, 36, -3);
+  tank(0.06, 0.56, 0.1, 0.52, m);
+  wall(0.78, 0.86, -0.3, 0.74, m);
+  wall(-0.9, -0.36, 0.74, 0.82, m); wall(0.18, 0.86, 0.74, 0.82, m);
+  for (const x of [-0.4, 0.14]) wall(x, x + 0.1, 0.73, 0.84, m, 15);
+  jar(0.66, 0.18, 0.8, '#8f5433');
 }
 function villa1(b, m, team) {
-  const x0 = -0.9, x1 = 0.18, xw = 0.8, y0 = -0.74, y1 = 0.4, yw = 0.16, h = 34, hw = 15, len = (x1 - x0) * EDGE_PX, s = len / 2;
+  const x0 = -0.88, x1 = -0.02, xw = 0.8, y0 = -0.8, y1 = 0.22, yw = 0.0, h = 44, hw = 22, s = (x1 - x0) * EDGE_PX / 2;
   front(b, x0, y0, x1, y1, h);
-  const F = villaBody(x0, x1, y0, y1, h, m);
-  frieze(F, len, (y1 - y0) * EDGE_PX, h);
-  door(F.L, s, 10, 17, m, { frame: false });
-  wings(F.L, s, 22, 0.8);
-  for (const d of [-13, 13]) hang(F.L, s + d, h - 6, 6, 19, team, true);
-  steps((x0 + x1) / 2, y1, 0.36);
+  palm(0.5, -0.66, 52, 3);
+  const F = storey(x0, x1, y0, y1, 0, h, m);
+  door(F.L, s, 11, 17, m);
+  for (const u of [0.3, 0.7]) win(F.L, (x1 - x0) * EDGE_PX * u, 29, m, 5, 9);
+  for (const d of [-12.5, 12.5]) hang(F.L, s + d, 24, 5.4, 16, team, true);
+  win(F.R, 8, 29, m, 5, 9);
+  malqaf(-0.66, -0.26, y0 + 0.14, y0 + 0.44, F.top, 15, m);
   let W;
-  against(x1, 0.05, h, yw, y0 + 0.09, hw + 5, hw, GOLD, () => { W = block(x1 - 0.12, xw, y0 + 0.1, yw, 0, hw, m, 5); win(W.L, 14, 3.4, m, 5, 6); win(W.R, 17, 3.4, m, 5, 6); });
-  plant(xw - 0.22, y0 + 0.32, W.top);
-  loggia(x0 + 0.12, x1 - 0.12, y0 + 0.1, -0.06, F.top, m, 3);
-  jar(0.25, 0.27, 0.95); jar(0.3, 0.52, 0.5, '#8f5433');
+  against(x1, 0.05, h, yw, y0 + 0.09, hw + 5, hw, m.trim, () => { W = storey(x1 - 0.12, xw, y0 + 0.1, yw, 0, hw, m); win(W.L, 15, 6, m, 5, 8); win(W.L, 27, 6, m, 5, 8); win(W.R, 13, 6, m, 5, 8); });
+  awning(x1 + 0.2, xw - 0.14, y0 + 0.24, yw - 0.16, W.top + 12, W.top);
+  wall(0.8, 0.88, 0.0, 0.74, m);
+  tank(0.18, 0.64, 0.22, 0.6, m);
+  wall(-0.06, 0.88, 0.74, 0.82, m);
+  jar(-0.72, 0.46, 0.9); jar(-0.54, 0.56, 0.7, '#8f5433');
 }
 function villa2(b, m, team) {
-  const x0 = -0.84, x1 = 0.78, y0 = -0.64, y1 = 0.14, yp = 0.52, h = 33, len = (x1 - x0) * EDGE_PX;
+  const x0 = -0.8, x1 = 0.76, y0 = -0.88, y1 = -0.3, h = 30, len = (x1 - x0) * EDGE_PX;
   front(b, x0, y0, x1, y1, h);
-  const F = villaBody(x0, x1, y0, y1, h, m);
-  frieze(F, len, (y1 - y0) * EDGE_PX, h);
-  win(F.R, (y1 - y0) * EDGE_PX / 2, 9, m, 6, 9);
-  door(F.L, (-0.29 - x0) * EDGE_PX, 12, 18, m, { frame: false });
-  loggia(x0 + 0.14, 0.16, y0 + 0.1, y1 - 0.12, F.top, m, 3, 15);
-  plant(0.55, -0.18, F.top);
-  // colunata na fachada toda; os panos do time ficam na parede do lado, sem brigar com as colunas
-  for (const x of [-0.74, -0.42, 0.36, 0.68]) column(x, yp - 0.1, 0, 22, m, 0.062);
-  roofSlab(x0, x1, y1, yp, 22, 26, m, [TEAL, GOLD, RED], true);
-  cornice(x0 + 0.02, x1 - 0.02, y1 + 0.02, yp - 0.02, 26, m, { d: 2.5, o: 0.035, paint: false, gold: true, ring: true });
-  const half = (y1 - y0) * EDGE_PX / 2;
-  for (const d of [-8.6, 8.6]) hang(F.R, half + d, h - 6, 6, 19, team, true);
-  jar(0.86, 0.36); jar(0.9, 0.14, 0.75, '#8f5433');
+  const F = storey(x0, x1, y0, y1, 0, h, m);
+  for (const u of [0.18, 0.39, 0.61, 0.82]) win(F.L, len * u, 14, m, 5, 9);
+  win(F.R, (y1 - y0) * EDGE_PX / 2, 14, m, 5, 9);
+  const U = storey(0.0, x1 - 0.08, y0 + 0.08, y1 - 0.14, F.top, F.top + 17, m);
+  for (const u of [0.3, 0.7]) win(U.L, (x1 - 0.08) * EDGE_PX * u, F.top + 4, m, 4.5, 8);
+  malqaf(-0.6, -0.24, y0 + 0.14, y0 + 0.38, F.top, 14, m);
+  // pátio com o portão de pilonos, cada torre com o pano do time
+  wall(-0.9, -0.82, -0.36, 0.6, m, 11);
+  palm(-0.76, 0.26, 38, -3);
+  tank(0.14, 0.56, -0.06, 0.32, m);
+  wall(0.78, 0.86, -0.36, 0.6, m, 11);
+  wall(-0.9, -0.56, 0.6, 0.7, m, 11);
+  const tower = (a, c) => { const T = frustum(a, c, 0.54, 0.76, 0, 29, 0.04, m.wall, { courses: true, paint: bands(5) }); frustum(a + 0.01, c - 0.01, 0.55, 0.75, 29, 32.5, -0.03, m.trim, { w: 1.5 }); hang(T.L, (c - a) * EDGE_PX / 2, 25, 6, 14, team, true); };
+  tower(-0.56, -0.24);
+  shape([Q(-0.24, 0.65, 0), Q(0.14, 0.65, 0), Q(0.14, 0.65, 19), Q(-0.24, 0.65, 19)], m.wall, null, 1.6);
+  door((q, z) => Q(-0.24 + q / EDGE_PX, 0.65, z), 0.19 * EDGE_PX, 9, 14, m, { frame: false });
+  beam([Q(-0.24, 0.65, 19), Q(0.14, 0.65, 19)], 2.6, m.trim);
+  tower(0.14, 0.46);
+  wall(0.46, 0.86, 0.6, 0.7, m, 11);
 }
 const VILLAS = [villa0, villa1, villa2];
 
