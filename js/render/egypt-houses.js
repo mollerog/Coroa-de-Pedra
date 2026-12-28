@@ -299,9 +299,9 @@ function store0(b, m, era, team) {
   front(b, xs[0][0], y0, xs[xs.length - 1][1], y1, h);
   xs.forEach(([a, c], i) => {
     const V = vault(a, c, y0, y1, h, rise, m, era, team), mid = i === (two ? 0 : 1);
-    const dt = two ? 14 : 15, wy = two ? 19 : 17.8, cs = V.s - OT;   // janela pequena, inteira abaixo da moldura do arco
+    const dt = two ? 14 : 15, wy = 19, cs = V.s - OT;   // janela pequena, inteira dentro do frontão
     door(V.L, cs, two ? 11 : 9, dt, m, { frame: false });
-    const janela = () => two ? win(V.L, cs, wy, m, 4.4, 5) : win(V.L, cs, wy, m, 3.8, 5.6);
+    const janela = () => two ? win(V.L, cs, wy, m, 4.4, 5) : win(V.L, cs, h + 1.8, m, 3, 3.4);
     if (!mid || two) janela();
     else if (era >= 4) hang(V.L, cs, h + rise - 6, 6, 10, team, era === 5);
     else janela();
@@ -351,7 +351,7 @@ const domes = (list, z, m) => { for (const [x, y] of list) { K.lathe(x, y, [[z, 
 function granary4(b, m, team) {
   const y0 = -0.82, y1 = 0.34, h = 22;
   front(b, -0.9, y0, 0.8, y1, h);
-  for (const [a, c] of [[-0.9, -0.36], [-0.36, 0.18]]) { const V = vault(a, c, y0, y1, h, 11, m, 4, team); door(V.L, V.s - OT, 9, 15, m, { frame: false }); win(V.L, V.s - OT, 18.4, m, 3.8, 5.6); }
+  for (const [a, c] of [[-0.9, -0.36], [-0.36, 0.18]]) { const V = vault(a, c, y0, y1, h, 11, m, 4, team); door(V.L, V.s - OT, 9, 15, m, { frame: false }); win(V.L, V.s - OT, h + 1.8, m, 3, 3.4); }
   const x0 = 0.16, x1 = 0.8, T = block(x0, x1, -0.62, y1 + 0.08, 0, 42, m, 4), s = (x1 - x0) * EDGE_PX / 2;
   door(T.L, s - OT, 9, 15, m, { frame: false });
   hang(T.L, s - OT, 38, 7, 14, team);
