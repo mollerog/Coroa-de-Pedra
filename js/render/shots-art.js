@@ -13,6 +13,7 @@ import { setLiftAt } from '../relief.js';
 import { ctx, setContext } from './draw.js';
 import { rng, seedOf } from './materials.js';
 import { OUT, lerp, shape, pen, oval, tone } from './build-kit.js';
+import { javelin, throwStick } from './egypt-mercs.js';
 
 const PI = Math.PI, TAU = PI * 2;
 
@@ -20,7 +21,7 @@ const PI = Math.PI, TAU = PI * 2;
 // De onde sai cada tiro: [altura, quanto à frente do atirador]. Prédio que cresce com a era: uma altura por era.
 const FROM = {
   tower: [[58, 58, 58, 58, 66], 14], stonetower: [78, 10], keep: [[30, 52, 78, 78, 96], 0], camp: [[30, 52, 78, 78, 96], 0], outpost: [[40, 40, 44, 50, 54], 0], citadel: [[80, 80, 80, 80, 112], 0],
-  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], eg_tower: [72, 10], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17], skirmisher: [22, 9], eg_throwstick: [20, 9], eg_cobra: [24, 12], eg_apophis: [58, 34], eg_god_horus: [96, 24], ambusher: [21, 9], roper: [34, 6],
+  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], eg_tower: [72, 10], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17], skirmisher: [22, 9], eg_throwstick: [20, 9], eg_javelin: [22, 9], eg_cobra: [24, 12], eg_apophis: [58, 34], eg_god_horus: [96, 24], ambusher: [21, 9], roper: [34, 6],
 };
 const HAND = [18, 11];                                   // arqueiro e besteiro
 const muzzle = f => {
@@ -89,13 +90,16 @@ function drawArrow(f, k) {
     });
     return;
   }
-  if (f.from === 'eg_throwstick') {   // bastão de arremesso do lançador líbio: voa girando
-    const p = path(f, d => Math.min(16, 4 + d * 0.04), 12);
+  if (f.from === 'eg_throwstick' || f.from === 'eg_javelin') {   // Egito: voa a mesma arma que o boneco segura (egypt-mercs.js)
+    const spin = f.from === 'eg_throwstick', p = path(f, d => Math.min(spin ? 16 : 24, (spin ? 4 : 6) + d * (spin ? 0.04 : 0.06)), 12), C = TEAM_COLORS[f.team] || TEAM_COLORS[0];
     placed(p.o, p.d + 120, () => {
-      const [x, y] = p.at(k), s = p.floor(k), stick = [[-6, 3], [-3, -2], [2, -4], [7, -3]];
+      const a = p.at(k), b = p.at(Math.min(1, k + 0.03)), c = p.at(Math.max(0, k - 0.03)), s = p.floor(k);
       pen([[s[0] - 5, s[1]], [s[0] + 5, s[1]]], 'rgba(20,16,24,.2)', 2);
-      ctx.translate(x, y); ctx.rotate(k * TAU * 3);
-      pen(stick, OUT, 4.2); pen(stick, '#b98752', 2.4); pen([[-1.6, -3], [0.6, -3.6]], TEAM_COLORS[f.team] || TEAM_COLORS[0], 2.6);
+      ctx.translate(a[0], a[1]);
+      if (spin) { ctx.rotate(k * TAU * 3); ctx.translate(-3, 3.5); return throwStick(C); }   // gira pelo meio
+      ctx.rotate(Math.atan2(b[1] - c[1], b[0] - c[0]));
+      ctx.fillStyle = 'rgba(255,252,238,.38)'; ctx.beginPath(); ctx.moveTo(-24, -0.8); ctx.lineTo(-24 - Math.min(16, k * p.d * 0.5), 0); ctx.lineTo(-24, 0.8); ctx.fill();
+      ctx.translate(-19.1, 0); ctx.rotate(PI / 2); javelin(C);   // a ponta de bronze (y = -19,1) na frente
     });
     return;
   }

@@ -20,7 +20,7 @@ const chest = (P, color = P.skin) => part(TUNIC, color, () => { E(3.6, -4, 1.7, 
 const belt = c => { line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', OUT, 2.5); line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', c, 1.6); };
 const hand = (x, y, P) => grip(x, y, P.skin);
 // lança de arremesso com ponta de bronze e amarra do time
-function javelin(C, len = 24) {
+export function javelin(C, len = 24) {
   stick(0, len * 0.42, 0, -len * 0.58, 0.95, '#c99a5c');
   const t = -len * 0.58; part(`M-1.5 ${t + .6}L0 ${t - 5.2}L1.5 ${t + .6}L0 ${t + 2}Z`, BRONZE, () => line(`M0 ${t - 4}L0 ${t}`, BRONZE_L, 0.6), 0.8);
   line(`M-1.2 ${t + 3}L1.2 ${t + 3}`, C, 1.8);
@@ -65,7 +65,7 @@ function axeman(u, C) {
 }
 
 // ---------- lançador líbio: trança lateral, duas plumas, barba em ponta, manto aberto e bastão de arremesso ----------
-function throwStick(C) {
+export function throwStick(C) {
   part('M-1.2 3.4C-2-2-.6-6.4 3-9.6C5-11.2 7.6-11 8.6-9.6C6.4-9.4 4.6-8.6 3.4-7C1.6-4.4 1.2-1 1.4 3.2C.6 4.2-.6 4.4-1.2 3.4Z', WOOD, () => line('M-.2 2C-.6-2 .6-6 4.4-9.2', '#e2bd85', 0.7), 0.9);
   line('M-1.1 1L1.3.8', C, 1.6);
 }

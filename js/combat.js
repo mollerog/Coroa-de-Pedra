@@ -25,7 +25,7 @@ import { worldToScreen } from './camera.js';
 import { view } from './state.js';
 import { noteLoss } from './stats.js';
 // Mercenários do Egito: o lançador atira o bastão de arremesso e o dardeiro, a azagaia (o resto é igual)
-const EG_SHOT = { slinger: 'eg_throwstick', paveser: 'skirmisher' };
+const EG_SHOT = { slinger: 'eg_throwstick', paveser: 'eg_javelin' };
 
 // Som só do que está na tela (e fora da névoa)
 function audible(x, y) {
