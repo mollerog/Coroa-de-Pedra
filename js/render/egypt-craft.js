@@ -3,7 +3,7 @@
 // Aprovados pelo Gabriel (28/12/2026). A Forja I usa a II e o Santuário I–II usa a III. Obra, dano e ruína em site-art.js (EG_PLAN).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, jar, hang, column, roofSlab, sunDisc } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, jar, hang, column, roofSlab, sunDisc, royalTiles } from './egypt-homes.js';
 import { pedestal } from './relic-art.js';
 
 const { OUT, EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, lathe, lid, lerp, trace, soil, pad, pennant, standard, under, rock } = K;
@@ -13,10 +13,12 @@ const OT = 1.2;   // o centro exato de porta parece torto na vista inclinada
 
 // ---------- peças ----------
 const front = (b, x0, y0, x1, y1, h) => { if (dr.track.boxes) dr.track.boxes.push([b.x + 1 + x0, b.y + 1 + y0, x1 - x0, y1 - y0, h, 0]); };
-function ground(era, m) {
+function ground(b, era, m) {
+  if (b.piso && era <= 3 && b.type !== 'chapel') return void soil(1.06, { c: '#9c7747', k: 0.7 });   // proposta; o Santuário (importante) mantém o piso na III
   soil(1.06, { c: '#9c7747', k: 0.7 });
   if (era < 4) return;
   pad(0.98, m.floor, 0.1, 1.4);
+  if (b.piso && era === 5) royalTiles(0.98, 0.1, m.floor);
   for (let i = -3; i <= 3; i++) { pen([Q(i * 0.27, -0.94, 0.3), Q(i * 0.27, 0.94, 0.3)], 'rgba(110,80,40,.16)', 0.9); pen([Q(-0.94, i * 0.27, 0.3), Q(0.94, i * 0.27, 0.3)], 'rgba(110,80,40,.16)', 0.9); }
 }
 const bands = era => (M, len) => { if (era >= 4) for (const [h0, c] of [[2.6, RED], [5.8, TEAL], ...(era === 5 ? [[9, GOLD]] : [])]) shape([M(0, h0), M(len, h0), M(len, h0 + 2.5), M(0, h0 + 2.5)], c, null, 0.8); };
@@ -94,7 +96,7 @@ function stoneAnvil(x, y) {
 }
 function forge(b, era, team) {
   const m = mats(era);
-  ground(era, m);
+  ground(b, era, m);
   const v = era === 5;
   const x0 = -0.94, x1 = -0.2, y0 = -0.86, y1 = 0.02, h = [0, 0, 24, 31, 35, 37][era], len = (x1 - x0) * EDGE_PX, rw = (y1 - y0) * EDGE_PX;
   front(b, x0, y0, x1, y1, h);
@@ -147,7 +149,7 @@ function dais(x0, x1, y0, y1, h, m, xr) {
 }
 function sanctuary(b, era, team) {
   const m = mats(era);
-  ground(era, m);
+  ground(b, era, m);
   let spots;
   if (era === 3) {   // capela de uma cela sobre um estrado
     const x0 = -0.5, x1 = 0.46, y0 = -0.82, y1 = -0.02, h = 34, len = (x1 - x0) * EDGE_PX, xd = (x0 + x1) / 2 - 0.03;
