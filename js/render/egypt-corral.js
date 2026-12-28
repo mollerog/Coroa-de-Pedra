@@ -76,13 +76,13 @@ function back(b, m, era, team) {
   if (era === 3) {   // um bloco baixo com três baias largas e toldo de junco sobre esteios
     front(b, -E, -E, E, BACK, 34);
     const F = block(-E, E, -E, BACK, 30, m, era);
-    for (const u of [.2, .5, .8]) stall(F.L, F.len * u, 34, 19, m, false);
+    for (const u of [.23, .5, .77]) stall(F.L, F.len * u, 30, 18, m, false);
     wall(m, 8, 'back');
-    // toldo de junco plano, da largura da parede, com os esteios rentes às pontas e à frente
-    const y1 = BACK + .48;
-    for (const x of [-E + .04, -.7, .7, E - .04]) beam([Q(x, y1 - .04, 0), Q(x, y1 - .04, 24)], 2.4, PALM);
-    shape([Q(-E, BACK, 25), Q(E, BACK, 25), Q(E, y1, 25), Q(-E, y1, 25)], '#cfae66', () => { for (let x = -E + .1; x < E; x += .16) pen([Q(x, BACK, 25), Q(x, y1, 25)], '#8f6f32', .7); }, 1.5);
-    beam([Q(-E, y1, 24), Q(E, y1, 24)], 2.4, PALM);
+    // toldo de junco plano, visto na tela dentro da largura da parede (mesma regra das coberturas da V)
+    const d = .48, y1 = BACK + d, x0 = -E + d;
+    for (const x of [x0 + .04, -.55, .7, E - d]) beam([Q(x, y1 - .04, 0), Q(x, y1 - .04, 24)], 2.4, PALM);
+    shape([Q(x0, BACK, 25), Q(E, BACK, 25), Q(E, y1, 25), Q(x0, y1, 25)], '#cfae66', () => { for (let x = x0 + .1; x < E; x += .16) pen([Q(x, BACK, 25), Q(x, y1, 25)], '#8f6f32', .7); }, 1.5);
+    beam([Q(x0, y1, 24), Q(E, y1, 24)], 2.4, PALM);
   } else if (era === 4) {   // dois blocos e o pavilhão central mais alto
     front(b, -E, -E, E, BACK, 54);
     const L = block(-E, -.55, -E, BACK, 34, m, era, 0), P = block(-.55, .55, -E, BACK + .1, 50, m, era, 0), R = block(.55, E, -E, BACK, 34, m, era, 0);
@@ -92,16 +92,18 @@ function back(b, m, era, team) {
     wall(m, 8, 'back');
   } else {   // galeria de colunas de papiro na frente do estábulo, pavilhão real no meio
     front(b, -E, -E, E, BACK, 72);
-    const L = block(-E, -.6, -E, BACK, 46, m, era, 0), P = block(-.6, .6, -E, BACK + .1, 66, m, era, 0), R = block(.6, E, -E, BACK, 46, m, era, 0);
-    stall(L.L, L.len / 2, 30, 23, m, true); stall(R.L, R.len / 2, 30, 23, m, true);
+    const d = .36, y = BACK + d - .14;
+    const canopy = (x0, x1) => {
+      column(x0 + d + .13, y, 0, 36, m, .09, null, 4); column(x1 - d, y, 0, 36, m, .09, null, 4);   // o capitel some dentro da laje
+      roofSlab(x0 + d, x1, BACK, BACK + d, 32, 37, m, [TEAL, RED], true);
+    };
+    // a ala esquerda e a cobertura dela vêm antes do pavilhão, que é mais próximo e corta a sobra da ponta
+    const L = block(-E, -.6, -E, BACK, 46, m, era, 0); stall(L.L, L.len * .41, 20, 23, m, true); wall(m, 8, 'back'); canopy(-E, -.6);
+    const P = block(-.6, .6, -E, BACK + .1, 66, m, era, 0), R = block(.6, E, -E, BACK, 46, m, era, 0); stall(R.L, R.len * .41, 20, 23, m, true);
     stall(P.L, P.len / 2, 24, 32, m, true); sunDisc(P.L, P.len / 2, 52, .7);
-    wall(m, 8, 'back');
-    // cada cobertura tem a largura da parede atrás dela; os pilares ficam rentes às pontas e à frente (sem beirada solta)
-    const y1 = BACK + .56;
-    for (const [x0, x1] of [[-E, -.6], [.6, E]]) {
-      for (const x of [x0 + CAP, x1 - CAP]) column(x, y1 - CAP, 0, 32, m, .09);
-      roofSlab(x0, x1, BACK, y1, 32, 37, m, [TEAL, RED], true);
-    }
+    // cobertura vista na tela dentro da largura da parede: a frente avança `d`, então a ponta esquerda recua o mesmo tanto.
+    // Pilares inteiros por baixo: na ponta direita o recuo em x é `d`, porque recuar em x e em y por igual não anda na tela.
+    canopy(.6, E);
     hang(R.R, R.deep * .5, 40, 11, 18, team, true);
   }
   trough(-2.04, -1.68, -.5, .6, m);

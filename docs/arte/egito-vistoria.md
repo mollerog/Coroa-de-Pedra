@@ -30,6 +30,8 @@ Correções que o Gabriel fez nas partes 8 (Casa do governador) e 9 (Casa e Arma
 - A largura da cobertura é a largura da parede de referência atrás dela, nem mais nem menos (derivar das mesmas coordenadas, nunca no olho).
 - Pilar em cada ponta, rente à ponta e à frente, inteiro por baixo da cobertura: nenhuma beirada solta.
 - Coberturas em alas iguais são espelhadas.
+- Vale o que se vê na tela: a frente avança `d`, então a ponta esquerda recua `d` para não passar da parede. Pilar da ponta direita recua `d` em x (recuar igual em x e y não anda na tela).
+- Capitel escondido dentro da laje (sem sobra ao lado nem acima); cobertura desenhada antes do volume vizinho que está à frente dela.
 - Antes de enviar, conferir pelas coordenadas e num recorte ampliado.
 
 ## Regras de entrega
