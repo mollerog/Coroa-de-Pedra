@@ -15,65 +15,57 @@ const strike = u => { const shot = u.attackAnim > 0, p = shot ? 1 - u.attackAnim
 
 // ================================================================ ABRIGO DE SAPADORES
 // Cobertura abaulada carregada a pé, com a vara longa saindo pela frente. III esteira de junco · IV couro de boi · V escamas de bronze
-const HULL = 'M-19-8C-19-21-11-30 0-30C12-30 19.4-21 19.6-8Z';
-const MOUTH = 'M-7-8C-7-19-1-26 6-26C13.4-26 18.6-19 19-8Z';   // do lado direito a boca encosta na borda: uma linha só
+const HULL = 'M-19-8C-19.6-20-12-29.4-1-29.6C9-29.8 15.6-25 17.4-18C18-15 18-11 17.6-8Z';
+const MOUTH = 'M17.6-8C18-11 18-15 17.4-18C16.6-21.4 14.6-24.6 11.4-27C6.6-26 3.6-21 3.4-14L3.6-8Z';
 const PESSOA = .72;   // gente na escala das tropas (a máquina é desenhada ampliada)
-const HIP_Y = -10.2 * PESSOA;
-// Cada sapador é uma pessoa inteira: os pés ficam embaixo do próprio tronco. Os dois carregam o abrigo e empunham a vara
-function sapper(x, phase, walking, color, hands) {
-  const t = walking ? G.time * 2.07 + phase : 0, s = walking ? Math.sin(t * TAU) * 3.6 : 0, up = walking ? Math.max(0, Math.cos(t * TAU)) * 1.8 : 0, up2 = walking ? Math.max(0, -Math.cos(t * TAU)) * 1.8 : 0;
-  const g = { y: -10.2, f: [1.5 + s, -up], n: [-1.1 - s, -up2] };
-  at(x, 0, 0, () => {
-    dr.ctx.scale(PESSOA, PESSOA);
-    humanLeg(true, g, tint(TAN, .72), '#4a2f1a'); humanLeg(false, g, TAN, '#8a5e38');
-    at(0, g.y, 0, () => {
-      arm(3.4, -7.8, hands[0][0], hands[0][1], 1, TAN_D, TAN_D);
-      torso(); part('M-3.8-2L4-2.2C4.8 0 5.2 2 5.6 4C2.6 5-2 5-4.8 4C-4.6 2-4.4 0-3.8-2Z', '#d9caa2', null, .8); belt(color);
-      at(.9, -13, 0, () => { face(); wig(); line('M-3.4-2.2C-1.4-3.6 1.6-3.6 3.6-2.4', color, 1.6); });
-      arm(-2.6, -7.6, hands[1][0], hands[1][1], 1, TAN, TAN);
-    });
-  });
+const FRENTE = 9.6;
+function sapper(x, phase, walking, far) {
+  const t = walking ? G.time * 2.07 + phase : 0, s = walking ? Math.sin(t * TAU) * 3.6 : 0, lift = walking ? Math.max(0, Math.cos(t * TAU)) * 1.8 : 0, lift2 = walking ? Math.max(0, -Math.cos(t * TAU)) * 1.8 : 0;
+  const g = { y: -10.2, f: [1.5 + s, -lift], n: [-1.1 - s, -lift2] };
+  at(x, far ? -1.1 : 0, 0, () => { dr.ctx.scale(PESSOA, PESSOA); humanLeg(true, g, tint(TAN, far ? .6 : .72), '#4a2f1a'); humanLeg(false, g, tint(TAN, far ? .72 : 1), far ? '#5d3b22' : '#8a5e38'); part('M-3.6-11.6L3.8-11.6L4.8-6.4L-4.4-6.4Z', far ? '#a8966f' : '#d9caa2', null, .8); });
 }
-// borda fundida na silhueta: a mesma peça em toda a volta, sem ponta solta
-const rim = (d, c) => clipped(d, () => { line(d, OUT, 4.8); line(d, c, 3.4); });
-const RIM = era => era >= 5 ? GOLD : era === 4 ? WOOD : '#a9794a';
 function skin(era, color) {
-  if (era >= 5) part(HULL, BRONZE, () => {
-    E(-11, -24, 10, 5, '#e8bb62'); E(13, -13, 8, 9, 'rgba(90,50,10,.35)');
-    if (near) for (let r = 0, y = -28; y <= -9; y += 3, r++) for (let x = -24 + (r % 2) * 1.6; x <= 20; x += 3.2) { line(`M${x - 1.6} ${y}C${x - 1.6} ${y + 2.6} ${x + 1.6} ${y + 2.6} ${x + 1.6} ${y}`, '#8a5c1e', .6); dot(x, y + .3, .45, BRONZE_L); }
+  if (era >= 5) return part(HULL, BRONZE, () => {
+    E(-9, -24, 9, 5, '#e8bb62'); E(11, -13, 8, 9, 'rgba(90,50,10,.35)');
+    if (near) for (let r = 0, y = -28; y <= -9; y += 3, r++) for (let x = -19 + (r % 2) * 1.6; x <= 18; x += 3.2) { line(`M${x - 1.6} ${y}C${x - 1.6} ${y + 2.6} ${x + 1.6} ${y + 2.6} ${x + 1.6} ${y}`, '#8a5c1e', .6); dot(x, y + .3, .45, BRONZE_L); }
   }, 1.2);
-  else if (era === 4) part(HULL, '#b98752', () => {   // couros de boi malhados, costurados
-    E(-18, -18, 5.4, 6.6, '#f0e2c4'); E(-2, -28, 5, 3, '#6d4426'); E(-11, -11, 4, 2.6, '#6d4426'); E(16, -18, 3, 5, '#6d4426'); E(10, -27, 4, 3, '#f0e2c4'); E(14, -12, 7, 8, 'rgba(70,35,10,.28)');
-    if (near) { line('M-8.4-30C-10.4-24-8.4-16-9.4-9', '#4a2a18', .7); for (let y = -24; y < -9; y += 3.4) line(`M-10.8 ${y}L-7.8 ${y + .6}`, '#f0e2c4', .6); }
+  if (era === 4) return part(HULL, '#b98752', () => {   // couros de boi malhados, costurados
+    E(-12, -20, 5.4, 6.6, '#f0e2c4'); E(-1, -26, 4.2, 3, '#6d4426'); E(5.6, -15, 4.6, 5.4, '#f0e2c4'); E(-7, -10.6, 4, 2.6, '#6d4426'); E(13, -22, 3, 4, '#6d4426'); E(12, -12, 7, 8, 'rgba(70,35,10,.28)');
+    if (near) { for (const x of [-8.5, 2]) line(`M${x}-29C${x - 2}-22 ${x + 1}-15 ${x - 1}-9`, '#4a2a18', .7); for (let y = -26; y < -9; y += 3.4) { line(`M-10 ${y}L-7.4 ${y + .6}`, '#f0e2c4', .6); line(`M.6 ${y}L3.2 ${y + .6}`, '#4a2a18', .6); } }
   }, 1.2);
-  else part(HULL, '#cfae66', () => {   // esteiras de junco amarradas em feixes
-    E(-10, -23, 8, 5, '#e6cb86'); E(14, -13, 8, 9, 'rgba(90,55,10,.3)');
-    if (near) for (let x = -22; x <= 18; x += 2.6) line(`M${x * .55} -31C${x * .92} -25 ${x} -18 ${x} -8`, '#8f6f32', .55);
-    line('M-26-18C-12-23 10-23 21-18', '#7a5432', 1.5);
+  return part(HULL, '#cfae66', () => {   // esteiras de junco amarradas em feixes
+    E(-10, -23, 8, 5, '#e6cb86'); E(12, -13, 8, 9, 'rgba(90,55,10,.3)');
+    if (near) for (let x = -17; x <= 17; x += 2.6) line(`M${x * .55} -30C${x * .92} -24 ${x} -17 ${x} -8`, '#8f6f32', .55);
+    for (const y of [-21.6, -14]) line(`M-21 ${y + 1.4}C-8 ${y - 1.8} 8 ${y - 1.8} 20 ${y + 1.4}`, '#7a5432', 1.5);
   }, 1.2);
 }
 export function drawSapperShelter(u, color, era) {
   const walking = !!u.walking, jolt = walking ? Math.abs(Math.sin(G.time * 2.07 * TAU)) * .7 : 0, sw = strike(u);
-  const POLE = -13, TILT = .12, yAt = x => POLE - (x - 8) * TILT;   // eixo da vara
-  const men = [[-.4, .5], [9.8, 0]].map(([x, phase]) => {
-    const h = [6.4, 1.4].map(d => { const wx = x + d * PESSOA + sw * .22; return [(wx - x) / PESSOA, (yAt(wx) + jolt - HIP_Y) / PESSOA]; });
-    return { x, phase, h };
-  });
   dr.ctx.save(); dr.ctx.scale(1.5, 1.5); E(1, 0, 23, 4.8, 'rgba(40,25,5,.27)');
   at(0, -jolt, 0, () => {
-    skin(era, color);
-    part(MOUTH, '#241509', null, 1.1);
-    rim(HULL, RIM(era)); line(HULL, OUT, .95);   // borda única em toda a volta, por cima da pele e da boca
-    // pano do time, na parte de trás
-    part('M-15.4-23.4C-13.8-24.6-12.2-25.4-10.4-25.6C-10-22.2-10-18.8-9.8-15.6L-11.4-17L-12.8-15.4L-14.2-17L-15.8-15.8C-15.4-18.2-15.2-21-15.4-23.4Z', color, () => { E(-13.8, -22.4, 1, 2.4, 'rgba(255,255,255,.24)'); line('M-17-19L-14.2-20.6L-12.6-18.8L-11-20.6L-9-19.4', era >= 5 ? GOLD : '#f3ead2', .9); }, .95);
+    part('M-17-19L16-19L17-8L-18-8Z', '#2b1a0e', null, .6);   // sombra por dentro
   });
-  men.forEach(m => sapper(m.x, m.phase, walking, color, m.h));
-  // a vara sai de dentro do abrigo e passa pela frente dos dois; o cabo de trás some no escuro da boca
+  sapper(-13.6, 0, walking); sapper(-5.9, .5, walking); sapper(1.8, .25, walking); sapper(FRENTE, .75, walking);
   at(0, -jolt, 0, () => {
-    const inside = new Path2D(); inside.addPath(new Path2D(MOUTH)); inside.rect(9, -60, 80, 70);
-    dr.ctx.save(); dr.ctx.clip(inside);
-    at(8, POLE, -Math.atan(TILT), () => at(sw, 0, 0, () => {
-      stick(-18, 0, 24, 0, 2, WOOD_L); if (near) for (const x of [13, 18]) line(`M${x}-1.2L${x} 1.2`, WOOD_D, 1.1);
+    skin(era, color);
+    clipped(HULL, () => part(MOUTH, '#241509', null, 1.1));   // a boca não passa da cobertura
+    // arco de madeira da boca e varas da armação
+    clipped(HULL, () => { line('M3.6-8C3.2-17 6-24.6 11.4-27.4', OUT, 2.6); line('M3.6-8C3.2-17 6-24.6 11.4-27.4', era >= 5 ? GOLD : WOOD_L, 1.4); });   // o aro termina dentro da cobertura
+    line(HULL, OUT, .95);
+    if (era >= 5) { clipped(HULL, () => { line(HULL, OUT, 4.4); line(HULL, GOLD, 3.2); }); line(HULL, OUT, .95); }
+    // sapador da frente, dentro da boca, empunhando a vara com as duas mãos
+    const h1 = [6.4 + sw * .3, -5.4 - sw * .04], h2 = [.6 + sw * .3, -4.4];
+    at(FRENTE, -9, 0, () => {
+      dr.ctx.scale(PESSOA, PESSOA);
+      arm(3.4, -7.8, h1[0], h1[1], 1, TAN_D, TAN_D);
+      torso(); belt(color);
+      at(.9, -13, 0, () => { face(); wig(); line('M-3.4-2.2C-1.4-3.6 1.6-3.6 3.6-2.4', color, 1.6); });
+      arm(-2.6, -7.6, h2[0], h2[1], 1, TAN, TAN);
+    });
+    // a vara sai de dentro do abrigo e passa na frente do homem; o cabo de trás some no escuro da boca
+    dr.ctx.save(); dr.ctx.beginPath(); dr.ctx.rect(4.7, -60, 90, 70); dr.ctx.clip();
+    at(8, -13.2, -.13, () => at(sw, 0, 0, () => {
+      stick(-6, 0, 24, 0, 2, WOOD_L); if (near) for (const x of [9, 16]) line(`M${x}-1.2L${x} 1.2`, WOOD_D, 1.1);
       if (era >= 5) {   // cabeça de falcão em bronze
         part('M23-2.8C26.4-4.6 30.6-4 32.4-1.4C33.6.2 33.8 2 32.6 3.2C32 1.8 31 1.6 29.8 2.2C28 3.2 25 3 23 2.6Z', BRONZE, () => { E(27, -2.6, 4, 1.1, BRONZE_L); line('M28.6-.8C28 1 27.2 1.6 25.8 2.2', WOOD_D, .8); });
         dot(29.4, -1.2, .75, OUT);
@@ -81,9 +73,11 @@ export function drawSapperShelter(u, color, era) {
       else part('M23-2.2L26-2.4L33 0L26 2.4L23 2.2Z', BRONZE, () => line('M26-.6L31 0', BRONZE_L, .8));   // ponta
     }));
     dr.ctx.restore();
+    at(FRENTE, -9, 0, () => { dr.ctx.scale(PESSOA, PESSOA); grip(h1[0], h1[1], TAN_D); grip(h2[0], h2[1], TAN); });
+    // barra de baixo (por onde carregam) e o pano do time
+    part('M-20-9.6L18.6-9.6L18.6-6.8L-20-6.8Z', era >= 5 ? '#a9794a' : WOOD, () => line('M-20-8.8L18-8.8', WOOD_L, .7));
+    part('M-10.6-25.4C-8-26.4-4.6-26.6-1.8-26.2C-1-22.4-1.2-18.4-1-14.6L-3.4-16L-5.8-14L-8.2-16L-10.4-14.4C-10.2-18-10.2-22-10.6-25.4Z', color, () => { E(-7.6, -22.6, 1.6, 3, 'rgba(255,255,255,.24)'); line('M-11-18L-8.2-19.4L-5.8-17.6L-3.4-19.4L-.8-18', era >= 5 ? GOLD : '#f3ead2', 1.1); }, .95);
   });
-  // as mãos por cima do cabo
-  for (const m of men) for (const [i, [hx, hy]] of m.h.entries()) grip(m.x + hx * PESSOA, HIP_Y + hy * PESSOA - jolt, i ? TAN : TAN_D);
   dr.ctx.restore();
 }
 
