@@ -243,3 +243,11 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/035/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
 - Resultado: **APROVADOS** por Gabriel em 28/12/2026 13:44 BRT: "Beleza, ficou bom. Pode fazer todos os testes necessários, publica e manda o coordenador seguir com as fases."
 - Obra, dano, ruína, ícones e a saraivada de flechas da torre foram feitos depois da aprovação; ele ainda não os avaliou.
+- Chuva de flechas da Torre de assalto (v0.193.1): **APROVADA** em 28/12/2026 15:10 BRT: "Sim, tá aprovado. Pode publicar."
+
+## 036 · Templo em terraços e Sumo sacerdote (Egito jogável, parte 18)
+- Templo nas Eras IV e V e Sumo sacerdote parado, andando e convertendo (v0.194.0).
+- Imagens em `aprovacoes/036/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Resultado: **APROVADOS** por Gabriel em 28/12/2026 15:06 BRT: "Agora sim [...] aprovados, falta só as versões de construção e dano. Quando tiver pronto já publico."
+- Obra, dano, ruína e ícones foram feitos depois da aprovação; ele ainda não os avaliou.
+- Obra do Templo com as paredes da frente cobrindo os volumes de dentro (v0.194.1, `036/3-obra-dano-ruina.png`): **APROVADA** em 28/12/2026 17:39 BRT: "Isso, perfeito. Tá aprovado. Pode publicar". A mesma imagem mostra dano e ruína, que não mudaram.

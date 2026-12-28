@@ -8,6 +8,7 @@
 // =====================================================================
 import { EGYPT_PEOPLE } from './egypt-people.js';
 import { drawSapperShelter, drawAssaultTower } from './egypt-engines.js';
+import { drawHighPriest } from './egypt-troops-c.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS, CARRY_CAPACITY, WHEELBARROW } from '../config.js';
 import { G, cam, cityOn, troopTier } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
@@ -881,6 +882,7 @@ function drawShooter(u, color, era) {
 const ROBE = 'M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-4 5-1 5.7 3C6.2 6 6.6 7.6 6.7 9C3 10.4-3.4 10.6-6.6 9.2C-6.2 6-5.2 2-4.3-1.4C-4.2-4-4.5-5.6-3.9-7.6Z';
 function drawCleric(u, color) {
   if (u.relic) return carryRelic(u, color);
+  if (u.civ === 'egypt' && u.type === 'priest') return drawHighPriest(u, color);
   const priest = u.type === 'priest', g = stride(u), on = u.working, glow = on ? 1 + Math.sin(G.time * 10) * 0.25 : 0.5, rgb = priest ? '255,214,90' : '120,255,140', cloth = priest ? '#efe8d6' : '#6a4a33';
   humanLeg(true, g, '#3a2a20', '#2a1c14'); humanLeg(false, g, '#4a3628', priest ? '#5b2f78' : '#6e4a2c');
   at(0, g.y, u.walking ? 0.04 : 0, () => {
@@ -1256,7 +1258,7 @@ function frameOf(u, era) {
   f.haul = u.haul;
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
-  f.civ = u.civ ?? ((u.type === 'villager' || u.type === 'ram' || u.type === 'catapult') && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
+  f.civ = u.civ ?? ((u.type === 'villager' || u.type === 'ram' || u.type === 'catapult' || u.type === 'priest') && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
   if (u.type === 'catapult') f.heavy = cityOn(u.team, 'counterweight') ? 1 : 0;
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
