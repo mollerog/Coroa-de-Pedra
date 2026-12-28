@@ -37,15 +37,16 @@ function trough(x0, x1, y0, y1, m) {
 }
 
 // muro do pátio. `half`: 'back' (lado esquerdo), 'left' (frente até o 1º batente) ou 'right' (2º batente em diante)
-function wall(m, h, half) {
+function wall(m, h, half, from = BACK) {
+  if (from === null) return;
   const t = .16, cap = tone(m.trim, 1.06), T = (x, y) => Q(x, y, h);
   const face = (pts, M, len, side) => shape(pts, tone(m.low, lit(side)), () => stones(M, 0, len, 0, h, { row: 3.6, block: 8, ink: .24, all: .7 }), 1.6);
   const fx = (x, a0, a1) => face([Q(x, a1, 0), Q(x, a0, 0), T(x, a0), T(x, a1)], (s, z) => Q(x, a1 - s / EDGE_PX, z), (a1 - a0) * EDGE_PX, 'R');
   const fy = (y, a0, a1) => face([Q(a0, y, 0), Q(a1, y, 0), T(a1, y), T(a0, y)], (s, z) => Q(a0 + s / EDGE_PX, y, z), (a1 - a0) * EDGE_PX, 'L');
   if (half === 'back') {
-    fx(-E + t, BACK, E - t);
-    trace([T(-E, BACK), T(-E + t, BACK), T(-E + t, E - t), T(-E, E)]); dr.ctx.fillStyle = cap; dr.ctx.fill();
-    pen([T(-E + t, BACK), T(-E, BACK), T(-E, E)], OUT, 1.6); pen([T(-E + t, BACK), T(-E + t, E - t)], OUT, 1.6);
+    fx(-E + t, from, E - t);
+    trace([T(-E, from), T(-E + t, from), T(-E + t, E - t), T(-E, E)]); dr.ctx.fillStyle = cap; dr.ctx.fill();
+    pen([T(-E + t, from), T(-E, from), T(-E, E)], OUT, 1.6); pen([T(-E + t, from), T(-E + t, E - t)], OUT, 1.6);
     return;
   }
   const g0 = G0 - POST, g1 = G1 + POST;
@@ -69,20 +70,20 @@ function leaf(x, dir) {   // folha de tábuas encostada para dentro
   const run = dir > 0 ? .12 : .02, P = (u, z) => Q(x + dir * run * u, E - .2 - (dir > 0 ? .62 : .95) * u, z);
   shape([P(0, 1), P(1, 1), P(1, 14), P(0, 14)], '#a8743f', () => { for (const u of [.25, .5, .75]) pen([P(u, 1), P(u, 14)], 'rgba(60,32,12,.6)', .9); pen([P(0, 3.5), P(1, 3.5)], '#c8862f', 1.6); pen([P(0, 11), P(1, 11)], '#c8862f', 1.6); }, 1.5);
 }
-function back(b, m, era, team) {
+function back(b, m, era, team, opt) {
   soil(2.55, { c: '#9c7747', k: .62 });
   if (era >= 4) pad(2.43, m.floor, .08, 1.5);
   if (era === 5) royalTiles(2.43, .08, m.floor);
   if (era === 3) {   // um bloco baixo com três baias largas e toldo de junco sobre esteios
-    front(b, -E, -E, E, BACK, 34);
-    const F = block(-E, E, -E, BACK, 30, m, era);
-    for (const u of [.23, .5, .77]) stall(F.L, F.len * u, 30, 18, m, false);
-    wall(m, 8, 'back');
-    // toldo de junco plano, visto na tela dentro da largura da parede (mesma regra das coberturas da V)
-    const d = .48, y1 = BACK + d, x0 = -E + d;
-    for (const x of [x0 + .04, -.55, .7, E - d]) beam([Q(x, y1 - .04, 0), Q(x, y1 - .04, 24)], 2.4, PALM);
-    shape([Q(x0, BACK, 25), Q(E, BACK, 25), Q(E, y1, 25), Q(x0, y1, 25)], '#cfae66', () => { for (let x = x0 + .1; x < E; x += .16) pen([Q(x, BACK, 25), Q(x, y1, 25)], '#8f6f32', .7); }, 1.5);
-    beam([Q(x0, y1, 24), Q(E, y1, 24)], 2.4, PALM);
+    front(b, -E, -E, E, BACK, 40);
+    const r = opt === 'B', yw = r ? BACK - .5 : BACK, y1 = r ? BACK : BACK + .3;
+    const F = r ? frustum(-E, E, -E, yw, 0, 25, 0, m.wall, { courses: true }) : block(-E, E, -E, BACK, 30, m, era);
+    for (const u of [.23, .5, .77]) stall(F.L, 2 * E * EDGE_PX * u, 30, 18, m, false);
+    wall(m, 8, 'back', yw);
+    for (const x of [-E + .06, -.7, .7, E - .08]) beam([Q(x, y1 - .04, 0), Q(x, y1 - .04, 24)], 2.4, PALM);
+    shape([Q(-E, yw, 25), Q(E, yw, 25), Q(E, y1, 25), Q(-E, y1, 25)], '#cfae66', () => { for (let x = -E + .1; x < E; x += .16) pen([Q(x, yw, 25), Q(x, y1, 25)], '#8f6f32', .7); }, 1.5);
+    beam([Q(-E, y1, 24), Q(E, y1, 24)], 2.4, PALM);
+    if (r) { frustum(-E, E, -E, BACK, 25, 34, 0, m.wall, { courses: true }); cornice(-E, E, -E, BACK, 34, m, { d: 6, o: .05, ring: true, slim: true }); }
   } else if (era === 4) {   // dois blocos e o pavilhão central mais alto
     front(b, -E, -E, E, BACK, 54);
     const L = block(-E, -.55, -E, BACK, 34, m, era, 0), P = block(-.55, .55, -E, BACK + .1, 50, m, era, 0), R = block(.55, E, -E, BACK, 34, m, era, 0);
@@ -92,19 +93,27 @@ function back(b, m, era, team) {
     wall(m, 8, 'back');
   } else {   // galeria de colunas de papiro na frente do estábulo, pavilhão real no meio
     front(b, -E, -E, E, BACK, 72);
-    const d = .36, y = BACK + d - .14;
-    const canopy = (x0, x1) => {
-      column(x0 + d + .13, y, 0, 36, m, .09, null, 4); column(x1 - d, y, 0, 36, m, .09, null, 4);   // o capitel some dentro da laje
-      roofSlab(x0 + d, x1, BACK, BACK + d, 32, 37, m, [TEAL, RED], true);
+    const wings = [[-E, -.6], [.6, E]], pavilion = () => block(-.6, .6, -E, BACK + .1, 66, m, era, 0);
+    const pillars = (x0, x1, y) => { column(x0 + .13, y, 0, 36, m, .09, null, 4); column(x1 - .32, y, 0, 36, m, .09, null, 4); };
+    const wing = ([x0, x1]) => {
+      if (opt === 'B') {   // varanda embutida: o pé da ala recua e a frente da cobertura é a própria linha do prédio
+        const W = frustum(x0, x1, -E, BACK - .5, 0, 32, 0, m.wall, { courses: true, paint: (M, len) => bands(era)(M, len) }); stall(W.L, (x1 - x0) * EDGE_PX / 2, 26, 20, m, true);
+        wall(m, 8, 'back', x0 < 0 ? BACK - .5 : null);
+        pillars(x0, x1, BACK - .12);
+        roofSlab(x0, x1, -E, BACK, 32, 37, m, [TEAL, RED], true);
+        frustum(x0, x1, -E, BACK, 37, 48, 0, m.wall, { courses: true });
+        cornice(x0, x1, -E, BACK, 48, m, { d: 6, o: .05, gold: true, ring: true, slim: true });
+      } else {   // saliente: as pontas rentes à parede do fim e à do pavilhão
+        const W = block(x0, x1, -E, BACK, 46, m, era, 0); stall(W.L, W.len / 2, 26, 20, m, true);
+        wall(m, 8, 'back', x0 < 0 ? BACK : null);
+        pillars(x0, x1, BACK + .18);
+        roofSlab(x0, x1, BACK, BACK + .3, 32, 37, m, [TEAL, RED], true);
+      }
     };
-    // a ala esquerda e a cobertura dela vêm antes do pavilhão, que é mais próximo e corta a sobra da ponta
-    const L = block(-E, -.6, -E, BACK, 46, m, era, 0); stall(L.L, L.len * .41, 20, 23, m, true); wall(m, 8, 'back'); canopy(-E, -.6);
-    const P = block(-.6, .6, -E, BACK + .1, 66, m, era, 0), R = block(.6, E, -E, BACK, 46, m, era, 0); stall(R.L, R.len * .41, 20, 23, m, true);
-    stall(P.L, P.len / 2, 24, 32, m, true); sunDisc(P.L, P.len / 2, 52, .7);
-    // cobertura vista na tela dentro da largura da parede: a frente avança `d`, então a ponta esquerda recua o mesmo tanto.
-    // Pilares inteiros por baixo: na ponta direita o recuo em x é `d`, porque recuar em x e em y por igual não anda na tela.
-    canopy(.6, E);
-    hang(R.R, R.deep * .5, 40, 11, 18, team, true);
+    wing(wings[0]);   // a ala esquerda vem antes do pavilhão, que é mais próximo
+    const P = pavilion(); stall(P.L, P.len / 2, 24, 32, m, true); sunDisc(P.L, P.len / 2, 52, .7);
+    wing(wings[1]);
+    hang((s, h) => Q(E, BACK - s / EDGE_PX, h), (E + BACK) * EDGE_PX * .5, opt === 'B' ? 44 : 40, 11, opt === 'B' ? 12 : 18, team, true);
   }
   trough(-2.04, -1.68, -.5, .6, m);
   haystack(-1.82, .76, .9); haystack(-1.5, .92, .64);
@@ -118,7 +127,7 @@ function fore(b, m, era, team) {
   else mast(-1.9, 1.72, era === 4 ? 52 : 62, team, era === 5, (b.id || 0) * 1.7);
 }
 const herd = b => (b.pen || []).map((t, i) => [t, i, ...PEN[i % PEN.length]]).sort((p, q) => p[2] + p[3] - q[2] - q[3]).forEach(([t, i, u, v]) => drawPenned(t, b.team, i, ...worldToScreen(b.x + u, b.y + v)));
-export function drawEgyptCorralArt(b, era, team) {
+export function drawEgyptCorralArt(b, era, team, opt = 'A') {
   const e = Math.max(3, era), m = mats(e);
-  scene(b, () => back(b, m, e, team)); herd(b); scene(b, () => fore(b, m, e, team));
+  scene(b, () => back(b, m, e, team, opt)); herd(b); scene(b, () => fore(b, m, e, team));
 }
