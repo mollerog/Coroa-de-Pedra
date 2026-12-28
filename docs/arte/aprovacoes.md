@@ -236,4 +236,4 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Cerca de junco nas Eras I–V, Muralha nas III–V e os portões simples e largos dos dois (v0.192.0).
 - Imagens em `aprovacoes/034/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
 - Resultado: **APROVADOS** por Gabriel em 28/12/2026 13:23 BRT: "Agora ficou bom, tá ok. Agora pode ver a questão de dano, construção. Quando estiver pronto, já publica."
-- Obra, dano, ruína e ícones foram feitos depois da aprovação, com autorização para publicar; ele ainda não os avaliou.
+- Obra, dano e ruína, feitos depois: **APROVADOS** em 28/12/2026 13:45 BRT: "Tudo certo, as imagens ficaram ok." Os ícones não estavam nas imagens e seguem sem avaliação.
