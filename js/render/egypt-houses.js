@@ -3,7 +3,7 @@
 // Ainda NÃO ligado ao jogo: só entra depois de o Gabriel aprovar as imagens.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, jar, hang } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, jar, hang, column, roofSlab } from './egypt-homes.js';
 
 const { EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, stones, lit, soil, pad, pennant, standard, lerp, trace } = K;
 
@@ -172,6 +172,92 @@ function house2(b, m, era, team) {
   if (era === 3) stand(-0.76, 0.66, team);
 }
 
+// ================================================================ CASA, Era V: casarão com galeria de colunas
+// Disco alado pequeno, no plano da parede (cabe entre os dois panos do time)
+function wings(M, s, h, k = 1) {
+  for (const g of [-1, 1]) {
+    shape([M(s, h + 1.2), M(s + g * 4.5 * k, h + 3), M(s + g * 10 * k, h + 3.4), M(s + g * 8 * k, h + 0.8), M(s + g * 5.5 * k, h - 1.2), M(s + g * 2 * k, h - 1.6)], TEAL, null, 1);
+    pen([M(s + g * 2.4 * k, h + 0.6), M(s + g * 8.5 * k, h + 2.2)], GOLD, 0.9);
+  }
+  const ring = q => Array.from({ length: 12 }, (_, i) => M(s + Math.cos(i / 12 * Math.PI * 2) * q, h + Math.sin(i / 12 * Math.PI * 2) * q));
+  shape(ring(3), GOLD, null, 1.2); shape(ring(1.3), RED, null, 0.6);
+}
+// Friso pintado logo abaixo da cornija, na frente e do lado
+function frieze(F, lenL, lenR, h) {
+  for (const [M, len] of [[F.L, lenL], [F.R, lenR]]) for (let s = 3, i = 0; s < len - 4; s += 4.4, i++) shape([M(s, h - 4.4), M(s + 2.6, h - 4.4), M(s + 2.6, h - 1.4), M(s, h - 1.4)], [TEAL, GOLD, RED][i % 3], null, 0.6);
+}
+// Galeria aberta no alto: parede do fundo e do lado esquerdo, colunas na frente e do lado, laje com cornija dourada
+function loggia(x0, x1, y0, y1, z, m, n, hh = 16) {
+  frustum(x0, x1, y0, y0 + 0.14, z, z + hh, 0.005, m.wall, { courses: true, paint: (M, len, side) => { if (side === 'L') for (const u of [0.33, 0.66]) win(M, len * u, z + 4, m, 4.5, 7); } });
+  frustum(x0, x0 + 0.14, y0 + 0.14, y1, z, z + hh, 0.005, m.wall, { courses: true });
+  const i = 0.09, a = x0 + i, c = x1 - i, f = y1 - i;
+  column(c, y0 + 0.2, z, z + hh, m, 0.058);
+  for (let k = 0; k < n; k++) column(lerp(a, c, k / (n - 1)), f, z, z + hh, m, 0.058);
+  roofSlab(x0, x1, y0, y1, z + hh, z + hh + 3.5, m, [TEAL, GOLD, RED], true);
+  cornice(x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02, z + hh + 3.5, m, { d: 3.5, o: 0.045, paint: false, gold: true, ring: true });
+}
+// Degraus da entrada
+function steps(x, y, w) {
+  for (const [d, z] of [[0.16, 2], [0.08, 4]]) frustum(x - w / 2 - d / 2, x + w / 2 + d / 2, y, y + d, z - 2, z, 0, '#f4e6c2', { w: 1.1 });
+}
+// Vaso com planta
+function plant(x, y, z) {
+  K.lathe(x, y, [[z, 0.055], [z + 6, 0.085], [z + 7, 0.075]], '#b06a3e', null, 1.2);
+  const [cx, cy] = Q(x, y, z + 9);
+  for (const [dx, dy, c] of [[-3, 0, '#3f7330'], [3, -0.5, '#4f8a3c'], [0, -3, '#5d9a45']]) oval(cx + dx, cy + dy, 3.2, 2.8, c, 1);
+}
+function villaBody(x0, x1, y0, y1, h, m) {
+  const F = block(x0, x1, y0, y1, 0, h, m, 5);
+  return F;
+}
+function villa0(b, m, team) {
+  const x0 = -0.74, x1 = 0.64, y0 = -0.78, y1 = 0.38, h = 30, len = (x1 - x0) * EDGE_PX, s = len / 2;
+  front(b, x0, y0, x1, y1, h);
+  const F = villaBody(x0, x1, y0, y1, h, m);
+  frieze(F, len, (y1 - y0) * EDGE_PX, h);
+  for (const q of [11, 31]) win(F.R, q, 10, m, 5, 8);
+  door(F.L, s, 11, 16, m, { frame: false });
+  wings(F.L, s, 20.6);
+  for (const d of [-17.4, 17.4]) hang(F.L, s + d, h - 6, 6.4, 16, team, true);
+  steps((x0 + x1) / 2, y1, 0.42);
+  loggia(x0 + 0.12, x1 - 0.14, y0 + 0.1, -0.1, F.top, m, 3);
+  plant(x0 + 0.18, y1 - 0.2, F.top);
+  jar(0.86, -0.3); jar(0.88, -0.06, 0.75, '#8f5433');
+}
+function villa1(b, m, team) {
+  const x0 = -0.9, x1 = 0.18, xw = 0.8, y0 = -0.74, y1 = 0.4, yw = 0.16, h = 34, hw = 15, len = (x1 - x0) * EDGE_PX, s = len / 2;
+  front(b, x0, y0, x1, y1, h);
+  const F = villaBody(x0, x1, y0, y1, h, m);
+  frieze(F, len, (y1 - y0) * EDGE_PX, h);
+  door(F.L, s, 10, 17, m, { frame: false });
+  wings(F.L, s, 22, 0.8);
+  for (const d of [-13, 13]) hang(F.L, s + d, h - 6, 6, 19, team, true);
+  steps((x0 + x1) / 2, y1, 0.36);
+  let W;
+  against(x1, 0.05, h, yw, y0 + 0.09, hw + 5, hw, GOLD, () => { W = block(x1 - 0.12, xw, y0 + 0.1, yw, 0, hw, m, 5); win(W.L, 14, 3.4, m, 5, 6); win(W.R, 17, 3.4, m, 5, 6); });
+  plant(xw - 0.22, y0 + 0.32, W.top);
+  loggia(x0 + 0.12, x1 - 0.12, y0 + 0.1, -0.06, F.top, m, 3);
+  jar(0.25, 0.27, 0.95); jar(0.3, 0.52, 0.5, '#8f5433');
+}
+function villa2(b, m, team) {
+  const x0 = -0.84, x1 = 0.78, y0 = -0.64, y1 = 0.14, yp = 0.52, h = 33, len = (x1 - x0) * EDGE_PX;
+  front(b, x0, y0, x1, y1, h);
+  const F = villaBody(x0, x1, y0, y1, h, m);
+  frieze(F, len, (y1 - y0) * EDGE_PX, h);
+  win(F.R, (y1 - y0) * EDGE_PX / 2, 9, m, 6, 9);
+  door(F.L, (-0.29 - x0) * EDGE_PX, 12, 18, m, { frame: false });
+  loggia(x0 + 0.14, 0.16, y0 + 0.1, y1 - 0.12, F.top, m, 3, 15);
+  plant(0.55, -0.18, F.top);
+  // colunata na fachada toda; os panos do time ficam na parede do lado, sem brigar com as colunas
+  for (const x of [-0.74, -0.42, 0.36, 0.68]) column(x, yp - 0.1, 0, 22, m, 0.062);
+  roofSlab(x0, x1, y1, yp, 22, 26, m, [TEAL, GOLD, RED], true);
+  cornice(x0 + 0.02, x1 - 0.02, y1 + 0.02, yp - 0.02, 26, m, { d: 2.5, o: 0.035, paint: false, gold: true, ring: true });
+  const half = (y1 - y0) * EDGE_PX / 2;
+  for (const d of [-8.6, 8.6]) hang(F.R, half + d, h - 6, 6, 19, team, true);
+  jar(0.86, 0.36); jar(0.9, 0.14, 0.75, '#8f5433');
+}
+const VILLAS = [villa0, villa1, villa2];
+
 // ================================================================ DEPÓSITO
 // Carga na frente, sempre os quatro recursos à vista: sacos, toras, blocos e jarros
 function cargo(y = 0.62) {
@@ -245,5 +331,5 @@ function store1(b, m, era, team) {
 }
 
 const HOUSES = [house0, house1, house2], STORES = [store0, store1];
-export function drawEgyptHouseArt(b, era, team) { const m = mats(era); scene(b, () => { ground(era, m); HOUSES[b.model || 0](b, m, era, team); }); }
+export function drawEgyptHouseArt(b, era, team) { const m = mats(era); scene(b, () => { ground(era, m); if (era === 5) VILLAS[b.model || 0](b, m, team); else HOUSES[b.model || 0](b, m, era, team); }); }
 export function drawEgyptStoreArt(b, era, team) { const m = mats(era); scene(b, () => { ground(era, m); STORES[b.model || 0](b, m, era, team); }); }
