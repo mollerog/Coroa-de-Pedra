@@ -235,6 +235,11 @@ function granaryB(b, m, era, team, tier) {
   if (era <= 2) mark(b, -0.7, 0.64, era, team, 32);
   else { const h = era === 5 ? H + 9 : H; hang((s, z) => Q(-0.28 + s / K.EDGE_PX, -0.22, z), 0.21 * K.EDGE_PX, h - 2, 9, Math.min(17, h - 5), team, era === 5); }
   E.front(endFace(-0.2, 0.96, wh, era === 1 ? '#c6a05e' : m.low));
+  // Eras IV e V: duas torrinhas de portão, parte do muro (mesma linha e grossura, encostadas no vão)
+  if (era >= 4) for (const x of [-0.29, 0.29]) {
+    frustum(x - 0.1, x + 0.1, 0.775, 0.975, 0, wh + 8, 0.018, m.low, { w: 1.6, courses: true, paint: (M, len) => pen([M(0, wh + 3), M(len, wh + 3)], era === 5 ? GOLD : RED, 2) });
+    frustum(x - 0.09, x + 0.09, 0.785, 0.965, wh + 8, wh + 11, -0.022, m.trim, { w: 1.4 });
+  }
 }
 export function drawEgyptMillArt(b, era, team, tier = 1) {
   const m = mats(era);
