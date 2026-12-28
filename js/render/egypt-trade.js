@@ -63,12 +63,14 @@ function mine(b, era, grey, team) {
     cornice(x0, x1, y - 0.09, y + 0.02, 28, m, { d: 4, o: 0.04 });
     sunDisc(F, mid, 22.6, 0.55);
   } else {   // Era V: pilono em miniatura, com cornijas douradas
-    const tw = (a, z) => { const T = frustum(a, z, y - 0.13, y + 0.06, 0, 30, 0.03, m.wall, { courses: true, w: 1.5, paint: (M, l) => { pen([M(0, 3), M(l, 3)], RED, 2); pen([M(0, 5.4), M(l, 5.4)], TEAL, 1.8); } }); cornice(a + 0.03, z - 0.03, y - 0.1, y + 0.03, 30, m, { d: 4, o: 0.035, gold: true }); return T; };
-    tw(x0 - 0.08, x0 + 0.13);
-    frustum(x0 + 0.1, x1 - 0.1, y - 0.1, y + 0.01, 0, 24, 0, m.low, { w: 1.4 });
-    door((s, h) => Q(x0 + 0.1 + s / EDGE_PX, y + 0.012, h), (x1 - x0 - 0.2) * EDGE_PX / 2, 9, 14, m, { small: true });
-    cornice(x0 + 0.13, x1 - 0.13, y - 0.09, y + 0.01, 24, m, { d: 3, o: 0.02, gold: true });
-    tw(x1 - 0.13, x1 + 0.08);
+    // frente do portal no mesmo plano das torres e vão largo: a cornija de cima aparece inteira
+    const a0 = -0.36, a1 = 0.08, yf = y + 0.058;
+    const tw = (a, z) => { frustum(a, z, y - 0.1, y + 0.06, 0, 33, 0.024, m.wall, { courses: true, w: 1.5, paint: (M, l) => { pen([M(0, 3), M(l, 3)], RED, 2); pen([M(0, 5.4), M(l, 5.4)], TEAL, 1.8); } }); cornice(a + 0.024, z - 0.024, y - 0.076, y + 0.036, 33, m, { d: 4, o: 0.03, gold: true }); };
+    tw(a0 - 0.17, a0);
+    frustum(a0, a1, y - 0.06, yf, 0, 22, 0, m.low, { w: 1.4 });
+    door((s, h) => Q(a0 + s / EDGE_PX, yf + 0.004, h), (a1 - a0) * EDGE_PX / 2, 8, 13, m, { small: true });
+    cornice(a0 + 0.035, a1 - 0.075, y - 0.05, yf - 0.012, 22, m, { d: 4, o: 0.018, gold: true });
+    tw(a1, a1 + 0.17);
   }
   // trabalho na frente: ouro lava na mesa; pedra sai no trenó (a partir da III)
   if (era >= 3) (grey ? sled : washTable)(0.4, 0.3, m);
@@ -77,7 +79,8 @@ function mine(b, era, grey, team) {
   if (era >= 4) basket(0.02, 0.46, 0.75, fill);
   // cor do time: I–II bandeirinha no alto do morro · III–V mastro na frente, à esquerda
   if (era <= 2) K.pennant(Q(-0.14, -0.14, 30), 14, 14, team.c, team.d, false, (b.id || 0) * 1.7);
-  else mark(b, -0.44, 0.44, era, team, era === 5 ? 24 : 30);
+  else if (era === 5) mark(b, -0.54, 0.54, era, team, 22);
+  else mark(b, -0.44, 0.44, era, team, 30);
 }
 
 // ================================================================ MERCADO
