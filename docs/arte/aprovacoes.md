@@ -211,3 +211,7 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 ## 029 · Tela Nova partida com o Tipo de partida
 - Tela como está desde a v0.178.0 (botão Voltar para o Tipo de partida). Sem mudança nas demais peças. A impressão é a que a trava deu no GitHub, igual na v0.178.0 e na v0.179.0.
 - Resultado: **APROVADA** por Gabriel em 27/12/2026 17:29 BRT: "Pode marcar como aprova a tela".
+
+## 030 · Nova partida com botões do mesmo tamanho
+- Botões de mapa, tipo e terreno do mesmo tamanho, descrição só da opção escolhida e títulos das seções em destaque (v0.182.0). Impressão tirada da trava no GitHub.
+- Resultado: **APROVADA** por Gabriel em 27/12/2026 21:17 BRT: "Ficou bom, ficou ótimo. Pode publicar.", vendo a imagem da tela.
