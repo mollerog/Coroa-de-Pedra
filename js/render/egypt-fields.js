@@ -1,0 +1,231 @@
+// CANDIDATO (parte 10 do docs/jogo/16): Campo irrigado (no lugar da Fazenda) e Celeiro (no lugar do Moinho).
+// Ainda NÃO ligado ao jogo: só entra depois de o Gabriel aprovar as imagens.
+// Ao ligar: passar o `tier` das pesquisas ao Celeiro e subir a margem de cima do cache da roça (o shaduf passa de 14 px).
+import * as K from './build-kit.js';
+import * as dr from './draw.js';
+import { mats, frustum, door, jar, palm, hang, enclosure } from './egypt-homes.js';
+import { edges } from './homes-art.js';
+
+const { OUT, scene, P: Q, shape, pen, beam, oval, tone, lit, soil, pad, pennant, standard, lerp, lathe, lid } = K;
+const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', LINEN = '#efe6cc', REED = '#bd9a52', PALM = '#8a6236', DARK = '#2b1a10';
+const WATER = '#3f93ad', GRAIN = '#e3b54a';
+
+// Time: I e II bandeirinha · III estandarte sem pé · IV mastro de pé simples · V de pé robusto
+function mark(b, x, y, era, team, h = 24) {
+  if (era <= 2) return pennant(Q(x, y, 0), h - 8, 12, team.c, team.d, false, (b.id || 0) * 1.7);
+  if (era === 3) return standard(x, y, h + 4, { team: team.c, dark: team.d }, false, 8, 14);
+  if (era === 5) { lathe(x, y, [[0, 0.11], [3, 0.105]], '#d9bd87', null, 1.4); lid(x, y, 0.105, 3, '#eed9a8', 1.1); lathe(x, y, [[3, 0.07], [7, 0.045]], '#e6cd98', M => pen([-4, -2, 0, 2, 4].map(t => M(t, 4.4)), TEAL, 1.6), 1.2); }
+  else { lathe(x, y, [[0, 0.085], [3.5, 0.075]], '#e6cd98', null, 1.3); lid(x, y, 0.075, 3.5, '#f4e6c2', 1); }
+  pennant(Q(x, y, era === 5 ? 7 : 3.5), h - 4, 13, team.c, team.d, era === 5, (b.id || 0) * 1.7);
+}
+
+// ================================================================ CAMPO IRRIGADO
+// Água: canais com a borda da era (terra, depois tijolo, depois pedra). Todas as bordas antes da água,
+// para os cruzamentos ficarem limpos; pontas retas
+function channels(list, era) {
+  const rim = era <= 1 ? '#6f4a2a' : era === 2 ? '#b3784a' : era === 3 ? '#cf9c66' : era === 4 ? '#ead29e' : '#f4e6c2', cap = dr.ctx.lineCap;
+  dr.ctx.lineCap = 'butt';
+  const all = (color, extra, z = 1) => { for (const [pts, w] of list) pen(pts.map(([x, y]) => Q(x, y, z)), color, w + extra); };
+  all(OUT, era <= 1 ? 3 : 5.4); all(rim, era <= 1 ? 1.8 : 3.8); all(OUT, 1); all(WATER, 0);
+  for (const [pts] of list) pen(pts.map(([x, y]) => Q(x, y, 1.6)), 'rgba(215,244,250,.55)', 0.9);
+  dr.ctx.lineCap = cap;
+}
+// Shaduf: dois pilares, a vara com contrapeso de barro e o balde sobre o canal
+function shaduf(x, y, era) {
+  if (era >= 3) frustum(x - 0.11, x + 0.11, y - 0.09, y + 0.09, 0, 5, 0.01, era === 3 ? '#cf9c66' : '#ead29e', { w: 1.4 });
+  const h0 = era >= 3 ? 5 : 0, top = 25;
+  for (const d of [-0.06, 0.06]) beam([Q(x + d, y, h0), Q(x, y, top)], era === 2 ? 2 : 2.8, era === 2 ? PALM : '#a9794a');
+  const a = Q(x - 0.2, y, top - 9), z = Q(x + 0.34, y + 0.06, top + 8);
+  beam([a, z], 2, '#c99a5c'); oval(a[0], a[1] + 1.5, 3.2, 3.4, '#8f5433', 1.3); pen([[a[0] - 2.6, a[1]], [a[0] + 2.6, a[1] + 1]], '#dcc590', 1);
+  const bucket = [z[0], z[1] + 20]; pen([z, bucket], OUT, 1.2);
+  shape([[bucket[0] - 3, bucket[1]], [bucket[0] + 3, bucket[1]], [bucket[0] + 2, bucket[1] + 4.6], [bucket[0] - 2, bucket[1] + 4.6]], '#6d4426', null, 1.2);
+  oval(...Q(x, y, top), 1.8, 1.8, '#5d4126', 1);
+}
+// Roda d'água (sakia) da Era V: roda em pé com os potes, presa em dois pilaretes pintados
+function sakia(x, y) {
+  const [cx, cy] = Q(x, y, 12), r = 11;
+  oval(cx, cy, r, r, '#a9794a', 1.8); oval(cx, cy, r - 3, r - 3, '#5d4126', 1.1);
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3; beam([[cx, cy], [cx + Math.cos(a) * r, cy + Math.sin(a) * r]], 1.2, '#c99a5c'); oval(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.3, 2.7, '#b06a3e', 1.1); }
+  oval(cx, cy, 2.6, 2.6, GOLD, 1.1);
+  for (const d of [-0.3, 0.3]) { frustum(x + d - 0.045, x + d + 0.045, y - 0.04, y + 0.06, 0, 14, 0.008, '#f1dfb4', { w: 1.3, paint: (M, len) => pen([M(0, 9), M(len, 9)], TEAL, 1.6) }); }
+  beam([Q(x - 0.3, y + 0.01, 12), Q(x + 0.3, y + 0.01, 12)], 1.4, PALM);
+  oval(cx, cy, 2.4, 2.4, GOLD, 1.1);
+}
+// Lavouras. `grow` 0..6: broto, haste, madura
+function emmer(x, y, g) {
+  const [a, c] = Q(x, y, 0.5), h = 2.5 + g * 5.5, col = g > 0.6 ? '#d9ae45' : '#8fae3e';
+  for (const k of [-1.6, 0, 1.6]) { const t = [a + k * (1 + g), c - h * (1 - Math.abs(k) * 0.12)]; pen([[a, c], t], OUT, 2); pen([[a, c], t], col, 1); if (g > 0.5) oval(t[0], t[1], 1.1, 2.2, tone(col, 1.25), 0.8); }
+}
+function onion(x, y, g) {
+  const [a, c] = Q(x, y, 0.5), h = 2.5 + g * 3.5, r = 0.8 + g * 1.4;
+  for (const k of [-1, 0, 1]) { const t = [a + k * (1.6 + g * 1.6), c - h - (k ? 0 : 2)]; pen([[a, c - 1], t], OUT, 2.6); pen([[a, c - 1], t], k ? '#4f8a35' : '#7cb052', 1.5); }
+  if (g > 0.3) { oval(a, c - r * 0.7, r * 1.1, r, g > 0.6 ? '#e8c9a0' : '#cfd8a0', 1.1); oval(a - r * 0.35, c - r, r * 0.35, r * 0.3, '#fff3dc'); }
+}
+function flax(x, y, g) {
+  const [a, c] = Q(x, y, 0.5), h = 2.5 + g * 5.5;
+  for (const k of [-1.4, 0, 1.4]) { const t = [a + k * (1.3 + g), c - h * (1 - Math.abs(k) * 0.1)]; pen([[a, c], t], OUT, 1.8); pen([[a, c], t], '#5f9a46', 0.9); if (g > 0.6) oval(t[0], t[1], 1.6, 1.4, '#6f8fe0', 0.8); else if (g > 0.3) oval(t[0], t[1], 0.8, 1.2, '#9ac25a'); }
+}
+function lettuce(x, y, g) { const [a, c] = Q(x, y, 0.5), r = 1.6 + g * 2.2; oval(a, c - r * 0.5, r, r * 1.05, '#4c8038', 1.1); oval(a - r * 0.3, c - r * 0.8, r * 0.55, r * 0.65, '#7cb052'); oval(a + r * 0.25, c - r * 0.95, r * 0.45, r * 0.55, '#b4d88a'); }
+const CROPS = [emmer, onion, flax];
+
+// Cerca da roça: os mesmos lances e portões da Fazenda medieval (a cerca bloqueia), em forma egípcia
+const DOOR = { F: ['L', 1], B: ['L', -1], R: ['R', 1], L: ['R', -1] }, GAP = 0.22;
+const BH = [0, 4, 5, 6, 6.5, 7], BC = ['', '#8a5f38', '#b98052', '#e3c291', '#ead29e', '#f1dfb4'];
+const flagPost = (door) => door[0] && (DOOR[door[0]][0] === 'L' ? [-GAP - 0.03, DOOR[door[0]][1] * 0.93] : [DOOR[door[0]][1] * 0.93, -GAP - 0.03]);
+function posts(era, door, front, flag) {   // batentes dos portões: feixes de junco (I e II), pilaretes (III em diante)
+  const h = BH[era], c = BC[era], skip = flag && flagPost(door);
+  for (const k of door) if (DOOR[k][1] > 0 === front) for (const a of [-GAP, GAP]) {
+    const [x, y] = DOOR[k][0] === 'L' ? [a, DOOR[k][1] * 0.93] : [DOOR[k][1] * 0.93, a];
+    if (skip && a < 0 && k === door[0]) { flag(x, y); continue; }
+    if (era <= 2) lathe(x, y, [[0, 0.06], [9, 0.045], [13, 0.065]], REED, M => pen([-4, -2, 0, 2, 4].map(q => M(q, 8)), '#6d4a26', 1.6), 1.4);
+    else { frustum(x - 0.07, x + 0.07, y - 0.07, y + 0.07, 0, h + 6, 0.012, c, { w: 1.4 }); frustum(x - 0.075, x + 0.075, y - 0.075, y + 0.075, h + 6, h + 9, -0.012, era === 5 ? GOLD : '#f4e6c2', { w: 1.3 }); }
+  }
+}
+function banks(era, lines, door, front) {
+  const h = BH[era], t = 0.055, c = BC[era];
+  const open = lines.flatMap(l => [...door].some(k => l[0] === DOOR[k][0] && l[1] > 0 === DOOR[k][1] > 0) && l[2] < -0.5 && l[3] > 0.5 ? [[l[0], l[1], l[2], -GAP], [l[0], l[1], GAP, l[3]]] : [l]);
+  const piece = (x0, x1, y0, y1) => frustum(x0, x1, y0, y1, 0, h, 0.02, c, { w: 1.5, tc: tone(c, 1.05), courses: era >= 2, brick: era === 2,
+    paint: era >= 4 ? (M, len) => { pen([M(0, 2.2), M(len, 2.2)], RED, 1.5); if (era === 5) pen([M(0, 4.4), M(len, 4.4)], TEAL, 1.5); } : undefined });
+  for (const [side, line, a0, a1] of open.filter(l => l[1] > 0 === front)) {   // na quina, o lance L cobre o canto e o R encosta nele (sem sobra)
+    const q = v => Math.abs(Math.abs(v) - 0.93) < 0.001;
+    side === 'L' ? piece(a0 - t, a1 + t, line - t, line + t) : piece(line - t, line + t, q(a0) ? a0 + t - 0.04 : a0 - t, q(a1) ? a1 - t + 0.04 : a1 + t);
+  }
+}
+export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = false, near4 = '0'.repeat(16), door: gates = 'F' } = {}) {
+  const J = (i, j) => near4[(j + 1) * 4 + i + 1] === '1', lines = edges(J, 0.93), g = grow / 6, crop = CROPS[b.model || 0];
+  scene(b, () => {
+    soil(1.04, { c: '#8f6c42', k: 0.95, sq: 0.2, wob: 0.012, bits: 0 });
+    pad(0.9, plow ? '#5e3f27' : '#77522f', 0.1);
+    // trilha nas beiradas encostadas em outra roça
+    for (const [i, j, p] of [[0, -1, [-0.9, 0.9, -1, -0.86]], [1, -1, [-0.9, 0.9, -1, -0.86]], [0, 2, [-0.9, 0.9, 0.86, 1]], [-1, 0, [-1, -0.86, -0.9, 0.9]], [2, 0, [0.86, 1, -0.9, 0.9]]]) if (J(i, j)) shape([Q(p[0], p[3]), Q(p[1], p[3]), Q(p[1], p[2]), Q(p[0], p[2])], '#a07a4e', null, 0);
+    const alone = !near4.includes('1') && gates === 'F';
+    const E = alone && enclosure(-0.985, 0.985, -0.985, 0.985, BH[era] - 1, { low: BC[era], trim: tone(BC[era], 1.2) }, { closed: true, gap: [-GAP, GAP] });
+    const flag = b.progress >= 1 ? (x, y) => mark(b, x, y, era, team, 26) : null;
+    if (E) E.back(); else banks(era, lines, gates, false);
+    posts(era, gates, false, flag);
+    // canteiros em quadras, cada um com a sua borda de terra
+    const beds = [[-0.78, -0.08, -0.44, 0.12], [0.08, 0.78, -0.44, 0.12], [-0.78, -0.08, 0.26, 0.78], [0.08, 0.78, 0.26, 0.78]];
+    // canal de trás, o do meio e o atravessado
+    const water = [[[[-0.82, -0.66], [0.82, -0.66]], era === 1 ? 3 : 4.4], [[[0, -0.66], [0, 0.76]], era === 1 ? 2.4 : 3.4]];
+    if (era >= 2) water.push([[[-0.8, 0.19], [0.8, 0.19]], 2.6]);
+    channels(water, era);
+    if (era === 1) { const [a, c] = Q(-0.62, -0.66, 1); oval(a, c, 9, 4.6, '#6f4a2a', 1.3); oval(a, c, 6.6, 3.2, WATER, 1); }
+    beds.forEach(([x0, x1, y0, y1], n) => {
+      shape([Q(x0, y1, 1), Q(x1, y1, 1), Q(x1, y0, 1), Q(x0, y0, 1)], plow ? '#6b472b' : '#86603a', null, 1.3);
+      const rows = 2;
+      for (let r = 0; r < rows; r++) {
+        const y = lerp(y0 + 0.13, y1 - 0.11, r / (rows - 1));
+        pen([Q(x0 + 0.05, y + 0.02, 1.2), Q(x1 - 0.05, y + 0.02, 1.2)], plow ? 'rgba(45,26,14,.8)' : 'rgba(55,32,16,.55)', plow ? 3.6 : 2.4);
+        if (plow) pen([Q(x0 + 0.05, y - 0.04, 1.6), Q(x1 - 0.05, y - 0.04, 1.6)], 'rgba(255,220,170,.35)', 1);
+        if (!grow) continue;
+        for (let i = 0; i < 4; i++) (rot && (r + n) % 2 ? lettuce : crop)(lerp(x0 + 0.1, x1 - 0.1, i / 3), y, g);
+      }
+    });
+    // água levantada: só atrás, para ninguém passar por cima
+    if (era === 2 || era === 3) shaduf(-0.62, -0.78, era);
+    if (era === 4) { shaduf(-0.64, -0.78, era); shaduf(0.2, -0.78, era); }
+    if (era === 5) sakia(-0.5, -0.76);
+    if (era >= 3) for (const x of [0.68, 0.78]) { const [a, c] = Q(x, -0.78); for (const [dx, dy] of [[-3, -11], [0, -15], [3, -10]]) { beam([[a, c], [a + dx, c + dy]], 1, '#5f9a46'); for (const u of [-3.4, -1.7, 0, 1.7, 3.4]) pen([[a + dx, c + dy], [a + dx + u, c + dy - 4 + Math.abs(u) * 0.5]], '#3f6a2a', 1); } }
+    if (E) E.front(); else banks(era, lines, gates, true);
+    posts(era, gates, true, flag);
+  });
+}
+
+// ================================================================ CELEIRO
+// Marca dele: o grão DOURADO à vista (o Armazém nunca mostra grão)
+function heap(x, y, r, h) {
+  lathe(x, y, [[0, r], [h * 0.35, r * 0.82], [h * 0.75, r * 0.45], [h, 0.02]], GRAIN, M => { for (let i = -3; i <= 3; i++) oval(...M(i * r * 6, h * (0.2 + (i & 1) * 0.25)), 0.9, 0.9, '#f8dc86'); }, 1.6);
+}
+const sheaf = (x, y) => { const [a, c] = Q(x, y); shape([[a - 4.5, c], [a - 1.6, c - 6], [a - 5, c - 13], [a, c - 11], [a + 5, c - 13], [a + 1.6, c - 6], [a + 4.5, c]], GRAIN, () => { for (const d of [-3, 0, 3]) pen([[a + d, c], [a - d * 0.3, c - 6], [a + d * 1.4, c - 13]], '#a87c2a', 0.9); }, 1.5); pen([[a - 2.4, c - 6], [a + 2.4, c - 6]], '#6d4a26', 1.6); };
+const basket = (x, y, k = 1) => { lathe(x, y, [[0, 0.07 * k], [7 * k, 0.1 * k]], REED, M => { for (const h of [2.4, 4.8]) pen([-4, -2, 0, 2, 4].map(t => M(t, h * k)), '#8a6b34', 1); }, 1.4); lid(x, y, 0.1 * k, 7 * k, GRAIN, 1.2); };
+// Degraus subindo para o fundo (-y), até a altura `h`
+function stairs(x0, x1, yBack, yFront, h, n, c) {
+  const d = (yFront - yBack) / n;
+  for (let i = 0; i < n; i++) frustum(x0, x1, yBack + d * i, yBack + d * (i + 1), 0, h * (n - i) / n, 0, c, { w: 1.3 });
+}
+// Silo do Celeiro: cilindro alto com a boca do grão no alto e a portinhola por onde ele escorre
+function bin(x, y, r, h, m, era, base = 0, capped = false) {
+  const roof = era === 1;
+  lathe(x, y, [[base, r], [base + h * 0.9, r * 0.92]], roof ? '#c6a05e' : m.wall, M => {
+    if (roof) { for (let t = -16; t <= 16; t += 3.2) pen([M(t, base), M(t, base + h)], 'rgba(90,60,25,.45)', 1); for (const z of [4, h - 7]) pen([-14, -7, 0, 7, 14].map(t => M(t, base + z)), '#6d4a26', 1.6); }
+    if (era >= 4) for (const [z, col] of [[h * 0.62, RED], [h * 0.62 + 3, TEAL], ...(era === 5 ? [[h * 0.62 + 6, GOLD]] : [])]) pen([-14, -9, -4, 0, 4, 9, 14].map(t => M(t, base + z)), col, 2.4);
+    shape([M(-3.6, base + 3), M(3.6, base + 3), M(3.6, base + 10), M(-3.6, base + 10)], '#6d4426', null, 1.3);
+  }, 1.7);
+  const top = base + h * 0.9;
+  if (roof) lathe(x, y, [[top - 1, r * 1.18], [top + 7, r * 0.55], [top + 12, 0.02]], REED, M => { for (let t = -18; t <= 18; t += 4) pen([M(t, top - 1), M(t * 0.2, top + 11)], 'rgba(90,60,25,.55)', 1); }, 1.6);
+  else if (capped) { lid(x, y, r * 1.02, top, GOLD, 1.5); dome(x, y, r * 0.86, top, 9, m.wall); lid(x, y, 0.035, top + 9, GOLD, 1.2); }
+  else { lid(x, y, r * 0.92, top, era === 5 ? GOLD : m.trim, 1.6); lid(x, y, r * 0.66, top + 0.6, GRAIN, 1.2); heap2(x, y, r * 0.55, top + 0.6); }
+}
+const heap2 = (x, y, r, z) => lathe(x, y, [[z, r], [z + 2.5, r * 0.6], [z + 4.5, 0.02]], GRAIN, null, 1);
+// Pesquisas do moinho: nível 2 ganha a mesa de moer; nível 3, a mó grande de braço
+function mill2(x, y, m) { frustum(x - 0.14, x + 0.14, y - 0.09, y + 0.09, 0, 5, 0.012, m.low, { w: 1.3 }); const [a, c] = Q(x, y, 6); oval(a, c, 7, 3.6, '#a09a90', 1.4); oval(a, c - 2, 4, 2, '#c4beb2', 1.2); }
+function mill3(x, y) {
+  lathe(x, y, [[0, 0.19], [6, 0.18]], '#a09a90', null, 1.6); lid(x, y, 0.18, 6, '#b8b2a6', 1.4);
+  lathe(x, y, [[6, 0.12], [11, 0.11]], '#85807a', null, 1.4); lid(x, y, 0.11, 11, '#a09a90', 1.2); lid(x, y, 0.035, 11.3, DARK, 1);
+  beam([Q(x, y, 13), Q(x + 0.34, y + 0.12, 13)], 2.2, PALM); beam([Q(x, y, 10), Q(x, y, 17)], 2.4, '#a9794a');
+}
+const yardGround = (era, m) => { soil(1.08, { c: '#9c7747', k: 0.66 }); pad(0.98, m.floor, era === 1 ? 0.3 : 0.1, 1.4); };
+const dome = (x, y, r, z, h, c) => lathe(x, y, [[z, r], [z + h * 0.6, r * 0.7], [z + h, 0.02]], c, null, 1.5);
+
+// modelo 0: bateria de silos com a escada de encher e a eira com o monte de grão
+function granaryA(b, m, era, team, tier) {
+  if (era === 1) {
+    for (const [x, y] of [[-0.55, -0.55], [0.08, -0.6]]) { for (const [dx, dy] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) beam([Q(x + dx, y + dy, 0), Q(x + dx, y + dy, 7)], 2.4, PALM); shape([Q(x - 0.25, y + 0.25, 7), Q(x + 0.25, y + 0.25, 7), Q(x + 0.25, y - 0.25, 7), Q(x - 0.25, y - 0.25, 7)], '#a9794a', null, 1.5); bin(x, y, 0.22, 24, m, era, 7); }
+    for (const y of [-0.66, -0.52]) beam([Q(0.66, y, 0), Q(0.36, y, 28)], 1.8, PALM);
+    for (let i = 1; i < 6; i++) pen([Q(0.66 - i * 0.05, -0.66, i * 4.7), Q(0.66 - i * 0.05, -0.52, i * 4.7)], '#6d4a26', 2);
+  } else {
+    // a escada sobe até a altura da boca do último silo, com uma prancha de lá até ele
+    const pz = [0, 0, 0, 7, 10, 13][era], hs = era === 2 ? [32, 32] : era === 3 ? [32, 32, 32] : era === 4 ? [34, 44, 34] : [36, 52, 36];
+    const xs = era === 2 ? [-0.55, 0.08] : [-0.66, -0.22, 0.22], r = era === 2 ? 0.27 : 0.215, y = era === 2 ? -0.58 : -0.6, top = pz + hs[hs.length - 1] * 0.9;
+    if (pz) frustum(-0.9, 0.46, -0.9, -0.3, 0, pz, 0.03, m.low, { courses: true, paint: era >= 4 ? (M, len) => { pen([M(0, 3), M(len, 3)], RED, 2); pen([M(0, 6), M(len, 6)], TEAL, 2); if (era === 5) pen([M(0, pz - 1.4), M(len, pz - 1.4)], GOLD, 1.6); } : undefined });
+    xs.forEach((x, i) => bin(x, y, r, hs[i], m, era, pz, era === 5 && i === 1));
+    frustum(0.56, 0.78, -0.82, -0.62, 0, top, 0, m.low, { courses: true });
+    stairs(0.56, 0.78, -0.62, 0.02, top, 9, m.low);
+    shape([Q(xs[xs.length - 1] + 0.12, y - 0.1, top + 1), Q(0.6, y - 0.14, top + 1), Q(0.6, y - 0.02, top + 1), Q(xs[xs.length - 1] + 0.12, y + 0.02, top + 1)], '#a9794a', null, 1.4);
+  }
+  // eira: o chão redondo de malhar, com o monte e os feixes
+  lathe(-0.24, 0.3, [[0, 0.46], [2, 0.45]], era <= 2 ? '#c79a62' : m.trim, null, 1.5); lid(-0.24, 0.3, 0.45, 2, tone(m.floor, 0.9), 1.3);
+  heap(-0.3, 0.26, era === 1 ? 0.22 : 0.27, era === 1 ? 13 : 17);
+  if (tier >= 2) mill2(0.42, 0.06, m);
+  if (tier >= 3) mill3(0.42, 0.52);
+  sheaf(-0.82, 0.16); sheaf(-0.76, 0.42); sheaf(-0.6, 0.66);
+  basket(0.0, 0.8); basket(0.22, 0.84, 0.85);
+  mark(b, -0.86, 0.82, era, team, 34);
+}
+// modelo 1: pátio murado com as tulhas abertas cheias de grão (como as maquetes das tumbas)
+function cell(x0, x1, y0, y1, h, c, m, era) {
+  frustum(x0, x1, y0, y1, 0, h, 0.015, c, { courses: era >= 2, brick: era <= 3, tc: m.trim, paint: era >= 4 ? (M, len) => { pen([M(0, h - 4), M(len, h - 4)], RED, 2); if (era === 5) pen([M(0, h - 7), M(len, h - 7)], TEAL, 2); } : undefined });
+  const a = 0.07; shape([Q(x0 + a, y1 - a, h), Q(x1 - a, y1 - a, h), Q(x1 - a, y0 + a, h), Q(x0 + a, y0 + a, h)], GRAIN, null, 1.3);
+  heap2((x0 + x1) / 2, (y0 + y1) / 2, Math.min(x1 - x0, y1 - y0) * 0.3, h);
+  if (era === 5) pen([Q(x0, y1, h), Q(x1, y1, h), Q(x1, y0, h)], GOLD, 1.8);
+}
+function granaryB(b, m, era, team, tier) {
+  const wh = [0, 5, 6, 7, 8, 8][era], H = [0, 10, 15, 19, 22, 25][era];
+  const E = enclosure(-0.96, 0.96, -0.96, 0.96, wh, era === 1 ? { ...m, low: '#c6a05e', trim: '#a8823f' } : m, { closed: true, gap: [-0.2, 0.2] });
+  E.back();
+  const c = m.wall, cells = era <= 2 ? [[-0.72, -0.16], [-0.08, 0.48]] : [[-0.76, -0.34], [-0.28, 0.14], [0.2, 0.62]];
+  if (era === 1) for (const x of [-0.46, 0.14]) { lathe(x, -0.46, [[0, 0.2], [6, 0.27], [13, 0.2]], '#c9915a', M => shape([M(-3, 2), M(3, 2), M(3, 8), M(-3, 8)], '#6d4426', null, 1.2), 1.7); lid(x, -0.46, 0.2, 13, '#a8823f', 1.5); heap2(x, -0.46, 0.13, 13.5); }
+  else cells.forEach(([a, z], i) => cell(a, z, -0.72, -0.22, era === 5 && i === 1 ? H + 9 : H, c, m, era));
+  if (era >= 2) stairs(cells[cells.length - 1][1] + 0.02, cells[cells.length - 1][1] + 0.18, -0.7, -0.06, H, 5, m.low);
+  if (era >= 3) {   // alpendre do escriba, só a partir da Era III
+    const y0 = 0.02, y1 = 0.4, x0 = -0.76, x1 = -0.3, h = 22;
+    for (const [x, y] of [[x0, y0], [x1, y0]]) beam([Q(x, y, 0), Q(x, y, h)], 2.2, PALM);
+    basket(-0.56, 0.16, 0.9); jar(-0.4, 0.14, 0.8);   // debaixo do alpendre
+    for (const [x, y] of [[x0, y1], [x1, y1]]) beam([Q(x, y, 0), Q(x, y, h)], 2.2, PALM);
+    shape([Q(x0 - 0.05, y1 + 0.05, h), Q(x1 + 0.05, y1 + 0.05, h), Q(x1 + 0.05, y0 - 0.05, h), Q(x0 - 0.05, y0 - 0.05, h)], era >= 4 ? LINEN : REED, () => { for (let x = x0; x < x1; x += 0.11) pen([Q(x, y0 - 0.05, h), Q(x, y1 + 0.05, h)], era >= 4 ? (era === 5 ? GOLD : TEAL) : 'rgba(90,60,25,.55)', era >= 4 ? 2.4 : 1); }, 1.6);
+  } else { basket(-0.64, -0.08); basket(-0.46, -0.04, 0.85); }
+  heap(0.12, 0.18, 0.2, 13);
+  if (tier >= 2) mill2(-0.55, 0.46, m);
+  if (tier >= 3) mill3(0.5, 0.34);
+  else { sheaf(0.46, 0.34); sheaf(0.56, 0.52); }
+  // marca: I e II bandeirinha no pátio · III em diante pano na parede da tulha do meio (o mastro tapava as tulhas)
+  if (era <= 2) mark(b, -0.66, 0.14, era, team, 32);
+  else { const h = era === 5 ? H + 9 : H; hang((s, z) => Q(-0.28 + s / K.EDGE_PX, -0.22, z), 0.21 * K.EDGE_PX, h - 2, 9, Math.min(17, h - 5), team, era === 5); }
+  E.front();
+  // Eras IV e V: o portão ganha dois pilonos
+  if (era >= 4) for (const x of [-0.27, 0.27]) { frustum(x - 0.09, x + 0.09, 0.82, 0.98, 0, wh + 3, 0.02, m.wall, { courses: true, paint: (M, len) => pen([M(0, wh), M(len, wh)], era === 5 ? GOLD : RED, 2) }); frustum(x - 0.09, x + 0.09, 0.82, 0.98, wh + 3, wh + 6, -0.025, m.trim, { w: 1.3 }); }
+}
+export function drawEgyptMillArt(b, era, team, tier = 1) {
+  const m = mats(era);
+  scene(b, () => { yardGround(era, m); (b.model ? granaryB : granaryA)(b, m, era, team, tier); });
+}
