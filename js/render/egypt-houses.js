@@ -27,14 +27,16 @@ function block(x0, x1, y0, y1, h0, h, m, era, { band = h0 === 0 } = {}) {
   return { ...F, top: h + d, b };
 }
 // Pontas das vigas de tronco saindo sob o telhado (casa de tijolo)
-const vigas = (M, casas, h, n) => { for (let i = 0; i < n; i++) { const p = M(casas * EDGE_PX * (i + 0.5) / n, h - 3.2); oval(p[0], p[1], 1.6, 1.8, '#a9794a', 1); } };
-// Esteira de juncos plana sobre esteios: os esteios param EMBAIXO da esteira (nada atravessa o toldo)
-function awning(x0, x1, y0, y1, hBack, hFront, base = 0, posts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) {
-  for (const [x, y] of posts) beam([Q(lerp(x, (x0 + x1) / 2, 0.08), lerp(y, (y0 + y1) / 2, 0.1), base), Q(lerp(x, (x0 + x1) / 2, 0.08), lerp(y, (y0 + y1) / 2, 0.1), y > (y0 + y1) / 2 ? hFront : hBack)], 2.2, PALM);
-  shape([Q(x0, y0, hBack), Q(x1, y0, hBack), Q(x1, y1, hFront), Q(x0, y1, hFront)], REED, () => {
-    for (let u = 0.08; u < 1; u += 0.09) pen([Q(lerp(x0, x1, u), y0, hBack), Q(lerp(x0, x1, u), y1, hFront)], 'rgba(90,60,25,.5)', 1);
-  }, 1.6);
-  beam([Q(x0, y1, hFront), Q(x1, y1, hFront), Q(x1, y0, hBack), Q(x0, y0, hBack), Q(x0, y1, hFront)], 2, PALM);
+const vigas = (M, casas, h, n) => { for (let i = 0; i < n; i++) { const p = M(casas * EDGE_PX * (i + 0.5) / n, h - 6); oval(p[0], p[1], 1.6, 1.8, '#a9794a', 1); } };
+// Toldo de juncos: cobertura plana (na horizontal) alinhada às paredes, com vigas, espessura e os esteios nos cantos
+function awning(x0, x1, y0, y1, h, base = 0, posts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) {
+  const inX = x => lerp(x, (x0 + x1) / 2, 0.06), inY = y => lerp(y, (y0 + y1) / 2, 0.06);
+  for (const [x, y] of posts) beam([Q(inX(x), inY(y), base), Q(inX(x), inY(y), h - 2)], 2.4, PALM);
+  shape([Q(x0, y1, h - 2.6), Q(x1, y1, h - 2.6), Q(x1, y1, h), Q(x0, y1, h)], tone('#a8823f', 0.92), null, 1.4);
+  shape([Q(x1, y1, h - 2.6), Q(x1, y0, h - 2.6), Q(x1, y0, h), Q(x1, y1, h)], tone('#a8823f', 0.72), null, 1.4);
+  shape([Q(x0, y0, h), Q(x1, y0, h), Q(x1, y1, h), Q(x0, y1, h)], REED, () => {
+    for (let x = x0 + 0.08; x < x1; x += 0.09) pen([Q(x, y0, h), Q(x, y1, h)], 'rgba(90,60,25,.5)', 1);
+  }, 1.5);
 }
 // Vão escuro com a cortina do time (casa de junco)
 function curtain(M, s, w, h, team) {
@@ -42,17 +44,23 @@ function curtain(M, s, w, h, team) {
   shape([M(s - w / 2, 0), M(s + w / 2, 0), M(s + w / 2, h), M(s - w / 2, h)], DARK, null, 0.9);
   shape([M(s - w / 2, h), M(s + 1, h), M(s - 0.6, h * 0.5), M(s - w / 2 + 1.6, 1), M(s - w / 2, 1)], team.c, () => pen([M(s - w / 2 + 1.8, h), M(s - w / 2 + 2.4, 2)], team.d, 1.1), 1.1);
 }
-// Parede de junco em feixes verticais, amarrada, com a boca do telhado em franja
-function reedBlock(x0, x1, y0, y1, h) {
-  const F = frustum(x0, x1, y0, y1, 0, h, 0.04, '#c6a05e', { paint: (M, len) => {
+// Parede de junco em feixes verticais, amarrada
+function reedWalls(x0, x1, y0, y1, h) {
+  return frustum(x0, x1, y0, y1, 0, h, 0.04, '#c6a05e', { paint: (M, len) => {
     for (let s = 2.6; s < len; s += 3.2) pen([M(s, 0), M(s, h)], 'rgba(90,60,25,.45)', 1);
     for (const q of [4, h - 5]) pen([M(0, q), M(len, q)], '#6d4a26', 1.4);
   }, tc: '#b08c48' });
-  const b = 0.04, a = x0 + b, c = x1 - b, d = y0 + b, e = y1 - b;
-  shape([Q(a - 0.05, e + 0.05, h), Q(c + 0.05, e + 0.05, h), Q(c + 0.05, d - 0.05, h), Q(a - 0.05, d - 0.05, h)], REED, () => {
-    for (let x = a + 0.08; x < c; x += 0.11) pen([Q(x, d, h), Q(x, e, h)], 'rgba(90,60,25,.5)', 1);
-  }, 1.6);
-  beam([Q(a - 0.05, e + 0.05, h), Q(c + 0.05, e + 0.05, h), Q(c + 0.05, d - 0.05, h), Q(a - 0.05, d - 0.05, h), Q(a - 0.05, e + 0.05, h)], 2.6, '#a8823f');
+}
+// Telhado de juncos com a moldura em toda a volta: `pts` é o contorno (um retângulo ou um L)
+function reedRoof(pts, h) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), ring = pts.map(([x, y]) => Q(x, y, h));
+  shape(ring, REED, () => { for (let x = Math.min(...xs) + 0.08; x < Math.max(...xs); x += 0.11) pen([Q(x, Math.min(...ys), h), Q(x, Math.max(...ys), h)], 'rgba(90,60,25,.5)', 1); }, 1.6);
+  beam([...ring, ring[0], ring[1]], 2.6, '#a8823f');
+}
+const reedRect = (x0, x1, y0, y1) => [[x0 - 0.01, y1 + 0.01], [x1 + 0.01, y1 + 0.01], [x1 + 0.01, y0 - 0.01], [x0 - 0.01, y0 - 0.01]];
+function reedBlock(x0, x1, y0, y1, h) {
+  const F = reedWalls(x0, x1, y0, y1, h);
+  reedRoof(reedRect(x0, x1, y0, y1), h);
   return { ...F, top: h };
 }
 // Cargas do Depósito
@@ -73,7 +81,7 @@ function house0(b, m, era, team) {
   front(b, x0, y0, x1, y1, h);
   if (era === 1) {
     const F = reedBlock(x0, x1, y0, y1, h);
-    curtain(F.L, 24, 11, 13, team); win(F.R, 22, 8, m, 5, 5);
+    curtain(F.L, 24, 11, 11, team); win(F.R, 22, 8, m, 5, 5);
     flagOn(b, -0.4, -0.45, h, team);
     jar(0.84, 0.18, 0.85); jar(0.76, 0.38, 0.65, '#8f5433'); sack(0.56, 0.6, 0.7);
     return;
@@ -81,17 +89,17 @@ function house0(b, m, era, team) {
   const F = block(x0, x1, y0, y1, 0, h, m, era);
   if (era === 2) vigas(F.L, x1 - x0, h, 7);
   if (era >= 3) for (const s of [11, 37]) win(F.R, s, h - 14, m, 5, 7);
-  else win(F.R, 24, 9, m, 6, 6);
+  else win(F.R, 24, 5.4, m, 6, 6);
   const len = (x1 - x0) * EDGE_PX, s = len / 2;
-  door(F.L, s, era <= 3 ? 10 : 11, era === 2 ? 14 : era === 3 ? 15 : 14, m, { frame: era >= 3 });
+  door(F.L, s, era <= 3 ? 10 : 11, era === 2 ? 13 : era === 3 ? 15 : 14, m, { frame: era >= 3 });
   if (era >= 4) for (const d of [-16.5, 16.5]) hang(F.L, s + d, h - 4, 7, era === 5 ? 17 : 15, team, era === 5);
-  else for (const d of [-16, 16]) win(F.L, s + d, h - 13, m, 5, 6);
+  else for (const d of [-16, 16]) win(F.L, s + d, era === 2 ? 5.4 : h - 13, m, 5, 6);
   // quarto no alto, atrás
   const uh = F.top + (era === 2 ? 12 : era === 3 ? 13 : 16), U = block(x0 + 0.1, 0.12, y0 + 0.1, -0.2, F.top, uh, m, era, { band: false });
-  winRow(U.L, 0.6, F.top + 3, 2, m, 4.5, era === 2 ? 5 : era === 3 ? 6 : 7);
-  if (era === 2) awning(0.16, 0.54, -0.66, 0.28, F.top + 11, F.top + 9, F.top);
+  winRow(U.L, 0.6, F.top + (era === 2 ? 2.6 : 3), 2, m, 4.5, era === 2 ? 4.4 : era === 3 ? 6 : 7);
+  if (era === 2) awning(0.09, 0.52, y0 + 0.1, y1 - 0.12, F.top + 10, F.top);
   if (era === 2) flagOn(b, -0.4, -0.5, uh + 3, team);
-  if (era >= 4) awning(0.16, 0.54, -0.64, 0.26, F.top + 13, F.top + 11, F.top);
+  if (era >= 4) awning(0.09, 0.52, y0 + 0.1, y1 - 0.12, F.top + 12, F.top);
   if (era === 2) { jar(0.84, 0.18, 0.85); sack(0.68, 0.52, 0.7); }
   else { jar(0.82, -0.3); jar(0.84, -0.06, 0.75, '#8f5433'); }
   if (era === 3) stand(-0.76, 0.76, team);
@@ -101,7 +109,7 @@ function house1(b, m, era, team) {
   front(b, x0, y0, x1, y1, h);
   if (era === 1) {
     const F = reedBlock(x0, x1, y0, y1, h);
-    curtain(F.L, 18, 11, 13, team);
+    curtain(F.L, 18, 11, 11, team);
     const W = reedBlock(x1 - 0.02, xw, y0 + 0.1, yw, hw);
     win(W.L, 11, 3, m, 4.5, 4);
     flagOn(b, -0.55, -0.45, h, team);
@@ -111,12 +119,12 @@ function house1(b, m, era, team) {
   const F = block(x0, x1, y0, y1, 0, h, m, era);
   const len = (x1 - x0) * EDGE_PX, s = len / 2;
   if (era === 2) vigas(F.L, x1 - x0, h, 6);
-  door(F.L, s, era <= 3 ? 10 : 11, era === 2 ? 14 : 15, m, { frame: era >= 3 });
+  door(F.L, s, era <= 3 ? 10 : 11, era === 2 ? 13 : 15, m, { frame: era >= 3 });
   if (era >= 4) for (const d of [-12, 12]) hang(F.L, s + d, h - 4, 6, era === 5 ? 18 : 16, team, era === 5);
-  else win(F.L, s - 14.4, h - 13, m, 3.8, 6);
+  else win(F.L, s - 14.4, era === 2 ? 6.4 : h - 13, m, 3.8, 6);
   const W = block(x1 - 0.02, xw, y0 + 0.1, yw, 0, hw, m, era);
-  win(W.L, 0.6 * EDGE_PX * 0.5, 4, m, 5, 6); win(W.R, 17, 4, m, 5, 6);
-  if (era >= 3) { awning(x1 + 0.04, xw - 0.1, y0 + 0.18, -0.16, W.top + 13, W.top + 11, W.top); }
+  win(W.L, 0.6 * EDGE_PX * 0.5, 3.4, m, 5, 5); win(W.R, 17, 3.4, m, 5, 5);
+  if (era >= 3) awning(x1 - 0.04, xw - 0.09, y0 + 0.19, yw - 0.09, h - 1.5, W.top);
   if (era >= 4) { const U = block(x0 + 0.12, x1 - 0.14, y0 + 0.12, y0 + 0.72, F.top, F.top + 14, m, era, { band: false }); winRow(U.L, 0.74, F.top + 3, 2, m, 5, 7); }
   if (era === 2) flagOn(b, -0.45, -0.45, F.top, team);
   jar(0.3, 0.48, 0.65); if (era === 2) sack(0.38, 0.68, 0.6); else jar(0.4, 0.66, 0.5, '#8f5433');
@@ -126,25 +134,27 @@ function house2(b, m, era, team) {
   const x0 = -0.84, x1 = 0.78, y0 = -0.62, y1 = 0.2, py = 0.58, pw = 0.3, cx = 0.22, h = H[era - 1];
   front(b, x0, y0, x1, y1, h);
   if (era === 1) {
-    const F = reedBlock(x0, x1, y0, y1, h);
-    win(F.L, 10, 8, m, 5, 5); win(F.R, (y1 - y0) * EDGE_PX / 2, 8, m, 5, 5);
-    const E = reedBlock(cx - pw, cx + pw, y1, py, h - 3);
+    const F = reedWalls(x0, x1, y0, y1, h);
+    win(F.L, 10, 7, m, 5, 5); win(F.R, (y1 - y0) * EDGE_PX / 2, 7, m, 5, 5);
+    const E = reedWalls(cx - pw, cx + pw, y1, py, h);
     curtain(E.L, pw * EDGE_PX, 11, 11, team);
+    const a = x0 - 0.01, c = x1 + 0.01, d = y0 - 0.01, e = y1 + 0.01, p0 = cx - pw - 0.01, p1 = cx + pw + 0.01, pe = py + 0.01;
+    reedRoof([[a, e], [p0, e], [p0, pe], [p1, pe], [p1, e], [c, e], [c, d], [a, d]], h);
     flagOn(b, -0.55, -0.3, h, team);
     jar(0.66, 0.5); jar(0.82, 0.38, 0.75, '#8f5433'); sack(0.9, 0.2, 0.7);
     return;
   }
   const F = block(x0, x1, y0, y1, 0, h, m, era), len = (x1 - x0) * EDGE_PX;
   if (era === 2) vigas(F.L, x1 - x0, h, 9);
-  win(F.R, (y1 - y0) * EDGE_PX / 2, h - 13, m, 6, 7);
+  win(F.R, (y1 - y0) * EDGE_PX / 2, era === 2 ? 5.4 : h - 13, m, 6, era === 2 ? 6 : 7);
   if (era >= 4) for (const s of [9.5, len - 4.6]) hang(F.L, s, h - 3, 7, era === 5 ? 18 : 16, team, era === 5);
-  else win(F.L, 9.5, h - 13, m, 5, 6);   // do outro lado da porta a parede da entrada taparia a janela
+  else win(F.L, 9.5, era === 2 ? 5.4 : h - 13, m, 5, 6);   // do outro lado da porta a parede da entrada taparia a janela
   // quarto no alto, numa das pontas
   const uh = F.top + (era === 2 ? 12 : era === 3 ? 13 : 16), U = block(x0 + 0.1, -0.1, y0 + 0.08, y1 - 0.14, F.top, uh, m, era, { band: false });
-  winRow(U.L, 0.64, F.top + 3, 2, m, 4.5, era === 2 ? 5 : era === 3 ? 6 : 7);
-  if (era === 2) awning(0.12, 0.68, -0.52, 0.08, F.top + 10, F.top + 8.5, F.top);
+  winRow(U.L, 0.64, F.top + (era === 2 ? 2.6 : 3), 2, m, 4.5, era === 2 ? 4.4 : era === 3 ? 6 : 7);
+  if (era === 2) awning(-0.14, x1 - 0.11, y0 + 0.11, y1 - 0.11, F.top + 9, F.top);
   if (era === 2) flagOn(b, -0.45, -0.3, uh + 3, team);
-  if (era >= 4) awning(0.14, 0.68, -0.52, 0.06, F.top + 13, F.top + 11, F.top);
+  if (era >= 4) awning(-0.14, x1 - 0.11, y0 + 0.11, y1 - 0.11, F.top + 12, F.top);
   const eh = h - (era === 2 ? 2 : 1), E = block(cx - pw, cx + pw, y1, py, 0, eh, m, era);
   door(E.L, pw * EDGE_PX, 10, era === 2 ? 13 : 12, m, { frame: era >= 3 });
   jar(0.72, 0.52); jar(0.86, 0.34, 0.75, '#8f5433');
@@ -179,8 +189,8 @@ function store0(b, m, era, team) {
     const x0 = -0.8, x1 = 0.72;
     shape([Q(x0, y0, 0), Q(x1, y0, 0), Q(x1, y0, 18), Q(x0, y0, 18)], '#c6a05e', () => { for (let u = 0.04; u < 1; u += 0.06) pen([Q(lerp(x0, x1, u), y0, 0), Q(lerp(x0, x1, u), y0, 18)], 'rgba(90,60,25,.5)', 1); }, 1.6);
     logs(-0.66, -0.56); jar(0.16, -0.46); jar(0.38, -0.46, 0.85, '#8f5433'); jar(0.56, -0.4);
-    awning(x0, x1, y0, 0, 24, 21);
-    flagOn(b, -0.5, -0.5, 24, team);
+    awning(x0, x1, y0, 0, 22);
+    flagOn(b, -0.5, -0.5, 22, team);
     sack(-0.66, 0.34, 0.85); sack(-0.46, 0.4, 0.75); sack(-0.6, 0.6, 0.7);
     blockStone(0.34, 0.26, 0.22, 8); blockStone(0.6, 0.24, 0.2, 7); blockStone(0.46, 0.52, 0.18, 6);
     return;
@@ -202,25 +212,24 @@ function store0(b, m, era, team) {
 }
 // modelo 1: depósito de telhado plano com o alpendre da carga do lado
 function store1(b, m, era, team) {
-  const x0 = -0.82, x1 = 0.2, xw = 0.82, y0 = -0.76, y1 = 0.42, ya = 0.36, h = [18, 24, 28, 31, 34][era - 1], len = (x1 - x0) * EDGE_PX, s = len / 2;
+  const x0 = -0.82, x1 = 0.2, xw = 0.82, y0 = -0.76, y1 = 0.42, h = [18, 24, 28, 31, 34][era - 1], len = (x1 - x0) * EDGE_PX, s = len / 2;
   front(b, x0, y0, x1, y1, h);
   if (era === 1) {
     const F = reedBlock(x0, x1, y0, y1, h);
-    curtain(F.L, s, 14, 13, team);
+    curtain(F.L, s, 14, 11, team);
     flagOn(b, -0.55, -0.45, h, team);
   } else {
     const F = block(x0, x1, y0, y1, 0, h, m, era);
     if (era === 2) vigas(F.L, x1 - x0, h, 6);
     door(F.L, s, 15, era === 2 ? 15 : 17, m, { frame: era >= 3 });
     if (era >= 4) for (const d of [-16.5, 16.5]) hang(F.L, s + d, h - 4, 6, era === 5 ? 19 : 17, team, era === 5);
-    else win(F.L, s - 14.6, h - 10, m, 4, 5);
     // no terraço: as bocas dos silos
-    for (const [x, y] of [[-0.54, -0.44], [-0.1, -0.44]]) { K.lathe(x, y, [[F.top, 0.21], [F.top + 3, 0.2], [F.top + 6.5, 0.14], [F.top + 8.5, 0.05]], m.wall, null, 1.4); K.lid(x, y, 0.05, F.top + 8.5, m.trim, 1.1); }
+    for (const [x, y] of [[-0.54, -0.44], [-0.1, -0.44]]) { K.lathe(x, y, [[F.top, 0.18], [F.top + 3, 0.17], [F.top + 6.5, 0.12], [F.top + 8.5, 0.05]], m.wall, null, 1.4); K.lid(x, y, 0.05, F.top + 8.5, m.trim, 1.1); }
     if (era === 2) flagOn(b, -0.66, 0.24, F.top, team);
   }
   // carga debaixo do alpendre
   logs(0.3, -0.62, 0.42); jar(0.36, -0.24); jar(0.58, -0.22, 0.85, '#8f5433'); blockStone(0.34, -0.02, 0.2, 7); blockStone(0.57, 0.02, 0.18, 6); sack(0.52, 0.34, 0.8);
-  awning(x1 + 0.02, xw, y0 + 0.04, ya, Math.max(17, h - 6), Math.max(15, h - 9), 0, [[xw, y0 + 0.04], [xw, ya]]);
+  awning(x1 - 0.05, xw, y0 + 0.04, 0.2, era === 1 ? 13 : Math.max(16, h - 8), 0, [[xw, y0 + 0.04], [xw, 0.2]]);
   if (era === 3) stand(-0.95, 0.56, team);
   sack(-0.5, 0.76, 0.8); sack(-0.32, 0.82, 0.66); jar(0.04, 0.72, 0.85); jar(0.24, 0.7, 0.7, '#8f5433'); blockStone(0.52, 0.64, 0.2, 7);
 }
