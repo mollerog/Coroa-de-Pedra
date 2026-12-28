@@ -3,7 +3,7 @@
 // acampamento de Ramsés II em Kadesh. Desenho ainda NÃO ligado ao jogo: aguarda aprovação do Gabriel.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, jar, hang, palm, column, roofSlab, sunDisc, royalTiles, enclosure } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, jar, hang, portico, roofSlab, sunDisc, royalTiles, enclosure } from './egypt-homes.js';
 
 const { OUT, EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, lathe, lid, lerp, soil, pad, pennant, standard, under, campfire, lit } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', LINEN = '#efe6cc', WOOD = '#9a6a3a', HIDE = '#d9b98a', HIDE_D = '#8f6234', BRONZE = '#c8862f', DARK = '#2b1a10';
@@ -201,8 +201,10 @@ function era5(b, m, team) {
   const x0 = -1.2, x1 = 0.36, y0 = -1.22, y1 = -0.72, F = captains(x0, x1, y0, y1, 62, m, 5, team), cm = F.len / 2 - 1.2;
   door(F.L, cm, 12, 20, m, { small: true }); sunDisc(F.L, cm, 51, 0.5);
   for (const d of [-19, 19]) hang(F.L, cm + d, 57, 9, 15, team, true);
-  for (const x of [x0 + 0.12, x1 - 0.12]) column(x, -0.5, 0, 31, m, 0.085, undefined, 6);
-  roofSlab(x0, x1, y1 - 0.02, -0.42, 30, 35, m, [TEAL, RED], true);
+  // pórtico recuado: a laje fica toda dentro da silhueta da parede (na tela) e centrada na porta;
+  // portico() recorta os capitéis na borda dela
+  portico(-0.78, 0.3, y1 - 0.02, -0.57, -0.5, 30, 2, m, 0.075, 0.14);
+  roofSlab(-0.78, 0.3, y1 - 0.02, -0.5, 30, 35, m, [TEAL, RED], true);
   nubianHut(0.84, -0.62, 0.4, 36, team, true);
   canaanTent(-0.68, 0.22, 0.44, 0.32, 33, team, true);
   weapons(0.9, 0.12);
