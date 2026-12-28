@@ -214,18 +214,13 @@ function stalk(x, y, h, r, c, tuft, lean = 0) {
   if (tuft) shape([[x + lean - r * 0.5, y - h], [x + lean - r * 1.7, y - h - 3.4], [x + lean, y - h - 2.4], [x + lean + r * 1.7, y - h - 3.6], [x + lean + r * 0.5, y - h]], tuft, null, 1);
 }
 function rope(Q, a0, a1, d, h, c, w = 1.6) { beam([Q(a0, d, h), Q(a1, d, h)], w, c); }
-// O pé do pedaço: rodapé (III a V) ou a sombra no chão (I e II)
-function foot(ax, a0, a1, o, ends) {
-  const { era, m } = o, Q = line(ax), base = BASE_H[era], A = a0 - (!ends.end0 ? EPS : 0), B = a1 + (!ends.end1 ? EPS : 0);
-  if (base) slab(ax, A, B, 0.13, 0.11, 0, base, baseMat(era, m), { ...ends, lw: 1.3, paint: (M, len) => stones(M, 0, len, 0, base, era === 3 ? { row: 2.6, block: 6, ink: 0.3, all: 0.8 } : { row: 6, block: 11 }) });
-  else shape([Q(a0, 0.13), Q(a1, 0.13), Q(a1, -0.05), Q(a0, -0.05)], 'rgba(34,26,14,.24)', null, 0);
-  if (era === 5) pen([Q(A, 0.112, base - 0.8), Q(B, 0.112, base - 0.8)], GOLD, 1.3);
-}
 // Um pedaço da cerca ao longo da linha
 function panel(ax, a0, a1, o, lone, noFoot) {
   const { era, m, grow } = o, Q = line(ax), base = BASE_H[era], h = FH[era] * Math.min(1, 0.35 + grow), ends = { end0: lone || a0 > -0.49, end1: lone || a1 < 0.49 };
   const A = a0 - (!ends.end0 ? EPS : 0), B = a1 + (!ends.end1 ? EPS : 0);
-  if (!noFoot) foot(ax, a0, a1, o, ends);
+  if (noFoot) {} else if (base) slab(ax, A, B, 0.13, 0.11, 0, base, baseMat(era, m), { ...ends, lw: 1.3, paint: (M, len) => stones(M, 0, len, 0, base, era === 3 ? { row: 2.6, block: 6, ink: 0.3, all: 0.8 } : { row: 6, block: 11 }) });
+  else shape([Q(a0, 0.13), Q(a1, 0.13), Q(a1, -0.05), Q(a0, -0.05)], 'rgba(34,26,14,.24)', null, 0);
+  if (era === 5) pen([Q(A, 0.112, base - 0.8), Q(B, 0.112, base - 0.8)], GOLD, 1.3);
   const step = (ax === 'e' || ax === 'E' ? 0.062 : ax === 'v' ? 0.11 : 0.1), list = [];
   for (let a = -0.5 + step / 2; a < 0.5; a += step) if (a > a0 && a < a1) list.push(a);
   if (era === 3 && ax !== 'v') {   // esteira trançada, esticada entre os paus
@@ -285,14 +280,17 @@ function fence(b, era, L, real, straight, variant, lvl, stair, grow) {
     if (variant === 0 && grow >= 1 && !(lvl > 1)) post(o, ...spot(straight, 0.0), H - 2);
     return;
   }
-  if (vm) panel('v', -0.5, 0, o); if (xm) panel('x', -0.5, 0, o); if (ym) panel('y', -0.5, 0, o);
-  // o pé dos pedaços da frente e das deitadas vai por baixo do mourão, sem vão no canto
-  const front = [em && 'E', ep && 'e', xp && 'x', yp && 'y', vp && 'v'].filter(Boolean);
-  for (const ax of front) foot(ax, 0, 0.5, o, { end0: false, end1: false });
+  if (vm) panel('v', -0.5, 0, o); if (xm) panel('x', -0.5, 0, o); if (ym) panel('y', -0.5, 0, o); // Só dois casos pedidos pelo Gabriel; o resto fica como está.
+  // 1) ponta solta de um lance deitado (III a V): a cerca sai do corpo do mourão, desenhada depois dele
+  const tip = era >= 3 && (em || ep) && L.filter(Boolean).length === 1;
+  if (!tip) { if (em) panel('e', -0.5, 0, o); if (ep) panel('e', 0, 0.5, o); }
+  // 2) deitada + lance da frente: o rodapé entra por baixo do mourão, sem vão no canto
+  if (era >= 3 && (em || ep)) for (const [ax, on] of [['x', xp], ['y', yp], ['e', tip && ep], ['E', tip && em]]) if (on) slab(ax, 0, 0.5 + EPS, 0.13, 0.11, 0, BASE_H[era], baseMat(era, o.m), { end0: false, end1: false, lw: 1.3, paint: (M, len) => stones(M, 0, len, 0, BASE_H[era], era === 3 ? { row: 2.6, block: 6, ink: 0.3, all: 0.8 } : { row: 6, block: 11 }) });
   post(o, 0, 0, H * Math.min(1, 0.4 + grow));
   const s = era <= 2 ? 0.1 : 0.155;
-  // as deitadas saem dos lados do mourão, na altura da curva; as outras, pela frente
-  for (const ax of front) panel(ax, ax === 'E' || ax === 'e' ? (era <= 2 ? 0.07 : 0.095) : ax === 'v' && era > 2 ? 0.11 : s, 0.5, o, false, true);
+  if (tip) panel(ep ? 'e' : 'E', 0.095, 0.5, o, false, true);
+  const under = era >= 3 && (em || ep);   // o rodapé já foi desenhado por baixo do mourão
+  if (xp) panel('x', s, 0.5, o, false, under); if (yp) panel('y', s, 0.5, o, false, under); if (vp) panel('v', era <= 2 ? s : 0.11, 0.5, o);
 }
 
 // =============================================================== PORTÕES
@@ -386,13 +384,7 @@ function reedGate({ b, era, ax, open, lo, hi, wide, mid, lvl, team, Q }) {
       shape([[sx - 2.6, sy - H - 2], [sx - 8, sy - H - 5], [sx - 3, sy - H - 6], [sx, sy - H - 10], [sx + 3, sy - H - 6], [sx + 8, sy - H - 5], [sx + 2.6, sy - H - 2]], '#5f8f3a', null, 1.3);
       return;
     }
-    // III+: batente quadrado no plano do portão, como no medieval; a verga assenta por cima dele (não é torrinha)
-    const c = era === 3 ? m.wall : baseMat(era, m), t = 0.1;
-    slab(ax, a - r, a + r, t + 0.012, t, 0, top, c, { end0: true, end1: true, cap: 0, lw: 1.3, paint: (M, len) => {
-      if (era === 3) return stones(M, 0, len, 0, top, { row: 3.4, block: 7, ink: 0.3, all: 0.75 });
-      for (const [z, col] of [[top - 2.6, RED], [top - 5, era >= 5 ? GOLD : '#e8d9a8'], [top - 7.4, TEAL]]) pen([M(0, z), M(len, z)], col, 1.7);
-    } });
-    if (BASE_H[era]) slab(ax, a - r - 0.012, a + r + 0.012, 0.135, 0.125, 0, BASE_H[era], c, { end0: true, end1: true, lw: 1.2 });
+    post(o, x, y, H + (era >= 4 ? 5 : 1));
   };
   shape([Q(A, 0.13), Q(B, 0.13), Q(B, -0.08), Q(A, -0.08)], 'rgba(34,26,14,.24)', null, 0);
   const C = A + (lo ? 0.04 : 0), D = B - (hi ? 0.04 : 0);
@@ -403,24 +395,21 @@ function reedGate({ b, era, ax, open, lo, hi, wide, mid, lvl, team, Q }) {
     }, 1.4);
     if (!open) { for (const z of [top * 0.28, top * 0.74]) beam([M(C, z), M(D, z)], 1.5, PALM); if (mid) pen([M((C + D) / 2, 0), M((C + D) / 2, top)], DARK, 1.4); }
     else beam([M(C, y0), M(D, y0)], 4.4, tone(REED, 0.86));   // o rolo
-  } else {   // folha aberta, batente de trás, folha fechada, batente da frente
-    if (open) { if (lo) swung(Q, C, top, WOOD, wide ? 0.34 : 0.28); if (hi) swung(Q, D, top, WOOD, wide ? 0.34 : 0.28); }
-    if (lo) jamb(u0);
-    if (!open) leaves(Q, C, D, 0, top, era >= 4 ? '#8a5a30' : WOOD, era, mid ? 0 : null);
-    if (hi) jamb(u1);
-  }
+  } else if (open) { if (lo) swung(Q, C, top, WOOD, wide ? 0.34 : 0.28); if (hi) swung(Q, D, top, WOOD, wide ? 0.34 : 0.28); }
+  else leaves(Q, C, D, 0, top, era >= 4 ? '#8a5a30' : WOOD, era, mid ? 0 : null);
   // verga
   if (era === 2) { beam([Q(A, 0, H - 2), Q(B, 0, H - 2)], 4.4, '#9a7040'); for (let a = A + 0.1; a < B; a += 0.16) pen([Q(a, 0, H + 0.2), Q(a + 0.02, 0, H - 4)], 'rgba(60,35,15,.6)', 1); }
   else {
-    const c = era === 3 ? m.wall : baseMat(era, m), a0 = lo ? -0.5 : A, a1 = hi ? 0.5 : B;
-    slab(ax, a0, a1, 0.115, 0.115, top, H, c, { end0: lo, end1: hi, cap: 0, lw: 1.3, paint: (M, len) => { if (era >= 4) for (let s = 3, i = 0; s < len; s += 5, i++) pen([M(s, top + 1), M(s, H - 1)], i % 2 ? RED : TEAL, 2); } });
-    gola(ax, a0, a1, 0.115, H - 0.2, m, era >= 5, {});
-    const z = H + 5.3, t = 0.105;   // topo da verga em laje, com as juntas (não um bloco liso)
-    shape([Q(a0, t, z), Q(a1, t, z), Q(a1, -t, z), Q(a0, -t, z)], tone(m.floor, ax === 'v' ? 0.82 : 0.96), null, 0.9);
+    const c = era === 3 ? m.wall : baseMat(era, m);
+    slab(ax, A, B, 0.09, 0.09, top, H, c, { lw: 1.3, paint: (M, len) => { if (era >= 4) for (let s = 3, i = 0; s < len; s += 5, i++) pen([M(s, top + 1), M(s, H - 1)], i % 2 ? RED : TEAL, 2); } });
+    gola(ax, A, B, 0.09, H - 0.2, m, era >= 5, {});
+    const z = H + 5.3, t = 0.08;   // topo da verga em laje, com as juntas (não um bloco liso)
+    shape([Q(A, t, z), Q(B, t, z), Q(B, -t, z), Q(A, -t, z)], tone(m.floor, ax === 'v' ? 0.82 : 0.96), null, 0.9);
     for (let a = A + 0.16; a < B - 0.04; a += 0.2) pen([Q(a, t, z), Q(a, -t, z)], 'rgba(90,60,30,.5)', 1);
-    if (mid && era >= 5 && ax !== 'v') sunDisc((s, z) => Q(s / LEN[ax], 0.12, z), 0, H - 2.6, 0.24);
+    if (mid && era >= 5 && ax !== 'v') sunDisc((s, z) => Q(s / LEN[ax], 0.095, z), 0, H - 2.6, 0.24);
   }
-  if (era === 2) { if (lo) jamb(u0); if (hi) jamb(u1); }
+  if (lo) jamb(u0);
+  if (hi) jamb(u1);
   if (era === 3 && !b.icon) { if (lo) gateStandard(ax, -0.42, team); }
   else if (era < 3 && !b.icon) { if (lo) { const [x, y] = spot(ax, u0); pennant(P(x, y, H + 10), 13, 13, team[0], team[1], false, b.id || 0); } }
   else if (mid) pennant(Q(0, 0, H + 6), wide ? 16 : 14, wide ? 16 : 14, team[0], team[1], era >= 5, b.id || 0);
