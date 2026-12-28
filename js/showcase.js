@@ -591,31 +591,6 @@ function montarPredios(era) {
     }
   });
 }
-// Aba Piso: proposta só do Egito, em avaliação (28/12). Um bloco por construção, as cinco eras; em cima o
-// desenho atual, embaixo a proposta (terra batida até a Era III, pedra na IV, quadriculado na V; governador e Mercado têm pedra já na III).
-const PISO = [['eg_base', 'Casa do governador'], ['eg_house', 'Casa'], ['eg_house-b', 'Casa com puxado'], ['eg_house-c', 'Casa deitada'], ['eg_store', 'Armazém'], ['eg_store-b', 'Armazém 2'], ['eg_mill', 'Celeiro'], ['eg_mill-b', 'Celeiro 2'], ['eg_market', 'Mercado'],
-  ['eg_barracks', 'Quartel', 2], ['eg_archery', 'Campo de arqueiros', 2], ['eg_blacksmith', 'Forja de bronze', 2], ['eg_chapel', 'Santuário', 3]];   // 3º = primeira era em que existe
-function montarPiso() {
-  let d = 0;
-  for (const [c, nome, desde = 1] of PISO) {
-    const passo = lado(c) + 2;
-    for (const novo of [false, true]) {
-      for (const era of [1, 2, 3, 4, 5].filter(e => e >= desde)) {
-        const m = (era - 3) * passo, x = C0 + m + d - 80, y = C0 - m + d - 80;
-        coluna(c, x, y, 0, era, false).piso = novo;
-        const k = lado(c) / 2 + 0.2;
-        G.showcaseLabels.push({ x: x + k, y: y + k, w: passo * 64, t: nome + ', Era ' + ['I', 'II', 'III', 'IV', 'V'][era - 1], t2: novo ? 'proposta' : 'atual' });
-      }
-      d += lado(c) + 3;
-    }
-    d += 2;
-  }
-}
-function olharPiso() {
-  cam.zoom = view.w < 700 ? 0.6 : 1;
-  cam.x = 0; cam.y = (C0 - 80) * 32 + (view.h / 2 - 190) / cam.zoom;
-}
-
 // Ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
 function emRuinas(era) {
   for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, flip: b.flip, egypt: b.egypt, look: b.look, model: b.model, era, t: 1, duration: Infinity });
@@ -693,7 +668,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   initIntel();
 
   G.showcaseLabels = [];
-  if (secao === 'predios') montarPredios(era); else if (secao === 'recursos') montarRecursos(); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'piso') montarPiso(); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else if (secao === 'chao') montarChao(); else if (secao === 'reliquias') montarReliquias(era); else if (secao === 'aldeias') montarAldeias(); else if (secao === 'telas') { /* só o painel, ver telas() */ } else montarPoses(era);
+  if (secao === 'predios') montarPredios(era); else if (secao === 'recursos') montarRecursos(); else if (secao === 'muralhas') montarMuralhas(era); else if (secao === 'tiros') montarTiros(); else if (secao === 'relevo') montarRelevo(); else if (secao === 'chao') montarChao(); else if (secao === 'reliquias') montarReliquias(era); else if (secao === 'aldeias') montarAldeias(); else if (secao === 'telas') { /* só o painel, ver telas() */ } else montarPoses(era);
   if (opcoes.dano === 3 && !opcoes.obra) emRuinas(era);
   G.time = 12.3;
   initFog(false);
@@ -703,7 +678,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   hideOverlay();
   refreshActions();
   updateUI();
-  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'recursos') olharRecursos(); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'piso') olharPiso(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao === 'chao') olharChao(); else if (secao === 'reliquias') olharReliquias(); else if (secao === 'aldeias') olharAldeias(); else if (secao === 'telas') { cam.zoom = 0.75; cam.x = 0; cam.y = C0 * 32; } else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
+  if (manterCamera) Object.assign(cam, camAntes); else if (secao === 'recursos') olharRecursos(); else if (secao === 'muralhas') olharMuralhas(); else if (secao === 'tiros') olharTiros(); else if (secao === 'relevo') olharRelevo(); else if (secao === 'chao') olharChao(); else if (secao === 'reliquias') olharReliquias(); else if (secao === 'aldeias') olharAldeias(); else if (secao === 'telas') { cam.zoom = 0.75; cam.x = 0; cam.y = C0 * 32; } else if (secao !== 'predios') olharPoses(); else olharFila(0.08, view.w < 700 ? 0.5 : 0.75);
   if (secao !== 'telas') visual(false);
   barra(); telas();
   return { era, predios: G.buildings.length, colunas: COLUNAS.length };
@@ -789,10 +764,10 @@ function barra() {
   }
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
   const fundos = secao === 'fundos';   // cada cena tem as suas eras
-  el.innerHTML = (fundos || secao === 'piso' ? '' : `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
+  el.innerHTML = (fundos ? '' : `<span><b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('')) +
-    [['predios', 'Construções'], ['piso', 'Piso'], ['recursos', 'Recursos'], ['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['aldeias', 'Aldeias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões'], ['fundos', 'Fundos do menu']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    [['predios', 'Construções'], ['recursos', 'Recursos'], ['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['aldeias', 'Aldeias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões'], ['fundos', 'Fundos do menu']].map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
     (fundos ? `<button data-fundo="1" class="main">Tela ${fundo + 1} de ${SCENE_NAMES.length}: ${SCENE_NAMES[fundo]} ›</button>` : '') +
-    (['fundos', 'piso', 'recursos', 'animais', 'reliquias', 'aldeias', 'tiros', 'relevo', 'chao', 'telas'].includes(secao) ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
-    (['predios', 'muralhas'].includes(secao) ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : ['fundos', 'piso', 'recursos', 'tiros', 'relevo', 'chao'].includes(secao) ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
+    (['fundos', 'recursos', 'animais', 'reliquias', 'aldeias', 'tiros', 'relevo', 'chao', 'telas'].includes(secao) ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
+    (['predios', 'muralhas'].includes(secao) ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : ['fundos', 'recursos', 'tiros', 'relevo', 'chao'].includes(secao) ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
 }

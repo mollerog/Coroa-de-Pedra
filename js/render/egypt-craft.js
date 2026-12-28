@@ -14,11 +14,11 @@ const OT = 1.2;   // o centro exato de porta parece torto na vista inclinada
 // ---------- peças ----------
 const front = (b, x0, y0, x1, y1, h) => { if (dr.track.boxes) dr.track.boxes.push([b.x + 1 + x0, b.y + 1 + y0, x1 - x0, y1 - y0, h, 0]); };
 function ground(b, era, m) {
-  if (b.piso && era <= 3 && b.type !== 'chapel') return void soil(1.06, { c: '#9c7747', k: 0.7 });   // proposta; o Santuário (importante) mantém o piso na III
+  if (era <= 3 && b.type !== 'chapel') return void soil(1.06, { c: '#9c7747', k: 0.7 });   // terra batida até a III; o Santuário é importante e fica fora
   soil(1.06, { c: '#9c7747', k: 0.7 });
   if (era < 4) return;
   pad(0.98, m.floor, 0.1, 1.4);
-  if (b.piso && era === 5) royalTiles(0.98, 0.1, m.floor);
+  if (era === 5) royalTiles(0.98, 0.1, m.floor);
   for (let i = -3; i <= 3; i++) { pen([Q(i * 0.27, -0.94, 0.3), Q(i * 0.27, 0.94, 0.3)], 'rgba(110,80,40,.16)', 0.9); pen([Q(-0.94, i * 0.27, 0.3), Q(0.94, i * 0.27, 0.3)], 'rgba(110,80,40,.16)', 0.9); }
 }
 const bands = era => (M, len) => { if (era >= 4) for (const [h0, c] of [[2.6, RED], [5.8, TEAL], ...(era === 5 ? [[9, GOLD]] : [])]) shape([M(0, h0), M(len, h0), M(len, h0 + 2.5), M(0, h0 + 2.5)], c, null, 0.8); };

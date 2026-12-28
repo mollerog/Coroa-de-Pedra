@@ -11,11 +11,10 @@ const BRONZE = '#c8862f', WOOD = '#a9794a', HIDE = '#e8ddc2';
 
 // ---------- peças ----------
 const front = (b, x0, y0, x1, y1, h) => { if (dr.track.boxes) dr.track.boxes.push([b.x + 1.5 + x0, b.y + 1.5 + y0, x1 - x0, y1 - y0, h, 0]); };
-function ground(b, era, m) {
-  if (b.piso && era <= 3) return void soil(1.62, { c: '#9c7747', k: 0.66 });   // proposta: só terra batida até a Era III
-  if (era === 2) { soil(1.6, { c: '#9c7747', k: 0.66 }); pad(1.45, m.floor, 0.14, 1.2); }
-  else { soil(1.62, { c: '#9c7747', k: 0.6 }); pad(1.47, m.floor, 0.1, 1.5); }
-  if (b.piso && era === 5) royalTiles(1.47, 0.1, m.floor);
+function ground(era, m) {
+  if (era <= 3) return void soil(1.62, { c: '#9c7747', k: 0.66 });   // terra batida até a Era III
+  soil(1.62, { c: '#9c7747', k: 0.6 }); pad(1.47, m.floor, 0.1, 1.5);
+  if (era === 5) royalTiles(1.47, 0.1, m.floor);
 }
 const bands = era => (M, len) => { if (era >= 4) for (const [h0, c] of [[2.6, RED], [5.8, TEAL], ...(era === 5 ? [[9, GOLD]] : [])]) shape([M(0, h0), M(len, h0), M(len, h0 + 2.5), M(0, h0 + 2.5)], c, null, 0.8); };
 const moldD = era => era === 2 ? 3.5 : 6;
@@ -100,7 +99,7 @@ function columns(xs, y, x0, x1, y0, y1, h, m, rad) {
 
 // ================================================================ QUARTEL
 function barracks(b, m, era, team) {
-  ground(b, era, m);
+  ground(era, m);
   if (era === 2) {   // salão comprido de tijolo cru, toldo no terraço
     const x0 = -1.18, x1 = 1.12, y0 = -1.2, y1 = -0.16, h = 24, len = (x1 - x0) * EDGE_PX;
     front(b, x0, y0, x1, y1, h);
@@ -167,7 +166,7 @@ function gallery(x0, x1, y0, y1, era, m) {
   roofSlab(x0, x1, y0 - 0.02, y1, h, h + (era === 5 ? 6 : 5), m, era === 5 ? [TEAL, GOLD, RED, GOLD] : [TEAL, RED], era === 5);
 }
 function archery(b, m, era, team) {
-  ground(b, era, m);
+  ground(era, m);
   const x0 = -1.24, x1 = -0.34, y0 = -1.22, y1 = -0.14, len = (x1 - x0) * EDGE_PX;
   const h = [0, 0, 26, 38, 46, 56][era];
   front(b, x0, y0, x1, y1, h);

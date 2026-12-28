@@ -12,12 +12,11 @@ const front = (b, x0, y0, x1, y1, h) => { if (dr.track.boxes) dr.track.boxes.pus
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', LINEN = '#efe6cc', REED = '#bd9a52', PALM = '#8a6236', DARK = '#2b1a10';
 
 // ---------- peças ----------
-// Chão: terra batida nas Eras I e II, piso de pedra depois; cobre o lote inteiro da construção
-function ground(b, era, m) {
-  if (b.piso && era <= 3) return void soil(1.1, { c: '#9c7747', k: 0.66 });   // proposta: só terra batida até a Era III
-  if (era <= 2) { soil(1.08, { c: '#9c7747', k: 0.66 }); if (era === 2) pad(0.98, m.floor, 0.12, 1.2); }
-  else { soil(1.1, { c: '#9c7747', k: 0.6 }); pad(0.99, m.floor, 0.1, 1.5); }
-  if (b.piso && era === 5) royalTiles(0.99, 0.1, m.floor);
+// Chão: terra batida até a Era III, pedra lisa na IV, quadriculada na V; cobre o lote inteiro da construção
+function ground(era, m) {
+  if (era <= 3) return void soil(1.1, { c: '#9c7747', k: 0.66 });   // terra batida até a Era III
+  soil(1.1, { c: '#9c7747', k: 0.6 }); pad(0.99, m.floor, 0.1, 1.5);
+  if (era === 5) royalTiles(0.99, 0.1, m.floor);
 }
 // Faixas pintadas no pé da parede (III em diante)
 const bands = (era, h) => (M, len) => { if (era >= 4) for (const [h0, c] of [[2.4, RED], [5.4, TEAL]]) shape([M(0, h0), M(len, h0), M(len, h0 + 2.4), M(0, h0 + 2.4)], c, null, 0.8); };
@@ -410,12 +409,12 @@ function silos5(b, m, team) {
 }
 
 const HOUSES = [house0, house1, house2], STORES = [store0, store1];
-export function drawEgyptHouseArt(b, era, team) { const m = mats(era); scene(b, () => { ground(b, era, m); if (era === 5) VILLAS[b.model || 0](b, m, team); else HOUSES[b.model || 0](b, m, era, team); }); }
+export function drawEgyptHouseArt(b, era, team) { const m = mats(era); scene(b, () => { ground(era, m); if (era === 5) VILLAS[b.model || 0](b, m, team); else HOUSES[b.model || 0](b, m, era, team); }); }
 // Eras III e IV trocadas (pedido de 27/12): o desenho que nasceu como IV é a III e vice-versa; a paleta é sempre a da era
 export function drawEgyptStoreArt(b, era, team) {
   const m = mats(era), k = b.model || 0;
   scene(b, () => {
-    ground(b, era, m);
+    ground(era, m);
     if (era <= 2) STORES[k](b, m, era, team);
     else if (era === 3) [granary4, dock4][k](b, m, team, era);
     else if (era === 4) { if (k) silos3(b, m, team, era); else store0(b, m, 3, team, era); }

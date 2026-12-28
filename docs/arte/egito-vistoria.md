@@ -32,3 +32,9 @@ Correções que o Gabriel fez nas partes 8 (Casa do governador) e 9 (Casa e Arma
 19. Não mudar nem encolher o que ele não pediu.
 20. Todo desenho novo passa pela aprovação dele; dizer o que ainda ficou imperfeito.
 21. Depois de aprovado o desenho, fazer obra, dano e ruína na forma nova.
+
+## Piso por era (padrão aprovado em 28/12/2026)
+- Eras I a III: só terra batida (`soil`), sem `pad`.
+- Era III: piso (`pad`) só em construção importante (Casa do governador, Mercado).
+- Era IV: pedra lisa (`pad`).
+- Era V: a mesma pedra, quadriculada: `royalTiles(r, rad, m.floor)` de `egypt-homes.js`, logo depois do `pad`.

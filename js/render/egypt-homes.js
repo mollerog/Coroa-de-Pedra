@@ -218,7 +218,7 @@ function hearth(x, y) {
   later(flames, Q(x, y, 1.5));
 }
 
-// Proposta (b.piso): o piso da Era V é quadriculado, em lajes de dois tons
+// Piso da Era V: quadriculado, em lajes de dois tons
 export function royalTiles(r, rad, floor) {
   const p = pad(r - 0.04, 'rgba(0,0,0,0)', rad), n = Math.round((r - 0.04) * 2 / 0.24), t = (r - 0.04) * 2 / n, at = i => -r + 0.04 + i * t;
   dr.ctx.save(); trace(p); dr.ctx.clip();
@@ -265,7 +265,6 @@ function era1(b, m, team, enemy) {
 // Era II: casa de tijolo cru com varanda de madeira, celeiro de cúpula e quintal murado
 function era2(b, m, team) {
   soil(2.22, { c: '#9c7747', k: 0.66 });
-  if (!b.piso) pad(2.0, m.floor, 0.14, 1.4);
   const yard = enclosure(-1.85, 1.85, -1.85, 1.85, 13, m, { closed: true, gap: [-0.52, 0.66] });
   yard.back();
   palm(-1.35, -1.35, 52, -5);
@@ -337,7 +336,7 @@ function pylon(m, y0, y1, outer, inner, h, gate, { paint, gold, slits, team, ban
 // Era III: residência de arenito com pilono baixo, pátio, pórtico de colunas e o salão atrás
 function era3(b, m, team, slits) {
   soil(2.26, { c: '#9c7747', k: 0.66 });
-  pad(2.04, m.floor, 0.12, 1.6);   // importante (governador): mantém o piso na Era III
+  pad(2.04, m.floor, 0.12, 1.6);   // governador é importante: piso já na Era III
   const yard = enclosure(-1.8, 1.8, -1.85, 1.38, 15, m);
   yard.back();
   palm(-1.4, -1.35, 58, -5);
@@ -390,7 +389,7 @@ function era4(b, m, team, slits) {
 function era5(b, m, team, slits) {
   soil(2.32, { c: '#9c7747', k: 0.6 });
   pad(2.11, m.floor, 0.1, 1.8);
-  if (b.piso) royalTiles(2.11, 0.1, m.floor);
+  royalTiles(2.11, 0.1, m.floor);
   const yard = enclosure(-1.92, 1.92, -1.96, 1.34, 28, m);
   yard.back();
   const hall = frustum(-1.45, 1.45, -1.76, -0.5, 0, 60, 0.1, m.wall, { courses: true, paint: (M, len) => { under(M, 0, len, 60, 8, 0.24); for (const [h, c] of [[4, RED], [8, TEAL], [12, GOLD]]) shape([M(0, h), M(len, h), M(len, h + 3), M(0, h + 3)], c, null, 0.8); } });

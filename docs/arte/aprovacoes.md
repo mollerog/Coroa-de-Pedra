@@ -215,3 +215,8 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 ## 030 · Nova partida com botões do mesmo tamanho
 - Botões de mapa, tipo e terreno do mesmo tamanho, descrição só da opção escolhida e títulos das seções em destaque (v0.182.0). Impressão tirada da trava no GitHub.
 - Resultado: **APROVADA** por Gabriel em 27/12/2026 21:17 BRT: "Ficou bom, ficou ótimo. Pode publicar.", vendo a imagem da tela.
+
+## 031 · Piso das construções egípcias por era
+- Todas as construções egípcias no jogo (partes 8 a 13): terra batida nas Eras I a III, pedra lisa na IV, pedra quadriculada na V. Importantes têm piso já na III (Casa do governador e Mercado; o Santuário fica como estava). Fazenda e Mina sem mudança; o medieval não mudou (v0.189.0).
+- A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Resultado: **APROVADO** por Gabriel em 28/12/2026 01:31 BRT: "os chãos ficou bom, tá? Pode definir o padrão [...] e aí publicar essas melhoras", vendo o preview por construção e era.

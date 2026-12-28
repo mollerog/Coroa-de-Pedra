@@ -166,10 +166,9 @@ function hall(b, era, m, team) {
 function market(b, era, team) {
   const m = mats(era);
   soil(1.5, { c: '#9c7747', k: 0.66 });
-  if (b.piso && era <= 2) {}   // proposta: terra batida nas Eras I e II; o Mercado (importante) ganha piso na III
-  else if (era >= 3) pad(1.4, m.floor, 0.12, 1.4); else pad(1.34, '#b58c58', 0.45);
-  if (b.piso && era === 5) royalTiles(1.4, 0.12, m.floor);
-  if (era >= 4 && !(b.piso && era === 5)) for (let i = -4; i <= 4; i++) { pen([Q(i * 0.3, -0.4, 0.3), Q(i * 0.3, 1.36, 0.3)], 'rgba(110,80,40,.18)', 0.9); pen([Q(-1.36, 0.45 + i * 0.22, 0.3), Q(1.36, 0.45 + i * 0.22, 0.3)], 'rgba(110,80,40,.18)', 0.9); }
+  if (era >= 3) pad(1.4, m.floor, 0.12, 1.4);   // o Mercado é importante: piso já na Era III
+  if (era === 5) royalTiles(1.4, 0.12, m.floor);
+  if (era === 4) for (let i = -4; i <= 4; i++) { pen([Q(i * 0.3, -0.4, 0.3), Q(i * 0.3, 1.36, 0.3)], 'rgba(110,80,40,.18)', 0.9); pen([Q(-1.36, 0.45 + i * 0.22, 0.3), Q(1.36, 0.45 + i * 0.22, 0.3)], 'rgba(110,80,40,.18)', 0.9); }
   hall(b, era, m, team);
   const h = era === 2 ? 20 : 22;
   awning(-1.18, -0.46, 0.08, 0.6, h, era === 2 ? REED : LINEN, era === 2 ? REED : team.c, era, () => table(-1.1, -0.54, 0.2, 0.48, m, ['#c8402f', '#e8b02c', '#6d9a3a']));

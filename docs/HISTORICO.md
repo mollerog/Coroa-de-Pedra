@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.187.0**: parte 12 do Egito jogável (Quartel e Campo de arqueiros).
 - **v0.186.0**: parte 11 do Egito jogável (Mina e Mercado egípcios).
 - **v0.185.0**: parte 10 do Egito jogável (Campo irrigado e Celeiro).
 - **v0.184.0**: partes 8 e 9 do Egito jogável (Casa do governador, Casa e Armazém egípcios).
