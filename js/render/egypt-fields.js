@@ -121,7 +121,6 @@ export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = f
     const water = [[[[-0.82, BACK], [0.82, BACK]], era === 1 ? 3 : 4.4], [[[0, BACK], [0, 0.76]], era === 1 ? 2.4 : 3.4]];
     if (era >= 2) water.push([[[-0.8, 0.23], [0.8, 0.23]], 2.6]);
     channels(water, era);
-    if (era === 1) { const [a, c] = Q(-0.62, BACK, 1); oval(a, c, 9, 4.6, '#6f4a2a', 1.3); oval(a, c, 6.6, 3.2, WATER, 1); }
     beds.forEach(([x0, x1, y0, y1], n) => {
       shape([Q(x0, y1, 1), Q(x1, y1, 1), Q(x1, y0, 1), Q(x0, y0, 1)], plow ? '#6b472b' : '#86603a', null, 1.3);
       const rows = 2;
@@ -135,6 +134,7 @@ export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = f
     });
     // água levantada: só atrás, para ninguém passar por cima
     quay(era);
+    if (era === 1) { jar(-0.56, -0.68, 0.9); jar(-0.4, -0.68, 0.7, '#8f5433'); }
     if (era === 2 || era === 3) shaduf(-0.5, era);
     if (era === 4) { shaduf(-0.54, era); shaduf(0.28, era); }
     if (era === 5) sakia(-0.46);
