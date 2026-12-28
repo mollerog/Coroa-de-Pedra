@@ -123,22 +123,23 @@ test('tropas do lado Egito lutam na partida com o desenho do Egito, sem o cache 
   expect(await jogo.evaluate(async () => (await import('/js/render/egypt-art.js')).egyptCacheStats().frames)).toBe(0);
 });
 
-test('camponês do Egito tem desenho próprio parado e volta ao medieval trabalhando (parte 6 fará o trabalho)', async ({ jogo }) => {
+test('camponês e batedor do Egito têm desenho próprio em todas as poses, sem mudar o outro lado', async ({ jogo }) => {
   await escolhe(jogo);
   await comecar(jogo, { nivel: 'debug' });
-  await jogo.evaluate(async () => {
-    const G = window.game.G, { cam } = await import('/js/state.js'), { centerOn } = await import('/js/camera.js');
-    const v = G.units.find(u => u.team === 0 && u.type === 'villager');
-    G.fog.on = false; cam.zoom = 1.5; centerOn(v.x, v.y);
-    (await import('/js/render/cache.js')).clearCache();
-    window.game.app.paused = true;
-  });
-  await jogo.waitForTimeout(500);
   const r = await jogo.evaluate(async () => {
     const { civIcon } = await import('/js/civ.js'), { icon, ICONS } = await import('/js/render/icons.js');
-    return [civIcon('villager', 0), civIcon('villager', 1), icon('villager').includes(ICONS.civ_eg_villager)];
+    const { FIGURES } = await import('/js/render/units-art.js'), dr = await import('/js/render/draw.js'), { TEAM_COLORS } = await import('/js/config.js');
+    const poses = [{}, { walking: true }, ...['tree', 'gold', 'farm', 'berry'].map(g => ({ working: true, state: 'gather', gatherType: g })), { working: true, state: 'build' },
+      ...['wood', 'gold', 'stone', 'food'].map(c => ({ walking: true, carry: 8, carryType: c })), { carry: 8, carryType: 'wood' }, { state: 'attack', attackAnim: 0.2 }];
+    const foto = (civ, o, fem) => {
+      const main = dr.ctx, cv = document.createElement('canvas'); cv.width = cv.height = 100;
+      const c = cv.getContext('2d'); dr.setContext(c); c.translate(50, 80);
+      FIGURES.villager({ type: 'villager', civ, team: 0, id: 0, fem, tier: 0, walking: false, state: 'idle', carry: 0, attackAnim: 0, cooldown: 9, hitFlash: 0, x: 0, y: 0, ...o }, TEAM_COLORS[0], 1);
+      dr.setContext(main); return cv.toDataURL();
+    };
+    const iguais = poses.flatMap(o => [false, true].filter(fem => foto('egypt', o, fem) === foto('', o, fem)));
+    return [iguais.length, civIcon('villager', 0), civIcon('scout', 0), civIcon('scout', 1), icon('villager').includes(ICONS.civ_eg_villager), icon('scout').includes(ICONS.civ_eg_scout)];
   });
-  expect(r).toEqual(['eg_villager', null, true]);
-  await jogo.evaluate(() => { window.game.app.paused = false; });
+  expect(r).toEqual([0, 'eg_villager', 'eg_scout', null, true, true]);
   await avancar(jogo, 30);
 });

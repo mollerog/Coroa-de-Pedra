@@ -4,13 +4,12 @@ import { G, cam, view } from '../state.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS } from '../config.js';
 import { TROOPS_A } from './egypt-troops-a.js';
 import { TROOPS_B } from './egypt-troops-b.js';
-import { peasant, peasantF } from './egypt-people.js';
 import { godAnubis, godSeth, godSekhmet, godSobek, godHorus, falcon, aura } from './egypt-gods.js';
 import * as dr from './draw.js';
 import { drawCached } from './cache.js';
 import { drawRelic } from './relic-art.js';
 import { fill, line, clipped, at, leg, paw, dot, TAU } from './fauna-art.js';
-import { part, stick, TORSO, humanLeg, stride, arm, grip, sobreOmbro, face, slash, bow, OUT as INK, SKIN, GOLD as OURO, setNear } from './units-art.js';
+import { part, stick, TORSO, humanLeg, stride, arm, grip, sobreOmbro, face, slash, bow, OUT as INK, SKIN, GOLD as OURO, setNear, FIGURES } from './units-art.js';
 
 const art_ammit = (() => {
  const X=()=>dr.ctx;const el=(x,y,rx,ry,c,rot=0)=>{const g=X();g.beginPath();g.ellipse(x,y,rx,ry,rot,0,TAU);g.fillStyle=c;g.fill();};
@@ -509,9 +508,11 @@ const ART = {
   eg_god_sobek: { s: 135 / 150, box: [80, 172, 9], still: godSobek, glow: ['150,215,40', '100,150,20', '235,255,170'] },
   eg_god_horus: { s: 135 / 152, box: [86, 172, 9], still: godHorus, glow: ['255,232,140', '214,168,40', '255,250,215'] },
 };
-// povo (parte 5): só na partida, parado e andando
-for (const [k, art] of [['eg_villager', peasant], ['eg_villager_f', peasantF]]) ART[k] = { s: 1, box: [18, 36, 8], fn: (o, x, y, s, f, color) => {
-  const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s); art(o, color); c.restore();
+// camponês (parte 5): só o ícone usa este quadro; na partida ele é o aldeão de units-art.js com as peças do Egito
+ART.eg_villager = { s: 1, box: [18, 36, 8], fn: (o, x, y, s, f, color) => {
+  const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s);
+  FIGURES.villager({ type: 'villager', civ: 'egypt', team: color === TEAM[1] ? 1 : 0, id: 0, walking: false, state: 'idle', attackAnim: 0, cooldown: 9, hitFlash: 0, x: 0, y: 0 }, color, 1);
+  c.restore();
 } };
 // figura desenhada nos protótipos a partir dos pés, olhando para a direita; só as pernas mudam ao andar
 // (`step` = fase da caminhada; null = parado)
@@ -552,7 +553,7 @@ function poseOf(u, type) {
     const k = walk ? Math.floor((G.time * UNITS[type].spd * 0.85 + u.id * 0.17) % 1 * STEPS) : null;
     return { mode: walk ? 'w' + k : 'i', m: walk ? 'w' : 'i', k: walk ? k / STEPS : null, rise: null, walk };
   }
-  const k = Math.floor((G.time * (type === 'eg_ammit' ? 0.9 : 1.6) + u.id * 0.17) % 1 * 8) / 8;
+  const k = Math.floor((G.time * (type === 'eg_ammit' ? 0.9 : type === 'eg_scout' ? 2.6 : 1.6) + u.id * 0.17) % 1 * 8) / 8;
   if (u.act) {   // salto da Leoa e investida do Apófis: uma pose própria enquanto dura
     const m = u.act.t < 0 ? 'r' : type === 'eg_apophis' ? 'h' : 'j';
     return { mode: 'x' + m, m, k: 0, rise: null };
@@ -570,7 +571,6 @@ function optsOf(type, p) {
   if (type === 'eg_sobek') return walk ? { walk: k, pose: 'walk' } : hit || ready ? { pose: 'bite' } : {};
   if (type === 'eg_chariot') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
   if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type]) return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
-  if (type === 'eg_villager' || type === 'eg_villager_f') return walk ? { walk: k } : {};
   if (type === 'eg_medjai') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
   if (type === 'eg_serpopard') return walk ? { walk: k } : hit ? { pose: 'strike' } : ready ? { pose: 'coil' } : {};
   if (type === 'eg_cobra') return walk ? { walk: k } : hit ? { pose: 'spit' } : ready ? { pose: 'coil' } : {};

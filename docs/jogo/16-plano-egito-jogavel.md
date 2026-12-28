@@ -142,9 +142,11 @@ Cada parte termina em algo que você testa ou aprova. Desenho novo sempre passa 
 
 ### B. Povo
 
-5. **Desenhada, aguarda sua aprovação.** Camponês e camponesa: desenho parado e andando (`js/render/egypt-people.js`). Trabalhando, carregando ou brigando ainda aparece o aldeão medieval.
-6. Camponês trabalhando: madeira, ouro, pedra, comida, obra, carga.
-7. Batedor.
+5. **Desenhada, aguarda sua aprovação.** Camponês e camponesa (`js/render/egypt-people.js`).
+6. **Desenhada, aguarda sua aprovação.** Camponês em todas as poses do aldeão (mesma função de desenho, `drawVillager`), com ferramentas de bronze. Cargas, carrinho e carroça são os mesmos do medieval.
+7. **Desenhada, aguarda sua aprovação.** Batedor a pé: parado, correndo e atacando (`eg_scout` em `egypt-troops-a.js`). Anda na velocidade do Explorador (a cavalo).
+
+Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, das tropas da parte 4, o desenho de cada nível de pesquisa (Lança longa, Arco longo etc.).
 
 ### C. Cidade
 

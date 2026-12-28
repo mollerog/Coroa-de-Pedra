@@ -346,8 +346,7 @@ export function drawUnit(u) {
   if (G.egypt) drawPowerMarks(u);   // chão: por baixo da figura
   // Arena (tipos eg_) ou tropa do lado Egito que já tem desenho (js/civ.js)
   let eg = isEgyptArt(u.type) ? u.type : civIcon(u.type, u.team);
-  // Camponês (parte 5): só parado e andando. Trabalhando, carregando ou brigando ainda é o desenho medieval (parte 6)
-  if (eg === 'eg_villager') eg = u.working || u.carry || u.attackAnim > 0 || (u.state === 'attack' && !u.walking) ? null : u.fem ? 'eg_villager_f' : eg;
+  if (eg === 'eg_villager') eg = null;   // o camponês é desenhado por drawFigure, com as peças do Egito (todas as poses)
   if (eg) {
     drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();
     if (u.airZ) ellipse(sx, sy, 18 * cam.zoom, 7 * cam.zoom, 'rgba(0,0,0,.25)');   // sombra de quem saltou ou voa
