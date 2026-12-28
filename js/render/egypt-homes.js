@@ -56,7 +56,7 @@ export function cornice(x0, x1, y0, y1, h, m, { d = 6, o = 0.07, paint = true, g
   if (!slim) beam([Q(x0, y1, h), Q(x1, y1, h), Q(x1, y0, h)], 2.3, gold ? GOLD : m.trim);
 }
 // Porta reta com batentes de pedra, verga e gola (nunca arco)
-export function door(M, s, w, h, m, { frame = true } = {}) {
+export function door(M, s, w, h, m, { frame = true, small } = {}) {   // small: acabamento de cima mais estreito e baixo
   const T = (a, b, h0, h1, c, lw = 1.4) => shape([M(s - a, h0), M(s + a, h0), M(s + b, h1), M(s - b, h1)], c, null, lw);
   const v = w / 2;
   if (frame) T(v + 3.6, v + 3, 0, h + 4, m.trim, 1.6);
@@ -64,9 +64,10 @@ export function door(M, s, w, h, m, { frame = true } = {}) {
   T(v - 2, v - 2.4, 0, h - 2, '#2e1b10', 0.8);
   pen([M(s, 0), M(s, h - 2)], 'rgba(255,220,170,.22)', 0.9);
   if (frame) {
-    T(v + 4.4, v + 4.4, h + 4, h + 6.4, m.trim, 1.3);
-    T(v + 3.6, v + 6, h + 6.4, h + 10.4, m.trim, 1.3);
-    for (let i = -2; i <= 2; i++) pen([M(s + i * (v + 3) / 2.8, h + 7), M(s + i * (v + 5) / 2.8, h + 10)], i % 2 ? RED : TEAL, 1.6);
+    const [a, b, c, top] = small ? [3.3, 2.8, 4, h + 8.6] : [4.4, 3.6, 6, h + 10.4], y = small ? h + 5.6 : h + 6.4;
+    T(v + a, v + a, h + 4, y, m.trim, 1.3);
+    T(v + b, v + c, y, top, m.trim, 1.3);
+    for (let i = -2; i <= 2; i++) pen([M(s + i * (v + b - 0.6) / 2.8, y + 0.6), M(s + i * (v + c - 1) / 2.8, top - 0.4)], i % 2 ? RED : TEAL, small ? 1.3 : 1.6);
   }
 }
 // Janela pequena e alta, com grade de pedra
