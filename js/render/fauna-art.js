@@ -673,6 +673,39 @@ export function drawBuffalo(a, W, dress) {
   });
 }
 
+// ---------- boi do Nilo: o do carro de bois do Egito (sem corcova nem juba; chifres em lira) ----------
+const OX = { ...BUFFALO,
+  trunk: 'M-12.6-14.2C-13-17.6-10.4-19.2-7-18.8C-3-18.4 1-19 5-20.8C8.8-21.8 11.6-19.6 12.2-16C12.6-12 10.6-8.8 7-8.4C3-8-1-9.6-4.4-9.8C-7.6-9.6-11.6-9.8-12.6-14.2Z',
+  neck: 'M6.6-20C10-21.6 13-18.6 15-15.6L13.6-9.8C11.4-9 8.6-9.6 7-11Z',
+  head: 'M-3.6-4.2C-1.6-6.2 1.6-6 3.4-4.4C5.6-2.4 6.8.4 7.4 3C7.8 5.2 6.4 6.4 4.4 6.2C2.4 6 .6 5-1 3.6C-3.4 1.6-4.6-1.8-3.6-4.2Z',
+  horn: 'M-.6-5.6C1.8-7 3.4-8.8 3-11.2C2.8-12.8 1.8-13.8.8-14.2C3.6-14.6 5.6-12.4 5.4-10C5.2-7.2 3-5.2.8-4.2Z',
+};
+const OX_C = { body: '#e3cfa9', light: '#f6ead0', belly: '#c3a77c', leg: '#cdb58a', farLeg: '#8f7854', hoof: '#3a2c1e', line: '#4a3421', dark: '#8a5a34' };
+export function drawNileOx(a, W, dress) {
+  const S = OX, C = W || OX_C, g = gait(a, S), rot = 0.12 + (a.walking ? Math.sin(g.t * TAU * 2) * 0.04 : 0);
+  const head = fn => at(13.4, -14.4, rot, fn), body = fn => at(0, g.y, g.tilt * 0.7, fn);
+  legsOf(g, S, C, true, C.line); legsOf(g, S, C, true); legsOf(g, S, C, false, C.line);
+  body(() => { line(S.tail, C.line, 1.8); ellipse(-13.8, -8.6, 1.3, 2, C.line); line(S.trunk, C.line, 1); line(S.neck, C.line, 1); });
+  legsOf(g, S, C, false);
+  body(() => {
+    line(S.tail, C.body, 0.95); ellipse(-13.8, -8.6, 0.85, 1.55, C.dark);
+    head(() => { line(S.head, C.line, 1); });
+    fill(S.neck, C.body); fill(S.trunk, C.body);
+    const malhas = () => { ellipse(-2, -8.6, 10, 2.6, C.belly); ellipse(-6, -18.4, 6, 2, C.light); ellipse(2.4, -16.4, 3.6, 2.8, C.dark); ellipse(5.2, -13.6, 2.2, 1.8, C.dark); ellipse(-9.4, -12.6, 2.4, 2.2, C.dark); };
+    if (!W) clipped(S.trunk, malhas);
+    coxasUnidas(S, g, C, g.tilt * 0.7, g.y, () => { if (!W) malhas(); });
+    if (dress) dress.body();
+    head(() => {
+      at(-2.6, -0.4, -0.35, () => { ctx.scale(0.86, 0.86); line(S.horn, C.line, 0.95); fill(S.horn, W ? '#fff' : '#9a8a6c'); });   // chifre de lá
+      fill(S.head, C.body);
+      if (!W) clipped(S.head, () => { ellipse(6.6, 5, 2.8, 2.6, '#8a6a52'); ellipse(1, -3.4, 2.4, 2.6, C.dark); });
+      line(S.horn, C.line, 1); fill(S.horn, W ? '#fff' : '#efe2c0'); if (!W) clipped(S.horn, () => ellipse(2, -14, 2.6, 1.8, '#4a3a2a'));
+      line(S.ear, C.line, 0.9); fill(S.ear, W ? '#fff' : C.body);
+      if (!W) { dot(3.2, -0.6, 0.75, '#1a0f07'); dot(6.4, 3.6, 0.55, '#2a190e'); line('M4 5C5 5.5 6 5.4 6.8 4.8', '#3a2414', 0.45); }
+    });
+  });
+}
+
 // ---------- elefante (asiático): testa alta, dorso arqueado, tromba que não para ----------
 const ELEPHANT = {
   reach: 2.6,
