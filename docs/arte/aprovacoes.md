@@ -243,3 +243,4 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/035/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
 - Resultado: **APROVADOS** por Gabriel em 28/12/2026 13:44 BRT: "Beleza, ficou bom. Pode fazer todos os testes necessários, publica e manda o coordenador seguir com as fases."
 - Obra, dano, ruína, ícones e a saraivada de flechas da torre foram feitos depois da aprovação; ele ainda não os avaliou.
+- Chuva de flechas da Torre de assalto (v0.193.1): **APROVADA** em 28/12/2026 15:10 BRT: "Sim, tá aprovado. Pode publicar."

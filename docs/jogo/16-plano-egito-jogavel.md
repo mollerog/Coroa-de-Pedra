@@ -165,7 +165,7 @@ Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, da
 
 15. **Feita (v0.191.0).** Torre e Vigia (`js/render/egypt-towers.js`), com obra, dano, ruína e ícones. Sino aparece como tambor e Luneta como espelho de bronze (os nomes no jogo não mudaram).
 16. **Feita (v0.192.0).** Cerca, muralha e portões, com obra, dano, ruína, ícones e Debug construções.
-17. **Feita (v0.193.0).** Oficina de cerco (`js/render/egypt-siegeshop.js`), Abrigo de sapadores e Torre de assalto (`js/render/egypt-engines.js`). A torre atira flechas no desenho, mas o dano continua o da Catapulta (em área); a diferença prevista neste plano não foi feita.
+17. **Feita (v0.193.0).** Oficina de cerco (`js/render/egypt-siegeshop.js`), Abrigo de sapadores e Torre de assalto (`js/render/egypt-engines.js`). A torre solta uma chuva de flechas sobre a área do dano (v0.193.1); o dano continua o da Catapulta, em área. Se fica assim, decide-se no equilíbrio do Egito.
 
 ### F. Fim de jogo
 
