@@ -70,9 +70,9 @@ A primeira versão precisa de 18 desenhos novos e reaproveita 4. Cada construç�
 | Biblioteca e Cantaria | Casa da Vida e Pedreiros | 2ª leva |
 | Aprisco e Doca | Curral e Porto do Nilo | 2ª leva |
 | Casa das Feras | Casa das Feras egípcia, com leão, leopardo (no lugar da pantera) e urso; sem tigre | feito |
-| Taverna, Balista, Cercado | sem equivalente | fora |
+| Balista, Cercado | sem equivalente | fora |
 
-- **Taverna:** fora. O Egito usava soldados estrangeiros, então um “acampamento de estrangeiros” faria sentido no futuro, mas hoje não compensa o desenho e a IA.
+- **Taverna:** no Egito é o Acampamento de estrangeiros (v0.198.0).
 - **Casa de embalsamar:** não tem papel no medieval. Fica guardada para a fase dos deuses e do Enfaixado.
 - **Desenho provisório:** enquanto o egípcio não fica pronto, a construção aparece com o desenho medieval, só no Debug. Assim você testa cedo.
 
@@ -128,7 +128,7 @@ Os jogos de referência separam as civilizações por mais que o desenho. No [Ag
 
 ## Sem buraco: tudo o que saiu precisa de substituto (27/12)
 
-Regra sua: civilização não fica com trava. O que o Egito não tem precisa de um substituto próprio. Faltam escolher (todo desenho novo passa pela sua aprovação): o carro de bois (saiu junto com o Cercado) e, na Era V, a Bombarda, a Balista e o Arcabuzeiro. Besteiro, Lanceiro a cavalo, Taverna, elefante, feras e Doca também saíram e ainda não têm substituto definido.
+Regra sua: civilização não fica com trava. O que o Egito não tem precisa de um substituto próprio. Faltam escolher (todo desenho novo passa pela sua aprovação): o carro de bois (saiu junto com o Cercado) e, na Era V, a Bombarda, a Balista e o Arcabuzeiro. Besteiro, Lanceiro a cavalo, elefante e Doca também saíram e ainda não têm substituto definido. A Taverna voltou como **Acampamento de estrangeiros** (v0.198.0): machadeiro cananeu, lançador líbio, dardeiro cananeu, maceiro núbio e carro cananeu, com as regras dos mercenários medievais.
 
 ## Partes pequenas, em ordem
 

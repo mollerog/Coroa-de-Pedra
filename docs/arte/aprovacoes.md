@@ -269,3 +269,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/039/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
 - Desenho: conexão da muralha com a torrezinha e leopardo **APROVADOS** por Gabriel em 28/12/2026 19:39 BRT ("Meu pardo ficou ótimo", "Ficou ótima essa conexão").
 - Jogo (obra, dano, ruína, ícones): em 28/12/2026 20:09 BRT pediu só a ordem da torre atrás da casa ("o restante tá bom"); corrigido e **publicação autorizada** às 20:31 BRT: "Beleza, então, pode publicar."
+
+## 040 · Acampamento de estrangeiros e mercenários egípcios (substituto da Taverna)
+- Acampamento no lote 3x3, Eras II a V, com obra, dano, ruína e ícone; machadeiro cananeu, lançador líbio, dardeiro cananeu, maceiro núbio e carro cananeu, com o bastão e a azagaia no ar (v0.198.0).
+- Imagens em `aprovacoes/040/`. A trava ainda não cobre as construções e tropas egípcias jogáveis: não há impressão registrada para estas peças.
+- Mercenários **APROVADOS** por Gabriel em 28/12/2026 19:50 BRT ("As unidades que você desenhou estão aprovadas"); o acampamento às 20:29 ("Não era exatamente o que eu queria, mas beleza, pode tá aprovado").
+- Jogo (obra, dano, ruína, ícones e tiros): às 20:54 pediu que o que é lançado fosse a mesma arma segurada; corrigido e **APROVADO** com publicação autorizada às 20:58: "Beleza, agora sim ficou bom. Tá aprovado. Pode publicar."
