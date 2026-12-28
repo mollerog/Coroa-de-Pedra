@@ -291,6 +291,9 @@ function legs({ x0, y0, x1, y1 }, H, era) {
 // ---------- entulho ----------
 // Material do entulho: [pedra ou madeira que cai da parede, telhado, viga]
 const debris = (era, stony) => egy ? { wall: era > 1 ? stoneOf(era) : null, roof: '#bd9a52', wood: '#6b4a30' } : ({ wall: stony ? stoneOf(era) : era === 3 ? '#a8a093' : null, roof: era >= 4 ? SLATE : era === 3 ? TILE : era === 2 ? SHINGLE : THATCH, wood: stony ? '#7c5a3a' : BURNT });
+// Cerca de junco do Egito (cerca e portão dela): sobra junco e terra batida; o tijolo só existe da Era III em diante
+const reeds = b => egy && (b.type === 'palisade' || b.type === 'gate');
+const reedDebris = era => ({ wall: era > 2 ? stoneOf(era) : null, roof: '#c4a057', wood: '#a8843f' });
 function shard(x, y, r, c) {   // caco de telha ou tábua, meio de pé
   const a = R() * 3, u = [Math.cos(a) * r, Math.sin(a) * r * 0.5], v = [-u[1] * 0.9, -r * 0.55];
   shape([[x - u[0], y - u[1]], [x + u[0], y + u[1]], [x + u[0] + v[0], y + u[1] + v[1]], [x - u[0] + v[0] * 0.6, y - u[1] + v[1] * 0.8]], tone(c, 0.86 + R() * 0.3), null, 1.3);
@@ -312,9 +315,14 @@ function heap(x, y, r, k, m, big = 1) {   // big = tamanho das pedras (recinto g
 // ---------- ruína ----------
 export const drawRuinArt = (b, era) => scene(b, () => { egy = !!b.egypt; ruin(egy ? { ...b, era } : b, era); }, b.flip ? -1 : 1);
 function ruin(b, era) {
-  const { x0, y0, x1, y1, w, d, h, form, s } = planta(b), wall = b.type === 'wall' || b.type === 'stonegate', line = wall || b.type === 'palisade' || b.type === 'gate', stony = era >= 4 || egy && era > 1 || STONY[b.type] || wall, m = debris(era, stony), c = m.wall || '#8f8577';
+  const { x0, y0, x1, y1, w, d, h, form, s } = planta(b), wall = b.type === 'wall' || b.type === 'stonegate', line = wall || b.type === 'palisade' || b.type === 'gate', stony = era >= 4 || egy && era > 1 || STONY[b.type] || wall, m = reeds(b) ? reedDebris(era) : debris(era, stony), c = m.wall || '#8f8577';
   soil(s / 2 + (line ? 0.02 : 0.06), { c: stony ? '#6f6352' : '#4e3d2c', k: 0.78, bits: 6 * s });
-  if (line) { heap(0, -0.04, 0.36, 0.95, m); if (!wall) for (const a of [-0.2, 0.16]) stump(a, -0.12, 9 + R() * 4); return; }
+  if (line) {
+    heap(0, -0.04, 0.36, 0.95, m);
+    if (reeds(b)) for (let i = 0; i < 9; i++) { const [x, y] = P(-0.3 + R() * 0.6, -0.2 + R() * 0.34); plankAt(x, y - 3 - R() * 5, 6 + R() * 4, R() * 3, tone('#c4a057', 0.85 + R() * 0.3), 2.4); }   // juncos caídos
+    else if (!wall) for (const a of [-0.2, 0.16]) stump(a, -0.12, 9 + R() * 4);
+    return;
+  }
   const eg = egy ? egPlan(b) : null;
   if (eg?.yard) yardBack(eg.yard, eg.wall || 8, stoneOf(era), 7);
   const t = Math.min(0.14, w * 0.17), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, n = v => Math.max(3, Math.round(v / 0.24)), char = M => { rough(M); under(M, 0, M.len, 40, 34, 0.12); };
@@ -367,7 +375,7 @@ function stump(x, y, h) {   // esteio queimado, lascado na ponta
 // box = parede da frente [x, y, largura, fundo, altura, base] em casas do mapa; null = sem parede (tenda, muralha)
 export const drawDamageArt = (b, era, lvl, box, stony) => scene(b, () => { egy = !!b.egypt; damage(b, era, lvl, box, stony); });
 function damage(b, era, lvl, box, stony) {
-  const s = b.size, m = debris(era, stony), o = [b.x + s / 2, b.y + s / 2], [x0, x1, y0, y1] = box ? [box[0] - o[0], box[0] + box[2] - o[0], box[1] - o[1], box[1] + box[3] - o[1]] : [-0.24 * s, 0.24 * s, -0.24 * s, 0.24 * s];
+  const s = b.size, m = reeds(b) ? reedDebris(era) : debris(era, stony), o = [b.x + s / 2, b.y + s / 2], [x0, x1, y0, y1] = box ? [box[0] - o[0], box[0] + box[2] - o[0], box[1] - o[1], box[1] + box[3] - o[1]] : [-0.24 * s, 0.24 * s, -0.24 * s, 0.24 * s];
   if (box) for (const side of ['R', 'L']) {
     const M = face(side, side === 'L' ? x0 : y0, side === 'L' ? x1 : y1, side === 'L' ? y1 : x1), h = box[4], B = box[5];
     // tudo nasce da quina da frente, o único ponto da parede sempre à vista e sem porta, janela ou anexo
