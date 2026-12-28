@@ -136,10 +136,9 @@ function hall({ b, team, dark, clock }) {
 // ---------------------------------------------------------------- Era III
 function town({ b, team, dark, clock, slits }) {
   const S = WARM;
-  // praça de pedra irregular (proposta b.piso: terra batida, a pedra só entra na Era IV)
-  if (b.piso) soil(2.02, { c: '#8a7a58', fade: 0.86, k: 0.8, sq: 0.22, wob: 0.015, bits: 44 });
-  else { pad(1.93, '#8d8676', 0.5, 1.6); pad(1.86, '#b9b09b', 0.46); }
-  if (near && !b.piso) for (let i = 0; i < 190; i++) { const x = (R() - 0.5) * 3.6, y = (R() - 0.5) * 3.6, [px, py] = P(x, y); oval(px, py, 3 + R() * 2.4, 1.5 + R(), ['rgba(255,248,226,.3)', 'rgba(70,56,50,.16)', 'rgba(140,124,104,.35)'][i % 3]); }
+  // praça de pedra irregular
+  pad(1.93, '#8d8676', 0.5, 1.6); pad(1.86, '#b9b09b', 0.46);
+  if (near) for (let i = 0; i < 190; i++) { const x = (R() - 0.5) * 3.6, y = (R() - 0.5) * 3.6, [px, py] = P(x, y); oval(px, py, 3 + R() * 2.4, 1.5 + R(), ['rgba(255,248,226,.3)', 'rgba(70,56,50,.16)', 'rgba(140,124,104,.35)'][i % 3]); }
   bush(...P(-1.62, 0.95), 6); bush(...P(1.0, -1.66), 6.4, '#557f38');
   // torre do sino, redonda, atrás
   const tx = -1.05, ty = -1.05, TH = 90;

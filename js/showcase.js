@@ -589,20 +589,20 @@ function montarPredios(era) {
     }
   });
 }
-// Aba Piso: proposta em avaliação (28/12). Um bloco por construção, Eras I a V lado a lado; em cima o
-// desenho atual, embaixo a proposta (terra batida até a Era III, pedra na IV e V).
-const PISO = [['eg_market', [1, 2, 3, 4, 5], 'Egito: Mercado'], ['stable', [3, 4, 5], 'Medieval: Estábulo'], ['base', [3], 'Medieval: Base']];
+// Aba Piso: proposta só do Egito, em avaliação (28/12). Um bloco por construção, as cinco eras; em cima o
+// desenho atual, embaixo a proposta (terra batida até a Era III, pedra na IV, moldura na V; governador e Mercado têm pedra já na III).
+const PISO = [['eg_base', 'Casa do governador'], ['eg_house', 'Casa'], ['eg_house-b', 'Casa com puxado'], ['eg_house-c', 'Casa deitada'], ['eg_store', 'Armazém'], ['eg_store-b', 'Armazém 2'], ['eg_mill', 'Celeiro'], ['eg_mill-b', 'Celeiro 2'], ['eg_market', 'Mercado']];
 function montarPiso() {
   let d = 0;
-  for (const [c, eras, nome] of PISO) {
+  for (const [c, nome] of PISO) {
     const passo = lado(c) + 2;
     for (const novo of [false, true]) {
-      eras.forEach(era => {
-        const m = (era - 3) * passo, x = C0 + m + d, y = C0 - m + d;
+      for (const era of [1, 2, 3, 4, 5]) {
+        const m = (era - 3) * passo, x = C0 + m + d - 30, y = C0 - m + d - 30;
         coluna(c, x, y, 0, era, false).piso = novo;
         const k = lado(c) / 2 + 0.2;
         G.showcaseLabels.push({ x: x + k, y: y + k, w: passo * 64, t: nome + ', Era ' + ['I', 'II', 'III', 'IV', 'V'][era - 1], t2: novo ? 'proposta' : 'atual' });
-      });
+      }
       d += lado(c) + 3;
     }
     d += 2;
@@ -610,7 +610,7 @@ function montarPiso() {
 }
 function olharPiso() {
   cam.zoom = view.w < 700 ? 0.6 : 1;
-  cam.x = 0; cam.y = C0 * 32 + (view.h / 2 - 170) / cam.zoom;
+  cam.x = 0; cam.y = (C0 - 30) * 32 + (view.h / 2 - 190) / cam.zoom;
 }
 
 // Ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)

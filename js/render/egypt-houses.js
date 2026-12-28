@@ -3,7 +3,7 @@
 // Aprovado pelo Gabriel (27/12/2026); no jogo desde a v0.184.0.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, jar, hang, palm, enclosure } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, jar, hang, palm, enclosure, royalRim } from './egypt-homes.js';
 
 const { EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, stones, lit, soil, pad, pennant, standard, lerp, trace } = K;
 
@@ -13,9 +13,11 @@ const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', LINEN = '#efe6cc', RE
 
 // ---------- peças ----------
 // Chão: terra batida nas Eras I e II, piso de pedra depois; cobre o lote inteiro da construção
-function ground(era, m) {
+function ground(b, era, m) {
+  if (b.piso && era <= 3) return void soil(1.1, { c: '#9c7747', k: 0.66 });   // proposta: só terra batida até a Era III
   if (era <= 2) { soil(1.08, { c: '#9c7747', k: 0.66 }); if (era === 2) pad(0.98, m.floor, 0.12, 1.2); }
   else { soil(1.1, { c: '#9c7747', k: 0.6 }); pad(0.99, m.floor, 0.1, 1.5); }
+  if (b.piso && era === 5 && b.type === 'store') royalRim(0.99, 0.1);   // na vila murada a moldura só apareceria cortada no portão
 }
 // Faixas pintadas no pé da parede (III em diante)
 const bands = (era, h) => (M, len) => { if (era >= 4) for (const [h0, c] of [[2.4, RED], [5.4, TEAL]]) shape([M(0, h0), M(len, h0), M(len, h0 + 2.4), M(0, h0 + 2.4)], c, null, 0.8); };
@@ -408,12 +410,12 @@ function silos5(b, m, team) {
 }
 
 const HOUSES = [house0, house1, house2], STORES = [store0, store1];
-export function drawEgyptHouseArt(b, era, team) { const m = mats(era); scene(b, () => { ground(era, m); if (era === 5) VILLAS[b.model || 0](b, m, team); else HOUSES[b.model || 0](b, m, era, team); }); }
+export function drawEgyptHouseArt(b, era, team) { const m = mats(era); scene(b, () => { ground(b, era, m); if (era === 5) VILLAS[b.model || 0](b, m, team); else HOUSES[b.model || 0](b, m, era, team); }); }
 // Eras III e IV trocadas (pedido de 27/12): o desenho que nasceu como IV é a III e vice-versa; a paleta é sempre a da era
 export function drawEgyptStoreArt(b, era, team) {
   const m = mats(era), k = b.model || 0;
   scene(b, () => {
-    ground(era, m);
+    ground(b, era, m);
     if (era <= 2) STORES[k](b, m, era, team);
     else if (era === 3) [granary4, dock4][k](b, m, team, era);
     else if (era === 4) { if (k) silos3(b, m, team, era); else store0(b, m, 3, team, era); }
