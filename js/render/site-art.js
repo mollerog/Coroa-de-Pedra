@@ -49,16 +49,28 @@ const EG_PLAN = {
       { box: [-0.88, -0.14, -0.86, 0.02, 44], silos: [[0.44, -0.62, 0.27, 50], [0.54, -0.06, 0.27, 45], [0.62, 0.52, 0.23, 34]] },
     ],
   ],
+  // Celeiro (egypt-fields.js): modelo 0 patamar, silos redondos e escada; modelo 1 pátio murado com as tulhas
+  mill: [
+    [
+      { box: [-0.8, 0.33, -0.82, -0.32, 9], form: 'w', silos: [[-0.55, -0.55, 0.21, 28], [0.08, -0.6, 0.21, 28]] },
+      { box: [-0.84, 0.36, -0.84, -0.32, 8], form: 'n', silos: [[-0.55, -0.58, 0.27, 32], [0.08, -0.58, 0.27, 32]], low: [[0.56, 0.78, -0.82, -0.62, 29]] },
+      ...[[7, 32, 32, 32], [10, 34, 44, 34], [13, 36, 52, 36]].map(([p, a, b, c]) => ({ box: [-0.9, 0.46, -0.9, -0.3, p], form: 'n', silos: [[-0.66, -0.6, 0.215, p + a], [-0.22, -0.6, 0.215, p + b], [0.22, -0.6, 0.215, p + c]], low: [[0.56, 0.78, -0.82, -0.62, p + c - 3]] })),
+    ].map(e => ({ ...e, grain: [-0.3, 0.26] })),
+    [
+      { box: [-0.7, 0.38, -0.66, -0.26, 6], form: 'n', silos: [[-0.46, -0.46, 0.24, 13], [0.14, -0.46, 0.24, 13]], yard: YARD, wall: 5 },
+      ...[[6, -0.72, 0.48, 15], [7, -0.76, 0.62, 19], [8, -0.76, 0.62, 22], [8, -0.76, 0.62, 25]].map(([wall, x0, x1, h], i) => ({ box: [x0, x1, -0.72, -0.22, h], form: 'n', yard: YARD, wall, gate: i > 1 ? 0.37 : 0, })),
+    ].map(e => ({ ...e, grain: [-0.08, 0.1] })),
+  ],
 };
 // Casa do governador: o recinto ocupa o lote; da Era II em diante, o pilono (ou a casa) na frente
 const EG_GOV = [null, [[-0.95, 1.15, 0.6, 1.5, 24]], [[-1.7, -0.45, 1.2, 1.7, 34], [0.45, 1.7, 1.2, 1.7, 34]], [[-1.75, -0.5, 1.2, 1.75, 46], [0.5, 1.75, 1.2, 1.75, 46]], [[-1.75, -0.5, 1.15, 1.75, 56], [0.5, 1.75, 1.15, 1.75, 56]]];
-const egPlan = b => (b.type === 'house' || b.type === 'store') ? EG_PLAN[b.type][b.model || 0][(b.era || 1) - 1] : null;
+const egPlan = b => Object.hasOwn(EG_PLAN, b.type) ? EG_PLAN[b.type][b.model || 0][(b.era || 1) - 1] : null;
 const egSite = b => { const { box: [x0, x1, y0, y1, h], form } = egPlan(b), m = b.size / 2; return [x0 + m, y0 + m, x1 - x0, y1 - y0, h, form]; };
 const STONY = { stonetower: 1, deepmine: 1, deepquarry: 1, masonry: 1 };
 const HOUSES = [SITE.house, [0.26, 0.28, 1.2, 1.28, 21], [0.24, 0.4, 1.46, 1, 21]], siteOf = b => b.egypt && egPlan(b) ? egSite(b) : b.egypt && (b.type === 'keep' || b.type === 'camp') ? [0.2, 0.2, 3.6, 3.6, EG_KEEP[(b.era || 1) - 1], b.era > 1 ? 'a' : undefined] : b.type === 'house' ? HOUSES[b.model || 0] : b.type === 'mill' && b.model ? [0.38, 0.38, 1, 1, 42] : b.type === 'store' && b.model ? [0.22, 0.24, 1.08, 1.32, 24] : SITE[b.type];   // modelos da Casa, do Moinho e do Depósito
 const planta = b => { const s = b.size, [x, y, w, d, h, form] = siteOf(b) || [0.25, 0.25, s - 0.5, s - 0.5, 22]; return { x0: x - s / 2, y0: y - s / 2, x1: x + w - s / 2, y1: y + d - s / 2, w, d, h, form, s }; };
 const stoneOf = era => egy ? EG_STONE[era - 1] : era >= 5 ? HONEY : era === 4 ? GRAY : '#a8a093';
-const WOOD = '#a9794a', PALE = '#c69a62', BURNT = '#3c2f2a', CLAY = '#6f5a3c';
+const REED = '#c6a05e', WOOD = '#a9794a', PALE = '#c69a62', BURNT = '#3c2f2a', CLAY = '#6f5a3c';
 const clamp = v => Math.max(0, Math.min(1, v));
 // Altura do canteiro em px (barra de progresso e sombra)
 export const siteHeight = b => { const p = planta(b); return p.h * clamp((b.progress - 0.12) / 0.6) + 8; };
@@ -159,11 +171,17 @@ function shell(x0, x1, y0, y1, h, c, t = 0.09, wild = 0) {
 function yardBack(o, h, c, wild = 0) {
   course('L', -o, o, -o + 0.09, 0.09, steps(8, h, h, wild), tone(c, 0.9), rough); course('R', -o + 0.09, o, -o + 0.09, 0.09, steps(8, h, h, wild), tone(c, 0.9), rough);
 }
-function yardFront(o, h, c, wild = 0) {
-  course('R', -o, o, o, 0.09, steps(8, h, h, wild), c, rough); course('L', -o, -0.2, o, 0.09, steps(3, h, h, wild), c, rough); course('L', 0.16, o, o, 0.09, steps(3, h, h, wild), c, rough);
+// `gate` = meio vão do portão com torrinhas (Celeiro IV–V): elas entram antes do lance de muro mais perto da tela
+function yardFront(o, h, c, wild = 0, gate = 0) {
+  course('R', -o, o, o, 0.09, steps(8, h, h, wild), c, rough); course('L', -o, gate ? -gate : -0.2, o, 0.09, steps(3, h, h, wild), c, rough);
+  if (gate) for (const x of [-0.29, 0.29]) shell(x - 0.09, x + 0.09, 0.775, 0.975, wild ? h * 0.8 : h + 8 * Math.min(1, h / 8), c, 0.07, wild && 5);
+  course('L', gate || 0.16, o, o, 0.09, steps(3, h, h, wild), c, rough);
 }
+// Grão derramado na ruína do Celeiro
+function spill(x, y) { const [a, b] = P(x, y); oval(a, b, 13, 6.5, '#c99c40', 1.3); oval(a - 2, b - 2, 7, 3.6, '#e3b54a'); for (let i = 0; i < 22; i++) oval(a + (R() - 0.5) * 34, b + (R() - 0.5) * 17, 1.1, 0.8, i % 3 ? '#e3b54a' : '#f8dc86'); }
 function siloAt(x, y, r, h, c) {
-  lathe(x, y, [[0, r], [h * 0.55, r * 0.95], [h, r * 0.82]], c, M => { stones(M, -M.a, M.a, 0, h, { row: 6, block: 9 }); });
+  // Era I do Celeiro: silo de junco (ripas e amarrações), não de pedra
+  lathe(x, y, [[0, r], [h * 0.55, r * 0.95], [h, r * 0.82]], c, M => { if (c !== REED) return stones(M, -M.a, M.a, 0, h, { row: 6, block: 9 }); for (let t = -16; t <= 16; t += 3.2) pen([M(t, 0), M(t, h)], 'rgba(90,60,25,.5)', 1); if (h > 12) pen([-14, -7, 0, 7, 14].map(t => M(t, h - 7)), '#6d4a26', 1.6); });
   lid(x, y, r * 0.82, h, tone(c, 1.14), 1.4); lid(x, y, r * 0.52, h, '#4a3a30', 1.1);
 }
 // Arco de abóbada em obra (`k` = quanto já subiu, a partir das duas impostas)
@@ -176,9 +194,10 @@ function site(b, era) {
   const pl = planta(b), { x0, y0, x1, y1, w, d, h, form, s } = pl, p = b.progress, stony = era >= 4 || STONY[b.type] || egy && era > 1, c = stoneOf(era), big = s >= 3, E = stony ? 4 : era;
   if (b.type !== 'mine') soil(s / 2 + 0.04, { k: 0.8, bits: 8 * s, c: '#8a6f46' });
   if (p < 0.14) {   // marcação: valas, estacas e cordas
-    const q = [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)];
+    const o = egy && egPlan(b)?.wall ? YARD : 0, [a0, b0, a1, b1] = o ? [-o, -o, o, o] : [x0, y0, x1, y1];   // Celeiro murado: marca o pátio inteiro
+    const q = [P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)];
     trace(q); ctx.strokeStyle = 'rgba(58,40,24,.75)'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = 'rgba(40,26,16,.5)'; ctx.lineWidth = 3; ctx.stroke();
-    const up = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]], T = i => { const [x, y] = P(...up[i]); return [x, y - 7]; };
+    const up = [[a0, b0], [a1, b0], [a0, b1], [a1, b1]], T = i => { const [x, y] = P(...up[i]); return [x, y - 7]; };
     stake(...up[0], 9, 1.7); for (const [i, j] of [[0, 1], [0, 2]]) { pen([T(i), T(j)], OUT, 1.7); pen([T(i), T(j)], '#e6cf9c', 0.9); }
     stake(...up[1], 9, 1.7); stake(...up[2], 9, 1.7); for (const [i, j] of [[1, 3], [2, 3]]) { pen([T(i), T(j)], OUT, 1.7); pen([T(i), T(j)], '#e6cf9c', 0.9); }
     stake(...up[3], 9, 1.7);
@@ -186,7 +205,7 @@ function site(b, era) {
   }
   const g = clamp((p - 0.14) / 0.58), H = 6 + (h - 6) * g, roof = clamp((p - 0.74) / 0.2), out = Math.min(0.09, (s / 2 - Math.max(x1, y1)) * 0.3);
   const eg = egy ? egPlan(b) : null, gov = egy && (b.type === 'keep' || b.type === 'camp') ? EG_GOV[era - 1] : null;
-  if (eg?.yard) yardBack(eg.yard, Math.max(3, 8 * g), c);
+  if (eg?.yard) yardBack(eg.yard, Math.max(3, (eg.wall || 8) * g), c);
   if (b.type !== 'mine') shape([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], CLAY, () => { if (near) for (let i = 0; i < 10 * w * d; i++) { const q = P(lerp(x0, x1, R()), lerp(y0, y1, R())); oval(q[0], q[1], 1.3, 0.8, i % 2 ? '#5d4a30' : '#83704f'); } }, 1.2);
   if (era < 3 && (form === 'w' || form === 'r')) legs(pl, H, era);
   else if (form === 'r' || form === 'w') {
@@ -224,8 +243,8 @@ function site(b, era) {
   // volumes a mais do Egito: sobem junto com o corpo, o que está à frente por cima
   if (eg) {
     for (const [a, z, u, v, hh] of [...(eg.low || []), ...(eg.towers || [])]) shell(a, z, u, v, Math.max(4, hh * g), c);
-    for (const [x, y, r, hh] of eg.silos || []) siloAt(x, y, r, Math.max(4, hh * g), c);
-    if (eg.yard) yardFront(eg.yard, Math.max(3, 8 * g), c);
+    for (const [x, y, r, hh] of eg.silos || []) siloAt(x, y, r, Math.max(4, hh * g), b.type === 'mill' && !b.model && era === 1 ? REED : c);
+    if (eg.yard) yardFront(eg.yard, Math.max(3, (eg.wall || 8) * g), c, 0, eg.gate);
   }
   if (gov) for (const [a, z, u, v, hh] of gov) shell(a, z, u, v, Math.max(5, hh * g), c, 0.14);
   const m = Math.min(0.3, Math.max(0.05, (s / 2 - y1) * 0.45));
@@ -268,7 +287,7 @@ function ruin(b, era) {
   soil(s / 2 + (line ? 0.02 : 0.06), { c: stony ? '#6f6352' : '#4e3d2c', k: 0.78, bits: 6 * s });
   if (line) { heap(0, -0.04, 0.36, 0.95, m); if (!wall) for (const a of [-0.2, 0.16]) stump(a, -0.12, 9 + R() * 4); return; }
   const eg = egy ? egPlan(b) : null;
-  if (eg?.yard) yardBack(eg.yard, 8, c, 7);
+  if (eg?.yard) yardBack(eg.yard, eg.wall || 8, stoneOf(era), 7);
   const t = Math.min(0.14, w * 0.17), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, n = v => Math.max(3, Math.round(v / 0.24)), char = M => { rough(M); under(M, 0, M.len, 40, 34, 0.12); };
   if (stony || era === 3) {   // a quina de trás ainda de pé, quebrada em degraus
     const hi = h * (stony ? 0.85 : 0.62);
@@ -300,8 +319,9 @@ function ruin(b, era) {
     if (eg.vaults) eg.vaults.forEach(([a, z], i) => arch(a, z, y0 + 0.08, h * 0.8, eg.rise, i % 2 ? 0.55 : 0.9, c, 3.4));
     for (const [a, z, u, v, hh] of eg.towers || []) shell(a, z, u, v, hh * 0.45, c, 0.09, 9);
     for (const [a, z, u, v, hh] of eg.low || []) shell(a, z, u, v, hh * 0.4, c, 0.09, 6);
-    for (const [x, y, rr, hh] of eg.silos || []) { siloAt(x, y, rr, hh * 0.3, c); heap(x + 0.1, y + rr + 0.04, 0.14, 0.7, m); }
-    if (eg.yard) yardFront(eg.yard, 7, c, 7);
+    for (const [x, y, rr, hh] of eg.silos || []) { siloAt(x, y, rr, hh * 0.3, b.type === 'mill' && !b.model && era === 1 ? REED : c); heap(x + 0.1, y + rr + 0.04, 0.14, 0.7, m); }
+    if (eg.grain) spill(...eg.grain);
+    if (eg.yard) yardFront(eg.yard, (eg.wall || 8) - 1, stoneOf(era), 7, eg.gate);
   }
   if (egy && (b.type === 'keep' || b.type === 'camp')) for (const [a, z, u, v, hh] of EG_GOV[era - 1] || []) shell(a, z, u, v, hh * 0.35, c, 0.14, 12);
   for (let i = 0; i < Math.min(18, s * 6); i++) {   // pedaços espalhados pela frente do lote, sem formar fila

@@ -170,3 +170,36 @@ test('Casa do governador, Casa e Armazém do Egito: pronto, obra, dano e ruína 
   expect(r).toEqual([[], true, false]);
   await avancar(jogo, 30);
 });
+
+test('Campo irrigado e Celeiro egípcios: obra, pronto, dano e ruína desenham, e o camponês entra no Campo', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  const quadro = () => jogo.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), B = await import('/js/buildings.js'), { cam, G } = await import('/js/state.js');
+    const base = G.buildings.find(b => b.team === 0 && (b.type === 'keep' || b.type === 'camp'));
+    const lotes = [];
+    for (let d = 3; d < 16 && lotes.length < 2; d++) for (let j = -d; j <= d && lotes.length < 2; j++) for (let i = -d; i <= d && lotes.length < 2; i++) {
+      const x = base.x + i, y = base.y + j;
+      if (!B.placeProblem('farm', x, y, 0) && !lotes.some(([a, b]) => Math.abs(a - x) < 3 && Math.abs(b - y) < 3)) lotes.push([x, y]);
+    }
+    window.lote = { farm: E.addBuilding('farm', ...lotes[0], 0, 0.1), mill: E.addBuilding('mill', ...lotes[1], 0, 0.1) };
+    const v = G.units.find(u => u.team === 0 && u.type === 'villager');
+    const U = await import('/js/units.js');
+    window.lote.v = v;
+    U.startBuild(v, window.lote.farm);
+    cam.x = (base.x - base.y) * 32; cam.y = (base.x + base.y) * 16; cam.zoom = 1.6;
+  });
+  for (const p of [0.1, 0.5, 0.8, 1]) { await jogo.evaluate(p => { for (const b of [window.lote.farm, window.lote.mill]) b.progress = p; }, p); await quadro(); }
+  for (const k of [0.6, 0.3]) { await jogo.evaluate(k => { window.lote.mill.hp = window.lote.mill.maxHp * k; }, k); await quadro(); }
+  await jogo.screenshot({ path: 'test-results/egito-campo.png' });
+  // o camponês entra no Campo pronto para colher (os portões são os da Fazenda)
+  await jogo.evaluate(async () => { const U = await import('/js/units.js'), { farm, v } = window.lote; v.buildQueue = []; U.startGather(v, farm); });
+  await avancar(jogo, 40);
+  expect(await jogo.evaluate(() => { const { farm, v } = window.lote; return v.x > farm.x - 0.6 && v.x < farm.x + farm.size - 0.4 && v.y > farm.y - 0.6 && v.y < farm.y + farm.size - 0.4; })).toBe(true);
+  await quadro();
+  await jogo.screenshot({ path: 'test-results/egito-campo-colhendo.png' });
+  const ruina = await jogo.evaluate(async () => { const E = await import('/js/entities.js'); E.kill(window.lote.mill); return window.game.G.effects.find(f => f.kind === 'ruin')?.egypt; });
+  expect(ruina).toBe(true);
+  await quadro();
+});

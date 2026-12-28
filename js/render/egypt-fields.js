@@ -1,6 +1,6 @@
-// CANDIDATO (parte 10 do docs/jogo/16): Campo irrigado (no lugar da Fazenda) e Celeiro (no lugar do Moinho).
-// Ainda NÃO ligado ao jogo: só entra depois de o Gabriel aprovar as imagens.
-// Ao ligar: passar o `tier` das pesquisas ao Celeiro e subir a margem de cima do cache da roça (o shaduf passa de 14 px).
+// Parte 10 do docs/jogo/16: Campo irrigado (no lugar da Fazenda) e Celeiro (no lugar do Moinho).
+// Modelos aprovados pelo Gabriel (28/12/2026). Obra, dano e ruína do Celeiro em site-art.js (EG_PLAN);
+// a obra do Campo é daqui, pelos degraus de `grow` (ele não tem dano nem ruína, como a Fazenda).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, door, jar, palm, hang, enclosure } from './egypt-homes.js';
@@ -23,11 +23,12 @@ function mark(b, x, y, era, team, h = 24) {
 // Água: canais rasos, rentes ao chão, todos da mesma largura. Primeiro todas as margens, depois toda a água,
 // para os encontros ficarem limpos; a sombra da margem de trás dá a fundura
 const CW = 0.065;   // meia largura
-function channels(list, era) {   // list: [x0, x1, y0, y1] em casas
+function channels(list, era, dry) {   // list: [x0, x1, y0, y1] em casas
   const lip = ['', '#6f4a2a', '#a86f48', '#cf9c66', '#ead29e', '#f4e6c2'][era];
   const rect = ([x0, x1, y0, y1], g) => [Q(x0 - g, y1 + g, 0.6), Q(x1 + g, y1 + g, 0.6), Q(x1 + g, y0 - g, 0.6), Q(x0 - g, y0 - g, 0.6)];
   for (const r of list) shape(rect(r, 0.028), lip, null, 1.3);
-  for (const r of list) shape(rect(r, 0), WATER, null, 0);
+  for (const r of list) shape(rect(r, 0), dry ? '#5a3d24' : WATER, null, 0);
+  if (dry) return;
   for (const [x0, x1, y0, y1] of list) {
     const along = x1 - x0 > y1 - y0;
     pen(along ? [Q(x0, y0 + 0.016, 0.6), Q(x1, y0 + 0.016, 0.6)] : [Q(x0 + 0.016, y0, 0.6), Q(x0 + 0.016, y1, 0.6)], 'rgba(20,70,90,.55)', 1.8);
@@ -94,8 +95,8 @@ function jambMark(b, x, y, z, era, team) {
   if (era >= 4) { const r = era === 5 ? 0.06 : 0.045; lathe(x, y, [[z, r], [z + (era === 5 ? 4 : 2.5), r * 0.7]], era === 5 ? GOLD : '#e6cd98', null, 1.2); }
   pennant(Q(x, y, z + (era >= 4 ? 2 : 0)), 18, 12, team.c, team.d, era === 5, clock);
 }
-function banks(era, lines, door, front) {
-  const h = BH[era], t = 0.055, c = BC[era];
+function banks(era, lines, door, front, h = BH[era]) {
+  const t = 0.055, c = BC[era];
   const open = lines.flatMap(l => [...door].some(k => l[0] === DOOR[k][0] && l[1] > 0 === DOOR[k][1] > 0) && l[2] < -0.5 && l[3] > 0.5 ? [[l[0], l[1], l[2], -GAP], [l[0], l[1], GAP, l[3]]] : [l]);
   const piece = (x0, x1, y0, y1) => frustum(x0, x1, y0, y1, 0, h, 0.02, c, { w: 1.5, tc: tone(c, 1.05), courses: era >= 2, brick: era === 2,
     paint: era >= 4 ? (M, len) => { pen([M(0, 2.2), M(len, 2.2)], RED, 1.5); if (era === 5) pen([M(0, 4.4), M(len, 4.4)], TEAL, 1.5); } : undefined });
@@ -106,20 +107,24 @@ function banks(era, lines, door, front) {
 }
 export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = false, near4 = '0'.repeat(16), door: gates = 'F' } = {}) {
   const J = (i, j) => near4[(j + 1) * 4 + i + 1] === '1', lines = edges(J, 0.93), g = grow / 6, crop = CROPS[b.model || 0];
+  // Obra: 1 marcação com estacas · 2–3 canais secos e muro subindo · 4–5 água · 6 a máquina d'água
+  const stage = b.progress >= 1 ? 7 : grow, rise = stage > 5 ? 1 : Math.max(0, (stage - 1) / 4);
+  if (stage <= 6) grow = stage === 6 ? 3 : 0;
+  const g2 = grow / 6, wallH = h => Math.max(1.5, h * rise);
   scene(b, () => {
     soil(1.04, { c: '#8f6c42', k: 0.95, sq: 0.2, wob: 0.012, bits: 0 });
     pad(0.9, plow ? '#5e3f27' : '#77522f', 0.1);
     // trilha nas beiradas encostadas em outra roça
     for (const [i, j, p] of [[0, -1, [-0.9, 0.9, -1, -0.86]], [1, -1, [-0.9, 0.9, -1, -0.86]], [0, 2, [-0.9, 0.9, 0.86, 1]], [-1, 0, [-1, -0.86, -0.9, 0.9]], [2, 0, [0.86, 1, -0.9, 0.9]]]) if (J(i, j)) shape([Q(p[0], p[3]), Q(p[1], p[3]), Q(p[1], p[2]), Q(p[0], p[2])], '#a07a4e', null, 0);
     const alone = !near4.includes('1') && gates === 'F';
-    const E = alone && enclosure(-0.985, 0.985, -0.985, 0.985, BH[era] - 1, { low: BC[era], trim: tone(BC[era], 1.2) }, { closed: true, gap: [-GAP, GAP] });
-    if (E) E.back(); else banks(era, lines, gates, false);
+    const E = alone && enclosure(-0.985, 0.985, -0.985, 0.985, wallH(BH[era] - 1), { low: BC[era], trim: tone(BC[era], 1.2) }, { closed: true, gap: [-GAP, GAP] });
+    if (stage > 1) { if (E) E.back(); else banks(era, lines, gates, false, wallH(BH[era])); }
     // canteiros em quadras, cada um com a sua borda de terra
     const beds = [[-0.78, -0.13, -0.47, 0.0], [0.13, 0.78, -0.47, 0.0], [-0.78, -0.13, 0.22, 0.78], [0.13, 0.78, 0.22, 0.78]];
     // canal de trás de muro a muro, o do meio e, da Era II em diante, o atravessado
     const water = [[-0.83, 0.83, BACK - CW, BACK + CW], [-CW, CW, BACK + CW, 0.79]];
     if (era >= 2) water.push([-0.83, -CW, 0.1 - CW, 0.1 + CW], [CW, 0.83, 0.1 - CW, 0.1 + CW]);
-    channels(water, era);
+    channels(water, era, stage < 4);
     beds.forEach(([x0, x1, y0, y1], n) => {
       shape([Q(x0, y1, 1), Q(x1, y1, 1), Q(x1, y0, 1), Q(x0, y0, 1)], plow ? '#6b472b' : '#86603a', null, 1.3);
       const rows = 2;
@@ -128,17 +133,21 @@ export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = f
         pen([Q(x0 + 0.05, y + 0.02, 1.2), Q(x1 - 0.05, y + 0.02, 1.2)], plow ? 'rgba(45,26,14,.8)' : 'rgba(55,32,16,.55)', plow ? 3.6 : 2.4);
         if (plow) pen([Q(x0 + 0.05, y - 0.04, 1.6), Q(x1 - 0.05, y - 0.04, 1.6)], 'rgba(255,220,170,.35)', 1);
         if (!grow) continue;
-        for (let i = 0; i < 4; i++) (rot && (r + n) % 2 ? lettuce : crop)(lerp(x0 + 0.1, x1 - 0.1, i / 3), y, g);
+        for (let i = 0; i < 4; i++) (rot && (r + n) % 2 ? lettuce : crop)(lerp(x0 + 0.1, x1 - 0.1, i / 3), y, g2);
       }
     });
+    if (stage === 1) for (const [x, y] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) { beam([Q(x, y, 0), Q(x, y, 9)], 2.4, PALM); }
+    if (stage === 1) pen([Q(-0.9, -0.9, 7), Q(0.9, -0.9, 7), Q(0.9, 0.9, 7), Q(-0.9, 0.9, 7), Q(-0.9, -0.9, 7)], '#e6cf9c', 1);
     // água levantada: só atrás, para ninguém passar por cima
-    quay(era);
+    if (stage > 3) quay(era);
+    if (stage > 5) {
     if (era === 1) { jar(0.14, -0.75, 0.75); jar(0.29, -0.75, 0.6, '#8f5433'); }
     if (era === 2 || era === 3) shaduf(-0.5, era);
     if (era === 4) { shaduf(-0.54, era); shaduf(0.28, era); }
     if (era === 5) sakia(-0.46);
     if (era >= 3) for (const x of [0.68, 0.78]) { const [a, c] = Q(x, -0.76); for (const [dx, dy] of [[-3, -11], [0, -15], [3, -10]]) { beam([[a, c], [a + dx, c + dy]], 1, '#5f9a46'); for (const u of [-3.4, -1.7, 0, 1.7, 3.4]) pen([[a + dx, c + dy], [a + dx + u, c + dy - 4 + Math.abs(u) * 0.5]], '#3f6a2a', 1); } }
-    if (E) E.front(endFace(-GAP, 0.985, BH[era] - 1, BC[era])); else banks(era, lines, gates, true);
+    }
+    if (stage > 1) { if (E) E.front(endFace(-GAP, 0.985, wallH(BH[era] - 1), BC[era])); else banks(era, lines, gates, true, wallH(BH[era])); }
     const k = gates[0];
     if (b.progress >= 1 && k) { const u = -GAP - 0.09, v = DOOR[k][1] * (alone ? 0.9 : 0.93); jambMark(b, DOOR[k][0] === 'L' ? u : v, DOOR[k][0] === 'L' ? v : u, alone ? BH[era] - 1 : BH[era], era, team); }
   });
@@ -244,5 +253,8 @@ function granaryB(b, m, era, team, tier) {
 }
 export function drawEgyptMillArt(b, era, team, tier = 1) {
   const m = mats(era);
+  // parede para as rachaduras do dano: o muro da frente (modelo 1) ou o patamar dos silos (modelo 0, Eras III–V)
+  const box = b.model ? [1.2, 1.06, 0.76, 0.9, [0, 5, 6, 7, 8, 8][era]] : era >= 3 ? [0.1, 0.1, 1.36, 0.6, [0, 0, 0, 7, 10, 13][era]] : null;
+  if (box && dr.track.boxes) dr.track.boxes.push([b.x + box[0], b.y + box[1], box[2], box[3], box[4], 0]);
   scene(b, () => { yardGround(era, m); (b.model ? granaryB : granaryA)(b, m, era, team, tier); });
 }
