@@ -273,6 +273,49 @@ function post(o, x, y, h) {
   }, 1.4);
   K.lid(x, y, r * 1.5, h + 3.5, era >= 5 ? GOLD : tone(m.trim, 1.1), 1.1);
 }
+// Rodapé + base do mourão num contorno só: primeiro se risca tudo, depois se pinta por cima, e os
+// riscos que cairiam entre uma parte e outra somem
+const AT = -0.03;   // o mourão recua um pouco para a base não saltar da linha do rodapé
+function fusedFoot(o, arms) {
+  const { era, m } = o, b = BASE_H[era], c = baseMat(era, m), R = (era === 3 ? 0.19 : 0.182) * K.RX;
+  const [px, py] = P(...W.e(0, AT)), arc = (y, a0, a1) => Array.from({ length: 13 }, (_, i) => { const a = lerp(a0, a1, i / 12); return [px + R * Math.cos(a), y + R / 2 * Math.sin(a)]; });
+  const fronts = [], tops = [];
+  for (const [ax, a0] of arms) {
+    const Q = line(ax), a1 = 0.5 + EPS, k = ax === 'e' || ax === 'E' ? 0.86 : light(ax === 'x' ? 0 : 1, ax === 'x' ? 1 : 0);
+    fronts.push({ k, pts: [Q(a0, 0.13, 0), Q(a1, 0.13, 0), Q(a1, 0.11, b), Q(a0, 0.11, b)], M: (s, z) => Q(a0 + s / LEN[ax], lerp(0.13, 0.11, z / b), z), len: (a1 - a0) * LEN[ax] });
+    tops.push([Q(a0, 0.11, b), Q(a1, 0.11, b), Q(a1, -0.11, b), Q(a0, -0.11, b)]);
+  }
+  const drum = [...arc(py, 0, Math.PI), ...arc(py - b, Math.PI, 0)], cap = arc(py - b, 0, Math.PI * 2);
+  // contorno só por fora: o pé, o fundo e a ponta solta. Na ponta que segue para a casa vizinha não há risco
+  for (const [ax, a0] of arms) {
+    const Q = line(ax), a1 = 0.5 + EPS;
+    pen([Q(a0, 0.13, 0), Q(a1, 0.13, 0)], OUT, 1.6); pen([Q(a0, -0.11, b), Q(a1, -0.11, b)], OUT, 1.4);
+    if (a0 < 0) pen([Q(a0, -0.11, b), Q(a0, 0.11, b), Q(a0, 0.13, 0)], OUT, 1.6);
+  }
+  for (const pts of [drum, cap]) { K.trace(pts); dr.ctx.strokeStyle = OUT; dr.ctx.lineWidth = 2; dr.ctx.stroke(); }
+  const fill = (pts, k, paint) => shape(pts, K.flat(c, k, py - b - 4, py + 4), paint, 0);
+  const row = era === 3 ? { row: 2.6, block: 6, ink: 0.3, all: 0.8 } : { row: 6, block: 11 };
+  for (const f of fronts) fill(f.pts, f.k, () => stones(f.M, 0, f.len, 0, b, row));
+  fill(drum, 0.86, () => stones((s, z) => [px + s, py - z + R / 2 * Math.sqrt(Math.max(0, 1 - (s / R) ** 2))], -R, R, 0, b, row));
+  for (const pts of [...tops, cap]) shape(pts, tone(c, 1.12), null, 0);
+  // o friso do rodapé segue até encostar na base, sem passar entre os dois
+  for (const [ax] of arms) if (ax === 'e' || ax === 'E') pen([line(ax)(0.135, 0.11, b), line(ax)(0.5 + EPS, 0.11, b)], OUT, 1.4);
+}
+// Fuste que sai da base fundida: sem risco no pé
+function shaft(o, x, y, h) {
+  const { era, m } = o, b = BASE_H[era];
+  if (era === 3) {
+    const M = K.lathe(x, y, [[b, 0.16], [h, 0.135]], m.wall, M => stones(M, -M.a, M.a, b, h, { row: 3.4, block: 7, ink: 0.3, all: 0.75 }), 0);
+    for (const s of [-M.a, M.a]) pen([M(s, b), M(s, h)], OUT, 0.9);
+    K.lathe(x, y, [[h, 0.155], [h + 2.6, 0.155]], m.trim, null, 1.2); K.lid(x, y, 0.155, h + 2.6, tone(m.trim, 1.1), 1.2);
+    return;
+  }
+  const r = 0.1;
+  K.lathe(x, y, [[b, r * 0.95], [h * 0.45, r], [h - 3, r * 0.75], [h + 2, r * 1.45], [h + 3.5, r * 1.5]], m.trim, M => {
+    for (const [z, col] of [[h - 3.6, TEAL], [h - 6, era >= 5 ? GOLD : '#e8d9a8'], [h - 8.4, RED]]) pen([-4, -2, 0, 2, 4].map(t => M(t, z)), col, 1.7);
+  }, 1.4);
+  K.lid(x, y, r * 1.5, h + 3.5, era >= 5 ? GOLD : tone(m.trim, 1.1), 1.1);
+}
 function fence(b, era, L, real, straight, variant, lvl, stair, grow) {
   const [xm, xp, ym, yp, em, ep, vm, vp] = L, o = { era, m: mats(era), grow, lvl };
   const H = (stair ? 18 : 21) + BASE_H[era] * 0.6 + (era >= 3 ? 1 : 0);
@@ -284,17 +327,15 @@ function fence(b, era, L, real, straight, variant, lvl, stair, grow) {
   if (vm) panel('v', -0.5, 0, o); if (xm) panel('x', -0.5, 0, o); if (ym) panel('y', -0.5, 0, o);
   // Nó com lance deitado (III a V): o mourão fica no meio da cerca sem o pé passar da linha do rodapé
   const tie = era >= 3 && (em || ep);
-  // o rodapé de um nó com lance deitado é uma peça só, sem emenda embaixo do mourão
   if (tie) {
-    const stone = (M, len) => stones(M, 0, len, 0, BASE_H[era], era === 3 ? { row: 2.6, block: 6, ink: 0.3, all: 0.8 } : { row: 6, block: 11 });
-    const run = (ax, a0, a1, end0) => slab(ax, a0, a1, 0.13, 0.11, 0, BASE_H[era], baseMat(era, o.m), { end0, end1: false, lw: 1.3, paint: stone });
-    const turns = xp || yp;   // com lance saindo para a frente, o rodapé vira no nó; sem ele, passa um pouco do mourão
-    if (em && ep) run('e', -0.5 - EPS, 0.5 + EPS, false); else run(em ? 'E' : 'e', turns ? 0 : -0.04, 0.5 + EPS, !turns);
-    for (const [ax, on] of [['x', xp], ['y', yp]]) if (on) run(ax, 0, 0.5 + EPS, false);
+    // rodapé e base do mourão são uma peça só; o fuste sai de cima dela
+    fusedFoot(o, [em && ['E', xp || yp ? 0 : -0.04], ep && ['e', xp || yp || em ? 0 : -0.04], xp && ['x', 0], yp && ['y', 0]].filter(Boolean));
+    if (em) panel('e', -0.5, 0, o, false, true); if (ep) panel('e', 0, 0.5, o, false, true);
+    shaft(o, ...W.e(0, AT), H * Math.min(1, 0.4 + grow));
+  } else {
+    if (em) panel('e', -0.5, 0, o); if (ep) panel('e', 0, 0.5, o);
+    post(o, 0, 0, H * Math.min(1, 0.4 + grow));
   }
-  if (em) panel('e', -0.5, 0, o, false, tie); if (ep) panel('e', 0, 0.5, o, false, tie);
-  // o mourão inteiro, com a base, recua até o pé dele coincidir com a linha de baixo do rodapé
-  post(o, ...(tie ? W.e(0, -0.065) : [0, 0]), H * Math.min(1, 0.4 + grow));
   const s = era <= 2 ? 0.1 : 0.155;
   if (xp) panel('x', s, 0.5, o, false, tie); if (yp) panel('y', s, 0.5, o, false, tie); if (vp) panel('v', era <= 2 ? s : 0.11, 0.5, o);
 }
