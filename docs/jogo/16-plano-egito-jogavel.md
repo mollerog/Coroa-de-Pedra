@@ -169,7 +169,7 @@ Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, da
 
 ### F. Fim de jogo
 
-18. Templo (já pronto) e sumo sacerdote.
+18. **Feita (v0.194.0).** Templo em terraços (`js/render/egypt-temple.js`, lote 3x3, Eras IV e V), com obra, dano, ruína e ícone, e Sumo sacerdote (`js/render/egypt-troops-c.js`).
 19. Fortaleza com as duas elites.
 20. Os 3 Monumentos com as artes prontas.
 

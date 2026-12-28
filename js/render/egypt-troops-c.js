@@ -1,4 +1,5 @@
-// Parte 18 do docs/jogo/16: Sumo sacerdote (papel do Sacerdote medieval). NÃO ligado ao jogo: aguarda aprovação.
+// Parte 18 do docs/jogo/16: Sumo sacerdote (papel do Sacerdote medieval). Aprovado pelo Gabriel (28/12/2026).
+// Desenhado por drawFigure (units-art.js), como as máquinas de cerco do Egito.
 // Cabeça raspada, faixa de ouro com duas plumas altas, manto longo plissado, capa na cor do time e cetro com o disco solar.
 import * as dr from './draw.js';
 import { fill, line, at, dot, TAU } from './fauna-art.js';
@@ -53,4 +54,5 @@ const highPriest = (o, color) => {
   });
 };
 
-export const TROOPS_C = { eg_priest: highPriest };
+// u = a unidade já no quadro do cache (units-art.js): o relógio é o do quadro
+export const drawHighPriest = (u, color) => highPriest({ walk: u.walking ? G.time * 2.07 : null, cast: u.working ? G.time * 10 / TAU % 1 : null }, color);

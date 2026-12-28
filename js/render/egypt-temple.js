@@ -1,7 +1,8 @@
 // Parte 18 do docs/jogo/16: Templo em terraços no lote 3x3 do jogo (Eras IV e V).
 // Parte do templo aprovado na arena (25/12/2026, egypt-buildings.js), encolhido nas plantas sem afinar o traço.
 // IV: dois andares, santuário de teto plano e estandarte na parede. V: três andares, pirâmide dourada, piso quadriculado e estandartes com barra dourada.
-// NÃO ligado ao jogo: aguarda aprovação.
+// Aprovado pelo Gabriel (28/12/2026). Os andares de cima ficam um pouco à frente, fora da borda da laje de baixo.
+// Obra e ruína em site-art.js (EG_PLAN.temple).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, hang, royalTiles } from './egypt-homes.js';

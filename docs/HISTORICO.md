@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.193.0**: parte 17 do Egito jogável (Oficina de cerco, Abrigo de sapadores e Torre de assalto).
 - **v0.192.0**: parte 16 do Egito jogável (Cerca de junco, Muralha e portões).
 - **v0.191.0**: parte 15 do Egito jogável (Torre e Vigia).
 - **v0.190.0**: parte 14 do Egito jogável (Biga de lanceiro e Estábulo de bigas).
