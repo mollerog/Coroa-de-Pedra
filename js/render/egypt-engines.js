@@ -53,6 +53,11 @@ export function drawSapperShelter(u, color, era) {
     clipped(HULL, () => { line('M3.6-8C3.2-17 6-24.6 11.4-27.4', OUT, 2.6); line('M3.6-8C3.2-17 6-24.6 11.4-27.4', era >= 5 ? GOLD : WOOD_L, 1.4); });   // o aro termina dentro da cobertura
     line(HULL, OUT, .95);
     if (era >= 5) { clipped(HULL, () => { line(HULL, OUT, 4.4); line(HULL, GOLD, 3.2); }); line(HULL, OUT, .95); }
+    // Sapadores reais (melhoria da Era V, candidata): crista de ouro colada no alto e escudos baixos do time no flanco
+    if (u.heavy) {
+      part('M-14-25.4L-12.4-28.6L-10-27.6L-8.4-31L-5.6-29.6L-3-32.6L-.6-30.2L2.6-32.4L4.2-29.6L7.6-31L8.6-27.6L11.4-28L10.8-25.8C6-29 2-29.8-1-29.6C-6-29.6-10.4-28-14-25.4Z', GOLD, null, .8);
+      for (const x of [-14.2, -8, -1.8]) part(`M${x - 2.8}-8L${x - 2.8}-13C${x - 2.8}-17.4 ${x + 2.8}-17.4 ${x + 2.8}-13L${x + 2.8}-8Z`, BRONZE_L, () => { dot(x, -12, 2, OUT); dot(x, -12, 1.4, color); }, .95);
+    }
     // sapador da frente, dentro da boca, empunhando a vara com as duas mãos
     const h1 = [6.4 + sw * .3, -5.4 - sw * .04], h2 = [.6 + sw * .3, -4.4];
     at(FRENTE, -9, 0, () => {
