@@ -49,7 +49,7 @@ const EGYPT = {
 
 const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
 // Construções que já têm desenho egípcio no jogo (`b.egypt` força, na Debug vitrine; desenho guardado `b.look` é medieval)
-const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill']);
+const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market']);
 // Botão da construção: ícone com o desenho egípcio quando o seu lado é Egito
 export const civArtIcon = type => G?.civ?.[0] === 'egypt' && EGYPT_ART.has(type);
 export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.civ?.[b.team] === 'egypt');

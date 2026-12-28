@@ -61,6 +61,10 @@ const EG_PLAN = {
       ...[[6, -0.72, 0.48, 15], [7, -0.76, 0.62, 19], [8, -0.76, 0.62, 22], [8, -0.76, 0.62, 25]].map(([wall, x0, x1, h], i) => ({ box: [x0, x1, -0.72, -0.22, h], form: 'n', yard: YARD, wall, gate: i > 1 ? 0.37 : 0, })),
     ].map(e => ({ ...e, grain: [-0.08, 0.1] })),
   ],
+  // Mina e Mercado (egypt-trade.js); a Era I usa o desenho da II. Mina: só o portal na boca da jazida.
+  // Mercado: a obra sobe o salão do fundo inteiro, numa peça só (as torres e alas entram na pronta)
+  mine: [[16, 16, 20, 24, 28].map(h => ({ box: [-0.36, 0.24, -0.22, 0.2, h], form: 'n' }))],
+  market: [[28, 28, 36, 40, 44].map(h => ({ box: [-1.22, 1.1, -1.34, -0.55, h], form: 'n' }))],
 };
 // Casa do governador: o recinto ocupa o lote; da Era II em diante, o pilono (ou a casa) na frente
 const EG_GOV = [null, [[-0.95, 1.15, 0.6, 1.5, 24]], [[-1.7, -0.45, 1.2, 1.7, 34], [0.45, 1.7, 1.2, 1.7, 34]], [[-1.75, -0.5, 1.2, 1.75, 46], [0.5, 1.75, 1.2, 1.75, 46]], [[-1.75, -0.5, 1.15, 1.75, 56], [0.5, 1.75, 1.15, 1.75, 56]]];

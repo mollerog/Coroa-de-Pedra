@@ -1,5 +1,5 @@
 // Parte 11 do docs/jogo/16: Mina (no lugar da Mina) e Mercado egípcios, Eras II a V (I usa a II).
-// Candidatos aguardando aprovação do Gabriel: ainda NÃO ligados ao jogo (falta também obra, dano e ruína).
+// Aprovados pelo Gabriel (28/12/2026). Obra, dano e ruína em site-art.js (EG_PLAN).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, cornice, door, win, jar, hang, column, portico, roofSlab, sunDisc } from './egypt-homes.js';
@@ -180,5 +180,15 @@ function market(b, era, team) {
   else mark(b, -1.14, 1.14, era, team, 40);
 }
 
-export const drawEgyptMineArt = (b, era, team) => scene(b, () => mine(b, Math.max(2, era), b.ore === 'stone', team));
-export const drawEgyptMarketArt = (b, era, team) => scene(b, () => market(b, Math.max(2, era), team));
+// Parede para as rachaduras do dano, em casas a partir do centro do lote: [x0, x1, y0, y1, altura]
+function wall(b, [x0, x1, y0, y1, h]) { if (dr.track.boxes) dr.track.boxes.push([b.x + b.size / 2 + x0, b.y + b.size / 2 + y0, x1 - x0, y1 - y0, h, 0]); }
+export function drawEgyptMineArt(b, era, team) {
+  const e = Math.max(2, era);
+  wall(b, [[0.08, 0.2, 14], [0.09, 0.21, 17], [0.11, 0.27, 19], [0.08, 0.25, 30]].map(([x0, x1, h]) => [x0, x1, 0.04, 0.2, h])[e - 2]);
+  scene(b, () => mine(b, e, b.ore === 'stone', team));
+}
+export function drawEgyptMarketArt(b, era, team) {
+  const e = Math.max(2, era);
+  wall(b, e < 4 ? [-1.2, 1.08, -1.34, -0.55, e === 2 ? 28 : 36] : [0.52, 1.1, -1.34, -0.55, e === 4 ? 46 : 33]);
+  scene(b, () => market(b, e, team));
+}
