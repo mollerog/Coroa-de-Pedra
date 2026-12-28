@@ -1,6 +1,6 @@
 // Acampamento de estrangeiros (substituto egípcio da Taverna), lote 3x3, uma versão por era (II a V).
 // Líbios, núbios e cananeus acampados a serviço do Egito. A cerca de escudos vem dos relevos do
-// acampamento de Ramsés II em Kadesh. Desenho ainda NÃO ligado ao jogo: aguarda aprovação do Gabriel.
+// acampamento de Ramsés II em Kadesh. Aprovado pelo Gabriel em 28/12.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, cornice, door, win, jar, hang, column, sunDisc, royalTiles, enclosure } from './egypt-homes.js';

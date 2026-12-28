@@ -1,7 +1,7 @@
 // Estrangeiros do Acampamento (mercenários do lado Egito). Mesmos papéis e regras dos mercenários medievais:
 //   axeman → machadeiro cananeu · slinger → lançador líbio · paveser → dardeiro cananeu de escudo grande
 //   greatsword → maceiro núbio · blackknight → carro cananeu
-// Desenho ainda NÃO ligado ao jogo: aguarda aprovação do Gabriel.
+// Aprovado pelo Gabriel em 28/12.
 import { G } from '../state.js';
 import * as dr from './draw.js';
 import { fill, line, clipped, at, dot, TAU } from './fauna-art.js';

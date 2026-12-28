@@ -18,6 +18,7 @@ import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBear, drawBuffal
 import { toolOf, chargeUp, drawHaulAntigo } from './sprites.js';
 import { drawRelic } from './relic-art.js';
 import { MERCS, PRETO } from './merc-art.js';
+import { EGYPT_MERCS } from './egypt-mercs.js';
 
 export const OUT = '#2a1b13', SKIN = '#e6bb91', SKIN_DK = '#c48f66', HAIR = '#5a3a22';
 export const STEEL = '#c6ccd3', STEEL_DK = '#8b939c', EDGE = '#f3f6f8', MAIL = '#8d949c', WOOD = '#7a5432', WOOD_LT = '#a97c4c', LEATHER = '#6e4a2c', GOLD = '#e9b93a';
@@ -1220,7 +1221,7 @@ export function drawPenned(type, team, i, sx, sy) {
   ctx.restore(); G.time = now;
 }
 
-const drawMercFig = (u, color) => MERCS[u.type](u, color);   // mercenários: desenho próprio (merc-art.js)
+const drawMercFig = (u, color) => (u.civ === 'egypt' ? EGYPT_MERCS : MERCS)[u.type](u, color);   // mercenários: desenho próprio (merc-art.js)
 export const FIGURES = { axeman: drawMercFig, slinger: drawMercFig, paveser: drawMercFig, greatsword: drawMercFig, blackknight: drawMercFig, villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider, ambusher: drawAmbusher, cleaver: drawCleaver, roper: drawRider,
   champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
@@ -1258,7 +1259,7 @@ function frameOf(u, era) {
   f.haul = u.haul;
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
-  f.civ = u.civ ?? ((u.type === 'villager' || u.type === 'ram' || u.type === 'catapult' || u.type === 'priest' || u.type === 'tamepanther' || u.type === 'warpanther') && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
+  f.civ = u.civ ?? ((u.type === 'villager' || u.type === 'ram' || u.type === 'catapult' || u.type === 'priest' || u.type === 'tamepanther' || u.type === 'warpanther' || UNITS[u.type].merc) && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
   if (u.type === 'catapult') f.heavy = cityOn(u.team, 'counterweight') ? 1 : 0;
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
@@ -1268,6 +1269,7 @@ function frameOf(u, era) {
 // caixa do quadro em px do mundo [esquerda, cima, direita, baixo]: cabe a arma na pose mais aberta
 function boxOf(f) {
   const hit = f.attackAnim > 0 || f.state === 'attack';
+  if (f.civ === 'egypt' && UNITS[f.type].merc) return { axeman: [26, 46, 28, 8], slinger: [22, 44, 44, 8], paveser: [24, 42, 48, 8], greatsword: hit ? [34, 56, 40, 8] : [24, 52, 22, 8], blackknight: hit ? [54, 62, 44, 10] : [44, 52, 46, 10] }[f.type];   // Egito (egypt-mercs.js): o carro é bem mais largo
   if (f.type === 'blackknight') return hit ? [36, 70, 42, 8] : [26, 56, 28, 8];
   if (f.type === 'greatsword') return hit ? [44, 60, 46, 8] : [24, 44, 28, 8];
   if (f.type === 'axeman') return hit ? [30, 46, 32, 8] : [20, 40, 22, 8];

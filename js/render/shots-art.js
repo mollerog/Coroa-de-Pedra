@@ -20,7 +20,7 @@ const PI = Math.PI, TAU = PI * 2;
 // De onde sai cada tiro: [altura, quanto à frente do atirador]. Prédio que cresce com a era: uma altura por era.
 const FROM = {
   tower: [[58, 58, 58, 58, 66], 14], stonetower: [78, 10], keep: [[30, 52, 78, 78, 96], 0], camp: [[30, 52, 78, 78, 96], 0], outpost: [[40, 40, 44, 50, 54], 0], citadel: [[80, 80, 80, 80, 112], 0],
-  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], eg_tower: [72, 10], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17], skirmisher: [22, 9], eg_cobra: [24, 12], eg_apophis: [58, 34], eg_god_horus: [96, 24], ambusher: [21, 9], roper: [34, 6],
+  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], eg_tower: [72, 10], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17], skirmisher: [22, 9], eg_throwstick: [20, 9], eg_cobra: [24, 12], eg_apophis: [58, 34], eg_god_horus: [96, 24], ambusher: [21, 9], roper: [34, 6],
 };
 const HAND = [18, 11];                                   // arqueiro e besteiro
 const muzzle = f => {
@@ -86,6 +86,16 @@ function drawArrow(f, k) {
         ctx.fillStyle = edge; ctx.beginPath(); ctx.arc(x, y, r + 0.6, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = core; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       }
+    });
+    return;
+  }
+  if (f.from === 'eg_throwstick') {   // bastão de arremesso do lançador líbio: voa girando
+    const p = path(f, d => Math.min(16, 4 + d * 0.04), 12);
+    placed(p.o, p.d + 120, () => {
+      const [x, y] = p.at(k), s = p.floor(k), stick = [[-6, 3], [-3, -2], [2, -4], [7, -3]];
+      pen([[s[0] - 5, s[1]], [s[0] + 5, s[1]]], 'rgba(20,16,24,.2)', 2);
+      ctx.translate(x, y); ctx.rotate(k * TAU * 3);
+      pen(stick, OUT, 4.2); pen(stick, '#b98752', 2.4); pen([[-1.6, -3], [0.6, -3.6]], TEAM_COLORS[f.team] || TEAM_COLORS[0], 2.6);
     });
     return;
   }

@@ -1926,7 +1926,7 @@ export const civText = () => G.civ.map((c, t) => `${TEAM_NAME[t]} ${CIVS[c]}`).j
 const civLineHtml = () => G.civ?.includes('egypt') ? `<p class="dim">Civilizações: ${civText()}</p>` : '';
 const civHtml = () => '<div class="opts">Civilização de cada lado</div>' + TEAM_NAME.map((n, t) => `<div class="opts"><span>${n}${t ? '' : ' (você)'}:</span>${Object.entries(CIVS).map(([k, name]) =>
   `<button class="${prefs.civ[t] === k ? 'main' : ''}" data-civ="${t}:${k}">${name}</button>`).join('')}</div>`).join('')
-  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não na vitrine). O Egito ainda tem os desenhos e números do Medieval: muda nomes, alguns ícones e o que ele não tem (água, Taverna, Balista, elefante e feras).</small></p>';
+  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não na vitrine). O Egito ainda tem os desenhos e números do Medieval: muda nomes, alguns ícones e o que ele não tem (água, Balista, elefante e feras).</small></p>';
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
 const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt || d.bench); };
 const levelCard = (id, d, i) => {

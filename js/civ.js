@@ -28,6 +28,14 @@ const EGYPT = {
   ram:         { name: 'Abrigo de sapadores', plural: 'Abrigos de sapadores', short: 'Sapadores', icon: 'eg_shelter' },
   catapult:    { name: 'Torre de assalto', plural: 'Torres de assalto', short: 'Torre móvel', icon: 'eg_siegetower' },
 
+  // Acampamento de estrangeiros (no lugar da Taverna) e os mercenários dele
+  tavern:      { name: 'Acampamento de estrangeiros', short: 'Acampamento' },
+  axeman:      { name: 'Machadeiro cananeu', plural: 'Machadeiros cananeus', short: 'Machadeiro', icon: 'eg_mc_axeman' },
+  slinger:     { name: 'Lançador líbio', plural: 'Lançadores líbios', short: 'Lançador', icon: 'eg_mc_slinger' },
+  paveser:     { name: 'Dardeiro cananeu', plural: 'Dardeiros cananeus', short: 'Dardeiro', icon: 'eg_mc_paveser' },
+  greatsword:  { name: 'Maceiro núbio', plural: 'Maceiros núbios', short: 'Maceiro', icon: 'eg_mc_greatsword' },
+  blackknight: { name: 'Carro cananeu', plural: 'Carros cananeus', short: 'Carro', icon: 'eg_mc_blackknight' },
+
   keep:       { name: 'Casa do governador', short: 'Governador' },
   camp:       { name: 'Casa do governador', short: 'Governador' },   // a Base do Vermelho tem tipo próprio
   house:      { name: 'Casa de tijolo cru', short: 'Casa' },
@@ -53,7 +61,7 @@ const EGYPT = {
 
 const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
 // Construções que já têm desenho egípcio no jogo (`b.egypt` força, na Debug vitrine; desenho guardado `b.look` é medieval)
-const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel', 'beasthouse']);
+const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel', 'beasthouse', 'tavern']);
 // Botão da construção: ícone com o desenho egípcio quando o seu lado é Egito
 export const civArtIcon = type => G?.civ?.[0] === 'egypt' && EGYPT_ART.has(type);
 export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.civ?.[b.team] === 'egypt');
@@ -66,8 +74,8 @@ export const civPlural = (type, team = 0) => of(type, team)?.plural || null;
 export const civIcon = (type, team = 0) => of(type, team)?.icon || null;
 
 // O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
-// Sem Doca não há barcos; sem Cercado não há elefante, camelo nem búfalo; sem Taverna, mercenários. Tigre o Egito não doma.
-const EGYPT_MISSING = new Set(['crossbow', 'arquebus', 'lancer', 'bombard', 'stonetower', 'tavern', 'corral', 'dock', 'heavycrossbow', 'tametiger', 'wartiger']);
+// Sem Doca não há barcos; sem Cercado não há elefante, camelo nem búfalo. Tigre o Egito não doma.
+const EGYPT_MISSING = new Set(['crossbow', 'arquebus', 'lancer', 'bombard', 'stonetower', 'corral', 'dock', 'heavycrossbow', 'tametiger', 'wartiger']);
 export const civHas = (type, team = 0) => !(G?.civ?.[team] === 'egypt' && EGYPT_MISSING.has(type));
 
 // Leopardo: a pantera do Egito. A selvagem segue o lado do jogador

@@ -24,6 +24,8 @@ import { tileVisible, canSee, fogOn } from './fog.js';
 import { worldToScreen } from './camera.js';
 import { view } from './state.js';
 import { noteLoss } from './stats.js';
+// Mercenários do Egito: o lançador atira o bastão de arremesso e o dardeiro, a azagaia (o resto é igual)
+const EG_SHOT = { slinger: 'eg_throwstick', paveser: 'skirmisher' };
 
 // Som só do que está na tela (e fora da névoa)
 function audible(x, y) {
@@ -281,7 +283,7 @@ function callForHelp(victim, attacker) {
 
 // Só desenho (render/shots-art.js): `by` = quem atirou; o tipo e o time dizem a altura de saída, a forma e a cor das penas
 export function shootArrow(x0, y0, x1, y1, by) {
-  G.effects.push({ kind: by.type === 'roper' ? 'lasso' : 'arrow', x0, y0, x1, y1, from: by.type, team: by.team, t: 0, duration: by.type === 'roper' ? 0.45 : 0.3 });
+  G.effects.push({ kind: by.type === 'roper' ? 'lasso' : 'arrow', x0, y0, x1, y1, from: EG_SHOT[G.civ?.[by.team] === 'egypt' && by.type] || by.type, team: by.team, t: 0, duration: by.type === 'roper' ? 0.45 : 0.3 });
   if (audible(x0, y0) || audible(x1, y1)) sfx('arrow');
 }
 // Jato do Navio de fogo: do dragão da proa até o alvo
