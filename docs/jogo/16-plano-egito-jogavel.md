@@ -187,6 +187,7 @@ Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, da
 26. Água: porto e barcos egípcios.
 27. Monumentos dos deuses (um por deus), um deus primeiro, para testar a regra.
 28. Monstros, subchefes e o vínculo com o deus.
+29. Porto do Nilo (no lugar da Doca) junto com o Mapa do Nilo, deserto e savana: rio, crocodilo domável, hipopótamo (agressivo) e zebra (pacífica); os dois últimos de início só para carne (28/12).
 
 ## Riscos
 
