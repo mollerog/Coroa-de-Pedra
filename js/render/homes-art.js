@@ -558,7 +558,7 @@ function breeze(pts, k) {
 // Fazendas do mesmo jogador encostadas formam uma roça só: cerca apenas por fora, trilha de terra entre elas e
 // entrada só onde a frente está livre. J(i, j) = há fazenda nessa casa em volta (o lote é 0..1, em volta é -1 e 2).
 // Devolve os lances de cerca [lado, linha, início, fim], já esticados até o encontro com os da vizinha
-function edges(J, C) {
+export function edges(J, C) {
   const out = [], d = 1 - C;
   for (const [side, o] of [['L', -1], ['R', -1], ['L', 2], ['R', 2]]) {
     const at = (k, q) => side === 'L' ? J(k, q) : J(q, k), row = o < 0 ? 0 : 1, line = o < 0 ? -C : C, end = k => !at(k, row) ? C : at(k, o) ? 1 + d : 1;   // quina, canto para dentro ou seguindo reto
