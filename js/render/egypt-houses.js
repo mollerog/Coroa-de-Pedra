@@ -279,6 +279,8 @@ function vault(x0, x1, y0, y1, h, rise, m, era, team) {
   beam([Q(x1, y1, h), Q(x1, y0, h)], 1.6, era === 5 ? GOLD : m.trim);
   return { ...W, s: (x1 - x0) * EDGE_PX / 2 };
 }
+// Correção de olho: no desenho isométrico a porta no centro exato parece puxada para a quina da frente
+const OT = 1.2;
 // modelo 0: armazéns abobadados lado a lado (Era I: alpendre de junco com a carga embaixo)
 function store0(b, m, era, team) {
   const y0 = -0.8, y1 = 0.36;
@@ -297,11 +299,12 @@ function store0(b, m, era, team) {
   front(b, xs[0][0], y0, xs[xs.length - 1][1], y1, h);
   xs.forEach(([a, c], i) => {
     const V = vault(a, c, y0, y1, h, rise, m, era, team), mid = i === (two ? 0 : 1);
-    const dt = two ? 14 : 15, wy = (dt + h + rise - 5) / 2;   // folga igual da porta à janela e da janela ao arco
-    door(V.L, V.s, two ? 11 : 9, dt, m, { frame: false });
-    if (!mid || two) win(V.L, V.s, wy, m, 5, 5);
-    else if (era >= 4) hang(V.L, V.s, h + rise - 6, 6, 10, team, era === 5);
-    else win(V.L, V.s, wy, m, 5, 5);
+    const dt = two ? 14 : 15, wy = two ? 19 : 17.8, cs = V.s - OT;   // janela pequena, inteira abaixo da moldura do arco
+    door(V.L, cs, two ? 11 : 9, dt, m, { frame: false });
+    const janela = () => two ? win(V.L, cs, wy, m, 4.4, 5) : win(V.L, cs, wy, m, 3.8, 5.6);
+    if (!mid || two) janela();
+    else if (era >= 4) hang(V.L, cs, h + rise - 6, 6, 10, team, era === 5);
+    else janela();
     if (i === xs.length - 1) for (const s of [13, 31]) win(V.R, s, h - 11, m, 5, 6);
   });
   if (era === 2) flagOn(b, -0.43, -0.4, h + rise, team);
@@ -320,7 +323,7 @@ function store1(b, m, era, team) {
   } else {
     const F = block(x0, x1, y0, y1, 0, h, m, era);
     if (era === 2) vigas(F.L, x1 - x0, h, 6, 15);
-    door(F.L, s, 15, era === 2 ? 15 : 17, m, { frame: era >= 3 });
+    door(F.L, s - OT, 15, era === 2 ? 15 : 17, m, { frame: era >= 3 });
     if (era >= 4) for (const d of [-16.5, 16.5]) hang(F.L, s + d, h - 4, 6, era === 5 ? 19 : 17, team, era === 5);
     // no terraço: as bocas dos silos
     domes([[-0.42, -0.3], [-0.1, -0.34]], F.top, m);
@@ -348,10 +351,10 @@ const domes = (list, z, m) => { for (const [x, y] of list) { K.lathe(x, y, [[z, 
 function granary4(b, m, team) {
   const y0 = -0.82, y1 = 0.34, h = 22;
   front(b, -0.9, y0, 0.8, y1, h);
-  for (const [a, c] of [[-0.9, -0.36], [-0.36, 0.18]]) { const V = vault(a, c, y0, y1, h, 11, m, 4, team); door(V.L, V.s, 9, 15, m, { frame: false }); win(V.L, V.s, (15 + h + 11 - 5) / 2, m, 5, 5); }
+  for (const [a, c] of [[-0.9, -0.36], [-0.36, 0.18]]) { const V = vault(a, c, y0, y1, h, 11, m, 4, team); door(V.L, V.s - OT, 9, 15, m, { frame: false }); win(V.L, V.s - OT, 18.4, m, 3.8, 5.6); }
   const x0 = 0.16, x1 = 0.8, T = block(x0, x1, -0.62, y1 + 0.08, 0, 42, m, 4), s = (x1 - x0) * EDGE_PX / 2;
-  door(T.L, s, 9, 15, m, { frame: false });
-  hang(T.L, s, 38, 7, 14, team);
+  door(T.L, s - OT, 9, 15, m, { frame: false });
+  hang(T.L, s - OT, 38, 7, 14, team);
   for (const q of [10, 24]) win(T.R, q, 26, m, 5, 8);
   domes([[0.54, -0.08]], T.top, m);
   jar(0.9, -0.5); logs(-0.34, 0.62, 0.4); cargo(0.6, false);
@@ -363,8 +366,8 @@ function granary5(b, m, team) {
   const tower = (a, c) => { const T = block(a, c, -0.4, y1, 0, 44, m, 4), s = (c - a) * EDGE_PX / 2; win(T.L, s, 33, m, 5, 7); hang(T.L, s, 28, 7, 18, team, true); return T; };
   tower(-0.92, -0.48);
   const V = vault(-0.48, 0.42, y0, y1, h, 17, m, 5, team);
-  door(V.L, V.s, 11, 17, m, { small: true });
-  win(V.L, V.s, (25.6 + h + 17 - 7) / 2, m, 6, 7);
+  door(V.L, V.s - OT, 11, 17, m, { small: true });
+  win(V.L, V.s - OT, 29.6, m, 4.6, 6);
   const R = tower(0.42, 0.86);
   win(R.R, 14, 30, m, 5, 7);
   jar(0.9, -0.5); jar(0.92, -0.72, 0.75, '#8f5433'); logs(-0.34, 0.66, 0.4); cargo(0.62, false);
@@ -374,7 +377,7 @@ function silos3(b, m, team) {
   const x0 = -0.86, x1 = -0.12, y0 = -0.7, y1 = 0.2, h = 32, s = (x1 - x0) * EDGE_PX / 2;
   front(b, x0, y0, x1, y1, h);
   const F = block(x0, x1, y0, y1, 0, h, m, 3);
-  door(F.L, s, 11, 15, m, { small: true });
+  door(F.L, s - OT, 11, 15, m, { small: true });
   domes([[-0.4, -0.1]], F.top, m);
   silo(0.5, -0.45, 0.22, 33, m, 3); silo(0.55, 0.2, 0.22, 33, m, 3);
   stand(-0.95, 0.56, team);
@@ -385,11 +388,11 @@ function dock4(b, m, team) {
   const x0 = -0.86, x1 = 0.76, y0 = -0.86, y1 = -0.18, h = 40, len = (x1 - x0) * EDGE_PX;
   front(b, x0, y0, x1, y1, h);
   const F = block(x0, x1, y0, y1, 0, h, m, 4);
-  const g = (len - 22) / 3;
-  for (const u of [g + 5.5, 2 * g + 16.5]) door(F.L, u, 11, 16, m, { frame: false });
+  for (const u of [len / 4 - 1.8, len * 3 / 4 - 1.8]) door(F.L, u, 10, 16, m, { frame: false });   // uma em cada vão do alpendre
   for (const d of [-7.5, 7.5]) hang(F.R, (y1 - y0) * EDGE_PX / 2 + d, h - 4, 6, 19, team);
   domes([[-0.46, -0.45], [-0.02, -0.45], [0.42, -0.45]], F.top, m);
-  awning(-0.42, 0.82, y1 + 0.04, 0.12, 36, 0, [[-0.42, 0.12], [0.25, 0.12], [0.82, 0.12]]);   // esteios caem nos vãos entre as portas (na tela)
+  const ax = x0 + 0.02, bx = x1 - 0.02, yf = y1 + 0.12;
+  awning(ax, bx, y1 - 0.03, yf, 28, 0, [[ax, yf], [(ax + bx) / 2, yf], [bx, yf]]);   // do tamanho da casa
   logs(-0.84, 0.46, 0.38); sack(-0.3, 0.68, 0.8); sack(-0.12, 0.76, 0.66); jar(0.3, 0.64); jar(0.5, 0.62, 0.85, '#8f5433'); blockStone(0.68, 0.42, 0.18, 6);
 }
 // ---------- modelo 1, Era V: celeiro real, casa alta e pátio de silos ----------
@@ -397,8 +400,8 @@ function silos5(b, m, team) {
   const x0 = -0.88, x1 = -0.14, y0 = -0.86, y1 = 0.02, h = 44, s = (x1 - x0) * EDGE_PX / 2;
   front(b, x0, y0, x1, y1, h);
   const F = block(x0, x1, y0, y1, 0, h, m, 4);
-  door(F.L, s, 11, 17, m, { small: true });
-  for (const d of [-13, 13]) hang(F.L, s + d, h - 5, 6, 20, team, true);
+  door(F.L, s - OT, 11, 17, m, { small: true });
+  for (const d of [-13, 13]) hang(F.L, s - OT + d, h - 5, 6, 20, team, true);
   domes([[-0.45, -0.32]], F.top, m);
   silo(0.44, -0.62, 0.27, 50, m, 5); silo(0.54, -0.06, 0.27, 45, m, 5); silo(0.62, 0.52, 0.23, 34, m, 5);
   sack(-0.62, 0.68, 0.8); sack(-0.44, 0.76, 0.66); blockStone(-0.1, 0.64, 0.2, 7); blockStone(0.14, 0.7, 0.18, 6);
