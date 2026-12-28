@@ -152,15 +152,12 @@ function mastFlag([x, y], w, color, dark, gold, clock) {
   pen(up.map(([a, b]) => [a, b + 2]), gold ? GOLD : '#f3ead2', 1.3);
   c.restore();
 }
-// Pé de mastro e de estandarte: base redonda de pedra em dois degraus, com anel pintado
-function mastFoot(x, y) {
-  lathe(x, y, [[0, 0.125], [3, 0.12]], '#d9bd87', null, 1.4); lid(x, y, 0.12, 3, '#eed9a8', 1.1);   // degrau
-  lathe(x, y, [[3, 0.082], [4.5, 0.09], [8, 0.055]], '#e6cd98', M => pen([-4, -2, 0, 2, 4].map(t => M(t, 4.6)), TEAL, 1.6), 1.3); lid(x, y, 0.055, 8, '#f4e6c2', 1);
-}
+// Pé do mastro: um disco baixo de pedra, sem enfeite
+function mastFoot(x, y) { lathe(x, y, [[0, 0.095], [4, 0.085]], '#e6cd98', null, 1.4); lid(x, y, 0.085, 4, '#f4e6c2', 1.1); }
 // Mastro na frente do pilono, com a bandeira do time
 function mast(x, y, h, team, gold, clock) {
   mastFoot(x, y);
-  beam([Q(x, y, 8), Q(x, y, h)], 2.2, PALM);
+  beam([Q(x, y, 4), Q(x, y, h)], 2.2, PALM);
   oval(...Q(x, y, h + 1), 2.2, 2.2, GOLD, 1);
   later(mastFlag, Q(x, y, h - 1), 15, team.c, team.d, gold, clock);
 }
@@ -329,7 +326,7 @@ function era3(b, m, team, slits) {
   if (slits) { slitRow(hall.R, 1.15 * EDGE_PX, 14, 3); }
   // pórtico de quatro colunas com a porta atrás
   door(hall.L, 1.15 * EDGE_PX, 13, 20, m);
-  for (const x of [-0.8, -0.35, 0.55, 1.0]) column(x, -0.05, 0, 28, m);
+  for (const x of [-0.7, -0.3, 0.5, 0.9]) column(x, -0.2, 0, 28, m);
   roofSlab(-0.95, 1.15, -0.45, 0.08, 29, 34, m, [TEAL, RED]);
   sunDisc(hall.L, 1.15 * EDGE_PX, 37);
   jar(1.48, -0.1); jar(1.52, 0.2, 0.75, '#8f5433');
@@ -338,7 +335,6 @@ function era3(b, m, team, slits) {
   if (slits) slitRow((s, h) => Q(1.785, 1.2 - s / EDGE_PX, h), 2.9 * EDGE_PX, 9, 5);
   pylon(m, 1.2, 1.72, 1.89, 0.45, 40, 29, { slits, paint: true });
   standard(-1.72, 1.98, 46, { team: team.c, dark: team.d }, false, 12, 24);
-  mastFoot(-1.72, 1.98);
 }
 // Era IV: palácio de calcário com pilono alto, mastros, colunata no pátio e salão de dois andares
 function era4(b, m, team, slits) {
@@ -355,7 +351,7 @@ function era4(b, m, team, slits) {
   winRow(hall.R, 1.2, 34, 2, m, 6, 9);
   if (slits) { slitRow(hall.R, 1.2 * EDGE_PX, 20, 3); }
   door(hall.L, 1.3 * EDGE_PX, 15, 24, m);
-  for (const x of [-1.05, -0.55, 0.55, 1.05]) column(x, -0.15, 0, 33, m, 0.095);
+  for (const x of [-0.95, -0.5, 0.5, 0.95]) column(x, -0.3, 0, 33, m, 0.095);
   roofSlab(-1.2, 1.2, -0.5, 0, 34, 40, m, [TEAL, RED]);
   sunDisc(hall.L, 1.3 * EDGE_PX, 45);
   for (const y of [0.3, 0.75]) column(-1.45, y, 0, 24, m, 0.075);
@@ -384,7 +380,7 @@ function era5(b, m, team, slits) {
   winRow(hall.R, 1.26, 38, 2, m, 7, 11);
   if (slits) slitRow(hall.R, 1.26 * EDGE_PX, 22, 3);
   door(hall.L, 1.45 * EDGE_PX, 17, 28, m);
-  for (const x of [-1.2, -0.75, -0.42, 0.42, 0.75, 1.2]) column(x, -0.18, 0, 38, m, 0.095);
+  for (const x of [-1.1, -0.72, -0.4, 0.4, 0.72, 1.1]) column(x, -0.34, 0, 38, m, 0.095);
   roofSlab(-1.36, 1.36, -0.5, -0.04, 39, 46, m, [TEAL, GOLD, RED, GOLD], true);
   sunDisc(hall.L, 1.45 * EDGE_PX, 52);
   for (const y of [0.25, 0.7]) column(-1.5, y, 0, 28, m, 0.08);
