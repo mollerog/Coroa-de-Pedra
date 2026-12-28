@@ -55,7 +55,7 @@ function cornice(x0, x1, y0, y1, h, m, { d = 6, o = 0.07, paint = true, gold } =
   beam([Q(x0, y1, h), Q(x1, y1, h), Q(x1, y0, h)], 2.3, gold ? GOLD : m.trim);
 }
 // Porta reta com batentes de pedra, verga e gola (nunca arco)
-function door(M, s, w, h, m, { frame = true, disc } = {}) {
+function door(M, s, w, h, m, { frame = true } = {}) {
   const T = (a, b, h0, h1, c, lw = 1.4) => shape([M(s - a, h0), M(s + a, h0), M(s + b, h1), M(s - b, h1)], c, null, lw);
   const v = w / 2;
   if (frame) T(v + 3.6, v + 3, 0, h + 4, m.trim, 1.6);
@@ -66,11 +66,6 @@ function door(M, s, w, h, m, { frame = true, disc } = {}) {
     T(v + 4.4, v + 4.4, h + 4, h + 6.4, m.trim, 1.3);
     T(v + 3.6, v + 6, h + 6.4, h + 10.4, m.trim, 1.3);
     for (let i = -2; i <= 2; i++) pen([M(s + i * (v + 3) / 2.8, h + 7), M(s + i * (v + 5) / 2.8, h + 10)], i % 2 ? RED : TEAL, 1.6);
-  }
-  if (disc) {
-    const c = M(s, h + 16);
-    for (const g of [-1, 1]) shape([c, M(s + g * (v + 9), h + 20), M(s + g * (v + 8), h + 15.5), M(s + g * (v + 2), h + 13)], TEAL, null, 1);
-    oval(c[0], c[1], 3.6, 3.6, GOLD, 1.3);
   }
 }
 // Janela pequena e alta, com grade de pedra
@@ -157,10 +152,15 @@ function mastFlag([x, y], w, color, dark, gold, clock) {
   pen(up.map(([a, b]) => [a, b + 2]), gold ? GOLD : '#f3ead2', 1.3);
   c.restore();
 }
+// Pé de mastro e de estandarte: base redonda de pedra em dois degraus, com anel pintado
+function mastFoot(x, y) {
+  lathe(x, y, [[0, 0.125], [3, 0.12]], '#d9bd87', null, 1.4); lid(x, y, 0.12, 3, '#eed9a8', 1.1);   // degrau
+  lathe(x, y, [[3, 0.082], [4.5, 0.09], [8, 0.055]], '#e6cd98', M => pen([-4, -2, 0, 2, 4].map(t => M(t, 4.6)), TEAL, 1.6), 1.3); lid(x, y, 0.055, 8, '#f4e6c2', 1);
+}
 // Mastro na frente do pilono, com a bandeira do time
 function mast(x, y, h, team, gold, clock) {
-  frustum(x - 0.06, x + 0.06, y - 0.06, y + 0.06, 0, 5, 0.01, '#b06a52', { w: 1.2 });
-  beam([Q(x, y, 4), Q(x, y, h)], 2.2, PALM);
+  mastFoot(x, y);
+  beam([Q(x, y, 8), Q(x, y, h)], 2.2, PALM);
   oval(...Q(x, y, h + 1), 2.2, 2.2, GOLD, 1);
   later(mastFlag, Q(x, y, h - 1), 15, team.c, team.d, gold, clock);
 }
@@ -243,8 +243,8 @@ function era1(b, m, team, enemy) {
 }
 // Era II: casa de tijolo cru com varanda de madeira, celeiro de cúpula e quintal murado
 function era2(b, m, team) {
-  soil(2.08, { c: '#9c7747', k: 0.66 });
-  pad(1.82, m.floor, 0.3, 1.4);
+  soil(2.22, { c: '#9c7747', k: 0.66 });
+  pad(2.0, m.floor, 0.14, 1.4);
   const yard = enclosure(-1.85, 1.85, -1.85, 1.85, 13, m, { closed: true, gap: [-0.52, 0.66] });
   yard.back();
   palm(-1.35, -1.35, 52, -5);
@@ -307,15 +307,15 @@ function pylon(m, y0, y1, outer, inner, h, gate, { paint, gold, slits, team, ban
   // portal: verga mais baixa que as torres; as beiras seguem a inclinação delas
   const M = (s, hh) => Q(-inner + s / EDGE_PX, y1 - 0.09, hh), len = 2 * inner * EDGE_PX, k = 0.11 * gate / h, yf = y1 - 0.09;
   shape([Q(-inner, yf, 0), Q(inner, yf, 0), Q(inner + k + 0.03, yf, gate), Q(-inner - k, yf, gate)], tone(m.low, 1.03), () => stones((s, hh) => Q(-inner - k + s / EDGE_PX, yf, hh), 0, len + 2 * k * EDGE_PX, 0, gate, { row: 7.4, block: 14, ink: 0.16, all: 0.4 }), 1.6);
-  door(M, len / 2, Math.min(16, len - 6), gate - 11, m, { disc: false });
+  door(M, len / 2, Math.min(16, len - 6), gate - 11, m);
   cornice(-inner - k + 0.03, inner + k, y0 + 0.14, yf, gate, m, { d: 4, o: 0.04, gold });
   if (paint) sunDisc(M, len / 2, gate - 3.5);
   tower(inner, outer);
 }
 // Era III: residência de arenito com pilono baixo, pátio, pórtico de colunas e o salão atrás
 function era3(b, m, team, slits) {
-  soil(2.1, { c: '#9c7747', k: 0.66 });
-  pad(1.86, m.floor, 0.2, 1.6);
+  soil(2.26, { c: '#9c7747', k: 0.66 });
+  pad(2.04, m.floor, 0.12, 1.6);
   const yard = enclosure(-1.8, 1.8, -1.85, 1.38, 15, m);
   yard.back();
   palm(-1.4, -1.35, 58, -5);
@@ -328,20 +328,22 @@ function era3(b, m, team, slits) {
   winRow(hall.R, 1.15, 27, 2, m, 6, 8);
   if (slits) { slitRow(hall.R, 1.15 * EDGE_PX, 14, 3); }
   // pórtico de quatro colunas com a porta atrás
-  door(hall.L, 1.15 * EDGE_PX, 13, 20, m, { disc: true });
+  door(hall.L, 1.15 * EDGE_PX, 13, 20, m);
   for (const x of [-0.8, -0.35, 0.55, 1.0]) column(x, -0.05, 0, 28, m);
   roofSlab(-0.95, 1.15, -0.45, 0.08, 29, 34, m, [TEAL, RED]);
+  sunDisc(hall.L, 1.15 * EDGE_PX, 37);
   jar(1.48, -0.1); jar(1.52, 0.2, 0.75, '#8f5433');
   pond(-1.45, -0.55, 0.35, 1.0, m);
   yard.front();
   if (slits) slitRow((s, h) => Q(1.785, 1.2 - s / EDGE_PX, h), 2.9 * EDGE_PX, 9, 5);
   pylon(m, 1.2, 1.72, 1.89, 0.45, 40, 29, { slits, paint: true });
-  standard(...[-1.72, 1.98], 46, { team: team.c, dark: team.d }, false, 12, 24);
+  standard(-1.72, 1.98, 46, { team: team.c, dark: team.d }, false, 12, 24);
+  mastFoot(-1.72, 1.98);
 }
 // Era IV: palácio de calcário com pilono alto, mastros, colunata no pátio e salão de dois andares
 function era4(b, m, team, slits) {
-  soil(2.15, { c: '#9c7747', k: 0.6 });
-  pad(1.94, m.floor, 0.16, 1.8);
+  soil(2.3, { c: '#9c7747', k: 0.6 });
+  pad(2.09, m.floor, 0.1, 1.8);
   const yard = enclosure(-1.9, 1.9, -1.92, 1.36, 22, m);
   yard.back();
   const hall = frustum(-1.3, 1.3, -1.7, -0.5, 0, 52, 0.09, m.wall, { courses: true, paint: (M, len) => { under(M, 0, len, 52, 7, 0.24); for (const [h, c] of [[4, RED], [8, TEAL]]) shape([M(0, h), M(len, h), M(len, h + 3), M(0, h + 3)], c, null, 0.8); } });
@@ -352,9 +354,10 @@ function era4(b, m, team, slits) {
   winRow(top.R, 0.7, 64, 1, m, 6, 9);
   winRow(hall.R, 1.2, 34, 2, m, 6, 9);
   if (slits) { slitRow(hall.R, 1.2 * EDGE_PX, 20, 3); }
-  door(hall.L, 1.3 * EDGE_PX, 15, 24, m, { disc: true });
+  door(hall.L, 1.3 * EDGE_PX, 15, 24, m);
   for (const x of [-1.05, -0.55, 0.55, 1.05]) column(x, -0.15, 0, 33, m, 0.095);
   roofSlab(-1.2, 1.2, -0.5, 0, 34, 40, m, [TEAL, RED]);
+  sunDisc(hall.L, 1.3 * EDGE_PX, 45);
   for (const y of [0.3, 0.75]) column(-1.45, y, 0, 24, m, 0.075);
   palm(-1.05, 0.55, 40, -3); palm(1.05, 0.55, 44, 4);
   yard.front();
@@ -365,8 +368,8 @@ function era4(b, m, team, slits) {
 }
 // Era V: palácio do governador com pilono dourado, salão alto em três níveis e tronco de luz no alto
 function era5(b, m, team, slits) {
-  soil(2.18, { c: '#9c7747', k: 0.6 });
-  pad(1.99, m.floor, 0.14, 1.8);
+  soil(2.32, { c: '#9c7747', k: 0.6 });
+  pad(2.11, m.floor, 0.1, 1.8);
   const yard = enclosure(-1.92, 1.92, -1.96, 1.34, 28, m);
   yard.back();
   const hall = frustum(-1.45, 1.45, -1.76, -0.5, 0, 60, 0.1, m.wall, { courses: true, paint: (M, len) => { under(M, 0, len, 60, 8, 0.24); for (const [h, c] of [[4, RED], [8, TEAL], [12, GOLD]]) shape([M(0, h), M(len, h), M(len, h + 3), M(0, h + 3)], c, null, 0.8); } });
@@ -380,9 +383,10 @@ function era5(b, m, team, slits) {
   { const c = tp.L(0.42 * EDGE_PX, 105); oval(c[0], c[1], 5.2, 5.2, GOLD, 1.5); oval(c[0] - 1.4, c[1] - 1.6, 1.6, 1.4, '#fff3c4'); }
   winRow(hall.R, 1.26, 38, 2, m, 7, 11);
   if (slits) slitRow(hall.R, 1.26 * EDGE_PX, 22, 3);
-  door(hall.L, 1.45 * EDGE_PX, 17, 28, m, { disc: true });
+  door(hall.L, 1.45 * EDGE_PX, 17, 28, m);
   for (const x of [-1.2, -0.75, -0.42, 0.42, 0.75, 1.2]) column(x, -0.18, 0, 38, m, 0.095);
   roofSlab(-1.36, 1.36, -0.5, -0.04, 39, 46, m, [TEAL, GOLD, RED, GOLD], true);
+  sunDisc(hall.L, 1.45 * EDGE_PX, 52);
   for (const y of [0.25, 0.7]) column(-1.5, y, 0, 28, m, 0.08);
   pond(-0.95, -0.4, 0.25, 0.9, m); pond(0.4, 0.95, 0.25, 0.9, m);
   palm(-1.3, 0.55, 46, -4); palm(1.3, 0.55, 50, 5);
