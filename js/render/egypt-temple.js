@@ -104,14 +104,17 @@ function temple(b, era, team) {
     flank(1.38, -1.65, -.2, 33, 60, 4);
     torus(-1.38, 1.38, -1.75, -.1, 33, 53);
     crownT(-1.38, 1.38, -1.75, -.1, 60);
-    box(-.95, .95, -1.75, -1.05, 63, 96, S, { stone: true, top: false });
-    flank(.95, -1.7, -1.1, 64, 96, 1);
-    banner(.95, -1.7, -1.1, .5, 87, 10, 19);
-    portal(-1.05, 63);
-    torus(-.95, .95, -1.75, -1.05, 63, 89);
-    for (const x of [-.72, -.42, .42, .72]) osiris(x, -.95, 63);
-    crownT(-.95, .95, -1.75, -1.05, 96);
-    const t = Q(0, -1.4, 130), a = Q(-.34, -1.06, 99), c = Q(.34, -1.06, 99), d = Q(.34, -1.74, 99);
+    // santuário mais fundo para a frente: a pirâmide fica na metade da frente e não passa da borda de trás
+    const sy = -.45;
+    box(-.95, .95, -1.75, sy, 63, 96, S, { stone: true, top: false });
+    flank(.95, -1.7, sy - .05, 64, 96, 1);
+    banner(.95, -1.7, sy - .05, .5, 87, 10, 19);
+    portal(sy, 63);
+    torus(-.95, .95, -1.75, sy, 63, 89);
+    for (const x of [-.72, -.42, .42, .72]) osiris(x, sy + .1, 63);
+    crownT(-.95, .95, -1.75, sy, 96);
+    // altura em tela (22 px) menor que 32 x a distância até a borda de trás
+    const pw = .32, py = -.9, t = Q(0, py, 99 + 22 / HK), a = Q(-pw, py + pw, 99), c = Q(pw, py + pw, 99), d = Q(pw, py - pw, 99);
     shape([a, c, t], tone('#f6c945', lit('L')), null, 1.8); shape([c, d, t], tone('#f6c945', lit('R')), null, 1.8); pen([c, t], '#fff0a8', 1.6);
     // rampas por último, de trás para a frente
     ramp(.34, .62, -.1, 33, 63);
