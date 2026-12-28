@@ -6,14 +6,14 @@ import { G } from '../state.js';
 
 const TAN = '#c98e5f', TAN_D = '#a26d44', LINEN = '#f2ead6', LINEN_D = '#cbbd9a', BRONZE = '#d9a344', BRONZE_L = '#f6d489', WOOD = '#7a5432', HAIR = '#1d130d';
 const E = (x, y, rx, ry, c) => { const g = dr.ctx; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = c; g.fill(); };
-const wig = () => part('M-2.9-.6C-4-3.6-1.6-5.6 1-5.2C3-4.9 3.8-3.4 3.6-2.2L1.6-2C.6-2.6-.4-1.6-.8-.2C-1 1.4-.2 2.4-.6 3.2C-2 3.4-3.4 2.4-2.9-.6Z', HAIR);
-const torso = () => part(TORSO, TAN, () => { E(2.4, -5.4, 2, 3.4, 'rgba(120,70,40,.28)'); line('M.6-6.2C1.8-5.4 3-5.4 4-6', TAN_D, .55); });
-const kilt = (c = LINEN, d = LINEN_D) => part('M-3.8-2L4-2.2C4.8 0 5.4 2 5.8 4.2C2.6 5.2-2 5.2-5 4.2C-4.8 2-4.4 0-3.8-2Z', c, () => line('M-2.6-1L-3.6 5M-.6-1L-1 5.4M3-1L4.2 5', d, .6));
+export const wig = () => part('M-2.9-.6C-4-3.6-1.6-5.6 1-5.2C3-4.9 3.8-3.4 3.6-2.2L1.6-2C.6-2.6-.4-1.6-.8-.2C-1 1.4-.2 2.4-.6 3.2C-2 3.4-3.4 2.4-2.9-.6Z', HAIR);
+export const torso = () => part(TORSO, TAN, () => { E(2.4, -5.4, 2, 3.4, 'rgba(120,70,40,.28)'); line('M.6-6.2C1.8-5.4 3-5.4 4-6', TAN_D, .55); });
+export const kilt = (c = LINEN, d = LINEN_D) => part('M-3.8-2L4-2.2C4.8 0 5.4 2 5.8 4.2C2.6 5.2-2 5.2-5 4.2C-4.8 2-4.4 0-3.8-2Z', c, () => line('M-2.6-1L-3.6 5M-.6-1L-1 5.4M3-1L4.2 5', d, .6));
 const flap = color => part('M.4-1.6L3.2-1.6L4 5.4L.2 5.6Z', color, () => line('M.4 4.4L4 4.2', GOLD, 1), .8);
-const belt = c => { line('M-3.8-1.8L4.1-2', OUT, 2.2); line('M-3.8-1.8L4.1-2', c, 1.3); };
-const collar = (c, stripe) => part('M-3.2-8.8C-1.6-6.2 2.2-5.8 4.2-8.6C3.4-9.6 2.2-10 .4-10C-1.4-10-2.6-9.6-3.2-8.8Z', c, () => line('M-2.6-8.2C-1-6.8 2-6.6 3.6-8.2', stripe, .9), .8);
+export const belt = c => { line('M-3.8-1.8L4.1-2', OUT, 2.2); line('M-3.8-1.8L4.1-2', c, 1.3); };
+export const collar = (c, stripe) => part('M-3.2-8.8C-1.6-6.2 2.2-5.8 4.2-8.6C3.4-9.6 2.2-10 .4-10C-1.4-10-2.6-9.6-3.2-8.8Z', c, () => line('M-2.6-8.2C-1-6.8 2-6.6 3.6-8.2', stripe, .9), .8);
 const hand = (x, y) => grip(x, y, TAN);
-const sobre = fn => sobreOmbro(-2.6, -7.6, fn);
+export const sobre = fn => sobreOmbro(-2.6, -7.6, fn);
 
 function human(o, body, { lean = 0, wide = 0, legs = [TAN_D, TAN], boots = ['#6e4a2c', '#8a5e38'] } = {}) {
   const g0 = G.time; G.time = o.walk != null ? o.walk / 2.07 : 1.2;
@@ -84,7 +84,7 @@ const bugler = (o, color) => human(o, (v, g) => {
 }, { wide: .3 });
 
 // ---------- 9. Guarda sherden (Hórus): elmo de chifres com disco, couraça de faixas, escudo redondo e espada longa ----------
-const roundShield = color => {
+export const roundShield = color => {
   dot(0, 0, 7, OUT); dot(0, 0, 6.3, BRONZE); dot(0, 0, 5.2, color);
   E(1.6, 0, 3, 4.8, 'rgba(0,0,0,.15)');
   dot(0, 0, 2, OUT); dot(0, 0, 1.6, BRONZE_L);
@@ -118,7 +118,7 @@ const sherden = (o, color) => human(o, (v, g) => {
 
 // ---------- 10. Biga batedora (Hórus): carro leve de duas rodas, dois cavalos, arqueiro em pé com as rédeas na cintura ----------
 const PALE = { body: '#8b5a30', light: '#b07c48', belly: '#63401f', leg: '#75491f', farLeg: '#45290f', hoof: '#1d130d', mane: '#2b1a10' };
-function horse(g, C, color) {
+export function horse(g, C, color, armor) {
   horseLegs(g, C, true);
   at(0, g.y, g.tilt, () => at(-10, -16, g.run ? .5 : 0, () => { dr.ctx.translate(10, 16); part(HORSE.tail, C.mane); }));
   horseLegs(g, C, false);
@@ -133,10 +133,11 @@ function horse(g, C, color) {
       dot(1.9, -.5, .75, '#140c08'); dot(7.7, 4, .4, '#1c110b'); line('M4.6-1L3.4 4.4M-1.6 1.8L4.2 2.6', OUT, .75); line('M4.6-1L3.4 4.4M-1.6 1.8L4.2 2.6', GOLD, .4);
     }));
     neck(() => part(HORSE.mane, C.mane, null, .7));
+    if (armor) return armor(neck);
     part('M-6-17.8C-2.6-17.2 2-17 5.6-18.4C6.4-15 6-12 5-10C1-9.2-3.6-9.4-6.6-10.6C-7-13.4-6.8-15.8-6-17.8Z', color, () => line('M-7-12C-3-11 2-11 6-12', GOLD, 1.1), .9);
   });
 }
-const wheel = (turn, dark) => {
+export const wheel = (turn, dark) => {
   const k = dr.ctx, ring = (r, w, c) => { k.beginPath(); k.arc(0, 0, r, 0, TAU); k.lineWidth = w; k.strokeStyle = c; k.stroke(); };
   ring(7, 2.6, OUT); ring(7, 1.5, dark ? '#5d3b22' : '#8a5a30');
   for (let i = 0; i < 6; i++) { const a = turn + i * TAU / 6; stick(0, 0, Math.cos(a) * 6.2, Math.sin(a) * 6.2, .7, dark ? '#6e4a2c' : '#c89c62'); }
