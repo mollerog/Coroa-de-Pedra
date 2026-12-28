@@ -218,9 +218,13 @@ function hearth(x, y) {
   later(flames, Q(x, y, 1.5));
 }
 
-// Proposta (b.piso): só a Era V ganha moldura no piso, um filete dourado e um azul por dentro
-export function royalRim(r, rad) {
-  for (const [d, c, w] of [[0.07, '#b8862f', 2.4], [0.13, TEAL, 1.3]]) { const p = pad(r - d, 'rgba(0,0,0,0)', Math.max(0.05, rad)); pen([...p, p[0]], c, w); }
+// Proposta (b.piso): o piso da Era V é quadriculado, em lajes de dois tons
+export function royalTiles(r, rad, floor) {
+  const p = pad(r - 0.04, 'rgba(0,0,0,0)', rad), n = Math.round((r - 0.04) * 2 / 0.24), t = (r - 0.04) * 2 / n, at = i => -r + 0.04 + i * t;
+  dr.ctx.save(); trace(p); dr.ctx.clip();
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) shape([Q(at(i), at(j)), Q(at(i + 1), at(j)), Q(at(i + 1), at(j + 1)), Q(at(i), at(j + 1))], tone(floor, (i + j) % 2 ? 0.84 : 1.07), null, 0);
+  for (let i = 1; i < n; i++) { pen([Q(at(i), at(0)), Q(at(i), at(n))], 'rgba(96,66,30,.45)', 0.7); pen([Q(at(0), at(i)), Q(at(n), at(i))], 'rgba(96,66,30,.45)', 0.7); }
+  dr.ctx.restore();
 }
 // ---------- as cinco eras ----------
 // Era I: pavilhão de linho do governador, quebra-vento de juncos, jarros e fogueira
@@ -386,7 +390,7 @@ function era4(b, m, team, slits) {
 function era5(b, m, team, slits) {
   soil(2.32, { c: '#9c7747', k: 0.6 });
   pad(2.11, m.floor, 0.1, 1.8);
-  if (b.piso) royalRim(2.11, 0.1);
+  if (b.piso) royalTiles(2.11, 0.1, m.floor);
   const yard = enclosure(-1.92, 1.92, -1.96, 1.34, 28, m);
   yard.back();
   const hall = frustum(-1.45, 1.45, -1.76, -0.5, 0, 60, 0.1, m.wall, { courses: true, paint: (M, len) => { under(M, 0, len, 60, 8, 0.24); for (const [h, c] of [[4, RED], [8, TEAL], [12, GOLD]]) shape([M(0, h), M(len, h), M(len, h + 3), M(0, h + 3)], c, null, 0.8); } });

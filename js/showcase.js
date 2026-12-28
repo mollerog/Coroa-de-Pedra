@@ -590,7 +590,7 @@ function montarPredios(era) {
   });
 }
 // Aba Piso: proposta só do Egito, em avaliação (28/12). Um bloco por construção, as cinco eras; em cima o
-// desenho atual, embaixo a proposta (terra batida até a Era III, pedra na IV, moldura na V; governador e Mercado têm pedra já na III).
+// desenho atual, embaixo a proposta (terra batida até a Era III, pedra na IV, quadriculado na V; governador e Mercado têm pedra já na III).
 const PISO = [['eg_base', 'Casa do governador'], ['eg_house', 'Casa'], ['eg_house-b', 'Casa com puxado'], ['eg_house-c', 'Casa deitada'], ['eg_store', 'Armazém'], ['eg_store-b', 'Armazém 2'], ['eg_mill', 'Celeiro'], ['eg_mill-b', 'Celeiro 2'], ['eg_market', 'Mercado']];
 function montarPiso() {
   let d = 0;

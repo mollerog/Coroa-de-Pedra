@@ -3,7 +3,7 @@
 // Aprovado pelo Gabriel (27/12/2026); no jogo desde a v0.184.0.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, jar, hang, palm, enclosure, royalRim } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, jar, hang, palm, enclosure, royalTiles } from './egypt-homes.js';
 
 const { EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, stones, lit, soil, pad, pennant, standard, lerp, trace } = K;
 
@@ -17,7 +17,7 @@ function ground(b, era, m) {
   if (b.piso && era <= 3) return void soil(1.1, { c: '#9c7747', k: 0.66 });   // proposta: só terra batida até a Era III
   if (era <= 2) { soil(1.08, { c: '#9c7747', k: 0.66 }); if (era === 2) pad(0.98, m.floor, 0.12, 1.2); }
   else { soil(1.1, { c: '#9c7747', k: 0.6 }); pad(0.99, m.floor, 0.1, 1.5); }
-  if (b.piso && era === 5 && b.type === 'store') royalRim(0.99, 0.1);   // na vila murada a moldura só apareceria cortada no portão
+  if (b.piso && era === 5) royalTiles(0.99, 0.1, m.floor);
 }
 // Faixas pintadas no pé da parede (III em diante)
 const bands = (era, h) => (M, len) => { if (era >= 4) for (const [h0, c] of [[2.4, RED], [5.4, TEAL]]) shape([M(0, h0), M(len, h0), M(len, h0 + 2.4), M(0, h0 + 2.4)], c, null, 0.8); };

@@ -3,7 +3,7 @@
 // a obra do Campo é daqui, pelos degraus de `grow` (ele não tem dano nem ruína, como a Fazenda).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, door, jar, palm, hang, enclosure, royalRim } from './egypt-homes.js';
+import { mats, frustum, door, jar, palm, hang, enclosure, royalTiles } from './egypt-homes.js';
 import { edges } from './homes-art.js';
 
 const { OUT, scene, P: Q, shape, pen, beam, oval, tone, lit, soil, pad, pennant, standard, lerp, lathe, lid, trace } = K;
@@ -186,7 +186,7 @@ function mill3(x, y) {
   lathe(x, y, [[6, 0.12], [11, 0.11]], '#85807a', null, 1.4); lid(x, y, 0.11, 11, '#a09a90', 1.2); lid(x, y, 0.035, 11.3, DARK, 1);
   beam([Q(x, y, 13), Q(x + 0.34, y + 0.12, 13)], 2.2, PALM); beam([Q(x, y, 10), Q(x, y, 17)], 2.4, '#a9794a');
 }
-const yardGround = (b, era, m) => { soil(1.08, { c: '#9c7747', k: 0.66 }); if (!(b.piso && era <= 3)) pad(0.98, m.floor, era === 1 ? 0.3 : 0.1, 1.4); if (b.piso && era === 5 && !b.model) royalRim(0.98, 0.1); };
+const yardGround = (b, era, m) => { soil(1.08, { c: '#9c7747', k: 0.66 }); if (!(b.piso && era <= 3)) pad(0.98, m.floor, era === 1 ? 0.3 : 0.1, 1.4); if (b.piso && era === 5) royalTiles(0.98, 0.1, m.floor); };
 const dome = (x, y, r, z, h, c) => lathe(x, y, [[z, r], [z + h * 0.6, r * 0.7], [z + h, 0.02]], c, null, 1.5);
 
 // modelo 0: bateria de silos com a escada de encher e a eira com o monte de grão
