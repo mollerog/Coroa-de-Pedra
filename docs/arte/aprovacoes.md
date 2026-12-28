@@ -236,4 +236,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Cerca de junco nas Eras I–V, Muralha nas III–V e os portões simples e largos dos dois (v0.192.0).
 - Imagens em `aprovacoes/034/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
 - Resultado: **APROVADOS** por Gabriel em 28/12/2026 13:23 BRT: "Agora ficou bom, tá ok. Agora pode ver a questão de dano, construção. Quando estiver pronto, já publica."
-- Obra, dano, ruína e ícones foram feitos depois da aprovação, com autorização para publicar; ele ainda não os avaliou.
+- Obra, dano e ruína, feitos depois: **APROVADOS** em 28/12/2026 13:45 BRT: "Tudo certo, as imagens ficaram ok." Os ícones não estavam nas imagens e seguem sem avaliação.
+
+## 035 · Oficina de cerco, Abrigo de sapadores e Torre de assalto (Egito jogável, parte 17)
+- Oficina de cerco nas Eras III–V, Abrigo de sapadores (III–V) e Torre de assalto, normal e reforçada (v0.193.0).
+- Imagens em `aprovacoes/035/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Resultado: **APROVADOS** por Gabriel em 28/12/2026 13:44 BRT: "Beleza, ficou bom. Pode fazer todos os testes necessários, publica e manda o coordenador seguir com as fases."
+- Obra, dano, ruína, ícones e a saraivada de flechas da torre foram feitos depois da aprovação; ele ainda não os avaliou.

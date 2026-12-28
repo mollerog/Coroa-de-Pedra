@@ -442,7 +442,7 @@ function mainActions() {
   const loaded = units.filter(u => isTransport(u) && loadOf(u));
   if (loaded.length) list.push({ id: 'unload', icon: 'transport', tile: true, cls: 'main', label: 'Descer', sub: loaded.length > 1 ? `${loaded.length} navios` : `${loadOf(loaded[0])} a bordo`, title: 'Encosta na margem mais perto e todos descem. Para escolher o lugar, toque em terra.' });
   const crewed = units.filter(u => isRam(u) && crewOf(u).length), crew = crewed.reduce((n, r) => n + crewOf(r).length, 0);
-  if (crew) list.push({ id: 'leaveram', icon: 'ram', tile: true, cls: 'main', label: 'Sair', sub: `${crew} dentro`, title: 'Os soldados saem do aríete e ficam em volta dele' });
+  if (crew) list.push({ id: 'leaveram', icon: 'ram', tile: true, cls: 'main', label: 'Sair', sub: `${crew} dentro`, title: 'Os soldados saem de dentro e ficam em volta' });
   const stancers = units.filter(canStance);
   if (stancers.length) {
     const first = stanceKey(stancers[0]), mixed = stancers.some(u => stanceKey(u) !== first);

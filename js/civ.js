@@ -22,8 +22,8 @@ const EGYPT = {
   priest:      { name: 'Sumo sacerdote', plural: 'Sumos sacerdotes', short: 'Sumo sac.' },
   champion:    { name: 'Guarda sherden', plural: 'Guardas sherden', short: 'Sherden', icon: 'eg_sherden' },
   royalknight: { name: 'Machadeiro de Seth', plural: 'Machadeiros de Seth', short: 'Machado', icon: 'eg_axe' },
-  ram:         { name: 'Abrigo de sapadores', plural: 'Abrigos de sapadores', short: 'Sapadores' },
-  catapult:    { name: 'Torre de assalto', plural: 'Torres de assalto', short: 'Torre móvel' },
+  ram:         { name: 'Abrigo de sapadores', plural: 'Abrigos de sapadores', short: 'Sapadores', icon: 'eg_shelter' },
+  catapult:    { name: 'Torre de assalto', plural: 'Torres de assalto', short: 'Torre móvel', icon: 'eg_siegetower' },
 
   keep:       { name: 'Casa do governador', short: 'Governador' },
   camp:       { name: 'Casa do governador', short: 'Governador' },   // a Base do Vermelho tem tipo próprio
@@ -32,6 +32,7 @@ const EGYPT = {
   farm:       { name: 'Campo irrigado', short: 'Campo irrig.' },
   mill:       { name: 'Celeiro' },
   stable:     { name: 'Estábulo de bigas', short: 'Bigas' },
+  siege:      { name: 'Oficina de cerco', short: 'Cerco' },
   blacksmith: { name: 'Forja de bronze', short: 'Forja' },
   watch:      { name: 'Vigia' },
   palisade:   { name: 'Cerca de junco', short: 'Cerca' },
@@ -49,7 +50,7 @@ const EGYPT = {
 
 const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
 // Construções que já têm desenho egípcio no jogo (`b.egypt` força, na Debug vitrine; desenho guardado `b.look` é medieval)
-const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate']);
+const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege']);
 // Botão da construção: ícone com o desenho egípcio quando o seu lado é Egito
 export const civArtIcon = type => G?.civ?.[0] === 'egypt' && EGYPT_ART.has(type);
 export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.civ?.[b.team] === 'egypt');

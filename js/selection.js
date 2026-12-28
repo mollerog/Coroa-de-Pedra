@@ -14,7 +14,8 @@ export function unitAtScreen(sx, sy, team, radius = 20) {
     if (team !== undefined && u.team !== team) continue;
     if (!canSee(u)) continue;
     const [px, py] = worldToScreenH(u.x, u.y);
-    const extra = Math.max(0, (DEF[u.type].barH || 33) - 33);   // elefante: alvo maior
+    const tower = u.type === 'catapult' && G.civ?.[u.team] === 'egypt';   // Torre de assalto: alta
+    const extra = Math.max(0, (tower ? 90 : DEF[u.type].barH || 33) - 33);   // elefante: alvo maior
     const d = Math.hypot(px - sx, py - (12 + extra * 0.35) * cam.zoom - sy) - extra * 0.35 * cam.zoom; // mira no corpo, não no pé
     if (d < bestD) { bestD = d; best = u; }
   }

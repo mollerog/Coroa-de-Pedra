@@ -298,7 +298,9 @@ function muzzleSmoke(u, tx, ty, extra) {
 // Pedra da catapulta (arco alto) ou bala da bombarda (rasante, com fumaça). size = tamanho do alvo, se for prédio (o impacto é na parede)
 export function shootSiege(u, tx, ty, size) {
   const ball = u.type === 'bombard' || (u.type === 'siegeship' && shipTier(u.team, 'siegeship') > 0), h = size ? 16 : 0, fly = ball ? 0.35 : 0.8;
-  G.effects.push({ kind: ball ? 'ball' : 'rock', x0: u.x, y0: u.y, x1: tx, y1: ty, h, from: ball || u.type !== 'siegeship' ? u.type : 'catapult', t: 0, duration: fly });
+  // Torre de assalto egípcia: saraivada de flechas no lugar da pedra (o dano é o da Catapulta)
+  if (u.type === 'catapult' && G.civ?.[u.team] === 'egypt') for (const [dx, dy] of [[-0.5, 0.2], [0, -0.15], [0.45, 0.35]]) G.effects.push({ kind: 'arrow', x0: u.x, y0: u.y, x1: tx + dx, y1: ty + dy, from: 'eg_tower', team: u.team, t: 0, duration: fly });
+  else G.effects.push({ kind: ball ? 'ball' : 'rock', x0: u.x, y0: u.y, x1: tx, y1: ty, h, from: ball || u.type !== 'siegeship' ? u.type : 'catapult', t: 0, duration: fly });
   if (ball) muzzleSmoke(u, tx, ty, { duration: 0.9 });
   G.effects.push({ kind: 'dust', x: tx, y: ty, h, s: ball ? 0.85 : 0.75, hit: true, t: -fly, duration: 0.6 });
   if (audible(u.x, u.y) || audible(tx, ty)) sfx(ball ? 'boom' : 'thud');
