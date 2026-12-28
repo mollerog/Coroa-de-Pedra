@@ -1,13 +1,13 @@
 // Parte 19 do docs/jogo/16: Fortaleza de fronteira (Cidadela egípcia), lote 6x6. A Cidadela só existe nas Eras IV e V.
-// Referência: fortalezas do Nilo na Núbia (Buhen): muralha grossa em talude, torres, portão em pilono e antemuro baixo
-// (mureta). IV ocupa o miolo, com a obra em volta; V o lote inteiro.
+// Referência: fortalezas do Nilo na Núbia (Buhen): muralha grossa em talude, torres, portão em pilono.
+// IV ocupa o miolo, com a obra em volta; V o lote inteiro.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, hang, sunDisc, royalTiles } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, hang, sunDisc, royalTiles, roofSlab, column } from './egypt-homes.js';
 import { front, slits, bands, body, merlon, parapet } from './egypt-towers.js';
 
 const { EDGE_PX, scene, P: Q, shape, pen, beam, tone, lit, lerp, soil, pad, pennant, stones, under } = K;
-const PALM = '#8a6236', DARK = '#2a1a10';
+const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', PALM = '#8a6236', DARK = '#2a1a10';
 
 // Desenha uma peça centrada na origem no ponto (x, y) do lote
 function at(x, y, fn) {
@@ -84,27 +84,61 @@ function keep(x, y, w, h, m, era, o) {
       const G = body(v, H, T, 0.04, m, era, { paint: (M, len) => under(M, 0, len, T, 4, 0.2) });
       for (const M of [G.L, G.R]) for (const k of [0.3, 0.7]) win(M, G.len * k, H + 11, m, 4.6, 9);
       cornice(-v + 0.04, v - 0.04, -v + 0.04, v - 0.04, T, m, { d: 6, o: 0.07, gold: era === 5, ring: true, slim: true });
-      if (era === 5) {   // ponta dourada (benben) no alto
-        const z = T + 6, k = v - 0.08, top = Q(0, 0, z + 26);
-        shape([Q(-k, k, z), Q(k, k, z), top], tone('#f6c945', lit('L')), null, 1.7);
-        shape([Q(k, k, z), Q(k, -k, z), top], tone('#f6c945', lit('R')), null, 1.7);
-        pen([Q(k, k, z), top], '#fff0a8', 1.5);
-        beam([top, Q(0, 0, z + 38)], 1.8, PALM);
-      } else parapet(v - 0.02, T + 6, m.wall, { ph: 2.5, mh: 6, n: 2, t: 0.05, d: 0.025 }, () => beam([Q(0, 0, T + 6), Q(0, 0, T + 24)], 1.8, PALM));
+      parapet(v - 0.02, T + 6, m.wall, { ph: 2.5, mh: 6, n: 2, t: 0.05, d: 0.025 }, () => beam([Q(0, 0, T + 6), Q(0, 0, T + 24)], 1.8, PALM));
     });
   });
-  const tip = era === 5 ? h + 8 + 28 + 6 + 38 : h + 8 + 28 + 24;
+  const tip = h + 8 + 28 + 24;
   pennant(Q(x, y, tip - 1), 18, 24, o.team.c, o.team.d, era === 5, o.clock);
 }
 
-// Antemuro: lance baixo e fino
-function curb(axis, p, a0, a1, m) {
-  const h = 11, t = 0.08, side = axis === 'x' ? 'L' : 'R', T = (a, c, z) => axis === 'x' ? Q(a, c, z) : Q(c, a, z), len = (a1 - a0) * EDGE_PX;
-  const M = (u, z) => T(axis === 'x' ? a0 + u / EDGE_PX : a1 - u / EDGE_PX, p + t - 0.03 * z / h, z);
-  // ponta à vista (nos vãos e nas quinas)
-  shape([T(a1, p + t, 0), T(a1, p - t, 0), T(a1, p - t, h), T(a1, p + t - 0.03, h)], tone(m.low, lit(side === 'L' ? 'R' : 'L')), null, 1.6);
-  shape([M(0, 0), M(len, 0), M(len, h), M(0, h)], tone(m.low, lit(side)), () => stones(M, 0, len, 0, h, { row: 4.6, block: 8, ink: 0.24, all: 0.7 }), 1.6);
-  shape([T(a0, p + t - 0.03, h), T(a1, p + t - 0.03, h), T(a1, p - t, h), T(a0, p - t, h)], tone(m.trim, 1.06), null, 1.4);
+// Ponta dourada (benben) sobre uma base quadrada de meia largura k
+function cap(k, z, hh) {
+  const top = Q(0, 0, z + hh);
+  shape([Q(-k, k, z), Q(k, k, z), top], tone('#f6c945', lit('L')), null, 1.7);
+  shape([Q(k, k, z), Q(k, -k, z), top], tone('#f6c945', lit('R')), null, 1.7);
+  pen([Q(k, k, z), top], '#fff0a8', 1.5);
+}
+// Torrinha de quina do palácio (Era V)
+function turret(x, y, H, m, o) {
+  const w = 0.2;
+  at(x, y, () => {
+    body(w, 0, H, 0.04, m, 5, { paint: (M, len) => { bands(5)(M, len); slits(M, len, H - 12, [0.5]); } });
+    cornice(-w + 0.04, w - 0.04, -w + 0.04, w - 0.04, H, m, { d: 6, o: 0.06, gold: true, ring: true, slim: true });
+    cap(w - 0.03, H + 6, 17);
+  });
+}
+// Palácio do governador (Era V): bloco com torrinhas nas quinas, pórtico de colunas na entrada,
+// segundo andar com galeria de janelas e a ponta dourada
+function palace(x, y, m, o) {
+  const w = 1.0, h = 62, c = 0.96, v = 0.56, H = h + 8, T = H + 34;
+  at(x, y, () => {
+    const F = body(w, 0, h, 0.09, m, 5, { paint: (M, len) => bands(5)(M, len) });
+    for (const k of [0.34, 0.66]) win(F.L, F.len * k, h - 24, m, 5.4, 11);
+    hang(F.L, F.len / 2, h - 6, 11, 34, o.team, true);
+    sunDisc(F.R, F.len / 2, 43, 0.72);
+    for (const k of [0.2, 0.8]) win(F.R, F.len * k, h - 14, m, 4.4, 7);
+    cornice(-w + 0.09, w - 0.09, -w + 0.09, w - 0.09, h, m, { d: 7, o: 0.09, gold: true, ring: true, slim: true });
+    parapet(w - 0.04, H, m.wall, { ph: 4, mh: 8, n: 5 }, () => {
+      const G = body(v, H, T, 0.04, m, 5, { paint: (M, len) => under(M, 0, len, T, 4, 0.2) });
+      for (const M of [G.L, G.R]) for (const k of [0.25, 0.5, 0.75]) win(M, G.len * k, H + 13, m, 5.4, 12);
+      cornice(-v + 0.04, v - 0.04, -v + 0.04, v - 0.04, T, m, { d: 6, o: 0.07, gold: true, ring: true, slim: true });
+      cap(v - 0.08, T + 6, 26);
+      beam([Q(0, 0, T + 32), Q(0, 0, T + 42)], 1.8, PALM);
+    });
+    // entrada de lado (o portão do muro tapa a outra face): porta e pórtico de quatro colunas de papiro
+    door(F.R, F.len / 2, 14, 22, m, { small: true });
+    for (const k of [-0.48, -0.19, 0.19, 0.48]) column(w + 0.24, k, 0, 32, m, 0.055);
+    roofSlab(w - 0.05, w + 0.34, -0.57, 0.57, 31, 36, m, [TEAL, GOLD, RED, GOLD], true);
+  });
+  turret(x + c, y - c, h + 22, m, o);
+  turret(x - c, y + c, h + 22, m, o);
+  pennant(Q(x, y, T + 41), 18, 24, o.team.c, o.team.d, true, o.clock);
+}
+// Alojamento das elites, ao lado do palácio
+function quarters(x0, x1, y0, y1, m, o) {
+  const h = 40, F = frustum(x0, x1, y0, y1, 0, h, 0.06, m.wall, { courses: true, paint: (M, len) => under(M, 0, len, h, 4, 0.2) });
+  for (const k of [0.3, 0.7]) { win(F.L, (x1 - x0) * EDGE_PX * k, h - 13, m, 4.6, 7); win(F.R, (y1 - y0) * EDGE_PX * k, h - 13, m, 4.6, 7); }
+  cornice(x0 + 0.06, x1 - 0.06, y0 + 0.06, y1 - 0.06, h, m, { d: 6, o: 0.06, gold: true, ring: true, slim: true });
 }
 
 // Obra em volta da Era IV: pedra no trenó, pilha de tijolos e andaime
@@ -135,23 +169,19 @@ function fortress4(o) {
 }
 
 function fortress5(o) {
-  const c = 0.08, { m, b } = o, E = 2.05, w = 0.46, H = 36, TH = 62, R = 2.68;
+  const { m, b } = o, E = 2.45, w = 0.46, H = 36, TH = 62;
   soil(3.02, { c: '#9c7747', k: 0.7, bits: 30, sq: 0.2, wob: 0.01, fade: 0.94 });
   pad(2.9, m.floor, 0.22, 1.5); royalTiles(2.9, 0.22, m.floor);
   front(b, E + w, H);
   const s = 0.09 * H / TH, a = E - w;
-  // antemuro de trás (mureta baixa em volta)
-  curb('x', -R, -R - c, R + c, m); curb('y', -R, -R - c, R + c, m);
-  tower(-E, -E, w, H, m, 5, { o, slit: false });
+  tower(-E, -E, w, H - 12, m, 5, { o, slit: false });   // baixa: o palácio a esconde inteira
   wall('x', -E, -a, a, H, m, 5, { s }); wall('y', -E, -a, a, H, m, 5, { s });
-  keep(-0.2, -0.2, 0.9, 66, m, 5, o);
+  quarters(-2.12, -1.42, -0.25, 1.25, m, o);
+  palace(-0.2, -0.45, m, o);   // tapa a torre baixa de trás; a entrada sai à direita da torre da frente
   tower(-E, E, w, TH, m, 5, { o, flag: true }); tower(E, -E, w, TH, m, 5, { o, flag: true });
-  wall('y', E, -a, a, H, m, 5, { s, near: true, paint: (M, len) => { bands(5)(M, len); slits(M, len, 23, [0.12, 0.31, 0.5, 0.69, 0.88], 4); } });
+  wall('y', E, -a, a, H, m, 5, { s, near: true, paint: (M, len) => { bands(5)(M, len); slits(M, len, 23, [0.1, 0.26, 0.42, 0.58, 0.74, 0.9], 4); } });
   frontWalls(E, a, H, 68, m, 5, o);
   tower(E, E, w, TH, m, 5, { o, hangs: 32 });
-  // antemuro da frente, aberto diante do portão
-  curb('y', R, -R, R + c, m);
-  curb('x', R, -R, GATE.cx - 0.95, m); curb('x', R, GATE.cx + 0.95, R + c, m);
 }
 
 export const drawEgyptFortressArt = (b, era, team) => scene(b, () => (era >= 5 ? fortress5 : fortress4)({ b, team, m: mats(era >= 5 ? 5 : 4), clock: (b.id || 0) * 1.7 }));
