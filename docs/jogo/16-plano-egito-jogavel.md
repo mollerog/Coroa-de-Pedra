@@ -163,7 +163,7 @@ Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, da
 
 ### E. Defesa e cerco
 
-15. **Feita (v0.191.0, na branch, sem publicar).** Torre e Vigia (`js/render/egypt-towers.js`), com obra, dano, ruína e ícones. Sino aparece como tambor e Luneta como espelho de bronze (os nomes no jogo não mudaram).
+15. **Feita (v0.191.0).** Torre e Vigia (`js/render/egypt-towers.js`), com obra, dano, ruína e ícones. Sino aparece como tambor e Luneta como espelho de bronze (os nomes no jogo não mudaram).
 16. **Feita (v0.192.0).** Cerca, muralha e portões, com obra, dano, ruína, ícones e Debug construções.
 17. Oficina de cerco, abrigo de sapadores e torre de assalto.
 

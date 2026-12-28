@@ -227,7 +227,7 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Resultado: **APROVADOS** por Gabriel em 28/12/2026: as bigas às 01:30 BRT ("Eu gostei das unidades") e o estábulo corrigido às 01:39 ("Beleza, tá aprovado. Pode publicar.").
 
 ## 033 · Torre e Vigia egípcias (Egito jogável, parte 15)
-- Torre e Vigia nas Eras II–V, com Seteiras, Alvenaria reforçada (pé de granito) e as pesquisas da Vigia (v0.191.0, branch `egito/parte-15-torres`, ainda não publicada).
+- Torre e Vigia nas Eras II–V, com Seteiras, Alvenaria reforçada (pé de granito) e as pesquisas da Vigia (v0.191.0; publicada em 28/12 às 13:24 BRT a pedido: "Pode publicar").
 - Imagens em `aprovacoes/033/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
 - Resultado: **APROVADAS** por Gabriel em 28/12/2026 12:47 BRT: "Agora ficou bom, ficou legal. Pode dar como aprovado esses pontos [...] Sem publicar", depois dos ajustes na Vigia (um X por lado, escada na face, cobertura maior) e no reforço.
 
