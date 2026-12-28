@@ -122,7 +122,7 @@ function pond(x0, x1, y0, y1, m) {
 // Muro do recinto: uma peça só, com os quatro cantos em meia-esquadria. `back()` desenha o fundo e a
 // esquerda (antes do que há no pátio) e `front()` a direita e a frente (depois). Sem `closed`, a frente
 // fica aberta: os dois lados entram por dentro do pilono. `gap` = vão do portão na frente.
-function enclosure(x0, x1, y0, y1, h, m, { closed, gap } = {}) {   // front(portão): desenha os batentes no meio
+export function enclosure(x0, x1, y0, y1, h, m, { closed, gap } = {}) {   // front(portão): desenha os batentes no meio
   const t = 0.17, b = 0.035, X0 = x0 + b, X1 = x1 - b, Y0 = y0 + b, Y1 = closed ? y1 - b : y1, ix0 = x0 + t, ix1 = x1 - t, iy0 = y0 + t, iy1 = closed ? y1 - t : y1;
   const T = (x, y) => Q(x, y, h), cap = tone(m.trim, 1.06);
   // topo: preenche o polígono e contorna só as bordas compridas (nunca a emenda)

@@ -3,7 +3,7 @@
 // Ainda NÃO ligado ao jogo: só entra depois de o Gabriel aprovar as imagens.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, jar, hang, palm } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, jar, hang, palm, enclosure } from './egypt-homes.js';
 
 const { EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, stones, lit, soil, pad, pennant, standard, lerp, trace } = K;
 
@@ -185,81 +185,77 @@ function malqaf(x0, x1, y0, y1, z, hh, m) {
   for (const u of [0.35, 0.65]) pen([Q(lerp(x0, x1, u), y1, z + 2.5), Q(lerp(x0, x1, u), y1, z + hh - 2.5)], m.trim, 1.4);
   beam([Q(x0, y1, z + hh), Q(x1, y1, z + hh)], 2.4, m.trim);
 }
-// Trecho reto de muro baixo do jardim, com o capeamento claro
-const wall = (x0, x1, y0, y1, m, h = 9) => frustum(x0, x1, y0, y1, 0, h, 0.012, m.wall, { courses: true, tc: m.trim, w: 1.4 });
+// Quintal murado: o mesmo muro de peça única da Casa do governador, em volta do lote todo.
+// Folga: o muro da frente (8 px) esconde o que estiver a menos de 0,25 casa dele.
+const WH = 8;
+function yard(m, inside) {
+  const E = enclosure(-0.96, 0.96, -0.96, 0.96, WH, m, { closed: true, gap: [-0.2, 0.16] });
+  E.back();
+  inside();
+  E.front(() => {   // a ponta do muro que fica à vista no vão do portão
+    shape([Q(-0.2, 0.96, 0), Q(-0.2, 0.79, 0), Q(-0.2, 0.79, WH), Q(-0.2, 0.96 - 0.035, WH)], tone(m.low, lit('R')), null, 1.6);
+  });
+}
 function tank(x0, x1, y0, y1, m) {
   shape([Q(x0, y1, 1), Q(x1, y1, 1), Q(x1, y0, 1), Q(x0, y0, 1)], m.trim, null, 1.5);
-  shape([Q(x0 + 0.06, y1 - 0.06, 1), Q(x1 - 0.06, y1 - 0.06, 1), Q(x1 - 0.06, y0 + 0.06, 1), Q(x0 + 0.06, y0 + 0.06, 1)], '#3f93ad', () => pen([Q(x0 + 0.1, y0 + 0.14, 1), Q(x1 - 0.16, y0 + 0.14, 1)], 'rgba(220,245,250,.7)', 1.3), 1.1);
-  const [a, c] = Q(lerp(x0, x1, 0.4), lerp(y0, y1, 0.65), 1); oval(a, c, 3.4, 1.8, '#4f8a3c', 0.8); oval(a + 1, c - 1.4, 1.4, 1.2, '#f4dbe4', 0.7);
+  shape([Q(x0 + 0.06, y1 - 0.06, 1), Q(x1 - 0.06, y1 - 0.06, 1), Q(x1 - 0.06, y0 + 0.06, 1), Q(x0 + 0.06, y0 + 0.06, 1)], '#3f93ad', () => pen([Q(x0 + 0.1, y0 + 0.13, 1), Q(x1 - 0.14, y0 + 0.13, 1)], 'rgba(220,245,250,.7)', 1.3), 1.1);
+  const [a, c] = Q(lerp(x0, x1, 0.4), lerp(y0, y1, 0.65), 1); oval(a, c, 3.2, 1.7, '#4f8a3c', 0.8); oval(a + 1, c - 1.3, 1.3, 1.1, '#f4dbe4', 0.7);
+}
+// o que fica no quintal é igual nos três: tanque à direita, palmeira e jarro à esquerda, fora da frente da casa
+function garden(m) {
+  tank(0.16, 0.48, 0.1, 0.42, m);
+  jar(-0.4, 0.42, 0.8, '#8f5433');
+  palm(-0.68, 0.44, 34, -3);
 }
 function villa0(b, m, team) {
-  const x0 = -0.82, x1 = 0.7, y0 = -0.86, y1 = -0.16, h = 27, s = (x1 - x0) * EDGE_PX / 2;
+  const x0 = -0.62, x1 = 0.52, y0 = -0.76, y1 = -0.04, h = 28, s = (x1 - x0) * EDGE_PX / 2;
   front(b, x0, y0, x1, y1, h);
-  const F = storey(x0, x1, y0, y1, 0, h, m);
-  for (const q of [7, 19]) win(F.R, q, 9, m, 5, 8);
-  door(F.L, s, 11, 17, m);
-  for (const d of [-15, 15]) hang(F.L, s + d, h - 4, 6, 17, team, true);
-  const U = storey(x0 + 0.08, 0.02, y0 + 0.08, -0.38, F.top, F.top + 19, m);
-  for (const u of [0.3, 0.7]) win(U.L, (0.02 - x0 - 0.08) * EDGE_PX * u, F.top + 5, m, 4.5, 8);
-  malqaf(-0.56, -0.2, y0 + 0.16, y0 + 0.4, U.top, 13, m);
-  awning(0.16, 0.62, y0 + 0.14, y1 - 0.12, F.top + 13, F.top);
-  // jardim
-  wall(-0.9, -0.82, -0.2, 0.74, m);
-  palm(-0.58, 0.22, 36, -3);
-  tank(0.06, 0.56, 0.1, 0.52, m);
-  jar(0.66, 0.0, 0.8, '#8f5433');   // atrás do muro da direita, que passa na frente
-  wall(0.78, 0.86, -0.3, 0.74, m);
-  wall(-0.9, -0.36, 0.74, 0.82, m); wall(0.18, 0.86, 0.74, 0.82, m);
-  for (const x of [-0.4, 0.14]) wall(x, x + 0.1, 0.73, 0.84, m, 15);
+  yard(m, () => {
+    const F = storey(x0, x1, y0, y1, 0, h, m);
+    win(F.R, (y1 - y0) * EDGE_PX / 2, 11, m, 5, 9);
+    door(F.L, s, 10, 16, m);
+    for (const d of [-15.6, 15.6]) hang(F.L, s + d, h - 3, 5.4, 17, team, true);
+    const U = storey(x0 + 0.1, -0.08, y0 + 0.1, -0.34, F.top, F.top + 19, m);
+    for (const u of [0.28, 0.72]) win(U.L, (-0.08 - x0 - 0.1) * EDGE_PX * u, F.top + 5, m, 3.4, 8);
+    malqaf(x0 + 0.2, -0.2, y0 + 0.18, y0 + 0.36, U.top, 12, m);
+    garden(m);
+  });
 }
 function villa1(b, m, team) {
-  const x0 = -0.88, x1 = -0.02, xw = 0.8, y0 = -0.8, y1 = 0.22, yw = 0.0, h = 44, hw = 22, s = (x1 - x0) * EDGE_PX / 2;
+  const x0 = -0.66, x1 = -0.04, xw = 0.54, y0 = -0.74, y1 = 0.02, yw = -0.14, h = 44, hw = 22, s = (x1 - x0) * EDGE_PX / 2;
   front(b, x0, y0, x1, y1, h);
-  palm(0.5, -0.66, 52, 3);
-  const F = storey(x0, x1, y0, y1, 0, h, m);
-  door(F.L, s, 11, 17, m);
-  for (const u of [0.3, 0.7]) win(F.L, (x1 - x0) * EDGE_PX * u, 29, m, 5, 9);
-  for (const d of [-12.5, 12.5]) hang(F.L, s + d, 24, 5.4, 16, team, true);
-  win(F.R, 8, 29, m, 5, 9);
-  malqaf(-0.66, -0.26, y0 + 0.14, y0 + 0.44, F.top, 15, m);
-  let W;
-  against(x1, 0.05, h, yw, y0 + 0.09, hw + 5, hw, m.trim, () => { W = storey(x1 - 0.12, xw, y0 + 0.1, yw, 0, hw, m); win(W.L, 15, 6, m, 5, 8); win(W.L, 27, 6, m, 5, 8); win(W.R, 13, 6, m, 5, 8); });
-  awning(x1 + 0.2, xw - 0.14, y0 + 0.24, yw - 0.16, W.top + 12, W.top);
-  wall(0.8, 0.88, 0.0, 0.74, m);
-  tank(0.18, 0.64, 0.22, 0.6, m);
-  wall(-0.06, 0.88, 0.74, 0.82, m);
-  jar(-0.72, 0.46, 0.9); jar(-0.54, 0.56, 0.7, '#8f5433');
+  yard(m, () => {
+    const F = storey(x0, x1, y0, y1, 0, h, m);
+    door(F.L, s, 9, 15, m, { frame: false });
+    for (const u of [0.28, 0.72]) win(F.L, (x1 - x0) * EDGE_PX * u, 30, m, 4.5, 8);
+    for (const d of [-9, 9]) hang(F.L, s + d, 26, 4.2, 13, team, true);
+    malqaf(x0 + 0.16, x1 - 0.16, y0 + 0.16, y0 + 0.4, F.top, 14, m);
+    let W;
+    against(x1, 0.05, h, yw, y0 + 0.09, hw + 5, hw, m.trim, () => { W = storey(x1 - 0.12, xw, y0 + 0.1, yw, 0, hw, m); win(W.L, 12, 6, m, 4.5, 8); win(W.L, 21, 6, m, 4.5, 8); win(W.R, (yw - y0 - 0.1) * EDGE_PX / 2, 6, m, 5, 8); });
+    garden(m);
+  });
 }
 function villa2(b, m, team) {
-  const x0 = -0.8, x1 = 0.76, y0 = -0.88, y1 = -0.3, h = 30, len = (x1 - x0) * EDGE_PX;
+  const x0 = -0.66, x1 = 0.52, y0 = -0.76, y1 = -0.08, h = 34, len = (x1 - x0) * EDGE_PX;
   front(b, x0, y0, x1, y1, h);
-  const F = storey(x0, x1, y0, y1, 0, h, m);
-  for (const u of [0.18, 0.39, 0.61, 0.82]) win(F.L, len * u, 14, m, 5, 9);
-  win(F.R, (y1 - y0) * EDGE_PX / 2, 14, m, 5, 9);
-  const U = storey(0.0, x1 - 0.08, y0 + 0.08, y1 - 0.14, F.top, F.top + 17, m);
-  for (const u of [0.3, 0.7]) win(U.L, (x1 - 0.08) * EDGE_PX * u, F.top + 4, m, 4.5, 8);
-  malqaf(-0.6, -0.24, y0 + 0.14, y0 + 0.38, F.top, 14, m);
-  // pátio com o portão de pilonos, cada torre com o pano do time
-  wall(-0.9, -0.82, -0.36, 0.6, m, 11);
-  palm(-0.76, 0.26, 38, -3);
-  tank(0.14, 0.56, -0.06, 0.32, m);
-  wall(0.78, 0.86, -0.36, 0.6, m, 11);
-  wall(-0.9, -0.56, 0.6, 0.7, m, 11);
-  const tower = (a, c) => { const T = frustum(a, c, 0.54, 0.76, 0, 29, 0.04, m.wall, { courses: true, paint: bands(5) }); frustum(a + 0.01, c - 0.01, 0.55, 0.75, 29, 32.5, -0.03, m.trim, { w: 1.5 }); hang(T.L, (c - a) * EDGE_PX / 2, 25, 6, 14, team, true); };
-  tower(-0.56, -0.24);
-  shape([Q(-0.24, 0.65, 0), Q(0.14, 0.65, 0), Q(0.14, 0.65, 19), Q(-0.24, 0.65, 19)], m.wall, null, 1.6);
-  door((q, z) => Q(-0.24 + q / EDGE_PX, 0.65, z), 0.19 * EDGE_PX, 9, 14, m, { frame: false });
-  beam([Q(-0.24, 0.65, 19), Q(0.14, 0.65, 19)], 2.6, m.trim);
-  tower(0.14, 0.46);
-  wall(0.46, 0.86, 0.6, 0.7, m, 11);
+  yard(m, () => {
+    const F = storey(x0, x1, y0, y1, 0, h, m);
+    door(F.L, len / 2, 10, 16, m);
+    for (const d of [-15.6, 15.6]) hang(F.L, len / 2 + d, h - 3, 5.4, 19, team, true);
+    for (const u of [0.3, 0.7]) win(F.R, (y1 - y0) * EDGE_PX * u, 16, m, 4.5, 9);
+    malqaf(x0 + 0.14, x0 + 0.46, y0 + 0.16, y0 + 0.4, F.top, 13, m);
+    const U = storey(-0.04, x1 - 0.1, y0 + 0.1, y1 - 0.14, F.top, F.top + 18, m);
+    for (const u of [0.27, 0.73]) win(U.L, (x1 - 0.06) * EDGE_PX * u, F.top + 4, m, 3.4, 8);
+    garden(m);
+  });
 }
 const VILLAS = [villa0, villa1, villa2];
 
 // ================================================================ DEPÓSITO
 // Carga na frente, sempre os quatro recursos à vista: sacos, toras, blocos e jarros
-function cargo(y = 0.62) {
+function cargo(y = 0.62, stone = true) {
   sack(-0.74, y + 0.1, 0.8); sack(-0.57, y + 0.17, 0.66);
-  blockStone(0.46, y + 0.02, 0.2, 7); blockStone(0.7, y - 0.06, 0.18, 6);
+  if (stone) { blockStone(0.46, y + 0.02, 0.2, 7); blockStone(0.7, y - 0.06, 0.18, 6); }
 }
 // Abóbada de um armazém comprido (corre em y): fachada em arco na frente
 function vault(x0, x1, y0, y1, h, rise, m, era, team) {
@@ -349,35 +345,35 @@ function granary4(b, m, team) {
   front(b, -0.9, y0, 0.8, y1, h);
   for (const [a, c] of [[-0.9, -0.36], [-0.36, 0.18]]) { const V = vault(a, c, y0, y1, h, 11, m, 4, team); door(V.L, V.s, 9, 15, m, { frame: false }); win(V.L, V.s, h - 1, m, 5, 5); }
   const x0 = 0.16, x1 = 0.8, T = block(x0, x1, -0.62, y1 + 0.08, 0, 42, m, 4), s = (x1 - x0) * EDGE_PX / 2;
-  door(T.L, s, 9, 15, m);
+  door(T.L, s, 9, 15, m, { frame: false });
   hang(T.L, s, 38, 7, 14, team);
   for (const q of [10, 24]) win(T.R, q, 26, m, 5, 8);
   domes([[0.48, -0.3]], T.top, m);
-  jar(0.9, -0.5); logs(-0.34, 0.62, 0.4); cargo(0.6);
+  jar(0.9, -0.5); logs(-0.34, 0.62, 0.4); cargo(0.6, false);
 }
 // ---------- modelo 0, Era V: nave central alta entre duas torres ----------
 function granary5(b, m, team) {
   const y0 = -0.8, y1 = 0.3, h = 28;
   front(b, -0.92, y0, 0.86, y1, h);
-  const tower = (a, c) => { const T = block(a, c, -0.3, y1 + 0.14, 0, 44, m, 4), s = (c - a) * EDGE_PX / 2; win(T.L, s, 33, m, 5, 7); hang(T.L, s, 28, 7, 18, team, true); return T; };
+  const tower = (a, c) => { const T = block(a, c, -0.4, y1, 0, 44, m, 4), s = (c - a) * EDGE_PX / 2; win(T.L, s, 33, m, 5, 7); hang(T.L, s, 28, 7, 18, team, true); return T; };
   tower(-0.92, -0.48);
-  const V = vault(-0.5, 0.46, y0, y1, h, 17, m, 5, team);
+  const V = vault(-0.48, 0.42, y0, y1, h, 17, m, 5, team);
   door(V.L, V.s, 13, 19, m);
   win(V.L, V.s, h + 3, m, 6, 7);
-  const R = tower(0.44, 0.88);
+  const R = tower(0.42, 0.86);
   win(R.R, 14, 30, m, 5, 7);
-  jar(0.9, -0.5); jar(0.92, -0.72, 0.75, '#8f5433'); logs(-0.34, 0.66, 0.4); cargo(0.62);
+  jar(0.9, -0.5); jar(0.92, -0.72, 0.75, '#8f5433'); logs(-0.34, 0.66, 0.4); cargo(0.62, false);
 }
 // ---------- modelo 1, Era III: armazém com dois silos em colmeia ----------
 function silos3(b, m, team) {
-  const x0 = -0.84, x1 = 0.04, y0 = -0.7, y1 = 0.3, h = 30, s = (x1 - x0) * EDGE_PX / 2;
+  const x0 = -0.86, x1 = -0.12, y0 = -0.7, y1 = 0.2, h = 32, s = (x1 - x0) * EDGE_PX / 2;
   front(b, x0, y0, x1, y1, h);
   const F = block(x0, x1, y0, y1, 0, h, m, 3);
   door(F.L, s, 13, 16, m);
   domes([[-0.4, -0.3]], F.top, m);
-  silo(0.46, -0.48, 0.28, 44, m, 3); silo(0.52, 0.16, 0.28, 44, m, 3);
+  silo(0.5, -0.45, 0.22, 33, m, 3); silo(0.55, 0.2, 0.22, 33, m, 3);
   stand(-0.95, 0.56, team);
-  logs(0.24, 0.62, 0.42); sack(-0.6, 0.64, 0.8); sack(-0.42, 0.72, 0.66); jar(-0.08, 0.66, 0.85); jar(0.1, 0.7, 0.7, '#8f5433'); blockStone(0.72, 0.5, 0.18, 6);
+  logs(0.24, 0.62, 0.42); sack(-0.6, 0.64, 0.8); sack(-0.42, 0.72, 0.66); jar(0.0, 0.8, 0.8); jar(0.18, 0.84, 0.68, '#8f5433'); blockStone(0.72, 0.5, 0.18, 6);
 }
 // ---------- modelo 1, Era IV: armazém largo com o alpendre de carga na frente ----------
 function dock4(b, m, team) {
@@ -387,9 +383,8 @@ function dock4(b, m, team) {
   for (const u of [0.24, 0.72]) door(F.L, len * u, 11, 16, m, { frame: false });
   for (const d of [-7.5, 7.5]) hang(F.R, (y1 - y0) * EDGE_PX / 2 + d, h - 4, 6, 19, team);
   domes([[-0.56, -0.52], [-0.06, -0.52], [0.44, -0.52]], F.top, m);
-  logs(-0.74, -0.04, 0.4); jar(0.0, 0.0); jar(0.2, 0.02, 0.85, '#8f5433');
   awning(x0 + 0.02, x1 - 0.02, y1 + 0.04, 0.12, 30, 0, [[x0 + 0.02, 0.12], [-0.06, 0.12], [x1 - 0.02, 0.12], [x1 - 0.02, y1 + 0.04]]);
-  sack(-0.66, 0.56, 0.8); sack(-0.48, 0.64, 0.66); blockStone(0.3, 0.52, 0.2, 7); blockStone(0.54, 0.46, 0.18, 6); jar(0.86, 0.14);
+  logs(-0.84, 0.46, 0.38); sack(-0.3, 0.68, 0.8); sack(-0.12, 0.76, 0.66); jar(0.3, 0.64); jar(0.5, 0.62, 0.85, '#8f5433'); blockStone(0.68, 0.42, 0.18, 6);
 }
 // ---------- modelo 1, Era V: celeiro real, casa alta e pátio de silos ----------
 function silos5(b, m, team) {
@@ -400,7 +395,7 @@ function silos5(b, m, team) {
   for (const d of [-13, 13]) hang(F.L, s + d, h - 5, 6, 20, team, true);
   domes([[-0.66, -0.42], [-0.26, -0.42]], F.top, m);
   silo(0.44, -0.62, 0.27, 50, m, 5); silo(0.54, -0.06, 0.27, 45, m, 5); silo(0.62, 0.52, 0.23, 34, m, 5);
-  logs(-0.8, 0.36, 0.4); jar(-0.3, 0.28); jar(-0.12, 0.34, 0.8, '#8f5433'); sack(-0.62, 0.68, 0.8); sack(-0.44, 0.76, 0.66); blockStone(-0.1, 0.64, 0.2, 7); blockStone(0.14, 0.7, 0.18, 6);
+  sack(-0.62, 0.68, 0.8); sack(-0.44, 0.76, 0.66); blockStone(-0.1, 0.64, 0.2, 7); blockStone(0.14, 0.7, 0.18, 6);
 }
 
 const HOUSES = [house0, house1, house2], STORES = [store0, store1];
