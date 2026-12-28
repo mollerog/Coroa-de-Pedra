@@ -373,6 +373,8 @@ function wave([x, y], height, w, color, dark, gold, clock) {
   ctx.restore();
 }
 export function campfire(p, k = 1) { late.push([blaze, toScreen(p), k]); }
+// Parte animada de um desenho de fora do kit: fn recebe o ponto já na tela
+export function later(fn, p, ...args) { late.push([fn, toScreen(p), ...args]); }
 function blaze([x, y], k) {
   const t = (G ? G.time : 0) * 7; ctx.save(); ctx.translate(x, y); ctx.scale(cam.zoom * k, cam.zoom * k);
   oval(0, -1, 9, 4.5, 'rgba(255,170,60,.25)');
