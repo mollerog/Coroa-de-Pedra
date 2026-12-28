@@ -152,7 +152,7 @@ Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, da
 
 8. **Feita (v0.184.0).** Casa do governador.
 9. **Feita (v0.184.0).** Casa e Armazém. Falta: ícones dos botões e o talude da Alvenaria reforçada nessas três.
-10. Campo irrigado e Celeiro.
+10. **Feita (v0.185.0).** Campo irrigado e Celeiro. O Campo não tem dano nem ruína (igual à Fazenda). Falta: ícones dos botões.
 11. Mina e Mercado.
 
 ### D. Exército

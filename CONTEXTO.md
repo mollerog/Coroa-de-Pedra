@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.184.0** (Egito jogável partes 8 e 9 no jogo: Casa do governador, Casa e Armazém egípcios nas 5 eras, com obra, dano, ruína e Debug construções; antes de desenhar construção egípcia ler `docs/arte/egito-vistoria.md`); antes: **v0.183.0** (partes 4 a 7: tropas egípcias, camponês/camponesa e Batedor). Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
+- Versão atual: **v0.185.0** (Egito jogável parte 10 no jogo: Campo irrigado e Celeiro nas 5 eras, com obra, dano, ruína e Debug construções; antes de desenhar construção egípcia ler `docs/arte/egito-vistoria.md`); antes: **v0.184.0** (partes 8 e 9: Casa do governador, Casa e Armazém egípcios). Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
