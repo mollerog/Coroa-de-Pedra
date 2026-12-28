@@ -171,7 +171,7 @@ Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, da
 
 18. **Feita (v0.194.0).** Templo em terraços (`js/render/egypt-temple.js`, lote 3x3, Eras IV e V), com obra, dano, ruína e ícone, e Sumo sacerdote (`js/render/egypt-troops-c.js`).
 19. Fortaleza com as duas elites.
-20. Os 3 Monumentos com as artes prontas.
+20. **Feita (v0.195.0).** Os 3 Monumentos (Obelisco, Colosso e Pirâmide, `js/render/egypt-monuments.js`), no lote 6x6, com obra, dano, ruína e ícones.
 
 ### G. Fechar a 1ª versão
 

@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.194.0**: parte 18 do Egito jogável (Templo em terraços e Sumo sacerdote).
 - **v0.193.1**: Torre de assalto egípcia: chuva de flechas sobre a área do dano.
 - **v0.193.0**: parte 17 do Egito jogável (Oficina de cerco, Abrigo de sapadores e Torre de assalto).
 - **v0.192.0**: parte 16 do Egito jogável (Cerca de junco, Muralha e portões).
