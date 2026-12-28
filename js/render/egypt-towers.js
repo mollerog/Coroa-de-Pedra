@@ -142,9 +142,9 @@ function gear(o, w, h) {
     beam([p, q], 1.5, PALM); oval(q[0], q[1] - 3.6, 3.6, 4.4, BRONZE, 1.4); oval(q[0] - 0.9, q[1] - 4.8, 1.5, 2.2, '#ffe9ad');
   }
 }
-function ladder(at, t0, t1, w = 2.8) {
-  for (const s of [-w, w]) { const a = at(t0), e = at(t1); beam([[a[0] + s, a[1]], [e[0] + s, e[1]]], 1.3, '#b98a55'); }
-  for (let i = 1; i < 12; i++) { const p = at(lerp(t0, t1, i / 12)); beam([[p[0] - w, p[1]], [p[0] + w, p[1]]], 0.8, '#c99a62'); }
+function ladder(at, t0, t1, w = 0.075) {
+  for (const s of [-w, w]) beam([at(s, t0), at(s, t1)], 1.4, '#b98a55');
+  for (let i = 1; i < 12; i++) { const t = lerp(t0, t1, i / 12); beam([at(-w, t), at(w, t)], 0.8, '#c99a62'); }
 }
 const rail = (w, h, c, n = 4) => {
   const side = (a, b) => { beam([a(0, h + 7), a(1, h + 7)], 1.7, c); for (let i = 0; i <= n; i++) beam([a(i / n, h), a(i / n, h + 7)], 1.3, c); };
@@ -156,11 +156,10 @@ function watch2(o) {
   ground(2, o.m); front(b, 0.2, 10, h - 8);
   const L = (a, t) => Q(a, q(t), h * t), R = (a, t) => Q(q(t), a, h * t), B1 = (a, t) => Q(a, -q(t), h * t), B2 = (a, t) => Q(-q(t), a, h * t);
   const cross = (f, t0, t1, k) => { beam([f(-q(t0), t0), f(q(t1), t1)], 1.5, tone(PALM, k)); beam([f(q(t0), t0), f(-q(t1), t1)], 1.5, tone(PALM, k)); };
-  beam(leg(-1, -1), 3, tone(PALM, 0.7)); cross(B1, 0.1, 0.86, 0.62); cross(B2, 0.1, 0.86, 0.68);
+  beam(leg(-1, -1), 3, tone(PALM, 0.7)); cross(B1, 0.08, 0.92, 0.62); cross(B2, 0.08, 0.92, 0.68);
   beam(leg(1, -1), 3.4, tone(PALM, 0.86)); beam(leg(-1, 1), 3.4, PALM);
-  cross(R, 0.08, 0.48, 0.82); cross(R, 0.52, 0.94, 0.82);
-  beam([L(-q(0.5), 0.5), L(q(0.5), 0.5)], 2.2, tone(PALM, 1.1));
-  ladder(t => L(0, t), 0, 0.98);
+  cross(R, 0.08, 0.92, 0.82); cross(L, 0.08, 0.92, 1);
+  ladder((a, t) => Q(a, q(t) + 0.08, h * t), 0, 0.98);
   beam(leg(1, 1), 3.8, tone(PALM, 1.08));
   for (const [x, y] of [[-1, 1], [1, 1], [1, -1]]) { const p = Q(x * w0, y * w0); rock(p[0], p[1] + 1.4, 3, '#b9996a'); }
   const W = 0.3, r = rail(W, h + 3, tone(PALM, 1.12));
@@ -205,7 +204,8 @@ function watch4(o) {
   r.back();
   column(-W + 0.05, -W + 0.05, H, H + 20, m, 0.045); column(W - 0.05, -W + 0.05, H, H + 20, m, 0.045); column(-W + 0.05, W - 0.05, H, H + 20, m, 0.045); column(W - 0.05, W - 0.05, H, H + 20, m, 0.045);
   r.fore(); gear(o, W + 0.03, H);
-  roofSlab(-W, W, -W, W, H + 20, H + 25, m, [TEAL, RED]); top(W, H + 25, m);
+  const T = W + 0.065;
+  roofSlab(-T, T, -T, T, H + 20, H + 25, m, [TEAL, RED]); top(T, H + 25, m);
   flagAt(o, H + 25);
 }
 // V: pilar mais alto, friso dourado, disco solar, quiosque de colunas com cobertura em dois degraus e disco de ouro no alto
@@ -222,8 +222,9 @@ function watch5(o) {
   r.back();
   for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) column(x * (W - 0.05), y * (W - 0.05), H, H + 21, m, 0.05);
   r.fore(); gear(o, W + 0.03, H);
-  roofSlab(-W, W, -W, W, H + 21, H + 25, m, [TEAL, GOLD, RED, GOLD], true); top(W, H + 25, m);
-  cornice(-0.19, 0.19, -0.19, 0.19, H + 25, m, { d: 5, o: 0.055, gold: true, ring: true, slim: true });
+  const T = W + 0.065;
+  roofSlab(-T, T, -T, T, H + 21, H + 25, m, [TEAL, GOLD, RED, GOLD], true); top(T, H + 25, m);
+  cornice(-0.23, 0.23, -0.23, 0.23, H + 25, m, { d: 5, o: 0.055, gold: true, ring: true, slim: true });
   flagAt(o, H + 30);
 }
 
