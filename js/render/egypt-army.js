@@ -96,6 +96,14 @@ function columns(xs, y, x0, x1, y0, y1, h, m, rad) {
   c.restore();
 }
 
+// Pórtico do tamanho do vão: a beira da frente cai, na tela, bem em cima do trecho de parede xd-w..xd+w (y1),
+// com a porta (xd) no meio; as colunas ficam simétricas em volta dela, também na tela
+function porch(xd, w, y1, yf, y, at, h0, h1, m, rad, colors, gold) {
+  const sx = xd + (yf - y1), cx = xd + (y - y1);
+  columns(at.map(k => cx + k * (w - 0.1)), y, sx - w, sx + w, y1 - 0.02, yf, h0, m, rad);
+  roofSlab(sx - w, sx + w, y1 - 0.02, yf, h0, h1, m, colors, gold);
+}
+
 // ================================================================ QUARTEL
 function barracks(b, m, era, team) {
   ground(era, m);
@@ -108,24 +116,23 @@ function barracks(b, m, era, team) {
     for (const s of [-0.36, -0.2, 0.2, 0.36]) win(F.L, len * (0.5 + s) - OT, 6, m, 4.6, 6);
     for (const s of [0.3, 0.7]) win(F.R, (y1 - y0) * EDGE_PX * s, 8, m, 5, 6);
     awning(0.3, 0.96, -0.68, -0.28, F.top + 10, F.top);
-    flag(b, -0.75, -0.55, F.top, team);
+    flag(b, -0.55, -0.5, F.top, team);
     spears(-1.2, -0.45, 0.78); post(0.75, 0.82, team); jar(1.22, 0.2, 0.9); jar(1.3, 0.45, 0.7, '#8f5433');
     return;
   }
   if (era === 3) {   // salão de arenito com pórtico de colunas
-    const x0 = -1.18, x1 = 1.12, y0 = -1.22, y1 = -0.38, h = 40, len = (x1 - x0) * EDGE_PX;
+    const x0 = -1.18, x1 = 1.12, y0 = -1.22, y1 = -0.42, h = 40, len = (x1 - x0) * EDGE_PX;
     front(b, x0, y0, x1, y1, h);
     const F = block(x0, x1, y0, y1, 0, h, m, era);
     door(F.L, len / 2, 11, 16, m, { small: true });
     const xd = (x0 + x1) / 2;
-    for (const d of [-0.47, 0.58]) cowShield(F.L, (xd + d - x0) * EDGE_PX, 2, 9.6, 12.5, team);
-    columns([-1.07, -0.54, 0.54, 1.07].map(d => xd + d), -0.14, x0, x1, y1 - 0.03, -0.06, 31, m, 0.085);
-    roofSlab(x0, x1, y1 - 0.03, -0.06, 31, 36, m, [TEAL, RED]);
+    for (const d of [-0.79, 0.79]) cowShield(F.L, (xd + d - x0) * EDGE_PX, 2, 9.6, 12.5, team);
+    porch(xd, (x1 - x0) / 2, y1, -0.24, -0.3, [-1, -0.5, 0.5, 1], 31, 36, m, 0.085, [TEAL, RED]);
     spears(-1.2, -0.45, 0.82); post(1.12, 0.5, team); stand(0.55, 1.3, team);
     return;
   }
   // IV e V: duas torres de portaria e o salão entre elas
-  const v = era === 5, th = v ? 54 : 46, ch = v ? 34 : 37, cy1 = -0.3;
+  const v = era === 5, th = v ? 54 : 46, ch = v ? 45 : 37, cy1 = -0.3;
   front(b, -1.24, -1.15, 1.22, -0.14, ch);
   const tower = x0 => {
     const x1 = x0 + 0.54, T = block(x0, x1, -1.02, -0.14, 0, th, m, era), s = 0.27 * EDGE_PX;
@@ -136,18 +143,11 @@ function barracks(b, m, era, team) {
   tower(-1.25);
   const C = block(-0.7, 0.76, -1.18, cy1, 0, ch, m, era);
   const cm = 0.62 * EDGE_PX;
-  if (v) {   // andar de cima com três janelas
-    const U = block(-0.54, 0.3, -1.12, -0.72, C.top, C.top + 17, m, era, { band: false });
-    for (const s of [0.24, 0.5, 0.76]) win(U.L, 0.84 * EDGE_PX * s, C.top + 4, m, 5, 8);
-  }
   door(C.L, cm, v ? 13 : 11, v ? 17 : 16, m, { small: true });
   if (!v) sunDisc(C.L, cm, 30, 0.6);
+  else for (const d of [-11, 0, 11]) win(C.L, cm + d, 33, m, 5, 7);
   const R = tower(0.71);
-  if (v) {   // pórtico de duas colunas sobre a porta
-    const xd = -0.7 + cm / EDGE_PX;
-    columns([xd - 0.45, xd + 0.45], -0.15, xd - 0.55, xd + 0.55, cy1 - 0.02, -0.08, 25, m, 0.075);
-    roofSlab(xd - 0.55, xd + 0.55, cy1 - 0.02, -0.08, 25, 29, m, [TEAL, GOLD, RED, GOLD], true);
-  }
+  if (v) porch(-0.7 + cm / EDGE_PX, 0.63, cy1, -0.16, -0.21, [-1, 1], 25, 29, m, 0.075, [TEAL, GOLD, RED, GOLD], true);
   for (const s of [0.28, 0.72]) win(R.R, 0.88 * EDGE_PX * s, th - 17, m, 5, 8);
   spears(-1.15, -0.42, 0.86); post(0.72, 0.9, team); jar(1.24, 0.3, 0.9); jar(1.3, 0.55, 0.7, '#8f5433'); if (v) jar(1.12, 0.66, 0.75);
 }
@@ -165,13 +165,13 @@ function gallery(x0, x1, y1, era, m, team) {
 function archery(b, m, era, team) {
   ground(era, m);
   const x0 = -1.24, x1 = -0.34, y0 = -1.22, y1 = -0.14, len = (x1 - x0) * EDGE_PX;
-  const h = [0, 0, 26, 38, 40, 48][era];
+  const h = [0, 0, 26, 38, 46, 56][era];
   front(b, x0, y0, x1, y1, h);
   const F = block(x0, x1, y0, y1, 0, h, m, era);
   if (era === 2) {
     vigas(F.L, x1 - x0, h, 4, 15);
     door(F.L, len / 2 - OT, 10, 15, m, { frame: false });
-    flag(b, -0.8, -0.7, F.top, team);
+    flag(b, -0.64, -0.52, F.top, team);
     // sombra de junco com os arcos numa vara
     const ax0 = -0.18, ax1 = 1.22, ay0 = -1.18, ay1 = -0.52, rail = (s, z) => Q(ax0 + s / EDGE_PX, ay1 - 0.05, z), al = (ax1 - ax0) * EDGE_PX;
     awning(ax0, ax1, ay0, ay1, 26);
@@ -179,17 +179,11 @@ function archery(b, m, era, team) {
     for (const s of [0.22, 0.4, 0.6, 0.78]) bow(rail, al * s, 11.5, 14);
   } else {
     door(F.L, len / 2 - (era === 3 ? OT : 0), 10, era === 3 ? 16 : 17, m, { small: true });
-    if (era === 4) {   // quarto de vigia no alto
-      const U = block(x0 + 0.16, x1 - 0.14, y0 + 0.16, -0.62, F.top, F.top + 16, m, era, { band: false });
-      for (const s of [0.3, 0.7]) win(U.L, (x1 - x0 - 0.3) * EDGE_PX * s, F.top + 4, m, 4.6, 7);
-      for (const d of [-12.8, 12.8]) hang(F.L, len / 2 + d, h - 3, 6, 17, team, false);
-    }
-    if (era === 5) {   // torre de tiro em dois níveis
-      const U = block(x0 + 0.13, x1 - 0.11, y0 + 0.13, -0.42, F.top, F.top + 18, m, era, { band: false });
-      for (const s of [0.24, 0.5, 0.76]) win(U.L, (x1 - x0 - 0.24) * EDGE_PX * s, F.top + 5, m, 4, 8);
-      const T = block(x0 + 0.27, x1 - 0.25, y0 + 0.27, -0.7, U.top, U.top + 11, m, era, { band: false });
-      oval(...T.L((x1 - x0 - 0.52) * EDGE_PX / 2, U.top + 5.5), 3.6, 3.6, GOLD, 1.3);
-      for (const d of [-12.8, 12.8]) hang(F.L, len / 2 + d, h - 4, 6, 24, team, true);
+    if (era >= 4) {
+      const v = era === 5;
+      for (const d of [-12.8, 12.8]) hang(F.L, len / 2 + d, h - 4, 6, v ? 24 : 18, team, v);
+      if (v) { for (const s of [0.3, 0.7]) win(F.R, 1.08 * EDGE_PX * s, h - 12, m, 5, 7); sunDisc(F.L, len / 2, 34, 0.55); }
+      win(F.L, len / 2, v ? 41 : 32, m, 5, 8);
     }
     gallery(x1 - 0.04, 1.26, -0.46, era, m, team);
   }
