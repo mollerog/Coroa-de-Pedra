@@ -1,6 +1,7 @@
 // Parte 20 do docs/jogo/16: os 3 Monumentos egípcios no lote 6x6 (Era V).
 // Pirâmide (Saber), Obelisco (Abundância) e Colosso (Guerra) são as artes aprovadas na arena (25/12/2026,
-// egypt-buildings.js), ampliadas na planta e na altura sem engrossar o traço. Ainda NÃO ligado ao jogo.
+// egypt-buildings.js), ampliadas na planta e na altura sem engrossar o traço. Aprovados pelo Gabriel (28/12/2026).
+// Obra e ruína em site-art.js (EG_PLAN.mon_*).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, cornice, hang, royalTiles, enclosure, mast } from './egypt-homes.js';
@@ -25,7 +26,7 @@ function pool(x0, x1, y0, y1) {
 const R = 2.86, WALL = 15, G0 = 0.95;
 function court(team, inside) {
   const m = mats(5);
-  soil(3.45, { c: '#9a7440', k: 0.55 });
+  soil(3.05, { c: '#9a7440', k: 0.55 });
   pad(2.96, m.floor, 0.1, 1.6); royalTiles(2.96, 0.1, m.floor);
   const wall = enclosure(-R, R, -R, R, WALL, m, { closed: true, gap: [-G0 - 0.45, G0 + 0.45] });
   wall.back();
@@ -47,7 +48,7 @@ function pyramidArt(team) {
   const g=()=>dr.ctx,big=true,m=3,a=2.5,H=188,hc=H*.82;
   const A=h=>a*(1-h/H);
   const grad=(pts,k,c)=>{const ys=pts.map(p=>p[1]);return flat(c,k,Math.min(...ys),Math.max(...ys));};
-  soil(3.45,{c:'#9a7440',k:.5});
+  soil(3.05,{c:'#9a7440',k:.5});
   trace([Q(a,-a,0),Q(a+(big?1.5:.9),-a+(big?.8:.5),0),Q(a+(big?1.5:.9),a*.8,0),Q(a,a,0)]);g().fillStyle='rgba(45,28,8,.24)';g().fill();
   pad(m-.02,mt.floor,.1,1.6);royalTiles(m-.02,.1,mt.floor);
   const FL=(s,h)=>Q(-a+s/EDGE_PX,A(h),h),FR=(s,h)=>Q(A(h),a-s/EDGE_PX,h),len=2*a*EDGE_PX;
@@ -229,4 +230,10 @@ function colossusArt(team) {
 }
 
 const ART = { mon_abund: obeliskArt, mon_guerra: colossusArt, mon_saber: pyramidArt };
-export const drawEgyptMonumentArt = (b, team) => scene(b, () => ART[b.type](team));
+// Onde as rachaduras do dano nascem (casas a partir do meio do lote): [x, y, largura, fundo, altura, base]
+const FRONT = { mon_abund: [-0.82, -0.82, 1.64, 1.64, 42, 12], mon_guerra: [-1.02, -1.3, 2.04, 2.45, 14, 0], mon_saber: [-2.3, -2.3, 4.6, 4.7, 44, 0] };
+export const drawEgyptMonumentArt = (b, team) => scene(b, () => {
+  const f = FRONT[b.type];
+  if (dr.track.boxes) dr.track.boxes.push([b.x + 3 + f[0], b.y + 3 + f[1], ...f.slice(2)]);
+  ART[b.type](team);
+});
