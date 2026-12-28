@@ -96,14 +96,6 @@ function columns(xs, y, x0, x1, y0, y1, h, m, rad) {
   c.restore();
 }
 
-// Pórtico do tamanho do vão: a beira da frente cai, na tela, bem em cima do trecho de parede xd-w..xd+w (y1),
-// com a porta (xd) no meio; as colunas ficam simétricas em volta dela, também na tela
-function porch(xd, w, y1, yf, y, at, h0, h1, m, rad, colors, gold) {
-  const sx = xd + (yf - y1), cx = xd + (y - y1);
-  columns(at.map(k => cx + k * (w - 0.1)), y, sx - w, sx + w, y1 - 0.02, yf, h0, m, rad);
-  roofSlab(sx - w, sx + w, y1 - 0.02, yf, h0, h1, m, colors, gold);
-}
-
 // ================================================================ QUARTEL
 function barracks(b, m, era, team) {
   ground(era, m);
@@ -126,8 +118,14 @@ function barracks(b, m, era, team) {
     const F = block(x0, x1, y0, y1, 0, h, m, era);
     door(F.L, len / 2, 11, 16, m, { small: true });
     const xd = (x0 + x1) / 2;
-    for (const d of [-0.79, 0.79]) cowShield(F.L, (xd + d - x0) * EDGE_PX, 2, 9.6, 12.5, team);
-    porch(xd, (x1 - x0) / 2, y1, -0.24, -0.3, [-1, -0.5, 0.5, 1], 31, 36, m, 0.085, [TEAL, RED]);
+    const yf = -0.2, side = a => {
+      frustum(a, a + 0.3, y1 - 0.02, yf, 0, 36, 0.012, m.wall, { courses: true, tc: m.trim });
+      cowShield((s, h) => Q(a + 0.15 + s / EDGE_PX, yf, h), 0, 9, 8, 12, team);
+    };
+    side(-1.15);
+    columns([xd - 0.4, xd + 0.52], -0.28, -0.85, 0.79, y1 - 0.02, yf, 31, m, 0.08);
+    roofSlab(-0.85, 0.82, y1 - 0.02, yf, 31, 36, m, [TEAL, RED]);
+    side(0.79);
     spears(-1.2, -0.45, 0.82); post(1.12, 0.5, team); stand(0.55, 1.3, team);
     return;
   }
@@ -141,26 +139,32 @@ function barracks(b, m, era, team) {
     return T;
   };
   tower(-1.25);
-  const C = block(-0.7, 0.76, -1.18, cy1, 0, ch, m, era);
-  const cm = 0.62 * EDGE_PX;
+  const C = block(-0.73, 0.73, -1.18, cy1, 0, ch, m, era);
+  const cm = 0.73 * EDGE_PX;
   door(C.L, cm, v ? 13 : 11, v ? 17 : 16, m, { small: true });
   if (!v) sunDisc(C.L, cm, 30, 0.6);
   else for (const d of [-11, 0, 11]) win(C.L, cm + d, 33, m, 5, 7);
+  if (v) {
+    columns([-0.45, 0.55], -0.2, -0.72, 0.72, cy1 - 0.02, -0.14, 25, m, 0.075);
+    roofSlab(-0.71, 0.72, cy1 - 0.02, -0.14, 25, 29, m, [TEAL, GOLD, RED, GOLD], true);
+  }
   const R = tower(0.71);
-  if (v) porch(-0.7 + cm / EDGE_PX, 0.63, cy1, -0.16, -0.21, [-1, 1], 25, 29, m, 0.075, [TEAL, GOLD, RED, GOLD], true);
   for (const s of [0.28, 0.72]) win(R.R, 0.88 * EDGE_PX * s, th - 17, m, 5, 8);
   spears(-1.15, -0.42, 0.86); post(0.72, 0.9, team); jar(1.24, 0.3, 0.9); jar(1.3, 0.55, 0.7, '#8f5433'); if (v) jar(1.12, 0.66, 0.75);
 }
 
 // ================================================================ CAMPO DE ARQUEIROS
-// Galeria de pedra: parede do fundo com os arcos pendurados, colunas e laje
-function gallery(x0, x1, y1, era, m, team) {
-  const h = era === 5 ? 31 : era === 4 ? 29 : 27, back = y1 - 0.3, rear = back - 0.13;
-  const F = frustum(x0, x1, rear, back, 0, h, 0.015, m.wall, { courses: true, paint: (M, len) => { bands(era)(M, len); under(M, 0, len, h, 9, 0.34); } });
-  const len = (x1 - x0) * EDGE_PX;
-  for (const s of [0.05, 0.17, 0.47, 0.59]) bow(F.L, len * s, 9.5, 14);
-  portico(x0, x1, back, y1 - 0.04, y1, h, 3, m, 0.085, 0.12);
-  roofSlab(x0, x1, rear - 0.02, y1, h, h + (era === 5 ? 6 : 5), m, era === 5 ? [TEAL, GOLD, RED, GOLD] : [TEAL, RED], era === 5);
+// Galeria de pedra, funda como o toldo da Era II: parede fina no fundo, colunas e laje; os arcos vão numa vara
+// entre as colunas da frente (na parede do fundo a laje os esconderia)
+function gallery(x0, x1, y0, y1, era, m) {
+  const h = era === 5 ? 31 : era === 4 ? 29 : 27, back = y0 + 0.13;
+  frustum(x0, x1, y0, back, 0, h, 0.015, m.wall, { courses: true, paint: (M, len) => { bands(era)(M, len); under(M, 0, len, h, 12, 0.4); } });
+  const ry = y1 - 0.09, rail = (s, z) => Q(x0 + s / EDGE_PX, ry, z), len = (x1 - x0) * EDGE_PX;
+  columns([x0 + 0.14], y0 + 0.3, x0, x1, y0, y1, h, m, 0.08);
+  beam([Q(x0 + 0.1, ry, 19), Q(x1 - 0.1, ry, 19)], 1.8, PALM);
+  for (const u of [0.2, 0.36, 0.64, 0.8]) bow(rail, len * u, 11.5, 14);
+  columns([x0 + 0.1, (x0 + x1) / 2, x1 - 0.1], y1 - 0.08, x0, x1, y0, y1, h, m, 0.075);
+  roofSlab(x0, x1, y0 - 0.02, y1, h, h + (era === 5 ? 6 : 5), m, era === 5 ? [TEAL, GOLD, RED, GOLD] : [TEAL, RED], era === 5);
 }
 function archery(b, m, era, team) {
   ground(era, m);
@@ -185,7 +189,7 @@ function archery(b, m, era, team) {
       if (v) { for (const s of [0.3, 0.7]) win(F.R, 1.08 * EDGE_PX * s, h - 12, m, 5, 7); sunDisc(F.L, len / 2, 34, 0.55); }
       win(F.L, len / 2, v ? 41 : 32, m, 5, 8);
     }
-    gallery(x1 - 0.04, 1.26, -0.46, era, m, team);
+    gallery(x1 - 0.04, 1.26, y0 + 0.04, -0.46, era, m);
   }
   if (era === 3) stand(-1.3, 1.2, team);
   quiver(1.22, 0.16);
