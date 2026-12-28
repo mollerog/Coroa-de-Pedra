@@ -1,7 +1,7 @@
 // Parte 17 do docs/jogo/16: Oficina de cerco egípcia, lote 3x3, uma versão por era (III a V).
 // Carpintaria de guerra: oficina de telhado plano atrás, pátio aberto com toras, cavalete e a máquina em montagem.
 // III armação do abrigo de sapadores · IV portão entre duas torres e armação da torre de assalto · V nave alta e guindaste.
-// AINDA NÃO APROVADA nem ligada ao jogo.
+// Aprovada pelo Gabriel em 28/12 (v0.193.0).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, cornice, door, win, hang, sunDisc, royalTiles } from './egypt-homes.js';
@@ -116,7 +116,7 @@ function shop(b, m, era, team) {
     post(0.34, -0.48); post(1.24, -0.48);
     frustum(0.26, 1.34, -1.28, -0.4, 27, 31, 0, REED, { paint: (M, len) => { for (let s = 3; s < len; s += 4) pen([M(s, 27.4), M(s, 30.6)], '#8f6f32', 0.8); }, tc: '#cfae66' });
     for (let y = -1.14; y < -0.42; y += 0.18) pen([Q(0.3, y, 31), Q(1.3, y, 31)], 'rgba(110,80,30,.55)', 1);
-    standard(-1.16, 0.06, 38, { team: team.c, dark: team.d }, false, 9, 17);
+    if (!b.icon) standard(-1.16, 0.06, 38, { team: team.c, dark: team.d }, false, 9, 17);
     logPile(0.62, 1.36, 0.3);
     trestle(-0.92, 0.94);
     shelterFrame(0.22, 0.94);

@@ -1,6 +1,6 @@
 // Parte 17 do docs/jogo/16: cerco egípcio. Abrigo de sapadores (papel do Aríete) e Torre de assalto
 // (papel da Catapulta). Mesma assinatura das máquinas de units-art.js: (u, cor, era), pé em (0,0), virado para a direita.
-// AINDA NÃO APROVADO nem ligado ao jogo.
+// Aprovados pelo Gabriel em 28/12 (v0.193.0). Quem chama é drawRam e drawEngine (units-art.js), no lado Egito.
 import * as dr from './draw.js';
 import { fill, line, clipped, at, dot, TAU } from './fauna-art.js';
 import { part, stick, humanLeg, arm, grip, face, bow, near, tint, OUT, GOLD } from './units-art.js';

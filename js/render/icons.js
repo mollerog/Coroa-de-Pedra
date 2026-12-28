@@ -99,8 +99,8 @@ function fromSprite(draw, zoom, bust = 0, skip = 0) {
 const ON_FOOT = new Set(['villager', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'skirmisher', 'crossbow', 'arquebus', 'champion', 'healer', 'priest', 'axeman', 'slinger', 'paveser', 'greatsword', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked']);
 // quanto da altura do desenho fica de fora no alto do ícone
 const SKIP_TOP = { soldier: 0.17 };
-const unitIcon = (type, tier, fem) => fromSprite(() => drawUnit({
-  id: 1, type, tier, fem, era: 3, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
+const unitIcon = (type, tier, fem, civ) => fromSprite(() => drawUnit({
+  id: 1, type, tier, fem, civ, era: 3, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
   walking: false, working: false, hitFlash: 0, attackAnim: 0, carry: 0,
 }), 4, !oldLook && ON_FOOT.has(type) ? 0.7 : 0, !oldLook && SKIP_TOP[type] || 0);
 const buildingIcon = (type, era, egypt = false) => {
@@ -113,7 +113,8 @@ const buildingIcon = (type, era, egypt = false) => {
   }), 1.6);
 };
 // tropa egípcia no botão: recortada e enquadrada como as medievais (a Arena usa a figura inteira)
-const egyptTile = type => fromSprite(() => ctx.drawImage(egyptStill(type, 4), 0, 0), 1, type.includes('chariot') ? 0 : 0.7, type === 'eg_lancer' ? 0.17 : 0);
+const EG_MACHINE = { eg_shelter: 'ram', eg_siegetower: 'catapult' };
+const egyptTile = type => EG_MACHINE[type] ? unitIcon(EG_MACHINE[type], undefined, false, 'egypt') : fromSprite(() => ctx.drawImage(egyptStill(type, 4), 0, 0), 1, type.includes('chariot') ? 0 : 0.7, type === 'eg_lancer' ? 0.17 : 0);
 // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
 const ICON_ERA = { tavern: 3, corral: 3, beasthouse: 4, fold: 2, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
 const resourceIcon = (type, id = 1) => fromSprite(() => drawResource({ id, type, x: 0, y: 0, size: 1, amount: RESOURCES[type].amount, species: 'oak' }), 4);

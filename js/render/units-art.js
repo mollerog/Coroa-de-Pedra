@@ -7,6 +7,7 @@
 // Uma tropa = um `kit` (elmo, proteção, escudo, arma) por era e nível (`tierOf`).
 // =====================================================================
 import { EGYPT_PEOPLE } from './egypt-people.js';
+import { drawSapperShelter, drawAssaultTower } from './egypt-engines.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS, CARRY_CAPACITY, WHEELBARROW } from '../config.js';
 import { G, cam, cityOn, troopTier } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
@@ -929,6 +930,7 @@ function wheel(x, y, r, turn, far) {
 }
 const beam = (x0, y0, x1, y1, w, c = WOOD_LT) => stick(x0, y0, x1, y1, w, c);
 function drawEngine(u, color, era) {
+  if (u.civ === 'egypt' && u.type === 'catapult') return drawAssaultTower(u, color, era);
   const turn = u.walking ? G.time * WHEEL : 0.3, jolt = u.walking ? Math.sin(turn * SPOKES) * 0.35 : 0, shot = u.attackAnim > 0, p = shot ? 1 - u.attackAnim / 0.3 : 0;
   ctx.scale(1.3, 1.3); ellipse(0, 0, 15, 4.6, 'rgba(0,0,0,.25)');
   if (u.type === 'catapult') {
@@ -970,6 +972,7 @@ function drawEngine(u, color, era) {
 const SLOPE = 'M-20.5-13.4L13-13.4C13.6-18.6 14.8-23.4 17-28.4L-14.6-28.4C-17.4-23.6-19.4-18.6-20.5-13.4Z', GABLE = 'M12.4-14C13.2-19 14.6-23.8 17-28.8C19.6-25 21.6-20.6 22.6-16.4Z', MOUTH = 'M12.6-15L21-17L20.6-7.6L13-5.6Z';
 const RAM_SIZE = 1.5;   // cabem 4 soldados dentro
 function drawRam(u, color, era) {
+  if (u.civ === 'egypt') return drawSapperShelter(u, color, era);
   const turn = u.walking ? G.time * WHEEL : 0.3, jolt = u.walking ? Math.sin(turn * SPOKES) * 0.35 : 0, shot = u.attackAnim > 0, p = shot ? 1 - u.attackAnim / 0.3 : 0;
   const sw = shot ? lerp(-6, 7, Math.min(1, p * 2.2)) * (p > 0.6 ? lerp(1, 0.4, (p - 0.6) / 0.4) : 1) : u.state === 'attack' && u.cooldown <= 1 ? -6 : 0;   // balanço do tronco
   ctx.scale(RAM_SIZE, RAM_SIZE); ellipse(1, 0, 19, 5, 'rgba(0,0,0,.25)');
@@ -1230,14 +1233,14 @@ const hauls = u => !!u.carry && !u.working && (u.haul || cityOn(u.team, 'wheelba
 const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
-  const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type] || u.type === 'blackknight', cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard' || u.type === 'ram', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
+  const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type] || u.type === 'blackknight', cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard' || u.type === 'ram', carried = u.type === 'ram' && (u.civ ?? G.civ?.[u.team]) === 'egypt', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
   const f = { type: u.type, team: u.team, id: 0, fem: !!u.fem, tier: tierOf(u), walking: !!u.walking, working: !!kind || (cleric && !!u.working), state: u.state, gatherType: u.gatherType, carry: u.carry ? 1 : 0, carryType: u.carry ? u.carryType : null, hitFlash: u.hitFlash > 0 ? 1 : 0, attackAnim: 0, cooldown: 9 };
   let k = 0, T = 0;
   if (beast) {   // passo em 12 quadros; parado, tromba e orelha num vaivém de 16
     const small = FIGURES[u.type] === drawFlock, graze = small && !f.walking, fera = FIGURES[u.type] === drawFera, trunk = FIGURES[u.type] === drawMount || fera, gallop = (u.type === 'warcamel' || fera && !UNITS[u.type].tamed) && f.walking, v = gallop ? 2.6 : f.walking ? 1.25 : graze ? 0.35 / TAU : fera ? 1.5 / TAU : 0.2, n = f.walking ? STEPS : graze ? 24 : trunk ? 16 : 1; k = Math.floor(frac(G.time * v + u.id * 0.16) * n);
     T = f.walking || graze ? k / n / v : 0; f.id = small ? 1 : 0; f.phase = k / n * TAU; f.state = f.state === 'attack' ? 'attack' : graze ? 'idle' : 'tame'; f.mad = f.state === 'attack' && !f.walking; if (gallop) f.state = 'flee';   // galope = corrida do bicho
   }
-  else if (siege) { if (f.walking) { const v = WHEEL * SPOKES / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 6); T = k / 6 / v; } }   // a roda se repete a cada raio
+  else if (siege && !(carried && f.walking)) { if (f.walking) { const v = WHEEL * SPOKES / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 6); T = k / 6 / v; } }   // a roda se repete a cada raio
   else if (f.walking) { const v = horse ? 2.55 : 2.07; k = Math.floor(frac(G.time * v + u.id * 0.16) * STEPS); T = k / STEPS / v; }
   else if (kind) { const v = TOOL_RATE[kind] / TAU; k = Math.floor(frac((G.time + u.id * 0.37) * v) * STEPS); T = k / STEPS / v; }
   else if (cleric && u.working) { const v = 10 / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 8); T = k / 8 / v; }
@@ -1253,7 +1256,8 @@ function frameOf(u, era) {
   f.haul = u.haul;
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
-  f.civ = u.civ ?? (u.type === 'villager' && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
+  f.civ = u.civ ?? ((u.type === 'villager' || u.type === 'ram' || u.type === 'catapult') && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
+  if (u.type === 'catapult') f.heavy = cityOn(u.team, 'counterweight') ? 1 : 0;
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
   f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.haul, f.hitFlash, f.charged, f.relic, f.civ, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
@@ -1275,6 +1279,8 @@ function boxOf(f) {
   if (f.type === 'tamebuffalo') return [22, 36, 28, 6];
   if (f.type === 'tamesheep' || f.type === 'tamegoat') return [16, 28, 18, 5];
   if (f.type === 'oxcart') return [40, 40, 38, 6];
+  if (f.civ === 'egypt' && f.type === 'ram') return [36, 54, 80, 12];
+  if (f.civ === 'egypt' && f.type === 'catapult') return [36, 104, 36, 10];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];
   if (f.type === 'ram') return [40, 54, 62, 12];
   if (f.type === 'lancer' || f.type === 'royalknight') return hit || f.charged ? [22, 46, 46, 6] : [20, 62, 20, 6];

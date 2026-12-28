@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.191.0**: parte 15 do Egito jogável (Torre e Vigia).
 - **v0.190.0**: parte 14 do Egito jogável (Biga de lanceiro e Estábulo de bigas).
 - **v0.189.0**: piso egípcio por era (terra batida até a III, pedra na IV, quadriculada na V).
 - **v0.188.0**: parte 13 do Egito jogável (Forja de bronze e Santuário).

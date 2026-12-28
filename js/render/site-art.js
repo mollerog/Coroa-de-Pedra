@@ -86,6 +86,13 @@ const EG_PLAN = {
   // Torre e Vigia (egypt-towers.js). Torre V: torreão sobre o corpo largo. Vigia II: só os esteios
   tower: [[[36, 0.34], [36, 0.34], [40, 0.32], [50, 0.35]].map(([h, w]) => ({ box: [-w, w, -w, w, h], form: 'n' })).concat({ box: [-0.37, 0.37, -0.37, 0.37, 42], towers: [[-0.19, 0.19, -0.19, 0.19, 76]], form: 'n' })],
   watch: [[[48, 0.3, 'w'], [48, 0.3, 'w'], [52, 0.24, 'n'], [56, 0.25, 'n'], [62, 0.27, 'n']].map(([h, w, form]) => ({ box: [-w, w, -w, w, h], form }))],
+  // Oficina de cerco (egypt-siegeshop.js), a partir da Era III. IV: portão entre duas torres; V: nave alta e duas alas
+  siege: [(() => {
+    const III = { box: [-1.32, 0.22, -1.3, -0.42, 40], low: [[0.26, 1.34, -1.28, -0.4, 31]], form: 'n' };
+    return [III, III, III,
+      { box: [-0.7, 0.54, -1.12, -0.48, 46], towers: [[-1.24, -0.7, -1.12, -0.42, 70], [0.54, 1.08, -1.12, -0.42, 70]], form: 'n' },
+      { box: [-0.7, 0.44, -1.18, -0.36, 64], low: [[-1.36, -0.7, -1.08, -0.46, 40], [0.44, 1.16, -1.08, -0.46, 40]], form: 'n' }];
+  })()],
   chapel: [[
     ...[34, 34, 34].map(h => ({ box: [-0.5, 0.46, -0.82, -0.02, h + 4], form: 'n' })),
     ...[[33, 48], [40, 58]].map(([h, t]) => ({ box: [-0.42, 0.42, -0.86, -0.04, h], towers: [[-0.88, -0.42, -0.34, 0.04, t], [0.42, 0.88, -0.34, 0.04, t]], form: 'n' })),
