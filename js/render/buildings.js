@@ -30,6 +30,7 @@ import { drawEgyptMineArt, drawEgyptMarketArt } from './egypt-trade.js';
 import { drawEgyptBarracksArt, drawEgyptArcheryArt } from './egypt-army.js';
 import { drawEgyptForgeArt, drawEgyptSanctuaryArt } from './egypt-craft.js';
 import { drawEgyptStableArt } from './egypt-stable.js';
+import { drawEgyptTowerArt, drawEgyptWatchArt } from './egypt-towers.js';
 import { egyptian } from '../civ.js';
 import { drawDockArt, drawOutpostArt } from './shore-art.js';
 import { drawTavernArt } from './tavern-art.js';
@@ -91,7 +92,7 @@ function drawBody(b) {
   drawDamage(b, lvl, boxes);
 }
 
-// Casa do governador, Casa, Armazém, Campo irrigado, Celeiro, Mina, Mercado, Quartel, Campo de arqueiros, Forja e Santuário do lado Egito
+// Construções com desenho egípcio (lado Egito)
 function drawEgypt(b) {
   const team = { c: TEAM_COLORS[b.team], d: TEAM_COLORS_DARK[b.team] }, era = eraOf(b);
   if (b.type === 'house') return drawEgyptHouseArt(b, era, team);
@@ -105,6 +106,8 @@ function drawEgypt(b) {
   if (b.type === 'blacksmith') return drawEgyptForgeArt(b, era, team);
   if (b.type === 'chapel') return drawEgyptSanctuaryArt(b, era, team);
   if (b.type === 'stable') return drawEgyptStableArt(b, Math.max(3, era), team);
+  if (b.type === 'tower') return drawEgyptTowerArt(b, era, team, masonryLevel(b), hasSlits(b));
+  if (b.type === 'watch') return drawEgyptWatchArt(b, era, team, { lift: cityOn(b.team, 'lookout') ? 7 : 0, bell: cityOn(b.team, 'bell'), scope: cityOn(b.team, 'spyglass') });
   return drawGovernorArt(b, era, team, hasSlits(b));
 }
 
@@ -2028,7 +2031,7 @@ const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2,
   blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], temple: [0.25, 24], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], mon_abund: [0.5, 30], mon_guerra: [0.5, 30], mon_saber: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
 const TOP = { dock: [42, 42, 46, 54, 56], outpost: [43, 43, 48, 51, 59], chapel: [53, 53, 53, 63, 60], library: [51, 51, 51, 62, 59], temple: [76, 76, 76, 76, 90], tower: [58, 58, 58, 68, 72], stonetower: [58, 58, 58, 58, 62], watch: [74, 74, 76, 82, 90], blacksmith: [42, 42, 44, 45, 54], masonry: [46, 46, 46, 48, 56], siege: [54, 54, 54, 54, 62], barracks: [48, 48, 51, 54, 62], archery: [44, 44, 46, 48, 54], stable: [54, 54, 54, 55, 62], market: [50, 50, 52, 58, 60], deepmine: [44, 44, 44, 44, 46], deepquarry: [46, 46, 46, 46, 48], mill: [56, 56, 60, 66, 70], sawmill: [44, 44, 44, 44, 44], house: [44, 42, 47, 67, 65], store: [39, 41, 44, 46, 58], corral: [0, 0, 50, 50, 50], beasthouse: [0, 0, 0, 44, 47], fold: [0, 28, 31, 37, 36], keep: [62, 60, 72, 110, 140], camp: [62, 60, 72, 110, 140], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 106, 128], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do telhado (o fogo do dano nasce nele)
-const EG_TOP = { keep: GOVERNOR_TOP, camp: GOVERNOR_TOP, house: [32, 48, 56, 62, 70], store: [34, 44, 52, 50, 62], mill: [34, 40, 46, 56, 62], mine: [28, 28, 30, 34, 42], market: [34, 34, 40, 50, 60], barracks: [30, 30, 46, 52, 60], archery: [30, 30, 42, 50, 60], blacksmith: [28, 28, 36, 40, 42], chapel: [45, 45, 45, 52, 62], stable: [45, 45, 45, 48, 52] };
+const EG_TOP = { keep: GOVERNOR_TOP, camp: GOVERNOR_TOP, house: [32, 48, 56, 62, 70], store: [34, 44, 52, 50, 62], mill: [34, 40, 46, 56, 62], mine: [28, 28, 30, 34, 42], market: [34, 34, 40, 50, 60], barracks: [30, 30, 46, 52, 60], archery: [30, 30, 42, 50, 60], blacksmith: [28, 28, 36, 40, 42], chapel: [45, 45, 45, 52, 62], stable: [45, 45, 45, 48, 52], tower: [45, 45, 52, 60, 80], watch: [72, 72, 78, 86, 94] };
 const topOf = (b, era) => egyptian(b) ? EG_TOP[b.type][era - 1] : TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
 function rubbleMats(era, type) {
   if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];

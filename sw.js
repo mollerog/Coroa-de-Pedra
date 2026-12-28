@@ -4,7 +4,7 @@
 // Regras: arquivos do jogo saem do cache da versão (código sempre da mesma versão); version.json e sw.js nunca
 // passam por aqui (o aviso de atualização precisa da rede); o worker novo espera (não troca no meio da partida)
 // até o jogador tocar em "Atualizar" (mensagem SKIP_WAITING) ou fechar o jogo.
-const VERSAO = '0.190.0';
+const VERSAO = '0.191.0';
 const CACHE = 'cp-v' + VERSAO;
 const FONTES = 'cp-fontes';
 const ARQUIVOS = [
@@ -98,7 +98,7 @@ const ARQUIVOS = [
   'js/diario.js',
   'js/inimigo-pronto.js', 'js/teste-batalha.js',
   'js/poderes.js',
-  'js/render/egypt-art.js', 'js/render/egypt-gods.js', 'js/render/egypt-people.js', 'js/render/egypt-troops-a.js', 'js/render/egypt-troops-b.js', 'js/render/egypt-chariot.js', 'js/render/egypt-stable.js', 'js/render/egypt-buildings.js', 'js/render/egypt-homes.js', 'js/render/egypt-houses.js', 'js/render/egypt-fields.js', 'js/render/egypt-trade.js', 'js/render/egypt-army.js', 'js/render/egypt-craft.js',
+  'js/render/egypt-art.js', 'js/render/egypt-gods.js', 'js/render/egypt-people.js', 'js/render/egypt-troops-a.js', 'js/render/egypt-troops-b.js', 'js/render/egypt-chariot.js', 'js/render/egypt-stable.js', 'js/render/egypt-buildings.js', 'js/render/egypt-homes.js', 'js/render/egypt-houses.js', 'js/render/egypt-fields.js', 'js/render/egypt-trade.js', 'js/render/egypt-army.js', 'js/render/egypt-craft.js', 'js/render/egypt-towers.js',
   'js/state.js',
   'js/title.js',
   'js/stats.js',
