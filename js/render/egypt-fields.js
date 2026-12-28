@@ -134,7 +134,7 @@ export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = f
     });
     // água levantada: só atrás, para ninguém passar por cima
     quay(era);
-    if (era === 1) { jar(-0.56, -0.68, 0.9); jar(-0.4, -0.68, 0.7, '#8f5433'); }
+    if (era === 1) { jar(0.12, -0.66, 0.8); jar(0.28, -0.66, 0.65, '#8f5433'); }
     if (era === 2 || era === 3) shaduf(-0.5, era);
     if (era === 4) { shaduf(-0.54, era); shaduf(0.28, era); }
     if (era === 5) sakia(-0.46);
