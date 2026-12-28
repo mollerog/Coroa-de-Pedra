@@ -316,3 +316,18 @@ test('IA: a mesma semente dá a mesma partida', async ({ jogo }) => {
   const a = await partida();
   expect(await partida()).toEqual(a);
 });
+
+// Templo egípcio pronto na tela travava o jogo: faltava a altura da barra dele (renderer.js, EG_BAR)
+test('Egito: toda construção pronta com desenho egípcio aparece na tela sem erro', async ({ jogo }) => {
+  await comecar(jogo);
+  const tipos = ['keep', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'watch', 'siege', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel'];
+  for (const tipo of tipos) await jogo.evaluate(async tipo => {
+    const { G } = window.game, { addBuilding } = await import('/js/entities.js'), { render } = await import('/js/render/renderer.js'), { cam } = await import('/js/state.js'), { worldToScreen } = await import('/js/camera.js');
+    G.civ = ['egypt', 'medieval']; G.age = [5, 5];
+    const base = G.buildings.find(b => b.team === 0), b = addBuilding(tipo, base.x, base.y + 8, 0, true);
+    b.hp = b.maxHp / 2;
+    const [x, y] = worldToScreen(b.x + 1, b.y + 1); cam.x += x - 600; cam.y += y - 360;
+    render();
+    G.buildings.splice(G.buildings.indexOf(b), 1);
+  }, tipo);
+});

@@ -27,6 +27,7 @@ let egy = false;
 // centro do lote. box [x0, x1, y0, y1, h] = corpo; low/towers = volumes menores ou mais altos; vaults [x0, x1] =
 // abóbadas (arco no lugar das vigas); silos [x, y, raio, altura]; yard = muro do quintal; form 'w' = só esteios
 const HH = [18, 22, 26, 27], YARD = 0.96, each = f => HH.map((h, i) => f(h, i + 1));
+const PYLONS = [[-1.45, -0.9, 2.44, 2.92, 40], [0.9, 1.45, 2.44, 2.92, 40]];   // torrinhas do portão dos Monumentos
 const EG_PLAN = {
   house: [
     [...each(h => ({ box: [-0.72, 0.62, -0.78, 0.42, h] })), { box: [-0.62, 0.52, -0.76, -0.04, 28], yard: YARD }],
@@ -99,6 +100,11 @@ const EG_PLAN = {
     const IV = { ...andar, towers: [[-0.86, 0.86, -1.17, -0.16, 56]] };
     return [IV, IV, IV, IV, { ...andar, towers: [[-1.08, 1.08, -1.21, 0.12, 51], [-0.74, 0.74, -0.98, -0.43, 82]] }];
   })()],
+  // Monumentos (egypt-monuments.js), só na Era V. Obelisco e Colosso: o muro do pátio em volta, a peça sobe por dentro
+  // dele e as torrinhas do portão por cima. Pirâmide: em degraus
+  mon_abund: [(() => { const P_ = { box: [-2.85, 2.85, -2.85, 2.85, 15], form: 'n', nested: 'all', towers: [[-0.9, 0.9, -0.9, 0.9, 46], [-0.46, 0.46, -0.46, 0.46, 180]], low: PYLONS }; return [P_, P_, P_, P_, P_]; })()],
+  mon_guerra: [(() => { const P_ = { box: [-2.85, 2.85, -2.85, 2.85, 15], form: 'n', nested: 'all', towers: [[-1.02, 1.02, -1.3, 1.15, 16], [-0.9, 0.9, -1.24, -0.15, 160]], low: PYLONS }; return [P_, P_, P_, P_, P_]; })()],
+  mon_saber: [(() => { const P_ = { box: [-2.5, 2.5, -2.5, 2.5, 30], form: 'n', nested: 'all', towers: [[-1.8, 1.8, -1.8, 1.8, 72], [-1.12, 1.12, -1.12, 1.12, 116], [-0.45, 0.45, -0.45, 0.45, 160]] }; return [P_, P_, P_, P_, P_]; })()],
   // Fortaleza de fronteira (egypt-fortress.js), Eras IV e V: recinto com o prédio no meio ('a') e as torres.
   // IV ocupa o miolo; V o lote inteiro. Torres: a de trás, as dos lados, as duas do portão e a da frente
   citadel: [(() => {
@@ -215,11 +221,19 @@ function supplies(era, stony, x, y, p) {
 }
 // ---------- peças da obra e da ruína egípcias ----------
 // Volume menor: quatro paredes na altura `h` (`wild` = quebrada)
-function shell(x0, x1, y0, y1, h, c, t = 0.09, wild = 0, inner) {   // `inner` entra entre as paredes de trás e as da frente
+function shell(x0, x1, y0, y1, h, c, t = 0.09, wild = 0, inner, paint = rough) {   // `inner` entra entre as paredes de trás e as da frente
   const n = v => Math.max(3, Math.round(v / 0.24)), k = v => steps(n(v), h, wild ? Math.max(3, h * 0.35) : h, wild);
   course('L', x0, x1, y0 + t, t, k(x1 - x0), tone(c, 0.9), rough); course('R', y0 + t, y1, x0 + t, t, k(y1 - y0), tone(c, 0.9), rough);
   inner?.();
-  course('R', y0, y1, x1, t, k(y1 - y0).reverse(), c, rough); course('L', x0, x1, y1, t, k(x1 - x0), c, rough);
+  course('R', y0, y1, x1, t, k(y1 - y0).reverse(), c, paint); course('L', x0, x1, y1, t, k(x1 - x0), c, paint);
+}
+// Monumentos: volumes um dentro do outro, com as fiadas até o alto; o de dentro é maciço (tampo fechado)
+const courses = M => stones(M, 0, M.len, 0, 200, { row: 6, block: 9, all: 0.6 });
+function monument([v, ...rest], g, c, wild = 0) {
+  if (!v) return;
+  const [a, z, u, w, hh] = v, h = Math.max(4, hh * g);
+  shell(a, z, u, w, h, c, 0.09, wild, () => monument(rest, g, c, wild), courses);
+  if (!rest.length && !wild) shape([P(a, u, h), P(z, u, h), P(z, w, h), P(a, w, h)], tone(c, 1.12), null, 1.5);
 }
 // Muro do quintal: fundo (antes da casa) e frente, com o vão do portão (depois)
 function yardBack(o, h, c, wild = 0) {
@@ -278,7 +292,8 @@ function site(b, era) {
       course('R', -r, r, r, t, steps(6, I * 0.7, I * 0.5), col, rough); course('L', -r, r, r, t, steps(6, I * 0.7, I * 0.5), col, rough);
       supplies(era, true, r + 0.3, -0.4, p * 0.6); supplies(era, true, -0.7, r + 0.35, p * 0.6);
     } else if (big && p < 0.95) crane((x0 + x1) / 2 - 0.1, (y0 + y1) / 2 - 0.1, h + 22, c);
-    if (eg?.nested) {   // Templo: cada andar fica por dentro do de baixo, coberto pelas paredes da frente dele
+    if (eg?.nested === 'all') monument(eg.towers, g, c);
+    else if (eg?.nested) {   // Templo: cada andar fica por dentro do de baixo, coberto pelas paredes da frente dele
       const nest = ([v, ...rest]) => { if (v) shell(v[0], v[1], v[2], v[3], Math.max(4, v[4] * g), c, 0.09, 0, () => nest(rest)); };
       nest(eg.towers);
     }
@@ -383,7 +398,8 @@ function ruin(b, era) {
   } else { stump(x1, y1, 7); stump(x0 + w * 0.5, y1, 5); }
   if (eg) {   // o que sobra das partes próprias: arcos partidos, tocos de torre e de silo, o muro do quintal
     if (eg.vaults) eg.vaults.forEach(([a, z], i) => arch(a, z, y0 + 0.08, h * 0.8, eg.rise, i % 2 ? 0.55 : 0.9, c, 3.4));
-    for (const [a, z, u, v, hh] of eg.towers || []) shell(a, z, u, v, hh * 0.45, c, 0.09, 9);
+    if (eg.nested === 'all') monument(eg.towers, 0.45, c, 9);
+    else for (const [a, z, u, v, hh] of eg.towers || []) shell(a, z, u, v, hh * 0.45, c, 0.09, 9);
     for (const [a, z, u, v, hh] of eg.low || []) shell(a, z, u, v, hh * 0.4, c, 0.09, 6);
     for (const [x, y, rr, hh] of eg.silos || []) { siloAt(x, y, rr, hh * 0.3, b.type === 'mill' && !b.model && era === 1 ? REED : c); heap(x + 0.1, y + rr + 0.04, 0.14, 0.7, m); }
     if (eg.grain) spill(...eg.grain);
