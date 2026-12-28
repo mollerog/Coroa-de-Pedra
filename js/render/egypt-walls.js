@@ -252,13 +252,24 @@ function panel(ax, a0, a1, o, lone, noFoot) {
   else { rope(Q, A, B, D, z1, era >= 5 ? GOLD : RED, 2); rope(Q, A, B, D, z0, era >= 5 ? '#2b6f8c' : TEAL, 2); }
 }
 // Mourão: feixe amarrado (I–II), pilar de tijolo (III), coluna de papiro (IV–V)
-// Travessa que dá a volta no mourão: pintada no corpo dele, na mesma altura e grossura da que chega
-function tieBand(M, z, col, w) {
-  const pts = []; for (let i = -8; i <= 8; i++) pts.push(M(M.a * i / 8, z));
-  pen(pts, OUT, w + 2); pen(pts, col, w);
+// Mourão no meio de um nó com lance deitado (III a V): não tem pé no chão. Assenta EM CIMA do rodapé,
+// que passa inteiro por baixo, e é mais fino que ele: fica dentro da cerca, não colado na frente
+function midPost(o, x, y, h) {
+  const { era, m } = o, b = BASE_H[era];
+  if (era === 3) {
+    K.lathe(x, y, [[b, 0.11], [h, 0.095]], m.wall, M => stones(M, -M.a, M.a, b, h, { row: 3.4, block: 7, ink: 0.3, all: 0.75 }), 1.5);
+    K.lathe(x, y, [[h, 0.12], [h + 2.6, 0.12]], m.trim, null, 1.2); K.lid(x, y, 0.12, h + 2.6, tone(m.trim, 1.1), 1.2);
+    return;
+  }
+  const r = 0.09;
+  K.lathe(x, y, [[b, r], [h * 0.5, r * 1.05], [h - 3, r * 0.8], [h + 2, r * 1.45], [h + 3.5, r * 1.5]], m.trim, M => {
+    for (const [z, col] of [[h - 3.6, TEAL], [h - 6, era >= 5 ? GOLD : '#e8d9a8'], [h - 8.4, RED]]) pen([-4, -2, 0, 2, 4].map(t => M(t, z)), col, 1.7);
+  }, 1.4);
+  K.lid(x, y, r * 1.5, h + 3.5, era >= 5 ? GOLD : tone(m.trim, 1.1), 1.1);
 }
 function post(o, x, y, h, tie) {
   const { era, m } = o, [sx, sy] = P(x, y);
+  if (tie) return midPost(o, x, y, h);
   oval(sx, sy + 0.6, 7, 3.4, 'rgba(34,26,14,.28)');
   if (era <= 2) {
     for (const [dx, k] of [[-2.6, 0.78], [2.6, 0.86], [0, 1]]) stalk(sx + dx, sy + (dx ? -0.6 : 0.8), h - (dx ? 2 : 0), 2.3, tone(REED, k), era === 1 ? '#c9bd66' : null);
@@ -267,16 +278,13 @@ function post(o, x, y, h, tie) {
     return;
   }
   if (era === 3) {
-    const b = tie ? BASE_H[era] : 0;   // no nó com lance deitado o mourão assenta num pé, como nas Eras IV e V
-    if (b) { K.lathe(x, y, [[0, 0.19], [b, 0.18]], m.wall, M => stones(M, -M.a, M.a, 0, b, { row: 2.6, block: 6, ink: 0.3, all: 0.8 }), 1.4); K.lid(x, y, 0.18, b, tone(m.wall, 1.12), 1.1); }
-    K.lathe(x, y, [[b, b ? 0.16 : 0.17], [h, 0.135]], m.wall, M => { stones(M, -M.a, M.a, 0, h, { row: 3.4, block: 7, ink: 0.3, all: 0.75 }); if (tie) for (const z of [BASE_H[era] + 1.5, BASE_H[era] + FH[era] - 2]) tieBand(M, z, PALM, 2.2); }, 1.5);
+    K.lathe(x, y, [[0, 0.17], [h, 0.135]], m.wall, M => stones(M, -M.a, M.a, 0, h, { row: 3.4, block: 7, ink: 0.3, all: 0.75 }), 1.5);
     K.lathe(x, y, [[h, 0.155], [h + 2.6, 0.155]], m.trim, null, 1.2); K.lid(x, y, 0.155, h + 2.6, tone(m.trim, 1.1), 1.2);
     return;
   }
   const c = baseMat(era, m), r = 0.1;
   K.lathe(x, y, [[0, 0.175], [BASE_H[era], 0.155]], c, null, 1.3); K.lid(x, y, 0.155, BASE_H[era], tone(c, 1.12), 1.1);
   K.lathe(x, y, [[BASE_H[era], r * 0.95], [h * 0.45, r], [h - 3, r * 0.75], [h + 2, r * 1.45], [h + 3.5, r * 1.5]], m.trim, M => {
-    if (tie) { tieBand(M, BASE_H[era] + FH[era] * 0.28, era >= 5 ? '#2b6f8c' : TEAL, 2); tieBand(M, BASE_H[era] + FH[era] * 0.8, era >= 5 ? GOLD : RED, 2); return; }
     for (const [z, col] of [[h - 3.6, TEAL], [h - 6, era >= 5 ? GOLD : '#e8d9a8'], [h - 8.4, RED]]) pen([-4, -2, 0, 2, 4].map(t => M(t, z)), col, 1.7);
   }, 1.4);
   K.lid(x, y, r * 1.5, h + 3.5, era >= 5 ? GOLD : tone(m.trim, 1.1), 1.1);
@@ -289,16 +297,21 @@ function fence(b, era, L, real, straight, variant, lvl, stair, grow) {
     if (variant === 0 && grow >= 1 && !(lvl > 1)) post(o, ...spot(straight, 0.0), H - 2);
     return;
   }
-  if (vm) panel('v', -0.5, 0, o); if (xm) panel('x', -0.5, 0, o); if (ym) panel('y', -0.5, 0, o); // Só dois casos pedidos pelo Gabriel; o resto fica como está.
-  // 1) lance deitado (III a V): o rodapé e as travessas dão a volta no mourão (ver `tie` no post)
+  if (vm) panel('v', -0.5, 0, o); if (xm) panel('x', -0.5, 0, o); if (ym) panel('y', -0.5, 0, o);
+  // Nó com lance deitado (III a V): o mourão fica no meio da cerca (ver midPost)
   const tie = era >= 3 && (em || ep);
-  if (em) panel('e', -0.5, 0, o); if (ep) panel('e', 0, 0.5, o);
-  // 2) deitada + lance da frente: o rodapé entra por baixo do mourão, sem vão no canto
-  if (era >= 3 && (em || ep)) for (const [ax, on] of [['x', xp], ['y', yp]]) if (on) slab(ax, 0, 0.5 + EPS, 0.13, 0.11, 0, BASE_H[era], baseMat(era, o.m), { end0: false, end1: false, lw: 1.3, paint: (M, len) => stones(M, 0, len, 0, BASE_H[era], era === 3 ? { row: 2.6, block: 6, ink: 0.3, all: 0.8 } : { row: 6, block: 11 }) });
+  // o rodapé de um nó com lance deitado é uma peça só, sem emenda embaixo do mourão
+  if (tie) {
+    const stone = (M, len) => stones(M, 0, len, 0, BASE_H[era], era === 3 ? { row: 2.6, block: 6, ink: 0.3, all: 0.8 } : { row: 6, block: 11 });
+    const run = (ax, a0, a1, end0) => slab(ax, a0, a1, 0.13, 0.11, 0, BASE_H[era], baseMat(era, o.m), { end0, end1: false, lw: 1.3, paint: stone });
+    const turns = xp || yp;   // com lance saindo para a frente, o rodapé vira no nó; sem ele, passa um pouco do mourão
+    if (em && ep) run('e', -0.5 - EPS, 0.5 + EPS, false); else run(em ? 'E' : 'e', turns ? 0 : -0.1, 0.5 + EPS, !turns);
+    for (const [ax, on] of [['x', xp], ['y', yp]]) if (on) run(ax, 0, 0.5 + EPS, false);
+  }
+  if (em) panel('e', -0.5, 0, o, false, tie); if (ep) panel('e', 0, 0.5, o, false, tie);
   post(o, 0, 0, H * Math.min(1, 0.4 + grow), tie);
-  const s = era <= 2 ? 0.1 : 0.155;
-  const under = era >= 3 && (em || ep);   // o rodapé já foi desenhado por baixo do mourão
-  if (xp) panel('x', s, 0.5, o, false, under); if (yp) panel('y', s, 0.5, o, false, under); if (vp) panel('v', era <= 2 ? s : 0.11, 0.5, o);
+  const s = era <= 2 || tie ? 0.1 : 0.155;
+  if (xp) panel('x', s, 0.5, o, false, tie); if (yp) panel('y', s, 0.5, o, false, tie); if (vp) panel('v', era <= 2 ? s : 0.11, 0.5, o);
 }
 
 // =============================================================== PORTÕES
