@@ -23,7 +23,7 @@ const bands = (era, h) => (M, len) => { if (era >= 4) for (const [h0, c] of [[2.
 function block(x0, x1, y0, y1, h0, h, m, era, { band = h0 === 0 } = {}) {
   const b = 0.05, F = frustum(x0, x1, y0, y1, h0, h, b, m.wall, { courses: true, brick: era <= 2, paint: band ? bands(era) : undefined });
   const d = era === 1 ? 2.5 : era === 2 ? 3.5 : 6;
-  cornice(x0 + b, x1 - b, y0 + b, y1 - b, h, m, { d, o: era <= 2 ? 0.03 : 0.055, paint: era >= 3, gold: era === 5, ring: true, slim: true });
+  cornice(x0 + b, x1 - b, y0 + b, y1 - b, h, m, { d, o: era <= 2 ? 0.03 : 0.055, paint: era >= 3 && !(h0 > 0), gold: era === 5, ring: true, slim: true });   // quarto do alto: beiral liso
   return { ...F, top: h + d, b };
 }
 // Pontas das vigas de tronco saindo sob o telhado (casa de tijolo)
@@ -71,12 +71,18 @@ const logs = (x, y, len = 0.42) => { for (const [d, k] of [[0, 2], [0.12, 2], [0
 // Duas janelas no quarto do alto, com folga entre elas (`casas` = largura real da parede)
 const twin = (M, casas, h, m, t) => { for (const u of [0.27, 0.69]) win(M, casas * EDGE_PX * u, h, m, 4, t); };
 // Puxado encostado na parede do lado do corpo: recorta na linha do encontro (a parede é inclinada), sem fresta na quina
-function against(x1, b, h, yw, ya, top, wall, rim, draw) {
+const REED_RIM = '#a8823f';
+function against(x1, b, h, yw, ya, top, wall, rim, draw, o = 0.055) {
   const xj = z => x1 - b * z / h, a = Q(x1, yw, 0), z = Q(xj(top), yw, top), c = dr.ctx, down = [a[0] + (a[0] - z[0]) * 2, a[1] + (a[1] - z[1]) * 2];
   c.save(); trace([down, a, z, Q(xj(top), -2, top), Q(3, -2, 80), Q(3, 3, -30)]); c.clip(); draw(); c.restore();
   pen([a, Q(xj(wall - 6), yw, wall - 6)], K.OUT, 1.4);
-  const e = xj(top), y1 = yw + 0.03;
-  shape([Q(e, y1, top), Q(e + 0.08, y1 - 0.02, top), Q(e + 0.08, ya, top), Q(e, ya, top)], rim, null, 1.2);   // a moldura do puxado fecha também no lado encostado
+  // Encontro do puxado com o corpo: o beiral corre rente à parede, na mesma largura dos outros lados e sem sobrar nas pontas
+  const e = xj(top);
+  if (rim === REED_RIM) { beam([Q(e, ya + 0.04, top), Q(e, yw - 0.04, top)], 2.6, rim); return; }
+  const w = 0.07 + o, f0 = ya + b + 0.07, f1 = yw - b - 0.07;   // largura do beiral e vão do piso
+  shape([Q(e, f1 + 0.012, top), Q(e + w, f1 + 0.012, top), Q(e + w, f0 - 0.012, top), Q(e, f0 - 0.012, top)], rim, null, 0.01);
+  pen([Q(e + w, f1, top), Q(e + w, f0, top)], K.OUT, 1);
+  pen([Q(e, yw + o - b, top), Q(e, ya + b - o, top)], K.OUT, 1.2);
 }
 // ---------- marca do time por era ----------
 // I e II: bandeirinha direto no telhado · III: estandarte no pátio · IV e V: pano na parede (desenhado com a parede)
@@ -105,11 +111,11 @@ function house0(b, m, era, team) {
   if (era >= 4) for (const d of [-16.5, 16.5]) hang(F.L, s + d, h - 4, 7, era === 5 ? 17 : 15, team, era === 5);
   else for (const d of [-16, 16]) win(F.L, s + d, era === 2 ? 5.4 : h - 13, m, 5, 6);
   // quarto no alto, atrás
-  const uh = F.top + (era === 2 ? 12 : era === 3 ? 13 : 16), U = block(x0 + 0.06, -0.08, y0 + 0.1, -0.24, F.top, uh, m, era, { band: false });
-  twin(U.L, -0.08 - x0 - 0.06, F.top + (era === 2 ? 2.6 : 3), m, era === 2 ? 4.4 : era === 3 ? 6 : 7);
-  if (era === 2) awning(0.07, 0.44, y0 + 0.2, y1 - 0.22, F.top + 10, F.top);
+  const uh = F.top + (era === 2 ? 12 : era === 3 ? 13 : 16), U = block(x0 + 0.18, 0.02, y0 + 0.18, -0.16, F.top, uh, m, era, { band: false });
+  twin(U.L, 0.02 - x0 - 0.18, F.top + (era === 2 ? 2.6 : 3), m, era === 2 ? 4.4 : era === 3 ? 6 : 7);
+  if (era === 2) awning(0.13, 0.46, y0 + 0.2, y1 - 0.22, F.top + 10, F.top);
   if (era === 2) flagOn(b, -0.4, -0.5, uh + 3, team);
-  if (era >= 4) awning(0.07, 0.44, y0 + 0.2, y1 - 0.22, F.top + 12, F.top);
+  if (era >= 4) awning(0.13, 0.46, y0 + 0.2, y1 - 0.22, F.top + 12, F.top);
   if (era === 2) { jar(0.84, 0.18, 0.85); sack(0.68, 0.52, 0.7); }
   else { jar(0.82, -0.3); jar(0.84, -0.06, 0.75, '#8f5433'); }
   if (era === 3) stand(-0.76, 0.76, team);
@@ -120,7 +126,7 @@ function house1(b, m, era, team) {
   if (era === 1) {
     const F = reedBlock(x0, x1, y0, y1, h);
     curtain(F.L, 18, 11, 11, team);
-    against(x1, 0.04, h, yw, y0 + 0.09, hw, hw - 1, '#a8823f', () => { const W = reedBlock(x1 - 0.12, xw, y0 + 0.1, yw, hw); win(W.L, 14, 3, m, 4.5, 4); });
+    against(x1, 0.04, h, yw, y0 + 0.09, hw, hw - 1, REED_RIM, () => { const W = reedBlock(x1 - 0.12, xw, y0 + 0.1, yw, hw); win(W.L, 14, 3, m, 4.5, 4); });
     flagOn(b, -0.55, -0.45, h, team);
     jar(0.25, 0.29, 0.85); sack(0.3, 0.55, 0.6);
     return;
@@ -133,9 +139,9 @@ function house1(b, m, era, team) {
   else win(F.L, s - 14.4, era === 2 ? 6.4 : h - 13, m, 3.8, 6);
   const top = hw + (era === 2 ? 3 : era === 3 ? 4 : 5);
   let W;
-  against(x1, 0.05, h, yw, y0 + 0.09, top, hw, m.trim, () => { W = block(x1 - 0.12, xw, y0 + 0.1, yw, 0, hw, m, era); win(W.L, 14, 3.4, m, 5, 5); win(W.R, 17, 3.4, m, 5, 5); });
+  against(x1, 0.05, h, yw, y0 + 0.1, top, hw, tone(m.trim, 1.12), () => { W = block(x1 - 0.12, xw, y0 + 0.1, yw, 0, hw, m, era); win(W.L, 14, 3.4, m, 5, 5); win(W.R, 17, 3.4, m, 5, 5); }, era <= 2 ? 0.03 : 0.055);
   if (era >= 3) awning(x1 + 0.03, xw - 0.19, y0 + 0.28, yw - 0.19, W.top + 11, W.top);
-  if (era >= 4) { const U = block(x0 + 0.12, x1 - 0.14, y0 + 0.12, y0 + 0.72, F.top, F.top + 14, m, era, { band: false }); twin(U.L, x1 - x0 - 0.26, F.top + 3, m, 7); }
+  if (era >= 4) { const U = block(x0 + 0.19, x1 - 0.18, y0 + 0.19, y0 + 0.74, F.top, F.top + 14, m, era, { band: false }); twin(U.L, x1 - x0 - 0.37, F.top + 3, m, 7); }
   if (era === 2) flagOn(b, -0.45, -0.45, F.top, team);
   jar(0.25, 0.29, 0.95); if (era === 2) sack(0.3, 0.55, 0.6); else jar(0.3, 0.54, 0.5, '#8f5433');
   if (era === 3) stand(-0.76, 0.78, team);
@@ -160,8 +166,8 @@ function house2(b, m, era, team) {
   if (era >= 4) for (const s of [9.5, len - 4.6]) hang(F.L, s, h - 3, 7, era === 5 ? 18 : 16, team, era === 5);
   else win(F.L, 9.5, era === 2 ? 5.4 : h - 13, m, 5, 6);   // do outro lado da porta a parede da entrada taparia a janela
   // quarto no alto, numa das pontas
-  const uh = F.top + (era === 2 ? 12 : era === 3 ? 13 : 16), U = block(x0 + 0.1, -0.1, y0 + 0.08, y1 - 0.14, F.top, uh, m, era, { band: false });
-  twin(U.L, -0.1 - x0 - 0.1, F.top + (era === 2 ? 2.6 : 3), m, era === 2 ? 4.4 : era === 3 ? 6 : 7);
+  const uh = F.top + (era === 2 ? 12 : era === 3 ? 13 : 16), U = block(x0 + 0.18, -0.06, y0 + 0.18, y1 - 0.17, F.top, uh, m, era, { band: false });
+  twin(U.L, -0.06 - x0 - 0.18, F.top + (era === 2 ? 2.6 : 3), m, era === 2 ? 4.4 : era === 3 ? 6 : 7);
   if (era === 2) awning(-0.1, x1 - 0.21, y0 + 0.2, y1 - 0.21, F.top + 9, F.top);
   if (era === 2) flagOn(b, -0.45, -0.3, uh + 3, team);
   if (era >= 4) awning(-0.1, x1 - 0.21, y0 + 0.2, y1 - 0.21, F.top + 12, F.top);
@@ -215,9 +221,9 @@ function villa0(b, m, team) {
     win(F.R, (y1 - y0) * EDGE_PX / 2, 11, m, 5, 9);
     door(F.L, s, 10, 16, m);
     for (const d of [-15.6, 15.6]) hang(F.L, s + d, h - 3, 5.4, 17, team, true);
-    const U = storey(x0 + 0.1, -0.08, y0 + 0.1, -0.34, F.top, F.top + 19, m);
-    for (const u of [0.28, 0.72]) win(U.L, (-0.08 - x0 - 0.1) * EDGE_PX * u, F.top + 5, m, 3.4, 8);
-    malqaf(x0 + 0.2, -0.2, y0 + 0.18, y0 + 0.36, U.top, 12, m);
+    const U = storey(x0 + 0.18, 0.0, y0 + 0.18, -0.28, F.top, F.top + 19, m);
+    for (const u of [0.28, 0.72]) win(U.L, (0.0 - x0 - 0.18) * EDGE_PX * u, F.top + 5, m, 3.4, 8);
+    malqaf(x0 + 0.26, -0.1, y0 + 0.26, y0 + 0.42, U.top, 12, m);
     garden(m);
   });
 }
@@ -231,7 +237,7 @@ function villa1(b, m, team) {
     for (const d of [-9, 9]) hang(F.L, s + d, 26, 4.2, 13, team, true);
     malqaf(x0 + 0.16, x1 - 0.16, y0 + 0.16, y0 + 0.4, F.top, 14, m);
     let W;
-    against(x1, 0.05, h, yw, y0 + 0.09, hw + 5, hw, m.trim, () => { W = storey(x1 - 0.12, xw, y0 + 0.1, yw, 0, hw, m); win(W.L, 12, 6, m, 4.5, 8); win(W.L, 21, 6, m, 4.5, 8); win(W.R, (yw - y0 - 0.1) * EDGE_PX / 2, 6, m, 5, 8); });
+    against(x1, 0.05, h, yw, y0 + 0.1, hw + 6, hw, tone(m.trim, 1.12), () => { W = storey(x1 - 0.12, xw, y0 + 0.1, yw, 0, hw, m); win(W.L, 12, 6, m, 4.5, 8); win(W.L, 21, 6, m, 4.5, 8); win(W.R, (yw - y0 - 0.1) * EDGE_PX / 2, 6, m, 5, 8); });
     garden(m);
   });
 }
@@ -244,8 +250,8 @@ function villa2(b, m, team) {
     for (const d of [-15.6, 15.6]) hang(F.L, len / 2 + d, h - 3, 5.4, 19, team, true);
     for (const u of [0.3, 0.7]) win(F.R, (y1 - y0) * EDGE_PX * u, 16, m, 4.5, 9);
     malqaf(x0 + 0.14, x0 + 0.46, y0 + 0.16, y0 + 0.4, F.top, 13, m);
-    const U = storey(-0.04, x1 - 0.1, y0 + 0.1, y1 - 0.14, F.top, F.top + 18, m);
-    for (const u of [0.27, 0.73]) win(U.L, (x1 - 0.06) * EDGE_PX * u, F.top + 4, m, 3.4, 8);
+    const U = storey(-0.11, x1 - 0.18, y0 + 0.18, y1 - 0.17, F.top, F.top + 18, m);
+    for (const u of [0.27, 0.73]) win(U.L, (x1 - 0.07) * EDGE_PX * u, F.top + 4, m, 3.4, 8);
     garden(m);
   });
 }
@@ -319,8 +325,8 @@ function store1(b, m, era, team) {
     door(F.L, s, 15, era === 2 ? 15 : 17, m, { frame: era >= 3 });
     if (era >= 4) for (const d of [-16.5, 16.5]) hang(F.L, s + d, h - 4, 6, era === 5 ? 19 : 17, team, era === 5);
     // no terraço: as bocas dos silos
-    for (const [x, y] of [[-0.54, -0.44], [-0.1, -0.44]]) { K.lathe(x, y, [[F.top, 0.18], [F.top + 3, 0.17], [F.top + 6.5, 0.12], [F.top + 8.5, 0.05]], m.wall, null, 1.4); K.lid(x, y, 0.05, F.top + 8.5, m.trim, 1.1); }
-    if (era === 2) flagOn(b, -0.66, 0.24, F.top, team);
+    domes([[-0.42, -0.3], [-0.1, -0.34]], F.top, m);
+    if (era === 2) flagOn(b, -0.24, 0.2, F.top, team);
   }
   // carga debaixo do alpendre
   logs(0.3, -0.62, 0.42); jar(0.36, -0.24); jar(0.58, -0.22, 0.85, '#8f5433'); blockStone(0.34, -0.02, 0.2, 7); blockStone(0.57, 0.02, 0.18, 6); sack(0.52, 0.34, 0.8);
@@ -338,7 +344,8 @@ function silo(x, y, rad, h, m, era) {
   }, 1.7);
   K.lid(x, y, rad * 0.24, h, era === 5 ? GOLD : m.trim, 1.3);
 }
-const domes = (list, z, m) => { for (const [x, y] of list) { K.lathe(x, y, [[z, 0.17], [z + 3, 0.16], [z + 6.5, 0.11], [z + 8.5, 0.05]], m.wall, null, 1.4); K.lid(x, y, 0.05, z + 8.5, m.trim, 1.1); } };
+// Cúpula no terraço: o centro fica a 0,4 casa das bordas de trás, para não cobrir a faixa do beiral
+const domes = (list, z, m) => { for (const [x, y] of list) { K.lathe(x, y, [[z, 0.13], [z + 2.5, 0.122], [z + 5, 0.085], [z + 6.5, 0.04]], m.wall, null, 1.4); K.lid(x, y, 0.04, z + 6.5, m.trim, 1.1); } };
 // ---------- modelo 0, Era IV: duas abóbadas e a torre do escriba ----------
 function granary4(b, m, team) {
   const y0 = -0.82, y1 = 0.34, h = 22;
@@ -348,7 +355,7 @@ function granary4(b, m, team) {
   door(T.L, s, 9, 15, m, { frame: false });
   hang(T.L, s, 38, 7, 14, team);
   for (const q of [10, 24]) win(T.R, q, 26, m, 5, 8);
-  domes([[0.48, -0.3]], T.top, m);
+  domes([[0.54, -0.08]], T.top, m);
   jar(0.9, -0.5); logs(-0.34, 0.62, 0.4); cargo(0.6, false);
 }
 // ---------- modelo 0, Era V: nave central alta entre duas torres ----------
@@ -370,7 +377,7 @@ function silos3(b, m, team) {
   front(b, x0, y0, x1, y1, h);
   const F = block(x0, x1, y0, y1, 0, h, m, 3);
   door(F.L, s, 13, 16, m);
-  domes([[-0.4, -0.3]], F.top, m);
+  domes([[-0.4, -0.1]], F.top, m);
   silo(0.5, -0.45, 0.22, 33, m, 3); silo(0.55, 0.2, 0.22, 33, m, 3);
   stand(-0.95, 0.56, team);
   logs(0.24, 0.62, 0.42); sack(-0.6, 0.64, 0.8); sack(-0.42, 0.72, 0.66); jar(0.0, 0.8, 0.8); jar(0.18, 0.84, 0.68, '#8f5433'); blockStone(0.72, 0.5, 0.18, 6);
@@ -382,7 +389,7 @@ function dock4(b, m, team) {
   const F = block(x0, x1, y0, y1, 0, h, m, 4);
   for (const u of [0.24, 0.72]) door(F.L, len * u, 11, 16, m, { frame: false });
   for (const d of [-7.5, 7.5]) hang(F.R, (y1 - y0) * EDGE_PX / 2 + d, h - 4, 6, 19, team);
-  domes([[-0.56, -0.52], [-0.06, -0.52], [0.44, -0.52]], F.top, m);
+  domes([[-0.46, -0.45], [-0.02, -0.45], [0.42, -0.45]], F.top, m);
   awning(x0 + 0.02, x1 - 0.02, y1 + 0.04, 0.12, 30, 0, [[x0 + 0.02, 0.12], [-0.06, 0.12], [x1 - 0.02, 0.12], [x1 - 0.02, y1 + 0.04]]);
   logs(-0.84, 0.46, 0.38); sack(-0.3, 0.68, 0.8); sack(-0.12, 0.76, 0.66); jar(0.3, 0.64); jar(0.5, 0.62, 0.85, '#8f5433'); blockStone(0.68, 0.42, 0.18, 6);
 }
@@ -393,7 +400,7 @@ function silos5(b, m, team) {
   const F = block(x0, x1, y0, y1, 0, h, m, 4);
   door(F.L, s, 13, 18, m);
   for (const d of [-13, 13]) hang(F.L, s + d, h - 5, 6, 20, team, true);
-  domes([[-0.66, -0.42], [-0.26, -0.42]], F.top, m);
+  domes([[-0.45, -0.32]], F.top, m);
   silo(0.44, -0.62, 0.27, 50, m, 5); silo(0.54, -0.06, 0.27, 45, m, 5); silo(0.62, 0.52, 0.23, 34, m, 5);
   sack(-0.62, 0.68, 0.8); sack(-0.44, 0.76, 0.66); blockStone(-0.1, 0.64, 0.2, 7); blockStone(0.14, 0.7, 0.18, 6);
 }
