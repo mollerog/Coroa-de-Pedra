@@ -71,10 +71,12 @@ const logs = (x, y, len = 0.42) => { for (const [d, k] of [[0, 2], [0.12, 2], [0
 // Duas janelas no quarto do alto, com folga entre elas (`casas` = largura real da parede)
 const twin = (M, casas, h, m, t) => { for (const u of [0.27, 0.69]) win(M, casas * EDGE_PX * u, h, m, 4, t); };
 // Puxado encostado na parede do lado do corpo: recorta na linha do encontro (a parede é inclinada), sem fresta na quina
-function against(x1, b, h, yw, top, wall, draw) {
+function against(x1, b, h, yw, ya, top, wall, rim, draw) {
   const xj = z => x1 - b * z / h, a = Q(x1, yw, 0), z = Q(xj(top), yw, top), c = dr.ctx, down = [a[0] + (a[0] - z[0]) * 2, a[1] + (a[1] - z[1]) * 2];
   c.save(); trace([down, a, z, Q(xj(top), -2, top), Q(3, -2, 80), Q(3, 3, -30)]); c.clip(); draw(); c.restore();
   pen([a, Q(xj(wall - 6), yw, wall - 6)], K.OUT, 1.4);
+  const e = xj(top), y1 = yw + 0.03;
+  shape([Q(e, y1, top), Q(e + 0.08, y1 - 0.02, top), Q(e + 0.08, ya, top), Q(e, ya, top)], rim, null, 1.2);   // a moldura do puxado fecha também no lado encostado
 }
 // ---------- marca do time por era ----------
 // I e II: bandeirinha direto no telhado · III: estandarte no pátio · IV e V: pano na parede (desenhado com a parede)
@@ -118,7 +120,7 @@ function house1(b, m, era, team) {
   if (era === 1) {
     const F = reedBlock(x0, x1, y0, y1, h);
     curtain(F.L, 18, 11, 11, team);
-    against(x1, 0.04, h, yw, hw, hw - 1, () => { const W = reedBlock(x1 - 0.12, xw, y0 + 0.1, yw, hw); win(W.L, 14, 3, m, 4.5, 4); });
+    against(x1, 0.04, h, yw, y0 + 0.09, hw, hw - 1, '#a8823f', () => { const W = reedBlock(x1 - 0.12, xw, y0 + 0.1, yw, hw); win(W.L, 14, 3, m, 4.5, 4); });
     flagOn(b, -0.55, -0.45, h, team);
     jar(0.25, 0.29, 0.85); sack(0.3, 0.55, 0.6);
     return;
@@ -131,7 +133,7 @@ function house1(b, m, era, team) {
   else win(F.L, s - 14.4, era === 2 ? 6.4 : h - 13, m, 3.8, 6);
   const top = hw + (era === 2 ? 3 : era === 3 ? 4 : 5);
   let W;
-  against(x1, 0.05, h, yw, top, hw, () => { W = block(x1 - 0.12, xw, y0 + 0.1, yw, 0, hw, m, era); win(W.L, 14, 3.4, m, 5, 5); win(W.R, 17, 3.4, m, 5, 5); });
+  against(x1, 0.05, h, yw, y0 + 0.09, top, hw, m.trim, () => { W = block(x1 - 0.12, xw, y0 + 0.1, yw, 0, hw, m, era); win(W.L, 14, 3.4, m, 5, 5); win(W.R, 17, 3.4, m, 5, 5); });
   if (era >= 3) awning(x1 + 0.03, xw - 0.19, y0 + 0.28, yw - 0.19, W.top + 11, W.top);
   if (era >= 4) { const U = block(x0 + 0.12, x1 - 0.14, y0 + 0.12, y0 + 0.72, F.top, F.top + 14, m, era, { band: false }); twin(U.L, x1 - x0 - 0.26, F.top + 3, m, 7); }
   if (era === 2) flagOn(b, -0.45, -0.45, F.top, team);
