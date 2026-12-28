@@ -1,6 +1,6 @@
 // Parte 18 do docs/jogo/16: Templo em terraços no lote 3x3 do jogo (Eras IV e V).
 // Parte do templo aprovado na arena (25/12/2026, egypt-buildings.js), encolhido nas plantas sem afinar o traço.
-// IV: um andar e o santuário de teto plano. V: galerias maiores, quatro estátuas, pirâmide dourada, piso quadriculado e mais estandartes.
+// IV: dois andares, santuário de teto plano e estandarte na parede. V: três andares, pirâmide dourada, piso quadriculado e estandartes com barra dourada.
 // NÃO ligado ao jogo: aguarda aprovação.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
@@ -10,7 +10,8 @@ const { EDGE_PX, scene, shape, pen, beam, oval: ov, flat, tone, stones, under, l
 const XY = 0.78, HK = 0.85;   // planta e altura em relação ao templo da arena (4x4)
 const g = () => dr.ctx;
 // as peças abaixo usam as medidas do templo da arena; só aqui elas viram as do lote 3x3
-const Q = (x, y, h = 0) => K.P(x * XY, y * XY, h * HK);
+let dy = 0;   // os andares de cima vêm um pouco para a frente, para não pisar na borda da laje de baixo
+const Q = (x, y, h = 0) => K.P(x * XY, (y + dy) * XY, h * HK);
 const lathe = (x, y, pts, c, deco, w) => K.lathe(x * XY, y * XY, pts.map(([h, r]) => [h * HK, r * XY]), c, deco && (M => deco((t, h) => M(t * XY, h * HK))), w);
 const S = '#e3c58c', S2 = '#f0dbab', TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', SKIN = '#a85a34', DARK = '#4a2c1a';
 
@@ -58,52 +59,70 @@ function temple(b, era, team) {
     shape([at(a,0),at(c,0),at(c,0,5),at(a,0,5)],tone(S2,.96),null,1.2);
     ov(...at((a+c)/2,.02,8),3.2,3.2,GOLD,1.3);}};
   // estátua de Osíris encostada no pilar
-  const osiris=(x,y,h0,k=1)=>{const c=Q(x,y,h0),p=(dx,dh)=>[c[0]+dx*k,c[1]-dh*.78*k];
-   box(x-.075*k,x+.075*k,y-.12,y-.02,h0,h0+22*k,S2,{w:1.1});
+  const osiris=(x,y,h0)=>{const c=Q(x,y,h0),p=(dx,dh)=>[c[0]+dx,c[1]-dh*.78];
+   box(x-.075,x+.075,y-.12,y-.02,h0,h0+22,S2,{w:1.1});
    shape([p(-3.4,0),p(3.4,0),p(2.8,8),p(4.4,15),p(2,18),p(-2,18),p(-4.4,15),p(-2.8,8)],'#f7efda',null,1.3);
    pen([p(-4,13),p(3,17)],SKIN,2);pen([p(4,13),p(-3,17)],SKIN,2);
-   ov(...p(0,20.5),2.6*k,2.8*k,'#4f8a5c',1.2);
-   shape([p(-2.6,22.5),p(2.6,22.5),p(1.6,27),p(0,30),p(-1.6,27)],'#f7efda',null,1.1);ov(...p(0,30.4),1.3*k,1.3*k,GOLD,.8);
+   ov(...p(0,20.5),2.6,2.8,'#4f8a5c',1.2);
+   shape([p(-2.6,22.5),p(2.6,22.5),p(1.6,27),p(0,30),p(-1.6,27)],'#f7efda',null,1.1);ov(...p(0,30.4),1.3,1.3,GOLD,.8);
    pen([p(0,18),p(0,15.5)],'#2a1a10',1.6);};
   // ---- chão ----
   soil(1.56, { c: '#9c7747', k: 0.7 });
   pad(1.48, m.floor, 0.1, 1.6);
   if (v) royalTiles(1.48, 0.1, m.floor);
   else for (let i = -5; i <= 5; i++) { pen([K.P(i * 0.26, -1.42, 0.3), K.P(i * 0.26, 1.42, 0.3)], 'rgba(110,80,40,.16)', 0.9); pen([K.P(-1.42, i * 0.26, 0.3), K.P(1.42, i * 0.26, 0.3)], 'rgba(110,80,40,.16)', 0.9); }
-  if (dr.track.boxes) dr.track.boxes.push([b.x + 1.5 - 1.37, b.y + 1.5 - 1.37, 2.74, 2.2, 64 * HK, 0]);
+  if (dr.track.boxes) dr.track.boxes.push([b.x + 1.5 - 1.37, b.y + 1.5 - 1.37, 2.74, 2.1, (v ? 96 : 66) * HK, 0]);
   // espelhos d'água rentes ao chão
   for (const [a, c] of [[-1.7, -.7], [.7, 1.7]]) { const r = (x, y) => Q(x, y, 0); shape([r(a, 1.2), r(c, 1.2), r(c, 1.78), r(a, 1.78)], S2, null, 1.6);
     shape([r(a + .08, 1.28), r(c - .08, 1.28), r(c - .08, 1.7), r(a + .08, 1.7)], '#3f93ad', null, 1.2); pen([r(a + .16, 1.36), r(c - .4, 1.36)], 'rgba(220,245,250,.75)', 1.4);
     for (const [u, w] of [[.3, 1.55], [.62, 1.45], [.75, 1.6]]) { const p = r(lp(a, c, u), w); ov(p[0], p[1], 4, 2.2, '#4f8a46', .9); ov(p[0] + 1, p[1] - 1.6, 1.7, 1.5, '#f4dbe4', .7); } }
-  // estandarte na parede da direita (x, do fundo y0 à frente y1), u = posição ao longo dela, h = alto do pano
-  const banner = (x, y0, y1, u, h, w, len) => { const M = (s, z) => K.P(x * XY, lp(y1, y0, u) * XY - s / EDGE_PX, z); M.side = 'R'; hang(M, 0, h * HK, w, len, team, v); };
   // ---- primeiro andar (igual nas duas eras) ----
-  const F1 = 1.05;   // frente do primeiro andar
-  box(-1.75, 1.75, -1.75, F1, 0, 30, S, { stone: true, top: false });
-  gallery(-1.66, -.44, F1, 2, 20, v ? 4 : 3); gallery(.44, 1.66, F1, 2, 20, v ? 4 : 3);
-  flank(1.75, -1.6, F1 - .12, 1, 30, v ? 6 : 4);
-  torus(-1.75, 1.75, -1.75, F1, 0, 23);
-  crownT(-1.75, 1.75, -1.75, F1, 30);
-  if (v) for (const u of [1.5 / 6, 4.5 / 6]) banner(1.75, -1.6, F1 - .12, u, 21, 9, 15);
+  box(-1.75, 1.75, -1.75, .9, 0, 30, S, { stone: true, top: false });
+  gallery(-1.66, -.44, .9, 2, 20, v ? 4 : 3); gallery(.44, 1.66, .9, 2, 20, v ? 4 : 3);
+  flank(1.75, -1.6, .78, 1, 30, v ? 6 : 4);
+  torus(-1.75, 1.75, -1.75, .9, 0, 23);
+  crownT(-1.75, 1.75, -1.75, .9, 30);
   // porta do santuário, com o disco alado
   const portal = (y, h0) => { const F = (x, h) => Q(x, y, h);
-    shape([F(-.18, h0), F(.18, h0), F(.18, h0 + 13), F(-.18, h0 + 13)], GOLD, null, 1.6); shape([F(-.12, h0), F(.12, h0), F(.12, h0 + 10), F(-.12, h0 + 10)], '#241207', null, 1.2);
-    const c = F(0, h0 + 16.5); for (const sg of [-1, 1]) shape([c, F(sg * .3, h0 + 19), F(sg * .26, h0 + 15), F(sg * .14, h0 + 13.5)], TEAL, null, 1); ov(c[0], c[1], 3, 3, '#d9542f', 1.2); };
-  // ---- santuário ----
-  // recuado o bastante dos dois lados de trás para a borda do primeiro andar aparecer inteira (vistoria, item 2)
-  const sw = .64, sb = -.64, sf = .65, top = 60;
-  box(-sw, sw, sb, sf, 33, top, S, { stone: true, top: false });
-  flank(sw, sb + .05, sf - .05, 34, top, 2);
-  banner(sw, sb + .05, sf - .05, .5, top - 3, 10, 18);
-  torus(-sw, sw, sb, sf, 33, top - 7);
-  portal(sf, 33);
-  for (const x of v ? [-.54, -.32, .32, .54] : [-.46, .46]) osiris(x, sf + .1, 33, .65);
-  crownT(-sw, sw, sb, sf, top);
-  if (v) {   // pirâmide dourada na metade da frente, mais baixa que o recuo até a borda de trás
-    const pw = .36, py = .16, t = Q(0, py, top + 3 + 20), a = Q(-pw, py + pw, top + 3), c = Q(pw, py + pw, top + 3), e = Q(pw, py - pw, top + 3);
-    shape([a, c, t], tone('#f6c945', lit('L')), null, 1.8); shape([c, e, t], tone('#f6c945', lit('R')), null, 1.8); pen([c, t], '#fff0a8', 1.6);
+    shape([F(-.2, h0), F(.2, h0), F(.2, h0 + 17), F(-.2, h0 + 17)], GOLD, null, 1.6); shape([F(-.14, h0), F(.14, h0), F(.14, h0 + 13), F(-.14, h0 + 13)], '#241207', null, 1.2);
+    const c = F(0, h0 + 22); for (const sg of [-1, 1]) shape([c, F(sg * .36, h0 + 25), F(sg * .31, h0 + 20), F(sg * .17, h0 + 18)], TEAL, null, 1); ov(c[0], c[1], 4, 4, '#d9542f', 1.3); };
+  // estandarte na parede da direita (x, do fundo y0 à frente y1), u = posição ao longo dela, h = alto do pano
+  const banner = (x, y0, y1, u, h, w, len) => { const M = (s, z) => K.P(x * XY, (lp(y1, y0, u) + dy) * XY - s / EDGE_PX, z); M.side = 'R'; hang(M, 0, h * HK, w, len, team, v); };
+  if (!v) {
+    // IV: o santuário já é o segundo andar, largo e de teto plano
+    dy = .25;
+    box(-1.1, 1.1, -1.75, -.45, 33, 66, S, { stone: true, top: false });
+    flank(1.1, -1.7, -.5, 34, 66, 1);
+    banner(1.1, -1.7, -.5, .5, 56, 13, 21);
+    torus(-1.1, 1.1, -1.75, -.45, 33, 59);
+    portal(-.45, 33);
+    for (const x of [-.66, .66]) osiris(x, -.35, 33);
+    crownT(-1.1, 1.1, -1.75, -.45, 66);
+    dy = 0;
+    ramp(.38, 1.86, .9, 0, 33);
+  } else {
+    for (const u of [1.5 / 6, 4.5 / 6]) banner(1.75, -1.6, .78, u, 21, 9, 15);
+    dy = .25;
+    box(-1.38, 1.38, -1.75, -.1, 33, 60, S, { stone: true, top: false });
+    gallery(-1.3, -.42, -.1, 34, 50, 3); gallery(.42, 1.3, -.1, 34, 50, 3);
+    flank(1.38, -1.65, -.2, 33, 60, 4);
+    torus(-1.38, 1.38, -1.75, -.1, 33, 53);
+    crownT(-1.38, 1.38, -1.75, -.1, 60);
+    dy = .5;
+    box(-.95, .95, -1.75, -1.05, 63, 96, S, { stone: true, top: false });
+    flank(.95, -1.7, -1.1, 64, 96, 1);
+    banner(.95, -1.7, -1.1, .5, 87, 10, 19);
+    portal(-1.05, 63);
+    torus(-.95, .95, -1.75, -1.05, 63, 89);
+    for (const x of [-.72, -.42, .42, .72]) osiris(x, -.95, 63);
+    crownT(-.95, .95, -1.75, -1.05, 96);
+    const t = Q(0, -1.4, 130), a = Q(-.34, -1.06, 99), c = Q(.34, -1.06, 99), d = Q(.34, -1.74, 99);
+    shape([a, c, t], tone('#f6c945', lit('L')), null, 1.8); shape([c, d, t], tone('#f6c945', lit('R')), null, 1.8); pen([c, t], '#fff0a8', 1.6);
+    // rampas por último, de trás para a frente
+    dy = 0;
+    ramp(.34, .66, .15, 33, 63);   // o pé fica onde estava, para sobrar o patamar entre as duas rampas
+    ramp(.38, 1.86, .9, 0, 33);
   }
-  ramp(.38, 1.86, F1, 0, 33);
 }
 
 export const drawEgyptTempleArt = (b, era, team) => scene(b, () => temple(b, Math.max(4, era), team));
