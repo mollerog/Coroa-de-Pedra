@@ -98,19 +98,20 @@ function cap(k, z, hh) {
   shape([Q(k, k, z), Q(k, -k, z), top], tone('#f6c945', lit('R')), null, 1.7);
   pen([Q(k, k, z), top], '#fff0a8', 1.5);
 }
-// Torrinha de quina do palácio (Era V)
-function turret(x, y, H, m, o) {
-  const w = 0.2;
+// Torrinha de quina do palácio (Era V): nasce do terraço, por dentro do parapeito. Nunca vem do chão, para não
+// ficar solta ao lado do prédio nem tapar a porta.
+function turret(x, y, h0, h1, m) {
+  const w = 0.17;
   at(x, y, () => {
-    body(w, 0, H, 0.04, m, 5, { paint: (M, len) => { bands(5)(M, len); slits(M, len, H - 12, [0.5]); } });
-    cornice(-w + 0.04, w - 0.04, -w + 0.04, w - 0.04, H, m, { d: 6, o: 0.06, gold: true, ring: true, slim: true });
-    cap(w - 0.03, H + 6, 17);
+    body(w, h0, h1, 0.02, m, 5, { paint: (M, len) => { slits(M, len, h1 - 9, [0.5]); under(M, 0, len, h1, 4, 0.2); } });
+    cornice(-w + 0.02, w - 0.02, -w + 0.02, w - 0.02, h1, m, { d: 6, o: 0.05, gold: true, ring: true, slim: true });
+    cap(w - 0.03, h1 + 6, 17);
   });
 }
 // Palácio do governador (Era V): bloco com torrinhas nas quinas, pórtico de colunas na entrada,
 // segundo andar com galeria de janelas e a ponta dourada
 function palace(x, y, m, o) {
-  const w = 1.0, h = 62, c = 0.96, v = 0.56, H = h + 8, T = H + 34;
+  const w = 1.0, h = 62, c = 0.7, v = 0.5, H = h + 8, T = H + 34;
   at(x, y, () => {
     const F = body(w, 0, h, 0.09, m, 5, { paint: (M, len) => bands(5)(M, len) });
     for (const k of [0.34, 0.66]) win(F.L, F.len * k, h - 24, m, 5.4, 11);
@@ -119,6 +120,7 @@ function palace(x, y, m, o) {
     for (const k of [0.2, 0.8]) win(F.R, F.len * k, h - 14, m, 4.4, 7);
     cornice(-w + 0.09, w - 0.09, -w + 0.09, w - 0.09, h, m, { d: 7, o: 0.09, gold: true, ring: true, slim: true });
     parapet(w - 0.04, H, m.wall, { ph: 4, mh: 8, n: 5 }, () => {
+      turret(-c, c, H, H + 26, m); turret(c, -c, H, H + 26, m);   // as duas quinas dos lados, simétricas na tela
       const G = body(v, H, T, 0.04, m, 5, { paint: (M, len) => under(M, 0, len, T, 4, 0.2) });
       for (const M of [G.L, G.R]) for (const k of [0.25, 0.5, 0.75]) win(M, G.len * k, H + 13, m, 5.4, 12);
       cornice(-v + 0.04, v - 0.04, -v + 0.04, v - 0.04, T, m, { d: 6, o: 0.07, gold: true, ring: true, slim: true });
@@ -127,17 +129,18 @@ function palace(x, y, m, o) {
     });
     // entrada de lado (o portão do muro tapa a outra face): porta e pórtico de quatro colunas de papiro
     door(F.R, F.len / 2, 14, 22, m, { small: true });
-    for (const k of [-0.48, -0.19, 0.19, 0.48]) column(w + 0.24, k, 0, 32, m, 0.055);
-    roofSlab(w - 0.05, w + 0.34, -0.57, 0.57, 31, 36, m, [TEAL, GOLD, RED, GOLD], true);
+    // as colunas ficam dos lados da porta NA TELA (nunca na frente dela): o pórtico anda `d` para compensar a perspectiva
+    const d = 0.2;
+    for (const k of [-0.37, 0.37]) column(w + d, k + d, 0, 32, m, 0.06);
+    roofSlab(w - 0.05, w + d + 0.1, d - 0.47, d + 0.47, 31, 36, m, [TEAL, GOLD, RED, GOLD], true);
   });
-  turret(x + c, y - c, h + 22, m, o);
-  turret(x - c, y + c, h + 22, m, o);
   pennant(Q(x, y, T + 41), 18, 24, o.team.c, o.team.d, true, o.clock);
 }
 // Alojamento das elites, ao lado do palácio
 function quarters(x0, x1, y0, y1, m, o) {
   const h = 40, F = frustum(x0, x1, y0, y1, 0, h, 0.06, m.wall, { courses: true, paint: (M, len) => under(M, 0, len, h, 4, 0.2) });
-  for (const k of [0.3, 0.7]) { win(F.L, (x1 - x0) * EDGE_PX * k, h - 13, m, 4.6, 7); win(F.R, (y1 - y0) * EDGE_PX * k, h - 13, m, 4.6, 7); }
+  // só janelas que aparecem inteiras: a face da frente fica atrás do portão
+  for (const k of [0.3, 0.5]) win(F.R, (y1 - y0) * EDGE_PX * k, h - 13, m, 4.6, 7);
   cornice(x0 + 0.06, x1 - 0.06, y0 + 0.06, y1 - 0.06, h, m, { d: 6, o: 0.06, gold: true, ring: true, slim: true });
 }
 
@@ -177,7 +180,7 @@ function fortress5(o) {
   tower(-E, -E, w, H - 12, m, 5, { o, slit: false });   // baixa: o palácio a esconde inteira
   wall('x', -E, -a, a, H, m, 5, { s }); wall('y', -E, -a, a, H, m, 5, { s });
   quarters(-2.12, -1.42, -0.25, 1.25, m, o);
-  palace(-0.2, -0.45, m, o);   // tapa a torre baixa de trás; a entrada sai à direita da torre da frente
+  palace(-0.1, -0.55, m, o);   // tapa a torre baixa de trás; a entrada sai à direita da torre da frente
   tower(-E, E, w, TH, m, 5, { o, flag: true }); tower(E, -E, w, TH, m, 5, { o, flag: true });
   wall('y', E, -a, a, H, m, 5, { s, near: true, paint: (M, len) => { bands(5)(M, len); slits(M, len, 23, [0.1, 0.26, 0.42, 0.58, 0.74, 0.9], 4); } });
   frontWalls(E, a, H, 68, m, 5, o);
