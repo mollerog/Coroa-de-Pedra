@@ -50,6 +50,7 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 - Lista completa das civilizações possíveis: ver [Anexo](#anexo--civilizações-possíveis) no fim. Nenhuma além do Egito está escolhida.
 - Do Egito, ainda por fazer: vínculo chefe + subchefe, balanceamento, sistema de civilização, função das construções, kit de cores e luz egípcio, Nilômetro (só se entrar economia).
 - **Mapa de deserto egípcio com o Nilo (28/12):** mapa novo, voltado ao Egito, com um rio passando; nele entra o crocodilo, que o Egito poderia domar (ideia dele; só o Egito e na Casa das Feras são sugestão do Claude). Recomendação: fazer mapa e doma juntos, depois da leva atual de substitutos, junto ou logo após o Porto do Nilo.
+- **Mapa de savana e deserto, com zebra e hipopótamo (28/12):** mapa novo misturando deserto e savana. Zebra e hipopótamo entram primeiro só como animais da natureza, para render carne: a zebra é pacífica (só foge) e o hipopótamo é agressivo.
 - Civilização que muda a base de lugar (Mongóis). *(Age 4)*
 - **Monumentos do Egito (27/12):** no modo Histórico, 3 monumentos de bônus. No modo Fantasia, eles são substituídos por 5 monumentos dos deuses (Anúbis, Seth, Sekhmet, Sobek e Hórus), um por deus, cada um permitindo invocar o seu.
 
