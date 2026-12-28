@@ -171,7 +171,7 @@ function mastFootRich(x, y) {   // Era V: pé robusto, em dois degraus e com a f
   lathe(x, y, [[3, 0.082], [4.5, 0.09], [8, 0.055]], '#e6cd98', M => pen([-4, -2, 0, 2, 4].map(t => M(t, 4.6)), TEAL, 1.6), 1.3); lid(x, y, 0.055, 8, '#f4e6c2', 1);
 }
 // Mastro na frente do pilono, com a bandeira do time
-function mast(x, y, h, team, gold, clock) {
+export function mast(x, y, h, team, gold, clock) {
   (gold ? mastFootRich : mastFoot)(x, y);
   beam([Q(x, y, gold ? 8 : 4), Q(x, y, h)], 2.2, PALM);
   oval(...Q(x, y, h + 1), 2.2, 2.2, GOLD, 1);
