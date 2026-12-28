@@ -3,12 +3,12 @@
 // III bloco simples · IV portão do carro no meio · V em L. Ainda NÃO ligado: aguarda a aprovação do Gabriel.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, hang, enclosure, sunDisc } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, hang, sunDisc } from './egypt-homes.js';
 import { horse, wheel } from './egypt-troops-b.js';
 import { part, HORSE, HORSE_C, horseGait } from './units-art.js';
 import { line, at, dot } from './fauna-art.js';
 
-const { scene, P: Q, shape, pen, beam, oval, tone, trace, soil, pad, standard, pennant, under, lit, EDGE_PX } = K;
+const { OUT, stones, scene, P: Q, shape, pen, beam, oval, tone, trace, soil, pad, standard, pennant, under, lit, EDGE_PX } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', WOOD = '#9a6a3a', BRONZE = '#c8862f', DARK = '#2a1a10';
 const front = (b, x0, y0, x1, y1, h) => { if (dr.track.boxes) dr.track.boxes.push([b.x + 1.5 + x0, b.y + 1.5 + y0, x1 - x0, y1 - y0, h, 0]); };
 
@@ -26,9 +26,9 @@ function ground(era, m) {
 }
 const bands = era => (M, len) => { if (era >= 4) for (const [h0, c] of [[2.4, RED], [5.4, TEAL], ...(era === 5 ? [[8.4, GOLD]] : [])]) shape([M(0, h0), M(len, h0), M(len, h0 + 2.4), M(0, h0 + 2.4)], c, null, 0.8); };
 // Bloco de telhado plano com paredes inclinadas e a moldura em volta
-function block(x0, x1, y0, y1, h, m, era) {
-  const F = frustum(x0, x1, y0, y1, 0, h, 0.03, m.wall, { courses: true, paint: (M, len) => { bands(era)(M, len); under(M, 0, len, h, 4, 0.18); } });
-  cornice(x0 + 0.03, x1 - 0.03, y0 + 0.03, y1 - 0.03, h, m, { d: 6, o: 0.05, gold: era === 5, ring: true, slim: true });
+function block(x0, x1, y0, y1, h, m, era, b = 0.03) {
+  const F = frustum(x0, x1, y0, y1, 0, h, b, m.wall, { courses: true, paint: (M, len) => { bands(era)(M, len); under(M, 0, len, h, 4, 0.18); } });
+  cornice(x0 + b, x1 - b, y0 + b, y1 - b, h, m, { d: 6, o: 0.05, gold: era === 5, ring: true, slim: true });
   return { ...F, top: h + 6, len: (x1 - x0) * EDGE_PX, deep: (y1 - y0) * EDGE_PX };
 }
 
@@ -90,20 +90,28 @@ function trough(x, y, m) {
   frustum(x - 0.3, x + 0.3, y - 0.12, y + 0.12, 0, 6, 0.008, m.trim, { w: 1.4 });
   shape([Q(x - 0.24, y + 0.07, 6), Q(x + 0.24, y + 0.07, 6), Q(x + 0.24, y - 0.07, 6), Q(x - 0.24, y - 0.07, 6)], '#3f93ad', () => pen([Q(x - 0.18, y - 0.02, 6), Q(x + 0.08, y - 0.02, 6)], 'rgba(220,245,250,.75)', 1.2), 1);
 }
-const stand = (x, y, team, era) => {
-  if (era >= 4) frustum(x - 0.1, x + 0.1, y - 0.1, y + 0.1, 0, 5, 0.01, '#e6cd98', { w: 1.3 });
-  if (era === 5) frustum(x - 0.07, x + 0.07, y - 0.07, y + 0.07, 5, 9, 0.008, '#f4e6c2', { w: 1.2, paint: M => pen([M(0, 7), M(6, 7)], RED, 1.6) });
-  standard(x, y, era === 5 ? 46 : 40, { team: team.c, dark: team.d }, era === 5, 9, 17);
-};
 const flag = (b, x, y, h, team) => pennant(Q(x, y, h), 15, 15, team.c, team.d, false, (b.id || 0) * 1.7);
 
-// Curral murado na frente do prédio: fundo, o que há dentro e a frente
-function yard(m, x0, x1, y0, y1, h, gap, inside, building) {
-  const W = enclosure(x0, x1, y0, y1, h, m, { closed: true, gap });
-  W.back();
-  building();
+// Curral murado: cada lado nasce rente ao canto do prédio (nada passa por trás dele) e a ponta do vão é fechada.
+// `yl` e `yr` = onde o muro esquerdo e o direito encostam no prédio; g0..g1 = vão do portão.
+function yard(m, { x0, x1, yl, yr, y1, g0, g1, h }, inside) {
+  const t = 0.16, cap = tone(m.trim, 1.06), T = (x, y) => Q(x, y, h);
+  const faceX = (x, a0, a1) => wallFace([Q(x, a1, 0), Q(x, a0, 0), T(x, a0), T(x, a1)], (s, z) => Q(x, a1 - s / EDGE_PX, z), (a1 - a0) * EDGE_PX, 'R');
+  const faceY = (y, a0, a1) => wallFace([Q(a0, y, 0), Q(a1, y, 0), T(a1, y), T(a0, y)], (s, z) => Q(a0 + s / EDGE_PX, y, z), (a1 - a0) * EDGE_PX, 'L');
+  const wallFace = (pts, M, len, side) => shape(pts, tone(m.low, lit(side)), () => stones(M, 0, len, 0, h, { row: 3.6, block: 8, ink: 0.24, all: 0.7 }), 1.6);
+  const fill = pts => { trace(pts); dr.ctx.fillStyle = cap; dr.ctx.fill(); };
+  // muro esquerdo (antes do que há no pátio)
+  faceX(x0 + t, yl, y1 - t);
+  fill([T(x0, yl), T(x0 + t, yl), T(x0 + t, y1 - t), T(x0, y1)]);
+  pen([T(x0, yl), T(x0, y1)], OUT, 1.6); pen([T(x0 + t, yl), T(x0 + t, y1 - t)], OUT, 1.6); pen([T(x0, yl), T(x0 + t, yl)], OUT, 1.6);
   inside();
-  W.front();
+  // frente, do lado esquerdo, com a ponta do vão fechada
+  faceY(y1, x0, g0); faceX(g0, y1 - t, y1);
+  fill([T(x0, y1), T(x0 + t, y1 - t), T(g0, y1 - t), T(g0, y1)]);
+  pen([T(x0, y1), T(g0, y1), T(g0, y1 - t), T(x0 + t, y1 - t)], OUT, 1.6);
+  // frente e lado direito, numa peça só
+  faceY(y1, g1, x1); faceX(x1, yr, y1);
+  shape([T(g1, y1), T(x1, y1), T(x1, yr), T(x1 - t, yr), T(x1 - t, y1 - t), T(g1, y1 - t)], cap, null, 1.6);
 }
 
 function stable(b, m, era, team) {
@@ -112,50 +120,44 @@ function stable(b, m, era, team) {
   const C = HORSE_C;
   if (era === 3) {   // um bloco só: porta dos tratadores e três baias
     front(b, -1.28, -1.28, 1.28, -0.45, 46);
-    yard(m, -1.32, 1.32, -0.6, 1.3, 9, [-0.3, 0.45], () => {
-      trough(0.95, -0.12, m); parked(0.72, 0.55, team); yardHorse(-0.45, 0.82, C.cavalry, team, 1);
-      stand(-1.45, 1.42, team, era);
-    }, () => {
-      const F = block(-1.28, 1.28, -1.28, -0.45, 42, m, era);
-      door(F.L, 13, 11, 20, m, { small: true });
-      bay(F.L, 35.5, 15, C.cavalry, team, era); bay(F.L, 57, 15, C.horsearcher, team, era); bay(F.L, 78.5, 15, C.lancer, team, era);
-      win(F.R, F.deep * 0.3, 20, m, 5, 7); win(F.R, F.deep * 0.7, 20, m, 5, 7);
-      flag(b, 0, -0.86, F.top, team);
+    const F = block(-1.28, 1.28, -1.28, -0.45, 42, m, era);
+    door(F.L, 17, 11, 20, m, { small: true });
+    bay(F.L, 37, 13, C.cavalry, team, era); bay(F.L, 52.5, 13, C.horsearcher, team, era); bay(F.L, 68, 13, C.lancer, team, era);
+    win(F.R, F.deep * 0.3, 20, m, 5, 7); win(F.R, F.deep * 0.7, 20, m, 5, 7);
+    flag(b, 0, -0.86, F.top, team);
+    yard(m, { x0: -1.28, x1: 1.28, yl: -0.45, yr: -0.45, y1: 1.3, g0: -0.4, g1: 0.4, h: 7 }, () => {
+      trough(0.56, -0.06, m); parked(0.4, 0.66, team); standard(-1.02, 0.02, 38, { team: team.c, dark: team.d }, false, 9, 17); yardHorse(-0.45, 0.74, C.cavalry, team, 1);
     });
     return;
   }
   if (era === 4) {   // portão do carro no meio, mais alto, e duas baias de cada lado
-    front(b, -1.28, -1.28, 1.28, -0.45, 60);
-    yard(m, -1.32, 1.32, -0.6, 1.3, 10, [-0.36, 0.36], () => {
-      trough(0.95, -0.12, m); parked(0.74, 0.56, team); yardHorse(-0.45, 0.84, C.lancer, team, 1);
-      stand(-1.45, 1.42, team, era);
-    }, () => {
-      const L = block(-1.28, -0.34, -1.28, -0.45, 44, m, era);
-      const G = block(-0.34, 0.34, -1.28, -0.45, 60, m, era);
-      const R = block(0.34, 1.28, -1.28, -0.45, 44, m, era);
-      gate(G.L, G.len / 2 - 0.6, 14, 30, m, era); sunDisc(G.L, G.len / 2, 49, 0.55);
-      bay(L.L, 8.8, 11.5, C.cavalry, team, era); bay(L.L, 25, 11.5, C.scout, team, era);
-      bay(R.L, 8.8, 11.5, C.horsearcher, team, era); bay(R.L, 25, 11.5, C.lancer, team, era);
-      win(R.R, R.deep * 0.3, 22, m, 5, 7); win(R.R, R.deep * 0.7, 22, m, 5, 7);
-      flag(b, 0, -0.86, G.top, team);
+    front(b, -1.36, -1.28, 1.36, -0.45, 60);
+    const L = block(-1.36, -0.36, -1.28, -0.45, 44, m, era, 0);
+    const G = block(-0.36, 0.36, -1.28, -0.37, 60, m, era, 0);
+    const R = block(0.36, 1.36, -1.28, -0.45, 44, m, era, 0);
+    gate(G.L, G.len / 2 - 0.6, 14, 30, m, era); sunDisc(G.L, G.len / 2, 49, 0.55);
+    bay(L.L, 12, 10.5, C.cavalry, team, era); bay(L.L, 26.5, 10.5, C.scout, team, era);
+    bay(R.L, 8.5, 10.5, C.horsearcher, team, era); bay(R.L, 23, 10.5, C.lancer, team, era);
+    hang(R.R, R.deep * 0.5, 37, 11, 19, team, false);
+    flag(b, 0, -0.86, G.top, team);
+    yard(m, { x0: -1.36, x1: 1.36, yl: -0.45, yr: -0.45, y1: 1.3, g0: -0.4, g1: 0.4, h: 7 }, () => {
+      trough(0.6, -0.06, m); parked(0.42, 0.66, team); yardHorse(-0.34, 0.64, C.lancer, team, 1);
     });
     return;
   }
   // V: estábulo real em L, com o pavilhão na quina e baias nos dois lados do curral
-  front(b, -1.3, -1.3, 1.3, -0.45, 84);
-  yard(m, -1.32, 1.32, -0.6, 1.3, 10, [-0.1, 0.62], () => {
-    trough(0.95, -0.12, m); parked(0.82, 0.5, team, true); yardHorse(0.05, 0.9, C.royalknight, team, 1);
-    stand(-1.45, 1.42, team, era);
-  }, () => {
-    const P = block(-1.3, -0.42, -1.3, -0.42, 78, m, era);
-    const F = block(-0.42, 1.3, -1.3, -0.45, 46, m, era);
-    bay(F.L, 12, 14, C.cavalry, team, era); bay(F.L, 31, 14, C.lancer, team, era); bay(F.L, 50, 14, C.horsearcher, team, era);
-    win(F.R, F.deep * 0.3, 24, m, 5, 7); win(F.R, F.deep * 0.7, 24, m, 5, 7);
-    const W = block(-1.3, -0.48, -0.42, 0.72, 44, m, era);
-    bay(W.R, W.deep * 0.27, 14, C.scout, team, era); bay(W.R, W.deep * 0.73, 14, C.cavalry, team, era);
-    door(W.L, W.len / 2 - 0.8, 10, 20, m, { small: true });
-    hang(P.R, P.deep * 0.5, 75, 11, 16, team, true);
-    flag(b, -0.86, -0.86, P.top, team);
+  front(b, -1.34, -1.3, 1.34, -0.45, 84);
+  const P = block(-1.34, -0.46, -1.3, -0.45, 78, m, era);
+  const F = block(-0.46, 1.34, -1.3, -0.45, 48, m, era, 0);
+  bay(F.L, 12, 12, C.cavalry, team, era); bay(F.L, 29, 12, C.lancer, team, era); bay(F.L, 46, 12, C.horsearcher, team, era);
+  hang(F.R, F.deep * 0.5, 39, 11, 19, team, true);
+  const W = block(-1.34, -0.46, -0.45, 0.72, 38, m, era, 0);
+  bay(W.R, W.deep * 0.27, 13, C.scout, team, era); bay(W.R, W.deep * 0.73, 13, C.cavalry, team, era);
+  door(W.L, W.len / 2 - 0.8, 10, 20, m, { small: true });
+  hang(P.R, P.deep * 0.5, 75, 11, 16, team, true);
+  flag(b, -0.9, -0.86, P.top, team);
+  yard(m, { x0: -1.34, x1: 1.34, yl: 0.72, yr: -0.45, y1: 1.3, g0: -0.2, g1: 0.56, h: 7 }, () => {
+    trough(0.66, -0.06, m); parked(0.48, 0.56, team, true); yardHorse(-0.02, 0.92, C.royalknight, team, 1);
   });
 }
 
