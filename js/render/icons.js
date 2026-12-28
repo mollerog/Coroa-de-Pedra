@@ -13,7 +13,7 @@ import { ctx, setContext } from './draw.js';
 import { drawUnit, drawResource } from './sprites.js';
 import { drawBuilding } from './buildings.js';
 import { egyptStill } from './egypt-art.js';
-import { civIcon } from '../civ.js';
+import { civIcon, civArtIcon } from '../civ.js';
 import { BASE_ICONS } from './icons-base.js';
 import { ART_ICONS } from './icons-art.js';
 
@@ -27,6 +27,13 @@ const READ = { willReadFrequently: true };   // são lidos de volta (caixa, cont
 export const icon = (name, cls = 'ic') => {
   const eg = civIcon(name);   // seu lado é Egito e a tropa egípcia deste papel já tem arte
   if (eg) { name = 'civ_' + eg; if (!ICONS[name]) ICONS[name] = egyptTile(eg); }
+  // construção egípcia: ícone feito na hora, com a mesma era dos medievais (a Base segue a sua era)
+  const type = /^keep[1-5]$/.test(name) ? 'keep' : name;
+  if (!eg && !oldLook && civArtIcon(type)) {
+    const era = type !== 'keep' ? ICON_ERA[type] || 2 : +name[4] || G.age?.[0] || 1;
+    name = 'egb_' + type + era;
+    if (!ICONS[name]) ICONS[name] = buildingIcon(type === 'camp' ? 'keep' : type, era, true);
+  }
   if (name === 'keep' && G && G.age) name = 'keep' + G.age[0];
   if (name === 'galley' && G) name = ['galley', 'wargalley', 'galleass'][shipTier(0)];   // o nível atual da sua Galé
   if (TROOPS[name] && G && troopTier(0, name)) name += '_' + troopTier(0, name);   // tropa que evoluiu: o desenho do nível atual
@@ -96,17 +103,19 @@ const unitIcon = (type, tier, fem) => fromSprite(() => drawUnit({
   id: 1, type, tier, fem, era: 3, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
   walking: false, working: false, hitFlash: 0, attackAnim: 0, carry: 0,
 }), 4, !oldLook && ON_FOOT.has(type) ? 0.7 : 0, !oldLook && SKIP_TOP[type] || 0);
-const buildingIcon = (type, era) => {
+const buildingIcon = (type, era, egypt = false) => {
   const d = DEF[type];
   // Muralha/portão: o ícone mostra um trecho ligado dos dois lados
   const links = d.wall || d.gate ? [true, true, false, false] : undefined;
   return fromSprite(() => drawBuilding({
-    id: 1, icon: true, type, team: 0, era, links, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
+    id: 1, icon: true, type, team: 0, era, links, egypt, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
     walkable: !!d.walkable, amount: d.food || 0, hp: 1, maxHp: 1, queue: [], pen: d.pen && [d.pen.takes[0], d.pen.takes[0]],
   }), 1.6);
 };
 // tropa egípcia no botão: recortada e enquadrada como as medievais (a Arena usa a figura inteira)
 const egyptTile = type => fromSprite(() => ctx.drawImage(egyptStill(type, 4), 0, 0), 1, type === 'eg_chariot' ? 0 : 0.7, type === 'eg_lancer' ? 0.17 : 0);
+// Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
+const ICON_ERA = { tavern: 3, corral: 3, beasthouse: 4, fold: 2, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
 const resourceIcon = (type, id = 1) => fromSprite(() => drawResource({ id, type, x: 0, y: 0, size: 1, amount: RESOURCES[type].amount, species: 'oak' }), 4);
 
 // ---------- ícones de ação (desenhados à mão, em 128×128) ----------
@@ -155,8 +164,6 @@ export function buildIcons(old = false) {
   ['transport', 'transport2', 'transport3'].forEach((k, tier) => { put(k, () => unitIcon('transport', tier)); });
   ['fireship', 'heavyfire'].forEach((k, tier) => { put(k, () => unitIcon('fireship', tier)); });
   ['siegeship', 'cannonship'].forEach((k, tier) => { put(k, () => unitIcon('siegeship', tier)); });   // também são os ícones das pesquisas da Doca
-  // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
-  const ICON_ERA = { tavern: 3, corral: 3, beasthouse: 4, fold: 2, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
   for (let era = 1; era <= 5; era++) put('keep' + era, () => buildingIcon('keep', era));
   for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'watch', 'outpost', 'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'fold', 'blacksmith', 'tavern', 'masonry', 'library', 'mon_abund', 'mon_guerra', 'mon_saber', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'temple', 'stonetower', 'siege', 'mine', 'market', 'mill', 'sawmill', 'dock', 'deepmine', 'deepquarry', 'citadel', 'widegate', 'widestonegate']) put(t, () => buildingIcon(t, ICON_ERA[t]));
   put('wood', () => resourceIcon('tree', 1));     // árvore redonda

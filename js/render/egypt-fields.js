@@ -11,7 +11,7 @@ const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', LINEN = '#efe6cc', RE
 const WATER = '#3f93ad', GRAIN = '#e3b54a';
 
 // Time: I e II bandeirinha · III estandarte sem pé · IV mastro de pé simples · V de pé robusto
-function mark(b, x, y, era, team, h = 24) {
+export function mark(b, x, y, era, team, h = 24) {
   if (era <= 2) return pennant(Q(x, y, 0), h - 8, 12, team.c, team.d, false, (b.id || 0) * 1.7);
   if (era === 3) return standard(x, y, h + 4, { team: team.c, dark: team.d }, false, 8, 14);
   if (era === 5) { lathe(x, y, [[0, 0.11], [3, 0.105]], '#d9bd87', null, 1.4); lid(x, y, 0.105, 3, '#eed9a8', 1.1); lathe(x, y, [[3, 0.07], [7, 0.045]], '#e6cd98', M => pen([-4, -2, 0, 2, 4].map(t => M(t, 4.4)), TEAL, 1.6), 1.2); }
