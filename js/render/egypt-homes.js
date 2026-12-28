@@ -37,7 +37,7 @@ export function frustum(x0, x1, y0, y1, h0, h1, b, c, { courses, brick, paint, t
   return { L, R };
 }
 // Coroamento egípcio: toro (moldura roliça) e a gola que abre para fora, com riscos pintados
-export function cornice(x0, x1, y0, y1, h, m, { d = 6, o = 0.07, paint = true, gold, ring, slim } = {}) {   // slim: sem o toro roliço, friso pintado inteiro à vista
+export function cornice(x0, x1, y0, y1, h, m, { d = 6, o = 0.07, paint = true, gold, ring, slim = true } = {}) {   // slim: sem o toro roliço, friso pintado inteiro à vista
   const top = h + d;
   const faces = [
     [[Q(x0, y1, h), Q(x1, y1, h), Q(x1 + o, y1 + o, top), Q(x0 - o, y1 + o, top)], 'L', u => [Q(lerp(x0, x1, u), y1, h + 1), Q(lerp(x0 - o, x1 + o, u), y1 + o, top - 1)], (x1 - x0)],
@@ -294,7 +294,8 @@ function era2(b, m, team) {
   cornice(-0.66, 0.66, 1.65, 1.92, 27, m, { d: 4, o: 0.05, paint: false });
 }
 // Disco solar com asas, pintado NO plano da parede (segue a inclinação dela)
-export function sunDisc(M, s, h) {
+export function sunDisc(M0, s, h, k = 0.8) {   // k encolhe o disco para não entrar na cornija
+  const M = (a, z) => M0(s + (a - s) * k, h + (z - h) * k);
   for (const g of [-1, 1]) {
     shape([M(s, h + 1.5), M(s + g * 6, h + 4), M(s + g * 14, h + 4.5), M(s + g * 11.5, h + 1), M(s + g * 8, h - 1.5), M(s + g * 3, h - 2)], TEAL, null, 1.1);
     pen([M(s + g * 3, h + 0.6), M(s + g * 12, h + 2.8)], GOLD, 0.9); pen([M(s + g * 3, h - 0.8), M(s + g * 8.5, h + 0.2)], '#cfe8ee', 0.8);
@@ -321,7 +322,7 @@ function pylon(m, y0, y1, outer, inner, h, gate, { paint, gold, slits, team, ban
   shape([Q(-inner, yf, 0), Q(inner, yf, 0), Q(inner + k + 0.03, yf, gate), Q(-inner - k, yf, gate)], tone(m.low, 1.03), () => stones((s, hh) => Q(-inner - k + s / EDGE_PX, yf, hh), 0, len + 2 * k * EDGE_PX, 0, gate, { row: 7.4, block: 14, ink: 0.16, all: 0.4 }), 1.6);
   door(M, len / 2, Math.min(16, len - 6), gate - 11, m);
   cornice(-inner - k + 0.03, inner + k, y0 + 0.14, yf, gate, m, { d: 4, o: 0.04, gold });
-  if (paint) sunDisc(M, len / 2, gate - 3.5);
+  if (paint) sunDisc(M, len / 2, gate - 5.8, 0.68);
   tower(inner, outer);
 }
 // Era III: residência de arenito com pilono baixo, pátio, pórtico de colunas e o salão atrás
@@ -343,7 +344,7 @@ function era3(b, m, team, slits) {
   door(hall.L, 1.15 * EDGE_PX, 13, 20, m);
   portico(-0.95, 1.15, -0.45, -0.08, 0.08, 29, 4, m);
   roofSlab(-0.95, 1.15, -0.45, 0.08, 29, 34, m, [TEAL, RED]);
-  sunDisc(hall.L, 1.15 * EDGE_PX, 37);
+  sunDisc(hall.L, 1.15 * EDGE_PX, 35.5, 0.72);
   jar(1.48, -0.1); jar(1.52, 0.2, 0.75, '#8f5433');
   pond(-1.45, -0.55, 0.35, 1.0, m);
   yard.front();
