@@ -1,6 +1,6 @@
-// CANDIDATO (parte 8 do docs/jogo/16): Casa do governador egípcia, uma versão por era, no lote 4x4 da Base.
+// Parte 8 do docs/jogo/16): Casa do governador egípcia, uma versão por era, no lote 4x4 da Base.
 // Perfil: docs/arte/civ/egito.md (paredes inclinadas, telhado plano, cornija em gola, altura atrás).
-// Ainda NÃO ligado ao jogo: só entra depois de o Gabriel aprovar as imagens.
+// Aprovado pelo Gabriel (27/12/2026); no jogo desde a v0.184.0.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { cam, G } from '../state.js';
@@ -412,13 +412,16 @@ const ERAS = [era1, era2, era3, era4, era5];
 // b como no jogo (x, y, size 4, type 'keep' ou 'camp', team, flip); team = { c, d } cores do time
 export function drawGovernorArt(b, era, team, slits) {
   const enemy = b.type === 'camp', m = mats(era, enemy);
+  // parede da frente para as rachaduras do dano (casas do mapa); o fundo "falso" de 0,9 casa mantém a face da frente
+  const w = GOVERNOR_WALL[era - 1];
+  if (w && dr.track.boxes) dr.track.boxes.push([b.x + w[0], b.y + w[1] + w[3] - 0.9, w[2], 0.9, w[4], 0]);
   scene(b, () => {
     if (era === 1) era1(b, m, team, enemy);
     else if (era === 2) era2(b, m, team);
     else ERAS[era - 1](b, m, team, slits && era >= 3);
   });
 }
-// Altura de cada era (barra de vida e sombra, quando ligar no jogo)
+// Altura de cada era (fogo do dano)
 export const GOVERNOR_TOP = [44, 68, 80, 96, 122];
 // Parede da frente para o dano: [recuo x, y, largura, fundo, altura] em casas do lote (a torre direita do pilono)
 export const GOVERNOR_WALL = [null, [1.05, 0.5, 2.1, 1.55, 28], [2.5, 3.2, 1.2, 0.46, 34], [2.55, 3.15, 1.3, 0.5, 46], [2.57, 3.12, 1.3, 0.55, 56]];

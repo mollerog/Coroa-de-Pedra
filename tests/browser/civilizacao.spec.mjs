@@ -143,3 +143,30 @@ test('camponês e batedor do Egito têm desenho próprio em todas as poses, sem 
   expect(r).toEqual([0, 'eg_villager', 'eg_scout', null, true, true]);
   await avancar(jogo, 30);
 });
+
+test('Casa do governador, Casa e Armazém do Egito: pronto, obra, dano e ruína com desenho próprio, sem mudar o outro lado', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  const r = await jogo.evaluate(async () => {
+    const B = await import('/js/render/buildings.js'), art = await import('/js/render/site-art.js'), dr = await import('/js/render/draw.js'), { cam, view } = await import('/js/state.js');
+    const main = dr.ctx, cv = document.createElement('canvas'); cv.width = cv.height = 500;
+    const falhas = [], antes = { ...cam };
+    const foto = (b, ruina) => {   // sem await: o laço do jogo não desenha no meio
+      const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 500, 500); dr.setContext(c);
+      cam.zoom = 1; cam.x = view.w / 2 - 250; cam.y = view.h / 2 - 300;
+      if (ruina) art.drawRuinArt({ ...b, egypt: b.team === 0 }, b.era); else B.drawBuilding(b);
+      dr.setContext(main); return cv.toDataURL();
+    };
+    for (const [type, models, size] of [['keep', 1, 4], ['house', 3, 2], ['store', 2, 2]]) for (let era = 1; era <= 5; era++) for (let model = 0; model < models; model++) {
+      for (const [nome, o] of [['pronto', {}], ['obra', { progress: 0.5 }], ['telhado', { progress: 0.9 }], ['dano', { hp: 30 }], ['ruina', {}]]) {
+        const b = { x: 0, y: 0, size, type, model, era, id: 3, kind: 'b', progress: 1, hp: 100, maxHp: 100, ...o }, ruina = nome === 'ruina';
+        if (foto({ ...b, team: 0 }, ruina) === foto({ ...b, team: 0, egypt: false }, ruina) && !ruina) falhas.push([type, era, model, nome].join(' '));
+      }
+    }
+    Object.assign(cam, antes);
+    const k = window.game.G.buildings.find(b => b.team === 0 && b.type === 'keep'), v = window.game.G.buildings.find(b => b.team === 1);
+    return [falhas, B.buildingSig(k).includes('|eg'), B.buildingSig(v).includes('|eg')];
+  });
+  expect(r).toEqual([[], true, false]);
+  await avancar(jogo, 30);
+});

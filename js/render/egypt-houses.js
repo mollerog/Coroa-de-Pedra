@@ -1,6 +1,6 @@
-// CANDIDATO (parte 9 do docs/jogo/16): Casa (3 modelos) e Depósito (2 modelos) egípcios, uma versão por era, lote 2x2.
+// Parte 9 do docs/jogo/16): Casa (3 modelos) e Depósito (2 modelos) egípcios, uma versão por era, lote 2x2.
 // Perfil: docs/arte/civ/egito.md (paredes inclinadas, telhado plano, cornija em gola).
-// Ainda NÃO ligado ao jogo: só entra depois de o Gabriel aprovar as imagens.
+// Aprovado pelo Gabriel (27/12/2026); no jogo desde a v0.184.0.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, cornice, door, win, jar, hang, palm, enclosure } from './egypt-homes.js';
