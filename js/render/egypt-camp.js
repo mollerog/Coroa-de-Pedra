@@ -3,7 +3,7 @@
 // acampamento de Ramsés II em Kadesh. Desenho ainda NÃO ligado ao jogo: aguarda aprovação do Gabriel.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, jar, hang, portico, roofSlab, sunDisc, royalTiles, enclosure } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, jar, hang, column, sunDisc, royalTiles, enclosure } from './egypt-homes.js';
 
 const { OUT, EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, lathe, lid, lerp, soil, pad, pennant, standard, under, campfire, lit } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', LINEN = '#efe6cc', WOOD = '#9a6a3a', HIDE = '#d9b98a', HIDE_D = '#8f6234', BRONZE = '#c8862f', DARK = '#2b1a10';
@@ -193,18 +193,31 @@ function era4(b, m, team) {
   });
   cornerFlags(b, H, 24, 16, team, false);
 }
+// Salão da Era V: um volume só. O térreo recua e forma o pórtico, com um pilar em cada canto; a verga tem
+// a mesma largura da construção e fica no plano da parede de cima (nada sai para fora).
+function hall5(m, team) {
+  const x0 = -1.2, x1 = 0.36, y0 = -1.22, yf = -0.52, yr = -0.78, H = 62, b = 0.05, at = h => b * h / H, lo = 31, hi = 36;
+  const bands = (M, len) => { for (const [z, c] of [[2.4, RED], [5.4, TEAL], [8.4, GOLD]]) shape([M(0, z), M(len, z), M(len, z + 2.4), M(0, z + 2.4)], c, null, 0.8); };
+  // térreo recuado, na sombra
+  const G = frustum(x0, x1, y0, yr, 0, lo, at(lo), m.wall, { courses: true, paint: (M, len) => { bands(M, len); under(M, 0, len, lo, 12, 0.34); } });
+  const px = [x0 + 0.13, x1 - 0.27], py = yf - 0.09, mid = (px[0] + px[1]) / 2;   // simétricos NA TELA, um em cada canto
+  door(G.L, (mid + yr - py - (x0 + at(lo))) * EDGE_PX, 12, 20, m, { small: true });   // no meio dos pilares, na tela
+  for (const x of px) column(x, py, 0, lo + 4, m, 0.085, undefined, 6);
+  // verga pintada, da largura da construção
+  frustum(x0 + at(lo), x1 - at(lo), y0 + at(lo), yf - at(lo), lo, hi, 0, m.trim, { paint: (M, len, side) => { if (side === 'L') for (let q = 4, i = 0; q < len; q += 6, i++) pen([M(q, lo + 1), M(q, hi - 1)], i % 2 ? RED : TEAL, 2.2); pen([M(0, hi), M(len, hi)], GOLD, 1.8); } });
+  // andar de cima
+  const a = at(hi), U = frustum(x0 + a, x1 - a, y0 + a, yf - a, hi, H, b - a, m.wall, { courses: true, paint: (M, len) => under(M, 0, len, H, 4, 0.18) });
+  cornice(x0 + b, x1 - b, y0 + b, yf - b, H, m, { d: 6, o: 0.055, gold: true, ring: true, slim: true });
+  const cm = (x1 - x0 - 2 * a) * EDGE_PX / 2;
+  sunDisc(U.L, cm, 52, 0.5);
+  for (const d of [-18, 18]) hang(U.L, cm + d, 57, 9, 16, team, true);
+}
 // V: aquartelamento real — salão com pórtico e portão entre dois pilonos ligados ao muro
 function era5(b, m, team) {
-  front(b, -1.3, -1.3, 0.55, -0.55, 62);
+  front(b, -1.2, -1.22, 0.36, -0.52, 62);
   const H = 12, w = 0.28, gl = -0.44, gr = 0.54, E = wall(m, H, [gl + 0.03, gr]);
   E.back();
-  const x0 = -1.2, x1 = 0.36, y0 = -1.22, y1 = -0.72, F = captains(x0, x1, y0, y1, 62, m, 5, team), cm = F.len / 2 - 1.2;
-  door(F.L, cm, 12, 20, m, { small: true }); sunDisc(F.L, cm, 51, 0.5);
-  for (const d of [-19, 19]) hang(F.L, cm + d, 57, 9, 15, team, true);
-  // pórtico recuado: a laje fica toda dentro da silhueta da parede (na tela) e centrada na porta;
-  // portico() recorta os capitéis na borda dela
-  portico(-0.78, 0.3, y1 - 0.02, -0.57, -0.5, 30, 2, m, 0.075, 0.14);
-  roofSlab(-0.78, 0.3, y1 - 0.02, -0.5, 30, 35, m, [TEAL, RED], true);
+  hall5(m, team);
   nubianHut(0.84, -0.62, 0.4, 36, team, true);
   canaanTent(-0.68, 0.22, 0.44, 0.32, 33, team, true);
   weapons(0.9, 0.12);
