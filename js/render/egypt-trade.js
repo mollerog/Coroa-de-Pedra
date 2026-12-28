@@ -2,7 +2,7 @@
 // Candidatos aguardando aprovação do Gabriel: ainda NÃO ligados ao jogo (falta também obra, dano e ruína).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, door, win, jar, palm, hang, column, portico, roofSlab, sunDisc } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, jar, hang, column, portico, roofSlab, sunDisc } from './egypt-homes.js';
 import { mark } from './egypt-fields.js';
 import { mass, ore } from './works-art.js';
 
@@ -163,19 +163,11 @@ function hall(b, era, m, team) {
   win(R.L, (1.1 - z) * EDGE_PX / 2, wing - 15, m, 6, 8);
   side(R, wing);
 }
-// Canteiro redondo de grama no piso, para a palmeira não nascer da pedra
-function grass(x, y, r) {
-  const ring = k => Array.from({ length: 16 }, (_, i) => Q(x + Math.cos(i / 16 * Math.PI * 2) * r * k, y + Math.sin(i / 16 * Math.PI * 2) * r * k, 0.4));
-  shape(ring(1.18), '#b98a5a', null, 1.4); shape(ring(1), '#77933f', null, 1.2);
-  for (const [dx, dy] of [[-0.11, 0.02], [0.03, 0.12], [0.12, -0.03], [-0.04, -0.11], [0.09, 0.08]]) { const [a, c] = Q(x + dx, y + dy, 0.5); for (const d of [-2, 0, 2]) pen([[a, c], [a + d, c - 3.6 + Math.abs(d) * 0.6]], '#4f6b2a', 1); }
-}
 function market(b, era, team) {
   const m = mats(era);
   soil(1.5, { c: '#9c7747', k: 0.66 });
   if (era >= 3) pad(1.4, m.floor, 0.12, 1.4); else pad(1.34, '#b58c58', 0.45);
   if (era >= 4) for (let i = -4; i <= 4; i++) { pen([Q(i * 0.3, -0.4, 0.3), Q(i * 0.3, 1.36, 0.3)], 'rgba(110,80,40,.18)', 0.9); pen([Q(-1.36, 0.45 + i * 0.22, 0.3), Q(1.36, 0.45 + i * 0.22, 0.3)], 'rgba(110,80,40,.18)', 0.9); }
-  grass(1.26, -1.26, 0.2);
-  palm(1.26, -1.26, era === 2 ? 46 : 56, 5);
   hall(b, era, m, team);
   const h = era === 2 ? 20 : 22;
   awning(-1.18, -0.46, 0.08, 0.6, h, era === 2 ? REED : LINEN, era === 2 ? REED : team.c, era, () => table(-1.1, -0.54, 0.2, 0.48, m, ['#c8402f', '#e8b02c', '#6d9a3a']));
