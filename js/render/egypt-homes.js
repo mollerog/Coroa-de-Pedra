@@ -164,10 +164,14 @@ function mastFlag([x, y], w, color, dark, gold, clock) {
 }
 // Pé do mastro: um disco baixo de pedra, sem enfeite
 function mastFoot(x, y) { lathe(x, y, [[0, 0.095], [4, 0.085]], '#e6cd98', null, 1.4); lid(x, y, 0.085, 4, '#f4e6c2', 1.1); }
+function mastFootRich(x, y) {   // Era V: pé robusto, em dois degraus e com a faixa pintada
+  lathe(x, y, [[0, 0.125], [3, 0.12]], '#d9bd87', null, 1.4); lid(x, y, 0.12, 3, '#eed9a8', 1.1);
+  lathe(x, y, [[3, 0.082], [4.5, 0.09], [8, 0.055]], '#e6cd98', M => pen([-4, -2, 0, 2, 4].map(t => M(t, 4.6)), TEAL, 1.6), 1.3); lid(x, y, 0.055, 8, '#f4e6c2', 1);
+}
 // Mastro na frente do pilono, com a bandeira do time
 function mast(x, y, h, team, gold, clock) {
-  mastFoot(x, y);
-  beam([Q(x, y, 4), Q(x, y, h)], 2.2, PALM);
+  (gold ? mastFootRich : mastFoot)(x, y);
+  beam([Q(x, y, gold ? 8 : 4), Q(x, y, h)], 2.2, PALM);
   oval(...Q(x, y, h + 1), 2.2, 2.2, GOLD, 1);
   later(mastFlag, Q(x, y, h - 1), 15, team.c, team.d, gold, clock);
 }
@@ -364,7 +368,6 @@ function era4(b, m, team, slits) {
   portico(-1.2, 1.2, -0.5, -0.15, 0, 34, 4, m, 0.095);
   roofSlab(-1.2, 1.2, -0.5, 0, 34, 40, m, [TEAL, RED]);
   sunDisc(hall.L, 1.3 * EDGE_PX, 45);
-  for (const y of [0.3, 0.75]) column(-1.45, y, 0, 24, m, 0.075);
   palm(-1.05, 0.55, 40, -3); palm(1.05, 0.55, 44, 4);
   yard.front();
   if (slits) slitRow((s, h) => Q(1.88, 1.15 - s / EDGE_PX, h), 2.9 * EDGE_PX, 13, 5);
@@ -393,9 +396,8 @@ function era5(b, m, team, slits) {
   portico(-1.36, 1.36, -0.5, -0.18, -0.04, 39, 6, m, 0.095, 0.2);
   roofSlab(-1.36, 1.36, -0.5, -0.04, 39, 46, m, [TEAL, GOLD, RED, GOLD], true);
   sunDisc(hall.L, 1.45 * EDGE_PX, 52);
-  for (const y of [0.25, 0.7]) column(-1.5, y, 0, 28, m, 0.08);
   pond(-0.95, -0.4, 0.25, 0.9, m); pond(0.4, 0.95, 0.25, 0.9, m);
-  palm(-1.3, 0.55, 46, -4); palm(1.3, 0.55, 50, 5);
+  palm(-1.02, 0.42, 58, -4); palm(1.3, 0.55, 50, 5);
   yard.front();
   if (slits) slitRow((s, h) => Q(1.9, 1.12 - s / EDGE_PX, h), 2.9 * EDGE_PX, 17, 5);
   pylon(m, 1.12, 1.76, 2.0, 0.5, 66, 42, { paint: true, gold: true, slits, team, banners: true });
