@@ -333,6 +333,76 @@ function store1(b, m, era, team) {
   sack(-0.5, 0.76, 0.8); sack(-0.32, 0.82, 0.66); jar(0.04, 0.72, 0.85); jar(0.24, 0.7, 0.7, '#8f5433'); blockStone(0.52, 0.64, 0.2, 7);
 }
 
+// Silo redondo em colmeia: boca no alto, portinhola embaixo; pintado da Era IV em diante
+function silo(x, y, rad, h, m, era) {
+  K.lathe(x, y, [[0, rad], [h * 0.55, rad * 0.97], [h * 0.78, rad * 0.78], [h * 0.93, rad * 0.45], [h, rad * 0.22]], m.wall, M => {
+    if (era >= 4) for (const [z, c] of [[3.4, RED], [6.4, TEAL]]) pen([-14, -9, -4, 0, 4, 9, 14].map(t => M(t, z)), c, 2.4);
+    pen([-14, -9, -4, 0, 4, 9, 14].map(t => M(t, h * 0.55)), 'rgba(90,60,30,.35)', 1.2);
+    shape([M(-3.4, 9), M(3.4, 9), M(3.4, 16), M(-3.4, 16)], '#6d4426', null, 1.2);
+  }, 1.7);
+  K.lid(x, y, rad * 0.24, h, era === 5 ? GOLD : m.trim, 1.3);
+}
+const domes = (list, z, m) => { for (const [x, y] of list) { K.lathe(x, y, [[z, 0.17], [z + 3, 0.16], [z + 6.5, 0.11], [z + 8.5, 0.05]], m.wall, null, 1.4); K.lid(x, y, 0.05, z + 8.5, m.trim, 1.1); } };
+// ---------- modelo 0, Era IV: duas abóbadas e a torre do escriba ----------
+function granary4(b, m, team) {
+  const y0 = -0.82, y1 = 0.34, h = 22;
+  front(b, -0.9, y0, 0.8, y1, h);
+  for (const [a, c] of [[-0.9, -0.36], [-0.36, 0.18]]) { const V = vault(a, c, y0, y1, h, 11, m, 4, team); door(V.L, V.s, 9, 15, m, { frame: false }); win(V.L, V.s, h - 1, m, 5, 5); }
+  const x0 = 0.16, x1 = 0.8, T = block(x0, x1, -0.62, y1 + 0.08, 0, 42, m, 4), s = (x1 - x0) * EDGE_PX / 2;
+  door(T.L, s, 9, 15, m);
+  hang(T.L, s, 38, 7, 14, team);
+  for (const q of [10, 24]) win(T.R, q, 26, m, 5, 8);
+  domes([[0.48, -0.3]], T.top, m);
+  jar(0.9, -0.5); logs(-0.34, 0.62, 0.4); cargo(0.6);
+}
+// ---------- modelo 0, Era V: nave central alta entre duas torres ----------
+function granary5(b, m, team) {
+  const y0 = -0.8, y1 = 0.3, h = 28;
+  front(b, -0.92, y0, 0.86, y1, h);
+  const tower = (a, c) => { const T = block(a, c, -0.3, y1 + 0.14, 0, 44, m, 4), s = (c - a) * EDGE_PX / 2; win(T.L, s, 33, m, 5, 7); hang(T.L, s, 28, 7, 18, team, true); return T; };
+  tower(-0.92, -0.48);
+  const V = vault(-0.5, 0.46, y0, y1, h, 17, m, 5, team);
+  door(V.L, V.s, 13, 19, m);
+  win(V.L, V.s, h + 3, m, 6, 7);
+  const R = tower(0.44, 0.88);
+  win(R.R, 14, 30, m, 5, 7);
+  jar(0.9, -0.5); jar(0.92, -0.72, 0.75, '#8f5433'); logs(-0.34, 0.66, 0.4); cargo(0.62);
+}
+// ---------- modelo 1, Era III: armazém com dois silos em colmeia ----------
+function silos3(b, m, team) {
+  const x0 = -0.84, x1 = 0.04, y0 = -0.7, y1 = 0.3, h = 30, s = (x1 - x0) * EDGE_PX / 2;
+  front(b, x0, y0, x1, y1, h);
+  const F = block(x0, x1, y0, y1, 0, h, m, 3);
+  door(F.L, s, 13, 16, m);
+  domes([[-0.4, -0.3]], F.top, m);
+  silo(0.46, -0.48, 0.28, 44, m, 3); silo(0.52, 0.16, 0.28, 44, m, 3);
+  stand(-0.95, 0.56, team);
+  logs(0.24, 0.62, 0.42); sack(-0.6, 0.64, 0.8); sack(-0.42, 0.72, 0.66); jar(-0.08, 0.66, 0.85); jar(0.1, 0.7, 0.7, '#8f5433'); blockStone(0.72, 0.5, 0.18, 6);
+}
+// ---------- modelo 1, Era IV: armazém largo com o alpendre de carga na frente ----------
+function dock4(b, m, team) {
+  const x0 = -0.86, x1 = 0.76, y0 = -0.86, y1 = -0.18, h = 40, len = (x1 - x0) * EDGE_PX;
+  front(b, x0, y0, x1, y1, h);
+  const F = block(x0, x1, y0, y1, 0, h, m, 4);
+  for (const u of [0.24, 0.72]) door(F.L, len * u, 11, 16, m, { frame: false });
+  for (const d of [-7.5, 7.5]) hang(F.R, (y1 - y0) * EDGE_PX / 2 + d, h - 4, 6, 19, team);
+  domes([[-0.56, -0.52], [-0.06, -0.52], [0.44, -0.52]], F.top, m);
+  logs(-0.74, -0.04, 0.4); jar(0.0, 0.0); jar(0.2, 0.02, 0.85, '#8f5433');
+  awning(x0 + 0.02, x1 - 0.02, y1 + 0.04, 0.12, 30, 0, [[x0 + 0.02, 0.12], [-0.06, 0.12], [x1 - 0.02, 0.12], [x1 - 0.02, y1 + 0.04]]);
+  sack(-0.66, 0.56, 0.8); sack(-0.48, 0.64, 0.66); blockStone(0.3, 0.52, 0.2, 7); blockStone(0.54, 0.46, 0.18, 6); jar(0.86, 0.14);
+}
+// ---------- modelo 1, Era V: celeiro real, casa alta e pátio de silos ----------
+function silos5(b, m, team) {
+  const x0 = -0.88, x1 = -0.14, y0 = -0.86, y1 = 0.02, h = 44, s = (x1 - x0) * EDGE_PX / 2;
+  front(b, x0, y0, x1, y1, h);
+  const F = block(x0, x1, y0, y1, 0, h, m, 4);
+  door(F.L, s, 13, 18, m);
+  for (const d of [-13, 13]) hang(F.L, s + d, h - 5, 6, 20, team, true);
+  domes([[-0.66, -0.42], [-0.26, -0.42]], F.top, m);
+  silo(0.44, -0.62, 0.27, 50, m, 5); silo(0.54, -0.06, 0.27, 45, m, 5); silo(0.62, 0.52, 0.23, 34, m, 5);
+  logs(-0.8, 0.36, 0.4); jar(-0.3, 0.28); jar(-0.12, 0.34, 0.8, '#8f5433'); sack(-0.62, 0.68, 0.8); sack(-0.44, 0.76, 0.66); blockStone(-0.1, 0.64, 0.2, 7); blockStone(0.14, 0.7, 0.18, 6);
+}
+
 const HOUSES = [house0, house1, house2], STORES = [store0, store1];
 export function drawEgyptHouseArt(b, era, team) { const m = mats(era); scene(b, () => { ground(era, m); if (era === 5) VILLAS[b.model || 0](b, m, team); else HOUSES[b.model || 0](b, m, era, team); }); }
-export function drawEgyptStoreArt(b, era, team) { const m = mats(era); scene(b, () => { ground(era, m); STORES[b.model || 0](b, m, era, team); }); }
+export function drawEgyptStoreArt(b, era, team) { const m = mats(era); scene(b, () => { ground(era, m); const k = b.model || 0, big = k ? [silos3, dock4, silos5][era - 3] : [granary4, granary5][era - 4]; if (big) big(b, m, team); else STORES[k](b, m, era, team); }); }
