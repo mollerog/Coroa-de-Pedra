@@ -56,6 +56,20 @@ function slab(ax, a0, a1, t0, t1, h0, h1, c, { end0, end1, ...o } = {}) {
 const sq = (x, y, w) => [[x - w, y + w], [x + w, y + w], [x + w, y - w], [x - w, y - w]];
 const block = (x, y, w0, w1, h0, h1, c, o) => prism(sq(x, y, w0), sq(x, y, w1), h0, h1, c, o);
 
+// ---------- o nó (torrinha ou mourão) acompanha a muralha ----------
+// Só lances retos: quadrado alinhado ao lote. Com lance na diagonal: oitavado, que mantém o volume.
+// Assim todo lance chega de frente numa face, nunca numa quina.
+const nodeKind = L => L.slice(4).some(Boolean) ? 'oct' : 'sq';
+const axisKind = ax => ax === 'e' || ax === 'v' ? 'oct' : 'sq';
+const T8 = Math.SQRT2 - 1;
+function nodePoly(kind, x, y, w) {
+  if (kind === 'sq') return sq(x, y, w);
+  const r = w * Math.SQRT2, p = kind === 'rot' ? [[0, r], [r, 0], [0, -r], [-r, 0]]
+    : [[-w * T8, w], [w * T8, w], [w, w * T8], [w, -w * T8], [w * T8, -w], [-w * T8, -w], [-w, -w * T8], [-w, w * T8]];
+  return p.map(([i, j]) => [x + i, y + j]);
+}
+const node = (kind, x, y, w0, w1, h0, h1, c, o) => prism(nodePoly(kind, x, y, w0), nodePoly(kind, x, y, w1), h0, h1, c, o);
+
 // ---------- ameias redondas ----------
 // Meia-lua de pé: no plano da linha; na diagonal que desce (v) ela vira de través, para não sumir
 function merlon(ax, a, d, h, c, mh = 6, w = 0.085) {
@@ -111,16 +125,21 @@ function lance(ax, a0, a1, o, { open0, open1 }) {
   merlons(TT);
 }
 // Torrinha quadrada dos nós (quinas, cruzamentos e pontas). `small` = quina de escadinha, na altura da muralha
-function tower(o, small) {
+function tower(o, small, kind) {
   const { h, era, m, slope, rising } = o, c = m.wall, w0 = small ? 0.27 : 0.33, w1 = small ? 0.23 : 0.28, H = rising ? h + 1 : small ? h : h + 9;
-  block(0, 0, w0, w1, 0, H, c, { cap: 1.05, paint: (M, len, i) => {
+  node(kind, 0, 0, w0, w1, 0, H, c, { cap: 1.05, paint: (M, len, i) => {
     stones(M, 0, len, 0, H, stoneRows(era)); if (!rising) bands(era, M, len, H); under(M, 0, len, H, 3, 0.2);
-    if (!small && !rising && era < 5) for (const k of [0.5]) { beam([M(len * k, H - 17), M(len * k, H - 10)], 1.3, DARK); if (era === 3) pen([M(len * k - 1.6, H - 13.5), M(len * k + 1.6, H - 13.5)], DARK, 1.1); }
-    if (!small && !rising && era >= 5) sunDisc(M, len / 2, H - 16, 0.28);
+    if (kind === 'sq' && !small && !rising && era < 5) for (const k of [0.5]) { beam([M(len * k, H - 17), M(len * k, H - 10)], 1.3, DARK); if (era === 3) pen([M(len * k - 1.6, H - 13.5), M(len * k + 1.6, H - 13.5)], DARK, 1.1); }
+    if (kind === 'sq' && !small && !rising && era >= 5) sunDisc(M, len / 2, H - 16, 0.28);
   } });
+  if (kind === 'oct' && !small && !rising) {   // no oitavado, um só detalhe, na face da frente
+    const at = z => (w0 - (w0 - w1) * z / H) * D2 + 0.004, F = (s, z) => P(at(z) + s / 45, at(z) - s / 45, z);
+    if (era >= 5) sunDisc(F, 0, H - 16, 0.28);
+    else { beam([F(0, H - 17), F(0, H - 10)], 1.3, DARK); if (era === 3) pen([F(-1.6, H - 13.5), F(1.6, H - 13.5)], DARK, 1.1); }
+  }
   if (slope || era >= 4) {
     const g = slope ? footH(slope) : 4, e = slope ? 0.04 + slope * 0.008 : 0.025;
-    block(0, 0, w0 + e, w0 - (w0 - w1) * g / H + 0.004, 0, g, m.granite, { cap: 0, lw: 1.3, paint: slope ? (M, len) => {
+    node(kind, 0, 0, w0 + e, w0 - (w0 - w1) * g / H + 0.004, 0, g, m.granite, { cap: 0, lw: 1.3, paint: slope ? (M, len) => {
       pen([M(0, g / 2), M(len, g / 2)], 'rgba(60,25,15,.5)', 1);
       for (const k of [1 / 3, 2 / 3]) pen([M(len * k, 0), M(len * k, g / 2)], 'rgba(60,25,15,.5)', 1);
       for (const k of [1 / 6, 1 / 2, 5 / 6]) pen([M(len * k, g / 2), M(len * k, g)], 'rgba(60,25,15,.5)', 1);
@@ -129,11 +148,24 @@ function tower(o, small) {
   }
   if (rising) return;
   let top = H;
-  if (era >= 4 && !small) { cornice(-w1, w1, -w1, w1, H, m, { d: 5, o: 0.06, gold: era >= 5, ring: true }); top = H + 5; }
-  const w = era >= 4 && !small ? w1 + 0.02 : w1;
-  // ameias: trás primeiro, frente depois
-  for (const [ax, d] of [['x', -w + 0.065], ['y', -w + 0.065]]) for (const k of [-w * 0.55, w * 0.55]) merlon(ax, k, d, top, c, 6, 0.08);
-  for (const [ax, d] of [['x', w], ['y', w]]) for (const k of [-w * 0.55, w * 0.55]) merlon(ax, k, d, top, c, 6, 0.08);
+  if (era >= 4 && !small) {
+    if (kind === 'sq') cornice(-w1, w1, -w1, w1, H, m, { d: 5, o: 0.06, gold: era >= 5, ring: true });
+    else {   // a mesma gola, na planta girada ou oitavada
+      node(kind, 0, 0, w1, w1 + 0.055, H, H + 5, m.trim, { cap: 1.12, lw: 1.3, paint: (M, len) => { for (let s = 2.4, i = 0; s < len; s += 4, i++) pen([M(s, H + 0.8), M(s, H + 4.4)], i % 2 ? RED : TEAL, 1.9); } });
+      const rim = nodePoly(kind, 0, 0, w1 + 0.055).map(([i, j]) => P(i, j, H + 5));
+      if (era >= 5) pen([...rim, rim[0]], GOLD, 1.8);
+      shape(nodePoly(kind, 0, 0, w1 - 0.04).map(([i, j]) => P(i, j, H + 5)), tone(m.floor, 1.02), null, 1);
+    }
+    top = H + 5;
+  }
+  const w = era >= 4 && !small ? w1 + 0.02 : w1, k = w * 0.55, r = w - 0.065;
+  // ameias: [linha, a, d] no meio de cada face; as de trás primeiro
+  const list = [];
+  if (kind === 'sq') for (const ax of ['x', 'y']) { for (const a of [-k, k]) list.push([ax, a, -r], [ax, a, w]); }
+  else if (kind === 'rot') for (const ax of ['e', 'v']) { for (const a of [-k * D2, k * D2]) list.push([ax, a, -r], [ax, a, r]); }
+  else for (const ax of ['x', 'y', 'e', 'v']) list.push([ax, 0, -r], [ax, 0, r]);
+  const depth = ([ax, a, d]) => { const [i, j] = W[ax](a, d); return i + j; };
+  for (const [ax, a, d] of list.sort((p, q) => depth(p) - depth(q))) merlon(ax, a, d, top, c, 6, kind === 'oct' ? 0.065 : 0.08);
 }
 // Rachadura no alto da parede (dano)
 function crack(ax, a, h, lvl) {
@@ -164,9 +196,9 @@ export function drawEgyptWallArt(b, era, L, real, { stone, slope = 0, lvl = 0, v
     if (vm) arm('v', -0.5, 0, true, true);
     if (xm) arm('x', -0.5, 0, true, true); if (ym) arm('y', -0.5, 0, true, true);
     if (em) arm('e', -0.5, 0, true, true); if (ep) arm('e', 0, 0.5, true, true);
-    tower(o, stair);
+    tower(o, stair, nodeKind(L));
     const from = 0.27;
-    if (xp) arm('x', from, 0.5, true, true); if (yp) arm('y', from, 0.5, true, true); if (vp) arm('v', 0.27, 0.5, true, true);
+    if (xp) arm('x', from, 0.5, true, true); if (yp) arm('y', from, 0.5, true, true); if (vp) arm('v', stair ? 0.19 : 0.23, 0.5, true, true);
     if (lvl) { if (xp) crack('x', 0.4, h, lvl); if (yp) crack('y', 0.4, h, lvl); if (!xp && !yp) { const q = [P(0.12, 0.31, h), P(0.18, 0.31, h - 8), P(0.11, 0.32, h - 14), P(0.17, 0.33, h - 20)]; pen(q, DARK, lvl > 1 ? 1.8 : 1.2); } }
   });
 }
@@ -222,7 +254,7 @@ function panel(ax, a0, a1, o, lone) {
   else { rope(Q, A, B, D, z1, era >= 5 ? GOLD : RED, 2); rope(Q, A, B, D, z0, era >= 5 ? '#2b6f8c' : TEAL, 2); }
 }
 // Mourão: feixe amarrado (I–II), pilar de tijolo (III), coluna de papiro (IV–V)
-function post(o, x, y, h, big) {
+function post(o, x, y, h, kind = 'sq') {
   const { era, m } = o, [sx, sy] = P(x, y);
   oval(sx, sy + 0.6, 7, 3.4, 'rgba(34,26,14,.28)');
   if (era <= 2) {
@@ -232,13 +264,13 @@ function post(o, x, y, h, big) {
     return;
   }
   if (era === 3) {
-    block(x, y, 0.135, 0.105, 0, h, m.wall, { cap: 1.14, paint: (M, len) => stones(M, 0, len, 0, h, { row: 3.4, block: 7, ink: 0.3, all: 0.75 }) });
-    block(x, y, 0.125, 0.125, h, h + 2.6, m.trim, { lw: 1.2 });
+    node(kind, x, y, 0.16, 0.125, 0, h, m.wall, { cap: 1.14, paint: (M, len) => stones(M, 0, len, 0, h, { row: 3.4, block: 7, ink: 0.3, all: 0.75 }) });
+    node(kind, x, y, 0.145, 0.145, h, h + 2.6, m.trim, { lw: 1.2 });
     return;
   }
   const c = baseMat(era, m), r = 0.1;
-  block(x, y, 0.14, 0.125, 0, 5, c, { lw: 1.3 });
-  K.lathe(x, y, [[5, r * 0.95], [h * 0.45, r], [h - 3, r * 0.75], [h + 2, r * 1.45], [h + 3.5, r * 1.5]], m.trim, M => {
+  node(kind, x, y, 0.165, 0.145, 0, BASE_H[era], c, { lw: 1.3 });
+  K.lathe(x, y, [[BASE_H[era], r * 0.95], [h * 0.45, r], [h - 3, r * 0.75], [h + 2, r * 1.45], [h + 3.5, r * 1.5]], m.trim, M => {
     for (const [z, col] of [[h - 3.6, TEAL], [h - 6, era >= 5 ? GOLD : '#e8d9a8'], [h - 8.4, RED]]) pen([-4, -2, 0, 2, 4].map(t => M(t, z)), col, 1.7);
   }, 1.4);
   K.lid(x, y, r * 1.5, h + 3.5, era >= 5 ? GOLD : tone(m.trim, 1.1), 1.1);
@@ -248,13 +280,13 @@ function fence(b, era, L, real, straight, variant, lvl, stair, grow) {
   const H = (stair ? 18 : 21) + BASE_H[era] * 0.6 + (era >= 3 ? 1 : 0);
   if (straight) {
     panel(straight, -0.5, 0.5, o, !real.some(Boolean));
-    if (variant === 0 && grow >= 1 && !(lvl > 1)) post(o, ...spot(straight, 0.0), H - 2);
+    if (variant === 0 && grow >= 1 && !(lvl > 1)) post(o, ...spot(straight, 0.0), H - 2, axisKind(straight));
     return;
   }
   if (vm) panel('v', -0.5, 0, o); if (xm) panel('x', -0.5, 0, o); if (ym) panel('y', -0.5, 0, o); if (em) panel('e', -0.5, 0, o); if (ep) panel('e', 0, 0.5, o);
-  post(o, 0, 0, H * Math.min(1, 0.4 + grow), true);
-  const s = era <= 2 ? 0.1 : 0.14;
-  if (xp) panel('x', s, 0.5, o); if (yp) panel('y', s, 0.5, o); if (vp) panel('v', s, 0.5, o);
+  post(o, 0, 0, H * Math.min(1, 0.4 + grow), nodeKind(L));
+  const s = era <= 2 ? 0.1 : 0.155;
+  if (xp) panel('x', s, 0.5, o); if (yp) panel('y', s, 0.5, o); if (vp) panel('v', era <= 2 ? s : 0.11, 0.5, o);
 }
 
 // =============================================================== PORTÕES
@@ -348,7 +380,7 @@ function reedGate({ b, era, ax, open, lo, hi, wide, mid, lvl, team, Q }) {
       shape([[sx - 2.6, sy - H - 2], [sx - 8, sy - H - 5], [sx - 3, sy - H - 6], [sx, sy - H - 10], [sx + 3, sy - H - 6], [sx + 8, sy - H - 5], [sx + 2.6, sy - H - 2]], '#5f8f3a', null, 1.3);
       return;
     }
-    post(o, x, y, H + (era >= 4 ? 5 : 1));
+    post(o, x, y, H + (era >= 4 ? 5 : 1), axisKind(ax));
   };
   shape([Q(A, 0.13), Q(B, 0.13), Q(B, -0.08), Q(A, -0.08)], 'rgba(34,26,14,.24)', null, 0);
   const C = A + (lo ? 0.04 : 0), D = B - (hi ? 0.04 : 0);
