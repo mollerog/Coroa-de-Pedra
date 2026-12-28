@@ -9,7 +9,7 @@ const { OUT, EDGE_PX, scene, P: Q, shape, pen, beam, oval, flat, tone, stones, u
 
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', LINEN = '#efe6cc', REED = '#bd9a52', PALM = '#8a6236', DARK = '#3a2314', LEAF = '#4f8a3c';
 // Material de cada era. `k` escurece a base inimiga (mesma forma, pedra mais escura, como no medieval).
-function mats(era, enemy) {
+export function mats(era, enemy) {
   const k = enemy ? 0.86 : 1, m = c => tone(c, k);
   return {
     wall: m(era <= 2 ? '#c9915a' : era === 3 ? '#dfbd85' : era === 4 ? '#ead29e' : '#f1dfb4'),
@@ -22,7 +22,7 @@ function mats(era, enemy) {
 
 // ---------- peças ----------
 // Volume de faces inclinadas (talude): o topo entra `b` casas de cada lado
-function frustum(x0, x1, y0, y1, h0, h1, b, c, { courses, brick, paint, top = true, w = 1.8, tc } = {}) {
+export function frustum(x0, x1, y0, y1, h0, h1, b, c, { courses, brick, paint, top = true, w = 1.8, tc } = {}) {
   const at = h => b * (h - h0) / (h1 - h0 || 1);
   const L = (s, h, len = (x1 - x0) * EDGE_PX) => Q(lerp(x0 + at(h), x1 - at(h), s / len), y1 - at(h), h);
   const R = (s, h, len = (y1 - y0) * EDGE_PX) => Q(x1 - at(h), lerp(y1 - at(h), y0 + at(h), s / len), h);
@@ -37,7 +37,7 @@ function frustum(x0, x1, y0, y1, h0, h1, b, c, { courses, brick, paint, top = tr
   return { L, R };
 }
 // Coroamento egípcio: toro (moldura roliça) e a gola que abre para fora, com riscos pintados
-function cornice(x0, x1, y0, y1, h, m, { d = 6, o = 0.07, paint = true, gold } = {}) {
+export function cornice(x0, x1, y0, y1, h, m, { d = 6, o = 0.07, paint = true, gold } = {}) {
   const top = h + d;
   const faces = [
     [[Q(x0, y1, h), Q(x1, y1, h), Q(x1 + o, y1 + o, top), Q(x0 - o, y1 + o, top)], 'L', u => [Q(lerp(x0, x1, u), y1, h + 1), Q(lerp(x0 - o, x1 + o, u), y1 + o, top - 1)], (x1 - x0)],
@@ -55,7 +55,7 @@ function cornice(x0, x1, y0, y1, h, m, { d = 6, o = 0.07, paint = true, gold } =
   beam([Q(x0, y1, h), Q(x1, y1, h), Q(x1, y0, h)], 2.3, gold ? GOLD : m.trim);
 }
 // Porta reta com batentes de pedra, verga e gola (nunca arco)
-function door(M, s, w, h, m, { frame = true } = {}) {
+export function door(M, s, w, h, m, { frame = true } = {}) {
   const T = (a, b, h0, h1, c, lw = 1.4) => shape([M(s - a, h0), M(s + a, h0), M(s + b, h1), M(s - b, h1)], c, null, lw);
   const v = w / 2;
   if (frame) T(v + 3.6, v + 3, 0, h + 4, m.trim, 1.6);
@@ -69,42 +69,42 @@ function door(M, s, w, h, m, { frame = true } = {}) {
   }
 }
 // Janela pequena e alta, com grade de pedra
-function win(M, s, h, m, w = 6, t = 8) {
+export function win(M, s, h, m, w = 6, t = 8) {
   shape([M(s - w / 2 - 1.4, h - 1.4), M(s + w / 2 + 1.4, h - 1.4), M(s + w / 2 + 1.4, h + t + 1.6), M(s - w / 2 - 1.4, h + t + 1.6)], m.trim, null, 1.2);
   shape([M(s - w / 2, h), M(s + w / 2, h), M(s + w / 2, h + t), M(s - w / 2, h + t)], DARK, null, 0.8);
   for (const d of [-w / 6, w / 6]) pen([M(s + d, h), M(s + d, h + t)], m.trim, 1);
 }
 // n janelas repartidas por igual numa face de `casas` de largura
-const winRow = (M, casas, h, n, m, w, t) => { for (let i = 1; i <= n; i++) win(M, casas * EDGE_PX * i / (n + 1), h, m, w, t); };
-const slitRow = (M, len, h, n) => { for (let i = 0; i < n; i++) { const s = len * (i + 0.5) / n; beam([M(s, h - 4.5), M(s, h + 4.5)], 1.2, '#1f140d'); } };
+export const winRow = (M, casas, h, n, m, w, t) => { for (let i = 1; i <= n; i++) win(M, casas * EDGE_PX * i / (n + 1), h, m, w, t); };
+export const slitRow = (M, len, h, n) => { for (let i = 0; i < n; i++) { const s = len * (i + 0.5) / n; beam([M(s, h - 4.5), M(s, h + 4.5)], 1.2, '#1f140d'); } };
 // Coluna de papiro: base, fuste com cinta e capitel em sino, e o ábaco
 // Laje do pórtico: verga pintada e o teto plano com as juntas das pedras
-function roofSlab(x0, x1, y0, y1, h0, h1, m, colors, gold) {
+export function roofSlab(x0, x1, y0, y1, h0, h1, m, colors, gold) {
   frustum(x0, x1, y0, y1, h0, h1, 0, m.trim, { tc: tone(m.floor, 0.96), paint: (M, len, side) => { if (side === 'L') for (let s = 4, i = 0; s < len; s += 6, i++) pen([M(s, h0 + 1), M(s, h1 - 1)], colors[i % colors.length], 2.2); if (gold) pen([M(0, h1), M(len, h1)], GOLD, 1.8); } });
   for (let x = x0 + 0.3; x < x1 - 0.1; x += 0.3) pen([Q(x, y0 + 0.04, h1), Q(x, y1 - 0.04, h1)], 'rgba(90,60,30,.4)', 1);
 }
 // Pilares do pórtico: `n` colunas em y, com a mesma folga das duas pontas da frente da laje (x0..x1, fundo y0,
 // borda y1, face de baixo na altura h). Como a vista é isométrica, a folga é medida na tela, não no lote.
 // O recorte segue a borda de baixo da laje: nada do capitel pode aparecer na frente dela nem pelos lados.
-function portico(x0, x1, y0, y, y1, h, n, m, r, e = 0.22) {
+export function portico(x0, x1, y0, y, y1, h, n, m, r, e = 0.22) {
   const a = x0 - (y1 - y) + e, b = x1 - (y1 - y) - e, c = dr.ctx;
   c.save();
   trace([Q(x0 - 1, y1, h), Q(x1, y1, h), Q(x1, y0, h), Q(x1 + 1, y0, h), Q(x1 + 1, y0, -40), Q(x0 - 1, y1, -40)]); c.clip();
   for (let i = 0; i < n; i++) column(lerp(a, b, i / (n - 1)), y, 0, h + 6, m, r, undefined, 7);
   c.restore();
 }
-function column(x, y, h0, h1, m, r = 0.085, plain, drop = 0) {   // drop: quanto a pintura desce quando o topo some na laje
+export function column(x, y, h0, h1, m, r = 0.085, plain, drop = 0) {   // drop: quanto a pintura desce quando o topo some na laje
   lathe(x, y, [[h0, r * 1.25], [h0 + 2, r * 0.8], [h0 + (h1 - h0) * 0.35, r * 0.95], [h1 - 8, r * 0.72], [h1 - 3, r * 1.35], [h1 - 1.6, r * 1.42]], plain || m.trim, M => {
     if (!plain) for (const [dh, c] of [[9, TEAL], [11.4, GOLD], [13.6, RED]]) pen([-4, -2, 0, 2, 4].map(t => M(t, h1 - drop - dh)), c, 1.7);
   }, 1.3);
   lid(x, y, r * 1.4, h1 - 1.6, tone(plain || m.trim, 1.1), 1);
   if (!plain) frustum(x - r * 0.95, x + r * 0.95, y - r * 0.95, y + r * 0.95, h1 - 1.6, h1 + 1, 0, m.trim, { w: 1 });
 }
-function jar(x, y, k = 1, c = '#b06a3e') {
+export function jar(x, y, k = 1, c = '#b06a3e') {
   lathe(x, y, [[0, 0.045 * k], [3 * k, 0.085 * k], [8 * k, 0.095 * k], [11 * k, 0.045 * k], [13.5 * k, 0.06 * k]], c, M => pen([-3, -1, 1, 3].map(t => M(t * k, 7 * k)), LINEN, 1.3), 1.3);
   lid(x, y, 0.05 * k, 13.5 * k, '#4a2a18', 1);
 }
-function palm(x, y, h, lean = 3) {
+export function palm(x, y, h, lean = 3) {
   const [bx, by] = Q(x, y), top = [bx + lean, by - h];
   const trunk = [[bx - 2.6, by], [bx - 1.6 + lean * 0.3, by - h * 0.5], [top[0] - 1.5, top[1]], [top[0] + 1.5, top[1]], [bx + 1.8 + lean * 0.3, by - h * 0.5], [bx + 2.6, by]];
   shape(trunk, '#9a7040', () => { for (let k = 4; k < h; k += 4) pen([[bx - 4 + lean * k / h, by - k], [bx + 4 + lean * k / h, by - k - 1.4]], 'rgba(60,35,15,.55)', 1); }, 1.6);
@@ -176,7 +176,7 @@ function mast(x, y, h, team, gold, clock) {
   later(mastFlag, Q(x, y, h - 1), 15, team.c, team.d, gold, clock);
 }
 // Estandarte do time pendurado na parede (Eras IV e V)
-function hang(M, s, h, w, len, team, gold) { cloth(M, s, h, w, len, team.c, team.d, gold); beam([M(s - w / 2 - 1.5, h + 0.5), M(s + w / 2 + 1.5, h + 0.5)], 1.5, gold ? GOLD : PALM); }
+export function hang(M, s, h, w, len, team, gold) { cloth(M, s, h, w, len, team.c, team.d, gold); beam([M(s - w / 2 - 1.5, h + 0.5), M(s + w / 2 + 1.5, h + 0.5)], 1.5, gold ? GOLD : PALM); }
 
 // ---------- fogueira da Era I ----------
 // Roda de pedras com cinza e lenha cruzada; as chamas e as pedras da frente vão na parte animada, para o fogo ficar DENTRO da roda
@@ -293,7 +293,7 @@ function era2(b, m, team) {
   cornice(-0.66, 0.66, 1.65, 1.92, 27, m, { d: 4, o: 0.05, paint: false });
 }
 // Disco solar com asas, pintado NO plano da parede (segue a inclinação dela)
-function sunDisc(M, s, h) {
+export function sunDisc(M, s, h) {
   for (const g of [-1, 1]) {
     shape([M(s, h + 1.5), M(s + g * 6, h + 4), M(s + g * 14, h + 4.5), M(s + g * 11.5, h + 1), M(s + g * 8, h - 1.5), M(s + g * 3, h - 2)], TEAL, null, 1.1);
     pen([M(s + g * 3, h + 0.6), M(s + g * 12, h + 2.8)], GOLD, 0.9); pen([M(s + g * 3, h - 0.8), M(s + g * 8.5, h + 0.2)], '#cfe8ee', 0.8);

@@ -23,8 +23,11 @@ const SITE = {
 // Egito (b.egypt): sem telhado de duas águas nem telha; a Casa do governador é um recinto que ocupa o lote todo
 const EG_KEEP = [30, 30, 42, 52, 60], EG_STONE = ['#c9915a', '#c9915a', '#dfbd85', '#ead29e', '#f1dfb4'];
 let egy = false;
+// Casa e Depósito egípcios: a planta segue egypt-houses.js
+const EG_H = [18, 22, 26, 27, 30], EG_PLAN = { house: [[0.28, 0.22, 1.34, 1.2], [0.18, 0.26, 1.6, 1.18], [0.16, 0.38, 1.62, 0.82]], store: [[0.14, 0.2, 1.62, 1.16], [0.18, 0.24, 1.02, 1.18]] };
+const egPlan = b => [...EG_PLAN[b.type][b.model || 0], EG_H[(b.era || 1) - 1], b.era > 1 ? 'a' : undefined];
 const STONY = { stonetower: 1, deepmine: 1, deepquarry: 1, masonry: 1 };
-const HOUSES = [SITE.house, [0.26, 0.28, 1.2, 1.28, 21], [0.24, 0.4, 1.46, 1, 21]], siteOf = b => b.egypt && (b.type === 'keep' || b.type === 'camp') ? [0.2, 0.2, 3.6, 3.6, EG_KEEP[(b.era || 1) - 1], b.era > 1 ? 'a' : undefined] : b.type === 'house' ? HOUSES[b.model || 0] : b.type === 'mill' && b.model ? [0.38, 0.38, 1, 1, 42] : b.type === 'store' && b.model ? [0.22, 0.24, 1.08, 1.32, 24] : SITE[b.type];   // modelos da Casa, do Moinho e do Depósito
+const HOUSES = [SITE.house, [0.26, 0.28, 1.2, 1.28, 21], [0.24, 0.4, 1.46, 1, 21]], siteOf = b => b.egypt && EG_PLAN[b.type] ? egPlan(b) : b.egypt && (b.type === 'keep' || b.type === 'camp') ? [0.2, 0.2, 3.6, 3.6, EG_KEEP[(b.era || 1) - 1], b.era > 1 ? 'a' : undefined] : b.type === 'house' ? HOUSES[b.model || 0] : b.type === 'mill' && b.model ? [0.38, 0.38, 1, 1, 42] : b.type === 'store' && b.model ? [0.22, 0.24, 1.08, 1.32, 24] : SITE[b.type];   // modelos da Casa, do Moinho e do Depósito
 const planta = b => { const s = b.size, [x, y, w, d, h, form] = siteOf(b) || [0.25, 0.25, s - 0.5, s - 0.5, 22]; return { x0: x - s / 2, y0: y - s / 2, x1: x + w - s / 2, y1: y + d - s / 2, w, d, h, form, s }; };
 const stoneOf = era => egy ? EG_STONE[era - 1] : era >= 5 ? HONEY : era === 4 ? GRAY : '#a8a093';
 const WOOD = '#a9794a', PALE = '#c69a62', BURNT = '#3c2f2a', CLAY = '#6f5a3c';
