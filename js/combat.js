@@ -280,8 +280,10 @@ function callForHelp(victim, attacker) {
 }
 
 // Só desenho (render/shots-art.js): `by` = quem atirou; o tipo e o time dizem a altura de saída, a forma e a cor das penas
+// Substitutos do Egito: flecha comum no lugar do virote e bala de chumbo no lugar do tiro de pólvora
+const EGYPT_SHOT = { crossbow: 'eg_composite', arquebus: 'eg_slinger' };
 export function shootArrow(x0, y0, x1, y1, by) {
-  G.effects.push({ kind: by.type === 'roper' ? 'lasso' : 'arrow', x0, y0, x1, y1, from: by.type, team: by.team, t: 0, duration: by.type === 'roper' ? 0.45 : 0.3 });
+  G.effects.push({ kind: by.type === 'roper' ? 'lasso' : 'arrow', x0, y0, x1, y1, from: G.civ?.[by.team] === 'egypt' ? EGYPT_SHOT[by.type] || by.type : by.type, team: by.team, t: 0, duration: by.type === 'roper' ? 0.45 : 0.3 });
   if (audible(x0, y0) || audible(x1, y1)) sfx('arrow');
 }
 // Jato do Navio de fogo: do dragão da proa até o alvo
@@ -377,7 +379,7 @@ export function updateAttack(u, dt) {
       if (charged) { G.effects.push({ kind: 'dust', x: t.x, y: t.y, s: 0.5, t: 0, duration: 0.5 }); if (audible(u.x, u.y)) sfx('thud'); }
       if (isRam(u)) ramHit(u, t);
       else if (d.siege) shootSiege(u, tx, ty, t.size);
-      else if (u.type === 'arquebus') shootGun(u, tx, ty);
+      else if (u.type === 'arquebus' && G.civ?.[u.team] !== 'egypt') shootGun(u, tx, ty);
       else if (u.type === 'eg_apophis') { G.effects.push({ kind: 'spit', x0: u.x, y0: u.y, x1: tx, y1: ty, t: 0, duration: 0.3 }); if (audible(u.x, u.y)) sfx('arrow'); }
       else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty, u);
       else if (audible(u.x, u.y)) sfx('hit');

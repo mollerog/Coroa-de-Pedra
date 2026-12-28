@@ -34,11 +34,20 @@ function loophole(r, h, a) {
   const [x, y] = at(r, h, a), s = Math.max(.5, Math.sin(a));
   shape([[x - 1.1 * s, y - 5], [x + 1.1 * s, y - 5], [x + 1.1 * s, y + 2], [x + 3 * s, y + 5], [x - 3 * s, y + 5], [x - 1.1 * s, y + 2]], DARK, null, .8);
 }
+// ameia em bloco: acompanha a curva do parapeito e mostra a espessura (face de dentro, topo e face de fora)
 function merlon(r, h, a, c, back) {
-  const da = .2, p = (aa, z) => at(r, h + z, aa);
-  const pts = [p(a - da, 0), p(a - da, 5), p(a - da * .6, 8), p(a, 9), p(a + da * .6, 8), p(a + da, 5), p(a + da, 0)];
-  shape(pts, tone(c, back ? .86 : Math.cos(a) > .45 ? .8 : 1.08), null, 1.3);
+  const da = .2, i = r - .065, z = t => h + 5.5 + 3 * Math.sqrt(Math.max(0, 1 - t * t));
+  const curve = (rr, k = 0) => Array.from({ length: 9 }, (_, n) => { const t = n / 4 - 1; return at(rr, z(t) + k, a + t * da); });
+  const face = rr => [at(rr, h, a - da), ...curve(rr), at(rr, h, a + da)];
+  const k = back ? .86 : Math.cos(a) > .45 ? .8 : 1.08;
+  shape(face(i), tone(c, back ? .82 : .7), null, 1.2);
+  if (back) shape(face(r), tone(c, .66), null, 1.2);
+  shape([...curve(r), ...curve(i).reverse()], tone(c, 1.2), null, 1.1);                 // topo
+  for (const e of [-da, da]) shape([at(r, h, a + e), at(r, z(e / da), a + e), at(i, z(e / da), a + e), at(i, h, a + e)], tone(c, .72), null, 1);   // lados
+  shape(face(back ? i : r), tone(c, k), null, 1.2);
 }
+// superfície curva do torreão como plano de desenho: s anda em volta, z sobe (pano e disco acompanham a parede)
+const wrap = (r, a0) => (s, z) => at(r(z), z, a0 - s / (r(z) * K45));
 function door(r, a, m) {
   const da = .25, p = (aa, z) => at(r - z * .0006, z, aa);
   shape([p(a - da, 0), p(a - da, 17), p(a + da, 17), p(a + da, 0)], m.trim, null, 1.4);
@@ -62,11 +71,10 @@ function bastion(o) {
   // alvenaria reforçada: o pé ganha um anel de granito na mesma inclinação
   if (masonry) { const hh = 6 + masonry * 2.4; drum(R0 + .02 + masonry * .006, R0 - .015, 0, hh, m.granite, () => { band(R0 + .012, hh / 2, 'rgba(60,25,15,.55)', 1); for (let i = 1; i < 8; i++) pen([at(R0 + .02, 0, i * Math.PI / 8), at(R0, hh, i * Math.PI / 8)], 'rgba(60,25,15,.5)', 1); }); }
   door(R0, Math.PI * .7, m);
-  loophole(.415, 30, Math.PI * .84); loophole(.415, 30, Math.PI * .56); loophole(.415, 30, Math.PI * .16);
-  const [bx, by] = at(.42, 33, Math.PI * .36);
-  const M = (s, z) => [bx + s, by + s * .28 - (z - 33)];
-  hang(M, 0, 33, five ? 11 : 9, five ? 20 : 17, team, five);
-  if (five) sunDisc((s, z) => [at(.45, 0, Math.PI * .7)[0] + s - 0, at(.45, 0, Math.PI * .7)[1] - z], 0, 25, .36);
+  loophole(.415, 30, Math.PI * .89); loophole(.415, 30, Math.PI * .51); loophole(.415, 30, Math.PI * .16);
+  const rz = z => R0 + (R1 - R0) * z / H + .004;
+  hang(wrap(rz, Math.PI * .32), 0, 33, five ? 11 : 9, five ? 20 : 17, team, five);
+  if (five) sunDisc(wrap(rz, Math.PI * .7), 0, 25, .36);
   // beiral largo: plataforma que avança sobre o torreão, apoiada em mísulas
   const RT = .47;
   for (let i = 0; i < 9; i++) { const a = (i + .5) * Math.PI / 9; pen([at(R1, H - 6, a), at(RT - .03, H + 1, a)], tone(m.trim, Math.cos(a) > .4 ? .62 : .85), 3); }
@@ -76,10 +84,20 @@ function bastion(o) {
   // parapeito de trás, depois os arqueiros, depois a frente
   drumBack(RP, T, 4.5, m.wall);
   for (const i of [0, 1, 2, 3]) merlon(RP, T + 4.5, Math.PI * (1.14 + i * .24), m.wall, true);
-  archer(.17, -.17, T, 1, team); archer(-.2, .2, T, -1, team);
+  // pedestal da bandeira no fundo da plataforma, do piso para cima (o mastro nasce dele)
+  g_ped(o, -.17, -.17, T);
+  archer(.06, .1, T, 1, team);
   drum(RP, RP, T, T + 4.5, m.wall);
   for (const i of [0, 1, 2, 3, 4]) merlon(RP, T + 4.5, Math.PI * (.1 + i * .2), m.wall, false);
-  pennant(Q(-.24, -.24, T + 4), 38, 15, team.c, team.d, five, o.clock);
+}
+function g_ped(o, x, y, T) {
+  const { m, team, era } = o, g = dr.ctx, [cx, cy] = Q(x, y, 0);
+  g.save(); g.translate(cx, cy);
+  const w = 7, h = 22, top = -T - h;
+  shape([[-w, -T], [-w + 2, top], [w - 2, top], [w, -T]], m.wall, () => { g.fillStyle = 'rgba(26,22,38,.28)'; g.fillRect(1, top - 2, w, h + 4); }, 1.4);
+  shape([[-w + 2, top], [0, top - 2.6], [w - 2, top], [0, top + 2.6]], tone(m.floor, 1.1), null, 1.2);
+  g.restore();
+  pennant(Q(x, y, T + h), 26, 15, team.c, team.d, era === 5, o.clock);
 }
 function drumBack(r, h, ph, c) { shape([...arc(r, h, Math.PI, Math.PI * 2), ...arc(r, h + ph, Math.PI * 2, Math.PI)], tone(c, .8), null, 1.3); }
 

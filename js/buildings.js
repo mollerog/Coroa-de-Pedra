@@ -1,7 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { civName, civHas } from './civ.js';
+import { civName, civHas, civTech } from './civ.js';
 import { nearVillage } from './aldeias.js';
 import { VILLAGE } from './config.js';
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS } from './config.js';
@@ -780,7 +780,7 @@ export function startCity(b, t) {
 }
 
 function updateCity(b, dt) {
-  const r = b.cityResearch, info = CITY_TECHS[r.tech];
+  const r = b.cityResearch, info = civTech(r.tech, CITY_TECHS[r.tech], b.team);
   r.time += dt * turbo(b.team, 'research') * studySpeed(b.team);
   // Só para o desenho: a pedra vai subindo nas peças de madeira
   if (r.tech === 'stonewalls') (G.wallRise ||= [0, 0])[b.team] = Math.min(1, r.time / info.time);

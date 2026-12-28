@@ -89,6 +89,15 @@ function drawArrow(f, k) {
     });
     return;
   }
+  if (f.from === 'eg_slinger') {   // bala de chumbo da funda: pequena, rasante, com um risco curto
+    const p = path(f, d => Math.min(10, d * 0.03), 13);
+    placed(p.o, p.d + 80, () => {
+      const [x, y] = p.at(k), b = p.at(Math.max(0, k - 0.14)), s = p.floor(k);
+      oval(s[0], s[1], 3, 1.3, 'rgba(20,16,24,.22)');
+      pen([b, [x, y]], 'rgba(255,252,238,.5)', 1.6); oval(x, y, 3, 2.3, '#8e97a0', 1.6); oval(x - 0.9, y - 0.7, 0.9, 0.6, '#dfe6ec');
+    });
+    return;
+  }
   const kind = f.from === 'stonetower' ? 'heavy' : f.from === 'crossbow' ? 'bolt' : f.from === 'skirmisher' ? 'javelin' : 'arrow', D = DARTS[kind];
   const p = path(f, d => kind === 'arrow' || kind === 'javelin' ? Math.min(24, 6 + d * 0.06) : Math.min(9, d * 0.03), 12);
   placed(p.o, p.d + 120, () => {

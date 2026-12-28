@@ -1,5 +1,5 @@
 // Substitutos egípcios (docs/jogo/16, "Sem buraco"): Arqueiro composto (papel do Besteiro) e Fundeiro de chumbo
-// (papel do Arcabuzeiro). CANDIDATOS: aguardam aprovação do Gabriel; ainda não ligados ao jogo.
+// (papel do Arcabuzeiro). Aprovados pelo Gabriel em 28/12/2026.
 // o: { walk: 0..1 } andando; { blow: -1 } mirando; { blow: 1 } soltando; { heavy } com o Besteiro pesado
 import * as dr from './draw.js';
 import { line, at, dot, TAU } from './fauna-art.js';

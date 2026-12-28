@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { civName, civShort, civPlural, civHas } from './civ.js';
+import { civName, civShort, civPlural, civHas, civTech } from './civ.js';
 import { bench, startSequence } from './estresse.js';
 import { meter, showMeter } from './medidor.js';
 import { probeReport, keepReport, lastReport } from './diario.js';
@@ -264,7 +264,8 @@ function repairAction(b) {
 // Machado, Mineração, Arado). Prévia a partir da era anterior.
 function cityTiles(b) {
   const list = [], isBase = !!BUILDINGS[b.type].base;
-  for (const [t, info] of Object.entries(CITY_TECHS)) {
+  for (const [t, base] of Object.entries(CITY_TECHS)) {
+    const info = civTech(t, base);
     const mine = techItems(b), planned = mine.some(it => it.kind === 'city' && it.tech === t);
     if (!civHas(t) || !cityAt(b, t) || cityDone(0, t) || planned || ageOf(0) < info.age - 1 || (!info.show && info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs))) continue;
     const busy = cityBusy(0, t), locked = ageLock(0, info.age), cost = cityCost(0, t), working = mine.length > 0;
@@ -273,7 +274,7 @@ function cityTiles(b) {
     // Torre/Balista: a trava diz o que falta (pesquisa anterior, Seteiras na Base, Flechas, Alvenaria)
     const prior = info.show && !locked ? (info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs) ? `Falta ${CITY_TECHS[info.needs].name}` : '') || needsTechText(0, info) : '';
     const why = locked || prior || (full ? (t === 'stonewalls' ? (b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com a Base livre') : 'Fila cheia (máximo 3)') : '');
-    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: (info.show || info.at === 'archery') && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
+    list.push({ id: 'city:' + t, icon: civTech(t, base) !== base ? t : info.icon || 'wall', tile: true, cls: (info.show || info.at === 'archery') && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : prior ? `${icon('lock', 'ic-r')}requisito` : busy ? 'em outro prédio' : full ? (t === 'stonewalls' ? 'só com a Base livre' : 'fila cheia') : costHtml(cost),
       title: `${info.name} (${info.time} s): ${info.desc}${isBase ? ' A base para de treinar enquanto isso.' : ''}${b.advancing ? ' A Base está avançando de era: entra na fila, já paga e começa quando a era terminar.' : working ? ' Entra na fila e já paga; cancelar devolve tudo.' : ''}` });
   }
@@ -469,7 +470,7 @@ function mainActions() {
 // (cancelar uma também cancela as que dependem dela)
 function techChips(b) {
   return techItems(b).map((it, i) => {
-    const info = it.kind === 'tech' ? TECHS[it.tech] : CITY_TECHS[it.tech];
+    const info = it.kind === 'tech' ? TECHS[it.tech] : civTech(it.tech, CITY_TECHS[it.tech]);
     const time = it.kind === 'tech' ? info.levels[it.level - 1].time : info.time;
     const cur = i === 0 ? (it.kind === 'tech' ? b.research : b.cityResearch) : null;
     const name = it.kind === 'tech' ? `${info.name} ${it.level}` : info.name;

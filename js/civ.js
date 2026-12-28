@@ -22,6 +22,9 @@ const EGYPT = {
   priest:      { name: 'Sumo sacerdote', plural: 'Sumos sacerdotes', short: 'Sumo sac.', icon: 'eg_priest' },
   champion:    { name: 'Guarda sherden', plural: 'Guardas sherden', short: 'Sherden', icon: 'eg_sherden' },
   royalknight: { name: 'Machadeiro de Seth', plural: 'Machadeiros de Seth', short: 'Machado', icon: 'eg_axe' },
+  crossbow:    { name: 'Arqueiro composto', plural: 'Arqueiros compostos', short: 'Composto', icon: 'eg_composite' },
+  arquebus:    { name: 'Fundeiro de chumbo', plural: 'Fundeiros de chumbo', short: 'Fundeiro', icon: 'eg_slinger' },
+  heavycrossbow: { name: 'Arco reforçado', short: 'Arco reforç.', icon: 'eg_composite2', desc: 'Os Arqueiros compostos ganham couraça e arco reforçado: 60 de vida e 14 de ataque (os que já existem também). O preço não muda.' },
   ram:         { name: 'Abrigo de sapadores', plural: 'Abrigos de sapadores', short: 'Sapadores', icon: 'eg_shelter' },
   catapult:    { name: 'Torre de assalto', plural: 'Torres de assalto', short: 'Torre móvel', icon: 'eg_siegetower' },
 
@@ -55,6 +58,8 @@ const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mi
 export const civArtIcon = type => G?.civ?.[0] === 'egypt' && EGYPT_ART.has(type);
 export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.civ?.[b.team] === 'egypt');
 
+// Pesquisa com o nome do lado Egito (o resto dos campos é o de CITY_TECHS)
+export const civTech = (id, info, team = 0) => { const e = of(id, team); return e ? { ...info, name: e.name, short: e.short || e.name, desc: e.desc || info.desc } : info; };
 // Devolvem null quando vale o nome (ou o ícone) medieval
 export const civName = (type, team = 0, fem = false) => { const e = of(type, team); return e ? (fem && e.fem) || e.name : null; };
 export const civShort = (type, team = 0) => { const e = of(type, team); return e ? e.short || e.name : null; };
@@ -64,5 +69,5 @@ export const civIcon = (type, team = 0) => of(type, team)?.icon || null;
 
 // O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
 // Sem Doca não há barcos; sem Cercado e Casa das Feras não há elefante, camelo, búfalo nem feras; sem Taverna, mercenários.
-const EGYPT_MISSING = new Set(['crossbow', 'arquebus', 'lancer', 'bombard', 'stonetower', 'tavern', 'corral', 'beasthouse', 'dock', 'heavycrossbow']);
+const EGYPT_MISSING = new Set(['lancer', 'bombard', 'stonetower', 'tavern', 'corral', 'beasthouse', 'dock']);
 export const civHas = (type, team = 0) => !(G?.civ?.[team] === 'egypt' && EGYPT_MISSING.has(type));
