@@ -175,6 +175,9 @@ export const AI_WALL = { half: 8, reach: 11, margin: 2, slide: [0, 1, 3, 5], max
 // Debug IAs: trapaças que aceleram; com qualquer uma delas o lado sobe os tetos para BOOST_LIMITS
 // (nunca abaixo dos da própria dificuldade). O teto de população do mapa continua valendo.
 export const BOOST_CHEATS = ['infinite', 'train', 'build', 'research', 'gather', 'pop'];
+// Pesquisas do Egito (números provisórios, ainda sem equilíbrio)
+export const CHARIOT_CHARGE = { dmg: 14, run: 3, rest: 8 };
+export const ROYAL_SAPPERS = { hp: 420, vsBuilding: 40 };
 // Aríete (js/ariete.js): cap = soldados dentro; cada um soma `dmg` em prédio e `spd` de velocidade; arrow = máximo que um tiro comum tira dele
 export const RAM = { cap: 4, dmg: 15, spd: 0.08, arrow: 1, reach: 1.2, near: 2.2 };
 export const SIEGE_PIN = 1.5;   // casas: soldado inimigo a menos disto trava a Catapulta e a Bombarda
@@ -621,6 +624,11 @@ export const CITY_TECHS = {
     desc: 'Os Espadachins viram Espadachins pesados: 100 de vida e 10 de ataque (os que já existem também). O preço não muda.' },
   barding: { name: 'Cavaleiro pesado', short: 'Cav. pesado', at: 'stable', icon: 'barding', age: 4, time: 45, cost: { food: 250, gold: 150 },
     desc: 'Os Cavaleiros viram Cavaleiros pesados: 125 de vida e 8 de ataque (os que já existem também). O preço não muda.' },
+  // Só do lado Egito (EGYPT_ONLY em js/civ.js): no lugar do Lanceiro a cavalo e da Bombarda
+  chariotcharge: { name: 'Carga de bigas', short: 'Carga', at: 'stable', icon: 'chariotcharge', age: 4, time: 45, cost: { food: 200, gold: 150 },
+    desc: 'A Biga de lanceiro ganha a carga: o 1º golpe depois de correr dá +14.' },
+  royalsappers: { name: 'Sapadores reais', short: 'Sap. reais', at: 'siege', icon: 'royalsappers', age: 5, time: 60, cost: { wood: 250, gold: 200 },
+    desc: 'O Abrigo de sapadores fica real: 420 de vida em vez de 320 e +40 de dano em prédios (os que já existem também). O preço não muda.' },
   counterweight: { name: 'Contrapeso', short: 'Contrapeso', at: 'siege', icon: 'counterweight', age: 5, time: 50, cost: { wood: 200, gold: 200 },
     desc: 'Catapulta atira 1 casa mais longe (7 → 8).' },
   mortar:  { name: 'Argamassa rápida', short: 'Argamassa', at: 'masonry', icon: 'mortar', age: 4, time: 40, cost: { wood: 200, stone: 150 },

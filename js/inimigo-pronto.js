@@ -53,7 +53,7 @@ export function montarInimigoPronto() {
   // tudo pesquisado antes de criar: vida e nível das tropas já nascem certos
   G.age[1] = 5;
   for (const k of Object.keys(TECHS)) G.tech[1][k] = TECHS[k].levels.length;
-  for (const k of Object.keys(CITY_TECHS)) if (!k.startsWith('mon_')) G.cityTech[1][k] = true;
+  for (const k of Object.keys(CITY_TECHS)) if (!k.startsWith('mon_') && civHas(k, 1)) G.cityTech[1][k] = true;
   G.ai.res = { food: 20000, wood: 20000, gold: 20000, stone: 20000 };
 
   const built = [];

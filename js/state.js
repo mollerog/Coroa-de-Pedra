@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS, MERC, civPair } from './config.js';
+import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS, MERC, civPair, ROYAL_SAPPERS } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -153,7 +153,7 @@ function mercStats(team, type) {
   const d = DEF[type], k = MERC.veteran[mercTier(team)];
   return { name: d.name, hp: Math.round(d.hp * k), dmg: Math.round(d.dmg * k) };
 }
-export const troopStats = (team, type) => TROOPS[type] ? TROOPS[type].tiers[troopTier(team, type)] : DEF[type] && DEF[type].merc ? mercStats(team, type) : null;
+export const troopStats = (team, type) => TROOPS[type] ? TROOPS[type].tiers[troopTier(team, type)] : type === 'ram' ? (cityOn(team, 'royalsappers') ? { ...DEF.ram, name: 'Sapadores reais', hp: ROYAL_SAPPERS.hp } : DEF.ram) : DEF[type] && DEF[type].merc ? mercStats(team, type) : null;
 export const fishCarry = team => cityOn(team, 'hull') ? FISH.carryHull : FISH.carry;   // carga do barco de pesca
 
 // Visão de um prédio (casas): a Torre de vigia pronta sobe com Atalaia alta e Luneta

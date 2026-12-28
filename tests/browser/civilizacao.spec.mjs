@@ -204,3 +204,20 @@ test('Campo irrigado e Celeiro egípcios: obra, pronto, dano e ruína desenham, 
   expect(ruina).toBe(true);
   await quadro();
 });
+
+test('Carga de bigas e Sapadores reais: só o Egito pesquisa, e mudam quem já existe', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  const r = await jogo.evaluate(async () => {
+    const B = await import('/js/buildings.js'), C = await import('/js/combat.js'), { addBuilding, addUnit } = await import('/js/entities.js'), { troopStats } = await import('/js/state.js');
+    const G = window.game.G;
+    G.age = [5, 5]; for (const t of [0, 1]) Object.assign(t ? G.ai.res : G.res, { food: 9999, wood: 9999, gold: 9999, stone: 9999 });
+    const biga = addUnit('cavalry', 10, 10, 0), ram = addUnit('ram', 12, 10, 0);
+    const antes = { carga: !!C.chargeOf(biga), ram: ram.maxHp };
+    const faz = team => [B.startCity(addBuilding('stable', 4 + team * 8, 9, team, 1), 'chariotcharge'), B.startCity(addBuilding('siege', 4 + team * 8, 14, team, 1), 'royalsappers')];
+    const egito = faz(0), medieval = faz(1);
+    for (let t = 0; t < 130 && !(troopStats(0, 'ram').hp === 420 && C.chargeOf(biga)); t += 0.1) window.game.updateGame(0.1);
+    return { antes, egito, medieval, carga: C.chargeOf(biga)?.dmg, ram: [ram.maxHp, addUnit('ram', 14, 10, 0).maxHp], nome: troopStats(0, 'ram').name, outro: troopStats(1, 'ram').hp };
+  });
+  expect(r).toEqual({ antes: { carga: false, ram: 320 }, egito: [true, true], medieval: [false, false], carga: 14, ram: [420, 420], nome: 'Sapadores reais', outro: 320 });
+});

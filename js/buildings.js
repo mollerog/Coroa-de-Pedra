@@ -792,7 +792,7 @@ function updateCity(b, dt) {
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
   if (r.tech === 'elitearmor') for (const u of everyone()) if (u.team === b.team && DEF[u.type].elite) { const v = Math.round(DEF[u.type].hp * ELITE.hp); u.maxHp += v; u.hp += v; }   // Couraça: vale também para as que já existem
   for (const [type, s] of Object.entries(SHIPS)) if (s.techs.includes(r.tech)) upgradeShips(b.team, type, s.tiers[s.techs.indexOf(r.tech)].hp);
-  if (Object.values(TROOPS).some(t => t.techs.includes(r.tech)) || r.tech.startsWith('veteran')) fitTroops(b.team);   // evolução: vale também para quem já existe
+  if (Object.values(TROOPS).some(t => t.techs.includes(r.tech)) || r.tech.startsWith('veteran') || r.tech === 'royalsappers') fitTroops(b.team);   // evolução: vale também para quem já existe
   startNext(b);
   if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }
 }

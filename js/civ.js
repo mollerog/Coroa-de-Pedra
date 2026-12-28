@@ -26,6 +26,8 @@ const EGYPT = {
   arquebus:    { name: 'Fundeiro de chumbo', plural: 'Fundeiros de chumbo', short: 'Fundeiro', icon: 'eg_slinger' },
   heavycrossbow: { name: 'Arco reforçado', short: 'Arco reforç.', icon: 'eg_composite2', desc: 'Os Arqueiros compostos ganham couraça e arco reforçado: 60 de vida e 14 de ataque (os que já existem também). O preço não muda.' },
   ram:         { name: 'Abrigo de sapadores', plural: 'Abrigos de sapadores', short: 'Sapadores', icon: 'eg_shelter' },
+  chariotcharge: { name: 'Carga de bigas', short: 'Carga', icon: 'eg_lancechariot' },
+  royalsappers: { name: 'Sapadores reais', short: 'Sap. reais', icon: 'eg_shelter' },
   catapult:    { name: 'Torre de assalto', plural: 'Torres de assalto', short: 'Torre móvel', icon: 'eg_siegetower' },
 
   keep:       { name: 'Casa do governador', short: 'Governador' },
@@ -70,4 +72,5 @@ export const civIcon = (type, team = 0) => of(type, team)?.icon || null;
 // O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
 // Sem Doca não há barcos; sem Cercado e Casa das Feras não há elefante, camelo, búfalo nem feras; sem Taverna, mercenários.
 const EGYPT_MISSING = new Set(['lancer', 'bombard', 'stonetower', 'tavern', 'corral', 'beasthouse', 'dock']);
-export const civHas = (type, team = 0) => !(G?.civ?.[team] === 'egypt' && EGYPT_MISSING.has(type));
+const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers']);   // e o que só ele tem
+export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) : !EGYPT_ONLY.has(type));

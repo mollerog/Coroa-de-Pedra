@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, STURDY, WARD, REVOLT } from './config.js';
+import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, STURDY, WARD, REVOLT, CHARIOT_CHARGE, ROYAL_SAPPERS } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus, relicBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -154,7 +154,7 @@ export function attackOf(u, target, extra = 0) {
   if (u.type === 'warden' && atHome(u)) dmg += WARD.dmg;   // Guarda perto de um aldeão seu
   if (u.type === 'villager' && target && target.kind !== 'b' && !u.hunting && militia(u)) dmg += REVOLT.dmg;   // Revolução (caçar não muda)
   if (target && target.guard && d.bonus) dmg += d.bonus.guard || 0;   // Templário contra guardião de baú
-  if (target && (target.kind === 'b' || target.kind === 'v') && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding + (isRam(u) ? ramPower(u) : 0);
+  if (target && (target.kind === 'b' || target.kind === 'v') && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding + (isRam(u) ? ramPower(u) + (cityOn(u.team, 'royalsappers') ? ROYAL_SAPPERS.vsBuilding : 0) : 0);
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
   dmg *= fearOf(u);   // assustado pelo rugido do Leão de guerra
@@ -374,8 +374,8 @@ export function updateAttack(u, dt) {
     faceTarget(u, tx, ty);
     if (u.cooldown <= 0 && !pinned(u)) {
       u.cooldown = furyCooldown(u); u.attackAnim = 0.3;
-      const charged = d.charge && chargeReady(u);   // carga: antes de damage(), que marca lastStrike
-      if (d.charge) u.chargeRun = 0;
+      const charge = chargeOf(u), charged = charge && chargeReady(u);   // carga: antes de damage(), que marca lastStrike
+      if (charge) u.chargeRun = 0;
       if (charged) { G.effects.push({ kind: 'dust', x: t.x, y: t.y, s: 0.5, t: 0, duration: 0.5 }); if (audible(u.x, u.y)) sfx('thud'); }
       if (isRam(u)) ramHit(u, t);
       else if (d.siege) shootSiege(u, tx, ty, t.size);
@@ -386,7 +386,7 @@ export function updateAttack(u, dt) {
       if (canDevour(u, t)) { damage(t, t.hp * 10, u); devoured(u, t); return; }
       const extra = ambushHit(u, t);   // Crocodilo escondido
       poison(u, t);   // Apófis
-      damage(t, attackOf(u, t, extra + pounce(u) + (charged ? Math.round(d.charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0)), u);
+      damage(t, attackOf(u, t, extra + pounce(u) + (charged ? Math.round(charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0)), u);
       if (d.splash) splashAround(u, t, tx, ty, d.splash);
     }
     return;
@@ -399,7 +399,7 @@ export function updateAttack(u, dt) {
       u.dropId = t.id; u.dropUntil = G.time + STANCE.dropFor; endFight(u); return;
     }
   }
-  if (d.charge) u.chargeRun = (u.chargeRun || 0) + d.spd * dt;   // correndo até o alvo: junta a carga
+  if (chargeOf(u)) u.chargeRun = (u.chargeRun || 0) + d.spd * dt;   // correndo até o alvo: junta a carga
   // Inimigo perto: persegue em linha reta
   // (se tem muralha no meio, não dá: cai no caminho, que acha a peça a quebrar)
   if (!t.size && dist < 2.6 && stepTowards(u, t.x, t.y, dt)) return;
@@ -425,8 +425,9 @@ export function updateAttack(u, dt) {
 
 // Carga do Lanceiro a cavalo: correu "run" casas e não bate há "rest" s
 // (o desenho também usa isto: lança abaixada = carga pronta)
+export const chargeOf = u => DEF[u.type].charge || (u.type === 'cavalry' && cityOn(u.team, 'chariotcharge') ? CHARIOT_CHARGE : null);   // Biga com Carga (Egito)
 export function chargeReady(u) {
-  const c = DEF[u.type].charge;
+  const c = chargeOf(u);
   return !!c && (u.chargeRun || 0) >= c.run && G.time - (u.lastStrike ?? -99) >= c.rest;
 }
 
