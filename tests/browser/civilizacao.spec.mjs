@@ -96,7 +96,7 @@ test('IA do Egito não constrói nem treina o que o Egito não tem', async ({ jo
   await jogo.evaluate(() => localStorage.setItem('cp_civ', JSON.stringify(['egypt', 'egypt'])));
   await comecar(jogo, { nivel: 'spectate' });
   expect(await civ(jogo)).toEqual(['egypt', 'egypt']);
-  const proibidos = ['lancer', 'bombard', 'stonetower', 'tavern', 'corral', 'beasthouse', 'dock'];
+  const proibidos = ['lancer', 'bombard', 'tavern', 'corral', 'beasthouse', 'dock'];
   const achados = new Set();
   for (let i = 0; i < 6; i++) {
     await jogo.evaluate(() => { const G = window.game.G; for (const r of [G.res, G.ai.res]) Object.assign(r, { food: 3000, wood: 3000, gold: 3000, stone: 3000 }); });
@@ -220,4 +220,21 @@ test('Carga de bigas e Sapadores reais: só o Egito pesquisa, e mudam quem já e
     return { antes, egito, medieval, carga: C.chargeOf(biga)?.dmg, ram: [ram.maxHp, addUnit('ram', 14, 10, 0).maxHp], nome: troopStats(0, 'ram').name, outro: troopStats(1, 'ram').hp };
   });
   expect(r).toEqual({ antes: { carga: false, ram: 320 }, egito: [true, true], medieval: [false, false], carga: 14, ram: [420, 420], nome: 'Sapadores reais', outro: 320 });
+});
+
+test('Bastião e montarias do Egito: constrói o Bastião, desenha os carros e o Carro de bois não pede búfalo', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  const r = await jogo.evaluate(async () => {
+    const B = await import('/js/buildings.js'), civ = await import('/js/civ.js'), { addBuilding, addUnit } = await import('/js/entities.js'), { ICONS, icon } = await import('/js/render/icons.js'), U = await import('/js/render/units-art.js');
+    const G = window.game.G;
+    G.age = [5, 5]; G.cam;
+    for (const t of ['warcamel', 'oxcart', 'donkeycart', 'warelephant']) addUnit(t, 8, 8, 0);
+    addBuilding('stonetower', 6, 6, 0, 1); addBuilding('stonetower', 10, 6, 0, 0.5);
+    for (let i = 0; i < 20; i++) window.game.updateGame(0.1);
+    return { boi: [civ.mountOf('oxcart', 0), civ.mountOf('oxcart', 1)], nome: civ.civName('stonetower'), tem: [civ.civHas('stonetower'), civ.civHas('donkeycart'), civ.civHas('donkeycart', 1), civ.civHas('tamebuffalo'), civ.civHas('corral')],
+      icones: ['warcamel', 'oxcart', 'donkeycart', 'warelephant', 'stonetower'].map(t => icon(t).includes('data:image')) };
+  });
+  await jogo.waitForTimeout(400);
+  expect(r).toEqual({ boi: [null, 'tamebuffalo'], nome: 'Bastião de arqueiros', tem: [true, true, false, false, false], icones: [true, true, true, true, true] });
 });

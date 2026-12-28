@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { civName, civShort, civPlural, civHas, civTech } from './civ.js';
+import { civName, civShort, civPlural, civHas, civTech, civIcon, mountOf } from './civ.js';
 import { bench, startSequence } from './estresse.js';
 import { meter, showMeter } from './medidor.js';
 import { probeReport, keepReport, lastReport } from './diario.js';
@@ -71,7 +71,7 @@ function morph(el, src, deep = true) {
 }
 // Aprisco: comida por minuto e a próxima cria
 const foldLine = b => ` · +${Math.round(penCount(b) * FOLD.food * 60)} de comida por minuto · ${breeder(b) ? `cria em ${Math.max(1, Math.ceil(FOLD.breed - (b.breedT || 0)))} s` : penCount(b) >= penCap(b) ? 'cheio, não procria' : 'para procriar: 2 da mesma espécie'}`;
-const PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros', ex_raider: 'Salteadores', ex_sneak: 'Gatunos', ex_woodsman: 'Mateiros', ex_brute: 'Brutamontes', ex_deserter: 'Desertores', ex_masked: 'Mascarados', villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', ambusher: 'Emboscadores', cleaver: 'Quebra-escudos', roper: 'Laçadores', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
+const PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros', ex_raider: 'Salteadores', ex_sneak: 'Gatunos', ex_woodsman: 'Mateiros', ex_brute: 'Brutamontes', ex_deserter: 'Desertores', ex_masked: 'Mascarados', villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', ambusher: 'Emboscadores', cleaver: 'Quebra-escudos', roper: 'Laçadores', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', donkeycart: 'Carros de burro', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -274,7 +274,7 @@ function cityTiles(b) {
     // Torre/Balista: a trava diz o que falta (pesquisa anterior, Seteiras na Base, Flechas, Alvenaria)
     const prior = info.show && !locked ? (info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs) ? `Falta ${CITY_TECHS[info.needs].name}` : '') || needsTechText(0, info) : '';
     const why = locked || prior || (full ? (t === 'stonewalls' ? (b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com a Base livre') : 'Fila cheia (máximo 3)') : '');
-    list.push({ id: 'city:' + t, icon: civTech(t, base) !== base ? t : info.icon || 'wall', tile: true, cls: (info.show || info.at === 'archery') && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
+    list.push({ id: 'city:' + t, icon: civIcon(t) ? t : info.icon || 'wall', tile: true, cls: (info.show || info.at === 'archery') && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : prior ? `${icon('lock', 'ic-r')}requisito` : busy ? 'em outro prédio' : full ? (t === 'stonewalls' ? 'só com a Base livre' : 'fila cheia') : costHtml(cost),
       title: `${info.name} (${info.time} s): ${info.desc}${isBase ? ' A base para de treinar enquanto isso.' : ''}${b.advancing ? ' A Base está avançando de era: entra na fila, já paga e começa quando a era terminar.' : working ? ' Entra na fila e já paga; cancelar devolve tudo.' : ''}` });
   }
@@ -499,9 +499,9 @@ function readyActions(b, fix) {
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
-  const list = BUILDINGS[b.type].train.filter(t => civHas(t) && (!UNITS[t].age || ageOf(0) >= UNITS[t].age - 1) && (!UNITS[t].mount || mountOn(UNITS[t].mount))).map(t => {
-    const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t), mount = UNITS[t].mount, noMount = mount && !locked && penFree(b, mount) < 1;
-    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || UNITS[t].mount ? 'rtile' : '', label: elite && !locked ? `${civShort(t) || UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? ((UNITS[t].burns || shipStats(0, t).name === UNITS[t].name) && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + UNITS[t].strong : UNITS[t].strong,
+  const list = BUILDINGS[b.type].train.filter(t => civHas(t) && (!UNITS[t].age || ageOf(0) >= UNITS[t].age - 1) && (!mountOf(t) || mountOn(mountOf(t)))).map(t => {
+    const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t), mount = mountOf(t), noMount = mount && !locked && penFree(b, mount) < 1;
+    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || mountOf(t) ? 'rtile' : '', label: elite && !locked ? `${civShort(t) || UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? ((UNITS[t].burns || shipStats(0, t).name === UNITS[t].name) && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + UNITS[t].strong : UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
@@ -1927,7 +1927,7 @@ export const civText = () => G.civ.map((c, t) => `${TEAM_NAME[t]} ${CIVS[c]}`).j
 const civLineHtml = () => G.civ?.includes('egypt') ? `<p class="dim">Civilizações: ${civText()}</p>` : '';
 const civHtml = () => '<div class="opts">Civilização de cada lado</div>' + TEAM_NAME.map((n, t) => `<div class="opts"><span>${n}${t ? '' : ' (você)'}:</span>${Object.entries(CIVS).map(([k, name]) =>
   `<button class="${prefs.civ[t] === k ? 'main' : ''}" data-civ="${t}:${k}">${name}</button>`).join('')}</div>`).join('')
-  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não na vitrine). O Egito ainda tem os desenhos e números do Medieval: muda nomes, alguns ícones e o que ele não tem (água, Taverna, Balista, elefante e feras).</small></p>';
+  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não na vitrine). O Egito ainda tem os desenhos e números do Medieval: muda nomes, alguns ícones e o que ele não tem (água, Taverna, Cercado e feras).</small></p>';
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
 const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt || d.bench); };
 const levelCard = (id, d, i) => {

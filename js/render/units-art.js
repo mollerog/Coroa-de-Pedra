@@ -8,6 +8,7 @@
 // =====================================================================
 import { EGYPT_PEOPLE } from './egypt-people.js';
 import { drawSapperShelter, drawAssaultTower } from './egypt-engines.js';
+import { drawEgyptCamel, drawEgyptOxCart, drawEgyptDonkeyCart, drawEgyptElephant } from './egypt-mounts.js';
 import { drawHighPriest } from './egypt-troops-c.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS, CARRY_CAPACITY, WHEELBARROW } from '../config.js';
 import { G, cam, cityOn, troopTier } from '../state.js';
@@ -1030,6 +1031,7 @@ const CAPARISON = 'M-11-21.2C-7-25-2-25.6 3-25.2C6-24.6 8-23.6 9.4-21.4C9.8-17 9
 const HEADBAND = 'M.2-8.7C1.8-8.5 2.8-7.4 3.8-6.6C4.8-6 5.5-5 6-3.9L4.6-3C3.4-4.8 1.6-6-.6-6.6Z', HEADPLATE = 'M-.6-8.7C1.6-8.8 2.8-7.4 3.8-6.6C5.6-5.6 6.5-3.4 6.6-1C6.7 .8 6.5 2.2 6 3.4L4.6 2.2C4.6-.4 3.6-2.6 1.2-3.8C-.2-4.8-1-6.4-.6-8.7Z';
 const TUSK_TIP = 'M6.6 6.9C8.2 6.9 9.8 6.4 11.4 5.2L14.6 2.6C13.4 6.4 10.4 8.6 6.9 8.9Z';
 function drawMount(f, color, era) {
+  if (f.type === 'warelephant' && f.civ === 'egypt') return drawEgyptElephant(f, color, era);
   const war = f.type === 'warelephant', W = f.hitFlash ? WHITE : null, k = SIZE.elephant, trim = era >= 5 ? GOLD : '#ece2c8', plates = f.tier > 0, iron = f.tier > 1;
   const hi = tint(color, 1.25), lo = tint(color, 0.7), b = blow(f);
   const man = (x, y, r, fn) => at(x, y, r, () => { ctx.scale(1 / k, 1 / k); fn(); });   // gente na escala das tropas
@@ -1096,6 +1098,7 @@ const CAMEL_SMALL = 'M-3-24.2C-1.6-21.8.6-21.8 2.6-24C3.8-20 3.8-16.4 3-12.8C.8-
 const CAMEL_LONG = 'M-9.4-20.8C-6-22.6-2.8-23-1-22C1-21.6 5.4-22.6 8.8-20.8C9.8-17 9.6-13 8.8-9.4C4-7.8-4.6-7.8-9.6-9.6C-10.4-13.4-10.4-17.4-9.4-20.8Z';
 const beastCoat = f => f.hitFlash ? WHITE : null;
 function drawCamelMount(f, color, era) {
+  if (f.type === 'warcamel' && f.civ === 'egypt') return drawEgyptCamel(f, color, era);
   const war = f.type === 'warcamel', trim = era >= 5 ? GOLD : '#ece2c8', hi = tint(color, 1.25), lo = tint(color, 0.7), b = blow(f);
   ctx.scale(SIZE.camel, SIZE.camel);
   let frente = null;
@@ -1129,6 +1132,8 @@ function drawCamelMount(f, color, era) {
 // ---------- búfalo do time e Carro de bois ----------
 const OX_CLOTH = 'M-8.6-18.8C-6.4-19.2-4.6-19.8-3-21.2C-1.8-17.4-2-13.4-3-10C-5-9.4-7.4-9.8-9.2-10.4C-9.8-13.4-9.6-16.4-8.6-18.8Z';
 function drawOx(f, color, era) {
+  if (f.type === 'donkeycart') return drawEgyptDonkeyCart(f, color, era);
+  if (f.type === 'oxcart' && f.civ === 'egypt') return drawEgyptOxCart(f, color, era);
   const cart = f.type === 'oxcart', trim = era >= 5 ? GOLD : '#ece2c8', turn = f.walking ? G.time * 1.25 * TAU / SPOKES * 2 : 0.3;
   const ox = () => { ctx.save(); ctx.scale(SIZE.buffalo, SIZE.buffalo); drawBuffalo(f, beastCoat(f), {
     body() {
@@ -1222,7 +1227,7 @@ export function drawPenned(type, team, i, sx, sy) {
 
 const drawMercFig = (u, color) => MERCS[u.type](u, color);   // mercenários: desenho próprio (merc-art.js)
 export const FIGURES = { axeman: drawMercFig, slinger: drawMercFig, paveser: drawMercFig, greatsword: drawMercFig, blackknight: drawMercFig, villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider, ambusher: drawAmbusher, cleaver: drawCleaver, roper: drawRider,
-  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
+  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, donkeycart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
 
 // ---------- quadros guardados ----------
@@ -1258,7 +1263,7 @@ function frameOf(u, era) {
   f.haul = u.haul;
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
-  f.civ = u.civ ?? ((u.type === 'villager' || u.type === 'ram' || u.type === 'catapult' || u.type === 'priest') && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
+  f.civ = u.civ ?? (['villager', 'ram', 'catapult', 'priest', 'warcamel', 'oxcart', 'warelephant'].includes(u.type) && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
   if (u.type === 'catapult') f.heavy = cityOn(u.team, 'counterweight') ? 1 : 0;
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
@@ -1280,7 +1285,8 @@ function boxOf(f) {
   if (f.type === 'warcamel') return hit ? [30, 64, 54, 6] : [26, 72, 34, 6];
   if (f.type === 'tamebuffalo') return [22, 36, 28, 6];
   if (f.type === 'tamesheep' || f.type === 'tamegoat') return [16, 28, 18, 5];
-  if (f.type === 'oxcart') return [40, 40, 38, 6];
+  if (f.type === 'oxcart') return [40, 44, 42, 6];
+  if (f.type === 'donkeycart') return [36, 48, 40, 6];
   if (f.civ === 'egypt' && f.type === 'ram') return [36, 54, 80, 12];
   if (f.civ === 'egypt' && f.type === 'catapult') return [36, 104, 36, 10];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];

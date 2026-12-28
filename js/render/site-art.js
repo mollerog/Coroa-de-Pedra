@@ -86,6 +86,7 @@ const EG_PLAN = {
   })()],
   // Torre e Vigia (egypt-towers.js). Torre V: torreão sobre o corpo largo. Vigia II: só os esteios
   tower: [[[36, 0.34], [36, 0.34], [40, 0.32], [50, 0.35]].map(([h, w]) => ({ box: [-w, w, -w, w, h], form: 'n' })).concat({ box: [-0.37, 0.37, -0.37, 0.37, 42], towers: [[-0.19, 0.19, -0.19, 0.19, 76]], form: 'n' })],
+  stonetower: [Array(5).fill({ box: [-0.42, 0.42, -0.42, 0.42, 50], form: 'n' })],
   watch: [[[48, 0.3, 'w'], [48, 0.3, 'w'], [52, 0.24, 'n'], [56, 0.25, 'n'], [62, 0.27, 'n']].map(([h, w, form]) => ({ box: [-w, w, -w, w, h], form }))],
   // Oficina de cerco (egypt-siegeshop.js), a partir da Era III. IV: portão entre duas torres; V: nave alta e duas alas
   siege: [(() => {

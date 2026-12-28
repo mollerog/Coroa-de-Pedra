@@ -251,6 +251,7 @@ const UNIDADES = [
   ['warcamel', [parado, ['galopando', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO]]],
   ['tamebuffalo', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
   ['oxcart', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
+  ['donkeycart', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
   ['tamesheep', [parado, ['pastando', {}, () => 14.4], ['andando', { walking: true }, passo(1.25 * TAU)]]],
   ['tamegoat', [parado, ['pastando', {}, () => 14.4], ['andando', { walking: true }, passo(1.25 * TAU)]]],
   ['tamebear', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],

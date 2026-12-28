@@ -316,6 +316,9 @@ export const UNITS = {
   // Carro de bois: ponto de entrega que anda (drop, como o Depósito). Não luta.
   oxcart:   { name: 'Carro de bois', short: 'Carro', hp: 160, spd: 1.1, dmg: 0, rng: 1, cd: 1, cost: { wood: 75 }, time: 18, age: 3, mount: 'tamebuffalo',
               support: true, noConvert: true, drop: true, big: true, barH: 46, strong: 'Os aldeões entregam nele qualquer recurso: pare-o ao lado da mata ou da mina · não luta' },
+  // Só do lado Egito (EGYPT_ONLY em js/civ.js): o mesmo ponto de entrega, mais rápido e mais frágil. Números provisórios.
+  donkeycart: { name: 'Carro de burro', short: 'Burro', hp: 100, spd: 1.5, dmg: 0, rng: 1, cd: 1, cost: { wood: 60 }, time: 16, age: 3,
+              support: true, noConvert: true, drop: true, big: true, barH: 46, strong: 'Como o Carro de bois (os aldeões entregam nele): mais rápido e mais frágil · não luta' },
   // Feras domadas (js/feras.js): só andam. Na Casa das Feras viram feras de guerra. No máximo BEAST.max de cada por time.
   tamebear: { name: 'Urso domado', short: 'Urso', hp: 160, spd: 1.3, dmg: 0, rng: 1, cd: 1, cost: {}, time: 0, age: 4, pop: 0,
               support: true, noConvert: true, tamed: true, barH: 40, strong: 'Não luta · leve à Casa das Feras para treinar o Urso de guerra' },
@@ -489,7 +492,7 @@ export const BUILDINGS = {
   // Aprisco (Era II): guarda ovelhas e cabras domesticadas, que rendem comida sem aldeão e procriam (ver FOLD).
   fold:     { name: 'Aprisco', hp: 400, size: 3, cost: { wood: 120 }, buildTime: 22, age: 2, max: 2, pen: { cap: 8, takes: ['tamesheep', 'tamegoat'] } },
   // Cercado (Era III): guarda até `pen.cap` domesticados (os tipos de `pen.takes`) e treina o Elefante de guerra. Só com caça ligada na partida.
-  corral:   { name: 'Cercado', hp: 600, size: 5, cost: { wood: 250, stone: 50 }, buildTime: 35, age: 3, train: ['warcamel', 'oxcart', 'warelephant'], pen: { cap: 5, takes: ['tameelephant', 'tamecamel', 'tamebuffalo'] } },
+  corral:   { name: 'Cercado', hp: 600, size: 5, cost: { wood: 250, stone: 50 }, buildTime: 35, age: 3, train: ['warcamel', 'oxcart', 'donkeycart', 'warelephant'], pen: { cap: 5, takes: ['tameelephant', 'tamecamel', 'tamebuffalo'] } },
   // Casa das Feras (Era IV): sem ela pronta não se doma fera; guarda as domadas e treina as feras de guerra (js/feras.js).
   beasthouse: { name: 'Casa das Feras', fem: true, hp: 800, size: 4, cost: { wood: 200, stone: 150 }, buildTime: 40, age: 4, max: 1, train: ['warbear', 'warlion', 'wartiger', 'warpanther'], pen: { cap: 2, single: true, takes: ['tamebear', 'tamelion', 'tametiger', 'tamepanther'] } },
   farm:     { name: 'Fazenda',           hp: 200,  size: 2, walkable: true, cost: { wood: 60 }, buildTime: 10, food: 300, gatherTime: 0.75 },

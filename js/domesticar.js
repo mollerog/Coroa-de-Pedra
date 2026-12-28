@@ -38,7 +38,7 @@ export const tameTime = (team, a) => ANIMALS[a.type].tame.time * (cityOn(team, '
 // Por que este time ainda não pode domesticar o animal ('' = pode)
 export function tameLock(team, a) {
   const age = tameOf(a)?.age, pen = age && penFor(tameOf(a).unit)?.key;
-  if (pen && !civHas(pen, team)) return 'O Egito não domestica este animal';
+  if (pen && (!civHas(pen, team) || !civHas(tameOf(a).unit, team))) return 'O Egito não domestica este animal';
   return !age ? 'Este animal não pode ser domesticado' : G.age[team] < age ? `${isBeast(a) ? 'Domar' : 'Domesticar'}: requer ${AGES[age - 1].name}` : isBeast(a) ? beastLock(team, a) : '';
 }
 

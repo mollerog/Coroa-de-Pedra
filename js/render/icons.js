@@ -113,7 +113,7 @@ const buildingIcon = (type, era, egypt = false) => {
   }), 1.6);
 };
 // tropa egípcia no botão: recortada e enquadrada como as medievais (a Arena usa a figura inteira)
-const EG_FIGURE = { eg_shelter: 'ram', eg_siegetower: 'catapult', eg_priest: 'priest' };   // desenhadas por drawFigure
+const EG_FIGURE = { eg_shelter: 'ram', eg_siegetower: 'catapult', eg_priest: 'priest', eg_camel: 'warcamel', eg_oxcart: 'oxcart', eg_donkeycart: 'donkeycart', eg_elephant: 'warelephant' };   // desenhadas por drawFigure
 const egyptTile = type => EG_FIGURE[type] ? unitIcon(EG_FIGURE[type], undefined, false, 'egypt') : fromSprite(() => ctx.drawImage(egyptStill(type, 4), 0, 0), 1, type.includes('chariot') ? 0 : 0.7, type === 'eg_lancer' ? 0.17 : 0);
 // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
 const ICON_ERA = { tavern: 3, corral: 3, beasthouse: 4, fold: 2, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
@@ -158,7 +158,7 @@ export function buildIcons(old = false) {
       return url;
     } });
   };
-  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'roper', 'skirmisher', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'ram', 'arquebus', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked', 'axeman', 'slinger', 'paveser', 'greatsword', 'blackknight', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'fishboat']) put(t, () => unitIcon(t));
+  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'roper', 'skirmisher', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'ram', 'arquebus', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked', 'axeman', 'slinger', 'paveser', 'greatsword', 'blackknight', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'donkeycart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'fishboat']) put(t, () => unitIcon(t));
   put('villagerf', () => unitIcon('villager', undefined, true));   // aldeã (painel da selecionada)
   for (const [t, { techs }] of Object.entries(TROOPS)) techs.forEach((_, k) => { put(t + '_' + (k + 1), () => unitIcon(t, k + 1)); });
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { put(k, () => unitIcon('galley', tier)); });

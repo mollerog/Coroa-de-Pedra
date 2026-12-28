@@ -347,7 +347,7 @@ export function drawUnit(u) {
   // Arena (tipos eg_) ou tropa do lado Egito que já tem desenho (js/civ.js)
   let eg = isEgyptArt(u.type) ? u.type : civIcon(u.type, u.team);
   // camponês, Sumo sacerdote e máquinas de cerco são desenhados por drawFigure, com as peças do Egito (todas as poses)
-  if (eg === 'eg_villager' || eg === 'eg_shelter' || eg === 'eg_siegetower' || eg === 'eg_priest') eg = null;
+  if (eg === 'eg_villager' || eg === 'eg_shelter' || eg === 'eg_siegetower' || eg === 'eg_priest' || eg === 'eg_camel' || eg === 'eg_oxcart' || eg === 'eg_donkeycart' || eg === 'eg_elephant') eg = null;
   if (eg) {
     drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();
     if (u.airZ) ellipse(sx, sy, 18 * cam.zoom, 7 * cam.zoom, 'rgba(0,0,0,.25)');   // sombra de quem saltou ou voa

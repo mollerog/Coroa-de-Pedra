@@ -1,4 +1,4 @@
-// Bastião de arqueiros: substituto egípcio da Balista (Eras IV e V), lote 1x1. CANDIDATO: aguarda aprovação.
+// Bastião de arqueiros: substituto egípcio da Balista (Eras IV e V), lote 1x1. Aprovado pelo Gabriel em 28/12/2026.
 // Torreão REDONDO em talude (a Torre egípcia é quadrada), seteiras em três direções (como em Buhen),
 // plataforma larga com ameias redondas e dois arqueiros compostos no alto.
 import * as K from './build-kit.js';

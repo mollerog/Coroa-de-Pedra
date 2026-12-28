@@ -281,7 +281,7 @@ function callForHelp(victim, attacker) {
 
 // Só desenho (render/shots-art.js): `by` = quem atirou; o tipo e o time dizem a altura de saída, a forma e a cor das penas
 // Substitutos do Egito: flecha comum no lugar do virote e bala de chumbo no lugar do tiro de pólvora
-const EGYPT_SHOT = { crossbow: 'eg_composite', arquebus: 'eg_slinger' };
+const EGYPT_SHOT = { crossbow: 'eg_composite', arquebus: 'eg_slinger', stonetower: 'eg_composite' };
 export function shootArrow(x0, y0, x1, y1, by) {
   G.effects.push({ kind: by.type === 'roper' ? 'lasso' : 'arrow', x0, y0, x1, y1, from: G.civ?.[by.team] === 'egypt' ? EGYPT_SHOT[by.type] || by.type : by.type, team: by.team, t: 0, duration: by.type === 'roper' ? 0.45 : 0.3 });
   if (audible(x0, y0) || audible(x1, y1)) sfx('arrow');

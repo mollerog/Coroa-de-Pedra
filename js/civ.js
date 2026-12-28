@@ -5,6 +5,7 @@
 // na tabela fica com o nome medieval.
 // =====================================================================
 import { G } from './state.js';
+import { UNITS } from './config.js';
 
 // tipo: [nome, plural, nome curto]; icon = ícone da tropa egípcia pronta (arte da Arena)
 const EGYPT = {
@@ -22,6 +23,14 @@ const EGYPT = {
   priest:      { name: 'Sumo sacerdote', plural: 'Sumos sacerdotes', short: 'Sumo sac.', icon: 'eg_priest' },
   champion:    { name: 'Guarda sherden', plural: 'Guardas sherden', short: 'Sherden', icon: 'eg_sherden' },
   royalknight: { name: 'Machadeiro de Seth', plural: 'Machadeiros de Seth', short: 'Machado', icon: 'eg_axe' },
+  warcamel:    { name: 'Camelo de guerra', short: 'Camelo', icon: 'eg_camel' },
+  oxcart:      { name: 'Carro de bois', short: 'Carro', icon: 'eg_oxcart' },
+  donkeycart:  { name: 'Carro de burro', short: 'Burro', icon: 'eg_donkeycart' },
+  warelephant: { name: 'Elefante de guerra', short: 'Elef. guerra', icon: 'eg_elephant' },
+  stonetower:  { name: 'Bastião de arqueiros', short: 'Bastião' },
+  bl1:         { name: 'Cordas trançadas', short: 'Cordas', desc: 'Todos os Bastiões recarregam mais rápido (4,0 → 3,5 s). Exige Seteiras (Base).' },
+  bl2:         { name: 'Pontas de bronze', short: 'Pontas', desc: 'Todos os Bastiões dão +4 de dano (22 → 26). Exige Flechas de ferro 1 (Ferreiro).' },
+  bl3:         { name: 'Plataforma reforçada', short: 'Plataforma', desc: 'Todos os Bastiões recarregam em 3,0 s e ignoram 2 pontos de armadura. Exige Alvenaria reforçada 2 (Cantaria).' },
   crossbow:    { name: 'Arqueiro composto', plural: 'Arqueiros compostos', short: 'Composto', icon: 'eg_composite' },
   arquebus:    { name: 'Fundeiro de chumbo', plural: 'Fundeiros de chumbo', short: 'Fundeiro', icon: 'eg_slinger' },
   heavycrossbow: { name: 'Arco reforçado', short: 'Arco reforç.', icon: 'eg_composite2', desc: 'Os Arqueiros compostos ganham couraça e arco reforçado: 60 de vida e 14 de ataque (os que já existem também). O preço não muda.' },
@@ -55,10 +64,13 @@ const EGYPT = {
 
 const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
 // Construções que já têm desenho egípcio no jogo (`b.egypt` força, na Debug vitrine; desenho guardado `b.look` é medieval)
-const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel']);
+const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel']);
 // Botão da construção: ícone com o desenho egípcio quando o seu lado é Egito
 export const civArtIcon = type => G?.civ?.[0] === 'egypt' && EGYPT_ART.has(type);
 export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.civ?.[b.team] === 'egypt');
+
+// Animal domesticado que o treino gasta: o Carro de bois do Egito não pede búfalo (decisão do Gabriel, 28/12)
+export const mountOf = (type, team = 0) => G?.civ?.[team] === 'egypt' && type === 'oxcart' ? null : UNITS[type].mount;
 
 // Pesquisa com o nome do lado Egito (o resto dos campos é o de CITY_TECHS)
 export const civTech = (id, info, team = 0) => { const e = of(id, team); return e ? { ...info, name: e.name, short: e.short || e.name, desc: e.desc || info.desc } : info; };
@@ -71,6 +83,6 @@ export const civIcon = (type, team = 0) => of(type, team)?.icon || null;
 
 // O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
 // Sem Doca não há barcos; sem Cercado e Casa das Feras não há elefante, camelo, búfalo nem feras; sem Taverna, mercenários.
-const EGYPT_MISSING = new Set(['lancer', 'bombard', 'stonetower', 'tavern', 'corral', 'beasthouse', 'dock']);
-const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers']);   // e o que só ele tem
+const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tavern', 'corral', 'beasthouse', 'dock', 'tamebuffalo']);
+const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart']);   // e o que só ele tem
 export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) : !EGYPT_ONLY.has(type));

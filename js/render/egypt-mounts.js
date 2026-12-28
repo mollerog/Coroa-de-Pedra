@@ -1,5 +1,5 @@
 // Cercado egípcio: Camelo de guerra, Carro de bois (boi do Nilo, sem doma) e Elefante de guerra ptolemaico.
-// DESENHO EM APROVAÇÃO: ainda não ligado na partida. Mesma assinatura das montarias de units-art.js: (f, cor, era),
+// Aprovados pelo Gabriel em 28/12/2026 (com o Carro de burro). Mesma assinatura das montarias de units-art.js: (f, cor, era),
 // pé em (0,0), virado para a direita. f.tier do elefante: 0 guerra · 1 encouraçado · 2 real.
 import * as dr from './draw.js';
 import { fill, line, clipped, at, dot, TAU, drawCamel, drawElephant, drawNileOx, drawNileDonkey, SIZE } from './fauna-art.js';

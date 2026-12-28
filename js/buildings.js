@@ -1,7 +1,7 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { civName, civHas, civTech } from './civ.js';
+import { civName, civHas, civTech, mountOf } from './civ.js';
 import { nearVillage } from './aldeias.js';
 import { VILLAGE } from './config.js';
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS } from './config.js';
@@ -76,7 +76,7 @@ export function updateBuilding(b, dt) {
   }
   b.queueTime = 0; b.popWarned = false; b.wetWarned = false;
   const type = b.queue.shift();
-  if (UNITS[type].mount) spendMount(b, UNITS[type].mount);   // o domesticado sai do Cercado como tropa
+  if (mountOf(type, b.team)) spendMount(b, mountOf(type, b.team));   // o domesticado sai do Cercado como tropa
   const [x, y] = wet || spawnTileNear(b);
   const u = addUnit(type, x + 0.5, y + 0.5, b.team);
   if (b.rally && !boat) sendToRally(u, b.rally);
@@ -321,7 +321,7 @@ export function queueUnit(b, type) {
   if (!civHas(type, b.team)) return false;
   if (b.queue.length >= 5 || !canAfford(UNITS[type].cost, b.team) || eliteFull(b.team, type)) return false;
   if (UNITS[type].age && ageOf(b.team) < UNITS[type].age) return false;   // ainda não tem a era
-  if (UNITS[type].mount && penFree(b, UNITS[type].mount) < 1) return false;   // 1 domesticado guardado por treino
+  if (mountOf(type, b.team) && penFree(b, mountOf(type, b.team)) < 1) return false;   // 1 domesticado guardado por treino
   pay(UNITS[type].cost, b.team);
   b.queue.push(type);
   return true;
@@ -341,7 +341,7 @@ export function trainUnit(b, type) {
   const locked = ageLock(0, UNITS[type].age);
   if (locked) { toast(locked); return; }
   if (eliteFull(0, type)) { toast(eliteText(type)); return; }
-  if (UNITS[type].mount && penFree(b, UNITS[type].mount) < 1) { toast(mountText(type)); return; }
+  if (mountOf(type, 0) && penFree(b, mountOf(type, 0)) < 1) { toast(mountText(type)); return; }
   if (b.queue.length >= 5) { toast('Fila cheia (máximo 5)'); return; }
   if (!queueUnit(b, type)) { toast(missingText(UNITS[type].cost) || 'Recursos insuficientes'); hint('short', `Falta recurso: ${missingText(UNITS[type].cost) || 'veja os números no alto'}. Ponha mais aldeões coletando o que falta.`); }
 }
