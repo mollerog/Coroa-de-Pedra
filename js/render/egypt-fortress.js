@@ -48,14 +48,14 @@ function tower(x, y, w, h, m, era, { flag, o, slit = true, hangs, n = 2, face = 
 
 // Portão: corpo da porta um pouco saliente entre duas torres quadradas, mais altas que a muralha
 function gatehouse(y, m, era, o, H, cx) {
-  const w = 0.26, g = 0.36, dh = era === 5 ? 34 : 29, h = H - 14, yy = y + 0.24, x0 = cx - g - 0.06, x1 = cx + g + 0.06;
-  tower(cx - g - w, y + 0.04, w, H, m, era, { o, slit: false, hangs: H - 27, n: 1, face: 'L' });
+  const w = 0.2, g = 0.3, dh = era === 5 ? 34 : 29, h = H - 14, yy = y + 0.26, x0 = cx - g - 0.06, x1 = cx + g + 0.06;
+  tower(cx - g - w, y + 0.08, w, H, m, era, { o, slit: false, hangs: H - 27, n: 1, face: 'L' });
   const F = frustum(x0, x1, y - 0.3, yy, 0, h, 0.03, m.wall, { courses: true, paint: (M, len) => under(M, 0, len, h, 4, 0.2) });
   const len = (x1 - x0) * EDGE_PX;
   door(F.L, len / 2 - 0.8, era === 5 ? 16 : 14, dh, m);
   if (era === 5) sunDisc(F.L, len / 2 - 0.8, dh + 15.5, 0.55);
   cornice(x0 + 0.03, x1 - 0.03, y - 0.27, yy - 0.03, h, m, { d: 5, o: 0.05, gold: era === 5, slim: true });
-  tower(cx + g + w, y + 0.04, w, H, m, era, { o, slit: false, hangs: H - 27, n: 1, face: 'L' });
+  tower(cx + g + w, y + 0.08, w, H, m, era, { o, slit: false, hangs: H - 27, n: 1, face: 'L' });
 }
 
 // Torreão do governador, no meio do pátio
@@ -117,8 +117,8 @@ function bricks(x, y, m) {
 }
 
 function fortress4(o) {
-  const { m, b } = o, E = 1.6, w = 0.42, H = 30, TH = 48;
-  soil(2.7, { c: '#9c7747', k: 0.66, bits: 30 }); pad(E + 0.3, m.floor, 0.2, 1.4);
+  const { m, b } = o, E = 2.0, w = 0.42, H = 30, TH = 48;
+  soil(2.95, { c: '#9c7747', k: 0.66, bits: 30, sq: 0.3, wob: 0.01 }); pad(E + 0.5, m.floor, 0.2, 1.4);
   front(b, E + w, H);
   const s = 0.09 * H / TH, a = E - w;
   tower(-E, -E, w, H, m, 4, { o, slit: false });   // baixa: senão as ameias dela se confundem com o torreão
@@ -127,14 +127,14 @@ function fortress4(o) {
   tower(-E, E, w, TH, m, 4, { o, flag: true }); tower(E, -E, w, TH, m, 4, { o, flag: true });
   wall('y', E, -a, a, H, m, 4, { s, near: true, paint: (M, len) => { bands(4)(M, len); slits(M, len, 19, [0.2, 0.4, 0.6, 0.8], 4); } });
   wall('x', E, -a, a, H, m, 4, { s, near: true, paint: (M, len) => bands(4)(M, len) });
-  gatehouse(E, m, 4, o, 56, -0.3);
+  gatehouse(E, m, 4, o, 56, -0.24);   // a mesma largura de muralha NA TELA dos dois lados
   tower(E, E, w, TH, m, 4, { o, hangs: 24 });
   // a obra em volta
-  sled(2.45, -0.5, m); bricks(2.2, 0.7, m); sled(-1.55, 2.55, m); bricks(1.0, 2.5, m);
+  sled(2.75, -0.7, m); bricks(2.55, 0.5, m); sled(-1.5, 2.8, m); bricks(2.6, 1.55, m);
 }
 
 function fortress5(o) {
-  const { m, b } = o, E = 1.9, w = 0.46, H = 36, TH = 62, R = 2.6;
+  const { m, b } = o, E = 2.05, w = 0.46, H = 36, TH = 62, R = 2.68;
   soil(3.02, { c: '#9c7747', k: 0.7, bits: 30, sq: 0.2, wob: 0.01, fade: 0.94 });
   pad(2.9, m.floor, 0.22, 1.5); royalTiles(2.9, 0.22, m.floor);
   front(b, E + w, H);
@@ -148,12 +148,12 @@ function fortress5(o) {
   tower(-E, E, w, TH, m, 5, { o, flag: true }); tower(E, -E, w, TH, m, 5, { o, flag: true });
   wall('y', E, -a, a, H, m, 5, { s, near: true, paint: (M, len) => { bands(5)(M, len); slits(M, len, 23, [0.12, 0.31, 0.5, 0.69, 0.88], 4); } });
   wall('x', E, -a, a, H, m, 5, { s, near: true, paint: (M, len) => bands(5)(M, len) });
-  gatehouse(E, m, 5, o, 68, -0.3);
+  gatehouse(E, m, 5, o, 68, -0.24);
   tower(E, E, w, TH, m, 5, { o, hangs: 32 });
   // antemuro da frente, aberto diante do portão
   curb('y', R, -R, R, m); bastion(R, 0, m);
-  curb('x', R, -R, -1.45, m); curb('x', R, 0.85, R, m);
-  bastion(-1.45, R, m); bastion(0.85, R, m);
+  curb('x', R, -R, -1.1, m); curb('x', R, 1.32, R, m);
+  bastion(-1.1, R, m); bastion(1.32, R, m);
   bastion(R, R, m);
 }
 
