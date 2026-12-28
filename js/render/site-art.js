@@ -24,7 +24,7 @@ const SITE = {
 const EG_KEEP = [30, 30, 42, 52, 60], EG_STONE = ['#c9915a', '#c9915a', '#dfbd85', '#ead29e', '#f1dfb4'];
 let egy = false;
 // Casa e Armazém egípcios: a planta segue egypt-houses.js, era por era e modelo por modelo, em casas a partir do
-// centro do lote. box [x0, x1, y0, y1, h] = corpo; low/towers = volumes menores ou mais altos; vaults [x0, x1] =
+// centro do lote. box [x0, x1, y0, y1, h] = corpo; low/towers = volumes menores ou mais altos; behind = volume atrás do corpo; vaults [x0, x1] =
 // abóbadas (arco no lugar das vigas); silos [x, y, raio, altura]; yard = muro do quintal; form 'w' = só esteios
 const HH = [18, 22, 26, 27], YARD = 0.96, each = f => HH.map((h, i) => f(h, i + 1));
 const PYLONS = [[-1.45, -0.9, 2.44, 2.92, 40], [0.9, 1.45, 2.44, 2.92, 40]];   // torrinhas do portão dos Monumentos
@@ -118,7 +118,7 @@ const EG_PLAN = {
   })()],
   // Casa das Feras (egypt-beasts.js), Eras IV e V: a casa das jaulas ao fundo e a torre do tratador
   beasthouse: [(() => {
-    const casa = (h, t) => ({ box: [-1.04, 1.76, -1.72, -0.9, h], towers: [[-1.76, -1.04, -1.72, -0.82, t]], form: 'n' });
+    const casa = (h, t) => ({ box: [-1.04, 1.76, -1.72, -0.9, h], behind: [[-1.76, -1.04, -1.72, -0.82, t]], form: 'n' });
     const IV = casa(34, 57);
     return [IV, IV, IV, IV, casa(44, 62)];
   })()],
@@ -280,6 +280,7 @@ function site(b, era) {
   const g = clamp((p - 0.14) / 0.58), H = 6 + (h - 6) * g, roof = clamp((p - 0.74) / 0.2), out = Math.min(0.09, (s / 2 - Math.max(x1, y1)) * 0.3);
   const eg = egy ? egPlan(b) : null, gov = egy && (b.type === 'keep' || b.type === 'camp') ? EG_GOV[era - 1] : null;
   if (eg?.yard) yardBack(eg.yard, Math.max(3, (eg.wall || 8) * g), c);
+  for (const [a, z, u, v, hh] of eg?.behind || []) shell(a, z, u, v, Math.max(4, hh * g), c);   // torre atrás do corpo: desenhada antes dele
   if (b.type !== 'mine') shape([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], CLAY, () => { if (near) for (let i = 0; i < 10 * w * d; i++) { const q = P(lerp(x0, x1, R()), lerp(y0, y1, R())); oval(q[0], q[1], 1.3, 0.8, i % 2 ? '#5d4a30' : '#83704f'); } }, 1.2);
   if (era < 3 && (form === 'w' || form === 'r')) legs(pl, H, era);
   else if (form === 'r' || form === 'w') {
@@ -375,6 +376,7 @@ function ruin(b, era) {
   }
   const eg = egy ? egPlan(b) : null;
   if (eg?.yard) yardBack(eg.yard, eg.wall || 8, stoneOf(era), 7);
+  for (const [a, z, u, v, hh] of eg?.behind || []) shell(a, z, u, v, hh * 0.45, stoneOf(era), 0.09, 9);
   const t = Math.min(0.14, w * 0.17), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, n = v => Math.max(3, Math.round(v / 0.24)), char = M => { rough(M); under(M, 0, M.len, 40, 34, 0.12); };
   if (stony || era === 3) {   // a quina de trás ainda de pé, quebrada em degraus
     const hi = h * (stony ? 0.85 : 0.62);
