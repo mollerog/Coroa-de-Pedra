@@ -173,7 +173,8 @@ function quiver(x, y) { const a = P(x, y, 9); for (const [d, k] of [[-3, 9], [-1
 export const drawStableArt = (b, era) => scene(b, () => stable(kit(b), era));
 const BARN = '#a56541';
 function stable({ b, team, dark, clock }, era) {
-  soil(1.5, { c: era === 3 ? '#80663f' : '#8a7a58', fade: 0.8 });
+  if (b.piso && era >= 4) paving(1.42, era);   // proposta: calçada na IV e V, como no Quartel
+  else soil(1.5, { c: era === 3 ? '#80663f' : '#8a7a58', fade: 0.8 });
   const x0 = -1.24, x1 = 0.2, y0 = -1.24, y1 = 0.72, h = [0, 0, 0, 31, 32, 40][era], H = [0, 0, 0, 26, 26, 26][era], S = stoneOf(era), c = era === 3 ? BARN : S, wood = era === 5 ? '#8a5b36' : LOGS;
   front(b, x0 + 0.5, y0 + 0.5, x1 + 0.5, y1 + 0.5, h);
   const Rr = face('R', y0, y1, x1), L = face('L', x0, x1, y1), m = L.len / 2;

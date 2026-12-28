@@ -166,7 +166,8 @@ function hall(b, era, m, team) {
 function market(b, era, team) {
   const m = mats(era);
   soil(1.5, { c: '#9c7747', k: 0.66 });
-  if (era >= 3) pad(1.4, m.floor, 0.12, 1.4); else pad(1.34, '#b58c58', 0.45);
+  if (b.piso && era <= 3) {}   // proposta: só a terra batida até a Era III
+  else if (era >= 3) pad(1.4, m.floor, 0.12, 1.4); else pad(1.34, '#b58c58', 0.45);
   if (era >= 4) for (let i = -4; i <= 4; i++) { pen([Q(i * 0.3, -0.4, 0.3), Q(i * 0.3, 1.36, 0.3)], 'rgba(110,80,40,.18)', 0.9); pen([Q(-1.36, 0.45 + i * 0.22, 0.3), Q(1.36, 0.45 + i * 0.22, 0.3)], 'rgba(110,80,40,.18)', 0.9); }
   hall(b, era, m, team);
   const h = era === 2 ? 20 : 22;

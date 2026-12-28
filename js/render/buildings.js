@@ -120,6 +120,7 @@ export function buildingSig(b) {
   if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
   if (b.pen) sig += '|n' + (b.pen || []).join();   // guardados à vista no pátio
   if (egyptian(b)) sig += '|eg';
+  if (b.piso) sig += '|piso';   // proposta de piso (Debug vitrine)
   if (b.model) sig += '|h' + b.model;   // modelo da Casa e do Depósito
   if (b.look) sig += '|l' + b.look;   // desenho guardado (Debug vitrine)
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
