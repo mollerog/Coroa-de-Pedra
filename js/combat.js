@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, STURDY, WARD, REVOLT, CHARIOT_CHARGE, ROYAL_SAPPERS } from './config.js';
+import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, STURDY, WARD, REVOLT, CHARIOT_CHARGE, ROYAL_SAPPERS, EGYPT_TECH } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus, relicBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -137,7 +137,7 @@ export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && 
 // ---------- dano: base + pesquisa + bônus do triângulo - armadura ----------
 const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';
 export function armorOf(target) {
-  return isTroop(target) && !DEF[target.type].ship && !DEF[target.type].outlaw && !DEF[target.type].merc ? G.tech[target.team].armor : 0;
+  return isTroop(target) && !DEF[target.type].ship && !DEF[target.type].outlaw && !DEF[target.type].merc ? G.tech[target.team].armor + (target.type === 'templar' && cityOn(target.team, 'crochide') ? EGYPT_TECH.crochide : 0) : 0;
 }
 const SIEGE_MELEE_BONUS = 12;   // corpo a corpo desmonta máquina de cerco rápido
 // Pedra (`sturdy`) segura tropa comum; quem é de cerco e o elefante passam direto
@@ -164,7 +164,8 @@ export function attackOf(u, target, extra = 0) {
   dmg *= dealtMul(u);   // Debug expansão: Fúria de Sekhmet e Pesagem de Anúbis (1 para todos os outros)
   dmg *= 1 + monBonus(u.team, 'dmg') + (target && target.kind === 'b' ? monBonus(u.team, 'vsBuilding') : 0);   // Monumento da Guerra
   const hit = Math.max(1, Math.round((Math.round(dmg * heightMul(u, target)) + extra) * sturdyMul(u, target)) - armorOf(target));
-  return d.rng > 1.5 && !d.siege ? paviseShield(target, ramShield(target, hit)) : hit;
+  const cover = d.rng > 1.5 && !d.siege && target && (target.type === 'ram' || target.type === 'catapult') && cityOn(target.team, 'wetleather') ? 1 - EGYPT_TECH.wetleather : 1;   // Couro molhado (Egito)
+  return d.rng > 1.5 && !d.siege ? paviseShield(target, ramShield(target, Math.max(1, Math.round(hit * cover)))) : hit;
 }
 
 // Pavês do Paveseiro: segura parte do tiro

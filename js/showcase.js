@@ -232,7 +232,7 @@ const UNIDADES = [
   ['villager', POUSADA],
   ...VEICULOS.map(poses => ['villager', poses]),
   ['scout', [parado, ['galopando', { walking: true }, passo(16)], ['atacando', TIRO]]],
-  ['soldier', luta], ['swordsman', luta], ['templar', luta], ['warden', luta], ['champion', luta],
+  ['soldier', luta], ['swordsman', luta], ['templar', luta], ['warden', luta], ['champion', luta], ['bugler', luta.map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: Corneteiro de guerra' }, inst])],
   ['archer', [...pe, mira, tiro(1.4)]],
   ['skirmisher', [...pe, mira, tiro(1.6)]],
   ['ambusher', [...pe, mira, tiro(1.6), ['escondido', { hid: true }]]],

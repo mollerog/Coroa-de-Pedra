@@ -220,7 +220,7 @@ function move(u, dt) {
 }
 
 // Chamado a cada passo para cada unidade egípcia. true = está no meio de um salto/mergulho/investida
-function bugle(u) {
+export function bugle(u) {
   const P = POWERS.bugle;
   let others = false;
   for (const o of G.units) if (o.team === u.team && !o.dead && dist(u, o) <= P.range) { o.hasteUntil = G.time + lasts; if (o !== u && o.walking) others = true; }

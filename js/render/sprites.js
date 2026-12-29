@@ -351,7 +351,7 @@ export function drawUnit(u) {
   if (ART[u.type]) { ctx.restore(); return drawShip(u, u.era || (G.age ? G.age[u.team] : 1), sx, sy); }   // barcos e navios (ships-art.js)
   if (G.egypt) drawPowerMarks(u);   // chão: por baixo da figura
   // Arena (tipos eg_) ou tropa do lado Egito que já tem desenho (js/civ.js)
-  let eg = isEgyptArt(u.type) ? u.type : civIcon(u.type, u.team) || (u.civ === 'egypt' ? VITRINE_EG[u.type] : null);   // u.civ: só o Debug vitrine
+  let eg = isEgyptArt(u.type) ? u.type : UNITS[u.type].art || civIcon(u.type, u.team) || (u.civ === 'egypt' ? VITRINE_EG[u.type] : null);   // u.civ: só o Debug vitrine
   // camponês, Sumo sacerdote e máquinas de cerco e mercenários são desenhados por drawFigure, com as peças do Egito (todas as poses)
   if (eg === 'eg_villager' || eg === 'eg_shelter' || eg === 'eg_siegetower' || eg === 'eg_priest' || eg === 'eg_camel' || eg === 'eg_oxcart' || eg === 'eg_donkeycart' || eg === 'eg_elephant' || eg === 'eg_leopard' || eg === 'eg_warleopard' || eg?.startsWith('eg_mc_')) eg = null;
   if (eg) {
