@@ -289,7 +289,7 @@ export function shootArrow(x0, y0, x1, y1, by) {
 }
 // Jato do Navio de fogo: do dragão da proa até o alvo
 export function shootFlame(u, tx, ty) {
-  G.effects.push({ kind: 'flame', x0: u.x, y0: u.y, x1: tx, y1: ty, from: u.type, tier: shipTier(u.team, u.type), team: u.team, t: 0, duration: 0.9 });
+  G.effects.push({ kind: 'flame', x0: u.x, y0: u.y, x1: tx, y1: ty, from: G.civ?.[u.team] === 'egypt' ? 'eg_fireship' : u.type, tier: shipTier(u.team, u.type), team: u.team, t: 0, duration: 0.9 });
   if (audible(u.x, u.y)) sfx('flame');
 }
 // Fumaça no cano: a tropa de terra só olha para os lados; o navio aponta para o alvo
@@ -301,11 +301,12 @@ function muzzleSmoke(u, tx, ty, extra) {
 const VOLLEY = 14;   // flechas por disparo da Torre de assalto
 // Pedra da catapulta (arco alto) ou bala da bombarda (rasante, com fumaça). size = tamanho do alvo, se for prédio (o impacto é na parede)
 export function shootSiege(u, tx, ty, size) {
-  const ball = u.type === 'bombard' || (u.type === 'siegeship' && shipTier(u.team, 'siegeship') > 0), h = size ? 16 : 0, fly = ball ? 0.35 : 0.8;
+  const tower = u.type === 'siegeship' && G.civ?.[u.team] === 'egypt';   // Torre flutuante: flechas, nada de bala
+  const ball = u.type === 'bombard' || (u.type === 'siegeship' && !tower && shipTier(u.team, 'siegeship') > 0), h = size ? 16 : 0, fly = ball ? 0.35 : 0.8;
   // Torre de assalto egípcia: chuva de flechas sobre a área do dano (o dano é o da Catapulta, em área)
-  if (u.type === 'catapult' && G.civ?.[u.team] === 'egypt') for (let i = 0; i < VOLLEY; i++) {
-    const r = DEF[u.type].splash * Math.sqrt((i + 0.5) / VOLLEY), a = i * 2.4;   // espalhadas por igual no círculo, sem sorteio
-    G.effects.push({ kind: 'arrow', x0: u.x, y0: u.y, x1: tx + Math.cos(a) * r, y1: ty + Math.sin(a) * r, from: 'eg_tower', team: u.team, t: -(i % 5) * 0.06, duration: fly });
+  if (tower || (u.type === 'catapult' && G.civ?.[u.team] === 'egypt')) for (let i = 0; i < VOLLEY; i++) {
+    const r = (DEF[u.type].splash || 0.8) * Math.sqrt((i + 0.5) / VOLLEY), a = i * 2.4;   // espalhadas por igual no círculo, sem sorteio
+    G.effects.push({ kind: 'arrow', x0: u.x, y0: u.y, x1: tx + Math.cos(a) * r, y1: ty + Math.sin(a) * r, from: tower ? 'eg_siegeship' : 'eg_tower', team: u.team, t: -(i % 5) * 0.06, duration: fly });
   }
   else G.effects.push({ kind: ball ? 'ball' : 'rock', x0: u.x, y0: u.y, x1: tx, y1: ty, h, from: ball || u.type !== 'siegeship' ? u.type : 'catapult', t: 0, duration: fly });
   if (ball) muzzleSmoke(u, tx, ty, { duration: 0.9 });
