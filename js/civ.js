@@ -5,7 +5,7 @@
 // na tabela fica com o nome medieval.
 // =====================================================================
 import { G } from './state.js';
-import { ANIMALS } from './config.js';
+import { ANIMALS, DEF } from './config.js';
 
 // tipo: [nome, plural, nome curto]; icon = ícone da tropa egípcia pronta (arte da Arena)
 const EGYPT = {
@@ -80,8 +80,8 @@ export const civHas = (type, team = 0) => !(G?.civ?.[team] === 'egypt' && EGYPT_
 
 // Leopardo: a pantera do Egito. A selvagem segue o lado do jogador
 const leopard = type => type === 'panther' && G?.civ?.[0] === 'egypt';
-export const animalName = type => leopard(type) ? 'Leopardo' : ANIMALS[type].name;
-export const animalFem = type => !leopard(type) && !!ANIMALS[type].fem;
+export const animalName = type => leopard(type) ? 'Leopardo' : (ANIMALS[type] || DEF[type]).name;   // guardião de baú (bandido) não é animal
+export const animalFem = type => !leopard(type) && !!(ANIMALS[type] || DEF[type]).fem;
 export const noTame = (type, team) => type === 'tiger' && G?.civ?.[team] === 'egypt';
 export const civStrong = (type, team = 0) => of(type, team)?.strong || null;
 // Dica do botão de construir que muda de texto no Egito
