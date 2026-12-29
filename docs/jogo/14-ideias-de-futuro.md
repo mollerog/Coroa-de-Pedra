@@ -88,6 +88,8 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 
 ### 1.7 Construções
 
+- **Mínimo de 3 por construção (29/12):** cada construção que treina unidade deve treinar pelo menos 3 unidades diferentes, e cada construção com melhoria deve ter pelo menos 3 tipos de melhoria. Primeiro no Egito, depois o mesmo padrão no medieval.
+
 - Embaixada e Porto/Estaleiro (mais para frente).
 - Arsenal e Academia militar: gostou, mas precisa discutir antes (sobrepõem o Ferreiro).
 - Doutrinas na Biblioteca (escolha exclusiva), só se ele pedir.

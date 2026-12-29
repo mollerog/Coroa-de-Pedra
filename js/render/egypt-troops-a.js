@@ -178,37 +178,50 @@ const blades = (o, color) => human(o, (v, g) => {
   at(nx, ny, v > 0 ? 1.55 : v < 0 ? -1.3 : -.9, dagger); hand(nx, ny);
 }, { wide: 1.3, lean: .16 });
 
-// ---------- Batedor (parte 7, CANDIDATO: aguarda aprovação do Gabriel): corredor a pé, capa curta do time, lança leve e odre ----------
+// ---------- Batedor: corredor a pé com lança leve e odre. Uma roupa por era: a III é a publicada; I, II, IV e V são CANDIDATAS ----------
 const scout = (o, color) => {
-  const run = o.walk != null, v = o.blow || 0, hit = Math.max(0, v), wind = Math.max(0, -v);
+  const era = o.era || 3, run = o.walk != null, v = o.blow || 0, hit = Math.max(0, v), wind = Math.max(0, -v);
   const g0 = G.time; G.time = run ? o.walk / 2.07 : 1.2; const g = stride({ id: 0, walking: run }); G.time = g0;
   if (run) { for (const p of [g.n, g.f]) { p[0] *= 1.45; p[1] *= 1.9; } g.y -= .5; }
   if (v) { g.f = [2.4 + hit * 2.4, 0]; g.n = [-2 - wind * 1.6, 0]; g.y += hit * .8; }
   E(0, .3, 6.5, 1.9, 'rgba(40,25,5,.3)');
-  humanLeg(true, g, TAN_D, '#6e4a2c'); humanLeg(false, g, TAN, '#8a5e38');
+  humanLeg(true, g, TAN_D, era === 1 ? '#8a5836' : '#6e4a2c'); humanLeg(false, g, TAN, era === 1 ? '#a8714a' : '#8a5e38');
   at(hit * 2.4, g.y, (run ? .24 : .03) + v * .14, () => {
     // capa: caída nas costas parado, voando atrás na corrida
     const fly = run ? 1 : hit, s = run ? g.sw * 1.2 : 0;
     const d = fly ? `M-1-9.6C-6-10.6 -10 ${-8 + s} -15 ${-8.4 + s}C-13.4 ${-5.6 + s} -10.6 ${-4.4 + s} -8.6 ${-3.6 + s}C-6.4 -3 -4 -3.6 -2.6-4.6Z`
       : 'M-.6-9.8C-4.4-10 -5.8-7 -6.2-3.6C-6.8 0 -7.2 2.6 -8 5C-5.6 5.6 -3.6 5 -2.6 3.6C-2.2 .4 -2 -4 -.6-9.8Z';
-    part(d, color, () => line(fly ? `M-2-7.6C-6 -7.6 -9 ${-6 + s} -13 ${-7 + s}` : 'M-3.4-7C-4.6-3 -5.2 1 -6 4', 'rgba(20,10,30,.28)', 1.3), .9);
+    if (era >= 3) part(d, color, () => { if (era >= 4) line(fly ? `M-14.6 ${-8.2 + s}C-12.8 ${-5.6 + s} -10.4 ${-4.4 + s} -8.6 ${-3.8 + s}` : 'M-7.6 4.2C-5.6 4.8 -3.8 4.4 -2.8 3', era >= 5 ? GOLD : LINEN, 1.3); line(fly ? `M-2-7.6C-6 -7.6 -9 ${-6 + s} -13 ${-7 + s}` : 'M-3.4-7C-4.6-3 -5.2 1 -6 4', 'rgba(20,10,30,.28)', 1.3); }, .9);
+    if (era === 4) at(-6.8, -5.4, -.35, () => part('M-3.4 4.4L-3.4-1.6C-3.4-4.8-1.8-6 0-6C1.8-6 3.4-4.8 3.4-1.6L3.4 4.4Z', '#e8ddc2', () => { E(-1, -2, 1.5, 1.7, '#5a3a22'); E(1.4, 2, 1.4, 1.6, '#5a3a22'); line('M-3.4 4.4L-3.4-1.6C-3.4-4.8-1.8-6 0-6C1.8-6 3.4-4.8 3.4-1.6L3.4 4.4', color, 1.6); E(0, -.6, 1.1, 1.1, BRONZE); }, 1));   // escudo de couro nas costas
     // braço de trás: balança correndo, firma a lança no golpe
     const bx = run ? 3.6 + g.sw * 3.4 : v ? 6.6 + hit * 4 - wind * 4 : 4.2, by = run ? -1.6 : v ? -4.8 : .2;
     arm(3.4, -7.8, bx, by, 1, TAN_D, TAN_D);
-    torso(); kilt(); belt(color);
-    const alca = () => { line('M3.8-8.6L-3.4-2.4', OUT, 2.4); line('M3.8-8.6L-3.4-2.4', '#8a5e38', 1.5); };
+    torso(); if (era === 1) kilt('#d3bd8e', '#a8915f'); else kilt(); belt(color);
+    if (era === 2) part('M-3.9-8.6C-2.8-10-1-10-.2-9.6L4.4-3L4.2-1.4L1.8-1.6Z', color, () => line('M-2.4-9L3.4-2', 'rgba(255,246,222,.5)', .6), .8);
+    if (era >= 4) flap(color);
+    const alca = () => {
+      line('M3.8-8.6L-3.4-2.4', OUT, 2.4); line('M3.8-8.6L-3.4-2.4', '#8a5e38', 1.5);
+      if (era >= 5) collar(GOLD, '#2f9f95');
+    };
     alca();
     // odre de água no quadril
     part('M-4.6-1.8C-6.8-.6 -7.2 2.8 -5.2 4C-3.2 4.6 -2 2.8 -2.4 1C-2.8-.4 -3.6-1 -3.6-2Z', '#9b6d42', () => E(-5.4, .8, .8, 1.4, '#c99a62'), .85);
     const cabeca = () => at(.9, -13, run ? -.2 : 0, () => { face(); wig();
-      part('M-3.2-2.2C-3.2-5 -.8-6 1.4-5.6C3.2-5.2 4-3.8 3.8-2.6C1.4-3.6 -1-3.6 -3.2-2.2Z', LINEN, null, .85);
-      const t = run ? g.sw * .6 : 0; part(`M-3-2.6C-5-3 -6.6 ${-1.6 + t} -7.6 ${.6 + t}C-6 ${.4 + t} -4.6 ${-.4 + t} -3-1Z`, color, null, .8);
-      line('M-3.3-2.5C-1-3.9 1.8-3.9 3.7-2.6', OUT, 2.2); line('M-3.3-2.5C-1-3.9 1.8-3.9 3.7-2.6', color, 1.4); });
+      const t = run ? g.sw * .6 : 0;
+      if (era >= 3) part('M-3.2-2.2C-3.2-5 -.8-6 1.4-5.6C3.2-5.2 4-3.8 3.8-2.6C1.4-3.6 -1-3.6 -3.2-2.2Z', LINEN, null, .85);
+      if (era >= 5) at(-1.2, -5, -.35, () => part('M-.8.4C-3-3-2.6-7.4.2-9.6C2.4-7.6 2.4-3.4.8.4Z', LINEN, () => { line('M0 0L.1-7.6', LINEN_D, .6); E(.2, -8, 1.6, 1.3, color); }, .75));   // pluma de mensageiro
+      part(`M-3-2.6C-5-3 -6.6 ${-1.6 + t} -7.6 ${.6 + t}C-6 ${.4 + t} -4.6 ${-.4 + t} -3-1Z`, color, null, .8);
+      line('M-3.3-2.5C-1-3.9 1.8-3.9 3.7-2.6', OUT, 2.2); line('M-3.3-2.5C-1-3.9 1.8-3.9 3.7-2.6', color, 1.4);
+      if (era >= 5) line('M-3-3.3C-1-4.6 1.6-4.6 3.4-3.4', GOLD, .8); });
     cabeca();
     // lança leve: apoiada no chão parado, deitada correndo, estocando no golpe
     const hx = run ? -1.4 - g.sw * 2 : v ? 1 + 5 * hit - 4 * wind : -6.6, hy = run ? -.8 : v ? -4.8 : -3, ang = run ? 1.32 : v ? 1.48 : -.04;
     arm(-2.4, -7.6, hx, hy, 1, TAN, TAN); sobre(() => { alca(); cabeca(); });
-    at(hx, hy, ang, () => { stick(0, run || v ? 7 : 10, 0, -16, .8, WOOD); part('M-.6-15.8C-2.2-17.6 -1.6-20 0-22.4C1.6-20 2.2-17.6 .6-15.8Z', BRONZE, () => line('M0-21.4L0-16.4', BRONZE_L, .5), .75); line('M-.9-15.2L.9-15.2', color, 1.6); });
+    at(hx, hy, ang, () => { stick(0, run || v ? 7 : 10, 0, -16, .8, WOOD);
+      if (era === 1) part('M-.8-15.6L0-20.4L.8-15.6Z', '#a9794a', null, .7);   // ponta de madeira endurecida no fogo
+      else part('M-.6-15.8C-2.2-17.6 -1.6-20 0-22.4C1.6-20 2.2-17.6 .6-15.8Z', BRONZE, () => line('M0-21.4L0-16.4', BRONZE_L, .5), .75);
+      if (era >= 5) part('M.4-15.2L7.4-14L5.4-12.2L7-10.2L.4-10.8Z', color, () => line('M1-13L5-12.6', GOLD, .8), .7);   // flâmula
+      line('M-.9-15.2L.9-15.2', color, 1.6); });
     hand(hx, hy);
   });
 };
