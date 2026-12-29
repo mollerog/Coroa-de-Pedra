@@ -16,9 +16,10 @@ export const collar = (c, stripe) => part('M-3.2-8.8C-1.6-6.2 2.2-5.8 4.2-8.6C3.
 export const hand = (x, y) => grip(x, y, TAN);
 export const sobre = fn => sobreOmbro(-2.6, -7.6, fn);
 
-export function human(o, body, { lean = 0, wide = 0, legs = [TAN_D, TAN], boots = ['#6e4a2c', '#8a5e38'] } = {}) {
+export function human(o, body, { lean = 0, wide = 0, legs = [TAN_D, TAN], boots = ['#6e4a2c', '#8a5e38'], passada } = {}) {
   const g0 = G.time; G.time = o.walk != null ? o.walk / 2.07 : 1.2;
   const g = stride({ id: 0, walking: o.walk != null }); G.time = g0;
+  if (passada && o.walk != null) passada(g, o.walk);
   const v = o.blow || 0, lunge = Math.max(0, v) * 2.2;
   if (o.walk == null && wide) { g.f = [1.5 + wide, 0]; g.n = [-1.1 - wide, 0]; g.y += wide * .35; }
   if (v) { g.f = [1.5 + lunge * 1.1 + wide, 0]; g.n = [-1.1 - Math.abs(v) * 1.6 - wide, 0]; g.y += Math.max(0, v) * .7; }
