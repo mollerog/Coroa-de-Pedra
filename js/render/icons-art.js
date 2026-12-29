@@ -152,6 +152,25 @@ export const ART_ICONS = {
     for (const [x, y] of [[82, 46], [96, 66]]) { g.beginPath(); g.arc(x, y, 20, 0, TAU); g.strokeStyle = INK; g.lineWidth = 14; g.stroke(); g.strokeStyle = '#d98a4a'; g.lineWidth = 8; g.stroke(); }
     for (const [x, y, k] of [[42, 96, 1.25], [88, 106, 0.8]]) turn(g, x, y, 0, () => { poly(g, [[-24, 16], [-26, -12, 0, -16], [26, -12, 24, 16]], STEEL2, 3.5); dot(g, -8, -4, 6, 4, STEEL); line(g, [[-8, 6], [8, 6]], INK, 3); }, k);
   },
+  eg_i_yoke: g => {   // canga de madeira com dois cestos
+    for (const x of [30, 98]) {
+      for (const dx of [-20, 20]) line(g, [[x, 40], [x + dx, 76]], INK, 7), line(g, [[x, 40], [x + dx, 76]], '#e2c99a', 3.5);
+      for (const [a, b, c] of [[-9, 72, '#d8323a'], [8, 72, '#e0b04a'], [0, 66, '#7fae4a']]) dot(g, x + a, b, 9, 9, c);
+      poly(g, [[x - 23, 76], [x + 23, 76], [x + 15, 108], [x - 15, 108]], '#c9a15c', 4);
+      line(g, [[x - 19, 92], [x + 19, 92]], '#8a6a32', 3.5);
+    }
+    line(g, [[10, 40], [64, 32, 118, 40]], INK, 17); line(g, [[10, 40], [64, 32, 118, 40]], '#c89c62', 10);
+  },
+  eg_i_donkey: g => {   // burro de perfil com o alforje
+    for (const [x, x2] of [[30, 26], [46, 48], [72, 70], [86, 90]]) line(g, [[x, 82], [x2, 116]], INK, 13), line(g, [[x, 82], [x2, 114]], '#6f6862', 7);
+    poly(g, [[78, 56], [88, 22], [106, 26], [122, 52], [114, 62], [98, 50], [92, 76]], '#8b837b', 4);
+    for (const x of [90, 102]) poly(g, [[x, 26], [x - 6, 4], [x + 8, 20]], '#8b837b', 3.5);
+    dot(g, 104, 36, 3, 3, INK);
+    poly(g, [[18, 60], [36, 46, 70, 50], [94, 58], [92, 80], [64, 92, 24, 86]], '#8b837b', 4);
+    for (const [a, c] of [[40, '#d8323a'], [56, '#e0b04a'], [70, '#7fae4a']]) dot(g, a, 48, 10, 10, c);
+    poly(g, [[30, 56], [82, 56], [74, 96], [40, 96]], '#c9a15c', 4);
+    line(g, [[34, 72], [79, 72]], '#8a6a32', 4); line(g, [[37, 85], [76, 85]], '#8a6a32', 4);
+  },
   elitearmor: g => {   // peitoral de placa com friso dourado
     poly(g, [[34, 18], [48, 32, 64, 32], [80, 32, 94, 18], [112, 34], [104, 58, 100, 78], [94, 104, 64, 116], [34, 104, 28, 78], [24, 58, 16, 34]], STEEL, 3.5);
     poly(g, [[64, 32], [80, 32, 94, 18], [112, 34], [104, 58, 100, 78], [94, 104, 64, 116]], '#9aa4ad');

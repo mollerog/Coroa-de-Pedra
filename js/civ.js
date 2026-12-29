@@ -60,6 +60,8 @@ const EGYPT = {
   ranged:      { name: 'Flechas de bronze', short: 'Flechas' },
   armor:       { name: 'Couraça de escamas', short: 'Couraça' },
   tech_armor:  { name: 'Couraça de escamas', icon: 'eg_i_scales' },
+  wheelbarrow: { name: 'Canga com cestos', short: 'Canga', art: 'eg_i_yoke', desc: 'Camponeses carregam 15 em vez de 10 e andam 10% mais rápido.' },
+  cart:        { name: 'Burro com alforjes', short: 'Alforjes', art: 'eg_i_donkey', desc: 'Mais +5 de carga (20) e camponeses mais 10% rápidos.' },
   horseshoe:   { name: 'Rodas de seis raios', short: 'Rodas', icon: 'eg_i_wheel', desc: 'Bigas e outras tropas montadas 15% mais rápidas.' },
   barding:     { name: 'Biga blindada', short: 'Blindada', desc: 'As Bigas de lanceiro ganham blindagem de bronze: 125 de vida e 8 de ataque (as que já existem também). O preço não muda.' },
   axe:         { name: 'Machado de bronze', short: 'Machado' },
@@ -122,7 +124,7 @@ export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.
 export const mountOf = (type, team = 0) => G?.civ?.[team] === 'egypt' && type === 'oxcart' ? null : UNITS[type].mount;
 
 // Pesquisa com o nome do lado Egito (o resto dos campos é o de CITY_TECHS)
-export const civTech = (id, info, team = 0) => { const e = of(id, team); return e ? { ...info, name: e.name, short: e.short || e.name, desc: e.desc || info.desc, icon: e.icon ? id : info.icon } : info; };
+export const civTech = (id, info, team = 0) => { const e = of(id, team); return e ? { ...info, name: e.name, short: e.short || e.name, desc: e.desc || info.desc, icon: e.art || (e.icon ? id : info.icon) } : info; };
 // Devolvem null quando vale o nome (ou o ícone) medieval
 export const civName = (type, team = 0, fem = false) => { const e = of(type, team); return e ? (fem && e.fem) || e.name : null; };
 export const civShort = (type, team = 0) => { const e = of(type, team); return e ? e.short || e.name : null; };
