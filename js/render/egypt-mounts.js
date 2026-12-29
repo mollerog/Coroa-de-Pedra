@@ -72,6 +72,12 @@ export function drawEgyptCamel(f, color, era) {
 }
 
 // ================================================================ CARRO DE BOIS
+// Eras IV e V (o carro existe desde a III): penacho no animal e flâmula na traseira do carro.
+const plume = (x, y, color, gold) => at(x, y, 0, () => { for (const r of [-.45, .35]) at(0, 0, r, () => part('M-.9 0C-2.4-3-1.8-6.4 0-7.4C1.8-6.4 2.4-3 .9 0Z', r < 0 ? LINEN : color, () => line('M0-.6L0-6.6', GOLD, .5), .7));
+  dot(0, 0, 1.5, OUT); dot(0, 0, 1.05, gold ? GOLD : BRONZE); });
+const pennant = (x, y, color, gold) => { cord(`M${x} ${y}L${x} ${y - 17}`, WOOD, 1.2);
+  part(`M${x} ${y - 16.6}L${x - 11} ${y - 14.6}L${x - 6.4} ${y - 13}L${x - 10.4} ${y - 10.6}L${x} ${y - 10}Z`, color, () => { line(`M${x - 12} ${y - 13}L${x} ${y - 13.4}`, LINEN, .9); if (gold) { line(`M${x - 12} ${y - 15.6}L${x} ${y - 17}`, GOLD, 1.8); line(`M${x - 12} ${y - 10.4}L${x} ${y - 10.2}`, GOLD, 1.8); } }, .8);
+  dot(x, y - 17.8, 1.4, OUT); dot(x, y - 17.8, .95, gold ? GOLD : BRONZE); };
 const amphora = (x, y, k = 1) => at(x, y, 0, () => { dr.ctx.scale(k, k); part('M-1.4-7.6L1.4-7.6L1.2-6C3.6-4.6 3.8-1.6 2 1.4L.6 3.4L-.6 3.4L-2 1.4C-3.8-1.6-3.6-4.6-1.2-6Z', '#b96a3c', () => { E(1.6, -1, 1.4, 4, 'rgba(70,25,8,.3)'); line('M-4-3.2L4-3.2', LINEN, .9); }, .9); cord('M-1.6-7.6L1.6-7.6', '#8a4a28', 1); });
 const sheaf = (x, y, r) => at(x, y, r, () => { part('M-2.4 4L-1.4-1L-4-7C-1-9 2-9 4-7L1.4-1L2.4 4Z', '#e3bc55', () => { for (const x of [-2.4, -.6, 1.2, 2.8]) line(`M${x * .4} -1L${x} -8.4`, '#a8812c', .5); }, .9); cord('M-1.8-1L1.8-1', HIDE, 1); });
 export function drawEgyptOxCart(f, color, era) {
@@ -83,11 +89,13 @@ export function drawEgyptOxCart(f, color, era) {
       cord('M9.4-21.6C11.2-18.6 11.4-15 10-10.6', WOOD_L, 1.7);
       cord('M9.8-15.6L-13-13', WOOD_L, 1.5);
     },
+    head: era >= 4 && !f.hitFlash ? () => plume(-.2, -5.6, color, gold) : null,
   }); dr.ctx.restore(); };
   at(-19, 0, 0, () => {
     wheel2(1.8, -8, turn, true);
     cord('M10-13.4L23-14.6', WOOD_L, 1.5);
     // carga: ânforas e feixes de trigo (acima da borda da caixa)
+    if (era >= 4) pennant(-13.4, -20, color, gold);
     sheaf(-8.6, -22.4, -.25); sheaf(-4, -23.6, .05); amphora(1.8, -21.4, 1.05); amphora(6.4, -21, .95); sheaf(10, -21.6, .3);
     // caixa baixa de bordas curvas, o desenho das carroças dos relevos
     part('M-14.8-21.6C-12-18.6-9-19.4-6-19.4L6-19.4C9-19.4 12-18.6 14.6-21.6L12.4-10.4L-12.4-10.4Z', WOOD_L, () => {
@@ -111,10 +119,12 @@ export function drawEgyptDonkeyCart(f, color, era) {
       cord('M8.6-20.6C10-18 10-15 8.6-12.4', color, 1.3);
       cord('M8.8-15.2L-12-12.4', WOOD_L, 1.2);
     },
+    head: era >= 4 && !f.hitFlash ? () => at(3, -2.6, .5, () => { dr.ctx.scale(.62, .62); plume(0, 0, color, gold); }) : null,
   }); dr.ctx.restore(); };
   at(-17, 0, 0, () => {
     wheel3(1.6, -7, turn, true);
     cord('M9-11.6L21-13', WOOD_L, 1.3);
+    if (era >= 4) pennant(-10.6, -17, color, gold);
     basket(-5.6, -19.4); amphora(.8, -19.6, .85); basket(6.6, -19.4);
     part('M-11.8-18.2C-9.6-16-7-16.6-5-16.6L5-16.6C7-16.6 9.6-16 11.8-18.2L10-9.4L-10-9.4Z', WOOD_L, () => {
       fill('M-13-11.6L13-11.6L13-8L-13-8Z', '#7a5432'); for (const x of [-7, -2.4, 2.4, 7]) line(`M${x}-16.6L${x}-9`, WOOD_D, .7); }, 1);

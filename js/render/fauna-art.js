@@ -708,6 +708,7 @@ export function drawNileOx(a, W, dress) {
       line(S.horn, C.line, 1); fill(S.horn, W ? '#fff' : '#efe2c0'); if (!W) clipped(S.horn, () => ellipse(2, -14, 2.6, 1.8, '#4a3a2a'));
       line(S.ear, C.line, 0.9); fill(S.ear, W ? '#fff' : C.body);
       if (!W) { dot(3.2, -0.6, 0.75, '#1a0f07'); dot(6.4, 3.6, 0.55, '#2a190e'); line('M4 5C5 5.5 6 5.4 6.8 4.8', '#3a2414', 0.45); }
+      if (dress?.head) dress.head();
     });
   });
 }
@@ -745,6 +746,7 @@ export function drawNileDonkey(a, W, dress) {
       if (!W) clipped(S.head, () => ellipse(6.2, 4, 2.8, 2.6, C.belly));
       line(S.ear, C.line, 0.95); fill(S.ear, W ? '#fff' : C.body);
       if (!W) { at(-0.4, -1.4, 0, () => { ctx.scale(0.55, 0.75); fill(S.ear, '#4f4237'); }); dot(1.4, -0.6, 0.7, '#140d07'); dot(5.6, 3.4, 0.5, '#2a190e'); line('M3.6 4.4C4.6 5 5.6 4.9 6.4 4.3', '#3a2414', 0.45); }
+      if (dress?.head) dress.head();
     });
   });
 }
