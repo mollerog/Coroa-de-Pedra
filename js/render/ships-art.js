@@ -694,7 +694,11 @@ function egGalley(f, color) {
     }));
     put(L * 0.64, 0, () => deckFort(h, 0.5, 0.76, tier === 2 ? 6 : 4, tier === 2, color, z => { archerAt(L * 0.58, 2.6, z); archerAt(L * 0.66, -2.6, z); }));
   }
-  const reach = 8 + tier;
+  const reach = 8 + tier, bow = () => {   // proa com cabeça de leão (bronze; dourada no barco real)
+    const c = tier === 2 ? GOLD : BRONZE_EG, z = h.z(1) - 2, neck = at(L * 0.94, 0, z - 1), m = at(L + 4, 0, z + 2.6);
+    beam([neck, m], 3.4, c); lionHead(m[0], m[1], c);
+  };
+  if (tier && S < -0.3) bow();
   vessel(h, { wood: g.wood, rim: tier === 2 ? GOLD : '#8a5c38', gold: tier === 2, color, band: tier === 2 ? [0.56, 0.74] : [0.62, 0.8], rows: [0.26, 0.45] }, items, {
     far: s => { if (!sternOn()) rudder(h, s); oars(h, s, g.oars, u0, u1, moving, reach); },
     near: (s, r) => { eye(h, s, r); if (tier === 1) shields(h, s, r, 4, u0 + 0.04, u1 - 0.04, color); if (Math.abs(C) <= 0.05) oars(h, s, g.oars, u0, u1, moving, reach); },
@@ -703,16 +707,33 @@ function egGalley(f, color) {
   if (sternOn()) for (const s of [-1, 1]) rudder(h, s);
   curlBack(L, h.z(-1) - 1, [0.8, 0.95, 1.1][tier], tier === 2);
   if (!tier) lotus(L * 0.98, h.z(1) - 1, 0.85, false);
-  else {   // proa com cabeça de leão (bronze; dourada no barco real)
-    const c = tier === 2 ? GOLD : BRONZE_EG, z = h.z(1) - 2, neck = at(L * 0.94, 0, z - 1), m = at(L + 3.5, 0, z + 2);
-    beam([neck, m], 3.2, c);
-    // juba em pontas, cara, focinho comprido com a boca aberta e orelhas pequenas
-    shape(range(18, (t, i) => [m[0] + Math.cos(t * TAU) * (i % 2 ? 4.2 : 5.8), m[1] - 0.6 + Math.sin(t * TAU) * (i % 2 ? 4.2 : 5.8)]), tone(c, 0.7), null, 1.2);
-    for (const sd of [-2, 2]) { const e = at(L + 3.6, sd, z + 5.6); shape([[e[0] - 1.3, e[1] + 0.6], [e[0], e[1] - 1.6], [e[0] + 1.3, e[1] + 0.6]], c, null, 1); }
-    const f1 = at(L + 5, 0, z + 2.4), n1 = at(L + 9, 0, z + 1.6), j = at(L + 8, 0, z - 1.4);
-    oval(f1[0], f1[1], 3, 3, c, 1.2); beam([f1, n1], 2.6, c); beam([at(L + 5, 0, z - 0.4), j], 1.4, tone(c, 0.85));
-    oval(n1[0], n1[1] - 0.4, 0.9, 0.8, OUT); const o = at(L + 5.6, C >= 0 ? 1.6 : -1.6, z + 3.6); oval(o[0], o[1], 0.7, 0.7, OUT);
+  else if (S >= -0.3) bow();
+}
+// Cabeça de leão da proa: perfil sereno (juba lisa, focinho curto, boca fechada); de frente e de costas quando o barco aponta para quem olha ou para longe
+function lionHead(x, y, c) {
+  const k = 1.12, side = C > 0.35 ? 1 : C < -0.35 ? -1 : 0, P = (a, b) => [x + a * k * (side || 1), y + b * k], round = (a, b, rx, ry, n = 20) => range(n, t => P(a + Math.cos(t * TAU) * rx, b + Math.sin(t * TAU) * ry));
+  const ear = (a, b) => { shape(round(a, b, 1.2, 1.3, 10), c, null, 1); shape(round(a, b + 0.2, 0.5, 0.6, 8), tone(c, 0.6), null, 0); };
+  const eye = (a, b) => { oval(...P(a, b), 0.95 * k, 0.7 * k, OUT); pen([P(a - 1.2, b - 1.1), P(a + 1.2, b - 0.9)], tone(c, 0.55), 0.9); };
+  const dk = tone(c, 0.6), pale = tone(c, 1.25);
+  // juba comprida, que desce até o peito, com mechas riscadas (é o que separa leão de urso)
+  const lock = (a, b, x2, y2) => pen([P(a, b), P(x2, y2)], dk, 0.8);
+  if (!side) {
+    shape([P(0, -5.4), P(3.6, -4.4), P(5.6, -1.4), P(5.4, 2.4), P(3.4, 5.6), P(0, 7.4), P(-3.4, 5.6), P(-5.4, 2.4), P(-5.6, -1.4), P(-3.6, -4.4)], tone(c, 0.74), null, 1.3);
+    for (const m of [-1, 1]) { ear(m * 3.1, -4.4); lock(m * 4, -2.4, m * 5.2, -1); lock(m * 3.9, 0.8, m * 5, 2.8); lock(m * 2.4, 4, m * 3, 5.8); }
+    if (S < 0) { lock(0, -4, 0, 6); return; }
+    shape([P(-2.7, -3), P(2.7, -3), P(3.3, -0.4), P(2.2, 2.6), P(0, 3.9), P(-2.2, 2.6), P(-3.3, -0.4)], c, null, 1);
+    for (const m of [-1, 1]) { oval(...P(m * 1.5, -0.9), 0.75 * k, 0.6 * k, OUT); pen([P(m * 2.7, -1.6), P(m * 0.5, -2)], dk, 0.9); }
+    pen([P(0, -2), P(0, 0.6)], tone(c, 0.82), 1.6);
+    shape(round(0, 2.1, 2, 1.4, 12), pale, null, 0.6); shape([P(-1.1, 0.6), P(1.1, 0.6), P(0, 1.8)], OUT, null, 0); pen([P(0, 1.6), P(0, 2.5)], OUT, 0.6); pen([P(-1.3, 2.9), P(0, 2.4), P(1.3, 2.9)], OUT, 0.6);
+    return;
   }
+  shape([P(0.6, -5), P(-2.8, -4.8), P(-5.6, -2.2), P(-6.2, 1.4), P(-5, 4.6), P(-2, 6.8), P(1.4, 6), P(1.6, 2), P(1.2, -2)], tone(c, 0.74), null, 1.3);
+  lock(-1.6, -4, -4.4, -2.6); lock(-2.2, -1.4, -5.2, 0.6); lock(-1.8, 1.6, -4.2, 3.8); lock(-0.4, 3.4, -1.8, 5.8);
+  shape([P(-0.6, -3.3), P(2.2, -3.5), P(3.8, -2.2), P(5.8, -1.6), P(6.9, -0.8), P(6.8, 1.6), P(5.6, 2.6), P(3.6, 2.6), P(2, 3.6), P(0.2, 2.8), P(-0.9, 0)], c, null, 1.1);
+  shape([P(4.4, 0.6), P(6.6, 0.5), P(6.5, 1.7), P(5.4, 2.4), P(4, 2.2)], pale, null, 0);
+  ear(-0.9, -4); eye(2.1, -1.2);
+  shape([P(5.8, -1.3), P(7.1, -0.7), P(6.3, 0.3)], OUT, null, 0);
+  pen([P(6.2, 0.5), P(6, 1.4), P(4.4, 2), P(2.8, 1.6)], OUT, 0.7);
 }
 const BRONZE_EG = '#c0803a';
 
