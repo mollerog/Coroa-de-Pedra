@@ -151,3 +151,20 @@ test('celular deitado: tela inicial rola sem mostrar a barra, e a cena usa o enq
   expect(m.rolou).toBeGreaterThan(0);
   expect(m.zoom).toBeLessThan(0.85);
 });
+
+for (const [nome, viewport] of [['computador', { width: 1366, height: 640 }], ['celular em pé', { width: 360, height: 740 }]]) {
+  test.describe(nome, () => {
+    test.use({ viewport, hasTouch: false, isMobile: false });
+    test(`${nome}: Abrigar fica ao lado das ferramentas, só com ícone e nome na dica`, async ({ jogo: page }) => {
+      await comecar(page, { nivel: 'normal' });
+      await page.evaluate(() => { const G = window.game.G; window.game.app.paused = false; G.selection = [G.units.find(u => u.team === 0 && u.type === 'villager')]; });
+      const abrigar = page.locator('#selOrders [data-action="shelter"]');
+      await expect(abrigar).toBeVisible();
+      await expect(page.locator('#actions [data-action="shelter"]')).toHaveCount(0);
+      await expect(abrigar).toHaveAttribute('data-tip', /^Abrigar/);
+      expect((await abrigar.boundingBox()).width).toBeLessThanOrEqual(40);
+      await abrigar.click();
+      expect(await page.evaluate(() => window.game.G.shelterPick)).toBe(true);
+    });
+  });
+}
