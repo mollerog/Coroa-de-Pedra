@@ -1,4 +1,4 @@
-// Tropas egípcias do pedido "três por construção" (28/12/2026). Aprovadas pelo Gabriel em 29/12/2026.
+// Tropas egípcias do pedido "três por construção" (28/12/2026). Aprovadas pelo Gabriel em 29/12/2026 (01h26 BRT).
 import * as dr from './draw.js';
 import { line, fill, at, dot, TAU } from './fauna-art.js';
 import { part, stick, TORSO, arm, face, slash, OUT, GOLD } from './units-art.js';
