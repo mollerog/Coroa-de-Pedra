@@ -342,3 +342,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Unidade nova do Quartel egípcio: `unidade/bugler/*` e a sombra.
 - Imagem em `aprovacoes/051/`.
 - **APROVADO** por Gabriel em 29/12/2026 00:20 BRT: "Beleza, todos aprovados. Pode ir para os próximos."
+
+## 052 · Egito jogável inteiro na trava de arte
+- A trava passou a desenhar o que o lado Egito mostra na partida (ids `egito/jogo/*` e ícones `icone/civ_*` e `icone/egb_*`): construções (eras, times, modelos, obra, dano, ruína, pesquisas), cerca, muralha e portões, tropas, camponeses, montarias, mercenários, barcos, tiros, leopardo e botões. Nenhum desenho mudou por causa disto.
+- Imagens em `aprovacoes/052/` (da v0.201.0). São **amostra** (uma era de obra/dano/ruína, nem toda pose ou nível); a aprovação vale para o conjunto, e isso foi dito a ele.
+- **APROVADO** por Gabriel em 28/12/2026 23:51 BRT, por cartão: "Tudo, menos a ruína do Campo". A ruína do Campo irrigado (Eras I a V) fica em `aguardando.json` para redesenhar.
+- Entre o cartão e o registro, a `main` ganhou desenhos por era e por nível (aprovações 046, 048, 049 e 050): as peças dessas tropas são registradas já com esses desenhos, aprovados por ele lá.
