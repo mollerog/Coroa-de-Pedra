@@ -381,3 +381,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagem em `aprovacoes/057/`.
 - **APROVADOS** por Gabriel em 29/12/2026 08:44 BRT: "Então ok, pode dar continuidade, faz aí", respondendo a "só falta o seu ok nela".
 - Na trava: `egito/jogo/navio/{transport,siegeship}/*`.
+
+## 058 · Egito: ruína do Campo irrigado vira roça destruída (v0.212.1)
+
+- Só a ruína do Campo irrigado (Eras I a V) muda: muretes baixos quebrados, canal seco, trigo pisado e o shaduf (II a IV) ou a roda (V) caídos, no lugar da ruína com cara de casa.
+- Imagem em `aprovacoes/058/`.
+- **APROVADO** por Gabriel em 29/12/2026 08:54 BRT: "Tá aprovado, ficou muito bom."
+- Na trava: `egito/jogo/predio/farm/era1..5/ruina`, que saem de `aguardando.json`.
