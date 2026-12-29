@@ -4,7 +4,7 @@
 // - movimento em formação (grupo)
 // - colisão suave entre unidades
 // =====================================================================
-import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS, UNITS } from './config.js';
+import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS, UNITS, EGYPT_TECH } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn, everyone } from './state.js';
 import { findPath, fieldTo, distanceTo } from './pathfinding.js';
 import { farmAt } from './porta.js';
@@ -12,10 +12,12 @@ import { harmless } from './reliquias.js';
 import { ramSpeed } from './ariete.js';
 import { furySpeed, hasteMul } from './poderes.js';
 
+// Ferraduras; no Egito (Rodas de seis raios) as bigas ganham mais que o resto da montaria
+const wheels = u => G.civ?.[u.team] === 'egypt' && EGYPT_TECH.chariots.includes(u.type) ? EGYPT_TECH.wheels : TECH_B.horseshoe;
 // Velocidade base (aldeão com Carrinho de mão anda 10% mais rápido)
 export const baseSpeed = u => (DEF[u.type].spd + (u.type === 'ram' ? ramSpeed(u) : 0)) *
   (u.type === 'villager' ? (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.speed : 1) * (cityOn(u.team, 'cart') ? WHEELBARROW.speed : 1)
-    : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : u.relic ? RELICS.slow : 1)   // Monge levando a relíquia
+    : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? wheels(u) : u.relic ? RELICS.slow : 1)   // Monge levando a relíquia
   * furySpeed(u);   // Sekhmet ferida (Debug expansão)
 // Laçado pelo Laçador: anda mais devagar por um tempo. O toque do Corneteiro (Debug expansão) acelera
 export const roped = u => u.rootUntil > G.time ? 0 : (u.slowUntil > G.time ? UNITS.roper.slow.mul : 1) * hasteMul(u);
