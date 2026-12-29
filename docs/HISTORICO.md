@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.203.0** (doma por isca das feras; Egito doma crocodilo e hipopótamo, que viram guardas do rio).
 - **v0.202.0** (Egito: camponês/camponesa e Batedor com um desenho por era, I a V; Biga de lanceiro, III a V).
 - **v0.201.1** (corrige: escolher Nilo no menu abria Lagos; tipo novo de mapa entra na lista de `prefs.mapType`, em `state.js`).
 - **v0.201.0** (mapa do Nilo, letra V, com zebra, hipopótamo e um crocodilo alfa; Doca e Porto exigem água na frente de um lado).

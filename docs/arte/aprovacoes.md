@@ -323,3 +323,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/048/`.
 - **APROVADOS** por Gabriel em 29/12/2026 00:19 BRT: "Está ótimo, todos aprovados. Pode ir para os próximos."
 - Na trava: peças `egito/eras/{arpoador,adagas,arqueira}/*`.
+
+## 049 · Egito: um desenho por era, leva 3 (Sacerdote sem, Escudeiro de Sobek, Guarda sherden)
+
+- Sacerdote sem e Escudeiro: Eras III a V; Sherden: IV e V. O desenho anterior segue na Era III (IV no Sherden).
+- Imagens em `aprovacoes/049/`.
+- **APROVADOS** por Gabriel em 29/12/2026 00:32 BRT: "Aprovado proximos".
+- Na trava: peças `egito/eras/{sem,escudeiro,sherden}/*`.
