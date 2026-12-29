@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.200.0** (Porto do Nilo e barcos egípcios, em `js/render/egypt-dock.js` e no bloco "Egito" de `ships-art.js`).
 - **v0.199.1** (obra e ruína redondas do Bastião egípcio).
 - **v0.199.0** (substitutos egípcios do Exército e Cercado egípcio).
 - **v0.198.1** (corrige o erro quando um bandido guardião de baú atacava; a v0.198.0 trouxe o Acampamento de estrangeiros egípcio).

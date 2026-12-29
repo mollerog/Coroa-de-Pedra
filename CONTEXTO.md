@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.200.1** (nomes curtos nos botões da Doca, `DOCK_LABEL` em `ui.js`); antes: **v0.200.0** (Porto do Nilo e barcos egípcios, em `js/render/egypt-dock.js` e no bloco "Egito" de `ships-art.js`; o mapa do Nilo é outra etapa). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
+- Versão atual: **v0.201.0** (mapa do Nilo, letra V, com zebra, hipopótamo e um crocodilo alfa; Doca e Porto exigem água na frente de um lado); antes: **v0.200.1** (nomes curtos nos botões da Doca, `DOCK_LABEL` em `ui.js`). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -99,9 +99,9 @@ O texto completo de cada decisão está em `docs/decisoes/`. **Antes de mexer nu
 - **Módulo JS novo:** `modulepreload` no `index.html` e `ARQUIVOS` no `sw.js`.
 - **Gerador de mapa mudou:** subir `MAP_GEN`. Lagos não muda.
 
-## Mapa do Nilo (branch `egito/mapa-do-nilo`, não publicado)
+## Mapa do Nilo
 
-Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o mapa pronto em quartos de volta), bichos em `WILDLIFE.nile`; Doca e Porto exigem água na frente de um lado (`openFront`, `pesca.js`). Zebra, hipopótamo e crocodilo alfa vivos aprovados (28/12); carcaças, mapa e botão do menu aguardam o ok. `MAP_GEN` não mudou (os outros mapas saem idênticos). Ao publicar, registrar na trava.
+Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o mapa pronto em quartos de volta), bichos em `WILDLIFE.nile`; Doca e Porto exigem água na frente de um lado (`openFront`, `pesca.js`). Pedido do Gabriel (28/12): domar crocodilo e hipopótamo (outra thread); o alfa não se doma por ora.
 
 ## Pendências fora da arte
 

@@ -297,3 +297,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 ## 044 · Nomes dos botões da Doca (os dois lados)
 - Pesca, Galé, Fogo, Barca, Torre/Cerco e melhorias II e III, para caberem inteiros (v0.200.1).
 - **APROVADO** por Gabriel em 28/12/2026 22:44 BRT: "Está aprovado."
+
+## 045 · Mapa do Nilo: zebra, hipopótamo, crocodilo alfa e o botão no menu
+- Zebra, hipopótamo e crocodilo alfa (parados, andando, atacando, na água e abatidos), o botão "Nilo" em Nova partida e o mapa novo (v0.201.0). A doma fica para outra etapa.
+- Imagens em `aprovacoes/045/`. O mapa em si (chão, rio) não é coberto pela trava.
+- **APROVADOS** por Gabriel em 28/12/2026 (BRT): vivos ("Zebra e hipopótamo tá aprovado" 22:45; crocodilo preto 22:46); carcaças, mapa e menu 23:02 ("Beleza, tá aprovado"). Publicação autorizada às 23:16: "Pode publicar, ficou ótimo".
+- As carcaças meia comida e podre são o mesmo desenho com a carne ou o tom mudados; não foram mostradas em separado.
