@@ -986,35 +986,57 @@ function drawCleric(u, color, era) {
   });
 }
 
-// Confessor: capuz e manto negros, hábito claro, turíbulo na corrente. Pregador: hábito cinza, cruz alta com flâmula do time e livro aberto.
+// Confessor e Pregador mudam de roupa a cada era (pedido do Gabriel, 29/12: pareciam sempre o mesmo).
+// Confessor III: capuz curto pardo e corda; IV: manto negro comprido; V: manto branco com ouro e turíbulo grande.
+// Pregador IV: hábito cinza, tonsura sem barba, cruz de madeira; V: chapéu de aba larga, hábito preto e branco e estandarte.
+const CONF = { 3: { cloth: '#cbbd9a', dk: '#7d6446', trim: '#a97c4c', metal: '#b57f45' }, 4: { cloth: '#e8e0cc', dk: '#2c2530', trim: '#c6ccd3', metal: '#c6ccd3' }, 5: { cloth: '#3a3242', dk: '#f1ebdc', trim: GOLD, metal: GOLD } };
 function drawFriar(u, color, era) {
-  const conf = u.type === 'confessor', g = stride(u), say = u.attackAnim > 0, cloth = conf ? '#e8e0cc' : '#8b877e', dk = conf ? '#2c2530' : '#4f4b46', trim = era >= 5 ? GOLD : '#b9a67a';
+  const conf = u.type === 'confessor', g = stride(u), say = u.attackAnim > 0, high = era >= 5;
+  const { cloth, dk, trim, metal } = conf ? CONF[Math.max(3, Math.min(5, era))] : high ? { cloth: '#efe9d8', dk: '#26222a', trim: GOLD, metal: GOLD } : { cloth: '#8b877e', dk: '#55514a', trim: '#b9a67a', metal: WOOD_LT };
   humanLeg(true, g, '#3a2a20', '#2a1c14'); humanLeg(false, g, '#4a3628', '#6e4a2c');
   at(0, g.y, u.walking ? 0.04 : 0, () => {
     const hx = -5.6 + g.sw * 0.4, hy = say ? -8.4 : -3.8, fx = conf ? 7.4 + g.sw : say ? 7.6 : 6, fy = conf ? -5 : say ? -10.4 : -4.6;
+    if (!conf && high) at(-3, 0, 0, () => {   // estandarte pendurado atrás, com a cruz
+      stick(-3, 12, -3, -28, 1.3, WOOD); stick(-10, -25, 4, -25, 1, WOOD); dot(-3, -29.4, 1.8, OUT); dot(-3, -29.4, 1.2, GOLD);
+      part('M-10-25L4-25L4-8L-3-11.6L-10-8Z', color, () => { line('M-3-23L-3-14M-6.6-20L.6-20', GOLD, 1.8); line('M-10-9L-3-12.6L4-9', GOLD, 1); }, 0.9);
+    });
     arm(3.4, -7.6, fx, fy, 1, tint(cloth, 0.8), SKIN, 1.7);
-    part(ROBE, cloth, () => { ellipse(5.4, 1, 2.2, 11, tint(cloth, 0.7)); line('M-2 0L-3 9M.6 0L.8 10M3 0L4.2 9', tint(cloth, 0.76), 0.7); line('M-7 8.2C-3 9.8 3 9.6 7 8', trim, 1.1); });
-    if (conf) part('M-3.8-8.4C-2.6-9.8-1-9.8-.4-9.4C-1-4-1.8 3-2.8 10C-5 10-6.8 9.6-7.6 9C-6.8 4-5.2-1-4.4-4.6C-4.4-6-4.4-7.4-3.8-8.4Z', dk, () => ellipse(-4.4, -6, 1.6, 4, tint(dk, 1.5)));
-    line('M-1.8-9.4L-.6 6.4M2.2-9.6L3.4 6.2', OUT, 2.6); line('M-1.8-9.4L-.6 6.4M2.2-9.6L3.4 6.2', color, 1.8);   // estola do time
-    line('M-4.2-.8C-1.6 0 2-.1 4.9-1', OUT, 1.9); line('M-4.2-.8C-1.6 0 2-.1 4.9-1', conf ? dk : '#e6d8b0', 1.1);
-    arm(-2.6, -7.4, hx, hy, 1, conf ? dk : cloth, SKIN, 1.7);
-    part('M-5.2-5C-5-8.4-3-10.2.4-10.3C3.6-10.2 5.2-8.4 5.6-5.2C3.6-3.8 1.8-3.4.4-3C-1.4-3.4-3.6-3.8-5.2-5Z', dk, () => { ellipse(-1.6, -8.8, 3, 1.6, tint(dk, 1.5)); line('M-5.4-5.2C-3.6-4-1.4-3.6.4-3.2C1.8-3.6 3.6-4 5.8-5.4', trim, 1); });
-    at(0.9, -13.2, 0, () => conf ? HATS.hood(dk) : HATS.monk());
+    part(ROBE, cloth, () => { ellipse(5.4, 1, 2.2, 11, tint(cloth, 0.7)); line('M-2 0L-3 9M.6 0L.8 10M3 0L4.2 9', tint(cloth, 0.76), 0.7); line('M-7 8.2C-3 9.8 3 9.6 7 8', trim, high ? 1.8 : 1.1); });
+    if (conf && era >= 4) part('M-3.8-8.4C-2.6-9.8-1-9.8-.4-9.4C-1-4-1.8 3-2.8 10C-5.4 10.4-8 9.8-9.2 9C-8 4-5.8-1-4.6-4.6C-4.6-6-4.4-7.4-3.8-8.4Z', dk, () => { ellipse(-5, -5, 1.6, 4, tint(dk, high ? 0.86 : 1.5)); if (high) line('M-.6-9.4C-1.2-4-2 3-3 10M-9 8.6L-3 9.4', GOLD, 1.4); });
+    if (!conf && high) part('M-3.8-8.4C-2.6-9.8-1-9.8-.4-9.4C-1-4-1.8 3-2.8 10C-5 10-6.8 9.6-7.6 9C-6.8 4-5.2-1-4.4-4.6C-4.4-6-4.4-7.4-3.8-8.4Z', dk, () => line('M-.6-9.4C-1.2-4-2 3-3 10', GOLD, 1.3));
+    if (conf && era === 3) { line('M-4.2-.8C-1.6 0 2-.1 4.9-1', OUT, 1.9); line('M-4.2-.8C-1.6 0 2-.1 4.9-1', '#e6d8b0', 1.2); line('M2.4-.4L2.8 5.6', '#e6d8b0', 1.1); dot(2.8, 6, 0.9, '#e6d8b0'); }   // corda com nó
+    else { line('M-1.8-9.4L-.6 6.4M2.2-9.6L3.4 6.2', OUT, 2.6); line('M-1.8-9.4L-.6 6.4M2.2-9.6L3.4 6.2', color, 1.8); line('M-4.2-.8C-1.6 0 2-.1 4.9-1', OUT, 1.9); line('M-4.2-.8C-1.6 0 2-.1 4.9-1', trim, 1.1); }
+    arm(-2.6, -7.4, hx, hy, 1, conf && era === 3 ? cloth : dk, SKIN, 1.7);
+    // murça (na Era III a cor do time entra na gola, porque não há estola)
+    part(high && conf ? 'M-6.4-4C-6-8.4-3.4-10.4.4-10.5C4.2-10.4 6.2-8.4 6.8-4C4.4-2.4 2.2-2 .4-1.4C-1.8-2-4.4-2.4-6.4-4Z' : 'M-5.2-5C-5-8.4-3-10.2.4-10.3C3.6-10.2 5.2-8.4 5.6-5.2C3.6-3.8 1.8-3.4.4-3C-1.4-3.4-3.6-3.8-5.2-5Z', dk, () => { ellipse(-1.6, -8.8, 3, 1.6, tint(dk, high && conf ? 1.05 : 1.5)); line(high && conf ? 'M-6.4-4.2C-4.4-2.6-1.8-2.2.4-1.6C2.2-2.2 4.4-2.6 6.8-4.2' : 'M-5.4-5.2C-3.6-4-1.4-3.6.4-3.2C1.8-3.6 3.6-4 5.8-5.4', trim, high ? 1.8 : 1); });
+    if (conf && era === 3) { line('M-3.6-9.2L1-5.4L4.4-9', OUT, 2.4); line('M-3.6-9.2L1-5.4L4.4-9', color, 1.6); }
+    at(0.9, -13.2, 0, () => {
+      if (conf) {
+        HATS.hood(dk);
+        if (high) { line('M3-2.7C2.4-4.9.4-5.4-1.4-4.8C-3.6-4-4.4-1.8-4.2.6', GOLD, 1.2); dot(0.4, -6.4, 1.3, OUT); dot(0.4, -6.4, 0.9, GOLD); }
+      } else {
+        face(); fill(HAIRD, HAIR); dot(-0.2, -3.4, 2.1, SKIN); line('M-2.8-2.2C-1-3 1.4-3.2 3-2.4', HAIR, 1.2);   // tonsura, sem barba
+        if (high) { part('M-3-2.6C-2.8-6-1-7.2.8-7C2.8-6.8 4-5 3.8-2.6Z', dk, () => line('M-3-3.4L3.8-3.4', color, 1.4)); part('M-7.4-1.8C-4.6-4.4 5.2-4.8 8.4-2.4C5.4-.8-4.4-.4-7.4-1.8Z', dk, () => line('M-6-1.8C-2-2.8 3-3 7-2.2', GOLD, 0.8)); line('M-5.4-1C-6 2-5.4 4-4.6 5.6', GOLD, 0.8); dot(-4.6, 6.2, 1.1, GOLD); }
+      }
+    });
     if (conf) {   // turíbulo balançando, com fumaça
-      const sw = u.walking ? g.sw * 1.6 : 0, cx = hx - 1.6 + sw, cy = hy + 9;
-      line(`M${hx} ${hy}L${cx - 1.6} ${cy - 1.6}M${hx} ${hy}L${cx + 1.6} ${cy - 1.6}`, OUT, 0.8);
-      dot(cx - 1, cy - 4.4, 1.5, 'rgba(235,235,235,.55)'); dot(cx - 2.6, cy - 7.4, 2, 'rgba(235,235,235,.35)'); dot(cx - 1.4, cy - 11, 2.4, 'rgba(235,235,235,.2)');
-      dot(cx, cy, 3, OUT); dot(cx, cy, 2.3, GOLD); dot(cx - 0.6, cy - 0.7, 0.8, '#fff1c0'); line(`M${cx - 2.4} ${cy}L${cx + 2.4} ${cy}`, OUT, 0.7);
+      const sw = u.walking ? g.sw * 1.6 : 0, cx = hx - 1.6 + sw, cy = hy + 9, r = era === 3 ? 0.78 : high ? 1.3 : 1;
+      line(`M${hx} ${hy}L${cx - 1.6 * r} ${cy - 1.6}M${hx} ${hy}L${cx + 1.6 * r} ${cy - 1.6}`, OUT, 0.8);
+      dot(cx - 1, cy - 4.4, 1.5 * r, 'rgba(235,235,235,.55)'); dot(cx - 2.6, cy - 7.4, 2 * r, 'rgba(235,235,235,.35)'); dot(cx - 1.4, cy - 11, 2.4 * r, 'rgba(235,235,235,.2)');
+      dot(cx, cy, 3 * r, OUT); dot(cx, cy, 2.3 * r, metal); dot(cx - 0.6, cy - 0.7, 0.8 * r, '#fff1c0'); line(`M${cx - 2.4 * r} ${cy}L${cx + 2.4 * r} ${cy}`, OUT, 0.7);
+      if (high) part(`M${cx - 1.6} ${cy - 3.4}L${cx} ${cy - 6}L${cx + 1.6} ${cy - 3.4}Z`, GOLD, null, 0.7);
       grip(hx, hy, SKIN);
-      at(fx, fy, -0.08, () => { line('M0-5L0 3.4M-2.2-2.6L2.2-2.6', OUT, 2.4); line('M0-5L0 3.4M-2.2-2.6L2.2-2.6', GOLD, 1.3); }); grip(fx, fy, SKIN);
+      const cross = high ? 'M0-9L0 4M-3.4-5.6L3.4-5.6M-2-8L2-3.2M2-8L-2-3.2' : 'M0-5L0 3.4M-2.2-2.6L2.2-2.6';
+      at(fx, fy, -0.08, () => { line(cross, OUT, 2.4); line(cross, era === 3 ? WOOD_LT : metal, 1.3); }); grip(fx, fy, SKIN);
     } else {
-      at(hx, hy, say ? -0.12 : 0.02, () => {   // cruz alta com flâmula
+      at(hx, hy, say ? -0.12 : 0.02, () => {
+        if (high) { grip(0, 0, SKIN); return; }
         stick(0, 12, 0, -22, 1.2, WOOD_LT);
-        part(`M.8-18C4-19.4 6.6-16.8 10-18L9-14.6L10-11.4C6.6-10.2 4-12.8.8-11.4Z`, color, () => line('M1-14.7L9-14.7', trim, 1), 0.8);
-        line('M0-28L0-21M-3.2-25.4L3.2-25.4', OUT, 2.8); line('M0-28L0-21M-3.2-25.4L3.2-25.4', era >= 5 ? GOLD : STEEL, 1.6);
+        line('M0-28L0-21M-3.2-25.4L3.2-25.4', OUT, 2.8); line('M0-28L0-21M-3.2-25.4L3.2-25.4', metal, 1.6);
+        part('M.8-19L8-17L.8-14Z', color, null, 0.8);
       });
       grip(hx, hy, SKIN);
-      at(fx, fy, -0.2, () => { part('M-3.6-3.2L0-2.2L3.6-3.2L3.6 1.6L0 2.8L-3.6 1.6Z', '#f4efe0', () => line('M0-2.2L0 2.8M-2.8-1.4L-1-.9M-2.8 0L-1 .5M1-.9L2.8-1.4M1 .5L2.8 0', '#8a7a60', 0.5)); }); grip(fx, fy + 2.2, SKIN);
+      at(fx, fy, -0.2, () => { part('M-3.6-3.2L0-2.2L3.6-3.2L3.6 1.6L0 2.8L-3.6 1.6Z', high ? GOLD : '#f4efe0', () => line('M0-2.2L0 2.8M-2.8-1.4L-1-.9M-2.8 0L-1 .5M1-.9L2.8-1.4M1 .5L2.8 0', '#8a7a60', 0.5)); }); grip(fx, fy + 2.2, SKIN);
     }
   });
 }
@@ -1418,7 +1440,7 @@ function boxOf(f) {
   if (f.type === 'maceman') return hit ? [34, 56, 38, 6] : [20, 48, 18, 6];
   if (f.type === 'royalarcher') return [20, 46, 30, 6];
   if (f.type === 'confessor') return [18, 40, 18, 6];
-  if (f.type === 'preacher') return [18, 56, 24, 6];
+  if (f.type === 'preacher') return [28, 60, 24, 6];
   if (f.type === 'templar') return hit ? [28, 44, 28, 6] : [18, 38, 16, 6];
   if (f.type === 'swordsman' || f.type === 'warden') return hit ? [28, 44, 28, 6] : [15, 36, 15, 6];
   if (f.type === 'archer') return [15, 36, 24, 6];
