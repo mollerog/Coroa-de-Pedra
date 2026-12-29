@@ -37,6 +37,8 @@
 | Catapulta naval (`siegeship`) | Doca | IV | 220 madeira + 120 ouro | 36 | 150 | 1,5 | 10 (+90 em prédio) | 7 | 4,5 | 8 | área 1,2 casa (metade do dano) |
 | Transporte (`transport`) | Doca | III | 150 madeira | 25 | 140 | 2,0 | 0 | — | — | 7 | leva 10 (20 e 30 com pesquisa) |
 | Barco de pesca (`fishboat`) | Doca | II | 60 madeira | 12 | 60 | 2,0 | 0 | — | — | 7 | — |
+
+No Egito a Doca é o **Porto do Nilo** e os barcos têm desenho próprio, com os mesmos números. O navio de cerco é a **Torre flutuante** (com a pesquisa, Torre flutuante real), que atira flechas.
 | Monge (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
 | Guarda (`warden`) | Base | II | 50 comida + 40 madeira | 14 | 70 | 1,7 | 5 (+3 perto de aldeão seu) | 1 | 1,2 | 6,5 | leva 25% menos dano perto de aldeão seu |
 | Templário (`templar`) | Capela | III | 60 comida + 40 ouro | 16 | 95 | 1,5 | 6 (+7 em guardião de relíquia) | 1 | 1,2 | 6,5 | leva 25% menos dano a até 8 casas de uma Capela sua com relíquia |

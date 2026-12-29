@@ -393,3 +393,6 @@ function puffs([x, y]) {
     ctx.fillStyle = `rgba(222,222,226,${0.5 * (1 - t) * Math.min(1, t * 6)})`; ctx.beginPath(); ctx.arc(x + (Math.sin(t * 5 + i) * 2.4 + t * 5) * z, y - t * 24 * z, (2.6 + t * 4.6) * z, 0, PI * 2); ctx.fill();
   }
 }
+
+// Torreão do Bastião egípcio (raio no pé, raio no alto, altura): o desenho pronto, a obra e a ruína usam os mesmos
+export const DRUM = { R0: 0.46, R1: 0.37, H: 44 };

@@ -46,3 +46,5 @@ Correções que o Gabriel fez nas partes 8 (Casa do governador) e 9 (Casa e Arma
 - Era III: piso (`pad`) só em construção importante (Casa do governador, Mercado).
 - Era IV: pedra lisa (`pad`).
 - Era V: a mesma pedra, quadriculada: `royalTiles(r, rad, m.floor)` de `egypt-homes.js`, logo depois do `pad`.
+
+Telhadinho em pilares encostado em parede: construção nova usa **`coberta()`** (`js/render/egypt-homes.js`; contas em `js/coberta.js`). A largura sai da parede e não é parâmetro. `tests/node/coberta.test.mjs` recusa cobertura desenhada à mão. O teste não julga se o desenho ficou bom na tela: a conferência no recorte ampliado continua valendo.

@@ -6,7 +6,7 @@ import * as dr from './draw.js';
 import { mats, hang, sunDisc, royalTiles } from './egypt-homes.js';
 import { TROOPS_D } from './egypt-troops-d.js';
 
-const { OUT, scene, P: Q, shape, pen, tone, soil, pad, pennant } = K;
+const { DRUM, OUT, scene, P: Q, shape, pen, tone, soil, pad, pennant } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', DARK = '#2a1a10';
 const K45 = 45.25;   // raio em casas → meia largura da elipse na tela
 
@@ -68,7 +68,7 @@ function bastion(o) {
   const { m, b, team, era, masonry } = o, five = era === 5;
   soil(.62, { c: '#9c7747', k: .66, bits: 7 }); pad(.49, m.floor, .06, 1.3); if (five) royalTiles(.49, .06, m.floor);
   if (dr.track.boxes) dr.track.boxes.push([b.x + .1, b.y + .1, .8, .8, 52, 0]);
-  const R0 = .46, R1 = .37, H = 44;
+  const { R0, R1, H } = DRUM;
   drum(R0, R1, 0, H, m.wall, () => {
     courses(R0, R1, 0, H);
     if (era === 4) { band(R0 - .022, 11, RED); band(R0 - .022, 14.4, TEAL); }

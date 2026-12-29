@@ -282,3 +282,14 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Tropas e montarias **APROVADAS** por Gabriel em 28/12/2026, uma a uma ("o arqueiro e o outro tá aprovado", "as unidades ali que você fez, camelo, elefante, o outro tá aprovado", "os carros de burro também tá bom", torre "Perfeito").
 - Cercado **APROVADO** com a cobertura A e publicação autorizada às 20:53: "Beleza, tá ótimo. Aprovado, publica, encerra a trend."
 - Obra, dano, ruína e ícones do Cercado e do Bastião **APROVADOS** às 21:17: "Aprovado". Na mesma mensagem foi avisado que a obra e a ruína do Bastião saem quadradas e o pronto é redondo; correção fica para depois.
+
+## 042 · Obra e ruína redondas do Bastião de arqueiros
+- Marcação, obra e ruína do Bastião egípcio (Eras IV e V) em anel, como o desenho pronto (v0.199.1). Defeito corrigido: saíam quadradas.
+- Imagem em `aprovacoes/042/`. A trava ainda não cobre estas peças.
+- **APROVADO** por Gabriel em 28/12/2026 22:07 BRT: "Blz aprovado".
+
+## 043 · Porto do Nilo e barcos egípcios (substituto da Doca)
+- Porto do Nilo (Eras II a V) com obra, dano, ruína e ícone; barco de pesca (canoa de papiro na Era II, barco com vela depois), três galés, três transportes, dois navios de fogo com naja e duas torres de arqueiros flutuantes (v0.200.0).
+- Imagens em `aprovacoes/043/`. A trava ainda não cobre construções, tropas e barcos egípcios: não há impressão registrada para estas peças.
+- **APROVADOS** por Gabriel em 28/12/2026 (BRT): Porto ("Beleza, aprovado"); canoa e transporte (22:23, "Esse daqui tá aprovado"); obra, dano e ruína (22:24, "tudo aprovado"); galés e pesca (22:21, "não tá perfeito, mas eu entendo. Então pode ir"); naja e torre (22:29, "está aprovado os dois"). Publicação autorizada às 22:30: "Beleza, pode publicar".
+- Os ícones de botão dos barcos são o próprio desenho aprovado, reduzido; não foram mostrados em separado.
