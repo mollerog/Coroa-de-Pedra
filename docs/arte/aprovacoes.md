@@ -348,3 +348,8 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/052/` (da v0.201.0). São **amostra** (uma era de obra/dano/ruína, nem toda pose ou nível); a aprovação vale para o conjunto, e isso foi dito a ele.
 - **APROVADO** por Gabriel em 28/12/2026 23:51 BRT, por cartão: "Tudo, menos a ruína do Campo". A ruína do Campo irrigado (Eras I a V) fica em `aguardando.json` para redesenhar.
 - Entre o cartão e o registro, a `main` ganhou desenhos por era e por nível (aprovações 046, 048, 049 e 050): as peças dessas tropas são registradas já com esses desenhos, aprovados por ele lá.
+
+## 053 · Egito: Sacerdotisa de Sekhmet, Porta-estandarte, Sacerdote leitor, Corredor de biga e Escalador (v0.208.0)
+- Unidades novas, com um desenho por era (Sacerdotisa, Corredor e Escalador III a V; Porta-estandarte e Leitor IV e V).
+- Imagens em `aprovacoes/053/`.
+- **APROVADOS** por Gabriel em 29/12/2026 (BRT): os três primeiros "Beleza, todos aprovados" (00:20), Corredor e Escalador "Aptovado" (01:26), os desenhos por era "Aprovado proximos" (01:33).

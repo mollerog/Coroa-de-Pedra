@@ -474,6 +474,10 @@ function egitoJogavel() {
     for (const era of ERAS.filter(e => e >= ERA_DE('ram'))) for (const [nome, campos, instante] of POSES) figura([J, 'ram', 'era' + era, 'sapadores-reais', nome].join('/'), 'ram', { era, instante, tec: { royalsappers: true }, campos });
     for (const era of ERAS.filter(e => e >= ERA_DE('catapult'))) for (const [nome, campos, instante] of POSES) figura([J, 'catapult', 'era' + era, 'reforcada', nome].join('/'), 'catapult', { era, instante, tec: { counterweight: true }, campos });
     for (const era of ERAS.filter(e => e >= ERA_DE('healer'))) for (const [nome, depois] of [['parado', 5], ['anda', 0]]) tropaEgipcia([J, 'healer', 'era' + era, 'reliquia', nome].join('/'), 'healer', { era, depois, campos: { relic: 'crown' } });
+    // as cinco unidades de "três por construção" (aprovação 053), antes dos tiros: o fim da lista deixa o estado que os ícones esperam
+    for (const tipo of ['priestess', 'bearer', 'reader', 'runner', 'climber'].filter(t => UNITS[t])) for (const era of ERAS.filter(e => e >= ERA_DE(tipo))) for (const team of [0, 1]) for (const face of [1, -1])
+      for (const [nome, depois, campos] of [['parado', 5, {}], ['anda', 0, {}], ['golpe', 5, { attackAnim: 0.2 }], ['pronto', 5, { state: 'attack', cooldown: 0.1 }]])
+        tropaEgipcia([J, tipo, 'era' + era, 't' + team, face > 0 ? 'dir' : 'esq', nome].join('/'), tipo, { era, team, face, depois, campos });
     // o que o lado Egito atira
     const tx = X + 4, ty = Y - 2;
     for (const [nome, tipo, atirar] of [['composto', 'crossbow', u => shootArrow(X, Y, tx, ty, u)], ['fundeiro', 'arquebus', u => shootArrow(X, Y, tx, ty, u)], ['bastao', 'slinger', u => shootArrow(X, Y, tx, ty, u)], ['azagaia', 'paveser', u => shootArrow(X, Y, tx, ty, u)], ['bastiao', 'stonetower', u => shootArrow(X, Y, tx, ty, u)], ['fogo', 'fireship', u => shootFlame(u, tx, ty)], ['chuva-torre-assalto', 'catapult', u => shootSiege(u, tx, ty)], ['chuva-torre-flutuante', 'siegeship', u => shootSiege(u, tx, ty)]]) {
