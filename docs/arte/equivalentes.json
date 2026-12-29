@@ -527,16 +527,20 @@
    "400x400:a3d7e180:892abcf3": "400x400:8ad7e180:8a2abcf3"
   },
   "unidade/axeman/era1/t0/mira": {
-   "400x400:4e8e86ce:fed108f": "400x400:bf0cee36:e8774d1f"
+   "400x400:4e8e86ce:fed108f": "400x400:bf0cee36:e8774d1f",
+   "400x400:6834dd68:ef34e561": "400x400:e276fea2:645d1683"
   },
   "unidade/axeman/era1/t1/mira": {
-   "400x400:1498102f:98ea881e": "400x400:3edd55bb:7174c4ae"
+   "400x400:1498102f:98ea881e": "400x400:3edd55bb:7174c4ae",
+   "400x400:8dda2765:ec05b584": "400x400:1d99de0b:612de6a6"
   },
   "unidade/axeman/era2/t0/mira": {
-   "400x400:4e8e86ce:fed108f": "400x400:bf0cee36:e8774d1f"
+   "400x400:4e8e86ce:fed108f": "400x400:bf0cee36:e8774d1f",
+   "400x400:6834dd68:ef34e561": "400x400:e276fea2:645d1683"
   },
   "unidade/axeman/era2/t1/mira": {
-   "400x400:1498102f:98ea881e": "400x400:3edd55bb:7174c4ae"
+   "400x400:1498102f:98ea881e": "400x400:3edd55bb:7174c4ae",
+   "400x400:8dda2765:ec05b584": "400x400:1d99de0b:612de6a6"
   },
   "unidade/axeman/era3/t0/mira": {
    "400x400:4e8e86ce:fed108f": "400x400:bf0cee36:e8774d1f"
@@ -557,16 +561,20 @@
    "400x400:1498102f:98ea881e": "400x400:3edd55bb:7174c4ae"
   },
   "unidade/slinger/era1/t0/mira": {
-   "400x400:fe9d825:9263ed6": "400x400:e6b8e8a6:484c7b27"
+   "400x400:fe9d825:9263ed6": "400x400:e6b8e8a6:484c7b27",
+   "400x400:33761d11:e8c3c6e6": "400x400:49c2d506:dbdf4053"
   },
   "unidade/slinger/era1/t1/mira": {
-   "400x400:7c407dfe:e94d1a6f": "400x400:594e8c89:287356c0"
+   "400x400:7c407dfe:e94d1a6f": "400x400:594e8c89:287356c0",
+   "400x400:29a51067:cb721e54": "400x400:1ccdd3e0:be8d97c1"
   },
   "unidade/slinger/era2/t0/mira": {
-   "400x400:fe9d825:9263ed6": "400x400:e6b8e8a6:484c7b27"
+   "400x400:fe9d825:9263ed6": "400x400:e6b8e8a6:484c7b27",
+   "400x400:33761d11:e8c3c6e6": "400x400:49c2d506:dbdf4053"
   },
   "unidade/slinger/era2/t1/mira": {
-   "400x400:7c407dfe:e94d1a6f": "400x400:594e8c89:287356c0"
+   "400x400:7c407dfe:e94d1a6f": "400x400:594e8c89:287356c0",
+   "400x400:29a51067:cb721e54": "400x400:1ccdd3e0:be8d97c1"
   },
   "unidade/slinger/era3/t0/mira": {
    "400x400:fe9d825:9263ed6": "400x400:e6b8e8a6:484c7b27"
@@ -575,16 +583,20 @@
    "400x400:7c407dfe:e94d1a6f": "400x400:594e8c89:287356c0"
   },
   "unidade/slinger/era4/t0/mira": {
-   "400x400:fe9d825:9263ed6": "400x400:e6b8e8a6:484c7b27"
+   "400x400:fe9d825:9263ed6": "400x400:e6b8e8a6:484c7b27",
+   "400x400:b0d74254:bafbb00f": "400x400:62730c95:e4a0661a"
   },
   "unidade/slinger/era4/t1/mira": {
-   "400x400:7c407dfe:e94d1a6f": "400x400:594e8c89:287356c0"
+   "400x400:7c407dfe:e94d1a6f": "400x400:594e8c89:287356c0",
+   "400x400:6e81ec9b:41225e20": "400x400:901f57aa:6ac7142b"
   },
   "unidade/slinger/era5/t0/mira": {
-   "400x400:fe9d825:9263ed6": "400x400:e6b8e8a6:484c7b27"
+   "400x400:fe9d825:9263ed6": "400x400:e6b8e8a6:484c7b27",
+   "400x400:60339bda:565c5ef1": "400x400:f972cbe6:842de185"
   },
   "unidade/slinger/era5/t1/mira": {
-   "400x400:7c407dfe:e94d1a6f": "400x400:594e8c89:287356c0"
+   "400x400:7c407dfe:e94d1a6f": "400x400:594e8c89:287356c0",
+   "400x400:e55990dd:c7412b2": "400x400:219947b1:3a459546"
   },
   "unidade/greatsword/era1/t0/mira": {
    "400x400:435b0912:16f8cc1d": "400x400:ff6e329c:e5e65043"
@@ -2218,6 +2230,18 @@
   },
   "unidade/healer/era5/t1/passo2": {
    "400x400:132a4bba:af3959f9": "400x400:ea6fc12b:b2485d90"
+  },
+  "unidade/slinger/era5/t0/ataque": {
+   "400x400:c13cb828:d0a32991": "400x400:b309f34d:b200dfd4"
+  },
+  "unidade/slinger/era5/t0/golpe": {
+   "400x400:50d0d2e1:2eb77696": "400x400:86e43800:10152cd9"
+  },
+  "unidade/slinger/era5/t1/ataque": {
+   "400x400:e7bdbb99:b02823b4": "400x400:e6bec388:9185d9f7"
+  },
+  "unidade/slinger/era5/t1/golpe": {
+   "400x400:79412c0c:e3c70b9": "400x400:243dd01:ef9a26fc"
   }
  }
 }
