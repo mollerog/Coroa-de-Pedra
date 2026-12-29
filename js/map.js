@@ -778,6 +778,15 @@ export function waterSteps() {
   return d;
 }
 // Nilo: areia longe do rio (atrás das Bases), nunca em cima delas; a borda é irregular
+// Gira o chão e os recursos em quartos de volta (`turned` leva o canto de um quadrado de lado `size` ao lugar novo)
+function turnMap(turned) {
+  const at = i => { const [x, y] = turned(i % N, (i / N) | 0, 1); return tileIndex(x, y); };
+  for (const k of ['tile', 'shade', 'blocked', 'objectAt']) {
+    const old = G[k].slice();
+    for (let i = 0; i < N * N; i++) G[k][at(i)] = old[i];
+  }
+  for (const r of G.resources) [r.x, r.y] = turned(r.x, r.y, r.size);
+}
 function nileDesert(rnd, s, src) {
   const d = waterSteps(), noise = makeNoise(rnd, 9 * s), far = 11.5 * Math.sqrt(s);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -1033,6 +1042,14 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   if (T.isles) isleResources(rnd, s);
   addStone(rnd, T);   // por último: o resto do mapa sai igual ao de antes da pedra
 
+  // Nilo: gira o mapa pronto 0, 90, 180 ou 270° (Bases em cima e embaixo, ou dos lados); o que vem depois gira junto
+  const turns = T.nile ? Math.floor(rnd() * 4) : 0;
+  const turned = (x, y, size) => { for (let k = 0; k < turns; k++) [x, y] = [N - y - size, x]; return [x, y]; };
+  if (turns) {
+    turnMap(turned);
+    PLAYER_KEEP = turned(...PLAYER_KEEP, 4); ENEMY_KEEP = turned(...ENEMY_KEEP, 4);
+  }
+
   addBuilding('keep', ...PLAYER_KEEP, 0, 1);
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
   if (!T.isles && !findPath(PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2, camp)) return false;
@@ -1056,8 +1073,8 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   // Unidades iniciais: 3 aldeões e 1 Explorador para cada lado, o do
   // Vermelho no ponto espelhado (começo igual para os dois)
   for (const [type, x, y] of [['villager', 11.5, 8.5], ['villager', 11.5, 9.5], ['villager', 11.5, 10.5], ['scout', 12.5, 12.5]]) {
-    addUnit(type, x + near, y + near, 0);
-    addUnit(type, N - x - near, N - y - near, 1);
+    addUnit(type, ...turned(x + near, y + near, 0), 0);
+    addUnit(type, ...turned(N - x - near, N - y - near, 0), 1);
   }
   return true;
 }

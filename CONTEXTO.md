@@ -101,7 +101,7 @@ O texto completo de cada decisão está em `docs/decisoes/`. **Antes de mexer nu
 
 ## Mapa do Nilo (branch `egito/mapa-do-nilo`, não publicado)
 
-Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`), bichos em `WILDLIFE.nile`; Doca e Porto exigem água na frente de um lado (`openFront`, `pesca.js`). Zebra, hipopótamo e crocodilo alfa vivos aprovados (28/12); carcaças, mapa e botão do menu aguardam o ok. `MAP_GEN` não mudou (os outros mapas saem idênticos). Ao publicar, registrar na trava.
+Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o mapa pronto em quartos de volta), bichos em `WILDLIFE.nile`; Doca e Porto exigem água na frente de um lado (`openFront`, `pesca.js`). Zebra, hipopótamo e crocodilo alfa vivos aprovados (28/12); carcaças, mapa e botão do menu aguardam o ok. `MAP_GEN` não mudou (os outros mapas saem idênticos). Ao publicar, registrar na trava.
 
 ## Pendências fora da arte
 

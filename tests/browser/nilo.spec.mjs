@@ -40,3 +40,17 @@ test('Doca: precisa de água na frente de um lado, não só encostando num canto
   expect(r.cantoAceito).toBe(0);
   expect(r.boas).toBeGreaterThan(5);
 });
+
+test('Nilo: o mapa gira conforme a semente (Bases em cima e embaixo ou dos lados) sem tirar nada do lugar', async ({ jogo }) => {
+  const lados = new Set();
+  for (const s of [1, 3, 12, 22]) {
+    await comecar(jogo, { semente: `P-J-V-${s}` });
+    const r = await jogo.evaluate(() => {
+      const G = window.game.G, N = G.map.size, k = G.buildings.find(b => b.team === 0 && b.type === 'keep'), e = G.buildings.find(b => b.team === 1);
+      return { dx: Math.sign(e.x - k.x), dy: Math.sign(e.y - k.y), solto: G.resources.filter(o => G.objectAt[o.y * N + o.x] !== o && !G.objectAt[o.y * N + o.x]).length };
+    });
+    expect(r.solto).toBe(0);
+    lados.add(`${r.dx},${r.dy}`);
+  }
+  expect(lados.size).toBeGreaterThan(1);
+});
