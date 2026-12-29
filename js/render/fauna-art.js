@@ -1067,8 +1067,8 @@ const ZEBRA = {
   hind: { x: -7.4, y: -12.2, foot: -0.6, up: 6.2, low: 6.8, w0: 2.9, w1: 1.2, w2: 0.9, toe: 0.7, casco: true },
   fore: { x: 6, y: -11.6, foot: 0.3, up: 5.6, low: 6.5, w0: 2.2, w1: 1.15, w2: 0.9, toe: 0.7, casco: true },
   trunk: 'M-11-13.6C-11.2-17.2-8.2-18.4-5-17.6C-2.2-16.8 0-16.4 2.6-16.8C5-17.6 7.8-18 9.4-16.2C10.8-14.2 10.6-10.8 9-9C7-7.2 4.4-7.2 1.8-7.4C-1.6-7.6-4-8.4-5.8-8.8C-7.8-7.8-10-8.4-10.6-10.4C-11-11.6-11-12.6-11-13.6Z',
-  neck: 'M-4.4-1.2C-2.4-3.6-.8-6.8 1-9.4C2.4-11 4.6-10.8 6-9.2C6.8-7.2 6.6-5 6-2.8C5.4-.4 4.6 2.2 2.8 4.4C.2 5.4-4 2.6-4.4-1.2Z',
-  mane: 'M4.4-10.4L3.2-12.8L2-11.2L.6-12.8L-.2-10.4L-1.8-11.4L-2-8.8L-3.6-9.2L-3.4-6.6L-5-6.4L-4.4-4L-5.6-2.6L-4-1C-2.4-3.4-.8-6.6 1-9.2C2.2-10.4 3.2-10.8 4.4-10.4Z',
+  neck: 'M-3.0 -0.7C-1.3 -3.2 0.2 -6.4  1.8 -9.1C3.0 -10.8  4.6 -10.8  5.5 -9.4C5.9 -7.5  5.5 -5.4  4.9 -3.2C4.2 -0.9  3.3 1.7  1.8 4.0C-0.2 5.2 -3.1 3.0 -3.0 -0.7Z',
+  mane: 'M4.4 -10.4L3.7 -12.6L2.6 -11.0L1.7 -12.4L0.9 -10.0L-0.3 -10.8L-0.7 -8.3L-1.9 -8.5L-1.9 -6.0L-3.2 -5.7L-2.9 -3.4L-4.0 -2.0L-2.9 -0.6C-1.4 -3.0 0.1 -6.3  1.7 -8.9C2.7 -10.2  3.5 -10.7  4.4 -10.4Z',
   head: 'M-2.8-1.4C-2-3.6.6-3.8 2.4-2.6C4.4-1.2 6.4.8 8.2 2.6C9.3 3.9 8.8 5.8 7.4 6.2C6 6.4 5 5.8 4 4.9C2.4 4 .4 3.9-1.2 2.9C-2.8 1.9-3.3.2-2.8-1.4Z',
   ear: 'M-1.4-2.6C-2.4-4.8-2.2-6.8-.8-8.2C.8-6.8 1.4-4.6.9-2.7Z',
   tail: 'M-10.6-15.6C-12.6-15.4-13.4-12.8-13.2-9.6',
@@ -1124,6 +1124,7 @@ function drawZebra(a, W) {
   ctx.save(); ctx.beginPath(); ctx.rect(-40, -8.6, 80, 14); ctx.clip(); meias(false); ctx.restore();   // canelas de perto
   at(0, g.y, g.tilt, () => {
     if (W) return head(() => fill(S.ear, C.body));
+    neck(() => { clipped(S.mane, () => line(S.neck, C.body, 0.9)); clipped(S.neck, () => line(S.mane, C.body, 0.9)); });   // some com o fio entre a crina e o pescoço
     listras();
     head(() => {
       clipped(S.head, () => ellipse(8, 4.6, 3, 2.8, '#2f2825'));
@@ -1172,12 +1173,18 @@ function drawHippo(a, W) {
   });
   at(0, deep + (wet ? 0 : g.y * 0.6), 0, () => head(() => {
     const jaw = fn => at(-2.4, 2.4, open, () => { ctx.translate(2.4, -2.4); fn(); });
+    // o fundo da boca vai por baixo da mandíbula e da cabeça e entra nas duas: não sobra fresta
+    const m = new DOMMatrix().translate(-2.4, 2.4).rotate(open * 180 / Math.PI).translate(2.4, -2.4), J = (x, y) => { const q = m.transformPoint({ x, y }); return `${q.x} ${q.y}`; };
+    const mid = () => { const q = m.transformPoint({ x: 14.6, y: 5 }); return `${((15 + q.x) / 2) * 0.76 - 0.6} ${((1.4 + q.y) / 2) * 0.86 + 0.34}`; };   // borda de fora curvada para dentro
+    const goela = open && !W ? new Path2D(`M-3.4 0L15 1.4Q${mid()} ${J(14.6, 5)}Q${J(8, 6.6)} ${J(-2, 5)}Z`) : null;
+    if (goela) {
+      ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.stroke(goela); ctx.fillStyle = '#a8454f'; ctx.fill(goela);
+    }
     jaw(() => { line(S.jaw, C.line, 1); fill(S.jaw, C.body); if (!W) clipped(S.jaw, () => ellipse(5, 8, 9, 1.4, C.dark)); });
-    if (open && !W) {
-      ctx.fillStyle = '#a8454f'; ctx.beginPath(); ctx.moveTo(-2.4, 2.4); ctx.lineTo(14.8, 2.8); ctx.lineTo(-2.4 + 16.4 * Math.cos(open), 2.4 + 16.4 * Math.sin(open)); ctx.closePath(); ctx.fill();
-      ellipse(5, 3.4 + open * 3, 4.6, 1.4 + open, '#c9707a');
+    if (goela) {
+      ctx.save(); ctx.clip(goela); jaw(() => ellipse(5.4, 2.6, 5.4, 1.7, '#c9707a')); ctx.restore();   // língua deitada na mandíbula
       jaw(() => { line('M11.6 4.2C12.4 2.6 12.4 1 11.8-.4M7.8 4.4L8.2 2', '#3a2a20', 1.9); line('M11.6 4.2C12.4 2.6 12.4 1 11.8-.4M7.8 4.4L8.2 2', '#f6efdb', 1.1); });
-      line('M13.4 2.4L13.2 4.6', '#f6efdb', 1.1);
+      line('M13.2 2.6L12.9 6', '#3a2a20', 1.9); line('M13.2 2.6L12.9 6', '#f6efdb', 1.1);
     }
     line(S.ear, C.line, 1.1); line(S.head, C.line, 1);
     fill(S.head, C.body);
