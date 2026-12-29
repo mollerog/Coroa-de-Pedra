@@ -511,7 +511,7 @@ const ART = {
   eg_god_horus: { s: 135 / 152, box: [86, 172, 9], still: godHorus, glow: ['255,232,140', '214,168,40', '255,250,215'] },
 };
 // tropas com uma roupa por era: a era entra no quadro guardado. Sem era (Arena, ícones) vale a III
-const BY_ERA = new Set(['eg_scout', 'eg_lancechariot', 'eg_lancechariot2']);
+const BY_ERA = new Set(['eg_scout', 'eg_lancechariot', 'eg_lancechariot2', 'eg_harpoon', 'eg_blades', 'eg_chariot']);
 // camponês (parte 5): só o ícone usa este quadro; na partida ele é o aldeão de units-art.js com as peças do Egito
 ART.eg_villager = { s: 1, box: [18, 36, 8], fn: (o, x, y, s, f, color) => {
   const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s);
@@ -641,8 +641,9 @@ export function clearEgyptCache() { frames.clear(); framePx = 0; auras.clear(); 
 // medieval (cache.js), sem o cache solto da Arena. Só figuras pequenas, sem aura nem ondulação.
 function drawTroop(u, sx, sy, type, face, p) {
   const c = dr.ctx, z = cam.zoom, A = ART[type];
-  const [w, top, bottom] = A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box;
   const era = BY_ERA.has(type) ? u.era || (G.age ? G.age[u.team] : 1) : 0;
+  // Biga arqueira das Eras IV e V é maior; a caixa de base fica como estava, para o ícone e a Arena não mudarem
+  const [w, top, bottom] = type === 'eg_chariot' && era > 3 ? [44, 62, 8] : A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box;
   const figure = () => {
     const now = G.time;
     G.time = 1.2; setNear(z >= 0.7);
