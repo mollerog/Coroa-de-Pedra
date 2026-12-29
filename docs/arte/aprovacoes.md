@@ -381,3 +381,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagem em `aprovacoes/057/`.
 - **APROVADOS** por Gabriel em 29/12/2026 08:44 BRT: "Então ok, pode dar continuidade, faz aí", respondendo a "só falta o seu ok nela".
 - Na trava: `egito/jogo/navio/{transport,siegeship}/*`.
+
+## 058 · Medieval: Maceiro, Confessor, Pregador e Arqueiro real (v0.213.0)
+
+- Unidades novas, só peças novas na trava. O que já existia não mudou.
+- Imagens em `aprovacoes/058/` (a 2 substitui o Confessor e o Pregador da 1).
+- **APROVADOS** por Gabriel em 29/12/2026 08:54 BRT: "Agora ficou bom. Tá aprovado."
+- Na trava: `unidade/{maceman,confessor,preacher,royalarcher}/*`.
