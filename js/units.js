@@ -385,7 +385,7 @@ export function mineOn(r) {
   const b = r.mineId && G.buildings.find(o => o.id === r.mineId && !o.dead);
   return b && b.progress >= 1 ? b : null;
 }
-export const farmFood = team => BUILDINGS.farm.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) + (cityOn(team, 'rotation') ? PLOW_FOOD : 0) + (cityOn(team, 'sealedsilo') ? EGYPT_TECH.sealedsilo : 0);
+export const farmFood = team => BUILDINGS.farm.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) + (cityOn(team, 'rotation') ? (G.civ?.[team] === 'egypt' ? EGYPT_TECH.flood : PLOW_FOOD) : 0) + (cityOn(team, 'sealedsilo') ? EGYPT_TECH.sealedsilo : 0);
 
 function updateGather(u, dt) {
   // Entregando

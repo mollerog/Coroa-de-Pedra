@@ -866,7 +866,7 @@ export const GATHER_TECH = { wood: [['axe', 1.15], ['bowsaw', 1.15]], gold: [['m
 export const TECH_B = { drill: 1.25, horseshoe: 1.15, herbs: 1.5 };
 // Moinho: velocidade de coleta das Fazendas coladas, por nível (Moinho, Mó de pedra, Moinho de vento)
 export const MILL = { speed: [1.15, 1.30, 1.40] };
-export const EGYPT_TECH = { wetleather: 0.3, sledge: 0.3, wedjat: 15, crochide: 1, talus: 0.2, desertwell: { r: 4, hp: 1, calm: 5 }, shelterwall: 5, carry: 3, sealedsilo: 75 };
+export const EGYPT_TECH = { wetleather: 0.3, sledge: 0.3, wedjat: 15, crochide: 1, talus: 0.2, desertwell: { r: 4, hp: 1, calm: 5 }, shelterwall: 5, carry: 3, sealedsilo: 75, flood: 150, wheels: 1.25, chariots: ['cavalry', 'horsearcher', 'blackknight'] };
 export const PLOW_FOOD = 100;   // Arado; a Rotação de culturas soma mais o mesmo
 // Tropas que evoluem por pesquisa (no prédio que as treina): cada pesquisa de `techs` leva ao nível seguinte de `tiers`, para as que já
 // existem também. O tipo interno e o preço não mudam. Só o que muda aqui; o resto (bônus, recarga, velocidade) continua em UNITS.

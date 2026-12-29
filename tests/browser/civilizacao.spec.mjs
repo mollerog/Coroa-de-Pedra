@@ -355,3 +355,18 @@ test('Três por construção: Escalador passa a muralha, os outros não; Corredo
   });
   expect(r).toEqual({ dentro: [true, false], mais: true, treina: [3, 3] });
 });
+
+test('Cheia do Nilo rende mais que a Rotação, e as Rodas aceleram mais as bigas', async ({ jogo }) => {
+  await comecar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const [{ G }, { farmFood }, { baseSpeed }] = await Promise.all(['state', 'units', 'movement'].map(m => import(`/js/${m}.js`)));
+    const conta = lado => {
+      G.civ = [lado, 'medieval'];
+      G.cityTech[0] = { plow: true, rotation: true, horseshoe: true };
+      return [farmFood(0), ...['cavalry', 'warelephant'].map(type => +(baseSpeed({ type, team: 0 }) / DEF[type]).toFixed(2))];
+    };
+    const DEF = Object.fromEntries(Object.entries((await import('/js/config.js')).UNITS).map(([k, v]) => [k, v.spd]));
+    return { egito: conta('egypt'), medieval: conta('medieval') };
+  });
+  expect(r).toEqual({ egito: [550, 1.25, 1.15], medieval: [500, 1.15, 1.15] });
+});
