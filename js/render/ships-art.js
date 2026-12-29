@@ -748,41 +748,47 @@ function bowman(x, y, z, color, pos) {
   const q = z + 7.4, arc = range(8, t => { const v = t * 2 - 1; return at(x + 5.4 - 2.8 * v * v, y, q + v * 5.6); });
   beam(arc, 1.1, '#6b4326'); pen([arc[0], at(x + (pos === 1 ? 0 : 2.8), y, q), arc[8]], '#f3ead2', 0.6); if (pos === 1) beam([at(x, y, q), at(x + 7.5, y, q + 1.6)], 0.7, '#d9c08a');
 }
-// Navio de cerco do Nilo: torre de arqueiros flutuante. 0 torre de madeira, 3 arqueiros · 1 torre dourada e mais alta, coberta, com um quarto arqueiro na proa
+// Torre em talude, de peça única (um só contorno): corpo, cornija aberta e parapeito de ameias redondas; `inside` = quem está em cima
+function pylon(mid, hx, hy, d, z, wood, color, gold, inside) {
+  const ring = (k, h) => [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([a, b]) => at(mid + a * hx * k, b * hy * k, h));
+  const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], seen = N4.map(([nx, ny]) => nx * S + ny * C > 0.02);
+  const base = ring(1, d), neck = ring(0.8, z), lip = ring(0.98, z + 3.4), top = ring(0.98, z + 5.4);
+  const face = (lo, hi, i) => [lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]];
+  const crenel = i => { const at4 = (r, t) => lerpP(r[i], r[(i + 1) % 4], t), up = [];   // ameias redondas no mesmo pano do parapeito
+    for (let m = 1; m >= 0; m--) for (const [t, v] of [[1, 1], [0.72, 1], [0.66, 0], [0.34, 0], [0.28, 1], [0, 1]]) { const b = at4(top, (m + t) / 2); up.push([b[0], b[1] - v * 1.8]); }
+    return [at4(lip, 0), at4(lip, 1), ...up]; };
+  const k = i => light(N4[i][0], N4[i][1]), facing = N4.map(([nx, ny]) => nx * S + ny * C), front = facing.indexOf(Math.max(...facing));
+  const solids = [];
+  seen.forEach((v, i) => { if (v) solids.push([face(base, neck, i), tone(wood, k(i))], [face(neck, lip, i), tone(wood, k(i) * 1.12)], [crenel(i), tone(wood, k(i))]); });
+  const back = seen.map((v, i) => v ? null : [crenel(i), tone(wood, 0.62)]).filter(Boolean);
+  const paint = (list, under) => { for (const [q] of list) { trace(q); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke(); } under && under(); for (const [q, c] of list) { trace(q); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 0.6; ctx.stroke(); } };
+  paint(back);
+  shape(lip, tone(wood, 0.55), null, 1);   // piso
+  inside();
+  paint(solids);
+  seen.forEach((v, i) => {
+    if (!v) return;
+    const P = (t, h) => { const f = (h - d) / (z - d); return lerpP(lerpP(base[i], neck[i], f), lerpP(base[(i + 1) % 4], neck[(i + 1) % 4], f), t); }, H = z - d;
+    for (const t of [0.2, 0.4, 0.6, 0.8]) pen([P(t, d), P(t, z)], 'rgba(60,34,18,.32)', 0.7);
+    shape([P(0, z - 5.4), P(1, z - 5.4), P(1, z - 2.2), P(0, z - 2.2)], tone(color, k(i)), null, 0);
+    for (const t of [0.27, 0.63]) shape([P(t, d + H * 0.34), P(t + 0.1, d + H * 0.34), P(t + 0.1, d + H * 0.52), P(t + 0.05, d + H * 0.58), P(t, d + H * 0.52)], '#2a1b13', null, 0);
+    pen([neck[i], neck[(i + 1) % 4]], gold ? GOLD : tone(wood, 1.3), gold ? 1.8 : 1.2);
+    pen([lip[i], lip[(i + 1) % 4]], gold ? GOLD : 'rgba(60,34,18,.7)', gold ? 1.6 : 0.9);
+    if (gold && i === front) { const c = P(0.5, d + H * 0.74); for (const m of [-1, 1]) pen([c, [c[0] + m * 3.4, c[1] - 1.4]], GOLD, 1.5); oval(c[0], c[1], 1.7, 1.7, RED, 0.8); }
+  });
+  for (let i = 0; i < 4; i++) if (seen[i] && seen[(i + 1) % 4]) pen([base[(i + 1) % 4], neck[(i + 1) % 4], lip[(i + 1) % 4]], 'rgba(36,20,12,.6)', 1);   // quina
+}
+// Navio de cerco do Nilo: torre de arqueiros flutuante. 0 torre de madeira, 3 arqueiros · 1 torre mais alta, com dourado e disco alado, e um quarto arqueiro na proa
 function egSiege(f, color) {
   const { tier, moving, stage, aiming } = f, g = SIEGES[tier], h = hullOf({ ...g.hull, bow: [6, 6][tier], stern: [8, 9][tier], tail: [0.34, 0.4][tier] }), { L } = h, d = h.H - h.bul, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
   const pos = stage === 2 ? 2 : aiming && stage === 0 ? 1 : 0, s = C >= 0 ? 1 : -1, gold = !!tier;
   water(h, moving);
   ctx.translate(0, loop(0) * 0.6);
   put(-L * 0.52, 0, () => { const top = d + [40, 48][tier], head = nileSail(-L * 0.52, d + [15, 18][tier], top, d, [22, 26][tier], color, tier ? [[0, 0.22], [0.78, 1]] : [[0.36, 0.64]]); rope(head, at(-L * 0.86, 0, h.z(-0.86))); streamer([head[0], head[1]], 10 + tier, 4.6, color); });
-  const x0 = -L * 0.06, x1 = L * 0.38, y = g.hull.B * 0.6, mid = (x0 + x1) / 2, z = d + [18, 23][tier], wood = gold ? '#d9b981' : '#a8763f';
-  put(mid, 0, () => {
-    const faces4 = () => [   // só as duas faces viradas para quem olha: [canto a, canto b, luz]
-      Math.abs(S) > 0.02 && [[S >= 0 ? x1 : x0, -y], [S >= 0 ? x1 : x0, y], light(S >= 0 ? 1 : -1, 0)],
-      Math.abs(C) > 0.02 && [[x0, C >= 0 ? y : -y], [x1, C >= 0 ? y : -y], light(0, C >= 0 ? 1 : -1)]].filter(Boolean);
-    const quad = ([p, q], u0, u1, za, zb) => { const P = (u, v) => at(lerp(p[0], q[0], u), lerp(p[1], q[1], u), v); return [P(u0, zb), P(u1, zb), P(u1, za), P(u0, za)]; };
-    block(x0, x1, -y, y, d, z, wood);
-    for (const [p, q, k] of faces4()) {
-      const f = [p, q];
-      for (const t of [0.25, 0.5, 0.75]) pen([at(lerp(p[0], q[0], t), lerp(p[1], q[1], t), d), at(lerp(p[0], q[0], t), lerp(p[1], q[1], t), z)], 'rgba(60,34,18,.45)', 0.8);
-      shape(quad(f, 0, 1, z - 4.5, z - 2), tone(color, k), null, 0.9);
-      for (const t of [0.28, 0.66]) shape(quad(f, t, t + 0.07, d + (z - d) * 0.38, d + (z - d) * 0.64), '#2a1b13', null, 0.8);
-      if (gold) pen([at(p[0], p[1], z - 6), at(q[0], q[1], z - 6)], GOLD, 1.4);
-    }
-    const men = [[mid - 2, -y * 0.55], [mid - 2, y * 0.55], [x1 - 2.5, 0]].sort((a, b) => depth(...a) - depth(...b));
-    const posts = tier ? [[x0, -y], [x1, -y], [x0, y], [x1, y]].sort((a, b) => depth(...a) - depth(...b)) : [];
-    posts.slice(0, 2).forEach(([a, b]) => post(a, b, z, z + 17, 1.7, GOLD));
-    men.forEach(([a, b]) => bowman(a, b, z, color, pos));
-    for (const [p, q, k] of faces4()) {   // parapeito com ameias, na mesma largura da torre
-      shape(quad([p, q], 0, 1, z, z + 2.6), tone(wood, k), null, 1.2);
-      for (const t of [0, 0.4, 0.8]) shape(quad([p, q], t, t + 0.2, z + 2.6, z + 4.8), tone(wood, k * 1.1), null, 1);
-    }
-    posts.slice(2).forEach(([a, b]) => post(a, b, z, z + 17, 1.7, GOLD));
-    if (tier) {   // cobertura rente à torre, com friso dourado
-      block(x0, x1, -y, y, z + 17, z + 19.4, color);
-      const R = (a, b) => at(a, b, z + 19.4); pen([R(x0 + 1.4, -y + 1.4), R(x1 - 1.4, -y + 1.4), R(x1 - 1.4, y - 1.4), R(x0 + 1.4, y - 1.4), R(x0 + 1.4, -y + 1.4)], GOLD, 1.2);
-    }
-  });
+  const mid = L * 0.16, z = d + [19, 25][tier], wood = gold ? '#d9b981' : '#b0804a';
+  put(mid, 0, () => pylon(mid, L * 0.22, g.hull.B * 0.62, d, z, wood, color, gold, () => {
+    for (const [a, b] of [[mid - 3, -3.6], [mid - 3, 3.6], [mid + 3, 0]].sort((a, b) => depth(...a) - depth(...b))) bowman(a, b, z + 5, color, pos);
+  }));
   put(L * 0.66, 0, () => (tier ? bowman(L * 0.66, 0, h.z(0.66) - 4, color, pos) : nile(L * 0.66, 0, h.z(0.66) - 4, color, {})));
   put(-L * 0.74, 0, () => nile(-L * 0.74, 0, h.z(-0.74) - 3, color, {}));
   const row = sd => oars(h, sd, g.oars, -0.5, 0.42, moving, 9);
@@ -795,25 +801,40 @@ function egSiege(f, color) {
   curlBack(L, h.z(-1) - 1, [0.9, 1.05][tier], gold);
   lotus(L * 0.98, h.z(1) - 1, [0.9, 1.05][tier], gold);
 }
+// Jato de fogo que sai de m na direção (dx, dy) da tela, abrindo em leque e acabando em línguas
+function jet([x, y], dx, dy, len, w) {
+  const n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+  oval(x + ux * len * 0.6, y + uy * len * 0.6, len * 0.45, len * 0.45, 'rgba(255,170,60,.22)');
+  for (const [c, kl, kw] of [['#d9481c', 1, 1], ['#ff9530', 0.76, 0.66], ['#ffe07a', 0.48, 0.34]]) {
+    const L = len * kl * (1 + loop(kl) * 0.12), W = w * kw, P = (t, o) => [x + ux * L * t - uy * W * o, y + uy * L * t + ux * W * o];
+    trace([P(0, 0.1), P(0.3, 0.55), P(0.62, 1 + loop(0.2) * 0.2), P(0.74, 0.55), P(0.94, 0.75 + loop(0.55) * 0.3), P(0.82, 0.18), P(1.06, loop(kl * 0.5) * 0.3), P(0.8, -0.22), P(0.9, -0.8 - loop(0.3) * 0.3), P(0.68, -0.55), P(0.55, -0.95), P(0.28, -0.5), P(0, -0.1)]);
+    ctx.fillStyle = c; ctx.fill();
+  }
+}
 // Naja (ureu) que cospe fogo, na proa: (x, y) = base do pescoço na tela
 function cobra(x, y, k, c, gold, shot) {
-  const side = C > 0.35 ? 1 : C < -0.35 ? -1 : 0, P = (a, b) => [x + a * k * (side || 1), y + b * k], belly = tone(c, 1.3), dk = tone(c, 0.6);
-  const flame = (a, b) => { const m = P(a, b); oval(m[0], m[1], (shot ? 6 : 3.4) * k, (shot ? 5 : 3) * k, 'rgba(255,170,60,.35)'); tongue([m[0], m[1] + 1.6], (shot ? 2.8 : 1.4) * k, (shot ? 8 : 4) * k, C * (shot ? 6 : 1.6)); };
+  const side = C > 0.35 ? 1 : C < -0.35 ? -1 : 0, tilt = side ? S / 2 / Math.abs(C) : 0, belly = tone(c, 1.3), dk = tone(c, 0.6);
+  // no perfil, a cabeça (a partir do pescoço) se inclina para onde o barco aponta
+  const P = (a, b) => [x + a * k * (side || 1), y + (b + Math.max(0, a) * tilt * 0.6) * k], sun = () => { if (gold) { const d = P(side ? -0.4 : 0, -19); oval(d[0], d[1], 2.3 * k, 2.3 * k, RED, 1); oval(d[0] - 0.6, d[1] - 0.6, 0.8, 0.8, 'rgba(255,255,255,.5)'); } };
+  const spit = m => jet(m, C, S / 2, (shot ? 19 : 8) * k, (shot ? 5 : 2.2) * k);
   if (!side) {   // de frente e de costas: o capelo aberto
-    if (S < 0) flame(0, -15);
-    shape([P(-1.6, 0), P(-2.4, -5), P(-6, -8), P(-5.6, -11.5), P(-2, -14), P(2, -14), P(5.6, -11.5), P(6, -8), P(2.4, -5), P(1.6, 0)], c, null, 1.3);
-    if (S >= 0) { shape([P(-1.4, -0.6), P(-2.2, -6), P(-3.6, -9), P(0, -10.5), P(3.6, -9), P(2.2, -6), P(1.4, -0.6)], belly, null, 0); for (const b of [-2.4, -4.6, -6.8]) pen([P(-1.8, b), P(1.8, b)], dk, 0.7); }
-    shape(range(12, t => P(Math.cos(t * TAU) * 2.3, -14 + Math.sin(t * TAU) * 2.1)), c, null, 1.2);
-    if (S >= 0) { for (const m of [-1, 1]) oval(...P(m * 1.1, -14.4), 0.65 * k, 0.6 * k, OUT); flame(0, -12); }
-  } else {   // de perfil: pescoço em S e cabeça para a frente
-    const neck = [P(0, 0), P(-1.8, -3), P(-2, -7), P(-0.6, -11), P(1.4, -13)];
-    beam(neck, 3.6 * k, c); pen([P(1.2, -0.4), P(-0.2, -3.4), P(-0.4, -7), P(0.8, -10.6)], belly, 1.4 * k);
-    shape([P(-1.4, -3.6), P(-4.2, -6.8), P(-4, -10.4), P(-1.2, -13.4), P(0.4, -10), P(-0.4, -6)], c, null, 1.1); pen([P(-3, -6.4), P(-1.2, -8.4), P(-2.6, -10.4)], dk, 0.8);
-    shape([P(-0.6, -14.6), P(2.6, -15.4), P(5.4, -13.8), P(5.2, -12.8), P(2.4, -11.8), P(0.2, -12.2)], c, null, 1.2);
-    oval(...P(2.6, -13.9), 0.75 * k, 0.65 * k, OUT); pen([P(5.2, -13), P(2.6, -12.7)], OUT, 0.7);
-    flame(6.2, -11.8);
+    if (S < 0) spit(P(0, -15));
+    sun();
+    shape([P(-1.6, 0), P(-2.4, -5), P(-6.4, -8), P(-6, -11.8), P(-2.2, -14.4), P(2.2, -14.4), P(6, -11.8), P(6.4, -8), P(2.4, -5), P(1.6, 0)], c, null, 1.3);
+    if (S >= 0) { shape([P(-1.4, -0.6), P(-2.2, -6), P(-3.8, -9), P(0, -10.6), P(3.8, -9), P(2.2, -6), P(1.4, -0.6)], belly, null, 0); for (const b of [-2.4, -4.6, -6.8]) pen([P(-1.8, b), P(1.8, b)], dk, 0.7); for (const m of [-1, 1]) oval(...P(m * 4, -10.4), 1.1 * k, 1.1 * k, dk); }
+    shape([P(-2.8, -15.6), P(0, -17), P(2.8, -15.6), P(2.4, -12.6), P(0, -11.4), P(-2.4, -12.6)], c, null, 1.2);
+    if (S >= 0) { for (const m of [-1, 1]) { oval(...P(m * 1.4, -15), 0.8 * k, 0.65 * k, OUT); pen([P(m * 2.6, -16), P(m * 0.5, -15.6)], dk, 0.9); } oval(...P(0, -12.8), 1.5 * k, 1.2 * k, '#5a140c'); spit(P(0, -12.6)); }
+    return;
   }
-  if (gold) { const d = P(0, -18); oval(d[0], d[1], 2.4 * k, 2.4 * k, RED, 1); oval(d[0] - 0.6, d[1] - 0.6, 0.8, 0.8, 'rgba(255,255,255,.5)'); }
+  const neck = [P(0, 0), P(-2.2, -3), P(-2.6, -7), P(-1.4, -11), P(0.6, -14)];
+  shape([P(-1.8, -3.4), P(-5.2, -7), P(-4.8, -11), P(-1.8, -14.6), P(0, -10.6), P(-1, -5.6)], c, null, 1.2); pen([P(-3.8, -6.6), P(-1.8, -9), P(-3.2, -11.2)], dk, 0.8);
+  beam(neck, 3.6 * k, c); pen([P(1.1, -0.4), P(-0.6, -3.4), P(-1, -7), P(0, -10.6), P(1.2, -12.6)], belly, 1.4 * k);
+  sun();
+  shape([P(0.4, -13), P(3, -12), P(6, -10.6), P(5.4, -9.6), P(2.2, -10.4), P(-0.2, -11.8)], tone(c, 0.8), null, 1.1);   // queixo, boca aberta
+  shape([P(1.2, -13.2), P(6.4, -13.8), P(5.6, -11.2)], '#5a140c', null, 0);
+  shape([P(-1.4, -15.6), P(1.6, -17), P(4.4, -16), P(7, -14.6), P(6.6, -13.6), P(3.4, -13.4), P(1, -12.8), P(-1, -13)], c, null, 1.2);
+  oval(...P(2.6, -15), 0.85 * k, 0.7 * k, OUT); pen([P(1, -16.4), P(3.8, -15.8)], dk, 1); shape([P(5, -13.6), P(6, -13.6), P(5.4, -12.2)], '#fff6dc', null, 0.5);
+  spit(P(5.6, -12.2));
 }
 // Braseiro de bronze com brasas, no convés
 function brazier(x, y, z, k) {
