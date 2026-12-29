@@ -34,7 +34,7 @@ export function addBuilding(type, x, y, team, progress) {
   const d = DEF[type];
   const b = {
     id: G.nextId++, kind: 'b', type, team, x, y, size: d.size, walkable: !!d.walkable, gate: !!d.gate, wall: !!d.wall,
-    amount: d.food ? d.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) + (cityOn(team, 'rotation') ? PLOW_FOOD : 0) + (cityOn(team, 'sealedsilo') ? EGYPT_TECH.sealedsilo : 0) : 0,   // só a fazenda usa: comida restante (Arado e Rotação: +100 cada)
+    amount: d.food ? d.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) + (cityOn(team, 'rotation') ? (G.civ?.[team] === 'egypt' ? EGYPT_TECH.flood : PLOW_FOOD) : 0) + (cityOn(team, 'sealedsilo') ? EGYPT_TECH.sealedsilo : 0) : 0,   // só a fazenda usa: comida restante (Arado +100; Rotação +100, no Egito Cheia do Nilo +150)
     maxHp: maxHpFor(team, type), hp: progress ? maxHpFor(team, type) : maxHpFor(team, type) * 0.1, progress,
     queue: [], queueTime: 0, cooldown: 0,
   };

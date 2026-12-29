@@ -22,6 +22,11 @@ const EGYPT = {
   templar:     { name: 'Escudeiro de Sobek', plural: 'Escudeiros de Sobek', short: 'Escudeiro', icon: 'eg_shield' },
   priest:      { name: 'Sumo sacerdote', plural: 'Sumos sacerdotes', short: 'Sumo sac.', icon: 'eg_priest' },
   bugler:      { name: 'Corneteiro de guerra', plural: 'Corneteiros de guerra', short: 'Corneta', icon: 'eg_bugler' },
+  runner:      { name: 'Corredor de biga', plural: 'Corredores de biga', short: 'Corredor', icon: 'eg_runner' },
+  climber:     { name: 'Escalador', plural: 'Escaladores', short: 'Escalador', icon: 'eg_climber' },
+  priestess:   { name: 'Sacerdotisa de Sekhmet', plural: 'Sacerdotisas de Sekhmet', short: 'Sacerdotisa', icon: 'eg_priestess' },
+  bearer:      { name: 'Porta-estandarte', plural: 'Porta-estandartes', short: 'Estandarte', icon: 'eg_bearer' },
+  reader:      { name: 'Sacerdote leitor', plural: 'Sacerdotes leitores', short: 'Leitor', icon: 'eg_reader' },
   champion:    { name: 'Guarda sherden', plural: 'Guardas sherden', short: 'Sherden', icon: 'eg_sherden' },
   royalknight: { name: 'Machadeiro de Seth', plural: 'Machadeiros de Seth', short: 'Machado', icon: 'eg_axe' },
   warcamel:    { name: 'Camelo de guerra', short: 'Camelo', icon: 'eg_camel' },
@@ -60,14 +65,16 @@ const EGYPT = {
   ranged:      { name: 'Flechas de bronze', short: 'Flechas' },
   armor:       { name: 'Couraça de escamas', short: 'Couraça' },
   tech_armor:  { name: 'Couraça de escamas', icon: 'eg_i_scales' },
-  horseshoe:   { name: 'Rodas de seis raios', short: 'Rodas', icon: 'eg_i_wheel', desc: 'Bigas e outras tropas montadas 15% mais rápidas.' },
+  wheelbarrow: { name: 'Canga com cestos', short: 'Canga', art: 'eg_i_yoke', desc: 'Camponeses carregam 15 em vez de 10 e andam 10% mais rápido.' },
+  cart:        { name: 'Burro com alforjes', short: 'Alforjes', art: 'eg_i_donkey', desc: 'Mais +5 de carga (20) e camponeses mais 10% rápidos.' },
+  horseshoe:   { name: 'Rodas de seis raios', short: 'Rodas', icon: 'eg_i_wheel', desc: 'Bigas 25% mais rápidas; as outras tropas montadas, 15%.' },
   barding:     { name: 'Biga blindada', short: 'Blindada', desc: 'As Bigas de lanceiro ganham blindagem de bronze: 125 de vida e 8 de ataque (as que já existem também). O preço não muda.' },
   axe:         { name: 'Machado de bronze', short: 'Machado' },
   bowsaw:      { name: 'Serra de bronze', short: 'Serra' },
   pitsaw:      { name: 'Cavalete de serrar', short: 'Cavalete' },
   hydrosaw:    { name: 'Balsas de toras', short: 'Balsas' },
   windmill:    { name: 'Canais de irrigação', short: 'Canais', icon: 'eg_i_canals' },
-  rotation:    { name: 'Cheia do Nilo', short: 'Cheia' },
+  rotation:    { name: 'Cheia do Nilo', short: 'Cheia', desc: 'Fazendas rendem mais +150 de comida por plantio.' },
   counterweight: { name: 'Torre mais alta', short: 'Mais alta', desc: 'Torre de assalto atira 1 casa mais longe (7 → 8).' },
   bell:        { name: 'Tambor de alarme', short: 'Tambor', icon: 'eg_i_drum' },
   spyglass:    { name: 'Espelho de sinais', short: 'Espelho', icon: 'eg_i_mirror' },
@@ -122,7 +129,7 @@ export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.
 export const mountOf = (type, team = 0) => G?.civ?.[team] === 'egypt' && type === 'oxcart' ? null : UNITS[type].mount;
 
 // Pesquisa com o nome do lado Egito (o resto dos campos é o de CITY_TECHS)
-export const civTech = (id, info, team = 0) => { const e = of(id, team); return e ? { ...info, name: e.name, short: e.short || e.name, desc: e.desc || info.desc, icon: e.icon ? id : info.icon } : info; };
+export const civTech = (id, info, team = 0) => { const e = of(id, team); return e ? { ...info, name: e.name, short: e.short || e.name, desc: e.desc || info.desc, icon: e.art || (e.icon ? id : info.icon) } : info; };
 // Devolvem null quando vale o nome (ou o ícone) medieval
 export const civName = (type, team = 0, fem = false) => { const e = of(type, team); return e ? (fem && e.fem) || e.name : null; };
 export const civShort = (type, team = 0) => { const e = of(type, team); return e ? e.short || e.name : null; };
@@ -134,11 +141,11 @@ export const civDesc = (type, team = 0) => of(type, team)?.desc || null;   // di
 // O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
 // O Cercado egípcio não tem búfalo; tigre o Egito não doma.
 const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tamebuffalo', 'tametiger', 'wartiger']);
-const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart', 'bugler', 'wetleather', 'sledge', 'wedjat', 'crochide', 'talus', 'desertwell', 'shelterwall', 'baskets', 'logsled', 'sealedsilo', 'tamecroc', 'tamehippo']);   // e o que só ele tem
+const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart', 'bugler', 'runner', 'climber', 'priestess', 'bearer', 'reader', 'wetleather', 'sledge', 'wedjat', 'crochide', 'talus', 'desertwell', 'shelterwall', 'baskets', 'logsled', 'sealedsilo', 'tamecroc', 'tamehippo']);   // e o que só ele tem
 export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) : !EGYPT_ONLY.has(type));
 
 // O que cada construção do Egito treina a mais que a medieval (nenhuma que treina fica com menos de 3, fora o Templo)
-const EGYPT_TRAIN = { barracks: ['bugler'], outpost: ['scout', 'warden'] };
+const EGYPT_TRAIN = { barracks: ['bugler'], stable: ['runner'], siege: ['climber'], chapel: ['priestess'], citadel: ['bearer'], temple: ['reader'], outpost: ['scout', 'warden'] };
 export const trainList = (type, team = 0) => [...(DEF[type].train || []), ...(G?.civ?.[team] === 'egypt' && EGYPT_TRAIN[type] || [])];
 
 // Leopardo: a pantera do Egito. A selvagem segue o lado do jogador

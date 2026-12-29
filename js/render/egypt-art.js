@@ -6,6 +6,7 @@ import { TROOPS_A, scaleCorselet, eraManto, eraSaiote } from './egypt-troops-a.j
 import { TROOPS_B } from './egypt-troops-b.js';
 import { CHARIOTS } from './egypt-chariot.js';
 import { TROOPS_D } from './egypt-troops-d.js';
+import { TROOPS_E } from './egypt-troops-e.js';
 import { godAnubis, godSeth, godSekhmet, godSobek, godHorus, falcon, aura } from './egypt-gods.js';
 import * as dr from './draw.js';
 import { drawCached } from './cache.js';
@@ -531,7 +532,7 @@ const ART = {
   eg_god_horus: { s: 135 / 152, box: [86, 172, 9], still: godHorus, glow: ['255,232,140', '214,168,40', '255,250,215'] },
 };
 // tropas com uma roupa por era: a era entra no quadro guardado. Sem era (Arena, ícones) vale a III
-const BY_ERA = new Set(['eg_scout', 'eg_lancechariot', 'eg_lancechariot2', 'eg_harpoon', 'eg_blades', 'eg_chariot', 'eg_sem', 'eg_shield', 'eg_sherden', 'eg_composite', 'eg_composite2', 'eg_lancer', 'eg_guard', 'eg_medjai', 'eg_bugler']);
+const BY_ERA = new Set(['eg_scout', 'eg_lancechariot', 'eg_lancechariot2', 'eg_harpoon', 'eg_blades', 'eg_chariot', 'eg_sem', 'eg_shield', 'eg_sherden', 'eg_composite', 'eg_composite2', 'eg_lancer', 'eg_guard', 'eg_medjai', 'eg_bugler', 'eg_priestess', 'eg_bearer', 'eg_reader', 'eg_runner', 'eg_climber']);
 // camponês (parte 5): só o ícone usa este quadro; na partida ele é o aldeão de units-art.js com as peças do Egito
 ART.eg_villager = { s: 1, box: [18, 36, 8], fn: (o, x, y, s, f, color) => {
   const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s);
@@ -594,7 +595,7 @@ function optsOf(type, p) {
   if (rise !== null) return { rise };
   if (type === 'eg_sobek') return walk ? { walk: k, pose: 'walk' } : hit || ready ? { pose: 'bite' } : {};
   if (type === 'eg_chariot') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
-  if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type] || CHARIOTS[type] || TROOPS_D[type] || type === 'eg_composite2') return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
+  if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type] || CHARIOTS[type] || TROOPS_D[type] || TROOPS_E[type] || type === 'eg_composite2') return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
   if (type === 'eg_medjai') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
   if (type === 'eg_serpopard') return walk ? { walk: k } : hit ? { pose: 'strike' } : ready ? { pose: 'coil' } : {};
   if (type === 'eg_cobra') return walk ? { walk: k } : hit ? { pose: 'spit' } : ready ? { pose: 'coil' } : {};
@@ -723,7 +724,7 @@ export function egyptIcon(type) {
 // tropas dos lotes 1 e 2: desenhadas a partir dos pés, olhando para a direita. `reach` = caixa do golpe
 const composite2 = (o, color) => TROOPS_D.eg_composite({ ...o, heavy: true }, color);
 const TIERED = { eg_lancer: 'soldier', eg_guard: 'swordsman', eg_medjai: 'archer' };
-for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B, ...CHARIOTS, ...TROOPS_D, eg_composite2: composite2 })) ART[type] = {
+for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B, ...CHARIOTS, ...TROOPS_D, ...TROOPS_E, eg_composite2: composite2 })) ART[type] = {
   s: 1, box: CHARIOTS[type] ? [44, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [30, 52, 8], reach: CHARIOTS[type] ? [52, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [46, 58, 14],
   fn: (o, x, y, s, f, color) => { const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s); draw(o, color); c.restore(); },
 };

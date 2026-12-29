@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS, MERC, civPair, ROYAL_SAPPERS, EGYPT_TECH } from './config.js';
+import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS, MERC, civPair, ROYAL_SAPPERS, EGYPT_TECH, UNITS } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -70,7 +70,11 @@ export const inBounds = (x, y) => x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SI
 // Portão sendo reforçado (upgradeFrom) continua abrindo para o dono
 export const openGate = (o, team) => !!o && o.gate && o.team === team && (o.progress >= 1 || !!o.upgradeFrom);
 // A casa i é andável para o time? (sem time: portão bloqueia)
-export const canWalk = (i, team) => !G.blocked[i] || openGate(G.objectAt[i], team);
+export const canWalk = (i, team) => !G.blocked[i] || openGate(G.objectAt[i], team) || (team >= CLIMB && isWall(G.objectAt[i]));
+// Escaladores (Egito): andam como o "time + CLIMB", que passa por cima de muralha, paliçada e portão
+export const CLIMB = 8;
+export const isWall = o => !!o && !!(o.wall || o.gate);
+export const mover = u => (UNITS[u.type].climb ? u.team + CLIMB : u.team);
 // Passo de um ponto a outro: casa livre e, trocando de casa na diagonal, sem se espremer pela quina
 // de uma muralha (na diagonal as peças só se encostam nas pontas). Entre árvores ou na margem, passa.
 const isWallAt = (x, y) => { const o = inBounds(x, y) && G.objectAt[tileIndex(x, y)]; return !!o && !!(o.wall || o.gate); };

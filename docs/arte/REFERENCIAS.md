@@ -7,6 +7,7 @@ Regra: nada marcado como "não" muda de aparência sem aprovação do Gabriel. S
 
 | Peça | Pode modificar? | Registro |
 |---|---|---|
+| Egito jogável: o que o lado Egito mostra na partida (construções, muralhas, tropas, camponeses, barcos, leopardo e botões) | não, sem aprovação | docs/arte/aprovacoes.md (052); a ruína do Campo irrigado está em aguardando.json |
 | Egito: camponês, camponesa, Batedor e Biga de lanceiro, um desenho por era | não, sem aprovação | docs/arte/aprovacoes.md (046) |
 | Egito jogável: Biga de lanceiro (normal e pesada) e Estábulo de bigas | não, sem aprovação | docs/arte/aprovacoes.md (032) |
 | Tropas egípcias da arena: lotes 1 e 2 (dez tropas) | não, sem aprovação | 26/12: aprovacoes.md (025) |

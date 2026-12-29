@@ -11,15 +11,16 @@ const E = (x, y, rx, ry, c) => { const g = dr.ctx; g.beginPath(); g.ellipse(x, y
 export const wig = () => part('M-2.9-.6C-4-3.6-1.6-5.6 1-5.2C3-4.9 3.8-3.4 3.6-2.2L1.6-2C.6-2.6-.4-1.6-.8-.2C-1 1.4-.2 2.4-.6 3.2C-2 3.4-3.4 2.4-2.9-.6Z', HAIR);
 export const torso = () => part(TORSO, TAN, () => { E(2.4, -5.4, 2, 3.4, 'rgba(120,70,40,.28)'); line('M.6-6.2C1.8-5.4 3-5.4 4-6', TAN_D, .55); });
 export const kilt = (c = LINEN, d = LINEN_D) => part('M-3.8-2L4-2.2C4.8 0 5.4 2 5.8 4.2C2.6 5.2-2 5.2-5 4.2C-4.8 2-4.4 0-3.8-2Z', c, () => line('M-2.6-1L-3.6 5M-.6-1L-1 5.4M3-1L4.2 5', d, .6));
-const flap = color => part('M.4-1.6L3.2-1.6L4 5.4L.2 5.6Z', color, () => line('M.4 4.4L4 4.2', GOLD, 1), .8);
+export const flap = color => part('M.4-1.6L3.2-1.6L4 5.4L.2 5.6Z', color, () => line('M.4 4.4L4 4.2', GOLD, 1), .8);
 export const belt = c => { line('M-3.8-1.8L4.1-2', OUT, 2.2); line('M-3.8-1.8L4.1-2', c, 1.3); };
 export const collar = (c, stripe) => part('M-3.2-8.8C-1.6-6.2 2.2-5.8 4.2-8.6C3.4-9.6 2.2-10 .4-10C-1.4-10-2.6-9.6-3.2-8.8Z', c, () => line('M-2.6-8.2C-1-6.8 2-6.6 3.6-8.2', stripe, .9), .8);
-const hand = (x, y) => grip(x, y, TAN);
+export const hand = (x, y) => grip(x, y, TAN);
 export const sobre = fn => sobreOmbro(-2.6, -7.6, fn);
 
-function human(o, body, { lean = 0, wide = 0, legs = [TAN_D, TAN], boots = ['#6e4a2c', '#8a5e38'] } = {}) {
+export function human(o, body, { lean = 0, wide = 0, legs = [TAN_D, TAN], boots = ['#6e4a2c', '#8a5e38'], passada } = {}) {
   const g0 = G.time; G.time = o.walk != null ? o.walk / 2.07 : 1.2;
   const g = stride({ id: 0, walking: o.walk != null }); G.time = g0;
+  if (passada && o.walk != null) passada(g, o.walk);
   const v = o.blow || 0, lunge = Math.max(0, v) * 2.2;
   if (o.walk == null && wide) { g.f = [1.5 + wide, 0]; g.n = [-1.1 - wide, 0]; g.y += wide * .35; }
   if (v) { g.f = [1.5 + lunge * 1.1 + wide, 0]; g.n = [-1.1 - Math.abs(v) * 1.6 - wide, 0]; g.y += Math.max(0, v) * .7; }

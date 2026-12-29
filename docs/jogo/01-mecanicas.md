@@ -24,7 +24,7 @@
 | Jazida de ouro | 400 ouro | 1,2 |
 | Jazida de pedra | 350 pedra | 1,0 |
 | Cardume (só o Barco de pesca) | 350 comida (450 com Pesca de arrasto, nos que rebrotam) | 0,5 por peixe (0,4 com Redes de linho); ver [02-construcoes.md](02-construcoes.md#doca-e-pesca) |
-| Fazenda (por plantio) | 300 comida (400 com Arado, 500 com Arado + Rotação) | 0,75 |
+| Fazenda (por plantio) | 300 comida (400 com Arado, 500 com Arado + Rotação; no Egito, 550 com Arado + Cheia do Nilo, 625 com Silo selado) | 0,75 |
 | Mina / Pedreira profunda | sem fim | 1,8 |
 
 ### Como a coleta funciona

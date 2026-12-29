@@ -13,7 +13,7 @@
 // =====================================================================
 import { dangerMap } from './reliquias.js';
 import { MAP_SIZE } from './config.js';
-import { G, tileIndex, inBounds, canWalk } from './state.js';
+import { G, tileIndex, inBounds, canWalk, CLIMB } from './state.js';
 import { farmAt, cluster, gatesBetween, insidePath } from './porta.js';
 
 // Limite de casas visitadas por busca (6000 no 48 e no 96, ~12300 no 192).
@@ -136,7 +136,7 @@ function walk(sx, sy, goal, exact, nearest, team, breach, calm) {
   cost[start] = 0; cameFrom[start] = -1; seenAt[start] = g;
   heap.push(h(sx, sy), start);
 
-  const shy = calm ? null : dangerMap(team);   // volta de baú guardado que o time conhece: custa mais, mas passa se não houver outro jeito
+  const shy = calm ? null : dangerMap(team < 0 ? team : team % CLIMB);   // volta de baú guardado que o time conhece: custa mais, mas passa se não houver outro jeito
   let visited = 0, best = start, bestH = h(sx, sy);
   let limit = maxNodes();
   while (heap.size) {

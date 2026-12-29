@@ -33,7 +33,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Pesquisa (tipo) | Onde | Era | Custo | Tempo (s) | Precisa de | Efeito |
 |---|---|---|---|---|---|---|
 | Revolução (`revolt`) | Base | II | 150 comida + 50 ouro | 30 | — | Aldeão perto de construção sua: dano +1 e leva 30% menos. Libera o botão Defender (ver [01-mecanicas.md](01-mecanicas.md)) |
-| Carrinho de mão (`wheelbarrow`) | Base | II | 150 comida + 50 madeira | 30 | — | Aldeão carrega 15 em vez de 10 e anda 10% mais rápido |
+| Carrinho de mão (`wheelbarrow`) | Base | II | 150 comida + 50 madeira | 30 | — | Aldeão carrega 15 em vez de 10 e anda 10% mais rápido. Egito: Canga com cestos |
 | Machado duplo (`axe`) | Depósito | II | 100 comida + 50 madeira | 25 | — | Madeira 15% mais rápida |
 | Mineração (`mining`) | Depósito | II | 100 comida + 75 madeira | 25 | — | Ouro e pedra 15% mais rápidos |
 | Arado (`plow`) | Depósito | II | 125 madeira | 25 | — | Plantio da Fazenda rende 400 em vez de 300 (nos próximos plantios) |
@@ -46,13 +46,13 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Piqueiro (`longspear`) | Quartel | III | 150 comida + 75 ouro | 30 | — | Lanceiros: vida 70 → 85 (retroativo) |
 | Alabardeiro (`halberd`) | Quartel | IV | 300 comida + 150 ouro | 50 | Piqueiro | Lanceiros: vida 100, ataque 7 (retroativo) |
 | Espadachim pesado (`heavysword`) | Quartel | IV | 250 comida + 150 ouro | 50 | — | Espadachins: vida 80 → 100, ataque 8 → 10 (retroativo) |
-| Ferraduras (`horseshoe`) | Estábulo | III | 150 comida + 100 ouro | 35 | — | Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo 15% mais rápidos |
+| Ferraduras (`horseshoe`) | Estábulo | III | 150 comida + 100 ouro | 35 | — | Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo 15% mais rápidos. Egito (Rodas de seis raios): as bigas 25% |
 | Ervas medicinais (`herbs`) | Capela | III | 100 comida + 100 ouro | 30 | — | Monge e Capela curam 50% mais |
-| Carroça (`cart`) | Base | IV | 300 comida + 150 madeira | 45 | Carrinho de mão | Carga +5 (20) e aldeão mais 10% rápido |
+| Carroça (`cart`) | Base | IV | 300 comida + 150 madeira | 45 | Carrinho de mão | Carga +5 (20) e aldeão mais 10% rápido. Egito: Burro com alforjes |
 | Arqueiro veterano (`veteran`) | Campo de arqueiros | III | 150 comida + 100 madeira | 35 | — | Arqueiros: vida 35 → 45 (retroativo) |
 | Arqueiro longo (`longbow`) | Campo de arqueiros | IV | 200 madeira + 150 ouro | 45 | Arqueiro veterano | Arqueiros: alcance 5 → 6 (retroativo) |
 | Besteiro pesado (`heavycrossbow`) | Campo de arqueiros | IV | 250 comida + 150 madeira + 100 ouro | 50 | — | Besteiros: vida 45 → 60, ataque 11 → 14 (retroativo) |
-| Rotação de culturas (`rotation`) | Depósito | IV | 250 madeira + 100 ouro | 40 | Arado | Fazenda +100 por plantio (Arado + Rotação: 300 → 500) |
+| Rotação de culturas (`rotation`) | Depósito | IV | 250 madeira + 100 ouro | 40 | Arado | Fazenda +100 por plantio (Arado + Rotação: 300 → 500). Egito (Cheia do Nilo): +150 (300 → 550; 625 com Silo selado) |
 | Serra de vaivém (`pitsaw`) | Serraria | III | 150 madeira + 75 ouro | 35 | — | Árvores sob a Serraria: +25% da madeira que resta e corte ×1,15 |
 | Serra hidráulica (`hydrosaw`) | Serraria | IV | 250 madeira + 150 ouro | 45 | Serra de vaivém | Mais +25% do que resta e corte ×1,30 (no total) |
 | Galerias (`galleries`) | Mina | III | 200 madeira + 100 ouro | 35 | — | Jazidas com Mina: +25% do que resta e coleta ×1,40 (em vez de ×1,25) |
