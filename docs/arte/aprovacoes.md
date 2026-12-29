@@ -374,3 +374,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagem em `aprovacoes/056/`.
 - **APROVADOS** por Gabriel em 29/12/2026 08:24 BRT: "Marcos, estão aprovado" e, em seguida, "Barcos" (corrigindo "Marcos").
 - Na trava: `egito/jogo/navio/{fishboat,galley,fireship}/*`.
+
+## 057 · Egito: Barca e Torre flutuante com desenho por era, leva 10 (v0.212.0)
+
+- Barca (Eras IV e V) e Torre flutuante (V) mudam de desenho. O que já existia não mudou.
+- Imagem em `aprovacoes/057/`.
+- **APROVADOS** por Gabriel em 29/12/2026 08:44 BRT: "Então ok, pode dar continuidade, faz aí", respondendo a "só falta o seu ok nela".
+- Na trava: `egito/jogo/navio/{transport,siegeship}/*`.

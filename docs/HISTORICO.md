@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.210.0** (Egito: um desenho por era para mais 13 unidades, do Composto aos carros de carga).
 - **v0.209.0** (Egito: Canga com cestos e Burro com alforjes no lugar do Carrinho e da Carroça; Cheia do Nilo +150 por plantio; Rodas de seis raios, bigas 25%).
 - **v0.208.0** (Egito, três por construção completo: Sacerdotisa de Sekhmet, Porta-estandarte, Sacerdote leitor, Corredor de biga e Escalador, que passa muralha).
 - **v0.207.0** (Egito, três por construção, 1ª parte: 10 pesquisas próprias, Corneteiro de guerra no Quartel, Batedor e Duas adagas no Posto; `trainList` em `civ.js`).
