@@ -129,15 +129,15 @@ const ladder = (x0, y0, x1, y1) => {
 const climber = (o, color) => human(o, (v, g) => {
   const up = v > 0 ? 1 : v < 0 ? .5 : 0;
   const bx = up ? 8.6 : 6.6, by = up ? -10 - up : -5;
-  arm(3.4, -7.8, up ? 8 : bx, up ? -5 : by, 1, TAN_D, TAN_D);
+  arm(3.4, -7.8, up ? 9.4 : bx, up ? -4 : by, 1, TAN_D, TAN_D);
   torso(); kilt('#d8c9a2', '#a8946c'); flap(color); belt('#6e4a2c');
   for (const r of [3.2, 2.3, 1.4]) { const k = dr.ctx; k.beginPath(); k.ellipse(1.4, -6, r * .85, r, .5, 0, TAU); k.lineWidth = 1.5; k.strokeStyle = OUT; k.stroke(); k.lineWidth = .8; k.strokeStyle = '#d9b877'; k.stroke(); }
   line('M-1-1.6L-3.6 2.6', OUT, 2.4); line('M-1-1.6L-3.6 2.6', BRONZE_L, 1.1);
   const cabeca = () => at(.9, -13, -up * .18, () => { face(); wig(); part('M-3.4-2.4C-3-5.8 2.6-6.4 4-2.6C1.6-3.8-1.2-3.8-3.4-2.4Z', '#a9773f', null, .8); line('M-3.4-2.4C-1.4-3.8 1.8-3.8 3.8-2.6', color, 1.2); });
   cabeca();
-  if (up) { if (v > 0) ladder(6, 6, 18, -26); else ladder(9, 6, 13, -26); }
-  const hx = 9.6, hy = -11.6 - up * 2;
-  if (up) { arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(() => { cabeca(); }); hand(8, -5); hand(hx, hy); return; }
+  if (up) { if (v > 0) ladder(2, 6, 17, -26); else ladder(7.6, 6, 11.2, -26); }
+  const hx = 6, hy = -7.8;   // ao alcance do braço (mais longe, a mão sai solta dele) e abaixo do queixo
+  if (up) { arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(() => { cabeca(); }); hand(9.4, -4); hand(hx, hy); return; }
   // andando e parado: a escada vai no ombro da FRENTE, por cima do tronco, descendo para a frente sem tapar o rosto
   const sobe = o.walk != null ? g.sw * .5 : 0;
   hand(bx, by);
