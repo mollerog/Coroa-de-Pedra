@@ -282,3 +282,8 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Tropas e montarias **APROVADAS** por Gabriel em 28/12/2026, uma a uma ("o arqueiro e o outro tá aprovado", "as unidades ali que você fez, camelo, elefante, o outro tá aprovado", "os carros de burro também tá bom", torre "Perfeito").
 - Cercado **APROVADO** com a cobertura A e publicação autorizada às 20:53: "Beleza, tá ótimo. Aprovado, publica, encerra a trend."
 - Obra, dano, ruína e ícones do Cercado e do Bastião **APROVADOS** às 21:17: "Aprovado". Na mesma mensagem foi avisado que a obra e a ruína do Bastião saem quadradas e o pronto é redondo; correção fica para depois.
+
+## 042 · Obra e ruína redondas do Bastião de arqueiros
+- Marcação, obra e ruína do Bastião egípcio (Eras IV e V) em anel, como o desenho pronto (v0.199.1). Defeito corrigido: saíam quadradas.
+- Imagem em `aprovacoes/042/`. A trava ainda não cobre estas peças.
+- **APROVADO** por Gabriel em 28/12/2026 22:07 BRT: "Blz aprovado".
