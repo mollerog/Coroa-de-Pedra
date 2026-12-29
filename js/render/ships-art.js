@@ -614,8 +614,9 @@ function eye(h, s, run) {
   const c = P(0.01, 0.69); oval(c[0], c[1], 1.3, 1.4, OUT);
   pen([P(-0.12, 0.88), P(0, 0.94), P(0.12, 0.84)], OUT, 1.3); pen([P(0.01, 0.56), P(0.01, 0.38), P(-0.05, 0.36)], OUT, 1);
 }
-// Dois remos de leme na popa
-function rudders(h) { for (const s of [-1, 1]) { const u = -0.72, [x, y, z] = h.side(s, u, 1), a = at(x + 2, y * 0.8, z + 3), b = at(x - 6, y + s * 2, -0.3); beam([a, b], 1.1, '#c9a46e'); beam([lerpP(a, b, 0.72), b], 2.2, '#dcbb84'); } }
+// Remo de leme, um de cada lado da popa: o do lado de lá entra antes do casco (aparece por trás), o de cá depois
+function rudder(h, s) { const [x, y, z] = h.side(s, -0.72, 1), a = at(x + 2, y * 0.85, z + 3), b = at(x - 11, y + s * 3.5, -0.3); beam([a, b], 1.1, '#c9a46e'); beam([lerpP(a, b, 0.74), b], 2.2, '#dcbb84'); }
+const sternOn = () => Math.abs(C) <= 0.05 && S < 0;   // popa virada para quem olha: os dois por cima
 // Barco de pesca: II barco de papiro a remo; III e IV barco de madeira com vela; V dourado, com toldo
 function egFish(f, color) {
   const { era, nets, wide, sails, trawl, fish, fishing, moving } = f, big = era >= 3, top = era >= 5;
@@ -638,13 +639,15 @@ function egFish(f, color) {
   late = [];
   const wood = !big ? REED : top ? '#8a5c34' : '#b07a45';
   vessel(h, { wood, rim: big ? (top ? GOLD : '#8a5c38') : '#a8903c', deck: big ? undefined : '#a8913f', gold: top, color, band: big ? [0.62, 0.8] : null, rows: big ? [0.28, 0.46] : [0.24, 0.42, 0.62, 0.8] }, items, {
+    far: sd => { if (big && !sternOn()) rudder(h, sd); },
+    near2: sd => { if (big) rudder(h, sd); },
     near: (sd, r) => {
       if (!big) for (const u of [-0.6, -0.2, 0.2, 0.6]) { const v = (u + 1) / 2 * N; if (v > r[0] && v < r[1]) { beam([h.p(sd, u, 0.06), h.p(sd, u, 0.98)], 1.1, '#7a3b22'); } }
       else eye(h, sd, r);
     },
   });
   if (!big) { beam([at(h.L, 0, h.z(1) - 1), at(h.L + 2.5, 0, h.z(1) + 4)], 2.4, REED); beam([at(-h.L, 0, h.z(-1) - 1), at(-h.L - 2.5, 0, h.z(-1) + 4)], 2.4, REED); }
-  else { rudders(h); lotus(h.L * 0.98, h.z(1) - 1, top ? 0.85 : 0.72, top); curlBack(h.L, h.z(-1) - 1, top ? 0.8 : 0.66, top); }
+  else { if (sternOn()) for (const sd of [-1, 1]) rudder(h, sd); lotus(h.L * 0.98, h.z(1) - 1, top ? 0.85 : 0.72, top); curlBack(h.L, h.z(-1) - 1, top ? 0.8 : 0.66, top); }
   late.forEach(fn => fn());
 }
 // Popa alta que termina em flor de papiro, virada para dentro
@@ -693,11 +696,11 @@ function egGalley(f, color) {
   }
   const reach = 8 + tier;
   vessel(h, { wood: g.wood, rim: tier === 2 ? GOLD : '#8a5c38', gold: tier === 2, color, band: tier === 2 ? [0.56, 0.74] : [0.62, 0.8], rows: [0.26, 0.45] }, items, {
-    far: s => oars(h, s, g.oars, u0, u1, moving, reach),
+    far: s => { if (!sternOn()) rudder(h, s); oars(h, s, g.oars, u0, u1, moving, reach); },
     near: (s, r) => { eye(h, s, r); if (tier === 1) shields(h, s, r, 4, u0 + 0.04, u1 - 0.04, color); if (Math.abs(C) <= 0.05) oars(h, s, g.oars, u0, u1, moving, reach); },
-    near2: s => oars(h, s, g.oars, u0, u1, moving, reach),
+    near2: s => { oars(h, s, g.oars, u0, u1, moving, reach); rudder(h, s); },
   });
-  rudders(h);
+  if (sternOn()) for (const s of [-1, 1]) rudder(h, s);
   curlBack(L, h.z(-1) - 1, [0.8, 0.95, 1.1][tier], tier === 2);
   if (!tier) lotus(L * 0.98, h.z(1) - 1, 0.85, false);
   else {   // proa com cabeça de leão (bronze; dourada no barco real)
