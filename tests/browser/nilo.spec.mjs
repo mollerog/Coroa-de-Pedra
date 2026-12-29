@@ -54,3 +54,10 @@ test('Nilo: o mapa gira conforme a semente (Bases em cima e embaixo ou dos lados
   }
   expect(lados.size).toBeGreaterThan(1);
 });
+
+test('Nilo: escolher no menu abre o mapa do Nilo (e não Lagos)', async ({ jogo }) => {
+  await jogo.evaluate(async () => (await import('/js/ui.js')).showIntro('new'));
+  await jogo.locator('[data-maptype="nile"]').click();
+  await jogo.evaluate(() => window.game.startGame('normal'));
+  expect(await jogo.evaluate(() => window.game.G.map.type)).toBe('nile');
+});
