@@ -101,7 +101,7 @@ Das 11 tropas humanas prontas, 10 cabem direto num papel. Só o Corneteiro sobra
 | Besteiro, Arcabuzeiro, Lanceiro a cavalo, Bombarda | não tem | fora |  |
 
 - **Corneteiro:** treinado no Quartel (28/12, regra de 3 por construção; o Posto também treina Batedor e Duas adagas; o Templo fica com 2, por exceção).
-- **Corredor de biga** (Estábulo de bigas, Era III: +60% de dano em quem tem menos de 40% de vida) e **Escalador** (Oficina de cerco, Era III: passa por cima de muralha, paliçada e portão, a um quarto da velocidade). Desenhos aguardam aprovação. Números sem teste de balanceamento.
+- **Corredor de biga** (Estábulo de bigas, Era III: +60% de dano em quem tem menos de 40% de vida) e **Escalador** (Oficina de cerco, Era III: passa por cima de muralha, paliçada e portão, a um quarto da velocidade). Desenhos aprovados em 29/12. Números sem teste de balanceamento.
 - **Apoios (29/12), que não lutam:** Sacerdotisa de Sekhmet (Santuário, Era III: +6 de vida a cada 2 s em todos os feridos a até 3 casas; duas não somam), Porta-estandarte (Fortaleza, Era IV: aliados a até 3 casas apanham 15% menos; não soma com o Domínio de Sobek) e Sacerdote leitor (Templo, Era IV: inimigos a até 4 casas causam 15% menos dano). Números sem teste de balanceamento.
 - **Cavalaria:** a fonte consultada descreve a força montada do Novo Império como [carros de guerra](https://www.worldhistory.org/Egyptian_Warfare/), por isso bigas no lugar de cavaleiros.
 - **Era V:** perde bombarda e arcabuzeiro. Precisa ser compensada no equilíbrio, senão o Egito fica fraco no fim de jogo.
