@@ -55,6 +55,9 @@ jobs:
 
       - run: node tools/arte/trava.cjs
 
+      - name: Imprimir o que sai sem aprovação (temporário)
+        if: ${{ !cancelled() }}
+        run: node tools/arte/so-novas.cjs
       - name: Guardar o antes e depois
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
