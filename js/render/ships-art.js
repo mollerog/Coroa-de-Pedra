@@ -620,21 +620,24 @@ const sternOn = () => Math.abs(C) <= 0.05 && S < 0;   // popa virada para quem o
 // Barco de pesca: II barco de papiro a remo; III e IV barco de madeira com vela; V dourado, com toldo
 function egFish(f, color) {
   const { era, nets, wide, sails, trawl, fish, fishing, moving } = f, big = era >= 3, top = era >= 5;
-  const h = hullOf(big ? { L: wide ? 20 : 18, B: wide ? 8.6 : 6.8, H: 5.6, bow: 7, stern: 8, tail: 0.14, bul: 2.8 } : { L: 16, B: wide ? 6 : 5, H: 4.2, bow: 7, stern: 8, tail: 0.1, bul: 2.2 });
+  const h = hullOf(big ? { L: wide ? 20 : 18, B: wide ? 8.6 : 6.8, H: 5.6, bow: 7, stern: 8, tail: 0.14, bul: 2.8 } : { L: 23, B: wide ? 5.6 : 4.6, H: 3.8, bow: 9, stern: 10, tail: 0.06, bul: 2 });
   const d = h.H - h.bul, k = h.L / 18, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
   if (trawl && !fishing) netBehind(h);
   water(h, moving);
   if (fishing) netAside(h);
   ctx.translate(0, loop(0) * 0.6);
-  const fx = big ? -9.5 * k : -7, row = Math.sin(TAU * ph) * (moving ? 3 : 0.5), s = C >= 0 ? 1 : -1;
+  const fx = big ? -9.5 * k : -12, row = Math.sin(TAU * ph) * (moving ? 3 : 0.5), s = C >= 0 ? 1 : -1;
   put(fx, 0, () => nile(fx, 0, d, color, { k: 1.12, arm: fishing ? () => at(fx + 2, s * (h.B - 0.5), d + 6 + loop(0) * 1.2) : big ? () => at(fx - 3.4, 0, d + 5.4) : () => at(fx + 4 + row * 0.5, s * 2.4, d + 6.6) }));
   if (!big) items.push([99, () => { if (!fishing) { const m = at(fx + 4 + row * 0.5, s * 2.4, d + 6.6), b = at(fx + 7 + row, s * (h.B + 6), -0.8), a = lerpP(m, b, -0.13); late.push(() => { beam([a, b], 1.3, '#c9a46e'); beam([lerpP(a, b, 0.76), b], 2.6, '#dcbb84'); oval(m[0], m[1], 1.05, 1.05, HIDE, 0.7); }); } }]);
   else {
     const mx = 4 * k, z1 = sails ? 34 : 28;
     put(mx, 0, () => { const head = nileSail(mx, d + 12, z1, d, sails ? 26 : 20, color, top ? [[0, 0.18], [0.82, 1]] : [[0.38, 0.62]]); rope(head, at(h.L * 0.9, 0, h.z(0.9))); rope(head, at(-h.L * 0.9, 0, h.z(-0.9))); streamer([head[0], head[1]], 8, 3.6, color); });
   }
-  if (nets && !fishing) put(big ? 9 * k : 0, 0.1, () => netHeap(big ? 9 * k : 0.6, 0, d, big ? 0.8 : 0.66));
-  put(big ? -3.6 * k : 7.5, 0.1, () => basket(big ? -3.6 * k : 7.5, 0, d, big ? 0.95 : 0.9, fish));
+  if (!big) put(11, 0, () => {   // segundo pescador, de arpão, na proa
+    nile(11, 0, d, color, { arm: () => at(14, 0, d + 7) }); beam([at(12.5, 0, d + 1), at(16, 0, d + 17)], 0.9, '#6b4326'); pen([at(15.5, 0, d + 15), at(16.8, 0, d + 19)], STEEL, 1.4);
+  });
+  if (nets && !fishing) put(big ? 9 * k : -3, 0.1, () => netHeap(big ? 9 * k : -3, 0, d, big ? 0.8 : 0.66));
+  put(big ? -3.6 * k : 4, 0.1, () => basket(big ? -3.6 * k : 4, 0, d, big ? 0.95 : 0.9, fish));
   if (trawl) put(-h.L * 0.78, 0.2, () => { const x = -h.L * 0.82, z = h.z(-0.82) - 1.5; for (const y of [-3.4, 3.4]) post(x, y, z - 1, z + 2.6, 1.3, '#6b4a2b'); beam([at(x, -3.4, z + 1.6), at(x, 3.4, z + 1.6)], 2, '#a97c4c'); pen([at(x, -2, z + 1.6), at(x, 2, z + 1.6)], NET, 2.4); });
   late = [];
   const wood = !big ? REED : top ? '#8a5c34' : '#b07a45';
@@ -642,11 +645,13 @@ function egFish(f, color) {
     far: sd => { if (big && !sternOn()) rudder(h, sd); },
     near2: sd => { if (big) rudder(h, sd); },
     near: (sd, r) => {
-      if (!big) for (const u of [-0.6, -0.2, 0.2, 0.6]) { const v = (u + 1) / 2 * N; if (v > r[0] && v < r[1]) { beam([h.p(sd, u, 0.06), h.p(sd, u, 0.98)], 1.1, '#7a3b22'); } }
+      if (!big) for (const u of [-0.72, -0.44, -0.16, 0.16, 0.44, 0.72]) { const v = (u + 1) / 2 * N; if (v > r[0] && v < r[1]) { beam([h.p(sd, u, 0.06), h.p(sd, u, 0.98)], 1.1, '#7a3b22'); } }
       else eye(h, sd, r);
     },
   });
-  if (!big) { beam([at(h.L, 0, h.z(1) - 1), at(h.L + 2.5, 0, h.z(1) + 4)], 2.4, REED); beam([at(-h.L, 0, h.z(-1) - 1), at(-h.L - 2.5, 0, h.z(-1) + 4)], 2.4, REED); }
+  if (!big) for (const e of [1, -1]) {   // as duas pontas finas, erguidas e amarradas
+    const z = h.z(e) - 1; beam([at(e * h.L * 0.96, 0, z), at(e * (h.L + 2.4), 0, z + 4), at(e * (h.L + 2.6), 0, z + 8)], 2.4, REED); beam([at(e * (h.L + 1.6), 0, z + 3), at(e * (h.L + 3), 0, z + 3.6)], 1.4, '#7a3b22');
+  }
   else { if (sternOn()) for (const sd of [-1, 1]) rudder(h, sd); lotus(h.L * 0.98, h.z(1) - 1, top ? 0.85 : 0.72, top); curlBack(h.L, h.z(-1) - 1, top ? 0.8 : 0.66, top); }
   late.forEach(fn => fn());
 }
@@ -736,6 +741,35 @@ function lionHead(x, y, c) {
   pen([P(6.2, 0.5), P(6, 1.4), P(4.4, 2), P(2.8, 1.6)], OUT, 0.7);
 }
 const BRONZE_EG = '#c0803a';
+// Quiosque: quatro colunas douradas e teto de linho na cor do time
+function kiosk(x0, x1, y, z, H, color) {
+  const t = z + H, cols = [[x0, -y], [x1, -y], [x0, y], [x1, y]].sort((a, b) => depth(...a) - depth(...b));
+  cols.forEach(([a, b]) => post(a, b, z, t, 1.5, GOLD));
+  shape([at(x0 - 1.5, -y - 1.5, t), at(x1 + 1.5, -y - 1.5, t), at(x1 + 1.5, y + 1.5, t), at(x0 - 1.5, y + 1.5, t)], color, () => pen([at(x0 - 1.5, 0, t), at(x1 + 1.5, 0, t)], GOLD, 1.8), 1.6);
+}
+// Transporte do Nilo: 0 barcaça a remo e vela · 1 cargueiro com abrigo de linho na popa · 2 barcaça real com quiosque e tablado na proa
+function egCargo(f, color) {
+  const { tier, moving, load } = f, g = CARGOS[tier], h = hullOf({ ...g.hull, bow: [7, 7, 8][tier], stern: [9, 9, 10][tier], tail: [0.22, 0.34, 0.38][tier] }), { L } = h, d = h.H - h.bul, k = [1, 1.12, 1.28][tier], items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  const wood = ['#b07a45', '#9a6638', '#84552f'][tier], gold = tier === 2;
+  water(h, moving);
+  ctx.translate(0, loop(0) * 0.6);
+  HOLD[tier].slice(0, load).forEach(([x, y], i) => put(x, y * k, () => nile(x, y * k, d, color, { cloth: i % 3 === 2 ? color : LINEN })));
+  if (!load) for (const x of [[-11, 11], [-11, 14], [-13, 17]][tier]) put(x, 0, () => beam([at(x, -h.B * 0.75, d + 1), at(x, h.B * 0.75, d + 1)], 1.8, '#a97c4c'));
+  put(0, 0, () => { const top = d + [39, 46, 54][tier], head = nileSail(0, d + [15, 18, 21][tier], top, d, [30, 38, 46][tier], color, gold ? [[0, 0.14], [0.43, 0.57], [0.86, 1]] : tier ? [[0, 0.22], [0.78, 1]] : [[0.36, 0.64]]); rope(head, at(L * 0.82, 0, h.z(0.82))); rope(head, at(-L * 0.82, 0, h.z(-0.82))); streamer([head[0], head[1]], 9 + tier, 4.4, color);
+    if (gold) { const p = at(0, 0, top + 7); oval(p[0], p[1], 2.4, 2.4, GOLD, 1); } });
+  if (!tier) put(-L * 0.66, 0, () => nile(-L * 0.66, 0, h.z(-0.66) - 3, color, {}));
+  else put(-L * 0.76, 0, () => deckFort(h, -0.92, -0.62, gold ? 8 : 5, gold, color, z => { nile(-L * 0.76, 0, z, color, {}); kiosk(-L * 0.88, -L * 0.66, h.B * 0.4, z, 15, color); }));
+  if (gold) put(L * 0.74, 0, () => deckFort(h, 0.62, 0.86, 5, true, color, z => nile(L * 0.73, 0, z, color, {})));
+  const reach = 8 + tier, row = s => oars(h, s, g.oars, -0.46, 0.44, moving, reach);
+  vessel(h, { wood, rim: gold ? GOLD : '#8a5c38', gold, color, band: gold ? [0.56, 0.74] : [0.62, 0.8], rows: [0.24, 0.42] }, items, {
+    far: s => { if (!sternOn()) rudder(h, s); row(s); },
+    near: (s, r) => { eye(h, s, r); if (Math.abs(C) <= 0.05) row(s); },
+    near2: s => { row(s); rudder(h, s); },
+  });
+  if (sternOn()) for (const s of [-1, 1]) rudder(h, s);
+  curlBack(L, h.z(-1) - 1, [0.85, 1, 1.15][tier], gold);
+  lotus(L * 0.98, h.z(1) - 1, [0.85, 1, 1.15][tier], gold);
+}
 
 // ---------- quadros ----------
 export const ART = { fishboat: fishBoat, galley, siegeship: siegeShip, transport: cargoShip, fireship: fireShip };
@@ -745,7 +779,7 @@ export function shipBar(u, era) {
   return f.tier !== undefined ? { galley: [52, 56, 65], siegeship: [55, 62], transport: [56, 62, 70], fireship: [54, 61] }[f.type][f.tier] : f.era < 3 ? 30 : f.sails ? 50 : 43;
 }
 const shown = new WeakMap(), alike = new Map();   // unidade -> chave da última imagem; e a última de cada tipo, time e direção
-const EG_SHIPS = { fishboat: egFish, galley: egGalley };
+const EG_SHIPS = { fishboat: egFish, galley: egGalley, transport: egCargo };
 const BOX = { fishboat: [46, 54, 46, 26], galley: [62, 78, 62, 36], siegeship: [66, 80, 66, 40], transport: [76, 90, 76, 46], fireship: [66, 80, 66, 40] };
 function frameOf(u, era) {
   const moving = !!u.walking, n = moving ? 8 : 6, dir = headingOf(u), phase = Math.floor(((G.time * (moving ? 0.85 : 0.36) + (u.id || 0) * 0.37) % 1 + 1) % 1 * n) / n;
