@@ -121,7 +121,7 @@ const ON_FOOT = new Set(['villager', 'soldier', 'swordsman', 'templar', 'warden'
 // quanto da altura do desenho fica de fora no alto do ícone
 const SKIP_TOP = { soldier: 0.17 };
 const unitIcon = (type, tier, fem, civ, skip = SKIP_TOP[type]) => fromSprite(() => drawUnit({
-  id: 1, type, tier, fem, civ, era: 3, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
+  id: 1, type, tier, fem, civ, era: type === 'champion' || type === 'priest' ? 4 : 3, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
   walking: false, working: false, hitFlash: 0, attackAnim: 0, carry: 0, dry: true,
 }), 4, !oldLook && ON_FOOT.has(type) ? 0.7 : 0, !oldLook && skip || 0);
 const buildingIcon = (type, era, egypt = false) => {

@@ -333,6 +333,7 @@ function kitOf(u, era) {
   if (u.type === 'warden') return { armor: ['padded', 'padded', 'padded', 'mail', 'mail'][era - 1], hat: era <= 2 ? 'hood' : 'kettle', shield: 'door', sleeve: era <= 3 ? '#cbb68c' : MAIL, warden: true };
   if (u.type === 'soldier') return { armor: ['padded', 'padded', 'mail', 'plate', 'plate'][era - 1], hat: ['leather', 'leather', 'nasal', 'bascinet', 'bascinet'][era - 1], shield: tierOf(u) === 2 ? null : era <= 2 ? 'round' : era === 3 ? 'kite' : 'heater', sleeve: ['#cbb68c', '#cbb68c', MAIL, STEEL, STEEL][era - 1] };
   if (u.type === 'maceman') return { armor: era >= 4 ? 'plate' : 'mail', hat: era <= 3 ? 'kettle' : 'helm', sleeve: era >= 4 ? STEEL : MAIL, mace: true };
+  if (u.type === 'champion' && era <= 3) return { armor: 'mail', hat: 'nasal', shield: 'kite', sleeve: MAIL, blade: 1.28, big: 1.22 };   // versão mais simples
   if (u.type === 'champion') return { armor: 'plate', hat: 'crest', shield: 'heater', sleeve: STEEL, blade: 1.5, big: 1.22, gold: true };
   if (u.type === 'swordsman') return { armor: era <= 3 ? 'mail' : 'plate', hat: era <= 3 ? 'coif' : 'helm', shield: era <= 3 ? 'round' : 'heater', sleeve: era <= 3 ? MAIL : STEEL };
   return { armor: 'tunic', hat: era <= 3 ? 'hood' : 'kettle', sleeve: era >= 4 ? MAIL : '#d9c79c' };
@@ -982,15 +983,16 @@ function drawCleric(u, color, era) {
   if (u.type === 'confessor' || u.type === 'preacher') return drawFriar(u, color, era);
   if (u.civ === 'egypt' && u.type === 'priest') return drawHighPriest(u, color, era);
   const priest = u.type === 'priest', g = stride(u), on = u.working, glow = on ? 1 + Math.sin(G.time * 10) * 0.25 : 0.5, rgb = priest ? '255,214,90' : '120,255,140';
-  const up = priest ? era >= 5 : era >= 4, top = era >= 5, cloth = priest ? '#efe8d6' : up ? (top ? '#e8dfc8' : '#4a3322') : '#6a4a33';
+  const up = priest ? era >= 5 : era >= 4, top = era >= 5, novice = priest && era <= 3, cloth = priest ? (novice ? '#d8ccab' : '#efe8d6') : up ? (top ? '#e8dfc8' : '#4a3322') : '#6a4a33';
   humanLeg(true, g, '#3a2a20', '#2a1c14'); humanLeg(false, g, '#4a3628', priest ? '#5b2f78' : '#6e4a2c');
   at(0, g.y, u.walking ? 0.04 : 0, () => {
     const hx = -5.6 + g.sw * 0.4, hy = on ? -5.4 : -3.4, fx = on ? 8.4 : 4.6 + g.sw, fy = on ? -9.4 : -1.6;
     if (up && (priest || top)) cope(color, priest ? 2.4 : 0);
     arm(3.4, -7.6, fx, fy, 1, tint(cloth, 0.8), SKIN, 1.7);
     if (on) { dot(fx + 1.4, fy - 1.6, 2.6 + glow * 1.8, `rgba(${rgb},.35)`); dot(fx + 1.4, fy - 1.6, 1.6, `rgba(${rgb},.9)`); }
-    part(ROBE, cloth, () => { ellipse(5.4, 1, 2.2, 11, tint(cloth, 0.7)); line('M-2 0L-3 9M.6 0L.8 10M3 0L4.2 9', tint(cloth, 0.76), 0.7); line('M-7 8.2C-3 9.8 3 9.6 7 8', GOLD, 1.1); });
-    if (priest) {   // capa roxa aberta na frente, com barra dourada
+    part(ROBE, cloth, () => { ellipse(5.4, 1, 2.2, 11, tint(cloth, 0.7)); line('M-2 0L-3 9M.6 0L.8 10M3 0L4.2 9', tint(cloth, 0.76), 0.7); line('M-7 8.2C-3 9.8 3 9.6 7 8', novice ? '#8a6a45' : GOLD, 1.1); });
+    if (novice) { line('M-4.2-.8C-1.6 0 2-.1 4.9-1', OUT, 2.1); line('M-4.2-.8C-1.6 0 2-.1 4.9-1', '#6b3a8c', 1.3); }   // Sacerdote III: só o cíngulo roxo
+    else if (priest) {   // capa roxa aberta na frente, com barra dourada
       part('M-3.8-8.4C-2.6-9.8-1-9.8-.4-9.4C-1-4-1.8 3-2.8 10C-5 10-6.8 9.6-7.6 9C-6.8 4-5.2-1-4.4-4.6C-4.4-6-4.4-7.4-3.8-8.4Z', '#6b3a8c', () => { ellipse(-4.4, -6, 1.6, 4, '#8d58b0'); line('M-.6-9.4C-1.2-4-2 3-3 10', GOLD, 1.3); line('M-8 8.4L-2.6 9.2', GOLD, 1.2); });
       part('M2.4-9.6C3.8-9.2 4.6-8.2 4.7-7C5-3 6 3 7.2 8.8C6.4 9.4 5.2 9.7 4.2 9.8C3.6 3 3-3 2.4-9.6Z', '#4d2768', () => line('M2.4-9.6C3 -3 3.6 3 4.2 10', GOLD, 1.2));
     } else if (up) {   // escapulário comprido do time, com barra e cruz
@@ -998,19 +1000,23 @@ function drawCleric(u, color, era) {
       if (!top) at(-4.4, 1.4, 0.1, () => part('M-2.6-2.4L2.4-2.4L2.4 3.2L-2.6 3.2Z', '#7a2f24', () => { line('M-1.4-2.4L-1.4 3.2', '#e6d8b0', .8); line('M.6-1L.6 1.8M-.6.2L1.8.2', GOLD, .8); }, .9));   // livro na cintura
     } else { line('M-4.2-.8C-1.6 0 2-.1 4.9-1', OUT, 1.9); line('M-4.2-.8C-1.6 0 2-.1 4.9-1', '#e6d8b0', 1.1); line('M2.4-.4L2.8 4.6', '#e6d8b0', 1); }   // corda
     arm(-2.6, -7.4, hx, hy, 1, cloth, SKIN, 1.7);
-    part('M-5.2-5C-5-8.4-3-10.2.4-10.3C3.6-10.2 5.2-8.4 5.6-5.2C3.6-3.8 1.8-3.4.4-3C-1.4-3.4-3.6-3.8-5.2-5Z', color, () => { ellipse(-1.6, -8.8, 3, 1.6, hiOf(color)); ellipse(5, -5.6, 1.6, 4, tint(color, 0.7)); if (priest) line('M-5.4-5.2C-3.6-4-1.4-3.6.4-3.2C1.8-3.6 3.6-4 5.8-5.4', GOLD, 1); });   // murça ou capa curta do time
+    part('M-5.2-5C-5-8.4-3-10.2.4-10.3C3.6-10.2 5.2-8.4 5.6-5.2C3.6-3.8 1.8-3.4.4-3C-1.4-3.4-3.6-3.8-5.2-5Z', color, () => { ellipse(-1.6, -8.8, 3, 1.6, hiOf(color)); ellipse(5, -5.6, 1.6, 4, tint(color, 0.7)); if (priest && !novice) line('M-5.4-5.2C-3.6-4-1.4-3.6.4-3.2C1.8-3.6 3.6-4 5.8-5.4', GOLD, 1); });   // murça ou capa curta do time
     at(0.9, -13.2, 0, () => {
-      HATS[priest ? 'mitre' : 'monk']();
+      if (novice) {   // cabelo curto e solidéu
+        face(); fill('M-2.8-1.6C-3.2 .4-2.8 1.6-2.2 2.6C-1.6 1.6-1.6 0-1.2-1.4Z', '#8a7a68');
+        part('M-3.2-1.8C-3-4.4-1.2-5.8.8-5.8C2.8-5.8 3.9-4.4 3.8-2.4C1.6-3.2-1-3-3.2-1.8Z', '#6b3a8c', () => ellipse(-.6, -4.4, 1.6, .8, '#8d58b0'), .9);
+      } else HATS[priest ? 'mitre' : 'monk']();
       if (priest && up) {   // mitra alta, toda dourada, com a pedra do time
         part('M-3.4-2C-4.8-7-2.6-13.4.4-18C3.6-13.6 5.4-7.4 4-2.2Z', GOLD, () => { fill('M.5-18L.5-1L6-1L6-11Z', '#c99a2e'); line('M.4-17L.4-2.6M-3-9L4.6-9', '#fff2c8', 1.3); dot(.4, -9, 1.8, color); });
         line('M-3.4-2.4L4-2.6', OUT, 2.4); line('M-3.4-2.4L4-2.6', color, 1.4);
       } else if (!priest && top) part('M-4.4 2.6C-5.8-3-3-7.4 1-7.2C4.2-7 5.6-4.8 5-2.2L3-2.6C1.4-3.6-.6-3-1.2-1.2L-1.6 2Z', '#e8dfc8', () => line('M-4.6 1C-4.6-3.4-1.4-6 2.2-5.8', GOLD, 1.2), 1);   // capuz
     });
     at(hx, hy, 0.02, () => {
-      stick(0, 13, 0, -20, up ? 1.6 : 1.3, priest || (up && top) ? GOLD : WOOD_LT);
+      stick(0, 13, 0, -20, up ? 1.6 : 1.3, (priest && !novice) || (up && top) ? GOLD : WOOD_LT);
       if (priest && up) {   // cruz de duas traves
         dot(0, -26, 5 + glow * 2.6, `rgba(${rgb},${0.18 + glow * 0.2})`); const c = 'M0-19L0-34M-4.4-30L4.4-30M-6-25L6-25'; line(c, OUT, 3.2); line(c, GOLD, 1.9); dot(0, -34.6, 1.8, OUT); dot(0, -34.6, 1.2, '#fff2c8');
       } else if (up) celticCross(glow, rgb, top);
+      else if (novice) { dot(0, -22.6, 3.4 + glow * 2, `rgba(${rgb},${0.14 + glow * 0.18})`); const c = 'M0-19L0-27M-3.2-24.4L3.2-24.4'; line(c, OUT, 2.6); line(c, WOOD_LT, 1.5); }
       else if (priest) { dot(0.8, -23.4, 4 + glow * 2.4, `rgba(${rgb},${0.16 + glow * 0.2})`); const c = 'M0-19.6C-1.6-23-.8-27 2.2-27C5-26.8 5.4-23 2.8-22.6C1.4-22.6 1.2-24 2-24.6'; line(c, OUT, 2.8); line(c, GOLD, 1.7); }
       else { dot(0, -23.6, 5 + glow * 2.2, `rgba(${rgb},${0.18 + glow * 0.2})`); const c = 'M0-30.2L0-17M-6.4-23.6L6.4-23.6M-4.6-28.2L4.6-19M4.6-28.2L-4.6-19'; line(c, OUT, 2.3); line(c, '#5fd97a', 1.3); dot(0, -23.6, 3.9, OUT); dot(0, -23.6, 3.4, '#5fd97a'); dot(-0.4, -24, 1.8, '#dcffe2'); }
     });
