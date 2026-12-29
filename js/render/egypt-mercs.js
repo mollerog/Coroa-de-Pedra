@@ -28,23 +28,32 @@ export function javelin(C, len = 24) {
 
 // ---------- machadeiro cananeu: cabelo farto com faixa, barba curta, lã listrada com franja e machado de bronze ----------
 // lâmina "bico de pato": larga, de ponta redonda, com dois furos
-function duckAxe() {
+function duckAxe(era = 3) {
+  // IV e V: segundo gume atrás do cabo (machado de dois lados); na V, lâminas douradas
+  if (era >= 4) part('M-.6-11.2C-3.2-12.4-5.6-11-5.8-8.4C-6-6.2-4-5.2-2.2-5.4L-.6-6.4Z', era >= 5 ? GOLD : BRONZE, () => line('M-1.6-10.8C-3.6-11.2-4.8-10-5.2-8.4', BRONZE_L, .8));
   stick(0, 4, 0, -10, 1.2, WOOD); if (near) line('M-.8 2.4L.8 2M-.8 1L.8 .6', LEATHER, 0.8);
   part('M-.8-11.4L1.4-11.6C4.6-11.8 7-10.4 7.2-8C7.4-5.4 5-4 2.6-4.6L.9-6L-.8-6Z', BRONZE, () => { E(2.2, -8.8, 0.9, 1.3, '#4a2a10'); E(4.4, -8, 0.9, 1.3, '#4a2a10'); line('M1.4-11C4.4-11.2 6.4-10 6.6-8', BRONZE_L, 1); });
 }
-function axeman(u, C) {
+function axeman(u, C, era = 3) {
   const g = stride(u), b = blow(u), v = b.v, l = Math.max(0, v) * 2.4;
   if (!u.walking && v) { g.f = [1.5 + l * 1.1, 0]; g.n = [-1.1 - Math.abs(v) * 1.6, 0]; g.y += Math.max(0, v) * 0.7; }
   humanLeg(true, g, CAN.dark, '#6e4a2c'); humanLeg(false, g, CAN.skin, '#8a5e38');
   at(l, g.y, (u.walking ? 0.05 : 0) + v * 0.14, () => {
-    // escudo pequeno nas costas, couro com bossa
-    at(-5.6, -5.4, -0.12, () => { part('M-4-4C-4-7.4 4-7.4 4-4L4 5.6L-4 5.6Z', '#c99a5c', () => { E(2.4, 0, 2, 7, 'rgba(60,30,10,.3)'); line('M-4-3.4L4-3.4M-4 3.4L4 3.4', C, 1.4); }, 1); E(0, 0, 1.5, 1.5, BRONZE); });
+    // escudo pequeno nas costas, couro com bossa (III em diante); aro de bronze na IV e na V
+    if (era >= 3) at(-5.6, -5.4, -0.12, () => { part('M-4-4C-4-7.4 4-7.4 4-4L4 5.6L-4 5.6Z', '#c99a5c', () => { E(2.4, 0, 2, 7, 'rgba(60,30,10,.3)'); line('M-4-3.4L4-3.4M-4 3.4L4 3.4', C, 1.4); if (era >= 4) line('M-4-4C-4-7.4 4-7.4 4-4L4 5.6L-4 5.6Z', era >= 5 ? GOLD : BRONZE, 2.2); }, 1); E(0, 0, era >= 4 ? 2.1 : 1.5, era >= 4 ? 2.1 : 1.5, era >= 5 ? GOLD : BRONZE); });
     const fx = 6.2 + g.sw * 1.2, fy = -3.2;
     arm(3.3, -7.6, fx, fy, 1, CAN.dark, CAN.dark, 1.55);
-    chest(CAN, LINEN);
+    chest(CAN, era <= 2 ? CAN.skin : LINEN);
+    // corselete de couro (IV) e de escamas de bronze (V)
+    const colete = () => { if (era >= 4) part('M-4.2-8.4C-2-10 2.2-9.8 4.6-8.4L4.4-4L-4-3.4Z', era >= 5 ? BRONZE : LEATHER, () => { if (era >= 5) for (let r = 0, y = -8; y < -3.4; y += 1.9, r++) for (let x = -4 + (r % 2); x < 5; x += 2) E(x, y, .8, .8, BRONZE_L); else { line('M-4-6.2L5-6.6', '#5a3a22', .9); E(.6, -6.4, 1.6, 1.6, BRONZE); } }, .9); };
     // manto enrolado em faixas coloridas, com franja
-    part('M-4.2-4.6C-1-3 2.4-4.6 4.4-6.4L4.6-2.4C5.2 0 5.8 2.6 6 4.6C2.6 5.8-2.4 5.8-5.6 4.6C-5 1.6-4.6-1.6-4.2-4.6Z', RED, () => { line('M-6-1.8C-1 .6 3-1 6-3.6', TEAL, 2); line('M-6 1.8C-1 3.8 3 2.6 7 .6', C, 2.4); E(5, 1, 1.6, 6, 'rgba(60,20,10,.22)'); });
-    for (let x = -5; x <= 5.4; x += 1.3) line(`M${x} ${4.9 + (1 - (x / 5.6) ** 2) * 0.7}L${x - .2} ${7 + (1 - (x / 5.6) ** 2) * 0.7}`, LINEN_D, 0.7);
+    // II: saiote simples de linho cru, sem as faixas nem a franja
+    if (era <= 2) part('M-3.8-1.6L4-1.8C4.8 0 5.4 2 5.8 4C2.6 5-2 5-5 4C-4.8 2-4.4 0-3.8-1.6Z', '#d3bd8e', () => { line('M-1.6-1L-2.4 4.6M2-1L3 4.4', '#a8915f', .7); line('M-6 3L7 2.8', C, 1.4); });
+    else {
+      part('M-4.2-4.6C-1-3 2.4-4.6 4.4-6.4L4.6-2.4C5.2 0 5.8 2.6 6 4.6C2.6 5.8-2.4 5.8-5.6 4.6C-5 1.6-4.6-1.6-4.2-4.6Z', RED, () => { line('M-6-1.8C-1 .6 3-1 6-3.6', era >= 5 ? GOLD : TEAL, 2); line('M-6 1.8C-1 3.8 3 2.6 7 .6', C, 2.4); E(5, 1, 1.6, 6, 'rgba(60,20,10,.22)'); });
+      for (let x = -5; x <= 5.4; x += 1.3) line(`M${x} ${4.9 + (1 - (x / 5.6) ** 2) * 0.7}L${x - .2} ${7 + (1 - (x / 5.6) ** 2) * 0.7}`, era >= 5 ? GOLD : LINEN_D, 0.7);
+    }
+    colete();
     belt(C);
     const cabeca = () => at(0.9, -13.2, v * -0.05, () => {
       part('M-2.6-2.4C-5-2-5.8 1.4-4.6 3.6C-3 4.4-1.4 3.4-1.2 1.4L-1-1.4Z', CAN.hair, null, 0.85);   // cabelo em coque na nuca
@@ -52,14 +61,21 @@ function axeman(u, C) {
       part('M-1.6 1.2C.2 2 2.4 1.9 3.8 1.2C3.8 3.2 2.6 4.8 1.2 5C-.4 4.4-1.6 3-1.6 1.2Z', CAN.hair, null, 0.7);
       part('M-3.3-1C-4-4.4-1.4-5.8 1-5.4C3-5 3.9-3.8 3.6-2.2C2-3 .2-2.6-.6-1.6C-1.4-.6-1.4.6-2.4 1C-3 .4-3.3-.2-3.3-1Z', CAN.hair, () => line('M-1.6-4.4C0-5 1.8-4.6 2.8-3.8', '#6b4a32', 0.7));
       line('M-3.2-2.6C-1-3.8 1.6-3.8 3.6-2.9', OUT, 2.2); line('M-3.2-2.6C-1-3.8 1.6-3.8 3.6-2.9', C, 1.4);
+      // IV: capacete de couro com crista do time; V: elmo cônico de bronze com rabo de crina
+      if (era >= 4) {
+        if (era >= 5) part('M-.2-8C-2-11.4-6.4-10.6-7.6-6C-7.8-3.4-7-1.8-6.4-.6C-6-3.6-4.8-6-2-6.4Z', C, () => line('M-1-8.4C-3.6-10-5.6-8.6-6.6-5.6', GOLD, .7), .8);
+        else part('M-2.4-5.4C-1.6-8.6 2.4-8.8 3-5.6L1.4-6.2L-.6-6.2Z', C, null, .75);
+        part(era >= 5 ? 'M-3.4-1.8C-3.8-5.4-1.6-7.4.4-9.6C1.8-7.4 4.2-5.4 3.8-2.4C1.4-3.6-1-3.6-3.4-1.8Z' : 'M-3.4-1.8C-3.8-5-1.4-6.4.6-6.4C2.8-6.4 4.2-4.8 3.8-2.4C1.4-3.6-1-3.6-3.4-1.8Z', era >= 5 ? BRONZE : LEATHER, () => line('M-2.4-4C-.8-5.6 1.4-5.6 2.8-4.2', era >= 5 ? BRONZE_L : '#c99a62', .8), .85);
+        line('M-3.3-2.2C-1-3.8 1.6-3.8 3.7-2.6', era >= 5 ? GOLD : C, 1.4);
+      }
     });
     cabeca();
     const hx = v > 0 ? lerp(-3.4, 4.8, v) : lerp(-5.4 - g.sw * 1.2, -4.2, -v), hy = v > 0 ? lerp(-13, -6.4, v) : lerp(-1.6, -12.6, -v), ang = v > 0 ? lerp(-0.5, 1.7, v) : lerp(-0.62, -0.95, -v);
     if (v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 17, -1.75, 0.2));
     arm(-2.8, -7.4, hx, hy, 1, CAN.skin, CAN.skin, 1.65);
     line('M-4.6-6.4L-1.4-5.8', C, 1.4);   // braçadeira do time
-    sobreOmbro(-2.8, -7.4, cabeca);
-    at(hx, hy, ang, () => { if (!v) dr.ctx.scale(-1, 1); duckAxe(); });
+    sobreOmbro(-2.8, -7.4, () => { colete(); cabeca(); });
+    at(hx, hy, ang, () => { if (!v) dr.ctx.scale(-1, 1); duckAxe(era); });
     hand(hx, hy, CAN);
   });
 }

@@ -12,14 +12,18 @@ const ROBE = 'M-3.8-2.4L4-2.4C4.6 1 5.2 4.4 5.6 7.6C2.6 8.8-2.4 8.8-5.4 7.8C-4.9
 
 // o: { walk: 0..1 } andando; { cast: 0..1 } convertendo
 const highPriest = (o, color) => {
+  const era = o.era || 4;   // IV é a publicada; V é CANDIDATA
   const g0 = G.time; G.time = o.walk != null ? o.walk / 2.07 : 1.2;
   const g = stride({ id: 0, walking: o.walk != null }); G.time = g0;
   const on = o.cast != null, glow = on ? 1 + Math.sin(o.cast * TAU) * 0.25 : 0.5;
   E(0, .3, 6.8, 1.9, 'rgba(40,25,5,.3)');
   humanLeg(true, g, TAN_D, '#8a6a2c'); humanLeg(false, g, TAN, '#b98f2c');
   at(0, g.y, o.walk != null ? .04 : on ? -.03 : 0, () => {
-    // capa do time pelas costas, até a panturrilha
-    part('M-3.4-9.4C-6.6-7-7.6 0-8.8 8.6C-6.4 9.8-3.6 9.4-2 8.4C-2.4 2-1.6-4 .4-9.6Z', color, () => { line('M-7.8 6.4C-6 7.3-4 7.2-2.2 6.4', GOLD, 1.3); line('M-5.6-4C-6.2 0-6.4 4-6.8 8', 'rgba(0,0,0,.22)', 1.2); }, 1);
+    // Era V: disco solar com raios atrás da cabeça
+    if (era >= 5) at(.6, -15.4, 0, () => { for (let i = 0; i < 12; i++) at(0, 0, i * TAU / 12, () => part('M-1.1-6.6L0-9.6L1.1-6.6Z', GOLD, null, .6)); dot(0, 0, 7.4, OUT); dot(0, 0, 6.7, GOLD); dot(0, 0, 4.8, '#f6d489'); });
+    // capa do time pelas costas, até a panturrilha (na V, até o chão, com barra de lótus)
+    if (era >= 5) part('M-3.4-9.4C-7.4-7-9.4 1-11.8 10C-8 11.6-4 11-2 9.4C-2.4 2-1.6-4 .4-9.6Z', color, () => { line('M-11.2 8C-8 9.6-5 9.2-2 7.4', GOLD, 1.8); for (const x of [-9, -6.4, -3.8]) { dot(x, 6.2 + (x + 6.4) * -.1, 1, GOLD); } line('M-6.4-4C-7.6 0-8.4 4-9.4 8', 'rgba(0,0,0,.22)', 1.2); }, 1);
+    else    part('M-3.4-9.4C-6.6-7-7.6 0-8.8 8.6C-6.4 9.8-3.6 9.4-2 8.4C-2.4 2-1.6-4 .4-9.6Z', color, () => { line('M-7.8 6.4C-6 7.3-4 7.2-2.2 6.4', GOLD, 1.3); line('M-5.6-4C-6.2 0-6.4 4-6.8 8', 'rgba(0,0,0,.22)', 1.2); }, 1);
     const fx = on ? 9.4 : 4.6 + (o.walk != null ? g.sw : 0), fy = on ? -10.4 - glow : -1.4;
     arm(3.4, -7.8, fx, fy, 1, TAN_D, TAN_D);
     if (on) { dot(fx + 1.4, fy - 1.8, 2.6 + glow * 1.8, 'rgba(255,214,90,.35)'); dot(fx + 1.4, fy - 1.8, 1.6, 'rgba(255,214,90,.95)'); }
@@ -39,10 +43,13 @@ const highPriest = (o, color) => {
         dot(2.7, -3.4, .9, TEAL); dot(-.8, .7, .8, GOLD);
       });
     };
+    // Era V: pele de leopardo do sumo sacerdote cruzada no peito
+    const pele = () => { if (era >= 5) part('M-4.4-8.6C-2.4-10-.4-9.6.6-8.6C2-6 3.4-4 4.8-2.4C4.2-.8 3.8.6 4 2.2L2.6 1.2L2 3L1 1C-.8-.4-2.4-2-3.6-.6C-4.6-3.4-5-6.2-4.4-8.6Z', '#dfa646', () => { for (const [x, y] of [[-3, -7], [-1.2, -8], [-.8, -5], [-3, -3.4], [1.2, -3.4], [2.8, -1.4], [2, .8]]) E(x, y, .8, .65, '#4a2a10'); }, .85); };
+    pele();
     topo();
     // cetro de ouro com o disco solar entre dois chifres
     const hx = -6.2 + (o.walk != null ? g.sw * .4 : 0), hy = on ? -5.6 : -3.2;
-    arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobreOmbro(-2.6, -7.6, topo);
+    arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobreOmbro(-2.6, -7.6, () => { pele(); topo(); });
     at(hx, hy, on ? -.05 : .02, () => {
       stick(0, 13.5, 0, -19, 1.1, GOLD);
       if (on) dot(0, -23.6, 5 + glow * 2.4, `rgba(255,214,90,${0.18 + glow * 0.2})`);
@@ -55,4 +62,4 @@ const highPriest = (o, color) => {
 };
 
 // u = a unidade já no quadro do cache (units-art.js): o relógio é o do quadro
-export const drawHighPriest = (u, color) => highPriest({ walk: u.walking ? G.time * 2.07 : null, cast: u.working ? G.time * 10 / TAU % 1 : null }, color);
+export const drawHighPriest = (u, color, era) => highPriest({ era, walk: u.walking ? G.time * 2.07 : null, cast: u.working ? G.time * 10 / TAU % 1 : null }, color);
