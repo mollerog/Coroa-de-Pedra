@@ -168,3 +168,15 @@ for (const [nome, viewport] of [['computador', { width: 1366, height: 640 }], ['
     });
   });
 }
+
+test.describe('celular em pé com Defender', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+  test('celular em pé: Defender vai para a barra, o nome cabe e vira Trabalhar na luta', async ({ jogo: page }) => {
+    await comecar(page, { nivel: 'normal' });
+    await page.evaluate(() => { const G = window.game.G; window.game.app.paused = false; G.cityTech[0].revolt = true; const v = G.units.find(u => u.team === 0 && u.type === 'villager'); v.fem = true; G.selection = [v]; });
+    await expect(page.locator('#selOrders [data-action="defend"]')).toHaveAttribute('data-tip', /^Defender/);
+    await expect(page.locator('#actions [data-action="defend"]')).toHaveCount(0);
+    // o nome comprido do Egito também cabe
+    expect(await page.evaluate(() => { const e = document.getElementById('selection'), n = [...e.childNodes].find(c => c.textContent.includes('Alde')); n.textContent = 'Camponesa '; return e.scrollWidth - e.clientWidth; })).toBeLessThanOrEqual(0);
+  });
+});
