@@ -331,3 +331,21 @@ test('Egito: toda construção pronta com desenho egípcio aparece na tela sem e
     G.buildings.splice(G.buildings.indexOf(b), 1);
   }, tipo);
 });
+
+test('botão Exército e ordens de luta deixam animal domesticado e carro de carga de fora', async ({ jogo }) => {
+  await comecar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), C = await import('/js/commands.js'), G = window.game.G;
+    const bichos = ['tamesheep', 'tamegoat', 'tameelephant', 'tamecamel', 'tamebuffalo', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'oxcart', 'donkeycart'];
+    const base = G.buildings.find(b => b.team === 0), x = base.x + base.size + 1, y = base.y + base.size + 1;
+    const docil = bichos.map(t => E.addUnit(t, x, y, 0));
+    const tropa = E.addUnit('soldier', x, y, 0), guerra = E.addUnit('warelephant', x, y, 0);
+    document.querySelector('#btnArmy').onclick();
+    const sel = G.selection.map(u => u.type);
+    G.selection = [...docil, tropa]; C.attackMoveAt(400, 300);
+    return { sel, andaram: docil.filter(u => u.state !== 'idle').length, tropa: tropa.state };
+  });
+  expect(r.sel).toContain('soldier'); expect(r.sel).toContain('warelephant');
+  expect(r.sel.filter(t => t.startsWith('tame') || t.endsWith('cart'))).toEqual([]);
+  expect(r.andaram).toBe(0); expect(r.tropa).toBe('move');
+});
