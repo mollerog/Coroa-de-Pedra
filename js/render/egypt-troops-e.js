@@ -87,6 +87,12 @@ const bearer = (o, color) => human(o, (v, g) => {
 
 export const TROOPS_E = { eg_priestess: priestess, eg_reader: reader, eg_bearer: bearer };
 
+// Corrida: passada larga, perna de trás chutada para o alto e o corpo subindo no meio do passo
+const corrida = (g, p) => {
+  const perna = q => { const c = Math.cos((q - .25) * TAU), s = Math.sin((q - .25) * TAU); return [c * 7.6, -(Math.max(0, -c) * 4.4 + Math.max(0, -s) * 2.6)]; };
+  g.n = perna(p); g.f = perna(p + .5); g.sw = Math.cos((p - .25) * TAU); g.y -= Math.abs(Math.sin((p - .25) * TAU)) * 1.4;
+};
+
 // ---------- Corredor de biga: a pé atrás das bigas. Tronco nu, faixa com pena de avestruz, escudinho de couro nas costas e machadinha curva ----------
 const couro = () => { part('M-7.6-9.4C-10.6-7.4-10.6-1.6-7.6 .4C-4.6-1.6-4.6-7.4-7.6-9.4Z', '#b98a55', () => { E(-8.6, -6.4, 1, 1.6, '#8a5c38'); E(-6.6, -2.8, .9, 1.3, '#8a5c38'); }, .85); dot(-7.6, -4.5, 1, BRONZE_L); };
 const hatchet = color => {
@@ -97,7 +103,7 @@ const hatchet = color => {
 const runner = (o, color) => human(o, (v, g) => {
   const hit = Math.max(0, v), wind = Math.max(0, -v), run = o.walk != null ? g.sw : 0;
   couro();
-  const bx = 6.4 - run * 2.4 - wind * 2, by = -4.6 - wind;
+  const bx = 6.4 - run * 4.4 - wind * 2, by = -4.6 - wind - Math.abs(run) * 1.8;
   arm(3.4, -7.8, bx, by, 1, TAN_D, TAN_D, 1.3); hand(bx, by);
   torso(); line('M-3.6-8.6L3.8-2.6', '#6e4a2c', 1.6); kilt(); flap(color); belt('#8a5c38');
   const cabeca = () => at(.9, -13, v * -.05, () => {
@@ -106,12 +112,12 @@ const runner = (o, color) => human(o, (v, g) => {
     part('M-3.4-2C-5.6-1.6-7.4-.4-8.2 1.6L-5.8 1C-4.8-.2-3.8-.8-3-1Z', color, null, .7);
   });
   cabeca();
-  const hx = v > 0 ? -4 + 11 * v : v < 0 ? -5 : -5.6 + run * 2.6, hy = v > 0 ? -5 : v < 0 ? -10.6 : -3;
+  const hx = v > 0 ? -4 + 11 * v : v < 0 ? -5 : -5.6 + run * 5, hy = v > 0 ? -5 : v < 0 ? -10.6 : -3 - Math.abs(run) * 1.6;
   const ang = v > 0 ? 1.5 : v < 0 ? -.55 : -2.25 + run * .2;
   arm(-2.6, -7.6, hx, hy, 1, TAN, TAN, 1.3); sobre(() => { line('M-3.6-8.6L3.8-2.6', '#6e4a2c', 1.6); cabeca(); });
   if (hit) at(-.6, -8, 0, () => slash(.25, 18, -1.2, .4));
   at(hx, hy, ang, () => hatchet(color)); hand(hx, hy);
-}, { lean: .14, wide: o.walk != null ? 0 : .8 });
+}, { lean: o.walk != null ? .34 : .14, wide: o.walk != null ? 0 : .8, passada: corrida });
 
 // ---------- Escaladores: escada ao ombro, rolo de corda no peito, adaga. Golpeando, a escada vai de pé no muro ----------
 const ladder = (x0, y0, x1, y1) => {
