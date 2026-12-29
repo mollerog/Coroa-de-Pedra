@@ -741,6 +741,60 @@ function lionHead(x, y, c) {
   pen([P(6.2, 0.5), P(6, 1.4), P(4.4, 2), P(2.8, 1.6)], OUT, 0.7);
 }
 const BRONZE_EG = '#c0803a';
+// Arqueiro de arco longo: pos = 0 descansando, 1 puxando, 2 acabou de soltar
+function bowman(x, y, z, color, pos) {
+  if (!pos) { nile(x, y, z, color, { arm: () => at(x + 3.6, y, z + 4.6) }); beam(range(8, t => { const v = t * 2 - 1; return at(x + 3.6 - 2.4 * v * v, y, z + 5 + v * 5.4); }), 1, '#6b4326'); return; }
+  nile(x, y, z, color, { arm: Z => at(x + 5.4, y, Z + 2) });
+  const q = z + 7.4, arc = range(8, t => { const v = t * 2 - 1; return at(x + 5.4 - 2.8 * v * v, y, q + v * 5.6); });
+  beam(arc, 1.1, '#6b4326'); pen([arc[0], at(x + (pos === 1 ? 0 : 2.8), y, q), arc[8]], '#f3ead2', 0.6); if (pos === 1) beam([at(x, y, q), at(x + 7.5, y, q + 1.6)], 0.7, '#d9c08a');
+}
+// Navio de cerco do Nilo: torre de arqueiros flutuante. 0 torre de madeira, 3 arqueiros · 1 torre dourada e mais alta, coberta, com um quarto arqueiro na proa
+function egSiege(f, color) {
+  const { tier, moving, stage, aiming } = f, g = SIEGES[tier], h = hullOf({ ...g.hull, bow: [6, 6][tier], stern: [8, 9][tier], tail: [0.34, 0.4][tier] }), { L } = h, d = h.H - h.bul, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  const pos = stage === 2 ? 2 : aiming && stage === 0 ? 1 : 0, s = C >= 0 ? 1 : -1, gold = !!tier;
+  water(h, moving);
+  ctx.translate(0, loop(0) * 0.6);
+  put(-L * 0.52, 0, () => { const top = d + [40, 48][tier], head = nileSail(-L * 0.52, d + [15, 18][tier], top, d, [22, 26][tier], color, tier ? [[0, 0.22], [0.78, 1]] : [[0.36, 0.64]]); rope(head, at(-L * 0.86, 0, h.z(-0.86))); streamer([head[0], head[1]], 10 + tier, 4.6, color); });
+  const x0 = -L * 0.06, x1 = L * 0.38, y = g.hull.B * 0.6, mid = (x0 + x1) / 2, z = d + [18, 23][tier], wood = gold ? '#d9b981' : '#a8763f';
+  put(mid, 0, () => {
+    const faces4 = () => [   // só as duas faces viradas para quem olha: [canto a, canto b, luz]
+      Math.abs(S) > 0.02 && [[S >= 0 ? x1 : x0, -y], [S >= 0 ? x1 : x0, y], light(S >= 0 ? 1 : -1, 0)],
+      Math.abs(C) > 0.02 && [[x0, C >= 0 ? y : -y], [x1, C >= 0 ? y : -y], light(0, C >= 0 ? 1 : -1)]].filter(Boolean);
+    const quad = ([p, q], u0, u1, za, zb) => { const P = (u, v) => at(lerp(p[0], q[0], u), lerp(p[1], q[1], u), v); return [P(u0, zb), P(u1, zb), P(u1, za), P(u0, za)]; };
+    block(x0, x1, -y, y, d, z, wood);
+    for (const [p, q, k] of faces4()) {
+      const f = [p, q];
+      for (const t of [0.25, 0.5, 0.75]) pen([at(lerp(p[0], q[0], t), lerp(p[1], q[1], t), d), at(lerp(p[0], q[0], t), lerp(p[1], q[1], t), z)], 'rgba(60,34,18,.45)', 0.8);
+      shape(quad(f, 0, 1, z - 4.5, z - 2), tone(color, k), null, 0.9);
+      for (const t of [0.28, 0.66]) shape(quad(f, t, t + 0.07, d + (z - d) * 0.38, d + (z - d) * 0.64), '#2a1b13', null, 0.8);
+      if (gold) pen([at(p[0], p[1], z - 6), at(q[0], q[1], z - 6)], GOLD, 1.4);
+    }
+    const men = [[mid - 2, -y * 0.55], [mid - 2, y * 0.55], [x1 - 2.5, 0]].sort((a, b) => depth(...a) - depth(...b));
+    const posts = tier ? [[x0, -y], [x1, -y], [x0, y], [x1, y]].sort((a, b) => depth(...a) - depth(...b)) : [];
+    posts.slice(0, 2).forEach(([a, b]) => post(a, b, z, z + 17, 1.7, GOLD));
+    men.forEach(([a, b]) => bowman(a, b, z, color, pos));
+    for (const [p, q, k] of faces4()) {   // parapeito com ameias, na mesma largura da torre
+      shape(quad([p, q], 0, 1, z, z + 2.6), tone(wood, k), null, 1.2);
+      for (const t of [0, 0.4, 0.8]) shape(quad([p, q], t, t + 0.2, z + 2.6, z + 4.8), tone(wood, k * 1.1), null, 1);
+    }
+    posts.slice(2).forEach(([a, b]) => post(a, b, z, z + 17, 1.7, GOLD));
+    if (tier) {   // cobertura rente à torre, com friso dourado
+      block(x0, x1, -y, y, z + 17, z + 19.4, color);
+      const R = (a, b) => at(a, b, z + 19.4); pen([R(x0 + 1.4, -y + 1.4), R(x1 - 1.4, -y + 1.4), R(x1 - 1.4, y - 1.4), R(x0 + 1.4, y - 1.4), R(x0 + 1.4, -y + 1.4)], GOLD, 1.2);
+    }
+  });
+  put(L * 0.66, 0, () => (tier ? bowman(L * 0.66, 0, h.z(0.66) - 4, color, pos) : nile(L * 0.66, 0, h.z(0.66) - 4, color, {})));
+  put(-L * 0.74, 0, () => nile(-L * 0.74, 0, h.z(-0.74) - 3, color, {}));
+  const row = sd => oars(h, sd, g.oars, -0.5, 0.42, moving, 9);
+  vessel(h, { wood: g.wood, rim: gold ? GOLD : '#8a5c38', gold, color, band: gold ? [0.58, 0.74] : [0.62, 0.84], rows: [0.26, 0.45] }, items, {
+    far: sd => { if (!sternOn()) rudder(h, sd); row(sd); },
+    near: (sd, r) => { eye(h, sd, r); shields(h, sd, r, 4 + tier, -0.5, 0.36, color); if (Math.abs(C) <= 0.05) row(sd); },
+    near2: sd => { row(sd); rudder(h, sd); },
+  });
+  if (sternOn()) for (const sd of [-1, 1]) rudder(h, sd);
+  curlBack(L, h.z(-1) - 1, [0.9, 1.05][tier], gold);
+  lotus(L * 0.98, h.z(1) - 1, [0.9, 1.05][tier], gold);
+}
 // Naja (ureu) que cospe fogo, na proa: (x, y) = base do pescoço na tela
 function cobra(x, y, k, c, gold, shot) {
   const side = C > 0.35 ? 1 : C < -0.35 ? -1 : 0, P = (a, b) => [x + a * k * (side || 1), y + b * k], belly = tone(c, 1.3), dk = tone(c, 0.6);
@@ -828,7 +882,7 @@ export function shipBar(u, era) {
   return f.tier !== undefined ? { galley: [52, 56, 65], siegeship: [55, 62], transport: [56, 62, 70], fireship: [54, 61] }[f.type][f.tier] : f.era < 3 ? 30 : f.sails ? 50 : 43;
 }
 const shown = new WeakMap(), alike = new Map();   // unidade -> chave da última imagem; e a última de cada tipo, time e direção
-const EG_SHIPS = { fishboat: egFish, galley: egGalley, transport: egCargo, fireship: egFire };
+const EG_SHIPS = { fishboat: egFish, galley: egGalley, transport: egCargo, fireship: egFire, siegeship: egSiege };
 const BOX = { fishboat: [46, 54, 46, 26], galley: [62, 78, 62, 36], siegeship: [66, 80, 66, 40], transport: [76, 90, 76, 46], fireship: [66, 80, 66, 40] };
 function frameOf(u, era) {
   const moving = !!u.walking, n = moving ? 8 : 6, dir = headingOf(u), phase = Math.floor(((G.time * (moving ? 0.85 : 0.36) + (u.id || 0) * 0.37) % 1 + 1) % 1 * n) / n;
@@ -840,6 +894,7 @@ function frameOf(u, era) {
   if (u.type === 'fireship') f.shot = u.attackAnim > 0 || (u.cooldown || 0) > 0;
   if (u.type === 'galley') Object.assign(f, { shot: u.attackAnim > 0 || (u.cooldown || 0) > 0.9, aiming: u.state === 'attack' || u.attackAnim > 0 || (u.cooldown || 0) > 0 });
   if (EG_SHIPS[u.type] && (u.egypt ?? G.civ?.[u.team] === 'egypt')) f.egy = 1;
+  if (f.egy && u.type === 'siegeship') f.aiming = u.state === 'attack' || u.attackAnim > 0 || (u.cooldown || 0) > 0;
   return f;
 }
 // Chamado pelo drawUnit sem transformação: (sx, sy) = ponto do barco na água, na tela
