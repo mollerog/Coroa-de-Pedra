@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.218.0** (animal domesticado e carro de carga fora do botão Exército, do Atacar movendo e das ordens de ataque; `docile` em `combat.js`); antes: **v0.217.0** (medieval, desenho por era, leva 2: Machadeiro, Fundeiro e Paveseiro). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
+- Versão atual: **v0.219.0** (jogando de Egito, os textos usam os nomes egípcios, `js/civ-texto.js`; texto novo com nome medieval precisa das regras de lá); antes: **v0.218.0** (animal domesticado e carro de carga fora do botão Exército, do Atacar movendo e das ordens de ataque; `docile` em `combat.js`). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -27,6 +27,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 | `js/guarda.js` | Guarda: escolta de aldeões (lugar de trabalho, defesa, liberar) |
 | `js/abrigo.js`, `js/fuga.js` | Recuar, Abrigar e Soltar: quem está dentro das construções; aldeão atacado que foge |
 | `js/civ.js` | Nome e ícone do lado Egito (o resto é o medieval) |
+| `js/civ-texto.js` | Nomes egípcios dentro de frases (avisos, dicas, botões, painel) |
 | `js/ariete.js` | Aríete: soldados dentro, bônus deles e a proteção contra flecha |
 | `js/feras.js` | Domar feras e o que cada fera de guerra faz |
 | `js/domesticar.js` | Domesticar animal, Cercado e Aprisco (guardar, soltar, cria) |
