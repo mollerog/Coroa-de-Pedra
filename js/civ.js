@@ -21,6 +21,7 @@ const EGYPT = {
   healer:      { name: 'Sacerdote sem', plural: 'Sacerdotes sem', short: 'Sem', icon: 'eg_sem' },
   templar:     { name: 'Escudeiro de Sobek', plural: 'Escudeiros de Sobek', short: 'Escudeiro', icon: 'eg_shield' },
   priest:      { name: 'Sumo sacerdote', plural: 'Sumos sacerdotes', short: 'Sumo sac.', icon: 'eg_priest' },
+  bugler:      { name: 'Corneteiro de guerra', plural: 'Corneteiros de guerra', short: 'Corneta', icon: 'eg_bugler' },
   champion:    { name: 'Guarda sherden', plural: 'Guardas sherden', short: 'Sherden', icon: 'eg_sherden' },
   royalknight: { name: 'Machadeiro de Seth', plural: 'Machadeiros de Seth', short: 'Machado', icon: 'eg_axe' },
   warcamel:    { name: 'Camelo de guerra', short: 'Camelo', icon: 'eg_camel' },
@@ -108,8 +109,12 @@ export const civDesc = (type, team = 0) => of(type, team)?.desc || null;   // di
 // O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
 // O Cercado egípcio não tem búfalo; tigre o Egito não doma.
 const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tamebuffalo', 'tametiger', 'wartiger']);
-const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart']);   // e o que só ele tem
+const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart', 'bugler', 'wetleather', 'sledge', 'wedjat', 'crochide', 'talus', 'desertwell', 'shelterwall', 'baskets', 'logsled', 'sealedsilo']);   // e o que só ele tem
 export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) : !EGYPT_ONLY.has(type));
+
+// O que cada construção do Egito treina a mais que a medieval (nenhuma que treina fica com menos de 3, fora o Templo)
+const EGYPT_TRAIN = { barracks: ['bugler'], outpost: ['scout', 'warden'] };
+export const trainList = (type, team = 0) => [...(DEF[type].train || []), ...(G?.civ?.[team] === 'egypt' && EGYPT_TRAIN[type] || [])];
 
 // Leopardo: a pantera do Egito. A selvagem segue o lado do jogador
 const leopard = type => type === 'panther' && G?.civ?.[0] === 'egypt';

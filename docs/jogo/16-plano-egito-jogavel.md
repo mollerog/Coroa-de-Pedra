@@ -100,7 +100,7 @@ Das 11 tropas humanas prontas, 10 cabem direto num papel. Só o Corneteiro sobra
 | Catapulta | Torre de assalto com arqueiros | Cerco, IV | nova |
 | Besteiro, Arcabuzeiro, Lanceiro a cavalo, Bombarda | não tem | fora |  |
 
-- **Corneteiro:** entra depois, como um dos traços próprios do Egito.
+- **Corneteiro:** treinado no Quartel (28/12, regra de 3 por construção; o Posto também treina Batedor e Duas adagas; o Templo fica com 2, por exceção).
 - **Cavalaria:** a fonte consultada descreve a força montada do Novo Império como [carros de guerra](https://www.worldhistory.org/Egyptian_Warfare/), por isso bigas no lugar de cavaleiros.
 - **Era V:** perde bombarda e arcabuzeiro. Precisa ser compensada no equilíbrio, senão o Egito fica fraco no fim de jogo.
 
