@@ -4,7 +4,7 @@
 // - movimento em formação (grupo)
 // - colisão suave entre unidades
 // =====================================================================
-import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS, UNITS, EGYPT_TECH } from './config.js';
+import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS, UNITS, EGYPT_TECH, MEDIEVAL_TECH } from './config.js';
 import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn, everyone, mover, isWall } from './state.js';
 import { findPath, fieldTo, distanceTo } from './pathfinding.js';
 import { farmAt } from './porta.js';
@@ -20,7 +20,7 @@ export const baseSpeed = u => (DEF[u.type].spd + (u.type === 'ram' ? ramSpeed(u)
     : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? wheels(u) : u.relic ? RELICS.slow : 1)   // Monge levando a relíquia
   * furySpeed(u);   // Sekhmet ferida (Debug expansão)
 // Laçado pelo Laçador: anda mais devagar por um tempo. O toque do Corneteiro (Debug expansão) acelera
-export const roped = u => u.rootUntil > G.time ? 0 : (u.slowUntil > G.time ? UNITS.roper.slow.mul : 1) * hasteMul(u) * (UNITS[u.type].climb && onWall(u) ? CLIMB_SLOW : 1);
+export const roped = u => u.rootUntil > G.time ? 0 : (u.slowUntil > G.time ? UNITS.roper.slow.mul : 1) * hasteMul(u) * (u.spikedUntil > G.time ? MEDIEVAL_TECH.caltrops.spd : 1) * (DEF[u.type].siege && !DEF[u.type].ship && cityOn(u.team, 'ironwheels') ? MEDIEVAL_TECH.ironwheels : 1) * (UNITS[u.type].climb && onWall(u) ? CLIMB_SLOW : 1);
 const CLIMB_SLOW = 0.25;
 const onWall = u => inBounds(Math.floor(u.x), Math.floor(u.y)) && isWall(G.objectAt[tileIndex(Math.floor(u.x), Math.floor(u.y))]);
 const speedOf = u => ((u.state === 'move' && u.groupSpeed) || Math.min(baseSpeed(u), u.hold || Infinity)) * roped(u);
@@ -105,7 +105,7 @@ function freeSpot(x, y, used, reach = null) {
 // do mais lento e espera quem ficou para trás.
 // O grupo não vai no save: ao carregar, cada um vai sozinho até a vaga final.
 // ---------------------------------------------------------------------
-const ROLE = { soldier: 0, bugler: 2, runner: 0, climber: 0, priestess: 3, bearer: 2, reader: 3, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, tamecroc: 0, tamehippo: 0, warden: 0, wartiger: 0, warpanther: 0, ex_raider: 0, ex_sneak: 0, ex_brute: 0, ex_deserter: 0, ex_woodsman: 2, ex_masked: 2, axeman: 0, greatsword: 0, blackknight: 0, slinger: 2, paveser: 2, oxcart: 3, donkeycart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, ambusher: 2, cleaver: 0, roper: 2, villager: 1, archer: 2, skirmisher: 2, arquebus: 2, healer: 3, priest: 3, ram: 0, catapult: 3, bombard: 3 };
+const ROLE = { maceman: 0, confessor: 3, preacher: 3, royalarcher: 2, soldier: 0, bugler: 2, runner: 0, climber: 0, priestess: 3, bearer: 2, reader: 3, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, tamecroc: 0, tamehippo: 0, warden: 0, wartiger: 0, warpanther: 0, ex_raider: 0, ex_sneak: 0, ex_brute: 0, ex_deserter: 0, ex_woodsman: 2, ex_masked: 2, axeman: 0, greatsword: 0, blackknight: 0, slinger: 2, paveser: 2, oxcart: 3, donkeycart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, ambusher: 2, cleaver: 0, roper: 2, villager: 1, archer: 2, skirmisher: 2, arquebus: 2, healer: 3, priest: 3, ram: 0, catapult: 3, bombard: 3 };
 const roleOf = u => ROLE[u.type] ?? 1;
 const SPACING = 1.05;
 const LAG = 4;            // casas longe da vaga = atrasado

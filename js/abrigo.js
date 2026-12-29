@@ -6,7 +6,7 @@
 // (`everyone()` em state.js). Números em SHELTER (config.js).
 // =====================================================================
 import { civName } from './civ.js';
-import { DEF, SHELTER, AGES, OUTPOST, EGYPT_TECH } from './config.js';
+import { DEF, SHELTER, AGES, OUTPOST, EGYPT_TECH, MEDIEVAL_TECH } from './config.js';
 import { G, tileIndex, inBounds, cityOn } from './state.js';
 import { distanceTo, sameLand } from './pathfinding.js';
 import { reach, ordered, moveUnits } from './movement.js';
@@ -30,7 +30,7 @@ const comingTo = (b, except) => G.units.filter(u => u !== except && u.state === 
 const roomFor = (b, u) => shelterCap(b) - insideOf(b).length - comingTo(b, u);
 
 // Flechas a mais pela gente lá dentro (só onde a construção já atira)
-export const extraArrows = b => { const s = SHELTER[b.type]; return s ? Math.min(s.max, Math.floor(insideOf(b).length / s.per)) : 0; };
+export const extraArrows = b => { const s = SHELTER[b.type]; return s ? Math.min(s.max, Math.floor(insideOf(b).length / s.per)) + (b.type === 'citadel' && cityOn(b.team, 'ramparts') ? MEDIEVAL_TECH.ramparts : 0) : 0; };
 // Como a construção atira agora: a Base conforme a era (a tenda da Era I não atira), o Posto só com a Estacada
 export const defenseOf = b => DEF[b.type].base ? AGES[(G.age ? G.age[b.team] : 1) - 1].base : b.type === 'outpost' ? (cityOn(b.team, 'stockade') ? OUTPOST.arrow : {}) : DEF[b.type];
 // O que essas flechas a mais valem em tropa (1 = um Lanceiro): a IA soma ao decidir se recua

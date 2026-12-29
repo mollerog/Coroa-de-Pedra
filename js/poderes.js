@@ -22,6 +22,8 @@ export const POWERS = {
   mend: { range: 3, heal: 6, every: 2 },                           // Sacerdotisa: cura em área
   banner: { range: 3, cut: 0.15 },                                 // Porta-estandarte
   curse: { range: 4, cut: 0.15, ring: 4 },                         // Sacerdote leitor
+  shrive: { range: 3 },                                            // Confessor (medieval)
+  sermon: { range: 3, dmg: 0.15, ring: 4 },                        // Pregador (medieval)
   charge: { every: 12, len: 6, width: 0.8, warn: 0.8, time: 0.35 },   // Apófis: Investida do caos
 };
 
@@ -34,7 +36,7 @@ export const reachOf = (u, rng) => rng <= 1.5 ? rng : u.sandUntil > G.time ? POW
 
 export const weighed = u => u.markUntil > G.time;
 // multiplica o dano que a unidade causa / recebe
-export const dealtMul = u => (1 + POWERS.fury.dmg * furyOf(u)) * (weighed(u) ? 1 - POWERS.weigh.dealt : 1) * (u.cursedUntil > G.time ? 1 - POWERS.curse.cut : 1);
+export const dealtMul = u => (1 + POWERS.fury.dmg * furyOf(u)) * (weighed(u) ? 1 - POWERS.weigh.dealt : 1) * (u.cursedUntil > G.time ? 1 - POWERS.curse.cut : 1) * (u.sermonUntil > G.time ? 1 + POWERS.sermon.dmg : 1);
 export const takenMul = u => (weighed(u) ? 1 + POWERS.weigh.taken : 1) * (u.guardedUntil > G.time ? 1 - POWERS.dominion.cut : u.bannerUntil > G.time ? 1 - POWERS.banner.cut : 1);   // Sobek e estandarte não somam
 
 // Toque do Corneteiro: ele e os aliados perto andam mais rápido (dois corneteiros não somam)
@@ -247,6 +249,15 @@ export function aura(u) {
     }
   } else if (kind === 'banner') {
     for (const o of G.units) if (o.team === u.team && !o.dead && dist(u, o) <= P.range) o.bannerUntil = G.time + lasts;
+  } else if (kind === 'shrive') {
+    for (const o of G.units) if (o.team === u.team && !o.dead && dist(u, o) <= P.range) o.shriveUntil = G.time + lasts;
+  } else if (kind === 'sermon') {
+    let serving = false;
+    for (const o of G.units) if (o.team === u.team && !o.dead && dist(u, o) <= P.range) { o.sermonUntil = G.time + lasts; if (o.state === 'attack') serving = true; }
+    if (serving && ready(u)) {
+      u.powerAt = G.time + P.ring; u.attackAnim = 0.3;
+      G.effects.push({ kind: 'roar', color: '#ffd45a', x: u.x, y: u.y, r: P.range, t: 0, duration: 0.9 });
+    }
   } else {
     const near = foes(u, P.range);
     for (const o of near) o.cursedUntil = G.time + lasts;

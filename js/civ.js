@@ -4,8 +4,8 @@
 // aqui só muda como o lado Egito chama e mostra cada um. O que não está
 // na tabela fica com o nome medieval.
 // =====================================================================
-import { G } from './state.js';
-import { ANIMALS, DEF, UNITS } from './config.js';
+import { G, cityOn } from './state.js';
+import { ANIMALS, DEF, MEDIEVAL_TECH, UNITS } from './config.js';
 
 // tipo: [nome, plural, nome curto]; icon = ícone da tropa egípcia pronta (arte da Arena)
 const EGYPT = {
@@ -142,11 +142,17 @@ export const civDesc = (type, team = 0) => of(type, team)?.desc || null;   // di
 // O Cercado egípcio não tem búfalo; tigre o Egito não doma.
 const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tamebuffalo', 'tametiger', 'wartiger']);
 const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart', 'bugler', 'runner', 'climber', 'priestess', 'bearer', 'reader', 'wetleather', 'sledge', 'wedjat', 'crochide', 'talus', 'desertwell', 'shelterwall', 'baskets', 'logsled', 'sealedsilo', 'tamecroc', 'tamehippo']);   // e o que só ele tem
-export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) : !EGYPT_ONLY.has(type));
+const MEDIEVAL_ONLY = new Set(['maceman', 'confessor', 'preacher', 'royalarcher', 'windlass', 'ironwheels', 'vigil', 'oath', 'caltrops', 'hostel', 'hoist', 'carpentry', 'bakery', 'ramparts', 'warhorses']);
+export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) && !MEDIEVAL_ONLY.has(type) : !EGYPT_ONLY.has(type));
 
 // O que cada construção do Egito treina a mais que a medieval (nenhuma que treina fica com menos de 3, fora o Templo)
 const EGYPT_TRAIN = { barracks: ['bugler'], stable: ['runner'], siege: ['climber'], chapel: ['priestess'], citadel: ['bearer'], temple: ['reader'], outpost: ['scout', 'warden'] };
-export const trainList = (type, team = 0) => [...(DEF[type].train || []), ...(G?.civ?.[team] === 'egypt' && EGYPT_TRAIN[type] || [])];
+const MEDIEVAL_TRAIN = { barracks: ['maceman'], chapel: ['confessor'], temple: ['preacher'], citadel: ['royalarcher'], outpost: ['scout', 'skirmisher'] };
+export const trainList = (type, team = 0) => [...(DEF[type].train || []), ...((G?.civ?.[team] === 'egypt' ? EGYPT_TRAIN : MEDIEVAL_TRAIN)[type] || [])];
+
+// Carpintaria: Casa e Fazenda gastam menos madeira
+export const buildCost = (type, team = 0) => (type === 'house' || type === 'farm') && cityOn(team, 'carpentry')
+  ? { ...DEF[type].cost, wood: Math.round(DEF[type].cost.wood * MEDIEVAL_TECH.carpentry) } : DEF[type].cost;
 
 // Leopardo: a pantera do Egito. A selvagem segue o lado do jogador
 const leopard = type => type === 'panther' && G?.civ?.[0] === 'egypt';
