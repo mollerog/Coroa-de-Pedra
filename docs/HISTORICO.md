@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.214.0** (a IA Normal e Difícil usa as unidades e pesquisas próprias do Egito e do medieval, `js/ia-civ.js`; sem Posto avançado nem doma no Nilo; sem playtest).
 - **v0.213.0** (medieval, três por construção: Maceiro, Confessor, Pregador e Arqueiro real, 11 pesquisas).
 - **v0.212.1** (Egito: ruína do Campo irrigado vira roça destruída).
 - **v0.212.0** (Egito: Barca e Torre flutuante com desenho por era; fim do desenho por era egípcio).
