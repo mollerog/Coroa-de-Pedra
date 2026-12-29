@@ -324,7 +324,7 @@ function wardTiles(vs) {
 function defendTile(vs) {
   if (!cityDone(0, 'revolt')) return [];
   const n = vs.filter(defending).length;
-  if (n) return [{ id: 'standdown', icon: 'builder', tile: true, cls: 'on long', label: 'Trabalhar', sub: `${n} lutando`, title: 'Param de lutar e voltam ao que faziam' }];
+  if (n) return [{ id: 'standdown', icon: 'builder', tile: true, cls: 'on long', label: 'Trabalhar', sub: `${n} lutando`, title: 'Trabalhar: param de lutar e voltam ao que faziam' }];
   return [{ id: 'defend', icon: 'revolt', tile: true, cls: 'long', label: 'Defender', sub: 'enfrentar', title: `Defender: enfrentam o inimigo a até ${REVOLT.look} casas, sem fugir, e depois voltam ao trabalho. Seguram um ataque pequeno; contra um exército, use o Recuar` }];
 }
 
@@ -754,7 +754,7 @@ function setupSlides() {
 
 let actionsOf = null;   // seleção que a fileira mostra: ao trocar, volta para o começo
 // as ordens ao aldeão/tropa não entram na fileira de construção: viram botões só com ícone ao lado das ferramentas
-const ORDERS = new Set(['tamemode', 'wildattack', 'shelter']);
+const ORDERS = new Set(['tamemode', 'wildattack', 'defend', 'standdown', 'shelter']);
 function renderActions() {
   const all = currentActions();
   const orders = all.filter(a => ORDERS.has(a.id)), actions = all.filter(a => !ORDERS.has(a.id));

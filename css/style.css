@@ -280,10 +280,13 @@ img.qx { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; 
   #selRow:has(#selOrders > *) #selTools { gap: 3px; }
   #selRow:has(#selOrders > *) #selTools button { width: 32px; }
   #selRow:has(#selOrders > *) #selOrders { margin-right: 4px; }
+  /* 4 ordens + 4 ferramentas: mais justo, senão o nome "Camponesa" não cabe em 360 px */
+  #selRow:has(#selOrders > :nth-child(4)) :is(#selTools, #selOrders) { gap: 2px; }
+  #selRow:has(#selOrders > :nth-child(4)) #selTools button { width: 30px; }
   #selRow #selection:not(:has(.chip)):has(~ #selTools #selOrders > *) { flex-wrap: wrap; align-content: center; gap: 0 3px; line-height: 1.15; }
   #selRow #selection:has(~ #selTools #selOrders > *) > :is(img, .hpn) { display: none; }
-  #selRow #selection:has(~ #selTools #selOrders > *) > b { font-size: 13px; }
-  #selRow #selection:has(~ #selTools #selOrders > *) > .hp { width: 20px; }
+  #selRow #selection:not(:has(.chip)):has(~ #selTools #selOrders > *) { font-size: 13px; }
+  #selRow #selection:has(~ #selTools #selOrders > *) > .hp { width: 100%; height: 3px; }   /* barra fina embaixo do nome */
   #selRow #selection:has(~ #selTools #selOrders > *) > small { flex-basis: 100%; font-size: 11px; }
 }
 
