@@ -15,7 +15,8 @@ import { drawBuildingCached } from '/js/render/buildings.js';
 import { drawRuinArt } from '/js/render/site-art.js';
 import { seedOf } from '/js/render/materials.js';
 import { drawUnit, drawResource, drawStump } from '/js/render/sprites.js';
-import { drawAnimal } from '/js/render/fauna-art.js';
+import * as FAUNA from '/js/render/fauna-art.js';
+const { drawAnimal, drawBait } = FAUNA;   // por nome do módulo: a referência antiga não tem drawBait
 import { drawBandit } from '/js/render/bandits-art.js';
 import { drawDenArt, drawCampArt, drawRelic } from '/js/render/relic-art.js';
 import { drawVillageArt } from '/js/render/village-art.js';
@@ -215,6 +216,26 @@ function unidades() {
   }
 }
 
+// ---------- guardas do rio (crocodilo e hipopótamo domados) e as iscas da doma ----------
+function guardas() {
+  for (const tipo of ['tamecroc', 'tamehippo'].filter(t => UNITS[t])) for (const team of [0, 1]) for (const [nome, campos, instante = 0] of POSES) {
+    const id = ['unidade', tipo, 't' + team, nome].join('/');
+    peca(id, 400, 400, 2, () => {
+      limpar(4); G.tile.fill(1);
+      const u = addUnit(tipo, X + 0.5, Y + 0.5, team);
+      Object.assign(u, { id: 1, face: 1, stance: 'none' }, campos);
+      G.time = T0 + instante;
+      drawUnit(u);
+    }, 0.75);
+    PECAS.get(id).centro = [X + 0.5, Y + 0.5];
+  }
+  for (const [nome, capim] of drawBait ? [['carne', false], ['capim', true]] : []) {
+    const id = 'efeito/isca/' + nome;
+    peca(id, 200, 200, 4, () => { limpar(); drawBait(X + 0.5, Y + 0.5, capim); }, 0.6);
+    PECAS.get(id).centro = [X + 0.5, Y + 0.5];
+  }
+}
+
 // ---------- animais, bandidos, recursos ----------
 const BICHO = [
   ['parado', {}], ['pasta', {}, 1.7], ['anda', { walking: true, state: 'wander' }, 0.3], ['corre1', { walking: true, state: 'chase' }, 0.15], ['corre2', { walking: true, state: 'chase' }, 0.4],
@@ -365,7 +386,7 @@ export function preparar() {
   montarVitrine(1);       // estado limpo de vitrine (não salva, IA parada)
   window.game.app.paused = true;
   PECAS.clear();
-  construcoes(); muros(); unidades(); pesquisas(); animais(); recursos(); efeitos(); egito(); sombras();
+  construcoes(); muros(); unidades(); pesquisas(); animais(); recursos(); efeitos(); guardas(); egito(); sombras();
   return [...PECAS.keys(), ...Object.keys(ICONS).map(n => 'icone/' + n), ...CENAS.map(c => 'cena/' + c)];
 }
 

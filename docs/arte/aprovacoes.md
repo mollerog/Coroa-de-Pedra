@@ -304,3 +304,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - **APROVADOS** por Gabriel em 28/12/2026 (BRT): vivos ("Zebra e hipopótamo tá aprovado" 22:45; crocodilo preto 22:46); carcaças, mapa e menu 23:02 ("Beleza, tá aprovado"). Publicação autorizada às 23:16: "Pode publicar, ficou ótimo".
 - As carcaças meia comida e podre são o mesmo desenho com a carne ou o tom mudados; não foram mostradas em separado.
 - 045, trava no GitHub: a tela Nova partida sai com outra fonte do sistema lá (mesmo texto e mesmos botões, conferidos lado a lado em 28/12); impressão registrada em `equivalentes.json`.
+
+## 046: crocodilo e hipopótamo domados e as iscas (v0.202.0)
+
+- Crocodilo e hipopótamo domados (manta, faixa e enfeites na cor do time), as duas iscas (carne e capim), os dois ícones e a doma em jogo.
+- Imagens em `aprovacoes/046/`.
+- **APROVADOS** por Gabriel em 28/12/2026 (BRT): crocodilo "Parece que ficou bom o crocodilo agora" (23:38); o resto e publicação 23:54 ("Beleza, tá aprovado. Pode publicar.").
