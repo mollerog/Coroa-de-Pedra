@@ -1,6 +1,6 @@
 {
  "leia": "Impressões da MESMA imagem aprovada desenhada em outra máquina (arredondamento do processador). Não é aprovação nova: cada linha só vale enquanto a impressão registrada (aprovada em referencias.json ou em espera em aguardando.json) for a indicada. Só entra depois de comparar os pixels.",
- "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255. 8 peças egípcias em espera (golpe da Ammit, andar da Leoa): 4 a 35 pixels, no máximo 2 níveis em 255. v0.150.0: GitHub (Chromium 153) contra a nuvem do Claude (159), 310 peças com no máximo 4 pixels acima de 8 em 255, e 12 cenas de chão e relevo onde só a fonte dos rótulos de texto muda (o desenho é igual). v0.151.0: 14 peças das tropas egípcias novas, 3 a 14 pixels, no máximo 6 níveis em 255 (branch ci/comparar-trava). 27/12: tela/opcoes (aprovação 027): no GitHub só a fonte do texto muda (mesmo texto e desenho, linhas quebram em outro ponto); imagens comparadas. 29/12: camponês/camponesa construindo (egito/eras, 40 peças): até 17 pixels, no máximo 8 níveis em 255, nenhum acima de 8 (branch tmp/pixels-campones).",
+ "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255. 8 peças egípcias em espera (golpe da Ammit, andar da Leoa): 4 a 35 pixels, no máximo 2 níveis em 255. v0.150.0: GitHub (Chromium 153) contra a nuvem do Claude (159), 310 peças com no máximo 4 pixels acima de 8 em 255, e 12 cenas de chão e relevo onde só a fonte dos rótulos de texto muda (o desenho é igual). v0.151.0: 14 peças das tropas egípcias novas, 3 a 14 pixels, no máximo 6 níveis em 255 (branch ci/comparar-trava). 27/12: tela/opcoes (aprovação 027): no GitHub só a fonte do texto muda (mesmo texto e desenho, linhas quebram em outro ponto); imagens comparadas. 29/12: camponês/camponesa construindo (egito/eras, 40 peças): até 17 pixels, no máximo 8 níveis em 255, nenhum acima de 8 (branch tmp/pixels-campones). 29/12: Duas adagas por era (20 peças): até 19 pixels, 1 pixel em uma peça com 15 níveis, o resto até 8.",
  "pecas": {
   "tela/nova-partida": {
    "9c3745dfab2e9336144f555c": "da5871d47dbe3d81ef154b42"
@@ -1165,6 +1165,66 @@
   },
   "egito/eras/camponesa/era5/t1/esq/constroi": {
    "640x640:119f1fe3:9106d888": "640x640:4b7f4185:afa82414"
+  },
+  "egito/eras/adagas/era2/t0/dir/anda": {
+   "640x640:43ff2c3d:6235ea72": "640x640:99eaf032:901a6101"
+  },
+  "egito/eras/adagas/era2/t0/esq/anda": {
+   "640x640:d4d027d8:d0d6a677": "640x640:7f26c988:6b3802ef"
+  },
+  "egito/eras/adagas/era2/t1/dir/anda": {
+   "640x640:89cde936:68127147": "640x640:f197e5c1:95f6e7d6"
+  },
+  "egito/eras/adagas/era2/t1/esq/anda": {
+   "640x640:bb279dfe:e7a29eed": "640x640:75f25876:8203fb65"
+  },
+  "egito/eras/adagas/era3/t0/dir/anda": {
+   "640x640:2bb8d216:1bc425f1": "640x640:331a09e0:357e2d87"
+  },
+  "egito/eras/adagas/era3/t0/esq/anda": {
+   "640x640:d0ffbc8d:ab78fc74": "640x640:c8fa5e6d:29f5aef8"
+  },
+  "egito/eras/adagas/era3/t1/dir/anda": {
+   "640x640:392f607b:5c856a8a": "640x640:6c82c065:763f7220"
+  },
+  "egito/eras/adagas/era3/t1/esq/anda": {
+   "640x640:8a099835:902b1da0": "640x640:2dc702c5:ea7d024"
+  },
+  "egito/eras/adagas/era4/t0/dir/anda": {
+   "640x640:1f09168d:d738dca6": "640x640:f0590347:f0f2e43c"
+  },
+  "egito/eras/adagas/era4/t0/esq/anda": {
+   "640x640:199f96df:46e9f6aa": "640x640:f9e80fe3:c566a92e"
+  },
+  "egito/eras/adagas/era4/t1/dir/anda": {
+   "640x640:232b8c97:7a643d2c": "640x640:3147bcbd:941e44c2"
+  },
+  "egito/eras/adagas/era4/t1/esq/anda": {
+   "640x640:296fe608:5b874d4f": "640x640:ffae4cdc:da03ffd3"
+  },
+  "egito/eras/adagas/era5/t0/dir/parado": {
+   "640x640:9f1341c5:36b0079c": "640x640:88a2ee2c:386f0431"
+  },
+  "egito/eras/adagas/era5/t0/dir/anda": {
+   "640x640:4b53eff8:c532401f": "640x640:a1973602:deec47b5"
+  },
+  "egito/eras/adagas/era5/t0/esq/parado": {
+   "640x640:a86b5092:302815ad": "640x640:5e8a3792:4de1b6ad"
+  },
+  "egito/eras/adagas/era5/t0/esq/anda": {
+   "640x640:556bdfea:5aa66c1b": "640x640:6a383182:d9231e9f"
+  },
+  "egito/eras/adagas/era5/t1/dir/parado": {
+   "640x640:347ddfd3:c60a4bec": "640x640:a8aa78fe:c7c94881"
+  },
+  "egito/eras/adagas/era5/t1/dir/anda": {
+   "640x640:c2e9b1ac:668e879d": "640x640:8cabd7f6:80488f33"
+  },
+  "egito/eras/adagas/era5/t1/esq/parado": {
+   "640x640:798b21f:8a2ae13a": "640x640:7dcc191f:a7e4823a"
+  },
+  "egito/eras/adagas/era5/t1/esq/anda": {
+   "640x640:c1cb0ed4:1393f155": "640x640:5d5e8ee8:9210a3d9"
   }
  }
 }
