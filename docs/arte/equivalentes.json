@@ -1,10 +1,12 @@
 {
  "leia": "Impressões da MESMA imagem aprovada desenhada em outra máquina (arredondamento do processador). Não é aprovação nova: cada linha só vale enquanto a impressão registrada (aprovada em referencias.json ou em espera em aguardando.json) for a indicada. Só entra depois de comparar os pixels.",
- "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255. 8 peças egípcias em espera (golpe da Ammit, andar da Leoa): 4 a 35 pixels, no máximo 2 níveis em 255. v0.150.0: GitHub (Chromium 153) contra a nuvem do Claude (159), 310 peças com no máximo 4 pixels acima de 8 em 255, e 12 cenas de chão e relevo onde só a fonte dos rótulos de texto muda (o desenho é igual). v0.151.0: 14 peças das tropas egípcias novas, 3 a 14 pixels, no máximo 6 níveis em 255 (branch ci/comparar-trava). 27/12: tela/opcoes (aprovação 027): no GitHub só a fonte do texto muda (mesmo texto e desenho, linhas quebram em outro ponto); imagens comparadas.",
+ "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255. 8 peças egípcias em espera (golpe da Ammit, andar da Leoa): 4 a 35 pixels, no máximo 2 níveis em 255. v0.150.0: GitHub (Chromium 153) contra a nuvem do Claude (159), 310 peças com no máximo 4 pixels acima de 8 em 255, e 12 cenas de chão e relevo onde só a fonte dos rótulos de texto muda (o desenho é igual). v0.151.0: 14 peças das tropas egípcias novas, 3 a 14 pixels, no máximo 6 níveis em 255 (branch ci/comparar-trava). 27/12: tela/opcoes (aprovação 027): no GitHub só a fonte do texto muda (mesmo texto e desenho, linhas quebram em outro ponto); imagens comparadas. 29/12: camponês/camponesa construindo (egito/eras, 40 peças): até 17 pixels, no máximo 8 níveis em 255, nenhum acima de 8 (branch tmp/pixels-campones).",
  "pecas": {
-    "tela/nova-partida": {"9c3745dfab2e9336144f555c": "da5871d47dbe3d81ef154b42"},
+  "tela/nova-partida": {
+   "9c3745dfab2e9336144f555c": "da5871d47dbe3d81ef154b42"
+  },
   "tela/opcoes": {
-    "399f820472eb8dd657c005a7": "a89f8e096aadf0b47a8e5ddc"
+   "399f820472eb8dd657c005a7": "a89f8e096aadf0b47a8e5ddc"
   },
   "predio/dock/era2/t0/pesquisas": {
    "720x720:955d0a5e:c607273f": "720x720:266a1bcb:f0800d34"
@@ -1043,6 +1045,126 @@
   },
   "egito/eg_chariot/t1/esq/pronto": {
    "640x640:172f1172:81d160f7": "640x640:5aea89b5:de2f015e"
+  },
+  "egito/eras/campones/era1/t0/dir/constroi": {
+   "640x640:d4fdfb8d:796a91ea": "640x640:5638847:b04b9f14"
+  },
+  "egito/eras/campones/era1/t0/esq/constroi": {
+   "640x640:ee0c4201:566b80e": "640x640:82f10973:2408039a"
+  },
+  "egito/eras/campones/era1/t1/dir/constroi": {
+   "640x640:c712eb47:2aaf927a": "640x640:2651c101:61909fa4"
+  },
+  "egito/eras/campones/era1/t1/esq/constroi": {
+   "640x640:ebc13960:c70d321": "640x640:fb1db80e:2b121ead"
+  },
+  "egito/eras/campones/era2/t0/dir/constroi": {
+   "640x640:feea7615:9c208d84": "640x640:6d5ab62f:d3019aae"
+  },
+  "egito/eras/campones/era2/t0/esq/constroi": {
+   "640x640:3e199149:f51ec8be": "640x640:5d33e3fb:13c0144a"
+  },
+  "egito/eras/campones/era2/t1/dir/constroi": {
+   "640x640:25befc57:972de2a": "640x640:d23e7c21:4053eb54"
+  },
+  "egito/eras/campones/era2/t1/esq/constroi": {
+   "640x640:13c7afe7:ac51acf4": "640x640:f1c1d19:caf2f880"
+  },
+  "egito/eras/campones/era3/t0/dir/constroi": {
+   "640x640:17067167:5a291662": "640x640:33244e29:910a238c"
+  },
+  "egito/eras/campones/era3/t0/esq/constroi": {
+   "640x640:1d85249e:a0c26223": "640x640:4992beac:bf63adaf"
+  },
+  "egito/eras/campones/era3/t1/dir/constroi": {
+   "640x640:43789216:ed53340d": "640x640:abf740a0:24344137"
+  },
+  "egito/eras/campones/era3/t1/esq/constroi": {
+   "640x640:afc6cde0:b81930bb": "640x640:af8ff562:d6ba7c47"
+  },
+  "egito/eras/campones/era4/t0/dir/constroi": {
+   "640x640:7cd7af0a:c99e7f1d": "640x640:ac053748:7f8c47"
+  },
+  "egito/eras/campones/era4/t0/esq/constroi": {
+   "640x640:3b2bda7c:a0647ce3": "640x640:e91c86c2:bf05c86f"
+  },
+  "egito/eras/campones/era4/t1/dir/constroi": {
+   "640x640:1123b5f4:910d1bd1": "640x640:70762c0e:c7ee28fb"
+  },
+  "egito/eras/campones/era4/t1/esq/constroi": {
+   "640x640:67bad2cd:c551f43e": "640x640:5a8a51a7:e3f33fca"
+  },
+  "egito/eras/campones/era5/t0/dir/constroi": {
+   "640x640:7982a65b:da53fe5e": "640x640:c9fdc849:11350b88"
+  },
+  "egito/eras/campones/era5/t0/esq/constroi": {
+   "640x640:799fea11:513dd6e2": "640x640:671574ff:6fdf226e"
+  },
+  "egito/eras/campones/era5/t1/dir/constroi": {
+   "640x640:96741c2a:e5a0bf89": "640x640:9b03c534:1c81ccb3"
+  },
+  "egito/eras/campones/era5/t1/esq/constroi": {
+   "640x640:19885b7e:50266193": "640x640:3ac910a0:6ec7ad1f"
+  },
+  "egito/eras/camponesa/era1/t0/dir/constroi": {
+   "640x640:b075be58:657ebae1": "640x640:d0acdcae:9c5fc80b"
+  },
+  "egito/eras/camponesa/era1/t0/esq/constroi": {
+   "640x640:b1ad5309:14a9f0be": "640x640:73fff1bb:334b3c4a"
+  },
+  "egito/eras/camponesa/era1/t1/dir/constroi": {
+   "640x640:ef4effec:b0ae53d9": "640x640:30c7912e:e78f6103"
+  },
+  "egito/eras/camponesa/era1/t1/esq/constroi": {
+   "640x640:1a4a25d8:89b1440f": "640x640:8fb8ee4a:a8528f9b"
+  },
+  "egito/eras/camponesa/era2/t0/dir/constroi": {
+   "640x640:7db3e263:de2ae5b2": "640x640:15a58b5:150bf2dc"
+  },
+  "egito/eras/camponesa/era2/t0/esq/constroi": {
+   "640x640:adbe9cff:2bf8b844": "640x640:40fb42e1:4a9a03d0"
+  },
+  "egito/eras/camponesa/era2/t1/dir/constroi": {
+   "640x640:210f8e66:908057f9": "640x640:9985dda8:c7616523"
+  },
+  "egito/eras/camponesa/era2/t1/esq/constroi": {
+   "640x640:4d8e012a:7ceff409": "640x640:e79e981c:9b913f95"
+  },
+  "egito/eras/camponesa/era3/t0/dir/constroi": {
+   "640x640:e928edff:a9ba3ea6": "640x640:ad07d349:e09b4bd0"
+  },
+  "egito/eras/camponesa/era3/t0/esq/constroi": {
+   "640x640:b649f42a:76cb7a8d": "640x640:fdde6320:956cc619"
+  },
+  "egito/eras/camponesa/era3/t1/dir/constroi": {
+   "640x640:c09a940:c271ab51": "640x640:d6f8736a:f952b87b"
+  },
+  "egito/eras/camponesa/era3/t1/esq/constroi": {
+   "640x640:31b8ff63:c212c2dc": "640x640:ef2c0805:e0b40e68"
+  },
+  "egito/eras/camponesa/era4/t0/dir/constroi": {
+   "640x640:9d5f5b1e:bdc9d1a1": "640x640:68216944:f4aadecb"
+  },
+  "egito/eras/camponesa/era4/t0/esq/constroi": {
+   "640x640:75a8342e:68f96ccb": "640x640:5146f024:879ab857"
+  },
+  "egito/eras/camponesa/era4/t1/dir/constroi": {
+   "640x640:4b152b98:a226b0ad": "640x640:f802a13a:d907bdd7"
+  },
+  "egito/eras/camponesa/era4/t1/esq/constroi": {
+   "640x640:362695e2:6b94c6fd": "640x640:b4cc7f94:8a361289"
+  },
+  "egito/eras/camponesa/era5/t0/dir/constroi": {
+   "640x640:3ffe9496:da8e647b": "640x640:f81e31fc:116f71a5"
+  },
+  "egito/eras/camponesa/era5/t0/esq/constroi": {
+   "640x640:f0ccee02:67b7c8e1": "640x640:455aaff8:8659146d"
+  },
+  "egito/eras/camponesa/era5/t1/dir/constroi": {
+   "640x640:55806ea0:3bb227a7": "640x640:8f6daaa2:729334d1"
+  },
+  "egito/eras/camponesa/era5/t1/esq/constroi": {
+   "640x640:119f1fe3:9106d888": "640x640:4b7f4185:afa82414"
   }
  }
 }
