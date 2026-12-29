@@ -4,7 +4,7 @@
 //   kind 'u' = unidade, kind 'b' = construção, kind 'r' = recurso
 // =====================================================================
 import { egyptian } from './civ.js';
-import { DEF, RESOURCES, PLOW_FOOD, TROOPS, ELITE, RUIN_TIME, MODELS } from './config.js';
+import { DEF, RESOURCES, PLOW_FOOD, TROOPS, ELITE, RUIN_TIME, MODELS, EGYPT_TECH } from './config.js';
 import { G, tileIndex, cityOn, maxHpFor, shipStats, troopStats, everyone } from './state.js';
 import { isWall } from './relief.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
@@ -34,7 +34,7 @@ export function addBuilding(type, x, y, team, progress) {
   const d = DEF[type];
   const b = {
     id: G.nextId++, kind: 'b', type, team, x, y, size: d.size, walkable: !!d.walkable, gate: !!d.gate, wall: !!d.wall,
-    amount: d.food ? d.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) + (cityOn(team, 'rotation') ? PLOW_FOOD : 0) : 0,   // só a fazenda usa: comida restante (Arado e Rotação: +100 cada)
+    amount: d.food ? d.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) + (cityOn(team, 'rotation') ? (G.civ?.[team] === 'egypt' ? EGYPT_TECH.flood : PLOW_FOOD) : 0) + (cityOn(team, 'sealedsilo') ? EGYPT_TECH.sealedsilo : 0) : 0,   // só a fazenda usa: comida restante (Arado +100; Rotação +100, no Egito Cheia do Nilo +150)
     maxHp: maxHpFor(team, type), hp: progress ? maxHpFor(team, type) : maxHpFor(team, type) * 0.1, progress,
     queue: [], queueTime: 0, cooldown: 0,
   };
@@ -76,6 +76,7 @@ export function addUnit(type, x, y, team) {
   let hp = troopStats(team, type)?.hp ?? d.hp;   // nível da tropa (evolução)
   if (d.ship) hp = shipStats(team, type).hp;   // navio: o nível vem das pesquisas da Doca
   if (d.elite && cityOn(team, 'elitearmor')) hp += Math.round(d.hp * ELITE.hp);   // Couraça de elite
+  if (type === 'healer' && cityOn(team, 'wedjat')) hp += EGYPT_TECH.wedjat;
   const u = {
     id: G.nextId++, kind: 'u', type, team, x, y, hp, maxHp: hp,
     state: 'idle',      // idle | move | gather | build | attack

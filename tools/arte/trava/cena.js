@@ -25,7 +25,7 @@ import { drawOldShot } from '/js/render/shots-old.js';
 import { drawShadows } from '/js/render/shadows.js';
 import { shootArrow, shootFlame, shootSiege, shootGun, ramHit } from '/js/combat.js';
 import { render } from '/js/render/renderer.js';
-import { ICONS } from '/js/render/icons.js';
+import { ICONS, icon } from '/js/render/icons.js';
 import { montarArena, EGYPT_UNITS } from '/js/egito.js';
 import { montarVitrine } from '/js/showcase.js';
 
@@ -59,9 +59,9 @@ function peca(id, w, h, z, desenhar, base = 0.7) { PECAS.set(id, { w, h, z, dese
 const olhar = (tx, ty) => worldToScreen(tx, ty);
 
 // ---------- construções ----------
-function predio(tipo, { era, team = 0, flip = false, model = 0, look, dano = 0, obra = 0, tec, masonry = 0, pen, relics, ore, nome }) {
+function predio(tipo, { era, team = 0, flip = false, model = 0, look, dano = 0, obra = 0, tec, masonry = 0, pen, relics, ore, nome, pre }) {
   const s = BUILDINGS[tipo].size;
-  const id = ['predio', tipo, 'era' + era, 't' + team, model ? 'm' + model : '', flip ? 'espelho' : '', look ? 'antigo-' + look : '', dano ? 'dano' + dano : '', obra ? 'obra' + obra : '', tec ? 'pesquisas' : '', masonry ? 'alvenaria' + masonry : '', ore || '', nome || ''].filter(Boolean).join('/');
+  const id = [pre, 'predio', tipo, 'era' + era, 't' + team, model ? 'm' + model : '', flip ? 'espelho' : '', look ? 'antigo-' + look : '', dano ? 'dano' + dano : '', obra ? 'obra' + obra : '', tec ? 'pesquisas' : '', masonry ? 'alvenaria' + masonry : '', ore || '', nome || ''].filter(Boolean).join('/');
   peca(id, 720, 720, 1.5, () => {
     limpar(era);
     if (tec) G.cityTech = [{ ...TECNICAS }, { ...TECNICAS }];
@@ -116,12 +116,12 @@ const PLANTAS = {   // [x0, y0, dx, dy, molde]; '.' peça, 'g' portão, 'G' port
 const EIXOS = ['1,0', '0,1', '1,-1', '1,1'];   // índice = b.dir (WALL_AXES em state.js)
 const EIXO = ['x', 'y', 'e', 'v'];
 
-function muros() {
+function muros(pre) {
   for (const [tipo, portao] of [['palisade', 'gate'], ['wall', 'stonegate']])
     for (const [planta, lados] of Object.entries(PLANTAS)) for (const era of ERAS.filter(e => e >= (BUILDINGS[tipo].age || 1))) for (const team of [0, 1]) for (const variante of ['', 'aberto', 'ferido', 'alvenaria', 'obra', 'subindo', 'antigo']) {
       if (variante && (team || (variante === 'antigo' && planta !== 'reta'))) continue;
       if (variante === 'subindo' && tipo !== 'palisade') continue;
-      peca(['muro', tipo, planta, 'era' + era, 't' + team, variante].filter(Boolean).join('/'), 960, 640, 1.25, () => {
+      peca([pre, 'muro', tipo, planta, 'era' + era, 't' + team, variante].filter(Boolean).join('/'), 960, 640, 1.25, () => {
         limpar(era);
         const pecas = [];
         if (variante === 'alvenaria') for (const t of G.tech) t.masonry = 3;
@@ -146,7 +146,7 @@ function muros() {
     }
   // fazendas encostadas viram uma roça só (quadra cheia e desencontradas)
   for (const era of ERAS.filter(e => e >= (BUILDINGS.farm.age || 1))) for (const [nome, casas] of [['quadra', [[0, 0], [2, 0], [4, 0], [0, 2], [2, 2], [4, 2], [0, 4], [2, 4], [4, 4]]], ['desencontradas', [[0, 0], [2, 0], [4, 1], [0, 2], [2, 2], [1, 4]]]]) {
-    const id = `muro/fazendas/${nome}/era${era}`;
+    const id = [pre, `muro/fazendas/${nome}/era${era}`].filter(Boolean).join('/');
     peca(id, 960, 640, 1.25, () => {
       limpar(era);
       casas.map(([x, y], i) => Object.assign(addBuilding('farm', X + x - 3, Y + y - 3, 0, 1), { id: i + 1, era })).sort((a, b) => a.x + a.y - (b.x + b.y)).forEach(drawBuildingCached);
@@ -370,8 +370,8 @@ function egito() {
     });
     PECAS.get(id).centro = [X + 0.5, Y + 0.5];
   }
-  // Um desenho por era (aprovações 046 e 048): camponês, camponesa, Batedor, Arpoador, Duas adagas e as Bigas
-  const UMA = [['campones', 'villager', 1, {}], ['camponesa', 'villager', 1, { fem: true }], ['batedor', 'scout', 1, {}], ['biga0', 'cavalry', 3, { tier: 0 }], ['biga1', 'cavalry', 3, { tier: 1 }], ['arpoador', 'skirmisher', 2, {}], ['adagas', 'warden', 2, {}], ['arqueira', 'horsearcher', 3, {}]];
+  // Um desenho por era (aprovações 046, 048, 049 e 055): camponês, camponesa, Batedor, Arpoador, Duas adagas, Bigas, Sacerdote sem, Escudeiro, Sherden, Composto, Sumo sacerdote e mercenários
+  const UMA = [['campones', 'villager', 1, {}], ['camponesa', 'villager', 1, { fem: true }], ['batedor', 'scout', 1, {}], ['biga0', 'cavalry', 3, { tier: 0 }], ['biga1', 'cavalry', 3, { tier: 1 }], ['arpoador', 'skirmisher', 2, {}], ['adagas', 'warden', 2, {}], ['arqueira', 'horsearcher', 3, {}], ['sem', 'healer', 3, {}], ['escudeiro', 'templar', 3, {}], ['sherden', 'champion', 4, {}], ['composto', 'crossbow', 3, {}], ['sumo', 'priest', 4, {}], ['machadeiro', 'axeman', 2, {}], ['lancador', 'slinger', 2, {}], ['dardeiro', 'paveser', 2, {}], ['maceiro', 'greatsword', 2, {}], ['carro', 'blackknight', 2, {}], ['lanceiro0', 'soldier', 2, { tier: 0 }], ['lanceiro1', 'soldier', 2, { tier: 1 }], ['lanceiro2', 'soldier', 2, { tier: 2 }], ['khopesh0', 'swordsman', 3, { tier: 0 }], ['khopesh1', 'swordsman', 3, { tier: 1 }], ['medjai0', 'archer', 2, { tier: 0 }], ['medjai1', 'archer', 2, { tier: 1 }], ['medjai2', 'archer', 2, { tier: 2 }], ['corneteiro', 'bugler', 3, {}], ['carrobois', 'oxcart', 3, {}], ['carroburro', 'donkeycart', 3, {}]];
   const POSE = [['parado', 5, {}], ['anda', 0.1, { walking: true }], ['golpe', 5, { attackAnim: 0.2, state: 'attack' }]];
   const OBRA = [['corta', { working: true, state: 'gather', gatherType: 'tree' }], ['minera', { working: true, state: 'gather', gatherType: 'gold' }], ['colhe', { working: true, state: 'gather', gatherType: 'farm' }], ['constroi', { working: true, state: 'build' }], ['carrega', { carry: 10, carryType: 'wood' }]].map(([n, c]) => [n, 5, c]);
   for (const [nome, tipo, min, extra] of UMA) for (let era = min; era <= 5; era++) for (const team of [0, 1]) for (const face of [1, -1]) for (const [pose, depois, campos] of tipo === 'villager' ? [...POSE, ...OBRA] : POSE) {
@@ -389,11 +389,147 @@ function egito() {
     });
     PECAS.get(id).centro = [X + 0.5, Y + 0.5];
   }
+  // Canga com cestos e Burro com alforjes (aprovação 054): camponês e camponesa parados, andando e lutando com a carga
+  const CARGA = [['parado', 5, {}], ['anda', 0.1, { walking: true }], ['luta', 5, { attackAnim: 0.2, state: 'attack' }]];
+  for (const [nome, haul, min] of [['canga', 'wheelbarrow', 2], ['burro', 'cart', 4]]) for (let era = min; era <= 5; era++) for (const fem of [false, true]) for (const team of [0, 1]) for (const face of [1, -1]) for (const [pose, depois, campos] of CARGA) {
+    const id = ['egito', 'eras', nome, fem ? 'camponesa' : 'campones', 'era' + era, 't' + team, face > 0 ? 'dir' : 'esq', pose].join('/');
+    peca(id, 640, 640, 2, () => {
+      limpar(era);
+      const civ = G.civ; G.civ = ['egypt', 'egypt'];
+      const u = addUnit('villager', X + 0.5, Y + 0.5, team);
+      Object.assign(u, { id: 1, face, stance: 'none', era, fem, haul, carry: 20, carryType: 'wood' });
+      const esc = cam.zoom; cam.zoom = 0.01; G.time = T0; drawUnit(u); cam.zoom = esc;
+      ctx.clearRect(0, 0, 640, 640);
+      Object.assign(u, campos); G.time = T0 + depois; if (campos.walking) u.x += 0.02;
+      drawUnit(u);
+      G.civ = civ;
+    });
+    PECAS.get(id).centro = [X + 0.5, Y + 0.5];
+  }
   for (const era of [3, 4, 5]) for (const team of [0, 1]) {
     const id = ['egito', 'estabulo', 'era' + era, 't' + team].join('/'), s = BUILDINGS.stable.size;
     peca(id, 720, 720, 1.5, () => { limpar(era); const b = addBuilding('stable', X, Y, team, 1); Object.assign(b, { id: 1, era, egypt: true }); drawBuildingCached(b); }, 0.5);
     PECAS.get(id).centro = [X + s / 2, Y + s / 2];
   }
+}
+
+// ---------- Egito jogável: o que o lado Egito mostra na partida (ids egito/jogo/*) ----------
+// Fica no FIM da lista para não mudar a ordem (e a impressão) das peças que já existiam.
+// Não usa os módulos egípcios direto: liga o lado Egito (G.civ) e desenha pelo mesmo caminho do jogo.
+const NO_EGITO = ['egypt', 'egypt'];
+// liga o lado Egito só enquanto a peça (ou as peças criadas por `criar`) é desenhada
+function comoEgito(criar) {
+  const antes = new Set(PECAS.keys());
+  criar();
+  for (const [id, p] of PECAS) if (!antes.has(id)) {
+    const desenhar = p.desenhar;
+    p.desenhar = () => { const civ = G.civ; G.civ = NO_EGITO; try { desenhar(); } finally { G.civ = civ; } };
+  }
+}
+// tropa desenhada por egypt-art.js: o 1º desenho marca quando ela nasceu; depois 0 = andando, 5 s = parada
+const DE_EGYPT_ART = ['scout', 'warden', 'soldier', 'swordsman', 'archer', 'skirmisher', 'cavalry', 'horsearcher', 'healer', 'templar', 'champion', 'royalknight', 'crossbow', 'arquebus'];
+// e as desenhadas por units-art.js com as peças do Egito (todas as poses)
+const DE_FIGURA = ['priest', 'ram', 'catapult', 'warcamel', 'oxcart', 'donkeycart', 'warelephant', 'tamepanther', 'warpanther', 'axeman', 'slinger', 'paveser', 'greatsword', 'blackknight'];
+const EG_PREDIOS = ['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'siege', 'corral', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel', 'beasthouse', 'tavern', 'dock'];
+const niveisDe = t => TROOPS[t] ? TROOPS[t].tiers.map((_, k) => k) : [undefined];
+
+function tropaEgipcia(id, tipo, { era, team = 0, face = 1, tier, depois, campos }) {
+  peca(id, 640, 640, 2, () => {
+    limpar(era);
+    const u = addUnit(tipo, X + 0.5, Y + 0.5, team);
+    Object.assign(u, { id: 1, face, stance: 'none', era }, tier !== undefined && { tier });
+    const esc = cam.zoom; cam.zoom = 0.01; G.time = T0; drawUnit(u); cam.zoom = esc;
+    ctx.clearRect(0, 0, 640, 640);
+    Object.assign(u, campos); G.time = T0 + depois;
+    drawUnit(u);
+  }, 0.75);
+  PECAS.get(id).centro = [X + 0.5, Y + 0.5];
+}
+
+const predioEg = (tipo, o) => predio(tipo, { ...o, pre: 'egito/jogo' });
+
+function egitoJogavel() {
+  comoEgito(() => {
+    const J = 'egito/jogo';
+    // construções
+    for (const tipo of EG_PREDIOS.filter(t => BUILDINGS[t])) {
+      const eras = ERAS.filter(e => e >= (BUILDINGS[tipo].age || 1));
+      for (const era of eras) {
+        for (const team of [0, 1]) for (let model = 0; model < (MODELS[tipo] || 1); model++) predioEg(tipo, { era, team, model });
+        if (tipo !== 'farm') predioEg(tipo, { era, flip: true });
+        for (const dano of [1, 2]) predioEg(tipo, { era, dano });
+        for (const obra of [0.08, 0.45, 0.68, 0.93]) predioEg(tipo, { era, obra });
+        predioEg(tipo, { era, tec: true, masonry: era >= 3 ? 3 : 0 });
+        if (tipo === 'mine') predioEg(tipo, { era, ore: 'stone' });
+        const id = [J, 'predio', tipo, 'era' + era, 'ruina'].join('/');
+        peca(id, 720, 720, 1.5, () => { limpar(era); style.seed = seedOf(1); drawRuinArt({ kind: 'ruin', x: X, y: Y, size: BUILDINGS[tipo].size, type: tipo, seed: 1, flip: false, model: 0, era, t: 1, duration: Infinity, egypt: true, team: 0 }, era); }, 0.5);
+        PECAS.get(id).centro = [X + BUILDINGS[tipo].size / 2, Y + BUILDINGS[tipo].size / 2];
+      }
+    }
+    predioEg('beasthouse', { era: 4, pen: ['tamepanther', 'tamepanther'], nome: 'leopardos' });
+    predioEg('corral', { era: 4, pen: ['tameelephant', 'tamecamel'], nome: 'guardados' });
+    // cerca, muralha, portões e roças: os mesmos recintos do medieval
+    muros('egito/jogo');
+    // tropas
+    for (const tipo of DE_EGYPT_ART.filter(t => UNITS[t])) for (const era of ERAS.filter(e => e >= ERA_DE(tipo))) for (const tier of niveisDe(tipo)) for (const team of [0, 1]) for (const face of [1, -1])
+      for (const [nome, depois, campos] of [['parado', 5, {}], ['anda', 0, {}], ['golpe', 5, { attackAnim: 0.2 }], ['pronto', 5, { state: 'attack', cooldown: 0.1 }]])
+        tropaEgipcia([J, tipo, 'era' + era, tier === undefined ? '' : 'nivel' + tier, 't' + team, face > 0 ? 'dir' : 'esq', nome].filter(Boolean).join('/'), tipo, { era, team, face, tier, depois, campos });
+    for (const tipo of DE_FIGURA.filter(t => UNITS[t])) for (const era of ERAS.filter(e => e >= ERA_DE(tipo))) for (const tier of niveisDe(tipo)) for (const team of [0, 1]) for (const [nome, campos, instante] of POSES)
+      figura([J, tipo, 'era' + era, 't' + team, tier === undefined ? '' : 'nivel' + tier, nome].filter(Boolean).join('/'), tipo, { era, team, instante, campos: { ...campos, ...(tier !== undefined && { tier }) } });
+    for (const era of ERAS) for (const fem of [false, true]) {
+      const quem = fem ? 'camponesa' : 'campones';
+      for (const [nome, campos, instante] of [...POSES, ...ALDEAO]) figura([J, 'villager', 'era' + era, quem, nome].join('/'), 'villager', { era, instante, campos: { ...campos, fem } });
+      figura([J, 'villager', 'era' + era, quem, 'vermelho'].join('/'), 'villager', { era, team: 1, campos: { fem } });
+    }
+    // barcos
+    for (const tipo of ['fishboat', 'galley', 'fireship', 'siegeship', 'transport']) {
+      const niveis = SHIPS[tipo] ? SHIPS[tipo].tiers.map((_, k) => k) : [undefined];
+      for (const tier of niveis) for (const era of ERAS.filter(e => e >= Math.max(2, ERA_DE(tipo)))) for (const team of [0, 1]) for (let dir = 0; dir < 16; dir++)
+        figura([J, 'navio', tipo, 'era' + era, 't' + team, tier === undefined ? '' : 'nivel' + tier, 'dir' + dir].filter(Boolean).join('/'), tipo, { era, team, z: 1.5, campos: { dir, walking: true, ...(tier !== undefined && { tier }), ...(tipo === 'transport' && { cargo: Array.from({ length: 10 }, () => ({ type: 'soldier', hp: 1, dead: true })) }) } });
+    }
+    // tropas com pesquisa que muda o desenho, e o Sem carregando relíquia
+    for (const era of ERAS.filter(e => e >= ERA_DE('ram'))) for (const [nome, campos, instante] of POSES) figura([J, 'ram', 'era' + era, 'sapadores-reais', nome].join('/'), 'ram', { era, instante, tec: { royalsappers: true }, campos });
+    for (const era of ERAS.filter(e => e >= ERA_DE('catapult'))) for (const [nome, campos, instante] of POSES) figura([J, 'catapult', 'era' + era, 'reforcada', nome].join('/'), 'catapult', { era, instante, tec: { counterweight: true }, campos });
+    for (const era of ERAS.filter(e => e >= ERA_DE('healer'))) for (const [nome, depois] of [['parado', 5], ['anda', 0]]) tropaEgipcia([J, 'healer', 'era' + era, 'reliquia', nome].join('/'), 'healer', { era, depois, campos: { relic: 'crown' } });
+    // as cinco unidades de "três por construção" (aprovação 053), antes dos tiros: o fim da lista deixa o estado que os ícones esperam
+    for (const tipo of ['priestess', 'bearer', 'reader', 'runner', 'climber'].filter(t => UNITS[t])) for (const era of ERAS.filter(e => e >= ERA_DE(tipo))) for (const team of [0, 1]) for (const face of [1, -1])
+      for (const [nome, depois, campos] of [['parado', 5, {}], ['anda', 0, {}], ['golpe', 5, { attackAnim: 0.2 }], ['pronto', 5, { state: 'attack', cooldown: 0.1 }]])
+        tropaEgipcia([J, tipo, 'era' + era, 't' + team, face > 0 ? 'dir' : 'esq', nome].join('/'), tipo, { era, team, face, depois, campos });
+    // o que o lado Egito atira
+    const tx = X + 4, ty = Y - 2;
+    for (const [nome, tipo, atirar] of [['composto', 'crossbow', u => shootArrow(X, Y, tx, ty, u)], ['fundeiro', 'arquebus', u => shootArrow(X, Y, tx, ty, u)], ['bastao', 'slinger', u => shootArrow(X, Y, tx, ty, u)], ['azagaia', 'paveser', u => shootArrow(X, Y, tx, ty, u)], ['bastiao', 'stonetower', u => shootArrow(X, Y, tx, ty, u)], ['fogo', 'fireship', u => shootFlame(u, tx, ty)], ['chuva-torre-assalto', 'catapult', u => shootSiege(u, tx, ty)], ['chuva-torre-flutuante', 'siegeship', u => shootSiege(u, tx, ty)]]) {
+      if (!(UNITS[tipo] || BUILDINGS[tipo])) continue;
+      for (const k of [0.15, 0.5, 0.85]) {
+        const id = [J, 'tiro', nome, k].join('/');
+        peca(id, 800, 600, 2, () => {
+          limpar(4);
+          atirar(BUILDINGS[tipo] ? addBuilding(tipo, X, Y, 0, 1) : Object.assign(addUnit(tipo, X, Y, 0), { id: 1, face: 1 }));
+          for (const f of G.effects) drawShot(f, k);
+        }, 0.6);
+        PECAS.get(id).centro = [X + 2, Y - 1];
+      }
+    }
+    // leopardo selvagem e morto
+    for (const [nome, { agua, ...campos }, instante = 0] of BICHO) {
+      if (agua) continue;
+      const id = [J, 'leopardo', nome].join('/');
+      peca(id, 400, 400, 2, () => { limpar(); const a = addAnimal('panther', X + 0.5, Y + 0.5); Object.assign(a, { id: 1, face: 1 }, campos); G.time = T0 + instante; drawAnimal(a); }, 0.75);
+      PECAS.get(id).centro = [X + 0.5, Y + 0.5];
+    }
+    peca(J + '/leopardo/carcaca', 400, 400, 2, () => { limpar(); const r = addResource('carcass', X, Y); Object.assign(r, { id: 1, from: 'panther', rotT: 0, amount: ANIMALS.panther.food }); drawResource(r); }, 0.75);
+    PECAS.get(J + '/leopardo/carcaca').centro = [X + 0.5, Y + 0.5];
+  });
+}
+
+// Botões: o ícone que o lado Egito vê (criado na hora por icon(), como no jogo)
+function iconesEgipcios() {
+  const civ = G.civ, era = G.age;
+  G.civ = NO_EGITO; G.age = [5, 5, 5];
+  try {
+    const antes = new Set(Object.keys(ICONS));
+    for (const nome of [...EG_PREDIOS, 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', ...DE_EGYPT_ART, ...DE_FIGURA, 'villager', 'fishboat', 'galley', 'fireship', 'siegeship', 'transport', 'cannonship', 'wargalley', 'galleass', 'heavyfire', 'transport2', 'transport3']) { semente('icone/eg/' + nome); icon(nome); }
+    return Object.keys(ICONS).filter(n => !antes.has(n)).map(n => 'icone/' + n);
+  } finally { G.civ = civ; G.age = era; }
 }
 
 // ---------- cenas de terreno (tela inteira do jogo) ----------
@@ -405,8 +541,9 @@ export function preparar() {
   montarVitrine(1);       // estado limpo de vitrine (não salva, IA parada)
   window.game.app.paused = true;
   PECAS.clear();
-  construcoes(); muros(); unidades(); pesquisas(); animais(); recursos(); efeitos(); guardas(); egito(); sombras();
-  return [...PECAS.keys(), ...Object.keys(ICONS).map(n => 'icone/' + n), ...CENAS.map(c => 'cena/' + c)];
+  construcoes(); muros(); unidades(); pesquisas(); animais(); recursos(); efeitos(); guardas(); egito(); sombras(); egitoJogavel();
+  const comuns = Object.keys(ICONS).map(n => 'icone/' + n);
+  return [...PECAS.keys(), ...comuns, ...iconesEgipcios(), ...CENAS.map(c => 'cena/' + c)];
 }
 
 let tela = null;

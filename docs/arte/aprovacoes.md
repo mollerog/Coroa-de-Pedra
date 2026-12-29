@@ -323,3 +323,47 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/048/`.
 - **APROVADOS** por Gabriel em 29/12/2026 00:19 BRT: "Está ótimo, todos aprovados. Pode ir para os próximos."
 - Na trava: peças `egito/eras/{arpoador,adagas,arqueira}/*`.
+
+## 049 · Egito: um desenho por era, leva 3 (Sacerdote sem, Escudeiro de Sobek, Guarda sherden)
+
+- Sacerdote sem e Escudeiro: Eras III a V; Sherden: IV e V. O desenho anterior segue na Era III (IV no Sherden).
+- Imagens em `aprovacoes/049/`.
+- **APROVADOS** por Gabriel em 29/12/2026 00:32 BRT: "Aprovado proximos".
+- Na trava: peças `egito/eras/{sem,escudeiro,sherden}/*`.
+
+## 050 · Egito: nomes das pesquisas e desenho por nível de Lanceiro, Khopesh e Medjai (v0.206.0)
+
+- Lança longa do Nilo, Lanceiro da guarda real, Khopesh pesado, Medjai veterano e Arco longo medjai; 6 ícones novos (couraça de escamas, roda de seis raios, canais, tambor, espelho, pesos de deben); ícones dos dois lanceiros mais perto da figura.
+- Imagens em `aprovacoes/050/`.
+- **APROVADOS** por Gabriel: níveis e ícones em 28/12/2026 23:54 BRT ("O restante tudo aprovado"), com ajuste nos dois lanceiros; ajuste aprovado em 29/12 00:18 ("Excelente").
+
+## 051 · Egito: Corneteiro de guerra (v0.207.0)
+
+- Unidade nova do Quartel egípcio: `unidade/bugler/*` e a sombra.
+- Imagem em `aprovacoes/051/`.
+- **APROVADO** por Gabriel em 29/12/2026 00:20 BRT: "Beleza, todos aprovados. Pode ir para os próximos."
+
+## 052 · Egito jogável inteiro na trava de arte
+- A trava passou a desenhar o que o lado Egito mostra na partida (ids `egito/jogo/*` e ícones `icone/civ_*` e `icone/egb_*`): construções (eras, times, modelos, obra, dano, ruína, pesquisas), cerca, muralha e portões, tropas, camponeses, montarias, mercenários, barcos, tiros, leopardo e botões. Nenhum desenho mudou por causa disto.
+- Imagens em `aprovacoes/052/` (da v0.201.0). São **amostra** (uma era de obra/dano/ruína, nem toda pose ou nível); a aprovação vale para o conjunto, e isso foi dito a ele.
+- **APROVADO** por Gabriel em 28/12/2026 23:51 BRT, por cartão: "Tudo, menos a ruína do Campo". A ruína do Campo irrigado (Eras I a V) fica em `aguardando.json` para redesenhar.
+- Entre o cartão e o registro, a `main` ganhou desenhos por era e por nível (aprovações 046, 048, 049 e 050): as peças dessas tropas são registradas já com esses desenhos, aprovados por ele lá.
+
+## 053 · Egito: Sacerdotisa de Sekhmet, Porta-estandarte, Sacerdote leitor, Corredor de biga e Escalador (v0.208.0)
+- Unidades novas, com um desenho por era (Sacerdotisa, Corredor e Escalador III a V; Porta-estandarte e Leitor IV e V).
+- Imagens em `aprovacoes/053/`.
+- **APROVADOS** por Gabriel em 29/12/2026 (BRT): os três primeiros "Beleza, todos aprovados" (00:20), Corredor e Escalador "Aptovado" (01:26), os desenhos por era "Aprovado proximos" (01:33).
+
+## 054 · Egito: Canga com cestos e Burro com alforjes (v0.209.0)
+
+- No lado Egito, o Carrinho de mão vira Canga com cestos (nos ombros andando e parado; pousada na luta) e a Carroça vira Burro com alforjes; dois ícones novos.
+- Imagens em `aprovacoes/054/`.
+- **APROVADOS** por Gabriel em 29/12/2026 (BRT): ícones "Ícones ok" (01:22), poses finais "Aprovados" (01:24). Na trava: `egito/eras/canga/*`, `egito/eras/burro/*`, `icone/eg_i_yoke` e `icone/eg_i_donkey`.
+
+## 055 · Egito: desenho por era, levas 4 a 8 (v0.210.0)
+
+- Composto, Sumo sacerdote, Machadeiro, Lançador, Dardeiro, Maceiro, Carro cananeu, Lanceiro, Khopesh, Medjai, Corneteiro, Carro de bois e Carro de burro mudam de desenho por era. A Era III (ou a que já existia) não mudou.
+- Imagens em `aprovacoes/055/`.
+- **APROVADOS** por Gabriel em 29/12/2026 (BRT): leva 4 "Está aprovado..." (00:51), leva 5 "Tá aprovado..." (01:08), levas 6 e 7 "Aprovados procimos" (01:23), leva 8 (2ª versão) "Aprovados próximo" (01:34).
+- Na trava: `egito/eras/*` dessas unidades, `egito/jogo/*` e `unidade/{bugler,donkeycart}/*` correspondentes.
+- Os barcos (levas 9 e seguinte) não entram: aguardam ok.

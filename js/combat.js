@@ -1,8 +1,8 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, STURDY, WARD, REVOLT, CHARIOT_CHARGE, ROYAL_SAPPERS } from './config.js';
-import { G, tileIndex, cityOn, aiTeam, monBonus, relicBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
+import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, STURDY, WARD, REVOLT, CHARIOT_CHARGE, ROYAL_SAPPERS, EGYPT_TECH } from './config.js';
+import { G, tileIndex, cityOn, aiTeam, monBonus, relicBonus, towerUp, aiOf, shipStats, shipTier, troopStats, mover } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
@@ -137,7 +137,7 @@ export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && 
 // ---------- dano: base + pesquisa + bônus do triângulo - armadura ----------
 const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';
 export function armorOf(target) {
-  return isTroop(target) && !DEF[target.type].ship && !DEF[target.type].outlaw && !DEF[target.type].merc ? G.tech[target.team].armor : 0;
+  return isTroop(target) && !DEF[target.type].ship && !DEF[target.type].outlaw && !DEF[target.type].merc ? G.tech[target.team].armor + (target.type === 'templar' && cityOn(target.team, 'crochide') ? EGYPT_TECH.crochide : 0) : 0;
 }
 const SIEGE_MELEE_BONUS = 12;   // corpo a corpo desmonta máquina de cerco rápido
 // Pedra (`sturdy`) segura tropa comum; quem é de cerco e o elefante passam direto
@@ -160,11 +160,13 @@ export function attackOf(u, target, extra = 0) {
   if (target && (target.kind === 'b' || target.kind === 'v') && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding + (isRam(u) ? ramPower(u) + (cityOn(u.team, 'royalsappers') ? ROYAL_SAPPERS.vsBuilding : 0) : 0);
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
+  if (d.finisher && target && target.kind === 'u' && target.hp < target.maxHp * d.finisher.below) dmg *= d.finisher.mul;   // Corredor de biga: finaliza quem caiu
   dmg *= fearOf(u);   // assustado pelo rugido do Leão de guerra
   dmg *= dealtMul(u);   // Debug expansão: Fúria de Sekhmet e Pesagem de Anúbis (1 para todos os outros)
   dmg *= 1 + monBonus(u.team, 'dmg') + (target && target.kind === 'b' ? monBonus(u.team, 'vsBuilding') : 0);   // Monumento da Guerra
   const hit = Math.max(1, Math.round((Math.round(dmg * heightMul(u, target)) + extra) * sturdyMul(u, target)) - armorOf(target));
-  return d.rng > 1.5 && !d.siege ? paviseShield(target, ramShield(target, hit)) : hit;
+  const cover = d.rng > 1.5 && !d.siege && target && (target.type === 'ram' || target.type === 'catapult') && cityOn(target.team, 'wetleather') ? 1 - EGYPT_TECH.wetleather : 1;   // Couro molhado (Egito)
+  return d.rng > 1.5 && !d.siege ? paviseShield(target, ramShield(target, Math.max(1, Math.round(hit * cover)))) : hit;
 }
 
 // Pavês do Paveseiro: segura parte do tiro
@@ -409,9 +411,9 @@ export function updateAttack(u, dt) {
   if (!u.path || u.repathTimer <= 0) {
     u.repathTimer = 1;
     const goal = t.size ? t : { x: Math.floor(t.x), y: Math.floor(t.y), size: 1 };
-    u.path = findPath(u.x, u.y, goal, false, false, u.team);
+    u.path = findPath(u.x, u.y, goal, false, false, mover(u));
     if (!u.path && DEF[t.type].boat && rng > 1.5) {   // barco ao largo (ordem sua): atirador vai à margem, se de lá acertar
-      const p = findPath(u.x, u.y, goal, false, true, u.team), end = p && p[p.length - 1];
+      const p = findPath(u.x, u.y, goal, false, true, mover(u)), end = p && p[p.length - 1];
       if (end && Math.hypot(end[0] + 0.5 - t.x, end[1] + 0.5 - t.y) <= rng) u.path = p;
     }
     if (!u.path) {
@@ -533,7 +535,7 @@ export function endFight(u) {
   }
   if (u.amove) {
     const dest = u.amove;
-    u.path = findPath(u.x, u.y, { x: dest[0], y: dest[1] }, true, false, u.team) || findPath(u.x, u.y, { x: dest[0], y: dest[1], size: 1 }, false, true, u.team);
+    u.path = findPath(u.x, u.y, { x: dest[0], y: dest[1] }, true, false, mover(u)) || findPath(u.x, u.y, { x: dest[0], y: dest[1], size: 1 }, false, true, mover(u));
     if (u.path && u.path.length) { u.state = 'move'; u.amove = dest; u.checkTimer = 0; u.stuckCount = 0; }
     else u.amove = null;
     return;
@@ -543,7 +545,7 @@ export function endFight(u) {
   if (u.resume) u.post = null;   // marcha retomada: o próximo encontro mede de outro ponto
   u.resume = null; u.auto = false;
   if (!back) { u.post = null; return; }
-  u.path = findPath(u.x, u.y, { x: back[0], y: back[1] }, true, false, u.team) || findPath(u.x, u.y, { x: back[0], y: back[1], size: 1 }, false, true, u.team);
+  u.path = findPath(u.x, u.y, { x: back[0], y: back[1] }, true, false, mover(u)) || findPath(u.x, u.y, { x: back[0], y: back[1], size: 1 }, false, true, mover(u));
   if (u.path && u.path.length) { u.state = 'move'; u.goal = back; u.checkTimer = 0; u.stuckCount = 0; u.bestD = null; u.noGain = 0; }
   else u.post = null;
 }

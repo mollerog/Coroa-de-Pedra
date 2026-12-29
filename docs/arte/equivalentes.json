@@ -1,6 +1,6 @@
 {
  "leia": "Impressões da MESMA imagem aprovada desenhada em outra máquina (arredondamento do processador). Não é aprovação nova: cada linha só vale enquanto a impressão registrada (aprovada em referencias.json ou em espera em aguardando.json) for a indicada. Só entra depois de comparar os pixels.",
- "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255. 8 peças egípcias em espera (golpe da Ammit, andar da Leoa): 4 a 35 pixels, no máximo 2 níveis em 255. v0.150.0: GitHub (Chromium 153) contra a nuvem do Claude (159), 310 peças com no máximo 4 pixels acima de 8 em 255, e 12 cenas de chão e relevo onde só a fonte dos rótulos de texto muda (o desenho é igual). v0.151.0: 14 peças das tropas egípcias novas, 3 a 14 pixels, no máximo 6 níveis em 255 (branch ci/comparar-trava). 27/12: tela/opcoes (aprovação 027): no GitHub só a fonte do texto muda (mesmo texto e desenho, linhas quebram em outro ponto); imagens comparadas. 29/12: camponês/camponesa construindo (egito/eras, 40 peças): até 17 pixels, no máximo 8 níveis em 255, nenhum acima de 8 (branch tmp/pixels-campones).",
+ "medido": "26/12/2026: GitHub Actions contra a nuvem do Claude, 1 pixel diferente, por 4 níveis em 255. 8 peças egípcias em espera (golpe da Ammit, andar da Leoa): 4 a 35 pixels, no máximo 2 níveis em 255. v0.150.0: GitHub (Chromium 153) contra a nuvem do Claude (159), 310 peças com no máximo 4 pixels acima de 8 em 255, e 12 cenas de chão e relevo onde só a fonte dos rótulos de texto muda (o desenho é igual). v0.151.0: 14 peças das tropas egípcias novas, 3 a 14 pixels, no máximo 6 níveis em 255 (branch ci/comparar-trava). 27/12: tela/opcoes (aprovação 027): no GitHub só a fonte do texto muda (mesmo texto e desenho, linhas quebram em outro ponto); imagens comparadas. 29/12: camponês/camponesa construindo (egito/eras, 40 peças): até 17 pixels, no máximo 8 níveis em 255, nenhum acima de 8 (branch tmp/pixels-campones). 29/12: Duas adagas por era (20 peças): até 19 pixels, 1 pixel em uma peça com 15 níveis, o resto até 8.",
  "pecas": {
   "tela/nova-partida": {
    "9c3745dfab2e9336144f555c": "da5871d47dbe3d81ef154b42"
@@ -1165,6 +1165,236 @@
   },
   "egito/eras/camponesa/era5/t1/esq/constroi": {
    "640x640:119f1fe3:9106d888": "640x640:4b7f4185:afa82414"
-  }
+  },
+  "egito/eras/adagas/era2/t0/dir/anda": {
+   "640x640:43ff2c3d:6235ea72": "640x640:99eaf032:901a6101"
+  },
+  "egito/eras/adagas/era2/t0/esq/anda": {
+   "640x640:d4d027d8:d0d6a677": "640x640:7f26c988:6b3802ef"
+  },
+  "egito/eras/adagas/era2/t1/dir/anda": {
+   "640x640:89cde936:68127147": "640x640:f197e5c1:95f6e7d6"
+  },
+  "egito/eras/adagas/era2/t1/esq/anda": {
+   "640x640:bb279dfe:e7a29eed": "640x640:75f25876:8203fb65"
+  },
+  "egito/eras/adagas/era3/t0/dir/anda": {
+   "640x640:2bb8d216:1bc425f1": "640x640:331a09e0:357e2d87"
+  },
+  "egito/eras/adagas/era3/t0/esq/anda": {
+   "640x640:d0ffbc8d:ab78fc74": "640x640:c8fa5e6d:29f5aef8"
+  },
+  "egito/eras/adagas/era3/t1/dir/anda": {
+   "640x640:392f607b:5c856a8a": "640x640:6c82c065:763f7220"
+  },
+  "egito/eras/adagas/era3/t1/esq/anda": {
+   "640x640:8a099835:902b1da0": "640x640:2dc702c5:ea7d024"
+  },
+  "egito/eras/adagas/era4/t0/dir/anda": {
+   "640x640:1f09168d:d738dca6": "640x640:f0590347:f0f2e43c"
+  },
+  "egito/eras/adagas/era4/t0/esq/anda": {
+   "640x640:199f96df:46e9f6aa": "640x640:f9e80fe3:c566a92e"
+  },
+  "egito/eras/adagas/era4/t1/dir/anda": {
+   "640x640:232b8c97:7a643d2c": "640x640:3147bcbd:941e44c2"
+  },
+  "egito/eras/adagas/era4/t1/esq/anda": {
+   "640x640:296fe608:5b874d4f": "640x640:ffae4cdc:da03ffd3"
+  },
+  "egito/eras/adagas/era5/t0/dir/parado": {
+   "640x640:9f1341c5:36b0079c": "640x640:88a2ee2c:386f0431"
+  },
+  "egito/eras/adagas/era5/t0/dir/anda": {
+   "640x640:4b53eff8:c532401f": "640x640:a1973602:deec47b5"
+  },
+  "egito/eras/adagas/era5/t0/esq/parado": {
+   "640x640:a86b5092:302815ad": "640x640:5e8a3792:4de1b6ad"
+  },
+  "egito/eras/adagas/era5/t0/esq/anda": {
+   "640x640:556bdfea:5aa66c1b": "640x640:6a383182:d9231e9f"
+  },
+  "egito/eras/adagas/era5/t1/dir/parado": {
+   "640x640:347ddfd3:c60a4bec": "640x640:a8aa78fe:c7c94881"
+  },
+  "egito/eras/adagas/era5/t1/dir/anda": {
+   "640x640:c2e9b1ac:668e879d": "640x640:8cabd7f6:80488f33"
+  },
+  "egito/eras/adagas/era5/t1/esq/parado": {
+   "640x640:798b21f:8a2ae13a": "640x640:7dcc191f:a7e4823a"
+  },
+  "egito/eras/adagas/era5/t1/esq/anda": {
+   "640x640:c1cb0ed4:1393f155": "640x640:5d5e8ee8:9210a3d9"
+  },
+  "egito/jogo/warden/era3/t0/dir/anda": {"640x640:a14b47d1:3243565e": "640x640:7a0608fe:fd57c6af"},
+  "egito/jogo/warden/era3/t1/dir/anda": {"640x640:cbcee4f2:c9089257": "640x640:73faea86:922e299b"},
+  "egito/jogo/soldier/era1/nivel0/t0/dir/golpe": {"640x640:ae356c0e:fdbe8eb3": "640x640:8b406579:577fe602"},
+  "egito/jogo/soldier/era1/nivel0/t0/esq/golpe": {"640x640:386d265e:98c7bb9": "640x640:e46d9120:a2343e21"},
+  "egito/jogo/soldier/era1/nivel0/t1/dir/golpe": {"640x640:23731f02:77d8cf11": "640x640:67f685cd:d19a2660"},
+  "egito/jogo/soldier/era1/nivel0/t1/esq/golpe": {"640x640:548ce2b9:c420573c": "640x640:9aa66edf:5cc819a4"},
+  "egito/jogo/soldier/era2/nivel0/t0/dir/golpe": {"640x640:ae356c0e:fdbe8eb3": "640x640:8b406579:577fe602"},
+  "egito/jogo/soldier/era2/nivel0/t0/esq/golpe": {"640x640:386d265e:98c7bb9": "640x640:e46d9120:a2343e21"},
+  "egito/jogo/soldier/era2/nivel0/t1/dir/golpe": {"640x640:23731f02:77d8cf11": "640x640:67f685cd:d19a2660"},
+  "egito/jogo/soldier/era2/nivel0/t1/esq/golpe": {"640x640:548ce2b9:c420573c": "640x640:9aa66edf:5cc819a4"},
+  "egito/jogo/soldier/era3/nivel0/t0/dir/golpe": {"640x640:ae356c0e:fdbe8eb3": "640x640:8b406579:577fe602"},
+  "egito/jogo/soldier/era3/nivel0/t0/esq/golpe": {"640x640:386d265e:98c7bb9": "640x640:e46d9120:a2343e21"},
+  "egito/jogo/soldier/era3/nivel0/t1/dir/golpe": {"640x640:23731f02:77d8cf11": "640x640:67f685cd:d19a2660"},
+  "egito/jogo/soldier/era3/nivel0/t1/esq/golpe": {"640x640:548ce2b9:c420573c": "640x640:9aa66edf:5cc819a4"},
+  "egito/jogo/soldier/era4/nivel0/t0/dir/golpe": {"640x640:ae356c0e:fdbe8eb3": "640x640:8b406579:577fe602"},
+  "egito/jogo/soldier/era4/nivel0/t0/esq/golpe": {"640x640:386d265e:98c7bb9": "640x640:e46d9120:a2343e21"},
+  "egito/jogo/soldier/era4/nivel0/t1/dir/golpe": {"640x640:23731f02:77d8cf11": "640x640:67f685cd:d19a2660"},
+  "egito/jogo/soldier/era4/nivel0/t1/esq/golpe": {"640x640:548ce2b9:c420573c": "640x640:9aa66edf:5cc819a4"},
+  "egito/jogo/soldier/era5/nivel0/t0/dir/golpe": {"640x640:ae356c0e:fdbe8eb3": "640x640:8b406579:577fe602"},
+  "egito/jogo/soldier/era5/nivel0/t0/esq/golpe": {"640x640:386d265e:98c7bb9": "640x640:e46d9120:a2343e21"},
+  "egito/jogo/soldier/era5/nivel0/t1/dir/golpe": {"640x640:23731f02:77d8cf11": "640x640:67f685cd:d19a2660"},
+  "egito/jogo/soldier/era5/nivel0/t1/esq/golpe": {"640x640:548ce2b9:c420573c": "640x640:9aa66edf:5cc819a4"},
+  "egito/jogo/warelephant/era4/t0/nivel0/golpe": {"400x400:aaff3cf1:48700c3e": "400x400:8ea29341:ae291b1a"},
+  "egito/jogo/warelephant/era4/t1/nivel0/golpe": {"400x400:c23cfa97:91234c9c": "400x400:5cdcecbf:f6dc5b78"},
+  "egito/jogo/warelephant/era4/t0/nivel1/golpe": {"400x400:bd3e9f55:16a23480": "400x400:83c87d09:7c5b435c"},
+  "egito/jogo/warelephant/era4/t1/nivel1/golpe": {"400x400:7510e54e:bb3e9399": "400x400:65dada76:20f7a275"},
+  "egito/jogo/warelephant/era4/t0/nivel2/golpe": {"400x400:2eba6420:cb05edc3": "400x400:843e797c:30befc9f"},
+  "egito/jogo/warelephant/era4/t1/nivel2/golpe": {"400x400:6d2e7d05:aacf7d4c": "400x400:abd1558d:10888c28"},
+  "egito/jogo/warelephant/era5/t0/nivel0/golpe": {"400x400:dadbf85b:202bbdbc": "400x400:3744e2ef:85e4cc98"},
+  "egito/jogo/warelephant/era5/t1/nivel0/golpe": {"400x400:a7c67c13:be2ee2d2": "400x400:6d1fa8d3:23e7f1ae"},
+  "egito/jogo/warelephant/era5/t0/nivel1/golpe": {"400x400:4095d9f:d7059f1c": "400x400:52784813:3cbeadf8"},
+  "egito/jogo/warelephant/era5/t1/nivel1/golpe": {"400x400:b5f721ea:29aae2ed": "400x400:5c4fda32:8f63f1c9"},
+  "egito/jogo/warelephant/era5/t0/nivel2/golpe": {"400x400:2eba6420:cb05edc3": "400x400:843e797c:30befc9f"},
+  "egito/jogo/warelephant/era5/t1/nivel2/golpe": {"400x400:6d2e7d05:aacf7d4c": "400x400:abd1558d:10888c28"},
+  "egito/jogo/warpanther/era4/t0/passo1": {"400x400:9c5c5635:aaf5afba": "400x400:3d5c5635:abf5afba"},
+  "egito/jogo/warpanther/era4/t1/passo1": {"400x400:5f729acf:8c7a9320": "400x400:48729acf:8d7a9320"},
+  "egito/jogo/warpanther/era5/t0/passo1": {"400x400:3848fcdc:9283e0d1": "400x400:9d48fcdc:9383e0d1"},
+  "egito/jogo/warpanther/era5/t1/passo1": {"400x400:8f0f840:7408c437": "400x400:8ff0f840:7508c437"},
+  "egito/jogo/greatsword/era1/t0/passo1": {"400x400:2c346a60:f045eca9": "400x400:3de033ae:17003b2f"},
+  "egito/jogo/greatsword/era1/t0/passo2": {"400x400:b4d40ea7:f9dad008": "400x400:deebc744:2addb75"},
+  "egito/jogo/greatsword/era1/t0/mira": {"400x400:cc1b509:216e0e38": "400x400:6bd93a5f:c7f09c50"},
+  "egito/jogo/greatsword/era1/t1/passo1": {"400x400:2b3bf2e1:1b446c52": "400x400:7065ee8f:41febad8"},
+  "egito/jogo/greatsword/era1/t1/passo2": {"400x400:16bdac33:f680fd74": "400x400:a1314494:ff5408e1"},
+  "egito/jogo/greatsword/era1/t1/mira": {"400x400:47eec49b:c739263a": "400x400:92ecb071:6dbbb452"},
+  "egito/jogo/greatsword/era2/t0/passo1": {"400x400:2c346a60:f045eca9": "400x400:3de033ae:17003b2f"},
+  "egito/jogo/greatsword/era2/t0/passo2": {"400x400:b4d40ea7:f9dad008": "400x400:deebc744:2addb75"},
+  "egito/jogo/greatsword/era2/t0/mira": {"400x400:cc1b509:216e0e38": "400x400:6bd93a5f:c7f09c50"},
+  "egito/jogo/greatsword/era2/t1/passo1": {"400x400:2b3bf2e1:1b446c52": "400x400:7065ee8f:41febad8"},
+  "egito/jogo/greatsword/era2/t1/passo2": {"400x400:16bdac33:f680fd74": "400x400:a1314494:ff5408e1"},
+  "egito/jogo/greatsword/era2/t1/mira": {"400x400:47eec49b:c739263a": "400x400:92ecb071:6dbbb452"},
+  "egito/jogo/greatsword/era3/t0/passo1": {"400x400:2c346a60:f045eca9": "400x400:3de033ae:17003b2f"},
+  "egito/jogo/greatsword/era3/t0/passo2": {"400x400:b4d40ea7:f9dad008": "400x400:deebc744:2addb75"},
+  "egito/jogo/greatsword/era3/t0/mira": {"400x400:cc1b509:216e0e38": "400x400:6bd93a5f:c7f09c50"},
+  "egito/jogo/greatsword/era3/t1/passo1": {"400x400:2b3bf2e1:1b446c52": "400x400:7065ee8f:41febad8"},
+  "egito/jogo/greatsword/era3/t1/passo2": {"400x400:16bdac33:f680fd74": "400x400:a1314494:ff5408e1"},
+  "egito/jogo/greatsword/era3/t1/mira": {"400x400:47eec49b:c739263a": "400x400:92ecb071:6dbbb452"},
+  "egito/jogo/greatsword/era4/t0/passo1": {"400x400:2c346a60:f045eca9": "400x400:3de033ae:17003b2f"},
+  "egito/jogo/greatsword/era4/t0/passo2": {"400x400:b4d40ea7:f9dad008": "400x400:deebc744:2addb75"},
+  "egito/jogo/greatsword/era4/t0/mira": {"400x400:cc1b509:216e0e38": "400x400:6bd93a5f:c7f09c50"},
+  "egito/jogo/greatsword/era4/t1/passo1": {"400x400:2b3bf2e1:1b446c52": "400x400:7065ee8f:41febad8"},
+  "egito/jogo/greatsword/era4/t1/passo2": {"400x400:16bdac33:f680fd74": "400x400:a1314494:ff5408e1"},
+  "egito/jogo/greatsword/era4/t1/mira": {"400x400:47eec49b:c739263a": "400x400:92ecb071:6dbbb452"},
+  "egito/jogo/greatsword/era5/t0/passo1": {"400x400:2c346a60:f045eca9": "400x400:3de033ae:17003b2f"},
+  "egito/jogo/greatsword/era5/t0/passo2": {"400x400:b4d40ea7:f9dad008": "400x400:deebc744:2addb75"},
+  "egito/jogo/greatsword/era5/t0/mira": {"400x400:cc1b509:216e0e38": "400x400:6bd93a5f:c7f09c50"},
+  "egito/jogo/greatsword/era5/t1/passo1": {"400x400:2b3bf2e1:1b446c52": "400x400:7065ee8f:41febad8"},
+  "egito/jogo/greatsword/era5/t1/passo2": {"400x400:16bdac33:f680fd74": "400x400:a1314494:ff5408e1"},
+  "egito/jogo/greatsword/era5/t1/mira": {"400x400:47eec49b:c739263a": "400x400:92ecb071:6dbbb452"},
+  "egito/jogo/blackknight/era1/t0/ataque": {"400x400:f5f9b734:e52db79f": "400x400:adc7de9:241914be"},
+  "egito/jogo/blackknight/era1/t0/golpe": {"400x400:249dad34:d2c3a739": "400x400:545865e9:11af0458"},
+  "egito/jogo/blackknight/era1/t0/mira": {"400x400:56426c9:4690d786": "400x400:2fc8879f:eb81bf4e"},
+  "egito/jogo/blackknight/era1/t0/esquerda": {"400x400:41cfac0c:6ee12357": "400x400:ee57c66:5521db71"},
+  "egito/jogo/blackknight/era1/t1/ataque": {"400x400:f265e63:c1bb155a": "400x400:7e309f4a:a67279"},
+  "egito/jogo/blackknight/era1/t1/golpe": {"400x400:c6a7cf60:347992eb": "400x400:6e96d88d:7364f00a"},
+  "egito/jogo/blackknight/era1/t1/mira": {"400x400:411310ef:d4790f02": "400x400:44f1b185:7969f6ca"},
+  "egito/jogo/blackknight/era1/t1/esquerda": {"400x400:bbf821cd:c183fe28": "400x400:cb00349f:a7c4b642"},
+  "egito/jogo/blackknight/era2/t0/ataque": {"400x400:f5f9b734:e52db79f": "400x400:adc7de9:241914be"},
+  "egito/jogo/blackknight/era2/t0/golpe": {"400x400:249dad34:d2c3a739": "400x400:545865e9:11af0458"},
+  "egito/jogo/blackknight/era2/t0/mira": {"400x400:56426c9:4690d786": "400x400:2fc8879f:eb81bf4e"},
+  "egito/jogo/blackknight/era2/t0/esquerda": {"400x400:41cfac0c:6ee12357": "400x400:ee57c66:5521db71"},
+  "egito/jogo/blackknight/era2/t1/ataque": {"400x400:f265e63:c1bb155a": "400x400:7e309f4a:a67279"},
+  "egito/jogo/blackknight/era2/t1/golpe": {"400x400:c6a7cf60:347992eb": "400x400:6e96d88d:7364f00a"},
+  "egito/jogo/blackknight/era2/t1/mira": {"400x400:411310ef:d4790f02": "400x400:44f1b185:7969f6ca"},
+  "egito/jogo/blackknight/era2/t1/esquerda": {"400x400:bbf821cd:c183fe28": "400x400:cb00349f:a7c4b642"},
+  "egito/jogo/blackknight/era3/t0/ataque": {"400x400:f5f9b734:e52db79f": "400x400:adc7de9:241914be"},
+  "egito/jogo/blackknight/era3/t0/golpe": {"400x400:249dad34:d2c3a739": "400x400:545865e9:11af0458"},
+  "egito/jogo/blackknight/era3/t0/mira": {"400x400:56426c9:4690d786": "400x400:2fc8879f:eb81bf4e"},
+  "egito/jogo/blackknight/era3/t0/esquerda": {"400x400:41cfac0c:6ee12357": "400x400:ee57c66:5521db71"},
+  "egito/jogo/blackknight/era3/t1/ataque": {"400x400:f265e63:c1bb155a": "400x400:7e309f4a:a67279"},
+  "egito/jogo/blackknight/era3/t1/golpe": {"400x400:c6a7cf60:347992eb": "400x400:6e96d88d:7364f00a"},
+  "egito/jogo/blackknight/era3/t1/mira": {"400x400:411310ef:d4790f02": "400x400:44f1b185:7969f6ca"},
+  "egito/jogo/blackknight/era3/t1/esquerda": {"400x400:bbf821cd:c183fe28": "400x400:cb00349f:a7c4b642"},
+  "egito/jogo/blackknight/era4/t0/ataque": {"400x400:f5f9b734:e52db79f": "400x400:adc7de9:241914be"},
+  "egito/jogo/blackknight/era4/t0/golpe": {"400x400:249dad34:d2c3a739": "400x400:545865e9:11af0458"},
+  "egito/jogo/blackknight/era4/t0/mira": {"400x400:56426c9:4690d786": "400x400:2fc8879f:eb81bf4e"},
+  "egito/jogo/blackknight/era4/t0/esquerda": {"400x400:41cfac0c:6ee12357": "400x400:ee57c66:5521db71"},
+  "egito/jogo/blackknight/era4/t1/ataque": {"400x400:f265e63:c1bb155a": "400x400:7e309f4a:a67279"},
+  "egito/jogo/blackknight/era4/t1/golpe": {"400x400:c6a7cf60:347992eb": "400x400:6e96d88d:7364f00a"},
+  "egito/jogo/blackknight/era4/t1/mira": {"400x400:411310ef:d4790f02": "400x400:44f1b185:7969f6ca"},
+  "egito/jogo/blackknight/era4/t1/esquerda": {"400x400:bbf821cd:c183fe28": "400x400:cb00349f:a7c4b642"},
+  "egito/jogo/blackknight/era5/t0/ataque": {"400x400:f5f9b734:e52db79f": "400x400:adc7de9:241914be"},
+  "egito/jogo/blackknight/era5/t0/golpe": {"400x400:249dad34:d2c3a739": "400x400:545865e9:11af0458"},
+  "egito/jogo/blackknight/era5/t0/mira": {"400x400:56426c9:4690d786": "400x400:2fc8879f:eb81bf4e"},
+  "egito/jogo/blackknight/era5/t0/esquerda": {"400x400:41cfac0c:6ee12357": "400x400:ee57c66:5521db71"},
+  "egito/jogo/blackknight/era5/t1/ataque": {"400x400:f265e63:c1bb155a": "400x400:7e309f4a:a67279"},
+  "egito/jogo/blackknight/era5/t1/golpe": {"400x400:c6a7cf60:347992eb": "400x400:6e96d88d:7364f00a"},
+  "egito/jogo/blackknight/era5/t1/mira": {"400x400:411310ef:d4790f02": "400x400:44f1b185:7969f6ca"},
+  "egito/jogo/blackknight/era5/t1/esquerda": {"400x400:bbf821cd:c183fe28": "400x400:cb00349f:a7c4b642"},
+  "egito/jogo/villager/era3/campones/construindo": {"400x400:d8e78326:f140d7ed": "400x400:7ea8b452:417cd043"},
+  "egito/jogo/villager/era3/camponesa/construindo": {"400x400:c161eb95:9b38653e": "400x400:fbb9038e:55a68cf1"},
+  "egito/jogo/villager/era3/camponesa/colhe-tree": {"400x400:c241a9ce:6f9a7b05": "400x400:594cd259:d9ccaa62"},
+  "egito/jogo/tiro/fogo/0.15": {"800x600:ba22648:854373ed": "800x600:74d67ba1:50f8f154"},
+  "egito/jogo/tiro/fogo/0.5": {"800x600:b7689d7:b5d8a8e6": "800x600:5cda04e7:be618ae2"},
+  "egito/jogo/tiro/fogo/0.85": {"800x600:92dfa297:25376ed4": "800x600:178f87ee:b89d4809"},
+  "egito/jogo/tiro/chuva-torre-assalto/0.15": {"800x600:899696be:33db9bad": "800x600:1fc8edbe:bf59c4ad"},
+  "egito/jogo/tiro/chuva-torre-assalto/0.85": {"800x600:34ac3b8e:72bc7c1": "800x600:4200ecbf:aff071ee"},
+  "egito/jogo/tiro/chuva-torre-flutuante/0.15": {"800x600:6879e518:ff420ce9": "800x600:492a8f61:c97ffb8"},
+  "egito/jogo/tiro/chuva-torre-flutuante/0.5": {"800x600:e3ba992d:18093d48": "800x600:4fbcbef0:be339f05"},
+  "egito/jogo/tiro/chuva-torre-flutuante/0.85": {"800x600:ce23e9a8:26cd0cfb": "800x600:554546a8:32dc85fb"},
+  "icone/civ_eg_blades": {"33390:311423a5": "33390:fc69cefb"},
+  "icone/civ_eg_composite": {"41774:963df6c2": "41774:7a4af5f7"},
+  "icone/civ_eg_mc_greatsword": {"28722:e0c87d99": "28722:80e73953"},
+  "egito/jogo/warden/era4/t0/dir/anda": {"640x640:4d48dc20:5dcb6c8f": "640x640:ef928a03:28dfdce0"},
+  "egito/jogo/warden/era4/t1/dir/anda": {"640x640:dab5a8ab:b318f28e": "640x640:5531997:7c3e89d2"},
+  "egito/jogo/warden/era5/t0/dir/parado": {"640x640:13d8c1c5:5b22079c": "640x640:79ddae2c:aac68431"},
+  "egito/jogo/warden/era5/t0/dir/anda": {"640x640:a0efe115:c7322e06": "640x640:fd9d236e:6b86359b"},
+  "egito/jogo/warden/era5/t0/dir/pronto": {"640x640:980eb4bd:f6f6127c": "640x640:92773516:ac600691"},
+  "egito/jogo/warden/era5/t0/esq/parado": {"640x640:8fc29092:c40195ad": "640x640:18407792:813b36ad"},
+  "egito/jogo/warden/era5/t0/esq/pronto": {"640x640:69dbd357:b428a110": "640x640:72071e9b:34742a54"},
+  "egito/jogo/warden/era5/t1/dir/parado": {"640x640:491fdfd3:5b544bec": "640x640:eda6b8fe:aaf8c881"},
+  "egito/jogo/warden/era5/t1/dir/anda": {"640x640:4dc67b9:ea8cf0ea": "640x640:12b98eca:8ee0f87f"},
+  "egito/jogo/warden/era5/t1/dir/pronto": {"640x640:f19f4650:b90bc61b": "640x640:86efceb7:6e75ba30"},
+  "egito/jogo/warden/era5/t1/esq/parado": {"640x640:a9f6321f:18ede13a": "640x640:4896991f:d627823a"},
+  "egito/jogo/warden/era5/t1/esq/pronto": {"640x640:f5d036c3:2cf96e28": "640x640:7440be6f:ad44f76c"},
+  "egito/jogo/villager/era1/campones/construindo": {"400x400:229f755b:70975acc": "400x400:64f561b7:c0d35322"},
+  "egito/jogo/villager/era1/camponesa/construindo": {"400x400:4830e188:a9b4e58b": "400x400:491be6d3:64230d3e"},
+  "egito/jogo/villager/era1/camponesa/colhe-tree": {"400x400:e6e9d5d7:a0644ad4": "400x400:1f0f1180:a967a31"},
+  "egito/jogo/villager/era2/campones/construindo": {"400x400:3429af58:1648820b": "400x400:e85a71a4:66847a61"},
+  "egito/jogo/villager/era2/camponesa/construindo": {"400x400:ad405789:3f18481e": "400x400:4f938ece:f9866fd1"},
+  "egito/jogo/villager/era2/camponesa/colhe-tree": {"400x400:989d16e:61e4a11b": "400x400:f81eb729:cc16d078"},
+  "egito/jogo/villager/era4/campones/construindo": {"400x400:e363b490:c1e65151": "400x400:40da488c:122249a7"},
+  "egito/jogo/villager/era4/camponesa/construindo": {"400x400:805a288c:81ab1f43": "400x400:9b17d378:24fdaa37"},
+  "egito/jogo/villager/era4/camponesa/colhe-tree": {"400x400:edebccf6:80e476f9": "400x400:a6f6ca7b:3d8d5528"},
+  "egito/jogo/villager/era5/campones/construindo": {"400x400:5aaf135b:2495b540": "400x400:261488b3:74d1ad96"},
+  "egito/jogo/villager/era5/camponesa/construindo": {"400x400:74875163:edba849a": "400x400:cbf71ee4:a828ac4d"},
+  "egito/jogo/villager/era5/camponesa/colhe-tree": {"400x400:cbaf84d4:fba897d5": "400x400:e8bf277:65dac732"},
+  "egito/jogo/swordsman/era3/nivel1/t0/dir/golpe": {"640x640:cbf05a8b:9182aa24": "640x640:71f05a8b:e382aa24"},
+  "egito/jogo/swordsman/era3/nivel1/t0/esq/golpe": {"640x640:5db07043:f35a705e": "640x640:f0c2c597:26fa17e2"},
+  "egito/jogo/swordsman/era3/nivel1/t1/dir/golpe": {"640x640:f41da0ed:879a3d72": "640x640:c81da0ed:d99a3d72"},
+  "egito/jogo/swordsman/era3/nivel1/t1/esq/golpe": {"640x640:1103aad1:5b56340a": "640x640:c9f2f95:8ef5db8e"},
+  "egito/jogo/swordsman/era4/nivel1/t0/dir/golpe": {"640x640:cbf05a8b:9182aa24": "640x640:71f05a8b:e382aa24"},
+  "egito/jogo/swordsman/era4/nivel1/t0/esq/golpe": {"640x640:5db07043:f35a705e": "640x640:f0c2c597:26fa17e2"},
+  "egito/jogo/swordsman/era4/nivel1/t1/dir/golpe": {"640x640:f41da0ed:879a3d72": "640x640:c81da0ed:d99a3d72"},
+  "egito/jogo/swordsman/era4/nivel1/t1/esq/golpe": {"640x640:1103aad1:5b56340a": "640x640:c9f2f95:8ef5db8e"},
+  "egito/jogo/swordsman/era5/nivel1/t0/dir/golpe": {"640x640:cbf05a8b:9182aa24": "640x640:71f05a8b:e382aa24"},
+  "egito/jogo/swordsman/era5/nivel1/t0/esq/golpe": {"640x640:5db07043:f35a705e": "640x640:f0c2c597:26fa17e2"},
+  "egito/jogo/swordsman/era5/nivel1/t1/dir/golpe": {"640x640:f41da0ed:879a3d72": "640x640:c81da0ed:d99a3d72"},
+  "egito/jogo/swordsman/era5/nivel1/t1/esq/golpe": {"640x640:1103aad1:5b56340a": "640x640:c9f2f95:8ef5db8e"},
+  "unidade/climber/era3/t0/passo1": {"400x400:a4d536a7:96497f5e": "400x400:5a9ba19a:ad45c3af"},
+  "unidade/climber/era3/t0/passo2": {"400x400:6ffdae9c:9d15bd0f": "400x400:5d48cb42:6eb516d9"},
+  "unidade/climber/era3/t1/passo1": {"400x400:4e7437f6:b5c8cac9": "400x400:74ec3abb:ccc50f1a"},
+  "unidade/climber/era3/t1/passo2": {"400x400:f2de5fd9:bc95087a": "400x400:3591390f:8e346244"},
+  "unidade/climber/era4/t0/passo1": {"400x400:5ac0a52b:5b87750c": "400x400:242ff012:7283b95d"},
+  "unidade/climber/era4/t0/passo2": {"400x400:691163bb:54d19b6e": "400x400:1099a529:2670f538"},
+  "unidade/climber/era4/t1/passo1": {"400x400:4ada8162:e858f05d": "400x400:1bd6553b:ff5534ae"},
+  "unidade/climber/era4/t1/passo2": {"400x400:5d946e16:e1a316bf": "400x400:2f496314:b3427089"},
+  "unidade/climber/era5/t0/passo1": {"400x400:ea4e9f28:65889441": "400x400:dabd6541:7c84d892"},
+  "unidade/climber/era5/t0/passo2": {"400x400:269c7103:4425fd78": "400x400:9a98e4d1:15c55742"},
+  "unidade/climber/era5/t1/passo1": {"400x400:f03a5bdf:ca70c914": "400x400:b6de5236:e16d0d65"},
+  "unidade/climber/era5/t1/passo2": {"400x400:678337c7:d02ac7d4": "400x400:ad4c7f95:a1ca219e"}
  }
 }

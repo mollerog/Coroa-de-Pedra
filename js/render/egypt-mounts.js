@@ -72,6 +72,31 @@ export function drawEgyptCamel(f, color, era) {
 }
 
 // ================================================================ CARRO DE BOIS
+// Eras IV e V (o carro existe desde a III): penacho no animal.
+const plume = (x, y, color, gold) => at(x, y, 0, () => { for (const r of [-.45, .35]) at(0, 0, r, () => part('M-.9 0C-2.4-3-1.8-6.4 0-7.4C1.8-6.4 2.4-3 .9 0Z', r < 0 ? LINEN : color, () => line('M0-.6L0-6.6', GOLD, .5), .7));
+  dot(0, 0, 1.5, OUT); dot(0, 0, 1.05, gold ? GOLD : BRONZE); });
+// O carro moderniza: III = o publicado (2 rodas de madeira); IV = aro de bronze, taipais altos e toldo de linho;
+// V = carroça de 4 rodas, mais comprida, toldo duplo do time com franja de ouro.
+const rimmed = (turn, dark) => { wheel(turn, dark); const k = dr.ctx; k.beginPath(); k.arc(0, 0, 7, 0, TAU); k.lineWidth = 1.2; k.strokeStyle = dark ? BRONZE_D : BRONZE; k.stroke(); };
+const axle = (x, y, turn, dark, k = 1) => at(x, y, 0, () => { dr.ctx.scale(k, k); rimmed(turn, dark); });
+const canopy = (x0, x1, foot, top, color, gold) => {
+  for (const x of [x0 + 1.4, x1 - 1.4]) cord(`M${x} ${foot}L${x} ${top + 2}`, WOOD, 1.3);
+  const d = `M${x0 - 1.6} ${top + 3}C${x0 + 2} ${top - 4} ${x1 - 2} ${top - 4} ${x1 + 1.6} ${top + 3}C${x1 - 4} ${top + 1} ${x0 + 4} ${top + 1} ${x0 - 1.6} ${top + 3}Z`;
+  part(d, gold ? color : LINEN, () => { for (let x = x0 + 2; x < x1; x += 5) line(`M${x} ${top - 6}L${x - .6} ${top + 4}`, gold ? LINEN : color, 2); }, 1);
+  if (gold) { line(`M${x0 - 1} ${top + 2.6}C${x0 + 4} ${top + .8} ${x1 - 4} ${top + .8} ${x1 + 1} ${top + 2.6}`, GOLD, 1.6);
+    for (let x = x0 + 2; x < x1; x += 3.6) dot(x, top + 3, .8, GOLD);
+    const mid = (x0 + x1) / 2; dot(mid, top - 3.4, 1.8, OUT); dot(mid, top - 3.4, 1.3, GOLD); }
+};
+// caixa dos carros modernizados: taipais altos com ripas, pano do time no costado
+const bed = (x0, x1, y0, y1, color, gold) => {
+  part(`M${x0} ${y0 - 2}C${x0 + 3} ${y0 + 1} ${x0 + 6} ${y0} ${x0 + 9} ${y0}L${x1 - 9} ${y0}C${x1 - 6} ${y0} ${x1 - 3} ${y0 + 1} ${x1} ${y0 - 2}L${x1 - 2} ${y1}L${x0 + 2} ${y1}Z`, WOOD_L, () => {
+    fill(`M${x0 - 2} ${y1 - 3}L${x1 + 2} ${y1 - 3}L${x1 + 2} ${y1 + 2}L${x0 - 2} ${y1 + 2}Z`, '#7a5432');
+    for (let x = x0 + 5; x < x1 - 2; x += 5) line(`M${x} ${y0}L${x} ${y1}`, WOOD_D, .7);
+    line(`M${x0} ${y0 + 3.4}L${x1} ${y0 + 3.4}`, BRONZE_D, 1.2); }, 1);
+  cord(`M${x0} ${y0 - 2}C${x0 + 3} ${y0 + 1} ${x0 + 6} ${y0} ${x0 + 9} ${y0}L${x1 - 9} ${y0}C${x1 - 6} ${y0} ${x1 - 3} ${y0 + 1} ${x1} ${y0 - 2}`, gold ? GOLD : BRONZE, 1.4);
+  const mid = (x0 + x1) / 2;
+  part(`M${mid - 6.6} ${y0}L${mid + 6.6} ${y0}L${mid + 6.2} ${y1 - 1.4}L${mid - 6.2} ${y1 - 1.4}Z`, color, () => { line(`M${mid - 7} ${y0 + 2}L${mid + 7} ${y0 + 2}`, LINEN, .9); line(`M${mid - 7} ${y1 - 2.8}L${mid + 7} ${y1 - 2.8}`, gold ? GOLD : BRONZE, .9); }, .8);
+};
 const amphora = (x, y, k = 1) => at(x, y, 0, () => { dr.ctx.scale(k, k); part('M-1.4-7.6L1.4-7.6L1.2-6C3.6-4.6 3.8-1.6 2 1.4L.6 3.4L-.6 3.4L-2 1.4C-3.8-1.6-3.6-4.6-1.2-6Z', '#b96a3c', () => { E(1.6, -1, 1.4, 4, 'rgba(70,25,8,.3)'); line('M-4-3.2L4-3.2', LINEN, .9); }, .9); cord('M-1.6-7.6L1.6-7.6', '#8a4a28', 1); });
 const sheaf = (x, y, r) => at(x, y, r, () => { part('M-2.4 4L-1.4-1L-4-7C-1-9 2-9 4-7L1.4-1L2.4 4Z', '#e3bc55', () => { for (const x of [-2.4, -.6, 1.2, 2.8]) line(`M${x * .4} -1L${x} -8.4`, '#a8812c', .5); }, .9); cord('M-1.8-1L1.8-1', HIDE, 1); });
 export function drawEgyptOxCart(f, color, era) {
@@ -83,8 +108,20 @@ export function drawEgyptOxCart(f, color, era) {
       cord('M9.4-21.6C11.2-18.6 11.4-15 10-10.6', WOOD_L, 1.7);
       cord('M9.8-15.6L-13-13', WOOD_L, 1.5);
     },
+    head: era >= 4 && !f.hitFlash ? () => plume(-.2, -5.6, color, gold) : null,
   }); dr.ctx.restore(); };
-  at(-19, 0, 0, () => {
+  const cargo = () => { sheaf(-8.6, -22.4, -.25); sheaf(-4, -23.6, .05); amphora(1.8, -21.4, 1.05); amphora(6.4, -21, .95); sheaf(10, -21.6, .3); };
+  if (era >= 4) at(-19, 0, 0, () => {
+    const big = era >= 5, x0 = big ? -27 : -15, x1 = 15;
+    if (big) E(-14.6, 1, 14, 4.2, 'rgba(40,25,5,.28)');   // sombra das rodas de trás
+    for (const x of big ? [-17.2, 8.8] : [1.8]) axle(x, -8, turn, true);
+    cord('M10-13.4L23-14.6', WOOD_L, 1.5);
+    if (big) { at(-12, 0, 0, cargo); amphora(12, -21, .9); } else cargo();
+    canopy(x0 + 1, x1 - 1, -21, -37, color, gold);
+    bed(x0, x1, -21, -10.4, color, gold);
+    for (const x of big ? [-20.8, 5.2] : [-1.8]) axle(x, -7.2, turn, false);
+  });
+  else at(-19, 0, 0, () => {
     wheel2(1.8, -8, turn, true);
     cord('M10-13.4L23-14.6', WOOD_L, 1.5);
     // carga: ânforas e feixes de trigo (acima da borda da caixa)
@@ -111,8 +148,20 @@ export function drawEgyptDonkeyCart(f, color, era) {
       cord('M8.6-20.6C10-18 10-15 8.6-12.4', color, 1.3);
       cord('M8.8-15.2L-12-12.4', WOOD_L, 1.2);
     },
+    head: era >= 4 && !f.hitFlash ? () => at(3, -2.6, .5, () => { dr.ctx.scale(.62, .62); plume(0, 0, color, gold); }) : null,
   }); dr.ctx.restore(); };
-  at(-17, 0, 0, () => {
+  const cargo = () => { basket(-5.6, -19.4); amphora(.8, -19.6, .85); basket(6.6, -19.4); };
+  if (era >= 4) at(-17, 0, 0, () => {
+    const big = era >= 5, x0 = big ? -23 : -12, x1 = 12;
+    if (big) E(-13, 1, 11.6, 3.8, 'rgba(40,25,5,.28)');
+    for (const x of big ? [-14.6, 7] : [1.6]) axle(x, -7, turn, true, .88);
+    cord('M9-11.6L21-13', WOOD_L, 1.3);
+    if (big) { at(-11, 0, 0, cargo); amphora(9, -19.6, .75); } else cargo();
+    canopy(x0 + 1, x1 - 1, -18, -35, color, gold);
+    bed(x0, x1, -18, -9.4, color, gold);
+    for (const x of big ? [-17.8, 3.8] : [-1.6]) axle(x, -6.4, turn, false, .88);
+  });
+  else at(-17, 0, 0, () => {
     wheel3(1.6, -7, turn, true);
     cord('M9-11.6L21-13', WOOD_L, 1.3);
     basket(-5.6, -19.4); amphora(.8, -19.6, .85); basket(6.6, -19.4);

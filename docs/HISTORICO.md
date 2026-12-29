@@ -2,6 +2,12 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.208.0** (Egito, três por construção completo: Sacerdotisa de Sekhmet, Porta-estandarte, Sacerdote leitor, Corredor de biga e Escalador, que passa muralha).
+- **v0.207.0** (Egito, três por construção, 1ª parte: 10 pesquisas próprias, Corneteiro de guerra no Quartel, Batedor e Duas adagas no Posto; `trainList` em `civ.js`).
+- **v0.206.0** (Egito: nomes próprios das pesquisas; Lanceiro, Khopesh e Medjai mudam de desenho por nível de pesquisa).
+- **v0.205.0** (Egito: um desenho por era para Sacerdote sem e Escudeiro de Sobek, III a V, e Guarda sherden, IV e V).
+- **v0.204.0** (o mesmo para Arpoador e Duas adagas, II a V, e Biga arqueira, III a V; camponês/camponesa, Batedor e Biga de lanceiro desde a v0.202.0; as demais tropas egípcias vêm de 3 em 3).
+- **v0.203.0** (doma por isca das feras; Egito doma crocodilo e hipopótamo, que viram guardas do rio).
 - **v0.202.0** (Egito: camponês/camponesa e Batedor com um desenho por era, I a V; Biga de lanceiro, III a V).
 - **v0.201.1** (corrige: escolher Nilo no menu abria Lagos; tipo novo de mapa entra na lista de `prefs.mapType`, em `state.js`).
 - **v0.201.0** (mapa do Nilo, letra V, com zebra, hipopótamo e um crocodilo alfa; Doca e Porto exigem água na frente de um lado).

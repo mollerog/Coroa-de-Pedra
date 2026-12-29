@@ -15,7 +15,7 @@ import { G, cam, cityOn, troopTier } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
 import { drawCached } from './cache.js';
 import { shade } from './palette.js';
-import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBear, drawBuffalo, drawCamel, drawCat, drawElephant, drawGoat, drawSheep, SIZE, WHITE } from './fauna-art.js';
+import { drawNileDonkey, TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBear, drawBuffalo, drawCamel, drawCat, drawElephant, drawGoat, drawSheep, SIZE, WHITE } from './fauna-art.js';
 import { toolOf, chargeUp, drawHaulAntigo } from './sprites.js';
 import { drawRelic } from './relic-art.js';
 import { MERCS, PRETO } from './merc-art.js';
@@ -591,14 +591,20 @@ function drawVillager(u, color, era) {
   at(0, g.y, lean, () => {
     const cabeca = () => at(0.9, -13, -lean * 0.5, () => E ? E.head(u.fem, color, era) : u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
     const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), skin), armN = (x, y) => { arm(-2.4, -7.6, x, y, 1, sleeve, skin); if (!load && (E || !(u.fem && era <= 2))) sobreOmbro(-2.4, -7.6, E ? () => { if (era === 3) E.shoulder(u.fem, color); cabeca(); } : cabeca); /* a trança das eras I e II passa por trás */ };
+    const canga = E && haul && !u.haulOld && !fight && !(u.haul ? u.haul === 'cart' : cityOn(u.team, 'cart'));   // a canga fica nos ombros também parado
     if (load === 'wood') { }   // vai no ombro, por cima
-    else if (!kind && (!haul || fight || rests(u)) && !load) armsF(3.6 + g.sw * 2.4, 0.4);
+    else if (!kind && !canga && (!haul || fight || rests(u)) && !load) armsF(3.6 + g.sw * 2.4, 0.4);
     if (E) E.body(u.fem, color, lean, g.sw, era); else if (u.fem) dress(color, era, lean, g.sw); else torso('tunic', u.team, color, era);
     if (near && era >= 2 && !u.fem && !E) part('M-3.9-.2L-1.5 .1L-1.4 2.8C-2.2 3.5-3.6 3.3-4.2 2.6Z', LEATHER);   // bolsa
     if (era >= 5 && !u.fem && !E) line('M-4.9 2.7C-2.4 3.7 2.6 3.6 5.2 2.5', GOLD, 0.9);
     cabeca();
     if (load) { carry(load, u, armsF, armN); return; }
-    if (haul && !fight && !rests(u)) { armsF(6, -1.4); armN(4.6, -0.6); return; }
+    if (canga || haul && !fight && !rests(u)) {
+      if (!E || u.haulOld) { armsF(6, -1.4); armN(4.6, -0.6); }
+      else if (u.haul ? u.haul === 'cart' : cityOn(u.team, 'cart')) { armsF(3.6 + g.sw * 2.4, 0.4); armN(-4.6, -2.2); }   // puxa o burro pela corda
+      else { armsF(7.2, -7.4); armN(4.6, -7.2); }   // as duas mãos na canga
+      return;
+    }
     if (fight) {   // caça e defesa: lança curta de caçador
       const v = b.v, hx = 1 + Math.max(0, v) * 5 + Math.min(0, v) * 4, hy = -5.4;
       armN(hx, hy); at(hx, hy, 1.45, () => { ctx.scale(0.72, 0.72); spear(0, color, E); }); grip(hx, hy, skin); return;
@@ -694,14 +700,63 @@ function wagon(type, color, n, turn, rest) {
   for (const x of [-27, -7]) { stick(x, -8.4, x, -18, 1.7, WOOD); dot(x, -18, 1.1, STEEL_DK); }
   wheel(-17, -6.4, 6.6, turn);
 }
+// ---------- Egito: Canga com cestos (nível 1) e Burro com alforjes (nível 2), no lugar do Carrinho e da Carroça ----------
+const REED = '#c9a15c', REED_D = '#8a6a32';
+function hamper(x, y, color, type, n) {   // cesto de junco; `y` = boca do cesto
+  if (n) at(x, y - 0.4, 0, () => { ctx.scale(0.72, 0.72); heap(type, -5.6, 5.6, 0, n); });
+  part(`M${x - 4.6} ${y}L${x + 4.6} ${y}L${x + 3.2} ${y + 5.2}C${x + 1.4} ${y + 6} ${x - 1.4} ${y + 6} ${x - 3.2} ${y + 5.2}Z`, REED, () => { for (const h of [2.4, 4.2]) line(`M${x - 5} ${y + h}L${x + 5} ${y + h}`, REED_D, 0.6); line(`M${x - 5} ${y + 0.9}L${x + 5} ${y + 0.9}`, color, 1.5); }, 0.9);
+}
+// no ombro quando anda; parado ou lutando, fica no chão atrás dele
+function yoke(type, color, n, k, rest, skin, hip) {
+  const a = Math.ceil(n / 2), b = Math.floor(n / 2);
+  if (rest) {   // na luta, pousada inteira atrás dele: a vara deitada sobre os dois cestos, amarrada neles
+    hamper(-24, -5.8, color, type, a); hamper(-11, -5.8, color, type, b);
+    line('M-29-6.4L-6-6.4', OUT, 3); line('M-29-6.4L-6-6.4', WOOD_LT, 1.8);
+    for (const x of [-24, -11]) for (const dx of [-3, 3]) line(`M${x + dx} -7.4L${x + dx} -5.2`, '#ece2c8', 1);
+    return;
+  }
+  // a vara vai nos ombros (`hip` = altura do quadril naquele passo); os cestos pendem na altura do joelho
+  const top = hip - 7.2, y = -8.2 + [0, 0.5, 0, -0.5][k];
+  for (const [x, m] of [[-13, b], [13, a]]) {
+    hamper(x, y, color, type, m);
+    for (const dx of [-4.4, 4.4]) { const d = `M${x} ${top}L${x + dx} ${y}`; line(d, OUT, 1.9); line(d, '#ece2c8', 0.9); }
+  }
+  const pole = `M-14.4 ${top - 0.6}C-8 ${top + 0.6} 8 ${top + 0.6} 14.4 ${top - 0.6}`;
+  line(pole, OUT, 3); line(pole, WOOD_LT, 1.8);
+  grip(4.6, top + 0.3, skin); grip(7.2, top + 0.2, skin);
+}
+function packDonkey(type, color, n, k, rest, team) {
+  const walking = !rest, s = 0.8, x = rest ? -27 : -25;
+  if (walking) { line(`M${x + 14} -14.6C${x + 17} -8 -9 -4-4.6-2.4`, OUT, 2); line(`M${x + 14} -14.6C${x + 17} -8 -9 -4-4.6-2.4`, '#d3bd8e', 0.9); }
+  at(x, 0, 0, () => {
+    ctx.scale(s, s);
+    drawNileDonkey({ walking, phase: k / 4 * TAU, state: 'tame', team, id: 0, hitFlash: 0, x: 0, y: 0 }, null, {
+      body() {
+        heap(type, -10, 5, -20.4, n);
+        part('M-8-20.4C-4-19.4 0-19.6 3.6-20.4C4.6-17 4.4-14 3-11.4C-1-10.6-5-10.8-8.4-11.8C-9-14.6-8.8-17.6-8-20.4Z', color, () => line('M-10-13.4L5-13', '#ece2c8', 1), 0.9);
+        line('M-6-19.6L-5-14M1-19.6L0-14', OUT, 1.6); line('M-6-19.6L-5-14M1-19.6L0-14', '#d3bd8e', 0.7);
+        part('M-8.6-15.4L3.6-15.4L1.8-7.8C-.6-6.8-4.6-6.8-6.8-7.8Z', REED, () => { for (const h of [-12.8, -10.4]) line(`M-10 ${h}L5 ${h}`, REED_D, 0.7); line('M-10-14.4L5-14.4', REED_D, 1.2); }, 0.9);
+        line('M8.6-20.6C10-18 10-15 8.6-12.4', color, 1.3);
+      },
+    });
+  });
+}
 function paintHaul(u, sx, sy, front) {
   const cart = u.haul ? u.haul === 'cart' : cityOn(u.team, 'cart');
-  if (cart === front) return;
+  const egypt = !u.haulOld && (u.civ ?? G.civ?.[u.team]) === 'egypt';
+  if (cart === front) return;   // canga (como o carrinho) por cima; burro (como a carroça) por trás
   const cap = CARRY_CAPACITY + (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cart ? WHEELBARROW.carry : 0);
   const n = Math.max(1, Math.min(4, Math.round(u.carry / cap * 4))), z = cam.zoom, hit = strikes(u), rest = hit || rests(u);
   const k = u.walking && !rest ? Math.floor(frac(G.time * 9 * SPOKES / TAU + u.id * 0.16) * 4) : 0, turn = k / 4 * TAU / SPOKES;
   // parado, o veículo fica um pouco afastado; na luta o Carrinho fica para trás, para não tampar a lança
   const dx = cart ? (rest ? -2 : 0) : hit ? -26 : rest ? 3 : 0;
+  if (egypt) {
+    const step = rest || !u.walking ? 0 : Math.floor(frac(G.time * 2.07 + u.id * 0.16) * 4), still = rest || !u.walking, team = TEAM_COLORS[u.team];
+    const paint = () => { near = z >= 0.7; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); if (cart) packDonkey(u.carryType, team, n, step, still, u.team); else yoke(u.carryType, team, n, step, hit, EGYPT_PEOPLE.skin, stride(u).y); ctx.restore(); };
+    if (!style.cache || ctx.canvas !== canvas) return paint();
+    const box = cart ? [40, 34, 2, 4] : hit ? [32, 18, 0, 4] : [20, 24, 20, 4];
+    return drawCached(['haul-eg', cart ? 'd' : 'y', u.team, u.carryType, n, step, hit ? 1 : 0, rest ? 1 : 0, still ? 1 : 0, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], box, paint, undefined, false, true);
+  }
   const figure = () => { near = z >= 0.7; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); ctx.translate(dx, 0); if (u.haulOld) drawHaulAntigo(u, front, cart); else if (cart) wagon(u.carryType, TEAM_COLORS[u.team], n, turn, rest); else barrow(u.carryType, TEAM_COLORS[u.team], n, turn); ctx.restore(); };
   if (!style.cache || ctx.canvas !== canvas) return figure();
   const box = cart ? [32, 30, 7, 3] : [Math.max(2, 2 - dx), 26, Math.max(2, 24 + dx), 3];
@@ -882,9 +937,9 @@ function drawShooter(u, color, era) {
 
 // ---------- Monge e Sacerdote ----------
 const ROBE = 'M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-4 5-1 5.7 3C6.2 6 6.6 7.6 6.7 9C3 10.4-3.4 10.6-6.6 9.2C-6.2 6-5.2 2-4.3-1.4C-4.2-4-4.5-5.6-3.9-7.6Z';
-function drawCleric(u, color) {
+function drawCleric(u, color, era) {
   if (u.relic) return carryRelic(u, color);
-  if (u.civ === 'egypt' && u.type === 'priest') return drawHighPriest(u, color);
+  if (u.civ === 'egypt' && u.type === 'priest') return drawHighPriest(u, color, era);
   const priest = u.type === 'priest', g = stride(u), on = u.working, glow = on ? 1 + Math.sin(G.time * 10) * 0.25 : 0.5, rgb = priest ? '255,214,90' : '120,255,140', cloth = priest ? '#efe8d6' : '#6a4a33';
   humanLeg(true, g, '#3a2a20', '#2a1c14'); humanLeg(false, g, '#4a3628', priest ? '#5b2f78' : '#6e4a2c');
   at(0, g.y, u.walking ? 0.04 : 0, () => {
@@ -1226,7 +1281,7 @@ export function drawPenned(type, team, i, sx, sy) {
   ctx.restore(); G.time = now;
 }
 
-const drawMercFig = (u, color) => (u.civ === 'egypt' ? EGYPT_MERCS : MERCS)[u.type](u, color);   // mercenários: desenho próprio (merc-art.js)
+const drawMercFig = (u, color, era) => u.civ === 'egypt' ? EGYPT_MERCS[u.type](u, color, era) : MERCS[u.type](u, color);   // mercenários: desenho próprio (merc-art.js)
 export const FIGURES = { axeman: drawMercFig, slinger: drawMercFig, paveser: drawMercFig, greatsword: drawMercFig, blackknight: drawMercFig, villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider, ambusher: drawAmbusher, cleaver: drawCleaver, roper: drawRider,
   champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, donkeycart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
@@ -1261,14 +1316,14 @@ function frameOf(u, era) {
     const q = shoots ? UNITS[u.type].cd / 10 : 0.07;
     f.cooldown = Math.min(shoots ? 9 : 0.35, Math.max(0, Math.round(u.cooldown / q) * q));
   }
-  f.haul = u.haul;
+  f.haul = u.haul; f.haulOld = u.haulOld;
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
   f.civ = u.civ ?? ((['villager', 'ram', 'catapult', 'priest', 'warcamel', 'oxcart', 'warelephant', 'tamepanther', 'warpanther'].includes(u.type) || UNITS[u.type].merc) && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
   if (u.type === 'catapult') f.heavy = cityOn(u.team, 'counterweight') ? 1 : 0;
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
-  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.haul, f.hitFlash, f.charged, f.relic, f.civ, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
+  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.haul, f.haulOld ? 1 : 0, f.hitFlash, f.charged, f.relic, f.civ, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
   f.T = T; return f;
 }
 // caixa do quadro em px do mundo [esquerda, cima, direita, baixo]: cabe a arma na pose mais aberta
@@ -1287,8 +1342,8 @@ function boxOf(f) {
   if (f.type === 'warcamel') return hit ? [30, 64, 54, 6] : [26, 72, 34, 6];
   if (f.type === 'tamebuffalo') return [22, 36, 28, 6];
   if (f.type === 'tamesheep' || f.type === 'tamegoat') return [16, 28, 18, 5];
-  if (f.type === 'oxcart') return [40, 44, 42, 6];
-  if (f.type === 'donkeycart') return [36, 48, 40, 6];
+  if (f.type === 'oxcart') return [50, 54, 42, 6];
+  if (f.type === 'donkeycart') return [46, 58, 40, 6];
   if (f.civ === 'egypt' && f.type === 'ram') return [36, 54, 80, 12];
   if (f.civ === 'egypt' && f.type === 'catapult') return [36, 104, 36, 10];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];

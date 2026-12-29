@@ -4,21 +4,25 @@
 // - movimento em formação (grupo)
 // - colisão suave entre unidades
 // =====================================================================
-import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS, UNITS } from './config.js';
-import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn, everyone } from './state.js';
+import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS, UNITS, EGYPT_TECH } from './config.js';
+import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn, everyone, mover, isWall } from './state.js';
 import { findPath, fieldTo, distanceTo } from './pathfinding.js';
 import { farmAt } from './porta.js';
 import { harmless } from './reliquias.js';
 import { ramSpeed } from './ariete.js';
 import { furySpeed, hasteMul } from './poderes.js';
 
+// Ferraduras; no Egito (Rodas de seis raios) as bigas ganham mais que o resto da montaria
+const wheels = u => G.civ?.[u.team] === 'egypt' && EGYPT_TECH.chariots.includes(u.type) ? EGYPT_TECH.wheels : TECH_B.horseshoe;
 // Velocidade base (aldeão com Carrinho de mão anda 10% mais rápido)
 export const baseSpeed = u => (DEF[u.type].spd + (u.type === 'ram' ? ramSpeed(u) : 0)) *
   (u.type === 'villager' ? (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.speed : 1) * (cityOn(u.team, 'cart') ? WHEELBARROW.speed : 1)
-    : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : u.relic ? RELICS.slow : 1)   // Monge levando a relíquia
+    : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? wheels(u) : u.relic ? RELICS.slow : 1)   // Monge levando a relíquia
   * furySpeed(u);   // Sekhmet ferida (Debug expansão)
 // Laçado pelo Laçador: anda mais devagar por um tempo. O toque do Corneteiro (Debug expansão) acelera
-export const roped = u => u.rootUntil > G.time ? 0 : (u.slowUntil > G.time ? UNITS.roper.slow.mul : 1) * hasteMul(u);
+export const roped = u => u.rootUntil > G.time ? 0 : (u.slowUntil > G.time ? UNITS.roper.slow.mul : 1) * hasteMul(u) * (UNITS[u.type].climb && onWall(u) ? CLIMB_SLOW : 1);
+const CLIMB_SLOW = 0.25;
+const onWall = u => inBounds(Math.floor(u.x), Math.floor(u.y)) && isWall(G.objectAt[tileIndex(Math.floor(u.x), Math.floor(u.y))]);
 const speedOf = u => ((u.state === 'move' && u.groupSpeed) || Math.min(baseSpeed(u), u.hold || Infinity)) * roped(u);
 
 function faceTowards(u, dx, dy) {
@@ -32,7 +36,7 @@ export function followPath(u, dt) {
   if (!u.path || !u.path.length) return true;
   const [nx, ny, door] = u.path[0];
   // Alguém construiu na frente? Cancela para recalcular.
-  if (!door && isBlocked(nx, ny, u.team) && !(Math.floor(u.x) === nx && Math.floor(u.y) === ny)) { u.path = null; return true; }
+  if (!door && isBlocked(nx, ny, mover(u)) && !(Math.floor(u.x) === nx && Math.floor(u.y) === ny)) { u.path = null; return true; }
 
   let step = speedOf(u) * dt;
   while (step > 0 && u.path.length) {
@@ -54,8 +58,8 @@ export function reach(u, target, range, dt) {
     u.pathTarget = target;
     // Construção "walkable" (fazenda): entra nela. Senão: para ao lado.
     u.path = target.walkable && range === 0
-      ? findPath(u.x, u.y, { x: target.x + Math.floor(target.size / 2), y: target.y + Math.floor(target.size / 2) }, true, false, u.team, false, harmless(u))
-      : findPath(u.x, u.y, target, false, false, u.team, false, harmless(u));
+      ? findPath(u.x, u.y, { x: target.x + Math.floor(target.size / 2), y: target.y + Math.floor(target.size / 2) }, true, false, mover(u), false, harmless(u))
+      : findPath(u.x, u.y, target, false, false, mover(u), false, harmless(u));
     if (!u.path) { u.pathTarget = null; return -1; }
   }
   if (followPath(u, dt)) {
@@ -72,7 +76,7 @@ export function stepTowards(u, tx, ty, dt) {
   const s = Math.min(d, baseSpeed(u) * roped(u) * dt);
   const nx = u.x + dx / d * s, ny = u.y + dy / d * s;
   faceTowards(u, dx, dy);
-  if (!stepFree(u.x, u.y, nx, ny, u.team)) return false;
+  if (!stepFree(u.x, u.y, nx, ny, mover(u))) return false;
   u.x = nx; u.y = ny; u.walking = true;
   return true;
 }
@@ -101,7 +105,7 @@ function freeSpot(x, y, used, reach = null) {
 // do mais lento e espera quem ficou para trás.
 // O grupo não vai no save: ao carregar, cada um vai sozinho até a vaga final.
 // ---------------------------------------------------------------------
-const ROLE = { soldier: 0, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, tamecroc: 0, tamehippo: 0, warden: 0, wartiger: 0, warpanther: 0, ex_raider: 0, ex_sneak: 0, ex_brute: 0, ex_deserter: 0, ex_woodsman: 2, ex_masked: 2, axeman: 0, greatsword: 0, blackknight: 0, slinger: 2, paveser: 2, oxcart: 3, donkeycart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, ambusher: 2, cleaver: 0, roper: 2, villager: 1, archer: 2, skirmisher: 2, arquebus: 2, healer: 3, priest: 3, ram: 0, catapult: 3, bombard: 3 };
+const ROLE = { soldier: 0, bugler: 2, runner: 0, climber: 0, priestess: 3, bearer: 2, reader: 3, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, tamecroc: 0, tamehippo: 0, warden: 0, wartiger: 0, warpanther: 0, ex_raider: 0, ex_sneak: 0, ex_brute: 0, ex_deserter: 0, ex_woodsman: 2, ex_masked: 2, axeman: 0, greatsword: 0, blackknight: 0, slinger: 2, paveser: 2, oxcart: 3, donkeycart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, ambusher: 2, cleaver: 0, roper: 2, villager: 1, archer: 2, skirmisher: 2, arquebus: 2, healer: 3, priest: 3, ram: 0, catapult: 3, bombard: 3 };
 const roleOf = u => ROLE[u.type] ?? 1;
 const SPACING = 1.05;
 const LAG = 4;            // casas longe da vaga = atrasado
@@ -170,6 +174,13 @@ export function moveUnits(units, tx, ty, form = 'rect') {
   const n = units.length;
   if (!n) return;
   for (const u of units) { u.buildQueue = null; markRetreat(u); ordered(u); u.loose = 0; u.exact = null; }   // ordem de andar: esquece a fila de obras, a luta e o posto
+  // Escaladores não entram na formação: o caminho deles passa por muralha, o do resto não
+  if (n > 1 && units.some(u => DEF[u.type].climb)) {
+    for (const u of units.filter(u => DEF[u.type].climb)) { const [sx, sy] = freeSpot(tx, ty, new Set()); sendTo(u, sx, sy, tx, ty, 0); u.loose = 1; }
+    const resto = units.filter(u => !DEF[u.type].climb);
+    if (resto.length) moveUnits(resto, tx, ty, form);
+    return;
+  }
   if (n === 1) { const u = units[0], [sx, sy] = freeSpot(tx, ty, new Set()); sendTo(u, sx, sy, tx, ty, 0); if (form === 'loose') u.loose = 1; return; }
   if (form === 'loose') { looseMove(units, tx, ty); return; }
 
@@ -363,7 +374,7 @@ function straighten(x, y, path, team) {
 function marchRank(u) {
   const d = DEF[u.type];
   if (u.type === 'villager' || d.tamed || u.type === 'warelephant') return null;
-  return d.siege ? 5 : d.heal ? 4 : d.rng > 1.5 ? (d.mounted ? 2 : 3) : d.mounted ? 0 : 1;
+  return d.siege ? 5 : d.heal || d.aura ? 4 : d.rng > 1.5 ? (d.mounted ? 2 : 3) : d.mounted ? 0 : 1;
 }
 const EASE = 0.55;      // passo de quem espera
 const EASE_GAP = 1.2;   // casas que a classe de trás deixa da frente
@@ -475,15 +486,15 @@ function shortcut(u) {
   for (let k = Math.min(6, p.length - 1); k > 0; k = k >> 1) {
     let door = false;
     for (let i = 0; i <= k; i++) if (p[i][2]) door = true;
-    if (!door && wideFree(u.x, u.y, p[k][0] + 0.5, p[k][1] + 0.5, u.team)) { p.splice(0, k); return; }
+    if (!door && wideFree(u.x, u.y, p[k][0] + 0.5, p[k][1] + 0.5, mover(u))) { p.splice(0, k); return; }
   }
 }
 // Empurrado para fora de um atalho: se a reta até o próximo ponto passou a bater em algo, refaz o caminho.
 // Passo para a casa vizinha não conta (a diagonal entre duas árvores é caminho válido).
 function realign(u) {
   const p = u.path[0];
-  if (p[2] || !u.goal || Math.max(Math.abs(Math.floor(u.x) - p[0]), Math.abs(Math.floor(u.y) - p[1])) <= 1 || lineFree(u.x, u.y, p[0] + 0.5, p[1] + 0.5, u.team)) return;
-  const path = findPath(u.x, u.y, { x: u.goal[0], y: u.goal[1] }, true, true, u.team, false, harmless(u));
+  if (p[2] || !u.goal || Math.max(Math.abs(Math.floor(u.x) - p[0]), Math.abs(Math.floor(u.y) - p[1])) <= 1 || lineFree(u.x, u.y, p[0] + 0.5, p[1] + 0.5, mover(u))) return;
+  const path = findPath(u.x, u.y, { x: u.goal[0], y: u.goal[1] }, true, true, mover(u), false, harmless(u));
   if (path && path.length) { u.path = path; u.aimLen = 0; }
 }
 
@@ -492,9 +503,9 @@ function sendTo(u, sx, sy, tx, ty, groupSpeed) {
   u.state = 'move'; u.target = null; u.job = null; u.amove = null;
   u.groupSpeed = groupSpeed; u.march = 0; u.slot = null; u.goal = [sx, sy]; u.column = 0; u.hold = 0;
   u.stuckCount = 0; u.checkTimer = 0; u.bestD = null; u.noGain = 0;
-  u.path = findPath(u.x, u.y, { x: sx, y: sy }, true, false, u.team, false, harmless(u))
-        || findPath(u.x, u.y, { x: sx, y: sy, size: 1 }, false, false, u.team, false, harmless(u))
-        || findPath(u.x, u.y, { x: tx, y: ty, size: 1 }, false, true, u.team, false, harmless(u));   // inalcançável: vai o mais perto possível
+  u.path = findPath(u.x, u.y, { x: sx, y: sy }, true, false, mover(u), false, harmless(u))
+        || findPath(u.x, u.y, { x: sx, y: sy, size: 1 }, false, false, mover(u), false, harmless(u))
+        || findPath(u.x, u.y, { x: tx, y: ty, size: 1 }, false, true, mover(u), false, harmless(u));   // inalcançável: vai o mais perto possível
   if (!u.path) u.state = 'idle';
 }
 
@@ -619,26 +630,26 @@ function marchStep(u, m, dt) {
   // a reta até a vaga ficar livre (conferido a cada 0,5 s)
   if (u.path && u.path.length) {
     u.detour -= dt;
-    if (u.detour <= 0) { u.detour = DETOUR_CHECK; if (lineFree(u.x, u.y, gx, gy, u.team)) u.path = null; }
+    if (u.detour <= 0) { u.detour = DETOUR_CHECK; if (lineFree(u.x, u.y, gx, gy, mover(u))) u.path = null; }
     if (u.path && !followPath(u, dt)) { u.blockT = 0; return; }
   }
   u.path = null;
   if (d < 0.03) return;   // na vaga, esperando o líder
   const s = Math.min(d, baseSpeed(u) * roped(u) * dt), sx = dx / d * s, sy = dy / d * s;
   faceTowards(u, dx, dy);
-  if (stepFree(u.x, u.y, u.x + sx, u.y + sy, u.team)) { u.blockT = 0; u.x += sx; u.y += sy; u.walking = true; return; }
+  if (stepFree(u.x, u.y, u.x + sx, u.y + sy, mover(u))) { u.blockT = 0; u.x += sx; u.y += sy; u.walking = true; return; }
   // Encostou num obstáculo: desliza pelo lado livre, mas só um instante. Colado
   // numa muralha com a vaga do outro lado (portão entre torres), o deslize
   // "funciona" para sempre sem chegar a lugar nenhum e o desvio nunca era calculado.
   if ((u.blockT = (u.blockT || 0) + dt) < SLIDE_MAX) {
-    if (Math.abs(sx) > 1e-4 && stepFree(u.x, u.y, u.x + sx, u.y, u.team)) { u.x += sx; u.walking = true; return; }
-    if (Math.abs(sy) > 1e-4 && stepFree(u.x, u.y, u.x, u.y + sy, u.team)) { u.y += sy; u.walking = true; return; }
+    if (Math.abs(sx) > 1e-4 && stepFree(u.x, u.y, u.x + sx, u.y, mover(u))) { u.x += sx; u.walking = true; return; }
+    if (Math.abs(sy) > 1e-4 && stepFree(u.x, u.y, u.x, u.y + sy, mover(u))) { u.y += sy; u.walking = true; return; }
   }
   // Preso: calcula um desvio (poucos por quadro, para não engasgar)
   if (budgetT !== G.time) { budgetT = G.time; budget = ASTAR_PER_FRAME; }
   if (budget <= 0 || G.time < (u.repathAt || 0)) return;
   budget--;
-  u.path = findPath(u.x, u.y, { x: Math.floor(gx), y: Math.floor(gy) }, true, true, u.team, false, harmless(u));
+  u.path = findPath(u.x, u.y, { x: Math.floor(gx), y: Math.floor(gy) }, true, true, mover(u), false, harmless(u));
   u.detour = DETOUR_CHECK;
   if (!u.path || u.path.length < 2) u.repathAt = G.time + 1;   // não achou desvio: tenta de novo daqui a 1 s
 }
@@ -662,7 +673,7 @@ export function updateMove(u, dt) {
   if (followPath(u, dt)) {
     // Algo foi construído na frente (ou o caminho acabou antes): tenta de novo até 3 vezes
     if (u.loose && u.goal && Math.hypot(u.goal[0] + 0.5 - u.x, u.goal[1] + 0.5 - u.y) > 1.2 && (u.retry = (u.retry || 0) + 1) <= 3) {
-      u.path = findPath(u.x, u.y, { x: u.goal[0], y: u.goal[1] }, true, true, u.team, false, harmless(u));
+      u.path = findPath(u.x, u.y, { x: u.goal[0], y: u.goal[1] }, true, true, mover(u), false, harmless(u));
       if (u.path && u.path.length) return;
     }
     stopMoving(u); return;
@@ -705,7 +716,7 @@ const radiusOf = d => d.radius || (d.mounted || d.big || d.siege ? 0.7 : UNIT_RA
 function shove(u, x, y) {
   if (!x && !y) return;
   const nx = u.x + x, ny = u.y + y;
-  if (stepFree(u.x, u.y, nx, ny, u.team)) { u.x = nx; u.y = ny; }
+  if (stepFree(u.x, u.y, nx, ny, mover(u))) { u.x = nx; u.y = ny; }
 }
 
 // Quem está trabalhando (coletando, construindo, curando) também abre espaço,
@@ -830,7 +841,7 @@ export function repathFreed() {
     const len = lenOf(u.x, u.y, tiles);
     if (!helps(u.x, u.y, ex, ey, len)) continue;
     budget--;
-    const p = findPath(u.x, u.y, { x: Math.floor(ex), y: Math.floor(ey) }, true, false, u.team, false, harmless(u));
+    const p = findPath(u.x, u.y, { x: Math.floor(ex), y: Math.floor(ey) }, true, false, mover(u), false, harmless(u));
     if (p && p.length && lenOf(u.x, u.y, p.map(([px, py]) => [px + 0.5, py + 0.5])) < len - 1) { u.path = p; u.detour = DETOUR_CHECK; }
   }
   for (const m of marches.values()) {

@@ -4,7 +4,7 @@
 import { civName, civHas, civTech, mountOf, civStrong } from './civ.js';
 import { nearVillage } from './aldeias.js';
 import { VILLAGE } from './config.js';
-import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS } from './config.js';
+import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS, EGYPT_TECH } from './config.js';
 import { nearChest } from './reliquias.js';
 import { isWall, isRamp } from './relief.js';
 import { sealsWay, withExit } from './passagem.js';
@@ -50,7 +50,7 @@ export function updateBuilding(b, dt) {
   if (b.progress < 1) return;
   updateBuildingDefense(b, dt);
   if (b.research) updateResearch(b, dt);
-  if (DEF[b.type].aura) updateAura(b, dt);
+  if (auraOf(b)) updateAura(b, dt);
   if (b.type === 'fold') updateFold(b, dt);
   if (b.type === 'tavern') updateTavern(b, dt);
   // Avançando de era: o castelo não treina nada até terminar
@@ -88,16 +88,17 @@ export function updateBuilding(b, dt) {
   }
 }
 
-// Capela: a cada 1 s, +hp em quem está perto e fora de combate
+// Capela (e o Posto com o Poço do deserto): a cada 1 s, +hp em quem está perto e fora de combate
+const auraOf = b => DEF[b.type].aura || (b.type === 'outpost' && cityOn(b.team, 'desertwell') ? EGYPT_TECH.desertwell : null);
 function updateAura(b, dt) {
   b.auraTime = (b.auraTime || 0) + dt;
   if (b.auraTime < 1) return;
   b.auraTime -= 1;
-  const { r, hp, calm } = DEF[b.type].aura, cx = b.x + b.size / 2, cy = b.y + b.size / 2;
+  const { r, hp, calm } = auraOf(b), cx = b.x + b.size / 2, cy = b.y + b.size / 2;
   for (const u of G.units) {
     if (u.team !== b.team || u.hp >= u.maxHp || G.time - (u.lastHit ?? -99) < calm) continue;
     if (Math.hypot(u.x - cx, u.y - cy) > r + b.size / 2) continue;
-    u.hp = Math.min(u.maxHp, u.hp + hp * (cityOn(b.team, 'herbs') ? TECH_B.herbs : 1) * (1 + monBonus(b.team, 'heal')));
+    u.hp = Math.min(u.maxHp, u.hp + hp * (b.type === 'chapel' && cityOn(b.team, 'herbs') ? TECH_B.herbs : 1) * (1 + monBonus(b.team, 'heal')));
     if (Math.random() < 0.35) G.effects.push({ kind: 'heal', x: u.x, y: u.y, t: 0, duration: 0.9 });
   }
 }
@@ -218,7 +219,7 @@ export function techProblem(b, kind, id) {
     if (busy && id === 'stonewalls') return b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com o prédio livre';
     const lock = ageLock(b.team, info.age);
     if (lock) return lock;
-    if (info.needs && !cityDone(b.team, info.needs) && !inOwnQueue(b, 'city', info.needs)) return `Falta ${CITY_TECHS[info.needs].name}`;
+    if (info.needs && !cityDone(b.team, info.needs) && !inOwnQueue(b, 'city', info.needs)) return `Falta ${civTech(info.needs, CITY_TECHS[info.needs], b.team).name}`;
     const need = needsTechText(b.team, info);
     if (need) return need;
     cost = cityCost(b.team, id);
@@ -301,7 +302,7 @@ function updateResearch(b, dt) {
   b.research = null;
   if (r.tech === 'masonry') masonryHp(b.team);
   startNext(b);
-  if (b.team === 0) { toast(`Pesquisa concluída: ${TECHS[r.tech].name} ${r.level}`); sfx('done'); refreshActions(); }
+  if (b.team === 0) { toast(`Pesquisa concluída: ${civTech(r.tech, TECHS[r.tech]).name} ${r.level}`); sfx('done'); refreshActions(); }
 }
 
 // Alvenaria reforçada: a vida extra vale também para o que já existe (pronto ganha a diferença, obra mantém a proporção)
@@ -759,7 +760,7 @@ export function cityCost(team, t) {
 // Onde se pesquisa: 'base' (Base/acampamento) ou o tipo do prédio (ex.: 'store')
 // Pré-requisito vindo do Ferreiro/Cantaria (`needsTech`: { tecnologia: nível }). '' = cumprido; senão o que falta
 export function needsTechText(team, info) {
-  for (const [t, lvl] of Object.entries(info.needsTech || {})) if ((G.tech[team][t] || 0) < lvl) return `Falta ${TECHS[t].name} ${lvl}`;
+  for (const [t, lvl] of Object.entries(info.needsTech || {})) if ((G.tech[team][t] || 0) < lvl) return `Falta ${civTech(t, TECHS[t], team).name} ${lvl}`;
   return '';
 }
 export const cityAt = (b, t) => CITY_TECHS[t].at === 'base' ? !!DEF[b.type].base : b.type === CITY_TECHS[t].at;
@@ -788,7 +789,8 @@ function updateCity(b, dt) {
   b.cityResearch = null;
   (G.cityTech ||= [{}, {}])[b.team][r.tech] = true;
   if (r.tech === 'stonewalls') { stoneWalls(b.team); G.wallRise[b.team] = 0; }
-  if (r.tech === 'stockade') masonryHp(b.team);   // +40% de vida também nos postos que já existem
+  if (r.tech === 'stockade' || r.tech === 'talus') masonryHp(b.team);   // vida a mais também no que já existe
+  if (r.tech === 'wedjat') for (const u of everyone()) if (u.team === b.team && u.type === 'healer') { u.maxHp += EGYPT_TECH.wedjat; u.hp += EGYPT_TECH.wedjat; }
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
   if (r.tech === 'elitearmor') for (const u of everyone()) if (u.team === b.team && DEF[u.type].elite) { const v = Math.round(DEF[u.type].hp * ELITE.hp); u.maxHp += v; u.hp += v; }   // Couraça: vale também para as que já existem
   for (const [type, s] of Object.entries(SHIPS)) if (s.techs.includes(r.tech)) upgradeShips(b.team, type, s.tiers[s.techs.indexOf(r.tech)].hp);

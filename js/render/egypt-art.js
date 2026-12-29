@@ -2,10 +2,11 @@
 // Cada pose vira um quadro em cache (o contorno único dos chefões é caro demais para montar a cada quadro).
 import { G, cam, view, troopTier } from '../state.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS } from '../config.js';
-import { TROOPS_A } from './egypt-troops-a.js';
+import { TROOPS_A, scaleCorselet, eraManto, eraSaiote } from './egypt-troops-a.js';
 import { TROOPS_B } from './egypt-troops-b.js';
 import { CHARIOTS } from './egypt-chariot.js';
 import { TROOPS_D } from './egypt-troops-d.js';
+import { TROOPS_E } from './egypt-troops-e.js';
 import { godAnubis, godSeth, godSekhmet, godSobek, godHorus, falcon, aura } from './egypt-gods.js';
 import * as dr from './draw.js';
 import { drawCached } from './cache.js';
@@ -83,20 +84,27 @@ const art_guarda = (() => {
  const guard=(o,color)=>{const u={id:0,walking:!!o.walk};const g0=G.time;if(o.walk!=null)G.time=o.walk/2.07;else G.time=1.2;const g=stride(u);G.time=g0;
    const v=o.blow||0,lunge=Math.max(0,v)*2.2;if(v){g.f=[1.5+lunge*1.1,0];g.n=[-1.1-Math.abs(v)*1.6,0];g.y+=Math.max(0,v)*.7;}
    E(0,.3,6.5,1.9,'rgba(40,25,5,.3)');
-   humanLeg(true,g,TAN_D,'#6e4a2c');humanLeg(false,g,TAN,'#8a5e38');
+   const era=o.era||3;   // III é a publicada; IV e V trocam manto, saiote, grevas e braçadeira
+   humanLeg(true,g,TAN_D,era>=4?'#9c6f24':'#6e4a2c');humanLeg(false,g,TAN,era>=5?'#e7b84a':era===4?'#d9a344':'#8a5e38');
    at(lunge,g.y,(o.walk!=null?.05:0)+v*.13,()=>{
+     eraManto(color,era);
      const pull=o.pull||0,sx=pull?11.8:8-Math.max(0,v)*.6,sy=pull?-6:-2.6;
      arm(3.4,-7.8,sx-1,sy,1,TAN_D,TAN_D);
+     const tier=o.tier||0;   // 1 = Khopesh pesado: couraça de escamas, escudo e lâmina maiores
      part(TORSO,TAN,()=>{E(2.4,-5.4,2,3.4,'rgba(120,70,40,.28)');line('M.6-6.2C1.8-5.4 3-5.4 4-6',TAN_D,.55);line('M1-4.6L1-2',TAN_D,.5);});
      part('M-3.8-2L4-2.2C4.8 0 5.4 2 5.8 4.2C2.6 5.2-2 5.2-5 4.2C-4.8 2-4.4 0-3.8-2Z',LINEN,()=>{line('M-2.6-1L-3.6 5M-.6-1L-1 5.4M3-1L4.2 5',LINEN_D,.6);});
      part('M.4-1.6L3.2-1.6L4 5.4L.2 5.6Z',color,()=>line('M.4 4.4L4 4.2',GOLD,1),.8);
      line('M-3.8-1.8L4.1-2',OUT,2.2);line('M-3.8-1.8L4.1-2',GOLD,1.3);
+     eraSaiote(color,era);
+     if(tier)scaleCorselet(color);
      const colar=()=>part('M-3.2-8.8C-1.6-6.2 2.2-5.8 4.2-8.6C3.4-9.6 2.2-10 .4-10C-1.4-10-2.6-9.6-3.2-8.8Z',GOLD,()=>line('M-2.6-8.2C-1-6.8 2-6.6 3.6-8.2',color,.9),.8);
+     const ombreira=()=>{if(tier)part('M-5-6.6C-5-9-3.4-10-1.8-9.7C-.4-9.4.2-8.2.2-6.8C-1.6-6-3.6-6-5-6.6Z',BRONZE,()=>{E(-2.8,-8.8,1.3,.8,BRONZE_L);line('M-4.8-7.2C-3.4-6.6-1.8-6.6-.1-7.4',color,.8);},.9);};
      const cabeca=()=>at(.9,-13,v*-.06,()=>{face();nemes(color);});colar();cabeca();
-     at(sx,sy,pull?.5:.04,()=>{dr.ctx.scale(.72,.72);shield(color);});
+     at(sx,sy,pull?.5:.04,()=>{const k=tier?.92:.72;dr.ctx.scale(k,k);shield(color);if(tier){line('M-4.4 6L-4.4-4C-4.4-8.6-2.4-10.6 0-10.6C2.4-10.6 4.4-8.6 4.4-4L4.4 6Z',BRONZE,1.5);}});
      const ang=v>0?-.5+2.25*v:v<0?-.22+.75*v:(pull?-1.05:-.85),hx=v>0?-3.4+8*v:v<0?-5-.4*-v:-5,hy=v>0?-13+6.4*v:v<0?-3+9.4*v:-3;
      if(v>0)at(-.6,-7.4,0,()=>slash(.25,20,-1.75,.2));
-     arm(-2.6,-7.6,hx,hy,1,TAN,TAN);sobreOmbro(-2.6,-7.6,()=>{if(v<=0)colar();cabeca();});at(hx,hy,ang,khopesh);grip(hx,hy,TAN);
+     arm(-2.6,-7.6,hx,hy,1,TAN,TAN);sobreOmbro(-2.6,-7.6,()=>{if(v<=0)colar();cabeca();});ombreira();
+     if(era>=4)line(`M${-2.6+(hx+2.6)*.5-1.4} ${-7.6+(hy+7.6)*.5-.4}l2.8 1`,era>=5?GOLD:BRONZE,2);at(hx,hy,ang,()=>{if(tier)dr.ctx.scale(1.3,1.3);khopesh();});grip(hx,hy,TAN);
    });};
  const fig=(sx,sy,z,face_,o,color)=>{const g=dr.ctx;g.save();g.translate(sx,sy);g.scale(z*face_,z);guard(o,color);g.restore();};
  return fig;
@@ -116,20 +124,33 @@ const art_medjai = (() => {
  const guard=(o,color)=>{const u={id:0,walking:!!o.walk};const g0=G.time;if(o.walk!=null)G.time=o.walk/2.07;else G.time=1.2;const g=stride(u);G.time=g0;
    const aim=o.pull!=null,p=o.pull||0;if(aim){g.f=[2.6,0];g.n=[-2.6,0];}
    E(0,.3,6.5,1.9,'rgba(40,25,5,.3)');
-   humanLeg(true,g,SK_D,'#5a3b24');humanLeg(false,g,SK,'#6e4a2c');
+   const era=o.era||3;   // III é a publicada; II, IV e V trocam manto, saiote, grevas e braçadeira
+   humanLeg(true,g,SK_D,era===2?SK_D:era>=4?'#9c6f24':'#5a3b24');humanLeg(false,g,SK,era===2?SK:era>=5?'#e7b84a':era===4?'#d9a344':'#6e4a2c');
    at(0,g.y,o.walk!=null?.05:0,()=>{
+     eraManto(color,era);
+     const tier=o.tier||0,R=[8.2,9.8,14.8][tier];   // 1 = Medjai veterano · 2 = Arco longo (arco mais alto que a cabeça)
      quiver(color);
      const bx=aim?9.2:6.2,by=aim?-9.4:-3.6+g.sw*.4,hx=aim?bx-1.6-p*6.6:-4.6+g.sw*1.4,hy=aim?-9.4:-1.4;
      arm(3.4,-7.8,aim?bx+.4:bx-.6,by,1,SK_D,SK_D);
      part(TORSO,SK,()=>{E(2.4,-5.4,2,3.4,'rgba(60,30,15,.3)');});
      const alca=()=>{line('M-3.6-8.6L3.6-2.4',OUT,2.6);line('M-3.6-8.6L3.6-2.4',color,1.7);};alca();
-     part('M-3.8-2L4-2.2C4.6-.4 5 1.4 5.2 3L2.2 2.4L.6 4.6L-1.6 2.6L-4.8 3.4C-4.6 1.6-4.2 0-3.8-2Z',HIDE,()=>{for(const[x,y]of[[-2.6,.4],[0,1],[2.6,0],[1.4,2]])E(x,y,.9,.7,HIDE_D);},.95);
+     part('M-3.8-2L4-2.2C4.6-.4 5 1.4 5.2 3L2.2 2.4L.6 4.6L-1.6 2.6L-4.8 3.4C-4.6 1.6-4.2 0-3.8-2Z',era===2?LINEN:HIDE,()=>{if(era===2){line('M-1.6-1L-2 3M2-1L2.6 2.4',LINEN_D,.6);return;}for(const[x,y]of[[-2.6,.4],[0,1],[2.6,0],[1.4,2]])E(x,y,.9,.7,HIDE_D);},.95);
      line('M-3.8-1.8L4.1-2',OUT,2.2);line('M-3.8-1.8L4.1-2',color,1.3);
-     const colar=()=>part('M-3-8.8C-1.6-6.8 2.2-6.4 4-8.6C3-9.6 2-10 .4-10C-1.4-10-2.4-9.6-3-8.8Z',GOLD,null,.8);
-     const cabeca=()=>at(.9,-13,0,()=>head(color));colar();cabeca();
-     const sobre=()=>sobreOmbro(-2.6,-7.6,()=>{if(!aim){alca();colar();}cabeca();});
-     if(aim){at(bx,by,0,()=>{bow(8.2,p,p>0);if(p>0){stick(-1.6-p*6.6+1.6,0,6-p*3,0,.5,'#e8d2a0');part(`M${6-p*3} -1.1L${8.6-p*3} 0L${6-p*3} 1.1Z`,'#c6ccd3',null,.5);}});grip(bx,by,SK_D);arm(-2.6,-7.6,hx,hy,1,SK,SK);sobre();}
-     else{at(bx,by,.12,()=>bow(8.2,0,false));grip(bx,by,SK_D);arm(-2.6,-7.6,hx,hy,1,SK,SK);sobre();}
+     eraSaiote(color,era);
+     // veterano: colete de couro com rebites de bronze; arco longo: também a pele de leopardo num ombro
+     const colete=()=>{if(!tier)return;part('M-3.9-8C-3.2-9.4-1.4-9.9.4-9.9C2.6-9.9 4-9 4.4-7.6C4.6-5 4.2-3 3.9-1.9L-3.7-1.7C-4-3.6-4.3-5.8-3.9-8Z','#8a5a30',()=>{E(-1.8,-8,2.4,1.5,'#b07c48');line('M-3.6-5L4.4-5.2',color,1);for(const y of[-6.8,-3.4])for(const x of[-2.4,.2,2.8])dot(x,y,.6,BRONZE_L);},.95);};
+     const pele=()=>{if(tier<2)return;part('M-4.6-8.4C-3-10.6-.8-10.4.6-9C.2-6.6 1.2-4.6 1.8-2.6L.2-3.2L-.4-1.2L-1.8-3C-3-2.2-4.2-2.4-5.2-1.6C-5.4-4-5.6-6.6-4.6-8.4Z','#dfa646',()=>{for(const[x,y]of[[-3.4,-7],[-1.4,-8.4],[-2.6,-4.8],[-.6,-5.6],[-4,-3],[.2,-3.4]]){E(x,y,.85,.7,'#4a2a10');E(x+.15,y,.3,.25,'#b97c2a');}},.85);};
+     colete();pele();
+     const colar=()=>era>2&&part('M-3-8.8C-1.6-6.8 2.2-6.4 4-8.6C3-9.6 2-10 .4-10C-1.4-10-2.4-9.6-3-8.8Z',GOLD,era>=5?()=>line('M-2.4-8.4C-.8-7 2-6.8 3.4-8.2',color,1):null,.8);
+     const cabeca=()=>at(.9,-13,0,()=>{if(tier)at(-1.6,.2,-.55,()=>part('M-2.2-4C-4.6-6.6-5-9.4-3.6-11C-2-9.2-1.2-6.6-1-4.4Z',color,null,.7));head(color);
+       // penas: a II fica só com a branca; IV ganha uma segunda; V, três e faixa de ouro
+       if(era>=4)for(const[a,c]of era>=5?[[.35,'#f4eee0'],[.8,color]]:[[.45,color]])at(-1.2,-3.6,a-.55,()=>part('M-1-.4C-3.4-3-3.8-5.8-2.4-7.4C-.8-5.6 0-3 .2-.8Z',c,null,.7));
+       if(era>=5)line('M-3.2-2.4C-1.2-3.8 1.8-3.8 3.8-2.4',GOLD,1.6);});colar();cabeca();
+     const sobre=()=>sobreOmbro(-2.6,-7.6,()=>{if(!aim){colete();alca();pele();colar();}cabeca();});
+     if(era>=4&&!aim)line(`M${-2.6+(hx+2.6)*.5-1.4} ${-7.6+(hy+7.6)*.5-.4}l2.8 1`,era>=5?GOLD:BRONZE,2);
+     const bracadeira=()=>{if(tier)at(bx-1.5,by+(aim?0:-.6),0,()=>part('M-1.3-1.4L.9-1.5L1 1.4L-1.2 1.5Z',BRONZE,null,.6));};
+     if(aim){at(bx,by,0,()=>{bow(R,p,p>0);if(p>0){stick(-1.6-p*6.6+1.6,0,6-p*3,0,.5,'#e8d2a0');part(`M${6-p*3} -1.1L${8.6-p*3} 0L${6-p*3} 1.1Z`,'#c6ccd3',null,.5);}});bracadeira();grip(bx,by,SK_D);arm(-2.6,-7.6,hx,hy,1,SK,SK);sobre();}
+     else{at(bx,by,.12,()=>bow(R,0,false));bracadeira();grip(bx,by,SK_D);arm(-2.6,-7.6,hx,hy,1,SK,SK);sobre();}
    });};
  const fig=(sx,sy,z,face_,o,color)=>{const g=dr.ctx;g.save();g.translate(sx,sy);g.scale(z*face_,z);guard(o,color);g.restore();};
  return fig;
@@ -511,7 +532,7 @@ const ART = {
   eg_god_horus: { s: 135 / 152, box: [86, 172, 9], still: godHorus, glow: ['255,232,140', '214,168,40', '255,250,215'] },
 };
 // tropas com uma roupa por era: a era entra no quadro guardado. Sem era (Arena, ícones) vale a III
-const BY_ERA = new Set(['eg_scout', 'eg_lancechariot', 'eg_lancechariot2', 'eg_harpoon', 'eg_blades', 'eg_chariot']);
+const BY_ERA = new Set(['eg_scout', 'eg_lancechariot', 'eg_lancechariot2', 'eg_harpoon', 'eg_blades', 'eg_chariot', 'eg_sem', 'eg_shield', 'eg_sherden', 'eg_composite', 'eg_composite2', 'eg_lancer', 'eg_guard', 'eg_medjai', 'eg_bugler', 'eg_priestess', 'eg_bearer', 'eg_reader', 'eg_runner', 'eg_climber']);
 // camponês (parte 5): só o ícone usa este quadro; na partida ele é o aldeão de units-art.js com as peças do Egito
 ART.eg_villager = { s: 1, box: [18, 36, 8], fn: (o, x, y, s, f, color) => {
   const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s);
@@ -574,7 +595,7 @@ function optsOf(type, p) {
   if (rise !== null) return { rise };
   if (type === 'eg_sobek') return walk ? { walk: k, pose: 'walk' } : hit || ready ? { pose: 'bite' } : {};
   if (type === 'eg_chariot') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
-  if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type] || CHARIOTS[type] || TROOPS_D[type] || type === 'eg_composite2') return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
+  if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type] || CHARIOTS[type] || TROOPS_D[type] || TROOPS_E[type] || type === 'eg_composite2') return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
   if (type === 'eg_medjai') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
   if (type === 'eg_serpopard') return walk ? { walk: k } : hit ? { pose: 'strike' } : ready ? { pose: 'coil' } : {};
   if (type === 'eg_cobra') return walk ? { walk: k } : hit ? { pose: 'spit' } : ready ? { pose: 'coil' } : {};
@@ -583,8 +604,8 @@ function optsOf(type, p) {
   return walk ? { run: 1, t: k } : hit || ready ? { bite: 1, t: 0.6 } : { t: 0.3 };
 }
 
-function frame(type, team, face, p, z) {
-  const s = Math.max(0.5, Math.round(z * view.dpr * 4) / 4), key = [type, team, face, p.mode, s].join('|');
+function frame(type, team, face, p, z, v) {
+  const s = Math.max(0.5, Math.round(z * view.dpr * 4) / 4), key = [type, team, face, p.mode, s, v?.tier].join('|');
   let f = frames.get(key);
   if (f) { frames.delete(key); frames.set(key, f); return f; }   // usado agora: vai para o fim da fila de descarte
   const A = ART[type], hit = A.still ? HITS[type]?.[p.m] ?? null : null;
@@ -597,7 +618,7 @@ function frame(type, team, face, p, z) {
   try {
     G.time = 1.2; setNear(true);
     if (A.still) stillArt(A, hw * A.s, top * A.s, face, team, p.m === 'w' ? p.k : null, hit);
-    else A.fn(optsOf(type, p), hw * A.s, top * A.s, A.s, face, TEAM[team]);
+    else A.fn({ ...optsOf(type, p), ...v }, hw * A.s, top * A.s, A.s, face, TEAM[team]);
   }
   finally { G.time = t; dr.setContext(main); }
   f = { cv, x: hw * A.s, y: top * A.s, w: cv.width / s, h: cv.height / s };
@@ -639,7 +660,7 @@ export function clearEgyptCache() { frames.clear(); framePx = 0; auras.clear(); 
 
 // Tropa egípcia na partida (papel do jogo com o desenho do Egito): vai para as mesmas páginas de figuras do
 // medieval (cache.js), sem o cache solto da Arena. Só figuras pequenas, sem aura nem ondulação.
-function drawTroop(u, sx, sy, type, face, p) {
+function drawTroop(u, sx, sy, type, face, p, v) {
   const c = dr.ctx, z = cam.zoom, A = ART[type];
   const era = BY_ERA.has(type) ? u.era || (G.age ? G.age[u.team] : 1) : 0;
   // Biga arqueira das Eras IV e V é maior; a caixa de base fica como estava, para o ícone e a Arena não mudarem
@@ -647,11 +668,11 @@ function drawTroop(u, sx, sy, type, face, p) {
   const figure = () => {
     const now = G.time;
     G.time = 1.2; setNear(z >= 0.7);
-    A.fn({ ...optsOf(type, p), era: era || undefined }, sx, sy, A.s * z, face, TEAM[u.team]);
+    A.fn({ ...optsOf(type, p), era: era || undefined, ...v }, sx, sy, A.s * z, face, TEAM[u.team]);
     G.time = now;
   };
   const put = () => {
-    if (dr.style.cache && c.canvas === dr.canvas) drawCached(['eg', type, u.team, face, p.mode, era, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], [w, top, w, bottom].map(v => v * A.s), figure, undefined, false, true);
+    if (dr.style.cache && c.canvas === dr.canvas) drawCached(['eg', type, u.team, face, p.mode, era, v?.tier, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], [w, top, w, bottom].map(v => v * A.s), figure, undefined, false, true);
     else figure();
   };
   put();
@@ -663,8 +684,11 @@ export function drawEgypt(u, sx, sy, type = u.type) {
   // Biga de lanceiro: com o Cavaleiro pesado pesquisado, a parelha ganha a barda de bronze
   if (type === 'eg_lancechariot' && (u.tier ?? troopTier(u.team, 'cavalry')) > 0) type = 'eg_lancechariot2';
   if (type === 'eg_composite' && (u.tier ?? troopTier(u.team, 'crossbow')) > 0) type = 'eg_composite2';
+  // Lanceiro, Khopesh e Medjai na partida: o desenho segue o nível pesquisado (na Arena o tipo é eg_ e fica no básico)
+  const role = TIERED[type];
+  const v = role && u.type === role ? { tier: u.tier ?? troopTier(u.team, role) } : null;
   const z = cam.zoom, c = dr.ctx, face = u.face < 0 ? -1 : 1, A = ART[type], p = poseOf(u, type);
-  if (type !== u.type) return drawTroop(u, sx, sy, type, face, p);
+  if (type !== u.type) return drawTroop(u, sx, sy, type, face, p, v);
   if (A.glow && egyptPerf.aura) {
     const g = auraFrame(type, Math.floor((G.time / 1.6 + u.id * 0.17) % 1 * AURA_N), z);
     c.drawImage(g.cv, sx - g.x * z, sy - g.y * z, g.w * z, g.h * z);
@@ -686,7 +710,8 @@ export function drawEgypt(u, sx, sy, type = u.type) {
 }
 
 // a tropa parada, olhando para a direita (a base dos ícones)
-export const egyptStill = (type, scale) => frame(type, 0, 1, { mode: 'i', m: 'i', k: 0, rise: null }, scale).cv;
+// `eg_lancer2` = o desenho do nível 1 (ícones dos botões e das pesquisas)
+export const egyptStill = (type, scale) => { const m = /^(eg_(?:lancer|guard|medjai))([23])$/.exec(type); return frame(m ? m[1] : type, 0, 1, { mode: 'i', m: 'i', k: 0, rise: null }, scale, m ? { tier: +m[2] - 1 } : undefined).cv; };
 // imagem de cada tropa para o painel
 export function egyptIcon(type) {
   const f = { cv: egyptStill(type, 2) };
@@ -698,7 +723,8 @@ export function egyptIcon(type) {
 }
 // tropas dos lotes 1 e 2: desenhadas a partir dos pés, olhando para a direita. `reach` = caixa do golpe
 const composite2 = (o, color) => TROOPS_D.eg_composite({ ...o, heavy: true }, color);
-for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B, ...CHARIOTS, ...TROOPS_D, eg_composite2: composite2 })) ART[type] = {
+const TIERED = { eg_lancer: 'soldier', eg_guard: 'swordsman', eg_medjai: 'archer' };
+for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B, ...CHARIOTS, ...TROOPS_D, ...TROOPS_E, eg_composite2: composite2 })) ART[type] = {
   s: 1, box: CHARIOTS[type] ? [44, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [30, 52, 8], reach: CHARIOTS[type] ? [52, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [46, 58, 14],
   fn: (o, x, y, s, f, color) => { const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s); draw(o, color); c.restore(); },
 };

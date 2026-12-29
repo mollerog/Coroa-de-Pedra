@@ -22,15 +22,19 @@ function human(o, body, { wide = 0, lean = 0 } = {}) {
 const scales = (x0, x1, y0, rows) => { for (let r = 0; r < rows; r++) for (let x = x0 + (r % 2) * .9; x < x1; x += 1.8) {
   const y = y0 + r * 1.7; E(x, y + .35, .95, 1.1, BRONZE_D); E(x, y, .95, 1.05, BRONZE); E(x - .3, y - .3, .35, .35, BRONZE_L); } };
 // arco composto: mais alto que o medjai e com as pontas viradas para a frente (lê como outra arma)
-const compositeBow = (pull, color) => {
+const compositeBow = (pull, color, era = 3) => {
   const R = 12.6, t = 1 - pull * .1, x = -1.8 - pull * 1.6;
   const d = `M${x + 2.6} ${-R * t - 1.2}C${x + .6} ${-R * t - .6} ${x} ${-R * t} ${x} ${-R * t + 1}C${x + 1.6} ${-R * .62} 4.2 -5 .2 0C4.2 5 ${x + 1.6} ${R * .62} ${x} ${R * t - 1}C${x} ${R * t} ${x + .6} ${R * t + .6} ${x + 2.6} ${R * t + 1.2}`;
-  line(d, OUT, 2.7); line(d, HORN, 1.6); line(d, '#c08a50', .55);
+  line(d, OUT, 2.7); line(d, era >= 5 ? '#8a5a1c' : HORN, 1.6); line(d, era >= 5 ? BRONZE_L : '#c08a50', .55);
+  // pontas de bronze (IV) e de ouro com fita do time (V)
+  if (era >= 4) for (const sy of [-1, 1]) { const px = x + 2.6, py = sy * (R * t + 1.2); dot(px, py, 1.3, OUT); dot(px, py, .9, era >= 5 ? GOLD : BRONZE); if (era >= 5) line(`M${px} ${py}q-2.6 ${-sy * .4}-3.6 ${-sy * 2.8}`, color, 1.1); }
   return [x, R * t - .6];
 };
 const composite = (o, color) => {
-  const v = o.blow || 0, aim = v !== 0, pull = v < 0 ? 1 : 0, heavy = !!o.heavy;
+  const v = o.blow || 0, aim = v !== 0, pull = v < 0 ? 1 : 0, heavy = !!o.heavy, era = o.era || 3;   // III é a publicada; IV e V são CANDIDATAS
   human(o, g => {
+    // capa curta na cor do time (Era V)
+    if (era >= 5) part('M-2.4-9.4C-7-8.4-9.4-2-11.6 5.6C-8.6 7.6-5.8 6.8-4.2 5L-1.6-3Z', color, () => { line('M-4.6-6C-6.8-2-7.8 1-8.6 6', 'rgba(0,0,0,.22)', 1); line('M-12 4C-9 5.8-6.2 5.4-3.6 3.4', GOLD, 1.2); }, .9);
     const bx = aim ? 9.4 : 6.6, by = aim ? -9.2 : -3.4 + g.sw * .4;
     const hx = aim ? (pull ? .2 : -2.6) : -4.6 + g.sw * 1.4, hy = aim ? -9.2 : -1.4;
     // aljava grande de couro nas costas, flechas acima do ombro
@@ -47,18 +51,29 @@ const composite = (o, color) => {
     const cabeca = () => at(.9, -13, v < 0 ? -.05 : 0, () => { face();
       // gorro de couro justo com protetor de nuca e faixa do time
       part('M-3.4 2.6C-4.6-2-3.2-5.6.8-5.6C3.6-5.4 4.4-3.4 4-1.8L2-2.2C.6-2.6-.6-1.6-.8 0C-1 1.4-1.4 2.6-3.4 2.6Z', heavy ? BRONZE : HIDE, () => line('M-2.4-3.6C-1-5 1.4-5 2.8-3.8', heavy ? BRONZE_L : '#c99a62', .8), .9);
-      line('M-3.4-2.2C-1.2-3.4 1.8-3.4 3.9-2.2', color, 1.5); });
+      line('M-3.4-2.2C-1.2-3.4 1.8-3.4 3.9-2.2', color, 1.5);
+      // IV: pano de cabeça listrado caindo até o ombro; V: elmo de bronze com penacho
+      if (era === 4) part('M-3.6-2.6C-3.8-6.4 2.8-7 4.2-3L2-2.6C.6-3-.6-2.2-.8-.6C-1 1.6-.6 3.6-.2 5.4L-4.4 5C-4.8 2.4-3.8 0-3.6-2.6Z', LINEN, () => { for (const y of [-4.4, -1.6, 1.2, 4]) line(`M-6 ${y}L5 ${y - .6}`, color, 1.2); }, .85);
+      if (era >= 5) {
+        part('M.2-6C-1-11.6-6-12.6-9.6-9C-7.8-9.4-6.6-8.8-6-7.8C-7.8-6.8-8.6-5.2-8.4-3.6C-6.2-6-3.4-6.2-.6-4.8Z', color, () => line('M-.8-6.2C-3-9.6-5.6-10-8-9', GOLD, .8), .8);
+        part('M-3.6 2.4C-4.8-2.6-2.8-6.4.8-6.4C3.8-6.4 4.8-3.8 4.2-1.8L2-2.2C.6-2.6-.6-1.6-.8 0C-1 1.4-1.4 2.6-3.6 2.4Z', BRONZE, () => line('M-2.6-3.8C-1-5.6 1.6-5.6 3-4.2', BRONZE_L, .8), .9);
+        line('M-3.6-2.2C-1.2-3.6 1.8-3.6 4-2.2', GOLD, 1.5); dot(1.4, -3.2, .9, color);
+      }
+    });
     cabeca();
-    const sobre = () => sobreOmbro(-2.6, -7.6, () => { couraca(); cabeca(); });
+    // ombreira de escamas (IV), de ouro na V
+    const ombro = () => { if (era >= 4) part('M-5.4-8.2C-4.4-11.2-.6-11.2.8-8.6C.4-6.6-1-5.8-2.2-6.4C-3.4-6-5-6.6-5.4-8.2Z', era >= 5 ? GOLD : BRONZE, () => { scales(-5.4, 1.4, -9.4, 2); }, .85); };
+    ombro();
+    const sobre = () => sobreOmbro(-2.6, -7.6, () => { couraca(); cabeca(); ombro(); });
     if (aim) {
       at(bx, by, 0, () => {
-        const [x, r] = compositeBow(pull, color), nx = pull ? hx - bx : x;
+        const [x, r] = compositeBow(pull, color, era), nx = pull ? hx - bx : x;
         line(`M${x} ${-r}L${nx} 0L${x} ${r}`, '#f1ead8', .6);
         if (pull) { stick(nx, 0, 4.2, 0, .55, '#e8d2a0'); part('M4-1.2L7.6 0L4 1.2Z', '#c6ccd3', null, .5); }
       });
       grip(bx, by, TAN_D); arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre();
     } else {
-      at(bx, by, .14, () => { const [x, r] = compositeBow(0, color); line(`M${x} ${-r}L${x} ${r}`, '#f1ead8', .6); });
+      at(bx, by, .14, () => { const [x, r] = compositeBow(0, color, era); line(`M${x} ${-r}L${x} ${r}`, '#f1ead8', .6); });
       grip(bx, by, TAN_D); arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre();
     }
   }, { wide: aim ? 1.4 : .4 });

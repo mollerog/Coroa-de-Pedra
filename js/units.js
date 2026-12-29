@@ -4,9 +4,9 @@
 // quadro: andar, coletar, construir ou atacar.
 // =====================================================================
 import { civName } from './civ.js';
-import { updatePowers } from './poderes.js';
+import { updatePowers, bugle, aura } from './poderes.js';
 import { updateRaze, updateAmbush } from './aldeias.js';
-import { STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
+import { EGYPT_TECH, STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
 import { shutIn } from './passagem.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, stoneSpeed, monBonus, relicBonus } from './state.js';
 import { deliver } from './stats.js';
@@ -49,6 +49,8 @@ export function updateUnit(u, dt) {
   if (DEF[u.type].ship) { updateShip(u, dt); return; }        // Galé (navio.js)
   if (DEF[u.type].ambush) updateAmbush(u);
   if (DEF[u.type].egypt && updatePowers(u, dt)) return;   // Debug expansão
+  if (u.type === 'bugler') bugle(u);   // Corneteiro (Egito)
+  if (DEF[u.type].aura) aura(u);        // apoios do Egito
   if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
 
   if (u.state === 'flee') { updateFlee(u, dt); return; }         // aldeão atacado (fuga.js)
@@ -339,7 +341,7 @@ function stopNoResources(u) {
 }
 
 // Carga e ritmo de coleta (pesquisas da cidade e Mina na jazida)
-export const carryCap = (team, r) => (CARRY_CAPACITY + (cityOn(team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cityOn(team, 'cart') ? WHEELBARROW.carry : 0)) * (r && r.type === 'carcass' ? FAUNA.carry : 1);   // carne: carga maior (FAUNA.carry)
+export const carryCap = (team, r) => (CARRY_CAPACITY + (r && cityOn(team, r.type === 'gold' || r.type === 'stone' || r.type === 'deepmine' || r.type === 'deepquarry' ? 'baskets' : r.type === 'tree' ? 'logsled' : '') ? EGYPT_TECH.carry : 0) + (cityOn(team, 'wheelbarrow') ? WHEELBARROW.carry : 0) + (cityOn(team, 'cart') ? WHEELBARROW.carry : 0)) * (r && r.type === 'carcass' ? FAUNA.carry : 1);   // carne: carga maior (FAUNA.carry)
 const RELIC_GATHER = { food: 'gFood', wood: 'gWood', gold: 'gGold', stone: 'gStone' };
 export function gatherSpeed(u, r, info) {
   let k = 1;
@@ -383,7 +385,7 @@ export function mineOn(r) {
   const b = r.mineId && G.buildings.find(o => o.id === r.mineId && !o.dead);
   return b && b.progress >= 1 ? b : null;
 }
-export const farmFood = team => BUILDINGS.farm.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) + (cityOn(team, 'rotation') ? PLOW_FOOD : 0);
+export const farmFood = team => BUILDINGS.farm.food + (cityOn(team, 'plow') ? PLOW_FOOD : 0) + (cityOn(team, 'rotation') ? (G.civ?.[team] === 'egypt' ? EGYPT_TECH.flood : PLOW_FOOD) : 0) + (cityOn(team, 'sealedsilo') ? EGYPT_TECH.sealedsilo : 0);
 
 function updateGather(u, dt) {
   // Entregando
@@ -542,7 +544,7 @@ const REPAIR_TIME_FACTOR = 1.5;   // consertar tudo leva 1,5x o tempo de obra (1
 export function repairCostPerHp(b) {
   const c = DEF[b.type].cost || {};
   const value = (c.wood || 0) + (c.gold || 0) + (c.food || 0) + (c.stone || 0) || 300;   // castelo não tem custo: vale como 300
-  return value * 0.5 / b.maxHp;
+  return value * 0.5 / b.maxHp * (cityOn(b.team, 'sledge') ? 1 - EGYPT_TECH.sledge : 1);
 }
 
 function repair(u, b, dt) {
