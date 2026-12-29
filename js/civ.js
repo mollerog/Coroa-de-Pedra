@@ -22,6 +22,8 @@ const EGYPT = {
   templar:     { name: 'Escudeiro de Sobek', plural: 'Escudeiros de Sobek', short: 'Escudeiro', icon: 'eg_shield' },
   priest:      { name: 'Sumo sacerdote', plural: 'Sumos sacerdotes', short: 'Sumo sac.', icon: 'eg_priest' },
   bugler:      { name: 'Corneteiro de guerra', plural: 'Corneteiros de guerra', short: 'Corneta', icon: 'eg_bugler' },
+  runner:      { name: 'Corredor de biga', plural: 'Corredores de biga', short: 'Corredor', icon: 'eg_runner' },
+  climber:     { name: 'Escalador', plural: 'Escaladores', short: 'Escalador', icon: 'eg_climber' },
   priestess:   { name: 'Sacerdotisa de Sekhmet', plural: 'Sacerdotisas de Sekhmet', short: 'Sacerdotisa', icon: 'eg_priestess' },
   bearer:      { name: 'Porta-estandarte', plural: 'Porta-estandartes', short: 'Estandarte', icon: 'eg_bearer' },
   reader:      { name: 'Sacerdote leitor', plural: 'Sacerdotes leitores', short: 'Leitor', icon: 'eg_reader' },
@@ -137,11 +139,11 @@ export const civDesc = (type, team = 0) => of(type, team)?.desc || null;   // di
 // O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
 // O Cercado egípcio não tem búfalo; tigre o Egito não doma.
 const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tamebuffalo', 'tametiger', 'wartiger']);
-const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart', 'bugler', 'priestess', 'bearer', 'reader', 'wetleather', 'sledge', 'wedjat', 'crochide', 'talus', 'desertwell', 'shelterwall', 'baskets', 'logsled', 'sealedsilo', 'tamecroc', 'tamehippo']);   // e o que só ele tem
+const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart', 'bugler', 'runner', 'climber', 'priestess', 'bearer', 'reader', 'wetleather', 'sledge', 'wedjat', 'crochide', 'talus', 'desertwell', 'shelterwall', 'baskets', 'logsled', 'sealedsilo', 'tamecroc', 'tamehippo']);   // e o que só ele tem
 export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) : !EGYPT_ONLY.has(type));
 
 // O que cada construção do Egito treina a mais que a medieval (nenhuma que treina fica com menos de 3, fora o Templo)
-const EGYPT_TRAIN = { barracks: ['bugler'], chapel: ['priestess'], citadel: ['bearer'], temple: ['reader'], outpost: ['scout', 'warden'] };
+const EGYPT_TRAIN = { barracks: ['bugler'], stable: ['runner'], siege: ['climber'], chapel: ['priestess'], citadel: ['bearer'], temple: ['reader'], outpost: ['scout', 'warden'] };
 export const trainList = (type, team = 0) => [...(DEF[type].train || []), ...(G?.civ?.[team] === 'egypt' && EGYPT_TRAIN[type] || [])];
 
 // Leopardo: a pantera do Egito. A selvagem segue o lado do jogador

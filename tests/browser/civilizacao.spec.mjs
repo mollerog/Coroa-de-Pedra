@@ -331,3 +331,27 @@ test('Três por construção: apoios do Egito curam em área, protegem e enfraqu
   await jogo.screenshot({ path: 'test-results/egito-apoios.png' });
   expect(r).toEqual({ cura: [6, 6], leva: 0.85, bate: 0.85, aliado: 1, trem: [[3, 2], [3, 2], [2, 1]] });
 });
+
+test('Três por construção: Escalador passa a muralha, os outros não; Corredor bate mais em quem está caindo', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  const r = await jogo.evaluate(async () => {
+    const civ = await import('/js/civ.js'), { addUnit, addBuilding } = await import('/js/entities.js'), { moveUnits } = await import('/js/movement.js'), C = await import('/js/combat.js');
+    const G = window.game.G;
+    window.game.app.paused = true;
+    // cercado fechado de paliçada em volta de um ponto livre
+    const livre = (x, y) => { for (let j = y - 3; j <= y + 3; j++) for (let i = x - 3; i <= x + 3; i++) if (G.blocked[j * Math.sqrt(G.blocked.length) + i]) return false; return true; };
+    let cx = 0, cy = 0;
+    for (let y = 6; y < 40 && !cx; y++) for (let x = 6; x < 40; x++) if (livre(x, y)) { cx = x; cy = y; break; }
+    for (let i = -2; i <= 2; i++) for (const [x, y] of [[cx + i, cy - 2], [cx + i, cy + 2], [cx - 2, cy + i], [cx + 2, cy + i]])
+      if (!G.objectAt[y * Math.sqrt(G.blocked.length) + x]) addBuilding('palisade', x, y, 1, 1);
+    const sobe = addUnit('climber', cx - 2.5, cy + 3.5, 0), fica = addUnit('soldier', cx - 1.5, cy + 3.5, 0);
+    for (const u of [sobe, fica]) { u.stance = 'none'; moveUnits([u], cx, cy, 'player'); }
+    for (let i = 0; i < 300; i++) window.game.updateGame(0.1);
+    const dentro = u => Math.abs(Math.floor(u.x) - cx) < 2 && Math.abs(Math.floor(u.y) - cy) < 2;
+    const corre = addUnit('runner', 5, 5, 0), alvo = addUnit('soldier', 6, 5, 1), inteiro = C.attackOf(corre, alvo);
+    alvo.hp = alvo.maxHp * 0.2;
+    return { dentro: [dentro(sobe), dentro(fica)], mais: C.attackOf(corre, alvo) > inteiro, treina: ['stable', 'siege'].map(t => civ.trainList(t, 0).filter(x => civ.civHas(x, 0)).length) };
+  });
+  expect(r).toEqual({ dentro: [true, false], mais: true, treina: [3, 3] });
+});
