@@ -395,3 +395,4 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/059/` (a 2 substitui o Confessor e o Pregador da 1).
 - **APROVADOS** por Gabriel em 29/12/2026 08:54 BRT: "Agora ficou bom. Tá aprovado."
 - Na trava: `unidade/{maceman,confessor,preacher,royalarcher}/*`.
+- No GitHub, 41 peças saem com diferença de suavização (no ícone do Arqueiro real e nos quadros pequenos); comparadas lado a lado e anotadas em `equivalentes.json`.
