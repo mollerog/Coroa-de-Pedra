@@ -78,7 +78,7 @@ const DESENHO = {
   '0.196.0': ['eg_citadel'],
   '0.198.0': ['eg_tavern'],
   '0.200.0': ['eg_dock'],
-  '0.216.0': ['eg_library'],
+  '0.220.0': ['eg_library'],
 };
 const NOMES = {
   eg_base: 'Egito: Casa do governador', eg_house: 'Egito: Casa', 'eg_house-b': 'Egito: Casa com puxado', 'eg_house-c': 'Egito: Casa deitada', eg_store: 'Egito: Armazém', 'eg_store-b': 'Egito: Armazém, modelo 2',

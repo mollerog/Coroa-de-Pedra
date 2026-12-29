@@ -410,3 +410,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/061/`.
 - **APROVADO** por Gabriel em 29/12/2026 19:43 BRT: "aprovado".
 - Na trava: `unidade/{axeman era1-2,4-5, slinger era1-2,4-5, paveser era4-5}`, 180 peças.
+
+## 062 · Egito: Casa da Vida por era (v0.220.0)
+
+- A Biblioteca do Egito deixa o desenho medieval: desenho próprio nas Eras III, IV e V (V: opção A, "sala das colunas"), com obra, dano e ruína.
+- Imagens em `aprovacoes/062/`.
+- **APROVADO** por Gabriel em 29/12/2026 20:04 BRT: "Beleza, pode publicar."
+- Na trava: `egito/jogo/predio/library/*` e o ícone, 34 peças (os 33 desenhos e o ícone `egb_library3`).
