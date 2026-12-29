@@ -345,10 +345,12 @@
    "400x400:bfbcd7f5:968bbbc8": "400x400:454d348e:468341f3"
   },
   "unidade/champion/era5/t0/ataque": {
-   "400x400:85b42473:2b7332ae": "400x400:fdd2e8ef:9ec4e302"
+   "400x400:85b42473:2b7332ae": "400x400:fdd2e8ef:9ec4e302",
+   "400x400:82109099:7ed3f788": "400x400:d029c95c:2daebcdb"
   },
   "unidade/champion/era5/t1/ataque": {
-   "400x400:bfbcd7f5:968bbbc8": "400x400:454d348e:468341f3"
+   "400x400:bfbcd7f5:968bbbc8": "400x400:454d348e:468341f3",
+   "400x400:46daaf73:dcfe29ac": "400x400:ef673022:8bd8eeff"
   },
   "unidade/tameelephant/era3/t0/golpe": {
    "400x400:4351d389:f0701a1c": "400x400:a2c31dfd:562928f8"
@@ -2204,6 +2206,18 @@
   },
   "icone/royalarcher": {
    "34242:ca71f5e2": "34182:5b564f57"
+  },
+  "unidade/healer/era4/t0/passo2": {
+   "400x400:e834f8b4:f9048b21": "400x400:73e33e0d:f41b9e08"
+  },
+  "unidade/healer/era4/t1/passo2": {
+   "400x400:d9c52ea:9b8204cd": "400x400:90dfa10f:969917b4"
+  },
+  "unidade/healer/era5/t0/passo2": {
+   "400x400:8eefc705:6c56f92": "400x400:d2b662c4:9d47329"
+  },
+  "unidade/healer/era5/t1/passo2": {
+   "400x400:132a4bba:af3959f9": "400x400:ea6fc12b:b2485d90"
   }
  }
 }
