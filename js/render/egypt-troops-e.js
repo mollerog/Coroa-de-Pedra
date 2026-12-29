@@ -85,7 +85,6 @@ const bearer = (o, color) => human(o, (v, g) => {
   hand(hx, hy);
 }, { wide: .4 });
 
-export const TROOPS_E = { eg_priestess: priestess, eg_reader: reader, eg_bearer: bearer };
 
 // Corrida: passada larga, perna de trás chutada para o alto e o corpo subindo no meio do passo
 const corrida = (g, p) => {
@@ -143,4 +142,4 @@ const climber = (o, color) => human(o, (v, g) => {
   hand(up ? 8 : bx, up ? -5 : by); hand(hx, hy);
 }, { wide: .4 });
 
-export const CANDIDATOS_E = { eg_runner: runner, eg_climber: climber };
+export const TROOPS_E = { eg_priestess: priestess, eg_reader: reader, eg_bearer: bearer, eg_runner: runner, eg_climber: climber };
