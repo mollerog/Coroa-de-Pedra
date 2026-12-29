@@ -336,3 +336,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Lança longa do Nilo, Lanceiro da guarda real, Khopesh pesado, Medjai veterano e Arco longo medjai; 6 ícones novos (couraça de escamas, roda de seis raios, canais, tambor, espelho, pesos de deben); ícones dos dois lanceiros mais perto da figura.
 - Imagens em `aprovacoes/050/`.
 - **APROVADOS** por Gabriel: níveis e ícones em 28/12/2026 23:54 BRT ("O restante tudo aprovado"), com ajuste nos dois lanceiros; ajuste aprovado em 29/12 00:18 ("Excelente").
+
+## 051 · Egito: Corneteiro de guerra (v0.207.0)
+
+- Unidade nova do Quartel egípcio: `unidade/bugler/*` e a sombra.
+- Imagem em `aprovacoes/051/`.
+- **APROVADO** por Gabriel em 29/12/2026 00:20 BRT: "Beleza, todos aprovados. Pode ir para os próximos."
