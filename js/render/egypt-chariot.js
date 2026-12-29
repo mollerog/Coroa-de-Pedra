@@ -22,16 +22,24 @@ const barda = color => neck => {
 
 const TEAL = '#2f9f95', RED = '#a8432e';
 // manta do cavalo por era (IV e V), só quando não há barda: pano do time com franja
-const manta = (color, era) => () => part('M-7.6-18C-3-17 3-17 8-18.4C9.2-15 9.2-11.4 8-8.6C3-7-3-7.2-8-8.6C-9.2-11.6-9-15-7.6-18Z', color, () => {
+export const manta = (color, era) => () => part('M-7.6-18C-3-17 3-17 8-18.4C9.2-15 9.2-11.4 8-8.6C3-7-3-7.2-8-8.6C-9.2-11.6-9-15-7.6-18Z', color, () => {
   line('M-9-10.4C-3-9 4-9 10-10.6', era >= 5 ? GOLD : LINEN, 1.6);
   if (era >= 5) { line('M-9-16.4C-3-15.2 4-15.2 10-16.6', GOLD, 1); for (let x = -6; x <= 7; x += 2.6) dot(x, -13.2, .8, GOLD); }
   else for (let x = -6; x <= 7; x += 3.2) line(`M${x}-14.4L${x + 1.6}-12.4L${x}-10.8`, LINEN, .7);
 }, 1);
 // penacho na testeira: um na Era IV, leque de três plumas na Era V
-const penacho = (color, era) => neck => neck(() => at(4.2, -10.4, -.15, () => {
+export const penacho = (color, era) => neck => neck(() => at(4.2, -10.4, -.15, () => {
   for (const [r, c] of era >= 5 ? [[-.7, color], [.55, color], [-.05, LINEN]] : [[-.1, color]]) at(0, 0, r, () => part(`M-.9 0C-2.6-3-2.2-${era >= 5 ? 8 : 6} 0-${era >= 5 ? 9.6 : 7}C2.2-${era >= 5 ? 8 : 6} 2.4-3 .9 0Z`, c, () => line('M0-.6L0-6', GOLD, .5), .7));
   dot(0, 0, 1.3, OUT); dot(0, 0, 1, GOLD);
 }));
+
+// pescoço coberto (IV e V), quando não há barda
+export const pescoco = (color, era) => neck => neck(() => part('M-3.4-1.4C-2-4.6-.2-8 1.8-10.6L6.2-9.4C6.8-6 5.8-1.6 3.6 2.2C1 2.8-1.6 1.2-3.4-1.4Z', color, () => { for (const y of [-7, -3.6, -.2]) line(`M-4 ${y}L7 ${y - 1}`, era >= 5 ? GOLD : LINEN, 1); }, .9));
+export const leque = (color, x, y) => at(x, y, -.38, () => {
+  stick(0, 0, 0, -30, 1.1, '#c99a5c');
+  part('M-8-33C-7.6-40-3-43 0-43C3-43 7.6-40 8-33C4-30.4-4-30.4-8-33Z', color, () => { for (const x of [-5.4, -2.7, 0, 2.7, 5.4]) line(`M0-30L${x}-42`, GOLD, .7); line('M-7-33.4C-3-31.4 3-31.4 7-33.4', GOLD, 1.6); }, 1);
+  dot(0, -30.6, 1.6, OUT); dot(0, -30.6, 1.2, GOLD);
+});
 
 const elmo = color => { part('M-3.4-1.6C-3.6-4.8-1.4-6.2.3-6.2C2.4-6.2 3.9-4.6 3.8-1.8C1.4-3-1.2-2.8-3.4-1.6Z', BRONZE, () => line('M-2.4-4C-.6-5.4 1.4-5.2 2.8-4.2', BRONZE_L, .7), .85); part('M-3.4-1.8C-4 .6-3.8 2.6-3 3.8L-1.2 3L-1.2-1.4Z', BRONZE, null, .7); part('M-.4-6.2C-1.4-8.6-3.4-9.4-5.2-8.8C-3.8-7.6-3-6-2.2-4.8Z', color, null, .7); };
 const couraça = color => part('M-4.4-8.6C-2-10.4 2-10.2 4.6-8.6L4.6-2L-3.8-2Z', BRONZE, () => { escamas(-5, 6, -8.6, -2.6, 2); line('M-4-8.4C-1-6.8 2-6.8 4.4-8.4', color, 1.3); }, .9);
@@ -53,7 +61,7 @@ const lanceChariot = pesada => (o, color) => {
   at(-15, -8.4, 0, () => wheel(turn + .4, true));
   const arreio = head => neck => {
     if (pesada) barda(color)(neck);
-    else if (era >= 4) neck(() => part('M-3.4-1.4C-2-4.6-.2-8 1.8-10.6L6.2-9.4C6.8-6 5.8-1.6 3.6 2.2C1 2.8-1.6 1.2-3.4-1.4Z', color, () => { for (const y of [-7, -3.6, -.2]) line(`M-4 ${y}L7 ${y - 1}`, era >= 5 ? GOLD : LINEN, 1); }, .9));
+    else if (era >= 4) pescoco(color, era)(neck);
     if (era >= 4) penacho(color, era)(neck);
   };
   const enfeite = pesada || era >= 4 ? arreio() : false;
@@ -62,11 +70,7 @@ const lanceChariot = pesada => (o, color) => {
   stick(-9, -9 + bob, 19, -14, 1.2, '#8a5a30');
 
   // Era V: leque de cerimônia preso atrás do carro
-  if (era >= 5) at(-29, -10 + bob, -.38, () => {
-    stick(0, 0, 0, -30, 1.1, '#c99a5c');
-    part('M-8-33C-7.6-40-3-43 0-43C3-43 7.6-40 8-33C4-30.4-4-30.4-8-33Z', color, () => { for (const x of [-5.4, -2.7, 0, 2.7, 5.4]) line(`M0-30L${x}-42`, GOLD, .7); line('M-7-33.4C-3-31.4 3-31.4 7-33.4', GOLD, 1.6); }, 1);
-    dot(0, -30.6, 1.6, OUT); dot(0, -30.6, 1.2, GOLD);
-  });
+  if (era >= 5) leque(color, -29, -10 + bob);
 
   const roupa = (manto) => { torso(); kilt(); belt(color); if (pesada) couraça(color); else { line('M-3.8-8.4L4-2.6', OUT, 3); line('M-3.8-8.4L4-2.6', manto, 2.1); } };
   const cabeca = (atira) => at(.9, -13, atira ? v * -.05 : 0, () => { face(); wig(); if (pesada) elmo(color); else { line('M-3.4-2.2C-1.4-3.6 1.6-3.6 3.6-2.4', color, 1.5); dot(-3.2, -2.2, .9, GOLD); } if (era >= 5) line('M-3-3.4C-1-4.8 1.6-4.8 3.4-3.6', GOLD, 1); });
