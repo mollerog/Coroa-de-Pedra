@@ -293,3 +293,7 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/043/`. A trava ainda não cobre construções, tropas e barcos egípcios: não há impressão registrada para estas peças.
 - **APROVADOS** por Gabriel em 28/12/2026 (BRT): Porto ("Beleza, aprovado"); canoa e transporte (22:23, "Esse daqui tá aprovado"); obra, dano e ruína (22:24, "tudo aprovado"); galés e pesca (22:21, "não tá perfeito, mas eu entendo. Então pode ir"); naja e torre (22:29, "está aprovado os dois"). Publicação autorizada às 22:30: "Beleza, pode publicar".
 - Os ícones de botão dos barcos são o próprio desenho aprovado, reduzido; não foram mostrados em separado.
+
+## 044 · Nomes dos botões da Doca (os dois lados)
+- Pesca, Galé, Fogo, Barca, Torre/Cerco e melhorias II e III, para caberem inteiros (v0.200.1).
+- **APROVADO** por Gabriel em 28/12/2026 22:44 BRT: "Está aprovado."
