@@ -1287,8 +1287,8 @@ function boxOf(f) {
   if (f.type === 'warcamel') return hit ? [30, 64, 54, 6] : [26, 72, 34, 6];
   if (f.type === 'tamebuffalo') return [22, 36, 28, 6];
   if (f.type === 'tamesheep' || f.type === 'tamegoat') return [16, 28, 18, 5];
-  if (f.type === 'oxcart') return [40, 44, 42, 6];
-  if (f.type === 'donkeycart') return [36, 48, 40, 6];
+  if (f.type === 'oxcart') return [50, 54, 42, 6];
+  if (f.type === 'donkeycart') return [46, 58, 40, 6];
   if (f.civ === 'egypt' && f.type === 'ram') return [36, 54, 80, 12];
   if (f.civ === 'egypt' && f.type === 'catapult') return [36, 104, 36, 10];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];

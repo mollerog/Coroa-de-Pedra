@@ -1,12 +1,12 @@
 // Tropas egípcias, lote 2 (aprovado pelo Gabriel em 26/12/2026). Só a arena do Debug expansão usa.
 import { manta, penacho, pescoco, leque } from './egypt-chariot.js';
-import { eraManto, eraSaiote } from './egypt-troops-a.js';
+import { eraManto, scaleCorselet } from './egypt-troops-a.js';
 import * as dr from './draw.js';
 import { fill, line, clipped, at, dot, TAU } from './fauna-art.js';
 import { part, stick, TORSO, humanLeg, stride, arm, grip, sobreOmbro, face, slash, bow, HORSE, HORSE_C, horseGait, horseLegs, coxas, OUT, SKIN, GOLD } from './units-art.js';
 import { G } from '../state.js';
 
-const TAN = '#c98e5f', TAN_D = '#a26d44', LINEN = '#f2ead6', LINEN_D = '#cbbd9a', BRONZE = '#d9a344', BRONZE_L = '#f6d489', WOOD = '#7a5432', HAIR = '#1d130d';
+const TAN = '#c98e5f', TAN_D = '#a26d44', LINEN = '#f2ead6', LINEN_D = '#cbbd9a', BRONZE = '#d9a344', BRONZE_L = '#f6d489', BRONZE_D = '#9c6f24', WOOD = '#7a5432', HAIR = '#1d130d';
 const E = (x, y, rx, ry, c) => { const g = dr.ctx; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = c; g.fill(); };
 export const wig = () => part('M-2.9-.6C-4-3.6-1.6-5.6 1-5.2C3-4.9 3.8-3.4 3.6-2.2L1.6-2C.6-2.6-.4-1.6-.8-.2C-1 1.4-.2 2.4-.6 3.2C-2 3.4-3.4 2.4-2.9-.6Z', HAIR);
 export const torso = () => part(TORSO, TAN, () => { E(2.4, -5.4, 2, 3.4, 'rgba(120,70,40,.28)'); line('M.6-6.2C1.8-5.4 3-5.4 4-6', TAN_D, .55); });
@@ -63,11 +63,35 @@ const scorpion = (o, color) => human(o, (v, g) => {
 // ---------- 8. Corneteiro de guerra (Sekhmet): trombeta reta com flâmula, faixa laranja, porrete curto na mão de trás ----------
 const SK = '#d9772b';
 const trumpet = (color, era) => {
+  if (era >= 5) {
+    dr.ctx.save(); dr.ctx.scale(.86, .86);
+    part('M0-.8C7-.6 13 1 16.6-2.6C18.8-5 18.8-8.4 16.4-11.4L25.6-15.4C28.4-9 27.6-2.4 22.6 1.8C16.6 6.6 8 2.4 0 .8Z', GOLD, () => { line('M2 0C9 .6 15.4 2.6 19.6-1.6C22-4.4 22.4-8 21-12', '#fff2c8', .8); for (const [a, b, c, d] of [[8, -2, 8, 4], [15.6, -3, 20, 1], [17.4, -9, 24.6, -10]]) line(`M${a} ${b}L${c} ${d}`, BRONZE_D, 1.1); }, .9);
+    at(21, -13.4, -.4, () => { E(0, 0, 5.2, 1.9, OUT); E(0, 0, 4.4, 1.2, '#5d3b22'); });
+    line('M-.6-1.2L-.6 1.2M3.6-1L3.6 1', OUT, 1.2);
+    part('M5 1.4L13 2.6L12 12L9.4 10L6 12.4Z', color, () => { line('M5.4 3.6L13 4.6', GOLD, 1); line('M5 10.4L13 10.4', GOLD, 2.4); dot(9, 7, 1.5, GOLD); }, .8);
+    dr.ctx.restore(); return;
+  }
+  if (era >= 4) {
+    part('M0-.8L15-1.4C17.4-1.8 19.6-3.4 22.4-5.4L22.4 5.4C19.6 3.4 17.4 1.8 15 1.4L0 .8Z', '#e3c27a', () => line('M0-.4L16-.8L22-4', '#fff2c8', .7), .9);
+    at(22.4, 0, 0, () => { E(0, 0, 1.8, 5.4, OUT); E(0, 0, 1.1, 4.6, '#5d3b22'); });
+    line('M-.6-1.2L-.6 1.2M5.4-1.2L5.4 1.2M11-1.4L11 1.4', BRONZE_D, 1.6);
+    part('M6 1L15 1.4L14.2 9.4L11 7.6L7.4 9.8Z', color, () => line('M6.4 3L15 3.4', GOLD, 1), .8);
+    return;
+  }
   part('M0-.7L11.6-.9C13-1.2 14.6-2.2 17-3.4L17 3.4C14.6 2.2 13 1.2 11.6 .9L0 .7Z', era >= 5 ? GOLD : '#e3c27a', () => line('M0-.3L12-.4L17-2.6', '#fff2c8', .6), .8);
   line('M-.6-1.1L-.6 1.1M4.4-.9L4.4 .9', OUT, 1.1);
-  // IV: flâmula mais comprida; V: franjada de ouro
-  if (era >= 4) part('M5 .8L12.4 .8L11.6 10L9 8L6 10.4Z', color, () => { line('M5.4 2.4L12.2 2.4', GOLD, 1); if (era >= 5) line('M5 8L13 8', GOLD, 2.6); }, .8);
-  else part('M7 .8L12 .8L11.4 6.4L9.4 5L7.4 6.6Z', color, () => line('M7.4 2.2L11.6 2.2', GOLD, .8), .7);
+  part('M7 .8L12 .8L11.4 6.4L9.4 5L7.4 6.6Z', color, () => line('M7.4 2.2L11.6 2.2', GOLD, .8), .7);
+};
+// Roupa do Corneteiro: III = a publicada; IV nemes listrado, couraça e saia comprida; V capuz de leoa (Sekhmet) e escamas de ouro
+const LION = '#d9a04c', MANE = '#9a5a22';
+const longSkirt = (color, gold) => { part('M-3.9-2L4.1-2.2C4.8 1 5.8 4 6.6 7.8C3 9.2-2.4 9.2-5.8 7.8C-5 4-4.6 1-3.9-2Z', LINEN, () => { line('M-2.4-1L-4 9M0-1L-.4 9.4M2.6-1L3.8 9', LINEN_D, .6); line('M-7 6.6C-2 8.2 3 8.2 8 6.4', gold ? GOLD : color, 1.8); }, .95);
+  part('M.2-1.6L3.4-1.6L4.4 8L0 8.4Z', color, () => line('M0 6.6L5 6.2', GOLD, gold ? 1.8 : 1), .8); };
+const nemes = color => { part('M-3.2-.4C-4.4-4-1.8-5.8.8-5.6C3.2-5.4 4.4-3.8 4-2L1.8-2.2C.4-2.4-.4-1.4-.6 0L-.2 4.6L-4.4 4.4C-4.6 2.4-3.8 1-3.2-.4Z', LINEN, () => { for (const y of [-4, -1.6, .8, 3]) line(`M-5 ${y + .6}L4.6 ${y - .4}`, color, .9); }, .9); line('M-2.8-2.6C-.8-3.8 2-3.8 3.9-2.4', GOLD, 1.1); };
+const lionHood = () => {
+  part('M-4-3C-7.6-.6-7.8 4.6-5.8 8C-3.4 7.4-1.2 5.2-.6 2.4L-.6-1.4Z', MANE, () => line('M-6 1L-3 2.4M-6 4L-3.2 4.8', '#6e3d14', .7), .9);
+  part('M-4.6-1C-5.4-5.4-2-7.8 1.4-7.4C4.2-7.2 6.4-5.6 6.8-3.6L5.4-2.4L4.6-3.2L3.8-1.8C1.6-3-.6-2.8-1.4-1.4L-2 1.6L-4.4 1Z', LION, () => { E(-1, -5.6, 2.6, 1, '#f0c57c'); dot(3.2, -4.8, .7, OUT); line('M5-4.4L6.8-3.6', OUT, .8); }, .95);
+  part('M-2.6-6.6L-2.8-9.8L.2-7.4Z', LION, null, .8);
+  for (const x of [4.2, 5.4]) line(`M${x}-2.6L${x - .1}-1.3`, '#f6f0e0', .8);
 };
 const bugler = (o, color) => human(o, (v, g) => {
   const era = o.era || 3, play = o.play || 0, hit = Math.max(0, v), up = o.raise || 0;
@@ -75,16 +99,20 @@ const bugler = (o, color) => human(o, (v, g) => {
   arm(3.4, -7.8, bx, by, 1, TAN_D, TAN_D);
   eraManto(color, era);   // IV capa curta, V capa longa com barra de ouro
   torso();
-  const faixa = () => { line('M-3.8-8.4L4-2.6', OUT, 3.2); line('M-3.8-8.4L4-2.6', SK, 2.3); };
-  faixa(); kilt(); flap(color); belt(SK); eraSaiote(color, era);
-  const topo = () => { collar(SK, color); at(.9, -13, play ? -.12 : 0, () => { face(); wig(); line('M-3.4-2.2C-1.4-3.8 1.6-3.8 3.6-2.4', era >= 5 ? GOLD : SK, era >= 5 ? 2 : 1.4);
-    if (era >= 4) for (const [x, r] of era >= 5 ? [[-1.6, -.55], [.6, .2]] : [[-.6, -.3]]) at(x, -4.4, r, () => part('M-.9 0C-2.4-3-1.8-6.4 0-7.4C1.8-6.4 2.4-3 .9 0Z', r < -.4 ? color : SK, () => line('M0-.6L0-6.6', GOLD, .5), .7));
+  const faixa = () => {
+    if (era >= 5) scaleCorselet(color); else if (era >= 4) part('M-4.2-8.5C-2.4-10 2.8-10 4.4-8.3L4.3-1.8L-4.1-1.6Z', LINEN, () => line('M-2.6-9L-2.2-2M0-9.4L.2-2M2.6-9L2.6-2', LINEN_D, .6), .95);
+    line('M-3.8-8.4L4-2.6', OUT, 3.2); line('M-3.8-8.4L4-2.6', SK, 2.3); if (era >= 4) dot(.4, -5.4, 1.7, era >= 5 ? GOLD : BRONZE);
+  };
+  if (era >= 4) { faixa(); longSkirt(color, era >= 5); belt(era >= 5 ? GOLD : SK); }
+  else { faixa(); kilt(); flap(color); belt(SK); }
+  const topo = () => { collar(era >= 5 ? GOLD : SK, color); at(.9, -13, play ? -.12 : 0, () => { face();
+    if (era >= 5) lionHood(); else if (era >= 4) nemes(color); else { wig(); line('M-3.4-2.2C-1.4-3.8 1.6-3.8 3.6-2.4', SK, 1.4); }
     if (play) E(1.6, 1.2, 1.3, 1.1, '#d99a68'); }); };
   topo();
   at(bx, by, hit ? 1.25 : v < 0 ? -.6 : .5, () => { stick(0, 2, 0, -4.8, 1.1, WOOD); part('M-1.7-4.6C-2.2-7-1-8.2 0-8.2C1-8.2 2.2-7 1.7-4.6Z', '#8f8a80', () => E(-.5, -6.8, .6, .8, '#c9c4b8'), .8); }); hand(bx, by);
   const hx = play ? 6.2 : up ? 1.6 : -5.8, hy = play ? -10.6 : up ? -5.4 : -3, ang = play ? -.06 : up ? -.5 : -1.85;
   arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(() => { faixa(); topo(); });
-  if (play) { at(4.3, -11, -.06, () => trumpet(color, era)); for (const r of [3, 5.6, 8.2]) { const k = dr.ctx; k.beginPath(); k.arc(21, -12, r, -.75, .75); k.strokeStyle = 'rgba(255,248,220,.9)'; k.lineWidth = 1; k.stroke(); } }
+  if (play) { at(4.3, -11, -.06, () => trumpet(color, era)); for (const r of [3, 5.6, 8.2]) { const k = dr.ctx; k.beginPath(); k.arc(era >= 5 ? 30 : era >= 4 ? 29 : 21, era >= 5 ? -19 : -12, r, -.75, .75); k.strokeStyle = 'rgba(255,248,220,.9)'; k.lineWidth = 1; k.stroke(); } }
   else at(hx, hy, ang, () => at(-2.2, 0, 0, () => trumpet(color, era)));
   if (hit) at(-.6, -6, 0, () => slash(.25, 17, -.5, .5));
   hand(hx, hy);
