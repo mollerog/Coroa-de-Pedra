@@ -109,7 +109,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Trenó de toras | Serraria, III | 100 comida, 150 madeira | Aldeão carrega +3 de madeira |
 | Silo selado | Celeiro, III | 200 madeira, 75 ouro | Cada plantio dá +75 de comida |
 
-Números provisórios: a IA ainda não joga de Egito.
+Números provisórios: a IA usa (ver 07-ia-e-dificuldades.md).
 
 ## Muralhas de pedra em detalhe
 
@@ -141,3 +141,21 @@ Feitas **na própria Torre ou Balista pronta** e valem para todas do tipo (inclu
 | Veteranos I | III | 150 comida + 200 ouro | 30 s | mercenários com +15% de vida e dano |
 | Contrato rápido | IV | 250 ouro | 30 s | espera da Taverna em 2/3 |
 | Veteranos II | V | 300 comida + 400 ouro | 45 s | +30% no total (exige Veteranos I) |
+
+## Só o medieval (três por construção, números provisórios)
+
+| Pesquisa | Onde, era | Custo | Efeito |
+| --- | --- | --- | --- |
+| Sarilhos | Oficina de cerco, IV | 200 madeira, 150 ouro | Catapulta e Bombarda recarregam 20% mais rápido |
+| Rodas ferradas | Oficina de cerco, III | 150 madeira, 75 ouro | Aríete, Catapulta e Bombarda 20% mais rápidos |
+| Vigília | Capela, III | 100 comida, 100 ouro | Monge cura a 4 casas (era 2,5) |
+| Juramento | Capela, IV | 200 comida, 150 ouro | Templário recupera 2 de vida/s após 5 s sem apanhar |
+| Estrepes | Posto, III | 100 madeira, 75 pedra | Inimigo a até 4 casas anda 30% mais devagar |
+| Hospedaria | Posto, III | 100 comida, 100 madeira | Posto treina 30% mais rápido |
+| Guincho | Mina, III | 150 madeira, 50 ouro | A Mina recebe entregas |
+| Carpintaria | Serraria, III | 100 comida, 150 madeira | Casa e Fazenda gastam 20% menos madeira |
+| Padaria | Moinho, III | 200 madeira, 75 ouro | Base treina Aldeão 20% mais rápido |
+| Adarves | Cidadela, IV | 200 madeira, 300 pedra | Cidadela atira 2 flechas a mais |
+| Criação de guerra | Estábulo, III | 200 comida, 100 ouro | Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo +20 de vida |
+
+A IA Normal e Difícil pesquisa (ver 07-ia-e-dificuldades.md); as do Posto avançado, não.

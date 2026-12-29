@@ -268,3 +268,14 @@ Não se treinam e não recebem melhorias do Ferreiro. Cada era libera um grupo n
 - **Liberar** (2 toques, na Taverna ou com mercenários selecionados): o grupo vai embora, sem devolver ouro, e abre a vaga. Não zera a espera.
 - **Veteranos I e II:** +15% e +30% de vida e dano, também para quem já está no mapa.
 - Cada mercenário ocupa 1 de população. Convertido por Sacerdote, sai da conta dos grupos.
+
+## Só o medieval (três por construção, números provisórios)
+
+| Unidade | Onde, era | Custo | Vida | Dano | Alcance | O que faz |
+|---|---|---|---|---|---|---|
+| Maceiro | Quartel, III | 50 comida, 45 ouro | 75 | 8 | 1 | Ignora a Cota de malha; +8 contra Campeão e Cavaleiro real |
+| Confessor | Capela, III | 60 comida, 60 ouro | 45 | 0 | — | Quem está a até 3 casas não pode ser convertido |
+| Pregador | Templo, IV | 60 comida, 90 ouro | 45 | 0 | — | Aliados a até 3 casas causam 15% mais dano |
+| Arqueiro real | Cidadela, IV | 120 comida, 160 ouro | 90 | 10 | 7 | Elite (máx. 5) |
+
+O Posto avançado medieval também treina Explorador e Escaramuçador. A IA Normal e Difícil treina as novas (v0.214.0); ela não constrói Posto avançado.

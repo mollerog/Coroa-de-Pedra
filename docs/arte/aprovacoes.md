@@ -367,3 +367,39 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - **APROVADOS** por Gabriel em 29/12/2026 (BRT): leva 4 "Está aprovado..." (00:51), leva 5 "Tá aprovado..." (01:08), levas 6 e 7 "Aprovados procimos" (01:23), leva 8 (2ª versão) "Aprovados próximo" (01:34).
 - Na trava: `egito/eras/*` dessas unidades, `egito/jogo/*` e `unidade/{bugler,donkeycart}/*` correspondentes.
 - Os barcos (levas 9 e seguinte) não entram: aguardam ok.
+
+## 056 · Egito: barcos com desenho por era, leva 9 (v0.211.0)
+
+- Barco de pesca (Era IV), Galé (II, IV e V) e Navio de fogo (IV e V) mudam de desenho. A Era III não mudou.
+- Imagem em `aprovacoes/056/`.
+- **APROVADOS** por Gabriel em 29/12/2026 08:24 BRT: "Marcos, estão aprovado" e, em seguida, "Barcos" (corrigindo "Marcos").
+- Na trava: `egito/jogo/navio/{fishboat,galley,fireship}/*`.
+
+## 057 · Egito: Barca e Torre flutuante com desenho por era, leva 10 (v0.212.0)
+
+- Barca (Eras IV e V) e Torre flutuante (V) mudam de desenho. O que já existia não mudou.
+- Imagem em `aprovacoes/057/`.
+- **APROVADOS** por Gabriel em 29/12/2026 08:44 BRT: "Então ok, pode dar continuidade, faz aí", respondendo a "só falta o seu ok nela".
+- Na trava: `egito/jogo/navio/{transport,siegeship}/*`.
+
+## 058 · Egito: ruína do Campo irrigado vira roça destruída (v0.212.1)
+
+- Só a ruína do Campo irrigado (Eras I a V) muda: muretes baixos quebrados, canal seco, trigo pisado e o shaduf (II a IV) ou a roda (V) caídos, no lugar da ruína com cara de casa.
+- Imagem em `aprovacoes/058/`.
+- **APROVADO** por Gabriel em 29/12/2026 08:54 BRT: "Tá aprovado, ficou muito bom."
+- Na trava: `egito/jogo/predio/farm/era1..5/ruina`, que saem de `aguardando.json`.
+
+## 059 · Medieval: Maceiro, Confessor, Pregador e Arqueiro real (v0.213.0)
+
+- Unidades novas, só peças novas na trava. O que já existia não mudou.
+- Imagens em `aprovacoes/059/` (a 2 substitui o Confessor e o Pregador da 1).
+- **APROVADOS** por Gabriel em 29/12/2026 08:54 BRT: "Agora ficou bom. Tá aprovado."
+- Na trava: `unidade/{maceman,confessor,preacher,royalarcher}/*`.
+- No GitHub, 41 peças saem com diferença de suavização (no ícone do Arqueiro real e nos quadros pequenos); comparadas lado a lado e anotadas em `equivalentes.json`.
+
+## 060 · Medieval: Monge, Sacerdote e Campeão por era (v0.215.0)
+
+- Monge IV e V e Campeão V ganham forma e roupa próprias. No Sacerdote e no Campeão, o desenho antigo fica na IV, o da V é novo e a III é nova e mais simples (numa partida normal os dois só são treinados a partir da IV). Os ícones não mudam.
+- Imagem em `aprovacoes/060/` (Sacerdote e Campeão; o Monge foi mostrado antes, na mesma conversa).
+- **APROVADO** por Gabriel em 29/12/2026 18:57 BRT: "Aprovado".
+- Na trava: `unidade/{healer era4-5, priest era5, champion era5}`, 72 peças.

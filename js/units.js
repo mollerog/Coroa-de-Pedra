@@ -6,7 +6,7 @@
 import { civName } from './civ.js';
 import { updatePowers, bugle, aura } from './poderes.js';
 import { updateRaze, updateAmbush } from './aldeias.js';
-import { EGYPT_TECH, STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA } from './config.js';
+import { EGYPT_TECH, STANCE, DEF, UNITS, BUILDINGS, RESOURCES, RESOURCE_NAMES, RESOURCE_SEARCH_RADIUS, FAR_GATHER_RADIUS, CARRY_CAPACITY, WHEELBARROW, GATHER_TECH, PLOW_FOOD, MINE, SAW, TECH_B, DEEP_MINE, MILL, FAUNA, MEDIEVAL_TECH } from './config.js';
 import { shutIn } from './passagem.js';
 import { G, canAfford, pay, resourcesOf, tileIndex, inBounds, cityOn, oreOf, turbo, cheat, aiTeam, stoneSpeed, monBonus, relicBonus } from './state.js';
 import { deliver } from './stats.js';
@@ -32,6 +32,7 @@ import { updateShip } from './navio.js';
 import { updateTame, updateEnter } from './domesticar.js';
 import { updateShelter } from './abrigo.js';
 import { updateRide } from './ariete.js';
+import { buildCost } from './civ.js';
 import { updateFlee } from './fuga.js';
 import { updateRoar, updateStalk } from './feras.js';
 
@@ -50,7 +51,8 @@ export function updateUnit(u, dt) {
   if (DEF[u.type].ambush) updateAmbush(u);
   if (DEF[u.type].egypt && updatePowers(u, dt)) return;   // Debug expansão
   if (u.type === 'bugler') bugle(u);   // Corneteiro (Egito)
-  if (DEF[u.type].aura) aura(u);        // apoios do Egito
+  if (DEF[u.type].aura) aura(u);        // apoios (Egito, Confessor, Pregador)
+  if (u.type === 'templar' && u.hp < u.maxHp && cityOn(u.team, 'oath') && G.time - (u.lastHit ?? -99) > MEDIEVAL_TECH.oath.calm) u.hp = Math.min(u.maxHp, u.hp + MEDIEVAL_TECH.oath.hp * dt);   // Juramento
   if (u.type === 'scout') updateScout(u, dt);   // Explorar sozinho
 
   if (u.state === 'flee') { updateFlee(u, dt); return; }         // aldeão atacado (fuga.js)
@@ -147,7 +149,7 @@ function healerThink(u) {
 function updateHeal(u, dt) {
   const t = u.target;
   if (!t || t.dead || t.hp >= t.maxHp || u.relic) { u.state = 'idle'; u.target = null; u.path = null; return; }
-  const k = reach(u, t, DEF[u.type].healRng ?? DEF[u.type].rng, dt);
+  const k = reach(u, t, u.type === 'healer' && cityOn(u.team, 'vigil') ? MEDIEVAL_TECH.vigil : DEF[u.type].healRng ?? DEF[u.type].rng, dt);
   if (k === -1) { u.healSkip = { id: t.id, until: G.time + 5 }; u.state = 'idle'; u.target = null; return; }
   if (k !== 1) return;
   faceTarget(u, t.x, t.y);
@@ -231,10 +233,13 @@ export function startGather(u, resource) {
   u.home = { x: resource.x + 0.5, y: resource.y + 0.5 };
 }
 
+// Guincho: a Mina também recebe
+const isDrop = b => DEF[b.type].drop || (b.type === 'mine' && cityOn(b.team, 'hoist'));
+
 function nearestDropOff(u, carts = true) {
   let best = null, bestD = 1e9;
   for (const b of G.buildings) {
-    if (b.team !== u.team || b.progress < 1 || !BUILDINGS[b.type].drop || !sameLand(u, b)) continue;
+    if (b.team !== u.team || b.progress < 1 || !isDrop(b) || !sameLand(u, b)) continue;
     const d = distanceTo(u, b);
     if (d < bestD) { bestD = d; best = b; }
   }
@@ -302,7 +307,7 @@ export function findFreeFarm(pos, u) {
 
 // Fazenda esgotada: replanta se tiver madeira, senão ela some
 function farmExhausted(farm) {
-  const cost = BUILDINGS.farm.cost, mine = farm.team === 0;
+  const cost = buildCost('farm', farm.team), mine = farm.team === 0;
   if (canAfford(cost, farm.team)) {
     pay(cost, farm.team);
     farm.amount = farmFood(farm.team);
@@ -392,7 +397,7 @@ function updateGather(u, dt) {
   if (u.phase === 'drop') {
     let b = u.dropOff;
     // Ponto de entrega encostado na Fazenda: entrega por cima da cerca, sem sair dela
-    const over = isFarm(u.target) && farmAt(Math.floor(u.x), Math.floor(u.y)) === u.target && G.buildings.find(d => d.team === u.team && d.progress >= 1 && !d.dead && BUILDINGS[d.type].drop && touches(d, u.target));
+    const over = isFarm(u.target) && farmAt(Math.floor(u.x), Math.floor(u.y)) === u.target && G.buildings.find(d => d.team === u.team && d.progress >= 1 && !d.dead && isDrop(d) && touches(d, u.target));
     if (over) { if (u.carry) deliver(u); u.carry = 0; u.phase = 'go'; u.dropOff = null; return; }
     if (!b || b.dead) {
       b = u.dropOff = nearestDropOff(u);
@@ -514,7 +519,7 @@ function updateBuild(u, dt) {
   if (k !== 1) return;
   u.working = true;
   faceTarget(u, b.x + b.size / 2, b.y + b.size / 2);
-  if (u.carry && b.progress >= 1 && DEF[b.type].drop) {   // chegou na Base/Depósito carregando: entrega antes de consertar
+  if (u.carry && b.progress >= 1 && isDrop(b)) {   // chegou na Base/Depósito carregando: entrega antes de consertar
     deliver(u);
     u.carry = 0;
   }

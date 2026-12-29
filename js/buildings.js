@@ -1,9 +1,9 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
-import { civName, civHas, civTech, mountOf, civStrong } from './civ.js';
+import { buildCost, civName, civHas, civTech, mountOf, civStrong } from './civ.js';
 import { nearVillage } from './aldeias.js';
-import { VILLAGE } from './config.js';
+import { VILLAGE, MEDIEVAL_TECH } from './config.js';
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS, EGYPT_TECH } from './config.js';
 import { nearChest } from './reliquias.js';
 import { isWall, isRamp } from './relief.js';
@@ -50,6 +50,7 @@ export function updateBuilding(b, dt) {
   if (b.progress < 1) return;
   updateBuildingDefense(b, dt);
   if (b.research) updateResearch(b, dt);
+  if (b.type === 'outpost' && b.progress >= 1 && cityOn(b.team, 'caltrops')) for (const u of G.units) if (u.team !== b.team && !DEF[u.type].ship && !DEF[u.type].boat && Math.hypot(u.x - b.x - b.size / 2, u.y - b.y - b.size / 2) <= MEDIEVAL_TECH.caltrops.r) u.spikedUntil = G.time + 0.25;   // Estrepes
   if (auraOf(b)) updateAura(b, dt);
   if (b.type === 'fold') updateFold(b, dt);
   if (b.type === 'tavern') updateTavern(b, dt);
@@ -65,7 +66,8 @@ export function updateBuilding(b, dt) {
     b.popWarned = true;
     return;
   }
-  b.queueTime += dt * turbo(b.team, 'train') * (b.type === 'barracks' && cityOn(b.team, 'drill') ? TECH_B.drill : 1) * (1 + monBonus(b.team, 'train'));   // Treino de recrutas, Monumento da Guerra
+  b.queueTime += dt * turbo(b.team, 'train') * (b.type === 'barracks' && cityOn(b.team, 'drill') ? TECH_B.drill : 1) * (1 + monBonus(b.team, 'train'))   // Treino de recrutas, Monumento da Guerra
+    * (b.type === 'outpost' && cityOn(b.team, 'hostel') ? MEDIEVAL_TECH.hostel : 1) * (DEF[b.type].base && b.queue[0] === 'villager' && cityOn(b.team, 'bakery') ? MEDIEVAL_TECH.bakery : 1);
   if (b.queueTime < unit.time) return;
   const boat = UNITS[b.queue[0]].boat;   // barco nasce na água ao lado da Doca (sem ponto de reunião)
   const wet = boat ? launchTile(b) : null;
@@ -539,8 +541,8 @@ export function placeBuilding(wx, wy) {
   if (locked) { toast(locked); G.placing = null; return; }
   const why = placeProblem(type, x, y);
   if (why) { toast(`Não dá para construir aí: ${why} (${DEF[type].size}×${DEF[type].size} casas)`); return; }
-  if (!canAfford(DEF[type].cost)) { toast(missingText(DEF[type].cost) || 'Recursos insuficientes'); G.placing = null; return; }
-  pay(DEF[type].cost);
+  if (!canAfford(buildCost(type))) { toast(missingText(buildCost(type)) || 'Recursos insuficientes'); G.placing = null; return; }
+  pay(buildCost(type));
   if (DEF[type].wide) return placeWide(type, x, y);
   const under = DEF[type].onWall && G.objectAt[tileIndex(x, y)];
   if (under) kill(under);   // a peça de muralha dá lugar ao portão
@@ -553,7 +555,7 @@ export function placeBuilding(wx, wy) {
   sfx('place');
   G.placedOne = true;
   // Quem chama decide se continua no modo de construção (celular / Shift)
-  if (!canAfford(DEF[type].cost)) G.placing = null;
+  if (!canAfford(buildCost(type))) G.placing = null;
   refreshActions();
   return true;
 }
@@ -583,7 +585,7 @@ function placeWide(type, x, y) {
   });
   sfx('place');
   G.placedOne = true;
-  if (!canAfford(DEF[type].cost)) G.placing = null;
+  if (!canAfford(buildCost(type))) G.placing = null;
   refreshActions();
   return true;
 }
@@ -689,7 +691,7 @@ export function placeWall(wx, wy) {
   });
   sfx('place');
   G.placedOne = true;
-  if (!canAfford(DEF[type].cost)) G.placing = null;
+  if (!canAfford(buildCost(type))) G.placing = null;
   refreshActions();
   return made.length;
 }
@@ -791,6 +793,7 @@ function updateCity(b, dt) {
   if (r.tech === 'stonewalls') { stoneWalls(b.team); G.wallRise[b.team] = 0; }
   if (r.tech === 'stockade' || r.tech === 'talus') masonryHp(b.team);   // vida a mais também no que já existe
   if (r.tech === 'wedjat') for (const u of everyone()) if (u.team === b.team && u.type === 'healer') { u.maxHp += EGYPT_TECH.wedjat; u.hp += EGYPT_TECH.wedjat; }
+  if (r.tech === 'warhorses') for (const u of everyone()) if (u.team === b.team && MEDIEVAL_TECH.warhorses.types.includes(u.type)) { u.maxHp += MEDIEVAL_TECH.warhorses.hp; u.hp += MEDIEVAL_TECH.warhorses.hp; }
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
   if (r.tech === 'elitearmor') for (const u of everyone()) if (u.team === b.team && DEF[u.type].elite) { const v = Math.round(DEF[u.type].hp * ELITE.hp); u.maxHp += v; u.hp += v; }   // Couraça: vale também para as que já existem
   for (const [type, s] of Object.entries(SHIPS)) if (s.techs.includes(r.tech)) upgradeShips(b.team, type, s.tiers[s.techs.indexOf(r.tech)].hp);

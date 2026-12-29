@@ -21,7 +21,7 @@ import { teamSees, endFight, isFighter, kiteAway } from './combat.js';
 import { toast } from './ui.js';
 import { sfx } from './audio.js';
 
-export const convertible = t => !!t && t.kind === 'u' && !t.dead && !UNITS[t.type].noConvert;
+export const convertible = t => !!t && t.kind === 'u' && !t.dead && !UNITS[t.type].noConvert && !(t.shriveUntil > G.time);
 
 // Terra consagrada: perto do próprio Templo ou Capela pronta
 export const onHolyGround = t => G.buildings.some(b => (b.type === 'temple' || b.type === 'chapel') && b.team === t.team && b.progress >= 1 && !b.dead

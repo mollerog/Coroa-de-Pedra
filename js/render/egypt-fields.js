@@ -1,6 +1,6 @@
 // Parte 10 do docs/jogo/16: Campo irrigado (no lugar da Fazenda) e Celeiro (no lugar do Moinho).
 // Modelos aprovados pelo Gabriel (28/12/2026). Obra, dano e ruína do Celeiro em site-art.js (EG_PLAN);
-// a obra do Campo é daqui, pelos degraus de `grow` (ele não tem dano nem ruína, como a Fazenda).
+// a obra do Campo é daqui, pelos degraus de `grow`, e a ruína também (`drawEgyptFarmRuin`).
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, door, jar, palm, hang, enclosure, royalTiles } from './egypt-homes.js';
@@ -151,6 +151,67 @@ export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = f
     const k = gates[0];
     if (b.progress >= 1 && k) { const u = -GAP - 0.09, v = DOOR[k][1] * (alone ? 0.9 : 0.93); jambMark(b, DOOR[k][0] === 'L' ? u : v, DOOR[k][0] === 'L' ? v : u, alone ? BH[era] - 1 : BH[era], era, team); }
   });
+}
+
+// Ruína da roça (egípcia): nada alto, porque roça não tem parede nem telhado. Muretes quebrados, canal seco com
+// lama rachada, trigo pisado e a máquina d'água caída. `rnd` = sorteio da ruína (site-art.js)
+export function drawEgyptFarmRuin(b, era, rnd) {
+  const c = BC[era], crop = ['#c99b3c', '#d8b453', '#a98a3a'];
+  const j = (a, z) => a + rnd() * (z - a);
+  pad(0.9, '#6a4a2e', 0.1);
+  const water = [[-0.83, 0.83, BACK - CW, BACK + CW], [-CW, CW, BACK + CW, 0.79]];
+  if (era >= 2) water.push([-0.83, -CW, 0.1 - CW, 0.1 + CW], [CW, 0.83, 0.1 - CW, 0.1 + CW]);
+  channels(water, era, true);
+  for (const [x, y] of [[0, -0.2], [0, 0.45], [-0.4, BACK], [0.5, BACK]]) pen([Q(x - 0.04, y - 0.06, 1), Q(x + 0.02, y, 1), Q(x - 0.02, y + 0.04, 1), Q(x + 0.04, y + 0.09, 1)], 'rgba(25,14,6,.7)', 1);   // rachaduras
+  // trigo deitado e pisado nos canteiros, com poucos tocos em pé
+  const stalk = (x, y, a, l, col) => { const p = Q(x, y, 1.2), q = [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l * 0.5]; pen([p, q], OUT, 2.2); pen([p, q], col, 1.1); oval(q[0], q[1], 1.7, 1, col, 0.8); };
+  for (const [x0, x1, y0, y1] of [[-0.78, -0.13, -0.47, 0], [0.13, 0.78, -0.47, 0], [-0.78, -0.13, 0.22, 0.78], [0.13, 0.78, 0.22, 0.78]]) {
+    shape([Q(x0, y1, 1), Q(x1, y1, 1), Q(x1, y0, 1), Q(x0, y0, 1)], '#765033', null, 1.3);
+    const lean = j(-0.3, 0.6);   // deitados na mesma direção, por fileiras, cobrindo o canteiro; alguns tocos em pé
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 4; i++) {
+      const x = lerp(x0 + 0.08, x1 - 0.17, i / 3) + j(-0.03, 0.03), y = lerp(y0 + 0.08, y1 - 0.09, r / 3) + j(-0.02, 0.02);
+      if ((r * 5 + i * 3) % 7 === 2) { pen([Q(x, y, 1), Q(x, y, 4.5)], OUT, 2); pen([Q(x, y, 1), Q(x, y, 4.5)], '#b89444', 1); }
+      else stalk(x, y, lean + j(-0.3, 0.3), j(5, 7.5), crop[(r + i) % 3]);
+    }
+  }
+  for (const [x, y, r] of [[-0.45, -0.22, 0.2], [0.46, 0.52, 0.24]]) oval(...Q(x, y, 1.5), r * 34, r * 17, 'rgba(28,18,12,.42)', 0);   // chão queimado
+  // muretes: só o pé, em pedaços desiguais, com falhas; o que caiu fica ao lado
+  const H = BH[era], t = 0.055;
+  const seg = (side, line, a0, a1, h) => { const [x0, x1, y0, y1] = side === 'L' ? [a0, a1, line - t, line + t] : [line - t, line + t, a0, a1];
+    frustum(x0, x1, y0, y1, 0, h, 0.014, c, { w: 1.4, tc: tone(c, 0.9), courses: era >= 2 && h > 3, brick: era === 2, paint: era >= 4 && h > 3 ? M => { const n = Math.hypot(x1 - x0, y1 - y0) * 30; pen([M(0, 2.2), M(n * 0.7, 2.2)], RED, 1.3); } : undefined }); };
+  const brick = (x, y) => frustum(x - 0.04, x + 0.04, y - 0.025, y + 0.025, 0, 2.2, 0.006, tone(c, j(0.85, 1.1)), { w: 1.1 });
+  const back = [['L', -0.93, -0.96, -0.56, 0.95], ['L', -0.93, -0.3, 0.02, 0.45], ['L', -0.93, 0.5, 0.96, 0.75], ['R', -0.93, -0.88, -0.5, 0.8], ['R', -0.93, -0.1, 0.2, 0.35], ['R', -0.93, 0.56, 0.88, 0.6]];
+  const front = [['R', 0.93, -0.96, -0.6, 0.6], ['R', 0.93, -0.22, 0.02, 0.35], ['R', 0.93, 0.48, 0.9, 0.5], ['L', 0.93, -0.96, -0.6, 0.55], ['L', 0.93, 0.3, 0.6, 0.3], ['L', 0.93, 0.76, 0.96, 0.6]];
+  for (const [s, l, a, z, k] of back) seg(s, l, a, z, H * k);
+  for (const [x, y] of [[-0.42, -0.86], [0.2, -0.99], [0.34, -0.87], [-0.84, -0.3], [-0.99, 0.4]]) brick(x, y);
+  // a máquina d'água caída
+  const wood = era === 2 ? PALM : '#a9794a';
+  const pot = (x, y) => { oval(...Q(x, y, 2.5), 4.2, 3, '#a8603a', 1.3); oval(Q(x, y, 2.5)[0] + 2.4, Q(x, y, 2.5)[1] - 0.5, 1.4, 2, DARK, 0.8); };
+  const shards = (x, y) => { for (let i = 0; i < 5; i++) { const [a, cc] = Q(x + j(-0.12, 0.12), y + j(-0.07, 0.07), 1); shape([[a - 2.5, cc], [a + 0.5, cc - 2.6], [a + 2.8, cc + 0.6]], tone('#a8603a', j(0.85, 1.15)), null, 1); } };
+  const fallen = (x) => {   // shaduf tombado: a sapata, a vara quebrada atravessada no canal, o contrapeso e o balde
+    frustum(x - 0.11, x + 0.11, -0.81, -0.71, 0, 3, 0.012, stone(era) || c, { w: 1.3 });
+    beam([Q(x - 0.02, -0.76, 3), Q(x + 0.03, -0.72, 9)], 2.6, wood);
+    beam([Q(x + 0.06, -0.74, 3), Q(x + 0.2, -0.45, 2.5)], 2.4, '#c99a5c');
+    beam([Q(x + 0.23, -0.4, 2), Q(x + 0.33, -0.22, 2)], 2.4, '#c99a5c');
+    oval(...Q(x - 0.14, -0.62, 3), 3.4, 2.8, '#8f5433', 1.3);
+    pot(x + 0.37, -0.14);
+  };
+  if (era === 1) { shards(0.2, -0.76); pot(-0.3, -0.76); }
+  if (era === 2 || era === 3) fallen(-0.5);
+  if (era === 4) { fallen(-0.6); fallen(0.22); }
+  if (era === 5) {   // a roda deitada no chão, rachada, com os potes soltos
+    const cx = -0.36, cy = -0.5, R = 12, W = (a, r = R) => Q(cx + Math.cos(a) * r / K.EDGE_PX, cy + Math.sin(a) * r / K.EDGE_PX, 3);
+    const arc = (from, to) => Array.from({ length: 19 }, (_, i) => W(from + (to - from) * i / 18));
+    for (let i = 0; i < 6; i++) if (i !== 4) beam([W(0, 0), W(i * Math.PI / 3 + 0.3)], 1.3, '#c99a5c');
+    for (const l of [arc(0.2, 4.2), arc(4.8, 6.1)]) { pen(l, OUT, 4.4); pen(l, '#a9794a', 2.8); }
+    oval(...W(0, 0), 2.8, 1.8, GOLD, 1.1);
+    for (const a of [0.5, 2.1, 3.4]) pot(cx + Math.cos(a) * 0.44, cy + Math.sin(a) * 0.4);
+    shards(0.4, -0.72);
+    frustum(0.04, 0.18, -0.82, -0.72, 0, 6, 0.008, '#f1dfb4', { w: 1.4 });
+  }
+  if (era >= 3) for (const x of [0.66, 0.8]) { const [a, cc] = Q(x, -0.76); for (const [dx, dy] of [[-9, -3], [8, -2], [3, -7]]) beam([[a, cc], [a + dx, cc + dy]], 1, '#7d8a45'); }   // papiro dobrado
+  for (const [s, l, a, z, k] of front) seg(s, l, a, z, H * k);
+  for (const [x, y] of [[0.99, -0.42], [1.0, 0.16], [0.86, 0.26], [-0.4, 0.99], [-0.2, 0.9], [0.08, 1.0], [0.68, 0.86]]) brick(x, y);
 }
 
 // ================================================================ CELEIRO

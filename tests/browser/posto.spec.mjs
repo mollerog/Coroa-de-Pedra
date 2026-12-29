@@ -55,7 +55,7 @@ test('Posto avançado: máximo 2 por jogador', async ({ jogo }) => {
   expect(r.terceiro).toMatch(/limite de 2/);
 });
 
-test('Posto avançado: recebe recursos e treina só Aldeão (sem botão de era, sem população)', async ({ jogo }) => {
+test('Posto avançado: recebe recursos e treina Aldeão, Explorador e Escaramuçador (sem botão de era, sem população)', async ({ jogo }) => {
   await montar(jogo);
   const r = await jogo.evaluate(async () => {
     const { E, B, S, ok } = window.__p, G = window.game.G, UI = await import('/js/ui.js');
@@ -79,7 +79,8 @@ test('Posto avançado: recebe recursos e treina só Aldeão (sem botão de era, 
   expect(r).toMatchObject({ entregou: true, fila: true, novos: 1 });
   expect(r.ids).toContain('train:villager');
   expect(r.ids).not.toContain('age');
-  expect(r.ids).not.toContain('train:scout');
+  expect(r.ids).toContain('train:scout');
+  expect(r.ids).toContain('train:skirmisher');
 });
 
 test('Estacada: +40% de vida (também no posto que já existe), flecha fraca só no que o dono vê, só com a pesquisa', async ({ jogo }) => {

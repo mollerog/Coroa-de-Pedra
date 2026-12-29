@@ -236,7 +236,7 @@ const UNIDADES = [
   ['villager', POUSADA],
   ...[...VEICULOS, ...VEICULOS_EG].map(poses => ['villager', poses]),
   ['scout', [parado, ['galopando', { walking: true }, passo(16)], ['atacando', TIRO]]],
-  ['soldier', luta], ['swordsman', luta], ['templar', luta], ['warden', luta], ['champion', luta], ...[['priestess', 'Sacerdotisa de Sekhmet'], ['bearer', 'Porta-estandarte'], ['reader', 'Sacerdote leitor'], ['runner', 'Corredor de biga'], ['climber', 'Escalador']].map(([t, nome]) => [t, luta.map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: ' + nome }, inst])]), ['bugler', luta.map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: Corneteiro de guerra' }, inst])],
+  ['soldier', luta], ['swordsman', luta], ['templar', luta], ['warden', luta], ['champion', luta], ['maceman', luta], ['royalarcher', [...pe, mira, tiro(1.6)]], ['confessor', pe], ['preacher', pe], ...[['priestess', 'Sacerdotisa de Sekhmet'], ['bearer', 'Porta-estandarte'], ['reader', 'Sacerdote leitor'], ['runner', 'Corredor de biga'], ['climber', 'Escalador']].map(([t, nome]) => [t, luta.map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: ' + nome }, inst])]), ['bugler', luta.map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: Corneteiro de guerra' }, inst])],
   ['archer', [...pe, mira, tiro(1.4)]],
   ['skirmisher', [...pe, mira, tiro(1.6)]],
   ['ambusher', [...pe, mira, tiro(1.6), ['escondido', { hid: true }]]],
