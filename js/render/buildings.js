@@ -35,6 +35,7 @@ import { drawEgyptSiegeShopArt } from './egypt-siegeshop.js';
 import { drawEgyptTempleArt } from './egypt-temple.js';
 import { drawEgyptMonumentArt } from './egypt-monuments.js';
 import { drawEgyptFortressArt } from './egypt-fortress.js';
+import { drawEgyptBeastHouseArt } from './egypt-beasts.js';
 import { drawEgyptTowerArt, drawEgyptWatchArt } from './egypt-towers.js';
 import { drawEgyptBastionArt } from './egypt-bastion.js';
 import { drawEgyptWallArt, drawEgyptGateArt, drawEgyptGateSiteArt } from './egypt-walls.js';
@@ -119,6 +120,7 @@ function drawEgypt(b) {
   if (b.type === 'siege') return drawEgyptSiegeShopArt(b, era, team);
   if (b.type === 'corral') return drawEgyptCorralArt(b, era, team);
   if (b.type === 'temple') return drawEgyptTempleArt(b, era, team);
+  if (b.type === 'beasthouse') return drawEgyptBeastHouseArt(b, Math.max(4, era), team);
   if (BUILDINGS[b.type].group === 'monument') return drawEgyptMonumentArt(b, team);
   if (b.type === 'citadel') return drawEgyptFortressArt(b, Math.max(4, era), team);
   if (b.type === 'tower') return drawEgyptTowerArt(b, era, team, masonryLevel(b), hasSlits(b));

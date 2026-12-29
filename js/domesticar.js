@@ -8,7 +8,7 @@
 // Aprisco: updateFold paga a comida e faz as crias (FOLD). Cercado: treinar uma unidade com `mount`
 // gasta 1 guardado, no fim do treino. Construção que cai ou é derrubada solta os guardados em volta.
 // =====================================================================
-import { civHas } from './civ.js';
+import { civHas, noTame, animalName, animalFem } from './civ.js';
 import { ANIMALS, AGES, BUILDINGS, DEF, FOLD, TAMING, UNITS } from './config.js';
 import { G, canAfford, cityOn, pay, resourcesOf } from './state.js';
 import { harvested } from './stats.js';
@@ -34,11 +34,12 @@ export const mountOn = mount => !!G.showcase || Object.keys(ANIMALS).some(k => A
 export const penFor = unit => { const key = Object.keys(BUILDINGS).find(k => BUILDINGS[k].pen?.takes.includes(unit)); return key && { key, ...BUILDINGS[key] }; };
 // (o Cercado do Egito também treina os carros, que não pedem animal: aparece sempre)
 export const penOn = (type, team = 0) => (type === 'corral' && G.civ?.[team] === 'egypt') || BUILDINGS[type].pen.takes.some(mountOn);
-const low = a => ANIMALS[a.type].name.toLowerCase(), fem = (a, f, m) => ANIMALS[a.type].fem ? f : m;   // concordância nos avisos
+const low = a => animalName(a.type).toLowerCase(), fem = (a, f, m) => animalFem(a.type) ? f : m;   // concordância nos avisos
 export const tameTime = (team, a) => ANIMALS[a.type].tame.time * (cityOn(team, 'taming') ? TAMING.fast : 1);
 // Por que este time ainda não pode domesticar o animal ('' = pode)
 export function tameLock(team, a) {
   const age = tameOf(a)?.age, pen = age && penFor(tameOf(a).unit)?.key;
+  if (noTame(a.type, team)) return 'O Egito não doma tigre';
   if (pen && (!civHas(pen, team) || !civHas(tameOf(a).unit, team))) return 'O Egito não domestica este animal';
   return !age ? 'Este animal não pode ser domesticado' : G.age[team] < age ? `${isBeast(a) ? 'Domar' : 'Domesticar'}: requer ${AGES[age - 1].name}` : isBeast(a) ? beastLock(team, a) : '';
 }
@@ -114,7 +115,7 @@ export function updateTame(u, dt) {
     u.tmT = done; u.tmFed = 0;
     if (G.time - (u.tmScareT ?? -99) > TAMING.scare.calm) {
       u.tmScares = (u.tmScares || 0) + 1; u.tmScareT = G.time;
-      if (u.team === 0 && u.tmScares % 4 === 1) toast(`${ANIMALS[a.type].name} se assustou com ${scares(threat) ? 'a tropa' : 'a luta'} por perto: a rodada recomeça. Deixe só o aldeão com ele`);
+      if (u.team === 0 && u.tmScares % 4 === 1) toast(`${animalName(a.type)} se assustou com ${scares(threat) ? 'a tropa' : 'a luta'} por perto: a rodada recomeça. Deixe só o aldeão com ele`);
       breakFree(a, threat, TAMING.scare.flee);
     }
     return;
@@ -146,7 +147,7 @@ export function updateTame(u, dt) {
     u.tmRound = Math.floor(u.tmT / round);
     if (beast) return;   // exausta, não se solta: a dificuldade é ela levantar
     breakFree(a, u, ANIMALS[a.type].tame.away ?? TAMING.away[u.tmRound - 1] ?? TAMING.away.at(-1));
-    if (u.team === 0) toast(`${ANIMALS[a.type].name} se soltou (rodada ${u.tmRound} de ${ANIMALS[a.type].tame.rounds}): o aldeão vai atrás`);
+    if (u.team === 0) toast(`${animalName(a.type)} se soltou (rodada ${u.tmRound} de ${ANIMALS[a.type].tame.rounds}): o aldeão vai atrás`);
   }
 }
 
@@ -159,7 +160,7 @@ function tamed(a, team) {
   G.selection = G.selection.map(s => s === a ? (team === 0 ? t : null) : s).filter(Boolean);
   G.effects.push({ kind: 'convert', x: t.x, y: t.y, t: 0, duration: 0.9 });
   if (team === 0) {
-    toast(`${ANIMALS[a.type].name} ${isBeast(a) ? fem(a, 'domada! Selecione-a', 'domado! Selecione-o') : fem(a, 'domesticada! Selecione-a', 'domesticado! Selecione-o')} e leve ${toThe(penFor(t.type).key)}`); sfx('done'); refreshActions();
+    toast(`${animalName(a.type)} ${isBeast(a) ? fem(a, 'domada! Selecione-a', 'domado! Selecione-o') : fem(a, 'domesticada! Selecione-a', 'domesticado! Selecione-o')} e leve ${toThe(penFor(t.type).key)}`); sfx('done'); refreshActions();
   }
   return t;
 }

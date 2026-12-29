@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.195.0** (Egito jogável parte 20: os 3 Monumentos; corrige o travamento com o Templo egípcio pronto na tela).
 - **v0.194.1**: obra do Templo egípcio: as paredes da frente cobrem os volumes de dentro.
 - **v0.194.0**: parte 18 do Egito jogável (Templo em terraços e Sumo sacerdote).
 - **v0.193.1**: Torre de assalto egípcia: chuva de flechas sobre a área do dano.

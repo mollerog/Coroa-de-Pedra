@@ -22,7 +22,7 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
-import { civHas } from './civ.js';
+import { civHas, noTame } from './civ.js';
 import { villages } from './ia-aldeias.js';
 import { garrisonPower, garrisonsOf, hide, insideOf, release, sheltersOf } from './abrigo.js';
 import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING, BEAST, RELICS, MERC } from './config.js';
@@ -747,7 +747,7 @@ function beasts(ctx, underAttack) {
   }
   const men = homeArmy.filter(u => !UNITS[u.type].siege && !UNITS[u.type].elite && (u.state === 'idle' || u.state === 'move'));
   if (underAttack || den.progress < 1 || G.time < (ai.beastRest || 0) || penCount(den) >= penCap(den) || homeArmy.length < BEAST_AI.squad + BEAST_AI.keep || men.length < BEAST_AI.squad) return;
-  const next = spots.filter(({ a }) => isBeast(a) && !tamedBy(a) && beastCount(ME, a.type) < BEAST.max && (R.food || 0) >= tameOf(a).food * tameOf(a).rounds + (ctx.wantAge ? 250 : 50)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
+  const next = spots.filter(({ a }) => isBeast(a) && !noTame(a.type, ME) && !tamedBy(a) && beastCount(ME, a.type) < BEAST.max && (R.food || 0) >= tameOf(a).food * tameOf(a).rounds + (ctx.wantAge ? 250 : 50)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
   const free = next && villagers.filter(u => u.state === 'idle' || u.state === 'gather');
   if (!free || !free.length) return;
   const v = closest(free, next.p), squad = men.sort((p, q) => distanceTo(p, next.p) - distanceTo(q, next.p)).slice(0, BEAST_AI.squad);

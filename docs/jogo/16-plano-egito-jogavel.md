@@ -69,7 +69,8 @@ A primeira versão precisa de 18 desenhos novos e reaproveita 4. Cada construç�
 | Posto, Serraria, Poço de ouro, Pedreira profunda | equivalentes | 2ª leva |
 | Biblioteca e Cantaria | Casa da Vida e Pedreiros | 2ª leva |
 | Aprisco e Doca | Curral e Porto do Nilo | 2ª leva |
-| Taverna, Balista, Cercado, Casa das Feras | sem equivalente | fora |
+| Casa das Feras | Casa das Feras egípcia, com leão, leopardo (no lugar da pantera) e urso; sem tigre | feito |
+| Taverna, Balista, Cercado | sem equivalente | fora |
 
 - **Taverna:** fora. O Egito usava soldados estrangeiros, então um “acampamento de estrangeiros” faria sentido no futuro, mas hoje não compensa o desenho e a IA.
 - **Casa de embalsamar:** não tem papel no medieval. Fica guardada para a fase dos deuses e do Enfaixado.

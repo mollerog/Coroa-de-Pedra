@@ -1182,7 +1182,7 @@ const PELT = {
   bearWar: 'M-10-18.4C-6-20-2-19.2 1.4-20C4-21.2 6.4-21.8 8.4-20.4C9.4-15.4 9-10 7.2-6.4C2-5.2-4.6-6-9.4-7C-11-10.6-11.2-14.8-10-18.4Z',
 };
 function drawFera(f, color, era) {
-  const war = f.type.startsWith('war'), kind = f.type.replace(/^(war|tame)/, ''), bear = kind === 'bear', trim = era >= 5 ? GOLD : '#ece2c8', metal = era >= 5 ? GOLD : STEEL;
+  const war = f.type.startsWith('war'), base = f.type.replace(/^(war|tame)/, ''), kind = base === 'panther' && (f.civ ?? G.civ?.[f.team]) === 'egypt' ? 'leopard' : base, bear = kind === 'bear', trim = era >= 5 ? GOLD : '#ece2c8', metal = era >= 5 ? GOLD : STEEL;
   const hi = tint(color, 1.25), lo = tint(color, 0.7), k = SIZE[kind], u = { ...f, id: 1 };   // id ímpar = leão de juba
   ctx.scale(k, k);
   if (f.attackAnim > 0) ctx.translate(Math.sin(f.attackAnim / 0.3 * Math.PI) * 3, 0);   // bote
@@ -1263,7 +1263,7 @@ function frameOf(u, era) {
   f.haul = u.haul;
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
-  f.civ = u.civ ?? (['villager', 'ram', 'catapult', 'priest', 'warcamel', 'oxcart', 'warelephant'].includes(u.type) && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
+  f.civ = u.civ ?? (['villager', 'ram', 'catapult', 'priest', 'warcamel', 'oxcart', 'warelephant', 'tamepanther', 'warpanther'].includes(u.type) && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
   if (u.type === 'catapult') f.heavy = cityOn(u.team, 'counterweight') ? 1 : 0;
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
