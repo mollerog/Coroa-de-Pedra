@@ -44,6 +44,7 @@ import { drawDockArt, drawOutpostArt } from './shore-art.js';
 import { drawTavernArt } from './tavern-art.js';
 import { drawEgyptCampArt } from './egypt-camp.js';
 import { drawEgyptDockArt } from './egypt-dock.js';
+import { drawEgyptLibraryArt } from './egypt-library.js';
 import { drawChapelArt, drawLibraryArt, drawTempleArt } from './faith-art.js';
 import { drawTowerArt, drawBallistaArt, drawWatchArt } from './tower-art.js';
 import { drawBlacksmithArt, drawMasonryArt, drawSiegeArt } from './shop-art.js';
@@ -121,6 +122,7 @@ function drawEgypt(b) {
   if (b.type === 'stable') return drawEgyptStableArt(b, Math.max(3, era), team);
   if (b.type === 'siege') return drawEgyptSiegeShopArt(b, era, team);
   if (b.type === 'corral') return drawEgyptCorralArt(b, era, team);
+  if (b.type === 'library') return drawEgyptLibraryArt(b, era, team);
   if (b.type === 'temple') return drawEgyptTempleArt(b, era, team);
   if (b.type === 'beasthouse') return drawEgyptBeastHouseArt(b, Math.max(4, era), team);
   if (b.type === 'tavern') return drawEgyptCampArt(b, Math.max(2, era), team);
