@@ -308,7 +308,7 @@ function wildTiles() {
   const v = G.selection[0], a = G.fauna && G.fauna.filter(o => tameOf(o) && civPens(o) && !noTame(o.type, 0) && !((ANIMALS[o.type].flock || isBeast(o)) && tameLock(0, o)) && canSee(o)).sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
   if (!a) return [];
   return [tameTile(a, 'tamemode', G.wildAttack ? '' : 'on'),
-    { id: 'wildattack', icon: 'attack', tile: true, cls: G.wildAttack ? 'job on' : 'job', label: 'Atacar', sub: G.wildAttack ? 'toque nele' : 'só 1 toque', title: 'O próximo toque num animal domesticável é ataque, não domesticação' }];
+    { id: 'wildattack', icon: 'attack', tile: true, cls: G.wildAttack ? 'job on' : 'job', label: 'Atacar', sub: G.wildAttack ? 'toque nele' : 'só 1 toque', title: 'Atacar: o próximo toque num animal domesticável é ataque, não domesticação' }];
 }
 
 // Aldeões selecionados: mandar um Guarda para cada um e soltar a escolta (só aparece com algum Guarda vivo)
@@ -753,12 +753,11 @@ function setupSlides() {
 }
 
 let actionsOf = null;   // seleção que a fileira mostra: ao trocar, volta para o começo
-// celular deitado: as ordens ao aldeão/tropa saem da fileira de construção e viram botões pequenos ao lado das ferramentas
-const SMALL_SCREEN = matchMedia('(orientation: landscape) and (max-height: 520px) and (pointer: coarse)');
+// as ordens ao aldeão/tropa não entram na fileira de construção: viram botões só com ícone ao lado das ferramentas
 const ORDERS = new Set(['tamemode', 'wildattack', 'shelter']);
 function renderActions() {
-  const all = currentActions(), small = SMALL_SCREEN.matches;
-  const orders = small ? all.filter(a => ORDERS.has(a.id)) : [], actions = small ? all.filter(a => !ORDERS.has(a.id)) : all;
+  const all = currentActions();
+  const orders = all.filter(a => ORDERS.has(a.id)), actions = all.filter(a => !ORDERS.has(a.id));
   const key = actions.map(a => a.id).join('|');
   const box = $('actions');
   fillButtons($('selOrders'), orders, orders.map(a => a.id).join('|') !== $('selOrders').dataset.key);
