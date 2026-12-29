@@ -118,6 +118,40 @@ export const ART_ICONS = {
     for (let y = 34; y < 114; y += 9) for (let x = 36 + (y % 18 ? 5 : 0); x < 94; x += 10) { g.beginPath(); g.arc(x, y, 4.4, 0.2, Math.PI - 0.2); g.strokeStyle = '#4f575f'; g.lineWidth = 2.6; g.stroke(); }
     g.restore(); line(g, [[39, 16], [50, 27, 64, 27], [78, 27, 89, 16]], GOLD, 7); line(g, [[35, 84], [93, 84]], WOOD2, 9); dot(g, 64, 84, 6, 6, GOLD, 2.5); plus(g);
   },
+  // ---------- Egito: ícones das pesquisas com nome próprio ----------
+  eg_i_scales: g => {   // couraça de escamas de bronze
+    const S = [[36, 16], [50, 28, 64, 28], [78, 28, 92, 16], [112, 34], [98, 52], [92, 114], [64, 120, 36, 114], [30, 52], [16, 34]];
+    poly(g, S, GOLD2, 3.5); g.save(); g.beginPath(); S.forEach(p => p.length > 2 ? g.quadraticCurveTo(...p) : g.lineTo(...p)); g.closePath(); g.clip();
+    for (let y = 30; y < 122; y += 11) for (let x = 14 + (y % 22 ? 6 : 0); x < 118; x += 12) { dot(g, x, y + 2, 7, 8, '#7a5212'); dot(g, x, y, 6.4, 7, GOLD); dot(g, x - 2, y - 2, 2, 2.4, '#fff0b8'); }
+    g.restore(); line(g, [[36, 16], [50, 28, 64, 28], [78, 28, 92, 16]], CREAM, 7); line(g, [[32, 86], [96, 86]], BLUE, 9); plus(g);
+  },
+  eg_i_wheel: g => {   // roda de carro de seis raios
+    const c = (r, w, s) => { g.beginPath(); g.arc(60, 64, r, 0, TAU); g.strokeStyle = s; g.lineWidth = w; g.stroke(); };
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, p = [[60, 64], [60 + Math.cos(a) * 44, 64 + Math.sin(a) * 44]]; line(g, p, INK, 11); line(g, p, WOOD, 6.5); }
+    c(46, 17, INK); c(46, 11, WOOD); c(51, 3.5, GOLD); dot(g, 60, 64, 13, 13, GOLD, 3.5); dot(g, 57, 61, 4, 4, '#fff0b8'); chevrons(g, 1);
+  },
+  eg_i_canals: g => {   // terra regada por dois canais, com brotos
+    poly(g, [[8, 64], [64, 26], [120, 64], [64, 108]], '#7a5530', 3.5);
+    for (const d of [-18, 16]) { const p = [[36 + d, 48 - d * 0.7], [94 + d, 86 - d * 0.7]]; line(g, p, INK, 15); line(g, p, BLUE, 10); line(g, p, '#9fd3ee', 3); }
+    for (const [x, y] of [[30, 64], [62, 44], [64, 66], [96, 62], [66, 90]]) { line(g, [[x, y + 4], [x - 7, y - 8]], '#6fbf4a', 5); line(g, [[x, y + 4], [x + 7, y - 9]], '#6fbf4a', 5); line(g, [[x, y + 4], [x, y - 12]], '#8fd65a', 5); }
+  },
+  eg_i_drum: g => {   // tambor de alarme com duas baquetas
+    poly(g, [[28, 50], [100, 50], [112, 76, 96, 110], [64, 122, 32, 110], [16, 76, 28, 50]], WOOD, 3.5);
+    for (let i = 0; i < 6; i++) line(g, [[30 + i * 14, 54], [37 + i * 14 - (i % 2) * 14, 106]], CREAM, 3.5);
+    line(g, [[24, 58], [64, 70, 104, 58]], BLUE, 8); line(g, [[30, 106], [64, 118, 98, 106]], GOLD, 7);
+    dot(g, 64, 48, 37, 15, CREAM, 3.5);
+    for (const s of [-1, 1]) { const p = [[64 + s * 52, 6], [64 + s * 14, 42]]; line(g, p, INK, 12); line(g, p, WOOD2, 7); dot(g, 64 + s * 14, 42, 9, 9, CREAM, 3); }
+  },
+  eg_i_mirror: g => {   // espelho de bronze com reflexo
+    line(g, [[64, 80], [64, 118]], INK, 19); line(g, [[64, 80], [64, 118]], WOOD2, 12);
+    poly(g, [[46, 74], [64, 88, 82, 74], [78, 86], [64, 92, 50, 86]], GOLD2, 3);
+    dot(g, 64, 46, 37, 33, GOLD, 4); dot(g, 64, 46, 27, 24, '#f7dd8a'); dot(g, 54, 37, 9, 7, '#fffbe6');
+    for (const [a, b] of [[[108, 24], [122, 14]], [[112, 46], [126, 46]], [[106, 68], [120, 78]]]) line(g, [a, b], '#ffe27a', 6);
+  },
+  eg_i_deben: g => {   // pesos de pedra e argolas de cobre na balança de mão
+    for (const [x, y] of [[82, 46], [96, 66]]) { g.beginPath(); g.arc(x, y, 20, 0, TAU); g.strokeStyle = INK; g.lineWidth = 14; g.stroke(); g.strokeStyle = '#d98a4a'; g.lineWidth = 8; g.stroke(); }
+    for (const [x, y, k] of [[42, 96, 1.25], [88, 106, 0.8]]) turn(g, x, y, 0, () => { poly(g, [[-24, 16], [-26, -12, 0, -16], [26, -12, 24, 16]], STEEL2, 3.5); dot(g, -8, -4, 6, 4, STEEL); line(g, [[-8, 6], [8, 6]], INK, 3); }, k);
+  },
   elitearmor: g => {   // peitoral de placa com friso dourado
     poly(g, [[34, 18], [48, 32, 64, 32], [80, 32, 94, 18], [112, 34], [104, 58, 100, 78], [94, 104, 64, 116], [34, 104, 28, 78], [24, 58, 16, 34]], STEEL, 3.5);
     poly(g, [[64, 32], [80, 32, 94, 18], [112, 34], [104, 58, 100, 78], [94, 104, 64, 116]], '#9aa4ad');

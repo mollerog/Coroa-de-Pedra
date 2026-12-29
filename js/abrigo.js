@@ -6,7 +6,7 @@
 // (`everyone()` em state.js). Números em SHELTER (config.js).
 // =====================================================================
 import { civName } from './civ.js';
-import { DEF, SHELTER, AGES, OUTPOST } from './config.js';
+import { DEF, SHELTER, AGES, OUTPOST, EGYPT_TECH } from './config.js';
 import { G, tileIndex, inBounds, cityOn } from './state.js';
 import { distanceTo, sameLand } from './pathfinding.js';
 import { reach, ordered, moveUnits } from './movement.js';
@@ -18,7 +18,7 @@ import { toast, refreshActions } from './ui.js';
 import { sfx } from './audio.js';
 
 export const insideOf = b => b.shelter || [];
-export const shelterCap = b => SHELTER[b.type] ? SHELTER[b.type].cap : 0;
+export const shelterCap = b => SHELTER[b.type] ? SHELTER[b.type].cap + (b.type === 'outpost' && cityOn(b.team, 'shelterwall') ? EGYPT_TECH.shelterwall : 0) : 0;
 const usable = (b, team) => b.team === team && !!SHELTER[b.type] && b.progress >= 1 && !b.dead;
 export const garrisonsOf = team => G.buildings.filter(b => usable(b, team));                  // todas, com as torres
 const byOrder = b => !!SHELTER[b.type].order;

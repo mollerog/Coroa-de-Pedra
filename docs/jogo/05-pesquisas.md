@@ -94,6 +94,23 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 - Velocidade do aldeão: Carrinho ×1,1 e Carroça ×1,1 (≈ ×1,21).
 - Arado e Rotação valem a partir do próximo plantio de cada Fazenda.
 
+## Só o Egito (para nenhuma construção dele ter menos de 3 pesquisas)
+
+| Pesquisa | Onde, era | Custo | Efeito |
+| --- | --- | --- | --- |
+| Couro molhado | Oficina de cerco, IV | 200 madeira, 100 ouro | Sapadores e Torre de assalto levam 30% menos dano de tiro |
+| Trenó em areia molhada | Pedreiros, III | 150 madeira, 75 pedra | Conserto gasta 30% menos madeira |
+| Amuleto wedjat | Santuário, III | 100 comida, 100 ouro | Sacerdote sem +15 de vida |
+| Couro de crocodilo | Santuário, IV | 200 comida, 150 ouro | Escudeiro leva 1 de dano a menos |
+| Talude de tijolo | Fortaleza, IV | 200 madeira, 300 pedra | Fortaleza +20% de vida |
+| Poço do deserto | Posto, III | 100 madeira, 75 pedra | Posto cura quem está a até 4 casas |
+| Muro de abrigo | Posto, III | 100 madeira, 100 pedra | Posto abriga 15 em vez de 10 |
+| Cestos de carga | Mina, III | 150 madeira, 50 ouro | Aldeão carrega +3 de ouro e pedra |
+| Trenó de toras | Serraria, III | 100 comida, 150 madeira | Aldeão carrega +3 de madeira |
+| Silo selado | Celeiro, III | 200 madeira, 75 ouro | Cada plantio dá +75 de comida |
+
+Números provisórios: a IA ainda não joga de Egito.
+
 ## Muralhas de pedra em detalhe
 
 - Custo = 150 madeira + 100 pedra fixos, mais, para cada paliçada, portão ou portão largo de madeira que existir na hora, a diferença até a versão de pedra (paliçada → muralha: +8 de pedra; portão de madeira → de pedra: +50 de pedra; a madeira não é cobrada de novo porque a peça já a pagou).

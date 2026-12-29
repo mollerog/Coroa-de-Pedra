@@ -8,6 +8,7 @@
 //   - O lugar segue o código do mapa; o conteúdo é sorteado a cada partida. Vem depois de generateMap: o mapa não muda.
 // A escolta dos Templários fica em escolta.js.
 // =====================================================================
+import { civTech } from './civ.js';
 import { DEF, MAP_SIZE, RELICS, TECHS, TECH_LEVEL_AGE, WILDLIFE, SITES } from './config.js';
 import { shutIn } from './passagem.js';
 import { G, inBounds, tileIndex, seededRandom, resourcesOf } from './state.js';
@@ -329,7 +330,7 @@ function openScroll(c, u) {
   const k = pick(can), lvl = next(k), rest = Math.max(0, c.amount - Object.values(TECHS[k].levels[lvl - 1].cost).reduce((a, b) => a + b, 0));
   G.tech[t][k] = lvl; resourcesOf(t).gold += rest;
   c.gave = 'tech'; c.gaveT = G.time;
-  if (t === 0) { toast(`O baú tinha o segredo de um ferreiro: ${TECHS[k].name} ${lvl}${rest ? ` e +${rest} de ouro` : ''}`, 1); sfx('done'); refreshActions(); }
+  if (t === 0) { toast(`O baú tinha o segredo de um ferreiro: ${civTech(k, TECHS[k]).name} ${lvl}${rest ? ` e +${rest} de ouro` : ''}`, 1); sfx('done'); refreshActions(); }
   return true;
 }
 function openChest(c, u) {

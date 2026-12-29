@@ -100,7 +100,7 @@ Das 11 tropas humanas prontas, 10 cabem direto num papel. Só o Corneteiro sobra
 | Catapulta | Torre de assalto com arqueiros | Cerco, IV | nova |
 | Besteiro, Arcabuzeiro, Lanceiro a cavalo, Bombarda | não tem | fora |  |
 
-- **Corneteiro:** entra depois, como um dos traços próprios do Egito.
+- **Corneteiro:** treinado no Quartel (28/12, regra de 3 por construção; o Posto também treina Batedor e Duas adagas; o Templo fica com 2, por exceção).
 - **Cavalaria:** a fonte consultada descreve a força montada do Novo Império como [carros de guerra](https://www.worldhistory.org/Egyptian_Warfare/), por isso bigas no lugar de cavaleiros.
 - **Era V:** perde bombarda e arcabuzeiro. Precisa ser compensada no equilíbrio, senão o Egito fica fraco no fim de jogo.
 
@@ -165,7 +165,7 @@ Cada parte termina em algo que você testa ou aprova. Desenho novo sempre passa 
 6. **Feita (v0.183.0).** Camponês em todas as poses do aldeão (mesma função de desenho, `drawVillager`), com ferramentas de bronze. Cargas, carrinho e carroça são os mesmos do medieval.
 7. **Feita (v0.183.0).** Batedor a pé: parado, correndo e atacando (`eg_scout` em `egypt-troops-a.js`). Anda na velocidade do Explorador (a cavalo).
 
-Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, das tropas da parte 4, o desenho de cada nível de pesquisa (Lança longa, Arco longo etc.).
+Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Os níveis de pesquisa de Lanceiro, Khopesh e Medjai têm desenho próprio desde a v0.206.0, e essas pesquisas têm nomes egípcios.
 
 ### C. Cidade
 

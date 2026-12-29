@@ -279,3 +279,33 @@ test('Acampamento de estrangeiros: no Egito a Taverna contrata os mercenários, 
   expect(r.texto).toBe('6 Dardeiros cananeus e 4 Maceiros núbios');
   expect(r.painel).toContain('Acampamento de estrangeiros');
 });
+
+test('Três por construção: Corneteiro no Quartel, Posto com 3 tropas e as 10 pesquisas, só no Egito', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  const r = await jogo.evaluate(async () => {
+    const civ = await import('/js/civ.js'), B = await import('/js/buildings.js'), U = await import('/js/units.js'), C = await import('/js/combat.js'), A = await import('/js/abrigo.js'), { addBuilding, addUnit } = await import('/js/entities.js'), { centerOn } = await import('/js/camera.js'), { icon } = await import('/js/render/icons.js');
+    const G = window.game.G, ids = ['wetleather', 'sledge', 'wedjat', 'crochide', 'talus', 'desertwell', 'shelterwall', 'baskets', 'logsled', 'sealedsilo'];
+    G.age = [5, 5]; Object.assign(G.res, { food: 9999, wood: 9999, gold: 9999, stone: 9999 });
+    const posto = addBuilding('outpost', 4, 4, 0, 1), forte = addBuilding('citadel', 10, 4, 0, 1), quartel = addBuilding('barracks', 4, 12, 0, 1), sem = addUnit('healer', 9, 12, 0), escudo = addUnit('templar', 10, 12, 0);
+    const mede = () => [forte.maxHp, sem.maxHp, A.shelterCap(posto), C.armorOf(escudo), U.carryCap(0, { type: 'tree' }), U.carryCap(0, { type: 'gold' }), U.farmFood(0)];
+    const antes = mede();
+    for (const t of ids) B.startCity(addBuilding(window.game.DEF?.[t] || (await import('/js/config.js')).CITY_TECHS[t].at, 16 + ids.indexOf(t) % 4 * 6, 14 + Math.floor(ids.indexOf(t) / 4) * 6, 0, 1), t);
+    for (let i = 0; i < 700; i++) window.game.updateGame(0.1);
+    const depois = mede();
+    for (let i = 0; i < 4; i++) addBuilding('house', 30 + i * 3, 30, 0, 1);
+    B.trainUnit(quartel, 'bugler');
+    for (let i = 0; i < 250; i++) window.game.updateGame(0.1);
+    const corneta = G.units.find(u => u.type === 'bugler'), ao = addUnit('soldier', corneta.x + 1, corneta.y, 0);
+    window.game.updateGame(0.1); window.game.updateGame(0.1);
+    centerOn(corneta.x, corneta.y);
+    return { antes, depois, feitas: ids.filter(t => !G.cityTech[0][t]), rapido: ao.hasteUntil > G.time - 0.2, posto: [civ.trainList('outpost', 0), civ.trainList('outpost', 1)], quartel: civ.trainList('barracks', 0), outro: ids.filter(t => civ.civHas(t, 1)), icone: icon('bugler').includes('data:image') };
+  });
+  await jogo.waitForTimeout(400);
+  await jogo.screenshot({ path: 'test-results/egito-tres.png' });
+  expect(r.feitas).toEqual([]);
+  expect(r.depois).toEqual([Math.round(r.antes[0] * 1.2), r.antes[1] + 15, r.antes[2] + 5, r.antes[3] + 1, r.antes[4] + 3, r.antes[5] + 3, r.antes[6] + 75]);
+  expect([r.rapido, r.icone, r.outro]).toEqual([true, true, []]);
+  expect(r.posto).toEqual([['villager', 'scout', 'warden'], ['villager']]);
+  expect(r.quartel).toEqual(['soldier', 'swordsman', 'bugler']);
+});

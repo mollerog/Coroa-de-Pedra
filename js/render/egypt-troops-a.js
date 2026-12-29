@@ -69,6 +69,25 @@ const sem = (o, color) => human(o, (v, g) => {
   hand(hx, hy);
 }, { lean: -.02 });
 
+// escamas de bronze (couraça das tropas evoluídas)
+const BRONZE_D = '#8f6420';
+const scales = (x0, x1, y0, rows) => { for (let r = 0; r < rows; r++) for (let x = x0 + (r % 2) * .9; x < x1; x += 1.8) { const y = y0 + r * 1.7; E(x, y + .35, .95, 1.1, BRONZE_D); E(x, y, .95, 1.05, BRONZE); E(x - .3, y - .3, .35, .35, BRONZE_L); } };
+export const scaleCorselet = color => part('M-4.3-8.6C-2.4-10.2 2.8-10.2 4.5-8.4L4.3-1.8L-4.1-1.6Z', BRONZE_D, () => { scales(-4.6, 5.4, -8.6, 5); line('M-4.4-2.4L4.6-2.6', color, 1.1); }, .95);
+// couraça de linho acolchoado com disco de bronze
+const linenCorselet = color => part('M-4.2-8.5C-2.4-10 2.8-10 4.4-8.3L4.3-1.8L-4.1-1.6Z', LINEN, () => { line('M-2.6-9L-2.2-2M0-9.4L.2-2M2.6-9L2.6-2', LINEN_D, .6); line('M-4.4-3L4.6-3.2', color, 1.4); E(1.2, -6, 1.5, 1.5, BRONZE); E(.8, -6.4, .55, .55, BRONZE_L); }, .95);
+// elmo de bronze com aro dourado e penacho na cor do time
+const bronzeHelm = color => {
+  part('M-1.6-4.6C-3.6-8.6-6-9.4-8-8.4C-6.6-6.6-5.4-4.4-3-3Z', color, null, .7);
+  part('M-3.4-1.4C-3.8-5.6-1-7 1-6.8C3.4-6.4 4.2-4.2 3.8-2.4C1.4-3.2-.6-3-1.4-1.6L-1.6 1.6L-3 1.4Z', BRONZE, () => { E(.2, -5.2, 1.5, .9, BRONZE_L); }, .85);
+  line('M-3.3-2.4C-1.2-3.8 1.8-3.8 3.9-2.7', GOLD, 1);
+};
+// escudo do Guarda real: campo na cor do time, aro e disco dourados
+const royalShield = color => {
+  const d = 'M-4.8 8.6L-4.8-4C-4.8-9.4-2.6-12 0-12C2.6-12 4.8-9.4 4.8-4L4.8 8.6Z';
+  part(d, color, () => { fill('M1-13L6-13L6 10L1 10Z', 'rgba(0,0,0,.18)'); line('M-6 3.6L6 3.6M-6 6L6 6', LINEN, .9); }, 1.1);
+  line(d, BRONZE, 1.6); E(0, -3.4, 2.4, 2.4, GOLD); E(0, -3.4, 1.2, 1.2, BRONZE_D); E(-.7, -4.4, .55, .55, BRONZE_L);
+};
+
 // ---------- 2. Lanceiro do Nilo: lança longa e escudo grande de couro de vaca ----------
 const bigShield = color => {
   const d = 'M-4.8 8.6L-4.8-4C-4.8-9.4-2.6-12 0-12C2.6-12 4.8-9.4 4.8-4L4.8 8.6Z';
@@ -81,16 +100,30 @@ const bigShield = color => {
 const lancer = (o, color) => human(o, (v, g) => {
   const sx = 7.8, sy = -1.4;
   arm(3.4, -7.8, sx - 1, sy, 1, TAN_D, TAN_D);
-  const topo = () => { collar(color, GOLD); at(.9, -13, v * -.06, () => { face(); wig(); line('M-3.4-2.2C-1.4-3.6 1.6-3.6 3.6-2.4', color, 1.3); }); };
-  torso(); kilt(); flap(color); belt(GOLD); topo();
-  at(sx, sy, .06, () => { dr.ctx.scale(.86, .86); bigShield(color); });
+  const tier = o.tier || 0;   // 0 Lanceiro do Nilo · 1 Lança longa · 2 Guarda real
+  const topo = () => { collar(color, GOLD); at(.9, -13, v * -.06, () => {
+    face();
+    if (tier === 2) return bronzeHelm(color);
+    wig(); line('M-3.4-2.2C-1.4-3.6 1.6-3.6 3.6-2.4', color, 1.3);
+    if (tier) { part('M-3.4-2.6C-3.4-5.6-1-6.4.8-6.2C3-5.8 3.8-4.4 3.8-2.8C1.4-3.8-1-3.8-3.4-2.6Z', '#a8703c', () => line('M-2-4.8C0-5.8 2-5.4 3.2-4.4', '#c99a62', .7), .8); }
+  }); };
+  torso(); kilt(); flap(color); belt(GOLD);
+  if (tier === 1) linenCorselet(color); if (tier === 2) scaleCorselet(color);
+  topo();
+  at(sx, sy, .06, () => { dr.ctx.scale(.86, .86); (tier === 2 ? royalShield : bigShield)(color); });
   // lança: erguida em guarda; no golpe baixa e estoca para a frente
   const thrust = v > 0, hx = thrust ? 1 + 4 * v : v < 0 ? -7 : -6.4, hy = thrust ? -4.6 : -3.6, ang = thrust ? 1.5 : v < 0 ? 1.45 : -.06;
   arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(topo);
   at(hx, hy, ang, () => {
-    stick(0, 10, 0, -22, .95, WOOD);
-    part('M-.7-21.6C-2.6-23.6-2-26.4 0-29.4C2-26.4 2.6-23.6 .7-21.6Z', BRONZE, () => line('M0-28L0-22', BRONZE_L, .6), .8);
-    line('M-1-21L1-21', color, 1.8);
+    const top = tier ? -28 : -22;
+    stick(0, 10, 0, top, tier ? 1.05 : .95, WOOD);
+    at(0, top + 22, 0, () => {
+      if (tier === 2) part('M.4-21.4L5.6-23C7.4-20.4 7.4-16.6 5.6-14L.4-15.6L.4-17C2.4-17.2 3.4-17.8 3.4-18.6C3.4-19.4 2.4-20 .4-20Z', BRONZE, () => line('M5.6-22C6.8-20 6.8-17 5.6-15', BRONZE_L, .7), .85);   // lâmina de machado épsilon
+      if (tier) part('M-.8-21.6C-3.6-23.8-2.8-27.6 0-31.6C2.8-27.6 3.6-23.8 .8-21.6Z', BRONZE, () => line('M0-30L0-22', BRONZE_L, .7), .85);
+      else part('M-.7-21.6C-2.6-23.6-2-26.4 0-29.4C2-26.4 2.6-23.6 .7-21.6Z', BRONZE, () => line('M0-28L0-22', BRONZE_L, .6), .8);
+      line('M-1-21L1-21', color, 1.8);
+      if (tier) part('M-.6-20.4L-4.6-17.6L-3-16.8L-4.2-15L-.6-17.4Z', color, null, .65);   // flâmula
+    });
   });
   hand(hx, hy);
 }, { wide: .4 });

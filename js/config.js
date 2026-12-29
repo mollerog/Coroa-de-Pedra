@@ -290,6 +290,8 @@ export const UNITS = {
               bonus: { cavalry: 6 }, strong: 'Tiro fortíssimo contra qualquer tropa · recarrega devagar' },
   // Elites (Cidadela): versões fortes das tropas comuns, caras, no máximo ELITE.cap vivas por tipo e por time.
   // Forja e Armadura do Ferreiro valem para elas; Couraça/Lâminas de elite vêm da Cidadela (ver ELITE).
+  // Só o Egito treina (js/civ.js): o toque faz os aliados perto andarem 20% mais rápido (POWERS.bugle)
+  bugler: { name: 'Corneteiro de guerra', short: 'Corneta', art: 'eg_bugler', hp: 55, spd: 1.5, dmg: 3, rng: 1, cd: 1.5, cost: { food: 50, gold: 40 }, time: 18, age: 3, melee: true, barH: 36, strong: 'O toque faz os aliados perto andarem 20% mais rápido' },
   champion: { name: 'Campeão', hp: 220, spd: 1.65, dmg: 13, rng: 1, cd: 1.0, cost: { food: 140, gold: 160 }, time: 35, age: 4,
               melee: true, elite: true, noConvert: true, bonus: { archer: 6, skirmisher: 6, crossbow: 6, arquebus: 6 }, strong: 'Infantaria de elite: forte contra atiradores · fraco contra cerco e tiro em massa · no máx. 5' },
   royalknight: { name: 'Cavaleiro real', short: 'Cav. real', hp: 180, spd: 2.9, dmg: 11, rng: 1, cd: 1.1, cost: { food: 160, gold: 240 }, time: 42, age: 5,
@@ -377,7 +379,7 @@ export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20, look:
 // Quem o Sacerdote converte sozinho (u.convClass; sem ela = Livre). types: null = qualquer um, menos aldeão
 export const CONVERT_CLASSES = {
   free:     { name: 'Livre',     icon: 'priest',   types: null, tip: 'a unidade mais cara por perto, nunca aldeão' },
-  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden', 'cleaver', 'ex_raider', 'ex_sneak', 'ex_brute', 'ex_deserter', 'axeman', 'greatsword'], tip: 'só Lanceiro, Espadachim, Templário, Guarda, Quebra-escudo, Machadeiro, Montante e bandido recrutado que luta de perto' },
+  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden', 'bugler', 'cleaver', 'ex_raider', 'ex_sneak', 'ex_brute', 'ex_deserter', 'axeman', 'greatsword'], tip: 'só Lanceiro, Espadachim, Templário, Guarda, Quebra-escudo, Machadeiro, Montante e bandido recrutado que luta de perto' },
   ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'ambusher', 'skirmisher', 'crossbow', 'arquebus', 'ex_woodsman', 'ex_masked', 'slinger', 'paveser'], tip: 'só Arqueiro, Emboscador, Escaramuçador, Besteiro, Arcabuzeiro, Mateiro, Mascarado, Fundeiro e Paveseiro' },
   cavalry:  { name: 'Cavalaria', icon: 'cavalry',  types: ['cavalry', 'horsearcher', 'lancer', 'roper', 'warcamel', 'blackknight'], tip: 'só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Laçador, Camelo de guerra e Cavaleiro negro' },
   siege:    { name: 'Cerco',     icon: 'catapult', types: ['ram', 'catapult', 'bombard'], tip: 'só Aríete, Catapulta e Bombarda' },
@@ -695,6 +697,27 @@ export const CITY_TECHS = {
     desc: 'Visão de todas as unidades e prédios mais 20% maior (+40% no total).' },
   mon_saber_3: { name: 'Grande biblioteca', short: 'Biblioteca', at: 'mon_saber', icon: 'copyist2', age: 5, time: 90, cost: { food: 4000, wood: 4000, stone: 4000, gold: 4000 }, needs: 'mon_saber_2',
     desc: 'Pesquisas e eras mais 30% rápidas (+50% no total) e tropas regeneram vida devagar fora de combate.' },
+  // Só do lado Egito (EGYPT_ONLY em js/civ.js): para nenhuma construção dele ter menos de 3 pesquisas (pedido do Gabriel, 28/12). Números no EGYPT_TECH
+  wetleather: { name: 'Couro molhado', short: 'Couro molhado', at: 'siege', icon: 'armor', age: 4, time: 40, cost: { wood: 200, gold: 100 },
+    desc: 'Abrigo de sapadores e Torre de assalto levam 30% menos dano de flechas e tiros.' },
+  sledge: { name: 'Trenó em areia molhada', short: 'Trenó', at: 'masonry', icon: 'mortar', age: 3, time: 30, cost: { wood: 150, stone: 75 },
+    desc: 'Consertar construções gasta 30% menos madeira.' },
+  wedjat: { name: 'Amuleto wedjat', short: 'Wedjat', at: 'chapel', icon: 'herbs', age: 3, time: 30, cost: { food: 100, gold: 100 },
+    desc: 'Sacerdotes sem com +15 de vida (os que já existem também).' },
+  crochide: { name: 'Couro de crocodilo', short: 'Crocodilo', at: 'chapel', icon: 'armor', age: 4, time: 40, cost: { food: 200, gold: 150 },
+    desc: 'Escudeiros de Sobek levam 1 de dano a menos.' },
+  talus: { name: 'Talude de tijolo', short: 'Talude', at: 'citadel', icon: 'wall', age: 4, time: 45, cost: { wood: 200, stone: 300 },
+    desc: 'A Fortaleza de fronteira ganha +20% de vida.' },
+  desertwell: { name: 'Poço do deserto', short: 'Poço', at: 'outpost', icon: 'shaft', age: 3, time: 30, cost: { wood: 100, stone: 75 },
+    desc: 'Postos avançados curam quem está perto e fora de combate.' },
+  shelterwall: { name: 'Muro de abrigo', short: 'Muro', at: 'outpost', icon: 'stockade', age: 3, time: 30, cost: { wood: 100, stone: 100 },
+    desc: 'Cada Posto avançado abriga 15 pessoas em vez de 10.' },
+  baskets: { name: 'Cestos de carga', short: 'Cestos', at: 'mine', icon: 'wheelbarrow', age: 3, time: 30, cost: { wood: 150, gold: 50 },
+    desc: 'Os aldeões carregam +3 de ouro e de pedra por viagem.' },
+  logsled: { name: 'Trenó de toras', short: 'Toras', at: 'sawmill', icon: 'cart', age: 3, time: 30, cost: { food: 100, wood: 150 },
+    desc: 'Os aldeões carregam +3 de madeira por viagem.' },
+  sealedsilo: { name: 'Silo selado', short: 'Silo', at: 'mill', icon: 'millstone', age: 3, time: 30, cost: { wood: 200, gold: 75 },
+    desc: 'Cada plantio das Fazendas dá +75 de comida (vale a partir do próximo).' },
   stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', at: 'base', icon: 'wall', age: 3, time: 40, cost: { wood: 150, stone: 100 },
     desc: 'Toda a paliçada e os portões de madeira viram pedra de uma vez, sem aldeões. Depois disso só se constrói muralha de pedra.' },
 };
@@ -721,7 +744,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { tavern: 6, axeman: 6.5, slinger: 8, paveser: 8, greatsword: 6.5, blackknight: 7, transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, skirmisher: 8, ambusher: 8, cleaver: 6.5, roper: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, tamecroc: 5, tamehippo: 5, ex_raider: 6.5, ex_sneak: 6.5, ex_woodsman: 8, ex_brute: 6.5, ex_deserter: 6.5, ex_masked: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { tavern: 6, axeman: 6.5, slinger: 8, paveser: 8, greatsword: 6.5, blackknight: 7, transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, bugler: 6.5, crossbow: 8, archer: 8, skirmisher: 8, ambusher: 8, cleaver: 6.5, roper: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, tamecroc: 5, tamehippo: 5, ex_raider: 6.5, ex_sneak: 6.5, ex_woodsman: 8, ex_brute: 6.5, ex_deserter: 6.5, ex_masked: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 // Construções com mais de um desenho, em rodízio por time (`b.model`; só visual)
 export const MODELS = { house: 3, farm: 3, store: 2, mill: 2 };
@@ -838,6 +861,7 @@ export const GATHER_TECH = { wood: [['axe', 1.15], ['bowsaw', 1.15]], gold: [['m
 export const TECH_B = { drill: 1.25, horseshoe: 1.15, herbs: 1.5 };
 // Moinho: velocidade de coleta das Fazendas coladas, por nível (Moinho, Mó de pedra, Moinho de vento)
 export const MILL = { speed: [1.15, 1.30, 1.40] };
+export const EGYPT_TECH = { wetleather: 0.3, sledge: 0.3, wedjat: 15, crochide: 1, talus: 0.2, desertwell: { r: 4, hp: 1, calm: 5 }, shelterwall: 5, carry: 3, sealedsilo: 75 };
 export const PLOW_FOOD = 100;   // Arado; a Rotação de culturas soma mais o mesmo
 // Tropas que evoluem por pesquisa (no prédio que as treina): cada pesquisa de `techs` leva ao nível seguinte de `tiers`, para as que já
 // existem também. O tipo interno e o preço não mudam. Só o que muda aqui; o resto (bônus, recarga, velocidade) continua em UNITS.
