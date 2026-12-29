@@ -2081,6 +2081,129 @@
   },
   "egito/jogo/blackknight/era2/t1/ferido": {
    "400x400:b7c806c8:1ed69bc9": "400x400:8a992dc8:cd8f2c9"
+  },
+  "unidade/maceman/era3/t0/parado": {
+   "400x400:c6e859b0:b17aa681": "400x400:a668df12:9a00eced"
+  },
+  "unidade/maceman/era3/t0/ataque": {
+   "400x400:f82ba9a5:6be678fa": "400x400:896e414e:ceee9c2d"
+  },
+  "unidade/maceman/era3/t0/ferido": {
+   "400x400:8cd417d7:6110bc94": "400x400:bd0709a9:49970300"
+  },
+  "unidade/maceman/era3/t0/esquerda": {
+   "400x400:99ae5488:6b4b758d": "400x400:a589e67a:b0e243ef"
+  },
+  "unidade/maceman/era3/t1/parado": {
+   "400x400:37b2bf88:1476f5ed": "400x400:be84875a:fcfd3c59"
+  },
+  "unidade/maceman/era3/t1/ataque": {
+   "400x400:387abc25:cfb5c8c2": "400x400:ec02fdee:32bdebf5"
+  },
+  "unidade/maceman/era3/t1/ferido": {
+   "400x400:8cd417d7:6110bc94": "400x400:bd0709a9:49970300"
+  },
+  "unidade/maceman/era3/t1/esquerda": {
+   "400x400:80984545:8a3bc788": "400x400:2b392a3:cfd295ea"
+  },
+  "unidade/maceman/era4/t0/parado": {
+   "400x400:2d33d703:f5523958": "400x400:25078c2d:ddd87fc4"
+  },
+  "unidade/maceman/era4/t0/ataque": {
+   "400x400:3ba5f1a0:8cc02ffb": "400x400:81a1fd6f:efc8532e"
+  },
+  "unidade/maceman/era4/t0/ferido": {
+   "400x400:a43e9445:9150984e": "400x400:3833909b:79d6deba"
+  },
+  "unidade/maceman/era4/t0/esquerda": {
+   "400x400:9c06bd4d:dbc3c40": "400x400:cd0b9047:53530aa2"
+  },
+  "unidade/maceman/era4/t1/parado": {
+   "400x400:b4dabcef:ecbdfb00": "400x400:6b750ac5:d544416c"
+  },
+  "unidade/maceman/era4/t1/ataque": {
+   "400x400:4d7f6352:757cff2b": "400x400:e1669561:d885225e"
+  },
+  "unidade/maceman/era4/t1/ferido": {
+   "400x400:a43e9445:9150984e": "400x400:3833909b:79d6deba"
+  },
+  "unidade/maceman/era4/t1/esquerda": {
+   "400x400:277a7f1a:caa3e055": "400x400:a3a98430:103aaeb7"
+  },
+  "unidade/maceman/era5/t0/parado": {
+   "400x400:248c5d76:6576da2d": "400x400:a7c3480d:23d76dea"
+  },
+  "unidade/maceman/era5/t0/ataque": {
+   "400x400:bedb6cfc:f5054427": "400x400:6adb8347:580d675a"
+  },
+  "unidade/maceman/era5/t0/ferido": {
+   "400x400:29643d6a:d92e0853": "400x400:e9061551:978e9c10"
+  },
+  "unidade/maceman/era5/t0/esquerda": {
+   "400x400:a0bf8840:5a32e685": "400x400:949cc8e4:d2950e63"
+  },
+  "unidade/maceman/era5/t1/parado": {
+   "400x400:e4279f9c:83dbc255": "400x400:5cd556d7:423c5612"
+  },
+  "unidade/maceman/era5/t1/ataque": {
+   "400x400:77ad3602:e75dc7c3": "400x400:8e080139:4a65eaf6"
+  },
+  "unidade/maceman/era5/t1/ferido": {
+   "400x400:29643d6a:d92e0853": "400x400:e9061551:978e9c10"
+  },
+  "unidade/maceman/era5/t1/esquerda": {
+   "400x400:9cdf1e0d:ccc4f844": "400x400:54871559:45272022"
+  },
+  "unidade/confessor/era5/t0/passo2": {
+   "400x400:6b2d5373:b188e3fa": "400x400:bb2f3691:a1f88cc"
+  },
+  "unidade/confessor/era5/t1/passo2": {
+   "400x400:38e1c2ec:2d2320bf": "400x400:9efe22e:85b9c591"
+  },
+  "unidade/royalarcher/era4/t0/parado": {
+   "400x400:2879d4c7:d7c3f79a": "400x400:117f90f4:a1414fd1"
+  },
+  "unidade/royalarcher/era4/t0/ferido": {
+   "400x400:2b465689:71ebe9b2": "400x400:f667d292:3b6941e9"
+  },
+  "unidade/royalarcher/era4/t0/esquerda": {
+   "400x400:cb9d433b:db4ff2ae": "400x400:cf2eb5be:e42d0987"
+  },
+  "unidade/royalarcher/era4/t1/parado": {
+   "400x400:5ee35604:3cd62253": "400x400:a42551b:6537a8a"
+  },
+  "unidade/royalarcher/era4/t1/ferido": {
+   "400x400:2b465689:71ebe9b2": "400x400:f667d292:3b6941e9"
+  },
+  "unidade/royalarcher/era4/t1/esquerda": {
+   "400x400:e2c5d9f1:b4836848": "400x400:d61b3b04:bd607f21"
+  },
+  "unidade/royalarcher/era4/zoom0.3": {
+   "400x400:f6c9477a:445439af": "400x400:af369fd8:9ed56c49"
+  },
+  "unidade/royalarcher/era5/t0/parado": {
+   "400x400:c32bd630:5eac5473": "400x400:2297e4cb:2829acaa"
+  },
+  "unidade/royalarcher/era5/t0/ferido": {
+   "400x400:13ea2b1c:4cd9a8db": "400x400:2fe56373:16570112"
+  },
+  "unidade/royalarcher/era5/t0/esquerda": {
+   "400x400:1d706096:cdd7d2f1": "400x400:f870ab2f:d6b4e9ca"
+  },
+  "unidade/royalarcher/era5/t1/parado": {
+   "400x400:435610f3:4a32bc0a": "400x400:1c8c4980:13b01441"
+  },
+  "unidade/royalarcher/era5/t1/ferido": {
+   "400x400:13ea2b1c:4cd9a8db": "400x400:2fe56373:16570112"
+  },
+  "unidade/royalarcher/era5/t1/esquerda": {
+   "400x400:34ecf5f2:d4d83a5d": "400x400:e7b54ca7:ddb55136"
+  },
+  "unidade/royalarcher/era5/zoom0.3": {
+   "400x400:ea461346:55ecaf83": "400x400:b208208c:b06de21d"
+  },
+  "icone/royalarcher": {
+   "34242:ca71f5e2": "34182:5b564f57"
   }
  }
 }

@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { civName, civShort, civPlural, civHas, civTech, civIcon, civDesc, mountOf, trainList, civStrong, civTip, animalName, noTame } from './civ.js';
+import { civName, civShort, civPlural, civHas, civTech, civIcon, civDesc, mountOf, trainList, civStrong, civTip, buildCost, animalName, noTame } from './civ.js';
 import { bench, startSequence } from './estresse.js';
 import { meter, showMeter } from './medidor.js';
 import { probeReport, keepReport, lastReport } from './diario.js';
@@ -71,7 +71,7 @@ function morph(el, src, deep = true) {
 }
 // Aprisco: comida por minuto e a próxima cria
 const foldLine = b => ` · +${Math.round(penCount(b) * FOLD.food * 60)} de comida por minuto · ${breeder(b) ? `cria em ${Math.max(1, Math.ceil(FOLD.breed - (b.breedT || 0)))} s` : penCount(b) >= penCap(b) ? 'cheio, não procria' : 'para procriar: 2 da mesma espécie'}`;
-const PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros', ex_raider: 'Salteadores', ex_sneak: 'Gatunos', ex_woodsman: 'Mateiros', ex_brute: 'Brutamontes', ex_deserter: 'Desertores', ex_masked: 'Mascarados', villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', bugler: 'Corneteiros', runner: 'Corredores', climber: 'Escaladores', priestess: 'Sacerdotisas', bearer: 'Porta-estandartes', reader: 'Leitores', archer: 'Arqueiros', ambusher: 'Emboscadores', cleaver: 'Quebra-escudos', roper: 'Laçadores', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', donkeycart: 'Carros de burro', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', tamecroc: 'Crocodilos domados', tamehippo: 'Hipopótamos domados', royalknight: 'Cavaleiros reais' };
+const PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros', ex_raider: 'Salteadores', ex_sneak: 'Gatunos', ex_woodsman: 'Mateiros', ex_brute: 'Brutamontes', ex_deserter: 'Desertores', ex_masked: 'Mascarados', villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', bugler: 'Corneteiros', maceman: 'Maceiros', confessor: 'Confessores', preacher: 'Pregadores', royalarcher: 'Arqueiros reais', runner: 'Corredores', climber: 'Escaladores', priestess: 'Sacerdotisas', bearer: 'Porta-estandartes', reader: 'Leitores', archer: 'Arqueiros', ambusher: 'Emboscadores', cleaver: 'Quebra-escudos', roper: 'Laçadores', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', donkeycart: 'Carros de burro', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', tamecroc: 'Crocodilos domados', tamehippo: 'Hipopótamos domados', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -222,7 +222,7 @@ function groupIconType(g) {
 
 // Posicionando construção. No celular: toca no mapa -> confirma.
 function placingActions() {
-  const name = bName(G.placing), cost = costHtml(BUILDINGS[G.placing].cost);
+  const name = bName(G.placing), cost = costHtml(buildCost(G.placing));
   const cancel = { id: 'cancel', icon: 'cancel', label: 'Cancelar', sub: name };
   if (isLine(G.placing)) return lineActions(name, cancel, cost);
   // O custo continua à vista enquanto se escolhe o lugar
@@ -414,9 +414,9 @@ function mainActions() {
     list.push(...defendTile(units), ...wardTiles(units), ...wildTiles());
     BUILD_TABS[tab].items.filter(t => civHas(t) && !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0)) && !hiddenMon(0, t) && (!BUILDINGS[t].pen || penOn(t))).forEach(t => {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '') || reqText(0, t);
-      const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : reqText(0, t) ? `${icon('lock', 'ic-r')}${reqText(0, t).replace(/^Precisa (do|da|de) /, '')}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
+      const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : reqText(0, t) ? `${icon('lock', 'ic-r')}${reqText(0, t).replace(/^Precisa (do|da|de) /, '')}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(buildCost(t));
       // botão estreito: nome curto (o nome inteiro e a descrição ficam na dica)
-      list.push({ id: 'build:' + t, icon: t, tile: true, label: bShort(t), title: civTip(t) || civDesc(t) || BUILD_TIPS[t] ? `${bName(t)}: ${civTip(t) || civDesc(t) || BUILD_TIPS[t]}` : bName(t), sub, cost: BUILDINGS[t].cost, locked });
+      list.push({ id: 'build:' + t, icon: t, tile: true, label: bShort(t), title: civTip(t) || civDesc(t) || BUILD_TIPS[t] ? `${bName(t)}: ${civTip(t) || civDesc(t) || BUILD_TIPS[t]}` : bName(t), sub, cost: buildCost(t), locked });
     });
   }
   const bands = selectedBands(units);
@@ -547,7 +547,7 @@ function villageTiles(v) {
 
 // Derrubar um prédio pronto: devolve DEMOLISH.refund do custo × vida; precisa de 2 toques
 // (o 1º arma por DEMOLISH.confirm s). Peça de muralha cai num toque só.
-const refundOf = b => BUILDINGS[b.type].group === 'monument' ? {} : Object.fromEntries(Object.entries(BUILDINGS[b.type].cost)
+const refundOf = b => BUILDINGS[b.type].group === 'monument' ? {} : Object.fromEntries(Object.entries(buildCost(b.type, b.team))
   .map(([k, v]) => [k, Math.floor(v * DEMOLISH.refund * Math.max(0, b.hp) / b.maxHp)]).filter(([, v]) => v > 0));
 const underAttack = b => b.lastHit != null && G.time - b.lastHit < DEMOLISH.calm;
 let armed = null;   // { b, until } — 1º toque em Derrubar
@@ -668,7 +668,7 @@ function onActionClick(e) {
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
       if (overMax(0, arg)) { toast(`Limite de ${BUILDINGS[arg].max} ${bName(arg)} por jogador`); return; }
-      if (!canAfford(BUILDINGS[arg].cost)) { toast('Recursos insuficientes'); return; }
+      if (!canAfford(buildCost(arg))) { toast('Recursos insuficientes'); return; }
       G.placing = arg; G.placeAt = false; G.placedOne = false; G.lineStart = null;
       if (isLine(arg)) { toast(isTouch() ? 'Toque onde a muralha começa' : 'Clique onde a muralha começa e depois onde termina · Esc para parar'); break; }
       if (BUILDINGS[arg].wide) { toast(`${isTouch() ? 'Toque' : 'Clique'} no meio de 3 peças de ${BUILDINGS[BUILDINGS[arg].onWall].name.toLowerCase()} em linha`); break; }
@@ -1080,7 +1080,7 @@ export function demolish(b) {
     return;
   }
   const res = resourcesOf(0), back = 1 - b.progress;
-  for (const [k, v] of Object.entries(BUILDINGS[b.type].cost)) res[k] += Math.floor(v * back);
+  for (const [k, v] of Object.entries(buildCost(b.type, b.team))) res[k] += Math.floor(v * back);
   kill(b);
   restoreUnder(b);   // portão: a peça de muralha de baixo volta
   toast(`${bName(b.type)} cancelada: devolvidos ${Math.round(back * 100)}% do custo`);

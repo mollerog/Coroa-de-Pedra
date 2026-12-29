@@ -4,7 +4,7 @@
 //   kind 'u' = unidade, kind 'b' = construção, kind 'r' = recurso
 // =====================================================================
 import { egyptian } from './civ.js';
-import { DEF, RESOURCES, PLOW_FOOD, TROOPS, ELITE, RUIN_TIME, MODELS, EGYPT_TECH } from './config.js';
+import { DEF, RESOURCES, PLOW_FOOD, TROOPS, ELITE, RUIN_TIME, MODELS, EGYPT_TECH, MEDIEVAL_TECH } from './config.js';
 import { G, tileIndex, cityOn, maxHpFor, shipStats, troopStats, everyone } from './state.js';
 import { isWall } from './relief.js';
 import { redrawMinimapBase, redrawMinimapTiles } from './render/minimap.js';
@@ -61,9 +61,11 @@ export function addResource(type, x, y) {
 // levado continua. keepShare (conversão): mantém a mesma % de vida.
 export function fitTroop(u, keepShare) {
   const s = troopStats(u.team, u.type);
-  if (!s || u.maxHp === s.hp) return;
-  u.hp = keepShare ? u.hp * s.hp / u.maxHp : Math.max(1, u.hp + s.hp - u.maxHp);
-  u.maxHp = s.hp;
+  if (!s) return;
+  const max = s.hp + horseHp(u.team, u.type);
+  if (u.maxHp === max) return;
+  u.hp = keepShare ? u.hp * max / u.maxHp : Math.max(1, u.hp + max - u.maxHp);
+  u.maxHp = max;
 }
 // Os níveis são em cadeia: quem tem o de cima tem os de baixo (save de antes da evolução: Arco longo sem Arqueiro veterano)
 export function fitTroops(team) {
@@ -71,12 +73,16 @@ export function fitTroops(team) {
   for (const u of everyone()) if (u.team === team) fitTroop(u);
 }
 
+// Criação de guerra: vida a mais nos montados do Estábulo
+const horseHp = (team, type) => cityOn(team, 'warhorses') && MEDIEVAL_TECH.warhorses.types.includes(type) ? MEDIEVAL_TECH.warhorses.hp : 0;
+
 export function addUnit(type, x, y, team) {
   const d = DEF[type];
   let hp = troopStats(team, type)?.hp ?? d.hp;   // nível da tropa (evolução)
   if (d.ship) hp = shipStats(team, type).hp;   // navio: o nível vem das pesquisas da Doca
   if (d.elite && cityOn(team, 'elitearmor')) hp += Math.round(d.hp * ELITE.hp);   // Couraça de elite
   if (type === 'healer' && cityOn(team, 'wedjat')) hp += EGYPT_TECH.wedjat;
+  hp += horseHp(team, type);
   const u = {
     id: G.nextId++, kind: 'u', type, team, x, y, hp, maxHp: hp,
     state: 'idle',      // idle | move | gather | build | attack

@@ -117,7 +117,7 @@ function fromSprite(draw, zoom, bust = 0, skip = 0, close = null) {
 }
 
 // O mundo (0,0) fica no centro; estas posições caem perto do meio da tela grande
-const ON_FOOT = new Set(['villager', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'skirmisher', 'crossbow', 'arquebus', 'champion', 'healer', 'priest', 'axeman', 'slinger', 'paveser', 'greatsword', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked']);
+const ON_FOOT = new Set(['villager', 'soldier', 'swordsman', 'templar', 'warden', 'maceman', 'confessor', 'preacher', 'royalarcher', 'archer', 'ambusher', 'cleaver', 'skirmisher', 'crossbow', 'arquebus', 'champion', 'healer', 'priest', 'axeman', 'slinger', 'paveser', 'greatsword', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked']);
 // quanto da altura do desenho fica de fora no alto do ícone
 const SKIP_TOP = { soldier: 0.17 };
 const unitIcon = (type, tier, fem, civ, skip = SKIP_TOP[type]) => fromSprite(() => drawUnit({
@@ -179,7 +179,7 @@ export function buildIcons(old = false) {
       return url;
     } });
   };
-  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'roper', 'skirmisher', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'ram', 'arquebus', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked', 'axeman', 'slinger', 'paveser', 'greatsword', 'blackknight', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'donkeycart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'tamecroc', 'tamehippo', 'fishboat']) put(t, () => unitIcon(t));
+  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'templar', 'warden', 'maceman', 'confessor', 'preacher', 'royalarcher', 'archer', 'ambusher', 'cleaver', 'roper', 'skirmisher', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'ram', 'arquebus', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked', 'axeman', 'slinger', 'paveser', 'greatsword', 'blackknight', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'donkeycart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'tamecroc', 'tamehippo', 'fishboat']) put(t, () => unitIcon(t));
   put('villagerf', () => unitIcon('villager', undefined, true));   // aldeã (painel da selecionada)
   for (const [t, { techs }] of Object.entries(TROOPS)) techs.forEach((_, k) => { put(t + '_' + (k + 1), () => unitIcon(t, k + 1)); });
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { put(k, () => unitIcon('galley', tier)); });

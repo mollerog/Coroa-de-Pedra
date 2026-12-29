@@ -297,6 +297,11 @@ export const UNITS = {
   priestess: { name: 'Sacerdotisa de Sekhmet', short: 'Sacerdotisa', art: 'eg_priestess', aura: 'mend', support: true, hp: 50, spd: 1.2, dmg: 0, rng: 3, cd: 1, cost: { food: 60, gold: 80 }, time: 22, age: 3, barH: 36, strong: 'Cura todos os aliados feridos por perto. Não luta' },
   bearer: { name: 'Porta-estandarte', short: 'Estandarte', art: 'eg_bearer', aura: 'banner', support: true, hp: 90, spd: 1.3, dmg: 0, rng: 3, cd: 1, cost: { food: 70, gold: 60 }, time: 24, age: 4, barH: 46, strong: 'Os aliados perto apanham 15% menos. Não luta' },
   reader: { name: 'Sacerdote leitor', short: 'Leitor', art: 'eg_reader', aura: 'curse', support: true, hp: 45, spd: 1.2, dmg: 0, rng: 4, cd: 1, cost: { food: 50, gold: 90 }, time: 24, age: 4, barH: 36, strong: 'Os inimigos perto causam 15% menos dano. Não luta' },
+  // Só do medieval (MEDIEVAL_ONLY em js/civ.js): três por construção com regras próprias. Números provisórios.
+  maceman: { name: 'Maceiro', hp: 75, spd: 1.35, dmg: 8, rng: 1, cd: 1.4, cost: { food: 50, gold: 45 }, time: 18, age: 3, melee: true, pierceArmor: true, bonus: { champion: 8, royalknight: 8 }, strong: 'A maça ignora a Cota de malha · +8 contra as elites · fraco contra atiradores' },
+  confessor: { name: 'Confessor', aura: 'shrive', support: true, hp: 45, spd: 1.3, dmg: 0, rng: 3, cd: 1, cost: { food: 60, gold: 60 }, time: 22, age: 3, barH: 36, strong: 'Ninguém perto dele pode ser convertido. Não luta' },
+  preacher: { name: 'Pregador', aura: 'sermon', support: true, hp: 45, spd: 1.3, dmg: 0, rng: 3, cd: 1, cost: { food: 60, gold: 90 }, time: 24, age: 4, barH: 36, strong: 'Os aliados perto causam 15% mais dano. Não luta' },
+  royalarcher: { name: 'Arqueiro real', short: 'Arq. real', hp: 90, spd: 1.4, dmg: 10, rng: 7, cd: 1.6, cost: { food: 120, gold: 160 }, time: 35, age: 4, elite: true, noConvert: true, bonus: { soldier: 6, horsearcher: 4 }, strong: 'Atirador de elite: o maior alcance entre as tropas a pé · fraco contra cavalaria · no máx. 5' },
   champion: { name: 'Campeão', hp: 220, spd: 1.65, dmg: 13, rng: 1, cd: 1.0, cost: { food: 140, gold: 160 }, time: 35, age: 4,
               melee: true, elite: true, noConvert: true, bonus: { archer: 6, skirmisher: 6, crossbow: 6, arquebus: 6 }, strong: 'Infantaria de elite: forte contra atiradores · fraco contra cerco e tiro em massa · no máx. 5' },
   royalknight: { name: 'Cavaleiro real', short: 'Cav. real', hp: 180, spd: 2.9, dmg: 11, rng: 1, cd: 1.1, cost: { food: 160, gold: 240 }, time: 42, age: 5,
@@ -384,7 +389,7 @@ export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20, look:
 // Quem o Sacerdote converte sozinho (u.convClass; sem ela = Livre). types: null = qualquer um, menos aldeão
 export const CONVERT_CLASSES = {
   free:     { name: 'Livre',     icon: 'priest',   types: null, tip: 'a unidade mais cara por perto, nunca aldeão' },
-  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden', 'bugler', 'runner', 'climber', 'cleaver', 'ex_raider', 'ex_sneak', 'ex_brute', 'ex_deserter', 'axeman', 'greatsword'], tip: 'só Lanceiro, Espadachim, Templário, Guarda, Quebra-escudo, Machadeiro, Montante e bandido recrutado que luta de perto' },
+  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden', 'maceman', 'bugler', 'runner', 'climber', 'cleaver', 'ex_raider', 'ex_sneak', 'ex_brute', 'ex_deserter', 'axeman', 'greatsword'], tip: 'só Lanceiro, Espadachim, Templário, Guarda, Quebra-escudo, Machadeiro, Montante e bandido recrutado que luta de perto' },
   ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'ambusher', 'skirmisher', 'crossbow', 'arquebus', 'ex_woodsman', 'ex_masked', 'slinger', 'paveser'], tip: 'só Arqueiro, Emboscador, Escaramuçador, Besteiro, Arcabuzeiro, Mateiro, Mascarado, Fundeiro e Paveseiro' },
   cavalry:  { name: 'Cavalaria', icon: 'cavalry',  types: ['cavalry', 'horsearcher', 'lancer', 'roper', 'warcamel', 'blackknight'], tip: 'só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Laçador, Camelo de guerra e Cavaleiro negro' },
   siege:    { name: 'Cerco',     icon: 'catapult', types: ['ram', 'catapult', 'bombard'], tip: 'só Aríete, Catapulta e Bombarda' },
@@ -589,9 +594,9 @@ export const CITY_TECHS = {
   richvein: { name: 'Veio rico', short: 'Veio rico', at: 'mine', icon: 'richvein', age: 4, time: 45, cost: { wood: 300, gold: 200 }, needs: 'galleries',
     desc: 'Jazidas com Mina: mais +25% no que resta e coleta 55% mais rápida (no total).' },
   elitearmor: { name: 'Couraça de elite', short: 'Couraça', at: 'citadel', icon: 'elitearmor', age: 4, time: 40, cost: { food: 200, gold: 250 },
-    desc: 'Campeão e Cavaleiro real com +25% de vida (os que já existem também).' },
+    desc: 'Campeão, Cavaleiro real e Arqueiro real com +25% de vida (os que já existem também).' },
   eliteblades: { name: 'Lâminas de elite', short: 'Lâminas', at: 'citadel', icon: 'eliteblades', age: 5, time: 50, cost: { food: 300, gold: 350 }, needs: 'elitearmor',
-    desc: 'Campeão e Cavaleiro real com +20% de dano (e de carga).' },
+    desc: 'Campeão, Cavaleiro real e Arqueiro real com +20% de dano (e de carga).' },
   taming: { name: 'Adestramento', short: 'Adestrar', at: 'corral', icon: 'taming', age: 3, time: 30, cost: { food: 200, gold: 75 },
     desc: 'Domesticar leva 40% menos tempo.' },
   elearmor: { name: 'Elefante encouraçado', short: 'Encouraçado', at: 'corral', icon: 'elearmor', age: 4, time: 45, cost: { food: 250, gold: 250 },
@@ -723,6 +728,29 @@ export const CITY_TECHS = {
     desc: 'Os aldeões carregam +3 de madeira por viagem.' },
   sealedsilo: { name: 'Silo selado', short: 'Silo', at: 'mill', icon: 'millstone', age: 3, time: 30, cost: { wood: 200, gold: 75 },
     desc: 'Cada plantio das Fazendas dá +75 de comida (vale a partir do próximo).' },
+  // Só do medieval (MEDIEVAL_ONLY em js/civ.js): para nenhuma construção dele ter menos de 3 pesquisas. Números no MEDIEVAL_TECH
+  windlass: { name: 'Sarilhos', short: 'Sarilhos', at: 'siege', icon: 'counterweight', age: 4, time: 40, cost: { wood: 200, gold: 150 },
+    desc: 'Catapulta e Bombarda recarregam 20% mais rápido.' },
+  ironwheels: { name: 'Rodas ferradas', short: 'Rodas', at: 'siege', icon: 'cart', age: 3, time: 30, cost: { wood: 150, gold: 75 },
+    desc: 'Aríete, Catapulta e Bombarda andam 20% mais rápido.' },
+  vigil: { name: 'Vigília', short: 'Vigília', at: 'chapel', icon: 'herbs', age: 3, time: 30, cost: { food: 100, gold: 100 },
+    desc: 'Monges curam de mais longe (2,5 → 4 casas).' },
+  oath: { name: 'Juramento', short: 'Juramento', at: 'chapel', icon: 'armor', age: 4, time: 40, cost: { food: 200, gold: 150 },
+    desc: 'Templários recuperam 2 de vida por segundo depois de 5 s sem apanhar.' },
+  caltrops: { name: 'Estrepes', short: 'Estrepes', at: 'outpost', icon: 'stockade', age: 3, time: 30, cost: { wood: 100, stone: 75 },
+    desc: 'Inimigos a até 4 casas do Posto avançado andam 30% mais devagar.' },
+  hostel: { name: 'Hospedaria', short: 'Hospedaria', at: 'outpost', icon: 'drill', age: 3, time: 30, cost: { food: 100, wood: 100 },
+    desc: 'O Posto avançado treina 30% mais rápido.' },
+  hoist: { name: 'Guincho', short: 'Guincho', at: 'mine', icon: 'wheelbarrow', age: 3, time: 30, cost: { wood: 150, gold: 50 },
+    desc: 'As Minas passam a receber o que os aldeões entregam.' },
+  carpentry: { name: 'Carpintaria', short: 'Carpintaria', at: 'sawmill', icon: 'axe', age: 3, time: 30, cost: { food: 100, wood: 150 },
+    desc: 'Casas e Fazendas (também o replantio) custam 20% menos madeira.' },
+  bakery: { name: 'Padaria', short: 'Padaria', at: 'mill', icon: 'millstone', age: 3, time: 30, cost: { wood: 200, gold: 75 },
+    desc: 'A Base treina Aldeões 20% mais rápido.' },
+  ramparts: { name: 'Adarves', short: 'Adarves', at: 'citadel', icon: 'wall', age: 4, time: 45, cost: { wood: 200, stone: 300 },
+    desc: 'A Cidadela atira 2 flechas a mais.' },
+  warhorses: { name: 'Criação de guerra', short: 'Criação', at: 'stable', icon: 'horseshoe', age: 3, time: 35, cost: { food: 200, gold: 100 },
+    desc: 'Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo com +20 de vida (os que já existem também).' },
   stonewalls: { name: 'Muralhas de pedra', short: 'Muralhas', at: 'base', icon: 'wall', age: 3, time: 40, cost: { wood: 150, stone: 100 },
     desc: 'Toda a paliçada e os portões de madeira viram pedra de uma vez, sem aldeões. Depois disso só se constrói muralha de pedra.' },
 };
@@ -749,7 +777,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { tavern: 6, axeman: 6.5, slinger: 8, paveser: 8, greatsword: 6.5, blackknight: 7, transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, bugler: 6.5, runner: 7, climber: 6.5, priestess: 6, bearer: 6.5, reader: 6, crossbow: 8, archer: 8, skirmisher: 8, ambusher: 8, cleaver: 6.5, roper: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, tamecroc: 5, tamehippo: 5, ex_raider: 6.5, ex_sneak: 6.5, ex_woodsman: 8, ex_brute: 6.5, ex_deserter: 6.5, ex_masked: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { tavern: 6, axeman: 6.5, slinger: 8, paveser: 8, greatsword: 6.5, blackknight: 7, transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, maceman: 6.5, confessor: 6, preacher: 6, royalarcher: 8.5, bugler: 6.5, runner: 7, climber: 6.5, priestess: 6, bearer: 6.5, reader: 6, crossbow: 8, archer: 8, skirmisher: 8, ambusher: 8, cleaver: 6.5, roper: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, tamecroc: 5, tamehippo: 5, ex_raider: 6.5, ex_sneak: 6.5, ex_woodsman: 8, ex_brute: 6.5, ex_deserter: 6.5, ex_masked: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 // Construções com mais de um desenho, em rodízio por time (`b.model`; só visual)
 export const MODELS = { house: 3, farm: 3, store: 2, mill: 2 };
@@ -867,6 +895,8 @@ export const TECH_B = { drill: 1.25, horseshoe: 1.15, herbs: 1.5 };
 // Moinho: velocidade de coleta das Fazendas coladas, por nível (Moinho, Mó de pedra, Moinho de vento)
 export const MILL = { speed: [1.15, 1.30, 1.40] };
 export const EGYPT_TECH = { wetleather: 0.3, sledge: 0.3, wedjat: 15, crochide: 1, talus: 0.2, desertwell: { r: 4, hp: 1, calm: 5 }, shelterwall: 5, carry: 3, sealedsilo: 75, flood: 150, wheels: 1.25, chariots: ['cavalry', 'horsearcher', 'blackknight'] };
+// Pesquisas próprias do medieval (números provisórios)
+export const MEDIEVAL_TECH = { windlass: 0.8, ironwheels: 1.2, vigil: 4, oath: { hp: 2, calm: 5 }, caltrops: { r: 4, spd: 0.7 }, hostel: 1.3, carpentry: 0.8, bakery: 1.2, ramparts: 2, warhorses: { hp: 20, types: ['cavalry', 'horsearcher', 'lancer'] } };
 export const PLOW_FOOD = 100;   // Arado; a Rotação de culturas soma mais o mesmo
 // Tropas que evoluem por pesquisa (no prédio que as treina): cada pesquisa de `techs` leva ao nível seguinte de `tiers`, para as que já
 // existem também. O tipo interno e o preço não mudam. Só o que muda aqui; o resto (bônus, recarga, velocidade) continua em UNITS.
