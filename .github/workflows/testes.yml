@@ -34,3 +34,4 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           node -e 'const h=require("fs").readFileSync("test-results/trava/antes-depois.html","utf8");for(const b of h.split("<h3>").slice(1)){const id=b.split(" ")[0];const m=b.match(/title="depois" src="data:image\/png;base64,([^"]+)"/);if(id.endsWith("/constroi")&&m)console.log("IMG "+id+" "+m[1])}'
+          node -e 'const r=JSON.parse(require("fs").readFileSync("test-results/trava/relatorio.json"));for(const m of r.mudou)if(m.id.endsWith("/constroi"))console.log("HSH "+m.id+" "+m.hash)'
