@@ -128,7 +128,24 @@ Os jogos de referência separam as civilizações por mais que o desenho. No [Ag
 
 ## Sem buraco: tudo o que saiu precisa de substituto (27/12)
 
-Regra sua: civilização não fica com trava. O que o Egito não tem precisa de um substituto próprio. Faltam escolher (todo desenho novo passa pela sua aprovação): o carro de bois (saiu junto com o Cercado) e, na Era V, a Bombarda, a Balista e o Arcabuzeiro. Besteiro, Lanceiro a cavalo, Taverna, elefante, feras e Doca também saíram e ainda não têm substituto definido.
+Regra sua: civilização não fica com trava. O que o Egito não tem precisa de um substituto próprio (todo desenho novo passa pela sua aprovação).
+
+Substitutos feitos (decisões de 28/12):
+
+| Saiu | No Egito entra | Onde difere |
+|---|---|---|
+| Besteiro | Arqueiro composto (e Arco reforçado) | mesmos números do Besteiro |
+| Arcabuzeiro | Fundeiro de chumbo | mesmos números do Arcabuzeiro |
+| Lanceiro a cavalo | Carga de bigas (pesquisa) | +14 de dano após 3 casas de corrida, recarrega em 8 s |
+| Bombarda | Sapadores reais (pesquisa do Abrigo de sapadores) | 420 de vida, +40 contra construção |
+| Balista | Bastião de arqueiros (3 pesquisas próprias) | dano 22, até 26 com pesquisa |
+| Camelo | camelo de guerra próprio | — |
+| Carro de bois | Carro de bois sem doma | 160 de vida, velocidade 1,1, 75 de madeira |
+| (novo) | Carro de burro | 100 de vida, velocidade 1,5, 60 de madeira |
+| Elefante | elefante de guerra próprio | — |
+| Cercado | Cercado egípcio, Eras III a V (`js/render/egypt-corral.js`) | abre mesmo sem animal, para treinar os carros |
+
+Feras: a Casa das Feras egípcia com leopardo saiu na v0.197.0 (sem tigre). Ainda sem substituto: Taverna (acampamento de estrangeiros) e Doca (Porto do Nilo), que ficam para depois.
 
 ## Partes pequenas, em ordem
 
@@ -138,7 +155,7 @@ Cada parte termina em algo que você testa ou aprova. Desenho novo sempre passa 
 
 1. **Feita (v0.179.0).** Cada lado guarda a civilização; escolha no menu Debug. Você vê: partida igual à de hoje, marcada como Egito.
 2. **Feita (v0.180.0).** Nomes e ícones por civilização. Monumentos (27/12): Obelisco = Abundância, Colosso = Guerra, Pirâmide = Saber; cada civilização tem monumentos com desenho próprio. Todo desenho novo passa pela sua aprovação (pode ser em lote). Falta: textos de ajuda e pesquisas.
-3. **Feita (v0.181.0).** Desligar o que o Egito não tem: Besteiro, Arcabuzeiro, Lanceiro a cavalo, Bombarda, Balista, Taverna (mercenários), Cercado (elefante, camelo, búfalo e carro de bois), Casa das Feras e Doca (água fora da 1ª versão). O Aprisco fica.
+3. **Feita (v0.181.0).** Desligar o que o Egito não tem: Besteiro, Arcabuzeiro, Lanceiro a cavalo, Bombarda, Balista, Taverna (mercenários), Cercado, Casa das Feras e Doca (água fora da 1ª versão). O Aprisco fica. Vários já voltaram com substituto (ver "Sem buraco").
 4. **Feita (v0.183.0).** As 10 tropas prontas nos papéis, desenhadas pelas mesmas páginas de figuras do medieval (`drawTroop`). No computador sem placa de vídeo, 240 tropas: medieval 61 ms por quadro, Egito 68 ms (com o cache solto antigo, 84 ms). Falta medir no seu celular. **Primeiro teste de verdade.**
 
 ### B. Povo
