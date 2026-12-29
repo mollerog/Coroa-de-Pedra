@@ -109,7 +109,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Trenó de toras | Serraria, III | 100 comida, 150 madeira | Aldeão carrega +3 de madeira |
 | Silo selado | Celeiro, III | 200 madeira, 75 ouro | Cada plantio dá +75 de comida |
 
-Números provisórios: a IA ainda não joga de Egito.
+Números provisórios: a IA usa (ver 07-ia-e-dificuldades.md).
 
 ## Muralhas de pedra em detalhe
 
@@ -158,4 +158,4 @@ Feitas **na própria Torre ou Balista pronta** e valem para todas do tipo (inclu
 | Adarves | Cidadela, IV | 200 madeira, 300 pedra | Cidadela atira 2 flechas a mais |
 | Criação de guerra | Estábulo, III | 200 comida, 100 ouro | Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo +20 de vida |
 
-A IA ainda não pesquisa nenhuma delas.
+A IA Normal e Difícil pesquisa (ver 07-ia-e-dificuldades.md); as do Posto avançado, não.

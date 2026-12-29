@@ -397,7 +397,7 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Na trava: `unidade/{maceman,confessor,preacher,royalarcher}/*`.
 - No GitHub, 41 peças saem com diferença de suavização (no ícone do Arqueiro real e nos quadros pequenos); comparadas lado a lado e anotadas em `equivalentes.json`.
 
-## 060 · Medieval: Monge, Sacerdote e Campeão por era (v0.214.0)
+## 060 · Medieval: Monge, Sacerdote e Campeão por era (v0.215.0)
 
 - Monge IV e V e Campeão V ganham forma e roupa próprias. No Sacerdote e no Campeão, o desenho antigo fica na IV, o da V é novo e a III é nova e mais simples (numa partida normal os dois só são treinados a partir da IV). Os ícones não mudam.
 - Imagem em `aprovacoes/060/` (Sacerdote e Campeão; o Monge foi mostrado antes, na mesma conversa).
