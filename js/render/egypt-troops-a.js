@@ -85,24 +85,40 @@ const harpoon = color => {
   part('M9.6-.7L12-1L12.4-3L14.4-.9L17.4 0L14.4.9L12.4 3L12 1L9.6.7Z', '#e8e0cc', () => line('M10 0L16 0', '#b7ac90', .5), .75);
   line('M7-1.1L7 1.1M8.4-1.1L8.4 1.1', color, 1);
 };
+// uma roupa por era (II a V): a III é a publicada; II, IV e V são CANDIDATAS
 const harpooner = (o, color) => human(o, (v, g) => {
+  const era = o.era || 3;
   const thr = Math.max(0, v), wind = Math.max(0, -v);
   const fx = 6 + thr * 5 - wind * 4, fy = -4.6 - thr * 2.6, bx = -5 + thr * 6 - wind * 3.4, by = -3.4 - thr * 1.6;
+  // arpões de reserva nas costas: um feixe na Era IV, um leque dentro da aljava de junco na V
+  if (era >= 4) at(-3.4, -6, -.42, () => {
+    for (const x of era >= 5 ? [-2.4, 0, 2.4] : [-1, 1.4]) { stick(x * .5, 4, x, -13, .65, WOOD); part(`M${x - 1.1}-12.6L${x}-17L${x + 1.1}-12.6L${x + .2}-13.6Z`, era >= 5 ? BRONZE_L : '#e8e0cc', null, .6); }
+    if (era >= 5) part('M-3-4.6L3-4.6L2.2 5.4L-2.2 5.4Z', '#c9a86a', () => { line('M-3-2.6L3-2.6', color, 1.6); line('M-2.4 3L2.4 3', color, 1.2); }, .85);
+  });
   arm(3.4, -7.8, fx, fy, 1, TAN_D, TAN_D);
   torso();
-  const alca = () => { line('M-3.6-8.6L3.8-2.4', OUT, 2.4); line('M-3.6-8.6L3.8-2.4', '#c9a86a', 1.5); };
-  alca();
-  kilt('#8a9a52', '#66753a'); flap(color); belt('#c9a86a');
+  const alca = () => {
+    if (era === 2) return;
+    line('M-3.6-8.6L3.8-2.4', OUT, era >= 4 ? 3.4 : 2.4); line('M-3.6-8.6L3.8-2.4', era >= 4 ? '#5f7a3c' : '#c9a86a', era >= 4 ? 2.5 : 1.5);
+    if (era >= 5) collar(GOLD, '#2f9f95');
+  };
+  if (era >= 3) alca();
+  if (era === 2) kilt('#d3bd8e', '#a8915f'); else kilt(era >= 5 ? LINEN : '#8a9a52', era >= 5 ? LINEN_D : '#66753a');
+  flap(color); belt(era >= 5 ? GOLD : '#c9a86a');
   // rolo de corda no quadril
   for (const [r, w, c] of [[2.3, 2, OUT], [2.3, 1.1, '#d8bd84'], [1.1, .7, '#d8bd84']]) { const k = dr.ctx; k.beginPath(); k.ellipse(-3.6, .8, r * .85, r, 0, 0, TAU); k.lineWidth = w; k.strokeStyle = c; k.stroke(); }
-  const cabeca = () => at(.9, -13, v * -.06, () => { face(); wig(); part('M-3.4-2.4C-1.4-4.2 1.8-4.2 3.8-2.6L3.6-1.4C1.6-2.8-1.2-2.8-3.2-1.2Z', '#b7c768', null, .7); for (const [x, a] of [[-3, -.7], [-2, -.25]]) at(x, -3, a, () => part('M-.7 0C-1.4-3 -.4-4.6 .2-5.4C.8-3.6 1.2-2 .6 0Z', '#8fae4a', null, .6)); });
+  const cabeca = () => at(.9, -13, v * -.06, () => { face(); wig();
+    if (era === 2) { line('M-3.4-2.2C-1.4-3.8 1.6-3.8 3.6-2.4', color, 1.4); return; }
+    if (era >= 4) part('M-3.2-1.8C-3.6-5-1-6 1.4-5.6C3.4-5.2 4.2-3.6 3.8-2.2C1.4-3.2-.4-2.6-1-1C-1.4.8-1.6 2.4-3 3.6C-4.6 3.2-5.4 1.6-4.4.4C-3.6 0-3.2-.8-3.2-1.8Z', LINEN, null, .85);
+    part('M-3.4-2.4C-1.4-4.2 1.8-4.2 3.8-2.6L3.6-1.4C1.6-2.8-1.2-2.8-3.2-1.2Z', era >= 5 ? GOLD : '#b7c768', null, .7);
+    for (const [x, a] of era >= 5 ? [[-3.2, -1], [-2.6, -.6], [-1.8, -.2], [-.8, .15]] : [[-3, -.7], [-2, -.25]]) at(x, -3, a, () => part('M-.7 0C-1.4-3 -.4-4.6 .2-5.4C.8-3.6 1.2-2 .6 0Z', era >= 5 && a > -.3 ? color : '#8fae4a', null, .6)); });
   cabeca();
   const ang = Math.atan2(fy - by, fx - bx) - (o.walk != null ? 0 : 0);
   line(`M-3.6 1.6C0 6 6 3 ${(fx + 2).toFixed(1)} ${(fy + .6).toFixed(1)}`, OUT, 1.4); line(`M-3.6 1.6C0 6 6 3 ${(fx + 2).toFixed(1)} ${(fy + .6).toFixed(1)}`, '#d8bd84', .7);
   arm(-2.6, -7.6, bx, by, 1, TAN, TAN); sobre(() => { alca(); cabeca(); });
   at(bx, by, ang, () => at((fx - bx) / 2 + thr * 2, 0, 0, () => harpoon(color)));
   hand(fx, fy); hand(bx, by);
-}, { wide: .8, lean: .06 });
+}, { wide: .8, lean: .06, boots: (o.era || 3) === 2 ? ['#8a5836', '#a8714a'] : undefined });
 
 // ---------- 4. Escudeiro de Sobek: escudo-torre de couro de crocodilo, capuz verde, maça curta ----------
 const CROC = '#5f7a3c', CROC_L = '#87a356', CROC_D = '#3f5328';
@@ -158,25 +174,36 @@ const axeman = (o, color) => human(o, (v, g) => {
 
 // ---------- 6. Duas adagas: inclinada para a frente, faixa na cor do time esvoaçando ----------
 const dagger = () => { stick(0, 1.8, 0, -.6, 1.1, '#6e4a2c'); stick(-1.4, -.8, 1.4, -.8, .8, GOLD); part('M-1-1.2C-1.6-4.6-.4-7.4 2.6-9.4C2.4-6.6 1.8-4.4 1-1.2Z', '#dfe3e6', () => line('M0-2C-.2-4.4 .4-6.4 1.8-8', '#fff', .5), .8); };
+// uma roupa por era (II a V): a III é a publicada; II, IV e V são CANDIDATAS
 const blades = (o, color) => human(o, (v, g) => {
+  const era = o.era || 3;
+  const faca = era === 2 ? () => { stick(0, 1.6, 0, -.6, 1.1, '#6e4a2c'); part('M-.9-.8C-1.4-3.4-.4-5 1.6-6.4C1.6-4.6 1.2-2.8 .9-.8Z', '#a9a296', () => line('M0-1.4C-.1-3 .2-4.4 1-5.4', '#d8d3c8', .5), .8); } : dagger;
   const hit = Math.max(0, v), wind = Math.max(0, -v);
   const fx = 8 - hit * 3 + wind * .6, fy = -8.6 + hit * 2 - wind, nx = -5 + hit * 12 - wind * 1.6, ny = -2.6 - hit * 4.4;
   // faixa da cintura esvoaçando atrás
   const sw = o.walk != null ? g.sw * 1.6 : .4;
-  part(`M-3-2.6C-6-3 -8 ${-1.6 + sw} -11.4 ${-3 + sw}C-9.6 ${.4 + sw} -7 ${.6 + sw} -3.4-.4Z`, color, null, .8);
+  if (era >= 3) part(`M-3-2.6C-6-3 -8 ${-1.6 + sw} -11.4 ${-3 + sw}C-9.6 ${.4 + sw} -7 ${.6 + sw} -3.4-.4Z`, color, () => { if (era >= 5) line(`M-4-.8C-7 ${-.4 + sw} -9 ${-1.4 + sw} -11 ${-2.8 + sw}`, GOLD, 1); }, .8);
+  if (era >= 4) part(`M-2.8-8.6C-6-9.4 -8.6 ${-8 + sw} -12.4 ${-9.4 + sw}C-10.6 ${-6 + sw} -7.6 ${-5.4 + sw} -3.4-6Z`, color, () => { if (era >= 5) line(`M-4-7C-7 ${-7 + sw} -9.4 ${-7.6 + sw} -11.6 ${-9 + sw}`, GOLD, 1); }, .8);
   arm(3.4, -7.8, fx, fy, 1, TAN_D, TAN_D);
-  at(fx, fy, v > 0 ? 1.3 : .55, dagger); hand(fx, fy);
+  at(fx, fy, v > 0 ? 1.3 : .55, faca); hand(fx, fy);
   torso();
   const alca = () => { line('M3.8-8.6L-3.6-2.4', OUT, 2.2); line('M3.8-8.6L-3.6-2.4', '#c7772e', 1.4); };
-  alca();
-  part('M-3.8-2L4-2.2C4.8-.4 5 1.4 5 2.8L2 2L.8 4.4L-1 1.8L-4.6 3C-4.6 1.4-4.2-.4-3.8-2Z', '#e0a24a', () => line('M-2-1L-2.6 3M2.4-1L3 2', '#a86a22', .6), .95);
-  belt(color);
-  const topo = () => { collar(GOLD, color); at(.9, -13, v * -.06, () => { face(); part('M-3-.4C-4.4-4-1.8-5.8 1-5.4C3-5.2 3.8-3.6 3.6-2.2L1.6-2C.6-2.8-.4-1.8-.8-.4C-1.2 1.8-2.6 3.8-5.6 4.4C-4 2.6-3.4 1.2-3-.4Z', HAIR, null, .85); line('M-3.2-2.6C-1-3.8 1.8-3.8 3.6-2.6', color, 1.3); }); };
+  // corselete de couro na Era IV, de escamas de bronze na V
+  const colete = () => { if (era >= 4) part('M-4-8.4C-1.8-10 2-9.8 4.4-8.4L4.2-2.2L-3.6-2Z', era >= 5 ? BRONZE : '#8a5e38', () => { if (era >= 5) for (let r = 0, y = -8; y < -2; y += 1.9, r++) for (let x = -4 + (r % 2); x < 5; x += 2) { E(x, y, .8, .8, BRONZE_L); } else line('M-3.6-5.2C-1-4.2 2-4.2 4.2-5.4', '#5d3b22', .9); line('M-4-8.2C-1-6.8 2-6.8 4.2-8.2', color, 1.3); }, .9); };
+  colete();
+  if (era === 3) alca();
+  if (era === 2) kilt(); else part('M-3.8-2L4-2.2C4.8-.4 5 1.4 5 2.8L2 2L.8 4.4L-1 1.8L-4.6 3C-4.6 1.4-4.2-.4-3.8-2Z', '#e0a24a', () => line('M-2-1L-2.6 3M2.4-1L3 2', '#a86a22', .6), .95);
+  belt(era >= 5 ? GOLD : color);
+  const topo = () => { if (era >= 3) collar(era >= 5 ? '#2f9f95' : GOLD, era >= 5 ? GOLD : color); at(.9, -13, v * -.06, () => { face();
+    if (era === 2) wig(); else part('M-3-.4C-4.4-4-1.8-5.8 1-5.4C3-5.2 3.8-3.6 3.6-2.2L1.6-2C.6-2.8-.4-1.8-.8-.4C-1.2 1.8-2.6 3.8-5.6 4.4C-4 2.6-3.4 1.2-3-.4Z', HAIR, null, .85);
+    if (era >= 4) part('M-3.2-2C-3.2-4.8-.8-6 1.4-5.6C3.2-5.2 4-3.8 3.8-2.6C1.4-3.6-1-3.6-3.2-2Z', era >= 5 ? GOLD : BRONZE, () => line('M-2.2-4C-.6-5.2 1.4-5 2.8-4', BRONZE_L, .7), .85);
+    if (era >= 5) at(-1.6, -4.8, -.55, () => part('M-.8.4C-2.8-2.6-2.4-6.6.2-8.6C2.2-6.8 2.2-3 .8.4Z', color, () => line('M0 0L.1-6.8', GOLD, .6), .75));
+    line('M-3.2-2.6C-1-3.8 1.8-3.8 3.6-2.6', color, 1.3); }); };
   topo();
   if (v > 0) at(-.6, -7.4, 0, () => slash(.25, 14, -.9, .6));
-  arm(-2.6, -7.6, nx, ny, 1, TAN, TAN); sobre(() => { alca(); topo(); });
-  at(nx, ny, v > 0 ? 1.55 : v < 0 ? -1.3 : -.9, dagger); hand(nx, ny);
-}, { wide: 1.3, lean: .16 });
+  arm(-2.6, -7.6, nx, ny, 1, TAN, TAN); sobre(() => { colete(); if (era === 3) alca(); topo(); });
+  at(nx, ny, v > 0 ? 1.55 : v < 0 ? -1.3 : -.9, faca); hand(nx, ny);
+}, { wide: 1.3, lean: .16, boots: (o.era || 3) === 2 ? ['#8a5836', '#a8714a'] : undefined });
 
 // ---------- Batedor: corredor a pé com lança leve e odre. Uma roupa por era: a III é a publicada; I, II, IV e V são CANDIDATAS ----------
 const scout = (o, color) => {

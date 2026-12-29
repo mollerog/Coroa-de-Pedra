@@ -1,4 +1,5 @@
 // Tropas egípcias, lote 2 (aprovado pelo Gabriel em 26/12/2026). Só a arena do Debug expansão usa.
+import { manta, penacho, pescoco, leque } from './egypt-chariot.js';
 import * as dr from './draw.js';
 import { fill, line, clipped, at, dot, TAU } from './fauna-art.js';
 import { part, stick, TORSO, humanLeg, stride, arm, grip, sobreOmbro, face, slash, bow, HORSE, HORSE_C, horseGait, horseLegs, coxas, OUT, SKIN, GOLD } from './units-art.js';
@@ -143,14 +144,19 @@ export const wheel = (turn, dark) => {
   for (let i = 0; i < 6; i++) { const a = turn + i * TAU / 6; stick(0, 0, Math.cos(a) * 6.2, Math.sin(a) * 6.2, .7, dark ? '#6e4a2c' : '#c89c62'); }
   dot(0, 0, 1.9, OUT); dot(0, 0, 1.4, BRONZE);
 };
+// uma versão por era (III a V): a III é a publicada; IV e V são CANDIDATAS (enfeites de egypt-chariot.js)
 const chariot = (o, color) => {
+  const era = o.era || 3;
+  const arreio = neck => { pescoco(color, era)(neck); penacho(color, era)(neck); };
+  const cavalo = (gait, coat, x, y) => at(x, y, 0, () => { horse(gait, coat, color, era >= 4 && arreio); if (era >= 4) at(0, gait.y, 0, manta(color, era)); });
   const g0 = G.time; G.time = o.walk != null ? o.walk / 2.55 : 1.2;
   const g = horseGait({ id: 0, walking: o.walk != null }), g2 = horseGait({ id: 3, walking: o.walk != null }); G.time = g0;
   const turn = o.walk != null ? o.walk * TAU * 5 / 6 : .3, bob = o.walk != null ? g.y * .4 : 0, pull = o.pull || 0, aim = o.pull != null;
   E(0, .4, 29, 4.6, 'rgba(40,25,5,.25)');
   at(-13, -8.4, 0, () => wheel(turn + .4, true));
-  at(15.5, -2.6, 0, () => horse(g2, PALE, color));
+  cavalo(g2, PALE, 15.5, -2.6);
   stick(-9, -9 + bob, 19, -14, 1.2, '#8a5a30');   // timão
+  if (era >= 5) leque(color, -23, -10 + bob);
   // arqueiro em pé
   at(-16, -8.6 + bob, 0, () => {
     const gg = { y: -10.2, f: [3.2, 0], n: [-2.6, 0] };
@@ -160,7 +166,7 @@ const chariot = (o, color) => {
       at(-4.6, -8, -.45, () => { for (const x of [-1.1, .2, 1.4]) { stick(x, -3, x, -7, .5, '#e8d2a0'); part(`M${x - .9}-6L${x}-8.6L${x + .9}-6Z`, color, null, .5); } part('M-2-3.6L2-3.6L1.4 7L-1.4 7Z', '#7d5128', () => line('M-2-1.6L2-1.6', GOLD, .8)); });
       arm(3.4, -7.8, bx, by, 1, TAN_D, TAN_D);
       torso(); kilt(); belt(color);
-      const topo = () => { collar(GOLD, color); at(.9, -13, 0, () => { face(); wig(); line('M-3.4-2.2C-1.4-3.6 1.6-3.6 3.6-2.4', color, 1.4); dot(-3.2, -2.2, .9, GOLD); }); };
+      const topo = () => { if (era >= 4) collar(era >= 5 ? GOLD : '#2f9f95', era >= 5 ? '#2f9f95' : '#f2ead6'); else collar(GOLD, color); at(.9, -13, 0, () => { face(); wig(); line('M-3.4-2.2C-1.4-3.6 1.6-3.6 3.6-2.4', color, 1.4); dot(-3.2, -2.2, .9, GOLD); if (era >= 5) line('M-3-3.4C-1-4.8 1.6-4.8 3.4-3.6', GOLD, 1); }); };
       topo();
       arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(topo);
       at(bx, by, aim ? 0 : .5, () => bow(8.2, pull, aim ? [-pull * 6.6 - 1.6, 0] : [-1.6, 0])); grip(bx, by, TAN_D);
@@ -171,10 +177,15 @@ const chariot = (o, color) => {
   // caixa do carro: leve, baixa, com a frente curva
   at(0, bob, 0, () => {
     part('M-23-9.6L-7.4-9.6C-6.4-13-6.8-17.4-8.8-19.6C-12.4-19-14.6-16.4-15.4-13.6C-17.6-12-20.4-11.6-23-11.8Z', color, () => { line('M-22-11C-17-11 -15-13 -13.6-15.4C-12.4-17.4-10.4-18.4-8-18.6', GOLD, 1.3); E(-10.4, -13.4, 1.5, 2, BRONZE); }, 1);
+    if (era >= 4) {   // parapeito alto com frisos; na Era V, dourado e com o disco solar alado
+      part('M-23-11.8C-20.4-11.6-17.6-12-15.4-13.6C-14.6-16.4-12.4-19-8.8-19.6L-7.6-26C-13-25.6-16.6-22-18.2-17.6C-20-16-22-15.6-23.6-18Z', era >= 5 ? GOLD : BRONZE, () => line('M-22-14C-17-14.6-16-17-14.6-20C-12.6-22.4-10.6-23.6-8.4-24', era >= 5 ? color : '#f6d489', 1), .9);
+      for (let x = -22; x < -9; x += 3) { fill(`M${x}-12.6h1.6v2h-1.6Z`, '#2f9f95'); fill(`M${x + 1.5}-12.6h1.5v2h-1.5Z`, '#a8432e'); }
+      if (era >= 5) at(-15.6, -15.6, 0, () => { for (const s of [-1, 1]) part(`M0 0C${s * 2}-2 ${s * 4.6}-1.8 ${s * 6.4}-.3C${s * 4.6} .6 ${s * 2.3} 1.2 0 1.1Z`, GOLD, null, .7); dot(0, .2, 1.7, OUT); dot(0, .2, 1.3, '#e8663a'); });
+    }
     line('M-23-9.6L-7.4-9.6', OUT, 2.6); line('M-23-9.6L-7.4-9.6', BRONZE, 1.4);
     line('M-12-20C2-18 12-17 29-21', OUT, 1.2); line('M-12-20C2-18 12-17 29-21', '#4a2f1a', .6);   // rédeas
   });
-  at(12, 0, 0, () => horse(g, HORSE_C.horsearcher, color));
+  cavalo(g, HORSE_C.horsearcher, 12, 0);
   at(-16, -7.4, 0, () => wheel(turn, false));
 };
 
