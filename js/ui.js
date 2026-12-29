@@ -37,7 +37,7 @@ import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, 
 import { screenToWorld } from './camera.js';
 import { hire, hireProblem, hireCost, waitLeft, bandCount, bandLimit, bandsOf, bandText, dismissBand, clock as mmss } from './mercenarios.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
-import { rangeOf, isFighter, pinned } from './combat.js';
+import { rangeOf, isFighter, docile, pinned } from './combat.js';
 import { markTutorial, skipStep, TUTORIAL_SUMMARY } from './tutorial.js';
 import { resetHints, hintsHtml, setupHintsOptions } from './dicas.js';
 import { registerSW, hasSW, fetchWaiting, activateAndReload, resetSW } from './pwa.js';
@@ -1383,7 +1383,7 @@ function setupQuickButtons() {
   // Toque fora do painel fecha
   addEventListener('pointerdown', e => { if (vmgrOpen() && !e.target.closest('#vmgr, #btnIdle')) closeVillagerPanel(); });
   $('btnArmy').onclick = () => {
-    const army = G.units.filter(u => u.team === 0 && u.type !== 'villager' && !u.guardOf && !u.wardOf && !u.trip && !u.relic);   // quem está numa viagem de relíquia fica fora
+    const army = G.units.filter(u => u.team === 0 && u.type !== 'villager' && !docile(u) && !u.guardOf && !u.wardOf && !u.trip && !u.relic);   // quem está numa viagem de relíquia fica fora
     if (!army.length) { toast('Você ainda não tem exército'); return; }
     G.selection = army; refreshActions(); updateUI();
   };

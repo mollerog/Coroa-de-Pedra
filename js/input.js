@@ -171,7 +171,7 @@ export function setupInput() {
     if (k === 't' && app.running && !app.paused && !e.ctrlKey && !e.metaKey) setConvClass();   // classe que o Sacerdote converte
     if (k === 'f' && app.running && !app.paused && !e.ctrlKey && !e.metaKey && G.selection.filter(u => u.kind === 'u' && u.team === 0).length > 1) cycleFormation();
     // Q = atacar movendo (depois clique no destino). A é câmera (WASD).
-    if (k === 'q' && app.running && !app.paused && G.selection.some(u => u.kind === 'u' && u.team === 0 && u.type !== 'villager' && u.type !== 'healer' && u.type !== 'priest')) {
+    if (k === 'q' && app.running && !app.paused && G.selection.some(u => u.kind === 'u' && u.team === 0 && u.type !== 'villager' && !UNITS[u.type].support)) {
       G.attackMove = true; refreshActions();
     }
   });

@@ -185,7 +185,7 @@ Não luta. Cura uma tropa por vez, 4 de vida por segundo (6 com Ervas medicinais
 Não luta. Converte sozinho uma unidade inimiga por vez para o seu time, da classe que você escolher (ver Conversão em 01) e cura 2 de vida por segundo. **No máximo 2 vivos por time**, contando a fila.
 
 ### Animais domesticados
-Só andam e obedecem: não lutam, não são convertidos e podem ser mortos. Selecione e clique na construção: elefante, camelo e búfalo vão no Cercado; ovelha e cabra, no Aprisco. Ver Domesticar em 10.
+Só andam e obedecem: não lutam, não são convertidos e podem ser mortos. Ficam fora do botão Exército, do Atacar movendo e das ordens de ataque (o mesmo vale para o Carro de bois e o de burro); andam só quando você seleciona e manda. Selecione e clique na construção: elefante, camelo e búfalo vão no Cercado; ovelha e cabra, no Aprisco. Ver Domesticar em 10.
 
 ### Elefante de guerra
 Lento e forte contra grupos: o pisão fere quem está em volta do alvo. Conta como **montado**, então Lanceiro (e Arcabuzeiro, Balista) tem bônus contra ele. No Transporte ocupa 3 lugares, como uma máquina de cerco. Lutas simuladas com o mesmo gasto (1500 de cada lado, campo aberto, Ferreiro 2, 10 lutas): vence Espadachim, Arqueiro, Besteiro, Cavaleiro, Lanceiro a cavalo e Campeão 10 em 10; perde para Lanceiro e Arqueiro a cavalo 10 em 10, mesmo no nível máximo. A conta não inclui o trabalho de domesticar.

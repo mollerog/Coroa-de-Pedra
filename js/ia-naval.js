@@ -144,7 +144,7 @@ function front(plan, team, dock, water, all, foeDocks, spare, peaceful) {
   // Treino: pesca primeiro, depois Galés (sob ameaça, Galés primeiro)
   const far = overseas();
   const wantShips = contested ? plan.ships : (plan.hunt || (far && plan.ships)) && ageOf(team) >= (far ? 2 : 3) && !all.nShips ? 1 : 0;
-  const wantLifts = far && !peaceful && ageOf(team) >= UNITS.transport.age && G.units.filter(u => u.team === team && !DEF[u.type].boat && u.type !== 'villager' && u.type !== 'scout').length >= 4 ? plan.transports || 0 : 0;
+  const wantLifts = far && !peaceful && ageOf(team) >= UNITS.transport.age && G.units.filter(u => u.team === team && !DEF[u.type].boat && u.type !== 'villager' && u.type !== 'scout' && !DEF[u.type].tamed && !DEF[u.type].drop).length >= 4 ? plan.transports || 0 : 0;
   // Navio de fogo no lugar de uma Galé: só com uma Galé na água (ele não atira de longe) e com ouro na mão
   const fire = sea.fleetAt !== undefined && G.time - sea.fleetAt < 300 && all.nFires < (plan.fires || 0) && ageOf(team) >= UNITS.fireship.age && ships.some(s => !isFire(s)) && canAfford(UNITS.fireship.cost, team);
   const kind = fire ? 'fireship' : 'galley';
