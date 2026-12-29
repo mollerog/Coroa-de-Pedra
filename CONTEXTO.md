@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.202.0** (doma por isca, sem bater, das feras; Egito doma crocodilo e hipopótamo, que viram guardas do rio); antes: **v0.201.1** (corrige: escolher Nilo no menu abria Lagos; tipo novo de mapa entra na lista de `prefs.mapType`, em `state.js`). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
+- Versão atual: **v0.203.0** (doma por isca, sem bater, das feras; Egito doma crocodilo e hipopótamo, que viram guardas do rio); antes: **v0.202.0** (Egito: camponês/camponesa e Batedor com um desenho por era, I a V; Biga de lanceiro, III a V; as outras tropas egípcias vêm de 3 em 3). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -101,7 +101,7 @@ O texto completo de cada decisão está em `docs/decisoes/`. **Antes de mexer nu
 
 ## Mapa do Nilo
 
-Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o mapa pronto em quartos de volta), bichos em `WILDLIFE.nile`; Doca e Porto exigem água na frente de um lado (`openFront`, `pesca.js`). Pedido do Gabriel (28/12): domar crocodilo e hipopótamo (feito na v0.202.0, com isca); o alfa não se doma por ora. Falta: a IA não doma os dois; números da isca não medidos.
+Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o mapa pronto em quartos de volta), bichos em `WILDLIFE.nile`; Doca e Porto exigem água na frente de um lado (`openFront`, `pesca.js`). Pedido do Gabriel (28/12): domar crocodilo e hipopótamo (feito na v0.203.0, com isca); o alfa não se doma por ora. Falta: a IA não doma os dois; números da isca não medidos.
 
 ## Pendências fora da arte
 

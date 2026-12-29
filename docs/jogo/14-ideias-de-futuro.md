@@ -49,7 +49,7 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 - Egito vai ser implementado (separado do medieval). Ordem: Egito pronto e testado, depois a próxima.
 - Lista completa das civilizações possíveis: ver [Anexo](#anexo--civilizações-possíveis) no fim. Nenhuma além do Egito está escolhida.
 - Do Egito, ainda por fazer: vínculo chefe + subchefe, balanceamento, sistema de civilização, função das construções, kit de cores e luz egípcio, Nilômetro (só se entrar economia).
-- **Mapa do Nilo, deserto e savana (28/12):** um mapa só, voltado ao Egito, com o rio passando. Tem crocodilo, que o Egito pode domar (só o Egito e na Casa das Feras são sugestão do Claude), hipopótamo (agressivo) e zebra (pacífica, só foge); hipopótamo e zebra de início só para carne. Entra nas próximas fases, junto do Porto do Nilo (plano 16). Publicado na v0.201.0 (mapa, zebra, hipopótamo e crocodilo alfa). Pedido em 28/12: domar crocodilo e hipopótamo (publicado na v0.202.0); o alfa não por ora.
+- **Mapa do Nilo, deserto e savana (28/12):** um mapa só, voltado ao Egito, com o rio passando. Tem crocodilo, que o Egito pode domar (só o Egito e na Casa das Feras são sugestão do Claude), hipopótamo (agressivo) e zebra (pacífica, só foge); hipopótamo e zebra de início só para carne. Entra nas próximas fases, junto do Porto do Nilo (plano 16). Publicado na v0.201.0 (mapa, zebra, hipopótamo e crocodilo alfa). Pedido em 28/12: domar crocodilo e hipopótamo (publicado na v0.203.0); o alfa não por ora.
 - Civilização que muda a base de lugar (Mongóis). *(Age 4)*
 - **Monumentos do Egito (27/12):** no modo Histórico, 3 monumentos de bônus. No modo Fantasia, eles são substituídos por 5 monumentos dos deuses (Anúbis, Seth, Sekhmet, Sobek e Hórus), um por deus, cada um permitindo invocar o seu.
 
@@ -87,6 +87,8 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 - Dois tipos de armadura: 2 ou 3 tropas com "resiste a flecha", sem pesquisa nova.
 
 ### 1.7 Construções
+
+- **Mínimo de 3 por construção (28/12):** cada construção que treina unidade deve treinar pelo menos 3 unidades diferentes, e cada construção com melhoria deve ter pelo menos 3 tipos de melhoria. Primeiro no Egito, depois o mesmo padrão no medieval.
 
 - Embaixada e Porto/Estaleiro (mais para frente).
 - Arsenal e Academia militar: gostou, mas precisa discutir antes (sobrepõem o Ferreiro).

@@ -305,8 +305,14 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - As carcaças meia comida e podre são o mesmo desenho com a carne ou o tom mudados; não foram mostradas em separado.
 - 045, trava no GitHub: a tela Nova partida sai com outra fonte do sistema lá (mesmo texto e mesmos botões, conferidos lado a lado em 28/12); impressão registrada em `equivalentes.json`.
 
-## 046: crocodilo e hipopótamo domados e as iscas (v0.202.0)
+## 046 · Egito: um desenho por era, leva 1 (camponês, camponesa, Batedor, Biga de lanceiro)
+- Camponês, camponesa e Batedor nas Eras I a V; Biga de lanceiro (normal e pesada) nas Eras III a V. A Era III é o desenho que já existia (conferido pixel a pixel). v0.202.0.
+- Imagens em `aprovacoes/046/`.
+- **APROVADOS** por Gabriel em 28/12/2026 23:53 BRT: "Beleza, tá tudo aprovado. Pode pro próximo."
+- Na trava: peças `egito/eras/*` (novas) e `egito/biga/*`, que a trava desenha na Era IV.
+
+## 047 · crocodilo e hipopótamo domados e as iscas (v0.203.0)
 
 - Crocodilo e hipopótamo domados (manta, faixa e enfeites na cor do time), as duas iscas (carne e capim), os dois ícones e a doma em jogo.
-- Imagens em `aprovacoes/046/`.
+- Imagens em `aprovacoes/047/`.
 - **APROVADOS** por Gabriel em 28/12/2026 (BRT): crocodilo "Parece que ficou bom o crocodilo agora" (23:38); o resto e publicação 23:54 ("Beleza, tá aprovado. Pode publicar.").

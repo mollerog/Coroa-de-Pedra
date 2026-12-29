@@ -510,10 +510,12 @@ const ART = {
   eg_god_sobek: { s: 135 / 150, box: [80, 172, 9], still: godSobek, glow: ['150,215,40', '100,150,20', '235,255,170'] },
   eg_god_horus: { s: 135 / 152, box: [86, 172, 9], still: godHorus, glow: ['255,232,140', '214,168,40', '255,250,215'] },
 };
+// tropas com uma roupa por era: a era entra no quadro guardado. Sem era (Arena, ícones) vale a III
+const BY_ERA = new Set(['eg_scout', 'eg_lancechariot', 'eg_lancechariot2']);
 // camponês (parte 5): só o ícone usa este quadro; na partida ele é o aldeão de units-art.js com as peças do Egito
 ART.eg_villager = { s: 1, box: [18, 36, 8], fn: (o, x, y, s, f, color) => {
   const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s);
-  FIGURES.villager({ type: 'villager', civ: 'egypt', team: color === TEAM[1] ? 1 : 0, id: 0, walking: false, state: 'idle', attackAnim: 0, cooldown: 9, hitFlash: 0, x: 0, y: 0 }, color, 1);
+  FIGURES.villager({ type: 'villager', civ: 'egypt', team: color === TEAM[1] ? 1 : 0, id: 0, walking: false, state: 'idle', attackAnim: 0, cooldown: 9, hitFlash: 0, x: 0, y: 0 }, color, 3);
   c.restore();
 } };
 // figura desenhada nos protótipos a partir dos pés, olhando para a direita; só as pernas mudam ao andar
@@ -640,14 +642,15 @@ export function clearEgyptCache() { frames.clear(); framePx = 0; auras.clear(); 
 function drawTroop(u, sx, sy, type, face, p) {
   const c = dr.ctx, z = cam.zoom, A = ART[type];
   const [w, top, bottom] = A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box;
+  const era = BY_ERA.has(type) ? u.era || (G.age ? G.age[u.team] : 1) : 0;
   const figure = () => {
     const now = G.time;
     G.time = 1.2; setNear(z >= 0.7);
-    A.fn(optsOf(type, p), sx, sy, A.s * z, face, TEAM[u.team]);
+    A.fn({ ...optsOf(type, p), era: era || undefined }, sx, sy, A.s * z, face, TEAM[u.team]);
     G.time = now;
   };
   const put = () => {
-    if (dr.style.cache && c.canvas === dr.canvas) drawCached(['eg', type, u.team, face, p.mode, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], [w, top, w, bottom].map(v => v * A.s), figure, undefined, false, true);
+    if (dr.style.cache && c.canvas === dr.canvas) drawCached(['eg', type, u.team, face, p.mode, era, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], [w, top, w, bottom].map(v => v * A.s), figure, undefined, false, true);
     else figure();
   };
   put();
