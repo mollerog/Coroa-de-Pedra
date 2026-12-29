@@ -417,3 +417,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/062/`.
 - **APROVADO** por Gabriel em 29/12/2026 20:04 BRT: "Beleza, pode publicar."
 - Na trava: `egito/jogo/predio/library/*` e o ícone, 34 peças (os 33 desenhos e o ícone `egb_library3`).
+
+## 063 · Egito: muro do Campo irrigado com as quinas fechadas (v0.221.0)
+
+- O muro do conjunto de Campos passa a ser uma peça só, com quinas em meia-esquadria, nas Eras I a V. Faces retas e de cor lisa. Lavoura, shaduf, roda, obra e ruína não mudam de desenho.
+- Imagens em `aprovacoes/063/`.
+- **APROVADO** por Gabriel em 29/12/2026 20:04 BRT: "Ficou bom, pode publicar."
+- Na trava: `egito/jogo/predio/farm/*` e `egito/jogo/muro/fazendas/*`, 55 peças.
