@@ -123,23 +123,30 @@ const art_medjai = (() => {
  const guard=(o,color)=>{const u={id:0,walking:!!o.walk};const g0=G.time;if(o.walk!=null)G.time=o.walk/2.07;else G.time=1.2;const g=stride(u);G.time=g0;
    const aim=o.pull!=null,p=o.pull||0;if(aim){g.f=[2.6,0];g.n=[-2.6,0];}
    E(0,.3,6.5,1.9,'rgba(40,25,5,.3)');
-   humanLeg(true,g,SK_D,'#5a3b24');humanLeg(false,g,SK,'#6e4a2c');
+   const era=o.era||3;   // III é a publicada; II, IV e V trocam manto, saiote, grevas e braçadeira
+   humanLeg(true,g,SK_D,era===2?SK_D:era>=4?'#9c6f24':'#5a3b24');humanLeg(false,g,SK,era===2?SK:era>=5?'#e7b84a':era===4?'#d9a344':'#6e4a2c');
    at(0,g.y,o.walk!=null?.05:0,()=>{
+     eraManto(color,era);
      const tier=o.tier||0,R=[8.2,9.8,14.8][tier];   // 1 = Medjai veterano · 2 = Arco longo (arco mais alto que a cabeça)
      quiver(color);
      const bx=aim?9.2:6.2,by=aim?-9.4:-3.6+g.sw*.4,hx=aim?bx-1.6-p*6.6:-4.6+g.sw*1.4,hy=aim?-9.4:-1.4;
      arm(3.4,-7.8,aim?bx+.4:bx-.6,by,1,SK_D,SK_D);
      part(TORSO,SK,()=>{E(2.4,-5.4,2,3.4,'rgba(60,30,15,.3)');});
      const alca=()=>{line('M-3.6-8.6L3.6-2.4',OUT,2.6);line('M-3.6-8.6L3.6-2.4',color,1.7);};alca();
-     part('M-3.8-2L4-2.2C4.6-.4 5 1.4 5.2 3L2.2 2.4L.6 4.6L-1.6 2.6L-4.8 3.4C-4.6 1.6-4.2 0-3.8-2Z',HIDE,()=>{for(const[x,y]of[[-2.6,.4],[0,1],[2.6,0],[1.4,2]])E(x,y,.9,.7,HIDE_D);},.95);
+     part('M-3.8-2L4-2.2C4.6-.4 5 1.4 5.2 3L2.2 2.4L.6 4.6L-1.6 2.6L-4.8 3.4C-4.6 1.6-4.2 0-3.8-2Z',era===2?LINEN:HIDE,()=>{if(era===2){line('M-1.6-1L-2 3M2-1L2.6 2.4',LINEN_D,.6);return;}for(const[x,y]of[[-2.6,.4],[0,1],[2.6,0],[1.4,2]])E(x,y,.9,.7,HIDE_D);},.95);
      line('M-3.8-1.8L4.1-2',OUT,2.2);line('M-3.8-1.8L4.1-2',color,1.3);
+     eraSaiote(color,era);
      // veterano: colete de couro com rebites de bronze; arco longo: também a pele de leopardo num ombro
      const colete=()=>{if(!tier)return;part('M-3.9-8C-3.2-9.4-1.4-9.9.4-9.9C2.6-9.9 4-9 4.4-7.6C4.6-5 4.2-3 3.9-1.9L-3.7-1.7C-4-3.6-4.3-5.8-3.9-8Z','#8a5a30',()=>{E(-1.8,-8,2.4,1.5,'#b07c48');line('M-3.6-5L4.4-5.2',color,1);for(const y of[-6.8,-3.4])for(const x of[-2.4,.2,2.8])dot(x,y,.6,BRONZE_L);},.95);};
      const pele=()=>{if(tier<2)return;part('M-4.6-8.4C-3-10.6-.8-10.4.6-9C.2-6.6 1.2-4.6 1.8-2.6L.2-3.2L-.4-1.2L-1.8-3C-3-2.2-4.2-2.4-5.2-1.6C-5.4-4-5.6-6.6-4.6-8.4Z','#dfa646',()=>{for(const[x,y]of[[-3.4,-7],[-1.4,-8.4],[-2.6,-4.8],[-.6,-5.6],[-4,-3],[.2,-3.4]]){E(x,y,.85,.7,'#4a2a10');E(x+.15,y,.3,.25,'#b97c2a');}},.85);};
      colete();pele();
-     const colar=()=>part('M-3-8.8C-1.6-6.8 2.2-6.4 4-8.6C3-9.6 2-10 .4-10C-1.4-10-2.4-9.6-3-8.8Z',GOLD,null,.8);
-     const cabeca=()=>at(.9,-13,0,()=>{if(tier)at(-1.6,.2,-.55,()=>part('M-2.2-4C-4.6-6.6-5-9.4-3.6-11C-2-9.2-1.2-6.6-1-4.4Z',color,null,.7));head(color);});colar();cabeca();
+     const colar=()=>era>2&&part('M-3-8.8C-1.6-6.8 2.2-6.4 4-8.6C3-9.6 2-10 .4-10C-1.4-10-2.4-9.6-3-8.8Z',GOLD,era>=5?()=>line('M-2.4-8.4C-.8-7 2-6.8 3.4-8.2',color,1):null,.8);
+     const cabeca=()=>at(.9,-13,0,()=>{if(tier)at(-1.6,.2,-.55,()=>part('M-2.2-4C-4.6-6.6-5-9.4-3.6-11C-2-9.2-1.2-6.6-1-4.4Z',color,null,.7));head(color);
+       // penas: a II fica só com a branca; IV ganha uma segunda; V, três e faixa de ouro
+       if(era>=4)for(const[a,c]of era>=5?[[.35,'#f4eee0'],[.8,color]]:[[.45,color]])at(-1.2,-3.6,a-.55,()=>part('M-1-.4C-3.4-3-3.8-5.8-2.4-7.4C-.8-5.6 0-3 .2-.8Z',c,null,.7));
+       if(era>=5)line('M-3.2-2.4C-1.2-3.8 1.8-3.8 3.8-2.4',GOLD,1.6);});colar();cabeca();
      const sobre=()=>sobreOmbro(-2.6,-7.6,()=>{if(!aim){colete();alca();pele();colar();}cabeca();});
+     if(era>=4&&!aim)line(`M${-2.6+(hx+2.6)*.5-1.4} ${-7.6+(hy+7.6)*.5-.4}l2.8 1`,era>=5?GOLD:BRONZE,2);
      const bracadeira=()=>{if(tier)at(bx-1.5,by+(aim?0:-.6),0,()=>part('M-1.3-1.4L.9-1.5L1 1.4L-1.2 1.5Z',BRONZE,null,.6));};
      if(aim){at(bx,by,0,()=>{bow(R,p,p>0);if(p>0){stick(-1.6-p*6.6+1.6,0,6-p*3,0,.5,'#e8d2a0');part(`M${6-p*3} -1.1L${8.6-p*3} 0L${6-p*3} 1.1Z`,'#c6ccd3',null,.5);}});bracadeira();grip(bx,by,SK_D);arm(-2.6,-7.6,hx,hy,1,SK,SK);sobre();}
      else{at(bx,by,.12,()=>bow(R,0,false));bracadeira();grip(bx,by,SK_D);arm(-2.6,-7.6,hx,hy,1,SK,SK);sobre();}
@@ -524,7 +531,7 @@ const ART = {
   eg_god_horus: { s: 135 / 152, box: [86, 172, 9], still: godHorus, glow: ['255,232,140', '214,168,40', '255,250,215'] },
 };
 // tropas com uma roupa por era: a era entra no quadro guardado. Sem era (Arena, ícones) vale a III
-const BY_ERA = new Set(['eg_scout', 'eg_lancechariot', 'eg_lancechariot2', 'eg_harpoon', 'eg_blades', 'eg_chariot', 'eg_sem', 'eg_shield', 'eg_sherden', 'eg_composite', 'eg_composite2', 'eg_lancer', 'eg_guard']);
+const BY_ERA = new Set(['eg_scout', 'eg_lancechariot', 'eg_lancechariot2', 'eg_harpoon', 'eg_blades', 'eg_chariot', 'eg_sem', 'eg_shield', 'eg_sherden', 'eg_composite', 'eg_composite2', 'eg_lancer', 'eg_guard', 'eg_medjai']);
 // camponês (parte 5): só o ícone usa este quadro; na partida ele é o aldeão de units-art.js com as peças do Egito
 ART.eg_villager = { s: 1, box: [18, 36, 8], fn: (o, x, y, s, f, color) => {
   const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s);
