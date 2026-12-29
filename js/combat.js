@@ -134,6 +134,9 @@ export function siegeTarget(u) {
 // O Explorador do inimigo não conta como tropa: não revida, não socorre e não entra no exército dele
 export const isFighter = u => !!u && u.kind === 'u' && u.type !== 'villager' && !DEF[u.type].support && !(u.type === 'scout' && aiTeam(u.team));
 
+// Animal domesticado e carro de carga não são tropa: fora do botão Exército e das ordens de luta (andam por ordem direta)
+export const docile = u => !!(DEF[u.type].tamed || DEF[u.type].drop);
+
 // ---------- dano: base + pesquisa + bônus do triângulo - armadura ----------
 const isTroop = e => e && e.kind === 'u' && e.type !== 'villager';
 export function armorOf(target, pierced = false) {

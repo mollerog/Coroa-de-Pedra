@@ -12,6 +12,7 @@ import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen, animalAtScreen, relicAtScreen, yieldedAtScreen } from './selection.js';
 import { relicOrder } from './reliquias.js';
 import { huntOrder } from './fauna.js';
+import { docile } from './combat.js';
 import { penFor, tameLock, tameOf, tameOrder, penOrder } from './domesticar.js';
 import { moveUnits, ordered, leaveGroups } from './movement.js';
 import { startConvert } from './conversao.js';
@@ -113,7 +114,7 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
     const foe = razable(target);
     if (foe) G.effects[G.effects.length - 1].color = '#ff5a48';
     if (raze && foe && razeOrder(military, target)) { follow([...healers, ...villagers], tx, ty); return true; }
-    goToVillage(units, target);
+    goToVillage(foe ? units.filter(u => !docile(u)) : units, target);
     if (foe && military.length) toast(`Para tomar: vença os defensores e fique ${VILLAGE.take.time} s ao lado com ${VILLAGE.take.foes} soldados`);
     return true;
   }
@@ -126,9 +127,9 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
   const wild = animalAtScreen(sx, sy);
   const strike = G.wildAttack;
   G.wildAttack = false;   // o botão Atacar vale um toque
-  if (wild && units.some(u => !DEF[u.type].tamed) && !(unitAtScreen(sx, sy, 0, 14))) {
+  if (wild && units.some(u => !docile(u)) && !(unitAtScreen(sx, sy, 0, 14))) {
     if (!strike && tameOf(wild) && civHas(penFor(tameOf(wild).unit)?.key) && villagers.length === units.length && !(tameLock(0, wild) && !ANIMALS[wild.type].squad)) tameOrder(villagers, wild);   // só aldeões e animal domesticável: domesticar é o padrão (camelo antes da Era III: caça)
-    else huntOrder(units.filter(u => !DEF[u.type].tamed), wild);
+    else huntOrder(units.filter(u => !docile(u)), wild);
     G.effects.pop();
     G.effects.push({ kind: 'marker', x: wild.x, y: wild.y, t: 0, duration: 0.5, color: '#ffb347' });
     if (healers.length) moveUnits(healers, tx, ty, 'player');
@@ -160,7 +161,7 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
   if (target && target.team === 1) {
     if (there !== here && there >= 0 && here >= 0 && !units.some(u => DEF[u.type].rng > 1.5 && Math.hypot(u.x - wx, u.y - wy) <= DEF[u.type].rng + 3)) { moveUnits(units, tx, ty, 'player'); return true; }   // noutra ilha: vai até a margem
     const rams = target.kind === 'u' ? units.filter(isRam) : [];   // aríete não bate em tropa: só acompanha
-    units.filter(u => !DEF[u.type].heal && !rams.includes(u)).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
+    units.filter(u => !DEF[u.type].heal && !docile(u) && !rams.includes(u)).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
     follow([...healers, ...rams], tx, ty);
     return true;
   }
@@ -231,7 +232,7 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
 // encontrar no caminho. Aldeões selecionados só andam.
 export function attackMoveAt(sx, sy) {
   if (G.spectate) return false;   // Debug IAs: você só assiste
-  const units = G.selection.filter(e => e.kind === 'u' && e.team === 0);
+  const units = G.selection.filter(e => e.kind === 'u' && e.team === 0 && !docile(e));
   const military = units.filter(u => u.type !== 'villager' && !DEF[u.type].boat), ships = units.filter(isShip);
   if (!military.length && !ships.length) return;
   military.forEach(u => { u.explore = false; });

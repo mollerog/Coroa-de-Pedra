@@ -187,7 +187,7 @@ export function goToVillage(units, v) {
 export const razable = (v, team = 0) => !v.ruined && v.owner !== null && v.owner !== team;
 export function razeOrder(units, v) {
   if (!razable(v, units[0]?.team)) return false;
-  const army = units.filter(u => u.type !== 'villager' && !DEF[u.type].heal && !DEF[u.type].boat);
+  const army = units.filter(u => u.type !== 'villager' && !DEF[u.type].support && !DEF[u.type].boat);
   for (const u of army) { moveUnits([u], u.x | 0, u.y | 0); u.state = 'raze'; u.target = v; u.path = null; u.pathTarget = null; u.amove = null; u.goal = null; }
   return army.length > 0;
 }
