@@ -244,8 +244,8 @@ export function attackMoveAt(sx, sy) {
   if (target && target.team === 1) attackWithShips(ships, target); else if (ships.length) moveShips(ships, tx, ty, true);
   if (!military.length) return;
   if (target && target.team === 1) {
-    units.filter(u => !DEF[u.type].boat && !DEF[u.type].heal).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
-    follow(units.filter(u => DEF[u.type].heal), tx, ty);
+    units.filter(u => !DEF[u.type].boat && !DEF[u.type].heal && !DEF[u.type].aura).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
+    follow(units.filter(u => DEF[u.type].heal || DEF[u.type].aura), tx, ty);
     return;
   }
   moveUnits(units.filter(u => !DEF[u.type].boat), tx, ty, 'player');
