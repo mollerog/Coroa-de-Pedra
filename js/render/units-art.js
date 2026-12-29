@@ -591,17 +591,18 @@ function drawVillager(u, color, era) {
   at(0, g.y, lean, () => {
     const cabeca = () => at(0.9, -13, -lean * 0.5, () => E ? E.head(u.fem, color, era) : u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
     const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), skin), armN = (x, y) => { arm(-2.4, -7.6, x, y, 1, sleeve, skin); if (!load && (E || !(u.fem && era <= 2))) sobreOmbro(-2.4, -7.6, E ? () => { if (era === 3) E.shoulder(u.fem, color); cabeca(); } : cabeca); /* a trança das eras I e II passa por trás */ };
+    const canga = E && haul && !u.haulOld && !fight && !(u.haul ? u.haul === 'cart' : cityOn(u.team, 'cart'));   // a canga fica nos ombros também parado
     if (load === 'wood') { }   // vai no ombro, por cima
-    else if (!kind && (!haul || fight || rests(u)) && !load) armsF(3.6 + g.sw * 2.4, 0.4);
+    else if (!kind && !canga && (!haul || fight || rests(u)) && !load) armsF(3.6 + g.sw * 2.4, 0.4);
     if (E) E.body(u.fem, color, lean, g.sw, era); else if (u.fem) dress(color, era, lean, g.sw); else torso('tunic', u.team, color, era);
     if (near && era >= 2 && !u.fem && !E) part('M-3.9-.2L-1.5 .1L-1.4 2.8C-2.2 3.5-3.6 3.3-4.2 2.6Z', LEATHER);   // bolsa
     if (era >= 5 && !u.fem && !E) line('M-4.9 2.7C-2.4 3.7 2.6 3.6 5.2 2.5', GOLD, 0.9);
     cabeca();
     if (load) { carry(load, u, armsF, armN); return; }
-    if (haul && !fight && !rests(u)) {
+    if (canga || haul && !fight && !rests(u)) {
       if (!E || u.haulOld) { armsF(6, -1.4); armN(4.6, -0.6); }
       else if (u.haul ? u.haul === 'cart' : cityOn(u.team, 'cart')) { armsF(3.6 + g.sw * 2.4, 0.4); armN(-4.6, -2.2); }   // puxa o burro pela corda
-      else { armsF(7.4, -9.4); armN(4.4, -9); }   // as duas mãos na canga
+      else { armsF(7.2, -7.4); armN(4.6, -7.2); }   // as duas mãos na canga
       return;
     }
     if (fight) {   // caça e defesa: lança curta de caçador
@@ -706,19 +707,23 @@ function hamper(x, y, color, type, n) {   // cesto de junco; `y` = boca do cesto
   part(`M${x - 4.6} ${y}L${x + 4.6} ${y}L${x + 3.2} ${y + 5.2}C${x + 1.4} ${y + 6} ${x - 1.4} ${y + 6} ${x - 3.2} ${y + 5.2}Z`, REED, () => { for (const h of [2.4, 4.2]) line(`M${x - 5} ${y + h}L${x + 5} ${y + h}`, REED_D, 0.6); line(`M${x - 5} ${y + 0.9}L${x + 5} ${y + 0.9}`, color, 1.5); }, 0.9);
 }
 // no ombro quando anda; parado ou lutando, fica no chão atrás dele
-function yoke(type, color, n, k, rest, skin) {
-  const bob = rest ? 0 : [0, 0.5, 0, -0.5][k], a = Math.ceil(n / 2), b = Math.floor(n / 2);
-  if (rest) {
-    hamper(-23, -5.8, color, type, a); hamper(-11, -5.8, color, type, b);
-    line('M-27-.6L-6-5.4', OUT, 2.8); line('M-27-.6L-6-5.4', WOOD_LT, 1.6); return;
+function yoke(type, color, n, k, rest, skin, hip) {
+  const a = Math.ceil(n / 2), b = Math.floor(n / 2);
+  if (rest) {   // na luta, pousada inteira atrás dele: a vara deitada sobre os dois cestos, amarrada neles
+    hamper(-24, -5.8, color, type, a); hamper(-11, -5.8, color, type, b);
+    line('M-29-6.4L-6-6.4', OUT, 3); line('M-29-6.4L-6-6.4', WOOD_LT, 1.8);
+    for (const x of [-24, -11]) for (const dx of [-3, 3]) line(`M${x + dx} -7.4L${x + dx} -5.2`, '#ece2c8', 1);
+    return;
   }
+  // a vara vai nos ombros (`hip` = altura do quadril naquele passo); os cestos pendem na altura do joelho
+  const top = hip - 7.2, y = -8.2 + [0, 0.5, 0, -0.5][k];
   for (const [x, m] of [[-13, b], [13, a]]) {
-    const y = -3.8 + bob;
     hamper(x, y, color, type, m);
-    for (const dx of [-4.4, 4.4]) { line(`M${x} -9.6L${x + dx} ${y}`, OUT, 1.9); line(`M${x} -9.6L${x + dx} ${y}`, '#ece2c8', 0.9); }   // cordas por cima da carga
+    for (const dx of [-4.4, 4.4]) { const d = `M${x} ${top}L${x + dx} ${y}`; line(d, OUT, 1.9); line(d, '#ece2c8', 0.9); }
   }
-  line('M-14.4-9.8C-8-9 8-9 14.4-9.8', OUT, 3); line('M-14.4-9.8C-8-9 8-9 14.4-9.8', WOOD_LT, 1.8);
-  grip(4.4, -9.2, skin); grip(7.4, -9.4, skin);
+  const pole = `M-14.4 ${top - 0.6}C-8 ${top + 0.6} 8 ${top + 0.6} 14.4 ${top - 0.6}`;
+  line(pole, OUT, 3); line(pole, WOOD_LT, 1.8);
+  grip(4.6, top + 0.3, skin); grip(7.2, top + 0.2, skin);
 }
 function packDonkey(type, color, n, k, rest, team) {
   const walking = !rest, s = 0.8, x = rest ? -27 : -25;
@@ -747,10 +752,10 @@ function paintHaul(u, sx, sy, front) {
   const dx = cart ? (rest ? -2 : 0) : hit ? -26 : rest ? 3 : 0;
   if (egypt) {
     const step = rest || !u.walking ? 0 : Math.floor(frac(G.time * 2.07 + u.id * 0.16) * 4), still = rest || !u.walking, team = TEAM_COLORS[u.team];
-    const paint = () => { near = z >= 0.7; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); if (cart) packDonkey(u.carryType, team, n, step, still, u.team); else yoke(u.carryType, team, n, step, rest, EGYPT_PEOPLE.skin); ctx.restore(); };
+    const paint = () => { near = z >= 0.7; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); if (cart) packDonkey(u.carryType, team, n, step, still, u.team); else yoke(u.carryType, team, n, step, hit, EGYPT_PEOPLE.skin, stride(u).y); ctx.restore(); };
     if (!style.cache || ctx.canvas !== canvas) return paint();
-    const box = cart ? [40, 34, 2, 4] : rest ? [30, 18, 0, 4] : [20, 20, 20, 4];
-    return drawCached(['haul-eg', cart ? 'd' : 'y', u.team, u.carryType, n, step, rest ? 1 : 0, still ? 1 : 0, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], box, paint, undefined, false, true);
+    const box = cart ? [40, 34, 2, 4] : hit ? [32, 18, 0, 4] : [20, 24, 20, 4];
+    return drawCached(['haul-eg', cart ? 'd' : 'y', u.team, u.carryType, n, step, hit ? 1 : 0, rest ? 1 : 0, still ? 1 : 0, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], box, paint, undefined, false, true);
   }
   const figure = () => { near = z >= 0.7; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); ctx.translate(dx, 0); if (u.haulOld) drawHaulAntigo(u, front, cart); else if (cart) wagon(u.carryType, TEAM_COLORS[u.team], n, turn, rest); else barrow(u.carryType, TEAM_COLORS[u.team], n, turn); ctx.restore(); };
   if (!style.cache || ctx.canvas !== canvas) return figure();
