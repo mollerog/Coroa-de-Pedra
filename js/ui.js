@@ -1865,7 +1865,7 @@ export function showPauseMenu() {
     if (b.dataset.fspawn === 'kill') { for (const a of [...G.fauna]) { a.hp = 0; kill(a); } toast('Todos os bichos mortos'); return; }
     const [wx, wy] = screenToWorld(view.w / 2, view.h / 2);
     const n = spawnDebug(b.dataset.fspawn, wx, wy);
-    toast(n ? `${n} gerado${n > 1 ? 's' : ''} no meio da tela` : b.dataset.fspawn === 'crocodile' ? 'Sem lago grande nem rio por perto' : 'Sem espaço livre aqui');
+    toast(n ? `${n} gerado${n > 1 ? 's' : ''} no meio da tela` : (b.dataset.fspawn === 'crocodile' || b.dataset.fspawn === 'hippo' || b.dataset.fspawn === 'crocalpha') ? 'Sem lago grande nem rio por perto' : 'Sem espaço livre aqui');
   }; });
 }
 
@@ -1894,7 +1894,7 @@ const LEVEL_INFO = {
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
 const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>
   `<label class="opts"><input type="checkbox" data-cheat="${k}" ${on[k] ? 'checked' : ''}><span>${name}</span></label>`).join(''); };
-const faunaDebugHtml = () => `<details><summary>Caça (Debug mestre)</summary><div class="opts">${[['rabbit', 'Gerar coelhos'], ['deer', 'Gerar veado'], ['gazelle', 'Gerar gazelas'], ['boar', 'Gerar javali'], ['moose', 'Gerar alce'], ['camel', 'Gerar camelos'], ['wolf', 'Gerar lobos'], ['buffalo', 'Gerar búfalos'], ['bear', 'Gerar urso'], ['lion', 'Gerar leão'], ['tiger', 'Gerar tigre'], ['panther', 'Gerar pantera'], ['piglet', 'Gerar javali jovem'], ['elephant', 'Gerar elefantes'], ['sheep', 'Gerar ovelhas'], ['goat', 'Gerar cabras'], ['crocodile', 'Gerar crocodilo'], ['kill', 'Matar todos']].map(([k, n]) =>
+const faunaDebugHtml = () => `<details><summary>Caça (Debug mestre)</summary><div class="opts">${[['rabbit', 'Gerar coelhos'], ['deer', 'Gerar veado'], ['gazelle', 'Gerar gazelas'], ['boar', 'Gerar javali'], ['moose', 'Gerar alce'], ['camel', 'Gerar camelos'], ['wolf', 'Gerar lobos'], ['buffalo', 'Gerar búfalos'], ['bear', 'Gerar urso'], ['lion', 'Gerar leão'], ['tiger', 'Gerar tigre'], ['panther', 'Gerar pantera'], ['piglet', 'Gerar javali jovem'], ['elephant', 'Gerar elefantes'], ['sheep', 'Gerar ovelhas'], ['goat', 'Gerar cabras'], ['crocodile', 'Gerar crocodilo'], ['zebra', 'Gerar zebras'], ['hippo', 'Gerar hipopótamo'], ['crocalpha', 'Gerar crocodilo alfa'], ['kill', 'Matar todos']].map(([k, n]) =>
   `<button data-fspawn="${k}">${n}</button>`).join('')}</div></details>`;
 const cheatsOn = () => { const c = G.ai.cheats || {}; const l = CHEATS.filter(([k]) => c[k]).map(([, n]) => n);
   return G.ai.level === 'master' || G.ai.level === 'pronto' ? `<p class="dim"><small>Trapaças: ${l.length ? l.join(' · ') : 'nenhuma'}</small></p>` : ''; };

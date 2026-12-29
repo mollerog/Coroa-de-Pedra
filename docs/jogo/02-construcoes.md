@@ -13,7 +13,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Fazenda (`farm`) | Economia | I | 60 madeira | 10 | 200 | 2×2 | — | 5 |
 | Depósito (`store`) | Economia | I | 60 madeira | 15 | 350 | 2×2 | — | 5 |
 | Moinho (`mill`) | Economia | II | 100 madeira | 20 | 400 | 2×2 | — | 5 |
-| Doca (`dock`) | Economia | II | 120 madeira | 25 | 600 | 3×3 (em terra, encostada na água grande) | — | 5 |
+| Doca (`dock`) | Economia | II | 120 madeira | 25 | 600 | 3×3 (em terra, com água grande na frente) | — | 5 |
 | Posto avançado (`outpost`) | Economia | II | 100 madeira + 50 pedra | 30 | 600 (840 com Estacada) | 3×3 | — | 8 |
 | Mina (`mine`) | Economia | II | 75 madeira | 15 | 300 | 1×1 (em cima da jazida) | — | 5 |
 | Aprisco (`fold`) | Economia | II | 120 madeira | 22 | 400 | 3×3 | — | 5 |
@@ -66,7 +66,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Doca e pesca
 
-- **Doca**: Era II, 120 de madeira, 3×3, 600 de vida, 25 s de obra, no máximo 3. Vai em terra, encostada (lado a lado, sem contar as quinas) em **água grande** com pelo menos 3 casas de água livre em volta. Recebe comida (como Depósito) e treina o **Barco de pesca** o **Transporte** e o **Navio de fogo** (Era III) e a **Galé** (navio de guerra, ver [03-unidades.md](03-unidades.md#galé)), que se conserta de graça parada ao lado dela. Na Era IV treina também a **Catapulta naval**, o navio de cerco.
+- **Doca**: Era II, 120 de madeira, 3×3, 600 de vida, 25 s de obra, no máximo 3. Vai em terra, com **água grande na frente de um lado**: a casa do meio desse lado e a seguinte precisam ser água, e pelo menos 2 das 3 casas da beirada (encostar só num canto não vale), com 3 casas de água livre em volta. Recebe comida (como Depósito) e treina o **Barco de pesca** o **Transporte** e o **Navio de fogo** (Era III) e a **Galé** (navio de guerra, ver [03-unidades.md](03-unidades.md#galé)), que se conserta de graça parada ao lado dela. Na Era IV treina também a **Catapulta naval**, o navio de cerco.
 - **Água grande**: mar (água ligada à borda do mapa) com 20+ casas, ou lago/rio fechado com 60+ casas (`FISH` em `config.js`). Só nela nascem cardumes e só nela dá para construir Doca.
 - **Barco de pesca**: 60 de madeira, 12 s, 60 de vida, velocidade 2,0, 1 de população, visão 7. Só anda na água (busca de caminho própria em `js/pesca.js`), não luta; tropa em terra só o ataca se ele estiver ao alcance dela, sem persegui-lo. Pesca 1 de comida a cada 0,5 s, carrega 20 e entrega na Doca; sozinho ele procura o cardume mais perto e repete. Ordens: clicar no cardume = pescar, na água = navegar, na Doca (com carga) = entregar; Parar o deixa parado.
 - **Cardume**: 350 de comida, finito, nasce a 2–7 casas da margem (no Justo, em pares espelhados no começo), cerca de 1 por 45 casas de água grande (teto de 8, 16 e 32 por corpo d'água nos mapas 48, 96 e 192). Quando falta cardume, um novo surge em **outro** ponto da mesma água depois de 60 a 180 s (sorteado). A IA não pesca e não constrói Doca. Aldeão não pesca.

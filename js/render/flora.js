@@ -36,6 +36,13 @@ function pickKind(r) {
     const own = rng(seedOf(r.x, r.y, 21)), v = Math.floor(own() * TREE_VARIANTS);
     return { species: nearWater(r) ? 'palm' : own() < 0.55 ? 'acacia' : 'scrub', v };
   }
+  // Nilo: palmeira na margem (até 4 casas da água), acácia na savana, acácia ou arbusto seco na areia
+  if (G.map && G.map.type === 'nile') {
+    const own = rng(seedOf(r.x, r.y, 21)), v = Math.floor(own() * TREE_VARIANTS), n = G.map.size;
+    let bank = false;
+    for (let j = -4; j <= 4 && !bank; j++) for (let i = -4; i <= 4; i++) if (r.x + i >= 0 && r.x + i < n && r.y + j >= 0 && r.y + j < n && G.tile[(r.y + j) * n + r.x + i] === 1) { bank = true; break; }
+    return { species: bank ? 'palm' : own() < (G.tile[r.y * n + r.x] ? 0.55 : 0.85) ? 'acacia' : 'scrub', v };
+  }
   const patch = rng(seedOf(Math.floor(r.x / 6), Math.floor(r.y / 6), 77))();
   const own = rng(seedOf(r.x, r.y, 13));
   const dominant = patch < 0.45 ? 0 : patch < 0.8 ? 1 : 2;

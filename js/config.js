@@ -473,7 +473,7 @@ export const BUILDINGS = {
   // por árvore) e a pesquisa dá mais madeira e corte mais rápido (ver SAW). Não é ponto de entrega. Acaba quando as 4 árvores acabam.
   sawmill:  { name: 'Serraria',          hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2, onTree: true },
   mill:     { name: 'Moinho',            hp: 400,  size: 2, cost: { wood: 100 }, buildTime: 20, age: 2 },
-  // Doca (Era II): em terra, encostada na água grande (ver FISH); treina o Barco de pesca (e recebe a comida dele) e a Galé.
+  // Doca (Era II): em terra, com água grande na frente de um lado (ver FISH); treina o Barco de pesca (e recebe a comida dele) e a Galé.
   dock:     { name: 'Doca',              hp: 600,  size: 3, cost: { wood: 120 }, buildTime: 25, age: 2, drop: true, train: ['fishboat', 'galley', 'fireship', 'transport', 'siegeship'], max: 3, dock: true },
   // Torre de vigia (Era II): não ataca; enxerga longe (ver WATCH) e avisa quando inimigos chegam perto.
   watch:    { name: 'Torre de vigia', short: 'Vigia', hp: 270, size: 1, cost: { wood: 80, stone: 25 }, buildTime: 16, age: 2 },
@@ -732,7 +732,7 @@ export const BUILD_TABS = {
 export const BUILD_TIPS = {
   house: '+5 de população.',
   farm: 'Comida sem fim, 1 fazendeiro por vez. Replanta sozinha por 60 de madeira.',
-  dock: 'Em terra, encostada na água grande (mar ou lago de 60+ casas). Treina Barcos de pesca, que levam comida dos cardumes, Galés, os navios de guerra, na Era III o Transporte e o Navio de fogo e na Era IV a Catapulta naval.',
+  dock: 'Em terra, com água grande (mar ou lago de 60+ casas) na frente de um lado, não só num canto. Treina Barcos de pesca, que levam comida dos cardumes, Galés, os navios de guerra, na Era III o Transporte e o Navio de fogo e na Era IV a Catapulta naval.',
   mill: 'As Fazendas coladas nele são colhidas mais rápido.',
   sawmill: 'Vai em cima de 4 árvores em quadrado, que passam a render o triplo de madeira.',
   store: 'Recebe recursos e faz as pesquisas de coleta.',
@@ -913,6 +913,11 @@ export const ANIMALS = {
   goat: { name: 'Cabra', cat: 'peaceful', hp: 24, spd: 0.8, run: 2.2, dmg: 0, rng: 1, cd: 1, food: 50, group: [4, 5], groupSmall: [3, 4], sight: 4, need: 1, herd: true, flock: true, top: true, barH: 32, fem: true, tame: { time: 16, rounds: 2, food: 10, unit: 'tamegoat', age: 2, away: 5 } },
   // `swim` = vive na água doce (WATER em fauna.js): nada em `run`, em terra só vai a 1 casa da margem e devagar (`land` = parte da velocidade)
   crocodile: { name: 'Crocodilo', cat: 'aggressive', hp: 130, spd: 0.7, run: 2.2, land: 0.6, dmg: 16, rng: 1, cd: 2.0, food: 250, group: [1, 1], sight: 6, aggro: 3, stalk: 3, growl: 7, growlEvery: 120, leash: 7, need: 7, swim: true, barH: 22 },
+  zebra: { name: 'Zebra', cat: 'peaceful', hp: 32, spd: 1.0, run: 2.8, dmg: 0, rng: 1, cd: 1, food: 120, group: [4, 6], groupSmall: [3, 4], sight: 4, need: 1, herd: true, barH: 40, fem: true },
+  // vive na água como o crocodilo, mas aparece (sem tocaia)
+  hippo: { name: 'Hipopótamo', cat: 'aggressive', hp: 220, spd: 0.6, run: 1.8, land: 0.7, dmg: 18, rng: 1, cd: 2.0, food: 320, group: [1, 1], sight: 5, aggro: 3, leash: 6, need: 8, swim: true, barH: 34 },
+  // um só no mapa do Nilo (`single`), sem doma
+  crocalpha: { name: 'Crocodilo alfa', cat: 'aggressive', hp: 260, spd: 0.7, run: 2.2, land: 0.6, dmg: 24, rng: 1, cd: 2.0, food: 400, group: [1, 1], sight: 6, aggro: 3, stalk: 3, growl: 7, growlEvery: 120, leash: 7, need: 10, swim: true, single: true, barH: 28 },
   piglet: { name: 'Javali jovem', cat: 'peaceful', hp: 18, spd: 0.9, run: 1.9, dmg: 0, rng: 1, cd: 1, food: 70, group: [2, 3], groupSmall: [2, 2], sight: 4, need: 3, mother: 'boar', once: true, barH: 20 },   // nasce com a mãe; se apanha, ela vem
 };
 // Quais bichos cada tipo de mapa tem: grupos por 48x48 no Normal. `base` = o grupo pacífico que nasce perto de cada Base.
@@ -920,6 +925,7 @@ export const ANIMALS = {
 // `near` = o bicho garantido dos dois lados em todo mapa (quantidade própria em FAUNA.near). Valor 0,5 = raro (só do 96 para cima no Justo).
 const WOODS = { base: 'deer', near: 'elephant', flock: 'sheep', crocodile: 1, rabbit: 2, deer: 2, boar: 1, piglet: 1, moose: 1, wolf: 1, bear: 1, panther: 0.5 };
 export const WILDLIFE = {
+  nile: { base: 'zebra', near: 'elephant', flock: 'goat', rabbit: 1, zebra: 2, gazelle: 1, hippo: 1, crocodile: 2, crocalpha: 1, lion: 1 },
   lakes: WOODS,
   river: { base: 'deer', near: 'elephant', flock: 'sheep', crocodile: 2, rabbit: 2, deer: 2, piglet: 1, bear: 1, moose: 0.5, tiger: 1, wolf: 0.5 },
   plains: { base: 'deer', near: 'elephant', flock: 'sheep', rabbit: 2, deer: 1, gazelle: 2, buffalo: 1, boar: 0.5, lion: 1, wolf: 0.5 },

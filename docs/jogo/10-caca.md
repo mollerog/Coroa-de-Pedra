@@ -75,6 +75,17 @@ Grupos por 48×48 no Normal (`WILDLIFE` em `config.js`). Mapas de Mar usam a lin
 | Deserto | 1 | | 2 | | | | 2 | | | | 1 | | | gazela |  | cabra |
 | Relevo | 2 | 2 | | | 1 | | | | 1 | 1 | | | 0,5 | veado |  | cabra |
 | Floresta densa | 2 | 2 | | 2 | 1 | 1 | | | 1 | 2 | | | 0,5 | veado |  | ovelha |
+| Nilo | 1 | | 1 | | | | | | | | 1 | | | zebra | 2 | cabra |
+
+**Bichos do Nilo:** além da tabela, o mapa tem 2 grupos de **zebra**, 1 de **hipopótamo**, 1 elefante perto e **um único crocodilo alfa**.
+
+| Bicho | Comportamento | Vida | Dano | Comida |
+|---|---|---|---|---|
+| Zebra | pacífica, em manada de 4 a 6, só foge | 32 | — | 120 |
+| Hipopótamo | agressivo, na água e na margem | 220 | 18 | 320 |
+| Crocodilo alfa | agressivo, preto e maior; não é espelhado | 260 | 24 | 400 |
+
+Nenhum dos três se domestica nesta versão.
 
 **Rebanho (`flock`):** um grupo de ovelhas ou de cabras de cada lado, em todo tipo de mapa, no Justo e no Livre, num lugar aonde dá para ir a pé. No Relevo, as cabras preferem o alto dos platôs. Bicho que falta volta aos poucos para o mesmo lado (`G.faunaFlock`, vai no save). Nenhuma tira o rebanho.
 

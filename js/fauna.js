@@ -137,13 +137,13 @@ export function initFauna(level = 'normal', aggressive = true) {
   const put = (type, spot) => {
     if (!spot) return;
     spawnGroup(type, spot[0] + 0.5, spot[1] + 0.5);
-    const m = fair && twin(type, spot);
+    const m = fair && !ANIMALS[type].single && twin(type, spot);
     if (m) spawnGroup(type, m[0] + 0.5, m[1] + 0.5);
   };
   for (const [type, per48] of Object.entries(wild)) {
     const d = ANIMALS[type];
     if (!d || d.cat === 'aggressive' && !aggressive) continue;   // (`base`, `near` e `flock` não são bichos)
-    const pairs = Math.max(d.cat === 'aggressive' && per48 >= 1 ? 1 : 0, Math.round(per48 * k / (fair ? 2 : 1)));
+    const pairs = d.single ? 1 : Math.max(d.cat === 'aggressive' && per48 >= 1 ? 1 : 0, Math.round(per48 * k / (fair ? 2 : 1)));
     const pick = () => d.swim ? pickShore() : pickSpot(d.cat === 'aggressive' ? FAUNA.minBaseDist : 12, null, d.wood);
     for (let i = 0; i < pairs; i++) {
       let spot = pick();

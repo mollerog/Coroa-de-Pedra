@@ -123,9 +123,19 @@ function ringWater(x, y, size, reach) {
   }
   return out;
 }
+// Os 4 lados do lote (0 = +x, 1 = +y, 2 = -x, 3 = -y): a casa k da beirada e o rumo para fora
+const EDGES = [(x, y, s, k) => [x + s, y + k, 1, 0], (x, y, s, k) => [x + k, y + s, 0, 1], (x, y, s, k) => [x - 1, y + k, -1, 0], (x, y, s, k) => [x + k, y - 1, 0, -1]];
+const wet = (x, y) => inBounds(x, y) && G.tile[tileIndex(x, y)] === 1;
+// O píer sai do meio do lado: ali precisa de 2 casas de água para a frente, e 2 das 3 da beirada molhadas
+function openFront(x, y, size, side) {
+  const at = k => EDGES[side](x, y, size, k), mid = Math.floor(size / 2), [mx, my, dx, dy] = at(mid);
+  let edge = 0;
+  for (let k = 0; k < size; k++) { const [i, j] = at(k); if (wet(i, j)) edge++; }
+  return edge >= size - 1 && wet(mx, my) && wet(mx + dx, my + dy);
+}
 export function dockProblem(x, y, size) {
-  const side = ringWater(x, y, size, 1).filter(([i, j]) => (i >= x && i < x + size) || (j >= y && j < y + size));   // sem as quinas
-  if (!side.length || ringWater(x, y, size, 2).length < 3) return 'a Doca precisa encostar em água grande (mar, ou lago de 60+ casas), com espaço livre para o barco';
+  const w = waterBodies(), big = side => { const [i, j] = EDGES[side](x, y, size, Math.floor(size / 2)); return openFront(x, y, size, side) && okBody(w, tileIndex(i, j)); };
+  if (![0, 1, 2, 3].some(big) || ringWater(x, y, size, 2).length < 3) return 'a Doca precisa de água grande (mar, ou lago de 60+ casas) na frente de um lado inteiro, não só num canto';
   return '';
 }
 // Onde nasce o barco: a casa de água livre mais perto do lote, sem outro barco
@@ -139,10 +149,10 @@ export function launchTile(b) {
 
 // Lado da Doca virado para a água (0 = +x, 1 = +y, 2 = -x, 3 = -y), só desenho
 export function dockSide(b) {
-  const n = [0, 0, 0, 0], w = (x, y) => inBounds(x, y) && G.tile[tileIndex(x, y)] === 1 ? 1 : 0;
-  for (let k = 0; k < b.size; k++) {
-    n[0] += w(b.x + b.size, b.y + k); n[1] += w(b.x + k, b.y + b.size);
-    n[2] += w(b.x - 1, b.y + k); n[3] += w(b.x + k, b.y - 1);
+  const n = [0, 0, 0, 0];
+  for (let side = 0; side < 4; side++) {
+    for (let k = 0; k < b.size; k++) if (wet(...EDGES[side](b.x, b.y, b.size, k).slice(0, 2))) n[side]++;
+    if (openFront(b.x, b.y, b.size, side)) n[side] += b.size + 1;   // o píer prefere o lado com água na frente
   }
   let best = 1, v = -1;
   for (const k of [1, 0, 2, 3]) if (n[k] > v) { v = n[k]; best = k; }

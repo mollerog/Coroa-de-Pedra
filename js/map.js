@@ -97,6 +97,11 @@ export const MAP_TYPES = {
   forest: { name: 'Floresta densa', hint: 'mata fechada, poucas passagens', letter: 'F', waterGrid: 9, water: 0.11, minLake: 5, forestGrid: 10, forest: 2, stray: 0,
     woods: { base: 11, pass: 1.5, glade: 4, extra: 0.35, hidden: { sizes: [[2.3, 3], [2.3, 2], [1.5, 2]], gold: 4, base: 14, gap: 12, pairs: { 48: 1, 96: 3, 192: 10 } } },
     mid: [['gold', 24, 23, 6], ['gold', 10, 37, 5], ['berry', 20, 27, 5]], midExtra: [['gold', 37, 10, 5], ['berry', 27, 20, 5]] },
+  // Nilo: rio largo entre as Bases, em faixas: margem verde, savana (só no desenho, render/ground.js) e
+  // deserto atrás das Bases (areia). Só 2 pontes, perto das pontas: o trecho do meio fica livre para os barcos
+  // (barco não passa por ponte). No 192 são 4. Simétrico no Justo.
+  nile:   { name: 'Nilo', hint: 'rio largo, savana e deserto', letter: 'V', waterGrid: 14, water: 0.02, minLake: 8, forestGrid: 10, forest: 0.68, stray: 0.01, river: true, nile: true,
+    mid: [['gold', 15, 19, 4], ['gold', 6, 28, 4], ['berry', 12, 22, 5]], midExtra: [['gold', 28, 8, 4], ['berry', 22, 12, 4]] },
   // MAR: no menu é uma opção só ("Mar"), e a forma é sorteada (seaDraw). Água que nasce na BORDA do mapa (nunca cercada de terra: isso
   // seria lago). Cinco formas pré-definidas, todas giradas em meia volta no Justo.
   // `sea` = forma; `beach` = largura máxima da praia de areia. Só o que a Base alcança a pé
@@ -556,10 +561,10 @@ export function addStoneToOldMap() { addStone(seededRandom(48)); }
 // Rio com pontes. Cada rio tem eixo girado de th: a corre ao longo dele e b o cruza; o giro de meia volta
 // leva (a, b) em (−a, −b). Como mid(a) é ímpar e half(a) é par, o rio de deslocamento +off espelha o de −off
 // (é assim que o Justo tem rios extras em par). Pontes: faixa |a − a0| ≤ bw sobre o rio.
-function makeRiver(rnd, f, th, off) {
+function makeRiver(rnd, f, th, off, wide = 3.2) {
   const A1 = (1.8 + rnd() * 1.6) * f, k1 = Math.PI * 2 / ((22 + rnd() * 10) * f);
   const A2 = (0.6 + rnd() * 0.8) * f, k2 = Math.PI * 2 / ((9 + rnd() * 5) * f);
-  const W0 = 3.2 * f, W1 = (0.5 + rnd() * 0.6) * f, k3 = Math.PI * 2 / ((26 + rnd() * 12) * f);
+  const W0 = wide * f, W1 = (0.5 + rnd() * 0.6) * f, k3 = Math.PI * 2 / ((26 + rnd() * 12) * f);
   return { th, off, A1, k1, A2, k2, W0, W1, k3 };
 }
 function riverAt(r, c, x, y) {   // { a, in }: coordenada ao longo do rio e se a casa é de rio
@@ -568,20 +573,20 @@ function riverAt(r, c, x, y) {   // { a, in }: coordenada ao longo do rio e se a
   const mid = r.A1 * Math.sin(r.k1 * a) + r.A2 * Math.sin(r.k2 * a), half = r.W0 + r.W1 * Math.cos(r.k3 * a);
   return { a, in: Math.abs(b - r.off - mid) <= half };
 }
-function carveRiver(rnd, s, fair) {
+function carveRiver(rnd, s, fair, nile = false) {
   const f = Math.sqrt(s), c = N - 1;
   // rio do meio (o mesmo de antes: mesma ordem de sorteios)
-  const main = makeRiver(rnd, f, 0, 0);
-  main.th = (rnd() * 2 - 1) * 0.7;
-  main.off = fair ? 0 : (rnd() * 2 - 1) * 0.22 * N;
+  const main = makeRiver(rnd, f, 0, 0, nile ? 7.5 : 3.2);
+  main.th = (rnd() * 2 - 1) * (nile ? 0.22 : 0.7);
+  main.off = fair ? 0 : (rnd() * 2 - 1) * (nile ? 0.04 : 0.22) * N;
   const nb = s === 1 ? 2 : s === 2 ? 3 : 5, jit = (rnd() - 0.5) * 0.06 * N;
-  const fr = nb === 2 ? [0.27] : nb === 3 ? [0.3] : [0.2, 0.42];
-  const mainCenters = nb % 2 ? [0] : [];
+  const fr = nile ? (s >= 4 ? [0.18, 0.4] : [0.36]) : nb === 2 ? [0.27] : nb === 3 ? [0.3] : [0.2, 0.42];
+  const mainCenters = nb % 2 && !nile ? [0] : [];
   for (const q of fr) mainCenters.push(Math.round(q * N + jit), -Math.round(q * N + jit));
   const rivers = [{ r: main, centers: mainCenters }];
   // mapa grande: rios extras que obrigam a atravessar ponte. Justo: par espelhado (±off, pontes ±a0).
   // Livre: cada modo sorteia quem é cortado: os dois lados, só o Azul, só o Vermelho ou um canto que não afeta as Bases.
-  if (s >= 4) {
+  if (s >= 4 && !nile) {
     const extra = (th, off, n) => {
       const r = makeRiver(rnd, f, th, off), cs = [];
       for (let k = 0; k < n; k++) cs.push(Math.round((k / n * 0.7 - 0.3 + rnd() * 0.1) * N));
@@ -762,6 +767,24 @@ function dropSmallLakes(min) {
 }
 
 // Mancha de grama (4 vizinhos) com menos de `min` casas vira areia
+// Distância (em passos) de cada casa até a água ou ponte mais próxima
+export function waterSteps() {
+  const d = new Uint16Array(N * N).fill(999), q = [];
+  for (let i = 0; i < N * N; i++) if (G.tile[i] === 1 || G.tile[i] === 4) { d[i] = 0; q.push(i); }
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % N, y = (i - x) / N;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inBounds(x + dx, y + dy)) { const j = tileIndex(x + dx, y + dy); if (d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } }
+  }
+  return d;
+}
+// Nilo: areia longe do rio (atrás das Bases), nunca em cima delas; a borda é irregular
+function nileDesert(rnd, s, src) {
+  const d = waterSteps(), noise = makeNoise(rnd, 9 * s), far = 11.5 * Math.sqrt(s);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = tileIndex(x, y);
+    if (!G.tile[i] && distToBase(x, y) > 9 && d[i] + (noise(...src(x, y)) - 0.5) * 10 > far) G.tile[i] = 2;
+  }
+}
 function fillSmallGrass(min) {
   const seen = new Uint8Array(N * N);
   for (let y0 = 0; y0 < N; y0++) for (let x0 = 0; x0 < N; x0++) {
@@ -818,7 +841,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
     const H = T.woods.hidden;
     for (const [r, wall] of H.sizes) if (!hidden || !hidden.length) hidden = hideGlades(hiddenRnd, glades, { ...H, r, wall }, fair);   // mata apertada: uma menor
   }
-  if (T.river) carveRiver(rnd, s, fair);
+  if (T.river) carveRiver(rnd, s, fair, T.nile);
   if (T.relief) { carveRelief(rnd, s, fair, src, T.relief); if (!G.rel.some(v => v >= 4)) return false; }   // sem platô com rampa: próxima semente
   // Mar: forma pelo ruído na casa "dona" (no Justo o Vermelho é o giro do Azul); depois só
   // fica terra o que a Base alcança a pé, e a praia de areia cresce em volta
@@ -960,6 +983,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
       .some(([dx, dy]) => inBounds(x + dx, y + dy) && G.tile[tileIndex(x + dx, y + dy)] === 1);
     if (nearWater) G.tile[i] = 2;
   }
+  if (T.nile) nileDesert(rnd, s, src);
   if (T.minGrass) fillSmallGrass(T.minGrass);   // Deserto: cada mancha de grama tem no mínimo `minGrass` casas
   if (glades) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = tileIndex(x, y); if (!glades[i] && G.tile[i] !== 1) addResource('tree', x, y); }
   if (hidden) for (const [x, y] of hidden) {

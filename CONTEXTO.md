@@ -99,6 +99,10 @@ O texto completo de cada decisão está em `docs/decisoes/`. **Antes de mexer nu
 - **Módulo JS novo:** `modulepreload` no `index.html` e `ARQUIVOS` no `sw.js`.
 - **Gerador de mapa mudou:** subir `MAP_GEN`. Lagos não muda.
 
+## Mapa do Nilo (branch `egito/mapa-do-nilo`, não publicado)
+
+Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`), bichos em `WILDLIFE.nile`; Doca e Porto exigem água na frente de um lado (`openFront`, `pesca.js`). Zebra, hipopótamo e crocodilo alfa vivos aprovados (28/12); carcaças, mapa e botão do menu aguardam o ok. `MAP_GEN` não mudou (os outros mapas saem idênticos). Ao publicar, registrar na trava.
+
 ## Pendências fora da arte
 
 - O que o Age of Empires 1 tem e o nosso não (só possibilidades, nada aprovado): `docs/jogo/11-pendencias-age1.md`.

@@ -20,6 +20,7 @@ import { drawStump } from './sprites.js';
 import { drawNature, drawGlints } from './ground-art.js';
 import { drawOldNature } from './ground-old.js';
 import { MAP_SIZE as N, TILE_W, TILE_H, BUILDINGS } from '../config.js';
+import { waterSteps } from '../map.js';
 import { G, cam, view, tileIndex } from '../state.js';
 import { worldToScreen } from '../camera.js';
 import { ctx, style } from './draw.js';
@@ -77,7 +78,7 @@ const C = {
 };
 
 // Grades por casa (valor no centro da casa) e máscara de terra batida
-let W, S, D, M, MR = 4, DESERT = false;
+let W, S, D, M, MR = 4, DESERT = false, NILE = null;   // NILE: passos até a água em cada casa (só no mapa do Nilo)
 const idx = (x, y) => (y < 0 ? 0 : y >= N ? N - 1 : y) * N + (x < 0 ? 0 : x >= N ? N - 1 : x);
 // Interpolação bilinear entre centros de casa
 function bil(A, x, y) {
@@ -125,12 +126,17 @@ function sample(x, y) {
     }
     return { kind: 'water', c, edge: wv - 0.5 };
   }
-  const desert = DESERT || !!G.desertGround?.has(idx(Math.floor(x), Math.floor(y)));   // conjunto: só no Debug vitrine
+  const rio = NILE ? bil(NILE, x, y) + (noise(x * 0.3, y * 0.3, SEED + 61) - 0.5) * 3 : 0;   // Nilo: distância do rio
+  const desert = DESERT || (NILE && G.tile[idx(Math.floor(x), Math.floor(y))] === 2 && rio > 6) || !!G.desertGround?.has(idx(Math.floor(x), Math.floor(y)));   // conjunto: só no Debug vitrine
   const big = noise(x * 0.11, y * 0.11, SEED + 11), mid = noise(x * 0.32, y * 0.32, SEED + 13);
   let c = mix(C.grassCool, C.grassWarm, smooth(0.2, 0.8, big));
   c = mix(c, C.grassDry, smooth(0.6, 0.86, mid) * 0.55);
   const lum = 0.9 + 0.2 * noise(x * 1.4, y * 1.4, SEED + 17);
   c = [c[0] * lum, c[1] * lum, c[2] * lum];
+  if (NILE) {   // margem de verde fechado, depois a savana de capim amarelo
+    c = mix(c, [58 * lum, 116 * lum, 46 * lum], (1 - smooth(2.5, 5.5, rio)) * 0.65);
+    c = mix(c, mix([188, 166, 82], [164, 142, 70], mid).map(v => v * lum), smooth(3.5, 7.5, rio) * 0.9);
+  }
   // terra: manchas naturais + terra batida (bases, trilhas, minas)
   const patch = smooth(0.74, 0.84, noise(x * 0.21, y * 0.21, SEED + 19) * 0.7 + noise(x * 0.6, y * 0.6, SEED + 20) * 0.3) * 0.65;
   const m = bilM(x, y);
@@ -292,6 +298,7 @@ export function buildGround() {
   sizeGround(); groundStats.gen++;
   SEED = mapSeed();
   DESERT = !!(G.map && G.map.type === 'desert');
+  NILE = G.map?.type === 'nile' ? Float32Array.from(waterSteps()) : null;
   W = new Float32Array(N * N); S = new Float32Array(N * N); D = new Float32Array(N * N);
   for (let i = 0; i < N * N; i++) { W[i] = G.tile[i] === 1 || (G.tile[i] === 4 && !G.oldBridges?.has(i)) ? 1 : 0; S[i] = G.tile[i] ? 1 : 0; }
   BRIDGES = findBridges(G.tile, N, G.oldBridges).map(b => ({ b, r: bridgeRect(toG, b) }));
