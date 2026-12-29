@@ -2,7 +2,7 @@
 // Cada pose vira um quadro em cache (o contorno único dos chefões é caro demais para montar a cada quadro).
 import { G, cam, view, troopTier } from '../state.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS } from '../config.js';
-import { TROOPS_A, scaleCorselet } from './egypt-troops-a.js';
+import { TROOPS_A, scaleCorselet, eraManto, eraSaiote } from './egypt-troops-a.js';
 import { TROOPS_B } from './egypt-troops-b.js';
 import { CHARIOTS } from './egypt-chariot.js';
 import { TROOPS_D } from './egypt-troops-d.js';
@@ -83,8 +83,10 @@ const art_guarda = (() => {
  const guard=(o,color)=>{const u={id:0,walking:!!o.walk};const g0=G.time;if(o.walk!=null)G.time=o.walk/2.07;else G.time=1.2;const g=stride(u);G.time=g0;
    const v=o.blow||0,lunge=Math.max(0,v)*2.2;if(v){g.f=[1.5+lunge*1.1,0];g.n=[-1.1-Math.abs(v)*1.6,0];g.y+=Math.max(0,v)*.7;}
    E(0,.3,6.5,1.9,'rgba(40,25,5,.3)');
-   humanLeg(true,g,TAN_D,'#6e4a2c');humanLeg(false,g,TAN,'#8a5e38');
+   const era=o.era||3;   // III é a publicada; IV e V trocam manto, saiote, grevas e braçadeira
+   humanLeg(true,g,TAN_D,era>=4?'#9c6f24':'#6e4a2c');humanLeg(false,g,TAN,era>=5?'#e7b84a':era===4?'#d9a344':'#8a5e38');
    at(lunge,g.y,(o.walk!=null?.05:0)+v*.13,()=>{
+     eraManto(color,era);
      const pull=o.pull||0,sx=pull?11.8:8-Math.max(0,v)*.6,sy=pull?-6:-2.6;
      arm(3.4,-7.8,sx-1,sy,1,TAN_D,TAN_D);
      const tier=o.tier||0;   // 1 = Khopesh pesado: couraça de escamas, escudo e lâmina maiores
@@ -92,6 +94,7 @@ const art_guarda = (() => {
      part('M-3.8-2L4-2.2C4.8 0 5.4 2 5.8 4.2C2.6 5.2-2 5.2-5 4.2C-4.8 2-4.4 0-3.8-2Z',LINEN,()=>{line('M-2.6-1L-3.6 5M-.6-1L-1 5.4M3-1L4.2 5',LINEN_D,.6);});
      part('M.4-1.6L3.2-1.6L4 5.4L.2 5.6Z',color,()=>line('M.4 4.4L4 4.2',GOLD,1),.8);
      line('M-3.8-1.8L4.1-2',OUT,2.2);line('M-3.8-1.8L4.1-2',GOLD,1.3);
+     eraSaiote(color,era);
      if(tier)scaleCorselet(color);
      const colar=()=>part('M-3.2-8.8C-1.6-6.2 2.2-5.8 4.2-8.6C3.4-9.6 2.2-10 .4-10C-1.4-10-2.6-9.6-3.2-8.8Z',GOLD,()=>line('M-2.6-8.2C-1-6.8 2-6.6 3.6-8.2',color,.9),.8);
      const ombreira=()=>{if(tier)part('M-5-6.6C-5-9-3.4-10-1.8-9.7C-.4-9.4.2-8.2.2-6.8C-1.6-6-3.6-6-5-6.6Z',BRONZE,()=>{E(-2.8,-8.8,1.3,.8,BRONZE_L);line('M-4.8-7.2C-3.4-6.6-1.8-6.6-.1-7.4',color,.8);},.9);};
@@ -99,7 +102,8 @@ const art_guarda = (() => {
      at(sx,sy,pull?.5:.04,()=>{const k=tier?.92:.72;dr.ctx.scale(k,k);shield(color);if(tier){line('M-4.4 6L-4.4-4C-4.4-8.6-2.4-10.6 0-10.6C2.4-10.6 4.4-8.6 4.4-4L4.4 6Z',BRONZE,1.5);}});
      const ang=v>0?-.5+2.25*v:v<0?-.22+.75*v:(pull?-1.05:-.85),hx=v>0?-3.4+8*v:v<0?-5-.4*-v:-5,hy=v>0?-13+6.4*v:v<0?-3+9.4*v:-3;
      if(v>0)at(-.6,-7.4,0,()=>slash(.25,20,-1.75,.2));
-     arm(-2.6,-7.6,hx,hy,1,TAN,TAN);sobreOmbro(-2.6,-7.6,()=>{if(v<=0)colar();cabeca();});ombreira();at(hx,hy,ang,()=>{if(tier)dr.ctx.scale(1.3,1.3);khopesh();});grip(hx,hy,TAN);
+     arm(-2.6,-7.6,hx,hy,1,TAN,TAN);sobreOmbro(-2.6,-7.6,()=>{if(v<=0)colar();cabeca();});ombreira();
+     if(era>=4)line(`M${-2.6+(hx+2.6)*.5-1.4} ${-7.6+(hy+7.6)*.5-.4}l2.8 1`,era>=5?GOLD:BRONZE,2);at(hx,hy,ang,()=>{if(tier)dr.ctx.scale(1.3,1.3);khopesh();});grip(hx,hy,TAN);
    });};
  const fig=(sx,sy,z,face_,o,color)=>{const g=dr.ctx;g.save();g.translate(sx,sy);g.scale(z*face_,z);guard(o,color);g.restore();};
  return fig;
@@ -520,7 +524,7 @@ const ART = {
   eg_god_horus: { s: 135 / 152, box: [86, 172, 9], still: godHorus, glow: ['255,232,140', '214,168,40', '255,250,215'] },
 };
 // tropas com uma roupa por era: a era entra no quadro guardado. Sem era (Arena, ícones) vale a III
-const BY_ERA = new Set(['eg_scout', 'eg_lancechariot', 'eg_lancechariot2', 'eg_harpoon', 'eg_blades', 'eg_chariot', 'eg_sem', 'eg_shield', 'eg_sherden', 'eg_composite', 'eg_composite2']);
+const BY_ERA = new Set(['eg_scout', 'eg_lancechariot', 'eg_lancechariot2', 'eg_harpoon', 'eg_blades', 'eg_chariot', 'eg_sem', 'eg_shield', 'eg_sherden', 'eg_composite', 'eg_composite2', 'eg_lancer', 'eg_guard']);
 // camponês (parte 5): só o ícone usa este quadro; na partida ele é o aldeão de units-art.js com as peças do Egito
 ART.eg_villager = { s: 1, box: [18, 36, 8], fn: (o, x, y, s, f, color) => {
   const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s);

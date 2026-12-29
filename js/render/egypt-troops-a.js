@@ -97,23 +97,37 @@ const bigShield = color => {
   }, 1.1);
   line(d, color, 1.5); E(0, -3.4, 1.7, 1.7, BRONZE); E(-.4, -3.8, .6, .6, BRONZE_L);
 };
+// camada da era (III é a publicada): manto curto na IV, longo com barra de ouro na V; braçadeiras e grevas na IV e V
+export const eraManto = (color, era) => {
+  if (era === 4) part('M-2-9.4C-5.6-8.4-7.4-4-8.6 1.4C-6.6 2.8-4.6 2.4-3.4 1L-1.6-3Z', color, () => line('M-8.8.2C-7 1.4-5.2 1.2-3.4-.4', GOLD, 1), .9);
+  if (era >= 5) part('M-2-9.4C-6.6-8-8.8-1-11.4 8.6C-8.4 10.8-5.4 10-3.6 8L-1.4-2Z', color, () => { line('M-4.6-6C-6.6-1-7.4 3-8 9', 'rgba(0,0,0,.22)', 1); line('M-12 7C-9 9.2-6 8.6-3 6.4', GOLD, 1.4); line('M-12 5C-9 7-6.2 6.6-3.4 4.6', GOLD, .6); }, .9);
+};
+// barra do saiote e cinto com pingente (IV e V)
+export const eraSaiote = (color, era) => {
+  if (era < 4) return;
+  line('M-4.8 3.6C-2 4.8 2.4 4.8 5.6 3.4', era >= 5 ? GOLD : color, era >= 5 ? 1.8 : 1.5);
+  if (era >= 5) for (const x of [-2.6, 4]) { line(`M${x} -1.4L${x} 1.4`, GOLD, .9); dot(x, 2.2, .9, GOLD); }
+};
 const lancer = (o, color) => human(o, (v, g) => {
+  const era = o.era || 3;
   const sx = 7.8, sy = -1.4;
+  eraManto(color, era);
   arm(3.4, -7.8, sx - 1, sy, 1, TAN_D, TAN_D);
   const tier = o.tier || 0;   // 0 Lanceiro do Nilo · 1 Lança longa · 2 Guarda real
-  const topo = () => { collar(color, GOLD); at(.9, -13, v * -.06, () => {
+  const topo = () => { if (era > 2) collar(era >= 5 ? GOLD : color, era >= 5 ? color : GOLD); at(.9, -13, v * -.06, () => {
     face();
     if (tier === 2) return bronzeHelm(color);
     wig(); line('M-3.4-2.2C-1.4-3.6 1.6-3.6 3.6-2.4', color, 1.3);
     if (tier) { part('M-3.4-2.6C-3.4-5.6-1-6.4.8-6.2C3-5.8 3.8-4.4 3.8-2.8C1.4-3.8-1-3.8-3.4-2.6Z', '#a8703c', () => line('M-2-4.8C0-5.8 2-5.4 3.2-4.4', '#c99a62', .7), .8); }
   }); };
-  torso(); kilt(); flap(color); belt(GOLD);
+  torso(); if (era === 2) kilt('#d3bd8e', '#a8915f'); else { kilt(); flap(color); } belt(era === 2 ? '#8a5c38' : GOLD); eraSaiote(color, era);
   if (tier === 1) linenCorselet(color); if (tier === 2) scaleCorselet(color);
   topo();
   at(sx, sy, .06, () => { dr.ctx.scale(.86, .86); (tier === 2 ? royalShield : bigShield)(color); });
   // lança: erguida em guarda; no golpe baixa e estoca para a frente
   const thrust = v > 0, hx = thrust ? 1 + 4 * v : v < 0 ? -7 : -6.4, hy = thrust ? -4.6 : -3.6, ang = thrust ? 1.5 : v < 0 ? 1.45 : -.06;
   arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(topo);
+  if (era >= 4) line(`M${-2.6 + (hx + 2.6) * .5 - 1.4} ${-7.6 + (hy + 7.6) * .5 - .4}l2.8 1`, era >= 5 ? GOLD : BRONZE, 2);
   at(hx, hy, ang, () => {
     const top = tier ? -28 : -22;
     stick(0, 10, 0, top, tier ? 1.05 : .95, WOOD);
@@ -126,7 +140,7 @@ const lancer = (o, color) => human(o, (v, g) => {
     });
   });
   hand(hx, hy);
-}, { wide: .4 });
+}, { wide: .4, boots: (o.era || 3) === 2 ? ['#a26d44', '#c98e5f'] : (o.era || 3) >= 4 ? ['#9c6f24', (o.era || 3) >= 5 ? '#e7b84a' : '#d9a344'] : undefined });
 
 // ---------- 3. Arpoador dos pântanos: faixa de junco, arpão farpado nas duas mãos, rolo de corda ----------
 const harpoon = color => {
