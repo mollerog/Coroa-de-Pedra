@@ -4,7 +4,6 @@
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { mats, frustum, door, jar, palm, hang, enclosure, royalTiles } from './egypt-homes.js';
-import { edges } from './homes-art.js';
 
 const { OUT, scene, P: Q, shape, pen, beam, oval, tone, lit, soil, pad, pennant, standard, lerp, lathe, lid, trace } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', LINEN = '#efe6cc', REED = '#bd9a52', PALM = '#8a6236', DARK = '#2b1a10';
@@ -95,18 +94,72 @@ function jambMark(b, x, y, z, era, team) {
   if (era >= 4) { const r = era === 5 ? 0.06 : 0.045; lathe(x, y, [[z, r], [z + (era === 5 ? 4 : 2.5), r * 0.7]], era === 5 ? GOLD : '#e6cd98', null, 1.2); }
   pennant(Q(x, y, z + (era >= 4 ? 2 : 0)), 18, 12, team.c, team.d, era === 5, clock);
 }
-function banks(era, lines, door, front, h = BH[era]) {
-  const t = 0.055, c = BC[era];
-  const open = lines.flatMap(l => [...door].some(k => l[0] === DOOR[k][0] && l[1] > 0 === DOOR[k][1] > 0) && l[2] < -0.5 && l[3] > 0.5 ? [[l[0], l[1], l[2], -GAP], [l[0], l[1], GAP, l[3]]] : [l]);
-  const piece = (x0, x1, y0, y1) => frustum(x0, x1, y0, y1, 0, h, 0.02, c, { w: 1.5, tc: tone(c, 1.05), courses: era >= 2, brick: era === 2,
-    paint: era >= 4 ? (M, len) => { pen([M(0, 2.2), M(len, 2.2)], RED, 1.5); if (era === 5) pen([M(0, 4.4), M(len, 4.4)], TEAL, 1.5); } : undefined });
-  for (const [side, line, a0, a1] of open.filter(l => l[1] > 0 === front)) {   // na quina, o lance L cobre o canto e o R encosta nele (sem sobra)
-    const q = v => Math.abs(Math.abs(v) - 0.93) < 0.001;
-    side === 'L' ? piece(a0 - t, a1 + t, line - t, line + t) : piece(line - t, line + t, q(a0) ? a0 + t - 0.04 : a0 - t, q(a1) ? a1 - t + 0.04 : a1 + t);
+// Muro da roça junta: a faixa a 0,015–0,125 casa para dentro da beirada do CONJUNTO de roças, como uma peça só.
+// Cada roça desenha o pedaço que cai no lote dela (a casa de quina de dentro fica com a roça da diagonal),
+// então toda quina sai em meia-esquadria, sem tira cruzando nem sobra. Um fio (0,06) repete o muro da vizinha
+// de trás, para o chão desta roça não morder a emenda.
+const OUTER = 0.015, INNER = 0.125, BEFORE = -1.06;
+const LINE = 0.9;   // pen() põe o risco inteiro por cima; shape() só deixa metade: com 1,5 o muro saía o dobro de grosso
+function banks(era, J, gates, front, h, done) {
+  const c = BC[era], lo = done ? BEFORE : -1;   // em obra a vizinha ainda não emenda nela: não repete nada
+  const U = (x, y) => { const i = Math.floor(x) + 1, j = Math.floor(y) + 1; return i >= 0 && i < 2 && j >= 0 && j < 2 || i >= -1 && i <= 2 && j >= -1 && j <= 2 && J(i, j); };
+  const inside = (x, y, r) => U(x - r, y - r) && U(x + r, y - r) && U(x - r, y + r) && U(x + r, y + r);
+  const ring = (x, y) => inside(x, y, OUTER) && !inside(x, y, INNER);
+  // portão: só no lado inteiro livre
+  const doors = [...gates].map(k => ({ along: DOOR[k][0] === 'L', s: DOOR[k][1] })).filter(d => [-1, 1].every(e => d.along ? ring(e * (GAP + 0.05), d.s * 0.93) : ring(d.s * 0.93, e * (GAP + 0.05))));
+  const band = (x, y) => ring(x, y) && !doors.some(d => { const [a, q] = d.along ? [x, y] : [y, x]; return Math.abs(a) < GAP && Math.abs(q - d.s * 0.93) < 0.07; });
+  // da frente (depois da lavoura): o que tem o lado de fora na direção da câmera
+  const near = (x, y) => !U(x + INNER, y) || !U(x, y + INNER) || !U(x + INNER, y + INNER);
+  const cuts = [lo, 1, -GAP, GAP];
+  for (const k of [-1, 0, 1]) for (const d of [-INNER, -OUTER, 0, OUTER, INNER]) cuts.push(k + d);
+  const v = [...new Set(cuts.filter(a => a >= lo && a <= 1))].sort((a, b) => a - b), n = v.length - 1;
+  const mid = i => (v[i] + v[i + 1]) / 2;
+  // fora do lote só se repete o muro que atravessa a emenda reto (repetir uma quina riscava por cima dela)
+  const mine = (x, y) => (x > -1 || band(-0.8, y)) && (y > -1 || band(x, -0.8));
+  const on = (i, j) => { const x = mid(i), y = mid(j); return band(x, y) && mine(x, y) && near(x, y) === front; };
+  const E = 0.004, faces = [], tops = [], edges = [];
+  for (const side of ['L', 'R']) {   // L: face voltada para +y · R: voltada para +x
+    const at = (a, q) => side === 'L' ? [a, q] : [q, a];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const open = k => k < n && on(...at(k, j)) && !band(...at(mid(k), v[j + 1] + E));
+      if (!open(i)) continue;
+      let z = i; while (open(z + 1)) z++;
+      const a0 = v[i], a1 = v[z + 1], q = v[j + 1];
+      // ponta: sem risco quando o muro segue reto (emenda com a roça vizinha)
+      const end = (a, d) => !(band(...at(a + d * E, q - E)) && !band(...at(a + d * E, q + E)));
+      faces.push({ side, at, a0, a1, q, e0: end(a0, -1), e1: end(a1, 1) });
+      i = z;
+    }
   }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    if (!on(i, j)) continue;
+    const [x0, x1, y0, y1] = [v[i], v[i + 1], v[j], v[j + 1]];
+    tops.push([Q(x0, y1, h), Q(x1, y1, h), Q(x1, y0, h), Q(x0, y0, h)]);
+    if (!band(mid(i), y0 - E)) edges.push([Q(x0, y0, h), Q(x1, y0, h)]);
+    if (!band(mid(i), y1 + E)) edges.push([Q(x0, y1, h), Q(x1, y1, h)]);
+    if (!band(x0 - E, mid(j))) edges.push([Q(x0, y0, h), Q(x0, y1, h)]);
+    if (!band(x1 + E, mid(j))) edges.push([Q(x1, y0, h), Q(x1, y1, h)]);
+  }
+  const depth = f => (f.a0 + f.a1) / 2 + f.q;
+  for (const f of faces.sort((a, b) => depth(a) - depth(b))) {
+    const M = (s, hh) => Q(...f.at(f.a0 + s / K.EDGE_PX, f.q), hh), len = (f.a1 - f.a0) * K.EDGE_PX;
+    shape([M(0, 0), M(len, 0), M(len, h), M(0, h)], tone(c, lit(f.side) * (f.side === 'L' ? 1.02 : 1)), () => {
+      if (era >= 2) K.stones(M, 0, len, 0, h, { row: era === 2 ? 4.6 : 7.4, block: era === 2 ? 8 : 14, ink: era === 2 ? 0.24 : 0.16, all: era === 2 ? 0.7 : 0.4 });
+      if (era >= 4) pen([M(0, 2.2), M(len, 2.2)], RED, 1.5);
+      if (era === 5) pen([M(0, 4.4), M(len, 4.4)], TEAL, 1.5);
+    }, 0);
+    pen([M(0, 0), M(len, 0)], OUT, LINE);
+    if (f.e0) pen([M(0, 0), M(0, h)], OUT, LINE);
+    if (f.e1) pen([M(len, 0), M(len, h)], OUT, LINE);
+  }
+  const d = dr.ctx, cap = tone(tone(c, 1.05), 1.13);
+  d.beginPath();
+  for (const p of tops) { d.moveTo(...p[0]); for (const q of p.slice(1)) d.lineTo(...q); d.closePath(); }
+  d.fillStyle = cap; d.fill(); d.strokeStyle = cap; d.lineWidth = 0.6; d.stroke();   // o traço fino fecha as emendas
+  for (const l of edges) pen(l, OUT, LINE);
 }
 export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = false, near4 = '0'.repeat(16), door: gates = 'F' } = {}) {
-  const J = (i, j) => near4[(j + 1) * 4 + i + 1] === '1', lines = edges(J, 0.93), g = grow / 6, crop = CROPS[b.model || 0];
+  const J = (i, j) => near4[(j + 1) * 4 + i + 1] === '1', g = grow / 6, crop = CROPS[b.model || 0];
   // Obra: 1 marcação com estacas · 2–3 canais secos e muro subindo · 4–5 água · 6 a máquina d'água
   const stage = b.progress >= 1 ? 7 : grow, rise = stage > 5 ? 1 : Math.max(0, (stage - 1) / 4);
   if (stage <= 6) grow = stage === 6 ? 3 : 0;
@@ -118,7 +171,7 @@ export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = f
     for (const [i, j, p] of [[0, -1, [-0.9, 0.9, -1, -0.86]], [1, -1, [-0.9, 0.9, -1, -0.86]], [0, 2, [-0.9, 0.9, 0.86, 1]], [-1, 0, [-1, -0.86, -0.9, 0.9]], [2, 0, [0.86, 1, -0.9, 0.9]]]) if (J(i, j)) shape([Q(p[0], p[3]), Q(p[1], p[3]), Q(p[1], p[2]), Q(p[0], p[2])], '#a07a4e', null, 0);
     const alone = !near4.includes('1') && gates === 'F';
     const E = alone && enclosure(-0.985, 0.985, -0.985, 0.985, wallH(BH[era] - 1), { low: BC[era], trim: tone(BC[era], 1.2) }, { closed: true, gap: [-GAP, GAP] });
-    if (stage > 1) { if (E) E.back(); else banks(era, lines, gates, false, wallH(BH[era])); }
+    if (stage > 1) { if (E) E.back(); else banks(era, J, gates, false, wallH(BH[era]), b.progress >= 1); }
     // canteiros em quadras, cada um com a sua borda de terra
     const beds = [[-0.78, -0.13, -0.47, 0.0], [0.13, 0.78, -0.47, 0.0], [-0.78, -0.13, 0.22, 0.78], [0.13, 0.78, 0.22, 0.78]];
     // canal de trás de muro a muro, o do meio e, da Era II em diante, o atravessado
@@ -147,7 +200,7 @@ export function drawEgyptFarmArt(b, era, team, { grow = 6, plow = false, rot = f
     if (era === 5) sakia(-0.46);
     if (era >= 3) for (const x of [0.68, 0.78]) { const [a, c] = Q(x, -0.76); for (const [dx, dy] of [[-3, -11], [0, -15], [3, -10]]) { beam([[a, c], [a + dx, c + dy]], 1, '#5f9a46'); for (const u of [-3.4, -1.7, 0, 1.7, 3.4]) pen([[a + dx, c + dy], [a + dx + u, c + dy - 4 + Math.abs(u) * 0.5]], '#3f6a2a', 1); } }
     }
-    if (stage > 1) { if (E) E.front(endFace(-GAP, 0.985, wallH(BH[era] - 1), BC[era])); else banks(era, lines, gates, true, wallH(BH[era])); }
+    if (stage > 1) { if (E) E.front(endFace(-GAP, 0.985, wallH(BH[era] - 1), BC[era])); else banks(era, J, gates, true, wallH(BH[era]), b.progress >= 1); }
     const k = gates[0];
     if (b.progress >= 1 && k) { const u = -GAP - 0.09, v = DOOR[k][1] * (alone ? 0.9 : 0.93); jambMark(b, DOOR[k][0] === 'L' ? u : v, DOOR[k][0] === 'L' ? v : u, alone ? BH[era] - 1 : BH[era], era, team); }
   });
