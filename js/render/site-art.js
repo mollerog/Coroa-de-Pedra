@@ -6,6 +6,7 @@
 // Obra em etapas: marcação com cordas, alicerce, paredes com andaime, armação do telhado.
 // Muralhas e portões em obra ficam em wall-art.js (a peça encaixa na vizinha).
 // =====================================================================
+import { drawEgyptFarmRuin } from './egypt-fields.js';
 import { ctx } from './draw.js';
 import { BEAM, DRUM, GRAY, HONEY, OUT, P, R, SLATE, THATCH, TILE, PLASTER, barrel, beam, face, flat, lathe, lerp, lid, lit, log, near, oval, pen, rock, scene, shape, soil, stake, stones, tone, trace, under, wallFace } from './build-kit.js';
 import { PLANK, SHINGLE, planks } from './homes-art.js';
@@ -482,6 +483,7 @@ export const drawRuinArt = (b, era) => scene(b, () => { egy = !!b.egypt; ruin(eg
 function ruin(b, era) {
   const { x0, y0, x1, y1, w, d, h, form, s } = planta(b), wall = b.type === 'wall' || b.type === 'stonegate', line = wall || b.type === 'palisade' || b.type === 'gate', stony = era >= 4 || egy && era > 1 || STONY[b.type] || wall, m = reeds(b) ? reedDebris(era) : debris(era, stony), c = m.wall || '#8f8577';
   soil(s / 2 + (line ? 0.02 : 0.06), { c: stony ? '#6f6352' : '#4e3d2c', k: 0.78, bits: 6 * s });
+  if (egy && b.type === 'farm') return drawEgyptFarmRuin(b, era, R);
   if (line) {
     heap(0, -0.04, 0.36, 0.95, m);
     if (reeds(b)) for (let i = 0; i < 9; i++) { const [x, y] = P(-0.3 + R() * 0.6, -0.2 + R() * 0.34); plankAt(x, y - 3 - R() * 5, 6 + R() * 4, R() * 3, tone('#c4a057', 0.85 + R() * 0.3), 2.4); }   // juncos caídos

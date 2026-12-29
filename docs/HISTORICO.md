@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.212.0** (Egito: Barca e Torre flutuante com desenho por era; fim do desenho por era egípcio).
 - **v0.211.0** (Egito: Barco de pesca, Galé e Navio de fogo com desenho por era).
 - **v0.210.0** (Egito: um desenho por era para mais 13 unidades, do Composto aos carros de carga).
 - **v0.209.0** (Egito: Canga com cestos e Burro com alforjes no lugar do Carrinho e da Carroça; Cheia do Nilo +150 por plantio; Rodas de seis raios, bigas 25%).
