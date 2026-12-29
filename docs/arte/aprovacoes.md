@@ -403,3 +403,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagem em `aprovacoes/060/` (Sacerdote e Campeão; o Monge foi mostrado antes, na mesma conversa).
 - **APROVADO** por Gabriel em 29/12/2026 18:57 BRT: "Aprovado".
 - Na trava: `unidade/{healer era4-5, priest era5, champion era5}`, 72 peças.
+
+## 061 · Medieval: mercenários por era, leva 2 (v0.216.0)
+
+- Machadeiro e Fundeiro ganham desenho próprio nas Eras II, IV e V; Paveseiro, nas IV e V. A III é o desenho que já existia. Os ícones não mudam.
+- Imagens em `aprovacoes/061/`.
+- **APROVADO** por Gabriel em 29/12/2026 19:43 BRT: "aprovado".
+- Na trava: `unidade/{axeman era1-2,4-5, slinger era1-2,4-5, paveser era4-5}`, 180 peças.
