@@ -84,7 +84,7 @@ mapa no limite de baixo: ${floor ? 'sim' : 'não'} | agora ${now()}`;
 function blockWhileFrozen(e) {
   if (!app.frozen || !app.running || app.paused || G.over) return;
   if (e.target.closest?.('#game, #minimap, #overlay, #btnMenu')) return;
-  if (G.egypt && e.target.closest?.('#actions, #egyptBar')) return;   // Debug expansão: monta a cena com o tempo parado
+  if (G.egypt && e.target.closest?.('#actions, #selOrders, #egyptBar')) return;   // Debug expansão: monta a cena com o tempo parado
   e.stopPropagation();
   e.preventDefault();
 }
