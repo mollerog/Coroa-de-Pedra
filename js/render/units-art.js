@@ -1397,7 +1397,7 @@ export function drawPenned(type, team, i, sx, sy) {
   ctx.restore(); G.time = now;
 }
 
-const drawMercFig = (u, color, era) => u.civ === 'egypt' ? EGYPT_MERCS[u.type](u, color, era) : MERCS[u.type](u, color);   // mercenários: desenho próprio (merc-art.js)
+const drawMercFig = (u, color, era) => u.civ === 'egypt' ? EGYPT_MERCS[u.type](u, color, era) : MERCS[u.type](u, color, era);   // mercenários: desenho próprio (merc-art.js)
 export const FIGURES = { axeman: drawMercFig, slinger: drawMercFig, paveser: drawMercFig, greatsword: drawMercFig, blackknight: drawMercFig, villager: drawVillager, soldier: drawInfantry, maceman: drawInfantry, royalarcher: drawBowman, confessor: drawCleric, preacher: drawCleric, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider, ambusher: drawAmbusher, cleaver: drawCleaver, roper: drawRider,
   champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, donkeycart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
