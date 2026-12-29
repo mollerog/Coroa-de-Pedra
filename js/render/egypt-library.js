@@ -1,11 +1,11 @@
-// Casa da Vida (a Biblioteca do Egito), Eras III a V, lote 2x2. CANDIDATA: ainda não aprovada pelo Gabriel.
+// Casa da Vida (a Biblioteca do Egito), Eras III a V, lote 2x2. Obra, dano e ruína em site-art.js (EG_PLAN).
 // Perfil: docs/arte/civ/egito.md; vistoria: docs/arte/egito-vistoria.md.
 // O que identifica: arquivo de nichos cheios de rolos, escriba sentado e o íbis de Thot.
-// III sala de escrita com cobertura na frente · IV nave alta no meio, duas alas de arquivo e um íbis · V em escolha: A sala das colunas · B recinto murado com lago.
+// III sala de escrita com cobertura na frente · IV nave alta no meio, duas alas de arquivo e um íbis · V sala das colunas, com a nave levantada.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { medidasCoberta } from '../coberta.js';
-import { mats, frustum, cornice, door, win, jar, hang, coberta, royalTiles, enclosure } from './egypt-homes.js';
+import { mats, frustum, cornice, door, win, jar, hang, coberta, royalTiles } from './egypt-homes.js';
 
 const { EDGE_PX, scene, P: Q, shape, pen, beam, oval, tone, lathe, lid, soil, pad, standard, under } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', DARK = '#2b1410', PAPYRUS = '#f3e2ac', SKIN = '#b8764a', LINEN = '#efe6cc';
@@ -116,8 +116,8 @@ function moon(M, s, h) {
   shape([M(s - 5.4, h + 1), M(s - 4, h - 2.6), M(s, h - 4.4), M(s + 4, h - 2.6), M(s + 5.4, h + 1), M(s + 2.8, h - 1.2), M(s, h - 1.8), M(s - 2.8, h - 1.2)], GOLD, null, 1);
   shape(ring(3, 1.6), '#f4f1e4', null, 1.1);
 }
-// V, opção A: sala das colunas. Corpo largo e simétrico, nave central levantada acima do telhado com janelas em grade
-function eraVa(b, m, team) {
+// V: sala das colunas. Corpo largo e simétrico, nave central levantada acima do telhado com janelas em grade
+function eraV(b, m, team) {
   front(b, -0.94, -0.9, 0.94, -0.12, 72);
   const w = 1.84, len = w * EDGE_PX;
   const H = block(-0.92, 0.92, -0.9, -0.12, 34, m, 5);
@@ -134,41 +134,9 @@ function eraVa(b, m, team) {
   scribe(0.82, 0.62);
   scrollJar(0.42, 0.9, 0.9);
 }
-// Lago do íbis: borda de pedra, água, lótus e touceiras de papiro
-function ibisPond(x0, x1, y0, y1, m) {
-  shape([Q(x0, y1), Q(x1, y1), Q(x1, y0), Q(x0, y0)], m.trim, null, 1.5);
-  const a = 0.07;
-  shape([Q(x0 + a, y1 - a), Q(x1 - a, y1 - a), Q(x1 - a, y0 + a), Q(x0 + a, y0 + a)], '#3f93ad', () => pen([Q(x0 + 0.14, y0 + 0.18), Q(x1 - 0.16, y0 + 0.18)], 'rgba(220,245,250,.7)', 1.3), 1.2);
-  for (const [u, v] of [[0.3, 0.7], [0.72, 0.38]]) { const p = Q(x0 + (x1 - x0) * u, y0 + (y1 - y0) * v); oval(p[0], p[1], 3.6, 1.9, '#4f8a3c', 0.9); oval(p[0] + 1, p[1] - 1.6, 1.5, 1.4, '#f4dbe4', 0.8); }
-}
-function reeds(x, y) {
-  const [cx, cy] = Q(x, y);
-  for (const [dx, h] of [[-4, 13], [0, 18], [4, 14]]) { beam([[cx + dx * 0.3, cy], [cx + dx, cy - h]], 1, '#4f8a3c'); for (const t of [-3, 0, 3]) pen([[cx + dx, cy - h], [cx + dx + t, cy - h - 3.6]], '#7fae4a', 1.2); }
-}
-// V, opção B: recinto murado. Sala alta no fundo, arquivo dos dois lados da porta e o lago do íbis no pátio
-function eraVb(b, m, team) {
-  front(b, -0.94, -0.94, 0.94, 0.94, 58);
-  const yard = enclosure(-0.96, 0.96, -0.96, 0.96, 7, m, { closed: true, gap: [-0.24, 0.24] });
-  yard.back();
-  const w = 1.6, len = w * EDGE_PX;
-  const T = block(-0.42, 0.42, -0.92, -0.58, 60, m, 5);
-  for (const u of [0.25, 0.5, 0.75]) win(T.L, u * 0.84 * EDGE_PX, 48, m, 4.4, 7);
-  const H = block(-0.8, 0.8, -0.78, -0.32, 36, m, 5);
-  door(H.L, len / 2 - OT, 11, 20, m, { small: true });
-  for (const u of [0.19, 0.81]) archive(H.L, u * len, 10, 2, 3);
-  hang(H.R, 0.24 * EDGE_PX, 29, 7, 15, team, true);
-  ibisPond(-0.74, -0.16, 0.08, 0.62, m);
-  reeds(-0.66, 0.18);
-  ibis(-0.42, 0.38, m, 5, 1);
-  // a ponta do muro que aparece no vão do portão precisa de tampa, senão vira um buraco (cobrança do Gabriel, 29/12)
-  yard.front(() => {
-    const x = -0.24, ye = 0.96, yi = ye - 0.17, yt = ye - 0.035;
-    shape([Q(x, ye, 0), Q(x, yi, 0), Q(x, yi, 7), Q(x, yt, 7)], tone(m.low, 0.72), null, 1.6);
-  });
-}
 function library(b, era, team) {
   const m = mats(era);
   ground(era, m);
-  [eraIII, eraIV, b.libV === 'b' ? eraVb : eraVa][era - 3](b, m, team);   // libV: só para comparar as opções da V
+  [eraIII, eraIV, eraV][era - 3](b, m, team);
 }
 export const drawEgyptLibraryArt = (b, era, team) => scene(b, () => library(b, Math.max(3, era), team));

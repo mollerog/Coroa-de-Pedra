@@ -430,7 +430,7 @@ function comoEgito(criar) {
 const DE_EGYPT_ART = ['scout', 'warden', 'soldier', 'swordsman', 'archer', 'skirmisher', 'cavalry', 'horsearcher', 'healer', 'templar', 'champion', 'royalknight', 'crossbow', 'arquebus'];
 // e as desenhadas por units-art.js com as peças do Egito (todas as poses)
 const DE_FIGURA = ['priest', 'ram', 'catapult', 'warcamel', 'oxcart', 'donkeycart', 'warelephant', 'tamepanther', 'warpanther', 'axeman', 'slinger', 'paveser', 'greatsword', 'blackknight'];
-const EG_PREDIOS = ['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'siege', 'corral', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel', 'beasthouse', 'tavern', 'dock'];
+const EG_PREDIOS = ['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'siege', 'corral', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel', 'beasthouse', 'tavern', 'dock', 'library'];
 const niveisDe = t => TROOPS[t] ? TROOPS[t].tiers.map((_, k) => k) : [undefined];
 
 function tropaEgipcia(id, tipo, { era, team = 0, face = 1, tier, depois, campos }) {

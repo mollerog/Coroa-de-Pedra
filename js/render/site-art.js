@@ -152,6 +152,13 @@ const EG_PLAN = {
     ...[34, 34, 34].map(h => ({ box: [-0.5, 0.46, -0.82, -0.02, h + 4], form: 'n' })),
     ...[[33, 48], [40, 58]].map(([h, t]) => ({ box: [-0.42, 0.42, -0.86, -0.04, h], towers: [[-0.88, -0.42, -0.34, 0.04, t], [0.42, 0.88, -0.34, 0.04, t]], form: 'n' })),
   ]],
+  // Casa da Vida (egypt-library.js), a partir da Era III. IV: nave e duas alas; V: corpo largo com a nave em cima
+  library: [(() => {
+    const III = { box: [-0.92, 0.18, -0.88, -0.1, 44], low: [[0.22, 0.92, -0.82, -0.1, 28]], form: 'n' };
+    return [III, III, III,
+      { box: [-0.32, 0.32, -0.9, -0.06, 54], behind: [[-0.92, -0.34, -0.66, -0.06, 30]], low: [[0.34, 0.92, -0.66, -0.06, 30]], form: 'n' },
+      { box: [-0.92, 0.92, -0.9, -0.12, 34], towers: [[-0.46, 0.46, -0.78, -0.34, 66]], nested: true, form: 'n' }];
+  })()],
 };
 // Casa do governador: o recinto ocupa o lote; da Era II em diante, o pilono (ou a casa) na frente
 const EG_GOV = [null, [[-0.95, 1.15, 0.6, 1.5, 24]], [[-1.7, -0.45, 1.2, 1.7, 34], [0.45, 1.7, 1.2, 1.7, 34]], [[-1.75, -0.5, 1.2, 1.75, 46], [0.5, 1.75, 1.2, 1.75, 46]], [[-1.75, -0.5, 1.15, 1.75, 56], [0.5, 1.75, 1.15, 1.75, 56]]];
