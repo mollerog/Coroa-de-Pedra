@@ -165,7 +165,7 @@ Cada parte termina em algo que você testa ou aprova. Desenho novo sempre passa 
 6. **Feita (v0.183.0).** Camponês em todas as poses do aldeão (mesma função de desenho, `drawVillager`), com ferramentas de bronze. Cargas, carrinho e carroça são os mesmos do medieval.
 7. **Feita (v0.183.0).** Batedor a pé: parado, correndo e atacando (`eg_scout` em `egypt-troops-a.js`). Anda na velocidade do Explorador (a cavalo).
 
-Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, das tropas da parte 4, o desenho de cada nível de pesquisa (Lança longa, Arco longo etc.).
+Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Os níveis de pesquisa de Lanceiro, Khopesh e Medjai têm desenho próprio desde a v0.206.0, e essas pesquisas têm nomes egípcios.
 
 ### C. Cidade
 

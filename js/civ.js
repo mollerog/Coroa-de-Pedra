@@ -44,11 +44,36 @@ const EGYPT = {
   siegeship:   { name: 'Torre flutuante', plural: 'Torres flutuantes', short: 'Torre', icon: 'eg_siegeship', strong: 'Chuva de flechas contra prédios no litoral · fraca contra navios' },
   cannonship:  { name: 'Torre flutuante real', short: 'Torre II', icon: 'eg_cannonship', desc: 'As Torres flutuantes ficam reais: 220 de vida, +150 em prédios, alcance 8 (as que já existem também). O preço não muda.' },
   wargalley:   { name: 'Galé de guerra', short: 'Galé II', icon: 'eg_wargalley' },
-  galleass:    { name: 'Galeaça', icon: 'eg_galleass' },
+  galleass:    { name: 'Nau de guerra', short: 'Nau', icon: 'eg_galleass', desc: 'As Galés de guerra viram Naus de guerra: 240 de vida, 15 de dano, alcance 7 (as que já existem também). O preço não muda.' },
   heavyfire:   { name: 'Navio de fogo pesado', short: 'Fogo II', icon: 'eg_heavyfire' },
   transport2:  { name: 'Transporte grande', short: 'Barca II', icon: 'eg_transport2' },
   transport3:  { name: 'Nau de transporte', short: 'Barca III', icon: 'eg_transport3' },
   ram:         { name: 'Abrigo de sapadores', plural: 'Abrigos de sapadores', short: 'Sapadores', icon: 'eg_shelter' },
+  longspear:   { name: 'Lança longa do Nilo', short: 'Lança longa', icon: 'eg_lancer2', desc: 'Os Lanceiros do Nilo ganham lança longa e couraça de linho: 85 de vida em vez de 70 (os que já existem também). O preço não muda.' },
+  halberd:     { name: 'Lanceiro da guarda real', short: 'Guarda real', icon: 'eg_lancer3', desc: 'Os Lanceiros viram a Guarda real: 100 de vida e 7 de ataque (os que já existem também). O preço não muda.' },
+  heavysword:  { name: 'Khopesh pesado', icon: 'eg_guard2', desc: 'Os Guardas de khopesh ganham escamas de bronze: 100 de vida e 10 de ataque (os que já existem também). O preço não muda.' },
+  veteran:     { name: 'Medjai veterano', short: 'Veterano', icon: 'eg_medjai2', desc: 'Os Arqueiros medjai viram veteranos: 45 de vida em vez de 35 (os que já existem também). O preço não muda.' },
+  longbow:     { name: 'Arco longo medjai', short: 'Arco longo', icon: 'eg_medjai3', desc: 'Os Medjai veteranos pegam o arco longo: atiram 1 casa mais longe, alcance 6 (os que já existem também). O preço não muda.' },
+  // pesquisas com nome próprio (mesmo efeito e preço); `eg_i_*` = ícone desenhado em icons-art.js
+  melee:       { name: 'Armas de bronze', short: 'Armas', desc: '+2 de ataque para quem luta de perto (lanças, khopesh, machados, bigas de lanceiro e Batedor)' },
+  ranged:      { name: 'Flechas de bronze', short: 'Flechas' },
+  armor:       { name: 'Couraça de escamas', short: 'Couraça' },
+  tech_armor:  { name: 'Couraça de escamas', icon: 'eg_i_scales' },
+  horseshoe:   { name: 'Rodas de seis raios', short: 'Rodas', icon: 'eg_i_wheel', desc: 'Bigas e outras tropas montadas 15% mais rápidas.' },
+  barding:     { name: 'Biga blindada', short: 'Blindada', desc: 'As Bigas de lanceiro ganham blindagem de bronze: 125 de vida e 8 de ataque (as que já existem também). O preço não muda.' },
+  axe:         { name: 'Machado de bronze', short: 'Machado' },
+  bowsaw:      { name: 'Serra de bronze', short: 'Serra' },
+  pitsaw:      { name: 'Cavalete de serrar', short: 'Cavalete' },
+  hydrosaw:    { name: 'Balsas de toras', short: 'Balsas' },
+  windmill:    { name: 'Canais de irrigação', short: 'Canais', icon: 'eg_i_canals' },
+  rotation:    { name: 'Cheia do Nilo', short: 'Cheia' },
+  counterweight: { name: 'Torre mais alta', short: 'Mais alta', desc: 'Torre de assalto atira 1 casa mais longe (7 → 8).' },
+  bell:        { name: 'Tambor de alarme', short: 'Tambor', icon: 'eg_i_drum' },
+  spyglass:    { name: 'Espelho de sinais', short: 'Espelho', icon: 'eg_i_mirror' },
+  copyist:     { name: 'Escribas' },
+  copyist2:    { name: 'Mestres escribas', short: 'Mestres' },
+  exchange:    { name: 'Pesos de deben', short: 'Deben', icon: 'eg_i_deben' },
+  mon_guerra_2: { name: 'Bronze do faraó', short: 'Bronze' },
   chariotcharge: { name: 'Carga de bigas', short: 'Carga', icon: 'eg_lancechariot' },
   royalsappers: { name: 'Sapadores reais', short: 'Sap. reais', icon: 'eg_shelter' },
   catapult:    { name: 'Torre de assalto', plural: 'Torres de assalto', short: 'Torre móvel', icon: 'eg_siegetower' },
@@ -96,7 +121,7 @@ export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.
 export const mountOf = (type, team = 0) => G?.civ?.[team] === 'egypt' && type === 'oxcart' ? null : UNITS[type].mount;
 
 // Pesquisa com o nome do lado Egito (o resto dos campos é o de CITY_TECHS)
-export const civTech = (id, info, team = 0) => { const e = of(id, team); return e ? { ...info, name: e.name, short: e.short || e.name, desc: e.desc || info.desc } : info; };
+export const civTech = (id, info, team = 0) => { const e = of(id, team); return e ? { ...info, name: e.name, short: e.short || e.name, desc: e.desc || info.desc, icon: e.icon ? id : info.icon } : info; };
 // Devolvem null quando vale o nome (ou o ícone) medieval
 export const civName = (type, team = 0, fem = false) => { const e = of(type, team); return e ? (fem && e.fem) || e.name : null; };
 export const civShort = (type, team = 0) => { const e = of(type, team); return e ? e.short || e.name : null; };

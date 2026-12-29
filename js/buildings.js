@@ -218,7 +218,7 @@ export function techProblem(b, kind, id) {
     if (busy && id === 'stonewalls') return b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com o prédio livre';
     const lock = ageLock(b.team, info.age);
     if (lock) return lock;
-    if (info.needs && !cityDone(b.team, info.needs) && !inOwnQueue(b, 'city', info.needs)) return `Falta ${CITY_TECHS[info.needs].name}`;
+    if (info.needs && !cityDone(b.team, info.needs) && !inOwnQueue(b, 'city', info.needs)) return `Falta ${civTech(info.needs, CITY_TECHS[info.needs], b.team).name}`;
     const need = needsTechText(b.team, info);
     if (need) return need;
     cost = cityCost(b.team, id);
@@ -301,7 +301,7 @@ function updateResearch(b, dt) {
   b.research = null;
   if (r.tech === 'masonry') masonryHp(b.team);
   startNext(b);
-  if (b.team === 0) { toast(`Pesquisa concluída: ${TECHS[r.tech].name} ${r.level}`); sfx('done'); refreshActions(); }
+  if (b.team === 0) { toast(`Pesquisa concluída: ${civTech(r.tech, TECHS[r.tech]).name} ${r.level}`); sfx('done'); refreshActions(); }
 }
 
 // Alvenaria reforçada: a vida extra vale também para o que já existe (pronto ganha a diferença, obra mantém a proporção)
@@ -759,7 +759,7 @@ export function cityCost(team, t) {
 // Onde se pesquisa: 'base' (Base/acampamento) ou o tipo do prédio (ex.: 'store')
 // Pré-requisito vindo do Ferreiro/Cantaria (`needsTech`: { tecnologia: nível }). '' = cumprido; senão o que falta
 export function needsTechText(team, info) {
-  for (const [t, lvl] of Object.entries(info.needsTech || {})) if ((G.tech[team][t] || 0) < lvl) return `Falta ${TECHS[t].name} ${lvl}`;
+  for (const [t, lvl] of Object.entries(info.needsTech || {})) if ((G.tech[team][t] || 0) < lvl) return `Falta ${civTech(t, TECHS[t], team).name} ${lvl}`;
   return '';
 }
 export const cityAt = (b, t) => CITY_TECHS[t].at === 'base' ? !!DEF[b.type].base : b.type === CITY_TECHS[t].at;

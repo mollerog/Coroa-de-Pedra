@@ -33,7 +33,12 @@ export const icon = (name, cls = 'ic') => {
     name = 'civ_' + (tier === undefined && type !== 'fishboat' ? type + shipTier(0, type) : eg.slice(3));
     if (!ICONS[name]) ICONS[name] = unitIcon(type, tier ?? (type === 'fishboat' ? undefined : shipTier(0, type)), false, 'egypt');
   }
-  else if (eg) { name = 'civ_' + eg; if (!ICONS[name]) ICONS[name] = egyptTile(eg); }
+  else if (eg && ART_ICONS[eg]) name = eg;   // ícone de pesquisa desenhado para o Egito
+  else if (eg) {
+    const k = TROOPS[name] && G && ['soldier', 'swordsman', 'archer'].includes(name) ? troopTier(0, name) : 0;   // o botão mostra o nível atual
+    const art = k ? eg + (k + 1) : eg;
+    name = 'civ_' + art; if (!ICONS[name]) ICONS[name] = egyptTile(art);
+  }
   // construção egípcia: ícone feito na hora, com a mesma era dos medievais (a Base segue a sua era)
   const type = /^keep[1-5]$/.test(name) ? 'keep' : name;
   if (!eg && !oldLook && civArtIcon(type)) {
@@ -53,7 +58,7 @@ export const icon = (name, cls = 'ic') => {
 // Desenha "draw" numa tela grande, acha onde ficou o desenho e
 // recorta/centraliza num quadrado de 128×128
 // `bust` = parte de cima que aparece (tropa a pé: de corpo inteiro, no botão, virava um palito)
-function fromSprite(draw, zoom, bust = 0, skip = 0) {
+function fromSprite(draw, zoom, bust = 0, skip = 0, close = null) {
   const big = document.createElement('canvas');
   big.width = big.height = 512;
   const c = big.getContext('2d', READ);
@@ -82,6 +87,15 @@ function fromSprite(draw, zoom, bust = 0, skip = 0) {
   const out = document.createElement('canvas');
   out.width = out.height = SIZE;
   if (x1 <= x0) return out.toDataURL();
+  if (close) {
+    // recorte fechado na figura: a arma comprida pode ser cortada ([alto, lado, centro] em frações da caixa)
+    const h0 = y1 - y0 + 1, side = h0 * close[1], oc = out.getContext('2d', READ);
+    oc.imageSmoothingQuality = 'high';
+    oc.drawImage(big, x0 + (x1 - x0) * close[2] - side / 2, y0 + h0 * close[0], side, side, 0, 0, SIZE, SIZE);
+    const g = oc.createLinearGradient(0, SIZE * 0.84, 0, SIZE); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
+    oc.globalCompositeOperation = 'destination-out'; oc.fillStyle = g; oc.fillRect(0, 0, SIZE, SIZE);
+    return inked(out, 2.6);
+  }
   y0 += Math.round((y1 - y0) * skip);   // arma alta acima da cabeça: sai do quadro, o boneco sobe
   const w = x1 - x0 + 1, h = y1 - y0 + 1, pad = SIZE * 0.06;
   if (bust) {
@@ -121,7 +135,7 @@ const buildingIcon = (type, era, egypt = false) => {
 };
 // tropa egípcia no botão: recortada e enquadrada como as medievais (a Arena usa a figura inteira)
 const EG_FIGURE = { eg_shelter: 'ram', eg_siegetower: 'catapult', eg_priest: 'priest', eg_camel: 'warcamel', eg_oxcart: 'oxcart', eg_donkeycart: 'donkeycart', eg_elephant: 'warelephant', eg_leopard: 'tamepanther', eg_warleopard: 'warpanther', eg_mc_axeman: 'axeman', eg_mc_slinger: 'slinger', eg_mc_paveser: 'paveser', eg_mc_greatsword: 'greatsword', eg_mc_blackknight: 'blackknight' };   // desenhadas por drawFigure
-const egyptTile = type => EG_FIGURE[type] ? unitIcon(EG_FIGURE[type], undefined, false, 'egypt', type === 'eg_mc_greatsword' ? 0.22 : undefined) : fromSprite(() => ctx.drawImage(egyptStill(type, 4), 0, 0), 1, type.includes('chariot') ? 0 : 0.7, type === 'eg_lancer' ? 0.17 : 0);
+const egyptTile = type => EG_FIGURE[type] ? unitIcon(EG_FIGURE[type], undefined, false, 'egypt', type === 'eg_mc_greatsword' ? 0.22 : undefined) : fromSprite(() => ctx.drawImage(egyptStill(type, 4), 0, 0), 1, type.includes('chariot') ? 0 : 0.7, type === 'eg_lancer' ? 0.17 : 0, /^eg_lancer[23]$/.test(type) ? [0.345, 0.5, 0.62] : null);
 // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
 const ICON_ERA = { tavern: 3, corral: 3, beasthouse: 4, fold: 2, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
 const resourceIcon = (type, id = 1) => fromSprite(() => drawResource({ id, type, x: 0, y: 0, size: 1, amount: RESOURCES[type].amount, species: 'oak' }), 4);

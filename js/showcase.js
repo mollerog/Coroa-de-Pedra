@@ -273,6 +273,8 @@ const UNIDADES = [
   ['warpanther', [['parado', {}], ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO], ['escondido', { hid: true }]].map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: Leopardo de guerra' }, inst])],
   ...[['axeman', 'Machadeiro cananeu', luta], ['slinger', 'Lançador líbio', [...pe, mira, tiro(1.5)]], ['paveser', 'Dardeiro cananeu', [...pe, mira, tiro(2.4)]], ['greatsword', 'Maceiro núbio', luta], ['blackknight', 'Carro cananeu', [...cavalo, ['atacando', TIRO]]]]
     .map(([t, nome, poses]) => [t, poses.map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: ' + nome }, inst])]),
+  ...[['soldier', ['Lanceiro', 'Lança longa do Nilo', 'Guarda real'], luta], ['swordsman', ['Khopesh', 'Khopesh pesado'], luta], ['archer', ['Medjai', 'Medjai veterano', 'Arco longo medjai'], [...pe, mira, tiro(1.5)]]]
+    .map(([t, nomes, poses]) => [t, poses.map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', nomes: nomes.map(x => 'Egito: ' + x) }, inst])]),
   ['catapult', [['carregada', {}], roda, ['atirando', TIRO], ['recarregando', { cooldown: 3 }]]],
   ['ram', [['parado', {}], roda, ['tomando impulso', { state: 'attack', cooldown: 0 }], ['batendo', TIRO]]],
   ['bombard', [['parada', {}], roda, ['atirando', TIRO]]],
@@ -290,7 +292,7 @@ const NAVIOS = [
     [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), tipo === 'transport' ? ['com tropa', { cargo: Array.from({ length: g.cap }, () => ({ type: 'soldier', hp: 1, dead: true })) }] : ['atirando', TIRO], ...RUMOS]])),
 ];
 // Os mesmos barcos no Egito (Porto do Nilo): linhas à parte, depois das medievais
-const NOME_EG = { fishboat: ['Barco de pesca'], galley: ['Galé', 'Galé de guerra', 'Galeaça'], fireship: ['Navio de fogo', 'Navio de fogo pesado'], siegeship: ['Torre flutuante', 'Torre flutuante real'], transport: ['Transporte', 'Transporte grande', 'Nau de transporte'] };
+const NOME_EG = { fishboat: ['Barco de pesca'], galley: ['Galé', 'Galé de guerra', 'Nau de guerra'], fireship: ['Navio de fogo', 'Navio de fogo pesado'], siegeship: ['Torre flutuante', 'Torre flutuante real'], transport: ['Transporte', 'Transporte grande', 'Nau de transporte'] };
 const NAVIOS_EG = NAVIOS.map(([t, tier, poses]) => [t, tier, poses, 'Egito: ' + NOME_EG[t][tier || 0]]);
 // Era em que cada nível de navio ou de tropa que evolui aparece (a era da pesquisa que leva a ele)
 const eraDoNivel = (tipo, tier) => tier ? CITY_TECHS[(SHIPS[tipo] || TROOPS[tipo]).techs[tier - 1]].age : SHIPS[tipo] ? UNITS[tipo].age : eraDaUnidade(tipo);
@@ -348,7 +350,7 @@ function montarPoses(era) {
     if (tier !== undefined) u.tier = tier;
     trava(u, { face: team ? -1 : 1, stance: 'none', egypt: !!egito, ...campos }, inst);
     const atual = mar && !egito && nome === repouso[0] ? `, atual v${tipo === 'fireship' ? '0.127.0' : '0.113.0'}` : '';
-    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), egito || campos.titulo || (campos.fem ? 'Aldeã' : tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name), (campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome) + atual, mar ? 1.9 * 64 : undefined);
+    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), egito || campos.titulo || campos.nomes?.[tier] || (campos.fem ? 'Aldeã' : tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name), (campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome) + atual, mar ? 1.9 * 64 : undefined);
   });
   linhas.forEach(([tipo, tier, poses, egito], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, egito, p))));
   if (mar) barcosAntigos(era, linhas, por1(linhas.length, 1.9, 4, (x, y, a, team) => {
