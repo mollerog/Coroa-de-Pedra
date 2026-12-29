@@ -1,7 +1,7 @@
 // Tropas egípcias do pedido "três por construção" (28/12/2026). Aprovadas pelo Gabriel em 29/12/2026.
 import * as dr from './draw.js';
 import { line, fill, at, dot, TAU } from './fauna-art.js';
-import { part, stick, TORSO, arm, face, OUT, GOLD } from './units-art.js';
+import { part, stick, TORSO, arm, face, slash, OUT, GOLD } from './units-art.js';
 import { human, hand, flap, kilt, belt, collar, sobre, torso, wig } from './egypt-troops-b.js';
 
 const TAN = '#c98e5f', TAN_D = '#a26d44', LINEN = '#f2ead6', LINEN_D = '#cbbd9a', BRONZE = '#d9a344', BRONZE_L = '#f6d489', WOOD = '#7a5432', HAIR = '#1d130d';
@@ -86,3 +86,55 @@ const bearer = (o, color) => human(o, (v, g) => {
 }, { wide: .4 });
 
 export const TROOPS_E = { eg_priestess: priestess, eg_reader: reader, eg_bearer: bearer };
+
+// ---------- Corredor de biga: a pé atrás das bigas. Tronco nu, faixa com pena de avestruz, escudinho de couro nas costas e machadinha curva ----------
+const couro = () => { part('M-7.6-9.4C-10.6-7.4-10.6-1.6-7.6 .4C-4.6-1.6-4.6-7.4-7.6-9.4Z', '#b98a55', () => { E(-8.6, -6.4, 1, 1.6, '#8a5c38'); E(-6.6, -2.8, .9, 1.3, '#8a5c38'); }, .85); dot(-7.6, -4.5, 1, BRONZE_L); };
+const hatchet = color => {
+  stick(0, 3.4, 0, -7.6, 1.15, WOOD);
+  part('M-.6-8.2C2.6-10.6 6.4-9.2 6.6-5.6C5-6.8 3.4-6.6 2.6-5.2C2.2-6.4 1-6.6 .4-6.2Z', BRONZE, () => line('M.6-8.4C3-9.8 5.4-8.8 6.2-6.6', BRONZE_L, .6), .85);
+  line('M-.9 1.4L.9 1.4', color, 1.3);
+};
+const runner = (o, color) => human(o, (v, g) => {
+  const hit = Math.max(0, v), wind = Math.max(0, -v), run = o.walk != null ? g.sw : 0;
+  couro();
+  const bx = 6.4 - run * 2.4 - wind * 2, by = -4.6 - wind;
+  arm(3.4, -7.8, bx, by, 1, TAN_D, TAN_D, 1.3); hand(bx, by);
+  torso(); line('M-3.6-8.6L3.8-2.6', '#6e4a2c', 1.6); kilt(); flap(color); belt('#8a5c38');
+  const cabeca = () => at(.9, -13, v * -.05, () => {
+    at(-1.6, -4.2, -.55 - run * .12, () => part('M0 0C-2.4-2.6-2.2-7 .8-8.8C2.6-6.6 2.4-2.8 .8 0Z', '#fbf7ea', () => line('M.6-.4C0-3 .2-5.6 .8-7.8', LINEN_D, .6), .75));
+    face(); wig(); line('M-3.6-2.2C-1.4-3.9 1.6-3.9 3.8-2.4', OUT, 2.4); line('M-3.6-2.2C-1.4-3.9 1.6-3.9 3.8-2.4', color, 1.4);
+    part('M-3.4-2C-5.6-1.6-7.4-.4-8.2 1.6L-5.8 1C-4.8-.2-3.8-.8-3-1Z', color, null, .7);
+  });
+  cabeca();
+  const hx = v > 0 ? -4 + 11 * v : v < 0 ? -5 : -5.6 + run * 2.6, hy = v > 0 ? -5 : v < 0 ? -10.6 : -3;
+  const ang = v > 0 ? 1.5 : v < 0 ? -.55 : -2.25 + run * .2;
+  arm(-2.6, -7.6, hx, hy, 1, TAN, TAN, 1.3); sobre(() => { line('M-3.6-8.6L3.8-2.6', '#6e4a2c', 1.6); cabeca(); });
+  if (hit) at(-.6, -8, 0, () => slash(.25, 18, -1.2, .4));
+  at(hx, hy, ang, () => hatchet(color)); hand(hx, hy);
+}, { lean: .14, wide: o.walk != null ? 0 : .8 });
+
+// ---------- Escaladores: escada ao ombro, rolo de corda no peito, adaga. Golpeando, a escada vai de pé no muro ----------
+const ladder = (x0, y0, x1, y1) => {
+  const L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0);
+  at(x0, y0, a, () => {
+    for (let x = 2.4; x < L - 1; x += 3.6) stick(x, -2.4, x, 2.4, .8, '#9a7048');
+    for (const y of [-2.6, 2.6]) stick(0, y, L, y, 1.1, WOOD);
+  });
+};
+const climber = (o, color) => human(o, (v, g) => {
+  const up = v > 0 ? 1 : v < 0 ? .5 : 0;
+  const bx = up ? 8.6 : 6.6, by = up ? -10 - up : -5;
+  if (!up) ladder(-16, -3 + (o.walk != null ? g.sw * .5 : 0), 9, -21);   // atrás do corpo, sem tapar o rosto
+  arm(3.4, -7.8, up ? 8 : bx, up ? -5 : by, 1, TAN_D, TAN_D);
+  torso(); kilt('#d8c9a2', '#a8946c'); flap(color); belt('#6e4a2c');
+  for (const r of [3.2, 2.3, 1.4]) { const k = dr.ctx; k.beginPath(); k.ellipse(1.4, -6, r * .85, r, .5, 0, TAU); k.lineWidth = 1.5; k.strokeStyle = OUT; k.stroke(); k.lineWidth = .8; k.strokeStyle = '#d9b877'; k.stroke(); }
+  line('M-1-1.6L-3.6 2.6', OUT, 2.4); line('M-1-1.6L-3.6 2.6', BRONZE_L, 1.1);
+  const cabeca = () => at(.9, -13, -up * .18, () => { face(); wig(); part('M-3.4-2.4C-3-5.8 2.6-6.4 4-2.6C1.6-3.8-1.2-3.8-3.4-2.4Z', '#a9773f', null, .8); line('M-3.4-2.4C-1.4-3.8 1.8-3.8 3.8-2.6', color, 1.2); });
+  cabeca();
+  if (up) { if (v > 0) ladder(6, 6, 18, -26); else ladder(9, 6, 13, -26); }
+  const hx = up ? 9.6 : -1.6, hy = up ? -11.6 - up * 2 : -8.4;
+  arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(() => { cabeca(); });
+  hand(up ? 8 : bx, up ? -5 : by); hand(hx, hy);
+}, { wide: .4 });
+
+export const CANDIDATOS_E = { eg_runner: runner, eg_climber: climber };
