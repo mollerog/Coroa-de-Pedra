@@ -96,25 +96,42 @@ const longSword = () => {
   part('M-2.4-1L2.4-1L1.7-3L1.1-14L0-17.6L-1.1-14L-1.7-3Z', '#d9a344', () => line('M0-2L0-15.6', BRONZE_L, .7), .8);
 };
 const sherden = (o, color) => human(o, (v, g) => {
+  const era = o.era || 4;   // IV é a publicada; V é CANDIDATA
   const hit = Math.max(0, v), wind = Math.max(0, -v), guard = o.guard || 0;
   const sx = 9.6 + guard * .8, sy = -3.4 - guard * 3.4;
+  // manto na cor do time, com barra de ouro (Era V)
+  if (era >= 5) part('M-2-9.4C-6.6-8-8.8-1-11.4 8.6C-8.4 10.8-5.4 10-3.6 8L-1.4-2Z', color, () => { line('M-4.6-6C-6.6-1-7.4 3-8 9', 'rgba(0,0,0,.22)', 1); line('M-12 7C-9 9.2-6 8.6-3 6.4', GOLD, 1.2); }, .9);
   arm(3.4, -7.8, sx - 1, sy, 1, TAN_D, TAN_D);
   const couraca = () => part(TORSO, '#e4d6b0', () => { for (const y of [-6.6, -4.4, -2.2]) line(`M-5 ${y}C-1 ${y + 1.4} 2 ${y + 1.4} 6 ${y - .4}`, '#a8904f', 1); E(2.8, -5, 1.8, 4, 'rgba(90,60,20,.22)'); });
-  couraca(); kilt('#e9dfc6', '#b9aa80'); flap(color); belt('#8a5c38');
+  const armadura = () => {
+    couraca();
+    if (era < 5) return;
+    part('M-4-8.4C-1.8-10 2-9.8 4.4-8.4L4.2-2.2L-3.6-2Z', BRONZE, () => { for (let r = 0, y = -8; y < -2; y += 1.9, r++) for (let x = -4 + (r % 2); x < 5; x += 2) E(x, y, .8, .8, BRONZE_L); }, .9);
+  };
+  const ombreira = () => { if (era >= 5) part('M-5.6-8.2C-4.6-11.4-.6-11.4.8-8.6C.4-6.6-1-5.8-2.2-6.4C-3.4-6-5-6.6-5.6-8.2Z', BRONZE, () => { line('M-5-8C-3-9.6-1-9.4.6-7.8', BRONZE_L, .9); dot(-2.6, -8.6, .8, GOLD); }, .85); };
+  armadura(); kilt('#e9dfc6', '#b9aa80'); flap(color); belt(era >= 5 ? GOLD : '#8a5c38');
   const cabeca = () => at(.9, -13, v * -.06, () => {
     face('#6b3f22');
     line('M1.4 1.2C2.6 1 3.8 1.6 4.4 3', '#4a2a14', 1.1);
+    // penacho na cor do time correndo para trás (Era V)
+    if (era >= 5) part('M.4-7.4C-1-12.8-6.6-13.6-10.6-9.4C-8.6-10-7-9.4-6.4-8.2C-8.4-7.2-9.4-5.4-9.2-3.6C-6.8-6.4-3.6-6.6-.4-5.8Z', color, () => line('M-.6-7.4C-3-10.6-6-11-8.6-9.8', GOLD, .8), .8);
     for (const d of ['M-2.4-3.4C-6-4.4-6.6-7.8-5-10.2C-4.8-7.6-3.6-6.2-1.2-5.6Z', 'M2.6-3.6C6.2-4.6 6.8-8 5.2-10.4C5-7.8 3.8-6.4 1.4-5.8Z']) part(d, '#f1e6c8', null, .75);
     stick(.1, -5.4, .1, -8, .8, BRONZE); dot(.1, -9, 2, OUT); dot(.1, -9, 1.5, BRONZE_L);
     part('M-3.4-1.6C-3.6-4.8-1.4-6.2.3-6.2C2.4-6.2 3.9-4.6 3.8-1.8C1.4-3-1.2-2.8-3.4-1.6Z', BRONZE, () => line('M-2.4-4C-.6-5.4 1.4-5.2 2.8-4.2', BRONZE_L, .7), .85);
     part('M-3.4-1.8C-4 .4-3.8 2.2-3 3.4L-1.4 2.6L-1.2-1.4Z', BRONZE, null, .7);
+    if (era >= 5) line('M-3.4-2.2C-1.2-3.4 1.6-3.4 3.8-2.4', GOLD, 1.3);
   });
-  cabeca();
-  at(sx, sy, .02, () => { dr.ctx.scale(.9, .9); roundShield(color); });
+  cabeca(); ombreira();
+  at(sx, sy, .02, () => { dr.ctx.scale(.9, .9);
+    // Era V: escudo com pontas e aro de ouro
+    if (era >= 5) for (let i = 0; i < 8; i++) at(0, 0, i * TAU / 8 + .4, () => part('M-1.2-6.4L0-9.4L1.2-6.4Z', BRONZE_L, null, .7));
+    roundShield(color);
+    if (era >= 5) { const k = dr.ctx; k.beginPath(); k.arc(0, 0, 5.6, 0, TAU); k.lineWidth = 1.2; k.strokeStyle = GOLD; k.stroke(); }
+  });
   const hx = v > 0 ? -3 + 8 * v : v < 0 ? -6 : -6.2, hy = v > 0 ? -10 + 5 * v : v < 0 ? -9.6 : -2.8, ang = v > 0 ? .4 + 1.3 * v : v < 0 ? -.75 : -.3;
-  arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(() => { couraca(); cabeca(); });
-  if (v > 0) at(-.6, -7.4, 0, () => slash(.25, 23, -1.6, .25));
-  at(hx, hy, ang, longSword); hand(hx, hy);
+  arm(-2.6, -7.6, hx, hy, 1, TAN, TAN); sobre(() => { armadura(); cabeca(); ombreira(); });
+  if (v > 0) at(-.6, -7.4, 0, () => slash(.25, era >= 5 ? 25 : 23, -1.6, .25));
+  at(hx, hy, ang, () => { if (era >= 5) { dr.ctx.scale(1.12, 1.12); } longSword(); if (era >= 5) { stick(-3.2, -1.2, 3.2, -1.2, .9, GOLD); line('M-.9-4L.9-4', color, 1.6); } }); hand(hx, hy);
 }, { wide: .7 });
 
 // ---------- 10. Biga batedora (Hórus): carro leve de duas rodas, dois cavalos, arqueiro em pé com as rédeas na cintura ----------
