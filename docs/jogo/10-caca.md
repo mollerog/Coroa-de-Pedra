@@ -140,14 +140,23 @@ Vale para o animal que tiver `tame` em `ANIMALS` (`{ time, rounds, food, unit, a
 - **Camelo antes da Era III:** a ordem do aldeão continua sendo caçar.
 - **IA:** Normal quer até 2 e Difícil até 4 de cada espécie (`elephants` em `DIFFICULTY`), a partir da Era III e só com animal que ela viu; não usa o búfalo (`noAi`). Na prática é raro: nas simulações de 35 min no Difícil, sem ninguém atacar, o primeiro Elefante de guerra saiu entre 20 e 33 min. Fácil não usa.
 
-### Feras (urso, leão, tigre e pantera)
-O contrário do elefante: aqui a tropa é obrigatória. Precisa da **Era IV** e da **Casa das Feras** pronta; máximo de 2 de cada. No lado Egito não se doma tigre e a pantera é o leopardo (mesmos números). Números em `BEAST` e no `tame` de cada fera.
-- **1. Derrubar:** mande o aldeão domar (ele espera a 8 casas) e a tropa atacar. Com menos de **30% da vida** a fera cai exausta e a sua tropa para sozinha. Sem aldeão a caminho, a tropa mata como sempre.
-- **2. Domar:** o aldeão chega perto: 2 rodadas de 12 s e 60 de comida cada (Adestramento vale). Ela não se solta entre as rodadas.
-- **Ela recupera** 1,2% da vida por segundo e, com 60%, **levanta e ataca** a tropa mais perto. Bata de novo: a rodada vencida não se perde. Medido com 4 e 8 Lanceiros: 30 a 43 s ao todo; tigre e pantera caem uma vez, urso e leão costumam levantar uma.
-- **Volta ao mapa:** uma por vez, 6 minutos depois da falta, longe das Bases. O urso segue a regra comum de reposição.
-- **Onde há (Terreno Justo, animais agressivos ligados):** Pequeno: leão na Planície e no Deserto, urso e tigre no Rio, urso em Lagos, no Relevo e nos mapas de Mar; sempre a mesma quantidade de cada lado. Médio e Grande: leão na Planície e no Deserto, urso e tigre no Rio, urso e pantera no resto. Sem animais agressivos só resta o urso.
-- **IA (só Difícil, Era IV):** faz a Casa das Feras quando viu uma fera e manda 7 soldados e 1 aldeão. Em 7 partidas de 40 min com feras no mapa, domou em 6.
+### Feras (urso, leão, tigre, pantera, crocodilo e hipopótamo)
+Doma com **isca**, sem bater. Precisa da **Era IV** e da **Casa das Feras** pronta. Máximo de 2 de cada (hipopótamo: 1). No lado Egito não se doma tigre e a pantera é o leopardo; **crocodilo e hipopótamo só o Egito doma** (o crocodilo alfa ninguém). Números em `BEAST` e no `tame` de cada fera.
+- **Como é:** o aldeão chega a 2,5 casas, deixa a isca no chão (1,5 s), recua 6 casas e espera de 1 a 4 s. O bicho vem e come por 5 s (30 s ao todo nas 3 iscas, sem contar as caminhadas; Adestramento encurta). São **3 iscas**.
+- **Preço, pago a cada isca:** urso, leão, tigre e pantera, 40 de comida; crocodilo e hipopótamo, 90 de comida e 40 de ouro. A isca do hipopótamo é capim.
+- **Risco:** em 25% das vezes o bicho avança antes de o aldeão recuar e morde uma vez.
+- **Deixe o aldeão sozinho:** tropa ou luta por perto espanta o bicho, a rodada recomeça e a isca paga se perde. Rodada vencida não se perde. Suas tropas não atacam sozinhas o bicho que está sendo domado.
+- **Na água:** o aldeão vai à margem mais perto do bicho. Longe da margem, espera.
+- **Volta ao mapa** (urso, leão, tigre e pantera): uma por vez, 6 minutos depois da falta, longe das Bases. O urso segue a regra comum de reposição.
+- **Onde há (Terreno Justo, animais agressivos ligados):** Pequeno: leão na Planície e no Deserto, urso e tigre no Rio, urso em Lagos, no Relevo e nos mapas de Mar; sempre a mesma quantidade de cada lado. Médio e Grande: leão na Planície e no Deserto, urso e tigre no Rio, urso e pantera no resto. Sem animais agressivos só resta o urso. Crocodilo e hipopótamo: mapa do Nilo.
+- **IA (só Difícil, Era IV):** faz a Casa das Feras quando viu uma fera, tem comida para as iscas e 6 soldados em casa, e manda 1 aldeão quando não há tropa perto. **Não doma crocodilo nem hipopótamo.** Sem medição em partidas completas depois da troca para isca.
+
+#### Crocodilo e hipopótamo domados (guardas do rio)
+Não vão para a Casa das Feras: ficam na água, na hora, com as cores do time (ela só precisa estar pronta). Andam e lutam só na água, não atacam construções, não se consertam na Doca e não são convertidos.
+| | Vida | Dano | Pop. | Nota |
+|---|---|---|---|---|
+| Crocodilo (`tamecroc`) | 170 | 14 | 2 | invisível até 3 casas |
+| Hipopótamo (`tamehippo`) | 380 | 14 (+20 contra barco) | 2 | máximo 1 |
 
 ## Debug
 

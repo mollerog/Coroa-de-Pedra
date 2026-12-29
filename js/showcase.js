@@ -265,6 +265,8 @@ const UNIDADES = [
   ['wartiger', [parado, ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO], ['escondido', { hid: true }]]],
   ['tamepanther', [parado, ['andando', { walking: true }, passo(1.25 * TAU)]]],
   ['warpanther', [parado, ['correndo', { walking: true }, passo(2.6 * TAU)], ['atacando', TIRO], ['escondido', { hid: true }]]],
+  ['tamecroc', [parado, ['andando', { walking: true }], ['atacando', TIRO], ['escondido', { hid: true }]]],
+  ['tamehippo', [parado, ['andando', { walking: true }], ['atacando', TIRO]]],
   ['healer', [...pe, ['curando', { working: true }, u => Math.PI / 20]]],
   ['priest', [...pe, ['convertendo', { working: true }, u => Math.PI / 24]]],
   ['tamepanther', [['parado', {}], ['andando', { walking: true }, passo(1.25 * TAU)]].map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: Leopardo domado' }, inst])],

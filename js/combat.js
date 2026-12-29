@@ -17,7 +17,7 @@ import { nearestGuard } from './reliquias.js';
 import { startGather } from './units.js';
 import { shipHit } from './navio.js';
 import { atHome, covered, wardHelp } from './guarda.js';
-import { beastHurt, fearOf, heldBeast, pounce, unseen, wantedBeast } from './feras.js';
+import { beingTamed, fearOf, pounce, unseen } from './feras.js';
 import { sfx } from './audio.js';
 import { ambushHit, canDevour, dealtMul, devoured, furyCooldown, poison, reachOf, takenMul } from './poderes.js';
 import { tileVisible, canSee, fogOn } from './fog.js';
@@ -107,8 +107,8 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
 export function nearestWild(pos, team, radius, skipId = 0) {
   let best = null, bestD = radius;
   for (const a of G.fauna || []) {
-    if (a.dead || Math.abs(a.x - pos.x) >= radius || Math.abs(a.y - pos.y) >= radius) continue;   // longe: heldBeast/wantedBeast varrem todas as unidades
-    if (a.hid || a.id === skipId || tooClose(pos, a) || heldBeast(a, team) || (ANIMALS[a.type].cat !== 'aggressive' && !wantedBeast(a, team)) || !teamSees(team, a.x, a.y)) continue;
+    if (a.dead || Math.abs(a.x - pos.x) >= radius || Math.abs(a.y - pos.y) >= radius) continue;
+    if (a.hid || a.id === skipId || tooClose(pos, a) || ANIMALS[a.type].cat !== 'aggressive' || beingTamed(a, team) || !teamSees(team, a.x, a.y)) continue;
     const d = Math.hypot(a.x - pos.x, a.y - pos.y);
     if (d < bestD) { bestD = d; best = a; }
   }
@@ -153,6 +153,7 @@ export function attackOf(u, target, extra = 0) {
   let dmg = (ship || troopStats(u.team, u.type) || d).dmg;
   if (u.type !== 'villager' && !d.siege && !d.ship && !d.outlaw && !d.merc) dmg += d.melee ? tech.melee * 2 : tech.ranged;
   if (target && target.kind === 'u' && d.bonus) dmg += d.bonus[target.type] || (DEF[target.type].mounted && d.bonus.cavalry) || 0;   // bônus contra Cavaleiro vale para todo montado
+  if (d.vsBoat && target && target.kind === 'u' && DEF[target.type].boat) dmg += d.vsBoat;   // Hipopótamo contra barco
   if (u.type === 'warden' && atHome(u)) dmg += WARD.dmg;   // Guarda perto de um aldeão seu
   if (u.type === 'villager' && target && target.kind !== 'b' && !u.hunting && militia(u)) dmg += REVOLT.dmg;   // Revolução (caçar não muda)
   if (target && target.guard && d.bonus) dmg += d.bonus.guard || 0;   // Templário contra guardião de baú
@@ -232,7 +233,6 @@ export function damage(target, amount, source) {
   target.hp -= amount;
   const slow = source && source.kind === 'u' && DEF[source.type].slow;   // laço do Laçador: só quem anda em terra
   if (slow && target.kind === 'u' && !DEF[target.type].ship && !DEF[target.type].boat) target.slowUntil = G.time + slow.time;
-  if (target.kind === 'a') beastHurt(target, source);   // fera com domador a caminho cai exausta em vez de morrer
   target.hitFlash = 0.15;
   target.lastHit = G.time;   // reparo e cura da Capela esperam o combate acabar
   if (source && source.kind === 'a') target.lastBite = G.time;   // o Explorador da IA não foge para casa por causa de bicho
@@ -346,7 +346,6 @@ export function updateAttack(u, dt) {
     if (r) { startGather(u, r); return; }
   }
   if (!t || t.dead || t.yielded || (isRam(u) && t.kind !== 'b')) { endFight(u); return; }
-  if (t.kind === 'a' && t.down && heldBeast(t, u.team) && (u.auto || G.units.some(o => o.state === 'tame' && o.target === t && o.team === u.team))) { endFight(u); return; }   // exausta: a tropa segura o golpe
   if (t.kind === 'u' && unseen(t, u.team)) { endFight(u); return; }   // sumiu de vista (tigre, pantera)
   if (t.kind === 'a' && Math.hypot(u.x - t.x, u.y - t.y) > 16) { endFight(u); return; }   // a caça fugiu longe: desiste
   // Alvo sendo convertido: a luta automática vai em outro ou espera ao lado (ataque por ordem sua continua)

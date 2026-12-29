@@ -17,7 +17,7 @@ import { rng } from './materials.js';
 import { treeKind, treeShape, goldStage } from './flora.js';
 import { drawBerryArt, drawFishArt, drawGoldArt, drawStoneArt } from './res-art.js';
 import { drawTreeArt } from './trees-art.js';
-import { drawCarcass } from './fauna-art.js';
+import { drawCarcass, drawSwimmer } from './fauna-art.js';
 import { ART, drawShip } from './ships-art.js';
 import { drawOldShip } from './ships-old.js';
 import { drawFigure } from './units-art.js';
@@ -340,6 +340,10 @@ export function drawUnit(u) {
     ctx.fillStyle = '#e0503c'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(-2.4, -46); ctx.lineTo(2.4, -46); ctx.lineTo(1.4, -37); ctx.lineTo(-1.4, -37); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, -33.5, 1.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  if (UNITS[u.type].beastShip) {   // crocodilo e hipopótamo domados (fauna-art.js)
+    ctx.restore(); ctx.save(); if (u.hid) ctx.globalAlpha *= u.team ? 0.3 : 0.45;
+    drawSwimmer(u, TEAM_COLORS[u.team], u.dry); ctx.restore(); return;
   }
   if (u.look === 'antigo') { drawOldShip(u, TEAM_COLORS[u.team], u.era); ctx.restore(); return; }   // Debug vitrine
   if (ART[u.type]) { ctx.restore(); return drawShip(u, u.era || (G.age ? G.age[u.team] : 1), sx, sy); }   // barcos e navios (ships-art.js)

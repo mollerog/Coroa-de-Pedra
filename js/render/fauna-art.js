@@ -1001,10 +1001,13 @@ const CROC = {
   jaw: 'M-2.6.4C0 .9 8 .6 14 .6C14.7 1.2 14 2.1 13 2.1C9 2.7 4 3.4.4 3C-1.8 2.7-3.2 1.6-2.6.4Z',
 };
 const CROC_C = { body: '#69783f', light: '#93a25c', belly: '#d2c88f', leg: '#586736', farLeg: '#37421f', hoof: '#d9d0a4', line: '#262d16', dark: '#46532a' };
-const wetOf = a => G.tile[tileIndex(Math.floor(a.x), Math.floor(a.y))] === 1;   // está na água?
+const wetOf = a => !a.dry && G.tile?.[tileIndex(Math.floor(a.x), Math.floor(a.y))] === 1;   // está na água?
 
 const CROC_ALPHA_C = { body: '#2b2e30', light: '#565c5e', belly: '#8d8775', leg: '#222527', farLeg: '#141617', hoof: '#cfc8ae', line: '#08090a', dark: '#16181a' };
 
+// Domado (Egito): manta e colar largo na cor do time, debrum dourado; o crocodilo leva o brinco de ouro dos de Sobek
+const OURO = '#e8b93c', OURO_ESC = '#8a6216';
+const enfeite = (d, cor, w = 0.7) => { line(d, OURO_ESC, w + 0.7); fill(d, cor); line(d, OURO, w); };
 function drawCroc(a, W, pal = CROC_C, sulco = '38,46,20') {
   const S = CROC, C = W || pal, g = gait(a, S), wet = wetOf(a), hit = a.attackAnim > 0 ? Math.sin(a.attackAnim / 0.3 * Math.PI) : 0;
   const lurk = wet && !a.walking && a.state !== 'chase', deep = wet ? (lurk ? 4.6 : 2.4) : 0, open = hit ? 0.62 * hit + 0.1 : a.state === 'chase' ? 0.26 : 0;
@@ -1018,7 +1021,12 @@ function drawCroc(a, W, pal = CROC_C, sulco = '38,46,20') {
     ctx.globalAlpha = 1;
     ctx.save(); ctx.beginPath(); ctx.rect(-40, -40, 80, 40.4); ctx.clip();
   } else { legsOf(g, S, C, true, C.line); legsOf(g, S, C, true); legsOf(g, S, C, false, C.line); }
-  body(() => { tail(() => { line(S.fin, C.line, 0.7); line(S.tail, C.line, 0.9); }); line(S.scute, C.line, 0.7); line(S.trunk, C.line, 0.9); });
+  const inteiro = !!a.dress;
+  const boca = fn => at(-1.6, 0.8, open, () => { ctx.translate(1.6, -0.8); fn(); });
+  body(() => {
+    tail(() => { line(S.fin, C.line, 0.7); line(S.tail, C.line, 0.9); }); line(S.scute, C.line, 0.7); line(S.trunk, C.line, 0.9);
+    if (inteiro) head(() => { boca(() => line(S.jaw, C.line, 0.9)); line(S.head, C.line, 0.9); });
+  });
   if (!wet) legsOf(g, S, C, false);
   body(() => {
     tail(() => { fill(S.fin, C.dark); fill(S.tail, C.body); if (!W) clipped(S.tail, () => { ellipse(-6, 3.4, 12, 1.3, C.belly); line('M-1-3L-1.4 2.4M-3.6-3L-4 2.4M-6.2-2.6L-6.6 2.4M-8.8-1.8L-9 2.4M-11.4-.8L-11.4 2.6', `rgba(${sulco},.45)`, 0.8); }); });
@@ -1028,15 +1036,25 @@ function drawCroc(a, W, pal = CROC_C, sulco = '38,46,20') {
       line('M-8-5.6L-7.4-3M-5.4-6.2L-4.8-3M-2.8-6.4L-2.2-3M-.2-6.4L.4-3M2.4-6.4L3-3M5-6.2L5.6-3M7.6-5.8L8-3.2', `rgba(${sulco},.42)`, 0.8);   // placas do couro
       line('M-9-4.4L9.6-4.6', `rgba(${sulco},.25)`, 0.5);
     });
-    if (!wet) legsOf({ ...g, bob: 0 }, S, C, false, undefined, 1);
+    if (a.dress && !W) {   // xairel comprido, acompanhando o dorso da anca até a nuca (sem corte atravessado)
+      const pano = 'M-12.4-3.6C-8.6-7.2-3.4-8.4 2-8.2C6-8 9.4-7.4 12-6L11.6-3.8C8-5.2 4.4-5.6 1-5.4C-3.6-5.2-8-4.4-12-2.2Z';
+      const barra = 'M11.6-3.8C8-5.2 4.4-5.6 1-5.4C-3.6-5.2-8-4.4-12-2.2';
+      fill(pano, a.dress); line(barra, OURO_ESC, 1.5); line(barra, OURO, 0.85);
+      for (const [x, y] of [[-7.6, -5.2], [-3.4, -6.4], [1, -6.8], [5.4, -6.6]]) dot(x, y, 0.55, OURO);
+    }
+    if (!wet && !inteiro) legsOf({ ...g, bob: 0 }, S, C, false, undefined, 1);
     head(() => {
-      const jaw = fn => at(-1.6, 0.8, open, () => { ctx.translate(1.6, -0.8); fn(); });
-      jaw(() => { line(S.jaw, C.line, 0.9); fill(S.jaw, W ? '#fff' : C.belly); });
+      const jaw = boca;
+      jaw(() => { if (!inteiro) line(S.jaw, C.line, 0.9); fill(S.jaw, W ? '#fff' : C.belly); });
       if (open && !W) { ctx.fillStyle = '#8c2a26'; ctx.beginPath(); ctx.moveTo(-1.4, 0.9); ctx.lineTo(12.6, 0.8); ctx.lineTo(-1.6 + 13 * Math.cos(open), 0.6 + 13 * Math.sin(open)); ctx.fill(); jaw(() => line('M4 .6L4.5-.7L5 .6M6.6 .6L7.1-.7L7.6 .6M9.2 .6L9.7-.7L10.2 .6M11.6 .6L12-.6L12.5 .6', '#fff', 0.6)); }
-      line(S.head, C.line, 0.9); fill(S.head, C.body);
+      if (!inteiro) line(S.head, C.line, 0.9);
+      fill(S.head, C.body);
       if (!W) {
         clipped(S.head, () => { ellipse(5, 1.4, 10, 0.9, C.belly); ellipse(1, -3.6, 4, 0.9, C.light); ellipse(9.4, -1.9, 4.4, 0.6, C.light); line('M4.8-1.4L5.4-.4M7.4-1L8-.2M10-.8L10.6 0', `rgba(${sulco},.45)`, 0.6); });
         line('M3.4.9L3.8 2L4.2.9M6 .8L6.4 1.9L6.8.8M8.6.7L9 1.8L9.4.7M11 .7L11.4 1.7L11.8.7M12.8.7L13.1 1.5L13.4.7', '#f6f0dc', 0.55);   // dentes de fora
+        if (a.dress) {
+          ctx.strokeStyle = OURO; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.arc(3, -1.2, 0.95, 0, TAU); ctx.stroke();   // brinco
+        }
         dot(13.8, -1.6, 0.4, '#1a1f0c'); ellipse(2.6, -3.3, 1, 0.95, pal === CROC_C ? '#d9b53a' : '#e0542a'); line('M2.7-4L2.7-2.6', '#120f05', 0.55);
       }
     });
@@ -1170,6 +1188,17 @@ function drawHippo(a, W) {
     };
     clipped(S.trunk, () => { if (!W) ellipse(-1, -4.6, 12, 2.6, C.belly); couro(); });
     if (!wet) coxasUnidas(S, g, C, g.tilt * 0.4, g.y * 0.6, couro);
+    if (a.dress && !W) {
+      clipped(S.trunk, () => {
+        const barra = 'M-11.6-12.4Q-8.4-9.6-4.6-10.6Q-1-9.4 3.4-12';
+        fill('M-11.4-30L2.6-30L3.4-12Q-1-9.4-4.6-10.6Q-8.4-9.6-11.6-12.4Z', a.dress);
+        ellipse(-4.6, -21.4, 6.4, 1.8, 'rgba(255,255,255,.2)');
+        line(barra, OURO_ESC, 2.7); line(barra, OURO, 1.7);
+        line('M-11.2-15Q-4.6-12.4 3-14.6', OURO, 0.8);
+        line('M-11.4-30L-11.6-12.4M2.6-30L3.4-12', OURO, 1.2);
+      });
+      line(S.trunk, C.line, 0.4);
+    }
   });
   at(0, deep + (wet ? 0 : g.y * 0.6), 0, () => head(() => {
     const jaw = fn => at(-2.4, 2.4, open, () => { ctx.translate(2.4, -2.4); fn(); });
@@ -1192,6 +1221,11 @@ function drawHippo(a, W) {
       clipped(S.head, () => { ellipse(.6, -6.6, 4, 1.5, C.light); ellipse(12.4, -4.6, 3.4, 1.3, C.light); ellipse(2.4, -5.2, 2.6, 2, 'rgba(208,140,134,.6)'); });
       ellipse(14, -3.6, 1, 0.75, '#2c1d24'); ellipse(10.8, -4.2, 0.75, 0.6, '#2c1d24');
       ellipse(2.4, -5.4, 0.95, 0.8, '#e8dccb'); dot(2.65, -5.35, 0.6, mad ? '#8c2416' : '#140d0a'); line('M.6-7.2C2-6.8 3.2-6.2 4.4-5.6', C.line, 1);
+    }
+    if (a.dress && !W) {
+      clipped(S.head, () => { const c = 'M-1.6-8Q-4.6-2.4-2 5'; line(c, OURO_ESC, 3.8); line(c, OURO, 2.9); line(c, a.dress, 1.4); });   // colar
+      enfeite('M.4-6.6C2-7.6 3.6-7.6 4.6-6.2L5.6-5C3.8-5.6 2-5.8 .2-5.2Z', a.dress, 0.6);   // testeira
+      dot(3.2, -6.6, 0.8, OURO);
     }
     fill(S.ear, C.body); if (!W) at(-1.8, -8.8, -0.2, () => ellipse(0, 0, 0.7, 1.25, '#c98d87'));
   }));
@@ -1217,6 +1251,26 @@ export function drawAnimal(a) {
   ctx.scale(a.face < 0 ? -SIZE[type] : SIZE[type], SIZE[type]);
   if (a.attackAnim > 0) ctx.translate(Math.sin(a.attackAnim / 0.3 * Math.PI) * 3, 0);   // bote
   ART[type](a, a.hitFlash > 0 ? WHITE : null);
+  ctx.restore();
+}
+
+// Crocodilo e hipopótamo domados (unidades): o mesmo bicho, com os arreios na cor do time
+export function drawSwimmer(u, color, dry) {
+  drawAnimal({ id: u.id, type: u.type === 'tamecroc' ? 'crocodile' : 'hippo', x: u.x, y: u.y, face: u.face || 1, walking: u.walking,
+    state: u.state === 'attack' && !u.walking ? 'chase' : 'idle', attackAnim: u.attackAnim, hitFlash: u.hitFlash, dress: color, dry });
+}
+// A isca no chão: um naco de carne, ou um feixe de capim e juncos para o hipopótamo
+export function drawBait(x, y, plants) {
+  const [sx, sy] = worldToScreen(x, y);
+  ctx.save(); ctx.translate(sx, sy); ctx.scale(cam.zoom, cam.zoom);
+  ellipse(0, 0.6, 7, 2.6, 'rgba(12,16,8,.3)');
+  if (plants) {
+    for (const [d, c] of [['M-6 0Q-2-6 5-7', '#4c6a2a'], ['M-5 1Q0-4 7-4', '#7d9a3e'], ['M-6-1Q-1-8 2-10', '#8fae4c'], ['M-4 1Q2-2 6-1', '#5f7f31']]) { line(d, '#26330f', 2.4); line(d, c, 1.4); }
+    line('M-2.6-.4L-.8-3.8', '#7a5a2c', 1.6);
+  } else {
+    const d = 'M-5-1.4C-5.6-4.6-1.6-6.4 1.6-5.6C5.4-5 6.4-2 4.6-.4C2 1.4-3.6 1.4-5-1.4Z';
+    line(d, '#3a1510', 1.2); fill(d, '#b4453a'); ellipse(-1, -3.8, 2.4, 1, '#d9776a'); line('M2.2-3.4L6.6-5.4', '#3a1510', 2.6); line('M2.2-3.4L6.6-5.4', '#efe4cb', 1.4); dot(6.9, -5.6, 1.1, '#efe4cb');
+  }
   ctx.restore();
 }
 

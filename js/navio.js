@@ -22,11 +22,12 @@ import { isTransport, updateTransport } from './transporte.js';
 import { ordered, markRetreat, faceTarget } from './movement.js';
 import { teamSees, stanceOf, isAggressive, damage, attackOf, shootArrow, shootFlame, shootSiege, splashAround } from './combat.js';
 import { toast } from './ui.js';
+import { updateStalk, unseen } from './feras.js';
 
 export const isShip = u => !!DEF[u.type].ship;
 export const isSiegeShip = u => isShip(u) && !!DEF[u.type].siege;
 // O navio pode atacar este alvo? O Navio de fogo só queima barco e Doca
-export const canHit = (u, t) => !DEF[u.type].burns || !!DEF[t.type].boat || t.type === 'dock';
+export const canHit = (u, t) => DEF[u.type].beastShip ? !t.size : !DEF[u.type].burns || !!DEF[t.type].boat || t.type === 'dock';   // bicho não morde prédio
 // Distância em que procura alvo sozinho, antes da folga de cada postura
 const lookOf = u => DEF[u.type].burns ? FIRE_SHIP.look : shipStats(u.team, u.type).rng;
 const labelAt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return inBounds(x, y) ? waterBodies().label[tileIndex(x, y)] : -1; };
@@ -161,7 +162,7 @@ export function shipTarget(u, radius) {
   const rng = shipStats(u.team, u.type).rng, mine = labelAt(u.x, u.y);
   let best = null, bestR = 9, bestD = 1e9;
   for (const o of G.units) {
-    if (o.team === u.team || o.dead || dropped(u, o) || !canHit(u, o)) continue;
+    if (o.team === u.team || o.dead || unseen(o, u.team) || dropped(u, o) || !canHit(u, o)) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y), boat = DEF[o.type].boat;
     if (d > (boat ? radius : rng + 0.2) || !teamSees(u.team, o.x, o.y)) continue;
     if (boat && d > rng + 0.2 && labelAt(o.x, o.y) !== mine) continue;   // barco noutra água: não há caminho
@@ -218,7 +219,7 @@ function shipAttack(u, dt) {
     faceTarget(u, tx, ty);
     if (u.cooldown <= 0) {
       u.cooldown = s.cd; u.attackAnim = 0.3;
-      if (isSiegeShip(u)) shootSiege(u, tx, ty, t.size); else if (DEF[u.type].burns) shootFlame(u, tx, ty); else shootArrow(u.x, u.y, tx, ty, u);
+      if (isSiegeShip(u)) shootSiege(u, tx, ty, t.size); else if (DEF[u.type].burns) shootFlame(u, tx, ty); else if (!DEF[u.type].beastShip) shootArrow(u.x, u.y, tx, ty, u);
       damage(t, attackOf(u, t), u);
       if (isSiegeShip(u)) splashAround(u, t, tx, ty, DEF[u.type].splash);
     }
@@ -262,6 +263,7 @@ export function updateShip(u, dt) {
   u.thinkTimer -= dt;
   if (u.thinkTimer <= 0) {
     u.thinkTimer = 0.5;
+    if (DEF[u.type].stalk) updateStalk(u);
     const st = stanceOf(u), rng = shipStats(u.team, u.type).rng, look = lookOf(u);
     if (u.state === 'idle' && st !== 'none') {
       const e = shipTarget(u, st === 'hold' || isSiegeShip(u) ? rng + 0.2 : st === 'agg' ? look + 4 : look + 2);
@@ -290,7 +292,7 @@ export function shipHit(u, source) {
 }
 // Perto da própria Doca, parada e fora de combate: conserto de graça
 function repair(u) {
-  if (u.hp >= u.maxHp || u.state === 'attack' || u.walking || G.time - (u.lastHit ?? -99) < GALLEY.repairCalm) return;
+  if (DEF[u.type].beastShip || u.hp >= u.maxHp || u.state === 'attack' || u.walking || G.time - (u.lastHit ?? -99) < GALLEY.repairCalm) return;
   if (!G.buildings.some(b => b.type === 'dock' && b.team === u.team && b.progress >= 1 && !b.dead && distanceTo(u, b) <= GALLEY.repairRange)) return;
   u.hp = Math.min(u.maxHp, u.hp + GALLEY.repair * 0.5);
   if (Math.random() < 0.3) G.effects.push({ kind: 'heal', x: u.x, y: u.y, t: 0, duration: 0.9 });

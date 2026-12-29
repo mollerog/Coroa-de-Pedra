@@ -20,7 +20,8 @@ import { startGather } from './units.js';
 import { toast, refreshActions } from './ui.js';
 import { sfx } from './audio.js';
 import { breakFree } from './fauna.js';
-import { awaitBeast, beastLock, inThe, isBeast, toThe } from './feras.js';
+import { beastLock, inThe, isBeast, toThe, updateBait } from './feras.js';
+import { freeWater } from './pesca.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const tameOf = a => (a && a.kind === 'a' && !a.guard && !a.dead && ANIMALS[a.type].tame) || null;
@@ -33,13 +34,14 @@ export const mountOn = mount => !!G.showcase || Object.keys(ANIMALS).some(k => A
 // A construção que guarda este tipo de domesticado, e se vale construí-la nesta partida (há o animal)
 export const penFor = unit => { const key = Object.keys(BUILDINGS).find(k => BUILDINGS[k].pen?.takes.includes(unit)); return key && { key, ...BUILDINGS[key] }; };
 // (o Cercado do Egito também treina os carros, que não pedem animal: aparece sempre)
-export const penOn = (type, team = 0) => (type === 'corral' && G.civ?.[team] === 'egypt') || BUILDINGS[type].pen.takes.some(mountOn);
+export const penOn = (type, team = 0) => (type === 'corral' && G.civ?.[team] === 'egypt') || BUILDINGS[type].pen.takes.some(mountOn)
+  || (type === 'beasthouse' && G.civ?.[team] === 'egypt' && (mountOn('tamecroc') || mountOn('tamehippo')));   // libera a doma dos da água
 const low = a => animalName(a.type).toLowerCase(), fem = (a, f, m) => animalFem(a.type) ? f : m;   // concordância nos avisos
 export const tameTime = (team, a) => ANIMALS[a.type].tame.time * (cityOn(team, 'taming') ? TAMING.fast : 1);
 // Por que este time ainda não pode domesticar o animal ('' = pode)
 export function tameLock(team, a) {
   const age = tameOf(a)?.age, pen = age && penFor(tameOf(a).unit)?.key;
-  if (noTame(a.type, team)) return 'O Egito não doma tigre';
+  if (noTame(a.type, team)) return ANIMALS[a.type].swim ? 'Só o Egito doma este animal' : 'O Egito não doma tigre';
   if (pen && (!civHas(pen, team) || !civHas(tameOf(a).unit, team))) return 'O Egito não domestica este animal';
   return !age ? 'Este animal não pode ser domesticado' : G.age[team] < age ? `${isBeast(a) ? 'Domar' : 'Domesticar'}: requer ${AGES[age - 1].name}` : isBeast(a) ? beastLock(team, a) : '';
 }
@@ -48,19 +50,20 @@ export function tameLock(team, a) {
 export function startTame(u, a, at = a) {
   const back = u.state === 'gather' ? u.target : u.state === 'tame' ? u.tmBack : null;   // volta ao trabalho no fim
   ordered(u);
-  Object.assign(u, { state: 'tame', target: a, path: null, pathTarget: null, amove: null, explore: false, buildQueue: null, hunting: false, tmT: 0, tmRound: 0, tmFed: 0, tmHungry: false, tmScares: 0, tmScareT: -99, tmAsked: false, tmHit: u.lastHit, tmBack: back, tmAt: { x: at.x, y: at.y } });
+  Object.assign(u, { state: 'tame', target: a, path: null, pathTarget: null, amove: null, explore: false, buildQueue: null, hunting: false, tmT: 0, tmRound: 0, tmFed: 0, tmHungry: false, tmScares: 0, tmScareT: -99, tmStage: 'go', tmS: 0, bait: null, tmHit: u.lastHit, tmBack: back, tmAt: { x: at.x, y: at.y } });
 }
 export function stopTame(u) {
   const r = u.tmBack;
-  Object.assign(u, { state: 'idle', target: null, path: null, pathTarget: null, tmT: 0, tmBack: null });
+  if (u.target?.lure) Object.assign(u.target, { lure: null, luredUntil: 0 });
+  Object.assign(u, { state: 'idle', target: null, path: null, pathTarget: null, tmT: 0, tmBack: null, bait: null });
   if (r && !r.dead) startGather(u, r);
 }
 // Quem assusta: tropa (não conta Explorador nem barco)
 export const scares = u => isFighter(u) && u.type !== 'scout' && !u.dead && !DEF[u.type].boat && !DEF[u.type].ship;
 // O que está assustando o animal agora: tropa perto ou luta em volta (null = calmo)
-function scaredBy(a) {
+export function scaredBy(a) {
   const S = TAMING.scare, fresh = t => G.time - (t ?? -99) < S.calm;
-  return G.units.find(o => (scares(o) && dist(o, a) <= S.troop) || (dist(o, a) <= S.fight && (fresh(o.lastStrike) || fresh(o.lastHit))))
+  return G.units.find(o => (scares(o) && dist(o, a) <= S.troop) || (dist(o, a) <= S.fight && !(o.state === 'tame' && o.target === a) && (fresh(o.lastStrike) || fresh(o.lastHit))))   // a mordida no próprio domador não conta
     || G.fauna.find(o => o !== a && dist(o, a) <= S.fight && (fresh(o.lastStrike) || fresh(o.lastHit))) || null;
 }
 export const tamedBy = a => G.units.find(u => u.state === 'tame' && u.target === a);
@@ -102,15 +105,16 @@ export function updateTame(u, dt) {
   else if (dist(u, u.tmAt) < 2.5) { if (u.team === 0) toast('O animal não está mais aqui'); stopTame(u); return; }
   const total = tameTime(u.team, a), round = total / ANIMALS[a.type].tame.rounds, done = (u.tmRound || 0) * round;   // rodada vencida não se perde
   const beast = isBeast(a);
+  if (beast) {   // fera: isca (feras.js)
+    const r = updateBait(u, a, dt, sees);
+    if (r === 'nopath') { if (u.team === 0) toast('Não há caminho até o animal'); stopTame(u); }
+    else if (r === 'done') { tamed(a, u.team); stopTame(u); }
+    return;
+  }
   if (u.lastHit !== u.tmHit) { u.tmHit = u.lastHit; u.tmT = Math.min(u.tmT, done); }
   // Já perto: os últimos passos em linha reta (a casa vizinha pode ficar a mais de `reach` do animal)
   const d = dist(u, a), near = sees && d <= TAMING.near;
-  if (beast) {   // fera: só chega perto depois que a tropa a derruba (feras.js)
-    const ok = awaitBeast(u, a, dt, sees);
-    if (ok === null) { if (u.team === 0) toast('Não há caminho até o animal'); stopTame(u); return; }
-    if (!ok) { u.tmT = Math.max(Math.min(u.tmT, done), u.tmT - dt); return; }
-  }
-  const threat = near && !beast && !angry(a) && scaredBy(a);
+  const threat = near && !angry(a) && scaredBy(a);
   if (threat) {   // susto: a rodada recomeça (e come de novo) e ele foge para longe de quem o assustou
     u.tmT = done; u.tmFed = 0;
     if (G.time - (u.tmScareT ?? -99) > TAMING.scare.calm) {
@@ -145,7 +149,6 @@ export function updateTame(u, dt) {
   if (u.tmT >= total) { tamed(a, u.team); stopTame(u); return; }
   if (u.tmT >= done + round) {   // fim da rodada: o animal se solta, e o aldeão vai atrás
     u.tmRound = Math.floor(u.tmT / round);
-    if (beast) return;   // exausta, não se solta: a dificuldade é ela levantar
     breakFree(a, u, ANIMALS[a.type].tame.away ?? TAMING.away[u.tmRound - 1] ?? TAMING.away.at(-1));
     if (u.team === 0) toast(`${animalName(a.type)} se soltou (rodada ${u.tmRound} de ${ANIMALS[a.type].tame.rounds}): o aldeão vai atrás`);
   }
@@ -155,14 +158,26 @@ export function updateTame(u, dt) {
 function tamed(a, team) {
   a.dead = true;   // quem mirava nele larga
   G.fauna = G.fauna.filter(o => o !== a);
-  const t = addUnit(ANIMALS[a.type].tame.unit, a.x, a.y, team);
+  const type = ANIMALS[a.type].tame.unit, [x, y] = UNITS[type].beastShip ? waterNear(a.x, a.y) : [a.x, a.y];
+  const t = addUnit(type, x, y, team);
+  if (UNITS[type].beastShip) t.stance = 'hold';   // guarda: não sai atrás de ninguém
   t.hp = Math.max(1, t.maxHp * a.hp / a.maxHp); t.face = a.face;
   G.selection = G.selection.map(s => s === a ? (team === 0 ? t : null) : s).filter(Boolean);
   G.effects.push({ kind: 'convert', x: t.x, y: t.y, t: 0, duration: 0.9 });
   if (team === 0) {
-    toast(`${animalName(a.type)} ${isBeast(a) ? fem(a, 'domada! Selecione-a', 'domado! Selecione-o') : fem(a, 'domesticada! Selecione-a', 'domesticado! Selecione-o')} e leve ${toThe(penFor(t.type).key)}`); sfx('done'); refreshActions();
+    toast(UNITS[type].beastShip ? `${animalName(a.type)} domado! Ele já é um guarda na água` : `${animalName(a.type)} ${isBeast(a) ? fem(a, 'domada! Selecione-a', 'domado! Selecione-o') : fem(a, 'domesticada! Selecione-a', 'domesticado! Selecione-o')} e leve ${toThe(penFor(t.type).key)}`); sfx('done'); refreshActions();
   }
   return t;
+}
+
+// Casa de água livre mais perto (o bicho pode ter comido a isca na margem)
+function waterNear(x, y) {
+  let best = [x, y], bd = 1e9;
+  for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
+    const tx = Math.floor(x) + i, ty = Math.floor(y) + j, d = Math.hypot(tx + 0.5 - x, ty + 0.5 - y);
+    if (d < bd && freeWater(tx, ty)) { bd = d; best = [tx + 0.5, ty + 0.5]; }
+  }
+  return best;
 }
 
 // ---------- Cercado e Aprisco ----------

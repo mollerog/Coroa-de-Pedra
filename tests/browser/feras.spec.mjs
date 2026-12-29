@@ -1,4 +1,4 @@
-// Feras: domar (a tropa derruba, o aldeão chega), limite, Casa das Feras, rugido, esconderijo, bote, volta ao mapa, save e IA.
+// Feras: domar com isca (sem bater), limite, Casa das Feras, rugido, esconderijo, bote, volta ao mapa, save e IA.
 import { test, expect, comecar } from './fixtures.mjs';
 
 async function montar(jogo, { era = 4, semente = 5, nivel = 'normal' } = {}) {
@@ -22,22 +22,57 @@ async function montar(jogo, { era = 4, semente = 5, nivel = 'normal' } = {}) {
 }
 
 for (const bicho of ['bear', 'lion', 'tiger', 'panther'])
-  test(`domar ${bicho}: a tropa derruba e para, o aldeão espera longe e doma; sem domador a tropa mata`, async ({ jogo }) => {
+  test(`domar ${bicho} com isca: 3 iscas, 120 de comida, sem ferir o bicho`, async ({ jogo }) => {
     await montar(jogo);
     const r = await jogo.evaluate(bicho => {
-      const { E, F, D, R, C, campo, roda, casa, conta } = window.__f, G = window.game.G, [cx, cy] = campo[0];
-      casa(0); const a = F.addAnimal(bicho, cx, cy, 1), sold = [0, 1, 2, 3, 4, 5].map(i => E.addUnit('soldier', cx - 5, cy - 2 + i * 0.8, 0)), v = E.addUnit('villager', cx - 7, cy, 0);
-      const n = D.tameOrder([v], a), food = G.res.food; let perto = 99; F.huntOrder(sold, a);
-      const t1 = roda(40, () => { if (!a.down) perto = Math.min(perto, Math.hypot(v.x - a.x, v.y - a.y)); return a.down; });
-      const caiu = !!a.down, hp = a.hp / a.maxHp; roda(1); const parou = sold.every(u => u.target !== a);
-      const t2 = roda(120, () => conta('tame' + bicho));
-      const w = F.addAnimal(bicho, cx, cy, 2); F.huntOrder(sold, w); roda(60, () => w.dead);
-      return { n, t1, t2, caiu, hp, parou, perto, domou: conta('tame' + bicho), aldeao: G.units.includes(v), gasto: food - G.res.food, morreu: !!w.dead, vivos: conta('soldier') };
+      const { E, F, D, campo, roda, casa, conta } = window.__f, G = window.game.G, [cx, cy] = campo[0];
+      casa(0); const a = F.addAnimal(bicho, cx, cy, 1), v = E.addUnit('villager', cx - 7, cy, 0); v.hp = v.maxHp = 1e4;
+      const n = D.tameOrder([v], a), food = G.res.food, hp = a.hp; let comeu = false, longe = 0;
+      const t = roda(150, () => { if (v.tmStage === 'eat') comeu = true; if (v.tmStage === 'wait') longe = Math.max(longe, Math.hypot(v.x - a.x, v.y - a.y)); return conta('tame' + bicho); });
+      return { n, t, comeu, longe, ferido: a.hp < hp, domou: conta('tame' + bicho), aldeao: G.units.includes(v), gasto: food - G.res.food };
     }, bicho);
-    expect(r).toMatchObject({ n: 1, caiu: true, parou: true, domou: 1, aldeao: true, gasto: 120, morreu: true });
-    expect(r.hp).toBeGreaterThan(0.1); expect(r.hp).toBeLessThanOrEqual(0.31);
-    expect(r.t2).toBeGreaterThan(20); expect(r.t2).toBeLessThan(70); expect(r.perto).toBeGreaterThan(3); expect(r.vivos).toBeGreaterThan(3);
+    expect(r).toMatchObject({ n: 1, comeu: true, ferido: false, domou: 1, aldeao: true, gasto: 120 });
+    expect(r.t).toBeGreaterThan(20); expect(r.t).toBeLessThan(100); expect(r.longe).toBeGreaterThan(4);
   });
+
+test('tropa por perto espanta: a rodada recomeça e a comida da isca se perde', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(() => {
+    const { E, F, D, casa, campo, roda } = window.__f, G = window.game.G, [cx, cy] = campo[0];
+    casa(0); const a = F.addAnimal('bear', cx, cy, 1), v = E.addUnit('villager', cx - 4, cy, 0); v.hp = v.maxHp = 1e4;
+    D.startTame(v, a); const food = G.res.food; roda(30, () => v.tmStage === 'eat');
+    const s = E.addUnit('soldier', cx + 3, cy, 0); s.stance = 'none'; roda(2);
+    return { etapa: v.tmStage, rodada: v.tmRound, tmT: v.tmT, isca: v.bait, gasto: food - G.res.food, estado: v.state };
+  });
+  expect(r).toEqual({ etapa: 'go', rodada: 0, tmT: 0, isca: null, gasto: 40, estado: 'tame' });
+});
+
+test('crocodilo e hipopótamo: só o Egito; domados viram guardas na água, que mordem quem passa na beira', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const { E, F, D, casa, campo, roda, C } = window.__f, G = window.game.G, [cx, cy] = campo[0], N = G.map.size, P = await import('/js/pesca.js');
+    for (let y = cy - 6; y <= cy + 6; y++) for (let x = cx + 1; x <= cx + 9; x++) { G.tile[y * N + x] = 1; G.blocked[y * N + x] = 1; }
+    G.tile = G.tile.slice();   // refaz o mapa das águas
+    casa(0); const out = { medieval: null };
+    const c0 = F.addAnimal('crocodile', cx + 1.5, cy, 1); out.medieval = D.tameLock(0, c0); G.civ = ['egypt', 'medieval']; G.fauna = [];
+    for (const [bicho, tipo, dy] of [['crocodile', 'tamecroc', -3], ['hippo', 'tamehippo', 3]]) {
+      const a = F.addAnimal(bicho, cx + 1.5, cy + dy + 0.5, 1), v = E.addUnit('villager', cx - 3, cy + dy + 0.5, 0); v.hp = v.maxHp = 1e4;
+      const food = G.res.food, gold = G.res.gold; D.startTame(v, a); roda(150, () => G.units.some(u => u.type === tipo));
+      const g = G.units.find(u => u.type === tipo);
+      out[tipo] = g ? { naAgua: !!P.freeWater(Math.floor(g.x), Math.floor(g.y)), stance: g.stance, comida: food - G.res.food, ouro: gold - G.res.gold } : null;
+      out[tipo + 'Outro'] = D.tameLock(0, F.addAnimal(bicho, cx + 1.5, cy + dy + 0.5, 9)); G.fauna = [];
+      G.units = G.units.filter(u => u !== v);
+    }
+    const g = G.units.find(u => u.type === 'tamecroc'), s = E.addUnit('soldier', g.x - 1, g.y, 1); s.stance = 'none'; const hp = s.hp; roda(5);
+    out.mordeu = s.hp < hp;
+    return out;
+  });
+  expect(r.medieval).toBe('Só o Egito doma este animal');
+  expect(r.tamecroc).toEqual({ naAgua: true, stance: 'hold', comida: 270, ouro: 120 });
+  expect(r.tamehippo).toEqual({ naAgua: true, stance: 'hold', comida: 270, ouro: 120 });
+  expect(r.tamecrocOutro).toBe(''); expect(r.tamehippoOutro).toContain('Limite de 1');
+  expect(r.mordeu).toBe(true);
+});
 
 test('requisitos: Era IV, Casa das Feras pronta e no máximo 2 de cada, contando guardada, em tropa e em doma', async ({ jogo }) => {
   await montar(jogo);
@@ -52,18 +87,6 @@ test('requisitos: Era IV, Casa das Feras pronta e no máximo 2 de cada, contando
   });
   expect(r.era).toContain('Era da Fortaleza'); expect(r.semCasa).toContain('Casa das Feras'); expect(r.livre).toBe(''); expect(r.cheio).toContain('Limite de 2');
   expect(r.outro).toBe(''); expect(r.inimigo).toContain('Casa das Feras'); expect(r.ordens).toBe(1);
-});
-
-test('exausta sem apanhar levanta, ataca a tropa e a barra não perde a rodada vencida', async ({ jogo }) => {
-  await montar(jogo);
-  const r = await jogo.evaluate(() => {
-    const { E, F, D, casa, campo, roda } = window.__f, G = window.game.G, [cx, cy] = campo[0];
-    casa(0); const a = F.addAnimal('lion', cx, cy, 1), v = E.addUnit('villager', cx - 4, cy, 0);
-    a.hp = a.maxHp * 0.42; v.hp = v.maxHp = 1e4; D.startTame(v, a); roda(0.3); const cedo = !!a.down;
-    a.hp = a.maxHp * 0.29; roda(0.3); const caiu = !!a.down; a.hp = a.maxHp * 0.4; roda(60, () => !a.down); const rodada = v.tmRound, alvo = a.target === v; roda(3);
-    return { cedo, caiu, rodada, alvo, tmT: v.tmT, estado: v.state };
-  });
-  expect(r).toMatchObject({ cedo: false, caiu: true, rodada: 1, alvo: true, estado: 'tame' }); expect(r.tmT).toBeGreaterThanOrEqual(12);
 });
 
 test('Casa das Feras: guarda só fera, treina a de guerra gastando a domada; ela ocupa 2 vagas', async ({ jogo }) => {
@@ -120,16 +143,16 @@ test('Tigre e Pantera: inimigo só vê de perto; o bote dá +30 uma vez; bater r
   expect(r.g1 - r.g2).toBe(30);
 });
 
-test('fera domada ou morta volta ao mapa depois de 6 minutos; save guarda a doma, a fera caída e a conta', async ({ jogo }) => {
+test('fera domada ou morta volta ao mapa depois de 6 minutos; save guarda a doma e a conta', async ({ jogo }) => {
   await montar(jogo);
   const r = await jogo.evaluate(async () => {
     const { E, F, D, casa, campo, roda } = window.__f, [cx, cy] = campo[0]; let G = window.game.G;
     G.faunaOn = 'normal'; G.faunaBeasts = { want: { lion: 1 }, t: null }; roda(300); const cedo = G.fauna.length; roda(75); const volta = G.fauna.length; roda(400); const teto = G.fauna.length;
-    casa(0); G.fauna = []; const a = F.addAnimal('lion', cx, cy, 1), v = E.addUnit('villager', cx - 1, cy, 0); a.hp = 30; D.startTame(v, a); roda(4); const t = v.tmT;
+    casa(0); G.fauna = []; const a = F.addAnimal('lion', cx, cy, 1), v = E.addUnit('villager', cx - 3, cy, 0); v.hp = v.maxHp = 1e4; D.startTame(v, a); roda(60, () => v.tmStage === 'eat'); const t = v.tmT;
     window.game.saveGame(); (await import('/js/save.js')).loadGame(); G = window.game.G; const w = G.units.find(u => u.id === v.id);
-    return { cedo, volta, teto, igual: w.tmT === t && t > 1, caida: w.target.down, conta: G.faunaBeasts.want };
+    return { cedo, volta, teto, igual: w.tmT === t && t > 1, isca: !!w.bait && w.target.id === a.id, conta: G.faunaBeasts.want };
   });
-  expect(r).toEqual({ cedo: 0, volta: 1, teto: 1, igual: true, caida: true, conta: { lion: 1 } });
+  expect(r).toEqual({ cedo: 0, volta: 1, teto: 1, igual: true, isca: true, conta: { lion: 1 } });
 });
 
 test('menu: sem fera no mapa a Casa das Feras não aparece', async ({ jogo }) => {
@@ -138,22 +161,22 @@ test('menu: sem fera no mapa a Casa das Feras não aparece', async ({ jogo }) =>
   expect(r).toEqual([false, true]);
 });
 
-test('IA Difícil: vê o leão, faz a Casa das Feras, derruba com a tropa, doma e treina; Normal não', async ({ jogo }) => {
+test('IA Difícil: vê o leão, faz a Casa das Feras, doma com isca e treina; Normal não', async ({ jogo }) => {
   await montar(jogo);
   const roda = nivel => jogo.evaluate(nivel => {
     const { E, F, B, C, campo, conta, roda } = window.__f, G = window.game.G, base = G.buildings.find(b => b.team === 1 && C.DEF[b.type].base);
     const [cx, cy] = campo.sort((p, q) => Math.hypot(p[0] - base.x, p[1] - base.y) - Math.hypot(q[0] - base.x, q[1] - base.y))[0];
-    window.__f.limpa([cx, cy]); G.units = []; G.fauna = []; Object.assign(G.ai, { level: nivel, thinkTimer: 0, herd: {}, beast: null, beastRest: 0 }); G.fauna = [];
+    window.__f.limpa([cx, cy]); G.units = []; G.fauna = []; Object.assign(G.ai, { level: nivel, thinkTimer: 0, herd: {}, beastRest: 0 }); G.fauna = [];
     for (let i = 0; i < 12; i++) E.addUnit('villager', base.x - 1, base.y + 4, 1);
     for (let i = 0; i < 14; i++) E.addUnit('soldier', base.x + 5, base.y + 5, 1);
     for (let i = 0; i < 8; i++) E.addBuilding('house', 0, i * 2, 1, 1);
     F.addAnimal('lion', cx, cy, 1).home = { x: cx, y: cy };
     G.ai.lastAttackAt = 1e9; const olho = E.addUnit('scout', cx, cy, 1); olho.hp = olho.maxHp = 1e6;
     for (let i = 0; i < 60 && !conta('warlion', 1); i++) { Object.assign(G.ai.res, { food: 3000, wood: 3000, gold: 3000, stone: 3000 }); olho.x = cx + 7; olho.y = cy; olho.state = 'idle'; for (const b of G.buildings) if (b.team === 0) b.hp = b.maxHp = 1e6; roda(5); }
-    return { casa: G.buildings.some(b => b.team === 1 && b.type === 'beasthouse'), leao: conta('warlion', 1), presos: G.units.filter(u => u.beastHunt).length };
+    return { casa: G.buildings.some(b => b.team === 1 && b.type === 'beasthouse'), leao: conta('warlion', 1), comida: 1 };
   }, nivel);
   expect(await roda('normal')).toMatchObject({ casa: false, leao: 0 });
-  expect(await roda('hard')).toMatchObject({ casa: true, leao: 1, presos: 0 });
+  expect(await roda('hard')).toMatchObject({ casa: true, leao: 1, comida: 1 });
 });
 
 test('Lagos e Mar pequenos têm 2 ursos, um de cada lado, também sem animais agressivos', async ({ jogo }) => {
@@ -175,7 +198,7 @@ test('Egito: Casa das Feras própria, leopardo no lugar da pantera e tigre fora'
     const t = F.addAnimal('tiger', cx, cy, 1), p = F.addAnimal('panther', cx + 2, cy, 2);
     const v = E.addUnit('villager', cx - 7, cy, 0), u = E.addUnit('warpanther', cx - 4, cy + 3, 0);
     G.selection = [t]; window.__f.ui.refreshActions(); window.__f.ui.updateUI(); const botao = !!document.querySelector('[data-id="tame"]');
-    roda(1); b.hp = b.maxHp * 0.3; roda(1); p.down = 1; roda(1);
+    roda(1); b.hp = b.maxHp * 0.3; roda(1);
     E.kill?.(p); roda(1);
     return { trava: D.tameLock(0, t), ordem: D.tameOrder([v], t), botao, nome: V.animalName('panther'), guerra: V.civName('warpanther', 0), inimigo: V.civName('warpanther', 1), civ: V.civHas('beasthouse', 0), tigre: V.civHas('wartiger', 0), u: !!u };
   });

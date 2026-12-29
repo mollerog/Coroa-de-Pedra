@@ -108,15 +108,15 @@ export const civDesc = (type, team = 0) => of(type, team)?.desc || null;   // di
 // O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
 // O Cercado egípcio não tem búfalo; tigre o Egito não doma.
 const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tamebuffalo', 'tametiger', 'wartiger']);
-const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart']);   // e o que só ele tem
+const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart', 'tamecroc', 'tamehippo']);   // e o que só ele tem
 export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) : !EGYPT_ONLY.has(type));
 
 // Leopardo: a pantera do Egito. A selvagem segue o lado do jogador
 const leopard = type => type === 'panther' && G?.civ?.[0] === 'egypt';
 export const animalName = type => leopard(type) ? 'Leopardo' : (ANIMALS[type] || DEF[type]).name;   // guardião de baú (bandido) não é animal
 export const animalFem = type => !leopard(type) && !!(ANIMALS[type] || DEF[type]).fem;
-export const noTame = (type, team) => type === 'tiger' && G?.civ?.[team] === 'egypt';
+export const noTame = (type, team) => (type === 'tiger' && G?.civ?.[team] === 'egypt') || (!!ANIMALS[type]?.swim && !!ANIMALS[type].tame && G?.civ?.[team] !== 'egypt');
 export const civStrong = (type, team = 0) => of(type, team)?.strong || null;
 // Dica do botão de construir que muda de texto no Egito
-const TIPS = { beasthouse: 'Permite domar urso, leão e leopardo, guarda até 2 da mesma espécie (outra só entra quando esvaziar) e treina a fera de guerra dela, no máximo 2 vivas de cada. Para domar: a tropa bate até a fera cair exausta e o aldeão chega perto.' };
+const TIPS = { beasthouse: 'Permite domar urso, leão e leopardo, guarda até 2 da mesma espécie (outra só entra quando esvaziar) e treina a fera de guerra dela, no máximo 2 vivas de cada. Para domar: o aldeão deixa comida perto da fera e recua, 3 vezes, sem tropa por perto. Aqui também se libera a doma do crocodilo e do hipopótamo, que ficam de guarda na água.' };
 export const civTip = (type, team = 0) => (G?.civ?.[team] === 'egypt' && TIPS[type]) || null;

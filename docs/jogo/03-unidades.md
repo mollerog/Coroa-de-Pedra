@@ -31,6 +31,8 @@
 | Leão de guerra (`warlion`) | Casa das Feras | IV | 160 comida + 100 ouro + 1 leão domado | 28 | 190 | 2,1 | 13 | 1 | 1,2 | 7 | ruge |
 | Tigre de guerra (`wartiger`) | Casa das Feras | IV | 140 comida + 110 ouro + 1 tigre domado | 28 | 150 | 2,1 | 13 | 1 | 1,0 | 7 | invisível até 4 casas; bote de +30 |
 | Pantera de guerra (`warpanther`) | Casa das Feras | IV | 140 comida + 90 ouro + 1 pantera domada | 28 | 120 | 2,5 | 10 | 1 | 0,9 | 8 | invisível até 2,5 casas; +8 vs atiradores, Monge e Sacerdote, +6 vs Aldeão |
+| Crocodilo domado (`tamecroc`) | (domar, só Egito) | IV | — | — | 170 | 1,4 | 14 | 1,2 | 1,8 | 5 | só na água; invisível até 3 casas |
+| Hipopótamo domado (`tamehippo`) | (domar, só Egito) | IV | — | — | 380 | 1,1 | 14 | 1,2 | 2,0 | 5 | só na água; +20 vs barco; máx. 1 |
 | Feras domadas (`tamebear`, `tamelion`, `tametiger`, `tamepanther`) | (domar) | IV | — | — | como a selvagem | — | 0 | — | — | — | — |
 | Galé (`galley`) | Doca | II | 130 madeira | 20 | 110 | 2,2 | 8 | 5 | 1,8 | 8 | — |
 | Navio de fogo (`fireship`) | Doca | III | 80 madeira + 50 ouro | 20 | 170 | 2,6 | 11 | 2 | 1 | 8 | só ataca barcos e a Doca |
@@ -47,7 +49,7 @@ No Egito a Doca é o **Porto do Nilo** e os barcos têm desenho próprio, com os
 | Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
 | Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |
 
-Todas ocupam **1 de população**, menos o Elefante de guerra (**3**), as feras de guerra (**2**) e o domesticado (**0**).
+Todas ocupam **1 de população**, menos o Elefante de guerra (**3**), as feras de guerra, o crocodilo e o hipopótamo domados (**2**) e o domesticado (**0**).
 
 ## O triângulo e os contras
 

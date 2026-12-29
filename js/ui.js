@@ -8,7 +8,7 @@ import { meter, showMeter } from './medidor.js';
 import { probeReport, keepReport, lastReport } from './diario.js';
 import { arena, GODS, SUBS, COMMONS, NOVAS, baseUnits, egyptUnits } from './egito.js';
 import { lookOfVillage, villageName, troopOf, troopsOf, allyProblem, ally, trainInVillage, trainProblem, cancelTrain } from './aldeias.js';
-import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, ROYAL_SAPPERS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT, CIVS, civLevel } from './config.js';
+import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, ROYAL_SAPPERS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, RELICS, OUTLAWS, REVOLT, CIVS, civLevel } from './config.js';
 import { formUnits, isGroup } from './movement.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, everyone, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
@@ -30,7 +30,7 @@ import { defend, defending, standDown } from './fuga.js';
 import { freeWardens, freeWardensOf, sendWardens, wardensOf } from './guarda.js';
 import { crewOf, isRam, leaveRam, ramPower } from './ariete.js';
 import { allClear, bellOn, canShelter, defenseOf, extraArrows, insideOf, release, ring, shelterCap } from './abrigo.js';
-import { beastCount, inThe, isBeast, toThe } from './feras.js';
+import { baitCost, beastCount, beastMax, inThe, isBeast, toThe } from './feras.js';
 import { tamingOn, tameOf, penFor, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
 import { mapCode, parseMapCode, mapGen, typeName, SEA_PICK, MAP_TYPES } from './map.js';
 import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
@@ -71,7 +71,7 @@ function morph(el, src, deep = true) {
 }
 // Aprisco: comida por minuto e a próxima cria
 const foldLine = b => ` · +${Math.round(penCount(b) * FOLD.food * 60)} de comida por minuto · ${breeder(b) ? `cria em ${Math.max(1, Math.ceil(FOLD.breed - (b.breedT || 0)))} s` : penCount(b) >= penCap(b) ? 'cheio, não procria' : 'para procriar: 2 da mesma espécie'}`;
-const PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros', ex_raider: 'Salteadores', ex_sneak: 'Gatunos', ex_woodsman: 'Mateiros', ex_brute: 'Brutamontes', ex_deserter: 'Desertores', ex_masked: 'Mascarados', villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', ambusher: 'Emboscadores', cleaver: 'Quebra-escudos', roper: 'Laçadores', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', donkeycart: 'Carros de burro', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
+const PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros', ex_raider: 'Salteadores', ex_sneak: 'Gatunos', ex_woodsman: 'Mateiros', ex_brute: 'Brutamontes', ex_deserter: 'Desertores', ex_masked: 'Mascarados', villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', ambusher: 'Emboscadores', cleaver: 'Quebra-escudos', roper: 'Laçadores', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', donkeycart: 'Carros de burro', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', tamecroc: 'Crocodilos domados', tamehippo: 'Hipopótamos domados', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -298,8 +298,8 @@ function marketTiles() {
 const tameTile = (a, id, cls = '') => {
   const lock = tameLock(0, a);
   if (isBeast(a)) return { id, icon: 'tamer', tile: true, cls: 'job ' + cls, label: 'Domar', locked: lock,
-    sub: lock ? `${icon('lock', 'ic-r')}${G.age[0] < tameOf(a).age ? AGES[tameOf(a).age - 1].short : beastCount(0, a.type) >= BEAST.max ? `máx. ${BEAST.max}` : 'Casa das Feras'}` : `${icon('food', 'ic-r')}${tameOf(a).food}/rodada`,
-    title: `Domar: a tropa bate até a fera cair exausta (${Math.round(BEAST.weak * 100)}% da vida) e para sozinha; o aldeão espera longe e então chega perto por ${Math.round(tameTime(0, a))} s, com ${tameOf(a).food * tameOf(a).rounds} de comida ao todo. Ela recupera vida e, com ${Math.round(BEAST.rise * 100)}%, levanta e ataca: bata de novo. Máximo de ${BEAST.max} de cada fera` };
+    sub: lock ? `${icon('lock', 'ic-r')}${G.age[0] < tameOf(a).age ? AGES[tameOf(a).age - 1].short : beastCount(0, a.type) >= beastMax(a.type) ? `máx. ${beastMax(a.type)}` : 'Casa das Feras'}` : `${icon('food', 'ic-r')}${tameOf(a).food}${tameOf(a).gold ? ` ${icon('gold', 'ic-r')}${tameOf(a).gold}` : ''}/isca`,
+    title: `Domar com isca: o aldeão deixa comida perto e recua, e o bicho vem comer; às vezes ele avança antes e morde. ${tameOf(a).rounds} iscas, ${baitCost(a.type).food} de comida${tameOf(a).gold ? ` e ${tameOf(a).gold} de ouro` : ''} cada. Tropa ou luta por perto espanta e a rodada recomeça. ${ANIMALS[a.type].swim ? 'Domado, ele fica de guarda na água' : 'Depois, leve à Casa das Feras'}. Máximo de ${beastMax(a.type)}` };
   return { id, icon: 'tamer', tile: true, cls: 'job ' + cls, label: 'Domesticar', sub: lock ? `${icon('lock', 'ic-r')}${AGES[tameOf(a).age - 1].short}` : `${icon('food', 'ic-r')}${tameOf(a).food}/rodada`, locked: lock,
     title: `Domesticar: ${ANIMALS[a.type].tame.rounds} rodadas, ${Math.round(tameTime(0, a))} s e ${ANIMALS[a.type].tame.food * ANIMALS[a.type].tame.rounds} de comida ao todo. Entre elas ${ANIMALS[a.type].fem ? 'a' : 'o'} ${ANIMALS[a.type].name.toLowerCase()} se solta e o aldeão vai atrás. Tropa a menos de ${TAMING.scare.troop} casas ou luta por perto ${ANIMALS[a.type].fem ? 'a' : 'o'} assusta e a rodada recomeça` };
 };
@@ -844,7 +844,7 @@ function singleSelectionHtml(e) {
     const d = ANIMALS[e.type], cat = { peaceful: 'Pacífico: só foge', reactive: 'Reage: revida se atacado', aggressive: 'Agressivo: ataca primeiro' }[d.cat] + (d.mother ? ', mas a mãe defende' : d.cat === 'reactive' && d.herd ? ', com o grupo todo' : d.swim ? ', só na beira da água' : '');
     const adv = d.cat === 'peaceful' && !d.mother ? '' : ` · sugestão: ${adviceOf(d)}`;
     const dmg = d.dmg ? ` · ataque ${d.dmg}` : '';
-    return `<b>${animalName(e.type)}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${noTame(e.type, 0) ? '' : isBeast(e) ? (e.down ? 'Exausta: o aldeão já pode domar · ' : 'Dá para domar: primeiro enfraqueça com tropa · ') : tameOf(e) ? 'Dá para domesticar · ' : ''}${cat}${dmg} · carne ${d.food}${adv}</small>`;
+    return `<b>${animalName(e.type)}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${noTame(e.type, 0) ? '' : isBeast(e) ? 'Dá para domar com isca · ' : tameOf(e) ? 'Dá para domesticar · ' : ''}${cat}${dmg} · carne ${d.food}${adv}</small>`;
   }
   if (e.kind === 'b') e = fogView(e);   // prédio inimigo fora da vista: como foi visto por último
   if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}${e.type === 'carcass' ? (G.units.some(u => u.state === 'gather' && u.target === e) ? ' · sendo coletada' : ` · estraga em ${Math.max(0, Math.ceil(FAUNA.rot - (e.rotT || 0)))} s sem coletor`) : ''}</small>`;
@@ -931,9 +931,9 @@ function stateText(u) {
   if (u.state === 'enter' && u.target && !u.path && u.target.progress < 1) return `Esperando a obra: ${civName(u.target.type, u.team) || BUILDINGS[u.target.type].name}`;
   if (u.state === 'enter' && u.target && !u.path && penCount(u.target) >= penCap(u.target)) return `Esperando vaga ${inThe(u.target.type)}`;
   if (u.state === 'enter' && u.target) return `Indo ${toThe(u.target.type)}`;
-  if (u.state === 'tame' && isBeast(u.target) && !u.target.down) return 'Esperando a tropa enfraquecer a fera';
-  if (u.state === 'tame' && u.tmHungry) return 'Esperando comida para o animal';
+  if (u.state === 'tame' && u.tmHungry) return isBeast(u.target) ? 'Esperando comida ou ouro para a isca' : 'Esperando comida para o animal';
   if (u.state === 'tame' && G.time - u.tmScareT < 4) return 'O animal se assustou: afaste a tropa';
+  if (u.state === 'tame' && isBeast(u.target)) return { go: u.tmS ? 'Deixando a isca' : 'Levando a isca', back: 'Recuando', wait: 'Esperando o bicho', eat: 'O bicho está comendo' }[u.tmStage] + ` · isca ${(u.tmRound || 0) + 1} de ${ANIMALS[u.target.type].tame.rounds}`;
   if (u.state === 'tame') return u.working ? `Domesticando (${Math.floor(100 * u.tmT / tameTime(u.team, u.target))}%)` : 'Indo domesticar';
   return STATE_NAMES[u.state];
 }

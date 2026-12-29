@@ -1,15 +1,17 @@
 // =====================================================================
-// FERAS: domar urso, leão, tigre e pantera, e o que cada fera de guerra faz
-// Domar é o contrário do elefante (domesticar.js): a tropa bate até a fera cair exausta (BEAST.weak) e só então o
-// aldeão chega perto. Com um domador seu a caminho, a sua tropa para sozinha e não a mata. Exausta (a.down) ela não
-// luta e recupera vida; passando de BEAST.rise levanta e ataca de novo: é preciso bater outra vez.
-// No máximo BEAST.max de cada fera por time, contando soltas, guardadas, em tropa e em doma.
+// FERAS: domar urso, leão, tigre, pantera, crocodilo e hipopótamo, e o que cada fera de guerra faz
+// Domar é por ISCA, sem bater (decisão do Gabriel, 28/12): em cada rodada o aldeão deixa comida perto do bicho e recua; o
+// bicho vem comer. Às vezes ele avança antes (uma mordida). Tropa ou luta por perto espanta: a rodada recomeça e a comida
+// se perde. No máximo BEAST.max de cada fera por time (tame.max), contando soltas, guardadas, em tropa e em doma.
+// Crocodilo e hipopótamo (só o Egito) não vão à Casa das Feras: domados, já são guardas na água (UNITS beastShip).
 // De guerra: leão ruge (UNITS.roar), tigre e pantera ficam invisíveis (UNITS.stalk, u.hid). O urso só aguenta muito.
 // =====================================================================
-import { ANIMALS, BEAST, BUILDINGS, DEF, UNITS } from './config.js';
-import { G, everyone, tileIndex } from './state.js';
+import { ANIMALS, BEAST, BUILDINGS, TAMING, UNITS } from './config.js';
+import { G, canAfford, everyone, inBounds, isBlocked, pay, tileIndex } from './state.js';
+import { sameLand } from './pathfinding.js';
 import { faceTarget, reach, stepTowards } from './movement.js';
-import { isFighter } from './combat.js';
+import { damage } from './combat.js';
+import { scaredBy, scares, tameTime } from './domesticar.js';
 import { toast } from './ui.js';
 import { animalName, animalFem } from './civ.js';
 import { sfx } from './audio.js';
@@ -29,54 +31,103 @@ export function beastCount(team, animal, but = null) {
 // Por que não dá para domar esta fera ('' = dá). A era é conferida em tameLock
 export function beastLock(team, a, but = null) {
   if (!beastHouse(team)) return 'Domar fera: precisa de uma Casa das Feras pronta';
-  return beastCount(team, a.type, but) >= BEAST.max ? `Limite de ${BEAST.max} por jogador: ${animalName(a.type)}` : '';
+  return beastCount(team, a.type, but) >= beastMax(a.type) ? `Limite de ${beastMax(a.type)} por jogador: ${animalName(a.type)}` : '';
 }
+export const beastMax = type => ANIMALS[type].tame.max ?? BEAST.max;
 
-// ---------- a luta para enfraquecer ----------
-// A tropa deste time poupa a fera: exausta, com domador dele a caminho ou derrubada por ele
-export const heldBeast = (a, team) => !!a.down && (a.downBy === team || !!tamerOf(a, team));
-// Fera que este time quer enfraquecer agora (a tropa parada por perto entra na luta, também contra o urso, que não ataca primeiro)
-export const wantedBeast = (a, team) => isBeast(a) && !a.down && !!tamerOf(a, team);
-function fall(a, team) {
-  Object.assign(a, { down: true, downBy: team, state: 'idle', target: null, goal: null, hid: false });
-  G.effects.push({ kind: 'dust', x: a.x, y: a.y, s: 0.7, t: 0, duration: 0.7 });
-  if (team === 0) { toast(`${animalName(a.type)} caiu de exaustão: a tropa parou e o aldeão pode chegar perto`); sfx('done'); }
+// ---------- a isca ----------
+// A tropa parada deste time não vai sozinha para cima do bicho que um domador seu está atraindo
+export const beingTamed = (a, team) => !!ANIMALS[a.type].tame?.beast && G.units.some(u => u.state === 'tame' && u.target === a && u.team === team);
+export const baitCost = type => { const t = ANIMALS[type].tame; return t.gold ? { food: t.food, gold: t.gold } : { food: t.food }; };
+const rand = ([a, b]) => a + Math.random() * (b - a);
+function retreat(u, from, dt) {   // recua; de costas para um obstáculo, tenta de lado
+  const k = Math.atan2(u.y - from.y, u.x - from.x);
+  u.path = null; u.pathTarget = null;
+  for (const r of [0, 0.8, -0.8, 1.5, -1.5]) if (stepTowards(u, u.x + Math.cos(k + r) * 2, u.y + Math.sin(k + r) * 2, dt)) return;
 }
-// Chamado por damage(): com domador do time que bateu, a fera não morre, cai exausta
-export function beastHurt(a, source) {
-  const team = source?.team;
-  if (!isBeast(a) || team == null || !tamerOf(a, team)) return;
-  a.hp = Math.max(a.hp, a.maxHp * BEAST.floor);
-  if (!a.down && a.hp <= a.maxHp * BEAST.weak) fall(a, team);
+function restart(u, a) {
+  Object.assign(u, { tmStage: 'go', tmS: 0, bait: null });
+  Object.assign(a, { lure: null, luredUntil: 0 });
 }
-// Exausta: deitada, recupera; ao levantar ataca a tropa mais perto (sem tropa, o domador). true = nada mais a fazer neste quadro
-export function updateDown(a, dt) {
-  a.state = 'idle'; a.target = null;
-  a.hp = Math.min(a.maxHp, a.hp + a.maxHp * BEAST.heal * dt);
-  if (a.hp < a.maxHp * BEAST.rise) return;
-  const near = G.units.filter(u => !u.dead && !DEF[u.type].tamed && !DEF[u.type].boat && !DEF[u.type].ship && dist(u, a) <= 6).sort((p, q) => (isFighter(q) - isFighter(p)) || dist(p, a) - dist(q, a))[0];
-  if (a.downBy === 0) { toast(`${animalName(a.type)} se levantou! Bata de novo e proteja o aldeão`, 1); sfx('alert'); }
-  a.down = false; a.downBy = null;
-  if (near) { a.target = near; a.state = 'chase'; a.angryUntil = G.time + 25; }
-}
-
-// ---------- o domador ----------
-// Fera de pé: ele espera longe, com a tropa entre os dois. true = pode chegar perto (exausta)
-export function awaitBeast(u, a, dt, sees) {
-  if (!a.down && a.hp <= a.maxHp * BEAST.weak) fall(a, u.team);   // já estava ferida quando ele veio
-  if (a.down) return true;
-  const d = dist(u, a);
-  if (d < BEAST.wait - 1.5) {   // recua; de costas para um obstáculo, tenta de lado
-    const k = Math.atan2(u.y - a.y, u.x - a.x);
-    u.path = null; u.pathTarget = null;
-    for (const r of [0, 0.8, -0.8, 1.5, -1.5]) if (stepTowards(u, u.x + Math.cos(k + r) * 2, u.y + Math.sin(k + r) * 2, dt)) break;
-  } else if (d > BEAST.wait + 0.5) {
-    if (reach(u, sees ? a : u.tmAt, BEAST.wait, dt) === -1) return null;   // sem caminho
-  } else { u.path = null; faceTarget(u, a.x, a.y); }
-  if (u.team === 0 && !u.tmAsked && d < BEAST.wait + 2 && !G.units.some(o => o.team === 0 && isFighter(o) && dist(o, a) < 10)) {
-    u.tmAsked = true; toast(`O aldeão espera a tropa: ataque ${animalFem(a.type) ? 'a' : 'o'} ${animalName(a.type).toLowerCase()} até cair de exaustão`);
+// Casa de terra a até 3 casas do bicho na água, a mais perto do aldeão
+function shoreSpot(u, a) {
+  let best = null, bd = 1e9;
+  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) {
+    const x = Math.floor(a.x) + i, y = Math.floor(a.y) + j, p = { x: x + 0.5, y: y + 0.5 };
+    if (!inBounds(x, y) || G.tile[tileIndex(x, y)] === 1 || isBlocked(x, y, u.team) || !sameLand(u, p) || dist(p, a) > 3.2) continue;
+    const d = dist(p, u) + dist(p, a);
+    if (d < bd) { bd = d; best = p; }
   }
-  return false;
+  return best;
+}
+// Uma passada da doma. 'done' = domado; 'nopath' = o aldeão não chega; senão null
+export function updateBait(u, a, dt, sees) {
+  const B = BEAST.bait, rounds = ANIMALS[a.type].tame.rounds, total = tameTime(u.team, a), fast = total / ANIMALS[a.type].tame.time;
+  const at = frac => { u.tmT = ((u.tmRound || 0) + frac) * total / rounds; };
+  u.tmStage ||= 'go';
+  if (sees) {   // tropa ou luta por perto espanta: a comida se perde
+    const threat = dist(u, a) <= BEAST.bait.back + 3 && scaredBy(a);
+    if (threat) {
+      if (G.time - (u.tmScareT ?? -99) > TAMING.scare.calm) {
+        u.tmScares = (u.tmScares || 0) + 1;
+        if (u.team === 0) toast(`${animalName(a.type)} se espantou com ${scares(threat) ? 'a tropa' : 'a luta'} por perto: a rodada recomeça. Deixe só o aldeão`);
+      }
+      u.tmScareT = G.time; restart(u, a); at(0);
+      return null;
+    }
+  }
+  if (u.tmStage === 'go') {
+    at(0);
+    // bicho na água: o aldeão vai à casa de margem mais perto dele (se ele estiver longe da margem, espera)
+    const swim = ANIMALS[a.type].swim, spot = swim && sees ? shoreSpot(u, a) : null;
+    if (swim && sees && !spot) { u.tmS = 0; u.path = null; return null; }
+    const k = reach(u, spot || (sees ? a : u.tmAt), spot ? 0.7 : B.reach, dt);
+    if (k === -1) return 'nopath';
+    if (k !== 1 || !sees || a.state === 'chase') { u.tmS = 0; return null; }
+    faceTarget(u, a.x, a.y);
+    Object.assign(a, { lure: null, luredUntil: G.time + 0.5, state: 'idle', target: null });
+    u.working = true;
+    if ((u.tmS += dt) < B.place) return null;
+    const cost = baitCost(a.type);
+    if (!canAfford(cost, u.team)) {
+      if (!u.tmHungry && u.team === 0) toast(`Falta para a isca: ${cost.food} de comida${cost.gold ? ` e ${cost.gold} de ouro` : ''}`);
+      u.tmHungry = true; u.tmS = B.place; u.working = false;
+      return null;
+    }
+    pay(cost, u.team); u.tmHungry = false;
+    const d = dist(u, a) || 1;
+    Object.assign(u, { tmStage: 'back', tmS: 0, bait: { x: u.x + (a.x - u.x) / d * 0.8, y: u.y + (a.y - u.y) / d * 0.8 }, tmLunge: Math.random() < B.lunge });
+    return null;
+  }
+  const bait = u.bait;
+  u.tmS += dt;
+  Object.assign(a, { luredUntil: G.time + 0.5, hid: false });
+  if (u.tmStage === 'back') {
+    at(0.2);
+    if (u.tmLunge && u.tmS >= 0.5) {
+      u.tmLunge = false; a.attackAnim = 0.3;
+      G.effects.push({ kind: 'dust', x: u.x, y: u.y, s: 0.5, t: 0, duration: 0.5 });
+      if (u.team === 0) toast(`${animalName(a.type)} avançou antes da hora e mordeu o aldeão`, 1);
+      damage(u, ANIMALS[a.type].dmg, a);
+    }
+    if (dist(u, bait) < B.back && u.tmS < 5) retreat(u, bait, dt);
+    else Object.assign(u, { tmStage: 'wait', tmS: 0, tmDelay: rand(B.delay), path: null });
+    return null;
+  }
+  faceTarget(u, a.x, a.y);
+  if (u.tmStage === 'wait') {
+    at(0.3);
+    if (u.tmS >= u.tmDelay) Object.assign(u, { tmStage: 'eat', tmS: 0, tmEat: 0 });
+    return null;
+  }
+  a.lure = [bait.x, bait.y];
+  if (dist(a, bait) > 1.4 && u.tmS < 8) { at(0.3); return null; }   // vindo (o da água para na margem)
+  u.tmEat += dt / fast;
+  at(0.3 + 0.7 * Math.min(1, u.tmEat / B.eat));
+  if (u.tmEat < B.eat) return null;
+  u.tmRound = (u.tmRound || 0) + 1;
+  restart(u, a);
+  return u.tmRound >= rounds ? 'done' : null;
 }
 
 // ---------- feras de guerra ----------

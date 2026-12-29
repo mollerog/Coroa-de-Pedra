@@ -330,6 +330,9 @@ export const UNITS = {
               support: true, noConvert: true, tamed: true, barH: 33, strong: 'Não luta · leve à Casa das Feras para treinar a Pantera de guerra' },
   // Feras de guerra (Casa das Feras, Era IV): cada treino gasta 1 domada guardada (mount). Não são montadas: Lanceiro não tem bônus.
   // roar = rugido que enfraquece montado inimigo · stalk = invisível ao inimigo até essa distância · pounce = dano a mais no 1º golpe saindo do esconderijo
+  // Crocodilo e hipopótamo domados (só o Egito): guardas que vivem na água e usam o movimento dos navios
+  tamecroc:  { name: 'Crocodilo domado', short: 'Crocodilo', hp: 170, spd: 1.4, dmg: 14, rng: 1.2, cd: 1.8, cost: {}, time: 0, age: 4, pop: 2, ship: true, beastShip: true, melee: true, noConvert: true, stalk: 3, barH: 24, strong: 'Vive na água · parado fica invisível e morde quem passa na beira' },
+  tamehippo: { name: 'Hipopótamo domado', short: 'Hipopótamo', hp: 380, spd: 1.1, dmg: 14, rng: 1.2, cd: 2.0, vsBoat: 20, cost: {}, time: 0, age: 4, pop: 2, ship: true, beastShip: true, melee: true, noConvert: true, barH: 36, strong: 'Vive na água · aguenta muito · forte contra barcos' },
   warbear: { name: 'Urso de guerra', short: 'Urso', hp: 340, spd: 1.35, dmg: 10, rng: 1, cd: 1.5, cost: { food: 160, gold: 80 }, time: 28, age: 4, pop: 2, mount: 'tamebear',
               melee: true, noConvert: true, barH: 40, strong: 'Aguenta muito dano: ponha-o na frente · lento e bate pouco · fraco contra Lanceiro' },
   warlion: { name: 'Leão de guerra', short: 'Leão', hp: 190, spd: 2.1, dmg: 13, rng: 1, cd: 1.2, cost: { food: 160, gold: 100 }, time: 28, age: 4, pop: 2, mount: 'tamelion',
@@ -507,7 +510,9 @@ export const TAMING = { reach: 1.4, near: 2.2, away: [10, 6], fast: 0.6, scare: 
 // Feras (js/feras.js): weak = parte da vida em que cai exausta; rise = em que levanta; heal = parte da vida que recupera por segundo caída;
 // floor = a tropa do domador não a leva abaixo disso; wait = casas em que o domador espera; max = de cada fera por time;
 // back = s para uma fera morta ou domada voltar ao mapa (uma por vez); fear = dano que o montado perde com o rugido
-export const BEAST = { weak: 0.3, rise: 0.6, heal: 0.012, floor: 0.12, wait: 8, max: 2, back: 360, fear: 0.35 };
+// Isca (feras.js): o aldeão chega a `reach` casas, leva `place` s para deixar a comida, recua até `back`; o bicho vem depois de
+// `delay` s (sorteado) e come por `eat` s. `lunge` = chance de ele avançar antes de o aldeão sair (uma mordida)
+export const BEAST = { max: 2, back: 360, fear: 0.35, bait: { reach: 2.5, place: 1.5, back: 6, delay: [1, 4], eat: 5, lunge: 0.25 } };
 // Aprisco: food = comida por segundo de cada animal guardado; breed = segundos por cria, com 2 ou mais da mesma espécie lá dentro (até pen.cap)
 export const FOLD = { food: 0.07, breed: 45 };
 // Elites (Cidadela): limite de vivas por tipo e por time (conta a fila), +vida da Couraça, +dano das Lâminas
@@ -716,7 +721,7 @@ export const TECH_QUEUE_MAX = 3;   // pesquisas por prédio: 1 em andamento + 2 
 export const TECH_LEVEL_AGE = [2, 3, 4];   // nível 1 das pesquisas: Era II; nível 2: Era III; nível 3: Era IV
 
 // Visão (névoa de guerra): quantas casas cada um enxerga
-export const SIGHT = { tavern: 6, axeman: 6.5, slinger: 8, paveser: 8, greatsword: 6.5, blackknight: 7, transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, skirmisher: 8, ambusher: 8, cleaver: 6.5, roper: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, ex_raider: 6.5, ex_sneak: 6.5, ex_woodsman: 8, ex_brute: 6.5, ex_deserter: 6.5, ex_masked: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
+export const SIGHT = { tavern: 6, axeman: 6.5, slinger: 8, paveser: 8, greatsword: 6.5, blackknight: 7, transport: 7, fishboat: 7, galley: 8, fireship: 8, siegeship: 8, scout: 12, stonetower: 10, ram: 6, catapult: 7, bombard: 8, arquebus: 8, healer: 6, priest: 8, chapel: 6, villager: 6, soldier: 6.5, swordsman: 6.5, templar: 6.5, warden: 6.5, crossbow: 8, archer: 8, skirmisher: 8, ambusher: 8, cleaver: 6.5, roper: 8, cavalry: 7, horsearcher: 8, lancer: 7, champion: 7, royalknight: 7, tameelephant: 5, warelephant: 7, tamecamel: 5, tamebuffalo: 5, tamesheep: 4, tamegoat: 4, tamebear: 5, tamelion: 5, tametiger: 5, tamepanther: 5, warbear: 7, warlion: 7, wartiger: 7, warpanther: 8, tamecroc: 5, tamehippo: 5, ex_raider: 6.5, ex_sneak: 6.5, ex_woodsman: 8, ex_brute: 6.5, ex_deserter: 6.5, ex_masked: 8, beasthouse: 6, warcamel: 7, oxcart: 6, corral: 6, citadel: 9, keep: 11, camp: 11, tower: 9.5, outpost: 8, default: 5 };
 
 // Construções com mais de um desenho, em rodízio por time (`b.model`; só visual)
 export const MODELS = { house: 3, farm: 3, store: 2, mill: 2 };
@@ -760,7 +765,7 @@ export const BUILD_TIPS = {
   chapel: 'Treina o Monge e o Templário, guarda até 2 relíquias e cura quem está perto e fora de combate. Perto dela (8 casas), converter uma unidade sua leva o dobro do tempo.',
   temple: 'Treina o Sacerdote, que converte inimigos para o seu time, e pesquisa Devoção, que protege o seu exército da conversão. Exige a Capela pronta.',
   fold: 'Guarda até 8 ovelhas ou cabras domesticadas. Elas rendem comida sem ocupar aldeão e, com 2 da mesma espécie, procriam até encher. Se ele cair, o rebanho fica solto.',
-  beasthouse: 'Permite domar urso, leão, tigre e pantera, guarda até 2 da mesma espécie (outra só entra quando esvaziar) e treina a fera de guerra dela, no máximo 2 vivas de cada. Para domar: a tropa bate até a fera cair exausta e o aldeão chega perto.',
+  beasthouse: 'Permite domar urso, leão, tigre e pantera, guarda até 2 da mesma espécie (outra só entra quando esvaziar) e treina a fera de guerra dela, no máximo 2 vivas de cada. Para domar: o aldeão deixa comida perto da fera e recua, 3 vezes, sem tropa por perto.',
   corral: 'Guarda até 5 animais domesticados e treina com eles, 1 por treino: camelo vira Camelo de guerra, búfalo vira Carro de bois e, na Era IV, elefante vira Elefante de guerra. Domestique com aldeões.',
   siege: 'Treina Aríete (Era III), Catapulta (IV) e Bombarda (V). Precisa de Ferreiro pronto.',
   mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
@@ -821,7 +826,8 @@ export const TRANSPORT = {
   ],
   siegeRoom: 3, reach: 2.7, wait: 40, every: 0.15,   // reach = casas para subir a bordo; wait = s esperando quem falta; every = s por unidade embarcando ou descendo
 };
-export const SHIPS = { galley: GALLEY, fireship: FIRE_SHIP, siegeship: SIEGE_SHIP, transport: TRANSPORT };
+const beastShip = t => ({ techs: [], tiers: [{ name: UNITS[t].name, hp: UNITS[t].hp, dmg: UNITS[t].dmg, rng: UNITS[t].rng, cd: UNITS[t].cd, spd: UNITS[t].spd }] });
+export const SHIPS = { galley: GALLEY, fireship: FIRE_SHIP, siegeship: SIEGE_SHIP, transport: TRANSPORT, tamecroc: beastShip('tamecroc'), tamehippo: beastShip('tamehippo') };
 // Pesca: só em água grande (mar: ligada à borda do mapa, ≥ minSea casas; lago ou rio fechado: ≥ minLake). Cardume finito que
 // nasce a shoreMin–shoreMax casas da margem e rebrota em outro lugar depois de um tempo sorteado (regrow).
 export const FISH = { minSea: 20, minLake: 60, perFish: 45, capPer48: 8, shoreMin: 2, shoreMax: 7, regrow: [60, 180], regrowNursery: [40, 120], bigAmount: 450, carry: 20,
@@ -902,20 +908,22 @@ export const ANIMALS = {
   moose: { name: 'Alce', cat: 'reactive', hp: 90, spd: 0.8, run: 1.8, dmg: 9, rng: 1, cd: 1.6, food: 220, group: [1, 1], sight: 3, need: 5, leash: 10, barH: 52 },
   camel: { name: 'Camelo selvagem', cat: 'reactive', hp: 80, spd: 0.8, run: 1.6, dmg: 7, rng: 1, cd: 1.6, food: 200, group: [2, 3], groupSmall: [1, 2], sight: 3, need: 5, leash: 10, barH: 47, tame: { time: 30, rounds: 2, food: 40, unit: 'tamecamel', age: 3 } },
   buffalo: { name: 'Búfalo', cat: 'reactive', hp: 120, spd: 0.7, run: 1.7, dmg: 10, rng: 1, cd: 1.8, food: 160, group: [5, 8], groupSmall: [3, 4], sight: 3, need: 99, squad: 10, leash: 10, herd: true, barH: 38, tame: { time: 30, rounds: 2, food: 40, unit: 'tamebuffalo', age: 3, noAi: true } },   // bateu em um, vem a manada
-  bear: { name: 'Urso', cat: 'reactive', hp: 160, spd: 0.8, run: 1.8, dmg: 14, rng: 1, cd: 1.5, food: 250, group: [1, 1], sight: 3, need: 7, leash: 10, wood: true, barH: 37, tame: { beast: true, time: 24, rounds: 2, food: 60, unit: 'tamebear', age: 4 } },
-  lion: { name: 'Leão', cat: 'aggressive', hp: 110, spd: 0.9, run: 2.4, dmg: 12, rng: 1, cd: 1.2, food: 200, group: [1, 2], groupSmall: [1, 1], sight: 6, aggro: 6, leash: 14, need: 7, barH: 35, tame: { beast: true, time: 24, rounds: 2, food: 60, unit: 'tamelion', age: 4 } },
+  bear: { name: 'Urso', cat: 'reactive', hp: 160, spd: 0.8, run: 1.8, dmg: 14, rng: 1, cd: 1.5, food: 250, group: [1, 1], sight: 3, need: 7, leash: 10, wood: true, barH: 37, tame: { beast: true, time: 30, rounds: 3, food: 40, unit: 'tamebear', age: 4 } },
+  lion: { name: 'Leão', cat: 'aggressive', hp: 110, spd: 0.9, run: 2.4, dmg: 12, rng: 1, cd: 1.2, food: 200, group: [1, 2], groupSmall: [1, 1], sight: 6, aggro: 6, leash: 14, need: 7, barH: 35, tame: { beast: true, time: 30, rounds: 3, food: 40, unit: 'tamelion', age: 4 } },
   // `squad` = só com tropa desse tamanho (o grupo todo revida). Tocaia (`stalk`): parado ou andando devagar, só aparece a `stalk` casas de alguém; antes disso, o rugido avisa
-  tiger: { name: 'Tigre', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 32, tame: { beast: true, time: 24, rounds: 2, food: 60, unit: 'tametiger', age: 4 } },
-  panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 30, fem: true, tame: { beast: true, time: 24, rounds: 2, food: 60, unit: 'tamepanther', age: 4 } },
+  tiger: { name: 'Tigre', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 32, tame: { beast: true, time: 30, rounds: 3, food: 40, unit: 'tametiger', age: 4 } },
+  panther: { name: 'Pantera', cat: 'aggressive', hp: 90, spd: 0.8, run: 2.6, dmg: 13, rng: 1, cd: 1.0, food: 180, group: [1, 1], sight: 6, aggro: 4, stalk: 4, leash: 14, need: 7, wood: true, barH: 30, fem: true, tame: { beast: true, time: 30, rounds: 3, food: 40, unit: 'tamepanther', age: 4 } },
   elephant: { name: 'Elefante', cat: 'reactive', hp: 300, spd: 0.6, run: 1.5, dmg: 18, rng: 1, cd: 2.0, food: 300, group: [2, 2], sight: 3, need: 99, squad: 10, leash: 10, herd: true, once: true, barH: 54, tame: { time: 60, rounds: 3, food: 50, unit: 'tameelephant', age: 3 } },   // quantos e como voltam: FAUNA.near
   // Rebanho (WILDLIFE.flock): um por lado, na mesma terra da Base; quem falta volta a nascer perto do rebanho. `top` = no alto do platô, se o mapa tiver
   sheep: { name: 'Ovelha', cat: 'peaceful', hp: 22, spd: 0.7, run: 1.7, dmg: 0, rng: 1, cd: 1, food: 60, group: [4, 5], groupSmall: [3, 4], sight: 4, need: 1, herd: true, flock: true, barH: 25, fem: true, tame: { time: 16, rounds: 2, food: 10, unit: 'tamesheep', age: 2, away: 5 } },
   goat: { name: 'Cabra', cat: 'peaceful', hp: 24, spd: 0.8, run: 2.2, dmg: 0, rng: 1, cd: 1, food: 50, group: [4, 5], groupSmall: [3, 4], sight: 4, need: 1, herd: true, flock: true, top: true, barH: 32, fem: true, tame: { time: 16, rounds: 2, food: 10, unit: 'tamegoat', age: 2, away: 5 } },
   // `swim` = vive na água doce (WATER em fauna.js): nada em `run`, em terra só vai a 1 casa da margem e devagar (`land` = parte da velocidade)
-  crocodile: { name: 'Crocodilo', cat: 'aggressive', hp: 130, spd: 0.7, run: 2.2, land: 0.6, dmg: 16, rng: 1, cd: 2.0, food: 250, group: [1, 1], sight: 6, aggro: 3, stalk: 3, growl: 7, growlEvery: 120, leash: 7, need: 7, swim: true, barH: 22 },
+  crocodile: { name: 'Crocodilo', cat: 'aggressive', hp: 130, spd: 0.7, run: 2.2, land: 0.6, dmg: 16, rng: 1, cd: 2.0, food: 250, group: [1, 1], sight: 6, aggro: 3, stalk: 3, growl: 7, growlEvery: 120, leash: 7, need: 7, swim: true, barH: 22,
+               tame: { beast: true, time: 30, rounds: 3, food: 90, gold: 40, unit: 'tamecroc', age: 4 } },
   zebra: { name: 'Zebra', cat: 'peaceful', hp: 32, spd: 1.0, run: 2.8, dmg: 0, rng: 1, cd: 1, food: 120, group: [4, 6], groupSmall: [3, 4], sight: 4, need: 1, herd: true, barH: 40, fem: true },
   // vive na água como o crocodilo, mas aparece (sem tocaia)
-  hippo: { name: 'Hipopótamo', cat: 'aggressive', hp: 220, spd: 0.6, run: 1.8, land: 0.7, dmg: 18, rng: 1, cd: 2.0, food: 320, group: [1, 1], sight: 5, aggro: 3, leash: 6, need: 8, swim: true, barH: 34 },
+  hippo: { name: 'Hipopótamo', cat: 'aggressive', hp: 220, spd: 0.6, run: 1.8, land: 0.7, dmg: 18, rng: 1, cd: 2.0, food: 320, group: [1, 1], sight: 5, aggro: 3, leash: 6, need: 8, swim: true, barH: 34,
+           tame: { beast: true, time: 30, rounds: 3, food: 90, gold: 40, unit: 'tamehippo', age: 4, max: 1, plants: true } },
   // um só no mapa do Nilo (`single`), sem doma
   crocalpha: { name: 'Crocodilo alfa', cat: 'aggressive', hp: 260, spd: 0.7, run: 2.2, land: 0.6, dmg: 24, rng: 1, cd: 2.0, food: 400, group: [1, 1], sight: 6, aggro: 3, stalk: 3, growl: 7, growlEvery: 120, leash: 7, need: 10, swim: true, single: true, barH: 28 },
   piglet: { name: 'Javali jovem', cat: 'peaceful', hp: 18, spd: 0.9, run: 1.9, dmg: 0, rng: 1, cd: 1, food: 70, group: [2, 3], groupSmall: [2, 2], sight: 4, need: 3, mother: 'boar', once: true, barH: 20 },   // nasce com a mãe; se apanha, ela vem

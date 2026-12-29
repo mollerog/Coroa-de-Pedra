@@ -28,7 +28,7 @@ import { toast } from './ui.js';
 import { animalName } from './civ.js';
 import { sfx } from './audio.js';
 import { hint } from './dicas.js';
-import { isBeast, updateDown } from './feras.js';
+import { isBeast } from './feras.js';
 import { guardHurt, guardDead, guardOrder } from './reliquias.js';
 
 export const isWild = e => !!e && e.kind === 'a';
@@ -353,7 +353,7 @@ const nearestUnit = (a, radius, filter) => {
 // Chamado por damage() quando um animal apanha
 export function animalHurt(a, source) {
   if (a.guard) { guardHurt(a, source); return; }
-  if (a.dead || !source || a.down) return;   // exausta: não revida (feras.js)
+  if (a.dead || !source) return;
   const d = ANIMALS[a.type];
   const unit = source.kind === 'u' ? source : null;
   const rally = o => { if (o.dead || o.target === unit) return; o.target = unit; o.state = 'chase'; o.angryUntil = G.time + 25; };
@@ -390,7 +390,7 @@ function think(a, d) {
     }
   }
   if (cat === 'aggressive' && G.faunaAgg !== false && a.state !== 'chase' && !(a.calmUntil > G.time)) {
-    const u = nearestUnit(a, d.aggro, v => !isSafe(v.x, v.y) && (!d.swim || nearWater(v.x, v.y, 2)));
+    const u = nearestUnit(a, d.aggro, v => !isSafe(v.x, v.y) && (!d.swim || nearWater(v.x, v.y, 2)) && !(d.tame?.beast && v.state === 'tame' && v.target?.type === a.type && v.target.gid === a.gid));   // o domador dele passa
     if (u) { a.target = u; a.state = 'chase'; a.angryUntil = G.time + 25; for (const o of G.fauna) if (o !== a && o.gid === a.gid && o.type === a.type && o.state !== 'chase') { o.target = u; o.state = 'chase'; o.angryUntil = G.time + 25; } return; }
   }
   if (d.swim && a.state === 'idle' && !isWater(a.x, a.y)) { a.state = 'return'; a.goal = [a.home.x, a.home.y]; return; }   // ficou na margem: volta para a água
@@ -407,7 +407,10 @@ function updateAnimal(a, dt) {
   a.cd -= dt; a.walking = false;
   if (a.hitFlash > 0) a.hitFlash -= dt;
   if (a.attackAnim > 0) a.attackAnim -= dt;
-  if (a.down) { updateDown(a, dt); return; }
+  if (a.luredUntil > G.time && a.state !== 'chase' && a.state !== 'flee') {   // isca (feras.js): só anda até a comida
+    if (a.lure && Math.hypot(a.lure[0] - a.x, a.lure[1] - a.y) > 1.2) stepTo(a, a.lure[0], a.lure[1], d.spd * 1.5, dt, false);
+    a.state = 'idle'; return;
+  }
   if ((a.thinkT -= dt) <= 0) { a.thinkT = 0.4 + Math.random() * 0.2; think(a, d); }
   const predator = d.cat === 'aggressive';
   if (a.holdUntil > G.time && a.state !== 'chase' && a.state !== 'flee') { a.state = 'idle'; return; }   // sendo domesticado: fica parado
