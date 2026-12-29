@@ -389,6 +389,23 @@ function egito() {
     });
     PECAS.get(id).centro = [X + 0.5, Y + 0.5];
   }
+  // Canga com cestos e Burro com alforjes (aprovação 054): camponês e camponesa parados, andando e lutando com a carga
+  const CARGA = [['parado', 5, {}], ['anda', 0.1, { walking: true }], ['luta', 5, { attackAnim: 0.2, state: 'attack' }]];
+  for (const [nome, haul, min] of [['canga', 'wheelbarrow', 2], ['burro', 'cart', 4]]) for (let era = min; era <= 5; era++) for (const fem of [false, true]) for (const team of [0, 1]) for (const face of [1, -1]) for (const [pose, depois, campos] of CARGA) {
+    const id = ['egito', 'eras', nome, fem ? 'camponesa' : 'campones', 'era' + era, 't' + team, face > 0 ? 'dir' : 'esq', pose].join('/');
+    peca(id, 640, 640, 2, () => {
+      limpar(era);
+      const civ = G.civ; G.civ = ['egypt', 'egypt'];
+      const u = addUnit('villager', X + 0.5, Y + 0.5, team);
+      Object.assign(u, { id: 1, face, stance: 'none', era, fem, haul, carry: 20, carryType: 'wood' });
+      const esc = cam.zoom; cam.zoom = 0.01; G.time = T0; drawUnit(u); cam.zoom = esc;
+      ctx.clearRect(0, 0, 640, 640);
+      Object.assign(u, campos); G.time = T0 + depois; if (campos.walking) u.x += 0.02;
+      drawUnit(u);
+      G.civ = civ;
+    });
+    PECAS.get(id).centro = [X + 0.5, Y + 0.5];
+  }
   for (const era of [3, 4, 5]) for (const team of [0, 1]) {
     const id = ['egito', 'estabulo', 'era' + era, 't' + team].join('/'), s = BUILDINGS.stable.size;
     peca(id, 720, 720, 1.5, () => { limpar(era); const b = addBuilding('stable', X, Y, team, 1); Object.assign(b, { id: 1, era, egypt: true }); drawBuildingCached(b); }, 0.5);

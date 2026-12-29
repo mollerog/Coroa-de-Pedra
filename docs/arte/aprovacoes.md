@@ -353,3 +353,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Unidades novas, com um desenho por era (Sacerdotisa, Corredor e Escalador III a V; Porta-estandarte e Leitor IV e V).
 - Imagens em `aprovacoes/053/`.
 - **APROVADOS** por Gabriel em 29/12/2026 (BRT): os três primeiros "Beleza, todos aprovados" (00:20), Corredor e Escalador "Aptovado" (01:26), os desenhos por era "Aprovado proximos" (01:33).
+
+## 054 · Egito: Canga com cestos e Burro com alforjes (v0.209.0)
+
+- No lado Egito, o Carrinho de mão vira Canga com cestos (nos ombros andando e parado; pousada na luta) e a Carroça vira Burro com alforjes; dois ícones novos.
+- Imagens em `aprovacoes/054/`.
+- **APROVADOS** por Gabriel em 29/12/2026 (BRT): ícones "Ícones ok" (01:22), poses finais "Aprovados" (01:24). Na trava: `egito/eras/canga/*`, `egito/eras/burro/*`, `icone/eg_i_yoke` e `icone/eg_i_donkey`.
