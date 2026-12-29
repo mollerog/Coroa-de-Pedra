@@ -7,7 +7,7 @@
 // Muralhas e portões em obra ficam em wall-art.js (a peça encaixa na vizinha).
 // =====================================================================
 import { ctx } from './draw.js';
-import { BEAM, GRAY, HONEY, OUT, P, R, SLATE, THATCH, TILE, PLASTER, barrel, beam, face, flat, lathe, lerp, lid, lit, log, near, oval, pen, rock, scene, shape, soil, stake, stones, tone, trace, under, wallFace } from './build-kit.js';
+import { BEAM, DRUM, GRAY, HONEY, OUT, P, R, SLATE, THATCH, TILE, PLASTER, barrel, beam, face, flat, lathe, lerp, lid, lit, log, near, oval, pen, rock, scene, shape, soil, stake, stones, tone, trace, under, wallFace } from './build-kit.js';
 import { PLANK, SHINGLE, planks } from './homes-art.js';
 import { block } from './trade-art.js';
 
@@ -93,7 +93,8 @@ const EG_PLAN = {
   })()],
   // Torre e Vigia (egypt-towers.js). Torre V: torreão sobre o corpo largo. Vigia II: só os esteios
   tower: [[[36, 0.34], [36, 0.34], [40, 0.32], [50, 0.35]].map(([h, w]) => ({ box: [-w, w, -w, w, h], form: 'n' })).concat({ box: [-0.37, 0.37, -0.37, 0.37, 42], towers: [[-0.19, 0.19, -0.19, 0.19, 76]], form: 'n' })],
-  stonetower: [Array(5).fill({ box: [-0.42, 0.42, -0.42, 0.42, 50], form: 'n' })],
+  // Bastião (egypt-bastion.js): redondo, então a obra e a ruína usam as peças em anel (round*)
+  stonetower: [Array(5).fill({ box: [-DRUM.R0, DRUM.R0, -DRUM.R0, DRUM.R0, DRUM.H], form: 'r', round: true })],
   watch: [[[48, 0.3, 'w'], [48, 0.3, 'w'], [52, 0.24, 'n'], [56, 0.25, 'n'], [62, 0.27, 'n']].map(([h, w, form]) => ({ box: [-w, w, -w, w, h], form }))],
   // Oficina de cerco (egypt-siegeshop.js), a partir da Era III. IV: portão entre duas torres; V: nave alta e duas alas
   siege: [(() => {
@@ -298,10 +299,69 @@ function tentRuin(list, m) {
     beam([P(x - w * 0.8, y, 11), P(x + w * 0.4, y + d * 0.7, 2)], 2.2, m.wood);
   }
 }
+// ---------- Bastião egípcio: obra e ruína em anel ----------
+// ponto do anel de raio r (casas), no ângulo a (0 = +x), na altura h
+const rim = (r, a, h) => P(Math.cos(a) * r, Math.sin(a) * r, h);
+const talus = h => DRUM.R0 + (DRUM.R1 - DRUM.R0) * h / DRUM.H, THICK = 0.1, TURN = Math.PI * 2, NEAR_A = Math.PI / 4;
+const facing = a => Math.cos(a - NEAR_A);   // > 0: virado para quem olha
+// Parede curva em degraus: `tops[i]` = altura do gomo i (0 = caído). `half` = só o fundo (-1) ou só a frente (1)
+function ring(tops, c, half = 0) {
+  const n = tops.length, da = TURN / n;
+  const list = tops.map((h, i) => ({ h, i, a: (i + 0.5) * da })).filter(v => v.h > 0 && (!half || (facing(v.a) > 0) === (half > 0))).sort((u, v) => facing(u.a) - facing(v.a));
+  for (const { h, i, a } of list) {
+    const a0 = i * da, a1 = a0 + da, out = facing(a) > 0, light = 1 - 0.2 * Math.cos(a + NEAR_A);
+    const ro = z => talus(z), ri = z => talus(z) - THICK, r = out ? ro : ri, col = tone(c, (out ? 1 : 0.74) * light);
+    const arcAt = (rr, z) => [0, 1, 2, 3, 4].map(k => rim(rr(z), a0 + da * k / 4, z));
+    for (const [e, j] of [[a0, (i + n - 1) % n], [a1, (i + 1) % n]]) {   // quina do degrau, onde o vizinho é mais baixo
+      const low = tops[j]; if (low < h) shape([rim(ro(low), e, low), rim(ro(h), e, h), rim(ri(h), e, h), rim(ri(low), e, low)], tone(c, 0.72), null, 1.3);
+    }
+    const low = arcAt(r, 0), high = arcAt(r, h);
+    shape([...low, ...high.slice().reverse()], col, () => {
+      for (let z = 6, k = 0; z - 6 < h; z += 6, k++) {
+        if (z < h - 1) pen(arcAt(r, z), 'rgba(90,60,30,.34)', 0.9);
+        const b = a0 + da * (k % 2 ? 0.3 : 0.72); pen([rim(r(z - 6), b, z - 6), rim(r(Math.min(z, h)), b, Math.min(z, h))], 'rgba(90,60,30,.28)', 0.8);
+      }
+    }, 0);
+    pen(low, OUT, 1.5);
+    for (const e of [-Math.PI / 4, Math.PI * 3 / 4]) { const t = (e - a0 + TURN) % TURN; if (t < da) pen([rim(ro(0), e, 0), rim(ro(h), e, h)], OUT, 1.6); }   // silhueta do torreão
+    shape([...arcAt(ro, h), ...arcAt(ri, h).reverse()], tone(c, 1.16), null, 1.3);
+  }
+}
+const ROUND_N = 16;
+// Marcação: corda em roda, presa em estacas
+function roundMark(r) {
+  const q = Array.from({ length: 33 }, (_, i) => rim(r, i / 32 * TURN, 0));
+  trace(q); ctx.strokeStyle = 'rgba(58,40,24,.75)'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = 'rgba(40,26,16,.5)'; ctx.lineWidth = 3; ctx.stroke();
+  const at = Array.from({ length: 6 }, (_, i) => i / 6 * TURN + 0.3).sort((u, v) => facing(u) - facing(v));
+  const rope = Array.from({ length: 49 }, (_, i) => rim(r, i / 48 * TURN, 6.5));
+  pen(rope, OUT, 1.7); pen(rope, '#e6cf9c', 0.9);
+  for (const a of at) stake(Math.cos(a) * r, Math.sin(a) * r, 9, 1.7);
+}
+// Paredes subindo: gomos da frente ainda um pouco mais baixos; no fim, o topo nivela e entram as vigas do beiral
+function roundWalls(H, g, roof, c) {
+  shape(Array.from({ length: 24 }, (_, i) => rim(DRUM.R0, i / 24 * TURN, 0)), CLAY, null, 1.2);
+  const tops = Array.from({ length: ROUND_N }, (_, i) => {
+    if (g >= 1) return H;
+    const f = facing((i + 0.5) / ROUND_N * TURN), k = (i % 4 === 1 ? 0.82 : i % 4 === 2 ? 0.92 : 1) * (1 - 0.3 * Math.max(0, f) * (1 - g));
+    return Math.max(5, H * k);
+  });
+  ring(tops, c);
+  if (roof) for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TURN; if (facing(a) > -0.2 && i / 12 < roof + 0.35) beam([rim(talus(H - 6), a, H - 6), rim(0.44, a, H + 1)], 2.6, '#a9794a'); }
+}
+// Ruína: o fundo de pé, quebrado em degraus; na frente só o pé da parede, com o vão da porta
+function roundRuin(x, h, c, m) {
+  const prof = [0.85, 0.85, 0.6, 0.4, 0.2, 0.14, 0, 0.2, 0.1, 0.14, 0, 0.1, 0.22, 0.4, 0.55, 0.72];
+  const tops = prof.map((_, i) => h * prof[(i - Math.round((NEAR_A + Math.PI) / TURN * ROUND_N) + ROUND_N * 2) % ROUND_N]);
+  ring(tops, c, -1);
+  heap(0, 0.02, DRUM.R0 * 0.72, 0.8, m);
+  ring(tops, c, 1);
+}
 export const drawSiteArt = (b, era) => scene(b, () => { egy = !!b.egypt; site(egy ? { ...b, era } : b, era); });
 function site(b, era) {
   const pl = planta(b), { x0, y0, x1, y1, w, d, h, form, s } = pl, p = b.progress, stony = era >= 4 || STONY[b.type] || egy && era > 1, c = stoneOf(era), big = s >= 3, E = stony ? 4 : era;
   if (b.type !== 'mine') soil(s / 2 + 0.04, { k: 0.8, bits: 8 * s, c: '#8a6f46' });
+  const round = egy && egPlan(b)?.round;
+  if (p < 0.14 && round) { roundMark(DRUM.R0); return supplies(era, stony, x0 + w * 0.3, y1 + Math.min(0.14, (s / 2 - y1) * 0.4), p); }
   if (p < 0.14) {   // marcação: valas, estacas e cordas
     const o = egy && egPlan(b)?.wall ? YARD : 0, [a0, b0, a1, b1] = o ? [-o, -o, o, o] : [x0, y0, x1, y1];   // Celeiro murado: marca o pátio inteiro
     const q = [P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)];
@@ -317,8 +377,9 @@ function site(b, era) {
   const eg = egy ? egPlan(b) : null, gov = egy && (b.type === 'keep' || b.type === 'camp') ? EG_GOV[era - 1] : null;
   if (eg?.yard) yardBack(eg.yard, Math.max(3, (eg.wall || 8) * g), c);
   for (const [a, z, u, v, hh] of eg?.behind || []) shell(a, z, u, v, Math.max(4, hh * g), c);   // torre atrás do corpo: desenhada antes dele
-  if (b.type !== 'mine') shape([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], CLAY, () => { if (near) for (let i = 0; i < 10 * w * d; i++) { const q = P(lerp(x0, x1, R()), lerp(y0, y1, R())); oval(q[0], q[1], 1.3, 0.8, i % 2 ? '#5d4a30' : '#83704f'); } }, 1.2);
-  if (era < 3 && (form === 'w' || form === 'r')) legs(pl, H, era);
+  if (b.type !== 'mine' && !round) shape([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], CLAY, () => { if (near) for (let i = 0; i < 10 * w * d; i++) { const q = P(lerp(x0, x1, R()), lerp(y0, y1, R())); oval(q[0], q[1], 1.3, 0.8, i % 2 ? '#5d4a30' : '#83704f'); } }, 1.2);
+  if (round) roundWalls(H, g, roof, c);
+  else if (era < 3 && (form === 'w' || form === 'r')) legs(pl, H, era);
   else if (form === 'r' || form === 'w') {
     const r = w * 0.56, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     lathe(cx, cy, [[0, r + 0.04], [4, r + 0.01], [H, r]], c, M => { stones(M, -M.a, M.a, 0, H, { row: 6, block: 9 }); });
@@ -352,8 +413,9 @@ function site(b, era) {
   else if (roof && !form) egy ? beams(pl, H, roof) : rafters(pl, H, roof, era);
   if ((form !== 'w' || era > 2) && p > 0.28) {
     const a = big ? 0.15 : 0.08;
-    scaffold('y', y0 + a, y1 - a, x1 + out, H * 0.86, false);
-    if (s >= 5 || form === 'r' || form === 'w') scaffold('x', x0 + a, lerp(x0, x1, s >= 5 ? 0.45 : 1) - a, y1 + out, H * 0.86, true);
+    scaffold('y', y0 + a, y1 - a, x1 + out, H * 0.86, !!round);
+    if (round) {}   // no torreão redondo, um andaime só: o outro lado mostra a curva
+    else if (s >= 5 || form === 'r' || form === 'w') scaffold('x', x0 + a, lerp(x0, x1, s >= 5 ? 0.45 : 1) - a, y1 + out, H * 0.86, true);
     else if (s > 1) scaffold('x', x0 + a, lerp(x0, x1, 0.5), y1 + out, H * 0.86, true);
   }
   // volumes a mais do Egito: sobem junto com o corpo, o que está à frente por cima
@@ -400,6 +462,13 @@ function heap(x, y, r, k, m, big = 1) {   // big = tamanho das pedras (recinto g
 }
 
 // ---------- ruína ----------
+// pedaços espalhados pela frente do lote, sem formar fila
+function scatterDebris({ x1, y1, s }, m) {
+  for (let i = 0; i < Math.min(18, s * 6); i++) {
+    const o = R() * R() * 0.8 + 0.06, u = lerp(-s / 2 + 0.15, s / 2 - 0.1, R()), q = i % 2 ? P(u, Math.min(s / 2 - 0.06, y1 + o)) : P(Math.min(s / 2 - 0.06, x1 + o), u);
+    if (i % 4 === 3) shard(q[0], q[1], 3.6, m.roof); else if (m.wall) rock(q[0], q[1], (1.8 + R() * 1.6) * (s > 5 ? 1.7 : 1), m.wall); else plankAt(q[0], q[1], 4 + R() * 3, R() * 3, '#6b4a30', 1.8);
+  }
+}
 export const drawRuinArt = (b, era) => scene(b, () => { egy = !!b.egypt; ruin(egy ? { ...b, era } : b, era); }, b.flip ? -1 : 1);
 function ruin(b, era) {
   const { x0, y0, x1, y1, w, d, h, form, s } = planta(b), wall = b.type === 'wall' || b.type === 'stonegate', line = wall || b.type === 'palisade' || b.type === 'gate', stony = era >= 4 || egy && era > 1 || STONY[b.type] || wall, m = reeds(b) ? reedDebris(era) : debris(era, stony), c = m.wall || '#8f8577';
@@ -412,6 +481,7 @@ function ruin(b, era) {
   }
   const eg = egy ? egPlan(b) : null;
   if (eg?.tents) return tentRuin(eg.tents, m);
+  if (eg?.round) { roundRuin(0, h * 0.85, c, m); return scatterDebris({ x1, y1, s }, m); }
   if (eg?.yard) yardBack(eg.yard, eg.wall || 8, stoneOf(era), 7);
   for (const [a, z, u, v, hh] of eg?.behind || []) shell(a, z, u, v, hh * 0.45, stoneOf(era), 0.09, 9);
   const t = Math.min(0.14, w * 0.17), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, n = v => Math.max(3, Math.round(v / 0.24)), char = M => { rough(M); under(M, 0, M.len, 40, 34, 0.12); };
@@ -451,10 +521,7 @@ function ruin(b, era) {
     if (eg.yard) yardFront(eg.yard, (eg.wall || 8) - 1, stoneOf(era), 7, eg.gate);
   }
   if (egy && (b.type === 'keep' || b.type === 'camp')) for (const [a, z, u, v, hh] of EG_GOV[era - 1] || []) shell(a, z, u, v, hh * 0.35, c, 0.14, 12);
-  for (let i = 0; i < Math.min(18, s * 6); i++) {   // pedaços espalhados pela frente do lote, sem formar fila
-    const o = R() * R() * 0.8 + 0.06, u = lerp(-s / 2 + 0.15, s / 2 - 0.1, R()), q = i % 2 ? P(u, Math.min(s / 2 - 0.06, y1 + o)) : P(Math.min(s / 2 - 0.06, x1 + o), u);
-    if (i % 4 === 3) shard(q[0], q[1], 3.6, m.roof); else if (m.wall) rock(q[0], q[1], (1.8 + R() * 1.6) * (s > 5 ? 1.7 : 1), m.wall); else plankAt(q[0], q[1], 4 + R() * 3, R() * 3, '#6b4a30', 1.8);
-  }
+  scatterDebris({ x1, y1, s }, m);
 }
 function stump(x, y, h) {   // esteio queimado, lascado na ponta
   const [a, b] = P(x, y), r = 2.5;

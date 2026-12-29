@@ -3,7 +3,7 @@
 // III abrigo de tijolo com esteios de palmeira · IV dois blocos e pavilhão com disco solar · V galeria de colunas e portões dourados.
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
-import { mats, frustum, cornice, hang, sunDisc, column, roofSlab, mast, royalTiles } from './egypt-homes.js';
+import { mats, frustum, cornice, hang, sunDisc, coberta, mast, royalTiles } from './egypt-homes.js';
 import { drawPenned } from './units-art.js';
 import { worldToScreen } from '../camera.js';
 
@@ -91,17 +91,16 @@ function back(b, m, era, team) {
     wall(m, 8, 'back');
   } else {   // galeria de colunas de papiro na frente do estábulo, pavilhão real no meio
     front(b, -E, -E, E, BACK, 72);
-    // alas com cobertura em pilares, rente à parede do fim e à do pavilhão. `left` = x do pilar esquerdo de cada ala
-    // (o da ala esquerda recua para dentro do pátio, para o pé não ficar em cima do muro)
-    const wing = (x0, x1, left) => {
+    // alas com cobertura em pilares (coberta, egypt-homes.js). A folga da esquerda recua o pilar da ala esquerda
+    // para dentro do pátio, para o pé não ficar em cima do muro
+    const wing = (x0, x1, folgaEsq) => {
       const W = block(x0, x1, -E, BACK, 46, m, era, 0); stall(W.L, W.len / 2, 26, 20, m, true);
       if (x0 < 0) wall(m, 8, 'back');
-      for (const x of [left, x1 - .32]) column(x, BACK + .18, 0, 36, m, .09, null, 4);
-      roofSlab(x0, x1, BACK, BACK + .3, 32, 37, m, [TEAL, RED], true);
+      coberta([x0, x1], BACK, m, { folga: [folgaEsq, .2], cores: [TEAL, RED], ouro: true });
     };
-    wing(-E, -.6, -E + .33);   // a ala esquerda vem antes do pavilhão, que é mais próximo
+    wing(-E, -.6, .45);   // a ala esquerda vem antes do pavilhão, que é mais próximo
     const P = block(-.6, .6, -E, BACK + .1, 66, m, era, 0); stall(P.L, P.len / 2, 24, 32, m, true); sunDisc(P.L, P.len / 2, 52, .7);
-    wing(.6, E, .6 + .13);
+    wing(.6, E, .25);
     hang((s, h) => Q(E, BACK - s / EDGE_PX, h), (E + BACK) * EDGE_PX * .5, 40, 11, 18, team, true);
   }
   trough(-2.04, -1.68, -.5, .6, m);

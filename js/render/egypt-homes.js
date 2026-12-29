@@ -1,6 +1,7 @@
 // Parte 8 do docs/jogo/16): Casa do governador egípcia, uma versão por era, no lote 4x4 da Base.
 // Perfil: docs/arte/civ/egito.md (paredes inclinadas, telhado plano, cornija em gola, altura atrás).
 // Aprovado pelo Gabriel (27/12/2026); no jogo desde a v0.184.0.
+import { medidasCoberta } from '../coberta.js';
 import * as K from './build-kit.js';
 import * as dr from './draw.js';
 import { cam, G } from '../state.js';
@@ -94,6 +95,14 @@ export function portico(x0, x1, y0, y, y1, h, n, m, r, e = 0.22) {
   trace([Q(x0 - 1, y1, h), Q(x1, y1, h), Q(x1, y0, h), Q(x1 + 1, y0, h), Q(x1 + 1, y0, -40), Q(x0 - 1, y1, -40)]); c.clip();
   for (let i = 0; i < n; i++) column(lerp(a, b, i / (n - 1)), y, 0, h + 6, m, r, undefined, 7);
   c.restore();
+}
+// COBERTURA EM PILARES encostada numa parede: a peça única para construção nova (tests/node/coberta.test.mjs
+// recusa telhadinho desenhado à mão). `parede` = [x0, x1] do bloco de trás; a largura sai dela. Ver js/coberta.js.
+export function coberta(parede, fundo, m, { saida = 0.3, yPilar = fundo + 0.18, h0 = 32, h1 = h0 + 5, r = 0.09, folga = 0.2, desce = 4, cores, ouro } = {}) {
+  const g = medidasCoberta(parede, fundo, saida, yPilar, r, folga);
+  for (const x of g.pilares) column(x, yPilar, 0, h0 + 4, m, r, null, desce);
+  roofSlab(g.x0, g.x1, g.y0, g.y1, h0, h1, m, cores, ouro);
+  return g;
 }
 export function column(x, y, h0, h1, m, r = 0.085, plain, drop = 0) {   // drop: quanto a pintura desce quando o topo some na laje
   lathe(x, y, [[h0, r * 1.25], [h0 + 2, r * 0.8], [h0 + (h1 - h0) * 0.35, r * 0.95], [h1 - 8, r * 0.72], [h1 - 3, r * 1.35], [h1 - 1.6, r * 1.42]], plain || m.trim, M => {
