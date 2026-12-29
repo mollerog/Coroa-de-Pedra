@@ -577,7 +577,7 @@ function carveRiver(rnd, s, fair, nile = false) {
   const f = Math.sqrt(s), c = N - 1;
   // rio do meio (o mesmo de antes: mesma ordem de sorteios)
   const main = makeRiver(rnd, f, 0, 0, nile ? 7.5 : 3.2);
-  main.th = (rnd() * 2 - 1) * (nile ? 0.22 : 0.7);
+  main.th = (rnd() * 2 - 1) * 0.7;
   main.off = fair ? 0 : (rnd() * 2 - 1) * (nile ? 0.04 : 0.22) * N;
   const nb = s === 1 ? 2 : s === 2 ? 3 : 5, jit = (rnd() - 0.5) * 0.06 * N;
   const fr = nile ? (s >= 4 ? [0.18, 0.4] : [0.36]) : nb === 2 ? [0.27] : nb === 3 ? [0.3] : [0.2, 0.42];
