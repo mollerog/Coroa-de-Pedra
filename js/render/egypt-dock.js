@@ -64,7 +64,7 @@ function quay(era, m, back) {
   if (back) return;
   for (const x of [-1.36, 1.36]) pillar(x, e + .04, Z + 5, m.low, -2);
   // escada do cais descendo para a água, dos dois lados do píer
-  for (const s of [-1, 1]) for (const [i, h] of [[0, 2.4], [1, .6]]) { const x0 = s < 0 ? -1.2 : .6; frustum(x0, x0 + .6, e + i * .13, e + (i + 1) * .13, -3, h, 0, m.low, { tc: m.trim, w: 1.2 }); }
+  for (const s of [-1, 1]) for (const [i, h] of [[0, 2.4], [1, .6]]) { const x0 = s < 0 ? -1.05 : .75; frustum(x0, x0 + .28, e + i * .1, e + (i + 1) * .1, -3, h, 0, m.low, { tc: m.trim, w: 1.2 }); }
 }
 function goods(x, y, era, amph = true) {
   if (amph) for (const [dx, dy, k] of [[0, 0, 1.05], [.2, -.06, .9], [.12, .18, 1]]) jar(x + dx, y + dy, k);
@@ -127,7 +127,7 @@ function port(o, era, back, tech) {
   if (back && tech.nursery) nursery(-1.4, -.75, -3, -1.75);
   if (back) pier(o, era, m, true);
   quay(era, m, back);
-  if (back) { for (const x of [-.72, .72]) bollard(x, -1.3, era); if (tech.nets) netRack(.6, 1.22, -.66, Z); sheaf(-1.2, -.72); }
+  if (back) { bollard(.74, -.98, era); if (tech.nets) netRack(.6, 1.22, -.66, Z); sheaf(-1.2, -.72); }
   [boathouse, warehouse, doubleStore, harbour][era - 2](o, m, y0);
   const flagX = back ? 1.26 : -1.42, flagY = back ? -.28 : .24;
   if (era === 3) standard(back ? .82 : -1.44, back ? -.3 : .2, 40, w, false, 9, 18);
@@ -135,8 +135,8 @@ function port(o, era, back, tech) {
   if (back) { goods(.98, .34, era, false); return; }
   if (era === 2) sheaf(.86, -.6, 1.1);
   goods(era === 5 ? 1.06 : .86, era === 5 ? -.12 : -.72, era, era > 2);
-  if (era > 2) skiff(1.14, .76, .76);
-  for (const x of [-.72, .72]) bollard(x, 1.28, era);
+  if (era > 2) skiff(1.24, .66, .72);
+  for (const x of [-.74, .74]) bollard(x, .8, era);
   if (tech.nets) netRack(-1.3, -.66, .98, Z); else sheaf(-1.14, .9);
   pier(o, era, m, false);
   if (tech.nursery) nursery(.75, 1.4, 1.75, 3);
