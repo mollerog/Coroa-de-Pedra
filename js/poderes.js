@@ -19,6 +19,9 @@ export const POWERS = {
   dive: { every: 9, range: 8, dmg: 20, out: 0.45, back: 0.6 },     // Falcão: Mergulho
   venom: { time: 4, dps: 4 },                                      // Apófis: veneno
   bugle: { range: 3, spd: 0.2, ring: 4 },                         // Corneteiro: toque
+  mend: { range: 3, heal: 6, every: 2 },                           // Sacerdotisa: cura em área
+  banner: { range: 3, cut: 0.15 },                                 // Porta-estandarte
+  curse: { range: 4, cut: 0.15, ring: 4 },                         // Sacerdote leitor
   charge: { every: 12, len: 6, width: 0.8, warn: 0.8, time: 0.35 },   // Apófis: Investida do caos
 };
 
@@ -31,8 +34,8 @@ export const reachOf = (u, rng) => rng <= 1.5 ? rng : u.sandUntil > G.time ? POW
 
 export const weighed = u => u.markUntil > G.time;
 // multiplica o dano que a unidade causa / recebe
-export const dealtMul = u => (1 + POWERS.fury.dmg * furyOf(u)) * (weighed(u) ? 1 - POWERS.weigh.dealt : 1);
-export const takenMul = u => (weighed(u) ? 1 + POWERS.weigh.taken : 1) * (u.guardedUntil > G.time ? 1 - POWERS.dominion.cut : 1);
+export const dealtMul = u => (1 + POWERS.fury.dmg * furyOf(u)) * (weighed(u) ? 1 - POWERS.weigh.dealt : 1) * (u.cursedUntil > G.time ? 1 - POWERS.curse.cut : 1);
+export const takenMul = u => (weighed(u) ? 1 + POWERS.weigh.taken : 1) * (u.guardedUntil > G.time ? 1 - POWERS.dominion.cut : u.bannerUntil > G.time ? 1 - POWERS.banner.cut : 1);   // Sobek e estandarte não somam
 
 // Toque do Corneteiro: ele e os aliados perto andam mais rápido (dois corneteiros não somam)
 export const hasteMul = u => u.hasteUntil > G.time ? 1 + POWERS.bugle.spd : 1;
@@ -227,6 +230,30 @@ export function bugle(u) {
   if (others && ready(u)) {   // o anel mostra o alcance só quando o toque está servindo a alguém
     u.powerAt = G.time + P.ring;
     G.effects.push({ kind: 'roar', color: '#ffd45a', x: u.x, y: u.y, r: P.range, t: 0, duration: 0.9 });
+  }
+}
+
+// Apoios do Egito (UNITS[x].aura). Dois iguais não somam: a cura é por alvo, os outros só renovam o tempo
+export function aura(u) {
+  const kind = DEF[u.type].aura, P = POWERS[kind];
+  if (kind === 'mend') {
+    const hurt = G.units.filter(o => o.team === u.team && !o.dead && o.hp < o.maxHp && !DEF[o.type].siege && !DEF[o.type].ship && !(o.mendAt > G.time) && dist(u, o) <= P.range);
+    if (!hurt.length || !ready(u)) return;
+    u.powerAt = G.time + P.every; u.attackAnim = 0.3;   // pose do sistro erguido
+    for (const o of hurt) {
+      o.mendAt = G.time + P.every - 0.05;
+      o.hp = Math.min(o.maxHp, o.hp + P.heal);
+      G.effects.push({ kind: 'heal', x: o.x, y: o.y, t: 0, duration: 0.9 });
+    }
+  } else if (kind === 'banner') {
+    for (const o of G.units) if (o.team === u.team && !o.dead && dist(u, o) <= P.range) o.bannerUntil = G.time + lasts;
+  } else {
+    const near = foes(u, P.range);
+    for (const o of near) o.cursedUntil = G.time + lasts;
+    if (near.length && ready(u)) {
+      u.powerAt = G.time + P.ring; u.attackAnim = 0.3;
+      G.effects.push({ kind: 'roar', color: '#9b6bd6', x: u.x, y: u.y, r: P.range, t: 0, duration: 0.9 });
+    }
   }
 }
 

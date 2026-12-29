@@ -6,6 +6,7 @@ import { TROOPS_A, scaleCorselet } from './egypt-troops-a.js';
 import { TROOPS_B } from './egypt-troops-b.js';
 import { CHARIOTS } from './egypt-chariot.js';
 import { TROOPS_D } from './egypt-troops-d.js';
+import { TROOPS_E } from './egypt-troops-e.js';
 import { godAnubis, godSeth, godSekhmet, godSobek, godHorus, falcon, aura } from './egypt-gods.js';
 import * as dr from './draw.js';
 import { drawCached } from './cache.js';
@@ -583,7 +584,7 @@ function optsOf(type, p) {
   if (rise !== null) return { rise };
   if (type === 'eg_sobek') return walk ? { walk: k, pose: 'walk' } : hit || ready ? { pose: 'bite' } : {};
   if (type === 'eg_chariot') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
-  if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type] || CHARIOTS[type] || TROOPS_D[type] || type === 'eg_composite2') return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
+  if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type] || CHARIOTS[type] || TROOPS_D[type] || TROOPS_E[type] || type === 'eg_composite2') return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
   if (type === 'eg_medjai') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
   if (type === 'eg_serpopard') return walk ? { walk: k } : hit ? { pose: 'strike' } : ready ? { pose: 'coil' } : {};
   if (type === 'eg_cobra') return walk ? { walk: k } : hit ? { pose: 'spit' } : ready ? { pose: 'coil' } : {};
@@ -712,7 +713,7 @@ export function egyptIcon(type) {
 // tropas dos lotes 1 e 2: desenhadas a partir dos pés, olhando para a direita. `reach` = caixa do golpe
 const composite2 = (o, color) => TROOPS_D.eg_composite({ ...o, heavy: true }, color);
 const TIERED = { eg_lancer: 'soldier', eg_guard: 'swordsman', eg_medjai: 'archer' };
-for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B, ...CHARIOTS, ...TROOPS_D, eg_composite2: composite2 })) ART[type] = {
+for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B, ...CHARIOTS, ...TROOPS_D, ...TROOPS_E, eg_composite2: composite2 })) ART[type] = {
   s: 1, box: CHARIOTS[type] ? [44, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [30, 52, 8], reach: CHARIOTS[type] ? [52, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [46, 58, 14],
   fn: (o, x, y, s, f, color) => { const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s); draw(o, color); c.restore(); },
 };

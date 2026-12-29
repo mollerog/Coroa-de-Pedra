@@ -309,3 +309,25 @@ test('Três por construção: Corneteiro no Quartel, Posto com 3 tropas e as 10 
   expect(r.posto).toEqual([['villager', 'scout', 'warden'], ['villager']]);
   expect(r.quartel).toEqual(['soldier', 'swordsman', 'bugler']);
 });
+
+test('Três por construção: apoios do Egito curam em área, protegem e enfraquecem; só o Egito treina', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  const r = await jogo.evaluate(async () => {
+    const civ = await import('/js/civ.js'), P = await import('/js/poderes.js'), { addUnit } = await import('/js/entities.js'), { centerOn } = await import('/js/camera.js'), ui = await import('/js/ui.js');
+    const G = window.game.G;
+    window.game.app.paused = true;
+    const [sacer, band, leitor] = ['priestess', 'bearer', 'reader'].map((t, i) => addUnit(t, 10 + i * 1.2, 10, 0));
+    const a = addUnit('soldier', 11, 11, 0), b = addUnit('soldier', 10, 11, 0), inimigo = addUnit('soldier', 12.5, 11.5, 1);
+    a.hp -= 30; b.hp -= 30; a.stance = b.stance = inimigo.stance = 'none';
+    const vida = [a.hp, b.hp];
+    P.aura(sacer); P.aura(band); P.aura(leitor);
+    const out = { cura: [a.hp - vida[0], b.hp - vida[1]], leva: P.takenMul(a), bate: P.dealtMul(inimigo), aliado: P.dealtMul(a), trem: ['chapel', 'citadel', 'temple'].map(t => [civ.trainList(t, 0).length, civ.trainList(t, 1).length]) };
+    for (let i = 0; i < 5; i++) window.game.updateGame(0.1);
+    centerOn(11, 10); G.selection = [sacer]; ui.refreshActions(); ui.updateUI();
+    return out;
+  });
+  await jogo.waitForTimeout(500);
+  await jogo.screenshot({ path: 'test-results/egito-apoios.png' });
+  expect(r).toEqual({ cura: [6, 6], leva: 0.85, bate: 0.85, aliado: 1, trem: [[3, 2], [3, 2], [2, 1]] });
+});
