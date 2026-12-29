@@ -11,11 +11,13 @@ import { crate, sackAt } from './homes-art.js';
 const { scene, P: Q, shape, pen, beam, oval, tone, trace, lathe, lid, soil, pad, standard, pennant, campfire, under, lerp, EDGE_PX } = K;
 const TEAL = '#2f7f9a', RED = '#b5492f', GOLD = '#e9b93a', DARK = '#2a1a10', PALM = '#8a6236', PLANKS = '#b98d52', REED = '#c3ad55', ROPE = '#e0cfa4';
 const Z = 4;   // altura do cais
+let B = null;   // o Porto que está sendo desenhado: cada volume entra nas caixas do dano
 const front = (b, x0, y0, x1, y1, h) => { if (dr.track.boxes) dr.track.boxes.push([b.x + 1.5 + x0, b.y + 1.5 + y0, x1 - x0, y1 - y0, h, 0]); };
 
 // faixas pintadas no pé da parede (IV e V)
 const bands = (era, M, len) => { if (era >= 4) for (const [h0, c] of [[2.6, RED], [5.6, TEAL], ...(era === 5 ? [[8.6, GOLD]] : [])]) shape([M(0, h0), M(len, h0), M(len, h0 + 2.4), M(0, h0 + 2.4)], c, null, .8); };
 function block(x0, x1, y0, y1, h0, h, m, era, { b = .035, band = h0 === 0, paint } = {}) {
+  if (h0 === 0) front(B, x0, y0, x1, y1, h);
   const F = frustum(x0, x1, y0, y1, h0, h, b, m.wall, { courses: true, brick: era < 4, paint: (M, len, side) => { if (band) bands(era, M, len); under(M, 0, len, h, 4, .18); paint && paint(M, len, side); } });
   cornice(x0 + b, x1 - b, y0 + b, y1 - b, h, m, { d: 5, o: .05, gold: era === 5, ring: true, slim: true });
   return { ...F, len: (x1 - x0) * EDGE_PX, deep: (y1 - y0) * EDGE_PX, top: h + 5 };
@@ -73,7 +75,7 @@ function goods(x, y, era, amph = true) {
 
 // II: casa de barcos de tijolo cru, o vão largo com o barco saindo
 function boathouse(o, m, y0) {
-  const x0 = -1.15, x1 = .4, y1 = y0 + 1.05, h = 24; front(o.b, x0, y0, x1, y1, h);
+  const x0 = -1.15, x1 = .4, y1 = y0 + 1.05, h = 24;
   const F = block(x0, x1, y0, y1, 0, h, m, 2), s = F.len / 2, bay = (w, t, c, lw) => shape([F.L(s - w, 0), F.L(s + w, 0), F.L(s + w, t), F.L(s - w, t)], c, null, lw);
   for (const t of [.3, .7]) win(F.R, F.deep * t, 9, m, 5, 7);
   bay(17, 19.5, m.trim, 1.5); bay(14, 17, DARK, 1.2); beam([F.L(s - 17, 18), F.L(s + 17, 18)], 2.6, PALM);
@@ -85,7 +87,7 @@ function boathouse(o, m, y0) {
 function sheafRoof(x, y, h) { for (const [d, k] of [[0, 1.6], [.1, 1.6], [.05, 3.8]]) { beam([Q(x - .16, y + d, h + k), Q(x + .2, y + d, h + k)], 2.4, REED); beam([Q(x + .02, y + d, h + k - 1.4), Q(x + .02, y + d, h + k + 1.4)], 1, RED); } }
 // III: armazém de tijolo com uma ala alta (celeiro) à esquerda e a porta no corpo baixo
 function warehouse(o, m, y0) {
-  const x0 = -1.22, xm = -.58, x1 = .45, y1 = y0 + 1.1, h = 29; front(o.b, x0, y0, x1, y1, 42);
+  const x0 = -1.22, xm = -.58, x1 = .45, y1 = y0 + 1.1, h = 29;
   const A = block(x0, xm, y0, y1, 0, 42, m, 3);
   win(A.L, A.len / 2, 27, m, 6, 9);
   const F = block(xm, x1, y0, y1, 0, h, m, 3), s = F.len / 2;
@@ -96,7 +98,7 @@ function warehouse(o, m, y0) {
 function roofJar(x, y, h) { const [a, b] = Q(x, y, h); shape([[a - 2, b - 9], [a + 2, b - 9], [a + 4.4, b - 5], [a + 2.6, b], [a - 2.6, b], [a - 4.4, b - 5]], '#b06a3e', () => pen([[a - 5, b - 5], [a + 5, b - 5]], '#efe6cc', 1.2), 1.3); oval(a, b - 9.4, 2.6, 1.3, '#4a2a18', 1); }
 // IV: armazém de pedra, duas torres baixas com porta e o corpo do meio com o pano do time
 function doubleStore(o, m, y0) {
-  const x0 = -1.3, a = -.66, c = -.08, x1 = .56, y1 = y0 + 1.12; front(o.b, x0, y0, x1, y1, 46);
+  const x0 = -1.3, a = -.66, c = -.08, x1 = .56, y1 = y0 + 1.12;
   const tower = (p, q) => { const F = block(p, q, y0, y1, 0, 46, m, 4); door(F.L, F.len / 2 - 1, 11, 17, m, { small: true }); win(F.L, F.len / 2 - 1, 32, m, 5, 7); return F; };
   tower(x0, a);
   const F = block(a, c, y0, y1, 0, 33, m, 4); hang(F.L, F.len / 2, 29, 9, 20, { c: o.team, d: o.dark }, false);
@@ -104,7 +106,7 @@ function doubleStore(o, m, y0) {
 }
 // V: casa do porto (ala alta, corpo com o disco solar) e a torre de sinal com o braseiro
 function harbour(o, m, y0) {
-  const team = { c: o.team, d: o.dark }, x0 = -1.34, xm = -.78, x1 = .24, y1 = y0 + 1.08, h = 39; front(o.b, x0, y0, x1, y1, 52);
+  const team = { c: o.team, d: o.dark }, x0 = -1.34, xm = -.78, x1 = .24, y1 = y0 + 1.08, h = 39;
   const A = block(x0, xm, y0, y1, 0, 52, m, 5); win(A.L, A.len / 2 - 1, 18, m, 6, 10); win(A.L, A.len / 2 - 1, 36, m, 6, 9);
   const F = block(xm, x1, y0, y1, 0, h, m, 5), s = F.len / 2;
   door(F.L, s - 1.2, 13, 18, m, { small: true }); sunDisc(F.L, s - 1.2, 33, .5);
@@ -120,7 +122,7 @@ function harbour(o, m, y0) {
 }
 
 function port(o, era, back, tech) {
-  const m = mats(era), y0 = back ? -.24 : -1.3, w = { team: o.team, dark: o.dark };
+  B = o.b; const m = mats(era), y0 = back ? -.24 : -1.3, w = { team: o.team, dark: o.dark };
   soil(1.42, { c: '#9c7747', fade: .86 });
   if (era >= 4) pad(1.42, m.floor, .1, 1.5);
   if (era === 5) royalTiles(1.42, .1, m.floor);

@@ -137,6 +137,15 @@ const EG_PLAN = {
       { box: [-1.14, 0.3, -1.2, -0.58, 44], form: 'n', yard: 1.38, wall: 10 },
       { box: [-1.2, 0.36, -1.22, -0.52, 62], form: 'n', yard: 1.38, wall: 12 }];
   })()],
+  // Porto do Nilo (egypt-dock.js). A obra e a ruína usam a planta vista de frente, como a Doca medieval usa uma só.
+  // III ala alta à esquerda; IV duas torres e o corpo no meio; V ala alta, corpo e torre de sinal
+  dock: [(() => {
+    const II = { box: [-1.15, 0.4, -1.3, -0.25, 24] };
+    return [II, II,
+      { box: [-0.58, 0.45, -1.3, -0.2, 29], behind: [[-1.22, -0.58, -1.3, -0.2, 42]], form: 'n' },
+      { box: [-0.66, -0.08, -1.3, -0.18, 33], behind: [[-1.3, -0.66, -1.3, -0.18, 46]], towers: [[-0.08, 0.56, -1.3, -0.18, 46]], form: 'n' },
+      { box: [-0.78, 0.24, -1.3, -0.22, 39], behind: [[-1.34, -0.78, -1.3, -0.22, 52]], towers: [[0.32, 1.02, -1.0, -0.3, 72]], form: 'n' }];
+  })()],
   chapel: [[
     ...[34, 34, 34].map(h => ({ box: [-0.5, 0.46, -0.82, -0.02, h + 4], form: 'n' })),
     ...[[33, 48], [40, 58]].map(([h, t]) => ({ box: [-0.42, 0.42, -0.86, -0.04, h], towers: [[-0.88, -0.42, -0.34, 0.04, t], [0.42, 0.88, -0.34, 0.04, t]], form: 'n' })),
