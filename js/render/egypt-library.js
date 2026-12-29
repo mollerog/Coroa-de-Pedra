@@ -160,7 +160,11 @@ function eraVb(b, m, team) {
   ibisPond(-0.74, -0.16, 0.08, 0.62, m);
   reeds(-0.66, 0.18);
   ibis(-0.42, 0.38, m, 5, 1);
-  yard.front();
+  // a ponta do muro que aparece no vão do portão precisa de tampa, senão vira um buraco (cobrança do Gabriel, 29/12)
+  yard.front(() => {
+    const x = -0.24, ye = 0.96, yi = ye - 0.17, yt = ye - 0.035;
+    shape([Q(x, ye, 0), Q(x, yi, 0), Q(x, yi, 7), Q(x, yt, 7)], tone(m.low, 0.72), null, 1.6);
+  });
 }
 function library(b, era, team) {
   const m = mats(era);
