@@ -2,7 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
-import { civName, civShort, civPlural, civHas, civTech, civIcon, mountOf } from './civ.js';
+import { civName, civShort, civPlural, civHas, civTech, civIcon, civDesc, mountOf } from './civ.js';
 import { bench, startSequence } from './estresse.js';
 import { meter, showMeter } from './medidor.js';
 import { probeReport, keepReport, lastReport } from './diario.js';
@@ -416,7 +416,7 @@ function mainActions() {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '') || reqText(0, t);
       const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : reqText(0, t) ? `${icon('lock', 'ic-r')}${reqText(0, t).replace(/^Precisa (do|da|de) /, '')}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
       // botão estreito: nome curto (o nome inteiro e a descrição ficam na dica)
-      list.push({ id: 'build:' + t, icon: t, tile: true, label: bShort(t), title: BUILD_TIPS[t] ? `${bName(t)}: ${BUILD_TIPS[t]}` : bName(t), sub, cost: BUILDINGS[t].cost, locked });
+      list.push({ id: 'build:' + t, icon: t, tile: true, label: bShort(t), title: civDesc(t) || BUILD_TIPS[t] ? `${bName(t)}: ${civDesc(t) || BUILD_TIPS[t]}` : bName(t), sub, cost: BUILDINGS[t].cost, locked });
     });
   }
   const bands = selectedBands(units);

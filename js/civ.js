@@ -46,6 +46,7 @@ const EGYPT = {
   farm:       { name: 'Campo irrigado', short: 'Campo irrig.' },
   mill:       { name: 'Celeiro' },
   stable:     { name: 'Estábulo de bigas', short: 'Bigas' },
+  corral:     { name: 'Cercado', desc: 'Guarda até 5 camelos e elefantes domesticados: camelo vira Camelo de guerra e, na Era IV, elefante vira Elefante de guerra. Carro de bois e Carro de burro só se treinam.' },
   siege:      { name: 'Oficina de cerco', short: 'Cerco' },
   blacksmith: { name: 'Forja de bronze', short: 'Forja' },
   watch:      { name: 'Vigia' },
@@ -64,7 +65,7 @@ const EGYPT = {
 
 const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
 // Construções que já têm desenho egípcio no jogo (`b.egypt` força, na Debug vitrine; desenho guardado `b.look` é medieval)
-const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel']);
+const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'corral', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel']);
 // Botão da construção: ícone com o desenho egípcio quando o seu lado é Egito
 export const civArtIcon = type => G?.civ?.[0] === 'egypt' && EGYPT_ART.has(type);
 export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.civ?.[b.team] === 'egypt');
@@ -80,9 +81,10 @@ export const civShort = (type, team = 0) => { const e = of(type, team); return e
 export const civFemale = (type, team = 0) => !!of(type, team)?.female;   // nome feminino ("a Pirâmide")
 export const civPlural = (type, team = 0) => of(type, team)?.plural || null;
 export const civIcon = (type, team = 0) => of(type, team)?.icon || null;
+export const civDesc = (type, team = 0) => of(type, team)?.desc || null;   // dica da construção
 
 // O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
-// Sem Doca não há barcos; sem Cercado e Casa das Feras não há elefante, camelo, búfalo nem feras; sem Taverna, mercenários.
-const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tavern', 'corral', 'beasthouse', 'dock', 'tamebuffalo']);
+// Sem Doca não há barcos; sem Casa das Feras não há feras; sem Taverna, mercenários. O Cercado egípcio não tem búfalo.
+const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tavern', 'beasthouse', 'dock', 'tamebuffalo']);
 const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart']);   // e o que só ele tem
 export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) : !EGYPT_ONLY.has(type));

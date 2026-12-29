@@ -84,6 +84,13 @@ const EG_PLAN = {
       { box: [-1.36, 1.36, -1.28, -0.45, 44], towers: [[-0.36, 0.36, -1.28, -0.37, 60]], form: 'n' },
       { box: [-0.46, 1.34, -1.3, -0.45, 48], towers: [[-1.34, -0.46, -1.3, -0.45, 78]], low: [[-1.34, -0.46, -0.45, 0.72, 38]], form: 'n' }];
   })()],
+  // Cercado (egypt-corral.js), a partir da Era III: o estábulo sobe no fundo; o muro do pátio entra na pronta.
+  // III um bloco; IV e V duas alas com o pavilhão no meio
+  corral: [(() => {
+    const III = { box: [-2.32, 2.32, -2.32, -1.3, 30], form: 'n' };
+    const alas = (x, h, H) => ({ box: [-2.32, -x, -2.32, -1.3, h], low: [[x, 2.32, -2.32, -1.3, h]], towers: [[-x, x, -2.32, -1.2, H]], form: 'n' });
+    return [III, III, III, alas(0.55, 34, 50), alas(0.6, 46, 66)];
+  })()],
   // Torre e Vigia (egypt-towers.js). Torre V: torreão sobre o corpo largo. Vigia II: só os esteios
   tower: [[[36, 0.34], [36, 0.34], [40, 0.32], [50, 0.35]].map(([h, w]) => ({ box: [-w, w, -w, w, h], form: 'n' })).concat({ box: [-0.37, 0.37, -0.37, 0.37, 42], towers: [[-0.19, 0.19, -0.19, 0.19, 76]], form: 'n' })],
   stonetower: [Array(5).fill({ box: [-0.42, 0.42, -0.42, 0.42, 50], form: 'n' })],

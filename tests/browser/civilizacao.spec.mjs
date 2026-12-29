@@ -96,7 +96,7 @@ test('IA do Egito não constrói nem treina o que o Egito não tem', async ({ jo
   await jogo.evaluate(() => localStorage.setItem('cp_civ', JSON.stringify(['egypt', 'egypt'])));
   await comecar(jogo, { nivel: 'spectate' });
   expect(await civ(jogo)).toEqual(['egypt', 'egypt']);
-  const proibidos = ['lancer', 'bombard', 'tavern', 'corral', 'beasthouse', 'dock'];
+  const proibidos = ['lancer', 'bombard', 'tavern', 'beasthouse', 'dock'];
   const achados = new Set();
   for (let i = 0; i < 6; i++) {
     await jogo.evaluate(() => { const G = window.game.G; for (const r of [G.res, G.ai.res]) Object.assign(r, { food: 3000, wood: 3000, gold: 3000, stone: 3000 }); });
@@ -236,5 +236,25 @@ test('Bastião e montarias do Egito: constrói o Bastião, desenha os carros e o
       icones: ['warcamel', 'oxcart', 'donkeycart', 'warelephant', 'stonetower'].map(t => icon(t).includes('data:image')) };
   });
   await jogo.waitForTimeout(400);
-  expect(r).toEqual({ boi: [null, 'tamebuffalo'], nome: 'Bastião de arqueiros', tem: [true, true, false, false, false], icones: [true, true, true, true, true] });
+  expect(r).toEqual({ boi: [null, 'tamebuffalo'], nome: 'Bastião de arqueiros', tem: [true, true, false, false, true], icones: [true, true, true, true, true] });
+});
+
+test('Cercado do Egito: aparece sem animal no mapa, desenha nas três eras (obra, dano, guardados) e treina o carro', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  const r = await jogo.evaluate(async () => {
+    const civ = await import('/js/civ.js'), D = await import('/js/domesticar.js'), B = await import('/js/buildings.js'), { addBuilding } = await import('/js/entities.js'), { centerOn } = await import('/js/camera.js'), { icon } = await import('/js/render/icons.js');
+    const G = window.game.G, out = {};
+    out.menu = [D.penOn('corral', 0), civ.civHas('corral', 0), civ.egyptian({ type: 'corral', team: 0 })];
+    const feitos = [3, 4, 5].map((era, i) => { const b = addBuilding('corral', 4 + i * 6, 6, 0, 1); b.era = era; b.pen = ['tamecamel', 'tameelephant']; return b; });
+    addBuilding('corral', 4, 13, 0, 0.5); feitos[0].hp = feitos[0].maxHp * 0.3;
+    for (let i = 0; i < 20; i++) window.game.updateGame(0.1);
+    centerOn(12, 10);
+    G.res.wood = 1000; G.age = [5, 5]; B.trainUnit(feitos[2], 'oxcart');
+    out.fila = feitos[2].queue.map(q => q.unit ?? q.type ?? q);
+    out.icone = icon('corral').includes('data:image');
+    return out;
+  });
+  await jogo.waitForTimeout(500);
+  expect(r).toEqual({ menu: [true, true, true], fila: ['oxcart'], icone: true });
 });

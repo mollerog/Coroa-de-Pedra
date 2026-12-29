@@ -32,7 +32,8 @@ export const mountOn = mount => !!G.showcase || Object.keys(ANIMALS).some(k => A
   || G.units.some(u => u.type === mount) || G.buildings.some(b => (b.pen || []).includes(mount));
 // A construção que guarda este tipo de domesticado, e se vale construí-la nesta partida (há o animal)
 export const penFor = unit => { const key = Object.keys(BUILDINGS).find(k => BUILDINGS[k].pen?.takes.includes(unit)); return key && { key, ...BUILDINGS[key] }; };
-export const penOn = type => BUILDINGS[type].pen.takes.some(mountOn);
+// (o Cercado do Egito também treina os carros, que não pedem animal: aparece sempre)
+export const penOn = (type, team = 0) => (type === 'corral' && G.civ?.[team] === 'egypt') || BUILDINGS[type].pen.takes.some(mountOn);
 const low = a => ANIMALS[a.type].name.toLowerCase(), fem = (a, f, m) => ANIMALS[a.type].fem ? f : m;   // concordância nos avisos
 export const tameTime = (team, a) => ANIMALS[a.type].tame.time * (cityOn(team, 'taming') ? TAMING.fast : 1);
 // Por que este time ainda não pode domesticar o animal ('' = pode)
