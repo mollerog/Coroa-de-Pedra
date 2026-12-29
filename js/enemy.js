@@ -44,6 +44,7 @@ import { updateIntel, aiKnows, aiSees, aiSeenTile, playerEstimate, exposedVillag
 import { tileVisible } from './fog.js';
 import { colony } from './ia-ilhas.js';
 import { walls, wallStone } from './ia-muralha.js';
+import { CIV_TECHS, CIV_LATE, techUseful, trainSupport } from './ia-civ.js';
 import { relics, relicPrize } from './ia-reliquias.js';
 import { chestNear } from './reliquias.js';
 import { naval, landing, startLanding, liftRoom, overseas } from './ia-naval.js';
@@ -175,7 +176,7 @@ function think(team, dt) {
     center: { x: camp.x + camp.size / 2, y: camp.y + camp.size / 2 },
     villagers: mine.filter(u => u.type === 'villager' && u.colony == null),   // os da colônia têm o próprio comando (ia-ilhas.js)
     army: mine.filter(u => isFighter(u) && !UNITS[u.type].boat),   // as Galés têm o próprio comando (ia-naval.js)
-    healers: mine.filter(u => u.type === 'healer' || u.type === 'priest'),   // quem acompanha o exército sem lutar
+    healers: mine.filter(u => u.type === 'healer' || u.type === 'priest' || DEF[u.type].aura),   // quem acompanha o exército sem lutar
     scouts: mine.filter(u => u.type === 'scout'),
     buildings: G.buildings.filter(b => b.team === ME && b.colony == null),
   };
@@ -571,10 +572,10 @@ function economy(ctx) {
   const tusk = d.elephants ? TROOPS.warelephant.techs : [];   // evolução do elefante: basta ter 2
   // Templo: Devoção se já viu Sacerdote seu; depois Fervor
   const faith = d.priests ? [...(ai.sawPriest ? ['devotion', 'devotion2'] : []), 'fervor'] : [];
-  const list = easy ? ['plow'] : [...ECO_TECHS, ...tusk, ...faith, ...B_TECHS, ...(d.maxTech >= 3 ? B_LATE : []), ...(d.elite ? ELITE_TECHS : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups,
+  const list = easy ? ['plow'] : [...ECO_TECHS, ...tusk, ...faith, ...B_TECHS, ...CIV_TECHS, ...(d.maxTech >= 3 ? [...B_LATE, ...CIV_LATE] : []), ...(d.elite ? ELITE_TECHS : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups,
     ...(d.mercs && ctx.army.some(u => u.band) ? ['veteran1', 'contract', ...(d.elite ? ['veteran2'] : [])] : [])];
   for (const t of list) {
-    if (cityDone(ME, t) || cityBusy(ME, t)) continue;
+    if (cityDone(ME, t) || cityBusy(ME, t) || !civHas(t, ME) || !techUseful(ctx, ME, t)) continue;
     const info = CITY_TECHS[t];
     if (TROOP_OF[t] && ctx.army.filter(u => u.type === TROOP_OF[t]).length < (tusk.includes(t) ? 2 : TROOP_MIN)) continue;
     if (ageOf(ME) < info.age || !spare(info.cost) || (info.needs && !cityDone(ME, info.needs)) || needsTechText(ME, info)) continue;
@@ -937,6 +938,8 @@ function trainUnits(ctx, underAttack) {
   if (fang) queueUnit(den, fang);
   const rider = pen && BUILDINGS.corral.train.find(t => ageOf(ME) >= UNITS[t].age && penFree(pen, UNITS[t].mount) > 0);
   if (rider) queueUnit(pen, rider);
+  ctx.sawPriest = AI.sawPriest;
+  if (!underAttack) trainSupport(ctx, ME);   // apoios e especialistas do lado: antes do teto, são poucos
   if (!ctx.wantAge) trainMachine(ctx, 1);   // a 1ª máquina vem antes do teto: com o exército cheio (Fácil) ela nunca sairia
   // Teto do exército em casa: o próximo ataque + 2, ou um pouco mais que o
   // seu exército. Sem isso ele junta tropas sem limite enquanto espera.
@@ -969,7 +972,7 @@ function trainUnits(ctx, underAttack) {
   // Elites (Cidadela): até d.elite de cada tipo, só com exército em casa e ouro de sobra (o limite de 5 vale em queueUnit)
   const hall = buildings.find(b => b.type === 'citadel' && b.progress >= 1);
   if (hall && d.elite && !hall.queue.length && army.length >= 6 && (AI.res.gold || 0) >= 200) {
-    const pick = ['champion', 'royalknight'].filter(t => ageOf(ME) >= UNITS[t].age && eliteCount(ME, t) < d.elite);
+    const pick = ['champion', 'royalknight', 'royalarcher'].filter(t => civHas(t, ME) && ageOf(ME) >= UNITS[t].age && eliteCount(ME, t) < d.elite);
     if (pick.length) queueUnit(hall, pick[Math.floor(Math.random() * pick.length)]);
   }
   // Monges: 1 para cada 5 tropas, até o limite da dificuldade
@@ -996,7 +999,7 @@ function trainMachine({ d, army, buildings }, max) {
 // tipo mais comum do seu exército. A decisão vale pelos 20 s inteiros.
 const COUNTER = { soldier: 'archer', archer: 'cavalry', cavalry: 'soldier', horsearcher: 'cavalry', lancer: 'soldier', skirmisher: 'soldier' };
 const COUNTER_PERIOD = 20;
-const RANGED = ['archer', 'ambusher', 'skirmisher', 'crossbow', 'arquebus'];
+const RANGED = ['archer', 'ambusher', 'skirmisher', 'crossbow', 'arquebus', 'royalarcher'];
 function counterPick(d) {
   const ai = AI;
   if (G.time >= (ai.counterUntil || 0)) {
@@ -1027,6 +1030,7 @@ function defaultUnit(b, army, d) {
     const r = Math.random(), a = ageOf(ME);
     if (civHas('lancer', ME) && a >= UNITS.lancer.age && r < 0.3) return 'lancer';
     if (a >= UNITS.horsearcher.age && r < 0.65 && AI.res.wood >= 50) return 'horsearcher';
+    if (civHas('runner', ME) && a >= UNITS.runner.age && r > 0.85) return 'runner';
     return 'cavalry';
   }
   const res = AI.res, a = ageOf(ME);
@@ -1036,7 +1040,8 @@ function defaultUnit(b, army, d) {
     if (civHas('crossbow', ME) && a >= UNITS.crossbow.age && d.maxTech && res.gold >= 25 && Math.random() < 0.45) return 'crossbow';
     return 'archer';
   }
-  // Quartel: Espadachim na Era III+ (Fácil fica no Lanceiro)
+  // Quartel: Maceiro (medieval) e Espadachim na Era III+ (Fácil fica no Lanceiro)
+  if (civHas('maceman', ME) && a >= UNITS.maceman.age && d.maxTech && res.gold >= 45 && Math.random() < 0.2) return 'maceman';
   if (a >= UNITS.swordsman.age && d.maxTech && res.gold >= 40 && Math.random() < 0.4) return 'swordsman';
   return 'soldier';
 }

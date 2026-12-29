@@ -88,7 +88,7 @@ export function playerEstimate() {
   for (const id in intel.units) {
     const s = intel.units[id];
     power += POWER[s.t] || 0;
-    const k = s.t === 'slinger' || s.t === 'paveser' ? 'archer' : s.t === 'axeman' || s.t === 'greatsword' ? 'soldier' : s.t === 'blackknight' ? 'cavalry' : s.t === 'crossbow' || s.t === 'ambusher' || s.t === 'ex_woodsman' || s.t === 'ex_masked' ? 'archer' : s.t === 'swordsman' || s.t === 'cleaver' || s.t === 'templar' || s.t === 'warden' || s.t === 'champion' || s.t.startsWith('ex_') ? 'soldier' : s.t === 'royalknight' || s.t === 'roper' || s.t === 'warelephant' || s.t === 'warcamel' ? 'cavalry' : s.t;   // Besteiro conta como arqueiro, Espadachim como lanceiro
+    const k = s.t === 'slinger' || s.t === 'paveser' || s.t === 'royalarcher' ? 'archer' : s.t === 'maceman' || s.t === 'bugler' || s.t === 'runner' || s.t === 'climber' ? 'soldier' : s.t === 'axeman' || s.t === 'greatsword' ? 'soldier' : s.t === 'blackknight' ? 'cavalry' : s.t === 'crossbow' || s.t === 'ambusher' || s.t === 'ex_woodsman' || s.t === 'ex_masked' ? 'archer' : s.t === 'swordsman' || s.t === 'cleaver' || s.t === 'templar' || s.t === 'warden' || s.t === 'champion' || s.t.startsWith('ex_') ? 'soldier' : s.t === 'royalknight' || s.t === 'roper' || s.t === 'warelephant' || s.t === 'warcamel' ? 'cavalry' : s.t;   // Besteiro conta como arqueiro, Espadachim como lanceiro
     if (counts[k] !== undefined) counts[k]++;
   }
   // Torres e Base que ele já viu também contam (atiram em quem chega)
