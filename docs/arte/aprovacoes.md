@@ -278,7 +278,7 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 
 ## 041 · Substitutos egípcios do Exército e do Cercado
 - Arqueiro composto, fundeiro de chumbo, Sapadores reais, Bastião de arqueiros, camelo, carro de bois, carro de burro, elefante de guerra e Cercado (Eras III a V), com obra, dano, ruína e ícones do Cercado e do Bastião (v0.199.0).
-- Imagens em `aprovacoes/041/`. A trava ainda não cobre as construções e tropas egípcias jogáveis. As peças novas dela são só as do carro de burro.
+- Imagens em `aprovacoes/041/`. A trava ainda não cobre as construções e tropas egípcias jogáveis. As peças novas dela são só as do carro de burro, registradas em `referencias.json`.
 - Tropas e montarias **APROVADAS** por Gabriel em 28/12/2026, uma a uma ("o arqueiro e o outro tá aprovado", "as unidades ali que você fez, camelo, elefante, o outro tá aprovado", "os carros de burro também tá bom", torre "Perfeito").
 - Cercado **APROVADO** com a cobertura A e publicação autorizada às 20:53: "Beleza, tá ótimo. Aprovado, publica, encerra a trend."
 - Obra, dano, ruína e ícones do Cercado e do Bastião **APROVADOS** às 21:17: "Aprovado". Na mesma mensagem foi avisado que a obra e a ruína do Bastião saem quadradas e o pronto é redondo; correção fica para depois.
