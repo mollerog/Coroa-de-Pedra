@@ -316,3 +316,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Crocodilo e hipopótamo domados (manta, faixa e enfeites na cor do time), as duas iscas (carne e capim), os dois ícones e a doma em jogo.
 - Imagens em `aprovacoes/047/`.
 - **APROVADOS** por Gabriel em 28/12/2026 (BRT): crocodilo "Parece que ficou bom o crocodilo agora" (23:38); o resto e publicação 23:54 ("Beleza, tá aprovado. Pode publicar.").
+
+## 048 · Egito: um desenho por era, leva 2 (Arpoador, Duas adagas, Biga arqueira)
+
+- Arpoador e Duas adagas: Eras II a V; Biga arqueira: III a V. A Era III é o desenho anterior.
+- Imagens em `aprovacoes/048/`.
+- **APROVADOS** por Gabriel em 29/12/2026 00:19 BRT: "Está ótimo, todos aprovados. Pode ir para os próximos."
+- Na trava: peças `egito/eras/{arpoador,adagas,arqueira}/*`.

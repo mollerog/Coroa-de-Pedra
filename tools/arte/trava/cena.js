@@ -370,8 +370,8 @@ function egito() {
     });
     PECAS.get(id).centro = [X + 0.5, Y + 0.5];
   }
-  // Um desenho por era (aprovação 046): camponês, camponesa, Batedor (I a V) e Biga, normal e pesada (III a V)
-  const UMA = [['campones', 'villager', 1, {}], ['camponesa', 'villager', 1, { fem: true }], ['batedor', 'scout', 1, {}], ['biga0', 'cavalry', 3, { tier: 0 }], ['biga1', 'cavalry', 3, { tier: 1 }]];
+  // Um desenho por era (aprovações 046 e 048): camponês, camponesa, Batedor, Arpoador, Duas adagas e as Bigas
+  const UMA = [['campones', 'villager', 1, {}], ['camponesa', 'villager', 1, { fem: true }], ['batedor', 'scout', 1, {}], ['biga0', 'cavalry', 3, { tier: 0 }], ['biga1', 'cavalry', 3, { tier: 1 }], ['arpoador', 'skirmisher', 2, {}], ['adagas', 'warden', 2, {}], ['arqueira', 'horsearcher', 3, {}]];
   const POSE = [['parado', 5, {}], ['anda', 0.1, { walking: true }], ['golpe', 5, { attackAnim: 0.2, state: 'attack' }]];
   const OBRA = [['corta', { working: true, state: 'gather', gatherType: 'tree' }], ['minera', { working: true, state: 'gather', gatherType: 'gold' }], ['colhe', { working: true, state: 'gather', gatherType: 'farm' }], ['constroi', { working: true, state: 'build' }], ['carrega', { carry: 10, carryType: 'wood' }]].map(([n, c]) => [n, 5, c]);
   for (const [nome, tipo, min, extra] of UMA) for (let era = min; era <= 5; era++) for (const team of [0, 1]) for (const face of [1, -1]) for (const [pose, depois, campos] of tipo === 'villager' ? [...POSE, ...OBRA] : POSE) {

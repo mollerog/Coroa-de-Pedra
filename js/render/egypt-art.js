@@ -641,8 +641,9 @@ export function clearEgyptCache() { frames.clear(); framePx = 0; auras.clear(); 
 // medieval (cache.js), sem o cache solto da Arena. Só figuras pequenas, sem aura nem ondulação.
 function drawTroop(u, sx, sy, type, face, p) {
   const c = dr.ctx, z = cam.zoom, A = ART[type];
-  const [w, top, bottom] = A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box;
   const era = BY_ERA.has(type) ? u.era || (G.age ? G.age[u.team] : 1) : 0;
+  // Biga arqueira das Eras IV e V é maior; a caixa de base fica como estava, para o ícone e a Arena não mudarem
+  const [w, top, bottom] = type === 'eg_chariot' && era > 3 ? [44, 62, 8] : A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box;
   const figure = () => {
     const now = G.time;
     G.time = 1.2; setNear(z >= 0.7);
@@ -698,6 +699,6 @@ export function egyptIcon(type) {
 // tropas dos lotes 1 e 2: desenhadas a partir dos pés, olhando para a direita. `reach` = caixa do golpe
 const composite2 = (o, color) => TROOPS_D.eg_composite({ ...o, heavy: true }, color);
 for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B, ...CHARIOTS, ...TROOPS_D, eg_composite2: composite2 })) ART[type] = {
-  s: 1, box: CHARIOTS[type] ? [44, 66, 8] : type === 'eg_chariot' ? [44, 62, 8] : [30, 52, 8], reach: CHARIOTS[type] ? [52, 66, 8] : type === 'eg_chariot' ? [44, 62, 8] : [46, 58, 14],
+  s: 1, box: CHARIOTS[type] ? [44, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [30, 52, 8], reach: CHARIOTS[type] ? [52, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [46, 58, 14],
   fn: (o, x, y, s, f, color) => { const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s); draw(o, color); c.restore(); },
 };
