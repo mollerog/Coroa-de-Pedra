@@ -306,7 +306,7 @@ test('Três por construção: Corneteiro no Quartel, Posto com 3 tropas e as 10 
   expect(r.feitas).toEqual([]);
   expect(r.depois).toEqual([Math.round(r.antes[0] * 1.2), r.antes[1] + 15, r.antes[2] + 5, r.antes[3] + 1, r.antes[4] + 3, r.antes[5] + 3, r.antes[6] + 75]);
   expect([r.rapido, r.icone, r.outro]).toEqual([true, true, []]);
-  expect(r.posto).toEqual([['villager', 'scout', 'warden'], ['villager']]);
+  expect(r.posto).toEqual([['villager', 'scout', 'warden'], ['villager', 'scout', 'skirmisher']]);
   expect(r.quartel).toEqual(['soldier', 'swordsman', 'bugler']);
 });
 
@@ -329,7 +329,7 @@ test('Três por construção: apoios do Egito curam em área, protegem e enfraqu
   });
   await jogo.waitForTimeout(500);
   await jogo.screenshot({ path: 'test-results/egito-apoios.png' });
-  expect(r).toEqual({ cura: [6, 6], leva: 0.85, bate: 0.85, aliado: 1, trem: [[3, 2], [3, 2], [2, 1]] });
+  expect(r).toEqual({ cura: [6, 6], leva: 0.85, bate: 0.85, aliado: 1, trem: [[3, 3], [3, 3], [2, 2]] });
 });
 
 test('Três por construção: Escalador passa a muralha, os outros não; Corredor bate mais em quem está caindo', async ({ jogo }) => {

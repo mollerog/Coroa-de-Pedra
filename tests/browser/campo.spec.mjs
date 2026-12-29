@@ -35,7 +35,7 @@ test('Campo treina Arqueiro e Besteiro (Era III) e o botão do Quartel não tem 
     const tipos = G.units.filter(u => u.team === 0).map(u => u.type);
     return { idsQ, idsC, ok, novos: G.units.filter(u => u.team === 0).length - antes, tem: ['archer', 'crossbow', 'swordsman'].map(t => tipos.includes(t)) };
   });
-  expect(r.idsQ).toEqual(['train:soldier', 'train:swordsman']);
+  expect(r.idsQ).toEqual(['train:soldier', 'train:swordsman', 'train:maceman']);
   expect(r.idsC).toEqual(['train:archer', 'train:skirmisher', 'train:crossbow']);   // Arcabuzeiro (Era V) só aparece na Era IV
   expect(r.ok).toEqual([true, true, true]);
   expect(r.novos).toBe(3);
