@@ -160,7 +160,7 @@ if (process.argv.includes('--lista')) {
     fs.mkdirSync(saida, { recursive: true });
     // folha antes/depois (até 200 peças)
     let html = '<!doctype html><meta charset="utf-8"><title>Antes e depois</title><style>body{background:#4f7a35;font:14px sans-serif;color:#fff}img{max-width:460px;vertical-align:top;border:1px solid #0006}</style>';
-    for (const m of pendentes.filter(m => m.id.endsWith("/constroi"))) {
+    for (const m of pendentes.filter(m => m.id.startsWith("egito/eras/"))) {
       const f = familiaDe(m.id);
       html += `<h3>${m.id} · ${m.o} · ${f ? f.status : 'sem família'}</h3>`;
       for (const [lado, v] of [['antes', A], ['depois', B]]) {
