@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.208.0** (Egito, três por construção completo: Sacerdotisa de Sekhmet, Porta-estandarte, Sacerdote leitor, Corredor de biga e Escalador, que passa muralha).
 - **v0.207.0** (Egito, três por construção, 1ª parte: 10 pesquisas próprias, Corneteiro de guerra no Quartel, Batedor e Duas adagas no Posto; `trainList` em `civ.js`).
 - **v0.206.0** (Egito: nomes próprios das pesquisas; Lanceiro, Khopesh e Medjai mudam de desenho por nível de pesquisa).
 - **v0.205.0** (Egito: um desenho por era para Sacerdote sem e Escudeiro de Sobek, III a V, e Guarda sherden, IV e V).

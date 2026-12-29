@@ -359,3 +359,11 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - No lado Egito, o Carrinho de mão vira Canga com cestos (nos ombros andando e parado; pousada na luta) e a Carroça vira Burro com alforjes; dois ícones novos.
 - Imagens em `aprovacoes/054/`.
 - **APROVADOS** por Gabriel em 29/12/2026 (BRT): ícones "Ícones ok" (01:22), poses finais "Aprovados" (01:24). Na trava: `egito/eras/canga/*`, `egito/eras/burro/*`, `icone/eg_i_yoke` e `icone/eg_i_donkey`.
+
+## 055 · Egito: desenho por era, levas 4 a 8 (v0.210.0)
+
+- Composto, Sumo sacerdote, Machadeiro, Lançador, Dardeiro, Maceiro, Carro cananeu, Lanceiro, Khopesh, Medjai, Corneteiro, Carro de bois e Carro de burro mudam de desenho por era. A Era III (ou a que já existia) não mudou.
+- Imagens em `aprovacoes/055/`.
+- **APROVADOS** por Gabriel em 29/12/2026 (BRT): leva 4 "Está aprovado..." (00:51), leva 5 "Tá aprovado..." (01:08), levas 6 e 7 "Aprovados procimos" (01:23), leva 8 (2ª versão) "Aprovados próximo" (01:34).
+- Na trava: `egito/eras/*` dessas unidades, `egito/jogo/*` e `unidade/{bugler,donkeycart}/*` correspondentes.
+- Os barcos (levas 9 e seguinte) não entram: aguardam ok.
