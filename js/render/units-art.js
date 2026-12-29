@@ -577,7 +577,7 @@ function drawVillager(u, color, era) {
   const E = u.civ === 'egypt' ? EGYPT_PEOPLE : null;   // lado Egito: mesmas poses, roupa e cabeça de egypt-people.js
   const g = stride(u), dark = u.hitFlash > 0 ? '#fff' : TEAM_COLORS_DARK[u.team], skin = E ? E.skin : SKIN, sleeve = E ? E.skin : era >= 3 ? dark : VCLOTH[era - 1];
   const haul = hauls(u), kind = u.working ? toolOf(u) : null, load = u.carry && !u.working && !haul && !strikes(u) && !rests(u) ? u.carryType : null;
-  const t = G.time + u.id * 0.37, legC = E ? E.legs : era === 1 ? '#9a8262' : pants, boot = E ? E.boot : era === 1 ? '#8a6a45' : BOOT;
+  const t = G.time + u.id * 0.37, legC = E ? E.legs : era === 1 ? '#9a8262' : pants, boot = E ? E.foot(era) : era === 1 ? '#8a6a45' : BOOT;
   const b = blow(u), fight = !kind && !load && (b.v !== 0 || strikes(u));
   if (rests(u) && !haul) grounded(u.carryType);
   const S = { axe: 11, pick: 7, hammer: 13, sickle: 9, basket: 6 }[kind] || 0, swing = Math.sin(t * S);   // 1 = ferramenta no alvo
@@ -589,11 +589,11 @@ function drawVillager(u, color, era) {
   ctx.restore();
   const lean = kind === 'sickle' || kind === 'basket' ? 0.42 + swing * 0.05 : kind ? 0.12 + swing * 0.13 : load ? 0.1 : u.walking ? 0.05 : 0;
   at(0, g.y, lean, () => {
-    const cabeca = () => at(0.9, -13, -lean * 0.5, () => E ? E.head(u.fem, color) : u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
-    const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), skin), armN = (x, y) => { arm(-2.4, -7.6, x, y, 1, sleeve, skin); if (!load && (E || !(u.fem && era <= 2))) sobreOmbro(-2.4, -7.6, E ? () => { E.shoulder(u.fem, color); cabeca(); } : cabeca); /* a trança das eras I e II passa por trás */ };
+    const cabeca = () => at(0.9, -13, -lean * 0.5, () => E ? E.head(u.fem, color, era) : u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
+    const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), skin), armN = (x, y) => { arm(-2.4, -7.6, x, y, 1, sleeve, skin); if (!load && (E || !(u.fem && era <= 2))) sobreOmbro(-2.4, -7.6, E ? () => { if (era === 3) E.shoulder(u.fem, color); cabeca(); } : cabeca); /* a trança das eras I e II passa por trás */ };
     if (load === 'wood') { }   // vai no ombro, por cima
     else if (!kind && (!haul || fight || rests(u)) && !load) armsF(3.6 + g.sw * 2.4, 0.4);
-    if (E) E.body(u.fem, color, lean, g.sw); else if (u.fem) dress(color, era, lean, g.sw); else torso('tunic', u.team, color, era);
+    if (E) E.body(u.fem, color, lean, g.sw, era); else if (u.fem) dress(color, era, lean, g.sw); else torso('tunic', u.team, color, era);
     if (near && era >= 2 && !u.fem && !E) part('M-3.9-.2L-1.5 .1L-1.4 2.8C-2.2 3.5-3.6 3.3-4.2 2.6Z', LEATHER);   // bolsa
     if (era >= 5 && !u.fem && !E) line('M-4.9 2.7C-2.4 3.7 2.6 3.6 5.2 2.5', GOLD, 0.9);
     cabeca();
