@@ -19,7 +19,7 @@ const roofKind = { size: 5.8, row: 4.8 };
 
 // ================================================================ DOCA
 // Tablado de tábuas atravessadas; `dir` = eixo em que ele corre
-function boards(x0, x1, y0, y1, h, dir, c = PLANK) {
+export function boards(x0, x1, y0, y1, h, dir, c = PLANK) {
   for (const M of [face('R', y0, y1, x1), face('L', x0, x1, y1)]) wallFace(M, h - 2.6, h, tone(c, 0.86), null, 1.6);
   shape([P(x0, y0, h), P(x1, y0, h), P(x1, y1, h), P(x0, y1, h)], tone(c, 1.1), () => {
     const n = Math.round((dir === 'x' ? x1 - x0 : y1 - y0) / 0.15);
@@ -27,7 +27,7 @@ function boards(x0, x1, y0, y1, h, dir, c = PLANK) {
   }, 1.7);
 }
 // Cais de pedra: bloco com a borda clara e as lajes marcadas
-function slab(x0, x1, y0, y1, h, S) {
+export function slab(x0, x1, y0, y1, h, S) {
   block(x0, y0, x1 - x0, y1 - y0, 0, h, S);
   shape([P(x0 + 0.07, y0 + 0.07, h), P(x1 - 0.07, y0 + 0.07, h), P(x1 - 0.07, y1 - 0.07, h), P(x0 + 0.07, y1 - 0.07, h)], tone(S, 1.02), () => {
     if (!near) return; const n = Math.round((x1 - x0) / 0.28), m = Math.round((y1 - y0) / 0.28), c = 'rgba(60,46,34,.28)';
@@ -35,9 +35,9 @@ function slab(x0, x1, y0, y1, h, S) {
   }, 0.8);
 }
 // Estaca inteiriça, da água (ou de `h0`) até a ponta serrada
-const pile = (x, y, h, w = 3.4, c = LOGS, h0 = 0) => { beam([P(x, y, h0), P(x, y, h)], w, c); const p = P(x, y, h); oval(p[0], p[1], w * 0.62, w * 0.42, tone(c, 1.35), 1.1); };
+export const pile = (x, y, h, w = 3.4, c = LOGS, h0 = 0) => { beam([P(x, y, h0), P(x, y, h)], w, c); const p = P(x, y, h); oval(p[0], p[1], w * 0.62, w * 0.42, tone(c, 1.35), 1.1); };
 // Pilar de pedra inteiriço, da água até o capitel
-const pillar = (x, y, h, S, h0 = 0) => { lathe(x, y, [[h0, 0.085], [h0 + 3, 0.07], [h - 2, 0.066], [h, 0.07]], tone(S, 0.94), M => { for (let k = h0 + 4; k < h - 1; k += 4) ring(M, k, 'rgba(42,27,19,.32)', 0.8); }, 1.6); lathe(x, y, [[h - 0.6, 0.095], [h + 1.6, 0.09]], tone(S, 1.16), null, 1.4); lid(x, y, 0.085, h + 1.6, tone(S, 1.26), 1); };
+export const pillar = (x, y, h, S, h0 = 0) => { lathe(x, y, [[h0, 0.085], [h0 + 3, 0.07], [h - 2, 0.066], [h, 0.07]], tone(S, 0.94), M => { for (let k = h0 + 4; k < h - 1; k += 4) ring(M, k, 'rgba(42,27,19,.32)', 0.8); }, 1.6); lathe(x, y, [[h - 0.6, 0.095], [h + 1.6, 0.09]], tone(S, 1.16), null, 1.4); lid(x, y, 0.085, h + 1.6, tone(S, 1.26), 1); };
 
 function pier(era, o, back) {
   const w = 0.42, a = back ? -3.2 : 1.45, e = back ? -1.45 : 3.2, h = era >= 4 ? 5 : 4, S = stoneOf(era), wood = era < 4;
@@ -63,7 +63,7 @@ function crane(x, y, dir, era) {
   const p = P(x, q, z + h + 1); oval(p[0], p[1], 1.7, 1.7, '#5b5f69', 1);
 }
 // Redes de linho: varal com a rede em curva e as boias
-function netRack(x0, x1, y, z) {
+export function netRack(x0, x1, y, z) {
   const h = z + 15, M = face('L', x0, x1, y), n = 8, low = i => z + 3.4 + Math.sin(i / n * Math.PI * 3) * 0.8, pts = [M(0, h)];
   for (let i = 0; i <= n; i++) pts.push(M(M.len * i / n, low(i))); pts.push(M(M.len, h));
   for (const x of [x0, x1]) beam([P(x, y, z), P(x, y, h + 2)], 2.2, LOGS);
@@ -72,7 +72,7 @@ function netRack(x0, x1, y, z) {
   for (const i of [1, 3, 5, 7]) { const p = M(M.len * i / n, low(i)); oval(p[0], p[1], 1.6, 1.6, i % 4 === 1 ? '#c8503a' : '#e8d9ae', 1); }
 }
 // Viveiro: cercado de estacas dentro da água, com peixes
-function nursery(x0, x1, y0, y1) {
+export function nursery(x0, x1, y0, y1) {
   shape([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], 'rgba(150,212,226,.35)', null, 0);
   const rail = (p, q) => { for (const h of [2.4, 6]) beam([P(...p, h), P(...q, h)], 1.2, tone(LOGS, 1.15)); };
   const posts = (p, q, n = 4) => { for (let i = 0; i <= n; i++) pile(lerp(p[0], q[0], i / n), lerp(p[1], q[1], i / n), 8, 2); };

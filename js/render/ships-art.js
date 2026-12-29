@@ -560,6 +560,341 @@ function fireShip(f, color) {
   if (S >= -0.05) head();
 }
 
+// ---------- Egito (Porto do Nilo): CANDIDATO, aguarda aprovação ----------
+const LINEN = '#efe6cc', REED = '#c3ad55', TEAL = '#2f7f9a', RED = '#b5492f', HIDE = '#c08a5e';
+// Tripulante: torso nu, saiote de linho, faixa na cor do time e lenço na cabeça
+function nile(x, y, z, color, { k = 1, arm, cloth = LINEN } = {}) {
+  const [px, py] = at(x, y, z), w = 2.2 * k, a = arm && arm(z + 5.4 * k), sh = [px, py - 5.8 * k];
+  if (a) pen([sh, a], OUT, 1.3 * k + 1.3);
+  shape([[px - w * 0.8, py - 3 * k], [px - w, py - 6.4 * k], [px - w * 0.6, py - 7.8 * k], [px + w * 0.6, py - 7.8 * k], [px + w, py - 6.4 * k], [px + w * 0.8, py - 3 * k]], HIDE, null, 1.4);
+  shape([[px - w * 0.95, py - 3.6 * k], [px + w * 0.95, py - 3.6 * k], [px + w * 1.15, py], [px - w * 1.15, py]], LINEN, () => pen([[px - w * 1.2, py - 3.2 * k], [px + w * 1.2, py - 3.2 * k]], color, 1.8 * k), 1.4);
+  if (a) { pen([sh, a], tone(HIDE, 0.9), 1.3 * k); oval(a[0], a[1], 0.95 * k, 0.95 * k, HIDE, 0.7); }
+  oval(px, py - 9.4 * k, 1.9 * k, 2.05 * k, HIDE, 1.4);
+  ctx.beginPath(); ctx.ellipse(px, py - 9.8 * k, 2.2 * k, 2 * k, 0, PI, TAU); ctx.closePath(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = cloth; ctx.fill();
+  for (const d of [-1, 1]) beam([[px + d * 1.9 * k, py - 9.8 * k], [px + d * 2.2 * k, py - 7.4 * k]], 0.9, cloth);
+}
+// Vela do Nilo: larga e baixa, presa em cima e embaixo, em mastro de duas pernas
+function nileSail(x, z0, z1, deck, W, color, bands) {
+  const g = brace(Math.atan2(S, C) + PI / 2), gx = Math.cos(g), gy = Math.sin(g), X = x * C, Y = x * S;
+  let fx = -gy, fy = gx; if (fx * C + fy * S < 0) { fx = -fx; fy = -fy; }
+  const Q = (s, t) => { const b = 4 * Math.sin(PI * t) * (1 - 0.4 * (2 * s - 1) ** 2) + 1.2 + loop(0.1) * 0.4, e = (s - 0.5) * W * lerp(1, 0.94, t); return [X + gx * e + fx * b, (Y + gy * e + fy * b) / 2 - lerp(z1, z0, t)]; };
+  const sheet = (t0, t1) => range(10, s => Q(s, t0)).concat(range(4, t => Q(1, lerp(t0, t1, t))), range(10, s => Q(1 - s, t1)), range(4, t => Q(0, lerp(t1, t0, t))));
+  const spar = () => { for (const d of [-3, 3]) beam([at(x, d, deck), at(x, 0, z1 + 5)], 1.8, '#7a5432'); };
+  const yard = (z, o) => beam([[X - gx * (W / 2 + o), (Y - gy * (W / 2 + o)) / 2 - z], [X + gx * (W / 2 + o), (Y + gy * (W / 2 + o)) / 2 - z]], 1.8, '#8a6236');
+  const cloth = () => {
+    shape(sheet(0, 1), LINEN, () => {
+      for (const [t0, t1] of bands) { trace(sheet(t0, t1)); ctx.fillStyle = color; ctx.fill(); }
+      trace([Q(0.64, 0), ...range(6, t => Q(0.68, t)), Q(1.1, 1), Q(1.1, 0)]); ctx.fillStyle = 'rgba(30,20,48,.18)'; ctx.fill();
+      if (near) for (const s of [0.2, 0.4, 0.6, 0.8]) pen(range(6, t => Q(s, t)), 'rgba(110,80,46,.35)', 0.6);
+    }, 1.8);
+    yard(z1, 2); yard(z0, 1);
+  };
+  if (fy > -0.05) { spar(); cloth(); } else { cloth(); spar(); }
+  return [X, Y / 2 - z1 - 5];
+}
+// Flor de papiro (popa) e botão de lótus (proa), no alto das pontas erguidas do casco
+function umbel(x, z, k, gold) {
+  const b = at(x, 0, z), m = at(x + 1.5 * k, 0, z + 6 * k), t = at(x + 5 * k, 0, z + 8.5 * k);
+  beam([b, m, t], 2.4 * k, gold ? GOLD : REED);
+  for (const [dx, dz] of [[2.5, 4.5], [5, 2.5], [5.2, -0.5]]) beam([t, at(x + (5 + dx) * k, 0, z + (8.5 + dz) * k)], 1.3 * k, gold ? GOLD : '#8f9a46');
+  oval(t[0], t[1], 1.6 * k, 1.6 * k, RED, 0.9);
+}
+function lotus(x, z, k, gold) {
+  const b = at(x, 0, z), t = at(x + 3 * k, 0, z + 7 * k);
+  beam([b, t], 2.2 * k, gold ? GOLD : REED);
+  const petal = (dx, h, w, c) => shape([[t[0] - 0.8 * k, t[1]], [t[0] + (dx - w) * k, t[1] - h * 0.55 * k], [t[0] + dx * 1.5 * k, t[1] - h * k], [t[0] + (dx + w) * k, t[1] - h * 0.55 * k], [t[0] + 0.8 * k, t[1]]], c, null, 1.1);
+  petal(-2.4, 5, 1.6, gold ? GOLD : TEAL); petal(2.4, 5, 1.6, gold ? GOLD : TEAL); petal(0, 7.4, 1.8, gold ? '#ffe39a' : LINEN);
+  oval(t[0], t[1], 1.7 * k, 1.2 * k, RED, 0.9);
+}
+// Olho pintado na proa, só no costado que se vê
+function eye(h, s, run) {
+  const u = 0.66, v = (u + 1) / 2 * N; if (v < run[0] + 1 || v > run[1] - 1) return;
+  const P = (du, t) => h.p(s, u + du, t);
+  shape([P(-0.09, 0.66), P(-0.03, 0.82), P(0.05, 0.82), P(0.11, 0.68), P(0.03, 0.56), P(-0.04, 0.56)], LINEN, null, 1);
+  const c = P(0.01, 0.69); oval(c[0], c[1], 1.3, 1.4, OUT);
+  pen([P(-0.12, 0.88), P(0, 0.94), P(0.12, 0.84)], OUT, 1.3); pen([P(0.01, 0.56), P(0.01, 0.38), P(-0.05, 0.36)], OUT, 1);
+}
+// Remo de leme, um de cada lado da popa: o do lado de lá entra antes do casco (aparece por trás), o de cá depois
+function rudder(h, s) { const [x, y, z] = h.side(s, -0.72, 1), a = at(x + 2, y * 0.85, z + 3), b = at(x - 11, y + s * 3.5, -0.3); beam([a, b], 1.1, '#c9a46e'); beam([lerpP(a, b, 0.74), b], 2.2, '#dcbb84'); }
+const sternOn = () => Math.abs(C) <= 0.05 && S < 0;   // popa virada para quem olha: os dois por cima
+// Barco de pesca: II barco de papiro a remo; III e IV barco de madeira com vela; V dourado, com toldo
+function egFish(f, color) {
+  const { era, nets, wide, sails, trawl, fish, fishing, moving } = f, big = era >= 3, top = era >= 5;
+  const h = hullOf(big ? { L: wide ? 20 : 18, B: wide ? 8.6 : 6.8, H: 5.6, bow: 7, stern: 8, tail: 0.14, bul: 2.8 } : { L: 23, B: wide ? 5.6 : 4.6, H: 3.8, bow: 9, stern: 10, tail: 0.06, bul: 2 });
+  const d = h.H - h.bul, k = h.L / 18, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  if (trawl && !fishing) netBehind(h);
+  water(h, moving);
+  if (fishing) netAside(h);
+  ctx.translate(0, loop(0) * 0.6);
+  const fx = big ? -9.5 * k : -12, row = Math.sin(TAU * ph) * (moving ? 3 : 0.5), s = C >= 0 ? 1 : -1;
+  put(fx, 0, () => nile(fx, 0, d, color, { k: 1.12, arm: fishing ? () => at(fx + 2, s * (h.B - 0.5), d + 6 + loop(0) * 1.2) : big ? () => at(fx - 3.4, 0, d + 5.4) : () => at(fx + 4 + row * 0.5, s * 2.4, d + 6.6) }));
+  if (!big) items.push([99, () => { if (!fishing) { const m = at(fx + 4 + row * 0.5, s * 2.4, d + 6.6), b = at(fx + 7 + row, s * (h.B + 6), -0.8), a = lerpP(m, b, -0.13); late.push(() => { beam([a, b], 1.3, '#c9a46e'); beam([lerpP(a, b, 0.76), b], 2.6, '#dcbb84'); oval(m[0], m[1], 1.05, 1.05, HIDE, 0.7); }); } }]);
+  else {
+    const mx = 4 * k, z1 = sails ? 34 : 28;
+    put(mx, 0, () => { const head = nileSail(mx, d + 12, z1, d, sails ? 26 : 20, color, top ? [[0, 0.18], [0.82, 1]] : [[0.38, 0.62]]); rope(head, at(h.L * 0.9, 0, h.z(0.9))); rope(head, at(-h.L * 0.9, 0, h.z(-0.9))); streamer([head[0], head[1]], 8, 3.6, color); });
+  }
+  if (!big) put(11, 0, () => {   // segundo pescador, de arpão, na proa
+    nile(11, 0, d, color, { arm: () => at(14, 0, d + 7) }); beam([at(12.5, 0, d + 1), at(16, 0, d + 17)], 0.9, '#6b4326'); pen([at(15.5, 0, d + 15), at(16.8, 0, d + 19)], STEEL, 1.4);
+  });
+  if (nets && !fishing) put(big ? 9 * k : -3, 0.1, () => netHeap(big ? 9 * k : -3, 0, d, big ? 0.8 : 0.66));
+  put(big ? -3.6 * k : 4, 0.1, () => basket(big ? -3.6 * k : 4, 0, d, big ? 0.95 : 0.9, fish));
+  if (trawl) put(-h.L * 0.78, 0.2, () => { const x = -h.L * 0.82, z = h.z(-0.82) - 1.5; for (const y of [-3.4, 3.4]) post(x, y, z - 1, z + 2.6, 1.3, '#6b4a2b'); beam([at(x, -3.4, z + 1.6), at(x, 3.4, z + 1.6)], 2, '#a97c4c'); pen([at(x, -2, z + 1.6), at(x, 2, z + 1.6)], NET, 2.4); });
+  late = [];
+  const wood = !big ? REED : top ? '#8a5c34' : '#b07a45';
+  vessel(h, { wood, rim: big ? (top ? GOLD : '#8a5c38') : '#a8903c', deck: big ? undefined : '#a8913f', gold: top, color, band: big ? [0.62, 0.8] : null, rows: big ? [0.28, 0.46] : [0.24, 0.42, 0.62, 0.8] }, items, {
+    far: sd => { if (big && !sternOn()) rudder(h, sd); },
+    near2: sd => { if (big) rudder(h, sd); },
+    near: (sd, r) => {
+      if (!big) for (const u of [-0.72, -0.44, -0.16, 0.16, 0.44, 0.72]) { const v = (u + 1) / 2 * N; if (v > r[0] && v < r[1]) { beam([h.p(sd, u, 0.06), h.p(sd, u, 0.98)], 1.1, '#7a3b22'); } }
+      else eye(h, sd, r);
+    },
+  });
+  if (!big) for (const e of [1, -1]) {   // as duas pontas finas, erguidas e amarradas
+    const z = h.z(e) - 1; beam([at(e * h.L * 0.96, 0, z), at(e * (h.L + 2.4), 0, z + 4), at(e * (h.L + 2.6), 0, z + 8)], 2.4, REED); beam([at(e * (h.L + 1.6), 0, z + 3), at(e * (h.L + 3), 0, z + 3.6)], 1.4, '#7a3b22');
+  }
+  else { if (sternOn()) for (const sd of [-1, 1]) rudder(h, sd); lotus(h.L * 0.98, h.z(1) - 1, top ? 0.85 : 0.72, top); curlBack(h.L, h.z(-1) - 1, top ? 0.8 : 0.66, top); }
+  late.forEach(fn => fn());
+}
+// Popa alta que termina em flor de papiro, virada para dentro
+function curlBack(L, z, k, gold) {
+  const P = (dx, dz) => at(-L + dx * k, 0, z + dz * k), t = P(1, 13);
+  beam([P(0, 0), P(-3.4, 5), P(-3, 10.5), t], 2.4 * k, gold ? GOLD : REED);
+  for (const [dx, dz] of [[4.6, 3], [5.6, 0.5], [4.8, -2.4]]) beam([t, P(1 + dx, 13 + dz)], 1.3 * k, gold ? GOLD : '#8f9a46');
+  oval(t[0], t[1], 1.5 * k, 1.5 * k, RED, 0.9);
+}
+// Galé do Nilo: 0 barco de guerra a remo · 1 com tablados fortificados e cabeça de leão na proa · 2 barco real dourado
+const EG_GALLEYS = [
+  { hull: { L: 26, B: 7.6, H: 6.4, bow: 7, stern: 9, tail: 0.14, bul: 3.2 }, wood: '#b07a45', oars: 6 },
+  { hull: { L: 30, B: 9, H: 8.4, bow: 6, stern: 8, tail: 0.2, bul: 3.6 }, wood: '#9a6638', oars: 7 },
+  { hull: { L: 34, B: 10.6, H: 10.6, bow: 7, stern: 9, tail: 0.24, bul: 3.8 }, wood: '#84552f', oars: 8 },
+];
+// Tablado com parapeito de vime (I) ou pintado (II); quem fica em cima vem em `inside`
+const deckFort = (h, u0, u1, H, gold, color, inside) => castle(h, u0, u1, H, { wood: gold ? '#d9b981' : '#c9a05c', color, gold, rail: 3.2 }, inside);
+function egGalley(f, color) {
+  const { tier, moving, shot, aiming } = f, g = EG_GALLEYS[tier], h = hullOf(g.hull), { L } = h, d = h.H - h.bul, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  water(h, moving);
+  ctx.translate(0, loop(0) * 0.6);
+  const u0 = tier ? -0.4 : -0.52, u1 = tier ? 0.38 : 0.48, sway = moving ? Math.sin(TAU * ph) * 1.3 : 0;
+  for (const s of [1, -1]) for (let i = 0; i < g.oars - 1; i++) { const u = lerp(u0, u1, (i + 0.4) / (g.oars - 1)), x = L * u - 1 + sway, y = s * (h.w(u) - 3.2); put(x, y, () => { const p = at(x, y, h.H + 0.4); oval(p[0], p[1] + 1.6, 2, 2, HIDE, 1.1); oval(p[0], p[1] - 1.2, 1.75, 1.8, HIDE, 1.1); ctx.beginPath(); ctx.ellipse(p[0], p[1] - 1.7, 1.85, 1.6, 0, PI, TAU); ctx.fillStyle = i % 2 ? LINEN : color; ctx.fill(); }); }
+  const archerAt = (x, y, z) => {   // arqueiro de Medjai: arco longo
+    if (!aiming) { nile(x, y, z, color, { arm: () => at(x + 3.6, y, z + 4.6) }); beam(range(8, t => { const v = t * 2 - 1; return at(x + 3.6 - 2.4 * v * v, y, z + 5 + v * 5.4); }), 1, '#6b4326'); return; }
+    nile(x, y, z, color, { arm: Z => at(x + 5.4, y, Z + 1.2) });
+    const q = z + 6.6, arc = range(8, t => { const v = t * 2 - 1; return at(x + 5.4 - 2.8 * v * v, y, q + v * 5.6); });
+    beam(arc, 1.1, '#6b4326'); const n = at(x + (shot ? 2.8 : 0), y, q); pen([arc[0], n, arc[8]], '#f3ead2', 0.6); if (!shot) beam([n, at(x + 7.5, y, q)], 0.7, '#d9c08a');
+  };
+  const mz = [34, 40, 46][tier], mx = tier === 2 ? 3 : 0;
+  put(mx, 0, () => { const head = nileSail(mx, d + [13, 15, 19][tier], mz, d, [28, 32, 38][tier], color, tier === 2 ? [[0, 0.14], [0.43, 0.57], [0.86, 1]] : tier ? [[0, 0.22], [0.78, 1]] : [[0.36, 0.64]]); rope(head, at(L * 0.82, 0, h.z(0.82))); rope(head, at(-L * 0.82, 0, h.z(-0.82))); streamer([head[0], head[1]], 10 + tier, 4.4, color);
+    if (tier === 2) { const p = at(mx, 0, mz + 7); oval(p[0], p[1], 2.4, 2.4, GOLD, 1); } });
+  if (!tier) {
+    put(-L * 0.62, 0, () => nile(-L * 0.62, 0, h.z(-0.62) - 3, color, {}));
+    for (const y of [2.4, -2.4]) put(L * 0.6, y, () => archerAt(L * 0.62 - (y > 0 ? 0 : 6), y, h.z(0.6) - 3));
+  } else {
+    put(-L * 0.68, 0, () => deckFort(h, -0.82, -0.54, tier === 2 ? 8 : 5, tier === 2, color, z => {
+      nile(-L * 0.68, 0, z, color, {});
+      if (tier === 2) {   // quiosque do comandante: quatro colunas e teto de linho na cor do time
+        const x0 = -L * 0.8, x1 = -L * 0.56, y = 5.4, t = z + 15, cols = [[x0, -y], [x1, -y], [x0, y], [x1, y]].sort((a, b) => depth(...a) - depth(...b));
+        cols.forEach(([a, b]) => post(a, b, z, t, 1.5, GOLD));
+        shape([at(x0 - 1.5, -y - 1.5, t), at(x1 + 1.5, -y - 1.5, t), at(x1 + 1.5, y + 1.5, t), at(x0 - 1.5, y + 1.5, t)], color, () => pen([at(x0 - 1.5, 0, t), at(x1 + 1.5, 0, t)], GOLD, 1.8), 1.6);
+      }
+    }));
+    put(L * 0.64, 0, () => deckFort(h, 0.5, 0.76, tier === 2 ? 6 : 4, tier === 2, color, z => { archerAt(L * 0.58, 2.6, z); archerAt(L * 0.66, -2.6, z); }));
+  }
+  const reach = 8 + tier, bow = () => {   // proa com cabeça de leão (bronze; dourada no barco real)
+    const c = tier === 2 ? GOLD : BRONZE_EG, z = h.z(1) - 2, neck = at(L * 0.94, 0, z - 1), m = at(L + 4, 0, z + 2.6);
+    beam([neck, m], 3.4, c); lionHead(m[0], m[1], c);
+  };
+  if (tier && S < -0.3) bow();
+  vessel(h, { wood: g.wood, rim: tier === 2 ? GOLD : '#8a5c38', gold: tier === 2, color, band: tier === 2 ? [0.56, 0.74] : [0.62, 0.8], rows: [0.26, 0.45] }, items, {
+    far: s => { if (!sternOn()) rudder(h, s); oars(h, s, g.oars, u0, u1, moving, reach); },
+    near: (s, r) => { eye(h, s, r); if (tier === 1) shields(h, s, r, 4, u0 + 0.04, u1 - 0.04, color); if (Math.abs(C) <= 0.05) oars(h, s, g.oars, u0, u1, moving, reach); },
+    near2: s => { oars(h, s, g.oars, u0, u1, moving, reach); rudder(h, s); },
+  });
+  if (sternOn()) for (const s of [-1, 1]) rudder(h, s);
+  curlBack(L, h.z(-1) - 1, [0.8, 0.95, 1.1][tier], tier === 2);
+  if (!tier) lotus(L * 0.98, h.z(1) - 1, 0.85, false);
+  else if (S >= -0.3) bow();
+}
+// Cabeça de leão da proa: perfil sereno (juba lisa, focinho curto, boca fechada); de frente e de costas quando o barco aponta para quem olha ou para longe
+function lionHead(x, y, c) {
+  const k = 1.12, side = C > 0.35 ? 1 : C < -0.35 ? -1 : 0, P = (a, b) => [x + a * k * (side || 1), y + b * k], round = (a, b, rx, ry, n = 20) => range(n, t => P(a + Math.cos(t * TAU) * rx, b + Math.sin(t * TAU) * ry));
+  const ear = (a, b) => { shape(round(a, b, 1.2, 1.3, 10), c, null, 1); shape(round(a, b + 0.2, 0.5, 0.6, 8), tone(c, 0.6), null, 0); };
+  const eye = (a, b) => { oval(...P(a, b), 0.95 * k, 0.7 * k, OUT); pen([P(a - 1.2, b - 1.1), P(a + 1.2, b - 0.9)], tone(c, 0.55), 0.9); };
+  const dk = tone(c, 0.6), pale = tone(c, 1.25);
+  // juba comprida, que desce até o peito, com mechas riscadas (é o que separa leão de urso)
+  const lock = (a, b, x2, y2) => pen([P(a, b), P(x2, y2)], dk, 0.8);
+  if (!side) {
+    shape([P(0, -5.4), P(3.6, -4.4), P(5.6, -1.4), P(5.4, 2.4), P(3.4, 5.6), P(0, 7.4), P(-3.4, 5.6), P(-5.4, 2.4), P(-5.6, -1.4), P(-3.6, -4.4)], tone(c, 0.74), null, 1.3);
+    for (const m of [-1, 1]) { ear(m * 3.1, -4.4); lock(m * 4, -2.4, m * 5.2, -1); lock(m * 3.9, 0.8, m * 5, 2.8); lock(m * 2.4, 4, m * 3, 5.8); }
+    if (S < 0) { lock(0, -4, 0, 6); return; }
+    shape([P(-2.7, -3), P(2.7, -3), P(3.3, -0.4), P(2.2, 2.6), P(0, 3.9), P(-2.2, 2.6), P(-3.3, -0.4)], c, null, 1);
+    for (const m of [-1, 1]) { oval(...P(m * 1.5, -0.9), 0.75 * k, 0.6 * k, OUT); pen([P(m * 2.7, -1.6), P(m * 0.5, -2)], dk, 0.9); }
+    pen([P(0, -2), P(0, 0.6)], tone(c, 0.82), 1.6);
+    shape(round(0, 2.1, 2, 1.4, 12), pale, null, 0.6); shape([P(-1.1, 0.6), P(1.1, 0.6), P(0, 1.8)], OUT, null, 0); pen([P(0, 1.6), P(0, 2.5)], OUT, 0.6); pen([P(-1.3, 2.9), P(0, 2.4), P(1.3, 2.9)], OUT, 0.6);
+    return;
+  }
+  shape([P(0.6, -5), P(-2.8, -4.8), P(-5.6, -2.2), P(-6.2, 1.4), P(-5, 4.6), P(-2, 6.8), P(1.4, 6), P(1.6, 2), P(1.2, -2)], tone(c, 0.74), null, 1.3);
+  lock(-1.6, -4, -4.4, -2.6); lock(-2.2, -1.4, -5.2, 0.6); lock(-1.8, 1.6, -4.2, 3.8); lock(-0.4, 3.4, -1.8, 5.8);
+  shape([P(-0.6, -3.3), P(2.2, -3.5), P(3.8, -2.2), P(5.8, -1.6), P(6.9, -0.8), P(6.8, 1.6), P(5.6, 2.6), P(3.6, 2.6), P(2, 3.6), P(0.2, 2.8), P(-0.9, 0)], c, null, 1.1);
+  shape([P(4.4, 0.6), P(6.6, 0.5), P(6.5, 1.7), P(5.4, 2.4), P(4, 2.2)], pale, null, 0);
+  ear(-0.9, -4); eye(2.1, -1.2);
+  shape([P(5.8, -1.3), P(7.1, -0.7), P(6.3, 0.3)], OUT, null, 0);
+  pen([P(6.2, 0.5), P(6, 1.4), P(4.4, 2), P(2.8, 1.6)], OUT, 0.7);
+}
+const BRONZE_EG = '#c0803a';
+// Arqueiro de arco longo: pos = 0 descansando, 1 puxando, 2 acabou de soltar
+function bowman(x, y, z, color, pos) {
+  if (!pos) { nile(x, y, z, color, { arm: () => at(x + 3.6, y, z + 4.6) }); beam(range(8, t => { const v = t * 2 - 1; return at(x + 3.6 - 2.4 * v * v, y, z + 5 + v * 5.4); }), 1, '#6b4326'); return; }
+  nile(x, y, z, color, { arm: Z => at(x + 5.4, y, Z + 2) });
+  const q = z + 7.4, arc = range(8, t => { const v = t * 2 - 1; return at(x + 5.4 - 2.8 * v * v, y, q + v * 5.6); });
+  beam(arc, 1.1, '#6b4326'); pen([arc[0], at(x + (pos === 1 ? 0 : 2.8), y, q), arc[8]], '#f3ead2', 0.6); if (pos === 1) beam([at(x, y, q), at(x + 7.5, y, q + 1.6)], 0.7, '#d9c08a');
+}
+// Torre em talude, de peça única (um só contorno): corpo, cornija aberta e parapeito de ameias redondas; `inside` = quem está em cima
+function pylon(mid, hx, hy, d, z, wood, color, gold, inside) {
+  const ring = (k, h) => [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([a, b]) => at(mid + a * hx * k, b * hy * k, h));
+  const N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], seen = N4.map(([nx, ny]) => nx * S + ny * C > 0.02);
+  const base = ring(1, d), neck = ring(0.8, z), lip = ring(0.98, z + 3.4), top = ring(0.98, z + 5.4);
+  const face = (lo, hi, i) => [lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]];
+  const crenel = i => { const at4 = (r, t) => lerpP(r[i], r[(i + 1) % 4], t), up = [];   // ameias redondas no mesmo pano do parapeito
+    for (let m = 1; m >= 0; m--) for (const [t, v] of [[1, 1], [0.72, 1], [0.66, 0], [0.34, 0], [0.28, 1], [0, 1]]) { const b = at4(top, (m + t) / 2); up.push([b[0], b[1] - v * 1.8]); }
+    return [at4(lip, 0), at4(lip, 1), ...up]; };
+  const k = i => light(N4[i][0], N4[i][1]), facing = N4.map(([nx, ny]) => nx * S + ny * C), front = facing.indexOf(Math.max(...facing));
+  const solids = [];
+  seen.forEach((v, i) => { if (v) solids.push([face(base, neck, i), tone(wood, k(i))], [face(neck, lip, i), tone(wood, k(i) * 1.12)], [crenel(i), tone(wood, k(i))]); });
+  const back = seen.map((v, i) => v ? null : [crenel(i), tone(wood, 0.62)]).filter(Boolean);
+  const paint = (list, under) => { for (const [q] of list) { trace(q); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke(); } under && under(); for (const [q, c] of list) { trace(q); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 0.6; ctx.stroke(); } };
+  paint(back);
+  shape(lip, tone(wood, 0.55), null, 1);   // piso
+  inside();
+  paint(solids);
+  seen.forEach((v, i) => {
+    if (!v) return;
+    const P = (t, h) => { const f = (h - d) / (z - d); return lerpP(lerpP(base[i], neck[i], f), lerpP(base[(i + 1) % 4], neck[(i + 1) % 4], f), t); }, H = z - d;
+    for (const t of [0.2, 0.4, 0.6, 0.8]) pen([P(t, d), P(t, z)], 'rgba(60,34,18,.32)', 0.7);
+    shape([P(0, z - 5.4), P(1, z - 5.4), P(1, z - 2.2), P(0, z - 2.2)], tone(color, k(i)), null, 0);
+    for (const t of [0.27, 0.63]) shape([P(t, d + H * 0.34), P(t + 0.1, d + H * 0.34), P(t + 0.1, d + H * 0.52), P(t + 0.05, d + H * 0.58), P(t, d + H * 0.52)], '#2a1b13', null, 0);
+    pen([neck[i], neck[(i + 1) % 4]], gold ? GOLD : tone(wood, 1.3), gold ? 1.8 : 1.2);
+    pen([lip[i], lip[(i + 1) % 4]], gold ? GOLD : 'rgba(60,34,18,.7)', gold ? 1.6 : 0.9);
+    if (gold && i === front) { const c = P(0.5, d + H * 0.74); for (const m of [-1, 1]) pen([c, [c[0] + m * 3.4, c[1] - 1.4]], GOLD, 1.5); oval(c[0], c[1], 1.7, 1.7, RED, 0.8); }
+  });
+  for (let i = 0; i < 4; i++) if (seen[i] && seen[(i + 1) % 4]) pen([base[(i + 1) % 4], neck[(i + 1) % 4], lip[(i + 1) % 4]], 'rgba(36,20,12,.6)', 1);   // quina
+}
+// Navio de cerco do Nilo: torre de arqueiros flutuante. 0 torre de madeira, 3 arqueiros · 1 torre mais alta, com dourado e disco alado, e um quarto arqueiro na proa
+function egSiege(f, color) {
+  const { tier, moving, stage, aiming } = f, g = SIEGES[tier], h = hullOf({ ...g.hull, bow: [6, 6][tier], stern: [8, 9][tier], tail: [0.34, 0.4][tier] }), { L } = h, d = h.H - h.bul, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  const pos = stage === 2 ? 2 : aiming && stage === 0 ? 1 : 0, s = C >= 0 ? 1 : -1, gold = !!tier;
+  water(h, moving);
+  ctx.translate(0, loop(0) * 0.6);
+  put(-L * 0.52, 0, () => { const top = d + [40, 48][tier], head = nileSail(-L * 0.52, d + [15, 18][tier], top, d, [22, 26][tier], color, tier ? [[0, 0.22], [0.78, 1]] : [[0.36, 0.64]]); rope(head, at(-L * 0.86, 0, h.z(-0.86))); streamer([head[0], head[1]], 10 + tier, 4.6, color); });
+  const mid = L * 0.16, z = d + [19, 25][tier], wood = gold ? '#d9b981' : '#b0804a';
+  put(mid, 0, () => pylon(mid, L * 0.22, g.hull.B * 0.62, d, z, wood, color, gold, () => {
+    for (const [a, b] of [[mid - 3, -3.6], [mid - 3, 3.6], [mid + 3, 0]].sort((a, b) => depth(...a) - depth(...b))) bowman(a, b, z + 5, color, pos);
+  }));
+  put(L * 0.66, 0, () => (tier ? bowman(L * 0.66, 0, h.z(0.66) - 4, color, pos) : nile(L * 0.66, 0, h.z(0.66) - 4, color, {})));
+  put(-L * 0.74, 0, () => nile(-L * 0.74, 0, h.z(-0.74) - 3, color, {}));
+  const row = sd => oars(h, sd, g.oars, -0.5, 0.42, moving, 9);
+  vessel(h, { wood: g.wood, rim: gold ? GOLD : '#8a5c38', gold, color, band: gold ? [0.58, 0.74] : [0.62, 0.84], rows: [0.26, 0.45] }, items, {
+    far: sd => { if (!sternOn()) rudder(h, sd); row(sd); },
+    near: (sd, r) => { eye(h, sd, r); shields(h, sd, r, 4 + tier, -0.5, 0.36, color); if (Math.abs(C) <= 0.05) row(sd); },
+    near2: sd => { row(sd); rudder(h, sd); },
+  });
+  if (sternOn()) for (const sd of [-1, 1]) rudder(h, sd);
+  curlBack(L, h.z(-1) - 1, [0.9, 1.05][tier], gold);
+  lotus(L * 0.98, h.z(1) - 1, [0.9, 1.05][tier], gold);
+}
+// Jato de fogo que sai de m na direção (dx, dy) da tela, abrindo em leque e acabando em línguas
+function jet([x, y], dx, dy, len, w) {
+  const n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+  oval(x + ux * len * 0.6, y + uy * len * 0.6, len * 0.45, len * 0.45, 'rgba(255,170,60,.22)');
+  for (const [c, kl, kw] of [['#d9481c', 1, 1], ['#ff9530', 0.76, 0.66], ['#ffe07a', 0.48, 0.34]]) {
+    const L = len * kl * (1 + loop(kl) * 0.12), W = w * kw, P = (t, o) => [x + ux * L * t - uy * W * o, y + uy * L * t + ux * W * o];
+    trace([P(0, 0.1), P(0.3, 0.55), P(0.62, 1 + loop(0.2) * 0.2), P(0.74, 0.55), P(0.94, 0.75 + loop(0.55) * 0.3), P(0.82, 0.18), P(1.06, loop(kl * 0.5) * 0.3), P(0.8, -0.22), P(0.9, -0.8 - loop(0.3) * 0.3), P(0.68, -0.55), P(0.55, -0.95), P(0.28, -0.5), P(0, -0.1)]);
+    ctx.fillStyle = c; ctx.fill();
+  }
+}
+// Naja (ureu) que cospe fogo, na proa: (x, y) = base do pescoço na tela
+function cobra(x, y, k, c, gold, shot) {
+  const side = C > 0.35 ? 1 : C < -0.35 ? -1 : 0, tilt = side ? S / 2 / Math.abs(C) : 0, belly = tone(c, 1.3), dk = tone(c, 0.6);
+  // no perfil, a cabeça (a partir do pescoço) se inclina para onde o barco aponta
+  const P = (a, b) => [x + a * k * (side || 1), y + (b + Math.max(0, a) * tilt * 0.6) * k], sun = () => { if (gold) { const d = P(side ? -0.4 : 0, -19); oval(d[0], d[1], 2.3 * k, 2.3 * k, RED, 1); oval(d[0] - 0.6, d[1] - 0.6, 0.8, 0.8, 'rgba(255,255,255,.5)'); } };
+  const spit = m => jet(m, C, S / 2, (shot ? 19 : 8) * k, (shot ? 5 : 2.2) * k);
+  if (!side) {   // de frente e de costas: o capelo aberto
+    if (S < 0) spit(P(0, -15));
+    sun();
+    shape([P(-1.6, 0), P(-2.4, -5), P(-6.4, -8), P(-6, -11.8), P(-2.2, -14.4), P(2.2, -14.4), P(6, -11.8), P(6.4, -8), P(2.4, -5), P(1.6, 0)], c, null, 1.3);
+    if (S >= 0) { shape([P(-1.4, -0.6), P(-2.2, -6), P(-3.8, -9), P(0, -10.6), P(3.8, -9), P(2.2, -6), P(1.4, -0.6)], belly, null, 0); for (const b of [-2.4, -4.6, -6.8]) pen([P(-1.8, b), P(1.8, b)], dk, 0.7); for (const m of [-1, 1]) oval(...P(m * 4, -10.4), 1.1 * k, 1.1 * k, dk); }
+    shape([P(-2.8, -15.6), P(0, -17), P(2.8, -15.6), P(2.4, -12.6), P(0, -11.4), P(-2.4, -12.6)], c, null, 1.2);
+    if (S >= 0) { for (const m of [-1, 1]) { oval(...P(m * 1.4, -15), 0.8 * k, 0.65 * k, OUT); pen([P(m * 2.6, -16), P(m * 0.5, -15.6)], dk, 0.9); } oval(...P(0, -12.8), 1.5 * k, 1.2 * k, '#5a140c'); spit(P(0, -12.6)); }
+    return;
+  }
+  const neck = [P(0, 0), P(-2.2, -3), P(-2.6, -7), P(-1.4, -11), P(0.6, -14)];
+  shape([P(-1.8, -3.4), P(-5.2, -7), P(-4.8, -11), P(-1.8, -14.6), P(0, -10.6), P(-1, -5.6)], c, null, 1.2); pen([P(-3.8, -6.6), P(-1.8, -9), P(-3.2, -11.2)], dk, 0.8);
+  beam(neck, 3.6 * k, c); pen([P(1.1, -0.4), P(-0.6, -3.4), P(-1, -7), P(0, -10.6), P(1.2, -12.6)], belly, 1.4 * k);
+  sun();
+  shape([P(0.4, -13), P(3, -12), P(6, -10.6), P(5.4, -9.6), P(2.2, -10.4), P(-0.2, -11.8)], tone(c, 0.8), null, 1.1);   // queixo, boca aberta
+  shape([P(1.2, -13.2), P(6.4, -13.8), P(5.6, -11.2)], '#5a140c', null, 0);
+  shape([P(-1.4, -15.6), P(1.6, -17), P(4.4, -16), P(7, -14.6), P(6.6, -13.6), P(3.4, -13.4), P(1, -12.8), P(-1, -13)], c, null, 1.2);
+  oval(...P(2.6, -15), 0.85 * k, 0.7 * k, OUT); pen([P(1, -16.4), P(3.8, -15.8)], dk, 1); shape([P(5, -13.6), P(6, -13.6), P(5.4, -12.2)], '#fff6dc', null, 0.5);
+  spit(P(5.6, -12.2));
+}
+// Braseiro de bronze com brasas, no convés
+function brazier(x, y, z, k) {
+  const [a, b] = at(x, y, z), t = b - 5.5 * k;
+  shape([[a - 1.4 * k, b], [a + 1.4 * k, b], [a + 4 * k, t], [a - 4 * k, t]], BRONZE_EG, () => oval(a + 3 * k, b - 2.6 * k, 2 * k, 5 * k, 'rgba(40,16,20,.34)'), 1.5);
+  oval(a, t, 4.2 * k, 1.6 * k, '#8a5526', 1.2); oval(a, t, 3 * k, 1 * k, '#ff9530'); tongue([a, t + 0.4], 1.8 * k, 6 * k, -C * 1.5);
+}
+// Navio de fogo do Nilo: 0 casco alcatroado, naja de bronze e um braseiro · 1 maior, naja dourada com disco solar, dois braseiros e tablado na popa
+function egFire(f, color) {
+  const { tier, moving, shot } = f, g = FIRES[tier], h = hullOf({ ...g.hull, bow: [6, 6][tier], stern: [9, 8][tier], tail: [0.22, 0.34][tier] }), { L } = h, d = h.H - h.bul, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  water(h, moving);
+  ctx.translate(0, loop(0) * 0.6);
+  put(-4, 0, () => { const top = d + [37, 44][tier], head = nileSail(-4, d + [14, 17][tier], top, d, [24, 30][tier], color, tier ? [[0, 0.22], [0.78, 1]] : [[0.36, 0.64]]); rope(head, at(-L * 0.82, 0, h.z(-0.82))); streamer([head[0], head[1]], 10, 4.4, color); });
+  if (tier) for (const y of [-3.6, 3.6]) put(L * 0.34, y, () => brazier(L * 0.34, y, d, 1.05)); else put(L * 0.3, 0, () => brazier(L * 0.3, 0, d, 1));
+  for (const [x, y] of tier ? [[1, 5.6], [1, -5.6], [-14, 5.4], [-14, -5.4]] : [[-1, 4.4], [-1, -4.4]]) put(x, y, () => jar(x, y, d));
+  for (const y of tier ? [5, -5] : [4]) put(L * 0.58, y, () => nile(L * 0.56, y * 0.8, d, color, { arm: () => at(L * 0.7, y * 0.3, d + 7 + (moving ? 0 : loop(0.2))) }));
+  if (!tier) put(-L * 0.66, 0, () => nile(-L * 0.66, 0, h.z(-0.66) - 3, color, {}));
+  else put(-L * 0.76, 0, () => deckFort(h, -0.9, -0.6, 6, true, color, z => nile(-L * 0.75, 0, z, color, {})));
+  const head = () => { const b = at(L * 0.92, 0, h.z(0.92) - 1); cobra(b[0], b[1], tier ? 1.25 : 1.05, tier ? GOLD : BRONZE_EG, !!tier, shot); };
+  if (S < -0.3) head();
+  const row = s => oars(h, s, g.oars, -0.5, 0.36, moving, 8 + tier);
+  vessel(h, { wood: g.wood, rim: tier ? GOLD : '#8a5c38', gold: !!tier, color, band: tier ? [0.56, 0.72] : [0.6, 0.84], rows: [0.26, 0.44] }, items, {
+    far: s => { if (!sternOn()) rudder(h, s); row(s); },
+    near: (s, r) => { eye(h, s, r); if (Math.abs(C) <= 0.05) row(s); },
+    near2: s => { row(s); rudder(h, s); },
+  });
+  if (sternOn()) for (const s of [-1, 1]) rudder(h, s);
+  curlBack(L, h.z(-1) - 1, [0.8, 0.95][tier], !!tier);
+  if (S >= -0.3) head();
+}
+// Quiosque: quatro colunas douradas e teto de linho na cor do time
+function kiosk(x0, x1, y, z, H, color) {
+  const t = z + H, cols = [[x0, -y], [x1, -y], [x0, y], [x1, y]].sort((a, b) => depth(...a) - depth(...b));
+  cols.forEach(([a, b]) => post(a, b, z, t, 1.5, GOLD));
+  shape([at(x0 - 1.5, -y - 1.5, t), at(x1 + 1.5, -y - 1.5, t), at(x1 + 1.5, y + 1.5, t), at(x0 - 1.5, y + 1.5, t)], color, () => pen([at(x0 - 1.5, 0, t), at(x1 + 1.5, 0, t)], GOLD, 1.8), 1.6);
+}
+// Transporte do Nilo: 0 barcaça a remo e vela · 1 cargueiro com abrigo de linho na popa · 2 barcaça real com quiosque e tablado na proa
+function egCargo(f, color) {
+  const { tier, moving, load } = f, g = CARGOS[tier], h = hullOf({ ...g.hull, bow: [7, 7, 8][tier], stern: [9, 9, 10][tier], tail: [0.22, 0.34, 0.38][tier] }), { L } = h, d = h.H - h.bul, k = [1, 1.12, 1.28][tier], items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  const wood = ['#b07a45', '#9a6638', '#84552f'][tier], gold = tier === 2;
+  water(h, moving);
+  ctx.translate(0, loop(0) * 0.6);
+  HOLD[tier].slice(0, load).forEach(([x, y], i) => put(x, y * k, () => nile(x, y * k, d, color, { cloth: i % 3 === 2 ? color : LINEN })));
+  if (!load) for (const x of [[-11, 11], [-11, 14], [-13, 17]][tier]) put(x, 0, () => beam([at(x, -h.B * 0.75, d + 1), at(x, h.B * 0.75, d + 1)], 1.8, '#a97c4c'));
+  put(0, 0, () => { const top = d + [39, 46, 54][tier], head = nileSail(0, d + [15, 18, 21][tier], top, d, [30, 38, 46][tier], color, gold ? [[0, 0.14], [0.43, 0.57], [0.86, 1]] : tier ? [[0, 0.22], [0.78, 1]] : [[0.36, 0.64]]); rope(head, at(L * 0.82, 0, h.z(0.82))); rope(head, at(-L * 0.82, 0, h.z(-0.82))); streamer([head[0], head[1]], 9 + tier, 4.4, color);
+    if (gold) { const p = at(0, 0, top + 7); oval(p[0], p[1], 2.4, 2.4, GOLD, 1); } });
+  if (!tier) put(-L * 0.66, 0, () => nile(-L * 0.66, 0, h.z(-0.66) - 3, color, {}));
+  else put(-L * 0.76, 0, () => deckFort(h, -0.92, -0.62, gold ? 8 : 5, gold, color, z => { nile(-L * 0.76, 0, z, color, {}); kiosk(-L * 0.88, -L * 0.66, h.B * 0.4, z, 15, color); }));
+  if (gold) put(L * 0.74, 0, () => deckFort(h, 0.62, 0.86, 5, true, color, z => nile(L * 0.73, 0, z, color, {})));
+  const reach = 8 + tier, row = s => oars(h, s, g.oars, -0.46, 0.44, moving, reach);
+  vessel(h, { wood, rim: gold ? GOLD : '#8a5c38', gold, color, band: gold ? [0.56, 0.74] : [0.62, 0.8], rows: [0.24, 0.42] }, items, {
+    far: s => { if (!sternOn()) rudder(h, s); row(s); },
+    near: (s, r) => { eye(h, s, r); if (Math.abs(C) <= 0.05) row(s); },
+    near2: s => { row(s); rudder(h, s); },
+  });
+  if (sternOn()) for (const s of [-1, 1]) rudder(h, s);
+  curlBack(L, h.z(-1) - 1, [0.85, 1, 1.15][tier], gold);
+  lotus(L * 0.98, h.z(1) - 1, [0.85, 1, 1.15][tier], gold);
+}
+
 // ---------- quadros ----------
 export const ART = { fishboat: fishBoat, galley, siegeship: siegeShip, transport: cargoShip, fireship: fireShip };
 // Altura da barra de vida, acima do mastro
@@ -568,6 +903,7 @@ export function shipBar(u, era) {
   return f.tier !== undefined ? { galley: [52, 56, 65], siegeship: [55, 62], transport: [56, 62, 70], fireship: [54, 61] }[f.type][f.tier] : f.era < 3 ? 30 : f.sails ? 50 : 43;
 }
 const shown = new WeakMap(), alike = new Map();   // unidade -> chave da última imagem; e a última de cada tipo, time e direção
+const EG_SHIPS = { fishboat: egFish, galley: egGalley, transport: egCargo, fireship: egFire, siegeship: egSiege };
 const BOX = { fishboat: [46, 54, 46, 26], galley: [62, 78, 62, 36], siegeship: [66, 80, 66, 40], transport: [76, 90, 76, 46], fireship: [66, 80, 66, 40] };
 function frameOf(u, era) {
   const moving = !!u.walking, n = moving ? 8 : 6, dir = headingOf(u), phase = Math.floor(((G.time * (moving ? 0.85 : 0.36) + (u.id || 0) * 0.37) % 1 + 1) % 1 * n) / n;
@@ -578,6 +914,8 @@ function frameOf(u, era) {
   if (u.type === 'siegeship') f.stage = u.attackAnim > 0 ? 2 : u.cooldown > 1 ? 1 : 0;
   if (u.type === 'fireship') f.shot = u.attackAnim > 0 || (u.cooldown || 0) > 0;
   if (u.type === 'galley') Object.assign(f, { shot: u.attackAnim > 0 || (u.cooldown || 0) > 0.9, aiming: u.state === 'attack' || u.attackAnim > 0 || (u.cooldown || 0) > 0 });
+  if (EG_SHIPS[u.type] && (u.egypt ?? G.civ?.[u.team] === 'egypt')) f.egy = 1;
+  if (f.egy && u.type === 'siegeship') f.aiming = u.state === 'attack' || u.attackAnim > 0 || (u.cooldown || 0) > 0;
   return f;
 }
 // Chamado pelo drawUnit sem transformação: (sx, sy) = ponto do barco na água, na tela
@@ -586,11 +924,11 @@ export function drawShip(u, era, sx, sy) {
   const paint = () => {
     near = z >= 0.6; ph = f.phase; aim(f.dir / DIRS * TAU);
     ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); ctx.lineJoin = ctx.lineCap = 'round';
-    try { ART[f.type](f, color); } finally { ctx.restore(); }
+    try { (f.egy ? EG_SHIPS : ART)[f.type](f, color); } finally { ctx.restore(); }
   };
   if (!style.cache || ctx.canvas !== canvas) return paint();   // ícones: direto
   // Muitos navios virando juntos: quem não cabe no tempo deste quadro repete a imagem anterior dele
   // (ou a de um navio igual a ele, na mesma direção)
-  const kin = [u.team, f.type, f.tier, f.dir].join('|'), key = drawCached('ship|' + u.team + (flash ? '!' : '') + Object.values(f).join(), '', [sx, sy], BOX[f.type], paint, shown.get(u) || alike.get(kin));
+  const kin = [u.team, f.type, f.tier, f.dir, f.egy].join('|'), key = drawCached('ship|' + u.team + (flash ? '!' : '') + Object.values(f).join(), '', [sx, sy], BOX[f.type], paint, shown.get(u) || alike.get(kin));
   if (key) { shown.set(u, key); if (!flash) alike.set(kin, key); }
 }

@@ -43,6 +43,7 @@ import { egyptian } from '../civ.js';
 import { drawDockArt, drawOutpostArt } from './shore-art.js';
 import { drawTavernArt } from './tavern-art.js';
 import { drawEgyptCampArt } from './egypt-camp.js';
+import { drawEgyptDockArt } from './egypt-dock.js';
 import { drawChapelArt, drawLibraryArt, drawTempleArt } from './faith-art.js';
 import { drawTowerArt, drawBallistaArt, drawWatchArt } from './tower-art.js';
 import { drawBlacksmithArt, drawMasonryArt, drawSiegeArt } from './shop-art.js';
@@ -128,6 +129,7 @@ function drawEgypt(b) {
   if (b.type === 'tower') return drawEgyptTowerArt(b, era, team, masonryLevel(b), hasSlits(b));
   if (b.type === 'stonetower') return drawEgyptBastionArt(b, era, team, { masonry: masonryLevel(b) });
   if (b.type === 'watch') return drawEgyptWatchArt(b, era, team, { lift: cityOn(b.team, 'lookout') ? 7 : 0, bell: cityOn(b.team, 'bell'), scope: cityOn(b.team, 'spyglass') });
+  if (b.type === 'dock') return drawEgyptDockArt(b, Math.max(2, era), dockSide(b), { nets: cityOn(b.team, 'nets'), nursery: cityOn(b.team, 'nursery') }, team);
   return drawGovernorArt(b, era, team, hasSlits(b));
 }
 

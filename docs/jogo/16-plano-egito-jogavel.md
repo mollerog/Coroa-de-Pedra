@@ -146,7 +146,7 @@ Substitutos feitos (decisões de 28/12):
 | Taverna | Acampamento de estrangeiros, com mercenários próprios (v0.198.0) | mesmas regras dos mercenários medievais |
 | Cercado | Cercado egípcio, Eras III a V (`js/render/egypt-corral.js`) | abre mesmo sem animal, para treinar os carros |
 
-Feras: a Casa das Feras egípcia com leopardo saiu na v0.197.0 (sem tigre). Ainda sem substituto: Doca (Porto do Nilo), que fica para depois.
+Feras: a Casa das Feras egípcia com leopardo saiu na v0.197.0 (sem tigre). Doca: o Porto do Nilo e os barcos egípcios saíram na v0.200.0 (o navio de cerco é a Torre de arqueiros flutuante, que atira flechas). O Mapa do Nilo fica para a etapa seguinte.
 
 ## Partes pequenas, em ordem
 

@@ -22,11 +22,18 @@ export const ICONS = {};
 let oldLook = false;
 const READ = { willReadFrequently: true };   // são lidos de volta (caixa, contorno, PNG): fora da placa de vídeo sai mais rápido
 
+// ícones de barco egípcio: [tipo, nível fixo] (sem nível = o que você tem agora)
+const SHIP_ICON = { fishboat: ['fishboat'], galley: ['galley'], fireship: ['fireship'], transport: ['transport'], siegeship: ['siegeship'], cannonship: ['siegeship', 1], wargalley: ['galley', 1], galleass: ['galley', 2], heavyfire: ['fireship', 1], transport2: ['transport', 1], transport3: ['transport', 2] };
 // <img> pronto para colocar no HTML
 // 'keep' vira o desenho da Base na sua era atual (keep1..keep5)
 export const icon = (name, cls = 'ic') => {
   const eg = civIcon(name);   // seu lado é Egito e a tropa egípcia deste papel já tem arte
-  if (eg) { name = 'civ_' + eg; if (!ICONS[name]) ICONS[name] = egyptTile(eg); }
+  if (eg && eg.slice(3) in SHIP_ICON) {   // barco egípcio: o mesmo desenho do jogo, no nível que você tem
+    const [type, tier] = SHIP_ICON[eg.slice(3)];
+    name = 'civ_' + (tier === undefined && type !== 'fishboat' ? type + shipTier(0, type) : eg.slice(3));
+    if (!ICONS[name]) ICONS[name] = unitIcon(type, tier ?? (type === 'fishboat' ? undefined : shipTier(0, type)), false, 'egypt');
+  }
+  else if (eg) { name = 'civ_' + eg; if (!ICONS[name]) ICONS[name] = egyptTile(eg); }
   // construção egípcia: ícone feito na hora, com a mesma era dos medievais (a Base segue a sua era)
   const type = /^keep[1-5]$/.test(name) ? 'keep' : name;
   if (!eg && !oldLook && civArtIcon(type)) {

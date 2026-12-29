@@ -96,7 +96,7 @@ test('IA do Egito não constrói nem treina o que o Egito não tem', async ({ jo
   await jogo.evaluate(() => localStorage.setItem('cp_civ', JSON.stringify(['egypt', 'egypt'])));
   await comecar(jogo, { nivel: 'spectate' });
   expect(await civ(jogo)).toEqual(['egypt', 'egypt']);
-  const proibidos = ['lancer', 'bombard', 'beasthouse', 'dock'];
+  const proibidos = ['lancer', 'bombard', 'beasthouse'];
   const achados = new Set();
   for (let i = 0; i < 6; i++) {
     await jogo.evaluate(() => { const G = window.game.G; for (const r of [G.res, G.ai.res]) Object.assign(r, { food: 3000, wood: 3000, gold: 3000, stone: 3000 }); });

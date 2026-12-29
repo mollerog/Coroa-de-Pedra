@@ -38,7 +38,7 @@ const COLUNAS = [
   'base', 'house', 'house-b', 'house-c', 'farm', 'farm-b', 'farm-c', 'mill', 'mill-b', 'fold', 'sawmill', 'dock', 'store', 'store-b', 'outpost', 'mine', 'mine-stone', 'market', 'deepmine', 'deepquarry',
   'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'blacksmith', 'tavern', 'masonry', 'library', 'chapel', 'temple', 'siege', 'citadel', 'mon_abund', 'mon_guerra', 'mon_saber', 'tower', 'stonetower', 'watch',
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
-  'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market', 'eg_barracks', 'eg_archery', 'eg_blacksmith', 'eg_chapel', 'eg_stable', 'eg_tower', 'eg_watch', 'eg_siege', 'eg_temple', 'eg_tavern', 'eg_mon_abund', 'eg_mon_guerra', 'eg_mon_saber', 'eg_citadel', 'eg_beasthouse',
+  'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market', 'eg_barracks', 'eg_archery', 'eg_blacksmith', 'eg_chapel', 'eg_stable', 'eg_tower', 'eg_watch', 'eg_siege', 'eg_temple', 'eg_tavern', 'eg_mon_abund', 'eg_mon_guerra', 'eg_mon_saber', 'eg_citadel', 'eg_beasthouse', 'eg_dock',
   'eg_seg:palisade:pgp', 'eg_seg:palisade:pGGGp', 'eg_seg:wall:pgp', 'eg_seg:wall:pGGGp',   // construções do Egito
 ];
 const puro = c => c.replace(/^eg_/, '');
@@ -77,10 +77,11 @@ const DESENHO = {
   '0.195.0': ['eg_mon_abund', 'eg_mon_guerra', 'eg_mon_saber'],
   '0.196.0': ['eg_citadel'],
   '0.198.0': ['eg_tavern'],
+  '0.200.0': ['eg_dock'],
 };
 const NOMES = {
   eg_base: 'Egito: Casa do governador', eg_house: 'Egito: Casa', 'eg_house-b': 'Egito: Casa com puxado', 'eg_house-c': 'Egito: Casa deitada', eg_store: 'Egito: Armazém', 'eg_store-b': 'Egito: Armazém, modelo 2',
-  eg_farm: 'Egito: Campo de trigo', 'eg_farm-b': 'Egito: Campo de cebola', 'eg_farm-c': 'Egito: Campo de linho', eg_mill: 'Egito: Celeiro', 'eg_mill-b': 'Egito: Celeiro, modelo 2', eg_mine: 'Egito: Mina de ouro', 'eg_mine-stone': 'Egito: Mina de pedra', eg_market: 'Egito: Mercado', eg_barracks: 'Egito: Quartel', eg_archery: 'Egito: Campo de arqueiros', eg_blacksmith: 'Egito: Forja de bronze', eg_chapel: 'Egito: Santuário', eg_stable: 'Egito: Estábulo de bigas', eg_tower: 'Egito: Torre', eg_watch: 'Egito: Vigia', eg_siege: 'Egito: Oficina de cerco', eg_temple: 'Egito: Templo em terraços', eg_tavern: 'Egito: Acampamento de estrangeiros', eg_mon_abund: 'Egito: Obelisco', eg_mon_guerra: 'Egito: Colosso', eg_mon_saber: 'Egito: Pirâmide', eg_citadel: 'Egito: Fortaleza de fronteira', eg_beasthouse: 'Egito: Casa das Feras',
+  eg_farm: 'Egito: Campo de trigo', 'eg_farm-b': 'Egito: Campo de cebola', 'eg_farm-c': 'Egito: Campo de linho', eg_mill: 'Egito: Celeiro', 'eg_mill-b': 'Egito: Celeiro, modelo 2', eg_mine: 'Egito: Mina de ouro', 'eg_mine-stone': 'Egito: Mina de pedra', eg_market: 'Egito: Mercado', eg_barracks: 'Egito: Quartel', eg_archery: 'Egito: Campo de arqueiros', eg_blacksmith: 'Egito: Forja de bronze', eg_chapel: 'Egito: Santuário', eg_stable: 'Egito: Estábulo de bigas', eg_tower: 'Egito: Torre', eg_watch: 'Egito: Vigia', eg_siege: 'Egito: Oficina de cerco', eg_temple: 'Egito: Templo em terraços', eg_tavern: 'Egito: Acampamento de estrangeiros', eg_mon_abund: 'Egito: Obelisco', eg_mon_guerra: 'Egito: Colosso', eg_mon_saber: 'Egito: Pirâmide', eg_citadel: 'Egito: Fortaleza de fronteira', eg_beasthouse: 'Egito: Casa das Feras', eg_dock: 'Egito: Porto do Nilo',
   'eg_seg:palisade:pgp': 'Egito: Cerca e portão', 'eg_seg:palisade:pGGGp': 'Egito: Cerca, portão largo', 'eg_seg:wall:pgp': 'Egito: Muralha e portão', 'eg_seg:wall:pGGGp': 'Egito: Muralha, portão largo',
   'house-b': 'Casa com puxado', 'house-c': 'Casa deitada', farm: 'Fazenda de trigo', 'farm-b': 'Fazenda de cenoura', 'farm-c': 'Fazenda de tomate',
   'store-b': 'Depósito, modelo 2', 'mill-b': 'Moinho, modelo 2', mine: 'Mina de ouro', 'mine-stone': 'Mina de pedra',
@@ -286,6 +287,9 @@ const NAVIOS = [
   ...['galley', 'fireship', 'siegeship', 'transport'].flatMap(tipo => SHIPS[tipo].tiers.map((g, tier) =>
     [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), tipo === 'transport' ? ['com tropa', { cargo: Array.from({ length: g.cap }, () => ({ type: 'soldier', hp: 1, dead: true })) }] : ['atirando', TIRO], ...RUMOS]])),
 ];
+// Os mesmos barcos no Egito (Porto do Nilo): linhas à parte, depois das medievais
+const NOME_EG = { fishboat: ['Barco de pesca'], galley: ['Galé', 'Galé de guerra', 'Galeaça'], fireship: ['Navio de fogo', 'Navio de fogo pesado'], siegeship: ['Torre flutuante', 'Torre flutuante real'], transport: ['Transporte', 'Transporte grande', 'Nau de transporte'] };
+const NAVIOS_EG = NAVIOS.map(([t, tier, poses]) => [t, tier, poses, 'Egito: ' + NOME_EG[t][tier || 0]]);
 // Era em que cada nível de navio ou de tropa que evolui aparece (a era da pesquisa que leva a ele)
 const eraDoNivel = (tipo, tier) => tier ? CITY_TECHS[(SHIPS[tipo] || TROOPS[tipo]).techs[tier - 1]].age : SHIPS[tipo] ? UNITS[tipo].age : eraDaUnidade(tipo);
 
@@ -335,16 +339,16 @@ function montarPoses(era) {
     });
     return;
   }
-  const linhas = mar ? NAVIOS.filter(([t, tier]) => naEra(t === 'fishboat' ? UNITS[t].age : eraDoNivel(t, tier))) : UNIDADES.flatMap(([t, p]) => TROOPS[t] ? TROOPS[t].tiers.map((g, k) => [t, k, p]) : [[t, undefined, p]]).filter(([t, k]) => naEra(eraDoNivel(t, k)));
+  const linhas = mar ? [...NAVIOS, ...NAVIOS_EG].filter(([t, tier]) => naEra(t === 'fishboat' ? UNITS[t].age : eraDoNivel(t, tier))) : UNIDADES.flatMap(([t, p]) => TROOPS[t] ? TROOPS[t].tiers.map((g, k) => [t, k, p]) : [[t, undefined, p]]).filter(([t, k]) => naEra(eraDoNivel(t, k)));
   const cols = mar ? 8 : COLS;
-  const cor = por1(linhas.length, mar ? 1.9 : 1.5, mar ? 4 : 2.4, (x, y, tipo, tier, team, [nome, campos, inst]) => {
+  const cor = por1(linhas.length, mar ? 1.9 : 1.5, mar ? 4 : 2.4, (x, y, tipo, tier, team, egito, [nome, campos, inst]) => {
     const u = addUnit(tipo, x, y, team);
     if (tier !== undefined) u.tier = tier;
-    trava(u, { face: team ? -1 : 1, stance: 'none', ...campos }, inst);
-    const atual = mar && nome === repouso[0] ? `, atual v${tipo === 'fireship' ? '0.127.0' : '0.113.0'}` : '';
-    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), campos.titulo || (campos.fem ? 'Aldeã' : tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name), (campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome) + atual, mar ? 1.9 * 64 : undefined);
+    trava(u, { face: team ? -1 : 1, stance: 'none', egypt: !!egito, ...campos }, inst);
+    const atual = mar && !egito && nome === repouso[0] ? `, atual v${tipo === 'fireship' ? '0.127.0' : '0.113.0'}` : '';
+    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), egito || campos.titulo || (campos.fem ? 'Aldeã' : tier === undefined ? UNITS[tipo].name : (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name), (campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome) + atual, mar ? 1.9 * 64 : undefined);
   });
-  linhas.forEach(([tipo, tier, poses], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, p))));
+  linhas.forEach(([tipo, tier, poses, egito], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, egito, p))));
   if (mar) barcosAntigos(era, linhas, por1(linhas.length, 1.9, 4, (x, y, a, team) => {
     Object.assign(addUnit(a.tipo, x, y, team), { look: 'antigo', tier: a.tier, era: a.era, face: team ? -1 : 1, stance: 'none', pose: 0 });
     rotulo(x + 0.3, y + 0.3, a.nome, 'antigo, até v0.112.0', 1.9 * 64);
@@ -352,8 +356,8 @@ function montarPoses(era) {
 }
 // Barcos até a v0.112.0 (ships-old.js): um de cada lado, nas pontas da linha do atual. O de pesca mudava com a era.
 function barcosAntigos(era, linhas, por) {
-  linhas.forEach(([tipo, tier], lin) => {
-    if (tipo === 'fireship') return;   // nasceu depois: não tem antigo
+  linhas.forEach(([tipo, tier, , egito], lin) => {
+    if (tipo === 'fireship' || egito) return;   // nasceu depois: não tem antigo
     const pesca = tipo === 'fishboat', eraDele = pesca ? (era >= 5 ? 5 : era >= 3 ? 3 : 2) : eraDoNivel(tipo, tier);
     const a = { tipo, tier, era: eraDele, nome: pesca ? `Pesca, Era ${['II', 'III', '', 'V'][eraDele - 2]}` : SHIPS[tipo].tiers[tier].name };
     por(-9.3, lin, a, 0); por(5.3, lin, a, 1);

@@ -36,6 +36,18 @@ const EGYPT = {
   heavycrossbow: { name: 'Arco reforçado', short: 'Arco reforç.', icon: 'eg_composite2', desc: 'Os Arqueiros compostos ganham couraça e arco reforçado: 60 de vida e 14 de ataque (os que já existem também). O preço não muda.' },
   tamepanther: { name: 'Leopardo domado', plural: 'Leopardos domados', short: 'Leopardo', icon: 'eg_leopard', strong: 'Não luta · leve à Casa das Feras para treinar o Leopardo de guerra' },
   warpanther:  { name: 'Leopardo de guerra', plural: 'Leopardos de guerra', short: 'Leopardo', icon: 'eg_warleopard' },
+  dock:        { name: 'Porto do Nilo', short: 'Porto' },
+  fishboat:    { name: 'Barco de pesca', plural: 'Barcos de pesca', short: 'Pesca', icon: 'eg_fishboat' },
+  galley:      { name: 'Galé', plural: 'Galés', icon: 'eg_galley' },
+  fireship:    { name: 'Navio de fogo', plural: 'Navios de fogo', short: 'Fogo', icon: 'eg_fireship' },
+  transport:   { name: 'Transporte', plural: 'Transportes', icon: 'eg_transport' },
+  siegeship:   { name: 'Torre flutuante', plural: 'Torres flutuantes', short: 'Torre flut.', icon: 'eg_siegeship', strong: 'Chuva de flechas contra prédios no litoral · fraca contra navios' },
+  cannonship:  { name: 'Torre flutuante real', short: 'Torre real', icon: 'eg_cannonship', desc: 'As Torres flutuantes ficam reais: 220 de vida, +150 em prédios, alcance 8 (as que já existem também). O preço não muda.' },
+  wargalley:   { name: 'Galé de guerra', short: 'Galé guerra', icon: 'eg_wargalley' },
+  galleass:    { name: 'Galeaça', icon: 'eg_galleass' },
+  heavyfire:   { name: 'Navio de fogo pesado', short: 'Fogo pesado', icon: 'eg_heavyfire' },
+  transport2:  { name: 'Transporte grande', short: 'Transp. grande', icon: 'eg_transport2' },
+  transport3:  { name: 'Nau de transporte', short: 'Nau', icon: 'eg_transport3' },
   ram:         { name: 'Abrigo de sapadores', plural: 'Abrigos de sapadores', short: 'Sapadores', icon: 'eg_shelter' },
   chariotcharge: { name: 'Carga de bigas', short: 'Carga', icon: 'eg_lancechariot' },
   royalsappers: { name: 'Sapadores reais', short: 'Sap. reais', icon: 'eg_shelter' },
@@ -75,7 +87,7 @@ const EGYPT = {
 
 const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
 // Construções que já têm desenho egípcio no jogo (`b.egypt` força, na Debug vitrine; desenho guardado `b.look` é medieval)
-const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'corral', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel', 'beasthouse', 'tavern']);
+const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'corral', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel', 'beasthouse', 'tavern', 'dock']);
 // Botão da construção: ícone com o desenho egípcio quando o seu lado é Egito
 export const civArtIcon = type => G?.civ?.[0] === 'egypt' && EGYPT_ART.has(type);
 export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.civ?.[b.team] === 'egypt');
@@ -94,8 +106,8 @@ export const civIcon = (type, team = 0) => of(type, team)?.icon || null;
 export const civDesc = (type, team = 0) => of(type, team)?.desc || null;   // dica da construção
 
 // O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
-// Sem Doca não há barcos; O Cercado egípcio não tem búfalo; tigre o Egito não doma.
-const EGYPT_MISSING = new Set(['lancer', 'bombard', 'dock', 'tamebuffalo', 'tametiger', 'wartiger']);
+// O Cercado egípcio não tem búfalo; tigre o Egito não doma.
+const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tamebuffalo', 'tametiger', 'wartiger']);
 const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart']);   // e o que só ele tem
 export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) : !EGYPT_ONLY.has(type));
 
