@@ -2,6 +2,7 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
+import { egy } from './civ-texto.js';
 import { civName, civShort, civPlural, civHas, civTech, civIcon, civDesc, mountOf, trainList, civStrong, civTip, buildCost, animalName, noTame } from './civ.js';
 import { bench, startSequence } from './estresse.js';
 import { meter, showMeter } from './medidor.js';
@@ -100,6 +101,7 @@ export function toast(text, prio = 0, spect = false) {
     toastQueue = toastQueue.filter(t => t.prio >= 2);
     return tickToasts();
   }
+  text = egy(text);
   const t = { text, prio, until: 0 };
   if (toastNow && toastNow.text === text && toastNow.until > clock()) { toastNow.until = clock() + TOAST_SECONDS[prio]; return; }
   if (!toastNow || toastNow.until <= clock() || prio > toastNow.prio) showToast(t);
@@ -777,9 +779,10 @@ function fillButtons(box, actions, changed) {
   [...box.children].forEach((btn, i) => {
     const a = actions[i];
     if (!a) return;
-    const text = `${a.label}${a.sub ? `<small>${a.sub}</small>` : ''}`;
+    const sub = egy(a.sub), label = a.raw ? a.label : egy(a.label);
+    const text = `${label}${sub ? `<small>${sub}</small>` : ''}`;
     const html = a.raw ? a.label
-      : a.tile ? `${icon(a.icon)}<span class="n">${a.label}</span>${a.sub ? `<small>${a.sub}</small>` : ''}`
+      : a.tile ? `${icon(a.icon)}<span class="n">${label}</span>${sub ? `<small>${sub}</small>` : ''}`
       : a.icon ? `${icon(a.icon)}<span class="t">${text}</span>` : text;
     patch(btn, html);
     // disabled de verdade só quando não há o que explicar; senão fica "apagado"
@@ -814,7 +817,8 @@ function renderSelection() {
     return;
   }
   selectionKey = '';
-  patch(box, singleSelectionHtml(sel[0]));
+  const one = sel[0];
+  patch(box, one?.team === 1 && (one.kind === 'u' || one.kind === 'b') ? singleSelectionHtml(one) : egy(singleSelectionHtml(one)));
 }
 
 function singleSelectionHtml(e) {
@@ -1232,10 +1236,10 @@ function usualLook() { if (setOldSkin(false)) decorateStatic(); }
 
 // ---------- ícones nos elementos fixos do HTML ----------
 export function decorateStatic() {
-  const put = (id, name, text) => { const el = $(id); if (el) el.innerHTML = icon(name) + (text ? `<span>${text}</span>` : ''); };
+  const put = (id, name, text) => { const el = $(id); if (el) el.innerHTML = icon(name) + (text ? `<span>${egy(text)}</span>` : ''); };
   put('btnIdle', 'villager', 'Aldeões <small id="idleCount">0</small>');
   put('btnArmy', 'soldier', 'Exército');
-  put('btnHome', 'keep', 'Base');
+  put('btnHome', 'keep', egy('Base') === 'Base' ? 'Base' : 'Governador');
   put('btnBell', 'bell', 'Recuar');
   put('btnSelect', 'area', 'Área');
   put('btnAlert', 'attack', 'Ir até o ataque');
@@ -1346,7 +1350,7 @@ function renderVillagerPanel() {
     + VILLAGER_ROWS.map(([id, ic, label]) => row(id, ic, label, count[id] || 0, id === 'idle' && count.idle ? 'warn' : '')).join('')
     + Object.entries(JOBS).filter(([j]) => jobShown(j)).map(([j, d], i) => row('job:' + j, d.icon, d.many, vs.filter(u => jobOf(u) === j).length, i ? '' : 'sep')).join('')
     + `<p class="dim"><small>Toque numa linha para selecionar o grupo</small></p>`;
-  patch($('vmgr'), html);
+  patch($('vmgr'), egy(html));
 }
 
 let idleIndex = 0;
@@ -2045,6 +2049,6 @@ export function showEndScreen(won) {
   probeResult = won ? 'vitória' : 'derrota';
   if (G.probe) keepReport(probeResult);
   showOverlay(`<div class="endhead"><h2>${won ? 'Vitória!' : 'Derrota'}</h2><p class="dim">${DIFFICULTY[G.ai.level].name} · ${formatTime(G.time)} de jogo</p></div>
-  <div class="endscroll">${G.probe && testTools() ? probeBox : ''}${endStatsHtml(won, icon, mapCodeHtml())}</div>
+  <div class="endscroll">${G.probe && testTools() ? probeBox : ''}${egy(endStatsHtml(won, icon, mapCodeHtml()))}</div>
   <div class="endbtns">${G.probe && testTools() ? probeBtn('Copiar relatório', '') : ''}<button class="main" id="restart">Jogar de novo</button><button data-panel="new">Opções</button><button id="toTitle">Menu inicial</button></div>`);
 }

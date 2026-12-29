@@ -7,6 +7,7 @@
 // no modo Tutorial. Quem fez o tutorial principal já nasce com `taught`
 // marcado como visto. Desligar: prefs.tutorial.hintsOn (Opções).
 // =====================================================================
+import { egy } from './civ-texto.js';
 import { civHas } from './civ.js';
 import { G, app, prefs } from './state.js';
 import { AGES, MAX_POP, DEF, TECH_QUEUE_MAX } from './config.js';
@@ -159,7 +160,7 @@ export function tickHints(dt) {
     const q = queue.shift(), h = HINTS[q.id];
     if (seen(q.id) || !h.valid()) continue;   // situação já passou: não aparece atrasada
     current = { id: q.id, left: SHOW };
-    el.querySelector('.ht').textContent = q.text || h.text();
+    el.querySelector('.ht').textContent = egy(q.text || h.text());
     el.hidden = false;
     return;
   }

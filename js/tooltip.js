@@ -1,6 +1,7 @@
 // Dica própria do jogo no lugar do title nativo do navegador.
 // Qualquer elemento com title vira data-tip (o title sai, senão o navegador mostra a dele).
 // Mouse: aparece ao passar (0,35 s). Toque: segurar 0,5 s; o toque seguinte àquele não aciona o botão.
+import { egy } from './civ-texto.js';
 const SHOW_DELAY = 350, HOLD = 500, MOVE_TOL = 10, TOUCH_SHOW = 2600;
 let el, target = null, timer = 0, holdTimer = 0, hideTimer = 0, swallow = 0, down = null;
 
@@ -14,7 +15,7 @@ function tipOf(t) { return t && t.closest ? t.closest('[data-tip]') : null; }
 
 function show(node, x, y) {
   target = node; clearTimeout(hideTimer);
-  el.textContent = node.dataset.tip;
+  el.textContent = egy(node.dataset.tip);
   el.classList.add('on');
   const pad = 8, w = el.offsetWidth, h = el.offsetHeight, vw = innerWidth, vh = innerHeight;
   const r = node.getBoundingClientRect();
@@ -42,7 +43,7 @@ export function initTooltips() {
       else for (const n of m.addedNodes) adopt(n);
     }
     if (target && !target.isConnected) hide();
-    else if (target && el.textContent !== (target.dataset.tip || '')) { if (target.dataset.tip) show(target); else hide(); }
+    else if (target && el.textContent !== egy(target.dataset.tip || '')) { if (target.dataset.tip) show(target); else hide(); }
   }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['title'] });
 
   document.addEventListener('pointerover', e => {

@@ -109,6 +109,7 @@ function startGame(level) {
   if (!spect && !tut && !app.testing) clearSave();   // o teste da batalha não apaga a sua partida salva
   resetToasts();
   if (note) toast(note, 2, true);
+  decorateStatic();   // nomes dos botões fixos conforme o seu lado
   if (G.civ.includes('egypt')) toast(`Civilizações: ${civText()}`, 1, true);
   if (!spect && (MAP_TYPES[G.map.type] || {}).isles) toast(civHas('dock') ? 'Ilhas: o inimigo está do outro lado do mar. Para chegar lá, faça uma Doca e, na Era III, um Transporte' : 'Ilhas: o Egito ainda não tem Doca, então não há como atravessar. Use um mapa de terra', 1);
   app.speed = 1;
@@ -127,6 +128,7 @@ function startGame(level) {
 function continueGame() {
   if (!loadGame()) { toTitle(); return; }
   resetToasts();
+  decorateStatic();
   buildGround();
   redrawMinimapBase();
   updateFog(0, true);

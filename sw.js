@@ -23,6 +23,7 @@ const ARQUIVOS = [
   'js/audio.js',
   'js/buildings.js',
   'js/civ.js',
+  'js/civ-texto.js',
   'js/camera.js',
   'js/combat.js',
   'js/commands.js',
