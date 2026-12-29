@@ -1,13 +1,17 @@
 // Expansão egípcia (só no modo "Debug expansão", js/egito.js): desenho das 5 tropas e dos 4 chefões.
 // Cada pose vira um quadro em cache (o contorno único dos chefões é caro demais para montar a cada quadro).
-import { G, cam, view } from '../state.js';
+import { G, cam, view, troopTier } from '../state.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS } from '../config.js';
 import { TROOPS_A } from './egypt-troops-a.js';
 import { TROOPS_B } from './egypt-troops-b.js';
+import { CHARIOTS } from './egypt-chariot.js';
+import { TROOPS_D } from './egypt-troops-d.js';
 import { godAnubis, godSeth, godSekhmet, godSobek, godHorus, falcon, aura } from './egypt-gods.js';
 import * as dr from './draw.js';
+import { drawCached } from './cache.js';
+import { drawRelic } from './relic-art.js';
 import { fill, line, clipped, at, leg, paw, dot, TAU } from './fauna-art.js';
-import { part, stick, TORSO, humanLeg, stride, arm, grip, sobreOmbro, face, slash, bow, OUT as INK, SKIN, GOLD as OURO, setNear } from './units-art.js';
+import { part, stick, TORSO, humanLeg, stride, arm, grip, sobreOmbro, face, slash, bow, OUT as INK, SKIN, GOLD as OURO, setNear, FIGURES } from './units-art.js';
 
 const art_ammit = (() => {
  const X=()=>dr.ctx;const el=(x,y,rx,ry,c,rot=0)=>{const g=X();g.beginPath();g.ellipse(x,y,rx,ry,rot,0,TAU);g.fillStyle=c;g.fill();};
@@ -506,6 +510,12 @@ const ART = {
   eg_god_sobek: { s: 135 / 150, box: [80, 172, 9], still: godSobek, glow: ['150,215,40', '100,150,20', '235,255,170'] },
   eg_god_horus: { s: 135 / 152, box: [86, 172, 9], still: godHorus, glow: ['255,232,140', '214,168,40', '255,250,215'] },
 };
+// camponês (parte 5): só o ícone usa este quadro; na partida ele é o aldeão de units-art.js com as peças do Egito
+ART.eg_villager = { s: 1, box: [18, 36, 8], fn: (o, x, y, s, f, color) => {
+  const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s);
+  FIGURES.villager({ type: 'villager', civ: 'egypt', team: color === TEAM[1] ? 1 : 0, id: 0, walking: false, state: 'idle', attackAnim: 0, cooldown: 9, hitFlash: 0, x: 0, y: 0 }, color, 1);
+  c.restore();
+} };
 // figura desenhada nos protótipos a partir dos pés, olhando para a direita; só as pernas mudam ao andar
 // (`step` = fase da caminhada; null = parado)
 const STEPS = 10;
@@ -528,28 +538,31 @@ function stillArt(A, x, y, f, team, step = null, hit = null) {
 }
 const TEAM = ['#2f6fd6', '#c23b32'];
 const frames = new Map(), last = new WeakMap();
+// Teto em pixels (4 bytes cada: 20 milhões = 76 MB). Passou, sai o quadro usado há mais tempo, um a um:
+// apagar tudo de uma vez (como era, ao passar de 900 quadros) remontava a batalha inteira e travava o celular.
+let framePx = 0, frameDrops = 0;   // pixels guardados e quadros descartados (medidor)
 
 // pose da unidade agora: andando (8 quadros), armando o golpe, batendo ou parada
-function poseOf(u, cd) {
+function poseOf(u, type) {
   let m = last.get(u);
   if (!m) last.set(u, m = { x: u.x, y: u.y, at: G.time, born: G.time });
   if (Math.hypot(u.x - m.x, u.y - m.y) > 0.004) { m.x = u.x; m.y = u.y; m.at = G.time; }
   const walk = G.time - m.at < 0.12;
   const hit = u.attackAnim > 0, ready = !hit && u.state === 'attack' && u.cooldown < 0.35 && !walk;
-  if (ART[u.type].still) {   // passo no ritmo da velocidade da figura
-    const act = u.act && ART[u.type].still === falcon ? 'a' + Math.floor(G.time * 14 % 4) : hit ? (u.attackAnim > 0.15 ? 'h' : 'f') : ready && !u.act ? 'r' : null;
+  if (ART[type].still) {   // passo no ritmo da velocidade da figura
+    const act = u.act && ART[type].still === falcon ? 'a' + Math.floor(G.time * 14 % 4) : hit ? (u.attackAnim > 0.15 ? 'h' : 'f') : ready && !u.act ? 'r' : null;
     if (act) return { mode: act, m: act, k: null, rise: null, walk: false };
-    const k = walk ? Math.floor((G.time * UNITS[u.type].spd * 0.85 + u.id * 0.17) % 1 * STEPS) : null;
+    const k = walk ? Math.floor((G.time * UNITS[type].spd * 0.85 + u.id * 0.17) % 1 * STEPS) : null;
     return { mode: walk ? 'w' + k : 'i', m: walk ? 'w' : 'i', k: walk ? k / STEPS : null, rise: null, walk };
   }
-  const k = Math.floor((G.time * (u.type === 'eg_ammit' ? 0.9 : 1.6) + u.id * 0.17) % 1 * 8) / 8;
+  const k = Math.floor((G.time * (type === 'eg_ammit' ? 0.9 : type === 'eg_scout' ? 2.6 : 1.6) + u.id * 0.17) % 1 * 8) / 8;
   if (u.act) {   // salto da Leoa e investida do Apófis: uma pose própria enquanto dura
-    const m = u.act.t < 0 ? 'r' : u.type === 'eg_apophis' ? 'h' : 'j';
+    const m = u.act.t < 0 ? 'r' : type === 'eg_apophis' ? 'h' : 'j';
     return { mode: 'x' + m, m, k: 0, rise: null };
   }
   const mode = walk ? 'w' : hit ? 'h' : ready ? 'r' : 'i';
   // o Enfaixado sai da areia quando a arena começa
-  const rise = (u.type === 'eg_mummy' || u.type === 'eg_apophis') && G.time - m.born < 1.2 ? Math.floor((G.time - m.born) * 8) / 10 : null;
+  const rise = (type === 'eg_mummy' || type === 'eg_apophis') && G.time - m.born < 1.2 ? Math.floor((G.time - m.born) * 8) / 10 : null;
   return { mode: rise !== null ? 'e' + rise : mode === 'w' ? 'w' + k : mode, m: mode, k, rise };
 }
 
@@ -559,7 +572,7 @@ function optsOf(type, p) {
   if (rise !== null) return { rise };
   if (type === 'eg_sobek') return walk ? { walk: k, pose: 'walk' } : hit || ready ? { pose: 'bite' } : {};
   if (type === 'eg_chariot') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
-  if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type]) return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
+  if (type === 'eg_guard' || type === 'eg_mummy' || TROOPS_A[type] || TROOPS_B[type] || CHARIOTS[type] || TROOPS_D[type] || type === 'eg_composite2') return walk ? { walk: k } : hit ? { blow: 1 } : ready ? { blow: -1 } : {};
   if (type === 'eg_medjai') return walk ? { walk: k } : hit ? { pull: 0 } : ready ? { pull: 1 } : {};
   if (type === 'eg_serpopard') return walk ? { walk: k } : hit ? { pose: 'strike' } : ready ? { pose: 'coil' } : {};
   if (type === 'eg_cobra') return walk ? { walk: k } : hit ? { pose: 'spit' } : ready ? { pose: 'coil' } : {};
@@ -571,8 +584,7 @@ function optsOf(type, p) {
 function frame(type, team, face, p, z) {
   const s = Math.max(0.5, Math.round(z * view.dpr * 4) / 4), key = [type, team, face, p.mode, s].join('|');
   let f = frames.get(key);
-  if (f) return f;
-  if (frames.size > 900) frames.clear();
+  if (f) { frames.delete(key); frames.set(key, f); return f; }   // usado agora: vai para o fim da fila de descarte
   const A = ART[type], hit = A.still ? HITS[type]?.[p.m] ?? null : null;
   const [w0, t0, bottom] = A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box, hw = hit ? w0 * 1.9 : w0, top = hit ? t0 + 30 : t0, k = A.s * s;   // a arma esticada passa da caixa parada
   const cv = document.createElement('canvas');
@@ -588,10 +600,18 @@ function frame(type, team, face, p, z) {
   finally { G.time = t; dr.setContext(main); }
   f = { cv, x: hw * A.s, y: top * A.s, w: cv.width / s, h: cv.height / s };
   frames.set(key, f);
+  framePx += cv.width * cv.height;
+  for (const [k, old] of frames) {
+    if (framePx <= egyptPerf.limit || old === f) break;
+    frames.delete(k); framePx -= old.cv.width * old.cv.height; old.cv.width = 0; frameDrops++;
+  }
   return f;
 }
 
 export const isEgyptArt = type => !!ART[type];
+
+// chaves do teste completo do Debug desempenho; na partida ficam sempre assim
+export const egyptPerf = { aura: true, limit: 20e6 };
 
 // energia atrás dos chefes: 24 fases em cache, na escala do desenho
 const AURA_BOX = [72, 180, 24], AURA_N = 24, auras = new Map();
@@ -610,10 +630,39 @@ function auraFrame(type, phase, z) {
   return f;
 }
 
-export function drawEgypt(u, sx, sy) {
-  const z = cam.zoom, c = dr.ctx, face = u.face < 0 ? -1 : 1, A = ART[u.type], p = poseOf(u);
-  if (A.glow) {
-    const g = auraFrame(u.type, Math.floor((G.time / 1.6 + u.id * 0.17) % 1 * AURA_N), z);
+// para o medidor de desempenho e a cena de estresse
+const pxOf = m => { let n = 0; for (const f of m.values()) n += f.cv.width * f.cv.height; return n; };
+export const egyptCacheStats = () => ({ frames: frames.size, px: framePx, drops: frameDrops, auras: auras.size, auraPx: pxOf(auras) });
+export function clearEgyptCache() { frames.clear(); framePx = 0; auras.clear(); }
+
+// Tropa egípcia na partida (papel do jogo com o desenho do Egito): vai para as mesmas páginas de figuras do
+// medieval (cache.js), sem o cache solto da Arena. Só figuras pequenas, sem aura nem ondulação.
+function drawTroop(u, sx, sy, type, face, p) {
+  const c = dr.ctx, z = cam.zoom, A = ART[type];
+  const [w, top, bottom] = A.reach && (p.m === 'h' || p.m === 'r') ? A.reach : A.box;
+  const figure = () => {
+    const now = G.time;
+    G.time = 1.2; setNear(z >= 0.7);
+    A.fn(optsOf(type, p), sx, sy, A.s * z, face, TEAM[u.team]);
+    G.time = now;
+  };
+  const put = () => {
+    if (dr.style.cache && c.canvas === dr.canvas) drawCached(['eg', type, u.team, face, p.mode, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], [w, top, w, bottom].map(v => v * A.s), figure, undefined, false, true);
+    else figure();
+  };
+  put();
+  if (u.hitFlash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= 0.45; put(); c.restore(); }
+  if (u.relic) { c.save(); c.translate(sx, sy - 44 * z); c.scale(z, z); drawRelic(u.relic); c.restore(); }   // o Sem leva a relíquia acima da cabeça
+}
+
+export function drawEgypt(u, sx, sy, type = u.type) {
+  // Biga de lanceiro: com o Cavaleiro pesado pesquisado, a parelha ganha a barda de bronze
+  if (type === 'eg_lancechariot' && (u.tier ?? troopTier(u.team, 'cavalry')) > 0) type = 'eg_lancechariot2';
+  if (type === 'eg_composite' && (u.tier ?? troopTier(u.team, 'crossbow')) > 0) type = 'eg_composite2';
+  const z = cam.zoom, c = dr.ctx, face = u.face < 0 ? -1 : 1, A = ART[type], p = poseOf(u, type);
+  if (type !== u.type) return drawTroop(u, sx, sy, type, face, p);
+  if (A.glow && egyptPerf.aura) {
+    const g = auraFrame(type, Math.floor((G.time / 1.6 + u.id * 0.17) % 1 * AURA_N), z);
     c.drawImage(g.cv, sx - g.x * z, sy - g.y * z, g.w * z, g.h * z);
   }
   let dx = 0, dy = 0;
@@ -621,9 +670,9 @@ export function drawEgypt(u, sx, sy) {
     if (u.attackAnim > 0 && !u.act) dx = face * Math.sin(u.attackAnim / 0.3 * Math.PI) * 9 * z;
     else if (p.walk) dy = -Math.abs(Math.sin(p.k * Math.PI * 2)) * 1.8 * z;   // o corpo sobe no meio do passo
   }
-  const f = frame(u.type, u.team, face, p, z);
+  const f = frame(type, u.team, face, p, z);
   // Apófis não tem pernas: andando ou investindo, o corpo ondula em fatias
-  const wave = u.type === 'eg_apophis' && (p.walk || p.m === 'w' || u.act?.t > 0);
+  const wave = type === 'eg_apophis' && (p.walk || p.m === 'w' || u.act?.t > 0);
   const put = !wave ? () => c.drawImage(f.cv, sx + dx - f.x * z, sy + dy - f.y * z, f.w * z, f.h * z) : () => {
     const N = 24, sw = f.cv.width / N, dw = f.w * z / N;
     for (let i = 0; i < N; i++) c.drawImage(f.cv, i * sw, 0, sw, f.cv.height, sx - f.x * z + i * dw, sy - f.y * z + Math.sin(G.time * 9 - i * 0.55 * face) * 2.6 * z, dw + 0.6, f.h * z);
@@ -632,9 +681,11 @@ export function drawEgypt(u, sx, sy) {
   if (u.hitFlash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; put(); c.restore(); }
 }
 
+// a tropa parada, olhando para a direita (a base dos ícones)
+export const egyptStill = (type, scale) => frame(type, 0, 1, { mode: 'i', m: 'i', k: 0, rise: null }, scale).cv;
 // imagem de cada tropa para o painel
 export function egyptIcon(type) {
-  const f = frame(type, 0, 1, { mode: 'i', m: 'i', k: 0, rise: null }, 2);
+  const f = { cv: egyptStill(type, 2) };
   const out = document.createElement('canvas'), c = out.getContext('2d');
   out.width = out.height = 128;
   const s = Math.min(128 / f.cv.width, 128 / f.cv.height);
@@ -642,7 +693,8 @@ export function egyptIcon(type) {
   return out.toDataURL();
 }
 // tropas dos lotes 1 e 2: desenhadas a partir dos pés, olhando para a direita. `reach` = caixa do golpe
-for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B })) ART[type] = {
-  s: 1, box: type === 'eg_chariot' ? [40, 52, 8] : [30, 52, 8], reach: type === 'eg_chariot' ? [40, 52, 8] : [46, 58, 14],
+const composite2 = (o, color) => TROOPS_D.eg_composite({ ...o, heavy: true }, color);
+for (const [type, draw] of Object.entries({ ...TROOPS_A, ...TROOPS_B, ...CHARIOTS, ...TROOPS_D, eg_composite2: composite2 })) ART[type] = {
+  s: 1, box: CHARIOTS[type] ? [44, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [30, 52, 8], reach: CHARIOTS[type] ? [52, 66, 8] : type === 'eg_chariot' ? [40, 52, 8] : [46, 58, 14],
   fn: (o, x, y, s, f, color) => { const c = dr.ctx; c.save(); c.translate(x, y); c.scale(s * f, s); draw(o, color); c.restore(); },
 };

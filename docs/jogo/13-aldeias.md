@@ -6,7 +6,7 @@ Povos com casa e tropa próprias, com quem dá para fazer aliança. Liga/desliga
 - 2 aldeias no Pequeno e no Médio, 4 no Grande; nenhuma nas Ilhas. Em mapa apertado (principalmente de mar) pode não caber e a aldeia fica de fora.
 - Os dois lados sempre têm o mesmo povo: no Pequeno e no Médio um povo por partida, sorteado; no Grande, dois.
 - No terreno Justo são espelhadas; no Livre, uma mais perto de cada Base. Longe das Bases e dos baús.
-- Ninguém constrói a menos de 5 casas. A aldeia nunca ataca, e **a tropa nunca ataca uma aldeia sozinha**.
+- Ninguém constrói a menos de 5 casas **até a primeira aliança**; depois o bloqueio some de vez, para os dois lados. Lugar: as mesmas distâncias dos baús (ver Relíquias). A aldeia nunca ataca, e **a tropa nunca ataca uma aldeia sozinha**.
 
 ## Aliança
 - A partir da Era II, com alguém seu a até 3 casas: **Fazer aliança** (200 de comida).

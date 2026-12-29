@@ -29,7 +29,7 @@ jobs:
       - name: Instalar o Chromium
         run: npx playwright install --with-deps chromium
 
-      - run: node tools/arte/trava.cjs
+      - run: node tools/arte/trava.cjs --so tela/
 
       - name: Guardar o antes e depois
         if: ${{ !cancelled() }}

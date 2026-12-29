@@ -8,8 +8,8 @@
 import { initIntel } from './intel.js';
 import { packMemory, unpackMemory, seedMemory } from './fog.js';
 import { addStoneToOldMap } from './map.js';
-import { MAP_SIZE as N, setMapSize, MODELS } from './config.js';
-import { G, setGame, tileIndex, everyone } from './state.js';
+import { MAP_SIZE as N, setMapSize, MODELS, civPair } from './config.js';
+import { G, setGame, tileIndex, everyone, app } from './state.js';
 import { fitTroops } from './entities.js';
 import { isWall } from './relief.js';
 import { markChest } from './reliquias.js';
@@ -41,11 +41,11 @@ const packResource = r => r.type === 'tree' && !r.dead && Object.keys(r).filter(
 const unpackResource = r => Array.isArray(r) ? { id: r[0], kind: 'r', type: 'tree', x: r[1], y: r[2], size: 1, amount: r[3] } : r;
 
 export function saveGame() {
-  if (!G || G.over || G.spectate || G.tutorial || G.egypt || !everyone().length) return false;   // Debug IAs e Tutorial não salvam
+  if (!G || app.testing || G.over || G.spectate || G.tutorial || G.egypt || !everyone().length) return false;   // Debug IAs e Tutorial não salvam
   const data = {
     v: SAVE_VERSION, savedAt: Date.now(), size: N,
-    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, stats: G.stats, age: G.age, born: G.born, models: G.models, nextId: G.nextId,
-    lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null, fishOn: G.fishOn || undefined, bell: G.bell || undefined,
+    time: G.time, res: G.res, ai: G.ai, tech: G.tech, cityTech: G.cityTech, market: G.market, civ: G.civ, stats: G.stats, age: G.age, born: G.born, models: G.models, nextId: G.nextId,
+    lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null, fishOn: G.fishOn || undefined, probe: G.probe || undefined, bell: G.bell || undefined,
     faunaOn: G.faunaOn, faunaAgg: G.faunaAgg, faunaWant: G.faunaWant, faunaNear: G.faunaNear, faunaFlock: G.faunaFlock, faunaBeasts: G.faunaBeasts,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
     tile: Array.from(G.tile), lane: G.lane ? Array.from(G.lane).join('') : undefined, rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
@@ -79,12 +79,12 @@ export function loadGame() {
   setMapSize(d.size || 48);   // save de antes dos tamanhos: mapa de 48
 
   const g = {
-    time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, stats: d.stats, age: d.age || [1, 1], nextId: d.nextId,
+    time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, civ: civPair(d.civ), stats: d.stats, age: d.age || [1, 1], nextId: d.nextId,
     tile: Uint8Array.from(d.tile), lane: d.lane ? Uint8Array.from(d.lane) : null, rel: d.rel ? Uint8Array.from(d.rel) : new Uint8Array(N * N), shade: Float32Array.from(d.shade),
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, fauna: d.fauna || [], guards: d.guards || [], relics: d.relics || null, villages: d.villages || [], faunaOn: d.faunaOn, faunaAgg: d.faunaAgg, faunaWant: d.faunaWant, faunaNear: d.faunaNear, faunaFlock: d.faunaFlock, faunaBeasts: d.faunaBeasts, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
     over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, map: d.map || null,
-    trails: d.trails, groups: {}, fishOn: !!d.fishOn, bell: d.bell || null,
+    trails: d.trails, groups: {}, fishOn: !!d.fishOn, probe: d.probe || null, bell: d.bell || null,
   };
   // água bloqueia; construções (menos fazenda) e recursos ocupam as casas
   for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 || isWall(g.rel[i]) ? 1 : 0;

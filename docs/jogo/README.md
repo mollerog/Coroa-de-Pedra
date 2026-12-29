@@ -1,6 +1,6 @@
 # Coroa de Pedra · Documentação do jogo
 
-Referência completa do jogo, tirada do código da **v0.84.1**. Todos os números vêm de `js/config.js` e das regras em `js/*.js`; nada aqui foi estimado. Quando o código mudar, estes arquivos precisam ser atualizados junto (ver "Como manter").
+Referência completa do jogo, tirada do código. Começou na v0.44.0 e é atualizada a cada mudança (a versão atual está em `js/version.js`). Todos os números vêm de `js/config.js` e das regras em `js/*.js`; nada aqui foi estimado. Quando o código mudar, estes arquivos precisam ser atualizados junto (ver "Como manter").
 
 ## O jogo em uma frase
 
@@ -23,6 +23,9 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 | [11-pendencias-age1.md](11-pendencias-age1.md) | O que o Age of Empires 1 tem e o nosso não: possíveis pendências, sem compromisso |
 | [12-reliquias.md](12-reliquias.md) | Relíquias: baús, guardiões, Monge, escolta dos Templários e bônus |
 | [13-aldeias.md](13-aldeias.md) | Aldeias neutras: aliança, Emboscador, tomada e destruição |
+| [14-ideias-de-futuro.md](14-ideias-de-futuro.md) | Ideias de futuro do Gabriel: futuro, esperando decisão e descartado |
+| [15-construcoes-por-civilizacao.md](15-construcoes-por-civilizacao.md) | Proposta do que cada civilização reaproveita e tem de próprio |
+| [16-plano-egito-jogavel.md](16-plano-egito-jogavel.md) | Plano do Egito jogável em 28 partes |
 
 ## Convenções
 

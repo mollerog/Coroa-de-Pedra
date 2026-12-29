@@ -165,3 +165,21 @@ test('Lagos e Mar pequenos têm 2 ursos, um de cada lado, também sem animais ag
   });
   expect(r).toEqual({ out: Array(12).fill(true), casa: true });
 });
+
+test('Egito: Casa das Feras própria, leopardo no lugar da pantera e tigre fora', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const { E, F, D, campo, roda, casa } = window.__f, G = window.game.G, [cx, cy] = campo[0], V = await import('/js/civ.js');
+    G.civ = ['egypt', 'medieval'];
+    const b = casa(0); b.pen = ['tamelion', 'tamepanther'];
+    const t = F.addAnimal('tiger', cx, cy, 1), p = F.addAnimal('panther', cx + 2, cy, 2);
+    const v = E.addUnit('villager', cx - 7, cy, 0), u = E.addUnit('warpanther', cx - 4, cy + 3, 0);
+    G.selection = [t]; window.__f.ui.refreshActions(); window.__f.ui.updateUI(); const botao = !!document.querySelector('[data-id="tame"]');
+    roda(1); b.hp = b.maxHp * 0.3; roda(1); p.down = 1; roda(1);
+    E.kill?.(p); roda(1);
+    return { trava: D.tameLock(0, t), ordem: D.tameOrder([v], t), botao, nome: V.animalName('panther'), guerra: V.civName('warpanther', 0), inimigo: V.civName('warpanther', 1), civ: V.civHas('beasthouse', 0), tigre: V.civHas('wartiger', 0), u: !!u };
+  });
+  expect(r.trava).toBe('O Egito não doma tigre');
+  expect(r.ordem).toBeFalsy();
+  expect(r).toMatchObject({ botao: false, nome: 'Leopardo', guerra: 'Leopardo de guerra', inimigo: null, civ: true, tigre: false });
+});

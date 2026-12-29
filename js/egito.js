@@ -1,4 +1,4 @@
-// Expansão egípcia de TESTE (modo "Debug expansão", pedido do Gabriel 25/12/2026): as tropas, os chefões
+// Modo Arena (até 27/12/2026 "Debug expansão"). Expansão egípcia de TESTE (pedido do Gabriel 25/12/2026): as tropas, os chefões
 // e as construções aprovados contra 10 inimigos. Fora do jogo base: os tipos só entram em UNITS/DEF quando a arena é aberta,
 // nada treina essas tropas, não há IA nem save.
 import { G, cam, app, view, tileIndex } from './state.js';
@@ -20,17 +20,17 @@ export const EGYPT_UNITS = {
   eg_mummy: { name: 'Enfaixado', hp: 110, spd: 0.95, dmg: 6, rng: 1, cd: 1.4, melee: true, barH: 34, strong: 'Lento e resistente' },
   eg_serpopard: { name: 'Serpopardo', short: 'Serpop.', hp: 75, spd: 2.3, dmg: 8, rng: 1.4, cd: 1.2, melee: true, barH: 44, strong: 'Rápido: bote com o pescoço' },
   eg_cobra: { name: 'Naja do faraó', short: 'Naja', hp: 40, spd: 1.4, dmg: 8, rng: 4.5, cd: 2.0, barH: 34, strong: 'Cospe veneno de longe' },
-  // tropas novas (lotes 1 e 2, desenhos aprovados em 26/12): números provisórios, ainda SEM habilidade
-  eg_sem: { name: 'Sacerdote sem', short: 'Sem', hp: 45, spd: 1.4, dmg: 3, rng: 1, cd: 1.6, melee: true, barH: 38, strong: 'Apoio (a cura ainda não foi feita)' },
-  eg_lancer: { name: 'Lanceiro do Nilo', short: 'Lanceiro', hp: 80, spd: 1.4, dmg: 9, rng: 1.4, cd: 1.2, melee: true, barH: 38, strong: 'Lança longa' },
+  // tropas novas (lotes 1 e 2, desenhos aprovados em 26/12): números provisórios; sem habilidade, só bônus simples do jogo base e o apoio do Sem e do Corneteiro
+  eg_sem: { name: 'Sacerdote sem', short: 'Sem', hp: 45, spd: 1.4, dmg: 0, rng: 2.5, cd: 1, heal: 4, support: true, barH: 38, strong: 'Cura um aliado por vez · não luta' },
+  eg_lancer: { name: 'Lanceiro do Nilo', short: 'Lanceiro', hp: 80, spd: 1.4, dmg: 9, rng: 1.4, cd: 1.2, melee: true, bonus: { cavalry: 14 }, barH: 38, strong: 'Lança longa: forte contra montados' },
   eg_harpoon: { name: 'Arpoador dos pântanos', short: 'Arpoador', hp: 55, spd: 1.5, dmg: 9, rng: 4, cd: 2.0, barH: 36, strong: 'Arpão a média distância' },
   eg_shield: { name: 'Escudeiro de Sobek', short: 'Escudeiro', hp: 130, spd: 1.1, dmg: 5, rng: 1, cd: 1.3, melee: true, barH: 36, strong: 'Muito resistente, bate pouco' },
-  eg_axe: { name: 'Machadeiro de Seth', short: 'Machado', hp: 110, spd: 1.2, dmg: 14, rng: 1, cd: 1.8, melee: true, barH: 36, strong: 'Golpe pesado e lento' },
+  eg_axe: { name: 'Machadeiro de Seth', short: 'Machado', hp: 110, spd: 1.2, dmg: 14, rng: 1, cd: 1.8, melee: true, vsBuilding: 20, barH: 36, strong: 'Golpe pesado e lento · forte contra construções' },
   eg_blades: { name: 'Duas adagas', short: 'Adagas', hp: 60, spd: 2.0, dmg: 5, rng: 1, cd: 0.6, melee: true, barH: 36, strong: 'Rápido, golpes fracos' },
   eg_scorpion: { name: 'Escorpião do deserto', short: 'Escorpião', hp: 100, spd: 1.0, dmg: 10, rng: 1.2, cd: 1.5, melee: true, barH: 46, strong: 'Lento, ferrão por cima' },
-  eg_bugler: { name: 'Corneteiro de guerra', short: 'Corneta', hp: 55, spd: 1.5, dmg: 3, rng: 1, cd: 1.5, melee: true, barH: 36, strong: 'Apoio (o toque ainda não foi feito)' },
+  eg_bugler: { name: 'Corneteiro de guerra', short: 'Corneta', hp: 55, spd: 1.5, dmg: 3, rng: 1, cd: 1.5, melee: true, barH: 36, strong: 'O toque faz os aliados perto andarem 20% mais rápido' },
   eg_sherden: { name: 'Guarda sherden', short: 'Sherden', hp: 120, spd: 1.3, dmg: 9, rng: 1, cd: 1.1, melee: true, barH: 42, strong: 'Guarda de espada e escudo' },
-  eg_chariot: { name: 'Biga batedora', short: 'Biga', hp: 120, spd: 2.6, dmg: 6, rng: 5, cd: 1.6, kite: true, radius: 0.75, barH: 42, strong: 'Veloz: atira e recua' },
+  eg_chariot: { name: 'Biga batedora', short: 'Biga', hp: 120, spd: 2.6, dmg: 6, rng: 5, cd: 1.6, kite: true, mounted: true, radius: 0.75, barH: 42, strong: 'Veloz: atira e recua · fraca contra lança' },
   // subchefes: mesmo porte (igualados por área); cada um faz uma coisa. Raio = espaço que ocupa (os demais: 0,45)
   eg_falcon: { name: 'Falcão de Hórus', short: 'Falcão', hp: 440, spd: 2.8, dmg: 28, rng: 1, cd: 1.2, melee: true, big: true, fly: true, radius: 0.85, prey: 'frail', barH: 88, strong: 'Subchefe: voa e mergulha nos atiradores' },
   eg_apophis: { name: 'Apófis, a serpente do caos', short: 'Apófis', hp: 680, spd: 1.3, dmg: 24, rng: 4.5, cd: 2.0, big: true, radius: 0.85, prey: 'tough', barH: 75, strong: 'Subchefe: cuspe com veneno; investe em linha' },
@@ -68,7 +68,7 @@ export function dropUnit(x, y) {
   if (arena.team) G.egypt.won = false;
 }
 
-function register() {
+export function registerEgypt() {
   for (const [t, d] of Object.entries(EGYPT_UNITS)) {
     if (UNITS[t]) continue;
     SIGHT[t] = d.rng >= 6 ? 9 : d.big || d.rng >= 4 ? 8 : 6.5;
@@ -80,7 +80,7 @@ function register() {
 export function montarArena() {
   setMapSize(48);
   generateMap(7, 'egito');
-  register();
+  registerEgypt();
   const C = MAP_SIZE >> 1;
   G.tile = G.tile.slice().fill(2);   // array novo: o cache de terra firme (pathfinding) se refaz
   G.blocked.fill(0); G.objectAt.fill(null);
@@ -126,7 +126,7 @@ export function montarArena() {
   hideOverlay();
   refreshActions();
   updateUI();
-  toast('Debug expansão: escolha o confronto na barra de cima, selecione sua tropa e ataque', 1);
+  toast('Arena: escolha o confronto na barra de cima, selecione sua tropa e ataque', 1);
 }
 
 // inimigos: 10, 20 ou 30 soldados do jogo, ondas de 10, ou um personagem egípcio pintado de vermelho

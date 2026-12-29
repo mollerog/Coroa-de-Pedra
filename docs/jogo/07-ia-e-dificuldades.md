@@ -107,7 +107,7 @@ Valores de `DIFFICULTY` em `js/config.js`. Os modos Debug, Debug Infinity e Debu
 | `maxVillagers` | 10 | 16 | 22 |
 | `barracksAt` | 6 | 5 | 5 |
 | `armyAt` | 7 | 6 | 6 |
-| `firstAttackAt` | 480 | 300 | 240 |
+| `firstAttackAt` | 480 | 600 | 240 |
 | `firstAttackSize` | 3 | 4 | 5 |
 | `attackGrowth` | 1 | 2 | 3 |
 | `courage` | 1,6 | 1,2 | 1 |

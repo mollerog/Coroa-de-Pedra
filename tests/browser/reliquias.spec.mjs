@@ -171,7 +171,7 @@ test('bônus: cada relíquia mexe no que diz', async ({ jogo }) => {
   expect(r).toEqual({ wheat: 'food', axe: 'wood', chalice: 'heal', map: 'sight', hammer: 'build', sword: 'dmg', shield: 'dano', crown: 'study', banner: 'train', scales: 'gold,stone' });
 });
 
-test('ordem direta tira o Templário da viagem; construir perto do baú guardado é recusado', async ({ jogo }) => {
+test('ordem direta tira o Templário da viagem; construir perto do baú cheio é recusado', async ({ jogo }) => {
   await ligar(jogo); await comecar(jogo, { semente: 5 });
   const r = await cena(jogo, `
     const { G, R, X, E, many } = await montar();
@@ -179,12 +179,42 @@ test('ordem direta tira o Templário da viagem; construir perto do baú guardado
     const esc = many('templar', 3, 14, 14), monk = many('healer', 1, 13, 13)[0];
     X.callEscort(monk); V.moveUnits([esc[0]], 8, 20);
     G.fog.seen.fill(1);
-    const perto = B.placeProblem('house', 26, 20, 0); G.guards = []; const depois = B.placeProblem('house', 26, 20, 0);
-    return { escolta: X.escortsOf(monk).length, perto, depois };
+    const perto = B.placeProblem('house', 26, 20, 0); G.guards = []; const semGuarda = B.placeProblem('house', 26, 20, 0);
+    R.chestById(G.relics.chests[0].id).open = true; const aberto = B.placeProblem('house', 26, 20, 0); delete G.relics.chests[0].relic;
+    const depois = B.placeProblem('house', 26, 20, 0);
+    return { escolta: X.escortsOf(monk).length, perto, semGuarda, aberto, depois };
   `);
   expect(r.escolta).toBe(2);
-  expect(r.perto).toContain('baú guardado');
+  expect(r.perto).toContain('baú ainda cheio');
+  expect(r.semGuarda).toContain('baú ainda cheio');   // vencer os guardiões não basta: a relíquia precisa sair
+  expect(r.aberto).toContain('baú ainda cheio');
   expect(r.depois).toBe('');
+});
+
+test('desmontar: só quem recolheu a relíquia, com 2 toques; libera o lugar', async ({ jogo }) => {
+  await ligar(jogo); await comecar(jogo, { semente: 5 });
+  await cena(jogo, `
+    const { G, R, many, until, chest } = await montar(); G.guards = [];
+    const monk = many('healer', 1, 23, 13)[0]; R.startRelicJob(monk, 'chest', chest.id);
+    if (!until(() => monk.relic)) throw new Error('não recolheu');
+    G.selection = [chest];
+  `);
+  await atualizarHud(jogo);
+  const botao = jogo.locator('[data-action="demolish"]');
+  await expect(botao).toContainText('Desmontar');
+  await botao.click(); await atualizarHud(jogo);
+  await expect(botao).toContainText('Confirmar?');
+  await botao.click(); await atualizarHud(jogo);
+  const r = await jogo.evaluate(async () => {
+    const R = await import('/js/reliquias.js'), B = await import('/js/buildings.js'), G = window.game.G; G.fog.seen.fill(1);
+    const lote = 12 * G.map.size + 26, livre = [G.relics.chests.length, G.blocked[lote], G.objectAt[lote], B.placeProblem('house', 26, 12, 0)];
+    const inimigo = R.addChest(30, 30, false, 0); inimigo.open = true; inimigo.owner = 1;
+    const deles = R.canDismantle(inimigo); inimigo.owner = 0; inimigo.relic = 'axe'; const cheio = R.canDismantle(inimigo);
+    return { livre, deles, cheio };
+  });
+  expect(r.livre).toEqual([0, 0, null, '']);
+  expect(r.deles).toBe(false);
+  expect(r.cheio).toBe(false);
 });
 
 test('salvar e continuar no meio da viagem: baús, guardiões, relíquia e escolta seguem', async ({ jogo }) => {

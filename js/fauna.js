@@ -25,6 +25,7 @@ import { damage, teamSees } from './combat.js';
 import { moveUnits, ordered } from './movement.js';
 import { canSee, tileVisible, fogOn } from './fog.js';
 import { toast } from './ui.js';
+import { animalName } from './civ.js';
 import { sfx } from './audio.js';
 import { hint } from './dicas.js';
 import { isBeast, updateDown } from './feras.js';
@@ -136,13 +137,13 @@ export function initFauna(level = 'normal', aggressive = true) {
   const put = (type, spot) => {
     if (!spot) return;
     spawnGroup(type, spot[0] + 0.5, spot[1] + 0.5);
-    const m = fair && twin(type, spot);
+    const m = fair && !ANIMALS[type].single && twin(type, spot);
     if (m) spawnGroup(type, m[0] + 0.5, m[1] + 0.5);
   };
   for (const [type, per48] of Object.entries(wild)) {
     const d = ANIMALS[type];
     if (!d || d.cat === 'aggressive' && !aggressive) continue;   // (`base`, `near` e `flock` não são bichos)
-    const pairs = Math.max(d.cat === 'aggressive' && per48 >= 1 ? 1 : 0, Math.round(per48 * k / (fair ? 2 : 1)));
+    const pairs = d.single ? 1 : Math.max(d.cat === 'aggressive' && per48 >= 1 ? 1 : 0, Math.round(per48 * k / (fair ? 2 : 1)));
     const pick = () => d.swim ? pickShore() : pickSpot(d.cat === 'aggressive' ? FAUNA.minBaseDist : 12, null, d.wood);
     for (let i = 0; i < pairs; i++) {
       let spot = pick();
@@ -341,7 +342,8 @@ function run1(a, goal) {
 const nearestUnit = (a, radius, filter) => {
   let best = null, bd = radius;
   for (const u of G.units) {
-    if (u.dead || DEF[u.type].boat || DEF[u.type].ship || (filter && !filter(u))) continue;
+    if (u.dead || Math.abs(u.x - a.x) >= radius || Math.abs(u.y - a.y) >= radius) continue;
+    if (DEF[u.type].boat || DEF[u.type].ship || (filter && !filter(u))) continue;
     const d = dist(a, u);
     if (d < bd) { bd = d; best = u; }
   }
@@ -445,7 +447,7 @@ export function perigoAt(a, t) {
   if (t.team === 0 && G.time - (G.faunaHitAt ?? -99) > 8) {
     G.faunaHitAt = G.time;
     G.alertAt = { x: t.x, y: t.y, time: G.time, watch: true, fauna: true };
-    toast(`${DEF[a.type].name} atacando ${t.type === 'villager' ? 'um aldeão' : 'sua tropa'}!`, 2); sfx('alert');
+    toast(`${animalName(a.type)} atacando ${t.type === 'villager' ? 'um aldeão' : 'sua tropa'}!`, 2); sfx('alert');
   }
 }
 
@@ -472,7 +474,7 @@ function warn() {
     if (G.time - (G.perigoAt ?? -99) < FAUNA.perigo) continue;
     G.perigoAt = G.time;
     G.alertAt = { x: a.x, y: a.y, time: G.time, watch: true, fauna: true };
-    toast(`${pack.length > 1 ? ANIMALS[a.type].name + 's' : ANIMALS[a.type].name} à vista! Perigo: ${pack.length > 1 ? 'atacam' : 'ataca'} primeiro`, 2);
+    toast(`${pack.length > 1 ? animalName(a.type) + 's' : animalName(a.type)} à vista! Perigo: ${pack.length > 1 ? 'atacam' : 'ataca'} primeiro`, 2);
     sfx('alert'); hint('wild');
   }
 }

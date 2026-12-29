@@ -4,7 +4,7 @@
 // Os outros arquivos importam G daqui. Como G é trocado a cada partida
 // nova, usamos setGame() para substituí-lo.
 // =====================================================================
-import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS, MERC } from './config.js';
+import { RELICS, MAP_SIZE, DIFFICULTY, DEBUG_SPEED, DEF, MASONRY, SIGHT, WATCH, OUTPOST, LIBRARY, FISH, MONUMENT, TOWER_UP, SHIPS, TROOPS, MERC, civPair, ROYAL_SAPPERS } from './config.js';
 
 export let G = null;
 export function setGame(game) { G = game; }
@@ -13,7 +13,7 @@ export function setGame(game) { G = game; }
 export const cam = { x: 0, y: 0, zoom: 1 };
 
 // Tamanho da área de jogo na tela
-export const view = { w: 0, h: 0, dpr: 1 };
+export const view = { w: 0, h: 0, dpr: 1, cover: 0 };   // cover: altura do mapa coberta pelo painel (celular deitado)
 
 // running: partida em andamento (falso na tela inicial e na de fim)
 // paused: menu de pausa aberto
@@ -21,7 +21,7 @@ export const view = { w: 0, h: 0, dpr: 1 };
 // selectMode: no celular, arrastar o dedo seleciona área em vez de mover a câmera
 // speed: velocidade do jogo (1, 1.5 ou 2)
 // mapCode: código de mapa digitado para a próxima partida (vazio = sorteia)
-export const app = { running: false, paused: false, selectMode: false, speed: 1, mapCode: '', frozen: false };
+export const app = { running: false, paused: false, selectMode: false, speed: 1, mapCode: '', frozen: false, testing: false };
 
 // Preferências salvas no aparelho
 export const prefs = {
@@ -29,10 +29,10 @@ export const prefs = {
   set fog(v) { localStorage.setItem('cp_fog', v ? '1' : '0'); },
   get mapSize() { const v = localStorage.getItem('cp_map'); return v === 'medium' || v === 'large' ? v : 'small'; },
   set mapSize(v) { localStorage.setItem('cp_map', v); },
-  // Formação do jogador (FORMATIONS em config.js)
-  get formation() { const v = localStorage.getItem('cp_form'); return ['rect', 'line', 'column', 'box', 'spread'].includes(v) ? v : 'rect'; },
-  set formation(v) { localStorage.setItem('cp_form', v); },
   // Última escolha de trapaças do Debug mestre
+  // Civilização escolhida no menu Debug: [Azul (você), Vermelho]
+  get civ() { try { return civPair(JSON.parse(localStorage.getItem('cp_civ'))); } catch { return civPair(); } },
+  set civ(v) { localStorage.setItem('cp_civ', JSON.stringify(v)); },
   // Debug IAs: [Azul, Vermelho], cada um { level, cheats }; fog = 'none' | 'blue' | 'red'
   get spect() { try { const v = JSON.parse(localStorage.getItem('cp_spect')); if (v && v.sides) return v; } catch {} return { sides: [{ level: 'hard', cheats: {} }, { level: 'hard', cheats: {} }], fog: 'none' }; },
   set spect(v) { localStorage.setItem('cp_spect', JSON.stringify(v)); },
@@ -40,7 +40,7 @@ export const prefs = {
   get terrain() { return localStorage.getItem('cp_terrain') !== 'free'; },
   set terrain(v) { localStorage.setItem('cp_terrain', v ? 'fair' : 'free'); },
   // Tipo de mapa do menu: 'lakes' (padrão), um tipo de MAP_TYPES ou 'sea' (forma do mar sorteada; SEA_PICK em map.js)
-  get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert', 'river', 'hills', 'forest', 'sea_isles'].includes(v) ? v : /^sea(_|$)/.test(v) ? 'sea' : 'lakes'; },
+  get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert', 'river', 'hills', 'forest', 'nile', 'sea_isles'].includes(v) ? v : /^sea(_|$)/.test(v) ? 'sea' : 'lakes'; },
   set mapType(v) { localStorage.setItem('cp_type', v); },
   // Caça (js/fauna.js): quantidade de fauna e se há bichos agressivos
   get fauna() { const v = localStorage.getItem('cp_fauna'); return ['off', 'few', 'many'].includes(v) ? v : 'normal'; },
@@ -121,7 +121,7 @@ export function pay(cost, team = 0) { const r = resourcesOf(team); for (const [k
 // Debug mestre: cheat(k) só vale na partida 'master' (nada vaza para as outras nem para saves antigos)
 // Debug IAs: cada lado tem as suas (aiOf(time).cheats), e cheat(k, time) vale para os dois
 export const cheat = (k, team = 0) => !!(G && G.ai && (G.spectate ? aiOf(team)?.cheats?.[k]
-  : team === 0 && G.ai.level === 'master' && G.ai.cheats && G.ai.cheats[k]));
+  : team === 0 && (G.ai.level === 'master' || G.ai.level === 'pronto') && G.ai.cheats && G.ai.cheats[k]));
 const infinityLevel = () => !!(G && G.ai && DIFFICULTY[G.ai.level] && DIFFICULTY[G.ai.level].infinite);
 export const infinite = () => infinityLevel() || cheat('infinite');
 // kind = 'train' | 'build' | 'research': ligado no Debug mestre, termina no quadro seguinte
@@ -153,7 +153,7 @@ function mercStats(team, type) {
   const d = DEF[type], k = MERC.veteran[mercTier(team)];
   return { name: d.name, hp: Math.round(d.hp * k), dmg: Math.round(d.dmg * k) };
 }
-export const troopStats = (team, type) => TROOPS[type] ? TROOPS[type].tiers[troopTier(team, type)] : DEF[type] && DEF[type].merc ? mercStats(team, type) : null;
+export const troopStats = (team, type) => TROOPS[type] ? TROOPS[type].tiers[troopTier(team, type)] : type === 'ram' ? (cityOn(team, 'royalsappers') ? { ...DEF.ram, name: 'Sapadores reais', hp: ROYAL_SAPPERS.hp } : DEF.ram) : DEF[type] && DEF[type].merc ? mercStats(team, type) : null;
 export const fishCarry = team => cityOn(team, 'hull') ? FISH.carryHull : FISH.carry;   // carga do barco de pesca
 
 // Visão de um prédio (casas): a Torre de vigia pronta sobe com Atalaia alta e Luneta

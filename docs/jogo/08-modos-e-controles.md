@@ -2,7 +2,9 @@
 
 ## Tela inicial
 
-Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; Floresta densa, mata fechada com poucas passagens e clareiras de ouro escondidas; **Mar**, com a forma sorteada a cada partida; e **Ilhas**, cada Base na sua ilha) e o terreno (Justo/Livre). Na seção recolhível **Regras da partida** ficam a **névoa**, a caça, os animais agressivos, as relíquias e as aldeias neutras; fechada, o título diz o que está fora do padrão. Também dá para **continuar** a partida salva.
+**Nova partida** abre o **Tipo de partida**: **Contra o computador** (leva às opções abaixo), **Arena** (começa direto: o antigo Debug expansão, com Guarda de khopesh, Arqueiro medjai e as demais tropas egípcias e as medievais de terra, que você coloca no lado que quiser; sem IA, sem economia e sem save; recomeça pela barra de cima ou pela pausa) e **Campanha**, **Missões**, **Desafios** e **PVP**, que ainda não existem e mostram "Em breve". Em "Jogar de novo" e "Opções" do fim da partida nada muda.
+
+Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; Floresta densa, mata fechada com poucas passagens e clareiras de ouro escondidas; Nilo, um rio largo com savana e deserto, zebras, hipopótamos e um crocodilo alfa; **Mar**, com a forma sorteada a cada partida; e **Ilhas**, cada Base na sua ilha) e o terreno (Justo/Livre). Na seção recolhível **Regras da partida** ficam a **névoa**, a caça, os animais agressivos, as relíquias e as aldeias neutras; fechada, o título diz o que está fora do padrão. Também dá para **continuar** a partida salva.
 
 ## Modos
 
@@ -14,10 +16,14 @@ Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 9
 | Debug | IA evolui como no Difícil, mas **nunca ataca**: só defende. Para testar |
 | Debug Infinity | igual ao Debug, e você tem recursos sem fim e faz tudo **10× mais rápido** (era, pesquisa, treino, obra) |
 | Debug mestre | IA joga como no Difícil; ao começar, você marca as trapaças que valem para você |
+| Debug inimigo pronto | O Vermelho começa na Era V, com cidade murada, 20 aldeões e todas as tropas de terra; nunca ataca, só se defende e repõe as perdas. Você tem recursos sem fim, treino, obra e pesquisa imediatos, coleta 10×, árvores no 1º golpe e população sem casas. Grava o relatório de desempenho. Sempre no mapa Médio. No menu dele há o **Teste automático da batalha** (uns 5 min): repete a mesma batalha comparando o jeito antigo e o novo de desenhar os bonecos e dá um relatório para copiar; não mexe na partida salva |
 | Debug IAs | duas IAs jogam entre si e você só assiste |
 | Debug vitrine | vitrine com todos os prédios (também os que a era ainda não libera) em fileiras Azul e Vermelho, de frente e espelhados, sem IA e sem save; barra com Eras I–V, Só da era, Pesquisas (liga as pesquisas com visual), Obra (55%), Dano (inteiro, 70%, 35%, ruína), Construções, Recursos (árvores, jazidas, frutas, cardume), Unidades, Animais e Navios (cada um em cada pose que o desenho tem, travados e com rótulo; Movimento solta a animação no lugar), Designs antigos (desenhos trocados ou guardados, com nome e versão; as construções de antes do redesenho e o Templo de cúpula), Barcos antigos e recursos e árvores antigos (os de antes da v0.113.0) |
-| Debug expansão | teste da expansão egípcia, fora do jogo base: Guarda de khopesh, Arqueiro medjai, Enfaixado, Serpopardo, Naja do faraó, Ammit e Leoa de Sekhmet contra 10 inimigos, com duas pirâmides de cenário. Sem IA, sem economia e sem save; recomeça pelo menu de pausa |
 | Tutorial | botão no menu (e oferta na primeira abertura): partida guiada em 10 passos no mapa pequeno fixo, sem IA de verdade; não salva e não apaga o save |
+
+**Civilização de cada lado** (no topo do menu Debug): Medieval ou Egito para o Azul e para o Vermelho. Vale no Debug, Debug Infinity, Debug mestre, Debug IAs e Debug inimigo pronto; nas outras partidas os dois são medievais. Há um aviso no começo e uma linha na pausa. O Egito **não tem** Besteiro, Arcabuzeiro, Lanceiro a cavalo, Bombarda, Balista, Taverna, Cercado nem Doca (nas Ilhas ele não atravessa). Na Casa das Feras ele doma leão, urso e leopardo (a pantera do Egito) e não doma tigre. No resto joga com os números do Medieval e muda os **nomes** de tropas e construções (lista em `js/civ.js`; o que não está lá mantém o nome medieval) os **ícones** e os **desenhos** das 10 tropas egípcias que já têm arte. Aldeão, batedor, sumo sacerdote, cerco, construções, textos de ajuda, pesquisas e eras continuam medievais. Vai no save e o Recomeçar a repete.
+
+**Ferramentas de teste de desempenho** ficam escondidas: Debug inimigo pronto, Debug desempenho, os botões de copiar relatório e o medidor na tela. Para mostrar ou esconder, toque 7 vezes seguidas no número da versão, no menu inicial (vale só naquele aparelho).
 
 ### Caça nos modos
 
@@ -50,7 +56,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (falta de
 - Clique direito: mover, coletar, construir, consertar ou atacar. Com prédio selecionado: ponto de reunião.
 - Câmera: WASD ou setas, clique direito e arrastar, ou mouse na borda da tela (para os lados sempre; para cima e para baixo só em tela cheia). Roda do mouse: zoom.
 - **Q** + clique: atacar movendo (o grupo luta com tudo no caminho).
-- **F**: troca a formação (vale para a próxima ordem).
+- **F**: troca a formação do grupo selecionado (forma no lugar, na hora).
 - **V**: troca a postura da seleção (Agressiva, Defensiva, Manter, Sem ataque).
 - **T**: troca quem o Sacerdote selecionado converte (Livre, Infantaria, Arqueiros, Cavalaria, Cerco, Aldeões).
 - **H**: volta para a Base. **C**: seleciona os construtores (dois toques vão até um deles e alternam).
@@ -58,7 +64,7 @@ Avisos curtos na partida, na primeira vez que cada situação acontece (falta de
 - **Delete**: cancela a obra selecionada ou derruba o prédio pronto (duas vezes).
 - **Shift+1…9** (ou Ctrl): cria grupo. **1…9**: seleciona o grupo (duas vezes: vai até ele).
 - Construindo: cada clique põe uma; **R** espelha o prédio (ou gira a peça de muralha/portão); clique direito ou Esc para.
-- **+ / −**: velocidade do jogo (1×, 1,5×, 2×; no Debug IAs e no Debug mestre: 1×, 2×, 4×, 8×).
+- **+ / −**: velocidade do jogo (1×, 1,5×, 2×; no Debug IAs, no Debug mestre e no Debug inimigo pronto: 1×, 2×, 4×, 8×).
 
 ## Controles no celular
 
@@ -84,7 +90,7 @@ Passar o mouse num botão mostra a dica do jogo (nome e uma frase; no menu de co
 O jogo é um PWA: depois da primeira visita abre sem internet (service worker `sw.js`, cache por versão). O app instalado abre em paisagem. Nas Opções e na pausa há o botão "Tela cheia" (só onde o navegador permite; no iPhone não aparece). Versão nova: faixa "Nova versão X · Atualizar" durante a partida; no menu inicial atualiza sozinho. A partida salva não é perdida.
 
 
-**Código do mapa:** `P-J-482913` = tamanho (P/M/G), terreno (J/L) e semente. Lagos não leva letra de tipo; os outros levam a sua antes da semente (`P-J-A-482913` = Planície, `P-J-D-482913` = Deserto, `P-J-R-482913` = Rio, `P-J-H-482913` = Relevo, `P-J-F-482913` = Floresta densa; Mar: `S` Mar de lado (sorteado: cada borda tem mar pequeno, médio, grande ou nenhum, no meio da borda; mais lagos e rios sinuosos), `M` Mar solto (sorteado, sem espelho: 1 a 3 trechos de mar em cantos livres e bordas), `C` Canto, `B` Lateral, `E` Estreito, `N` Península). Só o número vale com o tamanho, o terreno e o tipo escolhidos no menu.
+**Código do mapa:** `P-J-482913` = tamanho (P/M/G), terreno (J/L) e semente. Lagos não leva letra de tipo; os outros levam a sua antes da semente (`P-J-A-482913` = Planície, `P-J-D-482913` = Deserto, `P-J-R-482913` = Rio, `P-J-H-482913` = Relevo, `P-J-F-482913` = Floresta densa, `P-J-V-482913` = Nilo; Mar: `S` Mar de lado (sorteado: cada borda tem mar pequeno, médio, grande ou nenhum, no meio da borda; mais lagos e rios sinuosos), `M` Mar solto (sorteado, sem espelho: 1 a 3 trechos de mar em cantos livres e bordas), `C` Canto, `B` Lateral, `E` Estreito, `N` Península). Só o número vale com o tamanho, o terreno e o tipo escolhidos no menu.
 
 **Lagos mínimos (v0.77.0):** na Planície todo lago tem pelo menos 15 casas de água; no Rio os lagos pequenos têm de 5 a 20 casas; no Deserto cada mancha de grama tem pelo menos 25 casas, com árvores de deserto na areia e árvores comuns na grama, e a areia tem tons diferentes.
 

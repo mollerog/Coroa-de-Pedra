@@ -1,7 +1,7 @@
 // =====================================================================
 // COMBATE
 // =====================================================================
-import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, STURDY, WARD, REVOLT } from './config.js';
+import { DEF, ELITE, HEIGHT, STANCE, STANCE_DEFAULT, ANIMALS, CONVERT, DIFFICULTY, RELICS, SIEGE_PIN, STURDY, WARD, REVOLT, CHARIOT_CHARGE, ROYAL_SAPPERS } from './config.js';
 import { G, tileIndex, cityOn, aiTeam, monBonus, relicBonus, towerUp, aiOf, shipStats, shipTier, troopStats } from './state.js';
 import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
@@ -24,6 +24,8 @@ import { tileVisible, canSee, fogOn } from './fog.js';
 import { worldToScreen } from './camera.js';
 import { view } from './state.js';
 import { noteLoss } from './stats.js';
+// Mercenários do Egito: o lançador atira o bastão de arremesso e o dardeiro, a azagaia (o resto é igual)
+const EG_SHOT = { slinger: 'eg_throwstick', paveser: 'eg_javelin', crossbow: 'eg_composite', arquebus: 'eg_slinger', stonetower: 'eg_composite' };   // o que cada atirador egípcio lança
 
 // Som só do que está na tela (e fora da névoa)
 function audible(x, y) {
@@ -55,7 +57,8 @@ export const spared = (team, o) => o.spBy === team && o.spUntil > G.time && o.hp
 export function nearestEnemy(pos, team, radius, seen = false) {
   let best = null, bestD = radius, last = null;
   for (const o of G.units) {
-    if (o.team === team || o.dead || unseen(o, team) || outOfReach(pos, o)) continue;
+    if (o.team === team || o.dead || Math.abs(o.x - pos.x) >= radius || Math.abs(o.y - pos.y) >= radius) continue;   // longe: descarta antes das contas caras
+    if (unseen(o, team) || outOfReach(pos, o)) continue;
     if (seen && !teamSees(team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
     if (seen && d < radius && spared(team, o)) { last = o; continue; }   // defesa: em quem está sendo convertido, só se não houver outro
@@ -88,7 +91,9 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
   const hunts = huntsPriest(pos, team);
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === team || o.dead || o.id === skipId || unseen(o, team) || spared(team, o) || outOfReach(pos, o) || tooClose(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
+    // o Sacerdote visado vale 4 casas a menos: daí a folga no descarte por distância (antes das contas caras)
+    if (o.team === team || o.dead || Math.abs(o.x - pos.x) >= radius + 4 || Math.abs(o.y - pos.y) >= radius + 4) continue;
+    if (o.id === skipId || unseen(o, team) || spared(team, o) || outOfReach(pos, o) || tooClose(pos, o) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê agora
     let d = Math.hypot(o.x - pos.x, o.y - pos.y) + (o.type === 'villager' ? 3 : 0) + (isRam(o) && DEF[pos.type]?.rng > 1.5 && !DEF[pos.type].siege ? 4 : 0);   // atirador deixa o aríete por último
     if (hunts && d < radius && DEF[o.type].priest) d -= 4;
     if (DEF[pos.type]?.prey && d < radius) d = preyScore(pos, o, d, radius);
@@ -102,7 +107,8 @@ export function nearestThreat(pos, team, radius, skipId = 0) {
 export function nearestWild(pos, team, radius, skipId = 0) {
   let best = null, bestD = radius;
   for (const a of G.fauna || []) {
-    if (a.dead || a.hid || a.id === skipId || tooClose(pos, a) || heldBeast(a, team) || (ANIMALS[a.type].cat !== 'aggressive' && !wantedBeast(a, team)) || !teamSees(team, a.x, a.y)) continue;
+    if (a.dead || Math.abs(a.x - pos.x) >= radius || Math.abs(a.y - pos.y) >= radius) continue;   // longe: heldBeast/wantedBeast varrem todas as unidades
+    if (a.hid || a.id === skipId || tooClose(pos, a) || heldBeast(a, team) || (ANIMALS[a.type].cat !== 'aggressive' && !wantedBeast(a, team)) || !teamSees(team, a.x, a.y)) continue;
     const d = Math.hypot(a.x - pos.x, a.y - pos.y);
     if (d < bestD) { bestD = d; best = a; }
   }
@@ -150,7 +156,7 @@ export function attackOf(u, target, extra = 0) {
   if (u.type === 'warden' && atHome(u)) dmg += WARD.dmg;   // Guarda perto de um aldeão seu
   if (u.type === 'villager' && target && target.kind !== 'b' && !u.hunting && militia(u)) dmg += REVOLT.dmg;   // Revolução (caçar não muda)
   if (target && target.guard && d.bonus) dmg += d.bonus.guard || 0;   // Templário contra guardião de baú
-  if (target && (target.kind === 'b' || target.kind === 'v') && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding + (isRam(u) ? ramPower(u) : 0);
+  if (target && (target.kind === 'b' || target.kind === 'v') && d.vsBuilding) dmg += ship ? ship.vsBuilding : d.vsBuilding + (isRam(u) ? ramPower(u) + (cityOn(u.team, 'royalsappers') ? ROYAL_SAPPERS.vsBuilding : 0) : 0);
   if (target && target.kind === 'u' && d.melee && DEF[target.type].siege) dmg += SIEGE_MELEE_BONUS;
   if (d.elite && cityOn(u.team, 'eliteblades')) dmg = Math.round(dmg * (1 + ELITE.dmg));   // Lâminas de elite
   dmg *= fearOf(u);   // assustado pelo rugido do Leão de guerra
@@ -202,7 +208,8 @@ const dropped = (u, t) => u.dropId === t.id && u.dropUntil > G.time;
 function threatSeen(u, radius) {
   let best = null, bestD = radius;
   for (const o of G.units) {
-    if (o.team === u.team || o.dead || unseen(o, u.team) || spared(u.team, o) || outOfReach(u, o) || !teamSees(u.team, o.x, o.y)) continue;
+    if (o.team === u.team || o.dead || Math.abs(o.x - u.x) >= radius || Math.abs(o.y - u.y) >= radius) continue;
+    if (unseen(o, u.team) || spared(u.team, o) || outOfReach(u, o) || !teamSees(u.team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - u.x, o.y - u.y) + (o.type === 'villager' ? 3 : 0);
     if (d < bestD) { bestD = d; best = o; }
   }
@@ -275,13 +282,14 @@ function callForHelp(victim, attacker) {
 }
 
 // Só desenho (render/shots-art.js): `by` = quem atirou; o tipo e o time dizem a altura de saída, a forma e a cor das penas
+// Substitutos do Egito: flecha comum no lugar do virote e bala de chumbo no lugar do tiro de pólvora
 export function shootArrow(x0, y0, x1, y1, by) {
-  G.effects.push({ kind: by.type === 'roper' ? 'lasso' : 'arrow', x0, y0, x1, y1, from: by.type, team: by.team, t: 0, duration: by.type === 'roper' ? 0.45 : 0.3 });
+  G.effects.push({ kind: by.type === 'roper' ? 'lasso' : 'arrow', x0, y0, x1, y1, from: (G.civ?.[by.team] === 'egypt' && EG_SHOT[by.type]) || by.type, team: by.team, t: 0, duration: by.type === 'roper' ? 0.45 : 0.3 });
   if (audible(x0, y0) || audible(x1, y1)) sfx('arrow');
 }
 // Jato do Navio de fogo: do dragão da proa até o alvo
 export function shootFlame(u, tx, ty) {
-  G.effects.push({ kind: 'flame', x0: u.x, y0: u.y, x1: tx, y1: ty, from: u.type, tier: shipTier(u.team, u.type), team: u.team, t: 0, duration: 0.9 });
+  G.effects.push({ kind: 'flame', x0: u.x, y0: u.y, x1: tx, y1: ty, from: G.civ?.[u.team] === 'egypt' ? 'eg_fireship' : u.type, tier: shipTier(u.team, u.type), team: u.team, t: 0, duration: 0.9 });
   if (audible(u.x, u.y)) sfx('flame');
 }
 // Fumaça no cano: a tropa de terra só olha para os lados; o navio aponta para o alvo
@@ -290,10 +298,17 @@ function muzzleSmoke(u, tx, ty, extra) {
   G.effects.push({ kind: 'smoke', x: u.x, y: u.y, dx, dy, from: u.type, t: 0, ...extra });
 }
 
+const VOLLEY = 14;   // flechas por disparo da Torre de assalto
 // Pedra da catapulta (arco alto) ou bala da bombarda (rasante, com fumaça). size = tamanho do alvo, se for prédio (o impacto é na parede)
 export function shootSiege(u, tx, ty, size) {
-  const ball = u.type === 'bombard' || (u.type === 'siegeship' && shipTier(u.team, 'siegeship') > 0), h = size ? 16 : 0, fly = ball ? 0.35 : 0.8;
-  G.effects.push({ kind: ball ? 'ball' : 'rock', x0: u.x, y0: u.y, x1: tx, y1: ty, h, from: ball || u.type !== 'siegeship' ? u.type : 'catapult', t: 0, duration: fly });
+  const tower = u.type === 'siegeship' && G.civ?.[u.team] === 'egypt';   // Torre flutuante: flechas, nada de bala
+  const ball = u.type === 'bombard' || (u.type === 'siegeship' && !tower && shipTier(u.team, 'siegeship') > 0), h = size ? 16 : 0, fly = ball ? 0.35 : 0.8;
+  // Torre de assalto egípcia: chuva de flechas sobre a área do dano (o dano é o da Catapulta, em área)
+  if (tower || (u.type === 'catapult' && G.civ?.[u.team] === 'egypt')) for (let i = 0; i < VOLLEY; i++) {
+    const r = (DEF[u.type].splash || 0.8) * Math.sqrt((i + 0.5) / VOLLEY), a = i * 2.4;   // espalhadas por igual no círculo, sem sorteio
+    G.effects.push({ kind: 'arrow', x0: u.x, y0: u.y, x1: tx + Math.cos(a) * r, y1: ty + Math.sin(a) * r, from: tower ? 'eg_siegeship' : 'eg_tower', team: u.team, t: -(i % 5) * 0.06, duration: fly });
+  }
+  else G.effects.push({ kind: ball ? 'ball' : 'rock', x0: u.x, y0: u.y, x1: tx, y1: ty, h, from: ball || u.type !== 'siegeship' ? u.type : 'catapult', t: 0, duration: fly });
   if (ball) muzzleSmoke(u, tx, ty, { duration: 0.9 });
   G.effects.push({ kind: 'dust', x: tx, y: ty, h, s: ball ? 0.85 : 0.75, hit: true, t: -fly, duration: 0.6 });
   if (audible(u.x, u.y) || audible(tx, ty)) sfx(ball ? 'boom' : 'thud');
@@ -361,19 +376,19 @@ export function updateAttack(u, dt) {
     faceTarget(u, tx, ty);
     if (u.cooldown <= 0 && !pinned(u)) {
       u.cooldown = furyCooldown(u); u.attackAnim = 0.3;
-      const charged = d.charge && chargeReady(u);   // carga: antes de damage(), que marca lastStrike
-      if (d.charge) u.chargeRun = 0;
+      const charge = chargeOf(u), charged = charge && chargeReady(u);   // carga: antes de damage(), que marca lastStrike
+      if (charge) u.chargeRun = 0;
       if (charged) { G.effects.push({ kind: 'dust', x: t.x, y: t.y, s: 0.5, t: 0, duration: 0.5 }); if (audible(u.x, u.y)) sfx('thud'); }
       if (isRam(u)) ramHit(u, t);
       else if (d.siege) shootSiege(u, tx, ty, t.size);
-      else if (u.type === 'arquebus') shootGun(u, tx, ty);
+      else if (u.type === 'arquebus' && G.civ?.[u.team] !== 'egypt') shootGun(u, tx, ty);
       else if (u.type === 'eg_apophis') { G.effects.push({ kind: 'spit', x0: u.x, y0: u.y, x1: tx, y1: ty, t: 0, duration: 0.3 }); if (audible(u.x, u.y)) sfx('arrow'); }
       else if (d.rng > 1.5) shootArrow(u.x, u.y, tx, ty, u);
       else if (audible(u.x, u.y)) sfx('hit');
       if (canDevour(u, t)) { damage(t, t.hp * 10, u); devoured(u, t); return; }
       const extra = ambushHit(u, t);   // Crocodilo escondido
       poison(u, t);   // Apófis
-      damage(t, attackOf(u, t, extra + pounce(u) + (charged ? Math.round(d.charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0)), u);
+      damage(t, attackOf(u, t, extra + pounce(u) + (charged ? Math.round(charge.dmg * (d.elite && cityOn(u.team, 'eliteblades') ? 1 + ELITE.dmg : 1)) : 0)), u);
       if (d.splash) splashAround(u, t, tx, ty, d.splash);
     }
     return;
@@ -386,7 +401,7 @@ export function updateAttack(u, dt) {
       u.dropId = t.id; u.dropUntil = G.time + STANCE.dropFor; endFight(u); return;
     }
   }
-  if (d.charge) u.chargeRun = (u.chargeRun || 0) + d.spd * dt;   // correndo até o alvo: junta a carga
+  if (chargeOf(u)) u.chargeRun = (u.chargeRun || 0) + d.spd * dt;   // correndo até o alvo: junta a carga
   // Inimigo perto: persegue em linha reta
   // (se tem muralha no meio, não dá: cai no caminho, que acha a peça a quebrar)
   if (!t.size && dist < 2.6 && stepTowards(u, t.x, t.y, dt)) return;
@@ -412,8 +427,9 @@ export function updateAttack(u, dt) {
 
 // Carga do Lanceiro a cavalo: correu "run" casas e não bate há "rest" s
 // (o desenho também usa isto: lança abaixada = carga pronta)
+export const chargeOf = u => DEF[u.type].charge || (u.type === 'cavalry' && cityOn(u.team, 'chariotcharge') ? CHARIOT_CHARGE : null);   // Biga com Carga (Egito)
 export function chargeReady(u) {
-  const c = DEF[u.type].charge;
+  const c = chargeOf(u);
   return !!c && (u.chargeRun || 0) >= c.run && G.time - (u.lastStrike ?? -99) >= c.rest;
 }
 
@@ -499,6 +515,11 @@ function hitFrom(b, e, d, up) {
   damage(e, paviseShield(e, d.heavy ? hit : ramShield(e, hit)), b);
 }
 
+// Ataque por ordem do jogador que acabou porque o alvo caiu: quem ainda estava a caminho não para
+// no meio do campo. Cerco, apoio, aldeão, barco e as posturas Manter e Sem ataque ficam como estão.
+const carriesOn = (u, t) => !!t && t.dead && !u.auto && t.team === 1 && u.team === 0 && !aiTeam(u.team) &&
+  u.type !== 'villager' && !DEF[u.type].siege && !DEF[u.type].support && !DEF[u.type].ship && !['hold', 'none'].includes(u.stance);
+
 // Acabou a luta (alvo morreu ou ficou inalcançável): atacante da IA escolhe
 // o próximo alvo; "atacar movendo" continua até o destino.
 export function endFight(u) {
@@ -507,6 +528,10 @@ export function endFight(u) {
   if (militant) { defendOn(u, last); return; }   // botão Defender
   if (u.type === 'villager' && u.auto && u.shBack) { u.auto = false; u.post = null; resumeWork(u); return; }   // se defendeu: volta ao trabalho
   if (u.raider) { raid(u); return; }
+  if (carriesOn(u, last)) {   // ordem de ataque sua: o alvo caiu, segue até lá lutando com o que houver
+    u.amove = [Math.floor(last.x + (last.size || 0) / 2), Math.floor(last.y + (last.size || 0) / 2)];
+    u.goal = u.amove; u.post = null; u.resume = null; u.bestD = null; u.noGain = 0;
+  }
   if (u.amove) {
     const dest = u.amove;
     u.path = findPath(u.x, u.y, { x: dest[0], y: dest[1] }, true, false, u.team) || findPath(u.x, u.y, { x: dest[0], y: dest[1], size: 1 }, false, true, u.team);

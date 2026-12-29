@@ -23,8 +23,27 @@ import { drawBarracksArt, drawArcheryArt, drawStableArt } from './army-art.js';
 import { drawBeastHouseArt, drawCorralArt, drawFoldArt } from './pens-art.js';
 import { drawCitadelArt, drawMonumentArt } from './grand-art.js';
 import { drawDamageArt, drawRuinArt, drawSiteArt } from './site-art.js';
+import { drawGovernorArt, GOVERNOR_TOP } from './egypt-homes.js';
+import { drawEgyptHouseArt, drawEgyptStoreArt } from './egypt-houses.js';
+import { drawEgyptFarmArt, drawEgyptMillArt } from './egypt-fields.js';
+import { drawEgyptMineArt, drawEgyptMarketArt } from './egypt-trade.js';
+import { drawEgyptBarracksArt, drawEgyptArcheryArt } from './egypt-army.js';
+import { drawEgyptForgeArt, drawEgyptSanctuaryArt } from './egypt-craft.js';
+import { drawEgyptStableArt } from './egypt-stable.js';
+import { drawEgyptCorralArt } from './egypt-corral.js';
+import { drawEgyptSiegeShopArt } from './egypt-siegeshop.js';
+import { drawEgyptTempleArt } from './egypt-temple.js';
+import { drawEgyptMonumentArt } from './egypt-monuments.js';
+import { drawEgyptFortressArt } from './egypt-fortress.js';
+import { drawEgyptBeastHouseArt } from './egypt-beasts.js';
+import { drawEgyptTowerArt, drawEgyptWatchArt } from './egypt-towers.js';
+import { drawEgyptBastionArt } from './egypt-bastion.js';
+import { drawEgyptWallArt, drawEgyptGateArt, drawEgyptGateSiteArt } from './egypt-walls.js';
+import { egyptian } from '../civ.js';
 import { drawDockArt, drawOutpostArt } from './shore-art.js';
 import { drawTavernArt } from './tavern-art.js';
+import { drawEgyptCampArt } from './egypt-camp.js';
+import { drawEgyptDockArt } from './egypt-dock.js';
 import { drawChapelArt, drawLibraryArt, drawTempleArt } from './faith-art.js';
 import { drawTowerArt, drawBallistaArt, drawWatchArt } from './tower-art.js';
 import { drawBlacksmithArt, drawMasonryArt, drawSiegeArt } from './shop-art.js';
@@ -64,7 +83,7 @@ function drawPlain(b) {
 }
 
 function drawBody(b) {
-  if (b.type === 'farm') return b.look === 'caixas' ? drawFarm(b) : drawFarmArt(b, eraOf(b), farmState(b));
+  if (b.type === 'farm') return b.look === 'caixas' ? drawFarm(b) : egyptian(b) ? drawEgypt(b) : drawFarmArt(b, eraOf(b), farmState(b));
   if (b.progress < 1 && b.upgradeFrom) return drawUpgrade(b);
   if (b.progress < 1) return drawConstruction(b);
   // Pesquisa "Muralhas de pedra" em andamento: a pedra sobe em toda a madeira
@@ -73,19 +92,51 @@ function drawBody(b) {
   const draw = { keep: drawBase, camp: drawBase, house: drawHouse, store: drawStore, barracks: drawBarracks, archery: drawArchery, stable: drawStable, blacksmith: drawBlacksmith, masonry: drawMasonryShop, library: drawLibrary, tavern: drawTavern, tower: drawTower,
     palisade: drawWall, wall: drawWall, gate: drawGate, stonegate: drawGate, chapel: drawChapel, temple: drawTemple,
     stonetower: drawStoneTower, siege: drawSiegeWorkshop, mine: drawMine, market: drawMarket, mill: drawMill, dock: drawDock, watch: drawWatch, outpost: drawOutpost, corral: drawCorral, beasthouse: drawBeastHouse, fold: drawFold, citadel: drawCitadel, mon_abund: drawMonAbund, mon_guerra: drawMonGuerra, mon_saber: drawMonSaber, sawmill: drawSawmill, deepmine: drawDeepMine, deepquarry: drawDeepQuarry, widegate: drawWidePreview, widestonegate: drawWidePreview }[b.type];
+  const art = egyptian(b) && !barrier(b) ? drawEgypt : draw;   // muralha e portão trocam o desenho dentro de drawWall/drawGate
   const mlvl = masonryLevel(b);
-  if (mlvl && (b.look === 'caixas' || !(b.wall || b.gate || b.type === 'tower' || b.type === 'stonetower'))) drawPlinth(b, mlvl);
+  if (mlvl && !(b.type === 'citadel' && egyptian(b)) && (b.look === 'caixas' || !(b.wall || b.gate || b.type === 'tower' || b.type === 'stonetower'))) drawPlinth(b, mlvl);
   const lvl = damageLevel(b);
-  if (!lvl) return draw(b);
+  if (!lvl) return art(b);
   let boxes = track.boxes = [];
-  try { draw(b); } finally { track.boxes = null; }
+  try { art(b); } finally { track.boxes = null; }
   drawDamage(b, lvl, boxes);
+}
+
+// Muralha, cerca e portões (inclusive a prévia do portão largo)
+const barrier = b => { const d = BUILDINGS[b.type]; return !!(d.wall || d.gate || d.wide); };   // pelo tipo: o ícone não traz b.wall
+
+// Construções com desenho egípcio (lado Egito)
+function drawEgypt(b) {
+  const team = { c: TEAM_COLORS[b.team], d: TEAM_COLORS_DARK[b.team] }, era = eraOf(b);
+  if (b.type === 'house') return drawEgyptHouseArt(b, era, team);
+  if (b.type === 'store') return drawEgyptStoreArt(b, era, team);
+  if (b.type === 'farm') return drawEgyptFarmArt(b, era, team, farmState(b));
+  if (b.type === 'mill') return drawEgyptMillArt(b, era, team, millTier(b.team));
+  if (b.type === 'mine') return drawEgyptMineArt(b, era, team);
+  if (b.type === 'market') return drawEgyptMarketArt(b, era, team);
+  if (b.type === 'barracks') return drawEgyptBarracksArt(b, era, team);
+  if (b.type === 'archery') return drawEgyptArcheryArt(b, era, team);
+  if (b.type === 'blacksmith') return drawEgyptForgeArt(b, era, team);
+  if (b.type === 'chapel') return drawEgyptSanctuaryArt(b, era, team);
+  if (b.type === 'stable') return drawEgyptStableArt(b, Math.max(3, era), team);
+  if (b.type === 'siege') return drawEgyptSiegeShopArt(b, era, team);
+  if (b.type === 'corral') return drawEgyptCorralArt(b, era, team);
+  if (b.type === 'temple') return drawEgyptTempleArt(b, era, team);
+  if (b.type === 'beasthouse') return drawEgyptBeastHouseArt(b, Math.max(4, era), team);
+  if (b.type === 'tavern') return drawEgyptCampArt(b, Math.max(2, era), team);
+  if (BUILDINGS[b.type].group === 'monument') return drawEgyptMonumentArt(b, team);
+  if (b.type === 'citadel') return drawEgyptFortressArt(b, Math.max(4, era), team);
+  if (b.type === 'tower') return drawEgyptTowerArt(b, era, team, masonryLevel(b), hasSlits(b));
+  if (b.type === 'stonetower') return drawEgyptBastionArt(b, era, team, { masonry: masonryLevel(b) });
+  if (b.type === 'watch') return drawEgyptWatchArt(b, era, team, { lift: cityOn(b.team, 'lookout') ? 7 : 0, bell: cityOn(b.team, 'bell'), scope: cityOn(b.team, 'spyglass') });
+  if (b.type === 'dock') return drawEgyptDockArt(b, Math.max(2, era), dockSide(b), { nets: cityOn(b.team, 'nets'), nursery: cityOn(b.team, 'nursery') }, team);
+  return drawGovernorArt(b, era, team, hasSlits(b));
 }
 
 // Assinatura do desenho: tudo que muda a aparência de uma construção
 // pronta. null = não guardar em cache (obra, fazenda, reforço subindo).
 export function buildingSig(b) {
-  if (b.progress < 1 && !b.upgradeFrom && !b.walkable) return ['obra', b.type, b.team, eraOf(b), siteStep(b), b.wall || b.gate ? wallLinks(b).map(Number).join('') + (b.wg ? b.wax + b.wi : '') : '', +mirrored(b), b.look || '', b.model || 0].join('|');
+  if (b.progress < 1 && !b.upgradeFrom && !b.walkable) return ['obra', b.type, b.team, eraOf(b), siteStep(b), b.wall || b.gate ? wallLinks(b).map(Number).join('') + (b.wg ? b.wax + b.wi : '') : '', +mirrored(b), b.look || '', b.model || 0, +egyptian(b)].join('|');
   if (b.progress < 1 || b.walkable || b.upgradeFrom || b.wallH) return null;
   if (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0) return null;
   let sig = b.type + '|' + b.team;
@@ -101,6 +152,7 @@ export function buildingSig(b) {
   if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
   if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
   if (b.pen) sig += '|n' + (b.pen || []).join();   // guardados à vista no pátio
+  if (egyptian(b)) sig += '|eg';
   if (b.model) sig += '|h' + b.model;   // modelo da Casa e do Depósito
   if (b.look) sig += '|l' + b.look;   // desenho guardado (Debug vitrine)
   if (b.ore === 'stone') sig += '|p';   // Mina na pedra
@@ -148,7 +200,7 @@ function drawWallCached(b) {
   if (rise > 0) {
     const n = Math.ceil(Math.min(1, rise) * 12), from = b.upgradeFrom || b.type;
     draw = { ...b, progress: n / 12, type: b.upgradeFrom ? b.type : UPGRADE[b.type], upgradeFrom: from };
-    sig = [from, b.team, eraOf(b), wallLinks(b).map(Number).join(''), b.gate && gateOpen(b) ? 'o' : 'c', b.wg ? b.wax + b.wi + Number(mate(b, -1)) + Number(mate(b, 1)) : '', 'sobe', n].join('|');
+    sig = [from, b.team, eraOf(b), wallLinks(b).map(Number).join(''), b.gate && gateOpen(b) ? 'o' : 'c', b.wg ? b.wax + b.wi + Number(mate(b, -1)) + Number(mate(b, 1)) : '', 'sobe', n, +egyptian(b)].join('|');
   }
   if (!sig) return drawBuilding(b);
   sig += '|r' + rawLinks(b).map(Number).join('') + 'v' + wallVariant(b) + (inStair(b) ? 'e' : '') + (b.wg ? 'i' + b.wi : '');
@@ -156,8 +208,8 @@ function drawWallCached(b) {
   drawCached(damageLevel(b) ? b : sig, sig, worldToScreen(b.x, b.y), [40, 98, 40, 42], paint);
 }
 function drawFarmCached(b) {
-  const f = farmState(b), sig = ['farm', b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3, b.model || 0, f.near4, f.door].join('|');
-  drawCached(sig, sig, worldToScreen(b.x, b.y), [70, 14, 70, 72], () => drawBuilding(b));
+  const f = farmState(b), eg = egyptian(b), sig = ['farm', +eg, b.team, eraOf(b), f.grow, +!!f.plow, +!!f.rot, +(b.progress < 1), (b.id || 0) % 3, b.model || 0, f.near4, f.door].join('|');
+  drawCached(sig, sig, worldToScreen(b.x, b.y), [70, eg ? 44 : 14, 70, 72], () => drawBuilding(b));
 }
 
 // Obra: a imagem muda em 14 degraus de progresso (entre um e outro, fica em cache)
@@ -166,10 +218,10 @@ function drawConstruction(b) {
   const { x, y, size } = b;
   if (b.look !== 'caixas') {
     const progress = (siteStep(b) + 0.5) / 14, era = eraOf(b);
-    if (!b.wall && !b.gate) return drawSiteArt({ ...b, progress }, era);
+    if (!b.wall && !b.gate) return drawSiteArt({ ...b, progress, egypt: egyptian(b) }, era);
     if (BUILDINGS[b.type].stone) return (b.gate ? drawGate : drawWall)({ ...b, progress: 1, wallH: 3 + (b.gate ? 28 : 20) * progress });
-    if (b.wall) return drawWallArt(b, era, wallLinks(b), rawLinks(b), { stone: false, variant: wallVariant(b), stair: inStair(b), grow: progress });
-    return drawGateSiteArt(b, era, { ax: b.wg ? b.wax : gateAxis(wallLinks(b)), lo: !b.wg || !mate(b, -1), hi: !b.wg || !mate(b, 1), wide: !!b.wg, grow: progress });
+    if (b.wall) return (egyptian(b) ? drawEgyptWallArt : drawWallArt)(b, era, wallLinks(b), rawLinks(b), { stone: false, variant: wallVariant(b), stair: inStair(b), grow: progress });
+    return (egyptian(b) ? drawEgyptGateSiteArt : drawGateSiteArt)(b, era, { ax: b.wg ? b.wax : gateAxis(wallLinks(b)), lo: !b.wg || !mate(b, -1), hi: !b.wg || !mate(b, 1), wide: !!b.wg, grow: progress });
   }
   if (size === 1 && (b.wall || b.gate)) {   // peça de muralha em obra: só a base subindo
     floor(x + 0.1, y + 0.1, 0.8, 0.8, 'rgba(120,92,58,.6)');
@@ -987,8 +1039,9 @@ function drawDock(b) {
   if (s <= 1) { inland(); pier(); } else { pier(); inland(); }
 }
 
+const millTier = team => cityOn(team, 'windmill') ? 3 : cityOn(team, 'millstone') ? 2 : 1;
 function drawMill(b) {
-  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom, tier = cityOn(team, 'windmill') ? 3 : cityOn(team, 'millstone') ? 2 : 1;
+  const { x, y, team } = b, era = Math.max(2, eraOf(b)), z = cam.zoom, tier = millTier(team);
   if (b.look !== 'caixas') return drawMillArt(b, era, tier);
   floor(x, y, 2, 2, SHADOW);
   const X = x + 0.5, Y = y + 0.45, W = 1, D = 1, F = Y + D, R = X + W, H = [0, 0, 44, 52, 60, 68][era];
@@ -1059,7 +1112,7 @@ function inStair(b) {
 }
 
 function drawWall(b) {
-  if (b.look !== 'caixas') return drawWallArt(b, eraOf(b), wallLinks(b), b.links && !b.inLine ? [] : rawLinks(b), { stone: BUILDINGS[b.type].stone, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b), variant: wallVariant(b), stair: inStair(b) });
+  if (b.look !== 'caixas') return (egyptian(b) ? drawEgyptWallArt : drawWallArt)(b, eraOf(b), wallLinks(b), b.links && !b.inLine ? [] : rawLinks(b), { stone: BUILDINGS[b.type].stone, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b), variant: wallVariant(b), stair: inStair(b) });
   const { x, y } = b, [xm, xp, ym, yp] = wallLinks(b), era = eraOf(b);
   const stone = BUILDINGS[b.type].stone;
   if (!stone) {
@@ -1178,7 +1231,7 @@ function drawGate(b) {
   if (b.wg) return drawWideGate(b);
   if (b.look !== 'caixas') {
     const L = wallLinks(b);
-    return drawGateArt(b, eraOf(b), { stone: BUILDINGS[b.type].stone, ax: gateAxis(L), open: gateOpen(b), lo: true, hi: true, mid: true, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b) });
+    return (egyptian(b) ? drawEgyptGateArt : drawGateArt)(b, eraOf(b), { stone: BUILDINGS[b.type].stone, ax: gateAxis(L), open: gateOpen(b), lo: true, hi: true, mid: true, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b) });
   }
   const { x, y, team } = b, [xm, xp, ym, yp] = wallLinks(b);
   const alongY = (ym || yp) && !(xm || xp);   // a muralha corre no eixo y
@@ -1223,7 +1276,7 @@ function drawGate(b) {
 // Portão largo (3 peças): pilares só nas pontas (pedra: torrinhas mais
 // altas), folha e viga/arco contínuos; a bandeira (ou o estandarte) fica na peça do meio
 function drawWideGate(b) {
-  if (b.look !== 'caixas') return drawGateArt(b, eraOf(b), { stone: BUILDINGS[b.type].stone, ax: b.wax, open: gateOpen(b), lo: !mate(b, -1), hi: !mate(b, 1), wide: true, mid: b.wi === 0, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b) });
+  if (b.look !== 'caixas') return (egyptian(b) ? drawEgyptGateArt : drawGateArt)(b, eraOf(b), { stone: BUILDINGS[b.type].stone, ax: b.wax, open: gateOpen(b), lo: !mate(b, -1), hi: !mate(b, 1), wide: true, mid: b.wi === 0, slope: b.wallH ? 0 : masonryLevel(b), lvl: b.wallH ? 0 : damageLevel(b) });
   const { x, y, team } = b, alongY = b.wax === 'y', open = gateOpen(b), L = gateLook(b), stone = L.stone;
   floor(x, y, 1, 1, SHADOW);
   const H = b.wallH || (stone ? 28 : 22), P = L.P, door = stone ? WOOD : WOOD_DARK;
@@ -2000,7 +2053,8 @@ const BODY = { keep: [0.5, 26], camp: [0.6, 14], house: [0.25, 16], store: [0.2,
   blacksmith: [0.2, 18], masonry: [0.2, 18], library: [0.2, 16], chapel: [0.25, 22], temple: [0.25, 24], siege: [0.2, 18], market: [0.25, 14], mill: [0.5, 40], outpost: [0.25, 16], citadel: [0.5, 30], mon_abund: [0.5, 30], mon_guerra: [0.5, 30], mon_saber: [0.5, 30], watch: [0.25, 30], sawmill: [0.3, 16], tower: [0.2, 26], stonetower: [0.15, 30],
   mine: [0.2, 8], deepmine: [0.25, 14], deepquarry: [0.25, 14], palisade: [0.35, 14], wall: [0.3, 18], gate: [0.3, 14], stonegate: [0.3, 18] };
 const TOP = { dock: [42, 42, 46, 54, 56], outpost: [43, 43, 48, 51, 59], chapel: [53, 53, 53, 63, 60], library: [51, 51, 51, 62, 59], temple: [76, 76, 76, 76, 90], tower: [58, 58, 58, 68, 72], stonetower: [58, 58, 58, 58, 62], watch: [74, 74, 76, 82, 90], blacksmith: [42, 42, 44, 45, 54], masonry: [46, 46, 46, 48, 56], siege: [54, 54, 54, 54, 62], barracks: [48, 48, 51, 54, 62], archery: [44, 44, 46, 48, 54], stable: [54, 54, 54, 55, 62], market: [50, 50, 52, 58, 60], deepmine: [44, 44, 44, 44, 46], deepquarry: [46, 46, 46, 46, 48], mill: [56, 56, 60, 66, 70], sawmill: [44, 44, 44, 44, 44], house: [44, 42, 47, 67, 65], store: [39, 41, 44, 46, 58], corral: [0, 0, 50, 50, 50], beasthouse: [0, 0, 0, 44, 47], fold: [0, 28, 31, 37, 36], keep: [62, 60, 72, 110, 140], camp: [62, 60, 72, 110, 140], citadel: [0, 0, 0, 64, 92], temple: [0, 0, 0, 106, 128], mon_abund: [0, 0, 0, 0, 110], mon_guerra: [0, 0, 0, 0, 150], mon_saber: [0, 0, 0, 0, 148] };   // altura do telhado (o fogo do dano nasce nele)
-const topOf = (b, era) => TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
+const EG_TOP = { keep: GOVERNOR_TOP, camp: GOVERNOR_TOP, house: [32, 48, 56, 62, 70], store: [34, 44, 52, 50, 62], mill: [34, 40, 46, 56, 62], mine: [28, 28, 30, 34, 42], market: [34, 34, 40, 50, 60], barracks: [30, 30, 46, 52, 60], archery: [30, 30, 42, 50, 60], blacksmith: [28, 28, 36, 40, 42], chapel: [45, 45, 45, 52, 62], stable: [45, 45, 45, 48, 52], corral: [0, 0, 40, 60, 76], tower: [45, 45, 52, 60, 80], stonetower: [60, 60, 60, 66, 68], watch: [72, 72, 78, 86, 94], siege: [46, 46, 46, 68, 70], temple: [56, 56, 56, 56, 82], mon_abund: [0, 0, 0, 0, 190], mon_guerra: [0, 0, 0, 0, 160], mon_saber: [0, 0, 0, 0, 120], citadel: [100, 100, 100, 100, 132], tavern: [32, 32, 36, 48, 62] };
+const topOf = (b, era) => egyptian(b) && EG_TOP[b.type] ? EG_TOP[b.type][era - 1] : TOP[b.type] ? TOP[b.type][era - 1] : b.wall || b.gate ? 30 : b.size * 22;
 function rubbleMats(era, type) {
   if (stony(era, type)) return era >= 5 ? [ASHLAR, SOCLE] : era >= 4 ? [BLOCK, SOCLE] : [STONE, DARK_STONE];
   return era >= 3 ? [STONE, TIMBER, PLASTER] : era >= 2 ? [WOOD_DARK, DARK_STONE, WOOD] : [LOG, WOOD_DARK, THATCH];
@@ -2035,7 +2089,7 @@ function drawDamage(b, lvl, boxes) {
   const wall = mainWall(b, boxes), top = topOf(b, era);
   const [X, Y, W, D, h, B] = wall || [x + size * 0.27, y + size * 0.27, size * 0.46, size * 0.46, 0, 0];   // sem parede (tenda): o meio do lote
   const x0 = X, y0 = Y, x1 = X + W, y1 = Y + D, old = b.look === 'caixas';
-  if (!old) drawDamageArt(b, era, lvl, wall, stony(era, b.type));
+  if (!old) drawDamageArt({ ...b, egypt: egyptian(b) }, era, lvl, wall, egyptian(b) && !barrier(b) ? era > 1 : stony(era, b.type));
   else if (wall) cracks(b, lvl, x0, y0, x1, y1, B, h, s0);
   // entulho no pé das paredes da frente
   const mats = rubbleMats(era, b.type), m = (lvl === 1 ? 2 : 4) + (lvl === 2 ? size : 0);

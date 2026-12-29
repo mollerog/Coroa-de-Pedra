@@ -55,8 +55,8 @@ async function galeria(browser) {
     const { page, erros } = await abrir(browser, opcoes);
     // tela inicial e menus (a cena de fundo anda: a câmera fica onde estiver em 0,6 s)
     await foto(page, `${disp}-menu-inicial`, fotos);
-    await page.click('[data-panel="new"]'); await foto(page, `${disp}-menu-nova-partida`, fotos);
-    await page.click('[data-panel="main"]'); await page.click('[data-panel="opts"]'); await foto(page, `${disp}-menu-opcoes`, fotos);
+    await page.click('[data-panel="modes"]'); await page.click('[data-panel="new"]'); await foto(page, `${disp}-menu-nova-partida`, fotos);
+    await page.click('[data-panel="modes"]'); await page.click('[data-panel="main"]'); await page.click('[data-panel="opts"]'); await foto(page, `${disp}-menu-opcoes`, fotos);
     // cena de referência
     await montar(page, { nevoa: false });
     const zooms = disp === 'desktop' ? [0.6, 1, 1.6] : [0.6, 1, 1.6];

@@ -18,6 +18,7 @@ export const POWERS = {
   leap: { every: 8, min: 2, max: 5, time: 0.35, bleed: 5, dps: 5 },   // Leoa: Bote
   dive: { every: 9, range: 8, dmg: 20, out: 0.45, back: 0.6 },     // Falcão: Mergulho
   venom: { time: 4, dps: 4 },                                      // Apófis: veneno
+  bugle: { range: 3, spd: 0.2, ring: 4 },                         // Corneteiro: toque
   charge: { every: 12, len: 6, width: 0.8, warn: 0.8, time: 0.35 },   // Apófis: Investida do caos
 };
 
@@ -32,6 +33,9 @@ export const weighed = u => u.markUntil > G.time;
 // multiplica o dano que a unidade causa / recebe
 export const dealtMul = u => (1 + POWERS.fury.dmg * furyOf(u)) * (weighed(u) ? 1 - POWERS.weigh.dealt : 1);
 export const takenMul = u => (weighed(u) ? 1 + POWERS.weigh.taken : 1) * (u.guardedUntil > G.time ? 1 - POWERS.dominion.cut : 1);
+
+// Toque do Corneteiro: ele e os aliados perto andam mais rápido (dois corneteiros não somam)
+export const hasteMul = u => u.hasteUntil > G.time ? 1 + POWERS.bugle.spd : 1;
 
 // ---------- ações ----------
 const boss = o => !!(DEF[o.type].egypt && DEF[o.type].big);   // chefes e subchefes: não são empurrados; presos por metade do tempo
@@ -216,9 +220,20 @@ function move(u, dt) {
 }
 
 // Chamado a cada passo para cada unidade egípcia. true = está no meio de um salto/mergulho/investida
+function bugle(u) {
+  const P = POWERS.bugle;
+  let others = false;
+  for (const o of G.units) if (o.team === u.team && !o.dead && dist(u, o) <= P.range) { o.hasteUntil = G.time + lasts; if (o !== u && o.walking) others = true; }
+  if (others && ready(u)) {   // o anel mostra o alcance só quando o toque está servindo a alguém
+    u.powerAt = G.time + P.ring;
+    G.effects.push({ kind: 'roar', color: '#ffd45a', x: u.x, y: u.y, r: P.range, t: 0, duration: 0.9 });
+  }
+}
+
 export function updatePowers(u, dt) {
   if (u.act) { move(u, dt); return true; }
   switch (u.type) {
+    case 'eg_bugler': bugle(u); break;
     case 'eg_god_anubis': weigh(u); break;
     case 'eg_god_sobek': dominion(u); break;
     case 'eg_god_horus': eye(u); break;

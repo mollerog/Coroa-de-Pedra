@@ -24,7 +24,7 @@
 | Revide e posturas | pela postura da unidade (padrão Defensiva); andando, reage pelo alerta em marcha | as mesmas posturas e regras; atacantes (`raider`) agem como Agressiva e revidam batendo em prédio |
 | Explorador | luta como tropa (revida, socorre) | **não luta**: não revida, não socorre, não conta como exército e foge |
 | Máquina de cerco parada | atira só no que está ao alcance, prédio primeiro (não sai andando) | vai atrás da tropa inimiga mais perto (de 3 a 7 casas) |
-| Formação | você escolhe (Retângulo, Linha, Coluna, Caixa, Espalhada) | sempre Retângulo |
+| Formação | você escolhe (Solto, o padrão; Retângulo, Linha, Coluna, Caixa, Espalhada) | sempre Retângulo |
 | Era máxima | V | Fácil III, Normal IV, Difícil V |
 | Ataca antes da Era II | pode | nunca |
 | Doca, pesca, Galés, navio de cerco e Transporte | pode usar | só nos mapas de Mar (ver [07](07-ia-e-dificuldades.md)) |

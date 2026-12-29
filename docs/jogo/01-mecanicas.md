@@ -141,7 +141,7 @@ mínimo 1
 ### Quem luta sozinho
 
 - A cada 0,5 s, tropa parada procura inimigo por perto e ataca; tropa que leva dano parada revida (conforme a postura).
-- **Posturas** (botão Postura / tecla **V**, para soldados, arqueiros e cavalaria; a IA usa as mesmas): **Agressiva** persegue até o alvo morrer ou ficar inalcançável; **Defensiva** (padrão) persegue só até **8 casas** do posto (onde estava ao reagir), depois larga o alvo (6 s sem mirar nele de novo) e volta ao posto; **Manter** só bate no que está ao alcance e nunca sai do lugar; **Sem ataque** nunca ataca nem revida sozinha. Ordem direta de atacar vale sempre, sem limite nem volta. Máquina de cerco fica fora (já só atira ao alcance).
+- **Posturas** (botão Postura / tecla **V**, para soldados, arqueiros e cavalaria; a IA usa as mesmas): **Agressiva** persegue até o alvo morrer ou ficar inalcançável; **Defensiva** (padrão) persegue só até **8 casas** do posto (onde estava ao reagir), depois larga o alvo (6 s sem mirar nele de novo) e volta ao posto; **Manter** só bate no que está ao alcance e nunca sai do lugar; **Sem ataque** nunca ataca nem revida sozinha. Ordem direta de atacar vale sempre, sem limite nem volta. Se o alvo cai (ou a muralha rompe) com parte da tropa ainda a caminho, ela **segue até lá lutando** com o que encontrar (menos cerco, apoio e quem está em Manter ou Sem ataque). Máquina de cerco fica fora (já só atira ao alcance).
 - **Prédio inimigo perto:** sem tropa inimiga por perto, a tropa parada (Agressiva e Defensiva) ataca sozinha o prédio inimigo à vista a até **4 casas** da borda (muralha, portão e fazenda não contam); se aparecer tropa inimiga, passa a lutar com ela. **Manter** só bate no prédio que está ao alcance; **Sem ataque** nunca. Máquina de cerco segue a regra dela (prédio ao alcance primeiro).
 - **Alerta em marcha** (ordem de mover comum, posturas Agressiva e Defensiva): inimigo visto a até **6 casas** mostra um "!" sobre a unidade e a marcha continua; a até **3 casas**, ou se ela levar dano, luta e depois retoma o destino. **Retirada**: mover dado a unidade que luta ou levou dano nos últimos 3 s não alerta por 5 s. Manter e Sem ataque ignoram. O Explorador não reage.
 - Tropas paradas a até **7 casas** de um aliado atacado vão socorrer.
@@ -204,19 +204,25 @@ mínimo 1
 
 ## Caminho depois que algo cai
 
-- Quando um prédio, muralha ou portão some, quem está andando por um desvio que esse buraco pode encurtar refaz o caminho até o mesmo destino, e só troca se o novo for mais curto. Vale para unidade sozinha e para grupo em formação. Quem está lutando já refaz o caminho a cada 1 s.
+- Quando um prédio, muralha ou portão some, quem está andando por um desvio que esse buraco pode encurtar refaz o caminho até o mesmo destino, e só troca se o novo for mais curto. Vale para unidade sozinha e para grupo. Quem está lutando já refaz o caminho a cada 1 s.
 
-## Formações (grupo de 2 ou mais)
+## Andar em grupo
+
+- **Solto (padrão):** cada unidade vai pelo caminho mais curto, no próprio passo, e para numa casa própria em volta do clique (quem estava na frente fica na frente). Cavalo, elefante e máquina de cerco ocupam mais chão que a tropa a pé. **Ordem de marcha:** cavalaria corpo a corpo na frente, depois infantaria, atiradores montados (Arqueiro a cavalo, Laçador), atiradores a pé, Monge e Sacerdote, e o cerco por último. As casas de chegada seguem essa ordem; no caminho, quem é de trás e passou dos da frente alivia o passo (55%) até eles tomarem a dianteira, então a ordem vai se formando durante a marcha. Aldeão, Elefante de guerra, carro e animal manso não entram na ordem.
+
+## Formações (2 ou mais militares, escolhidas no botão Formação)
 
 | Formação | Como fica |
 |---|---|
-| Retângulo | corpo a corpo na frente, quem atira atrás (padrão; a IA usa sempre esta) |
+| Retângulo | corpo a corpo na frente, quem atira atrás (a IA usa sempre esta) |
 | Linha | larga e rasa: todos na frente |
 | Coluna | 2 de largura, em fila, seguindo o rastro do líder: boa para ponte e portão |
 | Caixa | corpo a corpo por fora; arqueiros, cerco e monges no meio |
 | Espalhada | vãos entre as unidades: a catapulta acerta menos gente |
 
-O grupo anda por um caminho só, a 90% da velocidade do mais lento, e sai andando sem esperar o grupo se arrumar.
+- **O botão forma no lugar, na hora.** As próximas ordens de andar mantêm a vaga de cada um (virar o grupo para trás inverte os lados, sem cruzar). O grupo anda por um caminho só, a 90% da velocidade do mais lento, **sem contar o cerco** (Catapulta, Bombarda e Aríete vão atrás no próprio passo e ocupam a vaga deles quando chegam); em passagem estreita vira fila e depois se refaz.
+- Ordem dada só a **parte** do grupo tira essa parte da formação. Grupo junto com unidades de fora anda solto, e o grupo continua formado. Apertar o botão de novo forma todos.
+- Aldeões e barcos não entram em formação.
 
 ## Mapas
 
@@ -228,7 +234,7 @@ O grupo anda por um caminho só, a 90% da velocidade do mais lento, e sai andand
 
 - O mapa é gerado pela semente (lagos, matas, conforme o tipo), e o terreno escolhido em Nova partida. No **Justo** (padrão) é **espelhado**: perto de cada Base há os mesmos frutos, ouro, matas e pedra (4 blocos atrás de cada Base). No meio, ouro, frutas e pedra se repetem por blocos de 48 e também são espelhados. Ou seja, os dois lados têm exatamente os mesmos recursos.
 - No **Livre** nada sai em par: água, matas, ouro, frutas, pedra, baús, guardiões e cardumes são sorteados para cada lado, em lugares diferentes a cada mapa. A quantidade de ouro, frutas e pedra é a mesma, e o jogo recusa o mapa em que um lado tem mais de 25% de árvores a mais a até 18 casas da Base, ou em que a caminhada média até o ouro, as frutas ou a pedra é mais de 20% maior (tenta a semente seguinte).
-- Abaixo do zoom 0,4 (só no Médio e no Grande) as unidades viram bonecos simples para o jogo ficar leve.
+- Unidades e animais têm o desenho completo em qualquer zoom.
 
 ### Tipos de mapa
 
@@ -243,6 +249,7 @@ Escolhido na tela inicial junto do tamanho (`MAP_TYPES` em `js/map.js`). A água
 | Relevo | H | platôs com paredão e rampas (1 nível; 2 níveis nos mapas médio e grande); dá bônus de altura | 2% / 3% / 3% |
 | Floresta densa | F | mata fechada: clareiras com as jazidas, ligadas por passagens de cerca de 3 casas; cada Base com 2 saídas ou mais (raramente elas se juntam numa só) | 1% / 2% / 2% |
 | Ilhas | I | cada Base na sua ilha, com ilhas sem dono no meio; só se atravessa de Transporte | 29% / 40% / 38% (48 / 96 / 192) |
+| Nilo | V | um rio largo entre as Bases, em qualquer ângulo (inclinado até ±40° e o mapa todo girado em quartos de volta: Bases em cima e embaixo ou dos lados), com 2 pontes perto das pontas (4 no mapa 192), margem verde, savana e deserto atrás; palmeiras na beira | 25% / 17% / 12% (areia: 18% / 45% / 63%) |
 | Mar (forma sorteada) e Ilhas | S, M, T, C, B, E, N | água que nasce na borda do mapa; permite Doca e pesca | de 13% (Estreito) a 38% (Península) |
 
 - **Relevo:** o topo de um platô tem 1 nível de altura (ou 2). O **paredão** em volta é rocha bloqueada (ninguém passa nem constrói) e as **rampas** de 3 casas que cortam o paredão são andáveis, e nelas só se constrói muralha e portão. Recursos e árvores podem estar no topo. O bônus de altura de combate está em "Combate" acima.

@@ -13,6 +13,7 @@ import { setLiftAt } from '../relief.js';
 import { ctx, setContext } from './draw.js';
 import { rng, seedOf } from './materials.js';
 import { OUT, lerp, shape, pen, oval, tone } from './build-kit.js';
+import { javelin, throwStick } from './egypt-mercs.js';
 
 const PI = Math.PI, TAU = PI * 2;
 
@@ -20,7 +21,7 @@ const PI = Math.PI, TAU = PI * 2;
 // De onde sai cada tiro: [altura, quanto à frente do atirador]. Prédio que cresce com a era: uma altura por era.
 const FROM = {
   tower: [[58, 58, 58, 58, 66], 14], stonetower: [78, 10], keep: [[30, 52, 78, 78, 96], 0], camp: [[30, 52, 78, 78, 96], 0], outpost: [[40, 40, 44, 50, 54], 0], citadel: [[80, 80, 80, 80, 112], 0],
-  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], arquebus: [19, 17], skirmisher: [22, 9], eg_cobra: [24, 12], eg_apophis: [58, 34], eg_god_horus: [96, 24], ambusher: [21, 9], roper: [34, 6],
+  horsearcher: [27, 12], galley: [16, 14], catapult: [30, 0], eg_tower: [72, 10], bombard: [20, 25], siegeship: [16, 20], fireship: [18, 36], eg_fireship: [24, 34], eg_siegeship: [40, 6], arquebus: [19, 17], skirmisher: [22, 9], eg_throwstick: [20, 9], eg_javelin: [22, 9], eg_cobra: [24, 12], eg_apophis: [58, 34], eg_god_horus: [96, 24], ambusher: [21, 9], roper: [34, 6],
 };
 const HAND = [18, 11];                                   // arqueiro e besteiro
 const muzzle = f => {
@@ -86,6 +87,28 @@ function drawArrow(f, k) {
         ctx.fillStyle = edge; ctx.beginPath(); ctx.arc(x, y, r + 0.6, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = core; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       }
+    });
+    return;
+  }
+  if (f.from === 'eg_slinger') {   // bala de chumbo da funda: pequena, rasante, com um risco curto
+    const p = path(f, d => Math.min(10, d * 0.03), 13);
+    placed(p.o, p.d + 80, () => {
+      const [x, y] = p.at(k), b = p.at(Math.max(0, k - 0.14)), s = p.floor(k);
+      oval(s[0], s[1], 3, 1.3, 'rgba(20,16,24,.22)');
+      pen([b, [x, y]], 'rgba(255,252,238,.5)', 1.6); oval(x, y, 3, 2.3, '#8e97a0', 1.6); oval(x - 0.9, y - 0.7, 0.9, 0.6, '#dfe6ec');
+    });
+    return;
+  }
+  if (f.from === 'eg_throwstick' || f.from === 'eg_javelin') {   // Egito: voa a mesma arma que o boneco segura (egypt-mercs.js)
+    const spin = f.from === 'eg_throwstick', p = path(f, d => Math.min(spin ? 16 : 24, (spin ? 4 : 6) + d * (spin ? 0.04 : 0.06)), 12), C = TEAM_COLORS[f.team] || TEAM_COLORS[0];
+    placed(p.o, p.d + 120, () => {
+      const a = p.at(k), b = p.at(Math.min(1, k + 0.03)), c = p.at(Math.max(0, k - 0.03)), s = p.floor(k);
+      pen([[s[0] - 5, s[1]], [s[0] + 5, s[1]]], 'rgba(20,16,24,.2)', 2);
+      ctx.translate(a[0], a[1]);
+      if (spin) { ctx.rotate(k * TAU * 3); ctx.translate(-3, 3.5); return throwStick(C); }   // gira pelo meio
+      ctx.rotate(Math.atan2(b[1] - c[1], b[0] - c[0]));
+      ctx.fillStyle = 'rgba(255,252,238,.38)'; ctx.beginPath(); ctx.moveTo(-24, -0.8); ctx.lineTo(-24 - Math.min(16, k * p.d * 0.5), 0); ctx.lineTo(-24, 0.8); ctx.fill();
+      ctx.translate(-19.1, 0); ctx.rotate(PI / 2); javelin(C);   // a ponta de bronze (y = -19,1) na frente
     });
     return;
   }

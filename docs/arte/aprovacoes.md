@@ -193,3 +193,113 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/025/`.
 - Sem prancha própria, pelo mesmo desenho: ícones do painel e poses espelhadas.
 - Resultado: **APROVADAS** por Gabriel em 26/12/2026: lote 1 ("Tá aprovado os design", 11:00 BRT) e, com o lote 1 refeito no padrão de figuras e o lote 2, "Ficou muito bom, aparentemente tudo dentro do padrão. Excelente." (14:58 BRT).
+
+## 026 · Deuses egípcios e subchefes
+- Os cinco deuses, o Falcão de Hórus, Apófis, Ammit, Leoa de Sekhmet e Crocodilo de Sobek: porte, caminhada, golpe e pronto, cor do time e ícones, como estão no jogo (v0.148.0).
+- Sem prancha nova: ele avaliou o que já está na arena.
+- Fora: construções egípcias (o Colosso segue provisório) e o ícone do urso de guerra.
+- Resultado: **APROVADOS** por Gabriel em 26/12/2026 19:12 BRT: "sobre o ponto que você falou ali, que faltou minha aprovação na arte dos deuses e subchefes, tá aprovado".
+
+## 027 · Texto de ajuda da formação nas Opções
+- Só texto: as duas linhas da formação na ajuda, que passam a descrever a formação pelo botão (v0.174.0). Sem mudança de desenho.
+- Resultado: **APROVADO** por Gabriel em 27/12/2026 09:02 BRT: "Pode atualizar", respondendo ao pedido para atualizar esse texto.
+
+## 028 · Ícone do soldado mais alto, sem a ponta da lança
+- Ícone do Exército e do soldado no Quartel (três níveis): o boneco sobe para ficar na altura do aldeão e a ponta da lança sai do quadro (v0.172.0). O desenho da unidade no mapa não muda.
+- Resultado: **APROVADO** por Gabriel em 27/12/2026: "Publicar" no preview dos três ajustes (08:47 BRT) e, ao aviso da trava vermelha, "Avisa ele, tá aprovado, pra poder passar certinho." (09:10 BRT).
+
+## 029 · Tela Nova partida com o Tipo de partida
+- Tela como está desde a v0.178.0 (botão Voltar para o Tipo de partida). Sem mudança nas demais peças. A impressão é a que a trava deu no GitHub, igual na v0.178.0 e na v0.179.0.
+- Resultado: **APROVADA** por Gabriel em 27/12/2026 17:29 BRT: "Pode marcar como aprova a tela".
+
+## 030 · Nova partida com botões do mesmo tamanho
+- Botões de mapa, tipo e terreno do mesmo tamanho, descrição só da opção escolhida e títulos das seções em destaque (v0.182.0). Impressão tirada da trava no GitHub.
+- Resultado: **APROVADA** por Gabriel em 27/12/2026 21:17 BRT: "Ficou bom, ficou ótimo. Pode publicar.", vendo a imagem da tela.
+
+## 031 · Piso das construções egípcias por era
+- Todas as construções egípcias no jogo (partes 8 a 13): terra batida nas Eras I a III, pedra lisa na IV, pedra quadriculada na V. Importantes têm piso já na III (Casa do governador e Mercado; o Santuário fica como estava). Fazenda e Mina sem mudança; o medieval não mudou (v0.189.0).
+- A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Resultado: **APROVADO** por Gabriel em 28/12/2026 01:31 BRT: "os chãos ficou bom, tá? Pode definir o padrão [...] e aí publicar essas melhoras", vendo o preview por construção e era.
+
+## 032 · Biga de lanceiro e Estábulo de bigas (Egito jogável, parte 14)
+- Biga de lanceiro normal e pesada (Cavaleiro e Cavaleiro pesado) e Estábulo de bigas nas Eras III–V (v0.190.0).
+- Imagens em `aprovacoes/032/`. Sem prancha própria: poses espelhadas, obra, dano, ruína e ícones (estes fora da trava).
+- Resultado: **APROVADOS** por Gabriel em 28/12/2026: as bigas às 01:30 BRT ("Eu gostei das unidades") e o estábulo corrigido às 01:39 ("Beleza, tá aprovado. Pode publicar.").
+
+## 033 · Torre e Vigia egípcias (Egito jogável, parte 15)
+- Torre e Vigia nas Eras II–V, com Seteiras, Alvenaria reforçada (pé de granito) e as pesquisas da Vigia (v0.191.0; publicada em 28/12 às 13:24 BRT a pedido: "Pode publicar").
+- Imagens em `aprovacoes/033/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Resultado: **APROVADAS** por Gabriel em 28/12/2026 12:47 BRT: "Agora ficou bom, ficou legal. Pode dar como aprovado esses pontos [...] Sem publicar", depois dos ajustes na Vigia (um X por lado, escada na face, cobertura maior) e no reforço.
+
+
+## 034 · Cerca de junco, Muralha e portões egípcios (Egito jogável, parte 16)
+- Cerca de junco nas Eras I–V, Muralha nas III–V e os portões simples e largos dos dois (v0.192.0).
+- Imagens em `aprovacoes/034/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Resultado: **APROVADOS** por Gabriel em 28/12/2026 13:23 BRT: "Agora ficou bom, tá ok. Agora pode ver a questão de dano, construção. Quando estiver pronto, já publica."
+- Obra, dano e ruína, feitos depois: **APROVADOS** em 28/12/2026 13:45 BRT: "Tudo certo, as imagens ficaram ok." Os ícones não estavam nas imagens e seguem sem avaliação.
+
+## 035 · Oficina de cerco, Abrigo de sapadores e Torre de assalto (Egito jogável, parte 17)
+- Oficina de cerco nas Eras III–V, Abrigo de sapadores (III–V) e Torre de assalto, normal e reforçada (v0.193.0).
+- Imagens em `aprovacoes/035/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Resultado: **APROVADOS** por Gabriel em 28/12/2026 13:44 BRT: "Beleza, ficou bom. Pode fazer todos os testes necessários, publica e manda o coordenador seguir com as fases."
+- Obra, dano, ruína, ícones e a saraivada de flechas da torre foram feitos depois da aprovação; ele ainda não os avaliou.
+- Chuva de flechas da Torre de assalto (v0.193.1): **APROVADA** em 28/12/2026 15:10 BRT: "Sim, tá aprovado. Pode publicar."
+
+## 036 · Templo em terraços e Sumo sacerdote (Egito jogável, parte 18)
+- Templo nas Eras IV e V e Sumo sacerdote parado, andando e convertendo (v0.194.0).
+- Imagens em `aprovacoes/036/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Resultado: **APROVADOS** por Gabriel em 28/12/2026 15:06 BRT: "Agora sim [...] aprovados, falta só as versões de construção e dano. Quando tiver pronto já publico."
+- Obra, dano, ruína e ícones foram feitos depois da aprovação; ele ainda não os avaliou.
+- Obra do Templo com as paredes da frente cobrindo os volumes de dentro (v0.194.1, `036/3-obra-dano-ruina.png`): **APROVADA** em 28/12/2026 17:39 BRT: "Isso, perfeito. Tá aprovado. Pode publicar". A mesma imagem mostra dano e ruína, que não mudaram.
+
+## 037 · Monumentos egípcios: Obelisco, Colosso e Pirâmide (Egito jogável, parte 20)
+- Os três no lote 6x6, Era V, com obra, dano, ruína e ícones (v0.195.0).
+- Imagens em `aprovacoes/037/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Desenhos prontos **APROVADOS** por Gabriel em 28/12/2026 18:43 BRT: "Beleza, tudo aprovado aqui."
+- Publicação autorizada em 28/12/2026 18:54 BRT, depois de enviadas obra, dano, ruína, ícones e Debug construções: "Isso aí, publica e boa."
+
+## 038 · Fortaleza de fronteira (Egito jogável, parte 19)
+- Cidadela egípcia no lote 6x6, Eras IV e V, com obra, dano, ruína e ícone (v0.196.0).
+- Imagens em `aprovacoes/038/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Resultado: **APROVADA** por Gabriel em 28/12/2026 18:53 BRT: "Pode aprovar logo isso. E publica. Faz aí a construção, tudo, destruição e boa." A Era IV já tinha sido aprovada às 18:47 ("tá beleza").
+- Obra, dano, ruína e ícone foram feitos depois dessa mensagem; ele ainda não os avaliou.
+
+## 039 · Casa das Feras egípcia e leopardo (Egito jogável)
+- Casa das Feras no lote 4x4, Eras IV e V, com obra, dano, ruína e ícone; leopardo selvagem, domado, de guerra e morto (v0.197.0).
+- Imagens em `aprovacoes/039/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
+- Desenho: conexão da muralha com a torrezinha e leopardo **APROVADOS** por Gabriel em 28/12/2026 19:39 BRT ("Meu pardo ficou ótimo", "Ficou ótima essa conexão").
+- Jogo (obra, dano, ruína, ícones): em 28/12/2026 20:09 BRT pediu só a ordem da torre atrás da casa ("o restante tá bom"); corrigido e **publicação autorizada** às 20:31 BRT: "Beleza, então, pode publicar."
+
+## 040 · Acampamento de estrangeiros e mercenários egípcios (substituto da Taverna)
+- Acampamento no lote 3x3, Eras II a V, com obra, dano, ruína e ícone; machadeiro cananeu, lançador líbio, dardeiro cananeu, maceiro núbio e carro cananeu, com o bastão e a azagaia no ar (v0.198.0).
+- Imagens em `aprovacoes/040/`. A trava ainda não cobre as construções e tropas egípcias jogáveis: não há impressão registrada para estas peças.
+- Mercenários **APROVADOS** por Gabriel em 28/12/2026 19:50 BRT ("As unidades que você desenhou estão aprovadas"); o acampamento às 20:29 ("Não era exatamente o que eu queria, mas beleza, pode tá aprovado").
+- Jogo (obra, dano, ruína, ícones e tiros): às 20:54 pediu que o que é lançado fosse a mesma arma segurada; corrigido e **APROVADO** com publicação autorizada às 20:58: "Beleza, agora sim ficou bom. Tá aprovado. Pode publicar."
+
+## 041 · Substitutos egípcios do Exército e do Cercado
+- Arqueiro composto, fundeiro de chumbo, Sapadores reais, Bastião de arqueiros, camelo, carro de bois, carro de burro, elefante de guerra e Cercado (Eras III a V), com obra, dano, ruína e ícones do Cercado e do Bastião (v0.199.0).
+- Imagens em `aprovacoes/041/`. A trava ainda não cobre as construções e tropas egípcias jogáveis. As peças novas dela são só as do carro de burro, registradas em `referencias.json`.
+- Tropas e montarias **APROVADAS** por Gabriel em 28/12/2026, uma a uma ("o arqueiro e o outro tá aprovado", "as unidades ali que você fez, camelo, elefante, o outro tá aprovado", "os carros de burro também tá bom", torre "Perfeito").
+- Cercado **APROVADO** com a cobertura A e publicação autorizada às 20:53: "Beleza, tá ótimo. Aprovado, publica, encerra a trend."
+- Obra, dano, ruína e ícones do Cercado e do Bastião **APROVADOS** às 21:17: "Aprovado". Na mesma mensagem foi avisado que a obra e a ruína do Bastião saem quadradas e o pronto é redondo; correção fica para depois.
+
+## 042 · Obra e ruína redondas do Bastião de arqueiros
+- Marcação, obra e ruína do Bastião egípcio (Eras IV e V) em anel, como o desenho pronto (v0.199.1). Defeito corrigido: saíam quadradas.
+- Imagem em `aprovacoes/042/`. A trava ainda não cobre estas peças.
+- **APROVADO** por Gabriel em 28/12/2026 22:07 BRT: "Blz aprovado".
+
+## 043 · Porto do Nilo e barcos egípcios (substituto da Doca)
+- Porto do Nilo (Eras II a V) com obra, dano, ruína e ícone; barco de pesca (canoa de papiro na Era II, barco com vela depois), três galés, três transportes, dois navios de fogo com naja e duas torres de arqueiros flutuantes (v0.200.0).
+- Imagens em `aprovacoes/043/`. A trava ainda não cobre construções, tropas e barcos egípcios: não há impressão registrada para estas peças.
+- **APROVADOS** por Gabriel em 28/12/2026 (BRT): Porto ("Beleza, aprovado"); canoa e transporte (22:23, "Esse daqui tá aprovado"); obra, dano e ruína (22:24, "tudo aprovado"); galés e pesca (22:21, "não tá perfeito, mas eu entendo. Então pode ir"); naja e torre (22:29, "está aprovado os dois"). Publicação autorizada às 22:30: "Beleza, pode publicar".
+- Os ícones de botão dos barcos são o próprio desenho aprovado, reduzido; não foram mostrados em separado.
+
+## 044 · Nomes dos botões da Doca (os dois lados)
+- Pesca, Galé, Fogo, Barca, Torre/Cerco e melhorias II e III, para caberem inteiros (v0.200.1).
+- **APROVADO** por Gabriel em 28/12/2026 22:44 BRT: "Está aprovado."
+
+## 045 · Mapa do Nilo: zebra, hipopótamo, crocodilo alfa e o botão no menu
+- Zebra, hipopótamo e crocodilo alfa (parados, andando, atacando, na água e abatidos), o botão "Nilo" em Nova partida e o mapa novo (v0.201.0). A doma fica para outra etapa.
+- Imagens em `aprovacoes/045/`. O mapa em si (chão, rio) não é coberto pela trava.
+- **APROVADOS** por Gabriel em 28/12/2026 (BRT): vivos ("Zebra e hipopótamo tá aprovado" 22:45; crocodilo preto 22:46); carcaças, mapa e menu 23:02 ("Beleza, tá aprovado"). Publicação autorizada às 23:16: "Pode publicar, ficou ótimo".
+- As carcaças meia comida e podre são o mesmo desenho com a carne ou o tom mudados; não foram mostradas em separado.

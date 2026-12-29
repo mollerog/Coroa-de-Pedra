@@ -6,6 +6,10 @@
 // O tronco tem a origem no quadril: serve igual a pé e montado.
 // Uma tropa = um `kit` (elmo, proteção, escudo, arma) por era e nível (`tierOf`).
 // =====================================================================
+import { EGYPT_PEOPLE } from './egypt-people.js';
+import { drawSapperShelter, drawAssaultTower } from './egypt-engines.js';
+import { drawEgyptCamel, drawEgyptOxCart, drawEgyptDonkeyCart, drawEgyptElephant } from './egypt-mounts.js';
+import { drawHighPriest } from './egypt-troops-c.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, UNITS, CARRY_CAPACITY, WHEELBARROW } from '../config.js';
 import { G, cam, cityOn, troopTier } from '../state.js';
 import { ctx, canvas, ellipse, style } from './draw.js';
@@ -15,6 +19,7 @@ import { TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBear, drawBuffal
 import { toolOf, chargeUp, drawHaulAntigo } from './sprites.js';
 import { drawRelic } from './relic-art.js';
 import { MERCS, PRETO } from './merc-art.js';
+import { EGYPT_MERCS } from './egypt-mercs.js';
 
 export const OUT = '#2a1b13', SKIN = '#e6bb91', SKIN_DK = '#c48f66', HAIR = '#5a3a22';
 export const STEEL = '#c6ccd3', STEEL_DK = '#8b939c', EDGE = '#f3f6f8', MAIL = '#8d949c', WOOD = '#7a5432', WOOD_LT = '#a97c4c', LEATHER = '#6e4a2c', GOLD = '#e9b93a';
@@ -280,7 +285,7 @@ function shield(kind, color, era) {
 }
 
 // ---------- armas (origem = mão; a arma aponta para cima) ----------
-function spear(tier, color) {
+function spear(tier, color, E) {
   const top = [-21, -27, -25][tier];
   stick(0, 12.5, 0, top, 1.15, WOOD_LT);
   if (tier === 2) {   // alabarda: machado, gancho e ponta
@@ -288,7 +293,7 @@ function spear(tier, color) {
     part('M-.4-21.4L-4-20.2L-.4-18.6Z', STEEL_DK); part('M-1-24.4L0-31.6L1-24.4Z', STEEL);
   } else {
     const s = tier ? 1.15 : 1;
-    at(0, top, 0, () => { ctx.scale(s, s); part('M-.7.6L-1.9-2.6L0-7.4L1.9-2.6L.7.6Z', STEEL, () => fill('M0-8L0 1L3 1L3-4Z', STEEL_DK)); });
+    at(0, top, 0, () => { ctx.scale(s, s); part('M-.7.6L-1.9-2.6L0-7.4L1.9-2.6L.7.6Z', E ? E.metal : STEEL, () => fill('M0-8L0 1L3 1L3-4Z', E ? '#a8761f' : STEEL_DK)); });
     if (tier) part(`M-.5 ${top + 2.4}L-7.4 ${top + 3.6}L-5.4 ${top + 5.2}L-7.4 ${top + 7}L-.5 ${top + 7.2}Z`, color);
   }
 }
@@ -569,33 +574,34 @@ const VCLOTH = ['#e0cfa4', '#d8c59a'];
 const strikes = u => !u.working && (u.attackAnim > 0 || (u.state === 'attack' && !u.walking));
 const rests = u => !!u.carry && !u.working && !u.walking && u.state === 'idle';
 function drawVillager(u, color, era) {
-  const g = stride(u), dark = u.hitFlash > 0 ? '#fff' : TEAM_COLORS_DARK[u.team], sleeve = era >= 3 ? dark : VCLOTH[era - 1];
+  const E = u.civ === 'egypt' ? EGYPT_PEOPLE : null;   // lado Egito: mesmas poses, roupa e cabeça de egypt-people.js
+  const g = stride(u), dark = u.hitFlash > 0 ? '#fff' : TEAM_COLORS_DARK[u.team], skin = E ? E.skin : SKIN, sleeve = E ? E.skin : era >= 3 ? dark : VCLOTH[era - 1];
   const haul = hauls(u), kind = u.working ? toolOf(u) : null, load = u.carry && !u.working && !haul && !strikes(u) && !rests(u) ? u.carryType : null;
-  const t = G.time + u.id * 0.37, legC = era === 1 ? '#9a8262' : pants, boot = era === 1 ? '#8a6a45' : BOOT;
+  const t = G.time + u.id * 0.37, legC = E ? E.legs : era === 1 ? '#9a8262' : pants, boot = E ? E.boot : era === 1 ? '#8a6a45' : BOOT;
   const b = blow(u), fight = !kind && !load && (b.v !== 0 || strikes(u));
   if (rests(u) && !haul) grounded(u.carryType);
   const S = { axe: 11, pick: 7, hammer: 13, sickle: 9, basket: 6 }[kind] || 0, swing = Math.sin(t * S);   // 1 = ferramenta no alvo
   if (kind) { g.f = [2.8, 0]; g.n = [-2, 0]; g.y += 0.5 + (kind === 'sickle' || kind === 'basket' ? 1.4 : 0); }
-  if (u.fem && u.walking) for (const p of [g.n, g.f]) { p[0] *= 0.62; p[1] *= 0.45; }
+  if (u.fem && u.walking) for (const p of [g.n, g.f]) { p[0] *= E ? 0.72 : 0.62; p[1] *= E ? 0.5 : 0.45; }
   ctx.save();
-  if (u.fem) { ctx.beginPath(); ctx.rect(-20, g.y + 6, 40, 20); ctx.clip(); }   // o joelho não fura a saia: só aparece o que passa da barra
+  if (u.fem) { ctx.beginPath(); ctx.rect(-20, g.y + (E ? 7.4 : 6), 40, 20); ctx.clip(); }   // o joelho não fura a saia: só aparece o que passa da barra
   humanLeg(true, g, tint(legC, 0.72), tint(boot, 0.8)); humanLeg(false, g, legC, boot);
   ctx.restore();
   const lean = kind === 'sickle' || kind === 'basket' ? 0.42 + swing * 0.05 : kind ? 0.12 + swing * 0.13 : load ? 0.1 : u.walking ? 0.05 : 0;
   at(0, g.y, lean, () => {
-    const cabeca = () => at(0.9, -13, -lean * 0.5, () => u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
-    const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), SKIN), armN = (x, y) => { arm(-2.4, -7.6, x, y, 1, sleeve, SKIN); if (!load && !(u.fem && era <= 2)) sobreOmbro(-2.4, -7.6, cabeca); /* a trança das eras I e II passa por trás */ };
+    const cabeca = () => at(0.9, -13, -lean * 0.5, () => E ? E.head(u.fem, color) : u.fem ? FEM_HATS[era - 1](color) : HATS[era <= 2 ? 'straw' : era === 3 ? 'hood' : 'felt'](era === 3 ? '#8c7556' : color, era >= 5));
+    const armsF = (x, y) => arm(3.2, -7.8, x, y, 1, tint(sleeve, 0.78), skin), armN = (x, y) => { arm(-2.4, -7.6, x, y, 1, sleeve, skin); if (!load && (E || !(u.fem && era <= 2))) sobreOmbro(-2.4, -7.6, E ? () => { E.shoulder(u.fem, color); cabeca(); } : cabeca); /* a trança das eras I e II passa por trás */ };
     if (load === 'wood') { }   // vai no ombro, por cima
     else if (!kind && (!haul || fight || rests(u)) && !load) armsF(3.6 + g.sw * 2.4, 0.4);
-    if (u.fem) dress(color, era, lean, g.sw); else torso('tunic', u.team, color, era);
-    if (near && era >= 2 && !u.fem) part('M-3.9-.2L-1.5 .1L-1.4 2.8C-2.2 3.5-3.6 3.3-4.2 2.6Z', LEATHER);   // bolsa
-    if (era >= 5 && !u.fem) line('M-4.9 2.7C-2.4 3.7 2.6 3.6 5.2 2.5', GOLD, 0.9);
+    if (E) E.body(u.fem, color, lean, g.sw); else if (u.fem) dress(color, era, lean, g.sw); else torso('tunic', u.team, color, era);
+    if (near && era >= 2 && !u.fem && !E) part('M-3.9-.2L-1.5 .1L-1.4 2.8C-2.2 3.5-3.6 3.3-4.2 2.6Z', LEATHER);   // bolsa
+    if (era >= 5 && !u.fem && !E) line('M-4.9 2.7C-2.4 3.7 2.6 3.6 5.2 2.5', GOLD, 0.9);
     cabeca();
     if (load) { carry(load, u, armsF, armN); return; }
     if (haul && !fight && !rests(u)) { armsF(6, -1.4); armN(4.6, -0.6); return; }
     if (fight) {   // caça e defesa: lança curta de caçador
       const v = b.v, hx = 1 + Math.max(0, v) * 5 + Math.min(0, v) * 4, hy = -5.4;
-      armN(hx, hy); at(hx, hy, 1.45, () => { ctx.scale(0.72, 0.72); spear(0, color); }); grip(hx, hy, SKIN); return;
+      armN(hx, hy); at(hx, hy, 1.45, () => { ctx.scale(0.72, 0.72); spear(0, color, E); }); grip(hx, hy, skin); return;
     }
     if (!kind) { armN(-2.6 - g.sw * 2.6, 0.5); return; }
     if (kind === 'basket') {
@@ -607,18 +613,19 @@ function drawVillager(u, color, era) {
     const hx = kind === 'sickle' ? 5.2 + swing * 1.2 : lerp(-0.4, 4.4, w), hy = kind === 'sickle' ? -1.4 : lerp(two ? -9 : -11.6, two ? -5 : -5.6, w);
     if (two) armsF(hx + Math.sin(ang) * 4, hy - Math.cos(ang) * 4); else armsF(5.6, -2.4);
     armN(hx, hy);
-    at(hx, hy, ang, () => tool(kind, u.team));
-    grip(hx, hy, SKIN); if (two) grip(hx + Math.sin(ang) * 4, hy - Math.cos(ang) * 4, SKIN);
+    at(hx, hy, ang, () => tool(kind, u.team, E));
+    grip(hx, hy, skin); if (two) grip(hx + Math.sin(ang) * 4, hy - Math.cos(ang) * 4, skin);
   });
 }
-function tool(kind, team) {
-  if (kind === 'sickle') { stick(0, 1.4, 0, -2.6, 1.1, WOOD_LT); line('M0-2.8C-2.6-4.6-2.4-9 1.6-9.4C4-9.4 5.4-8 5.8-6', OUT, 2.2); line('M0-2.8C-2.6-4.6-2.4-9 1.6-9.4C4-9.4 5.4-8 5.8-6', STEEL, 1.2); return; }
+function tool(kind, team, E) {
+  const steel = E ? E.metal : STEEL, edge = E ? E.shine : EDGE;   // Egito: ferramenta de bronze
+  if (kind === 'sickle') { stick(0, 1.4, 0, -2.6, 1.1, WOOD_LT); line('M0-2.8C-2.6-4.6-2.4-9 1.6-9.4C4-9.4 5.4-8 5.8-6', OUT, 2.2); line('M0-2.8C-2.6-4.6-2.4-9 1.6-9.4C4-9.4 5.4-8 5.8-6', steel, 1.2); return; }
   const big = kind === 'pick' && cityOn(team, 'mining'), top = kind === 'hammer' ? -8 : big ? -13.4 : -12;
   stick(0, 2.6, 0, top, 1.15, WOOD_LT);
   at(0, top, 0, () => {
-    if (kind === 'axe') { part('M-.6-.8L1-1C2.6-1.4 4-2.4 5-3.6C6-1 6 2 5 4.4C3.8 3.2 2.4 2.4 1 2.2L-.6 2Z', STEEL, () => line('M5-3.6C6-1 6 2 5 4.4', EDGE, 1.3)); if (cityOn(team, 'axe')) part('M.6-.8L-1-1C-2.6-1.4-4-2.4-5-3.6C-6-1-6 2-5 4.4C-3.8 3.2-2.4 2.4-1 2.2L.6 2Z', STEEL); }
-    else if (kind === 'pick') { ctx.scale(big ? 1.2 : 1, big ? 1.2 : 1); part('M-6 2.8C-4.6-.4-2.4-1.6 0-1.6C2.4-1.6 4.6-.4 6 2.8C3.8 1.2 2 .7 0 .7C-2 .7-3.8 1.2-6 2.8Z', big ? STEEL : '#9aa1a9'); }
-    else part('M-3.2-1.6L3.4-1.6L3.4 1.6L-3.2 1.6Z', '#a3aab1', () => ellipse(0, -1.4, 3.6, 0.7, EDGE));
+    if (kind === 'axe') { part('M-.6-.8L1-1C2.6-1.4 4-2.4 5-3.6C6-1 6 2 5 4.4C3.8 3.2 2.4 2.4 1 2.2L-.6 2Z', steel, () => line('M5-3.6C6-1 6 2 5 4.4', edge, 1.3)); if (cityOn(team, 'axe')) part('M.6-.8L-1-1C-2.6-1.4-4-2.4-5-3.6C-6-1-6 2-5 4.4C-3.8 3.2-2.4 2.4-1 2.2L.6 2Z', steel); }
+    else if (kind === 'pick') { ctx.scale(big ? 1.2 : 1, big ? 1.2 : 1); part('M-6 2.8C-4.6-.4-2.4-1.6 0-1.6C2.4-1.6 4.6-.4 6 2.8C3.8 1.2 2 .7 0 .7C-2 .7-3.8 1.2-6 2.8Z', big ? steel : E ? E.metal : '#9aa1a9'); }
+    else part('M-3.2-1.6L3.4-1.6L3.4 1.6L-3.2 1.6Z', E ? E.metal : '#a3aab1', () => ellipse(0, -1.4, 3.6, 0.7, edge));
   });
 }
 // Carga na mão: tora no ombro, saco de ouro nas costas, cesto de comida e bloco de pedra nos braços
@@ -698,7 +705,7 @@ function paintHaul(u, sx, sy, front) {
   const figure = () => { near = z >= 0.7; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); ctx.translate(dx, 0); if (u.haulOld) drawHaulAntigo(u, front, cart); else if (cart) wagon(u.carryType, TEAM_COLORS[u.team], n, turn, rest); else barrow(u.carryType, TEAM_COLORS[u.team], n, turn); ctx.restore(); };
   if (!style.cache || ctx.canvas !== canvas) return figure();
   const box = cart ? [32, 30, 7, 3] : [Math.max(2, 2 - dx), 26, Math.max(2, 24 + dx), 3];
-  drawCached(['haul', cart ? 'c' : 'b', u.team, u.carryType, n, k, rest ? 1 : 0, u.haulOld ? 1 : 0, dx, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], box, figure);
+  drawCached(['haul', cart ? 'c' : 'b', u.team, u.carryType, n, k, rest ? 1 : 0, u.haulOld ? 1 : 0, dx, z >= 0.7 ? 1 : 0].join('|'), '', [sx, sy], box, figure, undefined, false, true);
 }
 
 // ---------- cavalo ----------
@@ -877,6 +884,7 @@ function drawShooter(u, color, era) {
 const ROBE = 'M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-4 5-1 5.7 3C6.2 6 6.6 7.6 6.7 9C3 10.4-3.4 10.6-6.6 9.2C-6.2 6-5.2 2-4.3-1.4C-4.2-4-4.5-5.6-3.9-7.6Z';
 function drawCleric(u, color) {
   if (u.relic) return carryRelic(u, color);
+  if (u.civ === 'egypt' && u.type === 'priest') return drawHighPriest(u, color);
   const priest = u.type === 'priest', g = stride(u), on = u.working, glow = on ? 1 + Math.sin(G.time * 10) * 0.25 : 0.5, rgb = priest ? '255,214,90' : '120,255,140', cloth = priest ? '#efe8d6' : '#6a4a33';
   humanLeg(true, g, '#3a2a20', '#2a1c14'); humanLeg(false, g, '#4a3628', priest ? '#5b2f78' : '#6e4a2c');
   at(0, g.y, u.walking ? 0.04 : 0, () => {
@@ -926,6 +934,7 @@ function wheel(x, y, r, turn, far) {
 }
 const beam = (x0, y0, x1, y1, w, c = WOOD_LT) => stick(x0, y0, x1, y1, w, c);
 function drawEngine(u, color, era) {
+  if (u.civ === 'egypt' && u.type === 'catapult') return drawAssaultTower(u, color, era);
   const turn = u.walking ? G.time * WHEEL : 0.3, jolt = u.walking ? Math.sin(turn * SPOKES) * 0.35 : 0, shot = u.attackAnim > 0, p = shot ? 1 - u.attackAnim / 0.3 : 0;
   ctx.scale(1.3, 1.3); ellipse(0, 0, 15, 4.6, 'rgba(0,0,0,.25)');
   if (u.type === 'catapult') {
@@ -967,6 +976,7 @@ function drawEngine(u, color, era) {
 const SLOPE = 'M-20.5-13.4L13-13.4C13.6-18.6 14.8-23.4 17-28.4L-14.6-28.4C-17.4-23.6-19.4-18.6-20.5-13.4Z', GABLE = 'M12.4-14C13.2-19 14.6-23.8 17-28.8C19.6-25 21.6-20.6 22.6-16.4Z', MOUTH = 'M12.6-15L21-17L20.6-7.6L13-5.6Z';
 const RAM_SIZE = 1.5;   // cabem 4 soldados dentro
 function drawRam(u, color, era) {
+  if (u.civ === 'egypt') return drawSapperShelter(cityOn(u.team, 'royalsappers') ? { ...u, heavy: true } : u, color, era);
   const turn = u.walking ? G.time * WHEEL : 0.3, jolt = u.walking ? Math.sin(turn * SPOKES) * 0.35 : 0, shot = u.attackAnim > 0, p = shot ? 1 - u.attackAnim / 0.3 : 0;
   const sw = shot ? lerp(-6, 7, Math.min(1, p * 2.2)) * (p > 0.6 ? lerp(1, 0.4, (p - 0.6) / 0.4) : 1) : u.state === 'attack' && u.cooldown <= 1 ? -6 : 0;   // balanço do tronco
   ctx.scale(RAM_SIZE, RAM_SIZE); ellipse(1, 0, 19, 5, 'rgba(0,0,0,.25)');
@@ -1022,6 +1032,7 @@ const CAPARISON = 'M-11-21.2C-7-25-2-25.6 3-25.2C6-24.6 8-23.6 9.4-21.4C9.8-17 9
 const HEADBAND = 'M.2-8.7C1.8-8.5 2.8-7.4 3.8-6.6C4.8-6 5.5-5 6-3.9L4.6-3C3.4-4.8 1.6-6-.6-6.6Z', HEADPLATE = 'M-.6-8.7C1.6-8.8 2.8-7.4 3.8-6.6C5.6-5.6 6.5-3.4 6.6-1C6.7 .8 6.5 2.2 6 3.4L4.6 2.2C4.6-.4 3.6-2.6 1.2-3.8C-.2-4.8-1-6.4-.6-8.7Z';
 const TUSK_TIP = 'M6.6 6.9C8.2 6.9 9.8 6.4 11.4 5.2L14.6 2.6C13.4 6.4 10.4 8.6 6.9 8.9Z';
 function drawMount(f, color, era) {
+  if (f.type === 'warelephant' && f.civ === 'egypt') return drawEgyptElephant(f, color, era);
   const war = f.type === 'warelephant', W = f.hitFlash ? WHITE : null, k = SIZE.elephant, trim = era >= 5 ? GOLD : '#ece2c8', plates = f.tier > 0, iron = f.tier > 1;
   const hi = tint(color, 1.25), lo = tint(color, 0.7), b = blow(f);
   const man = (x, y, r, fn) => at(x, y, r, () => { ctx.scale(1 / k, 1 / k); fn(); });   // gente na escala das tropas
@@ -1088,6 +1099,7 @@ const CAMEL_SMALL = 'M-3-24.2C-1.6-21.8.6-21.8 2.6-24C3.8-20 3.8-16.4 3-12.8C.8-
 const CAMEL_LONG = 'M-9.4-20.8C-6-22.6-2.8-23-1-22C1-21.6 5.4-22.6 8.8-20.8C9.8-17 9.6-13 8.8-9.4C4-7.8-4.6-7.8-9.6-9.6C-10.4-13.4-10.4-17.4-9.4-20.8Z';
 const beastCoat = f => f.hitFlash ? WHITE : null;
 function drawCamelMount(f, color, era) {
+  if (f.type === 'warcamel' && f.civ === 'egypt') return drawEgyptCamel(f, color, era);
   const war = f.type === 'warcamel', trim = era >= 5 ? GOLD : '#ece2c8', hi = tint(color, 1.25), lo = tint(color, 0.7), b = blow(f);
   ctx.scale(SIZE.camel, SIZE.camel);
   let frente = null;
@@ -1121,6 +1133,8 @@ function drawCamelMount(f, color, era) {
 // ---------- búfalo do time e Carro de bois ----------
 const OX_CLOTH = 'M-8.6-18.8C-6.4-19.2-4.6-19.8-3-21.2C-1.8-17.4-2-13.4-3-10C-5-9.4-7.4-9.8-9.2-10.4C-9.8-13.4-9.6-16.4-8.6-18.8Z';
 function drawOx(f, color, era) {
+  if (f.type === 'donkeycart') return drawEgyptDonkeyCart(f, color, era);
+  if (f.type === 'oxcart' && f.civ === 'egypt') return drawEgyptOxCart(f, color, era);
   const cart = f.type === 'oxcart', trim = era >= 5 ? GOLD : '#ece2c8', turn = f.walking ? G.time * 1.25 * TAU / SPOKES * 2 : 0.3;
   const ox = () => { ctx.save(); ctx.scale(SIZE.buffalo, SIZE.buffalo); drawBuffalo(f, beastCoat(f), {
     body() {
@@ -1169,7 +1183,7 @@ const PELT = {
   bearWar: 'M-10-18.4C-6-20-2-19.2 1.4-20C4-21.2 6.4-21.8 8.4-20.4C9.4-15.4 9-10 7.2-6.4C2-5.2-4.6-6-9.4-7C-11-10.6-11.2-14.8-10-18.4Z',
 };
 function drawFera(f, color, era) {
-  const war = f.type.startsWith('war'), kind = f.type.replace(/^(war|tame)/, ''), bear = kind === 'bear', trim = era >= 5 ? GOLD : '#ece2c8', metal = era >= 5 ? GOLD : STEEL;
+  const war = f.type.startsWith('war'), base = f.type.replace(/^(war|tame)/, ''), kind = base === 'panther' && (f.civ ?? G.civ?.[f.team]) === 'egypt' ? 'leopard' : base, bear = kind === 'bear', trim = era >= 5 ? GOLD : '#ece2c8', metal = era >= 5 ? GOLD : STEEL;
   const hi = tint(color, 1.25), lo = tint(color, 0.7), k = SIZE[kind], u = { ...f, id: 1 };   // id ímpar = leão de juba
   ctx.scale(k, k);
   if (f.attackAnim > 0) ctx.translate(Math.sin(f.attackAnim / 0.3 * Math.PI) * 3, 0);   // bote
@@ -1212,9 +1226,9 @@ export function drawPenned(type, team, i, sx, sy) {
   ctx.restore(); G.time = now;
 }
 
-const drawMercFig = (u, color) => MERCS[u.type](u, color);   // mercenários: desenho próprio (merc-art.js)
+const drawMercFig = (u, color) => (u.civ === 'egypt' ? EGYPT_MERCS : MERCS)[u.type](u, color);   // mercenários: desenho próprio (merc-art.js)
 export const FIGURES = { axeman: drawMercFig, slinger: drawMercFig, paveser: drawMercFig, greatsword: drawMercFig, blackknight: drawMercFig, villager: drawVillager, soldier: drawInfantry, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider, ambusher: drawAmbusher, cleaver: drawCleaver, roper: drawRider,
-  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
+  champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, donkeycart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
 
 // ---------- quadros guardados ----------
@@ -1227,14 +1241,14 @@ const hauls = u => !!u.carry && !u.working && (u.haul || cityOn(u.team, 'wheelba
 const VTECH = ['axe', 'mining', 'bowsaw', 'wheelbarrow', 'cart'];
 const frac = v => v - Math.floor(v);
 function frameOf(u, era) {
-  const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type] || u.type === 'blackknight', cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard' || u.type === 'ram', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
+  const beast = [drawMount, drawCamelMount, drawOx, drawFlock, drawFera].includes(FIGURES[u.type]), horse = !!HORSE_C[u.type] || u.type === 'blackknight', cleric = u.type === 'healer' || u.type === 'priest', siege = u.type === 'catapult' || u.type === 'bombard' || u.type === 'ram', carried = u.type === 'ram' && (u.civ ?? G.civ?.[u.team]) === 'egypt', shoots = UNITS[u.type].rng > 1 && !siege && !cleric, kind = u.type === 'villager' && u.working ? toolOf(u) : null;
   const f = { type: u.type, team: u.team, id: 0, fem: !!u.fem, tier: tierOf(u), walking: !!u.walking, working: !!kind || (cleric && !!u.working), state: u.state, gatherType: u.gatherType, carry: u.carry ? 1 : 0, carryType: u.carry ? u.carryType : null, hitFlash: u.hitFlash > 0 ? 1 : 0, attackAnim: 0, cooldown: 9 };
   let k = 0, T = 0;
   if (beast) {   // passo em 12 quadros; parado, tromba e orelha num vaivém de 16
     const small = FIGURES[u.type] === drawFlock, graze = small && !f.walking, fera = FIGURES[u.type] === drawFera, trunk = FIGURES[u.type] === drawMount || fera, gallop = (u.type === 'warcamel' || fera && !UNITS[u.type].tamed) && f.walking, v = gallop ? 2.6 : f.walking ? 1.25 : graze ? 0.35 / TAU : fera ? 1.5 / TAU : 0.2, n = f.walking ? STEPS : graze ? 24 : trunk ? 16 : 1; k = Math.floor(frac(G.time * v + u.id * 0.16) * n);
     T = f.walking || graze ? k / n / v : 0; f.id = small ? 1 : 0; f.phase = k / n * TAU; f.state = f.state === 'attack' ? 'attack' : graze ? 'idle' : 'tame'; f.mad = f.state === 'attack' && !f.walking; if (gallop) f.state = 'flee';   // galope = corrida do bicho
   }
-  else if (siege) { if (f.walking) { const v = WHEEL * SPOKES / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 6); T = k / 6 / v; } }   // a roda se repete a cada raio
+  else if (siege && !(carried && f.walking)) { if (f.walking) { const v = WHEEL * SPOKES / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 6); T = k / 6 / v; } }   // a roda se repete a cada raio
   else if (f.walking) { const v = horse ? 2.55 : 2.07; k = Math.floor(frac(G.time * v + u.id * 0.16) * STEPS); T = k / STEPS / v; }
   else if (kind) { const v = TOOL_RATE[kind] / TAU; k = Math.floor(frac((G.time + u.id * 0.37) * v) * STEPS); T = k / STEPS / v; }
   else if (cleric && u.working) { const v = 10 / TAU; k = Math.floor(frac(G.time * v + u.id * 0.16) * 8); T = k / 8 / v; }
@@ -1250,14 +1264,17 @@ function frameOf(u, era) {
   f.haul = u.haul;
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
+  f.civ = u.civ ?? ((['villager', 'ram', 'catapult', 'priest', 'warcamel', 'oxcart', 'warelephant', 'tamepanther', 'warpanther'].includes(u.type) || UNITS[u.type].merc) && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
+  if (u.type === 'catapult') f.heavy = cityOn(u.team, 'counterweight') ? 1 : 0;
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
-  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.haul, f.hitFlash, f.charged, f.relic, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
+  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.haul, f.hitFlash, f.charged, f.relic, f.civ, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
   f.T = T; return f;
 }
 // caixa do quadro em px do mundo [esquerda, cima, direita, baixo]: cabe a arma na pose mais aberta
 function boxOf(f) {
   const hit = f.attackAnim > 0 || f.state === 'attack';
+  if (f.civ === 'egypt' && UNITS[f.type].merc) return { axeman: [26, 46, 28, 8], slinger: [22, 44, 44, 8], paveser: [24, 42, 48, 8], greatsword: hit ? [34, 56, 40, 8] : [24, 52, 22, 8], blackknight: hit ? [54, 62, 44, 10] : [44, 52, 46, 10] }[f.type];   // Egito (egypt-mercs.js): o carro é bem mais largo
   if (f.type === 'blackknight') return hit ? [36, 70, 42, 8] : [26, 56, 28, 8];
   if (f.type === 'greatsword') return hit ? [44, 60, 46, 8] : [24, 44, 28, 8];
   if (f.type === 'axeman') return hit ? [30, 46, 32, 8] : [20, 40, 22, 8];
@@ -1270,7 +1287,10 @@ function boxOf(f) {
   if (f.type === 'warcamel') return hit ? [30, 64, 54, 6] : [26, 72, 34, 6];
   if (f.type === 'tamebuffalo') return [22, 36, 28, 6];
   if (f.type === 'tamesheep' || f.type === 'tamegoat') return [16, 28, 18, 5];
-  if (f.type === 'oxcart') return [40, 40, 38, 6];
+  if (f.type === 'oxcart') return [40, 44, 42, 6];
+  if (f.type === 'donkeycart') return [36, 48, 40, 6];
+  if (f.civ === 'egypt' && f.type === 'ram') return [36, 54, 80, 12];
+  if (f.civ === 'egypt' && f.type === 'catapult') return [36, 104, 36, 10];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];
   if (f.type === 'ram') return [40, 54, 62, 12];
   if (f.type === 'lancer' || f.type === 'royalknight') return hit || f.charged ? [22, 46, 46, 6] : [20, 62, 20, 6];
@@ -1301,7 +1321,7 @@ export function drawFigure(u, color, era, sx, sy) {
   if (u.hid) ctx.globalAlpha = 0.5;   // Tigre e Pantera de guerra escondidos: você os vê, o inimigo não
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
   if (haul) paintHaul(u, sx, sy, false);
-  if (style.cache && ctx.canvas === canvas) drawCached(f.sig, '', [sx, sy], boxOf(f).map(v => v * k), figure); else figure();   // ícones: direto
+  if (style.cache && ctx.canvas === canvas) drawCached(f.sig, '', [sx, sy], boxOf(f).map(v => v * k), figure, undefined, false, true); else figure();   // ícones: direto
   if (haul) paintHaul(u, sx, sy, true);
   ctx.restore();
 }

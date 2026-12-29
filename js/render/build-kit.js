@@ -373,6 +373,8 @@ function wave([x, y], height, w, color, dark, gold, clock) {
   ctx.restore();
 }
 export function campfire(p, k = 1) { late.push([blaze, toScreen(p), k]); }
+// Parte animada de um desenho de fora do kit: fn recebe o ponto já na tela
+export function later(fn, p, ...args) { late.push([fn, toScreen(p), ...args]); }
 function blaze([x, y], k) {
   const t = (G ? G.time : 0) * 7; ctx.save(); ctx.translate(x, y); ctx.scale(cam.zoom * k, cam.zoom * k);
   oval(0, -1, 9, 4.5, 'rgba(255,170,60,.25)');
@@ -391,3 +393,6 @@ function puffs([x, y]) {
     ctx.fillStyle = `rgba(222,222,226,${0.5 * (1 - t) * Math.min(1, t * 6)})`; ctx.beginPath(); ctx.arc(x + (Math.sin(t * 5 + i) * 2.4 + t * 5) * z, y - t * 24 * z, (2.6 + t * 4.6) * z, 0, PI * 2); ctx.fill();
   }
 }
+
+// Torreão do Bastião egípcio (raio no pé, raio no alto, altura): o desenho pronto, a obra e a ruína usam os mesmos
+export const DRUM = { R0: 0.46, R1: 0.37, H: 44 };

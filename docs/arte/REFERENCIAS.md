@@ -7,7 +7,9 @@ Regra: nada marcado como "não" muda de aparência sem aprovação do Gabriel. S
 
 | Peça | Pode modificar? | Registro |
 |---|---|---|
+| Egito jogável: Biga de lanceiro (normal e pesada) e Estábulo de bigas | não, sem aprovação | docs/arte/aprovacoes.md (032) |
 | Tropas egípcias da arena: lotes 1 e 2 (dez tropas) | não, sem aprovação | 26/12: aprovacoes.md (025) |
+| Deuses egípcios e Falcão de Hórus (arena de teste) | não, sem aprovação | 26/12: aprovacoes.md (026) |
 | Monge carregando relíquia | não, sem aprovação | Relíquias: "TODOS os desenhos aprovados" (23/12) |
 | Casa da Era I (casa de palha) | não, sem aprovação | 24/12: você escolheu a opção A e tocou em Publicar |
 | Obra, dano e ruína das construções | não, sem aprovação | Rodada 12 APROVADA (23/12 01h18) |
@@ -31,12 +33,12 @@ Regra: nada marcado como "não" muda de aparência sem aprovação do Gabriel. S
 | Egito na arena: pirâmides antigas, Ammit, Guarda de khopesh, Serpopardo, Arqueiro medjai, Enfaixado, Naja, Leoa de Sekhmet | não, sem aprovação | 25/12: aprovados um a um |
 | Templo em terraços (fora do jogo) | não, sem aprovação | 25/12 15h54 "ficou bem legal", 15h56 "tá aprovado" |
 | Pirâmides no padrão das construções (fora do jogo) | não, sem aprovação | 25/12 15h56 "tá aprovado" |
+| Apófis e Crocodilo de Sobek (arena de teste) | não, sem aprovação | 26/12: aprovacoes.md (026) |
 
 ## Candidatas (aguardando aprovação)
 
 | Peça | Pode modificar? | Registro |
 |---|---|---|
-| Deuses egípcios e Falcão de Hórus (arena de teste) | sim | Na arena desde a v0.146.0; sem registro em aprovacoes.md |
 | Tiros antigos | não, sem aprovação | Guardados como desenho antigo |
 | Carro antigo do aldeão e Barco de pesca com pesquisas | não, sem aprovação | Sem aprovação registrada |
 | Desenhos antigos de construções (blocos, cúpula, duas cabanas) | não, sem aprovação | Publicados e guardados por sua regra de 22/12; não são o padrão atual |
@@ -59,7 +61,6 @@ Regra: nada marcado como "não" muda de aparência sem aprovação do Gabriel. S
 | Chão, água, enfeites, platôs e rampas | não, sem aprovação | Aceitos ao passar de fase e publicados; confirmar como referência |
 | Ícones | não, sem aprovação | Publicados; várias escolhas minhas que você ainda não tinha visto |
 | Obelisco, Casa de embalsamar, Colosso e Anúbis | sim | Aguardando sua aprovação (25/12) |
-| Apófis e Crocodilo de Sobek (arena de teste) | não, sem aprovação | Na arena desde a v0.144.0; sem registro em aprovacoes.md |
 | Construções egípcias na arena (templo, casa de embalsamar, Colosso, obelisco) | não, sem aprovação | Na arena desde a v0.144.0; falta conferir o desenho do jogo e registrar |
 
 ## Experimentais (estudos)

@@ -2,9 +2,14 @@
 // INTERFACE (HTML): barra de recursos, painel de seleção, botões,
 // avisos, menu de pausa e telas de início/fim.
 // =====================================================================
+import { civName, civShort, civPlural, civHas, civTech, civIcon, civDesc, mountOf, civStrong, civTip, animalName, noTame } from './civ.js';
+import { bench, startSequence } from './estresse.js';
+import { meter, showMeter } from './medidor.js';
+import { probeReport, keepReport, lastReport } from './diario.js';
 import { arena, GODS, SUBS, COMMONS, NOVAS, baseUnits, egyptUnits } from './egito.js';
 import { lookOfVillage, villageName, troopOf, troopsOf, allyProblem, ally, trainInVillage, trainProblem, cancelTrain } from './aldeias.js';
-import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT } from './config.js';
+import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, ROYAL_SAPPERS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, BEAST, RELICS, OUTLAWS, REVOLT, CIVS, civLevel } from './config.js';
+import { formUnits, isGroup } from './movement.js';
 import { isTransport, loadOf, capOf, boarders, landAtPoint } from './transporte.js';
 import { G, app, prefs, cam, everyone, view, canAfford, resourcesOf, oreOf, TEAM_NAME, aiOf, infinite, cheat, fishCarry, shipStats, troopStats } from './state.js';
 import { initFog, fogView, fogOn, canSee, tileVisible } from './fog.js';
@@ -18,7 +23,7 @@ import { icon } from './render/icons.js';
 import { setOldSkin } from './render/skin.js';
 import { kill } from './entities.js';
 import { adviceOf, spawnDebug } from './fauna.js';
-import { collectRelic, guardsOf, lookOf, toChapel } from './reliquias.js';
+import { collectRelic, guardsOf, lookOf, toChapel, canDismantle, dismantle } from './reliquias.js';
 import { affordable, noRoom, offerOf, recruit, recruitCost, sendAway, yieldedOf } from './rendicao.js';
 import { endTrip, escortsOf, freeEscorts } from './escolta.js';
 import { defend, defending, standDown } from './fuga.js';
@@ -26,7 +31,7 @@ import { freeWardens, freeWardensOf, sendWardens, wardensOf } from './guarda.js'
 import { crewOf, isRam, leaveRam, ramPower } from './ariete.js';
 import { allClear, bellOn, canShelter, defenseOf, extraArrows, insideOf, release, ring, shelterCap } from './abrigo.js';
 import { beastCount, inThe, isBeast, toThe } from './feras.js';
-import { tamingOn, tameOf, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
+import { tamingOn, tameOf, penFor, tameLock, tameTime, callTamer, penCount, penCap, penFree, penOn, mountOn, breeder } from './domesticar.js';
 import { mapCode, parseMapCode, mapGen, typeName, SEA_PICK, MAP_TYPES } from './map.js';
 import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
 import { screenToWorld } from './camera.js';
@@ -66,7 +71,7 @@ function morph(el, src, deep = true) {
 }
 // Aprisco: comida por minuto e a próxima cria
 const foldLine = b => ` · +${Math.round(penCount(b) * FOLD.food * 60)} de comida por minuto · ${breeder(b) ? `cria em ${Math.max(1, Math.ceil(FOLD.breed - (b.breedT || 0)))} s` : penCount(b) >= penCap(b) ? 'cheio, não procria' : 'para procriar: 2 da mesma espécie'}`;
-const PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros', ex_raider: 'Salteadores', ex_sneak: 'Gatunos', ex_woodsman: 'Mateiros', ex_brute: 'Brutamontes', ex_deserter: 'Desertores', ex_masked: 'Mascarados', villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', ambusher: 'Emboscadores', cleaver: 'Quebra-escudos', roper: 'Laçadores', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
+const PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros', ex_raider: 'Salteadores', ex_sneak: 'Gatunos', ex_woodsman: 'Mateiros', ex_brute: 'Brutamontes', ex_deserter: 'Desertores', ex_masked: 'Mascarados', villager: 'Aldeões', soldier: 'Lanceiros', swordsman: 'Espadachins', templar: 'Templários', warden: 'Guardas', archer: 'Arqueiros', ambusher: 'Emboscadores', cleaver: 'Quebra-escudos', roper: 'Laçadores', skirmisher: 'Escaramuçadores', crossbow: 'Besteiros', cavalry: 'Cavaleiros', horsearcher: 'Arqueiros a cavalo', lancer: 'Lanceiros a cavalo', scout: 'Exploradores', healer: 'Monges', priest: 'Sacerdotes', ram: 'Aríetes', catapult: 'Catapultas', bombard: 'Bombardas', arquebus: 'Arcabuzeiros', fishboat: 'Barcos de pesca', galley: 'Galés', fireship: 'Navios de fogo', siegeship: 'Navios de cerco', transport: 'Transportes', champion: 'Campeões', tameelephant: 'Elefantes domesticados', warelephant: 'Elefantes de guerra', tamecamel: 'Camelos domesticados', tamebuffalo: 'Búfalos domesticados', tamesheep: 'Ovelhas domesticadas', tamegoat: 'Cabras domesticadas', warcamel: 'Camelos de guerra', oxcart: 'Carros de bois', donkeycart: 'Carros de burro', tamebear: 'Ursos domados', tamelion: 'Leões domados', tametiger: 'Tigres domados', tamepanther: 'Panteras domadas', warbear: 'Ursos de guerra', warlion: 'Leões de guerra', wartiger: 'Tigres de guerra', warpanther: 'Panteras de guerra', royalknight: 'Cavaleiros reais' };
 
 // Custo com a cor de cada recurso; o que falta fica vermelho
 function costHtml(cost) {
@@ -160,7 +165,7 @@ function currentActions() {
   if (G.shelterPick) return [
     { id: 'hint', icon: 'bell', label: isTouch() ? 'Toque no abrigo' : 'Clique no abrigo', sub: 'Base, Posto, Cidadela, Torre ou Balista', inert: true },
     { id: 'cancelshelter', icon: 'cancel', label: 'Cancelar', sub: 'abrigar' }];
-  if (G.egypt && (app.frozen || !G.selection.length)) return arenaActions();
+  if (G.egypt && !G.egypt.bench && (app.frozen || !G.selection.length)) return arenaActions();
   return mainActions();
 }
 
@@ -217,7 +222,7 @@ function groupIconType(g) {
 
 // Posicionando construção. No celular: toca no mapa -> confirma.
 function placingActions() {
-  const name = BUILDINGS[G.placing].name, cost = costHtml(BUILDINGS[G.placing].cost);
+  const name = bName(G.placing), cost = costHtml(BUILDINGS[G.placing].cost);
   const cancel = { id: 'cancel', icon: 'cancel', label: 'Cancelar', sub: name };
   if (isLine(G.placing)) return lineActions(name, cancel, cost);
   // O custo continua à vista enquanto se escolhe o lugar
@@ -259,16 +264,17 @@ function repairAction(b) {
 // Machado, Mineração, Arado). Prévia a partir da era anterior.
 function cityTiles(b) {
   const list = [], isBase = !!BUILDINGS[b.type].base;
-  for (const [t, info] of Object.entries(CITY_TECHS)) {
+  for (const [t, base] of Object.entries(CITY_TECHS)) {
+    const info = civTech(t, base);
     const mine = techItems(b), planned = mine.some(it => it.kind === 'city' && it.tech === t);
-    if (!cityAt(b, t) || cityDone(0, t) || planned || ageOf(0) < info.age - 1 || (!info.show && info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs))) continue;
+    if (!civHas(t) || !cityAt(b, t) || cityDone(0, t) || planned || ageOf(0) < info.age - 1 || (!info.show && info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs))) continue;
     const busy = cityBusy(0, t), locked = ageLock(0, info.age), cost = cityCost(0, t), working = mine.length > 0;
     const queued = working || !!b.advancing;   // avançando de era conta como ocupada: entra na fila
     const full = queued && (mine.length >= TECH_QUEUE_MAX || t === 'stonewalls');
     // Torre/Balista: a trava diz o que falta (pesquisa anterior, Seteiras na Base, Flechas, Alvenaria)
     const prior = info.show && !locked ? (info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs) ? `Falta ${CITY_TECHS[info.needs].name}` : '') || needsTechText(0, info) : '';
     const why = locked || prior || (full ? (t === 'stonewalls' ? (b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com a Base livre') : 'Fila cheia (máximo 3)') : '');
-    list.push({ id: 'city:' + t, icon: info.icon || 'wall', tile: true, cls: (info.show || info.at === 'archery') && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
+    list.push({ id: 'city:' + t, icon: civIcon(t) ? t : info.icon || 'wall', tile: true, cls: (info.show || info.at === 'archery') && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : prior ? `${icon('lock', 'ic-r')}requisito` : busy ? 'em outro prédio' : full ? (t === 'stonewalls' ? 'só com a Base livre' : 'fila cheia') : costHtml(cost),
       title: `${info.name} (${info.time} s): ${info.desc}${isBase ? ' A base para de treinar enquanto isso.' : ''}${b.advancing ? ' A Base está avançando de era: entra na fila, já paga e começa quando a era terminar.' : working ? ' Entra na fila e já paga; cancelar devolve tudo.' : ''}` });
   }
@@ -299,7 +305,7 @@ const tameTile = (a, id, cls = '') => {
 };
 // Aldeões selecionados com animal domesticável à vista: Domesticar é o padrão; Atacar vale para o próximo toque
 function wildTiles() {
-  const v = G.selection[0], a = G.fauna && G.fauna.filter(o => tameOf(o) && !((ANIMALS[o.type].flock || isBeast(o)) && tameLock(0, o)) && canSee(o)).sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
+  const v = G.selection[0], a = G.fauna && G.fauna.filter(o => tameOf(o) && civPens(o) && !noTame(o.type, 0) && !((ANIMALS[o.type].flock || isBeast(o)) && tameLock(0, o)) && canSee(o)).sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
   if (!a) return [];
   return [tameTile(a, 'tamemode', G.wildAttack ? '' : 'on'),
     { id: 'wildattack', icon: 'attack', tile: true, cls: G.wildAttack ? 'job on' : 'job', label: 'Atacar', sub: G.wildAttack ? 'toque nele' : 'só 1 toque', title: 'O próximo toque num animal domesticável é ataque, não domesticação' }];
@@ -365,8 +371,9 @@ const selectedBands = units => [...new Set(units.filter(u => u.band && u.team ==
 function mainActions() {
   const offer = G.selection.length === 1 && offerOf(G.selection[0]);
   if (offer) return offerTiles(offer);
-  if (G.selection.length === 1 && tameOf(G.selection[0]) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
+  if (G.selection.length === 1 && tameOf(G.selection[0]) && civPens(G.selection[0]) && !noTame(G.selection[0].type, 0) && !G.spectate) return [tameTile(G.selection[0], 'tame', 'main')];
   if (G.selection.length === 1 && G.selection[0].kind === 'v') return G.spectate ? [] : villageTiles(G.selection[0]);
+  if (G.selection.length === 1 && canDismantle(G.selection[0]) && !G.spectate) return [dismantleTile(G.selection[0])];
   const own = G.selection.filter(e => e.team === 0);
 
   // Um prédio pronto que treina unidades: botões de treino + fila
@@ -405,11 +412,11 @@ function mainActions() {
     list.push({ id: 'tabs', cls: 'tabs', raw: true, title: 'Tipo de construção',
       label: Object.entries(BUILD_TABS).map(([k, t]) => `<span data-tab="${k}" class="${k === tab ? 'on' : ''}">${t.label}</span>`).join('') });
     list.push(...defendTile(units), ...wardTiles(units), ...wildTiles());
-    BUILD_TABS[tab].items.filter(t => !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0)) && !hiddenMon(0, t) && (!BUILDINGS[t].pen || penOn(t))).forEach(t => {
+    BUILD_TABS[tab].items.filter(t => civHas(t) && !((UPGRADE[t] || t === 'widegate') && woodWallsGone(0)) && !hiddenMon(0, t) && (!BUILDINGS[t].pen || penOn(t))).forEach(t => {
       const locked = ageLock(0, BUILDINGS[t].age) || (overMax(0, t) ? `Limite de ${BUILDINGS[t].max} por jogador` : '') || reqText(0, t);
       const sub = ageLock(0, BUILDINGS[t].age) ? `${icon('lock', 'ic-r')}${AGES[BUILDINGS[t].age - 1].short}` : reqText(0, t) ? `${icon('lock', 'ic-r')}${reqText(0, t).replace(/^Precisa (do|da|de) /, '')}` : overMax(0, t) ? `${countOf(0, t)}/${BUILDINGS[t].max}` : costHtml(BUILDINGS[t].cost);
       // botão estreito: nome curto (o nome inteiro e a descrição ficam na dica)
-      list.push({ id: 'build:' + t, icon: t, tile: true, label: BUILDINGS[t].short || BUILDINGS[t].name, title: BUILD_TIPS[t] ? `${BUILDINGS[t].name}: ${BUILD_TIPS[t]}` : BUILDINGS[t].name, sub, cost: BUILDINGS[t].cost, locked });
+      list.push({ id: 'build:' + t, icon: t, tile: true, label: bShort(t), title: civTip(t) || civDesc(t) || BUILD_TIPS[t] ? `${bName(t)}: ${civTip(t) || civDesc(t) || BUILD_TIPS[t]}` : bName(t), sub, cost: BUILDINGS[t].cost, locked });
     });
   }
   const bands = selectedBands(units);
@@ -436,7 +443,7 @@ function mainActions() {
   const loaded = units.filter(u => isTransport(u) && loadOf(u));
   if (loaded.length) list.push({ id: 'unload', icon: 'transport', tile: true, cls: 'main', label: 'Descer', sub: loaded.length > 1 ? `${loaded.length} navios` : `${loadOf(loaded[0])} a bordo`, title: 'Encosta na margem mais perto e todos descem. Para escolher o lugar, toque em terra.' });
   const crewed = units.filter(u => isRam(u) && crewOf(u).length), crew = crewed.reduce((n, r) => n + crewOf(r).length, 0);
-  if (crew) list.push({ id: 'leaveram', icon: 'ram', tile: true, cls: 'main', label: 'Sair', sub: `${crew} dentro`, title: 'Os soldados saem do aríete e ficam em volta dele' });
+  if (crew) list.push({ id: 'leaveram', icon: 'ram', tile: true, cls: 'main', label: 'Sair', sub: `${crew} dentro`, title: 'Os soldados saem de dentro e ficam em volta' });
   const stancers = units.filter(canStance);
   if (stancers.length) {
     const first = stanceKey(stancers[0]), mixed = stancers.some(u => stanceKey(u) !== first);
@@ -452,9 +459,9 @@ function mainActions() {
       list.push({ id: 'convclass:' + k, icon: c.icon, tile: true, cls: on ? 'on' : '', label: c.name, sub: on ? 'alvo atual' : 'converter', title: `Alvo do Sacerdote: ${c.name} — ${c.tip} (T troca)` });
     } else list.push({ id: 'convclass', icon: CONVERT_CLASSES[cur].icon, tile: true, label: mixed ? 'Misto' : CONVERT_CLASSES[cur].name, sub: 'converter', title: `Alvo do Sacerdote: ${mixed ? 'misto (toque para igualar)' : CONVERT_CLASSES[cur].name + ' — ' + CONVERT_CLASSES[cur].tip} · toque para trocar (T)` });
   }
-  if (units.filter(u => !UNITS[u.type].boat).length > 1) {
-    const f = FORMATIONS[prefs.formation];
-    list.push({ id: 'formation', icon: 'form_' + prefs.formation, tile: true, label: f.name, sub: 'formação', title: `Formação: ${f.name} (${f.tip}) · toque para trocar (F)` });
+  if (units.filter(canForm).length > 1) {
+    const form = formOf(units.filter(canForm)), f = FORMATIONS[form];
+    list.push({ id: 'formation', icon: 'form_' + (form === 'loose' ? 'spread' : form), tile: true, label: f.name, sub: 'formação', title: `Formação: ${f.name} (${f.tip}) · toque para trocar (F)` });
   }
   return list;
 }
@@ -463,7 +470,7 @@ function mainActions() {
 // (cancelar uma também cancela as que dependem dela)
 function techChips(b) {
   return techItems(b).map((it, i) => {
-    const info = it.kind === 'tech' ? TECHS[it.tech] : CITY_TECHS[it.tech];
+    const info = it.kind === 'tech' ? TECHS[it.tech] : civTech(it.tech, CITY_TECHS[it.tech]);
     const time = it.kind === 'tech' ? info.levels[it.level - 1].time : info.time;
     const cur = i === 0 ? (it.kind === 'tech' ? b.research : b.cityResearch) : null;
     const name = it.kind === 'tech' ? `${info.name} ${it.level}` : info.name;
@@ -475,10 +482,17 @@ function techChips(b) {
 const trainPaused = b => !!b.advancing || (!!b.cityResearch && !!BUILDINGS[b.type].base);   // só a Base para de treinar durante a pesquisa
 
 // Nome atual da sua tropa (o nível da evolução muda o nome) e o plural
-const nowName = (t, short) => { const s = troopStats(0, t) || DEF[t]; return (short && s.short) || s.name; };
-const nowPlural = t => troopStats(0, t)?.plural || PLURAL[t] || DEF[t].name;
+const nowName = (t, short) => { const c = short ? civShort(t) : civName(t); if (c) return c; const s = troopStats(0, t) || DEF[t]; return (short && s.short) || s.name; };
+const nowPlural = t => civPlural(t) || troopStats(0, t)?.plural || PLURAL[t] || DEF[t].name;
+// Nome de construção ou tropa do seu lado, na civilização dele (curto = botão estreito)
+// o Egito não tem onde guardar este animal: o botão nem aparece
+const civPens = a => civHas(penFor(tameOf(a).unit)?.key);
+const bName = t => civName(t) || BUILDINGS[t].name;
+const bShort = t => civShort(t) || BUILDINGS[t].short || BUILDINGS[t].name;
 
 // Prédio pronto (menos muralha): pesquisas, cidade, mercado ou treino + fila
+// Botões de treinar da Doca: nome curto que cabe inteiro (o nível aparece no desenho; o nome completo, na dica)
+const DOCK_LABEL = { fishboat: 'Pesca', galley: 'Galé', fireship: 'Fogo', transport: 'Barca', siegeship: 'Cerco' };
 function readyActions(b, fix) {
   if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
   if (BUILDINGS[b.type].research) { const l = [...researchActions(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
@@ -487,9 +501,9 @@ function readyActions(b, fix) {
   if (b.type === 'market') return fix ? [fix, ...marketTiles()] : marketTiles();
   if (!BUILDINGS[b.type].train) return fix ? [fix] : [];
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
-  const list = BUILDINGS[b.type].train.filter(t => (!UNITS[t].age || ageOf(0) >= UNITS[t].age - 1) && (!UNITS[t].mount || mountOn(UNITS[t].mount))).map(t => {
-    const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t), mount = UNITS[t].mount, noMount = mount && !locked && penFree(b, mount) < 1;
-    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || UNITS[t].mount ? 'rtile' : '', label: elite && !locked ? `${UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? ((UNITS[t].burns || shipStats(0, t).name === UNITS[t].name) && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + UNITS[t].strong : UNITS[t].strong,
+  const list = BUILDINGS[b.type].train.filter(t => civHas(t) && (!UNITS[t].age || ageOf(0) >= UNITS[t].age - 1) && (!mountOf(t) || mountOn(mountOf(t)))).map(t => {
+    const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t), mount = mountOf(t), noMount = mount && !locked && penFree(b, mount) < 1;
+    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || mountOf(t) ? 'rtile' : '', label: elite && !locked ? `${civShort(t) || UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? civShort(t) || DOCK_LABEL[t] : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + (civStrong(t) || UNITS[t].strong) : civStrong(t) || UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)
@@ -544,6 +558,22 @@ function demolishTile(b) {
     sub: (Object.keys(back).length ? (b.type === 'temple' ? '+' : 'devolve ') + costHtml(back) : wall ? 'abre passagem' : 'não devolve') + over,
     locked: underAttack(b) ? 'Sob ataque: espere o combate acabar para derrubar' : '',
     title: ok ? 'Toque de novo para derrubar' : `Derruba ${wall ? 'esta peça' : 'o prédio'} e devolve ${Math.round(DEMOLISH.refund * 100)}% do custo × vida${wall ? '' : ' (toque duas vezes)'} — tecla Delete${pop ? '. A população máxima cai ' + pop : ''}` };
+}
+
+// Acampamento com o baú já esvaziado por você: desmontar libera o espaço (2 toques; não devolve nada)
+function dismantleTile(c) {
+  const ok = armed && armed.b === c && performance.now() < armed.until;
+  return { id: 'demolish', icon: 'cancel', tile: true, cls: ok ? 'main' : '', label: ok ? 'Confirmar?' : 'Desmontar', sub: 'abre espaço',
+    locked: c.offer ? 'Decida primeiro o que fazer com os rendidos' : '',
+    title: ok ? 'Toque de novo para desmontar' : 'Desmonta o acampamento e libera o espaço. Não devolve nada (toque duas vezes) — tecla Delete' };
+}
+// 1º toque: arma a confirmação por DEMOLISH.confirm s. true = este é o 2º
+function confirmed(b) {
+  if (armed && armed.b === b && performance.now() < armed.until) { armed = null; return true; }
+  armed = { b, until: performance.now() + DEMOLISH.confirm * 1000 };
+  setTimeout(() => { if (armed && armed.b === b) { armed = null; refreshActions(); updateUI(); } }, DEMOLISH.confirm * 1000);
+  refreshActions(); updateUI();
+  return false;
 }
 
 // Ferreiro: uma peça por pesquisa (próximo nível) e, se estiver pesquisando,
@@ -636,7 +666,7 @@ function onActionClick(e) {
     case 'leaveram': G.selection.filter(u => u.kind === 'u' && u.team === 0 && isRam(u)).forEach(leaveRam); break;
     case 'cancelamove': G.attackMove = false; break;
     case 'build':
-      if (overMax(0, arg)) { toast(`Limite de ${BUILDINGS[arg].max} ${BUILDINGS[arg].name} por jogador`); return; }
+      if (overMax(0, arg)) { toast(`Limite de ${BUILDINGS[arg].max} ${bName(arg)} por jogador`); return; }
       if (!canAfford(BUILDINGS[arg].cost)) { toast('Recursos insuficientes'); return; }
       G.placing = arg; G.placeAt = false; G.placedOne = false; G.lineStart = null;
       if (isLine(arg)) { toast(isTouch() ? 'Toque onde a muralha começa' : 'Clique onde a muralha começa e depois onde termina · Esc para parar'); break; }
@@ -664,7 +694,7 @@ function onActionClick(e) {
       const b = G.selection[0];
       if (!b || b.progress >= 1) break;
       const on = !b.priority, n = setPriority(b, on);
-      toast(on ? `Obra prioritária: ${BUILDINGS[b.type].name}${n ? ` (${n > 1 ? n + ' aldeões' : '1 aldeão'} a caminho)` : ''}` : 'Prioridade retirada');
+      toast(on ? `Obra prioritária: ${bName(b.type)}${n ? ` (${n > 1 ? n + ' aldeões' : '1 aldeão'} a caminho)` : ''}` : 'Prioridade retirada');
       break;
     }
     case 'repair': {
@@ -722,11 +752,24 @@ function setupSlides() {
 }
 
 let actionsOf = null;   // seleção que a fileira mostra: ao trocar, volta para o começo
+// celular deitado: as ordens ao aldeão/tropa saem da fileira de construção e viram botões pequenos ao lado das ferramentas
+const SMALL_SCREEN = matchMedia('(orientation: landscape) and (max-height: 520px) and (pointer: coarse)');
+const ORDERS = new Set(['tamemode', 'wildattack', 'shelter']);
 function renderActions() {
-  const actions = currentActions(), key = actions.map(a => a.id).join('|');
+  const all = currentActions(), small = SMALL_SCREEN.matches;
+  const orders = small ? all.filter(a => ORDERS.has(a.id)) : [], actions = small ? all.filter(a => !ORDERS.has(a.id)) : all;
+  const key = actions.map(a => a.id).join('|');
   const box = $('actions');
-  if (key !== actionsKey) {
-    actionsKey = key;
+  fillButtons($('selOrders'), orders, orders.map(a => a.id).join('|') !== $('selOrders').dataset.key);
+  $('selOrders').dataset.key = orders.map(a => a.id).join('|');
+  const changed = key !== actionsKey;
+  actionsKey = key;
+  fillButtons(box, actions, changed);
+  if (actionsOf !== G.selection[0]) { actionsOf = G.selection[0]; box.scrollLeft = 0; }
+  slide(box); slide($('selection'));
+}
+function fillButtons(box, actions, changed) {
+  if (changed) {
     // patch (e não innerHTML): reaproveita os botões que já existem, sem piscar
     patch(box, actions.map(a => `<button data-action="${a.id}" class="${a.cls || ''}${a.tile ? ' tile' : a.icon ? ' wi' : ''}"${a.inert ? ' tabindex="-1"' : ''}${a.title ? ` title="${a.title}"` : ''}></button>`).join(''), false);
   }
@@ -746,8 +789,6 @@ function renderActions() {
     if (why) btn.dataset.why = why; else delete btn.dataset.why;
     btn.classList.toggle('inert', !!a.inert);
   });
-  if (actionsOf !== G.selection[0]) { actionsOf = G.selection[0]; box.scrollLeft = 0; }
-  slide(box); slide($('selection'));
 }
 
 // ---------- painel de seleção ----------
@@ -803,7 +844,7 @@ function singleSelectionHtml(e) {
     const d = ANIMALS[e.type], cat = { peaceful: 'Pacífico: só foge', reactive: 'Reage: revida se atacado', aggressive: 'Agressivo: ataca primeiro' }[d.cat] + (d.mother ? ', mas a mãe defende' : d.cat === 'reactive' && d.herd ? ', com o grupo todo' : d.swim ? ', só na beira da água' : '');
     const adv = d.cat === 'peaceful' && !d.mother ? '' : ` · sugestão: ${adviceOf(d)}`;
     const dmg = d.dmg ? ` · ataque ${d.dmg}` : '';
-    return `<b>${d.name}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${isBeast(e) ? (e.down ? 'Exausta: o aldeão já pode domar · ' : 'Dá para domar: primeiro enfraqueça com tropa · ') : tameOf(e) ? 'Dá para domesticar · ' : ''}${cat}${dmg} · carne ${d.food}${adv}</small>`;
+    return `<b>${animalName(e.type)}</b> ${hpBar(e.hp / e.maxHp)}<span class="hpn">${Math.ceil(e.hp)}/${e.maxHp}</span><small>${noTame(e.type, 0) ? '' : isBeast(e) ? (e.down ? 'Exausta: o aldeão já pode domar · ' : 'Dá para domar: primeiro enfraqueça com tropa · ') : tameOf(e) ? 'Dá para domesticar · ' : ''}${cat}${dmg} · carne ${d.food}${adv}</small>`;
   }
   if (e.kind === 'b') e = fogView(e);   // prédio inimigo fora da vista: como foi visto por último
   if (e.kind === 'r') return `${icon(RESOURCES[e.type].gives, 'ic-h')}${RESOURCES[e.type].name} <small>restam ${e.amount} de ${RESOURCE_NAMES[RESOURCES[e.type].gives]}${e.type === 'carcass' ? (G.units.some(u => u.state === 'gather' && u.target === e) ? ' · sendo coletada' : ` · estraga em ${Math.max(0, Math.ceil(FAUNA.rot - (e.rotT || 0)))} s sem coletor`) : ''}</small>`;
@@ -815,7 +856,7 @@ function singleSelectionHtml(e) {
     // Tropas: ataque (com bônus do Ferreiro) e alcance
     const t = G.tech[e.team];
     const atk = u.ship ? shipStats(e.team, e.type).dmg : (troopStats(e.team, e.type) || u).dmg + (u.outlaw || u.merc ? 0 : u.rng > 1 ? t.ranged : t.melee * 2);
-    const stats = u.siege ? ` · ataque ${u.ship ? atk : u.dmg} (+${u.ship ? shipStats(e.team, e.type).vsBuilding : u.vsBuilding} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}${e.cvReady > G.time ? ` · descansando ${Math.ceil(e.cvReady - G.time)} s` : ''}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor && !u.boat && !u.outlaw ? ' · armadura ' + t.armor : ''}` : '';
+    const stats = u.siege ? ` · ataque ${u.ship ? atk : u.dmg} (+${u.ship ? shipStats(e.team, e.type).vsBuilding : u.vsBuilding + (e.type === 'ram' && cityDone(e.team, 'royalsappers') ? ROYAL_SAPPERS.vsBuilding : 0)} em prédios) · alcance ${rangeOf(e)}` : u.heal ? ` · cura ${u.heal} de vida/s · alcance ${u.healRng ?? u.rng}${u.priest ? ` · conversão ${u.rng}${e.cvReady > G.time ? ` · descansando ${Math.ceil(e.cvReady - G.time)} s` : ''}` : ''}` : e.type !== 'villager' ? ` · ataque ${atk} · alcance ${rangeOf(e)}${t.armor && !u.boat && !u.outlaw ? ' · armadura ' + t.armor : ''}` : '';
     if (isTransport(e)) {   // quem está a bordo
       const by = {}; for (const c of e.team ? [] : e.cargo || []) by[c.type] = (by[c.type] || 0) + 1;
       const aboard = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? nowPlural(t) : nowName(t)}`).join(', ');
@@ -826,7 +867,7 @@ function singleSelectionHtml(e) {
       const crew = Object.entries(by).map(([t, k]) => `${k} ${k > 1 ? nowPlural(t) : nowName(t)}`).join(', ');
       return `${head}<small>${stateText(e)} · ${crewOf(e).length} de ${RAM.cap} dentro${crew ? ': ' + crew : ''} · ataque +${u.vsBuilding + ramPower(e)} em prédios${crew ? '' : ' · selecione soldados a pé e toque nele para entrarem'}</small>`;
     }
-    const strong = u.strong ? ' · ' + u.strong.split(' · ')[0] : '';
+    const strong = u.strong ? ' · ' + (civStrong(e.type, e.team) || u.strong).split(' · ')[0] : '';
     return `${head}<small>${e.type === 'villager' && e.team === 0 && jobOf(e) !== 'gatherer' ? JOBS[jobOf(e)].name + ' · ' : ''}${stateText(e)}${carry}${stats}${strong}</small>`;
   }
   if (e.progress < 1) return `${head}<small>em construção ${Math.floor(e.progress * 100)}%</small>`;
@@ -887,7 +928,7 @@ function stateText(u) {
   if (u.state === 'build' && u.target && u.target.progress >= 1) return 'Consertando' + fila;
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) <= u.target.size / 2 + 1.2) return 'Construindo' + fila;
   if (u.state === 'build' && u.target && Math.hypot(u.x - u.target.x - u.target.size / 2, u.y - u.target.y - u.target.size / 2) > u.target.size / 2 + 1.2) return 'Indo construir';
-  if (u.state === 'enter' && u.target && !u.path && u.target.progress < 1) return `Esperando a obra: ${BUILDINGS[u.target.type].name}`;
+  if (u.state === 'enter' && u.target && !u.path && u.target.progress < 1) return `Esperando a obra: ${civName(u.target.type, u.team) || BUILDINGS[u.target.type].name}`;
   if (u.state === 'enter' && u.target && !u.path && penCount(u.target) >= penCap(u.target)) return `Esperando vaga ${inThe(u.target.type)}`;
   if (u.state === 'enter' && u.target) return `Indo ${toThe(u.target.type)}`;
   if (u.state === 'tame' && isBeast(u.target) && !u.target.down) return 'Esperando a tropa enfraquecer a fera';
@@ -900,7 +941,7 @@ function stateText(u) {
 // Velocidade do jogo: 1x -> 1,5x -> 2x -> 1x (dir = -1 volta)
 // Debug IAs e Debug mestre: 1x -> 2x -> 4x -> 8x
 const SPEEDS = [1, 1.5, 2], SPECT_SPEEDS = [1, 2, 4, 8];
-const speeds = () => G && (G.spectate || G.ai?.level === 'master') ? SPECT_SPEEDS : SPEEDS;
+const speeds = () => G && (G.spectate || G.ai?.level === 'master' || G.ai?.level === 'pronto') ? SPECT_SPEEDS : SPEEDS;
 export function cycleSpeed(dir) {
   const list = speeds(), i = list.indexOf(app.speed);
   app.speed = list[(i + dir + list.length) % list.length];
@@ -911,11 +952,17 @@ export function cycleSpeed(dir) {
 // Grupos de controle: Ctrl+número guarda a seleção; número seleciona;
 // número duas vezes seguidas leva a câmera até o grupo
 let lastGroupKey = { n: null, t: 0 };
-// Formação do grupo: Retângulo → Linha → Coluna → Caixa → Espalhada (vale para a próxima ordem)
+// Formação do grupo (botão / F): forma no lugar, na hora, e o grupo anda assim.
+// Solto → Retângulo → Linha → Coluna → Caixa → Espalhada → Solto
+const canForm = u => u.kind === 'u' && u.team === 0 && u.type !== 'villager' && !UNITS[u.type].boat;
+const formOf = us => isGroup(us) ? us[0].gform : 'loose';
 export function cycleFormation() {
+  const us = G.selection.filter(canForm);
+  if (us.length < 2 || G.spectate) return;
   const keys = Object.keys(FORMATIONS);
-  prefs.formation = keys[(keys.indexOf(prefs.formation) + 1) % keys.length];
-  const f = FORMATIONS[prefs.formation];
+  const next = keys[(keys.indexOf(formOf(us)) + 1) % keys.length];
+  formUnits(us, next);
+  const f = FORMATIONS[next];
   toast(isTouch() ? `Formação: ${f.name}` : `Formação: ${f.name} · ${f.tip}`);
   refreshActions();
 }
@@ -1002,22 +1049,21 @@ export function setRallyAt(sx, sy, target) {
 // num prédio pronto, derruba (ver demolishTile)
 export function demolish(b) {
   if (G.spectate) return false;   // Debug IAs: você só assiste
+  if (b && canDismantle(b)) {
+    if (!b.offer && confirmed(b) && dismantle(b)) { toast('Acampamento desmontado'); sfx('place'); refreshActions(); updateUI(); }
+    return;
+  }
   if (!b || b.kind !== 'b' || b.team !== 0) return;
   if (b.upgradeFrom && b.progress < 1) {   // reforço em andamento: volta a ser de madeira
     cancelUpgrade(b);
-    toast(`Reforço cancelado: ${BUILDINGS[b.type].name} de volta`);
+    toast(`Reforço cancelado: ${bName(b.type)} de volta`);
     refreshActions(); updateUI();
     return;
   }
   if (b.progress >= 1) {   // pronta: derruba (menos a Base), com confirmação fora das muralhas
     if (DEF[b.type].base) return;
     if (underAttack(b)) { toast('Sob ataque: espere o combate acabar para derrubar'); sfx('error'); return; }
-    if (!b.wall && !b.gate && !(armed && armed.b === b && performance.now() < armed.until)) {
-      armed = { b, until: performance.now() + DEMOLISH.confirm * 1000 };
-      setTimeout(() => { if (armed && armed.b === b) { armed = null; refreshActions(); updateUI(); } }, DEMOLISH.confirm * 1000);
-      refreshActions(); updateUI();
-      return;
-    }
+    if (!b.wall && !b.gate && !confirmed(b)) return;
     armed = null;
     // o que estava pago e não saiu volta inteiro (fila, pesquisa do Ferreiro e do Depósito)
     const res = resourcesOf(0);
@@ -1028,7 +1074,7 @@ export function demolish(b) {
     const back = refundOf(b);
     for (const [k, v] of Object.entries(back)) res[k] += v;
     kill(b);
-    toast(`${BUILDINGS[b.type].name} derrubada` + (Object.keys(back).length ? ': +' + Object.entries(back).map(([k, v]) => `${v} ${RESOURCE_NAMES[k]}`).join(', +') : ''));
+    toast(`${bName(b.type)} derrubada` + (Object.keys(back).length ? ': +' + Object.entries(back).map(([k, v]) => `${v} ${RESOURCE_NAMES[k]}`).join(', +') : ''));
     refreshActions(); updateUI();
     return;
   }
@@ -1036,7 +1082,7 @@ export function demolish(b) {
   for (const [k, v] of Object.entries(BUILDINGS[b.type].cost)) res[k] += Math.floor(v * back);
   kill(b);
   restoreUnder(b);   // portão: a peça de muralha de baixo volta
-  toast(`${BUILDINGS[b.type].name} cancelada: devolvidos ${Math.round(back * 100)}% do custo`);
+  toast(`${bName(b.type)} cancelada: devolvidos ${Math.round(back * 100)}% do custo`);
   refreshActions(); updateUI();
 }
 
@@ -1083,6 +1129,9 @@ function showSpent() {
 // ---------- atualização (5x por segundo) ----------
 const ALERT_SECONDS = 12;
 export function updateUI() {
+  // celular deitado: o painel fica por cima do mapa e a câmera precisa descer além dele
+  const panel = $('bottom');
+  view.cover = panel.offsetHeight && getComputedStyle(panel).position === 'absolute' && getComputedStyle($('info')).display !== 'none' ? panel.offsetHeight : 0;
   $('food').textContent = Math.floor(G.res.food);
   $('wood').textContent = Math.floor(G.res.wood);
   $('gold').textContent = Math.floor(G.res.gold);
@@ -1105,7 +1154,9 @@ export function updateUI() {
   $('app').classList.toggle('spect', !!G.spectate);
   $('app').classList.toggle('showcase', !!G.showcase);
   $('app').classList.toggle('egito', !!G.egypt);
-  if (G.egypt) egyptBar();
+  if (G.egypt && !G.egypt.bench) egyptBar();
+  if (G.egypt?.bench) benchBar();
+  $('app').classList.toggle('estresse', !!G.egypt?.bench);
   $('app').classList.toggle('fundos', !!G.showcaseFundo);
   if (!G.showcase) usualLook();
   if (G.spectate) spectBar();
@@ -1119,7 +1170,6 @@ export function updateUI() {
   if (vmgrOpen()) renderVillagerPanel();
   const keep = G.buildings.find(b => b.type === 'keep');
   const keepIdle = keep && !keep.queue.length && !keep.advancing && !keep.cityResearch && used < cap && G.time > 10;
-  $('btnHome').classList.toggle('warn', !!keepIdle);
   // População cheia e nenhuma casa sendo feita: atalho para construir casa
   const houseOnTheWay = G.buildings.some(b => b.team === 0 && b.type === 'house' && b.progress < 1);
   $('btnPop').hidden = !(used >= cap && cap < MAX_POP && !houseOnTheWay);
@@ -1378,7 +1428,7 @@ const CONTROLS_HTML = `
   <li>Clique direito para mover, coletar, construir ou atacar</li>
   <li>WASD/setas ou clique direito e arraste para mover a câmera; roda do mouse para zoom</li>
   <li>Q e clique: atacar movendo (o exército luta no caminho)</li>
-  <li>F: trocar a formação do grupo (Retângulo, Linha, Coluna, Caixa, Espalhada); vale para a próxima ordem</li>
+  <li>F: formar o grupo na hora (Retângulo, Linha, Coluna, Caixa, Espalhada ou Solto); ele anda assim</li>
   <li>X: Explorador explora sozinho (revela o mapa aos poucos, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua para) · H: base · C: construtores (dois toques vão até eles) · Esc: cancelar/desselecionar · Espaço: parar o tempo (só a câmera se move) · P: menu de pausa · Delete: cancelar obra ou derrubar prédio (duas vezes)</li>
   <li>Shift+1…9 (ou Ctrl+1…9): criar grupo · 1…9: selecionar grupo (duas vezes: ir até ele)</li>
   <li>Com um prédio selecionado, clique direito no mapa: ponto de reunião</li>
@@ -1396,7 +1446,7 @@ const CONTROLS_HTML = `
   <li>Botão ▢ Área: arraste o dedo para selecionar várias unidades</li>
   <li>⚔ Atacar e toque no destino: o exército luta com tudo no caminho</li>
   <li>Explorar (com o Explorador selecionado): ele revela o mapa sozinho, longe do inimigo; se for atacado, volta à Base; qualquer ordem sua interrompe</li>
-  <li>Formação (com 2 ou mais unidades): troca entre Retângulo, Linha, Coluna, Caixa e Espalhada; vale para a próxima ordem</li>
+  <li>Formação (com 2 ou mais militares): o grupo forma na hora e anda assim; Retângulo, Linha, Coluna, Caixa, Espalhada ou Solto</li>
   <li>Para construir: escolha a construção, toque no mapa para posicionar e confirme; Espelhar vira o desenho do prédio (depois de confirmar, sai do modo de construção)</li>
   <li>Era II: Mina (toque numa jazida de ouro ou de pedra), Mercado e pesquisas de coleta na Base e no Depósito</li>
   <li>Era IV: Poço de ouro e Pedreira profunda: ouro ou pedra sem fim, mais devagar (até 3 aldeões, no máximo 2 de cada)</li>
@@ -1414,6 +1464,7 @@ export function setupUI(startGame, toTitle) {
   onStart = startGame;
   onTitle = toTitle;
   $('actions').addEventListener('click', onActionClick);
+  $('selOrders').addEventListener('click', onActionClick);
   $('selection').addEventListener('click', onSelectionClick);
   setupQuickButtons();
   // Pausa sozinho quando você sai do app/aba
@@ -1425,7 +1476,7 @@ export function setupUI(startGame, toTitle) {
 }
 
 // ---------- Versão / atualização ----------
-const versionHtml = () => `<p class="version">Versão ${VERSION} · ${VERSION_DATE}</p>`;
+const versionHtml = () => `<p class="version">Versão ${VERSION} · ${VERSION_DATE}${testTools() ? ' · testes à mostra' : ''}</p>`;
 
 // Pergunta ao servidor qual é a versão publicada (sem cache) e compara com a que está rodando.
 // "Atualizar" baixa de novo (ignorando o cache do navegador) a página e todos
@@ -1487,9 +1538,16 @@ function showOverlay(html) {
       app.paused = false; onStart(lastLevel);
     };
   });
+  // Tipo de partida que começa direto (Arena): não muda a dificuldade lembrada
+  $('overlayContent').querySelectorAll('[data-start]').forEach(btn => { btn.onclick = () => { sfx('click'); app.paused = false; onStart(btn.dataset.start); }; });
   // Debug mestre: cada caixa liga/desliga uma trapaça (fica lembrado no aparelho)
   $('overlayContent').querySelectorAll('[data-cheat]').forEach(box => {
     box.onchange = () => { const c = prefs.cheats; c[box.dataset.cheat] = box.checked; prefs.cheats = c; };
+  });
+  // Debug: civilização de cada lado (fica lembrada no aparelho)
+  $('overlayContent').querySelectorAll('[data-civ]').forEach(btn => {
+    btn.onclick = () => { sfx('click'); const [t, k] = btn.dataset.civ.split(':'), c = prefs.civ; c[t] = k; prefs.civ = c;
+      $('overlayContent').querySelectorAll(`[data-civ^="${t}:"]`).forEach(o => o.classList.toggle('main', o === btn)); };
   });
   // Debug IAs: dificuldade, trapaças de cada lado e névoa (ficam lembradas no aparelho)
   $('overlayContent').querySelectorAll('[data-slevel]').forEach(btn => {
@@ -1510,6 +1568,7 @@ function showOverlay(html) {
   if (startSpect) startSpect.onclick = () => { if (!codeOk()) return; app.paused = false; onStart('spectate'); };
   const startMaster = $('overlayContent').querySelector('#startMaster');
   if (startMaster) startMaster.onclick = () => { if (!codeOk()) return; app.paused = false; onStart('master'); };
+  wireProbe($('overlayContent'));
   setupMapControls();
   setupHintsOptions($('overlayContent'), sfx);
   const full = $('overlayContent').querySelector('#optFull');
@@ -1524,10 +1583,10 @@ function showOverlay(html) {
     btn.onclick = () => { sfx('click'); prefs.mapSize = btn.dataset.mapsize; $('overlayContent').querySelectorAll('[data-mapsize]').forEach(o => o.classList.toggle('main', o === btn)); };
   });
   $('overlayContent').querySelectorAll('[data-maptype]').forEach(btn => {
-    btn.onclick = () => { sfx('click'); prefs.mapType = btn.dataset.maptype; $('overlayContent').querySelectorAll('[data-maptype]').forEach(o => o.classList.toggle('main', o === btn)); };
+    btn.onclick = () => { sfx('click'); prefs.mapType = btn.dataset.maptype; showHint(btn); $('overlayContent').querySelectorAll('[data-maptype]').forEach(o => o.classList.toggle('main', o === btn)); };
   });
   $('overlayContent').querySelectorAll('[data-terrain]').forEach(btn => {
-    btn.onclick = () => { sfx('click'); prefs.terrain = btn.dataset.terrain === 'fair'; $('overlayContent').querySelectorAll('[data-terrain]').forEach(o => o.classList.toggle('main', o === btn)); };
+    btn.onclick = () => { sfx('click'); prefs.terrain = btn.dataset.terrain === 'fair'; showHint(btn); $('overlayContent').querySelectorAll('[data-terrain]').forEach(o => o.classList.toggle('main', o === btn)); };
   });
   $('overlayContent').querySelectorAll('[data-fauna]').forEach(btn => {
     btn.onclick = () => { sfx('click'); prefs.fauna = btn.dataset.fauna; $('overlayContent').querySelectorAll('[data-fauna]').forEach(o => o.classList.toggle('main', o === btn)); };
@@ -1563,6 +1622,7 @@ function showOverlay(html) {
     }
     prefs.mapSize = sizeKey(MAP_SIZE);
     if (G.map && G.map.type) prefs.mapType = G.map.type;
+    if (G.spectate || civLevel(G.ai.level)) prefs.civ = G.civ;   // recomeça com as mesmas civilizações
     if (G.spectate) { lastLevel = 'spectate'; app.paused = false; onStart('spectate'); return; }   // mesmas escolhas (ficam em prefs.spect)
     prefs.fog = !!(G.fog && G.fog.on);
     if (G.ai.level === 'master') prefs.cheats = G.ai.cheats || {};   // recomeça com as mesmas trapaças
@@ -1588,22 +1648,25 @@ const soundHtml = () => `<div class="opts"><label>Volume <input type="range" id=
 const speedHtml = () => `<div class="opts">Velocidade ${speeds().map(v => `<button data-speed="${v}" class="${app.speed === v ? 'main' : ''}">${String(v).replace('.', ',')}x</button>`).join('')}</div>`;
 // Tamanho do mapa (vale para a próxima partida)
 const sizeKey = n => Object.keys(MAP_SIZES).find(k => MAP_SIZES[k].n === n) || 'small';
-const sizeHtml = () => `<div class="opts mapsizes"><span>Mapa:</span>${Object.entries(MAP_SIZES).map(([k, m]) =>
+const sizeHtml = () => `<div class="opts mapsizes"><span>Mapa</span>${Object.entries(MAP_SIZES).map(([k, m]) =>
   `<button class="${k === prefs.mapSize ? 'main' : ''}" data-mapsize="${k}">${m.name} <small>${m.n}×${m.n}</small></button>`).join('')}</div>`;
 // Lista de mapas salvos: "Usar" põe o código no campo da tela de onde veio
 let mapsBack = 'new';
+// Descrição só da opção escolhida, numa linha embaixo do grupo (os botões ficam todos do mesmo tamanho)
+const hintLine = t => `<p class="pickhint">${t || ''}</p>`;
+const showHint = btn => { const p = btn.parentElement.nextElementSibling; if (p && p.classList.contains('pickhint')) p.textContent = btn.dataset.hint; };
 // Terreno Justo/Livre (não aparece no Debug IAs, que é sempre Justo) e
 // campo de semente; o código digitado vale para a próxima partida
-const terrainHtml = () => `<div class="opts mapsizes"><span>Terreno:</span>${[['fair', 'Justo', 'os dois lados iguais'], ['free', 'Livre', 'cada lado diferente']].map(([k, n, t]) =>
-  `<button class="${(k === 'fair') === prefs.terrain ? 'main' : ''}" data-terrain="${k}">${n} <small>${t}</small></button>`).join('')}</div>`;
+const terrainHtml = () => `<div class="opts mapsizes two"><span>Terreno</span>${[['fair', 'Justo', 'os dois lados iguais'], ['free', 'Livre', 'cada lado diferente']].map(([k, n, t]) =>
+  `<button class="${(k === 'fair') === prefs.terrain ? 'main' : ''}" data-terrain="${k}" data-hint="${t}">${n}</button>`).join('')}</div>${hintLine(prefs.terrain ? 'os dois lados iguais' : 'cada lado diferente')}`;
 const seedHtml = back => (mapsBack = back, `<div class="opts seedrow"><input type="text" id="optSeed" inputmode="text" autocomplete="off" spellcheck="false" maxlength="16"
   placeholder="Semente (vazio = mapa sorteado)" value="${esc(app.mapCode)}"><button data-panel="maps">Mapas salvos</button></div>
   <p class="warn" id="seedErr" hidden><small>Código inválido. Use algo como P-J-482913 (ou P-J-A-482913 na Planície; ou só o número).</small></p>`);
 // Tipo de mapa (Lagos, Planície...), vale para a próxima partida
 const typeChoices = () => Object.entries(MAP_TYPES).flatMap(([k, t]) => !t.sea ? [[k, t.name, t.hint]] : t.isles
   ? [[SEA_PICK, 'Mar', 'sorteado a cada partida'], [k, t.name, t.hint]] : []);
-const typeHtml = () => `<div class="opts mapsizes"><span>Tipo:</span>${typeChoices().map(([k, name, hint]) =>
-  `<button class="${k === prefs.mapType ? 'main' : ''}" data-maptype="${k}">${name} <small>${hint}</small></button>`).join('')}</div>`;
+const typeHtml = () => `<div class="opts mapsizes types"><span>Tipo</span>${typeChoices().map(([k, name, hint]) =>
+  `<button class="${k === prefs.mapType ? 'main' : ''}" data-maptype="${k}" data-hint="${hint}">${name}</button>`).join('')}</div>${hintLine((typeChoices().find(c => c[0] === prefs.mapType) || [])[2])}`;
 const mapHtml = spect => sizeHtml() + typeHtml() + (spect ? '' : terrainHtml()) + seedHtml(spect ? 'spectate' : 'new');
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Código digitado ok? (vazio também vale: sorteia)
@@ -1662,7 +1725,7 @@ function setupMapControls() {
     const l = prefs.maps; l.splice(+b.dataset.mdel, 1); prefs.maps = l; showIntro('maps');
   }; });
 }
-const faunaHtml = () => `<div class="opts mapsizes"><span>Caça:</span>${[['off', 'Nenhuma'], ['few', 'Pouca'], ['normal', 'Normal'], ['many', 'Muita']].map(([k, n]) =>
+const faunaHtml = () => `<div class="opts mapsizes four"><span>Caça</span>${[['off', 'Nenhuma'], ['few', 'Pouca'], ['normal', 'Normal'], ['many', 'Muita']].map(([k, n]) =>
   `<button class="${k === prefs.fauna ? 'main' : ''}" data-fauna="${k}">${n}</button>`).join('')}</div>
   <label class="opts"><input type="checkbox" id="optFaunaAgg" ${prefs.faunaAgg ? 'checked' : ''}><span>Animais agressivos (lobos, felinos e crocodilos atacam quem chega perto)</span></label>
   <label class="opts"><input type="checkbox" id="optRelics" ${prefs.relics ? 'checked' : ''}><span>Relíquias (baús guardados por animais e bandidos)</span></label>
@@ -1694,20 +1757,72 @@ function egyptBar() {
   const go = () => { arena.side = $('egSide').value; arena.foes = $('egFoes').value; app.paused = false; onStart('egito'); };
   $('egSide').onchange = $('egFoes').onchange = $('egRestart').onclick = go;
 }
+// Debug desempenho: quantas unidades e recomeçar a medição
+function benchBar() {
+  if ($('benchBar')) return;
+  const el = document.createElement('div');
+  el.id = 'benchBar';
+  el.innerHTML = `<label>Unidades <select id="benchSize"><option value="48">140 (mapa pequeno)</option><option value="96">240 (mapa médio)</option><option value="192">400 (mapa grande)</option></select></label>
+    <button id="benchRestart">Recomeçar o teste</button><button id="benchFull">Teste completo (6 min)</button>`;
+  $('app').appendChild(el);
+  $('benchSize').value = bench.size;
+  $('benchSize').onchange = $('benchRestart').onclick = () => { bench.size = Number($('benchSize').value); app.paused = false; onStart('desempenho'); };
+  $('benchFull').onclick = () => { bench.size = Number($('benchSize').value); app.paused = false; startSequence(); };
+}
+// Ferramentas de teste de desempenho (relatórios, medidor, Debug desempenho e
+// Debug inimigo pronto): escondidas. 7 toques no número da versão, no menu
+// inicial, mostram ou escondem de novo (fica guardado neste aparelho).
+const TOOLS_KEY = 'cp_testes';
+const testTools = () => { try { return localStorage.getItem(TOOLS_KEY) === '1'; } catch { return false; } };
+const TOOL_LEVELS = ['desempenho', 'pronto'];
+let versionTaps = 0, lastTap = 0;
+function tapVersion() {
+  const now = performance.now();
+  versionTaps = now - lastTap < 1500 ? versionTaps + 1 : 1; lastTap = now;
+  if (versionTaps < 7) return;
+  versionTaps = 0;
+  try { localStorage.setItem(TOOLS_KEY, testTools() ? '0' : '1'); } catch { return; }
+  sfx('click'); showIntro('main');
+}
+// Relatório de desempenho (Debug mestre e Infinity): botão na pausa, no fim e, o último guardado, no menu
+let probeResult;
+const probeBtn = (label = 'Copiar relatório de desempenho', cls = 'wide') => `<button class="${cls}" id="probeCopy">${label}</button>`;
+const probeBox = '<textarea id="probeText" readonly hidden rows="8" style="width:100%"></textarea>';
+const probeHtml = () => G.probe && testTools() ? probeBtn() + probeBox : '';
+const wireProbe = root => {
+  const b = root.querySelector('#probeCopy');
+  if (b) b.onclick = () => {
+    const text = b.dataset.last !== undefined ? lastReport() : probeReport(probeResult), box = root.querySelector('#probeText');
+    box.value = text; box.hidden = false;   // à mostra: se a cópia falhar, dá para selecionar ou tirar print
+    box.scrollIntoView({ block: 'nearest' });
+    Promise.resolve(navigator.clipboard?.writeText(text) ?? Promise.reject()).then(() => { b.textContent = 'Copiado: cole na conversa'; }, () => { b.textContent = 'Não copiou: selecione o texto'; });
+  };
+};
+const meterHtml = () => !testTools() ? '' : `<label class="opts"><input type="checkbox" id="optMeter" ${meter.on ? 'checked' : ''}><span>Medidor de desempenho na tela</span></label>`;
+const wireMeter = () => { const c = $('optMeter'); if (c) c.onchange = () => showMeter(c.checked); };
+
 export function showPauseMenu() {
   if (!app.running) return;
   app.paused = true;
+  probeResult = 'em andamento';
+  if (G.probe) keepReport(probeResult);
   if (G.showcase) return showOverlay(`<h2>Pausado · Debug vitrine</h2>
   <p class="dim">Troque a era na barra de cima. Nada aqui é salvo.</p>
   <button class="main wide" id="resume">Continuar</button>
   <button class="wide" id="toTitle">Menu inicial</button>`);
+  if (G.egypt?.bench) return showOverlay(`<h2>Pausado · Debug desempenho</h2>
+  <p class="dim">A pausa não conta no teste. Nada aqui é salvo.</p>
+  <button class="main wide" id="resume">Continuar</button>
+  <button class="wide" id="toTitle">Menu inicial</button>`);
   if (G.egypt) {
-    showOverlay(`<h2>Pausado · Debug expansão</h2>
+    showOverlay(`<h2>Pausado · Arena</h2>
   <p class="dim">Teste da expansão egípcia. Nada aqui é salvo.</p>
   <button class="main wide" id="resume">Continuar</button>
   <button class="wide" id="egAgain">Recomeçar a arena</button>
+  ${meterHtml()}
   <button class="wide" id="toTitle">Menu inicial</button>`);
     $('egAgain').onclick = () => { app.paused = false; onStart('egito'); };
+    wireMeter();
     return;
   }
   if (G.tutorial) return showOverlay(`<h2>Pausado · Tutorial</h2>
@@ -1719,21 +1834,26 @@ export function showPauseMenu() {
   <button class="wide" id="toTitle">Sair do tutorial</button>`);
   if (G.spectate) return showOverlay(`<h2>Pausado · Debug IAs</h2>
   <p>Tempo de jogo: ${formatTime(G.time)}</p>
+  ${civLineHtml()}
   ${spectInfo()}
   ${mapCodeHtml()}
   <button class="main wide" id="resume">Continuar</button>
   ${speedHtml()}
   ${spectFogHtml()}
+  ${meterHtml()}
   ${soundHtml()}
   <button class="wide" id="restart">Recomeçar <small>(mesmas escolhas, mapa novo)</small></button>
   <button class="wide" id="toTitle">Menu inicial</button>`);
   showOverlay(`<h2>Pausado</h2>
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)}</p>
   ${cheatsOn()}
+  ${civLineHtml()}
   ${mapCodeHtml()}
   <button class="main wide" id="resume">Continuar</button>
+  ${probeHtml()}
   ${speedHtml()}
-  ${G.ai.level === 'master' ? faunaDebugHtml() : ''}
+  ${G.ai.level === 'pronto' && testTools() ? '<button class="wide" id="battleTest">Teste automático da batalha (uns 5 min)</button>' : ''}
+  ${G.ai.level === 'master' || G.ai.level === 'pronto' ? faunaDebugHtml() + meterHtml() : ''}
   ${soundHtml()}
   ${hintsHtml()}
   <p class="dim"><small>A partida é salva sozinha neste aparelho (a cada 20 s e ao sair).</small></p>
@@ -1741,12 +1861,13 @@ export function showPauseMenu() {
   <button class="wide" id="restart">Recomeçar <small>(${DIFFICULTY[G.ai.level].name}; a partida atual é perdida)</small></button>
   <button class="wide" id="toTitle">Menu inicial <small>(outra dificuldade; esta partida fica salva)</small></button>
   ${versionHtml()}`);
+  if ($('battleTest')) $('battleTest').onclick = () => { app.paused = false; onStart('teste-batalha'); };
   $('overlayContent').querySelectorAll('[data-fspawn]').forEach(b => { b.onclick = () => {   // Debug mestre: gerar bichos no meio da tela, matar todos
     sfx('click');
     if (b.dataset.fspawn === 'kill') { for (const a of [...G.fauna]) { a.hp = 0; kill(a); } toast('Todos os bichos mortos'); return; }
     const [wx, wy] = screenToWorld(view.w / 2, view.h / 2);
     const n = spawnDebug(b.dataset.fspawn, wx, wy);
-    toast(n ? `${n} gerado${n > 1 ? 's' : ''} no meio da tela` : b.dataset.fspawn === 'crocodile' ? 'Sem lago grande nem rio por perto' : 'Sem espaço livre aqui');
+    toast(n ? `${n} gerado${n > 1 ? 's' : ''} no meio da tela` : (b.dataset.fspawn === 'crocodile' || b.dataset.fspawn === 'hippo' || b.dataset.fspawn === 'crocalpha') ? 'Sem lago grande nem rio por perto' : 'Sem espaço livre aqui');
   }; });
 }
 
@@ -1758,6 +1879,7 @@ export const isPaused = () => app.paused;
 
 // Tela de início: logo grande sobre a cena de fundo e menus separados
 //   main = Continuar / Nova partida / Opções
+//   modes = tipo de partida         soon:x = modo que ainda não existe
 //   new  = dificuldade + névoa      opts = som e controles
 const LEVEL_INFO = {
   easy: 'o inimigo cresce devagar e dá tempo entre os ataques',
@@ -1765,18 +1887,19 @@ const LEVEL_INFO = {
   hard: 'coleta mais rápido, ataca cedo e vai até a Era V',
   debug: 'evolui como o Difícil, mas nunca ataca: só se defende. Para testar',
   infinity: 'como o Debug, e você tem recursos sem fim e faz tudo 10× mais rápido',
+  pronto: 'o inimigo já começa forte, na Era V, e nunca ataca; você tem tudo imediato. Sempre no mapa Médio',
   master: 'o inimigo joga como no Difícil, e você escolhe quais trapaças valem nesta partida',
   spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
   showcase: 'construções, unidades, animais e navios em cada era e em cada pose; só para olhar',
-  egito: 'teste da expansão egípcia: chefes, subchefes e tropas; você escolhe o confronto',
+  desempenho: 'mede se o jogo está rápido no seu aparelho: batalha grande e repetível, com os números na tela',
 };
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
 const cheatsHtml = () => { const on = prefs.cheats; return CHEATS.map(([k, name]) =>
   `<label class="opts"><input type="checkbox" data-cheat="${k}" ${on[k] ? 'checked' : ''}><span>${name}</span></label>`).join(''); };
-const faunaDebugHtml = () => `<details><summary>Caça (Debug mestre)</summary><div class="opts">${[['rabbit', 'Gerar coelhos'], ['deer', 'Gerar veado'], ['gazelle', 'Gerar gazelas'], ['boar', 'Gerar javali'], ['moose', 'Gerar alce'], ['camel', 'Gerar camelos'], ['wolf', 'Gerar lobos'], ['buffalo', 'Gerar búfalos'], ['bear', 'Gerar urso'], ['lion', 'Gerar leão'], ['tiger', 'Gerar tigre'], ['panther', 'Gerar pantera'], ['piglet', 'Gerar javali jovem'], ['elephant', 'Gerar elefantes'], ['sheep', 'Gerar ovelhas'], ['goat', 'Gerar cabras'], ['crocodile', 'Gerar crocodilo'], ['kill', 'Matar todos']].map(([k, n]) =>
+const faunaDebugHtml = () => `<details><summary>Caça (Debug mestre)</summary><div class="opts">${[['rabbit', 'Gerar coelhos'], ['deer', 'Gerar veado'], ['gazelle', 'Gerar gazelas'], ['boar', 'Gerar javali'], ['moose', 'Gerar alce'], ['camel', 'Gerar camelos'], ['wolf', 'Gerar lobos'], ['buffalo', 'Gerar búfalos'], ['bear', 'Gerar urso'], ['lion', 'Gerar leão'], ['tiger', 'Gerar tigre'], ['panther', 'Gerar pantera'], ['piglet', 'Gerar javali jovem'], ['elephant', 'Gerar elefantes'], ['sheep', 'Gerar ovelhas'], ['goat', 'Gerar cabras'], ['crocodile', 'Gerar crocodilo'], ['zebra', 'Gerar zebras'], ['hippo', 'Gerar hipopótamo'], ['crocalpha', 'Gerar crocodilo alfa'], ['kill', 'Matar todos']].map(([k, n]) =>
   `<button data-fspawn="${k}">${n}</button>`).join('')}</div></details>`;
 const cheatsOn = () => { const c = G.ai.cheats || {}; const l = CHEATS.filter(([k]) => c[k]).map(([, n]) => n);
-  return G.ai.level === 'master' ? `<p class="dim"><small>Trapaças: ${l.length ? l.join(' · ') : 'nenhuma'}</small></p>` : ''; };
+  return G.ai.level === 'master' || G.ai.level === 'pronto' ? `<p class="dim"><small>Trapaças: ${l.length ? l.join(' · ') : 'nenhuma'}</small></p>` : ''; };
 // Debug IAs: uma coluna por lado (dificuldade + trapaças) e a névoa de quem assiste
 const spectSidesHtml = () => `<div class="spectcols">${prefs.spect.sides.map((s, t) => `<div class="spectcol t${t}"><h3>${TEAM_NAME[t]}</h3>
   <div class="opts">${SPECT_LEVELS.map(l => `<button data-slevel="${t}:${l}" class="${s.level === l ? 'main' : ''}">${DIFFICULTY[l].name}</button>`).join('')}</div>
@@ -1788,11 +1911,30 @@ const spectInfo = () => [0, 1].map(t => { const a = aiOf(t), l = CHEATS.filter((
   return `<p class="dim"><small><b>${TEAM_NAME[t]}</b>: ${DIFFICULTY[a.level].name} · ${(AI_STYLES[a.style] || AI_STYLES.balanced).name}${l.length ? ' · ' + l.join(' · ') : ''}</small></p>`; }).join('');
 // cartão de dificuldade: escudos (1 a 3), nome, frase e seta; o último escolhido fica destacado
 let levelPicked = false;
+// Tipos de partida. `panel` = tela de opções; `level` = começa direto; sem nenhum, ainda não existe ("Em breve")
+const MODES = [
+  { id: 'pc', name: 'Contra o computador', info: 'escolha mapa e dificuldade e derrube o reino vermelho', panel: 'new' },
+  { id: 'arena', name: 'Arena', info: 'monte os exércitos que quiser, egípcios ou medievais, e veja a briga', level: 'egito' },
+  { id: 'campanha', name: 'Campanha', info: 'uma história contada em fases, uma depois da outra' },
+  { id: 'missoes', name: 'Missões', info: 'objetivos avulsos, cada um no seu cenário' },
+  { id: 'desafios', name: 'Desafios', info: 'partidas com regras especiais para se superar' },
+  { id: 'pvp', name: 'PVP', info: 'jogador contra jogador' },
+];
+const modeCard = m => { const soon = !m.panel && !m.level;
+  return `<button class="levelcard${soon ? ' soon' : ''}" ${m.level ? `data-start="${m.level}"` : `data-panel="${m.panel || 'soon:' + m.id}"`}>
+    <span class="lvtext"><span class="lvname">${m.name}${soon ? '<em class="lvtag">Em breve</em>' : ''}</span><span class="lvinfo">${m.info}</span></span>
+    <span class="lvgo" aria-hidden="true">›</span></button>`; };
+// Civilização de cada lado (menu Debug): a da partida aparece na pausa e num aviso no começo
+export const civText = () => G.civ.map((c, t) => `${TEAM_NAME[t]} ${CIVS[c]}`).join(' · ');
+const civLineHtml = () => G.civ?.includes('egypt') ? `<p class="dim">Civilizações: ${civText()}</p>` : '';
+const civHtml = () => '<div class="opts">Civilização de cada lado</div>' + TEAM_NAME.map((n, t) => `<div class="opts"><span>${n}${t ? '' : ' (você)'}:</span>${Object.entries(CIVS).map(([k, name]) =>
+  `<button class="${prefs.civ[t] === k ? 'main' : ''}" data-civ="${t}:${k}">${name}</button>`).join('')}</div>`).join('')
+  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não na vitrine). O Egito ainda tem os desenhos e números do Medieval: muda nomes, alguns ícones e o que ele não tem (água, por exemplo).</small></p>';
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
-const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt); };
+const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.egypt || d.bench); };
 const levelCard = (id, d, i) => {
   const sel = id === lastLevel;
-  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate || DIFFICULTY[id].showcase || DIFFICULTY[id].egypt ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate || DIFFICULTY[id].showcase || DIFFICULTY[id].egypt || DIFFICULTY[id].bench ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
   const tag = sel ? `<em class="lvtag">${levelPicked ? 'Última escolha' : 'Recomendado'}</em>` : '';
   return `<button class="levelcard${sel ? ' sel' : ''}" data-level="${id}" aria-label="${d.name}: ${LEVEL_INFO[id]}">
     <span class="lvpips" aria-hidden="true">${pips}</span>
@@ -1810,6 +1952,14 @@ export function showIntro(panel = 'main') {
     <button class="main wide" id="tutGo">Fazer o tutorial</button>
     <button class="wide" id="tutNo">Agora não</button>
     <p class="dim"><small>Dá para fazer depois pelo botão Tutorial do menu.</small></p></div>`;
+  else if (panel === 'modes') body = `<div class="menu-card">
+    <h2>Tipo de partida</h2>
+    <div class="levelcards modes">${MODES.map(modeCard).join('')}</div>
+    <button class="wide" data-panel="main">Voltar</button></div>`;
+  else if (panel.startsWith('soon:')) { const m = MODES.find(m => m.id === panel.slice(5)); body = `<div class="menu-card soonpage">
+    <h2>${m.name}</h2>
+    <p><b>Em breve.</b> Este modo ainda não existe.</p>
+    <button class="wide" data-panel="modes">Voltar</button></div>`; }
   else if (panel === 'new') body = `<div class="menu-card">
     <h2>Nova partida</h2>
     <p class="dim">Você começa com um acampamento e três aldeões. Avance pelas 5 eras até o castelo. O reino vermelho faz o mesmo no outro canto do mapa: derrube a base dele antes que ele derrube a sua.</p>
@@ -1820,11 +1970,11 @@ export function showIntro(panel = 'main') {
         <span class="lvpips" aria-hidden="true"><b class="lvdbg">TESTE</b></span>
         <span class="lvtext"><span class="lvname">Debug</span><span class="lvinfo">modos para testar: toque para escolher</span></span>
         <span class="lvgo" aria-hidden="true">▾</span></summary>
-        <div class="debuglist">${Object.entries(DIFFICULTY).filter(([id]) => isDebugLevel(id)).map(([id, d]) => levelCard(id, d, 0)).join('')}</div>
+        <div class="debuglist">${civHtml()}${Object.entries(DIFFICULTY).filter(([id, d]) => isDebugLevel(id) && !d.egypt && (testTools() || !TOOL_LEVELS.includes(id))).map(([id, d]) => levelCard(id, d, 0)).join('')}</div>
       </details></div>
     ${rulesHtml()}
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva.</small></p>' : ''}
-    <button class="wide" data-panel="main">Voltar</button></div>`;
+    <button class="wide" data-panel="modes">Voltar</button></div>`;
   else if (panel === 'master') body = `<div class="menu-card">
     <h2>Debug mestre</h2>
     <p class="dim">Marque o que vale nesta partida. Só você recebe as trapaças; o inimigo joga como no Difícil.</p>
@@ -1852,11 +2002,14 @@ export function showIntro(panel = 'main') {
     <button class="wide" data-panel="main">Voltar</button></div>`;
   else body = `<div class="menu-main">
     ${continueHtml()}
-    <button class="wide ${savedInfo() ? '' : 'main'}" data-panel="new">Nova partida</button>
+    <button class="wide ${savedInfo() ? '' : 'main'}" data-panel="modes">Nova partida</button>
     <button class="wide" id="tutMenu">Tutorial <small>aprenda jogando</small></button>
     <button class="wide" data-panel="opts">Opções</button>
+    ${testTools() && lastReport() ? probeBtn('Copiar último relatório', 'wide" data-last="') + probeBox : ''}
     ${versionHtml()}</div>`;
   showOverlay(`<div class="title">${panel === 'main' || panel === 'offer' ? logo : ''}${body}</div>`);
+  const version = $('overlayContent').querySelector('.menu-main .version');
+  if (version) version.onclick = tapVersion;
 }
 
 export function showEndScreen(won) {
@@ -1888,7 +2041,9 @@ export function showEndScreen(won) {
   }
   clearSave();
   sfx(won ? 'win' : 'lose');
+  probeResult = won ? 'vitória' : 'derrota';
+  if (G.probe) keepReport(probeResult);
   showOverlay(`<div class="endhead"><h2>${won ? 'Vitória!' : 'Derrota'}</h2><p class="dim">${DIFFICULTY[G.ai.level].name} · ${formatTime(G.time)} de jogo</p></div>
-  <div class="endscroll">${endStatsHtml(won, icon, mapCodeHtml())}</div>
-  <div class="endbtns"><button class="main" id="restart">Jogar de novo</button><button data-panel="new">Opções</button><button id="toTitle">Menu inicial</button></div>`);
+  <div class="endscroll">${G.probe && testTools() ? probeBox : ''}${endStatsHtml(won, icon, mapCodeHtml())}</div>
+  <div class="endbtns">${G.probe && testTools() ? probeBtn('Copiar relatório', '') : ''}<button class="main" id="restart">Jogar de novo</button><button data-panel="new">Opções</button><button id="toTitle">Menu inicial</button></div>`);
 }

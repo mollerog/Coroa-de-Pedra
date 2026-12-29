@@ -458,7 +458,7 @@ test('Caça fase 4: um rebanho de cada lado em todo tipo de mapa, Justo e Livre;
     for (const type of tipos) for (const fair of [true, false]) {
       app.mapCode = M.mapCode({ seed: 11, size: 48, fair, type });
       startGame('normal'); app.paused = true;
-      const G = window.game.G, bicho = ['desert', 'hills'].includes(type) ? 'goat' : 'sheep';
+      const G = window.game.G, bicho = ['desert', 'hills', 'nile'].includes(type) ? 'goat' : 'sheep';
       for (const team of [0, 1]) {
         const u = G.units.find(o => o.team === team), meus = G.fauna.filter(a => a.type === bicho && a.side === team);
         const chega = meus.length && P.findPath(u.x, u.y, { x: Math.floor(meus[0].x), y: Math.floor(meus[0].y), size: 1 });

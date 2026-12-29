@@ -18,6 +18,7 @@
 // Chamado uma vez por decisão da IA (think, em enemy.js). Os tetos ficam em
 // DIFFICULTY[nível].naval (config.js).
 // =====================================================================
+import { civHas } from './civ.js';
 import { BUILDINGS, CITY_TECHS, DEF, MAP_SIZE, UNITS } from './config.js';
 import { G, aiOf, canAfford, pay, tileIndex, inBounds } from './state.js';
 import { distanceTo, findPath, landAt, sameLand } from './pathfinding.js';
@@ -86,7 +87,7 @@ function dockSpot(center, team, villager, water) {
 
 export function naval(ctx, team, pickBuilders, peaceful) {
   const { d, villagers, buildings, center } = ctx, plan = d.naval && (seaMap() ? d.naval : { ...d.naval, siege: 0, hunt: false, transports: 0 }), ai = aiOf(team), foe = 1 - team;
-  if (!plan || ageOf(team) < BUILDINGS.dock.age || !villagers.length) return;
+  if (!plan || !civHas('dock', team) || ageOf(team) < BUILDINGS.dock.age || !villagers.length) return;
   const docks = buildings.filter(b => b.type === 'dock' && !b.dead), done = docks.filter(b => b.progress >= 1);
   // Guardando para a próxima era: só gasta o que sobra
   const spare = (cost, keep = ctx.wantAge ? 200 : 60) => Object.entries(cost).every(([k, v]) => (ai.res[k] || 0) >= v + keep);

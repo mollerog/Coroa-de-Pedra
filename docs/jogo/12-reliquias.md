@@ -17,7 +17,9 @@ Ligadas pela caixa **Relíquias** em Nova partida (vem marcada). Não há relíq
 | Ilhas | 2 (um por ilha de Base) | 0 | 2 |
 
 - Mapa apertado pode ficar com menos.
-- Ninguém constrói a menos de 6 casas de um baú ainda guardado.
+- Baús e aldeias ficam a pelo menos 25% da distância entre as Bases, das duas, e a área bloqueada em volta deixa no mínimo 8 casas livres até cada Base (`SITES` em `js/config.js`). No Livre, a caminhada (baús comuns) ou a distância (aldeias) difere no máximo 25% entre os lados. O par que não couber fica de fora, o que acontece mais no mapa pequeno.
+- Ninguém constrói a menos de 6 casas de um baú **ainda cheio**: vencer os guardiões não basta, a relíquia (ou o ouro) precisa sair.
+- **Desmontar:** com o baú vazio, quem recolheu a relíquia (baú sem relíquia: quem abriu) seleciona o acampamento e toca em Desmontar (2 toques ou Delete 2×). Libera o espaço e não devolve nada. Com rendidos esperando decisão, o botão fica travado. A IA não desmonta.
 - Cada lugar tem um de 2 modelos de cenário, sorteado, sem ligação com o guardião.
 
 ## Guardiões

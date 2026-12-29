@@ -2,17 +2,18 @@
 // ORDENS: o que acontece quando o jogador manda as unidades selecionadas
 // para algum lugar (clique direito no PC, toque no chão no celular)
 // =====================================================================
+import { civHas } from './civ.js';
 import { razable, razeOrder, goToVillage } from './aldeias.js';
 import { VILLAGE } from './config.js';
 import { BUILDINGS, DEF } from './config.js';
 import { shutIn } from './passagem.js';
-import { G, inBounds, tileIndex, oreOf, prefs } from './state.js';
+import { G, inBounds, tileIndex, oreOf } from './state.js';
 import { screenToWorld } from './camera.js';
 import { unitAtScreen, objectAtScreen, animalAtScreen, relicAtScreen, yieldedAtScreen } from './selection.js';
 import { relicOrder } from './reliquias.js';
 import { huntOrder } from './fauna.js';
-import { tameLock, tameOf, tameOrder, penOrder } from './domesticar.js';
-import { moveUnits, ordered } from './movement.js';
+import { penFor, tameLock, tameOf, tameOrder, penOrder } from './domesticar.js';
+import { moveUnits, ordered, leaveGroups } from './movement.js';
 import { startConvert } from './conversao.js';
 import { startGather, startBuild, farmerOf, findFreeFarm, minersAt, findFreeDeep } from './units.js';
 import { isTransport, boardUnits, landAtPoint, loadOf } from './transporte.js';
@@ -43,7 +44,7 @@ const GATHER_TYPE_BY_RESOURCE = { wood: 'tree', gold: 'gold', stone: 'stone', fo
 // Monges e Sacerdotes acompanham um ataque (não é retirada: o Sacerdote pode parar para converter)
 function follow(healers, tx, ty) {
   if (!healers.length) return;
-  moveUnits(healers, tx, ty, prefs.formation);
+  moveUnits(healers, tx, ty, 'player');
   healers.forEach(u => { u.noAlert = 0; });
 }
 
@@ -55,6 +56,7 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
   if (given) { G.selection = [given]; refreshActions(); return true; }
   units.forEach(u => { u.explore = false; });   // ordem sua interrompe o Explorar
   obey(units);
+  leaveGroups(units);
   const [wx, wy] = screenToWorld(sx, sy);
   const tx = Math.floor(wx), ty = Math.floor(wy);
   if (!inBounds(tx, ty)) return true;
@@ -125,11 +127,11 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
   const strike = G.wildAttack;
   G.wildAttack = false;   // o botão Atacar vale um toque
   if (wild && units.some(u => !DEF[u.type].tamed) && !(unitAtScreen(sx, sy, 0, 14))) {
-    if (!strike && tameOf(wild) && villagers.length === units.length && !(tameLock(0, wild) && !ANIMALS[wild.type].squad)) tameOrder(villagers, wild);   // só aldeões e animal domesticável: domesticar é o padrão (camelo antes da Era III: caça)
+    if (!strike && tameOf(wild) && civHas(penFor(tameOf(wild).unit)?.key) && villagers.length === units.length && !(tameLock(0, wild) && !ANIMALS[wild.type].squad)) tameOrder(villagers, wild);   // só aldeões e animal domesticável: domesticar é o padrão (camelo antes da Era III: caça)
     else huntOrder(units.filter(u => !DEF[u.type].tamed), wild);
     G.effects.pop();
     G.effects.push({ kind: 'marker', x: wild.x, y: wild.y, t: 0, duration: 0.5, color: '#ffb347' });
-    if (healers.length) moveUnits(healers, tx, ty, prefs.formation);
+    if (healers.length) moveUnits(healers, tx, ty, 'player');
     return true;
   }
 
@@ -149,14 +151,14 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
       priests.forEach(p => { why = startConvert(p, target) || why; });
       if (why) toast(why);
       const monks = healers.filter(u => !priests.includes(u));
-      if (monks.length) moveUnits(monks, tx, ty, prefs.formation);
+      if (monks.length) moveUnits(monks, tx, ty, 'player');
       return true;
     }
   }
 
   // Inimigo: todos atacam (monge só vai junto)
   if (target && target.team === 1) {
-    if (there !== here && there >= 0 && here >= 0 && !units.some(u => DEF[u.type].rng > 1.5 && Math.hypot(u.x - wx, u.y - wy) <= DEF[u.type].rng + 3)) { moveUnits(units, tx, ty, prefs.formation); return true; }   // noutra ilha: vai até a margem
+    if (there !== here && there >= 0 && here >= 0 && !units.some(u => DEF[u.type].rng > 1.5 && Math.hypot(u.x - wx, u.y - wy) <= DEF[u.type].rng + 3)) { moveUnits(units, tx, ty, 'player'); return true; }   // noutra ilha: vai até a margem
     const rams = target.kind === 'u' ? units.filter(isRam) : [];   // aríete não bate em tropa: só acompanha
     units.filter(u => !DEF[u.type].heal && !rams.includes(u)).forEach(u => { ordered(u); u.state = 'attack'; u.target = target; u.path = null; u.repathTimer = 0; u.amove = null; });
     follow([...healers, ...rams], tx, ty);
@@ -166,14 +168,14 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
   // Recurso: aldeões coletam, militares só andam até lá
   if (target && target.kind === 'r' && target.type === 'fish') {   // cardume: só barco pesca
     toast('Cardume é pescado por Barco de pesca (saem da Doca)');
-    moveUnits(units, tx, ty, prefs.formation);
+    moveUnits(units, tx, ty, 'player');
     return true;
   }
   if (target && target.kind === 'r') {
     const shut = villagers.filter(u => shutIn(target, 0, u));
     if (shut.length) toast('Cercado pela mata: corte as árvores em volta para abrir caminho');
     villagers.forEach(u => { if (!shut.includes(u)) startGather(u, target); });
-    moveUnits([...military, ...healers], tx, ty, prefs.formation);
+    moveUnits([...military, ...healers], tx, ty, 'player');
     return true;
   }
 
@@ -216,11 +218,11 @@ export function commandAt(sx, sy, onto = null) {   // onto: Transporte ou Aríet
     }
     if (deepFull) toast(`Cada mina ou pedreira profunda tem até ${DEEP_MINE.workers} aldeões`);
     if (farmFull) toast('Cada fazenda tem 1 fazendeiro: os outros foram colher frutas ou esperar');
-    moveUnits([...others, ...military, ...healers.filter(u => u.state !== 'heal')], tx, ty, prefs.formation);
+    moveUnits([...others, ...military, ...healers.filter(u => u.state !== 'heal')], tx, ty, 'player');
     return true;
   }
 
-  moveUnits(units, tx, ty, prefs.formation);
+  moveUnits(units, tx, ty, 'player');
   return true;
 }
 
@@ -233,6 +235,7 @@ export function attackMoveAt(sx, sy) {
   const military = units.filter(u => u.type !== 'villager' && !DEF[u.type].boat), ships = units.filter(isShip);
   if (!military.length && !ships.length) return;
   military.forEach(u => { u.explore = false; });
+  leaveGroups(units);
   const [wx, wy] = screenToWorld(sx, sy);
   const tx = Math.floor(wx), ty = Math.floor(wy);
   if (!inBounds(tx, ty)) return;
@@ -245,7 +248,7 @@ export function attackMoveAt(sx, sy) {
     follow(units.filter(u => DEF[u.type].heal), tx, ty);
     return;
   }
-  moveUnits(units.filter(u => !DEF[u.type].boat), tx, ty, prefs.formation);
+  moveUnits(units.filter(u => !DEF[u.type].boat), tx, ty, 'player');
   for (const u of military) {
     if (u.state !== 'move' || !u.goal) continue;
     u.amove = u.goal;   // destino de cada um na formação

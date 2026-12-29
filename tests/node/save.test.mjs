@@ -122,3 +122,18 @@ test('plantações da Fazenda em rodízio por time, também depois de carregar e
   assert.equal(loadGame(), true);
   roca(16); assert.equal(fila(), '01201');
 });
+
+test('civilização de cada lado vai no save; save antigo (ou valor desconhecido) vale como medieval', () => {
+  novo();
+  assert.deepEqual(G.civ, ['medieval', 'medieval']);
+  G.civ = ['egypt', 'medieval'];
+  saveGame(); assert.equal(loadGame(), true);
+  assert.deepEqual(G.civ, ['egypt', 'medieval']);
+  for (const civ of [undefined, ['toString', 'egypt']]) {
+    const d = JSON.parse(localStorage.getItem('cp_save'));
+    d.civ = civ;
+    localStorage.setItem('cp_save', JSON.stringify(d));
+    assert.equal(loadGame(), true);
+    assert.deepEqual(G.civ, civ ? ['medieval', 'egypt'] : ['medieval', 'medieval']);
+  }
+});

@@ -206,6 +206,7 @@ const tile = (h, v) => at(h, v).map(Math.round);
 // Celular em pé: entre o título e os botões sobra um quadro estreito (h de -8 a 8, v de -13 a 13),
 // então as cenas novas têm um segundo arranjo, empilhado. P(deitado, em pé)
 const narrow = () => view.h > view.w;
+const phoneLying = globalThis.matchMedia?.('(orientation: landscape) and (max-height: 520px) and (pointer: coarse)') || { matches: false };
 const P = (pc, cel) => narrow() ? cel : pc;
 // Abre o terreno da cena inteira: sem lagos, matas nem jazidas do mapa sorteado no meio (sem tocos)
 function field(r = 15) {
@@ -463,7 +464,8 @@ function setupScene(pick) {
   keepOut();
   buildGround();
   t0 = 0;
-  cam.zoom = narrow() && scene.cel || scene.zoom * (view.w < 700 ? 0.78 : 1);
+  // Celular deitado: o mesmo enquadramento do computador reduzido (um pouco mais perto que 1280 px, para não mostrar o canto fora do mapa)
+  cam.zoom = phoneLying.matches ? scene.zoom * view.w / 1050 : narrow() && scene.cel || scene.zoom * (view.w < 700 ? 0.78 : 1);
   tickScene(0);
 }
 
@@ -496,7 +498,7 @@ function tickScene(dt) {
   }
   // Câmera: passeia devagar pela cena. No computador o menu fica à esquerda: a cena vai para a direita.
   const [cx, cy] = scene.cam(t0);
-  const shift = view.w >= 800 ? view.w * 0.2 / cam.zoom : 0;
-  cam.x = (cx - cy) * 32 - shift;
-  cam.y = (cx + cy) * 16 + (view.w < 800 ? 40 / cam.zoom : 0);
+  const side = view.w >= 800 || phoneLying.matches;
+  cam.x = (cx - cy) * 32 - (side ? view.w * (phoneLying.matches ? 0.16 : 0.2) / cam.zoom : 0);
+  cam.y = (cx + cy) * 16 + (side ? 0 : 40 / cam.zoom);
 }

@@ -5,20 +5,21 @@
 // - colisão suave entre unidades
 // =====================================================================
 import { DEF, WHEELBARROW, TECH_B, MAP_SIZE, STANCE, RELICS, UNITS } from './config.js';
-import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn } from './state.js';
-import { findPath, distanceTo } from './pathfinding.js';
+import { G, tileIndex, inBounds, isBlocked, stepFree, cityOn, everyone } from './state.js';
+import { findPath, fieldTo, distanceTo } from './pathfinding.js';
+import { farmAt } from './porta.js';
 import { harmless } from './reliquias.js';
 import { ramSpeed } from './ariete.js';
-import { furySpeed } from './poderes.js';
+import { furySpeed, hasteMul } from './poderes.js';
 
 // Velocidade base (aldeão com Carrinho de mão anda 10% mais rápido)
 export const baseSpeed = u => (DEF[u.type].spd + (u.type === 'ram' ? ramSpeed(u) : 0)) *
   (u.type === 'villager' ? (cityOn(u.team, 'wheelbarrow') ? WHEELBARROW.speed : 1) * (cityOn(u.team, 'cart') ? WHEELBARROW.speed : 1)
     : DEF[u.type].mounted && cityOn(u.team, 'horseshoe') ? TECH_B.horseshoe : u.relic ? RELICS.slow : 1)   // Monge levando a relíquia
   * furySpeed(u);   // Sekhmet ferida (Debug expansão)
-// Laçado pelo Laçador: anda mais devagar por um tempo
-export const roped = u => u.rootUntil > G.time ? 0 : u.slowUntil > G.time ? UNITS.roper.slow.mul : 1;
-const speedOf = u => ((u.state === 'move' && u.groupSpeed) || baseSpeed(u)) * roped(u);
+// Laçado pelo Laçador: anda mais devagar por um tempo. O toque do Corneteiro (Debug expansão) acelera
+export const roped = u => u.rootUntil > G.time ? 0 : (u.slowUntil > G.time ? UNITS.roper.slow.mul : 1) * hasteMul(u);
+const speedOf = u => ((u.state === 'move' && u.groupSpeed) || Math.min(baseSpeed(u), u.hold || Infinity)) * roped(u);
 
 function faceTowards(u, dx, dy) {
   // Na tela, "direita" é quando (dx - dy) é positivo
@@ -100,7 +101,7 @@ function freeSpot(x, y, used, reach = null) {
 // do mais lento e espera quem ficou para trás.
 // O grupo não vai no save: ao carregar, cada um vai sozinho até a vaga final.
 // ---------------------------------------------------------------------
-const ROLE = { soldier: 0, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, warden: 0, wartiger: 0, warpanther: 0, ex_raider: 0, ex_sneak: 0, ex_brute: 0, ex_deserter: 0, ex_woodsman: 2, ex_masked: 2, axeman: 0, greatsword: 0, blackknight: 0, slinger: 2, paveser: 2, oxcart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, ambusher: 2, cleaver: 0, roper: 2, villager: 1, archer: 2, skirmisher: 2, arquebus: 2, healer: 3, priest: 3, ram: 0, catapult: 3, bombard: 3 };
+const ROLE = { soldier: 0, swordsman: 0, templar: 0, champion: 0, royalknight: 0, warelephant: 0, tameelephant: 3, warcamel: 0, tamecamel: 3, tamebuffalo: 3, tamesheep: 3, tamegoat: 3, tamebear: 3, tamelion: 3, tametiger: 3, tamepanther: 3, warbear: 0, warlion: 0, warden: 0, wartiger: 0, warpanther: 0, ex_raider: 0, ex_sneak: 0, ex_brute: 0, ex_deserter: 0, ex_woodsman: 2, ex_masked: 2, axeman: 0, greatsword: 0, blackknight: 0, slinger: 2, paveser: 2, oxcart: 3, donkeycart: 3, crossbow: 2, cavalry: 0, lancer: 0, scout: 0, horsearcher: 2, ambusher: 2, cleaver: 0, roper: 2, villager: 1, archer: 2, skirmisher: 2, arquebus: 2, healer: 3, priest: 3, ram: 0, catapult: 3, bombard: 3 };
 const roleOf = u => ROLE[u.type] ?? 1;
 const SPACING = 1.05;
 const LAG = 4;            // casas longe da vaga = atrasado
@@ -155,11 +156,22 @@ export function markRetreat(u) {
   if (u.state === 'attack' || G.time - (u.lastHit ?? -99) < STANCE.retreatHit) u.noAlert = G.time + STANCE.retreat;
 }
 
+// form: 'rect' (IA), 'loose', ou 'player' = ordem do jogador (grupo formado anda em formação; o resto, solto)
 export function moveUnits(units, tx, ty, form = 'rect') {
+  let kept = false;
+  if (form === 'player') {
+    const army = units.filter(u => u.type !== 'villager');
+    kept = isGroup(army);
+    if (kept) {
+      if (army.length < units.length) moveUnits(units.filter(u => u.type === 'villager'), tx, ty, 'loose');
+      units = army; form = army[0].gform;
+    } else form = 'loose';
+  }
   const n = units.length;
   if (!n) return;
-  for (const u of units) { u.buildQueue = null; markRetreat(u); ordered(u); }   // ordem de andar: esquece a fila de obras, a luta e o posto
-  if (n === 1) { const u = units[0], [sx, sy] = freeSpot(tx, ty, new Set()); sendTo(u, sx, sy, tx, ty, 0); return; }
+  for (const u of units) { u.buildQueue = null; markRetreat(u); ordered(u); u.loose = 0; u.exact = null; }   // ordem de andar: esquece a fila de obras, a luta e o posto
+  if (n === 1) { const u = units[0], [sx, sy] = freeSpot(tx, ty, new Set()); sendTo(u, sx, sy, tx, ty, 0); if (form === 'loose') u.loose = 1; return; }
+  if (form === 'loose') { looseMove(units, tx, ty); return; }
 
   const team = units[0].team;
   const cx = units.reduce((a, u) => a + u.x, 0) / n;
@@ -169,9 +181,19 @@ export function moveUnits(units, tx, ty, form = 'rect') {
   // A formação começa por cima do grupo (o meio dela no meio do grupo), para
   // ninguém atravessar os outros. O líder sai da casa de quem está mais
   // perto da frente dela (a casa é livre).
-  const slots = formationSlots(form, n);
+  // Grupo formado: mantém a vaga de cada um. Meia-volta: inverte o lado, para
+  // cada um continuar na própria raia em vez de cruzar o grupo
+  let old = null;
+  if (kept) {
+    const now = marches.get(units[0].march);   // ordem no meio da marcha: vale o rumo de agora
+    old = now ? [now.hx, now.hy] : [Math.cos(units[0].gh), Math.sin(units[0].gh)];
+    if (old[0] * whole[0] + old[1] * whole[1] < 0) { old = [-old[0], -old[1]]; for (const u of units) u.fs = [-u.fs[0], u.fs[1]]; }
+  }
+  const slots = kept ? units.map(u => u.fs) : formationSlots(form, n);
   const mid = slots.reduce((a, s) => a + s[1], 0) / n;
-  const fx0 = cx + whole[0] * mid, fy0 = cy + whole[1] * mid;
+  // Grupo formado esticado (ordem repetida na marcha): a frente é a de quem vai mais adiante, ninguém recua
+  const lead0 = old ? Math.max(mid, ...units.map(u => (u.x - cx) * old[0] + (u.y - cy) * old[1])) : mid;
+  const fx0 = cx + (old || whole)[0] * lead0, fy0 = cy + (old || whole)[1] * lead0;
   let lead = units[0];
   for (const u of units) if (Math.hypot(u.x - fx0, u.y - fy0) < Math.hypot(lead.x - fx0, lead.y - fy0)) lead = u;
   // Grupo espalhado: se alguém está bem à frente da formação, o líder sai da casa
@@ -181,11 +203,14 @@ export function moveUnits(units, tx, ty, form = 'rect') {
   let front = units[0];
   for (const u of units) if (ahead(u) > ahead(front)) front = u;
   if (ahead(front) > mid + 0.5) lead = front;
-  const lx = Math.floor(lead.x), ly = Math.floor(lead.y);
+  // Grupo formado: o líder sai da frente da própria formação, para ninguém trocar de lugar na saída
+  const inPlace = kept && tileFree(fx0, fy0, team) && lineFree(cx, cy, fx0, fy0, team);
+  const lx = Math.floor(inPlace ? fx0 : lead.x), ly = Math.floor(inPlace ? fy0 : lead.y);
+  const x0 = inPlace ? fx0 : lx + 0.5, y0 = inPlace ? fy0 : ly + 0.5;
   const path = findPath(lx, ly, { x: tx, y: ty }, true, true, team) || [];
   const end = path.length ? path[path.length - 1] : [lx, ly];
-  const lpath = straighten(lx + 0.5, ly + 0.5, path, team), back = path[Math.max(0, path.length - 7)];
-  const [hx, hy] = (lpath.length && dir(lx + 0.5, ly + 0.5, lpath[0][0], lpath[0][1])) || whole;
+  const lpath = straighten(x0, y0, path, team), back = path[Math.max(0, path.length - 7)];
+  const [hx, hy] = old || (lpath.length && dir(x0, y0, lpath[0][0], lpath[0][1])) || whole;
   const [ex, ey] = (back && path.length > 1 && dir(back[0] + 0.5, back[1] + 0.5, end[0] + 0.5, end[1] + 0.5)) || whole;
 
   // Distribui as vagas: cada papel ocupa as fileiras na ordem; dentro da
@@ -197,8 +222,18 @@ export function moveUnits(units, tx, ty, form = 'rect') {
   const key = box ? (s => Math.atan2(s[1], s[0])) : (s => s[0]);
   const used = new Set(), id = nextMarch++;
   // O líder anda um pouco abaixo do mais lento: assim até o mais lento consegue alcançar a vaga
-  const groupSpeed = Math.min(...units.map(baseSpeed)) * 0.9;
-  for (let i = 0; i < n;) {
+  // Grupo formado: o cerco (lento) não segura os outros. Vai atrás, por caminho próprio, até a vaga dele
+  const walkers = kept && units.some(u => !DEF[u.type].siege) ? units.filter(u => !DEF[u.type].siege) : units;
+  const groupSpeed = Math.min(...walkers.map(baseSpeed)) * 0.9;
+  if (kept) for (const u of units) {
+    const [ox, oy] = rotate(ex, ey, ...u.fs);
+    const g = freeSpot(Math.floor(end[0] + 0.5 + ox), Math.floor(end[1] + 0.5 + oy), used);
+    used.add(tileIndex(g[0], g[1]));
+    if (walkers.includes(u)) enlist(u, id, u.fs, g);
+    else sendTo(u, g[0], g[1], tx, ty, 0);
+    u.gh = Math.atan2(ey, ex);   // para onde o grupo fica virado
+  }
+  for (let i = 0; !kept && i < n;) {
     let j = i;
     while (j < n && slots[j][2] === slots[i][2]) j++;
     const ss = slots.slice(i, j).sort((p, q) => key(p) - key(q));
@@ -208,26 +243,98 @@ export function moveUnits(units, tx, ty, form = 'rect') {
       const [ox, oy] = rotate(ex, ey, side, bk);
       const g = freeSpot(Math.floor(end[0] + 0.5 + ox), Math.floor(end[1] + 0.5 + oy), used);
       used.add(tileIndex(g[0], g[1]));
-      u.state = 'move'; u.target = null; u.job = null; u.amove = null; u.path = null;
-      u.groupSpeed = 0; u.stuckCount = 0; u.checkTimer = 0; u.detour = 0; u.bestD = null; u.noGain = 0;
-      u.march = id; u.slot = [side, bk]; u.goal = g;
+      enlist(u, id, [side, bk], g);
     });
     i = j;
   }
+  const m = newMarch(id, team, form, slots, x0, y0, hx, hy, groupSpeed, walkers);
+  m.path = lpath; m.done = !path.length;
+  m.limit = path.length * 1.5 / groupSpeed * 2 + 20;
+  if (kept) m.face = [ex, ey];   // ao chegar, vira para o rumo do fim do caminho
+}
+
+function enlist(u, id, slot, goal) {
+  u.state = 'move'; u.target = null; u.job = null; u.amove = null; u.path = null;
+  u.groupSpeed = 0; u.stuckCount = 0; u.checkTimer = 0; u.detour = 0; u.bestD = null; u.noGain = 0;
+  u.march = id; u.slot = slot; u.goal = goal; u.column = 0; u.hold = 0; u.exact = null;
+}
+function newMarch(id, team, form, slots, x, y, hx, hy, speed, units) {
   const maxBack = Math.max(0, ...slots.map(s => s[1]));
   const half = Math.max(1, ...slots.map(s => Math.abs(s[0])));
   // Rastro do líder. Na Coluna as vagas seguem o rastro (a fila faz as
   // curvas do caminho como uma cobra); começa como uma reta para trás.
   const trailMax = Math.ceil((maxBack + half) / CRUMB) + 4, trail = [];
-  if (form === 'column') for (let i = trailMax - 1; i > 0; i--) trail.push([lx + 0.5 - hx * CRUMB * i, ly + 0.5 - hy * CRUMB * i]);
-  trail.push([lx + 0.5, ly + 0.5]);
-  marches.set(id, {
-    id, team, path: lpath, x: lx + 0.5, y: ly + 0.5, hx, hy,
-    speed: groupSpeed, turn: Math.min(TURN, groupSpeed * 1.2 / half), pace: 1, done: !path.length, t: -1, lagT: 0, age: 0,
-    limit: path.length * 1.5 / groupSpeed * 2 + 20,
-    trail, trailMax, half, maxBack, snake: form === 'column',
-    members: new Set(units),
-  });
+  if (form === 'column') for (let i = trailMax - 1; i > 0; i--) trail.push([x - hx * CRUMB * i, y - hy * CRUMB * i]);
+  trail.push([x, y]);
+  const m = {
+    id, team, path: [], x, y, hx, hy, speed, turn: Math.min(TURN, speed * 1.2 / half), pace: 1, done: true, t: -1, lagT: 0, age: 0, limit: 20,
+    trail, trailMax, half, maxBack, snake: form === 'column', members: new Set(units),
+  };
+  marches.set(id, m);
+  return m;
+}
+
+// ---------------------------------------------------------------------
+// FORMAÇÃO PELO BOTÃO: forma no lugar; o grupo guarda a vaga de cada um
+// (u.grp, u.fs, u.gform, u.gh vão no save) e as ordens seguintes a mantêm.
+// ---------------------------------------------------------------------
+// São exatamente um grupo formado inteiro?
+export function isGroup(units) {
+  const id = units[0]?.grp;
+  if (!id || units.length < 2 || !units.every(u => u.grp === id && u.fs)) return false;
+  return G.units.filter(u => u.grp === id && !u.dead).length === units.length;
+}
+const disband = u => { u.grp = 0; u.fs = null; u.gform = null; };
+// Ordem dada só a parte de um grupo: essa parte sai da formação
+export function leaveGroups(units) {
+  for (const id of new Set(units.map(u => u.grp).filter(Boolean))) {
+    const mine = units.filter(u => u.grp === id);
+    if (mine.length < G.units.filter(u => u.grp === id && !u.dead).length) mine.forEach(disband);
+  }
+}
+
+export function formUnits(units, form) {
+  if (form === 'loose') { units.forEach(disband); return; }
+  const n = units.length;
+  if (n < 2) return;
+  const team = units[0].team;
+  const cx = units.reduce((a, u) => a + u.x, 0) / n, cy = units.reduce((a, u) => a + u.y, 0) / n;
+  // Rumo: o do grupo, se já era um; senão, de costas para a sua Base
+  let h = isGroup(units) ? units[0].gh : null;
+  if (h === null) {
+    const base = G.buildings.find(b => b.team === team && DEF[b.type].base);
+    const bx = base ? cx - base.x - base.size / 2 : 0, by = base ? cy - base.y - base.size / 2 : 0;
+    h = Math.hypot(bx, by) > 1 ? Math.atan2(by, bx) : Math.PI / 4;
+  }
+  const hx = Math.cos(h), hy = Math.sin(h);
+  // Montados, elefante e cerco ocupam mais chão: abre as vagas
+  const k = Math.max(SPACING, ...units.map(u => 2 * radiusOf(DEF[u.type]) + 0.05)) / SPACING;
+  const slots = formationSlots(form, n).map(([s, b, row]) => [s * k, b * k, row]);
+  const mid = slots.reduce((a, s) => a + s[1], 0) / n;
+  const box = form === 'box';
+  const rel = u => { const dx = u.x - cx, dy = u.y - cy; return [-hy * dx + hx * dy, mid - (hx * dx + hy * dy)]; };
+  const order = units.map(u => ({ u, r: rel(u) }));
+  order.sort((a, b) => roleOf(a.u) - roleOf(b.u) || (box ? Math.hypot(...b.r) - Math.hypot(...a.r) : a.r[1] - b.r[1]));
+  const key = box ? (s => Math.atan2(s[1], s[0])) : (s => s[0]);
+  const id = nextMarch++, grp = 1 + everyone().reduce((a, u) => Math.max(a, u.grp || 0), 0);
+  for (let i = 0; i < n;) {
+    let j = i;
+    while (j < n && slots[j][2] === slots[i][2]) j++;
+    const ss = slots.slice(i, j).sort((p, q) => key(p) - key(q));
+    const us = order.slice(i, j).sort((p, q) => key(p.r) - key(q.r));
+    us.forEach(({ u }, c) => {
+      u.buildQueue = null; markRetreat(u); ordered(u); u.loose = 0; u.exact = null; u.explore = false;
+      enlist(u, id, [ss[c][0], ss[c][1]], [Math.floor(u.x), Math.floor(u.y)]);
+      u.grp = grp; u.fs = u.slot; u.gform = form; u.gh = h;
+    });
+    i = j;
+  }
+  const fx = cx + hx * mid, fy = cy + hy * mid;
+  let near = units[0];
+  for (const u of units) if (Math.hypot(u.x - fx, u.y - fy) < Math.hypot(near.x - fx, near.y - fy)) near = u;
+  const m = newMarch(id, team, form, slots, fx, fy, hx, hy, Math.min(...units.map(baseSpeed)), units);
+  m.face = [hx, hy];
+  settle(m, Math.floor(near.x), Math.floor(near.y));
 }
 
 // Caminho do líder sem o zigue-zague da grade: pula para o ponto mais
@@ -243,10 +350,147 @@ function straighten(x, y, path, team) {
   return out;
 }
 
+// ---------------------------------------------------------------------
+// ANDAR SOLTO (sem formação, padrão do jogador)
+// Cada um vai pelo caminho mais curto, no próprio passo. Um cálculo só
+// serve o grupo (fieldTo); no fim, cada um tem uma casa própria em volta
+// do clique. Ordem de marcha (Gabriel, 27/12): cavalaria na frente, depois
+// infantaria, atiradores montados, atiradores a pé, monges e o cerco por último. Quem é de trás e
+// passou dos da frente alivia o passo até eles tomarem a dianteira.
+// ---------------------------------------------------------------------
+// Posição na marcha. null = não entra na ordem (aldeão, bicho manso, carro, elefante:
+// lento demais para o exército esperar por ele)
+function marchRank(u) {
+  const d = DEF[u.type];
+  if (u.type === 'villager' || d.tamed || u.type === 'warelephant') return null;
+  return d.siege ? 5 : d.heal ? 4 : d.rng > 1.5 ? (d.mounted ? 2 : 3) : d.mounted ? 0 : 1;
+}
+const EASE = 0.55;      // passo de quem espera
+const EASE_GAP = 1.2;   // casas que a classe de trás deixa da frente
+const EASE_FAR = 12;    // quem vem mais longe que isso é outro grupo: ninguém espera
+const EASE_MAX = 45;    // s: teto de espera de cada um numa ordem
+const columns = new Map();
+let nextColumn = 1;
+
+function pathLength(u) {
+  let x = u.x, y = u.y, len = 0;
+  for (const [px, py] of u.path) { len += Math.hypot(px + 0.5 - x, py + 0.5 - y); x = px + 0.5; y = py + 0.5; }
+  return len;
+}
+
+// 4 vezes por segundo: até onde vai cada classe e quem precisa aliviar
+function pace(c) {
+  if (c.t > G.time - 0.25 && c.t <= G.time) return;
+  const dt = c.t < 0 ? 0 : Math.min(0.5, G.time - c.t);
+  c.t = G.time;
+  const ranks = [[], [], [], [], [], []];
+  for (const u of c.members) {
+    if (u.dead || u.column !== c.id || u.state !== 'move') { u.hold = 0; c.members.delete(u); continue; }
+    if (!u.path || !u.path.length || !u.goal) { u.hold = 0; continue; }
+    // quanto falta até a linha do clique (a vaga de trás não conta como atraso)
+    const rest = pathLength(u) + (c.x - u.goal[0]) * c.hx + (c.y - u.goal[1]) * c.hy;
+    ranks[marchRank(u)].push({ u, rest });
+  }
+  if (!c.members.size) { columns.delete(c.id); return; }
+  let line = -Infinity, slow = Infinity;   // onde está o grosso das classes da frente e o mais lento delas
+  for (const list of ranks) {
+    for (const { u, rest } of list) {
+      const wait = rest < line + EASE_GAP && line - rest < EASE_FAR && (u.waited || 0) < EASE_MAX;
+      u.hold = wait ? EASE * Math.min(baseSpeed(u), slow) : 0;
+      if (wait) u.waited = (u.waited || 0) + dt;
+    }
+    if (!list.length) continue;
+    const sorted = list.map(e => e.rest).sort((a, b) => a - b);
+    line = Math.max(line, sorted[Math.floor(sorted.length * 0.9)]);
+    slow = Math.min(slow, ...list.map(e => baseSpeed(e.u)));
+  }
+}
+function looseMove(units, tx, ty) {
+  const n = units.length, team = units[0].team;
+  const [cx0, cy0] = [units.reduce((a, u) => a + u.x, 0) / n, units.reduce((a, u) => a + u.y, 0) / n];
+  const [gx, gy] = freeSpot(tx, ty, new Set());
+  // Casas em volta do destino, ligadas a ele a pé (não passa para o outro lado de muralha ou água)
+  const seen = new Set([tileIndex(gx, gy)]), queue = [[gx, gy]], spots = [];
+  for (let q = 0; q < queue.length && spots.length < n * 1.6 + 8; q++) {
+    const [x, y] = queue[q];
+    if (!G.blocked[tileIndex(x, y)]) spots.push([x, y]);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (!inBounds(nx, ny) || seen.has(tileIndex(nx, ny)) || isBlocked(nx, ny, team)) continue;
+      seen.add(tileIndex(nx, ny)); queue.push([nx, ny]);
+    }
+  }
+  const away = s => Math.hypot(s[0] - gx, s[1] - gy);
+  spots.sort((a, b) => away(a) - away(b));
+  spots.length = Math.min(spots.length, n);
+  while (spots.length < n) spots.push(spots[spots.length % Math.max(1, spots.length)] || [gx, gy]);
+  // Casas da frente por ordem de marcha; dentro da classe, quem está na frente fica
+  // na frente; lado a lado, sem cruzar
+  let hx = gx + 0.5 - cx0, hy = gy + 0.5 - cy0;
+  const h = Math.hypot(hx, hy) || 1; hx /= h; hy /= h;
+  const fwd = (x, y) => x * hx + y * hy, side = (x, y) => y * hx - x * hy, row = Math.ceil(Math.sqrt(n));
+  const inRows = (list, pos, rank = () => 0) => {
+    list.sort((a, b) => rank(a) - rank(b) || fwd(...pos(b)) - fwd(...pos(a)));
+    const out = [];
+    for (let i = 0; i < list.length; i += row) out.push(...list.slice(i, i + row).sort((a, b) => side(...pos(a)) - side(...pos(b))));
+    return out;
+  };
+  const us = inRows([...units], u => [u.x, u.y], u => marchRank(u) ?? 1), ss = inRows(spots, s => s);
+  const tileOf = u => tileIndex(Math.floor(u.x), Math.floor(u.y));
+  const parent = fieldTo(gx, gy, team, us.map(tileOf), units.every(harmless));
+  // Primeiro o trecho comum (o campo vale só até a próxima busca), depois o fim de cada um
+  const legs = us.map((u, k) => {
+    const spot = ss[k];
+    if (farmAt(Math.floor(u.x), Math.floor(u.y)) || farmAt(...spot) || parent(tileOf(u)) === null) return null;
+    const near = away(spot) + 2, leg = [];
+    let i = tileOf(u), x = i % MAP_SIZE, y = (i / MAP_SIZE) | 0;
+    while (Math.hypot(x - gx, y - gy) > near && (i = parent(i)) >= 0) { x = i % MAP_SIZE; y = (i / MAP_SIZE) | 0; leg.push([x, y]); }
+    return leg;
+  });
+  const column = { id: nextColumn++, x: gx, y: gy, hx, hy, t: -1, members: new Set(us.filter(u => marchRank(u) !== null)) };
+  // só há ordem se houver pelo menos duas classes
+  if (new Set([...column.members].map(marchRank)).size > 1) columns.set(column.id, column);
+  us.forEach((u, k) => {
+    const [sx, sy] = ss[k];
+    Object.assign(u, { column: column.id, hold: 0, waited: 0, state: 'move', target: null, job: null, amove: null, groupSpeed: 0, march: 0, slot: null, goal: [sx, sy], loose: 1, stuckCount: 0, checkTimer: 0, bestD: null, noGain: 0, retry: 0 });
+    const leg = legs[k];
+    if (leg) {
+      const [x, y] = leg.length ? leg[leg.length - 1] : [u.x, u.y];
+      const last = findPath(x, y, { x: sx, y: sy }, true, false, team, false, harmless(u));
+      u.path = last ? leg.concat(last) : null;
+    } else u.path = null;
+    if (!u.path) sendTo(u, sx, sy, tx, ty, 0);   // fazenda, outra ilha, sem caminho: busca própria
+    u.loose = 1;
+  });
+}
+
+// Reta livre para um corpo (não só um ponto): não deixa o atalho raspar quina
+function wideFree(ax, ay, bx, by, team) {
+  const d = Math.hypot(bx - ax, by - ay) || 1, ox = -(by - ay) / d * 0.3, oy = (bx - ax) / d * 0.3;
+  return lineFree(ax, ay, bx, by, team) && lineFree(ax + ox, ay + oy, bx + ox, by + oy, team) && lineFree(ax - ox, ay - oy, bx - ox, by - oy, team);
+}
+// Corta o zigue-zague da grade: pula para um ponto mais à frente que dá para ver em linha reta
+function shortcut(u) {
+  const p = u.path;
+  for (let k = Math.min(6, p.length - 1); k > 0; k = k >> 1) {
+    let door = false;
+    for (let i = 0; i <= k; i++) if (p[i][2]) door = true;
+    if (!door && wideFree(u.x, u.y, p[k][0] + 0.5, p[k][1] + 0.5, u.team)) { p.splice(0, k); return; }
+  }
+}
+// Empurrado para fora de um atalho: se a reta até o próximo ponto passou a bater em algo, refaz o caminho.
+// Passo para a casa vizinha não conta (a diagonal entre duas árvores é caminho válido).
+function realign(u) {
+  const p = u.path[0];
+  if (p[2] || !u.goal || Math.max(Math.abs(Math.floor(u.x) - p[0]), Math.abs(Math.floor(u.y) - p[1])) <= 1 || lineFree(u.x, u.y, p[0] + 0.5, p[1] + 0.5, u.team)) return;
+  const path = findPath(u.x, u.y, { x: u.goal[0], y: u.goal[1] }, true, true, u.team, false, harmless(u));
+  if (path && path.length) { u.path = path; u.aimLen = 0; }
+}
+
 // Uma unidade sozinha: caminho próprio até (sx, sy); se não der, até perto de (tx, ty)
 function sendTo(u, sx, sy, tx, ty, groupSpeed) {
   u.state = 'move'; u.target = null; u.job = null; u.amove = null;
-  u.groupSpeed = groupSpeed; u.march = 0; u.slot = null; u.goal = [sx, sy];
+  u.groupSpeed = groupSpeed; u.march = 0; u.slot = null; u.goal = [sx, sy]; u.column = 0; u.hold = 0;
   u.stuckCount = 0; u.checkTimer = 0; u.bestD = null; u.noGain = 0;
   u.path = findPath(u.x, u.y, { x: sx, y: sy }, true, false, u.team, false, harmless(u))
         || findPath(u.x, u.y, { x: sx, y: sy, size: 1 }, false, false, u.team, false, harmless(u))
@@ -264,7 +508,7 @@ function snakePoint(m, side, back) {
 
 // Para onde a unidade deve ir agora
 function aimOf(m, u) {
-  if (m.done) return [u.goal[0] + 0.5, u.goal[1] + 0.5];
+  if (m.done) return u.exact || [u.goal[0] + 0.5, u.goal[1] + 0.5];
   if (m.snake) {
     const p = snakePoint(m, u.slot[0], u.slot[1]);
     // Vaga atrás de quem já está à frente dela: espera a fila passar em vez de recuar
@@ -337,11 +581,12 @@ function advance(m, dt) {
 
 // Chegou: a vaga final de cada um é a vaga de agora (do jeito que a
 // formação está virada), numa casa livre só dela
-function settle(m) {
+function settle(m, ex = Math.floor(m.x), ey = Math.floor(m.y)) {
+  if (m.face) [m.hx, m.hy] = m.face;
   const used = new Set();
   // Casas que dá para alcançar a pé a partir do ponto final (vaga do outro
   // lado da água ou dentro da mata fechada não serve)
-  const ex = Math.floor(m.x), ey = Math.floor(m.y), R = Math.ceil(m.half + m.maxBack) + 10;
+  const R = Math.ceil(m.half + m.maxBack) + 10;
   const reach = new Set([tileIndex(ex, ey)]), queue = [[ex, ey]];
   for (let q = 0; q < queue.length; q++) {
     const [x, y] = queue[q];
@@ -358,6 +603,8 @@ function settle(m) {
     const g = freeSpot(Math.floor(px), Math.floor(py), used, reach);
     used.add(tileIndex(g[0], g[1]));
     u.goal = g; u.path = null;
+    // Grupo formado: para no ponto exato da vaga (a casa arredondada entortaria a formação)
+    u.exact = m.face && tileFree(px, py, m.team) && reach.has(tileIndex(Math.floor(px), Math.floor(py))) ? [px, py] : null;
   }
 }
 
@@ -405,7 +652,21 @@ export function updateMove(u, dt) {
     if (u.goal && !u.amove) { sendTo(u, u.goal[0], u.goal[1], u.goal[0], u.goal[1], 0); if (u.state !== 'move') return; }
     u.march = 0;
   }
-  if (followPath(u, dt)) { stopMoving(u); return; }
+  const column = u.column && columns.get(u.column);
+  if (column && column.members.has(u)) pace(column);
+  else u.hold = 0;
+  if (u.loose && u.path && u.path.length) {
+    if (u.path.length !== u.aimLen) { if (u.path.length > 1) shortcut(u); u.aimLen = u.path.length; }
+    if (!(u.steerT > G.time)) { u.steerT = G.time + 0.2; realign(u); }
+  }
+  if (followPath(u, dt)) {
+    // Algo foi construído na frente (ou o caminho acabou antes): tenta de novo até 3 vezes
+    if (u.loose && u.goal && Math.hypot(u.goal[0] + 0.5 - u.x, u.goal[1] + 0.5 - u.y) > 1.2 && (u.retry = (u.retry || 0) + 1) <= 3) {
+      u.path = findPath(u.x, u.y, { x: u.goal[0], y: u.goal[1] }, true, true, u.team, false, harmless(u));
+      if (u.path && u.path.length) return;
+    }
+    stopMoving(u); return;
+  }
   checkStuck(u, dt, null);
 }
 
@@ -429,7 +690,7 @@ function checkStuck(u, dt, m) {
   if (m) { if (m.done && Math.hypot(u.goal[0] + 0.5 - u.x, u.goal[1] + 0.5 - u.y) < 2.5) stopMoving(u); }
   else if (u.path && u.path.length <= 3) stopMoving(u);
 }
-function stopMoving(u) { u.post = null; u.resume = null; u.bestD = null; u.noGain = 0; u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; u.amove = null; u.march = 0; u.slot = null; u.goal = null; }
+function stopMoving(u) { u.post = null; u.resume = null; u.bestD = null; u.noGain = 0; u.state = 'idle'; u.path = null; u.groupSpeed = 0; u.stuckCount = 0; u.amove = null; u.march = 0; u.slot = null; u.goal = null; u.loose = 0; u.column = 0; u.hold = 0; u.exact = null; }
 
 // ---------------------------------------------------------------------
 // COLISÃO SUAVE ENTRE UNIDADES
@@ -438,6 +699,8 @@ function stopMoving(u) { u.post = null; u.resume = null; u.bestD = null; u.noGai
 // - quem está trabalhando (coletando/construindo) não é empurrado.
 // ---------------------------------------------------------------------
 const UNIT_RADIUS = 0.45;
+// Quem é maior na tela ocupa mais chão (chefe egípcio traz o próprio raio)
+const radiusOf = d => d.radius || (d.mounted || d.big || d.siege ? 0.7 : UNIT_RADIUS);
 
 function shove(u, x, y) {
   if (!x && !y) return;
@@ -501,10 +764,13 @@ function heading(u) {
 }
 
 function separatePair(a, b, dt) {
-  if (DEF[a.type].fly || DEF[b.type].fly) return;   // Falcão voa: não colide
-  if (DEF[a.type].boat || DEF[b.type].boat) return;   // barco anda na água, longe da gente
-  let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-  const room = ((DEF[a.type].radius || UNIT_RADIUS) + (DEF[b.type].radius || UNIT_RADIUS)) / 2;   // chefes egípcios ocupam mais
+  const A = DEF[a.type], B = DEF[b.type];
+  let dx = b.x - a.x, dy = b.y - a.y;
+  const room = (radiusOf(A) + radiusOf(B)) / 2;
+  if (dx >= room || -dx >= room || dy >= room || -dy >= room) return;   // a maioria dos vizinhos: descarta sem raiz quadrada
+  if (A.fly || B.fly) return;   // Falcão voa: não colide
+  if (A.boat || B.boat) return;   // barco anda na água, longe da gente
+  let d = Math.hypot(dx, dy);
   if (d >= room) return;
   if (d < 0.001) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }
   const nx = dx / d, ny = dy / d, overlap = (room - d) / 2;

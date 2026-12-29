@@ -12,6 +12,8 @@ import { G, cam, view, shipTier, troopTier } from '../state.js';
 import { ctx, setContext } from './draw.js';
 import { drawUnit, drawResource } from './sprites.js';
 import { drawBuilding } from './buildings.js';
+import { egyptStill } from './egypt-art.js';
+import { civIcon, civArtIcon } from '../civ.js';
 import { BASE_ICONS } from './icons-base.js';
 import { ART_ICONS } from './icons-art.js';
 
@@ -20,9 +22,25 @@ export const ICONS = {};
 let oldLook = false;
 const READ = { willReadFrequently: true };   // são lidos de volta (caixa, contorno, PNG): fora da placa de vídeo sai mais rápido
 
+// ícones de barco egípcio: [tipo, nível fixo] (sem nível = o que você tem agora)
+const SHIP_ICON = { fishboat: ['fishboat'], galley: ['galley'], fireship: ['fireship'], transport: ['transport'], siegeship: ['siegeship'], cannonship: ['siegeship', 1], wargalley: ['galley', 1], galleass: ['galley', 2], heavyfire: ['fireship', 1], transport2: ['transport', 1], transport3: ['transport', 2] };
 // <img> pronto para colocar no HTML
 // 'keep' vira o desenho da Base na sua era atual (keep1..keep5)
 export const icon = (name, cls = 'ic') => {
+  const eg = civIcon(name);   // seu lado é Egito e a tropa egípcia deste papel já tem arte
+  if (eg && eg.slice(3) in SHIP_ICON) {   // barco egípcio: o mesmo desenho do jogo, no nível que você tem
+    const [type, tier] = SHIP_ICON[eg.slice(3)];
+    name = 'civ_' + (tier === undefined && type !== 'fishboat' ? type + shipTier(0, type) : eg.slice(3));
+    if (!ICONS[name]) ICONS[name] = unitIcon(type, tier ?? (type === 'fishboat' ? undefined : shipTier(0, type)), false, 'egypt');
+  }
+  else if (eg) { name = 'civ_' + eg; if (!ICONS[name]) ICONS[name] = egyptTile(eg); }
+  // construção egípcia: ícone feito na hora, com a mesma era dos medievais (a Base segue a sua era)
+  const type = /^keep[1-5]$/.test(name) ? 'keep' : name;
+  if (!eg && !oldLook && civArtIcon(type)) {
+    const era = type !== 'keep' ? ICON_ERA[type] || 2 : +name[4] || G.age?.[0] || 1;
+    name = 'egb_' + type + era;
+    if (!ICONS[name]) ICONS[name] = buildingIcon(type === 'camp' ? 'keep' : type, era, true);
+  }
   if (name === 'keep' && G && G.age) name = 'keep' + G.age[0];
   if (name === 'galley' && G) name = ['galley', 'wargalley', 'galleass'][shipTier(0)];   // o nível atual da sua Galé
   if (TROOPS[name] && G && troopTier(0, name)) name += '_' + troopTier(0, name);   // tropa que evoluiu: o desenho do nível atual
@@ -35,7 +53,7 @@ export const icon = (name, cls = 'ic') => {
 // Desenha "draw" numa tela grande, acha onde ficou o desenho e
 // recorta/centraliza num quadrado de 128×128
 // `bust` = parte de cima que aparece (tropa a pé: de corpo inteiro, no botão, virava um palito)
-function fromSprite(draw, zoom, bust = 0) {
+function fromSprite(draw, zoom, bust = 0, skip = 0) {
   const big = document.createElement('canvas');
   big.width = big.height = 512;
   const c = big.getContext('2d', READ);
@@ -64,6 +82,7 @@ function fromSprite(draw, zoom, bust = 0) {
   const out = document.createElement('canvas');
   out.width = out.height = SIZE;
   if (x1 <= x0) return out.toDataURL();
+  y0 += Math.round((y1 - y0) * skip);   // arma alta acima da cabeça: sai do quadro, o boneco sobe
   const w = x1 - x0 + 1, h = y1 - y0 + 1, pad = SIZE * 0.06;
   if (bust) {
     const oc = out.getContext('2d', READ), s = Math.max(h * bust, w * 0.8), top = c.getImageData(0, y0, 512, Math.round(h * 0.45)).data;
@@ -85,19 +104,26 @@ function fromSprite(draw, zoom, bust = 0) {
 
 // O mundo (0,0) fica no centro; estas posições caem perto do meio da tela grande
 const ON_FOOT = new Set(['villager', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'skirmisher', 'crossbow', 'arquebus', 'champion', 'healer', 'priest', 'axeman', 'slinger', 'paveser', 'greatsword', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked']);
-const unitIcon = (type, tier, fem) => fromSprite(() => drawUnit({
-  id: 1, type, tier, fem, era: 3, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
+// quanto da altura do desenho fica de fora no alto do ícone
+const SKIP_TOP = { soldier: 0.17 };
+const unitIcon = (type, tier, fem, civ, skip = SKIP_TOP[type]) => fromSprite(() => drawUnit({
+  id: 1, type, tier, fem, civ, era: 3, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
   walking: false, working: false, hitFlash: 0, attackAnim: 0, carry: 0,
-}), 4, !oldLook && ON_FOOT.has(type) ? 0.7 : 0);
-const buildingIcon = (type, era) => {
+}), 4, !oldLook && ON_FOOT.has(type) ? 0.7 : 0, !oldLook && skip || 0);
+const buildingIcon = (type, era, egypt = false) => {
   const d = DEF[type];
   // Muralha/portão: o ícone mostra um trecho ligado dos dois lados
   const links = d.wall || d.gate ? [true, true, false, false] : undefined;
   return fromSprite(() => drawBuilding({
-    id: 1, icon: true, type, team: 0, era, links, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
+    id: 1, icon: true, type, team: 0, era, links, egypt, x: -d.size / 2, y: -d.size / 2, size: d.size, progress: 1,
     walkable: !!d.walkable, amount: d.food || 0, hp: 1, maxHp: 1, queue: [], pen: d.pen && [d.pen.takes[0], d.pen.takes[0]],
   }), 1.6);
 };
+// tropa egípcia no botão: recortada e enquadrada como as medievais (a Arena usa a figura inteira)
+const EG_FIGURE = { eg_shelter: 'ram', eg_siegetower: 'catapult', eg_priest: 'priest', eg_camel: 'warcamel', eg_oxcart: 'oxcart', eg_donkeycart: 'donkeycart', eg_elephant: 'warelephant', eg_leopard: 'tamepanther', eg_warleopard: 'warpanther', eg_mc_axeman: 'axeman', eg_mc_slinger: 'slinger', eg_mc_paveser: 'paveser', eg_mc_greatsword: 'greatsword', eg_mc_blackknight: 'blackknight' };   // desenhadas por drawFigure
+const egyptTile = type => EG_FIGURE[type] ? unitIcon(EG_FIGURE[type], undefined, false, 'egypt', type === 'eg_mc_greatsword' ? 0.22 : undefined) : fromSprite(() => ctx.drawImage(egyptStill(type, 4), 0, 0), 1, type.includes('chariot') ? 0 : 0.7, type === 'eg_lancer' ? 0.17 : 0);
+// Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
+const ICON_ERA = { tavern: 3, corral: 3, beasthouse: 4, fold: 2, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
 const resourceIcon = (type, id = 1) => fromSprite(() => drawResource({ id, type, x: 0, y: 0, size: 1, amount: RESOURCES[type].amount, species: 'oak' }), 4);
 
 // ---------- ícones de ação (desenhados à mão, em 128×128) ----------
@@ -139,15 +165,13 @@ export function buildIcons(old = false) {
       return url;
     } });
   };
-  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'roper', 'skirmisher', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'ram', 'arquebus', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked', 'axeman', 'slinger', 'paveser', 'greatsword', 'blackknight', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'fishboat']) put(t, () => unitIcon(t));
+  for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'templar', 'warden', 'archer', 'ambusher', 'cleaver', 'roper', 'skirmisher', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'ram', 'arquebus', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked', 'axeman', 'slinger', 'paveser', 'greatsword', 'blackknight', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'donkeycart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'fishboat']) put(t, () => unitIcon(t));
   put('villagerf', () => unitIcon('villager', undefined, true));   // aldeã (painel da selecionada)
   for (const [t, { techs }] of Object.entries(TROOPS)) techs.forEach((_, k) => { put(t + '_' + (k + 1), () => unitIcon(t, k + 1)); });
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { put(k, () => unitIcon('galley', tier)); });
   ['transport', 'transport2', 'transport3'].forEach((k, tier) => { put(k, () => unitIcon('transport', tier)); });
   ['fireship', 'heavyfire'].forEach((k, tier) => { put(k, () => unitIcon('fireship', tier)); });
   ['siegeship', 'cannonship'].forEach((k, tier) => { put(k, () => unitIcon('siegeship', tier)); });   // também são os ícones das pesquisas da Doca
-  // Ícone com era fixa (a primeira em que o prédio aparece, a partir da II, a mais legível pequena)
-  const ICON_ERA = { tavern: 3, corral: 3, beasthouse: 4, fold: 2, citadel: 5, mon_abund: 5, mon_guerra: 5, mon_saber: 5, house: 2, store: 2, farm: 2, palisade: 2, gate: 2, widegate: 2, mine: 2, market: 2, mill: 2, sawmill: 2, dock: 2, barracks: 2, archery: 2, blacksmith: 2, masonry: 3, library: 3, tower: 2, watch: 2, outpost: 2, wall: 3, stonegate: 3, widestonegate: 3, stable: 3, chapel: 3, temple: 4, deepmine: 4, deepquarry: 4, siege: 4, stonetower: 4 };
   for (let era = 1; era <= 5; era++) put('keep' + era, () => buildingIcon('keep', era));
   for (const t of ['keep', 'house', 'farm', 'store', 'tower', 'watch', 'outpost', 'barracks', 'archery', 'stable', 'corral', 'beasthouse', 'fold', 'blacksmith', 'tavern', 'masonry', 'library', 'mon_abund', 'mon_guerra', 'mon_saber', 'palisade', 'gate', 'wall', 'stonegate', 'chapel', 'temple', 'stonetower', 'siege', 'mine', 'market', 'mill', 'sawmill', 'dock', 'deepmine', 'deepquarry', 'citadel', 'widegate', 'widestonegate']) put(t, () => buildingIcon(t, ICON_ERA[t]));
   put('wood', () => resourceIcon('tree', 1));     // árvore redonda

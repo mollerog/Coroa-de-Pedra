@@ -238,7 +238,7 @@ test('Navio de fogo: só barco e Doca, chega perto, e a pesquisa vale para os qu
   expect(r.ignora).toBe('idle'); expect(r.recusa).toEqual(['idle', true, true]); expect(r.semRevide).toBe('idle');
   expect(r.doca).toEqual([true, true]);
   expect(r.duelo).toEqual([true, true, true]); expect(r.manter).toEqual(['idle', true]);
-  expect(r.texto).toMatch(/Nav\. fogo/); expect(r.texto).toMatch(/Fogo pesado/);
+  expect(r.texto).toMatch(/Fogo/); expect(r.texto).toMatch(/Fogo II/);
   expect(r.cedo).toBeFalsy(); expect(r.pesado).toEqual([190, 240, 15, 'Navio de fogo pesado']);
   expect(r.eraII).toBeFalsy(); expect(r.eraIII).toBeTruthy();
 });

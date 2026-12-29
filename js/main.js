@@ -3,6 +3,7 @@
 // Cria a partida, liga os controles e roda o "game loop":
 // a cada quadro (~60 por segundo) atualiza a lógica e redesenha a tela.
 // =====================================================================
+import { civHas } from './civ.js';
 import { initRelics, updateRelics } from './reliquias.js';
 import { initVillages, updateVillages } from './aldeias.js';
 import { G, cam, view, app, prefs, infinite, cheat } from './state.js';
@@ -17,7 +18,7 @@ import { updateTrails } from './trilhas.js';
 import { saveGame, loadGame, clearSave } from './save.js';
 import { unlockAudio } from './audio.js';
 import { generateMap, parseMapCode, mapCode, computeSea, pickSea, SEA_PICK, MAP_TYPES } from './map.js';
-import { MAP_SIZE, MAP_SIZES, setMapSize } from './config.js';
+import { MAP_SIZE, MAP_SIZES, setMapSize, civLevel } from './config.js';
 import { updateUnit } from './units.js';
 import { separateUnits, repathFreed } from './movement.js';
 import { updateBuilding } from './buildings.js';
@@ -27,12 +28,17 @@ import { buildGround } from './render/ground.js';
 import { render } from './render/renderer.js';
 import { drawMinimap, redrawMinimapBase } from './render/minimap.js';
 import { setupInput, updateKeyboardCamera } from './input.js';
-import { setupUI, updateUI, showIntro, hideOverlay, goHome, refreshActions, decorateStatic, tickToasts, resetToasts, toast } from './ui.js';
+import { setupUI, updateUI, showIntro, hideOverlay, civText, goHome, refreshActions, decorateStatic, tickToasts, resetToasts, toast } from './ui.js';
 import { buildIcons, warmIcons } from './render/icons.js';
 import { buildSkin } from './render/skin.js';
 import { setupTitleScene, updateTitle } from './title.js';
 import { montarVitrine, tickVitrine } from './showcase.js';
 import { montarArena, tickArena } from './egito.js';
+import { montarEstresse, tickBench, leaveBench } from './estresse.js';
+import { meter, showMeter, sample } from './medidor.js';
+import { PRONTO, montarInimigoPronto } from './inimigo-pronto.js';
+import { newProbe, logFrame } from './diario.js';
+import { battle, startBattleTest, battleFrame, leaveBattleTest, initBattleTest } from './teste-batalha.js';
 import { updateStats } from './stats.js';
 import { initHints, tickHints, resetHints } from './dicas.js';
 import { initTooltips } from './tooltip.js';
@@ -45,7 +51,8 @@ import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutori
 function newMap(level, spect) {
   const want = app.mapCode ? parseMapCode(app.mapCode, MAP_SIZES[prefs.mapSize].n, spect || prefs.terrain, prefs.mapType) : null;
   app.mapCode = '';
-  setMapSize(want ? want.size : MAP_SIZES[prefs.mapSize].n);
+  // Debug inimigo pronto: sempre no Médio; no Pequeno a cidade dele chegava em cima da sua Base
+  setMapSize(level === 'pronto' ? MAP_SIZES.medium.n : want ? want.size : MAP_SIZES[prefs.mapSize].n);
   const fair = want ? want.fair : spect || prefs.terrain, first = want ? want.seed : Math.random() * 1e6 | 0;
   let type = want ? want.type : prefs.mapType;
   const drawn = type === SEA_PICK;   // "Mar": sorteia a forma
@@ -62,8 +69,13 @@ function newMap(level, spect) {
 }
 
 function startGame(level) {
+  if (level === 'teste-batalha') { resetToasts(); showMeter(false); startBattleTest(); return; }
+  app.testing = !!battle.run;
+  if (!battle.run) leaveBattleTest();
+  leaveBench(); if (meter.report !== null || level !== 'desempenho') showMeter(false);
   if (level === 'continue') return continueGame();
   if (level === 'showcase') { resetToasts(); montarVitrine(1); return; }   // Debug vitrine: não toca no save
+  if (level === 'desempenho') { resetToasts(); montarEstresse(); return; }   // Debug desempenho: não toca no save
   if (level === 'egito') { resetToasts(); montarArena(); return; }   // Debug expansão: não toca no save
   // Debug IAs: o Vermelho é o G.ai de sempre; o Azul (time 0) ganha um estado
   // de IA próprio que usa os recursos do time 0 (G.res). Não salva nem apaga o save.
@@ -72,6 +84,9 @@ function startGame(level) {
   const tut = level === 'tutorial';
   if (tut) { app.mapCode = TUTORIAL_MAP; level = 'easy'; }
   const note = newMap(spect ? spect.sides[1].level : level, !!spect);
+  if (!tut && !app.testing && civLevel(level)) G.civ = prefs.civ;   // Debug: civilização de cada lado (o Debug IAs também)
+  if (level === 'pronto') { G.ai.cheats = Object.fromEntries(PRONTO.cheats.map(k => [k, true])); montarInimigoPronto(); buildGround(); redrawMinimapBase(); }
+  if (level === 'master' || level === 'infinity' || level === 'pronto') G.probe = newProbe();   // diário de desempenho (js/diario.js)
   if (level === 'master') G.ai.cheats = { ...prefs.cheats };   // Debug mestre: trapaças desta partida (vão no save)
   if (spect) {
     G.spectate = true;
@@ -91,10 +106,11 @@ function startGame(level) {
   if (spect && spect.fog !== 'none') initFog(true, spect.fog === 'red' ? 1 : 0);
   else initFog(spect ? false : tut || prefs.fog);
   if (tut) setupTutorial();
-  if (!spect && !tut) clearSave();
+  if (!spect && !tut && !app.testing) clearSave();   // o teste da batalha não apaga a sua partida salva
   resetToasts();
   if (note) toast(note, 2, true);
-  if (!spect && (MAP_TYPES[G.map.type] || {}).isles) toast('Ilhas: o inimigo está do outro lado do mar. Para chegar lá, faça uma Doca e, na Era III, um Transporte', 1);
+  if (G.civ.includes('egypt')) toast(`Civilizações: ${civText()}`, 1, true);
+  if (!spect && (MAP_TYPES[G.map.type] || {}).isles) toast(civHas('dock') ? 'Ilhas: o inimigo está do outro lado do mar. Para chegar lá, faça uma Doca e, na Era III, um Transporte' : 'Ilhas: o Egito ainda não tem Doca, então não há como atravessar. Use um mapa de terra', 1);
   app.speed = 1;
   cam.zoom = view.w < 700 ? 0.85 : 1;
   goHome();
@@ -144,12 +160,12 @@ function updateGame(dt) {
   updateStats();
   if (G.showcase) tickVitrine(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
-  if (G.egypt) tickArena(dt); else if (G.tutorial) updateTutorial(dt); else updateAI(dt);
+  if (G.egypt?.bench) tickBench(dt); else if (G.egypt) tickArena(dt); else if (G.tutorial) updateTutorial(dt); else updateAI(dt);
 }
 
 function resize() {
   const r = document.getElementById('view').getBoundingClientRect();
-  view.dpr = Math.min(2, devicePixelRatio || 1);
+  view.dpr = view.fixDpr || Math.min(2, devicePixelRatio || 1);   // fixDpr: teste completo do Debug desempenho
   view.w = r.width; view.h = r.height;
   canvas.width = view.w * view.dpr;
   canvas.height = view.h * view.dpr;
@@ -160,7 +176,12 @@ function resize() {
 const frozenBadge = document.getElementById('frozen');
 let lastTime = performance.now(), uiTimer = 0, minimapTimer = 0, saveTimer = 20;
 function loop(now) {
-  const dt = Math.min(0.05, (now - lastTime) / 1000);   // limita para não "pular" se a aba travar
+  const gap = now - lastTime;
+  let logic = 0, ui = 0, running = false;
+  const clock = () => meter.on || G?.probe || battle.run ? performance.now() : 0;
+  // teste da batalha: passo fixo, para todos os trechos verem a mesma coisa
+  if (battle.run) app.speed = 1;
+  const dt = battle.run ? battle.step : Math.min(0.05, (now - lastTime) / 1000);   // limita para não "pular" se a aba travar
   lastTime = now;
   if (G && G.title) updateTitle(dt);   // tela de início: só a cena de fundo
   else if (G) {
@@ -168,17 +189,28 @@ function loop(now) {
     if (app.running && !app.paused && !app.frozen) {
       // Velocidade 1,5x/2x: mais passos pequenos (não um passo grande)
       const steps = Math.ceil(app.speed), step = dt * app.speed / steps;
+      const t0 = clock();
       for (let i = 0; i < steps && app.running; i++) updateGame(step);
+      logic = clock() - t0; running = true;
       tickHints(dt);   // mini tutoriais (tempo real, não acelera com a velocidade do jogo)
       if ((saveTimer -= dt) <= 0) { saveTimer = 20; saveGame(); }
     }
+    const t1 = clock();
     if (app.running && !app.paused && (uiTimer -= dt) <= 0) { uiTimer = 0.2; updateUI(); }
     if ((minimapTimer -= dt) <= 0) { minimapTimer = 0.25; drawMinimap(); }
+    ui = clock() - t1;
   }
   frozenBadge.hidden = !(app.frozen && app.running && !app.paused && !G.over && !G.title);
   tickToasts();
   tickTutorialUI();
+  const t2 = clock();
   render();
+  if (running) {
+    const draw = clock() - t2;
+    sample(gap, logic, draw, ui);
+    if (G.probe && !G.over) logFrame(gap, logic, draw, ui, app.speed);
+    battleFrame(gap, logic, draw, ui);
+  }
   requestAnimationFrame(loop);
 }
 
@@ -194,12 +226,15 @@ resize();
 setupInput();
 // Volta para a tela de início (monta a cena de fundo de novo)
 function toTitle() {
+  leaveBattleTest(); app.testing = false;
+  leaveBench(); showMeter(false);
   app.running = false; app.paused = false; app.frozen = false;
   setupTitleScene();
   showIntro();
 }
 
 setupUI(startGame, toTitle);
+initBattleTest({ startGame, updateGame });
 initTutorialUI(toTitle);
 initHints();
 initTooltips();

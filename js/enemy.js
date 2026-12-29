@@ -22,6 +22,7 @@
 //
 // Os números de cada dificuldade ficam em DIFFICULTY, no config.js.
 // =====================================================================
+import { civHas, noTame } from './civ.js';
 import { villages } from './ia-aldeias.js';
 import { garrisonPower, garrisonsOf, hide, insideOf, release, sheltersOf } from './abrigo.js';
 import { DIFFICULTY, BUILDINGS, UNITS, START_RESOURCES, MAP_SIZE, MAX_POP, TECHS, CITY_TECHS, DEF, RAID_STUCK, BOOST_CHEATS, BOOST_LIMITS, AI_STYLES, AI_TOWER, ANIMALS, TOWER_UP, TROOPS, TAMING, BEAST, RELICS, MERC } from './config.js';
@@ -31,7 +32,7 @@ import { beastCount, heldBeast, isBeast } from './feras.js';
 import { shutIn } from './passagem.js';
 import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME, everyone } from './state.js';
 import { distanceTo, reachFrom, landAt, sameLand } from './pathfinding.js';
-import { createFoundation, popUsed, popCap, canPlace, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
+import { createFoundation, popUsed, popCap, canPlace, countOf, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
 import { nearestEnemy, nearestThreat, isFighter, teamSees } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
@@ -242,7 +243,7 @@ function defend({ d, center, buildings, homeArmy, villagers }) {
   for (const v of villagers) if (v.state === 'attack' && Math.hypot(v.x - center.x, v.y - center.y) > DEFENSE_RADIUS + 4) { v.state = 'idle'; v.target = null; v.path = null; }
   const intruders = G.units.filter(u => u.team === FOE && !u.hid && !UNITS[u.type].boat && (   // barco não invade: quem tem alcance atira nele sozinho
     Math.hypot(u.x - center.x, u.y - center.y) < DEFENSE_RADIUS ||
-    buildings.some(b => distanceTo(u, b) < 4)) && !(armyPower([u]) < 0.4 && chestNear(ME, u.x, u.y, RELICS.aggro + 1)));   // aldeão ou Explorador ao lado de um baú guardado: não vale a tropa
+    buildings.some(b => u.x > b.x - 4 && u.x < b.x + b.size + 4 && u.y > b.y - 4 && u.y < b.y + b.size + 4 && distanceTo(u, b) < 4)) && !(armyPower([u]) < 0.4 && chestNear(ME, u.x, u.y, RELICS.aggro + 1)));   // aldeão ou Explorador ao lado de um baú guardado: não vale a tropa
   // Soldado de casa que foi longe atrás de alguém larga a perseguição e volta: um invasor sozinho arrastava o exército pelo mapa
   const far = u => Math.hypot(u.x - center.x, u.y - center.y) > DEFENSE_RADIUS * 2;
   const chasing = homeArmy.filter(u => u.state === 'attack' && u.target?.kind === 'u' && !u.boardId && far(u));
@@ -280,9 +281,13 @@ const GIVES = { carcass: 'food', tree: 'wood', gold: 'gold', stone: 'stone', ber
 
 // Pedra que ainda falta juntar para o que ele vai fazer em breve:
 // a próxima era, a Capela e a Mina profunda (o resto não usa pedra)
+// Procurar lote que não existe custa caro (varre a cidade inteira) e era repetido a cada decisão: travava o jogo
+// com a base cheia. Sem lote, só procura de novo depois deste tempo (s).
+const LOT_RETRY = 15;
 // Guarda o lote 6×6 da Cidadela assim que o Quartel existe (Difícil/Debug): depois de lotar a base não cabe mais
 function reserveCitadel(ctx) {
   if (!ctx.d.elite || AI.citadelLot || !ctx.buildings.some(b => b.type === 'barracks')) return;
+  if (countOf(ME, 'citadel') || G.time < (AI.citadelRetry || 0)) return;   // já tem a Cidadela: não há lote a guardar
   const c = ctx.center, cx = Math.floor(c.x - 3), cy = Math.floor(c.y - 3);
   for (let r = 5; r <= 20; r++) {
     const ring = [];
@@ -290,11 +295,13 @@ function reserveCitadel(ctx) {
     shuffle(ring);
     for (const [x, y] of ring) if (!placeProblem('citadel', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.citadelLot = [x, y]; return; }
   }
+  AI.citadelRetry = G.time + LOT_RETRY;
 }
 // Monumento (Era V, só quem tem `elite`): guarda o lote 6×6 na Era IV (depois da Cidadela) para a base lotada não impedir. Agressiva faz o da Guerra, as outras o da Abundância.
 const overlap6 = (a, b) => a && b && a[0] < b[0] + 6 && b[0] < a[0] + 6 && a[1] < b[1] + 6 && b[1] < a[1] + 6;
 function reserveMonument(ctx) {
   if (!ctx.d.elite || AI.monLot || ageOf(ME) < 4 || !AI.citadelLot) return;
+  if (countOf(ME, 'mon_abund') || G.time < (AI.monRetry || 0)) return;
   const c = ctx.center, cx = Math.floor(c.x - 3), cy = Math.floor(c.y - 3);
   for (let r = 6; r <= 22; r++) {
     const ring = [];
@@ -302,6 +309,7 @@ function reserveMonument(ctx) {
     shuffle(ring);
     for (const [x, y] of ring) if (!overlap6([x, y], AI.citadelLot) && !placeProblem('mon_abund', x, y, ME, true) && hasBreathingRoom(x, y, 6)) { AI.monLot = [x, y]; return; }
   }
+  AI.monRetry = G.time + LOT_RETRY;
 }
 const monumentType = () => styleOf(AI).aggressive ? 'mon_guerra' : 'mon_abund';
 function monumentWanted(ctx) {
@@ -679,7 +687,7 @@ function shepherd(ctx, underAttack) {
 // ---------------------------------------------------------------------
 function elephants(ctx, underAttack) {
   const { d, villagers, buildings, center } = ctx, ai = AI;
-  if (!d.elephants || ageOf(ME) < BUILDINGS.corral.age || !tamingOn()) return;
+  if (!d.elephants || !civHas('corral', ME) || ageOf(ME) < BUILDINGS.corral.age || !tamingOn()) return;
   const takes = BUILDINGS.corral.pen.takes, spots = tameSpots(center, takes);
   const own = G.units.filter(u => u.team === ME && !u.dead), loose = own.filter(u => takes.includes(u.type));
   const pens = buildings.filter(b => b.type === 'corral'), taming = villagers.filter(u => u.state === 'tame').length;
@@ -710,7 +718,7 @@ function elephants(ctx, underAttack) {
 const BEAST_AI = { squad: 7, keep: 4, limit: 110, rest: 90 };
 function beasts(ctx, underAttack) {
   const { d, villagers, buildings, center, homeArmy } = ctx, ai = AI, R = ai.res;
-  if (!d.elite || ageOf(ME) < BUILDINGS.beasthouse.age || !penOn('beasthouse')) return;
+  if (!d.elite || !civHas('beasthouse', ME) || ageOf(ME) < BUILDINGS.beasthouse.age || !penOn('beasthouse')) return;
   const takes = BUILDINGS.beasthouse.pen.takes, den = buildings.find(b => b.type === 'beasthouse'), hunt = ai.beast;
   const loose = G.units.filter(u => u.team === ME && !u.dead && takes.includes(u.type));
   if (den && den.progress >= 1 && penCount(den) < penCap(den)) for (const u of loose) if (u.state === 'idle') startEnter(u, den);
@@ -739,7 +747,7 @@ function beasts(ctx, underAttack) {
   }
   const men = homeArmy.filter(u => !UNITS[u.type].siege && !UNITS[u.type].elite && (u.state === 'idle' || u.state === 'move'));
   if (underAttack || den.progress < 1 || G.time < (ai.beastRest || 0) || penCount(den) >= penCap(den) || homeArmy.length < BEAST_AI.squad + BEAST_AI.keep || men.length < BEAST_AI.squad) return;
-  const next = spots.filter(({ a }) => isBeast(a) && !tamedBy(a) && beastCount(ME, a.type) < BEAST.max && (R.food || 0) >= tameOf(a).food * tameOf(a).rounds + (ctx.wantAge ? 250 : 50)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
+  const next = spots.filter(({ a }) => isBeast(a) && !noTame(a.type, ME) && !tamedBy(a) && beastCount(ME, a.type) < BEAST.max && (R.food || 0) >= tameOf(a).food * tameOf(a).rounds + (ctx.wantAge ? 250 : 50)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
   const free = next && villagers.filter(u => u.state === 'idle' || u.state === 'gather');
   if (!free || !free.length) return;
   const v = closest(free, next.p), squad = men.sort((p, q) => distanceTo(p, next.p) - distanceTo(q, next.p)).slice(0, BEAST_AI.squad);
@@ -764,7 +772,7 @@ function pickBuilders(villagers, n) {
 
 // Paga, escolhe o lugar e manda os construtores. Devolve true se conseguiu.
 function build(type, builders, ctx, at = ctx.center) {
-  if (!builders.length || !canAfford(BUILDINGS[type].cost, ME)) return false;
+  if (!civHas(type, ME) || !builders.length || !canAfford(BUILDINGS[type].cost, ME)) return false;
   if (BUILDINGS[type].age && ageOf(ME) < BUILDINGS[type].age) return false;   // ainda não tem a era
   const own = type === 'citadel' ? AI.citadelLot : DEF[type].group === 'monument' ? AI.monLot : null;
   const lot = own && canPlace(type, own[0], own[1], ME) ? own : null;
@@ -779,7 +787,7 @@ function build(type, builders, ctx, at = ctx.center) {
 // Mercenários: com ouro sobrando (acima do que a próxima era pede) faz a Taverna e contrata o grupo da maior era; prefere o de 10
 function mercenaries(ctx) {
   const { d, buildings, villagers } = ctx, age = Math.min(5, ageOf(ME));
-  if (age < 2) return;
+  if (age < 2 || !civHas('tavern', ME)) return;
   const gold = AI.res.gold || 0, keep = 150 + (ctx.wantAge ? nextAge(ME)?.cost.gold || 0 : 0);
   const tav = buildings.find(b => b.type === 'tavern');
   if (!tav) {
@@ -832,6 +840,8 @@ function millBestSpot(ctx) {
 // Procura um lugar livre perto da fortaleza, em anéis cada vez maiores.
 // Deixa 1 casa de folga entre construções para não fechar caminhos.
 function findBuildSpot(type, center) {
+  const key = `${type}:${Math.round(center.x / 8)},${Math.round(center.y / 8)}`;
+  if (G.time < (AI.noLot?.[key] || 0)) return null;   // há pouco não havia lote aqui (LOT_RETRY)
   const s = BUILDINGS[type].size;
   // lotes 6×6 guardados para a Cidadela e para o Monumento: os outros prédios não entram neles (no mapa 48 não sobra lugar depois)
   const lots = [type !== 'citadel' && AI.citadelLot, DEF[type].group !== 'monument' && AI.monLot].filter(Boolean);
@@ -857,6 +867,7 @@ function findBuildSpot(type, center) {
     // Lote inalcançável (fechado por prédios ou água) deixava a obra parada. A checagem mais cara (canPlace) fica por último.
     for (const [x, y] of ring) if (vacant(x, y, s) && !inReserve(x, y) && (!reach || reach({ x, y, size: s })) && (!roomy || hasBreathingRoom(x, y, s)) && canPlace(type, x, y, ME)) return [x, y];
   }
+  (AI.noLot ||= {})[key] = G.time + LOT_RETRY;
   return null;
 }
 
@@ -890,7 +901,7 @@ function towerWanted({ d, villagers, buildings, center, wantAge }) {
   const alarmed = G.time - (AI.alarmAt ?? -999) < AI_TOWER.alarm;
   if (!alarmed && (ageOf(ME) < 3 || wantAge)) return null;
   const guarded = p => buildings.some(b => isTower(b) && Math.hypot(b.x + 0.5 - p.x, b.y + 0.5 - p.y) < AI_TOWER.near);
-  if (d.ballista && ageOf(ME) >= BUILDINGS.stonetower.age && buildings.filter(b => b.type === 'stonetower').length < d.ballista)
+  if (d.ballista && civHas('stonetower', ME) && ageOf(ME) >= BUILDINGS.stonetower.age && buildings.filter(b => b.type === 'stonetower').length < d.ballista)
     return { type: 'stonetower', at: center };
   if (buildings.filter(b => b.type === 'tower').length >= d.towers) return null;
   const work = buildings.filter(b => b.progress >= 1 && ['mine', 'store', 'deepmine', 'deepquarry'].includes(b.type))
@@ -995,7 +1006,7 @@ function trainMachine({ d, army, buildings }, max) {
   const shop = buildings.find(b => b.type === 'siege' && b.progress >= 1);
   if (!shop || !d.siege || shop.queue.length || army.length < 4 || army.filter(u => UNITS[u.type].siege).length >= max) return;
   const ram = ageOf(ME) < UNITS.catapult.age || Math.random() < 1 / 3;
-  queueUnit(shop, ram ? 'ram' : ageOf(ME) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || (!ram && queueUnit(shop, 'catapult'));
+  queueUnit(shop, ram ? 'ram' : civHas('bombard', ME) && ageOf(ME) >= UNITS.bombard.age && Math.random() < 0.5 ? 'bombard' : 'catapult') || (!ram && queueUnit(shop, 'catapult'));
 }
 
 // Triângulo: Lanceiro > Cavaleiro > Arqueiro > Lanceiro. Arqueiro a cavalo
@@ -1033,15 +1044,15 @@ function defaultUnit(b, army, d) {
     // Fácil fica só no Cavaleiro; os outros misturam a cavalaria nova
     if (!d.maxTech) return 'cavalry';
     const r = Math.random(), a = ageOf(ME);
-    if (a >= UNITS.lancer.age && r < 0.3) return 'lancer';
+    if (civHas('lancer', ME) && a >= UNITS.lancer.age && r < 0.3) return 'lancer';
     if (a >= UNITS.horsearcher.age && r < 0.65 && AI.res.wood >= 50) return 'horsearcher';
     return 'cavalry';
   }
   const res = AI.res, a = ageOf(ME);
   if (b.type === 'archery') {
     // Era V: parte do Campo vira arcabuzeiro (unidade de elite); Era III+: Besteiro (Fácil fica no Arqueiro)
-    if (a >= UNITS.arquebus.age && res.gold >= 70 && Math.random() < 0.5) return 'arquebus';
-    if (a >= UNITS.crossbow.age && d.maxTech && res.gold >= 25 && Math.random() < 0.45) return 'crossbow';
+    if (civHas('arquebus', ME) && a >= UNITS.arquebus.age && res.gold >= 70 && Math.random() < 0.5) return 'arquebus';
+    if (civHas('crossbow', ME) && a >= UNITS.crossbow.age && d.maxTech && res.gold >= 25 && Math.random() < 0.45) return 'crossbow';
     return 'archer';
   }
   // Quartel: Espadachim na Era III+ (Fácil fica no Lanceiro)

@@ -73,7 +73,7 @@ export function clampCamera() {
   const hw = view.w / 2 / cam.zoom, hh = view.h / 2 / cam.zoom;
   const W = MAP_SIZE * HW, H = MAP_SIZE * TILE_H;   // meia largura e altura do losango
   cam.x = hw >= W ? 0 : Math.max(-W + hw, Math.min(W - hw, cam.x));
-  cam.y = hh * 2 >= H ? H / 2 : Math.max(hh, Math.min(H - hh, cam.y));
+  cam.y = hh * 2 >= H ? H / 2 : Math.max(hh, Math.min(H - hh + view.cover / cam.zoom, cam.y));   // com painel por cima, dá para descer mais
 }
 
 export function centerOn(tx, ty) {

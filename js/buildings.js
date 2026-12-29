@@ -1,10 +1,11 @@
 // =====================================================================
 // CONSTRUÇÕES: produção de unidades, população e posicionamento
 // =====================================================================
+import { civName, civHas, civTech, mountOf, civStrong } from './civ.js';
 import { nearVillage } from './aldeias.js';
 import { VILLAGE } from './config.js';
 import { DEF, UNITS, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, MAX_WALL_LINE, UPGRADE, CITY_TECHS, ELITE, TECH_QUEUE_MAX, MARKET, LIBRARY, RESOURCE_NAMES, TECH_B, TROOPS, SHIPS, BASE_GAP, OUTPOST, RELICS } from './config.js';
-import { nearGuarded } from './reliquias.js';
+import { nearChest } from './reliquias.js';
 import { isWall, isRamp } from './relief.js';
 import { sealsWay, withExit } from './passagem.js';
 import { onWallPlan } from './ia-muralha.js';
@@ -75,7 +76,7 @@ export function updateBuilding(b, dt) {
   }
   b.queueTime = 0; b.popWarned = false; b.wetWarned = false;
   const type = b.queue.shift();
-  if (UNITS[type].mount) spendMount(b, UNITS[type].mount);   // o domesticado sai do Cercado como tropa
+  if (mountOf(type, b.team)) spendMount(b, mountOf(type, b.team));   // o domesticado sai do Cercado como tropa
   const [x, y] = wet || spawnTileNear(b);
   const u = addUnit(type, x + 0.5, y + 0.5, b.team);
   if (b.rally && !boat) sendToRally(u, b.rally);
@@ -83,7 +84,7 @@ export function updateBuilding(b, dt) {
   // Primeira vez que você treina cada tropa: explica contra quem ela é forte
   if (b.team === 0 && UNITS[type].strong && !(G.seen ||= {})[type]) {
     G.seen[type] = true;
-    toast(`${nameOf(u)}: ${UNITS[type].strong}`);
+    toast(`${nameOf(u)}: ${civStrong(type, b.team) || UNITS[type].strong}`);
   }
 }
 
@@ -116,7 +117,7 @@ export const nextAge = team => AGES[ageOf(team)] || null;   // AGES[1] = Era II
 // Dados da Base (nome, vida, flechas) na era atual do time
 export const baseInfo = team => AGES[ageOf(team) - 1].base;
 // Nome para mostrar: a Base usa o nome da era (Acampamento, Vila...)
-export const nameOf = e => DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type].ship ? shipStats(e.team, e.type).name : troopStats(e.team, e.type)?.name || DEF[e.type].name;
+export const nameOf = e => civName(e.type, e.team, e.fem) || (DEF[e.type].base ? baseInfo(e.team).name : DEF[e.type].ship ? shipStats(e.team, e.type).name : troopStats(e.team, e.type)?.name || DEF[e.type].name);
 
 export function startAge(b) {
   const next = nextAge(b.team);
@@ -317,9 +318,10 @@ function masonryHp(team) {
 // Coloca uma unidade na fila (paga com os recursos do time do prédio).
 // Devolve true se conseguiu.
 export function queueUnit(b, type) {
+  if (!civHas(type, b.team)) return false;
   if (b.queue.length >= 5 || !canAfford(UNITS[type].cost, b.team) || eliteFull(b.team, type)) return false;
   if (UNITS[type].age && ageOf(b.team) < UNITS[type].age) return false;   // ainda não tem a era
-  if (UNITS[type].mount && penFree(b, UNITS[type].mount) < 1) return false;   // 1 domesticado guardado por treino
+  if (mountOf(type, b.team) && penFree(b, mountOf(type, b.team)) < 1) return false;   // 1 domesticado guardado por treino
   pay(UNITS[type].cost, b.team);
   b.queue.push(type);
   return true;
@@ -331,7 +333,7 @@ export const eliteCount = (team, type) => everyone().filter(u => u.team === team
 export const eliteCap = team => ELITE.cap + monBonus(team, 'eliteCap');   // Monumento da Guerra
 export const unitCap = (team, type) => UNITS[type].cap ?? (UNITS[type].elite ? eliteCap(team) : 0);   // 0 = sem limite (Sacerdote tem `cap` próprio)
 export const eliteFull = (team, type) => !!unitCap(team, type) && eliteCount(team, type) >= unitCap(team, type);
-export const eliteText = type => `Limite de ${unitCap(0, type)} ${UNITS[type].name} vivos (conta a fila)`;
+export const eliteText = type => `Limite de ${unitCap(0, type)} ${civName(type) || UNITS[type].name} vivos (conta a fila)`;
 
 export const mountText = type => `Guarde aqui 1 ${UNITS[UNITS[type].mount].name.toLowerCase()} para treinar (1 por treino)`;
 // Botão de treinar do jogador (com avisos)
@@ -339,7 +341,7 @@ export function trainUnit(b, type) {
   const locked = ageLock(0, UNITS[type].age);
   if (locked) { toast(locked); return; }
   if (eliteFull(0, type)) { toast(eliteText(type)); return; }
-  if (UNITS[type].mount && penFree(b, UNITS[type].mount) < 1) { toast(mountText(type)); return; }
+  if (mountOf(type, 0) && penFree(b, mountOf(type, 0)) < 1) { toast(mountText(type)); return; }
   if (b.queue.length >= 5) { toast('Fila cheia (máximo 5)'); return; }
   if (!queueUnit(b, type)) { toast(missingText(UNITS[type].cost) || 'Recursos insuficientes'); hint('short', `Falta recurso: ${missingText(UNITS[type].cost) || 'veja os números no alto'}. Ponha mais aldeões coletando o que falta.`); }
 }
@@ -350,6 +352,7 @@ export function canPlace(type, x, y, team = 0) { return !placeProblem(type, x, y
 // Por que não dá para construir aqui ('' = dá)
 export function placeProblem(type, x, y, team = 0, skipReq = false) {
   const s = DEF[type].size;
+  if (!civHas(type, team)) return 'o Egito não tem';
   if (!skipReq) { const r = reqText(team, type); if (r) return r.toLowerCase(); }
   if (overMax(team, type)) return `limite de ${DEF[type].max} por jogador`;
   // Portão largo: as 3 casas em linha precisam ser muralha pronta
@@ -359,7 +362,7 @@ export function placeProblem(type, x, y, team = 0, skipReq = false) {
     if (!inBounds(x, y)) return 'fora do mapa';
     const o = G.objectAt[tileIndex(x, y)], need = DEF[type].onWall;
     if (!o || o.kind !== 'b' || o.team !== 0 || o.type !== need || o.progress < 1 || o.upgradeFrom)
-      return `o portão vai em cima de uma ${DEF[need].name.toLowerCase()} pronta`;
+      return `o portão vai em cima de uma ${(civName(need) || DEF[need].name).toLowerCase()} pronta`;
     return '';
   }
   // Todo o resto: lote dentro do mapa, já explorado e longe da Base inimiga
@@ -370,7 +373,7 @@ export function placeProblem(type, x, y, team = 0, skipReq = false) {
   }
   if (nearEnemyBase(team, x, y, s)) return baseGapText;
   if (nearOwnBase(type, team, x, y, s)) return ownGapText;
-  if (nearGuarded(team, x, y, s)) return `perto demais de um baú guardado (mínimo ${RELICS.noBuild} casas)`;
+  if (nearChest(team, x, y, s)) return `perto demais de um baú ainda cheio (mínimo ${RELICS.noBuild} casas)`;
   if (nearVillage(team, x, y, s)) return `perto demais de uma aldeia (mínimo ${VILLAGE.noBuild} casas)`;
   // Mina: só em cima de uma jazida de ouro ou de pedra sem mina
   if (DEF[type].onOre) {
@@ -764,7 +767,7 @@ export const cityAt = (b, t) => CITY_TECHS[t].at === 'base' ? !!DEF[b.type].base
 export const cityBusy = (team, t) => G.buildings.some(o => o.team === team && !o.dead && inOwnQueue(o, 'city', t));
 export function startCity(b, t) {
   const info = CITY_TECHS[t];
-  if (!info || !cityAt(b, t) || b.progress < 1 || b.advancing || b.cityResearch || b.research || cityDone(b.team, t) || cityBusy(b.team, t)) return false;
+  if (!info || !civHas(t, b.team) || !cityAt(b, t) || b.progress < 1 || b.advancing || b.cityResearch || b.research || cityDone(b.team, t) || cityBusy(b.team, t)) return false;
   if (ageLock(b.team, info.age)) return false;
   if (info.needs && !cityDone(b.team, info.needs)) return false;
   if (needsTechText(b.team, info)) return false;
@@ -777,7 +780,7 @@ export function startCity(b, t) {
 }
 
 function updateCity(b, dt) {
-  const r = b.cityResearch, info = CITY_TECHS[r.tech];
+  const r = b.cityResearch, info = civTech(r.tech, CITY_TECHS[r.tech], b.team);
   r.time += dt * turbo(b.team, 'research') * studySpeed(b.team);
   // Só para o desenho: a pedra vai subindo nas peças de madeira
   if (r.tech === 'stonewalls') (G.wallRise ||= [0, 0])[b.team] = Math.min(1, r.time / info.time);
@@ -789,7 +792,7 @@ function updateCity(b, dt) {
   if (r.tech === 'pitsaw' || r.tech === 'hydrosaw' || r.tech === 'galleries' || r.tech === 'richvein') applyTiers(b.team);   // +25% do que resta, também no que já existe
   if (r.tech === 'elitearmor') for (const u of everyone()) if (u.team === b.team && DEF[u.type].elite) { const v = Math.round(DEF[u.type].hp * ELITE.hp); u.maxHp += v; u.hp += v; }   // Couraça: vale também para as que já existem
   for (const [type, s] of Object.entries(SHIPS)) if (s.techs.includes(r.tech)) upgradeShips(b.team, type, s.tiers[s.techs.indexOf(r.tech)].hp);
-  if (Object.values(TROOPS).some(t => t.techs.includes(r.tech)) || r.tech.startsWith('veteran')) fitTroops(b.team);   // evolução: vale também para quem já existe
+  if (Object.values(TROOPS).some(t => t.techs.includes(r.tech)) || r.tech.startsWith('veteran') || r.tech === 'royalsappers') fitTroops(b.team);   // evolução: vale também para quem já existe
   startNext(b);
   if (b.team === 0) { toast(`Pesquisa concluída: ${info.name}`, 1); sfx('done'); refreshActions(); }
 }
