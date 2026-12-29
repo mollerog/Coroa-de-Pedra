@@ -288,7 +288,7 @@ const NAVIOS = [
     [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), tipo === 'transport' ? ['com tropa', { cargo: Array.from({ length: g.cap }, () => ({ type: 'soldier', hp: 1, dead: true })) }] : ['atirando', TIRO], ...RUMOS]])),
 ];
 // Os mesmos barcos no Egito (Porto do Nilo): linhas à parte, depois das medievais
-const NOME_EG = { fishboat: ['Barco de pesca'], galley: ['Galé', 'Galé de guerra', 'Galeaça'], fireship: ['Navio de fogo', 'Navio de fogo pesado'], siegeship: ['Torre flutuante', 'Torre flutuante real'], transport: ['Transporte', 'Transporte grande', 'Nau de transporte'] };
+const NOME_EG = { fishboat: ['Barco de pesca'], galley: ['Galé', 'Galé de guerra', 'Nau de guerra'], fireship: ['Navio de fogo', 'Navio de fogo pesado'], siegeship: ['Torre flutuante', 'Torre flutuante real'], transport: ['Transporte', 'Transporte grande', 'Nau de transporte'] };
 const NAVIOS_EG = NAVIOS.map(([t, tier, poses]) => [t, tier, poses, 'Egito: ' + NOME_EG[t][tier || 0]]);
 // Era em que cada nível de navio ou de tropa que evolui aparece (a era da pesquisa que leva a ele)
 const eraDoNivel = (tipo, tier) => tier ? CITY_TECHS[(SHIPS[tipo] || TROOPS[tipo]).techs[tier - 1]].age : SHIPS[tipo] ? UNITS[tipo].age : eraDaUnidade(tipo);

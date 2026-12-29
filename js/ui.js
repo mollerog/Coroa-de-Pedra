@@ -272,7 +272,7 @@ function cityTiles(b) {
     const queued = working || !!b.advancing;   // avançando de era conta como ocupada: entra na fila
     const full = queued && (mine.length >= TECH_QUEUE_MAX || t === 'stonewalls');
     // Torre/Balista: a trava diz o que falta (pesquisa anterior, Seteiras na Base, Flechas, Alvenaria)
-    const prior = info.show && !locked ? (info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs) ? `Falta ${CITY_TECHS[info.needs].name}` : '') || needsTechText(0, info) : '';
+    const prior = info.show && !locked ? (info.needs && !cityDone(0, info.needs) && !mine.some(it => it.kind === 'city' && it.tech === info.needs) ? `Falta ${civTech(info.needs, CITY_TECHS[info.needs]).name}` : '') || needsTechText(0, info) : '';
     const why = locked || prior || (full ? (t === 'stonewalls' ? (b.advancing ? 'Muralhas de pedra só com a Base livre: espere o avanço de era' : 'Muralhas de pedra só com a Base livre') : 'Fila cheia (máximo 3)') : '');
     list.push({ id: 'city:' + t, icon: civIcon(t) ? t : info.icon || 'wall', tile: true, cls: (info.show || info.at === 'archery') && !why && Object.keys(cost).length > 2 ? 'rtile cost3' : 'rtile', label: info.short, locked: why, cost, disabled: busy,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[info.age - 1].short}` : prior ? `${icon('lock', 'ic-r')}requisito` : busy ? 'em outro prédio' : full ? (t === 'stonewalls' ? 'só com a Base livre' : 'fila cheia') : costHtml(cost),
@@ -470,7 +470,7 @@ function mainActions() {
 // (cancelar uma também cancela as que dependem dela)
 function techChips(b) {
   return techItems(b).map((it, i) => {
-    const info = it.kind === 'tech' ? TECHS[it.tech] : civTech(it.tech, CITY_TECHS[it.tech]);
+    const info = it.kind === 'tech' ? civTech(it.tech, TECHS[it.tech]) : civTech(it.tech, CITY_TECHS[it.tech]);
     const time = it.kind === 'tech' ? info.levels[it.level - 1].time : info.time;
     const cur = i === 0 ? (it.kind === 'tech' ? b.research : b.cityResearch) : null;
     const name = it.kind === 'tech' ? `${info.name} ${it.level}` : info.name;
@@ -579,7 +579,8 @@ function confirmed(b) {
 // Ferreiro: uma peça por pesquisa (próximo nível) e, se estiver pesquisando,
 // a pesquisa atual com barra de progresso (toque cancela e devolve)
 function researchActions(b) {
-  const list = Object.entries(TECHS).filter(([, info]) => (info.at || 'blacksmith') === b.type).map(([t, info]) => {
+  const list = Object.entries(TECHS).filter(([, info]) => (info.at || 'blacksmith') === b.type).map(([t, base]) => {
+    const info = civTech(t, base);
     const lvl = techLevelFor(b, t), done = G.tech[0][t] >= info.levels.length, working = techItems(b).length > 0;
     const cost = lvl ? info.levels[lvl - 1].cost : null, locked = techLockFor(b, t), full = working && techItems(b).length >= TECH_QUEUE_MAX;
     return {
