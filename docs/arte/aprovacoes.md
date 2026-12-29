@@ -304,3 +304,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - **APROVADOS** por Gabriel em 28/12/2026 (BRT): vivos ("Zebra e hipopótamo tá aprovado" 22:45; crocodilo preto 22:46); carcaças, mapa e menu 23:02 ("Beleza, tá aprovado"). Publicação autorizada às 23:16: "Pode publicar, ficou ótimo".
 - As carcaças meia comida e podre são o mesmo desenho com a carne ou o tom mudados; não foram mostradas em separado.
 - 045, trava no GitHub: a tela Nova partida sai com outra fonte do sistema lá (mesmo texto e mesmos botões, conferidos lado a lado em 28/12); impressão registrada em `equivalentes.json`.
+
+## 046 · Egito: um desenho por era, leva 1 (camponês, camponesa, Batedor, Biga de lanceiro)
+- Camponês, camponesa e Batedor nas Eras I a V; Biga de lanceiro (normal e pesada) nas Eras III a V. A Era III é o desenho que já existia (conferido pixel a pixel). v0.202.0.
+- Imagens em `aprovacoes/046/`.
+- **APROVADOS** por Gabriel em 28/12/2026 23:53 BRT: "Beleza, tá tudo aprovado. Pode pro próximo."
+- Na trava: peças `egito/eras/*` (novas) e `egito/biga/*`, que a trava desenha na Era IV.

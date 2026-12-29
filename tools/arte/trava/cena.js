@@ -349,6 +349,25 @@ function egito() {
     });
     PECAS.get(id).centro = [X + 0.5, Y + 0.5];
   }
+  // Um desenho por era (aprovação 046): camponês, camponesa, Batedor (I a V) e Biga, normal e pesada (III a V)
+  const UMA = [['campones', 'villager', 1, {}], ['camponesa', 'villager', 1, { fem: true }], ['batedor', 'scout', 1, {}], ['biga0', 'cavalry', 3, { tier: 0 }], ['biga1', 'cavalry', 3, { tier: 1 }]];
+  const POSE = [['parado', 5, {}], ['anda', 0.1, { walking: true }], ['golpe', 5, { attackAnim: 0.2, state: 'attack' }]];
+  const OBRA = [['corta', { working: true, state: 'gather', gatherType: 'tree' }], ['minera', { working: true, state: 'gather', gatherType: 'gold' }], ['colhe', { working: true, state: 'gather', gatherType: 'farm' }], ['constroi', { working: true, state: 'build' }], ['carrega', { carry: 10, carryType: 'wood' }]].map(([n, c]) => [n, 5, c]);
+  for (const [nome, tipo, min, extra] of UMA) for (let era = min; era <= 5; era++) for (const team of [0, 1]) for (const face of [1, -1]) for (const [pose, depois, campos] of tipo === 'villager' ? [...POSE, ...OBRA] : POSE) {
+    const id = ['egito', 'eras', nome, 'era' + era, 't' + team, face > 0 ? 'dir' : 'esq', pose].join('/');
+    peca(id, 640, 640, 2, () => {
+      limpar(era);
+      const civ = G.civ; G.civ = ['egypt', 'egypt'];
+      const u = addUnit(tipo, X + 0.5, Y + 0.5, team);
+      Object.assign(u, { id: 1, face, stance: 'none', era, fem: false }, extra);
+      const esc = cam.zoom; cam.zoom = 0.01; G.time = T0; drawUnit(u); cam.zoom = esc;
+      ctx.clearRect(0, 0, 640, 640);
+      Object.assign(u, campos); G.time = T0 + depois; if (campos.walking) u.x += 0.02;
+      drawUnit(u);
+      G.civ = civ;
+    });
+    PECAS.get(id).centro = [X + 0.5, Y + 0.5];
+  }
   for (const era of [3, 4, 5]) for (const team of [0, 1]) {
     const id = ['egito', 'estabulo', 'era' + era, 't' + team].join('/'), s = BUILDINGS.stable.size;
     peca(id, 720, 720, 1.5, () => { limpar(era); const b = addBuilding('stable', X, Y, team, 1); Object.assign(b, { id: 1, era, egypt: true }); drawBuildingCached(b); }, 0.5);
