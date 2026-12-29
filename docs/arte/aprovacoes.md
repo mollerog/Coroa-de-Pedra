@@ -367,3 +367,17 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - **APROVADOS** por Gabriel em 29/12/2026 (BRT): leva 4 "Está aprovado..." (00:51), leva 5 "Tá aprovado..." (01:08), levas 6 e 7 "Aprovados procimos" (01:23), leva 8 (2ª versão) "Aprovados próximo" (01:34).
 - Na trava: `egito/eras/*` dessas unidades, `egito/jogo/*` e `unidade/{bugler,donkeycart}/*` correspondentes.
 - Os barcos (levas 9 e seguinte) não entram: aguardam ok.
+
+## 056 · Egito: barcos com desenho por era, leva 9 (v0.211.0)
+
+- Barco de pesca (Era IV), Galé (II, IV e V) e Navio de fogo (IV e V) mudam de desenho. A Era III não mudou.
+- Imagem em `aprovacoes/056/`.
+- **APROVADOS** por Gabriel em 29/12/2026 08:24 BRT: "Marcos, estão aprovado" e, em seguida, "Barcos" (corrigindo "Marcos").
+- Na trava: `egito/jogo/navio/{fishboat,galley,fireship}/*`.
+
+## 057 · Egito: Barca e Torre flutuante com desenho por era, leva 10 (v0.212.0)
+
+- Barca (Eras IV e V) e Torre flutuante (V) mudam de desenho. O que já existia não mudou.
+- Imagem em `aprovacoes/057/`.
+- **APROVADOS** por Gabriel em 29/12/2026 08:44 BRT: "Então ok, pode dar continuidade, faz aí", respondendo a "só falta o seu ok nela".
+- Na trava: `egito/jogo/navio/{transport,siegeship}/*`.
