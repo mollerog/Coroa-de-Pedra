@@ -5,7 +5,7 @@
 // na tabela fica com o nome medieval.
 // =====================================================================
 import { G } from './state.js';
-import { ANIMALS, UNITS } from './config.js';
+import { ANIMALS, DEF, UNITS } from './config.js';
 
 // tipo: [nome, plural, nome curto]; icon = ícone da tropa egípcia pronta (arte da Arena)
 const EGYPT = {
@@ -41,6 +41,14 @@ const EGYPT = {
   royalsappers: { name: 'Sapadores reais', short: 'Sap. reais', icon: 'eg_shelter' },
   catapult:    { name: 'Torre de assalto', plural: 'Torres de assalto', short: 'Torre móvel', icon: 'eg_siegetower' },
 
+  // Acampamento de estrangeiros (no lugar da Taverna) e os mercenários dele
+  tavern:      { name: 'Acampamento de estrangeiros', short: 'Acampamento' },
+  axeman:      { name: 'Machadeiro cananeu', plural: 'Machadeiros cananeus', short: 'Machadeiro', icon: 'eg_mc_axeman' },
+  slinger:     { name: 'Lançador líbio', plural: 'Lançadores líbios', short: 'Lançador', icon: 'eg_mc_slinger' },
+  paveser:     { name: 'Dardeiro cananeu', plural: 'Dardeiros cananeus', short: 'Dardeiro', icon: 'eg_mc_paveser' },
+  greatsword:  { name: 'Maceiro núbio', plural: 'Maceiros núbios', short: 'Maceiro', icon: 'eg_mc_greatsword' },
+  blackknight: { name: 'Carro cananeu', plural: 'Carros cananeus', short: 'Carro', icon: 'eg_mc_blackknight' },
+
   keep:       { name: 'Casa do governador', short: 'Governador' },
   camp:       { name: 'Casa do governador', short: 'Governador' },   // a Base do Vermelho tem tipo próprio
   house:      { name: 'Casa de tijolo cru', short: 'Casa' },
@@ -67,7 +75,7 @@ const EGYPT = {
 
 const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
 // Construções que já têm desenho egípcio no jogo (`b.egypt` força, na Debug vitrine; desenho guardado `b.look` é medieval)
-const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'corral', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel', 'beasthouse']);
+const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'corral', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel', 'beasthouse', 'tavern']);
 // Botão da construção: ícone com o desenho egípcio quando o seu lado é Egito
 export const civArtIcon = type => G?.civ?.[0] === 'egypt' && EGYPT_ART.has(type);
 export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.civ?.[b.team] === 'egypt');
@@ -86,15 +94,15 @@ export const civIcon = (type, team = 0) => of(type, team)?.icon || null;
 export const civDesc = (type, team = 0) => of(type, team)?.desc || null;   // dica da construção
 
 // O que o Egito não tem na 1ª versão (docs/jogo/16, parte 3): sai dos menus, das pesquisas e das escolhas da IA.
-// Sem Doca não há barcos; sem Taverna, mercenários. O Cercado egípcio não tem búfalo; tigre o Egito não doma.
-const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tavern', 'dock', 'tamebuffalo', 'tametiger', 'wartiger']);
+// Sem Doca não há barcos; O Cercado egípcio não tem búfalo; tigre o Egito não doma.
+const EGYPT_MISSING = new Set(['lancer', 'bombard', 'dock', 'tamebuffalo', 'tametiger', 'wartiger']);
 const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart']);   // e o que só ele tem
 export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) : !EGYPT_ONLY.has(type));
 
 // Leopardo: a pantera do Egito. A selvagem segue o lado do jogador
 const leopard = type => type === 'panther' && G?.civ?.[0] === 'egypt';
-export const animalName = type => leopard(type) ? 'Leopardo' : ANIMALS[type].name;
-export const animalFem = type => !leopard(type) && !!ANIMALS[type].fem;
+export const animalName = type => leopard(type) ? 'Leopardo' : (ANIMALS[type] || DEF[type]).name;   // guardião de baú (bandido) não é animal
+export const animalFem = type => !leopard(type) && !!(ANIMALS[type] || DEF[type]).fem;
 export const noTame = (type, team) => type === 'tiger' && G?.civ?.[team] === 'egypt';
 export const civStrong = (type, team = 0) => of(type, team)?.strong || null;
 // Dica do botão de construir que muda de texto no Egito

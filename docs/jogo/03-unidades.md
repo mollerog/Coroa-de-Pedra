@@ -240,6 +240,8 @@ A túnica fica na cor do time; a partir da Era III, as mangas também. A ferrame
 
 ## Mercenários (Taverna)
 
+No lado Egito o prédio é o **Acampamento de estrangeiros** e os grupos têm os mesmos números com outros nomes: machadeiro cananeu (machadeiro), lançador líbio (fundeiro), dardeiro cananeu (paveseiro), maceiro núbio (montante) e carro cananeu (cavaleiro negro).
+
 Não se treinam e não recebem melhorias do Ferreiro. Cada era libera um grupo novo; os antigos continuam à venda.
 
 | Grupo | Composição de 10 (o de 5 leva 3 + 2) | 5 | 10 | Chega em |

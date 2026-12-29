@@ -70,9 +70,9 @@ A primeira versão precisa de 18 desenhos novos e reaproveita 4. Cada construç�
 | Biblioteca e Cantaria | Casa da Vida e Pedreiros | 2ª leva |
 | Aprisco e Doca | Curral e Porto do Nilo | 2ª leva |
 | Casa das Feras | Casa das Feras egípcia, com leão, leopardo (no lugar da pantera) e urso; sem tigre | feito |
-| Taverna, Balista, Cercado | sem equivalente | fora |
+| Balista, Cercado | sem equivalente | fora |
 
-- **Taverna:** fora. O Egito usava soldados estrangeiros, então um “acampamento de estrangeiros” faria sentido no futuro, mas hoje não compensa o desenho e a IA.
+- **Taverna:** no Egito é o Acampamento de estrangeiros (v0.198.0).
 - **Casa de embalsamar:** não tem papel no medieval. Fica guardada para a fase dos deuses e do Enfaixado.
 - **Desenho provisório:** enquanto o egípcio não fica pronto, a construção aparece com o desenho medieval, só no Debug. Assim você testa cedo.
 
@@ -143,9 +143,10 @@ Substitutos feitos (decisões de 28/12):
 | Carro de bois | Carro de bois sem doma | 160 de vida, velocidade 1,1, 75 de madeira |
 | (novo) | Carro de burro | 100 de vida, velocidade 1,5, 60 de madeira |
 | Elefante | elefante de guerra próprio | — |
+| Taverna | Acampamento de estrangeiros, com mercenários próprios (v0.198.0) | mesmas regras dos mercenários medievais |
 | Cercado | Cercado egípcio, Eras III a V (`js/render/egypt-corral.js`) | abre mesmo sem animal, para treinar os carros |
 
-Feras: a Casa das Feras egípcia com leopardo saiu na v0.197.0 (sem tigre). Ainda sem substituto: Taverna (acampamento de estrangeiros) e Doca (Porto do Nilo), que ficam para depois.
+Feras: a Casa das Feras egípcia com leopardo saiu na v0.197.0 (sem tigre). Ainda sem substituto: Doca (Porto do Nilo), que fica para depois.
 
 ## Partes pequenas, em ordem
 
@@ -204,6 +205,7 @@ Regra sua (27/12): quem mudar tem de ser refeito em todas as versões. Falta, da
 26. Água: porto e barcos egípcios.
 27. Monumentos dos deuses (um por deus), um deus primeiro, para testar a regra.
 28. Monstros, subchefes e o vínculo com o deus.
+29. Porto do Nilo (no lugar da Doca) junto com o Mapa do Nilo, deserto e savana: rio, crocodilo domável, hipopótamo (agressivo) e zebra (pacífica); os dois últimos de início só para carne (28/12).
 
 ## Riscos
 

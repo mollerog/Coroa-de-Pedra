@@ -5,6 +5,7 @@
 //   - A contratação fica em b.hire até o grupo sair pela porta (vai no save com o prédio).
 // =====================================================================
 import { MERC, UNITS, MAP_SIZE } from './config.js';
+import { civName, civPlural } from './civ.js';
 import { G, canAfford, pay, cityOn, everyone, aiTeam, turbo, cheat } from './state.js';
 import { addUnit, kill } from './entities.js';
 import { popCap, popUsed, spawnTileNear, ageLock, sendToRally } from './buildings.js';
@@ -26,7 +27,9 @@ export function bandTypes(era, n) {
   const [[a, na], [b]] = MERC.groups[era], first = n === 10 ? na : Math.ceil(na / 2);
   return [[a, first], [b, n - first]];
 }
-export const bandText = (era, n) => bandTypes(era, n).map(([t, k]) => `${k} ${k > 1 ? MERC_PLURAL[t] : UNITS[t].name}`).join(' e ');
+export const bandText = (era, n) => bandTypes(era, n).map(([t, k]) => `${k} ${k > 1 ? civPlural(t) || MERC_PLURAL[t] : civName(t) || UNITS[t].name}`).join(' e ');
+// Nome do prédio no lado do jogador (no Egito, Acampamento: masculino)
+const house = team => civName('tavern', team), inIt = team => house(team) ? 'no Acampamento' : 'na Taverna';
 export const MERC_PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros' };
 export const hireCost = (era, n) => ({ gold: MERC.price[era][n] });
 export const waitOf = (team, n) => MERC.wait[n] * (cityOn(team, 'contract') ? MERC.quick : 1);
@@ -35,13 +38,13 @@ export const waitLeft = (b, n) => cheat('train', b.team) || turbo(b.team, 'train
 export const clock = s => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 
 export function hireProblem(b, era, n) {
-  if (!b || b.progress < 1) return 'Taverna em obra';
+  if (!b || b.progress < 1) return house(b?.team ?? 0) ? 'Acampamento em obra' : 'Taverna em obra';
   const lock = ageLock(b.team, era);
   if (lock) return lock;
   if (b.hire) return 'Um grupo já está a caminho';
   if (bandCount(b.team) >= bandLimit()) return `Limite de ${bandLimit()} grupos vivos: libere um`;
   const left = waitLeft(b, n);
-  if (left > 0) return `A Taverna ainda está juntando gente: ${clock(left)}`;
+  if (left > 0) return `${house(b.team) ? 'O Acampamento' : 'A Taverna'} ainda está juntando gente: ${clock(left)}`;
   if (popCap(b.team) - popUsed(b.team) < n) return `Faltam vagas: o grupo ocupa ${n} de população`;
   if (!canAfford(hireCost(era, n), b.team)) return `Falta ouro: ${MERC.price[era][n]}`;
   return '';
@@ -61,7 +64,7 @@ export function updateTavern(b, dt) {
   h.t += dt;
   if (h.t < h.time) return;
   if (popCap(b.team) - popUsed(b.team) < h.n) {
-    if (!b.popWarned && b.team === 0) toast(`O grupo espera na Taverna: precisa de ${h.n} vagas. Construa Casas`);
+    if (!b.popWarned && b.team === 0) toast(`O grupo espera ${inIt(b.team)}: precisa de ${h.n} vagas. Construa Casas`);
     b.popWarned = true; return;
   }
   b.popWarned = false; b.hire = null;

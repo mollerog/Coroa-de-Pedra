@@ -598,7 +598,7 @@ export const CITY_TECHS = {
   veteran2: { name: 'Veteranos II', short: 'Veteranos II', at: 'tavern', icon: 'greatsword', age: 5, time: 45, cost: { food: 300, gold: 400 }, needs: 'veteran1',
     desc: 'Mercenários com 30% mais vida e dano (no total).' },
   contract: { name: 'Contrato rápido', short: 'Contrato', at: 'tavern', icon: 'gold', age: 4, time: 30, cost: { gold: 250 },
-    desc: 'A Taverna junta um grupo novo em dois terços do tempo.' },
+    desc: 'Junta um grupo novo em dois terços do tempo.' },
   copyist: { name: 'Copistas', short: 'Copistas', at: 'library', icon: 'copyist', age: 3, time: 35, cost: { wood: 150, gold: 100 },
     desc: 'Pesquisas dos seus prédios e avanço de era 15% mais rápidos.' },
   copyist2: { name: 'Copistas II', short: 'Copistas II', at: 'library', icon: 'copyist2', age: 4, time: 50, cost: { wood: 250, gold: 150 }, needs: 'copyist',

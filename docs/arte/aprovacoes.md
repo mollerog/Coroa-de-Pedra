@@ -269,3 +269,16 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/039/`. A trava ainda não cobre as construções egípcias jogáveis: não há impressão registrada para estas peças.
 - Desenho: conexão da muralha com a torrezinha e leopardo **APROVADOS** por Gabriel em 28/12/2026 19:39 BRT ("Meu pardo ficou ótimo", "Ficou ótima essa conexão").
 - Jogo (obra, dano, ruína, ícones): em 28/12/2026 20:09 BRT pediu só a ordem da torre atrás da casa ("o restante tá bom"); corrigido e **publicação autorizada** às 20:31 BRT: "Beleza, então, pode publicar."
+
+## 040 · Acampamento de estrangeiros e mercenários egípcios (substituto da Taverna)
+- Acampamento no lote 3x3, Eras II a V, com obra, dano, ruína e ícone; machadeiro cananeu, lançador líbio, dardeiro cananeu, maceiro núbio e carro cananeu, com o bastão e a azagaia no ar (v0.198.0).
+- Imagens em `aprovacoes/040/`. A trava ainda não cobre as construções e tropas egípcias jogáveis: não há impressão registrada para estas peças.
+- Mercenários **APROVADOS** por Gabriel em 28/12/2026 19:50 BRT ("As unidades que você desenhou estão aprovadas"); o acampamento às 20:29 ("Não era exatamente o que eu queria, mas beleza, pode tá aprovado").
+- Jogo (obra, dano, ruína, ícones e tiros): às 20:54 pediu que o que é lançado fosse a mesma arma segurada; corrigido e **APROVADO** com publicação autorizada às 20:58: "Beleza, agora sim ficou bom. Tá aprovado. Pode publicar."
+
+## 041 · Substitutos egípcios do Exército e do Cercado
+- Arqueiro composto, fundeiro de chumbo, Sapadores reais, Bastião de arqueiros, camelo, carro de bois, carro de burro, elefante de guerra e Cercado (Eras III a V), com obra, dano, ruína e ícones do Cercado e do Bastião (v0.199.0).
+- Imagens em `aprovacoes/041/`. A trava ainda não cobre as construções e tropas egípcias jogáveis. As peças novas dela são só as do carro de burro.
+- Tropas e montarias **APROVADAS** por Gabriel em 28/12/2026, uma a uma ("o arqueiro e o outro tá aprovado", "as unidades ali que você fez, camelo, elefante, o outro tá aprovado", "os carros de burro também tá bom", torre "Perfeito").
+- Cercado **APROVADO** com a cobertura A e publicação autorizada às 20:53: "Beleza, tá ótimo. Aprovado, publica, encerra a trend."
+- Obra, dano, ruína e ícones do Cercado e do Bastião **APROVADOS** às 21:17: "Aprovado". Na mesma mensagem foi avisado que a obra e a ruína do Bastião saem quadradas e o pronto é redondo; correção fica para depois.

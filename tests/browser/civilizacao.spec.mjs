@@ -84,7 +84,7 @@ test('lado Egito não oferece nem faz o que o Egito não tem; o lado medieval co
   });
   expect(r.egito).toEqual([true, true, false, true, true]);   // besteiro e arcabuzeiro têm substituto egípcio
   expect(r.medieval).toEqual([true, true, true, true, true]);
-  expect(r.taverna).toBe('o Egito não tem');
+  expect(r.taverna).not.toBe('o Egito não tem');   // no Egito ela é o Acampamento de estrangeiros
   expect(r.casa).toBe(true);
   expect(r.botoes).toContain('Medjai');
   expect(r.botoes).not.toMatch(/Besteiro|Arcabuzeiro/);
@@ -96,7 +96,7 @@ test('IA do Egito não constrói nem treina o que o Egito não tem', async ({ jo
   await jogo.evaluate(() => localStorage.setItem('cp_civ', JSON.stringify(['egypt', 'egypt'])));
   await comecar(jogo, { nivel: 'spectate' });
   expect(await civ(jogo)).toEqual(['egypt', 'egypt']);
-  const proibidos = ['lancer', 'bombard', 'tavern', 'beasthouse', 'dock'];
+  const proibidos = ['lancer', 'bombard', 'beasthouse', 'dock'];
   const achados = new Set();
   for (let i = 0; i < 6; i++) {
     await jogo.evaluate(() => { const G = window.game.G; for (const r of [G.res, G.ai.res]) Object.assign(r, { food: 3000, wood: 3000, gold: 3000, stone: 3000 }); });
@@ -257,4 +257,25 @@ test('Cercado do Egito: aparece sem animal no mapa, desenha nas três eras (obra
   });
   await jogo.waitForTimeout(500);
   expect(r).toEqual({ menu: [true, true, true], fila: ['oxcart'], icone: true });
+});
+
+test('Acampamento de estrangeiros: no Egito a Taverna contrata os mercenários, com nome, desenho e tiro próprios', async ({ jogo }) => {
+  await escolhe(jogo);
+  await comecar(jogo, { nivel: 'debug' });
+  const r = await jogo.evaluate(async () => {
+    const E = await import('/js/entities.js'), M = await import('/js/mercenarios.js'), { nameOf } = await import('/js/buildings.js'), ui = await import('/js/ui.js');
+    const G = window.game.G;
+    G.age = [5, 5]; G.ai.thinkTimer = 1e9; Object.assign(G.res, { food: 9999, wood: 9999, gold: 9999, stone: 9999 });
+    for (let k = 0; k < 6; k++) E.addBuilding('house', 1 + k * 3, 1, 0, 1);
+    const t = E.addBuilding('tavern', 20, 4, 0, 1); t.since = -1e6;
+    const ok = M.hire(t, 5, 5);
+    for (let i = 0; i < 600; i++) window.game.updateGame(0.1);
+    G.selection = [t]; ui.refreshActions(); ui.updateUI();
+    return { ok, nome: nameOf(t), nomes: G.units.filter(u => u.band).map(u => nameOf(u)).sort(), texto: M.bandText(4, 10), painel: document.querySelector('#selection').textContent };
+  });
+  expect(r.ok).toBe(true);
+  expect(r.nome).toBe('Acampamento de estrangeiros');
+  expect(r.nomes).toEqual(['Carro cananeu', 'Carro cananeu', 'Maceiro núbio', 'Maceiro núbio', 'Maceiro núbio']);
+  expect(r.texto).toBe('6 Dardeiros cananeus e 4 Maceiros núbios');
+  expect(r.painel).toContain('Acampamento de estrangeiros');
 });

@@ -130,6 +130,13 @@ const EG_PLAN = {
     const IV = casa(34, 57);
     return [IV, IV, IV, IV, casa(44, 62)];
   })()],
+  // Acampamento de estrangeiros (egypt-camp.js). II–III: só as tendas; IV–V: casa dos capitães dentro do muro
+  tavern: [(() => {
+    const II = { box: [-1.2, 1.14, -1.14, 0.68, 26], form: 'n', tents: [[-0.68, -0.78, 0.48, 0.34], [0.7, -0.72, 0.4, 0.4], [-0.74, 0.4, 0.44, 0.26]] };
+    return [II, II, II,
+      { box: [-1.14, 0.3, -1.2, -0.58, 44], form: 'n', yard: 1.38, wall: 10 },
+      { box: [-1.2, 0.36, -1.22, -0.52, 62], form: 'n', yard: 1.38, wall: 12 }];
+  })()],
   chapel: [[
     ...[34, 34, 34].map(h => ({ box: [-0.5, 0.46, -0.82, -0.02, h + 4], form: 'n' })),
     ...[[33, 48], [40, 58]].map(([h, t]) => ({ box: [-0.42, 0.42, -0.86, -0.04, h], towers: [[-0.88, -0.42, -0.34, 0.04, t], [0.42, 0.88, -0.34, 0.04, t]], form: 'n' })),
@@ -271,6 +278,26 @@ function arch(x0, x1, y, h, rise, k, col, w = 2.6) {
   const n = 10, Q = i => P(lerp(x0, x1, i / n), y, h + rise * Math.sin(Math.PI * i / n)), m = Math.max(1, Math.round(n / 2 * k));
   beam(Array.from({ length: m + 1 }, (_, i) => Q(i)), w, col); beam(Array.from({ length: m + 1 }, (_, i) => Q(n - i)), w, tone(col, 0.86));
 }
+// Tendas em obra: primeiro a armação (varas e cumeeira), depois o pano subindo pela água da frente
+function tentSite(list, p) {
+  const frame = clamp((p - 0.14) / 0.45), cloth = clamp((p - 0.6) / 0.35);
+  for (const [x, y, w, d] of list) {
+    shape([P(x - w, y - d), P(x + w, y - d), P(x + w, y + d), P(x - w, y + d)], CLAY, null, 1.2);
+    const t = { x0: x - w, x1: x + w, y0: y - d, y1: y + d, w: w * 2, d: d * 2 };
+    rafters(t, 3, frame, 1);
+    if (cloth > 0) { const H = 3 + d * 34, at = k => [y + d - d * k, H * k]; shape([P(x - w, y + d, 0), P(x + w, y + d, 0), P(x + w, ...at(cloth)), P(x - w, ...at(cloth))], '#e3cfa0', null, 1.6); }
+  }
+  const [x, y] = list[2];
+  log(P(x + 0.7, y + 0.55, 2.2), P(x + 1.2, y + 0.55, 2.2), 2.3, PLANK); log(P(x + 0.7, y + 0.66, 2.2), P(x + 1.2, y + 0.66, 2.2), 2.3, PLANK);
+}
+// Tendas em ruína: varas queimadas de pé e o pano caído
+function tentRuin(list, m) {
+  for (const [x, y, w, d] of list) {
+    heap(x, y, Math.min(w, d) * 0.85, 0.5, { wall: null, roof: '#e3cfa0', wood: m.wood });
+    stump(x - w * 0.8, y, 13); stump(x + w * 0.8, y, 7);
+    beam([P(x - w * 0.8, y, 11), P(x + w * 0.4, y + d * 0.7, 2)], 2.2, m.wood);
+  }
+}
 export const drawSiteArt = (b, era) => scene(b, () => { egy = !!b.egypt; site(egy ? { ...b, era } : b, era); });
 function site(b, era) {
   const pl = planta(b), { x0, y0, x1, y1, w, d, h, form, s } = pl, p = b.progress, stony = era >= 4 || STONY[b.type] || egy && era > 1, c = stoneOf(era), big = s >= 3, E = stony ? 4 : era;
@@ -285,6 +312,7 @@ function site(b, era) {
     stake(...up[3], 9, 1.7);
     return supplies(era, stony, x0 + w * 0.3, y1 + Math.min(0.14, (s / 2 - y1) * 0.4), p);
   }
+  if (egy && egPlan(b)?.tents) return tentSite(egPlan(b).tents, p);
   const g = clamp((p - 0.14) / 0.58), H = 6 + (h - 6) * g, roof = clamp((p - 0.74) / 0.2), out = Math.min(0.09, (s / 2 - Math.max(x1, y1)) * 0.3);
   const eg = egy ? egPlan(b) : null, gov = egy && (b.type === 'keep' || b.type === 'camp') ? EG_GOV[era - 1] : null;
   if (eg?.yard) yardBack(eg.yard, Math.max(3, (eg.wall || 8) * g), c);
@@ -383,6 +411,7 @@ function ruin(b, era) {
     return;
   }
   const eg = egy ? egPlan(b) : null;
+  if (eg?.tents) return tentRuin(eg.tents, m);
   if (eg?.yard) yardBack(eg.yard, eg.wall || 8, stoneOf(era), 7);
   for (const [a, z, u, v, hh] of eg?.behind || []) shell(a, z, u, v, hh * 0.45, stoneOf(era), 0.09, 9);
   const t = Math.min(0.14, w * 0.17), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, n = v => Math.max(3, Math.round(v / 0.24)), char = M => { rough(M); under(M, 0, M.len, 40, 34, 0.12); };
