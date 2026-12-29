@@ -223,6 +223,10 @@ const ALDEAO = [   // aldeão e aldeã, as mesmas poses
 const POUSADA = ['comida', 'madeira', 'ouro', 'pedra'].map((n, i) => ['parado com ' + n, { carry: 10, carryType: ['food', 'wood', 'gold', 'stone'][i] }]);
 const veiculo = (haul, nome, fem, linha) => linha.flatMap(([n, campos, tipo, inst]) => [false, true].map(haulOld =>
   [haulOld ? 'até v0.137.1' : 'desde v0.137.2', { ...campos, haul, haulOld, fem, carry: 20, carryType: tipo, titulo: nome + (haulOld ? ' antigo' : ' atual') }, inst]));
+// Egito: canga e burro (o desenho antigo, igual ao medieval, está nas linhas do Carrinho e da Carroça)
+const VEICULOS_EG = [['wheelbarrow', 'Egito: Canga', false], ['cart', 'Egito: Burro', true]].map(([haul, nome, fem]) =>
+  [['andando', 'wood', { walking: true }, passo(13)], ['parado', 'food', {}], ['atacando', 'stone', TIRO], ['andando', 'gold', { walking: true }, passo(13)]]
+    .map(([n, tipo, campos, inst]) => [n, { ...campos, haul, fem, civ: 'egypt', carry: 20, carryType: tipo, titulo: nome }, inst]));
 const VEICULOS = [['wheelbarrow', 'Carrinho', false], ['cart', 'Carroça', true]].flatMap(([haul, nome, fem]) => [
   veiculo(haul, nome, fem, [['andando', { walking: true }, 'wood', passo(13)], ['parado', {}, 'food']]),
   veiculo(haul, nome, fem, [['atacando', TIRO, 'stone'], ['andando', { walking: true }, 'gold', passo(13)]]),
@@ -230,7 +234,7 @@ const VEICULOS = [['wheelbarrow', 'Carrinho', false], ['cart', 'Carroça', true]
 const UNIDADES = [
   ...[false, true].flatMap(fem => ALDEAO.map(poses => ['villager', poses.map(([n, campos, inst]) => [n, { ...campos, fem }, inst])])),
   ['villager', POUSADA],
-  ...VEICULOS.map(poses => ['villager', poses]),
+  ...[...VEICULOS, ...VEICULOS_EG].map(poses => ['villager', poses]),
   ['scout', [parado, ['galopando', { walking: true }, passo(16)], ['atacando', TIRO]]],
   ['soldier', luta], ['swordsman', luta], ['templar', luta], ['warden', luta], ['champion', luta], ...[['priestess', 'Sacerdotisa de Sekhmet'], ['bearer', 'Porta-estandarte'], ['reader', 'Sacerdote leitor'], ['runner', 'Corredor de biga'], ['climber', 'Escalador']].map(([t, nome]) => [t, luta.map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: ' + nome }, inst])]), ['bugler', luta.map(([n, campos, inst]) => [n, { ...campos, civ: 'egypt', titulo: 'Egito: Corneteiro de guerra' }, inst])],
   ['archer', [...pe, mira, tiro(1.4)]],
