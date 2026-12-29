@@ -491,6 +491,8 @@ const bName = t => civName(t) || BUILDINGS[t].name;
 const bShort = t => civShort(t) || BUILDINGS[t].short || BUILDINGS[t].name;
 
 // Prédio pronto (menos muralha): pesquisas, cidade, mercado ou treino + fila
+// Botões de treinar da Doca: nome curto que cabe inteiro (o nível aparece no desenho; o nome completo, na dica)
+const DOCK_LABEL = { fishboat: 'Pesca', galley: 'Galé', fireship: 'Fogo', transport: 'Barca', siegeship: 'Cerco' };
 function readyActions(b, fix) {
   if (b.type === 'masonry') { const l = [...researchActions(b), ...cityTiles(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
   if (BUILDINGS[b.type].research) { const l = [...researchActions(b), ...techChips(b)]; return fix ? [fix, ...l] : l; }
@@ -501,7 +503,7 @@ function readyActions(b, fix) {
   // Unidade bloqueada só aparece a partir da era anterior à dela (prévia sem lotar a barra)
   const list = BUILDINGS[b.type].train.filter(t => civHas(t) && (!UNITS[t].age || ageOf(0) >= UNITS[t].age - 1) && (!mountOf(t) || mountOn(mountOf(t)))).map(t => {
     const locked = ageLock(0, UNITS[t].age), elite = unitCap(0, t), capped = elite && !locked && eliteFull(0, t), mount = mountOf(t), noMount = mount && !locked && penFree(b, mount) < 1;
-    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || mountOf(t) ? 'rtile' : '', label: elite && !locked ? `${civShort(t) || UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? civShort(t) && t === 'siegeship' ? civShort(t) : ((UNITS[t].burns || shipStats(0, t).name === UNITS[t].name) && UNITS[t].short) || shipStats(0, t).name : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + (civStrong(t) || UNITS[t].strong) : civStrong(t) || UNITS[t].strong,
+    return { id: 'train:' + t, icon: t, tile: true, cls: t === 'priest' || mountOf(t) ? 'rtile' : '', label: elite && !locked ? `${civShort(t) || UNITS[t].short || UNITS[t].name} ${eliteCount(0, t)}/${unitCap(0, t)}` : UNITS[t].ship ? civShort(t) || DOCK_LABEL[t] : nowName(t, true), locked: locked || (capped ? eliteText(t) : '') || (noMount ? mountText(t) : ''), cost: UNITS[t].cost, full: b.queue.length >= 5, title: UNITS[t].short || nowName(t) !== UNITS[t].name ? nowName(t) + ' · ' + (civStrong(t) || UNITS[t].strong) : civStrong(t) || UNITS[t].strong,
       sub: locked ? `${icon('lock', 'ic-r')}${AGES[UNITS[t].age - 1].short}` : costHtml(UNITS[t].cost) };
   });
   // Base: avançar de era (enquanto avança, não treina)

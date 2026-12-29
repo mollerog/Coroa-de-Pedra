@@ -14,7 +14,7 @@ test('Porto do Nilo: o Egito faz a Doca, vê os barcos egípcios e a Torre flutu
     return { tem: civHas('dock'), nome: civName('siegeship'), ico: civIcon('galley'), icones, tiro, fogo: G.effects[0].from, botoes: document.querySelector('#actions').textContent };
   });
   expect(r).toMatchObject({ tem: true, nome: 'Torre flutuante', ico: 'eg_galley', icones: [], tiro: ['arrow', 'dust'], fogo: 'eg_fireship' });
-  expect(r.botoes).toContain('Torre flut.');
+  expect(r.botoes).toContain('Torre');
   await avancar(jogo, 2);
   await jogo.waitForTimeout(100);
 });
