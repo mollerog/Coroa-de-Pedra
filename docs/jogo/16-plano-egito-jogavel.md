@@ -120,7 +120,7 @@ A catapulta é posterior: a [primeira costuma ser datada de 399 a.C., em Siracus
 
 Os números da arena não servem para a partida: não têm custo, tempo nem era, e foram marcados como provisórios. Exemplo: o medjai da arena tem alcance 6, que no medieval só o Arqueiro longo da Era IV alcança.
 
-- **Eras:** cinco, com os custos de hoje. Nomes propostos: Aldeia do Nilo, Nomo, Cidade, Reino, Império. Cada construção tem 5 versões, uma por era, como no medieval (decidido em 27/12).
+- **Eras:** cinco, com os custos de hoje. Nomes: Aldeia do Nilo, Nomo, Cidade, Reino, Império (aprovados pelo Gabriel em 29/12; aplicados em `js/civ-texto.js`, ainda não publicados). Cada construção tem 5 versões, uma por era, como no medieval (decidido em 27/12).
 - **IA medieval contra o seu Egito:** funciona desde a primeira parte jogável.
 - **IA jogando de Egito:** usa os mesmos papéis. Precisa parar de pedir o que o Egito não tem e passar nos testes em todos os mapas de terra.
 - **Equilíbrio:** muitas partidas simuladas Egito contra Medieval, nos dois lados do mapa. Meta: nenhum lado vencendo muito mais que o outro. Simulação não substitui o seu teste.
