@@ -524,17 +524,20 @@ function drawAmbusher(u, color, era) {
 // ---------- Quebra-escudo (povo da serra) ----------
 // Machado grande de duas mãos, barba ruiva comprida, manto de pele cinza; a cor do time fica na túnica.
 // O machado é desenhado depois dos dois braços (só as mãos por cima do cabo): a lâmina nunca some atrás do corpo.
-function axe() {
-  stick(0, 5, 0, -14, 1.5, WOOD);
+function axe(gold, poor) {
+  if (poor) { stick(0, 5, 0, -12.4, 1.4, WOOD); part('M.4-12.2L2.4-12.4L5.8-13.6C6.8-11.4 6.8-9.4 5.8-7.4L2.4-8.8L.4-8.8Z', STEEL_DK, () => line('M5.8-13.4C6.8-11.4 6.8-9.4 5.8-7.6', EDGE, 1.1)); return; }   // machado de lenhador
+  if (gold) part('M-.6-13.4C-3.2-16.4-6.8-15.6-8.4-13C-7.2-11-7.2-8.6-8.6-6.4C-5.6-6-2.8-7.8-.6-9.4Z', STEEL, () => { line('M-8.2-13C-7-11-7-8.6-8.4-6.6', EDGE, 1.1); line('M-5.6-12.6L-1.6-11', GOLD, 1.2); });
+  stick(0, 5, 0, -14, 1.5, gold ? '#6e4a2c' : WOOD); if (gold) { dot(0, -15, 1.5, GOLD); line('M-1 4L1 4', GOLD, 1.6); line('M2.6-12.4L6-11', GOLD, 1.2); }
   part('M.4-13.4C3-16.4 6.6-15.6 8.2-13C7-11 7-8.6 8.4-6.4C5.4-6 2.6-7.8 .4-9.4Z', STEEL, () => { line('M8-13C6.8-11 6.8-8.6 8.2-6.6', EDGE, 1.1); ellipse(2, -11, 1.4, 3, STEEL_DK); });
-  part('M-.4-12.8L-3.2-11.4L-.4-10Z', STEEL_DK, null, 0.8);
+  if (!gold) part('M-.4-12.8L-3.2-11.4L-.4-10Z', STEEL_DK, null, 0.8);
 }
 function drawCleaver(u, color, era) {
-  const g = stride(u), b = blow(u), lunge = Math.max(0, b.v) * 2.2, sleeve = era >= 4 ? MAIL : SKIN;
+  const g = stride(u), b = blow(u), lunge = Math.max(0, b.v) * 2.2, sleeve = era >= 4 ? MAIL : SKIN, five = era >= 5, poor = era <= 2;
   if (!u.walking && b.v) { g.f = [1.6 + lunge, 0]; g.n = [-1.4 - Math.abs(b.v) * 1.4, 0]; g.y += Math.max(0, b.v) * 0.8; }
   humanLeg(true, g, tint('#5a5550', 0.7), tint(BOOT, 0.8)); humanLeg(false, g, '#5a5550', BOOT);
   at(lunge, g.y, (u.walking ? 0.06 : 0) + b.v * 0.16, () => {
-    part('M-2.6-9.8C-6.2-8.6-7.8-4.6-7.4.8L-5.6-.8L-4.6 1.6L-3 .2C-3-3.2-2.4-6.8-1-9.2Z', '#8d8a86', () => ellipse(-5.6, -3, 1.2, 4, '#b4b0aa'));   // manto de pele
+    if (five) part('M-2.6-9.8C-8-8-10.6-1-12 8L-9.4 6.4L-8 9.2L-5.4 6.4L-3 7.8C-2.6 2-2.2-4-.8-9.4Z', color, () => { ellipse(-8, 0, 1.6, 6, tint(color, 0.72)); line('M-11.6 7L-9.4 5.4L-8 8.2L-5.4 5.4L-3.2 6.6', GOLD, 1.3); });   // capa longa
+    if (!poor) part('M-2.6-9.8C-6.2-8.6-7.8-4.6-7.4.8L-5.6-.8L-4.6 1.6L-3 .2C-3-3.2-2.4-6.8-1-9.2Z', five ? '#4d382a' : '#8d8a86', () => ellipse(-5.6, -3, 1.2, 4, five ? '#6e5240' : '#b4b0aa'));   // manto de pele
     const swing = b.v !== 0;
     const ang = b.v > 0 ? lerp(-0.6, 2.1, b.v) : swing ? lerp(0.5, -0.9, -b.v) : 0.55 + g.sw * 0.06;
     const hx = b.v > 0 ? lerp(-2, 5.4, b.v) : swing ? lerp(1.4, -3, -b.v) : 1.4, hy = b.v > 0 ? lerp(-13, -4.6, b.v) : swing ? lerp(-4.6, -12.6, -b.v) : -4.2 + g.sw * 0.4;
@@ -542,19 +545,26 @@ function drawCleaver(u, color, era) {
     arm(3.4, -7.8, hx, hy, 1, tint(sleeve, 0.75), SKIN);
     torso('tunic', u.team, color, era);
     if (era >= 3) line('M-3.4-8.4L3.6-2', LEATHER, 1.4);
-    const gola = () => part('M-4-8C-3-10.6.8-11 3.8-9.8C3.4-8.6 2-8 .4-8.4C-1-7.4-2.8-7-4-8Z', '#a5a19b');   // gola de pele
+    const gola = () => { if (poor) return; if (five) { part('M-5.4-6C-5.8-10.2-2-12 1.4-11.6C4.6-11 6-9 5.8-6.4L4-7.4L2.8-5.6L1.2-7.6L-.6-5.8L-2.2-7.4L-3.8-5.4Z', '#4d382a', () => ellipse(-1.6, -10.2, 3, 1.2, '#6e5240')); dot(2.2, -8, 1.3, GOLD); } else part('M-4-8C-3-10.6.8-11 3.8-9.8C3.4-8.6 2-8 .4-8.4C-1-7.4-2.8-7-4-8Z', '#a5a19b'); };   // gola de pele
     gola();
     const cabeca = () => at(0.9, -13, b.v * -0.06, () => {
       face();
       part('M-.6.8C1 0 2.8.2 4 .8C4.4 3.2 3.4 6 1.8 7.4C1 6-.2 6.2-.8 4.8C-1.6 3.4-1.4 1.8-.6.8Z', '#b4552a', () => line('M1.6 1.6L1.8 6', '#d8794a', 0.7), 0.8);   // barba
-      if (era >= 4) HATS.nasal(color, era >= 5);
+      if (five) {   // elmo de chifres
+        part('M-2.4-4.6C-6-5.6-8-8.6-7.4-12.6C-5.6-9.6-3.6-8-.8-7.2Z', '#f0e6cc', () => line('M-7-11C-5.8-8.8-4-7.4-2-6.6', GOLD, 1), 0.9);
+        part('M2.8-5.6C6-7 7.4-10 6.4-13.6C5.2-11 3.6-9.2 1.4-8Z', '#f0e6cc', null, 0.9);
+        part('M-3.6-1.6C-3.6-5.4-1.4-7.6.8-7.6C3.2-7.4 4.6-5 4.4-1.8L2.6-2C1.4-3.6-1-3.4-2-1.8Z', STEEL, () => { ellipse(3.4, -4, 1.4, 3, STEEL_DK); ellipse(-1.2, -5.2, .9, 1.6, EDGE); });
+        line('M-3.6-2.2L4.4-2.4', OUT, 2.2); line('M-3.6-2.2L4.4-2.4', GOLD, 1.4); line('M3.4-2.4L3.8.8', OUT, 1.8); line('M3.4-2.4L3.8.8', GOLD, 1);
+      } else if (era >= 4) HATS.nasal(color, false);
+      else if (poor) { part('M-3.4-1C-4-4.6-1.4-6.4 1-6.2C3.4-6 4.4-4.4 4-2.4C2-3.2 .2-2.8-.8-1.6C-1.6-.6-1.8 .6-2.6 1.6C-3.2 .8-3.4 0-3.4-1Z', '#b4552a', () => ellipse(-.6, -4.8, 2.4, .9, '#d8794a')); line('M-3.4-2.8C-1-4 1.8-4 4-3.2', OUT, 2); line('M-3.4-2.8C-1-4 1.8-4 4-3.2', color, 1.2); }
       else part('M-3.8-1.6C-3.8-5.6-1.4-7 .8-6.8C3.2-6.6 4.4-4.6 4.2-2.2C1.6-3.4-1.2-3.2-3.8-1.6Z', '#6d4a30', () => line('M.4-6.6L.2-2.8', '#3f2a1a', 0.8));
     });
     cabeca();
     if (b.v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 23, -1.75, 0.4));
     arm(-2.6, -7.6, fx, fy, 1, sleeve, SKIN);
     sobreOmbro(-2.6, -7.6, () => { gola(); cabeca(); });
-    at(hx, hy, ang, () => { ctx.scale(1.05, 1.05); axe(); });
+    if (five) { dot(-6 + lunge * 0, -8.6, 2.6, OUT); dot(-6, -8.6, 2, STEEL); dot(-6.5, -9.1, .7, EDGE); }
+    at(hx, hy, ang, () => { ctx.scale(five ? 1.18 : 1.05, five ? 1.18 : 1.05); axe(five, poor); });
     for (const [x, y] of [[hx, hy], [fx, fy]]) { dot(x, y, 1.7, OUT); dot(x, y, 1.2, SKIN); }
   });
 }
@@ -922,9 +932,28 @@ function drawRider(u, color, era) {
       }
       if (roper) {   // Laçador: gorro de pele, corda enrolada na mão de perto e o laço girando antes de lançar
         const fight = u.state === 'attack' && !g.run, shot = u.attackAnim > 0, spin = fight && !shot && u.cooldown < UNITS.roper.cd * 0.6;
+        if (era >= 4) part(era >= 5 ? 'M-2.6-9.8C-7-8.6-11.4-5-15 1.4L-12 .6L-10.6 3.4L-7.8 .8L-5 2.2C-4-1.6-2.6-6 .4-9.6Z' : 'M-2.6-9.6C-6-8.4-8.4-5.6-9.8-1.4L-7.6-2L-6.2 0L-4-1.6C-3-4.4-1.8-7 .4-9.4Z', era >= 5 ? color : '#8a5c38', () => { if (era >= 5) line('M-14.4 .9L-12 0L-10.4 2.6L-7.8 0L-5.2 1.4', GOLD, 1.2); });   // capa
         arm(3.4, -7.8, 6.6, -3, 1, tint(sleeve, 0.75), glove);
         torso('leatherR', u.team, color, era);
-        const gorro = () => at(0.9, -13, 0, () => { face(); fill(HAIRD, HAIR); part('M-3.6-2.2C-3.6-6.4-1-7.6 1-7.4C3.6-7.2 4.6-5 4.4-2.6C2-4-1-4-3.6-2.2Z', '#8a6440', () => ellipse(1, -6.4, 3, 1.2, '#b58c5c')); part('M-4.4-2.6C-2-4.4 2.4-4.6 5-3C4.6-1.8 3.8-1.6 3-2C1-2.8-1.6-2.6-3.4-1C-4.2-1.2-4.6-1.8-4.4-2.6Z', '#d8c4a0'); part('M-2.4-6.8C-4-9.8-6-10.4-8-10C-6.6-8.4-5.6-6.2-3.6-5Z', color, null, 0.8); });
+        const gorro = () => at(0.9, -13, 0, () => { face();
+          if (era <= 2) {   // II: cabelo solto e tira do time
+            part('M-3.6-.6C-4.2-4.6-1.4-6.4 1.2-6.2C3.6-6 4.6-4.2 4.2-2.2C2.2-3 .2-2.6-.8-1.4C-1.8-.4-2.2 2-3.6 3.4C-4.2 2-3.6.8-3.6-.6Z', '#3f2a1a', () => ellipse(-.4, -5, 2.4, .9, '#6b4a2c'));
+            line('M-3.6-2.8C-1-4.2 2-4.2 4.2-3.2', OUT, 2.2); line('M-3.6-2.8C-1-4.2 2-4.2 4.2-3.2', color, 1.4); return;
+          }
+          fill(HAIRD, HAIR);
+          if (era === 4) {   // IV: chapéu de couro de aba larga
+            part('M-2.4-4.4C-4.6-8.4-7.4-9.4-10-8.4C-7.8-7.4-6.4-5.6-5-3Z', color, null, .9);
+            part('M-3-2.6C-3.2-6.4-1-8.2 1.2-8C3.4-7.8 4.4-5.8 4-2.6Z', '#6d4a30', () => ellipse(-.4, -6.4, 2.2, 1.2, '#8d6b4b'));
+            part('M-7.4-1.2C-5-3.8 5-4.2 8-2C5.4-.4-4.6 0-7.4-1.2Z', '#7a5432', () => ellipse(1, -.8, 6.4, .8, '#543820')); line('M-3-3.4C-1-2.8 2-2.9 3.8-3.4', color, 1.4); return;
+          }
+          if (era >= 5) {   // V: chapéu escuro com três plumas e broche
+            part('M-1.6-5.4C-4.4-10.8-8.8-11.4-11.4-8C-9-8.4-7.4-7.4-6.2-5.6C-5-4.4-3.8-4.2-2.6-4.4Z', color, null, .9);
+            part('M-.6-6C-1.8-11.4-5.4-13.4-8.4-12.2C-6-11.4-4.6-10-3.8-8.2C-3.2-6.8-2-6-.6-6Z', '#f3ead2', null, .9);
+            part('M.8-6.2C.6-11 2.6-13.8 5.6-13.8C4-11.8 3.4-9.4 3.6-6Z', color, null, .9);
+            part('M-3.4-2.6C-3.4-6.2-1-7.8 1.2-7.6C3.6-7.4 4.6-5.4 4.2-2.6Z', '#2f2a35', () => ellipse(-.4, -6, 2.4, 1.2, '#554c60'));
+            part('M-6.6-1.6C-4.4-3.8 4.6-4.2 7.2-2.2C5-.8-4-.4-6.6-1.6Z', '#2f2a35', null, .9); line('M-3.2-3.6C-1-3 2-3.1 4-3.6', GOLD, 1.5); dot(1.6, -4.6, 1.2, GOLD); return;
+          }
+          part('M-3.6-2.2C-3.6-6.4-1-7.6 1-7.4C3.6-7.2 4.6-5 4.4-2.6C2-4-1-4-3.6-2.2Z', '#8a6440', () => ellipse(1, -6.4, 3, 1.2, '#b58c5c')); part('M-4.4-2.6C-2-4.4 2.4-4.6 5-3C4.6-1.8 3.8-1.6 3-2C1-2.8-1.6-2.6-3.4-1C-4.2-1.2-4.6-1.8-4.4-2.6Z', '#d8c4a0'); part('M-2.4-6.8C-4-9.8-6-10.4-8-10C-6.6-8.4-5.6-6.2-3.6-5Z', color, null, 0.8); });
         gorro();
         const hx = shot ? 8.4 : spin ? -2.4 : -4.6, hy = shot ? -8 : spin ? -14 : -3.2;
         arm(-2.6, -7.6, hx, hy, spin ? -1 : 1, sleeve, glove);
@@ -1360,7 +1389,19 @@ function drawOx(f, color, era) {
       if (near) line('M-8.6-21L-8-10M-3-21L-2.8-10M3-21L2.8-10M8.6-21L8-10', '#5a3b22', 0.6);
     });
     part('M-7.6-21L7.6-21L7.2-13.6L3.6-15L0-13.2L-3.6-15L-7.2-13.6Z', color, () => { ellipse(-4.4, -19.8, 3, 1.6, tint(color, 1.25)); line('M-8-19.4L8-19.4', trim, 1); }, 0.8);   // pano do time
+    if (era === 4) {   // IV: toldo de lona sobre a carga
+      for (const x of [-11.4, 11.4]) line(`M${x} -20L${x} -30`, OUT, 2.4), line(`M${x} -20L${x} -30`, WOOD_LT, 1.4);
+      part('M-14-27C-12-36-4-39 0-39C6-39 13-36 14.6-27C10-29 6-28 3-26.6C0-29-4-29-6.6-26.6C-9-28.4-11.6-28.8-14-27Z', '#e8dcc0', () => { fill('M4-40L16-30L14-26L6-28Z', '#c9bb9a'); line('M-6.6-27C-7-33-4-38-.6-38.8M3-26.8C3.6-33 2-37.6 0-38.8', '#a8987a', 0.8); line('M-13-29C-6-33 6-33 13.6-29', color, 2.4); });
+    }
+    if (era >= 5) {   // V: toldo do time com franja dourada e lanterna
+      for (const x of [-12.4, 12.4]) line(`M${x} -20L${x} -33`, OUT, 2.6), line(`M${x} -20L${x} -33`, GOLD, 1.5);
+      part('M-15-31L-8-40L8-40L15.4-31L11.6-28.6L7.8-31L4-28.6L0-31L-4-28.6L-7.8-31L-11.6-28.6Z', color, () => { fill('M3-40L9-40L16-31L11-29Z', tint(color, 0.72)); line('M-14.6-31.4L15-31.4', GOLD, 1.6); line('M-2.6-40L-4-29M4-40L6.4-29', GOLD, 0.9); });
+      dot(0, -41.4, 2, OUT); dot(0, -41.4, 1.4, GOLD);
+      line('M13-33L17-31L17-28', OUT, 1.4); dot(17, -26.4, 3.6, 'rgba(255,214,110,.35)'); dot(17, -26.4, 2.2, OUT); dot(17, -26.4, 1.6, '#ffdf8a');
+    }
     wheel(-1.6, -7.2, 7.2, turn);
+    if (era >= 5) { ctx.strokeStyle = GOLD; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(-1.6, -7.2, 6.4, 0, TAU); ctx.stroke(); }
+    if (era === 4) { ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(-1.6, -7.2, 6.4, 0, TAU); ctx.stroke(); }
   });
   at(9, 0, 0, ox);
 }
