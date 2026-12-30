@@ -112,6 +112,7 @@ const FRASES = [
   [' A base para de treinar enquanto isso.', ' A Casa do governador para de treinar enquanto isso.'],
   ['A base para de treinar enquanto isso.', 'A Casa do governador para de treinar enquanto isso.'],
   ['Ir até a base e selecioná-la', 'Ir até a Casa do governador e selecioná-la'],
+  ['H: base', 'H: Casa do governador'],
   ['A base está parada', 'A Casa do governador está parada'],
 ];
 
