@@ -15,7 +15,7 @@ import { createAIState } from './enemy.js';
 // afasta um pouco do canto. A do inimigo é o espelho da sua.
 let PLAYER_KEEP = [7, 7], ENEMY_KEEP = [37, 37];
 
-function newGameState(level) {
+export function newGameState(level) {
   return {
     time: 0,
     res: { ...START_RESOURCES },
@@ -39,7 +39,7 @@ function newGameState(level) {
 }
 
 // Ruído de valor: grade de números aleatórios interpolada suavemente
-function makeNoise(rnd, gridSize) {
+export function makeNoise(rnd, gridSize) {
   const grid = [];
   for (let i = 0; i < (gridSize + 1) ** 2; i++) grid.push(rnd());
   const smooth = t => t * t * (3 - 2 * t);

@@ -16,7 +16,7 @@ import { G, app, prefs, cam, everyone, view, canAfford, resourcesOf, oreOf, TEAM
 import { initFog, fogView, fogOn, canSee, tileVisible } from './fog.js';
 import { setExplore } from './explorar.js';
 import { sfx, audio, setVolume, setMuted } from './audio.js';
-import { savedInfo, clearSave, saveGame } from './save.js';
+import { savedInfo, clearSave, saveGame, CAMPAIGN_KEY } from './save.js';
 import { centerOn } from './camera.js';
 import { endStatsHtml } from './stats.js';
 import { VERSION, VERSION_DATE } from './version.js';
@@ -40,6 +40,9 @@ import { hire, hireProblem, hireCost, waitLeft, bandCount, bandLimit, bandsOf, b
 import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
 import { rangeOf, isFighter, docile, pinned } from './combat.js';
 import { markTutorial, skipStep, TUTORIAL_SUMMARY } from './tutorial.js';
+import { telaCampanha, telaMissao, telaFim } from './campanha/telas.js';
+import { venceu } from './campanha/progresso.js';
+import { objetivos, missao } from './campanha/motor.js';
 import { resetHints, hintsHtml, setupHintsOptions } from './dicas.js';
 import { registerSW, hasSW, fetchWaiting, activateAndReload, resetSW } from './pwa.js';
 
@@ -1152,7 +1155,7 @@ export function updateUI() {
   const narrow = view.w < 600;
   $('wave').textContent = attacking ? `${narrow ? 'Ataque!' : 'Inimigo atacando!'} · ${formatTime(G.time)}`
     : drums ? `${narrow ? 'Tambores!' : 'Tambores de guerra!'} · ${formatTime(G.time)}`
-    : `${AGES[ageOf(0) - 1].short}${narrow ? '' : ' · ' + (G.tutorial ? 'Tutorial' : d.name)} · ${formatTime(G.time)}`;
+    : `${AGES[ageOf(0) - 1].short}${narrow ? '' : ' · ' + (G.tutorial ? 'Tutorial' : G.mission ? 'Missão ' + missao().numero : d.name)} · ${formatTime(G.time)}`;
   $('wave').classList.toggle('alert', attacking);
   $('wave').classList.toggle('soon', drums);
   $('app').classList.toggle('spect', !!G.spectate);
@@ -1630,7 +1633,7 @@ function showOverlay(html) {
     if (G.spectate) { lastLevel = 'spectate'; app.paused = false; onStart('spectate'); return; }   // mesmas escolhas (ficam em prefs.spect)
     prefs.fog = !!(G.fog && G.fog.on);
     if (G.ai.level === 'master') prefs.cheats = G.ai.cheats || {};   // recomeça com as mesmas trapaças
-    lastLevel = G.ai.level; app.paused = false; onStart(lastLevel);
+    lastLevel = G.mission ? `campanha:${G.mission.id}:${G.ai.level}` : G.ai.level; app.paused = false; onStart(lastLevel);
   };
   const resume = $('overlayContent').querySelector('#resume');
   if (resume) resume.onclick = resumeGame;
@@ -1848,6 +1851,16 @@ export function showPauseMenu() {
   ${soundHtml()}
   <button class="wide" id="restart">Recomeçar <small>(mesmas escolhas, mapa novo)</small></button>
   <button class="wide" id="toTitle">Menu inicial</button>`);
+  if (G.mission) return showOverlay(`<h2>Pausado · ${missao().nome}</h2>
+  <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)}</p>
+  <ul class="tutlearn">${objetivos().map(([t, ok, sec]) => `<li>${ok ? '✓ ' : ''}${sec ? 'Opcional: ' : ''}${t}</li>`).join('')}</ul>
+  <button class="main wide" id="resume">Continuar</button>
+  ${speedHtml()}
+  ${soundHtml()}
+  <p class="dim"><small>A missão é salva sozinha, separada da partida comum.</small></p>
+  <details><summary>Controles</summary>${egy(CONTROLS_HTML)}</details>
+  <button class="wide" id="restart">Recomeçar a missão <small>(o andamento é perdido)</small></button>
+  <button class="wide" id="toTitle">Menu inicial <small>(a missão fica salva)</small></button>`);
   showOverlay(`<h2>Pausado</h2>
   <p>Dificuldade: ${DIFFICULTY[G.ai.level].name} · tempo de jogo: ${formatTime(G.time)}</p>
   ${cheatsOn()}
@@ -1919,7 +1932,7 @@ let levelPicked = false;
 const MODES = [
   { id: 'pc', name: 'Contra o computador', info: 'escolha mapa e dificuldade e derrube o reino vermelho', panel: 'new' },
   { id: 'arena', name: 'Arena', info: 'monte os exércitos que quiser, egípcios ou medievais, e veja a briga', level: 'egito' },
-  { id: 'campanha', name: 'Campanha', info: 'uma história contada em fases, uma depois da outra' },
+  { id: 'campanha', name: 'Campanha', info: 'uma história contada em fases, uma depois da outra', panel: 'campanha' },
   { id: 'missoes', name: 'Missões', info: 'objetivos avulsos, cada um no seu cenário' },
   { id: 'desafios', name: 'Desafios', info: 'partidas com regras especiais para se superar' },
   { id: 'pvp', name: 'PVP', info: 'jogador contra jogador' },
@@ -1960,6 +1973,8 @@ export function showIntro(panel = 'main') {
     <h2>Tipo de partida</h2>
     <div class="levelcards modes">${MODES.map(modeCard).join('')}</div>
     <button class="wide" data-panel="main">Voltar</button></div>`;
+  else if (panel === 'campanha') body = telaCampanha();
+  else if (panel.startsWith('missao:')) body = telaMissao(panel.slice(7));
   else if (panel.startsWith('soon:')) { const m = MODES.find(m => m.id === panel.slice(5)); body = `<div class="menu-card soonpage">
     <h2>${m.name}</h2>
     <p><b>Em breve.</b> Este modo ainda não existe.</p>
@@ -2042,6 +2057,12 @@ export function showEndScreen(won) {
     <button class="main wide" data-level="easy">Jogar no Fácil</button>
     ${savedInfo() ? '<p class="warn"><small>Começar uma nova partida apaga a partida salva. Para continuar a sua, use Menu inicial → Continuar.</small></p>' : ''}
     <button class="wide" id="toTitle">Menu inicial</button>`);
+  }
+  if (G.mission) {
+    sfx(won ? 'win' : 'lose');
+    clearSave(CAMPAIGN_KEY);
+    if (won) venceu(G.mission.id, G.ai.level, G.time);
+    return showOverlay(telaFim(G.mission.id, G.ai.level, won, G.time));
   }
   clearSave();
   sfx(won ? 'win' : 'lose');

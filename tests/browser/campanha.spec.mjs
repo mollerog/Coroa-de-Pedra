@@ -1,0 +1,87 @@
+import { test, expect, avancar } from './fixtures.mjs';
+
+const comecarMissao = (page, nivel = 'normal') => page.evaluate(nivel => {
+  window.game.startGame('campanha:m1:' + nivel);
+  window.game.app.paused = true;
+}, nivel);
+const estado = page => page.evaluate(() => {
+  const G = window.game.G;
+  return { m: G.mission && JSON.parse(JSON.stringify(G.mission)), over: G.over, level: G.ai.level,
+    map: G.tile.join('') + G.objectAt.length + G.buildings.map(b => [b.type, b.x, b.y, b.team].join()).join(';'),
+    vermelhos: G.units.filter(u => u.team === 1).map(u => u.type).sort(), meus: G.units.filter(u => u.team === 0).length,
+    vidaBase: G.buildings.find(b => b.type === 'keep')?.hp };
+});
+
+test('Campanha: menu leva à missão 1, com as três dificuldades', async ({ jogo: page }) => {
+  await page.getByRole('button', { name: 'Agora não' }).click();
+  await page.getByRole('button', { name: /Nova partida/ }).click();
+  await page.getByRole('button', { name: /Campanha/ }).click();
+  await page.getByRole('button', { name: /A fronteira/ }).click();
+  await expect(page.locator('#overlayContent')).toContainText('Vau do Salgueiro');
+  for (const n of ['Fácil', 'Normal', 'Difícil']) await expect(page.getByRole('button', { name: n, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Normal', exact: true }).click();
+  await expect(page.locator('#campPanel')).toContainText('Marta');
+  await expect(page.locator('#campPanel')).toContainText('Reerguer a vila');
+  await page.locator('#campOk').click();
+  await expect(page.locator('#campFala')).toBeEmpty();
+});
+
+test('Missão 1: mapa igual em toda partida, base danificada e sem passar da Era II', async ({ jogo: page }) => {
+  await comecarMissao(page, 'easy');
+  const a = await estado(page);
+  await comecarMissao(page, 'easy');
+  const b = await estado(page);
+  expect(b.map).toBe(a.map);
+  expect(a.meus).toBe(4);
+  expect(a.vidaBase).toBeGreaterThan(0);
+  const eras = await page.evaluate(async () => {
+    const B = await import('/js/buildings.js'), G = window.game.G;
+    const um = !!B.nextAge(0); G.age[0] = 2;
+    return [um, B.nextAge(0), !!B.nextAge(1)];
+  });
+  expect(eras).toEqual([true, null, true]);
+});
+
+test('Missão 1: incursões no tempo, salvar e continuar, vitória', async ({ jogo: page }) => {
+  test.setTimeout(240000);
+  await page.evaluate(() => localStorage.setItem('cp_save', '{"partida":"comum"}'));
+  await comecarMissao(page, 'normal');
+  const antes = await estado(page);
+  await page.evaluate(() => { const G = window.game.G; for (const b of G.buildings) if (b.type === 'keep') b.hp = b.maxHp = 1e7; });   // o teste não defende a Base
+  await avancar(page, 365);
+  let e = await estado(page);
+  expect(e.vermelhos.length).toBeGreaterThanOrEqual(antes.vermelhos.length + 1);
+  expect(e.m.ondas[0].length).toBe(3);
+  expect(await page.evaluate(() => window.game.saveGame())).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem('cp_save'))).toBe('{"partida":"comum"}');
+  await page.evaluate(() => { window.game.startGame('campanha:continuar'); window.game.app.paused = true; });
+  const c = await estado(page);
+  expect(c.m.ondas).toEqual(e.m.ondas);
+  expect(c.map).toBe(e.map);
+  await avancar(page, 60);
+  // a incursão chegou até a vila
+  const perto = await page.evaluate(() => { const G = window.game.G, k = G.buildings.find(b => b.type === 'keep');
+    return G.units.filter(u => u.team === 1 && G.mission.ondas[0].includes(u.id)).map(u => Math.hypot(u.x - k.x, u.y - k.y)); });
+  expect(Math.min(...perto, 99)).toBeLessThan(14);
+  expect(await page.evaluate(() => { const k = window.game.G.buildings.find(b => b.type === 'keep'); return k.maxHp - k.hp; })).toBeGreaterThan(0);
+  // os guardas do acampamento reagem a quem chega
+  const alvo = await page.evaluate(async () => { const E = await import('/js/entities.js'), G = window.game.G, guarda = G.units.find(u => u.team === 1 && !u.raider), eu = E.addUnit('scout', guarda.x - 2, guarda.y, 0);
+    eu.hp = eu.maxHp = 1e5; return guarda.id; });
+  await avancar(page, 6);
+  expect(await page.evaluate(id => window.game.G.units.find(u => u.id === id)?.state, alvo)).toBe('attack');
+  await page.evaluate(async () => { const E = await import('/js/entities.js'), G = window.game.G;
+    E.kill(G.buildings.find(b => b.type === 'camp')); });
+  expect((await estado(page)).over).toBeTruthy();
+  await expect(page.locator('#overlayContent')).toContainText('Missão cumprida');
+  await expect(page.locator('#overlayContent')).toContainText('coroa de pedra');
+  expect(await page.evaluate(() => [localStorage.getItem('cp_save_campanha'), JSON.parse(localStorage.getItem('cp_campanha')).m1.level])).toEqual([null, 'normal']);
+});
+
+test('Missão 1: derrota quando a Base cai; Tentar de novo recomeça', async ({ jogo: page }) => {
+  await comecarMissao(page, 'hard');
+  await page.evaluate(async () => { const E = await import('/js/entities.js'), G = window.game.G; E.kill(G.buildings.find(b => b.type === 'keep')); });
+  await expect(page.locator('#overlayContent')).toContainText('A Base caiu');
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  const e = await estado(page);
+  expect([e.over, e.level, e.m.ondas.length]).toEqual([false, 'hard', 0]);
+});
