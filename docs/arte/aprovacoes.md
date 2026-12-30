@@ -445,3 +445,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Telas novas: lista de missões, abertura, painel de objetivos e falas, pausa e fim da missão. O cartão Campanha deixou de ser "Em breve" e o topo mostra "Missão 1".
 - Imagens em `aprovacoes/066/`.
 - **APROVADO** por Gabriel em 30/12/2026 00:04 BRT, pelo cartão "Publicar para eu testar".
+
+## 067 · Avisos no alto e correções da missão 1 (v0.227.0)
+
+- Avisos (vermelhos e claros) colados na barra de recursos em todas as telas; no celular em pé, logo abaixo dos atalhos. Painel da missão abaixo dos gerenciadores.
+- Imagens em `aprovacoes/067/`.
+- **APROVADO** por Gabriel em 30/12/2026 13:07 BRT: "tudo que eu reclamei você já arrumou".
