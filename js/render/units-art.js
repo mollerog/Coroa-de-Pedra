@@ -97,7 +97,7 @@ export function face(beard) {
 }
 
 // ---------- elmos e chapéus (origem = centro da cabeça) ----------
-const HATS = {
+export const HATS = {
   straw() {
     face(); fill(HAIRD, HAIR);
     part('M-3-2.4C-2.6-5.6-.8-6.4.6-6.3C2.4-6.2 3.4-4.8 3.6-2.4Z', '#d8b765');
@@ -222,12 +222,12 @@ HATS.crowned = c => {   // Arqueiro real V: capacete coroado com duas plumas com
   part('M-3.2-2.2C-3.2-5.4-1-7 .8-6.9C2.8-6.8 4.2-5.2 4.1-2.2Z', STEEL, () => { ellipse(3.2, -3.8, 1.6, 3, STEEL_DK); ellipse(-1.2, -5, 1, 1.3, EDGE); });
   part('M-3.6-2L-4-6L-2-4.2L-.2-7.4L1.6-4.6L3.8-6.8L4.4-2.2Z', GOLD, () => ellipse(.4, -2.6, 4, .8, '#c99a2e'), .9); dot(.2, -3.6, .9, c);
 };
-function mantleV(color, sw, len = 0, fur) {   // capa comprida presa nos ombros, barra de ouro
+export function mantleV(color, sw, len = 0, fur) {   // capa comprida presa nos ombros, barra de ouro
   const x = -10.4 - len - sw;
   part(`M1-9.8C-4-9.8-6.4-7.6-7-4.6C-8 .4-9 5 ${x} 9.6L${x + 3} 8.6L${x + 3.6} 10.8L${x + 6.6} 9.2L-2.2 10.4L-.4-2Z`, color, () => { line('M-4.8-4C-6 1-7 5-8.2 9M-3-3C-3.8 2-4.4 6-4.6 9.8', tint(color, .66), .9); line(`M${x + .4} 8.6L${x + 3} 7.6L${x + 3.8} 9.6L${x + 6.6} 8L-2.2 9`, GOLD, 1.3); }, 1);
   if (fur) part('M2-10.4C-3-11-6.6-9-7.4-5.8C-6-6.6-5.2-5.4-4.4-6C-3.6-5-2.6-6.4-1.6-5.8C-.8-7.4.8-8.6 2.2-8.8Z', fur, () => { for (const [px, py] of [[-4.6, -8], [-2, -8.8], [-5.6, -6.8]]) line(`M${px} ${py}l.6 1.4`, '#3a3028', .8); }, .9);
 }
-function tassets() { for (const x of [-3.6, -.2, 3.2]) part(`M${x - 1.6}-.2L${x + 1.6}-.2L${x + 1.9} 4.2L${x} 5.6L${x - 1.9} 4.2Z`, STEEL, () => { ellipse(x + 1.4, 2, .8, 3, STEEL_DK); line(`M${x - 1.7} 2L${x + 1.7} 2`, STEEL_DK, .5); }, .8); line('M-5.4 4.4L-3.6 5.4M1.4 5.4L4.6 4.6', GOLD, .8); }
+export function tassets() { for (const x of [-3.6, -.2, 3.2]) part(`M${x - 1.6}-.2L${x + 1.6}-.2L${x + 1.9} 4.2L${x} 5.6L${x - 1.9} 4.2Z`, STEEL, () => { ellipse(x + 1.4, 2, .8, 3, STEEL_DK); line(`M${x - 1.7} 2L${x + 1.7} 2`, STEEL_DK, .5); }, .8); line('M-5.4 4.4L-3.6 5.4M1.4 5.4L4.6 4.6', GOLD, .8); }
 function towerShield(color) {   // escudo alto de ponta embaixo
   const d = 'M-4.8-8C-1.6-9.8 1.8-9.8 5-8L5.2 4.8L.2 11.4L-5 4.8Z';
   line(d, OUT, 2.6); line(d, GOLD, 1.6); fill(d, color);
@@ -275,7 +275,7 @@ function torso(kind, team, color, era) {
 const hiOf = c => tint(c, 1.28);
 const mesh = () => line('M-5-8L5-8M-5-6.6L5-6.6M-5-5.2L5-5.2M-5-3.8L5-3.8M-5 .6L6 .6M-5 2L6 2M-5 3.4L6 3.4M-5 4.8L6 4.8', '#6c737b', 0.4);
 const pauldronL = c => part('M-5-6.4C-5-8.8-3.4-9.7-1.9-9.4C-.6-9.1-.1-8 0-6.6C-1.8-5.7-3.6-5.7-5-6.4Z', c, () => ellipse(-2.9, -8.5, 1.4, 0.8, hiOf(c)));
-function pauldron(era) { part('M-5.2-6.4C-5.2-8.8-3.6-9.8-2-9.5C-.6-9.2 0-8 0-6.6C-1.8-5.6-3.8-5.6-5.2-6.4Z', STEEL, () => ellipse(-3, -8.6, 1.4, 0.8, EDGE), 0.9); if (era >= 5) line('M-5-6.5C-3.6-5.8-1.8-5.8-.2-6.7', GOLD, 0.7); }
+export function pauldron(era) { part('M-5.2-6.4C-5.2-8.8-3.6-9.8-2-9.5C-.6-9.2 0-8 0-6.6C-1.8-5.6-3.8-5.6-5.2-6.4Z', STEEL, () => ellipse(-3, -8.6, 1.4, 0.8, EDGE), 0.9); if (era >= 5) line('M-5-6.5C-3.6-5.8-1.8-5.8-.2-6.7', GOLD, 0.7); }
 
 // ---------- Templário: capa, cota branca com a cruz do time e escudo alto ----------
 const LINEN = '#f1ebdc', COTE = 'M-3.7-7.9C-3.2-9.4-1.5-9.9.4-9.9C2.6-9.9 4.1-9.1 4.4-7.6C4.6-5.2 4.1-2.8 4-1.2C4.8 1.4 5.5 4 5.8 6.4C4.6 7.2 3.2 7.6 1.8 7.7L1.2 4.6L.2 7.8C-1.9 7.8-3.9 7.5-5.4 6.8C-5.1 4.2-4.4 1.2-3.7-1.2C-4-3.4-4.2-6-3.7-7.9Z';
