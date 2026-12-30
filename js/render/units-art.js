@@ -470,7 +470,7 @@ export function bow(R, pull, nock) {
 }
 function drawBowman(u, color, era) {
   const royal = u.type === 'royalarcher', K = royal ? { armor: 'plate', hat: 'crest', sleeve: STEEL } : kitOf(u, era), g = stride(u), tier = tierOf(u), R = royal ? 16 : [9, 11.2, 13.8][tier], dark = royal ? color : TEAM_COLORS_DARK[u.team];
-  const novice = !royal && era <= 2, a5 = medV(u, era);
+  const novice = !royal && era === 2, a5 = medV(u, era);
   const fight = u.state === 'attack' && !u.walking, shot = u.attackAnim > 0, pull = fight && !shot ? ease(clamp(1.15 - u.cooldown / UNITS[royal ? 'royalarcher' : 'archer'].cd)) : 0;
   if (fight || shot) { g.f = [3.2, 0]; g.n = [-2.6, 0]; g.y += 0.5; }
   humanLeg(true, g, tint(pants, 0.7), tint(BOOT, 0.8)); humanLeg(false, g, pants, BOOT);
@@ -1366,6 +1366,12 @@ function drawMount(f, color, era) {
   drawElephant(f, W, {
     body() {
       if (!war) {
+        if (era >= 4) part('M-11-21.2C-7-25-2-25.6 3-25.2C6-24.6 8-23.6 9.4-21.4C9.8-17 9.4-12.6 8.4-8.4L6-10L3.4-7.8L.6-10L-2.4-7.8L-5.4-10L-8.6-8L-11.6-9.6C-12.6-13.6-12.4-17.6-11-21.2Z', color, () => { ellipse(-5, -22, 6, 5, hi); ellipse(9, -14, 2.4, 9, lo); line('M-12-12C-7-10.4 5-10.6 9.4-12', trim, 1.3); if (era >= 5) { line('M-12-17C-6-15 5-15.4 9.6-17', GOLD, 1.1); for (const x of [-8, -3, 2, 7]) dot(x, -13.6, 1, GOLD); } }, .8);
+        if (era >= 5) {   // V: palanquim vazio com dossel
+          part('M-9-25L4-25L3-30.6L-8-30.6Z', '#9b6d42', () => line('M-9-27.6H4', GOLD, 1), .8);
+          for (const x of [-7.6, 2.6]) stick(x, -30.6, x, -42, 1.1, GOLD);
+          part('M-11-41L-2.6-48L6-41L3.6-39.4L1-41L-2.4-39.4L-5.8-41L-8.6-39.4Z', color, () => { line('M-10.6-41H5.6', GOLD, 1.3); fill('M-2.6-48L6-41L0-40.6Z', lo); }, .9); dot(-2.6, -49, 1.3, GOLD);
+        }
         part(MANTLE, color, () => { ellipse(-3.6, -22, 3.4, 5, hi); ellipse(5.4, -18, 1.8, 7, lo); line('M-7-16.2C-3.4-15-1.4-14.9 5.4-16.2', trim, 1); }, 0.7);
         line('M6.8-23.2C9-19.4 8.4-13.6 5.4-9.4', OUT, 1.9); line('M6.8-23.2C9-19.4 8.4-13.6 5.4-9.4', color, 1.2); dot(6.6, -10.8, 1, OUT); dot(6.6, -10.8, 0.7, GOLD);   // coleira
         return;
@@ -1415,6 +1421,7 @@ function drawMount(f, color, era) {
     },
     ivory() { if (iron) { part(TUSK_TIP, STEEL, () => line('M7 7.2C10 7 12 5.4 14 3.2', EDGE, 0.7), 0.7); line('M6.4 6.6L6.8 9', OUT, 1.6); line('M6.4 6.6L6.8 9', GOLD, 0.9); } },
     head() {
+      if (!war && era >= 4) { part(HEADPLATE, era >= 5 ? GOLD : color, () => line('M3.4-6.6C5-4.4 5.6-1 5.4 3', era >= 5 ? '#c99a2e' : trim, .8), .7); if (era >= 5) beastPlume(1.4, -8.6, color, 1.1); return; }
       if (war && plates) { part(HEADPLATE, STEEL, () => { ellipse(1, -7.6, 2.4, 1.2, EDGE); line('M3.4-6.6C5-4.4 5.6-1 5.4 3', STEEL_DK, 0.6); }, 0.7); dot(3.4, -5, 0.9, color); }
       else part(HEADBAND, color, () => line('M-.6-6.4C1.8-5.8 3.6-4.6 4.8-2.8', trim, 0.7), 0.6);
       if (war) part('M1.6-8.2C1.2-10 2.2-11.8 4.2-12.4C4.6-10.6 4.2-8.8 3-7.4Z', color, () => line('M2.2-8L3.8-11.8', hi, 0.6), 0.7);   // penacho
@@ -1439,6 +1446,13 @@ function drawCamelMount(f, color, era) {
   let frente = null;
   drawCamel(f, beastCoat(f), {
     body() {
+      if (!war && era >= 4) {   // IV: manta larga e alforjes; V: caparazão com barra de ouro
+        part(CAMEL_LONG, color, () => { ellipse(-5, -18, 3.4, 5, hi); ellipse(8, -14, 1.8, 7, lo); line('M-10-11.6C-5-9.8 4-9.8 9.2-11.4', trim, 1.2); if (era >= 5) { line('M-9.8-15.6C-4-14 4-14 9.6-15.4', GOLD, 1.1); for (const x of [-6, -1, 4]) dot(x, -12.6, 1, GOLD); } }, .8);
+        if (near && era >= 5) line('M-8.6-9.2L-8.8-6.6M-5.6-8.4L-5.8-5.8M-2.6-8L-2.6-5.4M.4-8L.6-5.4M3.4-8.2L3.6-5.6M6.4-8.8L6.8-6.2', GOLD, 0.9);
+        for (const [x, y] of [[-7, -17.4], [4.6, -17.4]]) part(`M${x - 2.8} ${y}L${x + 2.8} ${y}L${x + 2.2} ${y + 5.6}L${x - 2.2} ${y + 5.6}Z`, '#9a6a40', () => { line(`M${x - 3} ${y + 1.8}H${x + 3}`, '#6b4526', 1.2); dot(x, y + 2.6, .7, GOLD); }, .8);
+        if (era >= 5) part('M-6-23C-4-27.4 3-27.4 5-23C2-21.6-3-21.6-6-23Z', '#f3ead2', () => line('M-5.4-23.4C-1.4-22 1.6-22 4.6-23.4', GOLD, 1.1), .8);   // fardo de seda
+        return;
+      }
       if (!war) { part(CAMEL_SMALL, color, () => { ellipse(-1.6, -19, 1.4, 4, hi); line('M-4.2-14.6C-2-13.8.8-13.8 3.2-14.6', trim, 1); }, 0.7); return; }
       part(CAMEL_LONG, color, () => { ellipse(-5, -18, 3.4, 5, hi); ellipse(8, -14, 1.8, 7, lo); line('M-10-11.6C-5-9.8 4-9.8 9.2-11.4', trim, 1.2); for (const [x, y] of [[-6.6, -15], [5.8, -15]]) { dot(x, y, 1.3, trim); dot(x, y, 0.6, lo); } }, 0.8);
       if (c5) { for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) { const x = -8 + i * 2.5 + (r % 2) * 1.2, y = -18.4 + r * 2.5; dot(x, y + .3, 1.5, STEEL_DK); dot(x, y, 1.3, STEEL); } line('M-9.8-13C-4-11.2 4-11.2 9.4-12.8', GOLD, 1.4); }
@@ -1461,6 +1475,7 @@ function drawCamelMount(f, color, era) {
     front() { if (frente) frente(); },
     head() {   // cabresto, borla e argola
       line('M3.8-2.6L3 3M-1.6 1.6L3.2 1.4', OUT, 1.6); line('M3.8-2.6L3 3M-1.6 1.6L3.2 1.4', color, 1);
+      if (!war && era >= 5) beastPlume(-.2, -3.4, color, .9);
       if (c5) { part('M-1.4-3C.6-4.6 3-3.2 4.4-1.6L6.6 1.4L4.6 2.6C2.8.8.8.2-1 .2Z', STEEL, () => line('M0-2.4L5.4 1', GOLD, 1), .9); part('M-.4-3.6C-3-6.4-3-10.6-.6-12.4C-.2-10.4.8-9.8 1.8-9.8C1.8-11.6 3.2-12.6 4.8-12.2C3.6-10.8 3.4-9 3.8-7.8C2.6-8 1.8-6 1.6-3.8Z', color, null, .9); line('M-.6-3.4L2.2-3.4', GOLD, 1.3); }
       dot(3.2, 3.2, 0.9, OUT); dot(3.2, 3.2, 0.6, GOLD); if (war) { line('M3.2 3.6L2.8 6.6', OUT, 1.8); line('M3.2 3.6L2.8 6.6', color, 1.1); }
     },
@@ -1476,7 +1491,13 @@ function drawOx(f, color, era) {
   const ox = () => { ctx.save(); ctx.scale(SIZE.buffalo, SIZE.buffalo); drawBuffalo(f, beastCoat(f), {
     body() {
       if (cart) { part('M-2.4-22.6C-.8-19.4-.8-13-2-8.8L-4.2-9.4C-3.2-13-3.4-18.4-4.6-20.8Z', LEATHER, null, 0.7); line('M-3-15.4L-15-13.2', OUT, 2.2); line('M-3-15.4L-15-13.2', WOOD_LT, 1.4); return; }   // peitoral e varal
+      if (era >= 4) part('M-11-18.8C-7-21-4-22-1.6-23C.4-18 .2-12 -1-7L-3-8.4L-5.2-6.6L-7.4-8.6L-9.6-7L-11.4-9C-12.4-12.4-12.2-15.8-11-18.8Z', color, () => { ellipse(-7.4, -16, 2, 5, tint(color, 1.25)); line('M-11.6-10.6C-8-9.2-4-9.2-1-10.4', trim, 1.3); if (era >= 5) { line('M-11.6-15C-8-13.6-4-13.8-.4-15.4', GOLD, 1.1); for (const x of [-8.6, -5.2, -2]) dot(x, -12.4, .9, GOLD); } }, .8);
       part(OX_CLOTH, color, () => { ellipse(-7.4, -16, 1.6, 4, tint(color, 1.25)); line('M-9.8-11.8C-7.4-11-5-10.8-2.4-11.6', trim, 1.1); }, 0.7);
+    },
+    head: cart || era < 4 ? null : () => {   // IV: ponteiras no chifre; V: testeira de ouro e penacho
+      for (const [x, y] of [[.9, -14.1]]) { dot(x, y, 1.6, OUT); dot(x, y, 1.1, era >= 5 ? GOLD : STEEL); }
+      line('M2.8-12.4C4.2-13 5-11.8 5.2-10.4', era >= 5 ? GOLD : STEEL, 1.4);
+      if (era >= 5) { part('M1-5C3.4-5 5-3 5.6-.6L3.8.4C3.2-1.6 2-2.8.2-3Z', GOLD, null, .8); beastPlume(-1.4, -7.6, color, 1.1); }
     },
   }); ctx.restore(); };
   if (!cart) { ox(); return; }
@@ -1507,6 +1528,11 @@ function drawOx(f, color, era) {
   at(9, 0, 0, ox);
 }
 
+// ---------- enfeites por era dos animais domados ----------
+function beastPlume(x, y, color, k = 1) {
+  at(x, y, 0, () => { ctx.scale(k, k); part('M0 0C-1.6-3-1-6 1.6-7.4C1.4-5.6 2.2-5 3.2-5C3.2-6.6 4.6-7.4 6-7C4.6-6 4.2-4.6 4.4-3.4C3.2-3.6 2-2.4 1.6.2Z', color, () => line('M.6-1C0-3 .2-4.8 1-6', 'rgba(255,255,255,.4)', .6), .8); line('M-.6.2L2.4 0', GOLD, 1.2); });
+}
+
 // ---------- ovelha e cabra do time ----------
 // Pano do time no lombo, coleira e sino. Paradas, pastam (como as selvagens).
 const FLOCK_CLOTH = { tamesheep: 'M-5.2-15.6C-3.4-17.2.2-17.4 2.2-15.6C3.4-12.6 3.2-9.4 2.2-6.4C.2-5.2-3-5.2-5-6.4C-6.2-9.4-6.2-12.8-5.2-15.6Z', tamegoat: 'M-5.4-16C-2.6-15.6.4-15.7 2.6-16.2C3.6-13.2 3.4-10 2.6-7C0-6.4-3-6.8-5-7.6C-6-10.4-6-13.4-5.4-16Z' };
@@ -1515,10 +1541,21 @@ function drawFlock(f, color, era) {
   ctx.scale(k, k);
   (sheep ? drawSheep : drawGoat)(f, beastCoat(f), {
     body() {
+      if (era <= 2) {   // II: só a corda no pescoço e uma tira do time
+        const d = sheep ? 'M6-14.6C8-12.4 8-9 5.8-6.4' : 'M3-16C4.8-13 4.6-10 3-7.6';
+        line(d, OUT, 2); line(d, '#c9a96a', 1.1);
+        part(sheep ? 'M6-7.4L4.4-3.6L6.2-4.2L7.4-3.4L7.2-7Z' : 'M3.2-8.6L1.8-4.8L3.4-5.4L4.6-4.6L4.4-8.2Z', color, null, .7); return;
+      }
+      if (era >= 4) {   // IV: manta comprida com franja; V: caparazão de ouro
+        const d = sheep ? 'M-8.4-14C-6-18 1-18.4 4-16C5.4-12 5-7.6 4-4.4L2-5.6L0-3.6L-2-5.4L-4.2-3.4L-6.2-5.4L-8.6-4.2C-9.6-7.4-9.6-11-8.4-14Z' : 'M-8.6-15.4C-5.4-16.8 1-16.6 4-17C5.4-13 5-8.6 4-5.4L2-6.6L0-4.6L-2-6.4L-4.2-4.4L-6.2-6.4L-8.6-5.2C-9.8-8.4-9.8-12.2-8.6-15.4Z';
+        part(d, color, () => { ellipse(-5, -13, 2, 3.6, tint(color, 1.25)); ellipse(3, -9, 1.4, 5, tint(color, .7)); line('M-9-7.4C-5-6 1-6 4.6-7.2', trim, 1.3); if (era >= 5) { line('M-9.4-12C-5-10.6 1-10.6 5-12', GOLD, 1); for (const x of [-5.6, -2.2, 1.2]) { line(`M${x} -15.4L${x} -12.6`, '#f1ead8', .8); line(`M${x - 1.3} -14H${x + 1.3}`, '#f1ead8', .8); } } }, .8);
+      }
       part(FLOCK_CLOTH[f.type], color, () => { ellipse(-3.8, -13, 1.4, 3, tint(color, 1.25)); line(sheep ? 'M-6-8C-3.4-6.6.2-6.6 3-8' : 'M-6-9.2C-3.4-8.2.4-8 3.2-8.8', trim, 1); }, 0.7);
       if (sheep) { line('M6-14.6C8-12.4 8-9 5.8-6.4', OUT, 2.4); line('M6-14.6C8-12.4 8-9 5.8-6.4', color, 1.6); dot(6.6, -5.6, 1.25, OUT); dot(6.6, -5.6, 0.85, GOLD); }
     },
-    head() { if (!sheep) { line('M-2.6-1.8C-2.2.6-1.2 2.4.6 3.2', OUT, 2); line('M-2.6-1.8C-2.2.6-1.2 2.4.6 3.2', color, 1.3); dot(0.2, 4.2, 1.1, OUT); dot(0.2, 4.2, 0.75, GOLD); } },
+    head() { if (era >= 4 && sheep) { line('M-1.6 3C.8 4.4 2.6 3.8 3.8 2.6', OUT, 2.2); line('M-1.6 3C.8 4.4 2.6 3.8 3.8 2.6', LEATHER, 1.4); dot(1.2, 5, 1.5, OUT); dot(1.2, 5, 1.1, GOLD); }
+      if (era >= 5) beastPlume(-.4, -3.4, color, .85);
+      if (!sheep) { if (era <= 2) return; line('M-2.6-1.8C-2.2.6-1.2 2.4.6 3.2', OUT, 2); line('M-2.6-1.8C-2.2.6-1.2 2.4.6 3.2', color, 1.3); dot(0.2, 4.2, 1.1, OUT); dot(0.2, 4.2, 0.75, GOLD); } },
   });
 }
 
@@ -1538,6 +1575,7 @@ function drawFera(f, color, era) {
   if (f.attackAnim > 0) ctx.translate(Math.sin(f.attackAnim / 0.3 * Math.PI) * 3, 0);   // bote
   const dress = {
     body() {
+      if (!war && era >= 5) { part(bear ? 'M-10.6-18C-7-20.8 0-20.4 3.6-20.2C4.8-15.4 4.4-9.6 3-4.4L1-6L-1.6-4L-4-6.2L-6.6-4.2L-8.6-6.4L-10.8-5.4C-12-9.6-12-14.4-10.6-18Z' : 'M-9.8-15C-7-17.4 0-16.4 3-16C4.2-12.6 3.8-8.4 2.8-4.6L1-6L-1.4-4.2L-3.6-6L-6-4.4L-8-6.2L-10-5.4C-11-8.4-11-12-9.8-15Z', color, () => { ellipse(-5, -13, 2.4, 4, hi); ellipse(2, -9, 1.6, 6, lo); line(bear ? 'M-11-8C-6-6.4 0-6.6 3.8-8' : 'M-10-7.8C-6-6.4 0-6.6 3.4-8', GOLD, 1.4); for (const x of [-7, -3, 1]) dot(x, bear ? -12 : -10.6, .9, GOLD); }, .8); return; }
       if (!war) { part(PELT[bear ? 'bear' : 'cat'], color, () => { ellipse(-4, bear ? -16.4 : -14, 1.5, 3.6, hi); line(bear ? 'M-7-9.4C-4-8.4-1-8.4 2.4-9' : 'M-6.6-9.8C-4-8.6-1-8.2 2.4-8.8', trim, 1.1); }, 0.7); return; }
       const y = bear ? -2.6 : 0;
       part(PELT[bear ? 'bearWar' : 'catWar'], color, () => {
@@ -1546,6 +1584,7 @@ function drawFera(f, color, era) {
         line(bear ? 'M-11.4-8.6C-5-7.2 3-7 8.4-8.2' : 'M-10.4-9.6C-6-8.6-1-7.2 6.8-7.6', trim, 1.2);
         if (!bear) for (const [px, py] of [[-6.4, -12.4], [-1.6, -11.6], [3.4, -11.8]]) { dot(px, py, 1.15, trim); dot(px, py, 0.55, lo); }
       }, 0.8);
+      if (era >= 5) for (const x of (bear ? [-8, -4, 0, 4] : [-7, -3.4, .2, 3.8])) part(`M${x - 1.6} ${bear ? -19 : -16}L${x - .4} ${bear ? -24.4 : -21}L${x + 1.6} ${bear ? -19 : -16}Z`, GOLD, () => line(`M${x} ${bear ? -23 : -20}V${bear ? -19 : -16}`, '#fff3c4', .6), .7);   // V: crista de pontas no lombo
       if (kind === 'lion') { line('M6.6-17C9-13.8 8.4-9.4 5.8-6.4', OUT, 2.4); line('M6.6-17C9-13.8 8.4-9.4 5.8-6.4', LEATHER, 1.6); }   // peitoral só no leão: nos outros a coleira já é a faixa
     },
     neck() {
@@ -1556,6 +1595,8 @@ function drawFera(f, color, era) {
       else { const [x, y] = [bear ? 0.8 : 0.4, bear ? 6.8 : 5.8]; dot(x, y, 1.3, OUT); dot(x, y, 0.9, GOLD); }
     },
     head() {
+      if (era >= 5 && kind !== 'lion') beastPlume(bear ? -.6 : -.4, bear ? -5.6 : -5, war ? '#f3ead2' : color, bear ? 1.1 : .95);
+      else if (era >= 5) beastPlume(1, -6.6, war ? '#f3ead2' : color, 1.05);
       if (war) {
         part(bear ? 'M-1.4-5.5C1.4-5.9 3.6-4.4 5.4-2.4L8-1.9L7.6-.9L4.4-1C2.6-2.8.6-3.4-1.6-3.2Z' : 'M-1.3-5C1.2-5.4 3.2-4.2 4.3-2.4L6-1.8L5.6-1L3.6-1.2C2.2-2.6.4-3.2-1.5-3Z', metal, () => line(bear ? 'M-1-5C1.6-5 3.6-3.8 5.2-2.2' : 'M-.8-4.6C1.4-4.6 3-3.6 4.2-2', era >= 5 ? '#fff3c4' : EDGE, 0.5), 0.7);
         if (near) dot(bear ? 2 : 1.4, bear ? -4 : -3.7, 0.7, color);
@@ -1610,7 +1651,7 @@ function frameOf(u, era) {
     const q = shoots ? UNITS[u.type].cd / 10 : 0.07;
     f.cooldown = Math.min(shoots ? 9 : 0.35, Math.max(0, Math.round(u.cooldown / q) * q));
   }
-  f.haul = u.haul; f.haulOld = u.haulOld;
+  f.haul = u.haul; f.haulOld = u.haulOld; f.era = era;
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
   f.civ = u.civ ?? ((['villager', 'ram', 'catapult', 'priest', 'warcamel', 'oxcart', 'warelephant', 'tamepanther', 'warpanther'].includes(u.type) || UNITS[u.type].merc) && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
@@ -1629,13 +1670,14 @@ function boxOf(f) {
   if (f.type === 'axeman') return hit ? [30, 46, 32, 8] : [20, 40, 22, 8];
   if (f.type === 'slinger') return [28, 48, 34, 8];
   if (f.type === 'paveser') return [20, 40, 36, 8];
-  if (f.type === 'warelephant') return [36, 100, 56, 8];
-  if (f.type === 'tameelephant') return [28, 48, 46, 8];
+  if (f.type === 'warelephant') return [36, f.era >= 5 ? 122 : 100, 56, 8];
+  if (f.type === 'tameelephant') return [28, f.era >= 5 ? 86 : 48, 46, 8];
+  if (f.era >= 5 && f.civ !== 'egypt' && ['soldier', 'swordsman', 'templar'].includes(f.type)) return hit ? [28, 48, 46, 8] : [24, 46, 20, 8];   // Era V: plumas, flâmula e capa
   if (FIGURES[f.type] === drawFera) return f.type.endsWith('bear') ? (hit ? [24, 44, 36, 6] : [20, 32, 26, 6]) : [30, 36, 32, 6];
   if (f.type === 'tamecamel') return [22, 42, 28, 6];
   if (f.type === 'warcamel') return hit ? [30, 64, 54, 6] : [26, 72, 34, 6];
   if (f.type === 'tamebuffalo') return [22, 36, 28, 6];
-  if (f.type === 'tamesheep' || f.type === 'tamegoat') return [16, 28, 18, 5];
+  if (f.type === 'tamesheep' || f.type === 'tamegoat') return [18, 30, 22, 5];
   if (f.type === 'oxcart') return [50, 54, 42, 6];
   if (f.type === 'donkeycart') return [46, 58, 40, 6];
   if (f.civ === 'egypt' && f.type === 'ram') return [36, 54, 80, 12];
@@ -1659,7 +1701,7 @@ function boxOf(f) {
   if (f.type === 'preacher') return [28, 60, 24, 6];
   if (f.type === 'templar') return hit ? [28, 44, 28, 6] : [18, 38, 16, 6];
   if (f.type === 'swordsman' || f.type === 'warden') return hit ? [28, 44, 28, 6] : [15, 36, 15, 6];
-  if (f.type === 'archer') return [15, 36, 24, 6];
+  if (f.type === 'archer') return f.era >= 5 ? [20, 40, 26, 8] : [15, 36, 24, 6];
   if (f.type === 'ambusher') return [17, 36, 24, 6];
   if (f.type === 'cleaver') return hit ? [30, 48, 32, 6] : [17, 42, 22, 6];
   if (f.type === 'skirmisher') return hit ? [28, 40, 24, 6] : [18, 38, 18, 6];

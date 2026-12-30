@@ -675,6 +675,7 @@ export function drawBuffalo(a, W, dress) {
       line(S.ear, C.line, 0.9); fill(S.ear, W ? '#fff' : C.body); if (!W) clipped(S.ear, () => { ellipse(-4.8, -3.4, 2, 0.9, '#2a190e'); });   // orelha na frente do topete
       line(S.horn, C.line, 0.95); fill(S.horn, W ? '#fff' : '#d8caa4'); if (!W) clipped(S.horn, () => { ellipse(2.4, -11.2, 2.4, 1.6, '#3a3028'); ellipse(1.4, -4, 3.4, 1.1, '#a8966f'); });
       if (!W) { dot(3.9, -0.2, 0.75, '#0e0704'); dot(4.1, -0.4, 0.27, a.state === 'chase' ? '#ff7a3a' : '#f3e4c4'); }
+      if (dress?.head) dress.head();
     });
   });
 }
@@ -1043,6 +1044,7 @@ function drawCroc(a, W, pal = CROC_C, sulco = '38,46,20') {
       const barra = 'M11.6-3.8C8-5.2 4.4-5.6 1-5.4C-3.6-5.2-8-4.4-12-2.2';
       fill(pano, a.dress); line(barra, OURO_ESC, 1.5); line(barra, OURO, 0.85);
       for (const [x, y] of [[-7.6, -5.2], [-3.4, -6.4], [1, -6.8], [5.4, -6.6]]) dot(x, y, 0.55, OURO);
+      if (a.era >= 5) for (const [x, y] of [[-8.6, -6.6], [-4.4, -7.8], [0, -8.2], [4.4, -8], [8.4, -7]]) { const d = `M${x - 1.2} ${y}L${x + .2} ${y - 3}L${x + 1.4} ${y}Z`; line(d, C.line, 1.1); fill(d, OURO); }
     }
     if (!wet && !inteiro) legsOf({ ...g, bob: 0 }, S, C, false, undefined, 1);
     head(() => {
@@ -1056,6 +1058,10 @@ function drawCroc(a, W, pal = CROC_C, sulco = '38,46,20') {
         line('M3.4.9L3.8 2L4.2.9M6 .8L6.4 1.9L6.8.8M8.6.7L9 1.8L9.4.7M11 .7L11.4 1.7L11.8.7M12.8.7L13.1 1.5L13.4.7', '#f6f0dc', 0.55);   // dentes de fora
         if (a.dress) {
           ctx.strokeStyle = OURO; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.arc(3, -1.2, 0.95, 0, TAU); ctx.stroke();   // brinco
+          if (a.era >= 5) {   // V: testeira de ouro com penacho
+            line('M0-3.6L5.6-2.2', OURO_ESC, 2.4); line('M0-3.6L5.6-2.2', OURO, 1.5);
+            for (const [d, c] of [['M.6-3.8C-1.4-7-.6-10 1.8-11.4C1.6-9 2.4-7 2.4-4.2Z', a.dress], ['M2-3.8C2.6-7 4.4-8.8 6.6-8.6C5.2-7.2 4.2-5.6 3.8-3.4Z', '#f3ead2']]) { line(d, C.line, 1.2); fill(d, c); }
+          }
         }
         dot(13.8, -1.6, 0.4, '#1a1f0c'); ellipse(2.6, -3.3, 1, 0.95, pal === CROC_C ? '#d9b53a' : '#e0542a'); line('M2.7-4L2.7-2.6', '#120f05', 0.55);
       }
@@ -1228,6 +1234,7 @@ function drawHippo(a, W) {
       clipped(S.head, () => { const c = 'M-1.6-8Q-4.6-2.4-2 5'; line(c, OURO_ESC, 3.8); line(c, OURO, 2.9); line(c, a.dress, 1.4); });   // colar
       enfeite('M.4-6.6C2-7.6 3.6-7.6 4.6-6.2L5.6-5C3.8-5.6 2-5.8 .2-5.2Z', a.dress, 0.6);   // testeira
       dot(3.2, -6.6, 0.8, OURO);
+      if (a.era >= 5) for (const [d, c] of [['M1-7.2C-1.4-11-.4-14.6 2.4-16C2.2-13.4 3.2-11 3.4-7.4Z', a.dress], ['M3-7.4C3.6-11 5.8-13 8.4-12.6C6.6-11 5.4-9 5-6.6Z', '#f3ead2']]) { line(d, C.line, 1.2); fill(d, c); }
     }
     fill(S.ear, C.body); if (!W) at(-1.8, -8.8, -0.2, () => ellipse(0, 0, 0.7, 1.25, '#c98d87'));
   }));
@@ -1259,7 +1266,7 @@ export function drawAnimal(a) {
 // Crocodilo e hipopótamo domados (unidades): o mesmo bicho, com os arreios na cor do time
 export function drawSwimmer(u, color, dry) {
   drawAnimal({ id: u.id, type: u.type === 'tamecroc' ? 'crocodile' : 'hippo', x: u.x, y: u.y, face: u.face || 1, walking: u.walking,
-    state: u.state === 'attack' && !u.walking ? 'chase' : 'idle', attackAnim: u.attackAnim, hitFlash: u.hitFlash, dress: color, dry });
+    state: u.state === 'attack' && !u.walking ? 'chase' : 'idle', attackAnim: u.attackAnim, hitFlash: u.hitFlash, dress: color, dry, era: u.era || (G.age ? G.age[u.team] : 1) });
 }
 // A isca no chão: um naco de carne, ou um feixe de capim e juncos para o hipopótamo
 export function drawBait(x, y, plants) {
