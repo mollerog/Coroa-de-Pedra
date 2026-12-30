@@ -93,7 +93,7 @@ test.describe('Missão 1 no celular', () => {
     await page.evaluate(async () => (await import('/js/ui.js')).toast('Velocidade 2x'));
     const aviso = await page.locator('#toast').boundingBox(), mapa = await page.locator('#view').boundingBox();
     expect(aviso.height).toBeLessThan(60);
-    expect(aviso.y - mapa.y).toBeLessThan(20);   // no alto do mapa
+    expect(aviso.y - mapa.y).toBeLessThan(12);   // colado na barra de recursos
     await page.locator('#btnIdle').click();
     await expect(page.locator('#vmgr')).toBeVisible();
     const porCima = await page.evaluate(() => {
@@ -114,6 +114,6 @@ test('avisos ficam no alto também na partida comum (computador e celular em pé
     await page.evaluate(async () => (await import('/js/ui.js')).toast('Você está sendo atacado!', 2));
     const aviso = await page.locator('#toast').boundingBox(), mapa = await page.locator('#view').boundingBox();
     expect(aviso.height).toBeLessThan(60);
-    expect(aviso.y - mapa.y).toBeLessThan(120);
+    expect(aviso.y - mapa.y).toBeLessThan(12);
   }
 });
