@@ -40,6 +40,7 @@ import { drawEgyptTowerArt, drawEgyptWatchArt } from './egypt-towers.js';
 import { drawEgyptBastionArt } from './egypt-bastion.js';
 import { drawEgyptWallArt, drawEgyptGateArt, drawEgyptGateSiteArt } from './egypt-walls.js';
 import { egyptian } from '../civ.js';
+import { drawEgyptSawmillArt, drawEgyptFoldArt, drawEgyptOutpostArt, drawEgyptMasonryArt, drawEgyptDeepMineArt, drawEgyptQuarryArt } from './egypt-work.js';
 import { drawDockArt, drawOutpostArt } from './shore-art.js';
 import { drawTavernArt } from './tavern-art.js';
 import { drawEgyptCampArt } from './egypt-camp.js';
@@ -123,6 +124,12 @@ function drawEgypt(b) {
   if (b.type === 'siege') return drawEgyptSiegeShopArt(b, era, team);
   if (b.type === 'corral') return drawEgyptCorralArt(b, era, team);
   if (b.type === 'library') return drawEgyptLibraryArt(b, era, team);
+  if (b.type === 'sawmill') return drawEgyptSawmillArt(b, era, team, sawTier(b));
+  if (b.type === 'fold') return drawEgyptFoldArt(b, era, team);
+  if (b.type === 'outpost') return drawEgyptOutpostArt(b, era, team, cityOn(b.team, 'stockade'));
+  if (b.type === 'masonry') return drawEgyptMasonryArt(b, era, team);
+  if (b.type === 'deepmine') return drawEgyptDeepMineArt(b, era, team);
+  if (b.type === 'deepquarry') return drawEgyptQuarryArt(b, era, team);
   if (b.type === 'temple') return drawEgyptTempleArt(b, era, team);
   if (b.type === 'beasthouse') return drawEgyptBeastHouseArt(b, Math.max(4, era), team);
   if (b.type === 'tavern') return drawEgyptCampArt(b, Math.max(2, era), team);
@@ -134,6 +141,8 @@ function drawEgypt(b) {
   if (b.type === 'dock') return drawEgyptDockArt(b, Math.max(2, era), dockSide(b), { nets: cityOn(b.team, 'nets'), nursery: cityOn(b.team, 'nursery') }, team);
   return drawGovernorArt(b, era, team, hasSlits(b));
 }
+
+const sawTier = b => cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1;
 
 // Assinatura do desenho: tudo que muda a aparência de uma construção
 // pronta. null = não guardar em cache (obra, fazenda, reforço subindo).
@@ -152,7 +161,7 @@ export function buildingSig(b) {
   if (b.type === 'mill') sig += '|m' + (cityOn(b.team, 'windmill') ? 3 : cityOn(b.team, 'millstone') ? 2 : 1);   // velas por nível
   if (b.type === 'watch') sig += '|v' + (cityOn(b.team, 'spyglass') ? 3 : cityOn(b.team, 'lookout') ? 2 : 1) + (cityOn(b.team, 'bell') ? 'b' : '');   // visão e sino
   if (b.type === 'outpost' && cityOn(b.team, 'stockade')) sig += '|e';   // Estacada: estacas/muro no lugar da cerca baixa
-  if (b.type === 'sawmill') sig += '|q' + (cityOn(b.team, 'hydrosaw') ? 3 : cityOn(b.team, 'pitsaw') ? 2 : 1);   // serra por nível
+  if (b.type === 'sawmill') sig += '|q' + sawTier(b);   // serra por nível
   if (b.pen) sig += '|n' + (b.pen || []).join();   // guardados à vista no pátio
   if (egyptian(b)) sig += '|eg';
   if (b.model) sig += '|h' + b.model;   // modelo da Casa e do Depósito

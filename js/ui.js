@@ -1834,7 +1834,7 @@ export function showPauseMenu() {
   <button class="main wide" id="resume">Continuar</button>
   <button class="wide" id="tutSkipP">Pular este passo</button>
   ${soundHtml()}
-  <details><summary>Controles</summary>${CONTROLS_HTML}</details>
+  <details><summary>Controles</summary>${egy(CONTROLS_HTML)}</details>
   <button class="wide" id="toTitle">Sair do tutorial</button>`);
   if (G.spectate) return showOverlay(`<h2>Pausado · Debug IAs</h2>
   <p>Tempo de jogo: ${formatTime(G.time)}</p>
@@ -1861,7 +1861,7 @@ export function showPauseMenu() {
   ${soundHtml()}
   ${hintsHtml()}
   <p class="dim"><small>A partida é salva sozinha neste aparelho (a cada 20 s e ao sair).</small></p>
-  <details><summary>Controles</summary>${CONTROLS_HTML}</details>
+  <details><summary>Controles</summary>${egy(CONTROLS_HTML)}</details>
   <button class="wide" id="restart">Recomeçar <small>(${DIFFICULTY[G.ai.level].name}; a partida atual é perdida)</small></button>
   <button class="wide" id="toTitle">Menu inicial <small>(outra dificuldade; esta partida fica salva)</small></button>
   ${versionHtml()}`);

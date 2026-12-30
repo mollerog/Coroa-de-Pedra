@@ -98,9 +98,9 @@ export function portico(x0, x1, y0, y, y1, h, n, m, r, e = 0.22) {
 }
 // COBERTURA EM PILARES encostada numa parede: a peça única para construção nova (tests/node/coberta.test.mjs
 // recusa telhadinho desenhado à mão). `parede` = [x0, x1] do bloco de trás; a largura sai dela. Ver js/coberta.js.
-export function coberta(parede, fundo, m, { saida = 0.3, yPilar = fundo + 0.18, h0 = 32, h1 = h0 + 5, r = 0.09, folga = 0.2, desce = 4, cores, ouro } = {}) {
+export function coberta(parede, fundo, m, { saida = 0.3, yPilar = fundo + 0.18, h0 = 32, h1 = h0 + 5, r = 0.09, folga = 0.2, desce = 4, cores, ouro, liso = null } = {}) {
   const g = medidasCoberta(parede, fundo, saida, yPilar, r, folga);
-  for (const x of g.pilares) column(x, yPilar, 0, h0 + 4, m, r, null, desce);
+  for (const x of g.pilares) column(x, yPilar, 0, h0 + 4, m, r, liso, desce);
   roofSlab(g.x0, g.x1, g.y0, g.y1, h0, h1, m, cores, ouro);
   return g;
 }
