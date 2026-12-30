@@ -117,10 +117,10 @@ function sawmill(b, era, team, tier) {
     coberta([-0.56, 0.2], yf, m, { saida: 0.42, yPilar: -0.22, h0: 33, folga: 0.18, cores: [TEAL, RED], ouro: true });
   }
   if (tier === 3) raft();
-  sawPost(-0.42, 0.3, tier);
-  for (const [d, k] of [[0, 2.6], [0.16, 2.6], [0.08, 6.6]]) log(Q(-0.9, 0.62 + d, k), Q(-0.3, 0.62 + d, k), 2.5);
+  for (const [d, k] of [[0, 2.6], [0.16, 2.6], [0.08, 6.6]]) log(Q(-0.02, 0.1 + d, k), Q(0.5, 0.1 + d, k), 2.5);   // toras à direita do cavalete: nada passa sobre o serrote
+  sawPost(-0.4, 0.22, tier);
   planks(-0.04, 0.6, 2 + tier);
-  if (era <= 3) mark(b, -0.96, -0.12, era, team);
+  if (era <= 3) mark(b, -0.9, 0.78, era, team);   // canto da esquerda, longe do serrote
 }
 export const drawEgyptSawmillArt = (b, era, team, tier = 1) => scene(b, () => sawmill(b, Math.max(2, era), team, tier));
 
@@ -145,9 +145,12 @@ function silo(x, y, m) {
   const d = Q(x + 0.17, y + 0.17, 0); shape([[d[0] - 4, d[1]], [d[0] - 4, d[1] - 9], [d[0], d[1] - 11], [d[0] + 4, d[1] - 9], [d[0] + 4, d[1]]], DARK, null, 1.2);
 }
 const WALL_H = [0, 0, 10, 11, 12, 13];
-const posts = (xs, y, h, m, era) => { for (const x of xs) { frustum(x - 0.11, x + 0.11, y - 0.19, y + 0.03, 0, h, 0.02, m.wall, { courses: true, paint: bands(era) }); cornice(x - 0.09, x + 0.09, y - 0.17, y + 0.01, h, m, { d: 3.5, o: 0.03, gold: era === 5, ring: true, slim: true, paint: era > 2 }); } };
+// Pilares do portão: face de fora rente à do muro, engrossam só para dentro; o muro termina no lado de fora de cada um
+const POST = 0.15;
+const posts = (xs, y, h, m, era) => { for (const x of xs) { frustum(x - POST, x + POST, y - 0.3, y, 0, h, 0.02, m.wall, { courses: true, paint: bands(era) }); cornice(x - POST + 0.02, x + POST - 0.02, y - 0.28, y - 0.02, h, m, { d: 3.5, o: 0.035, gold: era === 5, ring: true, slim: true, paint: era > 2 }); } };
+const muroAte = x => x + POST - 0.02;   // onde o muro termina, já por baixo do talude do pilar
 function leaf(x, dir) {   // folha de tábuas encostada para dentro
-  const P = (u, z) => Q(x + dir * 0.06 * u, E - 0.2 - 0.42 * u, z);
+  const P = (u, z) => Q(x + dir * 0.06 * u, E - 0.3 - 0.42 * u, z);
   shape([P(0, 1), P(1, 1), P(1, 11), P(0, 11)], '#a8743f', () => { for (const u of [0.33, 0.66]) pen([P(u, 1), P(u, 11)], 'rgba(60,32,12,.6)', 0.9); pen([P(0, 3), P(1, 3)], '#c8862f', 1.5); pen([P(0, 8), P(1, 8)], '#c8862f', 1.5); }, 1.4);
 }
 function foldBack(b, era, team, m, wall) {
@@ -173,13 +176,13 @@ function foldBack(b, era, team, m, wall) {
   trough(0.82, 1.14, -0.3, 0.5, m);
 }
 function foldFore(b, era, team, m, wall) {
-  wall.front(() => { leaf(-0.44, 1); leaf(0.44, -1); posts([-0.55, 0.55], E, era === 2 ? 14 : era === 3 ? 17 : era === 4 ? 21 : 25, m, era); });
+  wall.front(() => { leaf(-0.38, 1); leaf(0.38, -1); posts([-0.55, 0.55], E, era === 2 ? 14 : era === 3 ? 17 : era === 4 ? 21 : 25, m, era); });
   if (era <= 3) mark(b, -1.6, 0.9, era, team);
 }
 const herd = b => (b.pen || []).map((t, i) => [t, i, ...FOLD[i % FOLD.length]]).sort((p, q) => p[2] + p[3] - q[2] - q[3]).forEach(([t, i, u, v]) => drawPenned(t, b.team, i, ...worldToScreen(b.x + u, b.y + v)));
 export function drawEgyptFoldArt(b, era, team) {
   const e = Math.max(2, era), m = mats(e);
-  const wall = () => enclosure(-E, E, -E, E, WALL_H[e], m, { closed: true, gap: [-0.55, 0.55] });
+  const wall = () => enclosure(-E, E, -E, E, WALL_H[e], m, { closed: true, gap: [-muroAte(0.55), muroAte(0.55)] });
   scene(b, () => foldBack(b, e, team, m, wall())); herd(b); scene(b, () => foldFore(b, e, team, m, wall()));
 }
 
@@ -194,19 +197,32 @@ function well(x, y, era, m) {
   beam([Q(x - 0.25, y, 22), Q(x + 0.25, y, 22)], 2.6, PALM);
   rope(Q(x, y, 21), Q(x, y, 13), 1); lathe(x, y, [[9, 0.05], [14, 0.07]], '#96673e', null, 1.2);
 }
-function merlons(side, m, h, gap) {
-  const t = 0.17, one = (x, y) => frustum(x - 0.07, x + 0.07, y - 0.07, y + 0.07, h, h + 5.5, 0.012, m.low, { w: 1.2 });
-  if (side === 'back') { for (let y = E - 0.36; y > -E + 0.3; y -= 0.3) one(-E + t / 2, y); for (let x = -E + t / 2; x < E; x += 0.3) one(x, -E + t / 2); }
-  else { for (let y = -E + 0.34; y < E - 0.2; y += 0.3) one(E - t / 2, y); for (let x = -E + t / 2; x < E; x += 0.3) if (Math.abs(x) > gap + 0.16) one(x, E - t / 2); }
+// Ameias da Estacada: da largura do topo do muro, rentes às duas faces, uma em cada quina e as outras com vãos iguais
+const AM = { fora: E - 0.035, dentro: E - 0.17, len: 0.17 };
+function merlons(side, m, h, porta) {
+  const { fora, dentro, len } = AM, one = (x0, x1, y0, y1) => frustum(x0, x1, y0, y1, h, h + 6, 0, m.low, { w: 1.3 });
+  const fila = (a, z, f) => { const n = Math.max(1, Math.round((z - a - len) / (len * 2))), v = (z - a - n * len) / (n + 1); for (let i = 0; i < n; i++) f(a + v + i * (len + v)); };
+  const quina = (sx, sy) => one(...(sx < 0 ? [-fora, -dentro] : [dentro, fora]), ...(sy < 0 ? [-fora, -dentro] : [dentro, fora]));
+  if (side === 'back') {
+    quina(-1, -1);
+    fila(-dentro, dentro, y => one(-fora, -dentro, y, y + len));
+    fila(-dentro, dentro, x => one(x, x + len, -fora, -dentro));
+  } else {
+    quina(1, -1); quina(-1, 1);
+    fila(-dentro, -porta, x => one(x, x + len, dentro, fora));
+    fila(porta, dentro, x => one(x, x + len, dentro, fora));
+    fila(-dentro, dentro, y => one(dentro, fora, y, y + len));
+    quina(1, 1);
+  }
 }
 function stair(x0, x1, y0, y1, h, n, c) {   // escada encostada na parede, subindo para o fundo
   for (let i = n - 1; i >= 0; i--) { const d = (y1 - y0) / n; frustum(x0, x1, y1 - (i + 1) * d, y1 - i * d, 0, h * (i + 1) / n, 0, c, { w: 1.2 }); }
 }
 function outpost(b, era, team, stock) {
   const m = mats(era), H = stock ? 20 : [0, 0, 8, 9, 10, 11][era], gap = 0.42;
-  const wall = enclosure(-E, E, -E, E, H, m, { closed: true, gap: [-gap, gap] });
+  const wall = enclosure(-E, E, -E, E, H, m, { closed: true, gap: [-muroAte(gap + 0.1), muroAte(gap + 0.1)] });
   ground(1.48, era, m);
-  wall.back(); if (stock) merlons('back', m, H, gap);
+  wall.back(); if (stock) merlons('back', m, H);
   frontBox(b, -1.16, -1.16, 0.3, -0.2, 54);
   // casa do posto
   const hh = [0, 0, 27, 31, 33, 36][era];
@@ -231,10 +247,10 @@ function outpost(b, era, team, stock) {
   coberta([0.62, 1.2], -0.86, era < 4 ? reed(m) : m, { saida: 0.4, yPilar: -0.56, h0: 21, h1: 24, r: 0.065, folga: 0.12, liso: era < 4 ? PALM : null, cores: era < 4 ? ['#8f6f32', '#a8863f'] : [TEAL, RED], ouro: era === 5 });
   well(0.86, 0.36, era, m);
   pot(0.56, 0.86); pot(0.76, 0.96, 0.85); basket(1.04, 0.9, 1.1, '#c9793f');
-  ashlar(-1.14, 0.36, 0.3, 0.22, 0, 7, '#cda874'); ashlar(-1.1, 0.4, 0.22, 0.16, 7, 6, '#d9b985');
-  mark(b, -0.72, 0.76, era, team);
-  wall.front(() => posts([-gap - 0.1, gap + 0.1], E, H + [0, 0, 8, 10, 14, 18][era] - (stock ? 4 : 0), m, era));
-  if (stock) merlons('front', m, H, gap);
+  ashlar(-0.6, 0.5, 0.3, 0.22, 0, 7, '#cda874'); ashlar(-0.56, 0.54, 0.22, 0.16, 7, 6, '#d9b985');
+  mark(b, -1.08, 0.38, era, team);
+  wall.front(() => posts([-gap - 0.1, gap + 0.1], E, H + [0, 0, 8, 10, 14, 18][era], m, era));
+  if (stock) merlons('front', m, H, gap + 0.1 + POST);
 }
 export const drawEgyptOutpostArt = (b, era, team, stock) => scene(b, () => outpost(b, Math.max(2, era), team, stock));
 
@@ -259,6 +275,7 @@ function statue(x, y, m, era) {
 function tripod(x, y, h) {
   for (const [u, v] of [[-0.22, 0.04], [0.04, -0.22], [0.2, 0.18]]) beam([Q(x + u, y + v, 0), Q(x, y, h)], 2.4, PALM);
   const t = Q(x, y, h); oval(t[0], t[1], 2.6, 2.6, '#c9ab76', 1.2);
+  oval(...Q(x, y), 9, 4.5, 'rgba(50,30,10,.3)');   // sombra: o bloco está suspenso
   rope(t, Q(x, y, 16), 1.2); ashlar(x - 0.11, y - 0.09, 0.22, 0.18, 8, 8);
 }
 function sled(x, y, w, d, t) {
@@ -292,7 +309,8 @@ function masonry(b, era, team) {
     obelisk(-0.3, 0.62, 0.6, 0.2, 4.4, 10, '#c98a6c', GOLD);
   } else sled(0.02, 0.56, 0.34, 0.24, 9);
   // banco do canteiro e blocos prontos
-  ashlar(-0.34, 0.02, 0.22, 0.2, 0, 8); ashlar(-0.06, 0, 0.22, 0.2, 0, 8); ashlar(-0.2, 0.01, 0.22, 0.18, 8, 7);
+  oval(...Q(0.91, -0.24), 14, 6.5, 'rgba(50,30,10,.25)');   // sombra: a pilha assenta no chão
+  ashlar(0.73, -0.36, 0.18, 0.2, 0, 8); ashlar(0.91, -0.36, 0.18, 0.2, 0, 8); ashlar(0.82, -0.36, 0.18, 0.2, 8, 7);   // no canto, sem encostar na estátua
   for (const [x, y, r] of [[-0.86, 0.66, 2.4], [-0.5, 0.82, 1.8], [0.88, 0.5, 2.2]]) rock(...Q(x, y), r, '#cdbf9a');
 }
 export const drawEgyptMasonryArt = (b, era, team) => scene(b, () => masonry(b, Math.max(3, era), team));
