@@ -1263,6 +1263,7 @@ function drawEngine(u, color, era) {
   ctx.scale(1.3, 1.3); ellipse(0, 0, 15, 4.6, 'rgba(0,0,0,.25)');
   if (u.type === 'catapult') {
     const heavy = cityOn(u.team, 'counterweight');
+    if (medV(u, era)) stick(8, -9.6 + jolt, 16.4, -20 + jolt, 1.3, tint('#8a6238', 0.65));
     wheel(-6, -5, 4.2, turn, true); wheel(10, -5, 4.2, turn, true);
     at(0, jolt, 0, () => {
       beam(-9, -8.6, 13, -8.6, 2, tint(WOOD_LT, 0.65));                                                  // longarina de trás
@@ -1282,17 +1283,16 @@ function drawEngine(u, color, era) {
     wheel(-9.4, -4.4, 4.6, turn); wheel(8.4, -4.4, 4.6, turn);
     if (medV(u, era)) at(0, jolt, 0, () => {   // V: mantelete chapeado na frente e estandarte atrás
       stick(-12.6, -9, -12.6, -38, 1.5, WOOD_LT); part('M-12.6-38L-24-36L-20-33L-23.4-28.6L-12.6-29.6Z', color, () => { line('M-13-33.8L-21-33.2', GOLD, 1.4); }, .9); dot(-12.6, -39, 1.6, GOLD);
-      // escoras presas na longarina, para a parede não parecer solta
-      stick(12.6, -18, 3.6, -8.4, 1.3, '#6b4a2e'); stick(13, -10, 8, -7, 1.3, '#6b4a2e');
-      part('M10.4-20.6L12-20L12-2.4L10.4-3.4Z', '#4b3524', null, .8);   // espessura
-      const d = 'M12-20L14.2-24L16.2-22.6L18.2-26L20.4-23.6L20.4-6L12-2.4Z';   // tábuas de ponta, em três quartos
+      // virado para a frente (+x): de lado só aparecem a borda curva e uma fatia da face, que foge para o fundo
+      stick(3.6, -8.2, 12.6, -17.6, 1.3, '#8a6238');   // escora do lado de cá
+      part('M9.2-3.4Q15.6-12 9.8-22.4L12.4-23Q18.2-12 11.6-2.6Z', '#4b3524', null, .9);
+      const d = 'M11.6-2.6Q18.2-12 12.4-23L16.8-26Q22.6-15 16-5.6Z';
       part(d, '#9b6d42', () => {
-        fill('M16.2-28L22-28L22-4L16.2-4Z', '#83582f');
-        line('M14.2-23.6V-3M16.2-22.4V-4M18.2-25.6V-5', '#5a3b22', .6);
-        for (const y of [-17.4, -7.6]) { line(`M11 ${y}L21 ${y - 3.8}`, OUT, 2.6); line(`M11 ${y}L21 ${y - 3.8}`, STEEL_DK, 1.7); for (const x of [13.2, 17.2, 19.6]) dot(x, y - (x - 11) * .38, .55, EDGE); }
+        line('M13.1-3.6Q19.7-13 13.9-24M14.6-4.6Q21.2-14 15.4-25', '#5a3b22', .6);   // frestas das tábuas
+        fill('M13.6-13.4L22-19L22-13L14.6-8.6Z', color);
+        for (const [x, y] of [[14.1, -7.2], [14.5, -17.8]]) { line(`M${x - 1} ${y + .7}L${x + 5} ${y - 3.3}`, OUT, 2.4); line(`M${x - 1} ${y + .7}L${x + 5} ${y - 3.3}`, STEEL, 1.4); }
       });
-      line('M12-20L14.2-24L16.2-22.6L18.2-26L20.4-23.6', gold(era), 1.1);
-      ellipse(16.2, -13.4, 3.2, 3.5, OUT); ellipse(16.2, -13.4, 2.6, 2.9, color); ellipse(15.5, -14.4, 1, 1.2, hiOf(color)); dot(16.2, -13.4, 1.1, gold(era));
+      line('M12.4-23L16.8-26', gold(era), 1.6); line('M11.6-2.6Q18.2-12 12.4-23', gold(era), .8);
     });
   } else {
     wheel(6, -5.4, 4.6, turn, true);
