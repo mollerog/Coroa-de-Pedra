@@ -284,7 +284,6 @@ function fishBoat(f, color) {
     if (top) put(-h.L * 0.93, -h.B * 0.5, () => { const y = -h.B * 0.5; post(-h.L * 0.93, y, h.z(-0.93), h.z(-0.93) + 4, 1.2, '#7a5432'); const p = at(-h.L * 0.93, y, h.z(-0.93) + 5.6); oval(p[0], p[1], 4.2, 4, 'rgba(255,214,110,.28)'); oval(p[0], p[1], 1.9, 2.3, '#ffdf8a', 1.3); });
   }
   if (four) {
-    put(mx4(k), 0.4, () => jib(h, color, h.L * 0.8, 22));
     put(h.L * 0.2, -h.B * 0.7, () => {   // varal de peixes secando
       const y = -h.B * 0.6, x0 = -1 * k, x1 = 4 * k; for (const x of [x0, x1]) post(x, y, d, d + 11, 1.1, '#7a5432'); beam([at(x0, y, d + 11), at(x1, y, d + 11)], 1.1, '#8a6236');
       for (let i = 0; i < 3; i++) { const q = at(lerp(x0 + 1, x1 - 1, i / 2), y, d + 8); oval(q[0], q[1], 1.3, 2.8, '#b9c6cf', 0.9); }
@@ -362,7 +361,7 @@ function galley(f, color) {
     }));
     put(L * 0.72, 0, () => castle(h, 0.5, 0.88, S2 ? 5 : 4, { wood: tone(g.wood, 1.04), color: S2 ? null : color, gold: S2, rail: 2.6 }, z => { const man = () => sailor(L * 0.53, 0, z, color, {}), gun = () => ballista(L * 0.72, z, S2, shot); if (S >= 0) { man(); gun(); } else { gun(); man(); } }));
   }
-  eraGear(h, put, color, era);
+  eraGear(h, put, color, era, { mizzen: tier < 2 });
   const reach = 8 + tier;
   vessel(h, o, items, {
     far: s => oars(h, s, g.oars, u0, u1, moving, reach),
@@ -452,7 +451,7 @@ function siegeShip(f, color) {
     sailor(-L * 0.76, 0, z, color, {});
     const p = at(-L * 0.95, 0, z), t = [p[0], p[1] - 15]; beam([p, t], 1.3, '#7a5432'); streamer(t, 11, 5.4, color);
   }));
-  if (five) eraGear(h, put, color, era, { jib: tier === 0 });
+  if (five) eraGear(h, put, color, era, { mizzen: tier === 0 });
   const row = s => oars(h, s, g.oars, -0.5, 0.42, moving, 9);
   vessel(h, { wood: g.wood, rim: five ? GOLD : undefined, gold: !!tier || five, color, band: tier ? [0.6, 0.72] : [0.62, 0.84], rows: [0.26, 0.45] }, items, { far: row, near: (s, r) => { if (five) shields(h, s, r, 5, -0.46, 0.38, color); if (Math.abs(C) <= 0.05) row(1), row(-1); }, near2: row });
 }
@@ -486,7 +485,7 @@ function cargoShip(f, color) {
     const p = at(-L * 0.95, 0, z), t = [p[0], p[1] - 14]; beam([p, t], 1.3, '#7a5432'); streamer(t, 12, 5.8, color);
   }));
   if (tier === 2) put(L * 0.76, 0, () => castle(h, 0.62, 0.9, 5, { wood: tone(g.wood, 1.05), gold: true }, z => sailor(L * 0.74, 0, z, color, {})));
-  eraGear(h, put, color, era, { spur: false });
+  eraGear(h, put, color, era, { spur: false, mizzen: tier < 2 });
   if (five) for (const u of [-0.62, 0.62]) put(L * u, h.B, () => { const x = L * u, y = h.B * 0.7, z = h.z(u); post(x, y, z - 2, z + 6, 1.1, '#7a5432'); const q = at(x, y, z + 7.6); oval(q[0], q[1], 4.2, 4, 'rgba(255,214,110,.3)'); oval(q[0], q[1], 2, 2.4, '#ffdf8a', 1.2); });
   const row = s => oars(h, s, g.oars, -0.46, 0.44, moving, 8 + tier);
   vessel(h, { wood: g.wood, rim: five ? GOLD : undefined, gold: tier === 2 || five, color, band: tier === 2 ? [0.6, 0.72] : [0.6, 0.8], rows: [0.24, 0.42] }, items, { far: row, near: () => { if (Math.abs(C) <= 0.05) row(1), row(-1); }, near2: row });
@@ -566,7 +565,7 @@ function fireShip(f, color) {
     sailor(-L * 0.76, 0, z, color, {});
     const p = at(-L * 0.95, 0, z), t = [p[0], p[1] - 14]; beam([p, t], 1.3, '#7a5432'); streamer(t, 11, 5.4, color);
   })); else { put(-L * 0.66, 0, () => sailor(-L * 0.66, 0, h.z(-0.66) - 3, color, {})); put(-L, 0, () => curl(-L, h.z(-1) - 1, 0.72)); }
-  eraGear(h, put, color, era, { jib: false, prow: false });
+  eraGear(h, put, color, era, { mizzen: false, prow: false });
   if (four) for (const y of [-h.B * 0.7, h.B * 0.7]) put(-2, y, () => { post(-2, y, d, d + 9, 1.2, '#4a4e57'); const q = at(-2, y, d + 9); shape([[q[0] - 3.4, q[1] - 2.6], [q[0] + 3.4, q[1] - 2.6], [q[0] + 2, q[1] + 1.4], [q[0] - 2, q[1] + 1.4]], '#4a4e57', null, 1.2); tongue([q[0], q[1] - 2.6], 3, five ? 11 : 8, -1); });   // braseiros na borda
   const row = s => oars(h, s, g.oars, -0.5, 0.36, moving, 8 + tier);
   // chapas de bronze na proa, contra o próprio fogo
@@ -576,11 +575,10 @@ function fireShip(f, color) {
 }
 
 // ---------- o que muda por era nos barcos medievais (a III é a publicada; a Catapulta naval, a IV) ----------
-// Gurupés com vela de proa
-function jib(h, color, x1 = h.L * 0.8, up = 24) {
-  const z = h.z(0.8) - 1, a = at(h.L + 8, 0, h.z(1) + 3), t = at(x1 * 0.62, 0, h.H + up), c = at(x1 * 0.6, C >= 0 ? 2 : -2, h.H + 3);
-  beam([at(x1, 0, z), a], 1.7, '#8a6236');
-  shape([a, t, c], CREAM, () => { pen([lerpP(a, c, 0.5), lerpP(a, t, 0.6)], color, 2.6); pen([lerpP(a, c, 0.75), lerpP(a, t, 0.82)], color, 2); }, 1.6);
+// Segundo mastro, menor, atrás do grande, com vela própria
+function mizzen(h, color, x) {
+  const d = h.H - h.bul, q = square(x, h.H + 8, h.H + 21, d, h.L * 0.34, color, [[0.3, 0.7]]);
+  rope(q, at(-h.L * 0.94, 0, h.z(-0.94))); streamer([q[0], q[1]], 7, 3.2, color);
 }
 // Cesto de gávea com vigia, no topo do mastro (p = ponta do mastro na tela)
 function crowNest(p, color, gold) {
@@ -608,11 +606,11 @@ function prow(h, gold = GOLD) {
   beam([at(L * 0.9, 0, z), at(L + 4, 0, z + 5), at(L + 4.5, 0, z + 11), at(L + 1, 0, z + 14), at(L - 1.5, 0, z + 12)], 2.6, gold);
   const p = at(L - 1.5, 0, z + 12); oval(p[0], p[1], 2, 1.9, gold, 1);
 }
-// põe as peças da era: k diz o que cada barco usa (jib, nest = ponta do mastro, spur, prow, banner)
+// põe as peças da era: k diz o que cada barco usa (mizzen = segundo mastro, spur, prow, banner; o cesto vai na ponta do mastro)
 function eraGear(h, put, color, era, k = {}) {
   if (era < 4) return;
   const top = era >= 5;
-  if (k.jib !== false) put(h.L * 0.82, 0.3, () => jib(h, color));
+  if (k.mizzen !== false) { const x = -h.L * (k.at ?? 0.74); put(x, 0, () => mizzen(h, color, x)); }
   if (k.spur !== false) put(h.L + 9, 0, () => spur(h, top));
   if (top) { put(-h.L * 0.9, -0.3, () => banner(h, color)); if (k.prow !== false) put(h.L, 0.6, () => prow(h)); }
 }

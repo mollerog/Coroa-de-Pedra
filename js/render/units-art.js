@@ -405,7 +405,13 @@ function drawInfantry(u, color, era) {
   humanLeg(true, g, tint(legC, 0.7), tint(boot, 0.8)); humanLeg(false, g, legC, boot);
   at(lunge, g.y, lean, () => {
     const two = spearman && tier === 2, sx = 6.6 - Math.min(0, b.v) * 0.6 - Math.max(0, b.v) * 1.6, sy = -4.4 + g.sw * 0.4;
-    if (K.mace) { /* os dois braços seguem o cabo, abaixo */ }
+    // Maça de duas mãos. Parada: no ombro. Em combate: mão da frente mais adiante no cabo e a de trás na ponta, cotovelos para baixo.
+    const M = K.mace && (() => {
+      const ang = b.v > 0 ? lerp(-0.6, 2, b.v) : lerp(-0.95, -0.7, -b.v) + g.sw * 0.05;
+      const hx = b.v > 0 ? lerp(-0.6, 6.8, b.v) : b.v ? lerp(1.4, -0.6, -b.v) : 1.4 + g.sw * 0.5, hy = b.v > 0 ? lerp(-12, -5.4, b.v) : lerp(-4.2, -11.6, -b.v);
+      return { ang, hx, hy, fx: hx - Math.sin(ang) * 4.6, fy: hy + Math.cos(ang) * 4.6 };
+    })(), maoM = K.mace && b.v && glove === LEATHER ? SKIN : glove;   // luva marrom some no cabo de madeira
+    if (M) { if (b.v) arm(3.4, -7.8, M.hx, M.hy, M.hx >= 3.4 ? 1 : -1, tint(K.sleeve, 0.85), maoM); }
     else if (!two) arm(3.4, -7.8, sx - 1, sy, 1, tint(K.sleeve, 0.75), glove);
     else if (!b.v) arm(3.4, -7.8, 4.4 + g.sw * 2, 0.2, 1, tint(K.sleeve, 0.75), glove);
     if (K.templar) templarBody(color, era); else torso(K.armor, u.team, color, era);
@@ -424,15 +430,13 @@ function drawInfantry(u, color, era) {
     if (!two && !K.mace) at(sx, sy, -0.04 + g.sw * 0.03, () => { const k = K.big || (!spearman && tier ? 1.15 : 1); ctx.scale(k, k); if (K.templar) templarShield(color, era); else if (K.warden) at(0.7, 2.1, 0, () => { ctx.scale(0.92, 0.92); doorShield(color, era); }); else if (K.shield === 'tower') towerShield(color); else shield(K.shield, color, era); });
     if (K.mace) {
       // parado e andando: apoiada no ombro, a cabeça atrás (o rosto fica livre)
-      const ang = b.v > 0 ? lerp(-0.6, 2, b.v) : lerp(-0.95, -0.7, -b.v) + g.sw * 0.05;
-      const hx = b.v > 0 ? lerp(-2, 4.4, b.v) : lerp(1.4, -3, -b.v) + g.sw * 0.5, hy = b.v > 0 ? lerp(-12, -5.4, b.v) : lerp(-4.2, -11.6, -b.v);
-      const fx = hx - Math.sin(ang) * 4.6, fy = hy + Math.cos(ang) * 4.6;
+      const { ang, hx, hy, fx, fy } = M;
       if (b.v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 27, -1.75, 0.2));
-      arm(3.4, -7.8, fx, fy, 1, tint(K.sleeve, 0.85), glove);
-      arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove);
+      if (!b.v) { arm(3.4, -7.8, fx, fy, 1, tint(K.sleeve, 0.85), glove); arm(-2.6, -7.6, hx, hy, 1, K.sleeve, glove); }
+      else arm(-2.6, -7.6, fx, fy, fx >= -2.6 ? 1 : -1, K.sleeve, maoM);
       sobre(); if (plate) pauldron(era);
       at(hx, hy, ang, () => K.v5 ? warHammer() : mace(era >= 5));
-      grip(fx, fy, glove); grip(hx, hy, glove);
+      grip(fx, fy, maoM); grip(hx, hy, maoM);
     } else if (spearman) {
       const hit = b.v !== 0, reach = Math.max(0, b.v), back = Math.max(0, -b.v);
       const hx = hit ? 1 + reach * 5.4 - back * 5 : -5.2 + g.sw * 0.5, hy = hit ? -5.6 : -3.2, ang = hit ? 1.5 : 0.03 + g.sw * 0.02;
@@ -1278,8 +1282,17 @@ function drawEngine(u, color, era) {
     wheel(-9.4, -4.4, 4.6, turn); wheel(8.4, -4.4, 4.6, turn);
     if (medV(u, era)) at(0, jolt, 0, () => {   // V: mantelete chapeado na frente e estandarte atrás
       stick(-12.6, -9, -12.6, -38, 1.5, WOOD_LT); part('M-12.6-38L-24-36L-20-33L-23.4-28.6L-12.6-29.6Z', color, () => { line('M-13-33.8L-21-33.2', GOLD, 1.4); }, .9); dot(-12.6, -39, 1.6, GOLD);
-      part('M12-24L17.4-22.4C19.4-16 19.4-9 17.4-2.6L12-4Z', '#8a6238', () => { line('M14-23.4L14-3.6M16-22.8L16-3', '#5a3b22', .7); fill('M11-20L20-18L20-15L11-17Z', STEEL_DK); fill('M11-10L20-9L20-6L11-7Z', STEEL_DK); for (const [x, y] of [[13, -18.6], [16.6, -17.6], [13, -8.4], [16.6, -7.6]]) dot(x, y, .7, EDGE); });
-      line('M12-24L17.4-22.4', GOLD, 1.5); part('M13.4-16.4L16.4-15.4L16.4-12L14.6-11L13.4-12.4Z', color, () => dot(14.8, -13.6, .9, GOLD), .8);
+      // escoras presas na longarina, para a parede não parecer solta
+      stick(12.6, -18, 3.6, -8.4, 1.3, '#6b4a2e'); stick(13, -10, 8, -7, 1.3, '#6b4a2e');
+      part('M10.4-20.6L12-20L12-2.4L10.4-3.4Z', '#4b3524', null, .8);   // espessura
+      const d = 'M12-20L14.2-24L16.2-22.6L18.2-26L20.4-23.6L20.4-6L12-2.4Z';   // tábuas de ponta, em três quartos
+      part(d, '#9b6d42', () => {
+        fill('M16.2-28L22-28L22-4L16.2-4Z', '#83582f');
+        line('M14.2-23.6V-3M16.2-22.4V-4M18.2-25.6V-5', '#5a3b22', .6);
+        for (const y of [-17.4, -7.6]) { line(`M11 ${y}L21 ${y - 3.8}`, OUT, 2.6); line(`M11 ${y}L21 ${y - 3.8}`, STEEL_DK, 1.7); for (const x of [13.2, 17.2, 19.6]) dot(x, y - (x - 11) * .38, .55, EDGE); }
+      });
+      line('M12-20L14.2-24L16.2-22.6L18.2-26L20.4-23.6', gold(era), 1.1);
+      ellipse(16.2, -13.4, 3.2, 3.5, OUT); ellipse(16.2, -13.4, 2.6, 2.9, color); ellipse(15.5, -14.4, 1, 1.2, hiOf(color)); dot(16.2, -13.4, 1.1, gold(era));
     });
   } else {
     wheel(6, -5.4, 4.6, turn, true);
