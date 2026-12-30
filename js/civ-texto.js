@@ -10,6 +10,8 @@ import { G } from './state.js';
 // 1º as frases inteiras (mudam de gênero, listam tropas ou citam o que o Egito não tem)
 const FRASES = [
   // eras
+  ['Era do Acampamento', 'Era da Aldeia do Nilo'], ['Era da Vila', 'Era do Nomo'],
+  ['Era da Fortaleza', 'Era do Reino'], ['Era do Castelo', 'Era do Império'],
   ['Guarda (escolta aldeões)', 'Duas adagas (escolta camponeses)'],
   ['Torre, Torre de vigia', 'Torre, Vigia'],
   ['Moinho, Aprisco (domesticar ovelha e cabra), Serraria, Doca', 'Celeiro, Curral (domesticar ovelha e cabra), Serraria, Porto do Nilo'],
