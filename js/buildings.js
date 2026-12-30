@@ -116,7 +116,7 @@ export function sendToRally(u, rally) {
 // ERAS (no Castelo / Fortaleza)
 // ---------------------------------------------------------------------
 export const ageOf = team => G.age ? G.age[team] : 1;
-export const nextAge = team => AGES[ageOf(team)] || null;   // AGES[1] = Era II
+export const nextAge = team => team === 0 && G.mission && ageOf(0) >= G.mission.maxAge ? null : AGES[ageOf(team)] || null;   // AGES[1] = Era II; missão tem teto
 // Dados da Base (nome, vida, flechas) na era atual do time
 export const baseInfo = team => AGES[ageOf(team) - 1].base;
 // Nome para mostrar: a Base usa o nome da era (Acampamento, Vila...)

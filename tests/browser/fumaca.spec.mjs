@@ -31,7 +31,7 @@ test('Nova partida pelo menu (clique de verdade) começa no Normal', async ({ jo
 test('Tipo de partida: modos que não existem mostram "Em breve" e voltam', async ({ jogo }) => {
   await jogo.click('#tutNo');
   await jogo.click('[data-panel="modes"]');
-  for (const id of ['campanha', 'missoes', 'desafios', 'pvp']) {
+  for (const id of ['missoes', 'desafios', 'pvp']) {
     await jogo.click(`[data-panel="soon:${id}"]`);
     await expect(jogo.locator('#overlay .soonpage')).toContainText('Em breve');
     await jogo.click('[data-panel="modes"]');

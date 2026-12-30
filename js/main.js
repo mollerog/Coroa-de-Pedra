@@ -15,7 +15,9 @@ import { updateFish, initFish, separateBoats } from './pesca.js';
 import { initFauna, updateFauna } from './fauna.js';
 import { initIntel } from './intel.js';
 import { updateTrails } from './trilhas.js';
-import { saveGame, loadGame, clearSave } from './save.js';
+import { saveGame, loadGame, clearSave, CAMPAIGN_KEY } from './save.js';
+import { montarMissao, updateMission, missao } from './campanha/motor.js';
+import { initPainel, tickPainel } from './campanha/painel.js';
 import { unlockAudio } from './audio.js';
 import { generateMap, parseMapCode, mapCode, computeSea, pickSea, SEA_PICK, MAP_TYPES } from './map.js';
 import { MAP_SIZE, MAP_SIZES, setMapSize, civLevel } from './config.js';
@@ -74,6 +76,7 @@ function startGame(level) {
   if (!battle.run) leaveBattleTest();
   leaveBench(); if (meter.report !== null || level !== 'desempenho') showMeter(false);
   if (level === 'continue') return continueGame();
+  if (level.startsWith('campanha:')) return startMission(level.split(':'));
   if (level === 'showcase') { resetToasts(); montarVitrine(1); return; }   // Debug vitrine: não toca no save
   if (level === 'desempenho') { resetToasts(); montarEstresse(); return; }   // Debug desempenho: não toca no save
   if (level === 'egito') { resetToasts(); montarArena(); return; }   // Debug expansão: não toca no save
@@ -112,32 +115,45 @@ function startGame(level) {
   decorateStatic();   // nomes dos botões fixos conforme o seu lado
   if (G.civ.includes('egypt')) toast(`Civilizações: ${civText()}`, 1, true);
   if (!spect && (MAP_TYPES[G.map.type] || {}).isles) toast(civHas('dock') ? 'Ilhas: o inimigo está do outro lado do mar. Para chegar lá, faça uma Doca e, na Era III, um Transporte' : 'Ilhas: o Egito ainda não tem Doca, então não há como atravessar. Use um mapa de terra', 1);
+  enterGame();
+}
+
+// Câmera, botões e laço ligados: partida montada ou carregada
+function enterGame() {
   app.speed = 1;
   cam.zoom = view.w < 700 ? 0.85 : 1;
   goHome();
   refreshActions();
   hideOverlay();
-  app.running = true;
-  app.paused = false;
-  app.frozen = false;
-  app.selectMode = false;
+  app.running = true; app.paused = false; app.frozen = false; app.selectMode = false;
   updateUI();
 }
 
 // Continua a partida salva no aparelho
-function continueGame() {
-  if (!loadGame()) { toTitle(); return; }
+function continueGame(key) {
+  if (!loadGame(key)) { toTitle(); return; }
+  if (key && (!missao() || missao().rev !== G.mission.rev)) {   // missão mudou numa atualização: recomeça
+    const { id } = G.mission, level = G.ai.level;
+    clearSave(key); startMission(['campanha', id, level]); return;
+  }
   resetToasts();
   decorateStatic();
   buildGround();
   redrawMinimapBase();
   updateFog(0, true);
-  cam.zoom = view.w < 700 ? 0.85 : 1;
-  goHome();
-  refreshActions();
-  hideOverlay();
-  app.running = true; app.paused = false; app.frozen = false; app.selectMode = false; app.speed = 1;
-  updateUI();
+  enterGame();
+}
+
+// Missão da campanha: "campanha:m1:normal" ou "campanha:continuar"
+function startMission([, id, level]) {
+  if (id === 'continuar') return continueGame(CAMPAIGN_KEY);
+  clearSave(CAMPAIGN_KEY);
+  montarMissao(id, level);
+  buildGround();
+  redrawMinimapBase();
+  resetToasts();
+  decorateStatic();
+  enterGame();
 }
 
 // Uma "batida" da lógica do jogo
@@ -162,7 +178,7 @@ function updateGame(dt) {
   updateStats();
   if (G.showcase) tickVitrine(dt);
   G.effects = G.effects.filter(f => (f.t += dt) < f.duration);
-  if (G.egypt?.bench) tickBench(dt); else if (G.egypt) tickArena(dt); else if (G.tutorial) updateTutorial(dt); else updateAI(dt);
+  if (G.egypt?.bench) tickBench(dt); else if (G.egypt) tickArena(dt); else if (G.tutorial) updateTutorial(dt); else if (G.mission) updateMission(dt); else updateAI(dt);
 }
 
 function resize() {
@@ -205,6 +221,7 @@ function loop(now) {
   frozenBadge.hidden = !(app.frozen && app.running && !app.paused && !G.over && !G.title);
   tickToasts();
   tickTutorialUI();
+  tickPainel();
   const t2 = clock();
   render();
   if (running) {
@@ -238,6 +255,7 @@ function toTitle() {
 setupUI(startGame, toTitle);
 initBattleTest({ startGame, updateGame });
 initTutorialUI(toTitle);
+initPainel();
 initHints();
 initTooltips();
 setupTitleScene(); // cena de fundo da tela inicial
