@@ -117,6 +117,12 @@ export function toast(text, prio = 0, spect = false) {
     if (toastNow.prio < 2) toastNow.until = Math.min(toastNow.until, toastNow.shown + TOAST_MIN);
   }
 }
+// Celular em pé: o aviso fica logo abaixo dos atalhos (que podem virar duas linhas); nas outras telas, a posição é a do CSS
+const emPe = window.matchMedia?.('(max-width: 560px) and (orientation: portrait)');
+function placeToast() {
+  const q = $('quick'), top = emPe?.matches ? q.offsetTop + q.offsetHeight + 6 + 'px' : '';
+  if ($('toast').style.top !== top) $('toast').style.top = top;
+}
 function showToast(t) {
   const el = $('toast');
   t.shown = clock(); t.until = t.shown + TOAST_SECONDS[t.prio];
@@ -124,9 +130,11 @@ function showToast(t) {
   el.textContent = t.text;
   el.classList.toggle('urgent', t.prio >= 2);
   el.style.opacity = 1;
+  placeToast();
 }
 // Chamado a cada quadro pelo main.js
 export function tickToasts() {
+  if (toastNow) placeToast();
   if (!toastNow || toastNow.until > clock()) return;
   const next = toastQueue.shift();
   if (next) { showToast(next); return; }

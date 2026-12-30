@@ -116,7 +116,7 @@ html, body {
 @keyframes pulse { 50% { filter: brightness(1.35); } }
 @media (prefers-reduced-motion: reduce) { #quick button { animation: none !important; } }
 
-/* Avisos: sempre colados na barra de recursos, por cima dos atalhos (não recebem toque) */
+/* Avisos: colados na barra de recursos; no celular em pé, logo abaixo dos atalhos (placeToast, ui.js) */
 #toast {
   position: absolute; left: 50%; top: 6px; transform: translateX(-50%); z-index: 7;
   width: max-content; text-align: center;

@@ -114,6 +114,8 @@ test('avisos ficam no alto também na partida comum (computador e celular em pé
     await page.evaluate(async () => (await import('/js/ui.js')).toast('Você está sendo atacado!', 2));
     const aviso = await page.locator('#toast').boundingBox(), mapa = await page.locator('#view').boundingBox();
     expect(aviso.height).toBeLessThan(60);
-    expect(aviso.y - mapa.y).toBeLessThan(12);
+    const atalhos = await page.locator('#quick').boundingBox();
+    if (width < height) expect(aviso.y).toBeGreaterThanOrEqual(atalhos.y + atalhos.height);   // em pé: abaixo dos botões
+    else expect(aviso.y - mapa.y).toBeLessThan(12);
   }
 });
