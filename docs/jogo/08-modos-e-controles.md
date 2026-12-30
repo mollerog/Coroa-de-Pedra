@@ -1,8 +1,18 @@
 # 08 · Modos de jogo e controles
 
+## Campanha
+
+Só a missão 1, **A fronteira** (Vau do Salgueiro), em três dificuldades. Mapa fixo de 48 casas, igual em toda partida. Começa com a Base a 60% da vida, 3 aldeões e o Explorador; vai até a Era II. O inimigo não tem economia: guardas no acampamento e duas incursões, aos 6 e aos 11 minutos. Vence quem derruba o acampamento; perde se a Base cair. O save da missão é separado do da partida comum, e o progresso fica só no aparelho.
+
+| Dificuldade | 1ª incursão | 2ª incursão | Guardas |
+|---|---|---|---|
+| Fácil | 2 lanceiros | 3 lanceiros | 3 lanceiros |
+| Normal | 3 lanceiros | 4 lanceiros, 2 arqueiros | 3 lanceiros, 2 arqueiros |
+| Difícil | 4 lanceiros, 1 arqueiro | 6 lanceiros, 3 arqueiros | 5 lanceiros, 3 arqueiros |
+
 ## Tela inicial
 
-**Nova partida** abre o **Tipo de partida**: **Contra o computador** (leva às opções abaixo), **Arena** (começa direto: o antigo Debug expansão, com Guarda de khopesh, Arqueiro medjai e as demais tropas egípcias e as medievais de terra, que você coloca no lado que quiser; sem IA, sem economia e sem save; recomeça pela barra de cima ou pela pausa) e **Campanha**, **Missões**, **Desafios** e **PVP**, que ainda não existem e mostram "Em breve". Em "Jogar de novo" e "Opções" do fim da partida nada muda.
+**Nova partida** abre o **Tipo de partida**: **Contra o computador** (leva às opções abaixo), **Arena** (começa direto: o antigo Debug expansão, com Guarda de khopesh, Arqueiro medjai e as demais tropas egípcias e as medievais de terra, que você coloca no lado que quiser; sem IA, sem economia e sem save; recomeça pela barra de cima ou pela pausa) **Campanha** ("O Passo entre os Reinos", ver abaixo) e **Missões**, **Desafios** e **PVP**, que ainda não existem e mostram "Em breve". Em "Jogar de novo" e "Opções" do fim da partida nada muda.
 
 Escolhe-se o **modo** (dificuldade), o **tamanho do mapa** (Pequeno 48, Médio 96, Grande 192), o **tipo de mapa** (Lagos, o mapa de sempre; Planície, aberta, com poucas poças, cerca de 4% de água e mata esparsa; Deserto, chão de areia, quase sem água, recursos poucos e mais longe; Rio, um rio com meandros no meio do mapa, entre as bases, com pontes já prontas; Relevo, com platôs de um ou dois níveis, paredões, rampas e bônus de altura no combate; Floresta densa, mata fechada com poucas passagens e clareiras de ouro escondidas; Nilo, um rio largo com savana e deserto, zebras, hipopótamos e um crocodilo alfa; **Mar**, com a forma sorteada a cada partida; e **Ilhas**, cada Base na sua ilha) e o terreno (Justo/Livre). Na seção recolhível **Regras da partida** ficam a **névoa**, a caça, os animais agressivos, as relíquias e as aldeias neutras; fechada, o título diz o que está fora do padrão. Também dá para **continuar** a partida salva.
 

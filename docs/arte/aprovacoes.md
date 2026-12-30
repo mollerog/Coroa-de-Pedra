@@ -439,3 +439,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/065/`. A catapulta vale a de `ajustes-catapulta-2.png`.
 - **APROVADO** por Gabriel em 29/12/2026 22:29 BRT: "Ah, beleza, tá aprovado."
 - Na trava: 2241 peças.
+
+## 066 · Campanha: telas da missão 1 (v0.225.0)
+
+- Telas novas: lista de missões, abertura, painel de objetivos e falas, pausa e fim da missão. O cartão Campanha deixou de ser "Em breve" e o topo mostra "Missão 1".
+- Imagens em `aprovacoes/066/`.
+- **APROVADO** por Gabriel em 30/12/2026 00:04 BRT, pelo cartão "Publicar para eu testar".

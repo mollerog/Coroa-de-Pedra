@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.224.0** (Egito: obra, dano, ruína e Debug construções das seis últimas construções); antes: **v0.223.0** (Egito: Serraria, Curral, Posto avançado, Pedreiros, Poço de ouro e Pedreira profunda; nomes das eras e Controles da pausa egípcios). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
+- Versão atual: **v0.225.0** (campanha "O Passo entre os Reinos", missão 1); antes: **v0.224.0** (Egito: obra, dano, ruína e Debug construções das seis últimas construções). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -33,6 +33,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 | `js/domesticar.js` | Domesticar animal, Cercado e Aprisco (guardar, soltar, cria) |
 | `js/intel.js` | Névoa e memória da IA |
 | `js/ui.js` | Menus, botões, ajuda |
+| `js/campanha/` | Campanha: `indice.js` (missões), `m1.js` (dados e textos), `m1-mapa.js` (mapa fixo), `motor.js` (regras; substitui a IA na missão), `telas.js`, `painel.js`, `progresso.js`. Save próprio (`cp_save_campanha`) |
 | `js/tutorial.js` | Oferta da 1ª abertura e modo Tutorial (passos, painel, destaque, incursão roteirizada) |
 | `js/save.js` | Save: copia todos os campos da entidade (campos novos são salvos sozinhos) |
 | `js/render/draw.js` | Primitivas: `box`, `pyramid`, `gable` (duas águas), `poly`, `ellipse`, `flag`, `floor` |
@@ -106,6 +107,7 @@ Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o
 
 ## Pendências fora da arte
 
+- Campanha: missão 1 publicada sem playtest; balanceamento não medido (quartel exige Era II e a 1ª incursão vem aos 6 min). Missões 2 e 3 não aprovadas para programar.
 - O que o Age of Empires 1 tem e o nosso não (só possibilidades, nada aprovado): `docs/jogo/11-pendencias-age1.md`.
 - "Aldeão não alcança a mina do meio": não foi reproduzido; aguardando o usuário descrever o que acontece.
 - IA acumulando recursos: falta uma etapa de balanceamento.
