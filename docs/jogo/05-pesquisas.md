@@ -158,4 +158,4 @@ Feitas **na própria Torre ou Balista pronta** e valem para todas do tipo (inclu
 | Adarves | Cidadela, IV | 200 madeira, 300 pedra | Cidadela atira 2 flechas a mais |
 | Criação de guerra | Estábulo, III | 200 comida, 100 ouro | Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo +20 de vida |
 
-A IA Normal e Difícil pesquisa (ver 07-ia-e-dificuldades.md); as do Posto avançado, não.
+A IA Normal e Difícil pesquisa (ver 07-ia-e-dificuldades.md); inclusive as do Posto avançado, quando ela tem um.

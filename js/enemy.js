@@ -44,7 +44,7 @@ import { updateIntel, aiKnows, aiSees, aiSeenTile, playerEstimate, exposedVillag
 import { tileVisible } from './fog.js';
 import { colony } from './ia-ilhas.js';
 import { walls, wallStone } from './ia-muralha.js';
-import { CIV_TECHS, CIV_LATE, techUseful, trainSupport } from './ia-civ.js';
+import { CIV_TECHS, CIV_LATE, techUseful, trainSupport, outpostWanted, postsOf } from './ia-civ.js';
 import { relics, relicPrize } from './ia-reliquias.js';
 import { chestNear } from './reliquias.js';
 import { naval, landing, startLanding, liftRoom, overseas } from './ia-naval.js';
@@ -340,6 +340,8 @@ function stoneShort(ctx) {
   const t = towerWanted(ctx);
   if (t) need += BUILDINGS[t.type].cost.stone;
   need += wallStone(ctx, AI, ME);   // muralha e portões
+  if (AI.postWant) need += BUILDINGS.outpost.cost.stone;
+  if (ctx.d.outposts && postsOf(ctx.buildings, true).length && !cityDone(ME, 'stockade') && ageOf(ME) >= CITY_TECHS.stockade.age) need += CITY_TECHS.stockade.cost.stone;
   return Math.max(0, need - (AI.res.stone || 0));
 }
 
@@ -572,7 +574,14 @@ function economy(ctx) {
   const tusk = d.elephants ? TROOPS.warelephant.techs : [];   // evolução do elefante: basta ter 2
   // Templo: Devoção se já viu Sacerdote seu; depois Fervor
   const faith = d.priests ? [...(ai.sawPriest ? ['devotion', 'devotion2'] : []), 'fervor'] : [];
-  const list = easy ? ['plow'] : [...ECO_TECHS, ...tusk, ...faith, ...B_TECHS, ...CIV_TECHS, ...(d.maxTech >= 3 ? [...B_LATE, ...CIV_LATE] : []), ...(d.elite ? ELITE_TECHS : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups,
+  // Posto avançado: onde já se coleta longe (`outpostWanted`); feito, a Estacada vem na frente
+  const post = outpostWanted(ctx, ME);
+  ai.postWant = !!post;
+  if (post && !ctx.wantAge && canAfford(BUILDINGS.outpost.cost, ME) && build('outpost', post.builders, ctx, post.at)) {
+    ai.postWant = false;
+    ctx.buildings = G.buildings.filter(b => b.team === ME && b.colony == null);
+  }
+  const list = easy ? ['plow'] : [...(postsOf(buildings, true).length ? ['stockade'] : []), ...ECO_TECHS, ...tusk, ...faith, ...B_TECHS, ...CIV_TECHS, ...(d.maxTech >= 3 ? [...B_LATE, ...CIV_LATE] : []), ...(d.elite ? ELITE_TECHS : []), ...(mon ? [1, 2, 3].map(i => mon.type + '_' + i) : []), ...ups,
     ...(d.mercs && ctx.army.some(u => u.band) ? ['veteran1', 'contract', ...(d.elite ? ['veteran2'] : [])] : [])];
   for (const t of list) {
     if (cityDone(ME, t) || cityBusy(ME, t) || !civHas(t, ME) || !techUseful(ctx, ME, t)) continue;

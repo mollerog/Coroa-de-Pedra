@@ -2,16 +2,17 @@
 // IA: as unidades e pesquisas próprias de cada lado (Egito e medieval).
 // `queueUnit` e `startCity` já recusam o que o lado não tem (civHas), então
 // as duas listas convivem aqui. Fácil não usa nada disto (`maxTech` 0).
-// Fora de propósito: o Posto avançado (e as pesquisas dele). Longe da Base ele
-// levava aldeões e Guardas para o meio do mapa, sem defesa.
+// O Posto avançado mora aqui também (`outpost`): só sobe onde os aldeões dela
+// JÁ coletam longe da Base e o lugar é seguro, para não puxar ninguém para o meio
+// do mapa. Feito, ela pesquisa a Estacada (flechas) e o que for do lado.
 // =====================================================================
-import { G } from './state.js';
-import { UNITS } from './config.js';
+import { G, aiOf, canAfford } from './state.js';
+import { UNITS, DEF, OUTPOST } from './config.js';
 import { queueUnit, ageOf } from './buildings.js';
 import { aiKnows } from './intel.js';
 
 // Pesquisas: as da Era III (Normal e Difícil) e as que só o Difícil faz
-export const CIV_TECHS = ['sledge', 'wedjat', 'vigil', 'baskets', 'hoist', 'logsled', 'carpentry', 'sealedsilo', 'bakery', 'ironwheels', 'warhorses'];
+export const CIV_TECHS = ['desertwell', 'shelterwall', 'caltrops', 'hostel', 'sledge', 'wedjat', 'vigil', 'baskets', 'hoist', 'logsled', 'carpentry', 'sealedsilo', 'bakery', 'ironwheels', 'warhorses'];
 export const CIV_LATE = ['wetleather', 'windlass', 'chariotcharge', 'royalsappers', 'crochide', 'oath', 'talus', 'ramparts'];
 
 // Só pesquisa quando há quem aproveite
@@ -58,4 +59,37 @@ export function trainSupport(ctx, team) {
     const b = buildings.find(o => o.type === at && o.progress >= 1 && !o.queue.length);
     if (b && owned(team, type) < max) queueUnit(b, type);
   }
+}
+
+// ---------- Posto avançado ----------
+// Lugar de coleta longe: a partir de FAR casas da Base, com PEOPLE aldeões ou mais por perto
+const POST = { far: OUTPOST.minOwnBase - 1, people: 2, near: 8, apart: 12, danger: 14, memory: 90, calm: 60, lost: 240, side: 0.7 };
+const hyp = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const mid = b => ({ x: b.x + b.size / 2, y: b.y + b.size / 2 });
+export const postsOf = (buildings, done) => buildings.filter(b => b.type === 'outpost' && (!done || b.progress >= 1));
+// Nada seu (tropa lembrada há pouco, prédio que atira) perto; e do lado dela do mapa, se já sabe onde você mora
+function safeSpot(ai, team, p, center) {
+  const intel = ai.intel;
+  if (intel.base && hyp(p, center) > POST.side * hyp(p, intel.base)) return false;
+  for (const s of Object.values(intel.units))
+    if (s.t !== 'villager' && s.t !== 'scout' && !DEF[s.t].boat && G.time - s.at < POST.memory && hyp(s, p) < POST.danger) return false;
+  return !G.buildings.some(b => b.team !== team && !b.dead && (DEF[b.type].rng || DEF[b.type].base) && hyp(mid(b), p) < POST.danger && aiKnows(b));
+}
+// Onde vale um Posto agora: { at, builders } ou null
+export function outpostWanted(ctx, team) {
+  const { d, center, villagers, buildings } = ctx, ai = aiOf(team);
+  if (!d.outposts || ageOf(team) < DEF.outpost.age) return null;
+  const posts = postsOf(buildings);
+  if (posts.length < (ai.posts || 0)) ai.postLost = G.time;   // derrubaram um: espera antes de arriscar de novo
+  ai.posts = posts.length;
+  if (posts.length >= Math.min(d.outposts, DEF.outpost.max) || posts.some(b => b.progress < 1)) return null;
+  if (G.time - (ai.alarmAt ?? -999) < POST.calm || G.time - (ai.postLost ?? -999) < POST.lost) return null;
+  const gathering = villagers.filter(v => v.state === 'gather' && v.target && v.target.kind === 'r');
+  for (const v of gathering) {
+    const at = { x: v.target.x + 0.5, y: v.target.y + 0.5 };
+    if (hyp(at, center) < POST.far || posts.some(b => hyp(mid(b), at) < POST.apart)) continue;
+    const crew = gathering.filter(o => hyp(o, at) < POST.near);
+    if (crew.length >= POST.people && safeSpot(ai, team, at, center)) return { at, builders: crew.slice(0, 2) };
+  }
+  return null;
 }

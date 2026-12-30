@@ -28,7 +28,8 @@
 | Era máxima | V | Fácil III, Normal IV, Difícil V |
 | Ataca antes da Era II | pode | nunca |
 | Doca, pesca, Galés, navio de cerco e Transporte | pode usar | só nos mapas de Mar (ver [07](07-ia-e-dificuldades.md)) |
-| Posto avançado, Torre de vigia, Biblioteca | pode usar | não usa |
+| Torre de vigia, Biblioteca | pode usar | não usa |
+| Posto avançado | pode usar | Normal e Difícil (até 2, onde já coleta longe) |
 | Trapaças do Debug mestre | valem (as que você marcar) | não |
 | Debug Infinity (recursos sem fim, 10× mais rápido) | vale | não |
 | Avisos e sons | todos ("Você está sendo atacado!", pesquisa pronta etc.) | nenhum, só alguns avisos sobre ele ("O inimigo chegou à Era…", tambores de guerra) |
@@ -36,7 +37,7 @@
 
 ## O que a IA (Vermelho) nunca faz
 
-- **Não constrói:** Paliçada, Portão de madeira, Torre de vigia, Posto avançado, Biblioteca. Muralha e portão de pedra ela faz só no Difícil. Torre e Balista ela faz só no Normal e no Difícil (ver [07](07-ia-e-dificuldades.md)). Doca, pesca e Galés ela faz nos mapas de Mar; nos outros, só se houver água grande com cardume a até 18 casas da Base, e aí só pesca e se defende (não ataca pelo lago). No mapa Ilhas, do Normal em diante, manda um grupo de aldeões (4 no Normal, 5 no Difícil) a uma ilha sem dono na Era III: faz um Depósito, coleta ouro e pedra e depois muda de ilha ou volta. Uma ilha por vez; se perde o grupo, evita aquela ilha por 5 minutos. A Oficina de cantaria ela só faz no Debug IAs, e a Cidadela só no Difícil e nos modos Debug (`elite` > 0), como descrito em [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).
+- **Não constrói:** Paliçada, Portão de madeira, Torre de vigia, Biblioteca. Muralha e portão de pedra ela faz só no Difícil. Torre e Balista ela faz só no Normal e no Difícil (ver [07](07-ia-e-dificuldades.md)). Doca, pesca e Galés ela faz nos mapas de Mar; nos outros, só se houver água grande com cardume a até 18 casas da Base, e aí só pesca e se defende (não ataca pelo lago). No mapa Ilhas, do Normal em diante, manda um grupo de aldeões (4 no Normal, 5 no Difícil) a uma ilha sem dono na Era III: faz um Depósito, coleta ouro e pedra e depois muda de ilha ou volta. Uma ilha por vez; se perde o grupo, evita aquela ilha por 5 minutos. A Oficina de cantaria ela só faz no Debug IAs, e a Cidadela só no Difícil e nos modos Debug (`elite` > 0), como descrito em [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).
 - **Não pesquisa:** Muralhas de pedra. No Fácil, das pesquisas da cidade só faz Arado, e não usa o Ferreiro.
 - O Fácil só treina Cavaleiro no Estábulo (sem Arqueiro a cavalo nem Lanceiro a cavalo).
 - Pesquisas que a IA faz, por dificuldade, e o resto do comportamento: [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md).

@@ -90,7 +90,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Regras de colocação: as de sempre (casa explorada; 8 casas da Base inimiga) e **no mínimo 16 casas da sua própria Base** (borda a borda; `OUTPOST.minOwnBase`). **Máximo 2** por jogador.
 - Pesquisa **Estacada** (Era III, 120 madeira + 60 pedra, 30 s): +40% de vida (também nos já construídos) e passa a atirar flechas fracas (alcance 6, dano 3, a cada 1,6 s), só no que o dono vê. A Cantaria não afeta o Posto.
 - Abriga 10 pessoas; com a Estacada, até +2 flechas.
-- A IA **não** constrói; ela pode destruí-lo como qualquer prédio. Mini dica `outpost` quando um aldeão carregado está a mais de 18 casas de qualquer entrega.
+- A IA Normal e Difícil constrói até 2, só onde já coleta longe da Base e sem perigo (ver [07](07-ia-e-dificuldades.md)); a Fácil não. Mini dica `outpost` quando um aldeão carregado está a mais de 18 casas de qualquer entrega.
 
 ### Serraria
 - Era II, 100 de madeira, 2×2, 400 de vida, obra de 20 s. Vai **em cima de 4 árvores vivas em quadrado** (as 4 casas do lote), sem ocupar as casas; nenhuma delas pode já ter Serraria. Pode ser espelhada (R). **Não é ponto de entrega.**

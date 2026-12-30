@@ -278,4 +278,4 @@ Não se treinam e não recebem melhorias do Ferreiro. Cada era libera um grupo n
 | Pregador | Templo, IV | 60 comida, 90 ouro | 45 | 0 | — | Aliados a até 3 casas causam 15% mais dano |
 | Arqueiro real | Cidadela, IV | 120 comida, 160 ouro | 90 | 10 | 7 | Elite (máx. 5) |
 
-O Posto avançado medieval também treina Explorador e Escaramuçador. A IA Normal e Difícil treina as novas (v0.214.0); ela não constrói Posto avançado.
+O Posto avançado medieval também treina Explorador e Escaramuçador. A IA Normal e Difícil treina as novas (v0.214.0); no Posto avançado ela não treina nada.
