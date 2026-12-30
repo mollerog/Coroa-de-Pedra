@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.220.0** (Egito: Casa da Vida, a Biblioteca, com desenho próprio nas Eras III a V; aprovação 062).
 - **v0.219.0** (jogando de Egito, os textos usam os nomes egípcios, `js/civ-texto.js`; texto novo com nome medieval precisa das regras de lá).
 - **v0.218.0** (animal domesticado e carro de carga fora do botão Exército, do Atacar movendo e das ordens de ataque).
 - **v0.217.0** (medieval, desenho por era, leva 2: Machadeiro, Fundeiro e Paveseiro).

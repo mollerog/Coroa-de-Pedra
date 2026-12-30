@@ -424,3 +424,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/063/`.
 - **APROVADO** por Gabriel em 29/12/2026 20:04 BRT: "Ficou bom, pode publicar."
 - Na trava: `egito/jogo/predio/farm/*` e `egito/jogo/muro/fazendas/*`, 55 peças.
+
+## 064 · Medieval: Explorador, Emboscador e Montante por era, leva 3 (v0.222.0)
+
+- Explorador ganha desenho novo nas Eras I, II, IV e V (a III é a de antes). Emboscador, nas II, IV e V. Montante, na V (a IV é a de antes). Os ícones não mudam.
+- Imagens em `aprovacoes/064/`.
+- **APROVADO** por Gabriel em 29/12/2026 21:25 BRT: "Aprovados".
+- Na trava: `unidade/{scout era1-2,4-5, ambusher era2,4-5, greatsword era5}`, 144 peças.
