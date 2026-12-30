@@ -410,3 +410,32 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/061/`.
 - **APROVADO** por Gabriel em 29/12/2026 19:43 BRT: "aprovado".
 - Na trava: `unidade/{axeman era1-2,4-5, slinger era1-2,4-5, paveser era4-5}`, 180 peças.
+
+## 062 · Egito: Casa da Vida por era (v0.220.0)
+
+- A Biblioteca do Egito deixa o desenho medieval: desenho próprio nas Eras III, IV e V (V: opção A, "sala das colunas"), com obra, dano e ruína.
+- Imagens em `aprovacoes/062/`.
+- **APROVADO** por Gabriel em 29/12/2026 20:04 BRT: "Beleza, pode publicar."
+- Na trava: `egito/jogo/predio/library/*` e o ícone, 34 peças (os 33 desenhos e o ícone `egb_library3`).
+
+## 063 · Egito: muro do Campo irrigado com as quinas fechadas (v0.221.0)
+
+- O muro do conjunto de Campos passa a ser uma peça só, com quinas em meia-esquadria, nas Eras I a V. Faces retas e de cor lisa. Lavoura, shaduf, roda, obra e ruína não mudam de desenho.
+- Imagens em `aprovacoes/063/`.
+- **APROVADO** por Gabriel em 29/12/2026 20:04 BRT: "Ficou bom, pode publicar."
+- Na trava: `egito/jogo/predio/farm/*` e `egito/jogo/muro/fazendas/*`, 55 peças.
+
+## 064 · Medieval: Explorador, Emboscador e Montante por era, leva 3 (v0.222.0)
+
+- Explorador ganha desenho novo nas Eras I, II, IV e V (a III é a de antes). Emboscador, nas II, IV e V. Montante, na V (a IV é a de antes). Os ícones não mudam.
+- Imagens em `aprovacoes/064/`.
+- **APROVADO** por Gabriel em 29/12/2026 21:25 BRT: "Aprovados".
+- Na trava: `unidade/{scout era1-2,4-5, ambusher era2,4-5, greatsword era5}`, 144 peças.
+
+## 065 · Medieval: resto das unidades por era, bandidos recrutados e animais domados (v0.222.0)
+
+- Desenho por era do que faltava em terra e mar (levas 4 e 5), bandidos recrutados (Eras II a V) e animais domados.
+- Ajustes pedidos no fim: mastro menor no lugar da vela triangular; braços e mãos do Maceiro no golpe (muda III e IV, aprovadas na 059); mantelete da catapulta V de perfil.
+- Imagens em `aprovacoes/065/`. A catapulta vale a de `ajustes-catapulta-2.png`.
+- **APROVADO** por Gabriel em 29/12/2026 22:29 BRT: "Ah, beleza, tá aprovado."
+- Na trava: 2241 peças.
