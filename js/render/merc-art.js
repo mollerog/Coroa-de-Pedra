@@ -198,7 +198,8 @@ function crossbow(ready) {
   if (ready) { line('M-1.6-.8L9.6-.8', OUT, 1.5); line('M-1.6-.8L9.6-.8', '#e0cfa4', 0.8); part('M9.2-2L12.6-.8L9.2.4Z', STEEL, null, 0.7); }
 }
 // Montante: boina larga com duas plumas, mangas bufantes e uma perna na cor do time, peitoral de aço e a espada de duas mãos
-function greatsword(u, C) {
+function greatsword(u, C, era = 4) {
+  const top = era >= 5;
   const g = stride(u), b = blow(u), v = b.v, l = Math.max(0, v) * 2.6, hit = v !== 0;
   if (!u.walking) { g.f = hit ? [2 + l, 0] : [2.6, 0]; g.n = hit ? [-2.6 - Math.abs(v), 0] : [-2.6, 0]; }
   humanLeg(true, g, '#3b332c', '#241a14'); humanLeg(false, g, C, '#3d291b');
@@ -209,12 +210,22 @@ function greatsword(u, C) {
     const ang = hit ? (v > 0 ? lerp(-0.7, 1.75, v) : lerp(0.75, -0.95, -v)) : rest ? Math.PI : 0.7;
     const h2x = hx - Math.sin(ang) * 3.4, h2y = hy + Math.cos(ang) * 3.4;
     const puff = (x, y, r) => { dot(x, y, r + 0.6, OUT); dot(x, y, r, C); dot(x - 0.6, y - 0.7, r * 0.45, tint(C, 1.35)); if (near) line(`M${x - 1} ${y - 1.6}L${x - .6} ${y + 1.8}M${x + 1} ${y - 1.6}L${x + 1.3} ${y + 1.6}`, '#f3ead2', 0.7); };
+    if (top) part('M-2.6-9.6C-7.4-7.6-9.6-1-11.8 7.2L-9 5.8L-7.6 8.6L-5.2 6L-2.8 7.4C-2.4 2-1.8-4-.2-9.4Z', C, () => { ellipse(-7.6, 0, 1.6, 6, tint(C, 0.72)); line('M-11.4 6.2L-9 4.8L-7.6 7.6L-5.2 5L-3 6.4', GOLD, 1.3); });   // capa longa
     arm(3.4, -7.8, h2x, h2y, 1, tint(C, 0.7), LEATHER, 1.6);
     part(TUNIC, '#4a3a2c', () => ellipse(4.6, -2, 1.7, 8, '#2f241a'));
-    part('M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4.2-3 3.8-1.6L-3.4-1.4C-3.8-3.4-4.4-5.4-3.9-7.6Z', STEEL, () => { ellipse(4.4, -4, 1.7, 5, STEEL_DK); ellipse(-2, -7.4, 1.4, 1.8, EDGE); line('M1-9.6L1.4-1.6', STEEL_DK, 0.7); });
+    part('M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4.2-3 3.8-1.6L-3.4-1.4C-3.8-3.4-4.4-5.4-3.9-7.6Z', STEEL, () => { ellipse(4.4, -4, 1.7, 5, STEEL_DK); ellipse(-2, -7.4, 1.4, 1.8, EDGE); line('M1-9.6L1.4-1.6', STEEL_DK, 0.7); if (top) { line('M-4-7.8C-1.6-9.4 2.6-9.4 4.6-7.6', GOLD, 1.3); fill('M.9-7L2.6-4.6L.9-2.4L-.8-4.6Z', GOLD); } });
+    if (top) part('M-4-2L4.2-2.2L5 3C3.4 3.8 2 3.6 1 2C-.2 3.8-2.4 4-4.4 3Z', STEEL, () => { line('M-4.2 2.8C-2.4 3.8-.2 3.6 1 1.8C2 3.4 3.4 3.6 4.8 2.8', GOLD, 1.1); }, .9);   // coxotes
     line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', OUT, 2.6); line('M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', LEATHER, 1.8); dot(1.6, -0.7, 0.9, GOLD);
     at(0.9, -13, v * -0.05, () => {
       part('M-2.7-.8C-2.6-3-.8-3.9.8-3.8C2.5-3.6 3.3-2.2 3.2-.8L4 .5C4 .9 3.6 1.1 3.2 1.1C3.2 2.5 2.2 3.4 1 3.3C-1.2 3.2-2.8 1.5-2.7-.8Z', TAN);
+      if (top) {   // elmo fechado com três plumas
+        part('M-2.4-5C-5.6-11.4-11-11.6-12.8-7C-10.4-8.6-8.4-8-7-6C-6-4.6-4.4-4.2-3-4.6Z', C, () => line('M-3.4-5.4C-6-9.6-9-9.8-11.6-7.4', tint(C, 1.4), .8), .9);
+        part('M-1-6C-2.6-12-7-13.8-10-12.2C-7.4-11.8-5.6-10.4-4.8-8.4C-4-6.8-2.8-6-1-6Z', '#f3ead2', null, .9);
+        part('M.6-6.4C.4-11.6 2.8-14.4 6-14.2C4.2-12.4 3.6-10 3.6-6.2Z', C, null, .9);
+        part('M-3.6 3.4C-4.4-.6-4-5.4.8-6.4C4-6.2 5-3.6 4.8-1L5.6 1.4L3.2 4C1 4.8-1.6 4.6-3.6 3.4Z', STEEL, () => { ellipse(-3, -.6, 1.2, 4, STEEL_DK); ellipse(-.6, -3.8, 1, 1.8, EDGE); });
+        line('M.2-1.2L5-1', OUT, 1.6); line('M-3-3.6C-1-5 2.4-5.2 4.6-3.4', GOLD, 1.3); line('M-3.4 3.4C-1.4 4.6 1.2 4.6 3.4 3.8', GOLD, 1.2); dot(1.2, 1.6, .5, STEEL_DK); dot(3, 1.8, .5, STEEL_DK);
+        return;
+      }
       part('M-3-1.6C-4 .6-3.8 2.6-3 4C-2 3-1.6 1.4-1.4-.8Z', '#4b3524', null, 0.7);
       part('M.2 1.6C1.6 1.2 3 1.4 4.4 2.2C3.2 2.2 2.6 2.8 2.2 2.6C1.4 2.8.8 2.4.2 1.6Z', '#4b3524', null, 0.6);   // bigode
       dot(2.1, -0.3, 0.55, '#1d110a');
@@ -226,11 +237,17 @@ function greatsword(u, C) {
     });
     if (v > 0) at(-0.6, -7.4, 0, () => slash(b.p, 27, -1.9, 0.7));   // golpe largo: pega vários
     arm(-2.6, -7.6, hx, hy, 1, C, LEATHER, 1.7);
-    puff(-3.4, -7.4, 2.7); puff(3.6, -8.2, 1.9);
+    if (top) for (const [x, y, r] of [[-3.4, -7.6, 3.2], [3.8, -8.4, 2.4]]) { dot(x, y, r + .6, OUT); dot(x, y, r, STEEL); dot(x - .7, y - .8, r * .45, EDGE); line(`M${x - r} ${y + 1}Q${x} ${y + r + .8} ${x + r} ${y + 1}`, GOLD, 1.2); }
+    else { puff(-3.4, -7.4, 2.7); puff(3.6, -8.2, 1.9); }
     // a espada vai na frente de tudo, com as duas mãos no cabo
-    at(hx, hy, ang, bigSword);
+    at(hx, hy, ang, top ? flamberge : bigSword);
     for (const [x, y] of [[h2x, h2y], [hx, hy]]) { dot(x, y, 1.6, OUT); dot(x, y, 1.2, LEATHER); }
   });
+}
+function flamberge() {   // V: lâmina ondulada com guarda dourada
+  line('M0-1L0 5.6', OUT, 2.6); line('M0-1L0 5.6', '#7a2f24', 1.6); dot(0, 6.4, 2, OUT); dot(0, 6.4, 1.5, GOLD);
+  part('M-1.5-1.8L-1.5-5.2L-3.4-6.8L-1.4-7.6C-2.8-9-.4-10.4-1.6-12C-3-13.6-.4-14.8-1.4-16.8L0-21L1.4-16.8C.4-15.2 3-13.8 1.6-12.2C.4-10.6 2.8-9.2 1.4-7.6L3.4-6.8L1.5-5.2L1.5-1.8Z', STEEL, () => { line('M-.4-2L-.3-18', EDGE, 0.9); line('M.7-2L.6-18', STEEL_DK, 0.7); });
+  line('M-5.6-2.6C-3.6-.8-1.6-1.4 0-1.4C1.6-1.4 3.6-.8 5.6-2.6', OUT, 3); line('M-5.6-2.6C-3.6-.8-1.6-1.4 0-1.4C1.6-1.4 3.6-.8 5.6-2.6', GOLD, 1.8); dot(0, -1.4, 1.2, '#c0392b');
 }
 function bigSword() {
   line('M0-1L0 5.6', OUT, 2.6); line('M0-1L0 5.6', LEATHER, 1.6); dot(0, 6.4, 1.7, OUT); dot(0, 6.4, 1.2, GOLD);

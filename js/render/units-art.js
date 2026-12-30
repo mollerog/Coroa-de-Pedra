@@ -483,33 +483,39 @@ function drawSkirmisher(u, color, era) {
 const LEAF = ['#5d7f34', '#7a9a3f', '#43602a'];
 const leafAt = (x, y, r, k) => at(x, y, r, () => part('M0-2.3C1.6-1.4 1.8 .8 0 2.6C-1.8 .8-1.6-1.4 0-2.3Z', LEAF[k % 3], null, 0.6));
 function drawAmbusher(u, color, era) {
-  const g = stride(u), fight = u.state === 'attack' && !u.walking, shot = u.attackAnim > 0, aim = fight || shot;
+  const g = stride(u), fight = u.state === 'attack' && !u.walking, shot = u.attackAnim > 0, aim = fight || shot, poor = era <= 2, big = era >= 4, top = era >= 5;
   const pull = fight && !shot ? ease(clamp(1.15 - u.cooldown / UNITS.ambusher.cd)) : 0;
   if (aim) { g.f = [3.4, 0]; g.n = [-2.8, 0]; g.y += 1.3; }   // agachado, um pé à frente
   humanLeg(true, g, tint('#54482f', 0.7), tint(BOOT, 0.8)); humanLeg(false, g, '#54482f', BOOT);
   at(0, g.y, aim ? 0.04 : u.walking ? 0.09 : 0, () => {
     // capa de folhas nas costas e aljava
-    part('M-3-9.4C-5.4-7.6-6.8-3.4-7 2.6L-5 1.2L-3.8 3.4L-2.2 1.4C-2-2.6-1.6-6.4-.6-9Z', '#4c6b2c');
-    for (const [x, y, r, k] of [[-4.6, -5.8, 0.7, 1], [-5.6, -2, 0.4, 0], [-4, -0.2, 0.2, 2], [-6, 1, 0.5, 1]]) leafAt(x, y, r, k);
+    if (top) part('M-3-9.6C-7-7-9.4-1-11.4 7L-8.8 5.6L-7.4 8.4L-5 5.8L-2.6 7.2C-2 2-1.4-5-.2-9.4Z', color, () => ellipse(-7.6, 0, 1.6, 6, tint(color, 0.72)));   // forro do time
+    if (big) { part('M-3-9.6C-6.6-7.6-8.8-2-9.6 6L-7.4 4.2L-6.2 6.8L-4.4 4L-2.6 5.4C-2 0-1.6-6-.6-9.2Z', '#4c6b2c'); for (const [x, y, r, k] of [[-6.2, -6, 1, 0], [-7.6, -2, .5, 1], [-5.4, -1.6, .9, 2], [-8.4, 2, .3, 0], [-6.2, 2.6, .7, 1], [-4, 2.2, .2, 2]]) leafAt(x, y, r, k); }
+    else if (!poor) part('M-3-9.4C-5.4-7.6-6.8-3.4-7 2.6L-5 1.2L-3.8 3.4L-2.2 1.4C-2-2.6-1.6-6.4-.6-9Z', '#4c6b2c');
+    if (!poor) for (const [x, y, r, k] of [[-4.6, -5.8, 0.7, 1], [-5.6, -2, 0.4, 0], [-4, -0.2, 0.2, 2], [-6, 1, 0.5, 1]]) leafAt(x, y, r, k);
     at(-3.8, -5.6, -0.6, () => { line('M-.8-6L-1.2-9M.8-6L1-9.4', '#e8dfc4', 1); part('M-1.5-6.2L1.7-6.2L1.3 2.6L-1.1 2.6Z', LEATHER, null, 0.8); });
     const bx = aim ? 9.4 : 6.6 + g.sw * 0.4, by = aim ? -8.6 : -3.2, nx = lerp(bx - 1.7, 1.6, pull);
     arm(3.2, -7.8, bx, by, aim ? 0.6 : 1, tint('#7a6a45', 0.8), SKIN);
     torso('tunic', u.team, color, era);
     if (near) line('M-3.4-8.4L3.6-2', OUT, 1.6); line('M-3.4-8.4L3.6-2', LEATHER, 1);
-    const folhas = () => { for (const [x, y, r, k] of [[-3.4, -8.8, 1.1, 0], [-1.4, -9.6, 0.5, 1], [3.4, -8.8, -1, 2]]) leafAt(x, y, r, k); };   // folhas nos ombros
+    const folhas = () => { if (poor) return; for (const [x, y, r, k] of [[-3.4, -8.8, 1.1, 0], [-1.4, -9.6, 0.5, 1], [3.4, -8.8, -1, 2], ...(big ? [[-5, -7.4, 1.5, 1], [-2.6, -7, .8, 2], [1.4, -9.8, -.4, 0], [5, -7.2, -1.5, 1]] : [])]) leafAt(x, y, r, k); };   // folhas nos ombros
     folhas();
     const cabeca = () => at(0.9, -13, 0, () => {
       face();
-      part('M-2.4 1.2C-.4.4 2 .4 3.6 1L3.2 3.6C1.6 4.6-.4 4.6-1.6 3.6Z', '#3f4f28', null, 0.8);   // pano no rosto
+      if (!poor) part('M-2.4 1.2C-.4.4 2 .4 3.6 1L3.2 3.6C1.6 4.6-.4 4.6-1.6 3.6Z', '#3f4f28', null, 0.8);   // pano no rosto
+      if (poor) { part('M3.4-2.2C3-4.6 1-5.8-1.2-5.2C-3.4-4.4-4.2-2-4 .6C-3.9 2.4-4.4 3.2-4.8 4C-3 4.8-.6 4.6.4 3.6C-.4 1.6-1 -.6 .6-1.8C1.6-2.4 2.6-2.4 3.4-2.2Z', '#8a6e48', () => ellipse(-1, -4.2, 2.8, 1.1, '#ab8d63')); return; }
+      if (top) { part('M-2.4-5.4C-4.4-9.4-7-11-10-10.8C-8-9-6.4-6.8-4.4-4Z', '#f3ead2', () => line('M-8.6-10C-6.8-8.4-5.4-6.6-4.2-4.8', '#8a6440', .8), .9); part('M-.6-5.8C-1-9.8-3-12.4-5.8-13.4C-4.6-11-3.6-8.6-2.8-5.2Z', color, null, .9); }   // duas penas
       part('M3.6-2.2C3.2-4.8 1-6.2-1.2-5.6C-3.8-4.8-5.6-2.8-8.2-2.6C-6-1.4-5 .4-4.6 2.2C-3.8 3.6-2.8 4-1.8 3.6C-1.6 1.2-1 -1 .6-1.9C1.6-2.4 2.6-2.4 3.6-2.2Z', '#55702f', () => { ellipse(-1, -4.6, 3, 1.2, '#7d9b48'); });
       leafAt(-4.4, -2.6, 1.9, 1); leafAt(-2.6, -4.6, 2.5, 0);
+      if (big) { leafAt(-.2, -5.8, 3.3, 2); leafAt(-6.2, -2, 1.2, 2); leafAt(-4, .8, .6, 0); }
+      if (top) line('M3.4-2.4C2.6-4.6 1-5.8-1-5.4', GOLD, 1.1);
     });
     cabeca();
     if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.2 : by, 1, '#7a6a45', SKIN);
     else arm(-2.6, -7.6, -3.8 - g.sw * 1.8, 0.4, 1, '#7a6a45', SKIN);
     sobreOmbro(-2.6, -7.6, () => { folhas(); cabeca(); });
     if (shot) grip(-1.6, -9.2, SKIN);
-    at(bx, by, aim ? 0 : 0.32, () => bow(8.4, pull, aim ? [nx - bx, 0] : [-1.6, 0]));
+    at(bx, by, aim ? 0 : 0.32, () => { const h = poor ? 6.8 : big ? 10.4 : 8.4; bow(h, pull, aim ? [nx - bx, 0] : [-1.6, 0]); if (top) for (const y of [-h, h]) dot(-1.4, y * .96, 1.1, GOLD); });
     dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
     if (pull > 0.1) { stick(nx, by, nx + 10, by, 0.5, '#d8c08a'); at(nx, by, 0, () => part('M10-1.2L13 0L10 1.2Z', STEEL, null, 0.7)); grip(nx - 0.4, by, SKIN); }
   });
@@ -839,6 +845,7 @@ export function coxas(g, C, sombras) {
 function drawRider(u, color, era) {
   const type = u.type, royal = type === 'royalknight', scout = type === 'scout', bowman = type === 'horsearcher', roper = type === 'roper', lance = royal || type === 'lancer';
   const C = HORSE_C[type], S = HORSE, g = horseGait(u), b = blow(u), tier = royal ? 1 : type === 'cavalry' ? tierOf(u) : 0, gold = royal || era >= 5, plate = royal || (era >= 4 && !scout && !bowman);
+  const sc1 = scout && era <= 1, sc4 = scout && era === 4, sc5 = scout && era >= 5;
   const barde = royal ? '#e2b647' : STEEL, bardeHi = royal ? '#fbe29a' : EDGE, bardeDk = royal ? '#9c7420' : STEEL_DK;
   ellipse(0, 0, 13, 4.4, 'rgba(0,0,0,.22)');
   const nod = g.run ? 0.26 + Math.sin(g.t * TAU) * 0.09 : Math.sin(G.time * 1.9 + u.id) * 0.04;
@@ -865,17 +872,42 @@ function drawRider(u, color, era) {
     neck(() => part(S.mane, C.mane, null, 0.7));
     // manta do time
     const hem = royal ? 'M-9.6-6C-5-4.6 2.4-4.6 7-5.8' : scout ? 'M-6.4-12.6C-3-11.6 1.6-11.4 5-12.4' : 'M-7.6-9C-4-8 2-7.8 6.2-8.8';
-    part(royal ? CLOTH_LONG : scout ? CLOTH_SMALL : CLOTH, color, () => { ellipse(-4, -15, 3, 4, tint(color, 1.25)); ellipse(5.8, -11, 1.8, 7, tint(color, 0.7)); line(hem, gold ? GOLD : '#ece2c8', royal ? 1.8 : 1.1); if (royal) for (const [x, y] of [[-6, -9], [5, -9], [-6.6, -14]]) dot(x, y, 0.9, GOLD); });
+    if (!sc1) part(royal ? CLOTH_LONG : scout ? CLOTH_SMALL : CLOTH, color, () => { ellipse(-4, -15, 3, 4, tint(color, 1.25)); ellipse(5.8, -11, 1.8, 7, tint(color, 0.7)); line(hem, gold ? GOLD : '#ece2c8', royal ? 1.8 : 1.1); if (royal) for (const [x, y] of [[-6, -9], [5, -9], [-6.6, -14]]) dot(x, y, 0.9, GOLD); });
     if (tier) part('M5-17.6C7.4-18.8 10-18 10.8-16C11.4-13.2 10.8-10.8 9.4-9C7.6-8 6-8.2 5-8.8C5.8-11.6 5.8-14.6 5-17.6Z', barde, () => { ellipse(9.8, -15, 1.4, 3, bardeHi); line('M5-13.6L11-14.4M5-10.8L11-11.6', bardeDk, 0.7); });
     part('M-5.4-18.6C-5.6-20.4-4.8-21-4-20.6C-2-19 1.6-19 3-20.4C3.8-20.8 4.4-20 4-18.6C1.4-17.2-3-17.2-5.4-18.6Z', LEATHER);   // sela
+    if (sc4) at(-7.4, -18.4, -0.15, () => { part('M-3.6-2.2C-1-3.4 2-3.2 3.4-1.8C3.6 0 3 1.6 1.8 2.2C-.6 2.6-2.8 2.2-3.8.8Z', '#a9825a', () => ellipse(0, 1, 3.6, 1, '#7a5432')); line('M-1.4-3L-1.4 2.4M1.2-2.8L1.2 2.4', color, 1.2); });   // rolo de viagem
     // cavaleiro: perna no estribo e tronco
-    const hipY = -19 - (g.run ? Math.max(0, Math.sin(g.t * TAU + 1)) * 0.7 : 0), light = scout || roper || (bowman && era <= 3);
-    const sleeve = plate ? STEEL : scout ? '#d9c79c' : light ? '#d9c79c' : MAIL, glove = plate ? STEEL : LEATHER, legC = plate ? STEEL_DK : light ? pants : '#5f5a55', bootC = plate ? '#5d646c' : BOOT, RL = { ...LEG_N, up: 5.6, low: 6, bota: true };
+    const hipY = -19 - (g.run ? Math.max(0, Math.sin(g.t * TAU + 1)) * 0.7 : 0), light = (scout && !sc5) || roper || (bowman && era <= 3);
+    const sleeve = plate ? STEEL : sc1 ? SKIN : sc5 ? MAIL : scout ? '#d9c79c' : light ? '#d9c79c' : MAIL, glove = plate ? STEEL : LEATHER, legC = plate ? STEEL_DK : light ? pants : '#5f5a55', bootC = plate ? '#5d646c' : BOOT, RL = { ...LEG_N, up: 5.6, low: 6, bota: true };
     leg(-0.6, hipY + 0.6, 2.8, -8.4, -1, RL, legC, bootC, OUT); leg(-0.6, hipY + 0.6, 2.8, -8.4, -1, RL, legC, bootC);
     const couch = lance && (u.charged || b.v > 0);
     at(-0.4, hipY, (g.run ? 0.12 : 0) + (couch ? 0.12 : 0) + (bowman ? 0 : b.v * 0.16), () => {
       ctx.scale(0.95, 0.95);
-      const cabeca = () => at(0.9, -13, 0, () => HATS[royal ? 'crest' : scout ? 'hood' : bowman ? (era <= 3 ? 'hood' : 'kettle') : era <= 3 ? 'coif' : 'helm'](scout ? color : bowman ? TEAM_COLORS_DARK[u.team] : color, gold));
+      const cabeca = () => at(0.9, -13, 0, () => {
+        if (sc1) {   // sem capuz: cabelo solto e tira do time
+          face(); part('M-3.4-.6C-4-4.4-1.4-6 1-5.8C3.2-5.6 4.2-4 3.8-2.2C2-3 .2-2.6-.8-1.6C-1.6-.6-2 1.4-3 2.6C-3.6 1.6-3.4.6-3.4-.6Z', '#6b4a2c', () => ellipse(-.6, -4.6, 2.4, .9, '#8d6b4b'));
+          line('M-3.4-2.6C-1-3.8 1.6-3.8 3.8-3', OUT, 2); line('M-3.4-2.6C-1-3.8 1.6-3.8 3.8-3', color, 1.2); return;
+        }
+        if (scout && era === 2) {   // gorro de couro com aba do time, sem capuz
+          face(); fill(HAIRD, HAIR);
+          part('M-3.4-1.8C-3.6-5.6-1-7.2 1.2-7C3.4-6.8 4.4-4.8 4-2.4Z', '#8a5c38', () => ellipse(-.6, -5.4, 2.4, 1.2, '#b07c50'));
+          part('M-3.8-2.4C-1-4.2 2.4-4.4 5.8-2.6L4.4-1.2C2-2.4-1-2.2-3.6-.8Z', color, null, .9); return;
+        }
+        if (sc4) {   // chapéu de aba larga com pena do time
+          face(); fill(HAIRD, HAIR);
+          part('M-1.6-4.6C-3.6-8.6-6.4-9.8-9.4-9C-7-7.8-5.6-6-4.4-3.4Z', color, null, .9);
+          part('M-3-2.6C-3-5.8-1-7.2 1-7C3-6.8 4-5.2 3.8-2.6Z', '#7a5432', () => ellipse(-.6, -5.8, 2.4, 1.1, '#9a7248'));
+          part('M-6.8-1.4C-4.6-3.6 4.6-4 7.4-2C5-.6-4-.2-6.8-1.4Z', '#8a6440', () => ellipse(1, -.8, 6, .8, '#5c3f26')); line('M-3-3.2C-1-2.6 2-2.7 3.8-3.2', color, 1.3); return;
+        }
+        if (sc5) {   // chapéu de ferro com penacho alto
+          face(); fill(HAIRD, HAIR);
+          part('M-.6-6C-2.6-10.8-6.6-11.8-9.6-9C-7-9.2-5.4-8.2-4.4-6.6C-6-6.6-7.6-5.4-8.4-3.4C-6-4.2-3.4-4-1.8-3.4Z', color, () => ellipse(-4.4, -8.6, 2.2, 1, tint(color, 1.3)), .9);
+          part('M-3.2-2.4C-3.2-5.6-1-7.2.8-7.1C2.8-7 4.2-5.4 4.1-2.4Z', STEEL, () => { ellipse(3.2, -4, 1.6, 3, STEEL_DK); ellipse(-1.2, -5.2, 1, 1.3, EDGE); });
+          part('M-6.2-.8C-4.4-3.4 4.4-3.6 6.8-1.2C4.6 0-4 .2-6.2-.8Z', STEEL, () => ellipse(.6, -.3, 6, .8, STEEL_DK));
+          line('M-3.2-2.9C-1-2.2 2-2.3 4-2.9', GOLD, 1.3); return;
+        }
+        HATS[royal ? 'crest' : scout ? 'hood' : bowman ? (era <= 3 ? 'hood' : 'kettle') : era <= 3 ? 'coif' : 'helm'](scout ? color : bowman ? TEAM_COLORS_DARK[u.team] : color, gold);
+      });
       const body = () => { torso(plate ? 'plateR' : light ? 'leatherR' : 'mailR', u.team, color, era); cabeca(); };
       const sobre = (gola = true) => sobreOmbro(-2.6, -7.6, () => { if (gola && light && !plate) golaR(color); cabeca(); });   // gola e capuz por cima do braço
       if (bowman) {
@@ -902,14 +934,18 @@ function drawRider(u, color, era) {
         else if (!shot) rope(`M${hx - 2.6} ${hy + 1}a3 3.6 0 1 0 6 0a3 3.6 0 1 0 -6 0M${hx - 1.6} ${hy + 1.4}a2 2.6 0 1 0 4 0`);
         return;
       }
+      if (sc4 || sc5) part(sc5 ? 'M-2.6-9.8C-7-8.6-11.4-5-15.6 1.4L-12.4.6L-11 3.4L-8 .8L-5 2.2C-4-1.6-2.6-6 .4-9.6Z' : 'M-2.6-9.6C-6-8.4-8.4-5.6-9.8-1.4L-7.6-2L-6.2 0L-4-1.6C-3-4.4-1.8-7 .4-9.4Z', sc5 ? color : tint(color, 0.85), () => { ellipse(sc5 ? -8 : -5.6, -3.4, 1.4, 5, tint(color, 0.7)); if (sc5) line('M-15 .9L-12.4 0L-11 2.6L-8 0L-5.2 1.4', GOLD, 1.2); });   // capa ao vento
       arm(3.4, -7.8, 6.6, -3, 1, tint(sleeve, 0.75), glove);
       body();
+      if (sc4) at(-1, -2.4, 0.4, () => { part('M-4.4-.6C-2 2 2 2.2 4.4-.4L3.8-2C1.6-.2-1.4-.2-3.6-1.8Z', '#efe6d0', () => line('M2.4-1.2L3 .8', GOLD, 1.2), .9); });   // trompa de chifre
       if (lance || scout) {   // lança: em pé; baixa quando a carga está pronta ou no golpe
         const v = b.v, low = couch || v !== 0, hx = low ? 0.6 + Math.max(0, v) * 4 + Math.min(0, v) * 3 : -4.8, hy = low ? -4.6 : -3.4;
         if (lance) at(5.8, -4.6, 0, () => { const k = royal ? 0.82 : 0.68; ctx.scale(k, k); shield('heater', color, gold ? 5 : 4); });
         arm(-2.6, -7.6, hx, hy, 1, sleeve, glove);
         sobre(); if (plate) pauldron(gold ? 5 : era);
         at(hx, hy, low ? 1.5 : -0.06, () => {
+          if (sc1) { stick(0, 9, 0, -22, 1.3, WOOD_LT); part('M-1.5-21.4L0-27L1.5-21.4Z', '#8d8a86', null, .8); line('M-1.2-20.6L1.2-21.6M-1.2-21.6L1.2-20.6', LEATHER, .9); return; }
+          if (sc5) { ctx.scale(0.8, 0.8); spear(0, color); part('M.6-22L13-19.6L9-17.4L13-14.8L.6-13Z', color, () => line('M1-17.4L9-17.4', GOLD, 1.3)); dot(0, -13, 1.3, GOLD); return; }
           if (scout) { ctx.scale(0.8, 0.8); spear(0, color); if (era >= 3) part('M.6-19L8-17.6L6-16L8-14.2L.6-14Z', color); return; }
           stick(0, 10, 0, -29, 1.5, royal ? '#efe6d0' : WOOD_LT); if (royal) line('M-.7 8L.7 4M-.7 0L.7-4M-.7-8L.7-12M-.7-16L.7-20', color, 0.9);
           part('M-2.4-2.4L2.4-2.4L1 1L-1 1Z', gold ? GOLD : STEEL_DK);   // guarda-mão
