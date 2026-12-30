@@ -91,7 +91,9 @@ test.describe('Missão 1 no celular', () => {
   test('aviso não vira um quadrado gigante e o gerenciador abre por cima do painel', async ({ jogo: page }) => {
     await page.evaluate(() => window.game.startGame('campanha:m1:normal'));
     await page.evaluate(async () => (await import('/js/ui.js')).toast('Velocidade 2x'));
-    expect((await page.locator('#toast').boundingBox()).height).toBeLessThan(60);
+    const aviso = await page.locator('#toast').boundingBox(), mapa = await page.locator('#view').boundingBox();
+    expect(aviso.height).toBeLessThan(60);
+    expect(aviso.y - mapa.y).toBeLessThan(20);   // no alto do mapa
     await page.locator('#btnIdle').click();
     await expect(page.locator('#vmgr')).toBeVisible();
     const porCima = await page.evaluate(() => {
@@ -103,4 +105,15 @@ test.describe('Missão 1 no celular', () => {
     });
     expect(porCima).toBe(true);
   });
+});
+
+test('avisos ficam no alto também na partida comum (computador e celular em pé)', async ({ jogo: page }) => {
+  for (const [width, height] of [[1280, 720], [390, 800]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.game.startGame('normal'));
+    await page.evaluate(async () => (await import('/js/ui.js')).toast('Você está sendo atacado!', 2));
+    const aviso = await page.locator('#toast').boundingBox(), mapa = await page.locator('#view').boundingBox();
+    expect(aviso.height).toBeLessThan(60);
+    expect(aviso.y - mapa.y).toBeLessThan(120);
+  }
 });
