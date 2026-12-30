@@ -431,3 +431,11 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Imagens em `aprovacoes/064/`.
 - **APROVADO** por Gabriel em 29/12/2026 21:25 BRT: "Aprovados".
 - Na trava: `unidade/{scout era1-2,4-5, ambusher era2,4-5, greatsword era5}`, 144 peças.
+
+## 065 · Medieval: resto das unidades por era, bandidos recrutados e animais domados (v0.222.0)
+
+- Desenho por era do que faltava em terra e mar (levas 4 e 5), bandidos recrutados (Eras II a V) e animais domados.
+- Ajustes pedidos no fim: mastro menor no lugar da vela triangular; braços e mãos do Maceiro no golpe (muda III e IV, aprovadas na 059); mantelete da catapulta V de perfil.
+- Imagens em `aprovacoes/065/`. A catapulta vale a de `ajustes-catapulta-2.png`.
+- **APROVADO** por Gabriel em 29/12/2026 22:29 BRT: "Ah, beleza, tá aprovado."
+- Na trava: 2241 peças.
