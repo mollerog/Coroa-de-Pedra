@@ -59,6 +59,7 @@ A situação de cada item vem das anotações do projeto; não foi reconferida i
 - Campanhas com um quadro curto (imagem e texto) sobre a batalha real antes de cada missão. *(Age 4)*
 - Desafios curtos com medalha.
 - Modo de desafios em sequência, acumulando melhorias, como o Crucible. *(Age 4)*
+- **Missão não precisa começar do zero (30/12):** missões futuras podem começar já na Era II, com um pouco de exército, com a história em andamento; aí os ataques podem vir mais cedo. A missão 1 continua começando do zero.
 - Gravar a partida.
 
 ### 1.4 Jogadores, diplomacia e comércio

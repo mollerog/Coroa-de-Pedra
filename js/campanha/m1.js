@@ -8,11 +8,10 @@ export const M1 = {
   vidaBase: 0.6,   // a vila começa danificada
   inicio: [['villager', 11.5, 8.5], ['villager', 11.5, 9.5], ['villager', 11.5, 10.5], ['scout', 12.5, 12.5]],
   metas: { casas: 2, aldeoes: 6, soldados: 4 },
-  incursoes: [360, 660],   // segundos de jogo
-  dificuldade: {
-    easy:   { incursao: [{ soldier: 2 }, { soldier: 3 }], guardas: { soldier: 3 } },
-    normal: { incursao: [{ soldier: 3 }, { soldier: 4, archer: 2 }], guardas: { soldier: 3, archer: 2 } },
-    hard:   { incursao: [{ soldier: 4, archer: 1 }, { soldier: 6, archer: 3 }], guardas: { soldier: 5, archer: 3 } },
+  dificuldade: {   // quando: segundos de jogo de cada incursão
+    easy:   { quando: [600, 1080], incursao: [{ soldier: 2 }, { soldier: 3 }], guardas: { soldier: 3 } },
+    normal: { quando: [540, 960], incursao: [{ soldier: 3 }, { soldier: 4, archer: 2 }], guardas: { soldier: 3, archer: 2 } },
+    hard:   { quando: [420, 720], incursao: [{ soldier: 4, archer: 1 }, { soldier: 6, archer: 3 }], guardas: { soldier: 5, archer: 3 } },
   },
   abertura: 'Há uma geração, caravanas do sul cruzam o passo e param no Vau do Salgueiro. A vila vive delas. Ontem à noite, homens sem bandeira queimaram os celeiros e levaram o que puderam. O antigo senhor fugiu. A vila agora é sua.',
   vitoria: 'No baú do chefe há ouro cunhado e uma ordem de pagamento sem nome, só um selo: uma coroa de pedra. Alguém os contratou. No mesmo baú, um bilhete diz que o próximo alvo fica no sul, à beira do grande rio.',

@@ -107,7 +107,7 @@ Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o
 
 ## Pendências fora da arte
 
-- Campanha: missão 1 publicada sem playtest; balanceamento não medido (quartel exige Era II e a 1ª incursão vem aos 6 min). Missões 2 e 3 não aprovadas para programar.
+- Campanha: o robô do `sim` não serve para medir a dificuldade da missão (não perde aldeão); os horários das incursões vêm do playtest humano. Missões 2 e 3 não aprovadas para programar.
 - O que o Age of Empires 1 tem e o nosso não (só possibilidades, nada aprovado): `docs/jogo/11-pendencias-age1.md`.
 - "Aldeão não alcança a mina do meio": não foi reproduzido; aguardando o usuário descrever o que acontece.
 - IA acumulando recursos: falta uma etapa de balanceamento.

@@ -88,14 +88,14 @@ const viuAcampamento = () => {
 
 // Chamada pelo laço do jogo no lugar da IA
 export function updateMission(dt) {
-  const M = G.mission, m = missao(), F = M.feito;
+  const M = G.mission, m = missao(), F = M.feito, quando = m.dificuldade[G.ai.level].quando;
   if ((M.acc -= dt) > 0) return;
   M.acc = 0.5;
   useSide(1);
   updateIntel();   // é o que deixa os guardas e os atacantes enxergarem
   if (!F.vila && casas() >= m.metas.casas && aldeoes() >= m.metas.aldeoes) { F.vila = true; falar('reerguida'); sfx('done'); }
   if (!F.defesa && F.vila && G.age[0] >= 2 && soldados() >= m.metas.soldados) { F.defesa = true; sfx('done'); }
-  m.incursoes.forEach((t, i) => { if (!M.ondas[i] && G.time >= t) incursao(i); });
+  quando.forEach((t, i) => { if (!M.ondas[i] && G.time >= t) incursao(i); });
   if (!F.onda1 && vencida(0)) { F.onda1 = true; falar('flechas'); falar('ninho'); sfx('done'); }
   if (!F.achado && viuAcampamento()) { F.achado = true; falar('achado'); sfx('done'); }
   if (!F.aliado && G.villages[0]?.owner === 0) { F.aliado = true; falar('alianca'); }
@@ -106,7 +106,7 @@ export function objetivos() {
   const M = G.mission, m = missao(), F = M.feito, lista = [];
   if (!F.vila) lista.push([`Reerguer a vila: casas ${Math.min(casas(), m.metas.casas)}/${m.metas.casas}, aldeões ${Math.min(aldeoes(), m.metas.aldeoes)}/${m.metas.aldeoes}`]);
   else if (!F.defesa && !F.onda1) lista.push([`Preparar a defesa: ${G.age[0] >= 2 ? 'Era II ✓' : 'chegar à Era II'}, soldados ${Math.min(soldados(), m.metas.soldados)}/${m.metas.soldados}`]);
-  for (let i = 0; i < m.incursoes.length; i++) if (M.ondas[i] && !vencida(i)) { lista.push(['Sobreviver à incursão']); break; }
+  for (let i = 0; i < 2; i++) if (M.ondas[i] && !vencida(i)) { lista.push(['Sobreviver à incursão']); break; }
   if (F.onda1 || F.achado) {
     lista.push([F.achado ? 'Destruir o acampamento dos saqueadores' : 'Achar o acampamento dos saqueadores']);
     lista.push(['Aliar-se à aldeia da mata', !!F.aliado, true]);

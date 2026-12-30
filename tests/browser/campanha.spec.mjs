@@ -48,7 +48,7 @@ test('Missão 1: incursões no tempo, salvar e continuar, vitória', async ({ jo
   await comecarMissao(page, 'normal');
   const antes = await estado(page);
   await page.evaluate(() => { const G = window.game.G; for (const b of G.buildings) if (b.type === 'keep') b.hp = b.maxHp = 1e7; });   // o teste não defende a Base
-  await avancar(page, 365);
+  await avancar(page, 545);
   let e = await estado(page);
   expect(e.vermelhos.length).toBeGreaterThanOrEqual(antes.vermelhos.length + 1);
   expect(e.m.ondas[0].length).toBe(3);
@@ -84,4 +84,23 @@ test('Missão 1: derrota quando a Base cai; Tentar de novo recomeça', async ({ 
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   const e = await estado(page);
   expect([e.over, e.level, e.m.ondas.length]).toEqual([false, 'hard', 0]);
+});
+
+test.describe('Missão 1 no celular', () => {
+  test.use({ viewport: { width: 800, height: 360 }, hasTouch: true, isMobile: true });
+  test('aviso não vira um quadrado gigante e o gerenciador abre por cima do painel', async ({ jogo: page }) => {
+    await page.evaluate(() => window.game.startGame('campanha:m1:normal'));
+    await page.evaluate(async () => (await import('/js/ui.js')).toast('Velocidade 2x'));
+    expect((await page.locator('#toast').boundingBox()).height).toBeLessThan(60);
+    await page.locator('#btnIdle').click();
+    await expect(page.locator('#vmgr')).toBeVisible();
+    const porCima = await page.evaluate(() => {
+      const p = document.getElementById('campPanel'), v = document.getElementById('vmgr');
+      p.style.pointerEvents = 'auto';
+      const a = p.getBoundingClientRect(), b = v.getBoundingClientRect();
+      const x = Math.max(a.left, b.left) + 20, y = Math.max(a.top, b.top) + 10;
+      return y < Math.min(a.bottom, b.bottom) ? v.contains(document.elementFromPoint(x, y)) : 'sem sobreposição';
+    });
+    expect(porCima).toBe(true);
+  });
 });
