@@ -33,8 +33,8 @@ const maxNodes = () => Math.max(6000, MAP_SIZE * 64);
 // Entre prédios ou água, não.
 const thin = i => { const o = G.objectAt[i]; return !!o && o.kind === 'r' && o.type !== 'fish'; };
 const sideOk = (i, team) => canWalk(i, team) || thin(i);
-// Peça de muralha/portão de outro time (pode ser quebrada)
-const breakable = (i, team) => { const o = G.objectAt[i]; return !!o && o.kind === 'b' && (o.wall || o.gate || o.type === 'farm') && o.team !== team; };
+// Peça de muralha/portão de outro time (pode ser quebrada). Com breach = 'all', qualquer construção de outro time.
+const breakable = (i, team, breach) => { const o = G.objectAt[i]; return !!o && o.kind === 'b' && (breach === 'all' || o.wall || o.gate || o.type === 'farm') && o.team !== team; };
 
 // Terra firme: casas ligadas a pé sem atravessar água (ponte liga). Duas ilhas = dois números; água = -1.
 // Sai do chão, sem olhar prédio nem recurso, e é refeito só quando o mapa muda.
@@ -141,7 +141,7 @@ function walk(sx, sy, goal, exact, nearest, team, breach, calm) {
   let limit = maxNodes();
   while (heap.size) {
     if (visited++ >= limit) {
-      if (!reachable(start, isGoal, team, breach, `${goal.x},${goal.y},${size},${+exact},${team},${+breach}`)) break;
+      if (!reachable(start, isGoal, team, breach, `${goal.x},${goal.y},${size},${+exact},${team},${breach}`)) break;
       limit = Infinity;   // alcançável: o A* acha antes de o heap esvaziar
     }
     const i = heap.pop();
@@ -161,7 +161,7 @@ function walk(sx, sy, goal, exact, nearest, team, breach, calm) {
       if (closedAt[ni] === g) continue;
       let extra = 0;
       if (!canWalk(ni, team)) {
-        if (!breach || !breakable(ni, team)) continue;
+        if (!breach || !breakable(ni, team, breach)) continue;
         extra = 6 + G.objectAt[ni].hp / 40;   // quebrar custa tempo: prefere a peça mais fraca
       }
       if (dx && dy && !cornerOk(x, y, dx, dy, team)) continue;
@@ -235,7 +235,7 @@ function flood(start, mark, r, team, breach, isGoal) {
       if (!inBounds(nx, ny)) continue;
       const ni = tileIndex(nx, ny);
       if (mark[ni] === r) continue;
-      if (!canWalk(ni, team) && !(breach && breakable(ni, team))) continue;
+      if (!canWalk(ni, team) && !(breach && breakable(ni, team, breach))) continue;
       if (dx && dy && !cornerOk(x, y, dx, dy, team)) continue;
       mark[ni] = r; stack[n++] = ni;
     }

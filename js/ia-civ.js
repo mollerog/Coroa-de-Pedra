@@ -10,6 +10,8 @@ import { G, aiOf, canAfford } from './state.js';
 import { UNITS, DEF, OUTPOST } from './config.js';
 import { queueUnit, ageOf } from './buildings.js';
 import { aiKnows } from './intel.js';
+import { civHas } from './civ.js';
+import { moveUnits } from './movement.js';
 
 // Pesquisas: as da Era III (Normal e Difícil) e as que só o Difícil faz
 export const CIV_TECHS = ['desertwell', 'shelterwall', 'caltrops', 'hostel', 'sledge', 'wedjat', 'vigil', 'baskets', 'hoist', 'logsled', 'carpentry', 'sealedsilo', 'bakery', 'ironwheels', 'warhorses'];
@@ -92,4 +94,29 @@ export function outpostWanted(ctx, team) {
     if (crew.length >= POST.people && safeSpot(ai, team, at, center)) return { at, builders: crew.slice(0, 2) };
   }
   return null;
+}
+
+// ---------- Carro de burro (só o Egito) ----------
+// Só quando ela já tem o Cercado (não faz um só para o carro). Fica ao lado de quem coleta longe de qualquer entrega.
+const CART = { max: 2, far: 9, near: 6, people: 2, reserve: 60 };
+export function carts(ctx, team) {
+  const { d, center, villagers, buildings } = ctx, ai = aiOf(team);
+  if (!d.maxTech || !civHas('donkeycart', team)) return;
+  const pen = buildings.find(b => b.type === 'corral' && b.progress >= 1);
+  if (!pen) return;
+  const drops = buildings.filter(b => DEF[b.type].drop && b.progress >= 1).map(mid);
+  const crew = villagers.filter(v => v.state === 'gather' && v.target && v.target.kind === 'r' && drops.every(p => hyp(p, v.target) > CART.far));
+  const spots = crew.filter(v => crew.filter(o => hyp(o.target, v.target) < CART.near).length >= CART.people).map(v => ({ x: v.target.x + 0.5, y: v.target.y + 0.5 }))
+    .filter(p => safeSpot(ai, team, p, center));
+  const mine = G.units.filter(u => u.team === team && u.type === 'donkeycart' && !u.dead);
+  for (const cart of mine) {
+    if (cart.state !== 'idle') continue;
+    if (!safeSpot(ai, team, cart, center)) { moveUnits([cart], Math.floor(center.x), Math.floor(center.y)); continue; }
+    // já está servindo alguém: fica; senão vai ao grupo que nenhum outro carro atende
+    if (crew.some(v => hyp(v.target, cart) < CART.near)) continue;
+    const p = spots.find(s => mine.every(o => o === cart || hyp(o, s) >= CART.near));
+    if (p) moveUnits([cart], Math.floor(p.x), Math.floor(p.y));
+  }
+  const cost = UNITS.donkeycart.cost;
+  if (spots.length && !ctx.wantAge && !pen.queue.length && owned(team, 'donkeycart') < CART.max && (ai.res.wood || 0) >= cost.wood + CART.reserve && canAfford(cost, team)) queueUnit(pen, 'donkeycart');
 }

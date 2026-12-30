@@ -412,6 +412,7 @@ export function updateAttack(u, dt) {
   // Longe: usa caminho, recalculando a cada 1 s (o alvo pode se mexer)
   u.repathTimer -= dt;
   if (!u.path || u.repathTimer <= 0) {
+    if ((u.auto || aiTeam(u.team)) && unreachable(u, t)) { endFight(u); return; }   // há pouco ninguém do time chegava lá: não procura de novo
     u.repathTimer = 1;
     const goal = t.size ? t : { x: Math.floor(t.x), y: Math.floor(t.y), size: 1 };
     u.path = findPath(u.x, u.y, goal, false, false, mover(u));
@@ -423,6 +424,7 @@ export function updateAttack(u, dt) {
       // Sem caminho: se for por causa de muralha, quebra a peça que fica no caminho
       const wall = wallInTheWay(u, goal);
       if (wall) { u.target = wall; u.path = null; u.repathTimer = 0; return; }
+      markUnreachable(u, t);
       endFight(u); return;
     }
   }
@@ -455,15 +457,30 @@ export function kiteAway(u, dt, radius = KITE_RADIUS) {
 }
 
 // Primeira muralha/portão inimigo no caminho mais barato até o objetivo
+// Muralha, portão ou Fazenda no caminho. A IA, se nem assim chega (construções fechando uma passagem), derruba a construção que tapa.
 function wallInTheWay(u, goal) {
-  const path = findPath(u.x, u.y, goal, false, false, u.team, true);
-  if (!path) return null;
-  for (const [x, y] of path) {
-    const o = G.objectAt[tileIndex(x, y)];
-    if (o && o.kind === 'b' && (o.wall || o.gate || o.type === 'farm') && o.team !== u.team && !o.dead) return o;
+  for (const breach of aiTeam(u.team) ? [true, 'all'] : [true]) {
+    const path = findPath(u.x, u.y, goal, false, false, u.team, breach);
+    if (!path) continue;
+    for (const [x, y] of path) {
+      const o = G.objectAt[tileIndex(x, y)];
+      if (o && o.kind === 'b' && (breach === 'all' || o.wall || o.gate || o.type === 'farm') && o.team !== u.team && !o.dead) return o;
+    }
   }
   return null;
 }
+
+// Alvo a que não há caminho (mata ou construções do próprio time no meio): por UNREACH.time s ninguém do time, daquela região,
+// procura de novo. Sem isso um exército inteiro varria o mapa a cada segundo e o jogo travava.
+const UNREACH = { time: 15, cell: 16 };
+const noPathTo = new WeakMap();   // alvo → { time+região: até quando }
+const regionOf = u => `${u.team}:${Math.floor(u.x / UNREACH.cell)}:${Math.floor(u.y / UNREACH.cell)}`;
+function markUnreachable(u, t) {
+  let m = noPathTo.get(t);
+  if (!m) noPathTo.set(t, m = {});
+  m[regionOf(u)] = G.time + UNREACH.time;
+}
+export const unreachable = (u, t) => G.time < (noPathTo.get(t)?.[regionOf(u)] ?? 0);
 
 // Balista: máquina de cerco primeiro, depois cavaleiro, depois o mais perto
 const HEAVY_RANK = u => DEF[u.type].siege ? 0 : DEF[u.type].mounted ? 1 : 2;

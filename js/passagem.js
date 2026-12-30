@@ -14,10 +14,15 @@ const open = i => !G.blocked[i] || isBarrier(G.objectAt[i]);
 const WIDE = 300;   // sem passagens reservadas, um trecho com pelo menos isto de casas livres conta como "lá fora"
 
 // Casas com saída: ligadas às passagens reservadas (só com passos retos) ou, nos outros mapas, a um trecho grande de chão.
-// `lot` = lote imaginado como já construído.
-function reached(lot) {
+// `lot` = lote imaginado como já construído. Com `from`, devolve só o trecho ligado àquela casa.
+function reached(lot, from) {
   const N = MAP_SIZE, seen = new Uint8Array(N * N), q = [];
   const ok = i => open(i) && !(lot && lot(i % N, Math.floor(i / N)));
+  if (from !== undefined) {
+    q.push(from); seen[from] = 1;
+    for (let h = 0; h < q.length; h++) spread(q[h]);
+    return seen;
+  }
   if (!G.lane) {
     for (let s = 0; s < N * N; s++) {
       if (seen[s] || !ok(s)) continue;
@@ -72,12 +77,23 @@ export function sealsWay(x, y, s, team) {
   };
   if ((G.lane || touches({ x, y, size: s }, before)) && !touches({ x, y, size: s }, after)) return true;   // o próprio lote ficaria fechado
   for (const b of G.buildings) if (b.team === team && !b.dead && !b.walkable && !isBarrier(b) && touches(b, before) && !touches(b, after)) return true;
+  if (!G.lane && cuts(lot, x, y, s, after)) return true;   // o lote partiria o mapa em dois trechos grandes (passagem estreita)
   for (const u of G.units) {
     if (u.team !== team) continue;
     const i = tileIndex(Math.floor(u.x), Math.floor(u.y));
     if (before[i] && !after[i] && !lot(Math.floor(u.x), Math.floor(u.y))) return true;
   }
   return false;
+}
+
+// Casas em volta do lote que têm saída deixam de se ligar umas às outras? (os dois lados são grandes: nada fica "sem saída", mas o mapa racha)
+function cuts(lot, x, y, s, after) {
+  const ring = [];
+  for (let j = y - 1; j <= y + s; j++) for (let i = x - 1; i <= x + s; i++)
+    if (!lot(i, j) && inBounds(i, j) && after[tileIndex(i, j)]) ring.push(tileIndex(i, j));
+  if (ring.length < 2) return false;
+  const part = reached(lot, ring[0]);
+  return ring.some(i => !part[i]);
 }
 
 // Das casas dadas, as que têm saída até as passagens (nenhuma: devolve todas). Unidade nova não nasce num vão fechado entre prédios.

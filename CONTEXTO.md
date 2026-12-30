@@ -103,7 +103,7 @@ O texto completo de cada decisão está em `docs/decisoes/`. **Antes de mexer nu
 
 ## Mapa do Nilo
 
-Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o mapa pronto em quartos de volta), bichos em `WILDLIFE.nile`; Doca e Porto exigem água na frente de um lado (`openFront`, `pesca.js`). Pedido do Gabriel (28/12): domar crocodilo e hipopótamo (feito na v0.203.0, com isca); o alfa não se doma por ora. Falta: a IA não doma os dois; números da isca não medidos.
+Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o mapa pronto em quartos de volta), bichos em `WILDLIFE.nile`; Doca e Porto exigem água na frente de um lado (`openFront`, `pesca.js`). Pedido do Gabriel (28/12): domar crocodilo e hipopótamo (feito na v0.203.0, com isca); o alfa não se doma por ora. A IA Difícil do Egito também doma os dois; números da isca não medidos.
 
 ## Pendências fora da arte
 

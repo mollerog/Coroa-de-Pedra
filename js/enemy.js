@@ -33,7 +33,7 @@ import { shutIn } from './passagem.js';
 import { isBlocked, G, canAfford, pay, tileIndex, inBounds, mineAt, cheat, aiOf, TEAM_NAME, everyone } from './state.js';
 import { distanceTo, reachFrom, landAt, sameLand } from './pathfinding.js';
 import { createFoundation, popUsed, popCap, canPlace, countOf, queueUnit, placeProblem, eliteCount, startResearch, nextTechLevel, startAge, techAgeLock, ageOf, nextAge, startCity, cityDone, cityBusy, cityAt, marketTrade, marketPrice, needsTechText } from './buildings.js';
-import { nearestEnemy, nearestThreat, isFighter, teamSees } from './combat.js';
+import { nearestEnemy, nearestThreat, isFighter, teamSees, unreachable } from './combat.js';
 import { startGather, startBuild, findFreeFarm, findFreeDeep } from './units.js';
 import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
@@ -44,7 +44,7 @@ import { updateIntel, aiKnows, aiSees, aiSeenTile, playerEstimate, exposedVillag
 import { tileVisible } from './fog.js';
 import { colony } from './ia-ilhas.js';
 import { walls, wallStone } from './ia-muralha.js';
-import { CIV_TECHS, CIV_LATE, techUseful, trainSupport, outpostWanted, postsOf } from './ia-civ.js';
+import { CIV_TECHS, CIV_LATE, techUseful, trainSupport, outpostWanted, postsOf, carts } from './ia-civ.js';
 import { relics, relicPrize } from './ia-reliquias.js';
 import { chestNear } from './reliquias.js';
 import { naval, landing, startLanding, liftRoom, overseas } from './ia-naval.js';
@@ -133,21 +133,23 @@ export function raid(u) {
   const siege = UNITS[u.type].siege;
   // Agressiva (Debug IAs): procura tropa e aldeões mais longe
   let target = siege ? null : nearestThreat(u, ME, styleOf(AI).aggressive ? 10 : 8);
+  let shut = null;   // alvo conhecido a que há pouco não havia caminho (`unreachable`)
   if (!target) {
     let bestD = 1e9;
     const d0 = DIFFICULTY[AI.level];
     for (const b of G.buildings) {
       // o Monumento é público (minimapa): a IA o conhece e o prefere a qualquer outro prédio
-      if (b.team !== FOE || !(aiKnows(b) || isMonument(b)) || !sameLand(u, b)) continue;   // só o que ele já viu (e na terra em que está)
+      if (b.team !== FOE || !(aiKnows(b) || isMonument(b)) || !sameLand(u, b)) continue;   // só o que ele já viu, na terra em que está e com caminho
       // Muralha não é alvo por si: só é quebrada se estiver no caminho
       const d = distanceTo(u, b) + (b.wall || b.gate ? 40 : 0) - (siege && BUILDINGS[b.type].rng ? 6 : 0) - (isMonument(b) ? 80 : 0) - (relicPrize(b, AI, d0) ? 40 : 0);
+      if (unreachable(u, b)) { shut ||= b; continue; }
       if (d < bestD) { bestD = d; target = b; }
     }
   }
   if (!target && u.type !== 'ram') target = nearestEnemy(u, ME, 12);
   if (target) { u.state = 'attack'; u.target = target; u.path = null; return; }
-  // Não conhece nada seu: vai até onde viu a sua base, senão volta para casa
-  const base = AI.intel && AI.intel.base;
+  // Não conhece nada a que chegue: vai até onde viu a sua base (ou para perto do que está fechado), senão volta para casa
+  const base = (AI.intel && AI.intel.base) || (shut && { x: shut.x + shut.size / 2, y: shut.y + shut.size / 2 });
   if (base && Math.hypot(base.x - u.x, base.y - u.y) > 3) moveUnits([u], Math.floor(base.x), Math.floor(base.y));
   else { u.raider = false; delete u.raidWatch; }
 }
@@ -175,7 +177,7 @@ function think(team, dt) {
     d, camp,
     center: { x: camp.x + camp.size / 2, y: camp.y + camp.size / 2 },
     villagers: mine.filter(u => u.type === 'villager' && u.colony == null),   // os da colônia têm o próprio comando (ia-ilhas.js)
-    army: mine.filter(u => isFighter(u) && !UNITS[u.type].boat),   // as Galés têm o próprio comando (ia-naval.js)
+    army: mine.filter(u => isFighter(u) && !UNITS[u.type].boat && !UNITS[u.type].beastShip),   // as Galés têm o próprio comando (ia-naval.js); crocodilo e hipopótamo guardam a água
     healers: mine.filter(u => u.type === 'healer' || u.type === 'priest' || DEF[u.type].aura),   // quem acompanha o exército sem lutar
     scouts: mine.filter(u => u.type === 'scout'),
     buildings: G.buildings.filter(b => b.team === ME && b.colony == null),
@@ -203,6 +205,7 @@ function think(team, dt) {
   elephants(ctx, underAttack);
   shepherd(ctx, underAttack);
   beasts(ctx, underAttack);
+  carts(ctx, ME);
   assignIdleVillagers(ctx);
   rebalanceVillagers(ctx);
   naval(ctx, ME, pickBuilders, noAttack(d));
@@ -724,27 +727,32 @@ function elephants(ctx, underAttack) {
 }
 
 // 3b'''. FERAS (Difícil, Era IV): Casa das Feras quando sabe de uma fera; depois 1 aldeão vai de isca, sem tropa dela por perto.
-const BEAST_AI = { rest: 90, scares: 3 };
+const BEAST_AI = { rest: 90, scares: 3, water: 180 };
 function beasts(ctx, underAttack) {
   const { d, villagers, buildings, center, homeArmy } = ctx, ai = AI, R = ai.res;
   if (!d.elite || !civHas('beasthouse', ME) || ageOf(ME) < BUILDINGS.beasthouse.age || !penOn('beasthouse')) return;
-  const takes = BUILDINGS.beasthouse.pen.takes, den = buildings.find(b => b.type === 'beasthouse');
-  const loose = G.units.filter(u => u.team === ME && !u.dead && takes.includes(u.type));
+  const den = buildings.find(b => b.type === 'beasthouse'), pens = BUILDINGS.beasthouse.pen.takes;
+  // O Egito também doma crocodilo e hipopótamo: não entram na Casa das Feras, ficam de guarda na água
+  const takes = civHas('tamecroc', ME) ? [...pens, 'tamecroc', 'tamehippo'] : pens;
+  const loose = G.units.filter(u => u.team === ME && !u.dead && pens.includes(u.type));
   if (den && den.progress >= 1 && penCount(den) < penCap(den)) for (const u of loose) if (u.state === 'idle') startEnter(u, den);
   const busy = villagers.filter(u => u.state === 'tame' && isBeast(u.target));
-  for (const v of busy) if (underAttack || v.tmScares >= BEAST_AI.scares || v.hp < v.maxHp * 0.5) { stopTame(v); ai.beastRest = G.time + BEAST_AI.rest; }
+  for (const v of busy) if (underAttack || v.tmScares >= BEAST_AI.scares || v.hp < v.maxHp * 0.5 || G.time > (v.aiTameUntil ?? Infinity)) { stopTame(v); v.aiTameUntil = null; ai.beastRest = G.time + BEAST_AI.rest; }
   const spots = tameSpots(center, takes);
   if (!den) {
     const c = BUILDINGS.beasthouse.cost;
     if (!underAttack && spots.length && homeArmy.length >= 6 && (R.wood || 0) >= c.wood + 100 && (R.stone || 0) >= c.stone + (ctx.wantAge ? 400 : 50)) build('beasthouse', pickBuilders(villagers, 3), ctx);
     return;
   }
-  if (underAttack || busy.length || den.progress < 1 || G.time < (ai.beastRest || 0) || penCount(den) >= penCap(den)) return;
+  if (underAttack || busy.length || den.progress < 1 || G.time < (ai.beastRest || 0)) return;
+  const room = penCount(den) < penCap(den), swims = a => !!ANIMALS[a.type].swim;
   const calm = p => !G.units.some(u => scares(u) && Math.hypot(u.x - p.x, u.y - p.y) < TAMING.scare.troop + 3 && (u.team === ME || teamSees(ME, u.x, u.y)));
-  const next = spots.filter(({ a, p }) => isBeast(a) && !noTame(a.type, ME) && !tamedBy(a) && beastCount(ME, a.type) < beastMax(a.type) && (R.food || 0) >= tameOf(a).food * tameOf(a).rounds + (ctx.wantAge ? 250 : 50) && calm(p)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
+  const next = spots.filter(({ a, p }) => isBeast(a) && !noTame(a.type, ME) && (swims(a) || room) && !tamedBy(a) && beastCount(ME, a.type) < beastMax(a.type) && (R.food || 0) >= tameOf(a).food * tameOf(a).rounds + (ctx.wantAge ? 250 : 50) && (R.gold || 0) >= (tameOf(a).gold || 0) * tameOf(a).rounds && calm(p)).sort((s, t) => Math.hypot(s.p.x - center.x, s.p.y - center.y) - Math.hypot(t.p.x - center.x, t.p.y - center.y))[0];
   const free = next && villagers.filter(u => u.state === 'idle' || u.state === 'gather');
   if (!free || !free.length) return;
-  startTame(closest(free, next.p), next.a, next.p);
+  const tamer = closest(free, next.p);
+  startTame(tamer, next.a, next.p);
+  tamer.aiTameUntil = swims(next.a) ? G.time + BEAST_AI.water : null;   // o bicho pode não chegar perto da margem: não espera para sempre
   ai.beastRest = G.time + 20;
 }
 
