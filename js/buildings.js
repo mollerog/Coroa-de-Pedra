@@ -355,7 +355,7 @@ export function canPlace(type, x, y, team = 0) { return !placeProblem(type, x, y
 // Por que não dá para construir aqui ('' = dá)
 export function placeProblem(type, x, y, team = 0, skipReq = false) {
   const s = DEF[type].size;
-  if (!civHas(type, team)) return 'o Egito não tem';
+  if (!civHas(type, team)) return `${G.civ[team] === 'egypt' ? 'o Egito' : 'a França'} não tem`;
   if (!skipReq) { const r = reqText(team, type); if (r) return r.toLowerCase(); }
   if (overMax(team, type)) return `limite de ${DEF[type].max} por jogador`;
   // Portão largo: as 3 casas em linha precisam ser muralha pronta

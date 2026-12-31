@@ -105,7 +105,7 @@ Cavaleiro leve: o mais rápido do jogo (2,7) e a maior visão (12). Os dois lado
 Infantaria barata contra montados (+14). Evolui para Piqueiro e Alabardeiro.
 
 ### Arqueiro
-Tiro a 5 casas, forte contra Lanceiro. Evolui para Arqueiro veterano e Arqueiro longo.
+Tiro a 5 casas, forte contra Lanceiro. Evolui para Arqueiro veterano (o Arco longo saiu da França; o Egito tem o dele).
 
 ### Arcabuzeiro
 Elite da Era V: tiro fortíssimo (17) e lento (2,8 s), +6 contra montados.
@@ -136,6 +136,7 @@ Navio de guerra da Doca (`js/navio.js`, números em `GALLEY`). As pesquisas da D
 - **Não usa o Ferreiro** (nem ataque nem armadura). Em terra, quem a para é Torre, Balista e atirador; corpo a corpo só a acerta colada na margem e nunca a persegue.
 
 ### Navio de fogo
+Só o Egito tem (saiu da França na v0.238.0). 
 Navio de luta de perto (`js/navio.js`, números em `FIRE_SHIP`). A pesquisa Navio de fogo pesado vale também para os que já existem; o preço não muda.
 
 | Nível | Era | Vida | Dano | Alcance | Recarga | Velocidade |
@@ -247,6 +248,8 @@ A túnica fica na cor do time; a partir da Era III, as mangas também. A ferrame
 No lado Egito o prédio é o **Acampamento de estrangeiros** e os grupos têm os mesmos números com outros nomes: machadeiro cananeu (machadeiro), lançador líbio (fundeiro), dardeiro cananeu (paveseiro), maceiro núbio (montante) e carro cananeu (cavaleiro negro).
 
 Não se treinam e não recebem melhorias do Ferreiro. Cada era libera um grupo novo; os antigos continuam à venda.
+
+Tabela abaixo: Egito. Na **França** o Machadeiro, o Montante e o Cavaleiro negro não existem: Era II 10 ou 5 Fundeiros; Eras III e IV 10 ou 5 Paveseiros; a Era V não tem grupo próprio (preços iguais aos da tabela).
 
 | Grupo | Composição de 10 (o de 5 leva 3 + 2) | 5 | 10 | Chega em |
 |---|---|---|---|---|

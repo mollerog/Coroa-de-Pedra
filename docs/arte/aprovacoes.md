@@ -508,9 +508,16 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Fonte em `docs/arte/originais/grecia/forja-santuario.js`; imagem em `aprovacoes/076/`.
 - **APROVADO** por Gabriel em 31/12/2026 20:17 BRT: "Ficou bom, pode publicar."
 
-## 077 · Debug Grécia: obra, dano e ruína da Forja e do Santuário (v0.238.0)
+## 077 · "Medieval" vira França: o que é de outro povo sai (v0.238.0)
+
+- Base da Era II vira o acampamento (o salão é dos Vikings); Maceiro V, Lanceiro a cavalo V, Quebra-escudo V, Salteador V e Brutamontes IV–V sem chifres (Teutões); ícone da Base na Era II. 122 peças na trava.
+- Fundos do menu mudam junto (tropas e navio que saíram foram trocados); a trava não cobre.
+- Os desenhos antigos ficam no Debug civilizações (abas Vikings, Teutões, Ingleses, Bizantinos). Imagem em `aprovacoes/077/`.
+- **APROVADO** por Gabriel em 31/12/2026 20:26 BRT, no cartão: "Aprovo, pode publicar".
+
+## 078 · Debug Grécia: obra, dano e ruína da Forja e do Santuário (v0.239.0)
 
 - Só o Debug civilizações. A trava de arte não cobre as construções gregas.
 - Inclui os pedestais de relíquia do Santuário, um de cada lado da porta.
-- Código em `js/render/greece-craft-site.js`; imagens em `aprovacoes/077/`.
+- Código em `js/render/greece-craft-site.js`; imagens em `aprovacoes/078/`.
 - **APROVADO** por Gabriel em 31/12/2026 20:33 BRT: "Aprovado, pode publicar."

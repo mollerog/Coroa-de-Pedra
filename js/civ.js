@@ -150,7 +150,8 @@ export const egyptian = b => EGYPT_ART.has(b.type) && !b.look && (b.egypt ?? G?.
 export const mountOf = (type, team = 0) => G?.civ?.[team] === 'egypt' && type === 'oxcart' ? null : UNITS[type].mount;
 
 // Pesquisa com o nome do lado Egito (o resto dos campos é o de CITY_TECHS)
-export const civTech = (id, info, team = 0) => { const e = of(id, team); return e ? { ...info, name: e.name, short: e.short || e.name, desc: e.desc || info.desc, icon: e.art || (e.icon ? id : info.icon) } : info; };
+const FRANCE_ICON = { veteran1: 'slinger', veteran2: 'paveser' };
+export const civTech = (id, info, team = 0) => { const e = of(id, team); return e ? { ...info, name: e.name, short: e.short || e.name, desc: e.desc || info.desc, icon: e.art || (e.icon ? id : info.icon) } : FRANCE_ICON[id] && G?.civ?.[team] !== 'egypt' ? { ...info, icon: FRANCE_ICON[id] } : info; };
 // Devolvem null quando vale o nome (ou o ícone) medieval
 export const civName = (type, team = 0, fem = false) => { const e = of(type, team); return e ? (fem && e.fem) || e.name : null; };
 export const civShort = (type, team = 0) => { const e = of(type, team); return e ? e.short || e.name : null; };
@@ -164,7 +165,12 @@ export const civDesc = (type, team = 0) => of(type, team)?.desc || null;   // di
 const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tamebuffalo', 'tametiger', 'wartiger']);
 const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart', 'bugler', 'runner', 'climber', 'priestess', 'bearer', 'reader', 'wetleather', 'sledge', 'wedjat', 'crochide', 'talus', 'desertwell', 'shelterwall', 'baskets', 'logsled', 'sealedsilo', 'tamecroc', 'tamehippo']);   // e o que só ele tem
 const MEDIEVAL_ONLY = new Set(['maceman', 'confessor', 'preacher', 'royalarcher', 'windlass', 'ironwheels', 'vigil', 'oath', 'caltrops', 'hostel', 'hoist', 'carpentry', 'bakery', 'ramparts', 'warhorses']);
-export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) && !MEDIEVAL_ONLY.has(type) : !EGYPT_ONLY.has(type));
+// O que era do antigo "Medieval" e é de outro povo: saiu da França (o Egito continua com a versão dele). Os desenhos estão no Debug civilizações
+const FRANCE_OUT = new Set(['axeman', 'greatsword', 'blackknight', 'fireship', 'heavyfire', 'longbow']);
+export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) && !MEDIEVAL_ONLY.has(type) : !EGYPT_ONLY.has(type) && !FRANCE_OUT.has(type));
+// Desenhos com chifre são dos Teutões: a França mostra o da era anterior (`teutoes`: Debug civilizações)
+const HORNED = { maceman: 5, lancer: 5, cleaver: 5, ex_raider: 5, ex_brute: 4 };
+export const franceEra = (u, era) => HORNED[u.type] && era >= HORNED[u.type] && u.look !== 'teutoes' && (u.civ ?? G?.civ?.[u.team]) !== 'egypt' ? HORNED[u.type] - 1 : era;
 
 // O que cada construção do Egito treina a mais que a medieval (nenhuma que treina fica com menos de 3, fora o Templo)
 const EGYPT_TRAIN = { barracks: ['bugler'], stable: ['runner'], siege: ['climber'], chapel: ['priestess'], citadel: ['bearer'], temple: ['reader'], outpost: ['scout', 'warden'] };

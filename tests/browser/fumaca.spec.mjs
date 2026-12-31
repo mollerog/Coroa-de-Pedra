@@ -133,8 +133,8 @@ test('Debug vitrine: Tiros e pontes, atuais e antigos, repetem sem dano e sem er
     for (let i = 0; i < 120; i++) { updateGame(0.05); if (i % 3 === 0) render(); for (const f of G.effects) (f.look ? velhos : novos).add(f.kind); }
     return { novos: [...novos].sort(), velhos: [...velhos].sort(), feridos: [...G.units, ...G.buildings].filter(o => o.hp < o.maxHp).length, sobra: G.effects.length, pontes: G.tile.filter(t => t === 4).length, antigas: G.oldBridges.size };
   });
-  expect(r.novos).toEqual(['arrow', 'ball', 'dust', 'flame', 'rock', 'smoke', 'tracer']);
-  expect(r.velhos).toEqual(r.novos.filter(k => k !== 'flame'));   // a chama nasceu com o desenho novo
+  expect(r.novos).toEqual(['arrow', 'ball', 'dust', 'rock', 'smoke', 'tracer']);   // sem a chama: o Navio de fogo saiu da França
+  expect(r.velhos).toEqual(r.novos);
   expect(r.feridos).toBe(0);
   expect(r.sobra).toBeLessThan(60);
   expect(r.antigas).toBeGreaterThan(10);
@@ -292,14 +292,14 @@ test('Debug vitrine: Fundos do menu passa pelas 8 cenas, deitado e em pé', asyn
   expect(await page.evaluate(() => window.game.G.title)).toBe(false);
 });
 
-test('Debug civilizações: menu com Medieval, Egito e Grécia, e cada vitrine só com o que é dela', async ({ jogo }) => {
+test('Debug civilizações: menu com França, Egito, Grécia e os povos que receberam peças, e cada vitrine só com o que é dela', async ({ jogo }) => {
   await jogo.evaluate(async () => (await import('/js/ui.js')).showIntro('modes'));
   await expect(jogo.locator('[data-panel="civs"]')).toHaveCount(0);   // escondido até os 6 toques na coroa
   const seis = async () => { for (let i = 0; i < 6; i++) await jogo.click('.modescrown'); };
   await seis(); await expect(jogo.locator('[data-panel="civs"]')).toHaveCount(1);
   await seis(); await expect(jogo.locator('[data-panel="civs"]')).toHaveCount(0);
   await seis(); await jogo.click('[data-panel="civs"]');
-  await expect(jogo.locator('#overlayContent [data-start]')).toHaveCount(3);
+  await expect(jogo.locator('#overlayContent [data-start]')).toHaveCount(7);
   await jogo.click('[data-start="showcase-egito"]');
   const r = await jogo.evaluate(async () => {
     const s = await import('/js/showcase.js'), c = await import('/js/civ.js'), J = window.game, eg = s.montarVitrine(5, true);   // J.G: cada vitrine cria um G novo
@@ -327,4 +327,15 @@ test('Debug civilizações: menu com Medieval, Egito e Grécia, e cada vitrine s
   });
   expect(g).toMatchObject({ out: [[true, 2, 70], [true, 2, 70], [true, 2, 70]], tipos: ['soldier', 'villager'], civ: true, abas: ['predios', 'unidades'] });
   expect(r.medieval).toBeGreaterThan(30);
+  // Vikings, Teutões, Ingleses e Bizantinos: só o que saiu da França, em todas as eras, sem erro
+  const p = await jogo.evaluate(async () => {
+    const s = await import('/js/showcase.js'), J = window.game, out = {}, frame = () => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+    for (const [civ, aba] of [['viking', 'predios'], ['viking', 'unidades'], ['teutoes', 'unidades'], ['ingleses', 'unidades'], ['bizantinos', 'navios']]) {
+      for (const era of [1, 2, 5]) { s.montarVitrine(era, false, aba, civ); J.updateGame(.1); await frame(); }
+      out[civ + '-' + aba] = [...new Set([...J.G.units, ...J.G.buildings].map(o => o.type))].sort();
+    }
+    return out;
+  });
+  expect(p).toEqual({ 'viking-predios': ['keep'], 'viking-unidades': ['axeman'], 'teutoes-unidades': ['blackknight', 'cleaver', 'ex_brute', 'ex_raider', 'greatsword', 'lancer', 'maceman'],
+    'ingleses-unidades': ['archer'], 'bizantinos-navios': ['fireship'] });
 });

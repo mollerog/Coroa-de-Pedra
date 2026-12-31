@@ -39,7 +39,7 @@ import { moveUnits } from './movement.js';
 import { toast } from './ui.js';
 import { isMonument } from './monumento.js';
 import { shuffle } from './pesca.js';
-import { hire, bandCount, bandLimit } from './mercenarios.js';
+import { hire, bandEra, bandCount, bandLimit } from './mercenarios.js';
 import { updateIntel, aiKnows, aiSees, aiSeenTile, playerEstimate, exposedVillagers, newIntel, POWER, useSide, markSeenArea } from './intel.js';
 import { tileVisible } from './fog.js';
 import { colony } from './ia-ilhas.js';
@@ -787,19 +787,19 @@ function build(type, builders, ctx, at = ctx.center) {
 function mercenaries(ctx) {
   const { d, buildings, villagers } = ctx, age = Math.min(5, ageOf(ME));
   if (age < 2 || !civHas('tavern', ME)) return;
-  const gold = AI.res.gold || 0, keep = 150 + (ctx.wantAge ? nextAge(ME)?.cost.gold || 0 : 0);
+  const gold = AI.res.gold || 0, keep = 150 + (ctx.wantAge ? nextAge(ME)?.cost.gold || 0 : 0), era = bandEra(age, ME);
   const tav = buildings.find(b => b.type === 'tavern');
   if (!tav) {
     // com muralha em obra, a Taverna espera ela fechar (ou a Era IV): antes disso tomava o lugar de casa e fazenda e deixava buraco
     if (age < 4 && AI.wall && AI.wall.ring && AI.wall.ring.some(([x, y]) => inBounds(x, y) && !G.blocked[tileIndex(x, y)])) return;
-    if (villagers.length >= 10 && gold >= keep + MERC.price[age][5] && AI.res.wood >= BUILDINGS.tavern.cost.wood + 100) build('tavern', pickBuilders(villagers, 1), ctx);
+    if (villagers.length >= 10 && gold >= keep + MERC.price[era][5] && AI.res.wood >= BUILDINGS.tavern.cost.wood + 100) build('tavern', pickBuilders(villagers, 1), ctx);
     return;
   }
   if (tav.progress < 1) return;
-  if (gold >= keep + MERC.price[age][5] && bandCount(ME) < bandLimit()) AI.mercRoom = 5;
+  if (gold >= keep + MERC.price[era][5] && bandCount(ME) < bandLimit()) AI.mercRoom = 5;
   // o de 10 só é recusado por vaga: aí leva o de 5, que é o que ela reserva (mercRoom); na espera da Taverna, aguarda o de 10
-  const n = gold >= keep + MERC.price[age][10] && popCap(ME) - popUsed(ME) >= 10 ? 10 : 5;
-  if (gold >= keep + MERC.price[age][n]) hire(tav, age, n);
+  const n = gold >= keep + MERC.price[era][10] && popCap(ME) - popUsed(ME) >= 10 ? 10 : 5;
+  if (gold >= keep + MERC.price[era][n]) hire(tav, era, n);
 }
 
 // Moinho: lugares onde uma Fazenda (2x2) encosta nele, também na diagonal; os alinhados primeiro (encaixam 8)

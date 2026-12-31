@@ -36,7 +36,7 @@ import { tamingOn, tameOf, penFor, tameLock, tameTime, callTamer, penCount, penC
 import { mapCode, parseMapCode, mapGen, typeName, SEA_PICK, MAP_TYPES } from './map.js';
 import { unitCap, needsTechText, reqText, popUsed, popCap, hiddenMon, eliteCap, trainUnit, placeBuilding, placeWall, isLine, plannedLine, lineInfo, canPlace, placeProblem, ghostPosition, techItems, techLevelFor, techLockFor, techProblem, enqueueTech, cancelTechAt, cancelAllTech, ageOf, nextAge, startAge, cancelAge, ageLock, nameOf, cancelUpgrade, cityDone, cityCost, woodWallsGone, cityAt, cityBusy, marketPrice, marketTrade, canRotate, canMirror, rotateWall, overMax, countOf, restoreUnder, eliteCount, eliteFull, eliteText, popBlocked, popOf, mountText } from './buildings.js';
 import { screenToWorld } from './camera.js';
-import { hire, hireProblem, hireCost, waitLeft, bandCount, bandLimit, bandsOf, bandText, dismissBand, clock as mmss } from './mercenarios.js';
+import { hire, hireProblem, hireCost, waitLeft, bandCount, bandLimit, bandsOf, bandText, bandTypes, dismissBand, clock as mmss } from './mercenarios.js';
 import { sendRepair, repairersOf, repairCostPerHp, setPriority, millFarms, millTier, mineTier, sawTier, touches } from './units.js';
 import { rangeOf, isFighter, docile, pinned } from './combat.js';
 import { markTutorial, skipStep, TUTORIAL_SUMMARY } from './tutorial.js';
@@ -356,15 +356,17 @@ function offerTiles(c) {
 let armedBand = null;   // { band, until } — 1º toque em Liberar
 const armedOn = band => armedBand && armedBand.band === String(band) && performance.now() < armedBand.until;
 const MERC_ICON = { 2: 'axeman', 3: 'paveser', 4: 'greatsword', 5: 'blackknight' };   // a novidade de cada era
+const mercIcon = era => civHas(MERC_ICON[era]) ? MERC_ICON[era] : bandTypes(era, 5)[0][0];
 function tavernActions(b) {
   const list = [], h = b.hire, out = [];
   if (!h) for (let era = Math.min(5, ageOf(0)); era >= 2; era--) for (const n of [10, 5]) {
+    if (!bandTypes(era, n).length) continue;   // era sem grupo nesta civilização
     const why = hireProblem(b, era, n), left = waitLeft(b, n), full = bandCount(0) >= bandLimit();
-    list.push({ id: `hire:${era}:${n}`, icon: MERC_ICON[era], tile: true, cls: 'rtile', label: `${n} · ${AGES[era - 1].short}`, cost: hireCost(era, n), locked: why,
+    list.push({ id: `hire:${era}:${n}`, icon: mercIcon(era), tile: true, cls: 'rtile', label: `${n} · ${AGES[era - 1].short}`, cost: hireCost(era, n), locked: why,
       sub: full ? 'limite' : left > 0 ? mmss(left) : costHtml(hireCost(era, n)), title: `${bandText(era, n)} por ${MERC.price[era][n]} de ouro` });
   }
   else list.push({ id: 'hiring', cls: 'qitem active', raw: true, inert: true, title: `A caminho: ${bandText(h.era, h.n)}`,
-    label: `${icon(MERC_ICON[h.era])}<span class="qbar"><i style="width:${h.time ? Math.min(100, Math.floor(h.t / h.time * 100)) : 100}%"></i></span>` });
+    label: `${icon(mercIcon(h.era))}<span class="qbar"><i style="width:${h.time ? Math.min(100, Math.floor(h.t / h.time * 100)) : 100}%"></i></span>` });
   let k = 0;
   for (const [band, men] of bandsOf(0)) { k++; out.push({ id: `release:${band}`, icon: men[0].type, tile: true, cls: armedOn(band) ? 'main' : '', label: armedOn(band) ? 'Confirmar?' : 'Liberar',
     sub: `grupo ${k}: ${men.length}`, title: `Grupo ${k}, ${men.length} vivos: vão embora de vez, sem devolver ouro, e abrem vaga para outro grupo` }); }
@@ -1963,9 +1965,13 @@ const civsCard = `<button class="levelcard civscard" data-panel="civs">
     <span class="lvgo" aria-hidden="true">›</span></button>`;
 // Debug civilizações: [o que startGame recebe, nome, frase]
 const DEBUG_CIVS = [
-  ['showcase', 'Medieval', 'construções, unidades, animais, navios, cenário e telas, em cada era'],
+  ['showcase', 'França', 'construções, unidades, animais, navios, cenário e telas, em cada era'],
   ['showcase-egito', 'Egito', 'construções, muralhas, unidades, animais, navios e tiros egípcios'],
   ['showcase-grecia', 'Grécia', 'construções e unidades aprovadas, ainda fora do jogo'],
+  ['showcase-vikings', 'Vikings', 'o salão da Base e o Machadeiro, fora do jogo'],
+  ['showcase-teutoes', 'Teutões', 'Montante, Cavaleiro negro e os elmos com chifres, fora do jogo'],
+  ['showcase-ingleses', 'Ingleses', 'o Arco longo, fora do jogo'],
+  ['showcase-bizantinos', 'Bizantinos', 'o Navio de fogo, fora do jogo'],
 ];
 const modeCard = m => { const soon = !m.panel && !m.level;
   return `<button class="levelcard${soon ? ' soon' : ''}" ${m.level ? `data-start="${m.level}"` : `data-panel="${m.panel || 'soon:' + m.id}"`}>
@@ -1976,7 +1982,7 @@ export const civText = () => G.civ.map((c, t) => `${TEAM_NAME[t]} ${CIVS[c]}`).j
 const civLineHtml = () => G.civ?.includes('egypt') ? `<p class="dim">Civilizações: ${civText()}</p>` : '';
 const civHtml = () => '<div class="opts">Civilização de cada lado</div>' + TEAM_NAME.map((n, t) => `<div class="opts"><span>${n}${t ? '' : ' (você)'}:</span>${Object.entries(CIVS).map(([k, name]) =>
   `<button class="${prefs.civ[t] === k ? 'main' : ''}" data-civ="${t}:${k}">${name}</button>`).join('')}</div>`).join('')
-  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não no Debug civilizações). O Egito ainda tem os desenhos e números do Medieval: muda nomes, alguns ícones e o que ele não tem (água, por exemplo).</small></p>';
+  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não no Debug civilizações). O Egito ainda tem os desenhos e números da França: muda nomes, alguns ícones e o que ele não tem (água, por exemplo).</small></p>';
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
 const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.egypt || d.bench); };
 const levelCard = (id, d, i) => {

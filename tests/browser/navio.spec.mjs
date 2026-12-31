@@ -206,6 +206,7 @@ test('Navio de fogo: só barco e Doca, chega perto, e a pesquisa vale para os qu
   await montar(jogo);
   const r = await jogo.evaluate(async () => {
     const { E, B, V, C, casas, par, galé, passa } = window.__n, G = window.game.G, out = {}, K = await import('/js/combat.js'), ui = await import('/js/ui.js');
+    G.civ = ['egypt', 'egypt'];   // o Navio de fogo saiu da França; a regra dele é a mesma no Egito
     const limpa = () => { G.units = G.units.filter(u => !['galley', 'fireship', 'fishboat', 'soldier'].includes(u.type)); G.effects = []; };
     const fogo = (c, t) => E.addUnit('fireship', c[0] + 0.5, c[1] + 0.5, t);
     let lote = null;
@@ -219,7 +220,7 @@ test('Navio de fogo: só barco e Doca, chega perto, e a pesquisa vale para os qu
     const antes = f.hp; V.shipHit(f, s); out.semRevide = f.state; f.hp = antes;
     E.kill(casa); limpa();
     const d = E.addBuilding('dock', ...lote, 1, 1); f = fogo(perto, 0); V.attackWithShips([f], d);
-    let chama = false; for (let i = 0; i < 120; i++) { passa(0.1); chama ||= G.effects.some(e => e.kind === 'flame' && e.from === 'fireship'); }
+    let chama = false; for (let i = 0; i < 120; i++) { passa(0.1); chama ||= G.effects.some(e => e.kind === 'flame' && e.from === 'eg_fireship'); }
     out.doca = [d.hp < d.maxHp, chama]; limpa(); d.team = 0;
     // sozinho, vai atrás da Galé que vê e ganha dela; em Manter posição espera
     const [a, b] = par(6); f = fogo(a, 0); let g = galé(b, 1); g.stance = 'hold'; passa(40);
@@ -239,7 +240,7 @@ test('Navio de fogo: só barco e Doca, chega perto, e a pesquisa vale para os qu
   expect(r.doca).toEqual([true, true]);
   expect(r.duelo).toEqual([true, true, true]); expect(r.manter).toEqual(['idle', true]);
   expect(r.texto).toMatch(/Fogo/); expect(r.texto).toMatch(/Fogo II/);
-  expect(r.cedo).toBeFalsy(); expect(r.pesado).toEqual([190, 240, 15, 'Navio de fogo pesado']);
+  expect(r.cedo).toBeFalsy(); expect(r.pesado).toEqual([190, 240, 15, 'Navio de fogo']);   // no Egito o nome não muda com o nível
   expect(r.eraII).toBeFalsy(); expect(r.eraIII).toBeTruthy();
 });
 
@@ -249,6 +250,7 @@ test('IA faz Navio de fogo contra a sua frota: Fácil nenhum, Normal até 1, Dif
     await comecar(jogo, { nivel, semente: 'P-J-T-1' });
     return jogo.evaluate(async galés => {
       const G = window.game.G, [N, B, E, S, P] = await Promise.all(['ia-naval', 'buildings', 'entities', 'state', 'pesca'].map(m => import(`/js/${m}.js`)));
+      G.civ = ['egypt', 'egypt'];
       G.units = G.units.filter(u => u.team !== 0 || u.type === 'villager'); G.fog.seen.fill(1); G.aiSeen.fill(1); G.age = [3, 3];
       const base = G.buildings.find(b => b.team === 0); base.hp = base.maxHp = 1e7;
       const kd = G.buildings.find(b => b.team === 1), w = P.waterBodies(), n = G.map.size;

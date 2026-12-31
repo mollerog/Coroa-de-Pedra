@@ -143,7 +143,7 @@ DIFFICULTY.egito = { ...DIFFICULTY.normal, name: 'Arena', egypt: true };
 DIFFICULTY.desempenho = { ...DIFFICULTY.normal, name: 'Debug desempenho', bench: true };
 // Civilização de cada lado (G.civ, docs/jogo/16). Por enquanto é só uma marca: nada muda no jogo, no desenho nem na IA.
 // A escolha fica no menu Debug e só vale nos modos de civLevel; nas outras partidas os dois lados são medievais.
-export const CIVS = { medieval: 'Medieval', egypt: 'Egito' };
+export const CIVS = { medieval: 'França', egypt: 'Egito' };   // a chave segue 'medieval' (saves e código)
 export const civLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate); };
 // Devolve sempre um par válido (save ou preferência sem o campo = medieval)
 export const civPair = v => [0, 1].map(t => Object.hasOwn(CIVS, v?.[t]) ? v[t] : 'medieval');
@@ -813,7 +813,7 @@ export const BUILD_TIPS = {
   barracks: 'Treina Lanceiro e Espadachim (corpo a corpo).',
   archery: 'Treina Arqueiro, Escaramuçador, Besteiro e Arcabuzeiro (tiro).',
   stable: 'Treina cavalaria: Cavaleiro, Arqueiro a cavalo e Lanceiro a cavalo.',
-  tavern: 'Contrata grupos de mercenários com ouro: a cada era um grupo novo. Pesquisas próprias. Máximo 1.',
+  tavern: 'Contrata grupos de mercenários com ouro, mais fortes a cada era. Pesquisas próprias. Máximo 1.',
   blacksmith: 'Pesquisas de combate: ataque, flechas e armadura.',
   masonry: 'Melhora a vida de muralha, portões de pedra, Torre e Balista. Máximo 1.',
   chapel: 'Treina o Monge e o Templário, guarda até 2 relíquias e cura quem está perto e fora de combate. Perto dela (8 casas), converter uma unidade sua leva o dobro do tempo.',

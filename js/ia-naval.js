@@ -146,7 +146,7 @@ function front(plan, team, dock, water, all, foeDocks, spare, peaceful) {
   const wantShips = contested ? plan.ships : (plan.hunt || (far && plan.ships)) && ageOf(team) >= (far ? 2 : 3) && !all.nShips ? 1 : 0;
   const wantLifts = far && !peaceful && ageOf(team) >= UNITS.transport.age && G.units.filter(u => u.team === team && !DEF[u.type].boat && u.type !== 'villager' && u.type !== 'scout' && !DEF[u.type].tamed && !DEF[u.type].drop).length >= 4 ? plan.transports || 0 : 0;
   // Navio de fogo no lugar de uma Galé: só com uma Galé na água (ele não atira de longe) e com ouro na mão
-  const fire = sea.fleetAt !== undefined && G.time - sea.fleetAt < 300 && all.nFires < (plan.fires || 0) && ageOf(team) >= UNITS.fireship.age && ships.some(s => !isFire(s)) && canAfford(UNITS.fireship.cost, team);
+  const fire = civHas('fireship', team) && sea.fleetAt !== undefined && G.time - sea.fleetAt < 300 && all.nFires < (plan.fires || 0) && ageOf(team) >= UNITS.fireship.age && ships.some(s => !isFire(s)) && canAfford(UNITS.fireship.cost, team);
   const kind = fire ? 'fireship' : 'galley';
   if (!dock.queue.length) {
     const needShip = !lost && all.nShips < wantShips, needBoat = !threat && !lost && all.nBoats < plan.boats && G.resources.some(r => r.type === 'fish' && here(r));

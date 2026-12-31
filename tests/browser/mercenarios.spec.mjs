@@ -27,7 +27,7 @@ test('Espera, preço, chegada, limite de 2 grupos e Liberar', async ({ jogo }) =
   expect(r.dez).toMatch(/juntando/); expect(r.ok).toBe(true); expect(r.ouro).toBeLessThan(1700); expect(r.de_novo).toMatch(/a caminho/);
   await avancar(jogo, 26);
   r = await jogo.evaluate(() => { const { M, G } = window.__p; const m = G.units.filter(u => u.band); return { n: m.length, tipos: m.map(u => u.type).sort().join(), grupos: M.bandCount(0) }; });
-  expect(r).toEqual({ n: 5, tipos: 'axeman,axeman,axeman,slinger,slinger', grupos: 1 });
+  expect(r).toEqual({ n: 5, tipos: 'slinger,slinger,slinger,slinger,slinger', grupos: 1 });   // o Machadeiro saiu da França
   await avancar(jogo, 361);
   await jogo.evaluate(() => { const { M, G, tav } = window.__p; G.res.gold = 5000; M.hire(tav, 2, 10); });
   await avancar(jogo, 400);
@@ -72,4 +72,18 @@ test('IA com ouro sobrando faz a Taverna e contrata', async ({ jogo }) => {
     return { taverna: G.buildings.some(b => b.team === 1 && b.type === 'tavern'), n: G.units.filter(u => u.team === 1 && u.band).length };
   });
   expect(r.taverna).toBe(true); expect(r.n).toBeGreaterThan(0);
+});
+
+test('França não tem o que saiu para outros povos; o Egito continua com a versão dele', async ({ jogo }) => {
+  await montar(jogo);
+  const r = await jogo.evaluate(async () => {
+    const { M, G } = window.__p, C = await import('/js/civ.js'), saiu = ['axeman', 'greatsword', 'blackknight', 'fireship', 'heavyfire', 'longbow'];
+    const tem = () => saiu.filter(t => C.civHas(t, 0)), grupos = () => [2, 3, 4, 5].map(e => M.bandTypes(e, 10).map(([t, n]) => n + ' ' + t).join('+'));
+    const fr = { tem: tem(), grupos: grupos(), era: M.bandEra(5), chifre: C.franceEra({ type: 'maceman', team: 0 }, 5) };
+    G.civ = ['egypt', 'egypt'];
+    return { fr, eg: { tem: tem(), grupos: grupos(), era: M.bandEra(5) } };
+  });
+  expect(r.fr).toEqual({ tem: [], grupos: ['10 slinger', '10 paveser', '10 paveser', ''], era: 4, chifre: 4 });
+  expect(r.eg.tem).toEqual(['axeman', 'greatsword', 'blackknight', 'fireship', 'heavyfire', 'longbow']);
+  expect(r.eg.grupos[3]).toBe('6 greatsword+4 blackknight'); expect(r.eg.era).toBe(5);
 });

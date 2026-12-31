@@ -109,13 +109,23 @@ let fila = [];                       // centro de cada coluna na 1ª fileira (pa
 export let eraAtual = 1;
 let civ = 'medieval';                // 'medieval' | 'egypt'
 // Abas do Egito: só o que muda por civilização; o resto (igual para as duas) fica no Medieval
-const ABAS_CIV = { egypt: ['predios', 'muralhas', 'unidades', 'animais', 'navios', 'tiros'], greek: ['predios', 'unidades'] };
+// Vikings, Teutões, Ingleses e Bizantinos: só o que saiu do antigo "Medieval" e é deles (nada disso está no jogo)
+const ABAS_CIV = { egypt: ['predios', 'muralhas', 'unidades', 'animais', 'navios', 'tiros'], greek: ['predios', 'unidades'],
+  viking: ['predios', 'unidades'], teutoes: ['unidades'], ingleses: ['unidades'], bizantinos: ['navios'] };
+const saiu = () => civ in SAIU;
+// Unidades de cada uma: [tipo, era fixa (0 = a do seletor), nível]
+const SAIU = {
+  viking: [['axeman', 0]],
+  teutoes: [['greatsword', 0], ['blackknight', 0], ['maceman', 5], ['lancer', 5], ['cleaver', 5], ['ex_raider', 5], ['ex_brute', 4], ['ex_brute', 5]],
+  ingleses: [['archer', 0, 2]],
+  bizantinos: [['fireship', 0, 0], ['fireship', 0, 1]],
+};
 const temAba = k => !ABAS_CIV[civ] || ABAS_CIV[civ].includes(k);
 const grego = () => civ === 'greek';
-const NOME_CIV = { medieval: 'Medieval', egypt: 'Egito', greek: 'Grécia' };
+const NOME_CIV = { medieval: 'França', egypt: 'Egito', greek: 'Grécia', viking: 'Vikings', teutoes: 'Teutões', ingleses: 'Ingleses', bizantinos: 'Bizantinos' };
 const egito = () => civ === 'egypt';
 const semPrefixo = n => n.replace(/^Egito: /, '');
-const daCiv = () => COLUNAS.filter(c => prefixo(c) === civ);
+const daCiv = () => civ === 'viking' ? ['base'] : COLUNAS.filter(c => prefixo(c) === civ);
 export const opcoes = { daEra: false, pesquisas: false, obra: 0, dano: 0, movimento: false };
 let secao = 'predios';               // uma aba por mapa: 'predios' | 'recursos' | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao' | 'reliquias' | 'aldeias' | 'telas' | 'fundos'
 let fundo = 0;                       // cena mostrada na aba Fundos do menu
@@ -125,7 +135,7 @@ const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Parede
 const DANO = ['Inteiro', 'Danificado', 'Muito danificado', 'Ruína'], VIDA = [1, 0.7, 0.35];
 // Era em que cada tipo passa a existir (Base e Casa: I)
 const ageOfType = t => BUILDINGS[t].age || 1;
-const existe = (c, era) => prefixo(c) !== 'medieval' ? existe(puro(c), era) : !opcoes.daEra || era >= (c === 'base' ? 1 : c.includes(':') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace(/-(stone|b|c)$/, '')));
+const existe = (c, era) => civ === 'viking' ? true : prefixo(c) !== 'medieval' ? existe(puro(c), era) : !opcoes.daEra || era >= (c === 'base' ? 1 : c.includes(':') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace(/-(stone|b|c)$/, '')));
 
 function por(type, x, y, team, era, extra) {
   const b = addBuilding(type, x, y, team, 1);
@@ -183,7 +193,7 @@ function coluna(c, cx, cy, team, era, flip, look) {
   if (c === 'corral') extra.pen = flip ? ['tameelephant', 'tamecamel', 'tamebuffalo', 'tamecamel', 'tameelephant'] : ['tameelephant', 'tameelephant'];   // em cima com 2 guardados, embaixo cheio
   if (c === 'beasthouse') extra.pen = Array(2).fill(['tamebear', 'tamelion', 'tametiger', 'tamepanther'][team + (flip ? 2 : 0)]);   // uma espécie por fileira
   if (c === 'fold') extra.pen = flip ? Array(8).fill('tamegoat') : ['tamesheep', 'tamesheep', 'tamesheep'];   // em cima 3 ovelhas, embaixo cheio de cabras
-  return por(c, x, y, team, era, extra);
+  return por(c, x, y, team, era, look ? { ...extra, look } : extra);
 }
 
 // Abas Recursos e Recursos antigos (só visual): fileiras com cada item rotulado.
@@ -372,23 +382,34 @@ function montarPoses(era) {
     });
     return;
   }
-  const linhas = mar ? (egito() ? NAVIOS_EG : NAVIOS).filter(([t, tier]) => civHas(t) && naEra(t === 'fishboat' ? UNITS[t].age : eraDoNivel(t, tier))) : unidadesDaCiv().flatMap(([t, p]) => TROOPS[t] && !grego() ? TROOPS[t].tiers.map((g, k) => [t, k, p]) : [[t, undefined, p]]).filter(([t, k]) => naEra(eraDoNivel(t, k)));
+  const linhas = saiu() ? linhasQueSairam(naEra) : mar ? (egito() ? NAVIOS_EG : NAVIOS).filter(([t, tier]) => civHas(t) && naEra(t === 'fishboat' ? UNITS[t].age : eraDoNivel(t, tier))) : unidadesDaCiv().flatMap(([t, p]) => TROOPS[t] && !grego() ? TROOPS[t].tiers.map((g, k) => [t, k, p]).filter(([, k]) => !k || civHas(TROOPS[t].techs[k - 1])) : [[t, undefined, p]]).filter(([t, k]) => naEra(eraDoNivel(t, k)));
   const cols = mar ? 8 : COLS;
   const cor = por1(linhas.length, mar ? 1.9 : 1.5, mar ? 4 : 2.4, (x, y, tipo, tier, team, egito, [nome, campos, inst]) => {
     const u = addUnit(tipo, x, y, team);
     if (tier !== undefined) u.tier = tier;
-    trava(u, { face: team ? -1 : 1, stance: 'none', egypt: !!egito, ...campos }, inst);
+    if (saiu()) u.look = civ === 'teutoes' ? 'teutoes' : undefined;
+    const fixa = saiu() && SAIU[civ].find(([t, e]) => t === tipo && e && (tipo !== 'ex_brute' || e === egito));
+    if (fixa) u.era = fixa[1];
+    if (civ === 'ingleses') u.era = Math.max(4, era);   // o arco longo só existe da Era IV em diante
+    trava(u, { face: team ? -1 : 1, stance: 'none', egypt: !saiu() && !!egito, ...campos }, inst);
     const atual = mar && !egito && nome === repouso[0] ? `, atual v${tipo === 'fireship' ? '0.127.0' : '0.113.0'}` : '';
-    const fixo = egito || campos.titulo || campos.nomes?.[tier];
+    const fixo = !saiu() && egito || campos.titulo || campos.nomes?.[tier];
     const nivel = tier && (SHIPS[tipo] || TROOPS[tipo]).techs[tier - 1];
     const padrao = tier === undefined ? civName(tipo, 0, campos.fem) || (campos.fem ? 'Aldeã' : UNITS[tipo].name) : civName(nivel || tipo) || (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name;
-    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), fixo ? semPrefixo(fixo) : padrao, (campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome) + atual, mar ? 1.9 * 64 : undefined);
+    rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), fixo ? semPrefixo(fixo) : padrao, (campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome) + atual + (fixa ? `, Era ${['I', 'II', 'III', 'IV', 'V'][fixa[1] - 1]}` : ''), mar ? 1.9 * 64 : undefined);
   });
   linhas.forEach(([tipo, tier, poses, egito], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, egito, p))));
-  if (mar) barcosAntigos(era, linhas, por1(linhas.length, 1.9, 4, (x, y, a, team) => {
+  if (mar && !saiu()) barcosAntigos(era, linhas, por1(linhas.length, 1.9, 4, (x, y, a, team) => {
     Object.assign(addUnit(a.tipo, x, y, team), { look: 'antigo', tier: a.tier, era: a.era, face: team ? -1 : 1, stance: 'none', pose: 0 });
     rotulo(x + 0.3, y + 0.3, a.nome, 'antigo, até v0.112.0', 1.9 * 64);
   }));
+}
+// O que saiu do "Medieval": as mesmas poses de antes, só as da civilização escolhida
+function linhasQueSairam(naEra) {
+  return SAIU[civ].filter(([t, e, tier]) => naEra(e || (tier === undefined ? eraDaUnidade(t) : eraDoNivel(t, tier)))).map(([t, e, tier]) => {
+    const poses = (secao === 'navios' ? NAVIOS.find(n => n[0] === t && n[1] === tier)[2] : UNIDADES.find(n => n[0] === t && !linhaEgipcia(n))[1]);
+    return [t, tier, poses, e];
+  });
 }
 // Unidades da civilização escolhida. No Egito, a linha própria dele substitui a medieval do mesmo tipo
 // (e a canga e o burro, o Carrinho e a Carroça); o aldeão não tem linha própria: o desenho muda por `G.civ`.
@@ -658,14 +679,14 @@ function montarPredios(era) {
       const s = lado(c), m = t + s / 2, c0 = C_PRED + f * D_FAIXA;
       t += s + VAO;
       fila.push({ x: c0 + m, y: c0 - m });
-      for (const [d0, team, flip] of LINHAS) if ((!flip || espelha(c)) && existe(c, era)) { const d = grego() ? Math.round(d0 * 9 / 7) : d0; coluna(c, c0 + m + d, c0 - m + d, team, era, flip); }
+      for (const [d0, team, flip] of LINHAS) if ((!flip || espelha(c)) && existe(c, era)) { const d = grego() ? Math.round(d0 * 9 / 7) : d0; coluna(c, c0 + m + d, c0 - m + d, team, civ === 'viking' ? 2 : era, flip, civ === 'viking' ? 'viking' : undefined); }
       const largoFalta = c.endsWith('pGGGp') && !existe(c.includes(':wall:') ? 'widestonegate' : 'widegate', era);
       if (!existe(c, era) || largoFalta) continue;
       // legenda à frente do prédio; `w` = largura que a coluna tem, para não invadir a vizinha
       const rotulo = (d, t, t2) => { const k = d + (puro(c).startsWith('seg:') ? s / 4 + 0.6 : s / 2 + 0.1); G.showcaseLabels.push({ x: c0 + m + k, y: c0 - m + k, w: (s + VAO) * 64, t, t2 }); };
-      const { t: nome, t2 } = legendaDe(c, era);
+      const { t: nome, t2 } = civ === 'viking' ? { t: 'Base', t2: 'salão da Era II' } : legendaDe(c, era);
       rotulo(0, semPrefixo(nome), t2);
-      const velhos = ANTIGOS.filter(a => colunaDe(a) === c && (!a.era || a.era === era));
+      const velhos = saiu() ? [] : ANTIGOS.filter(a => colunaDe(a) === c && (!a.era || a.era === era));
       velhos.forEach((a, i) => {
         // um antigo: Azul e, atrás, Vermelho; dois ou mais: um por fileira, só o Azul
         (velhos.length > 1 ? [0] : [0, 1]).forEach(team => coluna(c, c0 + m + D_ANTIGO[i + team], c0 - m + D_ANTIGO[i + team], team, era, false, a.look));
@@ -731,8 +752,8 @@ function chao() {
 
 // Monta a vitrine de UMA era (1 a 5). Chamar de novo troca a era.
 export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera ? secao : 'predios', qualCiv = civ) {
-  eraAtual = era; civ = qualCiv; secao = temAba(qual) ? qual : 'predios';
-  if (grego()) opcoes.pesquisas = false;   // não há pesquisa com desenho grego
+  eraAtual = era; civ = qualCiv; secao = temAba(qual) ? qual : (ABAS_CIV[civ]?.[0] || 'predios');
+  if (grego() || saiu()) opcoes.pesquisas = false;   // não há pesquisa com desenho grego
   qual = secao;
   const camAntes = { x: cam.x, y: cam.y, zoom: cam.zoom };
   if (qual === 'fundos') return montarFundo();
@@ -741,7 +762,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   G.tile.fill(0); G.blocked.fill(0); G.objectAt.fill(null);
   G.units = []; G.buildings = []; G.resources = []; G.effects = []; G.selection = []; G.stumps = []; G.fauna = []; G.guards = []; G.relics = null; G.villages = [];
   G.desertGround = G.seaGround = G.lane = null;
-  G.civ = grego() ? ['medieval', 'medieval'] : [civ, civ];   // depois do generateMap, que volta ao medieval
+  G.civ = egito() ? ['egypt', 'egypt'] : ['medieval', 'medieval'];   // depois do generateMap, que volta ao medieval
   G.title = false; G.over = false;
   G.age = [era, era];
   // Como o Debug IAs: não salva e não aceita ordens; as IAs nunca pensam
@@ -855,6 +876,6 @@ function barra() {
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('')) +
     [['predios', 'Construções'], ['recursos', 'Recursos'], ['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['aldeias', 'Aldeias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões'], ['fundos', 'Fundos do menu']].filter(([k]) => temAba(k)).map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
     (fundos ? `<button data-fundo="1" class="main">Tela ${fundo + 1} de ${SCENE_NAMES.length}: ${SCENE_NAMES[fundo]} ›</button>` : '') +
-    (['fundos', 'recursos', 'animais', 'reliquias', 'aldeias', 'tiros', 'relevo', 'chao', 'telas'].includes(secao) ? '' : op('daEra', 'Só da era') + (grego() ? '' : op('pesquisas', 'Pesquisas'))) +
+    (['fundos', 'recursos', 'animais', 'reliquias', 'aldeias', 'tiros', 'relevo', 'chao', 'telas'].includes(secao) ? '' : op('daEra', 'Só da era') + (grego() || saiu() ? '' : op('pesquisas', 'Pesquisas'))) +
     (['predios', 'muralhas'].includes(secao) ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : ['fundos', 'recursos', 'tiros', 'relevo', 'chao'].includes(secao) ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
 }
