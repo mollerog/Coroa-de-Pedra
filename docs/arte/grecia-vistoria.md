@@ -65,6 +65,19 @@ Braços em L nos fundos e na lateral do lote 4x4, prédio redondo encaixado no c
 28. Fogo cresce com a era e nunca fica na frente da porta: I fogueira com roda de pedras; II braseiro de bronze; III o braseiro em pedestal; IV um par igual ao da III ladeando a porta; V o par em mármore, mais alto, com filetes dourados.
 29. Time: bandeirinha no topo (I–II), estandarte em mastro (III), panos na parede aos pares, simétricos (IV–V).
 
+## Depósito (aprovado em 31/12/2026: `originais/grecia/deposito-aprovado.png`, código `deposito.js`)
+Lote 2x2. I alpendre de palha; II casa caiada com puxado; III com galeria de colunas e frontão cruzado; IV alas em L térreas; V L térreo com 2º andar numa face.
+
+30. **Porta sempre no centro da parede.** Coluna passar na frente dela não tem problema; nunca deslocar para o vão.
+31. Porta assentada no piso, com parede visível dos lados e por cima; começando abaixo do piso ou alta demais, parece estar no pilar.
+32. Objeto em piso elevado é desenhado **na altura do piso** e longe da beirada (nunca atravessando o degrau). O piso continua inteiro.
+33. Objeto atrás de pilar é desenhado atrás: ordenar pilares e objetos por profundidade (`porProfundidade`).
+34. Alas largas e pilar afastado da parede; sem pilar no 2º andar e sem frontão saindo do telhado.
+35. **Mercadoria com volume, nunca chapada:** vaso com bojo, faixas, boca aberta e alças (`sack`); pedra fosca, talhada, com arestas gastas e lascas (`bloco`), sem brilho branco (parece gelo); ouro em lingotes (`lingote`), não em cubinhos.
+36. Sem fogo no Depósito: o fogo é a marca da Base (escolha minha, aceita na aprovação).
+
+Em aberto: obra, dano e ruína; os vasos vermelhos (os mesmos das Casas) ainda são chapados, sem resposta dele.
+
 ## Método (o Gabriel chamou a Base de "a construção mais perfeita que a gente já fez")
 1. **Volumes primeiro**, nas cinco eras, sem detalhe. Só perguntar do formato e da evolução.
 2. Se o formato não agradar, mandar A/B ou pedir um croqui. O croqui dele resolveu a Base.
@@ -73,6 +86,7 @@ Braços em L nos fundos e na lateral do lote 4x4, prédio redondo encaixado no c
 5. Antes de enviar, recortar e ampliar cada junção; guardar cópia do código aprovado antes de mexer.
 6. Quando ele perguntar "o que você recomenda?", recomendar uma opção já desenhada, com o ponto fraco dela.
 7. Mandar também uma imagem no tamanho do jogo e dizer o que some nele.
+8. A partir de 31/12/2026, **duas construções por vez** (pedido dele), mantendo os volumes aprovados antes de qualquer detalhe.
 
 Em aberto na Base: obra, dano e ruína; o estandarte da Era III fica fraco no tamanho do jogo (avisado, sem resposta).
 
