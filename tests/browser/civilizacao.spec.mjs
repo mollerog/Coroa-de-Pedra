@@ -14,7 +14,7 @@ test('menu Debug escolhe a civilização, a partida fica marcada, continua e rec
   await jogo.locator('.debuglist [data-level="debug"]').click();
   expect(await civ(jogo)).toEqual(['egypt', 'medieval']);
   await jogo.keyboard.press('Escape');
-  await expect(jogo.locator('#overlayContent')).toContainText('Civilizações: Azul Egito · Vermelho Medieval');
+  await expect(jogo.locator('#overlayContent')).toContainText('Civilizações: Azul Egito · Vermelho França');
   await jogo.locator('#toTitle').click();   // salva
   await abrir(jogo);
   await jogo.evaluate(() => window.game.startGame('continue'));
