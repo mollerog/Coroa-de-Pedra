@@ -99,6 +99,13 @@ Em aberto: obra, dano e ruína; a roda d'água da melhoria da Serraria não foi 
 
 Variações de modelo (Casa, Fazenda, Depósito, Moinho): **só depois de todas as construções gregas prontas** (decisão de 31/12).
 
+## Muro e muretas (vale para toda construção com cercado; erro recorrente, registrado a pedido dele em 31/12/2026)
+48. **Peça única**, com quinas em meia-esquadria. Nunca montar o muro com tiras soltas. Usar `muroPatio` (`originais/grecia/muro.js`) ou fazer do mesmo jeito.
+49. No portão, o muro **nasce na face do pilar**: nem atravessa o pilar, nem some por trás dele. O pilar é mais grosso que o muro e tem capa.
+50. **Ordem de desenho por profundidade**: trecho que está na frente do pilar na tela (o da direita da entrada) é desenhado **depois** do pilar; o que está atrás, antes.
+51. Pilar pequeno sem textura de pedra miúda (vira risco solto): só fiadas retas.
+52. Antes de enviar, ampliar **cada quina e cada encontro** do muro, em todas as eras.
+
 ## Método (o Gabriel chamou a Base de "a construção mais perfeita que a gente já fez")
 1. **Volumes primeiro**, nas cinco eras, sem detalhe. Só perguntar do formato e da evolução.
 2. Se o formato não agradar, mandar A/B ou pedir um croqui. O croqui dele resolveu a Base.
