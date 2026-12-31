@@ -164,3 +164,13 @@ test('Missão 1: sem árvore nas pontes, também ao continuar um save antigo', a
   await page.evaluate(() => { window.game.startGame('campanha:continuar'); window.game.app.paused = true; });
   expect(await naPonte()).toBe(0);
 });
+
+test('Missão 2: sem árvore nas pontes, também ao continuar um save antigo', async ({ jogo: page }) => {
+  await page.evaluate(() => { window.game.startGame('campanha:m2:normal'); window.game.app.paused = true; });
+  const naPonte = () => page.evaluate(() => { const G = window.game.G, N = 96;
+    return G.resources.filter(r => r.type === 'tree' && [-2, -1, 0, 1, 2].some(j => [-2, -1, 0, 1, 2].some(i => G.tile[(r.y + j) * N + r.x + i] === 4))).length; });
+  expect(await naPonte()).toBe(0);
+  await page.evaluate(async () => { const E = await import('/js/entities.js'), G = window.game.G, i = G.tile.indexOf(4);
+    E.addResource('tree', i % 96, Math.floor(i / 96)); window.game.saveGame(); window.game.startGame('campanha:continuar'); window.game.app.paused = true; });
+  expect(await naPonte()).toBe(0);
+});
