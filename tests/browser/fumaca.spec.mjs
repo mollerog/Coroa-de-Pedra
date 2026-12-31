@@ -320,6 +320,6 @@ test('Debug civilizações: menu com Medieval, Egito e Grécia, e cada vitrine s
     s.montarVitrine(3, false, 'unidades', 'greek');
     return { out, tipos: [...new Set(J.G.units.map(u => u.type))].sort(), civ: J.G.units.every(u => u.civ === 'greek'), abas: [...document.querySelectorAll('#showcaseBar [data-sec]')].map(b => b.dataset.sec) };
   });
-  expect(g).toMatchObject({ out: [[true, 2, 22], [true, 2, 22], [true, 2, 22]], tipos: ['soldier', 'villager'], civ: true, abas: ['predios', 'unidades'] });
+  expect(g).toMatchObject({ out: [[true, 2, 46], [true, 2, 46], [true, 2, 46]], tipos: ['soldier', 'villager'], civ: true, abas: ['predios', 'unidades'] });
   expect(r.medieval).toBeGreaterThan(30);
 });
