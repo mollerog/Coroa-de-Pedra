@@ -38,4 +38,29 @@ Referência: `originais/grecia/templo-aprovado.png`; código em `originais/greci
 ## Cidadão e Cidadã
 Aprovados em 31/12/2026: `originais/grecia/cidadaos-aprovados.png`, código `povo.js`.
 
+## Base (aprovada em 31/12/2026: `originais/grecia/base-aprovada.png`, código `base3.js` + `base.js`)
+Braços em L nos fundos e na lateral do lote 4x4, prédio redondo encaixado no canto de dentro.
+
+20. **Uma ala em L tem um telhado só**, que dobra no canto. Dois telhados se encontrando foram recusados.
+21. **Pilar nunca em cima de parede.** O arco de colunas para antes das alas.
+22. **Escada e degraus terminam na face da parede** (aqui: retos nos lados, curvos na frente). Nunca passam por baixo ou por cima da ala.
+23. O volume principal precisa ser **largo**: tambor estreito foi recusado. Colunata cheia (8 na III, 10 na IV e V), não meia dúzia.
+24. A moldura sobre as colunas é um pouco maior que o anel, para o capitel não sobrar na ponta.
+25. **Cada era muda o desenho, não só a cor.** A V precisou de: alas de dois andares, coroa de colunas abertas no alto, estátua, acrotérios e friso dourados.
+26. Janela nunca cortada por degrau, coluna principal, estandarte ou pano: se não cabe, sobe de andar ou sai.
+27. Soleira rente à moldura da porta, na mesma largura. Mais larga, ela parece solta.
+28. Fogo cresce com a era e nunca fica na frente da porta: I fogueira com roda de pedras; II braseiro de bronze; III o braseiro em pedestal; IV um par igual ao da III ladeando a porta; V o par em mármore, mais alto, com filetes dourados.
+29. Time: bandeirinha no topo (I–II), estandarte em mastro (III), panos na parede aos pares, simétricos (IV–V).
+
+## Método (o Gabriel chamou a Base de "a construção mais perfeita que a gente já fez")
+1. **Volumes primeiro**, nas cinco eras, sem detalhe. Só perguntar do formato e da evolução.
+2. Se o formato não agradar, mandar A/B ou pedir um croqui. O croqui dele resolveu a Base.
+3. **Formato aprovado, só então detalhar** (porta, janela, pedra, time, objetos). Não mexer mais no formato.
+4. Cada rodada muda **só o que ele pediu**, em todas as eras onde o mesmo defeito existe, e a resposta diz o que mudou além do pedido.
+5. Antes de enviar, recortar e ampliar cada junção; guardar cópia do código aprovado antes de mexer.
+6. Quando ele perguntar "o que você recomenda?", recomendar uma opção já desenhada, com o ponto fraco dela.
+7. Mandar também uma imagem no tamanho do jogo e dizer o que some nele.
+
+Em aberto na Base: obra, dano e ruína; o estandarte da Era III fica fraco no tamanho do jogo (avisado, sem resposta).
+
 Continuam valendo `PADRAO.md` e, no que for geral de construção (piso, muro, toldo, sobreposição), `egito-vistoria.md`.

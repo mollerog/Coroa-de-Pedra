@@ -8,14 +8,14 @@ const WHITE = '#ebe2cc', OCHRE = '#ddc59a', STONE = '#bfb29a', LIME = '#dcc79c',
 const BASE3 = '#d2b684', BASE4 = '#e4d5ae';
 const lerp = (a, b, t) => a + (b - a) * t, EP = K.EDGE_PX;
 
-function walls(x0, x1, y0, y1, h0, h1, c, st) {
+export function walls(x0, x1, y0, y1, h0, h1, c, st) {
   for (const [side, a0, a1, at] of [['L', x0, x1, y1], ['R', y0, y1, x1]]) {
     const M = K.face(side, a0, a1, at), pts = [M(0, h0), M(M.len, h0), M(M.len, h1), M(0, h1)], ys = pts.map(p => p[1]);
     shape(pts, flat(c, lit(side), Math.min(...ys), Math.max(...ys)), st ? () => stones(M, 0, M.len, h0, h1, { row: 4.6, block: 9, all: .55 }) : null, 1.7);
   }
 }
 // duas águas retas, frontão rente à parede. axis 'y': cumeeira em y, frontão em +y; 'x': cumeeira em x, frontão em +x
-function roof(axis, a0, a1, b0, b1, h, H, o = {}) {
+export function roof(axis, a0, a1, b0, b1, h, H, o = {}) {
   const c = o.c || ROOF, e = o.over ?? .07, Q = (a, b, z) => axis === 'x' ? P(a, b, z) : P(b, a, z), bm = (b0 + b1) / 2;
   const A0 = a0 - (o.back ?? e), A1 = a1 + .02, B0 = b0 - e, B1 = b1 + e, len = (A1 - A0) * EP;
   const water = (b, k) => {
@@ -34,7 +34,7 @@ function roof(axis, a0, a1, b0, b1, h, H, o = {}) {
   return { apex: Q((A0 + A1) / 2, bm, h + H) };
 }
 // muro do pátio: UMA peça, vertical, quina em meia-esquadria, rente às paredes da casa. left = fecha também o lado esquerdo
-function court(x0, x1, y0, y1, h, c, o = {}) {
+export function court(x0, x1, y0, y1, h, c, o = {}) {
   const t = .11, cap = tone(ROOF, 1.05), Y = y1 - t, X = x1 - t;
   y0 += .024;   // compensa meio traço: a ponta do muro cai em cima da quina da casa, sem dentinho
   const face = (side, a0, a1, at) => {
@@ -70,30 +70,30 @@ function gate(g0, g1, y1, c, h = 19) {
   shape([P(a0, b0, h + 3), P(a1, b0, h + 3), P(a1, b1, h + 3), P(a0, b1, h + 3)], tone(ROOF, 1.08), () => { for (let i = 1; i < 5; i++) { const a = lerp(a0, a1, i / 5); pen([P(a, b0, h + 3), P(a, b1, h + 3)], 'rgba(70,30,14,.55)', 1); } }, 1.6);
 }
 // porta no CENTRO da parede M (ou em s), com marco e folhas de tábua
-function door(M, s, w, h) {
+export function door(M, s, w, h) {
   const F = (d, z) => M(s + d, z);
   shape([F(-w / 2 - 2, 0), F(w / 2 + 2, 0), F(w / 2 + 2, h + 2.6), F(-w / 2 - 2, h + 2.6)], tone(LIME, 1.02 * lit(M.side)), null, 1.4);
   shape([F(-w / 2, 0), F(w / 2, 0), F(w / 2, h), F(-w / 2, h)], tone(WOOD, lit(M.side)), () => { for (const d of [-.25, .25]) pen([F(d * w, 0), F(d * w, h)], 'rgba(36,20,12,.45)', .7); pen([F(0, 0), F(0, h)], DARK, 1); }, 1.3);
   for (const d of [-1.4, 1.4]) oval(...F(d, h * .46), .8, .8, GOLD);
 }
-function win(M, s, z, w = 6, h = 6) {
+export function win(M, s, z, w = 6, h = 6) {
   const F = (d, y) => M(s + d, y);
   shape([F(-w / 2 - 1, z - 1), F(w / 2 + 1, z - 1), F(w / 2 + 1, z + h + 1), F(-w / 2 - 1, z + h + 1)], tone(WOOD, lit(M.side)), null, 1.1);
   shape([F(-w / 2, z), F(w / 2, z), F(w / 2, z + h), F(-w / 2, z + h)], '#2c1c14', () => pen([F(0, z), F(0, z + h)], tone(WOOD, 1.2), .9), .7);
 }
 // coluna dórica do padrão aprovado, em qualquer altura
-function column(x, y, h0, h1, r = .065, c = MARBLE) {
+export function column(x, y, h0, h1, r = .065, c = MARBLE) {
   const H = h1 - h0;
   K.lathe(x, y, [[h0, r], [h0 + H * .4, r * .95], [h1 - 3.6, r * .74], [h1 - 2, r * 1.1]], c, M => { for (const s of [-1.5, .4, 2]) pen([M(s, h0 + 1), M(s * .8, h1 - 4)], 'rgba(105,80,55,.42)', .7); }, 1.5);
   const q = r * 1.15, T = z => [P(x - q, y + q, z), P(x + q, y + q, z), P(x + q, y - q, z)];
   shape([...T(h1 - 2), ...T(h1).reverse()], tone(c, .95), null, 1.3);
 }
-function amphora(x, y, k = 1) {
+export function amphora(x, y, k = 1) {
   const [a, b] = P(x, y);
   shape([[a - 1.2 * k, b], [a - 4 * k, b - 6 * k], [a - 3.2 * k, b - 10 * k], [a - 1.4 * k, b - 11.4 * k], [a - 1.6 * k, b - 14 * k], [a + 1.6 * k, b - 14 * k], [a + 1.4 * k, b - 11.4 * k], [a + 3.2 * k, b - 10 * k], [a + 4 * k, b - 6 * k], [a + 1.2 * k, b]], '#b4653a', () => { oval(a + 2.6 * k, b - 6 * k, 2 * k, 5 * k, '#8a4524'); pen([[a - 4 * k, b - 8 * k], [a + 4 * k, b - 8 * k]], '#3a2418', 1.6 * k); }, 1.5);
 }
 // palmeta no plano do frontão da frente (mesma do templo, menor)
-function acro(x, y, h, k) {
+export function acro(x, y, h, k) {
   const N = (u, v) => P(x + u * k / EP, y, h + v * k);
   for (const a of [-1.2, -.6, 0, .6, 1.2]) { const dx = Math.sin(a), dy = Math.cos(a), L = 7.6 - Math.abs(a) * 1.4, q = (d, o) => N(dx * d + dy * o, 1.4 + dy * d - dx * o); shape([q(1, -.5), q(L * .6, -1.2), q(L, 0), q(L * .6, 1.2), q(1, .5)], GOLD, null, .9); }
   shape([N(-3, 0), N(3, 0), N(2.2, 2), N(0, 2.9), N(-2.2, 2)], tone(GOLD, .9), null, 1);
@@ -120,7 +120,7 @@ function hip(x0, x1, y0, y1, h, H) {
   oval(top[0], top[1], 2.2, 2.2, tone(ROOF, .9));
 }
 // palmeta no plano do frontão da direita
-function acroR(x, y, h, k) {
+export function acroR(x, y, h, k) {
   const N = (u, v) => P(x, y - u * k / EP, h + v * k);
   for (const a of [-1.2, -.6, 0, .6, 1.2]) { const dx = Math.sin(a), dy = Math.cos(a), L = 7.6 - Math.abs(a) * 1.4, q = (d, o) => N(dx * d + dy * o, 1.4 + dy * d - dx * o); shape([q(1, -.5), q(L * .6, -1.2), q(L, 0), q(L * .6, 1.2), q(1, .5)], GOLD, null, .9); }
   shape([N(-3, 0), N(3, 0), N(2.2, 2), N(0, 2.9), N(-2.2, 2)], tone(GOLD, .9), null, 1);
