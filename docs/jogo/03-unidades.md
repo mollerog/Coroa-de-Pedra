@@ -136,7 +136,7 @@ Navio de guerra da Doca (`js/navio.js`, números em `GALLEY`). As pesquisas da D
 - **Não usa o Ferreiro** (nem ataque nem armadura). Em terra, quem a para é Torre, Balista e atirador; corpo a corpo só a acerta colada na margem e nunca a persegue.
 
 ### Navio de fogo
-Só o Egito tem (saiu da França na v0.237.0). 
+Só o Egito tem (saiu da França na v0.238.0). 
 Navio de luta de perto (`js/navio.js`, números em `FIRE_SHIP`). A pesquisa Navio de fogo pesado vale também para os que já existem; o preço não muda.
 
 | Nível | Era | Vida | Dano | Alcance | Recarga | Velocidade |
