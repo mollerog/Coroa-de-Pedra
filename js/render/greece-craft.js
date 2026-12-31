@@ -1,9 +1,10 @@
 // Forja (Ferreiro, 2x2, Eras II–V) e Santuário (Capela, 2x2, Eras III–V) gregos. Aprovados em 31/12/2026, só no Debug civilizações.
-// Ainda sem obra, dano, ruína e sem os pedestais de relíquia.
+// Obra, dano e ruína em greece-craft-site.js.
 import * as K from './build-kit.js';
 import { walls, column, roof, door, acro } from './greece-casa.js';
 import { verga, janela } from './greece-store.js';
 import { box, brazier } from './greece-temple-late.js';
+import { pedestal } from './relic-art.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 const { P, scene, shape, pen, beam, oval, tone, flat, lit, soil, lathe, lerp } = K;
 const STONE = '#bfb29a', WHITE = '#ebe2cc', B3 = '#d2b684', B4 = '#e4d5ae', MARBLE = '#eee4cc', LIME = '#dcc79c', ROOF = '#bd7744', WOOD = '#8a5a30', GOLD = '#e9b93a', CLAY = '#b98a62', DARK = '#2c1c14';
@@ -79,13 +80,13 @@ function ferreiro(e) {
 }
 // ---------- Santuário (Capela): recinto sagrado a céu aberto com tholos redondo, oliveira e altar ----------
 const EP = K.EDGE_PX, RAD = Math.PI / 180;
-const muroSagrado = (e) => {   // só os fundos, UMA peça, quina em meia-esquadria
-  const c = e === 5 ? '#d9d0bb' : '#b7a78b', h = 9, t = .1, A = -.96, B = .96;
+export const muroSagrado = (e, h = 9) => {   // só os fundos, UMA peça, quina em meia-esquadria
+  const c = e === 5 ? '#d9d0bb' : '#b7a78b', t = .1, A = -.96, B = .96;
   for (const [side, a0, a1, at] of [['L', A + t, B, A + t], ['R', A + t, B, A + t]]) { const M = K.face(side, a0, a1, at), q = [M(0, 0), M(M.len, 0), M(M.len, h), M(0, h)]; shape(q, tone(c, lit(side)), () => K.stones(M, 0, M.len, 0, h, { row: 4.5, block: 9, all: .55 }), 1.6); }
   for (const [side, at] of [['L', B], ['R', B]]) { const M = K.face(side, A, A + t, at); shape([M(0, 0), M(M.len, 0), M(M.len, h), M(0, h)], tone(c, lit(side)), () => K.stones(M, 0, M.len, 0, h, { row: 4.5, block: 9, all: .55 }), 1.6); }
   shape([P(A, A, h), P(B, A, h), P(B, A + t, h), P(A + t, A + t, h), P(A + t, B, h), P(A, B, h)], tone(c, 1.08), null, 1.6);
 };
-function oliveira(x, y, k) {
+export function oliveira(x, y, k) {
   lathe(x, y, [[0, .085 * k], [6 * k, .05 * k], [17 * k, .04 * k]], '#7a6248', null, 1.4);
   const [a, b] = P(x, y, 22 * k);
   for (const [dx, dy, r, c] of [[-8, 3, 8, '#6f8453'], [8, 2, 8, '#778c5a'], [0, -4, 10, '#8a9f6c'], [1, 5, 7, '#66794c']]) oval(a + dx * k, b + dy * k, r * k, r * .8 * k, c, 1.3);
@@ -152,4 +153,6 @@ function sagrado(e) {
 }
 const pintar = (b, fn) => { TEAM = TEAM_COLORS[b.team]; DK = TEAM_COLORS_DARK[b.team]; scene(b, fn); };
 export function forjaGrega(b, era) { pintar(b, () => ferreiro(era)); }
-export function santuarioGrego(b, era) { pintar(b, () => sagrado(era)); }
+// pedestais de relíquia: um de cada lado da porta, para fora dos degraus; só aparecem com relíquia
+const SPOTS = [[-.34, .92], [.92, -.34]];
+export function santuarioGrego(b, era) { pintar(b, () => { sagrado(era); SPOTS.forEach(([x, y], i) => { if (b.relics && b.relics[i]) pedestal(x, y, era, b.relics[i]); }); }); }
