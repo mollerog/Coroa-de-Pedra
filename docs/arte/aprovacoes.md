@@ -451,3 +451,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Avisos (vermelhos e claros) colados na barra de recursos em todas as telas; no celular em pé, logo abaixo dos atalhos. Painel da missão abaixo dos gerenciadores.
 - Imagens em `aprovacoes/067/`.
 - **APROVADO** por Gabriel em 30/12/2026 13:07 BRT: "tudo que eu reclamei você já arrumou".
+
+## 068 · Campanha: quadro da missão com a defesa pronta (v0.228.0)
+
+- Texto novo no quadro: "Defesa pronta" e "Ficar de guarda: os saqueadores vão voltar" (antes o quadro ficava vazio).
+- Imagem em `aprovacoes/068/`.
+- **APROVADO** por Gabriel em 30/12/2026 22:56 BRT, pelo cartão "Publicar".
