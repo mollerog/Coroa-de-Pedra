@@ -4,6 +4,19 @@ Norte para todo desenho grego novo, a partir das correções do Gabriel no Templ
 
 Referência: `originais/grecia/templo-aprovado.png`; código em `originais/grecia/grecia.js` (a função `temple`).
 
+## Padrão por era (regra do Gabriel, 31/12/2026)
+Toda construção grega segue os **mesmos tons e detalhes da sua era**, e a **Base** é a referência. Antes de desenhar, abrir `originais/grecia/base-aprovada.png` e copiar as cores do `base3.js`.
+
+| Era | Parede e base | Telhado | Detalhes | Time | Fogo (se couber) |
+|---|---|---|---|---|---|
+| I | barro ocre `#ddc59a`, esteios de madeira | palha `#c2a05e` | porta, verga e peitoril de madeira | bandeirinha no topo | fogueira com roda de pedras |
+| II | reboco branco `#ebe2cc` sobre base de pedra cinza `#bfb29a` | telha `#bd7744` | porta, verga e peitoril de madeira | bandeirinha no topo | braseiro de bronze |
+| III | calcário ocre `#d2b684` | telha | verga e peitoril de pedra, colunas, friso com triglifos | estandarte em mastro | braseiro em pedestal |
+| IV | calcário claro `#e4d5ae` | telha | porta de bronze, escada, colunas | panos na parede, aos pares | par de braseiros em pedestal |
+| V | mármore `#eee4cc` | telha | filetes e friso dourados, acrotérios, piso de pedra | panos com barra dourada | par em mármore e ouro |
+
+O que já estava aprovado antes (Templo e Casas) **não muda sem o ok dele**. Diferenças conhecidas: nas Casas III e IV a parede é reboco branco sobre base de pedra, e as janelas não têm verga nem peitoril.
+
 ## Telhado e frontão
 1. Enfeite (acrotério, emblema) é desenhado **no plano da face do prédio**, nunca virado para a tela.
 2. Acrotério assentado na madeira de acabamento, **cobrindo as emendas** da moldura (bico e as duas pontas). Nada flutuando.
