@@ -7,7 +7,7 @@ import { civName, civShort, civPlural, civHas, civTech, civIcon, civDesc, mountO
 import { bench, startSequence } from './estresse.js';
 import { meter, showMeter } from './medidor.js';
 import { probeReport, keepReport, lastReport } from './diario.js';
-import { arena, GODS, SUBS, COMMONS, NOVAS, baseUnits, egyptUnits } from './egito.js';
+import { arena, GODS, SUBS, COMMONS, NOVAS, arenaUnits } from './egito.js';
 import { lookOfVillage, villageName, troopOf, troopsOf, allyProblem, ally, trainInVillage, trainProblem, cancelTrain } from './aldeias.js';
 import { MERC, VILLAGE, DEF, RAM, UNITS, FOLD, ELITE, FORMATIONS, STANCES, STANCE_DEFAULT, BUILDINGS, JOBS, RESOURCES, FISH, RESOURCE_NAMES, STATE_NAMES, BUILD_MENU, DIFFICULTY, MAX_POP, TECHS, AGES, TECH_LEVEL_AGE, TECH_QUEUE_MAX, MILL, MINE, SAW, BUILD_TABS, BUILD_TIPS, UPGRADE, CITY_TECHS, ROYAL_SAPPERS, MARKET, DEEP_MINE, MAP_SIZES, MAP_SIZE, DEMOLISH, CHEATS, SPECT_LEVELS, AI_STYLES, ANIMALS, FAUNA, TOWER_UP, CONVERT_CLASSES, TAMING, RELICS, OUTLAWS, REVOLT, CIVS, civLevel } from './config.js';
 import { formUnits, isGroup } from './movement.js';
@@ -190,7 +190,7 @@ function arenaActions() {
     { id: 'egside:' + arena.team, icon: arena.team ? 'attack' : 'army', tile: true, cls: 'job', label: arena.team ? 'Inimigo' : 'Seu lado', sub: 'toque: trocar' },
     { id: 'eglist:' + +arena.egypt, icon: arena.egypt ? 'eg_guard' : 'champion', tile: true, cls: 'job', label: arena.egypt ? 'Egípcios' : 'Medievais', sub: 'toque: trocar' },
     ...(put ? [{ id: 'egoff', icon: 'cancel', tile: true, label: 'Cancelar', sub: touch ? 'toque no mapa põe' : 'direito põe' }] : []),
-    ...(arena.egypt ? egyptUnits() : baseUnits()).map(t => ({ id: `egput:${t}${put === t ? ':on' : ''}`, icon: t, tile: true, cls: put === t ? 'job main' : 'job', label: UNITS[t].short || UNITS[t].name, title: UNITS[t].name })),
+    ...arenaUnits().map(t => ({ id: `egput:${t}${put === t ? ':on' : ''}`, icon: t, tile: true, cls: put === t ? 'job main' : 'job', label: UNITS[t].short || UNITS[t].name, title: UNITS[t].name })),
   ];
 }
 
