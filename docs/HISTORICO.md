@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.227.0** (avisos colados na barra de recursos; incursões da missão 1 mais tarde).
 - **v0.226.0** (IA usa o Posto avançado, doma crocodilo e hipopótamo e faz o Carro de burro; corrigido o travamento de ataque sem caminho).
 - **v0.225.0** (campanha "O Passo entre os Reinos", missão 1; aprovação 066).
 - **v0.224.0** (Egito: obra, dano, ruína e Debug construções das seis últimas construções).

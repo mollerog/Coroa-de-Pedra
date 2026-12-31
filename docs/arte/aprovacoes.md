@@ -457,3 +457,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Texto novo no quadro: "Defesa pronta" e "Ficar de guarda: os saqueadores vão voltar" (antes o quadro ficava vazio).
 - Imagem em `aprovacoes/068/`.
 - **APROVADO** por Gabriel em 30/12/2026 22:56 BRT, pelo cartão "Publicar".
+
+## 069 · Ícones das unidades só do Egito na Arena (v0.228.1)
+
+- Corneta, Corredor, Escalador, Sacerdotisa, Estandarte e Leitor ganham ícone próprio e passam da lista Medievais para a Egípcios. Corredor e Estandarte reenquadrados (valem também na partida de Egito).
+- Imagens em `aprovacoes/069/`.
+- **APROVADO** por Gabriel em 30/12/2026 22:56 BRT, por cartão: "Aprovo, pode publicar".
