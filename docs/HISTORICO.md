@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.231.0** (Debug Grécia ganhou Mina, Serraria, Mercado, Posto avançado, Quartel e Campo de arqueiros).
 - **v0.230.0** (Debug civilizações: Medieval, Egito e Grécia, escondido atrás de 6 toques na coroa do Tipo de partida).
 - **v0.229.3** (missão 2: o Porto nascia em terra e o barco não voltava; save antigo é consertado ao continuar).
 - **v0.229.2** (campanha: sem árvores junto das pontes da missão 2).

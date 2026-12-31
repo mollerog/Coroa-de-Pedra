@@ -487,3 +487,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Só o Debug civilizações. A trava de arte não cobre as construções gregas.
 - Fontes em `docs/arte/originais/grecia/` (branch `arte/grecia`).
 - **APROVADO** por Gabriel em 31/12/2026 19:04 BRT: "Beleza, tudo aprovado. Pode publicar."
+
+## 074 · Debug Grécia: Estábulo e Oficina de cerco III–V, com obra, dano e ruína (v0.233.0)
+
+- Só o Debug civilizações. A trava de arte não cobre as construções gregas.
+- Fontes em `docs/arte/originais/grecia/` (branch `arte/grecia`).
+- **APROVADO** por Gabriel em 31/12/2026: Oficina de cerco às 19:06 ("A oficina de circo tá aprovado") e o conjunto às 19:13 BRT: "Beleza, pode publicar então."
