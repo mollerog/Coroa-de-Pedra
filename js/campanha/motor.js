@@ -111,5 +111,7 @@ export function objetivos() {
     lista.push([F.achado ? 'Destruir o acampamento dos saqueadores' : 'Achar o acampamento dos saqueadores']);
     lista.push(['Aliar-se à aldeia da mata', !!F.aliado, true]);
   }
+  // defesa pronta antes do ataque (e qualquer outra folga): o painel nunca fica vazio
+  if (!lista.length) lista.push(['Defesa pronta', true], ['Ficar de guarda: os saqueadores vão voltar']);
   return lista;
 }

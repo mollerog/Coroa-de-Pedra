@@ -119,3 +119,17 @@ test('avisos ficam no alto também na partida comum (computador e celular em pé
     else expect(aviso.y - mapa.y).toBeLessThan(12);
   }
 });
+
+test('Missão 1: o painel nunca fica vazio (defesa pronta antes do primeiro ataque)', async ({ jogo: page }) => {
+  await comecarMissao(page, 'normal');
+  const textos = await page.evaluate(async () => {
+    const { objetivos } = await import('/js/campanha/motor.js'), G = window.game.G, out = [];
+    for (let n = 0; n < 16; n++) {   // todas as combinações de etapas já cumpridas, sem incursão em campo
+      ['vila', 'defesa', 'onda1', 'achado'].forEach((k, i) => { G.mission.feito[k] = !!(n >> i & 1); });
+      out.push(objetivos().map(o => o[0]).join(' | '));
+    }
+    return out;
+  });
+  expect(textos.every(t => t.length > 0)).toBe(true);
+  expect(textos[3]).toContain('Ficar de guarda');
+});
