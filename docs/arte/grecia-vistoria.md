@@ -168,3 +168,11 @@ Eras II–V, 1x1. Torre quadrada e maciça (IV ameias, V frontão). Vigia redond
 Em aberto na Base: obra, dano e ruína; o estandarte da Era III fica fraco no tamanho do jogo (avisado, sem resposta).
 
 Continuam valendo `PADRAO.md` e, no que for geral de construção (piso, muro, toldo, sobreposição), `egito-vistoria.md`.
+
+## Forja e Santuário (31/12/2026, v0.237.0 e v0.239.0)
+
+80. Forja: o forno fica embaixo da chaminé, que sai pelo telhado. Mudar o forno é trocar o modelo, não o lugar.
+81. Santuário: identidade própria (tholos redondo, oliveira, muro nos fundos, altar). Um templete genérico foi recusado.
+82. Construção redonda tem de ter interior largo; círculo apertado parece miniatura.
+83. Ponta de muro é fechada; mastro, coluna e braseiro não ficam montados no muro.
+84. Ruína guarda o que identifica o prédio (toco da chaminé e bigorna; tambores de coluna e a oliveira).
