@@ -106,6 +106,14 @@ Variações de modelo (Casa, Fazenda, Depósito, Moinho): **só depois de todas 
 51. Pilar pequeno sem textura de pedra miúda (vira risco solto): só fiadas retas.
 52. Antes de enviar, ampliar **cada quina e cada encontro** do muro, em todas as eras.
 
+## Mercado e Posto avançado (aprovados em 31/12/2026: `originais/grecia/mercado-aprovado.png` e `posto-aprovado.png`, código `mercado-posto.js` + `muro.js`)
+Eras II–V, lote 3x3, fora do jogo. Mercado: prédio com lojas ao fundo (pavilhões na IV–V), 3 bancas e balança. Posto: torre de vigia, casa com varanda e pátio murado.
+
+53. **Telhado tem que ter função**: atrás dele há um prédio de verdade (paredes, portas, lojas). Parede solta com telhado em cima foi recusada.
+54. Telhado apoiado em pilares fica **por baixo** do telhado principal, nasce na beirada dele e termina nas mesmas pontas. Contra parede de 2º andar, termina rente à quina.
+55. A lateral desse telhadinho é **fechada** sobre o pilar, com a moldura na beirada igual à do frontão.
+56. Trava diagonal de torre de madeira vai do chão à **base da plataforma**, por trás dela.
+
 ## Método (o Gabriel chamou a Base de "a construção mais perfeita que a gente já fez")
 1. **Volumes primeiro**, nas cinco eras, sem detalhe. Só perguntar do formato e da evolução.
 2. Se o formato não agradar, mandar A/B ou pedir um croqui. O croqui dele resolveu a Base.
