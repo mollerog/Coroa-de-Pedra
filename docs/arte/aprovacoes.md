@@ -498,7 +498,7 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 
 - Gregas: só o Debug civilizações; a trava não as cobre. Fontes em `docs/arte/originais/grecia/` (branch `arte/grecia`).
 - Medieval, Era II: a escada acompanha a face da torre e encosta na plataforma (7 peças `predio/watch/era2/*`). Imagem em `aprovacoes/075/`.
-- O `icone/watch` muda junto e ele não viu o ícone: fica em `aguardando.json`.
+- O `icone/watch` mudou junto; aprovado em 31/12 20:32 BRT ("Pode colocar. Me mostra como ficou o ícone.").
 - **APROVADO** por Gabriel em 31/12/2026: escada ("sobre a escada do medieval, tá aprovado, tá?"), Torre e Vigia gregas às 19:39 BRT ("Aprovado.") e publicação às 20:14 ("Pode publicar então.").
 
 ## 076 · Debug Grécia: Forja II–V e Santuário III–V (v0.237.0)
