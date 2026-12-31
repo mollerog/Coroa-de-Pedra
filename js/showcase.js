@@ -32,6 +32,7 @@ import { ramHit, shootArrow, shootFlame, shootGun, shootSiege } from './combat.j
 import { buildGround, groundOk, groundStats, refreshChunks } from './render/ground.js';
 import { redrawMinimapBase } from './render/minimap.js';
 import { decorateStatic, hideOverlay, refreshActions, updateUI } from './ui.js';
+import { temSitio } from './render/greece-art.js';
 import { ICONS, icon } from './render/icons.js';
 import { oldSkin, setOldSkin } from './render/skin.js';
 
@@ -96,7 +97,7 @@ const NOMES = {
 };
 export function legendaDe(c, era) {
   if (prefixo(c) === 'greek') return { t: BUILDINGS[c === 'gr_base' ? 'keep' : puro(c)].name,
-    t2: c === 'gr_temple' && era !== 3 ? 'desenho da Era III' : ['gr_mill', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery'].includes(c) && era === 1 ? 'desenho da Era II' : 'aprovado' };
+    t2: c === 'gr_temple' && era < 3 ? 'desenho da Era III' : (opcoes.obra || opcoes.dano) && !temSitio(puro(c) === 'base' ? 'keep' : puro(c), era) ? (opcoes.obra ? 'sem obra desenhada' : 'sem dano desenhado') : ['gr_mill', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery'].includes(c) && era === 1 ? 'desenho da Era II' : 'aprovado' };
   if (c === 'house-b' && era === 1) return { t: 'Casa de palha', t2: 'atual, desde v0.143.0' };   // só o desenho da Era I mudou
   const v = Object.keys(DESENHO).find(k => DESENHO[k].includes(c));
   return { t: NOMES[c] || BUILDINGS[c === 'base' ? 'keep' : c].name, t2: v ? 'atual, desde v' + v : 'atual' };
@@ -674,8 +675,9 @@ function montarPredios(era) {
 }
 // Ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
 function emRuinas(era) {
-  for (const b of G.buildings) G.effects.push({ kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, flip: b.flip, egypt: b.egypt, look: b.look, model: b.model, era, t: 1, duration: Infinity });
-  G.buildings = [];
+  const fica = b => b.greek && !temSitio(b.type, era);   // grega sem ruína desenhada continua de pé
+  for (const b of G.buildings) if (!fica(b)) G.effects.push({ greek: b.greek, team: b.team, kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, flip: b.flip, egypt: b.egypt, look: b.look, model: b.model, era, t: 1, duration: Infinity });
+  G.buildings = G.buildings.filter(fica);
 }
 
 // Seção Muralhas: recintos fechados de paliçada e de muralha, um reto e um na diagonal, cada um com
@@ -729,7 +731,7 @@ function chao() {
 // Monta a vitrine de UMA era (1 a 5). Chamar de novo troca a era.
 export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera ? secao : 'predios', qualCiv = civ) {
   eraAtual = era; civ = qualCiv; secao = temAba(qual) ? qual : 'predios';
-  if (grego()) Object.assign(opcoes, { obra: 0, dano: 0, pesquisas: false });   // não há desenho grego disso
+  if (grego()) opcoes.pesquisas = false;   // não há pesquisa com desenho grego
   qual = secao;
   const camAntes = { x: cam.x, y: cam.y, zoom: cam.zoom };
   if (qual === 'fundos') return montarFundo();
@@ -853,5 +855,5 @@ function barra() {
     [['predios', 'Construções'], ['recursos', 'Recursos'], ['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['aldeias', 'Aldeias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões'], ['fundos', 'Fundos do menu']].filter(([k]) => temAba(k)).map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
     (fundos ? `<button data-fundo="1" class="main">Tela ${fundo + 1} de ${SCENE_NAMES.length}: ${SCENE_NAMES[fundo]} ›</button>` : '') +
     (['fundos', 'recursos', 'animais', 'reliquias', 'aldeias', 'tiros', 'relevo', 'chao', 'telas'].includes(secao) ? '' : op('daEra', 'Só da era') + (grego() ? '' : op('pesquisas', 'Pesquisas'))) +
-    (grego() && secao === 'predios' ? '' : ['predios', 'muralhas'].includes(secao) ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : ['fundos', 'recursos', 'tiros', 'relevo', 'chao'].includes(secao) ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
+    (['predios', 'muralhas'].includes(secao) ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : ['fundos', 'recursos', 'tiros', 'relevo', 'chao'].includes(secao) ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
 }

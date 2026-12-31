@@ -317,6 +317,11 @@ test('Debug civilizações: menu com Medieval, Egito e Grécia, e cada vitrine s
   const g = await jogo.evaluate(async () => {
     const s = await import('/js/showcase.js'), J = window.game, out = [];
     for (const era of [1, 3, 5]) { s.montarVitrine(era, false, 'predios', 'greek'); out.push([J.G.buildings.every(b => b.greek), [...new Set(J.G.buildings.map(b => b.team))].length, J.G.buildings.length]); }
+    for (const [obra, dano] of [[1, 0], [3, 0], [4, 0], [0, 1], [0, 2], [0, 3]]) {   // Casa e Templo: obra, dano e ruína
+      Object.assign(s.opcoes, { obra, dano });
+      for (const era of [1, 3, 4, 5]) { s.montarVitrine(era, true, 'predios', 'greek'); window.game.updateGame(.1); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))); }
+    }
+    Object.assign(s.opcoes, { obra: 0, dano: 0 });
     s.montarVitrine(3, false, 'unidades', 'greek');
     return { out, tipos: [...new Set(J.G.units.map(u => u.type))].sort(), civ: J.G.units.every(u => u.civ === 'greek'), abas: [...document.querySelectorAll('#showcaseBar [data-sec]')].map(b => b.dataset.sec) };
   });

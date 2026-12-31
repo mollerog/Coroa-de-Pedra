@@ -2,7 +2,7 @@
 // DESENHO DAS CONSTRUÇÕES
 // Cada construção é montada com caixas (box) e telhados (pyramid).
 // =====================================================================
-import { drawGreek } from './greece-art.js';
+import { drawGreek, drawGreekRuin } from './greece-art.js';
 import { farmAt, gateSides } from '../porta.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD, MASONRY, TILE_W, TILE_H } from '../config.js';
 import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, cam, tileIndex, inBounds, cityOn } from '../state.js';
@@ -2155,7 +2155,7 @@ function roofPoint(cx, cy, eave, top, w, f, sgn) {
   const [px, py] = worldToScreen(cx, cy), z = cam.zoom;
   return [px + sgn * f * w * 32 * 0.45 * z, py - (top - (top - eave) * f) * z];
 }
-function flamesAt(pts, w) {
+export function flamesAt(pts, w) {
   const z = cam.zoom, t = G.time;
   pts.forEach(([fx, fy], k) => {
     const v = k % 2 ? 0.72 : 1.15, w2 = (4 + w * 1.6) * z * v, hg = (12 + w * 5 + Math.sin(t * 11 + k * 1.7) * 2) * z * v, sway = Math.sin(t * 7 + k) * 1.5 * z;
@@ -2168,7 +2168,7 @@ function flamesAt(pts, w) {
   });
 }
 // Fumaça (pedra): colunas cinzentas subindo do alto
-function smokeAt(pts, w) {
+export function smokeAt(pts, w) {
   const t = G.time;
   pts.forEach(([fx, fy], k) => puffs(fx, fy, 6, 'rgba(52,49,47,', 0.9, t * 0.3 + k * 0.5, w + 3, 56));
 }
@@ -2184,6 +2184,7 @@ function puffs(x, y, n, rgba, a, t, size, rise = 34) {
 
 // Ruína: chão escuro, tocos de parede e entulho; some aos poucos nos 2 s finais
 export function drawRuin(f) {
+  if (f.greek) return drawGreekRuin(f);   // Debug civilizações: sem cache
   const left = f.duration - f.t, alpha = left < 2 ? Math.max(0, left / 2) : 1, m = f.size * 32 + 6;
   if (f.look === 'caixas') ruinBody(f, alpha);
   else {

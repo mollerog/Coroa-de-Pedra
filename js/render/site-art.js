@@ -203,7 +203,7 @@ export const siteBox = b => { const [x, y, w, d] = siteOf(b) || [0.25, 0.25, b.s
 // ---------- parede de altura irregular ----------
 // hs = altura de cada trecho, de trás para a frente; t = grossura para dentro. O topo e os degraus
 // aparecem, então serve na parede de trás (vista por dentro) e na da frente.
-function course(side, a0, a1, at, t, hs, c, paint) {
+export function course(side, a0, a1, at, t, hs, c, paint) {
   const n = hs.length, A = i => lerp(a0, a1, i / n), Q = (a, d, h) => side === 'L' ? P(a, at - d, h) : P(at - d, a, h), k = lit(side), k2 = lit(side === 'L' ? 'R' : 'L');
   const front = [Q(a0, 0, 0)], tops = [];
   hs.forEach((h, i) => {
@@ -220,12 +220,12 @@ function course(side, a0, a1, at, t, hs, c, paint) {
 }
 const rough = M => stones(M, 0, M.len, 0, 60, { row: 6, block: 9, all: 0.6 });
 // Perfil em escada: `hi` no canto de trás, `lo` na ponta da frente
-const steps = (n, hi, lo, wild = 0) => Array.from({ length: n }, (_, i) => Math.max(2, Math.round((lerp(hi, lo, n > 1 ? i / (n - 1) : 0) + (R() - 0.5) * wild) / 6) * 6));
+export const steps = (n, hi, lo, wild = 0) => Array.from({ length: n }, (_, i) => Math.max(2, Math.round((lerp(hi, lo, n > 1 ? i / (n - 1) : 0) + (R() - 0.5) * wild) / 6) * 6));
 const lash = p => { pen([[p[0] - 2, p[1] + 0.8], [p[0] + 2, p[1] - 0.8]], OUT, 2.8); pen([[p[0] - 1.8, p[1] + 0.8], [p[0] + 1.8, p[1] - 0.8]], '#dcc08a', 1.5); };
 
 // ---------- obra ----------
 // Andaime de varas ao longo de uma parede, com pranchas e escada de mão
-function scaffold(axis, a0, a1, at, h, ladder) {
+export function scaffold(axis, a0, a1, at, h, ladder) {
   const Q = (a, d, k) => axis === 'x' ? P(a, at + d, k) : P(at + d, a, k), D = 0.17, n = Math.max(1, Math.round((a1 - a0) / 0.75)), c = '#b98a55', A = i => lerp(a0, a1, i / n), levels = [];
   for (let k = 13; k <= h; k += 13) levels.push(k);
   if (!levels.length) levels.push(Math.max(6, h));
@@ -268,7 +268,7 @@ function beams({ x0, x1, y0, y1, w }, h, k) {
   for (let i = 0; i <= Math.round(n * k); i++) beam([P(lerp(x0, x1, i / n), y0, h + 2), P(lerp(x0, x1, i / n), y1, h + 2)], 2.2, '#a9794a');
 }
 // Guindaste de madeira: mastro, lança e um bloco pendurado
-function crane(x, y, h, c) {
+export function crane(x, y, h, c) {
   const a = P(x, y, 0), t = P(x, y, h), e = P(x + 0.1, y + 0.95, h + 9), r = P(x - 0.06, y - 0.42, h - 3), g = [e[0], e[1] + 20];
   for (const [i, j] of [[0.26, 0], [0, 0.26]]) beam([P(x + i, y + j, 0), P(x, y, h * 0.45)], 1.6, tone(BEAM, 1.15));
   beam([a, t], 3, '#8a5f38'); beam([r, e], 2.4, '#a9794a'); beam([P(x, y, h * 0.66), [lerp(t[0], e[0], 0.55), lerp(t[1], e[1], 0.55)]], 1.5, '#8a5f38');
@@ -485,13 +485,13 @@ const debris = (era, stony) => egy ? { wall: era > 1 ? stoneOf(era) : null, roof
 // Cerca de junco do Egito (cerca e portão dela): sobra junco e terra batida; o tijolo só existe da Era III em diante
 const reeds = b => egy && (b.type === 'palisade' || b.type === 'gate');
 const reedDebris = era => ({ wall: era > 2 ? stoneOf(era) : null, roof: '#c4a057', wood: '#a8843f' });
-function shard(x, y, r, c) {   // caco de telha ou tábua, meio de pé
+export function shard(x, y, r, c) {   // caco de telha ou tábua, meio de pé
   const a = R() * 3, u = [Math.cos(a) * r, Math.sin(a) * r * 0.5], v = [-u[1] * 0.9, -r * 0.55];
   shape([[x - u[0], y - u[1]], [x + u[0], y + u[1]], [x + u[0] + v[0], y + u[1] + v[1]], [x - u[0] + v[0] * 0.6, y - u[1] + v[1] * 0.8]], tone(c, 0.86 + R() * 0.3), null, 1.3);
 }
-function plankAt(x, y, l, a, c, w = 2.2) { const dx = Math.cos(a) * l, dy = Math.sin(a) * l * 0.5; beam([[x - dx, y - dy], [x + dx, y + dy - l * 0.12]], w, c); if (near) pen([[x - dx, y - dy - w * 0.25], [x + dx * 0.9, y + dy * 0.9 - l * 0.1 - w * 0.25]], tone(c, 1.3), 0.6); }
+export function plankAt(x, y, l, a, c, w = 2.2) { const dx = Math.cos(a) * l, dy = Math.sin(a) * l * 0.5; beam([[x - dx, y - dy], [x + dx, y + dy - l * 0.12]], w, c); if (near) pen([[x - dx, y - dy - w * 0.25], [x + dx * 0.9, y + dy * 0.9 - l * 0.1 - w * 0.25]], tone(c, 1.3), 0.6); }
 // Monte: peças empilhadas do fundo para a frente, mais altas no meio
-function heap(x, y, r, k, m, big = 1) {   // big = tamanho das pedras (recinto grande)
+export function heap(x, y, r, k, m, big = 1) {   // big = tamanho das pedras (recinto grande)
   const [cx, cy] = P(x, y), px = r * 45, n = Math.round(px * k * 2.3 / big), list = [];
   oval(cx, cy + 1, px * 1.02, px * 0.53, 'rgba(38,26,18,.35)');
   for (let i = 0; i < n; i++) { const a = R() * 6.28, q = Math.sqrt(R()), up = (1 - q) * px * 0.55; list.push([cx + Math.cos(a) * q * px, cy + Math.sin(a) * q * px * 0.5, up]); }
@@ -589,14 +589,14 @@ function damage(b, era, lvl, box, stony) {
   for (let i = 0; i < n; i++) put(e - R() * 0.1, lerp(y0, y1, (i + R()) / n), i);
   for (let i = 0; i < n; i++) put(lerp(x0, x1, (i + R()) / n), e - R() * 0.1, i + 1);
 }
-function crack(M, s, h0, len, lvl) {
+export function crack(M, s, h0, len, lvl) {
   const n = Math.max(3, Math.round(len / 4.2)), q = Array.from({ length: n + 1 }, (_, i) => [s + (i % 2 ? 1 : -1) * (0.5 + R() * 0.9), h0 + len * i / n]);
   pen(q.map(([a, y]) => M(a + 0.8, y - 0.3)), 'rgba(255,246,222,.35)', 0.7);
   for (let i = 0; i < n; i++) pen([M(...q[i]), M(...q[i + 1])], '#241610', (lvl > 1 ? 1.7 : 1.4) * (1 - i / n * 0.6));   // nasce grossa e morre fina
   const b = q[Math.floor(n / 2)]; pen([M(...b), M(b[0] - 2.4, b[1] + 1.8), M(b[0] - 3, b[1] + 4)], '#241610', 0.8);
 }
 // Quina da frente arrebentada junto ao chão: beirada clara em dentes e o escuro dentro. d = lado para onde o rombo abre
-function breach(M, s, d, h, w, H, c) {
+export function breach(M, s, d, h, w, H, c) {
   const edge = k => [[0, H * 1.04], [0.3, H * 0.98], [0.42, H * 0.7], [0.74, H * 0.62], [0.8, H * 0.32], [1, H * 0.26], [1.04, 0]].map(([a, y]) => M(s + d * a * w * k, h + y * k));
   shape([M(s, h), ...edge(1.22)], c ? tone(c, 1.14 * lit(M.side)) : '#c39a66', null, 1.3);
   shape([M(s, h), ...edge(0.9)], '#2b1c18', () => { if (!c) for (const a of [0.25, 0.6]) pen([M(s + d * a * w, h), M(s + d * a * w, h + H)], '#6b4a30', 1.4); }, 0.9);

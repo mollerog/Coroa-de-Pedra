@@ -66,20 +66,6 @@ export function temple(b, team, dark) {
     shape([[-meio, -.5], [meio, -.5], [0, alto - .5]].map(([u, v]) => F_(u * k, ri + (v - ri) * k)), '#c9ab7e', null, .9);
     const disco = (raio, cor, w) => shape(Array.from({ length: 20 }, (_, i) => F_(Math.cos(i * Math.PI / 10) * raio, ri - .7 + Math.sin(i * Math.PI / 10) * raio)), cor, null, w);
     disco((ri - 2.8) * .62, "#c8963c", 1.2); disco((ri - 2.8) * .28, "#8a6428", 0);
-    beam([P(-1.04, yf, E - .5), P(0, yf, A), P(1.04, yf, E - .5)], 2.8, MARBLE);
-    beam([P(-1.02, yf, E - .5), P(1.02, yf, E - .5)], 2.4, MARBLE);
-    // acrotérios
-    // palmeta chapada no plano do frontão: u = ao longo da fachada (px), h = altura (px)
-    const acro = (x, y, h, k) => {
-      const N = (u, v) => P(x + u * k / K.EDGE_PX, y, h + v * k);
-      for (const a of [-1.25, -.62, 0, .62, 1.25]) {
-        const dx = Math.sin(a), dy = Math.cos(a), L = 8.6 - Math.abs(a) * 1.6, w = 1.25;
-        const q = (d, o) => N(dx * d + dy * o, 1.6 + dy * d - dx * o);
-        shape([q(1, -.5), q(L * .6, -w), q(L * .9, -w * .7), q(L, 0), q(L * .9, w * .7), q(L * .6, w), q(1, .5)], GOLD, null, 1);
-      }
-      shape([N(-3.4, 0), N(3.4, 0), N(2.6, 2.4), N(0, 3.4), N(-2.6, 2.4)], tone(GOLD, .9), null, 1.1);
-    };
-    acro(0, yf, A - 2.6, 1.15); acro(-1.0, yf, E - 3.2, .9); acro(1.0, yf, E - 3.2, .9);
     // altar de pedra à esquerda, fora da frente da porta
     box(1.1, 1.4, 1.1, 1.4, 0, 8, MARBLE); box(1.06, 1.44, 1.06, 1.44, 8, 11, LIME);
     { const [x, y] = P(1.25, 1.25, 11);

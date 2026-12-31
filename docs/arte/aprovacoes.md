@@ -481,3 +481,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - 10 árvores tiradas do mapa da missão 2 (também em save antigo).
 - Imagem em `aprovacoes/072/`.
 - **APROVADO** por Gabriel em 30/12/2026 23:52 BRT: "Pode".
+
+## 073 · Debug Grécia: Templo IV e V, III sem acrotérios, obra, dano e ruína da Casa e do Templo (v0.232.0)
+
+- Só o Debug civilizações. A trava de arte não cobre as construções gregas.
+- Fontes em `docs/arte/originais/grecia/` (branch `arte/grecia`).
+- **APROVADO** por Gabriel em 31/12/2026 19:04 BRT: "Beleza, tudo aprovado. Pode publicar."
