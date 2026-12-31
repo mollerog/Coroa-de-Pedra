@@ -25,4 +25,17 @@ Referência: `originais/grecia/templo-aprovado.png`; código em `originais/greci
 10. Crina presa ao capacete por uma base; nunca solta.
 11. Caneleira acompanha o joelho em cada passo e entra na boca da bota, sem pele entre as duas (`greave`). Vale para qualquer peça de armadura sobre articulação.
 
+## Casas (aprovadas em 31/12/2026: `originais/grecia/casas-aprovadas.png`, código `casa.js`)
+12. Muro do pátio: peça única, vertical, na **mesma linha da base** da casa (nunca recuado). Para a ponta não fazer dentinho, somar meio traço (.024) ao início.
+13. Portão: trecho mais alto do próprio muro, mesma espessura, sem coluna; o muro **morre na face dele** dos dois lados, e não cobre a porta de dentro.
+14. Muro e base da casa com a **mesma pedra** em cada era, melhorando: II cinza rústica, III calcário ocre, IV calcário claro, V mármore.
+15. Vaso e enfeite ficam **na frente** do muro, inteiros. Nunca cortados por ele.
+16. Telhado de ala termina abaixo do telhado de trás; nada importante escondido atrás de muro ou telhado.
+17. Moldura do frontão das **casas** no tom do telhado (rever no futuro). Templo mantém a de pedra.
+18. Casa V ocupa 100% do lote (paredes no limite) e não deixa vão vazio na fachada (4 janelas em cima).
+19. Sem paredão liso sob colunas (recusado na IV).
+
+## Cidadão e Cidadã
+Aprovados em 31/12/2026: `originais/grecia/cidadaos-aprovados.png`, código `povo.js`.
+
 Continuam valendo `PADRAO.md` e, no que for geral de construção (piso, muro, toldo, sobreposição), `egito-vistoria.md`.
