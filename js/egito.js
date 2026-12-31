@@ -24,9 +24,9 @@ export const EGYPT_UNITS = {
   eg_sem: { name: 'Sacerdote sem', short: 'Sem', hp: 45, spd: 1.4, dmg: 0, rng: 2.5, cd: 1, heal: 4, support: true, barH: 38, strong: 'Cura um aliado por vez · não luta' },
   eg_lancer: { name: 'Lanceiro do Nilo', short: 'Lanceiro', hp: 80, spd: 1.4, dmg: 9, rng: 1.4, cd: 1.2, melee: true, bonus: { cavalry: 14 }, barH: 38, strong: 'Lança longa: forte contra montados' },
   eg_harpoon: { name: 'Arpoador dos pântanos', short: 'Arpoador', hp: 55, spd: 1.5, dmg: 9, rng: 4, cd: 2.0, barH: 36, strong: 'Arpão a média distância' },
-  eg_shield: { name: 'Escudeiro de Sobek', short: 'Escudeiro', hp: 130, spd: 1.1, dmg: 5, rng: 1, cd: 1.3, melee: true, barH: 36, strong: 'Muito resistente, bate pouco' },
+  eg_shield: { name: 'Guardião de Sobek', short: 'Guardião', hp: 130, spd: 1.1, dmg: 5, rng: 1, cd: 1.3, melee: true, barH: 36, strong: 'Muito resistente, bate pouco' },
   eg_axe: { name: 'Machadeiro de Seth', short: 'Machado', hp: 110, spd: 1.2, dmg: 14, rng: 1, cd: 1.8, melee: true, vsBuilding: 20, barH: 36, strong: 'Golpe pesado e lento · forte contra construções' },
-  eg_blades: { name: 'Duas adagas', short: 'Adagas', hp: 60, spd: 2.0, dmg: 5, rng: 1, cd: 0.6, melee: true, barH: 36, strong: 'Rápido, golpes fracos' },
+  eg_blades: { name: 'Adagueiro', hp: 60, spd: 2.0, dmg: 5, rng: 1, cd: 0.6, melee: true, barH: 36, strong: 'Rápido, golpes fracos' },
   eg_scorpion: { name: 'Escorpião do deserto', short: 'Escorpião', hp: 100, spd: 1.0, dmg: 10, rng: 1.2, cd: 1.5, melee: true, barH: 46, strong: 'Lento, ferrão por cima' },
   eg_bugler: { name: 'Corneteiro de guerra', short: 'Corneta', hp: 55, spd: 1.5, dmg: 3, rng: 1, cd: 1.5, melee: true, barH: 36, strong: 'O toque faz os aliados perto andarem 20% mais rápido' },
   eg_sherden: { name: 'Guarda sherden', short: 'Sherden', hp: 120, spd: 1.3, dmg: 9, rng: 1, cd: 1.1, melee: true, barH: 42, strong: 'Guarda de espada e escudo' },
@@ -97,7 +97,7 @@ export function montarArena() {
   const prop = (art, size, u, v, h, name) => ({ kind: 'p', art, size, x: Math.round(C + u + v - size / 2), y: Math.round(C - u + v - size / 2), h, name });
   G.egypt.props = [
     prop('pyramid', 3, -8, -13.6, 110, 'Pirâmide pequena (3x3)'), prop('pyramid', 5, -2.5, -15, 182, 'Pirâmide grande (5x5)'),
-    prop('temple', 4, 4, -13.5, 135, 'Templo em terraços (4x4)'), prop('house', 3, -7.8, -9.8, 85, 'Casa de embalsamar (3x3)'),
+    prop('temple', 4, 4, -13.5, 135, 'Templo (4x4)'), prop('house', 3, -7.8, -9.8, 85, 'Casa de embalsamar (3x3)'),
     prop('colossus', 2, 0.5, -9, 140, 'Colosso sentado (2x2)'), prop('obelisk', 2, 8, -9.5, 190, 'Obelisco (2x2)'),
   ];
   for (const p of G.egypt.props) for (let y = p.y; y < p.y + p.size; y++) for (let x = p.x; x < p.x + p.size; x++) G.blocked[tileIndex(x, y)] = 1;
