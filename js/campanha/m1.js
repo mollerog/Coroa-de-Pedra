@@ -1,5 +1,8 @@
 // Missão 1, "A fronteira": só dados (textos, lugares e números). As regras estão em motor.js.
 import { M1_MAPA } from './m1-mapa.js';
+import { G } from '../state.js';
+import { sfx } from '../audio.js';
+import { prontas, meus, soldados, vencida, viuAcampamento } from './regras.js';
 
 export const M1 = {
   id: 'm1', numero: 1, nome: 'A fronteira', lugar: 'Vau do Salgueiro', mapa: M1_MAPA, rev: 1,
@@ -25,5 +28,26 @@ export const M1 = {
     alianca: ['Ancião da mata', 'Também perdemos gente. Os nossos vão com os seus.'],
     incursao2: ['Bento, batedor', 'São mais desta vez. E marcham em ordem, como soldados.'],
     achado: ['Bento, batedor', 'Tendas em fileira, sentinelas em turnos. Saqueador não monta acampamento assim.'],
+  },
+  // gatilhos da missão (a cada meio segundo, depois das incursões)
+  tick(falar) {
+    const F = G.mission.feito, meta = this.metas;
+    if (!F.vila && prontas('house') >= meta.casas && meus('villager') >= meta.aldeoes) { F.vila = true; falar('reerguida'); sfx('done'); }
+    if (!F.defesa && F.vila && G.age[0] >= 2 && soldados() >= meta.soldados) { F.defesa = true; sfx('done'); }
+    if (!F.onda1 && vencida(0)) { F.onda1 = true; falar('flechas'); falar('ninho'); sfx('done'); }
+    if (!F.achado && viuAcampamento()) { F.achado = true; falar('achado'); sfx('done'); }
+    if (!F.aliado && G.villages[0]?.owner === 0) { F.aliado = true; falar('alianca'); }
+  },
+  // objetivos à mostra: [texto, feito, secundário]
+  objetivos() {
+    const M = G.mission, F = M.feito, meta = this.metas, lista = [];
+    if (!F.vila) lista.push([`Reerguer a vila: casas ${Math.min(prontas('house'), meta.casas)}/${meta.casas}, aldeões ${Math.min(meus('villager'), meta.aldeoes)}/${meta.aldeoes}`]);
+    else if (!F.defesa && !F.onda1) lista.push([`Preparar a defesa: ${G.age[0] >= 2 ? 'Era II ✓' : 'chegar à Era II'}, soldados ${Math.min(soldados(), meta.soldados)}/${meta.soldados}`]);
+    for (let i = 0; i < 2; i++) if (M.ondas[i] && !vencida(i)) { lista.push(['Sobreviver à incursão']); break; }
+    if (F.onda1 || F.achado) {
+      lista.push([F.achado ? 'Destruir o acampamento dos saqueadores' : 'Achar o acampamento dos saqueadores']);
+      lista.push(['Aliar-se à aldeia da mata', !!F.aliado, true]);
+    }
+    return lista;
   },
 };

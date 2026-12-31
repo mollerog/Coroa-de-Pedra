@@ -2,13 +2,15 @@
 
 ## Campanha
 
-Só a missão 1, **A fronteira** (Vau do Salgueiro), em três dificuldades. Mapa fixo de 48 casas, igual em toda partida. Começa com a Base a 60% da vida, 3 aldeões e o Explorador; vai até a Era II. O inimigo não tem economia: guardas no acampamento e duas incursões, em horários que mudam com a dificuldade. Vence quem derruba o acampamento; perde se a Base cair. O save da missão é separado do da partida comum, e o progresso fica só no aparelho.
+A missão 1, **A fronteira** (Vau do Salgueiro), em três dificuldades. Mapa fixo de 48 casas, igual em toda partida. Começa com a Base a 60% da vida, 3 aldeões e o Explorador; vai até a Era II. O inimigo não tem economia: guardas no acampamento e duas incursões, em horários que mudam com a dificuldade. Vence quem derruba o acampamento; perde se a Base cair. O save da missão é separado do da partida comum, e o progresso fica só no aparelho.
 
 | Dificuldade | 1ª incursão | 2ª incursão | Guardas |
 |---|---|---|---|
 | Fácil | 10 min: 2 lanceiros | 18 min: 3 lanceiros | 3 lanceiros |
 | Normal | 9 min: 3 lanceiros | 16 min: 4 lanceiros, 2 arqueiros | 3 lanceiros, 2 arqueiros |
 | Difícil | 7 min: 4 lanceiros, 1 arqueiro | 12 min: 6 lanceiros, 3 arqueiros | 5 lanceiros, 3 arqueiros |
+
+A missão 2, **As águas do Nilo** (branch `campanha/missao-2`, ainda não publicada), abre depois de vencer a 1. Você joga com o Egito num mapa fixo do Nilo de 96 casas, começa na Era II com a Base, o Porto, 5 camponeses, o Batedor e 5 soldados, e vai até a Era III. O inimigo é roteirizado: três ataques de Galés e tropas, guardas no acampamento e num armazém. Objetivos: 3 barcos de pesca, Era III e 10 soldados, repelir os ataques, tomar o acampamento; secundário: recuperar a carga (+250 ouro, +200 madeira). Perde se a Base ou o Porto caírem. Dados em `js/campanha/m2.js`.
 
 ## Tela inicial
 

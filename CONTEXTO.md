@@ -107,7 +107,7 @@ Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o
 
 ## Pendências fora da arte
 
-- Campanha: o robô do `sim` não serve para medir a dificuldade da missão (não perde aldeão); os horários das incursões vêm do playtest humano. Missões 2 e 3 não aprovadas para programar.
+- Campanha: o robô do `sim` não serve para medir a dificuldade da missão (não perde aldeão); os horários das incursões vêm do playtest humano. Missão 2 em rascunho na branch `campanha/missao-2` (pedida em 30/12, não publicada: o Egito passa a aparecer fora do Debug e o menu muda, pedem o ok do Gabriel). Missão 3 não aprovada.
 - O que o Age of Empires 1 tem e o nosso não (só possibilidades, nada aprovado): `docs/jogo/11-pendencias-age1.md`.
 - "Aldeão não alcança a mina do meio": não foi reproduzido; aguardando o usuário descrever o que acontece.
 - IA acumulando recursos: falta uma etapa de balanceamento.

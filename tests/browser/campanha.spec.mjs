@@ -119,3 +119,23 @@ test('avisos ficam no alto também na partida comum (computador e celular em pé
     else expect(aviso.y - mapa.y).toBeLessThan(12);
   }
 });
+
+test('Missão 2: trancada até vencer a 1; Egito, porto, Galé inimiga, continuar e derrota sem o porto', async ({ jogo: page }) => {
+  await page.getByRole('button', { name: 'Agora não' }).click();
+  await page.getByRole('button', { name: /Nova partida/ }).click();
+  await page.getByRole('button', { name: /Campanha/ }).click();
+  await expect(page.getByRole('button', { name: /As águas do Nilo/ })).toBeDisabled();
+  await page.evaluate(() => { window.game.startGame('campanha:m2:normal'); window.game.app.paused = true; });
+  const ver = () => page.evaluate(() => { const G = window.game.G;
+    return { civ: G.civ, mapa: G.map.type, porto: !!G.buildings.find(b => b.type === 'dock' && b.team === 0), meus: G.units.filter(u => u.team === 0).length,
+      gales: G.units.filter(u => u.type === 'galley' && u.team === 1).length, over: G.over }; });
+  expect(await ver()).toEqual({ civ: ['egypt', 'medieval'], mapa: 'nile', porto: true, meus: 11, gales: 0, over: false });
+  await avancar(page, 425);
+  expect((await ver()).gales).toBe(1);
+  expect(await page.evaluate(() => window.game.saveGame())).toBe(true);
+  await page.evaluate(() => { window.game.startGame('campanha:continuar'); window.game.app.paused = true; });
+  expect((await ver()).civ).toEqual(['egypt', 'medieval']);
+  await page.evaluate(async () => { const E = await import('/js/entities.js'), G = window.game.G; E.kill(G.buildings.find(b => b.type === 'dock')); });
+  await avancar(page, 2);
+  await expect(page.locator('#overlayContent')).toContainText('cinzas');
+});
