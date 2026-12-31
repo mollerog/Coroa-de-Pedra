@@ -50,6 +50,13 @@ export function addBuilding(type, x, y, team, progress) {
   return b;
 }
 
+// Muda uma construção pronta de lugar (conserto de save antigo)
+export function moveBuilding(b, x, y) {
+  markTiles(b, null);
+  b.x = x; b.y = y;
+  markTiles(b, b);
+}
+
 export function addResource(type, x, y) {
   const r = { id: G.nextId++, kind: 'r', type, x, y, size: 1, amount: RESOURCES[type].amount };
   markTiles(r, r);

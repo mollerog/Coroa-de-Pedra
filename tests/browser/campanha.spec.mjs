@@ -174,3 +174,16 @@ test('Missão 2: sem árvore nas pontes, também ao continuar um save antigo', a
     E.addResource('tree', i % 96, Math.floor(i / 96)); window.game.saveGame(); window.game.startGame('campanha:continuar'); window.game.app.paused = true; });
   expect(await naPonte()).toBe(0);
 });
+
+for (const velho of [false, true]) test(`Missão 2: o barco de pesca volta ao Porto e entrega${velho ? ' (save antigo, com o Porto em terra)' : ''}`, async ({ jogo: page }) => {
+  const r = await page.evaluate(async velho => {
+    const g = window.game, E = await import('/js/entities.js'), P = await import('/js/pesca.js');
+    g.startGame('campanha:m2:normal'); g.app.paused = true;
+    if (velho) { E.moveBuilding(g.G.buildings.find(b => b.type === 'dock'), 27, 38); g.saveGame(); g.startGame('campanha:continuar'); g.app.paused = true; }
+    const G = g.G, d = G.buildings.find(b => b.type === 'dock'), [x, y] = P.launchTile(d), comida = G.res.food;
+    E.addUnit('fishboat', x + 0.5, y + 0.5, 0);
+    for (let i = 0; i < 2000; i++) g.updateGame(0.1);
+    return { problema: P.dockProblem(d.x, d.y, d.size), entregou: G.res.food > comida };
+  }, velho);
+  expect(r).toEqual({ problema: '', entregou: true });
+});

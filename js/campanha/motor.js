@@ -7,13 +7,13 @@
 import { G, app, prefs, tileIndex } from '../state.js';
 import { initIntel, updateIntel, useSide } from '../intel.js';
 import { initFog } from '../fog.js';
-import { initFish, freeWater, waterBodies, launchTile } from '../pesca.js';
+import { initFish, freeWater, waterBodies, launchTile, dockProblem } from '../pesca.js';
 import { attackWithShips } from '../navio.js';
 import { showEndScreen } from '../ui.js';
 import { MAP_SIZE } from '../config.js';
 import { addVillage } from '../aldeias.js';
-import { addUnit, removeResource } from '../entities.js';
-import { spawnTileNear } from '../buildings.js';
+import { addUnit, removeResource, moveBuilding } from '../entities.js';
+import { spawnTileNear, placeProblem } from '../buildings.js';
 import { moveUnits } from '../movement.js';
 import { sfx } from '../audio.js';
 import { montarMapa } from './mapa.js';
@@ -64,6 +64,28 @@ export function acertarMapa() {
   const m = missao();
   for (const r of G.resources.filter(r => r.type === 'tree' && m.mapa[r.y]?.[r.x]?.toUpperCase() !== 'T')) removeResource(r);
   G.stumps = [];   // sem toco em cima da ponte
+  acertarPorto(m);
+}
+
+// Save antigo: a missão punha o Porto em terra, sem água, e o barco não voltava. Leva o mesmo prédio para a beira.
+function acertarPorto(m) {
+  for (const b of G.buildings.filter(b => b.team === 0 && b.type === 'dock' && dockProblem(b.x, b.y, b.size))) {
+    const destino = (m.construcoes || []).find(c => c[0] === 'dock');
+    if (!destino) continue;
+    const [, dx, dy] = destino;
+    let melhor = null, md = 1e9;
+    const todos = G.buildings; G.buildings = todos.filter(o => o !== b);   // ele não conta no limite de Portos
+    for (let y = dy - 8; y <= dy + 8; y++) for (let x = dx - 8; x <= dx + 8; x++) {
+      const d = Math.hypot(x - dx, y - dy);
+      if (d < md && !placeProblem('dock', x, y, 0, true)) { md = d; melhor = [x, y]; }
+    }
+    G.buildings = todos;
+    if (!melhor) continue;
+    moveBuilding(b, ...melhor);
+    for (const u of G.units) if (u.x >= b.x && u.x < b.x + b.size && u.y >= b.y && u.y < b.y + b.size) {
+      const [sx, sy] = spawnTileNear(b); u.x = sx + 0.5; u.y = sy + 0.5; u.path = null;
+    }
+  }
 }
 
 export function falar(id) {

@@ -8,7 +8,7 @@ export const M2 = {
   id: 'm2', numero: 2, nome: 'As águas do Nilo', lugar: 'Porto de Iunet', mapa: M2_MAPA, rev: 1,
   tipo: 'nile', civ: ['egypt', 'medieval'], era: 2, eraMax: 3, precisaPorto: true,
   base: [10, 10], acampamento: [82, 82], vidaBase: 1,
-  construcoes: [['dock', 27, 38], ['house', 16, 8], ['house', 16, 11], ['house', 8, 16]],
+  construcoes: [['dock', 26, 41], ['house', 16, 8], ['house', 16, 11], ['house', 8, 16]],
   inicio: [['villager', 14.5, 9.5], ['villager', 14.5, 10.5], ['villager', 14.5, 11.5], ['villager', 14.5, 12.5], ['villager', 14.5, 13.5], ['scout', 15.5, 14.5],
     ['soldier', 12.5, 15.5], ['soldier', 13.5, 15.5], ['soldier', 14.5, 15.5], ['archer', 12.5, 16.5], ['archer', 13.5, 16.5]],
   recursos: { food: 300, wood: 350, gold: 150, stone: 100 },
