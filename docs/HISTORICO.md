@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.229.0** (campanha: missão 2, As águas do Nilo, com o Egito).
 - **v0.228.1** (ícones das unidades só do Egito; na Arena elas ficam na lista Egípcios).
 - **v0.228.0** (campanha: o quadro da missão não fica mais vazio antes do ataque).
 - **v0.227.0** (avisos colados na barra de recursos; incursões da missão 1 mais tarde).

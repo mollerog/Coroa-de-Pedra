@@ -475,3 +475,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Missão 1: saíram 9 árvores a até 2 casas das duas pontes; o tabuado cobria essas casas e atrapalhava o exército.
 - Imagem em `aprovacoes/071/`.
 - **APROVADO** por Gabriel em 30/12/2026 23:29 BRT, pelo cartão "Publicar".
+
+## 072 · Campanha: sem árvores junto das pontes da missão 2 (v0.229.2)
+
+- 10 árvores tiradas do mapa da missão 2 (também em save antigo).
+- Imagem em `aprovacoes/072/`.
+- **APROVADO** por Gabriel em 30/12/2026 23:52 BRT: "Pode".
