@@ -15,7 +15,8 @@ const front = (b, x0, y0, x1, y1, h, base = 0) => { if (track.boxes) track.boxes
 
 export function drawCastleArt(b, era) {
   const c = { b, team: TEAM_COLORS[b.team], dark: TEAM_COLORS_DARK[b.team], clock: (b.id || 0) * 1.7, slits: hasSlits(b) };
-  scene(b, () => [camp, hall, town, fortress, castle][era - 1](c));
+  // o salão com cabeças de dragão (Era II) é dos Vikings: a França fica com o acampamento até refazer
+  scene(b, () => [camp, b.look === 'viking' ? hall : camp, town, fortress, castle][era - 1](c));
 }
 
 // ---------------------------------------------------------------- Era I

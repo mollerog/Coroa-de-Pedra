@@ -19,6 +19,7 @@ import { drawCached } from './cache.js';
 import { shade } from './palette.js';
 import { drawNileDonkey, TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBear, drawBuffalo, drawCamel, drawCat, drawElephant, drawGoat, drawSheep, SIZE, WHITE } from './fauna-art.js';
 import { toolOf, chargeUp, drawHaulAntigo } from './sprites.js';
+import { franceEra } from '../civ.js';
 import { drawRelic } from './relic-art.js';
 import { MERCS, PRETO } from './merc-art.js';
 import { EGYPT_MERCS } from './egypt-mercs.js';
@@ -1726,6 +1727,7 @@ function boxOf(f) {
 }
 // Chamado pelo drawUnit sem transformação: (sx, sy) = pé da figura na tela
 export function drawFigure(u, color, era, sx, sy) {
+  era = franceEra(u, era);
   const f = frameOf(u, era), z = cam.zoom, k = UNITS[u.type].elite ? 1.2 : 1, side = u.face < 0 ? -1 : 1, haul = u.type === 'villager' && hauls(u);
   const paint = fn => { ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); fn(); ctx.restore(); };
   const figure = () => { const now = G.time; G.time = f.T; near = z >= 0.7; paint(() => { if (k > 1) ctx.scale(k, k); if (greekHoplite(f)) hoplite(color, f.walking ? 'walk' : f.attackAnim > 0 ? 'strike' : f.state === 'attack' ? 'ready' : 'idle', null); else FIGURES[f.type](f, color, era); }); G.time = now; };

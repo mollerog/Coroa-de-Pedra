@@ -5,7 +5,7 @@
 //   - A contratação fica em b.hire até o grupo sair pela porta (vai no save com o prédio).
 // =====================================================================
 import { MERC, UNITS, MAP_SIZE } from './config.js';
-import { civName, civPlural } from './civ.js';
+import { civName, civPlural, civHas } from './civ.js';
 import { G, canAfford, pay, cityOn, everyone, aiTeam, turbo, cheat } from './state.js';
 import { addUnit, kill } from './entities.js';
 import { popCap, popUsed, spawnTileNear, ageLock, sendToRally } from './buildings.js';
@@ -23,11 +23,15 @@ export function bandsOf(team) {
 const pendingBands = team => G.buildings.filter(b => b.team === team && b.hire && !b.dead).length;
 export const bandCount = team => bandsOf(team).size + pendingBands(team);
 // Composição de um grupo de n (5 ou 10) da era
-export function bandTypes(era, n) {
+// Se um dos dois não existe na civilização do time, o grupo inteiro é do outro; sem nenhum, a era não tem grupo (lista vazia)
+export function bandTypes(era, n, team = 0) {
   const [[a, na], [b]] = MERC.groups[era], first = n === 10 ? na : Math.ceil(na / 2);
-  return [[a, first], [b, n - first]];
+  const all = [[a, first], [b, n - first]], has = all.filter(([t]) => civHas(t, team));
+  return has.length === 2 ? all : has.map(([t]) => [t, n]);
 }
-export const bandText = (era, n) => bandTypes(era, n).map(([t, k]) => `${k} ${k > 1 ? civPlural(t) || MERC_PLURAL[t] : civName(t) || UNITS[t].name}`).join(' e ');
+// Era do grupo mais novo que o time pode contratar até `age` (0: nenhum)
+export const bandEra = (age, team = 0) => [5, 4, 3, 2].find(e => e <= age && bandTypes(e, 10, team).length) || 0;
+export const bandText = (era, n, team = 0) => bandTypes(era, n, team).map(([t, k]) => `${k} ${k > 1 ? civPlural(t) || MERC_PLURAL[t] : civName(t) || UNITS[t].name}`).join(' e ');
 // Nome do prédio no lado do jogador (no Egito, Acampamento: masculino)
 const house = team => civName('tavern', team), inIt = team => house(team) ? 'no Acampamento' : 'na Taverna';
 export const MERC_PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros' };
@@ -39,6 +43,7 @@ export const clock = s => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s
 
 export function hireProblem(b, era, n) {
   if (!b || b.progress < 1) return house(b?.team ?? 0) ? 'Acampamento em obra' : 'Taverna em obra';
+  if (!bandTypes(era, n, b.team).length) return 'Não há mercenários desta era';
   const lock = ageLock(b.team, era);
   if (lock) return lock;
   if (b.hire) return 'Um grupo já está a caminho';
@@ -68,8 +73,9 @@ export function updateTavern(b, dt) {
     b.popWarned = true; return;
   }
   b.popWarned = false; b.hire = null;
+  if (!bandTypes(h.era, h.n, b.team).length) h.era = bandEra(h.era, b.team);   // save antigo com um grupo que saiu da civilização a caminho
   let band = 0;
-  for (const [type, k] of bandTypes(h.era, h.n)) for (let i = 0; i < k; i++) {
+  for (const [type, k] of bandTypes(h.era, h.n, b.team)) for (let i = 0; i < k; i++) {
     const [x, y] = spawnTileNear(b), u = addUnit(type, x + 0.5, y + 0.5, b.team);
     u.band = band ||= u.id;
     if (b.rally) sendToRally(u, b.rally);

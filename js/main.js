@@ -78,7 +78,7 @@ function startGame(level) {
   if (level === 'continue') return continueGame();
   if (level.startsWith('campanha:')) return startMission(level.split(':'));
   // Debug civilizações: não toca no save
-  const vitrine = { showcase: 'medieval', 'showcase-egito': 'egypt', 'showcase-grecia': 'greek' }[level];
+  const vitrine = { showcase: 'medieval', 'showcase-egito': 'egypt', 'showcase-grecia': 'greek', 'showcase-vikings': 'viking', 'showcase-teutoes': 'teutoes', 'showcase-ingleses': 'ingleses', 'showcase-bizantinos': 'bizantinos' }[level];
   if (vitrine) { resetToasts(); montarVitrine(1, false, 'predios', vitrine); return; }
   if (level === 'desempenho') { resetToasts(); montarEstresse(); return; }   // Debug desempenho: não toca no save
   if (level === 'egito') { resetToasts(); montarArena(); return; }   // Debug expansão: não toca no save
