@@ -1,6 +1,6 @@
 # Vistoria dos desenhos gregos
 
-Norte para todo desenho grego novo, a partir das correções do Gabriel no Templo da Era III (aprovado em 31/12/2026, fora do jogo). Conferir item por item num recorte ampliado (5x ou mais) antes de enviar.
+Norte para todo desenho grego novo, a partir das correções do Gabriel no Templo da Era III (aprovado em 31/12/2026, fora do jogo) e no Hoplita. Conferir item por item num recorte ampliado (5x ou mais) antes de enviar.
 
 Referência: `originais/grecia/templo-aprovado.png`; código em `originais/grecia/grecia.js` (a função `temple`).
 
@@ -21,7 +21,7 @@ Referência: `originais/grecia/templo-aprovado.png`; código em `originais/greci
 ## Cor
 9. Calcário e mármore claros, telha de barro. Friso sem azul nem vermelho (cor de time).
 
-## Unidades (correções no Hoplita, ainda sem aprovação final)
+## Unidades (Hoplita aprovado em 31/12/2026: `originais/grecia/hoplita-aprovado.png`)
 10. Crina presa ao capacete por uma base; nunca solta.
 11. Caneleira acompanha o joelho em cada passo e entra na boca da bota, sem pele entre as duas (`greave`). Vale para qualquer peça de armadura sobre articulação.
 
