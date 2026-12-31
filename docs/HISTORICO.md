@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.233.0** (Debug Grécia: Estábulo e Oficina de cerco III–V com obra, dano e ruína; obra/dano/ruína vão junto com cada construção grega nova, decisão de 31/12).
 - **v0.232.0** (Debug Grécia: Templo IV e V; obra, dano e ruína da Casa e do Templo).
 - **v0.231.0** (Debug Grécia ganhou Mina, Serraria, Mercado, Posto avançado, Quartel e Campo de arqueiros).
 - **v0.230.0** (Debug civilizações: Medieval, Egito e Grécia, escondido atrás de 6 toques na coroa do Tipo de partida).
