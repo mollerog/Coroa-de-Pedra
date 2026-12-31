@@ -150,6 +150,8 @@ Substitutos feitos (decisões de 28/12):
 
 Feras: a Casa das Feras egípcia com leopardo saiu na v0.197.0 (sem tigre). Doca: o Porto do Nilo e os barcos egípcios saíram na v0.200.0 (o navio de cerco é a Torre de arqueiros flutuante, que atira flechas). O Mapa do Nilo fica para a etapa seguinte.
 
+**Nomes (31/12, pedido do Gabriel).** Valem para a civilização inteira, de qualquer época: só sai o que nunca existiu no Egito. Trocados no jogo: Serraria → Carpintaria, Pedreiros → Oficina dos pedreiros, Templo em terraços → Templo, Duas adagas → Adagueiro, Escudeiro de Sobek → Guardião de Sobek, Nau de guerra → Galé pesada, Nau de transporte → Barcaça grande. As tabelas deste plano mantêm os nomes antigos.
+
 ## Partes pequenas, em ordem
 
 Cada parte termina em algo que você testa ou aprova. Desenho novo sempre passa por você antes de entrar.

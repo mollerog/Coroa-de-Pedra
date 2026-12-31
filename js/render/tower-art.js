@@ -207,14 +207,16 @@ function legsWatch(o) {
   beam(leg(1, -1), 3.4, tone(c, 0.84)); beam(leg(-1, 1), 3.4, tone(c, 1.02));
   for (const t of [0.46]) { beam([Rr(-q(t), t), Rr(q(t), t)], 2, tone(c, 0.8)); beam([L(-q(t), t), L(q(t), t)], 2, tone(c, 1.05)); }
   cross(Rr, 0.06, 0.44, 0.78); cross(Rr, 0.5, 0.94, 0.78); cross(L, 0.5, 0.94, 1);
-  ladder(t => L(0, t), 0, 0.98, 2.6);
+  ladder(0.53, 0.34, h);
   beam(leg(1, 1), 3.8, c);
   for (const [x, y] of [[-1, 1], [1, 1], [1, -1]]) { const p = P(x * w0, y * w0); rock(p[0], p[1] + 1.4, 3, '#9a948a'); }
   cabin(o, 0.33, h, PLANK, SHINGLE, M => planks(M, h, h + 8, 3.6), LOGS, 0.42, 16);
 }
-function ladder(at, t0, t1, w) {
-  for (const s of [-w, w]) { const a = at(t0), e = at(t1); beam([[a[0] + s, a[1]], [e[0] + s, e[1]]], 1.3, '#b98a55'); }
-  if (near) for (let i = 1; i < 13; i++) { const p = at(lerp(t0, t1, i / 13)); pen([[p[0] - w, p[1]], [p[0] + w, p[1]]], OUT, 1.8); pen([[p[0] - w, p[1]], [p[0] + w, p[1]]], '#c99a62', 0.9); }
+// Escada encostada na plataforma: o pé sai à frente da torre e os degraus acompanham a face (não a tela)
+function ladder(y0, y1, h, d = 0.085) {
+  const at = (s, t) => P(s, lerp(y0, y1, t), h * t);
+  for (const s of [-d, d]) beam([at(s, 0), at(s, 1)], 1.3, '#b98a55');
+  if (near) for (let i = 1; i < 13; i++) { const r = [at(-d, i / 13), at(d, i / 13)]; pen(r, OUT, 1.8); pen(r, '#c99a62', 0.9); }
 }
 // Mirante quadrado: parapeito, vão aberto com esteios e telhado de quatro águas
 function cabin(o, w, h, c, roof, paint, wood, r, H, gold) {

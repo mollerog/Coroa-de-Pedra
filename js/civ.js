@@ -1,7 +1,7 @@
 // =====================================================================
 // NOME E ÍCONE POR CIVILIZAÇÃO (docs/jogo/16, parte 2)
 // Por dentro os tipos continuam os do medieval (soldier, barracks...);
-// aqui só muda como o lado Egito chama e mostra cada um. O que não está
+// aqui só muda como o lado Egito (ou Grécia) chama e mostra cada um. O que não está
 // na tabela fica com o nome medieval.
 // =====================================================================
 import { G, cityOn } from './state.js';
@@ -11,7 +11,7 @@ import { ANIMALS, DEF, MEDIEVAL_TECH, UNITS } from './config.js';
 const EGYPT = {
   villager:    { name: 'Camponês', icon: 'eg_villager', plural: 'Camponeses', fem: 'Camponesa' },
   scout:       { name: 'Batedor', icon: 'eg_scout', plural: 'Batedores' },
-  warden:      { name: 'Duas adagas', plural: 'Duas adagas', short: 'Adagas', icon: 'eg_blades' },
+  warden:      { name: 'Adagueiro', plural: 'Adagueiros', icon: 'eg_blades' },
   soldier:     { name: 'Lanceiro do Nilo', plural: 'Lanceiros do Nilo', short: 'Lanceiro', icon: 'eg_lancer' },
   swordsman:   { name: 'Guarda de khopesh', plural: 'Guardas de khopesh', short: 'Khopesh', icon: 'eg_guard' },
   archer:      { name: 'Arqueiro medjai', plural: 'Arqueiros medjai', short: 'Medjai', icon: 'eg_medjai' },
@@ -19,7 +19,7 @@ const EGYPT = {
   cavalry:     { name: 'Biga de lanceiro', plural: 'Bigas de lanceiro', short: 'Biga', icon: 'eg_lancechariot' },
   horsearcher: { name: 'Biga batedora', plural: 'Bigas batedoras', short: 'Biga arco', icon: 'eg_chariot' },
   healer:      { name: 'Sacerdote sem', plural: 'Sacerdotes sem', short: 'Sem', icon: 'eg_sem' },
-  templar:     { name: 'Escudeiro de Sobek', plural: 'Escudeiros de Sobek', short: 'Escudeiro', icon: 'eg_shield' },
+  templar:     { name: 'Guardião de Sobek', plural: 'Guardiões de Sobek', short: 'Guardião', icon: 'eg_shield' },
   priest:      { name: 'Sumo sacerdote', plural: 'Sumos sacerdotes', short: 'Sumo sac.', icon: 'eg_priest' },
   bugler:      { name: 'Corneteiro de guerra', plural: 'Corneteiros de guerra', short: 'Corneta', icon: 'eg_bugler' },
   runner:      { name: 'Corredor de biga', plural: 'Corredores de biga', short: 'Corredor', icon: 'eg_runner' },
@@ -50,10 +50,10 @@ const EGYPT = {
   siegeship:   { name: 'Torre flutuante', plural: 'Torres flutuantes', short: 'Torre', icon: 'eg_siegeship', strong: 'Chuva de flechas contra prédios no litoral · fraca contra navios' },
   cannonship:  { name: 'Torre flutuante real', short: 'Torre II', icon: 'eg_cannonship', desc: 'As Torres flutuantes ficam reais: 220 de vida, +150 em prédios, alcance 8 (as que já existem também). O preço não muda.' },
   wargalley:   { name: 'Galé de guerra', short: 'Galé II', icon: 'eg_wargalley' },
-  galleass:    { name: 'Nau de guerra', short: 'Nau', icon: 'eg_galleass', desc: 'As Galés de guerra viram Naus de guerra: 240 de vida, 15 de dano, alcance 7 (as que já existem também). O preço não muda.' },
+  galleass:    { name: 'Galé pesada', short: 'Galé III', icon: 'eg_galleass', desc: 'As Galés de guerra viram Galés pesadas: 240 de vida, 15 de dano, alcance 7 (as que já existem também). O preço não muda.' },
   heavyfire:   { name: 'Navio de fogo pesado', short: 'Fogo II', icon: 'eg_heavyfire' },
   transport2:  { name: 'Transporte grande', short: 'Barca II', icon: 'eg_transport2' },
-  transport3:  { name: 'Nau de transporte', short: 'Barca III', icon: 'eg_transport3' },
+  transport3:  { name: 'Barcaça grande', short: 'Barca III', icon: 'eg_transport3' },
   ram:         { name: 'Abrigo de sapadores', plural: 'Abrigos de sapadores', short: 'Sapadores', icon: 'eg_shelter' },
   longspear:   { name: 'Lança longa do Nilo', short: 'Lança longa', icon: 'eg_lancer2', desc: 'Os Lanceiros do Nilo ganham lança longa e couraça de linho: 85 de vida em vez de 70 (os que já existem também). O preço não muda.' },
   halberd:     { name: 'Lanceiro da guarda real', short: 'Guarda real', icon: 'eg_lancer3', desc: 'Os Lanceiros viram a Guarda real: 100 de vida e 7 de ataque (os que já existem também). O preço não muda.' },
@@ -109,16 +109,37 @@ const EGYPT = {
   wall:       { name: 'Muralha', short: 'Muralha' },
   chapel:     { name: 'Santuário' },
   citadel:    { name: 'Fortaleza de fronteira', short: 'Fortaleza' },
-  temple:     { name: 'Templo em terraços', short: 'Templo' },
+  temple:     { name: 'Templo' },
   library:    { name: 'Casa da Vida' },
-  masonry:    { name: 'Pedreiros' },
+  masonry:    { name: 'Oficina dos pedreiros', short: 'Pedreiros' },
+  sawmill:     { name: 'Carpintaria' },
+  tusks:       { name: 'Elefante real', short: 'Elef. real', desc: 'Os Elefantes encouraçados viram Elefantes reais, com presas de bronze: 18 de ataque, também no pisão. O preço não muda.' },
   fold:       { name: 'Curral' },
   mon_abund:  { name: 'Obelisco' },
   mon_guerra: { name: 'Colosso' },
   mon_saber:  { name: 'Pirâmide', female: true },
 };
 
-const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
+// Grécia (ainda não jogável): nomes aprovados pelo Gabriel em 31/12. Fora da tabela, vale o medieval
+// (Casa, Mina, Mercado, Quartel, Campo de arqueiros, Estábulo, Oficina de cerco, Templo, Torre).
+// A Ágora será um prédio próprio, não o Mercado.
+const GREEK = {
+  keep:       { name: 'Pritaneu' },
+  camp:       { name: 'Pritaneu' },
+  store:      { name: 'Armazém' },
+  farm:       { name: 'Lavoura', female: true },
+  mill:       { name: 'Moinho d\'água', short: 'Moinho' },
+  sawmill:    { name: 'Carpintaria', female: true },
+  outpost:    { name: 'Posto de fronteira', short: 'Posto' },
+  watch:      { name: 'Torre de sinais', short: 'Sinais', female: true },
+  blacksmith: { name: 'Forja', female: true },
+  chapel:     { name: 'Santuário' },
+};
+const TABLES = { egypt: EGYPT, greek: GREEK };
+
+const of = (type, team) => { const t = TABLES[G?.civ?.[team]]; return t && Object.hasOwn(t, type) ? t[type] : null; };
+// Nome grego fora de partida grega (Debug civilizações)
+export const greekName = type => GREEK[type]?.name || null;
 // Construções que já têm desenho egípcio no jogo (`b.egypt` força, na Debug vitrine; desenho guardado `b.look` é medieval)
 const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'corral', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel', 'beasthouse', 'tavern', 'dock', 'library', 'sawmill', 'fold', 'outpost', 'masonry', 'deepmine', 'deepquarry']);
 // Botão da construção: ícone com o desenho egípcio quando o seu lado é Egito

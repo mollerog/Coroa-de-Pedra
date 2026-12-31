@@ -16,7 +16,7 @@
 // Roda como o Debug IAs (não
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
-import { civHas, civName, animalName } from './civ.js';
+import { civHas, civName, greekName, animalName } from './civ.js';
 import { WALL_AXES, WALL_STEP, G, cam, app, view, tileIndex } from './state.js';
 import { MAP_SIZE, OUTLAWS, RELICS, ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize, MERC } from './config.js';
 import { generateMap } from './map.js';
@@ -44,7 +44,7 @@ const COLUNAS = [
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
   'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market', 'eg_barracks', 'eg_archery', 'eg_blacksmith', 'eg_chapel', 'eg_stable', 'eg_tower', 'eg_watch', 'eg_siege', 'eg_temple', 'eg_tavern', 'eg_mon_abund', 'eg_mon_guerra', 'eg_mon_saber', 'eg_citadel', 'eg_beasthouse', 'eg_dock', 'eg_library', 'eg_sawmill', 'eg_fold', 'eg_outpost', 'eg_masonry', 'eg_deepmine', 'eg_deepquarry',
   'eg_seg:palisade:pgp', 'eg_seg:palisade:pGGGp', 'eg_seg:wall:pgp', 'eg_seg:wall:pGGGp',   // construções do Egito
-  'gr_base', 'gr_house', 'gr_store', 'gr_farm', 'gr_mill', 'gr_temple', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery', 'gr_stable', 'gr_siege',   // da Grécia
+  'gr_base', 'gr_house', 'gr_store', 'gr_farm', 'gr_mill', 'gr_temple', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery', 'gr_stable', 'gr_siege', 'gr_tower', 'gr_watch',   // da Grécia
 ];
 const prefixo = c => c.startsWith('eg_') ? 'egypt' : c.startsWith('gr_') ? 'greek' : 'medieval';
 const puro = c => c.replace(/^(eg|gr)_/, '');
@@ -89,15 +89,16 @@ const DESENHO = {
 };
 const NOMES = {
   eg_base: 'Egito: Casa do governador', eg_house: 'Egito: Casa', 'eg_house-b': 'Egito: Casa com puxado', 'eg_house-c': 'Egito: Casa deitada', eg_store: 'Egito: Armazém', 'eg_store-b': 'Egito: Armazém, modelo 2',
-  eg_farm: 'Egito: Campo de trigo', 'eg_farm-b': 'Egito: Campo de cebola', 'eg_farm-c': 'Egito: Campo de linho', eg_mill: 'Egito: Celeiro', 'eg_mill-b': 'Egito: Celeiro, modelo 2', eg_mine: 'Egito: Mina de ouro', 'eg_mine-stone': 'Egito: Mina de pedra', eg_market: 'Egito: Mercado', eg_barracks: 'Egito: Quartel', eg_archery: 'Egito: Campo de arqueiros', eg_blacksmith: 'Egito: Forja de bronze', eg_chapel: 'Egito: Santuário', eg_stable: 'Egito: Estábulo de bigas', eg_tower: 'Egito: Torre', eg_watch: 'Egito: Vigia', eg_siege: 'Egito: Oficina de cerco', eg_temple: 'Egito: Templo em terraços', eg_tavern: 'Egito: Acampamento de estrangeiros', eg_mon_abund: 'Egito: Obelisco', eg_mon_guerra: 'Egito: Colosso', eg_mon_saber: 'Egito: Pirâmide', eg_citadel: 'Egito: Fortaleza de fronteira', eg_beasthouse: 'Egito: Casa das Feras', eg_dock: 'Egito: Porto do Nilo', eg_library: 'Egito: Casa da Vida', eg_sawmill: 'Egito: Serraria', eg_fold: 'Egito: Curral', eg_outpost: 'Egito: Posto avançado', eg_masonry: 'Egito: Pedreiros', eg_deepmine: 'Egito: Poço de ouro', eg_deepquarry: 'Egito: Pedreira profunda',
+  eg_farm: 'Egito: Campo de trigo', 'eg_farm-b': 'Egito: Campo de cebola', 'eg_farm-c': 'Egito: Campo de linho', eg_mill: 'Egito: Celeiro', 'eg_mill-b': 'Egito: Celeiro, modelo 2', eg_mine: 'Egito: Mina de ouro', 'eg_mine-stone': 'Egito: Mina de pedra', eg_market: 'Egito: Mercado', eg_barracks: 'Egito: Quartel', eg_archery: 'Egito: Campo de arqueiros', eg_blacksmith: 'Egito: Forja de bronze', eg_chapel: 'Egito: Santuário', eg_stable: 'Egito: Estábulo de bigas', eg_tower: 'Egito: Torre', eg_watch: 'Egito: Vigia', eg_siege: 'Egito: Oficina de cerco', eg_temple: 'Egito: Templo', eg_tavern: 'Egito: Acampamento de estrangeiros', eg_mon_abund: 'Egito: Obelisco', eg_mon_guerra: 'Egito: Colosso', eg_mon_saber: 'Egito: Pirâmide', eg_citadel: 'Egito: Fortaleza de fronteira', eg_beasthouse: 'Egito: Casa das Feras', eg_dock: 'Egito: Porto do Nilo', eg_library: 'Egito: Casa da Vida', eg_sawmill: 'Egito: Carpintaria', eg_fold: 'Egito: Curral', eg_outpost: 'Egito: Posto avançado', eg_masonry: 'Egito: Oficina dos pedreiros', eg_deepmine: 'Egito: Poço de ouro', eg_deepquarry: 'Egito: Pedreira profunda',
   'eg_seg:palisade:pgp': 'Egito: Cerca e portão', 'eg_seg:palisade:pGGGp': 'Egito: Cerca, portão largo', 'eg_seg:wall:pgp': 'Egito: Muralha e portão', 'eg_seg:wall:pGGGp': 'Egito: Muralha, portão largo',
   'house-b': 'Casa com puxado', 'house-c': 'Casa deitada', farm: 'Fazenda de trigo', 'farm-b': 'Fazenda de cenoura', 'farm-c': 'Fazenda de tomate',
   'store-b': 'Depósito, modelo 2', 'mill-b': 'Moinho, modelo 2', mine: 'Mina de ouro', 'mine-stone': 'Mina de pedra',
   'seg:palisade:pgp': 'Paliçada e portão', 'seg:palisade:pGGGp': 'Paliçada, portão largo', 'seg:wall:pgp': 'Muralha e portão', 'seg:wall:pGGGp': 'Muralha, portão largo',
 };
 export function legendaDe(c, era) {
-  if (prefixo(c) === 'greek') return { t: BUILDINGS[c === 'gr_base' ? 'keep' : puro(c)].name,
-    t2: (c === 'gr_temple' || c === 'gr_stable' || c === 'gr_siege') && era < 3 ? 'desenho da Era III' : (opcoes.obra || opcoes.dano) && !temSitio(puro(c) === 'base' ? 'keep' : puro(c), era) ? (opcoes.obra ? 'sem obra desenhada' : 'sem dano desenhado') : ['gr_mill', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery'].includes(c) && era === 1 ? 'desenho da Era II' : 'aprovado' };
+  const tipo = c === 'gr_base' ? 'keep' : puro(c);
+  if (prefixo(c) === 'greek') return { t: greekName(tipo) || BUILDINGS[tipo].name,
+    t2: (c === 'gr_temple' || c === 'gr_stable' || c === 'gr_siege') && era < 3 ? 'desenho da Era III' : (opcoes.obra || opcoes.dano) && !temSitio(puro(c) === 'base' ? 'keep' : puro(c), era) ? (opcoes.obra ? 'sem obra desenhada' : 'sem dano desenhado') : ['gr_mill', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery', 'gr_tower', 'gr_watch'].includes(c) && era === 1 ? 'desenho da Era II' : 'aprovado' };
   if (c === 'house-b' && era === 1) return { t: 'Casa de palha', t2: 'atual, desde v0.143.0' };   // só o desenho da Era I mudou
   const v = Object.keys(DESENHO).find(k => DESENHO[k].includes(c));
   return { t: NOMES[c] || BUILDINGS[c === 'base' ? 'keep' : c].name, t2: v ? 'atual, desde v' + v : 'atual' };
@@ -330,7 +331,7 @@ const NAVIOS = [
     [tipo, tier, [repouso, navega('navegando', tipo === 'galley' ? 5 : 4), tipo === 'transport' ? ['com tropa', { cargo: Array.from({ length: g.cap }, () => ({ type: 'soldier', hp: 1, dead: true })) }] : ['atirando', TIRO], ...RUMOS]])),
 ];
 // Os mesmos barcos no Egito (Porto do Nilo): linhas à parte, depois das medievais
-const NOME_EG = { fishboat: ['Barco de pesca'], galley: ['Galé', 'Galé de guerra', 'Nau de guerra'], fireship: ['Navio de fogo', 'Navio de fogo pesado'], siegeship: ['Torre flutuante', 'Torre flutuante real'], transport: ['Transporte', 'Transporte grande', 'Nau de transporte'] };
+const NOME_EG = { fishboat: ['Barco de pesca'], galley: ['Galé', 'Galé de guerra', 'Galé pesada'], fireship: ['Navio de fogo', 'Navio de fogo pesado'], siegeship: ['Torre flutuante', 'Torre flutuante real'], transport: ['Transporte', 'Transporte grande', 'Barcaça grande'] };
 const NAVIOS_EG = NAVIOS.map(([t, tier, poses]) => [t, tier, poses, 'Egito: ' + NOME_EG[t][tier || 0]]);
 // Era em que cada nível de navio ou de tropa que evolui aparece (a era da pesquisa que leva a ele)
 const eraDoNivel = (tipo, tier) => tier ? CITY_TECHS[(SHIPS[tipo] || TROOPS[tipo]).techs[tier - 1]].age : SHIPS[tipo] ? UNITS[tipo].age : eraDaUnidade(tipo);

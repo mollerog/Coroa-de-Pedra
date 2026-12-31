@@ -493,3 +493,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Só o Debug civilizações. A trava de arte não cobre as construções gregas.
 - Fontes em `docs/arte/originais/grecia/` (branch `arte/grecia`).
 - **APROVADO** por Gabriel em 31/12/2026: Oficina de cerco às 19:06 ("A oficina de circo tá aprovado") e o conjunto às 19:13 BRT: "Beleza, pode publicar então."
+
+## 075 · Torre e Torre de sinais gregas + escada da Torre de vigia medieval (v0.236.0)
+
+- Gregas: só o Debug civilizações; a trava não as cobre. Fontes em `docs/arte/originais/grecia/` (branch `arte/grecia`).
+- Medieval, Era II: a escada acompanha a face da torre e encosta na plataforma (7 peças `predio/watch/era2/*`). Imagem em `aprovacoes/075/`.
+- O `icone/watch` muda junto e ele não viu o ícone: fica em `aguardando.json`.
+- **APROVADO** por Gabriel em 31/12/2026: escada ("sobre a escada do medieval, tá aprovado, tá?"), Torre e Vigia gregas às 19:39 BRT ("Aprovado.") e publicação às 20:14 ("Pode publicar então.").

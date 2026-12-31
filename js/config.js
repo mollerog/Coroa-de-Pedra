@@ -713,7 +713,7 @@ export const CITY_TECHS = {
   wedjat: { name: 'Amuleto wedjat', short: 'Wedjat', at: 'chapel', icon: 'herbs', age: 3, time: 30, cost: { food: 100, gold: 100 },
     desc: 'Sacerdotes sem com +15 de vida (os que já existem também).' },
   crochide: { name: 'Couro de crocodilo', short: 'Crocodilo', at: 'chapel', icon: 'armor', age: 4, time: 40, cost: { food: 200, gold: 150 },
-    desc: 'Escudeiros de Sobek levam 1 de dano a menos.' },
+    desc: 'Guardiões de Sobek levam 1 de dano a menos.' },
   talus: { name: 'Talude de tijolo', short: 'Talude', at: 'citadel', icon: 'wall', age: 4, time: 45, cost: { wood: 200, stone: 300 },
     desc: 'A Fortaleza de fronteira ganha +20% de vida.' },
   desertwell: { name: 'Poço do deserto', short: 'Poço', at: 'outpost', icon: 'shaft', age: 3, time: 30, cost: { wood: 100, stone: 75 },
