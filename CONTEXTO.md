@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.227.0** (avisos colados na barra de recursos; incursões da missão 1 mais tarde); antes: **v0.226.0** (IA usa o Posto avançado, doma crocodilo e hipopótamo e faz o Carro de burro; corrigido o travamento de ataque sem caminho). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
+- Versão atual: **v0.229.0** (campanha: missão 2, As águas do Nilo, com o Egito); antes: **v0.228.1** (ícones das unidades só do Egito; na Arena elas ficam na lista Egípcios). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -107,7 +107,7 @@ Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o
 
 ## Pendências fora da arte
 
-- Campanha: o robô do `sim` não serve para medir a dificuldade da missão (não perde aldeão); os horários das incursões vêm do playtest humano. Missão 2 em rascunho na branch `campanha/missao-2` (pedida em 30/12, não publicada: o Egito passa a aparecer fora do Debug e o menu muda, pedem o ok do Gabriel). Missão 3 não aprovada.
+- Campanha: o robô do `sim` não serve para medir a dificuldade da missão (não perde aldeão); os horários das incursões vêm do playtest humano. Missão 2 publicada na v0.229.0 (Egito x inimigo roteirizado, ok do Gabriel em 30/12); falta o playtest, dificuldade não medida. Missão 3 não aprovada.
 - O que o Age of Empires 1 tem e o nosso não (só possibilidades, nada aprovado): `docs/jogo/11-pendencias-age1.md`.
 - "Aldeão não alcança a mina do meio": não foi reproduzido; aguardando o usuário descrever o que acontece.
 - IA acumulando recursos: falta uma etapa de balanceamento.

@@ -349,3 +349,17 @@ test('botão Exército e ordens de luta deixam animal domesticado e carro de car
   expect(r.sel.filter(t => t.startsWith('tame') || t.endsWith('cart'))).toEqual([]);
   expect(r.andaram).toBe(0); expect(r.tropa).toBe('move');
 });
+
+// Na Arena, as unidades que só o Egito treina apareciam sem ícone na lista Medievais
+test('Arena: toda unidade das duas listas tem ícone, e as só do Egito ficam na egípcia', async ({ jogo }) => {
+  const r = await jogo.evaluate(async () => {
+    window.game.startGame('egito'); window.game.app.paused = true;
+    const E = await import('/js/egito.js'), I = await import('/js/render/icons.js'), lista = eg => { E.arena.egypt = eg; return E.arenaUnits(); };
+    const med = lista(false), egi = lista(true);
+    E.arena.egypt = false;
+    return { sem: [...med, ...egi].filter(t => !I.icon(t)), med, egi };
+  });
+  expect(r.sem).toEqual([]);
+  for (const t of ['runner', 'climber', 'priestess', 'bearer', 'reader']) { expect(r.egi).toContain(t); expect(r.med).not.toContain(t); }
+  expect(r.med).not.toContain('bugler');
+});

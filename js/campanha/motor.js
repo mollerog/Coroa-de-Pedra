@@ -117,4 +117,9 @@ export function updateMission(dt) {
   m.tick(falar);
 }
 
-export const objetivos = () => missao().objetivos();
+// Objetivos à mostra; a folga entre etapas não deixa o painel vazio
+export function objetivos() {
+  const lista = missao().objetivos();
+  if (!lista.length) lista.push(['Defesa pronta', true], ['Ficar de guarda: os saqueadores vão voltar']);
+  return lista;
+}
