@@ -114,8 +114,8 @@ Eras II–V, lote 3x3, fora do jogo. Mercado: prédio com lojas ao fundo (pavilh
 55. A lateral desse telhadinho é **fechada** sobre o pilar, com a moldura na beirada igual à do frontão.
 56. Trava diagonal de torre de madeira vai do chão à **base da plataforma**, por trás dela.
 
-## Quartel (aprovado em 31/12/2026: `originais/grecia/quartel-aprovado.png`, código `quartel-campo.js`)
-Eras II–V, lote 3x3, fora do jogo. Salão com pátio murado, cavalete de lanças, boneco de palha e escudos; III varanda; IV braço em L; V fundo de dois andares. O Campo de arqueiros está no mesmo arquivo (`campo-detalhado.png`): aprovação **a confirmar**.
+## Quartel e Campo de arqueiros (aprovados em 31/12/2026: `originais/grecia/quartel-aprovado.png` e `campo-aprovado.png`, código `quartel-campo.js`)
+Eras II–V, lote 3x3, fora do jogo. Salão com pátio murado, cavalete de lanças, boneco de palha e escudos; III varanda; IV braço em L; V fundo de dois andares. Campo: casa de oitão, galeria (III+), pavilhão alto atrás (IV–V), três alvos e suporte de arcos.
 
 57. **Telhado de baixo na mesma direção do de cima (padrão A):** mais deitado que o de cima, peça única que nasce na beirada da parede, mesmas telhas, moldura lateral dobrando junto e lateral fechada sobre o pilar (`telhadoCorrido`, `abaL`). Uma água só, reta, foi recusada.
 58. **Volumes não se atravessam na planta.** Braço térreo nasce na parede da frente do prédio alto, que vai de ponta a ponta (Quartel V).
