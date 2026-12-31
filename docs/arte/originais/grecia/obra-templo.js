@@ -49,7 +49,7 @@ export function obraTemplo(b, e, stage) {
     const g = stage === 1 ? .5 : 1, hc = (d.T - d.F) * g, z = stage === 1 && e === 5 ? 15 : d.F, rows = M => stones(M, 0, M.len, 0, 120, { row: 6, block: 10, all: .55 });
     if (stage === 2 && e === 5) stair(6); else if (e === 5) stair(3);
     // cela: fundo por dentro, depois a frente (com o vão da porta)
-    const c = LIME, [y0, y1] = d.cy, t = .09, h = z + hc, st = (n, a, q) => S.steps(n, a, q);
+    const c = e === 4 ? '#e4d5ae' : MARBLE, [y0, y1] = d.cy, t = .09, h = z + hc, st = (n, a, q) => S.steps(n, a, q);
     S.course('L', -d.cx, d.cx, y0 + t, t, st(6, h, h), tone(c, .86), rows); S.course('R', y0 + t, y1, -d.cx + t, t, st(6, h, h), tone(c, .86), rows);
     S.course('R', y0, y1, d.cx, t, st(6, stage === 1 ? h * .8 : h, h), c, rows);
     S.course('L', -d.cx, -.36, y1, t, st(3, h, h), c, rows); S.course('L', .36, d.cx, y1, t, st(3, h, stage === 1 ? h * .8 : h), c, rows);
@@ -118,8 +118,8 @@ export function ruinaTemplo(b, e) {
     if (e === 4) { for (let i = 0; i < 3; i++) { const g = (2 - i) * .1; box(-1.16 - g, 1.16 + g, -1.3 - g, .94 + g, i * 4, i * 4 + 4, i === 2 ? tone(MARBLE, .93) : tone(LIME, .93)); } }
     else { box(-1.36, 1.36, -1.42, .9, 0, 5, tone(LIME, .93), true); box(-1.28, 1.28, -1.34, .84, 5, 20, tone(MARBLE, .93), true); stair(5); }
     const rows = M => stones(M, 0, M.len, 0, 120, { row: 6, block: 10, all: .55 }), [y0, y1] = d.cy, t = .09, H = z + (d.T - d.F) * .75;
-    S.course('L', -d.cx, d.cx * .55, y0 + t, t, S.steps(7, H, z + 6, 10), tone(LIME, .86), rows);
-    S.course('R', y0 + t, y1 - .3, -d.cx + t, t, S.steps(6, H * .85, z + 4, 8), tone(LIME, .86), rows);
+    S.course('L', -d.cx, d.cx * .55, y0 + t, t, S.steps(7, H, z + 6, 10), tone(e === 4 ? '#e4d5ae' : MARBLE, .86), rows);
+    S.course('R', y0 + t, y1 - .3, -d.cx + t, t, S.steps(6, H * .85, z + 4, 8), tone(e === 4 ? '#e4d5ae' : MARBLE, .86), rows);
     const m = { wall: MARBLE, roof: ROOF, wood: '#5a3c2a' };
     // fustes partidos em alturas diferentes: de trás para a frente
     const alt = [.62, .14, .4, .1, .22, .12];
