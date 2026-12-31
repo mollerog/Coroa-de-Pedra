@@ -25,7 +25,7 @@ function cidadao(fem) {
 }
 // w, h = área do desenho em pixels do mundo; chao = onde fica o centro do lote, a partir do topo
 const ABAS = [
-  { nome: 'Base', eras: [1, 2, 3, 4, 5], w: 270, h: 268, chao: 188, fn: lote(4, base3) },
+  { nome: 'Base', eras: [1, 2, 3, 4, 5], w: 270, h: 288, chao: 190, fn: lote(4, base3) },
   { nome: 'Casa', eras: [1, 2, 3, 4, 5], w: 140, h: 130, chao: 85, fn: lote(2, (b, e) => casa(b, e, TEAM_COLORS[0], TEAM_COLORS_DARK[0])) },
   { nome: 'Depósito', eras: [1, 2, 3, 4, 5], w: 150, h: 140, chao: 92, fn: lote(2, deposito) },
   { nome: 'Fazenda', eras: [1, 2, 3, 4, 5], w: 150, h: 130, chao: 82, fn: lote(2, fazenda) },
