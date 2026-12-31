@@ -507,3 +507,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Aprovados os desenhos prontos; obra, dano, ruína e pedestais de relíquia ainda não desenhados.
 - Fonte em `docs/arte/originais/grecia/forja-santuario.js`; imagem em `aprovacoes/076/`.
 - **APROVADO** por Gabriel em 31/12/2026 20:17 BRT: "Ficou bom, pode publicar."
+
+## 077 · Debug Grécia: obra, dano e ruína da Forja e do Santuário (v0.238.0)
+
+- Só o Debug civilizações. A trava de arte não cobre as construções gregas.
+- Inclui os pedestais de relíquia do Santuário, um de cada lado da porta.
+- Código em `js/render/greece-craft-site.js`; imagens em `aprovacoes/077/`.
+- **APROVADO** por Gabriel em 31/12/2026 20:33 BRT: "Aprovado, pode publicar."
