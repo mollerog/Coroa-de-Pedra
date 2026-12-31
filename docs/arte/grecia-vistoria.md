@@ -137,6 +137,13 @@ O Templo do jogo só existe nas Eras IV e V (a III grega é a origem do estilo).
 
 Em aberto: no tamanho do jogo o dano leve quase some e a coluna partida aparece pouco.
 
+## Estábulo e Oficina de cerco (aprovados em 31/12/2026: `originais/grecia/estabulo-aprovado.png`, `cerco-aprovado.png`, `estabulo-obra-aprovada.png` e `cerco-obra-aprovada.png`, código `estabulo-cerco.js` + `obra-estabulo-cerco.js`)
+Eras III–V, lote 3x3, fora do jogo. Estábulo: ala com baias e curral; IV alpendre e palheiro alto; V fundo de dois andares. Oficina: galpão de portão alto, guindaste, toras e pedras; aríete, catapulta e lança-pedras.
+
+70. **Obra, dano e ruína são desenhados junto com a construção, na mesma fase** (decisão dele, 31/12).
+71. Ponta de telhadinho junto de prédio alto termina cobrindo o capitel; o muro do fundo encontra o prédio sem degrau.
+72. Muro do curral na obra: o de trás é desenhado antes das paredes, o da frente depois.
+
 ## Método (o Gabriel chamou a Base de "a construção mais perfeita que a gente já fez")
 1. **Volumes primeiro**, nas cinco eras, sem detalhe. Só perguntar do formato e da evolução.
 2. Se o formato não agradar, mandar A/B ou pedir um croqui. O croqui dele resolveu a Base.
