@@ -12,7 +12,7 @@ import { attackWithShips } from '../navio.js';
 import { showEndScreen } from '../ui.js';
 import { MAP_SIZE } from '../config.js';
 import { addVillage } from '../aldeias.js';
-import { addUnit } from '../entities.js';
+import { addUnit, removeResource } from '../entities.js';
 import { spawnTileNear } from '../buildings.js';
 import { moveUnits } from '../movement.js';
 import { sfx } from '../audio.js';
@@ -57,6 +57,13 @@ export function montarMissao(id, level) {
 function knowsBase() {
   const k = keep();
   if (k) G.ai.intel.base = { x: k.x + 2, y: k.y + 2 };
+}
+
+// Save antigo: tira as árvores que o mapa da missão deixou de ter (as das pontes)
+export function acertarMapa() {
+  const m = missao();
+  for (const r of G.resources.filter(r => r.type === 'tree' && m.mapa[r.y]?.[r.x] !== 'T')) removeResource(r);
+  G.stumps = [];   // sem toco em cima da ponte
 }
 
 export function falar(id) {

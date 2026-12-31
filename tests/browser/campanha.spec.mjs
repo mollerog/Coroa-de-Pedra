@@ -153,3 +153,14 @@ test('Missão 1: o painel nunca fica vazio (defesa pronta antes do primeiro ataq
   expect(textos.every(t => t.length > 0)).toBe(true);
   expect(textos[3]).toContain('Ficar de guarda');
 });
+
+test('Missão 1: sem árvore nas pontes, também ao continuar um save antigo', async ({ jogo: page }) => {
+  await comecarMissao(page, 'normal');
+  const naPonte = () => page.evaluate(() => { const G = window.game.G, N = 48;
+    return G.resources.filter(r => r.type === 'tree' && [-2, -1, 0, 1, 2].some(j => [-2, -1, 0, 1, 2].some(i => G.tile[(r.y + j) * N + r.x + i] === 4))).length; });
+  expect(await naPonte()).toBe(0);
+  await page.evaluate(async () => { (await import('/js/entities.js')).addResource('tree', 13, 30); window.game.saveGame(); });
+  expect(await naPonte()).toBe(1);
+  await page.evaluate(() => { window.game.startGame('campanha:continuar'); window.game.app.paused = true; });
+  expect(await naPonte()).toBe(0);
+});
