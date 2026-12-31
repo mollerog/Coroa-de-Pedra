@@ -167,6 +167,7 @@ if (process.argv.includes('--lista')) {
         const r = v.res.get(m.id);
         const url = r && r.hash !== 'ERRO' ? r.url || await v.page.evaluate(async i => (await import('/tools/arte/trava/cena.js')).imagem(i), m.id).catch(() => null) : null;
         html += url ? `<img title="${lado}" src="${url}"> ` : `<span>(${lado}: sem imagem)</span> `;
+        if (url && m.id === 'icone/priestess') console.log(`IMG ${m.id} ${r.hash} ${url}`);
       }
     }
     fs.writeFileSync(path.join(saida, 'antes-depois.html'), html);
