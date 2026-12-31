@@ -144,6 +144,17 @@ Eras III–V, lote 3x3, fora do jogo. Estábulo: ala com baias e curral; IV alpe
 71. Ponta de telhadinho junto de prédio alto termina cobrindo o capitel; o muro do fundo encontra o prédio sem degrau.
 72. Muro do curral na obra: o de trás é desenhado antes das paredes, o da frente depois.
 
+## Torre e Torre de vigia (aprovadas em 31/12/2026: `originais/grecia/torre-aprovada.png`, `vigia-aprovada.png`, `torre-obra-aprovada.png` e `vigia-obra-aprovada.png`, código `torres.js`, `torre-det.js` e `vigia-det.js`)
+Eras II–V, 1x1. Torre quadrada e maciça (IV ameias, V frontão). Vigia redonda e fina (V de oito lados, inspirada na Torre dos Ventos). A Balista não foi desenhada.
+
+73. **Tem de dar para chegar aonde a pessoa fica.** Plataforma sobre armação: escada com alçapão, **atrás**, nunca sobre a porta.
+74. Colunata fechada no alto (IV–V): **fundo escuro**, como na vigia medieval, e só as colunas da frente. Nada de miolo que passe na frente das colunas.
+75. Galeria aberta (II–III): sem fundo escuro; guarda-corpo e pilaretes **dando a volta, inclusive atrás**.
+76. Telhado redondo grego: baixo, telhas retas saindo do bico; nada de escamas (fica medieval).
+77. Janela em parede redonda acompanha a curva (moldura, verga e peitoril).
+78. Escada de mão: degraus na direção da face, não virados para a tela; pé à frente e topo encostado.
+79. Obra de parede redonda: sem contorno em cada gomo (parece tábua). Vigia V usa octógono também na obra e na ruína.
+
 ## Método (o Gabriel chamou a Base de "a construção mais perfeita que a gente já fez")
 1. **Volumes primeiro**, nas cinco eras, sem detalhe. Só perguntar do formato e da evolução.
 2. Se o formato não agradar, mandar A/B ou pedir um croqui. O croqui dele resolveu a Base.
