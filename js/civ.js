@@ -1,7 +1,7 @@
 // =====================================================================
 // NOME E ÍCONE POR CIVILIZAÇÃO (docs/jogo/16, parte 2)
 // Por dentro os tipos continuam os do medieval (soldier, barracks...);
-// aqui só muda como o lado Egito chama e mostra cada um. O que não está
+// aqui só muda como o lado Egito (ou Grécia) chama e mostra cada um. O que não está
 // na tabela fica com o nome medieval.
 // =====================================================================
 import { G, cityOn } from './state.js';
@@ -118,7 +118,26 @@ const EGYPT = {
   mon_saber:  { name: 'Pirâmide', female: true },
 };
 
-const of = (type, team) => G?.civ?.[team] === 'egypt' && Object.hasOwn(EGYPT, type) ? EGYPT[type] : null;
+// Grécia (ainda não jogável): nomes aprovados pelo Gabriel em 31/12. Fora da tabela, vale o medieval
+// (Casa, Mina, Mercado, Quartel, Campo de arqueiros, Estábulo, Oficina de cerco, Templo, Torre).
+// A Ágora será um prédio próprio, não o Mercado.
+const GREEK = {
+  keep:       { name: 'Pritaneu' },
+  camp:       { name: 'Pritaneu' },
+  store:      { name: 'Armazém' },
+  farm:       { name: 'Lavoura', female: true },
+  mill:       { name: 'Moinho d\'água', short: 'Moinho' },
+  sawmill:    { name: 'Carpintaria', female: true },
+  outpost:    { name: 'Posto de fronteira', short: 'Posto' },
+  watch:      { name: 'Torre de sinais', short: 'Sinais', female: true },
+  blacksmith: { name: 'Forja', female: true },
+  chapel:     { name: 'Santuário' },
+};
+const TABLES = { egypt: EGYPT, greek: GREEK };
+
+const of = (type, team) => { const t = TABLES[G?.civ?.[team]]; return t && Object.hasOwn(t, type) ? t[type] : null; };
+// Nome grego fora de partida grega (Debug civilizações)
+export const greekName = type => GREEK[type]?.name || null;
 // Construções que já têm desenho egípcio no jogo (`b.egypt` força, na Debug vitrine; desenho guardado `b.look` é medieval)
 const EGYPT_ART = new Set(['keep', 'camp', 'house', 'store', 'farm', 'mill', 'mine', 'market', 'barracks', 'archery', 'blacksmith', 'chapel', 'stable', 'tower', 'stonetower', 'watch', 'palisade', 'wall', 'gate', 'stonegate', 'widegate', 'widestonegate', 'siege', 'corral', 'temple', 'mon_abund', 'mon_guerra', 'mon_saber', 'citadel', 'beasthouse', 'tavern', 'dock', 'library', 'sawmill', 'fold', 'outpost', 'masonry', 'deepmine', 'deepquarry']);
 // Botão da construção: ícone com o desenho egípcio quando o seu lado é Egito

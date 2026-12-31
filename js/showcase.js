@@ -16,7 +16,7 @@
 // Roda como o Debug IAs (não
 // salva, não aceita ordens), com as duas IAs dormindo.
 // =====================================================================
-import { civHas, civName, animalName } from './civ.js';
+import { civHas, civName, greekName, animalName } from './civ.js';
 import { WALL_AXES, WALL_STEP, G, cam, app, view, tileIndex } from './state.js';
 import { MAP_SIZE, OUTLAWS, RELICS, ANIMALS, BUILDINGS, CITY_TECHS, SHIPS, TROOPS, UNITS, setMapSize, MERC } from './config.js';
 import { generateMap } from './map.js';
@@ -96,7 +96,8 @@ const NOMES = {
   'seg:palisade:pgp': 'Paliçada e portão', 'seg:palisade:pGGGp': 'Paliçada, portão largo', 'seg:wall:pgp': 'Muralha e portão', 'seg:wall:pGGGp': 'Muralha, portão largo',
 };
 export function legendaDe(c, era) {
-  if (prefixo(c) === 'greek') return { t: BUILDINGS[c === 'gr_base' ? 'keep' : puro(c)].name,
+  const tipo = c === 'gr_base' ? 'keep' : puro(c);
+  if (prefixo(c) === 'greek') return { t: greekName(tipo) || BUILDINGS[tipo].name,
     t2: (c === 'gr_temple' || c === 'gr_stable' || c === 'gr_siege') && era < 3 ? 'desenho da Era III' : (opcoes.obra || opcoes.dano) && !temSitio(puro(c) === 'base' ? 'keep' : puro(c), era) ? (opcoes.obra ? 'sem obra desenhada' : 'sem dano desenhado') : ['gr_mill', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery'].includes(c) && era === 1 ? 'desenho da Era II' : 'aprovado' };
   if (c === 'house-b' && era === 1) return { t: 'Casa de palha', t2: 'atual, desde v0.143.0' };   // só o desenho da Era I mudou
   const v = Object.keys(DESENHO).find(k => DESENHO[k].includes(c));
