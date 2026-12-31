@@ -16,17 +16,21 @@ import { mina, serraria } from './greece-mining.js';
 import { mercadoGrego, postoGrego } from './greece-market.js';
 import { quartelGrego, campoGrego } from './greece-military.js';
 import { estabuloGrego, oficinaGrega } from './greece-stables.js';
+import { torreGrega, vigiaGrega } from './greece-towers.js';
+import { obraTorre, danoTorre, ruinaTorre, altoTorre } from './greece-towers-site.js';
 import { obraGrega, danoGrego, ruinaGrega, telhados } from './greece-stables-site.js';
 
 const eraDe = b => b.era || (G.age ? G.age[b.team] : 1);
 // Casa, Templo IV–V, Estábulo e Oficina de cerco (III–V) têm obra, dano e ruína desenhados
 const ALA = { stable: 'est', siege: 'cer' };
-export const temSitio = (type, era) => type === 'house' || (type === 'temple' && era >= 4) || (!!ALA[type] && era >= 3);
+const TORRES = { tower: torreGrega, watch: vigiaGrega };
+export const temSitio = (type, era) => type === 'house' || (!!TORRES[type] && era >= 2) || (type === 'temple' && era >= 4) || (!!ALA[type] && era >= 3);
 // telhados da Casa (x, y a partir do centro, altura) onde nasce o fogo/fumaça do dano grave
 const ROOFS = { 1: [[-.3, -.29, 30]], 2: [[-.35, -.47, 31]], 3: [[-.4, -.63, 36], [-.62, .2, 24]], 4: [[.6, -.6, 62], [-.62, .2, 24]], 5: [[-.3, -.7, 64], [.6, -.7, 62]] };
 function fogo(b, era) {
   const [px, py] = worldToScreen(b.x + b.size / 2, b.y + b.size / 2), z = cam.zoom, s = mirrored(b) ? -1 : 1;
   if (ALA[b.type]) return (era >= 4 ? smokeAt : flamesAt)(telhados(ALA[b.type], era).map(([x, y, h]) => [px + s * (x - y) * 32 * z, py + (x + y) * 16 * z - h * z]), 1.2);
+  if (TORRES[b.type]) return (era >= 4 ? smokeAt : flamesAt)([[px, py - altoTorre(b.type, era) * z]], 1.1);
   if (b.type === 'temple') return smokeAt([[px - s * 30 * z, py - (era === 4 ? 92 : 112) * z], [px + s * 26 * z, py - (era === 4 ? 82 : 102) * z]], 1.4);
   (era >= 4 ? smokeAt : flamesAt)(ROOFS[era].map(([x, y, h]) => [px + s * (x - y) * 32 * z, py + (x + y) * 16 * z - h * z]), 1.2);
 }
@@ -36,17 +40,20 @@ export function drawGreek(b) {
   if (b.progress < 1) {   // 3 etapas: marcação, paredes e telhado
     const etapa = b.progress < .25 ? 0 : b.progress < .75 ? 1 : 2;
     if (ALA[b.type]) return obraGrega(b, ALA[b.type], era, etapa);
+    if (TORRES[b.type]) return obraTorre(b, era, etapa);
     return b.type === 'house' ? obraCasa(b, era, etapa) : obraTemplo(b, era, etapa);
   }
   const lvl = damageLevel(b);
   if (!lvl) return pronta(b, era);
   if (ALA[b.type]) { pronta(b, era); danoGrego(b, ALA[b.type], era, lvl); }
   else if (b.type === 'house') { pronta(b, era); danoCasa(b, era, lvl); }
+  else if (TORRES[b.type]) { pronta(b, era); danoTorre(b, era, lvl); }
   else danoTemplo(b, era, lvl, TEAM_COLORS[b.team], TEAM_COLORS_DARK[b.team]);
   if (lvl === 2) fogo(b, era);
 }
 export function drawGreekRuin(f) {
   if (ALA[f.type]) return ruinaGrega(f, ALA[f.type], f.era);
+  if (TORRES[f.type]) return ruinaTorre(f, f.era);
   return f.type === 'house' ? ruinaCasa(f, f.era) : ruinaTemplo(f, f.era);
 }
 function pronta(b, era) {
@@ -61,6 +68,7 @@ function pronta(b, era) {
   if (b.type === 'temple') return era >= 4 ? temploEra(b, era, c, d) : temple(b, c, d);
   // Mina, Serraria, Mercado, Posto, Quartel e Campo começam na Era II
   const e2 = Math.max(2, era);
+  if (TORRES[b.type]) return TORRES[b.type](b, e2);
   if (b.type === 'mine') return mina(b, e2);
   if (b.type === 'sawmill') return serraria(b, e2);
   if (b.type === 'market') return mercadoGrego(b, e2);
