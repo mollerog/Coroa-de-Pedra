@@ -7,7 +7,7 @@
 // icons-base.js e ganham aqui o contorno e a luz do resto do jogo.
 // Cada ícone vira uma imagem PNG (data URL) de 128×128, gerada uma vez.
 // =====================================================================
-import { DEF, RESOURCES, TROOPS } from '../config.js';
+import { DEF, RESOURCES, TROOPS, UNITS } from '../config.js';
 import { G, cam, view, shipTier, troopTier } from '../state.js';
 import { ctx, setContext } from './draw.js';
 import { drawUnit, drawResource } from './sprites.js';
@@ -180,6 +180,8 @@ export function buildIcons(old = false) {
     } });
   };
   for (const t of ['villager', 'scout', 'soldier', 'swordsman', 'templar', 'warden', 'maceman', 'confessor', 'preacher', 'royalarcher', 'archer', 'ambusher', 'cleaver', 'roper', 'skirmisher', 'crossbow', 'cavalry', 'horsearcher', 'lancer', 'champion', 'royalknight', 'healer', 'priest', 'catapult', 'bombard', 'ram', 'arquebus', 'ex_raider', 'ex_sneak', 'ex_woodsman', 'ex_brute', 'ex_deserter', 'ex_masked', 'axeman', 'slinger', 'paveser', 'greatsword', 'blackknight', 'tameelephant', 'warelephant', 'tamecamel', 'warcamel', 'tamebuffalo', 'oxcart', 'donkeycart', 'tamesheep', 'tamegoat', 'tamebear', 'tamelion', 'tametiger', 'tamepanther', 'warbear', 'warlion', 'wartiger', 'warpanther', 'tamecroc', 'tamehippo', 'fishboat']) put(t, () => unitIcon(t));
+  // unidades que só o Egito treina: o ícone vale também quando o seu lado é medieval (lista da Arena)
+  for (const [t, { art }] of Object.entries(UNITS)) if (art?.startsWith('eg_')) put(t, () => egyptTile(art));
   put('villagerf', () => unitIcon('villager', undefined, true));   // aldeã (painel da selecionada)
   for (const [t, { techs }] of Object.entries(TROOPS)) techs.forEach((_, k) => { put(t + '_' + (k + 1), () => unitIcon(t, k + 1)); });
   ['galley', 'wargalley', 'galleass'].forEach((k, tier) => { put(k, () => unitIcon('galley', tier)); });

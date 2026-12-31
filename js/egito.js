@@ -56,7 +56,9 @@ export const arena = { side: 'all', foes: '10', team: 1, egypt: false };   // eg
 export const FOES = [['soldier', 4], ['archer', 4], ['cavalry', 2]];
 
 // tropas do jogo base que podem ser colocadas à mão (sem barcos: a arena é só areia; sem os bichos apenas domados)
-export const baseUnits = () => Object.keys(UNITS).filter(t => !UNITS[t].egypt && !UNITS[t].boat && !t.startsWith('tame'));
+export const baseUnits = () => Object.keys(UNITS).filter(t => !UNITS[t].egypt && !UNITS[t].boat && !t.startsWith('tame') && !UNITS[t].art?.startsWith('eg_'));
+// lista "Egípcios": as peças da Arena e as que só o Egito treina (o Corneteiro já está em NOVAS)
+export const arenaUnits = () => arena.egypt ? [...egyptUnits(), 'runner', 'climber', 'priestess', 'bearer', 'reader'] : baseUnits();
 
 // põe a unidade escolhida no ponto (x, y) do mundo; continua escolhida para pôr outra
 export function dropUnit(x, y) {
