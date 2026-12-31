@@ -44,7 +44,7 @@ const COLUNAS = [
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
   'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market', 'eg_barracks', 'eg_archery', 'eg_blacksmith', 'eg_chapel', 'eg_stable', 'eg_tower', 'eg_watch', 'eg_siege', 'eg_temple', 'eg_tavern', 'eg_mon_abund', 'eg_mon_guerra', 'eg_mon_saber', 'eg_citadel', 'eg_beasthouse', 'eg_dock', 'eg_library', 'eg_sawmill', 'eg_fold', 'eg_outpost', 'eg_masonry', 'eg_deepmine', 'eg_deepquarry',
   'eg_seg:palisade:pgp', 'eg_seg:palisade:pGGGp', 'eg_seg:wall:pgp', 'eg_seg:wall:pGGGp',   // construções do Egito
-  'gr_base', 'gr_house', 'gr_store', 'gr_farm', 'gr_mill', 'gr_temple', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery', 'gr_stable', 'gr_siege',   // da Grécia
+  'gr_base', 'gr_house', 'gr_store', 'gr_farm', 'gr_mill', 'gr_temple', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery', 'gr_stable', 'gr_siege', 'gr_tower', 'gr_watch',   // da Grécia
 ];
 const prefixo = c => c.startsWith('eg_') ? 'egypt' : c.startsWith('gr_') ? 'greek' : 'medieval';
 const puro = c => c.replace(/^(eg|gr)_/, '');
@@ -98,7 +98,7 @@ const NOMES = {
 export function legendaDe(c, era) {
   const tipo = c === 'gr_base' ? 'keep' : puro(c);
   if (prefixo(c) === 'greek') return { t: greekName(tipo) || BUILDINGS[tipo].name,
-    t2: (c === 'gr_temple' || c === 'gr_stable' || c === 'gr_siege') && era < 3 ? 'desenho da Era III' : (opcoes.obra || opcoes.dano) && !temSitio(puro(c) === 'base' ? 'keep' : puro(c), era) ? (opcoes.obra ? 'sem obra desenhada' : 'sem dano desenhado') : ['gr_mill', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery'].includes(c) && era === 1 ? 'desenho da Era II' : 'aprovado' };
+    t2: (c === 'gr_temple' || c === 'gr_stable' || c === 'gr_siege') && era < 3 ? 'desenho da Era III' : (opcoes.obra || opcoes.dano) && !temSitio(puro(c) === 'base' ? 'keep' : puro(c), era) ? (opcoes.obra ? 'sem obra desenhada' : 'sem dano desenhado') : ['gr_mill', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery', 'gr_tower', 'gr_watch'].includes(c) && era === 1 ? 'desenho da Era II' : 'aprovado' };
   if (c === 'house-b' && era === 1) return { t: 'Casa de palha', t2: 'atual, desde v0.143.0' };   // só o desenho da Era I mudou
   const v = Object.keys(DESENHO).find(k => DESENHO[k].includes(c));
   return { t: NOMES[c] || BUILDINGS[c === 'base' ? 'keep' : c].name, t2: v ? 'atual, desde v' + v : 'atual' };
