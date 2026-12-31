@@ -3,7 +3,8 @@ import * as K from './build-kit.js';
 import { walls, column, win, door, acro, acroR, amphora } from './greece-casa.js';
 import { cone, curveDoor } from './greece-base-kit.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
-const TEAM = TEAM_COLORS[0], DARK = TEAM_COLORS_DARK[0], WOODC = '#8a5a30', BRONZE = '#96692f';
+let TEAM, DARK;   // cores do time de quem está sendo desenhado
+const WOODC = '#8a5a30', BRONZE = '#96692f';
 const { P, scene, oval, tone, soil, shape, pen, beam, flat, lit } = K;
 const lerp = (a, b, t) => a + (b - a) * t, OUT = '#2a1a12';
 const STONE = '#bfb29a', OCHRE = '#ddc59a', B3 = '#d2b684', B4 = '#e4d5ae', WHITE = '#ebe2cc', MARBLE = '#eee4cc', ROOF = '#bd7744', THATCH = '#c2a05e', GOLD = '#e9b93a';
@@ -191,4 +192,4 @@ function extras(era, apex) {
   if (era >= 4) { const rad = (era === 4 ? 1.54 : 1.57) + .2; for (const g of [27, 63]) { const t = g * Math.PI / 180; (era === 4 ? pira : piraReal)(C + rad * Math.cos(t), C + rad * Math.sin(t), stone); } }
   if (era < 4) { amphora(1.9, -1.8, .8); amphora(1.93, -1.6, .65); amphora(-1.82, 1.93, .75); }
 }
-export function base3(b, era) { scene(b, () => { soil(2.08, { c: '#8a6c42' }); if (era === 5) K.pad(2, '#d9cdb0', 0, 1.8); extras(era, ERAS[era - 1]()); }, 1); }
+export function base3(b, era) { TEAM = TEAM_COLORS[b.team]; DARK = TEAM_COLORS_DARK[b.team]; scene(b, () => { soil(2.08, { c: '#8a6c42' }); if (era === 5) K.pad(2, '#d9cdb0', 0, 1.8); extras(era, ERAS[era - 1]()); }); }

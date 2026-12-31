@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.229.3** (missão 2: o Porto nascia em terra e o barco não voltava; save antigo é consertado ao continuar); antes: **v0.229.2** (campanha: sem árvores junto das pontes da missão 2). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
+- Versão atual: **v0.230.0** (Debug civilizações: Medieval, Egito e Grécia, escondido atrás de 6 toques na coroa do Tipo de partida; substitui o card Debug vitrine); antes: **v0.229.3** (missão 2: o Porto nascia em terra e o barco não voltava; save antigo é consertado ao continuar). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais.
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -54,7 +54,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 - **Trava de arte** (`node tools/arte/trava.cjs`, job próprio no CI): diferença nova de desenho deixa o CI vermelho. Só vira referência o que o Gabriel aprovar (`referencias.json`); `aguardando.json` = difere e ele ainda não avaliou. Regras em `docs/arte/PROTECAO.md`.
 - **Arte:** `node tools/arte/linha-de-base.cjs galeria|medir|tudo <pasta>` (desempenho com CPU 4× mais lenta; o ruído entre rodadas é de ~10–15%).
 - **Release:**
-  1. Subir a versão em `js/version.js`, `version.json` e `sw.js`. Antes de publicar, rodar só a lógica, a abertura do jogo e os testes do que mudou; a bateria completa fica no GitHub (falhou: corrigir e avisar). Decisão do Gabriel, 24/12. Mudança só de desenho: conferir só que o Debug vitrine abre sem erro (`fumaca.spec.mjs -g vitrine`).
+  1. Subir a versão em `js/version.js`, `version.json` e `sw.js`. Antes de publicar, rodar só a lógica, a abertura do jogo e os testes do que mudou; a bateria completa fica no GitHub (falhou: corrigir e avisar). Decisão do Gabriel, 24/12. Mudança só de desenho: conferir só que o Debug civilizações abre sem erro (`fumaca.spec.mjs -g vitrine`).
   2. Commit com os trailers de coautoria.
   3. `git -c push.negotiate=true push origin main`.
   4. Republicar o artefato com `publish_files` (só os arquivos alterados, `base_version` = a última).
@@ -93,7 +93,7 @@ O texto completo de cada decisão está em `docs/decisoes/`. **Antes de mexer nu
 
 - **Cor do time:** toda construção permite identificar o time. Eras I–II bandeirinha; Era III estandarte em pedestal; IV–V ainda sem regra nova (adiada pelo Gabriel). Telhados e cumeeiras sem a cor do time. Arte existente não muda sem proposta aprovada por ele.
 - **Construção nova** usa o traço das construções do jogo (`build-kit.js`) e entra em `SITE` (`site-art.js`) e em `COLUNAS` (`showcase.js`).
-- **Debug vitrine:** toda mudança no desenho de construção tem de aparecer nela, com o desenho antigo na mesma aba (só desenho publicado ou que o Gabriel pediu para guardar; ajuste pequeno não conta).
+- **Debug civilizações** (antes Debug vitrine, `showcase.js`): toda mudança no desenho de construção tem de aparecer na vitrine da civilização, com o desenho antigo na mesma aba (só desenho publicado ou que o Gabriel pediu para guardar; ajuste pequeno não conta).
 - **Arte espelhada:** cor de face com par claro/escuro escolhida à mão precisa de `sidePair`.
 - **Cache de desenho:** `buildingSig` inclui tudo o que muda o prédio (inclusive a era); nas unidades, todo campo lido pelo desenho entra em `f` e na `sig` (`frameOf`) e a figura tem de caber em `boxOf`.
 - **Movimento e alvo:** movimento livre sem `findPath` usa `stepFree`; busca nova de alvo ou recurso filtra por `sameLand` e `unseen`, e usa `pocket`/`shutIn` para lugar fechado na mata; ordem nova de navio passa por `canHit`.

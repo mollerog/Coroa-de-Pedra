@@ -89,7 +89,7 @@ export function temple(b, team, dark) {
       K.log([x - 4, y - 7.2], [x + 3, y - 8.6], 1, '#6b4426'); K.log([x + 4, y - 7.2], [x - 3, y - 8.8], 1, '#6b4426');
       K.campfire(P(1.25, 1.25, 19), .78); }
     K.standard(-1.44, .92, 38, { team, dark }, false, 9, 18);
-  }, 1);
+  });
 }
 const dot_ = p => oval(p[0], p[1], .8, .8, GOLD);
 
@@ -133,7 +133,7 @@ function greave(far, g) {
 }
 // pose: 'idle' | 'walk' | 'ready' | 'strike'
 export function hoplite(color, pose = 'idle', t = .12) {
-  G.time = t;
+  if (t !== null) G.time = t;   // null: quem chama já pôs o relógio do quadro
   const g = stride({ walking: pose === 'walk', id: 1 });
   humanLeg(true, g, SKIN, '#8a5e38'); greave(true, g);
   humanLeg(false, g, SKIN, '#8a5e38'); greave(false, g);

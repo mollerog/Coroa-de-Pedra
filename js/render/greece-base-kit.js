@@ -77,4 +77,4 @@ const BASE = {
     oval(p[0], p[1] - 3, 5, 5, GOLD, 1.3);
   },
 };
-export function base(b, era) { scene(b, () => BASE[era](), 1); }
+export function base(b, era) { scene(b, () => BASE[era]()); }

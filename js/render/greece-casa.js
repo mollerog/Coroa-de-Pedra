@@ -204,4 +204,4 @@ const CASA = {
     court(-.6, 1, -.42, 1, 7, MARBLE, { gap: [.0, .42] });
   },
 };
-export function casa(b, era, team, dark) { scene(b, () => CASA[era](team, dark), 1); }
+export function casa(b, era, team, dark) { scene(b, () => CASA[era](team, dark)); }

@@ -313,5 +313,13 @@ test('Debug civilizações: menu com Medieval, Egito e Grécia, e cada vitrine s
   });
   expect(r).toMatchObject({ civ: ['medieval', 'medieval'], predios: true, navios: true, lanceiro: false, leitor: true, abas: ['predios', 'muralhas', 'unidades', 'animais', 'navios', 'tiros'] });
   expect(r.egito).toBeGreaterThan(30);
+  // Grécia: mesma vitrine, com Azul e Vermelho; só o que já foi aprovado
+  const g = await jogo.evaluate(async () => {
+    const s = await import('/js/showcase.js'), J = window.game, out = [];
+    for (const era of [1, 3, 5]) { s.montarVitrine(era, false, 'predios', 'greek'); out.push([J.G.buildings.every(b => b.greek), [...new Set(J.G.buildings.map(b => b.team))].length, J.G.buildings.length]); }
+    s.montarVitrine(3, false, 'unidades', 'greek');
+    return { out, tipos: [...new Set(J.G.units.map(u => u.type))].sort(), civ: J.G.units.every(u => u.civ === 'greek'), abas: [...document.querySelectorAll('#showcaseBar [data-sec]')].map(b => b.dataset.sec) };
+  });
+  expect(g).toMatchObject({ out: [[true, 2, 22], [true, 2, 22], [true, 2, 22]], tipos: ['soldier', 'villager'], civ: true, abas: ['predios', 'unidades'] });
   expect(r.medieval).toBeGreaterThan(30);
 });

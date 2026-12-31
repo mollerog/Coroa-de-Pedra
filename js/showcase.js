@@ -1,7 +1,7 @@
 // =====================================================================
 // DEBUG CIVILIZAÇÕES, Medieval e Egito (antes "Debug vitrine" e "Debug construções")
 // Menu → Tipo de partida → Debug civilizações. Cada civilização mostra só o que é dela
-// (`G.civ`); a Grécia, ainda fora do jogo, é uma galeria à parte (grecia.js).
+// (`G.civ`). A Grécia ainda está fora do jogo: as peças levam `b.greek` / `u.civ` e não mexem em `G.civ`.
 // TODOS os prédios em qualquer era (mesmo os que ainda não existem nela),
 // em 4 fileiras: Azul e, de frente, Vermelho; depois os dois espelhados
 // (o outro lado do prédio), em duas faixas. Os desenhos antigos ficam acima do atual de cada um. Variações: Mina no ouro e na pedra, portões
@@ -43,9 +43,11 @@ const COLUNAS = [
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
   'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market', 'eg_barracks', 'eg_archery', 'eg_blacksmith', 'eg_chapel', 'eg_stable', 'eg_tower', 'eg_watch', 'eg_siege', 'eg_temple', 'eg_tavern', 'eg_mon_abund', 'eg_mon_guerra', 'eg_mon_saber', 'eg_citadel', 'eg_beasthouse', 'eg_dock', 'eg_library', 'eg_sawmill', 'eg_fold', 'eg_outpost', 'eg_masonry', 'eg_deepmine', 'eg_deepquarry',
   'eg_seg:palisade:pgp', 'eg_seg:palisade:pGGGp', 'eg_seg:wall:pgp', 'eg_seg:wall:pGGGp',   // construções do Egito
+  'gr_base', 'gr_house', 'gr_store', 'gr_farm', 'gr_mill', 'gr_temple',   // da Grécia
 ];
-const puro = c => c.replace(/^eg_/, '');
-const lado = c => c.startsWith('eg_') ? lado(puro(c)) : c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' ? 4 : BUILDINGS[c.replace(/-(stone|b|c)$/, '')].size;
+const prefixo = c => c.startsWith('eg_') ? 'egypt' : c.startsWith('gr_') ? 'greek' : 'medieval';
+const puro = c => c.replace(/^(eg|gr)_/, '');
+const lado = c => prefixo(c) !== 'medieval' ? lado(puro(c)) : c.startsWith('seg:') ? c.split(':')[2].length : c === 'base' ? 4 : BUILDINGS[c.replace(/-(stone|b|c)$/, '')].size;
 const espelha = c => !puro(c).startsWith('farm');   // fazenda não espelha; muralha e portão não espelham, mas nas fileiras de baixo aparecem virados (eixo y)
 
 // Fileira na horizontal da tela = diagonal (x+1, y-1) do mapa; as fileiras
@@ -93,6 +95,8 @@ const NOMES = {
   'seg:palisade:pgp': 'Paliçada e portão', 'seg:palisade:pGGGp': 'Paliçada, portão largo', 'seg:wall:pgp': 'Muralha e portão', 'seg:wall:pGGGp': 'Muralha, portão largo',
 };
 export function legendaDe(c, era) {
+  if (prefixo(c) === 'greek') return { t: BUILDINGS[c === 'gr_base' ? 'keep' : puro(c)].name,
+    t2: c === 'gr_temple' && era !== 3 ? 'desenho da Era III' : c === 'gr_mill' && era === 1 ? 'desenho da Era II' : 'aprovado' };
   if (c === 'house-b' && era === 1) return { t: 'Casa de palha', t2: 'atual, desde v0.143.0' };   // só o desenho da Era I mudou
   const v = Object.keys(DESENHO).find(k => DESENHO[k].includes(c));
   return { t: NOMES[c] || BUILDINGS[c === 'base' ? 'keep' : c].name, t2: v ? 'atual, desde v' + v : 'atual' };
@@ -103,10 +107,13 @@ let fila = [];                       // centro de cada coluna na 1ª fileira (pa
 export let eraAtual = 1;
 let civ = 'medieval';                // 'medieval' | 'egypt'
 // Abas do Egito: só o que muda por civilização; o resto (igual para as duas) fica no Medieval
-const ABAS_EGITO = ['predios', 'muralhas', 'unidades', 'animais', 'navios', 'tiros'];
+const ABAS_CIV = { egypt: ['predios', 'muralhas', 'unidades', 'animais', 'navios', 'tiros'], greek: ['predios', 'unidades'] };
+const temAba = k => !ABAS_CIV[civ] || ABAS_CIV[civ].includes(k);
+const grego = () => civ === 'greek';
+const NOME_CIV = { medieval: 'Medieval', egypt: 'Egito', greek: 'Grécia' };
 const egito = () => civ === 'egypt';
 const semPrefixo = n => n.replace(/^Egito: /, '');
-const daCiv = () => COLUNAS.filter(c => c.startsWith('eg_') === egito());
+const daCiv = () => COLUNAS.filter(c => prefixo(c) === civ);
 export const opcoes = { daEra: false, pesquisas: false, obra: 0, dano: 0, movimento: false };
 let secao = 'predios';               // uma aba por mapa: 'predios' | 'recursos' | 'muralhas' | 'unidades' | 'animais' | 'navios' | 'tiros' | 'relevo' | 'chao' | 'reliquias' | 'aldeias' | 'telas' | 'fundos'
 let fundo = 0;                       // cena mostrada na aba Fundos do menu
@@ -116,7 +123,7 @@ const OBRA = [1, 0.08, 0.45, 0.68, 0.93], ETAPA = ['Não', 'Marcação', 'Parede
 const DANO = ['Inteiro', 'Danificado', 'Muito danificado', 'Ruína'], VIDA = [1, 0.7, 0.35];
 // Era em que cada tipo passa a existir (Base e Casa: I)
 const ageOfType = t => BUILDINGS[t].age || 1;
-const existe = (c, era) => c.startsWith('eg_') ? existe(puro(c), era) : !opcoes.daEra || era >= (c === 'base' ? 1 : c.includes(':') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace(/-(stone|b|c)$/, '')));
+const existe = (c, era) => prefixo(c) !== 'medieval' ? existe(puro(c), era) : !opcoes.daEra || era >= (c === 'base' ? 1 : c.includes(':') ? ageOfType(c.split(':')[1]) : ageOfType(c.replace(/-(stone|b|c)$/, '')));
 
 function por(type, x, y, team, era, extra) {
   const b = addBuilding(type, x, y, team, 1);
@@ -127,6 +134,11 @@ function por(type, x, y, team, era, extra) {
 }
 
 function coluna(c, cx, cy, team, era, flip, look) {
+  if (c.startsWith('gr_')) {
+    const n = G.buildings.length, b = coluna(puro(c), cx, cy, team, era, flip, look);
+    for (const p of G.buildings.slice(n)) p.greek = true;
+    return b;
+  }
   if (c.startsWith('eg_')) {   // o trecho de muralha são várias peças: marca todas as que entraram
     const n = G.buildings.length, b = coluna(puro(c), cx, cy, team, era, flip, look);
     for (const p of G.buildings.slice(n)) { p.egypt = true; if (p.pen) p.pen = p.pen.map(t => t === 'tametiger' ? 'tamelion' : t); }   // o Egito não doma tigre
@@ -358,7 +370,7 @@ function montarPoses(era) {
     });
     return;
   }
-  const linhas = mar ? (egito() ? NAVIOS_EG : NAVIOS).filter(([t, tier]) => civHas(t) && naEra(t === 'fishboat' ? UNITS[t].age : eraDoNivel(t, tier))) : unidadesDaCiv().flatMap(([t, p]) => TROOPS[t] ? TROOPS[t].tiers.map((g, k) => [t, k, p]) : [[t, undefined, p]]).filter(([t, k]) => naEra(eraDoNivel(t, k)));
+  const linhas = mar ? (egito() ? NAVIOS_EG : NAVIOS).filter(([t, tier]) => civHas(t) && naEra(t === 'fishboat' ? UNITS[t].age : eraDoNivel(t, tier))) : unidadesDaCiv().flatMap(([t, p]) => TROOPS[t] && !grego() ? TROOPS[t].tiers.map((g, k) => [t, k, p]) : [[t, undefined, p]]).filter(([t, k]) => naEra(eraDoNivel(t, k)));
   const cols = mar ? 8 : COLS;
   const cor = por1(linhas.length, mar ? 1.9 : 1.5, mar ? 4 : 2.4, (x, y, tipo, tier, team, egito, [nome, campos, inst]) => {
     const u = addUnit(tipo, x, y, team);
@@ -380,6 +392,12 @@ function montarPoses(era) {
 // (e a canga e o burro, o Carrinho e a Carroça); o aldeão não tem linha própria: o desenho muda por `G.civ`.
 const linhaEgipcia = ([, poses]) => poses.some(p => p[1].civ === 'egypt');
 function unidadesDaCiv() {
+  if (grego()) {   // só o que já foi aprovado: Cidadão, Cidadã (mesmas poses do aldeão) e Hoplita
+    const g = (poses, extra) => poses.map(([n, campos, inst]) => [n, { ...campos, ...extra, civ: 'greek' }, inst]);
+    const cidadao = fem => ({ fem, titulo: fem ? 'Cidadã' : 'Cidadão' });
+    return [...[false, true].flatMap(fem => ALDEAO.map(p => ['villager', g(p, cidadao(fem))])), ['villager', g(POUSADA, cidadao(false))],
+      ['soldier', g([parado, ['andando', { walking: true }, passo(13)], ['em guarda', { state: 'attack' }], ['atacando', TIRO]], { titulo: 'Hoplita' })]];
+  }
   const proprias = new Set(UNIDADES.filter(e => e[0] !== 'villager' && linhaEgipcia(e)).map(e => e[0]));
   return UNIDADES.filter(e => {
     const [t, poses] = e;
@@ -710,7 +728,8 @@ function chao() {
 
 // Monta a vitrine de UMA era (1 a 5). Chamar de novo troca a era.
 export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera ? secao : 'predios', qualCiv = civ) {
-  eraAtual = era; civ = qualCiv; secao = egito() && !ABAS_EGITO.includes(qual) ? 'predios' : qual;
+  eraAtual = era; civ = qualCiv; secao = temAba(qual) ? qual : 'predios';
+  if (grego()) Object.assign(opcoes, { obra: 0, dano: 0, pesquisas: false });   // não há desenho grego disso
   qual = secao;
   const camAntes = { x: cam.x, y: cam.y, zoom: cam.zoom };
   if (qual === 'fundos') return montarFundo();
@@ -719,7 +738,7 @@ export function montarVitrine(era = 1, manterCamera = false, qual = manterCamera
   G.tile.fill(0); G.blocked.fill(0); G.objectAt.fill(null);
   G.units = []; G.buildings = []; G.resources = []; G.effects = []; G.selection = []; G.stumps = []; G.fauna = []; G.guards = []; G.relics = null; G.villages = [];
   G.desertGround = G.seaGround = G.lane = null;
-  G.civ = [civ, civ];   // depois do generateMap, que volta ao medieval
+  G.civ = grego() ? ['medieval', 'medieval'] : [civ, civ];   // depois do generateMap, que volta ao medieval
   G.title = false; G.over = false;
   G.age = [era, era];
   // Como o Debug IAs: não salva e não aceita ordens; as IAs nunca pensam
@@ -829,10 +848,10 @@ function barra() {
   }
   const op = (k, n) => `<button data-op="${k}" class="${opcoes[k] ? 'main' : ''}">${n}</button>`;
   const fundos = secao === 'fundos';   // cada cena tem as suas eras
-  el.innerHTML = (fundos ? '' : `<span><b>${egito() ? 'Egito' : 'Medieval'}</b> · <b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
+  el.innerHTML = (fundos ? '' : `<span><b>${NOME_CIV[civ]}</b> · <b class="t0">Azul</b> × <b class="t1">Vermelho</b> · Era</span>` +
     ['I', 'II', 'III', 'IV', 'V'].map((n, k) => `<button data-era="${k + 1}" class="${k + 1 === eraAtual ? 'main' : ''}">${n}</button>`).join('')) +
-    [['predios', 'Construções'], ['recursos', 'Recursos'], ['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['aldeias', 'Aldeias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões'], ['fundos', 'Fundos do menu']].filter(([k]) => !egito() || ABAS_EGITO.includes(k)).map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
+    [['predios', 'Construções'], ['recursos', 'Recursos'], ['muralhas', 'Muralhas e fazendas'], ['unidades', 'Unidades'], ['animais', 'Animais'], ['reliquias', 'Relíquias'], ['aldeias', 'Aldeias'], ['navios', 'Navios'], ['tiros', 'Tiros e pontes'], ['relevo', 'Relevo'], ['chao', 'Chão'], ['telas', 'Telas e botões'], ['fundos', 'Fundos do menu']].filter(([k]) => temAba(k)).map(([k, n]) => `<button data-sec="${k}" class="${k === secao ? 'main' : ''}">${n}</button>`).join('') +
     (fundos ? `<button data-fundo="1" class="main">Tela ${fundo + 1} de ${SCENE_NAMES.length}: ${SCENE_NAMES[fundo]} ›</button>` : '') +
-    (['fundos', 'recursos', 'animais', 'reliquias', 'aldeias', 'tiros', 'relevo', 'chao', 'telas'].includes(secao) ? '' : op('daEra', 'Só da era') + op('pesquisas', 'Pesquisas')) +
-    (['predios', 'muralhas'].includes(secao) ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : ['fundos', 'recursos', 'tiros', 'relevo', 'chao'].includes(secao) ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
+    (['fundos', 'recursos', 'animais', 'reliquias', 'aldeias', 'tiros', 'relevo', 'chao', 'telas'].includes(secao) ? '' : op('daEra', 'Só da era') + (grego() ? '' : op('pesquisas', 'Pesquisas'))) +
+    (grego() && secao === 'predios' ? '' : ['predios', 'muralhas'].includes(secao) ? op('obra', 'Obra: ' + ETAPA[opcoes.obra]) + `<button data-dano="1" class="${opcoes.dano ? 'main' : ''}">Dano: ${DANO[opcoes.dano]}</button>` : ['fundos', 'recursos', 'tiros', 'relevo', 'chao'].includes(secao) ? '' : secao === 'telas' ? `<button data-visual="1" class="main">${oldSkin ? 'Visual antigo (até a v0.115.0)' : 'Visual atual'}</button>` : op('movimento', 'Movimento'));
 }

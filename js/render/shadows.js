@@ -62,6 +62,7 @@ function building(path, b) {
   const { x, y, size } = b;
   if (b.walkable) return;
   const def = BUILDINGS[b.type];
+  if (b.greek) return;   // o desenho grego traz o próprio chão
   if (b.progress < 1) { const s = egyptian(b) ? { ...b, egypt: true } : b, [i, j, w, d] = b.wall || b.gate ? [0.3, 0.3, 0.4, 0.4] : siteBox(s); block(path, x + i, y + j, w, d, siteHeight(s) * 0.7); return; }
   if (b.wall || b.gate) {
     const stone = def.stone || (UPGRADE[b.type] && G.wallRise && G.wallRise[b.team] > 0.5);

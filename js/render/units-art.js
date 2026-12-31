@@ -6,6 +6,7 @@
 // O tronco tem a origem no quadril: serve igual a pé e montado.
 // Uma tropa = um `kit` (elmo, proteção, escudo, arma) por era e nível (`tierOf`).
 // =====================================================================
+import { hoplite } from './greece-temple.js';
 import { EGYPT_PEOPLE } from './egypt-people.js';
 import { GREEK } from './greece-people.js';
 import { drawSapperShelter, drawAssaultTower } from './egypt-engines.js';
@@ -1675,9 +1676,11 @@ function frameOf(u, era) {
   f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.haul, f.haulOld ? 1 : 0, f.hitFlash, f.charged, f.relic, f.civ, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
   f.T = T; return f;
 }
+const greekHoplite = f => f.civ === 'greek' && f.type === 'soldier';   // o Hoplita, ainda só no Debug civilizações
 // caixa do quadro em px do mundo [esquerda, cima, direita, baixo]: cabe a arma na pose mais aberta
 function boxOf(f) {
   const hit = f.attackAnim > 0 || f.state === 'attack';
+  if (greekHoplite(f)) return [24, 52, 34, 8];
   if (f.civ === 'egypt' && UNITS[f.type].merc) return { axeman: [26, 46, 28, 8], slinger: [22, 44, 44, 8], paveser: [24, 42, 48, 8], greatsword: hit ? [34, 56, 40, 8] : [24, 52, 22, 8], blackknight: hit ? [54, 62, 44, 10] : [44, 52, 46, 10] }[f.type];   // Egito (egypt-mercs.js): o carro é bem mais largo
   if (f.type === 'blackknight') return hit ? [36, 70, 42, 8] : [26, 56, 28, 8];
   if (f.type === 'greatsword') return hit ? [44, 60, 46, 8] : [24, 44, 28, 8];
@@ -1725,7 +1728,7 @@ function boxOf(f) {
 export function drawFigure(u, color, era, sx, sy) {
   const f = frameOf(u, era), z = cam.zoom, k = UNITS[u.type].elite ? 1.2 : 1, side = u.face < 0 ? -1 : 1, haul = u.type === 'villager' && hauls(u);
   const paint = fn => { ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); fn(); ctx.restore(); };
-  const figure = () => { const now = G.time; G.time = f.T; near = z >= 0.7; paint(() => { if (k > 1) ctx.scale(k, k); FIGURES[f.type](f, color, era); }); G.time = now; };
+  const figure = () => { const now = G.time; G.time = f.T; near = z >= 0.7; paint(() => { if (k > 1) ctx.scale(k, k); if (greekHoplite(f)) hoplite(color, f.walking ? 'walk' : f.attackAnim > 0 ? 'strike' : f.state === 'attack' ? 'ready' : 'idle', null); else FIGURES[f.type](f, color, era); }); G.time = now; };
   ctx.save();
   if (u.hid) ctx.globalAlpha = 0.5;   // Tigre e Pantera de guerra escondidos: você os vê, o inimigo não
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }

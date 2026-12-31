@@ -2,7 +2,7 @@
 import * as K from './build-kit.js';
 import { ctx } from './draw.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
-const TEAM = TEAM_COLORS[0], DARK_T = TEAM_COLORS_DARK[0];
+let TEAM, DARK_T;   // cores do time de quem está sendo desenhado
 import { walls, column, door, win, roof, amphora, acro, acroR } from './greece-casa.js';
 const { P, scene, shape, pen, oval, tone, flat, lit, soil } = K;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -201,4 +201,4 @@ const DEP = {
     patio(8);
   },
 };
-export function deposito(b, era) { scene(b, () => DEP[era](), 1); }
+export function deposito(b, era) { TEAM = TEAM_COLORS[b.team]; DARK_T = TEAM_COLORS_DARK[b.team]; scene(b, () => DEP[era]()); }

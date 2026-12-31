@@ -6,7 +6,7 @@ import { walls, column, door, win, roof } from './greece-casa.js';
 import { acro, acroR, amphora } from './greece-casa.js';
 import { sack, porta, verga, friso, janela } from './greece-store.js';
 const { P, scene, shape, pen, oval, tone, flat, lit, soil, lathe } = K;
-const TEAM = TEAM_COLORS[0], DARK_T = TEAM_COLORS_DARK[0];
+let TEAM, DARK_T;   // cores do time de quem está sendo desenhado
 const STONE = '#bfb29a', WHITE = '#ebe2cc', B3 = '#d2b684', B4 = '#e4d5ae', MARBLE = '#eee4cc', ROOF = '#bd7744', THATCH = '#c2a05e', WOOD = '#8a5a30', GOLD = '#e9b93a';
 const top = (x0, x1, y0, y1, z, c) => shape([P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)], c, null, 1.4);
 const caixa = (x0, x1, y0, y1, z0, z1, c, st) => { walls(x0, x1, y0, y1, z0, z1, c, st); top(x0, x1, y0, y1, z1, tone(c, 1.08)); };
@@ -251,5 +251,5 @@ const MOI = {
     noPiso(8, () => { ampulheta(-.74, .8, .65, false); saco(-.32, .83, .8); amphora(-.1, .83, .8); });
   },
 };
-export function fazenda(b, era) { scene(b, () => FAZ[era](), 1); }
-export function moinho(b, era) { scene(b, () => MOI[era](), 1); }
+export function fazenda(b, era) { TEAM = TEAM_COLORS[b.team]; DARK_T = TEAM_COLORS_DARK[b.team]; scene(b, () => FAZ[era]()); }
+export function moinho(b, era) { TEAM = TEAM_COLORS[b.team]; DARK_T = TEAM_COLORS_DARK[b.team]; scene(b, () => MOI[era]()); }

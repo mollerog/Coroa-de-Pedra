@@ -35,7 +35,6 @@ import { buildIcons, warmIcons } from './render/icons.js';
 import { buildSkin } from './render/skin.js';
 import { setupTitleScene, updateTitle } from './title.js';
 import { montarVitrine, tickVitrine } from './showcase.js';
-import { abrirGrecia } from './grecia.js';
 import { montarArena, tickArena } from './egito.js';
 import { montarEstresse, tickBench, leaveBench } from './estresse.js';
 import { meter, showMeter, sample } from './medidor.js';
@@ -78,9 +77,9 @@ function startGame(level) {
   leaveBench(); if (meter.report !== null || level !== 'desempenho') showMeter(false);
   if (level === 'continue') return continueGame();
   if (level.startsWith('campanha:')) return startMission(level.split(':'));
-  // Debug civilizações (Medieval e Egito): não toca no save
-  if (level === 'showcase' || level === 'showcase-egito') { resetToasts(); montarVitrine(1, false, 'predios', level === 'showcase' ? 'medieval' : 'egypt'); return; }
-  if (level === 'grecia') { abrirGrecia(); return; }   // Debug civilizações (Grécia): só mostra desenhos, não mexe na partida nem no save
+  // Debug civilizações: não toca no save
+  const vitrine = { showcase: 'medieval', 'showcase-egito': 'egypt', 'showcase-grecia': 'greek' }[level];
+  if (vitrine) { resetToasts(); montarVitrine(1, false, 'predios', vitrine); return; }
   if (level === 'desempenho') { resetToasts(); montarEstresse(); return; }   // Debug desempenho: não toca no save
   if (level === 'egito') { resetToasts(); montarArena(); return; }   // Debug expansão: não toca no save
   // Debug IAs: o Vermelho é o G.ai de sempre; o Azul (time 0) ganha um estado

@@ -1965,7 +1965,7 @@ const civsCard = `<button class="levelcard civscard" data-panel="civs">
 const DEBUG_CIVS = [
   ['showcase', 'Medieval', 'construções, unidades, animais, navios, cenário e telas, em cada era'],
   ['showcase-egito', 'Egito', 'construções, muralhas, unidades, animais, navios e tiros egípcios'],
-  ['grecia', 'Grécia', 'desenhos aprovados que ainda não entraram no jogo'],
+  ['showcase-grecia', 'Grécia', 'construções e unidades aprovadas, ainda fora do jogo'],
 ];
 const modeCard = m => { const soon = !m.panel && !m.level;
   return `<button class="levelcard${soon ? ' soon' : ''}" ${m.level ? `data-start="${m.level}"` : `data-panel="${m.panel || 'soon:' + m.id}"`}>

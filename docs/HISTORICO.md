@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.229.2** (campanha: sem árvores junto das pontes da missão 2).
 - **v0.229.1** (campanha: sem árvores junto das pontes da missão 1, também em save antigo).
 - **v0.229.0** (campanha: missão 2, As águas do Nilo, com o Egito).
 - **v0.228.1** (ícones das unidades só do Egito; na Arena elas ficam na lista Egípcios).

@@ -2,6 +2,7 @@
 // DESENHO DAS CONSTRUÇÕES
 // Cada construção é montada com caixas (box) e telhados (pyramid).
 // =====================================================================
+import { drawGreek } from './greece-art.js';
 import { farmAt, gateSides } from '../porta.js';
 import { TEAM_COLORS, TEAM_COLORS_DARK, BUILDINGS, UPGRADE, PLOW_FOOD, MASONRY, TILE_W, TILE_H } from '../config.js';
 import { WALL_AXES, WALL_STEP, linksAt, isWallOf, G, cam, tileIndex, inBounds, cityOn } from '../state.js';
@@ -85,6 +86,7 @@ function drawPlain(b) {
 }
 
 function drawBody(b) {
+  if (b.greek) return drawGreek(b);
   if (b.type === 'farm') return b.look === 'caixas' ? drawFarm(b) : egyptian(b) ? drawEgypt(b) : drawFarmArt(b, eraOf(b), farmState(b));
   if (b.progress < 1 && b.upgradeFrom) return drawUpgrade(b);
   if (b.progress < 1) return drawConstruction(b);
@@ -178,6 +180,7 @@ export function buildingSig(b) {
 const TALL = new Set(['house', 'store', 'mill', 'sawmill', 'deepmine', 'deepquarry', 'barracks', 'archery', 'stable', 'blacksmith', 'masonry', 'siege', 'tower', 'stonetower', 'watch', 'chapel', 'library', 'tavern', 'temple', 'outpost', 'fold', 'corral', 'beasthouse']);   // desenho mais alto que a folga comum
 // Desenho com cache (o normal no jogo); ícones e prévias usam drawBuilding
 export function drawBuildingCached(b) {
+  if (b.greek) return drawBuilding(b);   // Debug civilizações: sem cache
   if (b.type === 'farm' && style.cache && b.look !== 'caixas') return drawFarmCached(b);
   if ((b.wall || b.gate) && style.cache && b.look !== 'caixas') return drawWallCached(b);
   const sig = style.cache && buildingSig(b);
