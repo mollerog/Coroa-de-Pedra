@@ -78,6 +78,18 @@ Lote 2x2. I alpendre de palha; II casa caiada com puxado; III com galeria de col
 
 Em aberto: obra, dano e ruína; os vasos vermelhos (os mesmos das Casas) ainda são chapados, sem resposta dele.
 
+## Fazenda e Moinho (aprovados 31/12)
+37. **A era evolui o que já existe, no mesmo lugar.** Nunca trocar uma casinha por uma árvore.
+38. Roça: muro baixo de pedra seca, igual da II à V, sem mármore (I: cerca de espinho). Fazenda enxuta: casa, oliveira, trigo, muro e marca do time.
+39. Emendas: mesmo vão entre mourões em todos os lados; a travessa morre no mourão da quina; pilar de entrada mais grosso que o muro, com capa.
+40. Plantação ordenada por profundidade: espiga da frente passa por cima do pé de pilar, estandarte e árvore; a de trás fica escondida. Trigo até junto da árvore.
+41. Pilar de alpendre sempre **por baixo** do telhado (desenhar antes), visivelmente sustentando.
+42. Roda d'água de lado, no plano da parede (elipse), nunca virada para a tela. Uma roda só na Era V.
+43. O canal termina em cima da roda; a água cai da boca dele, segue o aro e a espuma fica dentro do tanque. Pilar do canal fora da água.
+44. Prédio grande sem fresta entre volumes (Moinho V: corredor com os andares no fundo).
+
+Variações de modelo (Casa, Fazenda, Depósito, Moinho): **só depois de todas as construções gregas prontas** (decisão de 31/12).
+
 ## Método (o Gabriel chamou a Base de "a construção mais perfeita que a gente já fez")
 1. **Volumes primeiro**, nas cinco eras, sem detalhe. Só perguntar do formato e da evolução.
 2. Se o formato não agradar, mandar A/B ou pedir um croqui. O croqui dele resolveu a Base.

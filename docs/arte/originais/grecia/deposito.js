@@ -15,7 +15,7 @@ function agua(axis, a0, a1, w0, w1, h1, h0, c = ROOF) {
 }
 const post = (x, y, h) => K.lathe(x, y, [[0, .05], [h, .045]], WOOD, null, 1.4);
 // vaso de guardar (cerâmica clara): bojo com volume, faixas pintadas, boca e duas alças
-const sack = (x, y, k = 1) => {
+export const sack = (x, y, k = 1) => {
   const [a, b] = P(x, y), q = (dx, dy) => [a + dx * k, b - dy * k];
   for (const d of [-1, 1]) { const alca = [q(d * 1.8, 12.4), q(d * 4.6, 13), q(d * 6.4, 11), q(d * 6, 8.6), q(d * 4, 7.6)]; pen(alca, '#2a1a12', 2.5 * k); pen(alca, '#c2935a', 1.1 * k); }
   K.lathe(x, y, [[0, .065 * k], [1.5 * k, .085 * k], [6 * k, .132 * k], [9 * k, .112 * k], [11 * k, .062 * k], [12.6 * k, .06 * k], [14 * k, .085 * k]], '#d6b47c', M => {
@@ -102,7 +102,7 @@ function empena(cx, w, yf, z, H, wall) {
 }
 const XS = [-.1, .24, .9];   // colunas das galerias das Eras IV e V
 // porta das Eras IV e V: assenta no piso (não no chão lá embaixo), baixa e com verga, para a parede aparecer em volta
-function porta(M, piso, c, folha) {
+export function porta(M, piso, c, folha) {
   const N = (s, z) => M(s, z + piso), s = M.len / 2; N.len = M.len; N.side = M.side;
   door(N, s, 12, 20);
   shape([N(s - 6, 0), N(s + 6, 0), N(s + 6, 20), N(s - 6, 20)], tone(folha, lit(M.side)), () => pen([N(s, 0), N(s, 20)], '#3a2418', 1.1), 1.3);
@@ -112,13 +112,13 @@ function porta(M, piso, c, folha) {
 // desenha de trás para a frente: cada item é [x, y, função]
 const porProfundidade = itens => itens.sort((a, b) => a[0] + a[1] - b[0] - b[1]).forEach(([x, y, f]) => f(x, y));
 // janela com verga e peitoril, no material da era
-function janela(M, s, z, w, h, t) {
+export function janela(M, s, z, w, h, t) {
   win(M, s, z, w, h);
   for (const [y, e, th] of [[z + h + 1, 2.4, 2.2], [z - 3, 1.8, 1.8]]) shape([M(s - w / 2 - e, y), M(s + w / 2 + e, y), M(s + w / 2 + e, y + th), M(s - w / 2 - e, y + th)], tone(t, lit(M.side)), null, 1);
 }
-const verga = (M, s, z, w, t) => shape([M(s - w / 2, z), M(s + w / 2, z), M(s + w / 2, z + 3.2), M(s - w / 2, z + 3.2)], tone(t, lit(M.side)), null, 1.2);
+export const verga = (M, s, z, w, t) => shape([M(s - w / 2, z), M(s + w / 2, z), M(s + w / 2, z + 3.2), M(s - w / 2, z + 3.2)], tone(t, lit(M.side)), null, 1.2);
 // triglifos: pares de riscos no friso, ao longo de uma face
-const friso = (M, z, ink) => { for (let s = 4; s < M.len - 3; s += 8) for (const d of [-1.3, 1.3]) pen([M(s + d, z), M(s + d, z + 3)], ink, 1); };
+export const friso = (M, z, ink) => { for (let s = 4; s < M.len - 3; s += 8) for (const d of [-1.3, 1.3]) pen([M(s + d, z), M(s + d, z + 3)], ink, 1); };
 const DEP = {
   1() {
     soil(1.02, { c: '#8a6c42' });
