@@ -123,6 +123,20 @@ Eras II–V, lote 3x3, fora do jogo. Salão com pátio murado, cavalete de lanç
 60. Arco é recurvo, nunca reto. Flecha no alvo: a ponta some dentro dele (furo escuro); para fora, haste e penas (`flecha`).
 61. Lambda é o emblema de Esparta: não usar nos gregos (Esparta será civilização própria).
 
+## Templo III–V, obra, dano e ruína (aprovados em 31/12/2026: `originais/grecia/templo-volumes-aprovados.png`, `templo-obra-aprovada.png` e `casa-obra-aprovada.png`, código `grecia.js`, `templo.js`, `obra-templo.js`, `obra-casa.js`)
+O Templo do jogo só existe nas Eras IV e V (a III grega é a origem do estilo). IV e V aprovadas em volumes; o detalhe ainda vai para aprovação.
+
+62. **Templo III sem acrotérios**: eles começam na IV (evolução). Sem eles, a moldura do frontão é uma peça só (sem vigas por cima, que deixam pontas à mostra).
+63. Porta em piso elevado nasce **no piso**, nunca no chão (`portal(M, F, ...)`; o `door` da Casa parte de 0).
+64. Enfeite de telhado, inclusive estátua, fica **no plano da fachada**, nunca virado para a câmera (regra 1, errada de novo).
+65. Braseiro na quina da escada: pedestal **encostado na quina, por fora**, na diagonal; nunca em cima dos degraus.
+66. Murete de escada: desenhar o de trás antes dos degraus e o da frente depois.
+67. Templo V: uma fileira de colunas (6 na frente, vão do meio mais largo, 5 na lateral). Fileira dupla foi recusada. Panos fora da frente da porta.
+68. Obra: marcação com cordas e material; paredes e tambores de coluna subindo, com guindaste nas grandes; armação do telhado com o vão escuro por dentro. Usa as peças de `site-art.js`.
+69. Dano: rachaduras, rombo de quina e cacos (no grave, também coluna partida no templo), fogo nas Eras I–III e fumaça em IV–V. Ruína: fundo de pé em degraus, fustes partidos, tambores e telhas caídos.
+
+Em aberto: no tamanho do jogo o dano leve quase some e a coluna partida aparece pouco.
+
 ## Método (o Gabriel chamou a Base de "a construção mais perfeita que a gente já fez")
 1. **Volumes primeiro**, nas cinco eras, sem detalhe. Só perguntar do formato e da evolução.
 2. Se o formato não agradar, mandar A/B ou pedir um croqui. O croqui dele resolveu a Base.
