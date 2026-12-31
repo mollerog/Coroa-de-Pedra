@@ -78,8 +78,9 @@ function startGame(level) {
   leaveBench(); if (meter.report !== null || level !== 'desempenho') showMeter(false);
   if (level === 'continue') return continueGame();
   if (level.startsWith('campanha:')) return startMission(level.split(':'));
-  if (level === 'showcase') { resetToasts(); montarVitrine(1); return; }   // Debug vitrine: não toca no save
-  if (level === 'grecia') { abrirGrecia(); return; }   // Debug Grécia: só mostra desenhos, não mexe na partida nem no save
+  // Debug civilizações (Medieval e Egito): não toca no save
+  if (level === 'showcase' || level === 'showcase-egito') { resetToasts(); montarVitrine(1, false, 'predios', level === 'showcase' ? 'medieval' : 'egypt'); return; }
+  if (level === 'grecia') { abrirGrecia(); return; }   // Debug civilizações (Grécia): só mostra desenhos, não mexe na partida nem no save
   if (level === 'desempenho') { resetToasts(); montarEstresse(); return; }   // Debug desempenho: não toca no save
   if (level === 'egito') { resetToasts(); montarArena(); return; }   // Debug expansão: não toca no save
   // Debug IAs: o Vermelho é o G.ai de sempre; o Azul (time 0) ganha um estado

@@ -745,3 +745,7 @@ label.opts span { flex: 1; }
   #app:not(.titlemode) #vmgr { left: 56px; top: 6px; max-height: calc(100% - 12px - var(--painel, 0px)); }
   #app:not(.titlemode) #medidor:not(.done) { left: 56px; top: 72px; }
 }
+/* Tipo de partida: coroa antes do título (6 toques mostram o Debug civilizações) e o cartão dele, sozinho e centralizado na última fileira */
+.modescrown { width: 26px; height: 26px; padding: 6px; margin: -6px 2px -6px -6px; box-sizing: content-box; vertical-align: middle; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.levelcards.modes .civscard { grid-column: 1 / -1; justify-self: center; }
+@media (max-height: 500px) and (orientation: landscape) { .levelcards.modes .civscard { width: calc(50% - 3px); } }

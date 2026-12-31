@@ -1625,6 +1625,8 @@ function showOverlay(html) {
     btn.onclick = () => { app.speed = Number(btn.dataset.speed); $('overlayContent').querySelectorAll('[data-speed]').forEach(o => o.classList.toggle('main', o === btn)); updateUI(); };
   });
   $('overlayContent').querySelectorAll('[data-panel]').forEach(btn => { btn.onclick = () => { sfx('click'); showIntro(btn.dataset.panel); }; });
+  const crown = $('overlayContent').querySelector('.modescrown');
+  if (crown) crown.onclick = tapCrown;
   const home = $('overlayContent').querySelector('#toTitle');
   if (home) home.onclick = () => { if (app.running) saveGame(); app.running = false; app.paused = false; onTitle(); };
   // Recomeçar: mesma dificuldade e mesma névoa; pede um 2º toque para confirmar
@@ -1821,7 +1823,7 @@ export function showPauseMenu() {
   app.paused = true;
   probeResult = 'em andamento';
   if (G.probe) keepReport(probeResult);
-  if (G.showcase) return showOverlay(`<h2>Pausado · Debug vitrine</h2>
+  if (G.showcase) return showOverlay(`<h2>Pausado · Debug civilizações</h2>
   <p class="dim">Troque a era na barra de cima. Nada aqui é salvo.</p>
   <button class="main wide" id="resume">Continuar</button>
   <button class="wide" id="toTitle">Menu inicial</button>`);
@@ -1915,8 +1917,6 @@ const LEVEL_INFO = {
   pronto: 'o inimigo já começa forte, na Era V, e nunca ataca; você tem tudo imediato. Sempre no mapa Médio',
   master: 'o inimigo joga como no Difícil, e você escolhe quais trapaças valem nesta partida',
   spectate: 'duas IAs jogam uma contra a outra e você só assiste; escolha dificuldade e trapaças de cada lado',
-  showcase: 'construções, unidades, animais e navios em cada era e em cada pose; só para olhar',
-  grecia: 'desenhos gregos já aprovados, da Era I à V; só para olhar',
   desempenho: 'mede se o jogo está rápido no seu aparelho: batalha grande e repetível, com os números na tela',
 };
 // Debug mestre: caixas das trapaças (Nova partida) e a lista das ligadas (pausa)
@@ -1946,6 +1946,27 @@ const MODES = [
   { id: 'desafios', name: 'Desafios', info: 'partidas com regras especiais para se superar' },
   { id: 'pvp', name: 'PVP', info: 'jogador contra jogador' },
 ];
+// O cartão do Debug civilizações fica escondido: 6 toques seguidos na coroa do título mostram ou escondem (fica lembrado)
+const DEBUG_KEY = 'cp_debug_civs';
+const debugShown = () => { try { return localStorage.getItem(DEBUG_KEY) === '1'; } catch { return false; } };
+let crownTaps = 0, crownLast = 0;
+function tapCrown() {
+  const now = performance.now();
+  crownTaps = now - crownLast < 2000 ? crownTaps + 1 : 1; crownLast = now;
+  if (crownTaps < 6) return;
+  crownTaps = 0;
+  try { localStorage.setItem(DEBUG_KEY, debugShown() ? '0' : '1'); } catch { /* sem armazenamento: não lembra */ return; }
+  sfx('click'); showIntro('modes');
+}
+const civsCard = `<button class="levelcard civscard" data-panel="civs">
+    <span class="lvtext"><span class="lvname">Debug civilizações</span><span class="lvinfo">veja os desenhos de cada civilização; só para olhar</span></span>
+    <span class="lvgo" aria-hidden="true">›</span></button>`;
+// Debug civilizações: [o que startGame recebe, nome, frase]
+const DEBUG_CIVS = [
+  ['showcase', 'Medieval', 'construções, unidades, animais, navios, cenário e telas, em cada era'],
+  ['showcase-egito', 'Egito', 'construções, muralhas, unidades, animais, navios e tiros egípcios'],
+  ['grecia', 'Grécia', 'desenhos aprovados que ainda não entraram no jogo'],
+];
 const modeCard = m => { const soon = !m.panel && !m.level;
   return `<button class="levelcard${soon ? ' soon' : ''}" ${m.level ? `data-start="${m.level}"` : `data-panel="${m.panel || 'soon:' + m.id}"`}>
     <span class="lvtext"><span class="lvname">${m.name}${soon ? '<em class="lvtag">Em breve</em>' : ''}</span><span class="lvinfo">${m.info}</span></span>
@@ -1955,12 +1976,12 @@ export const civText = () => G.civ.map((c, t) => `${TEAM_NAME[t]} ${CIVS[c]}`).j
 const civLineHtml = () => G.civ?.includes('egypt') ? `<p class="dim">Civilizações: ${civText()}</p>` : '';
 const civHtml = () => '<div class="opts">Civilização de cada lado</div>' + TEAM_NAME.map((n, t) => `<div class="opts"><span>${n}${t ? '' : ' (você)'}:</span>${Object.entries(CIVS).map(([k, name]) =>
   `<button class="${prefs.civ[t] === k ? 'main' : ''}" data-civ="${t}:${k}">${name}</button>`).join('')}</div>`).join('')
-  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não na vitrine). O Egito ainda tem os desenhos e números do Medieval: muda nomes, alguns ícones e o que ele não tem (água, por exemplo).</small></p>';
+  + '<p class="dim"><small>Vale só nos modos de Debug abaixo (não no Debug civilizações). O Egito ainda tem os desenhos e números do Medieval: muda nomes, alguns ícones e o que ele não tem (água, por exemplo).</small></p>';
 // Modos de teste: ficam juntos no seletor "Debug" de Nova partida
-const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.showcase || d.gallery || d.egypt || d.bench); };
+const isDebugLevel = id => { const d = DIFFICULTY[id] || {}; return !!(d.noAttack || d.master || d.spectate || d.egypt || d.bench); };
 const levelCard = (id, d, i) => {
   const sel = id === lastLevel;
-  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate || DIFFICULTY[id].showcase || DIFFICULTY[id].gallery || DIFFICULTY[id].egypt || DIFFICULTY[id].bench ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+  const pips = DIFFICULTY[id].noAttack || DIFFICULTY[id].master || DIFFICULTY[id].spectate || DIFFICULTY[id].egypt || DIFFICULTY[id].bench ? '<b class="lvdbg">TESTE</b>' : [0, 1, 2].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
   const tag = sel ? `<em class="lvtag">${levelPicked ? 'Última escolha' : 'Recomendado'}</em>` : '';
   return `<button class="levelcard${sel ? ' sel' : ''}" data-level="${id}" aria-label="${d.name}: ${LEVEL_INFO[id]}">
     <span class="lvpips" aria-hidden="true">${pips}</span>
@@ -1979,9 +2000,15 @@ export function showIntro(panel = 'main') {
     <button class="wide" id="tutNo">Agora não</button>
     <p class="dim"><small>Dá para fazer depois pelo botão Tutorial do menu.</small></p></div>`;
   else if (panel === 'modes') body = `<div class="menu-card">
-    <h2>Tipo de partida</h2>
-    <div class="levelcards modes">${MODES.map(modeCard).join('')}</div>
+    <h2><img class="modescrown" src="icons/coroa.svg" alt="" draggable="false">Tipo de partida</h2>
+    <div class="levelcards modes">${MODES.map(modeCard).join('')}${debugShown() ? civsCard : ''}</div>
     <button class="wide" data-panel="main">Voltar</button></div>`;
+  else if (panel === 'civs') body = `<div class="menu-card">
+    <h2>Debug civilizações</h2>
+    <div class="levelcards modes">${DEBUG_CIVS.map(([id, name, info]) => `<button class="levelcard" data-start="${id}">
+    <span class="lvtext"><span class="lvname">${name}</span><span class="lvinfo">${info}</span></span>
+    <span class="lvgo" aria-hidden="true">›</span></button>`).join('')}</div>
+    <button class="wide" data-panel="modes">Voltar</button></div>`;
   else if (panel === 'campanha') body = telaCampanha();
   else if (panel.startsWith('missao:')) body = telaMissao(panel.slice(7));
   else if (panel.startsWith('soon:')) { const m = MODES.find(m => m.id === panel.slice(5)); body = `<div class="menu-card soonpage">

@@ -114,14 +114,17 @@ test('Biblioteca: mini dica quando uma fila de pesquisa está cheia na Era III',
 test('Debug vitrine: Biblioteca nas Eras III a V, Azul e Vermelho, espelhada, sem erro', async ({ jogo }) => {
   await jogo.evaluate(() => window.game.startGame('showcase'));
   await expect(jogo.locator('#showcaseBar')).toBeVisible();
-  const r = {};
-  for (const era of [3, 4, 5]) {
-    await jogo.click(`#showcaseBar [data-era="${era}"]`);
-    for (const pesq of [false, true]) {
-      r[era + (pesq ? 'p' : '')] = await jogo.evaluate(() => { const c = window.game.G.buildings.filter(b => b.type === 'library' && !b.look); const conta = l => ({ n: l.length, times: [...new Set(l.map(b => b.team))].sort().join(''), flip: l.filter(b => b.flip).length }); return { medieval: conta(c.filter(b => !b.egypt)), egito: conta(c.filter(b => b.egypt)) }; });
+  // a medieval e a egípcia (Casa da Vida) ficam cada uma na sua vitrine: Azul e Vermelho, normal e espelhada
+  const par = { n: 4, times: '01', flip: 2 };
+  for (const [civ, egito] of [['showcase', false], ['showcase-egito', true]]) {
+    await jogo.evaluate(c => window.game.startGame(c), civ);
+    for (const era of [3, 4, 5]) {
+      await jogo.click(`#showcaseBar [data-era="${era}"]`);
+      for (const pesq of [false, true]) {
+        const r = await jogo.evaluate(async () => { const { egyptian } = await import('/js/civ.js'); const l = window.game.G.buildings.filter(b => b.type === 'library' && !b.look); return { n: l.length, times: [...new Set(l.map(b => b.team))].sort().join(''), flip: l.filter(b => b.flip).length, egito: l.filter(egyptian).length }; });
+        expect(r).toEqual({ ...par, egito: egito ? 4 : 0 });
+        if (!pesq) await jogo.click('#showcaseBar [data-op="pesquisas"]');
+      }
     }
   }
-  // a vitrine mostra a medieval e a egípcia (Casa da Vida), cada uma Azul e Vermelho, normal e espelhada
-  const par = { n: 4, times: '01', flip: 2 };
-  for (const k of ['3', '4', '5']) expect(r[k]).toEqual({ medieval: par, egito: par });
 });

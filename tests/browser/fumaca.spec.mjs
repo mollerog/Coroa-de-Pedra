@@ -218,13 +218,16 @@ test('Debug vitrine: Unidades, Animais e Navios em cada pose, travados', async (
     return { parado: antes === foto(), pose: todos.every(u => u.pose >= 0), predios: G.buildings.length, tipos: [...tipos], carcacas: G.resources.filter(r => r.type === 'carcass').length,
       terra: Object.keys(UNITS).filter(t => !UNITS[t].boat), mar: Object.keys(UNITS).filter(t => UNITS[t].boat), bichos: Object.keys(ANIMALS) };
   });
+  // unidades: medieval e Egito juntos cobrem todos os tipos
+  const doEgito = async sec => jogo.evaluate(async s => { const v = await import('/js/showcase.js'); v.montarVitrine(5, false, s, 'egypt'); const t = [...new Set(window.game.G.units.map(u => u.type))]; v.montarVitrine(5, false, s, 'medieval'); return t; }, sec);
   for (const [sec, lista] of [['unidades', 'terra'], ['animais', 'bichos'], ['navios', 'mar']]) {
+    const extra = sec === 'animais' ? [] : await doEgito(sec);
     await jogo.click(`#showcaseBar [data-sec="${sec}"]`);
     await expect(jogo.locator(`#showcaseBar [data-sec="${sec}"]`)).toHaveClass(/main/);
     const r = await ver();
     expect(r.parado && r.pose).toBe(true);
     expect(r.predios).toBe(0);
-    expect(r.tipos.sort()).toEqual(r[lista].sort());   // tipo novo no config.js tem de entrar na vitrine
+    expect([...new Set([...r.tipos, ...extra])].sort()).toEqual(r[lista].sort());   // tipo novo no config.js tem de entrar na vitrine
     if (sec === 'animais') expect(r.carcacas).toBe(5 * r.bichos.length);
     await jogo.click('#showcaseBar [data-op="movimento"]');   // solta a animação: ninguém sai do lugar
     expect((await ver()).parado).toBe(true);
@@ -287,4 +290,28 @@ test('Debug vitrine: Fundos do menu passa pelas 8 cenas, deitado e em pé', asyn
   }
   await page.click('#showcaseBar button[data-sec="predios"]');
   expect(await page.evaluate(() => window.game.G.title)).toBe(false);
+});
+
+test('Debug civilizações: menu com Medieval, Egito e Grécia, e cada vitrine só com o que é dela', async ({ jogo }) => {
+  await jogo.evaluate(async () => (await import('/js/ui.js')).showIntro('modes'));
+  await expect(jogo.locator('[data-panel="civs"]')).toHaveCount(0);   // escondido até os 6 toques na coroa
+  const seis = async () => { for (let i = 0; i < 6; i++) await jogo.click('.modescrown'); };
+  await seis(); await expect(jogo.locator('[data-panel="civs"]')).toHaveCount(1);
+  await seis(); await expect(jogo.locator('[data-panel="civs"]')).toHaveCount(0);
+  await seis(); await jogo.click('[data-panel="civs"]');
+  await expect(jogo.locator('#overlayContent [data-start]')).toHaveCount(3);
+  await jogo.click('[data-start="showcase-egito"]');
+  const r = await jogo.evaluate(async () => {
+    const s = await import('/js/showcase.js'), c = await import('/js/civ.js'), J = window.game, eg = s.montarVitrine(5, true);   // J.G: cada vitrine cria um G novo
+    const predios = J.G.buildings.every(b => c.egyptian(b));
+    s.montarVitrine(5, false, 'unidades'); const unidades = [...new Set(J.G.units.map(u => u.type))];
+    s.montarVitrine(5, false, 'navios'); const navios = J.G.units.every(u => u.egypt);
+    s.montarVitrine(5, false, 'tiros');
+    const abas = [...document.querySelectorAll('#showcaseBar [data-sec]')].map(b => b.dataset.sec);
+    const med = s.montarVitrine(1, false, 'predios', 'medieval');
+    return { civ: [...J.G.civ], predios, navios, lanceiro: unidades.includes('lancer'), leitor: unidades.includes('reader'), abas, egito: eg.colunas, medieval: med.colunas };
+  });
+  expect(r).toMatchObject({ civ: ['medieval', 'medieval'], predios: true, navios: true, lanceiro: false, leitor: true, abas: ['predios', 'muralhas', 'unidades', 'animais', 'navios', 'tiros'] });
+  expect(r.egito).toBeGreaterThan(30);
+  expect(r.medieval).toBeGreaterThan(30);
 });
