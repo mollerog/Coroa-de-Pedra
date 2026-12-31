@@ -500,3 +500,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Medieval, Era II: a escada acompanha a face da torre e encosta na plataforma (7 peças `predio/watch/era2/*`). Imagem em `aprovacoes/075/`.
 - O `icone/watch` muda junto e ele não viu o ícone: fica em `aguardando.json`.
 - **APROVADO** por Gabriel em 31/12/2026: escada ("sobre a escada do medieval, tá aprovado, tá?"), Torre e Vigia gregas às 19:39 BRT ("Aprovado.") e publicação às 20:14 ("Pode publicar então.").
+
+## 076 · "Medieval" vira França: o que é de outro povo sai (v0.237.0)
+
+- Base da Era II vira o acampamento (o salão é dos Vikings); Maceiro V, Lanceiro a cavalo V, Quebra-escudo V, Salteador V e Brutamontes IV–V sem chifres (Teutões); ícone da Base na Era II. 122 peças na trava.
+- Fundos do menu mudam junto (tropas e navio que saíram foram trocados); a trava não cobre.
+- Os desenhos antigos ficam no Debug civilizações (abas Vikings, Teutões, Ingleses, Bizantinos). Imagem em `aprovacoes/076/`.
+- **APROVADO** por Gabriel em 31/12/2026 20:26 BRT, no cartão: "Aprovo, pode publicar".

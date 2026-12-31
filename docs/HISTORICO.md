@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.235.0** (nomes do Egito readequados: Carpintaria, Oficina dos pedreiros, Templo, Adagueiro, Guardião de Sobek, Galé pesada, Barcaça grande; vale a civilização inteira, só sai o que nunca existiu no Egito).
 - **v0.234.0** (nomes gregos das construções, aprovados em 31/12: tabela `GREEK` em `js/civ.js`; toda construção grega nova usa esses nomes, e o que não está na tabela nem na lista do comentário dela precisa de ok).
 - **v0.233.0** (Debug Grécia: Estábulo e Oficina de cerco III–V com obra, dano e ruína; obra/dano/ruína vão junto com cada construção grega nova, decisão de 31/12).
 - **v0.232.0** (Debug Grécia: Templo IV e V; obra, dano e ruína da Casa e do Templo).
