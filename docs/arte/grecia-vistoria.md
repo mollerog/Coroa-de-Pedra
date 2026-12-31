@@ -88,6 +88,15 @@ Em aberto: obra, dano e ruína; os vasos vermelhos (os mesmos das Casas) ainda s
 43. O canal termina em cima da roda; a água cai da boca dele, segue o aro e a espuma fica dentro do tanque. Pilar do canal fora da água.
 44. Prédio grande sem fresta entre volumes (Moinho V: corredor com os andares no fundo).
 
+## Mina e Serraria (aprovadas em 31/12/2026: `originais/grecia/mina-aprovada.png` e `serraria-aprovada.png`, código `minser.js`)
+Eras II–V. Mina 1x1 na jazida: boca escorada, portal com telhadinho, frontão com guindaste, colunas de mármore. Serraria 2x2 nas árvores: telheiro, colunas de pedra, frontão de frente, dois níveis de telhado; guindaste na IV e V.
+
+45. **Pé de pilar, tripé ou estandarte assenta no chão ou no piso**, nunca por cima de pedra, tora ou outra peça (parece flutuar). Se não couber, mover a peça de apoio ou recortar o cenário (Mina IV–V: sai a rocha da direita); se ainda não couber, tirar o enfeite (toco com machado).
+46. Filete dourado acompanha a beirada do telhado **de ponta a ponta**.
+47. Pano pendurado fica no meio do vão **na tela**, com folga dos dois lados (pano um pouco à frente das colunas desloca: compensar).
+
+Em aberto: obra, dano e ruína; a roda d'água da melhoria da Serraria não foi desenhada (o guindaste ocupa o lado direito); na Mina, lampião e triglifos somem no tamanho do jogo.
+
 Variações de modelo (Casa, Fazenda, Depósito, Moinho): **só depois de todas as construções gregas prontas** (decisão de 31/12).
 
 ## Método (o Gabriel chamou a Base de "a construção mais perfeita que a gente já fez")
