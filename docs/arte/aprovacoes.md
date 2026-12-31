@@ -469,3 +469,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - O cartão "As águas do Nilo" deixa de ser "Em breve" (trancado até vencer a 1) e o Egito aparece fora do Debug, só na campanha.
 - Imagem em `aprovacoes/070/`.
 - **APROVADO** por Gabriel em 30/12/2026 23:28 BRT: "Publica para eu testar".
+
+## 071 · Campanha: sem árvores junto das pontes (v0.229.1)
+
+- Missão 1: saíram 9 árvores a até 2 casas das duas pontes; o tabuado cobria essas casas e atrapalhava o exército.
+- Imagem em `aprovacoes/071/`.
+- **APROVADO** por Gabriel em 30/12/2026 23:29 BRT, pelo cartão "Publicar".

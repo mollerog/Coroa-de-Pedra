@@ -62,7 +62,7 @@ function knowsBase() {
 // Save antigo: tira as árvores que o mapa da missão deixou de ter (as das pontes)
 export function acertarMapa() {
   const m = missao();
-  for (const r of G.resources.filter(r => r.type === 'tree' && m.mapa[r.y]?.[r.x] !== 'T')) removeResource(r);
+  for (const r of G.resources.filter(r => r.type === 'tree' && m.mapa[r.y]?.[r.x]?.toUpperCase() !== 'T')) removeResource(r);
   G.stumps = [];   // sem toco em cima da ponte
 }
 
