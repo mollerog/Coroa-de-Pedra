@@ -500,3 +500,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Medieval, Era II: a escada acompanha a face da torre e encosta na plataforma (7 peças `predio/watch/era2/*`). Imagem em `aprovacoes/075/`.
 - O `icone/watch` muda junto e ele não viu o ícone: fica em `aguardando.json`.
 - **APROVADO** por Gabriel em 31/12/2026: escada ("sobre a escada do medieval, tá aprovado, tá?"), Torre e Vigia gregas às 19:39 BRT ("Aprovado.") e publicação às 20:14 ("Pode publicar então.").
+
+## 076 · Debug Grécia: Forja II–V e Santuário III–V (v0.237.0)
+
+- Só o Debug civilizações. A trava de arte não cobre as construções gregas.
+- Aprovados os desenhos prontos; obra, dano, ruína e pedestais de relíquia ainda não desenhados.
+- Fonte em `docs/arte/originais/grecia/forja-santuario.js`; imagem em `aprovacoes/076/`.
+- **APROVADO** por Gabriel em 31/12/2026 20:17 BRT: "Ficou bom, pode publicar."

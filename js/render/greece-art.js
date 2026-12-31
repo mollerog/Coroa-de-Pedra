@@ -18,6 +18,7 @@ import { quartelGrego, campoGrego } from './greece-military.js';
 import { estabuloGrego, oficinaGrega } from './greece-stables.js';
 import { torreGrega, vigiaGrega } from './greece-towers.js';
 import { obraTorre, danoTorre, ruinaTorre, altoTorre } from './greece-towers-site.js';
+import { forjaGrega, santuarioGrego } from './greece-craft.js';
 import { obraGrega, danoGrego, ruinaGrega, telhados } from './greece-stables-site.js';
 
 const eraDe = b => b.era || (G.age ? G.age[b.team] : 1);
@@ -65,10 +66,12 @@ function pronta(b, era) {
   if (b.type === 'mill') return moinho(b, Math.max(2, era));
   if (b.type === 'stable') return estabuloGrego(b, Math.max(3, era));
   if (b.type === 'siege') return oficinaGrega(b, Math.max(3, era));
+  if (b.type === 'chapel') return santuarioGrego(b, Math.max(3, era));
   if (b.type === 'temple') return era >= 4 ? temploEra(b, era, c, d) : temple(b, c, d);
   // Mina, Serraria, Mercado, Posto, Quartel e Campo começam na Era II
   const e2 = Math.max(2, era);
   if (TORRES[b.type]) return TORRES[b.type](b, e2);
+  if (b.type === 'blacksmith') return forjaGrega(b, e2);
   if (b.type === 'mine') return mina(b, e2);
   if (b.type === 'sawmill') return serraria(b, e2);
   if (b.type === 'market') return mercadoGrego(b, e2);
