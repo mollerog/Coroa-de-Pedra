@@ -16,7 +16,7 @@ import { initFauna, updateFauna } from './fauna.js';
 import { initIntel } from './intel.js';
 import { updateTrails } from './trilhas.js';
 import { saveGame, loadGame, clearSave, CAMPAIGN_KEY } from './save.js';
-import { montarMissao, updateMission, missao } from './campanha/motor.js';
+import { montarMissao, updateMission, missao, acertarMapa } from './campanha/motor.js';
 import { initPainel, tickPainel } from './campanha/painel.js';
 import { unlockAudio } from './audio.js';
 import { generateMap, parseMapCode, mapCode, computeSea, pickSea, SEA_PICK, MAP_TYPES } from './map.js';
@@ -136,6 +136,7 @@ function continueGame(key) {
     const { id } = G.mission, level = G.ai.level;
     clearSave(key); startMission(['campanha', id, level]); return;
   }
+  if (key) acertarMapa();
   resetToasts();
   decorateStatic();
   buildGround();
