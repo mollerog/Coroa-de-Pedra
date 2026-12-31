@@ -140,6 +140,8 @@ for (const [k, d] of Object.entries(DIFFICULTY)) d.naval = k === 'easy' ? { boat
 DIFFICULTY.pronto = { ...DIFFICULTY.hard, name: 'Debug inimigo pronto', noAttack: true, ready: true, walls: false, maxArmy: 200 };
 DIFFICULTY.showcase = { ...DIFFICULTY.normal, name: 'Debug vitrine', showcase: true };
 // Arena (antigo Debug expansão): arena de teste da expansão egípcia, sem IA e sem save (js/egito.js)
+// Debug Grécia: galeria dos desenhos gregos já aprovados, fora da partida (js/grecia.js)
+DIFFICULTY.grecia = { ...DIFFICULTY.normal, name: 'Debug Grécia', gallery: true };
 DIFFICULTY.egito = { ...DIFFICULTY.normal, name: 'Arena', egypt: true };
 // Debug desempenho: cena de estresse com medidor, sem IA e sem save (js/estresse.js)
 DIFFICULTY.desempenho = { ...DIFFICULTY.normal, name: 'Debug desempenho', bench: true };

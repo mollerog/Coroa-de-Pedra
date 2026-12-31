@@ -35,6 +35,7 @@ import { buildIcons, warmIcons } from './render/icons.js';
 import { buildSkin } from './render/skin.js';
 import { setupTitleScene, updateTitle } from './title.js';
 import { montarVitrine, tickVitrine } from './showcase.js';
+import { abrirGrecia } from './grecia.js';
 import { montarArena, tickArena } from './egito.js';
 import { montarEstresse, tickBench, leaveBench } from './estresse.js';
 import { meter, showMeter, sample } from './medidor.js';
@@ -78,6 +79,7 @@ function startGame(level) {
   if (level === 'continue') return continueGame();
   if (level.startsWith('campanha:')) return startMission(level.split(':'));
   if (level === 'showcase') { resetToasts(); montarVitrine(1); return; }   // Debug vitrine: não toca no save
+  if (level === 'grecia') { abrirGrecia(); return; }   // Debug Grécia: só mostra desenhos, não mexe na partida nem no save
   if (level === 'desempenho') { resetToasts(); montarEstresse(); return; }   // Debug desempenho: não toca no save
   if (level === 'egito') { resetToasts(); montarArena(); return; }   // Debug expansão: não toca no save
   // Debug IAs: o Vermelho é o G.ai de sempre; o Azul (time 0) ganha um estado

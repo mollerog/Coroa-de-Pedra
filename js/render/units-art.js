@@ -7,6 +7,7 @@
 // Uma tropa = um `kit` (elmo, proteção, escudo, arma) por era e nível (`tierOf`).
 // =====================================================================
 import { EGYPT_PEOPLE } from './egypt-people.js';
+import { GREEK } from './greece-people.js';
 import { drawSapperShelter, drawAssaultTower } from './egypt-engines.js';
 import { drawEgyptCamel, drawEgyptOxCart, drawEgyptDonkeyCart, drawEgyptElephant } from './egypt-mounts.js';
 import { drawHighPriest } from './egypt-troops-c.js';
@@ -690,7 +691,7 @@ const VCLOTH = ['#e0cfa4', '#d8c59a'];
 const strikes = u => !u.working && (u.attackAnim > 0 || (u.state === 'attack' && !u.walking));
 const rests = u => !!u.carry && !u.working && !u.walking && u.state === 'idle';
 function drawVillager(u, color, era) {
-  const E = u.civ === 'egypt' ? EGYPT_PEOPLE : null;   // lado Egito: mesmas poses, roupa e cabeça de egypt-people.js
+  const E = u.civ === 'egypt' ? EGYPT_PEOPLE : u.civ === 'greek' ? GREEK : null;   // lado Egito: mesmas poses, roupa e cabeça de egypt-people.js
   const g = stride(u), dark = u.hitFlash > 0 ? '#fff' : TEAM_COLORS_DARK[u.team], skin = E ? E.skin : SKIN, sleeve = E ? E.skin : era >= 3 ? dark : VCLOTH[era - 1];
   const haul = hauls(u), kind = u.working ? toolOf(u) : null, load = u.carry && !u.working && !haul && !strikes(u) && !rests(u) ? u.carryType : null;
   const t = G.time + u.id * 0.37, legC = E ? E.legs : era === 1 ? '#9a8262' : pants, boot = E ? E.foot(era) : era === 1 ? '#8a6a45' : BOOT;
