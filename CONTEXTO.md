@@ -6,7 +6,7 @@ Leia este arquivo primeiro em cada sessão (ver `EFICIENCIA.md`). Mantenha-o cur
 
 - RTS medieval isométrico original, em JS puro (módulos ES), com Canvas 2D e CSS. Sem build e sem imagens: tudo é desenhado por código. Única exceção: os ícones do app e da aba em `icons/` (PNG exigido pelo PWA), gerados de um SVG por `node tools/icones/gerar.cjs`; não edite os PNGs à mão.
 - Repositório: `mollerog/Coroa-de-Pedra`, branch `main`. Publicado no GitHub Pages e num artefato do claude.ai (slug `2fc85d1d-6497-4d8b-a55a-86bd628d9360`).
-- Versão atual: **v0.242.0** (aviso pequeno ao ligar e desligar o Debug civilizações e as ferramentas de teste); antes: **v0.241.1** (texto da Arena: "franceses" no lugar de "medievais"). Na v0.241.0 a França ganhou **Coustillier, Voulgier e Gendarme**, Base da Era II em forma de vila e tropas sem chifres; Templo virou **Catedral** e Ferreiro virou **Ferraria**, só na França. Construção grega aprovada: cada conversa que a desenha a publica no Debug Grécia (`js/render/greece-art.js`, colunas `gr_` em `showcase.js`, `sw.js` e `index.html`). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais. Toda construção grega usa os nomes da tabela `GREEK` (`js/civ.js`); o que não está nela nem na lista do comentário precisa de ok.
+- Versão atual: **v0.243.0** (relevo solto nos outros mapas); antes: **v0.242.0** (aviso pequeno ao ligar e desligar o Debug civilizações e as ferramentas de teste). Construção grega aprovada: cada conversa que a desenha a publica no Debug Grécia (`js/render/greece-art.js`, colunas `gr_` em `showcase.js`, `sw.js` e `index.html`). Toda construção egípcia nova precisa de linha em `EG_BAR` (`renderer.js`). Padrão de desenho egípcio em `docs/arte/egito-vistoria.md`, que se lê antes de desenhar construção egípcia. Versões anteriores em `docs/HISTORICO.md` (ao publicar, deixe aqui só a atual e a anterior e passe o resto para lá). A versão fica em `js/version.js`, `version.json` e `sw.js`, que precisam ser iguais. Toda construção grega usa os nomes da tabela `GREEK` (`js/civ.js`); o que não está nela nem na lista do comentário precisa de ok.
 - Respostas ao usuário em português do Brasil, críticas e diretas. Quando não houver certeza, dizer.
 
 ## Mapa do código (só o essencial)
@@ -99,7 +99,7 @@ O texto completo de cada decisão está em `docs/decisoes/`. **Antes de mexer nu
 - **Movimento e alvo:** movimento livre sem `findPath` usa `stepFree`; busca nova de alvo ou recurso filtra por `sameLand` e `unseen`, e usa `pocket`/`shutIn` para lugar fechado na mata; ordem nova de navio passa por `canHit`.
 - **Tipo novo de unidade** entra em `ROLE`, `POWER`/`counts`, `PLURAL`, ícones e `UNIDADES`/`NAVIOS` (`showcase.js`).
 - **Módulo JS novo:** `modulepreload` no `index.html` e `ARQUIVOS` no `sw.js`.
-- **Gerador de mapa mudou:** subir `MAP_GEN`. Lagos não muda.
+- **Gerador de mapa mudou:** subir `MAP_GEN`. A receita do Lagos não muda (o relevo solto vale para ele, ok do Gabriel em 01/01/2027).
 
 ## Mapa do Nilo
 

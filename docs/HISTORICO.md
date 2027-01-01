@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.241.1** (texto da Arena: "franceses" no lugar de "medievais").
 - **v0.241.0** (França: Coustillier, Voulgier e Gendarme, Base da Era II em forma de vila, tropas sem chifres, Catedral e Ferraria).
 - **v0.240.0** (França: Franco-arqueiro e Navio de fogo de lança de fogo).
 - **v0.239.0** (Debug Grécia: obra, dano, ruína e pedestais de relíquia da Forja e do Santuário).
