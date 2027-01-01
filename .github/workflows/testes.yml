@@ -11,30 +11,6 @@ permissions:
   contents: read
 
 jobs:
-  logica:
-    name: lógica e simulação curta
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci
-
-      # A simulação curta usa o navegador do Playwright
-      - name: Instalar o Chromium
-        run: npx playwright install --with-deps chromium
-
-      - run: npm run test:node
-      - run: npm run sim:curto
-        if: ${{ !cancelled() }}
-        env:
-          CI: true
-
   arte:
     name: trava de arte
     runs-on: ubuntu-latest

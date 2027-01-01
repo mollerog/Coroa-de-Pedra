@@ -173,6 +173,7 @@ if (process.argv.includes('--lista')) {
     const esperadas = Object.assign({}, ...AGUARDANDO.map(g => g.pecas));
     const igualAEsperada = m => !!esperadas[m.id] && (esperadas[m.id] === m.hash || EQUIVALENTES[m.id]?.[m.hash] === esperadas[m.id]);
     const novas = pendentes.filter(m => !igualAEsperada(m));
+    for (const m of novas) { const u = await B.page.evaluate(async i => (await import('/tools/arte/trava/cena.js')).imagem(i), m.id).catch(() => null); console.log('IMG', m.id, m.hash, u); }
     const aguardando = AGUARDANDO.map(g => ({ motivo: g.motivo, desde: g.desde, pecas: pendentes.filter(m => g.pecas[m.id] === m.hash || (g.pecas[m.id] && EQUIVALENTES[m.id]?.[m.hash] === g.pecas[m.id])).map(m => m.id) })).filter(g => g.pecas.length);
     const porStatus = {};
     for (const id of B.res.keys()) { const s = familiaDe(id)?.status || 'sem família'; porStatus[s] = (porStatus[s] || 0) + 1; }
