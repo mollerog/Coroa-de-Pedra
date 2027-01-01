@@ -80,7 +80,7 @@ function raider(u) {
   legs(g, '#5a4a38', '#3b2a1c');
   at(l, g.y, (u.walking ? 0.06 : 0) + b.v * 0.14, () => {
     const c = chop(b, g), rest = !b.v;
-    const atras = rest && semChifre;   // França: machado deitado para trás, por baixo da cabeça
+    const atras = rest && semChifre && age >= 5;   // França: machado deitado para trás, por baixo da cabeça
     const hx = rest ? (atras ? 0.4 : 5) + g.sw * 0.5 : c.hx, hy = rest ? (atras ? -4.6 : -2.4) : c.hy, ang = rest ? (atras ? -1.15 : 0.34) : c.ang;   // parado: machado em pé na frente, sem tampar o rosto
     arm(3.2, -7.8, hx + Math.sin(ang) * 4.4, hy - Math.cos(ang) * 4.4, 1, tint(sl(sleeve), 0.78), TAN);
     part(TUNIC, sleeve, () => { ellipse(4.6, -2, 1.7, 8, '#8c7850'); patch(-1.6, 1.6, '#8a7248'); patch(2.4, 2.4, '#99835a'); });
