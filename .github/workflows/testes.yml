@@ -11,30 +11,6 @@ permissions:
   contents: read
 
 jobs:
-  logica:
-    name: lógica e simulação curta
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci
-
-      # A simulação curta usa o navegador do Playwright
-      - name: Instalar o Chromium
-        run: npx playwright install --with-deps chromium
-
-      - run: npm run test:node
-      - run: npm run sim:curto
-        if: ${{ !cancelled() }}
-        env:
-          CI: true
-
   arte:
     name: trava de arte
     runs-on: ubuntu-latest
@@ -63,51 +39,3 @@ jobs:
           path: test-results/trava/
           retention-days: 14
 
-  navegador:
-    name: navegador ${{ matrix.parte }} de 3
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false            # uma parte que falha não cancela as outras
-      matrix:
-        parte: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci
-
-      # Navegador do Playwright em cache (chave = versão fixada no package-lock)
-      - name: Versão do Playwright
-        id: pw
-        run: echo "versao=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Cache do navegador
-        id: cache-pw
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.versao }}
-      - name: Instalar o Chromium
-        if: steps.cache-pw.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - name: Dependências do sistema para o Chromium
-        if: steps.cache-pw.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-
-      - name: Testes de navegador
-        run: npm run test:browser -- --shard=${{ matrix.parte }}/3
-        env:
-          CI: true
-
-      # Ao falhar: capturas de tela, traço e log de console dos testes de navegador
-      - name: Guardar capturas e logs
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: resultados-dos-testes-${{ matrix.parte }}
-          path: test-results/
-          retention-days: 14

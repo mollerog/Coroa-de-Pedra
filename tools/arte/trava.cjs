@@ -195,6 +195,7 @@ if (process.argv.includes('--lista')) {
         fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Trava de arte: ${n} peças NÃO aprovadas, aguardando avaliação\n\n` + aguardando.map(g => `- ${g.pecas.length}: ${g.motivo}\n`).join(''));
       }
     }
+    for (const m of novas) console.log('IMG', m.id, m.hash, await B.page.evaluate(async i => (await import('/tools/arte/trava/cena.js')).imagem(i), m.id));
     if (novas.length) console.log(`\nDIFERENÇAS NOVAS, sem aprovação nem registro de espera: ${novas.length}`);
     for (const m of novas.slice(0, 20)) console.log('  ', m.o, m.id, '·', familiaDe(m.id)?.status || 'sem família', '· antes', A.res.get(m.id)?.hash, '· agora', m.hash);
     console.log('relatório em ' + path.relative(RAIZ, saida));
