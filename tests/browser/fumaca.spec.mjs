@@ -297,7 +297,9 @@ test('Debug civilizações: menu com França, Egito, Grécia e os povos que rece
   await expect(jogo.locator('[data-panel="civs"]')).toHaveCount(0);   // escondido até os 6 toques na coroa
   const seis = async () => { for (let i = 0; i < 6; i++) await jogo.click('.modescrown'); };
   await seis(); await expect(jogo.locator('[data-panel="civs"]')).toHaveCount(1);
+  await expect(jogo.locator('#secretNote.on')).toHaveText('Debug civilizações ativado');
   await seis(); await expect(jogo.locator('[data-panel="civs"]')).toHaveCount(0);
+  await expect(jogo.locator('#secretNote.on')).toHaveText('Debug civilizações desativado');
   await seis(); await jogo.click('[data-panel="civs"]');
   await expect(jogo.locator('#overlayContent [data-start]')).toHaveCount(7);
   await jogo.click('[data-start="showcase-egito"]');

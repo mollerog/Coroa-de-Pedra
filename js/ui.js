@@ -1788,6 +1788,16 @@ function benchBar() {
   $('benchSize').onchange = $('benchRestart').onclick = () => { bench.size = Number($('benchSize').value); app.paused = false; onStart('desempenho'); };
   $('benchFull').onclick = () => { bench.size = Number($('benchSize').value); app.paused = false; startSequence(); };
 }
+// Aviso discreto dos dois toques secretos (versão e coroa). O #toast não aparece no menu, por isso é à parte
+let secretTimer;
+function secretNote(text) {
+  let el = $('secretNote');
+  if (!el) { el = document.createElement('div'); el.id = 'secretNote'; el.setAttribute('role', 'status'); $('app').appendChild(el); }
+  el.textContent = text;
+  el.classList.add('on');
+  clearTimeout(secretTimer);
+  secretTimer = setTimeout(() => el.classList.remove('on'), 2500);
+}
 // Ferramentas de teste de desempenho (relatórios, medidor, Debug desempenho e
 // Debug inimigo pronto): escondidas. 7 toques no número da versão, no menu
 // inicial, mostram ou escondem de novo (fica guardado neste aparelho).
@@ -1802,6 +1812,7 @@ function tapVersion() {
   versionTaps = 0;
   try { localStorage.setItem(TOOLS_KEY, testTools() ? '0' : '1'); } catch { return; }
   sfx('click'); showIntro('main');
+  secretNote(`Ferramentas de teste ${testTools() ? 'ativadas' : 'desativadas'}`);
 }
 // Relatório de desempenho (Debug mestre e Infinity): botão na pausa, no fim e, o último guardado, no menu
 let probeResult;
@@ -1959,6 +1970,7 @@ function tapCrown() {
   crownTaps = 0;
   try { localStorage.setItem(DEBUG_KEY, debugShown() ? '0' : '1'); } catch { /* sem armazenamento: não lembra */ return; }
   sfx('click'); showIntro('modes');
+  secretNote(`Debug civilizações ${debugShown() ? 'ativado' : 'desativado'}`);
 }
 const civsCard = `<button class="levelcard civscard" data-panel="civs">
     <span class="lvtext"><span class="lvname">Debug civilizações</span><span class="lvinfo">veja os desenhos de cada civilização; só para olhar</span></span>
