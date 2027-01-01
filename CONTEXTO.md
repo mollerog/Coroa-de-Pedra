@@ -110,6 +110,8 @@ Tipo `nile` (letra V) em `map.js` (`carveRiver`, `nileDesert`, `turnMap`: gira o
 - Campanha: o robô do `sim` não serve para medir a dificuldade da missão (não perde aldeão); os horários das incursões vêm do playtest humano. Missão 2 publicada na v0.229.0 (Egito x inimigo roteirizado, ok do Gabriel em 30/12); falta o playtest, dificuldade não medida. Missão 3 não aprovada.
 - O que o Age of Empires 1 tem e o nosso não (só possibilidades, nada aprovado): `docs/jogo/11-pendencias-age1.md`.
 - "Aldeão não alcança a mina do meio": não foi reproduzido; aguardando o usuário descrever o que acontece.
+- IA Difícil quase não fecha a muralha (medido em 01/01/2027, 16 mapas 48, 16 min: 0/16 na v0.243.0, 4/16 na v0.244.0) e faz o Monumento em só ~1/3 (6/16 e 5/16). Causa não investigada. Os testes `ia-muralha` e `monumento` usam semente escolhida.
+- Relíquias: no Pequeno Livre com relevo, raramente sai um mapa sem nenhum baú (semente 205; 1 em 60 no sorteio medido). Não corrigido.
 - IA acumulando recursos: falta uma etapa de balanceamento.
 - IA sem Moinho em ~4% das partidas (3/80 na v0.93.0, 4/80 na v0.94.0): `millBestSpot` exige lote livre encostado em ≥ 2 Fazendas e às vezes não há nenhum.
 - IA nas Ilhas: no mapa P-J-I-1 às vezes não desembarca em 15 min (1 de 3 sorteios, igual na v0.103.0); nos mapas 2 a 4, 9 de 9. O teste usa o mapa 2; causa não investigada.
