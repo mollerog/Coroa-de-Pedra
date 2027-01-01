@@ -44,7 +44,7 @@ const COLUNAS = [
   'seg:palisade:pgp', 'seg:palisade:pGGGp', 'seg:wall:pgp', 'seg:wall:pGGGp',   // recintos fechados e a diagonal: seção Muralhas
   'eg_base', 'eg_house', 'eg_house-b', 'eg_house-c', 'eg_store', 'eg_store-b', 'eg_farm', 'eg_farm-b', 'eg_farm-c', 'eg_mill', 'eg_mill-b', 'eg_mine', 'eg_mine-stone', 'eg_market', 'eg_barracks', 'eg_archery', 'eg_blacksmith', 'eg_chapel', 'eg_stable', 'eg_tower', 'eg_watch', 'eg_siege', 'eg_temple', 'eg_tavern', 'eg_mon_abund', 'eg_mon_guerra', 'eg_mon_saber', 'eg_citadel', 'eg_beasthouse', 'eg_dock', 'eg_library', 'eg_sawmill', 'eg_fold', 'eg_outpost', 'eg_masonry', 'eg_deepmine', 'eg_deepquarry',
   'eg_seg:palisade:pgp', 'eg_seg:palisade:pGGGp', 'eg_seg:wall:pgp', 'eg_seg:wall:pGGGp',   // construções do Egito
-  'gr_base', 'gr_house', 'gr_store', 'gr_farm', 'gr_mill', 'gr_temple', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery', 'gr_stable', 'gr_siege', 'gr_tower', 'gr_watch', 'gr_blacksmith', 'gr_chapel', 'gr_library', 'gr_tavern',   // da Grécia
+  'gr_base', 'gr_house', 'gr_store', 'gr_farm', 'gr_mill', 'gr_temple', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery', 'gr_stable', 'gr_siege', 'gr_tower', 'gr_watch', 'gr_blacksmith', 'gr_chapel', 'gr_library', 'gr_tavern', 'gr_masonry', 'gr_dock',   // da Grécia
 ];
 const prefixo = c => c.startsWith('eg_') ? 'egypt' : c.startsWith('gr_') ? 'greek' : 'medieval';
 const puro = c => c.replace(/^(eg|gr)_/, '');
@@ -98,7 +98,7 @@ const NOMES = {
 export function legendaDe(c, era) {
   const tipo = c === 'gr_base' ? 'keep' : puro(c);
   if (prefixo(c) === 'greek') return { t: greekName(tipo) || BUILDINGS[tipo].name,
-    t2: (c === 'gr_temple' || c === 'gr_stable' || c === 'gr_siege' || c === 'gr_chapel' || c === 'gr_library') && era < 3 ? 'desenho da Era III' : (opcoes.obra || opcoes.dano) && !temSitio(puro(c) === 'base' ? 'keep' : puro(c), era) ? (opcoes.obra ? 'sem obra desenhada' : 'sem dano desenhado') : ['gr_mill', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery', 'gr_tower', 'gr_watch', 'gr_blacksmith', 'gr_tavern'].includes(c) && era === 1 ? 'desenho da Era II' : 'aprovado' };
+    t2: (c === 'gr_temple' || c === 'gr_stable' || c === 'gr_siege' || c === 'gr_chapel' || c === 'gr_library' || c === 'gr_masonry') && era < 3 ? 'desenho da Era III' : (opcoes.obra || opcoes.dano) && !temSitio(puro(c) === 'base' ? 'keep' : puro(c), era) ? (opcoes.obra ? 'sem obra desenhada' : 'sem dano desenhado') : ['gr_mill', 'gr_mine', 'gr_sawmill', 'gr_market', 'gr_outpost', 'gr_barracks', 'gr_archery', 'gr_tower', 'gr_watch', 'gr_blacksmith', 'gr_tavern', 'gr_dock'].includes(c) && era === 1 ? 'desenho da Era II' : 'aprovado' };
   if (c === 'house-b' && era === 1) return { t: 'Casa de palha', t2: 'atual, desde v0.143.0' };   // só o desenho da Era I mudou
   const v = Object.keys(DESENHO).find(k => DESENHO[k].includes(c));
   return { t: NOMES[c] || BUILDINGS[c === 'base' ? 'keep' : c].name, t2: v ? 'atual, desde v' + v : 'atual' };
@@ -147,8 +147,8 @@ function por(type, x, y, team, era, extra) {
 
 function coluna(c, cx, cy, team, era, flip, look) {
   if (c.startsWith('gr_')) {
-    const n = G.buildings.length, b = coluna(puro(c), cx, cy, team, era, flip, look);
-    for (const p of G.buildings.slice(n)) p.greek = true;
+    const n = G.buildings.length, porto = c === 'gr_dock', b = coluna(puro(c), cx, cy, team, era, porto ? false : flip, porto ? 'frente' : look);   // o Porto grego só tem a água na frente
+    for (const p of G.buildings.slice(n)) { p.greek = true; if (porto) delete p.look; }
     return b;
   }
   if (c.startsWith('eg_')) {   // o trecho de muralha são várias peças: marca todas as que entraram
@@ -167,7 +167,7 @@ function coluna(c, cx, cy, team, era, flip, look) {
     for (let d = 0; d < fundo; d++) for (let k = k0; k <= k1; k++) { const [i, j] = casa(k, d), n = tileIndex(i, j); G.tile[n] = 1; G.blocked[n] = 1; }
     const d = por('dock', x, y, team, era, extra);
     if (lado === 1) {   // barco e cardume só na de frente: nas outras a faixa é curta
-      const u = addUnit('fishboat', x + 0.5, y + 5.5, team); u.manual = true; u.carry = 8; u.carryType = 'food';
+      if (look !== 'frente') { const u = addUnit('fishboat', x + 0.5, y + 5.5, team); u.manual = true; u.carry = 8; u.carryType = 'food'; }   // sem barco medieval no Porto grego
       addResource('fish', x + 2, y + 6);
     }
     return d;

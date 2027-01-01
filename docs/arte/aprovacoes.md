@@ -539,3 +539,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Serras de 3, 6 e 9 casas e ravina desenhadas no jogo; tela Nova partida com os tipos Montanhas e Ravinas.
 - No jogo a pedra saiu um pouco menos detalhada que nas imagens das alturas (desenho acelerado para não travar); isso foi dito a ele antes do ok.
 - **APROVADO** por Gabriel em 01/01/2027: alturas 13:30 BRT ("Aprovo as três"); tela e publicação 14:12 BRT ("Aprovo, pode publicar").
+
+## 082 · Biblioteca, Taverna, Marmoraria e Porto gregos (v0.245.0)
+
+- Só o Debug civilizações. A trava de arte não cobre as construções gregas; o barco guardado no Porto entrou em `ships-art.js` sem mudar nenhum pixel dos barcos do jogo.
+- Fontes em `docs/arte/originais/grecia/` (branch `arte/grecia`).
+- Porto: só a posição com água na frente. As outras três ainda não foram mostradas a ele.
+- **APROVADO** por Gabriel em 01/01/2027: Biblioteca e Taverna (15:18 e 15:23 BRT); barco de pesca grego 15:50 ("O barco tá com ok"); Porto e Marmoraria e publicação 15:55 ("a Porto e a Pedreira tá aprovado, tá? Aí pode publicar junto com as outras duas construções."; por "Pedreira" entendemos a Marmoraria).

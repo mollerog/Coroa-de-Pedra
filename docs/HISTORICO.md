@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.243.0** (relevo solto nos outros mapas).
 - **v0.242.0** (aviso pequeno ao ligar e desligar o Debug civilizações e as ferramentas de teste).
 - **v0.241.1** (texto da Arena: "franceses" no lugar de "medievais").
 - **v0.241.0** (França: Coustillier, Voulgier e Gendarme, Base da Era II em forma de vila, tropas sem chifres, Catedral e Ferraria).
