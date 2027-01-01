@@ -645,7 +645,7 @@ function drawCleaver(u, color, era) {
     if (five) part('M-2.6-9.8C-8-8-10.6-1-12 8L-9.4 6.4L-8 9.2L-5.4 6.4L-3 7.8C-2.6 2-2.2-4-.8-9.4Z', color, () => { ellipse(-8, 0, 1.6, 6, tint(color, 0.72)); line('M-11.6 7L-9.4 5.4L-8 8.2L-5.4 5.4L-3.2 6.6', GOLD, 1.3); });   // capa longa
     if (!poor) part('M-2.6-9.8C-6.2-8.6-7.8-4.6-7.4.8L-5.6-.8L-4.6 1.6L-3 .2C-3-3.2-2.4-6.8-1-9.2Z', five ? '#4d382a' : '#8d8a86', () => ellipse(-5.6, -3, 1.2, 4, five ? '#6e5240' : '#b4b0aa'));   // manto de pele
     const swing = b.v !== 0;
-    const ang = b.v > 0 ? lerp(-0.6, 2.1, b.v) : swing ? lerp(0.5, -0.9, -b.v) : 0.55 + g.sw * 0.06;
+    const ang = b.v > 0 ? lerp(-0.6, 2.1, b.v) : swing ? lerp(0.5, -0.9, -b.v) : (u.fr ? -0.85 : 0.55) + g.sw * 0.06;   // França: parado, machado para trás
     const hx = b.v > 0 ? lerp(-2, 5.4, b.v) : swing ? lerp(1.4, -3, -b.v) : 1.4, hy = b.v > 0 ? lerp(-13, -4.6, b.v) : swing ? lerp(-4.6, -12.6, -b.v) : -4.2 + g.sw * 0.4;
     const fx = hx - Math.sin(ang) * 3.4, fy = hy + Math.cos(ang) * 3.4;   // mão de trás, mais perto da ponta do cabo
     arm(3.4, -7.8, hx, hy, 1, tint(sleeve, 0.75), SKIN);
@@ -658,9 +658,11 @@ function drawCleaver(u, color, era) {
       part('M-.6.8C1 0 2.8.2 4 .8C4.4 3.2 3.4 6 1.8 7.4C1 6-.2 6.2-.8 4.8C-1.6 3.4-1.4 1.8-.6.8Z', '#b4552a', () => line('M1.6 1.6L1.8 6', '#d8794a', 0.7), 0.8);   // barba
       if (five && u.fr) {   // França: chapéu de ferro de aba larga com penacho
         part('M-.6-6C-2.6-10.8-6.6-11.8-9.6-9C-7-9.2-5.4-8.2-4.4-6.6C-6-6.6-7.6-5.4-8.4-3.4C-6-4.2-3.4-4-1.8-3.4Z', color, () => ellipse(-4.4, -8.6, 2.2, 1, tint(color, 1.3)), .9);
-        part('M-3.2-2.4C-3.2-6-1-7.8.8-7.7C2.8-7.6 4.2-6 4.1-2.4Z', STEEL, () => { ellipse(3.2, -4, 1.6, 3, STEEL_DK); ellipse(-1.2, -5.6, 1, 1.3, EDGE); });
-        part('M-6.4-1C-4.6-3.6 4.6-3.8 7-1.4C4.6-.2-4.2 0-6.4-1Z', STEEL, () => ellipse(.6, -.5, 6, .8, STEEL_DK));
-        line('M-3.2-3.1C-1-2.4 2-2.5 4-3.1', GOLD, 1.3);
+        at(0, -1.7, 0, () => {
+          part('M-3.2-2.4C-3.2-6-1-7.8.8-7.7C2.8-7.6 4.2-6 4.1-2.4Z', STEEL, () => { ellipse(3.2, -4, 1.6, 3, STEEL_DK); ellipse(-1.2, -5.6, 1, 1.3, EDGE); });
+          part('M-6.4-1C-4.6-3.6 4.6-3.8 7-1.4C4.6-.2-4.2 0-6.4-1Z', STEEL, () => ellipse(.6, -.5, 6, .8, STEEL_DK));
+          line('M-3.2-3.1C-1-2.4 2-2.5 4-3.1', GOLD, 1.3);
+        });
       } else if (five) {   // elmo de chifres
         part('M-2.4-4.6C-6-5.6-8-8.6-7.4-12.6C-5.6-9.6-3.6-8-.8-7.2Z', '#f0e6cc', () => line('M-7-11C-5.8-8.8-4-7.4-2-6.6', GOLD, 1), 0.9);
         part('M2.8-5.6C6-7 7.4-10 6.4-13.6C5.2-11 3.6-9.2 1.4-8Z', '#f0e6cc', null, 0.9);
@@ -676,6 +678,7 @@ function drawCleaver(u, color, era) {
     sobreOmbro(-2.6, -7.6, () => { gola(); cabeca(); });
     if (five) { dot(-6 + lunge * 0, -8.6, 2.6, OUT); dot(-6, -8.6, 2, STEEL); dot(-6.5, -9.1, .7, EDGE); }
     at(hx, hy, ang, () => { ctx.scale(five ? 1.18 : 1.05, five ? 1.18 : 1.05); axe(five, poor); });
+    if (u.fr && !swing) cabeca();
     for (const [x, y] of [[hx, hy], [fx, fy]]) { dot(x, y, 1.7, OUT); dot(x, y, 1.2, SKIN); }
   });
 }

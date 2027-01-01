@@ -80,7 +80,8 @@ function raider(u) {
   legs(g, '#5a4a38', '#3b2a1c');
   at(l, g.y, (u.walking ? 0.06 : 0) + b.v * 0.14, () => {
     const c = chop(b, g), rest = !b.v;
-    const hx = rest ? 5 + g.sw * 0.5 : c.hx, hy = rest ? -2.4 : c.hy, ang = rest ? 0.34 : c.ang;   // parado: machado em pé na frente, sem tampar o rosto
+    const atras = rest && semChifre;   // França: machado deitado para trás, por baixo da cabeça
+    const hx = rest ? (atras ? 3 : 5) + g.sw * 0.5 : c.hx, hy = rest ? -2.4 : c.hy, ang = rest ? (atras ? -0.85 : 0.34) : c.ang;   // parado: machado em pé na frente, sem tampar o rosto
     arm(3.2, -7.8, hx + Math.sin(ang) * 4.4, hy - Math.cos(ang) * 4.4, 1, tint(sl(sleeve), 0.78), TAN);
     part(TUNIC, sleeve, () => { ellipse(4.6, -2, 1.7, 8, '#8c7850'); patch(-1.6, 1.6, '#8a7248'); patch(2.4, 2.4, '#99835a'); });
     // colete de pele, com a barra em pontas
@@ -104,6 +105,7 @@ function raider(u) {
     part('M-5.4-6.2C-5.6-8.8-3.8-10.2-1.8-9.9C-.2-9.6.4-8.2.2-6.8L-1-5.8L-2-6.6L-3.2-5.4L-4.2-6.4Z', '#7d5230', () => ellipse(-2.9, -9, 1.6, 0.8, '#a87646'));
     shoulder();
     at(hx, hy, ang, axe);
+    if (atras) cabeca();
     grip(hx, hy, TAN); grip(hx + Math.sin(ang) * 4.4, hy - Math.cos(ang) * 4.4, TAN);
   });
 }
