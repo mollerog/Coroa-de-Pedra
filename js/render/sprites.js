@@ -4,7 +4,7 @@
 // (0, 0) é o pé da unidade e a escala do zoom já está aplicada.
 // Para trocar por imagens no futuro, é aqui que se mexe.
 // =====================================================================
-import { civIcon, franceEra } from '../civ.js';
+import { civIcon, french } from '../civ.js';
 import { drawEgypt, isEgyptArt } from './egypt-art.js';
 import { furyOf, weighed } from '../poderes.js';
 import { TEAM_COLORS, CARRY_CAPACITY, WHEELBARROW, UNITS } from '../config.js';
@@ -364,7 +364,7 @@ export function drawUnit(u) {
   if (!style.noFootShadow) ellipse(0, 0, big ? 21 : 7, big ? 6.4 : 3.5, 'rgba(0,0,0,.3)');
   drawBuilderMark(u); drawWardMark(u); drawRopedMark(u); ctx.restore();
   if (weighed(u)) { drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy); return drawWeighed(u, sx, sy); }
-  if (UNITS[u.type].outlaw) return drawBandit({ ...u, type: UNITS[u.type].outlaw }, sx, sy, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], franceEra(u, u.era || (G.age ? G.age[u.team] : 1)));   // bandido recrutado
+  if (UNITS[u.type].outlaw) return drawBandit({ ...u, type: UNITS[u.type].outlaw, fr: french(u) }, sx, sy, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1));   // bandido recrutado
   return drawFigure(u, u.hitFlash > 0 ? '#fff' : TEAM_COLORS[u.team], u.era || (G.age ? G.age[u.team] : 1), sx, sy);
 }
 

@@ -350,8 +350,8 @@ export function drawBandit(u, sx, sy, color = null, era = 1) {
   const f = { id: 0, walking: !!u.walking, state: u.state, attackAnim: 0, cooldown: 9 };
   if (u.attackAnim > 0) f.attackAnim = Math.ceil(Math.min(1, u.attackAnim / 0.3) * 8) / 8 * 0.3 - 0.01;
   else if (u.state === 'attack' && !u.walking) { const q = B.rng ? 0.14 : 0.07; f.cooldown = Math.min(B.rng ? 9 : 0.35, Math.max(0, Math.round((u.cooldown || 0) / q) * q)); }
-  const sig = ['bd', u.type, f.walking ? 'w' + k : f.state === 'attack' ? 'a' : '', f.attackAnim.toFixed(2), f.cooldown.toFixed(2), z >= 0.7 ? 1 : 0, color || '', E, u.look || ''].join('|');
-  const figure = () => { const now = G.time; G.time = k / STEPS / V; setNear(z >= 0.7); own = color; age = E; semChifre = u.look === 'fr'; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); B.art(f); ctx.restore(); own = null; age = 1; G.time = now; };
+  const sig = ['bd', u.type, f.walking ? 'w' + k : f.state === 'attack' ? 'a' : '', f.attackAnim.toFixed(2), f.cooldown.toFixed(2), z >= 0.7 ? 1 : 0, color || '', E, u.fr ? 'fr' : ''].join('|');
+  const figure = () => { const now = G.time; G.time = k / STEPS / V; setNear(z >= 0.7); own = color; age = E; semChifre = !!u.fr; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); B.art(f); ctx.restore(); own = null; age = 1; G.time = now; };
   ctx.save();
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
   if (style.cache && ctx.canvas === canvas) drawCached(sig, '', [sx, sy], (E >= 4 ? [34, 56, 46, 8] : [30, 46, 46, 6]).map(v => v * (B.big || 1)), figure, undefined, false, true); else figure();

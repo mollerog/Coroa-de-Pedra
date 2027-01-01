@@ -67,9 +67,9 @@ const FRASES = [
   ['para Torre e Balista', 'para torres'],
   ['caça atiradores, Monges, Sacerdotes e aldeões', 'caça atiradores, sacerdotes e quem coleta'],
   // alvo de quem converte (tipos do inimigo)
-  ['só Lanceiro, Espadachim, Templário, Guarda, Quebra-escudo, Machadeiro, Montante e bandido recrutado que luta de perto', 'só quem luta a pé e de perto'],
+  ['só Lanceiro, Espadachim, Templário, Guarda, Quebra-escudo, Coustillier, Voulgier e bandido recrutado que luta de perto', 'só quem luta a pé e de perto'],
   ['só Arqueiro, Emboscador, Escaramuçador, Besteiro, Arcabuzeiro, Mateiro, Mascarado, Fundeiro e Paveseiro', 'só quem atira a pé'],
-  ['só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Laçador, Camelo de guerra e Cavaleiro negro', 'só tropas montadas'],
+  ['só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Laçador, Camelo de guerra e Gendarme', 'só tropas montadas'],
   ['só Aríete, Catapulta e Bombarda', 'só máquinas de cerco'],
   ['a catapulta acerta menos gente', 'o cerco acerta menos gente'],
   // ataque, ferraria e torres
@@ -151,7 +151,7 @@ const NOMES = [
   nome('Paliçada', 'Cerca de junco'), nome('paliçada', 'cerca de junco'),
   [/(?<![\p{L}\d])1 Guarda(?![\p{L}])/gu, '1 Adagueiro'], [/(?<![\p{L}\d])(\d+) Guardas?(?![\p{L}])/gu, '$1 Adagueiros'],
   nome('Torre de vigia', 'Vigia'), nome('Torres de vigia', 'Vigias'), nome('torre de vigia', 'vigia'),
-  nome('Cavaleiros negros', 'Carros cananeus'), artigo('Taverna', 'Acampamento de estrangeiros', 'f2m'),
+  nome('Gendarmes', 'Carros cananeus'), artigo('Taverna', 'Acampamento de estrangeiros', 'f2m'),
   nome('Fazendas', 'Campos irrigados'), artigo('Fazenda', 'Campo irrigado', 'f2m'),
   nome('Base(?! (?:inimiga|vermelha|azul))', 'Casa do governador'),
   nome('(?<=[Ss]ua |na |Na )base(?! (?:dele|inimiga|vermelha|azul))', 'Casa do governador'),

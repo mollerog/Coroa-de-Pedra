@@ -34,7 +34,7 @@ export const bandEra = (age, team = 0) => [5, 4, 3, 2].find(e => e <= age && ban
 export const bandText = (era, n, team = 0) => bandTypes(era, n, team).map(([t, k]) => `${k} ${k > 1 ? civPlural(t) || MERC_PLURAL[t] : civName(t) || UNITS[t].name}`).join(' e ');
 // Nome do prédio no lado do jogador (no Egito, Acampamento: masculino)
 const house = team => civName('tavern', team), inIt = team => house(team) ? 'no Acampamento' : 'na Taverna';
-export const MERC_PLURAL = { axeman: 'Machadeiros', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Montantes', blackknight: 'Cavaleiros negros' };
+export const MERC_PLURAL = { axeman: 'Coustilliers', slinger: 'Fundeiros', paveser: 'Paveseiros', greatsword: 'Voulgiers', blackknight: 'Gendarmes' };
 export const hireCost = (era, n) => ({ gold: MERC.price[era][n] });
 export const waitOf = (team, n) => MERC.wait[n] * (cityOn(team, 'contract') ? MERC.quick : 1);
 // Segundos que ainda faltam para a Taverna juntar um grupo de n

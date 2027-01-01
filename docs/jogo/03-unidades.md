@@ -249,22 +249,22 @@ No lado Egito o prédio é o **Acampamento de estrangeiros** e os grupos têm os
 
 Não se treinam e não recebem melhorias do Ferreiro. Cada era libera um grupo novo; os antigos continuam à venda.
 
-Tabela abaixo: Egito. Na **França** o Machadeiro, o Montante e o Cavaleiro negro não existem: Era II 10 ou 5 Fundeiros; Eras III e IV 10 ou 5 Paveseiros; a Era V não tem grupo próprio (preços iguais aos da tabela).
+Tabela abaixo: nomes da **França** (Egito: os mesmos números, com os nomes acima).
 
 | Grupo | Composição de 10 (o de 5 leva 3 + 2) | 5 | 10 | Chega em |
 |---|---|---|---|---|
-| Era II | 6 Machadeiros + 4 Fundeiros | 400 ouro | 800 ouro | 25 s |
-| Era III | 6 Machadeiros + 4 Paveseiros | 600 | 1200 | 10 s |
-| Era IV | 6 Paveseiros + 4 Montantes | 800 | 1600 | 10 s |
-| Era V | 6 Montantes + 4 Cavaleiros negros | 1000 | 2000 | 10 s |
+| Era II | 6 Coustilliers + 4 Fundeiros | 400 ouro | 800 ouro | 25 s |
+| Era III | 6 Coustilliers + 4 Paveseiros | 600 | 1200 | 10 s |
+| Era IV | 6 Paveseiros + 4 Voulgiers | 800 | 1600 | 10 s |
+| Era V | 6 Voulgiers + 4 Gendarmes | 1000 | 2000 | 10 s |
 
 | Mercenário | Vida | Dano | Alcance | Recarga | Especial |
 |---|---|---|---|---|---|
-| Machadeiro | 85 | 8 | 1 | 1,0 s | +6 em construção |
+| Coustillier | 85 | 8 | 1 | 1,0 s | +6 em construção |
 | Fundeiro | 45 | 6 | 5 | 1,5 s | +3 contra Lanceiro |
 | Paveseiro | 80 | 10 | 5 | 2,4 s | leva metade do dano de tiro; +6 contra montado |
-| Montante | 120 | 14 | 1 | 1,5 s | fere com metade do dano quem está em volta; +4 contra Lanceiro |
-| Cavaleiro negro | 160 | 13 | 1 | 1,2 s | montado; +5 contra atiradores |
+| Voulgier | 120 | 14 | 1 | 1,5 s | fere com metade do dano quem está em volta; +4 contra Lanceiro |
+| Gendarme | 160 | 13 | 1 | 1,2 s | montado; +5 contra atiradores |
 
 - **Espera:** 5 mercenários ficam prontos 3 min depois da Taverna pronta (ou do último contrato); 10, depois de 6 min. Contrato rápido tira um terço.
 - **Limite de grupos vivos:** 2 no mapa pequeno, 3 no médio, 5 no grande.

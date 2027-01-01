@@ -354,15 +354,15 @@ export const UNITS = {
   // Mercenários (Taverna, js/mercenarios.js): não se treinam; vêm em grupo, pagos em ouro, e não recebem melhorias do Ferreiro
   // (`merc`). `cost` = a parte de cada um no preço do grupo de 10 (conversão e estatísticas). pavise = fração do dano de tiro
   // que leva; cleave = o golpe pega os outros inimigos a até r casas do alvo, com essa fração do dano
-  axeman:     { name: 'Machadeiro', short: 'Machad.', hp: 85, spd: 1.55, dmg: 8, rng: 1, cd: 1.0, cost: { gold: 80 }, time: 0, merc: true, melee: true, vsBuilding: 6,
+  axeman:     { name: 'Coustillier', short: 'Coustil.', hp: 85, spd: 1.55, dmg: 8, rng: 1, cd: 1.0, cost: { gold: 80 }, time: 0, merc: true, melee: true, vsBuilding: 6,
               strong: 'Mercenário · bom contra construções de madeira · não recebe melhorias do Ferreiro' },
   slinger:    { name: 'Fundeiro', hp: 45, spd: 1.6, dmg: 6, rng: 5, cd: 1.5, cost: { gold: 80 }, time: 0, merc: true, bonus: { soldier: 3 },
               strong: 'Mercenário · atira pedras de longe, bom contra Lanceiro · frágil' },
   paveser:    { name: 'Paveseiro', hp: 80, spd: 1.25, dmg: 10, rng: 5, cd: 2.4, cost: { gold: 120 }, time: 0, merc: true, pavise: 0.5, bonus: { cavalry: 6 },
               strong: 'Mercenário · o pavês corta pela metade o dano de flecha · lento, fraco de perto' },
-  greatsword: { name: 'Montante', hp: 120, spd: 1.45, dmg: 14, rng: 1, cd: 1.5, cost: { gold: 160 }, time: 0, merc: true, melee: true, splash: 1.1, bonus: { soldier: 4 },
+  greatsword: { name: 'Voulgier', hp: 120, spd: 1.45, dmg: 14, rng: 1, cd: 1.5, cost: { gold: 160 }, time: 0, merc: true, melee: true, splash: 1.1, bonus: { soldier: 4 },
               strong: 'Mercenário · o golpe largo pega os inimigos em volta · fraco contra atiradores' },
-  blackknight: { name: 'Cavaleiro negro', short: 'Cav. negro', hp: 160, spd: 2.4, dmg: 13, rng: 1, cd: 1.2, cost: { gold: 200 }, time: 0, merc: true, melee: true, mounted: true, barH: 50,
+  blackknight: { name: 'Gendarme', short: 'Gendarme', hp: 160, spd: 2.4, dmg: 13, rng: 1, cd: 1.2, cost: { gold: 200 }, time: 0, merc: true, melee: true, mounted: true, barH: 50,
               bonus: { archer: 5, skirmisher: 5, horsearcher: 5 }, strong: 'Mercenário · cavalaria pesada · fraco contra Lanceiro' },
   // Monge: não luta. heal = vida que devolve por segundo a UMA unidade
   // por vez, a até "rng" casas. support = não é tropa de combate.
@@ -387,9 +387,9 @@ export const CONVERT = { base: 8, per: 10, hurt: 0.7, hit: 0.25, rest: 20, look:
 // Quem o Sacerdote converte sozinho (u.convClass; sem ela = Livre). types: null = qualquer um, menos aldeão
 export const CONVERT_CLASSES = {
   free:     { name: 'Livre',     icon: 'priest',   types: null, tip: 'a unidade mais cara por perto, nunca aldeão' },
-  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden', 'maceman', 'bugler', 'runner', 'climber', 'cleaver', 'ex_raider', 'ex_sneak', 'ex_brute', 'ex_deserter', 'axeman', 'greatsword'], tip: 'só Lanceiro, Espadachim, Templário, Guarda, Quebra-escudo, Machadeiro, Montante e bandido recrutado que luta de perto' },
+  infantry: { name: 'Infantaria', icon: 'soldier', types: ['soldier', 'swordsman', 'templar', 'warden', 'maceman', 'bugler', 'runner', 'climber', 'cleaver', 'ex_raider', 'ex_sneak', 'ex_brute', 'ex_deserter', 'axeman', 'greatsword'], tip: 'só Lanceiro, Espadachim, Templário, Guarda, Quebra-escudo, Coustillier, Voulgier e bandido recrutado que luta de perto' },
   ranged:   { name: 'Arqueiros', icon: 'archer',   types: ['archer', 'ambusher', 'skirmisher', 'crossbow', 'arquebus', 'ex_woodsman', 'ex_masked', 'slinger', 'paveser'], tip: 'só Arqueiro, Emboscador, Escaramuçador, Besteiro, Arcabuzeiro, Mateiro, Mascarado, Fundeiro e Paveseiro' },
-  cavalry:  { name: 'Cavalaria', icon: 'cavalry',  types: ['cavalry', 'horsearcher', 'lancer', 'roper', 'warcamel', 'blackknight'], tip: 'só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Laçador, Camelo de guerra e Cavaleiro negro' },
+  cavalry:  { name: 'Cavalaria', icon: 'cavalry',  types: ['cavalry', 'horsearcher', 'lancer', 'roper', 'warcamel', 'blackknight'], tip: 'só Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Laçador, Camelo de guerra e Gendarme' },
   siege:    { name: 'Cerco',     icon: 'catapult', types: ['ram', 'catapult', 'bombard'], tip: 'só Aríete, Catapulta e Bombarda' },
   villager: { name: 'Aldeões',   icon: 'villager', types: ['villager'], tip: 'só Aldeões' },
 };

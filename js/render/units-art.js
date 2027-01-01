@@ -19,7 +19,7 @@ import { drawCached } from './cache.js';
 import { shade } from './palette.js';
 import { drawNileDonkey, TAU, dot, fill, line, at, clipped, paw, limb, leg, drawBear, drawBuffalo, drawCamel, drawCat, drawElephant, drawGoat, drawSheep, SIZE, WHITE } from './fauna-art.js';
 import { toolOf, chargeUp, drawHaulAntigo } from './sprites.js';
-import { franceEra } from '../civ.js';
+import { french } from '../civ.js';
 import { drawRelic } from './relic-art.js';
 import { MERCS, FRANCE_MERCS, PRETO } from './merc-art.js';
 import { EGYPT_MERCS } from './egypt-mercs.js';
@@ -1708,7 +1708,7 @@ function frameOf(u, era) {
     f.cooldown = Math.min(shoots ? 9 : 0.35, Math.max(0, Math.round(u.cooldown / q) * q));
   }
   f.haul = u.haul; f.haulOld = u.haulOld; f.era = era;
-  if (u.look === 'fr' && (FRANCE_MERCS[f.type] || ['maceman', 'lancer', 'cleaver'].includes(f.type))) f.fr = 1;
+  if (french(u) && (FRANCE_MERCS[f.type] || ['maceman', 'lancer', 'cleaver'].includes(f.type))) f.fr = 1;
   if (f.type === 'archer' && f.tier === 2 && u.look !== 'ingleses') f.franco = 1;   // Franco-arqueiro (França); o do arco longo é o dos Ingleses
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
@@ -1725,8 +1725,8 @@ function boxOf(f) {
   const hit = f.attackAnim > 0 || f.state === 'attack';
   if (greekHoplite(f)) return [24, 52, 34, 8];
   if (f.civ === 'egypt' && UNITS[f.type].merc) return { axeman: [26, 46, 28, 8], slinger: [22, 44, 44, 8], paveser: [24, 42, 48, 8], greatsword: hit ? [34, 56, 40, 8] : [24, 52, 22, 8], blackknight: hit ? [54, 62, 44, 10] : [44, 52, 46, 10] }[f.type];   // Egito (egypt-mercs.js): o carro é bem mais largo
-  if (f.type === 'blackknight') return hit ? [36, 70, 42, 8] : [26, 56, 28, 8];
-  if (f.type === 'greatsword') return hit ? [44, 60, 46, 8] : [24, 44, 28, 8];
+  if (f.type === 'blackknight') return hit ? [36, 70, 42, 8] : [26, f.fr ? 60 : 56, 28, 8];
+  if (f.type === 'greatsword') return hit ? [44, 60, 46, 8] : [24, f.fr ? 52 : 44, 28, 8];
   if (f.type === 'axeman') return hit ? [30, 46, 32, 8] : [20, 40, 22, 8];
   if (f.type === 'slinger') return [28, 48, 34, 8];
   if (f.type === 'paveser') return [20, 40, 36, 8];
@@ -1744,7 +1744,7 @@ function boxOf(f) {
   if (f.civ === 'egypt' && f.type === 'catapult') return [36, 104, 36, 10];
   if (f.type === 'catapult' || f.type === 'bombard') return [32, 58, 44, 9];
   if (f.type === 'ram') return [40, 54, 62, 12];
-  if (f.type === 'lancer' || f.type === 'royalknight') return hit || f.charged ? [22, 46, 46, 6] : [20, 62, 20, 6];
+  if (f.type === 'lancer' || f.type === 'royalknight') return hit || f.charged ? [22, 46, 46, 6] : f.fr ? [24, 62, 24, 6] : [20, 62, 20, 6];
   if (f.type === 'scout') return hit ? [22, 44, 34, 6] : [20, 50, 20, 6];
   if (f.type === 'horsearcher') return [20, 46, 26, 6];
   if (f.type === 'roper') return [28, 62, 40, 6];
@@ -1769,7 +1769,6 @@ function boxOf(f) {
 }
 // Chamado pelo drawUnit sem transformação: (sx, sy) = pé da figura na tela
 export function drawFigure(u, color, era, sx, sy) {
-  era = franceEra(u, era);
   const f = frameOf(u, era), z = cam.zoom, k = UNITS[u.type].elite ? 1.2 : 1, side = u.face < 0 ? -1 : 1, haul = u.type === 'villager' && hauls(u);
   const paint = fn => { ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); fn(); ctx.restore(); };
   const figure = () => { const now = G.time; G.time = f.T; near = z >= 0.7; paint(() => { if (k > 1) ctx.scale(k, k); if (greekHoplite(f)) hoplite(color, f.walking ? 'walk' : f.attackAnim > 0 ? 'strike' : f.state === 'attack' ? 'ready' : 'idle', null); else FIGURES[f.type](f, color, era); }); G.time = now; };

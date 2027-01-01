@@ -395,7 +395,8 @@ function montarPoses(era) {
     const atual = mar && !egito && nome === repouso[0] ? `, atual v${tipo === 'fireship' ? '0.127.0' : '0.113.0'}` : '';
     const fixo = !saiu() && egito || campos.titulo || campos.nomes?.[tier];
     const nivel = tier && (SHIPS[tipo] || TROOPS[tipo]).techs[tier - 1];
-    const padrao = civ === 'ingleses' ? 'Arqueiro longo' : tier === undefined ? civName(tipo, 0, campos.fem) || (campos.fem ? 'Aldeã' : UNITS[tipo].name) : civName(nivel || tipo) || (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name;
+    const deles = { axeman: 'Machadeiro', greatsword: 'Montante', blackknight: 'Cavaleiro negro' };   // nomes de quem saiu da França
+    const padrao = saiu() && deles[tipo] ? deles[tipo] : civ === 'ingleses' ? 'Arqueiro longo' : tier === undefined ? civName(tipo, 0, campos.fem) || (campos.fem ? 'Aldeã' : UNITS[tipo].name) : civName(nivel || tipo) || (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name;
     rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), fixo ? semPrefixo(fixo) : padrao, (campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome) + atual + (fixa ? `, Era ${['I', 'II', 'III', 'IV', 'V'][fixa[1] - 1]}` : ''), mar ? 1.9 * 64 : undefined);
   });
   linhas.forEach(([tipo, tier, poses, egito], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, egito, p))));
