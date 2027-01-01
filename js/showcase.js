@@ -698,7 +698,7 @@ function montarPredios(era) {
 }
 // Ruínas paradas no lugar de cada prédio (sem kill: a Base daria fim de jogo)
 function emRuinas(era) {
-  const fica = b => b.greek && !temSitio(b.type, era);   // grega sem ruína desenhada continua de pé
+  const fica = b => b.greek && (b.type === 'farm' || !temSitio(b.type, era));   // grega sem ruína desenhada continua de pé (a Lavoura nunca vira ruína)
   for (const b of G.buildings) if (!fica(b)) G.effects.push({ greek: b.greek, team: b.team, kind: 'ruin', x: b.x, y: b.y, size: b.size, type: b.type, seed: b.id, flip: b.flip, egypt: b.egypt, look: b.look, model: b.model, era, t: 1, duration: Infinity });
   G.buildings = G.buildings.filter(fica);
 }

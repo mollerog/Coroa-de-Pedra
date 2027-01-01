@@ -6,6 +6,7 @@ import { worldToScreen } from '../camera.js';
 import { damageLevel, flamesAt, smokeAt, mirrored } from './buildings.js';
 import { temploEra } from './greece-temple-late.js';
 import { obraCidade, danoCidade, ruinaCidade, telhadosDeposito, telhadosPritaneu } from './greece-city-site.js';
+import { obraRoca, danoRoca, ruinaRoca, telhadosMoinho } from './greece-farm-site.js';
 import { obraCasa, danoCasa, ruinaCasa } from './greece-house-site.js';
 import { obraTemplo, danoTemplo, ruinaTemplo } from './greece-temple-site.js';
 import { casa } from './greece-casa.js';
@@ -29,12 +30,13 @@ const OFICIO = { blacksmith: 2, chapel: 3 };   // primeira era com desenho
 const ALA = { stable: 'est', siege: 'cer' };
 const TORRES = { tower: torreGrega, watch: vigiaGrega };
 const CIDADE = { keep: telhadosPritaneu, store: telhadosDeposito };
-export const temSitio = (type, era) => type === 'house' || !!CIDADE[type] || (!!TORRES[type] && era >= 2) || (type === 'temple' && era >= 4) || (!!ALA[type] && era >= 3) || (!!OFICIO[type] && era >= OFICIO[type]);
+export const temSitio = (type, era) => type === 'house' || !!CIDADE[type] || type === 'farm' || (type === 'mill' && era >= 2) || (!!TORRES[type] && era >= 2) || (type === 'temple' && era >= 4) || (!!ALA[type] && era >= 3) || (!!OFICIO[type] && era >= OFICIO[type]);
 // telhados da Casa (x, y a partir do centro, altura) onde nasce o fogo/fumaça do dano grave
 const ROOFS = { 1: [[-.3, -.29, 30]], 2: [[-.35, -.47, 31]], 3: [[-.4, -.63, 36], [-.62, .2, 24]], 4: [[.6, -.6, 62], [-.62, .2, 24]], 5: [[-.3, -.7, 64], [.6, -.7, 62]] };
 function fogo(b, era) {
   const [px, py] = worldToScreen(b.x + b.size / 2, b.y + b.size / 2), z = cam.zoom, s = mirrored(b) ? -1 : 1;
   const no = ([x, y, h]) => [px + s * (x - y) * 32 * z, py + (x + y) * 16 * z - h * z];
+  if (b.type === 'mill') return (era >= 4 ? smokeAt : flamesAt)(telhadosMoinho(era).map(no), 1.2);
   if (CIDADE[b.type]) return (era >= 4 ? smokeAt : flamesAt)(CIDADE[b.type](era).map(no), b.type === 'keep' ? 1.6 : 1.2);
   if (ALA[b.type]) return (era >= 4 ? smokeAt : flamesAt)(telhados(ALA[b.type], era).map(([x, y, h]) => [px + s * (x - y) * 32 * z, py + (x + y) * 16 * z - h * z]), 1.2);
   if (OFICIO[b.type]) return (era >= 4 ? smokeAt : flamesAt)(telhadosOficio(b.type, era).map(([x, y, h]) => [px + s * (x - y) * 32 * z, py + (x + y) * 16 * z - h * z]), 1.2);
@@ -47,6 +49,7 @@ export function drawGreek(b) {
   if (!temSitio(b.type, era)) return pronta(b, era);
   if (b.progress < 1) {   // 3 etapas: marcação, paredes e telhado
     const etapa = b.progress < .25 ? 0 : b.progress < .75 ? 1 : 2;
+    if (b.type === 'farm' || b.type === 'mill') return obraRoca(b, era, etapa);
     if (CIDADE[b.type]) return obraCidade(b, era, etapa);
     if (ALA[b.type]) return obraGrega(b, ALA[b.type], era, etapa);
     if (OFICIO[b.type]) return obraOficio(b, era, etapa);
@@ -55,7 +58,8 @@ export function drawGreek(b) {
   }
   const lvl = damageLevel(b);
   if (!lvl) return pronta(b, era);
-  if (CIDADE[b.type]) { pronta(b, era); danoCidade(b, era, lvl); }
+  if (b.type === 'mill') { pronta(b, era); danoRoca(b, era, lvl); }
+  else if (CIDADE[b.type]) { pronta(b, era); danoCidade(b, era, lvl); }
   else if (ALA[b.type]) { pronta(b, era); danoGrego(b, ALA[b.type], era, lvl); }
   else if (OFICIO[b.type]) { pronta(b, era); danoOficio(b, era, lvl); }
   else if (b.type === 'house') { pronta(b, era); danoCasa(b, era, lvl); }
@@ -64,6 +68,7 @@ export function drawGreek(b) {
   if (lvl === 2) fogo(b, era);
 }
 export function drawGreekRuin(f) {
+  if (f.type === 'mill') return ruinaRoca(f, f.era);
   if (CIDADE[f.type]) return ruinaCidade(f, f.era);
   if (ALA[f.type]) return ruinaGrega(f, ALA[f.type], f.era);
   if (OFICIO[f.type]) return ruinaOficio(f, f.era);

@@ -8,10 +8,10 @@ import { sack, porta, verga, friso, janela } from './greece-store.js';
 const { P, scene, shape, pen, oval, tone, flat, lit, soil, lathe } = K;
 let TEAM, DARK_T;   // cores do time de quem está sendo desenhado
 const STONE = '#bfb29a', WHITE = '#ebe2cc', B3 = '#d2b684', B4 = '#e4d5ae', MARBLE = '#eee4cc', ROOF = '#bd7744', THATCH = '#c2a05e', WOOD = '#8a5a30', GOLD = '#e9b93a';
-const top = (x0, x1, y0, y1, z, c) => shape([P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)], c, null, 1.4);
-const caixa = (x0, x1, y0, y1, z0, z1, c, st) => { walls(x0, x1, y0, y1, z0, z1, c, st); top(x0, x1, y0, y1, z1, tone(c, 1.08)); };
-const post = (x, y, h) => lathe(x, y, [[0, .045], [h, .04]], WOOD, null, 1.3);
-function agua(x0, x1, y0, y1, h1, h0, c) {   // água única caindo para a frente
+export const top = (x0, x1, y0, y1, z, c) => shape([P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)], c, null, 1.4);
+export const caixa = (x0, x1, y0, y1, z0, z1, c, st) => { walls(x0, x1, y0, y1, z0, z1, c, st); top(x0, x1, y0, y1, z1, tone(c, 1.08)); };
+export const post = (x, y, h) => lathe(x, y, [[0, .045], [h, .04]], WOOD, null, 1.3);
+export function agua(x0, x1, y0, y1, h1, h0, c) {   // água única caindo para a frente
   const q = [P(x0, y1, h0), P(x1, y1, h0), P(x1, y0, h1), P(x0, y0, h1)], ys = q.map(p => p[1]);
   shape(q, flat(c, 1.02, Math.min(...ys), Math.max(...ys)), () => { for (let a = x0; a <= x1; a += c === THATCH ? .1 : .17) pen([P(a, y1, h0), P(a, y0, h1)], 'rgba(80,44,18,.5)', 1); }, 1.8);
 }
@@ -33,7 +33,7 @@ function saco(x, y, k = 1) {
 }
 // a terra arada vai primeiro; depois o que fica atrás; por último as espigas que estão na frente (brotam do chão e passam por cima do pé das coisas)
 const CANTOS = [[-.82, .82, .1, .82], [-.02, .82, -.8, .1]];
-function terra() {
+export function terra() {
   shape([[-.82, .1], [-.02, .1], [-.02, -.8], [.82, -.8], [.82, .82], [-.82, .82]].map(q => P(...q)), '#5e4128', null, 1.6);
   for (const [x0, x1, y0, y1] of CANTOS) for (let y = y0 + .07; y < y1 - .03; y += .19) pen([P(x0 + .03, y + .045), P(x1 - .03, y + .045)], 'rgba(40,22,10,.6)', 2.6);
 }
@@ -46,14 +46,14 @@ function espigas(quais) {
   for (const [x, y] of pes.sort((a, b) => a[0] + a[1] - b[0] - b[1])) { pen([P(x, y), P(x + .01, y, 3)], '#8a6a22', 1.3); espiga(...P(x + .012, y, 4)); }
 }
 const VAO = .235;
-const cercaPau = (a, b) => { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / VAO)); for (let i = 0; i <= n; i++) post(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, 8); pen([P(...a, 6), P(...b, 6)], '#2a1a12', 3); pen([P(...a, 6), P(...b, 6)], '#a8743f', 1.6); };
+export const cercaPau = (a, b) => { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / VAO)); for (let i = 0; i <= n; i++) post(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, 8); pen([P(...a, 6), P(...b, 6)], '#2a1a12', 3); pen([P(...a, 6), P(...b, 6)], '#a8743f', 1.6); };
 function eira(x, y, r, c) {
   const [a, b] = P(x, y);
   oval(a, b, r * 45, r * 22.5, tone(c, .9), 1.5); oval(a, b - 1, r * 39, r * 19.5, tone(c, 1.06), 1);
   for (const q of [-.6, 0, .6]) pen([[a - r * 36 * Math.cos(q), b - 1 + r * 36 * Math.sin(q) / 2], [a + r * 36 * Math.cos(q), b - 1 - r * 36 * Math.sin(q) / 2]], 'rgba(110,85,50,.4)', .9);
   for (const [dx, dy, k] of [[-6, -1, 1], [6, 2, .75]]) { shape([[a + dx - 8 * k, b + dy], [a + dx - 4 * k, b + dy - 6 * k], [a + dx, b + dy - 9 * k], [a + dx + 4 * k, b + dy - 6 * k], [a + dx + 8 * k, b + dy], [a + dx, b + dy + 3 * k]], '#e0b64a', null, 1.2); pen([[a + dx - 3 * k, b + dy - 3 * k], [a + dx, b + dy - 7 * k]], '#f6dc8a', 1.2); }
 }
-function oliveira(x, y, k = 1) {
+export function oliveira(x, y, k = 1) {
   lathe(x, y, [[0, .075 * k], [5 * k, .045 * k], [13 * k, .035 * k]], '#7a6248', null, 1.3);
   const [a, b] = P(x, y, 17 * k);
   for (const [dx, dy, r, c] of [[-7, 2, 7, '#6f8453'], [7, 1, 7, '#778c5a'], [0, -4, 9, '#8a9f6c'], [1, 4, 6, '#66794c']]) oval(a + dx * k, b + dy * k, r * k, r * .8 * k, c, 1.3);
@@ -63,13 +63,13 @@ function oliveira(x, y, k = 1) {
 }
 // Evolução: cada coisa nasce num lugar e fica nele. Canto de trás esquerdo: a casa (sombra > casinha > casa > casa com alpendre > torre).
 // Canto de trás direito: a oliveira, que cresce. Frente esquerda: a eira (desde a II). Entre casa e oliveira: a parreira (desde a III).
-const E = .94, T = .1, G0 = -.22, G1 = .22, PEDRA = '#ab9d83', PW = .14;
+export const E = .94, T = .1, G0 = -.22, G1 = .22, PEDRA = '#ab9d83', PW = .14;
 function face(side, a0, a1, at, h) {
   const M = K.face(side, a0, a1, at), q = [M(0, 0), M(M.len, 0), M(M.len, h), M(0, h)], ys = q.map(p => p[1]);
   shape(q, flat(PEDRA, lit(side), Math.min(...ys), Math.max(...ys)), () => K.stones(M, 0, M.len, 0, h, { row: 4.4, block: 7.5, all: .7 }), 1.6);
 }
 const capa = (pts, h) => shape(pts.map(([x, y]) => P(x, y, h)), tone(PEDRA, 1.12), null, 1.6);
-function muroTras(h) {   // peça única, quinas em meia-esquadria
+export function muroTras(h) {   // peça única, quinas em meia-esquadria
   face('L', -E + T, E - T, -E + T, h); face('R', -E + T, E - T, -E + T, h);
   capa([[-E, E], [-E, -E], [E, -E], [E - T, -E + T], [-E + T, -E + T], [-E + T, E - T]], h);
 }
@@ -78,7 +78,7 @@ function pilar(x0, x1) {
   caixa(x0, x1, E - T - p, E + p, 0, 14, PEDRA, true);
   caixa(x0 - .02, x1 + .02, E - T - p - .02, E + p + .02, 14, 17, tone(PEDRA, 1.08));
 }
-function muroFrente(h, panos) {
+export function muroFrente(h, panos) {
   const a = G0 - PW, b = G1 + PW;
   face('L', -E, a, E, h);
   capa([[-E, E], [-E + T, E - T], [a, E - T], [a, E]], h);
@@ -87,7 +87,7 @@ function muroFrente(h, panos) {
   face('L', b, E, E, h); face('R', -E, E, E, h);
   capa([[b, E], [b, E - T], [E - T, E - T], [E - T, -E + T], [E, -E], [E, E]], h);
 }
-function cercaEspinho(...lances) {
+export function cercaEspinho(...lances) {
   const pes = new Map(), espinhos = [];
   for (const [a, b] of lances) {
     pen([P(...a, 6), P(...b, 6)], '#2a1a12', 3); pen([P(...a, 6), P(...b, 6)], '#a8743f', 1.6);
@@ -113,7 +113,7 @@ function casa(c, h, H, k) {   // casa do canto: cresce no mesmo lugar
   { const M = K.face('R', y0, y1, x1); janela(M, M.len / 2, Math.max(5, h - 12), 5, 6, t); }
   return roof('x', x0, x1, y0, y1, h, H, { wall: c });
 }
-const OLIV = [.6, -.6];
+export const OLIV = [.6, -.6];
 const FAZ = {
   1() {
     soil(1.04, { c: '#6f4e30', k: .95, sq: .2, bits: 0 });
@@ -157,7 +157,7 @@ const FAZ = {
 };
 // ---------- Moinho ----------
 // moinho de ampulheta: base cônica, cintura e funil; com a trave de girar
-function ampulheta(x, y, k, trave) {
+export function ampulheta(x, y, k, trave) {
   if (trave) { pen([P(x, y + .34, 17 * k), P(x, y - .34, 17 * k)], '#2a1a12', 4.6); pen([P(x, y + .34, 17 * k), P(x, y - .34, 17 * k)], '#9a7146', 2.8); }
   lathe(x, y, [[0, .22 * k], [3 * k, .2 * k], [11 * k, .1 * k]], '#a39a8a', null, 1.5);
   lathe(x, y, [[10 * k, .11 * k], [15 * k, .08 * k], [23 * k, .17 * k]], '#c4bbaa', null, 1.5);
@@ -165,7 +165,7 @@ function ampulheta(x, y, k, trave) {
 }
 // roda d'água no plano x = X: centro (y, z), raio em px
 // roda d'água redonda (pedido dele), com a espessura puxada para o lado do muro
-function roda(X, y, z, r) {
+export function roda(X, y, z, r) {
   const pt = (a, q, d = 0) => P(X - d * .12, y + Math.cos(a) * q / K.EDGE_PX, z + Math.sin(a) * q);
   const anel = (q, d) => Array.from({ length: 33 }, (_, i) => pt(i / 32 * Math.PI * 2, q, d));
   pen(anel(r, 1), '#2a1a12', 6.6); pen(anel(r, 1), '#5e3b1f', 4.6);
@@ -176,7 +176,7 @@ function roda(X, y, z, r) {
   oval(...pt(0, 0), 3, 3.4, '#5a3a20', 1.3);
 }
 // canal que termina em cima da roda: a água sai da boca dele, cai no alto do aro e desce pela frente
-function canal(X, y0, ym, z, c, borda) {
+export function canal(X, y0, ym, z, c, borda) {
   caixa(X - .1, X + .1, y0, ym, z, z + 6, c);
   top(X - .06, X + .06, y0 + .02, ym, z + 6, '#5d9bc4');
   if (borda) for (const dx of [-.1, .1]) pen([P(X + dx, y0, z + 6), P(X + dx, ym, z + 6)], borda, 2);
@@ -191,8 +191,8 @@ function queda(X, yc, zc, r, ym, zm, ztanque) {
   for (const [dx, dy, q] of [[0, 0, 3.6], [.03, -.08, 2.3], [-.02, .08, 2.1]]) oval(...P(X + dx, pe + dy, ztanque), q, q * .6, '#e6f6ff', 1);
 }
 // objetos em cima do piso: na altura dele, nunca atravessando o degrau
-function noPiso(z, f) { ctx.save(); ctx.translate(0, -z); f(); ctx.restore(); }
-const agua_ = (x0, x1, y0, y1, z) => top(x0, x1, y0, y1, z, '#5d9bc4');
+export function noPiso(z, f) { ctx.save(); ctx.translate(0, -z); f(); ctx.restore(); }
+export const agua_ = (x0, x1, y0, y1, z) => top(x0, x1, y0, y1, z, '#5d9bc4');
 const MOI = {
   2() {
     soil(1.04, { c: '#8a6c42' });

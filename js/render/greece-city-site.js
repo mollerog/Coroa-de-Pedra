@@ -7,6 +7,7 @@ import { sack } from './greece-store.js';
 const { P, scene, shape, pen, beam, oval, tone, lit, stones, soil, lathe, lid, trace, stake, OUT } = K;
 const OCHRE = '#ddc59a', STONE = '#bfb29a', WHITE = '#ebe2cc', B3 = '#d2b684', B4 = '#e4d5ae', MARBLE = '#eee4cc';
 const ROOF = '#bd7744', THATCH = '#c2a05e', WOOD = '#8a5a30', PALE = '#c69a62', DARK = '#2c1c14', CLAY = '#6f5a3c', MUD = '#c89a66', GOLD = '#e9b93a';
+export { MUD, CLAY, PALE, WOOD };
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = s => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
 
@@ -16,7 +17,7 @@ const adobe = M => { for (let z = 4, k = 0; z < 100; z += 4, k++) { pen([M(0, z)
 const barro = c => (c === OCHRE || c === WHITE ? adobe : pedra);
 const cru = c => (c === OCHRE || c === WHITE ? MUD : c);   // em obra o reboco ainda não existe
 // parede subindo em degraus: fundo por dentro, depois a frente
-function casca([x0, x1, y0, y1], hi, lo, c, t = .09) {
+export function casca([x0, x1, y0, y1], hi, lo, c, t = .09) {
   const m = cru(c), p = barro(c), n = a => Math.max(3, Math.round(a / .24)), st = (a, p0, p1) => S.steps(n(a), p0, p1, 0), w = x1 - x0, d = y1 - y0;
   shape([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], CLAY, null, 1.2);
   S.course('L', x0, x1, y0 + t, t, st(w, hi, hi), tone(m, .86), p);
@@ -25,18 +26,18 @@ function casca([x0, x1, y0, y1], hi, lo, c, t = .09) {
   S.course('L', x0, x1, y1, t, st(w, hi, lo), m, p);
 }
 // vão já aberto, com verga; z0 = altura do piso
-function vao(M, s, z, w, h) {
+export function vao(M, s, z, w, h) {
   shape([M(s - w / 2 - 1.4, z), M(s + w / 2 + 1.4, z), M(s + w / 2 + 1.4, z + h + 1.8), M(s - w / 2 - 1.4, z + h + 1.8)], tone(PALE, lit(M.side)), null, 1.2);
   shape([M(s - w / 2, z), M(s + w / 2, z), M(s + w / 2, z + h), M(s - w / 2, z + h)], DARK, null, .7);
 }
 // armação de duas águas (axis = direção da cumeeira)
-function tesoura(axis, a0, a1, b0, b1, h, H, k = .8) {
+export function tesoura(axis, a0, a1, b0, b1, h, H, k = .8) {
   const Q = (a, b, z) => axis === 'x' ? P(a, b, z) : P(b, a, z), m = (b0 + b1) / 2, n = Math.max(3, Math.round((a1 - a0) / .3)), L = Math.max(1, Math.round(n * k)), A = i => lerp(a0, a1, i / n);
   for (let i = 0; i <= L; i++) beam([Q(A(i), b0 - .07, h - 1), Q(A(i), m, h + H)], 1.6, tone(PALE, .78));
   beam([Q(a0 - .04, m, h + H), Q(A(L) + .04, m, h + H)], 2.4, tone(PALE, 1.1));
   for (let i = 0; i <= L; i++) beam([Q(A(i), b1 + .07, h - 1), Q(A(i), m, h + H)], 1.8, PALE);
 }
-function corda(q) {   // marcação: risco no chão, estacas e corda
+export function corda(q) {   // marcação: risco no chão, estacas e corda
   trace(q.map(p => P(...p))); ctx.strokeStyle = 'rgba(58,40,24,.75)'; ctx.lineWidth = 5; ctx.stroke();
   const t = i => { const [x, y] = P(...q[i % q.length]); return [x, y - 7]; }, ordem = q.map((p, i) => i).sort((i, j) => q[i][0] + q[i][1] - q[j][0] - q[j][1]);
   stake(...q[ordem[0]], 9, 1.7);
@@ -48,15 +49,15 @@ function cubo(x, y, z, c) {
   shape([P(x + .15, y + .11, z), P(x + .15, y, z), P(x + .15, y, z + 4.6), P(x + .15, y + .11, z + 4.6)], tone(c, lit('R')), null, 1.2);
   shape([P(x, y, z + 4.6), P(x + .15, y, z + 4.6), P(x + .15, y + .11, z + 4.6), P(x, y + .11, z + 4.6)], tone(c, 1.14), null, 1.2);
 }
-const pilha = (x, y, c, n = 3) => { cubo(x, y, 0, c); if (n > 1) cubo(x + .17, y, 0, c); if (n > 2) cubo(x + .08, y, 4.6, c); };
-const telhas = (x, y) => { for (let j = 0; j < 4; j++) { const a = x + j * .085; shape([P(a, y, 0), P(a + .075, y, 0), P(a + .075, y + .2, 2.6), P(a, y + .2, 2.6)], tone(ROOF, j % 2 ? 1.08 : .92), null, 1.2); } };
-const feixes = (x, y) => { for (let i = 0; i < 3; i++) K.log(P(x, y + i * .08, 2.4), P(x + .36, y + i * .08, 2.4), 2.6, THATCH); };
-const toras = (x, y) => { for (let i = 0; i < 3; i++) K.log(P(x, y + i * .09, 3), P(x + .55, y + i * .09, 3), 2.6); };
+export const pilha = (x, y, c, n = 3) => { cubo(x, y, 0, c); if (n > 1) cubo(x + .17, y, 0, c); if (n > 2) cubo(x + .08, y, 4.6, c); };
+export const telhas = (x, y) => { for (let j = 0; j < 4; j++) { const a = x + j * .085; shape([P(a, y, 0), P(a + .075, y, 0), P(a + .075, y + .2, 2.6), P(a, y + .2, 2.6)], tone(ROOF, j % 2 ? 1.08 : .92), null, 1.2); } };
+export const feixes = (x, y) => { for (let i = 0; i < 3; i++) K.log(P(x, y + i * .08, 2.4), P(x + .36, y + i * .08, 2.4), 2.6, THATCH); };
+export const toras = (x, y) => { for (let i = 0; i < 3; i++) K.log(P(x, y + i * .09, 3), P(x + .55, y + i * .09, 3), 2.6); };
 const cobertura = (x, y, e) => (e === 1 ? feixes(x, y) : telhas(x, y));
-const MAT = { 1: OCHRE, 2: STONE, 3: B3, 4: B4, 5: MARBLE };
+export const MAT = { 1: OCHRE, 2: STONE, 3: B3, 4: B4, 5: MARBLE };
 const material = (x, y, e, n) => pilha(x, y, e === 1 ? MUD : MAT[e], n);
 // buraco no telhado, com ripas
-function rombo(x, y, z, k = 1) {
+export function rombo(x, y, z, k = 1) {
   const q = [P(x, y, z), P(x + .1 * k, y - .08 * k, z + 2), P(x + .2 * k, y - .02 * k, z - 1), P(x + .17 * k, y + .13 * k, z - 4), P(x + .03 * k, y + .14 * k, z - 3)];
   shape(q, DARK, () => { pen([q[0], q[3]], PALE, 1.5); pen([q[1], q[4]], PALE, 1.2); }, 1.3);
 }
@@ -69,18 +70,18 @@ function cacos(e, n, raio, grave, cx = 0) {
   }
 }
 // ânfora quebrada: fundo de pé, gargalo solto e cacos
-function quebrada(x, y, c = '#b4653a') {
+export function quebrada(x, y, c = '#b4653a') {
   const [a, b] = P(x, y);
   shape([[a - 7, b - 2], [a - 4, b - 6.4], [a + 1, b - 7], [a + 4.4, b - 5.4], [a + 2.6, b - 3.6], [a + 5, b - 2], [a + 3, b - .4], [a + 4, b + 1], [a - 1, b + 1.6], [a - 5, b + .6]], c, () => oval(a + 3, b - 2.6, 1.7, 3.6, '#3a2418'), 1.5);
   S.shard(a - 9, b + 3, 2.4, c); S.shard(a + 7, b + 3, 2.2, c);
 }
-const toco = (x, y, z0, z1, c, r = .062) => { lathe(x, y, [[z0, r], [z1, r * .94]], c, null, 1.4); lid(x, y, r * .86, z1, tone(c, 1.14), 1.1); };
-const tambor = (x, y, c, r = .07) => toco(x, y, 0, 5.5, c, r);
+export const toco = (x, y, z0, z1, c, r = .062) => { lathe(x, y, [[z0, r], [z1, r * .94]], c, null, 1.4); lid(x, y, r * .86, z1, tone(c, 1.14), 1.1); };
+export const tambor = (x, y, c, r = .07) => toco(x, y, 0, 5.5, c, r);
 const poste = (x, y, h) => lathe(x, y, [[0, .05], [h, .045]], WOOD, null, 1.4);
-const viga = (a, b) => beam([P(...a), P(...b)], 3, '#5a3c2a');
-const escombro = (x, y, r, c, k = .85) => S.heap(x, y, r, k, { wall: cru(c), roof: ROOF, wood: '#5a3c2a' });
+export const viga = (a, b) => beam([P(...a), P(...b)], 3, '#5a3c2a');
+export const escombro = (x, y, r, c, k = .85) => S.heap(x, y, r, k, { wall: cru(c), roof: ROOF, wood: '#5a3c2a' });
 const chao = r => soil(r, { c: '#8a6c42', k: .82 });
-const queimado = (r, e) => soil(r, { c: e >= 4 ? '#6f6352' : '#54402e', k: .8, bits: 14 });
+export const queimado = (r, e) => soil(r, { c: e >= 4 ? '#6f6352' : '#54402e', k: .8, bits: 14 });
 
 // ================= ARMAZÉM (2x2) =================
 const piso = e => { if (e === 4) laje(0, 4, B4); if (e === 5) { laje(0, 4, MARBLE); laje(4, 8, MARBLE, .99); } };
