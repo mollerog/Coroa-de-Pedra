@@ -92,13 +92,13 @@ dano = dano base
      + bônus contra construção (só cerco)
      + 12 se quem bate é corpo a corpo e o alvo é máquina de cerco
      × 1,2 (Lâminas de elite, só Campeão e Cavaleiro real)
-     × altura (só em mapa de Relevo, veja abaixo)
+     × altura (só onde há platô, veja abaixo)
      − armadura do alvo (Cota de malha: 1 por nível; só tropas, aldeão não tem)
 mínimo 1
 ```
 
 - **Carga:** o 1º golpe depois de correr **3 casas** sem ter batido há **8 s** dá **+18** no Lanceiro a cavalo e **+28** no Cavaleiro real.
-- **Altura (v0.84.0, só no tipo de mapa Relevo):** cada nível de diferença entre quem bate e o alvo muda o dano em **20%** (de cima +20% por nível, de baixo −20%; no máximo ±2 níveis). Vale para todo ataque de unidade (corpo a corpo ou à distância, contra unidade ou prédio), medido pela casa onde cada um está. Alcance e visão não mudam. Torre, Balista e Base não usam. Sem relevo, o fator é 1 (`HEIGHT.dmg` em `config.js`, `heightMul` em `combat.js`).
+- **Altura (v0.84.0, onde houver platô):** cada nível de diferença entre quem bate e o alvo muda o dano em **20%** (de cima +20% por nível, de baixo −20%; no máximo ±2 níveis). Vale para todo ataque de unidade (corpo a corpo ou à distância, contra unidade ou prédio), medido pela casa onde cada um está. Alcance e visão não mudam. Torre, Balista e Base não usam. Sem relevo, o fator é 1 (`HEIGHT.dmg` em `config.js`, `heightMul` em `combat.js`).
 - **Catapulta:** quem está a até **1,2 casa** do alvo também leva metade do dano. A Bombarda não tem área.
 - **Pedra resiste a tropa comum:** em Muralha de pedra, Portão de pedra, Torre e Balista, quem luta de perto causa **40%** do dano e quem atira causa **20%** (mínimo 1). Máquina de cerco, navio de cerco e Elefante de guerra causam o dano cheio. Base, Cidadela e o que é de madeira não mudam.
 - **Aríete (`js/ariete.js`, `RAM`):** só bate em prédio, encostado nele; não ataca nem revida tropa. Tiro de tropa, Torre, Base, Posto e Cidadela tira no máximo **1** por flecha; Balista, máquinas de cerco e corpo a corpo (+12) causam o dano cheio. Os atiradores deixam o aríete por último ao escolher alvo.
@@ -252,6 +252,7 @@ Escolhido na tela inicial junto do tamanho (`MAP_TYPES` em `js/map.js`). A água
 | Nilo | V | um rio largo entre as Bases, em qualquer ângulo (inclinado até ±40° e o mapa todo girado em quartos de volta: Bases em cima e embaixo ou dos lados), com 2 pontes perto das pontas (4 no mapa 192), margem verde, savana e deserto atrás; palmeiras na beira | 25% / 17% / 12% (areia: 18% / 45% / 63%) |
 | Mar (forma sorteada) e Ilhas | S, M, T, C, B, E, N | água que nasce na borda do mapa; permite Doca e pesca | de 13% (Estreito) a 38% (Península) |
 
+- **Relevo solto:** nos outros tipos (menos Floresta densa e Ilhas), cerca de 4 em cada 10 mapas ganham um ou poucos platôs de 1 nível (até 2, 4 ou 8 no Pequeno, Médio e Grande), com as mesmas regras de paredão e rampa. Só entra se não fechar nenhuma passagem a pé; se fechar, o mapa sai plano. No Justo é espelhado. Tutorial, campanha e vitrine ficam planos.
 - **Relevo:** o topo de um platô tem 1 nível de altura (ou 2). O **paredão** em volta é rocha bloqueada (ninguém passa nem constrói) e as **rampas** de 3 casas que cortam o paredão são andáveis, e nelas só se constrói muralha e portão. Recursos e árvores podem estar no topo. O bônus de altura de combate está em "Combate" acima.
 - **Floresta densa (v0.122.0):** árvore em toda casa fora das clareiras (57% / 69% / 72% do mapa). As **passagens são reservadas**: nelas só se constrói muralha e portão, que podem fechá-las; o inimigo precisa quebrar a muralha ou dar a volta. Cortar árvores abre caminho novo. A IA também não constrói onde fecharia a própria saída; o jogador pode. `G.lane` (vai no save), `carveWoods` em `map.js` e `passagem.js`.
 - **Clareira escondida (Floresta densa, v0.123.0):** 4 jazidas de ouro (400 cada) no meio da mata, sem passagem até elas; há 2 / 6 / 20 no mapa de 48 / 96 / 192, metade para cada lado (no Justo, em pares iguais; no Livre, em lugares sorteados a distâncias parecidas da Base). Só se chega cortando árvores (2 a 4 de espessura no ponto mais fino; 5 aldeões com Depósito ao lado levam cerca de 1 minuto). Ordem de colher ouro ainda cercado mostra um aviso, e ninguém vai para lá sozinho. A IA ignora o ouro cercado, mas usa o que já tiver sido aberto. Nenhum animal ou baú nasce lá dentro; no Livre, raramente, um baú abre a clareira. `hideGlades` em `map.js`, `shutIn` em `passagem.js`.

@@ -55,3 +55,32 @@ test('só o tipo Relevo tem relevo (Lagos, Planície e Rio ficam planos)', () =>
     for (let s = 1; s <= 10; s++) if (gerar(48, s * 7, true, tipo)) { assert.ok(!G.rel.some(v => v), `${tipo} com relevo`); break; }
   }
 });
+
+test('relevo solto: só na partida, nunca fecha passagem nem derruba semente, e o Justo continua espelhado', () => {
+  const alcance = () => {   // casas que a Base alcança a pé, sem contar árvores nem construções
+    const N = G.map.size, k = G.buildings.find(b => b.type === 'keep'), seen = new Uint8Array(N * N), q = [[k.x + 4, k.y + 2]];
+    seen[q[0][1] * N + q[0][0]] = 1;
+    for (let h = 0; h < q.length; h++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = q[h][0] + dx, y = q[h][1] + dy, i = y * N + x;
+      if (x < 0 || y < 0 || x >= N || y >= N || seen[i] || G.tile[i] === 1 || G.rel[i] === 2) continue;
+      seen[i] = 1; q.push([x, y]);
+    }
+    return seen;
+  };
+  let com = 0;
+  for (const tipo of ['lakes', 'plains', 'river', 'nile', 'sea_coast', 'sea_peninsula']) for (let s = 1; s <= 12; s++) {
+    setMapSize(96);
+    const plano = generateMap(s * 101, 'normal', true, tipo);
+    const antes = plano && alcance();
+    const solto = generateMap(s * 101, 'normal', true, tipo, true);
+    if (plano) assert.ok(solto, `${tipo} ${s}: o relevo derrubou a semente`);
+    if (!plano || !G.rel.some(v => v)) continue;
+    com++;
+    const depois = alcance(), n = G.map.size ** 2;
+    for (let i = 0; i < n; i++) {
+      if (antes[i] && G.rel[i] !== 2) assert.ok(depois[i], `${tipo} ${s}: relevo fechou a passagem em ${i}`);
+      assert.equal(G.rel[i] > 0, G.rel[n - 1 - i] > 0, `${tipo} ${s}: relevo não espelha`);
+    }
+  }
+  assert.ok(com > 10, `relevo solto quase nunca saiu (${com})`);
+});

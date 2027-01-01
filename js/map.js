@@ -66,8 +66,8 @@ function distToBase(x, y) {
 
 // Versão do gerador: muda quando a mesma semente passa a gerar outro mapa
 // (os mapas salvos guardam a versão e avisam quando ela é antiga).
-// O Justo segue na 2; o Livre passou à 3 quando deixou de espelhar os recursos.
-export const mapGen = fair => fair ? 2 : 3;
+// Justo 4, Livre 5: os tipos sem relevo próprio passaram a poder sortear platôs.
+export const mapGen = fair => fair ? 4 : 5;
 
 // Tipos de mapa. Lagos é o mapa de sempre (mesma semente, mesmo mapa): não
 // mexa nos números dele. Os outros só mudam a receita (água, mata).
@@ -350,6 +350,18 @@ function carveUpper(salt, fair, src, U) {
   comps.list.forEach((q, k) => { if (!ramped.has(k)) for (const i of q) G.rel[i] = 8; });
   return used;
 }
+// Relevo solto: nos outros tipos de mapa, metade das sementes ganha um ou poucos platôs de 1 nível
+// (`max` pedaços por tamanho; no Justo contam os dois lados). Sorteio à parte: água, mata e rio não mudam.
+const EXTRA = { chance: 0.7, grid: 4, big: 0.66, smallGrid: 8, small: 0.8, max: { 1: 2, 2: 4, 4: 8 }, size: { 1: 150, 2: 260, 4: 420 } };
+function optionalRelief(seed, s, fair, src) {
+  const rnd = seededRandom((seed ^ 0x2f6e2b1) >>> 0);
+  if (rnd() >= EXTRA.chance) return;
+  const blocked = G.blocked.slice(), keep = KEEPOUT;
+  if (!carveRelief(rnd, s, fair, src, { ...EXTRA, max: EXTRA.max[s], size: EXTRA.size[s] }) || !G.rel.some(v => v >= 4)) {   // não coube: fica plano
+    G.rel.fill(0); G.blocked.set(blocked); KEEPOUT = keep; return;
+  }
+  if (keep) keep.forEach((v, i) => { if (v) KEEPOUT[i] = 1; });
+}
 function carveRelief(rnd, s, fair, src, R) {
   const big = makeNoise(rnd, R.grid * s), small = makeNoise(rnd, R.smallGrid * s), salt = Math.floor(rnd() * 1e9);
   let high = new Uint8Array(N * N);
@@ -364,10 +376,22 @@ function carveRelief(rnd, s, fair, src, R) {
     if (!high[i]) continue;
     let bad = distToBase(x, y) < 14;
     for (let dy = -2; dy <= 2 && !bad; dy++) for (let dx = -2; dx <= 2; dx++)
-      if (inBounds(x + dx, y + dy) && G.tile[tileIndex(x + dx, y + dy)] === 1) { bad = true; break; }
-    if (bad) high[i] = 0;
+      if (inBounds(x + dx, y + dy) && (G.tile[tileIndex(x + dx, y + dy)] === 1 || (R.max && G.tile[tileIndex(x + dx, y + dy)] === 4))) { bad = true; break; }
+    if (bad || (R.max && KEEPOUT && KEEPOUT[i])) high[i] = 0;
   }
   for (const q of components(i => high[i]).list) if (q.length < 40) for (const i of q) high[i] = 0;   // platô pequeno demais
+  if (R.max) {   // relevo solto: sorteia poucos pedaços, não grandes (no Justo, cada um com o seu espelho)
+    // os lagos dos mapas de mar não são espelhados: no Justo só sobe o que cabe dos dois lados
+    if (fair) for (let i = 0; i < N * N >> 1; i++) high[i] = high[N * N - 1 - i] = high[i] & high[N * N - 1 - i];
+    for (const q of components(i => high[i]).list) if (q.length < 40 || q.length > R.size) for (const i of q) high[i] = 0;
+    const C = components(i => high[i]), keep = new Set();
+    for (const k of C.list.map((_, k) => [rnd(), k]).sort((a, b) => a[0] - b[0]).map(v => v[1])) {
+      const group = new Set(fair ? [k, C.id[N * N - 1 - C.list[k][0]]] : [k]);
+      group.delete(-1);
+      if (!keep.has(k) && keep.size + group.size <= R.max) for (const g of group) keep.add(g);
+    }
+    C.list.forEach((q, k) => { if (!keep.has(k)) for (const i of q) high[i] = 0; });
+  }
   const near8 = (x, y, f) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && f(x + dx, y + dy)) return true; return false; };
   const isHigh = (x, y) => inBounds(x, y) && high[tileIndex(x, y)];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -421,19 +445,28 @@ function carveRelief(rnd, s, fair, src, R) {
   for (const i of used) { const x = i % N, y = (i - x) / N; for (const [dx, dy] of DIRS4) if (inBounds(x + dx, y + dy) && G.rel[tileIndex(x + dx, y + dy)] === 1) ramped.add(fin.id[tileIndex(x + dx, y + dy)]); }
   fin.list.forEach((q, k) => { if (!ramped.has(k)) for (const i of q) G.rel[i] = 2; });
   if (R.up) for (const i of carveUpper(salt, fair, src, R.up)) used.add(i);
+  if (R.max) for (const q of components(i => G.rel[i]).list) if (!q.some(i => G.rel[i] >= 4)) for (const i of q) G.rel[i] = 0;   // sem rampa: some, não vira rocha
   KEEPOUT = new Uint8Array(N * N);
   for (const i of used) { const x = i % N, y = (i - x) / N; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inBounds(x + dx, y + dy)) KEEPOUT[tileIndex(x + dx, y + dy)] = 1; }
+  const reach = () => {   // casas que a Base do jogador alcança a pé
+    const seen = new Uint8Array(N * N), q = [PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2];
+    seen[tileIndex(q[0], q[1])] = 1;
+    for (let h = 0; h < q.length; h += 2) for (const [dx, dy] of DIRS4) {
+      const x = q[h] + dx, y = q[h + 1] + dy;
+      if (!inBounds(x, y) || seen[tileIndex(x, y)] || G.blocked[tileIndex(x, y)]) continue;
+      seen[tileIndex(x, y)] = 1; q.push(x, y);
+    }
+    return seen;
+  };
+  const before = R.max ? reach() : null;
   for (let i = 0; i < N * N; i++) if (isWall(G.rel[i])) G.blocked[i] = 1;
   // o que a Base do jogador não alcança a pé (poço cercado de paredão, topo isolado) vira rocha maciça
-  const seen = new Uint8Array(N * N), q = [PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2];
-  seen[tileIndex(q[0], q[1])] = 1;
-  for (let h = 0; h < q.length; h += 2) for (const [dx, dy] of DIRS4) {
-    const x = q[h] + dx, y = q[h + 1] + dy;
-    if (!inBounds(x, y) || seen[tileIndex(x, y)] || G.blocked[tileIndex(x, y)]) continue;
-    seen[tileIndex(x, y)] = 1; q.push(x, y);
-  }
-  if (!seen[tileIndex(ENEMY_KEEP[0] + 1, ENEMY_KEEP[1] + 1)]) return;   // sem caminho: o gerador recusa a semente adiante
+  const seen = reach();
+  // relevo solto: não pode fechar NENHUMA passagem (nada que se alcançava a pé deixa de se alcançar), senão o mapa sai plano
+  if (before) return before.every((v, i) => !v || seen[i] || G.blocked[i]);
+  if (!seen[tileIndex(ENEMY_KEEP[0] + 1, ENEMY_KEEP[1] + 1)]) return false;   // sem caminho: o gerador recusa a semente adiante
   for (let i = 0; i < N * N; i++) if (!seen[i] && !G.blocked[i]) { G.rel[i] = G.rel[i] === 3 || G.rel[i] >= 9 ? 8 : 2; G.blocked[i] = 1; }
+  return true;
 }
 
 // Floresta densa. Clareiras nos lugares das jazidas (repetidas em cada bloco de 48), ligadas por passagens entre vizinhas:
@@ -781,12 +814,14 @@ export function waterSteps() {
 // Gira o chão e os recursos em quartos de volta (`turned` leva o canto de um quadrado de lado `size` ao lugar novo)
 function turnMap(turned) {
   const at = i => { const [x, y] = turned(i % N, (i / N) | 0, 1); return tileIndex(x, y); };
-  for (const k of ['tile', 'shade', 'blocked', 'objectAt']) {
+  for (const k of ['tile', 'shade', 'blocked', 'objectAt', 'rel']) {
     const old = G[k].slice();
     for (let i = 0; i < N * N; i++) G[k][at(i)] = old[i];
   }
   for (const r of G.resources) [r.x, r.y] = turned(r.x, r.y, r.size);
 }
+// rampa girada um quarto de volta: o lado alto vai de +x para +y, de +y para −x, e assim por diante
+const TURN_RAMP = { 4: 6, 6: 5, 5: 7, 7: 4, 9: 11, 11: 10, 10: 12, 12: 9 };
 function nileDesert(rnd, s, src) {
   const d = waterSteps(), noise = makeNoise(rnd, 9 * s), far = 11.5 * Math.sqrt(s);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -818,7 +853,12 @@ function fillSmallGrass(min) {
 // fair = terreno Justo: água e matas da metade do Vermelho são o espelho
 // das da metade do Azul, e todo recurso sai em par. Sem ele (Livre), cada lado sai do
 // acaso, e devolve false também se um lado ficou bem melhor que o outro (evenEnough).
-export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_TYPE) {
+// `loose` = pode sortear relevo solto (só a partida de verdade pede; tutorial, vitrine e título ficam planos)
+export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_TYPE, loose = false) {
+  // o relevo solto nunca derruba uma semente: se com ele o mapa não serve, sai plano
+  return (loose && buildMap(seed, level, fair, type, true)) || buildMap(seed, level, fair, type, false);
+}
+function buildMap(seed, level, fair, type, loose) {
   const T = MAP_TYPES[type] || MAP_TYPES[DEFAULT_TYPE];
   const rnd = seededRandom(seed);
   setGame(newGameState(level));
@@ -994,6 +1034,8 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   }
   if (T.nile) nileDesert(rnd, s, src);
   if (T.minGrass) fillSmallGrass(T.minGrass);   // Deserto: cada mancha de grama tem no mínimo `minGrass` casas
+  // Floresta densa (mata fechada) e Ilhas (pouca terra) ficam sem por enquanto
+  if (loose && !T.relief && !T.woods && !T.isles) optionalRelief(seed, s, fair, src);
   if (glades) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = tileIndex(x, y); if (!glades[i] && G.tile[i] !== 1) addResource('tree', x, y); }
   if (hidden) for (const [x, y] of hidden) {
     if (fair) placePair(hiddenRnd, 'gold', x, y, T.woods.hidden.gold);
@@ -1047,13 +1089,14 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   const turned = (x, y, size) => { for (let k = 0; k < turns; k++) [x, y] = [N - y - size, x]; return [x, y]; };
   if (turns) {
     turnMap(turned);
+    for (let k = 0; k < turns; k++) G.rel.forEach((v, i) => { if (TURN_RAMP[v]) G.rel[i] = TURN_RAMP[v]; });
     PLAYER_KEEP = turned(...PLAYER_KEEP, 4); ENEMY_KEEP = turned(...ENEMY_KEEP, 4);
   }
 
   addBuilding('keep', ...PLAYER_KEEP, 0, 1);
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
   if (!T.isles && !findPath(PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2, camp)) return false;
-  if (T.woods || T.river || T.relief || (T.sea && !T.isles)) {   // rio, relevo e mar: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
+  if (T.woods || T.river || T.relief || (T.sea && !T.isles) || G.rel.some(v => v)) {   // rio, relevo e mar: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
     const seen = new Uint8Array(N * N), q = [[PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2]];
     let achou = false;
     seen[tileIndex(q[0][0], q[0][1])] = 1;

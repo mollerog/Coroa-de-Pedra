@@ -50,7 +50,7 @@ import { TUTORIAL_MAP, setupTutorial, updateTutorial, initTutorialUI, tickTutori
 // isolados; no Livre, também se um lado sair bem melhor: por isso tenta mais). Com um código digitado, usa o tamanho, o terreno e a semente
 // dele; o Debug IAs sorteia sempre no terreno Justo. Devolve um aviso se a
 // semente digitada não serviu.
-function newMap(level, spect) {
+function newMap(level, spect, loose) {
   const want = app.mapCode ? parseMapCode(app.mapCode, MAP_SIZES[prefs.mapSize].n, spect || prefs.terrain, prefs.mapType) : null;
   app.mapCode = '';
   // Debug inimigo pronto: sempre no Médio; no Pequeno a cidade dele chegava em cima da sua Base
@@ -60,7 +60,7 @@ function newMap(level, spect) {
   const drawn = type === SEA_PICK;   // "Mar": sorteia a forma
   if (drawn) type = pickSea(first);
   let note = '';
-  for (let i = 0; i < (fair ? 40 : 150); i++) if (generateMap((first + i) % 1e9, level, fair, type)) {
+  for (let i = 0; i < (fair ? 40 : 150); i++) if (generateMap((first + i) % 1e9, level, fair, type, loose)) {
     if (drawn && type === 'sea_edge' && computeSea().reduce((n, v) => n + v, 0) < MAP_SIZE * MAP_SIZE * 0.03) continue;   // essa forma às vezes sai sem mar
     if (want && i) note = `A semente ${want.seed} ${fair ? 'deixa as bases sem caminho' : 'não dá um mapa equilibrado'}; usei ${mapCode(G.map)}`;
     break;
@@ -88,7 +88,7 @@ function startGame(level) {
   // Tutorial: mapa fixo, sem IA, sem save (o save de antes fica intacto)
   const tut = level === 'tutorial';
   if (tut) { app.mapCode = TUTORIAL_MAP; level = 'easy'; }
-  const note = newMap(spect ? spect.sides[1].level : level, !!spect);
+  const note = newMap(spect ? spect.sides[1].level : level, !!spect, !tut);
   if (!tut && !app.testing && civLevel(level)) G.civ = prefs.civ;   // Debug: civilização de cada lado (o Debug IAs também)
   if (level === 'pronto') { G.ai.cheats = Object.fromEntries(PRONTO.cheats.map(k => [k, true])); montarInimigoPronto(); buildGround(); redrawMinimapBase(); }
   if (level === 'master' || level === 'infinity' || level === 'pronto') G.probe = newProbe();   // diário de desempenho (js/diario.js)
