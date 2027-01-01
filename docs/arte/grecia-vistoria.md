@@ -184,3 +184,12 @@ Biblioteca 2x2, Eras III–V; Taverna 3x3, Eras II–V. Fora do jogo. Obra, dano
 86. Taverna (kapeleion): loja aberta, poço, ânforas em suporte, mesa sob a parreira e escudos dos mercenários. Parreira e escudos são invenção; não há prédio de kapeleion confirmado.
 87. Folha de videira arredondada: recorte fundo vira estrela no tamanho do jogo.
 88. Parreira e poço ficam fora da frente da porta.
+
+## Marmoraria, Porto e barco de pesca (aprovados em 01/01/2027: `originais/grecia/marmoraria-aprovada.png`, `porto-aprovado.png`, `barco-pesca-aprovado.png` e as de obra, código `marmoraria-porto.js`, `obra-marmoraria-porto.js` e `barco-pesca.js`)
+
+89. Porta no centro geométrico exato da parede, sem nada na frente; janela nunca sobre porta nem telhado.
+90. Píer: um só nível de piso; estacas AO LADO do tablado, em pares e com o mesmo topo; rampa rente, terminando na borda.
+91. Telhadinho encostado num telhado de duas águas tem a mesma largura dele e emenda no beiral.
+92. Objeto pequeno tem de se reconhecer no tamanho do jogo (corda com trançado e ponta amarrada; remo com pá larga) e fica nos cantos, fora do caminho.
+93. Guindaste: pernas em A abertas de frente para a tela, sarilho, roldana e bloco pendurado; recuado, sem entulhar o pátio.
+94. Barco grego: vela quadrada (nunca latina), olho na proa, popa curva, remos de governo; sem esporão em barco de pesca. O Porto mostra o barco a remo da Era II em todas as eras.
