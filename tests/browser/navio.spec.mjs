@@ -67,7 +67,7 @@ test('Galé caça Galé e Barco de pesca; em Manter não sai do lugar; em Sem at
   const r = await jogo.evaluate(() => {
     const { E, par, galé, passa } = window.__n, G = window.game.G, out = {};
     const limpa = () => { G.units = G.units.filter(u => !['galley', 'fishboat'].includes(u.type)); };
-    const [a, b] = par(5.6);
+    const [a, b] = par(6);
     let g = galé(a, 0), p = E.addUnit('fishboat', b[0] + 0.5, b[1] + 0.5, 1); p.manual = true;
     passa(30); out.pesca = p.dead === true; limpa();
     g = galé(a, 0); g.stance = 'hold'; p = E.addUnit('fishboat', b[0] + 0.5, b[1] + 0.5, 1); p.manual = true;

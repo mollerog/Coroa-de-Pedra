@@ -7,6 +7,7 @@
 import { MAP_SIZE as N, START_RESOURCES } from './config.js';
 import { setGame, G, tileIndex, inBounds, seededRandom } from './state.js';
 import { isWall } from './relief.js';
+import { carveSerra } from './serra.js';
 import { addBuilding, addResource, addUnit } from './entities.js';
 import { findPath } from './pathfinding.js';
 import { createAIState } from './enemy.js';
@@ -23,6 +24,8 @@ export function newGameState(level) {
     shade: new Float32Array(N * N),     // variação de cor da grama
     civ: ['medieval', 'medieval'],      // civilização de cada lado (CIVS, config.js)
     lane: null,                         // Floresta densa: passagens reservadas (ver passagem.js)
+    serra: new Uint8Array(N * N),       // montanhas e ravinas (ver serra.js)
+    serraOn: false,
     rel: new Uint8Array(N * N),         // relevo (ver relief.js): 0 baixo, 1 topo de platô, 2 paredão, 4..7 rampa
     blocked: new Uint8Array(N * N),     // 1 = ninguém passa
     objectAt: new Array(N * N).fill(null), // construção/recurso em cada casa
@@ -92,6 +95,9 @@ export const MAP_TYPES = {
   // ravinas. Altura também muda o dano (HEIGHT em config.js). Ver relief.js. Simétrico no Justo.
   hills: { name: 'Relevo', hint: 'platôs, paredões e rampas', letter: 'H', waterGrid: 8, water: 0.12, minLake: 10, forestGrid: 10, forest: 0.7, stray: 0.006,
     relief: { grid: 3, big: 0.64, smallGrid: 7, small: 0.83, up: { grid: 4, big: 0.45, smallGrid: 9, small: 0.7 } } },
+  // Montanhas e Ravinas: a serra (ou a fenda) vem sempre; nos outros, em 2 de cada 10 partidas (rangeDraw)
+  mountains: { name: 'Montanhas', hint: 'serras: dá a volta, ou atira por cima se o alcance deixar', letter: 'Y', range: 'mtn', waterGrid: 8, water: 0.1, minLake: 10, forestGrid: 10, forest: 0.7, stray: 0.006 },
+  ravines: { name: 'Ravinas', hint: 'fendas: só o tiro atravessa', letter: 'K', range: 'rav', waterGrid: 8, water: 0.1, minLake: 10, forestGrid: 10, forest: 0.7, stray: 0.006 },
   // Floresta densa: mata fechada (ninguém atravessa) com clareiras ligadas por passagens estreitas. `woods` em casas:
   // raio da clareira da Base, meia largura da passagem, raio das outras clareiras; extra = chance de cada passagem além das necessárias.
   forest: { name: 'Floresta densa', hint: 'mata fechada, poucas passagens', letter: 'F', waterGrid: 9, water: 0.11, minLake: 5, forestGrid: 10, forest: 2, stray: 0,
@@ -356,6 +362,22 @@ const EXTRA = { chance: 0.6, grid: 4, big: 0.66, smallGrid: 8, small: 0.8, max: 
 // A semente diz se o mapa tem relevo; se não couber, ela é recusada (findMap procura outra do mesmo sorteio).
 export const wantsRelief = seed => seededRandom((seed ^ 0x51ab3c7) >>> 0)() < EXTRA.chance;
 const takesRelief = T => !T.relief && !T.woods && !T.isles;   // Floresta densa (mata fechada) e Ilhas (pouca terra) ficam sem
+// Nos mapas gerais, 2 em cada 10 partidas têm montanha ou ravina (metade cada)
+export function rangeDraw(seed) {
+  const r = seededRandom((seed ^ 0x6d2b79f) >>> 0)();
+  return r < 0.1 ? 'mtn' : r < 0.2 ? 'rav' : null;
+}
+const takesRange = T => !T.range && !T.relief && !T.woods && !T.isles;
+function addSerra(seed, s, kind, fair, typed) {
+  const pairs = typed ? { 1: 1, 2: 2, 4: 4 }[s] : { 1: 1, 2: 1, 4: 2 }[s];
+  const rnd = seededRandom((seed ^ 0x3c6ef35) >>> 0);
+  if (!carveSerra(rnd, { kind, fair, pairs, distToBase, start: [PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2], keepout: KEEPOUT })) return false;
+  G.serraOn = true;
+  const keep = KEEPOUT = KEEPOUT ? KEEPOUT.slice() : new Uint8Array(N * N);   // sem recurso nem árvore no pé
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (G.serra[tileIndex(x, y)])
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inBounds(x + dx, y + dy)) keep[tileIndex(x + dx, y + dy)] = 1;
+  return true;
+}
 function optionalRelief(seed, s, fair, src) {
   const rnd = seededRandom((seed ^ 0x2f6e2b1) >>> 0);
   const blocked = G.blocked.slice(), keep = KEEPOUT;
@@ -861,15 +883,17 @@ function fillSmallGrass(min) {
 // recusados mais vezes, sairiam menos de 6 em 10. Se nenhum servir, sai um plano. Devolve quantas sementes
 // andou (0 = a primeira serviu). `accept` recusa um mapa pronto.
 export function findMap(first, level, fair, type, loose, tries, accept = () => true) {
-  const T = MAP_TYPES[type] || MAP_TYPES[DEFAULT_TYPE], rolls = loose && takesRelief(T);
-  if (T.relief) tries *= 5;   // o 3º andar cabe em poucas sementes no Pequeno
-  const want = rolls && wantsRelief(first);
-  for (const relief of rolls ? [true, false] : [false])
+  const T = MAP_TYPES[type] || MAP_TYPES[DEFAULT_TYPE];
+  // o que a primeira semente sorteou (relevo, serra): só servem as sementes com o mesmo sorteio
+  const draw = s => `${takesRelief(T) && wantsRelief(s)}${takesRange(T) && rangeDraw(s)}`;
+  if (T.relief || T.range) tries *= 5;   // o 3º andar e a serra cabem em menos sementes no Pequeno
+  const want = draw(first);
+  for (const rolled of loose ? [true, false] : [false])
     for (let i = 0, n = 0; n < tries && i < tries * 10; i++) {
       const seed = (first + i) % 1e9;
-      if (relief && wantsRelief(seed) !== want) continue;
+      if (rolled && draw(seed) !== want) continue;
       n++;
-      if (generateMap(seed, level, fair, type, relief) && accept()) return i;
+      if (generateMap(seed, level, fair, type, rolled) && accept()) return i;
     }
   return -1;
 }
@@ -1052,6 +1076,8 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   if (T.nile) nileDesert(rnd, s, src);
   if (T.minGrass) fillSmallGrass(T.minGrass);   // Deserto: cada mancha de grama tem no mínimo `minGrass` casas
   if (loose && takesRelief(T) && wantsRelief(seed) && !optionalRelief(seed, s, fair, src)) return false;
+  const range = T.range || (loose && takesRange(T) && rangeDraw(seed));
+  if (range && !addSerra(seed, s, range, fair, !!T.range)) return false;
   if (glades) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = tileIndex(x, y); if (!glades[i] && G.tile[i] !== 1) addResource('tree', x, y); }
   if (hidden) for (const [x, y] of hidden) {
     if (fair) placePair(hiddenRnd, 'gold', x, y, T.woods.hidden.gold);
@@ -1112,7 +1138,7 @@ export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_
   addBuilding('keep', ...PLAYER_KEEP, 0, 1);
   const camp = addBuilding('camp', ...ENEMY_KEEP, 1, 1);
   if (!T.isles && !findPath(PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2, camp)) return false;
-  if (T.woods || T.river || T.relief || (T.sea && !T.isles) || G.rel.some(v => v)) {   // rio, relevo e mar: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
+  if (T.woods || T.river || T.relief || (T.sea && !T.isles) || G.serraOn || G.rel.some(v => v)) {   // rio, relevo e mar: exige também caminho sem diagonais (ponte estreita não pode depender de quina)
     const seen = new Uint8Array(N * N), q = [[PLAYER_KEEP[0] + 4, PLAYER_KEEP[1] + 2]];
     let achou = false;
     seen[tileIndex(q[0][0], q[0][1])] = 1;

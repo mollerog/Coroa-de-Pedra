@@ -81,6 +81,8 @@ const ARQUIVOS = [
   'js/render/ground-old.js',
   'js/render/relief.js',
   'js/relief.js',
+  'js/serra.js',
+  'js/render/serra.js',
   'js/render/icons-art.js',
   'js/render/icons-base.js',
   'js/render/icons.js',

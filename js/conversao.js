@@ -8,6 +8,7 @@
 // marca o alvo (spBy/spUntil) para a luta automática do exército poupar (spared em combat.js).
 // Imunes: quem tem `noConvert` em UNITS (Monge, Sacerdote, Explorador, elites, barcos).
 // =====================================================================
+import { canShoot } from './serra.js';
 import { dropRelic } from './reliquias.js';
 import { endTrip } from './escolta.js';
 import { DEF, UNITS, CONVERT, CONVERT_CLASSES, baseConvertTime } from './config.js';
@@ -66,6 +67,7 @@ function pickTarget(p) {
     const d = dist(p, t);
     if (d > CONVERT.look || !teamSees(p.team, t.x, t.y) || (d > DEF[p.type].rng && !sameLand(p, t))) continue;
     if (p.cvSkip && p.cvSkip.id === t.id && G.time < p.cvSkip.until) continue;
+    if (!canShoot(p, t, DEF[p.type].rng)) continue;   // serra no meio
     if (d > DEF[p.type].rng && !covered(p, t)) continue;
     if (G.units.some(o => o !== p && o.team === p.team && o.state === 'convert' && o.target === t) || orderedKill(p.team, t)) continue;
     const s = value(t) - Math.max(0, d - DEF[p.type].rng) * 20 - d + (t.hp < t.maxHp * 0.5 ? 20 : 0);
@@ -119,7 +121,7 @@ export function updateConvert(p, dt) {
   if (p.cvId !== t.id) { p.cvId = t.id; p.cvT = 0; }
   if (p.lastHit !== p.cvHit) { p.cvHit = p.lastHit; p.cvT *= 1 - CONVERT.hit; }   // apanhou: perde parte do progresso
   if (p.cvAuto && dist(p, t) > DEF[p.type].rng && !covered(p, t)) { p.path = null; p.cvT = Math.max(0, p.cvT - dt); return; }   // não passa à frente da tropa
-  const k = reach(p, t, DEF[p.type].rng, dt);
+  const k = reach(p, t, canShoot(p, t, DEF[p.type].rng) ? DEF[p.type].rng : 1.5, dt);   // serra no meio: contorna até dar
   if (k === -1) { p.cvSkip = { id: t.id, until: G.time + 5 }; stopConvert(p); return; }
   if (k !== 1) { p.cvT = Math.max(0, p.cvT - dt); return; }   // fora de alcance: o progresso escorre
   faceTarget(p, t.x, t.y);

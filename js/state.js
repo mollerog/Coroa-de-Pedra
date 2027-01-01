@@ -40,7 +40,7 @@ export const prefs = {
   get terrain() { return localStorage.getItem('cp_terrain') !== 'free'; },
   set terrain(v) { localStorage.setItem('cp_terrain', v ? 'fair' : 'free'); },
   // Tipo de mapa do menu: 'lakes' (padrão), um tipo de MAP_TYPES ou 'sea' (forma do mar sorteada; SEA_PICK em map.js)
-  get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert', 'river', 'hills', 'forest', 'nile', 'sea_isles'].includes(v) ? v : /^sea(_|$)/.test(v) ? 'sea' : 'lakes'; },
+  get mapType() { const v = localStorage.getItem('cp_type'); return ['plains', 'desert', 'river', 'hills', 'mountains', 'ravines', 'forest', 'nile', 'sea_isles'].includes(v) ? v : /^sea(_|$)/.test(v) ? 'sea' : 'lakes'; },
   set mapType(v) { localStorage.setItem('cp_type', v); },
   // Caça (js/fauna.js): quantidade de fauna e se há bichos agressivos
   get fauna() { const v = localStorage.getItem('cp_fauna'); return ['off', 'few', 'many'].includes(v) ? v : 'normal'; },

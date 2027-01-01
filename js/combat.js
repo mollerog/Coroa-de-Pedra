@@ -7,6 +7,7 @@ import { distanceTo, findPath, sameLand } from './pathfinding.js';
 import { followPath, stepTowards, faceTarget } from './movement.js';
 import { kill } from './entities.js';
 import { elevAt, hasRelief } from './relief.js';
+import { canShoot, crossed, hasSerra } from './serra.js';
 import { toast } from './ui.js';
 import { raid } from './enemy.js';
 import { isRam, ramPower, ramShield } from './ariete.js';
@@ -47,18 +48,20 @@ export function teamSees(team, x, y) {
 // Barco fica na água: quem está em terra só mira nele se já estiver ao alcance (não há caminho até lá,
 // e a tropa ficaria parada na margem). Prédio (pos sem type) atira pelo próprio alcance; a Galé navega (navio.js).
 // O mesmo vale para quem está noutra ilha.
-const outOfReach = (pos, o) => !!pos.type && !DEF[pos.type].ship && (!!DEF[o.type].boat || !sameLand(pos, o)) && Math.hypot(o.x - pos.x, o.y - pos.y) > rangeOf(pos) + 0.2;
+// Serra ou ravina no meio: só vira alvo sozinho quem dá para acertar daqui (ninguém dá a volta atrás dele)
+const walled = (pos, o, rng) => hasSerra() && (!canShoot(pos, o, rng) || (!canShoot(pos, o, 1) && distanceTo(pos, o) > rng + 0.2));
+const outOfReach = (pos, o) => !!pos.type && ((!DEF[pos.type].ship && (!!DEF[o.type].boat || !sameLand(pos, o)) && Math.hypot(o.x - pos.x, o.y - pos.y) > rangeOf(pos) + 0.2) || walled(pos, o, rangeOf(pos)));
 
 // Está sendo convertida por um Sacerdote deste time (conversao.js renova a marca): a luta automática poupa
 export const spared = (team, o) => o.spBy === team && o.spUntil > G.time && o.hp <= o.maxHp * CONVERT.spare;
 
 // Unidade inimiga mais próxima de "pos" dentro de "radius"
 // (seen: só as que o time vê agora, para as defesas)
-export function nearestEnemy(pos, team, radius, seen = false) {
+export function nearestEnemy(pos, team, radius, seen = false, over = 0) {
   let best = null, bestD = radius, last = null;
   for (const o of G.units) {
     if (o.team === team || o.dead || Math.abs(o.x - pos.x) >= radius || Math.abs(o.y - pos.y) >= radius) continue;   // longe: descarta antes das contas caras
-    if (unseen(o, team) || outOfReach(pos, o)) continue;
+    if (unseen(o, team) || outOfReach(pos, o) || (over && !canShoot(pos, o, over))) continue;
     if (seen && !teamSees(team, o.x, o.y)) continue;
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
     if (seen && d < radius && spared(team, o)) { last = o; continue; }   // defesa: em quem está sendo convertido, só se não houver outro
@@ -109,6 +112,7 @@ export function nearestWild(pos, team, radius, skipId = 0) {
   for (const a of G.fauna || []) {
     if (a.dead || Math.abs(a.x - pos.x) >= radius || Math.abs(a.y - pos.y) >= radius) continue;
     if (a.hid || a.id === skipId || tooClose(pos, a) || ANIMALS[a.type].cat !== 'aggressive' || beingTamed(a, team) || !teamSees(team, a.x, a.y)) continue;
+    if (hasSerra() && !canShoot(pos, a, pos.type ? rangeOf(pos) : radius)) continue;
     const d = Math.hypot(a.x - pos.x, a.y - pos.y);
     if (d < bestD) { bestD = d; best = a; }
   }
@@ -123,7 +127,7 @@ export function siegeTarget(u) {
   for (const b of G.buildings) {
     if (b.team === u.team || b.dead || !canSee(b)) continue;
     const d = distanceTo(u, b);
-    if (d < bestD) { bestD = d; best = b; }
+    if (d < bestD && canShoot(u, b, rng)) { bestD = d; best = b; }
   }
   if (best || isRam(u)) return best;
   const e = nearestThreat(u, u.team, rng + 0.2);
@@ -204,6 +208,7 @@ export function nearestBuilding(u, radius) {
     if (b.team === u.team || b.dead || b.wall || b.gate || b.walkable || !canSee(b)) continue;
     const d = distanceTo(u, b);
     if (d > rangeOf(u) + 0.2 && !sameLand(u, b)) continue;   // noutra ilha
+    if (walled(u, b, rangeOf(u))) continue;
     if (d < bestD) { bestD = d; best = b; }
   }
   return best;
@@ -371,11 +376,14 @@ export function updateAttack(u, dt) {
     return;
   }
 
+  // Luta que começou sozinha: o alvo passou para o outro lado da serra, larga (não dá a volta atrás dele)
+  if (u.auto && t.kind === 'u' && hasSerra() && crossed(u.x, u.y, t.x, t.y) && !(dist <= rng + 0.2 && canShoot(u, t, rng))) { endFight(u); return; }
+
   // Arqueiro a cavalo: recarregando com inimigo de corpo a corpo colado, recua
   if (d.kite && u.cooldown > 0.25 && kiteAway(u, dt)) return;
 
-  // No alcance: ataca
-  if (dist <= rng + (t.size ? 0 : 0.2)) {
+  // No alcance (e sem serra que segure o tiro): ataca
+  if (dist <= rng + (t.size ? 0 : 0.2) && canShoot(u, t, rng)) {
     u.path = null;
     faceTarget(u, tx, ty);
     if (u.cooldown <= 0 && !pinned(u)) {
@@ -485,11 +493,12 @@ export const unreachable = (u, t) => G.time < (noPathTo.get(t)?.[regionOf(u)] ??
 // Balista: máquina de cerco primeiro, depois cavaleiro, depois o mais perto
 const HEAVY_RANK = u => DEF[u.type].siege ? 0 : DEF[u.type].mounted ? 1 : 2;
 function heavyTarget(pos, team, radius) {
+  const over = radius;
   let best = null, bestR = 9, bestD = radius;
   for (const o of G.units) {
     if (o.team === team || o.dead || unseen(o, team) || !teamSees(team, o.x, o.y)) continue;   // só o que o time vê
     const d = Math.hypot(o.x - pos.x, o.y - pos.y);
-    if (d >= radius) continue;
+    if (d >= radius || !canShoot(pos, o, over)) continue;
     const r = HEAVY_RANK(o) + (spared(team, o) ? 4 : 0);   // sendo convertido: por último
     if (r < bestR || (r === bestR && d < bestD)) { best = o; bestR = r; bestD = d; }
   }
@@ -506,7 +515,7 @@ export function updateBuildingDefense(b, dt) {
   if (b.cooldown > 0) return;
   const r = d.rng + (cityOn(b.team, 'arrowslits') ? 1 : 0) + Math.max(1.5, b.size / 2 - 0.5);   // Seteiras: +1
   // Torre, Balista e Base só atiram no que o dono vê agora (decisão de 14/12)
-  const pick = () => (d.heavy ? heavyTarget(center, b.team, r) : nearestEnemy(center, b.team, r, true)) || nearestWild(center, b.team, r);
+  const pick = () => (d.heavy ? heavyTarget(center, b.team, r) : nearestEnemy(center, b.team, r, true, r)) || nearestWild(center, b.team, r);
   let e = pick();
   if (!e) return;
   const up = towerUp(b.team, b.type);   // melhorias próprias da Torre/Balista (null nos outros)
@@ -524,7 +533,7 @@ function crewArrow(b, center, dt) {
   b.crewCd = (b.crewCd || 0) - dt;
   if (b.crewCd > 0) return;
   const d = DEF.tower, r = d.rng + (cityOn(b.team, 'arrowslits') ? 1 : 0) + 1.5;
-  const e = nearestEnemy(center, b.team, r, true) || nearestWild(center, b.team, r);
+  const e = nearestEnemy(center, b.team, r, true, r) || nearestWild(center, b.team, r);
   if (!e) return;
   b.crewCd = d.cd;
   shootArrow(center.x, center.y, e.x, e.y, { type: 'tower', team: b.team });

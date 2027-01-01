@@ -49,7 +49,7 @@ export function saveGame() {
     mission: G.mission || undefined, lastAlert: G.lastAlert, seen: G.seen || {}, map: G.map || null, fishOn: G.fishOn || undefined, probe: G.probe || undefined, bell: G.bell || undefined,
     faunaOn: G.faunaOn, faunaAgg: G.faunaAgg, faunaWant: G.faunaWant, faunaNear: G.faunaNear, faunaFlock: G.faunaFlock, faunaBeasts: G.faunaBeasts,
     groups: Object.fromEntries(Object.entries(G.groups || {}).map(([k, l]) => [k, l.map(e => e.id)])),
-    tile: Array.from(G.tile), lane: G.lane ? Array.from(G.lane).join('') : undefined, rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
+    tile: Array.from(G.tile), lane: G.lane ? Array.from(G.lane).join('') : undefined, rel: G.rel.some(v => v) ? Array.from(G.rel) : undefined, serra: G.serraOn ? Array.from(G.serra) : undefined, shade: Array.from(G.shade, v => Math.round(v * 1000) / 1000),
     trails: G.trails,
     fog: G.fog ? { on: G.fog.on, seen: Array.from(G.fog.seen).join(''), mem: packMemory() } : null,
     aiSeen: G.aiSeen ? Array.from(G.aiSeen).join('') : null,
@@ -81,14 +81,14 @@ export function loadGame(key = KEY) {
 
   const g = {
     time: d.time, res: d.res, ai: d.ai, tech: d.tech.map(t => ({ masonry: 0, ...t })), cityTech: d.cityTech || [{}, {}], market: d.market || null, civ: civPair(d.civ), stats: d.stats, age: d.age || [1, 1], nextId: d.nextId,
-    tile: Uint8Array.from(d.tile), lane: d.lane ? Uint8Array.from(d.lane) : null, rel: d.rel ? Uint8Array.from(d.rel) : new Uint8Array(N * N), shade: Float32Array.from(d.shade),
+    tile: Uint8Array.from(d.tile), lane: d.lane ? Uint8Array.from(d.lane) : null, rel: d.rel ? Uint8Array.from(d.rel) : new Uint8Array(N * N), serra: d.serra ? Uint8Array.from(d.serra) : new Uint8Array(N * N), serraOn: !!d.serra, shade: Float32Array.from(d.shade),
     blocked: new Uint8Array(N * N), objectAt: new Array(N * N).fill(null),
     units: d.units, fauna: d.fauna || [], guards: d.guards || [], relics: d.relics || null, villages: d.villages || [], faunaOn: d.faunaOn, faunaAgg: d.faunaAgg, faunaWant: d.faunaWant, faunaNear: d.faunaNear, faunaFlock: d.faunaFlock, faunaBeasts: d.faunaBeasts, buildings: d.buildings, resources: d.resources, effects: [], selection: [],
     over: false, lastAlert: d.lastAlert ?? -99, placing: null, hover: null, seen: d.seen, map: d.map || null,
     mission: d.mission || null, trails: d.trails, groups: {}, fishOn: !!d.fishOn, probe: d.probe || null, bell: d.bell || null,
   };
   // água bloqueia; construções (menos fazenda) e recursos ocupam as casas
-  for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 || isWall(g.rel[i]) ? 1 : 0;
+  for (let i = 0; i < N * N; i++) g.blocked[i] = g.tile[i] === 1 || isWall(g.rel[i]) || g.serra[i] ? 1 : 0;
   const byId = new Map();
   for (const e of [...g.units, ...g.fauna, ...g.guards, ...g.buildings, ...g.resources, ...g.villages]) byId.set(e.id, e);
   for (const b of g.buildings) for (const u of b.shelter || []) byId.set(u.id, u);   // abrigados continuam nos grupos

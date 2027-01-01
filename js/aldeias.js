@@ -7,6 +7,7 @@
 //   - Destruir: só a aliada do inimigo, só com ordem direta (botão). Vira ruína para sempre.
 //   - Os guerreiros dela não ocupam população; `u.village` conta o limite de vivos por aldeia.
 // =====================================================================
+import { canShoot } from './serra.js';
 import { DEF, MAP_SIZE, VILLAGE, UNITS, SITES } from './config.js';
 import { G, inBounds, tileIndex, seededRandom, canAfford, pay, resourcesOf } from './state.js';
 import { findPath, distanceTo, sameLand } from './pathfinding.js';
@@ -195,7 +196,7 @@ export function updateRaze(u, dt) {
   const v = u.target;
   if (!v || v.kind !== 'v' || !razable(v, u.team)) { u.state = 'idle'; u.target = null; u.path = null; return; }
   const d = DEF[u.type], range = d.rng > 1.5 ? rangeOf(u) : 1;
-  const k = reach(u, v, range, dt);
+  const k = reach(u, v, canShoot(u, v, range) ? range : 1.5, dt);
   if (k === -1) { u.state = 'idle'; u.target = null; return; }
   if (k !== 1) return;
   const m = midOf(v); faceTarget(u, m.x, m.y);

@@ -25,6 +25,7 @@ import { drawReliefA, drawReliefB, reliefTopsPath } from './relief.js';
 import { canPlace, placeProblem, ghostPosition, isLine, plannedLine, lineInfo, overMax, wideTiles, axisOf, lotProblem, exploredByPlayer } from '../buildings.js';
 import { ctx, floor as floorBase, bar, flag, style } from './draw.js';
 import { drawGround } from './ground.js';
+import { drawSerraGround, serraItems, behindSerra } from './serra.js';
 import { drawEgyptProp } from './egypt-buildings.js';
 import { drawUnit, drawResourceCached } from './sprites.js';
 import { ART, shipBar } from './ships-art.js';
@@ -69,6 +70,8 @@ export function render() {
   for (const p of G.egypt?.props || []) if (visible(p.x + p.size / 2, p.y + p.size / 2)) list.push([p.x + p.y + p.size, p]);   // Debug expansão: pirâmides
   farmsInFront(list);
   drawGround();
+  drawSerraGround(ctx);
+  list.push(...serraItems());
   list.sort((a, b) => a[0] - b[0]);
   let rest = list;
   if (hasRelief()) {
@@ -182,7 +185,8 @@ function drawEntities(items) {
   for (const [, e] of items) {
     liftFor(e);
     if (e.pose !== undefined && !G.poseMotion) G.time = e.pose;   // Debug vitrine: figura travada numa pose
-    if (e.kind === 'u') drawUnit(e);
+    if (e.kind === 'pm') e.draw(ctx);
+    else if (e.kind === 'u') drawUnit(e);
     else if (e.kind === 'a') { if (OUTLAWS[e.type]) drawBandit({ ...e, state: e.state === 'chase' && !e.walking ? 'attack' : e.state }, ...worldToScreen(e.x, e.y)); else drawAnimal(e); }
     else if (e.kind === 'c') drawChest(e);
     else if (e.kind === 'v') drawVillage(e);
@@ -198,7 +202,8 @@ function drawEntities(items) {
 // Suas unidades escondidas atrás de árvores/prédios aparecem por
 // transparência (senão somem dentro da floresta)
 function drawSilhouettes(list) {
-  const covers = list.filter(([, e]) => e.kind !== 'u' && !e.walkable);
+  if (G.serraOn) { ctx.globalAlpha = 0.55; for (const [, u] of list) if (u.kind === 'u' && u.team === 0 && behindSerra(u.x, u.y)) { liftFor(u); drawUnit(u); } clearLift(); ctx.globalAlpha = 1; }
+  const covers = list.filter(([, e]) => e.kind !== 'u' && e.kind !== 'pm' && !e.walkable);
   if (!covers.length) return;
   ctx.globalAlpha = 0.5;
   for (const [d, u] of list) {
