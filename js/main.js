@@ -19,7 +19,7 @@ import { saveGame, loadGame, clearSave, CAMPAIGN_KEY } from './save.js';
 import { montarMissao, updateMission, missao, acertarMapa } from './campanha/motor.js';
 import { initPainel, tickPainel } from './campanha/painel.js';
 import { unlockAudio } from './audio.js';
-import { generateMap, parseMapCode, mapCode, computeSea, pickSea, SEA_PICK, MAP_TYPES } from './map.js';
+import { findMap, parseMapCode, mapCode, computeSea, pickSea, SEA_PICK, MAP_TYPES } from './map.js';
 import { MAP_SIZE, MAP_SIZES, setMapSize, civLevel } from './config.js';
 import { updateUnit } from './units.js';
 import { separateUnits, repathFreed } from './movement.js';
@@ -60,11 +60,9 @@ function newMap(level, spect, loose) {
   const drawn = type === SEA_PICK;   // "Mar": sorteia a forma
   if (drawn) type = pickSea(first);
   let note = '';
-  for (let i = 0; i < (fair ? 40 : 150); i++) if (generateMap((first + i) % 1e9, level, fair, type, loose)) {
-    if (drawn && type === 'sea_edge' && computeSea().reduce((n, v) => n + v, 0) < MAP_SIZE * MAP_SIZE * 0.03) continue;   // essa forma às vezes sai sem mar
-    if (want && i) note = `A semente ${want.seed} ${fair ? 'deixa as bases sem caminho' : 'não dá um mapa equilibrado'}; usei ${mapCode(G.map)}`;
-    break;
-  }
+  const skipped = findMap(first, level, fair, type, loose, fair ? 40 : 150,
+    () => !(drawn && type === 'sea_edge' && computeSea().reduce((n, v) => n + v, 0) < MAP_SIZE * MAP_SIZE * 0.03));   // essa forma às vezes sai sem mar
+  if (want && skipped > 0) note = `A semente ${want.seed} ${fair ? 'deixa as bases sem caminho' : 'não dá um mapa equilibrado'}; usei ${mapCode(G.map)}`;
   buildGround();
   redrawMinimapBase();
   return note;

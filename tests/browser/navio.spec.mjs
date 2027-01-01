@@ -141,7 +141,7 @@ test('IA no Litoral: faz Doca, pesca e, depois de ver sua Doca, faz Galés; sem 
       return r;
     });
   };
-  const mar = await joga('P-L-T-1');
+  const mar = await joga('P-L-T-2');
   expect(mar.doca).toBe(true); expect(mar.barcos).toBeGreaterThanOrEqual(1); expect(mar.depois).toBeGreaterThanOrEqual(2);
   const lagos = await joga('P-J-6');   // lagos pequenos ou longe da Base dela
   expect(lagos.doca).toBe(false); expect(lagos.barcos).toBe(0);

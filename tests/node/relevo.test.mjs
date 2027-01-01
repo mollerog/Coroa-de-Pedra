@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setMapSize } from '../../js/config.js';
-import { generateMap } from '../../js/map.js';
+import { generateMap, findMap, wantsRelief } from '../../js/map.js';
 import { G } from '../../js/state.js';
 import { elevAt, cornerH } from '../../js/relief.js';
 
@@ -34,7 +34,7 @@ for (const n of [48, 96, 192]) {
       // nenhum recurso em rampa ou paredão
       for (const r of G.resources) assert.ok([0, 1, 3].includes(rel[r.y * N + r.x]), `recurso em paredão/rampa ${r.x},${r.y}`);
     }
-    assert.ok(boas >= 3, `poucas sementes com caminho (${boas}/8)`);
+    assert.ok(boas >= (n === 48 ? 1 : 3), `poucas sementes com caminho (${boas}/8)`);
   });
 }
 
@@ -56,7 +56,7 @@ test('só o tipo Relevo tem relevo (Lagos, Planície e Rio ficam planos)', () =>
   }
 });
 
-test('relevo solto: só na partida, nunca fecha passagem nem derruba semente, e o Justo continua espelhado', () => {
+test('relevo solto: só na partida, nunca fecha passagem e o Justo continua espelhado', () => {
   const alcance = () => {   // casas que a Base alcança a pé, sem contar árvores nem construções
     const N = G.map.size, k = G.buildings.find(b => b.type === 'keep'), seen = new Uint8Array(N * N), q = [[k.x + 4, k.y + 2]];
     seen[q[0][1] * N + q[0][0]] = 1;
@@ -73,8 +73,8 @@ test('relevo solto: só na partida, nunca fecha passagem nem derruba semente, e 
     const plano = generateMap(s * 101, 'normal', true, tipo);
     const antes = plano && alcance();
     const solto = generateMap(s * 101, 'normal', true, tipo, true);
-    if (plano) assert.ok(solto, `${tipo} ${s}: o relevo derrubou a semente`);
-    if (!plano || !G.rel.some(v => v)) continue;
+    if (plano && !wantsRelief(s * 101)) assert.ok(solto && !G.rel.some(v => v), `${tipo} ${s}: semente sem relevo no sorteio saiu diferente`);
+    if (!plano || !solto || !G.rel.some(v => v)) continue;
     com++;
     const depois = alcance(), n = G.map.size ** 2;
     for (let i = 0; i < n; i++) {
@@ -83,4 +83,20 @@ test('relevo solto: só na partida, nunca fecha passagem nem derruba semente, e 
     }
   }
   assert.ok(com > 10, `relevo solto quase nunca saiu (${com})`);
+});
+
+test('relevo solto sai em 6 de cada 10 partidas, também no mapa pequeno', () => {
+  for (const tipo of ['lakes', 'desert']) {
+    setMapSize(48);
+    let com = 0;
+    for (let k = 1; k <= 100; k++) { assert.ok(findMap(k * 7919, 'normal', true, tipo, true, 40) >= 0); if (G.rel.some(v => v)) com++; }
+    assert.ok(com >= 50 && com <= 72, `${tipo}: ${com} de 100`);
+  }
+});
+
+test('tipo Relevo tem sempre o 3º andar', () => {
+  for (const n of [48, 96]) {
+    setMapSize(n);
+    for (let k = 1; k <= 20; k++) { assert.ok(findMap(k * 7919, 'normal', true, 'hills', true, 40) >= 0); assert.ok(G.rel.includes(3), `${n} ${k}`); }
+  }
 });

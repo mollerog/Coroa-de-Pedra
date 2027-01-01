@@ -67,7 +67,7 @@ function distToBase(x, y) {
 // Versão do gerador: muda quando a mesma semente passa a gerar outro mapa
 // (os mapas salvos guardam a versão e avisam quando ela é antiga).
 // Justo 4, Livre 5: os tipos sem relevo próprio passaram a poder sortear platôs.
-export const mapGen = fair => fair ? 4 : 5;
+export const mapGen = fair => fair ? 6 : 7;
 
 // Tipos de mapa. Lagos é o mapa de sempre (mesma semente, mesmo mapa): não
 // mexa nos números dele. Os outros só mudam a receita (água, mata).
@@ -350,17 +350,20 @@ function carveUpper(salt, fair, src, U) {
   comps.list.forEach((q, k) => { if (!ramped.has(k)) for (const i of q) G.rel[i] = 8; });
   return used;
 }
-// Relevo solto: nos outros tipos de mapa, metade das sementes ganha um ou poucos platôs de 1 nível
+// Relevo solto: nos outros tipos de mapa, 6 em cada 10 partidas têm um ou poucos platôs de 1 nível
 // (`max` pedaços por tamanho; no Justo contam os dois lados). Sorteio à parte: água, mata e rio não mudam.
-const EXTRA = { chance: 0.7, grid: 4, big: 0.66, smallGrid: 8, small: 0.8, max: { 1: 2, 2: 4, 4: 8 }, size: { 1: 150, 2: 260, 4: 420 } };
+const EXTRA = { chance: 0.6, grid: 4, big: 0.66, smallGrid: 8, small: 0.8, max: { 1: 2, 2: 4, 4: 8 }, size: { 1: 150, 2: 260, 4: 420 } };
+// A semente diz se o mapa tem relevo; se não couber, ela é recusada (findMap procura outra do mesmo sorteio).
+export const wantsRelief = seed => seededRandom((seed ^ 0x51ab3c7) >>> 0)() < EXTRA.chance;
+const takesRelief = T => !T.relief && !T.woods && !T.isles;   // Floresta densa (mata fechada) e Ilhas (pouca terra) ficam sem
 function optionalRelief(seed, s, fair, src) {
   const rnd = seededRandom((seed ^ 0x2f6e2b1) >>> 0);
-  if (rnd() >= EXTRA.chance) return;
   const blocked = G.blocked.slice(), keep = KEEPOUT;
   if (!carveRelief(rnd, s, fair, src, { ...EXTRA, max: EXTRA.max[s], size: EXTRA.size[s] }) || !G.rel.some(v => v >= 4)) {   // não coube: fica plano
-    G.rel.fill(0); G.blocked.set(blocked); KEEPOUT = keep; return;
+    G.rel.fill(0); G.blocked.set(blocked); KEEPOUT = keep; return false;
   }
   if (keep) keep.forEach((v, i) => { if (v) KEEPOUT[i] = 1; });
+  return true;
 }
 function carveRelief(rnd, s, fair, src, R) {
   const big = makeNoise(rnd, R.grid * s), small = makeNoise(rnd, R.smallGrid * s), salt = Math.floor(rnd() * 1e9);
@@ -853,12 +856,25 @@ function fillSmallGrass(min) {
 // fair = terreno Justo: água e matas da metade do Vermelho são o espelho
 // das da metade do Azul, e todo recurso sai em par. Sem ele (Livre), cada lado sai do
 // acaso, e devolve false também se um lado ficou bem melhor que o outro (evenEnough).
-// `loose` = pode sortear relevo solto (só a partida de verdade pede; tutorial, vitrine e título ficam planos)
-export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_TYPE, loose = false) {
-  // o relevo solto nunca derruba uma semente: se com ele o mapa não serve, sai plano
-  return (loose && buildMap(seed, level, fair, type, true)) || buildMap(seed, level, fair, type, false);
+// Procura um mapa a partir de `first` (até `tries` sementes). Na partida (`loose`) o sorteio do relevo é o da
+// primeira semente: as que caem no outro lado do sorteio são puladas, senão os mapas com relevo, que são
+// recusados mais vezes, sairiam menos de 6 em 10. Se nenhum servir, sai um plano. Devolve quantas sementes
+// andou (0 = a primeira serviu). `accept` recusa um mapa pronto.
+export function findMap(first, level, fair, type, loose, tries, accept = () => true) {
+  const T = MAP_TYPES[type] || MAP_TYPES[DEFAULT_TYPE], rolls = loose && takesRelief(T);
+  if (T.relief) tries *= 5;   // o 3º andar cabe em poucas sementes no Pequeno
+  const want = rolls && wantsRelief(first);
+  for (const relief of rolls ? [true, false] : [false])
+    for (let i = 0, n = 0; n < tries && i < tries * 10; i++) {
+      const seed = (first + i) % 1e9;
+      if (relief && wantsRelief(seed) !== want) continue;
+      n++;
+      if (generateMap(seed, level, fair, type, relief) && accept()) return i;
+    }
+  return -1;
 }
-function buildMap(seed, level, fair, type, loose) {
+// `loose` = vale o sorteio do relevo solto (só a partida de verdade pede; tutorial, vitrine e título ficam planos)
+export function generateMap(seed, level = 'normal', fair = true, type = DEFAULT_TYPE, loose = false) {
   const T = MAP_TYPES[type] || MAP_TYPES[DEFAULT_TYPE];
   const rnd = seededRandom(seed);
   setGame(newGameState(level));
@@ -891,7 +907,8 @@ function buildMap(seed, level, fair, type, loose) {
     for (const [r, wall] of H.sizes) if (!hidden || !hidden.length) hidden = hideGlades(hiddenRnd, glades, { ...H, r, wall }, fair);   // mata apertada: uma menor
   }
   if (T.river) carveRiver(rnd, s, fair, T.nile);
-  if (T.relief) { carveRelief(rnd, s, fair, src, T.relief); if (!G.rel.some(v => v >= 4)) return false; }   // sem platô com rampa: próxima semente
+  // tipo Relevo: 2º e 3º andar sempre. Sem platô com rampa ou sem 3º andar: próxima semente
+  if (T.relief) { carveRelief(rnd, s, fair, src, T.relief); if (!G.rel.some(v => v >= 4) || !G.rel.includes(3)) return false; }
   // Mar: forma pelo ruído na casa "dona" (no Justo o Vermelho é o giro do Azul); depois só
   // fica terra o que a Base alcança a pé, e a praia de areia cresce em volta
   if (T.sea) {
@@ -1034,8 +1051,7 @@ function buildMap(seed, level, fair, type, loose) {
   }
   if (T.nile) nileDesert(rnd, s, src);
   if (T.minGrass) fillSmallGrass(T.minGrass);   // Deserto: cada mancha de grama tem no mínimo `minGrass` casas
-  // Floresta densa (mata fechada) e Ilhas (pouca terra) ficam sem por enquanto
-  if (loose && !T.relief && !T.woods && !T.isles) optionalRelief(seed, s, fair, src);
+  if (loose && takesRelief(T) && wantsRelief(seed) && !optionalRelief(seed, s, fair, src)) return false;
   if (glades) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = tileIndex(x, y); if (!glades[i] && G.tile[i] !== 1) addResource('tree', x, y); }
   if (hidden) for (const [x, y] of hidden) {
     if (fair) placePair(hiddenRnd, 'gold', x, y, T.woods.hidden.gold);
