@@ -61,13 +61,13 @@ function lroof(o0, i0, ex, ey, ix, h, H, wall) {
 }
 // ---------- Quartel: salão comprido no fundo, pátio de treino murado na frente ----------
 // escudo redondo (áspis) num cavalete
-function aspis(x, y, e) { post(x, y, 0, 10); const [a, b] = P(x, y + .03, 11); oval(a, b, 6.4, 7.4, e === 5 ? GOLD : '#c8963c', 1.5); oval(a, b, 4.8, 5.6, TEAM, 1); oval(a, b, 1.8, 2.1, e === 5 ? GOLD : '#efe4c6', 1); }
-function lancas(x0, x1, y) {
+export function aspis(x, y, e) { post(x, y, 0, 10); const [a, b] = P(x, y + .03, 11); oval(a, b, 6.4, 7.4, e === 5 ? GOLD : '#c8963c', 1.5); oval(a, b, 4.8, 5.6, TEAM, 1); oval(a, b, 1.8, 2.1, e === 5 ? GOLD : '#efe4c6', 1); }
+export function lancas(x0, x1, y) {
   for (const x of [x0, x1]) post(x, y, 0, 11);
   for (let i = 0; i < 5; i++) { const x = lerp(x0 + .08, x1 - .08, i / 4), a = P(x, y + .08), c = P(x, y - .02, 22); beam([a, c], 1.1, '#b98a55'); shape([[c[0], c[1] - 6], [c[0] + 2, c[1] - 1.6], [c[0], c[1] + 1], [c[0] - 2, c[1] - 1.6]], '#d9a84a', null, 1); }
   beam([P(x0, y, 9.5), P(x1, y, 9.5)], 2, WOOD);
 }
-function boneco(x, y, k = .58) {   // boneco de treino: estaca com pé em cruz, corpo de palha amarrado, cabeça de saco e elmo velho de bronze
+export function boneco(x, y, k = .58) {   // boneco de treino: estaca com pé em cruz, corpo de palha amarrado, cabeça de saco e elmo velho de bronze
   const [px, py] = P(x, y), a = 0, b = 0, Q = (dx, h) => [dx, -h], PALHA = '#d2ac5c', CORDA = '#6b4a2a';
   ctx.save(); ctx.translate(px, py); ctx.scale(k, k);   // cabe abaixo da verga da porta
   for (const [dx, dy] of [[-6, -1], [6, 2]]) beam([Q(dx, -dy), Q(0, 3)], 2.6, WOOD);
@@ -184,12 +184,12 @@ function quartel(e) {
   muroPatio(true);
 }
 // ---------- Campo de arqueiros: casa de oitão à esquerda, raia com três alvos à direita ----------
-function alvo(x, y) {
+export function alvo(x, y) {
   for (const d of [-.1, .1]) beam([P(x + d, y + .06), P(x, y - .02, 17)], 1.8, WOOD);
   beam([P(x, y - .16), P(x, y - .02, 17)], 1.6, WOOD);
   for (const [r, c] of [[9, '#d6b47c'], [7, '#efe4c6'], [4.6, '#a8433a'], [2.2, '#e9b93a']]) shape(Array.from({ length: 22 }, (_, i) => P(x + Math.cos(i * Math.PI / 11) * r / K.EDGE_PX, y + .06, 14 + Math.sin(i * Math.PI / 11) * r)), c, null, 1.2);
 }
-function fardo(x, y) { caixa(x, x + .26, y, y + .18, 0, 8, '#c2a05e'); for (const u of [.08, .18]) pen([P(x + u, y + .18), P(x + u, y + .18, 8), P(x + u, y, 8)], 'rgba(90,58,20,.6)', 1.2); }
+export function fardo(x, y) { caixa(x, x + .26, y, y + .18, 0, 8, '#c2a05e'); for (const u of [.08, .18]) pen([P(x + u, y + .18), P(x + u, y + .18, 8), P(x + u, y, 8)], 'rgba(90,58,20,.6)', 1.2); }
 function arco(a, b) {   // arco grego curvo: dois braços arqueados, pontas viradas para fora, punho amarrado e corda
   const Q = (dx, h) => [a + dx, b - h];
   const bz = (p0, p1, p2, p3) => Array.from({ length: 9 }, (_, i) => { const t = i / 8, u = 1 - t; return [0, 1].map(k => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]); });
@@ -199,12 +199,12 @@ function arco(a, b) {   // arco grego curvo: dois braços arqueados, pontas vira
   beam([Q(3.6, -.2), ...forma, Q(3.6, 20.2)], 1.7, '#b9793c');
   pen([Q(-1.3, 8.4), Q(-1.3, 11.6)], '#5a3a22', 2.6);
 }
-function arcos(x, y) {   // suporte com três arcos pendurados
+export function arcos(x, y) {   // suporte com três arcos pendurados
   for (const u of [0, .66]) post(x + u, y, 0, 19); beam([P(x, y, 18), P(x + .66, y, 18)], 2, WOOD);
   for (const u of [.14, .34, .54]) { const [a, b] = P(x + u, y + .04, 1); arco(a, b); }
 }
 // flecha cravada: a ponta some dentro do alvo (furo escuro); para fora ficam a haste e as penas
-function flecha(x, y, z, sobe) {
+export function flecha(x, y, z, sobe) {
   const e = P(x, y, z), c = P(x - .02, y + .36, z + sobe), L = t => [lerp(e[0], c[0], t), lerp(e[1], c[1], t)];
   const dx = c[0] - e[0], dy = c[1] - e[1], n = Math.hypot(dx, dy), N = (t, q) => { const p = L(t); return [p[0] - dy / n * q, p[1] + dx / n * q]; };
   oval(e[0], e[1], 1.4, 1.2, '#2a1b13');

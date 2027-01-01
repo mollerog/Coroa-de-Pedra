@@ -44,7 +44,7 @@ const pedras = (x, y) => { pedra(x, y, 8); pedra(x + .24, y + .05, 7); };
 
 // ---------- Mercado ----------
 // banca: balcão, quatro esteios e toldo plano caindo para a frente. Mesmo lugar em todas as eras.
-function banca(x, y, e, cor, itens) { banca0(x, y, e, cor, itens); bainha(x, y, e, cor); }
+export function banca(x, y, e, cor, itens) { banca0(x, y, e, cor, itens); bainha(x, y, e, cor); }
 function banca0(x, y, e, cor, itens) {
   const w = .31, d = .2, hb = 24, hf = 18, c = e === 2 ? '#a8743f' : BASE[e];
   for (const u of [-1, 1]) post(x + u * w, y - d, 0, hb);
@@ -62,7 +62,7 @@ function bainha(x, y, e, cor) {
   if (e === 4) pen([P(x - W, yf, hf), P(x + W, yf, hf)], '#8a5a30', 1.8);
   if (e === 5) filete(P(x - W, yf, hf), P(x + W, yf, hf));
 }
-function balanca(x, y, e) {
+export function balanca(x, y, e) {
   const z = e > 3 ? 4 : 0, c = e < 4 ? WOOD : BASE[e];
   if (e > 3) caixa(x - .14, x + .14, y - .14, y + .14, 0, 4, c);
   beam([P(x, y, z), P(x, y, z + 20)], 2.6, WOOD);
