@@ -5,6 +5,7 @@ O repositório é público: nada pessoal, nada de senha, chave ou e-mail.
 
 - `PADRAO.md`: o padrão que os dois seguem.
 - `areas.md`: quem está mexendo em quê.
+- `GRECIA.md`: como continuar a civilização grega.
 - `recados/`: um arquivo por recado.
 
 ## Formato do recado
