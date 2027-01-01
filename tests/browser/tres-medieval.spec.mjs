@@ -23,7 +23,7 @@ test('medieval: treinos a mais, pesquisas e efeitos', async ({ jogo }) => {
     return { treinos, faltam, mace, esp, protegido, sermao, cav: cav.maxHp - antes, novo: por('lancer').maxHp - K.UNITS.lancer.hp, casa: V.buildCost('house').wood, casaIA: V.buildCost('house', 1).wood, rodas: M.roped(cat) };
   });
   expect(r.treinos).toEqual({ barracks: ['soldier', 'swordsman', 'maceman'], chapel: ['healer', 'templar', 'confessor'], temple: ['priest', 'preacher'], citadel: ['champion', 'royalknight', 'royalarcher'], outpost: ['villager', 'scout', 'skirmisher'] });
-  expect(r.faltam).toEqual(['archery']);   // o Arco longo saiu da França (v0.238.0); volta a [] quando a 3ª pesquisa for refeita
+  expect(r.faltam).toEqual([]);   // o Campo voltou a ter 3 pesquisas com o Franco-arqueiro
   expect(r.mace).toBeGreaterThan(r.esp - 1);
   expect(r).toMatchObject({ mace: 8, esp: 5, protegido: false, sermao: 1.15, cav: 20, novo: 20, casa: 24, casaIA: 30, rodas: 1.2 });
 });

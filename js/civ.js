@@ -166,7 +166,7 @@ const EGYPT_MISSING = new Set(['lancer', 'bombard', 'tamebuffalo', 'tametiger', 
 const EGYPT_ONLY = new Set(['chariotcharge', 'royalsappers', 'donkeycart', 'bugler', 'runner', 'climber', 'priestess', 'bearer', 'reader', 'wetleather', 'sledge', 'wedjat', 'crochide', 'talus', 'desertwell', 'shelterwall', 'baskets', 'logsled', 'sealedsilo', 'tamecroc', 'tamehippo']);   // e o que só ele tem
 const MEDIEVAL_ONLY = new Set(['maceman', 'confessor', 'preacher', 'royalarcher', 'windlass', 'ironwheels', 'vigil', 'oath', 'caltrops', 'hostel', 'hoist', 'carpentry', 'bakery', 'ramparts', 'warhorses']);
 // O que era do antigo "Medieval" e é de outro povo: saiu da França (o Egito continua com a versão dele). Os desenhos estão no Debug civilizações
-const FRANCE_OUT = new Set(['axeman', 'greatsword', 'blackknight', 'fireship', 'heavyfire', 'longbow']);
+const FRANCE_OUT = new Set(['axeman', 'greatsword', 'blackknight']);
 export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) && !MEDIEVAL_ONLY.has(type) : !EGYPT_ONLY.has(type) && !FRANCE_OUT.has(type));
 // Desenhos com chifre são dos Teutões: a França mostra o da era anterior (`teutoes`: Debug civilizações)
 const HORNED = { maceman: 5, lancer: 5, cleaver: 5, ex_raider: 5, ex_brute: 4 };

@@ -387,7 +387,7 @@ function montarPoses(era) {
   const cor = por1(linhas.length, mar ? 1.9 : 1.5, mar ? 4 : 2.4, (x, y, tipo, tier, team, egito, [nome, campos, inst]) => {
     const u = addUnit(tipo, x, y, team);
     if (tier !== undefined) u.tier = tier;
-    if (saiu()) u.look = civ === 'teutoes' ? 'teutoes' : undefined;
+    if (saiu()) u.look = civ;   // o desenho que saiu (o da França é outro)
     const fixa = saiu() && SAIU[civ].find(([t, e]) => t === tipo && e && (tipo !== 'ex_brute' || e === egito));
     if (fixa) u.era = fixa[1];
     if (civ === 'ingleses') u.era = Math.max(4, era);   // o arco longo só existe da Era IV em diante
@@ -395,7 +395,7 @@ function montarPoses(era) {
     const atual = mar && !egito && nome === repouso[0] ? `, atual v${tipo === 'fireship' ? '0.127.0' : '0.113.0'}` : '';
     const fixo = !saiu() && egito || campos.titulo || campos.nomes?.[tier];
     const nivel = tier && (SHIPS[tipo] || TROOPS[tipo]).techs[tier - 1];
-    const padrao = tier === undefined ? civName(tipo, 0, campos.fem) || (campos.fem ? 'Aldeã' : UNITS[tipo].name) : civName(nivel || tipo) || (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name;
+    const padrao = civ === 'ingleses' ? 'Arqueiro longo' : tier === undefined ? civName(tipo, 0, campos.fem) || (campos.fem ? 'Aldeã' : UNITS[tipo].name) : civName(nivel || tipo) || (SHIPS[tipo] || TROOPS[tipo]).tiers[tier].name;
     rotulo(x + (mar ? 0.3 : 0), y + (mar ? 0.3 : 0), fixo ? semPrefixo(fixo) : padrao, (campos.fem ? { parado: 'parada', construtor: 'construtora' }[nome] || nome : nome) + atual + (fixa ? `, Era ${['I', 'II', 'III', 'IV', 'V'][fixa[1] - 1]}` : ''), mar ? 1.9 * 64 : undefined);
   });
   linhas.forEach(([tipo, tier, poses, egito], lin) => [0, 1].forEach(team => poses.filter(p => !team || !RUMOS.includes(p)).forEach((p, k) => cor(team ? k + 0.8 : k - cols + 0.2, lin, tipo, tier, team, egito, p))));

@@ -575,8 +575,8 @@ export const CITY_TECHS = {
     desc: 'O Quartel treina 25% mais rápido.' },
   veteran: { name: 'Arqueiro veterano', short: 'Veterano', at: 'archery', icon: 'veteran', age: 3, time: 35, cost: { food: 150, wood: 100 },
     desc: 'Os Arqueiros viram Arqueiros veteranos: 45 de vida em vez de 35 (os que já existem também). O preço não muda.' },
-  longbow: { name: 'Arqueiro longo', short: 'Arq. longo', at: 'archery', icon: 'longbow', age: 4, time: 45, cost: { wood: 200, gold: 150 }, needs: 'veteran',
-    desc: 'Os Arqueiros veteranos viram Arqueiros longos: atiram 1 casa mais longe, alcance 6 (os que já existem também). O preço não muda.' },
+  longbow: { name: 'Franco-arqueiro', short: 'Franco-arq.', at: 'archery', icon: 'longbow', age: 4, time: 45, cost: { wood: 200, gold: 150 }, needs: 'veteran',
+    desc: 'Os Arqueiros veteranos viram Franco-arqueiros: atiram 1 casa mais longe, alcance 6 (os que já existem também). O preço não muda.' },
   heavycrossbow: { name: 'Besteiro pesado', short: 'Best. pesado', at: 'archery', icon: 'heavycrossbow', age: 4, time: 50, cost: { food: 250, wood: 150, gold: 100 },
     desc: 'Os Besteiros viram Besteiros pesados: 60 de vida e 14 de ataque (os que já existem também). O preço não muda.' },
   horseshoe: { name: 'Ferraduras', short: 'Ferraduras', at: 'stable', icon: 'horseshoe', age: 3, time: 35, cost: { food: 150, gold: 100 },
@@ -902,7 +902,7 @@ export const PLOW_FOOD = 100;   // Arado; a Rotação de culturas soma mais o me
 const tier = (name, plural, short, hp, dmg, rng) => ({ name, plural, short, hp, dmg, rng });
 export const TROOPS = {
   soldier:   { techs: ['longspear', 'halberd'], tiers: [tier('Lanceiro', 'Lanceiros', '', 70, 6, 1), tier('Piqueiro', 'Piqueiros', '', 85, 6, 1), tier('Alabardeiro', 'Alabardeiros', '', 100, 7, 1)] },
-  archer:    { techs: ['veteran', 'longbow'], tiers: [tier('Arqueiro', 'Arqueiros', '', 35, 6, 5), tier('Arqueiro veterano', 'Arqueiros veteranos', 'Veterano', 45, 6, 5), tier('Arqueiro longo', 'Arqueiros longos', 'Arq. longo', 45, 6, 6)] },
+  archer:    { techs: ['veteran', 'longbow'], tiers: [tier('Arqueiro', 'Arqueiros', '', 35, 6, 5), tier('Arqueiro veterano', 'Arqueiros veteranos', 'Veterano', 45, 6, 5), tier('Franco-arqueiro', 'Franco-arqueiros', 'Franco-arq.', 45, 6, 6)] },
   swordsman: { techs: ['heavysword'], tiers: [tier('Espadachim', 'Espadachins', '', 80, 8, 1), tier('Espadachim pesado', 'Espadachins pesados', 'Esp. pesado', 100, 10, 1)] },
   crossbow:  { techs: ['heavycrossbow'], tiers: [tier('Besteiro', 'Besteiros', '', 45, 11, 5), tier('Besteiro pesado', 'Besteiros pesados', 'Best. pesado', 60, 14, 5)] },
   cavalry:   { techs: ['barding'], tiers: [tier('Cavaleiro', 'Cavaleiros', '', 90, 7, 1), tier('Cavaleiro pesado', 'Cavaleiros pesados', 'Cav. pesado', 125, 8, 1)] },

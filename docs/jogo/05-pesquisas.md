@@ -50,7 +50,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Ervas medicinais (`herbs`) | Capela | III | 100 comida + 100 ouro | 30 | — | Monge e Capela curam 50% mais |
 | Carroça (`cart`) | Base | IV | 300 comida + 150 madeira | 45 | Carrinho de mão | Carga +5 (20) e aldeão mais 10% rápido. Egito: Burro com alforjes |
 | Arqueiro veterano (`veteran`) | Campo de arqueiros | III | 150 comida + 100 madeira | 35 | — | Arqueiros: vida 35 → 45 (retroativo) |
-| Arqueiro longo (`longbow`) | Campo de arqueiros | IV | 200 madeira + 150 ouro | 45 | Arqueiro veterano | Arqueiros: alcance 5 → 6 (retroativo) (só o Egito) |
+| Franco-arqueiro (`longbow`; no Egito, Arco longo medjai) | Campo de arqueiros | IV | 200 madeira + 150 ouro | 45 | Arqueiro veterano | Arqueiros: alcance 5 → 6 (retroativo) |
 | Besteiro pesado (`heavycrossbow`) | Campo de arqueiros | IV | 250 comida + 150 madeira + 100 ouro | 50 | — | Besteiros: vida 45 → 60, ataque 11 → 14 (retroativo) |
 | Rotação de culturas (`rotation`) | Depósito | IV | 250 madeira + 100 ouro | 40 | Arado | Fazenda +100 por plantio (Arado + Rotação: 300 → 500). Egito (Cheia do Nilo): +150 (300 → 550; 625 com Silo selado) |
 | Serra de vaivém (`pitsaw`) | Serraria | III | 150 madeira + 75 ouro | 35 | — | Árvores sob a Serraria: +25% da madeira que resta e corte ×1,15 |
@@ -72,7 +72,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Velas de pano (`sails`) | Doca | IV | 200 madeira + 100 ouro | 40 | Redes de linho | Barcos de pesca 20% mais rápidos (retroativo) |
 | Galé de guerra (`wargalley`) | Doca | III | 200 comida + 150 madeira | 45 | — | Galés: vida 110 → 170, dano 8 → 11, alcance 5 → 6 (retroativo) |
 | Galeaça (`galleass`) | Doca | IV | 350 comida + 250 madeira + 100 ouro | 60 | Galé de guerra | Galés: vida 240, dano 15, alcance 7 (retroativo) |
-| Navio de fogo pesado (`heavyfire`) | Doca | IV | 250 comida + 150 madeira + 100 ouro | 50 | — | Navios de fogo: vida 170 → 240, dano 11 → 15 (retroativo) (só o Egito) |
+| Navio de fogo pesado (`heavyfire`) | Doca | IV | 250 comida + 150 madeira + 100 ouro | 50 | — | Navios de fogo: vida 170 → 240, dano 11 → 15 (retroativo) |
 | Navio-canhão (`cannonship`) | Doca | V | 400 comida + 300 madeira + 300 ouro | 70 | — | Catapultas navais: vida 150 → 220, +150 em prédio (era +90), alcance 7 → 8 (retroativo) |
 | Transporte grande (`transport2`) | Doca | IV | 250 comida + 250 madeira | 50 | — | Transportes: 10 → 20 lugares, vida 220 (retroativo) |
 | Nau de transporte (`transport3`) | Doca | V | 400 comida + 400 madeira + 150 ouro | 60 | Transporte grande | Transportes: 30 lugares, vida 320 (retroativo) |

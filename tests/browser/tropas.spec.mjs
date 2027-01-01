@@ -33,17 +33,17 @@ test('pesquisa pronta muda quem já existe e quem nasce depois; o dano levado co
     const faz = (b, t) => { if (!B.startCity(b, t)) throw new Error('não começou ' + t); for (let i = 0; i < 700 && b.cityResearch; i++) B.updateBuilding(b, 0.1); };
     const antes = foto();
     faz(q, 'longspear'); const pique = foto().soldier, hpPique = us.soldier.hp;
-    faz(q, 'halberd'); faz(q, 'heavysword'); faz(c, 'veteran'); const vet = foto().archer, semArco = B.startCity(c, 'longbow'); faz(c, 'heavycrossbow'); faz(e, 'barding');
+    faz(q, 'halberd'); faz(q, 'heavysword'); faz(c, 'veteran'); const vet = foto().archer; faz(c, 'longbow'); const franco = foto().archer; faz(c, 'heavycrossbow'); faz(e, 'barding');
     const novo = E.addUnit('cavalry', x, y + 1, 0);
     G.selection = [q]; UI.refreshActions(); UI.updateUI();
-    return { cedo, semArco, antes, pique, hpPique, vet, fim: foto(), novo: novo.maxHp, inimigo: [B.nameOf(inimigo), inimigo.maxHp], botao: document.querySelector('[data-action="train:soldier"]').textContent };
+    return { cedo, franco, antes, pique, hpPique, vet, fim: foto(), novo: novo.maxHp, inimigo: [B.nameOf(inimigo), inimigo.maxHp], botao: document.querySelector('[data-action="train:soldier"]').textContent };
   });
   expect(r.cedo).toBe(false);
-  expect(r.semArco).toBe(false);   // o Arco longo saiu da França
+  expect(r.franco).toEqual(['Franco-arqueiro', 45, 6, 6]);
   expect(r.antes).toEqual({ soldier: ['Lanceiro', 70, 6, 1], archer: ['Arqueiro', 35, 6, 5], swordsman: ['Espadachim', 80, 8, 1], crossbow: ['Besteiro', 45, 11, 5], cavalry: ['Cavaleiro', 90, 7, 1] });
   expect(r.pique).toEqual(['Piqueiro', 85, 6, 1]); expect(r.hpPique).toBe(55);
   expect(r.vet).toEqual(['Arqueiro veterano', 45, 6, 5]);
-  expect(r.fim).toEqual({ soldier: ['Alabardeiro', 100, 7, 1], archer: ['Arqueiro veterano', 45, 6, 5], swordsman: ['Espadachim pesado', 100, 10, 1], crossbow: ['Besteiro pesado', 60, 14, 5], cavalry: ['Cavaleiro pesado', 125, 8, 1] });
+  expect(r.fim).toEqual({ soldier: ['Alabardeiro', 100, 7, 1], archer: ['Franco-arqueiro', 45, 6, 6], swordsman: ['Espadachim pesado', 100, 10, 1], crossbow: ['Besteiro pesado', 60, 14, 5], cavalry: ['Cavaleiro pesado', 125, 8, 1] });
   expect(r.novo).toBe(125);
   expect(r.inimigo).toEqual(['Lanceiro', 70]);
   expect(r.botao).toContain('Alabardeiro');

@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.238.0** ("Medieval" vira **França**: Base da Era II, Machadeiro, Montante, Cavaleiro negro, Arco longo, Navio de fogo e elmos de chifre saem da França, do jogo inteiro, e vão para o Debug civilizações; o Egito não muda; animais ficam).
 - **v0.237.0** (Debug Grécia: Forja II–V e Santuário III–V).
 - **v0.236.0** (Debug Grécia: Torre e Torre de sinais II–V com obra, dano e ruína; escada da Torre de vigia medieval Era II corrigida).
 - **v0.235.0** (nomes do Egito readequados: Carpintaria, Oficina dos pedreiros, Templo, Adagueiro, Guardião de Sobek, Galé pesada, Barcaça grande; vale a civilização inteira, só sai o que nunca existiu no Egito).

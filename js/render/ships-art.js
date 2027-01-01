@@ -545,7 +545,40 @@ function boiler(x, z, r, H, stack) {
   oval(a, b - H * 0.44, 2.3, 2.2, '#3a1c16', 1); oval(a, b - H * 0.42, 1.6, 1.4 + loop(0.3) * 0.2, '#ff9530'); oval(a, b - H * 0.36, 0.9, 0.7, '#ffe07a');
 }
 function jar(x, y, z) { const [a, b] = at(x, y, z); oval(a, b - 2.6, 2.5, 2.8, '#a4532f', 1.4); oval(a - 0.8, b - 3.4, 0.7, 1, 'rgba(255,255,255,.4)'); oval(a, b - 5.2, 1.3, 0.8, '#1d1518', 0.9); }
+// ---------- Navio de fogo da França ----------
+// Braseiros de piche e uma lança comprida com gaiola em brasa na proa. O de dragão é dos Bizantinos (Debug civilizações).
+function cage(p, k, shot) {
+  const [x, y] = p;
+  oval(x, y, (shot ? 7 : 5) * k, (shot ? 6 : 4.4) * k, 'rgba(255,170,60,.3)');
+  tongue([x, y], 3 * k, (shot ? 13 : 8.5) * k, C * (shot ? 5 : 1.5));
+  shape([[x - 3.6 * k, y - 2.4 * k], [x + 3.6 * k, y - 2.4 * k], [x + 2 * k, y + 2.6 * k], [x - 2 * k, y + 2.6 * k]], '#4a4e57', () => { for (const d of [-1.4, 1.4]) pen([[x + d * k, y - 2.4 * k], [x + d * 0.6 * k, y + 2.6 * k]], '#ff9530', 0.9); }, 1.2);
+}
+function frenchFireShip(f, color) {
+  const { tier, moving, shot, era } = f, four = era >= 4, five = era >= 5, g = FIRES[tier], h = hullOf(g.hull), { L } = h, d = h.H - h.bul, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  water(h, moving);
+  ctx.translate(0, loop(0) * 0.6);
+  const m = tier ? -6 : -5;
+  put(m, 0, () => { const q = square(m, d + 11, d + (tier ? 41 : 35), d, L * (tier ? 0.9 : 0.86), color, [[0.42, 0.58]]); streamer([q[0], q[1]], 11, 4.6, color); if (four) crowNest(q, color, five); });
+  // carga de fogo: potes de piche e feixes de palha
+  for (const [x, y] of tier ? [[-1, 5.4], [-1, -5.4], [-13, 5.2], [-13, -5.2]] : [[-1, 4.4], [-1, -4.4]]) put(x, y, () => jar(x, y, d));
+  for (const y of tier ? [3.6, -3.6] : [0]) put(L * 0.3, y, () => { const [a, b] = at(L * 0.3, y, d); oval(a, b - 2.4, 4, 2.8, '#cda254', 1.4); pen([[a - 1.4, b - 5], [a - 1.4, b + 0.2]], '#8a6a2c', 1); pen([[a + 1.4, b - 5], [a + 1.4, b + 0.2]], '#8a6a2c', 1); tongue([a, b - 4], 1.8, 5.5, C); });
+  put(L + 6, 0, () => {
+    const z1 = h.z(0.96) + (tier ? 12 : 10), a = at(L * 0.5, 0, d + 3), b = at(L * 1.28, 0, z1);
+    post(L * 0.86, 0, d, lerp(d + 3, z1, 0.47), 2.2, '#6b4a2b');
+    beam([a, b], 2.3, '#7a5432'); cage([b[0], b[1] - 1.5], tier ? 1.2 : 1, shot);
+  });
+  for (const y of tier ? [6, -6] : [5]) put(L * 0.5, y, () => { const a = at(L * 0.5, y, d), q = [a[0], a[1] - 7]; beam([a, q], 1.4, '#4a4e57'); cage([q[0], q[1] - 2], 0.8, shot); });
+  for (const y of tier ? [5.6, -5.6] : [4.6]) put(L * 0.32, y, () => sailor(L * 0.32, y, d, color, { arm: () => at(L * 0.44, y * 0.5, d + 8 + (moving ? 0 : loop(0.2) * 1.2)) }));
+  if (tier) put(L * -0.86, 0, () => castle(h, -1, -0.62, 6.5, { wood: tone(g.wood, 1.15), gold: true, windows: true }, z => {
+    sailor(-L * 0.76, 0, z, color, {});
+    const p = at(-L * 0.95, 0, z), t = [p[0], p[1] - 14]; beam([p, t], 1.3, '#7a5432'); streamer(t, 11, 5.4, color);
+  })); else { put(-L * 0.66, 0, () => sailor(-L * 0.66, 0, h.z(-0.66) - 3, color, {})); put(-L, 0, () => curl(-L, h.z(-1) - 1, 0.72)); }
+  eraGear(h, put, color, era, { mizzen: false, prow: false });
+  const row = s => oars(h, s, g.oars, -0.5, 0.36, moving, 8 + tier);
+  vessel(h, { wood: g.wood, rim: five ? GOLD : four ? '#8f969e' : '#8a5c38', gold: !!tier || five, color, band: tier ? [0.56, 0.7] : [0.6, 0.84], rows: [0.26, 0.44] }, items, { far: row, near: () => { if (Math.abs(C) <= 0.05) row(1), row(-1); }, near2: row });
+}
 function fireShip(f, color) {
+  if (f.fr) return frenchFireShip(f, color);
   const { tier, moving, shot, era } = f, four = era >= 4, five = era >= 5, g = FIRES[tier], h = hullOf(g.hull), { L } = h, d = h.H - h.bul, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
   water(h, moving);
   ctx.translate(0, loop(0) * 0.6);
@@ -1025,6 +1058,7 @@ function frameOf(u, era) {
   if (u.type === 'fireship') f.shot = u.attackAnim > 0 || (u.cooldown || 0) > 0;
   if (u.type === 'galley') Object.assign(f, { shot: u.attackAnim > 0 || (u.cooldown || 0) > 0.9, aiming: u.state === 'attack' || u.attackAnim > 0 || (u.cooldown || 0) > 0 });
   if (EG_SHIPS[u.type] && (u.egypt ?? G.civ?.[u.team] === 'egypt')) f.egy = 1;
+  if (u.type === 'fireship' && !f.egy && u.look !== 'bizantinos') f.fr = 1;
   if (!f.egy && u.type !== 'fishboat') f.era = clamp(era || (u.type === 'siegeship' ? 4 : 3), 2, 5);
   if (f.egy) f.era = clamp(era || (u.type === 'siegeship' ? 4 : 3), 2, 5);
   if (f.egy && u.type === 'siegeship') f.aiming = u.state === 'attack' || u.attackAnim > 0 || (u.cooldown || 0) > 0;

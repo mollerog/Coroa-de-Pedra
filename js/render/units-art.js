@@ -476,8 +476,8 @@ export function bow(R, pull, nock) {
   ctx.strokeStyle = '#f1ead8'; ctx.lineWidth = 0.55; ctx.beginPath(); ctx.moveTo(-1.6 - pull * 1.4, -R * t); ctx.lineTo(nock[0], nock[1]); ctx.lineTo(-1.6 - pull * 1.4, R * t); ctx.stroke();
 }
 function drawBowman(u, color, era) {
-  const royal = u.type === 'royalarcher', K = royal ? { armor: 'plate', hat: 'crest', sleeve: STEEL } : kitOf(u, era), g = stride(u), tier = tierOf(u), R = royal ? 16 : [9, 11.2, 13.8][tier], dark = royal ? color : TEAM_COLORS_DARK[u.team];
-  const novice = !royal && era === 2, a5 = medV(u, era);
+  const royal = u.type === 'royalarcher', K = royal ? { armor: 'plate', hat: 'crest', sleeve: STEEL } : kitOf(u, era), g = stride(u), tier = tierOf(u), R = royal ? 16 : u.franco ? 12.6 : [9, 11.2, 13.8][tier], dark = royal ? color : TEAM_COLORS_DARK[u.team];
+  const novice = !royal && era === 2, franco = u.franco, a5 = medV(u, era) && !franco;
   const fight = u.state === 'attack' && !u.walking, shot = u.attackAnim > 0, pull = fight && !shot ? ease(clamp(1.15 - u.cooldown / UNITS[royal ? 'royalarcher' : 'archer'].cd)) : 0;
   if (fight || shot) { g.f = [3.2, 0]; g.n = [-2.6, 0]; g.y += 0.5; }
   humanLeg(true, g, tint(pants, 0.7), tint(BOOT, 0.8)); humanLeg(false, g, pants, BOOT);
@@ -493,26 +493,45 @@ function drawBowman(u, color, era) {
     torso(K.armor, u.team, color, era);
     if (novice) { line('M-4-1L4.2-1.4', '#b98f55', 1.6); at(-3.6, 1.6, -.5, () => { line('M-.6-2.6L-.9-5.6M.6-2.6L1.2-5.4', '#f1ead8', .9); part('M-1.5-3L1.6-3L1.2 3L-1 3Z', '#8a6440', null, .8); }); }   // II: poucas flechas na cintura
     if (a5 && !royal) { part('M-3.8-7.8C-3.2-9.4-1.4-10 .4-10C2.6-10 4-9 4.4-7.6C4.8-4 5-1 5.4 3.6L1.6 5L.2 2.6L-1.4 5L-4.8 3.4C-4.4 0-4-4-3.8-7.8Z', '#4f3a52', () => { ellipse(-1.8, -8, 2.6, 1.6, '#75597a'); line('M-4.6 2.6L-1.4 4.2M1.6 4.2L5.2 2.8', GOLD, 1); if (near) for (const y of [-6.4, -4, -1.6, .8]) for (const x of [-2.4, 0, 2.4]) dot(x, y, .5, GOLD); }); line('M-1.6-9.6L.6-7.2L2.8-9.6', color, 1.8); }   // V: brigantina cravejada
-    if (tier && !a5) {   // veterano em diante: colete de couro cravejado e ombreira
+    if (franco) francoBody(color, era);
+    if (tier && !a5 && !franco) {   // veterano em diante: colete de couro cravejado e ombreira
       part('M-3.8-7.6C-3.3-9.2-1.4-9.8.4-9.8C2.6-9.8 4-8.8 4.4-7.4C4.6-5 4.2-3 3.8-1.2L-3.6-1C-4-3.4-4.3-5.4-3.8-7.6Z', '#9a6a40', () => { ellipse(-1.8, -8, 2.6, 1.6, '#c08c5a'); ellipse(4.4, -4, 1.6, 6, '#6b4526'); });
       if (near) for (const y of [-7.4, -5.2, -3]) for (const x of [-2.4, 0.2, 2.6]) dot(x, y, 0.42, tier === 2 ? EDGE : GOLD);
       line('M-1.4-9.6L.6-7.4L2.6-9.6', color, 1.7);
     }
     if (near) line('M-3.4-8.4L3.6-2', OUT, 1.6); line('M-3.4-8.4L3.6-2', LEATHER, 1);
-    const cabeca = () => at(0.9, -13, 0, () => { if (a5) HATS[royal ? 'crowned' : 'sallet'](color, true); else HATS[novice ? 'band' : K.hat](novice ? color : dark, royal || era >= 5); if (tier && !a5) part('M-1.6-4.2C-3-7.4-5.6-9.4-8.8-9.2C-8-6.6-5.4-4.4-2.4-3.2Z', tier === 2 ? '#fff6e0' : color, null, 0.8); });
+    const cabeca = () => at(0.9, -13, 0, () => { if (franco) HATS.francsallet(color, era >= 5); else if (a5) HATS[royal ? 'crowned' : 'sallet'](color, true); else HATS[novice ? 'band' : K.hat](novice ? color : dark, royal || era >= 5); if (tier && !a5 && !franco) part('M-1.6-4.2C-3-7.4-5.6-9.4-8.8-9.2C-8-6.6-5.4-4.4-2.4-3.2Z', tier === 2 ? '#fff6e0' : color, null, 0.8); });
     cabeca();
     if (aim) arm(-2.4, -7.6, shot ? -1.6 : nx - 0.4, shot ? -9.4 : ny, 1, K.sleeve, SKIN);
     else arm(-2.6, -7.6, -3.8 - g.sw * 1.8, 0.4, 1, K.sleeve, SKIN);
     sobreOmbro(-2.6, -7.6, cabeca);
     if (shot) grip(-1.6, -9.4, SKIN);   // a mão que soltou a corda fica na frente do capuz
     if (royal) pauldron(5);
-    if (tier) pauldronL(tier === 2 ? STEEL : '#8a5c38');
+    if (tier && !franco) pauldronL(tier === 2 ? STEEL : '#8a5c38');
     const Rb = novice ? R * .84 : a5 ? R * 1.14 : R;
     at(bx, by, aim ? 0 : 0.32, () => { bow(Rb, pull, aim ? [nx - bx, 0] : [-1.6, 0]); if (royal) { dot(-1.6, -Rb, 1.3, GOLD); dot(-1.6, Rb, 1.3, GOLD); } if (a5) for (const k of [-1, 1]) { line(`M-1.6 ${k * Rb}q-3.4 ${k * .4}-3.2 ${k * 3}`, OUT, 2.2); line(`M-1.6 ${k * Rb}q-3.4 ${k * .4}-3.2 ${k * 3}`, GOLD, 1.2); line(`M.6 ${k * 3.4}L1.4 ${k * 6}`, GOLD, 1.6); } });
     dot(bx, by, 1.4, OUT); dot(bx, by, 1.05, LEATHER);
     if (pull > 0.1) { stick(nx, ny, nx + 10.4, ny, 0.5, '#d8c08a'); at(nx, ny, 0, () => part('M10.4-1.2L13.4 0L10.4 1.2Z', STEEL, null, 0.7)); grip(nx - 0.4, ny, SKIN); }
   });
 }
+
+// ---------- Franco-arqueiro (3º nível do arqueiro da França): ordenança de 1448 ----------
+// Jaque acolchoado, cota nas mangas, huca na cor do time com a cruz branca, celada aberta e espada na cinta
+function francoBody(color, era) {
+  const five = era >= 5;
+  part('M-3.9-7.8C-3.3-9.4-1.4-10 .4-10C2.6-10 4-9 4.5-7.6C4.9-4.4 4.6-1.6 5.2 3.4C2 4.8-1.8 4.8-5 3.4C-4.4 .2-4.2-4-3.9-7.8Z', '#d8c7a0', () => { ellipse(4.6, -2, 1.5, 7, '#a8956c'); for (const x of [-2.8, -.9, 1, 2.9]) line(`M${x} -9L${x * 1.12} 4.4`, '#8f7c55', .55); });   // jaque
+  part('M-2.7-9.5L-.9-9.8L.5-8L2-9.8L3.5-9.3C3.7-5 3.7-1 4.1 4.6L.6 5.4L-3.4 4.6C-3-.8-3-5.2-2.7-9.5Z', color, () => { ellipse(-1.8, -6, 1.4, 4, tint(color, 1.25)); ellipse(3.8, -1, 1.2, 7, tint(color, .68)); if (five) line('M-3.5 3.9L.6 4.7L4.2 3.9', GOLD, 1.1); }, .85);   // huca
+  line('M.5-6.6L.5-1.4M-1.5-4.6L2.6-4.6', '#f6f1e2', 1.25);   // cruz branca
+  line('M-3.4 .3C-1.2 1 1.6 1 4 .1', OUT, 1.9); line('M-3.4 .3C-1.2 1 1.6 1 4 .1', five ? GOLD : LEATHER, 1.1);
+  at(-3.4, 1, .62, () => { part('M-1-.4L1-.4L.5 9.6L-.4 10.4Z', '#5a3a24', () => line('M-1 7.6L1 7.6', five ? GOLD : STEEL, .9), .8); line('M-2.2-.6L2.2-.6', OUT, 2); line('M-2.2-.6L2.2-.6', STEEL, 1.1); line('M0-1L0-3.4', OUT, 1.9); line('M0-1L0-3.4', LEATHER, 1); dot(0, -3.8, 1, OUT); dot(0, -3.8, .65, five ? GOLD : STEEL); });   // espada
+}
+HATS.francsallet = (c, gold) => {   // celada aberta: copa redonda com crista baixa e aba curta caída na nuca
+  face(HAIR);
+  part('M-6.6 0C-4.6-.8-4-2.4-3.6-4C-2.6-7 1.4-7.6 3.2-5.4C4-4.4 4.2-3.4 4.4-2.4L6-1.8L5.4-1L3.2-1.5C.8-1.8-1.4-1.6-2.6-.2C-3.6 .8-5 1.2-6.6 0Z', STEEL, () => { ellipse(3.4, -3.4, 1.4, 2.4, STEEL_DK); ellipse(-1, -5.2, 1.5, 1.1, EDGE); ellipse(-4.6, .2, 2.2, .8, STEEL_DK); });
+  line('M-2.4-5.6C-.6-7.4 1.8-7.2 3-5.6', STEEL_DK, .7);
+  line('M-3.4-2.2C-.8-3 2-3 4.3-2.4', gold ? GOLD : STEEL_DK, .9);
+  if (gold) part('M-.4-6.8C-1.6-9.4-4-10.4-6.4-9.2C-4.6-9-3.2-8-2.4-6.6C-1.8-5.8-1-6-.4-6.8Z', c, null, .8);
+};
 
 // ---------- Escaramuçador ----------
 // Dardos nas costas e um na mão, broquel pequeno e pouca roupa: em combate arma o braço atrás da cabeça e arremessa.
@@ -1668,13 +1687,14 @@ function frameOf(u, era) {
     f.cooldown = Math.min(shoots ? 9 : 0.35, Math.max(0, Math.round(u.cooldown / q) * q));
   }
   f.haul = u.haul; f.haulOld = u.haulOld; f.era = era;
+  if (f.type === 'archer' && f.tier === 2 && u.look !== 'ingleses') f.franco = 1;   // Franco-arqueiro (França); o do arco longo é o dos Ingleses
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
   f.civ = u.civ ?? ((['villager', 'ram', 'catapult', 'priest', 'warcamel', 'oxcart', 'warelephant', 'tamepanther', 'warpanther'].includes(u.type) || UNITS[u.type].merc) && G.civ?.[u.team] === 'egypt' ? 'egypt' : '');
   if (u.type === 'catapult') f.heavy = cityOn(u.team, 'counterweight') ? 1 : 0;
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
-  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.haul, f.haulOld ? 1 : 0, f.hitFlash, f.charged, f.relic, f.civ, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
+  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.haul, f.haulOld ? 1 : 0, f.hitFlash, f.charged, f.relic, f.civ, f.franco, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
   f.T = T; return f;
 }
 const greekHoplite = f => f.civ === 'greek' && f.type === 'soldier';   // o Hoplita, ainda só no Debug civilizações

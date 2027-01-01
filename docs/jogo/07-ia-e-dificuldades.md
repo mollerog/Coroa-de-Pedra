@@ -42,7 +42,7 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 
 - Doca na Era II, depois do Quartel e com 8 aldeões, no mar já visto mais perto da Base (até 45, 80 ou 140 casas no mapa 48, 96 ou 192). Se o mapa tem mar, ela não usa lago para a 1ª Doca.
 - Galés só depois de ver barco ou Doca sua **na mesma água**; se a sua Doca está noutro mar ao alcance dela, faz uma 2ª Doca lá. O Difícil manda 1 Galé olhar o mar na Era III.
-- Navio de fogo (só a IA do Egito): Era III em diante, com pelo menos 1 Galé no mar. O Normal faz ao ver um navio de guerra seu; o Difícil, ao ver 2 ou mais juntos. O Difícil pesquisa o pesado quando tem 2.
+- Navio de fogo: Era III em diante, com pelo menos 1 Galé no mar. O Normal faz ao ver um navio de guerra seu; o Difícil, ao ver 2 ou mais juntos. O Difícil pesquisa o pesado quando tem 2.
 - Navio de cerco: só com 3 navios de guerra de escolta e quando conhece um prédio seu que dá para acertar da água (Doca primeiro, depois torre e Base, depois o mais perto). Da Era IV em diante, ter prédio na margem já basta para ela montar frota, mesmo que você não tenha navio.
 - Barco de pesca atingido corre para a Doca; Galé com menos de 35% de vida volta para se consertar. Com o mar perdido (2 ou mais navios seus de vantagem na porta), para de fazer Galé por 150 s.
 - **Ilhas:** com as Bases em ilhas separadas, ela só ataca de Transporte. O grupo embarca (espera até 45 s; se menos de 60% subir, desiste), desembarca numa praia com espaço perto de um prédio seu e longe das suas torres (9 casas) e luta até o fim, porque não há volta. As Galés paradas vão de escolta. O tamanho do grupo é o que cabe nos Transportes; ela não faz incursão contra aldeões nem sondagem por mar.
@@ -65,7 +65,7 @@ Nunca passa de `maxAge` e não avança sob ataque.
 | | Fácil | Normal | Difícil |
 |---|---|---|---|
 | Ferreiro | não usa | até nível 1 | até nível 3 |
-| Cidade | só Arado | Carrinho, Arado, Machado, Mineração, Seteiras, Serra, Poço escorado, Treino de recrutas, Ferraduras, Ervas, Piqueiro, Arqueiro veterano, Rotação | tudo do Normal + Carroça, Alabardeiro, Arqueiro longo, Espadachim pesado, Besteiro pesado, Cavaleiro pesado, Contrapeso, Couraça de elite, Lâminas de elite |
+| Cidade | só Arado | Carrinho, Arado, Machado, Mineração, Seteiras, Serra, Poço escorado, Treino de recrutas, Ferraduras, Ervas, Piqueiro, Arqueiro veterano, Rotação | tudo do Normal + Carroça, Alabardeiro, Franco-arqueiro, Espadachim pesado, Besteiro pesado, Cavaleiro pesado, Contrapeso, Couraça de elite, Lâminas de elite |
 
 A IA só evolui uma tropa se tiver 3 ou mais dela vivas, e segue guardando para a próxima era antes de gastar com isso.
 

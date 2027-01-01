@@ -83,7 +83,7 @@ test('França não tem o que saiu para outros povos; o Egito continua com a vers
     G.civ = ['egypt', 'egypt'];
     return { fr, eg: { tem: tem(), grupos: grupos(), era: M.bandEra(5) } };
   });
-  expect(r.fr).toEqual({ tem: [], grupos: ['10 slinger', '10 paveser', '10 paveser', ''], era: 4, chifre: 4 });
+  expect(r.fr).toEqual({ tem: ['fireship', 'heavyfire', 'longbow'], grupos: ['10 slinger', '10 paveser', '10 paveser', ''], era: 4, chifre: 4 });
   expect(r.eg.tem).toEqual(['axeman', 'greatsword', 'blackknight', 'fireship', 'heavyfire', 'longbow']);
   expect(r.eg.grupos[3]).toBe('6 greatsword+4 blackknight'); expect(r.eg.era).toBe(5);
 });

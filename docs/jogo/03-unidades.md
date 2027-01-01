@@ -73,7 +73,7 @@ A pesquisa é feita no prédio que treina a tropa e vale para o time todo, inclu
 | | Alabardeiro (`halberd`) | IV | 100 | 7 | 1 |
 | Arqueiro | (início) | II | 35 | 6 | 5 |
 | | Arqueiro veterano (`veteran`) | III | 45 | 6 | 5 |
-| | Arqueiro longo (`longbow`) | IV | 45 | 6 | 6 |
+| | Franco-arqueiro (`longbow`) | IV | 45 | 6 | 6 |
 | Espadachim | (início) | III | 80 | 8 | 1 |
 | | Espadachim pesado (`heavysword`) | IV | 100 | 10 | 1 |
 | Besteiro | (início) | III | 45 | 11 | 5 |
@@ -105,7 +105,7 @@ Cavaleiro leve: o mais rápido do jogo (2,7) e a maior visão (12). Os dois lado
 Infantaria barata contra montados (+14). Evolui para Piqueiro e Alabardeiro.
 
 ### Arqueiro
-Tiro a 5 casas, forte contra Lanceiro. Evolui para Arqueiro veterano (o Arco longo saiu da França; o Egito tem o dele).
+Tiro a 5 casas, forte contra Lanceiro. Evolui para Arqueiro veterano e depois para Franco-arqueiro (no Egito, Arco longo medjai).
 
 ### Arcabuzeiro
 Elite da Era V: tiro fortíssimo (17) e lento (2,8 s), +6 contra montados.
@@ -136,7 +136,7 @@ Navio de guerra da Doca (`js/navio.js`, números em `GALLEY`). As pesquisas da D
 - **Não usa o Ferreiro** (nem ataque nem armadura). Em terra, quem a para é Torre, Balista e atirador; corpo a corpo só a acerta colada na margem e nunca a persegue.
 
 ### Navio de fogo
-Só o Egito tem (saiu da França na v0.238.0). 
+Na França é um barco de lança de fogo e braseiros; no Egito, o desenho próprio. 
 Navio de luta de perto (`js/navio.js`, números em `FIRE_SHIP`). A pesquisa Navio de fogo pesado vale também para os que já existem; o preço não muda.
 
 | Nível | Era | Vida | Dano | Alcance | Recarga | Velocidade |
@@ -223,7 +223,7 @@ Arrasa muralhas e castelos (+140 em prédio), sem área. Lenta e indefesa de per
 | Lanceiro | ✔ | — | ✔ | Evolução (Piqueiro, Alabardeiro), Treino de recrutas |
 | Guarda | ✔ | — | ✔ | — |
 | Espadachim | ✔ | — | ✔ | Evolução (Espadachim pesado), Treino de recrutas |
-| Arqueiro | — | ✔ | ✔ | Evolução (Arqueiro veterano, Arqueiro longo) |
+| Arqueiro | — | ✔ | ✔ | Evolução (Arqueiro veterano, Franco-arqueiro) |
 | Besteiro | — | ✔ | ✔ | Evolução (Besteiro pesado) |
 | Arcabuzeiro | — | ✔ | ✔ | — |
 | Cavaleiro | ✔ | — | ✔ | Ferraduras (+15% vel.), evolução (Cavaleiro pesado) |
@@ -241,7 +241,7 @@ A regra no código é: Forja vale para todo corpo a corpo que não é aldeão ne
 
 ## Aparência por era
 
-A túnica fica na cor do time; a partir da Era III, as mangas também. A ferramenta do aldeão segue o que ele está fazendo (machado, picareta etc.) e muda com Machado duplo, Serra de arco e Mineração. A proteção dos militares muda com a era: couro → malha → placa → friso dourado. Pesquisas visíveis: Piqueiro (lança maior e flâmula), Arqueiro longo (arco maior), Cavaleiro pesado (placas no cavalo), Contrapeso (caixa na catapulta).
+A túnica fica na cor do time; a partir da Era III, as mangas também. A ferramenta do aldeão segue o que ele está fazendo (machado, picareta etc.) e muda com Machado duplo, Serra de arco e Mineração. A proteção dos militares muda com a era: couro → malha → placa → friso dourado. Pesquisas visíveis: Piqueiro (lança maior e flâmula), Franco-arqueiro (celada aberta e huca com cruz), Cavaleiro pesado (placas no cavalo), Contrapeso (caixa na catapulta).
 
 ## Mercenários (Taverna)
 
