@@ -36,7 +36,7 @@ function obraLavoura(e, etapa) {
   if (!meia) tesoura('x', x0, x1, y0, y1, h, H, .9);
   S.scaffold('y', y0 + .05, y1 - .05, x1 + .05, alt * .85, false);
   oliveira(...OLIV, .7 + .1 * e);
-  if (!meia) muroFrente(5);
+  if (!meia) muroFrente(9);
   else {   // fiada baixa fechando o cercado, com o vão da entrada
     const c = '#ab9d83';
     S.course('R', -E, E, E, .1, [5, 5, 5, 5, 5], c, null); S.course('L', -E, -.36, E, .1, [5, 5], c, null); S.course('L', .36, E, E, .1, [5, 5], c, null);
