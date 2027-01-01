@@ -533,3 +533,9 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 
 - Coustillier, Voulgier e Gendarme repõem Machadeiro, Montante e Cavaleiro negro. Base da Era II vira vila (paliçada, torre de madeira e casa comprida), com obra, dano e ruína. Maceiro V, Lanceiro V, Quebra-escudo V, Salteador V e Brutamontes IV–V sem chifres; no Quebra-escudo e no Salteador V o machado parado vai para trás. 406 peças na trava.
 - **APROVADO** por Gabriel em 31/12/2026: mercenários 22:27 BRT, Base II e sem chifres 23:05 ("Blz tudo aprovado"), ícones, obra e ruína 23:32 ("o restante tá ok"), ícone do Voulgier 23:33 ("Ok"). Imagens em `aprovacoes/080/`.
+
+## 081 · Montanhas e ravinas (v0.244.0)
+
+- Serras de 3, 6 e 9 casas e ravina desenhadas no jogo; tela Nova partida com os tipos Montanhas e Ravinas.
+- No jogo a pedra saiu um pouco menos detalhada que nas imagens das alturas (desenho acelerado para não travar); isso foi dito a ele antes do ok.
+- **APROVADO** por Gabriel em 01/01/2027: alturas 13:30 BRT ("Aprovo as três"); tela e publicação 14:12 BRT ("Aprovo, pode publicar").
