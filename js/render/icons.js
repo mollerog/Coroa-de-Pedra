@@ -123,7 +123,7 @@ const SKIP_TOP = { soldier: 0.17, greatsword: 0.06 };
 const unitIcon = (type, tier, fem, civ, skip = SKIP_TOP[type]) => fromSprite(() => drawUnit({
   id: 1, type, tier, fem, civ, era: ['champion', 'priest', 'templar', 'crossbow'].includes(type) ? 4 : type.startsWith('ex_') ? 1 : 3, team: 0, x: 1, y: 1, face: 1, hp: 1, maxHp: 1, state: 'idle',
   walking: false, working: false, hitFlash: 0, attackAnim: 0, carry: 0, dry: true,
-}), 4, !oldLook && ON_FOOT.has(type) ? type === 'axeman' ? 0.86 : 0.7 : 0, !oldLook && skip || 0);
+}), 4, !oldLook && ON_FOOT.has(type) ? type === 'axeman' && civ !== 'egypt' ? 0.86 : 0.7 : 0, !oldLook && skip || 0);
 const buildingIcon = (type, era, egypt = false) => {
   const d = DEF[type];
   // Muralha/portão: o ícone mostra um trecho ligado dos dois lados
