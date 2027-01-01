@@ -39,7 +39,8 @@ export function headingOf(u) {
 // ---------- projeção ----------
 let C = 1, S = 0, near = true, ph = 0;
 const aim = a => { C = Math.cos(a); S = Math.sin(a); };
-const at = (x, y, z) => [x * C - y * S, (x * S + y * C) / 2 - z];
+let KK = 1;   // só o barco guardado no Porto grego é ampliado (o modelo, não o traço)
+const at = (x, y, z) => [(x * C - y * S) * KK, ((x * S + y * C) / 2 - z) * KK];
 const depth = (x, y) => x * S + y * C;
 const light = (nx, ny) => { const X = nx * C - ny * S, n = Math.hypot(nx, ny) || 1; return 0.94 - 0.2 * X / n; };   // face virada para a esquerda da tela é a clara
 const faces = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0;
@@ -326,6 +327,42 @@ function netBehind(h) {
   const a = at(-h.L, -3, 1), b = at(-h.L, 3, 1), pts = range(6, t => { const g = lerp(-PI / 2, PI / 2, t); return at(-h.L - 9 - 6 * Math.cos(g), 6.5 * Math.sin(g), 0); });
   ctx.globalAlpha = 0.5; shape(pts, NET, null, 0); ctx.globalAlpha = 1;
   pen([a, pts[0]], '#e8dcb4', 0.9); pen([b, pts[6]], '#e8dcb4', 0.9); pen(pts, '#e8dcb4', 1); floats(pts);
+}
+
+// ---------- Barco de pesca grego (aprovado em 01/01/2027): por ora só o casco a remo guardado no Porto ----------
+// poste curvo da popa (volta para dentro) e roda de proa com o talha-mar
+function grPost(h, s) {   // s = -1 popa, +1 proa
+  const x = s * h.L, z = h.z(s) - 1.5, pts = s < 0 ? [[x, z - 2], [x - 2.4, z + 3.5], [x - 2.6, z + 8], [x - .4, z + 11], [x + 2.4, z + 10.4], [x + 3, z + 8.4]] : [[x - .4, z - 2], [x + 1.8, z + 3], [x + 1.8, z + 6.5], [x + .6, z + 8.5]];
+  // curva lisa pelos pontos (Catmull-Rom)
+  const P4 = [pts[0], ...pts, pts[pts.length - 1]], liso = [];
+  for (let i = 1; i < P4.length - 2; i++) for (let j = 0; j < 6; j++) { const t = j / 6, c = n => .5 * (2 * P4[i][n] + (P4[i + 1][n] - P4[i - 1][n]) * t + (2 * P4[i - 1][n] - 5 * P4[i][n] + 4 * P4[i + 1][n] - P4[i + 2][n]) * t * t + (3 * P4[i][n] - P4[i - 1][n] - 3 * P4[i + 1][n] + P4[i + 2][n]) * t * t * t); liso.push([c(0), c(1)]); }
+  liso.push(pts[pts.length - 1]);
+  const p = liso.map(([a, b]) => at(a, 0, b));
+  beam(p, 2.2, '#8a5c34');
+}
+// olho pintado na proa, deitado no costado
+function grEye(h, s, [i0, i1]) {
+  const u = .7; if ((u + 1) / 2 * N < i0 + .3 || (u + 1) / 2 * N > i1 - .3) return;
+  const q = (du, t) => h.p(s, u + du, t), white = [q(-.14, .66), q(-.07, .93), q(.04, .92), q(.13, .66), q(.04, .4), q(-.07, .42)];
+  shape(white, '#f6efdc', null, 1.1); const c = q(.02, .66); oval(c[0], c[1], 1.05 * KK ** .7, 1.15 * KK ** .7, '#231712'); pen([q(-.17, .92), q(-.04, 1.1), q(.1, .96)], '#231712', .9);
+}
+function grOar(h, s) {   // remo de governo, um de cada lado da popa
+  const a = at(-h.L * .66, s * (h.w(-.66) + .6), h.H + 4), b = at(-h.L * .98, s * (h.w(-.98) + 4), -1);
+  beam([a, b], 1.4, '#c9a46e'); beam([lerpP(a, b, .68), b], 3.4, '#b98a55');
+}
+// o barco da Era II guardado no galpão (ou encalhado): sem pescador, sem remos na água e sem espuma
+// (sx, sy) no espaço da construção; k = escala; proa para a água (+y do mundo = direção 6 de 16)
+export function barcoGrego(sx, sy, k = 2, tomba = 0) {
+  const g = { L: 14, B: 5.2, H: 5, wood: '#9a7146' }, h = hullOf({ L: g.L, B: g.B, H: g.H, bow: 4.2, stern: 4.6, tail: .14, bul: 3 }), d = h.H - h.bul, items = [], put = (x, y, fn) => items.push([depth(x, y), fn]);
+  near = true; ph = 0; aim(6 / DIRS * TAU);
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(tomba); KK = k;   // aumenta o modelo, não o traço
+  grPost(h, -1);
+  put(1, 0, () => beam([at(1, -h.B * .85, h.H - .8), at(1, h.B * .85, h.H - .8)], 2, '#b98a55'));
+  put(-g.L * .4, 0, () => beam([at(-g.L * .4, -h.B * .8, h.H - .8), at(-g.L * .4, h.B * .8, h.H - .8)], 2, '#b98a55'));
+  put(g.L * .5, .1, () => netHeap(g.L * .48, 0, d, 1));
+  vessel(h, { wood: g.wood, rim: g.wood, color: '#000', rows: [.26, .46], band: null }, items, { far: s => grOar(h, s), near: (s, r) => grEye(h, s, r), near2: s => grOar(h, s) });
+  grPost(h, 1);
+  KK = 1; ctx.restore();
 }
 
 // ---------- Galé ----------

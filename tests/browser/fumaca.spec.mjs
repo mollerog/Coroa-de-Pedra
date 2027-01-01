@@ -327,7 +327,7 @@ test('Debug civilizações: menu com França, Egito, Grécia e os povos que rece
     s.montarVitrine(3, false, 'unidades', 'greek');
     return { out, tipos: [...new Set(J.G.units.map(u => u.type))].sort(), civ: J.G.units.every(u => u.civ === 'greek'), abas: [...document.querySelectorAll('#showcaseBar [data-sec]')].map(b => b.dataset.sec) };
   });
-  expect(g).toMatchObject({ out: [[true, 2, 70], [true, 2, 70], [true, 2, 70]], tipos: ['soldier', 'villager'], civ: true, abas: ['predios', 'unidades'] });
+  expect(g).toMatchObject({ out: [[true, 2, 86], [true, 2, 86], [true, 2, 86]], tipos: ['soldier', 'villager'], civ: true, abas: ['predios', 'unidades'] });
   expect(r.medieval).toBeGreaterThan(30);
   // Vikings, Teutões, Ingleses e Bizantinos: só o que saiu da França, em todas as eras, sem erro
   const p = await jogo.evaluate(async () => {

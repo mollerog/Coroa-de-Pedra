@@ -135,6 +135,8 @@ const GREEK = {
   blacksmith: { name: 'Forja', female: true },
   chapel:     { name: 'Santuário' },
   temple:     { name: 'Templo' },
+  masonry:    { name: 'Marmoraria', female: true },
+  dock:       { name: 'Porto' },
 };
 const TABLES = { egypt: EGYPT, greek: GREEK };
 
