@@ -1942,7 +1942,7 @@ let levelPicked = false;
 // Tipos de partida. `panel` = tela de opções; `level` = começa direto; sem nenhum, ainda não existe ("Em breve")
 const MODES = [
   { id: 'pc', name: 'Contra o computador', info: 'escolha mapa e dificuldade e derrube o reino vermelho', panel: 'new' },
-  { id: 'arena', name: 'Arena', info: 'monte os exércitos que quiser, egípcios ou medievais, e veja a briga', level: 'egito' },
+  { id: 'arena', name: 'Arena', info: 'monte os exércitos que quiser, egípcios ou franceses, e veja a briga', level: 'egito' },
   { id: 'campanha', name: 'Campanha', info: 'uma história contada em fases, uma depois da outra', panel: 'campanha' },
   { id: 'missoes', name: 'Missões', info: 'objetivos avulsos, cada um no seu cenário' },
   { id: 'desafios', name: 'Desafios', info: 'partidas com regras especiais para se superar' },
