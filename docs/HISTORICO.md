@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.241.0** (França: Coustillier, Voulgier e Gendarme, Base da Era II em forma de vila, tropas sem chifres, Catedral e Ferraria).
 - **v0.240.0** (França: Franco-arqueiro e Navio de fogo de lança de fogo).
 - **v0.239.0** (Debug Grécia: obra, dano, ruína e pedestais de relíquia da Forja e do Santuário).
 - **v0.238.0** ("Medieval" vira **França**: Base da Era II, Machadeiro, Montante, Cavaleiro negro, Arco longo, Navio de fogo e elmos de chifre saem da França, do jogo inteiro, e vão para o Debug civilizações; o Egito não muda; animais ficam).
