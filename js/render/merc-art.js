@@ -2,7 +2,7 @@
 import { G } from '../state.js';
 import { ctx, ellipse } from './draw.js';
 import { TAU, dot, fill, line, at, clipped } from './fauna-art.js';
-import { OUT, STEEL, STEEL_DK, EDGE, WOOD_LT, LEATHER, GOLD, TUNIC, near, tint, lerp, part, stick, stride, humanLeg, arm, blow, slash, sobreOmbro, HORSE, horseGait, horseLegs, coxas } from './units-art.js';
+import { OUT, STEEL, STEEL_DK, EDGE, WOOD_LT, LEATHER, GOLD, TUNIC, near, tint, lerp, part, stick, stride, humanLeg, arm, blow, slash, sobreOmbro, HORSE, HATS, horseGait, horseLegs, coxas } from './units-art.js';
 
 const TAN = '#dba67c', TAN_DK = '#b07a55', BLOND = '#d9a441', BLOND_HI = '#f3cd77', BLOND_LO = '#a8752a', FUR = '#8b8078', FUR_HI = '#b9afa4', FUR_LO = '#5d544e';
 // Machadeiro: elmo de óculos, barba loira em trança, pele de lobo, escudo nas costas e um machado em cada mão
@@ -325,3 +325,135 @@ function blackknight(u, C) {
   });
 }
 export const MERCS = { axeman, slinger, paveser, greatsword, blackknight };
+
+// ---------- Mercenários da França (candidatos): Coustillier, Voulgier e Gendarme ----------
+const WHITE = '#f6f1e2', BRIG_BELT = 'M-3.7-1.1C-1.4-.4 1.8-.4 3.9-1.2', SKINF = '#e8b98f';
+const COTE = 'M-3.9-7.8C-3.3-9.4-1.4-10 .4-10C2.6-10 4-9 4.5-7.6C4.9-4.4 4.6-1.6 5.2 3.2C2 4.6-1.8 4.6-5 3.2C-4.4 .2-4.2-4-3.9-7.8Z';
+const belt = gold => { line(BRIG_BELT, OUT, 2.4); line(BRIG_BELT, gold ? GOLD : LEATHER, 1.5); };
+const cross = (x, y, k = 1) => { line(`M${x} ${y - 2.6 * k}L${x} ${y + 2.8 * k}M${x - 2 * k} ${y - .6 * k}L${x + 2 * k} ${y - .6 * k}`, WHITE, 1.25 * k); };
+const studs = (c, ys) => { if (near) for (const y of ys) for (const x of [-2.8, -.2, 2.4]) dot(x, y, .5, c); };
+// Coustillier: o auxiliar do homem de armas. Coustille (faca-espada larga) e broquel; II pano acolchoado, III jaque com a cor do time,
+// IV brigandina e celada, V placas nas pernas, friso dourado e pluma
+function coustille(era) {
+  const long = era >= 4 ? 13.6 : 11.6;
+  part(`M-1.1-1.4L-1.7-${long - 3}L.4-${long + 1.4}L1.6-${long - 2.4}L1.1-1.4Z`, STEEL, () => { line(`M-1-1.6L-1.4-${long - 3}`, EDGE, .9); line(`M.5-1.6L.7-${long - 2.6}`, STEEL_DK, .7); });
+  line('M-3-1.2L3-1.2', OUT, 2.4); line('M-3-1.2L3-1.2', era >= 5 ? GOLD : STEEL_DK, 1.4);
+  line('M0-.4L0 2.6', OUT, 2.1); line('M0-.4L0 2.6', LEATHER, 1.2); dot(0, 3.2, 1.2, OUT); dot(0, 3.2, .85, era >= 5 ? GOLD : STEEL);
+}
+function buckler(C, era) {
+  ellipse(0, 0, 4.4, 4.8, OUT); ellipse(0, 0, 3.9, 4.3, era >= 4 ? STEEL : WOOD_LT); ellipse(0, 0, 3, 3.4, C); ellipse(-1, -1.2, 1.2, 1.4, tint(C, 1.3));
+  dot(0, 0, 1.6, OUT); dot(0, 0, 1.15, era >= 5 ? GOLD : STEEL);
+}
+function coustillier(u, C, era = 3) {
+  const g = stride(u), b = blow(u), v = b.v, l = Math.max(0, v) * 2.4, iv = era >= 4, top = era >= 5;
+  if (!u.walking && v) { g.f = [1.6 + l, 0]; g.n = [-2 - Math.abs(v), 0]; g.y += Math.max(0, v) * .6; }
+  humanLeg(true, g, iv ? STEEL_DK : '#4f3e2e', '#3a2a1e'); humanLeg(false, g, top ? STEEL : iv ? '#8f969e' : era === 2 ? '#9a8262' : '#6b563f', '#513c2a');
+  at(l, g.y, (u.walking ? .05 : 0) + v * .14, () => {
+    const sleeve = iv ? STEEL_DK : era === 3 ? '#8b9199' : '#cbb68c';
+    arm(3.3, -7.6, v > 0 ? 6.4 : 7 + g.sw * 1.2, v > 0 ? -4.6 : -4.2, 1, tint(sleeve, .8), LEATHER, 1.5);
+    const hx = v > 0 ? lerp(-3.4, 5, v) : lerp(-5 - g.sw * 1.2, -4, -v), hy = v > 0 ? lerp(-13, -6, v) : lerp(-2, -12.4, -v), ang = v > 0 ? lerp(-.5, 1.75, v) : lerp(-.6, -.9, -v);
+    if (era <= 2) part(TUNIC, '#d8c7a0', () => { ellipse(4.6, -2, 1.7, 8, '#a8956c'); for (const x of [-2.8, -.9, 1, 2.9]) line(`M${x} -9L${x * 1.12} 4.4`, '#8f7c55', .55); line('M-5 2.6C-2.4 3.6 2.6 3.5 5.4 2.4', C, 2.2); });
+    else if (era === 3) { part(COTE, '#d8c7a0', () => { ellipse(4.6, -2, 1.5, 7, '#a8956c'); for (const x of [-2.8, -.9, 1, 2.9]) line(`M${x} -9L${x * 1.12} 4.4`, '#8f7c55', .55); }); part('M-2.7-9.5L-.9-9.8L.5-8L2-9.8L3.5-9.3C3.7-5 3.7-2 3.9 1L.6 1.6L-3.2 1C-3-3-3-5.2-2.7-9.5Z', C, () => { ellipse(-1.8, -6, 1.4, 4, tint(C, 1.25)); ellipse(3.8, -2, 1.2, 6, tint(C, .68)); }, .85); cross(.5, -4.4, .85); }
+    else { part(COTE, C, () => { ellipse(-1.8, -6.4, 1.6, 4, tint(C, 1.25)); ellipse(4.6, -2, 1.6, 8, tint(C, .66)); studs(top ? GOLD : EDGE, [-7, -4.6, -2.2]); if (top) line('M-4.8 2.6C-1.8 3.8 2 3.8 5 2.6', GOLD, 1.2); }); line('M-4.2 2.8L5 2.8', STEEL_DK, .6); }
+    belt(top);
+    const cabeca = () => at(.9, -13.2, v * -.05, () => {
+      if (era <= 2) HATS.leather(C); else if (era === 3) HATS.kettle(C); else HATS.francsallet(C, top);
+      if (era === 3) line('M-3.2-2.8C-1-2.2 2-2.3 3.6-2.8', C, 1.1);
+    });
+    cabeca();
+    at(6.8 + (v > 0 ? -.4 : g.sw * 1.2), v > 0 ? -4.6 : -4.2, 0, () => buckler(C, era));
+    if (v > 0) at(-.6, -7.4, 0, () => slash(b.p, 17, -1.75, .3));
+    arm(-2.8, -7.4, hx, hy, 1, sleeve, LEATHER, 1.6);
+    if (iv) part('M-6-5.4C-6-9-4-10.8-2-10.6C0-10.4 1-9 .8-6.6C-1.4-5.4-4-5-6-5.4Z', STEEL, () => { ellipse(-3, -9, 1.8, .9, EDGE); if (top) line('M-5.8-5.6C-3.8-5.2-1.4-5.6.6-6.8', GOLD, 1.1); });
+    sobreOmbro(-2.8, -7.4, cabeca);
+    at(hx, hy, ang, () => coustille(era)); dot(hx, hy, 1.7, OUT); dot(hx, hy, 1.25, LEATHER);
+  });
+}
+// Voulgier: a voulge é uma lâmina estreita e comprida, de um gume, no alto da haste (não é a alabarda)
+function voulge(top) {
+  stick(0, 12, 0, -19, 1.25, WOOD_LT);
+  part('M-1.2-18L-1.4-26C-1-29.6 .6-32.4 2.4-34.6C3.4-30.4 3.6-25 2.6-20.4L1.2-18Z', STEEL, () => { line('M2.4-34C3.4-30 3.4-25 2.4-20.4', EDGE, 1.1); line('M-.6-19L-.8-28', STEEL_DK, .8); });
+  part('M-1.2-23L-4.4-24.4L-1.3-25.4Z', STEEL_DK, null, .7);   // espigão nas costas
+  line('M-1.8-18L1.8-18', OUT, 3); line('M-1.8-18L1.8-18', top ? GOLD : STEEL_DK, 1.8);
+}
+function voulgier(u, C, era = 4) {
+  const g = stride(u), b = blow(u), v = b.v, l = Math.max(0, v) * 2.6, top = era >= 5, hit = v !== 0;
+  if (!u.walking) { g.f = hit ? [2 + l, 0] : [2.6, 0]; g.n = hit ? [-2.6 - Math.abs(v), 0] : [-2.6, 0]; }
+  humanLeg(true, g, '#3b3f4a', '#241a14'); humanLeg(false, g, top ? STEEL : '#8f969e', '#3d291b');
+  at(l, g.y, (u.walking ? .05 : 0) + v * .15, () => {
+    const hx = hit ? (v > 0 ? lerp(-2, 6, v) : lerp(4, -2, -v)) : 5.6 + g.sw * .5, hy = hit ? (v > 0 ? lerp(-12, -5, v) : lerp(-4, -11, -v)) : -4.6;
+    const ang = hit ? (v > 0 ? lerp(-.6, 1.8, v) : lerp(.2, -.8, -v)) : .12, h2x = hx - Math.sin(ang) * 5, h2y = hy + Math.cos(ang) * 5;
+    arm(3.4, -7.8, h2x, h2y, 1, STEEL_DK, LEATHER, 1.6);
+    part(COTE, '#5a6069', () => { ellipse(4.6, -2, 1.6, 8, '#3b3f4a'); if (near) for (const y of [-7, -4.6, -2.2, .2, 2.4]) line(`M-4 ${y}q1 1.2 2 0q1 1.2 2 0q1 1.2 2 0q1 1.2 2 0`, '#8f969e', .5); });   // cota
+    part('M-2.9-9.6L-.9-9.9L.5-8L2.1-9.9L3.7-9.3C4-5 3.9-1 4.4 4.2L.6 5L-3.6 4.2C-3.2-1-3.2-5.2-2.9-9.6Z', C, () => { ellipse(-1.8, -6, 1.5, 4.4, tint(C, 1.25)); ellipse(3.9, -1, 1.2, 7, tint(C, .68)); if (top) line('M-3.6 3.5L.6 4.3L4.4 3.5', GOLD, 1.1); }, .85);   // huca
+    cross(.5, -4.6); belt(top);
+    const cabeca = () => at(.9, -13, v * -.05, () => { HATS.francsallet(C, top); part('M-2 3.6L3.8 2.4L3.6 5.4L0 6.2Z', STEEL, () => ellipse(1.4, 5.4, 2.4, .7, STEEL_DK), .9); });   // celada e babeira
+    cabeca();
+    if (v > 0) at(-.6, -7.4, 0, () => slash(b.p, 30, -1.8, .5));
+    arm(-2.6, -7.6, hx, hy, 1, top ? STEEL : STEEL_DK, LEATHER, 1.7);
+    part('M-5.8-5.6C-6-9.2-3.8-10.8-1.6-10.4C.4-10 1.2-8.6 1-6.6C-1.4-5.4-3.8-5.2-5.8-5.6Z', STEEL, () => { ellipse(-3.2, -9, 1.8, .9, EDGE); if (top) line('M-5.6-5.8C-3.6-5.4-1.2-5.8.8-6.8', GOLD, 1.1); });
+    sobreOmbro(-2.6, -7.6, cabeca);
+    at(hx, hy, ang, () => voulge(top));
+    for (const [x, y] of [[h2x, h2y], [hx, hy]]) { dot(x, y, 1.6, OUT); dot(x, y, 1.2, LEATHER); }
+  });
+}
+// Gendarme: homem de armas a cavalo, em arnês branco, lança com flâmula; o cavalo leva a cobertura do time com a cruz branca
+const RUCO = { body: '#d8d2c6', light: '#f2eee4', belly: '#b3aa99', leg: '#c3bcae', farLeg: '#8d8576', hoof: '#3a342c', mane: '#8f887a' };
+function lance(C, top) {
+  stick(0, 7, 0, -27, 1.5, '#c89c62'); part('M-1.5-26.6L0-33L1.5-26.6Z', STEEL, null, .8);
+  part('M-3-1.6L3-1.6L1.4-4.4L-1.4-4.4Z', STEEL, null, .8);   // arandela
+  part('M.6-25.4L10-23.8L6.6-21.8L9.6-19.4L.6-19.6Z', C, () => line('M3.4-25L3.4-19.8M1-22.6L7-22.4', WHITE, 1.1), .9);
+  if (top) line('M0-9L0-16', GOLD, 1.6);
+}
+function gendarme(u, C, era = 5) {
+  const S = HORSE, H = RUCO, g = horseGait(u), b = blow(u), v = b.v, top = era >= 5;
+  ellipse(0, 0, 13.6, 4.6, 'rgba(0,0,0,.24)');
+  const nod = g.run ? .26 + Math.sin(g.t * TAU) * .09 : Math.sin(G.time * 1.9 + u.id) * .04;
+  const neck = fn => at(8, -15.6, nod, fn), head = fn => neck(() => at(4, -9.4, g.run ? -.12 : .1, fn));
+  horseLegs(g, H, true);
+  at(0, g.y, g.tilt, () => at(-10, -16, g.run ? .5 + Math.sin(g.t * TAU) * .18 : .06, () => { ctx.translate(10, 16); part(S.tail, H.mane); }));
+  horseLegs(g, H, false);
+  at(0, g.y, g.tilt, () => {
+    neck(() => line(S.neck, OUT, .95));
+    part(S.trunk, H.body, () => ellipse(-7, -17.6, 5, 2, H.light));
+    coxas(g, H, () => ellipse(-7, -17.6, 5, 2, H.light));
+    neck(() => {
+      fill(S.neck, H.body);
+      part('M-2.8-2C-1-4.4.4-7.4 1.8-9.6L6.4-8.4C6.6-5 5.6-.4 3.4 3.4C.6 3.4-2 1-2.8-2Z', C, () => { ellipse(5.6, -3, 1.4, 7, tint(C, .66)); if (top) line('M-2.4-1.6C-.4 1.6 1.6 2.6 3.4 3', GOLD, 1.2); });
+    });
+    head(() => {
+      part(S.ear, H.body);
+      part(S.head, H.body, () => ellipse(7.6, 5, 2, 1.8, H.belly));
+      part('M-1.8-3C.4-4.2 2.4-3 3.6-1.8L8 2.4L6.6 3.6C4.2 2.2 1.4 1.2-.8.8Z', STEEL, () => { line('M0-2.4L7 2.6', EDGE, .9); if (top) line('M-1.4 0L6 3', GOLD, .8); }, .8);   // testeira
+      dot(1.9, -.5, .75, '#140c08');
+      if (near) line('M3.9 3.2C1-.2-2 6-6 8', LEATHER, .6);
+    });
+    neck(() => part(S.mane, H.mane, null, .7));
+    part(DRAPE, C, () => { ellipse(-5, -13, 3, 4, tint(C, 1.25)); ellipse(7.8, -9, 1.8, 8, tint(C, .66)); line('M-12-13.6C-6-12.4 2-12.6 10-14', top ? GOLD : WHITE, 1.3); if (near) line('M-6-12L-6.4-4M.4-12L.2-4', tint(C, .7), .7); });
+    cross(-6.6, -10.4, 1.35); cross(4.6, -10.6, 1.35);
+    part('M-6-18.6C-6.2-21.4-4.8-22-4-21.2C-2-19.4 1.6-19.4 3.2-21C4-21.6 4.6-20.6 4.2-18.6C1.4-17.2-3-17.2-6-18.6Z', '#6a3b28');   // sela
+    const hipY = -19.4 - (g.run ? Math.max(0, Math.sin(g.t * TAU + 1)) * .7 : 0);
+    line(`M-.6 ${hipY + .6}L3.8 ${hipY + 5}L2.8-8.6L5.4-8.2`, OUT, 4.2); line(`M-.6 ${hipY + .6}L3.8 ${hipY + 5}L2.8-8.6`, STEEL, 2.8); line('M2.8-8.6L5.4-8.2', STEEL_DK, 2.6); dot(3.8, hipY + 5, 1.5, EDGE);
+    at(-.4, hipY, (g.run ? .12 : 0) + v * .16, () => {
+      // lança: parada em pé; no golpe, deitada e empurrada à frente
+      const hx = v > 0 ? lerp(1, 8, v) : lerp(4.6, -1, -v), hy = v > 0 ? -5 : -5.4, la = v > 0 ? lerp(.5, 1.52, v) : lerp(.14, 1.2, -v);
+      arm(3.4, -7.8, 7.4, -2.6, 1, STEEL_DK, STEEL_DK, 1.7);
+      part('M-3.9-7.6C-3.4-9.3-1.6-9.9.4-9.9C2.6-9.9 4.2-9 4.5-7.4C4.8-5 4.2-3 3.8-1.2L-3.6-1C-4-3-4.4-5.4-3.9-7.6Z', STEEL, () => { ellipse(4.6, -4, 1.6, 5, STEEL_DK); ellipse(-2, -7.4, 1.3, 1.9, EDGE); if (top) line('M-3.6-6.6C-1-5.4 2-5.4 4.4-6.8', GOLD, 1); });
+      belt(top);
+      const elmo = () => at(.9, -13, v * -.06, () => {
+        part('M-1-6C-4-8-4.6-13-1.6-15.6C-1.6-13-.6-12 .4-12C.2-14.6 2-16.6 4.6-16.4C3.2-14.6 3.4-13 4.2-12C5.4-12.8 6.8-12.8 7.8-11.8C5.6-10.8 4.4-8.8 2.4-6Z', C, () => line('M.4-6.6C-1.6-9-2-12-1.4-14.4M1.4-6.6C1-10 2-13.6 4-15.6', tint(C, 1.35), .8), .9);
+        if (top) part('M-2.4-5C-5.4-9.4-9-9.6-11-6.4C-8.6-7.4-7-6.8-6-5.4C-5-4.4-3.8-4-2.4-5Z', WHITE, null, .8);
+        part('M-3.6 3.4C-4.4-.6-4-4-2.2-5.4C-.4-6.6 2.4-6.4 3.8-4.8C4.8-3.4 4.8-1.8 4.6-.6L6 1.2L4 4C1.4 5-1.6 4.8-3.6 3.4Z', STEEL, () => { ellipse(-3.2, 1, 1.4, 4.4, STEEL_DK); ellipse(-.6, -4.2, 1.8, 1.1, EDGE); });
+        line('M.6-1.4L4.6-1.2', '#17191c', 1.1); if (top) line('M-3.8 1.6C-1 2.8 2.6 2.6 5.6 1', GOLD, 1);
+      });
+      elmo();
+      if (v > 0) at(-.6, -7.4, 0, () => slash(b.p, 20, -.5, .5));
+      arm(-2.6, -7.6, hx, hy, 1, STEEL, STEEL_DK, 1.8);
+      sobreOmbro(-2.6, -7.6, elmo);
+      part('M-5.6-6C-5.8-9.2-3.8-10.6-1.8-10.2C-.2-9.8.6-8.4.4-6.8C-1.6-5.6-3.8-5.6-5.6-6Z', STEEL, () => { ellipse(-3.2, -9, 1.6, .9, EDGE); if (top) line('M-5.4-6.2C-3.6-5.8-1.6-6.2.2-7', GOLD, 1); }, .9);
+      at(hx, hy, la, () => lance(C, top));
+      dot(hx, hy, 1.7, OUT); dot(hx, hy, 1.25, STEEL_DK);
+    });
+  });
+}
+export const FRANCE_MERCS = { axeman: coustillier, greatsword: voulgier, blackknight: gendarme };

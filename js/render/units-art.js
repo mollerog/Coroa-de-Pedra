@@ -21,7 +21,7 @@ import { drawNileDonkey, TAU, dot, fill, line, at, clipped, paw, limb, leg, draw
 import { toolOf, chargeUp, drawHaulAntigo } from './sprites.js';
 import { franceEra } from '../civ.js';
 import { drawRelic } from './relic-art.js';
-import { MERCS, PRETO } from './merc-art.js';
+import { MERCS, FRANCE_MERCS, PRETO } from './merc-art.js';
 import { EGYPT_MERCS } from './egypt-mercs.js';
 
 export const OUT = '#2a1b13', SKIN = '#e6bb91', SKIN_DK = '#c48f66', HAIR = '#5a3a22';
@@ -1651,7 +1651,7 @@ export function drawPenned(type, team, i, sx, sy) {
   ctx.restore(); G.time = now;
 }
 
-const drawMercFig = (u, color, era) => u.civ === 'egypt' ? EGYPT_MERCS[u.type](u, color, era) : MERCS[u.type](u, color, era);   // mercenários: desenho próprio (merc-art.js)
+const drawMercFig = (u, color, era) => u.civ === 'egypt' ? EGYPT_MERCS[u.type](u, color, era) : ((u.fr && FRANCE_MERCS[u.type]) || MERCS[u.type])(u, color, era);   // mercenários: desenho próprio (merc-art.js)
 export const FIGURES = { axeman: drawMercFig, slinger: drawMercFig, paveser: drawMercFig, greatsword: drawMercFig, blackknight: drawMercFig, villager: drawVillager, soldier: drawInfantry, maceman: drawInfantry, royalarcher: drawBowman, confessor: drawCleric, preacher: drawCleric, swordsman: drawInfantry, templar: drawInfantry, warden: drawInfantry, archer: drawBowman, skirmisher: drawSkirmisher, cavalry: drawRider, scout: drawRider, horsearcher: drawRider, lancer: drawRider, royalknight: drawRider, ambusher: drawAmbusher, cleaver: drawCleaver, roper: drawRider,
   champion: drawInfantry, crossbow: drawShooter, arquebus: drawShooter, healer: drawCleric, priest: drawCleric, catapult: drawEngine, bombard: drawEngine, ram: drawRam, tameelephant: drawMount, warelephant: drawMount, tamecamel: drawCamelMount, warcamel: drawCamelMount, tamebuffalo: drawOx, oxcart: drawOx, donkeycart: drawOx, tamesheep: drawFlock, tamegoat: drawFlock,
   tamebear: drawFera, tamelion: drawFera, tametiger: drawFera, tamepanther: drawFera, warbear: drawFera, warlion: drawFera, wartiger: drawFera, warpanther: drawFera };
@@ -1687,6 +1687,7 @@ function frameOf(u, era) {
     f.cooldown = Math.min(shoots ? 9 : 0.35, Math.max(0, Math.round(u.cooldown / q) * q));
   }
   f.haul = u.haul; f.haulOld = u.haulOld; f.era = era;
+  if (u.look === 'fr' && FRANCE_MERCS[f.type]) f.fr = 1;
   if (f.type === 'archer' && f.tier === 2 && u.look !== 'ingleses') f.franco = 1;   // Franco-arqueiro (França); o do arco longo é o dos Ingleses
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';
@@ -1694,7 +1695,7 @@ function frameOf(u, era) {
   if (u.type === 'catapult') f.heavy = cityOn(u.team, 'counterweight') ? 1 : 0;
   f.charged = UNITS[u.type].charge && chargeUp(u) ? 1 : 0;
   const tech = u.type === 'villager' ? VTECH.map(t => cityOn(u.team, t) ? 1 : 0).join('') : u.type === 'catapult' ? +cityOn(u.team, 'counterweight') : '';
-  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.haul, f.haulOld ? 1 : 0, f.hitFlash, f.charged, f.relic, f.civ, f.franco, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
+  f.sig = ['uf', f.type, f.fem ? 'f' : '', f.team, era, f.tier, f.walking ? 'w' : kind || (f.working && 'c') || (f.state === 'attack' ? 'a' : ''), k, f.attackAnim.toFixed(2), f.cooldown.toFixed(2), f.carryType, f.rest, f.haul, f.haulOld ? 1 : 0, f.hitFlash, f.charged, f.relic, f.civ, f.franco, f.fr, tech, cam.zoom >= 0.7 ? 1 : 0].join('|');
   f.T = T; return f;
 }
 const greekHoplite = f => f.civ === 'greek' && f.type === 'soldier';   // o Hoplita, ainda só no Debug civilizações
