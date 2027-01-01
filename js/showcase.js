@@ -634,7 +634,7 @@ const ANTIGOS = [
   { tipo: 'barracks', look: 'caixas', nome: 'Quartel de blocos', versao: 'até a v0.109.0' },
   { tipo: 'archery', look: 'caixas', nome: 'Campo de arqueiros de blocos', versao: 'até a v0.109.0' },
   { tipo: 'stable', look: 'caixas', nome: 'Estábulo de blocos', versao: 'até a v0.109.0' },
-  { tipo: 'blacksmith', look: 'caixas', nome: 'Ferreiro de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'blacksmith', look: 'caixas', nome: 'Ferraria de blocos', versao: 'até a v0.110.0' },
   { tipo: 'masonry', look: 'caixas', nome: 'Cantaria de blocos', versao: 'até a v0.110.0' },
   { tipo: 'siege', look: 'iv', nome: 'Cerco anterior', versao: 'na Era III, até a v0.141.0', era: 3 },
   { tipo: 'siege', look: 'caixas', nome: 'Oficina de cerco de blocos', versao: 'até a v0.110.0' },
@@ -645,7 +645,7 @@ const ANTIGOS = [
   { tipo: 'watch', look: 'caixas', nome: 'Torre de vigia de blocos', versao: 'até a v0.110.0' },
   { tipo: 'chapel', look: 'caixas', nome: 'Capela de blocos', versao: 'até a v0.110.0' },
   { tipo: 'library', look: 'caixas', nome: 'Biblioteca de blocos', versao: 'até a v0.110.0' },
-  { tipo: 'temple', look: 'caixas', nome: 'Templo de blocos', versao: 'até a v0.110.0' },
+  { tipo: 'temple', look: 'caixas', nome: 'Catedral de blocos', versao: 'até a v0.110.0' },
   { tipo: 'dock', look: 'caixas', nome: 'Doca de blocos', versao: 'até a v0.111.0' },
   { tipo: 'outpost', look: 'caixas', nome: 'Posto avançado de blocos', versao: 'até a v0.111.0' },
   { tipo: 'fold', look: 'caixas', nome: 'Aprisco de blocos', versao: 'até a v0.111.0' },
@@ -655,7 +655,7 @@ const ANTIGOS = [
   { tipo: 'mon_abund', look: 'caixas', nome: 'Monumento da Abundância de blocos', versao: 'até a v0.111.0' },
   { tipo: 'mon_guerra', look: 'caixas', nome: 'Monumento da Guerra de blocos', versao: 'até a v0.111.0' },
   { tipo: 'mon_saber', look: 'caixas', nome: 'Monumento do Saber de blocos', versao: 'até a v0.111.0' },
-  { tipo: 'temple', look: 'cupola', nome: 'Templo de cúpula', versao: 'guardado, sem versão' },
+  { tipo: 'temple', look: 'cupola', nome: 'Catedral de cúpula', versao: 'guardado, sem versão' },
   { tipo: 'house', col: 'house-b', era: 1, look: 'gemeas', nome: 'Casa de duas cabanas', versao: 'até a v0.136.0' },
 ];
 // Câmera na seção de recursos: nas primeiras fileiras (árvores)

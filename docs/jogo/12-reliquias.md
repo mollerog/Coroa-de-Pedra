@@ -55,7 +55,7 @@ Ligadas pela caixa **Relíquias** em Nova partida (vem marcada). Não há relíq
 
 - Com os guardiões mortos, um **Monge** ou qualquer soldado abre o baú em 3 s.
 - Sem relíquia, 60% das vezes: **300** (comum) ou **800** (raro) de ouro ou comida, direto no estoque.
-- Nas outras 40%, o **segredo de um ferreiro**: o próximo nível de Forja, Flechas de ferro ou Cota de malha que a sua era permite, na hora, para sempre e mesmo sem Ferreiro. Se o nível custa menos que os 300 ou 800, a diferença vem em ouro. O baú comum só vai até o nível 2. Pesquisa que já está em andamento ou na fila não é sorteada; sem nenhum nível para dar, vem ouro ou comida.
+- Nas outras 40%, o **segredo de um ferreiro**: o próximo nível de Forja, Flechas de ferro ou Cota de malha que a sua era permite, na hora, para sempre e mesmo sem Ferraria. Se o nível custa menos que os 300 ou 800, a diferença vem em ouro. O baú comum só vai até o nível 2. Pesquisa que já está em andamento ou na fila não é sorteada; sem nenhum nível para dar, vem ouro ou comida.
 - Com relíquia: só o Monge carrega, a 80% da velocidade. Se ele morrer, a relíquia cai no chão e qualquer lado pode pegar.
 - Cada **Capela** guarda **2**. O pedestal do lado de fora só aparece com a relíquia nele. Se a Capela cair, as relíquias dela ficam no chão.
 

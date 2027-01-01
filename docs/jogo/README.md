@@ -14,7 +14,7 @@ RTS medieval isométrico para navegador (PC e celular): você (Azul) e o inimigo
 | [02-construcoes.md](02-construcoes.md) | Todas as construções (incluindo Doca e pesca, Moinho, Serraria, Posto avançado, Torre de vigia, Biblioteca, Cantaria, Cidadela): números, função, regras de cada tipo e como o desenho muda por era |
 | [03-unidades.md](03-unidades.md) | Todas as unidades: números, habilidades, contras e quais pesquisas valem para cada uma |
 | [04-eras.md](04-eras.md) | As 5 eras: custo, tempo, Base em cada era e o que cada uma libera |
-| [05-pesquisas.md](05-pesquisas.md) | Ferreiro (3 níveis) e pesquisas da cidade (Base, Depósito, Quartel, Estábulo, Capela, Oficina) |
+| [05-pesquisas.md](05-pesquisas.md) | Ferraria (3 níveis) e pesquisas da cidade (Base, Depósito, Quartel, Estábulo, Capela, Oficina) |
 | [06-azul-e-vermelho.md](06-azul-e-vermelho.md) | Tudo o que muda entre o time Azul e o Vermelho (regras, IA, visual) |
 | [07-ia-e-dificuldades.md](07-ia-e-dificuldades.md) | Como a IA pensa e a tabela completa das dificuldades |
 | [08-modos-e-controles.md](08-modos-e-controles.md) | Modos de jogo (incluindo os de Debug), tipos de mapa e código do mapa, controles de PC e celular, salvar, app offline |

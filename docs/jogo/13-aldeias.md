@@ -22,7 +22,7 @@ Povos com casa e tropa próprias, com quem dá para fazer aliança. Liga/desliga
 
 - O Emboscador é revelado por quem chega a 2 casas; atirar ou apanhar o revela por 4 s.
 - O laço só pega tropa em terra (não pega animal, barco nem construção). O Laçador é montado: Lanceiro e Arcabuzeiro têm o bônus contra ele.
-- Todos seguem a sua era e o Ferreiro.
+- Todos seguem a sua era e a Ferraria.
 
 ## Tomar e destruir
 - **Tomar:** toque na aldeia inimiga com a tropa. Com 5 soldados a até 6 casas e nenhum do dono, por 30 s, ela volta a ser neutra.

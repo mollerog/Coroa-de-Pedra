@@ -28,14 +28,14 @@ test('travas: texto do motivo, obra não conta, e cair o pré-requisito não afe
     G.showcase = true; o.showcase = t('citadel'); G.showcase = false;
     return o;
   });
-  expect(r.vazio).toEqual(['Precisa de Quartel e Estábulo', 'Precisa da Cidadela', 'Precisa do Ferreiro', '']);
+  expect(r.vazio).toEqual(['Precisa de Quartel e Estábulo', 'Precisa da Cidadela', 'Precisa da Ferraria', '']);
   expect(r.obra).toBe('Precisa de Quartel e Estábulo');
   expect(r.soQuartel).toBe('Precisa do Estábulo');
   expect(r.pronto).toBe('');
   expect(r.monOk).toBe('');
   expect(r.cercoOk).toBe('');
-  expect(r.cercoCaiu).toBe('Precisa do Ferreiro');
-  expect(r.placeProblem).toBe('precisa do ferreiro');
+  expect(r.cercoCaiu).toBe('Precisa da Ferraria');
+  expect(r.placeProblem).toBe('precisa da ferraria');
   expect(r.citadelVive).toBe(true);
   expect(r.showcase).toBe('');
 });

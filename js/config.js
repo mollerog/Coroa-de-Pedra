@@ -351,11 +351,11 @@ export const UNITS = {
               melee: true, noConvert: true, stalk: 4, pounce: 30, barH: 35, strong: 'Invisível até 4 casas do inimigo · o bote (1º golpe) dá +30 · fraco contra infantaria' },
   warpanther: { name: 'Pantera de guerra', short: 'Pantera', hp: 120, spd: 2.5, dmg: 10, rng: 1, cd: 0.9, cost: { food: 140, gold: 90 }, time: 28, age: 4, pop: 2, mount: 'tamepanther',
               melee: true, noConvert: true, stalk: 2.5, bonus: { villager: 6, archer: 8, skirmisher: 8, crossbow: 8, arquebus: 8, healer: 8, priest: 8 }, barH: 33, strong: 'Invisível até 2,5 casas do inimigo · caça atiradores, Monges, Sacerdotes e aldeões · frágil contra infantaria' },
-  // Mercenários (Taverna, js/mercenarios.js): não se treinam; vêm em grupo, pagos em ouro, e não recebem melhorias do Ferreiro
+  // Mercenários (Taverna, js/mercenarios.js): não se treinam; vêm em grupo, pagos em ouro, e não recebem melhorias da Ferraria
   // (`merc`). `cost` = a parte de cada um no preço do grupo de 10 (conversão e estatísticas). pavise = fração do dano de tiro
   // que leva; cleave = o golpe pega os outros inimigos a até r casas do alvo, com essa fração do dano
   axeman:     { name: 'Coustillier', short: 'Coustil.', hp: 85, spd: 1.55, dmg: 8, rng: 1, cd: 1.0, cost: { gold: 80 }, time: 0, merc: true, melee: true, vsBuilding: 6,
-              strong: 'Mercenário · bom contra construções de madeira · não recebe melhorias do Ferreiro' },
+              strong: 'Mercenário · bom contra construções de madeira · não recebe melhorias da Ferraria' },
   slinger:    { name: 'Fundeiro', hp: 45, spd: 1.6, dmg: 6, rng: 5, cd: 1.5, cost: { gold: 80 }, time: 0, merc: true, bonus: { soldier: 3 },
               strong: 'Mercenário · atira pedras de longe, bom contra Lanceiro · frágil' },
   paveser:    { name: 'Paveseiro', hp: 80, spd: 1.25, dmg: 10, rng: 5, cd: 2.4, cost: { gold: 120 }, time: 0, merc: true, pavise: 0.5, bonus: { cavalry: 6 },
@@ -436,7 +436,7 @@ export const BUILDINGS = {
   barracks: { name: 'Quartel',           hp: 600,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['soldier', 'swordsman'], age: 2 },
   archery:  { name: 'Campo de arqueiros', short: 'Campo', hp: 600, size: 3, cost: { wood: 150 }, buildTime: 25, train: ['archer', 'skirmisher', 'crossbow', 'arquebus'], age: 2 },
   stable:   { name: 'Estábulo',          hp: 500,  size: 3, cost: { wood: 150 }, buildTime: 25, train: ['cavalry', 'horsearcher', 'lancer'], age: 3 },
-  blacksmith: { name: 'Ferreiro',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true, age: 2 },
+  blacksmith: { name: 'Ferraria',        hp: 450,  size: 2, cost: { wood: 120 }, buildTime: 20, research: true, age: 2 },
   // Torre: defesa barata, atira flechas sozinha (como o castelo)
   tower:    { name: 'Torre',             hp: 450,  size: 1, cost: { wood: 50, stone: 60 }, buildTime: 18, rng: 6, dmg: 5, cd: 1.6, age: 2, sturdy: true },
   // Balista (Era IV; tipo interno "stonetower"): tiro lento e pesado num alvo só,
@@ -495,7 +495,7 @@ export const BUILDINGS = {
   // Cidadela (Era IV): lote 6×6 que nasce bloqueado; o desenho ocupa 4×4 na Era IV e o lote todo na V. Atira 1 flecha e abriga gente (SHELTER).
   // Treina as elites (ver ELITE) e pesquisa as melhorias delas.
   // Templo (Era IV, exige Capela pronta): treina o Sacerdote, que converte inimigos.
-  temple:   { name: 'Templo', hp: 700, size: 3, barH: 120, cost: { wood: 200, stone: 200, gold: 100 }, buildTime: 40, train: ['priest'], age: 4, max: 2, req: ['chapel'] },
+  temple:   { name: 'Catedral', hp: 700, size: 3, barH: 120, cost: { wood: 200, stone: 200, gold: 100 }, buildTime: 40, train: ['priest'], age: 4, max: 2, req: ['chapel'] },
   citadel:  { name: 'Cidadela', hp: 2000, size: 6, cost: { wood: 300, stone: 300, gold: 150 }, buildTime: 70, rng: 7, dmg: 6, cd: 1.5, age: 4, max: 1, train: ['champion', 'royalknight'], req: ['barracks', 'stable'] },
   // Monumentos (Era V): 3 construções, só 1 por jogador (grupo `monument`: a fundação já conta). Cada uma dá um bônus imediato e
   // 3 melhorias pesquisadas nela (CITY_TECHS `mon_*`). Lote 6×6, não atira, não treina, não dá população. Ver MONUMENT.
@@ -652,17 +652,17 @@ export const CITY_TECHS = {
   mortar:  { name: 'Argamassa rápida', short: 'Argamassa', at: 'masonry', icon: 'mortar', age: 4, time: 40, cost: { wood: 200, stone: 150 },
     desc: 'Muralha, Portões de pedra, Torre e Balista: obra e conserto 50% mais rápidos.' },
   // Melhorias da própria Torre e da Balista (v0.88.0): valem para todas do tipo do time. Aparecem sempre no painel da torre
-  // (`show`), travadas até a pesquisa existente (`needs` = da cidade, `needsTech` = nível do Ferreiro/Cantaria) estar feita. Efeitos em TOWER_UP.
+  // (`show`), travadas até a pesquisa existente (`needs` = da cidade, `needsTech` = nível da Ferraria/Cantaria) estar feita. Efeitos em TOWER_UP.
   tw1: { name: 'Guarnição treinada', short: 'Guarnição', at: 'tower', icon: 'tw_rate', age: 3, time: 40, cost: { wood: 200, stone: 150 }, needs: 'arrowslits', show: true,
     desc: 'Todas as Torres atiram mais rápido (recarga 1,6 → 1,35 s). Exige Seteiras (Base).' },
   tw2: { name: 'Ponta perfurante', short: 'Perfurante', at: 'tower', icon: 'tw_pierce', age: 4, time: 55, cost: { wood: 350, stone: 250, gold: 150 }, needs: 'tw1', needsTech: { ranged: 1 }, show: true,
-    desc: 'As flechas das Torres ignoram 1 ponto de armadura. Exige Flechas de ferro 1 (Ferreiro).' },
+    desc: 'As flechas das Torres ignoram 1 ponto de armadura. Exige Flechas de ferro 1 (Ferraria).' },
   tw3: { name: 'Salva cerrada', short: 'Salva', at: 'tower', icon: 'tw_volley', age: 5, time: 75, cost: { wood: 600, stone: 400, gold: 350 }, needs: 'tw2', needsTech: { masonry: 2 }, show: true,
     desc: 'Todas as Torres atiram ainda mais rápido (recarga 1,35 → 1,15 s). Exige Alvenaria reforçada 2 (Cantaria).' },
   bl1: { name: 'Torção reforçada', short: 'Torção', at: 'stonetower', icon: 'bl_rate', age: 4, time: 50, cost: { wood: 250, stone: 200, gold: 120 }, needs: 'arrowslits', show: true,
     desc: 'Todas as Balistas recarregam mais rápido (4,0 → 3,5 s). Exige Seteiras (Base).' },
   bl2: { name: 'Virote de ponta larga', short: 'Virote', at: 'stonetower', icon: 'bl_bolt', age: 4, time: 65, cost: { wood: 400, stone: 300, gold: 220 }, needs: 'bl1', needsTech: { ranged: 1 }, show: true,
-    desc: 'Todas as Balistas dão +4 de dano (22 → 26). Exige Flechas de ferro 1 (Ferreiro).' },
+    desc: 'Todas as Balistas dão +4 de dano (22 → 26). Exige Flechas de ferro 1 (Ferraria).' },
   bl3: { name: 'Armação de ferro', short: 'Armação', at: 'stonetower', icon: 'bl_frame', age: 5, time: 85, cost: { wood: 650, stone: 450, gold: 400 }, needs: 'bl2', needsTech: { masonry: 2 }, show: true,
     desc: 'Todas as Balistas recarregam em 3,0 s e ignoram 2 pontos de armadura. Exige Alvenaria reforçada 2 (Cantaria).' },
   nets: { name: 'Redes de linho', short: 'Redes', at: 'dock', icon: 'nets', age: 2, time: 30, cost: { wood: 100, food: 50 },
@@ -763,11 +763,11 @@ export const CITY_TECHS = {
 export const AGES = [
   { name: 'Era do Acampamento', short: 'Era I',   base: { name: 'Acampamento', hp: 800 } },
   { name: 'Era da Vila',        short: 'Era II',  cost: { food: 500 },                        time: 40,
-    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Guarda (escolta aldeões), Quartel, Campo de arqueiros, Ferreiro, Torre, Torre de vigia, Portões de madeira, Mina, Mercado, Moinho, Aprisco (domesticar ovelha e cabra), Serraria, Doca, Posto avançado e pesquisas de coleta' },
+    base: { name: 'Vila', hp: 1100, rng: 6, dmg: 4, cd: 1.8 }, unlocks: 'Guarda (escolta aldeões), Quartel, Campo de arqueiros, Ferraria, Torre, Torre de vigia, Portões de madeira, Mina, Mercado, Moinho, Aprisco (domesticar ovelha e cabra), Serraria, Doca, Posto avançado e pesquisas de coleta' },
   { name: 'Era da Cidade',      short: 'Era III', cost: { food: 800, stone: 300, gold: 300 }, time: 65,
     base: { name: 'Cidade', hp: 1400, rng: 6, dmg: 5, cd: 1.5 }, unlocks: 'Espadachim, Besteiro, Estábulo/Cavaleiro e Arqueiro a cavalo, Transporte, Navio de fogo, Capela/Monge, Biblioteca, Oficina de cantaria, Oficina de cerco/Aríete, Muralha e Portões de pedra, Muralhas de pedra, Seteiras, Cercado (domesticar elefante, camelo e búfalo; Camelo de guerra e Carro de bois), novas pesquisas e nível 2 do Ferreiro' },
   { name: 'Era da Fortaleza',   short: 'Era IV',  cost: { food: 1200, wood: 500, stone: 500, gold: 500 }, time: 90,
-    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Cidadela e Campeão, Templo e Sacerdote, Lanceiro a cavalo, Elefante de guerra, Catapulta, Catapulta naval, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
+    base: { name: 'Fortaleza', hp: 1800, rng: 7, dmg: 6, cd: 1.3 }, unlocks: 'Cidadela e Campeão, Catedral e Sacerdote, Lanceiro a cavalo, Elefante de guerra, Catapulta, Catapulta naval, Balista, Mina e Pedreira profundas, novas pesquisas e nível 3 do Ferreiro' },
   { name: 'Era do Castelo',     short: 'Era V',   cost: { food: 2000, wood: 800, stone: 800, gold: 800 }, time: 115,
     base: { name: 'Castelo', hp: 2400, rng: 7, dmg: 8, cd: 1.1 }, unlocks: 'Bombarda, Arcabuzeiro, Cavaleiro real, Contrapeso, Elefante real, Navio-canhão, Nau de transporte e Devoção II' },
 ];
@@ -821,7 +821,7 @@ export const BUILD_TIPS = {
   fold: 'Guarda até 8 ovelhas ou cabras domesticadas. Elas rendem comida sem ocupar aldeão e, com 2 da mesma espécie, procriam até encher. Se ele cair, o rebanho fica solto.',
   beasthouse: 'Permite domar urso, leão, tigre e pantera, guarda até 2 da mesma espécie (outra só entra quando esvaziar) e treina a fera de guerra dela, no máximo 2 vivas de cada. Para domar: o aldeão deixa comida perto da fera e recua, 3 vezes, sem tropa por perto.',
   corral: 'Guarda até 5 animais domesticados e treina com eles, 1 por treino: camelo vira Camelo de guerra, búfalo vira Carro de bois e, na Era IV, elefante vira Elefante de guerra. Domestique com aldeões.',
-  siege: 'Treina Aríete (Era III), Catapulta (IV) e Bombarda (V). Precisa de Ferreiro pronto.',
+  siege: 'Treina Aríete (Era III), Catapulta (IV) e Bombarda (V). Precisa de Ferraria pronta.',
   mon_abund: 'Era V, só 1 Monumento por jogador. Coleta mais rápida e renda de recursos sem aldeões; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
   mon_guerra: 'Era V, só 1 Monumento por jogador. Tropas mais fortes e treino mais rápido; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
   mon_saber: 'Era V, só 1 Monumento por jogador. Visão maior, pesquisas rápidas e cura; 3 melhorias. Precisa da Cidadela pronta. Aparece no minimapa do inimigo desde a obra.',
@@ -1082,7 +1082,7 @@ export const YIELD = { chance: 0.5, left: 1 / 3, odds: 2, radius: 8, wait: 90, l
 // Bandido recrutado: os mesmos números do guardião, andando na velocidade de corrida dele. Não se treina, e `outlaw` o deixa
 // fora das pesquisas do Ferreiro
 for (const [t, { run, ...o }] of Object.entries(OUTLAWS)) {
-  UNITS['ex_' + t] = { ...o, spd: run, cost: { gold: t === 'brute' ? 120 : 40 }, time: 0, outlaw: t, strong: 'Bandido recrutado: não recebe melhorias do Ferreiro' };
+  UNITS['ex_' + t] = { ...o, spd: run, cost: { gold: t === 'brute' ? 120 : 40 }, time: 0, outlaw: t, strong: 'Bandido recrutado: não recebe melhorias da Ferraria' };
 }
 
 // Mercenários (js/mercenarios.js). groups: era → [tipo, quantos num grupo de 10] (o de 5 leva 3 + 2). price: ouro por 5 e por 10.

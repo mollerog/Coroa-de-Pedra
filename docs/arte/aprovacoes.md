@@ -528,3 +528,8 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Peças: arqueiro de 3º nível (80, inclusive Eras I–III, que não aparecem em partida), Navio de fogo (192), chama (3) e 3 ícones. 278 na trava.
 - No Navio de fogo foi aprovada a opção A (lança de fogo) das duas mostradas.
 - **APROVADO** por Gabriel em 31/12/2026: as pranchas 21:43 BRT ("Estão aprovados"), os ícones 21:52 BRT ("Aprovados"). Imagens em `aprovacoes/079/`.
+
+## 080 · França: mercenários, Base da Era II e tropas sem chifres (v0.241.0)
+
+- Coustillier, Voulgier e Gendarme repõem Machadeiro, Montante e Cavaleiro negro. Base da Era II vira vila (paliçada, torre de madeira e casa comprida), com obra, dano e ruína. Maceiro V, Lanceiro V, Quebra-escudo V, Salteador V e Brutamontes IV–V sem chifres; no Quebra-escudo e no Salteador V o machado parado vai para trás. 406 peças na trava.
+- **APROVADO** por Gabriel em 31/12/2026: mercenários 22:27 BRT, Base II e sem chifres 23:05 ("Blz tudo aprovado"), ícones, obra e ruína 23:32 ("o restante tá ok"), ícone do Voulgier 23:33 ("Ok"). Imagens em `aprovacoes/080/`.

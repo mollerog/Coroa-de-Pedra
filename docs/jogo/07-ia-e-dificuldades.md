@@ -17,7 +17,7 @@ A IA joga com as **mesmas regras** do jogador (paga custos, respeita população
 - **Monumento (v0.86.0):** só quem tem `elite` (Difícil e Debug). Guarda um lote 6×6 na Era IV (`AI.monLot`, depois do da Cidadela), constrói 1 na Era V com a Cidadela pronta, quando paga os 4 recursos (o treino espera se já tem ≥ 8 em casa e nunca sob ataque). Escolhe pelo perfil: Agressiva faz o da Guerra, as demais o da Abundância (o do Saber a IA não faz). Pesquisa as 3 melhorias em ordem, uma de cada vez, pela fila de pesquisas comum. Ataque: o Monumento do jogador é conhecido desde a fundação (aparece no minimapa) e a IA o prefere como alvo da incursão (−80 na distância). Medido: na prática a IA quase não chega à Era V em 40 min, então raramente aparece.
 - **Relíquias:** Normal busca as comuns do lado dela; Difícil busca todas. Ver [12-reliquias.md](12-reliquias.md).
 - **Achar lote da IA (v0.86.0):** `findBuildSpot` só escolhe lote alcançável a pé por um aldeão (antes, uma Casa podia ficar numa fundação sem caminho e parar a população). Também não constrói onde fecharia a saída de um prédio ou de uma unidade dela, em qualquer mapa.
-- Quartel com `barracksAt` aldeões; Campo de arqueiros com `barracksAt + 1` aldeões (Fácil: `+ 4`) e Quartel pronto; Estábulo depois (ou antes, se você estiver cheio de arqueiros e ela reage); Ferreiro (só se `maxTech` > 0); 2º Quartel com `secondBarracksAt` aldeões; Capela e Oficina de cerco quando a era e a dificuldade permitem.
+- Quartel com `barracksAt` aldeões; Campo de arqueiros com `barracksAt + 1` aldeões (Fácil: `+ 4`) e Quartel pronto; Estábulo depois (ou antes, se você estiver cheio de arqueiros e ela reage); Ferraria (só se `maxTech` > 0); 2º Quartel com `secondBarracksAt` aldeões; Capela e Oficina de cerco quando a era e a dificuldade permitem.
 - Faz Depósito longe quando o recurso perto acaba, Mina em jazida, Poço de ouro quando o ouro do mapa perto fica abaixo de 1200, Pedreira profunda quando falta pedra e a do mapa perto tem menos de 400, e Mercado (menos no Fácil). No Mercado vende o que sobra por ouro, compra comida e compra pedra quando falta.
 - Guardando para a próxima era, só gasta o que passar de 250 acima do custo (senão, 60).
 - Serraria (Normal e Difícil, Era II, com 8 ou mais aldeões): no quadrado de 4 árvores já vistas mais perto da Base. Só o Difícil faz as pesquisas da Serraria e da Mina (Serra de vaivém, Serra hidráulica, Galerias, Veio rico).
@@ -64,7 +64,7 @@ Nunca passa de `maxAge` e não avança sob ataque.
 
 | | Fácil | Normal | Difícil |
 |---|---|---|---|
-| Ferreiro | não usa | até nível 1 | até nível 3 |
+| Ferraria | não usa | até nível 1 | até nível 3 |
 | Cidade | só Arado | Carrinho, Arado, Machado, Mineração, Seteiras, Serra, Poço escorado, Treino de recrutas, Ferraduras, Ervas, Piqueiro, Arqueiro veterano, Rotação | tudo do Normal + Carroça, Alabardeiro, Franco-arqueiro, Espadachim pesado, Besteiro pesado, Cavaleiro pesado, Contrapeso, Couraça de elite, Lâminas de elite |
 
 A IA só evolui uma tropa se tiver 3 ou mais dela vivas, e segue guardando para a próxima era antes de gastar com isso.
@@ -73,7 +73,7 @@ A IA só faz a **Oficina de cantaria** no Difícil (`towerTech`; no Debug IAs, q
 
 A IA **não** constrói a Biblioteca (nem pesquisa Copistas ou Letras de câmbio); só o jogador usa.
 
-No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gastar o ouro todo. Nunca pesquisa Muralhas de pedra.
+Na Ferraria ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gastar o ouro todo. Nunca pesquisa Muralhas de pedra.
 
 ## Exército
 
@@ -81,9 +81,9 @@ No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gasta
 - **Juntando para a próxima era:** para de treinar tropas quando já tem `ageGuard` soldados em casa (Fácil 2, Normal e Difícil 6) e guarda o recurso. Sob ataque volta a treinar.
 - **Reação (`counter`):** a cada 20 s sorteia se vai treinar o que vence o tipo mais comum do seu exército (pelo que ela viu): contra Lanceiro → Arqueiro; contra Arqueiro (ou Besteiro) → Escaramuçador se ela não tem Estábulo pronto, e com Estábulo metade das vezes Escaramuçador, metade Cavaleiro; contra Escaramuçador → Lanceiro; contra Cavaleiro, Arqueiro a cavalo → Cavaleiro; contra Lanceiro a cavalo → Lanceiro.
 - Sem reagir: o Quartel faz Lanceiro (na Era III+, 40% Espadachim se tem ouro; Fácil só Lanceiro) e o Campo faz Arqueiro (na Era III+, 45% Besteiro; na Era V, metade Arcabuzeiro; Fácil só Arqueiro). O Campo espera enquanto atiradores passam de 45% do exército (com 6+ tropas). No Estábulo: Fácil só Cavaleiro; Normal e Difícil sorteiam Lanceiro a cavalo (30%, Era IV+) e Arqueiro a cavalo (35%, Era III+), senão Cavaleiro.
-- **Sacerdote:** só o Difícil (e os modos de teste) faz o Templo, na Era IV, com Capela pronta e depois de começar a Cidadela; mantém `priests` (1) com pelo menos 6 tropas. Ele acompanha o ataque grande. Pesquisa Devoção se já viu um Sacerdote seu, e Fervor.
+- **Sacerdote:** só o Difícil (e os modos de teste) faz a Catedral, na Era IV, com Capela pronta e depois de começar a Cidadela; mantém `priests` (1) com pelo menos 6 tropas. Ele acompanha o ataque grande. Pesquisa Devoção se já viu um Sacerdote seu, e Fervor.
 - **Contra o seu Sacerdote:** no Normal e no Difícil, cavalaria e atiradores que o veem vão nele antes (conta como 4 casas mais perto).
-- Monges: 1 a cada 5 tropas, até `healers`. Oficina de cerco só com Ferreiro pronto. A Oficina sai na Era III, sem atrasar a troca de era (a Fácil faz o Ferreiro nessa era só para isso). Cerco: até `siege` máquinas com pelo menos 4 tropas: a 1ª sai mesmo com o exército cheio; na Era III só Aríete (vazio); depois, 1 em cada 3 é Aríete, e na Era V metade das outras é Bombarda.
+- Monges: 1 a cada 5 tropas, até `healers`. Oficina de cerco só com Ferraria pronta. A Oficina sai na Era III, sem atrasar a troca de era (a Fácil faz a Ferraria nessa era só para isso). Cerco: até `siege` máquinas com pelo menos 4 tropas: a 1ª sai mesmo com o exército cheio; na Era III só Aríete (vazio); depois, 1 em cada 3 é Aríete, e na Era V metade das outras é Bombarda.
 
 ## Ataque (sem hora marcada)
 
@@ -101,7 +101,7 @@ No Ferreiro ela pesquisa na ordem Cota de malha → Forja → Flechas, sem gasta
 
 ## Tabela completa das dificuldades
 
-Valores de `DIFFICULTY` em `js/config.js`. Os modos Debug, Debug Infinity e Debug mestre usam os números do Difícil (Debug e Debug Infinity com 1 Explorador em vez de 2, e nunca atacam). No Debug IAs, cada lado usa a dificuldade escolhida para ele (Fácil, Normal ou Difícil); com qualquer trapaça de aceleração, os tetos do lado sobem para 30 aldeões, exército 60, Era V, Ferreiro 3, 2º Quartel com 14, 3 monges e 3 máquinas.
+Valores de `DIFFICULTY` em `js/config.js`. Os modos Debug, Debug Infinity e Debug mestre usam os números do Difícil (Debug e Debug Infinity com 1 Explorador em vez de 2, e nunca atacam). No Debug IAs, cada lado usa a dificuldade escolhida para ele (Fácil, Normal ou Difícil); com qualquer trapaça de aceleração, os tetos do lado sobem para 30 aldeões, exército 60, Era V, Ferraria 3, 2º Quartel com 14, 3 monges e 3 máquinas.
 
 | Campo | Fácil | Normal | Difícil |
 |---|---|---|---|
@@ -160,7 +160,7 @@ O que cada campo quer dizer:
 | `maxArmy` | maior exército que junta |
 | `ageGuard` | soldados em casa antes de parar de treinar para juntar a próxima era |
 | `counter` | chance de treinar o contra do seu exército |
-| `maxTech` | nível máximo no Ferreiro |
+| `maxTech` | nível máximo na Ferraria |
 | `maxAge` | era máxima |
 | `healers` / `siege` | monges / máquinas de cerco mantidos |
 

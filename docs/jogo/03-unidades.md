@@ -44,7 +44,7 @@ No Egito a Doca é o **Porto do Nilo** e os barcos têm desenho próprio, com os
 | Monge (`healer`) | Capela | III | 40 comida + 60 ouro | 16 | 30 | 1,5 | 0 (cura 4/s) | 2,5 | — | 6 | — |
 | Guarda (`warden`) | Base | II | 50 comida + 40 madeira | 14 | 70 | 1,7 | 5 (+3 perto de aldeão seu) | 1 | 1,2 | 6,5 | leva 25% menos dano perto de aldeão seu |
 | Templário (`templar`) | Capela | III | 60 comida + 40 ouro | 16 | 95 | 1,5 | 6 (+7 em guardião de relíquia) | 1 | 1,2 | 6,5 | leva 25% menos dano a até 8 casas de uma Capela sua com relíquia |
-| Sacerdote (`priest`) | Templo | IV | 70 comida + 130 ouro | 30 | 40 | 1,4 | 0 (cura 2/s) | 7 (conversão) | — | 8 | — |
+| Sacerdote (`priest`) | Catedral | IV | 70 comida + 130 ouro | 30 | 40 | 1,4 | 0 (cura 2/s) | 7 (conversão) | — | 8 | — |
 | Aríete (`ram`) | Oficina de cerco | III | 180 madeira + 40 ouro | 28 | 320 | 0,9 (até 1,22) | 2 (+88 em prédio; até +148 com 4 dentro) | 1 | 5 | 6 | flecha tira 1; leva 4 soldados |
 | Catapulta (`catapult`) | Oficina de cerco | IV | 180 madeira + 90 ouro | 30 | 90 | 0,85 | 9 (+55 em prédio) | 7 | 4,5 | 7 | área 1,2 casa (metade do dano) |
 | Bombarda (`bombard`) | Oficina de cerco | V | 160 madeira + 220 ouro | 36 | 130 | 0,7 | 12 (+140 em prédio) | 8 | 5,5 | 8 | — |
@@ -64,7 +64,7 @@ Todas ocupam **1 de população**, menos o Elefante de guerra (**3**), as feras 
 
 ## Tropas que evoluem
 
-A pesquisa é feita no prédio que treina a tropa e vale para o time todo, inclusive para quem já está no mapa (ganha a vida a mais; o dano levado continua). Muda o nome, a vida, o ataque ou o alcance; preço, velocidade, recarga e bônus não mudam. Os números somam com o Ferreiro. Tabela no código: `TROOPS` (`js/config.js`); nível do time: `troopTier`/`troopStats` (`js/state.js`).
+A pesquisa é feita no prédio que treina a tropa e vale para o time todo, inclusive para quem já está no mapa (ganha a vida a mais; o dano levado continua). Muda o nome, a vida, o ataque ou o alcance; preço, velocidade, recarga e bônus não mudam. Os números somam com a Ferraria. Tabela no código: `TROOPS` (`js/config.js`); nível do time: `troopTier`/`troopStats` (`js/state.js`).
 
 | Tropa | Nível | Era | Vida | Ataque | Alcance |
 |---|---|---|---|---|---|
@@ -90,7 +90,7 @@ Tropa convertida pelo Sacerdote passa ao nível do novo dono, com a mesma % de v
 
 ### Aldeão
 - Nascem alternando aparência masculina e feminina (só visual; mesmos números).
-Coleta, constrói, conserta. Pode atacar (dano 3), mas não recebe pesquisa de Ferreiro e não tem armadura; a única que ajuda na luta é a Revolução, na Base (ver [01-mecanicas.md](01-mecanicas.md)). Fica mais rápido com Carrinho de mão (+10%) e Carroça (+10% de novo). Tem uma profissão: **Coletor** (padrão), **Construtor** ou **Caçador**.
+Coleta, constrói, conserta. Pode atacar (dano 3), mas não recebe pesquisa de Ferraria e não tem armadura; a única que ajuda na luta é a Revolução, na Base (ver [01-mecanicas.md](01-mecanicas.md)). Fica mais rápido com Carrinho de mão (+10%) e Carroça (+10% de novo). Tem uma profissão: **Coletor** (padrão), **Construtor** ou **Caçador**.
 
 ### Guarda
 
@@ -120,7 +120,7 @@ Atira a 4 casas e **recua** de quem luta de perto enquanto recarrega. Forte cont
 **Carga:** depois de correr 3 casas sem ter batido há 8 s, o primeiro golpe dá +18. O desenho abaixa a lança quando a carga está pronta. Bom contra arqueiros, cerco e aldeões; fraco contra Lanceiro e em luta parada.
 
 ### Elites (Campeão e Cavaleiro real)
-Versões fortes das tropas comuns, feitas na Cidadela. **No máximo 5 vivas de cada tipo por time**, contando as que ainda estão na fila (o botão mostra "n/5"). Valem a Forja e a Armadura do Ferreiro e (o Cavaleiro real) as Ferraduras. O Cavaleiro real tem a mesma carga do Lanceiro a cavalo (+28, corre 3 casas, descansa 8 s). Contras: cerco e tiro em massa para o Campeão; Lanceiro, Balista, Besteiro e Arcabuzeiro para o Cavaleiro real. Números são palpites da v0.70.0, a calibrar.
+Versões fortes das tropas comuns, feitas na Cidadela. **No máximo 5 vivas de cada tipo por time**, contando as que ainda estão na fila (o botão mostra "n/5"). Valem a Forja e a Armadura da Ferraria e (o Cavaleiro real) as Ferraduras. O Cavaleiro real tem a mesma carga do Lanceiro a cavalo (+28, corre 3 casas, descansa 8 s). Contras: cerco e tiro em massa para o Campeão; Lanceiro, Balista, Besteiro e Arcabuzeiro para o Cavaleiro real. Números são palpites da v0.70.0, a calibrar.
 
 ### Galé
 Navio de guerra da Doca (`js/navio.js`, números em `GALLEY`). As pesquisas da Doca sobem o nível de todas, inclusive as que já existem; o preço fica em 130 de madeira.
@@ -133,7 +133,7 @@ Navio de guerra da Doca (`js/navio.js`, números em `GALLEY`). As pesquisas da D
 
 - **Mira sozinha:** Galé inimiga, depois Barco de pesca; tropa e prédio na margem só se já estiverem ao alcance. As posturas valem como nas tropas. Atacar movendo e grupo funcionam; não usa formação (cada uma vai para uma vaga a 2 casas da outra).
 - **Conserto grátis:** parada a até 2,5 casas da própria Doca e 8 s sem levar dano, recupera 3 de vida/s. Clicar na sua Doca com a Galé manda ela para lá. Monge não cura navio e Sacerdote não converte.
-- **Não usa o Ferreiro** (nem ataque nem armadura). Em terra, quem a para é Torre, Balista e atirador; corpo a corpo só a acerta colada na margem e nunca a persegue.
+- **Não usa a Ferraria** (nem ataque nem armadura). Em terra, quem a para é Torre, Balista e atirador; corpo a corpo só a acerta colada na margem e nunca a persegue.
 
 ### Navio de fogo
 Na França é um barco de lança de fogo e braseiros; no Egito, o desenho próprio. 
@@ -189,7 +189,7 @@ Não luta. Converte sozinho uma unidade inimiga por vez para o seu time, da clas
 Só andam e obedecem: não lutam, não são convertidos e podem ser mortos. Ficam fora do botão Exército, do Atacar movendo e das ordens de ataque (o mesmo vale para o Carro de bois e o de burro); andam só quando você seleciona e manda. Selecione e clique na construção: elefante, camelo e búfalo vão no Cercado; ovelha e cabra, no Aprisco. Ver Domesticar em 10.
 
 ### Elefante de guerra
-Lento e forte contra grupos: o pisão fere quem está em volta do alvo. Conta como **montado**, então Lanceiro (e Arcabuzeiro, Balista) tem bônus contra ele. No Transporte ocupa 3 lugares, como uma máquina de cerco. Lutas simuladas com o mesmo gasto (1500 de cada lado, campo aberto, Ferreiro 2, 10 lutas): vence Espadachim, Arqueiro, Besteiro, Cavaleiro, Lanceiro a cavalo e Campeão 10 em 10; perde para Lanceiro e Arqueiro a cavalo 10 em 10, mesmo no nível máximo. A conta não inclui o trabalho de domesticar.
+Lento e forte contra grupos: o pisão fere quem está em volta do alvo. Conta como **montado**, então Lanceiro (e Arcabuzeiro, Balista) tem bônus contra ele. No Transporte ocupa 3 lugares, como uma máquina de cerco. Lutas simuladas com o mesmo gasto (1500 de cada lado, campo aberto, Ferraria 2, 10 lutas): vence Espadachim, Arqueiro, Besteiro, Cavaleiro, Lanceiro a cavalo e Campeão 10 em 10; perde para Lanceiro e Arqueiro a cavalo 10 em 10, mesmo no nível máximo. A conta não inclui o trabalho de domesticar.
 
 ### Feras de guerra
 Máximo de **2 de cada** por jogador, contando domadas soltas, guardadas, em tropa e em doma. Não são montadas (o bônus do Lanceiro não vale) nem podem ser convertidas. Código em `js/feras.js`.
@@ -197,10 +197,10 @@ Máximo de **2 de cada** por jogador, contando domadas soltas, guardadas, em tro
 - **Leão:** na luta, com montado inimigo a até 5 casas, ruge (a cada 20 s): eles causam 35% menos dano por 8 s. Perde para Lanceiro e Espadachim.
 - **Tigre:** o inimigo só o vê a 4 casas (ou depois de bater ou apanhar, por 4 s). O primeiro golpe ao sair do esconderijo dá +30. Perde para infantaria e Elefante de guerra.
 - **Pantera:** o inimigo só a vê a 2,5 casas. Caça atirador, Monge, Sacerdote e aldeão. Perde para todo o resto que luta de perto.
-- Lutas simuladas: 4 feras contra o mesmo gasto (sem contar a comida da doma), Era IV, Ferreiro 2, 8 lutas por par.
+- Lutas simuladas: 4 feras contra o mesmo gasto (sem contar a comida da doma), Era IV, Ferraria 2, 8 lutas por par.
 
 ### Camelo de guerra
-Caçador de cavalaria. Também é **montado**, então Lanceiro, Besteiro, Arcabuzeiro e Balista têm bônus contra ele. Lutas simuladas com o mesmo gasto (1200 de cada lado, campo aberto, Eras III, IV e V com Ferreiro 1, 2 e 3, 8 lutas cada): vence Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Cavaleiro real e Arcabuzeiro 8 em 8; perde para Lanceiro, Espadachim, Arqueiro e Besteiro 8 em 8. A conta não inclui o trabalho de domesticar.
+Caçador de cavalaria. Também é **montado**, então Lanceiro, Besteiro, Arcabuzeiro e Balista têm bônus contra ele. Lutas simuladas com o mesmo gasto (1200 de cada lado, campo aberto, Eras III, IV e V com Ferraria 1, 2 e 3, 8 lutas cada): vence Cavaleiro, Arqueiro a cavalo, Lanceiro a cavalo, Cavaleiro real e Arcabuzeiro 8 em 8; perde para Lanceiro, Espadachim, Arqueiro e Besteiro 8 em 8. A conta não inclui o trabalho de domesticar.
 
 ### Carro de bois
 Ponto de entrega que anda: os aldeões entregam nele qualquer recurso, como num Depósito, se for o ponto mais perto. Mande-o para o lado da mata ou da mina; se ele andar, quem está levando carga vai atrás. Não luta, pode ser morto, ocupa 1 de população e 3 lugares no Transporte. Medido: 8 aldeões na mata longe da Base juntaram 330 de madeira em 3 min sem nada por perto, 1210 com o carro ao lado e 1210 com um Depósito.
@@ -247,7 +247,7 @@ A túnica fica na cor do time; a partir da Era III, as mangas também. A ferrame
 
 No lado Egito o prédio é o **Acampamento de estrangeiros** e os grupos têm os mesmos números com outros nomes: machadeiro cananeu (machadeiro), lançador líbio (fundeiro), dardeiro cananeu (paveseiro), maceiro núbio (montante) e carro cananeu (cavaleiro negro).
 
-Não se treinam e não recebem melhorias do Ferreiro. Cada era libera um grupo novo; os antigos continuam à venda.
+Não se treinam e não recebem melhorias da Ferraria. Cada era libera um grupo novo; os antigos continuam à venda.
 
 Tabela abaixo: nomes da **França** (Egito: os mesmos números, com os nomes acima).
 
@@ -278,7 +278,7 @@ Tabela abaixo: nomes da **França** (Egito: os mesmos números, com os nomes aci
 |---|---|---|---|---|---|---|
 | Maceiro | Quartel, III | 50 comida, 45 ouro | 75 | 8 | 1 | Ignora a Cota de malha; +8 contra Campeão e Cavaleiro real |
 | Confessor | Capela, III | 60 comida, 60 ouro | 45 | 0 | — | Quem está a até 3 casas não pode ser convertido |
-| Pregador | Templo, IV | 60 comida, 90 ouro | 45 | 0 | — | Aliados a até 3 casas causam 15% mais dano |
+| Pregador | Catedral, IV | 60 comida, 90 ouro | 45 | 0 | — | Aliados a até 3 casas causam 15% mais dano |
 | Arqueiro real | Cidadela, IV | 120 comida, 160 ouro | 90 | 10 | 7 | Elite (máx. 5) |
 
 O Posto avançado medieval também treina Explorador e Escaramuçador. A IA Normal e Difícil treina as novas (v0.214.0); no Posto avançado ela não treina nada.

@@ -33,11 +33,11 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 | Quartel (`barracks`) | Militar | II | 150 madeira | 25 | 600 | 3×3 | — | 5 |
 | Campo de arqueiros (`archery`) | Militar | II | 150 madeira | 25 | 600 | 3×3 | — | 5 |
 | Estábulo (`stable`) | Militar | III | 150 madeira | 25 | 500 | 3×3 | — | 5 |
-| Ferreiro (`blacksmith`) | Militar | II | 120 madeira | 20 | 450 | 2×2 | — | 5 |
+| Ferraria (`blacksmith`) | Militar | II | 120 madeira | 20 | 450 | 2×2 | — | 5 |
 | Biblioteca (`library`) | Economia | III | 175 madeira + 75 ouro | 28 | 500 | 2×2 | — | 5 |
 | Oficina de cantaria (`masonry`) | Militar | III | 150 madeira + 100 pedra | 25 | 500 | 2×2 | — | 5 |
 | Capela (`chapel`) | Militar | III | 100 madeira + 80 pedra | 25 | 500 | 2×2 | — | 6 |
-| Templo (`temple`) | Militar | IV | 200 madeira + 200 pedra + 100 ouro | 40 | 700 | 3×3 | — | 5 |
+| Catedral (`temple`) | Militar | IV | 200 madeira + 200 pedra + 100 ouro | 40 | 700 | 3×3 | — | 5 |
 | Cercado (`corral`) | Militar | III | 250 madeira + 50 pedra | 35 | 600 | 5×5 | — | 6 |
 | Casa das Feras (`beasthouse`) | Militar | IV | 200 madeira + 150 pedra | 40 | 800 | 4×4 | — | 6 |
 | Oficina de cerco (`siege`) | Militar | III | 220 madeira + 80 ouro | 35 | 650 | 3×3 | — | 5 |
@@ -45,7 +45,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ## Uma por uma
 
-**Pré-requisitos (`req`):** Cidadela = Quartel + Estábulo; Monumentos = Cidadela; Oficina de cerco = Ferreiro; Templo = Capela. Só prontos contam; o botão fica travado (cadeado) com o motivo e só barra construir de novo: o que já existe segue funcionando se o pré-requisito cair. Não vale no Debug vitrine.
+**Pré-requisitos (`req`):** Cidadela = Quartel + Estábulo; Monumentos = Cidadela; Oficina de cerco = Ferraria; Catedral = Capela. Só prontos contam; o botão fica travado (cadeado) com o motivo e só barra construir de novo: o que já existe segue funcionando se o pré-requisito cair. Não vale no Debug vitrine.
 
 ### Base (`keep` no Azul, `camp` no Vermelho)
 - Prédio principal: **perder a Base é perder a partida**. Não pode ser derrubada pelo dono.
@@ -137,7 +137,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 ### Estábulo
 - Era III. Treina **Cavaleiro**, **Arqueiro a cavalo** (Era III) e **Lanceiro a cavalo** (Era IV). Pesquisas: Ferraduras e Cavaleiro pesado.
 
-### Ferreiro
+### Ferraria
 - Pesquisas de combate em 3 níveis: Forja, Flechas de ferro, Cota de malha ([05-pesquisas.md](05-pesquisas.md)).
 
 ### Biblioteca
@@ -161,7 +161,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 
 ### Oficina de cerco
 - Era III. Treina **Aríete** (Era III), **Catapulta** (Era IV) e **Bombarda** (Era V). Pesquisa: Contrapeso (Era V).
-- **Pré-requisito:** Ferreiro pronto (`req` em `BUILDINGS`).
+- **Pré-requisito:** Ferraria pronta (`req` em `BUILDINGS`).
 
 ### Aprisco
 - Era II, no máximo **2 por jogador**. Guarda até **8 ovelhas ou cabras domesticadas** (aparecem no pátio); com ele cheio, as outras esperam do lado de fora. As duas têm a mesma função; cada tipo de mapa tem uma delas (ver 10).
@@ -181,7 +181,7 @@ O menu do aldeão tem três abas: **Economia**, **Defesa** e **Militar**. A Base
 - Se cair ou for derrubado, os guardados ficam soltos no lugar, ainda seus.
 - Não aparece no menu em partida sem caça (Nenhuma) nem no Debug IAs.
 
-### Templo
+### Catedral
 - Era IV, exige a **Capela pronta**, no máximo 2. Treina o **Sacerdote** (converte inimigos). Não cura sozinho. Pesquisas: Fervor e Devoção (Era IV), Devoção II (Era V). Até 8 casas dele (e da Capela), converter uma unidade sua leva o dobro do tempo. A IA só constrói no Difícil e nos modos de teste.
 
 ### Cidadela

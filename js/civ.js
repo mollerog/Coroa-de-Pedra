@@ -35,7 +35,7 @@ const EGYPT = {
   warelephant: { name: 'Elefante de guerra', short: 'Elef. guerra', icon: 'eg_elephant' },
   stonetower:  { name: 'Bastião de arqueiros', short: 'Bastião' },
   bl1:         { name: 'Cordas trançadas', short: 'Cordas', desc: 'Todos os Bastiões recarregam mais rápido (4,0 → 3,5 s). Exige Seteiras (Base).' },
-  bl2:         { name: 'Pontas de bronze', short: 'Pontas', desc: 'Todos os Bastiões dão +4 de dano (22 → 26). Exige Flechas de ferro 1 (Ferreiro).' },
+  bl2:         { name: 'Pontas de bronze', short: 'Pontas', desc: 'Todos os Bastiões dão +4 de dano (22 → 26). Exige Flechas de ferro 1 (Ferraria).' },
   bl3:         { name: 'Plataforma reforçada', short: 'Plataforma', desc: 'Todos os Bastiões recarregam em 3,0 s e ignoram 2 pontos de armadura. Exige Alvenaria reforçada 2 (Cantaria).' },
   crossbow:    { name: 'Arqueiro composto', plural: 'Arqueiros compostos', short: 'Composto', icon: 'eg_composite' },
   arquebus:    { name: 'Fundeiro de chumbo', plural: 'Fundeiros de chumbo', short: 'Fundeiro', icon: 'eg_slinger' },
@@ -121,7 +121,7 @@ const EGYPT = {
 };
 
 // Grécia (ainda não jogável): nomes aprovados pelo Gabriel em 31/12. Fora da tabela, vale o medieval
-// (Casa, Mina, Mercado, Quartel, Campo de arqueiros, Estábulo, Oficina de cerco, Templo, Torre).
+// (Casa, Mina, Mercado, Quartel, Campo de arqueiros, Estábulo, Oficina de cerco, Torre).
 // A Ágora será um prédio próprio, não o Mercado.
 const GREEK = {
   keep:       { name: 'Pritaneu' },
@@ -134,6 +134,7 @@ const GREEK = {
   watch:      { name: 'Torre de sinais', short: 'Sinais', female: true },
   blacksmith: { name: 'Forja', female: true },
   chapel:     { name: 'Santuário' },
+  temple:     { name: 'Templo' },
 };
 const TABLES = { egypt: EGYPT, greek: GREEK };
 

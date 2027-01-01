@@ -2,6 +2,7 @@
 
 Movido do `CONTEXTO.md` em 27/12/2026, sem reescrever. Não é carregado automaticamente: consulte quando precisar da história de uma versão. A versão que sair do `CONTEXTO.md` entra no topo.
 
+- **v0.239.0** (Debug Grécia: obra, dano, ruína e pedestais de relíquia da Forja e do Santuário).
 - **v0.238.0** ("Medieval" vira **França**: Base da Era II, Machadeiro, Montante, Cavaleiro negro, Arco longo, Navio de fogo e elmos de chifre saem da França, do jogo inteiro, e vão para o Debug civilizações; o Egito não muda; animais ficam).
 - **v0.237.0** (Debug Grécia: Forja II–V e Santuário III–V).
 - **v0.236.0** (Debug Grécia: Torre e Torre de sinais II–V com obra, dano e ruína; escada da Torre de vigia medieval Era II corrigida).

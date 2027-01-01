@@ -2,7 +2,7 @@
 
 Toda pesquisa vale **só para o time que pesquisou**, paga o custo ao entrar e devolve tudo se cancelada. Cada prédio pesquisa uma por vez, mas tem **fila de até 3** (1 em andamento + 2 esperando): com o prédio ocupado, tocar em outra pesquisa a põe na fila e já paga; a seguinte começa sozinha, sem cobrar de novo. Cancelar uma (toque no ícone da fila) cancela também as que dependem dela (nível maior da mesma pesquisa, ou uma que "precisa de" ela) e devolve tudo. Só entra na fila o que a era atual já libera, e uma pesquisa já em andamento ou na fila de outro prédio continua bloqueada. **Muralhas de pedra** não entra na fila (o custo depende das peças de madeira que existem na hora): só com a Base livre. Derrubar o prédio devolve a fila.
 
-## Ferreiro (3 níveis cada)
+## Ferraria (3 níveis cada)
 
 O nível 1 abre na Era II, o 2 na Era III e o 3 na Era IV.
 
@@ -58,9 +58,9 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 | Galerias (`galleries`) | Mina | III | 200 madeira + 100 ouro | 35 | — | Jazidas com Mina: +25% do que resta e coleta ×1,40 (em vez de ×1,25) |
 | Veio rico (`richvein`) | Mina | IV | 300 madeira + 200 ouro | 45 | Galerias | Mais +25% do que resta e coleta ×1,55 (no total) |
 | Moinho de vento (`windmill`) | Moinho | IV | 250 madeira + 150 ouro | 40 | Mó de pedra | Fazendas coladas no Moinho +40% de velocidade |
-| Fervor (`fervor`) | Templo | IV | 200 comida + 200 ouro | 40 | — | Seus Sacerdotes convertem em 25% menos tempo |
-| Devoção (`devotion`) | Templo | IV | 250 comida + 150 ouro | 45 | — | Converter uma unidade sua leva 50% mais tempo |
-| Devoção II (`devotion2`) | Templo | V | 400 comida + 300 ouro | 60 | Devoção | Converter uma unidade sua leva o dobro do tempo |
+| Fervor (`fervor`) | Catedral | IV | 200 comida + 200 ouro | 40 | — | Seus Sacerdotes convertem em 25% menos tempo |
+| Devoção (`devotion`) | Catedral | IV | 250 comida + 150 ouro | 45 | — | Converter uma unidade sua leva 50% mais tempo |
+| Devoção II (`devotion2`) | Catedral | V | 400 comida + 300 ouro | 60 | Devoção | Converter uma unidade sua leva o dobro do tempo |
 | Adestramento (`taming`) | Cercado | III | 200 comida + 75 ouro | 30 | — | Domesticar leva 40% menos tempo (60 → 36 s, fora as corridas) |
 | Elefante encouraçado (`elearmor`) | Cercado | IV | 250 comida + 250 ouro | 45 | — | Elefante de guerra: 340 → 425 de vida (retroativo) |
 | Elefante real (`tusks`) | Cercado | V | 350 comida + 300 ouro | 50 | Elefante encouraçado | Elefante de guerra: 14 → 18 de ataque (retroativo) |
@@ -89,7 +89,7 @@ Feitas em prédios diferentes; só a Base para de treinar enquanto pesquisa (os 
 
 ### Como os bônus se somam
 
-- Copistas: o tempo de qualquer pesquisa (Ferreiro, Quartel, cidade etc.) e do avanço de era passa a correr 1,18× mais rápido (Copistas) ou 1,43× (Copistas II), o que dá 15% e 30% a menos de tempo. Vale também para a pesquisa que já está em andamento (é por tick, não só no início) e não muda o custo. Letras de câmbio: o novo teto vale a partir da recuperação natural do preço (1 ponto a cada 6 s), então um preço já gasto sobe até 80 em vez de saltar na hora.
+- Copistas: o tempo de qualquer pesquisa (Ferraria, Quartel, cidade etc.) e do avanço de era passa a correr 1,18× mais rápido (Copistas) ou 1,43× (Copistas II), o que dá 15% e 30% a menos de tempo. Vale também para a pesquisa que já está em andamento (é por tick, não só no início) e não muda o custo. Letras de câmbio: o novo teto vale a partir da recuperação natural do preço (1 ponto a cada 6 s), então um preço já gasto sobe até 80 em vez de saltar na hora.
 - Ritmo de coleta: as pesquisas multiplicam (Machado + Serra = ×1,15 × 1,15 ≈ ×1,32). Na jazida com a sua Mina, multiplica mais ×1,25 (×1,40 com Galerias, ×1,55 com Veio rico); nas árvores sob a sua Serraria, ×1,15 (Serra de vaivém) ou ×1,30 (Serra hidráulica). O "+25% do que resta" vale uma vez por nível e por jazida/árvore (flags `mineTier`/`sawTier`), também no que já existe, e não repete ao derrubar e refazer a Mina/Serraria.
 - Velocidade do aldeão: Carrinho ×1,1 e Carroça ×1,1 (≈ ×1,21).
 - Arado e Rotação valem a partir do próximo plantio de cada Fazenda.

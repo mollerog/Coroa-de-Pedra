@@ -131,7 +131,7 @@ export function updateConvert(p, dt) {
   convertUnit(t, p.team);
   p.cvReady = G.time + CONVERT.rest;
   stopConvert(p);
-  if (from === 0) { toast('Uma unidade sua foi convertida! Mate o Sacerdote inimigo · Devoção (Templo) protege', 2); sfx('alert'); }
+  if (from === 0) { toast('Uma unidade sua foi convertida! Mate o Sacerdote inimigo · Devoção (Catedral) protege', 2); sfx('alert'); }
   else if (p.team === 0) { toast(`${nameOf(t)} convertido para o seu exército`); sfx('done'); }
 }
 
