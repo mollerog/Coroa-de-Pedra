@@ -140,7 +140,7 @@ function manor({ b, team, dark, clock }) {
   soil(2.02, { fade: 0.82, k: 0.8, sq: 0.32, wob: 0.02, bits: 44 }); soil(1.55, { c: '#957a50', k: 0.5, sq: 0.7, bits: 0 });
   fence('R', -1.84, -1.84, 1.84, 15); fence('L', -1.84, -1.84, 1.84, 15);
   // torre de vigia de toras, no lugar da torre do sino
-  const tx0 = -1.5, tx1 = -0.7, ty0 = -1.5, ty1 = -0.7, TH = 56, TG = 69, ov = 0.1;
+  const tx0 = -1.5, tx1 = -0.7, ty0 = -1.5, ty1 = -0.7, TH = 62, TG = 75, ov = 0.1;
   const planks = (M, a, z) => { for (let s = 4; s < M.len; s += 4.4) pen([M(s, a), M(s, z)], 'rgba(40,20,12,.5)', 0.8); };
   const TL = face('L', tx0, tx1, ty1), TR = face('R', ty0, ty1, tx1);
   wallFace(TR, 0, TH, LOGS, () => { planks(TR, 0, TH); under(TR, 0, TR.len, TH, 5, 0.4); }); wallFace(TL, 0, TH, LOGS, () => { planks(TL, 0, TH); under(TL, 0, TL.len, TH, 6, 0.4); });
@@ -152,7 +152,7 @@ function manor({ b, team, dark, clock }) {
   // barraca de couro que sobrou do acampamento
   tent(1.28, -1.3, 0.44, 25, '#b58a5c');
   // casa comprida: soco de pedra, reboco com vigas e telhado de palha (a prefeitura da Era III começa aqui)
-  const x0 = -1.12, x1 = 0.92, y0 = -0.62, y1 = 0.62, h = 26;
+  const x0 = -1.12, x1 = 0.92, y0 = -0.62, y1 = 0.62, h = 34;
   front(b, x0, y0, x1, y1, h);
   const FL = face('L', x0, x1, y1), FR = face('R', y0, y1, x1);
   const wall = (M, bays) => {
