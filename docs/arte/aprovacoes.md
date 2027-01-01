@@ -521,3 +521,10 @@ Uma entrada por alteração. Aprovar a arte não autoriza integrar nem publicar.
 - Inclui os pedestais de relíquia do Santuário, um de cada lado da porta.
 - Código em `js/render/greece-craft-site.js`; imagens em `aprovacoes/078/`.
 - **APROVADO** por Gabriel em 31/12/2026 20:33 BRT: "Aprovado, pode publicar."
+
+## 079 · França: Franco-arqueiro e Navio de fogo de lança de fogo (v0.240.0)
+
+- Repõem o Arco longo e o Navio de fogo de dragão, que saíram na v0.238.0. Mesmos números e custos.
+- Peças: arqueiro de 3º nível (80, inclusive Eras I–III, que não aparecem em partida), Navio de fogo (192), chama (3) e 3 ícones. 278 na trava.
+- No Navio de fogo foi aprovada a opção A (lança de fogo) das duas mostradas.
+- **APROVADO** por Gabriel em 31/12/2026: as pranchas 21:43 BRT ("Estão aprovados"), os ícones 21:52 BRT ("Aprovados"). Imagens em `aprovacoes/079/`.
