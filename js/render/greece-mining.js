@@ -7,23 +7,23 @@ import { TEAM_COLORS, TEAM_COLORS_DARK } from '../config.js';
 let TEAM, DARK_T;   // cores do time de quem está sendo desenhado
 const GOLD = '#e9b93a', EP = K.EDGE_PX;
 // disco do frontão, no plano da face ('L': y fixo; 'R': x fixo)
-function disco(face, x, y, z, r) {
+export function disco(face, x, y, z, r) {
   const at = (q, a) => face === 'L' ? P(x + Math.cos(a) * q / EP, y, z + Math.sin(a) * q) : P(x, y + Math.cos(a) * q / EP, z + Math.sin(a) * q);
   for (const [q, c, w] of [[r, '#c8963c', 1.2], [r * .45, '#8a6428', 0]]) shape(Array.from({ length: 20 }, (_, i) => at(q, i * Math.PI / 10)), c, null, w);
 }
 // pano do time pendurado, num plano de face 'L' em y
 function pano(x, y, z, w, len, gold) { const M = K.face('L', x - .2, x + .2, y); K.cloth(M, M.len / 2, z, w, len, TEAM, DARK_T, gold); }
-const estandarte = (x, y, h, w, len) => K.standard(x, y, h, { team: TEAM, dark: DARK_T }, false, w, len);
+export const estandarte = (x, y, h, w, len) => K.standard(x, y, h, { team: TEAM, dark: DARK_T }, false, w, len);
 const filete = (a, b) => { pen([a, b], '#2a1a12', 3.2); pen([a, b], GOLD, 1.8); };
 // (sem toco: não cabia sem sobrepor)
 const serragem = z => { for (const [x, y, rx] of [[.04, .56, 17], [-.2, .62, 8], [.3, .66, 7]]) oval(...P(x, y, z), rx, rx * .42, 'rgba(222,186,122,.6)'); };
 const { P, scene, shape, pen, beam, oval, tone, flat, lit, soil, lathe, log } = K;
 const STONE = '#bfb29a', WHITE = '#ebe2cc', B3 = '#d2b684', B4 = '#e4d5ae', MARBLE = '#eee4cc', ROOF = '#bd7744', WOOD = '#8a5a30', ROCK = '#94806a';
 const top = (x0, x1, y0, y1, z, c) => shape([P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)], c, null, 1.4);
-const caixa = (x0, x1, y0, y1, z0, z1, c, st) => { walls(x0, x1, y0, y1, z0, z1, c, st); top(x0, x1, y0, y1, z1, tone(c, 1.08)); };
-const post = (x, y, z, h, r = .045) => lathe(x, y, [[z, r], [z + h, r * .9]], WOOD, null, 1.3);
+export const caixa = (x0, x1, y0, y1, z0, z1, c, st) => { walls(x0, x1, y0, y1, z0, z1, c, st); top(x0, x1, y0, y1, z1, tone(c, 1.08)); };
+export const post = (x, y, z, h, r = .045) => lathe(x, y, [[z, r], [z + h, r * .9]], WOOD, null, 1.3);
 // guindaste grego (geranos): duas pernas em A, roldana no alto, corda e a carga pendurada
-function guindaste(x, y, h, carga, z0 = 0) {   // z0 = altura do piso onde os pés assentam
+export function guindaste(x, y, h, carga, z0 = 0) {   // z0 = altura do piso onde os pés assentam
   const a = P(x - .18, y, z0), b = P(x + .18, y, z0), t = P(x, y, h), back = P(x, y - .28, z0);
   beam([back, t], 1.8, tone(WOOD, .8)); beam([a, t], 3, WOOD); beam([b, t], 3, WOOD);
   beam([P(x - .1, y, h * .5), P(x + .1, y, h * .5)], 2, WOOD);
@@ -31,17 +31,17 @@ function guindaste(x, y, h, carga, z0 = 0) {   // z0 = altura do piso onde os p�
   oval(p[0], p[1] + 1, 2.4, 2.4, '#6b6f77', 1.2); carga.f(x, y + .16, carga.z);
 }
 // ---------- Mina ----------
-const boca = (x0, x1, y, h) => { const M = K.face('L', x0, x1, y); shape([M(0, 0), M(M.len, 0), M(M.len, h), M(0, h)], '#1c1210', null, 1.3); };
-function morro(k = 1, aberto) {
+export const boca = (x0, x1, y, h) => { const M = K.face('L', x0, x1, y); shape([M(0, 0), M(M.len, 0), M(M.len, h), M(0, h)], '#1c1210', null, 1.3); };
+export function morro(k = 1, aberto) {
   mass(.08, -.36, 14 * k, 27 * k, tone(ROCK, .92), 1); mass(-.34, -.1, 12 * k, 22 * k, tone(ROCK, .96), 2);
   mass(-.1, -.12, 20 * k, 35 * k, ROCK, 3);
   if (aberto) mass(.1, -.3, 10 * k, 19 * k, tone(ROCK, 1.03), 4); else { mass(.27, -.2, 12 * k, 22 * k, tone(ROCK, 1.03), 4); mass(.38, .03, 8, 11, tone(ROCK, .98), 5); }
 }
-function saida() {   // trilho, carrinho e minério: o mesmo lugar em todas as eras
+export function saida() {   // trilho, carrinho e minério: o mesmo lugar em todas as eras
   const l = ore(false); tracks(-.03, .16, .68); cart(-.03, .54, l); l(.36, .2, 1, 2.6); l(.44, .3, 1, 2); l(.34, .34, 1, 1.7);
 }
 // portal saliente do morro: dois pés, verga e (opcional) frontão virado para a frente
-function portal(c, o) {
+export function portal(c, o) {
   const x0 = -.34, x1 = .28, y0 = -.02, y1 = .15, h = o.h, w = o.w;
   boca(x0 + w, x1 - w, y1 - .1, h);
   if (o.col) { caixa(x0, x1, y0, y0 + .05, 0, h, tone(c, .9)); boca(x0 + .1, x1 - .1, y0 + .05, h - 3); column(x0 + .06, y1 - .02, 0, h, .06, c); column(x1 - .06, y1 - .02, 0, h, .06, c); }
@@ -77,7 +77,7 @@ const MINA = {
 };
 // ---------- Serraria ----------
 // cavalete, tora e serra de quadro: o mesmo lugar em todas as eras
-function serra(z = 0) {
+export function serra(z = 0) {
   const y = .52, x0 = -.34, x1 = .42, m = .04;
   for (const x of [x0 + .14, x1 - .14]) { beam([P(x, y - .13, z), P(x, y + .05, z + 9)], 2.2, WOOD); beam([P(x, y + .13, z), P(x, y - .05, z + 9)], 2.2, WOOD); }
   beam([P(m, y - .2, z), P(m, y - .2, z + 26)], 2.6, WOOD);
@@ -85,10 +85,10 @@ function serra(z = 0) {
   pen([P(m, y, z + 24), P(m, y, z + 5)], '#2a1a12', 4.6); pen([P(m, y, z + 24), P(m, y, z + 5)], '#cfd5dc', 3);
   beam([P(m, y + .2, z), P(m, y + .2, z + 26)], 2.6, WOOD); beam([P(m, y - .22, z + 25), P(m, y + .22, z + 25)], 2.4, WOOD);
 }
-const toras = (x, y, z = 0) => { for (const [dy, h] of [[0, 3], [.17, 3], [.085, 7.6]]) log(P(x, y + dy, z + h), P(x + .5, y + dy, z + h), 3.2); };
-const tabuas = (x, y, z = 0, n = 4) => { for (let i = 0; i < n; i++) caixa(x, x + .5 - (i % 2) * .03, y, y + .24, z + i * 2.4, z + i * 2.4 + 2.4, i % 2 ? '#d9b27c' : '#c99a5e'); };
-const guardadas = z => { for (const [dy, h] of [[0, 3], [.18, 3], [.09, 8]]) log(P(-.55, -.42 + dy, z + h), P(.35, -.42 + dy, z + h), 3.2); };
-function agua1(x0, x1, y0, y1, h1, h0) {   // água única caindo para a frente
+export const toras = (x, y, z = 0) => { for (const [dy, h] of [[0, 3], [.17, 3], [.085, 7.6]]) log(P(x, y + dy, z + h), P(x + .5, y + dy, z + h), 3.2); };
+export const tabuas = (x, y, z = 0, n = 4) => { for (let i = 0; i < n; i++) caixa(x, x + .5 - (i % 2) * .03, y, y + .24, z + i * 2.4, z + i * 2.4 + 2.4, i % 2 ? '#d9b27c' : '#c99a5e'); };
+export const guardadas = z => { for (const [dy, h] of [[0, 3], [.18, 3], [.09, 8]]) log(P(-.55, -.42 + dy, z + h), P(.35, -.42 + dy, z + h), 3.2); };
+export function agua1(x0, x1, y0, y1, h1, h0) {   // água única caindo para a frente
   const q = [P(x0, y1, h0), P(x1, y1, h0), P(x1, y0, h1), P(x0, y0, h1)], ys = q.map(p => p[1]);
   shape(q, flat(ROOF, 1.02, Math.min(...ys), Math.max(...ys)), () => { for (let a = x0; a <= x1; a += .17) pen([P(a, y1, h0), P(a, y0, h1)], 'rgba(80,44,18,.55)', 1.1); }, 1.8);
 }
