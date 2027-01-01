@@ -178,7 +178,7 @@ Continuam valendo `PADRAO.md` e, no que for geral de construção (piso, muro, t
 84. Ruína guarda o que identifica o prédio (toco da chaminé e bigorna; tambores de coluna e a oliveira).
 
 ## Biblioteca e Taverna (detalhe aprovado em 01/01/2027: `originais/grecia/biblioteca-aprovada.png` e `taverna-aprovada.png`, código `biblioteca-taverna.js`)
-Biblioteca 2x2, Eras III–V; Taverna 3x3, Eras II–V. Fora do jogo. Obra, dano e ruína desenhados, aguardando o ok dele.
+Biblioteca 2x2, Eras III–V; Taverna 3x3, Eras II–V. Fora do jogo. Obra, dano e ruína aprovados no mesmo dia (`biblioteca-obra-aprovada.png`, `taverna-obra-aprovada.png`, código `obra-biblioteca-taverna.js`).
 
 85. Biblioteca: o que identifica são os armários de rolos vistos pelo vão (como nas salas de Pérgamo), a coruja no frontão e os bustos.
 86. Taverna (kapeleion): loja aberta, poço, ânforas em suporte, mesa sob a parreira e escudos dos mercenários. Parreira e escudos são invenção; não há prédio de kapeleion confirmado.
