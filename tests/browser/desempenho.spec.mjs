@@ -101,10 +101,13 @@ test('Ferramentas de teste escondidas; 7 toques na versão mostram e escondem', 
   expect(ids).not.toContain('desempenho'); expect(ids).not.toContain('pronto'); expect(ids).toContain('spectate');
   await toques();
   await expect(jogo.locator('.menu-main .version')).toContainText('testes à mostra');
+  await expect(jogo.locator('#secretNote.on')).toHaveText('Ferramentas de teste ativadas');
   ids = await modos();
   expect(ids).toContain('desempenho'); expect(ids).toContain('pronto');
   await toques();
   await expect(jogo.locator('.menu-main .version')).not.toContainText('testes');
+  await expect(jogo.locator('#secretNote')).toHaveText('Ferramentas de teste desativadas');
+  await expect(jogo.locator('#secretNote.on')).toHaveCount(0);   // some sozinho
 });
 
 test('Escondidas, o Debug mestre não mostra relatório nem medidor', async ({ jogo }) => {
