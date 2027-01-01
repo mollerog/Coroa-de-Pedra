@@ -175,11 +175,11 @@ function manor({ b, team, dark, clock }) {
   shape(arch(FL, mid, 15, 0, 19), BEAM, null, 1.6); shape(arch(FL, mid, 11, 0, 16.5), '#8a5830', () => { for (const s of [-3.6, -1.2, 1.2, 3.6]) pen([FL(mid + s, 0), FL(mid + s, 17)], 'rgba(36,18,10,.6)', 0.7); pen([FL(mid - 6, 6), FL(mid + 6, 6)], '#3c3a42', 1.3); const k = FL(mid + 3, 8); oval(k[0], k[1], 1.1, 1.1, GOLD, 0.8); }, 1.4);
   for (const s of [mid - 17, mid + 17]) { const [x, y] = FL(s, 14); oval(x, y, 4.3, 5, '#5f3d25', 1.7); oval(x, y, 3.5, 4.2, team); pen([[x, y - 4], [x, y + 4]], '#f0e6cc', 1.6); oval(x, y, 1.3, 1.5, '#cfd4da', 1); }
   // terreiro: toras, varal de escudos, barris e a mesma fogueira
-  for (const [d, q] of [[0, 2.6], [0.17, 2.6], [0.085, 6.4]]) log(P(-1.74, 0.5 + d, q), P(-1.14, 0.5 + d, q), 2.6);
+  for (const [d, q] of [[0, 2.6], [0.17, 2.6], [0.085, 6.4]]) log(P(-1.78, 1.02 + d, q), P(-1.34, 1.02 + d, q), 2.6);
   beam([P(1.62, 0.12), P(1.62, 0.12, 17)], 1.8, LOGS); beam([P(1.62, 0.92), P(1.62, 0.92, 17)], 1.8, LOGS); beam([P(1.62, 0.02, 15), P(1.62, 1.02, 15)], 1.6, '#a97c4c');
   for (const [q, c] of [[0.34, team], [0.7, '#c9a35e']]) { const [x, y] = P(1.66, q, 8.5); oval(x, y, 4.6, 5.4, '#6b452a', 1.8); oval(x, y, 3.7, 4.5, c); pen([[x - 3.3, y], [x + 3.3, y]], 'rgba(255,255,255,.3)', 0.8); oval(x, y, 1.3, 1.5, '#c6ccd3', 1); }
-  barrel(1.4, 1.4); const [sx, sy] = P(1.0, 1.52); sack(sx, sy); sack(sx + 9, sy + 3, 0.85);
-  const [fx, fy] = P(0.8, 1.22);
+  barrel(1.3, 1.24);
+  const [fx, fy] = P(0.42, 1.2);
   oval(fx, fy, 10.5, 5.2, '#3d2c22');
   for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; rock(fx + 10.5 * Math.cos(a), fy + 5.2 * Math.sin(a) + 1, 2.3, i % 2 ? '#a29c92' : '#857f77'); }
   pen([[fx - 6, fy + 1.5], [fx + 6, fy - 2]], '#5a3a22', 2.6); pen([[fx - 6, fy - 2], [fx + 6, fy + 1.5]], '#6b452a', 2.6);

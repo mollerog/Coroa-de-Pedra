@@ -645,8 +645,8 @@ function drawCleaver(u, color, era) {
     if (five) part('M-2.6-9.8C-8-8-10.6-1-12 8L-9.4 6.4L-8 9.2L-5.4 6.4L-3 7.8C-2.6 2-2.2-4-.8-9.4Z', color, () => { ellipse(-8, 0, 1.6, 6, tint(color, 0.72)); line('M-11.6 7L-9.4 5.4L-8 8.2L-5.4 5.4L-3.2 6.6', GOLD, 1.3); });   // capa longa
     if (!poor) part('M-2.6-9.8C-6.2-8.6-7.8-4.6-7.4.8L-5.6-.8L-4.6 1.6L-3 .2C-3-3.2-2.4-6.8-1-9.2Z', five ? '#4d382a' : '#8d8a86', () => ellipse(-5.6, -3, 1.2, 4, five ? '#6e5240' : '#b4b0aa'));   // manto de pele
     const swing = b.v !== 0;
-    const ang = b.v > 0 ? lerp(-0.6, 2.1, b.v) : swing ? lerp(0.5, -0.9, -b.v) : (u.fr ? -0.85 : 0.55) + g.sw * 0.06;   // França: parado, machado para trás
-    const hx = b.v > 0 ? lerp(-2, 5.4, b.v) : swing ? lerp(1.4, -3, -b.v) : 1.4, hy = b.v > 0 ? lerp(-13, -4.6, b.v) : swing ? lerp(-4.6, -12.6, -b.v) : -4.2 + g.sw * 0.4;
+    const ang = b.v > 0 ? lerp(-0.6, 2.1, b.v) : swing ? lerp(0.5, -0.9, -b.v) : (u.fr ? -1.15 : 0.55) + g.sw * 0.06;   // França: parado, machado para trás
+    const hx = b.v > 0 ? lerp(-2, 5.4, b.v) : swing ? lerp(1.4, -3, -b.v) : u.fr ? 0.4 : 1.4, hy = b.v > 0 ? lerp(-13, -4.6, b.v) : swing ? lerp(-4.6, -12.6, -b.v) : (u.fr ? -5.6 : -4.2) + g.sw * 0.4;
     const fx = hx - Math.sin(ang) * 3.4, fy = hy + Math.cos(ang) * 3.4;   // mão de trás, mais perto da ponta do cabo
     arm(3.4, -7.8, hx, hy, 1, tint(sleeve, 0.75), SKIN);
     torso('tunic', u.team, color, era);
@@ -1763,7 +1763,7 @@ function boxOf(f) {
   if (f.type === 'swordsman' || f.type === 'warden') return hit ? [28, 44, 28, 6] : [15, 36, 15, 6];
   if (f.type === 'archer') return f.era >= 5 ? [20, 40, 26, 8] : [15, 36, 24, 6];
   if (f.type === 'ambusher') return [17, 36, 24, 6];
-  if (f.type === 'cleaver') return hit ? [30, 48, 32, 6] : [17, 42, 22, 6];
+  if (f.type === 'cleaver') return hit ? [30, 48, 32, 6] : [f.fr ? 28 : 17, 42, 22, 6];
   if (f.type === 'skirmisher') return hit ? [28, 40, 24, 6] : [18, 38, 18, 6];
   return f.working || hit ? [18, 38, 32, 6] : [16, 34, 15, 6];
 }
