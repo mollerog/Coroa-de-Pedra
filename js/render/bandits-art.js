@@ -18,6 +18,7 @@ const T = (c, k = 1) => own ? tint(own, k) : c;
 // Recrutado: o equipamento melhora com a era do seu lado. I = o desenho de sempre; II tabardo e gorro; III malha; IV peito de aço e capa curta;
 // V armadura, manto e arma dourada. O guardião sem dono fica sempre como na I.
 let age = 1;
+let semChifre = false;   // França: recrutado sem chifres
 const GOLD = '#e8b84a';
 const sl = c => age >= 4 ? STEEL : age === 3 ? MAIL : c;   // manga
 function back(g, u) {   // capa atrás do corpo, da IV em diante
@@ -91,7 +92,7 @@ function raider(u) {
       head(TAN);
       part('M-2.4.4C-1 1 1.8.9 3.8.7C4.2 3 3 6.2.8 7C-1.6 6.2-3 3.4-2.4.4Z', '#2c1c14', near && (() => line('M-.4 2.4L.2 5.6M1.4 2.2L1.2 5.8M2.8 2L2 4.8', '#5b3c28', 0.5)));
       line('M1.6 1.5L3 1.4', '#8c4a3a', 0.6);
-      if (age >= 5) return HATS.horned();
+      if (age >= 5) return semChifre ? HATS.francsallet(own, true) : HATS.horned();
       if (age > 1) return [cap, () => chapel(), nasal][age - 2]();
       part('M3.3-1.9C2.8-4.8.4-5.5-1.4-4.9C-3.6-4.2-3.9-1.9-3.2-.2C-2.8-1.4-1.6-2.2 3.3-1.9Z', T('#c9973c'), () => { ellipse(-1, -4.6, 2.4, 0.9, T('#e6bd66', 1.3)); if (near) for (const [x, y] of [[-2, -3], [0, -3.6], [1.8, -3]]) dot(x, y, 0.4, T('#7c5418', 1.7)); });   // lenço ocre
       part('M-3.2-1C-4.8-.8-6 .4-6.4 2C-5 1.6-4 1.4-3-.2Z', T('#c9973c'), null, 0.8);
@@ -215,7 +216,7 @@ function brute(u) {
       head(S);
       part('M-1.4.6C.4 1.4 2.2 1.3 3.9.8C4.4 3.2 3.4 5.4 1.8 6.6C1 6 .6 6 0 6.4C-1.4 5-2 2.8-1.4.6Z', '#a8562a', near && (() => line('M.6 2.6L.8 5M2.4 2.4L2 5', '#d17f45', 0.5)));
       line('M1.8 1.6L3.1 1.5', '#6e2f22', 0.6); if (near) line('M-.6-3L.6-.6', '#a0583f', 0.6);   // cicatriz
-      if (age >= 2) { if (age === 5) HATS.horned(); else if (age === 4) { nasal(); for (const [x, r] of [[-3, -.9], [2.6, .7]]) at(x, -5, r, () => part('M-1 0L0-4.4L1 0Z', '#f2e9d2', null, .8)); } else if (age === 3) nasal(); else cap(); if (age > 3) return; }
+      if (age >= 2) { if (age === 5) (semChifre ? HATS.greathelm(own) : HATS.horned()); else if (age === 4) { nasal(); if (semChifre) part('M-3.4-1.6C-4.2 1-3.8 3.6-2.4 5.2L-.6 4C-1.8 2.4-2 .4-1.6-1.4Z', '#9aa1a8', null, .8); else for (const [x, r] of [[-3, -.9], [2.6, .7]]) at(x, -5, r, () => part('M-1 0L0-4.4L1 0Z', '#f2e9d2', null, .8)); } else if (age === 3) nasal(); else cap(); if (age > 3) return; }
       ellipse(-0.6, -2.8, 1.1, 0.6, '#f0c6a0'); dot(-1.6, 0.8, 0.95, OUT); dot(-1.6, 0.8, 0.65, S); dot(-1.5, 2, 0.6, '#d9b04a');   // orelha com argola
     });
     const hx = rest ? -4.6 + g.sw * 0.6 : c.hx, hy = rest ? -2.4 : c.hy, ang = rest ? -0.5 : c.ang;
@@ -347,8 +348,8 @@ export function drawBandit(u, sx, sy, color = null, era = 1) {
   const f = { id: 0, walking: !!u.walking, state: u.state, attackAnim: 0, cooldown: 9 };
   if (u.attackAnim > 0) f.attackAnim = Math.ceil(Math.min(1, u.attackAnim / 0.3) * 8) / 8 * 0.3 - 0.01;
   else if (u.state === 'attack' && !u.walking) { const q = B.rng ? 0.14 : 0.07; f.cooldown = Math.min(B.rng ? 9 : 0.35, Math.max(0, Math.round((u.cooldown || 0) / q) * q)); }
-  const sig = ['bd', u.type, f.walking ? 'w' + k : f.state === 'attack' ? 'a' : '', f.attackAnim.toFixed(2), f.cooldown.toFixed(2), z >= 0.7 ? 1 : 0, color || '', E].join('|');
-  const figure = () => { const now = G.time; G.time = k / STEPS / V; setNear(z >= 0.7); own = color; age = E; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); B.art(f); ctx.restore(); own = null; age = 1; G.time = now; };
+  const sig = ['bd', u.type, f.walking ? 'w' + k : f.state === 'attack' ? 'a' : '', f.attackAnim.toFixed(2), f.cooldown.toFixed(2), z >= 0.7 ? 1 : 0, color || '', E, u.look || ''].join('|');
+  const figure = () => { const now = G.time; G.time = k / STEPS / V; setNear(z >= 0.7); own = color; age = E; semChifre = u.look === 'fr'; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); B.art(f); ctx.restore(); own = null; age = 1; G.time = now; };
   ctx.save();
   if (side < 0) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
   if (style.cache && ctx.canvas === canvas) drawCached(sig, '', [sx, sy], (E >= 4 ? [34, 56, 46, 8] : [30, 46, 46, 6]).map(v => v * (B.big || 1)), figure, undefined, false, true); else figure();

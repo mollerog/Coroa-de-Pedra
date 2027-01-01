@@ -219,6 +219,19 @@ HATS.horned = () => {   // elmo cilíndrico com dois chifres
   part('M-3.4 3.6C-3.9 .4-3.8-3-3.4-5.4C-1.4-7.4 2-7.4 3.9-5.3C4.4-3 4.5 .4 4.1 3.8C1.8 4.7-1.4 4.6-3.4 3.6Z', STEEL_DK, () => { ellipse(-2, -2.6, 1.2, 4, STEEL); ellipse(4.2, 0, 1.2, 4, '#2b2f34'); });
   line('M-.4-1.4L4.6-1.3', '#17191c', 1.3); line('M-3.6-3.6C-1.4-2.8 2-2.8 4.1-3.6', GOLD, 1.2); line('M2.2-6.6L2.3 4', GOLD, 1);
 };
+HATS.hounskull = c => {   // França: bacinete de bico, com pluma do time
+  part('M-1-6.8C-2.6-11.4-6.8-12.2-9.8-9.4C-7.2-9.6-5.6-8.6-4.6-7C-6-7-7.6-5.8-8.4-3.8C-6-4.6-3.6-4.4-2-4Z', c, () => ellipse(-4.6, -9, 2.2, 1, tint(c, 1.3)), .9);
+  part('M-3.8 3.8C-4.4-.6-4-4.4-1.8-6.4C.2-8 2.6-7.6 3.6-5.6L4 -2L3 4.4C.8 5.2-1.8 5-3.8 3.8Z', STEEL, () => { ellipse(-2.4, 0, 1, 4, STEEL_DK); ellipse(-.4, -5.4, 1.4, 1.2, EDGE); });
+  part('M1.6-3.6L4-3.4L8.8.2L4.6 2.6L2 2.2Z', STEEL, () => { ellipse(4.4, 1.6, 4, 1, STEEL_DK); line('M3-2.6L7.4.2', EDGE, .8); }, 1);   // viseira em bico
+  line('M2-2.4L5.4-1.4', '#17191c', 1.1); for (const [x, y] of [[4.6, .6], [5.8, .4]]) dot(x, y, .45, '#17191c');
+  line('M-3.8-2.8C-1.4-4 1.4-4.2 3.4-3.6', GOLD, 1.3); dot(1.4, -1.6, 1, GOLD);
+};
+HATS.greathelm = c => {   // França: grande elmo de topo chato, cruz dourada e paquife do time
+  part('M-3-5C-6.6-4.6-8.4-1.6-9.4 2.4C-7.4.8-6 .8-5 1.6C-5-.8-4-1.8-2.8-2.2Z', c, null, .9);
+  part('M-3.8-6.4L4-6.8L4.8 3.6C2 5-1.4 4.8-3.8 3.4Z', STEEL, () => { ellipse(-2.6, 0, 1, 5, STEEL_DK); ellipse(-.8, -4.2, .8, 2, EDGE); });
+  line('M-3.8-6.4L4-6.8', GOLD, 1.4); line('M1.8-6.6L2.4 4.2', GOLD, 1.4); line('M-3.6-1.6L4.4-2', GOLD, 1.4);
+  line('M-.6-1L1.2-1.1M3.2-1.2L4.4-1.3', '#17191c', 1.2); for (const [x, y] of [[3.4, 1], [3.8, 2.4]]) dot(x, y, .45, '#17191c');
+};
 HATS.crowned = c => {   // Arqueiro real V: capacete coroado com duas plumas compridas
   face(HAIR); part('M-1-5.4C-3.6-10.4-9-11-12.6-6.4C-9.6-7.4-7.6-6.6-6.4-5.2C-8-4.6-9.6-3.2-10-1C-7-3-4.2-3.2-2.2-2.8Z', '#f3ead2', () => ellipse(-6, -5.4, 4, 1.2, '#cfc4a8'), .9);
   part('M.6-6C-.6-10.8-4.4-13-8-11.6C-5.6-11-4.2-9.4-3.4-7.8C-2.6-6.4-1.2-5.8.6-5.8Z', c, null, .9);
@@ -383,7 +396,7 @@ const pants = '#6b5641', BOOT = '#3d291b';
 function kitOf(u, era) {
   if (u.type === 'templar' && era <= 3) return { armor: 'mail', hat: 'kettle', shield: 'cross', sleeve: MAIL, templar: true, plain: true };   // III: sem capa nem elmo fechado
   if (u.type === 'templar') return { armor: era >= 5 ? 'plate' : 'mail', hat: 'great', shield: 'cross', sleeve: era >= 5 ? STEEL : MAIL, templar: true };
-  if (medV(u, era) && ['soldier', 'swordsman', 'warden', 'maceman'].includes(u.type)) return { armor: 'plate', sleeve: STEEL, v5: true, ...{ soldier: { hat: 'sallet', shield: tierOf(u) === 2 ? null : 'tower' }, swordsman: { hat: 'armet', shield: 'tower' }, warden: { hat: 'barbute', shield: 'door', warden: true }, maceman: { hat: 'horned', mace: true } }[u.type] };
+  if (medV(u, era) && ['soldier', 'swordsman', 'warden', 'maceman'].includes(u.type)) return { armor: 'plate', sleeve: STEEL, v5: true, ...{ soldier: { hat: 'sallet', shield: tierOf(u) === 2 ? null : 'tower' }, swordsman: { hat: 'armet', shield: 'tower' }, warden: { hat: 'barbute', shield: 'door', warden: true }, maceman: { hat: u.fr ? 'hounskull' : 'horned', mace: true } }[u.type] };
   if (u.type === 'warden') return { armor: ['padded', 'padded', 'padded', 'mail', 'mail'][era - 1], hat: era <= 2 ? 'hood' : 'kettle', shield: 'door', sleeve: era <= 3 ? '#cbb68c' : MAIL, warden: true };
   if (u.type === 'soldier') return { armor: ['padded', 'padded', 'mail', 'plate', 'plate'][era - 1], hat: ['leather', 'leather', 'nasal', 'bascinet', 'bascinet'][era - 1], shield: tierOf(u) === 2 ? null : era <= 2 ? 'round' : era === 3 ? 'kite' : 'heater', sleeve: ['#cbb68c', '#cbb68c', MAIL, STEEL, STEEL][era - 1] };
   if (u.type === 'maceman') return { armor: era >= 4 ? 'plate' : 'mail', hat: era <= 3 ? 'kettle' : 'helm', sleeve: era >= 4 ? STEEL : MAIL, mace: true };
@@ -643,7 +656,12 @@ function drawCleaver(u, color, era) {
     const cabeca = () => at(0.9, -13, b.v * -0.06, () => {
       face();
       part('M-.6.8C1 0 2.8.2 4 .8C4.4 3.2 3.4 6 1.8 7.4C1 6-.2 6.2-.8 4.8C-1.6 3.4-1.4 1.8-.6.8Z', '#b4552a', () => line('M1.6 1.6L1.8 6', '#d8794a', 0.7), 0.8);   // barba
-      if (five) {   // elmo de chifres
+      if (five && u.fr) {   // França: chapéu de ferro de aba larga com penacho
+        part('M-.6-6C-2.6-10.8-6.6-11.8-9.6-9C-7-9.2-5.4-8.2-4.4-6.6C-6-6.6-7.6-5.4-8.4-3.4C-6-4.2-3.4-4-1.8-3.4Z', color, () => ellipse(-4.4, -8.6, 2.2, 1, tint(color, 1.3)), .9);
+        part('M-3.2-2.4C-3.2-6-1-7.8.8-7.7C2.8-7.6 4.2-6 4.1-2.4Z', STEEL, () => { ellipse(3.2, -4, 1.6, 3, STEEL_DK); ellipse(-1.2, -5.6, 1, 1.3, EDGE); });
+        part('M-6.4-1C-4.6-3.6 4.6-3.8 7-1.4C4.6-.2-4.2 0-6.4-1Z', STEEL, () => ellipse(.6, -.5, 6, .8, STEEL_DK));
+        line('M-3.2-3.1C-1-2.4 2-2.5 4-3.1', GOLD, 1.3);
+      } else if (five) {   // elmo de chifres
         part('M-2.4-4.6C-6-5.6-8-8.6-7.4-12.6C-5.6-9.6-3.6-8-.8-7.2Z', '#f0e6cc', () => line('M-7-11C-5.8-8.8-4-7.4-2-6.6', GOLD, 1), 0.9);
         part('M2.8-5.6C6-7 7.4-10 6.4-13.6C5.2-11 3.6-9.2 1.4-8Z', '#f0e6cc', null, 0.9);
         part('M-3.6-1.6C-3.6-5.4-1.4-7.6.8-7.6C3.2-7.4 4.6-5 4.4-1.8L2.6-2C1.4-3.6-1-3.4-2-1.8Z', STEEL, () => { ellipse(3.4, -4, 1.4, 3, STEEL_DK); ellipse(-1.2, -5.2, .9, 1.6, EDGE); });
@@ -1014,7 +1032,7 @@ function drawRider(u, color, era) {
           part('M-6.2-.8C-4.4-3.4 4.4-3.6 6.8-1.2C4.6 0-4 .2-6.2-.8Z', STEEL, () => ellipse(.6, -.3, 6, .8, STEEL_DK));
           line('M-3.2-2.9C-1-2.2 2-2.3 4-2.9', GOLD, 1.3); return;
         }
-        if (r5) { HATS[lance ? 'horned' : bowman ? 'sallet' : 'armet'](color, true); if (lance) part('M.4-7C-1.6-11 .4-15.4 3.6-16.4C2.6-14.4 3.4-12.8 5-13C4.4-11.2 3.4-9 2.6-7Z', color, null, .9); return; }
+        if (r5) { HATS[lance && !u.fr ? 'horned' : bowman ? 'sallet' : 'armet'](color, true); if (lance) part('M.4-7C-1.6-11 .4-15.4 3.6-16.4C2.6-14.4 3.4-12.8 5-13C4.4-11.2 3.4-9 2.6-7Z', color, null, .9); return; }
         HATS[royal ? 'crest' : scout ? 'hood' : bowman ? (era <= 3 ? 'hood' : 'kettle') : era <= 3 ? 'coif' : 'helm'](scout ? color : bowman ? TEAM_COLORS_DARK[u.team] : color, gold);
       });
       const body = () => { torso(plate ? 'plateR' : light ? 'leatherR' : 'mailR', u.team, color, era); cabeca(); };
@@ -1687,7 +1705,7 @@ function frameOf(u, era) {
     f.cooldown = Math.min(shoots ? 9 : 0.35, Math.max(0, Math.round(u.cooldown / q) * q));
   }
   f.haul = u.haul; f.haulOld = u.haulOld; f.era = era;
-  if (u.look === 'fr' && FRANCE_MERCS[f.type]) f.fr = 1;
+  if (u.look === 'fr' && (FRANCE_MERCS[f.type] || ['maceman', 'lancer', 'cleaver'].includes(f.type))) f.fr = 1;
   if (f.type === 'archer' && f.tier === 2 && u.look !== 'ingleses') f.franco = 1;   // Franco-arqueiro (França); o do arco longo é o dos Ingleses
   f.rest = u.type === 'villager' && rests(u) ? 1 : 0;
   f.relic = u.relic || '';

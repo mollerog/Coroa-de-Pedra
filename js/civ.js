@@ -170,7 +170,7 @@ const FRANCE_OUT = new Set(['axeman', 'greatsword', 'blackknight']);
 export const civHas = (type, team = 0) => (G?.civ?.[team] === 'egypt' ? !EGYPT_MISSING.has(type) && !MEDIEVAL_ONLY.has(type) : !EGYPT_ONLY.has(type) && !FRANCE_OUT.has(type));
 // Desenhos com chifre são dos Teutões: a França mostra o da era anterior (`teutoes`: Debug civilizações)
 const HORNED = { maceman: 5, lancer: 5, cleaver: 5, ex_raider: 5, ex_brute: 4 };
-export const franceEra = (u, era) => HORNED[u.type] && era >= HORNED[u.type] && u.look !== 'teutoes' && (u.civ ?? G?.civ?.[u.team]) !== 'egypt' ? HORNED[u.type] - 1 : era;
+export const franceEra = (u, era) => HORNED[u.type] && era >= HORNED[u.type] && u.look !== 'teutoes' && u.look !== 'fr' && (u.civ ?? G?.civ?.[u.team]) !== 'egypt' ? HORNED[u.type] - 1 : era;
 
 // O que cada construção do Egito treina a mais que a medieval (nenhuma que treina fica com menos de 3, fora o Templo)
 const EGYPT_TRAIN = { barracks: ['bugler'], stable: ['runner'], siege: ['climber'], chapel: ['priestess'], citadel: ['bearer'], temple: ['reader'], outpost: ['scout', 'warden'] };
