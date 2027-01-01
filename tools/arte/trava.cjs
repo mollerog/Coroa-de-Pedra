@@ -155,6 +155,7 @@ if (process.argv.includes('--lista')) {
     const igualAAprovada = m => !!aprovadas[m.id] && (aprovadas[m.id] === m.hash || EQUIVALENTES[m.id]?.[m.hash] === aprovadas[m.id]);
     const pendentes = mudou.filter(m => !igualAAprovada(m));
     for (const m of mudou) m.antes = A.res.get(m.id)?.hash;
+    console.log('IMG ' + B.res.get('tela/nova-partida').hash + ' ' + B.res.get('tela/nova-partida').url);
 
     fs.rmSync(saida, { recursive: true, force: true });
     fs.mkdirSync(saida, { recursive: true });
